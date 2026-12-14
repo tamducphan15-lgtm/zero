@@ -1,0 +1,199 @@
+Câu	Tên câu trả lời	Loại	Lát việc	Bài kiểm
+1	Việc gốc Zero phải làm thật tốt trước tiên	sản phẩm	3.1, 3.3, 3.4, 6.5	T3.1, T3.10, T6.4, B3, A5
+2	Điều Claude Code hiện chưa cho anh, nên cần Zero	sản phẩm	1.9, 4.1, 4.2, 4.4, 7.1, 8.5	T1.3, T4.1, T7.3, T8.4, A6
+3	Ngoài anh, ai dùng Zero	sản phẩm	1.9	T1.1, T1.3
+4	Quyền của chị Nhi và mọi người khác	sản phẩm	1.9, 1.10, 2.1	T1.2, T2.1
+5	Ai duyệt việc khó rút lại	sản phẩm	1.9, 1.14, 2.1, 8.3, 8.7	T1.29, T2.1, T8.12
+6	Cách chia cấp quyền	sản phẩm	1.9, 1.14, 2.1	T1.29, T2.1
+7	Có bấm xác nhận từng lần không	sản phẩm	2.1, 2.7, 2.8, 9.2	T2.1, T9.1
+8	Nghĩa của mức Toàn quyền với việc khó rút lại	sản phẩm	2.1, 2.3, 2.5, 2.10	T2.1, T2.4, A1
+9	Mức Đề xuất: nút duyệt về ai	sản phẩm	2.1, 2.2, 2.6, 5.9, 8.4	T2.1, T2.7
+10	Việc tự chạy theo lịch có được tự gửi ra ngoài không	sản phẩm	2.2, 7.2, 7.18	T2.21, T7.2
+11	Bộ não có thấy dữ liệu của nhau không	sản phẩm	1.6, 1.9, 1.10, 2.10, 7.5, 9.3, 12.4	T1.2, T1.16, T12.21
+12	Bộ não cũ xử lý thế nào	sản phẩm	13.10	T13.7
+13	Dùng Zero chủ yếu ở đâu	sản phẩm	1.12, 1.13, 5.2, 5.3	T5.3, B1
+14	Bao nhiêu loại model	sản phẩm	3.7, 3.8	T3.5, T3.6, A4
+15	Nguồn model cho người khác	sản phẩm	3.7, 3.9, 3.13	T3.7, T3.17
+16	Khách nhắn tin vào thì Zero làm gì	sản phẩm	2.2, 12.1, 12.8, 12.9, 12.10, 12.12, 12.20	T12.1, T12.2, T12.20, B16
+17	Với khách, việc phải gọi người	sản phẩm	2.2, 12.2, 12.11, 12.20	T2.25, T12.4, T12.29, B17
+18	Lỗi khó chịu nhất ở Javis cũ, Zero phải chặn	sản phẩm	1.8, 2.9, 3.1, 3.2, 4.1, 4.4, 4.5, 4.6, 4.7, 7.11, 12.1, 12.10, 13.3	T3.2, T4.1, T4.6, T7.10, A6, A9
+19	Nhóm 03, cách làm việc với chuyên gia	sản phẩm	11.3, 11.4, 11.16	T11.1, T11.6, B12
+20	Nhóm 03, chuyên gia tự thức (Auto)	sản phẩm	7.16, 11.4, 11.13	T11.4
+21	Nhóm 04, Team	sản phẩm	4.7, 11.1, 11.6, 11.7, 11.17	T11.2, T11.10, B13
+22	Nhóm 01 và 02, trò chuyện và lịch sử	sản phẩm	5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.12, 5.13, 5.14, 5.17, 7.10	T5.1, T5.2, T5.6, T5.7, T5.8, T5.10, T5.14
+23	Nhóm 07 tới 10, việc chạy ngầm	sản phẩm	7.1, 7.4, 7.8, 7.9, 7.10	T7.1
+24	Nhóm 06, báo tin	sản phẩm	7.11, 7.17, 8.4	T7.10
+25	Nhóm 05, Telegram	sản phẩm	2.7, 8.2, 8.3, 8.4, 8.5, 8.6, 8.8	T8.2, T8.3, T8.4, T8.5, T8.9
+26	Nhóm 16, ứng dụng bắt buộc ở bản đầu	sản phẩm	4.6, 9.1, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8	T9.3, T9.5, T9.12, T9.13, B8, B9
+27	Nhóm 16, MCP Zero tự viết	sản phẩm	2.1, 2.12, 9.8	T2.1, T9.5, B9
+28	Nhóm 16, mức ban đầu của kết nối mới	sản phẩm	2.8, 9.2	T9.1, T9.2
+29	Nhóm 15, ghi nhớ	sản phẩm	4.4, 4.9, 5.11, 11.12	T4.1, T4.2, T5.16, A6
+30	Nhóm 12 tới 14 và 19, tệp và bộ não trên web	sản phẩm	10.4, 10.5, 10.7, 10.8, 10.9, 10.10, 10.11	T10.2, T10.4, T10.5, T10.6, B11
+31	Nhóm 34, tự giỏi lên	sản phẩm	11.1, 11.8, 11.9, 12.17	T11.5, B14
+32	Nhóm 28, việc trên máy của anh	sản phẩm	2.4, 2.5, 2.12, 6.1, 6.2, 6.3, 6.4, 6.6, 6.8, 6.10, 6.14	T6.1, T6.8, T6.12, B5, B6
+33	Nhóm 28, tự làm trên máy tới đâu	sản phẩm	2.1, 6.2, 6.4	T2.1, T6.3
+34	Nhóm 11, 26, 27, 29	sản phẩm	6.9, 7.12, 7.13, 8.9, 8.10, 8.11, 8.12, 9.13, 11.10, 11.11, 11.18	T6.7, T7.6, T8.7, T9.17, T11.9, B4, B10
+35	Nhóm 17, 18, 25 và Gate	sản phẩm	3.9, 9.11, 9.12, 9.14, 9.15, 9.16, 13.7	T3.8, T9.7, T9.8, T9.16, T9.18, A13
+36	Nhóm 20 tới 23, kênh khách	sản phẩm	7.5, 12.3, 12.4, 12.5, 12.6, 12.7, 12.13, 12.14, 12.15, 12.16, 12.17, 12.19, 12.22	T12.12, T12.14, T12.16
+37	Cấp quyền, chi tiết	sản phẩm	2.1, 2.2	T2.1, T2.21
+38	Riêng tư trong cùng bộ não	sản phẩm	1.9, 5.12	T1.3, T1.27
+39	Nhóm 30, người khác vào bằng đường nào	sản phẩm	1.10, 1.11, 1.13, 8.7	T1.2, T1.4
+40	Nhóm 31 và 35, Zero chạy ở đâu	sản phẩm	1.6, 1.15, 4.10, 9.18, 13.3, 13.4, 13.5, 13.9	T1.30, T13.10, B25
+41	Nhóm 29, bố cục web	sản phẩm	1.12, 5.1, 5.2, 5.3, 5.6, 5.16, 13.9	T5.3, T5.15, B1
+42	Chia đợt	luật làm việc	8.13, 13.11	T8.19, T13.19
+43	Đưa vào dùng thật	luật làm việc	13.8, 13.10, 13.11	T13.8, T13.13
+44	Javis cũ trong lúc làm Zero	sản phẩm	13.10	T13.8, B24
+45	Điều kiện mở sang nhóm tiếp theo	luật làm việc	1.1, 2.9, 4.8, 13.8, 13.11	T1.19, T4.14, T13.13, T13.18
+46	Loại dự phòng	sản phẩm	3.5, 3.7, 3.8, 3.10	T3.6, T3.20, A4
+47	Nhóm 24, danh sách dự phòng	sản phẩm	3.5, 3.6, 3.7, 3.8	T3.6, T3.9, T3.15, A4
+48	Javis cũ thiếu gì mà Zero phải có	sản phẩm	1.3, 1.4, 1.5, 1.8, 3.2, 3.3, 3.4, 4.1, 4.2, 4.3, 5.10, 6.13, 7.9, 8.5, 9.16	T3.10, T5.5, T6.9, T9.20, A5
+49	Tiền và xoá hẳn khi lệnh đã rõ	sản phẩm	2.2, 2.6, 7.2, 9.7	T2.10
+50	Ai mời người và đặt cấp	sản phẩm	1.14, 2.1, 2.6, 8.4	T1.29, T2.1, T2.29
+51	Thẻ duyệt bị bỏ quên	sản phẩm	2.6	T2.8
+52	Nhớ cho ai	sản phẩm	1.9, 2.2, 4.4	T2.24, T4.3
+53	Claude hết lượt giữa việc	sản phẩm	3.7, 5.10	T3.5
+54	Đơn và lịch của khách, tuần đầu	sản phẩm	2.2, 12.12	T2.25, T12.3
+55	Ngoài giờ, việc phải có người	sản phẩm	12.8, 12.11	T12.7
+56	Nói với khách là AI	sản phẩm	12.2, 12.9	T12.30, B19
+57	Lưu tin khách	sản phẩm	12.18	T12.9
+58	Kênh khách còn lại	sản phẩm	12.3, 13.11	T12.14, T13.15
+59	Trần tiền API mỗi tháng cho nhân viên và khách	sản phẩm	3.9, 3.13, 13.7	T3.8
+60	Chạm trần API	sản phẩm	3.9, 12.11	T3.8, T12.8
+61	Vào web từ ngoài	sản phẩm	1.10, 1.11, 6.2, 6.3, 7.5, 13.6	T1.4, T1.25, T6.2, T13.4, B23
+62	Sao lưu	sản phẩm	13.1, 13.2	T13.1, T13.2, T13.9, T13.12, B21
+63	Gọi thoại	sản phẩm	8.1, 8.9, 8.10, 8.11, 8.12	T8.7
+64	Máy tắt lúc tới giờ	sản phẩm	7.1	T7.3
+65	Nghe sự kiện	sản phẩm	7.3, 7.5, 7.6, 7.7	T7.4, T7.7
+66	Việc của tôi	sản phẩm	1.9, 7.12	T7.6
+67	Nhắc qua Telegram	sản phẩm	7.13	T7.11
+68	Tạo, sửa chuyên gia và Team	sản phẩm	2.1, 11.2, 11.9, 11.15	T2.1, T11.3
+69	Áp dụng cải tiến ở bộ não người khác	sản phẩm	11.8, 11.9	T11.11
+70	Dự án và phòng Team	sản phẩm	1.9, 5.14, 11.3, 11.6, 11.17	T5.8, T11.6
+71	Thiếu chuyên gia cho việc lớn	sản phẩm	11.4	T11.1
+72	Xoá chat, tệp, ghi chú	sản phẩm	1.7, 10.2	T1.23, T10.1
+73	Wiki tự chắt lọc	sản phẩm	4.6, 10.1, 10.7	T10.5, B11
+74	Link chia sẻ	sản phẩm	2.2, 10.9	T10.4, T10.10
+75	Ứng dụng trên máy	sản phẩm	6.1, 6.10, 6.11, 6.12	T6.8, T6.15, T6.16, B5
+76	Đăng nhập web đã lưu	sản phẩm	2.1, 2.2, 9.15	T2.1, T9.10
+77	Nguồn kỹ năng, công cụ	sản phẩm	9.9, 9.10, 9.11, 9.12	T9.9
+78	Phiên Claude Code trên máy	sản phẩm	6.13, 9.16	T6.9
+79	Món nhỏ 1	sản phẩm	1.12, 5.13, 5.15, 7.12, 10.8	T5.11, T7.21, T10.6, T10.9
+80	Món nhỏ 2	sản phẩm	8.4, 10.3, 10.6, 10.8, 11.5	T8.14, T10.8, T10.9, T10.11, T11.7
+81	Người lạ nhắn bot nội bộ	sản phẩm	8.2, 8.7	T8.1, T8.12
+82	Cách làm để không lặp lỗi cũ	luật làm việc	1.1, 1.2, 1.5, 1.15, 2.13, 3.14, 4.8, 4.10, 5.1, 5.18, 6.1, 6.15, 7.19, 8.1, 8.13, 9.1, 9.18, 10.1, 10.12, 11.1, 11.19, 12.1, 12.2, 12.23, 13.1, 13.11	T1.14, T1.18, T1.19
+83	Việc trên máy khi anh ở ngoài	sản phẩm	1.10, 1.11, 2.1, 2.5, 6.2, 6.3, 7.5, 13.6	T1.25, T6.2
+84	Anh nói rõ "đẩy lên GitHub"	sản phẩm	2.1, 2.3, 2.5, 2.10, 6.6, 6.7	T2.17, T6.11
+85	Thành viên xoá đồ do mình tạo	sản phẩm	1.7, 2.1, 2.2	T2.18
+86	Khách xin xoá dữ liệu	sản phẩm	12.18, 13.2	T12.9, T13.9
+87	Claude API hỏng lúc khách chốt đơn	sản phẩm	2.2, 12.2, 12.21	T2.25, T12.13, B20
+88	"Nhớ cho cả nhóm"	sản phẩm	2.1, 4.4	T4.3
+89	Đếm 50 đơn	sản phẩm	12.12	T12.3
+90	Chống xa rời kế hoạch	luật làm việc	1.1, 1.2, 1.15, 2.13, 3.14, 4.10, 5.18, 6.15, 7.19, 8.13, 9.18, 10.12, 11.19, 12.23, 13.11	T1.10, T1.11, T1.12, T1.13, T1.14
+91	Nguồn Claude của chị Nhi, anh Cường	sản phẩm	2.4, 3.4, 3.7, 3.9, 3.10, 3.13	T2.26, T3.14
+92	Việc nền của anh	sản phẩm	3.4, 3.9, 11.12	T3.19
+93	Người trong bộ não nhắn qua Zalo	sản phẩm	1.10, 1.11, 1.13, 8.7	T8.12
+94	Thành viên, Chỉ hỏi xem số liệu ứng dụng	sản phẩm	1.9, 2.2, 9.2, 9.6	T2.23, T9.19
+95	Việc trên máy theo lịch khi anh ở ngoài	sản phẩm	2.1, 6.2, 7.2	T2.22, T7.2
+96	Grok, Gemini	sản phẩm	3.5, 3.6, 3.7, 3.8, 3.10, 3.11, 3.12	T3.9, T3.20, T3.25, T3.26
+97	Vẽ ảnh	sản phẩm	9.1, 9.13	T9.17, B10
+98	Claude ra bản mới	sản phẩm	3.8, 13.4	T3.16
+99	Chép bộ não lên GitHub	sản phẩm	13.2	T13.2, T13.9
+100	Impeccable cho thiết kế Zero	sản phẩm	1.12, 1.13, 1.14, 1.15, 2.13, 3.10, 3.13, 3.14, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11, 5.12, 5.13, 5.14, 5.15, 5.16, 5.17, 6.2, 6.3, 6.4, 6.7, 6.13, 6.14, 7.2, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 7.14, 7.15, 7.16, 7.17, 8.10, 8.12, 9.2, 9.3, 9.9, 9.10, 9.11, 9.12, 9.15, 10.2, 10.4, 10.5, 10.6, 10.8, 10.9, 10.10, 10.11, 11.2, 11.3, 11.6, 11.8, 11.9, 11.10, 11.11, 11.12, 11.13, 11.14, 11.15, 11.16, 11.17, 11.18, 12.7, 12.8, 12.14, 12.17, 12.18, 12.22, 13.6, 13.7, 13.8, 13.9	T1.28, B2
+101	Nhân viên trực tự trả lời khách	sản phẩm	2.1, 2.2, 12.11	T2.28, T12.4, B17
+102	Hỏi số liệu trong nhóm có người không được xem	sản phẩm	2.2	T2.24
+103	Model nhẹ	sản phẩm	3.7, 3.13	T3.18
+104	Đọc lại chat lúc rảnh để học	sản phẩm	11.12	T11.13, T11.14, T11.15, B15
+105	Impeccable chấm màn chat đầu tiên	luật làm việc	1.1, 1.2, 1.5, 1.15, 2.13, 3.14, 4.8, 4.10, 5.1, 5.4, 5.18, 6.1, 6.15, 7.19, 8.1, 8.13, 9.1, 9.18, 10.1, 10.12, 11.1, 11.19, 12.1, 12.2, 12.23, 13.1, 13.11	B2
+106	Nhóm 1/11	sản phẩm	7.10, 13.11	T7.16, T13.15
+107	Nhóm 2/11	sản phẩm	3.8, 7.14, 13.11	T3.23, T7.17, T13.15
+108	Nhóm 3/11	sản phẩm	3.6, 3.9	T3.22, T3.24
+109	Nhóm 4/11	sản phẩm	2.11, 9.10, 9.12, 13.11	T9.21, T9.22, T13.15
+110	Nhóm code, bộ cài	sản phẩm	6.4, 13.10, 13.11	T6.17, T13.7, T13.15
+111	Nhóm vận hành	sản phẩm	13.11	T13.15
+112	Nhóm học và Team	sản phẩm	11.7, 13.11	T11.16, T13.15
+113	Nhóm ghi nhớ và bot	sản phẩm	8.4, 11.12	T8.13, T11.13, B15
+114	Thử bản kỹ năng mới	sản phẩm	13.11	T13.15
+115	Duyệt và lưu bản sửa	sản phẩm	13.11	T13.15
+116	Quản lý cải tiến	sản phẩm	11.9, 13.11	T11.17, T11.18, T13.15
+117	Mang cách làm sang nơi khác	sản phẩm	11.5, 13.11	T11.19, T13.15
+118	Nhóm tự mở việc	sản phẩm	7.15, 7.16, 11.13	T7.18, T7.19, T11.21
+119	Nhóm kênh và dịch vụ	sản phẩm	13.11	T13.15
+120	Vào từ xa và xác nhận	sản phẩm	1.10, 1.11, 2.6, 6.2, 6.3, 7.5, 13.6, 13.11	T2.30, T13.14, T13.15
+121	Model và giới hạn	sản phẩm	13.11	T13.15
+122	Nhóm trí nhớ	sản phẩm	4.4, 4.9, 10.7, 13.11	T4.15, T10.12, T13.15
+123	Chín món máy móc bên trong, hỏi từng cái	sản phẩm	3.2, 11.8, 13.11	T3.21, T11.20, T13.15
+124	Mục tiêu phòng ban cho Team	sản phẩm	11.13	T11.21
+125	Công tắc AI tự vận hành	sản phẩm	7.15	T7.18
+126	Gõ mã để xác nhận	sản phẩm	2.2, 2.6, 7.2, 9.7	T2.30
+127	Nhiều tài khoản cho một hãng	sản phẩm	3.9	T3.24
+128	GIỮ 05.24 gọi @bot để chọn chuyên gia trên Telegram (sửa câu 80)	sản phẩm	8.4, 10.3, 10.6, 10.8, 11.5, 13.11	T8.14, T13.15
+129	BỎ 27.8 ảnh Codex vẽ hiện trong chat, 27.6 ghi tác giả vào ảnh	sản phẩm	9.13, 13.11	T9.17, T13.15, B10
+130	04.19 trong phòng Team	sản phẩm	11.6, 11.17	T11.22
+131	GIỮ 03.43 bước lọc "đáng nói mới đưa", áp cho gợi ý việc; GIỮ 03.36 Bảng Nhịp của chuyên gia (hỏi rõ nội dung 	sản phẩm	7.16, 11.14, 13.11	T7.20, T11.23, T13.15
+132	Chuyên gia tự thức (03.41, 03.47)	sản phẩm	11.4, 13.11	T11.4, T13.15
+133	Kênh khách (sửa câu 58)	sản phẩm	12.3, 12.15, 12.16, 13.11	T12.22, T12.23, T13.15
+134	Tự đoán câu dễ (05.9, 24.14)	sản phẩm	3.7, 13.11	T3.18, T13.15
+135	11.11 (sửa câu 79)	sản phẩm	1.12, 5.13, 5.15, 7.12, 10.8	T7.21
+136	Gói Grok và Gemini (sửa câu 96)	sản phẩm	3.5, 3.6, 3.7, 3.8, 3.10, 3.11, 3.12	T3.25, T3.26
+137	Gọi thoại cơ bản (câu 63) và không chép GitHub (câu 99)	sản phẩm	8.10, 13.11	T8.7, T13.15
+138	Khách xin xoá dữ liệu	sản phẩm	12.18, 13.2	T12.9
+139	Bảng Nhịp (03.36)	sản phẩm	11.14	T11.23
+140	Mức tiền phải gõ mã	sản phẩm	2.2, 2.6, 7.2, 9.7	T2.30
+141	Việc theo lịch có tiền	sản phẩm	2.2, 2.6, 7.2, 7.18, 9.7	T7.22
+142	Zero tự dọn	sản phẩm	2.10	T2.31
+143	Nhi, Cường hết lượt gói	sản phẩm	2.4, 3.4, 3.7, 3.9, 3.10, 3.13, 5.10	T3.14
+144	Quyền xem của anh, lời anh	sản phẩm	1.9, 2.2, 5.12, 9.2, 9.6	T1.27, T1.31, T2.23
+145	Công tắc ở nấc Tắt	sản phẩm	7.15	T7.18
+146	Sổ vết giữ 12 tháng, tiền và quyền 5 năm	sản phẩm	1.8	T1.32
+147	Đơn thu tiền của khách	sản phẩm	2.6	T2.30
+148	Nấc Quan sát	sản phẩm	7.15	T7.18
+149	Duyệt khuôn việc đổi tiền theo lịch	sản phẩm	2.2, 2.6, 7.2, 7.18, 9.7	T7.22
+150	Lời anh	sản phẩm	3.7, 3.9, 3.13, 13.7	T3.27, T3.29, T3.30
+151	Tài khoản của bộ não hết lượt hoặc mất đăng nhập	sản phẩm	2.4, 3.4, 3.7, 3.9, 3.10, 3.13, 5.10	T3.31
+152	Bộ não nhiều người gắn một gói	sản phẩm	2.4, 3.4, 3.7, 3.9, 3.10, 3.13	T3.28
+153	Y074 tải hoá đơn mua vào từ cổng thuế	sản phẩm	2.11, 9.17	T2.34, T9.23
+154	Y075 đọc bản đồ kho trước khi đụng Drive	sản phẩm	2.11, 9.6	T2.32
+155	Y061 nơi Chrome giữ mật khẩu	sản phẩm	2.11, 6.8, 9.15, 9.17	T2.33
+156	Y005 tin cần quyết có đủ số liệu, phương án A, B, C, nói nên chọn cái nào	sản phẩm	5.9, 8.4	T8.15
+157	Y098 nút dừng khẩn đang bật	sản phẩm	2.7	T2.12
+158	Y076 số người quan tâm Zalo OA	sản phẩm	12.13	T12.24
+159	Y093 Zalo Bot nội bộ dùng trong nhóm anh cho phép, mỗi người theo cấp, lưu cài đặt không làm mất danh sách nhó	sản phẩm	1.10, 1.11, 1.13, 8.7	T8.12, T8.16
+160	Y122 không để mã nội bộ lọt ra màn hình, tin nhắn	sản phẩm	1.12	T1.33
+161	Y123 hỏi cách dùng	sản phẩm	13.9	T13.16
+162	Y124 đo người thật tự làm mười việc chính	sản phẩm	13.11	T13.15
+163	Y039 phàn nàn lần hai	sản phẩm	11.8	T11.24
+164	Y040 luật mới phải so với luật sẵn có, thẻ in nguyên văn luật sắp bị thay	sản phẩm	4.4, 4.9, 11.8	T4.19
+165	Y060 mục lạ ở gốc bộ não quá 3 ngày	sản phẩm	10.2	T10.13
+166	Y092 nút Kiểm tra của Zalo OA chạy được khi chưa có khoá	sản phẩm	12.13	T12.25
+167	Y088 "bên em báo lại"	sản phẩm	12.11	T12.26
+168	07.24: mỗi việc trên trang Việc có ba mức Chỉ đọc, Đề xuất, Toàn quyền	sản phẩm	2.1, 2.7, 2.8, 7.2, 7.8, 7.15, 9.2	T2.1, T7.23
+169	06.5 nút Cần, Không cần	sản phẩm	7.17	T7.25
+170	BỎ 06.26 tóm tắt 11:30 và 17:30, 06.12 báo cáo sức khoẻ việc mỗi ngày, 06.27 tự câm loại tin hay bỏ qua	sản phẩm	13.11	T13.15
+171	05.4 bot Telegram	sản phẩm	8.2, 8.4, 11.12	T8.17
+172	03.40: chuyên gia đề xuất mốc kiểm lại bằng nút ở cuối câu trả lời, bấm mới đặt	sản phẩm	11.4	T11.25
+173	25.12: lời chào, cảm ơn đi đường tắt, nhận ra bằng danh sách từ, vẫn đúng xưng hô	sản phẩm	3.7, 3.13, 4.2	T4.20
+174	15.16 nhật ký chat thành tệp	sản phẩm	5.12	T5.19
+175	34.2: GIỮ sáu công tắc loại điều được học (trí nhớ, Wiki, kỹ năng, vai chuyên gia, quy trình, gợi ý việc), the	sản phẩm	11.12	T11.26
+176	33.5: thẻ duyệt có nút thứ hai "Cho phép loại này tới hết việc", chỉ đúng loại hành động đó, chỉ trong việc đó	sản phẩm	2.2, 2.6, 2.7, 7.2, 9.7	T2.35
+177	26.10: mỗi chuyên gia một giọng riêng, cho gọi cơ bản và đọc to; để trống thì giọng chung	sản phẩm	8.9	T8.18
+178	03.23, 24.17: chat với chuyên gia LUÔN theo model của bộ não	sản phẩm	3.7, 3.13, 11.2, 11.17	T3.29
+179	BỎ 07.22 dựng việc từ bảng mô tả nhân viên AI, 03.61 người kiểm riêng cho mục tiêu, 26.50 trang thử giọng	sản phẩm	13.11	T13.15
+180	BỎ 07.28 việc lặp dùng kết nối cài trên máy ngoài Zero, 32.3 hộp Cài đặt kiểu cũ, 32.29 tự cập nhật theo giờ (	sản phẩm	13.11	T13.15
+181	33.69: MANG cách chạy rẻ, dùng chung cho mọi việc lặp	sản phẩm	7.3	T7.26
+182	Mức mặc định của việc mới	sản phẩm	2.1, 2.7, 2.8, 7.2, 7.8, 7.15, 9.2	T7.23
+183	Gọi thoại dùng làn nhanh	sản phẩm	3.7, 3.13, 8.10	T3.18, T8.7
+184	Mức suy nghĩ riêng cho từng chuyên gia	sản phẩm	3.7, 3.13, 11.2, 11.17	T3.29
+185	Trong một cuộc chat với chuyên gia đổi được model cho đúng cuộc đó, trong các tài khoản admin đã cho bộ não; c	sản phẩm	3.7, 3.13, 11.2, 11.17	T3.29
+186	Nói với khách là AI	sản phẩm	12.2, 12.9	T12.30, B19
+187	Việc theo lịch, lặp, theo sự kiện	sản phẩm	2.2, 7.2, 7.18	T7.28
+188	Nội dung trong việc theo lịch	sản phẩm	2.2, 7.2, 7.18	T7.27
+189	Việc theo lịch có tiền	sản phẩm	2.2, 2.6, 7.2, 7.18, 9.7	T7.22
+190	Nút "Cho phép tới hết việc"	sản phẩm	2.2, 2.6, 2.7, 7.2, 9.7	T2.35
+191	Đếm riêng	sản phẩm	2.2, 12.12	T2.25, T12.3
+192	Dùng thử giữa đường	luật làm việc	8.13, 13.11	T8.19
+193	Việc trên máy khi anh vắng	sản phẩm	1.10, 1.11, 2.1, 2.5, 6.1, 6.2, 6.3, 6.8, 6.10, 6.11, 6.12, 7.2, 7.5, 13.6	T2.22
+194	Xem mẫu mỗi tuần	sản phẩm	13.8	T13.17
+195	Người nghỉ	sản phẩm	1.14	T1.34
+196	Số tối thiểu trước khi mở sang nhóm sau	sản phẩm	1.1, 2.9, 4.8, 13.8, 13.11	T13.18
+197	Anh ra lệnh gửi mà Zero phải viết lại câu	sản phẩm	2.1, 2.3, 2.5, 2.10	T2.4, A1
+198	Trình duyệt theo lịch khi anh vắng	sản phẩm	1.10, 1.11, 2.1, 2.5, 2.12, 6.1, 6.2, 6.3, 6.8, 6.10, 6.11, 6.12, 7.2, 7.5, 9.17, 13.6	T2.22, T2.39, T9.23

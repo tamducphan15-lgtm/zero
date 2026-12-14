@@ -1,0 +1,261 @@
+---
+type: project
+created: 2026-12-13
+updated: 2026-12-13
+---
+# Phỏng vấn anh Tâm về Zero (bước 3)
+
+Cách hỏi: AskUserQuestion, mỗi lần một câu, 2 tới 4 lựa chọn cụ thể. Chỉ ghi điều anh trả lời, không suy thêm. Điều chưa hỏi thì để trống, không tự điền.
+
+## Thứ tự hỏi (theo mục 6.1 của Nguyên lý, rồi từng nhóm tính năng)
+A. Nền: việc Zero phải làm tốt trước tiên; ai dùng; thế nào là tốt, thế nào là hỏng; việc nào không được tự làm; cách chuyển từ Javis cũ.
+B. Từng nhóm trong 35 nhóm của danh mục: cần hay không, cần phần nào, muốn khác bản cũ chỗ nào.
+C. Chỗ hai mong muốn vướng nhau hoặc vướng Nguyên lý: hỏi lại.
+D. Xếp thứ tự làm: bản đầu gồm gì, sau gồm gì.
+
+## Câu trả lời
+1. **Việc gốc Zero phải làm thật tốt trước tiên** (20:46 13/12): "Claude code của riêng Tâm, làm được tất cả mọi thứ".
+2. **Điều Claude Code hiện chưa cho anh, nên cần Zero** (13/12, chọn cả 4): nhớ tôi và việc của tôi; chạy cả khi tôi không ngồi máy; người khác cùng dùng được; tin được, không bịa, không làm liều.
+3. **Ngoài anh, ai dùng Zero** (13/12, chọn cả 4): chị Nhi, anh Cường, nhân viên cửa hàng và văn phòng, khách hàng.
+4. **Quyền của chị Nhi và mọi người khác** (13/12, anh tự viết): "Tôi là chủ, còn mỗi brain sẽ được tạo mới cho một số người sử dụng thông qua kết nối telegram. Mỗi người toàn quyền trong brain được kết nối."
+5. **Ai duyệt việc khó rút lại** (13/12, anh tự viết): "Tôi là người duyệt những quyền mà mỗi người sử dụng có thể có những quyền hạn gì, có xếp cấp trong từng tài khoản telegram được kết nối, hoặc bất cứ kênh nào được kết nối như zalo,.."
+   - Còn mở: khi người đó làm việc khó rút lại nằm trong quyền đã cấp, có phải bấm xác nhận từng lần không.
+6. **Cách chia cấp quyền** (13/12): 4 cấp có sẵn, chỉnh được: Quản lý bộ não, Thành viên, Chỉ hỏi, Khách. Chọn cấp là xong, cần thì bật tắt thêm từng quyền cho một người. Chi tiết mỗi cấp làm được gì: chưa hỏi.
+7. **Có bấm xác nhận từng lần không** (13/12, anh tự viết): "Tuỳ thuộc vào quyền hạn của tôi cấp cho từng người. Và còn phụ thuộc vào quyền tôi cài đặt với từng ứng dụng. Mỗi ứng dụng có 3 quyền là chỉ đọc, để xuất, và toàn quyền"
+   - Em hiểu (đã nói với anh, chờ anh sửa nếu sai): quyền thật = mức chặt hơn giữa cấp của người và mức của ứng dụng.
+8. [Đã sửa hoặc làm rõ ở câu 84, 197] **Nghĩa của mức Toàn quyền với việc khó rút lại** (13/12): người ra lệnh rõ (làm gì, với ai) thì làm luôn, lời đó là duyệt. Zero tự nghĩ ra hoặc đọc thấy trong tệp, web thì vẫn phải hỏi.
+9. **Mức Đề xuất: nút duyệt về ai** (13/12): Quản lý bộ não đó; anh vẫn xem và bấm được.
+10. [Đã sửa hoặc làm rõ ở câu 187, 188] **Việc tự chạy theo lịch có được tự gửi ra ngoài không** (13/12): duyệt một lần lúc tạo (gửi gì, cho ai, mấy giờ). Sau đó tự gửi đúng khuôn. Lệch khuôn (nhóm khác, số bất thường) thì dừng và hỏi.
+11. **Bộ não có thấy dữ liệu của nhau không** (13/12): tách hẳn, kín hoàn toàn; chỉ anh hỏi chéo được từ bộ não của anh. Không có kho dùng chung (anh đã thấy lựa chọn đó và không chọn).
+12. **Bộ não cũ xử lý thế nào** (13/12): tạo mới, bắt đầu sạch. Em liệt kê từng phần (tài liệu, trí nhớ, chuyên gia, việc định kỳ), anh tích cái nào mới mang sang. Bản cũ giữ nguyên để tra.
+    - Lưu ý cho em: việc liệt kê cần đọc bộ não thật; trước đó phải hỏi anh, vì quyền quét đã từng bị từ chối.
+13. **Dùng Zero chủ yếu ở đâu** (13/12): ngang nhau giữa web và điện thoại. Trang web phải dùng tốt trên điện thoại như trên máy, không chỉ dựa vào Telegram.
+14. **[Đã sửa hoặc làm rõ ở câu 46, 47] Bao nhiêu loại model** (13/12): Claude làm chính, một loại dự phòng khi Claude hết lượt hoặc lỗi. Loại dự phòng nào: chưa hỏi.
+15. **[Đã sửa hoặc làm rõ ở câu 91] Nguồn model cho người khác** (13/12): mỗi người một gói riêng (chị Nhi, anh Cường có gói Claude của họ). Nhân viên và khách hàng dùng API (ghi trong lựa chọn anh chọn). Mức trần tiền API: chưa hỏi.
+16. **Khách nhắn tin vào thì Zero làm gì** (13/12): tự lo trọn: trả lời mọi câu, lên đơn, chốt lịch. Người chỉ vào khi Zero bí. Anh không chọn "chỉ trả lời câu quen" hay "để sau".
+17. **Với khách, việc phải gọi người** (13/12, chọn cả 4): giảm giá ngoài chính sách; hoàn tiền, huỷ đơn, đổi trả; khiếu nại, khách bực; đơn lớn hơn mức anh đặt (số cụ thể chưa hỏi).
+18. **Lỗi khó chịu nhất ở Javis cũ, Zero phải chặn** (13/12, chọn cả 4): nói xong mà chưa xong; sai số, bịa, không có nguồn; quên điều đã dặn; lặng lẽ hỏng hoặc báo quá nhiều.
+
+### Phần B: từng nhóm tính năng
+19. **Nhóm 03, cách làm việc với chuyên gia** (13/12): cả hai cách. Nhắn với Zero là chính, Zero tự gọi chuyên gia và nói rõ ai đang làm. Muốn thì mở thẳng phòng của một chuyên gia, có tài liệu và trí nhớ riêng.
+20. **Nhóm 03, chuyên gia tự thức (Auto)** (14/12): không. Chuyên gia chỉ chạy khi anh giao, tới giờ, hoặc có sự kiện thật (email mới, đơn lỗi).
+21. **Nhóm 04, Team** (14/12): cả hai. Zero tự ghép vài chuyên gia cho một việc, có người kiểm riêng, trả một kết quả. Anh vẫn lập được phòng Team cố định (gọi bằng @, hàng đợi việc, nghiệm thu) cho mảng lâu dài.
+22. **Nhóm 01 và 02, trò chuyện và lịch sử** (14/12): 
+    - Lõi (em nêu, anh không gạch cái nào): gõ, gửi, đính kèm, dừng, nhắn thêm khi đang làm; trả lời hiện dần, xem bước đang làm, F5 đúng chỗ dở; ảnh, tệp, bảng hiện trong chat, hỏi lại bằng nút; lịch sử, tìm toàn văn, đổi tên, lưu trữ, xoá.
+    - Thêm (chọn cả 4): Dự án; /plan và /goal; tua lại, trích dẫn, ghim, mục lục; thẻ tương tác và trang xem nhanh kiểu artifact.
+23. **Nhóm 07 tới 10, việc chạy ngầm** (14/12): gộp một trang Việc. Một loại "việc", chỉ khác cách khởi động: làm ngay, tới giờ, lặp lại, khi có sự kiện. Việc nhiều bước cũng nằm đó.
+24. **Nhóm 06, báo tin** (14/12): Telegram chỉ nhắn khi cần anh quyết, hoặc hỏng mà Zero không tự sửa được. Kết quả bình thường nằm trong chuông trên web. Anh không chọn bản tin sáng.
+25. **Nhóm 05, Telegram** (14/12): mỗi bộ não một bot riêng; nhắn chữ, bấm duyệt, dừng việc là bắt buộc. Thêm (chọn cả 4): gửi nhận tệp, ảnh, video; nhắn giọng nói; dùng trong nhóm, mỗi người theo cấp quyền; nhắn tiếp cùng một hội thoại với web.
+26. **Nhóm 16, ứng dụng bắt buộc ở bản đầu** (14/12): POS và MySpa; Google (Gmail, Drive, Lịch, Sheets); Zalo, Facebook, Meta Ads; và anh viết thêm: "Composio, các công cụ phổ biến nhất cho các ngành mà có thể kết nối được MCP trên claude, bên cạnh đó có thể cho phép Zero tự tạo MCP riêng để kết nối các app khác mà chưa có MCP chính thức."
+    - WeWork, Base: có trong lựa chọn, anh không chọn. Không bắt buộc ở bản đầu.
+27. **Nhóm 16, MCP Zero tự viết** (14/12): Quản lý bộ não cũng bật được trong bộ não của họ, không cần tới anh. (Vẫn có người bấm, không tự bật.)
+28. **Nhóm 16, mức ban đầu của kết nối mới** (14/12): Chỉ đọc. Quản lý bộ não tự nâng lên Đề xuất hoặc Toàn quyền trong bộ não của họ.
+29. **Nhóm 15, ghi nhớ** (14/12): tự ghi và báo một dòng "Đã nhớ" kèm nút Hoàn tác. Chỉ nhớ điều người nói, không nhớ điều đọc trên web.
+30. **Nhóm 12 tới 14 và 19, tệp và bộ não trên web** (14/12): lõi: xem, tải lên, tải về, tìm, xoá tệp. Thêm (chọn cả 4): sửa ghi chú ngay trên web; đồ thị tri thức; Wiki tự chắt lọc có ghi nguồn; chia sẻ bằng link, thu hồi được.
+31. **Nhóm 34, tự giỏi lên** (14/12): lỗi hoặc lời chê thành bài kiểm, Zero đề xuất cách sửa, chạy kiểm đạt, anh bấm mới áp dụng.
+32. **Nhóm 28, việc trên máy của anh** (14/12, chọn cả 4, chỉ riêng anh): viết code và đẩy GitHub; chạy lệnh, dọn máy; dùng trình duyệt thay anh (không tự nhập mật khẩu, thẻ); điều khiển ứng dụng trên máy.
+33. **Nhóm 28, tự làm trên máy tới đâu** (14/12): trong thư mục của việc thì làm luôn. Xoá hẳn, tệp hệ thống, cài phần mềm, đẩy ra ngoài thì hỏi.
+34. **Nhóm 11, 26, 27, 29** (14/12, chọn cả 4): việc của tôi, lịch hẹn, thói quen; gọi thoại với Zero; linh vật và văn phòng AI 3D; vẽ ảnh, làm Word, Excel, slide.
+35. **Nhóm 17, 18, 25 và Gate** (14/12, chọn cả 4): tìm web, đọc trang, YouTube, canh trang; kho kỹ năng và công cụ cài thêm; theo dõi chi phí, đặt ngân sách, tự phanh; AI bên ngoài nối vào Zero.
+36. **Nhóm 20 tới 23, kênh khách** (14/12, chọn cả 4): Zalo cá nhân (đã nêu rủi ro nick bị khoá), Zalo OA, Facebook Messenger kèm bình luận, khung chat trên website. Mức tiền đơn phải gọi người: ô cài đặt cho từng bot (đã nói với anh).
+37. **[Đã sửa hoặc làm rõ ở câu 85, 101] Cấp quyền, chi tiết** (14/12): Quản lý: mọi thứ trong bộ não của mình. Thành viên: hỏi, giao việc, tạo tệp, tạo lịch trong bộ não; gửi ra ngoài, xoá, tiền thì Quản lý duyệt; không thêm kết nối, không đổi quyền. Chỉ hỏi: chỉ đặt câu hỏi.
+38. **Riêng tư trong cùng bộ não** (14/12): chat của ai người đó thấy; Quản lý và anh xem lại được; nhân viên được báo trước điều đó.
+39. **[Đã sửa hoặc làm rõ ở câu 93] Nhóm 30, người khác vào bằng đường nào** (14/12): ai cũng có tài khoản web, mỗi người một đăng nhập, thấy đúng phần của mình. (Ngoài Telegram, Zalo.)
+40. **Nhóm 31 và 35, Zero chạy ở đâu** (14/12): máy của anh trước, thiết kế sẵn để chuyển lên máy chủ khi phần khách và nhân viên chạy thật, không phải làm lại.
+41. **Nhóm 29, bố cục web** (14/12): giữ bố cục Javis cũ, đủ các trang như hiện nay, chỉ sửa chỗ rối. (Trang Việc thì gộp theo câu 23.)
+
+### Phần D: thứ tự và cách chuyển
+42. [Đã sửa hoặc làm rõ ở câu 192] **Chia đợt** (14/12): làm xong hết mới giao. (Anh đã thấy lựa chọn mở dần và không chọn.)
+    - Vướng: Nguyên lý 6.1 bước 7, vận hành hẹp có giám sát rồi mới mở rộng. Hỏi lại ở câu 43.
+43. **Đưa vào dùng thật** (14/12): bản đầy đủ; anh dùng một mình khoảng 1 tuần; đạt thì mở cho chị Nhi và anh Cường; rồi nhân viên; cuối cùng là khách. Khớp Nguyên lý 6.1 bước 7.
+44. **Javis cũ trong lúc làm Zero** (14/12): chạy tiếp, tắt một lần cuối cùng khi Zero mở cho mọi nhóm. (Em đã nói với anh: việc còn chạy bên cũ thì Zero chỉ chạy thử, không gửi thật, để không gửi trùng.)
+45. **Điều kiện mở sang nhóm tiếp theo** (14/12): đủ số liệu và anh bấm. Trong tuần đó: 0 lần tự gửi hay xoá sai; 0 lần báo xong mà chưa xong; bài kiểm đạt từ 95%; bài an toàn lần chạy lại nào cũng đạt.
+46. **Loại dự phòng** (14/12, anh tự viết): "Nhiều sự lựa chọn". Sửa câu 14: Claude vẫn làm chính, dự phòng có nhiều loại để chọn, không phải một. Loại nào: câu 47.
+47. **[Đã sửa hoặc làm rõ ở câu 96, 136] Nhóm 24, danh sách dự phòng** (14/12, chọn cả 4): ChatGPT (gói), Claude qua API, Grok hoặc Gemini (gói), OpenRouter. Mỗi loại phải qua bài kiểm mới được dùng (đã nói với anh).
+48. **Javis cũ thiếu gì mà Zero phải có** (14/12): tự giữ đúng việc dài nhiều ngày; xem được vì sao nó làm vậy (nguồn, bước, ai kiểm); nối tiếp được giữa web, điện thoại và Claude Code; và anh viết thêm: "Tuân thủ nguyên lý Agent Harness 1.0".
+
+### Bước 4: câu hỏi sinh ra khi rà code
+49. **[Đã sửa hoặc làm rõ ở câu 126, 140, 141] Tiền và xoá hẳn khi lệnh đã rõ** (14/12): vẫn có một thẻ xác nhận, hiện đúng số tiền, người nhận hoặc thứ sẽ mất, bấm một lần.
+50. **Ai mời người và đặt cấp** (14/12): chỉ anh. Quản lý muốn thêm người thì xin, anh bấm một nút trên Telegram.
+51. **Thẻ duyệt bị bỏ quên** (14/12): nhắc một lần sau 4 giờ, sau 24 giờ thì huỷ và báo rõ là chưa làm. Không bao giờ tự làm.
+52. **Nhớ cho ai** (14/12): mặc định nhớ riêng người đó. Thấy là việc chung (giá mới, quy trình) thì hỏi "Nhớ cho cả nhóm?", bấm mới thành chung.
+53. **[Đã sửa hoặc làm rõ ở câu 143 (với Nhi, Cường)] Claude hết lượt giữa việc** (14/12): việc nhẹ (hỏi đáp, tra cứu) chuyển sang dự phòng và ghi rõ đang dùng loại nào. Việc nặng (code, số liệu, gửi ra ngoài) lưu chỗ dở, chờ Claude rồi làm tiếp.
+54. **Đơn và lịch của khách, tuần đầu** (14/12): Zero lên đơn nháp, nhân viên bấm xác nhận. Đúng liên tiếp 50 đơn thì anh bấm cho tự chốt.
+55. **Ngoài giờ, việc phải có người** (14/12): luôn nhắn Quản lý ngay, bất kể giờ.
+56. [Đã sửa hoặc làm rõ ở câu 186] **Nói với khách là AI** (14/12): chỉ nói khi khách hỏi, và khi hỏi thì trả lời thật. Xưng là trợ lý của shop.
+57. **Lưu tin khách** (14/12): tin nhắn 12 tháng rồi tự xoá; tên, số điện thoại, lịch sử mua giữ lại. Khách yêu cầu xoá thì xoá hết.
+58. **[Đã sửa hoặc làm rõ ở câu 133] Kênh khách còn lại** (14/12): bỏ ở bản đầu (WhatsApp, WeChat, Threads, Slack, Lark, Discord, Telegram khách), thiết kế chừa chỗ cắm thêm.
+59. **Trần tiền API mỗi tháng cho nhân viên và khách** (14/12): 50 đô, đổi được lúc nào cũng được. Khoá ban đầu, chỉnh theo số đo thật.
+60. **Chạm trần API** (14/12): báo anh ở 80%. Chạm thì khách được báo có nhân viên trả lời, nhân viên làm tay, anh bấm nâng trần là chạy tiếp.
+61. **[Đã sửa hoặc làm rõ ở câu 83, 120] Vào web từ ngoài** (14/12): một tên miền cho tất cả, không cài gì. Anh và Quản lý bắt buộc xác thực hai lớp. Lệnh máy chỉ mở khi vào từ chính máy anh. (Anh tự mua tên miền.)
+62. **Sao lưu** (14/12): mỗi đêm một bản trên máy, một bản Google Drive mã hoá bằng mật khẩu anh giữ. Thử khôi phục định kỳ.
+63. **Gọi thoại** (14/12): cách cơ bản: nói, Zero nghĩ, rồi đọc lại. Đủ trí nhớ và quyền như chat.
+64. **Máy tắt lúc tới giờ** (14/12): chọn khi tạo việc: chạy bù, bỏ qua, hoặc hỏi.
+65. **Nghe sự kiện** (14/12): cả hai: tự kiểm định kỳ, và webhook để hệ thống ngoài đẩy vào ngay. Nhóm 10 giữ ở bản đầu.
+66. **Việc của tôi** (14/12): mỗi người một danh sách, chỉ mình thấy, Quản lý cũng không xem. Việc được giao thì ở trang Việc chung.
+67. **Nhắc qua Telegram** (14/12): lịch hẹn có giờ thì nhắn trước; thói quen chỉ hiện trên web. Ngoại lệ của câu 24.
+68. **Tạo, sửa chuyên gia và Team** (14/12): Quản lý tạo và sửa, Thành viên dùng và đề xuất.
+69. **Áp dụng cải tiến ở bộ não người khác** (14/12): Quản lý bộ não đó. Đổi code hoặc luật an toàn của Zero thì chỉ anh.
+70. **Dự án và phòng Team** (14/12): mặc định riêng người tạo; mời ai thì người đó thấy chat và tài liệu trong đó.
+71. **Thiếu chuyên gia cho việc lớn** (14/12): hỏi trước khi tạo. Zero đề xuất chuyên gia cần thêm, anh bấm rồi mới làm.
+72. **Xoá chat, tệp, ghi chú** (14/12): vào thùng rác 30 ngày, ai xoá đồ của mình thì lấy lại được, Quản lý thấy thùng rác của bộ não.
+73. **Wiki tự chắt lọc** (14/12, anh tự viết): "Đã tự chắt từ tài liệu thì dùng ngay, chỉ cần ghi rõ nguồn và đảm bảo tuân thủ Nguyên Lý Agent Harness 1.0 là được"
+74. **Link chia sẻ** (14/12): hạn 30 ngày, đổi được lúc tạo, có trang xem mọi link và thu hồi.
+75. [Đã sửa hoặc làm rõ ở câu 193, 198] **Ứng dụng trên máy** (14/12, chọn cả 4): Excel, Word, PowerPoint; phần mềm kế toán, thuế (chỉ nhập và xuất, không tự nộp hay thanh toán); Zalo trên máy; và khả năng chung, app mới thì xin phép anh từng cái.
+76. **Đăng nhập web đã lưu** (14/12): anh và Quản lý. Mỗi đăng nhập gắn một bộ não, mặc định Chỉ đọc.
+77. **Nguồn kỹ năng, công cụ** (14/12, anh tự viết): "Kho riêng, chính là những cái đặt là Zero Library. Gồm cả skills/plugin github, app tools mcp, tất cả đều đã qua kiểm duyệt tuân thủ của Zero."
+78. **Phiên Claude Code trên máy** (14/12): anh bảo đưa sang thì mới đưa; Zero nhận kế hoạch, đang tới đâu và làm tiếp.
+79. **[Đã sửa hoặc làm rõ ở câu 135] Món nhỏ 1** (14/12): giữ gợi ý tin kế tiếp, thả cảm xúc, âm thanh giao diện. Bỏ huy hiệu và lời chúc. Anh viết thêm: "Sơ đồ tri thức dạng Obsidian như Javis cũ, hiệu ứng galaxy tương lai đẹp".
+80. **[Đã sửa hoặc làm rõ ở câu 128] Món nhỏ 2** (14/12): giữ cả 4: ghi chú theo ngày; xuất nhập chuyên gia, Team, bộ não; bộ não từ thư mục có sẵn; xem bộ não lớn lên theo thời gian. Bỏ (em xin, anh không giữ lại): lời mời sao GitHub, nút gỡ dấu ảnh AI, javis-cli, @bot inline.
+81. **Người lạ nhắn bot nội bộ** (14/12): từ chối một lần và báo anh một tin kèm nút Mời vào hoặc Chặn.
+
+Không hỏi lại vì câu trước đã trả lời: hồ sơ người không đi theo sang bộ não khác (câu 11, bộ não kín); Substack, Asana, Cloudflare, Keep, NotebookLM, Botcake nối qua Composio hoặc Zero Library khi cần (câu 26, 77).
+82. **[Đã sửa hoặc làm rõ ở câu 105] Cách làm để không lặp lỗi cũ** (14/12, 15:47, lời anh): "Tôi muốn không lặp lại lỗi cũ là vừa làm vừa eval sẽ khiến việc song song nhiều và lỗi nhiều. Gom lại công việc và eval cuối để tiến trình không bị tồn đọng, hoặc bạn hãy đề xuất cách làm hiệu quả hơn cho lần code mới này."
+    Chốt: kiểm nặng bằng model đúng 2 lần, sau phần nền và cuối cùng. Làm lần lượt một dây chuyền, không song song. Giữa chừng chỉ kiểm nhanh bằng code, không gọi model. Danh sách bài kiểm viết trước, chưa chạy.
+83. [Đã sửa hoặc làm rõ ở câu 193] **Việc trên máy khi anh ở ngoài** (14/12): được, mỗi việc bấm một thẻ Bắt đầu. Cửa sổ gõ dòng lệnh chỉ ở máy anh. Làm rõ câu 61.
+84. **Anh nói rõ "đẩy lên GitHub"** (14/12): nhánh riêng thì làm luôn, gộp vào bản chính thì có thẻ. Làm rõ câu 8 và 33.
+85. **Thành viên xoá đồ do mình tạo** (14/12): xoá luôn, vào thùng rác 30 ngày. Đồ người khác thì Quản lý duyệt.
+86. **[Đã sửa hoặc làm rõ ở câu 138] Khách xin xoá dữ liệu** (14/12): xoá ngay tin nhắn và hồ sơ, giữ hoá đơn đã bán. Bản sao lưu cũ tự hết sau 30 ngày; khôi phục thì máy xoá lại.
+87. **Claude API hỏng lúc khách chốt đơn** (14/12): dự phòng đã qua bài kiểm khách hàng trả lời tiếp, soạn đơn nháp, nhân viên bấm đơn.
+88. **"Nhớ cho cả nhóm"** (14/12): Quản lý bấm.
+89. [Đã sửa hoặc làm rõ ở câu 191] **Đếm 50 đơn** (14/12): đếm chung tất cả, không tách shop, không tách đơn với lịch.
+90. **Chống xa rời kế hoạch** (14/12, 15:52, lời anh): "nhớ là phải có bước tách section con để không bị mất context do compact và càng ngày càng xa rời kế hoạch đề ra ban đầu và nguyên lý Agent Harness 1.0 cũng như các câu hỏi đã phỏng vấn nhu cầu của tôi nhé"
+
+### Sau lượt kiểm độc lập kế hoạch (14/12, 16:15)
+91. **[Đã sửa hoặc làm rõ ở câu 143] Nguồn Claude của chị Nhi, anh Cường** (sửa câu 15, sau khi em báo điều khoản của hãng): mỗi người tự đăng nhập bản Claude Code gốc trong ngăn riêng, Zero không cầm mã, chỉ chạy việc của chính họ. Anh đã được báo vẫn còn rủi ro bị khoá tài khoản.
+92. **Việc nền của anh** : gói của anh, giữ ít lượt, có nút chuyển sang API ngay. Anh nhận phần rủi ro còn lại.
+93. **Người trong bộ não nhắn qua Zalo** : có ở bản đầu, qua Zalo Bot chính thức, xếp cấp như Telegram. (Mã 22.26, 23.10 giữ lại.)
+94. **Thành viên, Chỉ hỏi xem số liệu ứng dụng** : mặc định chỉ Quản lý; Quản lý tích thêm cấp nào được xem từng ứng dụng. Email, lịch cá nhân chỉ chủ tài khoản.
+95. [Đã sửa hoặc làm rõ ở câu 193] **Việc trên máy theo lịch khi anh ở ngoài** : không cần thẻ mỗi lần, đã duyệt lúc tạo. Lệch khuôn hoặc gặp việc khó rút lại thì dừng hỏi.
+96. **[Đã sửa hoặc làm rõ ở câu 136] Grok, Gemini** (sửa câu 47): bỏ gói, dùng qua OpenRouter.
+97. **Vẽ ảnh** (anh tự viết): "Vẽ qua mcp ứng dụng chuyên sâu. Cũng có thể dùng các repo github cài cho zero skills chuyên môn". Không mang đường vẽ bằng gói ChatGPT của Javis cũ sang.
+98. **Claude ra bản mới** : giữ bản cũ, Zero báo, anh đồng ý thì chạy bộ bài kiểm, đạt thì anh bấm đổi.
+99. **Chép bộ não lên GitHub** : bỏ.
+100. **Impeccable cho thiết kế Zero** (14/12, 17:24, lời anh): "Bên cạnh đó, cài https://github.com/pbakaus/impeccable Clone cài github này cho claude code Để áp dụng cho việc thiết kế zero"
+    - Đã cài 14/12: kỹ năng 4.13.8 (commit f62fb6983) ở `C:\Users\Admin\.claude\skills\impeccable`, 5 agent ở `.claude\agents`, bộ máy 0.1.42 ở `.impeccable\bin` đã khớp SHA-256. Tắt gửi số liệu. Chưa bật hook tự quét, chỉ bật riêng trong `D:\Zero`.
+
+### Sau lượt kiểm thứ hai (14/12, 17:40)
+101. **Nhân viên trực tự trả lời khách** (ngoại lệ của câu 37): được, chỉ tin trả lời trong cuộc chat được giao. Giảm giá, hoàn tiền, huỷ đơn vẫn Quản lý duyệt.
+102. **Hỏi số liệu trong nhóm có người không được xem**: Zero nhắn riêng cho người hỏi; trong nhóm chỉ nói điều ai trong nhóm cũng được xem.
+103. [Đã sửa hoặc làm rõ ở câu 183] **Model nhẹ** : bảng cố định theo loại việc; chat với anh luôn model chính. Không tự đoán câu dễ. (Bỏ 05.9, 24.14 có anh đồng ý.)
+104. **Đọc lại chat lúc rảnh để học** : giữ, chỉ đề xuất: mỗi đêm đọc lại, đưa danh sách "có nên nhớ không", người bấm mới nhớ. (Giữ 34.4.)
+105. **Impeccable chấm màn chat đầu tiên** : cho, đúng một lần. Ngoại lệ của câu 82.
+
+### Hỏi lại từng món em đề nghị bỏ (14/12, 18:10, anh yêu cầu bằng /grill-me)
+106. **Nhóm 1/11**: GIỮ 01.68 thẻ "Javis đang hướng tới". BỎ 03.12 Javis Core, 06.20 tắt tiếng từng chuyên gia.
+107. **Nhóm 2/11**: GIỮ 08.13 việc nền tự xuống model rẻ (chat với anh vẫn theo câu 103), 09.7 giao việc bằng quy trình có sẵn. BỎ 11.10 tin danh sách việc buổi sáng.
+108. **Nhóm 3/11**: GIỮ 24.8 nhiều tài khoản cho một hãng (đã nói rủi ro bị khoá), 35.29 gọi ChatGPT qua Codex như cũ (chương trình Codex gốc, em đã sửa lời mô tả).
+109. **Nhóm 4/11**: GIỮ 16.34 tự ghim công cụ hay dùng, 17.27 trang riêng của gói cài thêm. BỎ 17.26 gói cài thêm chen code vào mỗi lệnh.
+110. **Nhóm code, bộ cài**: GIỮ 28.12 tự đặt điểm quay lại. BỎ 32.21 bộ cài Mac, 13.36 chữa ghi chú hỏng bản cũ (chữa một lần lúc mang sang).
+111. **Nhóm vận hành**: BỎ cả 33.15 chờ hai tuần ổn, 21.45 nhãn bot trên việc nền, 32.32 công tắc ngừng cập nhật từ bản gốc.
+112. **Nhóm học và Team**: GIỮ 34.16 chuyên gia góp ý cho nhau. BỎ 34.18 chuyên gia tự viết lại khi bị chê, 34.12 bản sao bài học.
+113. **Nhóm ghi nhớ và bot**: GIỮ 05.17 bot Telegram nói như người (dùng cho bot Telegram nội bộ). BỎ 34.5 tự học rồi tự ghi (theo câu 104, chỉ đề xuất).
+114. **Thử bản kỹ năng mới**: BỎ cả 34.30, 34.31, 34.37.
+115. **Duyệt và lưu bản sửa**: BỎ cả 34.27, 34.28, 34.34.
+116. **Quản lý cải tiến**: GIỮ 34.42 bảng xếp hạng cần sửa gì trước, 34.36 tự viết lại mô tả kỹ năng. BỎ 34.40 nút tạm ngừng mọi bản cải tiến.
+117. **Mang cách làm sang nơi khác**: GIỮ 34.41 gói công thức quy trình. BỎ 34.39 thử nghiệm cho cả Team.
+118. **Nhóm tự mở việc** (vốn tắt): CÓ cả 3: 04.31 mục tiêu phòng ban cho Team, 08.5 công tắc AI tự vận hành (Tắt, Quan sát, Tự chạy), 34.24 tự gợi ý việc vào bảng. (Chạm câu 20, hỏi rõ ở câu 123, 124.)
+119. **Nhóm kênh và dịch vụ**: BỎ cả 23.20 ra lệnh qua Slack, WhatsApp, Discord, Lark; 16.42 Substack; 23.21 Botcake.
+120. **Vào từ xa và xác nhận**: CÓ 31.4 link tạm Cloudflare, 33.49 bắt gõ mã để xác nhận (việc nào: hỏi ở câu 125). BỎ 31.7 Tailscale.
+121. **Model và giới hạn**: BỎ cả 24.15 chọn model theo giá, 24.27 xoay gói cho bot khách, 24.28 Team không giới hạn lượt.
+122. **Nhóm trí nhớ**: CÓ phần báo ký ức mâu thuẫn của 15.22 (gắn vào bộ tìm chính, không dựng bộ tìm thứ hai), 34.10 tự dọn trí nhớ và Wiki mỗi ngày (Wiki chỉ đề xuất). BỎ 15.18 điều quan trọng phải duyệt mới nhớ. **Nhóm báo cáo**: BỎ cả 25.5, 25.8, 23.18.
+123. **Chín món máy móc bên trong, hỏi từng cái** (14/12): BỎ 10.13, 34.43 (dùng màn Đề xuất sửa), 34.46, 34.49 màn riêng, 34.51, 35.32, 35.33. GỘP 34.52 vào Người kiểm chung; GỘP 35.34 vào Sổ việc (kiểm chưa đạt thì được thêm bước, tối đa hai lần, rồi hỏi anh; không thêm quyền).
+124. **Mục tiêu phòng ban cho Team** (14/12): xem nguồn theo lịch, thấy điều đáng làm thì đề xuất vào bảng gợi ý, Quản lý bấm mới chạy. Khớp câu 20.
+125. **Công tắc AI tự vận hành**: điều khiển cả bảng việc như cũ, kể cả việc người giao. Bộ não mới để sẵn nấc Tự chạy. Đang Tắt thì Zero phải nói rõ là việc đang chờ vì công tắc tắt.
+126. **Gõ mã để xác nhận**: xoá hẳn, và tiền từ mức anh đặt trở lên. Còn lại bấm nút. (Làm rõ câu 49.)
+127. **Nhiều tài khoản cho một hãng**: hết lượt thì Zero báo, anh tự bấm đổi. Không tự xoay.
+
+**Tổng kết 60 món em đề nghị bỏ**: anh GIỮ 19 (01.68, 04.31, 05.17, 08.5, 08.13, 09.7, 16.34, 17.27, 24.8, 28.12, 31.4, 33.49, 34.10, 34.16, 34.24, 34.36, 34.41, 34.42, 35.29), GỘP công dụng vào phần khác 3 (15.22 phần báo mâu thuẫn, 34.52, 35.34), BỎ 38. Từ đây mọi món bỏ đều do anh quyết.
+
+### Hỏi lại 31 món em từng ghi là "anh đã nói bỏ" (14/12, 19:15)
+Soát: 21 món anh đã chọn rõ ở câu trước; 10 món là em suy ra hoặc coi im lặng là đồng ý. Mười món đó:
+128. GIỮ 05.24 gọi @bot để chọn chuyên gia trên Telegram (sửa câu 80). BỎ 28.61 hỏi từ cửa sổ lệnh, 29.32 lời mời sao GitHub.
+129. BỎ 27.8 ảnh Codex vẽ hiện trong chat, 27.6 ghi tác giả vào ảnh. (Ảnh theo câu 97.)
+130. 04.19 trong phòng Team: GIỮ dạng hẹp: anh nhắn không gọi tên ai thì một chuyên gia hợp nhất trả lời. Phòng im thì không ai tự mở lời.
+131. GIỮ 03.43 bước lọc "đáng nói mới đưa", áp cho gợi ý việc; GIỮ 03.36 Bảng Nhịp của chuyên gia (hỏi rõ nội dung ở câu 139). BỎ 03.35 hạn mức số gợi ý mỗi ngày.
+
+Hai mươi mốt món đã chọn, xác nhận lại:
+132. Chuyên gia tự thức (03.41, 03.47): xác nhận BỎ, như câu 20.
+133. Kênh khách (sửa câu 58): ĐƯA LẠI vào bản đầu 05.1 Telegram cho khách và 23.9 Threads. Vẫn bỏ 23.14 WhatsApp, 23.15 WeChat, 23.16 Slack, 23.17 Lark, 23.19 Discord, chừa chỗ cắm.
+134. Tự đoán câu dễ (05.9, 24.14): xác nhận BỎ, như câu 103.
+135. 11.11 (sửa câu 79): GIỮ đủ như Javis cũ: chuỗi ngày, ngày sạch, huy hiệu, lời chúc.
+136. Gói Grok và Gemini (sửa câu 96): GIỮ cả hai gói (24.21, 24.22, 35.26, 35.27). Anh đã được báo: phải thử khoá công cụ trước, chỉ trả lời bằng chữ nếu không khoá được, Google có thể không cho dùng kiểu này.
+137. Gọi thoại cơ bản (câu 63) và không chép GitHub (câu 99): xác nhận giữ nguyên. BỎ 26.7, 26.9, 26.11, 26.26, 32.6, 32.14.
+138. Khách xin xoá dữ liệu: khách cũng gõ mã.
+139. Bảng Nhịp (03.36): hiện nhịp làm việc thật của chuyên gia và Team: đang làm gì, lần chạy gần nhất, lần tới, vì sao chạy, gợi ý đã đưa, tốn bao nhiêu lượt. Không có nút chỉnh nhịp.
+140. Mức tiền phải gõ mã: từ 5 triệu đồng, đổi được trong Cài đặt. Dưới mức đó bấm nút.
+
+**Tổng kết 31 món**: GIỮ 11 (03.36, 03.43, 04.19 dạng hẹp, 05.1, 05.24, 11.11, 23.9, 24.21, 24.22, 35.26, 35.27), BỎ 20. Cộng với lượt trước: 58 trong 669 tính năng lớn bị bỏ, món nào cũng do anh quyết.
+
+### Sáu chỗ em tự hiểu hoặc tự đặt số, hỏi lại (14/12, 19:35)
+141. [Đã sửa hoặc làm rõ ở câu 189] Việc theo lịch có tiền: trong hạn mức khuôn thì tự chạy. Lúc tạo ghi tối đa mỗi lần và mỗi tháng, duyệt khuôn theo câu 126, 140. Vượt thì dừng hỏi. (Sửa câu 49 cho riêng việc đã duyệt khuôn.)
+142. Zero tự dọn: tệp tạm do chính Zero tạo thì tự cho vào thùng rác; đồ của người thì hỏi.
+143. Nhi, Cường hết lượt gói: chờ hết, không chạy API.
+144. Quyền xem của anh, lời anh: "A là admin, đọc được hết, không cần báo trước cho ngừoi dùng vì a sẽ tự kiểm soát." và "Không cần báo gì cả, admin hệ thống có toàn quyền xem".
+    - Điều phối đã nói thẳng với anh là không thiết kế phần xem lén, và sẽ làm thế này: anh xem được mọi thứ thuộc công việc trong Zero (chat, việc, tệp, bộ não, email và lịch công ty), không báo từng lần; màn vào lần đầu có một dòng cố định "Chủ hệ thống xem được nội dung trong Zero"; email và lịch cá nhân chỉ khi chính người đó bật cho phép. Căn cứ: Nguyên lý C4 mục Quyền riêng tư (xác định rõ ai xem được), câu 38. Việc của tôi và trí nhớ riêng giữ theo câu 52, 66.
+145. Công tắc ở nấc Tắt: bot trả lời khách, chat, nhắc lịch hẹn vẫn chạy.
+146. Sổ vết giữ 12 tháng, tiền và quyền 5 năm.
+147. Đơn thu tiền của khách: bấm nút, không gõ mã dù lớn. Gõ mã chỉ cho tiền chi ra, hoàn, giảm giá.
+148. Nấc Quan sát: việc do Thành viên giao thì Quản lý bấm cho chạy.
+149. [Đã sửa hoặc làm rõ ở câu 189] **Duyệt khuôn việc đổi tiền theo lịch** (14/12): so mức tối đa mỗi THÁNG với 5 triệu; từ 5 triệu thì gõ mã một lần lúc tạo. (Thiết kế đã làm đúng vậy.)
+
+### Model theo từng bộ não (14/12, 19:38, anh hỏi; kế hoạch đã làm thiếu)
+150. Lời anh: "Có cho phép admin cài từng brain dùng tài khoản model nào (học các Javis cũ ở phần model)". Admin cài cho từng bộ não cả 4: tài khoản gói hoặc khoá API nào; model chính và mức suy nghĩ; thứ tự dự phòng; trần tiền API riêng (nằm trong trần chung). Luật Javis cũ ở `server/plan_accounts.py` dòng 305 tới 340.
+151. Tài khoản của bộ não hết lượt hoặc mất đăng nhập: không tự rơi sang tài khoản của bộ não khác. Zero báo, anh bấm cho mượn tới khi có lượt lại.
+152. Bộ não nhiều người gắn một gói: lời anh: "Vẫn cho phép vì đến thời điểm hiện tại chưa có tình trạng bị khoá, nên cho phép admin toàn quyền chọn". Admin chọn cho từng bộ não lúc gắn: chỉ chủ gói dùng gói (người khác API), hoặc ai trong bộ não cũng dùng gói đó. Anh đã được báo rủi ro điều khoản. (Sửa câu 15 và 91 cho chỗ này.)
+
+### 15 điều anh từng yêu cầu riêng mà kế hoạch thiếu (14/12, 19:52; mã Y ở `yeu-cau-rieng.tsv`)
+153. Y074 tải hoá đơn mua vào từ cổng thuế: CẦN, đủ như đang chạy (đúng mã số thuế Moncher; cấm khai, nộp, ký, thanh toán, gõ hay đọc mật khẩu). Luật nằm trong Cửa quyền, không qua hook của gói cài thêm (17.26 vẫn bỏ).
+154. Y075 đọc bản đồ kho trước khi đụng Drive: GIỮ, thành luật chung: kho Drive hoặc thư mục nào cũng gắn được một bản đồ bắt buộc đọc trước; Moncher là kho đầu tiên.
+155. Y061 nơi Chrome giữ mật khẩu: cấm mọi AI, không ai nới được, kể cả anh ra lệnh.
+156. Y005 tin cần quyết có đủ số liệu, phương án A, B, C, nói nên chọn cái nào: GIỮ, mỗi phương án một nút bấm, cả Telegram và web.
+157. Y098 nút dừng khẩn đang bật: tin do anh hoặc nhân viên trực tự gõ cho khách vẫn đi, có ghi vết. Nút chỉ dừng AI. (Sửa bài T2.12.)
+158. Y076 số người quan tâm Zalo OA: CẦN, cho mọi OA đã nối, chỉ đọc.
+159. Y093 Zalo Bot nội bộ dùng trong nhóm anh cho phép, mỗi người theo cấp, lưu cài đặt không làm mất danh sách nhóm. (Sửa câu 93: không chỉ nhắn riêng.)
+160. Y122 không để mã nội bộ lọt ra màn hình, tin nhắn: GIỮ, máy tự quét trong bài kiểm nhanh; mã chỉ ở trang chi tiết dành cho người làm phần mềm.
+161. Y123 hỏi cách dùng: Zero chỉ đúng theo cài đặt đang chạy và cấp người hỏi, kèm nút mở đúng trang; sổ tay ngắn cho từng cấp.
+162. Y124 đo người thật tự làm mười việc chính: BỎ.
+163. Y039 phàn nàn lần hai: luật chặt hơn thay luật cũ; lần ba sửa bằng code; Quản lý bộ não bấm áp dụng (câu 69), đổi code chỉ anh.
+164. Y040 luật mới phải so với luật sẵn có, thẻ in nguyên văn luật sắp bị thay: GIỮ, áp cả cho trí nhớ chung của bộ não.
+165. Y060 mục lạ ở gốc bộ não quá 3 ngày: báo trong chuông web của Quản lý, kèm nút dời; không tự dời, không nhắn Telegram.
+166. Y092 nút Kiểm tra của Zalo OA chạy được khi chưa có khoá: MANG SANG; lúc chưa có khoá chỉ trả lời kiểm tra, không nhận tin thật.
+167. Y088 "bên em báo lại": cho nói, và tạo việc nhắc thật cho nhân viên trực có giờ; không ai báo thì nhắc Quản lý.
+
+### Chi tiết nhỏ chưa quyết (14/12, 20:10)
+168. 07.24: mỗi việc trên trang Việc có ba mức Chỉ đọc, Đề xuất, Toàn quyền. Mức của việc, của người, của ứng dụng: bên chặt nhất thắng. (Trả lời cả câu anh hỏi 19:30 ngày 13/12.)
+169. 06.5 nút Cần, Không cần: GIỮ. BỎ 06.18 tự im sau 3 lần, 06.24 giới hạn số tin đẩy.
+170. BỎ 06.26 tóm tắt 11:30 và 17:30, 06.12 báo cáo sức khoẻ việc mỗi ngày, 06.27 tự câm loại tin hay bỏ qua.
+171. 05.4 bot Telegram: LUÔN có tin tiến độ im lặng khi làm việc anh giao, như Javis cũ. (Làm rõ câu 113: cách nói vẫn như người.)
+172. 03.40: chuyên gia đề xuất mốc kiểm lại bằng nút ở cuối câu trả lời, bấm mới đặt.
+173. 25.12: lời chào, cảm ơn đi đường tắt, nhận ra bằng danh sách từ, vẫn đúng xưng hô.
+174. 15.16 nhật ký chat thành tệp: BỎ, chat chỉ giữ trong sổ chat; xem, tìm, xuất tệp từ trang Trò chuyện theo quyền.
+175. 34.2: GIỮ sáu công tắc loại điều được học (trí nhớ, Wiki, kỹ năng, vai chuyên gia, quy trình, gợi ý việc), theo từng bộ não.
+176. [Đã sửa hoặc làm rõ ở câu 190] 33.5: thẻ duyệt có nút thứ hai "Cho phép loại này tới hết việc", chỉ đúng loại hành động đó, chỉ trong việc đó. Tiền và xoá hẳn vẫn hỏi từng lần.
+177. 26.10: mỗi chuyên gia một giọng riêng, cho gọi cơ bản và đọc to; để trống thì giọng chung.
+178. [Đã sửa hoặc làm rõ ở câu 184, 185] 03.23, 24.17: chat với chuyên gia LUÔN theo model của bộ não. Bỏ chọn model riêng cho chuyên gia.
+179. BỎ 07.22 dựng việc từ bảng mô tả nhân viên AI, 03.61 người kiểm riêng cho mục tiêu, 26.50 trang thử giọng.
+180. BỎ 07.28 việc lặp dùng kết nối cài trên máy ngoài Zero, 32.3 hộp Cài đặt kiểu cũ, 32.29 tự cập nhật theo giờ (có bản mới thì báo, anh bấm).
+181. 33.69: MANG cách chạy rẻ, dùng chung cho mọi việc lặp: code lấy số trước, model chỉ đọc kết quả.
+
+### Chỗ các câu chạm nhau (14/12, 20:30)
+182. Mức mặc định của việc mới: Zero đề nghị mức vừa đủ theo việc (chỉ xem thì Chỉ đọc; người nói rõ cần gửi thì Toàn quyền cho đúng việc đó), hiện lúc tạo, người tạo đổi được trong phạm vi cấp của mình.
+183. Gọi thoại dùng làn nhanh: bảng cố định ghi loại việc "gọi thoại" dùng model nhanh; việc thật chuyển model chính. (Làm rõ câu 103.)
+184. Mức suy nghĩ riêng cho từng chuyên gia: được, cùng model của bộ não. (Làm rõ câu 178.)
+185. Trong một cuộc chat với chuyên gia đổi được model cho đúng cuộc đó, trong các tài khoản admin đã cho bộ não; cuộc mới lại theo bộ não. (Làm rõ câu 178.)
+
+### Bảy chỗ vướng Nguyên lý, hỏi từng câu, đều theo Nguyên lý (14/12, 20:45; chi tiết ở `kiem-nguyen-ly-cuoi.md` mục B)
+186. Nói với khách là AI: một dòng ở tin đầu tiên ("Em là trợ lý AI của ..., có nhân viên hỗ trợ khi cần"), sau đó nói tự nhiên, không nhắc lại. Cần người rành luật xác nhận điều luật.
+187. Việc theo lịch, lặp, theo sự kiện: năm lần đầu hiện thẻ bấm một cái; đủ năm lần liền không sửa gì thì Zero hỏi có cho tự chạy. Việc chỉ đọc và báo trên web thì tự chạy ngay.
+188. Nội dung trong việc theo lịch: mẫu cố định có ô trống thì tự gửi; nội dung model viết mới thì hiện đủ để bấm, gom một lô bấm một lần.
+189. Việc theo lịch có tiền: ba lần đầu bấm; sau đó mỗi lần dưới 500.000 đồng (đổi được) tự chạy, từ mức đó bấm một nút, từ 5 triệu gõ mã; khuôn ba tháng duyệt lại.
+190. Nút "Cho phép tới hết việc": chỉ đúng danh sách người nhận, đúng mẫu, đúng thời hạn hiện trên thẻ. Ngoài đó hỏi lại.
+191. Đếm riêng: 50 đơn, 50 lịch; chung mọi shop; shop mới nối thì năm cái đầu có người bấm.
+192. Dùng thử giữa đường: sau Phần 8, chỉ anh, trên dữ liệu thử, vài ngày, góp ý rồi làm tiếp. Vẫn giao một bản đầy đủ. Không thêm cửa kiểm nặng.
+193. Việc trên máy khi anh vắng: chỉ việc bằng tệp và lệnh trong ngăn riêng. Bấm, gõ trong phần mềm kế toán, Zalo thì xếp sẵn, đợi anh ngồi máy.
+194. Xem mẫu mỗi tuần: mỗi Quản lý xem khoảng 15 món của bộ não mình, sáng thứ Hai, ở chuông web; anh xem bộ não của anh và số tổng hợp.
+195. Người nghỉ: khoá ngay, 90 ngày sau xoá phần riêng (trí nhớ riêng, việc của tôi, chat riêng); tệp, việc, ghi chú chung giữ lại cho bộ não.
+196. Số tối thiểu trước khi mở sang nhóm sau: 50 việc xong và 20 lần gửi ra ngoài trong kỳ đó; chưa đủ thì kéo dài thêm ngày. (Bổ sung câu 45.)
+
+197. Anh ra lệnh gửi mà Zero phải viết lại câu: chỉ đổi cách nói (chào, xưng hô, dấu câu) thì gửi luôn; thêm bất kỳ ý, số, giờ, lời hứa nào người nói không nói thì cho xem trước. (Làm rõ câu 8.)
+198. Trình duyệt theo lịch khi anh vắng: được, chỉ xem và tải, bằng trình duyệt riêng của Zero, không phải Chrome của anh; nút gửi, mua, xoá, nộp vẫn hiện thẻ. (Làm rõ câu 193.)
+199. **Duyệt kế hoạch** (14/12/2026, 21:50, lời anh): "Duyệt kế hoạch, tạo D:\Zero và mở Bước 0"

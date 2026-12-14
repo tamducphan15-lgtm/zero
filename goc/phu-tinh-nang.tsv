@@ -1,0 +1,670 @@
+Mã	Tính năng cũ	Kết luận khi rà code	Phần (1 tới 13, hoặc BỎ)	Lát việc	Bỏ theo câu, hoặc theo Nguyên lý	Anh đã tự bỏ	Lý do bỏ, cái gì thay, hoặc ghi chú	Ở Javis cũ
+01.1	Gõ và gửi tin	SỬA	5	5.4				đang chạy
+01.6	Gợi ý tin kế tiếp (chữ mờ trong ô trống)	SỬA	5	5.7				đang chạy
+01.9	Thẻ Kế hoạch (danh sách việc của lượt)	VIẾT LẠI	5	5.8				đang chạy
+01.11	Nút Dừng	SỬA	5	5.4				đang chạy
+01.12	Gửi thêm khi Javis đang làm	SỬA	5	5.17				đang chạy
+01.17	Chip hoạt động khi Javis đang nghĩ	SỬA	5	5.17				đang chạy
+01.19	Hội thoại mới và nút đặt lại	GIỮ	5	5.5				đang chạy
+01.21	Tải lại trang (F5) trở lại đúng hội thoại đang dở	VIẾT LẠI	5	5.5				đang chạy
+01.24	Hai chỗ chat dùng chung một cuộc hội thoại	VIẾT LẠI	5	5.5				đang chạy
+01.27	Menu lệnh hiện khi gõ "/"	SỬA	5	5.8				đang chạy
+01.33	Lệnh xem nhanh: /help /status /usage /tasks /memory /export	SỬA	5	5.8				đang chạy
+01.34	Lệnh đổi cấu hình: /model /brain /retry	SỬA	5	5.8				đang chạy
+01.35	/compact (nén hội thoại ngay)	VIẾT LẠI	4	4.3				đang chạy
+01.36	/plan (chỉ lập kế hoạch)	SỬA	5	5.8				đang chạy
+01.37	/goal (làm tới khi đạt)	VIẾT LẠI	7	7.10				đang chạy
+01.43	Menu ＋ của ô soạn	GIỮ	5	5.7				đang chạy
+01.44	Đính kèm file hoặc ảnh	SỬA	5	5.7				đang chạy
+01.49	Dán đoạn dài: hộp xem trước	GIỮ	5	5.7				đang chạy
+01.50	Thẻ "đang mở" của file đang sửa	SỬA	5	5.7				đang chạy
+01.52	Ghim thư mục làm việc cho một hội thoại	SỬA	5	5.7				đang chạy
+01.53	Câu trả lời hiện dần theo thời gian thực	SỬA	5	5.4				đang chạy
+01.54	Markdown, công thức toán và ô tick	GIỮ	5	5.6				đang chạy
+01.55	Ảnh, file, đường dẫn và [[wikilink]] trong câu trả lời	SỬA	5	5.6				đang chạy
+01.57	Thẻ artifact trong chat	SỬA	5	5.9				đang chạy
+01.59	Thẻ tương tác trong câu trả lời	SỬA	5	5.9				đang chạy
+01.61	Hỏi lại bằng nút lựa chọn	SỬA	5	5.9				đang chạy
+01.62	Khối bước làm việc gập được	VIẾT LẠI	5	5.4				đang chạy
+01.64	Khối kết quả việc nền trong chat	SỬA	5	5.9				đang chạy
+01.66	Dòng biên nhận và cảnh báo dưới câu trả lời	SỬA	5	5.10				đang chạy
+01.68	Thẻ "Javis đang hướng tới" (Hệ thống cộng hưởng)	BỎ	7	7.10			Giữ (câu 106). Lấy từ Sổ việc, không có kho mục tiêu riêng	đang chạy
+01.69	Hàng nút dưới mỗi tin	GIỮ	5	5.6				đang chạy
+01.71	Trích dẫn để hỏi tiếp	GIỮ	5	5.13				đang chạy
+01.74	Tua lại từ câu này	SỬA	5	5.13				đang chạy
+01.75	Ghim câu trả lời vào mục lục và thanh tin ghim	GIỮ	5	5.13				đang chạy
+01.76	Sáu cảm xúc trên câu trả lời	GIỮ	5	5.13				đang chạy
+01.78	Cuộn thông minh và tải dần tin cũ	GIỮ	5	5.6				đang chạy
+01.79	Thanh mốc hội thoại (mục lục)	GIỮ	5	5.6				đang chạy
+01.81	Dòng engine, model và chế độ dưới câu trả lời	SỬA	5	5.10				đang chạy
+01.83	Báo lỗi, báo cắt cụt và báo trả rỗng bằng lời dễ hiểu	SỬA	5	5.5				đang chạy
+01.85	Javis Gate: chọn brain mặc định	SỬA	9	9.16				cần cấu hình
+02.1	Cột Lịch sử bên trái trang Trò chuyện	SỬA	5	5.12				đang chạy
+02.5	Tìm toàn văn mọi hội thoại	SỬA	5	5.12				đang chạy
+02.8	Mở lại hội thoại và nối đúng mạch cũ	VIẾT LẠI	5	5.5				đang chạy
+02.12	Tên hội thoại tự đặt và đổi tên	SỬA	5	5.12				đang chạy
+02.13	Ghim hội thoại lên đầu và kéo sắp xếp	SỬA	5	5.12				đang chạy
+02.15	Chấm đỏ chưa đọc	SỬA	5	5.12				đang chạy
+02.16	Lưu trữ hội thoại	SỬA	5	5.12				đang chạy
+02.17	Xoá hẳn hội thoại	SỬA	5	5.12				đang chạy
+02.18	Menu ba chấm trên mỗi hàng và xuất ra markdown	SỬA	5	5.12				đang chạy
+02.19	Hội thoại Telegram và bot trong danh sách	VIẾT LẠI	8	8.5				đang chạy
+02.20	Lùi cuộc hội thoại về trước một câu hỏi (Rewind)	SỬA	5	5.13				đang chạy
+02.21	Tóm tắt trạng thái cuộc trò chuyện	VIẾT LẠI	4	4.3				đang chạy
+02.22	Thao tác trên từng hàng hội thoại khách	SỬA	12	12.22				đang chạy
+02.23	Sổ quyết định và đếm tin chưa đọc trong nhóm chat	GIỮ	11	11.6				đang chạy
+02.24	Project: tạo, đổi tên, xoá, lọc, chuyển cuộc, icon, ghim	SỬA	5	5.14				đang chạy
+02.25	Project: tab Hướng dẫn và ba tầng chỉ dẫn riêng	SỬA	5	5.14				đang chạy
+02.26	Project: tab Đã học, Javis tự ghi điều học được	SỬA	5	5.14				đang chạy
+02.27	Project: tab Tài liệu và gắn tài liệu cho cuộc, trợ lý, nhóm	SỬA	5	5.14				đang chạy
+02.30	Project: gắn kho GitHub (tối đa 10)	SỬA	6	6.14				cần cấu hình
+02.31	Project: gắn thư mục việc (nút) trong brain	GIỮ	5	5.14				đang chạy
+03.1	Danh sách cộng sự và hai tab Trợ lý, Quy trình	SỬA	11	11.15				đang chạy
+03.10	Tag phân loại cộng sự	GIỮ	11	11.15				đang chạy
+03.11	Gom cộng sự và quy trình vào nhóm, ghim lên đầu	GIỮ	11	11.15				đang chạy
+03.12	Javis Core, cộng sự hệ thống ở mọi brain	BỎ	BỎ		106	có	Thay bằng chính Zero: anh nhắn Zero là chính, không cần thêm một trợ lý trùng vai. Không còn: trợ lý Javis Core có sẵn ở mọi bộ não, cùng tên và hình của nó	đang chạy
+03.15	Số tin chưa đọc và tắt thông báo từng cộng sự	SỬA	11	11.3				đang chạy
+03.16	Xuất và nhập cộng sự, quy trình, skill bằng gói zip	SỬA	11	11.5				đang chạy
+03.17	Chat riêng với một cộng sự	VIẾT LẠI	11	11.3				đang chạy
+03.21	Tạo và sửa cộng sự bằng form	SỬA	11	11.2				đang chạy
+03.24	Hình đại diện cộng sự	GIỮ	11	11.2				đang chạy
+03.25	Tủ tài liệu, link và kho GitHub riêng của cộng sự	SỬA	11	11.3				đang chạy
+03.26	Cộng sự biết mình là ai, dùng đủ công cụ, giữ luật chủ dặn	VIẾT LẠI	11	11.2				đang chạy
+03.30	Tab Công việc của một cộng sự và giao việc cho cộng sự	SỬA	11	11.3				đang chạy
+03.35	Hạn mức lượt tự phát mỗi ngày	BỎ	BỎ		131	có	Anh không cần hạn mức số gợi ý mỗi ngày	đang chạy
+03.36	Bảng Nhịp và bậc nhịp tự co giãn	BỎ	11	11.14			Giữ (câu 131, 139). Trang chỉ đọc từ Sổ việc, không có nút chỉnh nhịp	đang chạy
+03.41	Tự thức, tự nhìn quanh bằng công cụ, mỗi lần một hành động	BỎ	BỎ		132	có	Anh chọn chuyên gia không tự thức	đang chạy
+03.43	Chỉ nhắn khi đáng: bộ phán xử nói, chờ hay im	BỎ	7	7.16			Giữ (câu 131). Chỉ lọc gợi ý việc	đang chạy
+03.47	Công tắc Auto cho từng cộng sự	BỎ	BỎ		132	có	Anh chọn chuyên gia không tự thức, nên không cần công tắc này	đang chạy
+03.50	Mục tiêu của cộng sự và thẻ Javis đang hướng tới	VIẾT LẠI	11	11.16				đang chạy
+03.62	Dựng nhân viên AI từ bản đặc tả	SỬA	11	11.4				chỉ có code
+04.1	Danh sách Team	GIỮ	11	11.6				đang chạy
+04.4	Tạo Team và thêm thành viên	SỬA	11	11.6				đang chạy
+04.7	Phó nhóm (trưởng nhóm AI) và cộng sự do Team quản lý	SỬA	11	11.6				đang chạy
+04.8	Chia sẻ Team thành file và nhập Team từ file	SỬA	11	11.5				đang chạy
+04.9	Quản lý và giao việc cho Team bằng lời với Javis	SỬA	11	11.6				đang chạy
+04.10	Nhắn cho Team, gọi người bằng @, trả lời cùng lúc hay lần lượt	SỬA	11	11.17				đang chạy
+04.15	Thông tin, kho tệp ảnh link và thư mục làm việc của Team	SỬA	11	11.17				đang chạy
+04.17	Lượt trong Team chỉ trả lời bằng chữ, model riêng của cộng sự	SỬA	11	11.17			Câu 178, 185: trong phòng Team chuyên gia theo model của bộ não; chat riêng thì đổi được cho đúng cuộc đó	đang chạy
+04.18	Trí nhớ dài của Team	SỬA	11	11.6				đang chạy
+04.19	Cộng sự tự lên tiếng: bộ phán xử của Team	BỎ	11	11.17			Giữ dạng hẹp (câu 130): người nhắn không gọi tên ai thì một chuyên gia trả lời; không ai tự mở lời	đang chạy
+04.22	Giao việc thành hàng đợi của Team	VIẾT LẠI	11	11.7				đang chạy
+04.25	Các bước của một việc Team và độ tin cậy	VIẾT LẠI	11	11.7				đang chạy
+04.27	Nghiệm thu sản phẩm của việc	SỬA	11	11.7				đang chạy
+04.29	Phó nhóm tự quyết đến đâu và lệnh quản trị	SỬA	11	11.7				tắt sẵn
+04.30	Giới hạn của Team và bảng giới hạn	VIẾT LẠI	11	11.7				đang chạy
+04.31	Mục tiêu phòng ban: Team tự theo dõi nguồn và mở việc	BỎ	11	11.13			Giữ (câu 118, 124). Chỉ đưa gợi ý vào bảng, Quản lý bấm mới chạy	tắt sẵn
+04.34	Văn phòng AI: nhìn toàn cảnh ai đang làm gì	GIỮ	11	11.11				đang chạy
+05.1	Kênh Telegram cho bot khách	SỬA	12	12.15			Giữ (câu 133). Cùng ổ cắm, cổng kiểm, bài kiểm như kênh khách khác	đang chạy
+05.3	Bot Telegram của chủ (điều khiển Javis) và menu lệnh	SỬA	8	8.2				đang chạy
+05.6	Danh sách chat được phép (rỗng là không ai)	VIẾT LẠI	8	8.2				đang chạy
+05.7	Bộ lọc chỉ gửi Telegram điều cần chủ quyết	VIẾT LẠI	8	8.4				đang chạy
+05.8	Viết lại tin cho màn hình điện thoại	SỬA	8	8.4				đang chạy
+05.9	Tự chọn model nhẹ, vừa, mạnh cho từng tin Telegram	SỬA	BỎ		134	có	Anh chọn bảng model cố định theo loại việc, không tự đoán câu dễ. Câu ngắn cũng chạy model chính nên tốn lượt gói hơn	cần cấu hình
+05.10	Nhiều bot Telegram quản trị theo brain	SỬA	8	8.2				cần cấu hình
+05.11	Xem trạng thái, khởi động lại, gửi thử Telegram	SỬA	8	8.2				đang chạy
+05.12	Bốn vai người nhắn bot: chủ, cộng tác, chỉ hỏi, chưa khai	VIẾT LẠI	8	8.3				đang chạy
+05.13	Lệnh /quyen và bảng quyền Telegram trên dashboard	VIẾT LẠI	8	8.3				đang chạy
+05.16	Nhiều người cùng nhắn một chat chung	SỬA	8	8.3				đang chạy
+05.17	Chế độ nói như người thật cho bot chuyên trách và hàng chờ	SỬA	8	8.4			Giữ cho bot Telegram nội bộ (câu 113). Khác bản cũ: lỗi phải nói ra	đang chạy
+05.18	Định dạng và cắt tin gửi đi	SỬA	8	8.4				đang chạy
+05.19	Gửi file, ảnh, video về Telegram	GIỮ	8	8.6				đang chạy
+05.20	Nhận ảnh, file, video, album và các loại tin lạ	GIỮ	8	8.6				đang chạy
+05.21	Tin thoại thành chữ	GIỮ	8	8.8				cần cấu hình
+05.22	Hành vi trong nhóm và chủ đề diễn đàn	SỬA	8	8.3				đang chạy
+05.23	Bắt kịp tin khi máy tắt	SỬA	8	8.5				đang chạy
+05.24	Chế độ inline gõ @bot	GIỮ	8	8.4			Giữ (câu 128)	cần cấu hình
+05.25	Đổi tên Javis thành tên brain	SỬA	8	8.2				đang chạy
+06.1	Chuông thông báo hai tầng	VIẾT LẠI	7	7.11				đang chạy
+06.8	Hòm thư thông báo bền	VIẾT LẠI	7	7.11				đang chạy
+06.9	Báo kết quả việc nền, loop, nhắc hẹn, theo dõi trang	SỬA	7	7.11				đang chạy
+06.13	Gửi kết quả việc nền về kênh của chủ	SỬA	7	7.11				đang chạy
+06.16	Chuông khi lượt chat dài trả lời xong	GIỮ	7	7.17				đang chạy
+06.17	Mức báo theo nhóm tin và bộ lọc	VIẾT LẠI	7	7.17				đang chạy
+06.19	Chỉ huy thông báo bằng lời	VIẾT LẠI	7	7.17				đang chạy
+06.20	Tắt tiếng một trợ lý	BỎ	BỎ		106	có	Không cần nữa: không còn trợ lý tự nhắn, và Telegram chỉ nhận tin cần quyết. Không còn: nút tắt tiếng riêng từng trợ lý; không mất gì nếu không có trợ lý tự nhắn	đang chạy
+06.21	Thông báo đẩy về máy	SỬA	7	7.17				cần cấu hình
+06.30	Nhắc hẹn đổ chuông như cuộc gọi đến	GIỮ	8	8.11				đang chạy
+07.1	Đặt lịch bằng lời trong chat	VIẾT LẠI	7	7.2				đang chạy
+07.3	Công tắc "chạy lịch trên máy này"	SỬA	7	7.1				đang chạy
+07.4	Nhật ký chạy	VIẾT LẠI	7	7.4				đang chạy
+07.5	Nhắc hẹn một lần	VIẾT LẠI	7	7.1				đang chạy
+07.6	Lịch lặp theo giờ, ngày, tuần, tháng hoặc cron	GIỮ	7	7.1				đang chạy
+07.7	Ba kiểu việc hẹn giờ: nhắc, làm việc, chạy script	VIẾT LẠI	7	7.1				đang chạy
+07.8	Mức quyền của việc hẹn giờ	VIẾT LẠI	7	7.2			Câu 168, 182: ba mức là Chỉ đọc, Đề xuất, Toàn quyền; Zero đề nghị mức vừa đủ lúc tạo	đang chạy
+07.11	Thao tác trên một nhắc hẹn	SỬA	7	7.4				đang chạy
+07.14	Tự thử lại khi mạng lỗi	GIỮ	7	7.1				đang chạy
+07.15	Lịch bị lỡ: bỏ qua, không chạy bù	SỬA	7	7.1				đang chạy
+07.16	Thẻ im lặng [SILENT] và [KHONG-CO-GI]	VIẾT LẠI	7	7.3				đang chạy
+07.19	Cổng kiểm "có gì mới" trước khi chạy	SỬA	7	7.3				đang chạy
+07.23	Loop: việc lặp tự chạy theo chu kỳ	VIẾT LẠI	7	7.1				tắt sẵn
+08.1	Trang Nhiệm vụ: hai tab, danh sách, ngăn chi tiết	SỬA	7	7.8				đang chạy
+08.3	Giao việc nền cho Javis (form, lời nói, trợ lý)	VIẾT LẠI	7	7.8				đang chạy
+08.5	Công tắc AI tự vận hành và điều phối tự động	BỎ	7	7.15			Giữ (câu 118, 125). Bộ não mới để sẵn Tự chạy; đang Tắt thì nói rõ	tắt sẵn
+08.6	Vòng đời của một việc	VIẾT LẠI	3	3.1				đang chạy
+08.7	Tự làm rõ yêu cầu trước khi chạy	VIẾT LẠI	7	7.9				đang chạy
+08.8	Việc hỏi lại anh và anh trả lời	VIẾT LẠI	7	7.9				đang chạy
+08.9	Kiểm nghiệm, duyệt kết quả và hỏi tiếp sau khi xong	VIẾT LẠI	7	7.9				đang chạy
+08.10	Việc bị chặn: cấp quyền, gộp báo, thao tác ra ngoài mơ hồ	VIẾT LẠI	7	7.9				đang chạy
+08.11	Chạy lại, dừng, hủy, đẩy nhanh và dọn bảng	SỬA	7	7.8				đang chạy
+08.12	Tự thử lại, chịu lỗi và nghỉ khi hết lượt gói	SỬA	3	3.8				đang chạy
+08.13	Chọn model cho từng việc nền theo bậc và sổ điểm	BỎ	3	3.8			Giữ (câu 107). Chỉ việc nền, chỉ loại có phiếu đạt, không cho việc có tiền, gửi ra ngoài, khách	đang chạy
+08.14	Dải việc nền trên khung chat và tin đẩy vào hội thoại	SỬA	7	7.8				đang chạy
+08.15	Lệnh chạy lâu ngầm: Javis tự nhận theo dõi, xong thì báo và làm tiếp	VIẾT LẠI	6	6.3				chỉ có code
+08.16	Thống kê Nhiệm vụ và số phút tiết kiệm	SỬA	7	7.8				đang chạy
+08.17	Bàn sự cố và quét sức khoẻ việc nền	SỬA	7	7.8				đang chạy
+08.18	Sổ việc AI (Harness): việc lặp phải có định nghĩa	VIẾT LẠI	3	3.1				đang chạy
+09.1	Soạn quy trình nhiều bước	SỬA	7	7.9				đang chạy
+09.3	Bước kiểm chứng và số lần sửa	VIẾT LẠI	4	4.7				đang chạy
+09.4	Chạy quy trình và xem tiến độ từng bước	VIẾT LẠI	7	7.9				đang chạy
+09.5	Duyệt bước chờ và chuyển lại cho chủ	VIẾT LẠI	7	7.9				đang chạy
+09.6	Chat với quy trình	SỬA	7	7.9				đang chạy
+09.7	Giao việc nền chạy một quy trình	BỎ	7	7.14			Giữ (câu 107). Quy trình là mẫu của việc nhiều mục, chạy trên Sổ việc	đang chạy
+09.9	Lịch sử các lần chạy quy trình	VIẾT LẠI	7	7.9				đang chạy
+09.10	Chạy quy trình theo đồ thị có mốc lưu	VIẾT LẠI	7	7.9				tắt sẵn
+10.1	Trang Webhook, tạo và cấu hình một webhook	SỬA	7	7.6				đang chạy
+10.2	Mã bí mật của webhook	GIỮ	7	7.6				đang chạy
+10.3	Kiểm chữ ký của bên gửi	GIỮ	7	7.6				đang chạy
+10.4	Nhận sự kiện bền, chống trùng và chống quá tải	GIỮ	7	7.6				đang chạy
+10.5	Luật lọc, kiểm mẫu và trích trường của webhook	GIỮ	7	7.6				đang chạy
+10.6	Hành động tiếp theo của một sự kiện	VIẾT LẠI	7	7.7				đang chạy
+10.7	Tự thử lại và cầu dao của webhook	GIỮ	7	7.6				đang chạy
+10.8	Danh sách sự kiện, xem chi tiết và thao tác của anh	SỬA	7	7.7				đang chạy
+10.9	Chạy thử và gửi thử webhook	GIỮ	7	7.7				đang chạy
+10.10	Số liệu sức khoẻ webhook trong 24 giờ	SỬA	7	7.7				đang chạy
+10.11	Báo cho anh về webhook	SỬA	7	7.7				đang chạy
+10.12	Giữ nhật ký sự kiện webhook	GIỮ	7	7.7				đang chạy
+10.13	Công cụ dòng lệnh cho webhook: lùi phiên bản, chụp mẫu, đo tải	BỎ	BỎ		123	có	Chỉ để lùi về bản Javis cũ; Zero có sao lưu và quay về bản trước	chỉ có code
+11.1	Danh sách việc cần làm của tôi	SỬA	7	7.12				đang chạy
+11.5	Việc, lịch hẹn, thói quen của tôi qua chat (javis_mytask)	SỬA	7	7.12				đang chạy
+11.6	Ngôi sao ưu tiên	SỬA	7	7.12				đang chạy
+11.7	Việc lặp của tôi	SỬA	7	7.12				đang chạy
+11.8	Lịch hẹn có giờ và nhắc giờ	SỬA	7	7.13				đang chạy
+11.9	Thói quen có chuỗi ngày, ngày nghỉ, mốc và lời cổ vũ	SỬA	7	7.13				đang chạy
+11.10	Chương trình buổi sáng và bảng kẹt	BỎ	BỎ		107	có	Thay bằng mở trang Việc là thấy Hôm nay; anh không chọn bản tin sáng. Không còn: màn buổi sáng xếp sẵn việc và bảng việc kẹt	đang chạy
+11.11	Ngày sạch, huy hiệu và mốc chúc mừng	GIỮ	7	7.12			Giữ đủ (câu 135)	đang chạy
+11.12	Sự kiện lịch Google (chỉ đọc) trong danh sách việc của tôi	SỬA	7	7.13				cần cấu hình
+11.13	Giao việc của tôi cho Javis và lấy lại	SỬA	7	7.12				đang chạy
+11.14	Mục tiêu bền và bàn giao sản phẩm bằng lời (javis-goal)	VIẾT LẠI	7	7.10				đang chạy
+11.16	Biên nhận đã tạo, đã sửa, đã gỡ kèm hoàn tác	SỬA	7	7.12				đang chạy
+12.1	Ô chọn bộ não ở thanh trên	VIẾT LẠI	5	5.3				đang chạy
+12.6	Tạo bộ não mới	SỬA	10	10.2				đang chạy
+12.10	Đổi tên hiển thị của bộ não	GIỮ	10	10.2				đang chạy
+12.11	Sắp xếp thứ tự bộ não	SỬA	10	10.2				đang chạy
+12.12	Đặt bộ não mặc định (ngôi sao)	VIẾT LẠI	1	1.9				đang chạy
+12.13	Xoá bộ não vào thùng rác 30 ngày	SỬA	10	10.2				đang chạy
+12.16	Mở thư mục ngoài làm bộ não	SỬA	10	10.3				đang chạy
+12.18	Xuất bộ não ra tệp .zip	GIỮ	10	10.3				đang chạy
+12.19	Tải bộ não .zip lên	GIỮ	10	10.3				đang chạy
+12.21	Kiểm cấu trúc bộ não và biểu ngữ cảnh báo	SỬA	10	10.2				đang chạy
+12.24	Luật riêng của bộ não (CLAUDE.md) cho mọi engine	SỬA	4	4.2				đang chạy
+12.26	Cài skill và vòng lặp hệ thống vào mọi bộ não	VIẾT LẠI	9	9.11				đang chạy
+12.27	Theo bộ não của hội thoại	VIẾT LẠI	1	1.9				đang chạy
+12.29	Thanh Vault bên cạnh	SỬA	10	10.4				đang chạy
+12.31	Bộ não mặc định cho Javis Gate	SỬA	9	9.16				đang chạy
+13.1	Duyệt thư mục trên trang Tệp tin	SỬA	10	10.4				đang chạy
+13.2	Tìm tệp theo tên hoặc nội dung	SỬA	10	10.4				đang chạy
+13.3	Tạo thư mục, tạo tệp, đổi tên, xoá	SỬA	10	10.4				đang chạy
+13.4	Tải tệp lên và tải về	SỬA	10	10.4				đang chạy
+13.6	Cây Vault tải từng phần và menu từng dòng	SỬA	10	10.10				đang chạy
+13.9	Link tệp trong chat: nhận dạng và mở nhiều cách	GIỮ	10	10.10				đang chạy
+13.15	Mở tệp ngoài bộ não bằng ứng dụng trên máy	GIỮ	10	10.4				đang chạy
+13.16	Khung sửa tệp mở từ link trong chat	SỬA	10	10.5				đang chạy
+13.21	Hai chế độ Sửa và Nguồn cho tệp .md	SỬA	10	10.5				đang chạy
+13.26	Tự lưu như Google Docs	SỬA	10	10.5				đang chạy
+13.27	Micro đọc chính tả trong trình soạn	GIỮ	10	10.11				đang chạy
+13.29	Chèn ảnh vào ghi chú	GIỮ	10	10.11				đang chạy
+13.31	Ghi chú ngày (nút lịch và Ctrl+D)	SỬA	10	10.6				đang chạy
+13.32	Khối truy vấn Dataview (bản gọn)	GIỮ	10	10.11				đang chạy
+13.35	Sửa tạm mã trong panel artifact	GIỮ	10	10.11				đang chạy
+13.36	Chữa tệp .md hỏng của bản cũ	BỎ	BỎ		110	có	Chữa lỗi của Javis bản rất cũ; bộ não mới không có lỗi đó. Không còn: không mất gì ở bộ não mới; tệp cũ hỏng thì chữa lúc mang sang	đang chạy
+13.37	Công cụ tệp trong bộ não cho engine API	SỬA	2	2.10				đang chạy
+13.44	Hộp duyệt thư mục có ngân sách thời gian	SỬA	10	10.3				đang chạy
+13.45	Tệp exports và tmp của brain có ngày hết hạn	SỬA	13	13.9				đang chạy
+14.1	Đồ thị tri thức của bộ não	SỬA	10	10.8				đang chạy
+14.6	Nút "Chỉ wiki" của đồ thị	GIỮ	10	10.8				đang chạy
+14.7	Nút con mắt ẩn nhãn và số liệu	GIỮ	10	10.8				đang chạy
+14.8	Timelapse cuộc đời bộ não	GIỮ	10	10.8				đang chạy
+14.9	Bung khoang não toàn màn hình	GIỮ	10	10.8				đang chạy
+14.10	Cập nhật đồ thị theo thời gian thực	SỬA	10	10.8				đang chạy
+14.11	Đồ thị phản ứng theo giọng nói và suy nghĩ	GIỮ	10	10.8				đang chạy
+14.12	Tắt hoặc bật đồ thị trong Cài đặt	GIỮ	10	10.8				đang chạy
+15.1	Quản lý ký ức và bài học ngay trong chat	SỬA	5	5.11				đang chạy
+15.2	Dòng "Đã nhớ - Hoàn tác" dưới câu trả lời	SỬA	5	5.11				đang chạy
+15.4	Nhớ lại từ các cuộc trò chuyện trước	SỬA	4	4.4				đang chạy
+15.6	Chỉ mục MEMORY.md nạp trước mỗi lượt chat	SỬA	4	4.9				đang chạy
+15.9	Xem, sửa và quên từng ký ức	SỬA	5	5.11				đang chạy
+15.11	Công tắc "học ký ức mới" từng bộ não	SỬA	5	5.11				đang chạy
+15.12	Hồ sơ cá nhân dùng chung mọi bộ não	VIẾT LẠI	4	4.4			Hồ sơ theo người, chỉ trong một bộ não, không đi sang bộ não khác (câu 11)	đang chạy
+15.15	Nút "Học từ hội thoại"	VIẾT LẠI	4	4.4				đang chạy
+15.18	Ký ức do mô hình đề xuất phải chờ chủ duyệt	BỎ	BỎ		122	có	Thay bằng tự ghi, dòng Đã nhớ và nút Hoàn tác	cần cấu hình
+15.19	Tem bắt buộc cho mục tri thức và cổng đọc tri thức	SỬA	4	4.9				đang chạy
+15.22	Tìm ký ức theo ngữ cảnh (chỉ mục dẫn xuất)	BỎ	4	4.9			Gộp (câu 122). Báo trí nhớ trái nhau, nằm trong bộ tìm duy nhất	tắt sẵn
+15.23	Bộ nhớ riêng của cộng sự	SỬA	11	11.3				đang chạy
+15.24	Đính tệp vào chat rồi lưu thành nguồn (INGEST)	SỬA	10	10.7				đang chạy
+15.26	Hỏi và soát Wiki (query-wiki, lint-wiki)	SỬA	10	10.7				đang chạy
+15.28	Data Cache: nhớ số liệu đã đóng kỳ	VIẾT LẠI	9	9.4				đang chạy
+16.1	Ba nấc quyền trên mỗi kết nối	VIẾT LẠI	2	2.1				đang chạy
+16.4	Trần quyền theo lượt chạy	VIẾT LẠI	2	2.2				đang chạy
+16.6	Phân loại lệnh gọi: đọc, ghi hay nguy hiểm	SỬA	2	2.8				đang chạy
+16.7	Mỗi nấc chặn gì	VIẾT LẠI	2	2.2				đang chạy
+16.9	Quyền theo từng công cụ của plugin	SỬA	2	2.8				đang chạy
+16.10	Chặn từng công cụ riêng	GIỮ	2	2.8				đang chạy
+16.11	Chọn bộ não được dùng một kết nối	SỬA	9	9.2				đang chạy
+16.12	Kho kết nối có sẵn	SỬA	9	9.2				đang chạy
+16.15	Thêm tài khoản cho một dịch vụ	SỬA	9	9.3				đang chạy
+16.18	Nhiều tài khoản, thẻ tài khoản và menu	SỬA	9	9.3				đang chạy
+16.20	Dùng lại khóa của tài khoản cùng họ (Google)	GIỮ	9	9.3				đang chạy
+16.21	Xóa kết nối và dọn sạch dấu vết	GIỮ	9	9.2				đang chạy
+16.22	Nhật ký gọi công cụ và thống kê kích thước	VIẾT LẠI	2	2.9				đang chạy
+16.24	Đèn sức khỏe kết nối	SỬA	9	9.3				đang chạy
+16.27	Đăng nhập OAuth chuẩn MCP do Javis giữ token	GIỮ	9	9.3				đang chạy
+16.29	Tự thêm MCP (dán cấu hình)	SỬA	9	9.2				đang chạy
+16.30	Nối MCP mới ngay từ chat	SỬA	9	9.2				đang chạy
+16.31	Kết nối sẵn của Claude Code và Codex	VIẾT LẠI	9	9.8				đang chạy
+16.32	Một hub chung cho mọi engine	SỬA	2	2.8				đang chạy
+16.34	Ghim công cụ hay dùng	BỎ	9	9.12			Giữ (câu 109)	đang chạy
+16.35	Javis Gate: AI bên ngoài nhắn vào hội thoại của chủ	SỬA	9	9.16				cần cấu hình
+16.37	Chat qua API: không đồng bộ, /chat và /chat/stream	SỬA	9	9.16				đang chạy
+16.38	Đổi credential ngay trên giao diện	GIỮ	9	9.2				đang chạy
+16.39	Composio (Kho ứng dụng)	SỬA	9	9.7				cần cấu hình
+16.40	Dịch vụ Google trong kho	SỬA	9	9.6				cần cấu hình
+16.41	Cloudflare, Asana và đăng nhập Meta, Threads, Zalo OA	GIỮ	9	9.7			Giữ đăng nhập Meta, Zalo OA; Cloudflare, Asana nối qua Composio hoặc Zero Library khi cần (câu 26, 77)	cần cấu hình
+16.42	Substack	SỬA	BỎ		119	có	Không viết riêng; cần Substack thì nối qua Composio hoặc Zero Library	cần cấu hình
+16.43	Kết nối API tự khai (http-api)	SỬA	9	9.7				cần cấu hình
+16.44	Số liệu Meta Ads (meta-ads-graph)	SỬA	9	9.7				đang chạy
+17.1	Trang Skills: nhóm, tìm, lọc, thẻ skill	GIỮ	9	9.11				đang chạy
+17.3	Thêm và sửa skill bằng tay	GIỮ	9	9.11				đang chạy
+17.7	Công cụ để mọi engine nạp skill (javis_use_skill)	GIỮ	9	9.11				đang chạy
+17.11	Skill hệ thống đi cùng app	SỬA	9	9.11				đang chạy
+17.12	Xuất và nhập skill	GIỮ	9	9.11				đang chạy
+17.13	Kiểm skill trước khi tin	GIỮ	9	9.11				đang chạy
+17.15	Trang Công cụ (Plugins): xem danh sách, lọc và tìm	GIỮ	9	9.12				đang chạy
+17.18	Bật, tắt một plugin	GIỮ	9	9.12				đang chạy
+17.19	Gỡ hẳn một plugin khỏi danh sách	GIỮ	9	9.12				đang chạy
+17.20	Cài plugin từ tệp zip (hai bước)	GIỮ	9	9.12				đang chạy
+17.22	Thả plugin vào thư mục (toàn cục hoặc theo brain)	VIẾT LẠI	9	9.8				đang chạy
+17.23	Nhờ Javis tạo plugin từ chat	VIẾT LẠI	9	9.8				đang chạy
+17.24	Kiểm plugin bằng phân tích mã (Harness)	VIẾT LẠI	9	9.8				đang chạy
+17.25	Công cụ trả phí bị nâng quyền và có trần ngày	SỬA	9	9.12				đang chạy
+17.26	Hook quanh mỗi lệnh gọi công cụ	BỎ	BỎ		109	có	Thay bằng cửa quyền và sổ vết chung; không cho gói cài thêm chen vào giữa. Không còn: cách cho gói cài thêm chạy code trước, sau mỗi lệnh	đang chạy
+17.27	Trang riêng và đường HTTP của plugin	BỎ	9	9.10			Giữ (câu 109). Khác bản cũ: trang chạy trong khung cô lập, gói không tự mở đường vào máy chủ	đang chạy
+17.30	Khu "Phần mềm trên máy"	SỬA	6	6.10				đang chạy
+17.31	Trang Kho gói: lưới các gói	SỬA	9	9.10				đang chạy
+17.36	Cài gói từ tệp zip (hai bước)	GIỮ	9	9.9			Tệp gói vào hàng chờ kiểm, không cài thẳng (câu 77)	đang chạy
+17.42	Cài gói từ địa chỉ (link)	GIỮ	9	9.9			Gói từ link vào hàng chờ kiểm, không cài thẳng (câu 77)	đang chạy
+17.44	Bật, tắt gói và tự tắt gói không hợp phiên bản	SỬA	9	9.10				đang chạy
+17.45	Thêm tài nguyên gói vào brain và ba luật ghi	SỬA	9	9.10				đang chạy
+17.46	Gỡ gói có xem trước	SỬA	9	9.10				đang chạy
+17.47	Báo bản mới của gói trên chuông	SỬA	9	9.10				đang chạy
+17.48	Gợi ý gói đi kèm cho dịch vụ đã nối	SỬA	9	9.10				đang chạy
+18.1	Kho đăng nhập (cookie cho AI)	SỬA	9	9.15				đang chạy
+18.7	Theo dõi một trang web	SỬA	9	9.15				đang chạy
+18.13	Tìm web (javis_web_search)	SỬA	9	9.14				đang chạy
+18.14	Đọc trang web (javis_web_fetch)	SỬA	9	9.14				đang chạy
+18.15	Đọc video YouTube (phụ đề thật)	GIỮ	9	9.14				đang chạy
+19.1	Bật chia sẻ một file bằng link	SỬA	10	10.9				đang chạy
+19.4	Chia sẻ một hội thoại bằng link	SỬA	10	10.9				đang chạy
+19.7	Trang xem công khai dựng ở máy chủ	GIỮ	10	10.9				đang chạy
+19.8	Thu hồi link	GIỮ	10	10.9				đang chạy
+19.9	Đổi tên và địa chỉ tuỳ biến của link	GIỮ	10	10.9				đang chạy
+19.10	Mã QR của link	GIỮ	10	10.9				đang chạy
+19.11	Đếm lượt xem link	GIỮ	10	10.9				đang chạy
+19.12	Trang Link đang chia sẻ	SỬA	10	10.9				đang chạy
+20.1	Hộp thư gom mọi kênh về một trang	SỬA	12	12.7				đang chạy
+20.6	Trạng thái ai đang lo và bộ chọn nhanh	GIỮ	12	12.7				đang chạy
+20.8	Chọn nick hoặc Page để xem	GIỮ	12	12.7				đang chạy
+20.9	Tìm khách và bộ lọc danh sách	GIỮ	12	12.7				đang chạy
+20.11	Gõ trả lời khách và gửi ảnh hoặc file	SỬA	12	12.7				đang chạy
+20.12	Javis soạn, nhờ A.I. trả lời tin này và Bot học câu này	SỬA	12	12.17				đang chạy
+20.13	Ba chế độ trả lời của một cuộc chat và bản nháp chờ duyệt	GIỮ	12	12.22				đang chạy
+20.16	Trả lời công khai hay nhắn riêng cho người bình luận	SỬA	12	12.13				cần cấu hình
+20.17	Trợ lý Javis tìm và trả lời khách bằng công cụ	SỬA	12	12.17				đang chạy
+20.18	Ghim tin, thẻ phân loại, ghi chú và ghim cuộc chat	GIỮ	12	12.22				đang chạy
+20.19	Hồ sơ khách do A.I. tự ghi	VIẾT LẠI	12	12.18				đang chạy
+20.21	Hàm khách xuyên kênh, tìm chữ và danh sách chờ quá giờ (chưa có màn hình)	VIẾT LẠI	12	12.18				chỉ có code
+20.22	Menu thao tác trên mỗi dòng và phím tắt	GIỮ	12	12.22				đang chạy
+20.27	Tab Kênh: ai trực mỗi nick hay Page	GIỮ	12	12.22				đang chạy
+20.28	Tab Thống kê theo kỳ	GIỮ	12	12.18				đang chạy
+21.1	Danh sách bot của brain và thẻ bot	GIỮ	12	12.8			Câu 178: bot theo model của bộ não, chạy qua API; không có model ở chuyên gia	đang chạy
+21.2	Tạo bot (luôn tạo ở trạng thái tắt)	GIỮ	12	12.8				đang chạy
+21.3	Bật, tắt bot	GIỮ	12	12.8				đang chạy
+21.4	Xoá bot	GIỮ	12	12.8				đang chạy
+21.5	Chọn Agent làm bộ não, tạo Agent mới, nguồn trả lời	SỬA	12	12.8				đang chạy
+21.6	Bốn mức quyền của bot	VIẾT LẠI	12	12.8				đang chạy
+21.10	Ngoại lệ theo cuộc chat riêng	VIẾT LẠI	12	12.8				đang chạy
+21.11	Bot trả lời ai (đối tượng) và hàng chờ cho phép	GIỮ	12	12.8				đang chạy
+21.12	Trong nhóm bot lên tiếng khi nào và giờ trực	GIỮ	12	12.8				đang chạy
+21.13	Chế độ Tự đánh giá: bộ phán xử nói hay im trong nhóm	VIẾT LẠI	12	12.19				đang chạy
+21.18	Bộ phán xử tự soát lại	VIẾT LẠI	12	12.19				đang chạy
+21.19	Chỉnh bộ phán xử của bot nhóm qua chat (javis-reply-policy)	VIẾT LẠI	12	12.19				đang chạy
+21.20	Nhường tay khi chủ hoặc nhân viên đang trả lời	SỬA	12	12.19				đang chạy
+21.21	Chuyển người thật, im lặng có chủ ý và lỗi không lọt tới khách	VIẾT LẠI	12	12.11				đang chạy
+21.22	Ngôn ngữ bot trả lời khách	GIỮ	12	12.9				đang chạy
+21.23	Bot tra tài liệu của riêng nó trước mỗi câu trả lời	GIỮ	12	12.9				đang chạy
+21.26	Ngữ cảnh nhóm, hồ sơ khách và trí nhớ ngắn trong một cuộc chat	SỬA	12	12.9				đang chạy
+21.27	Bot đọc được tệp khách gửi	GIỮ	12	12.20				đang chạy
+21.28	Bot nhìn ảnh khách gửi	GIỮ	12	12.20				đang chạy
+21.31	Bot xem video và nghe tin thoại	GIỮ	12	12.20				cần cấu hình
+21.32	Nút Trả lời giúp tin này và Gợi ý câu trả lời ở Hộp thư	SỬA	12	12.17				đang chạy
+21.33	Bot học từ câu chủ vừa gửi	SỬA	12	12.17				đang chạy
+21.34	Nút Thử bot (không gửi gì ra ngoài)	SỬA	12	12.17				đang chạy
+21.35	Gắn bot với một việc trong Javis Harness	VIẾT LẠI	12	12.8				cần cấu hình
+21.36	Cổng đầu ra CSKH: chặn câu trả lời có giá, giờ, số điện thoại không có trong bảng	VIẾT LẠI	12	12.10				cần cấu hình
+21.37	Chế độ "AI soạn, chủ duyệt" cho bot	VIẾT LẠI	12	12.10				đang chạy
+21.38	Bot thả cảm xúc và chia câu trả lời thành nhiều tin ngắn	GIỮ	12	12.9				đang chạy
+21.39	Bot gửi ảnh cho khách	SỬA	12	12.20				đang chạy
+21.40	Gom tin liền nhau, bỏ câu đã cũ, một lượt mỗi cuộc chat	SỬA	12	12.9				đang chạy
+21.41	Tự chạy lại lượt đang dở khi khởi động lại máy chủ	SỬA	12	12.9				đang chạy
+21.42	Bot nói như người, không lộ trạng thái máy	GIỮ	12	12.9				đang chạy
+21.43	Khối thông tin kênh, gửi tệp sinh ra về chat, khối hỏi lại	GIỮ	12	12.9				đang chạy
+21.44	Nhật ký bot: Bot bí và Hội thoại gần đây	SỬA	12	12.11				đang chạy
+21.45	Việc nền do bot tạo hiện đúng bot trên trang Tác vụ	BỎ	BỎ		111	có	Thay bằng trang Việc: mỗi việc ghi sẵn ai giao, bot nào. Không còn: nhãn bot trên thẻ việc kiểu cũ; thông tin vẫn còn ở trang Việc	đang chạy
+22.1	Đăng nhập Zalo bằng mã QR ngay trong Javis	GIỮ	12	12.5				cần cấu hình
+22.3	Kênh Zalo cá nhân: trả lời dưới tên chủ nick	SỬA	12	12.6				đang chạy
+22.6	Đọc tin Zalo ngay khi có tin	GIỮ	12	12.5				đang chạy
+22.8	Báo sức khoẻ kết nối và cảnh báo khi nick bị giành phiên	GIỮ	12	12.5				đang chạy
+22.9	Cài và chạy javis-zalo	GIỮ	12	12.5				đang chạy
+22.10	Gửi trả lời Zalo: cắt tin dài, kiểu chữ, đang soạn tin, thẻ link	SỬA	12	12.6				đang chạy
+22.13	Gửi ảnh và file cho khách Zalo	SỬA	12	12.6				đang chạy
+22.14	Tag người, ghi chú, nhắc hẹn, bình chọn trong nhóm Zalo	GIỮ	12	12.6				đang chạy
+22.15	Nhận diện tag và trả lời trong nhóm Zalo	GIỮ	12	12.5				đang chạy
+22.19	Nhận ảnh, file, video và cảm xúc khách gửi	GIỮ	12	12.5				đang chạy
+22.20	Khách nhắn thêm khi bot đang soạn thì bỏ câu cũ	SỬA	12	12.6				đang chạy
+22.22	Nhận biết tin do Javis gửi bằng công cụ Zalo	SỬA	12	12.6				đang chạy
+22.23	Tự nhận lời mời kết bạn Zalo và đọc lời giới thiệu	GIỮ	12	12.5				tắt sẵn
+22.24	Bỏ qua cuộc chat có thẻ Zalo	GIỮ	12	12.5				tắt sẵn
+22.25	Giới hạn phạm vi Zalo theo từng brain	BỎ	12	12.4			Giữ lại: giới hạn tới từng nick, Trang, nhóm, cuộc chat; chưa gán là không thấy (câu 11)	tắt sẵn
+22.26	Zalo Bot của chủ: ghép đôi bằng mã 4 số	CHỜ ANH	8	8.7			Giữ lại theo câu 93: Zalo Bot chính thức cho người trong bộ não	đang chạy
+23.1	Sổ các loại kênh Javis hỗ trợ và logo từng kênh	GIỮ	12	12.3				đang chạy
+23.2	Danh sách và quản lý tài khoản kênh (thêm, kiểm token, sửa, xoá, brain)	GIỮ	12	12.3				đang chạy
+23.3	Địa chỉ webhook, mã xác minh và trang chính sách cho nền tảng	SỬA	12	12.3				đang chạy
+23.4	Kênh Facebook Messenger (Fanpage) cho bot khách	SỬA	12	12.13				đang chạy
+23.8	Quản lý Facebook Trang: đọc, đăng, hẹn giờ, trả lời bình luận	SỬA	12	12.13				cần cấu hình
+23.9	Kênh Threads (bình luận dưới bài Threads)	CHỜ ANH	12	12.16			Giữ (câu 133). Cần Meta duyệt quyền Threads	cần cấu hình
+23.10	Kênh Zalo Bot (API chính thức của Zalo)	CHỜ ANH	8	8.7			Giữ lại theo câu 93	đang chạy
+23.11	Kênh Zalo OA (Official Account) qua webhook	SỬA	12	12.13				cần cấu hình
+23.13	Ghi hộp thư khi bot tắt (chỉ xem) cho Zalo OA và Messenger	VIẾT LẠI	12	12.13				cần cấu hình
+23.14	Kênh WhatsApp (Cloud API chính thức)	CHỜ ANH	BỎ		133	có	Anh bỏ kênh WhatsApp	cần cấu hình
+23.15	Kênh WeChat Official Account	CHỜ ANH	BỎ		133	có	Anh bỏ kênh WeChat	cần cấu hình
+23.16	Kênh Slack cho bot khách	CHỜ ANH	BỎ		133	có	Anh bỏ kênh Slack	cần cấu hình
+23.17	Kênh Lark và Feishu cho bot khách	CHỜ ANH	BỎ		133	có	Anh bỏ kênh Lark	cần cấu hình
+23.18	Kênh API nội bộ (thử nghiệm): máy chủ của chủ hỏi chatbot qua HTTP	CHỜ ANH	BỎ		122	có	Máy khác muốn hỏi Zero thì qua cửa AI bên ngoài	cần cấu hình
+23.19	Discord (chỉ là kênh điều khiển của chủ)	CHỜ ANH	BỎ		133	có	Anh bỏ Discord	đang chạy
+23.20	Chủ nói chuyện với Javis qua Slack, WhatsApp, Discord, Lark, Zalo Bot và trang Kênh Admin	CHỜ ANH	BỎ		119	có	Anh ra lệnh qua web, Telegram, Zalo Bot, gọi thoại, Claude Code; bỏ Slack, WhatsApp, Discord, Lark	cần cấu hình
+23.21	Botcake (cầu nối công khai do Javis tự bọc)	CHỜ ANH	BỎ		119	có	Không viết riêng; cần Botcake thì nối qua Composio hoặc Zero Library	cần cấu hình
+24.1	Chip model và bảng chọn model trong chat	SỬA	5	5.8				đang chạy
+24.3	Ghim model riêng cho một cuộc trò chuyện	SỬA	5	5.8			Câu 185: ở chat với chuyên gia thì chỉ cho đúng cuộc đó, trong tài khoản đã cho bộ não	đang chạy
+24.5	Mức suy nghĩ (Effort) sáu nấc	SỬA	3	3.4				đang chạy
+24.6	Chế độ nhanh Fast (tia sét)	SỬA	3	3.4				đang chạy
+24.7	Vòng tròn mức dùng gói thuê bao	GIỮ	3	3.9				đang chạy
+24.8	Nhiều tài khoản cho một gói thuê bao	SỬA	3	3.9			Giữ (câu 108, 127, 150). Đổi tài khoản chỉ khi anh bấm; gắn tài khoản theo bộ não như Javis cũ	đang chạy
+24.9	Nhiều API key cho một nhà	SỬA	3	3.5				đang chạy
+24.10	Thứ tự dùng: thẻ trên cùng là MAIN, các thẻ sau là dự phòng	SỬA	3	3.7				đang chạy
+24.11	Chat tự chuyển sang dự phòng khi hết lượt hoặc mất đăng nhập	SỬA	3	3.7				đang chạy
+24.12	Hết lượt giữa chừng và tự chạy lại khi hạn mức mở	VIẾT LẠI	3	3.7				đang chạy
+24.13	Nhận ra hết hạn mức và đọc giờ mở lại	GIỮ	3	3.7				đang chạy
+24.14	Tự chọn model nhẹ cho câu đơn giản	VIẾT LẠI	BỎ		134	có	Anh chọn chat với anh luôn là model chính. Phần nhẹ trên Claude Code đang bật ở bản của anh sẽ mất, nên tốn lượt gói hơn	tắt sẵn
+24.15	Chọn model theo từng bước (lọc năng lực trước, rồi xếp theo giá)	VIẾT LẠI	BỎ		121	có	Thay bằng bảng model cố định theo loại việc; không tự xếp hạng theo giá	tắt sẵn
+24.16	Model cho việc nền	VIẾT LẠI	3	3.7				đang chạy
+24.18	Kết nối Claude Code bằng gói Claude (token một năm)	SỬA	3	3.4			Đăng nhập trong chương trình gốc của hãng. Bỏ cách dán mã một năm vào ứng dụng (câu 91)	đang chạy
+24.20	Đăng nhập ChatGPT (gói Plus/Pro, qua Codex)	SỬA	3	3.6			Làm theo đường chính thức của OpenAI, không mang đường cũ sang (câu 47)	đang chạy
+24.21	Đăng nhập Grok Build (SuperGrok hoặc X Premium+)	SỬA	3	3.11			Giữ (câu 136). Ngăn riêng; chưa khoá được công cụ sẵn thì chỉ trả lời chữ	đang chạy
+24.22	Kết nối Antigravity (agy) bằng gói Google	SỬA	3	3.12			Giữ (câu 136). Ngăn riêng; chưa khoá được công cụ sẵn thì chỉ trả lời chữ; Google có thể không cho	đang chạy
+24.23	Dán API key cho các nhà API và cổng tương thích	SỬA	3	3.5				đang chạy
+24.24	Ollama chạy trên máy của chủ (tab Local Model)	GIỮ	3	3.5				đang chạy
+24.25	Ngắt một nhà cung cấp	GIỮ	3	3.9				đang chạy
+24.26	Nút Kiểm tra, thẻ thiếu CLI và thanh báo model không dùng được	GIỮ	3	3.10				đang chạy
+24.27	Xoay tài khoản ChatGPT cho chatbot khách	BỎ	BỎ		121	có	Không cần nữa: khách dùng API có trần tiền, không xoay gói cá nhân	cần cấu hình
+24.28	Team không giới hạn lượt trả lời với gói thuê bao	BỎ	BỎ		121	có	Thay bằng ngân sách từng việc; không có việc nào chạy vô hạn	tắt sẵn
+24.29	Lớp bọc kiểm định quanh động cơ Claude và kiểm tương thích	VIẾT LẠI	3	3.7				đang chạy
+25.1	Bảng mức dùng ở thanh bên	SỬA	13	13.7				đang chạy
+25.2	Trang Mức dùng: chọn kỳ, lọc nguồn, câu tóm tắt và các ô số	SỬA	13	13.7				đang chạy
+25.3	Ô Tiền mặt, ô Cửa sổ 5 giờ và ô Đã tiết kiệm	SỬA	13	13.7				đang chạy
+25.4	Đặt ngân sách, tự phanh và nhắc mốc	VIẾT LẠI	3	3.9				đang chạy
+25.5	Báo cáo token sáng thứ Hai	BỎ	BỎ		122	có	Thay bằng trang Chi phí và cảnh báo 80%	tắt sẵn
+25.6	Biểu đồ token theo ngày, theo giờ và bản đồ nhiệt	SỬA	13	13.7				đang chạy
+25.7	Bóc tách nguồn tiêu, so sánh và đề xuất tiết kiệm	SỬA	13	13.7				đang chạy
+25.8	Giữ ấm bộ nhớ đệm của chat Claude khi nghỉ ngắn	BỎ	BỎ		122	có	Vốn tắt sẵn; thay bằng giữ phần đầu lời nhắc cố định để hãng tự nhớ đệm	tắt sẵn
+25.9	Cách Javis đếm token (sổ, chỉ mục, nhãn brain)	SỬA	3	3.9				đang chạy
+25.11	Ba mức tiết kiệm token: Tắt, Tối ưu, Siêu tiết kiệm	VIẾT LẠI	4	4.3				đang chạy
+25.13	Chỉ nạp phần bộ nhớ và kho tri thức liên quan tới câu hỏi	SỬA	4	4.2				đang chạy
+25.14	Chỉ nạp skill khi cần và chia phần skill dài	SỬA	4	4.2				đang chạy
+25.15	Gửi gọn lịch sử hội thoại và tiết kiệm ngữ cảnh theo phần trăm phiên	VIẾT LẠI	4	4.3				đang chạy
+25.16	Ngân sách 50.000 ký tự cho phần prompt cố định	VIẾT LẠI	4	4.2				đang chạy
+25.17	Bộ luật việc nền ngắn cho việc nền chạy bằng API key	VIẾT LẠI	4	4.2				đang chạy
+25.18	Rút gọn kết quả công cụ	GIỮ	2	2.9				đang chạy
+25.19	Ngân sách ngữ cảnh, hạn mức token và học hạn mức từ lỗi	VIẾT LẠI	4	4.2				đang chạy
+25.20	Prompt caching cho Anthropic và OpenRouter dòng Claude	GIỮ	3	3.5				đang chạy
+25.21	Số liệu từng việc và thử giảm chi phí cho việc	VIẾT LẠI	4	4.8				đang chạy
+25.22	Công cụ đo chất lượng và token (cho người phát triển)	SỬA	4	4.8				chỉ có code
+26.1	Nút mic gọi Javis và thanh gọi	GIỮ	8	8.10				đang chạy
+26.7	Tự chọn đường gọi và chọn tay	GIỮ	BỎ		137	có	Anh giữ cách gọi cơ bản, chỉ một đường gọi	đang chạy
+26.9	Cuộc gọi ChatGPT Live	SỬA	BỎ		137	có	Anh giữ cách gọi cơ bản	cần cấu hình
+26.11	Live qua khoá API (Gemini Live, OpenAI Realtime, GPT-Live)	SỬA	BỎ		137	có	Anh giữ cách gọi cơ bản	cần cấu hình
+26.12	Đường Cơ bản: nghe bằng trình duyệt, đọc bằng giọng đã chọn	GIỮ	8	8.10				đang chạy
+26.13	Bộ não trả lời nhanh (làn nhanh) cho cuộc nói chuyện	VIẾT LẠI	8	8.10			Câu 183: dòng gọi thoại của bảng loại việc là model nhanh; việc thật chuyển model chính. Không tự đoán câu dễ	cần cấu hình
+26.15	Giao việc thật cho bộ não chính ngay trong cuộc gọi (việc nền bằng giọng)	VIẾT LẠI	8	8.12				đang chạy
+26.20	Điều khiển Javis và máy tính bằng lời	SỬA	8	8.11				đang chạy
+26.21	Chen ngang bằng giọng	GIỮ	8	8.12				đang chạy
+26.26	Cuộc gọi Live: chờ nghe, nối sớm, nối lại	SỬA	BỎ		137	có	Anh giữ cách gọi cơ bản	đang chạy
+26.28	Gọi từ khung chat của cộng sự thì Javis nói như cộng sự đó	VIẾT LẠI	8	8.12				đang chạy
+26.29	Cuộc gọi hẹn giờ (Javis gọi lại cho chủ)	SỬA	8	8.11				đang chạy
+26.33	Đọc to câu trả lời (loa)	GIỮ	8	8.9				đang chạy
+26.35	Thẻ Giọng nói trong Cài đặt, chọn giọng và tự lưu	GIỮ	8	8.9				đang chạy
+26.38	Giọng Edge miễn phí	GIỮ	8	8.9				đang chạy
+26.39	Giọng OpenAI	GIỮ	8	8.9				cần cấu hình
+26.40	Giọng ElevenLabs	GIỮ	8	8.9				cần cấu hình
+26.42	Tin thoại (ghi chú giọng nói) nhúng vào câu trả lời	GIỮ	8	8.9				đang chạy
+26.43	Nút mic ghi âm thành chữ vào ô soạn (dictation)	GIỮ	8	8.8				đang chạy
+26.45	Tai nghe lại: chốt chữ từ chính âm thanh	GIỮ	8	8.8				đang chạy
+26.46	Bốn nhà nghe và thứ tự thử tai cho tin thoại Telegram, Zalo	GIỮ	8	8.8				cần cấu hình
+26.48	Tự cập nhật và chấm điểm model nghe của từng hãng	GIỮ	8	8.8				đang chạy
+26.49	Tai offline: Whisper chạy ngay trên máy	GIỮ	8	8.8				tắt sẵn
+27.1	Nhờ Javis vẽ hoặc sửa ảnh bằng gói ChatGPT	SỬA	9	9.13			Vẽ qua ứng dụng chuyên, không qua gói ChatGPT (câu 97)	cần cấu hình
+27.6	Dấu nguồn gốc ảnh AI (C2PA)	BỎ	BỎ		129	có	Anh không cần ghi hay gỡ dấu tác giả trong ảnh	đang chạy
+27.7	Xem ảnh: mô tả ảnh và mượn mắt ChatGPT cho engine không nhìn được ảnh	GIỮ	9	9.13			Model đang chạy tự nhìn; model không nhìn được thì nhờ loại nhìn được	cần cấu hình
+27.8	Ảnh Codex tự vẽ hiện thẳng trong khung chat	GIỮ	BỎ		129	có	Ảnh vẽ qua ứng dụng chuyên, hiện thẳng trong chat theo đường đó	đang chạy
+27.9	Bảng tính chỉ xuất .xlsx	SỬA	6	6.9				cần cấu hình
+28.1	Chạy lệnh máy chỉ khi đủ điều kiện	VIẾT LẠI	6	6.2				đang chạy
+28.3	Mở và đóng ứng dụng máy	SỬA	6	6.10				đang chạy
+28.4	Trang Coding: vào là chat được ngay	GIỮ	6	6.4				đang chạy
+28.7	Sổ thư mục làm việc của brain	GIỮ	6	6.4				đang chạy
+28.11	Chip nhánh và worktree riêng cho từng phiên	GIỮ	6	6.4				đang chạy
+28.12	Điểm hồi do người bấm	BỎ	6	6.4			Giữ (câu 110). Khác bản cũ: cất phần đang sửa trước khi kéo về	đang chạy
+28.13	Mốc khôi phục tự động trước mỗi lượt có sửa file	SỬA	6	6.4				đang chạy
+28.16	Chip mức quyền: Plan, Tự động, Toàn quyền	VIẾT LẠI	6	6.2				đang chạy
+28.17	Engine API đọc và sửa file của repo	SỬA	6	6.4				đang chạy
+28.18	Terminal thật cho engine API (mức Toàn quyền)	VIẾT LẠI	6	6.2				đang chạy
+28.20	Tô màu cú pháp trong ô sửa code	GIỮ	6	6.4				đang chạy
+28.21	Terminal thật trong trình duyệt	SỬA	6	6.3				đang chạy
+28.28	Thẻ GitHub trên trang Kết nối và kiểm tra git	GIỮ	6	6.6				đang chạy
+28.29	Đăng nhập GitHub không cần tạo token	GIỮ	6	6.6				đang chạy
+28.30	Kết nối GitHub bằng token	GIỮ	6	6.6				đang chạy
+28.34	Chọn repo gắn vào chat	GIỮ	6	6.14				đang chạy
+28.42	Biểu tượng và bảng chi tiết GitHub của cuộc trò chuyện	GIỮ	6	6.14				đang chạy
+28.43	Cổng kiểm tra trước khi đẩy lên	GIỮ	6	6.7				đang chạy
+28.47	Tự commit, đẩy nhánh, mở PR nháp	SỬA	6	6.7				đang chạy
+28.50	Theo dõi CI đúng commit vừa đẩy	GIỮ	6	6.7				đang chạy
+28.51	CI đỏ: chạy lại job hỏng hạ tầng, rồi mở lượt sửa kèm log	GIỮ	6	6.7				đang chạy
+28.53	Tự merge khi CI xanh	SỬA	6	6.7			Gộp vào bản chính luôn chờ thẻ (câu 84)	đang chạy
+28.56	Review chéo bằng model khác	SỬA	6	6.5				tắt sẵn
+28.59	GitHub trong chat: việc kế tiếp xếp hàng sau khi merge	SỬA	6	6.5				đang chạy
+28.60	Bài học và số đo cho từng repo	SỬA	6	6.5				đang chạy
+28.61	Hỏi Javis từ terminal của máy (javis-cli)	BỎ	BỎ		128	có	Anh bỏ javis-cli	đang chạy
+28.66	Javis Sync: tự lưu hội thoại Claude Code và Codex vào Javis	GIỮ	6	6.13			Chỉ đưa sang khi anh bảo (câu 78)	cần cấu hình
+28.67	Quét sức khoẻ từ ngoài máy chủ	SỬA	13	13.3				chỉ có code
+29.1	Linh vật nép ở mép màn hình	SỬA	11	11.10				đang chạy
+29.8	Chọn hình dáng linh vật (trình sửa linh vật)	SỬA	11	11.18				đang chạy
+29.12	Dùng ảnh riêng thay khuôn mặt vẽ	SỬA	11	11.18				đang chạy
+29.15	Menu nhanh của linh vật (6 mục mặc định)	SỬA	11	11.18				đang chạy
+29.20	Văn phòng AI 3D	SỬA	11	11.11				đang chạy
+29.32	Lời mời tặng sao GitHub	BỎ	BỎ		128	có	Anh bỏ lời mời sao	đang chạy
+29.36	Điều khiển giao diện từ chat (javis_ui)	SỬA	5	5.9				đang chạy
+29.37	Màn hình đang khởi động	GIỮ	5	5.2				đang chạy
+29.38	Thanh bên chia nhóm	SỬA	5	5.16				đang chạy
+29.43	Link sâu theo địa chỉ	GIỮ	5	5.16				đang chạy
+29.46	Tông màu Tối, Sáng, Tự động	GIỮ	5	5.2				đang chạy
+29.48	Ngôn ngữ giao diện	GIỮ	5	5.2				đang chạy
+29.50	Múi giờ và tiền tệ	GIỮ	5	5.2				đang chạy
+29.51	Đổi logo và ảnh đại diện thương hiệu	GIỮ	5	5.15				đang chạy
+29.53	Ảnh đại diện tải lên cho trợ lý và nhóm	GIỮ	5	5.15				đang chạy
+29.54	Âm thanh giao diện	GIỮ	5	5.15				đang chạy
+29.56	Trang Cài đặt: cài đặt nhanh, thẻ trạng thái, phím điều hướng	SỬA	5	5.15				đang chạy
+29.58	Kéo đổi bề rộng cột	GIỮ	5	5.15				đang chạy
+29.59	Hộp chọn khoảng ngày	GIỮ	5	5.15				đang chạy
+29.60	Hộp soạn chữ rộng	GIỮ	5	5.7				đang chạy
+29.61	Tiện ích nhỏ dùng chung: chép đường dẫn, chấm giải thích, phân trang	GIỮ	5	5.15				đang chạy
+30.1	Tạo tài khoản quản trị lần đầu	VIẾT LẠI	1	1.11				đang chạy
+30.2	Đặt sẵn hoặc đặt lại tài khoản chủ bằng biến môi trường	SỬA	1	1.11				cần cấu hình
+30.4	Đăng nhập bằng mật khẩu	VIẾT LẠI	1	1.11				đang chạy
+30.7	Quên mật khẩu	SỬA	1	1.11				đang chạy
+30.8	Xác thực hai lớp (2FA) bằng app Authenticator	GIỮ	1	1.11				đang chạy
+30.12	Trang Tài khoản: tên workspace, mật khẩu, đăng xuất, tắt đăng nhập	VIẾT LẠI	1	1.13			Bỏ nút tắt đăng nhập: ai cũng phải đăng nhập (câu 39, 61)	đang chạy
+30.13	Tab Bảo mật: tổng quan, thiết bị, lịch sử	SỬA	1	1.13				đang chạy
+30.14	Token API cho CLI và script	SỬA	1	1.10				đang chạy
+30.16	Nhật ký an ninh và cảnh báo mạng lạ	SỬA	1	1.13				đang chạy
+30.19	Phát hiện tài khoản bị sửa ngoài ứng dụng	SỬA	1	1.13				đang chạy
+30.20	Mã hoá khoá bí mật lưu trên đĩa	SỬA	1	1.6				đang chạy
+30.22	Che bí mật trước khi chữ rời máy chủ	GIỮ	1	1.8				đang chạy
+30.23	Rào cho AI không đụng tệp tài khoản và khoá	SỬA	2	2.10				đang chạy
+30.24	Chống trang web lạ sai khiến Javis	GIỮ	1	1.10				đang chạy
+30.26	Chặn robot, công cụ quét và công cụ tìm kiếm	GIỮ	13	13.6				đang chạy
+30.27	Ai vào được terminal	SỬA	6	6.2				đang chạy
+30.28	Bảng thang A80: chạy AI dưới tài khoản riêng	SỬA	2	2.4			Chỉ còn hai trạng thái bật, tắt; bật từ Phần 2	đang chạy
+31.1	Giao diện gọn cho điện thoại	SỬA	5	5.2				đang chạy
+31.2	Ngăn kéo điều hướng trên điện thoại	SỬA	5	5.2				đang chạy
+31.3	Cài Javis như ứng dụng (Mở như app) và lời nhắc cài	SỬA	5	5.2				đang chạy
+31.4	Truy cập từ xa: link nhanh Cloudflare	GIỮ	13	13.6			Giữ (câu 120). Nút, tắt sẵn, không bao giờ là tại máy	tắt sẵn
+31.6	Truy cập từ xa: tên miền cố định qua tunnel Cloudflare	GIỮ	13	13.6				tắt sẵn
+31.7	Truy cập từ xa: Tailscale riêng tư	GIỮ	BỎ		120	có	Thay bằng một tên miền; Tailscale bắt mỗi người cài thêm phần mềm	tắt sẵn
+31.9	Tên miền riêng và HTTPS tự động (SSL)	GIỮ	13	13.6				cần cấu hình
+32.1	Hộp thiết lập lần đầu	VIẾT LẠI	13	13.9				đang chạy
+32.2	Khối Cài đặt nhanh	VIẾT LẠI	13	13.9				đang chạy
+32.4	Tìm chương trình CLI trên máy	GIỮ	13	13.3				đang chạy
+32.5	Công cụ tuỳ chọn tải thêm (trình duyệt và tai nghe offline)	GIỮ	13	13.5				đang chạy
+32.6	Sao lưu hai chiều toàn bộ bộ não với kho GitHub riêng tư	SỬA	BỎ		137	có	Anh bỏ chép bộ não lên GitHub; còn bản trên máy và bản Google Drive	tắt sẵn
+32.14	Nối kho sao lưu bằng đăng nhập GitHub, chọn hoặc tạo kho một chạm	SỬA	BỎ		137	có	Anh không chép bộ não lên GitHub	cần cấu hình
+32.15	Tự dọn tệp cache và tệp tạm cũ	SỬA	13	13.9				đang chạy
+32.19	Bộ cài Windows (JavisOS-Setup.exe) và cài một dòng	SỬA	13	13.5				đang chạy
+32.21	Bộ cài Mac (JAVIS OS.dmg) và cài một dòng	GIỮ	BỎ		110	có	Chưa thấy ai dùng máy Mac; code cũ còn đó, cần thì thêm sau. Không còn: bộ cài cho máy Mac	đang chạy
+32.22	Cài trên Linux, VPS, Docker	SỬA	13	13.5				cần cấu hình
+32.23	Tự chạy khi đăng nhập Windows	SỬA	13	13.3				đang chạy
+32.24	Tự chạy khi đăng nhập macOS và lệnh bật, dừng	GIỮ	13	13.3				đang chạy
+32.25	Thẻ Cập nhật Javis OS và nút Cập nhật ngay	VIẾT LẠI	13	13.4				tắt sẵn
+32.30	Nhật ký thay đổi và thông báo từ dự án	VIẾT LẠI	13	13.4				đang chạy
+32.31	Xem phiên bản hiện tại, bản mới nhất và nhắc tải lại giao diện	VIẾT LẠI	13	13.4				đang chạy
+32.32	Bản riêng (fork): không nhận cập nhật từ bản gốc	BỎ	BỎ		111	có	Không cần nữa: Zero là sản phẩm riêng, không đi theo bản phát hành của Javis gốc. Không còn: công tắc ngừng nhận cập nhật từ bản gốc; Zero không có bản gốc	đang chạy
+32.33	Tự cập nhật gói Claude Agent SDK mỗi ngày	VIẾT LẠI	3	3.8			Không tự nâng nữa: Zero báo, anh đồng ý, chạy bộ bài, anh bấm (câu 98)	đang chạy
+32.34	Cảnh báo Node.js thiếu bản vá an ninh	GIỮ	13	13.3				đang chạy
+32.35	Gỡ một dịch vụ mặc định của Javis và cài lại	GIỮ	13	13.4				đang chạy
+32.36	Tệp cấu hình chống mất và chống ghi đè trống	GIỮ	1	1.6				đang chạy
+33.1	Công tắc dừng khẩn cho một vùng hoặc cả hệ thống	SỬA	2	2.7				đang chạy
+33.8	Khởi động ở trạng thái dừng khi mã nguồn chưa xanh	SỬA	2	2.7				cần cấu hình
+33.9	Bảng Javis Harness trên trang Việc	VIẾT LẠI	7	7.8				đang chạy
+33.11	Thẻ duyệt trên Telegram và dashboard: Xem rồi Đồng ý	VIẾT LẠI	2	2.6				đang chạy
+33.12	Nới lỏng định nghĩa việc phải chờ anh bấm	SỬA	7	7.2				đang chạy
+33.14	Cổng sẵn sàng khi nâng mức kiểm của việc	SỬA	7	7.2				đang chạy
+33.15	Cổng mở rộng chờ hai tuần ổn định	BỎ	BỎ		111	có	Thay bằng bốn điều kiện mở nhóm và anh bấm. Không còn: hai tuần chờ bắt buộc trước khi mở rộng	đang chạy
+33.16	Định nghĩa việc Harness và luật kiểm của nó	SỬA	3	3.1				đang chạy
+33.18	Cổng công cụ theo việc (mỗi lời gọi được kiểm theo định nghĩa)	VIẾT LẠI	2	2.5				đang chạy
+33.20	Nghiệm thu kết quả trước khi giao	SỬA	4	4.5				đang chạy
+33.23	Sổ "chỉ làm một lần" cho hành động ra ngoài	SỬA	2	2.9				đang chạy
+33.24	Việc nền không tự nâng quyền, và ai được duyệt hay huỷ	SỬA	2	2.1				đang chạy
+33.25	Mọi đường chạy việc lặp hoặc do bên ngoài gọi đi qua đường chạy của việc	SỬA	2	2.5				đang chạy
+33.28	Hành động ra ngoài của Team: cần chủ duyệt hoặc tự làm	SỬA	2	2.1				đang chạy
+33.30	Thẻ "Xin duyệt" của Team	SỬA	2	2.6				đang chạy
+33.35	Mức quyền ba nấc cho từng engine CLI	SỬA	3	3.6			Một luật cho mọi loại model: chỉ thấy công cụ của Zero	đang chạy
+33.36	Việc có sổ cái chỉ chạy trên engine ép được ranh giới	SỬA	3	3.6			Không ép được rào thì không cầm công cụ	đang chạy
+33.37	Phanh khi model kẹt vòng lặp công cụ	GIỮ	3	3.2				đang chạy
+33.40	Claude: chặn đọc file bí mật và giữ ghi file trong brain	SỬA	2	2.5				đang chạy
+33.41	Việc chỉ ghi vào vùng đã khai báo, và cách ly tiến trình theo rủi ro	SỬA	2	2.10				đang chạy
+33.42	Shell của việc ở mức kiểm có người bị giới hạn	SỬA	2	2.4				đang chạy
+33.43	Người không phải chủ không ghi vào chỗ chứa chỉ dẫn	SỬA	2	2.3				đang chạy
+33.44	Chặn ghi đè tệp chưa đọc (phiên Code)	GIỮ	2	2.10				đang chạy
+33.45	Chặn ghi thẳng vào tệp trí nhớ, và canh khi engine không có móc chặn	SỬA	4	4.4				cần cấu hình
+33.46	Chặn ghi vào nơi không được ghi	SỬA	2	2.10				đang chạy
+33.47	Rào cứng chặn lệnh phá cả máy, và lệnh nguy hiểm có mốc khôi phục	GIỮ	6	6.2				đang chạy
+33.48	Cổng GitHub: quét bí mật trong diff và dò thay đổi "ăn gian cho CI xanh"	GIỮ	6	6.6				đang chạy
+33.49	Đường ghi theo từng nhóm công cụ, bắt gõ lại mã xác nhận	BỎ	2	2.6			Giữ (câu 120, 126). Gõ mã cho xoá hẳn và tiền từ mức anh đặt, nằm trong thẻ chung	tắt sẵn
+33.50	Chạy AI dưới tài khoản Windows riêng javis-ai, nâng từng bậc	SỬA	2	2.4			Mỗi người một ngăn, thêm ngăn lệnh (câu 91)	tắt sẵn
+33.51	Ghim mô tả công cụ MCP theo mã băm, công cụ đổi mô tả bị giữ lại	SỬA	9	9.8				đang chạy
+33.53	Công cụ có hệ quả phải ghi nhãn, công cụ chưa mô tả coi là công cụ ghi	VIẾT LẠI	2	2.8				đang chạy
+33.55	Kiểm tài sản mới thêm: trợ lý, quy trình, kết nối, skill, plugin bảo vệ	SỬA	9	9.9				đang chạy
+33.56	Cài đặt Claude Code trong brain phải được anh ghim	SỬA	2	2.5				đang chạy
+33.57	Mọi lệnh ra ngoài đều để lại vết trước khi chạy, nhật ký chống sửa lén	SỬA	1	1.8				đang chạy
+33.58	Sổ Harness có chữ ký, dòng bị sửa lén coi như không có	SỬA	1	1.8				đang chạy
+33.59	Khoá lượt có mức quyền, mã thông báo hub không tự mở full	SỬA	2	2.5				đang chạy
+33.60	Bộ kiểm tuân thủ và bộ kiểm của các bộ kiểm	SỬA	4	4.8				đang chạy
+33.64	Việc AI do nền tảng tự khởi động có sổ riêng và trần mỗi ngày	SỬA	3	3.3				đang chạy
+33.66	Script của brain chỉ tự chạy khi anh ghim bản đó	SỬA	7	7.2				đang chạy
+33.68	Sổ việc tồn và mốc quét do code giữ	SỬA	7	7.3				cần cấu hình
+34.1	Tự học: công tắc bật tắt, ba chế độ ghi, kho git để hoàn tác	SỬA	11	11.8			Một công tắc cho mỗi bộ não	đang chạy
+34.4	Nhịp học tự động và học từ việc nền	SỬA	11	11.12			Giữ theo câu 104: mỗi đêm đọc lại, chỉ đưa danh sách đề xuất, người bấm mới nhớ	đang chạy
+34.5	Tiến trình học chỉ đọc, cô lập, và cửa lọc trước khi ghi	SỬA	BỎ		104, 113	có	Thay bằng đọc lại chat mỗi đêm (34.4), chỉ đề xuất, người bấm mới nhớ. Không còn: lượt đọc cô lập tự ghi vào Wiki, kỹ năng; nay chỉ đề xuất	đang chạy
+34.9	Sửa tại chỗ skill, cộng sự, quy trình đã có và khoá learn_lock	VIẾT LẠI	11	11.9				đang chạy
+34.10	Curator bảo trì định kỳ 24 giờ	SỬA	10	10.7			Giữ (câu 122). Wiki chỉ đề xuất	tắt sẵn
+34.11	Hoàn tác lần học, xem commit học, nhật ký và chỉ số	SỬA	11	11.9			Chỉ còn quay về bản trước	đang chạy
+34.12	Bản sao đã học nằm trong thư mục brain để mang sang máy khác	BỎ	BỎ		112	có	Không cần nữa: bài học nằm ngay trong bộ não và đi cùng bản sao lưu. Không còn: bản sao bài học nằm riêng trong bộ não	đang chạy
+34.13	Tự học từ chính lỗi trong chat (hồ sơ lỗi, ca thử, áp dụng có hoàn tác)	SỬA	11	11.8				đang chạy
+34.14	Bài học của cộng sự: có phạm vi, tự ghi, trần 40, tab Đã học	VIẾT LẠI	11	11.8			Điều người dặn thì ghi ngay; cách làm Zero tự rút ra phải qua đề xuất	đang chạy
+34.16	Góp ý chéo giữa đồng đội trong Team	BỎ	11	11.7			Giữ (câu 112). Góp ý mang nhãn tham khảo, không phải bằng chứng	đang chạy
+34.17	Cảm xúc, lý do và nhận xét trên câu trả lời của cộng sự thành tín hiệu học	SỬA	11	11.8				đang chạy
+34.18	Cộng sự xem xét phản hồi cảm xúc của chủ và tự rà soát, tự chỉnh	BỎ	BỎ		112	có	Thay bằng phiếu lỗi, bài kiểm, đề xuất, anh bấm; chuyên gia không tự sửa mình. Không còn: chuyên gia tự sửa mình theo cảm xúc anh thả	đang chạy
+34.19	Bắt lời phàn nàn trên Telegram và đề xuất luật cho chủ duyệt	SỬA	11	11.8				đang chạy
+34.20	Sổ tín hiệu sửa lỗi: mỗi lời sửa thành một phiếu có gốc rễ	SỬA	11	11.8				đang chạy
+34.21	Công cụ Harness của chủ: duyệt đề xuất, ngoại lệ, tín hiệu, dừng khẩn	SỬA	11	11.9				đang chạy
+34.22	Tinh chỉnh việc nền bằng lời (javis_tune) và núm tự chỉnh của Javis Core	SỬA	11	11.9				đang chạy
+34.23	Tự cải thiện theo yêu cầu của chủ (javis_improve, sửa chính mình)	VIẾT LẠI	11	11.8				đang chạy
+34.24	Gợi ý việc từ khu Tự học vào bảng việc	BỎ	7	7.16			Giữ (câu 118). Gợi ý trên cùng bảng việc, không tự chạy	tắt sẵn
+34.25	Trạng thái mục tiêu cộng hưởng	VIẾT LẠI	4	4.7				đang chạy
+34.26	Chế độ cải tiến của từng brain: tắt hoặc đề xuất	SỬA	11	11.8				đang chạy
+34.27	Chụp skill hoặc cộng sự làm đối tượng cải tiến, lịch sử bản sửa, khoá học	VIẾT LẠI	BỎ		115	có	Gộp vào một màn Đề xuất sửa: lỗi gì, sửa gì, bài trước và sau. Không còn: lịch sử chụp bản gốc chi tiết của từng kỹ năng; vẫn về được bản trước	đang chạy
+34.28	Duyệt đề xuất cải tiến skill theo từng đoạn (hộp duyệt trong chi tiết skill)	VIẾT LẠI	BỎ		115	có	Gộp vào màn Đề xuất sửa; duyệt cả bản, không duyệt từng đoạn. Không còn: duyệt từng đoạn của một đề xuất	đang chạy
+34.29	Soạn đề xuất cải tiến (bản tay và bản do model viết)	VIẾT LẠI	11	11.8				đang chạy
+34.30	Áp dụng thử một bản skill đã duyệt cho đúng một cộng sự	BỎ	BỎ		114	có	Thay bằng chạy thử trên bộ ca rồi bấm; không thử trên người thật. Không còn: cho một chuyên gia dùng thử bản mới trước	đang chạy
+34.31	Canary: cho một phần chat dùng bản mới và theo dõi	BỎ	BỎ		114	có	Thay bằng chạy thử trên bộ ca; quá ít người dùng để thử một phần chat. Không còn: cho một phần chat dùng thử bản mới	đang chạy
+34.34	Quy trình bổ sung cho cộng sự (thêm một đoạn cách làm vào lời nhắc)	BỎ	BỎ		115	có	Gộp vào sửa hồ sơ chuyên gia bằng đề xuất. Không còn: đoạn cách làm gắn thêm mà không sửa hồ sơ	đang chạy
+34.36	Định tuyến: tối ưu mô tả skill để model chọn đúng skill	VIẾT LẠI	11	11.9			Giữ (câu 116). Là một đề xuất sửa, qua bài kiểm, người bấm	đang chạy
+34.37	Thí nghiệm so sánh hai bản của một skill (pha, nút điều khiển, cổng số liệu)	VIẾT LẠI	BỎ		114	có	Thay bằng chạy bản cũ và bản mới trên cùng bộ bài. Không còn: màn thí nghiệm hai bản chạy song song	đang chạy
+34.39	Thử nghiệm cho nhóm Team và chuyển công thức giữa các nơi	BỎ	BỎ		117	có	Thay bằng chạy thử trên bộ ca; mang công thức sang nơi khác thì xuất, nhập. Không còn: thử nghiệm riêng cho Team	đang chạy
+34.40	Nút Tạm ngừng tất cả bản cải tiến	SỬA	BỎ		116	có	Gộp vào công tắc cải tiến của từng bộ não (34.26). Không còn: một nút dừng mọi bản cải tiến ở mọi bộ não cùng lúc	đang chạy
+34.41	Xuất và nhập gói công thức quy trình	SỬA	11	11.5			Giữ (câu 117)	đang chạy
+34.42	Xếp ưu tiên cần cải tiến và quản trị thư viện	VIẾT LẠI	11	11.9			Giữ (câu 116)	đang chạy
+34.43	Vòng tự cải tiến một skill có ví dụ (chạy có giữ kín, chủ bấm Áp dụng)	SỬA	BỎ		123	có	Thay bằng màn Đề xuất sửa	cần cấu hình
+34.44	Hợp đồng chấm điểm, bộ ca thử và dữ liệu mẫu	VIẾT LẠI	4	4.8				đang chạy
+34.46	Chạy thử thật trong tiến trình cô lập kiểu Windows (hạ tầng chưa dùng được)	BỎ	BỎ		123	có	Chưa từng dùng được; thay bằng tài khoản ngăn riêng	chỉ có code
+34.49	Lần thử một skill trên ca mẫu: cổng HTTP, hợp đồng, xác nhận tay, khôi phục	VIẾT LẠI	BỎ		123	có	Gộp vào chạy bộ bài trước khi áp dụng	chỉ có code
+34.51	Hai bản xem của skill (gốc và ứng viên): đóng băng, giữ chỗ nghiệm thu, lịch sử bất biến	VIẾT LẠI	BỎ		123	có	Thay bằng bản trước và bản sau nằm cạnh nhau	chỉ có code
+34.52	Duyệt ý nghĩa bằng model riêng và phán xử của chủ	VIẾT LẠI	11	11.8			Gộp (câu 123) vào Người kiểm chung	chỉ có code
+35.1	Lượt chat là việc của máy chủ, không phụ thuộc tab	SỬA	3	3.2				đang chạy
+35.12	Nén ngữ cảnh và xoay mạch hội thoại dài	VIẾT LẠI	4	4.3				đang chạy
+35.16	Đường tắt và cổng chặn trước engine, khung route mỗi lượt	VIẾT LẠI	3	3.2				đang chạy
+35.17	API chat cho bên ngoài và các route của khung chat	SỬA	9	9.16				đang chạy
+35.20	Tự thử lại khi nhà cung cấp lỗi tạm	GIỮ	3	3.5				đang chạy
+35.24	Giữ ấm tiến trình bộ não giữa các lượt chat của chủ	GIỮ	3	3.4				đang chạy
+35.26	Antigravity (agy): ba tầng chạy, đo cờ, prompt dài, dọn lượt	SỬA	3	3.12			Giữ (câu 136)	đang chạy
+35.27	Grok: đo cờ của CLI, tắt tự cập nhật, prompt qua file	SỬA	3	3.11			Giữ (câu 136)	đang chạy
+35.28	Claude: chạy qua bộ công cụ chính chủ của Anthropic, canh treo, xếp hàng token, vệ sĩ đăng nhập	SỬA	3	3.4				đang chạy
+35.29	Codex: cầu nối hub, đường truyền, đo từng lần gọi	VIẾT LẠI	3	3.6			Giữ (câu 108). Chương trình Codex gốc với công cụ của Zero, trong ngăn riêng	đang chạy
+35.30	Ghi vết ngữ cảnh đã xoá thông tin nhạy, và tự hiệu chỉnh ước lượng token	VIẾT LẠI	4	4.6				đang chạy
+35.32	Đường đọc một bước có phiếu dùng một lần	BỎ	BỎ		123	có	Vốn tắt sẵn; thay bằng vòng chạy chung	tắt sẵn
+35.33	Bộ điều phối đọc nhiều vòng có ngân sách	BỎ	BỎ		123	có	Vốn tắt sẵn; thay bằng vòng chạy chung	tắt sẵn
+35.34	Agent tự lập lại kế hoạch trong đúng quyền đã cấp	BỎ	3	3.2			Gộp (câu 123) vào Sổ việc: thêm bước tối đa hai vòng, không thêm quyền	tắt sẵn
+35.35	Trình biên soạn ngữ cảnh và cổng chất lượng	VIẾT LẠI	4	4.2				đang chạy
+35.38	Tìm công cụ lười (chỉ đưa hai công cụ tìm và chạy)	GIỮ	2	2.8				đang chạy
+35.39	Chạy kịch bản nối nhiều lệnh đọc (javis_code)	SỬA	2	2.9				đang chạy
+35.40	Trinh sát nền chỉ đọc (javis_scout)	SỬA	3	3.3				đang chạy
+35.41	Kho cất kết quả lớn và truy vấn lại (javis_query)	GIỮ	2	2.9				đang chạy
+35.46	Phiên kết nối dùng chung, kiểm khói lúc khởi động, SSL dùng chung	GIỮ	9	9.3				đang chạy
+35.51	Nền cho hộp thư khách: ghi sự kiện chuẩn hoá, di trú, vết lượt bot	GIỮ	12	12.3				đang chạy
+35.52	Vòng đọc Zalo cá nhân: chống trùng, bù tin gửi từ điện thoại, nhận ra tiếng vọng	GIỮ	12	12.5				đang chạy
+35.55	Nhịp việc nền tự chạy của máy chủ	VIẾT LẠI	3	3.2				đang chạy
+35.61	Nền cho webhook: nạp trễ, kho bền, khoá bí mật mã hoá	GIỮ	7	7.6				đang chạy
+35.63	Kho dữ liệu riêng và sổ lượt gọi model của Team, phán xử, Cộng hưởng	VIẾT LẠI	3	3.3				đang chạy
+35.69	Khoá độc quyền, từ chối tên bộ não lạ, so định danh theo đích đến	GIỮ	1	1.6				đang chạy
+35.72	Sổ luật, bảng cấu hình, sổ trạng thái của Harness	SỬA	2	2.9				cần cấu hình
+35.73	Niêm phong và rào bảo mật của Harness	SỬA	1	1.10				đang chạy
+35.75	Tăng tốc phục vụ giao diện: gộp, nén, làm nóng, vân tay	GIỮ	5	5.3				đang chạy
+35.84	Gộp, lưu tạm và thử lại các lời gọi đọc của dashboard	GIỮ	5	5.3				đang chạy
+35.85	Phát hiện mã giao diện cũ và nhắc tải lại	GIỮ	5	5.3				đang chạy

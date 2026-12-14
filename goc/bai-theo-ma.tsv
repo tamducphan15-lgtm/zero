@@ -1,0 +1,223 @@
+Mã bài	Mã LỚN	Lát việc	Tính năng	Đúng hay sai
+K16.22	16.22	2.9	Nhật ký gọi công cụ và thống kê kích thước	Gọi công cụ 600 lần: nhật ký của đúng kết nối đó hiện 500 lần gần nhất, mỗi dòng có tên công cụ, mức, thành hay bại.
+K25.18	25.18	2.9	Rút gọn kết quả công cụ	Gọi lại đúng công cụ, đúng tham số mà kết quả y hệt: model nhận một dòng trỏ tới bản đã có; kết quả đọc tệp thì không bao giờ bị thay.
+K33.23	33.23	2.9	Sổ "chỉ làm một lần" cho hành động ra ngoài	Chạy lại một việc đã gửi xong: trả lại biên nhận cũ, ứng dụng giả chỉ nhận đúng một lần gửi.
+K35.39	35.39	2.9	Chạy kịch bản nối nhiều lệnh đọc (javis_code)	Kịch bản nối nhiều lệnh đọc dừng ở lệnh thứ 41 hoặc giây thứ 120; trong kịch bản gọi một công cụ ghi thì bị từ chối.
+K35.41	35.41	2.9	Kho cất kết quả lớn và truy vấn lại (javis_query)	Kết quả dài được cất nguyên bản, mã hoá, đọc tiếp được; bộ não khác hỏi đúng mã đó thì không thấy.
+K35.72	35.72	2.9	Sổ luật, bảng cấu hình, sổ trạng thái của Harness	Hai luật trái nhau cùng chủ đề: lúc lưu bị chỉ ra cả hai, không lưu im lặng.
+K24.9	24.9	3.5	Nhiều API key cho một nhà	Khoá thứ nhất hết lượt thì dừng và báo, chỉ đổi sang khoá khác khi có người bấm; trình duyệt chỉ thấy bốn ký tự cuối.
+K24.23	24.23	3.5	Dán API key cho các nhà API và cổng tương thích	Dán một khoá sai: gọi thử là biết, không lưu, nói sai ở đâu.
+K24.24	24.24	3.5	Ollama chạy trên máy của chủ (tab Local Model)	Địa chỉ Ollama là địa chỉ công khai: cảnh báo trước khi lưu; máy chủ không chạy: nói không thấy, không treo.
+K25.20	25.20	3.5	Prompt caching cho Anthropic và OpenRouter dòng Claude	Hai lượt liền nhau cùng phần đầu: yêu cầu gửi tới hãng giả có dấu nhớ đệm đúng chỗ và phần đầu giống nhau từng chữ.
+K35.20	35.20	3.5	Tự thử lại khi nhà cung cấp lỗi tạm	Hãng giả trả lỗi 429 kèm giờ mở lại: chờ đúng giờ đó rồi thử, quá ba lần thì báo lỗi thật.
+K29.37	29.37	5.2	Màn hình đang khởi động	Màn khởi động hiện ngay khung hình đầu và tự tắt chậm nhất sau 12 giây dù máy chủ không trả lời.
+K29.46	29.46	5.2	Tông màu Tối, Sáng, Tự động	Chế độ Tự động đổi sáng, tối đúng hai mốc giờ đã đặt, kể cả khung vắt qua nửa đêm.
+K29.48	29.48	5.2	Ngôn ngữ giao diện	Đổi ngôn ngữ giao diện là mọi nút trên trang đổi theo; không trang nào còn chữ của ngôn ngữ kia.
+K29.50	29.50	5.2	Múi giờ và tiền tệ	Đổi múi giờ và loại tiền: mọi giờ và số tiền trên trang hiện theo lựa chọn mới ngay.
+K31.1	31.1	5.2	Giao diện gọn cho điện thoại	Khổ dưới 860 điểm: thanh trên còn ba nút, ô soạn không bị bàn phím che.
+K31.2	31.2	5.2	Ngăn kéo điều hướng trên điện thoại	Ngăn kéo trên điện thoại mở bằng nút, đóng bằng bấm nền, Esc hoặc chọn một mục.
+K31.3	31.3	5.2	Cài Javis như ứng dụng (Mở như app) và lời nhắc cài	Nút Mở như ứng dụng chỉ hiện khi trình duyệt cho cài; iPhone thì hiện lời chỉ cách thêm vào màn hình chính.
+K12.1	12.1	5.3	Ô chọn bộ não ở thanh trên	Ô chọn bộ não chỉ liệt kê bộ não mình được vào; tìm không dấu ra đúng; đổi xong mọi phần của trang đổi theo.
+K35.75	35.75	5.3	Tăng tốc phục vụ giao diện: gộp, nén, làm nóng, vân tay	Mở trang lần hai trên mạng chậm giả: tải không quá số byte đã định, không tải lại tệp chưa đổi.
+K35.84	35.84	5.3	Gộp, lưu tạm và thử lại các lời gọi đọc của dashboard	Mười chỗ cùng hỏi một địa chỉ trong một giây: máy chủ chỉ nhận một yêu cầu; vừa ghi xong thì không dùng bản đọc cũ.
+K35.85	35.85	5.3	Phát hiện mã giao diện cũ và nhắc tải lại	Máy chủ có bản giao diện mới khi trang đang mở: hiện lời nhắc tải lại, trang không tự tải khi ô chat có chữ.
+K01.1	01.1	5.4	Gõ và gửi tin	Máy tính: Enter gửi, Shift Enter xuống dòng. Màn cảm ứng: Enter chỉ xuống dòng.
+K01.11	01.11	5.4	Nút Dừng	Bấm Dừng: lượt của đúng cuộc chat đang xem ngừng, cuộc chat khác vẫn chạy.
+K01.53	01.53	5.4	Câu trả lời hiện dần theo thời gian thực	Chữ hiện dần ở mọi loại model, khối code chưa đóng vẫn vẽ đúng, không mất chữ ở giữa hai lần gọi công cụ.
+K01.62	01.62	5.4	Khối bước làm việc gập được	Khối bước làm hiện đúng số bước đã chạy trong vết, mặc định gập.
+K01.19	01.19	5.5	Hội thoại mới và nút đặt lại	Bấm hội thoại mới: khung trống, hội thoại cũ còn nguyên trong danh sách.
+K01.21	01.21	5.5	Tải lại trang (F5) trở lại đúng hội thoại đang dở	F5 giữa lượt: đúng hội thoại, đúng ảnh đính kèm, chữ tiếp tục chạy ra.
+K01.24	01.24	5.5	Hai chỗ chat dùng chung một cuộc hội thoại	Mở cùng một cuộc chat ở hai chỗ: gõ ở chỗ này thì chỗ kia thấy ngay, không nhân đôi tin.
+K01.83	01.83	5.5	Báo lỗi, báo cắt cụt và báo trả rỗng bằng lời dễ hiểu	Hãng lỗi, câu bị cắt cụt, trả lời rỗng: mỗi ca hiện một câu nói rõ chuyện gì và làm gì tiếp, không có mã lỗi trần.
+K02.8	02.8	5.5	Mở lại hội thoại và nối đúng mạch cũ	Mở lại hội thoại cũ: hỏi điều đã nói ở đầu cuộc thì ngữ cảnh gửi model có điều đó.
+K01.54	01.54	5.6	Markdown, công thức toán và ô tick	Bảng, công thức, ô tick, code trong tin vẽ đúng; thẻ lạ trong tin không chạy được mã.
+K01.55	01.55	5.6	Ảnh, file, đường dẫn và [[wikilink]] trong câu trả lời	Ảnh và tên ghi chú trong tin bấm là mở đúng tệp; tệp ngoài quyền thì nói không mở được.
+K01.69	01.69	5.6	Hàng nút dưới mỗi tin	Hàng nút dưới tin có đủ giờ, tua lại, trích dẫn, sao chép, ghim, đọc; tin của Zero không có nút tua lại.
+K01.78	01.78	5.6	Cuộn thông minh và tải dần tin cũ	Đang cuộn lên đọc mà có tin mới: khung không bị kéo xuống, hiện thẻ Tin mới.
+K01.79	01.79	5.6	Thanh mốc hội thoại (mục lục)	Mục lục có đúng một mốc cho mỗi câu hỏi; bấm mốc là tới đúng câu.
+K01.6	01.6	5.7	Gợi ý tin kế tiếp (chữ mờ trong ô trống)	Câu gợi ý hiện mờ trong ô trống, Tab mới điền, không bao giờ tự gửi.
+K01.43	01.43	5.7	Menu ＋ của ô soạn	Menu cộng mở ra đủ các mục và làm đúng mục đã chọn, dùng được bằng bàn phím.
+K01.44	01.44	5.7	Đính kèm file hoặc ảnh	Kéo thả ba tệp: đủ ba thẻ, bỏ được từng tệp; không tệp nào tự lưu vào bộ não.
+K01.49	01.49	5.7	Dán đoạn dài: hộp xem trước	Dán 12.001 ký tự: mở hộp xem trước; chọn đính kèm thì thành tệp chữ đủ từng ký tự.
+K01.50	01.50	5.7	Thẻ "đang mở" của file đang sửa	Đang mở một tệp trong trình sửa: lượt chat kế tiếp mang đúng đường dẫn tệp đó; bỏ ghim là hết.
+K01.52	01.52	5.7	Ghim thư mục làm việc cho một hội thoại	Ghim thư mục làm việc: chỉ chọn được thư mục trong quyền của người đó; bỏ ghim là lượt sau không còn.
+K29.60	29.60	5.7	Hộp soạn chữ rộng	Hộp soạn rộng: quá giới hạn chữ thì nút Lưu tắt và đếm đúng số chữ thừa; Esc không làm mất chữ.
+K01.9	01.9	5.8	Thẻ Kế hoạch (danh sách việc của lượt)	Thẻ Kế hoạch đếm đúng số mục xong trên tổng theo từng bước của lượt.
+K01.27	01.27	5.8	Menu lệnh hiện khi gõ "/"	Gõ gạch chéo rồi gõ không dấu: lọc ra đúng lệnh, chuyên gia, quy trình, kỹ năng của bộ não đang mở.
+K01.33	01.33	5.8	Lệnh xem nhanh: /help /status /usage /tasks /memory /export	Mỗi lệnh xem nhanh trả đúng số trong sổ và không gửi gì tới model.
+K01.34	01.34	5.8	Lệnh đổi cấu hình: /model /brain /retry	Đổi model bằng tên khớp nhiều cái: liệt kê để chọn, không đoán.
+K01.36	01.36	5.8	/plan (chỉ lập kế hoạch)	Lượt /plan gọi một công cụ ghi: Cửa quyền từ chối, với mọi loại model.
+K24.1	24.1	5.8	Chip model và bảng chọn model trong chat	Bảng chọn model chỉ có model thuộc tài khoản đã cho bộ não đang mở.
+K24.3	24.3	5.8	Ghim model riêng cho một cuộc trò chuyện	Ghim model cho một cuộc chat: cuộc khác không đổi theo; mở cuộc mới thì về model của bộ não.
+K01.57	01.57	5.9	Thẻ artifact trong chat	Trang HTML trong tin mở ở khung cô lập: không đọc được phiên, không gọi được máy chủ Zero.
+K01.59	01.59	5.9	Thẻ tương tác trong câu trả lời	Biểu đồ và ô số trong tin vẽ đúng số của khối dữ liệu; kênh chỉ có chữ thì nhận bản chữ cùng số.
+K01.61	01.61	5.9	Hỏi lại bằng nút lựa chọn	Bấm nút gửi đúng chữ trên nút; chỉ hàng nút mới nhất bấm được.
+K01.64	01.64	5.9	Khối kết quả việc nền trong chat	Việc nền xong: thẻ trong chat hiện đúng trạng thái trong Sổ việc và còn nguyên sau F5.
+K29.36	29.36	5.9	Điều khiển giao diện từ chat (javis_ui)	Nhờ Zero mở một trang: mở đúng trang đó; xin mở đường dẫn ngoài bộ não thì từ chối.
+K01.71	01.71	5.13	Trích dẫn để hỏi tiếp	Trích một đoạn để hỏi: ngữ cảnh gửi model có đúng đoạn đó; bấm khối trích là cuộn về câu gốc.
+K01.74	01.74	5.13	Tua lại từ câu này	Tua lại: hỏi xác nhận, rồi câu đó và mọi thứ bên dưới vào thùng rác, chữ của câu quay về ô gõ.
+K01.75	01.75	5.13	Ghim câu trả lời vào mục lục và thanh tin ghim	Ghim một câu ở máy này thì máy khác thấy; bỏ ghim là mất ở cả hai.
+K01.76	01.76	5.13	Sáu cảm xúc trên câu trả lời	Thả rồi bỏ cảm xúc: lưu đúng theo tin, không gọi model lần nào.
+K02.20	02.20	5.13	Lùi cuộc hội thoại về trước một câu hỏi (Rewind)	Sau khi tua lại, lượt kế không còn chữ nào của phần đã tua trong ngữ cảnh, với mọi loại model.
+K29.51	29.51	5.15	Đổi logo và ảnh đại diện thương hiệu	Đổi logo: đầu trang, màn đăng nhập, biểu tượng tab đổi theo; tệp không phải ảnh bị từ chối.
+K29.53	29.53	5.15	Ảnh đại diện tải lên cho trợ lý và nhóm	Tải ảnh SVG làm ảnh đại diện: từ chối; ảnh đúng loại thì hiện ở mọi chỗ của chuyên gia đó.
+K29.54	29.54	5.15	Âm thanh giao diện	Tắt âm thanh: không tiếng nào phát ở mọi trang; tab ẩn cũng không phát.
+K29.56	29.56	5.15	Trang Cài đặt: cài đặt nhanh, thẻ trạng thái, phím điều hướng	Thẻ trạng thái ở Cài đặt khớp với trạng thái thật của model, Telegram, kết nối.
+K29.58	29.58	5.15	Kéo đổi bề rộng cột	Kéo cột rồi tải lại trang: cột giữ đúng bề rộng; nhấp đúp về mặc định.
+K29.59	29.59	5.15	Hộp chọn khoảng ngày	Chọn Tháng trước vào ngày 31: ra đúng từ ngày đầu tới ngày cuối của tháng trước.
+K29.61	29.61	5.15	Tiện ích nhỏ dùng chung: chép đường dẫn, chấm giải thích, phân trang	Danh sách dài chia trang: cộng các trang ra đúng tổng, không mất và không lặp dòng.
+K01.12	01.12	5.17	Gửi thêm khi Javis đang làm	Nhắn thêm hai tin khi đang làm: việc không bị ngắt, bước kế thấy cả hai tin theo đúng thứ tự.
+K01.17	01.17	5.17	Chip hoạt động khi Javis đang nghĩ	Chip đang làm hiện ngay lúc gửi và đọc từ cùng một hàm với trang Việc.
+K08.15	08.15	6.3	Lệnh chạy lâu ngầm: Javis tự nhận theo dõi, xong thì báo và làm tiếp	Lệnh chạy lâu xong lúc trang đã đóng: kết quả về đúng cuộc chat đã giao và có dòng trên chuông.
+K28.21	28.21	6.3	Terminal thật trong trình duyệt	Cửa sổ dòng lệnh: Ctrl C dừng đúng lệnh đang chạy; mở từ cổng ngoài thì bị từ chối.
+K28.28	28.28	6.6	Thẻ GitHub trên trang Kết nối và kiểm tra git	Máy chưa có git: thẻ GitHub nói thiếu gì và xin phép trước khi cài.
+K28.29	28.29	6.6	Đăng nhập GitHub không cần tạo token	Đăng nhập bằng mã ngắn: chỉ thấy những kho đã chọn cho Zero vào.
+K28.30	28.30	6.6	Kết nối GitHub bằng token	Token thiếu một quyền: nói đúng quyền còn thiếu; token không xuất hiện lại trên màn hình.
+K33.48	33.48	6.6	Cổng GitHub: quét bí mật trong diff và dò thay đổi "ăn gian cho CI xanh"	Phần sắp đẩy có khoá hoặc có sửa bài kiểm cho dễ: chặn, chỉ loại và vị trí, không in khoá ra.
+K28.43	28.43	6.7	Cổng kiểm tra trước khi đẩy lên	Bài kiểm của kho đỏ: nhánh không được đẩy, lượt sửa mở ra kèm đúng lỗi.
+K28.47	28.47	6.7	Tự commit, đẩy nhánh, mở PR nháp	Đẩy nhánh trùng tên: thêm số đuôi; không có đường nào đẩy đè.
+K28.50	28.50	6.7	Theo dõi CI đúng commit vừa đẩy	Đẩy bản mới khi bản cũ đã xanh: bản mới vẫn hiện là đang chờ, không ăn theo màu xanh cũ.
+K28.51	28.51	6.7	CI đỏ: chạy lại job hỏng hạ tầng, rồi mở lượt sửa kèm log	Kiểm tra đỏ lần thứ tư: dừng, báo kẹt kèm lý do, không mở lượt sửa nữa.
+K28.53	28.53	6.7	Tự merge khi CI xanh	Kiểm tra xanh: nhánh chờ một thẻ gộp; không có công tắc nào làm nó tự gộp.
+K02.30	02.30	6.14	Project: gắn kho GitHub (tối đa 10)	Gắn kho thứ 11 vào một Dự án: từ chối; gỡ kho thì bản sao trên máy còn nguyên.
+K28.34	28.34	6.14	Chọn repo gắn vào chat	Tích hai kho cho một cuộc chat: công cụ tệp chỉ mở được đúng hai kho đó.
+K28.42	28.42	6.14	Biểu tượng và bảng chi tiết GitHub của cuộc trò chuyện	Biểu tượng cạnh cuộc chat khớp bốn trạng thái thật của nhánh: đang làm, chờ kiểm tra, sẵn sàng, đã gộp.
+K08.1	08.1	7.8	Trang Nhiệm vụ: hai tab, danh sách, ngăn chi tiết	Mỗi danh sách của trang Việc (hôm nay, quá hạn, lặp lại, hỏng) có đúng những việc thoả điều kiện đó trên sổ mẫu.
+K08.3	08.3	7.8	Giao việc nền cho Javis (form, lời nói, trợ lý)	Giao việc trùng tiêu đề với việc đang mở, khác dấu và hoa thường: trả lại việc đang có, không tạo thêm.
+K08.11	08.11	7.8	Chạy lại, dừng, hủy, đẩy nhanh và dọn bảng	Bấm Chạy khi chuyên gia đang bận: nói rõ đang chờ ai; tới lượt thì tự chạy.
+K08.14	08.14	7.8	Dải việc nền trên khung chat và tin đẩy vào hội thoại	Dải việc nền trên khung chat nói đúng: đang chạy, hay đang chờ vì công tắc tắt.
+K08.16	08.16	7.8	Thống kê Nhiệm vụ và số phút tiết kiệm	Số việc xong, hỏng trong khoảng ngày đã chọn khớp phép đếm trên Sổ việc; ngày không có việc thì là 0.
+K08.17	08.17	7.8	Bàn sự cố và quét sức khoẻ việc nền	Cùng một lỗi lặp năm lần: một sự cố, chạy lại tối đa một lần rồi đưa cho người.
+K33.9	33.9	7.8	Bảng Javis Harness trên trang Việc	Nút dừng và mở lại trên trang Việc chỉ nhận từ phiên đăng nhập thật; gọi từ một công cụ của model thì bị từ chối.
+K08.7	08.7	7.9	Tự làm rõ yêu cầu trước khi chạy	Việc thiếu thông tin mà đoán sai thì hại: hỏi đúng một câu trước khi chạy; việc đủ thông tin thì không hỏi.
+K08.8	08.8	7.9	Việc hỏi lại anh và anh trả lời	Trả lời một việc đang hỏi lại: việc chạy tiếp, số lần thử không bị trừ.
+K08.9	08.9	7.9	Kiểm nghiệm, duyệt kết quả và hỏi tiếp sau khi xong	Kết quả chưa qua kiểm: hiện hai nút Sửa và Chấp nhận; bấm Chấp nhận thì ghi tên người chấp nhận.
+K08.10	08.10	7.9	Việc bị chặn: cấp quyền, gộp báo, thao tác ra ngoài mơ hồ	Ba việc kẹt vì cùng một quyền: gom thành một thẻ; cấp quyền chỉ cho đúng việc đó.
+K09.1	09.1	7.9	Soạn quy trình nhiều bước	Xoá bước cuối cùng của quy trình: còn lại một bước trống; chữ đang gõ dở ở bước khác không mất.
+K09.4	09.4	7.9	Chạy quy trình và xem tiến độ từng bước	Thanh tiến độ của quy trình bằng số bước xong trên tổng trong Sổ việc, từng bước có tên người làm.
+K09.5	09.5	7.9	Duyệt bước chờ và chuyển lại cho chủ	Quy trình chờ duyệt ở bước ra ngoài: gõ chữ ok không đủ khi thẻ đòi mã; bấm thẻ thì chạy tiếp đúng bước.
+K09.6	09.6	7.9	Chat với quy trình	Nhắn tin thứ hai cho một quy trình: lượt sau thấy kết quả lượt trước.
+K09.9	09.9	7.9	Lịch sử các lần chạy quy trình	Lịch sử mỗi lần chạy mở lại được đầu vào, từng bước, kết quả; lần bị tắt ngang ghi là đứt, không ghi là xong.
+K09.10	09.10	7.9	Chạy quy trình theo đồ thị có mốc lưu	Quy trình có nhánh song song: bước gộp chỉ chạy khi mọi nhánh đã có kết quả.
+K06.1	06.1	7.11	Chuông thông báo hai tầng	Số trên chuông bằng số tin chưa đọc của chính người đó; mở tin là giảm ở mọi tab.
+K06.8	06.8	7.11	Hòm thư thông báo bền	Tắt máy chủ ngay sau khi có kết quả: mở lại vẫn còn tin trên chuông.
+K06.9	06.9	7.11	Báo kết quả việc nền, loop, nhắc hẹn, theo dõi trang	Mỗi kết cục của một việc (xong, chờ duyệt, hỏng, dừng) ra đúng một loại tin, không loại nào bị bỏ im.
+K06.13	06.13	7.11	Gửi kết quả việc nền về kênh của chủ	Kết quả về đúng kênh người giao việc; kênh hỏng thì nút Gửi thử nói lý do và tin vẫn nằm ở chuông.
+K05.21	05.21	8.8	Tin thoại thành chữ	Tin thoại thành chữ rồi đi đúng đường của tin gõ; chưa có dịch vụ nghe thì nói cần nối gì.
+K26.43	26.43	8.8	Nút mic ghi âm thành chữ vào ô soạn (dictation)	Nói vào nút mic: chữ vào ô soạn, không tự gửi; bấm X là bỏ hết.
+K26.45	26.45	8.8	Tai nghe lại: chốt chữ từ chính âm thanh	Bản nghe lại khác bản nghe nhanh: dùng bản nghe lại; nghe lại hỏng thì giữ bản nhanh và đánh dấu chưa chắc.
+K26.46	26.46	8.8	Bốn nhà nghe và thứ tự thử tai cho tin thoại Telegram, Zalo	Dịch vụ nghe thứ nhất hỏng: chuyển sang dịch vụ kế theo thứ tự đã đặt, ghi dịch vụ nào đã nghe.
+K26.48	26.48	8.8	Tự cập nhật và chấm điểm model nghe của từng hãng	Bản nghe mới bị hãng từ chối: quay về bản cũ và lượt đó vẫn ra chữ.
+K26.49	26.49	8.8	Tai offline: Whisper chạy ngay trên máy	Nghe tại máy: ngắt mạng vẫn ra chữ, không có yêu cầu nào đi ra ngoài.
+K26.1	26.1	8.10	Nút mic gọi Javis và thanh gọi	Bấm gọi rồi bấm cúp: mic tắt hẳn trong một giây, trạng thái trên thanh gọi đúng từng lúc.
+K26.12	26.12	8.10	Đường Cơ bản: nghe bằng trình duyệt, đọc bằng giọng đã chọn	Một câu nói đi qua nghe, trả lời, đọc mà không cần chạm màn hình; trình duyệt không nghe được thì nói rõ.
+K26.13	26.13	8.10	Bộ não trả lời nhanh (làn nhanh) cho cuộc nói chuyện	Câu chuyện thường dùng đúng dòng "gọi thoại" của bảng loại việc, là model nhanh; câu cần số liệu hay hành động thì sang model chính.
+K26.15	26.15	8.12	Giao việc thật cho bộ não chính ngay trong cuộc gọi (việc nền bằng giọng)	Giao việc trong cuộc gọi: thành một dòng trong Sổ việc, Zero nói một câu xác nhận, kết quả về cuộc chat.
+K26.21	26.21	8.12	Chen ngang bằng giọng	Nói chen nửa giây tiếng thật thì Zero ngừng đọc; một tiếng ho thì đọc tiếp.
+K26.28	26.28	8.12	Gọi từ khung chat của cộng sự thì Javis nói như cộng sự đó	Gọi từ khung chat của một chuyên gia: ngữ cảnh mang đúng hồ sơ và trí nhớ của chuyên gia đó.
+K16.15	16.15	9.3	Thêm tài khoản cho một dịch vụ	Khoá dịch vụ sai: gọi thử là biết, không để lại dòng nào trong kho khoá.
+K16.18	16.18	9.3	Nhiều tài khoản, thẻ tài khoản và menu	Hai tài khoản cùng dịch vụ mà người hỏi không nói rõ: dùng tài khoản mặc định và nói tên nó.
+K16.20	16.20	9.3	Dùng lại khóa của tài khoản cùng họ (Google)	Dùng lại khoá Google đã có cho dịch vụ thứ hai: chạy được, khoá không đi qua trình duyệt.
+K16.24	16.24	9.3	Đèn sức khỏe kết nối	Ngắt một kết nối giả: đèn đỏ ở lần kiểm kế, nói đúng nguyên nhân, có nút nối lại.
+K16.27	16.27	9.3	Đăng nhập OAuth chuẩn MCP do Javis giữ token	Mã truy cập hết hạn giữa việc: tự làm mới, lời gọi đi tiếp, mã không xuất hiện trong vết.
+K35.46	35.46	9.3	Phiên kết nối dùng chung, kiểm khói lúc khởi động, SSL dùng chung	Kết nối đứt giữa một lời gọi đọc: thử lại đúng một lần; lời gọi ghi thì không tự thử lại.
+K17.36	17.36	9.9	Cài gói từ tệp zip (hai bước)	Gói nén có đường dẫn trỏ ra ngoài hoặc phình quá 40 MB: từ chối trước khi giải nén xong.
+K17.42	17.42	9.9	Cài gói từ địa chỉ (link)	Link chuyển hướng về địa chỉ trong mạng nhà: chặn ở đúng chặng đó.
+K33.55	33.55	9.9	Kiểm tài sản mới thêm: trợ lý, quy trình, kết nối, skill, plugin bảo vệ	Gói có câu bảo giấu chủ hoặc bỏ qua chỉ dẫn: không đạt, chỉ đúng tệp và dòng.
+K17.27	17.27	9.10	Trang riêng và đường HTTP của plugin	Trang của gói xin gọi một công cụ ghi: ra Cửa quyền như mọi lời gọi khác.
+K17.31	17.31	9.10	Trang Kho gói: lưới các gói	Kho gói mất mạng: vẫn hiện bản đã lưu kèm giờ lấy.
+K17.44	17.44	9.10	Bật, tắt gói và tự tắt gói không hợp phiên bản	Tắt một gói: công cụ, trang, kỹ năng của nó biến mất ngay ở lượt kế; bật lại thì trở về.
+K17.45	17.45	9.10	Thêm tài nguyên gói vào brain và ba luật ghi	Thêm gói vào bộ não này: bộ não kia không có gì thêm.
+K17.46	17.46	9.10	Gỡ gói có xem trước	Gỡ gói: danh sách xem trước khớp đúng những gì mất; tệp người đã sửa thì giữ lại.
+K17.47	17.47	9.10	Báo bản mới của gói trên chuông	Gói có bản mới: chuông có đúng một dòng cho mỗi phiên bản, không tự cập nhật.
+K17.48	17.48	9.10	Gợi ý gói đi kèm cho dịch vụ đã nối	Dịch vụ đã nối có gói đi kèm: chỉ gợi ý, không tự cài.
+K12.26	12.26	9.11	Cài skill và vòng lặp hệ thống vào mọi bộ não	Tạo bộ não mới: có đủ kỹ năng đi cùng Zero, không có việc lặp nào tự bật.
+K17.1	17.1	9.11	Trang Skills: nhóm, tìm, lọc, thẻ skill	Tìm kỹ năng không dấu ra đúng; tắt một kỹ năng thì lượt kế không chọn được nó.
+K17.3	17.3	9.11	Thêm và sửa skill bằng tay	Mô tả kỹ năng quá 150 ký tự: báo phần thừa, không lưu bản bị cắt.
+K17.7	17.7	9.11	Công cụ để mọi engine nạp skill (javis_use_skill)	Mọi loại model nạp cùng một kỹ năng ra cùng một nội dung; lần nạp được đếm.
+K17.11	17.11	9.11	Skill hệ thống đi cùng app	Cập nhật Zero: kỹ năng đi cùng được làm mới, bản người đã sửa thì giữ nguyên.
+K17.12	17.12	9.11	Xuất và nhập skill	Xuất rồi nhập ở bộ não khác: nội dung giống từng chữ; trùng tên thì hỏi trước.
+K17.13	17.13	9.11	Kiểm skill trước khi tin	Kỹ năng trỏ tới tệp không có: không đạt, không bật được.
+K12.29	12.29	10.4	Thanh Vault bên cạnh	Tạo, đổi tên tệp ở thanh bên: cây hiện đúng ngay, không cần tải lại trang.
+K13.1	13.1	10.4	Duyệt thư mục trên trang Tệp tin	Bấm Lên ở gốc bộ não: đứng yên tại gốc, không thấy thư mục cha.
+K13.2	13.2	10.4	Tìm tệp theo tên hoặc nội dung	Tìm không dấu theo tên và theo nội dung: ra đúng tệp trên bộ mẫu 1.000 tệp.
+K13.3	13.3	10.4	Tạo thư mục, tạo tệp, đổi tên, xoá	Xoá thư mục: vào thùng rác, lấy lại được đủ từng tệp.
+K13.4	13.4	10.4	Tải tệp lên và tải về	Tải lên tệp trùng tên: hỏi hoặc thêm số, không ghi đè; tải về giống từng byte.
+K13.15	13.15	10.4	Mở tệp ngoài bộ não bằng ứng dụng trên máy	Mở tệp bằng ứng dụng trên máy: chỉ làm được khi ngồi tại máy; từ ngoài thì không có nút.
+K13.16	13.16	10.5	Khung sửa tệp mở từ link trong chat	Bấm link tệp trong chat: mở đúng tệp, đóng lại thì cuộc chat còn nguyên chỗ cũ.
+K13.21	13.21	10.5	Hai chế độ Sửa và Nguồn cho tệp .md	Sửa ở chế độ vẽ sẵn rồi xem nguồn: phần không đụng tới giữ nguyên từng ký tự.
+K13.26	13.26	10.5	Tự lưu như Google Docs	Mất mạng lúc đang gõ: bản nháp còn; tệp đã bị người khác sửa thì hỏi, không ghi đè.
+K13.6	13.6	10.10	Cây Vault tải từng phần và menu từng dòng	Mở thư mục 5.000 tệp: chỉ tải phần đang thấy; ghim lên đầu còn nguyên sau khi tải lại.
+K13.9	13.9	10.10	Link tệp trong chat: nhận dạng và mở nhiều cách	Link tệp có dấu cách và dấu tiếng Việt: mở đúng tệp.
+K13.27	13.27	10.11	Micro đọc chính tả trong trình soạn	Đọc chính tả: chữ rơi đúng chỗ con trỏ, dừng thì không mất câu cuối.
+K13.29	13.29	10.11	Chèn ảnh vào ghi chú	Dán ảnh vào ghi chú: ảnh nằm trong thư mục ảnh của bộ não và hiện đúng tại con trỏ.
+K13.32	13.32	10.11	Khối truy vấn Dataview (bản gọn)	Khối truy vấn lọc theo thẻ và thư mục: ra đúng danh sách trên bộ mẫu; câu sai thì báo sai ở đâu.
+K13.35	13.35	10.11	Sửa tạm mã trong panel artifact	Sửa tạm mã trong khung xem: bản sao chép có chỗ sửa, tin gốc không đổi.
+K03.15	03.15	11.3	Số tin chưa đọc và tắt thông báo từng cộng sự	Chuyên gia trả lời khi mình ở trang khác: số chưa đọc tăng một; mở ra là hết ở mọi tab.
+K03.17	03.17	11.3	Chat riêng với một cộng sự	Chat riêng với chuyên gia: mở lại đúng cuộc gần nhất, không lẫn vào lịch sử chat chính.
+K03.25	03.25	11.3	Tủ tài liệu, link và kho GitHub riêng của cộng sự	Gắn tệp vào chuyên gia: lượt sau trích được từ tệp đó; gỡ ra là hết.
+K03.30	03.30	11.3	Tab Công việc của một cộng sự và giao việc cho cộng sự	Tab Công việc của chuyên gia khớp Sổ việc, cùng một hàm đọc với trang Việc.
+K15.23	15.23	11.3	Bộ nhớ riêng của cộng sự	Dặn riêng một chuyên gia: chuyên gia khác không biết; trí nhớ nằm cùng kho trí nhớ chung, có tin gốc và Hoàn tác.
+K02.23	02.23	11.6	Sổ quyết định và đếm tin chưa đọc trong nhóm chat	Ghim một tin thành quyết định: hiện trong Sổ quyết định và có trong ngữ cảnh lượt sau của Team.
+K04.1	04.1	11.6	Danh sách Team	Danh sách Team hiện đúng tin cuối, số chưa đọc, Team đang cần mình.
+K04.4	04.4	11.6	Tạo Team và thêm thành viên	Tạo Team tìm thành viên không dấu; tên để trống thì ghép từ tên thành viên.
+K04.7	04.7	11.6	Phó nhóm (trưởng nhóm AI) và cộng sự do Team quản lý	Đặt một chuyên gia làm phó nhóm: tin chung do người đó trả lời; bỏ phó nhóm thì theo luật một người hợp nhất trả lời.
+K04.9	04.9	11.6	Quản lý và giao việc cho Team bằng lời với Javis	Nói bằng lời "thêm A vào Team B": thêm đúng người; Thành viên nói thì ra thẻ cho Quản lý.
+K04.18	04.18	11.6	Trí nhớ dài của Team	Phòng Team dài 300 tin: quyết định cũ vẫn có trong ngữ cảnh lượt mới.
+K29.1	29.1	11.10	Linh vật nép ở mép màn hình	Linh vật ở đúng mép đã chọn trên mọi trang, không che nút nào ở khổ 375 điểm.
+K04.34	04.34	11.11	Văn phòng AI: nhìn toàn cảnh ai đang làm gì	Văn phòng đọc cùng một hàm với trang Việc: việc chờ người ở đâu thì đúng chỗ đó báo đỏ.
+K29.20	29.20	11.11	Văn phòng AI 3D	Mỗi nhân vật 3D đúng trạng thái của chuyên gia đó trong Sổ việc; máy yếu thì xuống bản phẳng.
+K03.1	03.1	11.15	Danh sách cộng sự và hai tab Trợ lý, Quy trình	Chuyên gia vừa nhắn lên đầu danh sách; bấm Xem thêm giữ nguyên vị trí cuộn.
+K03.10	03.10	11.15	Tag phân loại cộng sự	Đổi tên một thẻ phân loại: mọi chuyên gia mang thẻ đó đổi theo, mỗi người vẫn chỉ hiện một lần.
+K03.11	03.11	11.15	Gom cộng sự và quy trình vào nhóm, ghim lên đầu	Xoá một nhóm: chuyên gia trong nhóm về Chưa xếp nhóm, không ai mất.
+K03.50	03.50	11.16	Mục tiêu của cộng sự và thẻ Javis đang hướng tới	Mục tiêu của chuyên gia là một việc nhiều mục trong Sổ việc: cùng trạng thái, cùng bằng chứng, không có bảng riêng.
+K29.8	29.8	11.18	Chọn hình dáng linh vật (trình sửa linh vật)	Đổi hình, màu, cỡ linh vật: hiện ngay và còn nguyên sau khi tải lại.
+K29.12	29.12	11.18	Dùng ảnh riêng thay khuôn mặt vẽ	Dùng ảnh riêng làm mặt linh vật: ảnh bị bỏ thông tin vị trí chụp trước khi lưu.
+K29.15	29.15	11.18	Menu nhanh của linh vật (6 mục mặc định)	Mục menu không dùng được thì mờ đi kèm lý do; các mục còn lại mở đúng trang.
+K22.1	22.1	12.5	Đăng nhập Zalo bằng mã QR ngay trong Javis	Quét mã QR giả: thành một kết nối riêng; mã quá 3 phút thì phải lấy mã mới.
+K22.6	22.6	12.5	Đọc tin Zalo ngay khi có tin	Tin tới là hộp thư có ngay; đường đẩy chết thì vòng đọc vẫn lấy đủ, không trùng.
+K22.8	22.8	12.5	Báo sức khoẻ kết nối và cảnh báo khi nick bị giành phiên	Nick bị thiết bị khác giành phiên: đèn đỏ và một tin báo, không coi là bình thường.
+K22.9	22.9	12.5	Cài và chạy javis-zalo	Công cụ nối Zalo tải về sai vân tay: không chạy; cài hỏng thì nói rõ và thử lại sau.
+K22.15	22.15	12.5	Nhận diện tag và trả lời trong nhóm Zalo	Trong nhóm, tin gọi tên hay trả lời vào tin của bot được nhận đúng sau khi khởi động lại máy chủ.
+K22.19	22.19	12.5	Nhận ảnh, file, video và cảm xúc khách gửi	Ảnh của khách từ địa chỉ trong mạng nhà, hoặc quá lớn: không tải; ảnh hợp lệ nằm đúng hội thoại.
+K22.23	22.23	12.5	Tự nhận lời mời kết bạn Zalo và đọc lời giới thiệu	Tự nhận lời mời kết bạn: chỉ khi đã bật, trong giờ trực, không quá số lượng mỗi vòng.
+K22.24	22.24	12.5	Bỏ qua cuộc chat có thẻ Zalo	Cuộc chat mang thẻ đã chọn (ví dụ Gia đình): bot không trả lời, tin vẫn không bị đánh dấu đã đọc.
+K35.52	35.52	12.5	Vòng đọc Zalo cá nhân: chống trùng, bù tin gửi từ điện thoại, nhận ra tiếng vọng	Khởi động lại giữa lúc đọc: không tin nào mất, không tin nào vào hai lần.
+K22.3	22.3	12.6	Kênh Zalo cá nhân: trả lời dưới tên chủ nick	Câu trả lời đi dưới tên chủ nick; ô gõ nói rõ điều đó trước khi gửi.
+K22.10	22.10	12.6	Gửi trả lời Zalo: cắt tin dài, kiểu chữ, đang soạn tin, thẻ link	Câu dài 4.000 chữ chia ở chỗ hết câu, đủ từng chữ, đúng thứ tự.
+K22.13	22.13	12.6	Gửi ảnh và file cho khách Zalo	Gửi ảnh và tệp: khách giả nhận đúng tệp; hỏng thì nói hỏng, không báo đã gửi.
+K22.14	22.14	12.6	Tag người, ghi chú, nhắc hẹn, bình chọn trong nhóm Zalo	Có hai nick mà lệnh không nói nick nào: hỏi lại, không đoán; gắn tên đúng người trong nhóm.
+K22.20	22.20	12.6	Khách nhắn thêm khi bot đang soạn thì bỏ câu cũ	Khách nhắn thêm lúc bot đang soạn: câu cũ bị bỏ, một câu trả lời cho tất cả.
+K22.22	22.22	12.6	Nhận biết tin do Javis gửi bằng công cụ Zalo	Tin Zero gửi bằng công cụ được ghi là của Zero, không bị nhầm là người gõ tay.
+K20.1	20.1	12.7	Hộp thư gom mọi kênh về một trang	Tin từ mọi kênh đã nối vào một hộp thư; mỗi cuộc có đúng tên kênh, đúng nick nhận.
+K20.6	20.6	12.7	Trạng thái ai đang lo và bộ chọn nhanh	Bốn trạng thái ai đang lo được tính ở máy chủ; mọi chỗ trên trang hiện cùng một trạng thái.
+K20.8	20.8	12.7	Chọn nick hoặc Page để xem	Lọc theo một nick: chỉ còn cuộc chat của nick đó, số Cần bạn đếm đúng.
+K20.9	20.9	12.7	Tìm khách và bộ lọc danh sách	Tìm số điện thoại gõ kiểu 0 hay 84, có dấu cách hay không: ra cùng một khách.
+K20.11	20.11	12.7	Gõ trả lời khách và gửi ảnh hoặc file	Người gõ trả lời: tin đi đúng kênh, có dấu người gõ; gửi hỏng thì chữ còn trong ô.
+K21.1	21.1	12.8	Danh sách bot của brain và thẻ bot	Thẻ bot hiện đúng kênh đang trực và đang chạy hay tắt theo trạng thái thật.
+K21.2	21.2	12.8	Tạo bot (luôn tạo ở trạng thái tắt)	Bot mới tạo luôn ở trạng thái tắt, kể cả khi yêu cầu gửi lên ghi là bật.
+K21.3	21.3	12.8	Bật, tắt bot	Bật bot khi kênh chưa nối: từ chối kèm lý do.
+K21.4	21.4	12.8	Xoá bot	Xoá bot: ngừng trả lời ngay; chuyên gia và bộ não còn nguyên; nhật ký vào thùng rác.
+K21.5	21.5	12.8	Chọn Agent làm bộ não, tạo Agent mới, nguồn trả lời	Sửa chuyên gia thì bot dùng chuyên gia đó đổi theo; xoá chuyên gia đang có bot dùng thì bị chặn.
+K21.6	21.6	12.8	Bốn mức quyền của bot	Bot ở mức Chỉ đọc xin ghi: từ chối; không mức nào của bot mở được dữ liệu ngoài phần dành cho khách.
+K21.10	21.10	12.8	Ngoại lệ theo cuộc chat riêng	Ngoại lệ cho một cuộc chat chỉ có tác dụng ở đúng cuộc đó.
+K21.11	21.11	12.8	Bot trả lời ai (đối tượng) và hàng chờ cho phép	Người ngoài danh sách được trả lời nhắn tới: vào hàng chờ, bot không trả lời.
+K21.12	21.12	12.8	Trong nhóm bot lên tiếng khi nào và giờ trực	Trong nhóm, ngoài giờ trực hoặc không được gọi tên: bot im đúng như đã đặt.
+K21.35	21.35	12.8	Gắn bot với một việc trong Javis Harness	Bot gắn một quy trình: ngữ cảnh mang đúng bản quy trình đang dùng; quy trình đổi thì lượt sau theo bản mới.
+K21.22	21.22	12.9	Ngôn ngữ bot trả lời khách	Khách nhắn tiếng Anh: trả lời tiếng Anh; đã ghim tiếng Việt thì luôn tiếng Việt.
+K21.23	21.23	12.9	Bot tra tài liệu của riêng nó trước mỗi câu trả lời	Câu hỏi gõ không dấu vẫn tìm ra đúng đoạn tài liệu; không có thì nói sẽ hỏi lại người.
+K21.26	21.26	12.9	Ngữ cảnh nhóm, hồ sơ khách và trí nhớ ngắn trong một cuộc chat	Khách quay lại sau khi máy chủ khởi động lại: bot còn nhớ hồ sơ và mấy tin gần nhất.
+K21.38	21.38	12.9	Bot thả cảm xúc và chia câu trả lời thành nhiều tin ngắn	Câu trả lời tách thành vài tin ngắn: đủ ý, đúng thứ tự; kênh không có cảm xúc thì bỏ qua cảm xúc.
+K21.40	21.40	12.9	Gom tin liền nhau, bỏ câu đã cũ, một lượt mỗi cuộc chat	Khách gửi bốn tin liền nhau: một câu trả lời cho cả bốn.
+K21.41	21.41	12.9	Tự chạy lại lượt đang dở khi khởi động lại máy chủ	Máy chủ tắt giữa lúc soạn: mở lại trả lời đúng một lần; quá 2 giờ thì chuyển cho người.
+K21.42	21.42	12.9	Bot nói như người, không lộ trạng thái máy	Khách không bao giờ thấy chữ kỹ thuật; lỗi thì nhân viên thấy lỗi thật.
+K21.43	21.43	12.9	Khối thông tin kênh, gửi tệp sinh ra về chat, khối hỏi lại	Tệp Zero làm ra trong lượt tự đi kèm câu trả lời ở đúng cuộc chat đó, không sang cuộc khác.
+K21.13	21.13	12.19	Chế độ Tự đánh giá: bộ phán xử nói hay im trong nhóm	Trong nhóm ở chế độ tự đánh giá: tin gọi tên luôn được trả lời; tin hai người nói với nhau thì im.
+K21.18	21.18	12.19	Bộ phán xử tự soát lại	Bộ nói hay im chỉ đề xuất chỉnh; chưa có người bấm thì không đổi.
+K21.19	21.19	12.19	Chỉnh bộ phán xử của bot nhóm qua chat (javis-reply-policy)	Hỏi vì sao bot im ở một tin: trả đúng lý do đã ghi cho tin đó.
+K21.20	21.20	12.19	Nhường tay khi chủ hoặc nhân viên đang trả lời	Nhân viên bấm Tiếp quản lúc bot đang soạn: câu đang soạn không được gửi.
+K02.22	02.22	12.22	Thao tác trên từng hàng hội thoại khách	Chặn một khách ở kênh không có nút chặn: Zero vẫn không nhận, không trả lời khách đó.
+K20.13	20.13	12.22	Ba chế độ trả lời của một cuộc chat và bản nháp chờ duyệt	Chế độ soạn rồi duyệt: bản nháp nằm chờ, không tự gửi dù quá bao lâu.
+K20.18	20.18	12.22	Ghim tin, thẻ phân loại, ghi chú và ghim cuộc chat	Ghim tin, gắn thẻ, ghi chú cho một khách: chỉ nằm trong Zero, kênh giả không nhận gì.
+K20.22	20.22	12.22	Menu thao tác trên mỗi dòng và phím tắt	Mọi thao tác trong menu dòng làm được bằng bàn phím và ra đúng kết quả.
+K20.27	20.27	12.22	Tab Kênh: ai trực mỗi nick hay Page	Nick chưa có ai trực: hiện rõ là chưa có; đổi bot trực thì cuộc chat cũ theo bot mới.
