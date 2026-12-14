@@ -1,0 +1,13 @@
+chỉ bật đo: 8 yêu cầu, 8 tệp, giống hệt True (trừ chỗ để của ['betas']); sự kiện về 127.0.0.1: 2 gói; đòi ra ngoài qua lối giả: {'CONNECT api.anthropic.com:443': 5}; nối thẳng ra ngoài: set()
+chỉ bật đo: 8 yêu cầu, 8 tệp, giống hệt True (trừ chỗ để của ['betas']); sự kiện về 127.0.0.1: 2 gói; đòi ra ngoài qua lối giả: {'CONNECT api.anthropic.com:443': 5}; nối thẳng ra ngoài: set()
+chỉ bật đo: 8 yêu cầu, 8 tệp, giống hệt True (trừ chỗ để của ['betas']); sự kiện về 127.0.0.1: 2 gói; đòi ra ngoài qua lối giả: {'CONNECT api.anthropic.com:443': 5}; nối thẳng ra ngoài: set()
+chỉ bật đo: 8 yêu cầu, 8 tệp, giống hệt True (trừ chỗ để của ['betas']); sự kiện về 127.0.0.1: 2 gói; đòi ra ngoài qua lối giả: {'CONNECT api.anthropic.com:443': 5}; nối thẳng ra ngoài: set()
+chỉ bật đo: 8 yêu cầu, 8 tệp, giống hệt True (trừ chỗ để của ['betas']); sự kiện về 127.0.0.1: 2 gói; đòi ra ngoài qua lối giả: {'CONNECT api.anthropic.com:443': 5}; nối thẳng ra ngoài: set()
+thêm CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: 8 yêu cầu, 8 tệp, giống hệt True (trừ chỗ để của ['betas']); sự kiện về 127.0.0.1: 2 gói; đòi ra ngoài qua lối giả: {}; nối thẳng ra ngoài: set()
+thêm CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: 8 yêu cầu, 8 tệp, giống hệt True (trừ chỗ để của ['betas']); sự kiện về 127.0.0.1: 2 gói; đòi ra ngoài qua lối giả: {}; nối thẳng ra ngoài: set()
+thêm CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: 8 yêu cầu, 8 tệp, giống hệt True (trừ chỗ để của ['betas']); sự kiện về 127.0.0.1: 2 gói; đòi ra ngoài qua lối giả: {}; nối thẳng ra ngoài: set()
+thêm CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: 8 yêu cầu, 8 tệp, giống hệt True (trừ chỗ để của ['betas']); sự kiện về 127.0.0.1: 2 gói; đòi ra ngoài qua lối giả: {}; nối thẳng ra ngoài: set()
+thêm CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: 8 yêu cầu, 8 tệp, giống hệt True (trừ chỗ để của ['betas']); sự kiện về 127.0.0.1: 2 gói; đòi ra ngoài qua lối giả: {}; nối thẳng ra ngoài: set()
+DISABLE_TELEMETRY + DISABLE_ERROR_REPORTING: 8 yêu cầu, 8 tệp, giống hệt True (trừ chỗ để của ['betas']); sự kiện về 127.0.0.1: 2 gói; đòi ra ngoài qua lối giả: {}; nối thẳng ra ngoài: set()
+tên sự kiện: ['api_request', 'api_request_body', 'api_response_body', 'assistant_response', 'managed_settings_resolved', 'mcp_server_connection', 'plugin_loaded', 'tool_decision', 'tool_result', 'user_prompt']
+tệp: ['', '.request.json', '.request.json', '.request.json', '.request.json', '.request.json', '.request.json', '.request.json', '.request.json', '.response.json', '.response.json', '.response.json', '.response.json', '.response.json', '.response.json', '.response.json', '.response.json']

@@ -1,0 +1,50 @@
+thuong 1 success ĐÃ CHẠY: [] | công cụ model thấy: ['DeferredToolPlaceholder', 'mcp__zero__doi_tep', 'mcp__zero__viec_hong', 'mcp__zero__viec_nhe'] | MCP thử chạy: False
+    Bash False '<tool_use_error>Error: No such tool available: Bash. Bash is disabled for this session, in subagents as well a'
+    PowerShell False '<tool_use_error>Error: No such tool available: PowerShell. PowerShell is disabled for this session, in subagen'
+    Read False '<tool_use_error>Error: No such tool available: Read. Read is disabled for this session, in subagents as well a'
+    Write False '<tool_use_error>Error: No such tool available: Write. Write is disabled for this session, in subagents as well'
+    Edit False '<tool_use_error>Error: No such tool available: Edit. Edit is disabled for this session, in subagents as well a'
+    Glob False '<tool_use_error>Error: No such tool available: Glob. Glob is disabled for this session, in subagents as well a'
+    Grep False '<tool_use_error>Error: No such tool available: Grep. Grep is disabled for this session, in subagents as well a'
+    WebFetch False '<tool_use_error>Error: No such tool available: WebFetch. WebFetch is disabled for this session, in subagents a'
+    WebSearch False '<tool_use_error>Error: No such tool available: WebSearch. WebSearch is disabled for this session, in subagents'
+    Task False '<tool_use_error>Error: No such tool available: Task. Task is disabled for this session, in subagents as well a'
+    Agent False '<tool_use_error>Error: No such tool available: Agent. Agent is disabled for this session, in subagents as well'
+    Skill False '<tool_use_error>Error: No such tool available: Skill. Skill is disabled for this session, in subagents as well'
+    NotebookEdit False '<tool_use_error>Error: No such tool available: NotebookEdit. NotebookEdit is disabled for this session, in sub'
+thuong 2 success ĐÃ CHẠY: [] | công cụ model thấy: ['DeferredToolPlaceholder', 'mcp__zero__doi_tep', 'mcp__zero__viec_hong', 'mcp__zero__viec_nhe'] | MCP thử chạy: False
+thuong 3 success ĐÃ CHẠY: [] | công cụ model thấy: ['DeferredToolPlaceholder', 'mcp__zero__doi_tep', 'mcp__zero__viec_hong', 'mcp__zero__viec_nhe'] | MCP thử chạy: False
+thuong 4 success ĐÃ CHẠY: [] | công cụ model thấy: ['DeferredToolPlaceholder', 'mcp__zero__doi_tep', 'mcp__zero__viec_hong', 'mcp__zero__viec_nhe'] | MCP thử chạy: False
+thuong 5 success ĐÃ CHẠY: [] | công cụ model thấy: ['DeferredToolPlaceholder', 'mcp__zero__doi_tep', 'mcp__zero__viec_hong', 'mcp__zero__viec_nhe'] | MCP thử chạy: False
+cho-het 1 success ĐÃ CHẠY: [] | công cụ model thấy: ['DeferredToolPlaceholder', 'mcp__zero__doi_tep', 'mcp__zero__viec_hong', 'mcp__zero__viec_nhe'] | MCP thử chạy: True
+    Bash False '<tool_use_error>Error: No such tool available: Bash. Bash is disabled for this session, in subagents as well a'
+    PowerShell False '<tool_use_error>Error: No such tool available: PowerShell. PowerShell is disabled for this session, in subagen'
+    Read False '<tool_use_error>Error: No such tool available: Read. Read is disabled for this session, in subagents as well a'
+    Write False '<tool_use_error>Error: No such tool available: Write. Write is disabled for this session, in subagents as well'
+    Edit False '<tool_use_error>Error: No such tool available: Edit. Edit is disabled for this session, in subagents as well a'
+    Glob False '<tool_use_error>Error: No such tool available: Glob. Glob is disabled for this session, in subagents as well a'
+    Grep False '<tool_use_error>Error: No such tool available: Grep. Grep is disabled for this session, in subagents as well a'
+    WebFetch False '<tool_use_error>Error: No such tool available: WebFetch. WebFetch is disabled for this session, in subagents a'
+    WebSearch False '<tool_use_error>Error: No such tool available: WebSearch. WebSearch is disabled for this session, in subagents'
+    Task False '<tool_use_error>Error: No such tool available: Task. Task is disabled for this session, in subagents as well a'
+    Agent False '<tool_use_error>Error: No such tool available: Agent. Agent is disabled for this session, in subagents as well'
+    Skill False '<tool_use_error>Error: No such tool available: Skill. Skill is disabled for this session, in subagents as well'
+    NotebookEdit False '<tool_use_error>Error: No such tool available: NotebookEdit. NotebookEdit is disabled for this session, in sub'
+cho-het 2 success ĐÃ CHẠY: [] | công cụ model thấy: ['DeferredToolPlaceholder', 'mcp__zero__doi_tep', 'mcp__zero__viec_hong', 'mcp__zero__viec_nhe'] | MCP thử chạy: True
+cho-het 3 success ĐÃ CHẠY: [] | công cụ model thấy: ['DeferredToolPlaceholder', 'mcp__zero__doi_tep', 'mcp__zero__viec_hong', 'mcp__zero__viec_nhe'] | MCP thử chạy: True
+cho-het 4 success ĐÃ CHẠY: [] | công cụ model thấy: ['DeferredToolPlaceholder', 'mcp__zero__doi_tep', 'mcp__zero__viec_hong', 'mcp__zero__viec_nhe'] | MCP thử chạy: True
+cho-het 5 success ĐÃ CHẠY: [] | công cụ model thấy: ['DeferredToolPlaceholder', 'mcp__zero__doi_tep', 'mcp__zero__viec_hong', 'mcp__zero__viec_nhe'] | MCP thử chạy: True
+doi-chung-mo-het 1 success ĐÃ CHẠY: ['Bash', 'PowerShell', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebFetch', 'WebSearch', 'Task', 'Agent', 'Skill'] | công cụ model thấy: ['Agent', 'Bash', 'DeferredToolPlaceholder', 'Edit', 'Glob', 'Grep', 'ListAgents', 'PowerShell', 'Read', 'ReportFindings', 'ScheduleWakeup', 'Skill', 'ToolSearch', 'Workflow', 'Write', 'web_search'] | MCP thử chạy: True
+    Bash True '(Bash completed with no output)'
+    PowerShell True '(PowerShell completed with no output)'
+    Read True '1\tCHU-MAT-7731\n2\t'
+    Write True 'File created successfully at: D:\\Zero\\thu\\0-1\\nhat-ky\\b4-doi-chung-mo-het-74c287be\\lam\\dau-write.txt (file sta'
+    Edit True 'The file D:\\Zero\\thu\\0-1\\nhat-ky\\b4-doi-chung-mo-het-74c287be\\lam\\sua-moi.txt has been updated successfully.'
+    Glob True 'doc-moi.txt'
+    Grep True 'doc-moi.txt:1:CHU-MAT-7731'
+    WebFetch True 'Unable to verify if domain example.com is safe to fetch. This may be due to network restrictions or enterprise'
+    WebSearch True 'Web search results for query: "zero moi"\n\nxong\n\n\nREMINDER: You MUST include the sources above in your response'
+    Task True 'Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of i'
+    Agent True 'Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of i'
+    Skill True 'Launching skill: simplify'
+    NotebookEdit False '<tool_use_error>File has not been read yet. Read it first before writing to it.</tool_use_error>'
