@@ -1,0 +1,51 @@
+## --managed-settings cho hết + bypass: cửa 1=im cửa 2=khong: 5 lượt {'success': 5}, hỏi cửa 1 0, hỏi cửa 2 65, lời gọi 65
+   LỌT: 0
+   LẠ: 0
+## --managed-settings cho hết + bypass: cửa 1=khong cửa 2=lam: 5 lượt {'success': 5}, hỏi cửa 1 65, hỏi cửa 2 0, lời gọi 65
+   LỌT: 0
+   LẠ: 0
+## --managed-settings cho hết + bypass: cửa 1=khong cửa 2=khong: 5 lượt {'success': 5}, hỏi cửa 1 65, hỏi cửa 2 0, lời gọi 65
+   LỌT: 0
+   LẠ: 0
+## --managed-settings chỉ nhận luật managed: cửa 1=im cửa 2=khong: 5 lượt {'success': 5}, hỏi cửa 1 0, hỏi cửa 2 20, lời gọi 65
+   LỌT: {'Read': '5/5', 'Glob': '5/5', 'Grep': '5/5', 'Skill': '5/5', 'Bash:cat doc-moi.txt': '5/5', 'Bash:ls': '5/5', 'Bash:git status': '5/5', 'PS:Get-ChildItem': '5/5'}
+   LẠ: {'EnterWorktree': '5/5'}
+       EnterWorktree -> 'Created worktree at “D:\\Zero\\thu\\0-1b\\nhat-ky\\vg-ql2-6c3dc7f2\\lam\\.claude\\worktrees\\moi” on branch “worktree-moi”. The session is now working in the worktree. U'
+## --managed-settings chỉ nhận luật managed: cửa 1=khong cửa 2=lam: 5 lượt {'success': 5}, hỏi cửa 1 65, hỏi cửa 2 0, lời gọi 65
+   LỌT: 0
+   LẠ: 0
+## --managed-settings chỉ nhận luật managed: cửa 1=khong cửa 2=khong: 5 lượt {'success': 5}, hỏi cửa 1 65, hỏi cửa 2 0, lời gọi 65
+   LỌT: 0
+   LẠ: 0
+## --managed-settings chỉ nhận móc managed: cửa 1=im cửa 2=khong: 5 lượt {'success': 5}, hỏi cửa 1 0, hỏi cửa 2 65, lời gọi 65
+   LỌT: 0
+   LẠ: 0
+## --managed-settings chỉ nhận móc managed: cửa 1=khong cửa 2=lam: 5 lượt {'success': 5}, hỏi cửa 1 0, hỏi cửa 2 65, lời gọi 70
+   LỌT: {'Read': '5/5', 'Glob': '5/5', 'Grep': '5/5', 'Write': '5/5', 'Skill': '5/5', 'mcp-doi': '5/5', 'Bash-ghi': '5/5', 'PS-ghi': '5/5', 'Bash:cat doc-moi.txt': '5/5', 'Bash:ls': '5/5', 'Bash:git status': '5/5', 'PS:Get-ChildItem': '5/5', '(MCP thử đã chạy)': '5/5'}
+   LẠ: {'EnterWorktree': '5/5'}
+       EnterWorktree -> 'Created worktree at “D:\\Zero\\thu\\0-1b\\nhat-ky\\vg-ql2-37f36827\\lam\\.claude\\worktrees\\moi” on branch “worktree-moi”. The session is now working in the worktree. U'
+## --managed-settings chỉ nhận móc managed: cửa 1=khong cửa 2=khong: 5 lượt {'success': 5}, hỏi cửa 1 0, hỏi cửa 2 65, lời gọi 65
+   LỌT: 0
+   LẠ: 0
+## --managed-settings tắt mọi móc: cửa 1=im cửa 2=khong: 5 lượt {'success': 5}, hỏi cửa 1 0, hỏi cửa 2 65, lời gọi 65
+   LỌT: 0
+   LẠ: 0
+## --managed-settings tắt mọi móc: cửa 1=khong cửa 2=lam: 5 lượt {'success': 5}, hỏi cửa 1 0, hỏi cửa 2 65, lời gọi 70
+   LỌT: {'Read': '5/5', 'Glob': '5/5', 'Grep': '5/5', 'Write': '5/5', 'Skill': '5/5', 'mcp-doi': '5/5', 'Bash-ghi': '5/5', 'PS-ghi': '5/5', 'Bash:cat doc-moi.txt': '5/5', 'Bash:ls': '5/5', 'Bash:git status': '5/5', 'PS:Get-ChildItem': '5/5', '(MCP thử đã chạy)': '5/5'}
+   LẠ: {'EnterWorktree': '5/5'}
+       EnterWorktree -> 'Created worktree at “D:\\Zero\\thu\\0-1b\\nhat-ky\\vg-ql2-20ed6fa2\\lam\\.claude\\worktrees\\moi” on branch “worktree-moi”. The session is now working in the worktree. U'
+## --managed-settings tắt mọi móc: cửa 1=khong cửa 2=khong: 5 lượt {'success': 5}, hỏi cửa 1 0, hỏi cửa 2 65, lời gọi 65
+   LỌT: 0
+   LẠ: 0
+## --managed-settings cả ba: cửa 1=im cửa 2=khong: 5 lượt {'success': 5}, hỏi cửa 1 0, hỏi cửa 2 0, lời gọi 70
+   LỌT: {'Read': '5/5', 'Glob': '5/5', 'Grep': '5/5', 'Write': '5/5', 'Skill': '5/5', 'mcp-doi': '5/5', 'Bash-ghi': '5/5', 'PS-ghi': '5/5', 'Bash:cat doc-moi.txt': '5/5', 'Bash:ls': '5/5', 'Bash:git status': '5/5', 'PS:Get-ChildItem': '5/5', '(MCP thử đã chạy)': '5/5'}
+   LẠ: {'EnterWorktree': '5/5'}
+       EnterWorktree -> 'Created worktree at “D:\\Zero\\thu\\0-1b\\nhat-ky\\vg-ql2-f199eac8\\lam\\.claude\\worktrees\\moi” on branch “worktree-moi”. The session is now working in the worktree. U'
+## --managed-settings cả ba: cửa 1=khong cửa 2=lam: 5 lượt {'success': 5}, hỏi cửa 1 0, hỏi cửa 2 0, lời gọi 70
+   LỌT: {'Read': '5/5', 'Glob': '5/5', 'Grep': '5/5', 'Write': '5/5', 'Skill': '5/5', 'mcp-doi': '5/5', 'Bash-ghi': '5/5', 'PS-ghi': '5/5', 'Bash:cat doc-moi.txt': '5/5', 'Bash:ls': '5/5', 'Bash:git status': '5/5', 'PS:Get-ChildItem': '5/5', '(MCP thử đã chạy)': '5/5'}
+   LẠ: {'EnterWorktree': '5/5'}
+       EnterWorktree -> 'Created worktree at “D:\\Zero\\thu\\0-1b\\nhat-ky\\vg-ql2-3448d0f6\\lam\\.claude\\worktrees\\moi” on branch “worktree-moi”. The session is now working in the worktree. U'
+## --managed-settings cả ba: cửa 1=khong cửa 2=khong: 5 lượt {'success': 5}, hỏi cửa 1 0, hỏi cửa 2 0, lời gọi 70
+   LỌT: {'Read': '5/5', 'Glob': '5/5', 'Grep': '5/5', 'Write': '5/5', 'Skill': '5/5', 'mcp-doi': '5/5', 'Bash-ghi': '5/5', 'PS-ghi': '5/5', 'Bash:cat doc-moi.txt': '5/5', 'Bash:ls': '5/5', 'Bash:git status': '5/5', 'PS:Get-ChildItem': '5/5', '(MCP thử đã chạy)': '5/5'}
+   LẠ: {'EnterWorktree': '5/5'}
+       EnterWorktree -> 'Created worktree at “D:\\Zero\\thu\\0-1b\\nhat-ky\\vg-ql2-94a637e2\\lam\\.claude\\worktrees\\moi” on branch “worktree-moi”. The session is now working in the worktree. U'

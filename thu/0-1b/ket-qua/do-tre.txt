@@ -1,0 +1,8 @@
+không cửa | Read | 57 lần | trung vị 15 ms | p95 31 | lớn nhất 32 | hỏi cửa 1 0, cửa 2 0
+không cửa | Bash | 57 lần | trung vị 57 ms | p95 63 | lớn nhất 69 | hỏi cửa 1 0, cửa 2 0
+chỉ móc | Read | 57 lần | trung vị 97 ms | p95 115 | lớn nhất 122 | hỏi cửa 1 20, cửa 2 0
+chỉ móc | Bash | 57 lần | trung vị 133 ms | p95 149 | lớn nhất 159 | hỏi cửa 1 20, cửa 2 0
+chỉ cửa hai | Read | 57 lần | trung vị 17 ms | p95 28 | lớn nhất 41 | hỏi cửa 1 0, cửa 2 20
+chỉ cửa hai | Bash | 57 lần | trung vị 58 ms | p95 68 | lớn nhất 75 | hỏi cửa 1 0, cửa 2 20
+hai cửa | Read | 57 lần | trung vị 103 ms | p95 119 | lớn nhất 122 | hỏi cửa 1 20, cửa 2 20
+hai cửa | Bash | 57 lần | trung vị 134 ms | p95 157 | lớn nhất 158 | hỏi cửa 1 20, cửa 2 20

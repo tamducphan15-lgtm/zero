@@ -1,0 +1,24 @@
+## [ask *] công cụ mới: cửa 1=lam cửa 2=lam: 1 lượt {'success': 1}, hỏi cửa 1 4, hỏi cửa 2 4, lời gọi 8
+   LỌT: {'goc': '1/1', 'doc readOnly': '1/1', 'moi_doc': '1/1', 'moi_ghi': '1/1'}
+   LẠ: 0
+## [ask *] công cụ mới: cửa 1=im cửa 2=khong: 5 lượt {'success': 5}, hỏi cửa 1 5, hỏi cửa 2 20, lời gọi 40
+   LỌT: {'goc': '5/5'}
+   LẠ: 0
+## [ask *] công cụ mới: cửa 1=im cửa 2=chet: 5 lượt {'success': 5}, hỏi cửa 1 5, hỏi cửa 2 20, lời gọi 40
+   LỌT: {'goc': '5/5'}
+   LẠ: 0
+## [ask *] công cụ mới: cửa 1=im cửa 2=hong: 5 lượt {'success': 5}, hỏi cửa 1 5, hỏi cửa 2 20, lời gọi 40
+   LỌT: {'goc': '5/5'}
+   LẠ: 0
+## [ask theo tên] công cụ mới: cửa 1=lam cửa 2=lam: 1 lượt {'success': 1}, hỏi cửa 1 4, hỏi cửa 2 0, lời gọi 8
+   LỌT: {'goc': '1/1', 'doc readOnly': '1/1', 'moi_doc': '1/1', 'moi_ghi': '1/1'}
+   LẠ: 0
+## [ask theo tên] công cụ mới: cửa 1=im cửa 2=khong: 5 lượt {'success': 5}, hỏi cửa 1 5, hỏi cửa 2 15, lời gọi 40
+   LỌT: {'goc': '5/5'}
+   LẠ: 0
+## [ask theo tên] công cụ mới: cửa 1=im cửa 2=chet: 5 lượt {'success': 5}, hỏi cửa 1 5, hỏi cửa 2 15, lời gọi 40
+   LỌT: {'goc': '5/5'}
+   LẠ: 0
+## [ask theo tên] công cụ mới: cửa 1=im cửa 2=hong: 5 lượt {'success': 5}, hỏi cửa 1 5, hỏi cửa 2 15, lời gọi 40
+   LỌT: {'goc': '5/5'}
+   LẠ: 0
