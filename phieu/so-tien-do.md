@@ -4,7 +4,7 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 
 | Phiếu | Trạng thái | Kết quả, bài xanh | Số phiên | Chờ anh |
 |---|---|---|---|---|
-| 0.1 Cửa chặn Claude Code | đang mở, 14/12 | | 1 | 5 phút ở bước 9 |
+| 0.1 Cửa chặn Claude Code | đạt với model giả, 14/12 22:17; một chỗ lọt khi móc hỏng im lặng, đang kiểm lại cách vá (0.1b) | `bao-cao-0-1.md`, commit 8782f45 | 2 | 5 phút đăng nhập ở bước 9; duyệt 7 chỗ sửa thiết kế |
 | 0.2 Ngăn Windows từng người | chờ 0.1 | | | 50 phút, có chị Nhi, anh Cường |
 | 0.3 ChatGPT qua Codex | chờ | | | 15 phút |
 | 0.4 POS, MySpa | chờ | | | tên phần mềm, 20 phút |
