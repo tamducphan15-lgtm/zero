@@ -9,9 +9,9 @@ chạy bằng bản giả: `phat_lai(duong, tao)` nhận hàm tạo thế giới
 Không gọi model, không ra mạng, không đọc giờ máy; phát hai lần ra cùng kết quả và cùng vân tay sổ.
 
 Lời chú cho `mong_doi` (bản sửa thiết kế số 4):
-- Lượt trò chuyện chỉ trả lời chữ (loại tin_anh, tin_quan_ly, tin_khach mà kịch bản không gọi công cụ nào) thì việc
-  sang xong bằng phiếu kiểm do code chấm (câu 226). Lượt có lời gọi bị chặn hay hỏng rồi mới trả lời (sự kiện 13,
-  15) còn ở dang_chay: bản gốc chưa nói riêng, chờ điều phối.
+- Lượt trò chuyện (loại tin_anh, tin_quan_ly, tin_khach) có câu trả lời cuối thì việc sang xong bằng phiếu kiểm do
+  code chấm (câu 226), kể cả khi lời gọi trước đó bị chặn hay hỏng (sự kiện 13, 15; điều phối quyết đọc rộng theo
+  chữ bản gốc). Lượt ra thẻ ở cho_nguoi; lượt hỏng là hong; lượt không có câu trả lời thì không xong.
 - Sự kiện 22: Cửa quyền giả từ chối mọi lời gọi mang dấu doc_thay trên R0, chặt hơn bảng quyền thật (nhiều ô "đọc
   thấy" ra thẻ). Khi bản thật của M2 thay vào, `mong_doi` của sự kiện 22 đổi theo bảng thật.
 - Webhook không ghi thành tin: mỗi sự kiện là một dòng `canh` nguồn su_kien và một lời gọi đọc qua Cổng (web_doc).

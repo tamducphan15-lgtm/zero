@@ -257,7 +257,8 @@ class TheGioi:
 
     def _kiem_roi_xong(self, v, xong, tin, luc):
         """Kiểm đạt rồi mới cho việc xong. Có lời gọi đã xong: nó là sản phẩm và là bằng chứng của mục. Lượt trò
-        chuyện chỉ trả lời chữ (câu 226): sản phẩm là tin trả lời, phiếu kiểm do code chấm đạt thì chính phiếu đó là
+        chuyện có câu trả lời cuối mà không lời gọi nào xong (chỉ có chữ, hoặc lời gọi bị chặn, hỏng; câu 226, điều
+        phối quyết đọc rộng 15/12): sản phẩm là tin trả lời, phiếu kiểm do code chấm đạt thì chính phiếu đó là
         bằng chứng của mục."""
         sv = self.so_viec
         san_pham = (ConTro(loai="lan_goi", ma=xong[-1].lan_goi, van_tay=van_tay_cua(xong[-1])) if xong
@@ -301,12 +302,12 @@ class TheGioi:
         ket = {"xong": "co" if ra else "khong_co_gi", "het_ngan_sach": "dung"}.get(kq.ly_do_ket_thuc, "hong")
         sv.dong_lan_chay(lc.ma, ket, kq.ly_do_ket_thuc, kq.tien, kq.muc_day_cuoi, luc)
         xong = [k for k in goi if k.trang_thai == "xong"]
-        chi_chu = loai_viec in LOAI_VIEC_TRO_CHUYEN and kq.tin is not None and not model.da_goi
+        co_tra_loi = loai_viec in LOAI_VIEC_TRO_CHUYEN and kq.tin is not None  # lượt trò chuyện có câu trả lời cuối
         if ket == "hong":
             sv.doi_trang_thai(v.ma, "hong", luc)
         elif the:
             sv.doi_trang_thai(v.ma, "cho_nguoi", luc)
-        elif ket == "co" and (xong or chi_chu):
+        elif ket == "co" and (xong or co_tra_loi):
             self._kiem_roi_xong(v, xong, kq.tin, luc)
         doc_bi_chan = any(doc and k is not None and k.trang_thai == "bi_chan" for _, k, doc in model.da_goi)
         if doc_bi_chan:  # mức an_toan: báo người đang dùng, với bot khách là Quản lý; không bao giờ báo khách

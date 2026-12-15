@@ -163,3 +163,37 @@ def test_luot_tro_chuyen_chi_tra_loi_chu_thi_xong_bang_phieu_kiem():
     assert _luot(_tg(), [{"noi": "Sáng nay có 3 việc"}], kieu="treo", tin="Tóm tắt")["viec"] == "dang_chay"
     nen = _tg().chay_luot(tg.anh_nen, tg.hoi_thoai, "viec_nen", [{"noi": "Không có gì mới"}], muc_tieu="Canh đơn")
     assert nen["viec"] == "dang_chay"  # việc nền không theo luật của lượt trò chuyện
+
+
+@bai("T1.15", lat="1.5", ma=[], cau=[48, 82, 105], nguyen_ly=["P8", "C10.2"])
+def test_luot_tro_chuyen_co_loi_goi_bi_chan_hoac_hong_roi_tra_loi_thi_van_xong():
+    """Đọc rộng theo chữ bản gốc: lượt trò chuyện có câu trả lời cuối thì sang xong, dù lời gọi trước đó bị chặn
+    hay hỏng, miễn phiếu kiểm do code chấm đạt. Lượt ra thẻ, lượt hỏng, lượt không có câu trả lời thì không."""
+    from loi.hop_dong.gia.m7_kiem import BoKiemGia
+    from loi.hop_dong.gia.the_gioi import tao_the_gioi
+    from loi.hop_dong.m7_kiem import ChoSai
+    hoan = {"goi": "pos_hoan_tien", "tham_so": {"don": "DH-1001", "so_tien": 350000}}
+    tg = _tg()
+    chan = tg.chay_luot(tg.khach, tg.hoi_thoai_khach, "tra_loi_khach", [hoan, {"noi": "Dạ để em báo nhân viên ạ"}],
+                        tin="Cho mình hoàn tiền đơn DH-1001")
+    assert chan["goi"] == [["pos_hoan_tien", "bi_chan", "cua_quyen"]] and chan["viec"] == "xong"
+    v = tg.so_viec.doc_viec(tg.anh, tg.viec_cuoi)
+    assert v.phieu_kiem is not None and tg.ung_dung.da_goi == []
+    tg = _tg()
+    tg.ung_dung.mat_mang = True
+    hong = _luot(tg, [GUI, {"noi": "Chưa gửi được, đang không nối được tới Zalo"}])
+    assert hong["goi"] == [["zalo_gui_tin", "hong", None]] and hong["viec"] == "xong"
+    assert tg.so_viec.doc_viec(tg.anh, tg.viec_cuoi).phieu_kiem is not None and tg.ung_dung.da_goi == []
+    sai = (ChoSai(ma="thieu_nguon", vi_sao="Con số không có nguồn", trich="", dan_nguoi_cham=False),)
+    kho = tao_the_gioi(bo_kiem=lambda t: BoKiemGia(t.ma, phan_xu=lambda viec, san_pham: ("khong_dat", sai)))
+    kho.ung_dung.mat_mang = True
+    assert _luot(kho, [GUI, {"noi": "Chưa gửi được"}])["viec"] == "dang_chay"  # phiếu không đạt thì không xong
+    the = _luot(_tg(), [{"goi": "tep_xoa_han", "tham_so": {"duong_dan": "nhap/cu.md"}}, {"noi": "Cần anh bấm thẻ"}])
+    assert the["viec"] == "cho_nguoi"  # lượt ra thẻ: ở cho_nguoi
+    assert _luot(_tg(), [DOC, {"noi": "Doanh thu là"}], kieu="do_dang")["viec"] == "hong"
+    tg = _tg()
+    tg.ung_dung.mat_mang = True
+    nen = tg.chay_luot(tg.anh_nen, tg.hoi_thoai, "viec_nen", [GUI, {"noi": "Chưa gửi được"}], muc_tieu="Gửi nhóm",
+                       y_dinh="khuon", khuon_du=True)  # khuôn đủ nên lời gọi tới ứng dụng, rồi hỏng vì mất mạng
+    assert nen["goi"] == [["zalo_gui_tin", "hong", None]] and nen["viec"] == "dang_chay"  # việc nền không theo luật của lượt trò chuyện
+

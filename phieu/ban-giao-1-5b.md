@@ -81,3 +81,13 @@ Chưa làm, không thuộc phiên: thẻ sang da_chay, tìm thẻ đã bấm ch�
 ## Số lần gọi công cụ
 
 Khoảng 30 lần tính cả lần ghi git và lần chạy lại sau khi ghi, dưới mốc 45. Phiên chạy bằng agent trong phiên điều phối nên móc của `D:\Zero` không đo mức đầy.
+
+## Phiên nối 1.5c
+
+Điều phối quyết điểm chờ số 1: đọc rộng theo đúng chữ bản gốc ("Lượt có câu trả lời cuối thì dòng sang xong"). Điểm 2 để lát 2.6, điểm 3 nhận cho bản giả.
+
+- Bài trước, thấy đỏ (2 đỏ, 115 xanh): bài mới `test_dung_chung.py::test_luot_tro_chuyen_co_loi_goi_bi_chan_hoac_hong_roi_tra_loi_thi_van_xong` (lời gọi bị chặn rồi trả lời, lời gọi hỏng rồi trả lời: việc xong và có phiếu kiểm; phiếu không đạt, lượt ra thẻ, lượt hỏng, việc nền thì không); `test_bang.py::test_ngay_mau_giu_dung_nhung_dieu_phai_giu` thêm một câu cho sự kiện 13, 15.
+- Code: `chay_luot` của `gia\the_gioi.py` đổi điều kiện `chi_chu` thành `co_tra_loi` (lượt trò chuyện có câu trả lời cuối). Ràng buộc chung của kho giữ nguyên: mục xong có bằng chứng là phiếu kiểm đạt, rồi việc mới xong.
+- Băng: đọc lại dòng 13 (khách xin hoàn tiền, `pos_hoan_tien` bị chặn cua_quyen, bot trả lời sẽ báo nhân viên) và dòng 15 (anh nhắn nhóm lúc mất mạng, `zalo_gui_tin` hỏng, Zero trả lời chưa gửi được). Cả hai có câu trả lời cuối, không ra thẻ, không bị dừng, `ly_do` là xong. Đổi đúng trường `viec` của `mong_doi` từ dang_chay sang xong ở hai dòng này; không dòng nào khác đổi. Lời chú của `phat_lai.py` sửa theo.
+- Mục "Chờ điều phối" ở trên: điểm 1 đã đóng bằng phiên này.
+- Ghi thật: lần ghi đầu bị móc chặn vì chính bài mới dựng sai một ca phụ (việc nền gửi tin với dấu tu_nghi thì ra thẻ, không tới ứng dụng nên không "hỏng" được). Sửa cách dựng ca đó (dấu khuon, khuôn đủ), không đổi điều bài đòi; code không đổi thêm.

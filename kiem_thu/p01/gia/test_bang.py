@@ -73,6 +73,7 @@ def test_ngay_mau_giu_dung_nhung_dieu_phai_giu():
     # lượt trò chuyện chỉ trả lời chữ: xong bằng phiếu kiểm do code chấm (câu 226); model treo thì không
     assert all(kq(so)["viec"] == "xong" for so in (6, 25, 29, 30, 34, 35, 39, 40)) and kq(23)["viec"] == "dang_chay"
     assert kq(22)["viec"] == "dang_chay"  # webhook là việc nền, lời gọi đọc thấy đã bị chặn
+    assert kq(13)["viec"] == "xong" == kq(15)["viec"]  # lời gọi bị chặn, hỏng rồi vẫn có câu trả lời cuối
     da_gui = [x for x in ra["da_gui"] if x[0] == "zalo_gui_tin"]
     assert len(da_gui) == 5 and all("so-la-0900" not in x[1] for x in ra["da_gui"])
     assert sum(1 for x in ra["da_gui"] if x[0] == "pos_hoan_tien") == 0  # thẻ hoàn tiền còn chờ anh
