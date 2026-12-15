@@ -1,6 +1,7 @@
 """T1.20: câu, mã C, F, P chưa có lát hay chưa có bài mang nhãn là đỏ; gỡ nhãn là đỏ ngay."""
 
 import os
+import re
 from pathlib import Path
 
 from dung import phu
@@ -123,10 +124,15 @@ def test_toi_lat_sau_thi_ma_va_bai_theo_ma_phai_co_bai(tmp_path):
 
 
 @bai("T1.20", **NHAN)
-def test_bang_phu_that_toi_cau_223_va_khong_do():
+def test_bang_phu_that_du_moi_cau_cua_phong_van_va_khong_do():
     g, k = KHO / "goc", KHO / "kiem_thu"
-    cau = phu.doc_bang(g / "phu-cau-tra-loi.tsv")
-    assert [int(d["Câu"]) for d in cau] == list(range(1, 224))
+    # câu cuối là câu có số lớn nhất trong phong-van.md; bảng phủ phải có đủ từ 1 tới đó, mỗi câu một dòng
+    van = (g / "phong-van.md").read_bytes().decode("utf-8")
+    cuoi = max(int(x) for x in re.findall(r"^(\d+)\. ", van, re.M))
+    so = [int(d["Câu"]) for d in phu.doc_bang(g / "phu-cau-tra-loi.tsv")]
+    assert sorted(set(range(1, cuoi + 1)) - set(so)) == [], "bảng phủ thiếu câu"
+    assert sorted({x for x in so if so.count(x) > 1}) == [], "bảng phủ trùng câu"
+    assert sorted(so) == list(range(1, cuoi + 1)), "bảng phủ có câu không có trong phong-van.md"
     lat = phu.lat_hien_tai(g, k, os.environ.get("ZERO_LAT"))
     bc = phu.bao_cao(g, k, lat=lat)
     assert bc.do == [], "\n".join(bc.do)
