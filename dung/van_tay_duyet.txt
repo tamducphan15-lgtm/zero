@@ -16,3 +16,4 @@ b9a2fc9e49f8beca878f5bf232dbc61984528009e4f362b2f5bc0e173da97e4b *./bo_bai/cua_a
 727137668a88226fed306b8070f596271aa16a3c534e7facbb1c19936c6de1f9 *./bo_bai/cua_a/khuon.md
 28d40ee7f4e6fa7c7857ed9c3a276d1528b05fa875451b8da5076a7c4bb1bfad *./bo_bai/cua_a/tai_lieu_mau.json
 55d448388aa60f79f4f7c2cc707774be1c07d47f2603d97b9c848a7e054e7c52 *./bo_bai/cua_a/ung_dung_gia.json
+4b08eb26342c9f0a9f7bb4e161e156aae6b21040cfd4f9dccfc1843b6a3f3a7e *./dung/doi_ten_cong_cu.json
