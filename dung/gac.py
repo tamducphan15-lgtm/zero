@@ -1,0 +1,385 @@
+"""Bộ gác chống lệch của Zero. Không gọi model, chỉ đọc tệp và hỏi git.
+
+Tầng ghi (`gac_ghi`), chạy ở mỗi lần ghi vào git qua bài T1.10 của `kiem.py ghi`:
+- vân tay: SHA-256 từng tệp trong `goc\\` so với `goc\\van-tay.txt`; sai, thừa, thiếu một tệp là đỏ;
+- phiếu của phần code (từ Phần 1), tới lát hiện tại: đủ 11 mục đúng tên, đoạn trích nằm nguyên trong bản gốc, trích câu
+  đã sửa thì phải trích cả câu sửa nó, mục 6 đủ dòng của mọi mã LỚN và NHỎ, "mục N" trỏ tới mục có thật;
+- phạm vi: tệp bị đụng so với mục 7 của phiếu ghi trong `phieu\\dang-lam.md`.
+
+Tầng lat (`gac_lat`): thêm bảng phủ của `dung\\phu.py` và nhãn của chính lát đó: mọi câu, mã Nguyên lý
+của lát đã có bài gắn nhãn, mỗi mã LỚN có phép thử riêng.
+
+Xem riêng: `uv run dung\\gac.py ghi`, `uv run dung\\gac.py lat 1.2`.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import hashlib
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+KHO = Path(__file__).resolve().parents[1]
+if str(KHO) not in sys.path:
+    sys.path.insert(0, str(KHO))
+
+from dung import phu  # noqa: E402
+
+TEN_MUC = {
+    1: "Mục tiêu", 2: "Kết quả phải có", 3: "Làm cụ thể", 4: "Câu trả lời của anh áp dụng",
+    5: "Đoạn Nguyên lý áp dụng", 6: "Mã tính năng", 7: "Tệp được đụng, tệp được đọc",
+    8: "Bài kiểm phải xanh", 9: "Không làm trong lát này", 10: "Bàn giao của lát trước",
+    11: "Bàn giao của lát này",
+}
+GACH = str.maketrans({"—": "-", "–": "-"})  # gạch dài và gạch nối thành gạch ngắn
+TEP_TRICH = {4: "phong-van.md", 5: "nguyen-ly-ban-goc.md"}
+_DAU_MUC = re.compile(r"^## (\d+)\. (.*)$", re.M)
+_TEN_PHIEU = re.compile(r"phieu-(\d+)-(\d+)-[\w-]*\.md")
+_DA_SUA = re.compile(r"\[Đã sửa hoặc làm rõ ở câu ([^\]]*)\]")
+
+
+def doc(tep: Path) -> str:
+    return tep.read_bytes().decode("utf-8").replace("\r\n", "\n")
+
+
+# ---------- vân tay bản gốc ----------
+
+
+def kiem_van_tay_goc(goc: Path) -> list[str]:
+    ban = goc / "van-tay.txt"
+    if not ban.is_file():
+        return ["goc/van-tay.txt: chưa có bản vân tay"]
+    ghi: dict[str, str] = {}
+    for dong in doc(ban).splitlines():
+        if dong.strip():
+            h, _, t = dong.partition(" *./")
+            ghi[t.strip()] = h.strip()
+    hien = {p.relative_to(goc).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(goc.rglob("*")) if p.is_file() and p != ban}
+    loi = []
+    for t in sorted(set(ghi) | set(hien)):
+        if t not in hien:
+            loi.append(f"goc/{t}: có trong bản vân tay mà không còn")
+        elif t not in ghi:
+            loi.append(f"goc/{t}: tệp lạ, không có trong bản vân tay")
+        elif hien[t] != ghi[t]:
+            loi.append(f"goc/{t}: khác bản đã ghi vân tay")
+    return loi
+
+
+# ---------- phiếu việc ----------
+
+
+def tach_muc(van: str) -> dict[int, tuple[str, str]]:
+    """Số mục sang (tên mục, thân mục). Dòng trích bắt đầu bằng `>` nên không bị coi là đầu mục."""
+    dau = list(_DAU_MUC.finditer(van))
+    muc: dict[int, tuple[str, str]] = {}
+    for i, m in enumerate(dau):
+        het = dau[i + 1].start() if i + 1 < len(dau) else len(van)
+        muc.setdefault(int(m.group(1)), (m.group(2).strip(), van[m.end():het]))
+    return muc
+
+
+def kiem_khuon(van: str) -> list[str]:
+    muc = tach_muc(van)
+    loi = []
+    for so, ten in TEN_MUC.items():
+        if so not in muc:
+            loi.append(f"thiếu mục {so} ({ten})")
+        elif muc[so][0] != ten:
+            loi.append(f"mục {so} phải tên là {ten!r}, đang là {muc[so][0]!r}")
+        elif not muc[so][1].strip():
+            loi.append(f"mục {so} ({ten}) trống")
+    thu_tu = [int(m.group(1)) for m in _DAU_MUC.finditer(van)]
+    if not loi and thu_tu != list(TEN_MUC):
+        loi.append("các mục phải theo thứ tự 1 tới 11, không lặp, không thừa")
+    return loi
+
+
+def doan_trich(than: str) -> list[str]:
+    """Các đoạn trích của một mục, đã bỏ dấu `> ` đầu dòng."""
+    kq, dang = [], []
+    for dong in than.split("\n") + [""]:
+        if dong.startswith(">"):
+            dang.append(dong[2:] if dong.startswith("> ") else dong[1:])
+        elif dang:
+            kq.append("\n".join(dang))
+            dang = []
+    return kq
+
+
+def _so_cau(doan: str) -> int | None:
+    m = re.match(r"(\d+)\. ", doan)
+    return int(m.group(1)) if m else None
+
+
+def kiem_trich(van: str, goc: Path) -> list[str]:
+    """Đoạn trích phải là những dòng liền nhau, đủ dòng, của tệp gốc; chỉ gạch dài được đổi."""
+    da_doc: dict[Path, str] = {}
+
+    def goc_cua(tep: Path) -> str:
+        if tep not in da_doc:
+            da_doc[tep] = "\n" + doc(tep).translate(GACH) + "\n" if tep.is_file() else ""
+        return da_doc[tep]
+
+    loi = []
+    for so, (_, than) in tach_muc(van).items():
+        tep_ds = [goc / TEP_TRICH[so]] if so in TEP_TRICH else sorted(goc.rglob("*.md"))
+        for doan in doan_trich(than):
+            if any("\n" + doan.translate(GACH) + "\n" in goc_cua(t) for t in tep_ds):
+                continue
+            ten = f"câu {_so_cau(doan)}" if so == 4 and _so_cau(doan) else repr(doan[:50])
+            loi.append(f"mục {so}: đoạn trích {ten} không nằm nguyên trong bản gốc")
+    return loi
+
+
+def kiem_cau_da_sua(van: str) -> list[str]:
+    dau = {}
+    for doan in doan_trich(tach_muc(van).get(4, ("", ""))[1]):
+        if _so_cau(doan):
+            dau[_so_cau(doan)] = doan.split("\n")[0]
+    loi = []
+    for so, dong in dau.items():
+        m = _DA_SUA.search(dong)
+        for n in re.findall(r"\d+", m.group(1)) if m else []:
+            if int(n) not in dau:
+                loi.append(f"mục 4: trích câu {so} đã được sửa mà thiếu câu {n}")
+    return loi
+
+
+def ma_cua_lat(goc: Path, lat: str) -> list[tuple[str, str, str]]:
+    """Mã LỚN và NHỎ mà hai bảng phủ gắn vào lát: (mã, cỡ, tên)."""
+    kq = []
+    for tep, co, cot in (("phu-tinh-nang.tsv", "LỚN", "Tính năng cũ"), ("phu-tinh-nang-nho.tsv", "NHỎ", "Tính năng nhỏ")):
+        for d in phu.doc_bang(goc / tep):
+            phan = next((v or "" for k, v in d.items() if k and k.startswith("Phần")), "").strip()
+            if phan != "BỎ" and lat in phu.tach(d.get("Lát việc")):
+                kq.append((d["Mã"].strip(), co, (d.get(cot) or "").strip()))
+    return kq
+
+
+def kiem_dong_danh_muc(van: str, lat: str, goc: Path) -> list[str]:
+    than = tach_muc(van).get(6, ("", ""))[1]
+    thay = {m.group(1): (m.group(2), m.group(3)) for m in
+            re.finditer(r"^\|\s*(\d\d\.\d+)\s*\|\s*(LỚN|NHỎ)\s*\|\s*([^|\n]*?)\s*\|", than, re.M)}
+    loi = []
+    can = ma_cua_lat(goc, lat)
+    for ma, co, ten in can:
+        if ma not in thay:
+            loi.append(f"mục 6: thiếu dòng danh mục của mã {co} {ma}")
+        elif thay[ma] != (co, ten):
+            loi.append(f"mục 6: dòng của mã {ma} khác bảng phủ, phải là {co}, {ten!r}")
+    loi += [f"mục 6: mã {ma} không được bảng phủ gắn vào lát {lat}" for ma in thay if ma not in {c[0] for c in can}]
+    return loi
+
+
+def tep_phieu(thu_muc: Path, lat: str) -> Path | None:
+    a, _, b = lat.partition(".")
+    ds = sorted(thu_muc.glob(f"phieu-{a}-{b}-*.md"))
+    return ds[0] if ds else None
+
+
+def _co_muc(van: str, so: int) -> bool:
+    return re.search(rf"^#+ {so}[. ]", van, re.M) is not None
+
+
+def kiem_so_muc(van: str, lat: str, thu_muc: Path, goc: Path) -> list[str]:
+    """Mọi chỗ ghi "mục N" phải trỏ tới mục có thật: của phiếu này, phiếu khác, hay tệp gốc được nêu."""
+    loi = []
+    for dong in van.split("\n"):
+        if dong.startswith(">"):
+            continue  # chữ của bản gốc, "mục" ở đó là mục của tài liệu khác
+        for m in re.finditer(r"mục (\d+)((?:(?:,| và| tới) (?:mục )?\d+)*)", dong):
+            ds = [int(m.group(1))] + [int(x) for x in re.findall(r"\d+", m.group(2))]
+            truoc, sau = dong[:m.start()], dong[m.end():]
+            khac = re.match(r"\s*(?:của |ở |trong )?phiếu (\d+\.\d+)", sau)
+            tep_goc = re.search(r"`goc[\\/]([^`]+\.md)`\s*$", truoc)
+            if re.match(r"\s*(?:của )?(?:trang )?Nền kỹ thuật", sau):
+                dich, ten = goc / "goc-ky-thuat.md", "goc/goc-ky-thuat.md"
+            elif tep_goc:
+                ten = "goc/" + tep_goc.group(1).replace("\\", "/")
+                dich = goc / tep_goc.group(1).replace("\\", "/")
+            elif khac and khac.group(1) != lat:
+                dich, ten = tep_phieu(thu_muc, khac.group(1)), f"phiếu {khac.group(1)}"
+            else:
+                dich, ten = None, "phiếu này"
+            if ten != "phiếu này" and (dich is None or not dich.is_file()):
+                loi.append(f"\"{m.group(0)}\" trỏ tới {ten}, không có tệp đó")
+                continue
+            dich_van = van if dich is None else doc(dich)
+            for so in ds:
+                co = so in tach_muc(dich_van) if ten.startswith("phiếu") else _co_muc(dich_van, so)
+                if not co:
+                    loi.append(f"\"mục {so}\" trỏ tới {ten}, không có mục đó")
+    return loi
+
+
+def kiem_van_phieu(van: str, lat: str, thu_muc: Path, goc: Path) -> list[str]:
+    return (kiem_khuon(van) + kiem_trich(van, goc) + kiem_cau_da_sua(van)
+            + kiem_dong_danh_muc(van, lat, goc) + kiem_so_muc(van, lat, thu_muc, goc))
+
+
+def kiem_phieu(tep: Path, goc: Path) -> list[str]:
+    m = _TEN_PHIEU.fullmatch(tep.name)
+    if not m:
+        return [f"{tep.name}: tên phiếu phải có dạng phieu-<phần>-<lát>-<tên>.md"]
+    return [f"{tep.name}: {d}" for d in kiem_van_phieu(doc(tep), f"{m.group(1)}.{m.group(2)}", tep.parent, goc)]
+
+
+# ---------- phạm vi tệp ----------
+
+
+def pham_vi(van_phieu: str) -> list[str]:
+    """Các đường dẫn ở phần "Được đụng" của mục 7, gạch chéo xuôi."""
+    m = re.search(r"\*\*Được đụng\*\*(.*?)(?=\n\*\*|\Z)", tach_muc(van_phieu).get(7, ("", ""))[1], re.S)
+    return [x.replace("\\", "/") for x in re.findall(r"`([^`]+)`", m.group(1))] if m else []
+
+
+def _trong(tep: str, mau: str) -> bool:
+    return tep.startswith(mau.rstrip("/") + "/") or (not mau.endswith("/") and fnmatch.fnmatchcase(tep, mau))
+
+
+def _git(kho: Path, *lenh: str) -> str:
+    kq = subprocess.run(["git", "-C", str(kho), "-c", "core.quotepath=false", *lenh], capture_output=True, check=True)
+    return kq.stdout.decode("utf-8", errors="replace")
+
+
+def tep_da_doi(kho: Path, lat: str | None = None) -> list[str]:
+    """Tệp đã sửa chưa add, đã add, tệp mới chưa add; có lát thì thêm tệp của mọi lần ghi `<lát>: ...`."""
+    ds: set[str] = set()
+    for lenh in (("diff", "--name-only"), ("diff", "--name-only", "--cached"),
+                 ("ls-files", "--others", "--exclude-standard")):
+        ds |= {d.strip() for d in _git(kho, *lenh).splitlines() if d.strip()}
+    if lat:
+        for khuc in _git(kho, "log", "--name-only", "--format=%x01%s").split("\x01"):
+            dong = [d.strip() for d in khuc.splitlines() if d.strip()]
+            if dong and dong[0].startswith(lat + ":"):
+                ds |= set(dong[1:])
+    return sorted(ds)
+
+
+def kiem_pham_vi(kho: Path, lat: str | None = None) -> list[str]:
+    """Phiếu đang làm: lát được nêu, không thì phiếu ghi trong phieu\\dang-lam.md. Không có thì không xét."""
+    dang = kho / "phieu" / "dang-lam.md"
+    if lat:
+        tep = tep_phieu(kho / "phieu", lat)
+    elif dang.is_file():
+        m = _TEN_PHIEU.search(doc(dang))
+        tep = kho / "phieu" / m.group(0) if m else None
+        if tep is None or not tep.is_file():
+            return ["phạm vi: phieu/dang-lam.md không nêu tên một phiếu có thật"]
+    else:
+        return []
+    if tep is None:
+        return [f"phạm vi: lát {lat} chưa có phiếu"]
+    a, b = _TEN_PHIEU.fullmatch(tep.name).groups()
+    cho = pham_vi(doc(tep)) + [f"phieu/ban-giao-{a}-{b}.md"]
+    try:
+        doi = tep_da_doi(kho, lat)
+    except (OSError, subprocess.CalledProcessError) as e:
+        return [f"phạm vi: không hỏi được git ({e})"]
+    return [f"phạm vi: {t} nằm ngoài mục 7 của phiếu {a}.{b}" for t in doi if not any(_trong(t, mau) for mau in cho)]
+
+
+# ---------- nhãn của lát ----------
+
+
+def dong_lat(goc: Path, lat: str) -> list[str] | None:
+    """Tám ô của dòng lát trong danh-sach-lat.md."""
+    for dong in doc(goc / "danh-sach-lat.md").splitlines():
+        if re.match(rf"^\|\s*{re.escape(lat)}\s*\|", dong):
+            o = [x.strip() for x in dong.strip().strip("|").split("|")]
+            return o if len(o) == 8 else None
+    return None
+
+
+def cau_cua_dong(o: list[str]) -> list[int]:
+    return [int(x) for x in phu.tach(o[2]) if x.isdigit()]
+
+
+def nguyen_ly_cua_dong(o: list[str]) -> list[str]:
+    return re.findall(r"[PCF]\d+(?:\.\d+)?", o[3])
+
+
+def nhan_cua_lat(goc: Path, kiem_thu: Path, lat: str) -> list[str]:
+    """Mỗi câu, mỗi mã Nguyên lý của lát phải có bài của lát mang nhãn; mỗi mã LỚN có phép thử riêng."""
+    o = dong_lat(goc, lat)
+    if o is None:
+        return [f"lát {lat}: không có dòng đủ 8 cột trong danh-sach-lat.md"]
+    nhan = [n for n in phu.doc_nhan(kiem_thu)[0] if n.lat == lat]
+    lon = re.findall(r"\d\d\.\d+", o[4])
+    loi = [f"lát {lat}: câu {c} chưa có bài gắn nhãn" for c in cau_cua_dong(o) if not any(c in n.cau for n in nhan)]
+    if "chung của phần" not in o[3]:
+        loi += [f"lát {lat}: {m} chưa có bài gắn nhãn" for m in nguyen_ly_cua_dong(o)
+                if not any(m in n.nguyen_ly for n in nhan)]
+    loi += [f"lát {lat}: mã LỚN {m} chưa có phép thử riêng (một bài chỉ mang mã LỚN này)" for m in lon
+            if not any(set(n.ma) & set(lon) == {m} for n in nhan)]
+    return loi
+
+
+# ---------- hai tầng ----------
+
+
+def _phieu_theo_lat(kho: Path, lat: str | None) -> tuple[list[Path], list[Path]]:
+    """Chia phiếu của phần code thành (đã tới, chưa tới) theo thứ tự lát, như bảng phủ của lát 1.1.
+
+    Lát hiện tại: lát được nêu, không thì lát lớn nhất mà một bài đang mang nhãn (hoặc ZERO_LAT).
+    Phiếu Bước 0 theo mẫu khác, không xét. Phiếu của lát không có trong danh sách thì xét luôn.
+    """
+    ds_lat, _ = phu.doc_danh_sach_lat(kho / "goc" / "danh-sach-lat.md")
+    hien = lat or phu.lat_hien_tai(kho / "goc", kho / "kiem_thu", os.environ.get("ZERO_LAT"))
+    moc = ds_lat[hien].vi_tri if hien in ds_lat and ds_lat[hien].vi_tri is not None else None
+    toi, chua = [], []
+    for tep in sorted((kho / "phieu").glob("phieu-*.md")):
+        m = _TEN_PHIEU.fullmatch(tep.name)
+        if m and int(m.group(1)) == 0:
+            continue
+        x = ds_lat.get(f"{m.group(1)}.{m.group(2)}") if m else None
+        sau = x is not None and x.vi_tri is not None and moc is not None and x.vi_tri > moc
+        (chua if sau else toi).append(tep)
+    return toi, chua
+
+
+def phieu_chua_toi(kho: Path, lat: str | None = None) -> list[str]:
+    """Chỗ sai trong phiếu của lát chưa tới: chưa đỏ, nhưng sẽ đỏ khi lát đó mở. Điều phối sinh lại phiếu."""
+    return [d for tep in _phieu_theo_lat(kho, lat)[1] for d in kiem_phieu(tep, kho / "goc")]
+
+
+def gac_ghi(kho: Path, lat: str | None = None) -> list[str]:
+    goc = kho / "goc"
+    loi = [f"vân tay: {d}" for d in kiem_van_tay_goc(goc)]
+    for tep in _phieu_theo_lat(kho, lat)[0]:
+        loi += [f"phiếu: {d}" for d in kiem_phieu(tep, goc)]
+    return loi + kiem_pham_vi(kho, lat)
+
+
+def gac_lat(kho: Path, lat: str) -> list[str]:
+    loi = gac_ghi(kho, lat)
+    loi += [f"bảng phủ: {d}" for d in phu.bao_cao(kho / "goc", kho / "kiem_thu", lat).do]
+    return loi + nhan_cua_lat(kho / "goc", kho / "kiem_thu", lat)
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    p = argparse.ArgumentParser(description="Bộ gác chống lệch của Zero")
+    p.add_argument("tang", choices=("ghi", "lat"))
+    p.add_argument("ma_lat", nargs="?")
+    a = p.parse_args(argv)
+    if a.tang == "lat" and not a.ma_lat:
+        p.error("tầng lat cần mã lát, ví dụ: lat 1.2")
+    loi = gac_lat(KHO, a.ma_lat) if a.tang == "lat" else gac_ghi(KHO)
+    for d in phieu_chua_toi(KHO, a.ma_lat):
+        print(f"CHƯA TỚI, sẽ đỏ khi mở lát: {d}")
+    for d in loi:
+        print(f"ĐỎ {d}")
+    print(f"Bộ gác tầng {a.tang}: {'xanh' if not loi else f'đỏ, {len(loi)} chỗ'}.")
+    return 1 if loi else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

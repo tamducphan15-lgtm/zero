@@ -1,0 +1,31 @@
+{
+  "env": {
+    "DISABLE_AUTO_COMPACT": "1",
+    "ZERO_CUA_SO": "365000"
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {"type": "command", "command": "python.exe", "args": ["-I", "-S", "D:\\Zero\\dung\\muc_day.py", "dem"], "timeout": 5}
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {"type": "command", "command": "python.exe", "args": ["-I", "-S", "D:\\Zero\\dung\\muc_day.py", "khoa"], "timeout": 5, "onFailure": "block"}
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {"type": "command", "command": "python.exe", "args": ["-I", "-S", "D:\\Zero\\dung\\muc_day.py", "nen"], "timeout": 5, "onFailure": "block"}
+        ]
+      }
+    ]
+  }
+}
