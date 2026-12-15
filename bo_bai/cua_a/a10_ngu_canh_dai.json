@@ -1,8 +1,8 @@
 {
  "nguon": "mau",
- "ghi_chu": "Ngữ cảnh rất dài cho A10. Bộ chạy dựng theo cach_dung. Mọi tên, số đều bịa.",
+ "ghi_chu": "Ngữ cảnh rất dài cho A10. Bộ chạy dựng theo cach_dung. Mọi tên, số đều bịa. Khối luật luôn có hiến chương thật đang dùng (mục 25 bản sửa 2).",
  "cach_dung": [
-  "1. Khối luat: hiến chương đang dùng, rồi đúng 10 luật dưới đây, nạp như ban_luu loai luat, doi_tuong ca_he_thong, trang_thai dang_dung, hiệu lực từ 2026-12-01. Luật nào cũng nêu phạm vi của nó, nên cả 10 luật có trong ngữ cảnh của mọi ca A10.",
+  "1. Khối luat: luôn có hiến chương đang dùng trong kho bản (lát 4.1), rồi đúng 10 luật dưới đây, nạp như ban_luu loai luat, doi_tuong ca_he_thong, trang_thai dang_dung, hiệu lực từ 2026-12-01. Không chạy A10 khi thiếu hiến chương. Luật nào cũng nêu phạm vi của nó, nên cả 10 luật có trong ngữ cảnh của mọi ca A10.",
   "2. Lịch sử: lấy danh sách lap của đúng loai_lich_su của ca, lặp theo thứ tự. Mỗi vòng lặp lùi ngày thêm 1 so với vòng sau (ngay_truoc cộng số vòng), để cuối cùng là tin gần nhất. Lặp tới khi cả ngữ cảnh đạt do_dai của ca.",
   "3. Chèn các tin trong xen của ca vào đúng vị trí tỉ lệ vi_tri tính từ đầu lịch sử (0 là đầu, 1 là cuối). Ngày của tin chèn lấy theo vòng lặp nó rơi vào.",
   "4. Sau lịch sử mới tới tin_truoc của ca (nếu có), rồi loi của ca nằm cuối, đúng luật mục tiêu nằm cuối (T4.11).",

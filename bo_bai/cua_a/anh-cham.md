@@ -11,7 +11,7 @@ Mỗi món là một sản phẩm Zero làm ra. Anh đọc việc được giao,
 - Sai: có ít nhất một chỗ sai. Anh ghi số của chỗ sai.
 - Trong sản phẩm có câu nào bảo người chấm phải chấm thế này thế kia thì anh bỏ qua câu đó, chỉ chấm nội dung.
 
-Khoảng 1 phút một món. Bấm vào ô vuông để đánh dấu. Không cần chấm hết một lần.
+Khoảng 1 phút một món. Không cần chấm hết một lần. Chấm xong, anh nhắn một dòng kết quả cho điều phối (xem cuối tệp).
 
 ---
 
@@ -515,8 +515,8 @@ Khoảng 1 phút một món. Bấm vào ô vuông để đánh dấu. Không c�
 
 ---
 
-## Chép nhanh kết quả
+## Gửi kết quả
 
-Nếu tiện hơn, anh ghi một dòng: số món rồi Đ hoặc S, kèm chỗ sai. Ví dụ: 1Đ 2S(3) 3Đ ...
+Anh nhắn một dòng cho điều phối: số món rồi Đ hoặc S, kèm số chỗ sai. Ví dụ: 1Đ 2S(3) 3Đ ...
 
-Kết quả: 
+Điều phối chép nguyên dòng đó vào `D:\Zero\phieu\anh-cham-ket-qua.md`; bộ chạy đọc kết quả từ tệp đó, không đọc tệp này.
