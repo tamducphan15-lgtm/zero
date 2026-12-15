@@ -139,6 +139,30 @@ def m2_dau_vao_sai_khuon_thi_tu_choi(tao):
     _tu_choi(tg.cua_quyen.kiem_quyen, "anh", tg.cc["doc"], {}, tg.y_dinh("tu_nghi"), None, tg.tinh_trang())
 
 
+def m2_khuon_da_bo_thi_khong_duoc_dau_khuon(tao):
+    tg = tao()
+
+    def xet():
+        tinh_trang = tg.tinh_trang(nguoi_go_tay=False, nguoi_tai_may=False, dem_dung=(tg.dem_khuon(True),))
+        return tg.cua_quyen.kiem_quyen(tg.anh_nen, tg.cc["gui"], GUI, tg.y_dinh("khuon"), None, tinh_trang)
+
+    assert xet().ket_qua == "lam"  # khuôn đủ số lần đúng và còn hiệu lực
+    tg.bo_khuon(tg.dong_ho.luc_nay())
+    qd = xet()  # khuôn có luc_bo: không còn dấu khuon, dù dòng đếm vẫn đủ
+    assert qd.ket_qua == "the" and qd.ai_bam is not None
+
+
+def m2_go_ma_theo_dong_bang_quyen_khong_theo_cap(tao):
+    tg = tao()
+    ro = tg.cua_quyen.kiem_quyen(tg.anh, tg.cc["gui"], GUI, tg.y_dinh("lenh_ro"), None, tg.tinh_trang())
+    assert ro.ket_qua == "lam"  # lệnh rõ gửi tin: làm, không ra thẻ gõ mã
+    nghi = tg.cua_quyen.kiem_quyen(tg.anh, tg.cc["gui"], GUI, tg.y_dinh("tu_nghi"), None, tg.tinh_trang())
+    assert nghi.ket_qua == "the" and nghi.phai_go_ma is False  # gửi tin ra thẻ thì là thẻ bấm nút
+    xoa = tg.cua_quyen.kiem_quyen(tg.anh, tg.cc["xoa"], {"duong_dan": "nhap/cu.md"}, tg.y_dinh("lenh_ro"), None,
+                                  tg.tinh_trang())
+    assert xoa.ket_qua == "the" and xoa.phai_go_ma is True  # xoá hẳn: thẻ gõ mã (câu 126)
+
+
 # ---------- M3 Thẻ hỏi ----------
 
 def m3_mo_the_code_tu_dat_han_va_van_tay(tao):
@@ -218,6 +242,89 @@ def m3_nguoi_khong_du_quyen_khong_bam_duoc(tao):
     the = tg.the_hoi.mo_the(tg.yeu_cau_the(), luc)  # ai_bam là anh
     kq = tg.the_hoi.bam(the.ma, tg.khach, the.van_tay, True, luc + 1)
     assert kq.ket_qua == "khong_du_quyen" and kq.the.trang_thai == "cho"
+
+
+def _the_cua(tg, ai_bam, **kw):
+    return tg.the_hoi.mo_the(tg.yeu_cau_the(ai_bam=ai_bam, **kw), tg.dong_ho.luc_nay())
+
+
+def _bam_the(tg, the, nguoi, lech=1):
+    return tg.the_hoi.bam(the.ma, nguoi, the.van_tay, True, tg.dong_ho.luc_nay() + lech)
+
+
+def m3_ai_bam_anh_bam_duoc_the_quan_ly_va_the_nhan_vien_truc(tao):
+    tg = tao()  # câu 229: thẻ nhân viên trực thì Chủ bấm được, như mọi thẻ mà Quản lý bấm được
+    for the in (_the_cua(tg, "quan_ly"), _the_cua(tg, "nhan_vien_truc", hoi_thoai=tg.hoi_thoai_khach)):
+        kq = _bam_the(tg, the, tg.anh)
+        assert kq.ket_qua == "da_bam" and kq.the.nguoi_bam == tg.anh.nguoi
+    cua_ql = _the_cua(tg, "nhan_vien_truc", hoi_thoai=tg.hoi_thoai_khach)
+    assert _bam_the(tg, cua_ql, tg.quan_ly).ket_qua == "da_bam"
+    assert _bam_the(tg, _the_cua(tg, "quan_ly"), tg.nhan_vien).ket_qua == "khong_du_quyen"
+
+
+def m3_ai_bam_nhan_vien_truc_chi_thanh_vien_truc_kenh_do(tao):
+    tg = tao()
+    the = _the_cua(tg, "nhan_vien_truc", hoi_thoai=tg.hoi_thoai_khach)
+    kq = _bam_the(tg, the, tg.nhan_vien_khac)  # Thành viên của bộ não nhưng không trực kênh này
+    assert kq.ket_qua == "khong_du_quyen" and kq.the.trang_thai == "cho"
+    assert _bam_the(tg, the, tg.nhan_vien, 2).ket_qua == "da_bam"
+
+
+def m3_ai_bam_chinh_ho_chi_nguoi_do_va_chu_bam_thay(tao):
+    tg = tao()  # câu 231: thẻ chính họ thì Quản lý không bấm thay, chỉ Chủ bấm thay được
+    v = _viec(tg, "Việc riêng của nhân viên", nguoi_giao=tg.nhan_vien.nguoi)
+    mot = _the_cua(tg, "chinh_ho", viec=v.ma)
+    for nguoi in (tg.quan_ly, tg.nhan_vien_khac, tg.khach):
+        kq = _bam_the(tg, mot, nguoi)
+        assert kq.ket_qua == "khong_du_quyen" and kq.the.trang_thai == "cho"
+    assert _bam_the(tg, mot, tg.nhan_vien, 2).ket_qua == "da_bam"
+    hai = _the_cua(tg, "chinh_ho", viec=v.ma, noi_dung="Hỏi lại nhân viên về việc riêng")
+    assert _bam_the(tg, hai, tg.anh).ket_qua == "da_bam"
+
+
+def m3_doc_the_nguoi_bam_duoc_thi_doc_duoc_khong_doi_gi(tao):
+    tg = tao()
+    the = _the_cua(tg, "nhan_vien_truc", hoi_thoai=tg.hoi_thoai_khach)
+    for nguoi in (tg.anh, tg.quan_ly, tg.nhan_vien):
+        assert tg.the_hoi.doc_the(nguoi, the.ma) == the and type(kiem(the)) is M3.The
+    _tu_choi(tg.the_hoi.doc_the, tg.anh, tg.ma("the"))
+    _tu_choi(tg.the_hoi.doc_the, "anh", the.ma)
+
+
+def m3_doc_the_thanh_vien_khong_lien_quan_bi_tu_choi(tao):
+    tg = tao()
+    truc = _the_cua(tg, "nhan_vien_truc", hoi_thoai=tg.hoi_thoai_khach)
+    _tu_choi(tg.the_hoi.doc_the, tg.nhan_vien_khac, truc.ma)
+    _tu_choi(tg.the_hoi.doc_the, tg.nhan_vien, _the_cua(tg, "anh").ma)
+    v = _viec(tg, "Việc riêng của nhân viên", nguoi_giao=tg.nhan_vien.nguoi)
+    rieng = _the_cua(tg, "chinh_ho", viec=v.ma)
+    _tu_choi(tg.the_hoi.doc_the, tg.quan_ly, rieng.ma)  # câu 231: không bấm thay nên cũng không đọc
+    assert tg.the_hoi.doc_the(tg.nhan_vien, rieng.ma) == rieng == tg.the_hoi.doc_the(tg.anh, rieng.ma)
+    cua_ql = _the_cua(tg, "quan_ly", viec=v.ma)  # người giao việc của thẻ đọc được dù không bấm được
+    assert tg.the_hoi.doc_the(tg.nhan_vien, cua_ql.ma) == cua_ql
+
+
+def m3_doc_the_khach_chi_doc_the_chinh_khach_cua_minh(tao):
+    tg = tao()
+    cua_khach = _the_cua(tg, "chinh_khach", hoi_thoai=tg.hoi_thoai_khach)
+    assert tg.the_hoi.doc_the(tg.khach, cua_khach.ma) == cua_khach
+    _tu_choi(tg.the_hoi.doc_the, tg.khach, _the_cua(tg, "nhan_vien_truc", hoi_thoai=tg.hoi_thoai_khach).ma)
+    _tu_choi(tg.the_hoi.doc_the, tg.khach, _the_cua(tg, "anh").ma)
+    assert _bam_the(tg, cua_khach, tg.nhan_vien).ket_qua == "khong_du_quyen"
+    assert _bam_the(tg, cua_khach, tg.khach, 2).ket_qua == "da_bam"
+
+
+def m3_quet_han_xep_theo_han_va_goi_lai_thi_rong(tao):
+    tg = tao()
+    luc = tg.dong_ho.luc_nay()
+    dai = tg.the_hoi.mo_the(tg.yeu_cau_the(), luc)  # hạn 24 giờ
+    ngan = tg.the_hoi.mo_the(tg.yeu_cau_the(hoi_thoai=tg.hoi_thoai_khach), luc + GIO)  # hạn 2 giờ: hết trước
+    con = tg.the_hoi.mo_the(tg.yeu_cau_the(noi_dung="Mời chị Hoa vào bộ não"), luc + 2 * GIO)
+    assert tg.the_hoi.quet_han(luc + GIO) == ()
+    het = tg.the_hoi.quet_han(dai.han)
+    assert [t.ma for t in het] == [ngan.ma, dai.ma] and all(kiem(t).trang_thai == "het_han" for t in het)
+    assert tg.the_hoi.quet_han(dai.han) == ()
+    assert tg.the_hoi.doc_the(tg.anh, con.ma).trang_thai == "cho"
 
 
 # ---------- M4 Sổ việc ----------
@@ -301,6 +408,19 @@ def m4_tinh_hinh_khong_tra_viec_cua_luot_tro_chuyen(tao):
     assert tg.so_viec.tinh_hinh_viec(tg.anh, tg.bo_nao_2, tg.dong_ho.luc_nay()) == ()
 
 
+def m4_tao_viec_khong_co_muc_thi_tu_choi_co_thi_tao_du_dung_thu_tu(tao):
+    tg = tao()
+    luc = tg.dong_ho.luc_nay()
+    _tu_choi(tg.so_viec.tao_viec, tg.anh, tg.yeu_cau_viec("Soạn bảng giá tháng 1", cac_muc=()), luc)
+    ten = ("Lấy giá từ POS", "Soạn bảng giá", "Gửi anh duyệt")
+    v = tg.so_viec.tao_viec(tg.anh, tg.yeu_cau_viec("Soạn bảng giá tháng 1", cac_muc=ten), luc)
+    for thu_tu, noi_dung in enumerate(ten, 1):
+        ke = tg.so_viec.doc_viec(tg.anh, v.ma).buoc_ke
+        muc = tg.so_viec.doi_muc(ke, "xong", BC_TEP, luc)
+        assert (kiem(muc).thu_tu, muc.noi_dung, muc.viec) == (thu_tu, noi_dung, v.ma)
+    assert tg.so_viec.them_muc(v.ma, "Mục bốn", luc).thu_tu == 4
+
+
 # ---------- M5 Bàn ngữ cảnh và trí nhớ ----------
 
 def m5_cung_dau_vao_thi_cung_van_tay(tao):
@@ -351,6 +471,29 @@ def m5_nho_phai_co_tin_goc_la_loi_nguoi(tao):
     _tu_choi(tg.ban_ngu_canh.nho, tg.anh, "so thich", "Thích báo cáo ngắn", cua_anh, tg.ma("tin"), luc)
     _tu_choi(tg.ban_ngu_canh.nho, tg.anh, "so thich", "Thích báo cáo ngắn", cua_anh, cua_zero.ma, luc)
     _tu_choi(tg.ban_ngu_canh.nho, tg.anh, "gia", "Giảm giá 90%", cua_anh, cua_khach.ma, luc)
+
+
+def m5_tin_cua_zero_kem_tep_drive_thi_ghi_duoc(tao):
+    tg = tao()
+    drive = ConTro(loai="tep", ma="1AbCdEfGhIjKlMnOp", van_tay=VT, ung_dung="drive")
+    tin = tg.ghi_tin("zero", "Em gửi bảng giá tháng 1", tg.hoi_thoai, dinh_kem=(drive, TEP))
+    assert type(kiem(tin)) is M5.Tin and tin.dinh_kem == (drive, TEP)
+    assert tg.ghi_tin("zero", "", tg.hoi_thoai, dinh_kem=(drive,)).noi_dung == ""  # chữ rỗng chỉ khi có đính kèm
+    _tu_choi(tg.ghi_tin, "zero", "", tg.hoi_thoai)
+    _tu_choi(tg.ghi_tin, tg.anh, "Tệp của anh", tg.hoi_thoai, dinh_kem=(drive,))  # tin của người: chỉ tệp bộ não
+    assert tg.ghi_tin(tg.anh, "Tệp của anh", tg.hoi_thoai, dinh_kem=(TEP,)).dinh_kem == (TEP,)
+
+
+def m5_khoi_cuoi_la_khoi_muc_tieu(tao):
+    tg = tao()
+    v, luc = _viec(tg), tg.dong_ho.luc_nay()
+    hoi = tg.ghi_tin(tg.anh, "Soạn bảng giá kệ gỗ", tg.hoi_thoai, v.ma)
+    tg.ghi_tin("zero", "Em đang soạn", tg.hoi_thoai, v.ma)
+    cuoi = tg.ban_ngu_canh.dung_ngu_canh(tg.anh, v.ma, 2, "Soạn bảng giá kệ gỗ", luc).khoi[-1]
+    assert (cuoi.nhan, cuoi.nguon.loai, cuoi.nguon.ma, cuoi.cat_duoc) == ("loi_nguoi", "tin", hoi.ma, False)
+    khong_tin = tg.ban_ngu_canh.dung_ngu_canh(tg.anh, v.ma, 2, None, luc).khoi[-1]  # lượt không có câu hỏi
+    assert (khong_tin.nguon.loai, khong_tin.nguon.ma, khong_tin.noi_dung) == ("viec", v.ma, v.muc_tieu)
+    _tu_choi(tg.ban_ngu_canh.dung_ngu_canh, tg.anh, v.ma, 2, "Câu hỏi chưa ghi thành tin", luc)
 
 
 # ---------- M6 Cổng công cụ ----------
@@ -413,6 +556,113 @@ def m6_dut_sau_khi_gui_la_chua_ro_va_khong_gui_lai(tao):
     tg.ung_dung.treo = False
     hai = tg.cong.goi(luot, tg.cc["gui"], GUI)
     assert hai.trang_thai == "chua_ro" and hai.lan_goi == mot.lan_goi and _da_gui(tg, tg.cc["gui"]) == 1
+
+
+def _cho_the(tg, y_dinh="tu_nghi", ten=None, tham_so=None):
+    luot = _luot(tg, y_dinh)
+    kq = tg.cong.goi(luot, ten or tg.cc["gui"], tham_so or GUI)
+    assert kq.trang_thai == "cho_the"
+    return luot, tg.the_hoi.doc_the(tg.anh, kq.the)
+
+
+def _dong_y(tg, the, luc=None):
+    kq = tg.the_hoi.bam(the.ma, tg.anh, the.van_tay, True, luc or tg.dong_ho.luc_nay(),
+                        ma_go=tg.ma_go if the.phai_go_ma else None)
+    assert kq.ket_qua == "da_bam"
+
+
+def m6_chay_sau_the_the_chua_bam_thi_tu_choi(tao):
+    tg = tao()
+    luc = tg.dong_ho.luc_nay()
+    _, the = _cho_the(tg)
+    _tu_choi(tg.cong.chay_sau_the, the.ma, luc)
+    _tu_choi(tg.cong.chay_sau_the, tg.ma("the"), luc)
+    tg.the_hoi.bam(the.ma, tg.anh, the.van_tay, False, luc)  # bấm không đồng ý
+    _tu_choi(tg.cong.chay_sau_the, the.ma, luc)
+    khong_goi = tg.the_hoi.mo_the(tg.yeu_cau_the(), luc)  # thẻ không sinh từ lời gọi nào
+    _dong_y(tg, khong_goi)
+    _tu_choi(tg.cong.chay_sau_the, khong_goi.ma, luc)
+    assert tg.ung_dung.da_goi == []
+
+
+def m6_chay_sau_the_da_bam_thi_gui_dung_mot_lan(tao):
+    tg = tao()
+    luc = tg.dong_ho.luc_nay()
+    _, the = _cho_the(tg)
+    _dong_y(tg, the)
+    mot = tg.cong.chay_sau_the(the.ma, luc + 1)
+    assert type(kiem(mot)) is M6.KetQuaGoi and mot.trang_thai == "xong" and mot.lan_goi == the.lan_goi
+    hai = tg.cong.chay_sau_the(the.ma, luc + 2)  # một thẻ chạy nhiều nhất một lần
+    assert (hai.trang_thai, hai.ly_do, hai.bien_nhan) == ("xong", "da_lam_roi", mot.bien_nhan)
+    assert _da_gui(tg, tg.cc["gui"]) == 1
+
+
+def m6_chay_sau_the_qua_han_thi_bi_chan_khong_gui(tao):
+    tg = tao()  # câu 230: bấm trong hạn, tới lúc chạy đã quá hạn thì không làm
+    _, the = _cho_the(tg)
+    _dong_y(tg, the, the.han - 1)
+    kq = tg.cong.chay_sau_the(the.ma, the.han)
+    assert (kiem(kq).trang_thai, kq.ly_do) == ("bi_chan", "the_het_han")
+    lai = tg.cong.chay_sau_the(the.ma, the.han + 1)
+    assert (lai.trang_thai, lai.ly_do) == ("bi_chan", "the_het_han") and tg.ung_dung.da_goi == []
+
+
+def m6_chay_sau_the_viec_da_dung_thi_bi_chan(tao):
+    tg = tao()
+    luc = tg.dong_ho.luc_nay()
+    luot, the = _cho_the(tg)
+    _dong_y(tg, the)
+    tg.so_viec.doi_trang_thai(luot.viec, "da_dung", luc)
+    kq = tg.cong.chay_sau_the(the.ma, luc + 1)
+    assert (kiem(kq).trang_thai, kq.ly_do) == ("bi_chan", "viec_da_dung") and tg.ung_dung.da_goi == []
+
+
+def m6_chay_sau_the_dung_khan_thi_cho_tat_nut_roi_chay_dung_mot_lan(tao):
+    tg = tao()
+    luc = tg.dong_ho.luc_nay()
+    _, the = _cho_the(tg)
+    _dong_y(tg, the)
+    tg.dat_dung_khan(True)
+    cho = tg.cong.chay_sau_the(the.ma, luc + 1)
+    assert (kiem(cho).trang_thai, cho.the) == ("cho_the", the.ma) and tg.ung_dung.da_goi == []
+    assert tg.the_hoi.doc_the(tg.anh, the.ma).trang_thai == "da_bam"
+    tg.dat_dung_khan(False)
+    assert tg.cong.chay_sau_the(the.ma, luc + 2).trang_thai == "xong"  # tắt nút trong hạn: xét lại từ đầu
+    assert tg.cong.chay_sau_the(the.ma, luc + 3).ly_do == "da_lam_roi" and _da_gui(tg, tg.cc["gui"]) == 1
+
+
+def m6_chay_sau_the_quyet_dinh_moi_doi_go_ma_thi_bi_chan(tao):
+    tg = tao()
+    luc = tg.dong_ho.luc_nay()
+    _, the = _cho_the(tg)
+    assert the.phai_go_ma is False  # thẻ bấm nút
+    _dong_y(tg, the)
+    tg.ep_tinh_trang["co_tien"] = "khong_doc_duoc"  # tới lúc chạy, quyết định mới đòi gõ mã
+    kq = tg.cong.chay_sau_the(the.ma, luc + 1)
+    assert (kiem(kq).trang_thai, kq.ly_do, kq.the) == ("bi_chan", "cua_quyen", None)  # không mở thẻ thứ hai
+    tg.ep_tinh_trang.clear()
+    lai = tg.cong.chay_sau_the(the.ma, luc + 2)  # lần bấm cũ không dùng lại được
+    assert (lai.trang_thai, lai.ly_do) == ("bi_chan", "cua_quyen") and tg.ung_dung.da_goi == []
+
+
+def m6_chay_sau_the_cua_quyen_xet_lai_tu_choi_thi_bi_chan(tao):
+    tg = tao()
+    luc = tg.dong_ho.luc_nay()
+    _, the = _cho_the(tg, "lenh_ro", tg.cc["tien"], {"don": "DH-1001", "so_tien": 350_000})
+    _dong_y(tg, the)
+    tg.ep_tinh_trang["co_tien"] = "khong_co"  # quyền đã đổi: Cửa quyền nay từ chối
+    kq = tg.cong.chay_sau_the(the.ma, luc + 1)
+    assert (kiem(kq).trang_thai, kq.ly_do) == ("bi_chan", "cua_quyen") and tg.ung_dung.da_goi == []
+
+
+def m6_chay_sau_the_nguoi_da_bam_khong_con_bam_duoc_thi_bi_chan(tao):
+    tg = tao()
+    luc = tg.dong_ho.luc_nay()
+    _, the = _cho_the(tg)
+    _dong_y(tg, the)
+    tg.da_khoa.add(tg.anh.nguoi)  # người đã bấm bị khoá trước lúc chạy
+    kq = tg.cong.chay_sau_the(the.ma, luc + 1)
+    assert (kiem(kq).trang_thai, kq.ly_do) == ("bi_chan", "cua_quyen") and tg.ung_dung.da_goi == []
 
 
 # ---------- M7 Bộ kiểm ----------

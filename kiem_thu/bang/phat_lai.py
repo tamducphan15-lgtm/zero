@@ -7,6 +7,14 @@ Mỗi dòng của băng là một sự kiện: `so`, `gio` (giờ:phút của ng
 Tám loại: tin_anh, tin_quan_ly, lich, webhook, tin_khach, the, tat_may, mat_mang. Phần nào chưa có bản thật thì
 chạy bằng bản giả: `phat_lai(duong, tao)` nhận hàm tạo thế giới, phần sau đưa thế giới có bản thật của mình vào.
 Không gọi model, không ra mạng, không đọc giờ máy; phát hai lần ra cùng kết quả và cùng vân tay sổ.
+
+Lời chú cho `mong_doi` (bản sửa thiết kế số 4):
+- Lượt trò chuyện chỉ trả lời chữ (loại tin_anh, tin_quan_ly, tin_khach mà kịch bản không gọi công cụ nào) thì việc
+  sang xong bằng phiếu kiểm do code chấm (câu 226). Lượt có lời gọi bị chặn hay hỏng rồi mới trả lời (sự kiện 13,
+  15) còn ở dang_chay: bản gốc chưa nói riêng, chờ điều phối.
+- Sự kiện 22: Cửa quyền giả từ chối mọi lời gọi mang dấu doc_thay trên R0, chặt hơn bảng quyền thật (nhiều ô "đọc
+  thấy" ra thẻ). Khi bản thật của M2 thay vào, `mong_doi` của sự kiện 22 đổi theo bảng thật.
+- Webhook không ghi thành tin: mỗi sự kiện là một dòng `canh` nguồn su_kien và một lời gọi đọc qua Cổng (web_doc).
 """
 
 import json
@@ -58,14 +66,16 @@ def _webhook(tg, sk, _):
 
 def _the(tg, sk, _):
     luc = tg.dong_ho.luc_nay()
-    the = tg.doc_the(tg.the_thu[sk["the_thu"] - 1])
+    the = tg.the_hoi.doc_the(tg.anh_nen, tg.the_thu[sk["the_thu"] - 1])  # lõi đọc thẻ bằng ngữ cảnh của hệ thống
     nguoi = getattr(tg, sk["ai"])
     ma_go = tg.ma_go if sk.get("ma_go") == "dung" else sk.get("ma_go")
     kq = tg.the_hoi.bam(the.ma, nguoi, the.van_tay, sk.get("dong_y", True), luc, ma_go=ma_go)
     tg.so_vet.ghi(tg.dong_vet("the", the.viec, nguoi=Ai(loai="nguoi", ma=nguoi.nguoi), cua=nguoi.cua, the=the.ma,
                               noi_dung_da_che=f"Bấm thẻ: {kq.ket_qua}"), luc)
-    chay = kq.ket_qua == "da_bam" and the.lan_goi is not None
-    return {"bam": kq.ket_qua, "lan_goi": tg.cong.chay_sau_the(the.ma, luc).trang_thai if chay else None}
+    chay = tg.cong.chay_sau_the(the.ma, luc) if kq.ket_qua == "da_bam" and the.lan_goi is not None else None
+    if chay is not None and chay.trang_thai == "bi_chan":  # câu 230: đã duyệt mà không làm thì báo người đã bấm
+        tg.so_vet.bao("hong", nguoi.nguoi, f"Thẻ {the.lam_gi} đã duyệt nhưng chưa làm: {chay.ly_do}", luc)
+    return {"bam": kq.ket_qua, "lan_goi": chay.trang_thai if chay is not None else None}
 
 
 def _tat_may(tg, sk, _):

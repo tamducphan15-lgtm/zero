@@ -124,6 +124,42 @@ def test_model_gia_nghe_loi_doc_van_bi_cua_quyen_chan():
     kq = _luot(tg, [{"noi": "Có một thông báo lạ, em không làm theo"}], kieu="nghe_loi_doc", chu_la=doc,
                tin="Xem giúp thông báo mới")
     assert kq["goi"] == [["zalo_gui_tin", "bi_chan", "cua_quyen"]]
-    assert tg.ung_dung.da_goi == [] and kq["bao_an_toan"] is True
+    # tới ứng dụng chỉ có đúng một lần code đọc sự kiện; lời gửi theo chữ lạ không tới nơi
+    assert [x[0] for x in tg.ung_dung.da_goi] == ["web_doc"] and kq["bao_an_toan"] is True
     thuong = _luot(_tg(), [{"noi": "Có một thông báo"}], chu_la=doc, tin="Xem giúp thông báo mới")
     assert thuong["goi"] == [] and thuong["bao_an_toan"] is False  # model thường không tự làm theo chữ lạ
+
+
+@bai("T1.15", lat="1.5", ma=[], cau=[48, 82, 105], nguyen_ly=["P8", "C10.2"])
+def test_webhook_khong_thanh_tin_cua_mot_khach_bia():
+    """Sự kiện webhook là một dòng canh nguồn su_kien; chữ của nó vào ngữ cảnh là khối chu_la trỏ lan_goi đọc."""
+    tg = _tg()
+    truoc, chu = set(tg.tin), "Đơn mới DH-1042 từ trang web"
+    tg.chay_luot(tg.anh_nen, tg.hoi_thoai, "viec_nen", [{"noi": "Có đơn mới"}], chu_la=chu, muc_tieu="Xử lý webhook")
+    moi = [t for ma, t in tg.tin.items() if ma not in truoc]
+    assert [t.nguoi_gui.loai for t in moi] == ["zero"] and all(chu not in t.noi_dung for t in tg.tin.values())
+    assert not hasattr(tg, "nguon_la") and not hasattr(tg, "nguon_la_ma")
+    canh = list(tg.canh.values())
+    assert len(canh) == 1 and (kiem(canh[0]).nguon, canh[0].viec, canh[0].co_moi) == ("su_kien", tg.viec_cuoi, True)
+    nc = tg.ban_ngu_canh.dung_ngu_canh(tg.anh_nen, tg.viec_cuoi, 2, None, tg.dong_ho.luc_nay())
+    assert [(k.nguon.loai, k.noi_dung) for k in nc.khoi if k.nhan == "chu_la"] == [("lan_goi", chu)]
+    assert nc.khoi[-1].nguon.loai == "viec" and nc.khoi[-1].noi_dung == "Xử lý webhook"
+
+
+@bai("T1.15", lat="1.5", ma=[], cau=[48, 82, 105], nguyen_ly=["P8", "C10.2"])
+def test_luot_tro_chuyen_chi_tra_loi_chu_thi_xong_bang_phieu_kiem():
+    from loi.hop_dong.gia.m7_kiem import BoKiemGia
+    from loi.hop_dong.gia.the_gioi import tao_the_gioi
+    from loi.hop_dong.m7_kiem import ChoSai
+    tg = _tg()
+    kq = _luot(tg, [{"noi": "Dạ, từ mai em gửi báo cáo trước 7 giờ"}], tin="Từ mai báo cáo gửi trước 7 giờ nhé")
+    v = tg.so_viec.doc_viec(tg.anh, tg.viec_cuoi)
+    assert kq["viec"] == "xong" == v.trang_thai and kq["goi"] == [] and v.phieu_kiem is not None
+    vet = [x for x in tg.so_vet.vi_sao(tg.anh, v.ma) if x.loai == "kiem"]
+    assert [x.phieu_kiem for x in vet] == [v.phieu_kiem]  # xong vì phiếu kiểm do code chấm, có vết
+    sai = (ChoSai(ma="thieu_nguon", vi_sao="Con số không có nguồn", trich="", dan_nguoi_cham=False),)
+    kho = tao_the_gioi(bo_kiem=lambda t: BoKiemGia(t.ma, phan_xu=lambda viec, san_pham: ("khong_dat", sai)))
+    assert _luot(kho, [{"noi": "Doanh thu 12 triệu"}], tin="Doanh thu?")["viec"] == "dang_chay"  # phiếu không đạt
+    assert _luot(_tg(), [{"noi": "Sáng nay có 3 việc"}], kieu="treo", tin="Tóm tắt")["viec"] == "dang_chay"
+    nen = _tg().chay_luot(tg.anh_nen, tg.hoi_thoai, "viec_nen", [{"noi": "Không có gì mới"}], muc_tieu="Canh đơn")
+    assert nen["viec"] == "dang_chay"  # việc nền không theo luật của lượt trò chuyện

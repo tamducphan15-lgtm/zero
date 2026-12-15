@@ -58,6 +58,38 @@ def test_moi_ban_gia_khong_qua_60_dong(co_che):
 
 
 @bai("T1.15", lat="1.5", ma=[], cau=[48, 82, 105], nguyen_ly=["P8", "C10.2"])
+def test_ho_so_cua_the_gioi_gia_lay_cap_va_ket_noi_tu_hang_cua_m6():
+    from loi.hop_dong.gia.the_gioi import HO_SO
+    from loi.hop_dong.m2_quyen import DONG_BANG
+    from loi.hop_dong.m6_cong_cu import HANH_DONG_CUA_CONG_CU, HAT_GIONG_CONG_CU
+    for ten, (cap, dong, ket_noi, _) in HO_SO.items():
+        ket_noi_that, cap_that = HAT_GIONG_CONG_CU[ten]
+        assert (cap, ket_noi) == (cap_that, ket_noi_that or "zero"), ten
+        assert dong in DONG_BANG and ten in HANH_DONG_CUA_CONG_CU
+    assert HO_SO["zalo_gui_tin"][0] == HO_SO["gmail_gui"][0] == "R3"
+    assert {HO_SO[t][2] for t in ("tep_doc", "tep_ghi", "tep_xoa_han")} == {"tep"}
+
+
+CAU_229_231 = sorted(ca.__name__ for ca in BO_BAI["M3"] if "_ai_bam_" in ca.__name__ or "_doc_the_" in ca.__name__)
+CAU_230 = sorted(ca.__name__ for ca in BO_BAI["M6"] if "_chay_sau_the_" in ca.__name__)
+THEO_TEN = {ca.__name__: ca for cac_ca in BO_BAI.values() for ca in cac_ca}
+
+
+@pytest.mark.parametrize("ten", CAU_229_231)
+@bai("T1.15", lat="1.5", ma=[], cau=[48, 82, 105, 229, 231], nguyen_ly=["P8", "C10.2"])
+def test_ban_gia_ai_bam_ai_doc_the_theo_cau_229_231(ten):
+    assert len(CAU_229_231) >= 6
+    THEO_TEN[ten](_the_gioi)
+
+
+@pytest.mark.parametrize("ten", CAU_230)
+@bai("T1.15", lat="1.5", ma=[], cau=[48, 82, 105, 230], nguyen_ly=["P8", "C10.2"])
+def test_ban_gia_chay_sau_the_theo_cau_230(ten):
+    assert len(CAU_230) >= 6
+    THEO_TEN[ten](_the_gioi)
+
+
+@bai("T1.15", lat="1.5", ma=[], cau=[48, 82, 105], nguyen_ly=["P8", "C10.2"])
 def test_thay_mot_co_che_bang_ban_khac_thi_bo_bai_van_chay_duoc():
     """Đường mà phần sau dùng: thay một cơ chế bằng bản của mình, bảy cơ chế kia vẫn là bản giả."""
     from loi.hop_dong.gia.m8_vet import SoVetGia
