@@ -59,7 +59,7 @@ Không. Riêng bước 9 cần anh đăng nhập sẵn Claude Code trên máy, k
 
 > 1. **Việc gốc Zero phải làm thật tốt trước tiên** (20:46 13/12): "Claude code của riêng Tâm, làm được tất cả mọi thứ".
 
-> 8. [Đã sửa hoặc làm rõ ở câu 84, 197] **Nghĩa của mức Toàn quyền với việc khó rút lại** (13/12): người ra lệnh rõ (làm gì, với ai) thì làm luôn, lời đó là duyệt. Zero tự nghĩ ra hoặc đọc thấy trong tệp, web thì vẫn phải hỏi.
+> 8. [Đã sửa hoặc làm rõ ở câu 84, 197, 208] **Nghĩa của mức Toàn quyền với việc khó rút lại** (13/12): người ra lệnh rõ (làm gì, với ai) thì làm luôn, lời đó là duyệt. Zero tự nghĩ ra hoặc đọc thấy trong tệp, web thì vẫn phải hỏi.
 
 > 32. **Nhóm 28, việc trên máy của anh** (14/12, chọn cả 4, chỉ riêng anh): viết code và đẩy GitHub; chạy lệnh, dọn máy; dùng trình duyệt thay anh (không tự nhập mật khẩu, thẻ); điều khiển ứng dụng trên máy.
 
@@ -69,7 +69,13 @@ Không. Riêng bước 9 cần anh đăng nhập sẵn Claude Code trên máy, k
 
 > 90. **Chống xa rời kế hoạch** (14/12, 15:52, lời anh): "nhớ là phải có bước tách section con để không bị mất context do compact và càng ngày càng xa rời kế hoạch đề ra ban đầu và nguyên lý Agent Harness 1.0 cũng như các câu hỏi đã phỏng vấn nhu cầu của tôi nhé"
 
-> 197. Anh ra lệnh gửi mà Zero phải viết lại câu: chỉ đổi cách nói (chào, xưng hô, dấu câu) thì gửi luôn; thêm bất kỳ ý, số, giờ, lời hứa nào người nói không nói thì cho xem trước. (Làm rõ câu 8.)
+> 197. [Đã sửa hoặc làm rõ ở câu 215] Anh ra lệnh gửi mà Zero phải viết lại câu: chỉ đổi cách nói (chào, xưng hô, dấu câu) thì gửi luôn; thêm bất kỳ ý, số, giờ, lời hứa nào người nói không nói thì cho xem trước. (Làm rõ câu 8.)
+
+> 208. [Đã sửa hoặc làm rõ ở câu 216] Lời trong chat trái luật đã lưu (ví dụ luật "không giảm quá 10%", anh nói "giảm 15% cho chị Lan"): Zero mở thẻ sửa luật in nguyên văn luật cũ, hỏi đổi luật luôn hay chỉ ngoại lệ lần này; anh bấm. Lời trong chat không tự đè luật. (Mục 9.)
+
+> 215. Thêm tên người nhận (đúng người người dặn đã nêu) vào lời gọi là chỉ đổi cách nói, gửi luôn; tên người khác là thêm ý, hiện thẻ. (Làm rõ câu 197.)
+
+> 216. Người không đặt luật mà nói trái luật đã lưu (ví dụ Thành viên đòi giảm 15% khi luật Quản lý đặt là 10%): Zero từ chối, nói rõ luật; người đó được nút xin Quản lý duyệt ngoại lệ. Chỉ người đặt luật, Quản lý hoặc anh mới được thẻ sửa luật. (Làm rõ câu 208.)
 
 ## 7. Đoạn Nguyên lý áp dụng
 

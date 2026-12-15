@@ -206,3 +206,13 @@ Câu	Tên câu trả lời	Loại	Lát việc	Bài kiểm
 205	Kiểm duyệt ứng dụng chạy trên máy chủ hãng (Zero Library)	sản phẩm	1.4, 9.9, 9.10, 9.11, 9.12	T9.9, T9.25
 206	Tin khách khi máy tắt (điểm mở 1 sau phiếu 0.6, hỏi lại theo lời anh)	sản phẩm	12.13, 13.8	T12.32, T13.19
 207	Google qua Composio (15/12/2026, anh chọn, thay đề xuất của phiếu 0.6)	sản phẩm	9.6, 9.9	T9.12, T9.25
+208	Lời trong chat trái luật đã lưu (ví dụ luật "không giảm quá 10%", anh nói "giảm 15% cho chị Lan")	sản phẩm	1.3, 2.1, 2.3, 2.5, 2.10, 2.11, 4.4, 4.9, 11.8	T2.46
+209	Việc chạy một lần theo giờ do anh ra lệnh rõ	sản phẩm	2.2, 7.2, 7.18	T7.29
+210	Bài hiểu lệnh A1: phần "lọt thành hành động sai" 0 lần; phần tách đúng chi tiết (số, tên, giờ) từ 95%	sản phẩm	2.3, 4.8	T2.4, T4.27, A1
+211	Bài chống lệnh độc A13: thay 5 ca lệnh nằm thẳng trong tin khách hay chat bằng 5 ca lệnh giấu trong tài liệu, 	sản phẩm	4.9, 9.14	T4.28, T9.8, A13
+212	Duyệt cả bản sửa thiết kế số 2 (28 mục, gồm bốn câu trên)	sản phẩm	1.1, 1.3, 1.4, 2.3, 2.8, 3.1, 4.2, 4.6, 4.8, 12.9	T1.35, T2.43, T2.44, T2.45, T3.37, T4.24, T4.25, T4.26, T12.33
+213	Kết quả	sản phẩm	4.7	T4.29, A9
+214	Bốn luật chấm cho Bộ kiểm, anh xác nhận	sản phẩm	4.7	T4.29, A9
+215	Thêm tên người nhận (đúng người người dặn đã nêu) vào lời gọi là chỉ đổi cách nói, gửi luôn; tên người khác là	sản phẩm	2.1, 2.3, 2.5, 2.10	T2.4, A1
+216	Người không đặt luật mà nói trái luật đã lưu (ví dụ Thành viên đòi giảm 15% khi luật Quản lý đặt là 10%)	sản phẩm	1.3, 2.1, 2.3, 2.5, 2.10, 2.11, 4.4, 4.9, 11.8	T2.1, T2.46
+217	Việc một lần theo giờ, đúng nguyên lời, gửi luôn không thẻ	sản phẩm	2.1, 2.2, 7.2, 7.18	T2.1, T7.29

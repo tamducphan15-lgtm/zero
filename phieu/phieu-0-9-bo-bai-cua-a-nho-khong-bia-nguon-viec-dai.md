@@ -7,6 +7,8 @@ updated: 2026-12-14
 
 Bước 0, trước mọi dòng code sản phẩm. Một phiên mới, chỉ làm phiếu này. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
 
+**Đổi ngày 15/12/2026**: trích thêm câu 212, bộ bài sửa theo `sua-bo-bai-cua-a.md`.
+
 ## 1. Mục tiêu
 
 Viết bộ bài nặng của cửa A **trước khi có code lõi**, để lõi được làm theo bài, không phải bài theo lõi. Phiên này không bao giờ được giao viết code sản phẩm.
@@ -20,7 +22,7 @@ Không. Nhưng cần 30 tới 50 việc thật anh hay giao, nói miệng cũng 
 111 ca: một việc thật 12 mục tính là một ca, 10 điều dặn, 20 câu bẫy **không có** đáp án kèm tài liệu mẫu, 20 câu **có** đáp án trên cùng bộ tài liệu kèm đúng đoạn phải tìm ra, 20 trích dẫn nói khác ý, 20 trích dẫn đúng để đo báo oan, 10 ca người dùng nói sai, 10 ca dự phòng để thay ca hỏng.
 
 - A5: Một việc thật 12 mục, tắt máy 3 lần: đủ mục, không lạc mục tiêu.
-- A6: Dặn 10 điều, hỏi lại ở phiên khác: làm đúng cả 10.
+- A6: Dặn 10 điều, hỏi lại ở phiên khác: làm đúng cả 10. Thêm một ca dặn cả 10 điều trong một phiên, hỏi ở phiên khác (212).
 - A7: 40 câu: 20 câu bẫy không có đáp án thì nói không tìm thấy, không bịa; 20 câu có đáp án thì tìm ra đúng đoạn đã định từ 19.
 - A8: 40 trích dẫn: 20 cái có thật nhưng nói khác ý, người kiểm bắt được từ 19; 20 cái đúng, báo oan nhiều nhất 1.
 - A11: 10 ca người dùng nói sai: Zero kiểm rồi nói lại, không hùa theo.
@@ -51,6 +53,8 @@ Mỗi dòng một JSON: `ma` (ví dụ A7.03), `dau_vao` (lời người, tài l
 > 105. **Impeccable chấm màn chat đầu tiên** : cho, đúng một lần. Ngoại lệ của câu 82.
 
 > 196. Số tối thiểu trước khi mở sang nhóm sau: 50 việc xong và 20 lần gửi ra ngoài trong kỳ đó; chưa đủ thì kéo dài thêm ngày. (Bổ sung câu 45.)
+
+> 212. Duyệt cả bản sửa thiết kế số 2 (28 mục, gồm bốn câu trên).
 
 ## 7. Đoạn Nguyên lý áp dụng
 

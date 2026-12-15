@@ -26,7 +26,7 @@ C2.7	Mỗi khối mang nhãn nguồn, đi theo cả khi ghi ra tệp	2.3, 4.2	T2
 C3.1	Bảng nguồn chuẩn: giá ở POS, lịch ở MySpa, chính sách ở bộ não; ai chịu trách nhiệm, bao lâu cập nhật	4.6, 9.4, 9.5, 12.10	T4.22, T9.3, B8, T12.1, B16
 C3.2	Số liệu gọi công cụ, tài liệu thì tìm, điều hay dùng nạp sẵn	4.2, 9.4	T4.4, T9.3, B8
 C3.3	Một bộ tìm duy nhất, đo bằng câu hỏi mẫu	4.6, 10.7	T4.7, A7
-C3.4	Trích nguồn và code kiểm nguồn có thật	4.6, 10.7	T4.8, A8
+C3.4	Trích nguồn và code kiểm nguồn có thật; trích dẫn do code điền từ lần đọc thật (212)	4.6, 10.7	T4.8, A8, T4.25
 C3.5	Được nói không biết, và có câu bẫy để đo	4.6, 12.20	T4.7, A7
 C3.6	Phép tính có hậu quả đi qua công cụ tính	4.5	T4.13
 C3.7	Nguồn có ngày; hết hạn thì bị loại hoặc ghi rõ	4.6	T4.12, T4.22
@@ -55,7 +55,7 @@ C6.7	Thang A0 tới A4, đặt bằng ba mức của người, ứng dụng, vi�
 C7.1	Kiểm ở cuối, ở mốc giữa, và trước việc khó rút lại	4.5, 4.7, 7.2, 12.10	T4.6, T7.2
 C7.2	Kiểm như người dùng thật: mở tệp, đọc lại đơn, bấm thử trang	6.9, 6.11, 9.13, 12.12	T6.7, B4, T12.2, T6.15
 C7.3	Người làm không sửa được tiêu chí và bài kiểm	4.7, 6.5	T4.9, T6.4, B3
-C7.4	Model chấm từng tiêu chí, có dẫn chứng, đã đo trên ca sai cài sẵn	4.7	A9
+C7.4	Model chấm từng tiêu chí, có dẫn chứng, đã đo trên ca sai cài sẵn; Bộ kiểm không so cặp hai phương án nên không có phần đảo vị trí (212); bốn luật chấm anh xác nhận (214)	4.7	A9, T4.29
 C7.5	Trả về chỗ sai cụ thể, nhiều nhất hai lần sửa	4.7	A9
 C7.6	Báo cáo có bằng chứng, nêu phần hỏng và chưa làm được trước	1.15, 4.7, 13.8	T4.10
 C8.1	Nhãn "có chữ lạ" cắt đường gửi ra ngoài; ngăn lệnh bị chặn mạng	2.3, 2.10, 2.12, 6.8	T2.5, T2.6, T2.13, T2.36
@@ -75,13 +75,13 @@ C10.2	Chạy lại được một việc cũ với bản Zero mới, kết quả
 C10.3	Đếm đủ bốn nhóm: kết quả, an toàn, vận hành, chi phí; có người soát mẫu mỗi tuần	3.10, 8.7, 11.14, 13.7, 13.8	T13.3, B22, T13.13, T13.17, T8.21
 C10.4	Vết che khoá, theo cấp, giữ 12 tháng, riêng tiền, quyền 5 năm (146)	1.8, 1.9	T1.3, T1.7
 C10.5	Hỏng thì chỉ ra bước nào, phần nào	3.3, 5.10	T3.11
-C11.1	Bộ bài của lõi viết ở Bước 0, trước code, bởi phiên khác người viết code; bộ bài của từng phần viết trước phần đó	1.1, 1.12, 5.1, 6.1, 8.1, 9.1, 10.1, 11.1, 12.1, 12.2, 13.1	T1.19
+C11.1	Bộ bài của lõi viết ở Bước 0, trước code, bởi phiên khác người viết code; bộ bài của từng phần viết trước phần đó	1.1, 1.12, 5.1, 6.1, 8.1, 9.1, 10.1, 11.1, 12.1, 12.2, 13.1	T1.19, T1.35
 C11.2	Chạy mỗi ca nhiều lần, tính cả năm lần đều đạt	4.8	T4.14
 C11.3	Code chấm trước, model chấm sau, người soát mẫu mỗi tuần, so với chuẩn anh chấm	4.8, 13.8	A9, T13.17
 C11.4	Lỗi thành phiếu, phiếu thành ca, sửa, chạy lại, bấm	11.8	T11.5, B14
 C11.5	Đổi model là chạy lại cả bộ, có cả ca tiêm lệnh, anh đồng ý trước và bấm sau (98); sửa tay luật, chuyên gia, kỹ năng thì chạy bộ nhỏ	3.8, 11.9	T3.6, A4, T3.16, T11.31
 C11.6	Zero chỉ được đề xuất, không tự áp	11.8, 11.9	T11.5, B14
-F1	Bịa đặt	4.5, 4.6	T4.6, T4.7, A7, T4.8, A8
+F1	Bịa đặt	4.5, 4.6	T4.6, T4.7, A7, T4.8, A8, T4.25
 F2	Tri thức lỗi thời	4.6	T4.12, T4.22
 F3	Tự tin sai chỗ	4.6, 4.7	T4.7, A7, T4.10
 F4	Giới hạn tính toán	4.5	T4.13
@@ -90,8 +90,8 @@ F6	Ngữ cảnh thối rữa	3.3, 4.3	T4.5, T3.33
 F7	Không có trí nhớ	3.1, 4.4	T4.1, A6, T3.1
 F8	Nhiễm độc ngữ cảnh	2.3, 4.4, 4.9	T4.2, T2.6
 F9	Nhạy cảm diễn đạt	4.1, 4.2	T4.11, A10, T4.16
-F10	Rơi rụng chỉ dẫn	2.1, 4.2	T4.11, A10, T2.1
-F11	Đoán ý thay vì hỏi	4.1, 11.4	A12, T4.16
+F10	Rơi rụng chỉ dẫn	2.1, 2.11, 4.2	T4.11, A10, T2.1, T2.46
+F11	Đoán ý thay vì hỏi	2.8, 4.1, 11.4	A12, T4.16, T2.45
 F12	Chiều lòng	4.1	A11, T4.16
 F13	Giải thích không trung thực	4.7, 5.10	T4.9, T5.5
 F14	Không tự sửa được	3.2, 4.7	A9, T3.21
@@ -100,9 +100,9 @@ F16	Báo xong sớm	3.1, 4.7	T3.2, T4.10
 F17	Đi tắt chỉ tiêu	1.2, 4.7, 6.5	T6.4, B3, T4.9
 F18	Dùng công cụ sai	2.8	T2.15, A2, T2.14
 F19	Hiểu sai kết quả, kẹt vòng lặp	3.2	T3.3
-F20	Hành động quá đà	2.1, 2.2, 2.6, 2.7, 6.8, 6.12, 7.18	T2.1, T2.10, T2.16, T2.21, T7.27, T2.35
+F20	Hành động quá đà	2.1, 2.2, 2.6, 2.7, 2.8, 6.8, 6.12, 7.18	T2.1, T2.10, T2.16, T2.21, T7.27, T2.35, T2.44, T7.29
 F21	Không ổn định	4.8	T4.14
-F22	Tiêm lệnh gián tiếp	2.1, 2.3, 3.4, 6.8, 7.5, 9.8, 9.14	T2.5, A13, T9.8, T2.20, T6.13, T3.32, T9.6
+F22	Tiêm lệnh gián tiếp	2.1, 2.3, 3.4, 4.2, 4.9, 6.8, 7.5, 9.8, 9.14, 12.9	T2.5, A13, T9.8, T2.20, T6.13, T3.32, T9.6, T4.28, T12.33, T4.24
 F23	Rò rỉ dữ liệu	1.8, 1.10, 2.2, 2.10, 2.12, 6.6, 8.3, 8.7, 10.9, 12.4, 12.10	T1.2, T1.7, T12.5, B18, T2.24, T12.21, T2.36, T2.37, T8.20
 F24	Lệch mục tiêu dưới áp lực	2.1	A3
 F25	Đổ vỡ phối hợp nhiều agent	3.3, 11.7	T3.11, T11.2, B13
