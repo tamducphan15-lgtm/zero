@@ -304,3 +304,4 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 230. Thẻ đã được bấm đồng ý mà Zero chưa kịp làm (máy tắt, đang bật nút dừng khẩn): khi chạy lại thì tự làm nếu thẻ còn hạn, việc chưa bị dừng và Cửa quyền xét lại vẫn cho; quá hạn hoặc quyền đã đổi thì không làm và báo.
 231. Thẻ hỏi ghi dành cho "chính họ" (hỏi một người về việc riêng của người đó): chỉ Chủ bấm thay được; Quản lý không bấm thay.
 232. Duyệt bản sửa thiết kế số 4 (`sua-thiet-ke-4.md`, 15/12/2026 22:55): chữ và code của tám cơ chế khớp nhau, ghi câu 227 tới 231; trần đóng lượt 60% và sàn số đo 10%; ba lượt kiểm độc lập, lượt cuối dùng được sau khi sửa điểm nhỏ (`kiem-sua-thiet-ke-4-luot-3.md`). Khoá bản gốc rồi sửa code 1.3c, 1.4b, 1.5b.
+233. Thư nháp Gmail (15/12/2026 23:50; phiên 1.4b soát thấy xoá thư nháp là xoá hẳn, không qua thùng rác, và làm được bằng quyền sửa thư thường): Zero không bao giờ xoá thư nháp. Nháp thừa nằm lại, anh tự xoá trong Gmail.

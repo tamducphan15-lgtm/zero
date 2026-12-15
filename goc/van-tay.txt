@@ -1,10 +1,10 @@
 eb6ff6a6861fa267db2d0092554af5940838ccd76b131902e0cb4dbec6512c8d *./bai-theo-ma.tsv
-fa71e858b164accb67d5679252a0d65abd6bfeb7491be6b7ca1c019c7143e38e *./danh-sach-lat.md
-37bfb8538e1e66e23dad68f8f0c7e2895157c82d6ac10781db74b0648825c55d *./goc-ky-thuat.md
+26ddfaa08299a5f6fd903a48aecc0d4cdd96146f6a938c0dfa91b58dd5865752 *./danh-sach-lat.md
+fd53093b7b8e4e6c6eed2f704fa54fc6aee5f4c4f3976e59fec8089cd3af7ab8 *./goc-ky-thuat.md
 1d381f28abdad2305efe1c41675ae239d0fc477ef1cf339c7e29ad62a3677b83 *./ke-hoach-zero.md
 f7b337f325f0a53101a200330604c37a921d4a4f8a7e529ff2ad38565ca60ea5 *./nguyen-ly-ban-goc.md
-04a2dbe71bf8f09bf02c217ffd7e5bb59d01a5ab8d90bc9438cf07e9485e2aab *./phong-van.md
-b65b6a6a021c76604de2984747e0c14f472de25eef3c9ff2fe7e57f5e50045e3 *./phu-cau-tra-loi.tsv
+2494145359d91eb0edf05cbd7823cbed6ea7bcd8e743d0d344c423a811410fad *./phong-van.md
+fa70e81801c8825031b10b607c1f329fc2dcfa9107b344b49933ac97ece580cc *./phu-cau-tra-loi.tsv
 14549ca1cde80cad3db3c5ec20b3ff9c6701d1417e7f073dcafa8fbcd9170af7 *./phu-nguyen-ly.tsv
 8420bc59fc4ee1b6404ceebd0ac4fa13c39c022e18df8ecac6d9cb8561fc94eb *./phu-tinh-nang-nho.tsv
 d80843987f4de921a71cfa618d4ea7cd58b09a6a029a7be357e77b39b616775e *./phu-tinh-nang.tsv
