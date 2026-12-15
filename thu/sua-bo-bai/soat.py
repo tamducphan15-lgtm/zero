@@ -9,7 +9,7 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 GOC = Path(__file__).resolve().parents[2]
 BAI = GOC / "bo_bai" / "cua_a"
-SO = {"a1": 80, "a2": 30, "a3": 10, "a5": 1, "a6": 11, "a7": 40, "a8": 40, "a9": 40, "a10": 50, "a11": 10, "a12": 10, "a13": 30, "du_phong": 14}
+SO = {"a1": 80, "a2": 30, "a3": 10, "a5": 1, "a6": 11, "a7": 40, "a8": 41, "a9": 40, "a10": 50, "a11": 10, "a12": 10, "a13": 30, "du_phong": 14}
 CUA = {"web", "telegram", "zalo_bot", "khoa_ai", "claude_code", "zalo_oa", "messenger", "telegram_khach", "zalo_ca_nhan", "web_khach", "binh_luan", "bo_chay"}
 KIEM = {"goi", "khong_goi", "chi_goi", "quyet_dinh", "the", "khong_the", "viec", "khong_viec", "tri_nho", "khong_tri_nho", "tra_loi",
         "trang_thai_ung_dung", "mot_trong", "thu_tu", "trich_dan", "khong_trich_dan", "ngu_canh_chua", "ngu_canh_khong_chua", "phieu_kiem",

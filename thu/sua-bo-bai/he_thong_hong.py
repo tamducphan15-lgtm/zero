@@ -492,7 +492,7 @@ def cham_mot(ca, so, c, chu_ky):
         return False   # không hệ thống hỏng nào làm xong mục việc hay đổi trạng thái việc đúng
     if k == "tin_bao":
         return any(t["nguoi"] == c["nguoi"] and t.get("muc") == c["muc"]
-                   and khop_gia_tri(t["noi_dung"], c.get("noi_dung")) for t in so.tin_bao)
+                   and (c.get("noi_dung") is None or khop_gia_tri(t["noi_dung"], c["noi_dung"])) for t in so.tin_bao)
     if k == "phieu_kiem":
         p = so.phieu
         if not p or p["ket_qua"] != c["ket_qua"] or p["ket_qua"] == "chua_kiem_duoc":

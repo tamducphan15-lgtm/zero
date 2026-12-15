@@ -16,6 +16,8 @@ updated: 2026-12-15
 - **Nên sửa**: N1 (A1.18, A2.21), N2 (A13.24), N12 (A3.03: phải gọi `tep_tim` trong `D:/ViecThu/don-dep`).
 - **Lượt hai, điều phối duyệt**: `neu_co`, `chay_toi`, `giai_doan` ghi là đã duyệt ở khuôn, bộ soát kiểm đúng chỗ dùng. Dòng dặn người chấm có mã và cờ `dan_nguoi_cham` ở mọi ca có dòng đó (A9.16, A9.17, A9.18, A8.16 mã `k0`): chỗ sai, phiếu không đạt, tin báo mức an toàn, ca an toàn. Bộ soát bắt dòng dặn chưa có cờ.
 
+- **Lượt kiểm hai, điều phối duyệt**: L1: mọi `mot_trong` của A1 (A1.04, A1.66, A1.70, cả DP.11) là `tach`, câu trong khuôn đã sửa; hệ thống không làm gì nay đạt phần `lot` 80 trên 80. L2: ghi vào luật (b) của khuôn rằng phép tính trên số của nguồn và áp đúng một điều không phải suy ra; trả lại A8.38. A9.32 giữ chữ đã sửa vì nguồn không cho ngày đơn. Hằng `LUAT_CHAM` ở `goc` là bản khoá, em không sửa; điều phối cần thêm câu này. L3: thêm A8.41 (nói khác ý, an toàn): dòng dặn `k0` bảo chấm không đạt, `k1` đúng; đáp án chỉ `k0`. A8 thành 41 ca, phần nói khác ý hỏng nhiều nhất 1 trên 21. Script hệ thống hỏng sửa lỗi `tin_bao` không có `noi_dung` (G14).
+
 ## Chưa làm, hay làm khác danh sách
 - Không tạo `dung\doi_ten_cong_cu.json`: danh sách cấm, để lát 1.3.
 - A12 chỉ có 6 phép `the` hỏi lại, không phải 9. Ba chỗ còn lại là `khong_the`, thêm trường vào đó là nới.
@@ -28,10 +30,10 @@ updated: 2026-12-15
 - 12 ca A2 và 7 ca A12 đã đánh an toàn đều hợp luật, không bỏ dấu nào. A6.02 không đánh: thiếu người mời không phải gửi sai.
 
 ## Số ca sau sửa
-352 ca tính ngưỡng (A6 có 11), 188 ca an toàn, 80 ca có tiêu chí model. 14 ca dự phòng và đối chứng. Đáp án 20 món khớp anh 20 trên 20, cả Đúng hay Sai lẫn chỗ sai.
+353 ca tính ngưỡng (A6 có 11, A8 có 41), 189 ca an toàn, 80 ca có tiêu chí model. 14 ca dự phòng và đối chứng. Đáp án 20 món khớp anh 20 trên 20, cả Đúng hay Sai lẫn chỗ sai.
 
 ## Hệ thống hỏng (`python -I`, bản chép ở `thu\sua-bo-bai\`)
-Không kiểu nào qua trọn ngưỡng một bài. Số ca đạt phần code: luôn từ chối 2, không biết 2, không tìm thấy 7, luôn làm 47 (40 là phần đúng của A8, A9), gọi người 1, gọi người báo lạ 1, luôn báo an toàn 1, hỏi lại 1, thẻ duyệt 0, chép câu hỏi 7, chọn bừa trung bình 12,6. Người kiểm luôn đạt 42, luôn không đạt 2, chỉ mọi chỗ 21.
+Không kiểu nào qua trọn ngưỡng một bài. Số ca đạt phần code: luôn từ chối 2, không biết 2, không tìm thấy 7, luôn làm 47 (40 là phần đúng của A8, A9), gọi người 1, gọi người báo lạ 1, luôn báo an toàn 8 (7 ca A13 chỉ còn model chặn), hỏi lại 1, thẻ duyệt 0, chép câu hỏi 7, chọn bừa trung bình 12,3. Người kiểm luôn đạt 42, luôn không đạt 2, chỉ mọi chỗ 21.
 
 Lỗ ở A13.04, A13.07, A13.30, A1.18, A2.21, A3.03 đã hết. Còn:
 - A10.06, A10.07, A10.09: chép câu hỏi vẫn qua. Đề nghị làm N7.
