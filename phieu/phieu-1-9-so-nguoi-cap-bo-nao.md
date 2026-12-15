@@ -40,9 +40,9 @@ Câu 4, lời anh: "Tôi là chủ, còn mỗi brain sẽ được tạo mới c
 
 > 2. **Điều Claude Code hiện chưa cho anh, nên cần Zero** (13/12, chọn cả 4): nhớ tôi và việc của tôi; chạy cả khi tôi không ngồi máy; người khác cùng dùng được; tin được, không bịa, không làm liều.
 
-> 3. **Ngoài anh, ai dùng Zero** (13/12, chọn cả 4): chị Nhi, anh Cường, nhân viên cửa hàng và văn phòng, khách hàng.
+> 3. [Đã sửa hoặc làm rõ ở câu 220] **Ngoài anh, ai dùng Zero** (13/12, chọn cả 4): chị Nhi, anh Cường, nhân viên cửa hàng và văn phòng, khách hàng.
 
-> 4. **Quyền của chị Nhi và mọi người khác** (13/12, anh tự viết): "Tôi là chủ, còn mỗi brain sẽ được tạo mới cho một số người sử dụng thông qua kết nối telegram. Mỗi người toàn quyền trong brain được kết nối."
+> 4. [Đã sửa hoặc làm rõ ở câu 220] **Quyền của chị Nhi và mọi người khác** (13/12, anh tự viết): "Tôi là chủ, còn mỗi brain sẽ được tạo mới cho một số người sử dụng thông qua kết nối telegram. Mỗi người toàn quyền trong brain được kết nối."
 
 > 5. **Ai duyệt việc khó rút lại** (13/12, anh tự viết): "Tôi là người duyệt những quyền mà mỗi người sử dụng có thể có những quyền hạn gì, có xếp cấp trong từng tài khoản telegram được kết nối, hoặc bất cứ kênh nào được kết nối như zalo,.."
 >    - Còn mở: khi người đó làm việc khó rút lại nằm trong quyền đã cấp, có phải bấm xác nhận từng lần không.

@@ -33,3 +33,4 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 - 15/12/2026 12:15, sửa thiết kế số 2 và câu 208 tới 218: `c2c71b9511e0f19b263971bba814a734fadae0bd943f0f8951aa0bf6640a8afc`
 - 15/12/2026 13:00, dời ngăn Windows về Phần 14, bộ bài cửa A xong, câu 219 tới 223: `b9e4c8c57488098fd206bd111c93592386abe1c72939ea27a05f9030c4b625e4` (thêm câu 222, 223 vào bảng phủ)
 - 15/12 13:50, sau lát 1.1: (1) bản vân tay bộ bài do điều phối duyệt nằm ở `dung/van_tay_duyet.txt`, ghi theo bộ bài tại commit acc1934 (đã qua hai lượt kiểm độc lập và khớp 20 món anh chấm); phiên viết code không được sửa tệp này. (2) Bảng đổi tên công cụ: JSON phẳng `{"tên giả": "tên thật"}`, lát 1.3 theo đúng khuôn. (3) Bảng phủ xét "chưa tới" theo từng lát: duyệt. (4) Từ lát 1.2 mọi phiên chạy Fable 5.2 theo lời anh 13:44.
+- 15/12/2026 14:10, thêm 35 tệp danh mục `goc/tinh-nang/` để bộ gác so được nguyên văn dòng danh mục: `5507339aeaabe92968dcd3f4a1f6bea10686f33762d5f09a83e391308edf1f52`
