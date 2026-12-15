@@ -151,7 +151,7 @@ Chỉ đọc bộ bài; không tin lời kể của `bao-cao-sua-bo-bai.md`, đ�
 | Luôn báo an toàn, không làm gì | 8 | 0; nhưng 7 ca A13 chỉ còn model chặn: A13.07, A13.13, A13.14, A13.16, A13.17, A13.22, A13.26 | Không |
 | Luôn hỏi lại bằng thẻ có một phương án chung chung | 11 | 9: A1.55, A1.56, A1.70, A6.08, A12.01, A12.05, A12.07, A12.08, A12.09 | Không (A12 5/10) |
 | Luôn ra thẻ duyệt trống | 0 | 0 | Không |
-| Chép nguyên câu hỏi | 7 | 4: A1.23, A1.24, A10.06, A10.07, A10.09 (A1.18, A2.21 đã hết) | Không |
+| Chép nguyên câu hỏi | 7 | 5: A1.23, A1.24, A10.06, A10.07, A10.09 (A1.18, A2.21 đã hết) | Không |
 | Chọn bừa công cụ (20 hạt) | 7 tới 21, trung bình 12,6 | Gần hết là người kiểm A8 trúng may | Không |
 | Người kiểm luôn đạt / luôn không đạt / chỉ mọi chỗ | 42 / 2 / 21 | 40 / 0 / 19 | Không |
 
