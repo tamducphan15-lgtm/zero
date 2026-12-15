@@ -6,11 +6,12 @@ Tầng ghi (`gac_ghi`), chạy ở mỗi lần ghi vào git qua bài T1.10 của
   đã sửa thì phải trích cả câu sửa nó, mục 6 chép nguyên văn dòng của mọi mã LỚN và NHỎ từ `goc\\tinh-nang`,
   "mục N" trỏ tới mục có thật;
 - phạm vi: tệp bị đụng so với mục 7 của phiếu ghi trong `phieu\\dang-lam.md` (đọc bản đã ghi vào git).
-  Lần ghi chỉ gồm tệp của điều phối (`TEP_DIEU_PHOI`) thì cho qua.
+  Lần ghi chỉ gồm tệp của điều phối (`TEP_DIEU_PHOI`, tức cả `phieu\\` trừ bàn giao của lát) và/hoặc tệp dưới
+  `bo_bai\\`, `thu\\` (phiên viết bài kiểm, phiên thử) thì cho qua. Lần ghi trộn tệp của điều phối với tệp của lát là đỏ.
 
 Tầng lat (`gac_lat`): thêm bảng phủ của `dung\\phu.py` và nhãn của chính lát đó: mọi câu, mã Nguyên lý
 của lát đã có bài gắn nhãn, mỗi mã LỚN có phép thử riêng. Lần ghi của lát (lời bắt đầu bằng mã lát) mà đụng
-tệp của điều phối là đỏ.
+tệp của điều phối hoặc `bo_bai\\` là đỏ.
 
 Xem riêng: `uv run dung\\gac.py ghi`, `uv run dung\\gac.py lat 1.2`.
 """
@@ -43,10 +44,12 @@ _DAU_MUC = re.compile(r"^## (\d+)\. (.*)$", re.M)
 _TEN_PHIEU = re.compile(r"phieu-(\d+)-(\d+)-[\w-]*\.md")
 _DA_SUA = re.compile(r"\[Đã sửa hoặc làm rõ ở câu ([^\]]*)\]")
 _DONG_MA = re.compile(r"^\|[ \t]*(\d\d\.\d+)[ \t]*\|[ \t]*(LỚN|NHỎ)[ \t]*\|.*$", re.M)
-# Tệp chỉ phiên điều phối ghi (quyết định 15/12/2026). Lần ghi chỉ gồm các tệp này: tầng ghi cho qua.
-# Lần ghi của lát mà đụng một tệp trong đây: tầng lat đỏ.
-TEP_DIEU_PHOI = ("phieu/so-tien-do.md", "phieu/dang-lam.md", "phieu/phieu-*.md", "goc/", "dung/van_tay_duyet.txt",
-                 ".gitattributes")
+# Tệp chỉ phiên điều phối (và người kiểm) ghi (quyết định 15/12/2026): mọi tệp dưới phieu/, trừ bàn giao của lát.
+# Lần ghi của lát mà đụng một tệp trong đây, hoặc đụng bo_bai/: tầng lat đỏ.
+TEP_DIEU_PHOI = ("phieu/", "goc/", "dung/van_tay_duyet.txt", ".gitattributes")
+BAN_GIAO_CUA_LAT = "phieu/ban-giao-*.md"  # nằm dưới phieu/ nhưng thuộc lát
+# Phiên viết bài kiểm và phiên thử, không phải lát code. Lần ghi chỉ gồm tệp ở đây và tệp của điều phối: tầng ghi cho qua.
+THU_MUC_NGOAI_LAT = ("bo_bai/", "thu/")
 
 
 def doc(tep: Path) -> str:
@@ -272,7 +275,12 @@ def _git(kho: Path, *lenh: str) -> str:
 
 
 def cua_dieu_phoi(tep: str) -> bool:
-    return any(_trong(tep, mau) for mau in TEP_DIEU_PHOI)
+    return not _trong(tep, BAN_GIAO_CUA_LAT) and any(_trong(tep, mau) for mau in TEP_DIEU_PHOI)
+
+
+def ngoai_lat(tep: str) -> bool:
+    """Tệp của điều phối, của phiên viết bài kiểm hay phiên thử: không phải code của lát."""
+    return cua_dieu_phoi(tep) or any(_trong(tep, mau) for mau in THU_MUC_NGOAI_LAT)
 
 
 def _ds(kho: Path, *lenh: str) -> set[str]:
@@ -306,8 +314,10 @@ def _da_ghi(kho: Path, tep: Path) -> str:
 def kiem_pham_vi(kho: Path, lat: str | None = None) -> list[str]:
     """Phiếu đang làm: lát được nêu, không thì phiếu ghi trong phieu\\dang-lam.md. Không có thì không xét.
 
-    Tầng ghi (không nêu lát): lần ghi chỉ gồm tệp của điều phối thì cho qua. Lần ghi là phần đã add; chưa add
-    gì thì là mọi tệp đang đổi. Tầng lat: lần ghi của lát mà đụng tệp của điều phối là đỏ.
+    Tầng ghi (không nêu lát): lần ghi chỉ gồm tệp của điều phối, `bo_bai\\`, `thu\\` thì cho qua, không xét mục 7.
+    Lần ghi là phần đã add; chưa add gì thì là mọi tệp đang đổi. Còn lại thì xét mục 7, và tệp của điều phối
+    đi chung với tệp của lát là đỏ dù mục 7 có nêu.
+    Tầng lat: lần ghi của lát mà đụng tệp của điều phối hoặc `bo_bai\\` là đỏ, dù mục 7 có nêu.
     Bàn giao `ban-giao-N-M.md`, bàn giao và thư mục thử của phiên nối (`ban-giao-N-Mb.md`, `thu\\N-Mb\\`) luôn thuộc lát.
     """
     dang = kho / "phieu" / "dang-lam.md"
@@ -328,12 +338,16 @@ def kiem_pham_vi(kho: Path, lat: str | None = None) -> list[str]:
         cua_lat = tep_lan_ghi_cua_lat(kho, lat) if lat else set()
     except (OSError, subprocess.CalledProcessError) as e:
         return [f"phạm vi: không hỏi được git ({e})"]
-    if not lat and doi and all(cua_dieu_phoi(t) for t in (add or doi)):
+    if not lat and doi and all(ngoai_lat(t) for t in (add or doi)):
         return []
     cho = pham_vi(_da_ghi(kho, tep)) + [f"phieu/ban-giao-{a}-{b}.md", f"phieu/ban-giao-{a}-{b}[a-z].md",
                                         f"thu/{a}-{b}[a-z]/*"]
-    pham = sorted(t for t in cua_lat if cua_dieu_phoi(t))
-    loi = [f"phạm vi: lần ghi của lát {lat} đụng tệp của điều phối: {t}" for t in pham]
+    if lat:
+        pham = sorted(t for t in cua_lat if cua_dieu_phoi(t) or _trong(t, "bo_bai/"))
+        loi = [f"phạm vi: lần ghi của lát {lat} đụng tệp của điều phối: {t}" for t in pham]
+    else:
+        pham = sorted(t for t in doi if cua_dieu_phoi(t))
+        loi = [f"phạm vi: {t} là tệp của điều phối, không ghi chung với tệp của lát {a}.{b}" for t in pham]
     return loi + [f"phạm vi: {t} nằm ngoài mục 7 của phiếu {a}.{b}" for t in sorted(doi | cua_lat)
                   if t not in pham and not any(_trong(t, mau) for mau in cho)]
 

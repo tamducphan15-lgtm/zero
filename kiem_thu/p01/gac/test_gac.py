@@ -293,3 +293,93 @@ def test_pham_vi_theo_phieu_da_ghi_va_nhan_ban_giao_thu_muc_thu_cua_phien_noi(kh
     kho.thay(kho.phieu, "- `loi\\a.py`, `loi\\b.py`", "- `loi\\a.py`, `loi\\b.py`, `dung\\la.py`, `phieu\\`")  # tự nới mục 7
     loi = gac.kiem_pham_vi(kho.duong, "1.2")
     assert co(loi, "dung/la.py") and co(loi, "phieu-1-2-lat-hai.md")
+
+
+# ---------- luật mới về tệp của điều phối: cả phieu\ trừ bàn giao, bo_bai\ và thu\ không phải code của lát ----------
+
+
+def _noi_muc_7(kho, them: str):
+    """Điều phối nới mục 7 của phiếu rồi ghi vào git: tệp `them` thành tệp lát được đụng."""
+    kho.thay(kho.phieu, "- `loi\\a.py`, `loi\\b.py`", "- `loi\\a.py`, `loi\\b.py`, " + them)
+    kho.git("add", "-A")
+    kho.git("commit", "-q", "-m", "dieu phoi noi muc 7")
+
+
+@bai("T1.12", **N12)
+def test_moi_tep_duoi_phieu_la_cua_dieu_phoi_tru_ban_giao_cua_lat(kho):
+    for tep in ("phieu/sua-thiet-ke-3.md", "phieu/kiem-sua-thiet-ke-3.md", "phieu/bao-cao-0-10.md",
+                "phieu/anh-nop-ho-so.md", "phieu/so-tien-do.md", "phieu/phieu-1-3-lat-ba.md", "goc/phong-van.md"):
+        assert gac.cua_dieu_phoi(tep), tep
+    for tep in ("phieu/ban-giao-1-2.md", "phieu/ban-giao-1-2b.md", "loi/a.py", "bo_bai/cua_a/a1.jsonl", "thu/1-2b/chay.py"):
+        assert not gac.cua_dieu_phoi(tep), tep
+    _mo_lat(kho)
+    kho.ghi("phieu/sua-thiet-ke-3.md", "bản sửa\n")
+    kho.ghi("phieu/kiem-sua-thiet-ke-3.md", "lượt kiểm\n")
+    kho.ghi("phieu/bao-cao-0-10.md", "báo cáo\n")
+    assert gac.kiem_pham_vi(kho.duong) == []  # trước đây ba tệp này bị coi là ngoài mục 7
+    kho.git("add", "-A")
+    kho.git("commit", "-q", "-m", "dieu phoi ghi ban sua")
+    kho.ghi("phieu/ban-giao-1-3.md", "bàn giao của lát khác\n")  # bàn giao thuộc lát, không phải tệp của điều phối
+    assert co(gac.kiem_pham_vi(kho.duong), "ban-giao-1-3.md", "mục 7")
+    (kho.duong / "phieu/ban-giao-1-3.md").unlink()
+    kho.ghi("phieu/ban-giao-1-2.md", "bàn giao của đúng lát\n")
+    assert gac.kiem_pham_vi(kho.duong) == []
+
+
+@bai("T1.12", **N12)
+def test_lan_ghi_chi_gom_bo_bai_thu_va_tep_dieu_phoi_thi_tang_ghi_cho_qua(kho):
+    _mo_lat(kho)
+    kho.ghi("bo_bai/cua_a/a1.jsonl", "{}\n")  # phiên viết bài kiểm
+    assert gac.kiem_pham_vi(kho.duong) == []
+    kho.ghi("thu/kiem-cua-a/chay.py", "")  # phiên thử, kể cả thư mục thử không mang mã lát
+    kho.ghi("thu/1-3b/chay.py", "")
+    assert gac.kiem_pham_vi(kho.duong) == []
+    kho.ghi("phieu/kiem-bo-bai-cua-a.md", "lượt kiểm\n")  # lẫn với tệp của điều phối vẫn cho qua
+    assert gac.kiem_pham_vi(kho.duong) == [] and gac.gac_ghi(kho.duong) == []
+    kho.git("add", "-A")
+    kho.ghi("dung/la.py", "x = 1\n")  # tệp ngoài mục 7 nhưng chưa add: không thuộc lần ghi này
+    assert gac.kiem_pham_vi(kho.duong) == []
+    kho.git("add", "-A")  # vào lần ghi rồi: xét mục 7, không còn được cho qua
+    loi = gac.kiem_pham_vi(kho.duong)
+    assert co(loi, "dung/la.py") and co(loi, "bo_bai/cua_a/a1.jsonl") and co(loi, "thu/kiem-cua-a/chay.py")
+
+
+@bai("T1.12", **N12)
+def test_lan_ghi_cua_lat_dung_tep_dieu_phoi_hay_bo_bai_thi_tang_lat_do(kho):
+    _noi_muc_7(kho, "`phieu\\`, `bo_bai\\`")  # mục 7 có nêu cũng không cho lát ghi vào hai nơi này
+    kho.ghi("phieu/kiem-sua-thiet-ke-3.md", "lát tự viết lượt kiểm\n")
+    kho.ghi("bo_bai/cua_a/a1.jsonl", "{}\n")
+    kho.ghi("phieu/ban-giao-1-2.md", "bàn giao\n")
+    kho.ghi("thu/1-2b/chay.py", "")
+    kho.ghi("loi/a.py", "A = 3\n")
+    kho.git("add", "-A")
+    kho.git("commit", "-q", "-m", "1.2: lam, tu kiem, sua bo bai")
+    loi = gac.kiem_pham_vi(kho.duong, "1.2")
+    assert co(loi, "lần ghi của lát 1.2", "điều phối", "phieu/kiem-sua-thiet-ke-3.md")
+    assert co(loi, "lần ghi của lát 1.2", "bo_bai/cua_a/a1.jsonl")
+    assert len(loi) == 2  # bàn giao, thư mục thử của đúng lát và code trong mục 7 vẫn thuộc lát
+    assert co(gac.gac_lat(kho.duong, "1.2"), "lần ghi của lát 1.2", "bo_bai/cua_a/a1.jsonl")
+    kho.ghi("thu/kiem-cua-a/chay.py", "")
+    kho.ghi("thu/1-3b/chay.py", "")
+    kho.git("add", "-A")
+    kho.git("commit", "-q", "-m", "1.2: ghi vao thu muc thu cua nguoi khac")
+    loi = gac.kiem_pham_vi(kho.duong, "1.2")
+    assert co(loi, "thu/kiem-cua-a/chay.py", "mục 7") and co(loi, "thu/1-3b/chay.py", "mục 7") and len(loi) == 4
+
+
+@bai("T1.12", **N12)
+def test_lan_ghi_tron_tep_dieu_phoi_voi_code_cua_lat_thi_tang_ghi_do(kho):
+    _mo_lat(kho)
+    _noi_muc_7(kho, "`phieu\\`")  # mục 7 có nêu phieu\ thì lần ghi trộn vẫn đỏ
+    kho.ghi("phieu/sua-thiet-ke-3.md", "bản sửa\n")
+    kho.ghi("loi/a.py", "A = 4\n")
+    loi = gac.kiem_pham_vi(kho.duong)  # chưa add gì: lần ghi là mọi tệp đang đổi
+    assert co(loi, "điều phối", "phieu/sua-thiet-ke-3.md") and not co(loi, "loi/a.py")
+    kho.git("add", "-A")
+    loi = gac.gac_ghi(kho.duong)
+    assert co(loi, "phạm vi", "điều phối", "phieu/sua-thiet-ke-3.md") and not co(loi, "loi/a.py")
+    kho.git("reset", "-q")
+    kho.git("add", "phieu")  # tách ra: lần ghi của điều phối đi trước, code của lát ở lại
+    assert gac.kiem_pham_vi(kho.duong) == []
+    kho.git("commit", "-q", "-m", "dieu phoi ghi ban sua")
+    assert gac.kiem_pham_vi(kho.duong) == []  # còn lại chỉ code trong mục 7
