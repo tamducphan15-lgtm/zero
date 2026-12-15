@@ -18,6 +18,9 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 
 | Kiểm bộ bài cửa A | 11:18 15/12: chưa chạy được, khung đúng; 7 chỗ chặn; bản sửa 2 anh duyệt 11:20 (câu 212) | `kiem-bo-bai-cua-a.md`, commit 3b21e36 | 1 | |
 
+| Sửa bộ bài cửa A | 12:45 15/12: 352 ca, 187 an toàn, khớp 20 món anh chấm; đang làm nốt N12, A8.16 | `bao-cao-sua-bo-bai.md`, commit 62ced4b | 1 | |
+| Ngăn Windows (0.2 cũ) | dời về cuối theo câu 219 tới 221 | | | 50 phút, làm trước khi mở cho người khác |
+
 ## Dấu vân tay bản gốc
 - 14/12/2026, khi duyệt (câu 199): `f331abf39053dcea754f16b830f7d61beeadff81333820278561bd5b96d66ffd`
 - 15/12/2026 09:55, sửa thiết kế số 1 và câu 199 tới 207 (anh duyệt câu 200): `4d4bea8ae726d14325bec3515df3fd8cdfeb1c6e0f268bf82f5028e415664b07`
