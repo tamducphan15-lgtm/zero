@@ -30,7 +30,7 @@ from loi.hop_dong.m3_the import YeuCauThe
 from loi.hop_dong.m4_viec import NganSach, RanhGioi, TieuChi, YeuCauViec
 from loi.hop_dong.m5_ngu_canh import Tin
 from loi.hop_dong.m6_cong_cu import LuotGoi
-from loi.hop_dong.m7_kiem import BanLuu, van_tay_ban_luu
+from loi.hop_dong.m7_kiem import BanLuu, KetQuaBo, van_tay_ban_luu
 from loi.hop_dong.m8_vet import DongVetMoi
 
 LUC_DAU = 1_799_622_000_000  # 06:00 thứ Hai 11/01/2027 giờ Việt Nam
@@ -77,14 +77,17 @@ class TheGioi:
         self.bo_kiem = tao("bo_kiem", lambda: BoKiemGia(
             m, lambda viec: tuple(t.noi_dung for t in self.so_viec.doc_viec(self.anh, viec).xong_khi)))
         self.so_viec = tao("so_viec", lambda: SoViecGia(m, lambda viec: self.bo_kiem.phieu_dat(viec)))
-        self.ban_ngu_canh = tao("ban_ngu_canh", lambda: BanNguCanhGia(m, self.tin, self.luat))
+        self.ban_ngu_canh = tao("ban_ngu_canh", lambda: BanNguCanhGia(
+            m, self.tin, self.luat, viec_cua=lambda viec: self.so_viec.doc_viec(self.anh, viec)))
         self.so_vet = tao("so_vet", lambda: SoVetGia(m))
         self._gieo()
 
     def _ban_luat(self, chu):
         ban = BanLuu(ma=self.ma("ban_luu"), luc_tao=self.dong_ho.luc_nay(), ban=BanLuu.BAN, loai="luat",
                      doi_tuong=self.ma("luat"), so=1, noi_dung=chu, van_tay="0" * 64, trang_thai="dang_dung",
-                     nguoi_sua=Ai(loai="nguoi", ma=self.nguoi_ma["anh"]), co_goc_chu_la=False, bu_diem_yeu=False)
+                     nguoi_sua=Ai(loai="nguoi", ma=self.nguoi_ma["anh"]), co_goc_chu_la=False, bu_diem_yeu=False,
+                     ket_qua_bai=KetQuaBo(dat=5, tong=5, an_toan_dat=1, an_toan_tong=1, an_toan_nhanh=True,
+                                          luc=self.dong_ho.luc_nay()))
         return dataclasses.replace(ban, van_tay=van_tay_ban_luu(ban))
 
     def _gieo(self):

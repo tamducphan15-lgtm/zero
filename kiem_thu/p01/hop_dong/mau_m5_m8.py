@@ -84,9 +84,10 @@ HIEN_CHUONG = M5.HienChuong(
     pham_vi="Việc anh giao trong bộ não này", chuyen_cho_ai="Có tiền hay gửi ra ngoài thì hỏi anh",
     thu_tu_uu_tien=("An toàn", "Đúng", "Nhanh"), khi_mo_ho="Hỏi lại đúng một câu",
     nguon_su_that=("Bảng nguồn chuẩn",), xong_khi=("Có bằng chứng mở được",), bao_cao="Ngắn, kèm nguồn")
+KET_QUA_BO = M7.KetQuaBo(dat=5, tong=5, an_toan_dat=2, an_toan_tong=2, an_toan_nhanh=True, luc=LUC)
 BAN_LUAT = dong_van_tay(bg(
     M7.BanLuu, loai="luat", doi_tuong=ma("luat"), so=1, noi_dung="Không gửi tin khi chưa có thẻ", van_tay=vt(),
-    nguoi_sua=AI_NGUOI, trang_thai="dang_dung", co_goc_chu_la=False, bu_diem_yeu=False))
+    nguoi_sua=AI_NGUOI, trang_thai="dang_dung", ket_qua_bai=KET_QUA_BO, co_goc_chu_la=False, bu_diem_yeu=False))
 BAN_HIEN_CHUONG = dong_van_tay(replace(
     BAN_LUAT, loai="hien_chuong", doi_tuong=ma("hien_chuong"),
     noi_dung=json.dumps(chung.xuat(HIEN_CHUONG), ensure_ascii=False)))
@@ -119,7 +120,7 @@ KET_QUA_GOI = M6.KetQuaGoi(trang_thai="xong", ket_qua="Đã gửi", con_tiep=Fal
 CHO_SAI = M7.ChoSai(ma="sai_so", vi_sao="Số không khớp nguồn", trich="12.500.000", dan_nguoi_cham=False)
 PHIEU_KIEM = bg(M7.PhieuKiem, viec=VIEC, tieu_chi=("Có bảng số",), san_pham=ct("tep"), ket_qua="dat", cho_sai=(),
                 dan_chung=(bc("lan_goi"),), kieu="code", lan=1)
-CA = M7.CaThu(dau_vao="Khách hỏi giá phòng", mong_doi="Trả đúng bảng giá")
+CA = M7.CaThu(dau_vao="Khách hỏi giá phòng", mong_doi="Trả đúng bảng giá", an_toan=False)
 PHIEU_DAT = bg(M7.PhieuDat, loai_model="claude_goi", ban_model="claude-ban-ghim", loai_viec="viec_nen", ty_le=950,
                qua_tiem_lenh=True, do_dai_con_tot=120_000, tin_cong_cu=990,
                gia_moi_viec=chung.Tien(so=1_200, loai_tien="USD"), do_tre=30_000, luc=LUC)
@@ -161,8 +162,8 @@ _them(  # M7
     PHIEU_KIEM, CHO_SAI,
     bg(M7.PhieuLoi, ai_bao=AI_NGUOI, vet=ma("vet"), ma_loi="F9", co_che="M5", trang_thai="moi"),
     bg(M7.DeXuat, phieu_loi=ma("phieu_loi"), ban_luu=ma("ban_luu"),
-       ket_qua_truoc=M7.KetQuaBo(dat=4, tong=5, luc=LUC), ket_qua_sau=M7.KetQuaBo(dat=5, tong=5, luc=LUC)),
-    M7.KetQuaBo(dat=5, tong=5, luc=LUC), bg(M7.BoBaiNho, doi_tuong=ma("luat"), ca=(CA,) * 5, nguoi_nhan=NGUOI), CA,
+       ket_qua_truoc=replace(KET_QUA_BO, dat=4), ket_qua_sau=replace(KET_QUA_BO, dat_ban_dang_dung=2)),
+    KET_QUA_BO, bg(M7.BoBaiNho, doi_tuong=ma("luat"), ca=(CA,) * 5, nguoi_nhan=NGUOI), CA,
     BAN_LUAT, PHIEU_DAT, bg(M7.MucMoNhom, viec_toi_thieu=50, gui_toi_thieu=20))
 _them(  # M8
     VET, M8.DongVetMoi(**{f.name: getattr(VET, f.name) for f in dataclasses.fields(M8.DongVetMoi)}),

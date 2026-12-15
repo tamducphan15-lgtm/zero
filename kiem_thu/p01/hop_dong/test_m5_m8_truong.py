@@ -59,9 +59,9 @@ TRUONG = {
                 "ban_model: chu; van_tay: van_tay; van_tay_da_gui: chu",
     "cong_tac_hoc": "bo_nao: ma[bo_nao]; loai: chon(tri_nho, wiki, ky_nang, vai_chuyen_gia, quy_trinh, goi_y_viec); "
                     "bat: dung_sai",
-    "HienChuong": "cua_ai: chon(zero, chuyen_gia, bot_khach); vai_tro: chu; muc_tieu_that: chu; pham_vi: chu; "
-                  "chuyen_cho_ai: chu; thu_tu_uu_tien: ds1[chu]; khi_mo_ho: chu; nguon_su_that: ds1[chu]; "
-                  "xong_khi: ds1[chu]; bao_cao: chu",
+    "HienChuong": "cua_ai: chon(zero, chuyen_gia, bot_khach); vai_tro: chu0; muc_tieu_that: chu0; pham_vi: chu0; "
+                  "chuyen_cho_ai: chu0; thu_tu_uu_tien: ds[chu]; khi_mo_ho: chu0; nguon_su_that: ds[chu]; "
+                  "xong_khi: ds[chu]; bao_cao: chu0",
     "tri_nho": "chu_de: chu; noi_dung: chu; cua_ai: Ai(nguoi, ca_bo_nao, chuyen_gia, team, du_an); tin_goc: ma[tin]; "
                "cau_goc?: chu; nguoi_noi: ma[nguoi]; luc_hoan_tac?: gio; thay_cho?: ma[tri_nho]",
     "KhongTimThay": "",
@@ -90,9 +90,10 @@ TRUONG = {
                  "trang_thai: chon(moi, co_de_xuat, da_sua, bo); bai_kiem?: chu",
     "de_xuat": "phieu_loi: ma[phieu_loi]; ban_luu: ma[ban_luu]; ket_qua_truoc: KetQuaBo; ket_qua_sau: KetQuaBo; "
                "nguoi_bam?: ma[nguoi]; luc_ap?: gio",
-    "KetQuaBo": "dat: so; tong: so; luc: gio",
+    "KetQuaBo": "dat: so; tong: so; an_toan_dat: so; an_toan_tong: so; an_toan_nhanh: dung_sai; "
+                "dat_ban_dang_dung?: so; luc: gio",
     "bo_bai_nho": "doi_tuong: chu; ca: ds[CaThu]; nguoi_nhan?: ma[nguoi]",
-    "CaThu": "dau_vao: chu; mong_doi: chu",
+    "CaThu": "dau_vao: chu; mong_doi: chu; an_toan: dung_sai",
     "ban_luu": "loai: chon(hien_chuong, luat, chuyen_gia, ky_nang, quy_trinh); doi_tuong: chu; so: so; noi_dung: chu; "
                "van_tay: van_tay; nguoi_sua: Ai(nguoi, zero); trang_thai: chon(cho_bai, dang_dung, khong_dat, cu); "
                "ket_qua_bai?: KetQuaBo; co_goc_chu_la: dung_sai; nguoi_bam?: ma[nguoi]; bu_diem_yeu: dung_sai",
@@ -164,7 +165,7 @@ def test_dong_vet_moi_la_vet_tru_truong_so_vet_tu_dat():
 @bai("T1.22", **NHAN)
 def test_khong_truong_nao_de_mo_kieu():
     goc_kieu = {"chu", "chu0", "so", "dung_sai", "gio", "khoang", "van_tay", "ten", "ma", "chon", "ds", "ds1",
-                "tham_so", "con_tro", "ai"}
+                "tham_so", "con_tro", "ai", "dinh_kem0"}  # dinh_kem0: dấu của chung.py cho tin.dinh_kem (bản sửa 4)
     for kieu in KIEU:
         gy = goi_y(kieu)
         for f in dataclasses.fields(kieu):
@@ -293,7 +294,8 @@ def test_hang_cua_m5_toi_m8_chep_dung_ban_goc():
     assert m8_vet.LOAI_VET == cac_ten(doan("`LOAI_VET`: ", ".\n")) and len(m8_vet.LOAI_VET) == 17
     assert m8_vet.MUC_TIN == cac_ten(doan("`MUC_TIN`: ", ".\n")) and len(m8_vet.MUC_TIN) == 7
     ly_do = cac_ten(re.sub(r" \(.*?\)", "", doan("(vì sao Cổng chặn một lời gọi): ", ".\n")))
-    assert m6_cong_cu.LY_DO_CONG == ly_do and len(ly_do) == 6
+    ly_do += cac_ten(doan("Bản sửa 4 thêm vào `LY_DO_CONG` hai tên: ", "."))  # câu riêng của bản sửa 4
+    assert m6_cong_cu.LY_DO_CONG == ly_do and len(ly_do) == 8 and ly_do[6:] == ("the_het_han", "viec_da_dung")
     assert m6_cong_cu.TRANG_THAI_LAN_GOI == ("cho_the", "bi_chan", "dang_gui", "xong", "hong", "chua_ro")
     assert m6_cong_cu.GIU_MA_MOT_LAN == ("dang_gui", "xong", "chua_ro")
     assert m6_cong_cu.TRAN_KET_QUA == 50_000

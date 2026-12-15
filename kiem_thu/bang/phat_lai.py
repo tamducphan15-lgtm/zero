@@ -65,7 +65,7 @@ def _the(tg, sk, _):
     tg.so_vet.ghi(tg.dong_vet("the", the.viec, nguoi=Ai(loai="nguoi", ma=nguoi.nguoi), cua=nguoi.cua, the=the.ma,
                               noi_dung_da_che=f"Bấm thẻ: {kq.ket_qua}"), luc)
     chay = kq.ket_qua == "da_bam" and the.lan_goi is not None
-    return {"bam": kq.ket_qua, "lan_goi": tg.cong.chay_sau_the(the.lan_goi, kq.the).trang_thai if chay else None}
+    return {"bam": kq.ket_qua, "lan_goi": tg.cong.chay_sau_the(the.ma, luc).trang_thai if chay else None}
 
 
 def _tat_may(tg, sk, _):

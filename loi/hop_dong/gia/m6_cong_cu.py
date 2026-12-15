@@ -2,7 +2,8 @@
 
 Khác bản thật: không kiểm lược đồ tham số, ranh giới của việc, ngưỡng đầy, ngân sách; không ghi vết; không có
 `ket_qua_dai`; bằng chứng của thẻ là con trỏ tới tin gốc với vân tay tính trên mã tin. Ngoài giao diện:
-`chay_sau_the(lan_goi, the)` chạy lời gọi đang chờ sau khi thẻ của nó được bấm đồng ý.
+`chay_sau_the(the, luc)` theo chữ ký của hợp đồng (bản sửa 4): chạy lời gọi đang chờ của một thẻ đã bấm đồng ý. Luật của
+câu 230 (thẻ còn hạn, việc chưa dừng, Cửa quyền xét lại) bản giả chưa làm: việc của phiên 1.5b.
 """
 
 import dataclasses
@@ -66,8 +67,9 @@ class CongCongCuGia:
             hau_qua=f"Chạy {lg.cong_cu} đúng một lần", rut_lai_duoc=False, bang_chung=goc, ai_khoi_y=y.loai,
             ai_bam=qd.ai_bam, phai_go_ma=qd.phai_go_ma, hoi_thoai=luot.nguoi.phien if khach else None)
 
-    def chay_sau_the(self, lan_goi, the):
-        lg = lay(self.lan_goi, lan_goi, "lan_goi")
-        if lg.trang_thai != "cho_the" or the.lan_goi != lan_goi or the.trang_thai != "da_bam":
+    def chay_sau_the(self, the, luc):
+        t = self.the_hoi.the.get(the) if type(the) is str else None
+        lg = None if t is None or t.lan_goi is None else self.lan_goi.get(t.lan_goi)
+        if lg is None or lg.trang_thai != "cho_the" or t.trang_thai != "da_bam":
             raise TuChoi("chay_sau_the: lời gọi không chờ thẻ này, hoặc thẻ chưa được bấm đồng ý")
         return self._gui(lg)

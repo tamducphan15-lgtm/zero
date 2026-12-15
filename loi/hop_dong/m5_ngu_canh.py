@@ -1,4 +1,4 @@
-"""Hợp đồng M5, Ngữ cảnh và trí nhớ: khối Kiểu của M5 ở mục 6 trang Nền kỹ thuật (bản sửa thiết kế số 3).
+"""Hợp đồng M5, Ngữ cảnh và trí nhớ: khối Kiểu của M5 ở mục 6 trang Nền kỹ thuật (bản sửa thiết kế số 3 và số 4).
 
 Kho `so.sqlite` của bộ não; `tri_nho` có `cua_ai` loại nguoi nằm ở `rieng\\<nguoi>\\so.sqlite` (`kho_tri_nho`);
 `chu_them` ở `he_thong.sqlite`. `hoi_thoai` và `tin` là nhà duy nhất của sổ chat: `tin_goc`, dấu gõ tay và quyền
@@ -16,7 +16,12 @@ nằm trong bộ não đó. Code chèn dòng báo là AI ở tin đầu, khi tin
 `nguoi_giu` từ có người về trống (câu 201). `trich_dan` chỉ code điền, từ `lan_goi` của công cụ đọc tài liệu, tìm
 trí nhớ và từ khối tai_lieu, tri_nho đã nạp vào ngữ cảnh của lượt đó; nguồn model nêu mà lượt chưa đọc thì không
 thành trích dẫn và tin mang cờ `co_nguon_chua_doc`. `van_tay_da_gui` tính từ yêu cầu thật, sau khi bỏ `chu_them`;
-khác `van_tay` là lỗi của lượt (dòng vẫn ghi được, để còn thấy lỗi).
+khác `van_tay` là lỗi của lượt (dòng vẫn ghi được, để còn thấy lỗi; lát bộ nối báo).
+
+Bản sửa 4: khối cuối cùng của `ngu_canh.khoi` là khối mục tiêu, khối việc đang dở nếu có thì đứng ngay trước nó; hợp
+đồng nhận ra hai khối bằng vị trí và loại nguồn. Tiền tố `chuyen_gia_` của `Ai` do `chung.Ai` kiểm, không kiểm lặp ở
+đây. Sự kiện webhook, thư, trang web, tệp không thành `tin`: chúng vào bằng `canh`, `lan_goi`, tệp, nên
+`tin.nguoi_gui` không có loại cho nguồn ngoài. `hoi_thoai.chu` của nhom, phong_team để ngỏ tới lát 8.3, 11.6.
 
 Hồ sơ khách và Dự án chưa có bảng: ở đây chỉ có kiểu mã `ma[khach]`, `ma[du_an]` theo luật tiền tố.
 """
@@ -26,9 +31,9 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Protocol
 
-from loi.hop_dong.chung import (LOAI_MODEL, Ai, BanGhi, Chu, Chu0, ConTro, DungSai, GiaTri, Gio, Khoang, Model, So, Ten,
-                                TuChoi, VanTay, chon, ds, ds1, kiem, kieu_ai, kieu_con_tro, loi_cua, loi_dinh_kem, ma,
-                                ma_dung, van_tay_cua)
+from loi.hop_dong.chung import (LOAI_MODEL, Ai, BanGhi, Chu, Chu0, ConTro, DinhKem0, DungSai, GiaTri, Gio, Khoang,
+                                Model, So, Ten, TuChoi, VanTay, chon, ds, ds1, kiem, kieu_ai, loi_cua, ma, ma_dung,
+                                van_tay_cua)
 from loi.hop_dong.cua import CUA
 from loi.hop_dong.m1_nguoi import NguCanhNguoi
 from loi.hop_dong.m7_kiem import BanLuu
@@ -39,23 +44,20 @@ NHAN_KHOI = ("luat", "loi_nguoi", "tri_nho", "tai_lieu", "loi_zero", "chu_la")
 NHAN_NGUON = ("loi_nguoi", "loi_zero", "tai_lieu", "chu_la")
 # Loại con trỏ mà `Khoi.nguon` nhận, theo nhãn.
 NGUON_CUA_NHAN = MappingProxyType({
-    "luat": ("ban_luu",), "loi_nguoi": ("tin",), "loi_zero": ("tin", "tep", "lan_goi"),
+    "luat": ("ban_luu",), "loi_nguoi": ("tin",), "loi_zero": ("tin", "tep", "lan_goi", "muc_viec", "viec"),
     "chu_la": ("tin", "tep", "lan_goi"), "tri_nho": ("tri_nho",), "tai_lieu": ("tep", "lan_goi")})
 TRUONG_VAN_TAY_NGU_CANH = ("khoi", "ngay_gio", "ban_hien_chuong", "ban_cong_cu", "ban_model")
 PHAN_HIEN_CHUONG = ("vai_tro", "muc_tieu_that", "pham_vi", "chuyen_cho_ai", "thu_tu_uu_tien", "khi_mo_ho",
                     "nguon_su_that", "xong_khi", "bao_cao")
 CHUA_DO = "chua_do"  # van_tay_da_gui khi không lấy được yêu cầu thật
+CUA_ZALO = ("zalo_bot", "zalo_oa", "zalo_ca_nhan")  # ba cửa Zalo: hội thoại ở đó được mang nick
+LOAI_CAN_CHU = ("chat", "phong_chuyen_gia", "goi_thoai")  # bắt buộc chu; nhom, phong_team để ngỏ; khach thì trống
+NGUON_KHOI_CUOI = ("tin", "viec")  # nguồn của khối mục tiêu: tin của lượt, hoặc viec khi lượt không có tin
+_KHONG_CAT = ("muc_viec", "viec")  # khối việc đang dở và khối mục tiêu của lượt không có tin
 
 _VAN_TAY = re.compile(r"[0-9a-f]{64}")
 _MUC_TAI_LIEU = re.compile(r".+#[0-9]+")
 _KHONG_PHAI_NGUOI = ("zero", "chuyen_gia")
-
-
-def _loi_chuyen_gia(ai, truong: str) -> list[str]:
-    """Mã của `Ai` loại chuyen_gia là mã đối tượng của `ban_luu`: tiền tố chuyen_gia (mục 6.0, kiểu `ma[x]`)."""
-    if isinstance(ai, Ai) and ai.loai == "chuyen_gia" and not ma_dung(ai.ma, "chuyen_gia"):
-        return [f"{truong}: chuyen_gia phải mang mã chuyen_gia_ và 26 chữ ULID"]
-    return []
 
 
 def _cap(b, a: str, c: str) -> list[str]:
@@ -74,24 +76,32 @@ class HoiThoai(_BangBoNao):
     TEN = "hoi_thoai"
 
     loai: chon("chat", "nhom", "phong_chuyen_gia", "phong_team", "khach", "goi_thoai")
-    chu: ma("nguoi") | None = None  # trống với hội thoại khách
+    chu: ma("nguoi") | None = None  # trống với khach; bắt buộc theo `LOAI_CAN_CHU`; nhom, phong_team để ngỏ
     nguoi_tham_gia: ds(kieu_ai("nguoi", "khach", "chuyen_gia"))
     kenh: chon(CUA)  # cửa mà hội thoại mở ra
-    nick: Ten | None = None  # tên kết nối kênh nhận tin (nick Zalo, OA, trang); chỉ với hội thoại khách và Zalo
-    khach: ma("khach") | None = None  # bắt buộc với loại khach
+    nick: Ten | None = None  # tên kết nối kênh nhận tin (nick Zalo, OA, trang); chỉ khi loại khach hoặc cửa Zalo
+    khach: ma("khach") | None = None  # bắt buộc với loại khach, phải trống với loại khác
     chuyen_gia: Chu | None = None  # mã đối tượng chuyên gia của ban_luu
     du_an: ma("du_an") | None = None
     ghim_model: Model | None = None
     luc_cuoi: Gio
-    nguoi_giu: ma("nguoi") | None = None  # nhân viên đang nhận cuộc chat khách; trống là bot trả lời
+    nguoi_giu: ma("nguoi") | None = None  # chỉ với loại khach: nhân viên đang nhận cuộc chat; trống là bot trả lời
     luc_bao_ai: Gio | None = None  # lần cuối code chèn dòng báo là AI
 
     def luat(self):
-        loi = [x for a in self.nguoi_tham_gia for x in _loi_chuyen_gia(a, "nguoi_tham_gia")]
-        if self.loai == "khach" and self.khach is None:
+        loi, la_khach = [], self.loai == "khach"
+        if la_khach and self.khach is None:
             loi.append("khach: bắt buộc với hội thoại loại khach")
-        if self.loai == "khach" and self.chu is not None:
+        if not la_khach and self.khach is not None:
+            loi.append("khach: phải trống với hội thoại không phải loại khach")
+        if la_khach and self.chu is not None:
             loi.append("chu: phải trống với hội thoại khách")
+        if self.loai in LOAI_CAN_CHU and self.chu is None:
+            loi.append(f"chu: bắt buộc với hội thoại loại {', '.join(LOAI_CAN_CHU)}")
+        if not la_khach and self.nguoi_giu is not None:
+            loi.append("nguoi_giu: chỉ với hội thoại loại khach")
+        if self.nick is not None and not la_khach and self.kenh not in CUA_ZALO:
+            loi.append(f"nick: chỉ được có khi loai là khach hoặc kenh là {', '.join(CUA_ZALO)}")
         if self.chuyen_gia is not None and not ma_dung(self.chuyen_gia, "chuyen_gia"):
             loi.append("chuyen_gia: phải là mã chuyen_gia_ và 26 chữ ULID")
         return loi
@@ -129,14 +139,14 @@ class Tin(_BangBoNao):
     nguoi_go_tay: DungSai  # cửa vào đóng dấu
     nhan_nguon: chon(NHAN_NGUON)  # loi_nguoi chỉ khi nguoi_go_tay đúng; tin của zero, chuyen_gia là loi_zero
     noi_dung: Chu0  # rỗng chỉ khi có dinh_kem
-    dinh_kem: ds(kieu_con_tro("tep"))  # theo "Tệp đính kèm" ở 6.0, kiểm bằng `loi_dinh_kem` của chung.py
+    dinh_kem: DinhKem0  # bắt buộc, được rỗng; phần tử qua phép kiểm "Tệp đính kèm" của chung.py, không luật riêng ở đây
     viec: ma("viec") | None = None
     loai_model: chon(LOAI_MODEL) | None = None  # bắt buộc khi nguoi_gui là zero, chuyen_gia
     trich_dan: ds1(TrichDan) | None = None  # chỉ code điền
     co_nguon_chua_doc: DungSai  # cờ của tin: model nêu nguồn mà lượt chưa đọc
 
     def luat(self):
-        loi = _loi_chuyen_gia(self.nguoi_gui, "nguoi_gui")
+        loi = []
         if self.nhan_nguon == "loi_nguoi" and not self.nguoi_go_tay:
             loi.append("nhan_nguon: loi_nguoi chỉ khi nguoi_go_tay đúng")
         if self.nguoi_gui.loai in _KHONG_PHAI_NGUOI:
@@ -146,8 +156,9 @@ class Tin(_BangBoNao):
                 loi.append("loai_model: bắt buộc khi nguoi_gui là zero, chuyen_gia")
         if not self.noi_dung.strip() and not self.dinh_kem:
             loi.append("noi_dung: rỗng chỉ khi có dinh_kem")
-        if self.dinh_kem:
-            loi.extend(f"dinh_kem{d}" for d in loi_dinh_kem(self.dinh_kem))
+        if self.nguoi_gui.loai not in _KHONG_PHAI_NGUOI and any(t.ung_dung is not None for t in self.dinh_kem):
+            loi.append("dinh_kem: tin của nguoi, khach chỉ mang tệp trong bộ não (dạng một); cửa vào đã lưu tệp vào "
+                       "bộ não trước khi ghi tin")
         return loi
 
 
@@ -243,6 +254,12 @@ class Khoi(GiaTri):
             loi.append(f"nguon: khối nhãn {self.nhan} chỉ nhận con trỏ loại {', '.join(duoc)}")
         if self.bu_diem_yeu and self.nhan != "luat":
             loi.append("bu_diem_yeu: chỉ đúng được khi nhan là luat")
+        if self.so_chu != len(self.noi_dung):
+            loi.append("so_chu: phải bằng đúng số ký tự của noi_dung, đếm theo điểm mã Unicode, không phải số token")
+        if self.cat_duoc and self.nhan == "luat":
+            loi.append("cat_duoc: luôn sai với khối luat")
+        if self.cat_duoc and self.nguon.loai in _KHONG_CAT:
+            loi.append("cat_duoc: khối có nguồn muc_viec (việc đang dở), viec (mục tiêu) không cắt được")
         return loi
 
 
@@ -279,7 +296,7 @@ class NguCanh(_BangBoNao):
 
     viec: ma("viec")
     buoc: So  # cùng bộ đếm với buoc.thu_tu
-    khoi: ds1(Khoi)  # mục tiêu và việc đang dở nằm cuối
+    khoi: ds1(Khoi)  # khối cuối là khối mục tiêu; khối việc đang dở (nguồn muc_viec), nếu có, đứng ngay trước nó
     ngay_gio: Gio
     ban_hien_chuong: So
     ban_cong_cu: So
@@ -288,7 +305,16 @@ class NguCanh(_BangBoNao):
     van_tay_da_gui: Chu  # một van_tay, hoặc đúng chữ chua_do
 
     def luat(self):
-        loi = []
+        loi, cuoi = [], self.khoi[-1]
+        if cuoi.nhan == "luat" or cuoi.cat_duoc or cuoi.nguon.loai not in NGUON_KHOI_CUOI:
+            loi.append("khoi: khối cuối phải là khối mục tiêu: khác nhãn luat, cat_duoc sai, nguon là tin hoặc viec")
+        elif cuoi.nguon.loai == "viec" and cuoi.nguon.ma != self.viec:
+            loi.append("khoi: khối mục tiêu có nguon loại viec phải trỏ tới chính viec của ngữ cảnh")
+        for i, k in enumerate(self.khoi[:-1]):
+            if k.nguon.loai == "viec":
+                loi.append(f"khoi[{i}]: con trỏ loại viec chỉ được ở khối cuối")
+            if k.nguon.loai == "muc_viec" and i != len(self.khoi) - 2:
+                loi.append(f"khoi[{i}]: khối có nguồn muc_viec chỉ được đứng ngay trước khối cuối")
         if self.van_tay != van_tay_ngu_canh(self):
             loi.append("van_tay: không khớp vân tay tính trên khoi, ngay_gio và ba số bản")
         if self.van_tay_da_gui != CHUA_DO and not _VAN_TAY.fullmatch(self.van_tay_da_gui):
@@ -307,20 +333,24 @@ class CongTacHoc(_BangBoNao):
 
 @dataclass(frozen=True, kw_only=True)
 class HienChuong(GiaTri):
-    """Không phải bảng: kiểu đọc `noi_dung` của `ban_luu` loại hien_chuong. Dùng chung cho Zero, chuyên gia, bot khách."""
+    """Không phải bảng: kiểu đọc `noi_dung` của `ban_luu` loại hien_chuong. Dùng chung cho Zero, chuyên gia, bot khách.
+
+    Tám phần của thiết kế (M5, C1) ghi thành chín trường dưới `cua_ai`, vì phần "phạm vi và chuyển cho ai" là hai trường
+    `pham_vi`, `chuyen_cho_ai`. Bản sửa 4: chín trường được rỗng để bản còn dở lưu được ở cho_bai; đủ hay chưa do
+    `du_phan` xét, không do kiểu; `ban_luu` ở dang_dung thì `du_phan` phải đủ (luật ở `m7_kiem.BanLuu`)."""
 
     TEN = "HienChuong"
 
     cua_ai: chon("zero", "chuyen_gia", "bot_khach")
-    vai_tro: Chu
-    muc_tieu_that: Chu
-    pham_vi: Chu
-    chuyen_cho_ai: Chu
-    thu_tu_uu_tien: ds1(Chu)
-    khi_mo_ho: Chu
-    nguon_su_that: ds1(Chu)
-    xong_khi: ds1(Chu)
-    bao_cao: Chu
+    vai_tro: Chu0
+    muc_tieu_that: Chu0
+    pham_vi: Chu0
+    chuyen_cho_ai: Chu0
+    thu_tu_uu_tien: ds(Chu)
+    khi_mo_ho: Chu0
+    nguon_su_that: ds(Chu)
+    xong_khi: ds(Chu)
+    bao_cao: Chu0
 
 
 def _phan_trong(gt) -> bool:
@@ -330,7 +360,8 @@ def _phan_trong(gt) -> bool:
 
 
 def du_phan(hien_chuong: HienChuong) -> tuple[bool, tuple[str, ...]]:
-    """Đủ hay chưa, và tên phần còn thiếu. Một hàm cho cả Zero, chuyên gia, bot khách; thiếu một phần thì không bật được."""
+    """Đủ hay chưa, và tên trường còn thiếu (rỗng) trong chín trường của tám phần. Một hàm cho cả Zero, chuyên gia, bot
+    khách; thiếu một phần thì không bật được: bản còn thiếu vẫn lưu được ở cho_bai, chỉ không sang dang_dung được."""
     if type(hien_chuong) is not HienChuong:
         raise TuChoi("du_phan: cần một HienChuong")
     thieu = tuple(p for p in PHAN_HIEN_CHUONG if _phan_trong(getattr(hien_chuong, p)))
@@ -355,7 +386,7 @@ class TriNho(BanGhi):
     thay_cho: ma("tri_nho") | None = None
 
     def luat(self):
-        loi = _loi_chuyen_gia(self.cua_ai, "cua_ai")
+        loi = []
         if self.thay_cho is not None and self.thay_cho == self.ma:
             loi.append("thay_cho: không thay cho chính nó")
         return loi

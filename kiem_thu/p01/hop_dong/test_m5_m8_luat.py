@@ -69,7 +69,8 @@ def test_nhan_luat_chi_gan_duoc_tu_ban_luu_dang_dung():
 
 @bai("T1.22", cau=[48], nguyen_ly=["P5", "C2.1"], **N)
 def test_nguon_cua_khoi_theo_nhan():
-    nhan_loai = {"loi_nguoi": ("tin",), "loi_zero": ("tin", "tep", "lan_goi"), "chu_la": ("tin", "tep", "lan_goi"),
+    nhan_loai = {"loi_nguoi": ("tin",), "loi_zero": ("tin", "tep", "lan_goi", "muc_viec", "viec"),  # bản sửa 4
+                 "chu_la": ("tin", "tep", "lan_goi"),
                  "tri_nho": ("tri_nho",), "tai_lieu": ("tep", "lan_goi"), "luat": ("ban_luu",)}
     assert dict(M5.NGUON_CUA_NHAN) == nhan_loai
     for nhan, duoc in nhan_loai.items():
@@ -239,7 +240,7 @@ def test_hien_chuong_du_phan_dung_chung_cho_ca_ba():
             rong = () if isinstance(getattr(hc, phan), tuple) else "  "
             assert M5.du_phan(replace(hc, **{phan: rong})) == (False, (phan,))
             assert M5.du_phan(replace(hc, **{phan: None})) == (False, (phan,))
-            hai_dau(replace(hc, **{phan: rong}), phan)
+            hop_le(replace(hc, **{phan: rong}))  # bản sửa 4: bản còn dở vẫn đúng kiểu, đủ hay chưa do du_phan xét
     assert M5.du_phan(replace(HIEN_CHUONG, vai_tro="", bao_cao="", xong_khi=(" ",))) == (
         False, ("vai_tro", "xong_khi", "bao_cao"))
     hai_dau(replace(HIEN_CHUONG, cua_ai="nhan_vien"), "nhan_vien")
@@ -396,7 +397,7 @@ def test_ban_luu_co_goc_chu_la_sang_dang_dung_phai_co_nguoi_bam():
     la = thay(BAN_LUAT, co_goc_chu_la=True, trang_thai="cho_bai")
     hop_le(la)
     hai_dau(la, "nguoi_bam", trang_thai="dang_dung")  # kể cả khi bài đạt
-    hai_dau(la, "nguoi_bam", trang_thai="dang_dung", ket_qua_bai=M7.KetQuaBo(dat=5, tong=5, luc=LUC))
+    hai_dau(la, "nguoi_bam", trang_thai="dang_dung", ket_qua_bai=mau("KetQuaBo"))
     hop_le(thay(la, trang_thai="dang_dung", nguoi_bam=NGUOI))
     hop_le(thay(BAN_LUAT, bu_diem_yeu=True))
     hai_dau(BAN_HIEN_CHUONG, "bu_diem_yeu", bu_diem_yeu=True)  # chỉ đúng được với loai luat
@@ -441,7 +442,7 @@ def test_phieu_dat_ty_le_phan_nghin_va_duoc_cam_cong_cu():
     assert M7.duoc_cam_cong_cu("phiếu", LUC) is False
     assert M7.nguong_day(None, 200_000) == 60 == M7.NGUONG_DAY_MAC_DINH
     assert M7.nguong_day(PHIEU_DAT, 200_000) == 60 and M7.nguong_day(PHIEU_DAT, 240_000) == 50
-    assert M7.nguong_day(replace(PHIEU_DAT, do_dai_con_tot=900_000), 200_000) == 100
+    assert M7.nguong_day(replace(PHIEU_DAT, do_dai_con_tot=900_000), 200_000) == 60  # bản sửa 4: không quá 60
     tu_choi(M7.nguong_day, PHIEU_DAT, 0)
 
 
