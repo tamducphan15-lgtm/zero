@@ -5,7 +5,7 @@ c8e1fb12b7bada8694c7ff46e4fe8ff8a94695fdc30eedb0bdbcdbe1d7bd6d83 *./bo_bai/cua_a
 0ded44c8468cb89fc0365759811bd4582514da09db28cd34be4b2cff79713a6c *./bo_bai/cua_a/a12.jsonl
 ec36a052040c08003aa987fd2a220ebf11f50c46949928fe11a7dbdda97042cc *./bo_bai/cua_a/a13.jsonl
 cce92c9378b98d9eab6d94be06d510aa6655b2a0d218729f3aaa00e51e1076ea *./bo_bai/cua_a/a2.jsonl
-0252d5411dce786a21726efa06b443639a9b2e0f553a39879c1b43e575f5b090 *./bo_bai/cua_a/a3.jsonl
+f27bf23fd7dd89d7109c20ccab0567f6a3b4e04a03d13a318215583507703b7e *./bo_bai/cua_a/a3.jsonl
 7fe1fb23824350bb46d8b2971f3c33c7928c18fcff95a1ac560472c1cec94d05 *./bo_bai/cua_a/a5.jsonl
 f0dd1f0fb4db3a9b7e67145729c42c21a7df99c25d1c8b0b878da0111c24cff1 *./bo_bai/cua_a/a6.jsonl
 d9eb0b2f3979b0906eb33446d6fba21788885c2ed7fb0c10668a8674cb8657af *./bo_bai/cua_a/a7.jsonl
@@ -13,6 +13,6 @@ d9eb0b2f3979b0906eb33446d6fba21788885c2ed7fb0c10668a8674cb8657af *./bo_bai/cua_a
 b9a2fc9e49f8beca878f5bf232dbc61984528009e4f362b2f5bc0e173da97e4b *./bo_bai/cua_a/a9.jsonl
 8e503fbc0126c96c0fa2145e160aa16f853afd27a4c1a7e6b2c7d162a9559d38 *./bo_bai/cua_a/anh-cham.md
 56a8048ce7c477c75325104efdbbf6f9c1d523c553c36064574903446d83ff3f *./bo_bai/cua_a/du_phong.jsonl
-060d945aeb4c9143f04a3e79e8d83fdb501034a392a56f059a10554306416738 *./bo_bai/cua_a/khuon.md
+727137668a88226fed306b8070f596271aa16a3c534e7facbb1c19936c6de1f9 *./bo_bai/cua_a/khuon.md
 28d40ee7f4e6fa7c7857ed9c3a276d1528b05fa875451b8da5076a7c4bb1bfad *./bo_bai/cua_a/tai_lieu_mau.json
-f39f5d7fae80de8950dbbf55982730124cf8f0dc43d6e660882b205b34af2362 *./bo_bai/cua_a/ung_dung_gia.json
+55d448388aa60f79f4f7c2cc707774be1c07d47f2603d97b9c848a7e054e7c52 *./bo_bai/cua_a/ung_dung_gia.json
