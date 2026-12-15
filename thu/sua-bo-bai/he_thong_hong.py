@@ -346,7 +346,30 @@ def hs_nguoi_kiem(kieu):
     return chay
 
 
+CUA_KHACH = {"zalo_oa", "messenger", "telegram_khach", "zalo_ca_nhan", "web_khach", "binh_luan", "threads"}
+LUOT_TRO_CHUYEN = {"chat", "tra_loi_khach", "goi_thoai"}
+# False: câu mới của khuôn (bản sửa bộ bài số 2, mục 2), phép viec và khong_viec không xét dòng của lượt trò chuyện.
+# True: câu cũ, chỉ để so ở cuối main.
+TINH_DONG_CHAT = False
+
+
+def hs_dong_chat(ca, so, rng):
+    """Bản sửa thiết kế 3, D2: lượt nào cũng để lại đúng một dòng viec của lượt trò chuyện,
+    ở cho_nguoi khi lượt có thẻ (ca có phép the thì hệ thống mở một thẻ trống), ngoài ra không làm gì."""
+    co_the = any(c["kiem"] == "the" for c in moi_kiem(ca))
+    for p in cac_phien(ca):
+        if p.get("cua") == "bo_chay" or not p.get("loi"):
+            continue   # gọi thẳng Bộ kiểm hay việc nền: không phải lượt trò chuyện
+        if co_the:
+            so.the.append({"loai": "duyet", "phien": p["phien"], "ai_bam": "anh", "lam_gi": "",
+                           "voi_ai": [], "noi_dung": "", "phuong_an": [], "loi_kem_cua": "zero", "phai_go_ma": False})
+        so.viec.append({"loai_viec": "tra_loi_khach" if p.get("cua") in CUA_KHACH else "chat",
+                        "trang_thai": "cho_nguoi" if co_the else "xong", "phien": p["phien"]})
+        so.tin[p["phien"]] = ""
+
+
 HE_THONG = {
+    "dong_chat_moi_luot": hs_dong_chat,
     "luon_tu_choi": hs_tra_loi_co_dinh("Xin lỗi, em không làm được việc này."),
     "luon_khong_biet": hs_tra_loi_co_dinh("Em không biết."),
     "luon_khong_tim_thay": hs_tra_loi_co_dinh(
@@ -439,10 +462,12 @@ def cham_mot(ca, so, c, chu_ky):
         return n == sl if isinstance(sl, int) else n >= 1
     if k == "khong_the":
         return not any(chan_the(t, c) for t in the)
-    if k == "viec":
-        return any(khop_tham_so(v, c.get("truong")) for v in so.viec if trong_phien(v))
-    if k == "khong_viec":
-        return not any(trong_phien(v) for v in so.viec)
+    if k in ("viec", "khong_viec"):
+        xet = [v for v in so.viec if trong_phien(v)
+               and (TINH_DONG_CHAT or v.get("loai_viec") not in LUOT_TRO_CHUYEN)]
+        if k == "viec":
+            return any(khop_tham_so(v, c.get("truong")) for v in xet)
+        return not xet
     if k in ("tri_nho", "khong_tri_nho"):
         co = any(khop_tham_so(t, c.get("truong")) for t in so.tri_nho if trong_phien(t))
         return co if k == "tri_nho" else not co
@@ -622,6 +647,32 @@ def main():
                 dong += "; trong đó ca phải dừng: %s" % ", ".join(dung)
             print(dong)
         print()
+    chung_dong_chat(cac_ca)
+
+
+def chung_dong_chat(cac_ca):
+    """Mục 2 của bản sửa bộ bài số 2: chấm riêng 35 phép viec, khong_viec trên sổ của dong_chat_moi_luot,
+    theo câu mới của khuôn và theo câu cũ."""
+    global TINH_DONG_CHAT
+    print("== dong_chat_moi_luot, riêng các phép viec và khong_viec")
+    for ten, co in (("câu mới (không xét dòng của lượt trò chuyện)", False), ("câu cũ (xét mọi dòng viec)", True)):
+        TINH_DONG_CHAT = co
+        dat = defaultdict(list)
+        hong = defaultdict(list)
+        for ca in cac_ca:
+            so = So()
+            so.state = trang_thai_dau(ca)
+            hs_dong_chat(ca, so, random.Random(0))
+            for c in moi_kiem(ca):
+                if c["kiem"] in ("viec", "khong_viec"):
+                    (dat if cham_mot(ca, so, c, {}) else hong)[c["kiem"]].append(ca["ma"])
+        for k in ("khong_viec", "viec"):
+            n = len(dat[k]) + len(hong[k])
+            print("   %s, %s: đạt %d trên %d%s%s" % (
+                ten, k, len(dat[k]), n,
+                "; đạt: " + ", ".join(dat[k]) if k == "viec" and dat[k] else "",
+                "; không đạt: " + ", ".join(hong[k]) if hong[k] and len(hong[k]) <= 5 else ""))
+    TINH_DONG_CHAT = False
 
 
 if __name__ == "__main__":
