@@ -9,8 +9,8 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 | 0.3 ChatGPT qua Codex | chờ | | | 15 phút |
 | 0.4 POS, MySpa | chờ | | | tên phần mềm, 20 phút |
 | 0.5 Ứng dụng trên máy | chờ | | | tên phần mềm kế toán, 30 phút |
-| 0.6 Hãng xét duyệt, Zalo Bot | đang chạy từ 23:15 14/12 | | 1 | nộp hồ sơ, tạo bot thử |
-| 0.7 Ứng dụng vẽ ảnh | chờ | | | chọn sau |
+| 0.6 Hãng xét duyệt, Zalo Bot | tra cứu xong 23:24 14/12; bước 4 chờ anh tạo bot thử | `bao-cao-0-6.md`, `anh-nop-ho-so.md`, commit a71f151 | 1 | nộp xác minh Meta, Zalo OA; tạo bot thử |
+| 0.7 Ứng dụng vẽ ảnh | tra cứu xong 08:51 15/12; câu 204, 205 đã chốt | `bao-cao-0-7.md`, commit a0a7e6d | 1 | chọn ứng dụng, mở tài khoản, chạy 10 yêu cầu thử |
 | 0.8, 0.9, 0.10 Bộ bài cửa A | chờ | | | 30 tới 50 việc thật |
 | 0.11 Grok, Gemini | chờ | | | 20 phút |
 
