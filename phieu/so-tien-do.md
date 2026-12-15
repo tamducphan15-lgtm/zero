@@ -16,6 +16,8 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 | 0.10 Bộ bài cửa A, người kiểm, tiêm lệnh | xong 11:00 15/12: 120 ca, 33 ca an toàn, tệp anh tự chấm 20 món | `bao-cao-0-10.md`, commit eca9e8c | 1 | chấm 20 món `bo_bai/cua_a/anh-cham.md` |
 | 0.11 Grok, Gemini | chờ | | | 20 phút |
 
+| Kiểm bộ bài cửa A | 11:18 15/12: chưa chạy được, khung đúng; 7 chỗ chặn; bản sửa 2 anh duyệt 11:20 (câu 212) | `kiem-bo-bai-cua-a.md`, commit 3b21e36 | 1 | |
+
 ## Dấu vân tay bản gốc
 - 14/12/2026, khi duyệt (câu 199): `f331abf39053dcea754f16b830f7d61beeadff81333820278561bd5b96d66ffd`
 - 15/12/2026 09:55, sửa thiết kế số 1 và câu 199 tới 207 (anh duyệt câu 200): `4d4bea8ae726d14325bec3515df3fd8cdfeb1c6e0f268bf82f5028e415664b07`
