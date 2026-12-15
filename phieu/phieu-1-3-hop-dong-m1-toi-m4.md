@@ -86,7 +86,7 @@ Không có mã: đây là nền cho các lát sau, hoặc thứ Javis cũ chưa 
 ## 7. Tệp được đụng, tệp được đọc
 
 **Được đụng**
-- `loi\hop_dong\m1_nguoi.py` tới `m4_viec.py`, `loi\hop_dong\chung.py`
+- `loi\hop_dong\m1_nguoi.py`, `loi\hop_dong\m2_quyen.py`, `loi\hop_dong\m3_the.py`, `loi\hop_dong\m4_viec.py`, `loi\hop_dong\chung.py`
 - `kiem_thu\p01\hop_dong\`
 - `loi\hop_dong\ngan.py`
 - `loi\hop_dong\cua.py`

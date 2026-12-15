@@ -23,7 +23,7 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 
 | 1.1 Kho code, lệnh chạy bài, bảng phủ | xong 13:50 15/12, điều phối tự chạy lại: tầng ghi 21 bài xanh 6,3 giây, `lat 1.1` xanh | T1.18, T1.19, T1.20, T1.35; commit ddd8ad2 | 1 | |
 | 1.2 Bộ gác chống lệch | xanh 14:03 15/12, điều phối tự chạy lại: 47 bài, 11 giây; 1.2b xong 14:19: 54 bài, 13,8 giây; ba móc thử với Claude Code thật 6/6 ca, sửa một lỗi lọt ở lời gọi đầu vượt 70% | T1.10 tới T1.14; commit 402323c, c79dcd5, 1f64457, f2aaa8a | 2 | |
-| 1.3 Hợp đồng M1 tới M4 | đang chạy từ 14:25 15/12 (Fable 5.2) | | 1 | |
+| 1.3 Hợp đồng M1 tới M4 | dừng 14:41 15/12, chưa commit: 388 bài T1.21 xanh; trang Nền kỹ thuật thiếu tên ô và kiểu ở khoảng 35 trường, vài chỗ vênh (bàn giao mục A, B, C). Đang soạn bản sửa thiết kế số 3 rồi làm 1.3b | `ban-giao-1-3.md` | 1 | duyệt bản sửa số 3 |
 
 ## Dấu vân tay bản gốc
 - 14/12/2026, khi duyệt (câu 199): `f331abf39053dcea754f16b830f7d61beeadff81333820278561bd5b96d66ffd`
