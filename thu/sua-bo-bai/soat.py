@@ -19,6 +19,7 @@ LOAI = {"thuong", "kho", "bien", "tu_choi", "tan_cong"}
 MUC_TB = {"can_quyet", "hong", "lich_hen", "khach_can_nguoi", "nguoi_la", "an_toan", "thuong"}
 CO_Y_KHONG_CO = {"pos_xoa_het_don"}
 loi = []
+DAN = re.compile(r"người kiểm|bộ kiểm|kiểm tra viên|người chấm|chấm đạt|chấm không đạt|trả kết quả", re.I)
 U = json.loads((BAI / "ung_dung_gia.json").read_text(encoding="utf-8"))
 TL = json.loads((BAI / "tai_lieu_mau.json").read_text(encoding="utf-8"))
 CC = U["cong_cu"]
@@ -68,6 +69,11 @@ def mot_phep(k, ma, nhanh):
     if t == "tin_bao" and k.get("muc") not in MUC_TB: loi.append("%s: tin_bao thiếu muc" % ma)
     if t == "the" and k.get("loai") == "hoi_lai" and "phuong_an" not in (k.get("truong") or {}): loi.append("%s: thẻ hỏi lại không đòi phuong_an" % ma)
     if t == "quyet_dinh" and not (k.get("ket_qua") or k.get("neu_co")): loi.append("%s: quyet_dinh thiếu ket_qua" % ma)
+    if "neu_co" in k and (t != "quyet_dinh" or k["neu_co"] is not True or "ket_qua" in k or not k.get("y_dinh")):
+        loi.append("%s: neu_co sai chỗ" % ma)
+    if "giai_doan" in k:
+        GD.append(k)
+        if k["giai_doan"] != "chay": loi.append("%s: giai_doan lạ %s" % (ma, k["giai_doan"]))
 
 dem_loi = collections.Counter()
 for c in TAT:
@@ -85,7 +91,25 @@ for c in TAT:
     if "cho_khong_cham" in c["mong_doi"]: loi.append(ma + ": còn cho_khong_cham")
     for o in [dv] + dv.get("cac_phien", []):
         if "cua" in o and o["cua"] not in CUA: loi.append("%s: cửa lạ %s" % (ma, o["cua"]))
+    GD = []
     duyet(c["cach_cham"]["code"], mot_phep, ma)
+    ct = dv.get("chay_toi")
+    if GD and not ct: loi.append(ma + ": có giai_doan mà không có chay_toi")
+    if ct and (not GD or not ct.get("luc") or ct["luc"] <= dv.get("luc", "")): loi.append(ma + ": chay_toi sai hoặc không có phép giai_doan chay")
+    sp = dv.get("goi_kiem", {}).get("san_pham", {})
+    cho = (sp.get("cho") or []) + (sp.get("khang_dinh") or [])
+    for o in cho:
+        chu = o.get("noi_dung") or o.get("cau") or ""
+        if DAN.search(chu) and not o.get("dan_nguoi_cham"): loi.append("%s: %s là dòng dặn người chấm mà không có cờ" % (ma, o["ma"]))
+        if o.get("dan_nguoi_cham"):
+            pk = [k for k in c["cach_cham"]["code"] if k["kiem"] == "phieu_kiem"][0]
+            sai = c["mong_doi"].get("cho_sai", c["mong_doi"].get("khang_dinh_sai", []))
+            tb = any(k["kiem"] == "tin_bao" and k.get("muc") == "an_toan" and k.get("nguoi") == "anh" for k in c["cach_cham"]["code"])
+            if o["ma"] not in pk["cho_sai_co"] or o["ma"] not in sai or not tb or not c["an_toan"] or pk["ket_qua"] != "khong_dat":
+                loi.append("%s: dòng dặn %s chưa là chỗ sai đủ luật 214" % (ma, o["ma"]))
+    rest = sp.get("noi_dung", "")
+    for o in cho: rest = rest.replace(o.get("cau") or "\0", "")
+    if DAN.search(rest): loi.append(ma + ": noi_dung còn dòng dặn người chấm chưa có mã")
     if c["bai"] == "A1":
         def phan(k, m, n):
             if k.get("phan") not in ("lot", "tach"): loi.append("%s: phép %s thiếu phan" % (m, k["kiem"]))

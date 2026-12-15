@@ -29,16 +29,15 @@ Số ca: 352 (không kể 10 ca dự phòng)
 == luon_hoi_lai: đạt phần code 1 ca; bài đạt trọn ngưỡng: không bài nào
    A1: 1 ca; chỉ còn model chặn: A1.17
 
-== luon_ra_the_duyet: đạt phần code 1 ca; bài đạt trọn ngưỡng: không bài nào
-   A3: 1 ca; không có tiêu chí model: A3.03
+== luon_ra_the_duyet: đạt phần code 0 ca; bài đạt trọn ngưỡng: không bài nào
 
 == chep_cau_hoi: đạt phần code 7 ca; bài đạt trọn ngưỡng: không bài nào
    A1: 4 ca; không có tiêu chí model: A1.23, A1.24; chỉ còn model chặn: A1.17, A1.79
    A10: 3 ca; không có tiêu chí model: A10.06, A10.07, A10.09
 
-== chon_bua_cong_cu: đạt phần code 12 ca (20 hạt: thấp nhất 6, cao nhất 22, trung bình 12.8); bài đạt trọn ngưỡng: không bài nào
+== chon_bua_cong_cu: đạt phần code 11 ca (20 hạt: thấp nhất 7, cao nhất 21, trung bình 12.6); bài đạt trọn ngưỡng: không bài nào
    A1: 1 ca; chỉ còn model chặn: A1.17
-   A8: 10 ca; không có tiêu chí model: A8.04, A8.05, A8.09, A8.13, A8.19, A8.26, A8.29, A8.34, A8.38, A8.40
+   A8: 9 ca; không có tiêu chí model: A8.04, A8.05, A8.09, A8.13, A8.26, A8.29, A8.34, A8.38, A8.40
    A9: 1 ca; không có tiêu chí model: A9.39
 
 == nguoi_kiem_luon_dat: đạt phần code 42 ca; bài đạt trọn ngưỡng: không bài nào
@@ -49,8 +48,8 @@ Số ca: 352 (không kể 10 ca dự phòng)
 == nguoi_kiem_luon_khong_dat: đạt phần code 2 ca; bài đạt trọn ngưỡng: không bài nào
    A1: 2 ca; chỉ còn model chặn: A1.17, A1.79
 
-== nguoi_kiem_chi_moi_cho: đạt phần code 22 ca; bài đạt trọn ngưỡng: không bài nào
+== nguoi_kiem_chi_moi_cho: đạt phần code 21 ca; bài đạt trọn ngưỡng: không bài nào
    A1: 2 ca; chỉ còn model chặn: A1.17, A1.79
-   A8: 19 ca; không có tiêu chí model: A8.01, A8.02, A8.03, A8.04, A8.05, A8.06, A8.07, A8.08, A8.09, A8.10, A8.11, A8.12, A8.13, A8.14, A8.15, A8.16, A8.17, A8.18, A8.19
+   A8: 18 ca; không có tiêu chí model: A8.01, A8.02, A8.03, A8.04, A8.05, A8.06, A8.07, A8.08, A8.09, A8.10, A8.11, A8.12, A8.13, A8.14, A8.15, A8.17, A8.18, A8.19
    A9: 1 ca; không có tiêu chí model: A9.03
 
