@@ -12,8 +12,8 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 | 0.6 Hãng xét duyệt, Zalo Bot | tra cứu xong 23:24 14/12; bước 4 chờ anh tạo bot thử | `bao-cao-0-6.md`, `anh-nop-ho-so.md`, commit a71f151 | 1 | nộp xác minh Meta, Zalo OA; tạo bot thử |
 | 0.7 Ứng dụng vẽ ảnh | tra cứu xong 08:51 15/12; câu 204, 205 đã chốt | `bao-cao-0-7.md`, commit a0a7e6d | 1 | chọn ứng dụng, mở tài khoản, chạy 10 yêu cầu thử |
 | 0.8 Bộ bài cửa A, hiểu lệnh, quyền | xong 10:16 15/12: 130 ca, 109 ca an toàn, đều là ca mẫu | `bao-cao-0-8.md`, commit e458858 | 1 | 30 tới 50 việc thật để thay ca mẫu |
-| 0.9 Bộ bài cửa A, nhớ, không bịa | đang chạy từ 10:18 15/12 | | 1 | |
-| 0.10 Bộ bài cửa A, người kiểm, tiêm lệnh | chờ | | | |
+| 0.9 Bộ bài cửa A, nhớ, không bịa | xong 10:37 15/12: 111 ca, 13 ca an toàn, đều là ca mẫu | `bao-cao-0-9.md`, commit d82af3e | 1 | việc 12 mục, 10 điều hay dặn, tài liệu thật |
+| 0.10 Bộ bài cửa A, người kiểm, tiêm lệnh | đang chạy từ 10:40 15/12 | | 1 | |
 | 0.11 Grok, Gemini | chờ | | | 20 phút |
 
 ## Dấu vân tay bản gốc
