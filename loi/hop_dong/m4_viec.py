@@ -1,4 +1,4 @@
-"""Hợp đồng M4 Sổ việc (`so.sqlite` của bộ não): khối Kiểu của M4 ở mục 6 trang Nền kỹ thuật, bản sửa thiết kế số 3.
+"""Hợp đồng M4 Sổ việc (`so.sqlite` của bộ não): khối Kiểu của M4 ở mục 6 trang Nền kỹ thuật, bản sửa thiết kế số 3 và số 4.
 
 Bốn bảng ngăn riêng (`viec_cua_toi`, `lich_hen`, `thoi_quen`, `ngay_cua_toi`) ở `rieng\\<nguoi>\\so.sqlite`, giờ nhắc
 dùng đồng hồ của Sổ việc. Không có bảng mục tiêu riêng: mục tiêu là một `viec`. `canh` là một cơ chế cho mọi kiểu
@@ -19,12 +19,16 @@ import dataclasses
 import re
 from dataclasses import dataclass
 from datetime import date
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from loi.hop_dong.chung import (LOAI_MODEL, LOAI_VIEC, MUC, Ai, BanGhi, BangChung, Chu, ConTro, DongHo, DungSai, GiaTri,
                                 Gio, Khoang, Lich, So, Ten, ThamSo, Tien, VanTay, chon, ds, ds1, kieu_ai,
                                 kieu_bang_chung, kieu_con_tro, ma, van_tay_cua)
 from loi.hop_dong.m1_nguoi import NguCanhNguoi
+
+if TYPE_CHECKING:  # chỉ cho bộ soát kiểu: lúc chạy tệp này không nhập m5, m6 (m7 đang nhập m4, m5 bên trong hàm)
+    from loi.hop_dong.m5_ngu_canh import NguCanh
+    from loi.hop_dong.m6_cong_cu import LuotGoi
 
 BAN = 1
 
@@ -412,18 +416,18 @@ class DongTinhHinh(GiaTri):
     lan_toi: Gio | None = None
 
 
-# Đầu vào của `tao_viec`: mọi trường của `viec` trừ những trường Sổ việc tự đặt.
-# CHỜ ĐIỀU PHỐI: bản gốc ghi thêm một trường `muc: ds1[chu]` (nội dung từng mục), trùng tên với `viec.muc` là mức
-# của việc. Hai trường cùng tên không khai được; phiên 1.3b không tự đặt tên khác, xem `phieu/ban-giao-1-3b.md`.
+# Đầu vào của `tao_viec`: mọi trường của `viec` trừ những trường Sổ việc tự đặt, thêm một trường `cac_muc` (bản sửa 4
+# đổi tên từ `muc`, vì `viec` đã có `muc` là mức của việc): nội dung từng mục theo thứ tự, ít nhất một mục.
 YeuCauViec = dataclasses.make_dataclass(
     "YeuCauViec",
     [(f.name, Viec.__annotations__[f.name]) if f.default is dataclasses.MISSING
      else (f.name, Viec.__annotations__[f.name], dataclasses.field(default=f.default))
-     for f in dataclasses.fields(Viec) if f.name not in _SO_VIEC_TU_DAT],
+     for f in dataclasses.fields(Viec) if f.name not in _SO_VIEC_TU_DAT] + [("cac_muc", ds1(Chu))],
     bases=(GiaTri,), frozen=True, kw_only=True, module=__name__,
     namespace={"TEN": "YeuCauViec", "luat": lambda self: _luat_yeu_cau_viec(self),
                "__doc__": "Đầu vào của `tao_viec`: mọi trường của `viec` trừ ma, luc_tao, ban, trang_thai, buoc_ke, "
-                          "phieu_kiem; Sổ việc tự đặt các trường đó."})
+                          "phieu_kiem; Sổ việc tự đặt các trường đó. Thêm `cac_muc`: nội dung từng mục theo thứ "
+                          "tự; `muc` vẫn là mức của việc."})
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -448,7 +452,8 @@ class SoViec(Protocol):
         ...
 
     def tao_viec(self, nguoi: NguCanhNguoi, yeu_cau: YeuCauViec, luc: int) -> Viec:
-        """Tạo đủ các dòng `muc_viec` ở trạng thái cho và đặt `buoc_ke` là mục đầu; không có mục thì TuChoi."""
+        """Tạo đủ các dòng `muc_viec` ở trạng thái cho theo `yeu_cau.cac_muc`, đúng thứ tự, và đặt `buoc_ke` là mục
+        đầu, nên việc mới luôn hợp lệ; không có mục thì TuChoi, Sổ việc không tự bịa mục."""
         ...
 
     def them_muc(self, viec: str, noi_dung: str, luc: int, doi_tuong: ConTro | None = None) -> MucViec:
@@ -479,8 +484,10 @@ class SoViec(Protocol):
 class BoNoi(Protocol):
     """Khuôn chung của mọi bộ nối ở `model\\`; mỗi loại model một bộ nối."""
 
-    def chay_mot_luot(self, ngu_canh: object, cong_cu: tuple[str, ...], ngan_sach: NganSach, luot: object) -> KetQuaLuot:
-        """`ngu_canh` là bản ghi `ngu_canh` của M5, `luot` là `LuotGoi`: hai kiểu đó do lát 1.4 khai."""
+    def chay_mot_luot(self, ngu_canh: "NguCanh", cong_cu: tuple[str, ...], ngan_sach: NganSach,
+                      luot: "LuotGoi") -> KetQuaLuot:
+        """`ngu_canh` là bản ghi `ngu_canh` của M5, `luot` là `LuotGoi` của M6 (bản sửa 4: khai đúng kiểu, không để
+        object). Hai tên kiểu viết trong nháy để tệp này không nhập m5, m6 lúc chạy."""
         ...
 
 

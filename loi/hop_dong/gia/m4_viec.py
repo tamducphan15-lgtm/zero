@@ -1,7 +1,7 @@
 """Bản giả của M4 Sổ việc.
 
-Chưa có trường danh sách mục của `YeuCauViec` (chờ bản sửa thiết kế số 4): `tao_viec` tạo đúng một mục, nội dung
-là mục tiêu; mục khác thêm bằng `them_muc`. Việc sang xong khi mọi mục xong và `phieu_dat(viec)` trả mã một phiếu
+`tao_viec` tạo các mục theo `YeuCauViec.cac_muc`, đúng thứ tự (bản sửa thiết kế số 4); `cac_muc` không vào dòng
+`viec`; mục khác thêm bằng `them_muc`. Việc sang xong khi mọi mục xong và `phieu_dat(viec)` trả mã một phiếu
 kiểm đạt; bản thật còn kiểm bằng chứng trỏ tới thứ có thật của đúng việc đó.
 """
 
@@ -20,6 +20,11 @@ def _muc_cua(so, viec):
 def _muc_moi(so, viec, noi_dung, luc, doi_tuong=None):
     return moi(so.muc, MucViec, so.ma("muc_viec"), luc, viec=viec, thu_tu=len(_muc_cua(so, viec)) + 1,
                noi_dung=noi_dung, trang_thai="cho", doi_tuong=doi_tuong)
+
+
+def _truong_viec(yeu_cau):
+    """Trường của `YeuCauViec` chép vào dòng `viec`: mọi trường trừ danh sách mục."""
+    return {t: gt for t, gt in truong_cua(yeu_cau).items() if t != "cac_muc"}
 
 
 def _dong_tinh_hinh(v):
@@ -41,9 +46,9 @@ class SoViecGia:
         if type(nguoi) is not NguCanhNguoi or type(yeu_cau) is not YeuCauViec:
             raise TuChoi("tao_viec: cần NguCanhNguoi và YeuCauViec")
         ma_viec, bo_nao = self.ma("viec"), kiem(nguoi).bo_nao
-        muc = _muc_moi(self, ma_viec, kiem(yeu_cau).muc_tieu, luc)
+        muc = [_muc_moi(self, ma_viec, noi_dung, luc) for noi_dung in kiem(yeu_cau).cac_muc][0]
         self.bo_nao[ma_viec] = bo_nao
-        return moi(self.viec, Viec, ma_viec, luc, **truong_cua(yeu_cau), trang_thai="cho", buoc_ke=muc.ma)
+        return moi(self.viec, Viec, ma_viec, luc, **_truong_viec(yeu_cau), trang_thai="cho", buoc_ke=muc.ma)
 
     def them_muc(self, viec, noi_dung, luc, doi_tuong=None):
         if lay(self.viec, viec, "viec").trang_thai in DA_HET:

@@ -217,7 +217,10 @@ def test_truong_dung_tung_chu_nhu_khoi_kieu(ten):
 def test_hai_kieu_dau_vao_la_ban_ghi_tru_truong_code_tu_dat():
     the, viec = doc_bang(TRUONG["the"]), doc_bang(TRUONG["viec"])
     assert truong_cua(m3_the.YeuCauThe) == {k: v for k, v in the.items() if k.rstrip("?") not in BO_CUA_YEU_CAU_THE}
-    assert truong_cua(m4_viec.YeuCauViec) == {k: v for k, v in viec.items() if k.rstrip("?") not in BO_CUA_YEU_CAU_VIEC}
+    # bản sửa 4: YeuCauViec thêm đúng một trường cac_muc (nội dung từng mục), muc vẫn là mức của việc
+    assert truong_cua(m4_viec.YeuCauViec) == {
+        **{k: v for k, v in viec.items() if k.rstrip("?") not in BO_CUA_YEU_CAU_VIEC}, "cac_muc": "ds1[chu]"}
+    assert truong_cua(m4_viec.YeuCauViec)["muc"] == viec["muc"] and "cac_muc" not in viec
     assert not issubclass(m3_the.YeuCauThe, chung.BanGhi) and not issubclass(m4_viec.YeuCauViec, chung.BanGhi)
 
 
@@ -368,7 +371,11 @@ def test_hang_dung_chung_dung_tung_chu():
                                 "tai_cho", "gia")
     assert chung.LOAI_VIEC == ("chat", "viec_nen", "buoc_quy_trinh", "tra_loi_khach", "nguoi_kiem", "goi_thoai")
     assert chung.MUC_NGHI == ("thap", "vua", "cao", "rat_cao", "toi_da")
-    assert chung.LOAI_CON_TRO == cac_ten(doan("`LOAI_CON_TRO` = ", ". Với `tep`")) and len(chung.LOAI_CON_TRO) == 10
+    # bản sửa 4: bản gốc kê mười tên ở một câu, tên thứ mười một (viec) ở câu riêng; đọc cả hai, đòi đủ 11 tên
+    muoi_ten = cac_ten(doan("`LOAI_CON_TRO` = ", ". Với `tep`"))
+    ten_them = cac_ten(doan("Bản sửa 4 thêm vào `LOAI_CON_TRO` một tên: ", ". Tên này"))
+    assert len(muoi_ten) == 10 and ten_them == ("viec",)
+    assert chung.LOAI_CON_TRO == muoi_ten + ten_them and len(chung.LOAI_CON_TRO) == 11
     assert chung.LOAI_BANG_CHUNG == ("lan_goi", "tep", "phieu_kiem", "tin", "phieu_loi")
     assert m3_the.LY_DO_GOI_NGUOI == ("don_lon", "giam_gia", "hoan_huy_doi_tra", "khieu_nai", "doi_gap_nguoi",
                                       "doa_phap_ly", "suc_khoe", "khong_tien_trien", "cham_tran_api",

@@ -122,7 +122,8 @@ class TheGioi:
     def yeu_cau_viec(self, muc_tieu, loai_viec="viec_nen", hoi_thoai=None, zero=False):
         giao = Ai(loai="zero") if zero else Ai(loai="nguoi", ma=self.nguoi_ma["anh"])
         return YeuCauViec(
-            muc_tieu=muc_tieu, xong_khi=(TieuChi(noi_dung="Có kết quả đúng mục tiêu", ai_viet="zero"),),
+            muc_tieu=muc_tieu, cac_muc=(muc_tieu,),
+            xong_khi=(TieuChi(noi_dung="Có kết quả đúng mục tiêu", ai_viet="zero"),),
             nguoi_giao=giao, nguoi_lam=Ai(loai="zero"), khoi_dong="ngay", hoi_thoai=hoi_thoai,
             ranh_gioi=RanhGioi(cong_cu=tuple(HO_SO), ung_dung=("pos", "zalo", "gmail"), thu_muc=(),
                                giai_thich="Ranh giới của bản giả"),

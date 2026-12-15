@@ -1,7 +1,8 @@
 """Bản giả của M3 Thẻ hỏi. Mã gõ là một chuỗi cố định của bản giả; số lần gõ sai đếm trong bộ nhớ (bản thật đếm
 dòng vết). Ai bấm được thẻ nào: bảng `DUOC_BAM` theo cấp, bản thật còn xét người trực kênh.
 
-Ngoài giao diện: `quet_han(luc)` cho thẻ đang chờ đã tới hạn sang het_han, dùng khi máy bật lại.
+`quet_han(luc)` cho thẻ đang chờ đã tới hạn sang het_han, dùng khi máy bật lại. `doc_the` mới chỉ đọc theo mã, vừa
+đủ để theo kịp giao diện của bản sửa thiết kế số 4; luật "Ai đọc được một thẻ" là việc của phiên 1.5b.
 """
 
 import hashlib
@@ -34,6 +35,12 @@ class TheHoiGia:
             **truong_cua(yeu_cau), ma=self.ma("the"), luc_tao=luc, ban=The.BAN, da_nhac=False, van_tay=vt,
             han=luc + han_the(yeu_cau.hoi_thoai)[1], trang_thai="cho",
             ma_bam=self._bam_ma(self.ma_go, vt) if yeu_cau.phai_go_ma else None))
+
+    def doc_the(self, nguoi, the):
+        if type(nguoi) is not NguCanhNguoi:
+            raise TuChoi("doc_the: cần NguCanhNguoi của người đọc")
+        kiem(nguoi)
+        return lay(self.the, the, "the")
 
     def quet_han(self, luc):
         return tuple(doi(self.the, t, trang_thai="het_han") for t in list(self.the.values())

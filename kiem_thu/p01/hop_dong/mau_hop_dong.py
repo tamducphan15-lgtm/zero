@@ -61,6 +61,8 @@ def ta(h) -> str:
             return f"{d.ten}[{ta(get_args(nen)[0])}]"
         if d.ten == "dinh_kem":
             return "ds1[ConTro(tep)]"
+        if d.ten == "dinh_kem0":
+            return "ds[ConTro(tep)]"
         if d.ten == "tham_so":
             return "ThamSo"
         if d.ten in ("con_tro", "ai"):
@@ -258,7 +260,9 @@ def _dung_mau():
         bg(M4.ThoiQuen, ten="Chạy bộ", ngay_nao=LICH_NGAY, chuoi=3),
         bg(M4.NgayCuaToi, ngay="2026-12-15", sach=True, so_viec_xong=4, chuoi=2, huy_hieu=("bay_ngay_sach",)),
         M4.DongTinhHinh(viec=VIEC, muc_tieu="Báo doanh thu tuần", nguoi_lam=AI_ZERO, trang_thai="dang_chay"),
-        M4.YeuCauViec(**{f.name: getattr(VIEC_MAU, f.name) for f in dataclasses.fields(M4.YeuCauViec)}),
+        M4.YeuCauViec(cac_muc=("Lấy số bán của tuần", "Soạn bảng doanh thu"),
+                      **{f.name: getattr(VIEC_MAU, f.name) for f in dataclasses.fields(M4.Viec)
+                         if f.name not in ("ma", "luc_tao", "ban", "trang_thai", "buoc_ke", "phieu_kiem")}),
         M4.KetQuaLuot(ly_do_ket_thuc="xong", tien=chung.Tien(so=1_200, loai_tien="USD"), muc_day_cuoi=12))
 
 

@@ -1,4 +1,4 @@
-"""Phần chung của hợp đồng M1 tới M4: mục 6.0 trang Nền kỹ thuật (`goc/goc-ky-thuat.md`, bản sửa thiết kế số 3).
+"""Phần chung của hợp đồng M1 tới M4: mục 6.0 trang Nền kỹ thuật (`goc/goc-ky-thuat.md`, bản sửa thiết kế số 3 và số 4).
 
 Trường nào có trong mục 6 thì có đúng trường đó ở đây, đúng tên, đúng kiểu, đúng chỗ được trống.
 
@@ -38,8 +38,10 @@ HANG = ("claude", "chatgpt", "grok", "gemini")
 LOAI_MODEL = ("claude_goi", "claude_api", "chatgpt_goi", "grok_goi", "gemini_goi", "openrouter", "tai_cho", "gia")
 LOAI_VIEC = ("chat", "viec_nen", "buoc_quy_trinh", "tra_loi_khach", "nguoi_kiem", "goi_thoai")
 MUC_NGHI = ("thap", "vua", "cao", "rat_cao", "toi_da")
+# Mười tên của bản sửa 3 và tên thứ mười một, viec (bản sửa 4). Loại viec chỉ trường `Khoi.nguon` của M5 nhận, và
+# chỉ ở khối cuối: khối mục tiêu của lượt không có tin. Không trường nào của M1 tới M4 nhận loại này.
 LOAI_CON_TRO = ("lan_goi", "tep", "phieu_kiem", "tin", "phieu_loi", "ngu_canh", "the", "muc_viec", "ban_luu",
-                "tri_nho")
+                "tri_nho", "viec")
 LOAI_BANG_CHUNG = ("lan_goi", "tep", "phieu_kiem", "tin", "phieu_loi")
 LOAI_AI = ("nguoi", "khach", "zero", "chuyen_gia", "team", "du_an", "ca_bo_nao")
 
@@ -144,7 +146,9 @@ class BanGhi(GiaTri):
 
     CO_CHE: ClassVar[str] = ""
     BAN: ClassVar[int] = 0
-    KHO: ClassVar[str | None] = None  # he_thong, bo_nao, rieng; None khi kho tuỳ nội dung của dòng
+    # Bốn kho: he_thong (`he_thong.sqlite`), bo_nao (`so.sqlite` của bộ não), rieng (`rieng\<nguoi>\so.sqlite`),
+    # khoa (`khoa.sqlite`). None khi kho tuỳ nội dung của dòng.
+    KHO: ClassVar[str | None] = None
 
     ma: Chu
     luc_tao: Gio
@@ -200,7 +204,10 @@ class BangChung(ConTro):
         return loi
 
 
-_BANG_CUA_AI = {"nguoi": "nguoi", "khach": "khach", "team": "hoi_thoai", "du_an": "du_an"}
+# Tiền tố của `Ai.ma` theo `loai` (bản sửa 4): kiểm một chỗ ở chính kiểu `Ai`, cho mọi trường mang `Ai`.
+# chuyen_gia là mã đối tượng của `ban_luu` loại chuyen_gia: chuyen_gia_ kèm 26 chữ ULID.
+_BANG_CUA_AI = {"nguoi": "nguoi", "khach": "khach", "team": "hoi_thoai", "du_an": "du_an",
+                "chuyen_gia": "chuyen_gia"}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -217,8 +224,8 @@ class Ai(GiaTri):
             return ["ma: phải trống khi loai là zero, ca_bo_nao"] if self.ma is not None else []
         if self.ma is None:
             return [f"ma: bắt buộc khi loai là {self.loai}"]
-        bang = _BANG_CUA_AI.get(self.loai)  # chuyen_gia: mã đối tượng của ban_luu, tiền tố chờ M7
-        if bang and not ma_dung(self.ma, bang):
+        bang = _BANG_CUA_AI[self.loai]
+        if not ma_dung(self.ma, bang):
             return [f"ma: {self.loai} phải mang mã {bang}_ và 26 chữ ULID"]
         return []
 
@@ -291,8 +298,13 @@ def kieu_ai(*loai):
     return Annotated[Ai, Dau("ai", tuple(loai))]
 
 
-# Trường đính kèm (`the.dinh_kem`, `tin.dinh_kem`): danh sách ít nhất một `ConTro` loại tep, theo `loi_dinh_kem`.
+# Trường đính kèm: danh sách `ConTro` loại tep, theo `loi_dinh_kem`. Hai dấu chỉ khác nhau một chỗ (bản sửa 4):
+# `DinhKem` là `ds1` (`the.dinh_kem?`, thẻ không có tệp thì để trống trường, không ghi danh sách rỗng);
+# `DinhKem0` là `ds`, bắt buộc và được rỗng (`tin.dinh_kem`). Phần tử của cả hai qua cùng một phép kiểm, nhận cả
+# hai dạng.
 DinhKem = Annotated[tuple[ConTro, ...], Dau("dinh_kem")]
+DinhKem0 = Annotated[tuple[ConTro, ...], Dau("dinh_kem0")]
+_DAU_DINH_KEM = ("dinh_kem", "dinh_kem0")
 
 KIEU = (Tien, ConTro, BangChung, Ai, Lich, Model)
 
@@ -309,12 +321,13 @@ def loi_duong_dan_trong(duong: str) -> str | None:
     return None
 
 
-def loi_dinh_kem(cac_tep) -> list[str]:
-    """Chỗ sai của một trường đính kèm. Mỗi phần tử là con trỏ tep: tệp trong bộ não, hoặc đối tượng của ứng dụng."""
+def loi_dinh_kem(cac_tep, duoc_rong: bool = False) -> list[str]:
+    """Chỗ sai của một trường đính kèm. Mỗi phần tử là con trỏ tep: tệp trong bộ não, hoặc đối tượng của ứng dụng.
+    `duoc_rong` đúng là trường kiểu `DinhKem0`: danh sách rỗng thì nhận; phần tử vẫn qua đúng phép kiểm này."""
     if not isinstance(cac_tep, (tuple, list)):
         return [": sai kiểu, cần danh sách con trỏ tep"]
     if not cac_tep:
-        return [": danh sách phải có ít nhất một phần tử"]
+        return [] if duoc_rong else [": danh sách phải có ít nhất một phần tử"]
     loi = []
     for i, x in enumerate(cac_tep):
         if type(x) is not ConTro:
@@ -330,9 +343,9 @@ def loi_dinh_kem(cac_tep) -> list[str]:
     return loi
 
 
-def kiem_dinh_kem(cac_tep):
+def kiem_dinh_kem(cac_tep, duoc_rong: bool = False):
     """Hàm kiểm dùng chung cho mọi trường đính kèm. Sai thì từ chối, đúng thì trả lại chính danh sách."""
-    loi = loi_dinh_kem(cac_tep)
+    loi = loi_dinh_kem(cac_tep, duoc_rong)
     if loi:
         raise TuChoi([f"dinh_kem{d}" for d in loi])
     return cac_tep
@@ -419,8 +432,8 @@ def _khop_dau(gt, nen, d: Dau, duong: str, loi: list[str]) -> None:
     elif t == "dung_sai":
         if type(gt) is not bool:
             loi.append(f"{duong}: sai kiểu, cần đúng hoặc sai")
-    elif t == "dinh_kem":
-        loi.extend(f"{duong}{x}" for x in loi_dinh_kem(gt) if isinstance(gt, tuple))
+    elif t in _DAU_DINH_KEM:
+        loi.extend(f"{duong}{x}" for x in loi_dinh_kem(gt, t == "dinh_kem0") if isinstance(gt, tuple))
         if not isinstance(gt, tuple):
             loi.append(f"{duong}: sai kiểu, cần danh sách con trỏ tep")
     elif t in ("ds", "ds1"):
@@ -511,7 +524,7 @@ def _doc(gt, kieu, duong: str, loi: list[str]):
         return None if gt is None else _doc(gt, _bo_trong(kieu), duong, loi)
     if goc is Annotated:
         nen, d = get_args(kieu)[0], _dau(kieu)
-        if d.ten in ("ds", "ds1", "dinh_kem") and isinstance(gt, list):
+        if d.ten in ("ds", "ds1") + _DAU_DINH_KEM and isinstance(gt, list):
             return tuple(_doc(x, get_args(nen)[0], f"{duong}[{i}]", loi) for i, x in enumerate(gt))
         return _doc(gt, nen, duong, loi) if d.ten in ("con_tro", "ai") else gt
     if dataclasses.is_dataclass(kieu) and isinstance(gt, dict):

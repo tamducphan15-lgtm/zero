@@ -1,4 +1,4 @@
-"""Hợp đồng M2 Cửa quyền: khối Kiểu của M2 ở mục 6 trang Nền kỹ thuật, bản sửa thiết kế số 3.
+"""Hợp đồng M2 Cửa quyền: khối Kiểu của M2 ở mục 6 trang Nền kỹ thuật, bản sửa thiết kế số 3 và số 4.
 
 Bảng gắn với một việc của một bộ não nằm ở `so.sqlite` của bộ não đó: `khuon`, `duong_ra_mang`, `da_doc_ban_do`,
 `cho_phep_toi_het_viec`, và dòng `dem_dung` của khuon, bac_model. Ở `he_thong.sqlite`: `muc_ung_dung`, `luat_rieng`,
@@ -145,7 +145,11 @@ def van_tay_khuon(khuon) -> str:
 class Khuon(_BangBoNao):
     """Khuôn đã duyệt của một việc. Kho kiểm thêm: `gio` trống chỉ khi việc khởi động bằng su_kien; `pham_vi`
     bắt buộc với việc trên máy. Cửa quyền chỉ đóng dấu khuon khi dòng `dem_dung` đủ, chưa hết hạn,
-    kieu_noi_dung là co_dinh_co_o_trong, và ô trống không mang chữ lạ; thiếu một điều thì dấu là tu_nghi."""
+    kieu_noi_dung là co_dinh_co_o_trong, và ô trống không mang chữ lạ; thiếu một điều thì dấu là tu_nghi.
+
+    Bản sửa 4: khuôn có `luc_bo` là khuôn đã bỏ hẳn, không bao giờ được đóng dấu khuon nữa; muốn chạy lại phải duyệt
+    một khuôn mới. `luc_bo` chỉ có khi người bỏ hẳn khuôn: bấm Sai lúc soát mẫu không đặt `luc_bo`, chỉ đưa `dem_dung`
+    của khuôn về 0 để đếm lại."""
 
     TEN = "khuon"
 
@@ -165,10 +169,12 @@ class Khuon(_BangBoNao):
     nguoi_duyet: ma("nguoi")
     van_tay: VanTay
     luc_duyet: Gio
-    luc_bo: Gio | None = None
+    luc_bo: Gio | None = None  # có thì không trước luc_duyet; có là hết hiệu lực (bản sửa 4)
 
     def luat(self):
         loi = []
+        if self.luc_bo is not None and self.luc_bo < self.luc_duyet:
+            loi.append("luc_bo: có thì không trước luc_duyet")
         co_tran = [getattr(self, t) is not None for t in _BA_TRAN]
         if any(co_tran) and not all(co_tran):
             loi.append("toi_da_lan, toi_da_thang, da_dung_thang: có cả ba hoặc không có ô nào")
@@ -461,9 +467,12 @@ def _dung_kieu(gt, kieu, ten: str):
 
 
 def khuon_con_hieu_luc(khuon: Khuon, tinh_trang: TinhTrang) -> tuple[bool, tuple[str, ...]]:
-    """Khuôn còn hiệu lực không, kèm điều còn thiếu. Giờ hiện tại lấy ở `tinh_trang.luc`."""
+    """Khuôn còn hiệu lực không, kèm điều còn thiếu. Giờ hiện tại lấy ở `tinh_trang.luc`.
+    Khuôn có `luc_bo` là hết hiệu lực, không xét gì thêm (bản sửa 4): khuôn đã bỏ không còn là khuôn đã duyệt."""
     _dung_kieu(khuon, Khuon, "khuon")
     _dung_kieu(tinh_trang, TinhTrang, "tinh_trang")
+    if khuon.luc_bo is not None:
+        return (False, ("luc_bo: khuôn đã bỏ, muốn chạy lại phải duyệt một khuôn mới",))
     thieu = []
     if khuon.het_han is not None and tinh_trang.luc >= khuon.het_han:
         thieu.append("het_han: khuôn đã tới hoặc quá hạn")

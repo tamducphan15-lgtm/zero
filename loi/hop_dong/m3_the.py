@@ -1,4 +1,4 @@
-"""Hợp đồng M3 Thẻ hỏi (`so.sqlite` của bộ não): khối Kiểu của M3 ở mục 6 trang Nền kỹ thuật, bản sửa thiết kế số 3.
+"""Hợp đồng M3 Thẻ hỏi (`so.sqlite` của bộ não): khối Kiểu của M3 ở mục 6 trang Nền kỹ thuật, bản sửa thiết kế số 3 và số 4.
 
 `lam_gi`, `voi_ai`, `so_tien`, `hau_qua`, `dinh_kem` do code điền từ tham số thật, không lấy chữ của model.
 Một thẻ chạy nhiều nhất một lần; sửa nội dung là thành thẻ mới. Sai mã: mỗi lần gõ sai là một dòng `vet` loại the,
@@ -10,7 +10,13 @@ Hợp đồng kiểm những điều thấy ngay trên thẻ. Kho kiểm lúc gh
 - thẻ duyet có `lan_goi`, dấu tu_nghi hay khuon, không tiền, không tệp, chỉ được trống bằng chứng khi nội dung là
   chính khuôn của việc (mẫu cố định, không ô trống, `noi_dung` bằng `noi_dung_mau`, `voi_ai` bằng `gui_cho`);
 - thẻ có `lan_goi`: `viec` bằng `viec` của lời gọi đó, lời gọi ở cho_the, và `van_tay` gồm vân tay tham số của nó;
-- ba luật của bằng chứng ở mục 6.0 (không trỏ tới lời của Zero, tin là loi_nguoi, lời gọi đã xong).
+- ba luật của bằng chứng ở mục 6.0 (không trỏ tới lời của Zero, tin là loi_nguoi, lời gọi đã xong);
+- hai luật về người của bản sửa 4 (câu 229, 231): "`ai_bam` nghĩa là ai" chép ở lời chú của `TheHoi.bam`, "Ai đọc
+  được một thẻ" chép ở lời chú của `TheHoi.doc_the`. Cả hai phải tra `vai`, `viec`, `hoi_thoai`: hợp đồng chỉ khai.
+
+Còn mở, lát 2.6 đề nghị tên và chữ ký, điều phối duyệt, không lát nào tự thêm: hàm ghi thẻ sang da_chay, chua_ro sau
+khi lời gọi của nó chạy, hay sang het_han khi `chay_sau_the` của M6 trả the_het_han; hàm tìm các thẻ đã bấm mà lời gọi
+còn ở cho_the (câu 230); hàm nhắc thẻ (`da_nhac`).
 """
 
 import dataclasses
@@ -113,7 +119,9 @@ class RaNgoai(GiaTri):
 
     cai_gi: chon("tep", "thu_muc", "bo_nao")  # tao_link_chia_se: tep hoặc thu_muc; cap_khoa_ai, xuat_bo_nao: bo_nao
     bo_nao: ma("bo_nao")  # bộ não chứa thứ đó; với cai_gi là bo_nao thì là chính nó
-    tep: kieu_con_tro("tep") | None = None  # gốc bộ não, ung_dung trống; bắt buộc khi cai_gi là tep, thu_muc
+    # gốc bộ não, ung_dung trống; bắt buộc khi cai_gi là tep, thu_muc, phải trống khi cai_gi là bo_nao (bản sửa 4);
+    # ma là đường dẫn tương đối, cùng phép kiểm với tệp đính kèm dạng một
+    tep: kieu_con_tro("tep") | None = None
     cho_ai: chon("ai_co_link", "ai_ngoai", "nguoi_yeu_cau")
     ten_ben_nhan: Chu | None = None  # bắt buộc khi cho_ai là ai_ngoai
     thoi_han: chon("toi_han", "toi_khi_thu_hoi", "mot_lan")
@@ -123,6 +131,8 @@ class RaNgoai(GiaTri):
         loi = []
         if self.cai_gi in ("tep", "thu_muc") and self.tep is None:
             loi.append("tep: bắt buộc khi cai_gi là tep, thu_muc")
+        if self.cai_gi == "bo_nao" and self.tep is not None:
+            loi.append("tep: phải trống khi cai_gi là bo_nao")
         if self.tep is not None and loi_duong_dan_trong(self.tep.ma):
             loi.append(f"tep: {loi_duong_dan_trong(self.tep.ma)}")
         if self.cho_ai == "ai_ngoai" and self.ten_ben_nhan is None:
@@ -371,7 +381,34 @@ class TheHoi(Protocol):
 
     def bam(self, the: str, nguoi: NguCanhNguoi, van_tay: str, dong_y: bool, luc: int, ma_go: str | None = None,
             phuong_an: str | None = None) -> KetQuaBam:
-        """Sai vân tay, hoặc thẻ cần mã mà mã sai, là từ chối. Sai mã 5 lần thì thẻ huỷ."""
+        """Sai vân tay, hoặc thẻ cần mã mà mã sai, là từ chối. Sai mã 5 lần thì thẻ huỷ.
+
+        `ai_bam` nghĩa là ai (bản sửa 4; câu 9, 101, 229, 231). anh: người có `la_chu`, chỉ người đó. quan_ly: Quản lý
+        của bộ não giữ thẻ, và người có `la_chu` cũng bấm được. nhan_vien_truc: Thành viên có `vai.truc_kenh` chứa
+        `nick` của hội thoại của thẻ, hoặc Quản lý của bộ não đó, hoặc người có `la_chu` (câu 229). chinh_ho: đúng một
+        người, là `yeu_cau.nguoi` khi thẻ có `yeu_cau`, còn lại là `nguoi_giao` của `viec` của thẻ; chỉ người có
+        `la_chu` bấm thay được, Quản lý không bấm thay (câu 231). chinh_khach: đúng `khach` của hội thoại của thẻ.
+        Người khác bấm thì trả khong_du_quyen và thẻ không đổi. Việc loại tra_loi_khach có `nguoi_giao` là zero nên
+        không bao giờ mở thẻ chinh_ho. Phần phải tra `vai`, `viec`, `hoi_thoai` do bản thật của lát 2.6 kiểm."""
+        ...
+
+    def doc_the(self, nguoi: NguCanhNguoi, the: str) -> The:
+        """Đọc đúng một thẻ theo mã, không đổi gì; cho lõi, cho băng phát lại và cho màn hiện một thẻ (bản sửa 4).
+
+        Ai đọc được một thẻ: người bấm được thẻ đó theo `ai_bam`; `nguoi_giao` của `viec` của thẻ; Quản lý của bộ não
+        giữ thẻ, trừ thẻ chinh_ho của người khác (câu 231: không bấm thay nên cũng không đọc); người có `la_chu`, kể
+        cả thẻ chinh_ho của người khác vì bấm thay được. Khách chỉ đọc được thẻ chinh_khach của chính mình (thẻ xác
+        nhận xoá dữ liệu, câu 138), không đọc thẻ nào khác. Người khác là TuChoi. Chưa có nguồn, không đặt luật: thẻ
+        mang nội dung riêng của một người (`lam_gi` là nho_rieng, viec_cua_toi, lich_hen_rieng) thì Quản lý có đọc
+        được không; lát 2.6 soát bảng quyền rồi đề nghị, điều phối duyệt."""
+        ...
+
+    def quet_han(self, luc: int) -> tuple[The, ...]:
+        """Mọi thẻ đang ở cho mà `luc` không nhỏ hơn `han` thì sang het_han; trả đúng các thẻ vừa đổi, xếp theo
+        `han`. Gọi lúc máy bật lại và theo nhịp của đồng hồ Sổ việc; gọi lại ngay thì trả rỗng (bản sửa 4).
+
+        Hàm chỉ đổi trạng thái: việc trên thẻ không bao giờ tự làm (câu 51); báo Quản lý, câu xin lỗi khách và việc
+        cho nhân viên trực (câu 203) là việc của lát 2.6, làm từ danh sách trả về."""
         ...
 
 
