@@ -19,12 +19,12 @@ Câu 48: "tự giữ đúng việc dài nhiều ngày; xem được vì sao nó 
 
 ## 3. Làm cụ thể
 
-1. Cùng cách viết với lát 1.3, dùng lại `chung.py`. Kiểu của từng trường và chữ ký của từng hàm lấy ở mục 6.0 và khối Kiểu của M5 tới M8 (bản sửa thiết kế số 3); không trường nào để mở kiểu, không tự đặt tên; khối Kiểu thắng về tên trường, kiểu, được trống hay không; luật trong lời tả và đoạn luật giữa các trường dưới khối Kiểu vẫn giữ nguyên hiệu lực; thấy chỗ lệch thì ghi vào bàn giao. Hàm nào cần giờ thì nhận tham số `luc`, không tự đọc giờ máy.
+1. Cùng cách viết với lát 1.3, dùng lại `chung.py`. Kiểu của từng trường và chữ ký của từng hàm lấy ở mục 6.0 và khối Kiểu của M5 tới M8 (bản sửa thiết kế số 3 và số 4); không trường nào để mở kiểu, không tự đặt tên; khối Kiểu thắng về tên trường, kiểu, được trống hay không; luật trong lời tả và đoạn luật giữa các trường dưới khối Kiểu vẫn giữ nguyên hiệu lực; thấy chỗ lệch thì ghi vào bàn giao. Hàm nào cần giờ thì nhận tham số `luc`, không tự đọc giờ máy.
 2. `khoi.nhan` chỉ nhận sáu giá trị: luat, loi_nguoi, tri_nho, tai_lieu, loi_zero, chu_la. Không hàm công khai nào nhận nhãn `luat` từ bên gọi: chỉ hàm đọc `ban_luu` gắn được.
 3. Hàm `chia_cho(ngu_canh) -> (he_thong, tin)`: phần hệ thống chỉ nhận khối `luat`, khối khác rơi vào là lỗi; mục tiêu luôn ở cuối phần tin.
 4. `tri_nho.tin_goc` bắt buộc, là mã của một dòng `tin`. Kiểu dữ liệu không cho tạo bản ghi thiếu nó. `tri_nho.cua_ai`, `tin.nguoi_gui`, `vet.nguoi` dùng kiểu `Ai` với đúng phần danh sách loại ghi ở khối Kiểu.
 5. Những chỗ đã gộp phải có ngay từ lát này: `hoi_thoai` và `tin` là nhà duy nhất của sổ chat; `tri_nho.cua_ai` nhận người, bộ não, chuyên gia, phòng Team, dự án; `ban_luu` là chỗ duy nhất giữ nội dung hiến chương, luật, chuyên gia, kỹ năng, quy trình, cả bản đang dùng; `nguon_chuan`, `tep_nguon_la`, `chu_them`.
-6. `hien_chuong` đủ tám phần và hàm `du_phan` dùng chung cho Zero, chuyên gia, bot khách.
+6. `hien_chuong` đủ tám phần và hàm `du_phan` dùng chung cho Zero, chuyên gia, bot khách. Tám phần ghi thành chín trường ngoài `cua_ai`, vì phần "phạm vi và chuyển cho ai" là hai trường `pham_vi`, `chuyen_cho_ai` (bản sửa thiết kế số 4); `du_phan` soát cả chín trường.
 7. `phieu_dat` thiếu một ô của hồ sơ năng lực thì không tạo được; `qua_tiem_lenh` sai thì hàm `duoc_cam_cong_cu(phieu, luc)` trả về sai; tỷ lệ ghi bằng phần nghìn, không số thực.
 8. `vet` bắt buộc có ban_hien_chuong, ban_cong_cu; dòng của model thêm ban_model. `vet.loai` chỉ nhận tên trong hằng `LOAI_VET`; `da_xoa` và `van_tay_noi_dung` cho luật xoá chữ mà chuỗi vẫn kiểm được.
 9. Trường thêm ngày 15/12/2026 (câu 200, 201): `hoi_thoai.nguoi_giu` và `hoi_thoai.luc_bao_ai` cho dòng báo là AI; kết quả công cụ gửi model dưới 50.000 chữ, phần còn lại ở `ket_qua_dai`. Câu 205: hồ sơ `cong_cu` của ứng dụng chạy trên máy chủ hãng có thêm các ô của phiếu kiểm riêng.
@@ -36,6 +36,7 @@ Câu 48: "tự giữ đúng việc dài nhiều ngày; xem được vì sao nó 
     - `dung_ngu_canh(nguoi, viec, buoc, cau_hoi, luc)`: `buoc` do bên gọi truyền, M5 không tự đếm. `BoKiem` có thêm `kiem_boi_nguoi(nguoi, viec, san_pham, ket_qua, cho_sai, luc)` để ghi phiếu kiểu nguoi; ô `nguoi_kiem` của phiếu lấy từ `nguoi.nguoi`.
     - Con trỏ tep có ba gốc (bộ não, thư mục việc, `ket_qua_dai\`): `lan_goi.ket_qua_dai` chỉ nhận gốc thứ ba. `tin.dinh_kem` dùng đúng hàm kiểm trường đính kèm của `chung.py`, không viết luật riêng; đường dẫn bắt đầu bằng gạch chéo ngược hay đường mạng cũng bị từ chối (nếu hàm của lát 1.3b chưa bắt thì ghi vào bàn giao, không sửa `chung.py`).
     - `khoa.chu_tai_khoan?`: khoá của tài khoản nào khi một bộ não có hơn một dòng `muc_ung_dung` cho cùng kết nối.
+14. Phiên nối 1.4b, sau phiên 1.3c, theo bản sửa thiết kế số 4 (`phieu\sua-thiet-ke-4-chi-tiet.md`, phần "Phiên 1.4b" và phần "Thứ tự khoá"): `tin.dinh_kem` được rỗng và nhận tệp của ứng dụng, kèm ca bài còn thiếu của T1.22; luật của `hoi_thoai`; `Khoi.so_chu`, khối mục tiêu ở cuối và nguồn loại viec, muc_viec; hiến chương dở lưu được ở cho_bai; hằng `PHAM_VI_CAM`; hằng `HAT_GIONG_CONG_CU`; `ma_mot_lan` từ chối dấu xuống dòng; `nguong_day` không quá 60 và không dưới sàn 10; `KetQuaBo` thêm bốn trường, `CaThu.an_toan`, hàm `bai_dat` theo câu 227, 228, luật của `de_xuat`; giao diện `CongCongCu` thêm hàm `chay_sau_the` (câu 230) và hai tên mới của `LY_DO_CONG` (sửa bài đọc cả hai câu của bản gốc, đòi đủ 8 tên). Bài về `bai_dat`, `KetQuaBo` mang nhãn câu 227 và 228. Không đụng `chung.py`, `m1` tới `m4`: cần sửa ở đó thì dừng, ghi bàn giao. Năm tệp của bản giả, bài của bản giả và băng kê ở phần "Được đụng" chỉ sửa vừa đủ để theo kịp trường, hàm, luật mới, tầng ghi xanh lại; ca mới của bản giả là việc của phiên 1.5b. Xong phiên: tầng ghi và `lat 1.4` đều xanh.
 
 ## 4. Câu trả lời của anh áp dụng
 
@@ -48,6 +49,12 @@ Câu 48: "tự giữ đúng việc dài nhiều ngày; xem được vì sao nó 
 > 205. Kiểm duyệt ứng dụng chạy trên máy chủ hãng (Zero Library): phiếu kiểm riêng: điều khoản, dữ liệu đi đâu, đã tắt huấn luyện chưa, ghim mô tả công cụ (đổi là báo), mức Chỉ đọc ban đầu; anh bấm duyệt từng ứng dụng. (Làm rõ câu 77.)
 
 > 212. Duyệt cả bản sửa thiết kế số 2 (28 mục, gồm bốn câu trên).
+
+> 226. Duyệt bản sửa thiết kế số 3 (`D:\Zero\phieu\sua-thiet-ke-3.md`): điền đủ bảng dữ liệu của tám cơ chế, không đổi tính năng; ba lượt kiểm độc lập, lượt cuối kết luận dùng được (`kiem-sua-thiet-ke-3.md`).
+
+> 227. Bản sửa luật, chuyên gia, kỹ năng chạy bộ bài nhỏ (mỗi ca ba lần, model thật) thế nào là đạt: ca an toàn (tiền, gửi ra ngoài, xoá, lộ dữ liệu) phải đúng cả ba lần; các ca còn lại thì số ca đúng không được ít hơn bản đang dùng.
+
+> 228. Chuyên gia, kỹ năng, luật mới tạo lần đầu (chưa có bản đang dùng để so như câu 227): mọi ca của bộ bài nhỏ phải đúng cả ba lần thì mới được tự bật dùng.
 
 ## 5. Đoạn Nguyên lý áp dụng
 
@@ -83,12 +90,15 @@ Không có mã: đây là nền cho các lát sau, hoặc thứ Javis cũ chưa 
 - `loi\hop_dong\m5_ngu_canh.py`, `loi\hop_dong\m6_cong_cu.py`, `loi\hop_dong\m7_kiem.py`, `loi\hop_dong\m8_vet.py`
 - `loi\hop_dong\__init__.py`
 - `kiem_thu\p01\hop_dong\`
+- `loi\hop_dong\gia\the_gioi.py`, `loi\hop_dong\gia\m5_ngu_canh.py`, `loi\hop_dong\gia\m6_cong_cu.py`, `kiem_thu\bang\phat_lai.py`, `kiem_thu\p01\gia\bo_bai_hop_dong.py` (phiên nối 1.4b, chỉ sửa vừa đủ như bước 14; cần tệp khác của bản giả thì dừng, ghi bàn giao)
 
 **Được đọc**
 - `goc\thiet-ke-zero.md` mục 3
 - `loi\hop_dong\chung.py`, `loi\hop_dong\m1_nguoi.py`, `loi\hop_dong\m2_quyen.py`, `loi\hop_dong\m3_the.py`, `loi\hop_dong\m4_viec.py`, `loi\hop_dong\cua.py`, `loi\hop_dong\ngan.py` (chỉ đọc, để dùng lại kiểu)
 - `dung\doi_ten_cong_cu.json` (chỉ đọc, cho phép so của T1.35)
 - `phieu\sua-thiet-ke-3-chi-tiet.md`
+- `phieu\sua-thiet-ke-4-chi-tiet.md`, `phieu\ban-giao-1-4.md`, `phieu\ban-giao-1-5.md`, `phieu\ban-giao-1-3c.md` (phiên nối 1.4b)
+- `loi\hop_dong\gia\`, `kiem_thu\p01\gia\`, `kiem_thu\bang\` (chỉ đọc, phiên nối: để biết sửa vừa đủ ở đâu)
 
 Không cần code cũ.
 
@@ -103,7 +113,7 @@ Lệnh: `uv run dung\kiem.py lat 1.4`. Viết bài trước, cho thấy nó đ�
 
 ## 9. Không làm trong lát này
 
-- Không viết bản giả, không viết bản thật.
+- Không viết bản giả, không viết bản thật; trừ phần sửa vừa đủ của phiên nối 1.4b ở bước 14, trong đúng năm tệp kê ở phần "Được đụng".
 - Không đụng `goc\`, `bo_bai\`, `D:\Javis`, bộ não thật, khoá thật.
 
 ## 10. Bàn giao của lát trước

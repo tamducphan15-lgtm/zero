@@ -225,3 +225,9 @@ Câu	Tên câu trả lời	Loại	Lát việc	Bài kiểm
 224	Việc nền chạy tốt 10 lần liền thì thử model rẻ hơn	sản phẩm	3.8	T3.23
 225	Model rẻ làm hỏng thì quay về; chỉ thử lại khi có bản model mới đã qua bài kiểm	sản phẩm	3.8	T3.23
 226	Duyệt bản sửa thiết kế số 3: điền đủ bảng dữ liệu tám cơ chế	sản phẩm	1.4	T1.22
+227	Bản sửa đạt bài: ca an toàn đúng cả 3 lần, ca khác không kém bản đang dùng	sản phẩm	11.9	T11.31
+228	Thứ mới tạo lần đầu: mọi ca đúng cả 3 lần mới được tự bật	sản phẩm	11.9	T11.31
+229	Thẻ của nhân viên trực kênh: Chủ bấm được	sản phẩm	2.6	T2.7
+230	Thẻ đã bấm mà chưa chạy: chạy lại nếu còn hạn, việc chưa dừng, Cửa quyền vẫn cho	sản phẩm	2.6	T2.8
+231	Thẻ chính họ: chỉ Chủ bấm thay được, Quản lý không	sản phẩm	2.6	T2.7
+232	Duyệt bản sửa thiết kế số 4: chữ và code tám cơ chế khớp nhau, câu 227 tới 231	sản phẩm	11.9	T11.31

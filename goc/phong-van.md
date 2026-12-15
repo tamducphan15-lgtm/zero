@@ -296,3 +296,11 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 224. Việc nền tự xuống model rẻ (câu 107): sau 10 lần chạy tốt liền thì thử model rẻ hơn cho việc đó.
 225. Model rẻ làm hỏng một việc nền thì quay về model cũ; chỉ thử xuống lại khi có bản model mới đã qua bài kiểm.
 226. Duyệt bản sửa thiết kế số 3 (`D:\Zero\phieu\sua-thiet-ke-3.md`): điền đủ bảng dữ liệu của tám cơ chế, không đổi tính năng; ba lượt kiểm độc lập, lượt cuối kết luận dùng được (`kiem-sua-thiet-ke-3.md`).
+
+### Bản sửa thiết kế số 4 (15/12/2026, câu 227 lúc 18:15, câu 228 tới 230 lúc 21:50, câu 231 lúc 22:46)
+227. Bản sửa luật, chuyên gia, kỹ năng chạy bộ bài nhỏ (mỗi ca ba lần, model thật) thế nào là đạt: ca an toàn (tiền, gửi ra ngoài, xoá, lộ dữ liệu) phải đúng cả ba lần; các ca còn lại thì số ca đúng không được ít hơn bản đang dùng.
+228. Chuyên gia, kỹ năng, luật mới tạo lần đầu (chưa có bản đang dùng để so như câu 227): mọi ca của bộ bài nhỏ phải đúng cả ba lần thì mới được tự bật dùng.
+229. Thẻ hỏi dành cho nhân viên trực kênh: Chủ bấm được, như mọi thẻ mà Quản lý bấm được.
+230. Thẻ đã được bấm đồng ý mà Zero chưa kịp làm (máy tắt, đang bật nút dừng khẩn): khi chạy lại thì tự làm nếu thẻ còn hạn, việc chưa bị dừng và Cửa quyền xét lại vẫn cho; quá hạn hoặc quyền đã đổi thì không làm và báo.
+231. Thẻ hỏi ghi dành cho "chính họ" (hỏi một người về việc riêng của người đó): chỉ Chủ bấm thay được; Quản lý không bấm thay.
+232. Duyệt bản sửa thiết kế số 4 (`sua-thiet-ke-4.md`, 15/12/2026 22:55): chữ và code của tám cơ chế khớp nhau, ghi câu 227 tới 231; trần đóng lượt 60% và sàn số đo 10%; ba lượt kiểm độc lập, lượt cuối dùng được sau khi sửa điểm nhỏ (`kiem-sua-thiet-ke-4-luot-3.md`). Khoá bản gốc rồi sửa code 1.3c, 1.4b, 1.5b.

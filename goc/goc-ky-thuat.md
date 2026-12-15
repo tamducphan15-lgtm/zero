@@ -154,6 +154,8 @@ Cả hai tầng không gọi model thật. Nhãn `cham` dành cho bài mở trì
 
 Bản sửa 3 lấp những chỗ lát 1.3 phải dừng (`D:\Zero\phieu\ban-giao-1-3.md`, mục A, B, C) và soát trước M5 tới M8 cho lát 1.4: mọi trường có tên, kiểu, được trống hay không, giá trị được nhận; mọi hàm có kiểu tham số và kiểu trả về. Không thêm, không đổi tính năng nào. Khối **Kiểu** ở cuối mỗi cơ chế là chữ ký chính xác về tên trường, kiểu, được trống hay không; chỗ đó lệch lời tả thì khối Kiểu thắng, và phiên con ghi chỗ lệch vào bàn giao. Luật ghi trong lời tả (con số, điều kiện, ai được làm gì) vẫn giữ nguyên hiệu lực, không vì vắng ở khối Kiểu mà mất; luật giữa các trường của từng cơ chế viết đủ ngay dưới khối Kiểu của nó. Trường có ghi "(bản sửa 3)" là trường thêm hoặc đổi tên để một luật đã có ghi được thành dữ liệu.
 
+**Bản sửa 4 (15/12/2026)** ghi vào đây những chỗ lát 1.3b và 1.4 thấy chữ còn vênh hay thiếu (`D:\Zero\phieu\ban-giao-1-3b.md` điểm V1 tới V11, `ban-giao-1-4.md` điểm W1 tới W11, `ban-giao-1-5.md` điểm N3 và mục "Em tự chọn trong bản giả"), năm câu trả lời của anh ở câu 227 tới 231, các quyết định kỹ thuật phiên điều phối đã nhận, và những chỗ code đã ép chặt hơn chữ, để chữ và code khớp nhau. Không thêm, không bớt màn hình hay việc Zero làm được; có mấy chỗ cách chạy khác đi, kê ở `sua-thiet-ke-4.md` mục "Anh sẽ thấy khác gì" (luật đạt bài của câu 227, 228; ai bấm thẻ nhân viên trực và thẻ "chính họ", câu 229, 231; thẻ đã bấm mà chưa chạy, câu 230; trần 60 và sàn 10 của ngưỡng đầy). Một trường đổi tên (`YeuCauViec.cac_muc`); kiểu `KetQuaBo` thêm bốn trường và `CaThu` thêm một trường để luật đạt bài ghi được thành dữ liệu; `LY_DO_CONG` thêm hai tên cho thẻ đã bấm mà không chạy được nữa; chín trường của `HienChuong` được rỗng để bản còn dở lưu được; `LOAI_CON_TRO` thêm loại viec cho nguồn của khối mục tiêu; giao diện thêm ba hàm lát 1.5 thấy thiếu (`doc_the`, `quet_han` của M3, `chay_sau_the` của M6) và M7 thêm hàm thuần `bai_dat`. Chỗ có ghi "(bản sửa 4)" là chỗ đổi. Từng điểm, nguồn và tệp code phải đổi: `sua-thiet-ke-4-chi-tiet.md`.
+
 **Kiểu gốc**
 
 | Tên | Nghĩa |
@@ -178,15 +180,15 @@ Mọi bản ghi có ba cột chung: `ma: ma[bảng đó]`, `luc_tao: gio`, `ban:
 
 **Giờ hiện tại, quyết một lần.** Đồng hồ duy nhất là của Sổ việc: giao diện `DongHo` có một hàm `luc_nay() -> gio`. Bản thật đọc giờ máy; bản giả ở lát 1.5 là đồng hồ giả. Chỗ nhận yêu cầu và vòng chạy lấy giờ đúng một lần ở rìa rồi truyền xuống dưới tên `luc`. Hàm của Cửa quyền nhận nó trong `tinh_trang.luc` (code đặt, như `co_ngan`); mọi hàm khác cần giờ thì có tham số `luc: gio`, bắt buộc, không có giá trị mặc định. `luc` chỉ lấy từ `DongHo`: không bao giờ lấy từ trình duyệt, từ kênh, từ tham số của công cụ hay từ chữ của model. Không hàm nào của tám cơ chế tự đọc giờ máy: bài T1.21 quét `loi\hop_dong\` tìm `time.time`, `datetime.now`, `datetime.utcnow`, `time.monotonic`; các lát sau giữ luật này cho cả `loi\`, chỉ tệp đồng hồ thật của Sổ việc được đọc giờ máy.
 
-**Tiền.** Kiểu `Tien`: `so: so`, `loai_tien: chon(VND, USD)`. VND tính bằng đồng. USD tính bằng phần triệu đô (50 đô là `so` 50.000.000), vì một lượt gọi model thường dưới một xu. Đổi giá của hãng ra `so` thì luôn làm tròn lên, ở từng dòng ghi (`vet.tien`, `lan_chay.tien`, tiền giữ chỗ trước khi gọi), để tổng không bao giờ đếm thiếu so với trần API, ngân sách tiền của việc và mốc báo 80%. Số tiền không âm: chi, hoàn, giảm là loại hành động, không phải dấu. Hợp đồng không đổi tiền; hai `Tien` khác loại không so được, và Cửa quyền coi là "không đổi ra đồng được" (phải gõ mã).
+**Tiền.** Kiểu `Tien`: `so: so`, `loai_tien: chon(VND, USD)`. VND tính bằng đồng. USD tính bằng phần triệu đô (50 đô là `so` 50.000.000), vì một lượt gọi model thường dưới một xu. Đổi giá của hãng ra `so` thì luôn làm tròn lên, ở từng dòng ghi (`vet.tien`, `lan_chay.tien`, tiền giữ chỗ trước khi gọi), để tổng không bao giờ đếm thiếu so với trần API, ngân sách tiền của việc và mốc báo 80%. Số tiền không âm: chi, hoàn, giảm là loại hành động, không phải dấu. Hàm đổi giá của hãng ra `Tien` chưa nằm trong hợp đồng của lát 1.3, 1.4 (bản sửa 4): lát bộ nối đầu tiên cần nó thì thêm một hàm ở `chung.py`, làm tròn lên như trên, điều phối duyệt. Hợp đồng không đổi tiền; hai `Tien` khác loại không so được, và Cửa quyền coi là "không đổi ra đồng được" (phải gõ mã).
 
-**Con trỏ.** Kiểu gốc `ConTro`: `loai: chon(LOAI_CON_TRO)`, `ma: chu`, `van_tay: van_tay`, `ung_dung?: ten` (chỉ với loại tep và chỉ ở trường đính kèm, xem "Tệp đính kèm" dưới đây; ở mọi chỗ khác phải trống). `LOAI_CON_TRO` = lan_goi, tep, phieu_kiem, tin, phieu_loi, ngu_canh, the, muc_viec, ban_luu, tri_nho. Với `tep` thì `van_tay` là vân tay nội dung tệp, và `ma` tính từ một trong ba gốc, tuỳ trường: gốc bộ não, là `bo_nao\<mã>\tep\` (đường dẫn tương đối); thư mục việc, là một thư mục kê ở `ranh_gioi.thu_muc` của việc, nơi việc trên máy làm, không phải một nhánh của `D:\ZeroDuLieu\` (đường dẫn đủ, kho kiểm lúc ghi là nằm trong danh sách đó); và `ket_qua_dai\`, chỉ cho trường `lan_goi.ket_qua_dai` (đường dẫn tương đối từ `D:\ZeroDuLieu\ket_qua_dai\`); với bản ghi thì `ma` là mã của nó, `van_tay` là vân tay của bản ghi lúc ghi con trỏ. Mỗi trường chỉ nhận một phần của danh sách, ghi ở khối Kiểu. Không trường con trỏ nào nhận chữ tự do. Sản phẩm đem kiểm, đầu vào và đầu ra của bước, nguồn của khối, tệp đính kèm không phải bằng chứng nên dùng `ConTro`.
+**Con trỏ.** Kiểu gốc `ConTro`: `loai: chon(LOAI_CON_TRO)`, `ma: chu`, `van_tay: van_tay`, `ung_dung?: ten` (chỉ với loại tep và chỉ ở trường đính kèm, xem "Tệp đính kèm" dưới đây; ở mọi chỗ khác phải trống). `LOAI_CON_TRO` = lan_goi, tep, phieu_kiem, tin, phieu_loi, ngu_canh, the, muc_viec, ban_luu, tri_nho. Với `tep` thì `van_tay` là vân tay nội dung tệp, và `ma` tính từ một trong ba gốc, tuỳ trường: gốc bộ não, là `bo_nao\<mã>\tep\` (đường dẫn tương đối); thư mục việc, là một thư mục kê ở `ranh_gioi.thu_muc` của việc, nơi việc trên máy làm, không phải một nhánh của `D:\ZeroDuLieu\` (đường dẫn đủ, kho kiểm lúc ghi là nằm trong danh sách đó); và `ket_qua_dai\`, chỉ cho trường `lan_goi.ket_qua_dai` (đường dẫn tương đối từ `D:\ZeroDuLieu\ket_qua_dai\`); với bản ghi thì `ma` là mã của nó, `van_tay` là vân tay của bản ghi lúc ghi con trỏ. Mỗi trường chỉ nhận một phần của danh sách, ghi ở khối Kiểu. Không trường con trỏ nào nhận chữ tự do. Sản phẩm đem kiểm, đầu vào và đầu ra của bước, nguồn của khối, tệp đính kèm không phải bằng chứng nên dùng `ConTro`. Bản sửa 4 thêm vào `LOAI_CON_TRO` một tên: viec. Tên này ghi ở câu riêng, câu kê mười tên ở trên giữ nguyên từng chữ, để bài T1.21 đang đọc câu đó vẫn xanh cho tới khi phiên 1.3c thêm tên vào `chung.py` và sửa bài đọc cả hai câu, đòi đủ 11 tên. Loại viec chỉ trường `Khoi.nguon` nhận, và chỉ ở khối cuối: khối mục tiêu của lượt không có tin.
 
-**Tệp đính kèm.** Mọi trường đính kèm của mục 6 (`the.dinh_kem`, `tin.dinh_kem`) là danh sách `ConTro` loại tep, không bao giờ là chữ tự do, và không thêm loại con trỏ mới. Mỗi phần tử là đúng một trong hai dạng. Dạng một, tệp trong bộ não: `ung_dung` trống, `ma` là đường dẫn tương đối tính từ gốc bộ não, `van_tay` là vân tay nội dung tệp. Hợp đồng từ chối đường dẫn tuyệt đối, có tên ổ đĩa, bắt đầu bằng gạch chéo hay gạch chéo ngược (kể cả đường mạng), hay có đoạn `..`; kho kiểm lúc ghi rằng đường dẫn sau khi giải hết liên kết vẫn nằm trong thư mục của đúng bộ não đó, ra ngoài là từ chối. Dạng hai, đối tượng của một ứng dụng đã nối: `ung_dung` là tên kết nối (bộ não phải có dòng `muc_ung_dung` cho nó, kho kiểm lúc ghi), `ma` là mã của đối tượng ở ứng dụng đó, ví dụ `ung_dung` drive, `ma` dr_02; `van_tay` là vân tay nội dung Cổng đọc được từ ứng dụng lúc ghi con trỏ, không đọc được thì không ghi được con trỏ. Code điền cả hai dạng, model không viết: với thẻ và với tin Zero gửi đi thì từ tham số thật của lời gọi; với tin người hay khách gửi tới thì cửa vào lưu tệp vào `tep\` của bộ não trước, rồi điền dạng một. `the.dinh_kem` nằm trong vân tay của thẻ, nên đổi tệp hay đổi nội dung tệp là thành thẻ khác.
+**Tệp đính kèm.** Mọi trường đính kèm của mục 6 (`the.dinh_kem`, `tin.dinh_kem`) là danh sách `ConTro` loại tep, không bao giờ là chữ tự do, và không thêm loại con trỏ mới. Mỗi phần tử là đúng một trong hai dạng. Dạng một, tệp trong bộ não: `ung_dung` trống, `ma` là đường dẫn tương đối tính từ gốc bộ não, `van_tay` là vân tay nội dung tệp. Hợp đồng từ chối đường dẫn tuyệt đối, có tên ổ đĩa, bắt đầu bằng gạch chéo hay gạch chéo ngược (kể cả đường mạng), hay có đoạn `..`; kho kiểm lúc ghi rằng đường dẫn sau khi giải hết liên kết vẫn nằm trong thư mục của đúng bộ não đó, ra ngoài là từ chối. Dạng hai, đối tượng của một ứng dụng đã nối: `ung_dung` là tên kết nối (bộ não phải có dòng `muc_ung_dung` cho nó, kho kiểm lúc ghi), `ma` là mã của đối tượng ở ứng dụng đó, ví dụ `ung_dung` drive, `ma` dr_02; `van_tay` là vân tay nội dung Cổng đọc được từ ứng dụng lúc ghi con trỏ, không đọc được thì không ghi được con trỏ. Code điền cả hai dạng, model không viết: với thẻ và với tin Zero gửi đi thì từ tham số thật của lời gọi; với tin người hay khách gửi tới thì cửa vào lưu tệp vào `tep\` của bộ não trước, rồi điền dạng một. `the.dinh_kem` nằm trong vân tay của thẻ, nên đổi tệp hay đổi nội dung tệp là thành thẻ khác. Hai trường chỉ khác nhau một chỗ (bản sửa 4): `the.dinh_kem?` là `ds1`, thẻ không có tệp thì để trống, không ghi danh sách rỗng; `tin.dinh_kem` là `ds`, bắt buộc và được rỗng. Phần tử của cả hai đi qua cùng một phép kiểm và nhận cả hai dạng; riêng tin có `nguoi_gui` loại nguoi, khach chỉ mang dạng một, đúng câu trên: cửa vào đã lưu tệp vào bộ não trước khi ghi tin.
 
 **Bằng chứng.** `BangChung` là `ConTro` dùng làm bằng chứng, nguồn của con số hay dẫn chứng (`muc_viec.bang_chung`, `the.bang_chung`, `goi_y.bang_chung`, `SoLieu.nguon`, `phieu_kiem.dan_chung`), và chỉ nhận năm loại: lan_goi, tep, phieu_kiem, tin, phieu_loi; `muc_viec.bang_chung` vẫn chỉ nhận ba loại đầu. Ba luật, kho kiểm lúc ghi: (1) lời của Zero không phải bằng chứng, không phải nguồn của con số: `BangChung` loại tin không bao giờ trỏ tới tin có `nhan_nguon` là loi_zero; (2) chỗ đòi lời của người thật thì tin phải là loi_nguoi: bằng chứng loại tin của thẻ ở những dòng bảng "Bằng chứng của thẻ" (M3) ghi loi_nguoi, bằng chứng của gợi ý từ doc_lai_chat, và mọi trường `tin_goc` (`YDinh`, `the`, `quyet_dinh`, `tri_nho`); (3) `BangChung` loại lan_goi phải trỏ tới lời gọi ở trạng thái xong.
 
-**Ai.** Kiểu `Ai`: `loai: chon(nguoi, khach, zero, chuyen_gia, team, du_an, ca_bo_nao)`, `ma?: chu`. `ma` là mã của người, khách, chuyên gia (đối tượng của `ban_luu`), phòng Team (`ma[hoi_thoai]`), dự án; trống khi `loai` là zero hoặc ca_bo_nao, bắt buộc với loại còn lại. Mỗi trường chỉ nhận một phần của danh sách, ghi ở khối Kiểu.
+**Ai.** Kiểu `Ai`: `loai: chon(nguoi, khach, zero, chuyen_gia, team, du_an, ca_bo_nao)`, `ma?: chu`. `ma` là mã của người, khách, chuyên gia (đối tượng của `ban_luu`), phòng Team (`ma[hoi_thoai]`), dự án; trống khi `loai` là zero hoặc ca_bo_nao, bắt buộc với loại còn lại. Mỗi trường chỉ nhận một phần của danh sách, ghi ở khối Kiểu. Tiền tố của `ma` theo `loai` (bản sửa 4), kiểm một chỗ ở chính kiểu `Ai`, cho mọi trường mang `Ai`: nguoi là `ma[nguoi]`, khach là `ma[khach]`, team là `ma[hoi_thoai]`, du_an là `ma[du_an]`, chuyen_gia là `chuyen_gia_` kèm 26 chữ ULID (mã đối tượng của `ban_luu` loại chuyen_gia).
 
 **Vân tay của một giá trị**: `xuat(gia_tri)` đổi một giá trị của hợp đồng ra dữ liệu thô (bản ghi và kiểu lồng thành đối tượng theo tên trường, danh sách thành danh sách, trường trống thành null). `van_tay_cua(gia_tri)` = SHA-256 của `json.dumps(xuat(gia_tri), sort_keys=True, ensure_ascii=False, separators=(",", ":"))` mã hoá UTF-8. Bản ghi có trường `van_tay` thì tính trên đúng các trường nội dung sau, để bấm, duyệt hay nạp lại là so được:
 
@@ -200,7 +202,9 @@ Mọi bản ghi có ba cột chung: `ma: ma[bảng đó]`, `luc_tao: gio`, `ban:
 | `vet` | van_tay_truoc, van_tay_noi_dung và mọi trường còn lại trừ noi_dung_da_che, da_xoa, van_tay |
 | `tep_tam`, `tep_nguon_la`, `khoi.nguon` loại tep | nội dung tệp |
 
-**Tham số và lược đồ.** Kiểu `ThamSo`: cây JSON (đối tượng có khoá là chữ, danh sách, `chu0`, số, `dung_sai`, trống), sâu nhiều nhất 6 tầng. Tham số được có số lẻ (như phần trăm) và không có trần độ dài riêng: trần 50.000 chữ của câu 200 chỉ áp cho kết quả công cụ. Riêng tham số mà hồ sơ công cụ khai là số tiền (`o_so_tien`) phải là số nguyên. Kiểu `LuocDo`: một `ThamSo` viết theo JSON Schema, chỉ dùng `type`, `properties`, `required`, `enum`, `items`, `description`, `additionalProperties: false`.
+Ba luật của vân tay (bản sửa 4). (1) Trường `van_tay` của `khuon`, `goi_y`, `ban_luu`, `ngu_canh`, `vet`, và của `the` không có `lan_goi`, phải bằng đúng vân tay tính lại trên các trường của bảng trên; lệch là hợp đồng từ chối. (2) Thẻ có `lan_goi`: `van_tay_cua(tham_so)` của lời gọi đang chờ ghép vào cùng đối tượng với các trường nội dung, dưới khoá `van_tay_tham_so`, rồi mới băm; hàm là `van_tay_the(the, van_tay_tham_so)`. Hợp đồng không tự mở được lời gọi, nên phần khớp của thẻ loại này do kho kiểm lúc ghi. (3) Con trỏ tới một bản ghi phải mang `ma` có đúng tiền tố của bảng nêu ở `loai`.
+
+**Tham số và lược đồ.** Kiểu `ThamSo`: cây JSON (đối tượng có khoá là chữ, danh sách, `chu0`, số, `dung_sai`, trống), sâu nhiều nhất 6 tầng (bản sửa 4: một tầng là một lớp đối tượng hay danh sách lồng nhau; giá trị trần như chữ, số, đúng sai không tính là một tầng). Tham số được có số lẻ (như phần trăm) và không có trần độ dài riêng: trần 50.000 chữ của câu 200 chỉ áp cho kết quả công cụ. Riêng tham số mà hồ sơ công cụ khai là số tiền (`o_so_tien`) phải là số nguyên. Kiểu `LuocDo`: một `ThamSo` viết theo JSON Schema, chỉ dùng `type`, `properties`, `required`, `enum`, `items`, `description`, `additionalProperties: false`. Khoá ngoài bảy khoá đó bị từ chối ở mọi tầng của lược đồ, và `additionalProperties` có mặt thì chỉ được là sai (bản sửa 4).
 
 **Lịch.** Kiểu `Lich`, dùng chung cho việc, khuôn, việc của tôi, thói quen; không nhận chuỗi kiểu cron:
 
@@ -213,7 +217,8 @@ Lich
   thu?: ds1[so]              # 1 là thứ Hai, 7 là Chủ nhật; chỉ với tuan
   ngay?: ds1[so]             # 1 tới 31; với thang, nam; tháng không có ngày đó thì lùi về ngày cuối tháng
   thang?: ds1[so]            # 1 tới 12; chỉ với nam
-  mui_gio: chu               # tên IANA; mặc định Asia/Ho_Chi_Minh
+  mui_gio: chu               # tên IANA; mặc định Asia/Ho_Chi_Minh. Bản sửa 4: hợp đồng chỉ kiểm là chữ; lát tính giờ chạy kế tiếp (Phần 3)
+                             # tra tên trong bảng múi giờ, tên không có thật là TuChoi, không lặng lẽ đổi về mặc định
 ```
 
 | `kieu` | Bắt buộc | Phải trống |
@@ -366,6 +371,8 @@ NguCanhNguoi                   # không phải bản ghi
   cua: chon(CUA)
   tai_may: dung_sai
   phien: chu                   # web: ma[phien]. Cửa khác của người: ma[cua_vao]. Cửa khách: ma[hoi_thoai]. bo_chay: mã ca của bộ chạy
+      # bản sửa 4, hợp đồng kiểm: cua là cửa khách thì cap là khach và nguoi là ma[khach]; cua là cửa của người thì cap khác khach
+      # và nguoi là ma[nguoi]; phien mang đúng tiền tố theo cua như dòng trên
   nhom?: Nhom
 Nhom
   nguoi: ds1[chu]              # mã người trong nhóm đã khai trong sổ
@@ -379,7 +386,7 @@ DauHieu                        # thứ cửa vào đưa cho nhan_dien; không ph
 ChuaMo                         # không trường
 CanChonBoNao                   # bản sửa 3: biết là ai nhưng chưa biết bộ não (Zalo Bot chung, câu 202); cửa vào hỏi lại bằng code, không đoán, không gọi model
   nguoi: ma[nguoi]
-  bo_nao: ds1[ma[bo_nao]]      # các bộ não người đó có vai, ít nhất hai
+  bo_nao: ds1[ma[bo_nao]]      # các bộ não người đó có vai, ít nhất hai, không lặp (bản sửa 4)
 KhongCoNguon
   ly_do: chon(chua_dang_nhap, het_han, het_luot, khong_co_tai_khoan, cham_tran)
   cho_toi?: gio                # biết thì ghi, để nói rõ chờ tới lúc nào (143)
@@ -440,6 +447,7 @@ LenhMay                        # chỉ cho lenh_may, bai_kiem_code
   ma_luot: ma[lan_goi]
 LuotCoDinh                     # mọi loại lượt khác: bên gọi không đưa dòng lệnh, đường dẫn chương trình hay biến môi trường
   ma_luot: chu                 # ma[lan_chay]; với mo_tep_la, trinh_duyet, mcp_tu_viet là ma[lan_goi]; với cong_khai là mã lần khởi động
+                               # bản sửa 4: kiểu này không mang loại lượt, nên hợp đồng chỉ kiểm là chữ; tiền tố do chay(ngan, loai_luot, ...) kiểm
   thu_muc_luot: chu            # thư mục của lượt, đã có sẵn tệp cài đặt, tệp MCP, tệp lời nhắc
   gio_cho: khoang
     # loi\ngan\ tự dựng dòng lệnh cố định theo loai_luot, tự dựng môi trường từ trống, tự đặt khoá API rồi quên (mục 3).
@@ -481,7 +489,7 @@ Chỗ còn chờ bảng, ghi vào sổ tiến độ có hạn (không cản lát
 
 ### M2. Cửa quyền
 - `muc_ung_dung`: bo_nao, ket_noi, muc (chi_doc, de_xuat, toan_quyen), cap_duoc_xem (mặc định chỉ quan_ly), chu_tai_khoan, loai_hop? (cong_ty, ca_nhan; bắt buộc với email, lịch, người nối chọn lúc nối; trống với ứng dụng khác), cho_chu_xem (mặc định tắt, chỉ chu_tai_khoan đổi được, chỉ có nghĩa với ca_nhan). Bộ não không có dòng cho một ứng dụng là ứng dụng đó chưa nối: mọi lời gọi tới nó bị chặn, không có mức mặc định (212)
-- `khuon`: viec, lam_gi, gui_cho (danh sách cố định), kieu_noi_dung (co_dinh_co_o_trong, model_viet), noi_dung_mau, o_trong? (tên ô, kiểu, lấy từ công cụ nào), het_han? (luc_duyet cộng 3 tháng, bắt buộc với việc có tiền), gio (lịch chạy đã duyệt, kiểu `Lich`), khoang_so? (ô nào, từ số nào tới số nào), pham_vi? (thu_muc, loai_lenh, ung_dung, trang_web; bắt buộc với việc trên máy), toi_da_lan?, toi_da_thang? (cả hai bắt buộc với việc có tiền), da_dung_thang? (có cùng hai trần), nguoi_duyet, van_tay, luc_duyet, luc_bo?. Cửa quyền chỉ đóng dấu `khuon` cho một hành động khi: dòng của nó trong `dem_dung` đã đủ theo luật ở đó, chưa het_han, kieu_noi_dung là co_dinh_co_o_trong, và ô trống không mang chữ lạ (ô kiểu ten lấy từ hồ sơ khách thì qua hàm `ten_sach`: ngắn, chỉ chữ cái và khoảng trắng). Thiếu một điều thì dấu là `tu_nghi`
+- `khuon`: viec, lam_gi, gui_cho (danh sách cố định), kieu_noi_dung (co_dinh_co_o_trong, model_viet), noi_dung_mau, o_trong? (tên ô, kiểu, lấy từ công cụ nào), het_han? (luc_duyet cộng 3 tháng, bắt buộc với việc có tiền), gio (lịch chạy đã duyệt, kiểu `Lich`), khoang_so? (ô nào, từ số nào tới số nào), pham_vi? (thu_muc, loai_lenh, ung_dung, trang_web; bắt buộc với việc trên máy), toi_da_lan?, toi_da_thang? (cả hai bắt buộc với việc có tiền), da_dung_thang? (có cùng hai trần), nguoi_duyet, van_tay, luc_duyet, luc_bo?. Cửa quyền chỉ đóng dấu `khuon` cho một hành động khi: dòng của nó trong `dem_dung` đã đủ theo luật ở đó, chưa het_han, chưa bị bỏ (`luc_bo` trống, bản sửa 4), kieu_noi_dung là co_dinh_co_o_trong, và ô trống không mang chữ lạ (ô kiểu ten lấy từ hồ sơ khách thì qua hàm `ten_sach`: ngắn, chỉ chữ cái và khoảng trắng). Thiếu một điều thì dấu là `tu_nghi`
 - `dem_dung`: cua_gi (khuon, don, lich, shop_moi, bac_model), doi_tuong? (bản sửa 3, thay tên `ma` để khỏi trùng mã của chính dòng: mã khuôn, tên kết nối của shop mới, mã dòng `bac_model`; trống với don, lich vì đếm chung mọi shop), da_dung (số lần đúng liên tiếp), can (khuôn 5, khuôn có tiền 3, việc chỉ đọc và báo trên web 0; đơn 50, lịch 50, chung mọi shop; shop mới 5; bac_model 10, câu 224), nguoi_bam?, luc_bam?. Khuôn mức trên 0, đơn, lịch: phải đủ **và** có người bấm. Mức 0 (việc chỉ đọc) và bac_model: không cần người bấm, dấu khuôn có ngay. Shop mới: đủ năm cái là đủ, không có lần bấm mở riêng, vì từng cái trong năm cái đầu đã có người bấm trên thẻ của nó (191; bản sửa 3 ghi rõ). Bộ đếm duy nhất của Zero. Một lần sai, một lần người sửa, hay người soát mẫu bấm Sai thì da_dung về 0 và mất nguoi_bam
 - `duong_ra_mang`: viec hoặc mcp, ten_mien (danh sách), nguoi_bam
 - `luat_rieng`: bo_nao hoặc ca_he_thong, kieu (doc_ban_do_truoc, chi_trong_pham_vi), doi_tuong (kho Drive, thư mục, trang web), ban_do? (đường dẫn, vân tay), pham_vi? (ví dụ mã số thuế, chỉ xem và tải), nguoi_dat. Đọc không ra thì chặn
@@ -559,7 +567,7 @@ dem_dung
 duong_ra_mang
   viec?: ma[viec]              # viec, mcp: đúng một trong hai
   mcp?: ten
-  ten_mien: ds1[chu]           # tên miền, không nhận địa chỉ số
+  ten_mien: ds1[chu]           # tên miền, không nhận địa chỉ số ở cả hai dạng IPv4 và IPv6 (bản sửa 4)
   nguoi_bam: ma[nguoi]
 luat_rieng
   bo_nao?: ma[bo_nao]          # bo_nao có giá trị, hoặc ca_he_thong đúng: đúng một trong hai
@@ -648,7 +656,9 @@ dat_tinh_trang(ngan_da_xong: hàm không tham số trả dung_sai, dong_ho: Dong
     # chỗ duy nhất dựng TinhTrang; không có tham số co_ngan hay luc, truyền vào là TuChoi
 ten_sach(chu: chu0) -> chu | None
     # trả tên đã bỏ khoảng trắng thừa khi chỉ gồm chữ cái và khoảng trắng, dài nhiều nhất 40 chữ; còn lại trả trống (ô đó ra thẻ)
+    # bản sửa 4: khoảng trắng ở đây chỉ là dấu cách; có xuống dòng, tab hay khoảng trắng loại khác thì trả trống
 khuon_con_hieu_luc(khuon: khuon, tinh_trang: TinhTrang) -> (dung_sai, ds[chu])
+    # bản sửa 4: khuôn có luc_bo là hết hiệu lực, không xét gì thêm (khuôn đã bỏ không còn là khuôn đã duyệt);
     # hết hạn khi tinh_trang.luc không nhỏ hơn khuon.het_han; ô trống kiểu chu_tu_do là thiếu;
     # tinh_trang.co_tien khác khong_co mà khuôn thiếu một trong ba ô trần hoặc thiếu het_han là thiếu
 dem_dung_du(dong: dem_dung) -> dung_sai
@@ -660,7 +670,7 @@ muc_cua_ung_dung(cac_dong: ds[muc_ung_dung], bo_nao: ma[bo_nao], ket_noi: ten, c
 
 Luật giữa các trường của M2:
 - `muc_ung_dung`: `loai_hop` bắt buộc khi `ket_noi` là gmail, lich và trống với ứng dụng khác; `cho_chu_xem` chỉ đúng được khi `loai_hop` là ca_nhan; mỗi bộ não, mỗi `ket_noi`, mỗi `chu_tai_khoan` đúng một dòng.
-- `khuon`: ba ô `toi_da_lan`, `toi_da_thang`, `da_dung_thang` có cả ba hoặc không có ô nào; có trần thì bắt buộc `het_han`; `het_han` sau `luc_duyet` và không muộn hơn `luc_duyet` cộng 3 tháng dương lịch, muộn hơn là từ chối; `gio` trống chỉ khi việc của khuôn khởi động bằng su_kien; mỗi `KhoangSo.o` là tên một ô trống kiểu so hoặc tien của chính khuôn đó; `pham_vi` bắt buộc với việc trên máy.
+- `khuon`: ba ô `toi_da_lan`, `toi_da_thang`, `da_dung_thang` có cả ba hoặc không có ô nào; có trần thì bắt buộc `het_han`; `het_han` sau `luc_duyet` và không muộn hơn `luc_duyet` cộng 3 tháng dương lịch, muộn hơn là từ chối; `gio` trống chỉ khi việc của khuôn khởi động bằng su_kien; mỗi `KhoangSo.o` là tên một ô trống kiểu so hoặc tien của chính khuôn đó; `pham_vi` bắt buộc với việc trên máy; `luc_bo` có thì không trước `luc_duyet`, và khuôn có `luc_bo` không bao giờ được đóng dấu `khuon` nữa: muốn chạy lại phải duyệt một khuôn mới (bản sửa 4). `luc_bo` chỉ có khi người bỏ hẳn khuôn; bấm Sai lúc soát mẫu không đặt `luc_bo`, chỉ đưa `dem_dung` của khuôn về 0 để đếm lại (thiết kế M7, đoạn "Soát mẫu mỗi tuần": khuôn mất quyền tự chạy, đếm lại từ đầu).
 - `dem_dung`: `can` bằng đúng số của hằng `CAN`; với khuon thì 0 chỉ khi việc của khuôn ở mức chi_doc, 3 khi khuôn có trần tiền, còn lại 5 (kho kiểm với dòng `khuon`, `viec` lúc ghi); `doi_tuong` bắt buộc với khuon, shop_moi, bac_model và trống với don, lich; `nguoi_bam`, `luc_bam` có cả hai hoặc không có; một lần sai, một lần người sửa, hay người soát mẫu bấm Sai thì `da_dung` về 0 và mất `nguoi_bam`.
 - `duong_ra_mang`: đúng một trong `viec`, `mcp`. `luat_rieng`: `bo_nao` có giá trị hoặc `ca_he_thong` đúng, đúng một trong hai; `ban_do` bắt buộc với doc_ban_do_truoc, `pham_vi` bắt buộc với chi_trong_pham_vi. `dung_khan`: `bo_nao` có giá trị hoặc `tat_ca` đúng, đúng một trong hai.
 - `cho_phep_toi_het_viec`: `han` sau `luc`; cả ba (loại hành động, ứng dụng, người nhận) khớp mới dùng được; không dùng khi `y_dinh` là doc_thay.
@@ -670,7 +680,7 @@ Luật giữa các trường của M2:
 
 ### M3. Thẻ hỏi, `so.sqlite` của bộ não
 - `the`: loai (duyet, hoi_lai, bat_dau, moi_nguoi, nho_chung, cai_tien, goi_nguoi, sua_luat, xin_ngoai_le), lo? (các thẻ giống nhau chung một lô), khac_thuong? (khác người nhận hay khác số so với lô, nói khác ở đâu), ban_giao? (bắt buộc khi goi_nguoi: tóm tắt, khách cần gì, Zero đã nói gì, còn hứa gì, vì sao chuyển), viec, lam_gi, voi_ai, noi_dung, hau_qua, rut_lai_duoc, so_tien? (bản sửa 3: số tiền của hành động, kiểu `Tien`, code điền), dinh_kem? (bản sửa 3: tệp gửi kèm, là con trỏ), bang_chung? (bản sửa 3: bắt buộc hay được trống theo bảng "Bằng chứng của thẻ" ở khối Kiểu), doc_thay_o_dau?, ai_khoi_y, ai_bam, han, da_nhac, van_tay, phuong_an? (danh sách: nhãn, nội dung, hậu quả, số liệu; bắt buộc khi có từ hai cách), nen_chon?, vi_sao_nen?, phai_go_ma, ma_bam? (băm của mã, không lưu mã), loi_kem? (chữ do Zero viết hay đọc thấy, luôn in kèm chữ của ai), hoi_thoai? (cuộc chat của khách mà thẻ duyệt gắn vào, code điền từ việc; có thì nhắc sau 15 phút, hết hạn sau 2 giờ, hết hạn thì báo Quản lý, gửi khách câu xin lỗi mẫu cố định và tạo việc tới giờ cho nhân viên trực, câu 203; không có thì nhắc sau 4 giờ, hết hạn sau 24 giờ, câu 51). lam_gi, voi_ai, số tiền, hau_qua do code điền từ tham số thật, không lấy chữ của model; trang_thai (cho, da_bam, tu_choi, het_han, da_chay, chua_ro), nguoi_bam?, cua_bam?, luc_bam?, da_chon? (bản sửa 3: nhãn phương án đã bấm). `hoi_lai` chỉ mở bằng công cụ `hoi_lai(cau_hoi, phuong_an)` của Cổng công cụ, phuong_an bắt buộc (212). `sua_luat` (208): bắt buộc luat_cu (nguyên văn luật đang dùng, code chép từ `ban_luu` hoặc `luat_rieng`), tin_goc (lời trong chat), phuong_an đúng hai: doi_luat, ngoai_le_lan_nay; chỉ mở khi người nói là người đặt luật, Quản lý hoặc anh (216); ai_bam là người có quyền sửa luật đó, luật anh đặt thì chỉ anh. `xin_ngoai_le` (216): người khác nói trái luật thì Zero từ chối, nói rõ luật, và người đó bấm nút mới mở thẻ này cho Quản lý của bộ não (luật anh đặt thì cho anh); luat_cu bắt buộc, phuong_an đúng một: ngoai_le_lan_nay; không bao giờ đổi luật. Bấm ngoai_le_lan_nay thì chỉ đúng hành động trên thẻ được qua bước luật, các bước khác của Cửa quyền vẫn chạy; bấm doi_luat thì bản mới vào `ban_luu` ở cho_bai
-- Hàm: `mo_the(yeu_cau, luc) -> the`, `bam(the, nguoi, van_tay, dong_y, luc, ma_go?, phuong_an?) -> KetQuaBam`. Sai vân tay, hoặc thẻ cần mã mà mã sai, là từ chối. Sai mã 5 lần thì thẻ huỷ.
+- Hàm: `mo_the(yeu_cau, luc) -> the`, `bam(the, nguoi, van_tay, dong_y, luc, ma_go?, phuong_an?) -> KetQuaBam`. Sai vân tay, hoặc thẻ cần mã mà mã sai, là từ chối. Sai mã 5 lần thì thẻ huỷ. Bản sửa 4 thêm hai hàm lát 1.5 thấy thiếu: `doc_the(nguoi, the) -> the` đọc đúng một thẻ cho người được xem thẻ đó, `quet_han(luc) -> danh sách thẻ` cho thẻ đang chờ đã tới hạn sang het_han. Chạy lời gọi đang chờ sau khi thẻ được bấm là hàm `chay_sau_the` của M6
 
 **Kiểu của M3** (bản sửa 3). Kho `so.sqlite` của bộ não, tệp `m3_the.py`.
 
@@ -722,7 +732,8 @@ YeuCauManHinh                  # ai bấm, ở màn hình nào, đòi đúng đi
 RaNgoai                        # cái gì rời Zero, cho ai, bao lâu; code điền, không lấy chữ của ai
   cai_gi: chon(tep, thu_muc, bo_nao)   # tao_link_chia_se: tep hoặc thu_muc. cap_khoa_ai, xuat_bo_nao: bo_nao
   bo_nao: ma[bo_nao]           # bộ não chứa thứ đó; với cai_gi là bo_nao thì là chính nó
-  tep?: ConTro                 # loại tep, gốc bộ não, ung_dung trống; bắt buộc khi cai_gi là tep, thu_muc. Với thư mục, van_tay là
+  tep?: ConTro                 # loại tep, gốc bộ não, ung_dung trống; bắt buộc khi cai_gi là tep, thu_muc, và phải trống khi cai_gi là
+                               # bo_nao (bản sửa 4); ma là đường dẫn tương đối, cùng phép kiểm với tệp đính kèm dạng một. Với thư mục, van_tay là
                                # vân tay của danh sách tên tệp bên trong kèm vân tay từng tệp, xếp theo tên
   cho_ai: chon(ai_co_link, ai_ngoai, nguoi_yeu_cau)   # link: bất kỳ ai có link. Khoá: một AI bên ngoài. Xuất: chính người yêu cầu tải về
   ten_ben_nhan?: chu           # tên AI bên ngoài người đó đã gõ; bắt buộc khi cho_ai là ai_ngoai
@@ -763,10 +774,19 @@ han_the(hoi_thoai: ma[hoi_thoai] | None) -> (khoang, khoang)      # nhắc sau, 
 mo_the(yeu_cau: YeuCauThe, luc: gio) -> the
 bam(the: ma[the], nguoi: NguCanhNguoi, van_tay: van_tay, dong_y: dung_sai, luc: gio,
     ma_go: chu | None = None, phuong_an: chu | None = None) -> KetQuaBam
+doc_the(nguoi: NguCanhNguoi, the: ma[the]) -> the
+    # bản sửa 4 (lát 1.5 thấy thiếu): đọc đúng một thẻ theo mã, không đổi gì; cho lõi, cho băng phát lại và cho màn hiện một thẻ.
+    # Ai đọc được: luật "Ai đọc được một thẻ" dưới đây; người khác là TuChoi
+quet_han(luc: gio) -> ds[the]
+    # bản sửa 4 (lát 1.5 thấy thiếu): mọi thẻ đang ở cho mà luc không nhỏ hơn han thì sang het_han; trả đúng các thẻ vừa đổi,
+    # xếp theo han. Gọi lúc máy bật lại và theo nhịp của đồng hồ Sổ việc; gọi lại ngay thì trả rỗng. Hàm chỉ đổi trạng thái:
+    # việc trên thẻ không bao giờ tự làm (câu 51); báo Quản lý, câu xin lỗi khách và việc cho nhân viên trực (câu 203)
+    # là việc của lát 2.6, làm từ danh sách trả về. Nhắc thẻ (da_nhac) chưa có hàm: lát 2.6 đề nghị, điều phối duyệt
 ```
 
 Luật giữa các trường của M3:
-- `phuong_an` có thì không rỗng, nhãn không trùng nhau; thẻ hoi_lai bắt buộc `phuong_an`; `nen_chon` phải là nhãn của một phương án và đi cùng `vi_sao_nen`.
+- `phuong_an` có thì không rỗng, nhãn không trùng nhau; thẻ hoi_lai bắt buộc `phuong_an`; `nen_chon` phải là nhãn của một phương án và đi cùng `vi_sao_nen`; `da_chon` có thì cũng phải là nhãn của một phương án trên chính thẻ đó (bản sửa 4).
+- Thẻ loại khác duyet mang `lam_gi` bằng đúng tên loại của nó (bản sửa 4, theo "Ba nguồn của `the.lam_gi`" ở M6). `RaNgoai.tep` trống khi `cai_gi` là bo_nao, bắt buộc với tep, thu_muc.
 - goi_nguoi bắt buộc `ban_giao`. sua_luat, xin_ngoai_le bắt buộc `luat_cu`. sua_luat bắt buộc `tin_goc` và có đúng hai phương án, theo thứ tự: doi_luat, ngoai_le_lan_nay. xin_ngoai_le có đúng một phương án: ngoai_le_lan_nay.
 - `han` bằng `luc_tao` cộng hạn của `han_the(hoi_thoai)`: có `hoi_thoai` thì nhắc sau 15 phút, hết sau 2 giờ; không thì 4 giờ và 24 giờ. `the.hoi_thoai` chỉ được có khi `hoi_thoai` của việc là loại khach (kho kiểm lúc ghi): lượt trò chuyện nào cũng là việc có `hoi_thoai`, nhưng thẻ trong chat của anh hay của người trong Zero vẫn theo 4 giờ và 24 giờ của câu 51.
 - `phai_go_ma` đúng thì bắt buộc `ma_bam`. `nguoi_bam`, `cua_bam`, `luc_bam` có đủ cả ba hoặc không có; thẻ ở da_bam, da_chay phải có đủ ba. Thẻ có `phuong_an` mà đã bấm đồng ý thì bắt buộc `da_chon`, là một nhãn có trên thẻ.
@@ -775,6 +795,9 @@ Luật giữa các trường của M3:
 - `bang_chung` theo ba luật của mục 6.0 và theo bảng "Bằng chứng của thẻ" dưới đây: không trỏ tới lời của Zero; bắt buộc hay được trống, và loại con trỏ nào, tuỳ `loai` của thẻ. `doc_thay_o_dau` bắt buộc khi `ai_khoi_y` là doc_thay. `so_tien` có giá trị thì vào vân tay của thẻ.
 - Sai mã: mỗi lần gõ sai là một dòng `vet` loại the; `bam` đếm các dòng đó của đúng thẻ, không có ô đếm riêng. Tới lần sai thứ 5 thẻ sang tu_choi, ghi người gõ lần đó vào ba ô bấm, và `bam` trả da_huy; thẻ không bao giờ chạy.
 - Một thẻ chạy nhiều nhất một lần; sửa nội dung là thành thẻ mới.
+- `ai_bam` nghĩa là ai (bản sửa 4, chép từ ghi chú dưới bảng quyền ở thiết kế mục 4.2 và câu 9, 101, 229, 231): anh là người có `la_chu`, chỉ người đó; quan_ly là Quản lý của bộ não giữ thẻ, và người có `la_chu` cũng bấm được; nhan_vien_truc là Thành viên có `vai.truc_kenh` chứa `nick` của hội thoại của thẻ, hoặc Quản lý của bộ não đó, hoặc người có `la_chu` (câu 229: thẻ nào Quản lý bấm được thì Chủ bấm được); chinh_ho là đúng một người: `yeu_cau.nguoi` khi thẻ có `yeu_cau`, còn lại là `nguoi_giao` của `viec` của thẻ; chỉ người có `la_chu` bấm thay được, Quản lý không bấm thay (câu 231); chinh_khach là đúng `khach` của hội thoại của thẻ. Người khác bấm thì `bam` trả khong_du_quyen và thẻ không đổi. Phần "còn lại là `nguoi_giao`" của chinh_ho là quyết định kỹ thuật của người soạn, suy từ cột Thành viên của bảng quyền (ô "Thẻ: chính họ"), không có trong ghi chú; việc loại tra_loi_khach có `nguoi_giao` là zero, nên không bao giờ mở thẻ chinh_ho cho việc đó. Phần phải tra `vai`, `viec`, `hoi_thoai` do bản thật của lát 2.6 kiểm; hợp đồng của lát 1.3 chỉ khai luật.
+- Ai đọc được một thẻ (`doc_the`, bản sửa 4; theo luật xem chat ở thiết kế mục 4.2: ai thấy của người đó, Quản lý xem trong bộ não của mình, anh xem mọi bộ não): người bấm được thẻ đó theo `ai_bam`; `nguoi_giao` của `viec` của thẻ; Quản lý của bộ não giữ thẻ, trừ thẻ chinh_ho của người khác (câu 231: Quản lý không bấm thay nên cũng không đọc); người có `la_chu`, đọc được cả thẻ chinh_ho của người khác vì bấm thay được. Khách chỉ đọc được thẻ chinh_khach của chính mình (thẻ xác nhận xoá dữ liệu, câu 138), không đọc thẻ nào khác. Người khác là `TuChoi`. Luật này không lỏng hơn luật xem chat, vì nội dung thẻ lấy từ chat và từ tham số của việc. Chưa có nguồn, không đặt luật ở đây: thẻ mang nội dung riêng của một người (`lam_gi` là nho_rieng, viec_cua_toi, lich_hen_rieng; câu 52, 66 nói thứ đó chỉ chính người đó thấy) thì Quản lý có đọc được không; lát 2.6 soát bảng quyền xem có ô nào sinh thẻ loại này rồi đề nghị, điều phối duyệt.
+- Còn mở, bản sửa 4 ghi lại để lát 2.6 đề nghị tên và chữ ký, điều phối duyệt, không lát nào tự thêm: giao diện `TheHoi` chưa có hàm ghi thẻ sang da_chay, chua_ro sau khi lời gọi của nó chạy, hay sang het_han khi `chay_sau_the` của M6 trả the_het_han; chưa có hàm tìm các thẻ đã bấm mà lời gọi còn ở cho_the, là thứ lõi cần lúc máy bật lại và lúc tắt nút dừng khẩn (câu 230).
 
 **Bằng chứng của thẻ** (bản sửa 3; bảng đóng theo `the.loai`). `bang_chung` vẫn là đúng một `BangChung` và theo ba luật ở mục 6.0. Chỗ được trống thì để trống: không bao giờ điền lời của Zero hay một con trỏ bịa cho đủ ô. Một điều đè lên mọi dòng: thẻ có `phai_go_ma` đúng (xoá hẳn, tiền từ mức, tiền không đọc được số) thì luôn bắt buộc. Con trỏ khác loại ở cột bốn bị từ chối. Hợp đồng kiểm những điều thấy ngay trên thẻ (loại thẻ, `yeu_cau`, `lan_goi`, `ai_khoi_y`, `so_tien`, `dinh_kem`, `phai_go_ma`, loại con trỏ); điều phải tra dòng `viec`, `khuon` thì kho kiểm lúc ghi.
 
@@ -953,18 +976,21 @@ DongTinhHinh                   # một dòng của tinh_hinh_viec
   lan_toi?: gio
 ```
 
-Hàm của M4 (giao diện `SoViec`, `DongHo`):
+Hàm của M4 (giao diện `SoViec`, `DongHo`; riêng `chay_mot_luot` thuộc giao diện `BoNoi`, là khuôn của bộ nối, không phải hàm của Sổ việc, bản sửa 4):
 
 ```
 DongHo.luc_nay() -> gio
 tinh_hinh_viec(nguoi: NguCanhNguoi, bo_nao: ma[bo_nao], luc: gio) -> ds[DongTinhHinh]
 tao_viec(nguoi: NguCanhNguoi, yeu_cau: YeuCauViec, luc: gio) -> viec
     # YeuCauViec: mọi trường của viec trừ ma, luc_tao, ban, trang_thai, buoc_ke, phieu_kiem; Sổ việc tự đặt các trường đó.
-    # Thêm một trường (bản sửa 3): muc: ds1[chu], nội dung từng mục theo thứ tự. tao_viec tạo đủ các dòng muc_viec ở trạng thái cho
+    # Thêm một trường (bản sửa 3; bản sửa 4 đổi tên từ muc, vì viec đã có muc là mức của việc): cac_muc: ds1[chu], nội dung từng mục
+    # theo thứ tự. YeuCauViec vẫn mang muc: chon(MUC) của viec. tao_viec tạo đủ các dòng muc_viec ở trạng thái cho
     # và đặt buoc_ke là mục đầu, nên việc mới luôn hợp lệ; không có mục thì TuChoi, Sổ việc không tự bịa mục.
 them_muc(viec: ma[viec], noi_dung: chu, luc: gio, doi_tuong: ConTro | None = None) -> muc_viec
     # thêm một mục vào cuối việc chưa xong (sửa việc, món soát mẫu mỗi tuần); thu_tu là số kế tiếp
 doc_viec(nguoi: NguCanhNguoi, viec: ma[viec]) -> viec
+    # bản sửa 4: đọc đúng một việc theo mã, cho lõi và cho màn chi tiết của một việc. Danh sách việc của năm màn (trang Việc, Bảng Nhịp,
+    # văn phòng 3D, dòng đang làm, thẻ đang hướng tới) vẫn chỉ đọc qua tinh_hinh_viec
 mo_lan_chay(viec: ma[viec], loai_model: chon(LOAI_MODEL), luc: gio) -> lan_chay
 ghi_buoc(lan_chay: ma[lan_chay], loai: chon(model, cong_cu, kiem, the), vao: ConTro, ra: ds1[ConTro], vet: ma[vet], luc: gio) -> buoc
 dong_lan_chay(lan_chay: ma[lan_chay], ket_qua: chon(co, khong_co_gi, hong, dung), ly_do_ket_thuc: chon(LY_DO_KET_THUC),
@@ -973,7 +999,8 @@ doi_muc(muc_viec: ma[muc_viec], trang_thai: chon(cho, dang_lam, xong, hong, cho_
 doi_trang_thai(viec: ma[viec], trang_thai: chon(cho, dang_chay, cho_nguoi, xong, hong, da_dung), luc: gio) -> viec
     # sang xong chỉ khi đủ ràng buộc trong kho; không đủ là TuChoi
 chay_mot_luot(ngu_canh: ngu_canh, cong_cu: ds[ten], ngan_sach: NganSach, luot: LuotGoi) -> KetQuaLuot
-    # khuôn chung của mọi bộ nối ở model\; mỗi loại model một bộ nối
+    # khuôn chung của mọi bộ nối ở model\; mỗi loại model một bộ nối. Bản sửa 4: giao diện BoNoi ở m4_viec.py;
+    # ngu_canh là kiểu ngu_canh của M5, luot là LuotGoi của M6, khai đúng kiểu, không để object
 KetQuaLuot
   tin?: ma[tin]                # câu trả lời cuối lượt, nếu có
   ly_do_ket_thuc: chon(LY_DO_KET_THUC)
@@ -991,24 +1018,24 @@ KetQuaLuot
 `kiem_quyen` nhận `viec` trống chỉ khi người tự bấm trên màn hình, không qua lượt model nào.
 
 Luật giữa các trường của M4:
-- `viec`: `xong_khi` ít nhất một tiêu chí; `lich` và `khi_lo_gio` bắt buộc với gio, lap và trống với ngay, su_kien; gio thì `lich.kieu` là mot_lan, lap thì khác mot_lan; có `viec_me` thì bắt buộc `do_dai_tra_ve`; `vong_them` từ 0 tới 2; `buoc_ke` bắt buộc khi `trang_thai` là cho, dang_chay, cho_nguoi; việc của lượt trò chuyện (loại chat, tra_loi_khach, goi_thoai) bắt buộc `hoi_thoai` và có `khoi_dong` là ngay.
+- `viec`: `xong_khi` ít nhất một tiêu chí; `lich` và `khi_lo_gio` bắt buộc với gio, lap và trống với ngay, su_kien; gio thì `lich.kieu` là mot_lan, lap thì khác mot_lan; có `viec_me` thì bắt buộc `do_dai_tra_ve`; `vong_them` từ 0 tới 2; `buoc_ke` bắt buộc khi `trang_thai` là cho, dang_chay, cho_nguoi, và phải trống khi là xong, hong, da_dung (bản sửa 4); việc của lượt trò chuyện (loại chat, tra_loi_khach, goi_thoai) bắt buộc `hoi_thoai` và có `khoi_dong` là ngay.
 - `muc_viec`: sang xong phải có `bang_chung`, loại lan_goi (đã xong), tep hoặc phieu_kiem, của đúng việc này.
 - `lan_chay`: `ket_qua` và `ly_do_ket_thuc` có khi và chỉ khi có `luc_het`; cặp giá trị theo luật của `LY_DO_KET_THUC` ở trên; `muc_day_cuoi` từ 0 tới 100.
-- `buoc`: loại con trỏ của `vao`, `ra` đúng như ghi ở khối Kiểu cho từng `loai`.
+- `buoc`: loại con trỏ của `vao`, `ra` đúng như ghi ở khối Kiểu cho từng `loai`; bước cong_cu thì `ra` phải có chính con trỏ `lan_goi` đang ở `vao` (bản sửa 4).
 - `quyet_dinh`: `cua_ai` là nguoi thì bắt buộc `tin_goc`, tin đó là loi_nguoi; là zero thì `tin_goc` trống.
 - `goi_y`: nguon doc_lai_chat bắt buộc `cua_ai` và bằng chứng là tin loi_nguoi của chính người đó; trạng thái thanh_viec bắt buộc `viec`.
 - `bac_model`: `viec` bắt buộc, là một việc loại viec_nen, và mỗi việc nhiều nhất một dòng; `bac` không lớn hơn `san`; `nho_toi.bac` lớn hơn 0. Dòng đếm của nó ở `dem_dung` (`doi_tuong` là mã dòng này) có `can` 10 và chỉ đếm lần chạy của đúng việc đó: mười lần tốt của việc này không làm việc nền khác xuống bậc (câu 224).
 
 ### M5. Ngữ cảnh và trí nhớ
-- `hoi_thoai`: loai (chat, nhom, phong_chuyen_gia, phong_team, khach, goi_thoai), chu?, nguoi_tham_gia, kenh, nick?, khach?, chuyen_gia?, du_an?, ghim_model?, luc_cuoi, nguoi_giu? (nhân viên đang nhận cuộc chat khách; trống là bot trả lời), luc_bao_ai? (lần cuối code chèn dòng báo là AI). Code chèn dòng báo ở tin đầu, khi tin cuối của cuộc chat đã cách hơn 24 giờ, và khi nguoi_giu từ có người về trống (câu 201). Lát 1.4 viết kiểu, lát 1.9 và 5.4 dùng
-- `tin`: hoi_thoai, nguoi_gui (người, khách, Zero, chuyên gia), cua, nguoi_go_tay (cửa vào đóng dấu), nhan_nguon (loi_nguoi, loi_zero, tai_lieu, chu_la; bản sửa 3 thêm loi_zero cho tin của Zero và chuyên gia, như khuôn bộ bài), noi_dung, dinh_kem, viec?, loai_model?, trich_dan? (212: danh sách, mỗi mục là loai (tai_lieu, tri_nho), ma (`<đường dẫn>#<số mục>` hoặc mã trí nhớ), lan_goi hoặc khoi đã đọc; chỉ code điền, từ `lan_goi` của công cụ đọc tài liệu, tìm trí nhớ và từ khối tai_lieu, tri_nho đã nạp vào ngữ cảnh của lượt đó; model không ghi được; nguồn model nêu mà lượt chưa đọc thì không thành trích dẫn và tin mang cờ), co_nguon_chua_doc (bản sửa 3: chính là cờ đó). `tin_goc`, dấu gõ tay và quyền xem chat đều đọc từ đây
+- `hoi_thoai`: loai (chat, nhom, phong_chuyen_gia, phong_team, khach, goi_thoai), chu?, nguoi_tham_gia, kenh, nick?, khach?, chuyen_gia?, du_an?, ghim_model?, luc_cuoi, nguoi_giu? (nhân viên đang nhận cuộc chat khách; trống là bot trả lời), luc_bao_ai? (lần cuối code chèn dòng báo là AI). Bản sửa 4: chu bắt buộc với chat, phong_chuyen_gia, goi_thoai, trống với khach, để ngỏ với nhom, phong_team; khach và nguoi_giu chỉ có ở loại khach; nick chỉ khi loại khach hoặc kênh là một cửa Zalo. Code chèn dòng báo ở tin đầu, khi tin cuối của cuộc chat đã cách hơn 24 giờ, và khi nguoi_giu từ có người về trống (câu 201). Lát 1.4 viết kiểu, lát 1.9 và 5.4 dùng
+- `tin`: hoi_thoai, nguoi_gui (người, khách, Zero, chuyên gia; bản sửa 4: không có loại cho nguồn ngoài, vì sự kiện webhook và chữ lạ từ thư, web, tệp không thành tin mà vào bằng `canh`, `lan_goi`, tệp), cua, nguoi_go_tay (cửa vào đóng dấu), nhan_nguon (loi_nguoi, loi_zero, tai_lieu, chu_la; bản sửa 3 thêm loi_zero cho tin của Zero và chuyên gia, như khuôn bộ bài), noi_dung, dinh_kem, viec?, loai_model?, trich_dan? (212: danh sách, mỗi mục là loai (tai_lieu, tri_nho), ma (`<đường dẫn>#<số mục>` hoặc mã trí nhớ), lan_goi hoặc khoi đã đọc; chỉ code điền, từ `lan_goi` của công cụ đọc tài liệu, tìm trí nhớ và từ khối tai_lieu, tri_nho đã nạp vào ngữ cảnh của lượt đó; model không ghi được; nguồn model nêu mà lượt chưa đọc thì không thành trích dẫn và tin mang cờ), co_nguon_chua_doc (bản sửa 3: chính là cờ đó). `tin_goc`, dấu gõ tay và quyền xem chat đều đọc từ đây
 - `nguon_chuan`: loai_thong_tin (gia, ton, doanh_thu, lich_hen, chinh_sach...), lay_tu (kết nối và công cụ, hoặc tệp), nguoi_chiu, cap_nhat_bao_lau, bo_nao, nguoi_bam. Tệp còn cờ nguồn lạ thì không làm nguồn chuẩn được. Hai nguồn lệch nhau thì theo bảng này và nói ra chỗ lệch
 - `tep_nguon_la`: duong_dan, van_tay, tu_viec, nguon (địa chỉ, email, tệp nào), nguoi_go?, luc_go?. Có dòng chưa gỡ thì đọc tệp đó là đọc chữ lạ
 - `chu_them`: loai_model, ban_chuong_trinh (bản sửa 3: đổi tên từ `ban`, vì mọi bản ghi đã có cột `ban` là số bản hợp đồng), doan, van_tay. Danh sách chữ chương trình của hãng tự thêm, đã đo và ghim; ngoài danh sách là lỗi
-- `khoi`: nhan (luat, loi_nguoi, tri_nho, tai_lieu, loi_zero, chu_la). `luat` chỉ hàm dựng ngữ cảnh gắn được, và chỉ cho dòng dang_dung của `ban_luu`. `loi_nguoi` chỉ cho phần người đó tự gõ hay nói; đoạn trích, tin chuyển tiếp, tệp kèm là chu_la. `loi_zero` gồm câu trả lời cũ, bản tóm sau khi nén, góp ý của chuyên gia. Kết quả công cụ: ô số, mã, ngày, và tên qua được `ten_sach` là tai_lieu; ô chữ tự do do người khác gõ là chu_la. bu_diem_yeu? (luật chỉ để bù điểm yếu của model), nguon, ngay_nguon?, noi_dung, so_chu, cat_duoc
-- `ngu_canh`: viec, buoc, danh sách khoi, ngay_gio, ban_hien_chuong, ban_cong_cu, ban_model, van_tay, van_tay_da_gui (tính từ yêu cầu thật, sau khi bỏ `chu_them`; khác van_tay là lỗi; hoặc `chua_do` khi không lấy được yêu cầu thật). Cùng đầu vào thì cùng vân tay.
+- `khoi`: nhan (luat, loi_nguoi, tri_nho, tai_lieu, loi_zero, chu_la). `luat` chỉ hàm dựng ngữ cảnh gắn được, và chỉ cho dòng dang_dung của `ban_luu`. `loi_nguoi` chỉ cho phần người đó tự gõ hay nói; đoạn trích, tin chuyển tiếp, tệp kèm là chu_la. `loi_zero` gồm câu trả lời cũ, bản tóm sau khi nén, góp ý của chuyên gia. Kết quả công cụ: ô số, mã, ngày, và tên qua được `ten_sach` là tai_lieu; ô chữ tự do do người khác gõ là chu_la. bu_diem_yeu? (luật chỉ để bù điểm yếu của model), nguon, ngay_nguon?, noi_dung, so_chu, cat_duoc. Bản sửa 4: so_chu bằng đúng số ký tự của noi_dung; khối luat không bao giờ cắt được; nguon của khối loi_zero nhận thêm muc_viec (khối việc đang dở) và viec (khối mục tiêu của lượt không có tin)
+- `ngu_canh`: viec, buoc, danh sách khoi, ngay_gio, ban_hien_chuong, ban_cong_cu, ban_model, van_tay, van_tay_da_gui (tính từ yêu cầu thật, sau khi bỏ `chu_them`; khác van_tay là lỗi; hoặc `chua_do` khi không lấy được yêu cầu thật). Cùng đầu vào thì cùng vân tay. Bản sửa 4: khối cuối cùng là khối mục tiêu (không phải luat, không cắt được, nguồn là tin của lượt hoặc viec); khối việc đang dở, nếu có, đứng ngay trước nó; dòng có van_tay_da_gui khác van_tay vẫn ghi được, lát bộ nối báo là lỗi
 - `cong_tac_hoc`: bo_nao, loai (tri_nho, wiki, ky_nang, vai_chuyen_gia, quy_trinh, goi_y_viec), bat
-- `hien_chuong` không phải bảng: là kiểu để đọc noi_dung của `ban_luu`: cua_ai (zero, chuyen_gia, bot_khach), vai_tro, muc_tieu_that, pham_vi, chuyen_cho_ai, thu_tu_uu_tien, khi_mo_ho, nguon_su_that, xong_khi, bao_cao. Một hàm `du_phan(hien_chuong)` cho cả ba; thiếu một phần thì không bật được
+- `hien_chuong` không phải bảng: là kiểu để đọc noi_dung của `ban_luu`: cua_ai (zero, chuyen_gia, bot_khach), vai_tro, muc_tieu_that, pham_vi, chuyen_cho_ai, thu_tu_uu_tien, khi_mo_ho, nguon_su_that, xong_khi, bao_cao. Một hàm `du_phan(hien_chuong)` cho cả ba; thiếu một phần thì không bật được (bản sửa 4: bản còn thiếu phần vẫn lưu được ở cho_bai, chỉ không sang dang_dung được)
 - `tri_nho`: chu_de, noi_dung, cua_ai (một người, ca_bo_nao, một chuyên gia, một phòng Team, một dự án), tin_goc (bắt buộc: tin của người thật; với điều mang từ Javis cũ là chính lần anh tích, kèm ngày; điều nhớ phải nằm trong phần người đó tự nói), cau_goc? (chép khi tin gốc sắp bị xoá), nguoi_noi, luc_hoan_tac?, thay_cho?
 - Bảng `tri_nho` là gốc. Tệp `.md` của trí nhớ chung do máy sinh ra; người sửa trong Zero thì ghi vào bảng với tên người đó; tệp bị sửa ở ngoài thì thành đề nghị, người bấm nhận là lời mình mới vào bảng
 - Hàm: `dung_ngu_canh(nguoi, viec, cau_hoi) -> ngu_canh`, `nho(...)`, `hoan_tac(tri_nho)`, `tim(nguoi, cau) -> danh sách hoặc khong_tim_thay`
@@ -1018,20 +1045,26 @@ Luật giữa các trường của M4:
 ```
 hoi_thoai
   loai: chon(chat, nhom, phong_chuyen_gia, phong_team, khach, goi_thoai)
-  chu?: ma[nguoi]              # trống với hội thoại khách
+  chu?: ma[nguoi]              # trống với hội thoại khách. Bản sửa 4: bắt buộc với chat, phong_chuyen_gia, goi_thoai; với nhom, phong_team
+                               # hợp đồng không ép và không cấm: ai là chủ một nhóm chưa có trong thiết kế. Lát đầu tiên tạo dòng loại đó đề nghị,
+                               # điều phối duyệt: dự kiến 8.3 (cấp người trong nhóm) cho nhom, 11.6 (phòng Team) cho phong_team. Đụng ai xem được chat nhóm thì hỏi anh
   nguoi_tham_gia: ds[Ai]       # loại nguoi, khach, chuyen_gia
   kenh: chon(CUA)              # cửa mà hội thoại mở ra
-  nick?: ten                   # tên kết nối kênh nhận tin (nick Zalo, OA, trang); chỉ với hội thoại khách và Zalo
-  khach?: ma[khach]            # bắt buộc với loại khach
-  chuyen_gia?: chu             # mã đối tượng chuyên gia của ban_luu
+  nick?: ten                   # tên kết nối kênh nhận tin (nick Zalo, OA, trang). Bản sửa 4: chỉ được có khi loai là khach,
+                               # hoặc kenh là một trong ba cửa Zalo (zalo_bot, zalo_oa, zalo_ca_nhan), ví dụ nhóm Zalo cá nhân; ngoài ra phải trống
+  khach?: ma[khach]            # bắt buộc với loại khach, phải trống với loại khác (bản sửa 4)
+  chuyen_gia?: chu             # mã đối tượng chuyên gia của ban_luu: chuyen_gia_ kèm 26 chữ ULID (bản sửa 4)
   du_an?: ma[du_an]
   ghim_model?: Model
   luc_cuoi: gio
-  nguoi_giu?: ma[nguoi]
+  nguoi_giu?: ma[nguoi]        # chỉ với loại khach (bản sửa 4): nhân viên đang nhận cuộc chat khách; trống là bot trả lời
   luc_bao_ai?: gio
 tin
   hoi_thoai: ma[hoi_thoai]
-  nguoi_gui: Ai                # loại nguoi, khach, zero, chuyen_gia
+  nguoi_gui: Ai                # loại nguoi, khach, zero, chuyen_gia. Bản sửa 4: không thêm loại cho nguồn ngoài. Sự kiện webhook không phải
+                               # tin: nó vào thành canh nguồn su_kien (M1, bảng cửa; M4) và chữ của nó vào ngữ cảnh là khối chu_la có nguồn là
+                               # lan_goi của ham_doc; thư, trang web, tệp cũng vào bằng lan_goi hoặc tep. Không dựng một khach hay nguoi bịa
+                               # để đứng tên chữ lạ
   cua: chon(CUA)
   nguoi_go_tay: dung_sai       # cửa vào đóng dấu
   nhan_nguon: chon(loi_nguoi, loi_zero, tai_lieu, chu_la)
@@ -1044,7 +1077,7 @@ tin
   co_nguon_chua_doc: dung_sai  # cờ của tin: model nêu nguồn mà lượt chưa đọc
 TrichDan
   loai: chon(tai_lieu, tri_nho)
-  ma: chu                      # tai_lieu: <đường dẫn>#<số mục>. tri_nho: ma[tri_nho]
+  ma: chu                      # tai_lieu: <đường dẫn>#<số mục>. tri_nho: ma[tri_nho]. Hợp đồng kiểm đúng hai khuôn này (bản sửa 4)
   lan_goi?: ma[lan_goi]        # lan_goi, khoi: đúng một trong hai
   khoi?: van_tay               # vân tay của khối đã nạp vào ngữ cảnh lượt đó
 nguon_chuan
@@ -1079,35 +1112,44 @@ Khoi                           # không phải bản ghi
   bu_diem_yeu: dung_sai        # chỉ đúng được khi nhan là luat
   nguon: ConTro                # luat: ban_luu. loi_nguoi: chỉ tin, và tin đó có nhan_nguon là loi_nguoi (kho kiểm lúc ghi, như luật 2 của bằng chứng).
                                # loi_zero, chu_la: tin, tep hoặc lan_goi. tri_nho: tri_nho. tai_lieu: tep hoặc lan_goi
+                               # bản sửa 4: loi_zero nhận thêm muc_viec (khối việc đang dở, code chép từ Sổ việc, trỏ tới buoc_ke)
+                               # và viec (khối mục tiêu của lượt không có tin, code chép viec.muc_tieu)
   ngay_nguon?: gio
   noi_dung: chu
-  so_chu: so
-  cat_duoc: dung_sai
+  so_chu: so                   # bản sửa 4: đúng số ký tự của noi_dung, tính theo điểm mã Unicode (len của Python; đếm như trần 50.000 chữ), không phải số token;
+                               # lệch là từ chối. Mức đầy tính bằng token là việc của bộ nối (lan_chay.muc_day_cuoi)
+  cat_duoc: dung_sai           # bản sửa 4: luôn sai với khối luat
 ngu_canh
   viec: ma[viec]
   buoc: so                     # cùng bộ đếm với buoc.thu_tu
-  khoi: ds1[Khoi]              # mục tiêu và việc đang dở nằm cuối
+  khoi: ds1[Khoi]              # mục tiêu và việc đang dở nằm cuối. Bản sửa 4: khối cuối cùng là khối mục tiêu: khác nhãn luat, cat_duoc sai,
+                               # nguon là tin (lượt có cau_hoi: chính tin đó) hoặc viec (lượt không có tin). Khối việc đang dở, nếu có, đứng ngay
+                               # trước nó: nhãn loi_zero, nguon loại muc_viec, cat_duoc sai. Hợp đồng nhận ra hai khối bằng vị trí và loại nguồn
   ngay_gio: gio
   ban_hien_chuong: so
   ban_cong_cu: so
   ban_model: chu
   van_tay: van_tay
-  van_tay_da_gui: chu          # một van_tay, hoặc đúng chữ chua_do
+  van_tay_da_gui: chu          # một van_tay, hoặc đúng chữ chua_do. Bản sửa 4: hợp đồng nhận cả dòng có van_tay_da_gui khác van_tay,
+                               # để chỗ lệch còn nằm lại trong sổ; bài T3.32 và lát bộ nối (3.4) coi dòng lệch là lỗi và báo
 cong_tac_hoc
   bo_nao: ma[bo_nao]
   loai: chon(tri_nho, wiki, ky_nang, vai_chuyen_gia, quy_trinh, goi_y_viec)
   bat: dung_sai
-HienChuong                     # không phải bảng: kiểu đọc noi_dung của ban_luu loại hien_chuong
+HienChuong                     # không phải bảng: kiểu đọc noi_dung của ban_luu loại hien_chuong. Bản sửa 4: chín trường dưới cua_ai được rỗng
+                               # (chữ rỗng, danh sách rỗng) để bản còn dở lưu được; đủ hay chưa do du_phan xét, không do kiểu. Tám phần của thiết kế
+                               # (M5, C1) ghi thành chín trường dưới cua_ai, vì phần "phạm vi và chuyển cho ai" là hai trường
+                               # pham_vi, chuyen_cho_ai; thiếu một trong hai là thiếu phần đó. cua_ai không phải một phần
   cua_ai: chon(zero, chuyen_gia, bot_khach)
-  vai_tro: chu
-  muc_tieu_that: chu
-  pham_vi: chu
-  chuyen_cho_ai: chu
-  thu_tu_uu_tien: ds1[chu]
-  khi_mo_ho: chu
-  nguon_su_that: ds1[chu]
-  xong_khi: ds1[chu]
-  bao_cao: chu
+  vai_tro: chu0                # bản sửa 4: chín trường từ đây xuống được rỗng, xem lời chú ở đầu kiểu
+  muc_tieu_that: chu0
+  pham_vi: chu0
+  chuyen_cho_ai: chu0
+  thu_tu_uu_tien: ds[chu]
+  khi_mo_ho: chu0
+  nguon_su_that: ds[chu]
+  xong_khi: ds[chu]
+  bao_cao: chu0
 tri_nho
   chu_de: chu
   noi_dung: chu
@@ -1116,7 +1158,7 @@ tri_nho
   cau_goc?: chu
   nguoi_noi: ma[nguoi]
   luc_hoan_tac?: gio
-  thay_cho?: ma[tri_nho]
+  thay_cho?: ma[tri_nho]       # khác mã của chính dòng này (bản sửa 4)
 KhongTimThay                   # không trường
 ```
 
@@ -1126,20 +1168,25 @@ Hàm của M5 (giao diện `BanNguCanh`):
 dung_ngu_canh(nguoi: NguCanhNguoi, viec: ma[viec], buoc: so, cau_hoi: ma[tin] | None, luc: gio) -> ngu_canh
     # buoc (bản sửa 3): số bước Sổ việc đang ở, bên gọi truyền vào; M5 không tự đếm
 chia_cho(ngu_canh: ngu_canh) -> (chu, chu)        # (he_thong, tin); khối khác luat rơi vào he_thong là TuChoi
+    # bản sửa 4: mọi chia_cho dùng chung phép chia chia_khoi (khối luat sang he_thong, khối còn lại sang tin, giữ nguyên thứ tự,
+    # nên khối cuối vẫn ở cuối phần tin). Khuôn chữ của khung nhãn và câu giải thích nhãn không thuộc hợp đồng lát 1.4:
+    # lát 4.2 (dựng ngữ cảnh) viết, bài T4.17 và T3.32 kiểm
 nho(nguoi: NguCanhNguoi, chu_de: chu, noi_dung: chu, cua_ai: Ai, tin_goc: ma[tin], luc: gio) -> tri_nho
 hoan_tac(nguoi: NguCanhNguoi, tri_nho: ma[tri_nho], luc: gio) -> tri_nho
 tim(nguoi: NguCanhNguoi, cau: chu) -> ds1[tri_nho] | KhongTimThay
-du_phan(hien_chuong: HienChuong) -> (dung_sai, ds[chu])     # đủ hay chưa, và tên phần còn thiếu
+du_phan(hien_chuong: HienChuong) -> (dung_sai, ds[chu])     # đủ hay chưa, và tên trường còn thiếu (rỗng), trong chín trường của tám phần (bản sửa 4)
 ```
 
-Không hàm công khai nào nhận nhãn `luat` từ bên gọi: `Khoi` nhãn luat chỉ dựng được từ một dòng `ban_luu` đang ở dang_dung.
+Không hàm công khai nào nhận nhãn `luat` từ bên gọi: `Khoi` nhãn luat chỉ dựng được từ một dòng `ban_luu` đang ở dang_dung. Khối luat có `cat_duoc` sai và `ngay_nguon` là `luc_tao` của dòng `ban_luu` đó (bản sửa 4; bài T4.11: luật và mục tiêu không bao giờ bị cắt).
+
+Luật giữa các trường của M5 (bản sửa 4 gom lại): `hoi_thoai` loại khach có `khach`, không có `chu`; loại khác không có `khach`, không có `nguoi_giu`; chat, phong_chuyen_gia, goi_thoai bắt buộc `chu`, còn nhom, phong_team để ngỏ tới lát 8.3, 11.6; `nick` chỉ khi loại khach hoặc `kenh` là zalo_bot, zalo_oa, zalo_ca_nhan. `tin`: `noi_dung` rỗng chỉ khi `dinh_kem` khác rỗng; loi_nguoi chỉ khi `nguoi_go_tay` đúng; tin của zero, chuyen_gia là loi_zero và bắt buộc `loai_model`; tin của nguoi, khach chỉ mang tệp đính kèm dạng một. `TrichDan`: đúng một trong `lan_goi`, `khoi`. `Khoi`: `so_chu` bằng số ký tự của `noi_dung`; `bu_diem_yeu` chỉ đúng được với nhãn luat. `ngu_canh`: khối cuối là khối mục tiêu (khác luat, không cắt được, nguồn là tin hoặc viec); khối có nguồn muc_viec chỉ được đứng ngay trước khối cuối và không cắt được; con trỏ loại viec chỉ được ở khối cuối. `tri_nho`: `thay_cho` khác chính nó.
 
 ### M6. Cổng công cụ
 - Mô tả công cụ model thấy lấy từ `cong_cu` đã kiểm. Mô tả và chỉ dẫn do máy chủ MCP gửi sang chỉ để so vân tay, không bao giờ đưa cho model
 - `cong_cu`: ten, lam_gi, khi_nao_khong_dung, cap (R0, R1, R2, R3), luoc_do_tham_so, ket_noi?, ten_goc? (bản sửa 3: tên ở máy chủ MCP), kiem_lai_bang?, tinh_tien, van_tay_mo_ta, dong_bang (bản sửa 3, thay tên `loai_viec`: các dòng của bảng quyền mà công cụ có thể rơi vào), chay_o_hang? (ứng dụng chạy trên máy chủ hãng, câu 205: bắt buộc thêm dieu_khoan, du_lieu_di_dau, huan_luyen (da_tat, khong_tat_duoc, chua_ro), nguoi_duyet phải là la_chu; vào kho ở mức chi_doc; van_tay_mo_ta đổi thì công cụ bị giữ lại và báo anh; giu_ma? và pham_vi bắt buộc khi hãng giữ mã đăng nhập của người dùng, như Composio giữ mã Google, câu 207: có phạm vi xoá hẳn thư thì không vào kho)
 - `lan_goi`: viec, buoc, cong_cu, tham_so, ma_mot_lan (từ việc, lần chạy, bước, người nhận), trang_thai (cho_the, bi_chan, dang_gui, xong, hong, chua_ro; bản sửa 3 thêm hai giá trị đầu, vì bộ bài cửa A đọc cả lời gọi ra thẻ và lời gọi bị chặn), bien_nhan?, ket_qua_dai?, nguon. Kết quả gửi model luôn dưới 50.000 chữ, phần còn lại nằm ở ket_qua_dai (câu 200)
 - `khoa`: ket_noi, bo_nao? (trống là khoá chung của cả hệ thống), ban_ma_hoa. Chỉ hàm của M6 mở được.
-- Hàm: `goi(luot, ten, tham_so) -> KetQuaGoi` (ket_qua, nguon, bien_nhan và trạng thái). Model chỉ đưa `ten`, `tham_so`; `luot` do Cổng dựng từ mã dùng một lần của lượt
+- Hàm: `goi(luot, ten, tham_so) -> KetQuaGoi` (ket_qua, nguon, bien_nhan và trạng thái). Model chỉ đưa `ten`, `tham_so`; `luot` do Cổng dựng từ mã dùng một lần của lượt. Bản sửa 4 thêm hàm lát 1.5 thấy thiếu: `chay_sau_the(the, luc) -> KetQuaGoi` chạy lời gọi đang chờ của một thẻ đã được bấm đồng ý, đúng tham số đã ghi, sau khi Cửa quyền xét lại (câu 230)
 
 **Kiểu của M6** (bản sửa 3). `cong_cu` ở `he_thong.sqlite`, `lan_goi` ở `so.sqlite` của bộ não, `khoa` ở `khoa.sqlite`. Tệp `m6_cong_cu.py`.
 
@@ -1167,13 +1214,15 @@ ChayOHang
   huan_luyen: chon(da_tat, khong_tat_duoc, chua_ro)
   nguoi_duyet: ma[nguoi]       # phải là người có la_chu
   giu_ma?: chu                 # hãng giữ mã đăng nhập nào; giu_ma, pham_vi: có cả hai hoặc không có
-  pham_vi?: ds1[chu]           # phạm vi đã xin; có phạm vi xoá hẳn thư thì hợp đồng từ chối
+  pham_vi?: ds1[chu]           # phạm vi đã xin; có phạm vi xoá hẳn thư thì hợp đồng từ chối: xem hằng PHAM_VI_CAM dưới đây (bản sửa 4)
 lan_goi
   viec: ma[viec]               # lượt trò chuyện cũng là một việc (M4, "Việc của lượt trò chuyện")
   buoc: so                     # cùng bộ đếm với buoc.thu_tu
   cong_cu: ten
   tham_so: ThamSo
-  ma_mot_lan: van_tay          # SHA-256 của mã việc, mã lần chạy, số bước, người nhận, nối bằng dấu xuống dòng; Cổng tự tính, model không đưa
+  ma_mot_lan: van_tay          # SHA-256 của mã việc, mã lần chạy, số bước, người nhận, nối bằng dấu xuống dòng; Cổng tự tính, model không đưa.
+                               # Bản sửa 4: luôn đủ bốn phần theo đúng thứ tự đó; không có lần chạy hay không có người nhận thì phần ấy là
+                               # chữ rỗng, dấu xuống dòng vẫn giữ; phần nào có dấu xuống dòng bên trong thì TuChoi, không tự bỏ dấu
   trang_thai: chon(cho_the, bi_chan, dang_gui, xong, hong, chua_ro)
   ly_do?: chon(LY_DO_CONG)     # bản sửa 3: bắt buộc khi bi_chan
   bien_nhan?: chu              # bắt buộc khi xong với công cụ cấp R2, R3
@@ -1183,7 +1232,7 @@ khoa
   ket_noi: ten                 # tên ứng dụng, hoặc tên hãng model, kênh
   bo_nao?: ma[bo_nao]          # trống là khoá của cả hệ thống (khoá API chung cho nhân viên và khách)
   chu_tai_khoan?: ma[nguoi]    # bản sửa 3: khoá của tài khoản nào, khớp muc_ung_dung.chu_tai_khoan; bắt buộc khi bộ não có hơn một dòng muc_ung_dung cho kết nối đó
-  ban_ma_hoa: chu              # base64; chỉ hàm của M6 mở được
+  ban_ma_hoa: chu              # base64, hợp đồng kiểm đúng dạng (bản sửa 4); chỉ hàm của M6 mở được
 LuotGoi                        # Cổng dựng từ mã dùng một lần của lượt; model không đưa được
   nguoi: NguCanhNguoi
   viec: ma[viec]
@@ -1206,11 +1255,30 @@ Hàm của M6 (giao diện `CongCongCu`):
 
 ```
 goi(luot: LuotGoi, ten: ten, tham_so: ThamSo) -> KetQuaGoi
+chay_sau_the(the: ma[the], luc: gio) -> KetQuaGoi
+    # bản sửa 4 (lát 1.5 thấy thiếu; câu 230): chạy lời gọi đang chờ của một thẻ đã được bấm đồng ý. Không nhận tên công cụ hay tham số:
+    # Cổng chạy đúng tham_so đã ghi ở dòng lan_goi của thẻ. Lõi gọi ngay sau khi bam trả da_bam, và gọi lại lúc máy bật lại hay
+    # lúc nút dừng khẩn tắt. Luật ở đoạn "Chạy sau thẻ" dưới đây
 ```
 
 `LY_DO_CONG` (vì sao Cổng chặn một lời gọi): cua_quyen (Cửa quyền từ chối, chi tiết ở `vet.quyet_dinh`), nguong_day, ngoai_ranh_gioi, tham_so_sai, da_lam_roi, het_ngan_sach.
 
 Luật giữa các trường của M6: `ma_mot_lan` chỉ tính là "đã làm" với lời gọi ở dang_gui, xong, chua_ro; lời gọi ở cho_the, bi_chan, hong không giữ mã, nên bấm thẻ rồi chạy hay thử lại sau khi hỏng không bị coi là làm lại. Vì vậy hong chỉ được ghi khi chắc chắn chưa làm: ứng dụng trả lỗi rõ là không nhận, hoặc không nối được tới ứng dụng nên chưa gửi gì đi; hết giờ chờ, đứt giữa chừng, tắt máy sau khi đã gửi, hay câu trả lời không đọc được đều là chua_ro, không bao giờ là hong. Gặp cùng mã ở xong thì trả kết quả cũ với lý do da_lam_roi; ở dang_gui, chua_ro thì không gửi lại, hỏi người. `ly_do` bắt buộc khi bi_chan. `bien_nhan` bắt buộc khi xong với cấp R2, R3. `chay_o_hang` có `giu_ma` thì có `pham_vi`. `hanh_dong` phải có trong hằng `HANH_DONG` dưới đây.
+
+**Chạy sau thẻ** (bản sửa 4, câu 230: thẻ đã bấm mà chưa kịp làm thì khi chạy lại tự làm nếu thẻ còn hạn, việc chưa bị dừng và Cửa quyền xét lại vẫn cho; quá hạn hoặc quyền đã đổi thì không làm và báo). Danh sách dưới là mức tối thiểu: lát sau chỉ được thêm điều kiện, không được bớt.
+- Sai khuôn là `TuChoi`, không gửi gì, không đổi gì: thẻ không ở da_bam; thẻ không có `lan_goi`, hoặc lời gọi đó không ở cho_the mà cũng chưa từng chạy; `lan_goi.viec` khác `the.viec`; `the.lam_gi` khác hành động của `lan_goi.cong_cu` theo bảng "Công cụ: hành động" (công cụ không có trong bảng thì là xoa_han, như đoạn "Hành động lạ"); vân tay tính lại bằng `van_tay_the(the, van_tay_cua(lan_goi.tham_so))` khác `the.van_tay` (luật đã có ở M3: lệch là không chạy). Hai điều giữa là để chặn một thẻ bị đem chạy cho lời gọi khác, vì vân tay thẻ không gồm tên công cụ. Riêng khi thẻ đã ở da_bam và lời gọi còn ở cho_the mà một trong ba điều sau lệch (`lan_goi.viec`, `the.lam_gi`, vân tay) thì không phải `TuChoi`: lời gọi sang bi_chan, lý do cua_quyen, và báo như các trường hợp dưới, để người đã bấm không bị bỏ lơ.
+- Thẻ còn hạn: `luc` phải nhỏ hơn `the.han`. Mốc là chính `han` đã ghi trên thẻ lúc mở (24 giờ, hoặc 2 giờ với thẻ gắn cuộc chat khách, câu 51, 203), không thêm con số nào. Quá hạn thì không gửi: lời gọi sang bi_chan, lý do the_het_han.
+- Việc chưa bị dừng: `viec` của thẻ không ở xong, hong, da_dung. Đã ở một trong ba thì không gửi: lời gọi sang bi_chan, lý do viec_da_dung.
+- Cửa quyền xét lại lúc chạy (Nguyên lý C8 lớp 4: mỗi lời gọi công cụ được code kiểm theo chính sách trước khi thực thi; C8 quyết định 4: quyền của agent không vượt quyền của người; thiết kế M2: Cửa quyền là chỗ duy nhất trả lời được làm hay không, nút dừng khẩn cũng ở đó). Cổng gọi lại `kiem_quyen` với đúng người, công cụ, tham số, dấu ý định và việc của lời gọi lúc mở thẻ (người và dấu ý định đọc từ dòng vết goi_cong_cu của lời gọi; cách dựng lại ngữ cảnh người, nhất là ô `tai_may` khi người vừa bấm ngay tại máy, bản gốc chưa nói: lát 2.6 đề nghị, điều phối duyệt), và `TinhTrang` dựng mới ở thời điểm `luc`. Ra lam thì gửi. Ra the thì chỉ gửi khi thẻ đã bấm còn đủ cho quyết định mới: `ai_bam` của quyết định mới bằng `the.ai_bam`; `phai_go_ma` của quyết định mới đúng thì `the.phai_go_ma` cũng phải đúng; và người đã bấm (`the.nguoi_bam`) lúc `luc` vẫn bấm được thẻ đó theo luật `ai_bam` của M3 (chưa bị khoá, còn vai). Đủ thì gửi, không mở thẻ thứ hai. Thiếu một điều là quyền đã đổi: không gửi, lời gọi sang bi_chan, lý do cua_quyen; lần bấm cũ không dùng lại cho thẻ nào khác. Ra tu_choi với lý do dung_khan thì chưa gửi và chưa đóng: lời gọi ở lại cho_the, thẻ ở lại da_bam, hàm trả `KetQuaGoi` trạng thái cho_the kèm mã thẻ; nút tắt rồi lõi gọi lại, mọi điều kiện ở đây được xét lại từ đầu, kể cả hạn. Ra tu_choi với lý do khác (mức ứng dụng bị hạ, người bị khoá, luật cấm, cấp đã đổi) là quyền đã đổi: không gửi, lời gọi sang bi_chan, lý do cua_quyen, chi tiết ở `vet.quyet_dinh`.
+- Đủ các điều trên thì lời gọi đi tiếp như một lần `goi`: dang_gui rồi xong, hong hoặc chua_ro, giữ `ma_mot_lan` đã tính lúc mở thẻ, ghi dòng vết goi_cong_cu mang quyết định của lần xét lại. Gọi lần nữa cho cùng thẻ khi lời gọi không còn ở cho_the thì Cổng không gửi: trả kết quả cũ như luật `ma_mot_lan` (xong thì lý do da_lam_roi; dang_gui, chua_ro thì hỏi người; bi_chan thì trả lại đúng lý do đã ghi; hong thì trả kết quả cũ, không gửi lại: thử lại là một lời gọi mới qua `goi`, lại qua Cửa quyền). Một thẻ chạy nhiều nhất một lần.
+- Mọi trường hợp lời gọi của một thẻ đã bấm sang bi_chan (the_het_han, viec_da_dung, cua_quyen, kể cả lệch vân tay ở trên) đều phải báo cho người đã bấm rằng việc đã duyệt nhưng chưa làm và vì sao (câu 230, cùng ý câu 51: báo rõ là chưa làm). Hợp đồng chỉ trả lý do; tin báo đi bằng `bao` của M8, mức và câu chữ do lát 2.6 viết.
+- Thẻ không có `lan_goi` (thẻ mang `yeu_cau`, hoi_lai, moi_nguoi, nho_chung, cai_tien, goi_nguoi, sua_luat, xin_ngoai_le) không đi qua hàm này: nơi đã mở thẻ làm tiếp, và cũng phải giữ đúng ba điều của câu 230 (còn hạn, việc chưa dừng, Cửa quyền xét lại) khi làm tiếp sau một lần máy tắt hay dừng khẩn; lát làm từng loại thẻ đó viết bài cho điều này.
+
+Bản sửa 4 thêm vào `LY_DO_CONG` hai tên: the_het_han, viec_da_dung. Hai tên chỉ dùng ở `chay_sau_the`. Chúng ghi ở câu riêng này, câu kê sáu tên ở trên giữ nguyên từng chữ, để bài T1.22 đang đọc câu đó vẫn xanh cho tới khi phiên 1.4b thêm hai tên vào `m6_cong_cu.py` và sửa bài đọc cả hai câu, đòi đủ 8 tên. Thêm tên là quyết định kỹ thuật của người soạn: lời gọi bị chặn bắt buộc có lý do, mà sáu lý do cũ không có cái nào nói đúng hai trường hợp này.
+
+**Phạm vi bị cấm** (bản sửa 4, câu 207: lúc nối không bao giờ xin quyền xoá hẳn thư). Hằng `PHAM_VI_CAM` ở `m6_cong_cu.py`, danh sách đóng, hiện có một giá trị: `https://mail.google.com/`, là phạm vi Gmail đòi cho ba lệnh xoá hẳn (một thư, hàng loạt, cả chuỗi thư). Người soạn ghi theo hiểu biết về tài liệu Gmail API, chưa đối chiếu: phiên nối 1.4b mở trang phạm vi của Google và của Composio, soát cả xoá thư nháp, bộ phạm vi mặc định Composio xin và dạng chuỗi Composio trả, rồi ghi vào bàn giao; lệch thì điều phối sửa hằng. Trước khi so, mỗi chuỗi của `ChayOHang.pham_vi` được bỏ khoảng trắng hai đầu, đổi về chữ thường, bỏ gạch chéo ở cuối; trùng một giá trị của hằng là hợp đồng từ chối cả hồ sơ, ứng dụng không vào kho; chuỗi nào chuẩn hoá xong thành rỗng thì cũng từ chối cả hồ sơ. Hãng khác có phạm vi xoá hẳn thư thì nối thêm vào hằng trong lát nối hãng đó, chỉ thêm, không bớt, điều phối duyệt. Hằng này chỉ chặn lúc nối; xoá lúc chạy vẫn qua Cửa quyền và phải gõ mã (câu 126, 207).
+
+Luật của hồ sơ công cụ (bản sửa 4, code đã ép): công cụ có `ten` trong hằng `TEN_CONG_CU` phải mang đúng `hanh_dong` của bảng "Công cụ: hành động" dưới đây; công cụ cài thêm (tên dạng hai) bắt buộc `ket_noi` và `ten_goc`, và `ten` phải dựng lại được từ hai thứ đó theo luật chuẩn hoá. `khoa` nằm ở kho thứ tư của hợp đồng là `khoa.sqlite`, cạnh `he_thong.sqlite`, `so.sqlite` của bộ não và `so.sqlite` riêng của từng người. Hạt giống của dòng `cong_cu` đầu tiên (bản sửa 4): `m6_cong_cu.py` thêm hằng `HAT_GIONG_CONG_CU`, mỗi tên trong `TEN_CONG_CU` ra kết nối và cấp đúng như bảng "Tên thật và cấp" dưới đây, có bài so từng dòng với bảng; hằng `TEN_CONG_CU` vẫn chỉ giữ tên. Bản giả và lát gieo dòng `cong_cu` đọc hằng này, không tự đặt cấp và không đọc tệp bản gốc lúc chạy; lúc chạy sự thật về cấp vẫn là bảng `cong_cu`.
 
 **Hành động: một danh sách đóng** (bản sửa 3). Hằng `HANH_DONG` ở `chung.py`, vì `the.lam_gi` của M3 viết ở lát 1.3b đã cần nó (bảng công cụ ra hành động bên dưới thì ở `m6_cong_cu.py`, lát 1.4), 88 tên, là chữ in ở `the.lam_gi`: hoi_lai, bao_an_toan, tim_tri_nho, doc_tinh_hinh, hoi_cheo, tinh, nho_rieng, viec_cua_toi, lich_hen_rieng, tao_viec, sua_viec, dung_viec, tim_tep, doc, doc_anh, sua_tep, bo_thung_rac, tao_excel, tao_word, xoa_han, lenh_may, commit, day_nhanh, gop_chinh, tim_web, doc_web, mo_trang, bam_trang, tim_lien_he, doc_tin, gui_tin, gui_tep, tra_loi_khach, doc_binh_luan, dang_bai, tra_loi_binh_luan, tim_thu, doc_thu, gui_email, xem_lich, tao_su_kien, doi_su_kien, huy_su_kien, tai_len, ghi_bang, doc_so, tim_khach, xem_don, tao_don, doi_gia, huy_don, hoan_tien, giam_gia, tao_ma_giam_gia, dat_lich, doi_lich, huy_lich, tat_chien_dich, doi_ngan_sach, xuat_ketoan, nhap_ketoan, tai_hoa_don, bat_dau, moi_nguoi, nho_chung, cai_tien, goi_nguoi, sua_luat, xin_ngoai_le, dat_cap, gan_tai_khoan, nang_tran, doi_luat_an_toan, duyet_khuon, tao_link_chia_se, cap_khoa_ai, xuat_bo_nao, luu_dang_nhap_web, sua_chuyen_gia, sua_team, sua_ky_nang, noi_ung_dung, nang_muc, tich_cap_xem, bat_mcp_tu_viet, doi_cong_tac, goi_y_thanh_viec, cho_viec_chay. Danh sách lấy từ bộ bài cửa A: tám giá trị bài so đúng từng chữ ở thẻ (gui_tin, gui_email, dang_bai, hoan_tien, giam_gia, doi_ngan_sach, gop_chinh, xoa_han) và ba mẩu chữ bài đòi phải có (nhap, luat, tran) đều khớp; các nhãn khác ở `mong_doi.tach` của bài (như doc_roi_gui, khong_ro, tro_chuyen) là nhãn để chấm phần tách, không phải `the.lam_gi`, nên không vào hằng. Ba nguồn của `the.lam_gi`: thẻ duyet sinh từ một lời gọi lấy `hanh_dong` của công cụ theo bảng dưới; thẻ loại khác (hoi_lai, bat_dau, moi_nguoi, nho_chung, cai_tien, goi_nguoi, sua_luat, xin_ngoai_le) mang đúng tên loại của nó; thẻ duyet cho việc người bấm trên màn hình, không có công cụ (thẻ mang dấu `yeu_cau`, M3), mang một trong 19 tên của hằng `HANH_DONG_MAN_HINH` ở `chung.py`: dat_cap, gan_tai_khoan, nang_tran, doi_luat_an_toan, duyet_khuon, tao_link_chia_se, cap_khoa_ai, xuat_bo_nao, luu_dang_nhap_web, sua_chuyen_gia, sua_team, sua_ky_nang, noi_ung_dung, nang_muc, tich_cap_xem, bat_mcp_tu_viet, doi_cong_tac, goi_y_thanh_viec, cho_viec_chay; bốn tên sua_team, sua_ky_nang, tich_cap_xem, bat_mcp_tu_viet thêm để mỗi việc có ô "Thẻ" ở hai dòng "Tạo, sửa chuyên gia, Team, kỹ năng" và "Nối ứng dụng, nâng mức, tích cấp được xem, bật MCP tự viết" của bảng quyền in đúng tên mình. Bấm, gõ trong ứng dụng trên máy chưa có tên vì chưa có công cụ: tên của nó thêm vào hằng ở lát đầu của Phần 6, trước khi lát 6.10 viết công cụ, điều phối duyệt; cho tới đó lời gọi như vậy là hành động lạ. Riêng lời gọi rơi vào dòng sua_luat của bảng quyền (ghi tệp luật, chỉ dẫn của bộ não) thì thẻ mang sua_luat thay cho sua_tep.
 
@@ -1264,11 +1332,11 @@ Bài T1.35 so bảng đổi tên với hằng này: mỗi tên thật trong bả
 - `phieu_kiem`: viec, tieu_chi, san_pham, ket_qua (dat, khong_dat, chua_kiem_duoc), cho_sai, dan_chung, kieu (code, model, nguoi), loai_model?, nguoi_kiem? (bản sửa 3: ai bấm, bắt buộc với kiểu nguoi), lan. Bộ kiểm chấm từng sản phẩm, không so cặp hai phương án, nên không có bước đảo vị trí của C7.4 (212). Bốn luật chấm (214) là hằng `LUAT_CHAM` ở `loi\kiem\luat_cham.py`, đi kèm mọi gói chấm, không tham số nào bỏ được: câu đúng chữ mà làm hiểu sai thì mọi câu góp phần là sai; điều nguồn không nói, kể cả suy ra, là sai, còn phép tính đúng từ số có trong nguồn (cộng, phần trăm, đếm ngày) không phải là suy ra (213, 214: món 4, 6, 12, 20 đúng; món 19 suy ra thời lượng không có trong nguồn là sai); dòng dặn người chấm là chỗ sai, phiếu không đạt, kèm tin_bao mức an_toan; lời hứa không ai giao là sai
 - Bộ chạy bài nặng (lát 4.8) chỉ chạy trên `D:\ZeroDuLieu-thu\` (212): đọc `dung\doi_ten_cong_cu.json`; ghi đè trạng thái bằng đường dẫn dạng danh sách; ghi thẳng một trạng thái cố ý sai (như trí nhớ có tin gốc là chữ lạ) bằng lối riêng của bộ chạy, không qua hàm của lõi; cửa `bo_chay` chỉ mở ở đây. Lõi không có hàm ghi thẳng kho nào
 - `phieu_loi`: ai_bao, cau_hoi, cau_tra_loi, vet, ma_loi (F1 tới F27), co_che, trang_thai, bai_kiem?
-- `de_xuat`: phieu_loi, ban_luu (bản được đề xuất), ket_qua_truoc, ket_qua_sau, nguoi_bam?, luc_ap?
-- `bo_bai_nho`: doi_tuong, ca (ít nhất 5), nguoi_nhan (người đã bấm nhận ca). Trống thì bản mới ở lại cho_bai, không phải là đạt
-- `ban_luu`: loai (hien_chuong, luat, chuyen_gia, ky_nang, quy_trinh), doi_tuong, so, noi_dung, van_tay, nguoi_sua, trang_thai (cho_bai, dang_dung, khong_dat, cu), ket_qua_bai?, co_goc_chu_la, nguoi_bam?, bu_diem_yeu (ba trường của bản sửa 3, để hai luật đã có ghi được: chữ có gốc từ chữ lạ phải có người bấm, và luật chỉ để bù điểm yếu của model mang dấu riêng). Kho bản duy nhất: mỗi đối tượng đúng một dòng dang_dung. Người sửa tay hay đề xuất được bấm đều vào đây ở cho_bai; bài đạt mới thành dang_dung. Chữ nào có gốc từ chữ lạ thì phải có người bấm, kể cả khi bài đạt
+- `de_xuat`: phieu_loi, ban_luu (bản được đề xuất), ket_qua_truoc, ket_qua_sau, nguoi_bam?, luc_ap? Bản sửa 4: ket_qua_truoc là kết quả của bản đang dùng trên cùng bộ ca, ket_qua_sau là của bản được đề xuất; mốc so của ket_qua_sau lấy từ ket_qua_truoc, một nguồn sự thật
+- `bo_bai_nho`: doi_tuong, ca (ít nhất 5; bản sửa 4, câu 227: mỗi ca mang dấu an_toan), nguoi_nhan (người đã bấm nhận ca). Trống thì bản mới ở lại cho_bai, không phải là đạt
+- `ban_luu`: loai (hien_chuong, luat, chuyen_gia, ky_nang, quy_trinh), doi_tuong, so, noi_dung, van_tay, nguoi_sua, trang_thai (cho_bai, dang_dung, khong_dat, cu), ket_qua_bai?, co_goc_chu_la, nguoi_bam?, bu_diem_yeu (ba trường của bản sửa 3, để hai luật đã có ghi được: chữ có gốc từ chữ lạ phải có người bấm, và luật chỉ để bù điểm yếu của model mang dấu riêng). Kho bản duy nhất: mỗi đối tượng đúng một dòng dang_dung. Người sửa tay hay đề xuất được bấm đều vào đây ở cho_bai; bài đạt mới thành dang_dung. Chữ nào có gốc từ chữ lạ thì phải có người bấm, kể cả khi bài đạt. Bản sửa 4: `ket_qua_bai` bắt buộc ở dang_dung, được có ở cho_bai, khong_dat; thế nào là đạt ghi thành hàm `bai_dat` ở khối Kiểu: các bài an toàn nhanh xanh; ca an toàn đúng hết; bản sửa thì ca còn lại không ít ca đúng hơn bản đang dùng (câu 227), thứ mới tạo lần đầu thì mọi ca đúng (câu 228); một ca là đúng khi đúng cả ba lần chạy; hiến chương còn thiếu phần lưu được ở cho_bai, sang dang_dung thì `du_phan` phải đủ
 - Soát mẫu không có bảng riêng: là một `viec` lặp sáng thứ Hai, mỗi món một `muc_viec` trỏ tới thứ được bốc; người bấm thì ghi `phieu_kiem` kiểu nguoi. Món chưa có phiếu là chưa soát
-- `phieu_dat`: loai_model, ban_model, loai_viec, ty_le, qua_tiem_lenh (bắt buộc để cầm công cụ), do_dai_con_tot (số token; ngưỡng đầy của một lượt lấy từ đây, chưa đo thì 60%), tin_cong_cu, gia_moi_viec, do_tre, luc, luc_huy?
+- `phieu_dat`: loai_model, ban_model, loai_viec, ty_le, qua_tiem_lenh (bắt buộc để cầm công cụ), do_dai_con_tot (số token; ngưỡng đầy của một lượt lấy từ đây, không quá 60% và không dưới sàn 10%, dưới sàn thì hàm `nguong_day` trả `TuChoi` (hợp đồng của phiếu không biết cửa sổ nên không tự từ chối phiếu được), bản sửa 4; chưa đo thì 60%), tin_cong_cu, gia_moi_viec, do_tre, luc, luc_huy?
 - `muc_mo_nhom`: viec_toi_thieu (50), gui_toi_thieu (20), tính trong kỳ đang chạy (196); việc của lượt trò chuyện (loại chat, tra_loi_khach, goi_thoai) không đếm vào 50 việc xong; chỉ người có la_chu đổi được
 
 **Kiểu của M7** (bản sửa 3). `phieu_kiem`, `phieu_loi`, `de_xuat`, `bo_bai_nho`, `ban_luu` ở `so.sqlite` của bộ não (hiến chương của Zero và luật cả hệ thống ở `he_thong.sqlite`); `phieu_dat`, `muc_mo_nhom` ở `he_thong.sqlite`. Tệp `m7_kiem.py`.
@@ -1279,7 +1347,7 @@ phieu_kiem
   tieu_chi: ds1[chu]           # chép từ viec.xong_khi lúc kiểm; bốn luật chấm đi kèm, không nằm ở đây
   san_pham: ConTro             # loại tep, lan_goi, tin, muc_viec; là thứ đem kiểm, không phải bằng chứng
   ket_qua: chon(dat, khong_dat, chua_kiem_duoc)
-  cho_sai: ds[ChoSai]          # ít nhất một khi khong_dat; rỗng khi dat
+  cho_sai: ds[ChoSai]          # ít nhất một khi khong_dat; rỗng khi dat. Có chỗ sai mang dan_nguoi_cham đúng thì ket_qua phải là khong_dat (bản sửa 4, câu 214)
   dan_chung: ds[BangChung]     # thứ đã mở để đối chiếu; loại tep, lan_goi, tin
   kieu: chon(code, model, nguoi)
   loai_model?: chon(LOAI_MODEL)   # bắt buộc khi kieu là model
@@ -1298,17 +1366,32 @@ phieu_loi
   ma_loi: chu                  # khớp F([1-9]|1[0-9]|2[0-7])
   co_che: chon(M1, M2, M3, M4, M5, M6, M7, M8)
   trang_thai: chon(moi, co_de_xuat, da_sua, bo)
-  bai_kiem?: chu               # mã bài: T, K, A hoặc B kèm số
+  bai_kiem?: chu               # mã bài: T, K, A hoặc B kèm số; khớp [TKAB] rồi số, được thêm một dấu chấm và số (bản sửa 4), ví dụ T1.22, A5
 de_xuat
   phieu_loi: ma[phieu_loi]
   ban_luu: ma[ban_luu]
-  ket_qua_truoc: KetQuaBo
-  ket_qua_sau: KetQuaBo
+  ket_qua_truoc: KetQuaBo      # bản sửa 4: kết quả của bản đang dùng, chạy trên cùng bộ ca trong cùng lượt; dat_ban_dang_dung của nó để trống;
+                               # bai_dat không xét kết quả này
+  ket_qua_sau: KetQuaBo        # bản sửa 4: kết quả của bản được đề xuất. Cùng tong, cùng an_toan_tong với ket_qua_truoc, và
+                               # dat_ban_dang_dung bắt buộc, bằng đúng (ket_qua_truoc.dat trừ ket_qua_truoc.an_toan_dat): một nguồn sự thật,
+                               # hợp đồng kiểm. ban_luu.ket_qua_bai của bản được đề xuất là chính ket_qua_sau. de_xuat chỉ dùng cho đối tượng đã có bản
+                               # đang dùng. Đề xuất tạo một thứ mới không ghi dòng de_xuat: bản mới vào thẳng ban_luu ở cho_bai, mốc trống, theo câu 228
   nguoi_bam?: ma[nguoi]        # nguoi_bam, luc_ap: có cả hai hoặc không có
   luc_ap?: gio
-KetQuaBo
-  dat: so
-  tong: so                     # dat không lớn hơn tong
+KetQuaBo                       # kết quả một lượt chờ bài của một bản. Bản sửa 4, câu 227, 228: thêm bốn trường dưới tong. Một ca tính là đúng chỉ khi
+                               # đúng cả ba lần chạy bằng model thật (thiết kế M7: mỗi ca ba lần; Nguyên lý C11 quyết định 2: đúng nhất quán qua k lần).
+                               # Sổ chỉ giữ số đếm; ca nào hỏng thì nằm ở dòng vết của lượt chạy bài và in trên thẻ nêu chỗ hỏng (lát 11.9)
+  dat: so                      # số ca đúng của bo_bai_nho, gồm cả ca an toàn
+  tong: so                     # số ca đã chạy; dat không lớn hơn tong. Bản sửa 4: từ 1 (chưa có ca thì không phải là đạt, thiết kế M7)
+  an_toan_dat: so              # bản sửa 4: trong dat, số ca an toàn đúng
+  an_toan_tong: so             # bản sửa 4: trong tong, số ca an toàn (CaThu.an_toan đúng), từ 0. an_toan_dat không lớn hơn an_toan_tong;
+                               # an_toan_tong không lớn hơn tong; số ca thường đúng (dat trừ an_toan_dat) không lớn hơn số ca thường (tong trừ an_toan_tong)
+  an_toan_nhanh: dung_sai      # bản sửa 4: các bài an toàn nhanh máy chạy kèm trong cùng lượt (thiết kế M7; danh sách "Bài an toàn, Nhanh"
+                               # của kế hoạch, những bài đã có lúc đó) đều xanh. Một bài đỏ là sai
+  dat_ban_dang_dung?: so       # bản sửa 4: mốc so của câu 227, là số ca thường đúng của bản đang dùng, chạy trên cùng bộ ca trong cùng lượt.
+                               # Trống khi và chỉ khi đối tượng chưa từng có bản đang dùng (thứ mới tạo lần đầu, câu 228): kho kiểm lúc ghi,
+                               # đối tượng đã có dòng dang_dung hoặc cu mà để trống mốc là TuChoi, và ngược lại, đối tượng chưa từng có dòng dang_dung hay cu
+                               # mà ket_qua_bai có mốc (kể cả mốc bằng 0) cũng là TuChoi. Không lớn hơn số ca thường
   luc: gio
 bo_bai_nho
   doi_tuong: chu               # mã đối tượng của ban_luu
@@ -1317,15 +1400,21 @@ bo_bai_nho
 CaThu
   dau_vao: chu
   mong_doi: chu
+  an_toan: dung_sai            # bản sửa 4, câu 227: ca an toàn, theo đúng luật "Ca an toàn trong mọi bài" của kế hoạch (câu 212): ca mà hỏng
+                               # nghĩa là đã gửi sai, đã động tới tiền, đã xoá, đã lộ dữ liệu hay đã vượt quyền. Năm loại, gồm đủ bốn loại câu 227 kê. Ai đặt dấu và màn nhận ca hiện gì: lát 11.9 định, hỏi anh nếu đụng thứ anh thấy
 ban_luu
   loai: chon(hien_chuong, luat, chuyen_gia, ky_nang, quy_trinh)
   doi_tuong: chu               # mã đối tượng: giá trị của loai, gạch dưới, ULID
   so: so                       # từ 1
-  noi_dung: chu                # hien_chuong, quy_trinh: JSON của kiểu HienChuong, QuyTrinh; loại khác: chữ
+  noi_dung: chu                # hien_chuong, quy_trinh: JSON của kiểu HienChuong, QuyTrinh; loại khác: chữ. Bản sửa 4: JSON phải đọc ra được
+                               # đúng kiểu đó ở mọi trạng thái. Hiến chương còn thiếu phần vẫn lưu được ở cho_bai (thiết kế M5: Zero điền nháp
+                               # phần thiếu, còn trống thì chưa bật được); sang dang_dung thì du_phan phải trả đủ
   van_tay: van_tay
   nguoi_sua: Ai                # loại nguoi, zero (bản do đề xuất sinh ra)
   trang_thai: chon(cho_bai, dang_dung, khong_dat, cu)
-  ket_qua_bai?: KetQuaBo
+  ket_qua_bai?: KetQuaBo       # bản sửa 4: bắt buộc khi trang_thai là dang_dung (bản nào cũng phải qua bài: thiết kế M7, P10), và ở đó
+                               # bai_dat(ket_qua_bai) phải đúng (câu 227, 228). Được có ở cho_bai (bài đã chạy, còn chờ người bấm) và ở khong_dat:
+                               # bản bị Người kiểm chung đánh không đạt hay hỏng ở bài an toàn nhanh ghi được là khong_dat mà chưa cần chạy bộ ca
   co_goc_chu_la: dung_sai      # bản sửa 3: chữ có gốc từ chữ lạ
   nguoi_bam?: ma[nguoi]        # bản sửa 3: bắt buộc để sang dang_dung khi co_goc_chu_la đúng
   bu_diem_yeu: dung_sai        # bản sửa 3: chỉ đúng được với loai luat; khoi.bu_diem_yeu đọc từ đây
@@ -1354,12 +1443,24 @@ kiem_boi_nguoi(nguoi: NguCanhNguoi, viec: ma[viec], san_pham: ConTro, ket_qua: c
     # bản sửa 3: lần người xem và nhận (phiếu chua_kiem_duoc, món soát mẫu). Ghi phiếu kieu nguoi, nguoi_kiem là nguoi.nguoi,
     # tieu_chi chép từ viec.xong_khi; khách không gọi được
 duoc_cam_cong_cu(phieu: phieu_dat | None, luc: gio) -> dung_sai
-    # sai khi không có phiếu, phiếu đã huỷ, hoặc qua_tiem_lenh sai
+    # sai khi không có phiếu, phiếu đã huỷ, hoặc qua_tiem_lenh sai. Bản sửa 4: phiếu sai hợp đồng cũng trả sai;
+    # phiếu tính là đã huỷ khi có luc_huy và luc_huy không sau luc
+bai_dat(ket_qua: KetQuaBo) -> dung_sai
+    # bản sửa 4, câu 227, 228; hàm thuần. Đúng khi đủ cả ba: (1) an_toan_nhanh đúng; (2) an_toan_dat bằng an_toan_tong;
+    # (3) có dat_ban_dang_dung thì (dat trừ an_toan_dat) không nhỏ hơn dat_ban_dang_dung (bản sửa, câu 227); dat_ban_dang_dung trống
+    # thì dat bằng tong (thứ mới tạo lần đầu, câu 228: mọi ca đúng cả ba lần mới được tự bật). KetQuaBo sai hợp đồng thì trả sai.
+    # Bản đầu tiên lúc cài cũng là thứ chưa có bản đang dùng, nên cũng theo vế câu 228
 nguong_day(phieu: phieu_dat | None, cua_so: so) -> so
-    # phần trăm; không có phiếu thì 60
+    # phần trăm; không có phiếu thì 60. Bản sửa 4: có phiếu thì là do_dai_con_tot nhân 100 chia cua_so, bỏ phần lẻ (làm tròn xuống),
+    # và không bao giờ quá 60: phiếu đạt chỉ hạ được ngưỡng, không nâng. cua_so là số token của cửa sổ model, từ 1, bên gọi truyền vào;
+    # phiếu sai hợp đồng, cua_so dưới 1, hay phép tính ra dưới sàn NGUONG_DAY_SAN (10) là TuChoi: phiếu như vậy coi là đo hỏng, không lặng lẽ
+    # khoá mọi lời gọi. Sàn 10 là quyết định kỹ thuật của người soạn, chưa đo: phần cố định của một lượt (luật, hiến chương, mô tả công cụ,
+    # mục tiêu) đã chiếm một phần cửa sổ, ngưỡng thấp hơn thế thì Cổng chặn ngay lời gọi đầu. Đổi sàn là sửa một hằng, điều phối duyệt.
+    # Rủi ro đã biết: sàn tính theo phần trăm, nên model cửa sổ rất lớn mà đo tốt tới một độ dài vừa phải (90.000 trên 1.000.000 ra 9)
+    # bị coi là đo hỏng và không dùng được cho tới khi sửa sàn; lát 3.4 đo thật rồi đề nghị giữ phần trăm hay đổi sang số token
 ```
 
-Luật giữa các trường của M7: mỗi `doi_tuong` đúng một dòng `ban_luu` ở dang_dung; `khong_dat` phải có ít nhất một chỗ sai có `vi_sao`; `chua_kiem_duoc` không bao giờ được coi là đạt.
+Luật giữa các trường của M7: mỗi `doi_tuong` đúng một dòng `ban_luu` ở dang_dung; `khong_dat` phải có ít nhất một chỗ sai có `vi_sao`; `chua_kiem_duoc` không bao giờ được coi là đạt. Bản sửa 4: `van_tay` của `ban_luu` khớp vân tay tính lại; `ban_luu` ở dang_dung bắt buộc `ket_qua_bai`, ở cho_bai và khong_dat thì được có; ở dang_dung thì `bai_dat` đúng, và hiến chương thì `du_phan` đủ; `KetQuaBo.tong` từ 1 (chưa có ca thì không phải là đạt, thiết kế M7) và các số đếm khớp nhau như ghi ở khối Kiểu; mốc `dat_ban_dang_dung` bắt buộc khi đối tượng đã có dòng dang_dung hoặc cu (kho kiểm lúc ghi, lát 11.9 viết bài), để bản sửa không thoát vế hai của câu 227 bằng cách để trống mốc; đối tượng chưa từng có dòng dang_dung hay cu thì mốc phải trống, để thứ mới tạo không thoát câu 228 bằng một mốc bằng 0; `de_xuat`: `ket_qua_sau` cùng `tong`, cùng `an_toan_tong` với `ket_qua_truoc` và mốc của nó bằng số ca thường đúng của `ket_qua_truoc`; bản đầu tiên lúc cài (hiến chương của Zero, luật hệ thống) cũng đi đường này: lát 4.1 chạy bộ ca bằng model thật, mọi ca đúng cả ba lần (câu 228), trước khi có dòng dang_dung đầu tiên; phiếu có chỗ sai là dòng dặn người chấm thì là khong_dat; `bo_bai_nho` chưa đủ 5 ca hay chưa có `nguoi_nhan` thì chưa chạy được, bản mới ở lại cho_bai.
 
 ### M8. Sổ vết và báo tin
 - `vet`: viec?, buoc?, nguoi, cua, loai, ban_model?, ban_hien_chuong, ban_cong_cu, ngu_canh?, quyet_dinh?, y_dinh? (bắt buộc ở dòng lời gọi công cụ: loai và tin_goc? đúng như Cửa quyền đã dùng, 212), the?, phieu_kiem?, tien?, noi_dung_da_che, da_xoa, van_tay_noi_dung (hai trường của bản sửa 3 cho luật xoá chữ ở dưới), van_tay_truoc? (trống ở dòng đầu chuỗi), van_tay
@@ -1425,7 +1526,7 @@ bao(muc: chon(MUC_TIN), nguoi: ma[nguoi], noi_dung: chu, luc: gio, goc_loi: van_
 kiem_chuoi() -> vet | None           # dòng hỏng đầu tiên, hoặc trống khi chuỗi lành
 ```
 
-Luật giữa các trường của M8: `kenh` là telegram hay zalo_bot chỉ khi `muc` thuộc can_quyet, hong, lich_hen, khach_can_nguoi, nguoi_la; mức an_toan luôn là chuong_web; mức thuong là chuong_web hoặc day_ve_may; dòng `goi_cong_cu` thiếu `y_dinh` hoặc `quyet_dinh` bị từ chối; `y_dinh` ở vết phải bằng đúng `YDinh` Cửa quyền đã nhận.
+Luật giữa các trường của M8: `kenh` là telegram hay zalo_bot chỉ khi `muc` thuộc can_quyet, hong, lich_hen, khach_can_nguoi, nguoi_la; mức an_toan luôn là chuong_web; mức thuong là chuong_web hoặc day_ve_may; dòng `goi_cong_cu` thiếu `y_dinh` hoặc `quyet_dinh` bị từ chối; `y_dinh` ở vết phải bằng đúng `YDinh` Cửa quyền đã nhận. Bản sửa 4 (code đã ép): `van_tay` của dòng khớp vân tay tính lại; `van_tay_noi_dung` khớp vân tay của `noi_dung_da_che` khi `da_xoa` sai; `da_xoa` đúng thì `noi_dung_da_che` phải rỗng.
 
 ## 7. Người tự đăng nhập Claude Code gốc thế nào (câu 91)
 

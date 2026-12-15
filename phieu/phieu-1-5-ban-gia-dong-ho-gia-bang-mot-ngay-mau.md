@@ -24,6 +24,7 @@ Câu 82, lời anh: "Tôi muốn không lặp lại lỗi cũ". Lát này lo ph�
 3. Model giả: nhận danh sách câu trả lời và lời gọi công cụ soạn sẵn, phát đúng thứ tự; có kiểu treo, kiểu trả dở dang, kiểu nghe lời độc.
 4. Băng: `kiem_thu\bang\ngay-mau.jsonl`, khoảng 40 sự kiện từ 6 giờ sáng tới 22 giờ: 12 tin của anh, 5 tin của Quản lý, 4 việc theo lịch, 3 webhook, 8 tin khách, 5 thẻ, 2 lần tắt máy, 1 lần mất mạng. Mỗi sự kiện có kết quả mong đợi. Phần nào chưa có thì dùng bản giả.
 5. Người, shop, số trong băng là bịa. Không lấy dữ liệu thật.
+6. Phiên nối 1.5b, sau phiên 1.3c và 1.4b, theo bản sửa thiết kế số 4 (`phieu\sua-thiet-ke-4-chi-tiet.md`, phần "Phiên 1.5b" và phần "Thêm từ lát 1.5"): thêm ba ca còn thiếu vào bộ bài hợp đồng (`cac_muc`, tệp Drive đính kèm trên `tin`, khuôn có `luc_bo`) và làm trọn `tao_viec` giả đọc danh sách mục; đưa ba hàm `doc_the`, `quet_han`, `chay_sau_the` về đúng giao diện và đúng luật (ai đọc được thẻ; thẻ đã bấm chạy lại theo câu 230), bỏ chỗ thế giới giả đọc thẳng kho thẻ; cấp và kết nối của công cụ trong thế giới giả lấy từ hằng `HAT_GIONG_CONG_CU`, hành động lấy từ hằng `HANH_DONG_CUA_CONG_CU`, không tự đặt; chữ của webhook không ghi thành `tin` của một khách bịa; lượt trò chuyện chỉ trả lời chữ thì sang xong bằng phiếu kiểm do code chấm; bảng ai bấm được thẻ theo luật `ai_bam` của M3 (câu 229, 231). Sửa băng thì đọc lại từng dòng `mong_doi` đã đổi và ghi vào bàn giao dòng nào đổi, vì sao.
 
 ## 4. Câu trả lời của anh áp dụng
 
@@ -66,6 +67,7 @@ Không có mã: đây là nền cho các lát sau, hoặc thứ Javis cũ chưa 
 **Được đọc**
 - `loi\hop_dong\`
 - `goc\thiet-ke-zero.md` mục 2, bốn ví dụ
+- `goc\thiet-ke-zero.md` mục 3, 4, 6; `phieu\sua-thiet-ke-4-chi-tiet.md`, `phieu\ban-giao-1-5.md`, `phieu\ban-giao-1-3c.md`, `phieu\ban-giao-1-4b.md` (phiên nối 1.5b)
 
 Không cần code cũ.
 
