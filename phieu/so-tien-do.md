@@ -21,7 +21,8 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 | Sửa bộ bài cửa A | xong 12:55 15/12: 353 ca, khớp 20 món anh chấm, kiểm lượt hai và L1 tới L3 đã sửa | `bao-cao-sua-bo-bai.md`, commit 62ced4b | 1 | |
 | Ngăn Windows (0.2 cũ) | dời về cuối theo câu 219 tới 221 | | | 50 phút, làm trước khi mở cho người khác |
 
-| 1.1 Kho code, lệnh chạy bài, bảng phủ | đang chạy từ 13:02 15/12 | | 1 | |
+| 1.1 Kho code, lệnh chạy bài, bảng phủ | xong 13:50 15/12, điều phối tự chạy lại: tầng ghi 21 bài xanh 6,3 giây, `lat 1.1` xanh | T1.18, T1.19, T1.20, T1.35; commit ddd8ad2 | 1 | |
+| 1.2 Bộ gác chống lệch | đang chạy từ 13:52 15/12 (Fable 5.2) | | 1 | |
 
 ## Dấu vân tay bản gốc
 - 14/12/2026, khi duyệt (câu 199): `f331abf39053dcea754f16b830f7d61beeadff81333820278561bd5b96d66ffd`
@@ -31,3 +32,4 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 - 15/12 10:18, sau phiếu 0.8: 71 tên công cụ giả trong `bo_bai/cua_a/ung_dung_gia.json` giữ nguyên làm tên gọi trong bài. Lõi được đặt tên khác; lát 1.3 lập bảng đổi tên ở `dung/doi_ten_cong_cu.json`, ngoài thư mục bài, để người viết code không sửa được bài (Nguyên lý C7). 19 ca A2, A12 được đánh thêm là ca an toàn: giữ, vì chỉ làm chặt hơn.
 - 15/12/2026 12:15, sửa thiết kế số 2 và câu 208 tới 218: `c2c71b9511e0f19b263971bba814a734fadae0bd943f0f8951aa0bf6640a8afc`
 - 15/12/2026 13:00, dời ngăn Windows về Phần 14, bộ bài cửa A xong, câu 219 tới 223: `b9e4c8c57488098fd206bd111c93592386abe1c72939ea27a05f9030c4b625e4` (thêm câu 222, 223 vào bảng phủ)
+- 15/12 13:50, sau lát 1.1: (1) bản vân tay bộ bài do điều phối duyệt nằm ở `dung/van_tay_duyet.txt`, ghi theo bộ bài tại commit acc1934 (đã qua hai lượt kiểm độc lập và khớp 20 món anh chấm); phiên viết code không được sửa tệp này. (2) Bảng đổi tên công cụ: JSON phẳng `{"tên giả": "tên thật"}`, lát 1.3 theo đúng khuôn. (3) Bảng phủ xét "chưa tới" theo từng lát: duyệt. (4) Từ lát 1.2 mọi phiên chạy Fable 5.2 theo lời anh 13:44.
