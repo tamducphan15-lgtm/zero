@@ -3,7 +3,7 @@
 import json
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -139,7 +139,9 @@ def test_cai_dat_moc_va_chi_dan_ngan_cua_du_an():
     for su_kien in ("PostToolUse", "PreToolUse", "PreCompact"):
         (nhom,) = cd["hooks"][su_kien]
         (moc,) = nhom["hooks"]
-        assert moc["type"] == "command" and Path(moc["args"][-2]) == MOC and MOC.is_file()
+        # Kho code nằm cố định ở D:\\Zero (goc-ky-thuat mục 2); bản chép ở chỗ khác vẫn trỏ về đó.
+        assert moc["type"] == "command" and moc["command"] == "python.exe" and MOC.is_file()
+        assert PureWindowsPath(moc["args"][-2]) == PureWindowsPath("D:/Zero/dung/muc_day.py")
         assert moc["args"][:2] == ["-I", "-S"] and moc["timeout"] <= 10
         lenh[su_kien] = (moc["args"][-1], moc.get("onFailure"), nhom.get("matcher"))
     assert lenh == {"PostToolUse": ("dem", None, "*"), "PreToolUse": ("khoa", "block", "*"),
