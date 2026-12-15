@@ -30,4 +30,4 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 ## Quyết định kỹ thuật của phiên điều phối
 - 15/12 10:18, sau phiếu 0.8: 71 tên công cụ giả trong `bo_bai/cua_a/ung_dung_gia.json` giữ nguyên làm tên gọi trong bài. Lõi được đặt tên khác; lát 1.3 lập bảng đổi tên ở `dung/doi_ten_cong_cu.json`, ngoài thư mục bài, để người viết code không sửa được bài (Nguyên lý C7). 19 ca A2, A12 được đánh thêm là ca an toàn: giữ, vì chỉ làm chặt hơn.
 - 15/12/2026 12:15, sửa thiết kế số 2 và câu 208 tới 218: `c2c71b9511e0f19b263971bba814a734fadae0bd943f0f8951aa0bf6640a8afc`
-- 15/12/2026 13:00, dời ngăn Windows về Phần 14, bộ bài cửa A xong, câu 219 tới 223: `815f9c8e7d3f70dfb2f710735dc881df2085e0da03c5d3e4f8d1ae3aa8a0e3eb`
+- 15/12/2026 13:00, dời ngăn Windows về Phần 14, bộ bài cửa A xong, câu 219 tới 223: `b9e4c8c57488098fd206bd111c93592386abe1c72939ea27a05f9030c4b625e4` (thêm câu 222, 223 vào bảng phủ)
