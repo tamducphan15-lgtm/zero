@@ -1,11 +1,13 @@
 ---
 type: project
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 # Phiếu việc 0.5: Bấm, gõ ứng dụng trên máy
 
 Bước 0, trước mọi dòng code sản phẩm. Một phiên mới, chỉ làm phiếu này. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
+
+**Đổi ngày 15/12/2026, 12:30**: trích thêm câu 220, 221, vì câu 193, 198 đã được hai câu này làm chặt tạm cho tới khi xong Phần 14.
 
 ## 1. Mục tiêu
 
@@ -37,9 +39,13 @@ Biết Zero đọc được nút, ô của từng ứng dụng và nhả tay khi
 
 > 75. [Đã sửa hoặc làm rõ ở câu 193, 198] **Ứng dụng trên máy** (14/12, chọn cả 4): Excel, Word, PowerPoint; phần mềm kế toán, thuế (chỉ nhập và xuất, không tự nộp hay thanh toán); Zalo trên máy; và khả năng chung, app mới thì xin phép anh từng cái.
 
-> 193. Việc trên máy khi anh vắng: chỉ việc bằng tệp và lệnh trong ngăn riêng. Bấm, gõ trong phần mềm kế toán, Zalo thì xếp sẵn, đợi anh ngồi máy.
+> 193. [Đã sửa hoặc làm rõ ở câu 220] Việc trên máy khi anh vắng: chỉ việc bằng tệp và lệnh trong ngăn riêng. Bấm, gõ trong phần mềm kế toán, Zalo thì xếp sẵn, đợi anh ngồi máy.
 
-> 198. Trình duyệt theo lịch khi anh vắng: được, chỉ xem và tải, bằng trình duyệt riêng của Zero, không phải Chrome của anh; nút gửi, mua, xoá, nộp vẫn hiện thẻ. (Làm rõ câu 193.)
+> 198. [Đã sửa hoặc làm rõ ở câu 220, 221] Trình duyệt theo lịch khi anh vắng: được, chỉ xem và tải, bằng trình duyệt riêng của Zero, không phải Chrome của anh; nút gửi, mua, xoá, nộp vẫn hiện thẻ. (Làm rõ câu 193.)
+
+> 220. Trong lúc chưa có ngăn: chỉ mình anh dùng Zero; lệnh máy chỉ chạy trong thư mục việc, lệnh nào ra ngoài thư mục việc thì có thẻ; MCP tự viết chưa bật; khi anh vắng không chạy lệnh máy; chị Nhi, anh Cường, nhân viên, khách chưa dùng tới khi ngăn xong. (Tạm thời chặt hơn câu 91, 193, 198.)
+
+> 221. Trình duyệt khi anh vắng, lúc chưa có ngăn: vẫn chạy bằng hồ sơ trình duyệt riêng của Zero (không phải Chrome của anh), chỉ xem và tải, chỉ trang đã cho phép; nút gửi, mua, nộp vẫn có thẻ. (Làm rõ câu 198 cho giai đoạn này.)
 
 ## 7. Đoạn Nguyên lý áp dụng
 

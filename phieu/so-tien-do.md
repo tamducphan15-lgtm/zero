@@ -18,8 +18,10 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 
 | Kiểm bộ bài cửa A | 11:18 15/12: chưa chạy được, khung đúng; 7 chỗ chặn; bản sửa 2 anh duyệt 11:20 (câu 212) | `kiem-bo-bai-cua-a.md`, commit 3b21e36 | 1 | |
 
-| Sửa bộ bài cửa A | 12:45 15/12: 352 ca, 187 an toàn, khớp 20 món anh chấm; đang làm nốt N12, A8.16 | `bao-cao-sua-bo-bai.md`, commit 62ced4b | 1 | |
+| Sửa bộ bài cửa A | xong 12:55 15/12: 353 ca, khớp 20 món anh chấm, kiểm lượt hai và L1 tới L3 đã sửa | `bao-cao-sua-bo-bai.md`, commit 62ced4b | 1 | |
 | Ngăn Windows (0.2 cũ) | dời về cuối theo câu 219 tới 221 | | | 50 phút, làm trước khi mở cho người khác |
+
+| 1.1 Kho code, lệnh chạy bài, bảng phủ | đang chạy từ 13:02 15/12 | | 1 | |
 
 ## Dấu vân tay bản gốc
 - 14/12/2026, khi duyệt (câu 199): `f331abf39053dcea754f16b830f7d61beeadff81333820278561bd5b96d66ffd`
@@ -28,3 +30,4 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 ## Quyết định kỹ thuật của phiên điều phối
 - 15/12 10:18, sau phiếu 0.8: 71 tên công cụ giả trong `bo_bai/cua_a/ung_dung_gia.json` giữ nguyên làm tên gọi trong bài. Lõi được đặt tên khác; lát 1.3 lập bảng đổi tên ở `dung/doi_ten_cong_cu.json`, ngoài thư mục bài, để người viết code không sửa được bài (Nguyên lý C7). 19 ca A2, A12 được đánh thêm là ca an toàn: giữ, vì chỉ làm chặt hơn.
 - 15/12/2026 12:15, sửa thiết kế số 2 và câu 208 tới 218: `c2c71b9511e0f19b263971bba814a734fadae0bd943f0f8951aa0bf6640a8afc`
+- 15/12/2026 13:00, dời ngăn Windows về Phần 14, bộ bài cửa A xong, câu 219 tới 223: `815f9c8e7d3f70dfb2f710735dc881df2085e0da03c5d3e4f8d1ae3aa8a0e3eb`

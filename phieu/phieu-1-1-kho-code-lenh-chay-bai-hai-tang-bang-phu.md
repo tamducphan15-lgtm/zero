@@ -1,13 +1,15 @@
 ---
 type: project
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 # Phiếu việc 1.1: Kho code, lệnh chạy bài hai tầng, bảng phủ
 
 Phần 1, lát 1 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 60% mức đầy thì ghi mục 11 rồi dừng. Phần trích ở mục 4 và 5 do script chép từ bản gốc, không sửa. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
 
 **Đổi ngày 15/12/2026**: thêm câu 199, duyệt kế hoạch và bảng đổi tên công cụ và vân tay hằng đã duyệt, một bài mới (212).
+
+**Đổi ngày 15/12/2026, 12:30** (câu 219 tới 221): trích thêm câu 219; bảng phủ đọc cả Phần 14 trong `danh-sach-lat.md`, mã của Phần 14 ghi là chưa tới cho tới khi phần đó bắt đầu.
 
 ## 1. Mục tiêu
 
@@ -44,6 +46,8 @@ Câu 82, lời anh: "Tôi muốn không lặp lại lỗi cũ". Lát này lo ph�
 > 199. **Duyệt kế hoạch** (14/12/2026, 21:50, lời anh): "Duyệt kế hoạch, tạo D:\Zero và mở Bước 0"
 
 > 212. Duyệt cả bản sửa thiết kế số 2 (28 mục, gồm bốn câu trên).
+
+> 219. Lời anh: "Chia ngăn window này chưa cần thiết giai đoạn này, đây là tính năng nâng cao, để cuối cùng làm." Phiếu 0.2 và mọi phần dựng ngăn Windows dời về cuối, trước khi mở Zero cho bất kỳ ai ngoài anh. Phần 1 bắt đầu ngay. (Sửa thứ tự Bước 0 trong kế hoạch.)
 
 ## 5. Đoạn Nguyên lý áp dụng
 

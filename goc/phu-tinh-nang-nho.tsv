@@ -160,7 +160,7 @@ Mã	Tính năng nhỏ	Đi theo mã LỚN	Phần (1 tới 13, hoặc BỎ)	Lát v
 07.30	Nhật ký loop theo ngày	07.23	7	7.1	vào lát			đang chạy
 07.31	Loop bỏ qua vòng khi không có việc mới (tập lệnh chặn cửa)	07.23	7	7.1	vào lát			cần cấu hình
 07.32	Loop nhớ vài vòng trước để không lặp lại	07.23	7	7.1	vào lát			đang chạy
-07.33	Loop chạy cô lập theo mức quyền	33.50	2	2.4	vào lát			đang chạy
+07.33	Loop chạy cô lập theo mức quyền	33.50	14	14.1	vào lát			đang chạy
 08.2	Nút Harness, dải cảnh báo đầu trang, công tắc và thẻ trên trang	33.9	7	7.8	vào lát		Câu 160: không có chữ Harness trên màn hình	đang chạy
 08.4	Giao việc cho một trợ lý: tiêu chí xong, nơi nhận, hàng chờ của đội	08.3	7	7.8	vào lát			đang chạy
 09.2	Bật, lưu trữ, xoá, xuất quy trình	09.1	7	7.9	vào lát			đang chạy

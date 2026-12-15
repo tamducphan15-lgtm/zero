@@ -531,7 +531,7 @@ Mã	Tính năng cũ	Kết luận khi rà code	Phần (1 tới 13, hoặc BỎ)	L
 30.24	Chống trang web lạ sai khiến Javis	GIỮ	1	1.10				đang chạy
 30.26	Chặn robot, công cụ quét và công cụ tìm kiếm	GIỮ	13	13.6				đang chạy
 30.27	Ai vào được terminal	SỬA	6	6.2				đang chạy
-30.28	Bảng thang A80: chạy AI dưới tài khoản riêng	SỬA	2	2.4			Chỉ còn hai trạng thái bật, tắt; bật từ Phần 2	đang chạy
+30.28	Bảng thang A80: chạy AI dưới tài khoản riêng	SỬA	14	14.1			Chỉ còn hai trạng thái bật, tắt; bật từ Phần 14 (219)	đang chạy
 31.1	Giao diện gọn cho điện thoại	SỬA	5	5.2				đang chạy
 31.2	Ngăn kéo điều hướng trên điện thoại	SỬA	5	5.2				đang chạy
 31.3	Cài Javis như ứng dụng (Mở như app) và lời nhắc cài	SỬA	5	5.2				đang chạy
@@ -587,7 +587,7 @@ Mã	Tính năng cũ	Kết luận khi rà code	Phần (1 tới 13, hoặc BỎ)	L
 33.47	Rào cứng chặn lệnh phá cả máy, và lệnh nguy hiểm có mốc khôi phục	GIỮ	6	6.2				đang chạy
 33.48	Cổng GitHub: quét bí mật trong diff và dò thay đổi "ăn gian cho CI xanh"	GIỮ	6	6.6				đang chạy
 33.49	Đường ghi theo từng nhóm công cụ, bắt gõ lại mã xác nhận	BỎ	2	2.6			Giữ (câu 120, 126). Gõ mã cho xoá hẳn và tiền từ mức anh đặt, nằm trong thẻ chung	tắt sẵn
-33.50	Chạy AI dưới tài khoản Windows riêng javis-ai, nâng từng bậc	SỬA	2	2.4			Mỗi người một ngăn, thêm ngăn lệnh (câu 91)	tắt sẵn
+33.50	Chạy AI dưới tài khoản Windows riêng javis-ai, nâng từng bậc	SỬA	14	14.1			Mỗi người một ngăn, thêm ngăn lệnh (câu 91); làm ở Phần 14 (219)	tắt sẵn
 33.51	Ghim mô tả công cụ MCP theo mã băm, công cụ đổi mô tả bị giữ lại	SỬA	9	9.8				đang chạy
 33.53	Công cụ có hệ quả phải ghi nhãn, công cụ chưa mô tả coi là công cụ ghi	VIẾT LẠI	2	2.8				đang chạy
 33.55	Kiểm tài sản mới thêm: trợ lý, quy trình, kết nối, skill, plugin bảo vệ	SỬA	9	9.9				đang chạy

@@ -1,11 +1,13 @@
 ---
 type: project
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 # Phiếu việc 1.14: Trang Người và cấp
 
 Phần 1, lát 14 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 60% mức đầy thì ghi mục 11 rồi dừng. Phần trích ở mục 4 và 5 do script chép từ bản gốc, không sửa. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
+
+**Đổi ngày 15/12/2026, 12:30** (câu 219 tới 221): trích thêm câu 219, 220; chưa có ngăn thì nút mời và đặt cấp cho người khác anh bị khoá.
 
 ## 1. Mục tiêu
 
@@ -24,6 +26,7 @@ Câu 6: "Chọn cấp là xong, cần thì bật tắt thêm từng quyền cho 
 3. Bốn điều không bật được cho ai khác anh: máy của anh, tiền và xoá hẳn không thẻ, mời người, đọc bộ não khác.
 4. Quản lý mở trang này chỉ xem được người trong bộ não của mình.
 5. Nghỉ (câu 195): `trang_thai` thành `nghi`, mọi phiên và cửa vào mất quyền ngay, `han_xoa_rieng` cộng 90 ngày. Hàm xoá chạy bằng đồng hồ giả trong bài; trước khi xoá thì chép câu gốc sang trí nhớ chung nào trỏ về chat đó; xoá `rieng\<nguoi>\` và chat riêng, không đụng tệp, việc, ghi chú chung. Một dòng vết ghi ai, ngày nào, không ghi nội dung.
+6. Chưa có ngăn (câu 219, 220): nút Mời và đặt cấp cho người khác anh hiện khoá, kèm một dòng "Chưa mời được ai: Zero đang chạy một ngăn, chờ làm xong ngăn riêng cho từng người." Khoá nằm ở hàm của sổ (lát 1.9); trang chỉ hiện, gọi thẳng đường máy chủ cũng bị từ chối. Trên kho thử vẫn tạo được người thử.
 
 **Giao diện, theo Impeccable (câu 100)**
 - Chạy `impeccable context` một lần, đọc `PRODUCT.md`, `DESIGN.md`. Chế độ Operate, hướng tinh chỉnh: giữ bố cục Javis cũ, chỉ sửa chỗ rối.
@@ -45,6 +48,10 @@ Câu 6: "Chọn cấp là xong, cần thì bật tắt thêm từng quyền cho 
 >     - Đã cài 14/12: kỹ năng 4.13.8 (commit f62fb6983) ở `C:\Users\Admin\.claude\skills\impeccable`, 5 agent ở `.claude\agents`, bộ máy 0.1.42 ở `.impeccable\bin` đã khớp SHA-256. Tắt gửi số liệu. Chưa bật hook tự quét, chỉ bật riêng trong `D:\Zero`.
 
 > 195. Người nghỉ: khoá ngay, 90 ngày sau xoá phần riêng (trí nhớ riêng, việc của tôi, chat riêng); tệp, việc, ghi chú chung giữ lại cho bộ não.
+
+> 219. Lời anh: "Chia ngăn window này chưa cần thiết giai đoạn này, đây là tính năng nâng cao, để cuối cùng làm." Phiếu 0.2 và mọi phần dựng ngăn Windows dời về cuối, trước khi mở Zero cho bất kỳ ai ngoài anh. Phần 1 bắt đầu ngay. (Sửa thứ tự Bước 0 trong kế hoạch.)
+
+> 220. Trong lúc chưa có ngăn: chỉ mình anh dùng Zero; lệnh máy chỉ chạy trong thư mục việc, lệnh nào ra ngoài thư mục việc thì có thẻ; MCP tự viết chưa bật; khi anh vắng không chạy lệnh máy; chị Nhi, anh Cường, nhân viên, khách chưa dùng tới khi ngăn xong. (Tạm thời chặt hơn câu 91, 193, 198.)
 
 ## 5. Đoạn Nguyên lý áp dụng
 
@@ -91,7 +98,7 @@ Cần tệp khác thì dừng và ghi vào bàn giao.
 
 ## 8. Bài kiểm phải xanh
 
-- T1.29: Trang Người và cấp: chỉ anh mời, đặt cấp, bật tắt từng quyền; quyền nằm ngoài phạm vi cấp thì không bật được.
+- T1.29: Trang Người và cấp: chỉ anh mời, đặt cấp, bật tắt từng quyền; quyền nằm ngoài phạm vi cấp thì không bật được. Chưa có ngăn: nút mời và đặt cấp cho người khác anh bị khoá, ghi rõ chờ Phần 14 Ngăn riêng (220).
 - T1.34: Người nghỉ: khoá ngay ở mọi cửa, việc của họ dừng. Đủ 90 ngày thì trí nhớ riêng, việc của tôi, chat riêng của họ bị xoá; tệp, việc, ghi chú chung còn nguyên. Ngày thứ 89 thì chưa xoá gì, mở lại là đủ. Trí nhớ chung nào trỏ tin gốc về chat riêng sắp xoá thì câu gốc đó được chép vào trí nhớ chung trước.
 - Mọi bài nhanh của các lát trước vẫn xanh.
 

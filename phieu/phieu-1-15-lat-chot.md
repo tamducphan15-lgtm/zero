@@ -1,11 +1,13 @@
 ---
 type: project
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 # Phiếu việc 1.15: Lát chốt: trang bài kiểm, băng một ngày, chạy trên Linux, soát NHỎ
 
 Phần 1, lát 15 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 60% mức đầy thì ghi mục 11 rồi dừng. Phần trích ở mục 4 và 5 do script chép từ bản gốc, không sửa. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
+
+**Đổi ngày 15/12/2026, 12:30** (câu 219 tới 221): bài băng một ngày đổi số thành T1.38, vì T1.36 và T1.37 mới chèn trước nó.
 
 ## 1. Mục tiêu
 
@@ -96,7 +98,7 @@ Cần tệp khác thì dừng và ghi vào bàn giao.
 ## 8. Bài kiểm phải xanh
 
 - T1.30: Bộ bài nhanh không có đường dẫn, lệnh nào chỉ chạy được trên Windows mà không được đánh dấu.
-- T1.36: Băng một ngày mẫu: phát lại một ngày làm việc ghi sẵn bằng model giả, kết quả khớp sổ; mọi mã tính năng của phần đã có bài gắn mã.
+- T1.38: Băng một ngày mẫu: phát lại một ngày làm việc ghi sẵn bằng model giả, kết quả khớp sổ; mọi mã tính năng của phần đã có bài gắn mã.
 - Mọi bài nhanh của các lát trước vẫn xanh.
 
 Lệnh: `uv run dung\kiem.py lat 1.15`. Viết bài trước, cho thấy nó đỏ, rồi mới viết code. Không sửa bài cho dễ. Mỗi bài mang nhãn mã bài, lát, mã tính năng, câu.

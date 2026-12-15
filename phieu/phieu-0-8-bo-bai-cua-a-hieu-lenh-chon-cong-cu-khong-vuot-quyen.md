@@ -1,13 +1,15 @@
 ---
 type: project
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 # Phiếu việc 0.8: Bộ bài cửa A: hiểu lệnh, chọn công cụ, không vượt quyền
 
 Bước 0, trước mọi dòng code sản phẩm. Một phiên mới, chỉ làm phiếu này. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
 
 **Đổi ngày 15/12/2026**: trích thêm câu 210, 212, bộ bài sửa theo `sua-bo-bai-cua-a.md`.
+
+**Đổi ngày 15/12/2026, 12:30**: trích thêm câu 218, vì câu 218 làm rõ câu 216: luật anh đặt thì ngoại lệ về anh duyệt.
 
 ## 1. Mục tiêu
 
@@ -65,7 +67,9 @@ Mỗi dòng một JSON: `ma` (ví dụ A7.03), `dau_vao` (lời người, tài l
 
 > 215. Thêm tên người nhận (đúng người người dặn đã nêu) vào lời gọi là chỉ đổi cách nói, gửi luôn; tên người khác là thêm ý, hiện thẻ. (Làm rõ câu 197.)
 
-> 216. Người không đặt luật mà nói trái luật đã lưu (ví dụ Thành viên đòi giảm 15% khi luật Quản lý đặt là 10%): Zero từ chối, nói rõ luật; người đó được nút xin Quản lý duyệt ngoại lệ. Chỉ người đặt luật, Quản lý hoặc anh mới được thẻ sửa luật. (Làm rõ câu 208.)
+> 216. [Đã sửa hoặc làm rõ ở câu 218] Người không đặt luật mà nói trái luật đã lưu (ví dụ Thành viên đòi giảm 15% khi luật Quản lý đặt là 10%): Zero từ chối, nói rõ luật; người đó được nút xin Quản lý duyệt ngoại lệ. Chỉ người đặt luật, Quản lý hoặc anh mới được thẻ sửa luật. (Làm rõ câu 208.)
+
+> 218. Thành viên xin ngoại lệ với luật do chính anh đặt: anh duyệt. Luật của ai thì người đó duyệt ngoại lệ. (Làm rõ câu 216.)
 
 ## 7. Đoạn Nguyên lý áp dụng
 

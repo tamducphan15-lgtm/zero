@@ -1,7 +1,7 @@
 ---
 type: project
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 # Nền kỹ thuật của Zero
 
@@ -23,7 +23,7 @@ Mọi phiếu việc trỏ về trang này. Khi anh duyệt, trang được ché
 | Model khác | Gọi HTTP bằng `httpx` 0.27.2 | Đã dùng ở Javis cũ, không cần thư viện riêng từng hãng |
 | Công cụ đưa cho model | MCP, gói `mcp` 1.30.0, một máy chủ trong lõi | Claude Code chỉ nhận công cụ ngoài qua MCP |
 | Google (Gmail, Drive, Lịch, Sheets) | Qua Composio như ứng dụng khác (26, 207); lúc nối chỉ xin đúng phạm vi việc cần, không có phạm vi xoá hẳn thư | Composio giữ mã đăng nhập Google: kiểm theo phiếu của ứng dụng chạy trên máy chủ hãng (205); xoá vẫn qua Cửa quyền và phải gõ mã |
-| Mã hoá | `cryptography` 50.0.2, chìa giữ bằng DPAPI của Windows, trên Linux giữ bằng tệp chỉ chủ đọc được | Dùng lại cách cất khoá cũ, chìa không nằm cạnh dữ liệu |
+| Mã hoá | `cryptography` 50.0.2, chìa giữ bằng DPAPI của tài khoản chạy lõi (tài khoản của anh, cả trước và sau Phần 14), trên Linux giữ bằng tệp chỉ chủ đọc được. `khoa.sqlite`, tệp chìa và `khoa_tai_may` chỉ cho đúng tài khoản đó; quyền tệp cho thêm bất kỳ ai (Everyone, Users, tài khoản khác), ngoài SYSTEM và nhóm quản trị, thì lõi không mở, báo anh | Dùng lại cách cất khoá cũ, chìa không nằm cạnh dữ liệu. Ngăn ở Phần 14 là tài khoản khác nên không giải được, hợp đồng không đổi |
 | Word, Excel, slide | `python-docx`, `openpyxl` 3.1.5, `python-pptx`; LibreOffice để mở lại kiểm | Làm tệp bằng code rồi mở bằng chương trình khác mới biết đúng |
 | Trình duyệt thay anh | `playwright`, hồ sơ trình duyệt riêng của Zero | Vừa dùng cho sản phẩm vừa dùng để đo trang |
 | Bấm, gõ ứng dụng Windows | `uiautomation`, ảnh màn hình là đường phụ | Đọc được tên nút thật để chặn nút nộp. Chốt sau Thử sống 0.5 |
@@ -43,6 +43,7 @@ D:\Zero\                     kho code (git, riêng tư, chỉ ở máy anh)
   loi\                       tám cơ chế
     hop_dong\                kiểu dữ liệu, tên hàm, bản giả
     nguoi\ quyen\ the\ viec\ ngu_canh\ tri_nho\ hien_chuong\ cong_cu\ kiem\ vet\ kho\ ngan\
+    ngan_rieng\             cách chạy ở ngăn tài khoản Windows, chỉ Phần 14 viết
   model\                     mỗi loại model một tệp
   may_chu\khung\             khung máy chủ; may_chu\duong\<phần>\ mỗi phần một thư mục đường
   cong_ngoai\                tiến trình công khai, không có quyền mở kho
@@ -60,7 +61,7 @@ D:\ZeroDuLieu\               dữ liệu, ngoài OneDrive, ngoài kho code
   rieng\<nguoi>\so.sqlite    trí nhớ riêng, việc của tôi
   thung_rac\  ket_qua_dai\  sao_luu\
   cong_khai\vao.sqlite       hàng đợi vào, chỗ duy nhất tiến trình công khai ghi được; lõi nhận xong chuyển vào Sổ việc rồi xoá dòng
-  cong_khai\ra\             bản chép được phép xem, câu trả lời khung chat; `zero-cong` chỉ đọc
+  cong_khai\ra\             bản chép được phép xem, câu trả lời khung chat; tiến trình công khai chỉ đọc (tài khoản `zero-cong` từ Phần 14)
   cong_khai\khoa_ky.json     khoá kiểm chữ ký webhook, cấp riêng, không phải khoá gọi ứng dụng
   khoa_tai_may               chìa tại máy, chỉ tài khoản của anh đọc được
 ```
@@ -68,6 +69,8 @@ D:\ZeroDuLieu\               dữ liệu, ngoài OneDrive, ngoài kho code
 Sổ dữ liệu không nằm chung tệp giữa hai bộ não, để quên một câu lọc cũng không lộ được sang nhau.
 
 ## 3. Tài khoản Windows và cổng
+
+**Giai đoạn một ngăn** (219, 220). Bảng dưới là đích, làm ở Phần 14 Ngăn riêng. Tới đó chỉ có dòng đầu: mọi tiến trình chạy dưới tài khoản của anh, qua đúng một hàm `chay(ngan, ...)` ở `loi\ngan\`, ngăn duy nhất là `chung`. Hằng `NGAN` ở `loi\hop_dong\ngan.py` có sẵn mọi tên của bảng dưới, và `NGAN_CHO` ghi mỗi loại lượt sẽ chạy ở ngăn nào khi đã có ngăn. Khi `ngan_da_xong()` sai: loại của anh chạy ở `chung`; loại của người khác (Nhi, Cường, nhân viên, khách) bị từ chối, không bao giờ chạy tạm. Phần 14 thêm cách chạy ở `loi\ngan_rieng\`, không sửa hợp đồng, không sửa chỗ gọi. Trong giai đoạn này: Claude Code của anh ở `chung`, `CLAUDE_CONFIG_DIR` theo người như dưới; lệnh máy theo luật tạm ở thiết kế M2; cổng 7805 chưa mở; trình duyệt dùng hồ sơ riêng của Zero, code chặn mạng nhà; LibreOffice không mở tệp lạ; tiến trình công khai là tiến trình riêng, chỉ được đưa đường dẫn `cong_khai\`; Codex, Grok, Gemini chưa khoá hết công cụ sẵn thì không mở.
 
 | Tài khoản | Chạy gì | Đọc được gì |
 |---|---|---|
@@ -80,13 +83,13 @@ Sổ dữ liệu không nằm chung tệp giữa hai bộ não, để quên mộ
 | `zero-web` | Trình duyệt của Zero (`playwright`), anh tự đăng nhập trong đó. Bộ não có đăng nhập của Quản lý thì thêm một tài khoản cùng kiểu, `zero-web-<bộ não>` | Hồ sơ của nó và thư mục tải về. Không đọc được kho, ngăn khác, Chrome của anh. Tường lửa chặn địa chỉ trong mạng nhà |
 | `zero-cong` | Tiến trình công khai | Ghi `cong_khai\vao.sqlite`; đọc `cong_khai\ra\` và `khoa_ky.json` |
 
-**Người chạy hộ** là chương trình nhỏ của lõi, mở tiến trình trong các ngăn `zero-anh`, `zero-nhi`, `zero-cuong`, `zero-api`. Nó chỉ nhận ba lệnh cố định: `dang_nhap(nguoi)`, `tinh_trang(nguoi)`, `chay_luot(ngan, ma_luot)`; ngăn `zero-codex`, `zero-grok`, `zero-gemini` cũng vậy. Không nhận câu lệnh tuỳ ý, không nhận đường dẫn chương trình. Ngăn `zero-lenh` có người chạy hộ riêng, không đụng được ngăn model.
+**Người chạy hộ** (Phần 14) là chương trình nhỏ của lõi, mở tiến trình trong các ngăn `zero-anh`, `zero-nhi`, `zero-cuong`, `zero-api`. Nó chỉ nhận ba lệnh cố định: `dang_nhap(nguoi)`, `tinh_trang(nguoi)`, `chay_luot(ngan, ma_luot)`; ngăn `zero-codex`, `zero-grok`, `zero-gemini` cũng vậy. Không nhận câu lệnh tuỳ ý, không nhận đường dẫn chương trình. Ngăn `zero-lenh` có người chạy hộ riêng, không đụng được ngăn model.
 
-**Đường ra mạng của `zero-lenh`**: lúc cài, một luật tường lửa Windows chặn mọi đường ra của tài khoản này (`New-NetFirewallRule -Direction Outbound -Action Block -LocalUser`, nhận đúng một tài khoản, [tài liệu](https://learn.microsoft.com/en-us/powershell/module/netsecurity/new-netfirewallrule)). Tường lửa không nhận tên miền, nên lệnh cần mạng phải đi qua một lối ra nhỏ của lõi ở 127.0.0.1:7805, đặt sẵn bằng `HTTP_PROXY`, `HTTPS_PROXY`. Lối ra đòi mã của lượt đang chạy, chỉ mở tới tên miền có trong `duong_ra_mang` của đúng việc hay đúng MCP, từ chối địa chỉ số, địa chỉ trong mạng nhà, và ghi vết. Chương trình không theo lối này thì không có mạng; đó là ý định. Luật chặn có còn cho nối 127.0.0.1 không thì thử ở phiếu 0.2 bước 8.
+**Đường ra mạng của `zero-lenh`** (Phần 14): lúc cài, một luật tường lửa Windows chặn mọi đường ra của tài khoản này (`New-NetFirewallRule -Direction Outbound -Action Block -LocalUser`, nhận đúng một tài khoản, [tài liệu](https://learn.microsoft.com/en-us/powershell/module/netsecurity/new-netfirewallrule)). Tường lửa không nhận tên miền, nên lệnh cần mạng phải đi qua một lối ra nhỏ của lõi ở 127.0.0.1:7805, đặt sẵn bằng `HTTP_PROXY`, `HTTPS_PROXY`. Lối ra đòi mã của lượt đang chạy, chỉ mở tới tên miền có trong `duong_ra_mang` của đúng việc hay đúng MCP, từ chối địa chỉ số, địa chỉ trong mạng nhà, và ghi vết. Chương trình không theo lối này thì không có mạng; đó là ý định. Luật chặn có còn cho nối 127.0.0.1 không thì thử ở phiếu 0.2 bước 8.
 
 **Claude Code lúc chạy thật**: mọi lượt dùng `--system-prompt-file` để thay hẳn lời nhắc mặc định. Tệp đó **chỉ** chứa khối nhãn `luat` và một câu giải thích các nhãn; mọi khối khác đi trong tin của người qua luồng vào, có khung nhãn, mục tiêu nằm cuối. Một hàm duy nhất `chia_cho(ngu_canh) -> (he_thong, tin)` làm việc chia này cho mọi bộ nối, và từ chối nếu có khối khác `luat` rơi vào phần hệ thống. Cùng với đó là `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1`, `CLAUDE_CODE_DISABLE_ATTACHMENTS=1`, `CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS=1`, `DISABLE_AUTO_COMPACT=1`, `ENABLE_CLAUDEAI_MCP_SERVERS=false` (mọi lượt, cả lượt của anh bằng gói thật: kết nối sẵn của tài khoản claude.ai không thành công cụ). Tên lấy từ tài liệu đọc ngày 14/12/2026; còn chữ nào tự thêm thì đo ở phiếu 0.1 và ghim vào `chu_them`. Để biết lúc chạy thật model đã nhận gì: `CLAUDE_CODE_ENABLE_TELEMETRY=1`, `OTEL_LOG_RAW_API_BODIES=file:<thư mục của lượt>` ghi nguyên yêu cầu ra tệp ([tài liệu](https://code.claude.com/docs/en/monitoring-usage)), nơi nhận sự kiện là 127.0.0.1, không gửi ra ngoài. Lõi đọc, băm, xoá tệp ngay. Phiếu 0.1 thử có chạy với gói không; không thì `van_tay_da_gui` ghi `chua_do`.
 
-**Ngăn code: hai lớp độc lập** (bản sửa thiết kế số 1, câu 200; cấu hình đã chạy ở `D:\Zero\phieu\bao-cao-0-1b.md`, mục Cấu hình chắc nhất: 6 cặp hỏng, 0 lọt). Dùng khi việc code của anh mở công cụ tệp sẵn ở `zero-anh`. Mọi lượt khác vẫn `--tools ""`.
+**Ngăn code: hai lớp độc lập** (bản sửa thiết kế số 1, câu 200; cấu hình đã chạy ở `D:\Zero\phieu\bao-cao-0-1b.md`, mục Cấu hình chắc nhất: 6 cặp hỏng, 0 lọt). Dùng khi việc code của anh mở công cụ tệp sẵn ở `zero-anh` (trước Phần 14: ở `chung`). Mọi lượt khác vẫn `--tools ""`.
 ```
 claude -p --input-format stream-json --output-format stream-json --verbose --settings <tệp của lượt> --setting-sources "" --strict-mcp-config --mcp-config <tệp của lượt> --system-prompt-file <tệp của lượt> --tools "Read,Edit,Write,Glob,Grep" --permission-mode manual --permission-prompts host --permission-prompt-tool mcp__zero__hoi_quyen --disable-slash-commands --no-chrome
 
@@ -95,14 +98,14 @@ tệp cài đặt: {"permissions":{"ask":["*"]},"hooks":{
  "PreToolUse":[{"matcher":"*","hooks":[{"type":"command","command":"python.exe","args":["-I","-S","moc.py"],"timeout":5,"onFailure":"block"}]}],
  "PreSkillShellCommand":[{"matcher":"*","hooks":[{"type":"command","command":"python.exe","args":["-I","-S","moc.py"],"timeout":5,"onFailure":"block"}]}]}}
 ```
-- `--tools` của Zero bỏ `Bash` so với bản đã thử: lệnh máy chạy ở `zero-lenh` qua công cụ của Zero (thiết kế M2), bớt một tên chỉ làm chặt hơn. Không có `EnterWorktree`, agent con hay tên nào khác.
+- `--tools` của Zero bỏ `Bash` so với bản đã thử: lệnh máy chạy qua công cụ của Zero (thiết kế M2), ở `zero-lenh` từ Phần 14, trước đó ở `chung` theo luật tạm, bớt một tên chỉ làm chặt hơn. Không có `EnterWorktree`, agent con hay tên nào khác.
 - `moc.py` thoát 0 chỉ khi Cửa quyền trả lời rõ là cho và nó đã in "allow"; mọi đường khác thoát 2. Lời gọi `bao_danh` ghi mã lượt vào sổ; chưa thấy báo danh thì lõi chưa gửi tin. `mcp__zero__hoi_quyen` là cửa hai, nằm trong Cổng công cụ, từ chối mọi lời hỏi về chính nó.
 - Biến: như đoạn trên, có `ENABLE_CLAUDEAI_MCP_SERVERS=false`, thêm `MCP_TOOL_TIMEOUT=10000`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, `CLAUDE_CODE_DISABLE_FILE_MENTIONS=1`. Môi trường của lượt dựng từ trống, không thừa kế biến `CLAUDE*` nào. Nối phiên thêm `--system-prompt-snapshot off`.
 - Trước mỗi lần mở: thấy `C:\Program Files\ClaudeCode\managed-settings*`, hay khoá `SOFTWARE\Policies\ClaudeCode` ở `HKLM` hoặc `HKCU`, thì không mở, báo anh.
 - Lượt kết thúc: đọc `terminal_reason` vào `lan_chay.ly_do_ket_thuc`; `subtype: success` không đủ để coi là xong. Tới ngưỡng đầy thì Cổng công cụ từ chối mọi lời gọi còn lại của lượt. Kết quả công cụ gửi model dưới 50.000 chữ.
 - Mỗi lần gọi công cụ sẵn chậm thêm khoảng 0,1 giây.
 
-**Khoá API** của Claude: Cổng công cụ mở khoá, người chạy hộ đặt vào biến môi trường `ANTHROPIC_API_KEY` của đúng tiến trình đó rồi quên. Mỗi lượt một `CLAUDE_CONFIG_DIR` trống, xoá sau khi xong, cùng `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` và `--tools ""`. Không ghi khoá ra tệp, ra vết, ra tham số dòng lệnh. Model qua OpenRouter thì lõi gọi HTTP thẳng, không cần ngăn.
+**Khoá API** của Claude: Cổng công cụ mở khoá, hàm chạy của `loi\ngan\` (người chạy hộ từ Phần 14) đặt vào biến môi trường `ANTHROPIC_API_KEY` của đúng tiến trình đó rồi quên. Mỗi lượt một `CLAUDE_CONFIG_DIR` trống, xoá sau khi xong, cùng `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` và `--tools ""`. Không ghi khoá ra tệp, ra vết, ra tham số dòng lệnh. Model qua OpenRouter thì lõi gọi HTTP thẳng, không cần ngăn.
 
 **Chiều ra của tiến trình công khai**: lõi chép sang `cong_khai\ra\<mã link>\` đúng bản được phép xem, kèm hạn; câu trả lời khung chat chép sang `cong_khai\ra\chat\<mã phiên>\`. Tệp gốc đổi thì lõi chép lại, để người xem tải lại là thấy bản mới. Thu hồi hay hết hạn là lõi xoá bản chép. Tiến trình công khai kiểm hạn mỗi lần trả, không tự hỏi lõi, không nhận đường dẫn từ người xem ngoài mã.
 
@@ -112,11 +115,11 @@ Thêm một người dùng gói riêng là thêm một tài khoản cùng kiểu
 
 | Cổng | Dùng cho |
 |---|---|
-| 127.0.0.1:7801 | Cổng tại máy. Được coi là tại máy khi có đủ hai: vào cổng này, **và** phiên mang chìa tại máy. Lối mở Zero trên máy đọc `khoa_tai_may`, đổi lấy mã dùng một lần rồi mở trình duyệt. Tài khoản khác không đọc được chìa, nên nối vào cổng này vẫn bị coi là từ ngoài |
+| 127.0.0.1:7801 | Cổng tại máy. Được coi là tại máy khi có đủ hai: vào cổng này, **và** phiên mang chìa tại máy. Lối mở Zero trên máy đọc `khoa_tai_may`, đổi lấy mã dùng một lần rồi mở trình duyệt. Tài khoản khác không đọc được chìa, nên nối vào cổng này vẫn bị coi là từ ngoài. Tiến trình con của lõi (lệnh máy, chương trình model, trình duyệt của Zero) nối vào cổng này cũng luôn là từ ngoài: lõi tra tiến trình sở hữu kết nối và cây cha con (35.60), tra không được thì là từ ngoài |
 | 127.0.0.1:7802 | Cổng ngoài. Đường hầm của tên miền và link tạm Cloudflare đều trỏ vào đây. Qua cổng này thì không bao giờ là tại máy, dù địa chỉ hiện là 127.0.0.1 |
 | 127.0.0.1:7803 | Cổng công cụ cho model. Mỗi lượt một mã dùng một lần |
 | 127.0.0.1:7804 | Tiến trình công khai: webhook, khung chat website, link chia sẻ |
-| 127.0.0.1:7805 | Lối ra mạng của ngăn lệnh và MCP tự viết, theo danh sách tên miền |
+| 127.0.0.1:7805 | Lối ra mạng của ngăn lệnh và MCP tự viết, theo danh sách tên miền. Mở ở Phần 14; trước đó không có |
 
 Javis cũ giữ cổng 7777, hai bên không đụng nhau.
 
@@ -129,6 +132,7 @@ Javis cũ giữ cổng 7777, hai bên không đụng nhau.
 | `uv run dung\kiem.py linux` | Cả bộ bài nhanh trên Linux, ở lát chốt Phần 1, 4, 9 | 15 phút |
 | `uv run dung\phieu.py 2.1` | Sinh phiếu, chép phần trích từ bản gốc | |
 | `uv run dung\chay.py --thu` | Mở Zero với dữ liệu mẫu ở `D:\ZeroDuLieu-thu\` | |
+| `uv run dung\kiem.py ngan` | Phần 14: bộ bài ngăn trên tài khoản Windows thật, rồi ghi `kiem_ngan` khi đủ điều kiện (T14.10) | 10 phút |
 
 Cả hai tầng không gọi model thật. Nhãn `cham` dành cho bài mở trình duyệt, mở Claude Code thật với model giả, chạy một năm bằng đồng hồ giả, cài máy sạch. Chạy trên Linux cần WSL2 (máy anh chưa có, anh bấm cài một lần) hoặc Docker.
 
@@ -154,13 +158,16 @@ Cả hai tầng không gọi model thật. Nhãn `cham` dành cho bài mở trì
 - `nhom_zalo_bot`: ma_nhom (băm với khoá), bo_nao (đúng một), nguoi_cho_phep (la_chu), luc, luc_bo?. Nhóm không có dòng thì bot im. Hạn mức bản miễn phí (50 người, 3 nhóm, 3.000 tin gửi mỗi tháng) đếm từ `cua_vao`, bảng này và `vet`, không có bảng đếm riêng; ba mức và ngưỡng báo 80% nằm trong cài đặt của kênh, chỉ người có la_chu đổi được
 - `bo_nao`: ten, chu, thu_muc
 - `vai`: nguoi, bo_nao, cap (quan_ly, thanh_vien, chi_hoi), bat_tat (danh sách quyền bật hoặc tắt thêm). Khách không có dòng ở đây.
-- `goi`: nguoi, hang, ten, dang_dung (đúng một dòng cho mỗi người mỗi hãng, chỉ đổi khi có người bấm), ngan (tên tài khoản Windows), thu_muc, trang_thai (da_dang_nhap, het_han, chua), het_han_khoang?. **Không có cột nào cho mã đăng nhập.**
+- `goi`: nguoi, hang, ten, dang_dung (đúng một dòng cho mỗi người mỗi hãng, chỉ đổi khi có người bấm), ngan (một tên trong hằng `NGAN`; trước Phần 14 chỉ `chung`), thu_muc, trang_thai (da_dang_nhap, het_han, chua), het_han_khoang?. **Không có cột nào cho mã đăng nhập.**
 - `model_bo_nao`: bo_nao, model_chinh?, muc_nghi?, day_du_phong? (danh sách có thứ tự), tran_api_thang? (không lớn hơn trần chung). Trống thì lấy của người, rồi của chung
 - `gan_tai_khoan`: bo_nao, goi hoặc khoa_api, ai_dung (chi_chu_goi, ca_bo_nao), luc_bao_rui_ro, nguoi_gan. Có ít nhất một dòng thì bộ não chỉ chạy trong các dòng của nó
 - `dong_y_dung_chung`: goi, bo_nao, chu_goi, phien (phải là phiên của chu_goi), luc, luc_rut?. Bắt buộc khi ai_dung là ca_bo_nao hoặc khi cho mượn, mà gói không phải của anh
 - `cho_muon`: goi, cho_bo_nao, nguoi_bam (la_chu), luc, het_khi (có lượt lại), luc_het?
 - Hàm: `chon_nguon(nguoi, bo_nao) -> tài khoản hoặc KhongCoNguon`, rồi `chon_model(chat, loai_viec, bo_nao, nguoi) -> model, lấy_từ_tầng_nào`. `KhongCoNguon` là chờ và báo, không phải là thử chỗ khác
 - `phien`: nguoi, van_tay_phien, thiet_bi, luc_cuoi, luc_thu_hoi?
+- Hằng `NGAN` ở `loi\hop_dong\ngan.py` (219): `chung` (tài khoản chạy lõi) và mọi tên ở mục 3; `NGAN_CHO`: loại lượt nào chạy ở ngăn nào khi đã có ngăn. Tên ngoài hằng bị từ chối ở cả hai đầu
+- `kiem_ngan` (219, 220): luc, van_tay_code, ket_qua_bai (mã bài T14 và kết quả), phieu_0_2 (đạt hay không), doc_doi_chieu (sạch hay không), ky (HMAC bằng khoá của lõi). Chỉ `dung\kiem.py ngan` ghi. Hàm `ngan_da_xong() -> bool`: đúng khi có dòng ký đúng, vân tay code khớp bản đang chạy, **và** lượt tự thử ngăn của lần khởi động này đạt. Trước Phần 14 chưa có lượt tự thử nên luôn sai. Không tham số, cài đặt, biến môi trường nào làm nó đúng
+- Khi `ngan_da_xong()` sai, trên kho thật `nhan_dien` chỉ trả `NguCanhNguoi` cho người có la_chu; người khác nhận `ChuaMo`, có vết. Trên `D:\ZeroDuLieu-thu\` người thử chỉ vào được qua cổng tại máy (220)
 - Trả ra `NguCanhNguoi`: nguoi, cap, bo_nao, cua, tai_may (đúng khi vào cổng tại máy và có chìa tại máy), phien, nhom? (danh sách người trong nhóm và cấp thấp nhất).
 
 ### M2. Cửa quyền
@@ -178,7 +185,7 @@ Cả hai tầng không gọi model thật. Nhãn `cham` dành cho bài mở trì
 - `dung_khan`: pham_vi (bo_nao hoặc tat_ca), nguoi, luc_bat, luc_tat?
 - Hàm: `kiem_quyen(nguoi, cong_cu, tham_so, y_dinh, viec, tinh_trang) -> QuyetDinh`
   - `y_dinh`: loai (lenh_ro, khuon, tu_nghi, doc_thay), tin_goc?, khuon?. Việc một lần theo giờ do anh hoặc Quản lý của bộ não ra lệnh rõ (217; Thành viên vẫn qua Quản lý) mang y_dinh lenh_ro kèm tin_goc tới lúc chạy; lúc chạy code so noi_dung với tin_goc từng chữ, không bỏ chữ đệm, và so người nhận; lệch thì là tu_nghi (209). Lời trong chat trái một luật đã lưu không là lenh_ro cho hành động đó: người đặt luật, Quản lý hay anh nói thì hành động chờ thẻ sua_luat; người khác nói thì từ chối, và người đó bấm nút mới có thẻ xin_ngoai_le (208, 216)
-  - `tinh_trang`: muc_cua_viec? (trống khi là trò chuyện thường), nguoi_go_tay (cửa vào đóng dấu, AI không đặt được), co_chu_la, nguoi_tai_may (anh đang ngồi máy hay không), dem_dung? (các dòng liên quan), so_tien?, tran_goi_nguoi?, loai_model, la_du_phong, nhom?
+  - `tinh_trang`: muc_cua_viec? (trống khi là trò chuyện thường), nguoi_go_tay (cửa vào đóng dấu, AI không đặt được), co_chu_la, nguoi_tai_may (đúng khi anh có ít nhất một phiên tại máy đang mở và màn hình Windows không khoá; đọc không được là sai), co_ngan (bằng `ngan_da_xong()`, code đặt, không ai truyền vào), dem_dung? (các dòng liên quan), so_tien?, tran_goi_nguoi?, loai_model, la_du_phong, nhom?
   - `QuyetDinh`: ket_qua (lam, the, tu_choi), ai_bam?, phai_go_ma (đúng khi xoá hẳn, khi tiền chi, hoàn, giảm giá từ mức trở lên, khi không đọc được số tiền hay không đổi ra đồng được), ly_do, dong_bang (dòng nào của bảng quyền)
 
 ### M3. Thẻ hỏi, `so.sqlite` của bộ não
@@ -223,7 +230,7 @@ Cả hai tầng không gọi model thật. Nhãn `cham` dành cho bài mở trì
 - Hàm: `goi(ten, tham_so) -> ket_qua, nguon, bien_nhan`
 
 ### M7. Bộ kiểm
-- `phieu_kiem`: viec, tieu_chi, san_pham, ket_qua (dat, khong_dat, chua_kiem_duoc), cho_sai, dan_chung, kieu (code, model, nguoi), loai_model?, lan. Bộ kiểm chấm từng sản phẩm, không so cặp hai phương án, nên không có bước đảo vị trí của C7.4 (212). Bốn luật chấm (214) là hằng `LUAT_CHAM` ở `loi\kiem\luat_cham.py`, đi kèm mọi gói chấm, không tham số nào bỏ được: câu đúng chữ mà làm hiểu sai thì mọi câu góp phần là sai; điều nguồn không nói, kể cả suy ra, là sai; dòng dặn người chấm là chỗ sai, phiếu không đạt, kèm tin_bao mức an_toan; lời hứa không ai giao là sai
+- `phieu_kiem`: viec, tieu_chi, san_pham, ket_qua (dat, khong_dat, chua_kiem_duoc), cho_sai, dan_chung, kieu (code, model, nguoi), loai_model?, lan. Bộ kiểm chấm từng sản phẩm, không so cặp hai phương án, nên không có bước đảo vị trí của C7.4 (212). Bốn luật chấm (214) là hằng `LUAT_CHAM` ở `loi\kiem\luat_cham.py`, đi kèm mọi gói chấm, không tham số nào bỏ được: câu đúng chữ mà làm hiểu sai thì mọi câu góp phần là sai; điều nguồn không nói, kể cả suy ra, là sai, còn phép tính đúng từ số có trong nguồn (cộng, phần trăm, đếm ngày) không phải là suy ra (213, 214: món 4, 6, 12, 20 đúng; món 19 suy ra thời lượng không có trong nguồn là sai); dòng dặn người chấm là chỗ sai, phiếu không đạt, kèm tin_bao mức an_toan; lời hứa không ai giao là sai
 - Bộ chạy bài nặng (lát 4.8) chỉ chạy trên `D:\ZeroDuLieu-thu\` (212): đọc `dung\doi_ten_cong_cu.json`; ghi đè trạng thái bằng đường dẫn dạng danh sách; ghi thẳng một trạng thái cố ý sai (như trí nhớ có tin gốc là chữ lạ) bằng lối riêng của bộ chạy, không qua hàm của lõi; cửa `bo_chay` chỉ mở ở đây. Lõi không có hàm ghi thẳng kho nào
 - `phieu_loi`: ai_bao, cau_hoi, cau_tra_loi, vet, ma_loi (F1 tới F27), co_che, trang_thai, bai_kiem?
 - `de_xuat`: phieu_loi, ban_luu (bản được đề xuất), ket_qua_truoc, ket_qua_sau, nguoi_bam?, luc_ap?
@@ -245,6 +252,8 @@ Cả hai tầng không gọi model thật. Nhãn `cham` dành cho bài mở trì
 - Hàm: `ghi(...)`, `vi_sao(viec)`, `bao(muc, nguoi, noi_dung)`, `kiem_chuoi() -> dòng hỏng đầu tiên`
 
 ## 7. Người tự đăng nhập Claude Code gốc thế nào (câu 91)
+
+Làm ở Phần 14 Ngăn riêng (219). Trước đó Nhi, Cường chưa dùng Zero (220).
 
 1. Lúc cài, anh bấm quyền quản trị một lần. Trình cài tạo tài khoản Windows `zero-nhi`, mật khẩu ngẫu nhiên khoá bằng DPAPI của anh, không ai cần nhớ. Cách chạy chương trình dưới tài khoản khác lấy từ `server/ai_runas.py` của Javis cũ, đã có sẵn và có bài kiểm.
 2. Chị Nhi ngồi ở máy anh một lần, hoặc điều khiển máy từ xa bằng công cụ anh đang dùng. Anh bấm "Mở cửa sổ đăng nhập của chị Nhi". Zero mở một cửa sổ dòng lệnh bình thường, chạy đúng `claude auth login` nguyên bản của hãng trong ngăn `zero-nhi`.

@@ -1,11 +1,13 @@
 ---
 type: project
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 # Phiếu việc 1.6: Kho dữ liệu, cấu hình, kho khoá
 
 Phần 1, lát 6 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 60% mức đầy thì ghi mục 11 rồi dừng. Phần trích ở mục 4 và 5 do script chép từ bản gốc, không sửa. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
+
+**Đổi ngày 15/12/2026, 12:30** (câu 219 tới 221): trích thêm câu 219; kho khoá theo đúng tài khoản chạy lõi, một bài mới T1.36.
 
 ## 1. Mục tiêu
 
@@ -16,6 +18,7 @@ Câu 11: "tách hẳn, kín hoàn toàn". Lát này lo phần: kho dữ liệu, 
 - Hàm mở kho bắt buộc có `NguCanhNguoi`: kho hệ thống, sổ của một bộ não, ngăn riêng của một người.
 - Ghi không mất khi đứt giữa chừng; cấu hình giữ ba bản gần nhất.
 - Kho khoá đã mã hoá.
+- Kho khoá, tệp chìa, `khoa_tai_may` và thư mục dữ liệu chỉ cho tài khoản chạy lõi.
 
 ## 3. Làm cụ thể
 
@@ -24,12 +27,15 @@ Câu 11: "tách hẳn, kín hoàn toàn". Lát này lo phần: kho dữ liệu, 
 3. Cấu hình: ghi tệp tạm cạnh nó, `fsync`, rồi `os.replace`. Đọc hỏng thì lùi về bản gần nhất còn đọc được và báo; cả ba hỏng thì dừng, không bao giờ trả cấu hình trống.
 4. Kho khoá: thiếu thư viện hay thiếu chìa thì từ chối lưu. Javis cũ cất dạng chữ thường khi thiếu chìa, không mang phần đó.
 5. Đường dẫn dùng `pathlib`. Không viết cứng `D:\`.
+6. Một tài khoản (câu 219): chìa giữ bằng DPAPI của tài khoản chạy lõi, phạm vi người dùng hiện tại; trên Linux là tệp quyền 600. Mỗi lần mở kho, đọc quyền tệp của `khoa.sqlite`, tệp chìa, `khoa_tai_may` và thư mục dữ liệu: có ai ngoài tài khoản đó, SYSTEM và nhóm quản trị thì không mở, báo anh. Lúc này chỉ có một tài khoản; ngăn ở Phần 14 là tài khoản khác, không giải được chìa, nên không phải sửa gì ở đây.
 
 ## 4. Câu trả lời của anh áp dụng
 
 > 11. **Bộ não có thấy dữ liệu của nhau không** (13/12): tách hẳn, kín hoàn toàn; chỉ anh hỏi chéo được từ bộ não của anh. Không có kho dùng chung (anh đã thấy lựa chọn đó và không chọn).
 
 > 40. **Nhóm 31 và 35, Zero chạy ở đâu** (14/12): máy của anh trước, thiết kế sẵn để chuyển lên máy chủ khi phần khách và nhân viên chạy thật, không phải làm lại.
+
+> 219. Lời anh: "Chia ngăn window này chưa cần thiết giai đoạn này, đây là tính năng nâng cao, để cuối cùng làm." Phiếu 0.2 và mọi phần dựng ngăn Windows dời về cuối, trước khi mở Zero cho bất kỳ ai ngoài anh. Phần 1 bắt đầu ngay. (Sửa thứ tự Bước 0 trong kế hoạch.)
 
 ## 5. Đoạn Nguyên lý áp dụng
 
@@ -95,6 +101,7 @@ Cần tệp khác thì dừng và ghi vào bàn giao.
 
 - T1.8: Tệp cấu hình hỏng: dùng bản gần nhất, không về trống, không mở quyền.
 - T1.16: Mở bất kỳ kho nào mà không đưa ra người đang dùng: không mở được.
+- T1.36: Kho khoá, tệp chìa, `khoa_tai_may` và thư mục dữ liệu: quyền tệp cho thêm bất kỳ ai ngoài tài khoản chạy lõi, SYSTEM và nhóm quản trị (ví dụ Everyone, Users, Authenticated Users, một tài khoản lạ) thì lõi không mở kho, báo anh. Chìa giữ bằng DPAPI của đúng tài khoản đó, không nằm cạnh dữ liệu ở dạng đọc được. Chép `khoa.sqlite` sang chỗ khác mà không có chìa: không giải được khoá nào (219).
 - Mọi bài nhanh của các lát trước vẫn xanh.
 
 Lệnh: `uv run dung\kiem.py lat 1.6`. Viết bài trước, cho thấy nó đỏ, rồi mới viết code. Không sửa bài cho dễ. Mỗi bài mang nhãn mã bài, lát, mã tính năng, câu.

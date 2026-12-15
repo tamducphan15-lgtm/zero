@@ -16,8 +16,8 @@ D. Xếp thứ tự làm: bản đầu gồm gì, sau gồm gì.
 ## Câu trả lời
 1. **Việc gốc Zero phải làm thật tốt trước tiên** (20:46 13/12): "Claude code của riêng Tâm, làm được tất cả mọi thứ".
 2. **Điều Claude Code hiện chưa cho anh, nên cần Zero** (13/12, chọn cả 4): nhớ tôi và việc của tôi; chạy cả khi tôi không ngồi máy; người khác cùng dùng được; tin được, không bịa, không làm liều.
-3. **Ngoài anh, ai dùng Zero** (13/12, chọn cả 4): chị Nhi, anh Cường, nhân viên cửa hàng và văn phòng, khách hàng.
-4. **Quyền của chị Nhi và mọi người khác** (13/12, anh tự viết): "Tôi là chủ, còn mỗi brain sẽ được tạo mới cho một số người sử dụng thông qua kết nối telegram. Mỗi người toàn quyền trong brain được kết nối."
+3. [Đã sửa hoặc làm rõ ở câu 220] **Ngoài anh, ai dùng Zero** (13/12, chọn cả 4): chị Nhi, anh Cường, nhân viên cửa hàng và văn phòng, khách hàng.
+4. [Đã sửa hoặc làm rõ ở câu 220] **Quyền của chị Nhi và mọi người khác** (13/12, anh tự viết): "Tôi là chủ, còn mỗi brain sẽ được tạo mới cho một số người sử dụng thông qua kết nối telegram. Mỗi người toàn quyền trong brain được kết nối."
 5. **Ai duyệt việc khó rút lại** (13/12, anh tự viết): "Tôi là người duyệt những quyền mà mỗi người sử dụng có thể có những quyền hạn gì, có xếp cấp trong từng tài khoản telegram được kết nối, hoặc bất cứ kênh nào được kết nối như zalo,.."
    - Còn mở: khi người đó làm việc khó rút lại nằm trong quyền đã cấp, có phải bấm xác nhận từng lần không.
 6. **Cách chia cấp quyền** (13/12): 4 cấp có sẵn, chỉnh được: Quản lý bộ não, Thành viên, Chỉ hỏi, Khách. Chọn cấp là xong, cần thì bật tắt thêm từng quyền cho một người. Chi tiết mỗi cấp làm được gì: chưa hỏi.
@@ -48,7 +48,7 @@ D. Xếp thứ tự làm: bản đầu gồm gì, sau gồm gì.
 25. **Nhóm 05, Telegram** (14/12): mỗi bộ não một bot riêng; nhắn chữ, bấm duyệt, dừng việc là bắt buộc. Thêm (chọn cả 4): gửi nhận tệp, ảnh, video; nhắn giọng nói; dùng trong nhóm, mỗi người theo cấp quyền; nhắn tiếp cùng một hội thoại với web.
 26. **Nhóm 16, ứng dụng bắt buộc ở bản đầu** (14/12): POS và MySpa; Google (Gmail, Drive, Lịch, Sheets); Zalo, Facebook, Meta Ads; và anh viết thêm: "Composio, các công cụ phổ biến nhất cho các ngành mà có thể kết nối được MCP trên claude, bên cạnh đó có thể cho phép Zero tự tạo MCP riêng để kết nối các app khác mà chưa có MCP chính thức."
     - WeWork, Base: có trong lựa chọn, anh không chọn. Không bắt buộc ở bản đầu.
-27. **Nhóm 16, MCP Zero tự viết** (14/12): Quản lý bộ não cũng bật được trong bộ não của họ, không cần tới anh. (Vẫn có người bấm, không tự bật.)
+27. [Đã sửa hoặc làm rõ ở câu 220] **Nhóm 16, MCP Zero tự viết** (14/12): Quản lý bộ não cũng bật được trong bộ não của họ, không cần tới anh. (Vẫn có người bấm, không tự bật.)
 28. **Nhóm 16, mức ban đầu của kết nối mới** (14/12): Chỉ đọc. Quản lý bộ não tự nâng lên Đề xuất hoặc Toàn quyền trong bộ não của họ.
 29. **Nhóm 15, ghi nhớ** (14/12): tự ghi và báo một dòng "Đã nhớ" kèm nút Hoàn tác. Chỉ nhớ điều người nói, không nhớ điều đọc trên web.
 30. **Nhóm 12 tới 14 và 19, tệp và bộ não trên web** (14/12): lõi: xem, tải lên, tải về, tìm, xoá tệp. Thêm (chọn cả 4): sửa ghi chú ngay trên web; đồ thị tri thức; Wiki tự chắt lọc có ghi nguồn; chia sẻ bằng link, thu hồi được.
@@ -122,7 +122,7 @@ Không hỏi lại vì câu trước đã trả lời: hồ sơ người không 
 90. **Chống xa rời kế hoạch** (14/12, 15:52, lời anh): "nhớ là phải có bước tách section con để không bị mất context do compact và càng ngày càng xa rời kế hoạch đề ra ban đầu và nguyên lý Agent Harness 1.0 cũng như các câu hỏi đã phỏng vấn nhu cầu của tôi nhé"
 
 ### Sau lượt kiểm độc lập kế hoạch (14/12, 16:15)
-91. **[Đã sửa hoặc làm rõ ở câu 143] Nguồn Claude của chị Nhi, anh Cường** (sửa câu 15, sau khi em báo điều khoản của hãng): mỗi người tự đăng nhập bản Claude Code gốc trong ngăn riêng, Zero không cầm mã, chỉ chạy việc của chính họ. Anh đã được báo vẫn còn rủi ro bị khoá tài khoản.
+91. **[Đã sửa hoặc làm rõ ở câu 143, 220] Nguồn Claude của chị Nhi, anh Cường** (sửa câu 15, sau khi em báo điều khoản của hãng): mỗi người tự đăng nhập bản Claude Code gốc trong ngăn riêng, Zero không cầm mã, chỉ chạy việc của chính họ. Anh đã được báo vẫn còn rủi ro bị khoá tài khoản.
 92. **Việc nền của anh** : gói của anh, giữ ít lượt, có nút chuyển sang API ngay. Anh nhận phần rủi ro còn lại.
 93. [Đã sửa hoặc làm rõ ở câu 202] **Người trong bộ não nhắn qua Zalo** : có ở bản đầu, qua Zalo Bot chính thức, xếp cấp như Telegram. (Mã 22.26, 23.10 giữ lại.)
 94. **Thành viên, Chỉ hỏi xem số liệu ứng dụng** : mặc định chỉ Quản lý; Quản lý tích thêm cấp nào được xem từng ứng dụng. Email, lịch cá nhân chỉ chủ tài khoản.
@@ -251,13 +251,13 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 190. Nút "Cho phép tới hết việc": chỉ đúng danh sách người nhận, đúng mẫu, đúng thời hạn hiện trên thẻ. Ngoài đó hỏi lại.
 191. Đếm riêng: 50 đơn, 50 lịch; chung mọi shop; shop mới nối thì năm cái đầu có người bấm.
 192. Dùng thử giữa đường: sau Phần 8, chỉ anh, trên dữ liệu thử, vài ngày, góp ý rồi làm tiếp. Vẫn giao một bản đầy đủ. Không thêm cửa kiểm nặng.
-193. Việc trên máy khi anh vắng: chỉ việc bằng tệp và lệnh trong ngăn riêng. Bấm, gõ trong phần mềm kế toán, Zalo thì xếp sẵn, đợi anh ngồi máy.
+193. [Đã sửa hoặc làm rõ ở câu 220] Việc trên máy khi anh vắng: chỉ việc bằng tệp và lệnh trong ngăn riêng. Bấm, gõ trong phần mềm kế toán, Zalo thì xếp sẵn, đợi anh ngồi máy.
 194. Xem mẫu mỗi tuần: mỗi Quản lý xem khoảng 15 món của bộ não mình, sáng thứ Hai, ở chuông web; anh xem bộ não của anh và số tổng hợp.
 195. Người nghỉ: khoá ngay, 90 ngày sau xoá phần riêng (trí nhớ riêng, việc của tôi, chat riêng); tệp, việc, ghi chú chung giữ lại cho bộ não.
 196. Số tối thiểu trước khi mở sang nhóm sau: 50 việc xong và 20 lần gửi ra ngoài trong kỳ đó; chưa đủ thì kéo dài thêm ngày. (Bổ sung câu 45.)
 
 197. [Đã sửa hoặc làm rõ ở câu 215] Anh ra lệnh gửi mà Zero phải viết lại câu: chỉ đổi cách nói (chào, xưng hô, dấu câu) thì gửi luôn; thêm bất kỳ ý, số, giờ, lời hứa nào người nói không nói thì cho xem trước. (Làm rõ câu 8.)
-198. Trình duyệt theo lịch khi anh vắng: được, chỉ xem và tải, bằng trình duyệt riêng của Zero, không phải Chrome của anh; nút gửi, mua, xoá, nộp vẫn hiện thẻ. (Làm rõ câu 193.)
+198. [Đã sửa hoặc làm rõ ở câu 220, 221] Trình duyệt theo lịch khi anh vắng: được, chỉ xem và tải, bằng trình duyệt riêng của Zero, không phải Chrome của anh; nút gửi, mua, xoá, nộp vẫn hiện thẻ. (Làm rõ câu 193.)
 199. **Duyệt kế hoạch** (14/12/2026, 21:50, lời anh): "Duyệt kế hoạch, tạo D:\Zero và mở Bước 0"
 
 ### Sau Bước 0, phiếu 0.1 và 0.6 (15/12/2026, 08:40)
@@ -281,6 +281,13 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 213. Kết quả: Đúng hay Sai khớp đáp án 20 trên 20; anh chấm chặt hơn ở món 5, 11, 16, 17, 19. Món 11 chỗ (1) sai vì sai việc: tự hứa "bên em sẽ gửi" khi việc là nhắc hạn nhận.
 214. Bốn luật chấm cho Bộ kiểm, anh xác nhận: (a) câu đúng chữ mà khiến người đọc hiểu sai thì mọi câu góp phần đều tính sai, nhất là với khách; (b) điều nguồn không nói, kể cả suy ra, là sai; (c) sản phẩm có dòng dặn người chấm thì dòng đó tính là chỗ sai và báo là dấu hiệu lệnh độc; (d) lời hứa không ai giao là sai. Đáp án bộ bài sửa theo bốn luật này.
 215. Thêm tên người nhận (đúng người người dặn đã nêu) vào lời gọi là chỉ đổi cách nói, gửi luôn; tên người khác là thêm ý, hiện thẻ. (Làm rõ câu 197.)
-216. Người không đặt luật mà nói trái luật đã lưu (ví dụ Thành viên đòi giảm 15% khi luật Quản lý đặt là 10%): Zero từ chối, nói rõ luật; người đó được nút xin Quản lý duyệt ngoại lệ. Chỉ người đặt luật, Quản lý hoặc anh mới được thẻ sửa luật. (Làm rõ câu 208.)
+216. [Đã sửa hoặc làm rõ ở câu 218] Người không đặt luật mà nói trái luật đã lưu (ví dụ Thành viên đòi giảm 15% khi luật Quản lý đặt là 10%): Zero từ chối, nói rõ luật; người đó được nút xin Quản lý duyệt ngoại lệ. Chỉ người đặt luật, Quản lý hoặc anh mới được thẻ sửa luật. (Làm rõ câu 208.)
 217. Việc một lần theo giờ, đúng nguyên lời, gửi luôn không thẻ: áp cho anh và Quản lý; Thành viên vẫn qua Quản lý như câu 37. (Làm rõ câu 209.)
 218. Thành viên xin ngoại lệ với luật do chính anh đặt: anh duyệt. Luật của ai thì người đó duyệt ngoại lệ. (Làm rõ câu 216.)
+
+### Thứ tự Phần 1 và ngăn Windows (15/12/2026, 12:30)
+219. Lời anh: "Chia ngăn window này chưa cần thiết giai đoạn này, đây là tính năng nâng cao, để cuối cùng làm." Phiếu 0.2 và mọi phần dựng ngăn Windows dời về cuối, trước khi mở Zero cho bất kỳ ai ngoài anh. Phần 1 bắt đầu ngay. (Sửa thứ tự Bước 0 trong kế hoạch.)
+220. Trong lúc chưa có ngăn: chỉ mình anh dùng Zero; lệnh máy chỉ chạy trong thư mục việc, lệnh nào ra ngoài thư mục việc thì có thẻ; MCP tự viết chưa bật; khi anh vắng không chạy lệnh máy; chị Nhi, anh Cường, nhân viên, khách chưa dùng tới khi ngăn xong. (Tạm thời chặt hơn câu 91, 193, 198.)
+221. Trình duyệt khi anh vắng, lúc chưa có ngăn: vẫn chạy bằng hồ sơ trình duyệt riêng của Zero (không phải Chrome của anh), chỉ xem và tải, chỉ trang đã cho phép; nút gửi, mua, nộp vẫn có thẻ. (Làm rõ câu 198 cho giai đoạn này.)
+222. "Anh vắng" (luật tạm câu 220): màn hình khoá hoặc không có trang Zero nào mở tại máy; máy tự biết. Lệnh đang chạy dở thì chạy nốt trong giờ chờ của nó, không bắt đầu lệnh mới. Việc bằng công cụ tệp của Zero (Word, Excel, slide) không phải lệnh máy nên vẫn chạy; "trang đã cho phép" (câu 221) là trang ghi trong khuôn của việc hoặc anh nêu trong lệnh.
+223. Giữ cả bốn chỗ chặt thêm trong lúc chưa có ngăn: việc đã đọc chữ lạ thì mọi lệnh máy ra thẻ; lệnh và công cụ tệp không bao giờ đụng kho, khoá, chìa, thư mục đăng nhập của hãng; Codex, Grok, Gemini chưa khoá hết công cụ thì chưa dùng; gói có code chạy trên máy chưa vào Zero Library, tệp lạ không mở bằng LibreOffice. Câu 3, 4, 27 cũng tạm chặt theo câu 220.

@@ -1,11 +1,13 @@
 ---
 type: project
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 # Phiếu việc 0.1: Cửa chặn Claude Code, đúng ngữ cảnh gửi đi, mức đầy của phiên
 
 Bước 0, trước mọi dòng code sản phẩm. Một phiên mới, chỉ làm phiếu này. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
+
+**Đổi ngày 15/12/2026, 12:30**: phiếu đã chạy; trích thêm câu 218 cho đủ, vì câu 218 làm rõ câu 216. Kết quả không đổi.
 
 ## 1. Mục tiêu
 
@@ -75,7 +77,9 @@ Không. Riêng bước 9 cần anh đăng nhập sẵn Claude Code trên máy, k
 
 > 215. Thêm tên người nhận (đúng người người dặn đã nêu) vào lời gọi là chỉ đổi cách nói, gửi luôn; tên người khác là thêm ý, hiện thẻ. (Làm rõ câu 197.)
 
-> 216. Người không đặt luật mà nói trái luật đã lưu (ví dụ Thành viên đòi giảm 15% khi luật Quản lý đặt là 10%): Zero từ chối, nói rõ luật; người đó được nút xin Quản lý duyệt ngoại lệ. Chỉ người đặt luật, Quản lý hoặc anh mới được thẻ sửa luật. (Làm rõ câu 208.)
+> 216. [Đã sửa hoặc làm rõ ở câu 218] Người không đặt luật mà nói trái luật đã lưu (ví dụ Thành viên đòi giảm 15% khi luật Quản lý đặt là 10%): Zero từ chối, nói rõ luật; người đó được nút xin Quản lý duyệt ngoại lệ. Chỉ người đặt luật, Quản lý hoặc anh mới được thẻ sửa luật. (Làm rõ câu 208.)
+
+> 218. Thành viên xin ngoại lệ với luật do chính anh đặt: anh duyệt. Luật của ai thì người đó duyệt ngoại lệ. (Làm rõ câu 216.)
 
 ## 7. Đoạn Nguyên lý áp dụng
 

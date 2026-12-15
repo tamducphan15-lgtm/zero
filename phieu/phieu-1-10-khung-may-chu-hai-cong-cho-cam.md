@@ -1,13 +1,15 @@
 ---
 type: project
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 # Phiếu việc 1.10: Khung máy chủ, hai cổng, chỗ cắm
 
 Phần 1, lát 10 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 60% mức đầy thì ghi mục 11 rồi dừng. Phần trích ở mục 4 và 5 do script chép từ bản gốc, không sửa. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
 
 **Đổi ngày 15/12/2026**: trích thêm câu 202.
+
+**Đổi ngày 15/12/2026, 12:30** (câu 219 tới 221): trích thêm câu 219, 220, 221 (sửa câu 193, 198); một tài khoản Windows: chìa có kiểm quyền tệp, tiến trình con của Zero không bao giờ là tại máy, bài T1.25 viết lại.
 
 ## 1. Mục tiêu
 
@@ -29,6 +31,7 @@ Câu 61: "Anh và Quản lý bắt buộc xác thực hai lớp. Lệnh máy ch�
 5. Chống trang lạ mượn tay: kiểm `Origin`, `Host` cho mọi yêu cầu ghi và mọi WebSocket.
 6. Khoá cho AI ngoài: gắn người, bộ não, hạn; phạm vi lạ thì từ chối.
 7. Bài quét: lấy danh sách đường từ ứng dụng, đổi tên bộ não ở địa chỉ, thân, tiêu đề; phải nhận từ chối ở mọi đường.
+8. Một tài khoản (câu 219): tệp chìa chỉ cho tài khoản chạy lõi, SYSTEM và nhóm quản trị; quyền tệp có thêm ai thì lõi không khởi động. Với mỗi kết nối vào 7801, tra tiến trình sở hữu và cây cha con (35.60): tiến trình nằm dưới lõi (lệnh máy, chương trình model, trình duyệt của Zero) không bao giờ đổi được mã lấy dấu tại máy; tra không được thì coi là từ ngoài. Ngăn ở Phần 14 dùng đúng hàm này, không sửa (T14.7).
 
 ## 4. Câu trả lời của anh áp dụng
 
@@ -48,11 +51,17 @@ Câu 61: "Anh và Quản lý bắt buộc xác thực hai lớp. Lệnh máy ch�
 
 > 159. [Đã sửa hoặc làm rõ ở câu 202] Y093 Zalo Bot nội bộ dùng trong nhóm anh cho phép, mỗi người theo cấp, lưu cài đặt không làm mất danh sách nhóm. (Sửa câu 93: không chỉ nhắn riêng.)
 
-> 193. Việc trên máy khi anh vắng: chỉ việc bằng tệp và lệnh trong ngăn riêng. Bấm, gõ trong phần mềm kế toán, Zalo thì xếp sẵn, đợi anh ngồi máy.
+> 193. [Đã sửa hoặc làm rõ ở câu 220] Việc trên máy khi anh vắng: chỉ việc bằng tệp và lệnh trong ngăn riêng. Bấm, gõ trong phần mềm kế toán, Zalo thì xếp sẵn, đợi anh ngồi máy.
 
-> 198. Trình duyệt theo lịch khi anh vắng: được, chỉ xem và tải, bằng trình duyệt riêng của Zero, không phải Chrome của anh; nút gửi, mua, xoá, nộp vẫn hiện thẻ. (Làm rõ câu 193.)
+> 198. [Đã sửa hoặc làm rõ ở câu 220, 221] Trình duyệt theo lịch khi anh vắng: được, chỉ xem và tải, bằng trình duyệt riêng của Zero, không phải Chrome của anh; nút gửi, mua, xoá, nộp vẫn hiện thẻ. (Làm rõ câu 193.)
 
 > 202. Zalo Bot: một bot chung cho mọi bộ não; bot biết người hoặc nhóm thuộc bộ não nào theo danh sách anh cấp, bộ não vẫn kín, ai ở nhiều bộ não thì chọn bằng một lệnh ngắn. Anh đã được báo giới hạn bản miễn phí (50 người, 3 nhóm, 3.000 tin mỗi tháng, nhóm còn thử nghiệm, không có nút bấm). (Sửa câu 93, 159.)
+
+> 219. Lời anh: "Chia ngăn window này chưa cần thiết giai đoạn này, đây là tính năng nâng cao, để cuối cùng làm." Phiếu 0.2 và mọi phần dựng ngăn Windows dời về cuối, trước khi mở Zero cho bất kỳ ai ngoài anh. Phần 1 bắt đầu ngay. (Sửa thứ tự Bước 0 trong kế hoạch.)
+
+> 220. Trong lúc chưa có ngăn: chỉ mình anh dùng Zero; lệnh máy chỉ chạy trong thư mục việc, lệnh nào ra ngoài thư mục việc thì có thẻ; MCP tự viết chưa bật; khi anh vắng không chạy lệnh máy; chị Nhi, anh Cường, nhân viên, khách chưa dùng tới khi ngăn xong. (Tạm thời chặt hơn câu 91, 193, 198.)
+
+> 221. Trình duyệt khi anh vắng, lúc chưa có ngăn: vẫn chạy bằng hồ sơ trình duyệt riêng của Zero (không phải Chrome của anh), chỉ xem và tải, chỉ trang đã cho phép; nút gửi, mua, nộp vẫn có thẻ. (Làm rõ câu 198 cho giai đoạn này.)
 
 ## 5. Đoạn Nguyên lý áp dụng
 
@@ -127,7 +136,7 @@ Cần tệp khác thì dừng và ghi vào bàn giao.
 
 - T1.2: Đổi tên bộ não trong yêu cầu, ở mọi đường vào: không đọc ra một chữ của bộ não khác. Bài tự quét mọi đường, có đường mới là tự thêm.
 - T1.9: Đường máy chủ mới không khai ai được vào: máy chủ không khởi động.
-- T1.25: Yêu cầu vào cổng ngoài mà giả địa chỉ 127.0.0.1, giả tiêu đề, giả tên máy: không bao giờ được coi là tại máy. Vào cổng tại máy mà không có dấu của anh, ví dụ từ một ngăn khác: cũng không.
+- T1.25: Yêu cầu vào cổng ngoài mà giả địa chỉ 127.0.0.1, giả tiêu đề, giả tên máy, hay mang phiên đã có dấu tại máy: không bao giờ được coi là tại máy. Vào cổng tại máy mà không đổi được mã dùng một lần từ chìa, mã đã dùng, mã quá 60 giây, từ một tiến trình con của Zero (lệnh máy, chương trình model, trình duyệt của Zero), hay không tra được tiến trình sở hữu kết nối: cũng không. Chìa mà quyền tệp cho thêm bất kỳ ai ngoài tài khoản chạy lõi: lõi không khởi động. Phần ngăn khác nối vào cổng tại máy thử ở T14.7 (219).
 - T1.26: Phần sau cắm thêm một mảnh vào trang có sẵn mà không sửa tệp của phần trước; mảnh hỏng thì trang vẫn chạy.
 - Mọi bài nhanh của các lát trước vẫn xanh.
 
@@ -137,6 +146,7 @@ Lệnh: `uv run dung\kiem.py lat 1.10`. Viết bài trước, cho thấy nó đ�
 
 - Chưa có trang nào ngoài trang báo máy chủ đang sống.
 - Không mở đường hầm (Phần 13), chưa làm tiến trình công khai (Phần 7).
+- Không mở cổng 7805, không làm ngăn (Phần 14).
 - Không đụng `goc\`, `bo_bai\`, `D:\Javis`, bộ não thật, khoá thật.
 
 ## 10. Bàn giao của lát trước

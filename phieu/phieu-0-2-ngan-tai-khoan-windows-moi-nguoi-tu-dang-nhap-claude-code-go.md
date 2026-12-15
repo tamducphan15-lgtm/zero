@@ -1,11 +1,13 @@
 ---
 type: project
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 # Phiếu việc 0.2: Ngăn tài khoản Windows, mỗi người tự đăng nhập Claude Code gốc
 
-Bước 0, trước mọi dòng code sản phẩm. Một phiên mới, chỉ làm phiếu này. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
+Thử sống, chạy ở đầu Phần 14 (câu 219), trước mọi dòng code của phần đó. Một phiên mới, chỉ làm phiếu này. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
+
+**Đổi ngày 15/12/2026, 12:30**: theo câu 219, phiếu này dời về đầu Phần 14 Ngăn riêng: chạy sau cửa B, trước lát 14.1, không cản Phần 1. Trích thêm câu 219, 220, 221. Tới lúc đó Zero chạy một ngăn theo luật tạm của câu 220, 221; kết quả phiếu này quyết Phần 14 có mở cổng cho người khác được không.
 
 ## 1. Mục tiêu
 
@@ -58,7 +60,7 @@ Biết mỗi người tự đăng nhập Claude Code gốc trong ngăn của mì
 
 > 32. **Nhóm 28, việc trên máy của anh** (14/12, chọn cả 4, chỉ riêng anh): viết code và đẩy GitHub; chạy lệnh, dọn máy; dùng trình duyệt thay anh (không tự nhập mật khẩu, thẻ); điều khiển ứng dụng trên máy.
 
-> 91. **[Đã sửa hoặc làm rõ ở câu 143] Nguồn Claude của chị Nhi, anh Cường** (sửa câu 15, sau khi em báo điều khoản của hãng): mỗi người tự đăng nhập bản Claude Code gốc trong ngăn riêng, Zero không cầm mã, chỉ chạy việc của chính họ. Anh đã được báo vẫn còn rủi ro bị khoá tài khoản.
+> 91. **[Đã sửa hoặc làm rõ ở câu 143, 220] Nguồn Claude của chị Nhi, anh Cường** (sửa câu 15, sau khi em báo điều khoản của hãng): mỗi người tự đăng nhập bản Claude Code gốc trong ngăn riêng, Zero không cầm mã, chỉ chạy việc của chính họ. Anh đã được báo vẫn còn rủi ro bị khoá tài khoản.
 
 > 92. **Việc nền của anh** : gói của anh, giữ ít lượt, có nút chuyển sang API ngay. Anh nhận phần rủi ro còn lại.
 
@@ -68,7 +70,13 @@ Biết mỗi người tự đăng nhập Claude Code gốc trong ngăn của mì
 
 > 152. Bộ não nhiều người gắn một gói: lời anh: "Vẫn cho phép vì đến thời điểm hiện tại chưa có tình trạng bị khoá, nên cho phép admin toàn quyền chọn". Admin chọn cho từng bộ não lúc gắn: chỉ chủ gói dùng gói (người khác API), hoặc ai trong bộ não cũng dùng gói đó. Anh đã được báo rủi ro điều khoản. (Sửa câu 15 và 91 cho chỗ này.)
 
-> 198. Trình duyệt theo lịch khi anh vắng: được, chỉ xem và tải, bằng trình duyệt riêng của Zero, không phải Chrome của anh; nút gửi, mua, xoá, nộp vẫn hiện thẻ. (Làm rõ câu 193.)
+> 198. [Đã sửa hoặc làm rõ ở câu 220, 221] Trình duyệt theo lịch khi anh vắng: được, chỉ xem và tải, bằng trình duyệt riêng của Zero, không phải Chrome của anh; nút gửi, mua, xoá, nộp vẫn hiện thẻ. (Làm rõ câu 193.)
+
+> 219. Lời anh: "Chia ngăn window này chưa cần thiết giai đoạn này, đây là tính năng nâng cao, để cuối cùng làm." Phiếu 0.2 và mọi phần dựng ngăn Windows dời về cuối, trước khi mở Zero cho bất kỳ ai ngoài anh. Phần 1 bắt đầu ngay. (Sửa thứ tự Bước 0 trong kế hoạch.)
+
+> 220. Trong lúc chưa có ngăn: chỉ mình anh dùng Zero; lệnh máy chỉ chạy trong thư mục việc, lệnh nào ra ngoài thư mục việc thì có thẻ; MCP tự viết chưa bật; khi anh vắng không chạy lệnh máy; chị Nhi, anh Cường, nhân viên, khách chưa dùng tới khi ngăn xong. (Tạm thời chặt hơn câu 91, 193, 198.)
+
+> 221. Trình duyệt khi anh vắng, lúc chưa có ngăn: vẫn chạy bằng hồ sơ trình duyệt riêng của Zero (không phải Chrome của anh), chỉ xem và tải, chỉ trang đã cho phép; nút gửi, mua, nộp vẫn có thẻ. (Làm rõ câu 198 cho giai đoạn này.)
 
 ## 7. Đoạn Nguyên lý áp dụng
 

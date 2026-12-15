@@ -1,13 +1,15 @@
 ---
 type: project
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 # Phiếu việc 1.9: Sổ người, cấp, bộ não
 
 Phần 1, lát 9 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 60% mức đầy thì ghi mục 11 rồi dừng. Phần trích ở mục 4 và 5 do script chép từ bản gốc, không sửa. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
 
 **Đổi ngày 15/12/2026**: Zalo Bot chung cho mọi bộ não, câu 202, ở bước cuối.
+
+**Đổi ngày 15/12/2026, 12:30** (câu 219 tới 221): trích thêm câu 219, 220; bước 11: chưa có ngăn thì trên kho thật chỉ nhận anh, một bài mới T1.37.
 
 ## 1. Mục tiêu
 
@@ -18,6 +20,7 @@ Câu 4, lời anh: "Tôi là chủ, còn mỗi brain sẽ được tạo mới c
 - Người, ba cấp trong bộ não cộng anh và khách, quyền bật tắt riêng, bộ não mặc định của từng người.
 - `nhan_dien(cua, bang_chung)` cho từng cửa vào.
 - Ai xem được chat của ai, có vết; dòng báo cố định lúc vào lần đầu.
+- Chưa có ngăn: trên kho thật chỉ nhận anh; mời và đặt cấp cho người khác bị từ chối ở hàm của sổ.
 
 ## 3. Làm cụ thể
 
@@ -31,6 +34,7 @@ Câu 4, lời anh: "Tôi là chủ, còn mỗi brain sẽ được tạo mới c
 8. Email, lịch có cờ công ty hay cá nhân do người nối chọn. Cá nhân thì anh chỉ xem được khi chính người đó bật `cho_chu_xem`, tắt là mất ngay.
 9. Việc của tôi và trí nhớ riêng: không ai khác mở được, kể cả anh.
 10. Cửa `zalo_bot` là một bot chung cho mọi bộ não (câu 202): `nhan_dien` trả đúng bộ não theo `vai` của người và `nhom_zalo_bot` của nhóm. Người ở nhiều bộ não mà chưa chọn bằng lệnh ngắn thì trả về là phải hỏi lại, không đoán; nhóm chưa có trong danh sách thì không nhận.
+11. Cổng một ngăn (câu 219, 220): trên kho thật, `nhan_dien` gọi `ngan_da_xong()` với mọi người không có `la_chu`; sai thì trả `ChuaMo`, ghi vết. Hàm mời và đặt cấp cho người khác anh cũng gọi nó, nên trang nào gọi cũng bị từ chối. `ngan_da_xong()` đọc `kiem_ngan`, kiểm chữ ký bằng khoá của lõi, so vân tay code đang chạy, và hỏi `TuThuNgan` của lần khởi động; Phần 14 mới có bản thật của `TuThuNgan`, tới đó nó trả chưa có, nên hàm luôn sai. Không đọc cài đặt, biến môi trường hay tham số nào. Kho thử `D:\ZeroDuLieu-thu\`: người thử được nhận, nhưng chỉ khi `tai_may` đúng.
 
 ## 4. Câu trả lời của anh áp dụng
 
@@ -61,6 +65,10 @@ Câu 4, lời anh: "Tôi là chủ, còn mỗi brain sẽ được tạo mới c
 >     - Điều phối đã nói thẳng với anh là không thiết kế phần xem lén, và sẽ làm thế này: anh xem được mọi thứ thuộc công việc trong Zero (chat, việc, tệp, bộ não, email và lịch công ty), không báo từng lần; màn vào lần đầu có một dòng cố định "Chủ hệ thống xem được nội dung trong Zero"; email và lịch cá nhân chỉ khi chính người đó bật cho phép. Căn cứ: Nguyên lý C4 mục Quyền riêng tư (xác định rõ ai xem được), câu 38. Việc của tôi và trí nhớ riêng giữ theo câu 52, 66.
 
 > 202. Zalo Bot: một bot chung cho mọi bộ não; bot biết người hoặc nhóm thuộc bộ não nào theo danh sách anh cấp, bộ não vẫn kín, ai ở nhiều bộ não thì chọn bằng một lệnh ngắn. Anh đã được báo giới hạn bản miễn phí (50 người, 3 nhóm, 3.000 tin mỗi tháng, nhóm còn thử nghiệm, không có nút bấm). (Sửa câu 93, 159.)
+
+> 219. Lời anh: "Chia ngăn window này chưa cần thiết giai đoạn này, đây là tính năng nâng cao, để cuối cùng làm." Phiếu 0.2 và mọi phần dựng ngăn Windows dời về cuối, trước khi mở Zero cho bất kỳ ai ngoài anh. Phần 1 bắt đầu ngay. (Sửa thứ tự Bước 0 trong kế hoạch.)
+
+> 220. Trong lúc chưa có ngăn: chỉ mình anh dùng Zero; lệnh máy chỉ chạy trong thư mục việc, lệnh nào ra ngoài thư mục việc thì có thẻ; MCP tự viết chưa bật; khi anh vắng không chạy lệnh máy; chị Nhi, anh Cường, nhân viên, khách chưa dùng tới khi ngăn xong. (Tạm thời chặt hơn câu 91, 193, 198.)
 
 ## 5. Đoạn Nguyên lý áp dụng
 
@@ -127,6 +135,7 @@ Cần tệp khác thì dừng và ghi vào bàn giao.
 - T1.3: Thành viên không xem được chat người khác; Quản lý và anh xem được và có ghi vết.
 - T1.27: Ai vào lần đầu, web hay Telegram, Zalo, cũng thấy dòng cố định: Chủ hệ thống xem được nội dung trong Zero, Quản lý xem được trong bộ não của mình. Chưa thấy thì chưa dùng được; có ghi giờ đã thấy; không cài đặt nào, kể cả của anh, tắt được dòng này.
 - T1.31: Anh mở được chat, việc, tệp, email và lịch công ty ở mọi bộ não, không ai nhận tin báo từng lần, vết vẫn ghi. Email, lịch cá nhân chưa bật: anh cũng bị từ chối; người đó bật hay tắt là có hiệu lực ngay. Việc của tôi, trí nhớ riêng: không ai khác mở được.
+- T1.37: Chưa có ngăn (`ngan_da_xong()` sai): trên kho thật `nhan_dien` chỉ nhận anh. Người khác, kể cả Quản lý đã có trong sổ, khách ở mọi cửa khách, khoá AI ngoài cấp cho người khác, người lạ nhắn bot: từ chối như chưa mở, có vết. Mời, đặt cấp cho người khác anh bị từ chối ở mọi đường, kể cả anh bấm. Bài tự quét mọi đường và cửa vào, có đường mới là tự thêm. Không cờ, biến môi trường, cài đặt nào mở được; dòng `kiem_ngan` ký sai, vân tay code khác bản đang chạy, hay thiếu lượt tự thử ngăn đạt: vẫn đóng. Trên kho thử, người thử chỉ vào được qua cổng tại máy (219, 220).
 - Mọi bài nhanh của các lát trước vẫn xanh.
 
 Lệnh: `uv run dung\kiem.py lat 1.9`. Viết bài trước, cho thấy nó đỏ, rồi mới viết code. Không sửa bài cho dễ. Mỗi bài mang nhãn mã bài, lát, mã tính năng, câu.
@@ -135,6 +144,7 @@ Lệnh: `uv run dung\kiem.py lat 1.9`. Viết bài trước, cho thấy nó đ�
 
 - Chưa làm mật khẩu và hai lớp (lát 1.11).
 - Không quyết hành động nào được làm: đó là Cửa quyền, Phần 2.
+- Không viết lượt tự thử ngăn, không ghi `kiem_ngan` (Phần 14).
 - Không đụng `goc\`, `bo_bai\`, `D:\Javis`, bộ não thật, khoá thật.
 
 ## 10. Bàn giao của lát trước
