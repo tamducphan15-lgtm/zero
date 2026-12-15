@@ -22,7 +22,7 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 | Ngăn Windows (0.2 cũ) | dời về cuối theo câu 219 tới 221 | | | 50 phút, làm trước khi mở cho người khác |
 
 | 1.1 Kho code, lệnh chạy bài, bảng phủ | xong 13:50 15/12, điều phối tự chạy lại: tầng ghi 21 bài xanh 6,3 giây, `lat 1.1` xanh | T1.18, T1.19, T1.20, T1.35; commit ddd8ad2 | 1 | |
-| 1.2 Bộ gác chống lệch | đang chạy từ 13:52 15/12 (Fable 5.2) | | 1 | |
+| 1.2 Bộ gác chống lệch | xanh 14:03 15/12, điều phối tự chạy lại: 47 bài, 11 giây; đang làm nốt 1.2b (thử móc với Claude Code thật, so nguyên văn danh mục, tệp của điều phối) | T1.10 tới T1.14; commit 402323c, c79dcd5, 1f64457 | 2 | |
 
 ## Dấu vân tay bản gốc
 - 14/12/2026, khi duyệt (câu 199): `f331abf39053dcea754f16b830f7d61beeadff81333820278561bd5b96d66ffd`
@@ -34,3 +34,4 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 - 15/12/2026 13:00, dời ngăn Windows về Phần 14, bộ bài cửa A xong, câu 219 tới 223: `b9e4c8c57488098fd206bd111c93592386abe1c72939ea27a05f9030c4b625e4` (thêm câu 222, 223 vào bảng phủ)
 - 15/12 13:50, sau lát 1.1: (1) bản vân tay bộ bài do điều phối duyệt nằm ở `dung/van_tay_duyet.txt`, ghi theo bộ bài tại commit acc1934 (đã qua hai lượt kiểm độc lập và khớp 20 món anh chấm); phiên viết code không được sửa tệp này. (2) Bảng đổi tên công cụ: JSON phẳng `{"tên giả": "tên thật"}`, lát 1.3 theo đúng khuôn. (3) Bảng phủ xét "chưa tới" theo từng lát: duyệt. (4) Từ lát 1.2 mọi phiên chạy Fable 5.2 theo lời anh 13:44.
 - 15/12/2026 14:10, thêm 35 tệp danh mục `goc/tinh-nang/` để bộ gác so được nguyên văn dòng danh mục: `5507339aeaabe92968dcd3f4a1f6bea10686f33762d5f09a83e391308edf1f52`
+- 15/12 14:10, sau lát 1.2: (1) điều phối ghi `phieu/dang-lam.md` và commit trước khi mở mỗi lát; (2) phiếu của lát chưa tới chỉ báo, tới lát mới đỏ: duyệt; (3) cửa sổ 365.000: giữ, đo lại khi có phiên thật; (4) danh mục chi tiết đã vào `goc/tinh-nang/`, bộ gác phải so nguyên văn; (5) khi anh điều khiển từ xa, lát chạy bằng agent trong phiên điều phối nên móc `.claude` của D:\Zero không áp: mỗi lát tự đếm và dừng ở khoảng 45 lần gọi công cụ, bàn giao ghi số đó.
