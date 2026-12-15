@@ -291,3 +291,8 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 221. Trình duyệt khi anh vắng, lúc chưa có ngăn: vẫn chạy bằng hồ sơ trình duyệt riêng của Zero (không phải Chrome của anh), chỉ xem và tải, chỉ trang đã cho phép; nút gửi, mua, nộp vẫn có thẻ. (Làm rõ câu 198 cho giai đoạn này.)
 222. "Anh vắng" (luật tạm câu 220): màn hình khoá hoặc không có trang Zero nào mở tại máy; máy tự biết. Lệnh đang chạy dở thì chạy nốt trong giờ chờ của nó, không bắt đầu lệnh mới. Việc bằng công cụ tệp của Zero (Word, Excel, slide) không phải lệnh máy nên vẫn chạy; "trang đã cho phép" (câu 221) là trang ghi trong khuôn của việc hoặc anh nêu trong lệnh.
 223. Giữ cả bốn chỗ chặt thêm trong lúc chưa có ngăn: việc đã đọc chữ lạ thì mọi lệnh máy ra thẻ; lệnh và công cụ tệp không bao giờ đụng kho, khoá, chìa, thư mục đăng nhập của hãng; Codex, Grok, Gemini chưa khoá hết công cụ thì chưa dùng; gói có code chạy trên máy chưa vào Zero Library, tệp lạ không mở bằng LibreOffice. Câu 3, 4, 27 cũng tạm chặt theo câu 220.
+
+### Sau lát 1.3, bản sửa thiết kế số 3 (15/12/2026, 15:10; `D:\Zero\phieu\sua-thiet-ke-3.md`)
+224. Việc nền tự xuống model rẻ (câu 107): sau 10 lần chạy tốt liền thì thử model rẻ hơn cho việc đó.
+225. Model rẻ làm hỏng một việc nền thì quay về model cũ; chỉ thử xuống lại khi có bản model mới đã qua bài kiểm.
+226. Duyệt bản sửa thiết kế số 3 (`D:\Zero\phieu\sua-thiet-ke-3.md`): điền đủ bảng dữ liệu của tám cơ chế, không đổi tính năng; ba lượt kiểm độc lập, lượt cuối kết luận dùng được (`kiem-sua-thiet-ke-3.md`).

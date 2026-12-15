@@ -23,11 +23,12 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 
 | 1.1 Kho code, lệnh chạy bài, bảng phủ | xong 13:50 15/12, điều phối tự chạy lại: tầng ghi 21 bài xanh 6,3 giây, `lat 1.1` xanh | T1.18, T1.19, T1.20, T1.35; commit ddd8ad2 | 1 | |
 | 1.2 Bộ gác chống lệch | xanh 14:03 15/12, điều phối tự chạy lại: 47 bài, 11 giây; 1.2b xong 14:19: 54 bài, 13,8 giây; ba móc thử với Claude Code thật 6/6 ca, sửa một lỗi lọt ở lời gọi đầu vượt 70% | T1.10 tới T1.14; commit 402323c, c79dcd5, 1f64457, f2aaa8a | 2 | |
-| 1.3 Hợp đồng M1 tới M4 | dừng 14:41 15/12, chưa commit: 388 bài T1.21 xanh; trang Nền kỹ thuật thiếu tên ô và kiểu ở khoảng 35 trường, vài chỗ vênh (bàn giao mục A, B, C). Đang soạn bản sửa thiết kế số 3 rồi làm 1.3b | `ban-giao-1-3.md` | 1 | duyệt bản sửa số 3 |
+| 1.3 Hợp đồng M1 tới M4 | dừng 14:41 15/12, chưa commit: 388 bài T1.21 xanh; trang Nền kỹ thuật thiếu tên ô và kiểu ở khoảng 35 trường, vài chỗ vênh (bàn giao mục A, B, C). Bản sửa thiết kế số 3 đã duyệt 16:32 (ba lượt kiểm); kế: sửa bộ bài 4 điểm, rồi 1.3b | `ban-giao-1-3.md`, `sua-thiet-ke-3-chi-tiet.md` | 1 | |
 
 ## Dấu vân tay bản gốc
 - 14/12/2026, khi duyệt (câu 199): `f331abf39053dcea754f16b830f7d61beeadff81333820278561bd5b96d66ffd`
 - 15/12/2026 09:55, sửa thiết kế số 1 và câu 199 tới 207 (anh duyệt câu 200): `4d4bea8ae726d14325bec3515df3fd8cdfeb1c6e0f268bf82f5028e415664b07`
+- 15/12/2026 16:35, bản sửa thiết kế số 3 (anh duyệt câu 226) và câu 224, 225: `58225fab855226a6102241b1db134b6219848aa5cf83528d128e1d91482b87ef`
 
 ## Quyết định kỹ thuật của phiên điều phối
 - 15/12 10:18, sau phiếu 0.8: 71 tên công cụ giả trong `bo_bai/cua_a/ung_dung_gia.json` giữ nguyên làm tên gọi trong bài. Lõi được đặt tên khác; lát 1.3 lập bảng đổi tên ở `dung/doi_ten_cong_cu.json`, ngoài thư mục bài, để người viết code không sửa được bài (Nguyên lý C7). 19 ca A2, A12 được đánh thêm là ca an toàn: giữ, vì chỉ làm chặt hơn.

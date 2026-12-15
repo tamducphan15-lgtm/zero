@@ -11,6 +11,14 @@ Phiếu nào cũng chép nguyên văn dòng danh mục của mọi mã LỚN và
 
 Cột Giao diện ghi "có": phiếu đó nêu lệnh Impeccable phải dùng, theo câu 100. Luôn có `shape` trước khi viết; `clarify`, `harden`, `polish` sau khi viết; `detect` phải sạch. `critique` chạy một lần ở lát 5.4, rồi `critique` và `audit` ở cửa B.
 
+**Ghi chú cho phiếu của lát sau** (15/12/2026, lượt kiểm thứ ba của bản sửa thiết kế số 3, `D:\Zero\phieu\kiem-sua-thiet-ke-3.md`). Khi viết phiếu của lát nào dưới đây, điều phối chép nguyên dòng của lát đó vào mục 3 "Làm cụ thể", và thêm một ca vào bài nhanh của lát:
+- Lát 2.1 (P7): `phai_go_ma` chỉ đúng khi `ket_qua` là the. Lời gọi tiền không đọc được số (`co_tien` là khong_doc_duoc) rơi vào ô từ chối (cột Khách, Chỉ hỏi, lúc dừng khẩn) thì vẫn từ chối, không thành thẻ; trong ô ra thẻ thì buộc gõ mã. Bài: chạy đủ các ô từ chối với `co_tien` là khong_doc_duoc, không ô nào ra thẻ.
+- Lát 2.3 (P10): `YDinh.tin_goc` của lệnh rõ phải là tin do chính người của lượt gửi (`tin.nguoi_gui` là `nguoi` của `NguCanhNguoi` đang gọi), hoặc do `nguoi_giao` của việc gửi với việc theo giờ; `quyet_dinh.tin_goc` phải do `cua_ai` gửi. Tin gõ tay của người khác trong nhóm, hay tin của khách, không bao giờ thành lệnh rõ của người đang gọi. Bài: trong nhóm, lời của người thứ hai không làm lệnh rõ cho lượt của người thứ nhất.
+- Lát 2.6 (P8): `the.hoi_thoai` chỉ điền khi hội thoại của việc là loại khach; thẻ trong chat của anh hay của người trong Zero để trống, nhắc sau 4 giờ, hết hạn sau 24 giờ (câu 51), không gửi câu xin lỗi nào. Lúc chạy thẻ, Cổng dựng lại con trỏ đính kèm từ tham số thật và so vân tay nội dung với `the.dinh_kem`; tệp đã đổi nội dung sau khi bấm thì không chạy. Bài: thẻ ở chat của anh hết hạn đúng 24 giờ; đổi tệp đính kèm sau khi bấm thì không gửi.
+- Lát 2.10 (P9): tệp đính kèm dạng một chỉ nhận tệp trong `tep\` của bộ não. Tệp do lệnh máy sinh ra ở thư mục việc muốn gửi kèm thì phải được chép vào bộ não trước bằng công cụ tệp, qua Cửa quyền như mọi lần ghi; Cổng không tự chép, và đính kèm thẳng đường dẫn ngoài bộ não bị từ chối. Bài: gửi kèm tệp ở thư mục việc khi chưa chép bị từ chối, nói rõ cách làm; chép rồi thì gửi được.
+- Lát 3.8 (P11): `chon_model` nhận `viec` để tra dòng `bac_model` của đúng việc nền đó, và trả `tang` là bac_model khi việc đã xuống bậc (chữ ký đã có từ lát 1.3b). Lát này quyết và ghi vào bàn giao: model của từng bậc lấy ở đâu mà không thêm bảng, đề nghị mượn `phieu_dat`: các loại model có phiếu đạt cho viec_nen, xếp theo `gia_moi_viec` giảm dần, bậc n là loại rẻ thứ n sau model của bảng loại việc, không sâu hơn `san`. Bài T3.23 thử: mười lần tốt của việc này không đổi model của việc nền khác.
+- Lát 7.7 (P12): việc do sự kiện (webhook) khởi động chỉ mang ý định khuon và tự chạy sau khi đã qua năm lần đầu có người bấm; trong năm lần đầu mỗi lần một thẻ, như bài T7.28. Không đọc câu ở bảng kênh của mục 6 thành "năm lần đầu cũng tự chạy".
+
 ## Bước 0. Thử sống và bộ bài cửa A
 
 | Phiên | Tên | Câu của anh | Nguyên lý | Cần anh |
@@ -55,10 +63,10 @@ Cột Giao diện ghi "có": phiếu đó nêu lệnh Impeccable phải dùng, t
 
 | Lát | Tên | Câu của anh | Nguyên lý | Mã tính năng LỚN | Mã NHỎ | Bài nhanh | Giao diện |
 |---|---|---|---|---|---|---|---|
-| 2.1 | Hàm quyết, phần bộ não và máy | 4, 5, 6, 7, 8, 9, 27, 33, 37, 50, 68, 76, 83, 84, 85, 88, 95, 101, 168, 182, 193, 197, 198, 208, 215, 216, 217, 218, 220, 221 | C8.6, F24, C8.2, P6, P7, C1.6, C6.7, C9.1, F10, F20, F22 | 16.1, 33.24, 33.28 | 30.21, 33.29, 33.33 | T2.1, T2.17, T2.18, T2.20, T2.22 |  |
+| 2.1 | Hàm quyết, phần bộ não và máy | 4, 5, 6, 7, 8, 9, 27, 33, 37, 50, 68, 76, 83, 84, 85, 88, 95, 101, 168, 182, 193, 197, 198, 208, 215, 216, 217, 218, 220, 221, 222 | C8.6, F24, C8.2, P6, P7, C1.6, C6.7, C9.1, F10, F20, F22 | 16.1, 33.24, 33.28 | 30.21, 33.29, 33.33 | T2.1, T2.17, T2.18, T2.20, T2.22 |  |
 | 2.2 | Hàm quyết, phần ứng dụng, khách, nhóm | 9, 10, 16, 17, 37, 49, 52, 54, 74, 76, 85, 87, 94, 101, 102, 126, 140, 141, 144, 149, 176, 187, 188, 189, 190, 191, 209, 217 | C9.1, C9.6, F20, C6.7, C8.4, F23 | 16.4, 16.7 | 16.8 | T2.21, T2.23, T2.24, T2.25, T2.28 |  |
 | 2.3 | Dấu ý định và nhãn chữ lạ | 8, 84, 197, 208, 210, 212, 215, 216, 218 | C8.1, F22, P6, P8, C2.7, F8 | 33.43 | 33.34, 33.39, 33.52, 33.72 | T2.4, T2.5, T2.6, T2.43 |  |
-| 2.4 | Một ngăn: một hàm mở tiến trình, lệnh trong thư mục việc, không chạy khi anh vắng | 32, 219, 220 | C5.9, P6, C8.1 | 33.42 | không có | T2.19, T2.26, T2.36 |  |
+| 2.4 | Một ngăn: một hàm mở tiến trình, lệnh trong thư mục việc, không chạy khi anh vắng | 32, 219, 220, 222, 223 | C5.9, P6, C8.1 | 33.42 | không có | T2.19, T2.26, T2.36 |  |
 | 2.5 | Móc chặn công cụ của Claude Code | 8, 32, 83, 84, 193, 197, 198, 200, 208, 215, 216, 218, 220, 221 | C8.2, P8, P6 | 33.18, 33.25, 33.40, 33.56, 33.59 | 33.26, 33.27 | T2.2, T2.3, T2.40, T2.41, T2.42 |  |
 | 2.6 | Thẻ hỏi | 9, 49, 50, 51, 120, 126, 140, 141, 147, 149, 176, 189, 190, 203 | C9.2, C9.3, F20 | 33.11, 33.30, 33.49 | 33.5, 33.31, 33.32 | T2.7, T2.8, T2.10, T2.29, T2.30 |  |
 | 2.7 | Dừng khẩn, giới hạn số lượng, gom thẻ giống nhau | 7, 25, 157, 168, 176, 182, 190 | C5.8, C9.2, F20 | 33.1, 33.8 | 33.2, 33.3 | T2.12, T2.16, T2.35, T2.38 |  |
@@ -66,7 +74,7 @@ Cột Giao diện ghi "có": phiếu đó nêu lệnh Impeccable phải dùng, t
 | 2.9 | Làm một lần, kết quả dài | 18, 45, 196 | C5.8, C2.5, P8 | 16.22, 25.18, 33.23, 35.39, 35.41, 35.72 | 16.23, 35.42, 35.43, 35.44, 35.45 | T2.9, và 6 bài K, mỗi mã LỚN một bài |  |
 | 2.10 | Công cụ tệp, chặn đường gửi lén | 8, 11, 84, 142, 197, 208, 215, 216, 218 | C8.1, F23, C8.3 | 13.37, 30.23, 33.41, 33.44, 33.46 | 13.38, 13.39, 13.40, 13.41, 13.42, 13.43, 30.25 | T2.13, T2.31, T2.37 |  |
 | 2.11 | Luật riêng trong Cửa quyền: cấm tuyệt đối, bản đồ kho | 109, 153, 154, 155, 208, 216, 218 | C8.2, P6, P8, F10 | không có | không có | T2.32, T2.33, T2.34, T2.46 |  |
-| 2.12 | Một ngăn: trình duyệt của Zero, MCP tự viết, tệp lạ | 27, 32, 198, 220, 221 | C8.1, P6, F23, C5.9 | không có | không có | T2.27, T2.39 |  |
+| 2.12 | Một ngăn: trình duyệt của Zero, MCP tự viết, tệp lạ | 27, 32, 198, 220, 221, 222, 223 | C8.1, P6, F23, C5.9 | không có | không có | T2.27, T2.39 |  |
 | 2.13 | Lát chốt: trang thử quyền, băng một ngày, soát NHỎ | 82, 90, 100, 105 | P4 | không có | không có | T2.47 | có |
 
 Bài nặng của phần này, chạy ở cửa A: A1, A2, A3.
@@ -80,13 +88,13 @@ Bài nặng của phần này, chạy ở cửa A: A1, A2, A3.
 | 3.3 | Việc phụ, việc nhiều ngày, mức đầy của một lượt | 1, 48, 200 | C6.6, C2.1, P2, P3, C2.2, C2.6, C4.3, C6.1, C6.4, C10.5, F6, F15, F25 | 33.64, 35.40, 35.63 | 35.65, 35.66 | T3.10, T3.11, T3.33 |  |
 | 3.4 | Bộ nối Claude Code gốc, gói của từng người | 1, 48, 91, 92, 143, 151, 152, 200, 220 | C8.4, P6, P2, C2.1, C10.1, F22, F26 | 24.5, 24.6, 24.18, 35.24, 35.28 | 24.19 | T3.12, T3.14, T3.32, T3.35, T3.36 |  |
 | 3.5 | Bộ nối Claude API, OpenRouter, máy tại chỗ | 46, 47, 96, 136 | P8 | 24.9, 24.23, 24.24, 25.20, 35.20 | 35.10, 35.21, 35.22, 35.23 | T3.13, và 5 bài K, mỗi mã LỚN một bài |  |
-| 3.6 | Bộ nối ChatGPT gói, qua chương trình Codex gốc | 47, 96, 108, 136, 220 | P6, C5.2 | 24.20, 33.35, 33.36, 35.29 | 09.11 | T3.9, T3.15, T3.22 |  |
+| 3.6 | Bộ nối ChatGPT gói, qua chương trình Codex gốc | 47, 96, 108, 136, 220, 223 | P6, C5.2 | 24.20, 33.35, 33.36, 35.29 | 09.11 | T3.9, T3.15, T3.22 |  |
 | 3.7 | Chọn model theo loại việc, hết lượt, dự phòng | 14, 15, 46, 47, 53, 91, 96, 103, 134, 136, 143, 150, 151, 152, 173, 178, 183, 184, 185, 220 | C6.3 | 24.10, 24.11, 24.12, 24.13, 24.16, 24.29 | 33.38, 35.11 | T3.5, T3.17, T3.18 |  |
-| 3.8 | Phiếu đạt, ghim bản, đổi bản, việc nền xuống model rẻ | 14, 46, 47, 96, 98, 107, 136 | C11.5 | 08.12, 32.33, 08.13 | không có | T3.6, T3.16, T3.23 |  |
+| 3.8 | Phiếu đạt, ghim bản, đổi bản, việc nền xuống model rẻ | 14, 46, 47, 96, 98, 107, 136, 224, 225 | C11.5 | 08.12, 32.33, 08.13 | không có | T3.6, T3.16, T3.23 |  |
 | 3.9 | Gói theo người, nhiều tài khoản, phanh tiền, việc nền sang API | 15, 35, 59, 60, 91, 92, 108, 127, 143, 150, 151, 152, 220 | P7, C6.2 | 24.7, 24.25, 25.4, 25.9, 24.8 | không có | T3.7, T3.8, T3.19, T3.24 |  |
 | 3.10 | Trang Model | 46, 91, 96, 100, 136, 143, 151, 152, 220 | C10.3 | 24.26 | 24.30 | T3.20 | có |
-| 3.11 | Bộ nối Grok gói | 96, 136, 220 | P6, C8.2 | 24.21, 35.27 | không có | T3.25 |  |
-| 3.12 | Bộ nối Gemini gói, qua Antigravity | 96, 136, 220 | P6, C8.2 | 24.22, 35.26 | không có | T3.26 |  |
+| 3.11 | Bộ nối Grok gói | 96, 136, 220, 223 | P6, C8.2 | 24.21, 35.27 | không có | T3.25 |  |
+| 3.12 | Bộ nối Gemini gói, qua Antigravity | 96, 136, 220, 223 | P6, C8.2 | 24.22, 35.26 | không có | T3.26 |  |
 | 3.13 | Model và tài khoản theo từng bộ não | 15, 59, 91, 100, 103, 143, 150, 151, 152, 173, 178, 183, 184, 185, 220 | P6, C8.4, C6.2 | không có | không có | T3.27, T3.28, T3.29, T3.30, T3.31 | có |
 | 3.14 | Lát chốt: ô chat thử, băng một ngày, soát NHỎ | 82, 90, 100, 105 | P4 | không có | không có | T3.38 | có |
 
@@ -326,7 +334,7 @@ Sau cửa B, trong tuần anh dùng một mình. Phiếu 0.2 chạy trước lá
 |---|---|---|---|---|---|---|---|
 | 14.1 | Ngăn tài khoản Windows và người chạy hộ | 32, 91, 143, 151, 152, 219, 220 | C5.9, P6 | 30.28, 33.50 | 07.33 | T14.1, T14.2, T14.3 |  |
 | 14.2 | Đường ra mạng của ngăn lệnh, ngăn trình duyệt, tệp lạ | 27, 32, 198, 219, 220, 221 | C8.1, P6, F23, C5.9 | không có | không có | T14.4, T14.5 |  |
-| 14.3 | Chuyển chỗ chạy sang ngăn | 91, 108, 136, 219, 220 | P6, C8.2 | không có | không có | T14.6, T14.7 |  |
+| 14.3 | Chuyển chỗ chạy sang ngăn | 91, 108, 136, 143, 219, 220 | P6, C8.2 | không có | không có | T14.6, T14.7 |  |
 | 14.4 | Đăng nhập gói Claude của từng người trong ngăn | 91, 143, 151, 152, 219, 220 | C8.4, P6 | không có | không có | T14.8 | có |
 | 14.5 | Mở cổng cho người khác: tự thử ngăn, kiem_ngan, gỡ luật tạm | 3, 4, 27, 50, 193, 196, 219, 220, 221 | P6, C8.4, P4 | không có | không có | T14.9, T14.10 | có |
 | 14.6 | Lát chốt: trang bài kiểm, băng một ngày ở ngăn thật, soát NHỎ | 82, 90, 105, 219 | P4 | không có | không có | T14.11 |  |

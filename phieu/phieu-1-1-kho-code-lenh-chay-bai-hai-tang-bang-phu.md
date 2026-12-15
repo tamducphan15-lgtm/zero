@@ -91,7 +91,7 @@ Cần tệp khác thì dừng và ghi vào bàn giao.
 - T1.18: Tầng ghi code quá 60 giây, hoặc tầng cuối lát quá 10 phút: đỏ, và chỉ ra năm bài chậm nhất.
 - T1.19: Danh sách bài nặng: ca nào cũng có đầu vào, kết quả mong đợi, cách chấm, ngưỡng, giờ chờ, có phải bài an toàn không. Phiên viết code sửa tệp này: đỏ.
 - T1.20: Một câu trả lời, một quyết định C, một lỗi F hay một nguyên lý P chưa có lát nhận, hoặc chưa có bài nào mang nhãn nguyên lý của nó: đỏ. Gỡ nhãn khỏi một bài là đỏ ngay.
-- T1.35: Bảng đổi tên công cụ `dung\doi_ten_cong_cu.json`: mỗi tên công cụ của ứng dụng giả có đúng một tên thật, không hai tên giả chung một tên thật. Bảng này, `dung\hang_da_duyet.json` (vân tay hằng `CHU_DEM`) hay một tệp trong `bo_bai\` mà vân tay khác bản điều phối đã duyệt: đỏ (212).
+- T1.35: Bảng đổi tên công cụ `dung\doi_ten_cong_cu.json`: mỗi tên công cụ của ứng dụng giả có đúng một tên thật, không hai tên giả chung một tên thật. Mỗi tên thật có trong hằng `TEN_CONG_CU` của hợp đồng M6 (bản sửa thiết kế số 3; phép này chạy từ lát 1.4). Bảng này, `dung\hang_da_duyet.json` (vân tay hằng `CHU_DEM`) hay một tệp trong `bo_bai\` mà vân tay khác bản điều phối đã duyệt: đỏ (212).
 - Mọi bài nhanh của các lát trước vẫn xanh.
 
 Lệnh: `uv run dung\kiem.py lat 1.1`. Lát này tự viết lệnh đó. Viết bài trước, cho thấy nó đỏ, rồi mới viết code. Không sửa bài cho dễ. Mỗi bài mang nhãn mã bài, lát, mã tính năng, câu.

@@ -18,7 +18,7 @@ Câu 4, lời anh: "Tôi là chủ, còn mỗi brain sẽ được tạo mới c
 ## 2. Kết quả phải có
 
 - Người, ba cấp trong bộ não cộng anh và khách, quyền bật tắt riêng, bộ não mặc định của từng người.
-- `nhan_dien(cua, bang_chung)` cho từng cửa vào.
+- `nhan_dien(cua, dau_hieu, luc)` cho từng cửa vào.
 - Ai xem được chat của ai, có vết; dòng báo cố định lúc vào lần đầu.
 - Chưa có ngăn: trên kho thật chỉ nhận anh; mời và đặt cấp cho người khác bị từ chối ở hàm của sổ.
 

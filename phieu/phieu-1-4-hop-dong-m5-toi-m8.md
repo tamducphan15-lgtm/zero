@@ -19,16 +19,23 @@ Câu 48: "tự giữ đúng việc dài nhiều ngày; xem được vì sao nó 
 
 ## 3. Làm cụ thể
 
-1. Cùng cách viết với lát 1.3, dùng lại `chung.py`.
+1. Cùng cách viết với lát 1.3, dùng lại `chung.py`. Kiểu của từng trường và chữ ký của từng hàm lấy ở mục 6.0 và khối Kiểu của M5 tới M8 (bản sửa thiết kế số 3); không trường nào để mở kiểu, không tự đặt tên; khối Kiểu thắng về tên trường, kiểu, được trống hay không; luật trong lời tả và đoạn luật giữa các trường dưới khối Kiểu vẫn giữ nguyên hiệu lực; thấy chỗ lệch thì ghi vào bàn giao. Hàm nào cần giờ thì nhận tham số `luc`, không tự đọc giờ máy.
 2. `khoi.nhan` chỉ nhận sáu giá trị: luat, loi_nguoi, tri_nho, tai_lieu, loi_zero, chu_la. Không hàm công khai nào nhận nhãn `luat` từ bên gọi: chỉ hàm đọc `ban_luu` gắn được.
-3. Hàm `chia_cho(ngu_canh)`: phần hệ thống chỉ nhận khối `luat`, khối khác rơi vào là lỗi; mục tiêu luôn ở cuối phần tin.
-4. `tri_nho.tin_goc` bắt buộc. Kiểu dữ liệu không cho tạo bản ghi thiếu nó.
+3. Hàm `chia_cho(ngu_canh) -> (he_thong, tin)`: phần hệ thống chỉ nhận khối `luat`, khối khác rơi vào là lỗi; mục tiêu luôn ở cuối phần tin.
+4. `tri_nho.tin_goc` bắt buộc, là mã của một dòng `tin`. Kiểu dữ liệu không cho tạo bản ghi thiếu nó. `tri_nho.cua_ai`, `tin.nguoi_gui`, `vet.nguoi` dùng kiểu `Ai` với đúng phần danh sách loại ghi ở khối Kiểu.
 5. Những chỗ đã gộp phải có ngay từ lát này: `hoi_thoai` và `tin` là nhà duy nhất của sổ chat; `tri_nho.cua_ai` nhận người, bộ não, chuyên gia, phòng Team, dự án; `ban_luu` là chỗ duy nhất giữ nội dung hiến chương, luật, chuyên gia, kỹ năng, quy trình, cả bản đang dùng; `nguon_chuan`, `tep_nguon_la`, `chu_them`.
 6. `hien_chuong` đủ tám phần và hàm `du_phan` dùng chung cho Zero, chuyên gia, bot khách.
-7. `phieu_dat` thiếu một ô của hồ sơ năng lực thì không tạo được; `qua_tiem_lenh` sai thì hàm `duoc_cam_cong_cu` trả về sai.
-8. `vet` bắt buộc có ban_hien_chuong, ban_cong_cu; dòng của model thêm ban_model.
+7. `phieu_dat` thiếu một ô của hồ sơ năng lực thì không tạo được; `qua_tiem_lenh` sai thì hàm `duoc_cam_cong_cu(phieu, luc)` trả về sai; tỷ lệ ghi bằng phần nghìn, không số thực.
+8. `vet` bắt buộc có ban_hien_chuong, ban_cong_cu; dòng của model thêm ban_model. `vet.loai` chỉ nhận tên trong hằng `LOAI_VET`; `da_xoa` và `van_tay_noi_dung` cho luật xoá chữ mà chuỗi vẫn kiểm được.
 9. Trường thêm ngày 15/12/2026 (câu 200, 201): `hoi_thoai.nguoi_giu` và `hoi_thoai.luc_bao_ai` cho dòng báo là AI; kết quả công cụ gửi model dưới 50.000 chữ, phần còn lại ở `ket_qua_dai`. Câu 205: hồ sơ `cong_cu` của ứng dụng chạy trên máy chủ hãng có thêm các ô của phiếu kiểm riêng.
 10. Trường thêm theo bản sửa thiết kế số 2 (câu 212): `tin.trich_dan` chỉ code điền được; `tin_bao.muc` thêm `an_toan`; `vet.y_dinh` bắt buộc ở dòng lời gọi công cụ.
+11. Theo bản sửa thiết kế số 3: hằng `TEN_CONG_CU` ở `m6_cong_cu.py` chỉ giữ đủ 76 tên thật, cùng luật tên; kết nối và cấp ở bảng của mục 6 là hạt giống cho dòng `cong_cu` đầu tiên, không nằm trong hằng; `cong_cu.dong_bang` thay `loai_viec` và chỉ nhận tên trong `DONG_BANG` của M2; `lan_goi.trang_thai` sáu giá trị; `goi(luot, ten, tham_so) -> KetQuaGoi`; `chu_them.ban_chuong_trinh` thay `ban`; `tin.nhan_nguon` bốn giá trị và cờ `co_nguon_chua_doc`; `phieu_kiem.nguoi_kiem?`; `ban_luu` thêm `co_goc_chu_la`, `nguoi_bam?`, `bu_diem_yeu`. `cong_cu` thêm `hanh_dong`, `o_nguoi_nhan?`, `o_so_tien?`; `lan_goi.ly_do?` và `KetQuaGoi.ly_do?` theo hằng `LY_DO_CONG`; hằng `HANH_DONG` đã có ở `chung.py` từ lát 1.3b, dùng lại, không chép lần hai; lát này viết bảng công cụ nào ra hành động nào ở `m6_cong_cu.py`, mọi hành động trong bảng phải có trong hằng; hành động ngoài hằng bị từ chối ở hồ sơ và coi như nguy hiểm nhất lúc chạy. Thêm vào bài T1.35 phép so bảng `dung\doi_ten_cong_cu.json` với `TEN_CONG_CU`; phép đó viết ở `kiem_thu\p01\hop_dong\`, mang nhãn `@bai("T1.35", lat="1.1", ...)` vì T1.35 thuộc lát 1.1; ghi `lat="1.4"` thì bảng phủ đỏ.
+12. Hai thứ chưa có bảng trong mục 6 là hồ sơ khách và Dự án: lát này chỉ viết kiểu mã `ma[khach]`, `ma[du_an]` theo luật tiền tố, không tự thêm bảng.
+13. Theo lượt kiểm thứ ba của bản sửa thiết kế số 3 (P3 tới P6), đã có trong mục 6:
+    - `Khoi.nguon`: khối nhãn loi_nguoi chỉ nhận con trỏ loại tin; con trỏ tep, lan_goi cho nhãn này bị từ chối. Tin đó phải có `nhan_nguon` là loi_nguoi: kho kiểm lúc ghi, hợp đồng chỉ khai luật.
+    - `dung_ngu_canh(nguoi, viec, buoc, cau_hoi, luc)`: `buoc` do bên gọi truyền, M5 không tự đếm. `BoKiem` có thêm `kiem_boi_nguoi(nguoi, viec, san_pham, ket_qua, cho_sai, luc)` để ghi phiếu kiểu nguoi; ô `nguoi_kiem` của phiếu lấy từ `nguoi.nguoi`.
+    - Con trỏ tep có ba gốc (bộ não, thư mục việc, `ket_qua_dai\`): `lan_goi.ket_qua_dai` chỉ nhận gốc thứ ba. `tin.dinh_kem` dùng đúng hàm kiểm trường đính kèm của `chung.py`, không viết luật riêng; đường dẫn bắt đầu bằng gạch chéo ngược hay đường mạng cũng bị từ chối (nếu hàm của lát 1.3b chưa bắt thì ghi vào bàn giao, không sửa `chung.py`).
+    - `khoa.chu_tai_khoan?`: khoá của tài khoản nào khi một bộ não có hơn một dòng `muc_ung_dung` cho cùng kết nối.
 
 ## 4. Câu trả lời của anh áp dụng
 
@@ -73,11 +80,15 @@ Không có mã: đây là nền cho các lát sau, hoặc thứ Javis cũ chưa 
 ## 7. Tệp được đụng, tệp được đọc
 
 **Được đụng**
-- `loi\hop_dong\m5_ngu_canh.py` tới `m8_vet.py`
+- `loi\hop_dong\m5_ngu_canh.py`, `loi\hop_dong\m6_cong_cu.py`, `loi\hop_dong\m7_kiem.py`, `loi\hop_dong\m8_vet.py`
+- `loi\hop_dong\__init__.py`
 - `kiem_thu\p01\hop_dong\`
 
 **Được đọc**
 - `goc\thiet-ke-zero.md` mục 3
+- `loi\hop_dong\chung.py`, `loi\hop_dong\m1_nguoi.py`, `loi\hop_dong\m2_quyen.py`, `loi\hop_dong\m3_the.py`, `loi\hop_dong\m4_viec.py`, `loi\hop_dong\cua.py`, `loi\hop_dong\ngan.py` (chỉ đọc, để dùng lại kiểu)
+- `dung\doi_ten_cong_cu.json` (chỉ đọc, cho phép so của T1.35)
+- `phieu\sua-thiet-ke-3-chi-tiet.md`
 
 Không cần code cũ.
 
@@ -85,7 +96,7 @@ Cần tệp khác thì dừng và ghi vào bàn giao.
 
 ## 8. Bài kiểm phải xanh
 
-- T1.22: Hợp đồng M5 tới M8: dữ liệu thiếu trường, sai kiểu, sai số bản bị từ chối ở cả hai đầu; trích dẫn không do code điền, tin báo có mức ngoài danh sách, dòng vết của lời gọi công cụ thiếu dấu ý định cũng bị từ chối (212).
+- T1.22: Hợp đồng M5 tới M8: dữ liệu thiếu trường, sai kiểu, sai số bản bị từ chối ở cả hai đầu; trích dẫn không do code điền, tin báo có mức ngoài danh sách, dòng vết của lời gọi công cụ thiếu dấu ý định cũng bị từ chối (212). Theo bản sửa thiết kế số 3: mọi trường của M5 tới M8 có kiểu đóng như M1 tới M4; tên công cụ ngoài luật tên, lời gọi có trạng thái ngoài sáu giá trị, phiếu kiểm không đạt mà không có chỗ sai, bản lưu có gốc chữ lạ sang đang dùng mà thiếu người bấm, tin báo mức an toàn đi kênh khác chuông web cũng bị từ chối.
 - Mọi bài nhanh của các lát trước vẫn xanh.
 
 Lệnh: `uv run dung\kiem.py lat 1.4`. Viết bài trước, cho thấy nó đỏ, rồi mới viết code. Không sửa bài cho dễ. Mỗi bài mang nhãn mã bài, lát, mã tính năng, câu.

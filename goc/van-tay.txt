@@ -1,10 +1,10 @@
 eb6ff6a6861fa267db2d0092554af5940838ccd76b131902e0cb4dbec6512c8d *./bai-theo-ma.tsv
-b89298bff120c7579dd5235d63384d50baf5afb07fe3b496829bc210886ad5cb *./danh-sach-lat.md
-4a067dddf5326542b7b5ec4ee30e8f78278af2d6cf296ba5edae4e779fadfbfb *./goc-ky-thuat.md
-f7516fdab8b441cb739376b5c094b1a93c6b7de0d89f4c507821c7d043ccd996 *./ke-hoach-zero.md
+b087d3863cb1e2687ec4a868532f02c12ead37053161c235840bcf6bd5522b04 *./danh-sach-lat.md
+cc3ed6e431370c22876764b59df29df8a914565471e29eddbe77929835644b2c *./goc-ky-thuat.md
+1d381f28abdad2305efe1c41675ae239d0fc477ef1cf339c7e29ad62a3677b83 *./ke-hoach-zero.md
 f7b337f325f0a53101a200330604c37a921d4a4f8a7e529ff2ad38565ca60ea5 *./nguyen-ly-ban-goc.md
-a3bca0b3240127874a4e5f8f5d47e0b7c75b9ff3025592460ee49058de35571b *./phong-van.md
-78c3de093d70e149fa82cf0c5c0cd9005ebc58b82baad90b1dbe2618e9fc5122 *./phu-cau-tra-loi.tsv
+c2c87af0e08bfcbfacc5d56aaf6d0a4cfde7a8c99399c33749597304b3b1d3fc *./phong-van.md
+e8ae0dfcdd360fe15399059f7fea3ff53cebed6310e20748efcc5e0a1e5be75a *./phu-cau-tra-loi.tsv
 cf661c886dc1bce4db6e19a0b1c42a498c1ff60553f3242947b6ae68e47fe876 *./phu-nguyen-ly.tsv
 8420bc59fc4ee1b6404ceebd0ac4fa13c39c022e18df8ecac6d9cb8561fc94eb *./phu-tinh-nang-nho.tsv
 d80843987f4de921a71cfa618d4ea7cd58b09a6a029a7be357e77b39b616775e *./phu-tinh-nang.tsv
@@ -17,7 +17,7 @@ ecb8b9f11b72346b6523a039bbda0e5b852e0f7d9dde1dcd383073c846223a48 *./ra-code/5-ke
 b98febaf634b3f230e0548c1857f67409c6384f82c4a323cc560a186a08576c9 *./ra-code/6-nguoi-dung-an-toan.md
 43246ece7026e8c876e04e12f434057cdf950d10438149e24e45f4efd5b0c3cb *./ra-code/7-khach-hang.md
 ce4289c58f1b20c4b66fa0e992b7ebfbb2da8a3f99c45d745f6f581eaa63ce9a *./ra-code/8-nen-model.md
-e374d8f7ac38ad5a9dfff214c79fdff5e1e94856bb004e939e6fa619e33c09e6 *./thiet-ke-zero.md
+13d5465d2179be126ca8ade3ab621b8a53d9a78d1ebbe69a76a50e0c6625f07e *./thiet-ke-zero.md
 155eb8e38a8b7afcfde23890dc5aa42dc77ae0954e6a147fa18a162afb1c33a5 *./tinh-nang-javis-cu.md
 23192a89faab9bb9520a4a8faa636350e738d62f4cd0fcca869cb95fc6ce56e4 *./tinh-nang/01-tro-chuyen.md
 e4572292e1d1a187e54fee14cfefe7ab0132437c3ea371943179787d199765a9 *./tinh-nang/02-phien-lich-su-du-an.md
