@@ -89,6 +89,9 @@ Không có mã: đây là nền cho các lát sau, hoặc thứ Javis cũ chưa 
 - `loi\hop_dong\m1_nguoi.py` tới `m4_viec.py`, `loi\hop_dong\chung.py`
 - `kiem_thu\p01\hop_dong\`
 - `loi\hop_dong\ngan.py`
+- `loi\hop_dong\cua.py`
+- `dung\doi_ten_cong_cu.json` (lập xong thì dừng, điều phối duyệt rồi mới ghi vân tay; không sửa `dung\van_tay_duyet.txt`)
+- `loi\__init__.py`, `loi\hop_dong\__init__.py`
 
 **Được đọc**
 - `goc\thiet-ke-zero.md` mục 3 và 4
