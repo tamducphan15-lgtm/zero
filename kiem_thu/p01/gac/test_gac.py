@@ -201,3 +201,95 @@ def test_ma_lon_chua_co_phep_thu_rieng_la_do(kho):
     kho.thay(kho.bai, '@bai("K01.5", lat="1.2", ma=["01.5"], cau=[], nguyen_ly=[])\ndef test_k():\n    pass\n', "")
     loi = gac.gac_lat(kho.duong, "1.2")
     assert co(loi, "01.5", "phép thử riêng") and co(loi, "K01.5")
+
+
+# ---------- 1.2b: nguyên văn dòng danh mục ----------
+
+
+@bai("T1.11", **N11)
+def test_dong_danh_muc_phai_dung_nguyen_van_goc_tinh_nang(kho):
+    van = kho.doc(kho.phieu)
+    for cu, moi, ma in (("| Gõ rồi gửi. |", "| Gõ rồi gửi |", "01.1"), ("| Giãn. | đang bật |", "| Giãn. | đã tắt |", "01.2"),
+                        ("| a.py:2 |", "| a.py:9 |", "01.5")):
+        assert cu in van
+        kho.ghi("phieu/phieu-1-2-lat-hai.md", van.replace(cu, moi))
+        assert co(gac.kiem_phieu(kho.phieu, kho.goc), "mục 6", ma, "nguyên văn"), ma
+    kho.ghi("phieu/phieu-1-2-lat-hai.md", van)
+    assert gac.kiem_phieu(kho.phieu, kho.goc) == []  # gạch dài của danh mục đã đổi thành gạch ngắn: vẫn khớp
+    kho.thay("goc/tinh-nang/01-tro-chuyen.md", "| 01.2 | NHỎ | Ô soạn tự giãn theo chữ | Giãn. | đang bật | a.py:3 |\n", "")
+    assert co(gac.kiem_phieu(kho.phieu, kho.goc), "mục 6", "01.2", "goc/tinh-nang")
+
+
+@bai("T1.11", **N11)
+def test_phieu_py_sinh_muc_6_tu_goc_tinh_nang(kho):
+    van = kho.doc(kho.phieu)
+    assert gac.dong_danh_muc(kho.goc)["01.5"] == "| 01.5 | LỚN | Nút Dừng | Bấm là dừng - ngay. | đang bật | a.py:2 |"
+    hong = van.replace("| Gõ rồi gửi. |", "| Gõ. |").replace(
+        "| 01.2 | NHỎ | Ô soạn tự giãn theo chữ | Giãn. | đang bật | a.py:3 |\n", "| 01.7 | NHỎ | Không thuộc lát nào | Thừa. | đang bật | a.py:4 |\n")
+    kho.ghi("phieu/phieu-1-2-lat-hai.md", hong)
+    assert phieu.sinh(kho.duong, "1.2") == (van, [])  # sửa dòng sai, bỏ mã thừa, thêm mã thiếu, giữ chữ ngoài bảng
+    kho.phieu.unlink()
+    moi, loi = phieu.sinh(kho.duong, "1.2")
+    assert loi == []
+    for dong in ("| 01.1 | LỚN | Gõ và gửi tin | Gõ rồi gửi. | đang bật | a.py:1 |",
+                 "| 01.2 | NHỎ | Ô soạn tự giãn theo chữ | Giãn. | đang bật | a.py:3 |"):
+        assert dong in moi
+
+
+# ---------- 1.2b: tệp của điều phối ----------
+
+
+def _mo_lat(kho):
+    kho.ghi("phieu/dang-lam.md", "Đang làm: `phieu-1-2-lat-hai.md`\n")
+    kho.git("add", "-A")
+    kho.git("commit", "-q", "-m", "dieu phoi mo lat")
+
+
+@bai("T1.12", **N12)
+def test_lan_ghi_chi_gom_tep_cua_dieu_phoi_thi_tang_ghi_cho_qua(kho):
+    _mo_lat(kho)
+    kho.ghi("phieu/so-tien-do.md", "sổ\n")
+    kho.ghi("phieu/dang-lam.md", "Đang làm: `phieu-1-2-lat-hai.md`\n\nghi chú\n")
+    kho.ghi("phieu/phieu-1-3-lat-ba.md", kho.doc(kho.phieu))
+    kho.ghi("dung/van_tay_duyet.txt", "x\n")
+    kho.ghi(".gitattributes", "* text=auto\n")
+    kho.ghi("goc/la.md", "thêm\n")
+    kho.ghi_van_tay()
+    assert gac.kiem_pham_vi(kho.duong) == []  # mọi thay đổi đều là tệp của điều phối
+    kho.ghi("dung/la.py", "x = 1\n")  # tệp ngoài phạm vi, chưa add
+    kho.git("add", "phieu", "goc", ".gitattributes", "dung/van_tay_duyet.txt")
+    assert gac.kiem_pham_vi(kho.duong) == []  # lần ghi (phần đã add) chỉ gồm tệp của điều phối
+    kho.git("add", "-A")  # lần ghi lẫn tệp khác: xét hết theo mục 7
+    loi = gac.kiem_pham_vi(kho.duong)
+    assert co(loi, "dung/la.py") and co(loi, "phieu/so-tien-do.md") and co(loi, "goc/la.md")
+
+
+@bai("T1.12", **N12)
+def test_lan_ghi_cua_lat_dung_tep_dieu_phoi_thi_tang_lat_do(kho):
+    kho.ghi("phieu/so-tien-do.md", "sổ\n")
+    kho.git("add", "-A")
+    kho.git("commit", "-q", "-m", "Dieu phoi ghi so")
+    assert gac.kiem_pham_vi(kho.duong, "1.2") == []  # lần ghi của điều phối không tính cho lát
+    kho.ghi("phieu/so-tien-do.md", "sổ, lát tự sửa\n")
+    kho.ghi("loi/a.py", "A = 3\n")
+    kho.git("add", "-A")
+    kho.git("commit", "-q", "-m", "1.2: lam va sua so")
+    loi = gac.kiem_pham_vi(kho.duong, "1.2")
+    assert co(loi, "lần ghi của lát 1.2", "điều phối", "phieu/so-tien-do.md") and not co(loi, "loi/a.py")
+    assert co(gac.gac_lat(kho.duong, "1.2"), "điều phối", "phieu/so-tien-do.md")
+
+
+@bai("T1.12", **N12)
+def test_pham_vi_theo_phieu_da_ghi_va_nhan_ban_giao_thu_muc_thu_cua_phien_noi(kho):
+    _mo_lat(kho)
+    kho.ghi("phieu/ban-giao-1-2b.md", "bàn giao phiên nối\n")
+    kho.ghi("thu/1-2b/chay.py", "")
+    kho.ghi("loi/a.py", "A = 5\n")
+    assert gac.kiem_pham_vi(kho.duong) == [] and gac.kiem_pham_vi(kho.duong, "1.2") == []
+    kho.ghi("thu/1-3b/chay.py", "")
+    assert co(gac.kiem_pham_vi(kho.duong), "thu/1-3b/chay.py")
+    (kho.duong / "thu/1-3b/chay.py").unlink()
+    kho.ghi("dung/la.py", "x = 1\n")
+    kho.thay(kho.phieu, "- `loi\\a.py`, `loi\\b.py`", "- `loi\\a.py`, `loi\\b.py`, `dung\\la.py`, `phieu\\`")  # tự nới mục 7
+    loi = gac.kiem_pham_vi(kho.duong, "1.2")
+    assert co(loi, "dung/la.py") and co(loi, "phieu-1-2-lat-hai.md")

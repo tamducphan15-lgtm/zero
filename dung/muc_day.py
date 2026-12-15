@@ -8,6 +8,8 @@ Claude Code gọi tệp này theo `.claude\\settings.json`, đưa tin của móc
 Mức đầy: dòng có `usage` cuối cùng trong tệp ghi phiên (`transcript_path`), cộng `input_tokens`,
 `cache_read_input_tokens`, `cache_creation_input_tokens`, chia cho cửa sổ, rồi cộng 3% vì tệp ghi
 chậm hơn phiên (báo cáo Thử sống 0.1, bước 7). Đọc không ra thì đếm số lần gọi công cụ, trần 30.
+Thử sống 1.2b: lúc móc `khoa` chạy, dòng của chính lượt đó có thể chưa vào tệp ghi phiên, nên móc chờ
+tới khi thấy mã của lời gọi (`tool_use_id`) trong tệp, tối đa `ZERO_CHO_GHI` giây, rồi mới đo.
 
 Chạy bằng `python -I -S`, nên chỉ dùng thư viện có sẵn. Móc khoá và móc nén hỏng thì trả mã 2.
 """
@@ -17,6 +19,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 
 KHO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Kế hoạch mục 4: phiên con bị nén ở quanh 365 nghìn token, mốc 60% là khoảng 220 nghìn.
@@ -26,6 +29,7 @@ MOC_NHAC, MOC_KHOA = 0.60, 0.70
 SAI_SO = 1e-9  # 0,57 cộng 0,03 trong máy có thể ra 0,5999...
 TRAN_GOI, NHAC_GOI = 30, 26
 O_DEM = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+CHO_GHI_MAC_DINH = 0.5  # giây chờ dòng của chính lời gọi vào tệp ghi phiên; thử sống 1.2b đo 15 tới 78 mili giây
 DUOI_DOC = 4_000_000  # chỉ đọc 4 MB cuối của tệp ghi phiên, đủ để gặp dòng usage gần nhất
 
 
@@ -64,6 +68,34 @@ def doc_muc_day(tep_ghi_phien, cua_so_model: int):
     return None
 
 
+def cho_dong_cua_loi_goi(vao: dict, env) -> None:
+    """Chờ tới khi tệp ghi phiên có mã của chính lời gọi này, để mức đầy đo được là của lượt đang gọi."""
+    ma, tep = vao.get("tool_use_id"), vao.get("transcript_path")
+    if not isinstance(ma, str) or not ma or not isinstance(tep, str) or not os.path.isfile(tep):
+        return
+    if vao.get("agent_id"):
+        return  # lời gọi của agent con được ghi ở tệp khác, chờ ở tệp của phiên chính chỉ tốn giờ
+    try:
+        han = float(env.get("ZERO_CHO_GHI", ""))
+    except ValueError:
+        han = CHO_GHI_MAC_DINH
+    kim, bat, thay = ma.encode("utf-8"), time.monotonic(), False
+    while True:
+        try:
+            with open(tep, "rb") as f:
+                f.seek(0, os.SEEK_END)
+                f.seek(max(0, f.tell() - DUOI_DOC))
+                thay = kim in f.read()
+        except OSError:
+            break
+        if thay or time.monotonic() - bat >= han:
+            break
+        time.sleep(0.03)
+    if env.get("ZERO_DO_CHO"):  # chỉ để đo lúc thử: mỗi lần chờ một dòng "mili giây, thấy hay không"
+        with open(env["ZERO_DO_CHO"], "a", encoding="utf-8") as f:
+            f.write(f"{(time.monotonic() - bat) * 1000:.0f} {int(thay)}\n")
+
+
 def _tep_trang_thai(vao: dict, env) -> str:
     thu_muc = env.get("ZERO_MUC_DAY_THU_MUC") or os.path.join(tempfile.gettempdir(), "zero_muc_day")
     ma = re.sub(r"[^A-Za-z0-9_-]", "_", str(vao.get("session_id") or "khong-ro"))[:80]
@@ -90,7 +122,7 @@ def ghi_trang_thai(vao: dict, env, tt: dict) -> None:
 
 
 def la_ghi_ban_giao(vao: dict) -> bool:
-    """Đúng khi lời gọi là Write hoặc Edit vào đúng tệp phieu\\ban-giao-N-M.md của kho này."""
+    """Đúng khi lời gọi là Write hoặc Edit vào tệp phieu\\ban-giao-N-M.md (phiên nối: N-Mb) của kho này."""
     if vao.get("tool_name") not in ("Write", "Edit"):
         return False
     tham_so = vao.get("tool_input")
@@ -102,7 +134,7 @@ def la_ghi_ban_giao(vao: dict) -> bool:
         duong = os.path.join(goc_chay if isinstance(goc_chay, str) and goc_chay else KHO, duong)
     thu_muc, ten = os.path.split(os.path.normcase(os.path.abspath(duong)))
     cho_phep = os.path.normcase(os.path.join(KHO, "phieu"))
-    return thu_muc == cho_phep and re.fullmatch(r"ban-giao-\d+-\d+\.md", ten) is not None
+    return thu_muc == cho_phep and re.fullmatch(r"ban-giao-\d+-\d+[a-z]?\.md", ten) is not None
 
 
 def tinh(vao: dict, env) -> tuple:
@@ -149,6 +181,7 @@ def xu_ly(lenh: str, vao, env) -> tuple:
         return 0, json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
                                                      "additionalContext": loi_nhac}}, ensure_ascii=False), ""
     if lenh == "khoa":
+        cho_dong_cua_loi_goi(vao, env)
         _, _, _, khoa = tinh(vao, env)
         if not khoa or la_ghi_ban_giao(vao):
             return 0, "", ""

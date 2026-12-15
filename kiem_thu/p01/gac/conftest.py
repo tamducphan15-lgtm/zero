@@ -55,6 +55,16 @@ BANG = {
     "bai-theo-ma.tsv": "Mã bài\tMã LỚN\tLát việc\tTính năng\tĐúng hay sai\nK01.5\t01.5\t1.2\tNút Dừng\tBấm là dừng.\n",
 }
 
+DANH_MUC = """Nhóm trò chuyện.
+
+| Mã | Cỡ | Tính năng | Nó làm gì | Trạng thái | Nơi trong code |
+|---|---|---|---|---|---|
+| 01.1 | LỚN | Gõ và gửi tin | Gõ rồi gửi. | đang bật | a.py:1 |
+| 01.2 | NHỎ | Ô soạn tự giãn theo chữ | Giãn. | đang bật | a.py:3 |
+| 01.5 | LỚN | Nút Dừng | Bấm là dừng \u2014 ngay. | đang bật | a.py:2 |
+| 01.7 | NHỎ | Không thuộc lát nào | Thừa. | đang bật | a.py:4 |
+"""
+
 BAI = '''from dung.phu import bai
 
 
@@ -114,7 +124,7 @@ Làm lát hai.
 | Mã | Cỡ | Tính năng | Nó làm gì | Trạng thái | Nơi trong code |
 |---|---|---|---|---|---|
 | 01.1 | LỚN | Gõ và gửi tin | Gõ rồi gửi. | đang bật | a.py:1 |
-| 01.5 | LỚN | Nút Dừng | Bấm là dừng. | đang bật | a.py:2 |
+| 01.5 | LỚN | Nút Dừng | Bấm là dừng - ngay. | đang bật | a.py:2 |
 | 01.2 | NHỎ | Ô soạn tự giãn theo chữ | Giãn. | đang bật | a.py:3 |
 
 ## 7. Tệp được đụng, tệp được đọc
@@ -187,6 +197,7 @@ def kho(tmp_path, monkeypatch):
     k.ghi("goc/danh-sach-lat.md", DANH_SACH)
     for ten, noi_dung in BANG.items():
         k.ghi(f"goc/{ten}", noi_dung)
+    k.ghi("goc/tinh-nang/01-tro-chuyen.md", DANH_MUC)
     k.ghi_van_tay()
     k.ghi("phieu/phieu-1-2-lat-hai.md", PHIEU)
     k.ghi("kiem_thu/p01/test_a.py", BAI)

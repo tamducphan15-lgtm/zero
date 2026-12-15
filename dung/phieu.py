@@ -1,7 +1,7 @@
 """Sinh phiếu việc từ bản gốc: chép phần trích đúng từng chữ, không gõ lại.
 
 `uv run dung\\phieu.py 2.1`: phiếu đã có thì chép lại mục 4 (câu trả lời) và mục 5 (đoạn Nguyên lý) từ
-`goc\\`, giữ nguyên các mục điều phối viết; chưa có thì dựng phiếu mới đủ 11 mục từ dòng của lát trong
+`goc\\`, chép lại từng dòng danh mục ở mục 6 từ `goc\\tinh-nang\\`, giữ nguyên các mục điều phối viết; chưa có thì dựng phiếu mới đủ 11 mục từ dòng của lát trong
 `goc\\danh-sach-lat.md`. Trích câu có dấu `[Đã sửa hoặc làm rõ ở câu N]` thì tự kèm câu N. Sinh xong
 chạy bộ gác của phiếu (khuôn, câu trích, dòng danh mục, số mục); đỏ thì không ghi tệp.
 `--xem` chỉ in ra, không ghi.
@@ -90,6 +90,42 @@ def muc_5(goc: Path, ds_ma: list[str]) -> str:
     return "\n\n".join(f"**{ma}**\n\n{_trich(trich_nguyen_ly(goc, ma))}" for ma in ds_ma)
 
 
+DAU_MUC_6 = ("Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết trong dòng đều phải có chỗ trong lát này, "
+             "hoặc ghi vào bàn giao vì sao không. Chỗ nào trái câu trả lời ở mục 4 thì theo câu trả lời; trái Nguyên lý "
+             "thì theo Nguyên lý. Dòng này mô tả Javis cũ, không phải thiết kế mới: tên hàm, tên tệp ở đó chỉ để tham khảo.")
+DAU_BANG_6 = ("| Mã | Cỡ | Tính năng | Nó làm gì, giới hạn và mặc định thật | Trạng thái | Nơi trong code |\n"
+              "|---|---|---|---|---|---|")
+KHONG_MA = "Không có mã: đây là nền cho các lát sau, hoặc thứ Javis cũ chưa có."
+
+
+def muc_6(goc: Path, lat: str, than_cu: str = "") -> str | None:
+    """Mục 6 với dòng của từng mã LỚN, NHỎ của lát chép nguyên văn từ `goc\\tinh-nang`. Lát không có mã: None.
+
+    Phiếu đã có bảng thì giữ chữ ngoài bảng và thứ tự dòng, thay từng dòng bằng nguyên văn, bỏ mã thừa,
+    thêm mã thiếu vào cuối bảng. Chưa có bảng thì dựng mới.
+    """
+    can = [m for m, _, _ in gac.ma_cua_lat(goc, lat)]
+    if not can:
+        return None
+    dm = gac.dong_danh_muc(goc)
+    thieu = [m for m in can if m not in dm]
+    if thieu:
+        raise KeyError(f"goc/tinh-nang không có dòng của mã {', '.join(thieu)}")
+    ra, da, cuoi = [], [], None
+    for dong in than_cu.strip("\n").split("\n"):
+        m = gac._DONG_MA.match(dong)
+        if not m:
+            ra.append(dong)
+        elif m.group(1) in can and m.group(1) not in da:
+            ra.append(dm[m.group(1)])
+            da.append(m.group(1))
+            cuoi = len(ra)
+    if cuoi is None:
+        return DAU_MUC_6 + "\n\n" + DAU_BANG_6 + "\n" + "\n".join(dm[m] for m in can)
+    ra[cuoi:cuoi] = [dm[m] for m in can if m not in da]
+    return "\n".join(ra)
+
+
 def _thay_than(van: str, so: int, than: str) -> str:
     dau = list(gac._DAU_MUC.finditer(van))
     for i, m in enumerate(dau):
@@ -106,15 +142,11 @@ def _ten_tep(lat: str, ten: str) -> str:
 
 
 def _phieu_moi(goc: Path, lat: str, o: list[str]) -> str:
-    ma = gac.ma_cua_lat(goc, lat)
-    bang = ("| Mã | Cỡ | Tính năng | Nó làm gì, giới hạn và mặc định thật | Trạng thái | Nơi trong code |\n"
-            "|---|---|---|---|---|---|\n"
-            + "\n".join(f"| {m} | {co} | {ten} | (điều phối chép dòng danh mục) |  |  |" for m, co, ten in ma))
     bai = "\n".join(f"- {b}: (điều phối viết)" for b in re.findall(r"T\d+\.\d+", o[6])) or "- (điều phối viết)"
     than = {
         1: "(Điều phối viết.)", 2: "- (Điều phối viết.)", 3: "1. (Điều phối viết.)",
         4: muc_4(goc, gac.cau_cua_dong(o)), 5: muc_5(goc, gac.nguyen_ly_cua_dong(o)),
-        6: bang if ma else "Không có mã: đây là nền cho các lát sau, hoặc thứ Javis cũ chưa có.",
+        6: muc_6(goc, lat) or KHONG_MA,
         7: "**Được đụng**\n- (điều phối viết)\n\n**Được đọc**\n- (điều phối viết)\n\nCần tệp khác thì dừng và ghi vào bàn giao.",
         8: f"{bai}\n- Mọi bài nhanh của các lát trước vẫn xanh.\n\nLệnh: `uv run dung\\kiem.py lat {lat}`. Viết bài trước, "
            "cho thấy nó đỏ, rồi mới viết code. Không sửa bài cho dễ. Mỗi bài mang nhãn mã bài, lát, mã tính năng, câu.",
@@ -145,6 +177,9 @@ def sinh(kho: Path, lat: str) -> tuple[str, list[str]]:
         nguyen_ly = re.findall(r"^\*\*([PCF]\d+(?:\.\d+)?)\*\*$", muc.get(5, ("", ""))[1], re.M)
         van = _thay_than(van, 4, muc_4(goc, sorted(set(da_trich) | set(gac.cau_cua_dong(o)))))
         van = _thay_than(van, 5, muc_5(goc, nguyen_ly or gac.nguyen_ly_cua_dong(o)))
+        m6 = muc_6(goc, lat, muc.get(6, ("", ""))[1])
+        if m6 is not None:
+            van = _thay_than(van, 6, m6)
     return van, gac.kiem_van_phieu(van, lat, thu_muc, goc)
 
 

@@ -3,7 +3,7 @@
 import json
 import subprocess
 import sys
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 
 import pytest
 
@@ -139,9 +139,9 @@ def test_cai_dat_moc_va_chi_dan_ngan_cua_du_an():
     for su_kien in ("PostToolUse", "PreToolUse", "PreCompact"):
         (nhom,) = cd["hooks"][su_kien]
         (moc,) = nhom["hooks"]
-        # Kho code nằm cố định ở D:\\Zero (goc-ky-thuat mục 2); bản chép ở chỗ khác vẫn trỏ về đó.
+        # Thử sống 1.2b: bản 2.1.346 thay ${CLAUDE_PROJECT_DIR} trong args, bản chép của kho dùng móc của chính nó.
         assert moc["type"] == "command" and moc["command"] == "python.exe" and MOC.is_file()
-        assert PureWindowsPath(moc["args"][-2]) == PureWindowsPath("D:/Zero/dung/muc_day.py")
+        assert moc["args"][-2] == "${CLAUDE_PROJECT_DIR}\\dung\\muc_day.py"
         assert moc["args"][:2] == ["-I", "-S"] and moc["timeout"] <= 10
         lenh[su_kien] = (moc["args"][-1], moc.get("onFailure"), nhom.get("matcher"))
     assert lenh == {"PostToolUse": ("dem", None, "*"), "PreToolUse": ("khoa", "block", "*"),
@@ -150,3 +150,44 @@ def test_cai_dat_moc_va_chi_dan_ngan_cua_du_an():
     assert len(chi_dan.splitlines()) < 60 and "\u2014" not in chi_dan
     for chu in ("một phiếu", "phieu", "goc-ky-thuat.md", "kiem.py ghi", "kiem.py lat", "60%", "70%", "ban-giao"):
         assert chu in chi_dan, chu
+
+
+# ---------- 1.2b: điều thấy khi thử với Claude Code thật ----------
+
+
+@bai("T1.13", **N13)
+def test_khoa_cho_dong_cua_chinh_loi_goi_roi_moi_do(phien):
+    """Lúc móc PreToolUse chạy, dòng usage của chính lượt đó có thể chưa kịp vào tệp ghi phiên (ca day-70)."""
+    import threading
+    import time
+
+    phien.day(50)
+    tin = {**phien.tin("Bash", command="dir"), "tool_use_id": "toolu_cho_1"}
+    bat = time.perf_counter()
+    assert muc_day.xu_ly("khoa", tin, {**phien.env, "ZERO_CHO_GHI": "0.2"})[0] == 0  # dòng không tới: theo dòng cuối
+    assert 0.15 < time.perf_counter() - bat < 2
+    bat = time.perf_counter()  # lời gọi của agent con nằm ở tệp ghi khác: không chờ
+    assert muc_day.xu_ly("khoa", {**tin, "agent_id": "agent-con"}, {**phien.env, "ZERO_CHO_GHI": "3"})[0] == 0
+    assert time.perf_counter() - bat < 1
+
+    def ghi_cham():
+        time.sleep(0.2)
+        u = {"input_tokens": 680, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}
+        with open(phien.tep, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "usage": u, "content": [
+                {"type": "tool_use", "id": "toolu_cho_1", "name": "Bash", "input": {}}]}}) + "\n")
+
+    luong = threading.Thread(target=ghi_cham)
+    luong.start()
+    ma, _, loi = muc_day.xu_ly("khoa", tin, {**phien.env, "ZERO_CHO_GHI": "3"})
+    luong.join()
+    assert ma == 2 and "70%" in loi
+    bat = time.perf_counter()
+    assert phien.goi("khoa")[0] == 2 and time.perf_counter() - bat < 0.15  # tin không có mã lời gọi: không chờ
+
+
+@bai("T1.13", **N13)
+def test_day_70_ghi_duoc_ban_giao_cua_phien_noi(phien):
+    phien.day(67)
+    assert phien.goi("khoa", "Write", file_path=str(KHO / "phieu" / "ban-giao-1-2b.md"))[0] == 0
+    assert phien.goi("khoa", "Write", file_path=str(KHO / "phieu" / "ban-giao-1-2bc.md"))[0] == 2
