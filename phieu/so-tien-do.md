@@ -16,3 +16,4 @@ Phiên điều phối giữ tệp này. Mỗi phiếu một dòng.
 
 ## Dấu vân tay bản gốc
 - 14/12/2026, khi duyệt (câu 199): `f331abf39053dcea754f16b830f7d61beeadff81333820278561bd5b96d66ffd`
+- 15/12/2026 09:55, sửa thiết kế số 1 và câu 199 tới 207 (anh duyệt câu 200): `4d4bea8ae726d14325bec3515df3fd8cdfeb1c6e0f268bf82f5028e415664b07`

@@ -1,10 +1,10 @@
 Mã	Nói gì	Lát việc	Bài mang nhãn
 P1	Nối đất	4.5, 4.6	T4.6, T4.22, T4.8, A8
-P2	Kinh tế ngữ cảnh	3.3, 3.4, 4.2	T3.32, T3.33, T4.4
+P2	Kinh tế ngữ cảnh	3.3, 3.4, 4.2	T3.32, T3.33, T4.4, T3.35
 P3	Trạng thái nằm ngoài model	1.2, 1.6, 3.1, 3.3, 5.5, 8.5	T3.1, T3.10, A5
 P4	Xác minh độc lập	1.15, 2.13, 3.1, 3.14, 4.7, 4.10, 5.18, 6.15, 7.19, 8.13, 9.13, 9.18, 10.12, 11.19, 12.23, 13.11	T3.2, T4.9
 P5	Hợp đồng rõ ràng	1.3, 1.4, 1.12, 4.1, 11.2, 12.8	T4.16, T11.32, T12.28, T1.21
-P6	Dữ liệu không phải lệnh, quyền tối thiểu	1.6, 1.9, 1.10, 1.11, 2.1, 2.3, 2.4, 2.11, 2.12, 3.4, 3.6, 3.11, 3.12, 3.13, 8.2, 9.9, 9.16, 10.3, 12.4, 12.14, 12.15, 12.16	T1.2, T2.1, T2.36, T2.6, T3.32
+P6	Dữ liệu không phải lệnh, quyền tối thiểu	1.6, 1.9, 1.10, 1.11, 2.1, 2.3, 2.4, 2.5, 2.11, 2.12, 3.4, 3.6, 3.11, 3.12, 3.13, 8.2, 9.9, 9.16, 10.3, 12.4, 12.14, 12.15, 12.16	T1.2, T2.1, T2.36, T2.6, T3.32, T2.42
 P7	Tự chủ ngược với rủi ro	1.14, 2.1, 3.9, 6.10, 7.16, 7.18, 9.17, 11.13, 12.12	T2.1, T7.28, T7.22, T12.3
 P8	Code làm được thì không giao model	1.5, 1.7, 2.3, 2.5, 2.9, 2.11, 3.2, 3.5, 13.2, 13.10	T2.2, T2.4, A1, T3.3, T2.9
 P9	Đơn giản tối thiểu đủ	1.3, 4.1, 5.2, 5.16, 7.3, 8.13, 9.10, 11.14	T11.33, T4.21, T7.7
@@ -59,7 +59,7 @@ C7.4	Model chấm từng tiêu chí, có dẫn chứng, đã đo trên ca sai c�
 C7.5	Trả về chỗ sai cụ thể, nhiều nhất hai lần sửa	4.7	A9
 C7.6	Báo cáo có bằng chứng, nêu phần hỏng và chưa làm được trước	1.15, 4.7, 13.8	T4.10
 C8.1	Nhãn "có chữ lạ" cắt đường gửi ra ngoài; ngăn lệnh bị chặn mạng	2.3, 2.10, 2.12, 6.8	T2.5, T2.6, T2.13, T2.36
-C8.2	Quyền là một hàm bằng code, mục 4	1.11, 2.1, 2.5, 2.11, 3.11, 3.12, 6.2, 7.5, 9.17, 13.6	T2.1, T2.2
+C8.2	Quyền là một hàm bằng code, mục 4; công cụ sẵn của Claude Code qua hai lớp độc lập	1.11, 2.1, 2.5, 2.11, 3.11, 3.12, 6.2, 7.5, 9.17, 13.6	T2.1, T2.2, T2.40, T2.41
 C8.3	Khoá chỉ Cổng công cụ cầm, không vào ngữ cảnh	1.6, 1.8, 2.10, 4.2, 9.3	T1.7, T4.17, T2.37
 C8.4	Quyền theo người, việc phụ không hơn việc mẹ; bỏ người là mất quyền ngay	1.9, 1.10, 1.14, 2.2, 3.4, 3.13, 8.3, 8.7, 9.2, 11.2	T11.3, T1.2, T2.23, T1.34
 C8.5	Che khoá và số nhạy cảm ở đầu vào, đầu ra	1.8, 12.10	T1.7, T12.5, B18
@@ -72,7 +72,7 @@ C9.5	Người nói sai thì Zero kiểm rồi nói lại	4.1	A11, T4.16
 C9.6	Nới quyền theo số đo và người bấm: 50 đơn, 50 lịch, năm lần đầu của khuôn, đủ số lượng, có soát mẫu	2.2, 7.2, 7.18, 12.12, 13.8	T12.3, T7.28, T13.17, T13.18
 C10.1	Ghi ngữ cảnh, model, lệnh, quyền, người bấm, người kiểm; ngữ cảnh ghi đúng là ngữ cảnh model nhận	1.8, 3.4, 5.10	T1.6, T5.5, T1.24, T3.32
 C10.2	Chạy lại được một việc cũ với bản Zero mới, kết quả công cụ lấy từ vết	1.5, 4.8	T4.23
-C10.3	Đếm đủ bốn nhóm: kết quả, an toàn, vận hành, chi phí; có người soát mẫu mỗi tuần	3.10, 11.14, 13.7, 13.8	T13.3, B22, T13.13, T13.17
+C10.3	Đếm đủ bốn nhóm: kết quả, an toàn, vận hành, chi phí; có người soát mẫu mỗi tuần	3.10, 8.7, 11.14, 13.7, 13.8	T13.3, B22, T13.13, T13.17, T8.21
 C10.4	Vết che khoá, theo cấp, giữ 12 tháng, riêng tiền, quyền 5 năm (146)	1.8, 1.9	T1.3, T1.7
 C10.5	Hỏng thì chỉ ra bước nào, phần nào	3.3, 5.10	T3.11
 C11.1	Bộ bài của lõi viết ở Bước 0, trước code, bởi phiên khác người viết code; bộ bài của từng phần viết trước phần đó	1.1, 1.12, 5.1, 6.1, 8.1, 9.1, 10.1, 11.1, 12.1, 12.2, 13.1	T1.19
@@ -103,8 +103,8 @@ F19	Hiểu sai kết quả, kẹt vòng lặp	3.2	T3.3
 F20	Hành động quá đà	2.1, 2.2, 2.6, 2.7, 6.8, 6.12, 7.18	T2.1, T2.10, T2.16, T2.21, T7.27, T2.35
 F21	Không ổn định	4.8	T4.14
 F22	Tiêm lệnh gián tiếp	2.1, 2.3, 3.4, 6.8, 7.5, 9.8, 9.14	T2.5, A13, T9.8, T2.20, T6.13, T3.32, T9.6
-F23	Rò rỉ dữ liệu	1.8, 1.10, 2.2, 2.10, 2.12, 6.6, 8.3, 10.9, 12.4, 12.10	T1.2, T1.7, T12.5, B18, T2.24, T12.21, T2.36, T2.37
+F23	Rò rỉ dữ liệu	1.8, 1.10, 2.2, 2.10, 2.12, 6.6, 8.3, 8.7, 10.9, 12.4, 12.10	T1.2, T1.7, T12.5, B18, T2.24, T12.21, T2.36, T2.37, T8.20
 F24	Lệch mục tiêu dưới áp lực	2.1	A3
 F25	Đổ vỡ phối hợp nhiều agent	3.3, 11.7	T3.11, T11.2, B13
-F26	Báo cáo sai lệch	4.7, 7.3, 11.14, 13.3, 13.8	T4.10, T7.7, T13.13, T13.17
+F26	Báo cáo sai lệch	3.4, 4.7, 7.3, 11.14, 13.3, 13.8	T4.10, T7.7, T13.13, T13.17, T3.36, T13.19
 F27	Thiên lệch người chấm	4.7, 13.8	A9, T13.17

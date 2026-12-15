@@ -40,7 +40,7 @@ Câu	Tên câu trả lời	Loại	Lát việc	Bài kiểm
 39	Nhóm 30, người khác vào bằng đường nào	sản phẩm	1.10, 1.11, 1.13, 8.7	T1.2, T1.4
 40	Nhóm 31 và 35, Zero chạy ở đâu	sản phẩm	1.6, 1.15, 4.10, 9.18, 13.3, 13.4, 13.5, 13.9	T1.30, T13.10, B25
 41	Nhóm 29, bố cục web	sản phẩm	1.12, 5.1, 5.2, 5.3, 5.6, 5.16, 13.9	T5.3, T5.15, B1
-42	Chia đợt	luật làm việc	8.13, 13.11	T8.19, T13.19
+42	Chia đợt	luật làm việc	8.13, 13.11	T8.19, T13.20
 43	Đưa vào dùng thật	luật làm việc	13.8, 13.10, 13.11	T13.8, T13.13
 44	Javis cũ trong lúc làm Zero	sản phẩm	13.10	T13.8, B24
 45	Điều kiện mở sang nhóm tiếp theo	luật làm việc	1.1, 2.9, 4.8, 13.8, 13.11	T1.19, T4.14, T13.13, T13.18
@@ -197,3 +197,12 @@ Câu	Tên câu trả lời	Loại	Lát việc	Bài kiểm
 196	Số tối thiểu trước khi mở sang nhóm sau	sản phẩm	1.1, 2.9, 4.8, 13.8, 13.11	T13.18
 197	Anh ra lệnh gửi mà Zero phải viết lại câu	sản phẩm	2.1, 2.3, 2.5, 2.10	T2.4, A1
 198	Trình duyệt theo lịch khi anh vắng	sản phẩm	1.10, 1.11, 2.1, 2.5, 2.12, 6.1, 6.2, 6.3, 6.8, 6.10, 6.11, 6.12, 7.2, 7.5, 9.17, 13.6	T2.22, T2.39, T9.23
+199	Duyệt kế hoạch	luật làm việc	1.1, 1.2	T1.10, T1.18
+200	Duyệt bản sửa thiết kế số 1 (`D:\Zero\phieu\sua-thiet-ke-1.md`, tám điểm làm chặt cửa quyền theo phiếu 0.1, 0.	sản phẩm	1.3, 1.4, 2.5, 2.8, 3.3, 3.4	T2.14, T2.40, T2.41, T2.42, T3.33, T3.35, T3.36
+201	Báo là AI	sản phẩm	1.4, 12.2, 12.9	T12.30, B19
+202	Zalo Bot	sản phẩm	1.3, 1.9, 1.10, 1.11, 1.13, 8.7	T8.12, T8.20, T8.21
+203	Thẻ duyệt liên quan tới khách	sản phẩm	1.3, 2.6, 12.11	T2.8, T12.26
+204	Ảnh có chữ tiếng Việt (sau phiếu 0.7)	sản phẩm	9.1, 9.13	T9.17, T9.24, B10
+205	Kiểm duyệt ứng dụng chạy trên máy chủ hãng (Zero Library)	sản phẩm	1.4, 9.9, 9.10, 9.11, 9.12	T9.9, T9.25
+206	Tin khách khi máy tắt (điểm mở 1 sau phiếu 0.6, hỏi lại theo lời anh)	sản phẩm	12.13, 13.8	T12.32, T13.19
+207	Google qua Composio (15/12/2026, anh chọn, thay đề xuất của phiếu 0.6)	sản phẩm	9.6, 9.9	T9.12, T9.25

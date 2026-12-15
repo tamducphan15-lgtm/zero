@@ -1,11 +1,11 @@
 eb6ff6a6861fa267db2d0092554af5940838ccd76b131902e0cb4dbec6512c8d *./bai-theo-ma.tsv
-59c081f9054cd7976659a90d80eaa06b5c0322aeb3b8713cf93ff3972bb69dc7 *./danh-sach-lat.md
-c1bf2ffb48ce0072159cadae88756db27ee88e09eebdc99db314a91f93a9ad30 *./goc-ky-thuat.md
-53340604dd7df86f40c5b6231cd286ccdce94cf76364da8ae699509fc0bdeb40 *./ke-hoach-zero.md
+f131f71fdf1edb10bd82e1724ee6cca53ce421ed07b449ea8cbd6f53b2a8ee5c *./danh-sach-lat.md
+23d55399673821c9090e43ac898f617e6c193b1936e0f83ace452dd3bcc86503 *./goc-ky-thuat.md
+d1f035b0baa2772f7893cab7103407aeda01dc8e4e221697293864fd4c1d144f *./ke-hoach-zero.md
 f7b337f325f0a53101a200330604c37a921d4a4f8a7e529ff2ad38565ca60ea5 *./nguyen-ly-ban-goc.md
-9398d4af52529e44cfa9bc5c5679fa3039c1a93a791ed9de6c45efb3dbcd43d3 *./phong-van.md
-04459842918fbf9e4df79c3f5c661412cac72c237af5dd78d5e0acec6a8f47cf *./phu-cau-tra-loi.tsv
-a0acd4cb56b1479726e620f94bc24f73f69eda0f040bcf9a7a4c9201335bedab *./phu-nguyen-ly.tsv
+2804b4f5f30849d3ac845485c730e3c9ff48d9e79d01834e6e9e7ec843a75148 *./phong-van.md
+940fcd2153d5eee5ba0399d6489cbc37b619aa2fdebae2751e808494328df790 *./phu-cau-tra-loi.tsv
+b18671c9044480e113ca49dc01ef0cc908ab68e4a54e94c5884f85f4037fbb2d *./phu-nguyen-ly.tsv
 596144eff7beee90abf1fd2129457c7b08cd38325fbcbe6ccf0e9413d1f7fe07 *./phu-tinh-nang-nho.tsv
 fe46d9de7f60cea6ac5e06e43d02754afa6a5c77f3db62de4aeddddd0246a45d *./phu-tinh-nang.tsv
 fdc34ca10312a2b4dfcc3cb3b61168ca7da235aef5535dbe5485d52d9c218a42 *./ra-code/0-tong-hop.md
@@ -17,5 +17,5 @@ ecb8b9f11b72346b6523a039bbda0e5b852e0f7d9dde1dcd383073c846223a48 *./ra-code/5-ke
 b98febaf634b3f230e0548c1857f67409c6384f82c4a323cc560a186a08576c9 *./ra-code/6-nguoi-dung-an-toan.md
 43246ece7026e8c876e04e12f434057cdf950d10438149e24e45f4efd5b0c3cb *./ra-code/7-khach-hang.md
 ce4289c58f1b20c4b66fa0e992b7ebfbb2da8a3f99c45d745f6f581eaa63ce9a *./ra-code/8-nen-model.md
-dc9901e4a60a44e39a5d3f4d0c4d078bfef044a2174caf524bb92f15958f56d4 *./thiet-ke-zero.md
+7822a9e2140ff64a80ea1e5b8da82c76e06543313dd99cb71a6c7d6bd8cf9d6b *./thiet-ke-zero.md
 155eb8e38a8b7afcfde23890dc5aa42dc77ae0954e6a147fa18a162afb1c33a5 *./tinh-nang-javis-cu.md

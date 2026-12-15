@@ -77,7 +77,7 @@ D. Xếp thứ tự làm: bản đầu gồm gì, sau gồm gì.
 ### Bước 4: câu hỏi sinh ra khi rà code
 49. **[Đã sửa hoặc làm rõ ở câu 126, 140, 141] Tiền và xoá hẳn khi lệnh đã rõ** (14/12): vẫn có một thẻ xác nhận, hiện đúng số tiền, người nhận hoặc thứ sẽ mất, bấm một lần.
 50. **Ai mời người và đặt cấp** (14/12): chỉ anh. Quản lý muốn thêm người thì xin, anh bấm một nút trên Telegram.
-51. **Thẻ duyệt bị bỏ quên** (14/12): nhắc một lần sau 4 giờ, sau 24 giờ thì huỷ và báo rõ là chưa làm. Không bao giờ tự làm.
+51. [Đã sửa hoặc làm rõ ở câu 203] **Thẻ duyệt bị bỏ quên** (14/12): nhắc một lần sau 4 giờ, sau 24 giờ thì huỷ và báo rõ là chưa làm. Không bao giờ tự làm.
 52. **Nhớ cho ai** (14/12): mặc định nhớ riêng người đó. Thấy là việc chung (giá mới, quy trình) thì hỏi "Nhớ cho cả nhóm?", bấm mới thành chung.
 53. **[Đã sửa hoặc làm rõ ở câu 143 (với Nhi, Cường)] Claude hết lượt giữa việc** (14/12): việc nhẹ (hỏi đáp, tra cứu) chuyển sang dự phòng và ghi rõ đang dùng loại nào. Việc nặng (code, số liệu, gửi ra ngoài) lưu chỗ dở, chờ Claude rồi làm tiếp.
 54. **Đơn và lịch của khách, tuần đầu** (14/12): Zero lên đơn nháp, nhân viên bấm xác nhận. Đúng liên tiếp 50 đơn thì anh bấm cho tự chốt.
@@ -103,7 +103,7 @@ D. Xếp thứ tự làm: bản đầu gồm gì, sau gồm gì.
 74. **Link chia sẻ** (14/12): hạn 30 ngày, đổi được lúc tạo, có trang xem mọi link và thu hồi.
 75. [Đã sửa hoặc làm rõ ở câu 193, 198] **Ứng dụng trên máy** (14/12, chọn cả 4): Excel, Word, PowerPoint; phần mềm kế toán, thuế (chỉ nhập và xuất, không tự nộp hay thanh toán); Zalo trên máy; và khả năng chung, app mới thì xin phép anh từng cái.
 76. **Đăng nhập web đã lưu** (14/12): anh và Quản lý. Mỗi đăng nhập gắn một bộ não, mặc định Chỉ đọc.
-77. **Nguồn kỹ năng, công cụ** (14/12, anh tự viết): "Kho riêng, chính là những cái đặt là Zero Library. Gồm cả skills/plugin github, app tools mcp, tất cả đều đã qua kiểm duyệt tuân thủ của Zero."
+77. [Đã sửa hoặc làm rõ ở câu 205] **Nguồn kỹ năng, công cụ** (14/12, anh tự viết): "Kho riêng, chính là những cái đặt là Zero Library. Gồm cả skills/plugin github, app tools mcp, tất cả đều đã qua kiểm duyệt tuân thủ của Zero."
 78. **Phiên Claude Code trên máy** (14/12): anh bảo đưa sang thì mới đưa; Zero nhận kế hoạch, đang tới đâu và làm tiếp.
 79. **[Đã sửa hoặc làm rõ ở câu 135] Món nhỏ 1** (14/12): giữ gợi ý tin kế tiếp, thả cảm xúc, âm thanh giao diện. Bỏ huy hiệu và lời chúc. Anh viết thêm: "Sơ đồ tri thức dạng Obsidian như Javis cũ, hiệu ứng galaxy tương lai đẹp".
 80. **[Đã sửa hoặc làm rõ ở câu 128] Món nhỏ 2** (14/12): giữ cả 4: ghi chú theo ngày; xuất nhập chuyên gia, Team, bộ não; bộ não từ thư mục có sẵn; xem bộ não lớn lên theo thời gian. Bỏ (em xin, anh không giữ lại): lời mời sao GitHub, nút gỡ dấu ảnh AI, javis-cli, @bot inline.
@@ -124,11 +124,11 @@ Không hỏi lại vì câu trước đã trả lời: hồ sơ người không 
 ### Sau lượt kiểm độc lập kế hoạch (14/12, 16:15)
 91. **[Đã sửa hoặc làm rõ ở câu 143] Nguồn Claude của chị Nhi, anh Cường** (sửa câu 15, sau khi em báo điều khoản của hãng): mỗi người tự đăng nhập bản Claude Code gốc trong ngăn riêng, Zero không cầm mã, chỉ chạy việc của chính họ. Anh đã được báo vẫn còn rủi ro bị khoá tài khoản.
 92. **Việc nền của anh** : gói của anh, giữ ít lượt, có nút chuyển sang API ngay. Anh nhận phần rủi ro còn lại.
-93. **Người trong bộ não nhắn qua Zalo** : có ở bản đầu, qua Zalo Bot chính thức, xếp cấp như Telegram. (Mã 22.26, 23.10 giữ lại.)
+93. [Đã sửa hoặc làm rõ ở câu 202] **Người trong bộ não nhắn qua Zalo** : có ở bản đầu, qua Zalo Bot chính thức, xếp cấp như Telegram. (Mã 22.26, 23.10 giữ lại.)
 94. **Thành viên, Chỉ hỏi xem số liệu ứng dụng** : mặc định chỉ Quản lý; Quản lý tích thêm cấp nào được xem từng ứng dụng. Email, lịch cá nhân chỉ chủ tài khoản.
 95. [Đã sửa hoặc làm rõ ở câu 193] **Việc trên máy theo lịch khi anh ở ngoài** : không cần thẻ mỗi lần, đã duyệt lúc tạo. Lệch khuôn hoặc gặp việc khó rút lại thì dừng hỏi.
 96. **[Đã sửa hoặc làm rõ ở câu 136] Grok, Gemini** (sửa câu 47): bỏ gói, dùng qua OpenRouter.
-97. **Vẽ ảnh** (anh tự viết): "Vẽ qua mcp ứng dụng chuyên sâu. Cũng có thể dùng các repo github cài cho zero skills chuyên môn". Không mang đường vẽ bằng gói ChatGPT của Javis cũ sang.
+97. [Đã sửa hoặc làm rõ ở câu 204] **Vẽ ảnh** (anh tự viết): "Vẽ qua mcp ứng dụng chuyên sâu. Cũng có thể dùng các repo github cài cho zero skills chuyên môn". Không mang đường vẽ bằng gói ChatGPT của Javis cũ sang.
 98. **Claude ra bản mới** : giữ bản cũ, Zero báo, anh đồng ý thì chạy bộ bài kiểm, đạt thì anh bấm đổi.
 99. **Chép bộ não lên GitHub** : bỏ.
 100. **Impeccable cho thiết kế Zero** (14/12, 17:24, lời anh): "Bên cạnh đó, cài https://github.com/pbakaus/impeccable Clone cài github này cho claude code Để áp dụng cho việc thiết kế zero"
@@ -211,7 +211,7 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 156. Y005 tin cần quyết có đủ số liệu, phương án A, B, C, nói nên chọn cái nào: GIỮ, mỗi phương án một nút bấm, cả Telegram và web.
 157. Y098 nút dừng khẩn đang bật: tin do anh hoặc nhân viên trực tự gõ cho khách vẫn đi, có ghi vết. Nút chỉ dừng AI. (Sửa bài T2.12.)
 158. Y076 số người quan tâm Zalo OA: CẦN, cho mọi OA đã nối, chỉ đọc.
-159. Y093 Zalo Bot nội bộ dùng trong nhóm anh cho phép, mỗi người theo cấp, lưu cài đặt không làm mất danh sách nhóm. (Sửa câu 93: không chỉ nhắn riêng.)
+159. [Đã sửa hoặc làm rõ ở câu 202] Y093 Zalo Bot nội bộ dùng trong nhóm anh cho phép, mỗi người theo cấp, lưu cài đặt không làm mất danh sách nhóm. (Sửa câu 93: không chỉ nhắn riêng.)
 160. Y122 không để mã nội bộ lọt ra màn hình, tin nhắn: GIỮ, máy tự quét trong bài kiểm nhanh; mã chỉ ở trang chi tiết dành cho người làm phần mềm.
 161. Y123 hỏi cách dùng: Zero chỉ đúng theo cài đặt đang chạy và cấp người hỏi, kèm nút mở đúng trang; sổ tay ngắn cho từng cấp.
 162. Y124 đo người thật tự làm mười việc chính: BỎ.
@@ -244,7 +244,7 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 185. Trong một cuộc chat với chuyên gia đổi được model cho đúng cuộc đó, trong các tài khoản admin đã cho bộ não; cuộc mới lại theo bộ não. (Làm rõ câu 178.)
 
 ### Bảy chỗ vướng Nguyên lý, hỏi từng câu, đều theo Nguyên lý (14/12, 20:45; chi tiết ở `kiem-nguyen-ly-cuoi.md` mục B)
-186. Nói với khách là AI: một dòng ở tin đầu tiên ("Em là trợ lý AI của ..., có nhân viên hỗ trợ khi cần"), sau đó nói tự nhiên, không nhắc lại. Cần người rành luật xác nhận điều luật.
+186. [Đã sửa hoặc làm rõ ở câu 201] Nói với khách là AI: một dòng ở tin đầu tiên ("Em là trợ lý AI của ..., có nhân viên hỗ trợ khi cần"), sau đó nói tự nhiên, không nhắc lại. Cần người rành luật xác nhận điều luật.
 187. Việc theo lịch, lặp, theo sự kiện: năm lần đầu hiện thẻ bấm một cái; đủ năm lần liền không sửa gì thì Zero hỏi có cho tự chạy. Việc chỉ đọc và báo trên web thì tự chạy ngay.
 188. Nội dung trong việc theo lịch: mẫu cố định có ô trống thì tự gửi; nội dung model viết mới thì hiện đủ để bấm, gom một lô bấm một lần.
 189. Việc theo lịch có tiền: ba lần đầu bấm; sau đó mỗi lần dưới 500.000 đồng (đổi được) tự chạy, từ mức đó bấm một nút, từ 5 triệu gõ mã; khuôn ba tháng duyệt lại.
@@ -259,3 +259,13 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 197. Anh ra lệnh gửi mà Zero phải viết lại câu: chỉ đổi cách nói (chào, xưng hô, dấu câu) thì gửi luôn; thêm bất kỳ ý, số, giờ, lời hứa nào người nói không nói thì cho xem trước. (Làm rõ câu 8.)
 198. Trình duyệt theo lịch khi anh vắng: được, chỉ xem và tải, bằng trình duyệt riêng của Zero, không phải Chrome của anh; nút gửi, mua, xoá, nộp vẫn hiện thẻ. (Làm rõ câu 193.)
 199. **Duyệt kế hoạch** (14/12/2026, 21:50, lời anh): "Duyệt kế hoạch, tạo D:\Zero và mở Bước 0"
+
+### Sau Bước 0, phiếu 0.1 và 0.6 (15/12/2026, 08:40)
+200. Duyệt bản sửa thiết kế số 1 (`D:\Zero\phieu\sua-thiet-ke-1.md`, tám điểm làm chặt cửa quyền theo phiếu 0.1, 0.1b).
+201. Báo là AI: ngoài tin đầu, nhắc lại một câu ngắn khi khách quay lại sau hơn 24 giờ và khi bot nhận lại cuộc chat từ nhân viên, ở mọi kênh. (Sửa câu 186.)
+202. Zalo Bot: một bot chung cho mọi bộ não; bot biết người hoặc nhóm thuộc bộ não nào theo danh sách anh cấp, bộ não vẫn kín, ai ở nhiều bộ não thì chọn bằng một lệnh ngắn. Anh đã được báo giới hạn bản miễn phí (50 người, 3 nhóm, 3.000 tin mỗi tháng, nhóm còn thử nghiệm, không có nút bấm). (Sửa câu 93, 159.)
+203. Thẻ duyệt liên quan tới khách: nhắc sau 15 phút, hết hạn sau 2 giờ; quá hạn thì báo Quản lý và xin lỗi khách, hẹn người liên hệ. Thẻ khác giữ câu 51. (Làm rõ câu 51.)
+204. Ảnh có chữ tiếng Việt (sau phiếu 0.7): cả hai cách, Zero tự chọn theo việc. Chữ ngắn trong ảnh thì thử vẽ, đọc lại thấy sai thì tự chuyển sang vẽ nền không chữ rồi đặt chữ bằng phông thật. (Làm rõ câu 97.)
+205. Kiểm duyệt ứng dụng chạy trên máy chủ hãng (Zero Library): phiếu kiểm riêng: điều khoản, dữ liệu đi đâu, đã tắt huấn luyện chưa, ghim mô tả công cụ (đổi là báo), mức Chỉ đọc ban đầu; anh bấm duyệt từng ứng dụng. (Làm rõ câu 77.)
+206. Tin khách khi máy tắt (điểm mở 1 sau phiếu 0.6, hỏi lại theo lời anh): chấp nhận mất khi máy tắt; giữ máy luôn bật, tin mất thì khách nhắn lại. Không làm hộp nhận ngoài máy.
+207. Google qua Composio (15/12/2026, anh chọn, thay đề xuất của phiếu 0.6): Gmail, Drive, Lịch, Sheets nối qua Composio. Lúc nối chỉ xin đúng quyền việc cần, không xin quyền xoá hẳn thư; xoá vẫn qua Cửa quyền và phải gõ mã. Composio giữ mã đăng nhập Google: thêm một dòng ở bảng rủi ro và ở phiếu kiểm ứng dụng chạy trên máy chủ hãng (câu 205).

@@ -7,6 +7,8 @@ updated: 2026-12-14
 
 Bước 0, trước mọi dòng code sản phẩm. Một phiên mới, chỉ làm phiếu này. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
 
+**Đổi ngày 15/12/2026**: trích thêm câu 202.
+
 ## 1. Mục tiêu
 
 Biết hãng nào phải xét duyệt, cần giấy gì, chờ bao lâu, để anh nộp sớm; và Zalo Bot làm được gì cho câu 93.
@@ -44,15 +46,17 @@ Một phần: anh tự nộp hồ sơ, tự tạo bot thử. Phiên con không n
 
 > 83. [Đã sửa hoặc làm rõ ở câu 193] **Việc trên máy khi anh ở ngoài** (14/12): được, mỗi việc bấm một thẻ Bắt đầu. Cửa sổ gõ dòng lệnh chỉ ở máy anh. Làm rõ câu 61.
 
-> 93. **Người trong bộ não nhắn qua Zalo** : có ở bản đầu, qua Zalo Bot chính thức, xếp cấp như Telegram. (Mã 22.26, 23.10 giữ lại.)
+> 93. [Đã sửa hoặc làm rõ ở câu 202] **Người trong bộ não nhắn qua Zalo** : có ở bản đầu, qua Zalo Bot chính thức, xếp cấp như Telegram. (Mã 22.26, 23.10 giữ lại.)
 
 > 120. **Vào từ xa và xác nhận**: CÓ 31.4 link tạm Cloudflare, 33.49 bắt gõ mã để xác nhận (việc nào: hỏi ở câu 125). BỎ 31.7 Tailscale.
 
-> 159. Y093 Zalo Bot nội bộ dùng trong nhóm anh cho phép, mỗi người theo cấp, lưu cài đặt không làm mất danh sách nhóm. (Sửa câu 93: không chỉ nhắn riêng.)
+> 159. [Đã sửa hoặc làm rõ ở câu 202] Y093 Zalo Bot nội bộ dùng trong nhóm anh cho phép, mỗi người theo cấp, lưu cài đặt không làm mất danh sách nhóm. (Sửa câu 93: không chỉ nhắn riêng.)
 
 > 193. Việc trên máy khi anh vắng: chỉ việc bằng tệp và lệnh trong ngăn riêng. Bấm, gõ trong phần mềm kế toán, Zalo thì xếp sẵn, đợi anh ngồi máy.
 
 > 198. Trình duyệt theo lịch khi anh vắng: được, chỉ xem và tải, bằng trình duyệt riêng của Zero, không phải Chrome của anh; nút gửi, mua, xoá, nộp vẫn hiện thẻ. (Làm rõ câu 193.)
+
+> 202. Zalo Bot: một bot chung cho mọi bộ não; bot biết người hoặc nhóm thuộc bộ não nào theo danh sách anh cấp, bộ não vẫn kín, ai ở nhiều bộ não thì chọn bằng một lệnh ngắn. Anh đã được báo giới hạn bản miễn phí (50 người, 3 nhóm, 3.000 tin mỗi tháng, nhóm còn thử nghiệm, không có nút bấm). (Sửa câu 93, 159.)
 
 ## 7. Đoạn Nguyên lý áp dụng
 

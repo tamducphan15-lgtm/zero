@@ -7,6 +7,8 @@ updated: 2026-12-14
 
 Bước 0, trước mọi dòng code sản phẩm. Một phiên mới, chỉ làm phiếu này. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
 
+**Đổi ngày 15/12/2026**: trích thêm câu 204, 205.
+
 ## 1. Mục tiêu
 
 Có bảng so sánh để anh chọn ứng dụng vẽ ảnh (câu 97). Phiên con không chọn hộ.
@@ -35,9 +37,13 @@ Sau khi có bảng: anh chọn ứng dụng, tự mở tài khoản, tự nạp 
 
 > 34. **Nhóm 11, 26, 27, 29** (14/12, chọn cả 4): việc của tôi, lịch hẹn, thói quen; gọi thoại với Zero; linh vật và văn phòng AI 3D; vẽ ảnh, làm Word, Excel, slide.
 
-> 77. **Nguồn kỹ năng, công cụ** (14/12, anh tự viết): "Kho riêng, chính là những cái đặt là Zero Library. Gồm cả skills/plugin github, app tools mcp, tất cả đều đã qua kiểm duyệt tuân thủ của Zero."
+> 77. [Đã sửa hoặc làm rõ ở câu 205] **Nguồn kỹ năng, công cụ** (14/12, anh tự viết): "Kho riêng, chính là những cái đặt là Zero Library. Gồm cả skills/plugin github, app tools mcp, tất cả đều đã qua kiểm duyệt tuân thủ của Zero."
 
-> 97. **Vẽ ảnh** (anh tự viết): "Vẽ qua mcp ứng dụng chuyên sâu. Cũng có thể dùng các repo github cài cho zero skills chuyên môn". Không mang đường vẽ bằng gói ChatGPT của Javis cũ sang.
+> 97. [Đã sửa hoặc làm rõ ở câu 204] **Vẽ ảnh** (anh tự viết): "Vẽ qua mcp ứng dụng chuyên sâu. Cũng có thể dùng các repo github cài cho zero skills chuyên môn". Không mang đường vẽ bằng gói ChatGPT của Javis cũ sang.
+
+> 204. Ảnh có chữ tiếng Việt (sau phiếu 0.7): cả hai cách, Zero tự chọn theo việc. Chữ ngắn trong ảnh thì thử vẽ, đọc lại thấy sai thì tự chuyển sang vẽ nền không chữ rồi đặt chữ bằng phông thật. (Làm rõ câu 97.)
+
+> 205. Kiểm duyệt ứng dụng chạy trên máy chủ hãng (Zero Library): phiếu kiểm riêng: điều khoản, dữ liệu đi đâu, đã tắt huấn luyện chưa, ghim mô tả công cụ (đổi là báo), mức Chỉ đọc ban đầu; anh bấm duyệt từng ứng dụng. (Làm rõ câu 77.)
 
 ## 7. Đoạn Nguyên lý áp dụng
 

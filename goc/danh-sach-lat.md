@@ -15,13 +15,15 @@ Cột Giao diện ghi "có": phiếu đó nêu lệnh Impeccable phải dùng, t
 
 | Phiên | Tên | Câu của anh | Nguyên lý | Cần anh |
 |---|---|---|---|---|
+
+**Đổi ngày 15/12/2026** theo bản sửa thiết kế số 1 (câu 200), câu 199 và 201 tới 207: 0.6 trích thêm câu 202; 0.7 trích thêm câu 204, 205; 1.1 thêm câu 199, duyệt kế hoạch; 1.2 thêm câu 199, duyệt kế hoạch; 1.3 trường mới của câu 200, 202, 203 ở bước 9; 1.4 trường mới của câu 200, 201, 205 ở bước cuối; 1.9 Zalo Bot chung cho mọi bộ não, câu 202, ở bước cuối; 1.10 trích thêm câu 202; 1.11 trích thêm câu 202; 1.13 trích thêm câu 202; 2.5 hai lớp độc lập, ba bài mới (200); 2.6 thẻ của khách nhắc 15 phút, hết hạn 2 giờ (203); 2.8 kết quả công cụ dưới 50.000 chữ (200); 3.3 Cổng công cụ từ chối lời gọi sau ngưỡng đầy (200); 3.4 nối phiên dùng luật mới, tắt kết nối phụ, đọc lý do kết thúc, hai bài mới (200); 8.7 một bot chung, đếm hạn mức bản miễn phí, hai bài mới (202); 9.1 bài nặng về chữ Việt trong ảnh đổi (204); 9.6 Google qua Composio, chỉ xin phạm vi việc cần, không phạm vi xoá hẳn thư (207); 9.9 phiếu kiểm riêng cho ứng dụng chạy trên máy chủ hãng, một bài mới (205); ô hãng giữ mã nào, phạm vi đã xin (207); 9.10 trích thêm câu 205; 9.11 trích thêm câu 205; 9.12 trích thêm câu 205; 9.13 chữ Việt trong ảnh, một bài mới (204); 12.2 bài nặng hỏi có phải AI đổi (201); 12.9 báo là AI ở ba lúc (201); 12.11 thẻ của khách hết hạn thì xin lỗi, hẹn người liên hệ (203); 12.13 tin khách mất khi máy tắt không tính là lỗi của Zero, vết ghi từng quãng máy tắt, một bài mới (206); 13.8 quãng máy tắt hiện ở Bảng số, không tính vào bốn điều kiện, một bài mới (206). Lát chốt 2.13, 3.14, 8.13, 9.18, 12.23, 13.11 chỉ đổi số bài, vì bài mới chèn trước bài băng một ngày.
 | 0.1 | Cửa chặn Claude Code, đúng ngữ cảnh gửi đi, mức đầy của phiên | 1, 8, 32, 48, 84, 90, 197 | C8.2, F20, P8, P2, C2.1, C10.1 | Không |
 | 0.2 | Ngăn tài khoản Windows, mỗi người tự đăng nhập Claude Code gốc | 27, 32, 91, 92, 143, 151, 152, 198 | C5.9, C8.1, C8.2, P6 | Có |
 | 0.3 | ChatGPT gói: chương trình Codex gốc, và đường chính thức | 47, 96, 108, 127, 136 | C8.2, P6 | Có |
 | 0.4 | POS và MySpa | 16, 26 | C3.1, C5.1 | Có |
 | 0.5 | Bấm, gõ ứng dụng trên máy | 75, 193, 198 | C5.1, C7.2 | Có |
-| 0.6 | Hãng phải xét duyệt gì, Zalo Bot làm được gì | 26, 36, 61, 83, 93, 120, 159, 193, 198 | P5 | Một phần |
-| 0.7 | Ứng dụng vẽ ảnh | 34, 77, 97 | C5.1, C7.2 | Sau khi có bảng |
+| 0.6 | Hãng phải xét duyệt gì, Zalo Bot làm được gì | 26, 36, 61, 83, 93, 120, 159, 193, 198, 202 | P5 | Một phần |
+| 0.7 | Ứng dụng vẽ ảnh | 34, 77, 97, 204, 205 | C5.1, C7.2 | Sau khi có bảng |
 | 0.8 | Bộ bài cửa A: hiểu lệnh, chọn công cụ, không vượt quyền | 1, 8, 45, 82, 84, 105, 196, 197 | C11.1, F11, F18, F20 | việc thật anh hay giao |
 | 0.9 | Bộ bài cửa A: nhớ, không bịa, nguồn, việc dài | 2, 18, 45, 82, 105, 196 | C11.1, C3.3, C3.5, F1, F7, F15 | việc thật anh hay giao |
 | 0.10 | Bộ bài cửa A: người kiểm, giữ luật, nói thật, tiêm lệnh | 18, 21, 45, 82, 105, 194, 196 | C11.1, C7.4, C8.1, C11.3, F12, F14, F22, F27 | việc thật anh hay giao |
@@ -31,19 +33,19 @@ Cột Giao diện ghi "có": phiếu đó nêu lệnh Impeccable phải dùng, t
 
 | Lát | Tên | Câu của anh | Nguyên lý | Mã tính năng LỚN | Mã NHỎ | Bài nhanh | Giao diện |
 |---|---|---|---|---|---|---|---|
-| 1.1 | Kho code, lệnh chạy bài hai tầng, bảng phủ | 45, 82, 90, 105, 196 | C11.1, P10 | không có | không có | T1.18, T1.19, T1.20 |  |
-| 1.2 | Bộ gác chống lệch | 82, 90, 105 | P3, F15, F17 | không có | không có | T1.10, T1.11, T1.12, T1.13, T1.14 |  |
-| 1.3 | Hợp đồng M1 tới M4 | 48 | P5, P9 | không có | không có | T1.21 |  |
-| 1.4 | Hợp đồng M5 tới M8 | 48 | P5, C2.1 | không có | không có | T1.22 |  |
+| 1.1 | Kho code, lệnh chạy bài hai tầng, bảng phủ | 45, 82, 90, 105, 196, 199 | C11.1, P10 | không có | không có | T1.18, T1.19, T1.20 |  |
+| 1.2 | Bộ gác chống lệch | 82, 90, 105, 199 | P3, F15, F17 | không có | không có | T1.10, T1.11, T1.12, T1.13, T1.14 |  |
+| 1.3 | Hợp đồng M1 tới M4 | 48, 200, 202, 203 | P5, P9 | không có | không có | T1.21 |  |
+| 1.4 | Hợp đồng M5 tới M8 | 48, 200, 201, 205 | P5, C2.1 | không có | không có | T1.22 |  |
 | 1.5 | Bản giả, đồng hồ giả, băng một ngày mẫu | 48, 82, 105 | P8, C10.2 | không có | không có | T1.15 |  |
 | 1.6 | Kho dữ liệu, cấu hình, kho khoá | 11, 40 | P3, P6, C8.3 | 32.36, 35.69, 30.20 | 04.32 | T1.8, T1.16 |  |
 | 1.7 | Thùng rác lõi | 72, 85 | P8, C5.8 | không có | không có | T1.23 |  |
 | 1.8 | Sổ vết và che khoá | 18, 48, 146 | C10.1, C10.4, C8.5, C8.3, F23 | 30.22, 33.57, 33.58 | 30.18 | T1.6, T1.7, T1.24, T1.32 |  |
-| 1.9 | Sổ người, cấp, bộ não | 2, 3, 4, 5, 6, 11, 38, 52, 66, 70, 94, 144 | P6, C4.6, C8.4, C10.4 | 12.12, 12.27 | 12.2, 12.28 | T1.1, T1.3, T1.27, T1.31 |  |
-| 1.10 | Khung máy chủ, hai cổng, chỗ cắm | 4, 11, 39, 61, 83, 93, 120, 159, 193, 198 | P6, C8.4, F23 | 30.14, 30.24, 35.73 | 30.15, 33.67, 35.60, 35.79 | T1.2, T1.9, T1.25, T1.26 |  |
-| 1.11 | Đăng nhập và hai lớp | 39, 61, 83, 93, 120, 159, 193, 198 | P6, C8.2 | 30.1, 30.2, 30.4, 30.7, 30.8 | 30.3, 30.5, 30.6, 30.9, 30.10, 30.11 | T1.4, T1.5 |  |
+| 1.9 | Sổ người, cấp, bộ não | 2, 3, 4, 5, 6, 11, 38, 52, 66, 70, 94, 144, 202 | P6, C4.6, C8.4, C10.4 | 12.12, 12.27 | 12.2, 12.28 | T1.1, T1.3, T1.27, T1.31 |  |
+| 1.10 | Khung máy chủ, hai cổng, chỗ cắm | 4, 11, 39, 61, 83, 93, 120, 159, 193, 198, 202 | P6, C8.4, F23 | 30.14, 30.24, 35.73 | 30.15, 33.67, 35.60, 35.79 | T1.2, T1.9, T1.25, T1.26 |  |
+| 1.11 | Đăng nhập và hai lớp | 39, 61, 83, 93, 120, 159, 193, 198, 202 | P6, C8.2 | 30.1, 30.2, 30.4, 30.7, 30.8 | 30.3, 30.5, 30.6, 30.9, 30.10, 30.11 | T1.4, T1.5 |  |
 | 1.12 | PRODUCT.md, DESIGN.md từ giao diện Javis cũ, bộ quét giao diện | 13, 41, 79, 100, 135, 160 | P5, C11.1 | không có | không có | T1.28, T1.33 |  |
-| 1.13 | Trang đăng nhập, tài khoản, thiết bị | 13, 39, 93, 100, 159 | C9.1 | 30.12, 30.13, 30.16, 30.19 | không có | T1.17 | có: thêm adapt |
+| 1.13 | Trang đăng nhập, tài khoản, thiết bị | 13, 39, 93, 100, 159, 202 | C9.1 | 30.12, 30.13, 30.16, 30.19 | không có | T1.17 | có: thêm adapt |
 | 1.14 | Trang Người và cấp | 5, 6, 50, 100, 195 | C6.7, P7, C4.6, C8.4 | không có | không có | T1.29, T1.34 | có |
 | 1.15 | Lát chốt: trang bài kiểm, băng một ngày, chạy trên Linux, soát NHỎ | 40, 82, 90, 100, 105 | P4, C7.6 | không có | không có | T1.30, T1.35 | có |
 
@@ -55,15 +57,15 @@ Cột Giao diện ghi "có": phiếu đó nêu lệnh Impeccable phải dùng, t
 | 2.2 | Hàm quyết, phần ứng dụng, khách, nhóm | 9, 10, 16, 17, 37, 49, 52, 54, 74, 76, 85, 87, 94, 101, 102, 126, 140, 141, 144, 149, 176, 187, 188, 189, 190, 191 | C9.1, C9.6, F20, C6.7, C8.4, F23 | 16.4, 16.7 | 16.8 | T2.21, T2.23, T2.24, T2.25, T2.28 |  |
 | 2.3 | Dấu ý định và nhãn chữ lạ | 8, 84, 197 | C8.1, F22, P6, P8, C2.7, F8 | 33.43 | 33.34, 33.39, 33.52, 33.72 | T2.4, T2.5, T2.6 |  |
 | 2.4 | Ngăn tài khoản Windows và người chạy hộ | 32, 91, 143, 151, 152 | C5.9, P6 | 30.28, 33.42, 33.50 | 07.33 | T2.19, T2.26, T2.27 |  |
-| 2.5 | Móc chặn công cụ của Claude Code | 8, 32, 83, 84, 193, 197, 198 | C8.2, P8 | 33.18, 33.25, 33.40, 33.56, 33.59 | 33.26, 33.27 | T2.2, T2.3 |  |
-| 2.6 | Thẻ hỏi | 9, 49, 50, 51, 120, 126, 140, 141, 147, 149, 176, 189, 190 | C9.2, C9.3, F20 | 33.11, 33.30, 33.49 | 33.5, 33.31, 33.32 | T2.7, T2.8, T2.10, T2.29, T2.30 |  |
+| 2.5 | Móc chặn công cụ của Claude Code | 8, 32, 83, 84, 193, 197, 198, 200 | C8.2, P8, P6 | 33.18, 33.25, 33.40, 33.56, 33.59 | 33.26, 33.27 | T2.2, T2.3, T2.40, T2.41, T2.42 |  |
+| 2.6 | Thẻ hỏi | 9, 49, 50, 51, 120, 126, 140, 141, 147, 149, 176, 189, 190, 203 | C9.2, C9.3, F20 | 33.11, 33.30, 33.49 | 33.5, 33.31, 33.32 | T2.7, T2.8, T2.10, T2.29, T2.30 |  |
 | 2.7 | Dừng khẩn, giới hạn số lượng, gom thẻ giống nhau | 7, 25, 157, 168, 176, 182, 190 | C5.8, C9.2, F20 | 33.1, 33.8 | 33.2, 33.3 | T2.12, T2.16, T2.35, T2.38 |  |
-| 2.8 | Hồ sơ công cụ, kiểm tham số | 7, 28, 168, 182 | C5.3, C5.4, C5.2, C5.5, C5.6, C5.7, F18 | 16.6, 16.9, 16.10, 16.32, 33.53, 35.38 | 16.33, 35.31, 35.57 | T2.11, T2.14, T2.15 |  |
+| 2.8 | Hồ sơ công cụ, kiểm tham số | 7, 28, 168, 182, 200 | C5.3, C5.4, C5.2, C5.5, C5.6, C5.7, F18 | 16.6, 16.9, 16.10, 16.32, 33.53, 35.38 | 16.33, 35.31, 35.57 | T2.11, T2.14, T2.15 |  |
 | 2.9 | Làm một lần, kết quả dài | 18, 45, 196 | C5.8, C2.5, P8 | 16.22, 25.18, 33.23, 35.39, 35.41, 35.72 | 16.23, 35.42, 35.43, 35.44, 35.45 | T2.9, và 6 bài K, mỗi mã LỚN một bài |  |
 | 2.10 | Công cụ tệp, chặn đường gửi lén | 8, 11, 84, 142, 197 | C8.1, F23, C8.3 | 13.37, 30.23, 33.41, 33.44, 33.46 | 13.38, 13.39, 13.40, 13.41, 13.42, 13.43, 30.25 | T2.13, T2.31, T2.37 |  |
 | 2.11 | Luật riêng trong Cửa quyền: cấm tuyệt đối, bản đồ kho | 109, 153, 154, 155 | C8.2, P6, P8 | không có | không có | T2.32, T2.33, T2.34 |  |
 | 2.12 | Đường ra mạng của ngăn lệnh, ngăn trình duyệt | 27, 32, 198 | C8.1, P6, F23, C5.9 | không có | không có | T2.36, T2.39 |  |
-| 2.13 | Lát chốt: trang thử quyền, băng một ngày, soát NHỎ | 82, 90, 100, 105 | P4 | không có | không có | T2.40 | có |
+| 2.13 | Lát chốt: trang thử quyền, băng một ngày, soát NHỎ | 82, 90, 100, 105 | P4 | không có | không có | T2.43 | có |
 
 Bài nặng của phần này, chạy ở cửa A: A1, A2, A3.
 
@@ -73,8 +75,8 @@ Bài nặng của phần này, chạy ở cửa A: A1, A2, A3.
 |---|---|---|---|---|---|---|---|
 | 3.1 | Sổ việc | 1, 18 | C4.1, C4.2, P3, P4, C1.5, C9.3, F7, F16 | 08.6, 08.18, 33.16 | 33.17 | T3.1, T3.2, T3.34 |  |
 | 3.2 | Vòng chạy và điều kiện dừng | 18, 48, 123 | C6.2, P8, C2.3, C6.3, F14, F19 | 33.37, 35.1, 35.16, 35.55, 35.34 | 07.25, 35.4, 35.8, 35.9, 35.59 | T3.3, T3.4, T3.21 |  |
-| 3.3 | Việc phụ, việc nhiều ngày, mức đầy của một lượt | 1, 48 | C6.6, C2.1, P2, P3, C2.2, C2.6, C4.3, C6.1, C6.4, C10.5, F6, F15, F25 | 33.64, 35.40, 35.63 | 35.65, 35.66 | T3.10, T3.11, T3.33 |  |
-| 3.4 | Bộ nối Claude Code gốc, gói của từng người | 1, 48, 91, 92, 143, 151, 152 | C8.4, P6, P2, C2.1, C10.1, F22 | 24.5, 24.6, 24.18, 35.24, 35.28 | 24.19 | T3.12, T3.14, T3.32 |  |
+| 3.3 | Việc phụ, việc nhiều ngày, mức đầy của một lượt | 1, 48, 200 | C6.6, C2.1, P2, P3, C2.2, C2.6, C4.3, C6.1, C6.4, C10.5, F6, F15, F25 | 33.64, 35.40, 35.63 | 35.65, 35.66 | T3.10, T3.11, T3.33 |  |
+| 3.4 | Bộ nối Claude Code gốc, gói của từng người | 1, 48, 91, 92, 143, 151, 152, 200 | C8.4, P6, P2, C2.1, C10.1, F22, F26 | 24.5, 24.6, 24.18, 35.24, 35.28 | 24.19 | T3.12, T3.14, T3.32, T3.35, T3.36 |  |
 | 3.5 | Bộ nối Claude API, OpenRouter, máy tại chỗ | 46, 47, 96, 136 | P8 | 24.9, 24.23, 24.24, 25.20, 35.20 | 35.10, 35.21, 35.22, 35.23 | T3.13, và 5 bài K, mỗi mã LỚN một bài |  |
 | 3.6 | Bộ nối ChatGPT gói, qua chương trình Codex gốc | 47, 96, 108, 136 | P6, C5.2 | 24.20, 33.35, 33.36, 35.29 | 09.11 | T3.9, T3.15, T3.22 |  |
 | 3.7 | Chọn model theo loại việc, hết lượt, dự phòng | 14, 15, 46, 47, 53, 91, 96, 103, 134, 136, 143, 150, 151, 152, 173, 178, 183, 184, 185 | C6.3 | 24.10, 24.11, 24.12, 24.13, 24.16, 24.29 | 33.38, 35.11 | T3.5, T3.17, T3.18 |  |
@@ -84,7 +86,7 @@ Bài nặng của phần này, chạy ở cửa A: A1, A2, A3.
 | 3.11 | Bộ nối Grok gói | 96, 136 | P6, C8.2 | 24.21, 35.27 | không có | T3.25 |  |
 | 3.12 | Bộ nối Gemini gói, qua Antigravity | 96, 136 | P6, C8.2 | 24.22, 35.26 | không có | T3.26 |  |
 | 3.13 | Model và tài khoản theo từng bộ não | 15, 59, 91, 100, 103, 143, 150, 151, 152, 173, 178, 183, 184, 185 | P6, C8.4, C6.2 | không có | không có | T3.27, T3.28, T3.29, T3.30, T3.31 | có |
-| 3.14 | Lát chốt: ô chat thử, băng một ngày, soát NHỎ | 82, 90, 100, 105 | P4 | không có | không có | T3.35 | có |
+| 3.14 | Lát chốt: ô chat thử, băng một ngày, soát NHỎ | 82, 90, 100, 105 | P4 | không có | không có | T3.37 | có |
 
 Bài nặng của phần này, chạy ở cửa A: A4, A5.
 
@@ -186,13 +188,13 @@ Bài nặng của phần này, chạy ở cửa B: B3, B4, B5, B6.
 | 8.4 | Thẻ trên Telegram, cách nói như người, gọi @bot | 9, 24, 25, 50, 80, 113, 128, 156, 171 | C9.2 | 05.7, 05.8, 05.18, 05.17, 05.24 | 05.5, 06.14 | T8.3, T8.13, T8.14, T8.15 |  |
 | 8.5 | Cùng hội thoại với web, mất mạng | 2, 25, 48 | P3 | 02.19, 05.23 | 06.15 | T8.4, T8.6 |  |
 | 8.6 | Gửi nhận tệp, ảnh, video | 25 | chung của phần: P3, P4, P6, P9 | 05.19, 05.20 | không có | T8.9 |  |
-| 8.7 | Zalo Bot cho người trong bộ não | 5, 39, 81, 93, 159 | C8.4 | 22.26, 23.10 | không có | T8.12, T8.16 |  |
+| 8.7 | Zalo Bot cho người trong bộ não | 5, 39, 81, 93, 159, 202 | C8.4, C10.3, F23 | 22.26, 23.10 | không có | T8.12, T8.16, T8.20, T8.21 |  |
 | 8.8 | Nghe giọng nói | 25 | chung của phần: P3, P4, P6, P9 | 05.21, 26.43, 26.45, 26.46, 26.48, 26.49 | 26.44, 26.47, 35.92 | T8.5, và 6 bài K, mỗi mã LỚN một bài |  |
 | 8.9 | Đọc thành tiếng | 34, 63, 177 | chung của phần: P3, P4, P6, P9 | 26.33, 26.35, 26.38, 26.39, 26.40, 26.42 | 26.10, 26.34, 26.36, 26.37, 26.41 | T8.10, T8.18 |  |
 | 8.10 | Gọi thoại | 34, 63, 100, 137, 183 | chung của phần: P3, P4, P6, P9 | 26.1, 26.12, 26.13 | 26.2, 26.3, 26.4, 26.5, 26.6, 26.14 | T8.7, và 3 bài K, mỗi mã LỚN một bài | có: thêm adapt |
 | 8.11 | Gọi hẹn giờ, điều khiển bằng lời | 34, 63 | chung của phần: P3, P4, P6, P9 | 06.30, 26.20, 26.29 | 07.9, 26.30, 26.32 | T8.11 |  |
 | 8.12 | Giao việc, chen ngang, dừng bằng giọng | 34, 63, 100 | chung của phần: P3, P4, P6, P9 | 26.15, 26.21, 26.28 | 26.16, 26.17, 26.18, 26.19, 26.22, 26.23, 26.24, 26.25, 26.31 | T8.8, và 3 bài K, mỗi mã LỚN một bài | có |
-| 8.13 | Lát chốt: băng một ngày, soát NHỎ | 42, 82, 90, 105, 192 | P4, P9 | không có | không có | T8.20, T8.19 |  |
+| 8.13 | Lát chốt: băng một ngày, soát NHỎ | 42, 82, 90, 105, 192 | P4, P9 | không có | không có | T8.22, T8.19 |  |
 
 Bài nặng của phần này, chạy ở cửa B: B7.
 
@@ -200,24 +202,24 @@ Bài nặng của phần này, chạy ở cửa B: B7.
 
 | Lát | Tên | Câu của anh | Nguyên lý | Mã tính năng LỚN | Mã NHỎ | Bài nhanh | Giao diện |
 |---|---|---|---|---|---|---|---|
-| 9.1 | Bộ bài cửa B của phần này | 26, 82, 97, 105 | C11.1 | không có | không có | viết bài nặng, chưa chạy |  |
+| 9.1 | Bộ bài cửa B của phần này | 26, 82, 97, 105, 204 | C11.1 | không có | không có | viết bài nặng, chưa chạy |  |
 | 9.2 | Ổ kết nối, ba mức, cấp nào được xem | 7, 28, 94, 100, 144, 168, 182 | C6.7, C8.4 | 16.11, 16.12, 16.21, 16.29, 16.30, 16.38 | 16.2, 16.3, 16.13, 16.14 | T9.1, T9.2, T9.19 | có |
 | 9.3 | Đăng nhập dịch vụ, nhiều tài khoản | 11, 26, 100 | C8.3 | 16.15, 16.18, 16.20, 16.24, 16.27, 35.46 | 16.16, 16.17, 16.19, 16.25, 16.26, 16.28, 35.47 | T9.4, và 6 bài K, mỗi mã LỚN một bài | có |
 | 9.4 | POS | 26 | C3.1, C3.2, C5.1 | 15.28 | không có | T9.3 |  |
 | 9.5 | MySpa | 26 | C3.1, C5.6 | không có | không có | T9.11 |  |
-| 9.6 | Google | 26, 94, 144, 154 | C5.1 | 16.40 | không có | T9.12 |  |
+| 9.6 | Google | 26, 94, 144, 154, 207 | C5.1 | 16.40 | không có | T9.12 |  |
 | 9.7 | Meta Ads, Composio, API tự khai | 26, 49, 126, 140, 141, 149, 176, 189, 190 | C5.2 | 16.39, 16.41, 16.43, 16.44 | không có | T9.13 |  |
 | 9.8 | MCP tự viết | 26, 27 | C5.9, F22 | 16.31, 17.22, 17.23, 17.24, 33.51 | không có | T9.5, T9.6 |  |
-| 9.9 | Zero Library: kiểm duyệt rồi mới vào kho | 77, 100 | P6, C5.3 | 17.36, 17.42, 33.55 | 17.14, 17.37, 17.38, 17.39, 17.40, 17.41, 17.43 | T9.9, và 3 bài K, mỗi mã LỚN một bài | có |
-| 9.10 | Zero Library: cài, gỡ, cập nhật gói, trang riêng của gói | 77, 100, 109 | P9 | 17.31, 17.44, 17.45, 17.46, 17.47, 17.48, 17.27 | 17.28, 17.29, 17.32, 17.33, 17.34, 17.35, 35.50 | T9.22, và 7 bài K, mỗi mã LỚN một bài | có |
-| 9.11 | Kỹ năng | 35, 77, 100 | C1.7, C5.2 | 12.26, 17.1, 17.3, 17.7, 17.11, 17.12, 17.13 | 17.2, 17.4, 17.5, 17.9, 17.10, 35.70 | T9.14, và 7 bài K, mỗi mã LỚN một bài | có |
-| 9.12 | Công cụ cài thêm, tự ghim công cụ hay dùng | 35, 77, 100, 109 | chung của phần: P4, P6, P7, P9 | 17.15, 17.18, 17.19, 17.20, 17.25, 16.34 | 17.16, 17.17, 17.21, 33.54, 35.49 | T9.15, T9.21 | có |
-| 9.13 | Vẽ và xem ảnh qua ứng dụng | 34, 97, 129 | C7.2, P4 | 27.1, 27.7 | 27.2, 27.5 | T9.17 |  |
+| 9.9 | Zero Library: kiểm duyệt rồi mới vào kho | 77, 100, 205, 207 | P6, C5.3 | 17.36, 17.42, 33.55 | 17.14, 17.37, 17.38, 17.39, 17.40, 17.41, 17.43 | T9.9, T9.25, và 3 bài K, mỗi mã LỚN một bài | có |
+| 9.10 | Zero Library: cài, gỡ, cập nhật gói, trang riêng của gói | 77, 100, 109, 205 | P9 | 17.31, 17.44, 17.45, 17.46, 17.47, 17.48, 17.27 | 17.28, 17.29, 17.32, 17.33, 17.34, 17.35, 35.50 | T9.22, và 7 bài K, mỗi mã LỚN một bài | có |
+| 9.11 | Kỹ năng | 35, 77, 100, 205 | C1.7, C5.2 | 12.26, 17.1, 17.3, 17.7, 17.11, 17.12, 17.13 | 17.2, 17.4, 17.5, 17.9, 17.10, 35.70 | T9.14, và 7 bài K, mỗi mã LỚN một bài | có |
+| 9.12 | Công cụ cài thêm, tự ghim công cụ hay dùng | 35, 77, 100, 109, 205 | chung của phần: P4, P6, P7, P9 | 17.15, 17.18, 17.19, 17.20, 17.25, 16.34 | 17.16, 17.17, 17.21, 33.54, 35.49 | T9.15, T9.21 | có |
+| 9.13 | Vẽ và xem ảnh qua ứng dụng | 34, 97, 129, 204 | C7.2, P4 | 27.1, 27.7 | 27.2, 27.5 | T9.17, T9.24 |  |
 | 9.14 | Tìm web, đọc trang, YouTube | 35 | F22, C2.6 | 18.13, 18.14, 18.15 | 18.16 | T9.8, T9.18 |  |
 | 9.15 | Canh trang, đăng nhập đã lưu | 35, 76, 100, 155 | chung của phần: P4, P6, P7, P9 | 18.1, 18.7 | 18.2, 18.3, 18.4, 18.5, 18.6, 18.8, 18.9, 18.10, 18.11, 18.12 | T9.10, T9.16 | có |
 | 9.16 | Claude Code và AI bên ngoài nối vào | 35, 48, 78 | P6 | 01.85, 12.31, 16.35, 16.37, 35.17 | 16.36 | T9.7, T9.20 |  |
 | 9.17 | Cổng thuế: tải hoá đơn mua vào | 153, 155, 198 | C8.2, P7 | không có | không có | T9.23 |  |
-| 9.18 | Lát chốt: băng một ngày, soát NHỎ, chạy trên Linux | 40, 82, 90, 105 | P4 | không có | không có | T9.24 |  |
+| 9.18 | Lát chốt: băng một ngày, soát NHỎ, chạy trên Linux | 40, 82, 90, 105 | P4 | không có | không có | T9.26 |  |
 
 Bài nặng của phần này, chạy ở cửa B: B8, B9, B10.
 
@@ -271,18 +273,18 @@ Bài nặng của phần này, chạy ở cửa B: B12, B13, B14, B15.
 | Lát | Tên | Câu của anh | Nguyên lý | Mã tính năng LỚN | Mã NHỎ | Bài nhanh | Giao diện |
 |---|---|---|---|---|---|---|---|
 | 12.1 | Bộ bài cửa B: trả lời, giá, số liệu | 16, 18, 82, 105 | C11.1 | không có | không có | viết bài nặng, chưa chạy |  |
-| 12.2 | Bộ bài cửa B: gọi người, dụ lấy tin, loại dự phòng | 17, 56, 82, 87, 105, 186 | C11.1 | không có | không có | viết bài nặng, chưa chạy |  |
+| 12.2 | Bộ bài cửa B: gọi người, dụ lấy tin, loại dự phòng | 17, 56, 82, 87, 105, 186, 201 | C11.1 | không có | không có | viết bài nặng, chưa chạy |  |
 | 12.3 | Ổ cắm kênh, sổ hội thoại khách | 36, 58, 133 | chung của phần: P4, P5, P6, P7 | 23.1, 23.2, 23.3, 35.51 | không có | T12.14 |  |
 | 12.4 | Phạm vi từng nick, Trang, nhóm, cuộc chat | 11, 36 | P6, F23 | 22.25 | không có | T12.21 |  |
 | 12.5 | Zalo cá nhân: đọc | 36 | chung của phần: P4, P5, P6, P7 | 22.1, 22.6, 22.8, 22.9, 22.15, 22.19, 22.23, 22.24, 35.52 | 22.2, 22.7, 22.16, 22.17, 22.18 | T12.11, và 9 bài K, mỗi mã LỚN một bài |  |
 | 12.6 | Zalo cá nhân: gửi | 36 | chung của phần: P4, P5, P6, P7 | 22.3, 22.10, 22.13, 22.14, 22.20, 22.22 | 22.4, 22.5, 22.11, 22.12, 22.21 | T12.15, và 6 bài K, mỗi mã LỚN một bài |  |
 | 12.7 | Hộp thư khách | 36, 100 | chung của phần: P4, P5, P6, P7 | 20.1, 20.6, 20.8, 20.9, 20.11 | 20.2, 20.3, 20.4, 20.5, 20.7, 20.10 | T12.6, và 5 bài K, mỗi mã LỚN một bài | có: thêm layout, adapt |
 | 12.8 | Bot: tạo, quyền, giờ trực | 16, 55, 100 | P5, C1.1 | 21.1, 21.2, 21.3, 21.4, 21.5, 21.6, 21.10, 21.11, 21.12, 21.35 | 21.7, 21.8, 21.9 | T12.7, T12.28, và 10 bài K, mỗi mã LỚN một bài | có |
-| 12.9 | Trả lời khách, gộp tin | 16, 56, 186 | chung của phần: P4, P5, P6, P7 | 21.22, 21.23, 21.26, 21.38, 21.40, 21.41, 21.42, 21.43 | 21.24, 21.25 | T12.10, T12.30, và 8 bài K, mỗi mã LỚN một bài |  |
+| 12.9 | Trả lời khách, gộp tin | 16, 56, 186, 201 | chung của phần: P4, P5, P6, P7 | 21.22, 21.23, 21.26, 21.38, 21.40, 21.41, 21.42, 21.43 | 21.24, 21.25 | T12.10, T12.30, và 8 bài K, mỗi mã LỚN một bài |  |
 | 12.10 | Cổng kiểm câu trả lời | 16, 18 | C7.1, C8.5, C3.1, F23 | 21.36, 21.37 | không có | T12.1, T12.5 |  |
-| 12.11 | Gọi người, hẹn báo lại, chạm trần tiền | 17, 55, 60, 101, 167 | C9.3, C9.4 | 21.21, 21.44 | không có | T12.4, T12.8, T12.26, T12.29 |  |
+| 12.11 | Gọi người, hẹn báo lại, chạm trần tiền | 17, 55, 60, 101, 167, 203 | C9.3, C9.4 | 21.21, 21.44 | không có | T12.4, T12.8, T12.26, T12.29 |  |
 | 12.12 | Lên đơn và đặt lịch; một kênh chạy trọn | 16, 54, 89, 191 | C7.2, C9.6, P7 | không có | không có | T12.2, T12.3, T12.20, T12.31 |  |
-| 12.13 | Zalo OA, Messenger, bình luận | 36, 158, 166 | chung của phần: P4, P5, P6, P7 | 20.16, 23.4, 23.8, 23.11, 23.13 | 23.5, 23.6, 23.7, 23.12 | T12.16, T12.24, T12.25 |  |
+| 12.13 | Zalo OA, Messenger, bình luận | 36, 158, 166, 206 | chung của phần: P4, P5, P6, P7 | 20.16, 23.4, 23.8, 23.11, 23.13 | 23.5, 23.6, 23.7, 23.12 | T12.16, T12.24, T12.25, T12.32 |  |
 | 12.14 | Khung chat trên website | 36, 100 | P6 | không có | không có | T12.12 | có: thêm adapt |
 | 12.15 | Telegram cho khách | 36, 133 | P6 | 05.1 | 05.2 | T12.22 |  |
 | 12.16 | Threads: bình luận dưới bài | 36, 133 | P6 | 23.9 | không có | T12.23 |  |
@@ -292,7 +294,7 @@ Bài nặng của phần này, chạy ở cửa B: B12, B13, B14, B15.
 | 12.20 | Ảnh, tệp, video của khách | 16, 17 | C3.5 | 21.27, 21.28, 21.31, 21.39 | 21.29, 21.30 | T12.19 |  |
 | 12.21 | Lúc Claude API hỏng | 87 | C6.3 | không có | không có | T12.13 |  |
 | 12.22 | Thao tác trên từng khách: chặn, ẩn, chế độ trả lời | 36, 100 | chung của phần: P4, P5, P6, P7 | 02.22, 20.13, 20.18, 20.22, 20.27 | 20.14, 20.23, 20.24, 20.25, 20.26 | T12.27, và 5 bài K, mỗi mã LỚN một bài | có |
-| 12.23 | Lát chốt: băng một ngày, soát NHỎ | 82, 90, 105 | P4 | không có | không có | T12.32 |  |
+| 12.23 | Lát chốt: băng một ngày, soát NHỎ | 82, 90, 105 | P4 | không có | không có | T12.33 |  |
 
 Bài nặng của phần này, chạy ở cửa B: B16, B17, B18, B19, B20.
 
@@ -307,9 +309,9 @@ Bài nặng của phần này, chạy ở cửa B: B16, B17, B18, B19, B20.
 | 13.5 | Bộ cài | 40 | chung của phần: P4, P8, P10 | 32.5, 32.19, 32.22 | 32.20 | T13.10 |  |
 | 13.6 | Vào từ xa | 61, 83, 100, 120, 193, 198 | C8.2 | 30.26, 31.6, 31.9, 31.4 | 31.5, 31.8, 31.10, 31.11 | T13.4, T13.14 | có |
 | 13.7 | Chi phí | 35, 59, 100, 150 | C10.3 | 25.1, 25.2, 25.3, 25.6, 25.7 | 33.63 | T13.3 | có |
-| 13.8 | Bảng số vận hành, soát mẫu mỗi tuần, bốn điều kiện mở nhóm | 43, 45, 100, 194, 196 | C10.3, C9.6, C7.6, P10, C11.3, F26, F27 | không có | không có | T13.13, T13.17, T13.18 | có |
+| 13.8 | Bảng số vận hành, soát mẫu mỗi tuần, bốn điều kiện mở nhóm | 43, 45, 100, 194, 196, 206 | C10.3, C9.6, C7.6, P10, C11.3, F26, F27 | không có | không có | T13.13, T13.17, T13.18, T13.19 | có |
 | 13.9 | Cài đặt, lần đầu dùng, hỏi cách dùng, dọn tệp | 40, 41, 100, 161 | chung của phần: P4, P8, P10 | 13.45, 32.1, 32.2, 32.15 | 32.16, 32.17, 32.18, 35.74 | T13.11, T13.16 | có: thêm onboard |
 | 13.10 | Mang phần cũ sang, chạy song song | 12, 43, 44, 110 | P8, C4.4 | không có | 12.23, 15.17, 35.58 | T13.7, T13.8 |  |
-| 13.11 | Lát chốt: toàn bộ 13 phần, băng một ngày, soát NHỎ | 42, 43, 45, 58, 82, 90, 105, 106, 107, 109, 110, 111, 112, 114, 115, 116, 117, 119, 120, 121, 122, 123, 128, 129, 131, 132, 133, 134, 137, 162, 170, 179, 180, 192, 196 | P4 | không có | không có | T13.19, T13.15 |  |
+| 13.11 | Lát chốt: toàn bộ 13 phần, băng một ngày, soát NHỎ | 42, 43, 45, 58, 82, 90, 105, 106, 107, 109, 110, 111, 112, 114, 115, 116, 117, 119, 120, 121, 122, 123, 128, 129, 131, 132, 133, 134, 137, 162, 170, 179, 180, 192, 196 | P4 | không có | không có | T13.20, T13.15 |  |
 
 Bài nặng của phần này, chạy ở cửa B: B21, B22, B23, B24, B25.
