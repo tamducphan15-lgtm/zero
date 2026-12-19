@@ -1,0 +1,59 @@
+"""Đồ dùng chung cho bài của lát 1.6: nơi dữ liệu tạm trong `tmp_path` và mấy ngữ cảnh người bịa."""
+
+import os
+import subprocess
+import sys
+
+import pytest
+
+from loi.hop_dong.m1_nguoi import NguCanhNguoi
+
+
+def ma(bang: str, so: int) -> str:
+    return f"{bang}_{so:026d}"
+
+
+@pytest.fixture
+def tao_ma():
+    return ma
+
+
+@pytest.fixture
+def tao_nguoi():
+    """`tao_nguoi(cap, bo_nao=số, nguoi=số)` trả một `NguCanhNguoi` đúng hợp đồng."""
+
+    def tao(cap: str = "chu", bo_nao: int = 1, nguoi: int = 1) -> NguCanhNguoi:
+        if cap == "khach":
+            return NguCanhNguoi(nguoi=ma("khach", nguoi), cap="khach", bo_nao=ma("bo_nao", bo_nao), cua="zalo_oa",
+                                tai_may=False, phien=ma("hoi_thoai", nguoi))
+        return NguCanhNguoi(nguoi=ma("nguoi", nguoi), cap=cap, bo_nao=ma("bo_nao", bo_nao), cua="web",
+                            tai_may=cap == "chu", phien=ma("phien", nguoi))
+
+    return tao
+
+
+@pytest.fixture
+def anh(tao_nguoi):
+    return tao_nguoi("chu")
+
+
+@pytest.fixture
+def noi(tmp_path):
+    from loi.kho.noi import NoiDuLieu
+
+    goc = tmp_path / "du_lieu"
+    goc.mkdir(mode=0o700)
+    return NoiDuLieu(goc)
+
+
+@pytest.fixture
+def mo_rong():
+    """Cấp thêm quyền đọc cho nhóm Everyone (Windows) hay cho mọi người (Linux), chỉ trên tệp trong `tmp_path`."""
+
+    def lam(duong):
+        if sys.platform == "win32":
+            subprocess.run(["icacls", str(duong), "/grant", "*S-1-1-0:R"], check=True, capture_output=True)
+        else:
+            os.chmod(duong, 0o755 if duong.is_dir() else 0o644)
+
+    return lam
