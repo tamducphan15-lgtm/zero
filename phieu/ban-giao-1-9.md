@@ -17,7 +17,7 @@ Ba điều phải nói thẳng trước:
 - `loi\nguoi\bang.py` (109 dòng): khuôn bảng trong kho hệ thống, `them`, `doc`, `mot` đi qua `kiem`, `nhan` của hợp đồng; `la_kho_thu`.
 - `loi\nguoi\so.py` (549 dòng): `SoNguoiThat`, `dung_chu_dau_tien`, `mo_so_nguoi`, các lỗi `KhongBietLaAi`, `ChuaMoNgan`, `NhomChuaChoPhep`, `ChuaThayBaoXem`, hằng `DONG_BAO_XEM`, bảng `DUONG`.
 - `loi\nguoi\cong_ngan.py` (109 dòng): `CongNgan.ngan_da_xong()`, `xet_kiem_ngan`, `chu_ky_kiem_ngan`, `van_tay_code_dang_chay`.
-- `loi\nguoi\xem.py` (114 dòng): `QuyenXem.mo_xem`, `ThuXem`, `dat_cho_chu_xem`, `cho_chu_xem`.
+- `loi\nguoi\xem.py` (113 dòng): `QuyenXem.mo_xem`, `ThuXem`, `dat_cho_chu_xem`, `cho_chu_xem`.
 - `loi\nguoi\__init__.py`: một dòng lời chú.
 - Bài: `kiem_thu\p01\nguoi\conftest.py`, `test_nhan_dien.py` (T1.1, T1.27), `test_xem.py` (T1.3, T1.31), `test_cong_mot_ngan.py` (T1.37).
 
@@ -134,4 +134,4 @@ Qua bằng cách nào, để anh tự cân:
 
 ## Số lần gọi công cụ và mức đầy lúc dừng
 
-Khoảng 41 lần gọi công cụ tính cả lần ghi git cuối. Dừng ở chỗ sạch: hai tầng xanh, đã ghi git hai lần (code và bài; rồi phần siết thêm cùng bàn giao). Phiên chạy bằng agent trong phiên điều phối nên móc của kho không đo mức đầy.
+Khoảng 42 lần gọi công cụ tính cả lần ghi git cuối. Dừng ở chỗ sạch: hai tầng xanh, đã ghi git ba lần (code và bài; phần siết thêm cùng bàn giao; sửa một con số trong bàn giao). Phiên chạy bằng agent trong phiên điều phối nên móc của kho không đo mức đầy.
