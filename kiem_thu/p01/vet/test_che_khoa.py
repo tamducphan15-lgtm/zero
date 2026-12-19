@@ -47,7 +47,12 @@ SO_GIA = {
     "số căn cước": ("căn cước 079200012345 của khách", "079200012345"),
     "số thẻ": ("thẻ 4111 1111 1111 1111 hết hạn", "4111 1111 1111 1111"),
     "số thẻ viết liền": ("thẻ 4111111111111111.", "4111111111111111"),
+    "số tài khoản ngân hàng": ("stk Vietcombank 0071000123456 nhé", "0071000123456"),
+    "số tài khoản có chữ chen": ("số tài khoản của em là: 1903 5566 7788 nha", "1903 5566 7788"),
+    "chuyển khoản": ("chuyển khoản vào 19035566778801 giúp em", "19035566778801"),
 }
+NHAN_236 = dict(lat="1.8", ma=["30.22"], cau=[18, 48, 236], nguyen_ly=["C8.3", "C8.5", "C10.4", "F23"])
+DIEN_THOAI = ("số điện thoại", "số điện thoại có mã nước")  # câu 236: model thấy, vết và nhật ký thì không
 TAT_CA = {**KHOA_GIA, **SO_GIA}
 
 
@@ -93,15 +98,66 @@ def test_che_khong_dong_toi_ma_van_tay_gio_va_chu_thuong(so_vet):
     assert che("") == ""
 
 
-@bai("T1.7", **NHAN_CHE)
-def test_so_nhay_cam_che_duoc_rieng_con_khoa_thi_luc_nao_cung_che():
-    che = _che().che
+@bai("T1.7", **NHAN_236)
+def test_chu_gui_model_che_so_the_tai_khoan_can_cuoc_con_so_dien_thoai_thi_model_thay():
+    che = _che()
     doan, manh = _doan()
-    con = che(doan, so_nhay_cam=False)
-    assert all(m not in con for _, m in KHOA_GIA.values())
-    assert all(m in con for _, m in SO_GIA.values())
-    assert all(m not in che(doan) for m in manh)
-    assert "091*****78" in che("gọi 0912345678"), "số điện thoại còn ba số đầu, hai số cuối để nhận ra"
+    gui = che.che_gui_model(doan)
+    assert all(m not in gui for _, m in KHOA_GIA.values()), "khoá và mật khẩu thì gửi đâu cũng che"
+    for ten, (_, m) in SO_GIA.items():
+        assert (m in gui) == (ten in DIEN_THOAI), ten
+    assert che.che(doan, dich="gui_model") == gui and "0912345678" in che.che_gui_model("gọi 0912345678 đặt lịch")
+    cay = che.che_cay({"khach": "chị Lan 0912345678", "stk": "stk 0071000123456", "token": "x"}, dich="gui_model")
+    assert cay == {"khach": "chị Lan 0912345678", "stk": "stk [đã che: số tài khoản]", "token": che.DA_CHE}
+    assert "0912345678" in che.che_loi(ValueError("không gọi được 0912345678"), dich="gui_model")
+
+
+@bai("T1.7", **NHAN_236)
+def test_khong_co_duong_nao_gui_model_ma_bo_che_so_the_tai_khoan_can_cuoc():
+    che = _che()
+    doan, manh = _doan()
+    for la in ("khong_che", "", None, False, "GUI_MODEL", 0):  # đích lạ: che hết cả đoạn, không rơi về "không che"
+        assert che.che(doan, dich=la) == che.CHE_HET
+        assert che.che_cay([doan], dich=la) == [che.CHE_HET] and che.che_loi(ValueError(doan), dich=la) == che.CHE_HET
+    for ham in (che.che, che.che_cay, che.che_loi, che.che_gui_model):
+        with pytest.raises(TypeError):
+            ham(doan, so_nhay_cam=False)  # công tắc hai nấc cũ không còn
+    assert che.DICH == ("luu", "gui_model")
+
+
+@bai("T1.7", **NHAN_236)
+def test_vet_nhat_ky_tin_bao_che_het_ca_so_dien_thoai(so_vet, anh):
+    che = _che()
+    doan, manh = _doan()
+    assert che.che(doan) == che.che(doan, dich="luu") and all(m not in che.che(doan) for m in manh)
+    assert "091*****78" in che.che("gọi 0912345678"), "số điện thoại còn ba số đầu, hai số cuối để nhận ra"
+    viec = ma("viec", 6)
+    vet = so_vet.ghi(dong_moi("nguoi_go_tay", noi_dung_da_che=doan, viec=viec), T0)
+    tin = so_vet.bao("thuong", anh.nguoi, doan, T0)
+    ra = io.StringIO()
+    may = logging.StreamHandler(ra)
+    may.addFilter(che.LocNhatKy())
+    nk = logging.getLogger("zero.bai.t1_7.cau_236")
+    nk.addHandler(may)
+    nk.propagate = False
+    try:
+        nk.warning("khách nhắn: %s", doan)
+    finally:
+        nk.removeHandler(may)
+    for chu in (vet.noi_dung_da_che, tin.noi_dung, ra.getvalue(), repr(so_vet.vi_sao(anh, viec))):
+        assert all(m not in chu for m in manh)
+
+
+@bai("T1.7", **NHAN_236)
+def test_mau_so_tai_khoan_bat_gi_va_khong_bat_gi():
+    che = _che().che
+    for chu in ("STK: 0071000123456", "Số tài khoản 0071.0001.23456", "so tai khoan MB Bank - 0071000123456",
+                "tài khoản ngân hàng ACB của shop: 123456", "account number 0071000123456", "số tk 00710001234",
+                "chuyen khoan qua 0071000123456"):
+        assert "[đã che: số tài khoản]" in che(chu, dich="gui_model") and "0071" not in che(chu), chu
+    for chu in ("đơn 20261219001 đã giao", "mã vận đơn 8412345678901", "tài khoản Zalo của chị Lan", "12 tệp, 4096 byte",
+                "stk em gửi sau nha"):
+        assert che(chu, dich="gui_model") == chu, chu
 
 
 @bai("T1.7", **NHAN_CHE)
@@ -109,7 +165,7 @@ def test_ham_che_loi_thi_che_het_ca_doan(monkeypatch):
     che = _che()
     assert che.che(None) == che.CHE_HET and che.che(b"sk-abc") == che.CHE_HET and che.che(12) == che.CHE_HET
 
-    def hong(chu, so_nhay_cam):
+    def hong(chu, dich):
         raise RuntimeError("bộ che hỏng")
 
     monkeypatch.setattr(che, "_che_chu", hong)

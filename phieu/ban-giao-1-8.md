@@ -120,3 +120,31 @@ Làm đủ năm điểm của mục 3 phiếu. Tầng ghi xanh, tầng `lat 1.8`
 ## Số lần gọi công cụ và mức đầy lúc dừng
 
 Khoảng 38 lần gọi công cụ. Dừng ở chỗ sạch: hai tầng xanh, đã ghi git một lần cho code, bài và bàn giao.
+
+## Phiên nối 1.8b: che số theo đích của chữ (câu 236)
+
+Câu 236: gửi model thì che số thẻ, số tài khoản ngân hàng, số căn cước, số điện thoại để model thấy; sổ vết và nhật ký vẫn che hết. Điểm chờ điều phối số 6 ở trên đã có câu trả lời, điểm 7 giữ nguyên.
+
+**Đã làm** (`loi\vet\che.py`, `kiem_thu\p01\vet\test_che_khoa.py`):
+- Bỏ hẳn công tắc `so_nhay_cam`. `che`, `che_cay`, `che_loi` nhận `dich`, một trong `DICH = ("luu", "gui_model")`; mặc định `luu`. Thêm `che_gui_model(chu)`.
+- `luu` (vết, nhật ký, tin báo, thẻ): che khoá, mật khẩu, số thẻ, số tài khoản, số căn cước, số điện thoại. `gui_model`: như trên, chỉ trừ số điện thoại.
+- Không có đích nào bỏ che số thẻ, tài khoản, căn cước. Đích lạ (chữ khác, rỗng, None, False) thì che hết cả đoạn, không rơi về "không che". Gọi với `so_nhay_cam=` nay là `TypeError`.
+- `so.py` và `LocNhatKy` không đổi: vẫn gọi `che` mặc định, tức che hết.
+
+**Mẫu số tài khoản ngân hàng (mới)**: số tài khoản không có phép kiểm như số thẻ, nên chỉ bắt khi đứng sau chữ báo trước.
+- Bắt: dãy 6 tới 19 số (được chen dấu cách, chấm, gạch) đứng sau "stk", "số tài khoản", "số tk", "tài khoản", "account number", "account no", "chuyển khoản" (có hay không dấu), cách nhiều nhất sáu chữ không mang số, có hay không dấu hai chấm, bằng, gạch. Thành `[đã che: số tài khoản]`, chữ báo trước còn nguyên.
+- Bắt nhầm được: bất kỳ dãy số nào đứng sau các chữ đó, ví dụ "tài khoản Zalo 0912345678" (số điện thoại bị che cả khi gửi model), "chuyển khoản cho đơn 20261219001" (mã đơn), mã tài khoản người dùng toàn số.
+- Bắt sót: số tài khoản dán trơ trọi; đứng sau chữ khác ("ck", chỉ tên ngân hàng); cách chữ báo trước quá sáu chữ hoặc có một chữ mang số chen giữa. Số tài khoản 10 số bắt đầu bằng 0 dán trơ trọi còn trông như số điện thoại, nên tới được model. Số tài khoản đúng 12 số trơ trọi thì bị che như số căn cước.
+- Mã đơn dài toàn số không kèm chữ báo trước ("đơn 20261219001", "mã vận đơn 8412345678901") không bị đụng; có bài.
+
+**Bài**: thêm bốn bài mang `cau=[18, 48, 236]` (chữ gửi model; không có đường bỏ che; vết, nhật ký, tin báo che hết; mẫu số tài khoản bắt gì) và ba ca số tài khoản vào bảng `SO_GIA` (chạy qua tin, lỗi, tệp, vết, nhật ký, thế giới giả). Lần chạy đầu trước khi sửa code: "10 failed, 96 passed". Nhãn câu 236 không làm tầng nào đỏ dù bảng phủ trỏ câu này tới lát 12.10.
+
+**Bài cũ đã đổi** (đều là bài của lát 1.8):
+- `test_so_nhay_cam_che_duoc_rieng_con_khoa_thi_luc_nao_cung_che`: bỏ, vì nó khẳng định `so_nhay_cam=False` để nguyên mọi số, trái câu 236. Ba điều nó giữ (khoá luôn che; che mặc định che hết; số điện thoại còn ba số đầu hai số cuối) nằm trong các bài mới.
+- `test_ham_che_loi_thi_che_het_ca_doan`: chỉ đổi tên tham số của hàm giả `hong(chu, so_nhay_cam)` thành `hong(chu, dich)`.
+
+**Kết quả**:
+- `uv run dung/kiem.py ghi`: "1271 passed in 22.88s", "Tầng ghi: xanh trong 23.6 giây (trần 60)."
+- `uv run dung/kiem.py lat 1.8`: "1271 passed in 23.02s", "Tầng lat: xanh trong 23.7 giây (trần 600).", "Bảng phủ tới lát 1.8: 52 mục đã tới, 1126 mục chưa tới, 0 chỗ đỏ.", "Lát 1.8: xanh (23.8 giây)."
+
+**Còn lại**: dây nối thật vẫn chưa có. Lát M5 phải gọi `che_gui_model` (hoặc `dich="gui_model"`) cho mọi khối chữ trước khi gửi model; bài của lát này chỉ chứng minh hàm.
