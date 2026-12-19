@@ -133,6 +133,14 @@ def test_quet_moi_duong_va_cua_vao_co_duong_moi_la_tu_them(that):
             with pytest.raises(ChuaMoNgan):
                 getattr(so, ten)(*tham_so_doi[ten](nguoi_bam))
             assert so_dong_vet(so, "tu_choi_vao") == so_vet + 1, ten
+    # một ngữ cảnh của người khác chủ, dù ai dựng ra, cũng không đi tiếp được qua hàm nào nhận ngữ cảnh
+    gia = NguCanhNguoi(nguoi=ql, cap="quan_ly", bo_nao=that.bo_nao, cua="telegram", tai_may=True,
+                       phien=ma("cua_vao", 9))
+    for ham in (lambda: so.theo_bo_nao(gia, that.bo_nao, T0), lambda: so.dat_bo_nao_mac_dinh(gia, that.bo_nao, T0)):
+        so_vet = so_dong_vet(so, "tu_choi_vao")
+        with pytest.raises(ChuaMoNgan):
+            ham()
+        assert so_dong_vet(so, "tu_choi_vao") == so_vet + 1
     assert chup() == truoc  # sổ không đổi một dòng nào
     # việc của chính anh thì không bị cổng chặn
     assert so.them_cua_vao(that.anh, that.chu, "telegram", "chu-telegram", T0)

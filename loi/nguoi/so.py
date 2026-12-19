@@ -273,6 +273,13 @@ class SoNguoiThat:
             raise ChuaMoNgan(f"{viec}: Zero chưa mở cho ai ngoài chủ")
         return chu
 
+    def _con_mo(self, ng: Nguoi, nguoi: NguCanhNguoi, viec: str, luc: int) -> None:
+        """Một ngữ cảnh có sẵn không vượt được cổng một ngăn: trên kho thật, người khác chủ vẫn bị từ chối, có vết."""
+        if not self.kho_thu and not self._cho_vao(ng.la_chu, False):
+            self._vet("tu_choi_vao", Ai(loai="nguoi", ma=ng.ma), nguoi.cua,
+                      f"{viec}: Zero chưa mở cho người {ng.ma}", luc)
+            raise ChuaMoNgan(f"{viec}: Zero chưa mở cho người này")
+
     def _doi_quyen(self, nguoi_bam: NguCanhNguoi, chu: str, luc: int, loai: str = "doi_quyen") -> None:
         self._vet(loai, Ai(loai="nguoi", ma=nguoi_bam.nguoi), nguoi_bam.cua, chu, luc)
 
@@ -436,6 +443,7 @@ class SoNguoiThat:
         ng = self._nguoi(kiem(nguoi).nguoi)
         if ng is None or ng.trang_thai != "dang_dung" or bo_nao not in self._cap_theo_bo_nao(ng):
             raise TuChoi("đặt bộ não mặc định: người này không có vai ở bộ não đó")
+        self._con_mo(ng, nguoi, "đặt bộ não mặc định", luc)
         self._doi_quyen(nguoi, f"Người {ng.ma} đặt bộ não mặc định là {bo_nao}", luc, "doi_cai_dat")
         self.kho.nd.execute("INSERT INTO bo_nao_mac_dinh (nguoi, bo_nao, luc) VALUES (?, ?, ?) ON CONFLICT (nguoi) "
                             "DO UPDATE SET bo_nao = excluded.bo_nao, luc = excluded.luc", (ng.ma, bo_nao, luc))
@@ -458,6 +466,7 @@ class SoNguoiThat:
         ng = self._nguoi(kiem(nguoi).nguoi)
         if ng is None or ng.trang_thai != "dang_dung":
             raise TuChoi("theo bộ não của hội thoại: không có người này, hoặc đã bị khoá")
+        self._con_mo(ng, nguoi, "theo bộ não của hội thoại", luc)
         cap = self._cap_theo_bo_nao(ng)
         if bo_nao not in cap:
             raise TuChoi("theo bộ não của hội thoại: người này không có vai ở bộ não đó")
