@@ -15,6 +15,7 @@ from loi.hop_dong.chung import NGAY, TuChoi
 
 NHAN = dict(lat="1.7", ma=[], cau=[72], nguyen_ly=["P8"])
 NHAN_85 = dict(lat="1.7", ma=[], cau=[72, 85], nguyen_ly=["P8"])
+NHAN_234 = dict(lat="1.7", ma=[], cau=[72, 85, 234], nguyen_ly=["P8"])  # câu 234: ai lấy lại được một món
 NHAN_AN_TOAN = dict(lat="1.7", ma=[], cau=[72], nguyen_ly=["P8", "C5.8"])
 T0 = 1_800_000_000_000
 HAN = 30 * NGAY
@@ -132,7 +133,7 @@ def test_khong_dua_ra_nguoi_dang_dung_thi_bon_ham_deu_tu_choi(noi, bn, tep, so_v
 # ---------- lấy lại ----------
 
 
-@bai("T1.23", **NHAN_85)
+@bai("T1.23", **NHAN_234)
 def test_nguoi_xoa_lay_lai_duoc_cua_minh_trong_30_ngay(noi, bn, tep, nhi, tao_ma, dong_rac):
     truoc = _cay(tep)
     _bo(noi, nhi, 1, "tai_lieu")
@@ -154,19 +155,44 @@ def test_het_30_ngay_thi_khong_lay_lai_duoc_nua(noi, bn, tep, nhi, tao_ma, dong_
     assert not (tep / "ghi_chu" / "a.md").exists() and dong_rac(bn) == [(tao_ma("rac", 1), "trong_rac")]
 
 
-@bai("T1.23", **NHAN_85)
-def test_nguoi_khac_khong_lay_lai_duoc_mon_khong_phai_minh_xoa(noi, bn, tep, anh, nhi, cuong, quan_ly, tao_nguoi,
-                                                              tao_ma, dong_rac):
+@pytest.mark.parametrize("ai", ["nguoi_xoa", "nguoi_tao", "quan_ly", "chu", "chu_o_bo_nao_khac"])
+@bai("T1.23", **NHAN_234)
+def test_nguoi_xoa_nguoi_tao_quan_ly_cua_bo_nao_va_chu_lay_lai_duoc(noi, bn, tep, anh, nhi, cuong, quan_ly, tao_nguoi,
+                                                                   tao_ma, dong_rac, ai):
     _bo(noi, nhi, 1, "ghi_chu/a.md", nguoi_tao=cuong.nguoi)
+    nguoi = {"nguoi_xoa": nhi, "nguoi_tao": cuong, "quan_ly": quan_ly, "chu": anh,
+             "chu_o_bo_nao_khac": tao_nguoi("chu", bo_nao=2)}[ai]
+    kw = dict(bo_nao=bn) if ai == "chu_o_bo_nao_khac" else {}
     r = _rac()
-    for ai in (cuong, quan_ly, anh):  # kể cả người tạo: bản gốc chỉ nói người xoá lấy lại của mình
-        with pytest.raises(TuChoi):
-            r.lay_lai(noi, ai, tao_ma("rac", 1), T0 + 1)
-    with pytest.raises(TuChoi):  # người của bộ não khác không mở được sổ này
+    assert [m.ma for m in r.liet_ke_rac(noi, nguoi, **kw)] == [tao_ma("rac", 1)], "lấy lại được thì phải thấy được"
+    mon = r.lay_lai(noi, nguoi, tao_ma("rac", 1), T0 + 1, **kw)
+    assert (mon.trang_thai, mon.nguoi_xoa, mon.nguoi_tao) == ("da_lay_lai", nhi.nguoi, cuong.nguoi)
+    assert (tep / "ghi_chu" / "a.md").read_text(encoding="utf-8") == "ghi chú a"
+    assert dong_rac(bn) == [(tao_ma("rac", 1), "da_lay_lai")]
+
+
+@bai("T1.23", **NHAN_234)
+def test_thanh_vien_khac_chi_hoi_khach_va_quan_ly_bo_nao_khac_khong_lay_lai_duoc(noi, bn, tep, anh, nhi, cuong,
+                                                                                tao_nguoi, tao_ma, dong_rac):
+    from kiem_thu.p01.rac.conftest import dung_bo_nao
+    dung_bo_nao(noi, anh, 2)
+    khach = tao_nguoi("khach", nguoi=8)
+    _bo(noi, nhi, 1, "ghi_chu/a.md", nguoi_tao=cuong.nguoi)
+    _bo(noi, nhi, 2, tao_ma("hoi_thoai", 1), loai="hoi_thoai", nguoi_tao=khach.nguoi)
+    r = _rac()
+    for ai in (tao_nguoi("thanh_vien", nguoi=7), tao_nguoi("chi_hoi", nguoi=6), khach,
+               tao_nguoi("thanh_vien", bo_nao=2, nguoi=7)):
+        for so in (1, 2):  # khách không lấy lại được, kể cả món do chính khách đó tạo ra
+            with pytest.raises(TuChoi):
+                r.lay_lai(noi, ai, tao_ma("rac", so), T0 + 1, bo_nao=bn)
+    with pytest.raises(TuChoi):  # Quản lý của bộ não khác không mở được sổ này
         r.lay_lai(noi, tao_nguoi("quan_ly", bo_nao=2, nguoi=5), tao_ma("rac", 1), T0 + 1, bo_nao=bn)
+    with pytest.raises(r.KhongCoMon):  # không nói bộ não thì Quản lý đó chỉ tìm trong thùng rác của bộ não mình
+        r.lay_lai(noi, tao_nguoi("quan_ly", bo_nao=2, nguoi=5), tao_ma("rac", 1), T0 + 1)
     with pytest.raises(r.KhongCoMon):
         r.lay_lai(noi, nhi, tao_ma("rac", 9), T0 + 1)
-    assert not (tep / "ghi_chu" / "a.md").exists() and dong_rac(bn) == [(tao_ma("rac", 1), "trong_rac")]
+    assert not (tep / "ghi_chu" / "a.md").exists()
+    assert dong_rac(bn) == [(tao_ma("rac", 1), "trong_rac"), (tao_ma("rac", 2), "trong_rac")]
 
 
 @bai("T1.23", **NHAN)
@@ -219,8 +245,8 @@ def test_goi_hai_lan_khong_gap_doi(noi, bn, tep, nhi, cuong, tao_ma, dong_rac):
 # ---------- ai thấy gì ----------
 
 
-@bai("T1.23", **NHAN)
-def test_quan_ly_va_anh_thay_ca_thung_rac_nguoi_khac_chi_thay_mon_minh_xoa(noi, bn, anh, nhi, cuong, quan_ly,
+@bai("T1.23", **NHAN_234)
+def test_quan_ly_va_anh_thay_ca_thung_rac_nguoi_khac_chi_thay_mon_minh_xoa_hay_minh_tao(noi, bn, anh, nhi, cuong, quan_ly,
                                                                          tao_nguoi, tao_ma):
     _bo(noi, nhi, 1, "ghi_chu/a.md")
     _bo(noi, cuong, 2, "ghi_chu/b.md", luc=T0 + 1)
@@ -231,7 +257,8 @@ def test_quan_ly_va_anh_thay_ca_thung_rac_nguoi_khac_chi_thay_mon_minh_xoa(noi, 
     ds = lambda ai, **k: [m.ma for m in r.liet_ke_rac(noi, ai, **k)]  # noqa: E731
     ca = [tao_ma("rac", 1), tao_ma("rac", 2), tao_ma("rac", 3)]  # món đã lấy lại không còn trong thùng rác
     assert ds(quan_ly) == ca and ds(anh) == ca
-    assert ds(nhi) == ca[:1] and ds(cuong) == ca[1:2]
+    assert ds(nhi) == [ca[0], ca[2]], "món mình xoá và món mình tạo mà Quản lý đã xoá (câu 234)"
+    assert ds(cuong) == ca[1:2]
     assert ds(tao_nguoi("chi_hoi", nguoi=6)) == []
     assert all(m.trang_thai == "trong_rac" for m in r.liet_ke_rac(noi, anh))
     with pytest.raises(TuChoi):  # Quản lý của bộ não khác không thấy thùng rác này
@@ -453,8 +480,9 @@ def test_ban_chep_thieu_thi_khong_bo_ban_cu(noi, bn, tep, nhi, tao_ma, dong_rac,
 # ---------- bộ não ----------
 
 
-@bai("T1.23", **NHAN)
-def test_xoa_bo_nao_thi_ca_thu_muc_vao_thung_rac_va_lay_lai_duoc(noi, bn, anh, nhi, so_vet, tao_ma, dong_rac):
+@bai("T1.23", **NHAN_234)
+def test_xoa_bo_nao_thi_ca_thu_muc_vao_thung_rac_va_lay_lai_duoc(noi, bn, anh, nhi, quan_ly, tao_nguoi, so_vet,
+                                                                 tao_ma, dong_rac):
     from kiem_thu.p01.rac.conftest import dung_bo_nao
     from loi.kho import mo
     from loi.kho.loi import KhongCoKho
@@ -471,9 +499,13 @@ def test_xoa_bo_nao_thi_ca_thu_muc_vao_thung_rac_va_lay_lai_duoc(noi, bn, anh, n
         mo.mo_so_bo_nao(noi, anh, hai)
     assert [m.ma for m in r.liet_ke_rac(noi, anh, so="he_thong")] == [tao_ma("rac", 1)]
     assert r.liet_ke_rac(noi, nhi, so="he_thong") == ()
-    with pytest.raises(TuChoi):
-        r.lay_lai(noi, nhi, tao_ma("rac", 1), T0 + 1, so="he_thong")
-    r.lay_lai(noi, anh, tao_ma("rac", 1), T0 + NGAY, so="he_thong")
+    for ai in (nhi, quan_ly):  # thành viên và Quản lý của bộ não khác
+        assert r.liet_ke_rac(noi, ai, so="he_thong") == ()
+        with pytest.raises(TuChoi):
+            r.lay_lai(noi, ai, tao_ma("rac", 1), T0 + 1, so="he_thong")
+    quan_ly_hai = tao_nguoi("quan_ly", bo_nao=2, nguoi=5)  # Quản lý của chính bộ não bị xoá lấy lại được
+    assert [m.ma for m in r.liet_ke_rac(noi, quan_ly_hai, so="he_thong")] == [tao_ma("rac", 1)]
+    r.lay_lai(noi, quan_ly_hai, tao_ma("rac", 1), T0 + NGAY, so="he_thong")
     assert _cay(noi.goc / "bo_nao" / hai / "tep") == truoc
     mo.mo_so_bo_nao(noi, anh, hai).dong()
     # xoá lần nữa rồi để quá hạn: máy xoá hẳn, một dòng vết

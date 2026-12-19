@@ -9,8 +9,9 @@ Mỗi món là một dòng bảng `rac`, giữ: loại, chỗ cũ, người tạ
   thoại lọc theo dòng đó. Tới hạn, `don_rac` mới xoá bản ghi.
 - bo_nao: `cho_cu` là mã bộ não. Cả thư mục bộ não được chuyển đi; dòng `rac` nằm ở kho hệ thống (`so="he_thong"`).
 
-Ai được xoá là việc của Cửa quyền (Phần 2), không quyết ở đây. Ở đây chỉ giữ: người xoá lấy lại được món mình xoá
-trong hạn; Quản lý của bộ não và anh thấy hết thùng rác của bộ não; người khác chỉ thấy món mình xoá.
+Ai được xoá là việc của Cửa quyền (Phần 2), không quyết ở đây. Ở đây chỉ giữ câu 234: trong hạn, người đã xoá và
+người tạo ra món lấy lại được món đó; Quản lý của bộ não và anh lấy lại được mọi món của bộ não. Ai lấy lại được
+món nào thì thấy món đó trong thùng rác; khách không lấy lại được gì.
 
 Giờ (`luc`, mili giây) và mã món (`rac_` kèm 26 chữ ULID) do bên gọi đưa: tệp này không đọc giờ máy, không sinh mã.
 Bảng `rac` do tệp này tự bảo đảm lúc gọi (`CREATE TABLE IF NOT EXISTS`), vì khuôn đầu của kho chưa có nó.
@@ -296,6 +297,14 @@ def _bo_thu_muc_trong(p: Path) -> None:
         pass
 
 
+def _duoc_lay_lai(nguoi, mon: MonRac) -> bool:
+    """Câu 234: người đã xoá, người tạo ra món, Quản lý của đúng bộ não đó, và anh. Khách thì không."""
+    if nguoi.cap == "khach":
+        return False
+    return (nguoi.cap == "chu" or nguoi.nguoi in (mon.nguoi_xoa, mon.nguoi_tao)
+            or (nguoi.cap == "quan_ly" and mon.bo_nao == nguoi.bo_nao))
+
+
 # ---------- bốn hàm ----------
 
 
@@ -353,7 +362,8 @@ def bo_vao_rac(noi, nguoi, *, ma, loai, cho_cu, nguoi_tao, luc, bo_nao=None) -> 
 
 
 def lay_lai(noi, nguoi, ma, luc, *, so="bo_nao", bo_nao=None) -> MonRac:
-    """Người xoá lấy lại món của mình khi chưa hết hạn. Chỗ cũ đang có thứ khác thì không ghi đè."""
+    """Lấy lại một món khi chưa hết hạn: người đã xoá, người tạo ra món, Quản lý của bộ não đó, hoặc anh (câu 234).
+    Chỗ cũ đang có thứ khác thì không ghi đè."""
     nguoi = mo.can_nguoi(nguoi)
     if not ma_dung(ma, "rac"):
         raise TuChoi("lấy lại: mã món phải là rac_ và 26 chữ ULID")
@@ -364,8 +374,8 @@ def lay_lai(noi, nguoi, ma, luc, *, so="bo_nao", bo_nao=None) -> MonRac:
             mon = _doc(kho.nd, ma)
             if mon is None or mon.trang_thai == "da_don":
                 raise KhongCoMon(f"thùng rác không có món {ma}")
-            if mon.nguoi_xoa != nguoi.nguoi:
-                raise TuChoi("lấy lại: chỉ người đã xoá món này lấy lại được")
+            if not _duoc_lay_lai(nguoi, mon):
+                raise TuChoi("lấy lại: chỉ người đã xoá, người tạo ra món, Quản lý của bộ não và anh lấy lại được")
             if mon.trang_thai == "da_lay_lai":
                 return mon
             if luc >= mon.han:
@@ -388,7 +398,8 @@ def lay_lai(noi, nguoi, ma, luc, *, so="bo_nao", bo_nao=None) -> MonRac:
 
 
 def liet_ke_rac(noi, nguoi, *, so="bo_nao", bo_nao=None) -> tuple[MonRac, ...]:
-    """Các món đang ở thùng rác, cũ trước. Quản lý của bộ não và anh thấy hết; người khác chỉ thấy món mình xoá."""
+    """Các món đang ở thùng rác, cũ trước. Quản lý của bộ não và anh thấy hết; người khác chỉ thấy món mình xoá
+    hay mình tạo ra. Ai lấy lại được món nào thì thấy món đó."""
     nguoi = mo.can_nguoi(nguoi)
     kho = _mo_so(noi, nguoi, so, bo_nao)
     try:
@@ -397,8 +408,7 @@ def liet_ke_rac(noi, nguoi, *, so="bo_nao", bo_nao=None) -> tuple[MonRac, ...]:
     finally:
         kho.dong()
     cac_mon = (MonRac(*d) for d in dong)
-    return tuple(m for m in cac_mon if nguoi.cap == "chu" or m.nguoi_xoa == nguoi.nguoi
-                 or (nguoi.cap == "quan_ly" and m.bo_nao == nguoi.bo_nao))
+    return tuple(m for m in cac_mon if m.nguoi_xoa == nguoi.nguoi or _duoc_lay_lai(nguoi, m))
 
 
 def _don_mot(noi, kho, nguoi, so_vet, mon: MonRac, luc: int) -> MonRac:

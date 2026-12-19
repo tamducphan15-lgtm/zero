@@ -96,3 +96,33 @@ Mục 6 của phiếu ghi "Không có mã": lát này không có dòng danh mụ
 ## Số lần gọi công cụ và mức đầy lúc dừng
 
 Khoảng 26 lần gọi công cụ tính cả lần ghi git, dưới mốc 45. Phiên chạy bằng agent trong phiên điều phối nên móc của `D:\Zero` không đo mức đầy.
+
+## Phiên nối 1.7b: ai lấy lại được một món (câu 234)
+
+Anh đã trả lời điểm chờ 2 bằng câu 234: "người đã xoá và người tạo ra món đó lấy lại được; Quản lý của bộ não và Chủ lấy lại được mọi món của bộ não". Điểm chờ 2 ở trên đã đóng; chữ của nó ở các mục trên là của lần ghi trước, đọc theo mục này.
+
+**Đã làm**
+- `loi\kho\rac.py`: thêm `_duoc_lay_lai(nguoi, mon)`. `lay_lai` cho người đã xoá, người tạo ra món, Quản lý của đúng bộ não của món, và cấp chu (kể cả đang ở bộ não khác). Từ chối thành viên khác, Chỉ hỏi, khách, Quản lý và thành viên của bộ não khác.
+- `liet_ke_rac`: ai lấy lại được món nào thì thấy món đó. Thay đổi thật: người tạo ra món nay thấy món của mình do người khác xoá. Quản lý và cấp chu như cũ.
+- Bộ não trong thùng rác (`so="he_thong"`): Quản lý của chính bộ não bị xoá thấy và lấy lại được; Quản lý của bộ não khác thì không.
+
+**Bài viết trước, thấy đỏ:** "6 failed, 46 passed" rồi mới sửa code. Sau khi sửa: `uv run pytest kiem_thu\p01\rac -q` ra "52 passed in 4.67s".
+
+**Bài cũ đã đổi theo câu 234** (tệp `kiem_thu\p01\rac\test_thung_rac.py`):
+1. `test_nguoi_khac_khong_lay_lai_duoc_mon_khong_phai_minh_xoa` (đòi người tạo, Quản lý, anh đều bị từ chối) bỏ, thay bằng hai bài: `test_nguoi_xoa_nguoi_tao_quan_ly_cua_bo_nao_va_chu_lay_lai_duoc` (5 ca: người xoá, người tạo, Quản lý, anh, anh ở bộ não khác; mỗi ca đòi thấy món trước rồi lấy lại được) và `test_thanh_vien_khac_chi_hoi_khach_va_quan_ly_bo_nao_khac_khong_lay_lai_duoc`. Hai điều cũ còn giữ ở bài sau: Quản lý bộ não khác bị từ chối, mã món lạ là `KhongCoMon`.
+2. `test_quan_ly_va_anh_thay_ca_thung_rac_nguoi_khac_chi_thay_mon_minh_xoa` đổi tên thêm `_hay_minh_tao`; dòng `ds(nhi) == ca[:1]` thành Nhi thấy cả món Nhi tạo mà Quản lý đã xoá.
+3. `test_xoa_bo_nao_thi_ca_thu_muc_vao_thung_rac_va_lay_lai_duoc`: lần lấy lại bộ não trước do anh làm, nay do Quản lý của chính bộ não đó làm; thêm Quản lý của bộ não khác không thấy và không lấy lại được.
+4. `test_nguoi_xoa_lay_lai_duoc_cua_minh_trong_30_ngay`: chỉ thêm nhãn.
+
+**Nhãn:** năm bài của luật này mang `cau=[72, 85, 234]`. Bảng phủ trỏ câu 234 tới lát 10.2 nhưng nhãn không làm tầng nào đỏ.
+
+**Kết quả chạy**
+- `uv run dung/kiem.py ghi`: "1165 passed in 21.38s", "Tầng ghi: xanh trong 22.1 giây (trần 60)."
+- `uv run dung/kiem.py lat 1.7`: "1165 passed in 21.39s", "Tầng lat: xanh trong 22.1 giây (trần 600).", "Bảng phủ tới lát 1.7: 43 mục đã tới, 1134 mục chưa tới, 0 chỗ đỏ.", "Lát 1.7: xanh (22.2 giây)."
+
+**Chỗ em tự chọn, chờ điều phối**
+- Khách: từ chối hẳn, kể cả khi khách đó là người tạo ra món (bài có ca này). Câu 234 nói "người tạo ra món", lời giao việc nói từ chối khách; em theo cách chặt hơn. Khách vẫn thấy món do chính mình xoá như trước (không hẹp lại quyền xem).
+- Chỉ hỏi: bị từ chối khi không phải người xoá hay người tạo (bài có ca này). Nếu Chỉ hỏi chính là người xoá hay người tạo thì lấy lại được, đúng chữ câu 234; chưa có bài riêng cho trường hợp đó.
+- Người tạo là `zero`: không ai lấy lại bằng tư cách người tạo; người xoá, Quản lý và anh vẫn lấy lại được.
+
+Phiên nối: khoảng 5 lần gọi công cụ.
