@@ -4,7 +4,7 @@ fd53093b7b8e4e6c6eed2f704fa54fc6aee5f4c4f3976e59fec8089cd3af7ab8 *./goc-ky-thuat
 1d381f28abdad2305efe1c41675ae239d0fc477ef1cf339c7e29ad62a3677b83 *./ke-hoach-zero.md
 f7b337f325f0a53101a200330604c37a921d4a4f8a7e529ff2ad38565ca60ea5 *./nguyen-ly-ban-goc.md
 2888f3733f3b789caa9a4855924cc3120ed61c48473457210c57fc0fb70f9ed5 *./phong-van.md
-a865310d9acf0b290ac67b8f555e5ca3c9ca51d66f9b15d555b8838365f078dc *./phu-cau-tra-loi.tsv
+b4b72cc5d7235a8587114ad144ac386e1965a17d5162e87d40e6dbdb5b407f93 *./phu-cau-tra-loi.tsv
 14549ca1cde80cad3db3c5ec20b3ff9c6701d1417e7f073dcafa8fbcd9170af7 *./phu-nguyen-ly.tsv
 8420bc59fc4ee1b6404ceebd0ac4fa13c39c022e18df8ecac6d9cb8561fc94eb *./phu-tinh-nang-nho.tsv
 d80843987f4de921a71cfa618d4ea7cd58b09a6a029a7be357e77b39b616775e *./phu-tinh-nang.tsv
