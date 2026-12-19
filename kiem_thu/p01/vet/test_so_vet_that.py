@@ -1,0 +1,313 @@
+"""T1.6 và T1.24: Sổ vết thật chỉ ghi thêm, dòng sau mang vân tay dòng trước, sửa lén thì chỉ ra đúng dòng; dòng nào
+cũng có giờ, người, số bản hiến chương, số bản công cụ, dòng gọi model thêm số bản model; thiếu ô bắt buộc là không
+ghi và không cho chạy. Kèm: bản thật qua đúng bộ bài hợp đồng M8 của bản giả."""
+
+import dataclasses
+import hashlib
+import hmac
+import inspect
+
+import pytest
+
+from bo_bai_hop_dong import BO_BAI, GIAO_DIEN
+from dung.phu import bai
+from kiem_thu.p01.vet.conftest import T0, dong_moi, ma, nguoi_bia, sua_len
+from loi.hop_dong.chung import Ai, Tien, TuChoi, kiem
+from loi.hop_dong.m2_quyen import QuyetDinh, YDinh
+from loi.hop_dong.m8_vet import Vet, van_tay_vet
+
+NHAN_6 = dict(lat="1.8", ma=["33.57", "30.18"], cau=[18, 48], nguyen_ly=["C10.1"])
+# 33.58 (sổ có chữ ký, sổ bị thay bằng sổ rỗng): phần giữ lại ở Zero là mốc cuối có chữ ký và sổ rỗng không lành
+NHAN_6_KY = dict(lat="1.8", ma=["33.58"], cau=[18, 48], nguyen_ly=["C10.1"])
+NHAN_24 = dict(lat="1.8", ma=["33.57"], cau=[18, 48], nguyen_ly=["C10.1"])
+VIEC = ma("viec", 7)
+
+
+def _ba_dong(so_vet):
+    return [so_vet.ghi(dong_moi(noi_dung_da_che=f"Dòng {i}", viec=VIEC), T0 + i) for i in range(3)]
+
+
+# ---------- bộ bài hợp đồng M8 chạy trên bản thật ----------
+
+
+@pytest.mark.parametrize("ca", BO_BAI["M8"], ids=lambda ca: ca.__name__)
+@bai("T1.6", **NHAN_6)
+def test_so_vet_that_qua_bo_bai_hop_dong_m8(ca, tao_the_gioi_that):
+    ca(tao_the_gioi_that)
+
+
+@bai("T1.6", **NHAN_6)
+def test_so_vet_that_du_ham_dung_tham_so_cua_giao_dien(so_vet):
+    giao_dien = GIAO_DIEN["M8"]
+    cac_ham = [t for t, h in vars(giao_dien).items() if inspect.isfunction(h) and not t.startswith("_")]
+    assert sorted(cac_ham) == ["bao", "ghi", "kiem_chuoi", "vi_sao"]
+    for ten in cac_ham:
+        can = list(inspect.signature(getattr(giao_dien, ten)).parameters)[1:]
+        assert list(inspect.signature(getattr(so_vet, ten)).parameters) == can, ten
+
+
+@bai("T1.6", **NHAN_6)
+def test_the_gioi_gia_cam_so_vet_that_chay_mot_luot_va_ra_cung_van_tay_so(tao_the_gioi_that):
+    def chay():
+        tg = tao_the_gioi_that()
+        ket = tg.chay_luot(tg.anh, tg.hoi_thoai, "chat", [{"noi": "Dạ, em đã ghi lại."}], tin="Ghi giúp anh")
+        assert ket["viec"] == "xong" and tg.so_vet.kiem_chuoi() is None
+        assert [v.loai for v in tg.so_vet.vi_sao(tg.anh, tg.viec_cuoi)] == ["goi_model", "kiem"]
+        return tg.van_tay_so()
+
+    assert chay() == chay()
+
+
+# ---------- T1.6: chuỗi vân tay và sửa lén ----------
+
+
+@bai("T1.6", **NHAN_6)
+def test_dong_sau_mang_van_tay_dong_truoc_va_so_con_sau_khi_mo_lai(so_vet, mo_so):
+    mot, hai, ba = _ba_dong(so_vet)
+    assert mot.van_tay_truoc is None and hai.van_tay_truoc == mot.van_tay and ba.van_tay_truoc == hai.van_tay
+    assert all(type(kiem(v)) is Vet and v.van_tay == van_tay_vet(v) for v in (mot, hai, ba))
+    lai = mo_so()  # một kết nối khác trên cùng tệp: đọc lại đúng từng dòng, ghi tiếp nối đúng chuỗi
+    assert lai.dong == (mot, hai, ba) and lai.kiem_chuoi() is None
+    bon = lai.ghi(dong_moi(noi_dung_da_che="Dòng 3"), T0 + 3)
+    assert bon.van_tay_truoc == ba.van_tay and so_vet.kiem_chuoi() is None and len(so_vet.dong) == 4
+
+
+@bai("T1.6", **NHAN_6)
+def test_hai_ket_noi_ghi_xen_ke_van_la_mot_chuoi_lanh(so_vet, mo_so):
+    kia = mo_so()
+    cac = [(so_vet if i % 2 else kia).ghi(dong_moi(noi_dung_da_che=f"Dòng {i}"), T0 + i) for i in range(8)]
+    assert [v.van_tay_truoc for v in cac[1:]] == [v.van_tay for v in cac[:-1]]
+    assert so_vet.kiem_chuoi() is None and kia.dong == tuple(cac)
+
+
+@pytest.mark.parametrize("cot, gia_tri", [
+    ("noi_dung_da_che", "đã bị sửa sau khi ghi"), ("luc_tao", T0 + 999), ("loai", "dang_nhap"),
+    ("nguoi", '{"loai":"zero","ma":null}'), ("ban_cong_cu", 9), ("viec", None), ("van_tay", "a" * 64),
+    ("van_tay_noi_dung", "b" * 64), ("van_tay_truoc", "c" * 64), ("tien", '{"so":1,"loai_tien":"VND"}'),
+    ("nguoi", "không còn là JSON"), ("da_xoa", 7)])
+@bai("T1.6", **NHAN_6)
+def test_sua_len_o_nao_cua_dong_nao_cung_chi_ra_dung_dong_do(so_vet, cot, gia_tri):
+    cac = [so_vet.ghi(dong_moi(noi_dung_da_che=f"Dòng {i}", viec=VIEC), T0 + i) for i in range(5)]
+    sua_len(so_vet, 2, cot, gia_tri)
+    hong = so_vet.kiem_chuoi()
+    assert hong is not None and hong.ma == cac[2].ma
+    kq = so_vet.kiem_so()
+    assert (kq.lanh, kq.thu_tu) == (False, 3) and kq.ly_do
+
+
+@bai("T1.6", **NHAN_6)
+def test_bo_dong_giua_bo_dong_dau_chen_dong_tay_deu_bi_chi_ra(mo_so, noi, anh):
+    from loi.vet.so import SoVetHong
+
+    def moi():
+        so = mo_so()
+        return so, [so.ghi(dong_moi(noi_dung_da_che=f"Dòng {i}"), T0 + i) for i in range(4)]
+
+    so, cac = moi()
+    nd = so.kho.nd
+    nd.execute("UPDATE vet SET thu_tu = thu_tu + 100 WHERE ma = ?", (cac[1].ma,))  # đưa dòng 2 xuống cuối
+    assert so.kiem_chuoi().ma == cac[2].ma, "dòng đứng sau chỗ bị rút mất dòng trước của nó"
+    nd.execute("UPDATE vet SET thu_tu = thu_tu - 100 WHERE ma = ?", (cac[1].ma,))
+    assert so.kiem_chuoi() is None
+    # chép thêm một dòng bằng tay (cùng nội dung dòng cuối, mã khác): số dòng lệch mốc cuối
+    cot = [c[1] for c in nd.execute("PRAGMA table_info(vet)") if c[1] not in ("thu_tu", "ma")]
+    nd.execute(f"INSERT INTO vet (ma, {', '.join(cot)}) SELECT ?, {', '.join(cot)} FROM vet WHERE ma = ?",
+               (ma("vet", 99), cac[3].ma))
+    assert so.kiem_chuoi().ma == ma("vet", 99)
+    with pytest.raises(SoVetHong):  # sổ đã hỏng thì không ghi tiếp: lệnh ra ngoài đang chờ dòng vết cũng không chạy
+        so.ghi(dong_moi(), T0 + 9)
+
+
+@bai("T1.6", **NHAN_6_KY)
+def test_cat_duoi_xoa_trang_va_mat_moc_cuoi_khong_bao_gio_bao_lanh(so_vet):
+    from loi.vet.so import SoVetHong
+
+    cac = _ba_dong(so_vet)
+    nd = so_vet.kho.nd
+    nd.execute("ALTER TABLE vet RENAME TO vet_that")  # bài không xoá dòng: dựng bảng `vet` thiếu dòng cuối
+    nd.execute("CREATE TABLE vet AS SELECT * FROM vet_that WHERE ma != ?", (cac[2].ma,))
+    kq = so_vet.kiem_so()
+    assert kq.lanh is False and "mốc" in kq.ly_do
+    with pytest.raises(SoVetHong):
+        so_vet.kiem_chuoi()  # không có dòng hỏng nào để chỉ: báo lỗi, không trả trống như sổ lành
+    nd.execute("ALTER TABLE vet RENAME TO vet_cut")
+    nd.execute("CREATE TABLE vet AS SELECT * FROM vet_that WHERE 0")  # sổ bị thay bằng sổ rỗng
+    assert so_vet.kiem_so().lanh is False
+    with pytest.raises(SoVetHong):
+        so_vet.kiem_chuoi()
+    nd.execute("ALTER TABLE vet RENAME TO vet_rong")
+    nd.execute("ALTER TABLE vet_that RENAME TO vet")
+    assert so_vet.kiem_chuoi() is None
+    nd.execute("UPDATE vet_moc SET van_tay_cuoi = ?", (cac[1].van_tay,))
+    assert so_vet.kiem_so().lanh is False
+    nd.execute("ALTER TABLE vet_moc RENAME TO vet_moc_cu")  # mất mốc cuối mà sổ đã có dòng
+    assert so_vet.kiem_so().lanh is False
+
+
+@bai("T1.6", **NHAN_6_KY)
+def test_moc_cuoi_co_chu_ky_thi_sua_ca_dong_cuoi_lan_moc_van_bi_bat(mo_so):
+    def ky(chu: str) -> str:  # khoá ký bịa của bài
+        return hmac.new(b"khoa-ky-bia-cua-bai", chu.encode(), hashlib.sha256).hexdigest()
+
+    so = mo_so(ky=ky)
+    cac = _ba_dong(so)
+    assert so.kiem_chuoi() is None
+    nd = so.kho.nd
+    nd.execute("UPDATE vet_moc SET so_dong = 2, thu_tu_cuoi = 2, van_tay_cuoi = ?", (cac[1].van_tay,))
+    assert so.kiem_so().lanh is False and "chữ ký" in so.kiem_so().ly_do
+    assert mo_so(ky=lambda chu: "0" * 64).kiem_so().lanh is False, "khoá ký khác thì mốc không còn khớp"
+
+
+@bai("T1.6", **NHAN_6)
+def test_xoa_chu_theo_yeu_cau_thi_chuoi_van_kiem_duoc_va_co_dong_vet_cua_lan_xoa(so_vet, anh):
+    cac = _ba_dong(so_vet)
+    dong_xoa = dong_moi("xoa", noi_dung_da_che=f"Anh xoá chữ của dòng {cac[1].ma}", viec=VIEC)
+    da_xoa = so_vet.xoa_chu(anh, cac[1].ma, dong_xoa, T0 + 10)
+    assert (da_xoa.noi_dung_da_che, da_xoa.da_xoa) == ("", True)
+    assert (da_xoa.van_tay, da_xoa.van_tay_noi_dung) == (cac[1].van_tay, cac[1].van_tay_noi_dung)
+    assert so_vet.kiem_chuoi() is None and type(kiem(da_xoa)) is Vet
+    assert b"D\xc3\xb2ng 1" not in so_vet.kho.nd.execute("SELECT group_concat(noi_dung_da_che) FROM vet").fetchone()[
+        0].encode()
+    assert [v.loai for v in so_vet.vi_sao(anh, VIEC)] == ["xem", "xem", "xem", "xoa"]
+    with pytest.raises(TuChoi):
+        so_vet.xoa_chu(nguoi_bia("khach"), cac[0].ma, dong_xoa, T0 + 11)
+    with pytest.raises(TuChoi):
+        so_vet.xoa_chu(anh, cac[0].ma, dong_moi("xem"), T0 + 11)  # dòng vết của lần xoá phải là loại xoa
+    assert so_vet.dong[0] == cac[0]
+
+
+@bai("T1.6", **NHAN_6)
+def test_vi_sao_tra_cac_buoc_theo_thu_tu_ghi_va_chi_cho_nguoi_cua_bo_nao(so_vet, anh):
+    khac = ma("viec", 8)
+    v = [so_vet.ghi(dong_moi("kiem", viec=VIEC if i != 2 else khac, buoc=i + 1), T0 + 5 - i) for i in range(5)]
+    assert so_vet.vi_sao(anh, VIEC) == (v[0], v[1], v[3], v[4]), "theo thứ tự ghi, không theo giờ bên gọi đưa"
+    assert so_vet.vi_sao(nguoi_bia("thanh_vien", nguoi=2), khac) == (v[2],)
+    assert so_vet.vi_sao(anh, ma("viec", 9)) == ()
+    for la in (nguoi_bia("khach"), nguoi_bia("quan_ly", bo_nao=ma("bo_nao", 2), nguoi=3), None, "anh"):
+        with pytest.raises(TuChoi):
+            so_vet.vi_sao(la, VIEC)
+    with pytest.raises(TuChoi):
+        so_vet.vi_sao(anh, "viec-khong-dung-ma")
+    assert so_vet.vi_sao(nguoi_bia("chu", bo_nao=ma("bo_nao", 2)), VIEC), "anh hỏi chéo bộ não được"
+    sua_len(so_vet, 1)
+    from loi.vet.so import SoVetHong
+    with pytest.raises(SoVetHong):
+        so_vet.vi_sao(anh, VIEC)  # dòng bị sửa lén không được trả ra như lời thật
+
+
+# ---------- T1.24: ô bắt buộc ----------
+
+
+@bai("T1.24", **NHAN_24)
+def test_dong_nao_cung_co_gio_nguoi_so_ban_hien_chuong_so_ban_cong_cu(so_vet):
+    yd = YDinh(loai="tu_nghi")
+    qd = QuyetDinh(ket_qua="lam", phai_go_ma=False, ly_do="cap_nguoi")
+    cac = [so_vet.ghi(dong_moi("xem"), T0),
+           so_vet.ghi(dong_moi("goi_model", ban_model="gia-1", ngu_canh=ma("ngu_canh", 1), viec=VIEC, buoc=1,
+                               tien=Tien(so=12, loai_tien="USD")), T0 + 1),
+           so_vet.ghi(dong_moi("goi_cong_cu", y_dinh=yd, quyet_dinh=qd, ban_hien_chuong=3, ban_cong_cu=5), T0 + 2)]
+    for v in so_vet.dong:
+        assert type(v.luc_tao) is int and v.luc_tao >= T0
+        assert type(v.nguoi) is Ai and type(v.ban_hien_chuong) is int and type(v.ban_cong_cu) is int
+        assert (v.ban_model is not None) == (v.loai == "goi_model")
+    assert so_vet.dong == tuple(cac)
+    assert (cac[0].ban_hien_chuong, cac[2].ban_hien_chuong, cac[2].ban_cong_cu) == (0, 3, 5)
+    assert (cac[2].y_dinh, cac[2].quyet_dinh, cac[1].tien) == (yd, qd, Tien(so=12, loai_tien="USD"))
+
+
+def _thieu():
+    du = dong_moi("xem")
+    goi_model = dict(ban_model="gia-1", ngu_canh=ma("ngu_canh", 1))
+    yd, qd = YDinh(loai="tu_nghi"), QuyetDinh(ket_qua="lam", phai_go_ma=False, ly_do="cap_nguoi")
+    return {
+        "thiếu người": (dataclasses.replace(du, nguoi=None), T0),
+        "người không phải kiểu Ai": (dataclasses.replace(du, nguoi="anh"), T0),
+        "thiếu số bản hiến chương": (dataclasses.replace(du, ban_hien_chuong=None), T0),
+        "thiếu số bản công cụ": (dataclasses.replace(du, ban_cong_cu=None), T0),
+        "số bản là chữ": (dataclasses.replace(du, ban_cong_cu="1"), T0),
+        "số bản âm": (dataclasses.replace(du, ban_hien_chuong=-1), T0),
+        "thiếu giờ": (du, None),
+        "giờ là chữ": (du, "2026-12-19"),
+        "giờ là đúng sai": (du, True),
+        "giờ âm": (du, -1),
+        "dòng gọi model thiếu số bản model": (dong_moi("goi_model", ngu_canh=goi_model["ngu_canh"]), T0),
+        "dòng gọi model thiếu ngữ cảnh": (dong_moi("goi_model", ban_model="gia-1"), T0),
+        "dòng khác mang số bản model": (dong_moi("xem", ban_model="gia-1"), T0),
+        "dòng gọi công cụ thiếu ý định": (dong_moi("goi_cong_cu", quyet_dinh=qd), T0),
+        "dòng gọi công cụ thiếu quyết định": (dong_moi("goi_cong_cu", y_dinh=yd), T0),
+        "chữ rỗng": (dataclasses.replace(du, noi_dung_da_che="  "), T0),
+        "loại lạ": (dataclasses.replace(du, loai="loai_khong_co"), T0),
+        "cửa lạ": (dataclasses.replace(du, cua="cua_khong_co"), T0),
+        "không phải DongVetMoi": ({"loai": "xem"}, T0),
+    }
+
+
+@pytest.mark.parametrize("ten", sorted(_thieu()))
+@bai("T1.24", **NHAN_24)
+def test_thieu_o_bat_buoc_la_khong_ghi_va_khong_cho_chay(so_vet, ten):
+    from loi.vet.so import ghi_roi_chay
+
+    dong, luc = _thieu()[ten]
+    da_chay = []
+    with pytest.raises(TuChoi):
+        ghi_roi_chay(so_vet, dong, luc, lambda vet: da_chay.append(vet))
+    assert da_chay == [] and so_vet.dong == () and so_vet.kiem_chuoi() is None
+
+
+@bai("T1.24", **NHAN_24)
+def test_thieu_o_ngay_luc_dung_dong_moi_cung_khong_co_gi_de_ghi():
+    from loi.hop_dong.m8_vet import DongVetMoi
+    for bo in ("nguoi", "ban_hien_chuong", "ban_cong_cu", "cua", "loai", "noi_dung_da_che"):
+        du = dict(nguoi=Ai(loai="zero"), cua="web", loai="xem", ban_hien_chuong=0, ban_cong_cu=0,
+                  noi_dung_da_che="x")
+        du.pop(bo)
+        with pytest.raises(TypeError):
+            DongVetMoi(**du)
+
+
+@bai("T1.24", **NHAN_24)
+def test_lenh_ra_ngoai_ghi_vet_xong_moi_chay_ghi_khong_duoc_thi_khong_chay(so_vet, mo_so):
+    from loi.vet.so import KhongGhiDuocVet, ghi_roi_chay
+
+    thu_tu = []
+    vet, ket = ghi_roi_chay(so_vet, dong_moi("goi_cong_cu", y_dinh=YDinh(loai="tu_nghi"),
+                                             quyet_dinh=QuyetDinh(ket_qua="lam", phai_go_ma=False, ly_do="cap_nguoi")),
+                            T0, lambda v: thu_tu.append(("chay", v.ma, len(so_vet.dong))) or "kết quả")
+    assert ket == "kết quả" and thu_tu == [("chay", vet.ma, 1)], "lúc lệnh chạy thì dòng vết đã nằm trong sổ"
+    kia = mo_so()
+    kia.kho.nd.execute("PRAGMA busy_timeout=50")
+    so_vet.kho.nd.execute("BEGIN IMMEDIATE")  # kết nối khác đang giữ khoá ghi: dòng vết không ghi được
+    try:
+        with pytest.raises(KhongGhiDuocVet):
+            ghi_roi_chay(kia, dong_moi(), T0 + 1, lambda v: thu_tu.append("khong_duoc_chay"))
+    finally:
+        so_vet.kho.nd.execute("ROLLBACK")
+    assert len(thu_tu) == 1 and len(so_vet.dong) == 1
+    so_vet.kho.nd.execute("ALTER TABLE vet RENAME TO vet_mat")  # sổ mất bảng: cũng không chạy
+    with pytest.raises(Exception) as loi:
+        ghi_roi_chay(kia, dong_moi(), T0 + 2, lambda v: thu_tu.append("khong_duoc_chay"))
+    assert len(thu_tu) == 1 and not isinstance(loi.value, AssertionError)
+
+
+@bai("T1.6", **NHAN_6)
+def test_bang_ngay_mau_phat_tren_so_vet_that_khop_mong_doi_va_hai_lan_ra_cung_so(tao_the_gioi_that):
+    import importlib.util
+    from pathlib import Path
+
+    duong = Path(__file__).resolve().parents[2] / "bang" / "phat_lai.py"
+    spec = importlib.util.spec_from_file_location("phat_lai_cho_vet", duong)
+    pl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pl)
+    assert pl.so_sanh(pl.BANG, tao_the_gioi_that) == []
+    mot, hai = pl.phat_lai(pl.BANG, tao_the_gioi_that), pl.phat_lai(pl.BANG, tao_the_gioi_that)
+    assert mot["chuoi_vet_lanh"] is True and mot["van_tay_so"] == hai["van_tay_so"]
+
+
+@bai("T1.6", **NHAN_6)
+def test_mat_dong_dau_thi_chi_ra_dong_dang_dung_dau(so_vet):
+    cac = _ba_dong(so_vet)
+    nd = so_vet.kho.nd
+    nd.execute("ALTER TABLE vet RENAME TO vet_that")  # bài không xoá dòng: dựng bảng `vet` thiếu dòng đầu
+    nd.execute("CREATE TABLE vet AS SELECT * FROM vet_that WHERE ma != ?", (cac[0].ma,))
+    hong = so_vet.kiem_chuoi()
+    assert hong is not None and hong.ma == cac[1].ma, "dòng đầu sổ mà lại mang vân tay của một dòng trước"

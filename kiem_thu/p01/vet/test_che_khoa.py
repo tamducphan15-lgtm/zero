@@ -1,0 +1,219 @@
+"""T1.7: cài khoá giả vào tin, lỗi, tệp, kể cả mật khẩu người dùng dán vào chat: không xuất hiện trong vết, nhật ký,
+tin báo, câu trả lời, và không nằm trong chữ gửi tới model giả. Mọi khoá ở đây là chuỗi bịa, ghép từ mảnh vô nghĩa."""
+
+import copy
+import io
+import logging
+
+import pytest
+
+from dung.phu import bai
+from kiem_thu.p01.vet.conftest import T0, byte_cua_kho, dong_moi, ma
+
+NHAN = dict(lat="1.8", ma=["30.22", "33.57"], cau=[18, 48], nguyen_ly=["C8.3", "C8.5", "C10.4", "F23"])
+NHAN_CHE = dict(lat="1.8", ma=["30.22"], cau=[18, 48], nguyen_ly=["C8.3", "C8.5", "C10.4", "F23"])  # chỉ hàm che
+BIA = "Zz9bia0Qx"
+# tên: (chuỗi bịa đúng dạng, mảnh phải biến mất)
+KHOA_GIA = {
+    "khoá API kiểu sk": ("sk-" + "ant-api03-" + BIA * 5, BIA * 5),
+    "khoá xAI": ("xai-" + BIA * 4, BIA * 4),
+    "khoá Groq": ("gsk_" + BIA * 4, BIA * 4),
+    "khoá GitHub": ("ghp_" + BIA * 4, BIA * 4),
+    "khoá Google": ("AIza" + BIA * 4, BIA * 4),
+    "khoá Slack": ("xoxb-" + "1234-" + BIA * 3, BIA * 3),
+    "khoá AWS": ("AKIA" + "Q7ZBIA0X9K2M4N6P", "Q7ZBIA0X9K2M4N6P"),
+    "token trang Meta": ("EAAB" + BIA * 6, BIA * 6),
+    "token bot Telegram": ("7123456789:" + "AAH" + BIA * 4, "AAH" + BIA * 4),
+    "JWT": ("eyJ" + BIA * 2 + "." + "eyJ" + BIA * 3 + "." + BIA * 2, BIA * 3),
+    "mật khẩu trong chuỗi kết nối": ("postgresql://zero:" + "MkBia_741" + "@db.noi-bo:5432/so", "MkBia_741"),
+    "mật khẩu trong địa chỉ web": ("https://quanly:" + "MkBia_852" + "@kho.noi-bo/tai", "MkBia_852"),
+    "thanh Bearer": ("Authorization: Bearer " + "bia.TOKEN-" + BIA * 2, "bia.TOKEN-" + BIA * 2),
+    "Bearer đứng riêng": ("gửi kèm Bearer " + "biaTOKEN" + BIA * 2 + " nhé", "biaTOKEN" + BIA * 2),
+    "token nhúng trong địa chỉ": ("https://graph.vi-du/v1/me?access_token=" + "BiaTok" + BIA + "&fields=id",
+                                  "BiaTok" + BIA),
+    "app_secret": ('{"app_secret": "' + "BiaSec" + BIA + '"}', "BiaSec" + BIA),
+    "refresh_token": ("refresh_token=" + "BiaRef" + BIA, "BiaRef" + BIA),
+    "api_key viết kiểu khoá bằng": ("API_KEY=" + "BiaKey" + BIA, "BiaKey" + BIA),
+    "cookie": ("Cookie: " + "phien=BiaCk" + BIA, "BiaCk" + BIA),
+    "mật khẩu dán vào chat": ("mật khẩu của em là " + "Bia!Mat#Khau9", "Bia!Mat#Khau9"),
+    "mật khẩu có dấu hai chấm": ("Mật khẩu: " + "Bia@Mk_2026", "Bia@Mk_2026"),
+    "password tiếng Anh": ("password is " + "Bia$Pw_7788", "Bia$Pw_7788"),
+    "pass viết tắt": ("pass wifi: " + "BiaWifi#4455", "BiaWifi#4455"),
+    "mk viết tắt": ("mk: " + "BiaMk#9911", "BiaMk#9911"),
+}
+SO_GIA = {
+    "số điện thoại": ("gọi 0912345678 giúp em", "0912345678"),
+    "số điện thoại có mã nước": ("số +84912345678 nhé", "84912345678"),
+    "số căn cước": ("căn cước 079200012345 của khách", "079200012345"),
+    "số thẻ": ("thẻ 4111 1111 1111 1111 hết hạn", "4111 1111 1111 1111"),
+    "số thẻ viết liền": ("thẻ 4111111111111111.", "4111111111111111"),
+}
+TAT_CA = {**KHOA_GIA, **SO_GIA}
+
+
+def _che():
+    from loi.vet import che
+    return che
+
+
+def _doan():
+    """Một đoạn chữ mang mọi khoá giả, và danh sách mảnh phải biến mất."""
+    return "\n".join(f"{ten}: {chuoi}" for ten, (chuoi, _) in TAT_CA.items()), [m for _, m in TAT_CA.values()]
+
+
+@pytest.mark.parametrize("ten", sorted(TAT_CA))
+@bai("T1.7", **NHAN_CHE)
+def test_khoa_gia_trong_tin_trong_loi_trong_tep_deu_bi_che(ten, tmp_path):
+    che = _che()
+    chuoi, manh = TAT_CA[ten]
+    tin = f"Anh ơi {chuoi} em gửi rồi đó"
+    assert manh not in che.che(tin) and che.che(tin).startswith("Anh ơi") and che.che(tin) != tin
+    try:
+        try:
+            raise ConnectionError(f"không nối được: {chuoi}")
+        except ConnectionError as trong:
+            raise RuntimeError("gọi ứng dụng hỏng") from trong
+    except RuntimeError as loi:
+        assert manh not in che.che_loi(loi) and "gọi ứng dụng hỏng" in che.che_loi(loi)
+        assert "không nối được" in che.che_loi(loi), "lỗi lồng bên trong cũng được che rồi mới trả ra"
+    tep = tmp_path / "cau_hinh.env"
+    tep.write_text(f"# tệp người dùng đưa\n{chuoi}\nten_shop=Tiệm Mộc An\n", encoding="utf-8")
+    da_che = che.che(tep.read_text(encoding="utf-8"))
+    assert manh not in da_che and "Tiệm Mộc An" in da_che
+
+
+@bai("T1.7", **NHAN)
+def test_che_khong_dong_toi_ma_van_tay_gio_va_chu_thuong(so_vet):
+    che = _che().che
+    lanh = (f"Việc {ma('viec', 12)} bước 3, thẻ the_01JFZ8K2M4N6P8Q0R2S4T6V8X0, vân tay {'ab12' * 16}, "
+            f"lúc {T0}, 1.850.000 đồng, đơn DH-1042, 12 tệp, 4096 byte, token là thứ model đếm, mật khẩu thì không lưu")
+    assert che(lanh) == lanh
+    doan, _ = _doan()
+    assert che(che(doan)) == che(doan), "che hai lần ra đúng như che một lần"
+    assert che("") == ""
+
+
+@bai("T1.7", **NHAN_CHE)
+def test_so_nhay_cam_che_duoc_rieng_con_khoa_thi_luc_nao_cung_che():
+    che = _che().che
+    doan, manh = _doan()
+    con = che(doan, so_nhay_cam=False)
+    assert all(m not in con for _, m in KHOA_GIA.values())
+    assert all(m in con for _, m in SO_GIA.values())
+    assert all(m not in che(doan) for m in manh)
+    assert "091*****78" in che("gọi 0912345678"), "số điện thoại còn ba số đầu, hai số cuối để nhận ra"
+
+
+@bai("T1.7", **NHAN_CHE)
+def test_ham_che_loi_thi_che_het_ca_doan(monkeypatch):
+    che = _che()
+    assert che.che(None) == che.CHE_HET and che.che(b"sk-abc") == che.CHE_HET and che.che(12) == che.CHE_HET
+
+    def hong(chu, so_nhay_cam):
+        raise RuntimeError("bộ che hỏng")
+
+    monkeypatch.setattr(che, "_che_chu", hong)
+    doan, manh = _doan()
+    assert che.che(doan) == che.CHE_HET and che.che("chữ thường") == che.CHE_HET
+    assert che.che_cay({"a": [doan, 1]}) == {che.CHE_HET: [che.CHE_HET, 1]}, "tên ô cũng là chữ, cũng che hết"
+    assert all(m not in che.che_loi(ValueError(doan)) for m in manh)
+
+
+@bai("T1.7", **NHAN_CHE)
+def test_ket_qua_ung_dung_long_nhau_duoc_lam_sach_ma_khong_sua_du_lieu_goc():
+    che = _che()
+    tok, sec = "EAAB" + BIA * 6, "BiaSec" + BIA
+    goc = {"data": [{"id": "123", "ten": "Tiệm Mộc An", "access_token": tok}],
+           "paging": {"next": f"https://graph.vi-du/v1/trang?access_token={tok}&after=abc"},
+           "error": {"message": f"Invalid OAuth access token {tok}",
+                     "error_user_msg": {"app_secret": sec, "refresh_token": "BiaRef" + BIA, "ghi_chu": ("x", tok)}},
+           "headers": {"Authorization": "Bearer " + tok}, "so": 5, "bat": True, "trong": None,
+           "khoa_api": "khong-theo-mau-nao-nhung-ten-o-la-khoa", "mat_khau": "cungvay123"}
+    ban_sao = copy.deepcopy(goc)
+    sach = che.che_cay(goc)
+    assert goc == ban_sao, "dữ liệu gốc không bị sửa"
+    chu = repr(sach)
+    assert tok not in chu and sec not in chu and BIA not in chu
+    assert "khong-theo-mau" not in chu and "cungvay123" not in chu, "ô mang tên khoá thì che cả giá trị"
+    assert sach["data"][0]["ten"] == "Tiệm Mộc An" and (sach["so"], sach["bat"], sach["trong"]) == (5, True, None)
+    assert "after=abc" in sach["paging"]["next"] and type(sach["error"]["error_user_msg"]["ghi_chu"]) is tuple
+    vong = []
+    vong.append(vong)
+    assert che.CHE_HET in repr(che.che_cay(vong)), "cây tự trỏ vào mình: che hết, không treo"
+
+
+@bai("T1.7", **NHAN)
+def test_khoa_gia_khong_nam_trong_vet_va_tin_bao_ke_ca_tung_byte_cua_tep_so(so_vet, anh, noi):
+    doan, manh = _doan()
+    viec = ma("viec", 5)
+    vet = so_vet.ghi(dong_moi("nguoi_go_tay", noi_dung_da_che=doan, viec=viec), T0)
+    tin = so_vet.bao("hong", anh.nguoi, f"Không gửi được: {doan}", T0 + 1)
+    doc = so_vet.vi_sao(anh, viec)
+    assert doc == (vet,) and so_vet.kiem_chuoi() is None
+    for chu in (vet.noi_dung_da_che, doc[0].noi_dung_da_che, tin.noi_dung, repr(so_vet.dong), repr(so_vet.tin_bao)):
+        assert all(m not in chu for m in manh)
+    assert "Không gửi được" in tin.noi_dung and "khoá GitHub" in vet.noi_dung_da_che
+    so_vet.kho.dong()
+    tho = byte_cua_kho(noi.goc)
+    assert "khoá GitHub".encode() in tho, "bài đang đọc đúng tệp sổ"
+    assert all(m.encode() not in tho for m in manh)
+
+
+@bai("T1.7", **NHAN)
+def test_dong_da_ghi_tu_truoc_ma_nay_bo_che_nhan_ra_khoa_thi_khong_tra_chu_ra(so_vet, anh, monkeypatch):
+    """Che trước khi trả ra: một mẫu mới thêm sau này bắt được chữ đã nằm trong sổ thì dòng trả ra không mang chữ."""
+    from loi.vet import so
+
+    viec = ma("viec", 5)
+    cu = so_vet.ghi(dong_moi(noi_dung_da_che="mã cửa kho là BIA-CUA-7741", viec=viec), T0)
+    assert "BIA-CUA-7741" in cu.noi_dung_da_che
+    monkeypatch.setattr(so, "che", lambda chu, **kw: chu.replace("BIA-CUA-7741", "[đã che]"))
+    (ra,) = so_vet.vi_sao(anh, viec)
+    assert (ra.noi_dung_da_che, ra.da_xoa, ra.van_tay) == ("", True, cu.van_tay)
+    assert so_vet.kiem_chuoi() is None, "sổ không bị sửa, chuỗi vẫn lành"
+
+
+@bai("T1.7", **NHAN_CHE)
+def test_khoa_gia_khong_vao_nhat_ky():
+    che = _che()
+    doan, manh = _doan()
+    ra = io.StringIO()
+    may = logging.StreamHandler(ra)
+    may.setFormatter(logging.Formatter("%(levelname)s %(name)s %(message)s"))
+    may.addFilter(che.LocNhatKy())
+    nk = logging.getLogger("zero.bai.t1_7")
+    nk.addHandler(may)
+    nk.setLevel(logging.DEBUG)
+    nk.propagate = False
+    try:
+        nk.info("người dùng dán: %s", doan)
+        nk.warning(doan)
+        nk.error("gọi %s hỏng, tham số %r", "pos", {"token": KHOA_GIA["khoá GitHub"][0]})
+        try:
+            raise RuntimeError(doan)
+        except RuntimeError:
+            nk.exception("lượt hỏng")
+        nk.info("POST /tts chu=%s", "mk: " + "BiaMk#9911")
+    finally:
+        nk.removeHandler(may)
+    chu = ra.getvalue()
+    assert all(m not in chu for m in manh)
+    assert "người dùng dán" in chu and "lượt hỏng" in chu and "RuntimeError" in chu and "POST /tts" in chu
+
+
+@bai("T1.7", **NHAN)
+def test_khoa_gia_trong_chat_khong_toi_model_gia_khong_vao_cau_tra_loi_khong_vao_so(tao_the_gioi_that):
+    """Chữ đi qua `che` trước khi vào lượt: mọi khối ngữ cảnh model giả nhận, câu trả lời, vết và tệp sổ đều sạch."""
+    che = _che().che
+    doan, manh = _doan()
+    tg = tao_the_gioi_that()
+    ket = tg.chay_luot(tg.anh, tg.hoi_thoai, "chat", [{"noi": che(f"Dạ em nhận được rồi: {doan}")}],
+                       tin=che(f"Lưu giúp anh mấy thứ này: {doan}"))
+    assert ket["viec"] == "xong" and all(m not in ket["tra_loi"] for m in manh)
+    khoi = [k.noi_dung for nc in tg.ban_ngu_canh.ngu_canh.values() for k in nc.khoi]
+    assert any("Lưu giúp anh" in k for k in khoi), "tin của anh có tới model giả"
+    assert all(m not in k for k in khoi for m in manh)
+    tg.so_vet.ghi(tg.dong_vet("nguoi_go_tay", tg.viec_cuoi, noi_dung_da_che=f"Anh gõ: {doan}"), T0)
+    assert all(m not in repr(tg.so_vet.vi_sao(tg.anh, tg.viec_cuoi)) for m in manh)
+    tg.so_vet.kho.dong()
+    assert all(m.encode() not in byte_cua_kho(tg.goc_du_lieu) for m in manh)
