@@ -309,3 +309,4 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 ### Trong lúc làm Phần 1 (19/12/2026)
 234. Thùng rác 30 ngày, ai lấy lại được một món (làm rõ câu 72): người đã xoá và người tạo ra món đó lấy lại được; Quản lý của bộ não và Chủ lấy lại được mọi món của bộ não.
 235. Phần giữ chìa của kho khoá trên Windows (lát 1.6): móc an toàn của anh chặn tệp nhắc tới cơ chế đó; để phần này lại làm sau, chạy tiếp các lát khác. Cho tới khi làm, kho khoá từ chối lưu trên Windows.
+236. Che số trước khi gửi chữ tới model (19/12/2026): che số thẻ, số tài khoản ngân hàng, số căn cước; số điện thoại thì model thấy, vì cần để tìm khách, đặt lịch, nhắn tin. Sổ vết và nhật ký vẫn che hết.
