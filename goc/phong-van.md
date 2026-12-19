@@ -305,3 +305,7 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 231. Thẻ hỏi ghi dành cho "chính họ" (hỏi một người về việc riêng của người đó): chỉ Chủ bấm thay được; Quản lý không bấm thay.
 232. Duyệt bản sửa thiết kế số 4 (`sua-thiet-ke-4.md`, 15/12/2026 22:55): chữ và code của tám cơ chế khớp nhau, ghi câu 227 tới 231; trần đóng lượt 60% và sàn số đo 10%; ba lượt kiểm độc lập, lượt cuối dùng được sau khi sửa điểm nhỏ (`kiem-sua-thiet-ke-4-luot-3.md`). Khoá bản gốc rồi sửa code 1.3c, 1.4b, 1.5b.
 233. Thư nháp Gmail (15/12/2026 23:50; phiên 1.4b soát thấy xoá thư nháp là xoá hẳn, không qua thùng rác, và làm được bằng quyền sửa thư thường): Zero không bao giờ xoá thư nháp. Nháp thừa nằm lại, anh tự xoá trong Gmail.
+
+### Trong lúc làm Phần 1 (19/12/2026)
+234. Thùng rác 30 ngày, ai lấy lại được một món (làm rõ câu 72): người đã xoá và người tạo ra món đó lấy lại được; Quản lý của bộ não và Chủ lấy lại được mọi món của bộ não.
+235. Phần giữ chìa của kho khoá trên Windows (lát 1.6): móc an toàn của anh chặn tệp nhắc tới cơ chế đó; để phần này lại làm sau, chạy tiếp các lát khác. Cho tới khi làm, kho khoá từ chối lưu trên Windows.
