@@ -56,7 +56,7 @@ class Kho:
 
 
 _DA_TRA = weakref.WeakValueDictionary()  # số danh tính của đối tượng ra chính `Kho` mà một lối mở của tệp này đã trả
-_NGUOI_MO = {}  # sổ kín: số danh tính của `Kho` ra ngữ cảnh có dấu của người đã mở nó; chỉ `nguoi_mo_kho` đọc
+_NGUOI_MO = {}  # sổ kín: số danh tính của `Kho` ra ngữ cảnh có dấu của người đã mở nó; chỉ `_nguoi_mo_kho` đọc
 _SO_NGUOI_DA_MO = set()  # đường thật của các gốc mà lối riêng của Sổ người đã mở trong tiến trình này
 # Cùng chốt đó, theo DANH TÍNH của thư mục gốc trên đĩa (số ổ, số tệp) ra đường thật đã mở: hai cách viết của cùng
 # một thư mục vẫn là một gốc, kể cả khi một cách viết lọt qua phép so chuỗi (điểm V2 của lượt kiểm an toàn thứ ba).
@@ -79,11 +79,11 @@ def la_kho_da_mo(kho) -> bool:
     return type(kho) is Kho and _DA_TRA.get(id(kho)) is kho
 
 
-def nguoi_mo_kho(kho) -> NguCanhNguoi | None:
+def _nguoi_mo_kho(kho) -> NguCanhNguoi | None:
     """Ngữ cảnh có dấu của người đã mở `kho`, lấy từ sổ kín của tệp này; kho do lối riêng của Sổ người mở thì trống.
     `Kho` không giữ đối tượng có dấu ở ô nào của nó, chỉ giữ mã người và cấp: ai cầm một `Kho` (qua Sổ vết, qua kho
     khoá) không vì thế mà cầm ngữ cảnh của người mở (điểm V3 của lượt kiểm an toàn thứ ba). Chỉ trả lời trên đúng
-    đối tượng lối mở đã trả. CHỈ tệp của `loi\\kho\\` được gọi hàm này, có bài quét giữ."""
+    đối tượng lối mở đã trả. Tên gạch dưới (lượt kiểm thứ bốn): CHỈ tệp của `loi\\kho\\` gọi, có bài quét."""
     if not la_kho_da_mo(kho):
         raise TuChoi("người mở kho: chỉ hỏi được trên một `Kho` do `mo.py` mở, đúng đối tượng lối mở đã trả")
     return _NGUOI_MO.get(id(kho))

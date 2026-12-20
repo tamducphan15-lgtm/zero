@@ -27,7 +27,7 @@ from loi.hop_dong.chung import TuChoi, kiem
 from loi.hop_dong.m6_cong_cu import Khoa
 from loi.kho import chia
 from loi.kho.loi import KhongCoKho, KhongGiaiDuoc, KhongMaHoaDuoc, LoiKho, ThieuChia
-from loi.kho.mo import Kho, can_nguoi, la_kho_da_mo, mo_kho, nguoi_mo_kho
+from loi.kho.mo import Kho, can_nguoi, la_kho_da_mo, mo_kho, _nguoi_mo_kho
 from loi.kho.noi import NoiDuLieu
 from loi.kho.quyen_tep import can_sach
 
@@ -58,7 +58,7 @@ def _nguoi_cua_kho(kho):
     if not la_kho_da_mo(kho):
         raise TuChoi("kho khoá: chỉ dựng trên kho khoá do `mo.py` mở, đúng đối tượng lối mở đã trả; dấu niêm của "
                      "người mở kho không đi theo bản chép hay bản dựng tay")
-    return can_nguoi(nguoi_mo_kho(kho), kho.goc)  # kho của lối riêng của Sổ người (không người) cũng bị từ chối
+    return can_nguoi(_nguoi_mo_kho(kho), kho.goc)  # kho của lối riêng của Sổ người (không người) cũng bị từ chối
 
 
 class KhoKhoa:

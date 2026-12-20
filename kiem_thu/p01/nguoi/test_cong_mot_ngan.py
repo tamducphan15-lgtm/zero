@@ -456,7 +456,7 @@ def test_L1_tu_so_nguoi_khong_lay_ra_duoc_ngu_canh_nao_de_mo_so_mo_xem_don_rac(t
         assert "NGU_CANH_MO" not in chu and '"nguoi_" + "0"' not in chu, tep.name  # không dựng sẵn người rỗng nào
         assert "cap=\"chu\"" not in chu.replace("cap=\"chu\", bo_nao=ma_bo_nao", ""), tep.name
     # chính đường vượt rào: thứ lấy ra từ đối tượng Sổ người không mở được gì
-    lot = mo.nguoi_mo_kho(so._kho)  # `Kho` không còn ô `nguoi` (phiên nối 1.9g, V3)
+    lot = mo._nguoi_mo_kho(so._kho)  # `Kho` không còn ô `nguoi` (phiên nối 1.9g, V3)
     assert lot is None and not hasattr(so._kho, "nguoi")
     truoc_xem, la = so_dong_vet(so, "xem"), ma("bo_nao", 55)
     for viec in (lambda: mo.mo_so_bo_nao(noi, lot, hai),

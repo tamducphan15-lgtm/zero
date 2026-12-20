@@ -237,10 +237,10 @@ def test_V3_so_vet_cua_bo_nao_do_chu_mo_khong_cho_ra_ngu_canh_co_dau_cua_chu(tha
     assert all(gt is not that.anh for _, gt in _o_cong_khai(kho))
     assert _phat_ra(so_vet) == [] and _phat_ra(kho) == []
     # sổ kín của tầng kho chỉ trả lời trên đúng đối tượng `Kho` mà lối mở đã trả
-    assert mo.nguoi_mo_kho(kho) is that.anh and mo.nguoi_mo_kho(that.so._kho) is None
+    assert mo._nguoi_mo_kho(kho) is that.anh and mo._nguoi_mo_kho(that.so._kho) is None
     for gia in (dataclasses.replace(kho), copy.copy(kho), object()):
         with pytest.raises(TuChoi):
-            mo.nguoi_mo_kho(gia)
+            mo._nguoi_mo_kho(gia)
 
 
 @bai("T1.1", **NHAN)
@@ -273,11 +273,68 @@ def test_V3_quet_chay_that_khong_o_cong_khai_nao_cua_lop_san_pham_phat_ngu_canh_
 
 @bai("T1.1", **NHAN)
 def test_V3_quet_chi_tep_tang_kho_goi_ham_lay_nguoi_mo_kho():
-    """Sổ kín "người đã mở kho này" chỉ có một hàm đọc, `mo.nguoi_mo_kho`; ngoài `loi\\kho\\` không tệp sản phẩm nào
+    """Sổ kín "người đã mở kho này" chỉ có một hàm đọc, `mo._nguoi_mo_kho`; ngoài `loi\\kho\\` không tệp sản phẩm nào
     được gọi tên đó, nên không tầng nào khác lấy được đối tượng có dấu từ một `Kho`."""
     sai, da_quet, co_goi = [], 0, []
     for duong, nguon in _tep_san_pham():
         da_quet += 1
-        if "nguoi_mo_kho" in _ten_duoc_goi(ast.parse(nguon)) or "nguoi_mo_kho" in nguon.replace("def nguoi_mo_kho", ""):
+        if "_nguoi_mo_kho" in _ten_duoc_goi(ast.parse(nguon)) or "_nguoi_mo_kho" in nguon.replace("def _nguoi_mo_kho", ""):
             (co_goi if duong.startswith("loi/kho/") else sai).append(duong)
     assert sai == [] and da_quet > 30 and "loi/kho/kho_khoa.py" in co_goi
+    assert not hasattr(mo, "nguoi" + "_mo_kho"), "tên công khai cũ không còn (lượt kiểm an toàn thứ bốn)"
+
+
+def _ham_cong_khai_cap_module():
+    """(tên đầy đủ, hàm) của mọi hàm công khai cấp module của `loi\\kho\\`, `loi\\vet\\`, `loi\\nguoi\\`."""
+    import importlib
+    import inspect
+    import pkgutil
+
+    for goi in ("loi.kho", "loi.vet", "loi.nguoi"):
+        goc = importlib.import_module(goi)
+        for thong_tin in [None, *pkgutil.walk_packages(goc.__path__, goi + ".")]:
+            mod = goc if thong_tin is None else importlib.import_module(thong_tin.name)
+            for ten, ham in vars(mod).items():
+                if not ten.startswith("_") and inspect.isfunction(ham) and ham.__module__ == mod.__name__:
+                    yield f"{mod.__name__}.{ten}", ham
+
+
+def _tra_ra_thu_cam(gt) -> bool:
+    cam = lambda x: (type(x) is NguCanhNguoi and bool(x.dau)) or isinstance(x, so_nguoi.LoiDangNhap)  # noqa: E731
+    return cam(gt) or any(cam(con) for _, con in _o_cong_khai(gt))
+
+
+@bai("T1.1", **NHAN)
+def test_V3_quet_chay_that_khong_ham_cong_khai_cap_module_nao_nhan_kho_so_vet_so_nguoi_ma_tra_ngu_canh_co_dau(
+        that, tmp_path):
+    """Lượt kiểm an toàn thứ bốn: hàm đọc sổ kín người mở kho của `mo.py` từng là TÊN CÔNG KHAI, đưa một `Kho` do Chủ mở là ra ngay
+    ngữ cảnh cấp chu có dấu. Bài gọi THẬT mọi hàm công khai cấp module của ba tầng với từng vật mà code khác có thể
+    cầm (`Kho`, Sổ vết, Sổ người, kho khoá, quyền xem): không hàm nào trả ra, hay trả thứ chứa trực tiếp, một
+    `NguCanhNguoi` có dấu hay một `LoiDangNhap`."""
+    from loi.kho import kho_khoa
+    from loi.nguoi.xem import QuyenXem
+
+    vet_cua = vet_theo_bo_nao(that)
+    chia = tmp_path / "chia_cua_bai"
+    chia.mkdir(mode=0o700)
+    kk = kho_khoa.mo_kho_khoa(NoiDuLieu(that.goc, chia), that.anh, tao=True)
+    he_thong = mo.mo_he_thong(that.noi, that.anh)
+    that.da_mo += [kk._kho, he_thong]
+    vat = {"Kho hệ thống do Chủ mở": he_thong, "Kho bộ não do Chủ mở": vet_cua(that.bo_nao)._kho,
+           "Kho khoá do Chủ mở": kk._kho, "Kho của lối riêng": that.so._kho, "Sổ vết bộ não": vet_cua(that.bo_nao),
+           "Sổ vết hệ thống": that.so._so_vet, "Sổ người": that.so, "KhoKhoa": kk,
+           "QuyenXem": QuyenXem(that.so, vet_cua)}
+    cac_ham = dict(_ham_cong_khai_cap_module())
+    assert len(cac_ham) > 25 and {"loi.kho.mo.la_kho_thu", "loi.nguoi.so.mo_so_nguoi"} <= set(cac_ham)
+    lot = []
+    for ten_ham, ham in cac_ham.items():
+        for ten_vat, v in vat.items():
+            try:
+                ra = ham(v)
+            except Exception:  # noqa: BLE001, S112 - từ chối hay sai tham số đều là không phát gì
+                continue
+            if _tra_ra_thu_cam(ra):
+                lot.append((ten_ham, ten_vat))
+    assert lot == []
+    assert _tra_ra_thu_cam(that.anh) and _tra_ra_thu_cam((that.dang_nhap,)) and not _tra_ra_thu_cam(he_thong)
+    assert all(type(k) is mo.Kho and mo.la_kho_da_mo(k) for t, k in vat.items() if t.startswith("Kho "))
