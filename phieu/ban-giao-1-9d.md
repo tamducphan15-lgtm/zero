@@ -73,7 +73,7 @@ Không bài nào bị xoá hay bỏ khẳng định. Luật đổi là `tai_may`
 - NÊN SỬA 15 còn đề nghị "dòng kết quả" sau việc: phiếu không giao, chưa làm.
 - `_duoc_doi` vẫn tin ô `tai_may` và `cua` của ngữ cảnh bên gọi đưa: ngữ cảnh dựng tay khai cửa web, tại máy vẫn qua. Đó là NÊN SỬA 1, việc của 1.9e.
 - Hàm cấp module loại `mo_so`, `dung_dau` chỉ được xếp loại và đọc mã nguồn trong bài quét; hành vi của chúng do các bài riêng đã có giữ.
-- Lời từ chối trong `_bo_nao_cua` có chép mã bộ não bên gọi xin; em chưa soát mã đó đã qua khuôn ở `kiem(dau_hieu)` hay chưa.
+- Lời từ chối trong `_bo_nao_cua` có chép mã bộ não bên gọi xin: mã đó đã qua khuôn `ma("bo_nao")` ở `kiem(dau_hieu)` (hợp đồng M1, ô `bo_nao_chon`), nhưng bộ não đó có thể không có thật; đây là dòng từ chối chứ không phải dòng vết trước việc, em để nguyên.
 - Bộ rình bắt `os.environ`, `os.getenv`, `open`, hàm của `loi.kho.cau_hinh`; không bắt được lối đọc ở tầng C hay registry.
 
 ## 9. Để lại cho phiên sau
@@ -87,4 +87,4 @@ Không bài nào bị xoá hay bỏ khẳng định. Luật đổi là `tai_may`
 - `uv run dung/kiem.py lat 1.9`: "Tầng lat: xanh trong 33.2 giây (trần 600).", "Bảng phủ tới lát 1.9: 82 mục đã tới, 1110 mục chưa tới, 0 chỗ đỏ.", "Lát 1.9: xanh (33.3 giây)."
 - Thư mục bài của lát: 93 bài, khoảng 5 giây (trước phiên: 85 bài).
 
-Số lần gọi công cụ: khoảng 30.
+Số lần gọi công cụ: khoảng 30. Tầng lat chạy lại sau lần ghi đầu, kết quả ở trên là của lần chạy cuối.
