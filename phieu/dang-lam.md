@@ -1,1 +1,1 @@
-phieu-1-7-thung-rac-loi.md
+phieu-1-6-kho-du-lieu-cau-hinh-kho-khoa.md
