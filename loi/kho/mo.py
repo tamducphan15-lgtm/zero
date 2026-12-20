@@ -46,19 +46,22 @@ class Kho:
     nguoi: NguCanhNguoi | None  # trống chỉ ở kho do lối riêng của Sổ người mở; hàm nào cần biết ai thì từ chối
     nd: sqlite3.Connection
     che_do: str = "that"  # dấu của tệp kho, lối mở đặt sau khi đã xét đủ bảng quyết định; chỉ `la_kho_thu` đọc
+    goc: str = ""  # đường thật của gốc dữ liệu chứa kho, lối mở đặt: dấu niêm của ngữ cảnh được so với ô này
     so_nguoi_mo: bool = False  # dấu "do Sổ người mở": chỉ `mo_he_thong_cho_so_nguoi` đặt
 
     def dong(self) -> None:
         self.nd.close()
 
 
-def can_nguoi(nguoi) -> NguCanhNguoi:
+def can_nguoi(nguoi, goc: str | None = None) -> NguCanhNguoi:
     """Không đưa ra người đang dùng, hay đưa thứ không đúng hợp đồng, thì từ chối. Dấu niêm xét TRƯỚC (bản sửa
     5): ngữ cảnh không do Sổ người dựng từ sổ (dấu trống), hay đã bị sửa một ô sau khi đóng dấu, không mở được
-    kho nào. Thùng rác, kho khoá, công cụ khôi phục và lần ghi cấu hình từ lần hai đều đi qua hàm này."""
+    kho nào. Thùng rác, kho khoá, công cụ khôi phục và lần ghi cấu hình từ lần hai đều đi qua hàm này.
+    `goc` là đường thật của gốc dữ liệu sắp thao tác: ngữ cảnh do Sổ người của gốc khác đóng dấu thì từ chối (điểm
+    M2 của lượt kiểm an toàn thứ hai). Bỏ trống thì không so gốc; mọi lối mở kho của tệp này đều đưa."""
     if type(nguoi) is not NguCanhNguoi:
         raise TuChoi("mở kho: phải đưa ra NguCanhNguoi của người đang dùng")
-    return kiem(kiem_dau(nguoi))
+    return kiem(kiem_dau(nguoi, goc))
 
 
 def noi_tho(duong: Path, cho_ms: int = CHO_BAN_MS) -> sqlite3.Connection:
@@ -170,7 +173,7 @@ def la_kho_thu(kho) -> bool:
 
 def mo_kho(noi, nguoi: NguCanhNguoi, loai, cua, *, tao: bool = False) -> Kho:
     """Mở một kho cho người đang dùng."""
-    nguoi = can_nguoi(nguoi)
+    nguoi = can_nguoi(nguoi, noi.goc_that() if type(noi) is NoiDuLieu else None)
     if type(noi) is not NoiDuLieu or loai not in LOAI_KHO or type(tao) is not bool:
         raise TuChoi("mở kho: nơi dữ liệu, loại kho hay cờ tạo không đúng")
     duong = _duong(noi, loai, cua)
@@ -215,7 +218,8 @@ def _mo_tep(noi: NoiDuLieu, nguoi: NguCanhNguoi | None, loai: str, cua: str, duo
         if isinstance(e, LoiKho):
             raise
         raise KhongMo(f"{duong.name}: không mở được ({e})") from e
-    return Kho(loai=loai, cua=cua, duong=duong, nguoi=nguoi, nd=nd, che_do=che_do, so_nguoi_mo=nguoi is None)
+    return Kho(loai=loai, cua=cua, duong=duong, nguoi=nguoi, nd=nd, che_do=che_do, so_nguoi_mo=nguoi is None,
+               goc=goc_that)
 
 
 def mo_he_thong(noi, nguoi: NguCanhNguoi, *, tao: bool = False) -> Kho:

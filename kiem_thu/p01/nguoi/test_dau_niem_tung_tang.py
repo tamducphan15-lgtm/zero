@@ -38,8 +38,7 @@ def _canh(s, tmp_path):
     s.phien_ql = so.kho.nd.execute("SELECT ma FROM phien WHERE nguoi = ?", (s.ql,)).fetchone()[0]
     s.vet_cua = vet_theo_bo_nao(s)
     s.vet_bn, s.xem = s.vet_cua(s.bo_nao), QuyenXem(so, s.vet_cua)
-    (tmp_path / "ch").mkdir()
-    s.ch = tmp_path / "ch" / "cau_hinh.json"
+    s.ch = s.noi.cau_hinh  # tệp cấu hình của đúng gốc này: dấu niêm gắn với gốc (phiên nối 1.9f, điểm M2)
     cau_hinh.ghi_cau_hinh(s.ch, {"muc": "lan_dau"})
     return s
 
@@ -108,7 +107,7 @@ def _chup(s):
         return {b: nd.execute(f"SELECT * FROM {b} ORDER BY 1").fetchall() for b in bang}
 
     tep = sorted(p.relative_to(s.goc).as_posix() for p in s.goc.rglob("*") if not p.name.endswith(("-wal", "-shm")))
-    return het(s.so.kho.nd), het(s.vet_bn.kho.nd), s.ch.read_bytes(), sorted(p.name for p in s.ch.parent.iterdir()), tep
+    return het(s.so.kho.nd), het(s.vet_bn.kho.nd), s.ch.read_bytes(), tep
 
 
 @bai("T1.1", **NHAN)

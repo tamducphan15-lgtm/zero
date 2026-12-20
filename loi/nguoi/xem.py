@@ -74,7 +74,7 @@ class QuyenXem:
         đây."""
         if type(nguoi) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi(f"{viec}: phải đưa ra NguCanhNguoi của người đang dùng và giờ")
-        kiem_dau(nguoi)  # dấu niêm trước khi đọc ô nào của ngữ cảnh
+        kiem_dau(nguoi, self._kho.goc)  # dấu niêm, của đúng gốc này, trước khi đọc ô nào của ngữ cảnh
         if nguoi.cap == "khach":
             raise KhongDuocXem("khách không mở xem được nội dung trong Zero")
         return self._so._tra_lai(nguoi, viec, luc)
@@ -128,7 +128,7 @@ class QuyenXem:
         """Cho mở xem thì trả về sau khi đã ghi vết; không cho thì `KhongDuocXem`. Bên gọi chỉ đọc sau khi hàm này về."""
         if type(nguoi) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi("quyền xem: phải đưa ra NguCanhNguoi của người đang dùng và giờ")
-        kiem_dau(nguoi)
+        kiem_dau(nguoi, self._kho.goc)
         if (type(thu) is not ThuXem or thu.loai not in LOAI_THU or not ma_dung(thu.bo_nao, "bo_nao")
                 or not ma_dung(thu.cua_ai, "nguoi") or type(thu.ca_nhan) is not bool
                 or type(thu.duoc_moi) is not tuple or not (thu.ket_noi is None or type(thu.ket_noi) is str)):

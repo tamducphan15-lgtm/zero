@@ -259,7 +259,7 @@ class SoVetThat:
         Thành viên, Chỉ hỏi, khách, người bộ não khác đều bị từ chối."""
         if type(nguoi) is not NguCanhNguoi:
             raise TuChoi(f"{lam_gi}: phải đưa ra NguCanhNguoi của người đang dùng")
-        nguoi = kiem(kiem_dau(nguoi))  # dấu niêm trước: ô cap của ngữ cảnh không dấu thì không tin
+        nguoi = kiem(kiem_dau(nguoi, self.kho.goc))  # dấu niêm, của đúng gốc chứa sổ này, trước khi tin ô cap
         if nguoi.cap != "chu":
             raise TuChoi(f"{lam_gi}: chỉ người có cấp chu làm được")
         return nguoi

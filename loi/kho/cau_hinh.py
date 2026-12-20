@@ -191,7 +191,7 @@ def ghi_cau_hinh(duong: Path, du_lieu, *, nguoi=None) -> None:
     if nguoi is not None or da_co_cau_hinh(duong):
         from loi.kho.mo import can_nguoi
 
-        if can_nguoi(nguoi).cap != "chu":
+        if can_nguoi(nguoi, str(duong.parent.resolve())).cap != "chu":  # gốc của cấu hình: thư mục chứa nó
             raise TuChoi("cấu hình: chỉ người có cấp chu ghi; chỉ lần ghi đầu của bước cài đặt mới không đòi người")
     if type(du_lieu) is not dict or not du_lieu:
         raise TuChoi("cấu hình: không ghi cấu hình trống, không ghi thứ không phải đối tượng")

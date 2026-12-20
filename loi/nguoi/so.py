@@ -278,7 +278,7 @@ class SoNguoiThat:
         """Chỉ chủ đổi được sổ. Đổi cho người khác chủ thì phải qua cổng một ngăn; `nguoi_dich` trống là người mới."""
         if type(nguoi_bam) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi(f"{viec}: phải đưa ra NguCanhNguoi của người bấm và giờ")
-        kiem(kiem_dau(nguoi_bam))  # dấu niêm trước khi tin ô cap, nguoi, tai_may của ngữ cảnh
+        kiem(kiem_dau(nguoi_bam, self.kho.goc))  # dấu niêm, của đúng gốc này, trước khi tin ô nào của ngữ cảnh
         chu = self._chu()
         if chu is None or nguoi_bam.cap != "chu" or nguoi_bam.nguoi != chu.ma or chu.trang_thai != "dang_dung":
             raise TuChoi(f"{viec}: chỉ chủ hệ thống làm được")
@@ -303,7 +303,7 @@ class SoNguoiThat:
         nhận diện lại. Trả dòng người của sổ."""
         if type(nguoi) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi(f"{viec}: phải đưa ra NguCanhNguoi của người đang dùng và giờ")
-        ng = self._nguoi(kiem(kiem_dau(nguoi)).nguoi)  # dấu niêm trước khi tra sổ theo ô của ngữ cảnh
+        ng = self._nguoi(kiem(kiem_dau(nguoi, self.kho.goc)).nguoi)  # dấu niêm trước khi tra sổ
         if ng is None or ng.trang_thai != "dang_dung":
             raise TuChoi(f"{viec}: không có người này trong sổ, hoặc đã bị khoá")
         self._con_mo(ng, nguoi, viec, luc)
@@ -359,7 +359,7 @@ class SoNguoiThat:
             return vao
         if type(vao) is _KhachVao:
             return dong_dau(kiem(NguCanhNguoi(nguoi=vao.khach, cap="khach", bo_nao=vao.bo_nao, cua=cua,
-                                              tai_may=vao.tai_may, phien=vao.hoi_thoai)))
+                                              tai_may=vao.tai_may, phien=vao.hoi_thoai)), self.kho.goc)
         ng = vao.nguoi
         if ng.luc_thay_bao_xem is None:
             raise ChuaThayBaoXem(ng.ma)
@@ -368,7 +368,8 @@ class SoNguoiThat:
             return bo_nao
         cap = self._cap_theo_bo_nao(ng)[bo_nao]
         return dong_dau(kiem(NguCanhNguoi(nguoi=ng.ma, cap=cap, bo_nao=bo_nao, cua=cua, tai_may=vao.tai_may,
-                                          phien=vao.phien, nhom=self._nhom(cua, dau_hieu, ng.ma, cap, bo_nao))))
+                                          phien=vao.phien, nhom=self._nhom(cua, dau_hieu, ng.ma, cap, bo_nao))),
+                        self.kho.goc)
 
     def da_thay_bao_xem(self, cua, dau_hieu, luc) -> int:
         """Cửa vào gọi sau khi đã hiện `DONG_BAO_XEM` cho đúng người này. Trả giờ đã thấy; lần đầu mới ghi."""
@@ -511,7 +512,7 @@ class SoNguoiThat:
         """Mỗi người tự đặt bộ não mặc định của mình (ngôi sao). Bộ não mặc định cũ thành bộ não thường."""
         if type(nguoi) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi("đặt bộ não mặc định: phải đưa ra NguCanhNguoi của người đang dùng và giờ")
-        ng = self._nguoi(kiem(kiem_dau(nguoi)).nguoi)
+        ng = self._nguoi(kiem(kiem_dau(nguoi, self.kho.goc)).nguoi)
         if ng is None or ng.trang_thai != "dang_dung" or bo_nao not in self._cap_theo_bo_nao(ng):
             raise TuChoi("đặt bộ não mặc định: người này không có vai ở bộ não đó")
         self._con_mo(ng, nguoi, "đặt bộ não mặc định", luc)
@@ -534,15 +535,15 @@ class SoNguoiThat:
         theo bộ não màn hình đang chọn. Không có vai ở đó thì từ chối, không rơi về bộ não nào khác."""
         if type(nguoi) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi("theo bộ não của hội thoại: phải đưa ra NguCanhNguoi của người đang dùng và giờ")
-        ng = self._nguoi(kiem(kiem_dau(nguoi)).nguoi)  # kiểm dấu vào rồi mới đóng dấu ra, không thì hàm này
-        # thành chỗ đổi một ngữ cảnh dựng tay lấy ngữ cảnh có dấu thật (điểm C1)
+        ng = self._nguoi(kiem(kiem_dau(nguoi, self.kho.goc)).nguoi)  # kiểm dấu vào rồi mới đóng dấu ra,
+        # không thì hàm này thành chỗ đổi một ngữ cảnh dựng tay lấy ngữ cảnh có dấu thật (điểm C1)
         if ng is None or ng.trang_thai != "dang_dung":
             raise TuChoi("theo bộ não của hội thoại: không có người này, hoặc đã bị khoá")
         self._con_mo(ng, nguoi, "theo bộ não của hội thoại", luc)
         cap = self._cap_theo_bo_nao(ng)
         if bo_nao not in cap:
             raise TuChoi("theo bộ não của hội thoại: người này không có vai ở bộ não đó")
-        return dong_dau(kiem(dataclasses.replace(nguoi, bo_nao=bo_nao, cap=cap[bo_nao])))
+        return dong_dau(kiem(dataclasses.replace(nguoi, bo_nao=bo_nao, cap=cap[bo_nao])), self.kho.goc)
 
     def chon_nguon(self, nguoi, bo_nao, luc):
         """Tài khoản chạy lượt của một người: gói đang dùng của chính người đó. Không có thì nói rõ, không thử chỗ
@@ -586,7 +587,7 @@ def dung_chu_dau_tien(noi, ten, ten_bo_nao, dau_hieu, sinh_ma, luc, ky=None) -> 
 
     Chỉ chạy được khi dấu hiệu nói đang ở cổng tại máy và có chìa tại máy, và chỉ khi sổ chưa có người nào: sổ đã có
     một người thì từ chối, không có cách dựng chủ lần hai. Ngữ cảnh mở kho lần này là ngữ cảnh của chính người sắp
-    được ghi vào sổ."""
+    được ghi vào sổ, đóng dấu cho đúng gốc dữ liệu này."""
     if (type(noi) is not NoiDuLieu or type(dau_hieu) is not DauHieu or not callable(sinh_ma) or type(luc) is not int
             or not all(type(c) is str and c.strip() for c in (ten, ten_bo_nao))):
         raise TuChoi("dựng chủ đầu tiên: nơi dữ liệu, tên, dấu hiệu, hàm sinh mã hay giờ không đúng")
@@ -594,7 +595,7 @@ def dung_chu_dau_tien(noi, ten, ten_bo_nao, dau_hieu, sinh_ma, luc, ky=None) -> 
         raise TuChoi("dựng chủ đầu tiên: chỉ làm được ở cổng tại máy, có chìa tại máy")
     ma_chu, ma_bo_nao = sinh_ma("nguoi"), sinh_ma("bo_nao")
     tam = dong_dau(NguCanhNguoi(nguoi=ma_chu, cap="chu", bo_nao=ma_bo_nao, cua="web", tai_may=True,
-                                phien=sinh_ma("phien")))
+                                phien=sinh_ma("phien")), noi.goc_that())
     kho = mo.mo_he_thong(noi, tam, tao=not noi.he_thong.exists())
     try:
         nd = kho.nd
