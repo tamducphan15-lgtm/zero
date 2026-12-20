@@ -11,7 +11,7 @@ import pytest
 
 from bo_bai_hop_dong import BO_BAI, GIAO_DIEN
 from dung.phu import bai
-from kiem_thu.p01.vet.conftest import T0, dong_moi, ma, nguoi_bia, sua_len
+from kiem_thu.p01.vet.conftest import GIO_XEM, T0, dong_moi, ma, nguoi_bia, sua_len
 from loi.hop_dong.chung import Ai, Tien, TuChoi, kiem
 from loi.hop_dong.m2_quyen import QuyetDinh, YDinh
 from loi.hop_dong.m8_vet import Vet, van_tay_vet
@@ -19,6 +19,7 @@ from loi.hop_dong.m8_vet import Vet, van_tay_vet
 NHAN_6 = dict(lat="1.8", ma=["33.57", "30.18"], cau=[18, 48], nguyen_ly=["C10.1"])
 # 33.58 (sổ có chữ ký, sổ bị thay bằng sổ rỗng): phần giữ lại ở Zero là mốc cuối có chữ ký và sổ rỗng không lành
 NHAN_6_KY = dict(lat="1.8", ma=["33.58"], cau=[18, 48], nguyen_ly=["C10.1"])
+NHAN_6_XEM = dict(lat="1.8", ma=["33.57"], cau=[48, 239], nguyen_ly=["C10.4"])  # ai đọc được vì sao, có vết xem
 NHAN_24 = dict(lat="1.8", ma=["33.57"], cau=[18, 48], nguyen_ly=["C10.1"])
 VIEC = ma("viec", 7)
 
@@ -161,27 +162,30 @@ def test_moc_cuoi_co_chu_ky_thi_sua_ca_dong_cuoi_lan_moc_van_bi_bat(mo_so):
 @bai("T1.6", **NHAN_6)
 def test_xoa_chu_theo_yeu_cau_thi_chuoi_van_kiem_duoc_va_co_dong_vet_cua_lan_xoa(so_vet, anh):
     cac = _ba_dong(so_vet)
-    dong_xoa = dong_moi("xoa", noi_dung_da_che=f"Anh xoá chữ của dòng {cac[1].ma}", viec=VIEC)
-    da_xoa = so_vet.xoa_chu(anh, cac[1].ma, dong_xoa, T0 + 10)
+    da_xoa = so_vet.xoa_chu(anh, cac[1].ma, T0 + 10, "chu_xoa")
     assert (da_xoa.noi_dung_da_che, da_xoa.da_xoa) == ("", True)
     assert (da_xoa.van_tay, da_xoa.van_tay_noi_dung) == (cac[1].van_tay, cac[1].van_tay_noi_dung)
     assert so_vet.kiem_chuoi() is None and type(kiem(da_xoa)) is Vet
     assert b"D\xc3\xb2ng 1" not in so_vet.kho.nd.execute("SELECT group_concat(noi_dung_da_che) FROM vet").fetchone()[
         0].encode()
     assert [v.loai for v in so_vet.vi_sao(anh, VIEC)] == ["xem", "xem", "xem", "xoa"]
+    xoa = so_vet.vi_sao(anh, VIEC)[3]  # dòng vết của lần xoá do Sổ vết tự dựng, nằm cùng việc với dòng bị xoá chữ
+    assert xoa.nguoi == Ai(loai="nguoi", ma=anh.nguoi) and cac[1].ma in xoa.noi_dung_da_che
     with pytest.raises(TuChoi):
-        so_vet.xoa_chu(nguoi_bia("khach"), cac[0].ma, dong_xoa, T0 + 11)
+        so_vet.xoa_chu(nguoi_bia("khach"), cac[0].ma, T0 + 11, "chu_xoa")
     with pytest.raises(TuChoi):
-        so_vet.xoa_chu(anh, cac[0].ma, dong_moi("xem"), T0 + 11)  # dòng vết của lần xoá phải là loại xoa
+        so_vet.xoa_chu(anh, cac[0].ma, dong_moi("xoa"), T0 + 11)  # dòng vết của lần xoá không do bên gọi đưa
     assert so_vet.dong[0] == cac[0]
 
 
 @bai("T1.6", **NHAN_6)
-def test_vi_sao_tra_cac_buoc_theo_thu_tu_ghi_va_chi_cho_nguoi_cua_bo_nao(so_vet, anh):
+def test_vi_sao_tra_cac_buoc_theo_thu_tu_ghi_va_chi_cho_nguoi_cap_chu(so_vet, anh):
     khac = ma("viec", 8)
     v = [so_vet.ghi(dong_moi("kiem", viec=VIEC if i != 2 else khac, buoc=i + 1), T0 + 5 - i) for i in range(5)]
     assert so_vet.vi_sao(anh, VIEC) == (v[0], v[1], v[3], v[4]), "theo thứ tự ghi, không theo giờ bên gọi đưa"
-    assert so_vet.vi_sao(nguoi_bia("thanh_vien", nguoi=2), khac) == (v[2],)
+    assert so_vet.vi_sao(anh, khac) == (v[2],)
+    with pytest.raises(TuChoi):
+        so_vet.vi_sao(nguoi_bia("thanh_vien", nguoi=2), khac)  # câu 239: chưa có Sổ việc thì chỉ cấp chu đọc
     assert so_vet.vi_sao(anh, ma("viec", 9)) == ()
     for la in (nguoi_bia("khach"), nguoi_bia("quan_ly", bo_nao=ma("bo_nao", 2), nguoi=3), None, "anh"):
         with pytest.raises(TuChoi):
@@ -193,6 +197,65 @@ def test_vi_sao_tra_cac_buoc_theo_thu_tu_ghi_va_chi_cho_nguoi_cua_bo_nao(so_vet,
     from loi.vet.so import SoVetHong
     with pytest.raises(SoVetHong):
         so_vet.vi_sao(anh, VIEC)  # dòng bị sửa lén không được trả ra như lời thật
+
+
+@bai("T1.6", **NHAN_6_XEM)
+def test_vi_sao_chi_cap_chu_doc_duoc_va_moi_lan_tra_vet_deu_ghi_dong_vet_xem(so_vet, anh, mo_so, noi):
+    """Đường vượt rào NÊN SỬA 8 của báo cáo an toàn: `vi_sao` là đường xem không vết, người Chỉ hỏi của bộ não đọc
+    được vết việc của người khác."""
+    from loi.kho import mo
+    from loi.vet.so import SoVetThat
+
+    cua_nhi = [so_vet.ghi(dong_moi("goi_model", nguoi=Ai(loai="nguoi", ma=ma("nguoi", 4)), viec=VIEC, buoc=i + 1,
+                                   ban_model="gia-1", ngu_canh=ma("ngu_canh", i + 1),
+                                   noi_dung_da_che=f"Nhi hỏi lương tháng {i + 1}"), T0 + i) for i in range(2)]
+    la = [nguoi_bia(cap, nguoi=2) for cap in ("chi_hoi", "thanh_vien", "quan_ly", "khach")]
+    la += [nguoi_bia(cap, bo_nao=ma("bo_nao", 2), nguoi=3) for cap in ("quan_ly", "thanh_vien", "chi_hoi", "khach")]
+    for nguoi in la + [nguoi_bia("thanh_vien", nguoi=4), None, "anh"]:  # kể cả chính người làm: chờ Sổ việc, lát 3.1
+        with pytest.raises(TuChoi):
+            so_vet.vi_sao(nguoi, VIEC)
+    assert so_vet.dong == tuple(cua_nhi), "lần bị từ chối không trả gì nên không có dòng xem"
+    assert so_vet.vi_sao(anh, VIEC) == tuple(cua_nhi), "dòng xem không lẫn vào vết của việc"
+    (xem,) = so_vet.dong[2:]
+    assert (xem.loai, xem.nguoi, xem.cua, xem.luc_tao, xem.viec) == (
+        "xem", Ai(loai="nguoi", ma=anh.nguoi), anh.cua, GIO_XEM, None), "ai xem, lúc nào; ô việc để trống"
+    assert VIEC in xem.noi_dung_da_che and "lương" not in xem.noi_dung_da_che, "mã việc nằm trong câu tả"
+    assert xem.van_tay_truoc == cua_nhi[1].van_tay and so_vet.kiem_chuoi() is None
+    assert so_vet.vi_sao(anh, ma("viec", 9)) == () and len(so_vet.dong) == 4, "việc không có dòng nào cũng là lần xem"
+    cheo = nguoi_bia("chu", bo_nao=ma("bo_nao", 2), nguoi=1)
+    assert so_vet.vi_sao(cheo, VIEC) == tuple(cua_nhi) and len(so_vet.dong) == 5
+    # sổ không có đồng hồ thì không ghi được dòng xem, nên không trả vết
+    khong_gio = mo_so(gio=None)
+    with pytest.raises(TuChoi):
+        khong_gio.vi_sao(anh, VIEC)
+    for gio_sai in (lambda: None, lambda: -1, lambda: "2026-12-20", lambda: True):
+        with pytest.raises(TuChoi):
+            mo_so(gio=gio_sai).vi_sao(anh, VIEC)
+    with pytest.raises(TuChoi):
+        mo_so(gio="bây giờ")
+    assert len(so_vet.dong) == 5
+    # kho đang bận, dòng xem không ghi được thì không trả vết
+    from loi.vet.so import KhongGhiDuocVet
+    kia = mo_so()
+    kia.kho.nd.execute("PRAGMA busy_timeout=50")
+    so_vet.kho.nd.execute("BEGIN IMMEDIATE")
+    try:
+        with pytest.raises(KhongGhiDuocVet):
+            kia.vi_sao(anh, VIEC)
+    finally:
+        so_vet.kho.nd.execute("ROLLBACK")
+    assert len(so_vet.dong) == 5
+    # kho hệ thống: cũng chỉ cấp chu, cũng có dòng xem
+    kho = mo.mo_he_thong(noi, anh, tao=True)
+    try:
+        he_thong = SoVetThat(kho, lambda bang: ma(bang, 900 + len(he_thong.dong)), gio=lambda: GIO_XEM)
+        he_thong.ghi(dong_moi("dang_nhap", viec=VIEC), T0)
+        for nguoi in la:
+            with pytest.raises(TuChoi):
+                he_thong.vi_sao(nguoi, VIEC)
+        assert len(he_thong.vi_sao(anh, VIEC)) == 1 and [v.loai for v in he_thong.dong] == ["dang_nhap", "xem"]
+    finally:
+        kho.dong()
 
 
 # ---------- T1.24: ô bắt buộc ----------

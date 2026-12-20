@@ -12,6 +12,7 @@ from loi.hop_dong.m1_nguoi import NguCanhNguoi
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gia"))  # để nhập được `bo_bai_hop_dong`
 
 T0 = 1_800_000_000_000  # mili giây, giờ bịa của bài
+GIO_XEM = T0 + 7_000  # giờ mà đồng hồ bịa của bài đưa cho Sổ vết khi `vi_sao` ghi dòng vết xem
 
 
 def ma(bang: str, so: int) -> str:
@@ -65,7 +66,8 @@ def noi(tmp_path):
 
 @pytest.fixture
 def mo_so(noi, anh):
-    """`mo_so()` mở thêm một Sổ vết thật trên cùng tệp sổ của bộ não 1; mọi kho được đóng khi bài xong."""
+    """`mo_so()` mở thêm một Sổ vết thật trên cùng tệp sổ của bộ não 1; mọi kho được đóng khi bài xong. Sổ nhận
+    sẵn một đồng hồ bịa (`gio`) luôn trả `GIO_XEM`; bài cần sổ không có đồng hồ thì gọi `mo_so(gio=None)`."""
     from loi.kho import mo
     from loi.vet.so import SoVetThat
 
@@ -74,6 +76,7 @@ def mo_so(noi, anh):
     def tao(**kw):
         kho = mo.mo_so_bo_nao(noi, anh, anh.bo_nao, tao=not noi.so_bo_nao(anh.bo_nao).exists())
         da_mo.append(kho)
+        kw.setdefault("gio", lambda: GIO_XEM)
         return SoVetThat(kho, lambda bang: ma(bang, next(dem)), **kw)
 
     yield tao
@@ -104,7 +107,7 @@ def tao_the_gioi_that(tmp_path):
         def so_vet(tg):
             kho = mo.mo_so_bo_nao(NoiDuLieu(goc), nguoi_bia("chu", tg.bo_nao), tg.bo_nao, tao=True)
             da_mo.append(kho)
-            return SoVetThat(kho, tg.ma)
+            return SoVetThat(kho, tg.ma, gio=lambda: tg.dong_ho.luc_nay())  # giờ của đồng hồ giả của thế giới
 
         tg = tao_the_gioi(so_vet=so_vet, **kw)
         tg.lam_hong_vet = lambda thu_tu: sua_len(tg.so_vet, thu_tu)

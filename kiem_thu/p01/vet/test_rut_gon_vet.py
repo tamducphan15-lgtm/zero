@@ -1,18 +1,29 @@
-"""T1.32: rút gọn vết. Dòng thường quá 12 tháng chỉ còn ai, làm gì, lúc nào; dòng của tiền, quyền, thẻ giữ đủ tới
-5 năm; chuỗi vân tay vẫn kiểm được."""
+"""T1.32: rút gọn vết và xoá chữ. Dòng thường quá 12 tháng chỉ còn ai, làm gì, lúc nào và các ô máy đọc (câu 241);
+dòng của tiền, quyền, thẻ, đăng nhập, đổi cài đặt giữ đủ tới 5 năm (câu 242); chỉ cấp chu rút gọn và xoá chữ, hạn
+có sàn, lần nào cũng để lại dòng vết loại xoa mang đúng người gọi (câu 243); khách xin xoá là ngoại lệ, chỉ với
+dòng của đúng khách đó (câu 245); chuỗi vân tay vẫn kiểm được."""
+
+import dataclasses
 
 import pytest
 
 from dung.phu import bai
-from kiem_thu.p01.vet.conftest import T0, byte_cua_kho, dong_moi, ma
-from loi.hop_dong.chung import NGAY, Tien, TuChoi, kiem
+from kiem_thu.p01.vet.conftest import T0, byte_cua_kho, dong_moi, ma, nguoi_bia
+from loi.hop_dong.chung import NGAY, Ai, Tien, TuChoi, kiem
 from loi.hop_dong.m2_quyen import QuyetDinh, YDinh
 from loi.hop_dong.m8_vet import Vet
 
+
 NHAN = dict(lat="1.8", ma=["33.57"], cau=[146], nguyen_ly=["C10.4"])
+NHAN_241 = dict(lat="1.8", ma=["33.57"], cau=[146, 241], nguyen_ly=["C10.4"])  # sau rút gọn dòng còn những ô nào
+NHAN_242 = dict(lat="1.8", ma=["33.57"], cau=[146, 242], nguyen_ly=["C10.4"])  # dòng nào giữ đủ 5 năm
+NHAN_243 = dict(lat="1.8", ma=["33.57"], cau=[146, 243], nguyen_ly=["C10.4"])  # chỉ Chủ xoá chữ, sàn của hai hạn
+NHAN_245 = dict(lat="1.8", ma=["33.57"], cau=[146, 245], nguyen_ly=["C10.4"])  # khách xin xoá là ngoại lệ
 NAM = 366 * NGAY  # 12 tháng không bao giờ dài hơn 366 ngày
 NAM_5 = 1827 * NGAY  # 5 năm không bao giờ dài hơn 1827 ngày
 VIEC = ma("viec", 3)
+KHACH = ma("khach", 5)
+KHONG_PHAI_CHU = ("quan_ly", "thanh_vien", "chi_hoi", "khach")
 
 
 def _so():
@@ -21,7 +32,7 @@ def _so():
 
 
 def _giu_lau():
-    """Các dòng của tiền, quyền, thẻ."""
+    """Các dòng của tiền, quyền, thẻ, và theo câu 242 thêm đăng nhập, đổi cài đặt."""
     yd = YDinh(loai="tu_nghi")
     return {
         "có tiền": dong_moi("goi_model", ban_model="gia-1", ngu_canh=ma("ngu_canh", 1),
@@ -32,6 +43,8 @@ def _giu_lau():
         "dừng khẩn": dong_moi("dung_khan"),
         "cho mượn gói": dong_moi("cho_muon_goi"),
         "bị từ chối vào": dong_moi("tu_choi_vao"),
+        "đăng nhập": dong_moi("dang_nhap"),
+        "đổi cài đặt": dong_moi("doi_cai_dat"),
         "Cửa quyền từ chối": dong_moi("goi_cong_cu", y_dinh=yd,
                                       quyet_dinh=QuyetDinh(ket_qua="tu_choi", phai_go_ma=False, ly_do="dung_khan")),
         "Cửa quyền ra thẻ": dong_moi("goi_cong_cu", y_dinh=yd, quyet_dinh=QuyetDinh(
@@ -39,26 +52,41 @@ def _giu_lau():
     }
 
 
-@bai("T1.32", **NHAN)
+def _chi_mat_chu(truoc: Vet, sau: Vet) -> bool:
+    """Dòng sau khi bỏ chữ: chỉ ô chữ và dấu đã xoá đổi, mọi ô khác (ai, làm gì, lúc nào, ô máy đọc, vân tay) y cũ."""
+    return (sau.noi_dung_da_che, sau.da_xoa) == ("", True) and type(kiem(sau)) is Vet and (
+        dataclasses.replace(sau, noi_dung_da_che=truoc.noi_dung_da_che, da_xoa=False) == truoc)
+
+
+def _dong_xoa(so_vet):
+    return [v for v in so_vet.dong if v.loai == "xoa"]
+
+
+@bai("T1.32", **NHAN_241)
 def test_dong_thuong_qua_12_thang_chi_con_ai_lam_gi_luc_nao_chuoi_van_lanh(so_vet, anh, noi):
     cu = so_vet.ghi(dong_moi("xem", noi_dung_da_che="Anh mở trang Việc, đọc báo giá bàn trà", viec=VIEC, buoc=2), T0)
     lam = so_vet.ghi(dong_moi("goi_cong_cu", noi_dung_da_che="Đọc đơn DH-1042 của chị Lan", viec=VIEC,
-                              y_dinh=YDinh(loai="tu_nghi"),
+                              y_dinh=YDinh(loai="tu_nghi"), phieu_kiem=ma("phieu_kiem", 4),
                               quyet_dinh=QuyetDinh(ket_qua="lam", phai_go_ma=False, ly_do="cap_nguoi")), T0 + 1)
     moi = so_vet.ghi(dong_moi("xem", noi_dung_da_che="Anh mở trang Thẻ", viec=VIEC), T0 + 30 * NGAY)
-    kq = so_vet.rut_gon(T0 + NAM + 1)
+    kq = so_vet.rut_gon(anh, T0 + NAM + 1)
     assert (kq.da_rut, kq.con_lai, kq.chay_thu) == (2, 0, False)
     mot, hai, ba = so_vet.vi_sao(anh, VIEC)
     for truoc, sau in ((cu, mot), (lam, hai)):
-        assert type(kiem(sau)) is Vet and (sau.noi_dung_da_che, sau.da_xoa) == ("", True)
-        assert (sau.nguoi, sau.cua, sau.loai, sau.luc_tao, sau.viec) == (
-            truoc.nguoi, truoc.cua, truoc.loai, truoc.luc_tao, truoc.viec), "còn ai, làm gì, lúc nào"
+        assert _chi_mat_chu(truoc, sau), "câu 241: bỏ hết chữ, giữ ai, làm gì, lúc nào và các ô máy đọc"
+        assert (sau.nguoi, sau.cua, sau.loai, sau.luc_tao, sau.viec, sau.buoc) == (
+            truoc.nguoi, truoc.cua, truoc.loai, truoc.luc_tao, truoc.viec, truoc.buoc), "còn ai, làm gì, lúc nào"
+        assert (sau.quyet_dinh, sau.y_dinh, sau.phieu_kiem, sau.ban_model) == (
+            truoc.quyet_dinh, truoc.y_dinh, truoc.phieu_kiem, truoc.ban_model)
         assert (sau.ma, sau.van_tay, sau.van_tay_truoc, sau.van_tay_noi_dung) == (
-            truoc.ma, truoc.van_tay, truoc.van_tay_truoc, truoc.van_tay_noi_dung)
+            truoc.ma, truoc.van_tay, truoc.van_tay_truoc, truoc.van_tay_noi_dung), "không đổi cách tính vân tay"
     assert ba == moi, "dòng chưa quá 12 tháng còn nguyên"
-    assert so_vet.kiem_chuoi() is None and so_vet.kiem_so().so_dong == 3
+    (xoa,) = _dong_xoa(so_vet)  # dòng vết của chính lần rút gọn
+    xem = so_vet.dong[-1]  # dòng vết xem của lần gọi `vi_sao` ở trên
+    assert so_vet.kiem_chuoi() is None and so_vet.kiem_so().so_dong == 5 and xem.loai == "xem"
     tiep = so_vet.ghi(dong_moi(noi_dung_da_che="Dòng sau lần rút gọn"), T0 + NAM + 1)
-    assert tiep.van_tay_truoc == moi.van_tay and so_vet.kiem_chuoi() is None
+    assert (xoa.van_tay_truoc, xem.van_tay_truoc, tiep.van_tay_truoc) == (moi.van_tay, xoa.van_tay, xem.van_tay)
+    assert so_vet.kiem_chuoi() is None
     so_vet.kho.dong()
     tho = byte_cua_kho(noi.goc)
     assert "Anh mở trang Thẻ".encode() in tho
@@ -66,51 +94,221 @@ def test_dong_thuong_qua_12_thang_chi_con_ai_lam_gi_luc_nao_chuoi_van_lanh(so_ve
 
 
 @pytest.mark.parametrize("ten", sorted(_giu_lau()))
-@bai("T1.32", **NHAN)
-def test_dong_cua_tien_quyen_the_giu_du_toi_5_nam(so_vet, ten):
+@bai("T1.32", **NHAN_242)
+def test_dong_cua_tien_quyen_the_giu_du_toi_5_nam(so_vet, anh, ten):
     giu = so_vet.ghi(_giu_lau()[ten], T0)
     thuong = so_vet.ghi(dong_moi("xem"), T0)
-    assert so_vet.rut_gon(T0 + NAM).da_rut == 1
+    assert so_vet.rut_gon(anh, T0 + NAM).da_rut == 1
     assert so_vet.dong[0] == giu and so_vet.dong[1].da_xoa is True
-    assert so_vet.rut_gon(T0 + 5 * 365 * NGAY).da_rut == 0, "chưa đủ 5 năm lịch thì chưa rút"
-    assert so_vet.dong[0] == giu
-    assert so_vet.rut_gon(T0 + NAM_5).da_rut == 1
+    # lần này chỉ rút dòng vết loại xoa của lần rút đầu: nó là dòng thường và nay cũng đã quá 12 tháng
+    assert so_vet.rut_gon(anh, T0 + 5 * 365 * NGAY).da_rut == 1
+    assert so_vet.dong[0] == giu, "chưa đủ 5 năm lịch thì chưa rút"
+    assert so_vet.rut_gon(anh, T0 + NAM_5).da_rut == 1
     sau = so_vet.dong[0]
+    assert _chi_mat_chu(giu, sau)
     assert (sau.noi_dung_da_che, sau.da_xoa, sau.van_tay, sau.tien, sau.the, sau.quyet_dinh) == (
         "", True, giu.van_tay, giu.tien, giu.the, giu.quyet_dinh)
     assert so_vet.kiem_chuoi() is None and thuong.van_tay == so_vet.dong[1].van_tay
 
 
 @bai("T1.32", **NHAN)
-def test_chua_toi_han_thi_khong_dong_nao_doi(so_vet):
+def test_chua_toi_han_thi_khong_dong_nao_doi(so_vet, anh):
     cac = [so_vet.ghi(dong_moi(noi_dung_da_che=f"Dòng {i}"), T0 + i) for i in range(3)]
-    assert so_vet.rut_gon(T0 + 365 * NGAY - 1).da_rut == 0 and so_vet.dong == tuple(cac)
+    assert so_vet.rut_gon(anh, T0 + 365 * NGAY - 1).da_rut == 0
+    assert so_vet.dong == tuple(cac), "không rút được dòng nào thì cũng không ghi dòng vết nào"
 
 
-@bai("T1.32", **NHAN)
-def test_rut_gon_chay_thu_co_gioi_han_goi_lai_khong_lam_gi_them(so_vet):
+@bai("T1.32", **NHAN_243)
+def test_rut_gon_chay_thu_co_gioi_han_goi_lai_khong_lam_gi_them(so_vet, anh):
     cac = [so_vet.ghi(dong_moi(noi_dung_da_che=f"Dòng {i}"), T0 + i) for i in range(7)]
-    thu = so_vet.rut_gon(T0 + NAM + 10, chay_thu=True)
-    assert (thu.da_rut, thu.con_lai, thu.chay_thu) == (7, 0, True) and so_vet.dong == tuple(cac)
-    mot = so_vet.rut_gon(T0 + NAM + 10, toi_da=5)
-    assert (mot.da_rut, mot.con_lai) == (5, 2) and [v.da_xoa for v in so_vet.dong] == [True] * 5 + [False] * 2
-    hai = so_vet.rut_gon(T0 + NAM + 10, toi_da=5)
+    thu = so_vet.rut_gon(anh, T0 + NAM + 10, chay_thu=True)
+    assert (thu.da_rut, thu.con_lai, thu.chay_thu) == (7, 0, True)
+    assert so_vet.dong == tuple(cac), "chạy thử chỉ đếm: không bỏ chữ, không ghi dòng vết"
+    mot = so_vet.rut_gon(anh, T0 + NAM + 10, toi_da=5)
+    assert (mot.da_rut, mot.con_lai) == (5, 2)
+    assert [v.da_xoa for v in so_vet.dong] == [True] * 5 + [False] * 3, "năm dòng cũ, rồi hai dòng chờ và dòng xoa"
+    hai = so_vet.rut_gon(anh, T0 + NAM + 10, toi_da=5)
     assert (hai.da_rut, hai.con_lai) == (2, 0)
-    assert so_vet.rut_gon(T0 + NAM + 10).da_rut == 0 and so_vet.kiem_chuoi() is None
-    luc = so_vet.kho.nd.execute("SELECT DISTINCT luc_rut_gon FROM vet").fetchall()
+    assert so_vet.rut_gon(anh, T0 + NAM + 10).da_rut == 0 and so_vet.kiem_chuoi() is None
+    luc = so_vet.kho.nd.execute("SELECT DISTINCT luc_rut_gon FROM vet WHERE luc_rut_gon IS NOT NULL").fetchall()
     assert luc == [(T0 + NAM + 10,)], "dòng nào rút lúc nào có ghi lại, để phân biệt với xoá chữ theo yêu cầu"
+    xoa = _dong_xoa(so_vet)
+    assert len(xoa) == 2 and len(so_vet.dong) == 9, "mỗi lần rút được ít nhất một dòng là đúng một dòng vết"
+    assert all(v.nguoi == Ai(loai="nguoi", ma=anh.nguoi) and v.luc_tao == T0 + NAM + 10 for v in xoa)
+    assert "5 dòng" in xoa[0].noi_dung_da_che and "2 dòng" in xoa[1].noi_dung_da_che
 
 
-@bai("T1.32", **NHAN)
-def test_han_giu_doi_duoc_va_dau_vao_sai_thi_tu_choi(so_vet):
+@bai("T1.32", **NHAN_243)
+def test_han_giu_doi_duoc_nhung_khong_thap_hon_12_thang_va_5_nam(so_vet, anh):
     so = _so()
     assert (so.HAN_THUONG, so.HAN_GIU_LAU) == (NAM, NAM_5)
-    so_vet.ghi(dong_moi("xem"), T0)
-    so_vet.ghi(dong_moi("doi_quyen"), T0)
-    assert so_vet.rut_gon(T0 + 90 * NGAY, han_thuong=90 * NGAY, han_giu_lau=180 * NGAY).da_rut == 1
-    assert so_vet.rut_gon(T0 + 180 * NGAY, han_thuong=90 * NGAY, han_giu_lau=180 * NGAY).da_rut == 1
+    cac = (so_vet.ghi(dong_moi("xem"), T0), so_vet.ghi(dong_moi("doi_quyen"), T0))
+    dai = dict(han_thuong=NAM + 30 * NGAY, han_giu_lau=NAM_5 + 30 * NGAY)  # anh đặt hạn dài hơn thì được
+    assert so_vet.rut_gon(anh, T0 + NAM + 29 * NGAY, **dai).da_rut == 0
     for sai in (dict(luc=None), dict(luc=-1), dict(luc=True), dict(luc=T0, toi_da=0), dict(luc=T0, toi_da=10_001),
-                dict(luc=T0, han_thuong=0), dict(luc=T0, han_thuong=NAM, han_giu_lau=NAM - 1),
-                dict(luc=T0, chay_thu="co")):
+                dict(luc=T0, han_thuong=0), dict(luc=T0, han_thuong=NAM_5 + 1, han_giu_lau=NAM_5),
+                dict(luc=T0, chay_thu="co"),
+                dict(luc=T0 + 6 * NAM, han_thuong=NAM - 1), dict(luc=T0 + 6 * NAM, han_giu_lau=NAM_5 - 1),
+                dict(luc=T0 + 6 * NAM, han_thuong=90 * NGAY, han_giu_lau=180 * NGAY),
+                dict(luc=T0 + 6 * NAM, han_thuong=NAM - 1, chay_thu=True)):
         with pytest.raises(TuChoi):
-            so_vet.rut_gon(**sai)
+            so_vet.rut_gon(anh, **sai)
+    assert so_vet.dong == cac, "lời gọi bị từ chối không đổi dòng nào, không ghi dòng nào"
+    assert so_vet.rut_gon(anh, T0 + NAM + 30 * NGAY, **dai).da_rut == 1
+    assert so_vet.dong[1] == cac[1] and so_vet.rut_gon(anh, T0 + NAM_5 + 29 * NGAY, **dai).da_rut == 1  # dòng xoa cũ
+    assert so_vet.dong[1] == cac[1], "dòng đổi quyền còn nguyên tới đúng hạn anh đặt"
+
+
+# ---------- đường vượt rào của báo cáo an toàn, điểm L6 ----------
+
+
+@bai("T1.32", **NHAN_243)
+def test_l6_rut_gon_han_mot_mili_giay_khong_nguoi_khong_bo_duoc_chu_nao(so_vet, anh):
+    """Ca người kiểm đã chạy: `rut_gon(luc, han_thuong=1, han_giu_lau=1)` bỏ chữ của mọi dòng ngay, kể cả dòng tiền
+    và quyền, không cần người, không để lại dòng vết nào."""
+    cac = tuple(so_vet.ghi(d, T0) for d in (dong_moi("xem", noi_dung_da_che="Chị Lan hỏi giá bàn trà"),
+                                            dong_moi("doi_quyen", noi_dung_da_che="Anh đổi vai của Cường"),
+                                            dong_moi("kiem", tien=Tien(so=5, loai_tien="USD"))))
+    with pytest.raises(TuChoi):
+        so_vet.rut_gon(T0 + 1, han_thuong=1, han_giu_lau=1)  # đúng lời gọi cũ: không đưa người
+    with pytest.raises(TuChoi):
+        so_vet.rut_gon(anh, T0 + 1, han_thuong=1, han_giu_lau=1)  # có người cấp chu, hạn vẫn không xuống dưới sàn
+    for cap in KHONG_PHAI_CHU:
+        for nguoi in (nguoi_bia(cap, nguoi=2), None, "anh"):
+            with pytest.raises(TuChoi):
+                so_vet.rut_gon(nguoi, T0 + 10 * NAM)  # hạn đúng mà người không có cấp chu
+            with pytest.raises(TuChoi):
+                so_vet.rut_gon(nguoi, T0 + 10 * NAM, chay_thu=True)
+    assert so_vet.dong == cac and so_vet.kiem_chuoi() is None
+    kq = so_vet.rut_gon(anh, T0 + NAM)  # lời gọi đúng: chỉ dòng thường, và để lại vết mang người gọi
+    assert kq.da_rut == 1 and so_vet.dong[1:3] == cac[1:]
+    (xoa,) = _dong_xoa(so_vet)
+    assert xoa.nguoi == Ai(loai="nguoi", ma=anh.nguoi) and xoa.cua == anh.cua and "1 dòng" in xoa.noi_dung_da_che
+
+
+@bai("T1.32", **NHAN_243)
+def test_l6_chi_hoi_khong_xoa_duoc_chu_va_dong_xoa_khong_do_ben_goi_dua(so_vet, anh):
+    """Ca người kiểm đã chạy: ngữ cảnh Chỉ hỏi xoá chữ của dòng `doi_quyen`, dòng xoa tự đưa ghi người là `zero`."""
+    quyen = so_vet.ghi(dong_moi("doi_quyen", noi_dung_da_che="Anh đổi vai của Cường thành Quản lý"), T0)
+    thuong = so_vet.ghi(dong_moi("xem", noi_dung_da_che="Nhi mở trang Việc", viec=VIEC), T0)
+    gia = dong_moi("xoa", nguoi=Ai(loai="zero"), noi_dung_da_che="Dọn dẹp định kỳ")
+    for cap in KHONG_PHAI_CHU:
+        nguoi = nguoi_bia(cap, nguoi=2)
+        with pytest.raises(TuChoi):
+            so_vet.xoa_chu(nguoi, quyen.ma, gia, T0 + 10)  # đúng lời gọi cũ
+        for dich in (quyen, thuong):
+            with pytest.raises(TuChoi):
+                so_vet.xoa_chu(nguoi, dich.ma, T0 + 10, "chu_xoa")
+    with pytest.raises(TuChoi):
+        so_vet.xoa_chu(anh, thuong.ma, gia, T0 + 10)  # cấp chu cũng không đưa được dòng xoa của mình vào
+    assert so_vet.dong == (quyen, thuong)
+    with pytest.raises(TuChoi):
+        so_vet.xoa_chu(anh, quyen.ma, T0 + NAM_5 - 1, "chu_xoa")  # dòng giữ 5 năm chưa hết hạn: Chủ cũng không
+    assert so_vet.dong == (quyen, thuong)
+    sau = so_vet.xoa_chu(anh, thuong.ma, T0 + 10, "chu_xoa")
+    assert _chi_mat_chu(thuong, sau) and so_vet.dong[0] == quyen
+    (xoa,) = _dong_xoa(so_vet)
+    assert xoa.nguoi == Ai(loai="nguoi", ma=anh.nguoi) and xoa.cua == anh.cua, "dòng xoa mang đúng người đang gọi"
+    assert "chu_xoa" in xoa.noi_dung_da_che and thuong.ma in xoa.noi_dung_da_che and "Nhi" not in xoa.noi_dung_da_che
+    het_han = so_vet.xoa_chu(anh, quyen.ma, T0 + NAM_5, "chu_xoa")  # hết 5 năm thì Chủ xoá được
+    assert _chi_mat_chu(quyen, het_han) and so_vet.kiem_chuoi() is None
+
+
+@pytest.mark.parametrize("ten", sorted(_giu_lau()))
+@bai("T1.32", **NHAN_243)
+def test_dong_giu_5_nam_chua_het_han_thi_xoa_chu_tu_choi(so_vet, anh, ten):
+    giu = so_vet.ghi(_giu_lau()[ten], T0)
+    for luc in (T0 + 1, T0 + NAM, T0 + NAM_5 - 1):
+        with pytest.raises(TuChoi):
+            so_vet.xoa_chu(anh, giu.ma, luc, "chu_xoa")
+    assert so_vet.dong == (giu,)
+
+
+@bai("T1.32", **NHAN_243)
+def test_xoa_chu_dau_vao_sai_va_ly_do_ngoai_danh_sach_thi_tu_choi(so_vet, anh):
+    so = _so()
+    assert so.LY_DO_XOA == ("chu_xoa", "khach_xin_xoa")
+    dong = so_vet.ghi(dong_moi("xem", viec=VIEC), T0)
+    for sai in (dict(ly_do="don_dep"), dict(ly_do=None), dict(ly_do=""), dict(luc=None), dict(luc=-1),
+                dict(luc=True), dict(ma_vet="vet-khong-dung-ma"), dict(ma_vet=ma("vet", 99)), dict(ma_vet=()),
+                dict(ma_vet=(dong.ma, dong.ma)), dict(ma_vet=[dong.ma]),
+                dict(khach=KHACH), dict(viec=(VIEC,)),  # mã khách, danh sách việc chỉ đi với lý do khach_xin_xoa
+                dict(ly_do="khach_xin_xoa"), dict(ly_do="khach_xin_xoa", khach=ma("nguoi", 1)),
+                dict(ly_do="khach_xin_xoa", khach=KHACH, viec=VIEC),
+                dict(ly_do="khach_xin_xoa", khach=KHACH, viec=("viec-sai",))):
+        with pytest.raises(TuChoi):
+            so_vet.xoa_chu(anh, **{**dict(ma_vet=dong.ma, luc=T0 + 1, ly_do="chu_xoa"), **sai})
+    with pytest.raises(TypeError):
+        so_vet.xoa_chu(anh, dong.ma, T0 + 1)  # không có lý do mặc định
+    assert so_vet.dong == (dong,)
+    mot = so_vet.xoa_chu(anh, dong.ma, T0 + 1, "chu_xoa")
+    hai = so_vet.xoa_chu(anh, dong.ma, T0 + 2, "chu_xoa")  # gọi lại: không làm gì thêm ngoài dòng vết mới
+    assert mot == hai and [("1 dòng" in v.noi_dung_da_che, "0 dòng" in v.noi_dung_da_che)
+                           for v in _dong_xoa(so_vet)] == [(True, False), (False, True)]
+
+
+# ---------- câu 245: khách xin xoá là ngoại lệ của dòng giữ 5 năm ----------
+
+
+def _so_co_khach(so_vet):
+    """Sổ có dòng của khách 5 (kể cả dòng có tiền, dòng gắn thẻ), dòng của việc phục vụ khách đó, và dòng không dính
+    gì tới khách đó."""
+    khach, khach_khac = Ai(loai="khach", ma=KHACH), Ai(loai="khach", ma=ma("khach", 6))
+    viec_khach, viec_khac = ma("viec", 51), ma("viec", 52)
+    return viec_khach, viec_khac, {
+        "khach_noi": so_vet.ghi(dong_moi("xem", nguoi=khach, cua="zalo_oa", viec=viec_khach,
+                                         noi_dung_da_che="Chị Lan nhắn: giao bàn trà về Thủ Đức"), T0),
+        "khach_tra_tien": so_vet.ghi(dong_moi("kiem", nguoi=khach, cua="zalo_oa", tien=Tien(so=450000, loai_tien="VND"),
+                                              noi_dung_da_che="Chị Lan chuyển khoản đơn DH-1042"), T0 + 1),
+        "the_cua_viec": so_vet.ghi(dong_moi("the", viec=viec_khach, the=ma("the", 9),
+                                            noi_dung_da_che="Thẻ duyệt: hoàn tiền cho chị Lan"), T0 + 2),
+        "khach_khac": so_vet.ghi(dong_moi("kiem", nguoi=khach_khac, cua="zalo_oa", tien=Tien(so=9, loai_tien="USD"),
+                                          noi_dung_da_che="Anh Hùng chuyển khoản"), T0 + 3),
+        "quyen": so_vet.ghi(dong_moi("doi_quyen", viec=viec_khac, noi_dung_da_che="Anh đổi vai của Cường"), T0 + 4),
+    }
+
+
+@bai("T1.32", **NHAN_245)
+def test_khach_xin_xoa_bo_chu_ngay_ca_dong_5_nam_dong_con_ai_lam_gi_luc_nao_so_tien(so_vet, anh, noi):
+    viec_khach, _, d = _so_co_khach(so_vet)
+    cua_khach = (d["khach_noi"], d["khach_tra_tien"], d["the_cua_viec"])
+    with pytest.raises(TuChoi):
+        so_vet.xoa_chu(anh, d["khach_tra_tien"].ma, T0 + 9, "chu_xoa")  # không qua lối ngoại lệ thì vẫn bị từ chối
+    sau = so_vet.xoa_chu(anh, tuple(v.ma for v in cua_khach), T0 + 10, "khach_xin_xoa", khach=KHACH,
+                         viec=(viec_khach,))
+    assert len(sau) == 3 and all(_chi_mat_chu(t, s) for t, s in zip(cua_khach, sau))
+    assert sau[1].tien == Tien(so=450000, loai_tien="VND") and sau[1].nguoi == Ai(loai="khach", ma=KHACH)
+    assert (sau[2].the, sau[2].loai, sau[2].luc_tao) == (ma("the", 9), "the", T0 + 2)
+    assert so_vet.dong[3:5] == (d["khach_khac"], d["quyen"]), "dòng không phải của khách đó còn nguyên"
+    assert so_vet.kiem_chuoi() is None and so_vet.kiem_so().so_dong == 6
+    (xoa,) = _dong_xoa(so_vet)
+    assert xoa.nguoi == Ai(loai="nguoi", ma=anh.nguoi) and xoa.luc_tao == T0 + 10
+    assert all(m in xoa.noi_dung_da_che for m in ("khach_xin_xoa", KHACH, "3 dòng"))
+    assert "Lan" not in xoa.noi_dung_da_che
+    so_vet.kho.dong()
+    tho = byte_cua_kho(noi.goc)
+    assert "Anh Hùng".encode() in tho and "hị Lan".encode() not in tho and "Thủ Đức".encode() not in tho
+
+
+@bai("T1.32", **NHAN_245)
+def test_khach_xin_xoa_ma_dong_khong_phai_cua_khach_do_va_khong_trong_danh_sach_thi_tu_choi(so_vet, anh):
+    viec_khach, viec_khac, d = _so_co_khach(so_vet)
+    truoc = so_vet.dong
+    ca = [
+        (d["quyen"].ma, dict(khach=KHACH)),  # dòng 5 năm của người khác, mượn lý do khách xin xoá
+        (d["quyen"].ma, dict(khach=KHACH, viec=(viec_khach,))),  # không nằm trong danh sách mã việc đưa kèm
+        (d["khach_khac"].ma, dict(khach=KHACH)),  # dòng của một khách khác
+        (d["the_cua_viec"].ma, dict(khach=KHACH)),  # dòng của việc mà không đưa danh sách mã việc
+        ((d["khach_noi"].ma, d["quyen"].ma), dict(khach=KHACH, viec=(viec_khach,))),  # một dòng lạ: từ chối cả lời gọi
+        (d["khach_noi"].ma, dict(khach=ma("khach", 6))),  # mã khách không phải của dòng
+    ]
+    for ma_vet, kw in ca:
+        with pytest.raises(TuChoi):
+            so_vet.xoa_chu(anh, ma_vet, T0 + 10, "khach_xin_xoa", **kw)
+    for cap in KHONG_PHAI_CHU:  # lối ngoại lệ vẫn chỉ cấp chu gọi được, khách tự gọi cũng không
+        with pytest.raises(TuChoi):
+            so_vet.xoa_chu(nguoi_bia(cap, nguoi=5), d["khach_noi"].ma, T0 + 10, "khach_xin_xoa", khach=KHACH)
+    assert so_vet.dong == truoc, "lời gọi bị từ chối không bỏ chữ nào và không ghi dòng nào"
+    sau = so_vet.xoa_chu(anh, d["quyen"].ma, T0 + 11, "khach_xin_xoa", khach=KHACH, viec=(viec_khac,))
+    assert _chi_mat_chu(d["quyen"], sau), "dòng nằm trong danh sách mã việc đưa kèm thì nhận"
+    assert "1 dòng" in _dong_xoa(so_vet)[0].noi_dung_da_che and so_vet.kiem_chuoi() is None

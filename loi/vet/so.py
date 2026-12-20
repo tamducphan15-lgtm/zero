@@ -9,14 +9,20 @@ bắt; khoá ký lấy ở đâu là việc của bên gọi.
 
 - `ghi`: kiểm đủ ô bắt buộc theo hợp đồng, che chữ bằng `loi.vet.che.che`, rồi mới ghi. Sổ đang hỏng hay kho đang
   bận quá giờ chờ thì không ghi được, và `ghi_roi_chay` không chạy lệnh ra ngoài.
-- `vi_sao`: các dòng của một việc theo thứ tự ghi. Khách không xem được; người bộ não khác không xem được, trừ anh.
+- `vi_sao`: các dòng của một việc theo thứ tự ghi. Chỉ người có cấp chu đọc được (câu 239; người giao, người nhận
+  và Quản lý chờ Sổ việc của lát 3.1). Mỗi lần trả vết thì ghi trước một dòng vết loại xem mang đúng người gọi, giờ
+  lấy từ hàm `gio` đưa lúc dựng; dòng xem để trống ô `viec`, mã việc nằm trong câu tả. Không ghi được thì không trả.
   Chữ được che lại trước khi trả ra: mẫu che thêm sau này bắt được chữ cũ thì dòng trả ra không mang chữ.
 - `bao`: tin báo nằm ở chuông web, chữ đã che, nhiều lỗi cùng gốc của một người là một tin. Kênh ngoài, tắt tiếng
   là việc của Phần 7.
-- `xoa_chu`: xoá chữ theo yêu cầu; ghi dòng vết loại xoa trước, rồi mới làm trống chữ. Vân tay của dòng tính trên
-  vân tay của nội dung nên chuỗi vẫn kiểm được.
-- `rut_gon`: dòng thường quá 12 tháng thì bỏ chữ, còn ai, làm gì, lúc nào; dòng của tiền, quyền, thẻ giữ đủ 5 năm.
-  Hẹn giờ chạy là việc của Phần 13. Không dòng nào bị bỏ khỏi sổ.
+- `xoa_chu`: xoá chữ theo yêu cầu, chỉ cấp chu (câu 243). Sổ vết tự dựng dòng vết loại xoa mang đúng người gọi,
+  ghi nó trước rồi mới làm trống chữ. Dòng giữ 5 năm chưa hết hạn thì từ chối, trừ lối `khach_xin_xoa` (câu 245):
+  lời gọi mang mã khách, và chỉ nhận dòng của đúng khách đó hay dòng thuộc danh sách mã việc đưa kèm. Vân tay của
+  dòng tính trên vân tay của nội dung nên chuỗi vẫn kiểm được.
+- `rut_gon`: chỉ cấp chu; dòng thường quá 12 tháng thì bỏ chữ, còn ai, làm gì, lúc nào và các ô máy đọc (câu 241);
+  dòng của tiền, quyền, thẻ, đăng nhập, đổi cài đặt giữ đủ 5 năm (câu 242). Hai hạn không nhận số dưới 366 ngày và
+  1.827 ngày (câu 243). Rút được ít nhất một dòng thì ghi một dòng vết loại xoa trong cùng giao dịch. Hẹn giờ chạy
+  là việc của Phần 13. Không dòng nào bị bỏ khỏi sổ.
 
 Giờ (`luc`, mili giây) và mã do bên gọi đưa: tệp này không đọc giờ máy, không tự sinh mã. Ba bảng `vet`, `vet_moc`,
 `tin_bao` do tệp này tự bảo đảm lúc mở, vì khuôn đầu của kho chưa có chúng.
@@ -39,7 +45,10 @@ from loi.vet.che import che
 
 HAN_THUONG = 366 * NGAY  # 12 tháng, tính dư để không bao giờ rút sớm hơn 12 tháng lịch (câu 146)
 HAN_GIU_LAU = 1827 * NGAY  # 5 năm, tính dư để không bao giờ rút sớm hơn 5 năm lịch
-LOAI_GIU_LAU = ("the", "doi_quyen", "dung_khan", "cho_muon_goi", "tu_choi_vao")  # dòng của quyền và thẻ
+# dòng của quyền và thẻ, và theo câu 242 thêm mọi lần đăng nhập, mọi lần đổi cài đặt
+LOAI_GIU_LAU = ("the", "doi_quyen", "dung_khan", "cho_muon_goi", "tu_choi_vao", "dang_nhap", "doi_cai_dat")
+LY_DO_XOA = ("chu_xoa", "khach_xin_xoa")  # lý do của `xoa_chu`, danh sách đóng (câu 243, 245)
+KE_MA_TOI_DA = 10  # dòng vết loại xoa kê mã từng dòng bị bỏ chữ khi không quá số này; nhiều hơn thì chỉ ghi số dòng
 TRAN_RUT_MOT_LAN = 10_000
 MAC_DINH_RUT_MOT_LAN = 1_000
 VAN_TAY_TAM = "0" * 64  # chỗ giữ tạm trước khi tính vân tay thật của dòng
@@ -128,8 +137,8 @@ def _dung(hang) -> tuple[Vet, list[str]]:
 
 
 def _giu_lau(d: dict) -> bool:
-    """Dòng của tiền, quyền, thẻ: có tiền, gắn với một thẻ, thuộc loại của quyền và thẻ, hoặc Cửa quyền không cho
-    làm ngay (ra thẻ, từ chối). Ô quyết định không đọc được thì coi là giữ lâu."""
+    """Dòng giữ 5 năm (câu 242): có tiền, gắn với một thẻ, thuộc loại của quyền, thẻ, đăng nhập, đổi cài đặt, hoặc
+    Cửa quyền không cho làm ngay (ra thẻ, từ chối). Ô quyết định không đọc được thì coi là giữ lâu."""
     if d["tien"] is not None or d["the"] is not None or d["loai"] in LOAI_GIU_LAU:
         return True
     qd = d["quyet_dinh"]
@@ -144,11 +153,14 @@ def ghi_roi_chay(so_vet, dong: DongVetMoi, luc: int, chay):
 
 
 class SoVetThat:
-    def __init__(self, kho: Kho, sinh_ma, ky=None):
-        """`sinh_ma(tên bảng)` trả mã mới. `ky(chữ)` trả chữ ký của mốc cuối, hoặc bỏ trống là mốc không ký."""
-        if type(kho) is not Kho or not callable(sinh_ma) or not (ky is None or callable(ky)):
-            raise TuChoi("Sổ vết: cần một kho đã mở, hàm sinh mã, và hàm ký nếu có")
-        self.kho, self._ma, self._ky = kho, sinh_ma, ky
+    def __init__(self, kho: Kho, sinh_ma, ky=None, gio=None):
+        """`sinh_ma(tên bảng)` trả mã mới. `ky(chữ)` trả chữ ký của mốc cuối, hoặc bỏ trống là mốc không ký.
+        `gio()` trả giờ lúc gọi (mili giây) cho dòng vết xem của `vi_sao`, vì hợp đồng `vi_sao` không có giờ và tệp
+        này không đọc giờ máy; bỏ trống thì `vi_sao` từ chối."""
+        if type(kho) is not Kho or not callable(sinh_ma) or not (ky is None or callable(ky)) or not (
+                gio is None or callable(gio)):
+            raise TuChoi("Sổ vết: cần một kho đã mở, hàm sinh mã, và hàm ký, hàm giờ nếu có")
+        self.kho, self._ma, self._ky, self._gio = kho, sinh_ma, ky, gio
         try:
             kho.nd.execute("PRAGMA secure_delete=ON")  # chữ đã bỏ thì ghi đè bằng số không, không nằm lại trong tệp
             for lenh in _KHUON:
@@ -209,15 +221,21 @@ class SoVetThat:
                    (so_dong, thu_tu, vet.van_tay, self._chu_ky(so_dong, thu_tu, vet.van_tay)))
         return vet
 
-    def _nguoi_xem(self, nguoi, lam_gi: str) -> NguCanhNguoi:
+    def _chu(self, nguoi, lam_gi: str) -> NguCanhNguoi:
+        """Đọc vết, xoá chữ, rút gọn: chỉ ngữ cảnh cấp chu (câu 239, 243), ở sổ bộ não lẫn kho hệ thống. Quản lý,
+        Thành viên, Chỉ hỏi, khách, người bộ não khác đều bị từ chối."""
         if type(nguoi) is not NguCanhNguoi:
             raise TuChoi(f"{lam_gi}: phải đưa ra NguCanhNguoi của người đang dùng")
         nguoi = kiem(nguoi)
-        if nguoi.cap == "khach":
-            raise TuChoi(f"{lam_gi}: khách không xem được vết")
-        if self.kho.loai == "bo_nao" and nguoi.bo_nao != self.kho.cua and nguoi.cap != "chu":
-            raise TuChoi(f"{lam_gi}: vết của bộ não khác, chỉ anh hỏi chéo được")
+        if nguoi.cap != "chu":
+            raise TuChoi(f"{lam_gi}: chỉ người có cấp chu làm được")
         return nguoi
+
+    def _dong_cua(self, nguoi: NguCanhNguoi, loai: str, chu: str, viec=None) -> DongVetMoi:
+        """Dòng vết Sổ vết tự dựng cho chính việc nó sắp làm (xem, xoá chữ, rút gọn), mang đúng người đang gọi; bên
+        gọi không đưa được dòng này. Sổ vết không biết số bản hiến chương, số bản công cụ của lượt: ghi 0."""
+        return kiem(DongVetMoi(viec=viec, nguoi=Ai(loai="nguoi", ma=nguoi.nguoi), cua=nguoi.cua, loai=loai,
+                               ban_hien_chuong=0, ban_cong_cu=0, noi_dung_da_che=chu))
 
     def _tra_ra(self, vet: Vet) -> Vet:
         """Che trước khi trả ra. Chữ trong sổ mà bộ che hôm nay còn bắt được gì thì dòng trả ra không mang chữ,
@@ -249,15 +267,26 @@ class SoVetThat:
             raise KhongGhiDuocVet(f"không ghi được dòng vết ({e})") from e
 
     def vi_sao(self, nguoi, viec):
-        self._nguoi_xem(nguoi, "vi_sao")
+        nguoi = self._chu(nguoi, "vi_sao")
         if not ma_dung(viec, "viec"):
             raise TuChoi("vi_sao: phải gọi bằng mã việc")
+        if self._gio is None:
+            raise TuChoi("vi_sao: Sổ vết này không có hàm giờ nên không ghi được dòng vết xem, không trả vết")
+        luc = self._gio()
+        if type(luc) is not int or luc < 0:
+            raise TuChoi("vi_sao: hàm giờ của Sổ vết phải trả số mili giây")
+        xem = self._dong_cua(nguoi, "xem", f"Xem vì sao của việc {viec}")  # ô `viec` trống: không tự trả lại mình
         ra = []
-        for hang in self.kho.nd.execute(_DOC_VET + " WHERE viec = ? ORDER BY thu_tu", (viec,)).fetchall():
-            vet, loi = _dung(hang[1:])
-            if loi:
-                raise SoVetHong(f"dòng vết {vet.ma} không còn đúng như lúc ghi: {loi[0]}")
-            ra.append(self._tra_ra(vet))
+        try:
+            with self._giao_dich() as nd:
+                self._ghi_trong(nd, xem, luc)  # ghi dòng xem trước; đọc hỏng thì cả giao dịch lùi lại, không trả gì
+                for hang in nd.execute(_DOC_VET + " WHERE viec = ? ORDER BY thu_tu", (viec,)).fetchall():
+                    vet, loi = _dung(hang[1:])
+                    if loi:
+                        raise SoVetHong(f"dòng vết {vet.ma} không còn đúng như lúc ghi: {loi[0]}")
+                    ra.append(self._tra_ra(vet))
+        except sqlite3.Error as e:
+            raise KhongGhiDuocVet(f"vi_sao: không ghi được dòng vết xem nên không trả vết ({e})") from e
         return tuple(ra)
 
     def bao(self, muc, nguoi, noi_dung, luc, goc_loi=None):
@@ -318,38 +347,80 @@ class SoVetThat:
         cac = self.kho.nd.execute(_DOC_TIN + " ORDER BY thu_tu").fetchall()
         return {h[0]: nhan(TinBao, dict(zip(_COT_TIN, h))) for h in cac}
 
-    def xoa_chu(self, nguoi, ma_vet, dong_xoa, luc) -> Vet:
-        """Xoá chữ của một dòng theo yêu cầu. `dong_xoa` là dòng vết loại xoa của chính lần xoá này: ghi nó trước,
-        rồi mới làm trống chữ, trong cùng một giao dịch. Ai được xoá là việc của Cửa quyền; ở đây chỉ chặn khách
-        và người bộ não khác. Gọi lại với dòng đã xoá thì không làm gì thêm ngoài dòng vết mới."""
-        self._nguoi_xem(nguoi, "xoa_chu")
-        if not ma_dung(ma_vet, "vet"):
-            raise TuChoi("xoa_chu: phải gọi bằng mã dòng vết")
-        if type(dong_xoa) is not DongVetMoi or dong_xoa.loai != "xoa":
-            raise TuChoi("xoa_chu: cần DongVetMoi loại xoa của lần xoá này")
+    def xoa_chu(self, nguoi, ma_vet, luc, ly_do, *, khach=None, viec=()):
+        """Xoá chữ của một dòng (`ma_vet` là một mã, trả dòng đó) hay nhiều dòng (một bộ mã, trả một bộ dòng) theo
+        yêu cầu. Chỉ ngữ cảnh cấp chu gọi được. Sổ vết tự dựng dòng vết loại xoa của lần này, mang đúng người đang
+        gọi, lý do và số dòng bị bỏ chữ; ghi nó trước rồi mới làm trống chữ, trong cùng một giao dịch.
+
+        `ly_do` là một giá trị của `LY_DO_XOA`. `chu_xoa`: dòng giữ 5 năm chưa hết hạn thì từ chối (câu 243).
+        `khach_xin_xoa` (câu 245, việc hệ thống của lát 12.18 gọi sau khi khách gõ đúng mã): bỏ chữ ngay cả ở dòng
+        giữ 5 năm, nhưng phải đưa mã `khach`, và chỉ nhận dòng mà ô `nguoi` là đúng khách đó hoặc dòng có `viec`
+        nằm trong bộ mã việc `viec` đưa kèm. Một dòng không được nhận là cả lời gọi bị từ chối, không dòng nào đổi.
+        Gọi lại với dòng đã xoá thì không làm gì thêm ngoài dòng vết mới."""
+        nguoi = self._chu(nguoi, "xoa_chu")
+        cac_ma = ma_vet if type(ma_vet) is tuple else (ma_vet,)
+        if not 1 <= len(cac_ma) <= TRAN_RUT_MOT_LAN or not all(type(m) is str and ma_dung(m, "vet") for m in cac_ma):
+            raise TuChoi(f"xoa_chu: phải gọi bằng mã dòng vết, hay một bộ từ 1 tới {TRAN_RUT_MOT_LAN} mã")
+        if len(set(cac_ma)) != len(cac_ma):
+            raise TuChoi("xoa_chu: một mã dòng vết không đưa hai lần")
         if type(luc) is not int or luc < 0:
-            raise TuChoi("xoa_chu: thiếu giờ")
-        dong_xoa = kiem(dong_xoa)
+            raise TuChoi("xoa_chu: thiếu giờ; dòng vết của lần xoá do Sổ vết tự dựng, bên gọi không đưa")
+        if type(ly_do) is not str or ly_do not in LY_DO_XOA:
+            raise TuChoi(f"xoa_chu: lý do phải là một trong {', '.join(LY_DO_XOA)}")
+        if ly_do == "khach_xin_xoa":
+            if not (type(khach) is str and ma_dung(khach, "khach")):
+                raise TuChoi("xoa_chu: lý do khach_xin_xoa phải mang mã của khách xin xoá")
+            if type(viec) is not tuple or not all(type(v) is str and ma_dung(v, "viec") for v in viec):
+                raise TuChoi("xoa_chu: danh sách việc đưa kèm phải là một bộ mã việc")
+            cua_khach = Ai(loai="khach", ma=khach)
+        elif khach is not None or viec != ():
+            raise TuChoi("xoa_chu: mã khách và danh sách việc chỉ đi với lý do khach_xin_xoa")
         try:
             with self._giao_dich() as nd:
-                if nd.execute("SELECT 1 FROM vet WHERE ma = ?", (ma_vet,)).fetchone() is None:
-                    raise TuChoi(f"xoa_chu: không có dòng vết {ma_vet}")
-                self._ghi_trong(nd, dong_xoa, luc)
-                nd.execute("UPDATE vet SET noi_dung_da_che = '', da_xoa = 1 WHERE ma = ? AND da_xoa = 0", (ma_vet,))
-                hang = nd.execute(_DOC_VET + " WHERE ma = ?", (ma_vet,)).fetchone()
+                cu = []
+                for m in cac_ma:
+                    hang = nd.execute(_DOC_VET + " WHERE ma = ?", (m,)).fetchone()
+                    if hang is None:
+                        raise TuChoi(f"xoa_chu: không có dòng vết {m}")
+                    vet, loi = _dung(hang[1:])
+                    if loi:
+                        raise SoVetHong(f"dòng vết {vet.ma} không còn đúng như lúc ghi: {loi[0]}")
+                    if ly_do == "khach_xin_xoa":
+                        if vet.nguoi != cua_khach and (vet.viec is None or vet.viec not in viec):
+                            raise TuChoi(f"xoa_chu: dòng {m} không phải của khách {khach} và không thuộc việc nào "
+                                         "trong danh sách đưa kèm")
+                    elif not vet.da_xoa and _giu_lau(_tho(hang[1:])) and vet.luc_tao > luc - HAN_GIU_LAU:
+                        raise TuChoi(f"xoa_chu: dòng {m} là dòng giữ 5 năm, chưa hết hạn thì không xoá chữ")
+                    cu.append(vet)
+                bo = sum(1 for v in cu if not v.da_xoa)
+                cac_viec = {v.viec for v in cu}
+                chu = f"Xoá chữ trong vết, lý do {ly_do}" + (f", khách {khach}" if ly_do == "khach_xin_xoa" else "")
+                chu += f": {bo} dòng" + (f" ({', '.join(cac_ma)})" if len(cac_ma) <= KE_MA_TOI_DA else "")
+                self._ghi_trong(nd, self._dong_cua(nguoi, "xoa", chu, cac_viec.pop() if len(cac_viec) == 1 else None),
+                                luc)
+                nd.executemany("UPDATE vet SET noi_dung_da_che = '', da_xoa = 1 WHERE ma = ? AND da_xoa = 0",
+                               [(m,) for m in cac_ma])
+                sau = [nd.execute(_DOC_VET + " WHERE ma = ?", (m,)).fetchone() for m in cac_ma]
         except sqlite3.Error as e:
             raise KhongGhiDuocVet(f"không xoá được chữ của dòng vết ({e})") from e
         self._don_byte()
-        return _dung(hang[1:])[0]
+        ra = tuple(_dung(h[1:])[0] for h in sau)
+        return ra if type(ma_vet) is tuple else ra[0]
 
-    def rut_gon(self, luc, *, han_thuong: int = HAN_THUONG, han_giu_lau: int = HAN_GIU_LAU,
+    def rut_gon(self, nguoi, luc=None, *, han_thuong: int = HAN_THUONG, han_giu_lau: int = HAN_GIU_LAU,
                 toi_da: int = MAC_DINH_RUT_MOT_LAN, chay_thu: bool = False) -> KetQuaRutGon:
-        """Bỏ chữ của dòng đã quá hạn giữ, cũ trước: dòng thường sau `han_thuong`, dòng của tiền, quyền, thẻ sau
-        `han_giu_lau`. Dòng còn lại ai, làm gì, lúc nào và các vân tay, nên chuỗi vẫn kiểm được. Hai hạn là số anh
-        đổi được ở Cài đặt, bên gọi đưa vào. Gọi lại không làm gì thêm; `chay_thu` chỉ đếm."""
+        """Bỏ chữ của dòng đã quá hạn giữ, cũ trước: dòng thường sau `han_thuong`, dòng giữ 5 năm sau `han_giu_lau`.
+        Dòng còn lại ai, làm gì, lúc nào, các ô máy đọc và các vân tay (câu 241), nên chuỗi vẫn kiểm được. Chỉ ngữ
+        cảnh cấp chu gọi được (việc hệ thống mang ngữ cảnh của người có la_chu). Hai hạn là số anh đổi được ở Cài
+        đặt, bên gọi đưa vào, nhưng không thấp hơn 366 ngày và 1.827 ngày (câu 243). Rút được ít nhất một dòng thì
+        ghi một dòng vết loại xoa mang đúng người gọi, trong cùng giao dịch. Gọi lại không làm gì thêm; `chay_thu`
+        chỉ đếm, không ghi gì."""
+        nguoi = self._chu(nguoi, "rut_gon")
         so = (luc, han_thuong, han_giu_lau, toi_da)
-        if any(type(x) is not int for x in so) or luc < 0 or han_thuong <= 0 or han_giu_lau < han_thuong:
+        if any(type(x) is not int for x in so) or luc < 0 or han_giu_lau < han_thuong:
             raise TuChoi("rut_gon: giờ và hai hạn phải là số mili giây, hạn giữ lâu không ngắn hơn hạn thường")
+        if han_thuong < HAN_THUONG or han_giu_lau < HAN_GIU_LAU:
+            raise TuChoi(f"rut_gon: hai hạn không đặt thấp hơn {HAN_THUONG // NGAY} ngày và {HAN_GIU_LAU // NGAY} ngày")
         if not 1 <= toi_da <= TRAN_RUT_MOT_LAN or type(chay_thu) is not bool:
             raise TuChoi(f"rut_gon: mỗi lần từ 1 tới {TRAN_RUT_MOT_LAN} dòng, chay_thu là đúng hoặc sai")
         try:
@@ -359,7 +430,10 @@ class SoVetThat:
                 toi_han = [h[0] for h in cu
                            if not _giu_lau(_tho(h[1:])) or h[1 + _COT_VET.index("luc_tao")] <= luc - han_giu_lau]
                 lam = toi_han[:toi_da]
-                if not chay_thu:
+                if lam and not chay_thu:
+                    self._ghi_trong(nd, self._dong_cua(nguoi, "xoa", (
+                        f"Rút gọn sổ vết: bỏ chữ của {len(lam)} dòng quá hạn giữ (hạn thường "
+                        f"{han_thuong // NGAY} ngày, hạn giữ lâu {han_giu_lau // NGAY} ngày)")), luc)
                     nd.executemany("UPDATE vet SET noi_dung_da_che = '', da_xoa = 1, luc_rut_gon = ? "
                                    "WHERE thu_tu = ? AND da_xoa = 0", [(luc, t) for t in lam])
         except sqlite3.Error as e:
