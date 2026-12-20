@@ -66,15 +66,22 @@ def test_ham_mo_nao_cung_bat_buoc_tham_so_nguoi_khong_co_mac_dinh():
         assert list(ts)[:2] == ["noi", "nguoi"], ham.__name__
         assert ts["nguoi"].default is inspect.Parameter.empty, ham.__name__
     # Bản sửa 5: mọi hàm công khai tên `mo_` của hai tệp đều bắt buộc người, trừ đúng một lối riêng có tên của Sổ
-    # người; không hàm nào còn tham số `thu_muc_doi`.
+    # người; không hàm nào còn tham số `thu_muc_doi`. Bản sửa 6 (phiên nối 1.6f): thêm đúng một ngoại lệ có tên nữa,
+    # lối riêng của khoá của lõi, không nhận người, cờ tạo chỉ theo tên và mặc định là không.
     cong_khai = {f"{m.__name__.rsplit('.', 1)[-1]}.{ten}": ham for m in (mo, kho_khoa) for ten, ham in vars(m).items()
                  if ten.startswith("mo_") and inspect.isfunction(ham) and ham.__module__ == m.__name__}
-    assert "mo.mo_he_thong_cho_so_nguoi" in cong_khai
+    assert "mo.mo_he_thong_cho_so_nguoi" in cong_khai and "mo.mo_khoa_cho_loi" in cong_khai
+    khong_nguoi = [ten for ten, ham in cong_khai.items() if "nguoi" not in inspect.signature(ham).parameters]
+    assert sorted(khong_nguoi) == ["mo.mo_he_thong_cho_so_nguoi", "mo.mo_khoa_cho_loi"], "đúng hai lối riêng có tên"
     for ten, ham in cong_khai.items():
         ts = inspect.signature(ham).parameters
         assert "thu_muc_doi" not in ts, ten
         if ten == "mo.mo_he_thong_cho_so_nguoi":
             assert list(ts) == ["noi"], "lối riêng của Sổ người: không nhận người, không nhận cờ tạo"
+            continue
+        if ten == "mo.mo_khoa_cho_loi":
+            assert list(ts) == ["noi", "tao"], "lối riêng của khoá của lõi: không nhận người"
+            assert ts["tao"].kind is inspect.Parameter.KEYWORD_ONLY and ts["tao"].default is False
             continue
         assert list(ts)[:2] == ["noi", "nguoi"] and ts["nguoi"].default is inspect.Parameter.empty, ten
     assert "thu_muc_doi" not in inspect.signature(kho_khoa.tao_chia).parameters
@@ -91,7 +98,7 @@ def test_ham_mo_nao_cung_bat_buoc_tham_so_nguoi_khong_co_mac_dinh():
 @bai("T1.16", **NHAN)
 def test_co_nguoi_thi_mo_duoc_dung_cho_dung_che_do(noi, anh, kho):
     k = _cac_ham_mo()[kho](noi, anh, tao=True)
-    nd = k.nd
+    nd = k._nd if kho == "khoa" else k.nd  # `KhoKhoa` không còn ô kết nối công khai (phiên nối 1.6f)
     assert nd.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert nd.execute("PRAGMA foreign_keys").fetchone()[0] == 1
     assert nd.execute("PRAGMA busy_timeout").fetchone()[0] >= 1000

@@ -1,5 +1,6 @@
 """Hàm mở kho. Chỗ duy nhất của `loi\\` nối tới SQLite, và hàm nào cũng bắt buộc `NguCanhNguoi` (T1.16), trừ đúng
-một ngoại lệ có tên ở tệp này: lối riêng `mo_he_thong_cho_so_nguoi` (xem cuối tệp).
+hai ngoại lệ có tên ở tệp này: lối riêng `mo_he_thong_cho_so_nguoi` của Sổ người và lối riêng `mo_khoa_cho_loi` của
+khoá của lõi (xem cuối tệp). Hai lối đó không nhận và không sinh ngữ cảnh người nào; mỗi lối có bài quét giữ chỗ gọi.
 
 Bốn kho theo `BanGhi.KHO`: he_thong (`he_thong.sqlite`), bo_nao (`bo_nao\\<mã>\\so.sqlite`), rieng
 (`rieng\\<người>\\so.sqlite`), khoa (`khoa.sqlite`). Mỗi bộ não một tệp. Mỗi lần mở: xét người, xét quyền tệp
@@ -219,9 +220,11 @@ def mo_kho(noi, nguoi: NguCanhNguoi, loai, cua, *, tao: bool = False) -> Kho:
     return _mo_tep(noi, nguoi, loai, cua, duong, tao)
 
 
-def _mo_tep(noi: NoiDuLieu, nguoi: NguCanhNguoi | None, loai: str, cua: str, duong: Path, tao: bool) -> Kho:
+def _mo_tep(noi: NoiDuLieu, nguoi: NguCanhNguoi | None, loai: str, cua: str, duong: Path, tao: bool,
+            so_nguoi_mo: bool = False) -> Kho:
     """Phần chung của mọi lối mở, sau khi đã xét ai được mở: đường thật, quyền tệp, WAL, đổi khuôn, dòng nhận mặt,
-    bảng năm ô. `nguoi` trống chỉ khi lối riêng của Sổ người gọi; khi đó kho mang dấu do Sổ người mở."""
+    bảng năm ô. `nguoi` trống chỉ khi một trong hai lối riêng gọi; chỉ lối riêng của Sổ người đưa `so_nguoi_mo`, và
+    khi đó kho mang dấu do Sổ người mở. Kho của lối riêng của khoá của lõi không người, không dấu đó."""
     if not noi.goc.is_dir():
         raise KhongCoKho(f"chưa có thư mục dữ liệu {noi.goc}")
     goc_that = noi.goc_that()
@@ -257,7 +260,8 @@ def _mo_tep(noi: NoiDuLieu, nguoi: NguCanhNguoi | None, loai: str, cua: str, duo
             raise
         raise KhongMo(f"{duong.name}: không mở được ({e})") from e
     kho = Kho(loai=loai, cua=cua, duong=duong, ma_nguoi=None if nguoi is None else nguoi.nguoi, nd=nd,
-              che_do=che_do, so_nguoi_mo=nguoi is None, goc=goc_that, cap=None if nguoi is None else nguoi.cap)
+              che_do=che_do, so_nguoi_mo=nguoi is None and so_nguoi_mo, goc=goc_that,
+              cap=None if nguoi is None else nguoi.cap)
     _DA_TRA[id(kho)] = kho
     if nguoi is not None:
         _NGUOI_MO[id(kho)] = nguoi
@@ -301,11 +305,34 @@ def mo_he_thong_cho_so_nguoi(noi) -> Kho:
     if da_mo or goc_that in _SO_NGUOI_DA_MO or cu is not None:
         raise TuChoi("mở kho hệ thống cho Sổ người: gốc này đã có một Sổ người mở trong tiến trình này, không mở lần "
                      "hai; mở lại là việc của lần khởi động sau")
-    kho = _mo_tep(noi, None, "he_thong", "he_thong", noi.he_thong, False)
+    kho = _mo_tep(noi, None, "he_thong", "he_thong", noi.he_thong, False, so_nguoi_mo=True)
     _SO_NGUOI_DA_MO.add(kho.goc)
     if danh_tinh is not None:
         _DANH_TINH_SO_NGUOI[danh_tinh] = kho.goc
     return kho
+
+
+def mo_khoa_cho_loi(noi, *, tao: bool = False) -> Kho:
+    """Lối riêng của khoá của lõi, ngoại lệ có tên thứ hai của T1.16 (bản sửa thiết kế số 6). Máy chủ cần khoá băm
+    định danh trước khi nhận diện được ai, và lúc cài đặt chưa có người nào, nên `khoa_loi.py` phải mở `khoa.sqlite`
+    mà không có người. Không nhận và không sinh ra ngữ cảnh người nào: kho trả về để trống ô người, KHÔNG mang dấu do
+    Sổ người mở, nên kho khoá công khai (`KhoKhoa`), thùng rác, Sổ người đều từ chối dựng trên nó. Qua đủ các bước xét
+    của mọi lối mở: gốc là đường thật và không bắt đầu bằng hai gạch chéo, thư mục chìa, quyền tệp, đổi khuôn, dòng
+    nhận mặt, bảng năm ô. CHỈ `loi\\kho\\khoa_loi.py` được gọi, có bài quét giữ; nó không trả kho hay kết nối ra ngoài.
+    Cờ `tao` là lối tạo hẹp duy nhất của tầng kho không đòi người: chỉ nhận khi gốc chưa có kho hệ thống (chưa có
+    Chủ) và chưa có tệp chìa, xét ngay ở đây; đã có một trong hai thì từ chối, không tạo, không mở. Kho khoá đã có
+    thì cờ này không ghi đè gì. Việc kho chưa có dòng nào là phần `khoa_loi.py` xét trong giao dịch ghi."""
+    if type(noi) is not NoiDuLieu or type(tao) is not bool:
+        raise TuChoi("mở kho khoá cho khoá của lõi: nơi dữ liệu hay cờ tạo không đúng")
+    noi.goc_that()  # xét chuỗi của gốc trước mọi lời gọi hệ tệp
+    if tao:
+        tep_chia = noi.thu_muc_chia_that() / noi.chia.name
+        if noi.he_thong.exists() or noi.he_thong.is_symlink():
+            raise TuChoi("tạo kho khoá lần đầu: gốc đã có kho hệ thống (đã có Chủ); tạo kho mới là việc của người "
+                         "có cấp chu")
+        if tep_chia.exists() or tep_chia.is_symlink():
+            raise TuChoi("tạo kho khoá lần đầu: đã có tệp chìa; đường tạo lần đầu không chạy lại, không ghi đè")
+    return _mo_tep(noi, None, "khoa", "khoa", noi.khoa, tao)
 
 
 def don_wal(kho) -> None:

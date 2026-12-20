@@ -12,7 +12,7 @@ Ai mở, ai cất (bản sửa 5; điểm L4 của báo cáo kiểm an toàn; m�
 - Dòng có `chu_tai_khoan` (đăng nhập riêng của một người, như email, lịch cá nhân; câu 94): chỉ ngữ cảnh của đúng
   người đó mở được, và chỉ chính người đó cất, kể cả cất lần đầu. Cất không bao giờ ghi đè dòng có sẵn của người khác.
 - Khoá chung của cả hệ thống (không có bộ não): chỉ cấp chu cất, chỉ cấp chu mở.
-- Dòng `ket_noi` là loi (khoá của lõi): hàm mở và hàm cất ở đây từ chối với mọi người; chỉ lối riêng của lõi đọc.
+- Dòng `ket_noi` là loi (khoá của lõi): hàm mở và hàm cất ở đây từ chối với mọi người; chỉ `khoa_loi.py` đọc và ghi.
 Lời từ chối của `mo` giống nhau cho "không có khoá này" và "không được mở", để không lộ khoá nào đang có.
 Không giải được thì ném `KhongGiaiDuoc` hay `ThieuChia`, không bao giờ trả rỗng; `soat` kê những khoá phải nhập lại.
 Giờ và mã của dòng do bên gọi đưa (`luc` từ đồng hồ của Sổ việc); tệp này không đọc giờ máy, không sinh mã.
@@ -47,6 +47,22 @@ def _may_ma(chia_tho: bytes):
 
 def _gan_voi(ma, ket_noi, bo_nao, chu_tai_khoan) -> bytes:
     return json.dumps([ma, ket_noi, bo_nao, chu_tai_khoan], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+def _giai_dong(may, dong) -> str:
+    """Giải một dòng của bảng `khoa` bằng máy mã đã có chìa. Không giải được thì `KhongGiaiDuoc`, không trả rỗng."""
+    ma, _luc, _ban, ket_noi, bo_nao, chu_tai_khoan, ban_ma_hoa = dong
+    try:
+        ban_ma = base64.b64decode(ban_ma_hoa, validate=True)
+        tho = may.decrypt(ban_ma[:DAI_SO_NGAU_NHIEN], ban_ma[DAI_SO_NGAU_NHIEN:],
+                          _gan_voi(ma, ket_noi, bo_nao, chu_tai_khoan))
+        return tho.decode("utf-8")
+    except (binascii.Error, ValueError, TypeError):
+        raise KhongGiaiDuoc(f"khoá {ma} của kết nối {ket_noi}: không giải được, phải nhập lại") from None
+    except Exception as e:  # thẻ xác thực của AES-GCM không khớp: lệch chìa hoặc dòng đã bị sửa
+        if type(e).__name__ != "InvalidTag":
+            raise
+        raise KhongGiaiDuoc(f"khoá {ma} của kết nối {ket_noi}: không giải được, phải nhập lại") from None
 
 
 def _nguoi_cua_kho(kho):
@@ -91,10 +107,11 @@ class KhoKhoa:
         tep = self._noi.chia
         if tep is None:
             raise ThieuChia("nơi dữ liệu không có thư mục chìa: không lưu, không giải khoá nào")
-        return chia.doc_chia(tep)
+        return chia.doc_chia(tep, self._kho.che_do, self._kho.goc)  # dấu của tệp chìa so với gốc đang mở
 
     @property
-    def nd(self):
+    def _nd(self):
+        """Kết nối của kho, chỉ cho chính lớp này: ngoài lớp không ai cầm kết nối của kho khoá qua đây."""
         return self._kho.nd
 
     @property
@@ -127,37 +144,26 @@ class KhoKhoa:
         ban_ghi = kiem(Khoa(ma=ma, luc_tao=luc, ban=Khoa.BAN, ket_noi=ket_noi, bo_nao=bo_nao,
                             chu_tai_khoan=chu_tai_khoan, ban_ma_hoa=base64.b64encode(ban_ma).decode("ascii")))
         dong = (ban_ghi.ma, ban_ghi.luc_tao, ban_ghi.ban, ket_noi, bo_nao, chu_tai_khoan, ban_ghi.ban_ma_hoa)
-        self.nd.execute("BEGIN IMMEDIATE")
+        self._nd.execute("BEGIN IMMEDIATE")
         try:
-            cu = self.nd.execute("SELECT ket_noi, bo_nao, chu_tai_khoan FROM khoa WHERE ma = ?", (ma,)).fetchone()
+            cu = self._nd.execute("SELECT ket_noi, bo_nao, chu_tai_khoan FROM khoa WHERE ma = ?", (ma,)).fetchone()
             if cu is not None and cu != (ket_noi, bo_nao, chu_tai_khoan):
                 raise TuChoi("khoá: mã này đã thuộc kết nối, bộ não hay tài khoản khác")
-            self.nd.execute(f"INSERT OR REPLACE INTO khoa ({_COT}) VALUES (?, ?, ?, ?, ?, ?, ?)", dong)
-            self.nd.execute("COMMIT")
+            self._nd.execute(f"INSERT OR REPLACE INTO khoa ({_COT}) VALUES (?, ?, ?, ?, ?, ?, ?)", dong)
+            self._nd.execute("COMMIT")
         except BaseException:
-            self.nd.execute("ROLLBACK")
+            self._nd.execute("ROLLBACK")
             raise
         return ban_ghi
 
     def _giai(self, may, dong) -> str:
-        ma, _luc, _ban, ket_noi, bo_nao, chu_tai_khoan, ban_ma_hoa = dong
-        try:
-            ban_ma = base64.b64decode(ban_ma_hoa, validate=True)
-            tho = may.decrypt(ban_ma[:DAI_SO_NGAU_NHIEN], ban_ma[DAI_SO_NGAU_NHIEN:],
-                              _gan_voi(ma, ket_noi, bo_nao, chu_tai_khoan))
-            return tho.decode("utf-8")
-        except (binascii.Error, ValueError, TypeError):
-            raise KhongGiaiDuoc(f"khoá {ma} của kết nối {ket_noi}: không giải được, phải nhập lại") from None
-        except Exception as e:  # thẻ xác thực của AES-GCM không khớp: lệch chìa hoặc dòng đã bị sửa
-            if type(e).__name__ != "InvalidTag":
-                raise
-            raise KhongGiaiDuoc(f"khoá {ma} của kết nối {ket_noi}: không giải được, phải nhập lại") from None
+        return _giai_dong(may, dong)
 
     def mo(self, ma) -> str:
         """Giá trị thật của một khoá, cho đúng lượt của bộ não giữ khoá đó. Bên gọi dùng xong thì quên, không ghi
         ra vết, ra ngữ cảnh của model hay ra tệp."""
         nguoi = self._nguoi()
-        dong = self.nd.execute(f"SELECT {_COT} FROM khoa WHERE ma = ?", (ma,)).fetchone()
+        dong = self._nd.execute(f"SELECT {_COT} FROM khoa WHERE ma = ?", (ma,)).fetchone()
         if dong is None or not self._duoc_mo(nguoi, *dong[3:6]):
             raise TuChoi("khoá: không có khoá này cho người đang dùng")
         return self._giai(_may_ma(self._chia()), dong)
@@ -166,7 +172,7 @@ class KhoKhoa:
         """Mã của các khoá đang không giải được, trong những khoá người đang dùng được mở, để báo là phải nhập lại.
         Không trả giá trị nào. Việc soát cả kho lúc khởi động là của lối riêng của lõi, không đi qua đây."""
         nguoi = self._nguoi()
-        cac_dong = [d for d in self.nd.execute(f"SELECT {_COT} FROM khoa ORDER BY ma").fetchall()
+        cac_dong = [d for d in self._nd.execute(f"SELECT {_COT} FROM khoa ORDER BY ma").fetchall()
                     if self._duoc_mo(nguoi, *d[3:6])]
         try:
             may = _may_ma(self._chia())
@@ -218,6 +224,7 @@ def tao_chia(noi, nguoi) -> None:
     try:
         if kho.nd.execute("SELECT count(*) FROM khoa").fetchone()[0]:
             raise TuChoi("tạo chìa: kho đã có khoá mà không có chìa; không tự làm chìa mới")
+        che_do, goc = kho.che_do, kho.goc
     finally:
         kho.dong()
-    chia.tao_chia_tep(noi.chia)
+    chia.tao_chia_tep(noi.chia, che_do, goc)  # tệp chìa mang dấu của gốc nó phục vụ (bản sửa 6)

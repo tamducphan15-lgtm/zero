@@ -140,7 +140,7 @@ def test_windows_chua_co_cach_giu_chia_thi_tu_choi_luu(noi, anh, tao_ma, giu_chi
     kho_khoa.mo_kho_khoa(noi, anh, tao=True).dong()
     if sys.platform != "win32":
         kho_khoa.tao_chia(noi, anh)
-        assert noi.chia.stat().st_mode & 0o777 == 0o600 and len(chia.doc_chia(noi.chia)) == 32
+        assert noi.chia.stat().st_mode & 0o777 == 0o600 and len(chia.doc_chia(noi.chia, "that", str(noi.goc))) == 32
         return
     with pytest.raises(ThieuChia):
         kho_khoa.tao_chia(noi, anh)
@@ -148,7 +148,7 @@ def test_windows_chua_co_cach_giu_chia_thi_tu_choi_luu(noi, anh, tao_ma, giu_chi
     kk = kho_khoa.mo_kho_khoa(noi, anh)
     with pytest.raises(ThieuChia):
         _cat(kk, tao_ma)
-    assert kk.nd.execute("SELECT count(*) FROM khoa").fetchone()[0] == 0
+    assert kk._nd.execute("SELECT count(*) FROM khoa").fetchone()[0] == 0
     kk.dong()
 
 
@@ -180,7 +180,7 @@ def test_cat_roi_mo_lai_dung_tren_dia_chi_co_ban_ma_hoa(noi, anh, tao_ma):
     _cat(kk, tao_ma, gia_tri="gia-tri-nhap-lai")  # nhập lại đúng khoá đó
     assert kk.mo(bg.ma) == "gia-tri-nhap-lai"
     _cat(kk, tao_ma, gia_tri=BI_MAT)
-    kk.nd.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    kk._nd.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     kk.dong()
     for tep in noi.goc.rglob("*"):
         if tep.is_file():
@@ -199,7 +199,7 @@ def test_chep_khoa_sqlite_di_noi_khac_khong_co_chia_thi_khong_giai_duoc_khoa_nao
     kk = _kho_co_chia(noi, anh)
     for so in (1, 2, 3):
         _cat(kk, tao_ma, so=so)
-    kk.nd.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    kk._nd.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     kk.dong()
     cho_khac = NoiDuLieu(tmp_path / "cho_khac", tmp_path / "chia_cho_khac")  # bản sửa 5: thư mục chìa riêng, rỗng
     cho_khac.goc.mkdir(mode=0o700)
@@ -230,7 +230,7 @@ def test_thieu_thu_vien_ma_hoa_thi_tu_choi_luu_khong_cat_dang_chu_thuong(noi, an
     with pytest.raises(KhongMaHoaDuoc) as e:
         _cat(kk, tao_ma)
     assert BI_MAT not in str(e.value)
-    assert kk.nd.execute("SELECT count(*) FROM khoa").fetchone()[0] == 0
+    assert kk._nd.execute("SELECT count(*) FROM khoa").fetchone()[0] == 0
     kk.dong()
 
 
@@ -270,7 +270,7 @@ def test_khoa_cua_bo_nao_nao_chi_luot_cua_bo_nao_do_mo_duoc(noi, anh, tao_nguoi,
     with pytest.raises(TuChoi):
         o_2.mo(tao_ma("khoa", 99))
     # dời dòng sang bộ não 2 ngay trong tệp: bản mã hoá gắn với dòng cũ nên không giải được
-    o_2.nd.execute("UPDATE khoa SET bo_nao = ? WHERE ma = ?", (tao_ma("bo_nao", 2), tao_ma("khoa", 1)))
+    o_2._nd.execute("UPDATE khoa SET bo_nao = ? WHERE ma = ?", (tao_ma("bo_nao", 2), tao_ma("khoa", 1)))
     with pytest.raises(KhongGiaiDuoc) as e:
         o_2.mo(tao_ma("khoa", 1))
     assert BI_MAT not in str(e.value)
@@ -356,7 +356,7 @@ def test_tep_chia_o_thu_muc_chia_chep_ca_goc_du_lieu_khong_mang_theo_chia(noi, a
     from loi.kho.noi import NoiDuLieu
     kk = _kho_co_chia(noi, anh)
     _cat(kk, tao_ma)
-    kk.nd.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    kk._nd.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     kk.dong()
     assert noi.chia == noi.thu_muc_chia / "chia_kho_khoa" and noi.chia.is_file()
     assert not noi.chia.is_relative_to(noi.goc) and [p.name for p in noi.thu_muc_chia.iterdir()] == ["chia_kho_khoa"]
@@ -548,7 +548,7 @@ def test_dong_khoa_cua_loi_ham_mo_cong_khai_tu_choi_voi_moi_nguoi(noi, anh, tao_
     so = bytes(range(kho_khoa.DAI_SO_NGAU_NHIEN))
     ban_ma = so + kho_khoa._may_ma(kk._chia()).encrypt(so, bi_mat_goc.encode(),
                                                       kho_khoa._gan_voi(ma_loi, "loi", ma_bo_nao, None))
-    kk.nd.execute("INSERT INTO khoa (ma, luc_tao, ban, ket_noi, bo_nao, chu_tai_khoan, ban_ma_hoa) "
+    kk._nd.execute("INSERT INTO khoa (ma, luc_tao, ban, ket_noi, bo_nao, chu_tai_khoan, ban_ma_hoa) "
                   "VALUES (?, ?, ?, 'loi', ?, NULL, ?)",
                   (ma_loi, LUC, Khoa.BAN, ma_bo_nao, base64.b64encode(ban_ma).decode("ascii")))
     kk.dong()
@@ -653,7 +653,7 @@ def test_quyen_that_tep_di_kem_bi_mo_rong_thi_kho_khong_mo(noi, anh, mo_rong, di
             tep.write_bytes(b"ban sao bia truoc khi doi khuon")
         else:  # tệp -wal, -shm chỉ còn khi có kết nối đang mở
             giu = kho_khoa.mo_kho_khoa(noi, anh) if ten_kho == "khoa" else mo.mo_he_thong(noi, anh)
-            giu.nd.execute("CREATE TABLE IF NOT EXISTS bia_cua_bai (x TEXT)")
+            (giu._nd if ten_kho == "khoa" else giu.nd).execute("CREATE TABLE IF NOT EXISTS bia_cua_bai (x TEXT)")
         if ten_kho == "he_thong":
             cac_lan = {"he_thong": cac_lan["he_thong"]}
     assert tep.exists(), tep

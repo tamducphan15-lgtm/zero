@@ -83,7 +83,7 @@ def test_M2_kho_khoa_dang_mo_bi_thay_o_nguoi_bang_ngu_canh_goc_khac_thi_khong_ca
     kk = kho_khoa.mo_kho_khoa(noi, day.anh)
     try:
         kk.cat(ma=tao_ma("khoa", 1), luc=T0, ket_noi="zalo_oa", gia_tri="sk-bi-mat-bia-cua-bai")
-        that_kho, truoc = kk._kho, kk.nd.execute("SELECT * FROM khoa").fetchall()
+        that_kho, truoc = kk._kho, kk._nd.execute("SELECT * FROM khoa").fetchall()
         for cach, nc in day.la.items():
             gia = dataclasses.replace(that_kho, ma_nguoi=nc.nguoi, cap=nc.cap)  # `Kho` không còn ô ngữ cảnh (V3)
             with pytest.raises(TuChoi, match="do `mo.py` mở"):
@@ -109,7 +109,7 @@ def test_M2_kho_khoa_dang_mo_bi_thay_o_nguoi_bang_ngu_canh_goc_khac_thi_khong_ca
                             goi()
                 finally:
                     kk._kho = that_kho
-            assert kk.nd.execute("SELECT * FROM khoa").fetchall() == truoc, cach
+            assert kk._nd.execute("SELECT * FROM khoa").fetchall() == truoc, cach
         assert kk.mo(tao_ma("khoa", 1)) == "sk-bi-mat-bia-cua-bai"
     finally:
         kk.dong()
