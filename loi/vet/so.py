@@ -56,7 +56,7 @@ from loi.hop_dong.m1_nguoi import NguCanhNguoi, kiem_dau
 from loi.hop_dong.m2_quyen import QuyetDinh, YDinh
 from loi.hop_dong.m8_vet import DongVetMoi, TinBao, Vet, van_tay_vet
 from loi.kho.loi import ChuaDonDuoc, LoiKho
-from loi.kho.mo import Kho, don_wal
+from loi.kho.mo import Kho, don_wal, la_kho_da_mo
 from loi.vet.che import che
 
 HAN_THUONG = 366 * NGAY  # 12 tháng, tính dư để không bao giờ rút sớm hơn 12 tháng lịch (câu 146)
@@ -160,9 +160,10 @@ class SoVetThat:
         """`sinh_ma(tên bảng)` trả mã mới. `ky(chữ)` trả chữ ký của mốc cuối, hoặc bỏ trống là mốc không ký.
         `gio()` trả giờ lúc gọi (mili giây) cho dòng vết xem của `vi_sao`, vì hợp đồng `vi_sao` không có giờ và tệp
         này không đọc giờ máy; bỏ trống thì `vi_sao` từ chối."""
-        if type(kho) is not Kho or not callable(sinh_ma) or not (ky is None or callable(ky)) or not (
+        if not la_kho_da_mo(kho) or not callable(sinh_ma) or not (ky is None or callable(ky)) or not (
                 gio is None or callable(gio)):
-            raise TuChoi("Sổ vết: cần một kho đã mở, hàm sinh mã, và hàm ký, hàm giờ nếu có")
+            raise TuChoi("Sổ vết: cần một kho đã mở (đúng đối tượng `mo.py` trả), hàm sinh mã, và hàm ký, hàm giờ "
+                         "nếu có")
         self.kho, self._ma, self._ky, self._gio, self._cho_don = kho, sinh_ma, ky, gio, False
         try:
             kho.nd.execute("PRAGMA secure_delete=ON")  # chữ đã bỏ thì ghi đè bằng số không, không nằm lại trong tệp

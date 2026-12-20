@@ -136,6 +136,15 @@ class _NganDaXongDoBaiGanDe:
         return True
 
 
+def khoi_dong_lai(noi) -> None:
+    """GÁN ĐÈ CỦA BÀI: coi như tiến trình đã khởi động lại đối với gốc dữ liệu này, để bài mở lại được Sổ người trên
+    một gốc đã mở trong cùng lần chạy bài. Sản phẩm không có hàm nào như thế: trong một tiến trình, một gốc chỉ mở
+    Sổ người một lần (phiên nối 1.9f, điểm M1)."""
+    from loi.kho import mo
+
+    mo._SO_NGUOI_DA_MO.discard(str(noi.goc))
+
+
 def gan_de_ngan_da_xong(so) -> None:
     """GÁN ĐÈ CỦA BÀI lên cổng một ngăn của một Sổ người thật trên kho thật, để bài thử được phần SAU cổng (người
     khác Chủ ở cửa Telegram, Zalo, khoá AI, khách). Không chứng minh gì về chính cái cổng: bài về cổng không gọi hàm
@@ -213,10 +222,10 @@ def dung_so(cha: Path, thu: bool, da_mo: list, ky=None, **kw):
     noi, sinh = NoiDuLieu(goc), SinhMa()
     co_ky = {} if ky is None else {"ky": ky}
     chu, bo_nao = dung_chu_dau_tien(noi, "Chủ thử", "Bộ não một", tai_may("lan-dau"), sinh, T0, **co_ky)
-    so = mo_so_nguoi(noi, sinh, KHOA_BAM, **kw, **co_ky)
+    so, dang_nhap = mo_so_nguoi(noi, sinh, KHOA_BAM, **kw, **co_ky)
     da_mo.append(so.kho)
     khong_cho_dia(so)
-    s = SimpleNamespace(so=so, noi=noi, goc=goc, sinh=sinh, chu=chu, bo_nao=bo_nao, da_mo=da_mo)
+    s = SimpleNamespace(so=so, noi=noi, goc=goc, sinh=sinh, chu=chu, bo_nao=bo_nao, da_mo=da_mo, dang_nhap=dang_nhap)
     so._them_phien(chu, "chu-web", "máy nhà", T0)
     so._da_thay(chu, T0)
     s.anh = so.nhan_dien("web", tai_may("chu-web"), T0)
@@ -395,7 +404,7 @@ def tao_the_gioi_that(tmp_path):
             noi = NoiDuLieu(goc)
             chu, _ = dung_chu_dau_tien(noi, "Chủ thử", "Bộ não một", tai_may("lan-dau"),
                                        lambda b: dat_san.pop(b, None) or rieng(b), T0)
-            so = mo_so_nguoi(noi, rieng, KHOA_BAM)
+            so, _ = mo_so_nguoi(noi, rieng, KHOA_BAM)
             da_mo.append(so.kho)
             khong_cho_dia(so)
             so._da_thay(chu, T0)

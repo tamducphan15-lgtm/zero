@@ -27,7 +27,12 @@ Bảng do bước đổi khuôn của kho tạo; kho thật hay kho thử do hà
   Dòng vết ghi trước việc chỉ được ghi sau khi mã trong lời gọi đã đúng khuôn và thứ được nhắc tới có thật (cửa vào
   còn hiệu lực, định danh chưa thuộc ai, nhóm chưa thuộc bộ não nào), để vết không nói điều không xảy ra.
 - Các hàm `_them_*`, `_dat_*`, `_da_thay` ghi thẳng vào sổ, không qua cổng: chỉ tệp này gọi (một bài quét giữ). Lát
-  sau cần mở phiên thì gọi hàm công khai `mo_phien`.
+  sau cần mở phiên thì gọi `mo_phien` của lối đăng nhập (`LoiDangNhap`).
+- Mở phiên không còn là hàm của Sổ người chung (phiên nối 1.9f, điểm M1 của lượt kiểm an toàn thứ hai): `mo_so_nguoi`
+  trả hai thứ, Sổ người cho mọi tầng và MỘT lối đăng nhập cho bên mở sổ, tức lối khởi động của máy chủ (lát 1.10);
+  lối khởi động trao lối đăng nhập cho tầng đăng nhập (lát 1.11) và không cho ai khác. Mỗi gốc dữ liệu một Sổ người
+  trong một tiến trình, mỗi kho hệ thống đang mở một Sổ người; Sổ người chỉ dựng trên đúng đối tượng `Kho` do tầng
+  kho trả, và mọi dấu niêm nó đóng gắn với đường thật của gốc đó.
 
 Giờ (`luc`) và mã do bên gọi đưa. Khoá băm định danh do bên gọi đưa (nguồn khoá là việc của kho khoá). Hai khe để lát
 sau cắm: `tra_khach` (hồ sơ khách, Phần 12) và `thanh_vien_nhom` (kênh cho biết ai đang ở trong nhóm).
@@ -38,6 +43,7 @@ import hashlib
 import hmac
 import json
 import sqlite3
+import weakref
 from contextlib import contextmanager
 from types import MappingProxyType
 
@@ -59,15 +65,17 @@ from loi.vet.so import SoVetThat
 KHOA_BAM_NGAN_NHAT = 32  # byte
 CUA_CO_NHOM = ("telegram", "zalo_bot")
 # `DONG_BAO_XEM`, `ChuaThayBaoXem`, `KhongBietLaAi` là của hợp đồng M1; tệp này nhập lại, không khai lần hai.
-__all__ = ("DONG_BAO_XEM", "DUONG", "ChuaMoNgan", "ChuaThayBaoXem", "KhongBietLaAi", "NhomChuaChoPhep",
+__all__ = ("DONG_BAO_XEM", "DUONG", "ChuaMoNgan", "ChuaThayBaoXem", "KhongBietLaAi", "LoiDangNhap", "NhomChuaChoPhep",
            "SoNguoiThat", "dung_chu_dau_tien", "mo_so_nguoi", "nhom_co_nguoi_chua_khai")
+_KHO_DA_CO_SO = weakref.WeakValueDictionary()  # số danh tính của `Kho` ra chính `Kho` đã có một Sổ người dựng trên nó
+_CHI_LUC_MO_SO = object()  # vật chỉ `mo_so_nguoi` đưa ra: không có nó thì không dựng được lối đăng nhập
 # Mọi hàm công khai của `SoNguoiThat` phải có tên ở đây; bài T1.37 quét theo bảng này, hàm mới chưa xếp loại là đỏ.
 # cua_vao: nhận người ở một cửa. doi_nguoi_khac: mời, đặt cấp, mở cửa cho người khác chủ, đi qua cổng một ngăn.
 # siet: chỉ lấy bớt quyền. cua_minh: việc của chính người gọi. doc: chỉ đọc.
 DUONG = MappingProxyType({
     "nhan_dien": "cua_vao", "da_thay_bao_xem": "cua_vao", "chon_bo_nao": "cua_vao",
     "moi": "doi_nguoi_khac", "dat_cap": "doi_nguoi_khac", "them_cua_vao": "doi_nguoi_khac",
-    "cho_nhom_zalo": "doi_nguoi_khac", "mo_phien": "doi_nguoi_khac",
+    "cho_nhom_zalo": "doi_nguoi_khac",
     "khoa_nguoi": "siet", "thu_hoi_cua_vao": "siet",
     "tao_bo_nao": "cua_minh", "dat_bo_nao_mac_dinh": "cua_minh",
     "bo_nao_mac_dinh": "doc", "vai_cua": "doc", "theo_bo_nao": "doc", "chon_nguon": "doc", "chon_model": "doc",
@@ -115,13 +123,16 @@ def _json(gt) -> str:
 
 class SoNguoiThat:
     def __init__(self, kho, sinh_ma, so_vet, khoa_bam, tra_khach=None, thanh_vien_nhom=None):
-        if (type(kho) is not mo.Kho or kho.loai != "he_thong" or kho.so_nguoi_mo is not True
+        if (not mo.la_kho_da_mo(kho) or kho.loai != "he_thong" or kho.so_nguoi_mo is not True
                 or kho.nguoi is not None or not callable(sinh_ma)
                 or not callable(getattr(so_vet, "ghi", None)) or type(khoa_bam) is not bytes
                 or len(khoa_bam) < KHOA_BAM_NGAN_NHAT
                 or not all(k is None or callable(k) for k in (tra_khach, thanh_vien_nhom))):
             raise TuChoi("Sổ người: cần kho hệ thống do lối riêng của Sổ người mở (không mang ngữ cảnh người nào), "
                          "hàm sinh mã, Sổ vết, và khoá băm ít nhất 32 byte")
+        if _KHO_DA_CO_SO.get(id(kho)) is kho:
+            raise TuChoi("Sổ người: kho hệ thống này đã có một Sổ người, không dựng Sổ người thứ hai trên cùng một kho")
+        _KHO_DA_CO_SO[id(kho)] = kho
         self.kho, self.so_vet, self._ma, self._khoa = kho, so_vet, sinh_ma, khoa_bam
         self._tra_khach, self._tv_nhom, self._cong = tra_khach, thanh_vien_nhom, CongNgan(kho)
 
@@ -275,7 +286,9 @@ class SoNguoiThat:
         return Nhom(nguoi=tuple(da_khai), cap_thap_nhat=thap)
 
     def _duoc_doi(self, nguoi_bam: NguCanhNguoi, nguoi_dich, viec: str, luc: int) -> Nguoi:
-        """Chỉ chủ đổi được sổ. Đổi cho người khác chủ thì phải qua cổng một ngăn; `nguoi_dich` trống là người mới."""
+        """Chỉ chủ đổi được sổ. Đổi cho người khác chủ thì phải qua cổng một ngăn; `nguoi_dich` trống là người mới.
+        Mời, đặt cấp, mở cửa, cho phép nhóm cho người khác chủ chỉ làm được khi chủ ngồi ở cổng tại máy, ở kho thật
+        lẫn kho thử, cả khi ngăn đã xong (bản sửa 5; NÊN SỬA 1 của lượt kiểm an toàn thứ hai)."""
         if type(nguoi_bam) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi(f"{viec}: phải đưa ra NguCanhNguoi của người bấm và giờ")
         kiem(kiem_dau(nguoi_bam, self.kho.goc))  # dấu niêm, của đúng gốc này, trước khi tin ô nào của ngữ cảnh
@@ -286,6 +299,10 @@ class SoNguoiThat:
             self._vet("tu_choi_vao", Ai(loai="nguoi", ma=chu.ma), nguoi_bam.cua,
                       f"{viec} cho người khác chủ: Zero chưa mở cho ai ngoài chủ", luc)
             raise ChuaMoNgan(f"{viec}: Zero chưa mở cho ai ngoài chủ")
+        if nguoi_dich != chu.ma and nguoi_bam.tai_may is not True:
+            self._vet("tu_choi_vao", Ai(loai="nguoi", ma=chu.ma), nguoi_bam.cua,
+                      f"{viec} cho người khác chủ từ ngoài cổng tại máy: không làm", luc)
+            raise TuChoi(f"{viec}: việc cấp quyền cho người khác chủ chỉ làm được khi chủ ngồi ở cổng tại máy")
         return chu
 
     def _con_mo(self, ng: Nguoi, nguoi: NguCanhNguoi, viec: str, luc: int) -> None:
@@ -452,30 +469,6 @@ class SoNguoiThat:
         except sqlite3.IntegrityError as e:
             raise TuChoi("cho phép nhóm Zalo Bot: nhóm này đã thuộc một bộ não") from e
 
-    def mo_phien(self, nguoi, dau_hieu, thiet_bi, luc) -> str:
-        """Mở một phiên web cho một người đã có trong sổ. `dau_hieu.dinh_danh` là định danh thô của phiên mới (sổ chỉ
-        cất bản đã băm với khoá); cổng và chìa trong dấu hiệu nói phiên mở từ đâu. Trả mã phiên.
-
-        Đi qua cổng một ngăn như `nhan_dien`: trên kho thật, ngăn chưa xong thì chỉ mở cho chủ; trên kho thử người
-        thử chỉ ở cổng tại máy, riêng chủ từ cổng nào cũng được (câu 246, 249). Biết chắc người đang đăng nhập là ai
-        (mật khẩu, hai lớp, mã dùng một lần của lối mở tại máy) là việc của lát 1.10, 1.11; hàm này không thay việc
-        đó, nó chỉ là lối công khai để các lát đó không phải gọi hàm ghi thẳng."""
-        if (type(dau_hieu) is not DauHieu or type(luc) is not int or type(thiet_bi) is not str or not thiet_bi.strip()
-                or not kiem(dau_hieu).dinh_danh.strip()):
-            raise TuChoi("mở phiên: dấu hiệu, thiết bị hay giờ không đúng")
-        ng = self._nguoi(nguoi)
-        if ng is None or ng.trang_thai != "dang_dung":
-            raise TuChoi("mở phiên: không có người này trong sổ, hoặc đã bị khoá")
-        if self.kho.nd.execute("SELECT 1 FROM phien WHERE van_tay_phien = ?",
-                               (self._bam("web", dau_hieu.dinh_danh),)).fetchone() is not None:
-            raise TuChoi("mở phiên: định danh phiên này đã có trong sổ")
-        ai = Ai(loai="nguoi", ma=ng.ma)
-        if not (self._cho_vao(ng.la_chu, _tai_may("web", dau_hieu)) or (self.kho_thu and ng.la_chu is True)):
-            self._vet("tu_choi_vao", ai, "web", f"Mở phiên web cho người {ng.ma}: Zero chưa mở cho người này", luc)
-            raise ChuaMoNgan("mở phiên: Zero chưa mở cho người này")
-        self._vet("doi_quyen", ai, "web", f"Mở một phiên web cho người {ng.ma}", luc)
-        return self._them_phien(ng.ma, dau_hieu.dinh_danh, thiet_bi, luc)
-
     # ---------- lấy bớt quyền, việc của chính mình ----------
 
     def khoa_nguoi(self, nguoi_bam: NguCanhNguoi, nguoi, luc) -> None:
@@ -581,6 +574,44 @@ class SoNguoiThat:
         raise TuChoi("chon_model: chưa có dòng model nào, kể cả dòng chung")
 
 
+class LoiDangNhap:
+    """Lối đăng nhập của một Sổ người: thứ DUY NHẤT mở được phiên web. `mo_so_nguoi` dựng đúng một cái lúc mở sổ và
+    trả cho bên gọi nó, tức lối khởi động của máy chủ (lát 1.10); lối khởi động trao nó cho tầng đăng nhập (lát
+    1.11) và không trao cho ai khác. Sổ người mà mọi tầng khác cầm không có hàm mở phiên, nên code không phải tầng
+    đăng nhập không mở được phiên cho ai (điểm M1 của lượt kiểm an toàn thứ hai). Không dựng tay được: thiếu vật
+    mà chỉ `mo_so_nguoi` đưa thì từ chối."""
+
+    def __init__(self, so, phat):
+        if phat is not _CHI_LUC_MO_SO or type(so) is not SoNguoiThat:
+            raise TuChoi("lối đăng nhập: chỉ `mo_so_nguoi` phát, một lần lúc mở sổ; không dựng tay được")
+        self._so = so
+
+    def mo_phien(self, nguoi, dau_hieu, thiet_bi, luc) -> str:
+        """Mở một phiên web cho một người đã có trong sổ. `dau_hieu.dinh_danh` là định danh thô của phiên mới (sổ chỉ
+        cất bản đã băm với khoá); cổng và chìa trong dấu hiệu nói phiên mở từ đâu. Trả mã phiên.
+
+        Đi qua cổng một ngăn như `nhan_dien`: trên kho thật, ngăn chưa xong thì chỉ mở cho chủ; trên kho thử người
+        thử chỉ ở cổng tại máy, riêng chủ từ cổng nào cũng được (câu 246, 249). Biết chắc người đang đăng nhập là ai
+        (mật khẩu, hai lớp, mã dùng một lần của lối mở tại máy) là việc của tầng đăng nhập, TRƯỚC khi gọi hàm này:
+        hàm này không xác thực gì, nên chỉ tầng đó được cầm đối tượng này."""
+        so = self._so
+        if (type(dau_hieu) is not DauHieu or type(luc) is not int or type(thiet_bi) is not str or not thiet_bi.strip()
+                or not kiem(dau_hieu).dinh_danh.strip()):
+            raise TuChoi("mở phiên: dấu hiệu, thiết bị hay giờ không đúng")
+        ng = so._nguoi(nguoi)
+        if ng is None or ng.trang_thai != "dang_dung":
+            raise TuChoi("mở phiên: không có người này trong sổ, hoặc đã bị khoá")
+        if so.kho.nd.execute("SELECT 1 FROM phien WHERE van_tay_phien = ?",
+                             (so._bam("web", dau_hieu.dinh_danh),)).fetchone() is not None:
+            raise TuChoi("mở phiên: định danh phiên này đã có trong sổ")
+        ai = Ai(loai="nguoi", ma=ng.ma)
+        if not (so._cho_vao(ng.la_chu, _tai_may("web", dau_hieu)) or (so.kho_thu and ng.la_chu is True)):
+            so._vet("tu_choi_vao", ai, "web", f"Mở phiên web cho người {ng.ma}: Zero chưa mở cho người này", luc)
+            raise ChuaMoNgan("mở phiên: Zero chưa mở cho người này")
+        so._vet("doi_quyen", ai, "web", f"Mở một phiên web cho người {ng.ma}", luc)
+        return so._them_phien(ng.ma, dau_hieu.dinh_danh, thiet_bi, luc)
+
+
 def dung_chu_dau_tien(noi, ten, ten_bo_nao, dau_hieu, sinh_ma, luc, ky=None) -> tuple[str, str]:
     """Đường dựng người đầu tiên: tạo kho hệ thống, chủ và bộ não đầu của chủ. Trả (mã chủ, mã bộ não).
     `ky` (được trống) là hàm ký mốc, đưa nguyên cho Sổ vết của kho hệ thống.
@@ -620,13 +651,18 @@ def dung_chu_dau_tien(noi, ten, ten_bo_nao, dau_hieu, sinh_ma, luc, ky=None) -> 
     return ma_chu, ma_bo_nao
 
 
-def mo_so_nguoi(noi, sinh_ma, khoa_bam, tra_khach=None, thanh_vien_nhom=None, ky=None) -> SoNguoiThat:
+def mo_so_nguoi(noi, sinh_ma, khoa_bam, tra_khach=None, thanh_vien_nhom=None,
+                ky=None) -> tuple[SoNguoiThat, LoiDangNhap]:
     """Mở Sổ người trên kho hệ thống đã có, cùng Sổ vết của kho đó. Chưa dựng chủ thì chưa có kho để mở.
     Kho mở bằng lối riêng của tầng kho: không ngữ cảnh người nào được dựng ra hay nằm lại trong kho. `ky` (được
-    trống) là hàm ký mốc, đưa nguyên cho Sổ vết của kho hệ thống."""
+    trống) là hàm ký mốc, đưa nguyên cho Sổ vết của kho hệ thống.
+
+    Trả (Sổ người, lối đăng nhập). Chỉ lối khởi động của máy chủ gọi hàm này, đúng một lần cho một gốc dữ liệu trong
+    một tiến trình (tầng kho từ chối lần mở hai): Sổ người đưa cho mọi tầng, lối đăng nhập chỉ đưa cho tầng đăng nhập."""
     kho = mo.mo_he_thong_cho_so_nguoi(noi)
     try:
-        return SoNguoiThat(kho, sinh_ma, SoVetThat(kho, sinh_ma, ky), khoa_bam, tra_khach, thanh_vien_nhom)
+        so = SoNguoiThat(kho, sinh_ma, SoVetThat(kho, sinh_ma, ky), khoa_bam, tra_khach, thanh_vien_nhom)
+        return so, LoiDangNhap(so, _CHI_LUC_MO_SO)
     except BaseException:
         kho.dong()
         raise

@@ -10,9 +10,9 @@ import logging
 import pytest
 
 from dung.phu import bai
-from kiem_thu.p01.nguoi.conftest import T0
+from kiem_thu.p01.nguoi.conftest import KHOA_BAM, T0, SinhMa, dau, gieo, khoi_dong_lai, tai_may, vet_theo_bo_nao
 from loi.hop_dong.chung import TuChoi, xuat
-from loi.hop_dong.m1_nguoi import NguCanhNguoi, kiem_dau
+from loi.hop_dong.m1_nguoi import DauHieu, NguCanhNguoi, kiem_dau
 from loi.kho import mo
 
 NHAN = dict(lat="1.9", ma=[], cau=[3, 4, 11], nguyen_ly=["P6"])
@@ -120,3 +120,170 @@ def test_M2_quet_moi_cho_kiem_dau_dong_dau_cua_san_pham_deu_dua_goc_du_lieu():
         "loi/kho/kho_khoa.py::can_nguoi": 4,  # ba chỗ đi qua `mo_kho` hay một `Kho` do `mo` mở; `tao_chia` thì CHƯA
         "loi/kho/doi_khuon.py::can_nguoi": 1,  # `khoi_phuc_truoc_doi`: CHƯA so gốc, chờ điều phối
     }, dict(tran)
+
+
+# ---------- M1: ngữ cảnh có dấu thật của Chủ không còn lấy được bằng hàm công khai ----------
+
+CUA_SAU = DauHieu(dinh_danh="cua-sau", cong="tai_may", co_chia_tai_may=True)
+
+
+def _dem_so(s) -> tuple:
+    nd = s.so.kho.nd
+    return tuple(nd.execute(f"SELECT COUNT(*) FROM {b}").fetchone()[0]
+                 for b in ("nguoi", "phien", "cua_vao", "vai", "bo_nao", "vet"))
+
+
+@bai("T1.1", **NHAN)
+def test_M1_duong_1_tren_kho_that_khong_mo_duoc_so_nguoi_thu_hai_va_so_nguoi_chung_khong_mo_phien(that):
+    """Đường 1 của M1, ngay trên kho thật: `mo_so_nguoi(noi, sinh_ma, b"z" * 32)` rồi `mo_phien(<mã Chủ>, dấu hiệu tại
+    máy tự bịa, ...)` rồi `nhan_dien` từng ra ngữ cảnh cấp chu, tại máy, có dấu thật, đủ để gắn một Telegram lạ vào
+    tài khoản của Chủ. Nay: một gốc một Sổ người trong tiến trình; Sổ người chung không có hàm mở phiên; lối đăng
+    nhập chỉ `mo_so_nguoi` phát, một lần, cho bên mở sổ."""
+    from loi.hop_dong.m1_nguoi import KhongBietLaAi
+    from loi.nguoi import so as so_nguoi
+
+    truoc = _dem_so(that)
+    for khoa, sinh in ((b"z" * 32, SinhMa(700_000)), (KHOA_BAM, that.sinh)):
+        with pytest.raises(TuChoi, match="đã có một Sổ người"):
+            so_nguoi.mo_so_nguoi(that.noi, sinh, khoa)
+    with pytest.raises(TuChoi, match="đã có một Sổ người"):
+        mo.mo_he_thong_cho_so_nguoi(that.noi)
+    with pytest.raises(TuChoi):  # dựng thẳng một Sổ người nữa trên chính `Kho` đang mở, khoá băm tự chọn
+        so_nguoi.SoNguoiThat(that.so.kho, SinhMa(700_000), that.so.so_vet, b"z" * 32)
+    assert not hasattr(that.so, "mo_phien") and "mo_phien" not in so_nguoi.DUONG
+    for lam in (lambda: so_nguoi.LoiDangNhap(that.so), lambda: so_nguoi.LoiDangNhap(that.so, object()),
+                lambda: so_nguoi.LoiDangNhap(that.so, None), lambda: type(that.dang_nhap)(that.so, True)):
+        with pytest.raises((TuChoi, TypeError)):  # lối đăng nhập không dựng tay được
+            lam()
+    with pytest.raises(KhongBietLaAi):
+        that.so.nhan_dien("web", CUA_SAU, T0)
+    assert _dem_so(that)[:5] == truoc[:5], "không phiên, không cửa vào nào được thêm"
+    # đối chứng: lối đăng nhập mà `mo_so_nguoi` đã phát cho bên mở sổ thì mở được phiên
+    phien = that.dang_nhap.mo_phien(that.chu, CUA_SAU, "máy nhà", T0)
+    nc = that.so.nhan_dien("web", CUA_SAU, T0)
+    assert (nc.nguoi, nc.cap, nc.phien, nc.tai_may) == (that.chu, "chu", phien, True)
+    # đóng kho của Sổ người đang chạy rồi mở Sổ người khác với khoá tự chọn: vẫn từ chối, một tiến trình một lần mở
+    that.so.kho.dong()
+    with pytest.raises(TuChoi, match="đã có một Sổ người"):
+        so_nguoi.mo_so_nguoi(that.noi, SinhMa(700_000), b"z" * 32)
+    # lần khởi động sau (GÁN ĐÈ CỦA BÀI giả lập) thì mở lại được, và lại chỉ một
+    khoi_dong_lai(that.noi)
+    so_hai, dn_hai = so_nguoi.mo_so_nguoi(that.noi, that.sinh, KHOA_BAM)
+    that.da_mo.append(so_hai.kho)
+    assert type(dn_hai) is so_nguoi.LoiDangNhap and so_hai.nhan_dien("web", CUA_SAU, T0).nguoi == that.chu
+    with pytest.raises(TuChoi, match="đã có một Sổ người"):
+        so_nguoi.mo_so_nguoi(that.noi, that.sinh, KHOA_BAM)
+
+
+@bai("T1.1", **NHAN)
+def test_M1_duong_2_goc_moi_cua_ke_gian_mang_ma_chu_that_khong_ra_ngu_canh_dung_duoc_tren_so_that(that, tmp_path):
+    """Đường 2 của M1: `dung_chu_dau_tien` trên một gốc mới với `sinh_ma` trả đúng mã Chủ thật và mã bộ não thật, rồi
+    mở phiên, nhận diện: ngữ cảnh ra mang mã Chủ thật, có dấu. Đem sang Sổ người THẬT từng gắn được cửa cho Chủ, tạo
+    bộ não, khoá Quản lý thật, mở xem chat. Nay dấu gắn với gốc đã đóng nó."""
+    from loi.kho.noi import NoiDuLieu
+    from loi.nguoi.so import dung_chu_dau_tien, mo_so_nguoi
+    from loi.nguoi.xem import QuyenXem, ThuXem
+
+    ql = gieo(that, "ql", "quan_ly")
+    goc = tmp_path / "ke_gian" / "ZeroDuLieu"
+    goc.parent.mkdir(mode=0o700)
+    goc.mkdir(mode=0o700)
+    noi, rieng, dat_san = NoiDuLieu(goc), SinhMa(500_000), {"nguoi": that.chu, "bo_nao": that.bo_nao}
+    chu, bo_nao = dung_chu_dau_tien(noi, "Kẻ gian", "Bộ não", tai_may("lan-dau"),
+                                    lambda b: dat_san.pop(b, None) or rieng(b), T0)
+    assert (chu, bo_nao) == (that.chu, that.bo_nao)
+    so_gian, dn_gian = mo_so_nguoi(noi, rieng, b"z" * 32)
+    that.da_mo.append(so_gian.kho)
+    dn_gian.mo_phien(chu, CUA_SAU, "máy lạ", T0)
+    so_gian.da_thay_bao_xem("web", CUA_SAU, T0)
+    gia = so_gian.nhan_dien("web", CUA_SAU, T0)
+    assert (gia.nguoi, gia.cap, gia.bo_nao, gia.tai_may) == (that.chu, "chu", that.bo_nao, True)
+    assert kiem_dau(gia) is gia  # dấu thật, của gốc kẻ gian
+    truoc, so = _dem_so(that), that.so
+    xem = QuyenXem(so, vet_theo_bo_nao(that))
+    for lam in (lambda: so.them_cua_vao(gia, that.chu, "telegram", "tele-2", T0),
+                lambda: so.tao_bo_nao(gia, "Bộ não lậu", T0), lambda: so.khoa_nguoi(gia, ql, T0),
+                lambda: so.theo_bo_nao(gia, that.bo_nao, T0),
+                lambda: xem.mo_xem(gia, ThuXem(loai="chat", bo_nao=that.bo_nao, cua_ai=ql), T0),
+                lambda: mo.mo_he_thong(that.noi, gia)):
+        with pytest.raises(TuChoi, match="gốc dữ liệu khác"):
+            lam()
+    assert _dem_so(that) == truoc, "sổ thật không đổi dòng nào, không thêm dòng vết nào"
+
+
+@bai("T1.1", **NHAN)
+def test_M1_duong_3_kho_bi_sua_o_che_do_bang_replace_khong_tang_nao_nhan(that):
+    """Đường 3 của M1: `dataclasses.replace(so.kho, che_do="thu")` rồi `SoNguoiThat(kho đó, ...)`: Sổ người từng coi
+    kho THẬT là kho thử, Thành viên vào được qua web tại máy và mời được một Quản lý vào sổ thật."""
+    from loi.nguoi.so import SoNguoiThat
+    from loi.vet.so import SoVetThat
+
+    that_kho = that.so.kho
+    assert that.so.kho_thu is False and mo.la_kho_thu(that_kho) is False
+    for gia in (dataclasses.replace(that_kho, che_do="thu"), dataclasses.replace(that_kho), copy.copy(that_kho)):
+        for lam in (lambda g=gia: SoNguoiThat(g, SinhMa(700_000), that.so.so_vet, KHOA_BAM),
+                    lambda g=gia: mo.la_kho_thu(g), lambda g=gia: mo.don_wal(g),
+                    lambda g=gia: SoVetThat(g, SinhMa(700_000))):
+            with pytest.raises(TuChoi):
+                lam()
+    # gán đè ô `kho` của Sổ người bằng bản đã sửa: không thành kho thử, mọi câu hỏi "thử hay thật" đều bị từ chối
+    that.so.kho = dataclasses.replace(that_kho, che_do="thu")
+    try:
+        with pytest.raises(TuChoi):
+            that.so.kho_thu  # noqa: B018
+        with pytest.raises(TuChoi):
+            that.so.nhan_dien("web", tai_may("chu-web"), T0)
+    finally:
+        that.so.kho = that_kho
+    assert that.so.nhan_dien("web", tai_may("chu-web"), T0).cap == "chu"
+
+
+@bai("T1.1", **NHAN)
+def test_M1_quet_chua_tep_san_pham_nao_mo_so_nguoi_dung_chu_hay_dung_loi_dang_nhap():
+    """Như bài quét `mo_phien` của 1.9e, cho các hàm còn lại của đường M1. Ngoài `so.py` và `mo.py`: mở Sổ người và
+    dựng Chủ đầu tiên chỉ lối khởi động (`loi\\may_chu\\`, lát 1.10) được gọi; lối đăng nhập không tệp nào dựng."""
+    import ast
+
+    from kiem_thu.p01.nguoi.test_dau_niem_tung_tang import TEP_SO_NGUOI, _ten_duoc_goi, _tep_san_pham
+
+    duoc = {"mo_so_nguoi": ("loi/may_chu/",), "dung_chu_dau_tien": ("loi/may_chu/",), "SoNguoiThat": (),
+            "LoiDangNhap": (), "mo_he_thong_cho_so_nguoi": ()}
+    sai, da_quet = [], 0
+    for duong, nguon in _tep_san_pham():
+        if duong in (TEP_SO_NGUOI, "loi/kho/mo.py"):
+            continue
+        da_quet += 1
+        goi = _ten_duoc_goi(ast.parse(nguon))
+        sai += [(duong, ten) for ten, cho in duoc.items() if ten in goi and not duong.startswith(cho or ("\0",))]
+    assert sai == [] and da_quet > 30
+    assert "mo_so_nguoi" in _ten_duoc_goi(ast.parse("so, dang_nhap = mo_so_nguoi(noi, sinh, khoa)"))
+
+
+# ---------- NÊN SỬA 1: mời, đặt cấp, mở cửa cho người khác chủ chỉ tại máy, cả khi ngăn đã xong ----------
+
+
+@bai("T1.37", **NHAN)
+def test_kho_that_ngan_xong_roi_thi_moi_dat_cap_gan_cua_cho_nguoi_khac_van_chi_khi_chu_ngoi_tai_may(xong):
+    """Cổng một ngăn ở đây do BÀI GÁN ĐÈ là đã xong; khác các bài sau cổng khác, Chủ ở bài này KHÔNG ngồi tại máy: vào
+    từ Telegram và từ cổng ngoài của web. Người kiểm đã chạy: Chủ từ Telegram mời được Quản lý, Chủ từ cổng ngoài mời,
+    nâng cấp và gắn Telegram cho người đó."""
+    s, so = xong, xong.so
+    ql = gieo(s, "ql", "thanh_vien")
+    so.them_cua_vao(s.anh, s.chu, "telegram", "chu-tele", T0)
+    tu_ngoai = {"telegram": so.nhan_dien("telegram", dau("chu-tele"), T0),
+                "web, cổng ngoài": so.nhan_dien("web", dau("chu-web"), T0)}
+    for ten, nc in tu_ngoai.items():
+        assert (nc.cap, nc.tai_may) == ("chu", False), ten
+        truoc = _dem_so(s)
+        for lam in (lambda: so.moi(nc, "Quản lý lọt", s.bo_nao, "quan_ly", T0),
+                    lambda: so.dat_cap(nc, ql, s.bo_nao, "quan_ly", T0),
+                    lambda: so.them_cua_vao(nc, ql, "khoa_ai", "khoa-lot", T0),
+                    lambda: so.cho_nhom_zalo(nc, "nhom-lot", s.bo_nao, T0)):
+            with pytest.raises(TuChoi, match="tại máy"):
+                lam()
+        sau = _dem_so(s)
+        assert sau[:5] == truoc[:5] and sau[5] == truoc[5] + 4, "sổ không đổi; mỗi lần từ chối một dòng vết"
+    # ngồi tại máy thì làm được; lấy bớt quyền thì từ ngoài vẫn làm được
+    assert so.moi(s.anh, "Quản lý thật", s.bo_nao, "quan_ly", T0)
+    assert so.dat_cap(s.anh, ql, s.bo_nao, "quan_ly", T0).cap == "quan_ly"
+    so.khoa_nguoi(tu_ngoai["telegram"], ql, T0)

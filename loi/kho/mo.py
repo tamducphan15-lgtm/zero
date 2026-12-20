@@ -21,6 +21,7 @@ Bộ tệp đổi khuôn lấy từ hằng `THU_MUC_DOI`; không hàm mở nào 
 
 import os
 import sqlite3
+import weakref
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -51,6 +52,17 @@ class Kho:
 
     def dong(self) -> None:
         self.nd.close()
+
+
+_DA_TRA = weakref.WeakValueDictionary()  # số danh tính của đối tượng ra chính `Kho` mà một lối mở của tệp này đã trả
+_SO_NGUOI_DA_MO = set()  # đường thật của các gốc mà lối riêng của Sổ người đã mở trong tiến trình này
+
+
+def la_kho_da_mo(kho) -> bool:
+    """Đúng khi `kho` là CHÍNH đối tượng `Kho` mà một lối mở của tệp này đã trả. Bản chép, bản `dataclasses.replace`
+    (đổi ô `che_do`, ô `nguoi`, ô `goc`) hay một `Kho` dựng tay đều sai: các ô của `Kho` chỉ tin được trên đúng đối
+    tượng mà lối mở đã đặt (điểm M1 của lượt kiểm an toàn thứ hai)."""
+    return type(kho) is Kho and _DA_TRA.get(id(kho)) is kho
 
 
 def can_nguoi(nguoi, goc: str | None = None) -> NguCanhNguoi:
@@ -165,9 +177,11 @@ def _so_nhan_mat(nd: sqlite3.Connection, loai: str, cua: str, moi: bool, dau: tu
 
 def la_kho_thu(kho) -> bool:
     """Hàm duy nhất nói một kho đang mở là kho thử. Chỉ đọc ô `che_do` mà `mo_kho` đã đặt: `mo_kho` chỉ trả kho mang
-    dấu thu khi đường thật của gốc đang mở bằng đúng `goc_luc_tao` và gốc mang đúng tên kho thử."""
-    if type(kho) is not Kho:
-        raise TuChoi("kho thử hay kho thật: chỉ hỏi được trên một `Kho` do `mo.py` mở")
+    dấu thu khi đường thật của gốc đang mở bằng đúng `goc_luc_tao` và gốc mang đúng tên kho thử. Chỉ trả lời trên
+    đúng đối tượng `Kho` mà lối mở đã trả (`la_kho_da_mo`): ô `che_do` của một bản `replace` không được tin."""
+    if not la_kho_da_mo(kho):
+        raise TuChoi("kho thử hay kho thật: chỉ hỏi được trên một `Kho` do `mo.py` mở, đúng đối tượng lối mở đã trả; "
+                     "bản chép hay bản đã sửa ô thì không")
     return kho.che_do == "thu"
 
 
@@ -218,8 +232,10 @@ def _mo_tep(noi: NoiDuLieu, nguoi: NguCanhNguoi | None, loai: str, cua: str, duo
         if isinstance(e, LoiKho):
             raise
         raise KhongMo(f"{duong.name}: không mở được ({e})") from e
-    return Kho(loai=loai, cua=cua, duong=duong, nguoi=nguoi, nd=nd, che_do=che_do, so_nguoi_mo=nguoi is None,
-               goc=goc_that)
+    kho = Kho(loai=loai, cua=cua, duong=duong, nguoi=nguoi, nd=nd, che_do=che_do, so_nguoi_mo=nguoi is None,
+              goc=goc_that)
+    _DA_TRA[id(kho)] = kho
+    return kho
 
 
 def mo_he_thong(noi, nguoi: NguCanhNguoi, *, tao: bool = False) -> Kho:
@@ -241,17 +257,25 @@ def mo_he_thong_cho_so_nguoi(noi) -> Kho:
     """Lối riêng của Sổ người, ngoại lệ có tên của T1.16. Sổ người phải mở kho hệ thống trước khi biết ai đang dùng.
     Chỉ mở `he_thong.sqlite` đã có, không tạo kho; không nhận và không sinh ra ngữ cảnh người nào: kho trả về để trống
     ô người và mang dấu do Sổ người mở. Qua đủ các bước xét của mọi lối mở (gốc là đường thật, quyền tệp, đổi khuôn,
-    dòng nhận mặt, bảng năm ô) và đặt ô chế độ. Chỉ `loi\\nguoi\\so.py` được gọi, có bài quét giữ."""
+    dòng nhận mặt, bảng năm ô) và đặt ô chế độ. Chỉ `loi\\nguoi\\so.py` được gọi, có bài quét giữ.
+    Mỗi gốc dữ liệu chỉ MỘT lần mở trong một tiến trình: lần hai bị từ chối, kể cả khi kho lần một đã đóng (điểm M1
+    của lượt kiểm an toàn thứ hai), nên không dựng được Sổ người thứ hai, với khoá băm hay hàm sinh mã khác, cạnh
+    hay thay cho Sổ người đang chạy. Mở lại là việc của lần khởi động sau."""
     if type(noi) is not NoiDuLieu:
         raise TuChoi("mở kho hệ thống cho Sổ người: nơi dữ liệu không đúng")
-    return _mo_tep(noi, None, "he_thong", "he_thong", noi.he_thong, False)
+    if str(noi.goc) in _SO_NGUOI_DA_MO:
+        raise TuChoi("mở kho hệ thống cho Sổ người: gốc này đã có một Sổ người mở trong tiến trình này, không mở lần "
+                     "hai; mở lại là việc của lần khởi động sau")
+    kho = _mo_tep(noi, None, "he_thong", "he_thong", noi.he_thong, False)
+    _SO_NGUOI_DA_MO.add(kho.goc)
+    return kho
 
 
 def don_wal(kho) -> None:
     """Dồn hết tệp WAL của một kho đang mở vào tệp kho rồi cắt tệp WAL về rỗng, để chữ vừa bỏ không nằm lại ở đó.
     Sổ vết gọi sau khi bỏ chữ, ngoài giao dịch. Còn kết nối khác đang đọc hay ghi dở, hay chính kết nối này đang giữa
     một giao dịch, thì ném `ChuaDonDuoc`: bên gọi biết là chữ cũ có thể còn, gọi lại sau."""
-    if type(kho) is not Kho:
+    if not la_kho_da_mo(kho):
         raise TuChoi("dồn tệp WAL: chỉ dồn được một `Kho` do `mo.py` mở")
     try:
         ban = kho.nd.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]

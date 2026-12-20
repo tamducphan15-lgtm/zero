@@ -292,7 +292,7 @@ def test_quet_ham_cong_khai_nhan_ngu_canh_ma_khong_kiem_dau():
     mo_py = dict(_cac_ham(ast.parse((GOC / "loi" / "kho" / "mo.py").read_text(encoding="utf-8"))))
     assert QUA_MO <= _co_kiem(mo_py, {"kiem_dau"}) and "kiem_dau" in _ten_duoc_goi(mo_py["can_nguoi"])
     # `mo_phien` nhận MÃ người, không nhận ngữ cảnh (điều phối quyết): nó không nằm trong các hàm phải kiểm dấu
-    assert f"{TEP_SO_NGUOI}::SoNguoiThat.mo_phien" not in thay
+    assert not [t for t in thay if t.endswith(".mo_phien")]
     # bài quét bắt được hàm thiếu kiểm, kể cả khi hàm chỉ ghi kiểu ở tham số hay chỉ xét kiểu trong thân
     mau = ("from loi.hop_dong.m1_nguoi import NguCanhNguoi, kiem_dau\n"
            "def ghi_kieu(nguoi: NguCanhNguoi):\n    return nguoi.cap\n"
@@ -354,6 +354,6 @@ def test_quet_chua_tep_nao_goi_mo_phien():
     assert [d for d, co in goi.items() if co and not d.startswith(duoc)] == []
     dinh_nghia = [d for d, nguon in _tep_san_pham() if "def mo_phien(" in nguon]
     assert dinh_nghia == [TEP_SO_NGUOI]
-    ham = dict(_cac_ham(ast.parse((GOC / TEP_SO_NGUOI).read_text(encoding="utf-8"))))["SoNguoiThat.mo_phien"]
+    ham = dict(_cac_ham(ast.parse((GOC / TEP_SO_NGUOI).read_text(encoding="utf-8"))))["LoiDangNhap.mo_phien"]
     assert [t.arg for t in ham.args.args] == ["self", "nguoi", "dau_hieu", "thiet_bi", "luc"]
     assert all(t.annotation is None or "NguCanhNguoi" not in ast.unparse(t.annotation) for t in ham.args.args)
