@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from dung.phu import bai
+from kiem_thu.conftest import doi_o, ngu_canh
 from kiem_thu.p01.nguoi.conftest import (T0, doc_tin_bao, doc_vet, dung_so, gieo, ma, so_dong_vet, tai_may,
                                          vet_theo_bo_nao)
 from loi.hop_dong.chung import TuChoi
@@ -31,7 +32,7 @@ MA_KHONG_CO_TRONG_SO = ma("nguoi", 987_654)
 
 def _nc_tay(s, ten, cap, bo_nao=None, nguoi=None):
     """Một ngữ cảnh DỰNG TAY, không do `nhan_dien` trả: bài tự điền mã người, cấp, bộ não."""
-    return NguCanhNguoi(nguoi=nguoi or s.nguoi[ten], cap=cap, bo_nao=bo_nao or s.bo_nao, cua="telegram",
+    return ngu_canh(nguoi=nguoi or s.nguoi[ten], cap=cap, bo_nao=bo_nao or s.bo_nao, cua="telegram",
                         tai_may=True, phien=ma("cua_vao", 77))
 
 
@@ -51,7 +52,7 @@ def _dung_canh(s):
             s.nc[ten] = so.nhan_dien("web", tai_may(f"{ten}-web"), T0)  # 1.9d: tại máy chỉ có ở cửa web
         else:
             s.nc[ten] = _nc_tay(s, ten, cap, bo_nao)
-    s.nc["khach"] = NguCanhNguoi(nguoi=ma("khach", 5), cap="khach", bo_nao=s.bo_nao, cua="zalo_oa", tai_may=False,
+    s.nc["khach"] = ngu_canh(nguoi=ma("khach", 5), cap="khach", bo_nao=s.bo_nao, cua="zalo_oa", tai_may=False,
                                  phien=ma("hoi_thoai", 5))
     s.vet_cua = vet_theo_bo_nao(s)
     s.xem = QuyenXem(so, s.vet_cua)

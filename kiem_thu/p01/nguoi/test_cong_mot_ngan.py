@@ -24,6 +24,7 @@ from types import SimpleNamespace
 import pytest
 
 from dung.phu import bai
+from kiem_thu.conftest import doi_o, ngu_canh
 from kiem_thu.p01.nguoi.conftest import (KHOA_BAM, T0, SinhMa, dau, doc_vet, gan_de_ngan_da_xong, gieo, ma,
                                          noi_thu_muc, quan_ly_du_cua, rinh_doc_moi_truong_va_cai_dat, so_dong_vet,
                                          tai_may, them_cua, vet_theo_bo_nao)
@@ -145,7 +146,7 @@ def test_quet_moi_duong_va_cua_vao_co_duong_moi_la_tu_them(that):
                 getattr(so, ten)(*tham_so_doi[ten](nguoi_bam))
             assert so_dong_vet(so, "tu_choi_vao") == so_vet + 1, ten
     # một ngữ cảnh của người khác chủ, dù ai dựng ra, cũng không đi tiếp được qua hàm nào nhận ngữ cảnh
-    gia = NguCanhNguoi(nguoi=ql, cap="quan_ly", bo_nao=that.bo_nao, cua="telegram", tai_may=True,
+    gia = ngu_canh(nguoi=ql, cap="quan_ly", bo_nao=that.bo_nao, cua="telegram", tai_may=True,
                        phien=ma("cua_vao", 9))
     for ham in (lambda: so.theo_bo_nao(gia, that.bo_nao, T0), lambda: so.dat_bo_nao_mac_dinh(gia, that.bo_nao, T0)):
         so_vet = so_dong_vet(so, "tu_choi_vao")
@@ -388,7 +389,7 @@ def test_gan_loi_vao_cho_chinh_chu_tai_may_gan_luon_tu_ngoai_bi_tu_choi(kho, tao
     ql = gieo(s, "ql", "quan_ly")
     dem_cua = lambda: so.kho.nd.execute("SELECT COUNT(*) FROM cua_vao").fetchone()[0]  # noqa: E731
     # đường người kiểm đã nêu: một phiên web của Chủ từ cổng ngoài tự cấp cho mình cửa lâu dài
-    for anh_ngoai in (so.nhan_dien("web", dau("chu-web"), T0), dataclasses.replace(s.anh, tai_may=False)):
+    for anh_ngoai in (so.nhan_dien("web", dau("chu-web"), T0), doi_o(s.anh, tai_may=False)):
         assert anh_ngoai.cap == "chu" and anh_ngoai.tai_may is False
         for cua in ("telegram", "zalo_bot", "khoa_ai", "claude_code"):
             truoc, vet = dem_cua(), so_dong_vet(so, "tu_choi_vao")
@@ -924,7 +925,7 @@ def _canh_quet(s):
     if so.kho_thu:
         s.nc_ql = so.nhan_dien("web", tai_may("ql-web"), T0)
     else:  # kho thật không trả ngữ cảnh cho ai ngoài Chủ: bài dựng tay ngữ cảnh ĐÚNG như sổ ghi, để thử riêng cái cổng
-        s.nc_ql = NguCanhNguoi(nguoi=s.ql, cap="quan_ly", bo_nao=s.bo_nao, cua="web", tai_may=True,
+        s.nc_ql = ngu_canh(nguoi=s.ql, cap="quan_ly", bo_nao=s.bo_nao, cua="web", tai_may=True,
                                phien=ma("phien", 77))
     s.xem = QuyenXem(so, vet_theo_bo_nao(s))
     s.vat = {"SoNguoiThat": so, "QuyenXem": s.xem, "CongNgan": so._cong}

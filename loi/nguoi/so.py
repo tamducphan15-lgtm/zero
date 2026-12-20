@@ -46,6 +46,7 @@ from loi.hop_dong.cua import CUA, CUA_BO_CHAY, CUA_KHACH, CUA_NGUOI
 from loi.hop_dong.m1_nguoi import (DONG_BAO_XEM, BoNao, CanChonBoNao, ChuaMo, ChuaThayBaoXem, CuaVao, DauHieu, Goi,
                                    KhongBietLaAi, KhongCoNguon, ModelBoNao, ModelDaChon, NguCanhNguoi, Nguoi, Nhom,
                                    NhomZaloBot, Phien, TaiKhoan, Vai)
+from loi.hop_dong.m1_nguoi import dong_dau  # chỉ tệp này của sản phẩm được gọi hàm đóng dấu (bài quét giữ)
 from loi.hop_dong.m8_vet import DongVetMoi
 from loi.hop_dong.ngan import ngan_chay_duoc
 from loi.kho import mo
@@ -356,8 +357,8 @@ class SoNguoiThat:
         if type(vao) is ChuaMo:
             return vao
         if type(vao) is _KhachVao:
-            return kiem(NguCanhNguoi(nguoi=vao.khach, cap="khach", bo_nao=vao.bo_nao, cua=cua, tai_may=vao.tai_may,
-                                     phien=vao.hoi_thoai))
+            return dong_dau(kiem(NguCanhNguoi(nguoi=vao.khach, cap="khach", bo_nao=vao.bo_nao, cua=cua,
+                                              tai_may=vao.tai_may, phien=vao.hoi_thoai)))
         ng = vao.nguoi
         if ng.luc_thay_bao_xem is None:
             raise ChuaThayBaoXem(ng.ma)
@@ -365,8 +366,8 @@ class SoNguoiThat:
         if type(bo_nao) is CanChonBoNao:
             return bo_nao
         cap = self._cap_theo_bo_nao(ng)[bo_nao]
-        return kiem(NguCanhNguoi(nguoi=ng.ma, cap=cap, bo_nao=bo_nao, cua=cua, tai_may=vao.tai_may, phien=vao.phien,
-                                 nhom=self._nhom(cua, dau_hieu, ng.ma, cap, bo_nao)))
+        return dong_dau(kiem(NguCanhNguoi(nguoi=ng.ma, cap=cap, bo_nao=bo_nao, cua=cua, tai_may=vao.tai_may,
+                                          phien=vao.phien, nhom=self._nhom(cua, dau_hieu, ng.ma, cap, bo_nao))))
 
     def da_thay_bao_xem(self, cua, dau_hieu, luc) -> int:
         """Cửa vào gọi sau khi đã hiện `DONG_BAO_XEM` cho đúng người này. Trả giờ đã thấy; lần đầu mới ghi."""
@@ -539,7 +540,7 @@ class SoNguoiThat:
         cap = self._cap_theo_bo_nao(ng)
         if bo_nao not in cap:
             raise TuChoi("theo bộ não của hội thoại: người này không có vai ở bộ não đó")
-        return kiem(dataclasses.replace(nguoi, bo_nao=bo_nao, cap=cap[bo_nao]))
+        return dong_dau(kiem(dataclasses.replace(nguoi, bo_nao=bo_nao, cap=cap[bo_nao])))
 
     def chon_nguon(self, nguoi, bo_nao, luc):
         """Tài khoản chạy lượt của một người: gói đang dùng của chính người đó. Không có thì nói rõ, không thử chỗ
@@ -590,7 +591,8 @@ def dung_chu_dau_tien(noi, ten, ten_bo_nao, dau_hieu, sinh_ma, luc, ky=None) -> 
     if not _tai_may("web", kiem(dau_hieu)):
         raise TuChoi("dựng chủ đầu tiên: chỉ làm được ở cổng tại máy, có chìa tại máy")
     ma_chu, ma_bo_nao = sinh_ma("nguoi"), sinh_ma("bo_nao")
-    tam = NguCanhNguoi(nguoi=ma_chu, cap="chu", bo_nao=ma_bo_nao, cua="web", tai_may=True, phien=sinh_ma("phien"))
+    tam = dong_dau(NguCanhNguoi(nguoi=ma_chu, cap="chu", bo_nao=ma_bo_nao, cua="web", tai_may=True,
+                                phien=sinh_ma("phien")))
     kho = mo.mo_he_thong(noi, tam, tao=not noi.he_thong.exists())
     try:
         nd = kho.nd

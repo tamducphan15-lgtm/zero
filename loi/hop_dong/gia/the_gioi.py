@@ -13,6 +13,10 @@ Chỗ thế giới này còn sờ ruột bản giả, phần nào thay bản th�
 của Sổ người (`_gieo`), `dat_dung_khan`, `lam_hong_vet`, `van_tay_so`, và dây nối `tham_so_cua`, `phieu_dat`. Sổ dùng
 chung do thế giới giữ, không phải ruột của cơ chế nào: `tin`, `canh`, `chu_la`, `khuon_bang`, `kenh_khach`, `truc`,
 `da_khoa`, `ep_tinh_trang`.
+
+Dấu niêm trên ngữ cảnh người (bản sửa 5): thế giới giả không cầm hàm đóng dấu của hợp đồng. `niem` là hàm do bài
+đưa vào lúc dựng (được trống): Sổ người giả dùng nó, và chỗ thế giới đổi một ô của ngữ cảnh đã có dấu (ngữ cảnh
+nền của anh) đóng dấu lại bằng nó. Trống thì ngữ cảnh ở đây không có dấu và chỉ dùng được với bản giả.
 """
 
 import dataclasses
@@ -65,11 +69,12 @@ DAU = {"anh": ("web", "anh-may-nha", "tai_may", True), "quan_ly": ("telegram", "
 
 
 class TheGioi:
-    def __init__(self, luc: int = LUC_DAU, **thay):
+    def __init__(self, luc: int = LUC_DAU, niem=None, **thay):
         def tao(ten, mac_dinh):
             return thay[ten](self) if ten in thay else mac_dinh()
 
-        m = self.ma = SinhMa()
+        m, self.niem = SinhMa(), niem
+        self.ma = m
         self.dong_ho, self.tin, self.cc, self.ma_go = DongHoGia(luc), {}, dict(CC), "246813"
         self.dem_dung, self.co_chu_la, self.the_thu, self.da_bao_ai = None, set(), [], set()
         self.canh, self.chu_la, self.khuon_bang, self.viec_cuoi = {}, {}, {}, None
@@ -83,7 +88,7 @@ class TheGioi:
         self.luat = (self._ban_luat("Chỉ gửi tin cho đúng người nhận đã được duyệt."),)
         self.ung_dung = UngDungGia(TRA_LOI)
         self.ngan = tao("ngan", NganGia)
-        self.so_nguoi = tao("so_nguoi", lambda: SoNguoiGia(self.ngan.ngan_da_xong))
+        self.so_nguoi = tao("so_nguoi", lambda: SoNguoiGia(self.ngan.ngan_da_xong, niem=niem))
         self.cua_quyen = tao("cua_quyen", lambda: CuaQuyenGia({t: h[:2] for t, h in HO_SO.items()}, self.khuon_bang))
         self.the_hoi = tao("the_hoi", lambda: TheHoiGia(
             m, self.ma_go, lambda lg: self.cong.lan_goi[lg].tham_so, self.bo_nao, giao=self._giao,
@@ -138,7 +143,8 @@ class TheGioi:
         luc = self.dong_ho.luc_nay()
         self.anh, self.quan_ly, self.nhan_vien, self.khach = (
             self.so_nguoi.nhan_dien(*self.dau[t], luc) for t in ("anh", "quan_ly", "nhan_vien", "khach"))
-        self.anh_nen = dataclasses.replace(self.anh, tai_may=False)  # lượt không có người ngồi trước màn hình
+        nen = dataclasses.replace(self.anh, tai_may=False, dau=None)  # lượt không có người ngồi trước màn hình
+        self.anh_nen = nen if self.niem is None else self.niem(nen)  # ô đã đổi: dấu cũ hết đúng, đóng lại
         cua, dau = self.dau["hai_bo_nao"]  # Thành viên của bộ não này nhưng không được giao trực kênh nào
         self.nhan_vien_khac = self.so_nguoi.nhan_dien(cua, dataclasses.replace(dau, bo_nao_chon=self.bo_nao), luc)
         khuon = Khuon(ma=self.khuon, luc_tao=luc, ban=Khuon.BAN, viec=self.viec_khuon, lam_gi="zalo_gui_tin",
@@ -328,5 +334,5 @@ class TheGioi:
                 "the": [self.the_thu.index(t) + 1 for t in the], "bao_an_toan": doc_bi_chan}
 
 
-def tao_the_gioi(luc: int = LUC_DAU, **thay) -> TheGioi:
-    return TheGioi(luc, **thay)
+def tao_the_gioi(luc: int = LUC_DAU, niem=None, **thay) -> TheGioi:
+    return TheGioi(luc, niem, **thay)

@@ -2,6 +2,9 @@
 
 Khác bản thật: nhóm (`DauHieu.nhom`) chưa xét; thứ tự các tầng chọn model là thứ tự của hằng `TANG_MODEL`.
 Người được khai coi là đã thấy dòng báo quyền xem, trừ khi `khai(..., da_thay=False)`.
+
+Dấu niêm (bản sửa 5): bản giả nằm trong cây sản phẩm nên không cầm hàm đóng dấu của hợp đồng. `niem` là hàm do
+bài đưa vào lúc dựng, được trống; trống thì ngữ cảnh của bản giả không có dấu và chỉ dùng được với bản giả.
 """
 
 from loi.hop_dong.chung import LOAI_VIEC, Model, TuChoi, kiem
@@ -13,8 +16,8 @@ MODEL_GIA = Model(loai_model="gia", ten="gia-1")
 
 
 class SoNguoiGia:
-    def __init__(self, ngan_da_xong=lambda: False, kho_that: bool = False):
-        self.ngan_da_xong, self.kho_that = ngan_da_xong, kho_that
+    def __init__(self, ngan_da_xong=lambda: False, kho_that: bool = False, niem=None):
+        self.ngan_da_xong, self.kho_that, self.niem = ngan_da_xong, kho_that, niem
         self.cua_vao, self.nguon, self.model = {}, {}, {("chung", None): MODEL_GIA}
         self.luc_thay = {}  # mã người ra giờ đã thấy dòng báo quyền xem; trống là chưa thấy
 
@@ -53,8 +56,9 @@ class SoNguoiGia:
             return kiem(CanChonBoNao(nguoi=nguoi, bo_nao=tuple(vai)))
         bo_nao = chon or next(iter(vai))
         cap = "khach" if cua in CUA_KHACH else "chu" if la_chu else vai[bo_nao]
-        return kiem(NguCanhNguoi(nguoi=nguoi, cap=cap, bo_nao=bo_nao, cua=cua, phien=phien,
-                                 tai_may=dau_hieu.cong == "tai_may" and dau_hieu.co_chia_tai_may))
+        nc = kiem(NguCanhNguoi(nguoi=nguoi, cap=cap, bo_nao=bo_nao, cua=cua, phien=phien,
+                               tai_may=dau_hieu.cong == "tai_may" and dau_hieu.co_chia_tai_may))
+        return nc if self.niem is None else self.niem(nc)
 
     def chon_nguon(self, nguoi, bo_nao, luc):
         return kiem(self.nguon.get((nguoi, bo_nao), KhongCoNguon(ly_do="khong_co_tai_khoan")))

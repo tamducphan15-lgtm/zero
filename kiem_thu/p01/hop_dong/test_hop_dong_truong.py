@@ -84,7 +84,7 @@ TRUONG = {
                  "doc_doi_chieu: dung_sai; ky: van_tay",
     "KetQuaBai": "ma_bai: chu; ket_qua: chon(dat, khong_dat)",
     "NguCanhNguoi": "nguoi: chu; cap: chon(CAP_NGU_CANH); bo_nao: ma[bo_nao]; cua: chon(CUA); tai_may: dung_sai; "
-                    "phien: chu; nhom?: Nhom",
+                    "phien: chu; nhom?: Nhom; dau?: chu",  # dau: dấu niêm, bản sửa 5 (NKT mục 2), phiên nối 1.9e
     "Nhom": "nguoi: ds1[chu]; cap_thap_nhat: chon(CAP_NGU_CANH)",
     "DauHieu": "dinh_danh: chu; cong: chon(tai_may, ngoai, cong_cu, cong_khai); co_chia_tai_may: dung_sai; "
                "nhom?: chu; bo_nao_chon?: ma[bo_nao]",

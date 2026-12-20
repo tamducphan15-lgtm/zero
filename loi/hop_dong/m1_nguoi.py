@@ -4,11 +4,17 @@ Ai là ai, vào bằng cửa nào, thuộc bộ não nào, dùng tài khoản v�
 Không bảng nào có cột cho mã đăng nhập. Khách không có dòng `vai`, khách và `bo_chay` không có dòng `cua_vao`.
 """
 
+import dataclasses
+import hashlib
+import hmac
+import json
+import secrets
+import threading
 from dataclasses import dataclass
 from typing import Protocol
 
 from loi.hop_dong.chung import (CAP, CAP_NGU_CANH, HANG, LOAI_MODEL, MUC_NGHI, NGAY, BanGhi, Chu, DungSai, GiaTri, Gio,
-                                Model, Ten, Tien, TuChoi, VanTay, chon, ds, ds1, ma, ma_dung)
+                                Model, Ten, Tien, TuChoi, VanTay, chon, ds, ds1, ma, ma_dung, xuat)
 from loi.hop_dong.cua import CUA, CUA_KHACH, CUA_NGUOI
 from loi.hop_dong.m2_quyen import DONG_BANG, KHONG_BAT_DUOC
 from loi.hop_dong.ngan import MAU_NGAN, ngan_cua, ngan_hop_le
@@ -256,6 +262,7 @@ class NguCanhNguoi(GiaTri):
     tai_may: DungSai  # đúng khi vào cổng tại máy và có chìa tại máy
     phien: Chu  # web: ma[phien]. Cửa khác của người: ma[cua_vao]. Cửa khách: ma[hoi_thoai]. bo_chay: mã ca
     nhom: Nhom | None = None
+    dau: Chu | None = None  # dấu niêm: HMAC-SHA-256 trên mọi ô còn lại; trống là ngữ cảnh chưa ai đóng dấu
 
     def luat(self):
         loi, la_khach = [], self.cap == "khach"
@@ -271,6 +278,50 @@ class NguCanhNguoi(GiaTri):
         if bang and not ma_dung(self.phien, bang):
             loi.append(f"phien: với cửa {self.cua} phải là mã {bang}_ và 26 chữ ULID")
         return loi
+
+
+def _may_dau():
+    """Máy tính dấu niêm. Khoá sinh ngẫu nhiên ở lần dùng đầu và chỉ nằm trong biến kín của hàm này: không ghi ra
+    đâu, không có hàm đặt, không có hàm đọc. Tiến trình khởi động lại là khoá mới, mọi dấu cũ hết dùng được."""
+    khoa, cho = [], threading.Lock()
+
+    def tinh(ngu_canh) -> str:
+        with cho:
+            if not khoa:
+                khoa.append(secrets.token_bytes(32))
+        o = {f.name: xuat(getattr(ngu_canh, f.name)) for f in dataclasses.fields(ngu_canh) if f.name != "dau"}
+        try:
+            tho = json.dumps(o, sort_keys=True, separators=(",", ":"), default=repr)
+        except (TypeError, ValueError) as e:
+            raise TuChoi(f"dấu niêm: ô của ngữ cảnh không viết ra được ({type(e).__name__})") from e
+        return hmac.new(khoa[0], tho.encode("utf-8"), hashlib.sha256).hexdigest()
+
+    return tinh
+
+
+_tinh_dau = _may_dau()
+
+
+def dong_dau(ngu_canh: NguCanhNguoi) -> NguCanhNguoi:
+    """Đóng dấu niêm: trả ngữ cảnh cùng các ô, ô `dau` là HMAC-SHA-256 trên mọi ô còn lại. Trong code sản phẩm chỉ
+    Sổ người (`loi\\nguoi\\so.py`) được gọi, ở các chỗ dựng ngữ cảnh từ sổ; có bài quét giữ. Hàm giúp của bài gọi
+    hàm này để dựng ngữ cảnh thử. Hàm không xét ngữ cảnh đúng hợp đồng hay chưa: đó là việc của `kiem`."""
+    if type(ngu_canh) is not NguCanhNguoi:
+        raise TuChoi("dấu niêm: chỉ đóng lên NguCanhNguoi")
+    return dataclasses.replace(ngu_canh, dau=_tinh_dau(ngu_canh))
+
+
+def kiem_dau(ngu_canh) -> NguCanhNguoi:
+    """Phép kiểm dấu niêm. Mọi hàm nhận `NguCanhNguoi` gọi hàm này trước khi làm gì. Thứ không phải `NguCanhNguoi`,
+    dấu trống, dấu sai, hay một ô đã đổi sau khi đóng dấu: từ chối. Đúng thì trả lại chính ngữ cảnh."""
+    if type(ngu_canh) is not NguCanhNguoi:
+        raise TuChoi("dấu niêm: phải đưa ra NguCanhNguoi của người đang dùng")
+    dau = ngu_canh.dau
+    if type(dau) is not str or not dau:
+        raise TuChoi("dấu niêm: ngữ cảnh không có dấu; chỉ ngữ cảnh Sổ người dựng từ sổ mới dùng được")
+    if not hmac.compare_digest(dau.encode("utf-8", "surrogatepass"), _tinh_dau(ngu_canh).encode("ascii")):
+        raise TuChoi("dấu niêm: dấu không khớp các ô của ngữ cảnh, phải nhận diện lại")
+    return ngu_canh
 
 
 @dataclass(frozen=True, kw_only=True)

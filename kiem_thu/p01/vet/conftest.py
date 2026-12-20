@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from kiem_thu.conftest import ngu_canh, niem
 from loi.hop_dong.m1_nguoi import NguCanhNguoi
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gia"))  # để nhập được `bo_bai_hop_dong`
@@ -23,9 +24,9 @@ def ma(bang: str, so: int) -> str:
 def nguoi_bia(cap: str = "chu", bo_nao: str | None = None, nguoi: int = 1) -> NguCanhNguoi:
     bo_nao = bo_nao or ma("bo_nao", 1)
     if cap == "khach":
-        return NguCanhNguoi(nguoi=ma("khach", nguoi), cap="khach", bo_nao=bo_nao, cua="zalo_oa", tai_may=False,
+        return ngu_canh(nguoi=ma("khach", nguoi), cap="khach", bo_nao=bo_nao, cua="zalo_oa", tai_may=False,
                             phien=ma("hoi_thoai", nguoi))
-    return NguCanhNguoi(nguoi=ma("nguoi", nguoi), cap=cap, bo_nao=bo_nao, cua="web", tai_may=cap == "chu",
+    return ngu_canh(nguoi=ma("nguoi", nguoi), cap=cap, bo_nao=bo_nao, cua="web", tai_may=cap == "chu",
                         phien=ma("phien", nguoi))
 
 
@@ -157,7 +158,7 @@ def tao_the_gioi_that(tmp_path):
             da_mo.append(kho)
             return lop_so_bai()(kho, tg.ma, gio=lambda: tg.dong_ho.luc_nay())  # giờ của đồng hồ giả của thế giới
 
-        tg = tao_the_gioi(so_vet=so_vet, **kw)
+        tg = tao_the_gioi(niem=niem, so_vet=so_vet, **kw)
         tg.lam_hong_vet = lambda thu_tu: sua_len(tg.so_vet, thu_tu)
         tg.goc_du_lieu = goc
         return tg

@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from dung.phu import bai
+from kiem_thu.conftest import doi_o, ngu_canh
 from loi.hop_dong.chung import TuChoi
 from loi.hop_dong.m1_nguoi import NguCanhNguoi
 
@@ -34,7 +35,7 @@ def _cac_ham_mo():
 
 def _nguoi_sai_khuon():
     """Một `NguCanhNguoi` dựng được nhưng trái hợp đồng: cấp không có trong danh sách."""
-    return NguCanhNguoi(nguoi="nguoi_" + "0" * 25 + "1", cap="trum", bo_nao="bo_nao_" + "0" * 25 + "1", cua="web",
+    return ngu_canh(nguoi="nguoi_" + "0" * 25 + "1", cap="trum", bo_nao="bo_nao_" + "0" * 25 + "1", cua="web",
                         tai_may=True, phien="phien_" + "0" * 25 + "1")
 
 

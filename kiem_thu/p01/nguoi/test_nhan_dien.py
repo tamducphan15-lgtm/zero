@@ -12,6 +12,7 @@ import pytest
 
 from bo_bai_hop_dong import BO_BAI, GIAO_DIEN
 from dung.phu import bai
+from kiem_thu.conftest import doi_o, ngu_canh
 from kiem_thu.p01.nguoi.conftest import (KHOA_BAM, T0, SinhMa, dau, gan_de_ngan_da_xong, gieo, ma,
                                          rinh_doc_moi_truong_va_cai_dat, so_dong_vet, tai_may, them_cua)
 from loi.hop_dong.chung import TuChoi, kiem
@@ -178,7 +179,7 @@ def test_cap_lay_tu_vai_va_chi_chu_dat_duoc(xong):
                 lambda: so.dat_cap(anh, moi, xong.bo_nao, "chu", T0),  # không có cấp chu trong vai
                 lambda: so.dat_cap(anh, moi, xong.bo_nao, "khach", T0),
                 lambda: so.dat_cap(anh, moi, ma("bo_nao", 999), "thanh_vien", T0),
-                lambda: so.dat_cap(dataclasses.replace(quan_ly, cap="chu"), moi, xong.bo_nao, "quan_ly", T0)):
+                lambda: so.dat_cap(doi_o(quan_ly, cap="chu"), moi, xong.bo_nao, "quan_ly", T0)):
         with pytest.raises(TuChoi):
             sai()
     assert so_dong_vet(so, "doi_quyen") >= 3  # mời, thêm cửa, đặt cấp đều có vết

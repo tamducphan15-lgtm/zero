@@ -377,6 +377,7 @@ def tao_the_gioi_that(tmp_path):
     giả có Quản lý ở cửa telegram, người hai bộ não ở zalo_bot, khách ở zalo_oa, là những người kho thật chưa nhận
     khi ngăn chưa xong, và kho thử không nhận từ cổng ngoài. Không đổi cửa, không đổi cổng của ai. Bộ bài hợp đồng
     M1 và băng một ngày mẫu chạy không gán đè là việc của Phần 14."""
+    from kiem_thu.conftest import niem
     from loi.hop_dong.gia.the_gioi import tao_the_gioi
     from loi.kho.noi import NoiDuLieu
     from loi.nguoi.so import dung_chu_dau_tien, mo_so_nguoi
@@ -402,7 +403,7 @@ def tao_the_gioi_that(tmp_path):
             gan_de_ngan_da_xong(so)  # GÁN ĐÈ CỦA BÀI, xem lời ghi của đồ dùng này
             return SoNguoiChoTheGioi(so, chu)
 
-        tg = tao_the_gioi(so_nguoi=so_nguoi, **kw)
+        tg = tao_the_gioi(niem=niem, so_nguoi=so_nguoi, **kw)
         tg.goc_du_lieu = goc
         return tg
 

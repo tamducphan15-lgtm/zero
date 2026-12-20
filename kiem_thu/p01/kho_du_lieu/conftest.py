@@ -9,6 +9,7 @@ import sys
 
 import pytest
 
+from kiem_thu.conftest import ngu_canh
 from loi.hop_dong.m1_nguoi import NguCanhNguoi
 
 
@@ -30,9 +31,9 @@ def tao_nguoi():
 
     def tao(cap: str = "chu", bo_nao: int = 1, nguoi: int = 1) -> NguCanhNguoi:
         if cap == "khach":
-            return NguCanhNguoi(nguoi=ma("khach", nguoi), cap="khach", bo_nao=ma("bo_nao", bo_nao), cua="zalo_oa",
+            return ngu_canh(nguoi=ma("khach", nguoi), cap="khach", bo_nao=ma("bo_nao", bo_nao), cua="zalo_oa",
                                 tai_may=False, phien=ma("hoi_thoai", nguoi))
-        return NguCanhNguoi(nguoi=ma("nguoi", nguoi), cap=cap, bo_nao=ma("bo_nao", bo_nao), cua="web",
+        return ngu_canh(nguoi=ma("nguoi", nguoi), cap=cap, bo_nao=ma("bo_nao", bo_nao), cua="web",
                             tai_may=cap == "chu", phien=ma("phien", nguoi))
 
     return tao
