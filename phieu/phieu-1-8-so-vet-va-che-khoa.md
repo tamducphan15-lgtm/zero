@@ -9,6 +9,8 @@ Phần 1, lát 8 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 60
 
 **Đổi ngày 19/12/2026** (bản sửa thiết kế số 5; câu 236, 239, 241, 242, 243, 245): trích thêm sáu câu đó; bước 4 đọc theo câu 236; bước 5 đọc theo câu 241, 242, 243, 245 và các đoạn "Rút gọn", "Dòng giữ 5 năm" của M8 ở trang Nền kỹ thuật; thêm bước 6, 7, 8 cho ba phiên nối 1.8c, 1.8d, 1.8e; mục 7 kê tên tệp; năm tệp ngoài lát của phiên 1.8d do điều phối thêm vào mục 7 ngay trước phiên đó.
 
+**Đổi ngày 20/12/2026** (bản sửa thiết kế số 6, `sua-thiet-ke-6-chi-tiet.md`; câu 254, 255, 257): trích thêm ba câu đó; thêm bước 9, phiên nối 1.8f (mốc neo ngoài tệp sổ và lệnh cứu nhận lại tại máy), mở sau phiên 1.9i và sau lát 1.11, phải xong trước lát 2.10; thêm bước 10, phiên nối 1.8g (dòng vết loại xoa giữ 5 năm), chạy được ngay. Khối tệp của phiên 1.8f điều phối thêm ngay trước phiên.
+
 ## 1. Mục tiêu
 
 Câu 48: "tự giữ đúng việc dài nhiều ngày; xem được vì sao nó làm vậy (nguồn, bước, ai kiểm)". Lát này lo phần: sổ vết và che khoá.
@@ -50,6 +52,24 @@ Câu 48: "tự giữ đúng việc dài nhiều ngày; xem được vì sao nó 
    - Mã đơn, mã vận đơn, số tiền dài toàn số không kèm chữ báo trước vẫn không bị đụng: giữ các bài đã có.
    - Bàn giao kê mẫu nào còn sót.
    - Lệnh: `uv run dung\kiem.py lat 1.8`, rồi `ghi`; cả hai phải xanh. Bàn giao: `ban-giao-1-8e.md`, kê từng bài cũ đã đổi và vì sao. Tới khoảng 45 lần gọi công cụ mà chưa xong thì dừng ở chỗ sạch, ghi bàn giao.
+9. Phiên nối 1.8f, mốc neo ngoài tệp sổ và lối nhận lại tại máy (bản sửa thiết kế số 6; câu 254, 257; điểm L6 của báo cáo kiểm an toàn `kiem-an-toan-1-6-toi-1-9.md`, mục NÊN SỬA 2 của `kiem-an-toan-luot-2.md`). Mở SAU phiên 1.9i và SAU lát 1.11 (cần hàm ký của khoá của lõi, cổng tại máy của lát 1.10, và băm mật khẩu của Chủ: băm chỉ có từ khi lát 1.11 cho đặt mật khẩu), phải xong TRƯỚC lát 2.10. Chỉ mở khi điều phối đã thêm khối tệp của phiên. Viết bài trước theo đúng bốn ca người kiểm đã chạy, cho thấy đỏ, rồi mới sửa code:
+   - Bốn ca còn hở của sổ, trên sổ đã ký: (a) cắt đuôi sổ rồi đặt lại một dòng mốc cũ đã ký; (b) xoá trắng sổ rồi đặt mốc về số 0 (mốc số 0 không ký); (c) hạ số khuôn của kho về 2 rồi xoá trắng: bước đổi khuôn chạy lúc mở kho đã nâng số khuôn lại và ghi lại mốc số 0 trước khi Sổ vết dựng, nên Sổ vết chỉ thấy triệu chứng "mốc về số 0 khi neo đã có dòng", và bài của ca này đòi đúng triệu chứng đó; (d) xoá chữ ký của mốc rồi mở Sổ vết không đưa hàm ký. Các bài `is True` đang ghi lại mấy ca này ở lát 1.8 đổi thành bài đòi sổ hỏng.
+   - Mốc neo là gì. Bản chép của bốn số của mốc cuối (số dòng, thứ tự cuối, vân tay cuối, số dòng đã bỏ chữ) cộng số khuôn của kho, kèm giờ và một chữ ký bằng hàm ký mốc của khoá của lõi trên một chuỗi có nhãn riêng, khác nhãn của mốc trong sổ. Neo mang loại kho và kho của ai, KHÔNG mang đường của gốc (dời dữ liệu sang chỗ khác không cần xác nhận, câu 248 và 254).
+   - Nơi cất (điều phối đã nhận): mọi neo là tệp trong thư mục chìa của gốc, mỗi sổ một tệp, ghi bằng tệp tạm, `fsync`, `os.replace`. Tầng kho ghi đường tệp neo vào `Kho` lúc mở, theo thư mục chìa của nơi dữ liệu; `SoVetThat` tự dùng đường đó, không nhận neo qua tham số. Nơi dữ liệu có thư mục chìa thì không Sổ vết có hàm ký nào chạy thiếu neo, kể cả Sổ vết của kho hệ thống do `loi\nguoi\so.py` dựng (tệp đó không phải sửa cho việc này).
+   - Luật. Neo chỉ đi tới: số dòng, số dòng đã bỏ chữ và số khuôn không bao giờ giảm. Thứ tự ghi: mốc trong sổ trước, neo sau; máy tắt giữa hai lần ghi thì sổ đi trước neo, là hợp lệ. Sổ bằng neo là lành; sổ dài hơn neo mà chuỗi lành, mốc có chữ ký đúng và dòng neo đang chỉ còn nguyên vân tay trong chuỗi thì lành, neo được đẩy lên. Sổ ngắn hơn neo, mốc về số 0 khi neo đã có dòng, số khuôn của kho thấp hơn neo, mốc không ký khi neo có ký, hay dòng neo chỉ không còn đúng vân tay: sổ lệch neo. Sổ chưa có dòng nào và chưa có neo: lập neo số 0. Sổ có dòng mà không có neo, hay tệp neo không đọc được: sổ lệch neo, KHÔNG có ngoại lệ "lần đầu" (kho thử đã có dòng trước phiên này thì tạo lại; chưa có kho thật nào).
+   - Hai kết nối xen nhau. Đẩy neo có một khoá theo từng sổ trong tiến trình; trước khi thay tệp thì đọc neo đang có, neo mới không lớn hơn thì bỏ qua. `kiem_so` và lúc mở sổ đọc neo TRƯỚC, mở giao dịch đọc sổ SAU. Trong `ghi` thì so neo sau khi đã `BEGIN IMMEDIATE`. Có bài hai kết nối xen nhau, cả hai chiều: neo không lùi, sổ lành không bị báo lệch oan.
+   - Câu 254: sổ lệch neo hoặc mất tệp neo thì Zero dừng với sổ đó. `ghi` từ chối như luật sổ hỏng đã có, lệnh ra ngoài không chạy, máy chủ báo to lúc khởi động, cho tới khi Chủ ngồi tại máy nhận lại; lần nhận lại có một dòng vết.
+   - Lệnh cứu nhận lại tại máy, viết CÙNG phiên này (câu 257). Sổ vết có một hàm nhận lại: kiểm chuỗi của sổ và chữ ký của mốc (hỏng bên trong thì không nhận lại được), lập neo mới từ mốc đang có, rồi ghi một dòng vết mang tên Chủ nói sổ nào, neo cũ, mốc mới; dùng một loại vết đã có trong danh sách, không thêm loại. Sổ của kho hệ thống mà lệch thì không ghi được vết, nên không đăng nhập được: lệnh cứu không đi qua đăng nhập. Nó đòi đủ hai thứ: ở cổng tại máy có chìa tại máy, VÀ mật khẩu của Chủ, so với băm đã lưu; không đòi mã hai lớp; phép so không cần ghi vết trước. Người dùng được tài khoản Windows của Chủ mà không biết mật khẩu thì không nhận lại được sổ. Cách làm, để không mở thêm lối không người nào ngoài đúng việc so mật khẩu: lệnh cứu là một hàm hẹp nữa của `LoiDangNhap` (cùng luật với các hàm hẹp của phiên 1.9i: chỉ chạy trên đúng đối tượng đã phát, chỉ tầng đăng nhập cầm). Hàm đó nhận dấu hiệu tại máy và một hàm so do tầng đăng nhập đưa (hàm so của lát 1.11, giữ mật khẩu vừa gõ); nó tự đọc băm mật khẩu của Chủ trong sổ, gọi hàm so, đúng thì mới nhận lại mọi sổ đang lệch của gốc và kê từng sổ. Băm không ra khỏi Sổ người, không có lối đọc băm riêng, không hàm nào nhận lại sổ mà không qua phép so. Mật khẩu sai thì tính vào sổ khoá tạm của lát 1.11 (sổ đó là bảng, không phải vết, nên vẫn ghi được khi sổ vết lệch) và không nhận lại gì. Tầng đăng nhập gọi hàm này từ một đường chỉ có ở cổng tại máy; `dung\chay.py` chỉ có cờ mở đường đó. Nút bấm trên trang là việc của lát 13.2; cho tới đó anh chạy lệnh cứu.
+   - Thứ tự, để Zero không bao giờ kẹt: phép kiểm neo và lối nhận lại vào kho code trong CÙNG một lần ghi git. Phiên không kịp viết lối nhận lại thì không ghi phần kiểm neo; dừng, ghi bàn giao. Có bài đi trọn đường: làm lệch neo của kho hệ thống, máy chủ báo dừng, chạy lệnh cứu với mật khẩu sai thì không gì đổi, với mật khẩu đúng thì sổ ghi tiếp được và có dòng vết của lần nhận lại; thiếu chìa tại máy thì mật khẩu đúng cũng không nhận lại được.
+   - Chờ điều phối, kỹ thuật: nhịp đẩy neo, mỗi lần mốc đổi (chặt nhất, thêm một lần ghi tệp cho mỗi dòng vết) hay gom theo số dòng hoặc theo giây: phiên đo trên máy rồi đề nghị, mặc định là mỗi lần mốc đổi. Tệp neo của kho hệ thống còn mà kho hệ thống mất hay trống thì đường dựng Chủ đầu tiên từ chối (đóng ca nhỏ của lượt kiểm thứ hai: xoá kho hệ thống rồi dựng một Chủ mới): làm trong phiên này nếu kịp, vì `so.py` đã nằm trong khối tệp.
+   - Giới hạn, ghi thẳng vào bàn giao: neo và sổ cùng nằm dưới một tài khoản Windows; kẻ ghi được cả gốc dữ liệu lẫn thư mục chìa thì phát lại được cả sổ lẫn neo. Neo chặn kẻ chỉ với tới thư mục của một bộ não hay chỉ với tới gốc dữ liệu. Kín hơn nữa cần một nhân chứng ngoài máy, hoặc ngăn ở Phần 14.
+   - Tệp: `loi\vet\so.py`, tệp mới `loi\vet\neo.py` nếu cần, bài ở `kiem_thu\p01\vet\`. Ngoài phạm vi của lát, điều phối thêm vào khối được đụng ngay trước phiên: `loi\kho\mo.py`, `loi\kho\noi.py`, `loi\kho\quyen_tep.py`, `loi\nguoi\so.py` (đúng hàm hẹp của lệnh cứu, và phần dựng Chủ nếu kịp), `loi\nguoi\dang_nhap\` và `may_chu\duong\tai_khoan\` (đường gọi lệnh cứu ở cổng tại máy), `loi\may_chu\`, `dung\chay.py` (cờ của lệnh cứu), và các tệp bài tương ứng của lát 1.6, 1.9, 1.10, 1.11.
+   - Không làm: nhân chứng ngoài máy; nút bấm trên trang; đổi cách tính vân tay của dòng. Lệnh: `uv run dung\kiem.py lat 1.8`, rồi `ghi`. Bàn giao: `ban-giao-1-8f.md`. Tới khoảng 45 lần gọi công cụ mà chưa xong thì dừng ở chỗ sạch, theo luật thứ tự ở trên.
+10. Phiên nối 1.8g, dòng vết loại xoa giữ 5 năm (bản sửa thiết kế số 6; câu 255, thêm vào câu 242). Chạy được ngay, trước lát 1.10. Viết bài trước, cho thấy đỏ:
+   - Thêm loại xoa vào danh sách loại dòng giữ 5 năm của `loi\vet\so.py`. Bài: dòng xoa của `xoa_chu`, của `rut_gon` và của lần dọn thùng rác không bị rút gọn sau 12 tháng, bị bỏ chữ sau 5 năm; lý do `chu_xoa` không xoá được chữ của dòng xoa trước hạn. Nhãn câu 255, mã bài T1.32.
+   - Hệ quả đổi theo, có bài: dòng xoa của một lần rút gọn không còn bị rút ở lần rút kế rồi lại sinh ra một dòng xoa mới.
+   - Sửa lời chú đầu tệp `loi\vet\so.py` còn viết lối khách xin xoá nhận "dòng thuộc danh sách mã việc đưa kèm": code đã bỏ lối đó ở phiên 1.9f.
+   - Bài của lát khác đếm dòng sau khi rút gọn mà đỏ thì dừng, ghi bàn giao; không sửa tệp ngoài hai thư mục của lát. Lệnh: `uv run dung\kiem.py lat 1.8`, rồi `ghi`. Bàn giao: `ban-giao-1-8g.md`.
 
 ## 4. Câu trả lời của anh áp dụng
 
@@ -70,6 +90,12 @@ Câu 48: "tự giữ đúng việc dài nhiều ngày; xem được vì sao nó 
 > 243. [Đã sửa hoặc làm rõ ở câu 245] Xoá chữ trong vết: chỉ Chủ xoá được. Người có dữ liệu cá nhân xin xoá phần của mình bằng một thẻ gửi Chủ. Dòng giữ 5 năm không xoá chữ trước hạn. Hạn rút gọn không đặt thấp hơn 12 tháng và 5 năm.
 
 > 245. Khách xin xoá dữ liệu với dòng vết giữ 5 năm (làm rõ câu 243): khách xin xoá là ngoại lệ. Tên, số điện thoại và chữ của khách trong dòng vết bị bỏ ngay; dòng vẫn còn ai làm, làm gì, lúc nào, số tiền, và chuỗi chống sửa lén vẫn kiểm được.
+
+> 254. Mốc ngoài sổ vết và khôi phục sao lưu (đổi một phần câu 248): khi sổ vết cũ hơn mốc, hoặc mất tệp mốc, Zero dừng, không chạy tiếp với sổ đó cho tới khi Chủ ngồi tại máy bấm nhận lại; lần bấm đó được ghi vết. Dời dữ liệu sang chỗ khác thì vẫn không cần xác nhận.
+
+> 255. Dòng vết ghi việc xoá chữ hay rút gọn sổ vết (ai xoá, lúc nào, bao nhiêu dòng): giữ 5 năm (thêm vào câu 242).
+
+> 257. Lệnh nhận lại sổ vết của câu 254: là một lệnh cứu chạy trên chính máy, đòi chìa tại máy VÀ mật khẩu của Chủ (so với băm đã lưu); không đòi mã hai lớp. Người dùng được tài khoản Windows của Chủ mà không biết mật khẩu thì không nhận lại được sổ.
 
 ## 5. Đoạn Nguyên lý áp dụng
 
@@ -119,6 +145,8 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 - 1.8c sửa: `loi\vet\so.py`; bài `kiem_thu\p01\vet\test_so_vet_that.py`, `test_rut_gon_vet.py`, `conftest.py`
 - 1.8d sửa: `loi\vet\so.py`; bài `kiem_thu\p01\vet\test_so_vet_that.py`, `test_rut_gon_vet.py`, `test_che_khoa.py`, `conftest.py`
 - 1.8e sửa: `loi\vet\che.py`; bài `kiem_thu\p01\vet\test_che_khoa.py`
+- 1.8f (bản sửa thiết kế số 6) sửa: `loi\vet\so.py`, tệp mới `loi\vet\neo.py` nếu cần; bài `kiem_thu\p01\vet\test_so_vet_that.py`, `conftest.py`, tệp bài mới cho mốc neo. Tệp ngoài hai thư mục của lát: điều phối thêm vào khối trên ngay trước phiên (bước 9)
+- 1.8g (bản sửa thiết kế số 6) sửa: `loi\vet\so.py`; bài `kiem_thu\p01\vet\test_rut_gon_vet.py`
 - Chỉ đọc thêm: `loi\kho\mo.py`, `loi\kho\doi\he_thong\0002_bang_loi.sql`, `loi\kho\doi\bo_nao\0002_bang_loi.sql`, `kiem_thu\p01\nguoi\`, `kiem_thu\p01\rac\`, `kiem_thu\p01\kho_du_lieu\`
 
 **Được đọc**
@@ -146,6 +174,7 @@ Lệnh: `uv run dung\kiem.py lat 1.8`. Viết bài trước, cho thấy nó đ�
 ## 9. Không làm trong lát này
 
 - Chưa làm màn hình Vì sao (Phần 5), chưa báo tin (Phần 7).
+- Hai phiên nối 1.8f, 1.8g (bản sửa thiết kế số 6) không làm: nhân chứng ngoài máy cho mốc neo; nút bấm nhận lại trên trang (lát 13.2); các mẫu che còn sót (phiên che 1.8h, sau này).
 - Ba phiên nối 1.8c, 1.8d, 1.8e (bản sửa thiết kế số 5) không làm: ký mốc cuối bằng khoá của lõi (lát 1.10 nối dây, sau phiên 1.6e) và mốc neo ngoài tệp sổ chống phát lại; đổi cách tính vân tay của dòng; cho người giao và người nhận việc, Quản lý đọc vết (lát 3.1) và màn Vì sao (lát 5.10); thẻ xin xoá dữ liệu cá nhân gửi Chủ (lát 2.6); chỗ gọi lối khách xin xoá (lát 12.18); dây nối che trước khi gửi model (lát 4.2).
 - Không mang lớp ký sổ của `harness_seal.py`.
 - Không đụng `goc\`, `bo_bai\`, `D:\Javis`, bộ não thật, khoá thật.

@@ -11,6 +11,8 @@ Phần 1, lát 11 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 6
 
 **Đổi ngày 15/12/2026, 12:30** (câu 219 tới 221): trích thêm câu 220, 221, vì câu 193, 198 đã được hai câu này làm chặt tạm.
 
+**Đổi ngày 20/12/2026** (bản sửa thiết kế số 6, `sua-thiet-ke-6-chi-tiet.md`): thêm bước 6, 7, 8 theo code sau các phiên nối 1.9f, 1.9g và bốn lượt kiểm an toàn: mở phiên bằng lối đăng nhập do lối khởi động của lát 1.10 trao, không phải bằng hàm của Sổ người; mọi thứ tầng này cất hay đọc đi qua các hàm hẹp của lối đăng nhập, do phiên nối 1.9i viết TRƯỚC lát này (phiếu 1.9 bước 17); khối tệp thêm ba thư mục được đọc.
+
 ## 1. Mục tiêu
 
 Câu 61: "Anh và Quản lý bắt buộc xác thực hai lớp. Lệnh máy chỉ mở khi vào từ chính máy anh". Lát này lo phần: đăng nhập và hai lớp.
@@ -28,6 +30,9 @@ Câu 61: "Anh và Quản lý bắt buộc xác thực hai lớp. Lệnh máy ch�
 3. Sai 5 lần trong 15 phút: khoá 15 phút theo người và theo địa chỉ. Câu báo giống nhau dù người đó có tồn tại hay không.
 4. Anh quên mật khẩu: lệnh cứu chạy tại máy. Người khác quên: anh bấm cấp lại, đường dẫn dùng một lần, hết hạn sau 24 giờ.
 5. Mã hai lớp mỗi bước chỉ dùng một lần.
+6. Mở phiên (bản sửa thiết kế số 6). Tầng đăng nhập nhận ĐÚNG đối tượng lối đăng nhập mà `mo_so_nguoi` đã trả cho lối khởi động của lát 1.10: nhận từ lối khởi động, lúc dựng tầng hoặc ngay sau khi Chủ đầu tiên được dựng; không lấy từ biến của tầng khác, không bọc, không chép (bản chép không mở được phiên). SAU khi đã biết chắc là ai (mật khẩu đúng, và hai lớp đúng với anh và Quản lý) mới gọi `dang_nhap.mo_phien(ma_nguoi, dau_hieu, thiet_bi, luc)`, trả mã phiên; từ đó mỗi lượt cửa vào gọi `so.nhan_dien("web", dau_hieu, luc)`. Đường dẫn cấp lại chỉ cho đặt mật khẩu mới; sau đó đăng nhập như thường, hai lớp vẫn đòi với anh và Quản lý (câu 61). Hàm `mo_phien` không xác thực gì và không nhận ngữ cảnh: mọi đường tới nó trong `loi\nguoi\dang_nhap\` phải đi qua phép xác thực. Bài: sai mật khẩu, thiếu hay sai mã hai lớp, mã đã dùng, đang bị khoá tạm, hay chỉ có đường dẫn cấp lại thì sổ không thêm dòng `phien` nào; lỗi `ChuaMoNgan` và `TuChoi` của `mo_phien` trả ra ngoài bằng cùng một câu như sai mật khẩu. Mỗi lần đăng nhập, được hay hỏng, có một dòng vết loại dang_nhap (câu 242), ghi bằng hàm hẹp của lối đăng nhập. Không gọi hàm ghi thẳng sổ của Sổ người (bài quét của lát 1.9 đỏ). `dung_chu_dau_tien` chỉ được gọi dưới `loi\may_chu\`: màn tạo tài khoản anh lần đầu gọi hàm dựng Chủ của lối khởi động, không tự gọi.
+7. Phiên và ngữ cảnh (bản sửa thiết kế số 6). Phiên web có hạn và thu hồi được; khoá một người thì mọi phiên của người đó bị thu hồi cùng lúc. Hạn, chạm, thu hồi phiên là hàm hẹp của lối đăng nhập và của Sổ người, do phiên nối 1.9i viết trước; lát này không tự sửa `loi\nguoi\so.py`. Tầng đăng nhập không giữ `NguCanhNguoi` nào qua lượt và không tự dựng ngữ cảnh: chỉ Sổ người đóng dấu. Hàm công khai mới nhận `NguCanhNguoi` thì ghi kiểu ở tham số và gọi `kiem_dau(nguoi, goc)` có đưa gốc. Hai lớp áp cả trên kho thử. Thân yêu cầu đăng nhập, mật khẩu, mã hai lớp, mã dự phòng, mã phiên thô không bao giờ vào nhật ký, vết hay lời lỗi; có bài soi nhật ký sau một lần đăng nhập sai và một lần lỗi giữa chừng. Bài: người vừa bị khoá thì lượt kế bị từ chối dù trình duyệt còn giữ mã phiên; bài quét của lát 1.10 (chỉ tệp cửa vào gọi `nhan_dien`, cửa vào không giữ ngữ cảnh qua lượt) vẫn xanh khi có thư mục này.
+8. Nơi cất và đường tới nơi cất (bản sửa thiết kế số 6; điều phối quyết 20/12). Băm mật khẩu, bí mật của mã hai lớp, mã dự phòng, sổ khoá tạm, đường dẫn cấp lại nằm ở kho hệ thống; bí mật hai lớp và băm mật khẩu được mã hoá bằng một khoá con riêng của khoá của lõi. Tầng đăng nhập không cầm kết nối nào, không mở kho nào, không cầm khoá nào: nó chỉ gọi các hàm hẹp của lối đăng nhập (đọc, ghi băm mật khẩu; đọc, ghi bí mật hai lớp; mã dự phòng; sổ khoá tạm; đường dẫn cấp lại; hạn, chạm, thu hồi phiên; ghi dòng dang_nhap). Không cất gì dạng chữ thường, không cất gì trong `cau_hinh.json`. Thiếu một hàm hẹp thì dừng, ghi bàn giao; không tự thêm lối mở kho, không sửa `loi\nguoi\so.py`, `loi\kho\`. Lát này không mở trước khi phiên nối 1.9i xong.
 
 ## 4. Câu trả lời của anh áp dụng
 
@@ -118,6 +123,8 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 **Được đọc**
 - `loi\hop_dong\`
 - `goc\ra-code\6-nguoi-dung-an-toan.md`, hàng 30.1 tới 30.8
+- `loi\nguoi\`, `loi\kho\`, `loi\may_chu\` (bản sửa thiết kế số 6: đọc và gọi hàm công khai, không sửa)
+- Bản sửa thiết kế số 6: `may_chu\duong\` chạy như gói không có tệp `__init__`; tệp `__init__` ở `may_chu\` hay `may_chu\duong\` nằm ngoài khối được đụng, tạo ra là bộ gác đỏ
 
 **Code cũ để tham khảo**
 - `server/totp.py:36-175`: mang gần nguyên
@@ -142,6 +149,7 @@ Lệnh: `uv run dung\kiem.py lat 1.11`. Viết bài trước, cho thấy nó đ�
 
 - Chưa vẽ trang (lát 1.13).
 - Không mang nút tắt đăng nhập.
+- Bản sửa thiết kế số 6: không sửa `loi\nguoi\so.py`, `loi\kho\`, `loi\vet\`; không gọi `mo_so_nguoi`, `dung_chu_dau_tien`, hàm ghi thẳng sổ; không dựng, không chép lối đăng nhập.
 - Không đụng `goc\`, `bo_bai\`, `D:\Javis`, bộ não thật, khoá thật.
 
 ## 10. Bàn giao của lát trước

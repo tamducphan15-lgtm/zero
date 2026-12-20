@@ -326,3 +326,13 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 248. Dữ liệu thật của Zero bị dời sang đường khác (đổi ổ, khôi phục sao lưu sang thư mục khác): kho mang dấu thật thì mở ở đường nào cũng được, không cần lệnh xác nhận. Kho thử thì vẫn theo câu 237.
 249. Làm rõ câu 246: trước khi có ngăn riêng (Phần 14), chỉ Chủ dùng bản thử từ Telegram, Zalo, bằng tài khoản thử. Người khác và khách lạ chưa vào được bản thử từ ngoài. Mời người, gắn lối vào trên bản thử vẫn theo luật chung.
 250. Duyệt bản sửa thiết kế số 5 (`sua-thiet-ke-5.md`, 20/12/2026): ghi câu 237 tới 249, cách đóng 7 nhóm đường vượt rào của lượt kiểm an toàn lát 1.6 tới 1.9, mười hai phiên sửa code trước lát 1.10; số điện thoại trong sổ vết che trắng; bộ não mặc định theo từng người; tạm chỉ Chủ đọc "vì sao" và chỉ gắn lối vào tại máy tới khi có sổ việc và thẻ gõ mã. Hai lượt kiểm độc lập (`kiem-sua-thiet-ke-5.md`, `kiem-sua-thiet-ke-5-luot-2.md`).
+
+### Bản sửa thiết kế số 6, sau bốn lượt kiểm an toàn (20/12/2026, 17:50 tới 18:20)
+251. Dữ liệu của Zero trên ổ mạng (làm rõ câu 248): chỉ đặt trên ổ đĩa của chính máy chạy Zero, ổ nào, thư mục nào cũng được; không đặt trên ổ mạng hay ổ chia sẻ.
+252. Chủ đổi sổ người trên bản thử khi nhắn từ Telegram, Zalo: khoá một người và thu hồi một lối vào thì làm được từ xa; tạo bộ não, mời người, đặt cấp vẫn phải ngồi tại máy.
+253. Tạo bộ não mới trên Zero thật: chỉ khi ngồi tại máy.
+254. Mốc ngoài sổ vết và khôi phục sao lưu (đổi một phần câu 248): khi sổ vết cũ hơn mốc, hoặc mất tệp mốc, Zero dừng, không chạy tiếp với sổ đó cho tới khi Chủ ngồi tại máy bấm nhận lại; lần bấm đó được ghi vết. Dời dữ liệu sang chỗ khác thì vẫn không cần xác nhận.
+255. Dòng vết ghi việc xoá chữ hay rút gọn sổ vết (ai xoá, lúc nào, bao nhiêu dòng): giữ 5 năm (thêm vào câu 242).
+256. Xác nhận hai lựa chọn của điều phối lúc đóng đường vượt rào: (1) khách xin xoá hiện chỉ bỏ chữ ở dòng vết do chính khách tạo ra; phần còn lại của câu 245 (chữ về khách ở dòng của nhân viên) bắt buộc xong ở Phần 12, trước khi có khách thật; (2) mời người và đặt cấp trên Zero thật chỉ làm được khi ngồi tại máy, cả sau khi có ngăn riêng.
+257. Lệnh nhận lại sổ vết của câu 254: là một lệnh cứu chạy trên chính máy, đòi chìa tại máy VÀ mật khẩu của Chủ (so với băm đã lưu); không đòi mã hai lớp. Người dùng được tài khoản Windows của Chủ mà không biết mật khẩu thì không nhận lại được sổ.
+258. Duyệt bản sửa thiết kế số 6 (`sua-thiet-ke-6.md`, 20/12/2026): chữ bản gốc và phiếu 1.10, 1.11 khớp code sau bốn lượt kiểm an toàn; ghi câu 251 tới 257; danh sách hở gom một chỗ; thứ tự: 1.9h, 1.8g, 1.6f, 1.9i chạy ngay, 1.6e chờ Chủ nới móc, rồi 1.10a tới 1.10d, lát 1.11, 1.8f. Một lượt kiểm độc lập (`kiem-sua-thiet-ke-6.md`).
