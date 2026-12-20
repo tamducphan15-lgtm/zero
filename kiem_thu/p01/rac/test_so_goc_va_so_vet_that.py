@@ -147,10 +147,10 @@ def test_don_rac_chi_nhan_so_vet_that_tren_dung_so_dang_don_vat_gia_thi_tu_choi_
         con = LopCon(kho_con, lambda bang: tao_ma(bang, 1))
         rong = object.__new__(SoVetThat)  # đúng kiểu nhưng không qua hàm dựng: không có kho nào
         kho_chep = object.__new__(SoVetThat)
-        kho_chep.__dict__.update(vars(that), kho=dataclasses.replace(that.kho))  # kho là bản chép, không do `mo` trả
+        kho_chep.__dict__.update(vars(that), _kho=dataclasses.replace(that._kho))  # kho là bản chép, không do `mo` trả
         gia = {
             "vật giả chỉ có hàm ghi": SimpleNamespace(ghi=ghi_gia),
-            "vật giả có cả ô kho thật": SimpleNamespace(ghi=ghi_gia, kho=that.kho),
+            "vật giả có cả ô kho thật": SimpleNamespace(ghi=ghi_gia, _kho=that._kho),
             "bản giả của hợp đồng": SoVetGia(lambda bang: tao_ma(bang, 1)),
             "lớp con của Sổ vết thật": con,
             "đúng kiểu, không có kho": rong,

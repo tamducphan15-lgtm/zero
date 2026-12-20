@@ -85,20 +85,20 @@ def test_M2_kho_khoa_dang_mo_bi_thay_o_nguoi_bang_ngu_canh_goc_khac_thi_khong_ca
         kk.cat(ma=tao_ma("khoa", 1), luc=T0, ket_noi="zalo_oa", gia_tri="sk-bi-mat-bia-cua-bai")
         that_kho, truoc = kk._kho, kk.nd.execute("SELECT * FROM khoa").fetchall()
         for cach, nc in day.la.items():
-            gia = dataclasses.replace(that_kho, nguoi=nc)
-            with pytest.raises(TuChoi, match=LOI_GOC_KHAC):
+            gia = dataclasses.replace(that_kho, ma_nguoi=nc.nguoi, cap=nc.cap)  # `Kho` không còn ô ngữ cảnh (V3)
+            with pytest.raises(TuChoi, match="do `mo.py` mở"):
                 kho_khoa.KhoKhoa(gia, noi)
             kk._kho = gia  # gán đè ô kho của kho khoá đang mở
             try:
                 for goi in (lambda: kk.mo(tao_ma("khoa", 1)), lambda: kk.soat(),
                             lambda: kk.cat(ma=tao_ma("khoa", 2), luc=T0, ket_noi="zalo_oa", gia_tri="sk-lot")):
-                    with pytest.raises(TuChoi, match=LOI_GOC_KHAC):
+                    with pytest.raises(TuChoi, match="do `mo.py` mở"):
                         goi()
             finally:
                 kk._kho = that_kho
-            # thay cả ô nguoi LẪN ô goc sang gốc của ngữ cảnh lạ: phép so gốc tự nó qua, nên kho khoá chỉ nhận đúng
+            # thay cả ô ma_nguoi LẪN ô goc sang gốc của ngữ cảnh lạ: phép so gốc tự nó qua, nên kho khoá chỉ nhận đúng
             # đối tượng `Kho` mà `mo.py` đã trả; bản chép nguyên ô cũng không
-            for gia in (dataclasses.replace(that_kho, nguoi=nc, goc=day.goc_la[cach]), dataclasses.replace(that_kho)):
+            for gia in (dataclasses.replace(that_kho, ma_nguoi=nc.nguoi, goc=day.goc_la[cach]), dataclasses.replace(that_kho)):
                 with pytest.raises(TuChoi, match="do `mo.py` mở"):
                     kho_khoa.KhoKhoa(gia, noi)
                 kk._kho = gia

@@ -179,3 +179,105 @@ def test_V2_chot_mot_goc_mot_so_nguoi_so_theo_danh_tinh_thu_muc_khong_chi_so_chu
                 (vat[0]._kho if type(vat) is tuple else vat).dong()
             del that.da_mo[1:]
     assert _dem_so(that) == truoc
+
+
+# ---------- V3: đối tượng ngữ cảnh có dấu của người mở kho không nằm ở ô công khai nào ----------
+
+
+def _o_cong_khai(vat):
+    """(tên, giá trị) của mọi thuộc tính không gạch dưới của một đối tượng, không kể hàm; cả phần tử nếu là bộ chứa."""
+    if isinstance(vat, dict):
+        yield from ((f"[{k!r}]", v) for k, v in vat.items())
+    elif isinstance(vat, (tuple, list, set, frozenset)):
+        yield from ((f"[{i}]", v) for i, v in enumerate(vat))
+    if isinstance(vat, (str, bytes, int, float, bool, type(None), Path)):
+        return
+    for ten in dir(vat):
+        if ten.startswith("_"):
+            continue
+        try:
+            gt = getattr(vat, ten)
+        except Exception:  # noqa: BLE001 - thuộc tính tính ra lỗi thì không phát gì
+            continue
+        if not callable(gt):
+            yield ten, gt
+
+
+def _la_cam(gt) -> str | None:
+    if type(gt) is NguCanhNguoi and gt.dau:
+        return "NguCanhNguoi có dấu"
+    for lop, ten in ((so_nguoi.LoiDangNhap, "LoiDangNhap"), (so_nguoi.SoNguoiThat, "SoNguoiThat"), (mo.Kho, "Kho")):
+        if isinstance(gt, lop):
+            return ten
+    return None
+
+
+def _phat_ra(vat) -> list:
+    """Các ô công khai của `vat` là, hay chứa trực tiếp, một thứ không được phát."""
+    ra = []
+    for ten, gt in _o_cong_khai(vat):
+        if _la_cam(gt):
+            ra.append((ten, _la_cam(gt)))
+            continue
+        ra += [(f"{ten}.{con}", _la_cam(chau)) for con, chau in _o_cong_khai(gt) if _la_cam(chau)]
+    return ra
+
+
+@bai("T1.1", **NHAN)
+def test_V3_so_vet_cua_bo_nao_do_chu_mo_khong_cho_ra_ngu_canh_co_dau_cua_chu(that):
+    """Đường V3: code nào cầm một Sổ vết của bộ não do Chủ mở (hàm ghi vết của mọi tầng đều cầm) từng lấy
+    `so_vet.kho.nguoi` ra ĐÚNG đối tượng ngữ cảnh có dấu của Chủ, dùng được ở mọi tầng."""
+    so_vet = vet_theo_bo_nao(that)(that.bo_nao)
+    with pytest.raises(AttributeError):
+        so_vet.kho.nguoi  # noqa: B018 - đúng lời người kiểm đã chạy
+    assert not hasattr(so_vet, "kho"), "Sổ vết không phát `Kho` qua ô công khai"
+    kho = that.da_mo[-1]
+    assert type(kho) is mo.Kho and kho.loai == "bo_nao" and not hasattr(kho, "nguoi")
+    assert (kho.ma_nguoi, kho.cap) == (that.chu, "chu"), "`Kho` chỉ giữ mã người và cấp, không giữ đối tượng có dấu"
+    assert all(gt is not that.anh for _, gt in _o_cong_khai(kho))
+    assert _phat_ra(so_vet) == [] and _phat_ra(kho) == []
+    # sổ kín của tầng kho chỉ trả lời trên đúng đối tượng `Kho` mà lối mở đã trả
+    assert mo.nguoi_mo_kho(kho) is that.anh and mo.nguoi_mo_kho(that.so._kho) is None
+    for gia in (dataclasses.replace(kho), copy.copy(kho), object()):
+        with pytest.raises(TuChoi):
+            mo.nguoi_mo_kho(gia)
+
+
+@bai("T1.1", **NHAN)
+def test_V3_quet_chay_that_khong_o_cong_khai_nao_cua_lop_san_pham_phat_ngu_canh_co_dau_kho_so_nguoi_loi_dang_nhap(
+        that, tmp_path):
+    """Dựng từng lớp sản phẩm bằng đường thật rồi duyệt mọi thuộc tính không gạch dưới: không cái nào là, hay chứa
+    trực tiếp, một `NguCanhNguoi` có dấu, một `LoiDangNhap`, một Sổ người hay một `Kho`."""
+    from loi.kho import kho_khoa
+    from loi.nguoi.xem import QuyenXem
+    from loi.vet.so import SoVetThat
+
+    vet_cua = vet_theo_bo_nao(that)
+    chia = tmp_path / "chia_cua_bai"
+    chia.mkdir(mode=0o700)
+    kk = kho_khoa.mo_kho_khoa(NoiDuLieu(that.goc, chia), that.anh, tao=True)
+    that.da_mo.append(kk._kho)
+    he_thong = mo.mo_he_thong(that.noi, that.anh)
+    that.da_mo.append(he_thong)
+    cac = {"SoNguoiThat": that.so, "LoiDangNhap": that.dang_nhap, "QuyenXem": QuyenXem(that.so, vet_cua),
+           "SoVetThat của bộ não": vet_cua(that.bo_nao), "SoVetThat của kho hệ thống": that.so._so_vet,
+           "SoVetThat trên kho Chủ mở": SoVetThat(he_thong, that.sinh), "KhoKhoa": kk,
+           "Kho hệ thống do Chủ mở": he_thong, "Kho bộ não do Chủ mở": vet_cua(that.bo_nao)._kho,
+           "Kho khoá do Chủ mở": kk._kho, "Kho của lối riêng": that.so._kho}
+    assert all(type(k) is mo.Kho for ten, k in cac.items() if ten.startswith("Kho "))
+    assert {ten: _phat_ra(vat) for ten, vat in cac.items() if _phat_ra(vat)} == {}
+    # phép dò của bài bắt được thứ nó nói là bắt: một vật giả mang đủ bốn thứ ở ô công khai
+    gia = types.SimpleNamespace(a=that.anh, b=(that.dang_nhap,), c=that.so, d={"k": he_thong}, e=7)
+    assert sorted(t for t, _ in _phat_ra(gia)) == ["a", "b.[0]", "c", "d.['k']"]
+
+
+@bai("T1.1", **NHAN)
+def test_V3_quet_chi_tep_tang_kho_goi_ham_lay_nguoi_mo_kho():
+    """Sổ kín "người đã mở kho này" chỉ có một hàm đọc, `mo.nguoi_mo_kho`; ngoài `loi\\kho\\` không tệp sản phẩm nào
+    được gọi tên đó, nên không tầng nào khác lấy được đối tượng có dấu từ một `Kho`."""
+    sai, da_quet, co_goi = [], 0, []
+    for duong, nguon in _tep_san_pham():
+        da_quet += 1
+        if "nguoi_mo_kho" in _ten_duoc_goi(ast.parse(nguon)) or "nguoi_mo_kho" in nguon.replace("def nguoi_mo_kho", ""):
+            (co_goi if duong.startswith("loi/kho/") else sai).append(duong)
+    assert sai == [] and da_quet > 30 and "loi/kho/kho_khoa.py" in co_goi

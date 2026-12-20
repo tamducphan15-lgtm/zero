@@ -314,7 +314,7 @@ def test_khoa_gia_khong_nam_trong_vet_va_tin_bao_ke_ca_tung_byte_cua_tep_so(so_v
     for chu in (vet.noi_dung_da_che, doc[0].noi_dung_da_che, tin.noi_dung, repr(so_vet.dong), repr(so_vet.tin_bao)):
         assert all(m not in chu for m in manh)
     assert "Không gửi được" in tin.noi_dung and "khoá GitHub" in vet.noi_dung_da_che
-    so_vet.kho.dong()
+    so_vet._kho.dong()
     tho = byte_cua_kho(noi.goc)
     assert "khoá GitHub".encode() in tho, "bài đang đọc đúng tệp sổ"
     assert all(m.encode() not in tho for m in manh)
@@ -376,7 +376,7 @@ def test_khoa_gia_trong_chat_khong_toi_model_gia_khong_vao_cau_tra_loi_khong_vao
     assert all(m not in k for k in khoi for m in manh)
     tg.so_vet.ghi(tg.dong_vet("nguoi_go_tay", tg.viec_cuoi, noi_dung_da_che=f"Anh gõ: {doan}"), T0)
     assert all(m not in repr(tg.so_vet.vi_sao(tg.anh, tg.viec_cuoi)) for m in manh)
-    tg.so_vet.kho.dong()
+    tg.so_vet._kho.dong()
     assert all(m.encode() not in byte_cua_kho(tg.goc_du_lieu) for m in manh)
 
 
@@ -397,7 +397,7 @@ def test_l7_o_ban_model_cung_duoc_che_truoc_khi_ghi(so_vet, anh, noi):
     doc = so_vet.vi_sao(anh, viec)
     assert len(doc) == 4 and so_vet.kiem_chuoi() is None
     assert all(manh not in repr(doc) + repr(so_vet.dong) for _, manh in KHOA_GIA.values())
-    so_vet.kho.dong()
+    so_vet._kho.dong()
     tho = byte_cua_kho(noi.goc)
     assert b"claude-fable-5-2" in tho, "bài đang đọc đúng tệp sổ"
     assert all(manh.encode() not in tho for _, manh in KHOA_GIA.values())

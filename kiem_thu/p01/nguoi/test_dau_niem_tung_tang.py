@@ -107,7 +107,7 @@ def _chup(s):
         return {b: nd.execute(f"SELECT * FROM {b} ORDER BY 1").fetchall() for b in bang}
 
     tep = sorted(p.relative_to(s.goc).as_posix() for p in s.goc.rglob("*") if not p.name.endswith(("-wal", "-shm")))
-    return het(s.so._kho.nd), het(s.vet_bn.kho.nd), s.ch.read_bytes(), tep
+    return het(s.so._kho.nd), het(s.vet_bn._kho.nd), s.ch.read_bytes(), tep
 
 
 @bai("T1.1", **NHAN)
@@ -179,7 +179,7 @@ def test_kho_khoa_tren_mot_kho_dung_tay_cung_kiem_dau(that):
     nd = sqlite3.connect(":memory:")
     try:
         for nc in (dataclasses.replace(that.anh, dau=None), dataclasses.replace(that.anh, tai_may=False)):
-            kho = mo.Kho(loai="khoa", cua="khoa", duong=that.noi.khoa, nguoi=nc, nd=nd)
+            kho = mo.Kho(loai="khoa", cua="khoa", duong=that.noi.khoa, ma_nguoi=nc.nguoi, nd=nd, cap=nc.cap)
             with pytest.raises(TuChoi, match="dấu niêm"):
                 KhoKhoa(kho, that.noi).mo(ma("khoa", 1))
             with pytest.raises(TuChoi, match="dấu niêm"):

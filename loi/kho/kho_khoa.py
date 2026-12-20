@@ -27,7 +27,7 @@ from loi.hop_dong.chung import TuChoi, kiem
 from loi.hop_dong.m6_cong_cu import Khoa
 from loi.kho import chia
 from loi.kho.loi import KhongCoKho, KhongGiaiDuoc, KhongMaHoaDuoc, LoiKho, ThieuChia
-from loi.kho.mo import Kho, can_nguoi, la_kho_da_mo, mo_kho
+from loi.kho.mo import Kho, can_nguoi, la_kho_da_mo, mo_kho, nguoi_mo_kho
 from loi.kho.noi import NoiDuLieu
 from loi.kho.quyen_tep import can_sach
 
@@ -50,15 +50,15 @@ def _gan_voi(ma, ket_noi, bo_nao, chu_tai_khoan) -> bytes:
 
 
 def _nguoi_cua_kho(kho):
-    """Người đang dùng của một kho khoá, sau ba phép xét theo thứ tự: đúng loại kho; dấu niêm của ngữ cảnh, đóng ở
-    đúng gốc ghi trên kho (điểm M2 của lượt kiểm an toàn thứ hai); rồi `kho` phải là đúng đối tượng mà một lối mở
-    của `mo.py` đã trả, vì ô `nguoi`, ô `goc` của một bản chép hay bản `dataclasses.replace` không được tin."""
+    """Người đang dùng của một kho khoá, sau ba phép xét theo thứ tự: đúng loại kho; `kho` phải là đúng đối tượng mà
+    một lối mở của `mo.py` đã trả (ô của một bản chép hay bản `dataclasses.replace` không được tin); rồi dấu niêm
+    của ngữ cảnh người mở, lấy từ sổ kín của `mo.py` (điểm V3 của lượt kiểm ba), đóng ở đúng gốc ghi trên kho."""
     if type(kho) is not Kho or kho.loai != "khoa":
         raise TuChoi("kho khoá: chỉ dựng trên kho khoá do `mo.py` mở")
-    nguoi = can_nguoi(kho.nguoi, kho.goc)  # kho để trống ô người (lối riêng của Sổ người) cũng bị từ chối
     if not la_kho_da_mo(kho):
-        raise TuChoi("kho khoá: chỉ dựng trên kho khoá do `mo.py` mở, đúng đối tượng lối mở đã trả")
-    return nguoi
+        raise TuChoi("kho khoá: chỉ dựng trên kho khoá do `mo.py` mở, đúng đối tượng lối mở đã trả; dấu niêm của "
+                     "người mở kho không đi theo bản chép hay bản dựng tay")
+    return can_nguoi(nguoi_mo_kho(kho), kho.goc)  # kho của lối riêng của Sổ người (không người) cũng bị từ chối
 
 
 class KhoKhoa:

@@ -212,12 +212,11 @@ def _so_vet_that(so_vet, kho=None):
     giả thì không có dòng vết thật nào, nên không xoá (điểm NÊN SỬA 4 của lượt kiểm an toàn thứ hai)."""
     from loi.vet.so import SoVetThat  # nhập trong hàm: `loi.vet` nhập `loi.kho`
 
-    kho_vet = getattr(so_vet, "kho", None)
-    if type(so_vet) is not SoVetThat or not mo.la_kho_da_mo(kho_vet):
+    ve = SoVetThat.ve_kho(so_vet) if type(so_vet) is SoVetThat else None  # hàm của LỚP: không tin ô gắn đè
+    if ve is None:
         raise TuChoi("dọn thùng rác: phải đưa Sổ vết thật, dựng trên một kho do `mo.py` mở; không có vết thật thì "
                      "không xoá")
-    if kho is not None and (kho_vet.loai, kho_vet.cua, kho_vet.goc, kho_vet.duong) != (kho.loai, kho.cua, kho.goc,
-                                                                                    kho.duong):
+    if kho is not None and ve != (kho.loai, kho.cua, kho.goc, kho.duong):
         raise TuChoi("dọn thùng rác: Sổ vết thật phải là của đúng sổ đang dọn, ở đúng gốc dữ liệu này")
     return SoVetThat
 

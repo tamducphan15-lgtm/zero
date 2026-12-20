@@ -164,7 +164,7 @@ class SoVetThat:
                 gio is None or callable(gio)):
             raise TuChoi("Sổ vết: cần một kho đã mở (đúng đối tượng `mo.py` trả), hàm sinh mã, và hàm ký, hàm giờ "
                          "nếu có")
-        self.kho, self._ma, self._ky, self._gio, self._cho_don = kho, sinh_ma, ky, gio, False
+        self._kho, self._ma, self._ky, self._gio, self._cho_don = kho, sinh_ma, ky, gio, False
         try:
             kho.nd.execute("PRAGMA secure_delete=ON")  # chữ đã bỏ thì ghi đè bằng số không, không nằm lại trong tệp
             self._khuon = kho.nd.execute("PRAGMA user_version").fetchone()[0]
@@ -180,7 +180,7 @@ class SoVetThat:
 
     @contextmanager
     def _giao_dich(self, kieu: str = "IMMEDIATE"):
-        nd = self.kho.nd
+        nd = self._kho.nd
         nd.execute(f"BEGIN {kieu}")
         try:
             yield nd
@@ -260,7 +260,7 @@ class SoVetThat:
         Thành viên, Chỉ hỏi, khách, người bộ não khác đều bị từ chối."""
         if type(nguoi) is not NguCanhNguoi:
             raise TuChoi(f"{lam_gi}: phải đưa ra NguCanhNguoi của người đang dùng")
-        nguoi = kiem(kiem_dau(nguoi, self.kho.goc))  # dấu niêm, của đúng gốc chứa sổ này, trước khi tin ô cap
+        nguoi = kiem(kiem_dau(nguoi, self._kho.goc))  # dấu niêm, của đúng gốc chứa sổ này, trước khi tin ô cap
         if nguoi.cap != "chu":
             raise TuChoi(f"{lam_gi}: chỉ người có cấp chu làm được")
         return nguoi
@@ -283,7 +283,7 @@ class SoVetThat:
         (còn kết nối khác đang đọc hay ghi dở) thì nhớ là còn nợ: `cho_don_wal` là đúng, lần ghi hay lần bỏ chữ
         sau dồn lại."""
         try:
-            don_wal(self.kho)
+            don_wal(self._kho)
             self._cho_don = False
         except ChuaDonDuoc:
             self._cho_don = True
@@ -294,6 +294,13 @@ class SoVetThat:
         return self._cho_don
 
     # ---------- giao diện `SoVet` ----------
+
+    def ve_kho(self) -> tuple | None:
+        """(loại, của ai, gốc, đường) của kho chứa sổ này: chữ và đường, KHÔNG phải đối tượng `Kho`. Sổ vết không phát
+        `Kho` của nó qua ô công khai nào (điểm V3 của lượt kiểm an toàn thứ ba). Sổ không dựng trên đúng một `Kho` do
+        `mo.py` trả thì trả trống."""
+        kho = getattr(self, "_kho", None)
+        return (kho.loai, kho.cua, kho.goc, kho.duong) if la_kho_da_mo(kho) else None
 
     def ghi(self, dong, luc):
         if type(dong) is not DongVetMoi:

@@ -106,7 +106,7 @@ def test_bo_dong_giua_bo_dong_dau_chen_dong_tay_deu_bi_chi_ra(mo_so, noi, anh):
         return so, [so.ghi(dong_moi(noi_dung_da_che=f"Dòng {i}"), T0 + i) for i in range(4)]
 
     so, cac = moi()
-    nd = so.kho.nd
+    nd = so._kho.nd
     nd.execute("UPDATE vet SET thu_tu = thu_tu + 100 WHERE ma = ?", (cac[1].ma,))  # đưa dòng 2 xuống cuối
     assert so.kiem_chuoi().ma == cac[2].ma, "dòng đứng sau chỗ bị rút mất dòng trước của nó"
     nd.execute("UPDATE vet SET thu_tu = thu_tu - 100 WHERE ma = ?", (cac[1].ma,))
@@ -125,7 +125,7 @@ def test_cat_duoi_xoa_trang_va_mat_moc_cuoi_khong_bao_gio_bao_lanh(so_vet):
     from loi.vet.so import SoVetHong
 
     cac = _ba_dong(so_vet)
-    nd = so_vet.kho.nd
+    nd = so_vet._kho.nd
     nd.execute("ALTER TABLE vet RENAME TO vet_that")  # bài không xoá dòng: dựng bảng `vet` thiếu dòng cuối
     nd.execute("CREATE TABLE vet AS SELECT * FROM vet_that WHERE ma != ?", (cac[2].ma,))
     kq = so_vet.kiem_so()
@@ -154,7 +154,7 @@ def test_moc_cuoi_co_chu_ky_thi_sua_ca_dong_cuoi_lan_moc_van_bi_bat(mo_so):
     so = mo_so(ky=ky)
     cac = _ba_dong(so)
     assert so.kiem_chuoi() is None
-    nd = so.kho.nd
+    nd = so._kho.nd
     nd.execute("UPDATE vet_moc SET so_dong = 2, thu_tu_cuoi = 2, van_tay_cuoi = ?", (cac[1].van_tay,))
     assert so.kiem_so().lanh is False and "chữ ký" in so.kiem_so().ly_do
     assert mo_so(ky=lambda chu: "0" * 64).kiem_so().lanh is False, "khoá ký khác thì mốc không còn khớp"
@@ -167,7 +167,7 @@ def test_xoa_chu_theo_yeu_cau_thi_chuoi_van_kiem_duoc_va_co_dong_vet_cua_lan_xoa
     assert (da_xoa.noi_dung_da_che, da_xoa.da_xoa) == ("", True)
     assert (da_xoa.van_tay, da_xoa.van_tay_noi_dung) == (cac[1].van_tay, cac[1].van_tay_noi_dung)
     assert so_vet.kiem_chuoi() is None and type(kiem(da_xoa)) is Vet
-    assert b"D\xc3\xb2ng 1" not in so_vet.kho.nd.execute("SELECT group_concat(noi_dung_da_che) FROM vet").fetchone()[
+    assert b"D\xc3\xb2ng 1" not in so_vet._kho.nd.execute("SELECT group_concat(noi_dung_da_che) FROM vet").fetchone()[
         0].encode()
     assert [v.loai for v in so_vet.vi_sao(anh, VIEC)] == ["xem", "xem", "xem", "xoa"]
     xoa = so_vet.vi_sao(anh, VIEC)[3]  # dòng vết của lần xoá do Sổ vết tự dựng, nằm cùng việc với dòng bị xoá chữ
@@ -237,13 +237,13 @@ def test_vi_sao_chi_cap_chu_doc_duoc_va_moi_lan_tra_vet_deu_ghi_dong_vet_xem(so_
     # kho đang bận, dòng xem không ghi được thì không trả vết
     from loi.vet.so import KhongGhiDuocVet
     kia = mo_so()
-    kia.kho.nd.execute("PRAGMA busy_timeout=50")
-    so_vet.kho.nd.execute("BEGIN IMMEDIATE")
+    kia._kho.nd.execute("PRAGMA busy_timeout=50")
+    so_vet._kho.nd.execute("BEGIN IMMEDIATE")
     try:
         with pytest.raises(KhongGhiDuocVet):
             kia.vi_sao(anh, VIEC)
     finally:
-        so_vet.kho.nd.execute("ROLLBACK")
+        so_vet._kho.nd.execute("ROLLBACK")
     assert len(so_vet.dong) == 5
     # kho hệ thống: cũng chỉ cấp chu, cũng có dòng xem
     kho = mo.mo_he_thong(noi, anh, tao=True)
@@ -338,15 +338,15 @@ def test_lenh_ra_ngoai_ghi_vet_xong_moi_chay_ghi_khong_duoc_thi_khong_chay(so_ve
                             T0, lambda v: thu_tu.append(("chay", v.ma, len(so_vet.dong))) or "kết quả")
     assert ket == "kết quả" and thu_tu == [("chay", vet.ma, 1)], "lúc lệnh chạy thì dòng vết đã nằm trong sổ"
     kia = mo_so()
-    kia.kho.nd.execute("PRAGMA busy_timeout=50")
-    so_vet.kho.nd.execute("BEGIN IMMEDIATE")  # kết nối khác đang giữ khoá ghi: dòng vết không ghi được
+    kia._kho.nd.execute("PRAGMA busy_timeout=50")
+    so_vet._kho.nd.execute("BEGIN IMMEDIATE")  # kết nối khác đang giữ khoá ghi: dòng vết không ghi được
     try:
         with pytest.raises(KhongGhiDuocVet):
             ghi_roi_chay(kia, dong_moi(), T0 + 1, lambda v: thu_tu.append("khong_duoc_chay"))
     finally:
-        so_vet.kho.nd.execute("ROLLBACK")
+        so_vet._kho.nd.execute("ROLLBACK")
     assert len(thu_tu) == 1 and len(so_vet.dong) == 1
-    so_vet.kho.nd.execute("ALTER TABLE vet RENAME TO vet_mat")  # sổ mất bảng: cũng không chạy
+    so_vet._kho.nd.execute("ALTER TABLE vet RENAME TO vet_mat")  # sổ mất bảng: cũng không chạy
     with pytest.raises(Exception) as loi:
         ghi_roi_chay(kia, dong_moi(), T0 + 2, lambda v: thu_tu.append("khong_duoc_chay"))
     assert len(thu_tu) == 1 and not isinstance(loi.value, AssertionError)
@@ -369,7 +369,7 @@ def test_bang_ngay_mau_phat_tren_so_vet_that_khop_mong_doi_va_hai_lan_ra_cung_so
 @bai("T1.6", **NHAN_6)
 def test_mat_dong_dau_thi_chi_ra_dong_dang_dung_dau(so_vet):
     cac = _ba_dong(so_vet)
-    nd = so_vet.kho.nd
+    nd = so_vet._kho.nd
     nd.execute("ALTER TABLE vet RENAME TO vet_that")  # bài không xoá dòng: dựng bảng `vet` thiếu dòng đầu
     nd.execute("CREATE TABLE vet AS SELECT * FROM vet_that WHERE ma != ?", (cac[0].ma,))
     hong = so_vet.kiem_chuoi()
@@ -422,13 +422,13 @@ def test_so_vet_that_khong_con_duong_doc_ca_so_khong_xet_nguoi(so_vet, anh):
     so_vet.ghi(dong_moi("goi_model", viec=VIEC, buoc=1, ban_model="gia-1", ngu_canh=ma("ngu_canh", 1),
                         noi_dung_da_che="Nhi hỏi lương tháng 1"), T0)
     so_vet.bao("thuong", ma("nguoi", 1), "Tin báo riêng của anh", T0)
-    that = SoVetThat(so_vet.kho, lambda bang: ma(bang, 500), gio=lambda: GIO_XEM)  # bản thật, không qua lớp bọc
+    that = SoVetThat(so_vet._kho, lambda bang: ma(bang, 500), gio=lambda: GIO_XEM)  # bản thật, không qua lớp bọc
     for ten in ("dong", "tin_bao"):  # đúng lời gọi người kiểm đã chạy
         assert not hasattr(SoVetThat, ten), ten
         with pytest.raises(AttributeError):
             getattr(that, ten)
     cong_khai = sorted(t for t in vars(SoVetThat) if not t.startswith("_"))
-    assert cong_khai == ["bao", "cho_don_wal", "ghi", "kiem_chuoi", "kiem_so", "rut_gon", "vi_sao", "xoa_chu"]
+    assert cong_khai == ["bao", "cho_don_wal", "ghi", "kiem_chuoi", "kiem_so", "rut_gon", "ve_kho", "vi_sao", "xoa_chu"]
     # đường đọc vết còn lại là `vi_sao`: đòi người cấp chu và để lại dòng xem
     with pytest.raises(TuChoi):
         that.vi_sao(nguoi_bia("chi_hoi", nguoi=2), VIEC)
@@ -446,7 +446,7 @@ def test_l6_xoa_het_dong_va_ca_dong_moc_thi_so_khong_lanh_va_ghi_tu_choi(mo_so):
     cac = _ba_dong(so)
     moc = doc_moc(so)
     assert moc[:3] == (3, 3, cac[2].van_tay) and so.kiem_chuoi() is None
-    nd = so.kho.nd
+    nd = so._kho.nd
     vet_that = lam_rong(nd, "vet")
     lam_rong(nd, "vet_moc")
     dem = "SELECT (SELECT count(*) FROM vet), (SELECT count(*) FROM vet_moc)"
@@ -514,17 +514,17 @@ def test_kho_cu_o_khuon_2_duoc_nang_len_khuon_3_luc_mo_buoc_0003_chi_ghi_moc_so_
 
     def mat_moc(so):
         _ba_dong(so)
-        lam_rong(so.kho.nd, "vet_moc")
+        lam_rong(so._kho.nd, "vet_moc")
 
     def xoa_trang(so):
         _ba_dong(so)
-        lam_rong(so.kho.nd, "vet")
-        lam_rong(so.kho.nd, "vet_moc")
+        lam_rong(so._kho.nd, "vet")
+        lam_rong(so._kho.nd, "vet_moc")
 
     def bo_chu_kieu_cu(so):  # code trước phiên 1.8d bỏ chữ mà không tăng `so_da_xoa` của mốc
         cac = _ba_dong(so)
         so.xoa_chu(anh, cac[0].ma, T0 + 5, "chu_xoa")
-        so.kho.nd.execute("UPDATE vet_moc SET so_da_xoa = 0")
+        so._kho.nd.execute("UPDATE vet_moc SET so_da_xoa = 0")
 
     try:
         # sổ chưa có dòng nào: được ghi mốc số 0, lành, ghi tiếp được
@@ -535,8 +535,8 @@ def test_kho_cu_o_khuon_2_duoc_nang_len_khuon_3_luc_mo_buoc_0003_chi_ghi_moc_so_
         so, cac = nang("co_dong", _ba_dong)
         assert doc_moc(so) == (3, 3, cac[2].van_tay, None, 0) and so.kiem_chuoi() is None
         assert so.ghi(dong_moi(), T0 + 3).van_tay_truoc == cac[2].van_tay and so.kiem_chuoi() is None
-        lam_rong(so.kho.nd, "vet")
-        lam_rong(so.kho.nd, "vet_moc")
+        lam_rong(so._kho.nd, "vet")
+        lam_rong(so._kho.nd, "vet_moc")
         assert so.kiem_so().lanh is False
         with pytest.raises(SoVetHong):
             so.ghi(dong_moi(), T0 + 4)
@@ -579,7 +579,7 @@ def test_l6_so_da_ky_thi_khong_mo_duoc_khong_ky_va_cat_duoi_roi_sua_moc_khong_ky
         mo_truoc.ghi(dong_moi(), T0 + 5)
     assert mo_truoc.kiem_so().lanh is False and doc_moc(so) == moc and so.kiem_chuoi() is None
     # cắt đuôi rồi sửa mốc cho khớp, mốc không ký
-    nd = so.kho.nd
+    nd = so._kho.nd
     lam_rong(nd, "vet", "ma != ?", (cac[2].ma,))
     nd.execute("UPDATE vet_moc SET so_dong = 2, thu_tu_cuoi = 2, van_tay_cuoi = ?, chu_ky = NULL", (cac[1].van_tay,))
     kq = so.kiem_so()
@@ -602,7 +602,7 @@ def test_ho_da_nhan_cho_1_8f_dat_lai_moc_cu_da_ky_va_xoa_trang_roi_dat_moc_ve_so
     cac = [so.ghi(dong_moi(noi_dung_da_che=f"Dòng {i}"), T0 + i) for i in range(2)]
     moc_cu = doc_moc(so)
     so.ghi(dong_moi(noi_dung_da_che="Dòng bị cắt"), T0 + 2)
-    nd = so.kho.nd
+    nd = so._kho.nd
     # (1) cắt đuôi rồi đặt lại dòng mốc cũ đã ký, chép từ trước
     lam_rong(nd, "vet", "ma IN (?, ?)", (cac[0].ma, cac[1].ma))
     nd.execute("UPDATE vet_moc SET so_dong = ?, thu_tu_cuoi = ?, van_tay_cuoi = ?, chu_ky = ?, so_da_xoa = ?", moc_cu)

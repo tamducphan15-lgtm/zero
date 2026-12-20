@@ -44,17 +44,19 @@ class Kho:
     loai: str
     cua: str  # he_thong, khoa, mã bộ não, hoặc mã người
     duong: Path
-    nguoi: NguCanhNguoi | None  # trống chỉ ở kho do lối riêng của Sổ người mở; hàm nào cần biết ai thì từ chối
+    ma_nguoi: str | None  # MÃ người đã mở kho; trống chỉ ở kho do lối riêng của Sổ người mở
     nd: sqlite3.Connection
     che_do: str = "that"  # dấu của tệp kho, lối mở đặt sau khi đã xét đủ bảng quyết định; chỉ `la_kho_thu` đọc
     goc: str = ""  # đường thật của gốc dữ liệu chứa kho, lối mở đặt: dấu niêm của ngữ cảnh được so với ô này
     so_nguoi_mo: bool = False  # dấu "do Sổ người mở": chỉ `mo_he_thong_cho_so_nguoi` đặt
+    cap: str | None = None  # cấp của người đã mở kho, lúc mở; chỉ để đọc, quyền thì xét lại trên ngữ cảnh có dấu
 
     def dong(self) -> None:
         self.nd.close()
 
 
 _DA_TRA = weakref.WeakValueDictionary()  # số danh tính của đối tượng ra chính `Kho` mà một lối mở của tệp này đã trả
+_NGUOI_MO = {}  # sổ kín: số danh tính của `Kho` ra ngữ cảnh có dấu của người đã mở nó; chỉ `nguoi_mo_kho` đọc
 _SO_NGUOI_DA_MO = set()  # đường thật của các gốc mà lối riêng của Sổ người đã mở trong tiến trình này
 # Cùng chốt đó, theo DANH TÍNH của thư mục gốc trên đĩa (số ổ, số tệp) ra đường thật đã mở: hai cách viết của cùng
 # một thư mục vẫn là một gốc, kể cả khi một cách viết lọt qua phép so chuỗi (điểm V2 của lượt kiểm an toàn thứ ba).
@@ -72,9 +74,19 @@ def _danh_tinh(thu_muc: Path) -> tuple | None:
 
 def la_kho_da_mo(kho) -> bool:
     """Đúng khi `kho` là CHÍNH đối tượng `Kho` mà một lối mở của tệp này đã trả. Bản chép, bản `dataclasses.replace`
-    (đổi ô `che_do`, ô `nguoi`, ô `goc`) hay một `Kho` dựng tay đều sai: các ô của `Kho` chỉ tin được trên đúng đối
+    (đổi ô `che_do`, ô `ma_nguoi`, ô `goc`) hay một `Kho` dựng tay đều sai: các ô của `Kho` chỉ tin được trên đúng đối
     tượng mà lối mở đã đặt (điểm M1 của lượt kiểm an toàn thứ hai)."""
     return type(kho) is Kho and _DA_TRA.get(id(kho)) is kho
+
+
+def nguoi_mo_kho(kho) -> NguCanhNguoi | None:
+    """Ngữ cảnh có dấu của người đã mở `kho`, lấy từ sổ kín của tệp này; kho do lối riêng của Sổ người mở thì trống.
+    `Kho` không giữ đối tượng có dấu ở ô nào của nó, chỉ giữ mã người và cấp: ai cầm một `Kho` (qua Sổ vết, qua kho
+    khoá) không vì thế mà cầm ngữ cảnh của người mở (điểm V3 của lượt kiểm an toàn thứ ba). Chỉ trả lời trên đúng
+    đối tượng lối mở đã trả. CHỈ tệp của `loi\\kho\\` được gọi hàm này, có bài quét giữ."""
+    if not la_kho_da_mo(kho):
+        raise TuChoi("người mở kho: chỉ hỏi được trên một `Kho` do `mo.py` mở, đúng đối tượng lối mở đã trả")
+    return _NGUOI_MO.get(id(kho))
 
 
 def can_nguoi(nguoi, goc: str | None = None) -> NguCanhNguoi:
@@ -244,9 +256,12 @@ def _mo_tep(noi: NoiDuLieu, nguoi: NguCanhNguoi | None, loai: str, cua: str, duo
         if isinstance(e, LoiKho):
             raise
         raise KhongMo(f"{duong.name}: không mở được ({e})") from e
-    kho = Kho(loai=loai, cua=cua, duong=duong, nguoi=nguoi, nd=nd, che_do=che_do, so_nguoi_mo=nguoi is None,
-              goc=goc_that)
+    kho = Kho(loai=loai, cua=cua, duong=duong, ma_nguoi=None if nguoi is None else nguoi.nguoi, nd=nd,
+              che_do=che_do, so_nguoi_mo=nguoi is None, goc=goc_that, cap=None if nguoi is None else nguoi.cap)
     _DA_TRA[id(kho)] = kho
+    if nguoi is not None:
+        _NGUOI_MO[id(kho)] = nguoi
+        weakref.finalize(kho, _NGUOI_MO.pop, id(kho), None)
     return kho
 
 

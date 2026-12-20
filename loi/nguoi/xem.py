@@ -64,7 +64,7 @@ class QuyenXem:
         """Sổ vết của bộ não chứa thứ được mở. Thứ hàm trả về phải là Sổ vết thật trên sổ của ĐÚNG bộ não đó: dòng
         xem không được rơi vào kho hệ thống, vào bộ não khác, hay vào một thứ không phải vết."""
         so_vet = self._vet_cua(bo_nao)
-        if (type(so_vet) is not SoVetThat or so_vet.kho.loai != "bo_nao" or so_vet.kho.cua != bo_nao
+        if (type(so_vet) is not SoVetThat or (SoVetThat.ve_kho(so_vet) or ())[:2] != ("bo_nao", bo_nao)
                 or not callable(getattr(so_vet, "ghi", None))):
             raise TuChoi("quyền xem: không có Sổ vết của đúng bộ não chứa thứ muốn mở, nên không mở")
         return so_vet

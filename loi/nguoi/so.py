@@ -126,7 +126,7 @@ def _json(gt) -> str:
 class SoNguoiThat:
     def __init__(self, kho, sinh_ma, so_vet, khoa_bam, tra_khach=None, thanh_vien_nhom=None):
         if (not mo.la_kho_da_mo(kho) or kho.loai != "he_thong" or kho.so_nguoi_mo is not True
-                or kho.nguoi is not None or not callable(sinh_ma)
+                or kho.ma_nguoi is not None or not callable(sinh_ma)
                 or not callable(getattr(so_vet, "ghi", None)) or type(khoa_bam) is not bytes
                 or len(khoa_bam) < KHOA_BAM_NGAN_NHAT
                 or not all(k is None or callable(k) for k in (tra_khach, thanh_vien_nhom))):

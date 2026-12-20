@@ -42,7 +42,7 @@ def dong_moi(loai="xem", **kw):
 
 def sua_len(so_vet, thu_tu: int, cot: str = "noi_dung_da_che", gia_tri="đã bị sửa sau khi ghi") -> None:
     """Sửa lén thẳng vào tệp sổ, không qua Sổ vết: dòng thứ `thu_tu` tính từ 0, theo thứ tự ghi."""
-    nd = so_vet.kho.nd
+    nd = so_vet._kho.nd
     (so,) = nd.execute("SELECT thu_tu FROM vet ORDER BY thu_tu LIMIT 1 OFFSET ?", (thu_tu,)).fetchone()
     nd.execute(f"UPDATE vet SET {cot} = ? WHERE thu_tu = ?", (gia_tri, so))
 
@@ -52,7 +52,7 @@ def doc_vet(so_vet) -> tuple:
     Sổ vết thật không còn đường đọc cả sổ không xét người (phiên nối 1.8d bỏ `dong`, `tin_bao`)."""
     from loi.vet import so
 
-    return tuple(so._dung(h[1:])[0] for h in so_vet.kho.nd.execute(so._DOC_VET + " ORDER BY thu_tu").fetchall())
+    return tuple(so._dung(h[1:])[0] for h in so_vet._kho.nd.execute(so._DOC_VET + " ORDER BY thu_tu").fetchall())
 
 
 def doc_tin_bao(so_vet) -> dict:
@@ -61,13 +61,13 @@ def doc_tin_bao(so_vet) -> dict:
     from loi.hop_dong.m8_vet import TinBao
     from loi.vet import so
 
-    cac = so_vet.kho.nd.execute(so._DOC_TIN + " ORDER BY thu_tu").fetchall()
+    cac = so_vet._kho.nd.execute(so._DOC_TIN + " ORDER BY thu_tu").fetchall()
     return {h[0]: nhan(TinBao, dict(zip(so._COT_TIN, h))) for h in cac}
 
 
 def doc_moc(so_vet):
     """Dòng mốc cuối đang cất: (số dòng, thứ tự cuối, vân tay cuối, chữ ký, số dòng đã bỏ chữ), hoặc trống."""
-    return so_vet.kho.nd.execute(
+    return so_vet._kho.nd.execute(
         "SELECT so_dong, thu_tu_cuoi, van_tay_cuoi, chu_ky, so_da_xoa FROM vet_moc WHERE so = 1").fetchone()
 
 

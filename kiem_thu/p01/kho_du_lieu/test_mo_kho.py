@@ -427,11 +427,13 @@ def test_kho_mo_bang_loi_rieng_de_trong_o_nguoi_khong_ngu_canh_nao_lot_ra(noi, a
     mo.mo_so_bo_nao(noi, anh, khac, tao=True).dong()
     kho_khoa.mo_kho_khoa(noi, anh, tao=True).dong()
     thuong = mo.mo_he_thong(noi, anh)
-    assert thuong.so_nguoi_mo is False and thuong.nguoi == anh
+    assert thuong.so_nguoi_mo is False and (thuong.ma_nguoi, thuong.cap) == (anh.nguoi, anh.cap)
+    assert not hasattr(thuong, "nguoi"), "`Kho` không giữ đối tượng ngữ cảnh ở ô nào (phiên nối 1.9g, V3)"
     thuong.dong()
     k = mo.mo_he_thong_cho_so_nguoi(noi)
     assert k.so_nguoi_mo is True, "kho mang dấu do Sổ người mở"
-    lot = k.nguoi
+    lot = mo.nguoi_mo_kho(k)  # `Kho` không còn ô `nguoi` (phiên nối 1.9g, V3): hỏi sổ kín của tầng kho
+    assert not hasattr(k, "nguoi") and (k.ma_nguoi, k.cap) == (None, None)
     assert lot is None
     assert not [o for o in vars(k).values() if isinstance(o, NguCanhNguoi)], "không ô nào của kho giữ một ngữ cảnh người"
     for lan in (lambda: mo.mo_so_bo_nao(noi, lot, khac), lambda: mo.mo_so_bo_nao(noi, lot, tao_ma("bo_nao", 3), tao=True),
