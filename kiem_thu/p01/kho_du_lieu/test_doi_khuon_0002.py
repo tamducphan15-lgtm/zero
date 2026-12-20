@@ -1,10 +1,12 @@
 """Bước đổi khuôn 0002 của bốn loại kho (bản sửa thiết kế số 5): bảng của thùng rác, Sổ vết, Sổ người vào tệp đổi
 khuôn đánh số; dòng nhận mặt `ve_kho` thêm `che_do`, `goc_luc_tao` và ba trigger giữ dòng đó.
 
-Khuôn bảng phải đúng khuôn ba tệp code đang tự tạo (`loi\\kho\\rac.py`, `loi\\vet\\so.py`, `loi\\nguoi\\bang.py`): bài dựng
-khuôn của ba tệp đó trong một kho trắng trong bộ nhớ rồi so từng bảng, chỉ mục, trigger. Bài không gắn cứng số khuôn
-mới nhất: đọc nó từ số tệp đổi khuôn, vì lát sau còn thêm bước."""
+Khuôn bảng phải đúng khuôn đã chốt, chép trong `khuon_0002_mong_doi.json` cạnh bài: bài so từng bảng, chỉ mục,
+trigger, từng chữ đã chuẩn hoá. Bản chép đó lấy bằng máy từ khuôn mà ba tệp code (`loi\\kho\\rac.py`, `loi\\vet\\so.py`,
+`loi\\nguoi\\bang.py`) tự tạo lúc còn mang hằng khuôn; bài không đọc ba tệp đó nữa, vì bảng nay do tệp đổi khuôn tạo.
+Bài không gắn cứng số khuôn mới nhất: đọc nó từ số tệp đổi khuôn, vì lát sau còn thêm bước."""
 
+import json
 import re
 import shutil
 import sqlite3
@@ -27,6 +29,7 @@ BANG_NGUOI = {"nguoi", "cua_vao", "nhom_zalo_bot", "bo_nao", "vai", "goi", "phie
 BANG = {"he_thong": {"ve_kho"} | BANG_RAC | BANG_VET | BANG_NGUOI, "bo_nao": {"ve_kho"} | BANG_RAC | BANG_VET,
         "rieng": {"ve_kho"}, "khoa": {"ve_kho", "khoa"}}
 TRIGGER_VE_KHO = 3
+KHUON_DA_CHOT = json.loads(Path(__file__).with_name("khuon_0002_mong_doi.json").read_text(encoding="utf-8"))
 
 
 def _mo(loai, noi, ng, **k):
@@ -38,15 +41,6 @@ def _mo(loai, noi, ng, **k):
     if loai == "rieng":
         return mo.mo_rieng(noi, ng, ng.nguoi, **k)
     return mo.mo_kho(noi, ng, "khoa", "khoa", **k)  # đúng lời gọi của `mo_kho_khoa`, lấy thẳng `Kho`
-
-
-def _khuon_code(loai: str) -> tuple:
-    """Các lệnh tạo bảng mà ba tệp code đang tự chạy cho loại kho này."""
-    from loi.kho import rac
-    from loi.nguoi import bang
-    from loi.vet import so
-    lenh = (rac._KHUON, *so._KHUON)
-    return lenh + tuple(bang._KHUON) if loai == "he_thong" else lenh
 
 
 def _gon(sql: str) -> str:
@@ -84,12 +78,11 @@ def test_kho_moi_o_khuon_moi_nhat_co_du_bang_cua_loai_kho_do(noi, anh, loai):
 
 @pytest.mark.parametrize("loai", ["he_thong", "bo_nao"])
 @bai("T1.16", **NHAN)
-def test_bang_cua_buoc_0002_dung_khuon_ba_tep_code_dang_tu_tao(noi, anh, tmp_path, monkeypatch, loai):
+def test_bang_cua_buoc_0002_dung_khuon_da_chot(noi, anh, tmp_path, monkeypatch, loai):
     from loi.kho import mo
-    mau = sqlite3.connect(":memory:")
-    for lenh in _khuon_code(loai):
-        mau.execute(lenh)
-    mong = _vat(mau)
+    mong = {(kieu, ten): sql for kieu, ten, sql in KHUON_DA_CHOT[loai]["vat"]}
+    assert len(mong) == len(KHUON_DA_CHOT[loai]["vat"]) and {"table", "index"} <= {kieu for kieu, _ in mong}
+    cot_vet_moc = [tuple(c) for c in KHUON_DA_CHOT[loai]["cot_vet_moc_truoc_0002"]]
     # tới bước 0002 là hết các bảng này; bước sau của lát khác được thêm bảng, nên chỉ so trên một bản dừng ở 0002
     doi = tmp_path / "doi"
     for l in LOAI:
@@ -101,15 +94,11 @@ def test_bang_cua_buoc_0002_dung_khuon_ba_tep_code_dang_tu_tao(noi, anh, tmp_pat
     co = _vat(k.nd)
     assert set(co) == set(mong), sorted(set(co) ^ set(mong))
     for khoa_vat, sql in sorted(mong.items()):
-        if khoa_vat == ("table", "vet_moc"):  # bước 0002 thêm đúng một cột so với code lát 1.8
-            assert _cot(k.nd, "vet_moc") == _cot(mau, "vet_moc") + [("so_da_xoa", "INTEGER", 1, "0", 0)]
+        if khoa_vat == ("table", "vet_moc"):  # bước 0002 thêm đúng một cột so với khuôn lát 1.8
+            assert cot_vet_moc and _cot(k.nd, "vet_moc") == cot_vet_moc + [("so_da_xoa", "INTEGER", 1, "0", 0)]
             continue
         assert co[khoa_vat] == sql, khoa_vat
-    for lenh in _khuon_code(loai):  # ba tệp code còn tự tạo bảng: lệnh của chúng chạy lại không hỏng, không đổi gì
-        k.nd.execute(lenh)
-    assert _vat(k.nd) == co
     k.dong()
-    mau.close()
 
 
 @pytest.mark.parametrize("loai", LOAI)

@@ -109,3 +109,12 @@ Không bài nào bị xoá, bỏ qua hay làm yếu. Không đụng bài của l
 ## 9. Số lần gọi công cụ
 
 Khoảng 24 lần lúc ghi bàn giao này (trần 45). Dừng ở chỗ sạch: hai tầng xanh, đã ghi git.
+
+## Phiên ngắn: bài khuôn 0002 tự mang khuôn
+
+- **Vì sao.** Các lát 1.7, 1.8, 1.9 sắp bỏ hằng `_KHUON` (bảng nay do tệp đổi khuôn tạo); bài so khuôn của bước 0002 đang đọc ba hằng đó nên phải tự đứng được. Phiên không đụng `loi\`.
+- **Khuôn nằm ở đâu.** `kiem_thu\p01\kho_du_lieu\khuon_0002_mong_doi.json`, lấy bằng máy (script nháp ngoài kho chạy đúng ba hằng `rac._KHUON`, `so._KHUON`, `bang._KHUON` trong kho trắng trong bộ nhớ, chuẩn hoá bằng đúng hàm `_gon` của bài), không gõ tay. Mỗi loại kho: danh sách (kiểu, tên, câu lệnh đã chuẩn hoá) và các cột của `vet_moc` trước bước 0002. `he_thong`: 15 bảng, 5 chỉ mục, 1 trigger; `bo_nao`: 4 bảng, 1 chỉ mục.
+- **Bài đổi.** `test_bang_cua_buoc_0002_dung_khuon_ba_tep_code_dang_tu_tao` đổi tên thành `test_bang_cua_buoc_0002_dung_khuon_da_chot`, nhãn `@bai("T1.16", ...)` giữ nguyên. Vẫn so tập tên, rồi từng bảng, chỉ mục, trigger, từng chữ đã chuẩn hoá; `vet_moc` vẫn so từng cột cộng đúng cột `so_da_xoa`. Bỏ hàm `_khuon_code` và mọi lệnh nhập `rac`, `so`, `bang`.
+- **Một điều bài không còn đòi, lý do.** Đoạn cuối bài cũ chạy lại lệnh của ba hằng trên kho đã đổi khuôn rồi thấy không đổi gì. Đoạn đó thử chính ba hằng sắp bỏ, không thử bước 0002, nên không giữ được khi không đọc hằng nữa. Chừng nào ba tệp code còn tự chạy lệnh tạo bảng thì điều này không có bài nào giữ; hết khi các lát bỏ hằng.
+- **Thử bài còn bắt lỗi.** Plugin pytest nháp ngoài kho (`va_0002.py`) chép `loi\kho\doi\` sang thư mục nháp, sửa một chữ trong hai tệp `0002_bang_loi.sql` của bản chép, rồi chỉ `KHO_CODE` của bài sang bản chép. Ba kiểu, cả ba đều đỏ ở cả `he_thong` và `bo_nao`: đổi `TEXT` thành `BLOB` ở cột đầu bảng `rac` (đỏ ở `('table', 'rac')`); thêm `DESC` vào chỉ mục đầu (đỏ ở `('index', 'vet_theo_viec')`); bỏ một `NOT NULL` của `vet_moc` (đỏ ở phép so cột). Tệp `.sql` trong kho không đổi.
+- **Kết quả.** Hai lệnh xanh, dòng kết quả ở lời ghi git và báo cáo của phiên.
