@@ -6,6 +6,7 @@ dấu thật của Chủ lấy bằng hàm công khai), M2 (dấu không gắn v
 import copy
 import dataclasses
 import logging
+from pathlib import Path
 
 import pytest
 
@@ -144,6 +145,15 @@ def test_M1_duong_1_tren_kho_that_khong_mo_duoc_so_nguoi_thu_hai_va_so_nguoi_chu
             so_nguoi.mo_so_nguoi(that.noi, sinh, khoa)
     with pytest.raises(TuChoi, match="đã có một Sổ người"):
         mo.mo_he_thong_cho_so_nguoi(that.noi)
+    # V2 của lượt kiểm ba: cũng không mở được bằng một cách viết khác của cùng gốc (tiền tố thiết bị, đường mạng);
+    # bài V2 ở `test_duong_vong_luot_ba.py` giữ thêm rằng hệ tệp chưa bị gọi và chốt so theo danh tính thư mục
+    from kiem_thu.p01.nguoi.test_duong_vong_luot_ba import _cach_viet
+    from loi.kho.noi import NoiDuLieu
+
+    for cach, viet in _cach_viet(that.goc).items():
+        with pytest.raises(TuChoi, match="hai gạch chéo"):
+            so_nguoi.mo_so_nguoi(NoiDuLieu(Path(viet)), SinhMa(700_000), b"z" * 32)
+            pytest.fail(f"{cach}: mở được Sổ người thứ hai")
     with pytest.raises(TuChoi):  # dựng thẳng một Sổ người nữa trên chính `Kho` đang mở, khoá băm tự chọn
         so_nguoi.SoNguoiThat(that.so._kho, SinhMa(700_000), that.so._so_vet, b"z" * 32)
     assert not hasattr(that.so, "mo_phien") and "mo_phien" not in so_nguoi.DUONG

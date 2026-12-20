@@ -56,6 +56,18 @@ class Kho:
 
 _DA_TRA = weakref.WeakValueDictionary()  # số danh tính của đối tượng ra chính `Kho` mà một lối mở của tệp này đã trả
 _SO_NGUOI_DA_MO = set()  # đường thật của các gốc mà lối riêng của Sổ người đã mở trong tiến trình này
+# Cùng chốt đó, theo DANH TÍNH của thư mục gốc trên đĩa (số ổ, số tệp) ra đường thật đã mở: hai cách viết của cùng
+# một thư mục vẫn là một gốc, kể cả khi một cách viết lọt qua phép so chuỗi (điểm V2 của lượt kiểm an toàn thứ ba).
+_DANH_TINH_SO_NGUOI = {}
+
+
+def _danh_tinh(thu_muc: Path) -> tuple | None:
+    """Danh tính của một thư mục trên đĩa: (số ổ, số tệp). Hệ tệp không cho biết thì trả trống."""
+    try:
+        st = os.stat(thu_muc)
+    except OSError:
+        return None
+    return (st.st_dev, st.st_ino) if st.st_ino else None
 
 
 def la_kho_da_mo(kho) -> bool:
@@ -260,14 +272,24 @@ def mo_he_thong_cho_so_nguoi(noi) -> Kho:
     dòng nhận mặt, bảng năm ô) và đặt ô chế độ. Chỉ `loi\\nguoi\\so.py` được gọi, có bài quét giữ.
     Mỗi gốc dữ liệu chỉ MỘT lần mở trong một tiến trình: lần hai bị từ chối, kể cả khi kho lần một đã đóng (điểm M1
     của lượt kiểm an toàn thứ hai), nên không dựng được Sổ người thứ hai, với khoá băm hay hàm sinh mã khác, cạnh
-    hay thay cho Sổ người đang chạy. Mở lại là việc của lần khởi động sau."""
+    hay thay cho Sổ người đang chạy. Mở lại là việc của lần khởi động sau. Chốt so cả chuỗi đường thật lẫn danh
+    tính của thư mục gốc trên đĩa."""
     if type(noi) is not NoiDuLieu:
         raise TuChoi("mở kho hệ thống cho Sổ người: nơi dữ liệu không đúng")
-    if str(noi.goc) in _SO_NGUOI_DA_MO:
+    da_mo = str(noi.goc) in _SO_NGUOI_DA_MO
+    goc_that = noi.goc_that()  # xét chuỗi của gốc trước mọi lời gọi hệ tệp
+    danh_tinh = _danh_tinh(noi.goc)
+    cu = _DANH_TINH_SO_NGUOI.get(danh_tinh)
+    if cu is not None and cu != goc_that and _danh_tinh(Path(cu)) != danh_tinh:
+        del _DANH_TINH_SO_NGUOI[danh_tinh]  # thư mục cũ đã mất, số tệp được hệ tệp dùng lại cho thư mục khác
+        cu = None
+    if da_mo or goc_that in _SO_NGUOI_DA_MO or cu is not None:
         raise TuChoi("mở kho hệ thống cho Sổ người: gốc này đã có một Sổ người mở trong tiến trình này, không mở lần "
                      "hai; mở lại là việc của lần khởi động sau")
     kho = _mo_tep(noi, None, "he_thong", "he_thong", noi.he_thong, False)
     _SO_NGUOI_DA_MO.add(kho.goc)
+    if danh_tinh is not None:
+        _DANH_TINH_SO_NGUOI[danh_tinh] = kho.goc
     return kho
 
 

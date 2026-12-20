@@ -143,6 +143,8 @@ def khoi_dong_lai(noi) -> None:
     from loi.kho import mo
 
     mo._SO_NGUOI_DA_MO.discard(str(noi.goc))
+    for danh_tinh in [d for d, goc in mo._DANH_TINH_SO_NGUOI.items() if goc == str(noi.goc)]:
+        del mo._DANH_TINH_SO_NGUOI[danh_tinh]  # chốt theo danh tính thư mục (phiên nối 1.9g, điểm V2)
 
 
 def gan_de_ngan_da_xong(so) -> None:

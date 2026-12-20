@@ -16,6 +16,16 @@ from loi.kho.loi import KhongCoThuMucChia
 TEN_GOC_THU = "ZeroDuLieu-thu"
 
 
+def _cam_hai_gach(duong: Path, ten: str) -> None:
+    """Gốc và thư mục chìa chỉ nhận đường trên ổ đĩa của máy. Đường bắt đầu bằng hai gạch chéo (tiền tố thiết bị
+    kiểu hai gạch rồi dấu hỏi hay dấu chấm, đường mạng kiểu hai gạch rồi tên máy) bị từ chối: với tiền tố thiết bị,
+    `resolve()` giữ nguyên tiền tố nên phép so đường thật để lọt một cách viết thứ hai của cùng thư mục (điểm V2 của
+    lượt kiểm an toàn thứ ba). Chỉ xét CHUỖI, không gọi hệ tệp: đường mạng làm Windows treo trong lời gọi mạng."""
+    if str(duong).startswith(("\\\\", "//")) or duong.drive.startswith(("\\\\", "//")):
+        raise TuChoi(f"nơi dữ liệu: {ten} không được bắt đầu bằng hai gạch chéo (tiền tố thiết bị hay đường mạng); "
+                     "chỉ nhận đường trên ổ đĩa của máy")
+
+
 def _long_nhau(a: Path, b: Path) -> bool:
     """Hai đường trùng nhau, hay đường này nằm trong đường kia."""
     return a == b or a.is_relative_to(b) or b.is_relative_to(a)
@@ -27,12 +37,18 @@ class NoiDuLieu:
     thu_muc_chia: Path | None = None  # thư mục giữ tệp chìa của kho khoá, ngoài gốc; trống thì kho khoá không mở
 
     def __post_init__(self):
-        if not isinstance(self.goc, Path) or not self.goc.is_absolute():
+        if not isinstance(self.goc, Path):
+            raise TuChoi("nơi dữ liệu: gốc phải là đường dẫn đủ kiểu pathlib")
+        _cam_hai_gach(self.goc, "gốc")
+        if not self.goc.is_absolute():
             raise TuChoi("nơi dữ liệu: gốc phải là đường dẫn đủ kiểu pathlib")
         chia = self.thu_muc_chia
         if chia is None:
             return
-        if not isinstance(chia, Path) or not chia.is_absolute():
+        if not isinstance(chia, Path):
+            raise TuChoi("nơi dữ liệu: thư mục chìa phải là đường dẫn đủ kiểu pathlib")
+        _cam_hai_gach(chia, "thư mục chìa")
+        if not chia.is_absolute():
             raise TuChoi("nơi dữ liệu: thư mục chìa phải là đường dẫn đủ kiểu pathlib")
         if _long_nhau(chia, self.goc):
             raise TuChoi("nơi dữ liệu: thư mục chìa không được trùng, không nằm trong và không bao gốc dữ liệu")
@@ -40,7 +56,13 @@ class NoiDuLieu:
     def goc_that(self) -> str:
         """Đường thật của gốc, dạng chuỗi. Gốc phải là đường thật: gỡ hết lối nối và đoạn hai chấm rồi so với đường
         bên gọi đưa, khác thì từ chối. So bằng chuỗi, vì phép so đường của `pathlib` trên Windows không phân biệt
-        hoa thường. Gọi lúc mở kho, không lúc dựng `NoiDuLieu`, vì lúc dựng gốc có thể chưa có."""
+        hoa thường. Gọi lúc mở kho, không lúc dựng `NoiDuLieu`, vì lúc dựng gốc có thể chưa có.
+        Đây là CÁCH DUY NHẤT xác định gốc: chốt một gốc một Sổ người, dấu niêm gắn gốc và dấu kho thử đều dùng chuỗi
+        này, nên hai cách viết của cùng một thư mục không thành hai gốc. Xét chuỗi (hai gạch chéo) trước khi gọi
+        hệ tệp, kể cả khi ô gốc đã bị gán đè sau lúc dựng."""
+        if not isinstance(self.goc, Path):
+            raise TuChoi("nơi dữ liệu: gốc phải là đường dẫn đủ kiểu pathlib")
+        _cam_hai_gach(self.goc, "gốc")
         that = str(self.goc.resolve())
         if that != str(self.goc):
             raise TuChoi("nơi dữ liệu: gốc phải là đường thật, không qua lối nối, không có đoạn hai chấm, viết đúng "
@@ -53,6 +75,7 @@ class NoiDuLieu:
         chia = self.thu_muc_chia
         if chia is None:
             raise KhongCoThuMucChia("nơi dữ liệu không có thư mục chìa: kho khoá không mở")
+        _cam_hai_gach(chia, "thư mục chìa")
         that = chia.resolve()
         if str(that) != str(chia):
             raise TuChoi("nơi dữ liệu: thư mục chìa phải là đường thật, không qua lối nối, không có đoạn hai chấm, "
