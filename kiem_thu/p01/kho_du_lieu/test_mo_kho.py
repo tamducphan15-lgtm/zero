@@ -178,7 +178,9 @@ def _buoc(thu_muc: Path, so: int, sql: str):
     (thu_muc / "he_thong" / f"{so:04d}_thu.sql").write_text(sql, encoding="utf-8")
 
 
-DAU = "CREATE TABLE ve_kho (loai TEXT NOT NULL, cua TEXT NOT NULL) STRICT;"
+# Bản sửa 5: `mo.py` ghi dấu `che_do` và `goc_luc_tao` vào dòng nhận mặt lúc tạo, nên khuôn riêng của bài có hai cột đó.
+DAU = ("CREATE TABLE ve_kho (loai TEXT NOT NULL, cua TEXT NOT NULL, che_do TEXT NOT NULL DEFAULT 'that',"
+       " goc_luc_tao TEXT) STRICT;")
 
 
 @bai("T1.16", **NHAN_DOI)
@@ -304,14 +306,22 @@ def test_tep_doi_that_cua_bon_kho_danh_so_lien_tuc_tu_1():
 
 @bai("T1.16", lat="1.6", ma=["35.69"], cau=[40], nguyen_ly=["P3"])
 def test_code_cua_kho_khong_viet_cung_o_dia_khong_tu_doc_gio_may():
+    """Bản sửa 5 (câu 237): luật kho thử buộc `loi\\kho\\` so tên thư mục `ZeroDuLieu-thu`, nên chữ đó được có ở đúng
+    một dòng: hằng tên thư mục ở `noi.py`. Mọi chỗ khác, ổ đĩa và đường dẫn đủ vẫn bị cấm."""
     tep = sorted(KHO_CODE.rglob("*.py")) + sorted(KHO_CODE.rglob("*.sql"))
     assert len(tep) >= 8
     cam = re.compile(r"[A-Za-z]:[\\/]|ZeroDuLieu|time\.time|datetime\.now|datetime\.utcnow|time\.monotonic|os\.path\.")
+    hang = 'TEN_GOC_THU = "ZeroDuLieu-thu"'
+    co_hang = []
     for t in tep:
         chu = t.read_text(encoding="utf-8")
         dong = chu.splitlines()
         assert len(dong) <= 600, t.name
         for so, d in enumerate(dong, 1):
             assert len(d) <= 120, f"{t.name}:{so}"
+            if d.split("  #")[0].strip() == hang and not cam.search(d.replace(hang, "", 1)):
+                co_hang.append(t.relative_to(KHO_CODE).as_posix())
+                continue
             assert not cam.search(d), f"{t.name}:{so}: {d.strip()}"
             assert chr(0x2014) not in d and chr(0x2013) not in d, f"{t.name}:{so}"
+    assert co_hang == ["noi.py"], "tên thư mục kho thử là đúng một hằng, ở đúng `noi.py`"

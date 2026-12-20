@@ -128,7 +128,8 @@ def test_quyen_that_so_cua_bo_nao_bi_mo_rong_thi_chinh_so_do_khong_mo(noi, anh, 
 # ---------- chìa ----------
 
 
-@bai("T1.36", **NHAN)
+# Bản sửa 5: bài này đang giữ sự thật hiện tại của phần giữ chìa (câu 235, làm ngay trước lát 1.10 theo câu 240).
+@bai("T1.36", lat="1.6", ma=["30.20"], cau=[219, 235, 240], nguyen_ly=["P6", "C8.3"])
 def test_windows_chua_co_cach_giu_chia_thi_tu_choi_luu(noi, anh, tao_ma, giu_chia_gia):
     """Sự thật hiện tại, không phải đích: phần giữ chìa theo tài khoản Windows chưa viết thì kho khoá từ chối lưu,
     không cất chìa hay khoá ở dạng đọc được. Linux thì tệp chìa quyền 600."""

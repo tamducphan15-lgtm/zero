@@ -1,4 +1,7 @@
-"""Đồ dùng chung cho bài của lát 1.6: nơi dữ liệu tạm trong `tmp_path` và mấy ngữ cảnh người bịa."""
+"""Đồ dùng chung cho bài của lát 1.6: nơi dữ liệu tạm trong `tmp_path` và mấy ngữ cảnh người bịa.
+
+Kho thử của bài là một gốc mới tinh mang đúng tên `ZeroDuLieu-thu` trong `tmp_path`; lối nối của bài cũng chỉ nằm
+trong `tmp_path` (Windows: lối nối thư mục, vì máy không cho tạo symlink)."""
 
 import os
 import subprocess
@@ -7,6 +10,9 @@ import sys
 import pytest
 
 from loi.hop_dong.m1_nguoi import NguCanhNguoi
+
+
+TEN_THU = "ZeroDuLieu-thu"
 
 
 def ma(bang: str, so: int) -> str:
@@ -55,5 +61,31 @@ def mo_rong():
             subprocess.run(["icacls", str(duong), "/grant", "*S-1-1-0:R"], check=True, capture_output=True)
         else:
             os.chmod(duong, 0o755 if duong.is_dir() else 0o644)
+
+    return lam
+
+
+@pytest.fixture
+def noi_thu(tmp_path):
+    """Một gốc dữ liệu mới tinh mang đúng tên kho thử."""
+    from loi.kho.noi import NoiDuLieu
+
+    goc = tmp_path / "may" / TEN_THU
+    goc.mkdir(mode=0o700, parents=True)
+    return NoiDuLieu(goc)
+
+
+@pytest.fixture
+def loi_noi():
+    """`loi_noi(tu, toi)`: tạo lối nối thư mục `tu` trỏ vào thư mục `toi`. Chỉ dùng trong `tmp_path`."""
+
+    def lam(tu, toi):
+        if sys.platform == "win32":
+            import _winapi
+
+            _winapi.CreateJunction(str(toi), str(tu))
+        else:
+            os.symlink(toi, tu, target_is_directory=True)
+        assert tu.is_dir() and tu.resolve() == toi.resolve()
 
     return lam

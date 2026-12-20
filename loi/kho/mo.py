@@ -5,6 +5,13 @@ Bốn kho theo `BanGhi.KHO`: he_thong (`he_thong.sqlite`), bo_nao (`bo_nao\\<mã
 (`quyen_tep.can_sach`), bật WAL, `foreign_keys=ON`, `busy_timeout`, chạy đổi khuôn, so dòng nhận mặt của tệp.
 Kho chưa có thì không tự tạo: phải gọi với `tao=True`, và chỉ người có cấp chu tạo được kho (ngăn riêng thì
 chính người đó tạo).
+
+Kho thật và kho thử (câu 237, 248): gốc dữ liệu phải là đường thật, và không thư mục nào trên đường tới tệp kho là
+lối nối. Lúc tạo tệp kho, dòng nhận mặt `ve_kho` ghi một lần `che_do` (thu khi gốc mang đúng tên kho thử, còn lại là
+that) và `goc_luc_tao` (đường thật của gốc). Lúc mở, năm ô của bảng quyết định ở mục 2 trang Nền kỹ thuật:
+dấu thu, đường thật bằng `goc_luc_tao`, gốc đúng tên: kho thử; dấu thu mà lệch đường hay lệch tên: `KhoLa`; dấu that
+ở gốc mang tên kho thử: `KhoLa`; dấu that ở mọi gốc khác: kho thật, đường nào cũng mở, `goc_luc_tao` không so. Mọi
+kho của một gốc phải cùng dấu với kho hệ thống của gốc đó; gốc chưa có kho hệ thống thì không so.
 """
 
 import os
@@ -33,6 +40,7 @@ class Kho:
     duong: Path
     nguoi: NguCanhNguoi
     nd: sqlite3.Connection
+    che_do: str = "that"  # dấu của tệp kho, `mo_kho` đặt sau khi đã xét đủ bảng quyết định; chỉ `la_kho_thu` đọc
 
     def dong(self) -> None:
         self.nd.close()
@@ -87,12 +95,65 @@ def _bo_tep_moi(duong: Path) -> None:
             pass
 
 
-def _so_nhan_mat(nd: sqlite3.Connection, loai: str, cua: str, moi: bool) -> None:
-    dong = nd.execute("SELECT loai, cua FROM ve_kho").fetchall()
+def _dau_moi(noi: NoiDuLieu) -> str:
+    """Dấu ghi vào một tệp kho tạo mới ở gốc này. Chỉ nhìn tên thư mục cuối của gốc, đã là đường thật."""
+    return "thu" if noi.mang_ten_kho_thu else "that"
+
+
+def _dau_he_thong(noi: NoiDuLieu) -> str | None:
+    """Dấu của kho hệ thống của gốc, để các kho khác của gốc so. Gốc chưa có kho hệ thống thì trả trống."""
+    tep = noi.he_thong
+    if not tep.exists():
+        return None
+    if not noi.la_duong_that(tep) or not tep.is_file():
+        raise KhongMo("he_thong.sqlite của gốc là lối nối hay không phải tệp: không kho nào của gốc mở")
+    nd = None
+    try:
+        nd = noi_tho(tep)
+        cot = [c[1] for c in nd.execute("PRAGMA table_info(ve_kho)")]
+        dong = nd.execute("SELECT che_do FROM ve_kho" if "che_do" in cot else "SELECT 'that' FROM ve_kho").fetchall()
+    except sqlite3.Error as e:
+        raise KhongMo(f"he_thong.sqlite của gốc không đọc được dấu ({e}): không kho nào của gốc mở") from e
+    finally:
+        if nd is not None:
+            nd.close()
+    if len(dong) != 1:
+        raise KhoLa("he_thong.sqlite của gốc không có đúng một dòng nhận mặt: không kho nào của gốc mở")
+    return dong[0][0]
+
+
+def _xet_che_do(noi: NoiDuLieu, goc_that: str, loai: str, che_do, goc_luc_tao, dau_goc) -> None:
+    """Bảng quyết định năm ô. Qua được thì dấu thu nghĩa là kho thử, dấu that nghĩa là kho thật."""
+    ten_thu = noi.mang_ten_kho_thu
+    if che_do == "thu":
+        if not ten_thu or goc_luc_tao != goc_that:
+            raise KhoLa("tệp kho mang dấu kho thử mà không nằm đúng ở gốc kho thử đã ghi lúc tạo: không mở")
+    elif che_do != "that":
+        raise KhoLa("tệp kho mang dấu chế độ lạ: không mở")
+    elif ten_thu:
+        raise KhoLa("tệp kho mang dấu kho thật nằm trong gốc mang tên kho thử: không mở, kho thật không thành kho thử")
+    if loai != "he_thong" and dau_goc is not None and dau_goc != che_do:
+        raise KhoLa("tệp kho khác dấu với kho hệ thống của gốc: không mở")
+
+
+def _so_nhan_mat(nd: sqlite3.Connection, loai: str, cua: str, moi: bool, dau: tuple[str, str]) -> tuple:
+    """So dòng nhận mặt của tệp; tệp vừa tạo thì ghi dòng đó, kèm dấu và đường thật của gốc.
+    Trả (che_do, goc_luc_tao) đang ghi trong tệp."""
+    dong = nd.execute("SELECT loai, cua, che_do, goc_luc_tao FROM ve_kho").fetchall()
     if not dong and moi:
-        nd.execute("INSERT INTO ve_kho (loai, cua) VALUES (?, ?)", (loai, cua))
-    elif dong != [(loai, cua)]:
+        nd.execute("INSERT INTO ve_kho (loai, cua, che_do, goc_luc_tao) VALUES (?, ?, ?, ?)", (loai, cua, *dau))
+        dong = nd.execute("SELECT loai, cua, che_do, goc_luc_tao FROM ve_kho").fetchall()
+    if len(dong) != 1 or dong[0][:2] != (loai, cua):
         raise KhoLa(f"tệp kho không phải của {loai} {cua}: không mở, không gộp vào kho khác")
+    return dong[0][2:]
+
+
+def la_kho_thu(kho) -> bool:
+    """Hàm duy nhất nói một kho đang mở là kho thử. Chỉ đọc ô `che_do` mà `mo_kho` đã đặt: `mo_kho` chỉ trả kho mang
+    dấu thu khi đường thật của gốc đang mở bằng đúng `goc_luc_tao` và gốc mang đúng tên kho thử."""
+    if type(kho) is not Kho:
+        raise TuChoi("kho thử hay kho thật: chỉ hỏi được trên một `Kho` do `mo.py` mở")
+    return kho.che_do == "thu"
 
 
 def mo_kho(noi, nguoi, loai, cua, *, tao: bool = False, thu_muc_doi: Path | None = None) -> Kho:
@@ -104,11 +165,17 @@ def mo_kho(noi, nguoi, loai, cua, *, tao: bool = False, thu_muc_doi: Path | None
     _duoc_mo(nguoi, loai, cua, tao)
     if not noi.goc.is_dir():
         raise KhongCoKho(f"chưa có thư mục dữ liệu {noi.goc}")
+    goc_that = noi.goc_that()
+    if not noi.la_duong_that(duong):
+        raise KhongMo(f"{duong.name}: một thư mục trên đường tới tệp kho là lối nối hay lối tắt, kho không mở")
+    dau_goc = None if loai == "he_thong" else _dau_he_thong(noi)
     can_sach(noi, [p for p in (duong, *duong.parents) if p != noi.goc and p.is_relative_to(noi.goc)])
     moi = not duong.exists()
     if moi and not tao:
         raise KhongCoKho(f"chưa có kho {loai} của {cua}")
     if moi:
+        if dau_goc not in (None, _dau_moi(noi)):
+            raise KhoLa("gốc này có kho hệ thống khác dấu với kho sắp tạo: không tạo, không mở")
         _tao_tep(noi, duong)
     nd = None
     try:
@@ -118,7 +185,8 @@ def mo_kho(noi, nguoi, loai, cua, *, tao: bool = False, thu_muc_doi: Path | None
         nd.execute("PRAGMA foreign_keys=ON")
         nd.execute(f"PRAGMA busy_timeout={CHO_BAN_MS}")
         doi_khuon.doi_khuon(nd, duong, (thu_muc_doi or THU_MUC_DOI) / loai)
-        _so_nhan_mat(nd, loai, cua, moi)
+        che_do, goc_luc_tao = _so_nhan_mat(nd, loai, cua, moi, (_dau_moi(noi), goc_that))
+        _xet_che_do(noi, goc_that, loai, che_do, goc_luc_tao, dau_goc)
     except (sqlite3.Error, LoiKho) as e:
         if nd is not None:
             nd.close()
@@ -127,7 +195,7 @@ def mo_kho(noi, nguoi, loai, cua, *, tao: bool = False, thu_muc_doi: Path | None
         if isinstance(e, LoiKho):
             raise
         raise KhongMo(f"{duong.name}: không mở được ({e})") from e
-    return Kho(loai=loai, cua=cua, duong=duong, nguoi=nguoi, nd=nd)
+    return Kho(loai=loai, cua=cua, duong=duong, nguoi=nguoi, nd=nd, che_do=che_do)
 
 
 def mo_he_thong(noi, nguoi, *, tao: bool = False, thu_muc_doi: Path | None = None) -> Kho:
