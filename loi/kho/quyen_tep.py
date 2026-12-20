@@ -136,7 +136,7 @@ def soat_noi(noi, them=()) -> tuple[str, ...]:
     mỗi lời nói rõ tệp nào đang cho ai; rỗng là sạch. Đọc không được quyền cũng là một lời báo."""
     toi, loi, da_xet = tai_khoan_chay_loi(), [], set()
     for tep in (noi.goc, noi.khoa, noi.chia, noi.khoa_tai_may, *them):
-        if tep in da_xet or not tep.exists():
+        if tep is None or tep in da_xet or not tep.exists():
             continue
         da_xet.add(tep)
         try:

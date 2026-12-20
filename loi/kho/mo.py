@@ -1,4 +1,5 @@
-"""Hàm mở kho. Chỗ duy nhất của `loi\\kho\\` nối tới SQLite, và hàm nào cũng bắt buộc `NguCanhNguoi` (T1.16).
+"""Hàm mở kho. Chỗ duy nhất của `loi\\` nối tới SQLite, và hàm nào cũng bắt buộc `NguCanhNguoi` (T1.16), trừ đúng
+một ngoại lệ có tên ở tệp này: lối riêng `mo_he_thong_cho_so_nguoi` (xem cuối tệp).
 
 Bốn kho theo `BanGhi.KHO`: he_thong (`he_thong.sqlite`), bo_nao (`bo_nao\\<mã>\\so.sqlite`), rieng
 (`rieng\\<người>\\so.sqlite`), khoa (`khoa.sqlite`). Mỗi bộ não một tệp. Mỗi lần mở: xét người, xét quyền tệp
@@ -12,6 +13,9 @@ that) và `goc_luc_tao` (đường thật của gốc). Lúc mở, năm ô của
 dấu thu, đường thật bằng `goc_luc_tao`, gốc đúng tên: kho thử; dấu thu mà lệch đường hay lệch tên: `KhoLa`; dấu that
 ở gốc mang tên kho thử: `KhoLa`; dấu that ở mọi gốc khác: kho thật, đường nào cũng mở, `goc_luc_tao` không so. Mọi
 kho của một gốc phải cùng dấu với kho hệ thống của gốc đó; gốc chưa có kho hệ thống thì không so.
+
+Kho khoá chỉ mở khi nơi dữ liệu có thư mục chìa, là đường thật, nằm ngoài gốc dữ liệu (`NoiDuLieu.thu_muc_chia_that`).
+Bộ tệp đổi khuôn lấy từ hằng `THU_MUC_DOI`; không hàm mở nào nhận thư mục đổi khuôn từ bên gọi.
 """
 
 import os
@@ -22,7 +26,7 @@ from pathlib import Path
 from loi.hop_dong.chung import TuChoi, kiem
 from loi.hop_dong.m1_nguoi import NguCanhNguoi
 from loi.kho import doi_khuon
-from loi.kho.loi import KhoLa, KhongCoKho, KhongMo, LoiKho
+from loi.kho.loi import ChuaDonDuoc, KhoLa, KhongCoKho, KhongMo, LoiKho
 from loi.kho.noi import NoiDuLieu
 from loi.kho.quyen_tep import can_sach
 
@@ -38,9 +42,10 @@ class Kho:
     loai: str
     cua: str  # he_thong, khoa, mã bộ não, hoặc mã người
     duong: Path
-    nguoi: NguCanhNguoi
+    nguoi: NguCanhNguoi | None  # trống chỉ ở kho do lối riêng của Sổ người mở; hàm nào cần biết ai thì từ chối
     nd: sqlite3.Connection
-    che_do: str = "that"  # dấu của tệp kho, `mo_kho` đặt sau khi đã xét đủ bảng quyết định; chỉ `la_kho_thu` đọc
+    che_do: str = "that"  # dấu của tệp kho, lối mở đặt sau khi đã xét đủ bảng quyết định; chỉ `la_kho_thu` đọc
+    so_nguoi_mo: bool = False  # dấu "do Sổ người mở": chỉ `mo_he_thong_cho_so_nguoi` đặt
 
     def dong(self) -> None:
         self.nd.close()
@@ -156,16 +161,24 @@ def la_kho_thu(kho) -> bool:
     return kho.che_do == "thu"
 
 
-def mo_kho(noi, nguoi, loai, cua, *, tao: bool = False, thu_muc_doi: Path | None = None) -> Kho:
-    """Mở một kho. `thu_muc_doi` chỉ để bài kiểm đưa bộ tệp đổi khuôn riêng; bỏ trống là `loi\\kho\\doi\\`."""
+def mo_kho(noi, nguoi, loai, cua, *, tao: bool = False) -> Kho:
+    """Mở một kho cho người đang dùng."""
     nguoi = can_nguoi(nguoi)
     if type(noi) is not NoiDuLieu or loai not in LOAI_KHO or type(tao) is not bool:
         raise TuChoi("mở kho: nơi dữ liệu, loại kho hay cờ tạo không đúng")
     duong = _duong(noi, loai, cua)
     _duoc_mo(nguoi, loai, cua, tao)
+    return _mo_tep(noi, nguoi, loai, cua, duong, tao)
+
+
+def _mo_tep(noi: NoiDuLieu, nguoi: NguCanhNguoi | None, loai: str, cua: str, duong: Path, tao: bool) -> Kho:
+    """Phần chung của mọi lối mở, sau khi đã xét ai được mở: đường thật, quyền tệp, WAL, đổi khuôn, dòng nhận mặt,
+    bảng năm ô. `nguoi` trống chỉ khi lối riêng của Sổ người gọi; khi đó kho mang dấu do Sổ người mở."""
     if not noi.goc.is_dir():
         raise KhongCoKho(f"chưa có thư mục dữ liệu {noi.goc}")
     goc_that = noi.goc_that()
+    if loai == "khoa":
+        noi.thu_muc_chia_that()
     if not noi.la_duong_that(duong):
         raise KhongMo(f"{duong.name}: một thư mục trên đường tới tệp kho là lối nối hay lối tắt, kho không mở")
     dau_goc = None if loai == "he_thong" else _dau_he_thong(noi)
@@ -184,7 +197,7 @@ def mo_kho(noi, nguoi, loai, cua, *, tao: bool = False, thu_muc_doi: Path | None
             raise KhongMo(f"{duong.name}: không bật được chế độ WAL")
         nd.execute("PRAGMA foreign_keys=ON")
         nd.execute(f"PRAGMA busy_timeout={CHO_BAN_MS}")
-        doi_khuon.doi_khuon(nd, duong, (thu_muc_doi or THU_MUC_DOI) / loai)
+        doi_khuon.doi_khuon(nd, duong, THU_MUC_DOI / loai)
         che_do, goc_luc_tao = _so_nhan_mat(nd, loai, cua, moi, (_dau_moi(noi), goc_that))
         _xet_che_do(noi, goc_that, loai, che_do, goc_luc_tao, dau_goc)
     except (sqlite3.Error, LoiKho) as e:
@@ -195,19 +208,43 @@ def mo_kho(noi, nguoi, loai, cua, *, tao: bool = False, thu_muc_doi: Path | None
         if isinstance(e, LoiKho):
             raise
         raise KhongMo(f"{duong.name}: không mở được ({e})") from e
-    return Kho(loai=loai, cua=cua, duong=duong, nguoi=nguoi, nd=nd, che_do=che_do)
+    return Kho(loai=loai, cua=cua, duong=duong, nguoi=nguoi, nd=nd, che_do=che_do, so_nguoi_mo=nguoi is None)
 
 
-def mo_he_thong(noi, nguoi, *, tao: bool = False, thu_muc_doi: Path | None = None) -> Kho:
+def mo_he_thong(noi, nguoi, *, tao: bool = False) -> Kho:
     """Kho hệ thống: người, cấp, ứng dụng, cài đặt, chi phí."""
-    return mo_kho(noi, nguoi, "he_thong", "he_thong", tao=tao, thu_muc_doi=thu_muc_doi)
+    return mo_kho(noi, nguoi, "he_thong", "he_thong", tao=tao)
 
 
-def mo_so_bo_nao(noi, nguoi, bo_nao, *, tao: bool = False, thu_muc_doi: Path | None = None) -> Kho:
+def mo_so_bo_nao(noi, nguoi, bo_nao, *, tao: bool = False) -> Kho:
     """Sổ của một bộ não. Gọi bằng mã bộ não; mã lạ hay bộ não chưa có thì không mở, không rơi vào bộ não khác."""
-    return mo_kho(noi, nguoi, "bo_nao", bo_nao, tao=tao, thu_muc_doi=thu_muc_doi)
+    return mo_kho(noi, nguoi, "bo_nao", bo_nao, tao=tao)
 
 
-def mo_rieng(noi, nguoi, cua_ai, *, tao: bool = False, thu_muc_doi: Path | None = None) -> Kho:
+def mo_rieng(noi, nguoi, cua_ai, *, tao: bool = False) -> Kho:
     """Ngăn riêng của một người: trí nhớ riêng, việc của tôi."""
-    return mo_kho(noi, nguoi, "rieng", cua_ai, tao=tao, thu_muc_doi=thu_muc_doi)
+    return mo_kho(noi, nguoi, "rieng", cua_ai, tao=tao)
+
+
+def mo_he_thong_cho_so_nguoi(noi) -> Kho:
+    """Lối riêng của Sổ người, ngoại lệ có tên của T1.16. Sổ người phải mở kho hệ thống trước khi biết ai đang dùng.
+    Chỉ mở `he_thong.sqlite` đã có, không tạo kho; không nhận và không sinh ra ngữ cảnh người nào: kho trả về để trống
+    ô người và mang dấu do Sổ người mở. Qua đủ các bước xét của mọi lối mở (gốc là đường thật, quyền tệp, đổi khuôn,
+    dòng nhận mặt, bảng năm ô) và đặt ô chế độ. Chỉ `loi\\nguoi\\so.py` được gọi, có bài quét giữ."""
+    if type(noi) is not NoiDuLieu:
+        raise TuChoi("mở kho hệ thống cho Sổ người: nơi dữ liệu không đúng")
+    return _mo_tep(noi, None, "he_thong", "he_thong", noi.he_thong, False)
+
+
+def don_wal(kho) -> None:
+    """Dồn hết tệp WAL của một kho đang mở vào tệp kho rồi cắt tệp WAL về rỗng, để chữ vừa bỏ không nằm lại ở đó.
+    Sổ vết gọi sau khi bỏ chữ, ngoài giao dịch. Còn kết nối khác đang đọc hay ghi dở, hay chính kết nối này đang giữa
+    một giao dịch, thì ném `ChuaDonDuoc`: bên gọi biết là chữ cũ có thể còn, gọi lại sau."""
+    if type(kho) is not Kho:
+        raise TuChoi("dồn tệp WAL: chỉ dồn được một `Kho` do `mo.py` mở")
+    try:
+        ban = kho.nd.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+    except sqlite3.Error as e:
+        raise ChuaDonDuoc(f"{kho.duong.name}: chưa dồn được tệp WAL ({e})") from e
+    if ban:
+        raise ChuaDonDuoc(f"{kho.duong.name}: chưa dồn hết tệp WAL, còn kết nối khác đang đọc hay ghi dở")

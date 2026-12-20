@@ -1,9 +1,14 @@
-"""Nơi dữ liệu: mọi đường dẫn của kho tính từ một thư mục gốc do bên gọi đưa, theo mục 2 trang Nền kỹ thuật."""
+"""Nơi dữ liệu: mọi đường dẫn của kho tính từ một thư mục gốc do bên gọi đưa, theo mục 2 trang Nền kỹ thuật.
+
+Tệp chìa của kho khoá không nằm cạnh dữ liệu: nó ở một thư mục chìa riêng, cũng do bên gọi đưa, không trùng và không
+nằm trong gốc dữ liệu, để chép hay sao lưu cả thư mục dữ liệu không mang theo chìa. Thư mục chìa được để trống; khi
+trống thì kho khoá không mở. Lõi không tự tạo gốc dữ liệu, không tự tạo thư mục chìa."""
 
 from dataclasses import dataclass
 from pathlib import Path
 
 from loi.hop_dong.chung import TuChoi, ma_dung
+from loi.kho.loi import KhongCoThuMucChia
 
 # Tên thư mục gốc của kho thử (câu 237). Chỗ duy nhất của `loi\kho\` viết tên này. Tên chỉ là một nửa điều kiện:
 # nửa kia là dấu ghi trong tệp kho lúc tạo và đường thật của gốc, xem `mo.py`. Không cờ, tham số, biến môi trường
@@ -11,13 +16,26 @@ from loi.hop_dong.chung import TuChoi, ma_dung
 TEN_GOC_THU = "ZeroDuLieu-thu"
 
 
+def _long_nhau(a: Path, b: Path) -> bool:
+    """Hai đường trùng nhau, hay đường này nằm trong đường kia."""
+    return a == b or a.is_relative_to(b) or b.is_relative_to(a)
+
+
 @dataclass(frozen=True)
 class NoiDuLieu:
     goc: Path
+    thu_muc_chia: Path | None = None  # thư mục giữ tệp chìa của kho khoá, ngoài gốc; trống thì kho khoá không mở
 
     def __post_init__(self):
         if not isinstance(self.goc, Path) or not self.goc.is_absolute():
             raise TuChoi("nơi dữ liệu: gốc phải là đường dẫn đủ kiểu pathlib")
+        chia = self.thu_muc_chia
+        if chia is None:
+            return
+        if not isinstance(chia, Path) or not chia.is_absolute():
+            raise TuChoi("nơi dữ liệu: thư mục chìa phải là đường dẫn đủ kiểu pathlib")
+        if _long_nhau(chia, self.goc):
+            raise TuChoi("nơi dữ liệu: thư mục chìa không được trùng, không nằm trong và không bao gốc dữ liệu")
 
     def goc_that(self) -> str:
         """Đường thật của gốc, dạng chuỗi. Gốc phải là đường thật: gỡ hết lối nối và đoạn hai chấm rồi so với đường
@@ -28,6 +46,22 @@ class NoiDuLieu:
             raise TuChoi("nơi dữ liệu: gốc phải là đường thật, không qua lối nối, không có đoạn hai chấm, viết đúng "
                          "hoa thường như trên đĩa")
         return that
+
+    def thu_muc_chia_that(self) -> Path:
+        """Thư mục chìa, đã xét lúc mở kho khoá: phải được đưa, là đường thật (không qua lối nối, không có đoạn hai
+        chấm), đang có, và đường thật của nó không trùng, không nằm trong, không bao gốc dữ liệu."""
+        chia = self.thu_muc_chia
+        if chia is None:
+            raise KhongCoThuMucChia("nơi dữ liệu không có thư mục chìa: kho khoá không mở")
+        that = chia.resolve()
+        if str(that) != str(chia):
+            raise TuChoi("nơi dữ liệu: thư mục chìa phải là đường thật, không qua lối nối, không có đoạn hai chấm, "
+                         "viết đúng hoa thường như trên đĩa")
+        if _long_nhau(that, Path(self.goc_that())):
+            raise TuChoi("nơi dữ liệu: thư mục chìa không được trùng, không nằm trong và không bao gốc dữ liệu")
+        if not chia.is_dir():
+            raise KhongCoThuMucChia("chưa có thư mục chìa: kho khoá không mở; lõi không tự tạo thư mục chìa")
+        return chia
 
     def la_duong_that(self, duong: Path) -> bool:
         """Đúng khi không thư mục nào trên đường tới `duong`, và cả `duong`, là lối nối hay lối tắt."""
@@ -51,9 +85,14 @@ class NoiDuLieu:
         return self.goc / "khoa_tai_may"
 
     @property
-    def chia(self) -> Path:
-        """Tệp chìa của kho khoá, ở dạng đã gói. Tên tệp là chỗ lát 1.6 tự chọn, xem bàn giao."""
-        return self.goc / "chia_kho_khoa"
+    def chia(self) -> Path | None:
+        """Tệp chìa của kho khoá, ở dạng đã gói, trong thư mục chìa. Nơi dữ liệu không có thư mục chìa thì trống."""
+        return None if self.thu_muc_chia is None else self.thu_muc_chia / "chia_kho_khoa"
+
+    @property
+    def thung_rac(self) -> Path:
+        """Thư mục thùng rác của gốc: `thung_rac\\<bo_nao>\\<mã món>\\`. Chỉ tính đường, không tạo."""
+        return self.goc / "thung_rac"
 
     @property
     def cau_hinh(self) -> Path:

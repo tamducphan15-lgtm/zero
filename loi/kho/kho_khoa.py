@@ -1,8 +1,10 @@
 """Kho khoá `khoa.sqlite`: khoá API, token của kênh và ứng dụng, chỉ ở dạng đã mã hoá (30.20, C8.3).
 
 Thiếu thư viện mã hoá hay thiếu chìa thì TỪ CHỐI LƯU. Javis cũ cất dạng chữ thường khi thiếu chìa; ở đây không có
-đường đó. Mã hoá bằng AES-GCM của `cryptography`, chìa 32 byte lấy từ tệp chìa (`chia.py`). Bản mã hoá gắn với đúng
-dòng của nó (mã, kết nối, bộ não, chủ tài khoản): dời dòng sang bộ não khác thì không giải được.
+đường đó. Mã hoá bằng AES-GCM của `cryptography`, chìa 32 byte lấy từ tệp chìa (`chia.py`).
+Tệp chìa nằm ở thư mục chìa của nơi dữ liệu, ngoài gốc dữ liệu: chép cả gốc dữ liệu không mang theo chìa.
+Bản mã hoá gắn với đúng dòng của nó (mã, kết nối, bộ não, chủ tài khoản): dời dòng sang bộ não khác thì không giải
+được.
 Khoá của bộ não nào chỉ lượt của bộ não đó mở được; khoá chung của cả hệ thống (không có bộ não) chỉ anh cất.
 Không giải được thì ném `KhongGiaiDuoc` hay `ThieuChia`, không bao giờ trả rỗng; `soat` kê những khoá phải nhập lại.
 Giờ và mã của dòng do bên gọi đưa (`luc` từ đồng hồ của Sổ việc); tệp này không đọc giờ máy, không sinh mã.
@@ -16,8 +18,9 @@ import secrets
 from loi.hop_dong.chung import TuChoi, kiem
 from loi.hop_dong.m6_cong_cu import Khoa
 from loi.kho import chia
-from loi.kho.loi import KhongCoKho, KhongGiaiDuoc, KhongMaHoaDuoc, LoiKho
+from loi.kho.loi import KhongCoKho, KhongGiaiDuoc, KhongMaHoaDuoc, LoiKho, ThieuChia
 from loi.kho.mo import Kho, can_nguoi, mo_kho
+from loi.kho.noi import NoiDuLieu
 from loi.kho.quyen_tep import can_sach
 
 DAI_SO_NGAU_NHIEN = 12
@@ -40,7 +43,16 @@ class KhoKhoa:
     """Kho khoá đang mở, của đúng một người đang dùng."""
 
     def __init__(self, kho: Kho, noi):
+        if type(kho) is not Kho or kho.loai != "khoa":
+            raise TuChoi("kho khoá: chỉ dựng trên kho khoá do `mo.py` mở")
+        can_nguoi(kho.nguoi)  # kho để trống ô người (lối riêng của Sổ người) thì từ chối
         self._kho, self._noi = kho, noi
+
+    def _chia(self) -> bytes:
+        tep = self._noi.chia
+        if tep is None:
+            raise ThieuChia("nơi dữ liệu không có thư mục chìa: không lưu, không giải khoá nào")
+        return chia.doc_chia(tep)
 
     @property
     def nd(self):
@@ -62,7 +74,7 @@ class KhoKhoa:
             raise TuChoi("khoá chung của cả hệ thống: chỉ người có cấp chu cất")
         if bo_nao is not None and bo_nao != nguoi.bo_nao:
             raise TuChoi("khoá của một bộ não: chỉ cất từ lượt của chính bộ não đó")
-        may = _may_ma(chia.doc_chia(self._noi.chia))
+        may = _may_ma(self._chia())
         so = secrets.token_bytes(DAI_SO_NGAU_NHIEN)
         ban_ma = so + may.encrypt(so, gia_tri.encode("utf-8"), _gan_voi(ma, ket_noi, bo_nao, chu_tai_khoan))
         ban_ghi = kiem(Khoa(ma=ma, luc_tao=luc, ban=Khoa.BAN, ket_noi=ket_noi, bo_nao=bo_nao,
@@ -101,13 +113,13 @@ class KhoKhoa:
         dong = self.nd.execute(f"SELECT {_COT} FROM khoa WHERE ma = ?", (ma,)).fetchone()
         if dong is None or (dong[4] is not None and dong[4] != nguoi.bo_nao):
             raise TuChoi("khoá: không có khoá này cho bộ não đang dùng")
-        return self._giai(_may_ma(chia.doc_chia(self._noi.chia)), dong)
+        return self._giai(_may_ma(self._chia()), dong)
 
     def soat(self) -> tuple[str, ...]:
         """Mã của mọi khoá đang không giải được, để lúc khởi động báo to là phải nhập lại. Không trả giá trị nào."""
         cac_dong = self.nd.execute(f"SELECT {_COT} FROM khoa ORDER BY ma").fetchall()
         try:
-            may = _may_ma(chia.doc_chia(self._noi.chia))
+            may = _may_ma(self._chia())
         except LoiKho:
             return tuple(d[0] for d in cac_dong)
         hong = []
@@ -119,9 +131,10 @@ class KhoKhoa:
         return tuple(hong)
 
 
-def mo_kho_khoa(noi, nguoi, *, tao: bool = False, thu_muc_doi=None) -> KhoKhoa:
-    """Mở kho khoá. Như mọi kho: bắt buộc người đang dùng, xét quyền tệp mỗi lần mở, chưa có thì không tự tạo."""
-    return KhoKhoa(mo_kho(noi, nguoi, "khoa", "khoa", tao=tao, thu_muc_doi=thu_muc_doi), noi)
+def mo_kho_khoa(noi, nguoi, *, tao: bool = False) -> KhoKhoa:
+    """Mở kho khoá. Như mọi kho: bắt buộc người đang dùng, xét quyền tệp mỗi lần mở, chưa có thì không tự tạo.
+    Nơi dữ liệu không có thư mục chìa, hay thư mục chìa nằm trong gốc dữ liệu, thì kho khoá không mở (`mo_kho` xét)."""
+    return KhoKhoa(mo_kho(noi, nguoi, "khoa", "khoa", tao=tao), noi)
 
 
 def tao_chia(noi, nguoi) -> None:
@@ -129,6 +142,9 @@ def tao_chia(noi, nguoi) -> None:
     không lặng lẽ làm chìa mới (các khoá cũ sẽ không bao giờ giải được nữa: việc đó phải do anh quyết)."""
     if can_nguoi(nguoi).cap != "chu":
         raise TuChoi("tạo chìa: chỉ người có cấp chu")
+    if type(noi) is not NoiDuLieu:
+        raise TuChoi("tạo chìa: nơi dữ liệu không đúng")
+    noi.thu_muc_chia_that()
     if not noi.khoa.is_file():
         raise KhongCoKho("tạo chìa: chưa có kho khoá")
     can_sach(noi)

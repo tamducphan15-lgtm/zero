@@ -27,6 +27,14 @@ class DoiHong(KhongMo):
     """Đổi khuôn kho không chạy được: tệp đánh số sai, bước hỏng, hay kho mới hơn code."""
 
 
+class KhongCoThuMucChia(KhongMo):
+    """Nơi dữ liệu không được đưa thư mục chìa, hay thư mục đó chưa có: kho khoá không mở. Lõi không tự tạo."""
+
+
+class ChuaDonDuoc(LoiKho):
+    """Chưa dồn hết được tệp WAL của một kho đang mở: chữ cũ có thể còn trong tệp WAL. Không lặng lẽ coi như xong."""
+
+
 class ThieuChia(LoiKho):
     """Không có chìa, hay chìa không bóc ra được: không lưu, không giải."""
 

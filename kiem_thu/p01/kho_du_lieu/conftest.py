@@ -47,9 +47,10 @@ def anh(tao_nguoi):
 def noi(tmp_path):
     from loi.kho.noi import NoiDuLieu
 
-    goc = tmp_path / "du_lieu"
+    goc, chia = tmp_path / "du_lieu", tmp_path / "chia"
     goc.mkdir(mode=0o700)
-    return NoiDuLieu(goc)
+    chia.mkdir(mode=0o700)  # bản sửa 5: thư mục chìa do bên gọi đưa, ngoài gốc dữ liệu
+    return NoiDuLieu(goc, chia)
 
 
 @pytest.fixture
@@ -70,9 +71,10 @@ def noi_thu(tmp_path):
     """Một gốc dữ liệu mới tinh mang đúng tên kho thử."""
     from loi.kho.noi import NoiDuLieu
 
-    goc = tmp_path / "may" / TEN_THU
+    goc, chia = tmp_path / "may" / TEN_THU, tmp_path / "may" / "chia-thu"
     goc.mkdir(mode=0o700, parents=True)
-    return NoiDuLieu(goc)
+    chia.mkdir(mode=0o700)
+    return NoiDuLieu(goc, chia)
 
 
 @pytest.fixture

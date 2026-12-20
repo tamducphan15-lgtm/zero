@@ -63,7 +63,11 @@ def _cay(goc: Path) -> list[str]:
 
 def _noi(goc: Path):
     from loi.kho.noi import NoiDuLieu
-    return NoiDuLieu(goc)
+    # Bản sửa 5 (1.6c): kho khoá chỉ mở khi nơi dữ liệu có thư mục chìa, ngoài gốc. Mỗi gốc của bài một thư mục chìa,
+    # đặt cạnh đường thật của gốc.
+    chia = Path(str(goc.resolve()) + "-chia")
+    chia.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return NoiDuLieu(goc, chia)
 
 
 def _kho_that(tmp_path, ng, ten="du_lieu"):
@@ -311,11 +315,14 @@ def test_kho_khac_dau_voi_kho_he_thong_cua_goc_thi_khong_mo_goc_chua_co_kho_he_t
 @bai("T1.16", **NHAN)
 def test_khong_hang_co_tham_so_bien_moi_truong_nao_noi_mot_duong_la_kho_thu(noi, anh, monkeypatch):
     from loi.kho import kho_khoa, mo, noi as tep_noi
-    cho_phep = {"noi", "nguoi", "loai", "cua", "bo_nao", "cua_ai", "tao", "thu_muc_doi"}
+    cho_phep = {"noi", "nguoi", "loai", "cua", "bo_nao", "cua_ai", "tao"}  # bản sửa 5: hết `thu_muc_doi`
     for ham in (mo.mo_kho, mo.mo_he_thong, mo.mo_so_bo_nao, mo.mo_rieng, kho_khoa.mo_kho_khoa):
         assert set(inspect.signature(ham).parameters) <= cho_phep, ham.__name__
     assert list(inspect.signature(mo.la_kho_thu).parameters) == ["kho"]
-    assert [f for f in tep_noi.NoiDuLieu.__dataclass_fields__] == ["goc"], "nơi dữ liệu không mang cờ chế độ nào"
+    # bản sửa 5 (1.6c): thêm đúng một ô là thư mục chìa, một đường dẫn, không phải cờ chế độ
+    assert [f for f in tep_noi.NoiDuLieu.__dataclass_fields__] == ["goc", "thu_muc_chia"], \
+        "nơi dữ liệu không mang cờ chế độ nào"
+    assert list(inspect.signature(mo.mo_he_thong_cho_so_nguoi).parameters) == ["noi"]
     for t in sorted(KHO_CODE.rglob("*.py")):
         chu = t.read_text(encoding="utf-8")
         assert "environ" not in chu and "getenv" not in chu, t.name

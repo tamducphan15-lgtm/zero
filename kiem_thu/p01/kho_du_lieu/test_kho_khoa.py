@@ -14,6 +14,7 @@ import base64
 import shutil
 import sqlite3
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -200,8 +201,9 @@ def test_chep_khoa_sqlite_di_noi_khac_khong_co_chia_thi_khong_giai_duoc_khoa_nao
         _cat(kk, tao_ma, so=so)
     kk.nd.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     kk.dong()
-    cho_khac = NoiDuLieu(tmp_path / "cho_khac")
+    cho_khac = NoiDuLieu(tmp_path / "cho_khac", tmp_path / "chia_cho_khac")  # bản sửa 5: thư mục chìa riêng, rỗng
     cho_khac.goc.mkdir(mode=0o700)
+    cho_khac.thu_muc_chia.mkdir(mode=0o700)
     shutil.copy(noi.khoa, cho_khac.khoa)
     kk2 = kho_khoa.mo_kho_khoa(cho_khac, anh)
     for so in (1, 2, 3):
@@ -268,3 +270,105 @@ def test_khoa_cua_bo_nao_nao_chi_luot_cua_bo_nao_do_mo_duoc(noi, anh, tao_nguoi,
     assert BI_MAT not in str(e.value)
     assert o_2.soat() == (tao_ma("khoa", 1),)
     o_2.dong()
+
+
+# ---------- thư mục chìa nằm ngoài gốc dữ liệu (bản sửa 5; mục NÊN SỬA 11 của báo cáo kiểm an toàn) ----------
+
+
+@pytest.mark.parametrize("cho", ["trung", "trong", "trong_sau", "bao_goc", "tuong_doi", "chuoi", "hoa_khac"])
+@bai("T1.36", **NHAN)
+def test_thu_muc_chia_trung_hay_nam_trong_goc_du_lieu_thi_tu_choi(tmp_path, cho):
+    from loi.kho.noi import NoiDuLieu
+    goc = tmp_path / "du_lieu"
+    goc.mkdir(mode=0o700)
+    chia = {"trung": goc, "trong": goc / "chia", "trong_sau": goc / "bo_nao" / "chia", "bao_goc": tmp_path,
+            "tuong_doi": Path("chia"), "chuoi": str(tmp_path / "chia"),
+            "hoa_khac": Path(str(goc).upper()) / "chia"}[cho]
+    if cho == "hoa_khac" and sys.platform != "win32":
+        pytest.skip("chỉ Windows coi tên viết hoa khác là cùng một thư mục")
+    with pytest.raises(TuChoi):
+        NoiDuLieu(goc, chia)
+    assert NoiDuLieu(goc, tmp_path / "chia").chia == tmp_path / "chia" / "chia_kho_khoa"
+
+
+@bai("T1.36", **NHAN)
+def test_thu_muc_chia_qua_loi_noi_hay_doan_hai_cham_vao_goc_du_lieu_thi_kho_khoa_khong_mo(noi, anh, tmp_path, loi_noi):
+    from loi.kho import kho_khoa, mo
+    from loi.kho.noi import NoiDuLieu
+    kho_khoa.mo_kho_khoa(noi, anh, tao=True).dong()
+    trong = noi.goc / "an"
+    trong.mkdir(mode=0o700)
+    noi_tat = tmp_path / "chia_noi"
+    loi_noi(noi_tat, trong)  # tên ở ngoài gốc, ruột ở trong gốc
+    (tmp_path / "x").mkdir()
+    hai_cham = tmp_path / "x" / ".." / noi.goc.name / "an"
+    ngoai = tmp_path / "chia_ngoai"
+    ngoai.mkdir(mode=0o700)
+    noi_ngoai = tmp_path / "chia_noi_ngoai"
+    loi_noi(noi_ngoai, ngoai)  # lối nối trỏ ra ngoài gốc cũng không nhận: thư mục chìa phải là đường thật
+    for chia in (noi_tat, hai_cham, noi_ngoai):
+        gia = NoiDuLieu(noi.goc, chia)
+        for lan in (lambda: kho_khoa.mo_kho_khoa(gia, anh), lambda: mo.mo_kho(gia, anh, "khoa", "khoa"),
+                    lambda: kho_khoa.tao_chia(gia, anh)):
+            with pytest.raises(TuChoi):
+                lan()
+    assert list(trong.iterdir()) == [] and list(ngoai.iterdir()) == [], "không tệp chìa nào sinh ra"
+
+
+@bai("T1.36", **NHAN)
+def test_thu_muc_chia_de_trong_hay_chua_co_thi_kho_khoa_khong_mo_cac_kho_khac_van_mo(tmp_path, anh):
+    from loi.kho import kho_khoa, mo
+    from loi.kho.loi import KhongCoThuMucChia, KhongMo
+    from loi.kho.noi import NoiDuLieu
+    assert issubclass(KhongCoThuMucChia, KhongMo)
+    goc = tmp_path / "du_lieu"
+    goc.mkdir(mode=0o700)
+    trong = NoiDuLieu(goc)
+    assert trong.thu_muc_chia is None and trong.chia is None
+    chua_co = NoiDuLieu(goc, tmp_path / "chia_chua_co")
+    for n in (trong, chua_co):
+        for tao in (True, False):
+            with pytest.raises(KhongCoThuMucChia):
+                kho_khoa.mo_kho_khoa(n, anh, tao=tao)
+            with pytest.raises(KhongCoThuMucChia):
+                mo.mo_kho(n, anh, "khoa", "khoa", tao=tao)
+        with pytest.raises(KhongCoThuMucChia):
+            kho_khoa.tao_chia(n, anh)
+    assert list(goc.iterdir()) == [] and not (tmp_path / "chia_chua_co").exists(), "lõi không tự tạo thư mục chìa"
+    for n in (trong, chua_co):  # ba loại kho kia không cần chìa
+        mo.mo_he_thong(n, anh, tao=n is trong).dong()
+        mo.mo_so_bo_nao(n, anh, anh.bo_nao, tao=n is trong).dong()
+        mo.mo_rieng(n, anh, anh.nguoi, tao=n is trong).dong()
+
+
+@bai("T1.36", **NHAN)
+def test_tep_chia_o_thu_muc_chia_chep_ca_goc_du_lieu_khong_mang_theo_chia(noi, anh, tao_ma, tmp_path):
+    """Mục NÊN SỬA 11: tệp chìa từng nằm ngay dưới gốc dữ liệu, sao lưu cả thư mục dữ liệu là sao luôn chìa. Nay chép
+    nguyên gốc dữ liệu đi nơi khác thì không khoá nào giải được."""
+    from loi.kho import kho_khoa
+    from loi.kho.loi import ThieuChia
+    from loi.kho.noi import NoiDuLieu
+    kk = _kho_co_chia(noi, anh)
+    _cat(kk, tao_ma)
+    kk.nd.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    kk.dong()
+    assert noi.chia == noi.thu_muc_chia / "chia_kho_khoa" and noi.chia.is_file()
+    assert not noi.chia.is_relative_to(noi.goc) and [p.name for p in noi.thu_muc_chia.iterdir()] == ["chia_kho_khoa"]
+    da_goi = noi.chia.read_bytes()
+    for tep in sorted(noi.goc.rglob("*")):
+        assert "chia" not in tep.name, tep
+        if tep.is_file():
+            assert da_goi not in tep.read_bytes() and da_goi[-32:] not in tep.read_bytes(), tep.name
+    ban = tmp_path / "sao_luu" / "du_lieu"
+    shutil.copytree(noi.goc, ban)
+    chia_rong = tmp_path / "sao_luu_chia"
+    chia_rong.mkdir(mode=0o700)
+    kk2 = kho_khoa.mo_kho_khoa(NoiDuLieu(ban, chia_rong), anh)
+    with pytest.raises(ThieuChia) as e:
+        kk2.mo(tao_ma("khoa", 1))
+    assert BI_MAT not in str(e.value)
+    assert kk2.soat() == (tao_ma("khoa", 1),)
+    kk2.dong()
+    kk3 = kho_khoa.mo_kho_khoa(noi, anh)  # ở chỗ cũ, có chìa, vẫn mở được
+    assert kk3.mo(tao_ma("khoa", 1)) == BI_MAT
+    kk3.dong()
