@@ -314,7 +314,7 @@ def test_thu_muc_chia_qua_loi_noi_hay_doan_hai_cham_vao_goc_du_lieu_thi_kho_khoa
     loi_noi(noi_ngoai, ngoai)  # lối nối trỏ ra ngoài gốc cũng không nhận: thư mục chìa phải là đường thật
     for chia in (noi_tat, hai_cham, noi_ngoai):
         gia = NoiDuLieu(noi.goc, chia)
-        for lan in (lambda: kho_khoa.mo_kho_khoa(gia, anh), lambda: mo.mo_kho(gia, anh, "khoa", "khoa"),
+        for lan in (lambda: kho_khoa.mo_kho_khoa(gia, anh), lambda: mo._mo_khoa(gia, anh),
                     lambda: kho_khoa.tao_chia(gia, anh)):
             with pytest.raises(TuChoi):
                 lan()
@@ -337,7 +337,7 @@ def test_thu_muc_chia_de_trong_hay_chua_co_thi_kho_khoa_khong_mo_cac_kho_khac_va
             with pytest.raises(KhongCoThuMucChia):
                 kho_khoa.mo_kho_khoa(n, anh, tao=tao)
             with pytest.raises(KhongCoThuMucChia):
-                mo.mo_kho(n, anh, "khoa", "khoa", tao=tao)
+                mo._mo_khoa(n, anh, tao=tao)
         with pytest.raises(KhongCoThuMucChia):
             kho_khoa.tao_chia(n, anh)
     assert list(goc.iterdir()) == [] and not (tmp_path / "chia_chua_co").exists(), "lõi không tự tạo thư mục chìa"
@@ -446,7 +446,7 @@ def test_l4_ngu_canh_khach_khong_doc_khoa_chung_khong_doc_khong_ghi_de_token_cua
     with pytest.raises(TuChoi):  # cấp khach không mở kho khoá, kể cả để tạo
         kho_khoa.mo_kho_khoa(noi, khach, tao=True)
     try:  # cầm được kho trần của `mo.py` thì cũng không dựng được kho khoá trên đó
-        tran = mo.mo_kho(noi, khach, "khoa", "khoa")
+        tran = mo._mo_khoa(noi, khach)
     except TuChoi:
         tran = None
     if tran is not None:

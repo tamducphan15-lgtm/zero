@@ -40,7 +40,7 @@ def _mo(loai, noi, ng, **k):
         return mo.mo_so_bo_nao(noi, ng, ng.bo_nao, **k)
     if loai == "rieng":
         return mo.mo_rieng(noi, ng, ng.nguoi, **k)
-    return mo.mo_kho(noi, ng, "khoa", "khoa", **k)  # đúng lời gọi của `mo_kho_khoa`, lấy thẳng `Kho`
+    return mo._mo_khoa(noi, ng, **k)  # đúng lời gọi của `mo_kho_khoa`, lấy thẳng `Kho` (lối gạch dưới, 1.6g)
 
 
 def _gon(sql: str) -> str:

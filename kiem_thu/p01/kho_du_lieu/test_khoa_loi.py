@@ -343,25 +343,25 @@ def test_loi_mo_rieng_cho_khoa_cua_loi_khong_nhan_nguoi_va_qua_du_cac_buoc_xet(n
     from loi.kho import kho_khoa, mo
     from loi.kho.loi import KhoLa, KhongCoKho, KhongCoThuMucChia, QuyenTepLa
     from loi.kho.noi import NoiDuLieu
-    ts = inspect.signature(mo.mo_khoa_cho_loi).parameters
+    ts = inspect.signature(mo._mo_khoa_cho_loi).parameters
     assert list(ts) == ["noi", "tao"] and ts["tao"].kind is inspect.Parameter.KEYWORD_ONLY and ts["tao"].default is False
     for sai in (None, anh, str(noi.goc)):
         with pytest.raises(TuChoi):
-            mo.mo_khoa_cho_loi(sai)
+            mo._mo_khoa_cho_loi(sai)
     with pytest.raises(TuChoi):
-        mo.mo_khoa_cho_loi(noi, tao=1)
+        mo._mo_khoa_cho_loi(noi, tao=1)
     with pytest.raises(KhongCoKho):
-        mo.mo_khoa_cho_loi(noi)
+        mo._mo_khoa_cho_loi(noi)
     assert list(noi.goc.iterdir()) == []
     with pytest.raises(KhongCoThuMucChia):
-        mo.mo_khoa_cho_loi(NoiDuLieu(noi.goc), tao=True)
+        mo._mo_khoa_cho_loi(NoiDuLieu(noi.goc), tao=True)
     # gốc là lối nối: không mở, không tạo
     cong = tmp_path / "cong"
     loi_noi(cong, noi.goc)
     with pytest.raises(TuChoi):
-        mo.mo_khoa_cho_loi(NoiDuLieu(cong, noi.thu_muc_chia), tao=True)
+        mo._mo_khoa_cho_loi(NoiDuLieu(cong, noi.thu_muc_chia), tao=True)
     assert list(noi.goc.iterdir()) == []
-    k = mo.mo_khoa_cho_loi(noi, tao=True)
+    k = mo._mo_khoa_cho_loi(noi, tao=True)
     try:
         assert (k.loai, k.cua, k.duong, k.ma_nguoi, k.cap, k.so_nguoi_mo) == ("khoa", "khoa", noi.khoa, None, None, False)
         assert mo.la_kho_da_mo(k) and mo.la_kho_thu(k) is False and mo._nguoi_mo_kho(k) is None
@@ -374,11 +374,11 @@ def test_loi_mo_rieng_cho_khoa_cua_loi_khong_nhan_nguoi_va_qua_du_cac_buoc_xet(n
     # bảng năm ô: tệp kho khoá mang dấu thật chép vào gốc mang tên kho thử thì không mở
     shutil.copyfile(noi.khoa, noi_thu.khoa)
     with pytest.raises(KhoLa):
-        mo.mo_khoa_cho_loi(noi_thu)
+        mo._mo_khoa_cho_loi(noi_thu)
     # quyền tệp
     mo_rong(noi.khoa)
     with pytest.raises(QuyenTepLa):
-        mo.mo_khoa_cho_loi(noi)
+        mo._mo_khoa_cho_loi(noi)
 
 
 @pytest.mark.parametrize("ca", ["co_kho_he_thong", "co_tep_chia"])
@@ -393,7 +393,7 @@ def test_loi_mo_rieng_chi_tao_tep_khi_chua_co_kho_he_thong_chua_co_tep_chia(noi,
         noi.chia.write_bytes(b"tep chia bia")
     truoc = sorted(p.name for p in noi.goc.iterdir())
     with pytest.raises(TuChoi):
-        mo.mo_khoa_cho_loi(noi, tao=True)
+        mo._mo_khoa_cho_loi(noi, tao=True)
     assert sorted(p.name for p in noi.goc.iterdir()) == truoc and not noi.khoa.exists()
 
 
@@ -460,7 +460,8 @@ def test_quet_moi_thu_muc_san_pham_khong_tep_nao_goi_loi_rieng_duong_tao_lan_dau
     tep = {t.relative_to(KHO_GOC).as_posix(): t.read_text(encoding="utf-8") for goc in san_pham
            for t in sorted(goc.rglob("*.py"))}
     assert "loi/kho/khoa_loi.py" in tep and len(tep) > 30
-    duoc = {"mo_khoa_cho_loi": ("loi/kho/mo.py", "loi/kho/khoa_loi.py"),
+    duoc = {"_mo_khoa_cho_loi": ("loi/kho/mo.py", "loi/kho/khoa_loi.py"),
+            "_mo_khoa": ("loi/kho/mo.py", "loi/kho/kho_khoa.py"),
             "khoa_loi": ("loi/kho/khoa_loi.py", "loi/may_chu/"),
             "cai_dat_khoa_loi_lan_dau": ("loi/kho/khoa_loi.py", "loi/may_chu/"),
             "khoa_con_cua_loi": ("loi/kho/khoa_loi.py", "loi/may_chu/"),
@@ -475,7 +476,10 @@ def test_quet_moi_thu_muc_san_pham_khong_tep_nao_goi_loi_rieng_duong_tao_lan_dau
         sai += [(duong, "chuỗi " + ten) for ten, cho in duoc.items() if not duong.startswith(cho)
                 and any(ten in c for c in chuoi)]
     assert sai == []
-    assert "mo_khoa_cho_loi" in _ten_dung(ast.parse(tep["loi/kho/khoa_loi.py"]))
+    assert "_mo_khoa_cho_loi" in _ten_dung(ast.parse(tep["loi/kho/khoa_loi.py"]))
+    assert "_mo_khoa" in _ten_dung(ast.parse(tep["loi/kho/kho_khoa.py"]))
+    assert not any("mo_khoa_cho_loi" in d - {"_mo_khoa_cho_loi"} for d in map(_ten_dung, map(ast.parse, tep.values()))), \
+        "tên công khai cũ không còn ở tệp sản phẩm nào"
     assert {"khoa_loi", "khoa_con_cua_loi"} <= _ten_dung(ast.parse("from loi.kho import khoa_loi\n"
                                                                     "k = khoa_loi.khoa_con_cua_loi(noi, v)"))
     assert not any(d.startswith("loi/may_chu/") for d in tep), "hôm nay chưa có lối khởi động: chưa tệp nào gọi"

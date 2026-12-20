@@ -70,7 +70,10 @@ def test_ham_mo_nao_cung_bat_buoc_tham_so_nguoi_khong_co_mac_dinh():
     # lối riêng của khoá của lõi, không nhận người, cờ tạo chỉ theo tên và mặc định là không.
     cong_khai = {f"{m.__name__.rsplit('.', 1)[-1]}.{ten}": ham for m in (mo, kho_khoa) for ten, ham in vars(m).items()
                  if ten.startswith("mo_") and inspect.isfunction(ham) and ham.__module__ == m.__name__}
-    assert "mo.mo_he_thong_cho_so_nguoi" in cong_khai and "mo.mo_khoa_cho_loi" in cong_khai
+    # Phiên nối 1.6g (lượt kiểm an toàn thứ năm, L1, L2): lối riêng của khoá của lõi thành tên gạch dưới, nên trong
+    # các tên CÔNG KHAI chỉ còn đúng một lối không người; lối gạch dưới vẫn giữ đúng chữ ký cũ.
+    assert "mo.mo_he_thong_cho_so_nguoi" in cong_khai and "mo.mo_khoa_cho_loi" not in cong_khai
+    cong_khai["mo.mo_khoa_cho_loi"] = mo._mo_khoa_cho_loi
     khong_nguoi = [ten for ten, ham in cong_khai.items() if "nguoi" not in inspect.signature(ham).parameters]
     assert sorted(khong_nguoi) == ["mo.mo_he_thong_cho_so_nguoi", "mo.mo_khoa_cho_loi"], "đúng hai lối riêng có tên"
     for ten, ham in cong_khai.items():
@@ -191,10 +194,12 @@ def test_l4_kho_he_thong_ham_mo_cong_khai_chi_nhan_cap_chu_khach_khong_mo_kho_kh
                 goi(**kw)
     mo.mo_he_thong(noi, tao_nguoi("chu", bo_nao=2)).dong()  # cấp chu, đang ở bộ não nào cũng mở được
     if cap == "khach":  # đề nghị của phiên 1.6d: cấp khach không cầm được cả kho khoá trần
-        mo.mo_kho(noi, anh, "khoa", "khoa", tao=True).dong()
+        mo._mo_khoa(noi, anh, tao=True).dong()
         for kw in ({}, dict(tao=True)):
             with pytest.raises(TuChoi):
                 mo.mo_kho(noi, ke, "khoa", "khoa", **kw)
+            with pytest.raises(TuChoi):
+                mo._mo_khoa(noi, ke, **kw)
 
 
 @bai("T1.16", **NHAN)

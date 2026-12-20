@@ -18,7 +18,7 @@ khởi động và bước cài đặt tại máy dưới `loi\\may_chu\\` (lát
 - `khoa_con_cua_loi`: một khoá con theo tên việc trong danh sách đóng `VIEC`.
 - `soat_kho_khoa_luc_khoi_dong`: mã của các khoá không giải được trong cả kho, kể cả dòng loi; không giá trị nào.
 
-Tệp này không tự nối SQLite: nó mở `khoa.sqlite` bằng lối riêng `mo_khoa_cho_loi` của `mo.py`, qua đủ các bước xét
+Tệp này không tự nối SQLite: nó mở `khoa.sqlite` bằng lối riêng `_mo_khoa_cho_loi` của `mo.py`, qua đủ các bước xét
 của mọi lối mở, đóng kho trước khi trả, và không trả kho hay kết nối ra ngoài. Giờ và mã của dòng do bên gọi đưa.
 Chìa đọc qua `chia.doc_chia` kèm dấu của gốc đang mở; tệp này không biết chìa được gói bằng cách nào.
 """
@@ -34,7 +34,7 @@ from loi.hop_dong.m6_cong_cu import Khoa
 from loi.kho import chia, kho_khoa
 from loi.kho.kho_khoa import _COT, DAI_SO_NGAU_NHIEN, KET_NOI_LOI, _gan_voi, _giai_dong
 from loi.kho.loi import KhongGiaiDuoc, LoiKho
-from loi.kho.mo import mo_khoa_cho_loi
+from loi.kho.mo import _mo_khoa_cho_loi
 from loi.kho.noi import NoiDuLieu
 
 DAI_BI_MAT = 32
@@ -87,7 +87,7 @@ def khoa_con_cua_loi(noi, viec) -> bytes:
     _can_noi(noi)
     if type(viec) is not str or viec not in _NHAN:
         raise TuChoi("khoá của lõi: chỉ trả khoá con của một việc trong danh sách đóng")
-    kho = mo_khoa_cho_loi(noi)
+    kho = _mo_khoa_cho_loi(noi)
     try:
         dong = _dong_loi(kho)  # xét dòng trước khi đọc chìa
         goc = _bi_mat_goc(kho_khoa._may_ma(_chia_cua(noi, kho)), dong)
@@ -101,7 +101,7 @@ def soat_kho_khoa_luc_khoi_dong(noi) -> tuple[str, ...]:
     lúc khởi động báo to là phải nhập lại (30.20). Mất chìa hay lệch chìa thì kê mọi mã. Không trả giá trị nào.
     Hàm `soat` công khai của kho khoá vẫn chỉ kê khoá người gọi mở được."""
     _can_noi(noi)
-    kho = mo_khoa_cho_loi(noi)
+    kho = _mo_khoa_cho_loi(noi)
     try:
         cac = kho.nd.execute(f"SELECT {_COT} FROM khoa ORDER BY ma").fetchall()
         try:
@@ -131,7 +131,7 @@ def cai_dat_khoa_loi_lan_dau(noi, *, ma, luc) -> None:
     Hỏng giữa chừng (chưa có cách giữ chìa, thiếu thư viện mã hoá, mã sai khuôn) thì không để lại dòng nào và bỏ
     đúng tệp chìa mà lần gọi này vừa tạo; một kho khoá trống có thể còn lại, lần chạy sau dùng tiếp."""
     _can_noi(noi)
-    kho = mo_khoa_cho_loi(noi, tao=True)
+    kho = _mo_khoa_cho_loi(noi, tao=True)
     da_tao_chia = False
     try:
         kho.nd.execute("BEGIN IMMEDIATE")

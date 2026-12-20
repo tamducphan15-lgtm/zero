@@ -1,6 +1,12 @@
 """Hàm mở kho. Chỗ duy nhất của `loi\\` nối tới SQLite, và hàm nào cũng bắt buộc `NguCanhNguoi` (T1.16), trừ đúng
-hai ngoại lệ có tên ở tệp này: lối riêng `mo_he_thong_cho_so_nguoi` của Sổ người và lối riêng `mo_khoa_cho_loi` của
+hai ngoại lệ có tên ở tệp này: lối riêng `mo_he_thong_cho_so_nguoi` của Sổ người và lối riêng `_mo_khoa_cho_loi` của
 khoá của lõi (xem cuối tệp). Hai lối đó không nhận và không sinh ngữ cảnh người nào; mỗi lối có bài quét giữ chỗ gọi.
+
+Kho khoá KHÔNG mở bằng hàm công khai nào của tệp này (lượt kiểm an toàn thứ năm, điểm L1; phiên nối 1.6g): `mo_kho`
+từ chối loại `khoa` với mọi ngữ cảnh, kể cả cấp chu, vì `Kho` trả về mang kết nối thô của tệp. Kho khoá chỉ mở bằng
+hai lối gạch dưới: `_mo_khoa` (có người; CHỈ `kho_khoa.py` gọi, rồi bọc trong `KhoKhoa` xét từng dòng) và
+`_mo_khoa_cho_loi` (không người; CHỈ `khoa_loi.py` gọi). Không tên công khai nào của `loi\\kho\\` trả ra `Kho` loại
+khoa hay kết nối của nó; có bài quét chạy thật giữ.
 
 Bốn kho theo `BanGhi.KHO`: he_thong (`he_thong.sqlite`), bo_nao (`bo_nao\\<mã>\\so.sqlite`), rieng
 (`rieng\\<người>\\so.sqlite`), khoa (`khoa.sqlite`). Mỗi bộ não một tệp. Mỗi lần mở: xét người, xét quyền tệp
@@ -109,8 +115,6 @@ def noi_tho(duong: Path, cho_ms: int = CHO_BAN_MS) -> sqlite3.Connection:
 def _duong(noi: NoiDuLieu, loai: str, cua) -> Path:
     if loai == "he_thong" and cua == "he_thong":
         return noi.he_thong
-    if loai == "khoa" and cua == "khoa":
-        return noi.khoa
     if loai == "bo_nao":
         return noi.so_bo_nao(cua)
     if loai == "rieng":
@@ -211,10 +215,13 @@ def la_kho_thu(kho) -> bool:
 
 
 def mo_kho(noi, nguoi: NguCanhNguoi, loai, cua, *, tao: bool = False) -> Kho:
-    """Mở một kho cho người đang dùng."""
+    """Mở một kho cho người đang dùng. Loại `khoa` bị từ chối với MỌI người: kho khoá không phát kết nối thô qua
+    tên công khai nào, ai cần khoá thì đi qua `kho_khoa.mo_kho_khoa`."""
     nguoi = can_nguoi(nguoi, noi.goc_that() if type(noi) is NoiDuLieu else None)
     if type(noi) is not NoiDuLieu or loai not in LOAI_KHO or type(tao) is not bool:
         raise TuChoi("mở kho: nơi dữ liệu, loại kho hay cờ tạo không đúng")
+    if loai == "khoa":
+        raise TuChoi("kho khoá: không mở bằng hàm mở công khai, với bất kỳ ai; khoá lấy qua hàm của kho khoá")
     duong = _duong(noi, loai, cua)
     _duoc_mo(nguoi, loai, cua, tao)
     return _mo_tep(noi, nguoi, loai, cua, duong, tao)
@@ -269,6 +276,17 @@ def _mo_tep(noi: NoiDuLieu, nguoi: NguCanhNguoi | None, loai: str, cua: str, duo
     return kho
 
 
+def _mo_khoa(noi, nguoi: NguCanhNguoi, *, tao: bool = False) -> Kho:
+    """Lối mở kho khoá có người, tên gạch dưới: CHỈ `loi\\kho\\kho_khoa.py` gọi (`mo_kho_khoa`, `tao_chia`), có bài
+    quét giữ. Luật như trước: phải có người có dấu của đúng gốc, cấp khach không mở, chỉ cấp chu tạo. `Kho` trả về
+    mang kết nối thô của `khoa.sqlite`, nên bên gọi không được đưa nó ra ngoài tầng kho."""
+    nguoi = can_nguoi(nguoi, noi.goc_that() if type(noi) is NoiDuLieu else None)
+    if type(noi) is not NoiDuLieu or type(tao) is not bool:
+        raise TuChoi("mở kho khoá: nơi dữ liệu hay cờ tạo không đúng")
+    _duoc_mo(nguoi, "khoa", "khoa", tao)
+    return _mo_tep(noi, nguoi, "khoa", "khoa", noi.khoa, tao)
+
+
 def mo_he_thong(noi, nguoi: NguCanhNguoi, *, tao: bool = False) -> Kho:
     """Kho hệ thống: người, cấp, ứng dụng, cài đặt, chi phí."""
     return mo_kho(noi, nguoi, "he_thong", "he_thong", tao=tao)
@@ -312,13 +330,14 @@ def mo_he_thong_cho_so_nguoi(noi) -> Kho:
     return kho
 
 
-def mo_khoa_cho_loi(noi, *, tao: bool = False) -> Kho:
+def _mo_khoa_cho_loi(noi, *, tao: bool = False) -> Kho:
     """Lối riêng của khoá của lõi, ngoại lệ có tên thứ hai của T1.16 (bản sửa thiết kế số 6). Máy chủ cần khoá băm
     định danh trước khi nhận diện được ai, và lúc cài đặt chưa có người nào, nên `khoa_loi.py` phải mở `khoa.sqlite`
     mà không có người. Không nhận và không sinh ra ngữ cảnh người nào: kho trả về để trống ô người, KHÔNG mang dấu do
     Sổ người mở, nên kho khoá công khai (`KhoKhoa`), thùng rác, Sổ người đều từ chối dựng trên nó. Qua đủ các bước xét
     của mọi lối mở: gốc là đường thật và không bắt đầu bằng hai gạch chéo, thư mục chìa, quyền tệp, đổi khuôn, dòng
     nhận mặt, bảng năm ô. CHỈ `loi\\kho\\khoa_loi.py` được gọi, có bài quét giữ; nó không trả kho hay kết nối ra ngoài.
+    Tên gạch dưới từ phiên nối 1.6g (điểm L1, L2 của lượt kiểm an toàn thứ năm): `Kho` trả về mang kết nối thô.
     Cờ `tao` là lối tạo hẹp duy nhất của tầng kho không đòi người: chỉ nhận khi gốc chưa có kho hệ thống (chưa có
     Chủ) và chưa có tệp chìa, xét ngay ở đây; đã có một trong hai thì từ chối, không tạo, không mở. Kho khoá đã có
     thì cờ này không ghi đè gì. Việc kho chưa có dòng nào là phần `khoa_loi.py` xét trong giao dịch ghi."""

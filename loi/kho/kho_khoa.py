@@ -27,7 +27,7 @@ from loi.hop_dong.chung import TuChoi, kiem
 from loi.hop_dong.m6_cong_cu import Khoa
 from loi.kho import chia
 from loi.kho.loi import KhongCoKho, KhongGiaiDuoc, KhongMaHoaDuoc, LoiKho, ThieuChia
-from loi.kho.mo import Kho, can_nguoi, la_kho_da_mo, mo_kho, _nguoi_mo_kho
+from loi.kho.mo import Kho, _mo_khoa, _nguoi_mo_kho, can_nguoi, la_kho_da_mo
 from loi.kho.noi import NoiDuLieu
 from loi.kho.quyen_tep import can_sach
 
@@ -196,10 +196,10 @@ def _goc_cua(noi) -> str | None:
 def mo_kho_khoa(noi, nguoi, *, tao: bool = False) -> KhoKhoa:
     """Mở kho khoá. Như mọi kho: bắt buộc người đang dùng, xét quyền tệp mỗi lần mở, chưa có thì không tự tạo.
     Cấp khach không mở kho khoá: từ chối trước khi đụng tới tệp nào.
-    Nơi dữ liệu không có thư mục chìa, hay thư mục chìa nằm trong gốc dữ liệu, thì kho khoá không mở (`mo_kho` xét)."""
+    Nơi dữ liệu không có thư mục chìa, hay thư mục chìa nằm trong gốc dữ liệu, thì kho khoá không mở (`mo.py` xét)."""
     if can_nguoi(nguoi, _goc_cua(noi)).cap == "khach":
         raise TuChoi("kho khoá: cấp khach không mở kho khoá, không mở và không cất khoá nào")
-    kho = mo_kho(noi, nguoi, "khoa", "khoa", tao=tao)
+    kho = _mo_khoa(noi, nguoi, tao=tao)
     try:
         return KhoKhoa(kho, noi)
     except BaseException:
@@ -220,7 +220,7 @@ def tao_chia(noi, nguoi) -> None:
     can_sach(noi)
     if noi.chia.exists():
         raise TuChoi("tạo chìa: đã có tệp chìa, không ghi đè")
-    kho = mo_kho(noi, nguoi, "khoa", "khoa")
+    kho = _mo_khoa(noi, nguoi)
     try:
         if kho.nd.execute("SELECT count(*) FROM khoa").fetchone()[0]:
             raise TuChoi("tạo chìa: kho đã có khoá mà không có chìa; không tự làm chìa mới")
