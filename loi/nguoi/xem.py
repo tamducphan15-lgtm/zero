@@ -24,7 +24,7 @@ Hàm này trả lời "ai được nhìn thứ của ai", không quyết hành �
 from dataclasses import dataclass
 
 from loi.hop_dong.chung import Ai, TuChoi, ma_dung
-from loi.hop_dong.m1_nguoi import NguCanhNguoi, Nguoi
+from loi.hop_dong.m1_nguoi import NguCanhNguoi, Nguoi, kiem_dau
 from loi.hop_dong.m8_vet import DongVetMoi
 from loi.nguoi.so import SoNguoiThat
 from loi.vet.so import SoVetThat
@@ -74,6 +74,7 @@ class QuyenXem:
         đây."""
         if type(nguoi) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi(f"{viec}: phải đưa ra NguCanhNguoi của người đang dùng và giờ")
+        kiem_dau(nguoi)  # dấu niêm trước khi đọc ô nào của ngữ cảnh
         if nguoi.cap == "khach":
             raise KhongDuocXem("khách không mở xem được nội dung trong Zero")
         return self._so._tra_lai(nguoi, viec, luc)
@@ -84,7 +85,7 @@ class QuyenXem:
                                     (nguoi, ket_noi)).fetchone()
         return hang is not None and hang[0] == 1
 
-    def dat_cho_chu_xem(self, nguoi, ket_noi, bat, luc) -> None:
+    def dat_cho_chu_xem(self, nguoi: NguCanhNguoi, ket_noi, bat, luc) -> None:
         """Bật hay tắt cho chủ hệ thống xem một kết nối cá nhân. Chỉ đặt được cho kết nối của chính người gọi."""
         if type(bat) is not bool or type(ket_noi) is not str or not ket_noi.strip():
             raise TuChoi("cho chủ xem: chỉ người trong Zero đặt cho kết nối của chính mình, bật hoặc tắt")
@@ -123,10 +124,11 @@ class QuyenXem:
             return "chat của người khác: chỉ Quản lý của bộ não đó và chủ hệ thống xem lại được"
         return "thứ của người khác trong bộ não: theo bảng quyền của Cửa quyền, lát này chưa mở cho cấp này"
 
-    def mo_xem(self, nguoi, thu, luc) -> None:
+    def mo_xem(self, nguoi: NguCanhNguoi, thu, luc) -> None:
         """Cho mở xem thì trả về sau khi đã ghi vết; không cho thì `KhongDuocXem`. Bên gọi chỉ đọc sau khi hàm này về."""
         if type(nguoi) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi("quyền xem: phải đưa ra NguCanhNguoi của người đang dùng và giờ")
+        kiem_dau(nguoi)
         if (type(thu) is not ThuXem or thu.loai not in LOAI_THU or not ma_dung(thu.bo_nao, "bo_nao")
                 or not ma_dung(thu.cua_ai, "nguoi") or type(thu.ca_nhan) is not bool
                 or type(thu.duoc_moi) is not tuple or not (thu.ket_noi is None or type(thu.ket_noi) is str)):

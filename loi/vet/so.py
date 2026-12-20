@@ -52,7 +52,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 
 from loi.hop_dong.chung import NGAY, Ai, Tien, TuChoi, kiem, ma_dung, nhan, van_tay_cua, xuat
-from loi.hop_dong.m1_nguoi import NguCanhNguoi
+from loi.hop_dong.m1_nguoi import NguCanhNguoi, kiem_dau
 from loi.hop_dong.m2_quyen import QuyetDinh, YDinh
 from loi.hop_dong.m8_vet import DongVetMoi, TinBao, Vet, van_tay_vet
 from loi.kho.loi import ChuaDonDuoc, LoiKho
@@ -259,7 +259,7 @@ class SoVetThat:
         Thành viên, Chỉ hỏi, khách, người bộ não khác đều bị từ chối."""
         if type(nguoi) is not NguCanhNguoi:
             raise TuChoi(f"{lam_gi}: phải đưa ra NguCanhNguoi của người đang dùng")
-        nguoi = kiem(nguoi)
+        nguoi = kiem(kiem_dau(nguoi))  # dấu niêm trước: ô cap của ngữ cảnh không dấu thì không tin
         if nguoi.cap != "chu":
             raise TuChoi(f"{lam_gi}: chỉ người có cấp chu làm được")
         return nguoi
@@ -309,7 +309,7 @@ class SoVetThat:
             self._don_byte()
         return vet
 
-    def vi_sao(self, nguoi, viec):
+    def vi_sao(self, nguoi: NguCanhNguoi, viec):
         nguoi = self._chu(nguoi, "vi_sao")
         if not ma_dung(viec, "viec"):
             raise TuChoi("vi_sao: phải gọi bằng mã việc")
@@ -379,7 +379,7 @@ class SoVetThat:
         except sqlite3.Error as e:
             return KetQuaKiem(lanh=False, so_dong=0, ly_do=f"không đọc được sổ hay mốc cuối ({e})")
 
-    def xoa_chu(self, nguoi, ma_vet, luc, ly_do, *, khach=None, viec=()):
+    def xoa_chu(self, nguoi: NguCanhNguoi, ma_vet, luc, ly_do, *, khach=None, viec=()):
         """Xoá chữ của một dòng (`ma_vet` là một mã, trả dòng đó) hay nhiều dòng (một bộ mã, trả một bộ dòng) theo
         yêu cầu. Chỉ ngữ cảnh cấp chu gọi được. Sổ vết tự dựng dòng vết loại xoa của lần này, mang đúng người đang
         gọi, lý do và số dòng bị bỏ chữ; ghi nó trước rồi mới làm trống chữ, trong cùng một giao dịch.
@@ -440,8 +440,9 @@ class SoVetThat:
         ra = tuple(_dung(h[1:])[0] for h in sau)
         return ra if type(ma_vet) is tuple else ra[0]
 
-    def rut_gon(self, nguoi, luc=None, *, han_thuong: int = HAN_THUONG, han_giu_lau: int = HAN_GIU_LAU,
-                toi_da: int = MAC_DINH_RUT_MOT_LAN, chay_thu: bool = False) -> KetQuaRutGon:
+    def rut_gon(self, nguoi: NguCanhNguoi, luc=None, *, han_thuong: int = HAN_THUONG,
+                han_giu_lau: int = HAN_GIU_LAU, toi_da: int = MAC_DINH_RUT_MOT_LAN,
+                chay_thu: bool = False) -> KetQuaRutGon:
         """Bỏ chữ của dòng đã quá hạn giữ, cũ trước: dòng thường sau `han_thuong`, dòng giữ 5 năm sau `han_giu_lau`.
         Dòng còn lại ai, làm gì, lúc nào, các ô máy đọc và các vân tay (câu 241), nên chuỗi vẫn kiểm được. Chỉ ngữ
         cảnh cấp chu gọi được (việc hệ thống mang ngữ cảnh của người có la_chu). Hai hạn là số anh đổi được ở Cài

@@ -46,6 +46,7 @@ from loi.hop_dong.cua import CUA, CUA_BO_CHAY, CUA_KHACH, CUA_NGUOI
 from loi.hop_dong.m1_nguoi import (DONG_BAO_XEM, BoNao, CanChonBoNao, ChuaMo, ChuaThayBaoXem, CuaVao, DauHieu, Goi,
                                    KhongBietLaAi, KhongCoNguon, ModelBoNao, ModelDaChon, NguCanhNguoi, Nguoi, Nhom,
                                    NhomZaloBot, Phien, TaiKhoan, Vai)
+from loi.hop_dong.m1_nguoi import kiem_dau
 from loi.hop_dong.m1_nguoi import dong_dau  # chỉ tệp này của sản phẩm được gọi hàm đóng dấu (bài quét giữ)
 from loi.hop_dong.m8_vet import DongVetMoi
 from loi.hop_dong.ngan import ngan_chay_duoc
@@ -273,11 +274,11 @@ class SoNguoiThat:
         thap = "khach" if co_la else max(da_khai.values(), key=CAP_NGU_CANH.index)
         return Nhom(nguoi=tuple(da_khai), cap_thap_nhat=thap)
 
-    def _duoc_doi(self, nguoi_bam, nguoi_dich, viec: str, luc: int) -> Nguoi:
+    def _duoc_doi(self, nguoi_bam: NguCanhNguoi, nguoi_dich, viec: str, luc: int) -> Nguoi:
         """Chỉ chủ đổi được sổ. Đổi cho người khác chủ thì phải qua cổng một ngăn; `nguoi_dich` trống là người mới."""
         if type(nguoi_bam) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi(f"{viec}: phải đưa ra NguCanhNguoi của người bấm và giờ")
-        kiem(nguoi_bam)
+        kiem(kiem_dau(nguoi_bam))  # dấu niêm trước khi tin ô cap, nguoi, tai_may của ngữ cảnh
         chu = self._chu()
         if chu is None or nguoi_bam.cap != "chu" or nguoi_bam.nguoi != chu.ma or chu.trang_thai != "dang_dung":
             raise TuChoi(f"{viec}: chỉ chủ hệ thống làm được")
@@ -302,7 +303,7 @@ class SoNguoiThat:
         nhận diện lại. Trả dòng người của sổ."""
         if type(nguoi) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi(f"{viec}: phải đưa ra NguCanhNguoi của người đang dùng và giờ")
-        ng = self._nguoi(kiem(nguoi).nguoi)
+        ng = self._nguoi(kiem(kiem_dau(nguoi)).nguoi)  # dấu niêm trước khi tra sổ theo ô của ngữ cảnh
         if ng is None or ng.trang_thai != "dang_dung":
             raise TuChoi(f"{viec}: không có người này trong sổ, hoặc đã bị khoá")
         self._con_mo(ng, nguoi, viec, luc)
@@ -393,7 +394,7 @@ class SoNguoiThat:
 
     # ---------- mời, đặt cấp, mở cửa cho người khác chủ: qua cổng một ngăn ----------
 
-    def moi(self, nguoi_bam, ten, bo_nao, cap, luc) -> str:
+    def moi(self, nguoi_bam: NguCanhNguoi, ten, bo_nao, cap, luc) -> str:
         """Thêm một người mới với một vai ở một bộ não. Trả mã người."""
         self._duoc_doi(nguoi_bam, None, "mời người", luc)
         if type(ten) is not str or not ten.strip() or cap not in CAP or not self._co_bo_nao(bo_nao):
@@ -404,7 +405,7 @@ class SoNguoiThat:
             self._dat_vai(ng.ma, bo_nao, cap, luc)
         return ng.ma
 
-    def dat_cap(self, nguoi_bam, nguoi, bo_nao, cap, luc, bat_tat=(), truc_kenh=()) -> Vai:
+    def dat_cap(self, nguoi_bam: NguCanhNguoi, nguoi, bo_nao, cap, luc, bat_tat=(), truc_kenh=()) -> Vai:
         """Đặt cấp và quyền bật tắt riêng của một người ở một bộ não. Có hiệu lực ở lần nhận kế tiếp."""
         self._duoc_doi(nguoi_bam, nguoi, "đặt cấp", luc)
         ng = self._nguoi(nguoi)
@@ -416,7 +417,7 @@ class SoNguoiThat:
         with self._giao_dich():
             return self._dat_vai(nguoi, bo_nao, cap, luc, bat_tat, truc_kenh)
 
-    def them_cua_vao(self, nguoi_bam, nguoi, loai, dinh_danh, luc) -> str:
+    def them_cua_vao(self, nguoi_bam: NguCanhNguoi, nguoi, loai, dinh_danh, luc) -> str:
         """Gắn một định danh ở một cửa (Telegram, Zalo Bot, khoá AI, Claude Code) cho một người. Trả mã cửa vào.
         Gắn cho chính chủ (câu 238): chỉ ở cổng tại máy; từ ngoài thì từ chối, có vết, tới khi lát 2.6 có thẻ gõ mã."""
         chu = self._duoc_doi(nguoi_bam, nguoi, "thêm cửa vào", luc)
@@ -434,7 +435,7 @@ class SoNguoiThat:
         self._doi_quyen(nguoi_bam, f"Thêm cửa {loai} cho người {nguoi}", luc)
         return self._them_cua(nguoi, loai, dinh_danh, luc)
 
-    def cho_nhom_zalo(self, nguoi_bam, nhom, bo_nao, luc) -> str:
+    def cho_nhom_zalo(self, nguoi_bam: NguCanhNguoi, nhom, bo_nao, luc) -> str:
         """Cho phép một nhóm Zalo Bot, gắn nhóm với đúng một bộ não."""
         chu = self._duoc_doi(nguoi_bam, None, "cho phép nhóm Zalo Bot", luc)
         if type(nhom) is not str or not nhom.strip() or not self._co_bo_nao(bo_nao):
@@ -476,7 +477,7 @@ class SoNguoiThat:
 
     # ---------- lấy bớt quyền, việc của chính mình ----------
 
-    def khoa_nguoi(self, nguoi_bam, nguoi, luc) -> None:
+    def khoa_nguoi(self, nguoi_bam: NguCanhNguoi, nguoi, luc) -> None:
         """Khoá một người: mất quyền ngay ở lần nhận kế tiếp. Chủ không khoá được chính mình."""
         chu = self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "khoá người", luc)
         if self._nguoi(nguoi) is None or nguoi == chu.ma:
@@ -484,7 +485,7 @@ class SoNguoiThat:
         self._doi_quyen(nguoi_bam, f"Khoá người {nguoi}", luc)
         self.kho.nd.execute("UPDATE nguoi SET trang_thai = 'khoa' WHERE ma = ?", (nguoi,))
 
-    def thu_hoi_cua_vao(self, nguoi_bam, cua_vao, luc) -> None:
+    def thu_hoi_cua_vao(self, nguoi_bam: NguCanhNguoi, cua_vao, luc) -> None:
         self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "thu hồi cửa vào", luc)
         # mã phải đúng khuôn và cửa phải còn hiệu lực TRƯỚC khi vào vết: chữ bên gọi đưa không được thành lời của vết
         if not ma_dung(cua_vao, "cua_vao") or self.kho.nd.execute(
@@ -496,7 +497,7 @@ class SoNguoiThat:
         if da_doi != 1:
             raise TuChoi("thu hồi cửa vào: không có cửa vào này còn hiệu lực")
 
-    def tao_bo_nao(self, nguoi_bam, ten, luc) -> str:
+    def tao_bo_nao(self, nguoi_bam: NguCanhNguoi, ten, luc) -> str:
         """Chủ tạo một bộ não mới. Trả mã bộ não; sổ của bộ não do bên gọi mở sau bằng `loi.kho.mo`."""
         chu = self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "tạo bộ não", luc)
         if type(ten) is not str or not ten.strip():
@@ -506,11 +507,11 @@ class SoNguoiThat:
         return bang.them(self.kho.nd, BoNao(ma=ma_moi, luc_tao=luc, ban=BoNao.BAN, ten=ten, chu=chu.ma,
                                             thu_muc=f"bo_nao/{ma_moi}")).ma
 
-    def dat_bo_nao_mac_dinh(self, nguoi, bo_nao, luc) -> None:
+    def dat_bo_nao_mac_dinh(self, nguoi: NguCanhNguoi, bo_nao, luc) -> None:
         """Mỗi người tự đặt bộ não mặc định của mình (ngôi sao). Bộ não mặc định cũ thành bộ não thường."""
         if type(nguoi) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi("đặt bộ não mặc định: phải đưa ra NguCanhNguoi của người đang dùng và giờ")
-        ng = self._nguoi(kiem(nguoi).nguoi)
+        ng = self._nguoi(kiem(kiem_dau(nguoi)).nguoi)
         if ng is None or ng.trang_thai != "dang_dung" or bo_nao not in self._cap_theo_bo_nao(ng):
             raise TuChoi("đặt bộ não mặc định: người này không có vai ở bộ não đó")
         self._con_mo(ng, nguoi, "đặt bộ não mặc định", luc)
@@ -528,12 +529,13 @@ class SoNguoiThat:
         """Bộ não ra dòng `vai` của một người."""
         return {v.bo_nao: v for v in bang.doc(self.kho.nd, Vai, "nguoi = ?", (nguoi,))}
 
-    def theo_bo_nao(self, nguoi, bo_nao, luc) -> NguCanhNguoi:
+    def theo_bo_nao(self, nguoi: NguCanhNguoi, bo_nao, luc) -> NguCanhNguoi:
         """Ngữ cảnh của cùng người đó ở bộ não của hội thoại (12.27): lượt chạy theo bộ não của hội thoại, không
         theo bộ não màn hình đang chọn. Không có vai ở đó thì từ chối, không rơi về bộ não nào khác."""
         if type(nguoi) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi("theo bộ não của hội thoại: phải đưa ra NguCanhNguoi của người đang dùng và giờ")
-        ng = self._nguoi(kiem(nguoi).nguoi)
+        ng = self._nguoi(kiem(kiem_dau(nguoi)).nguoi)  # kiểm dấu vào rồi mới đóng dấu ra, không thì hàm này
+        # thành chỗ đổi một ngữ cảnh dựng tay lấy ngữ cảnh có dấu thật (điểm C1)
         if ng is None or ng.trang_thai != "dang_dung":
             raise TuChoi("theo bộ não của hội thoại: không có người này, hoặc đã bị khoá")
         self._con_mo(ng, nguoi, "theo bộ não của hội thoại", luc)

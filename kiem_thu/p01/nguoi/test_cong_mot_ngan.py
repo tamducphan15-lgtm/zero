@@ -1012,3 +1012,17 @@ def test_quet_moi_ham_cong_khai_cua_loi_nguoi_da_xep_loai_va_bi_thu_dung_theo_lo
         truoc = _chup(s.so)
         _, xong, so_lan = _thu_theo_loai(s, ten, ham, "doc", [s.nc_ql])
         assert so_lan and not xong and _chup(s.so) == truoc, ten
+    # 5. Dấu niêm (phiên nối 1.9e). Phần 4 nay đưa ngữ cảnh CÓ dấu thật nên vẫn thử đúng cái cổng một ngăn. Ở đây là
+    #    kho thử, nơi Chủ ngồi tại máy và Quản lý làm được các hàm của mình (phần 2 đã cho thấy chạy tới cùng): cũng
+    #    đúng các ô đó mà KHÔNG có dấu, hay mang dấu của ngữ cảnh khác, thì không hàm nào nhận người chạy tới cùng,
+    #    và sổ không đổi một dòng. Thứ chặn duy nhất ở đây là dấu
+    s = _canh_quet(tao_so(thu=True))
+    khong_dau = [dataclasses.replace(s.anh, dau=None), dataclasses.replace(s.nc_ql, dau=None),
+                 dataclasses.replace(s.nc_ql, dau=s.anh.dau), dataclasses.replace(s.anh, tai_may=False)]
+    for ten in sorted(t for t in xep if t.split(".")[-2] in s.vat and xep[t] != "cua_vao"):
+        ham = tat_ca[ten]
+        if not {"nguoi_bam", "nguoi"} & set(inspect.signature(ham).parameters):
+            continue
+        truoc = _chup(s.so)
+        _, xong, so_lan = _thu_theo_loai(s, ten, ham, "doc", khong_dau)
+        assert so_lan and not xong and _chup(s.so) == truoc, ten

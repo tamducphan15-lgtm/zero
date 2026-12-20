@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from loi.hop_dong.chung import TuChoi, kiem
-from loi.hop_dong.m1_nguoi import NguCanhNguoi
+from loi.hop_dong.m1_nguoi import NguCanhNguoi, kiem_dau
 from loi.kho import doi_khuon
 from loi.kho.loi import ChuaDonDuoc, KhoLa, KhongCoKho, KhongMo, LoiKho
 from loi.kho.noi import NoiDuLieu
@@ -53,10 +53,12 @@ class Kho:
 
 
 def can_nguoi(nguoi) -> NguCanhNguoi:
-    """Không đưa ra người đang dùng, hay đưa thứ không đúng hợp đồng, thì từ chối."""
+    """Không đưa ra người đang dùng, hay đưa thứ không đúng hợp đồng, thì từ chối. Dấu niêm xét TRƯỚC (bản sửa
+    5): ngữ cảnh không do Sổ người dựng từ sổ (dấu trống), hay đã bị sửa một ô sau khi đóng dấu, không mở được
+    kho nào. Thùng rác, kho khoá, công cụ khôi phục và lần ghi cấu hình từ lần hai đều đi qua hàm này."""
     if type(nguoi) is not NguCanhNguoi:
         raise TuChoi("mở kho: phải đưa ra NguCanhNguoi của người đang dùng")
-    return kiem(nguoi)
+    return kiem(kiem_dau(nguoi))
 
 
 def noi_tho(duong: Path, cho_ms: int = CHO_BAN_MS) -> sqlite3.Connection:
@@ -166,7 +168,7 @@ def la_kho_thu(kho) -> bool:
     return kho.che_do == "thu"
 
 
-def mo_kho(noi, nguoi, loai, cua, *, tao: bool = False) -> Kho:
+def mo_kho(noi, nguoi: NguCanhNguoi, loai, cua, *, tao: bool = False) -> Kho:
     """Mở một kho cho người đang dùng."""
     nguoi = can_nguoi(nguoi)
     if type(noi) is not NoiDuLieu or loai not in LOAI_KHO or type(tao) is not bool:
@@ -216,17 +218,17 @@ def _mo_tep(noi: NoiDuLieu, nguoi: NguCanhNguoi | None, loai: str, cua: str, duo
     return Kho(loai=loai, cua=cua, duong=duong, nguoi=nguoi, nd=nd, che_do=che_do, so_nguoi_mo=nguoi is None)
 
 
-def mo_he_thong(noi, nguoi, *, tao: bool = False) -> Kho:
+def mo_he_thong(noi, nguoi: NguCanhNguoi, *, tao: bool = False) -> Kho:
     """Kho hệ thống: người, cấp, ứng dụng, cài đặt, chi phí."""
     return mo_kho(noi, nguoi, "he_thong", "he_thong", tao=tao)
 
 
-def mo_so_bo_nao(noi, nguoi, bo_nao, *, tao: bool = False) -> Kho:
+def mo_so_bo_nao(noi, nguoi: NguCanhNguoi, bo_nao, *, tao: bool = False) -> Kho:
     """Sổ của một bộ não. Gọi bằng mã bộ não; mã lạ hay bộ não chưa có thì không mở, không rơi vào bộ não khác."""
     return mo_kho(noi, nguoi, "bo_nao", bo_nao, tao=tao)
 
 
-def mo_rieng(noi, nguoi, cua_ai, *, tao: bool = False) -> Kho:
+def mo_rieng(noi, nguoi: NguCanhNguoi, cua_ai, *, tao: bool = False) -> Kho:
     """Ngăn riêng của một người: trí nhớ riêng, việc của tôi."""
     return mo_kho(noi, nguoi, "rieng", cua_ai, tao=tao)
 
