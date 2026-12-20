@@ -146,3 +146,57 @@ Vì L2:
 - Tệp bài mới chạy riêng bốn lần liền: 11 xanh cả bốn lần, khoảng 2 giây. Không bài nào phải gắn nhãn `cham`. Không để lại tiến trình nào; mọi kết nối kho trong bài đều đóng.
 
 Số lần gọi công cụ: khoảng 32.
+
+## Phiên ngắn 1.6h (lượt kiểm an toàn thứ sáu: `ATTACH`, ba tên gạch dưới, chốt tệp chìa)
+
+Ngày 20/12/2026. Lần ghi git của code và bài: `407bb20`. Tệp đụng: `loi\kho\mo.py`, `chia.py`, `kho_khoa.py`, `khoa_loi.py`, `doi_khuon.py`; bài `test_lot_luot_nam.py`, `test_khoa_loi.py`, `test_kho_khoa.py`, `conftest.py` của `kiem_thu\p01\kho_du_lieu\`. Không đụng `loi\nguoi\`, `loi\vet\`, `loi\hop_dong\`, và không phải đụng bài của `nguoi`, `rac`, `vet`: đã grep, ngoài `loi\kho\` và bài kho dữ liệu không tệp nào gọi `noi_tho`, `doc_chia`, `tao_chia_tep`, và không tệp nào dùng `ATTACH`, `DETACH`, `VACUUM`. Không viết tên tắt của cơ chế giữ chìa; móc an toàn không chặn lần nào.
+
+**Sửa câu của phần trên:** câu "còn đúng một ngoại lệ là `mo.noi_tho`" ở mục 1 KHÔNG đủ. Ô `nd` của bất kỳ `Kho` nào từng tới được `khoa.sqlite` bằng `ATTACH`. Xem V1 dưới đây.
+
+### Từng ca: chặn ở đâu, bài nào (6 ca mới, cả 6 đỏ trước khi sửa)
+
+- **V1 ca 1, Chỉ hỏi `ATTACH` kho khoá rồi `DELETE FROM k.khoa`; ca 3, Thành viên `ATTACH` `he_thong.sqlite` đọc bảng `nguoi`.** Chặn ở `mo.py`, hàm mới `_cam_gan_tep_khac`, gọi trong `_mo_tep` cho MỌI lối mở (bốn loại kho, cả hai lối riêng): bộ xét lệnh của SQLite từ chối `ATTACH`, `DETACH`; trần số kho gắn thêm bằng 0. Bài `test_V1_khong_ket_noi_nao_cua_kho_gan_duoc_tep_kho_khac_...` (kho thật và kho thử; sổ bộ não của Chỉ hỏi, Thành viên, Quản lý, ngăn riêng, kho hệ thống của Chủ): gắn bằng tham số, bằng chữ viết thẳng, gắn tệp rỗng, gắn bộ nhớ, `DETACH main`, `VACUUM INTO`, `VACUUM main INTO` đều bị từ chối; bảng khoá y nguyên.
+- **V1 ca 2, Thành viên đọc mã riêng và dòng loi qua `ATTACH`, gọi `chia.doc_chia` ra chìa thô, dẫn ra khoá ký mốc.** Gãy ở hai lớp độc lập: `ATTACH` bị từ chối; và `chia.doc_chia`, `chia.tao_chia_tep`, `mo.noi_tho` thành `_doc_chia`, `_tao_chia_tep`, `_noi_tho` (mô-đun `chia` chỉ còn hai hàm công khai `goi`, `boc`). Bài `test_V1_thanh_vien_khong_doc_duoc_ma_rieng_va_dong_loi_qua_ATTACH_...` chạy lại nguyên chuỗi của người kiểm: trước khi sửa chuỗi chạy tới cuối và ra khoá.
+- **V2, `ATTACH` rồi `VACUUM k INTO` chép kho khoá sang gốc giả.** Bộ xét lệnh thấy được `VACUUM INTO` (SQLite làm nó bằng một lệnh gắn tệp bên trong) nên từ chối; `VACUUM` trần cũng bị từ chối theo, tầng kho không dùng. Bài `test_V2_VACUUM_INTO_khong_chep_duoc_kho_khoa_va_ban_chep_bang_duong_khac_gay_o_buoc_boc_chia`: lệnh chép bị từ chối, không tệp nào sinh ra; rồi bài chép thẳng tệp (thay cho mọi đường chép còn lại) và đòi gốc giả gãy ở bước bóc chìa: mở khoá chung, khoá bộ não, bốn khoá con đều `ThieuChia`, gốc thật vẫn mở.
+- **Chốt "một tệp chìa một gốc trong một tiến trình"** ở `chia.py` (`_DA_BOC`, có khoá luồng, đặt trong `_doc_chia` sau khi đã bóc được): tệp chìa đã bóc cho (đường thật của gốc, mã riêng) thì gốc khác hay mã khác bị `ThieuChia`. Lời gọi hỏng không đặt chốt. Bài `test_mot_tep_chia_chi_phuc_vu_mot_goc_trong_mot_tien_trinh_...`, và bài 1.6g về bản chép đổi tên thành `test_L2_ban_chep_ca_tep_kho_khoa_that_o_goc_khac_khong_lay_duoc_khoa_con_khi_goc_that_da_boc_chia_truoc` (trước đây ghi nhận bản chép còn lấy được việc chưa lấy; nay cả bốn việc gãy ở bước bóc chìa, và bỏ chốt tệp chìa đi thì vẫn gãy ở chốt S1 theo mã riêng).
+- **S1, hai ca còn thiếu**, bài `test_S1_loi_khoi_dong_bo_sot_mot_viec_thi_ke_khac_lay_duoc_va_ke_khac_lay_truoc_thi_loi_khoi_dong_nhan_loi_rieng`. Lớp lỗi mới `khoa_loi.KhoaConDaLay` (lớp con của `TuChoi`, nên bài cũ không đổi). Bài GHI LẠI hai sự thật của tầng kho: việc lối khởi động bỏ sót thì code khác lấy được; ai lấy trước thì được, bên tới sau nhận `KhoaConDaLay`.
+- **Bài quét chạy thật** đổi tên thành `test_quet_chay_that_ten_cong_khai_cua_tang_kho_khong_tra_kho_loai_khoa_va_khong_ket_noi_nao_gan_duoc_tep_kho_khac`: không còn ngoại lệ nào (`HO_DA_NHAN` rỗng); với MỌI `Kho` và kết nối mà một tên công khai trả ra, bài chạy thử `ATTACH` tới `khoa.sqlite` và `he_thong.sqlite` của gốc, phải bị từ chối; bài đòi phép thử đó đã thật sự chạy trên kết nối của `mo_kho`, `mo_he_thong`, `mo_so_bo_nao`, `mo_rieng`, `mo_he_thong_cho_so_nguoi`. Lời chú nói thẳng điều bài KHÔNG chứng minh (xem dưới).
+
+### Phải nói thẳng: đây là lớp "không nên", không phải "không thể"
+
+- Người cầm kết nối trần tự gỡ được cả hai lớp bằng lời gọi của chính kết nối: `nd.set_authorizer(None)` rồi `nd.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 10)`. Sau đó `ATTACH` chạy lại như cũ. Em không có cách nào trong tệp được đụng để cấm hai lời gọi đó trên một `sqlite3.Connection`. Lớp này chặn code vô ý và code bị lừa chạy một câu SQL, không chặn code cố ý.
+- Đóng hẳn là việc bỏ kết nối trần khỏi tay tầng trên trước lát 2.10, như điều phối đã ghi.
+- Ba tên gạch dưới cũng chỉ là "không nên" theo quy ước; cái giữ là bài quét theo tên (bảng `duoc` của `test_khoa_loi.py` nay có thêm `_noi_tho`, `_doc_chia`, `_tao_chia_tep`, và đòi không tệp sản phẩm nào còn dùng ba tên cũ).
+
+### Còn hở sau phiên này
+
+1. Gỡ bộ xét lệnh, nâng trần (trên). Sau khi gỡ: đọc bản mã và xoá, sửa dòng của kho khoá, kho hệ thống vẫn làm được; lấy chìa thô thì còn phải gọi `chia._doc_chia` (tên gạch dưới) và qua chốt tệp chìa.
+2. Chốt tệp chìa và chốt S1 đều theo THỨ TỰ: bên bóc trước, lấy trước thì được. Gốc giả mang bản chép mà bóc trước thì gốc thật bị `ThieuChia` (hỏng to, có bài ghi lại). Tầng kho không biết ai là lối khởi động.
+3. Việc lối khởi động bỏ sót thì code khác lấy được (có bài ghi lại).
+4. `importlib.reload` trên `loi.kho.khoa_loi`, `loi.kho.chia`, `loi.kho.mo` đặt lại các chốt theo tiến trình (nay thêm một chốt nữa ở `chia.py`). Không sửa ở tầng kho; người kiểm đề nghị bài quét ở lát 1.10.
+5. Bước đổi khuôn chạy TRƯỚC khi đặt bộ xét lệnh (vì nó sao bản dự phòng bằng `VACUUM INTO`): tệp đổi khuôn vẫn bị `doi_khuon._CAM` cấm `ATTACH`, `DETACH`, `VACUUM` như trước. Kết nối của công cụ khôi phục (`khoi_phuc_truoc_doi`) và của `_dau_he_thong` là kết nối trong, đóng ngay, không trả ra ngoài, không mang bộ xét lệnh.
+6. Hai tiến trình cài đặt cùng lúc, chìa thật, nhánh Linux: như mục 8 phần trên.
+
+### Bài cũ đổi (không bài nào bị làm yếu)
+
+- `test_khoa_loi.py::test_tep_chia_mang_dau_thu_so_ca_duong_dau_that_chi_so_dau`: luật đổi. Trong một tiến trình, tệp chìa đã bóc cho gốc này không bóc cho đường khác; lời "dấu that không so đường" (câu 248) nay được chứng minh sau một lần đặt lại chốt của bài.
+- `test_khoa_loi.py::test_kho_that_doi_sang_thu_muc_khac_giu_thu_muc_chia_thi_kho_khoa_van_mo`: thêm một lời đặt lại chốt của bài trước khi mở ở thư mục mới (dời kho là việc giữa hai lần khởi động).
+- `test_khoa_loi.py`, `test_kho_khoa.py`, `test_lot_luot_nam.py`: 17 chỗ `chia.doc_chia`, `chia.tao_chia_tep` thành tên gạch dưới.
+- `test_lot_luot_nam.py::test_L2_ma_rieng_...`: bỏ một dòng so "đường khác vẫn bóc" (nay thuộc bài chốt tệp chìa).
+- Lối đặt lại của bài: `quen_tep_chia()` ở `kiem_thu\p01\kho_du_lieu\conftest.py` (GÁN ĐÈ CỦA BÀI, cạnh `lay_lai_khoa_con`).
+
+### Điều lát 1.10, phiên 1.6e phải biết thêm
+
+- **Lát 1.10:** bắt đúng `khoa_loi.KhoaConDaLay` ở lối khởi động, dừng hẳn và báo to. Lấy ĐỦ bốn việc trước mọi việc khác của tiến trình: việc đó cũng là lần bóc chìa đầu tiên, giữ tệp chìa cho gốc thật. Bài của lát 1.10 mở hai gốc trên cùng một thư mục chìa, hay dời gốc trong một lần chạy bài, thì dùng `quen_tep_chia()`. Mọi kết nối của kho từ chối `ATTACH`, `VACUUM`: code lát sau cần sao lưu kho thì dùng cách khác (ví dụ `Connection.backup` sang một kết nối đích), không dùng `VACUUM INTO`.
+- **Phiên 1.6e:** hai hàm đọc, ghi tệp chìa nay tên `_doc_chia`, `_tao_chia_tep`; vẫn chỉ thay thân `goi`, `boc`. Đừng đụng `_DA_BOC`.
+- **Sổ vết, Sổ người, thùng rác:** không dùng `ATTACH`, `VACUUM` nên không đổi gì; cả bộ bài xanh.
+
+### Kết quả chạy thật (trên `407bb20`)
+
+- `uv run dung/kiem.py ghi`: "1669 passed, 2 skipped in 40.46s", "Tầng ghi: xanh trong 41.3 giây (trần 60)". Trước phiên ngắn 1663, thêm 6 ca. Bộ xét lệnh không làm chậm tầng ghi.
+- `lat 1.6`: "Bảng phủ tới lát 1.6: 44 mục đã tới, 1156 mục chưa tới, 0 chỗ đỏ.", "Lát 1.6: xanh (43.2 giây)."
+- `lat 1.7`: "Lát 1.7: xanh (43.6 giây)." `lat 1.8`: "Lát 1.8: xanh (43.2 giây)." `lat 1.9`: "Lát 1.9: xanh (43.5 giây)." Cả ba 0 chỗ đỏ.
+- `uv run kiem_thu/bang/phat_lai.py`: "Băng ngay-mau.jsonl: 40 sự kiện, khớp mong đợi, phát hai lần ra cùng một sổ."
+- Tệp `test_lot_luot_nam.py` chạy riêng ba lần liền: 17 xanh cả ba lần. Không để lại tiến trình nào; mọi kết nối kho trong bài đều đóng.
+
+Số lần gọi công cụ của phiên ngắn: khoảng 12.
