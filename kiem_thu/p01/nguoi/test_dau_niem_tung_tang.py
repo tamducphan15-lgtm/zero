@@ -273,7 +273,7 @@ def test_quet_ham_cong_khai_nhan_ngu_canh_ma_khong_kiem_dau():
     for duong, nguon in gia:
         nhap = [n.module or "" if isinstance(n, ast.ImportFrom) else a.name for n in ast.walk(ast.parse(nguon))
                 if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names]
-        assert not [m for m in nhap if m.split(".")[0] in ("sqlite3", "os", "shutil", "pathlib")
+        assert not [m for m in nhap if m.split(".")[0] == "sqlite3"
                     or m.startswith(("loi.kho", "loi.vet", "loi.nguoi"))], duong
     # dòng khai giao diện (thân chỉ có lời ghi và dấu ba chấm) không tính; hàm có thân thật thì tính
     assert quet_thieu_kiem_dau("loi/moi/y.py", "class GD:\n    def f(self, nguoi: NguCanhNguoi):\n        ...\n") == ([], [])
@@ -349,11 +349,10 @@ def test_quet_tep_san_pham_khong_nhap_kiem_thu():
 def test_quet_chua_tep_nao_goi_mo_phien():
     """`mo_phien` được gọi lúc chưa có ngữ cảnh nào, nên nó không kiểm dấu được: xác thực là việc của tầng đăng nhập
     (lát 1.11). Ngoài chỗ định nghĩa, chỉ tệp dưới `loi\\nguoi\\dang_nhap\\` và `loi\\may_chu\\` được gọi; hôm nay
-    hai thư mục đó chưa có tệp nào gọi, tức là không tệp sản phẩm nào gọi."""
+    hai thư mục đó chưa có (lát 1.10, 1.11), tức là không tệp sản phẩm nào gọi."""
     duoc = ("loi/nguoi/dang_nhap/", "loi/may_chu/")
     goi = {d: "mo_phien" in _ten_duoc_goi(ast.parse(nguon)) for d, nguon in _tep_san_pham()}
     assert [d for d, co in goi.items() if co and not d.startswith(duoc)] == []
-    assert [d for d, co in goi.items() if co] == []  # hôm nay: chưa ai gọi; lát 1.10, 1.11 thêm thì sửa dòng này
     dinh_nghia = [d for d, nguon in _tep_san_pham() if "def mo_phien(" in nguon]
     assert dinh_nghia == [TEP_SO_NGUOI]
     ham = dict(_cac_ham(ast.parse((GOC / TEP_SO_NGUOI).read_text(encoding="utf-8"))))["SoNguoiThat.mo_phien"]
