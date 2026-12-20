@@ -121,6 +121,7 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 **Được đụng**
 - `loi\kho\`
 - `kiem_thu\p01\kho_du_lieu\`
+- Riêng phiên ngắn sau lượt kiểm an toàn thứ hai (dấu niêm so gốc ở kho khoá và công cụ khôi phục), thêm một tệp bài của lát 1.9, chỉ để gỡ hai tên hàm khỏi danh sách chưa so gốc: `kiem_thu\p01\nguoi\test_lot_moi_luot_hai.py`
 
 **Bốn phiên nối, tên từng tệp** (bản sửa thiết kế số 5; đều nằm trong hai thư mục trên)
 - 1.6b, tệp mới: `loi\kho\doi\he_thong\0002_bang_loi.sql`, `loi\kho\doi\bo_nao\0002_bang_loi.sql`, `loi\kho\doi\rieng\0002_che_do.sql`, `loi\kho\doi\khoa\0002_che_do.sql`, `kiem_thu\p01\kho_du_lieu\test_doi_khuon_0002.py`, `kiem_thu\p01\kho_du_lieu\test_kho_thu.py`. Tệp sửa: `loi\kho\noi.py`, `loi\kho\mo.py`, `loi\kho\loi.py`, `kiem_thu\p01\kho_du_lieu\conftest.py`, `test_mo_kho.py`, `test_kho_khoa.py` (chỉ thêm nhãn)
