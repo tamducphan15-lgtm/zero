@@ -11,10 +11,10 @@ from dung.phu import bai
 NHAN = dict(lat="1.6", ma=["32.36"], cau=[], nguyen_ly=["P3"])
 
 
-def _ghi_bon_ban(duong):
+def _ghi_bon_ban(duong, anh):
     from loi.kho import cau_hinh
     for so in (1, 2, 3, 4):
-        cau_hinh.ghi_cau_hinh(duong, {"ban": so, "muc": "chi_doc"})
+        cau_hinh.ghi_cau_hinh(duong, {"ban": so, "muc": "chi_doc"}, nguoi=anh)
 
 
 def _lam_hong(tep):
@@ -22,10 +22,10 @@ def _lam_hong(tep):
 
 
 @bai("T1.8", **NHAN)
-def test_ghi_roi_doc_lai_dung_va_giu_ba_ban_gan_nhat(tmp_path):
+def test_ghi_roi_doc_lai_dung_va_giu_ba_ban_gan_nhat(tmp_path, anh):
     from loi.kho import cau_hinh
     duong = tmp_path / "cau_hinh.json"
-    _ghi_bon_ban(duong)
+    _ghi_bon_ban(duong, anh)
     kq = cau_hinh.doc_cau_hinh(duong)
     assert kq.du_lieu == {"ban": 4, "muc": "chi_doc"} and kq.tu_ban == 0 and kq.bao == ()
     ten = sorted(p.name for p in tmp_path.iterdir())
@@ -35,10 +35,10 @@ def test_ghi_roi_doc_lai_dung_va_giu_ba_ban_gan_nhat(tmp_path):
 
 
 @bai("T1.8", **NHAN)
-def test_ban_dang_dung_hong_thi_lui_ve_ban_gan_nhat_va_bao(tmp_path):
+def test_ban_dang_dung_hong_thi_lui_ve_ban_gan_nhat_va_bao(tmp_path, anh):
     from loi.kho import cau_hinh
     duong = tmp_path / "cau_hinh.json"
-    _ghi_bon_ban(duong)
+    _ghi_bon_ban(duong, anh)
     _lam_hong(duong)
     da_bao = []
     kq = cau_hinh.doc_cau_hinh(duong, bao=da_bao.append)
@@ -51,10 +51,10 @@ def test_ban_dang_dung_hong_thi_lui_ve_ban_gan_nhat_va_bao(tmp_path):
 
 
 @bai("T1.8", **NHAN)
-def test_hai_ban_hong_thi_lui_ve_ban_thu_ba(tmp_path):
+def test_hai_ban_hong_thi_lui_ve_ban_thu_ba(tmp_path, anh):
     from loi.kho import cau_hinh
     duong = tmp_path / "cau_hinh.json"
-    _ghi_bon_ban(duong)
+    _ghi_bon_ban(duong, anh)
     _lam_hong(duong)
     (tmp_path / "cau_hinh.json.truoc1").write_bytes(b"\xff\xfe rac")
     kq = cau_hinh.doc_cau_hinh(duong)
@@ -63,11 +63,11 @@ def test_hai_ban_hong_thi_lui_ve_ban_thu_ba(tmp_path):
 
 @pytest.mark.parametrize("rac", [b"", b"{}", b"[]", b"null", b'"chu"', b"{\"a\": ", b"\xff\xfe", b"   \n"])
 @bai("T1.8", **NHAN)
-def test_ca_ba_ban_hong_thi_dung_khong_bao_gio_tra_cau_hinh_trong(tmp_path, rac):
+def test_ca_ba_ban_hong_thi_dung_khong_bao_gio_tra_cau_hinh_trong(tmp_path, anh, rac):
     from loi.kho import cau_hinh
     from loi.kho.loi import CauHinhHong
     duong = tmp_path / "cau_hinh.json"
-    _ghi_bon_ban(duong)
+    _ghi_bon_ban(duong, anh)
     for t in tmp_path.iterdir():
         t.write_bytes(rac)
     with pytest.raises(CauHinhHong) as e:
@@ -76,12 +76,12 @@ def test_ca_ba_ban_hong_thi_dung_khong_bao_gio_tra_cau_hinh_trong(tmp_path, rac)
 
 
 @bai("T1.8", **NHAN)
-def test_cau_hinh_hong_khong_mo_quyen(tmp_path):
+def test_cau_hinh_hong_khong_mo_quyen(tmp_path, anh):
     """Bản hỏng mang mức rộng hơn không bao giờ được dùng; thứ trả ra là đúng bản tốt gần nhất, không trộn mặc định."""
     from loi.kho import cau_hinh
     duong = tmp_path / "cau_hinh.json"
-    cau_hinh.ghi_cau_hinh(duong, {"muc": "chi_doc", "tu_chay": False})
-    cau_hinh.ghi_cau_hinh(duong, {"muc": "chi_doc", "tu_chay": False, "ten": "b"})
+    cau_hinh.ghi_cau_hinh(duong, {"muc": "chi_doc", "tu_chay": False}, nguoi=anh)
+    cau_hinh.ghi_cau_hinh(duong, {"muc": "chi_doc", "tu_chay": False, "ten": "b"}, nguoi=anh)
     duong.write_text('{"muc": "toan_quyen", "tu_chay": true', encoding="utf-8")
     kq = cau_hinh.doc_cau_hinh(duong)
     assert kq.du_lieu == {"muc": "chi_doc", "tu_chay": False} and kq.tu_ban == 1
@@ -90,13 +90,13 @@ def test_cau_hinh_hong_khong_mo_quyen(tmp_path):
 
 
 @bai("T1.8", **NHAN)
-def test_mat_ban_dang_dung_ma_con_ban_truoc_thi_khong_coi_la_may_moi(tmp_path):
+def test_mat_ban_dang_dung_ma_con_ban_truoc_thi_khong_coi_la_may_moi(tmp_path, anh):
     from loi.kho import cau_hinh
     from loi.kho.loi import ChuaCoCauHinh
     duong = tmp_path / "cau_hinh.json"
     with pytest.raises(ChuaCoCauHinh):  # chưa từng có: nói rõ là chưa có, không trả trống
         cau_hinh.doc_cau_hinh(duong)
-    _ghi_bon_ban(duong)
+    _ghi_bon_ban(duong, anh)
     duong.unlink()
     kq = cau_hinh.doc_cau_hinh(duong)
     assert kq.du_lieu["ban"] == 3 and kq.tu_ban == 1 and kq.bao
@@ -104,25 +104,25 @@ def test_mat_ban_dang_dung_ma_con_ban_truoc_thi_khong_coi_la_may_moi(tmp_path):
 
 @pytest.mark.parametrize("xau", [{}, None, [], "chu", 3])
 @bai("T1.8", **NHAN)
-def test_ghi_cau_hinh_trong_hay_sai_kieu_bi_tu_choi(tmp_path, xau):
+def test_ghi_cau_hinh_trong_hay_sai_kieu_bi_tu_choi(tmp_path, anh, xau):
     from loi.hop_dong.chung import TuChoi
     from loi.kho import cau_hinh
     duong = tmp_path / "cau_hinh.json"
     with pytest.raises(TuChoi):
-        cau_hinh.ghi_cau_hinh(duong, xau)
+        cau_hinh.ghi_cau_hinh(duong, xau, nguoi=anh)
     assert not duong.exists()
-    cau_hinh.ghi_cau_hinh(duong, {"ban": 1})
+    cau_hinh.ghi_cau_hinh(duong, {"ban": 1}, nguoi=anh)
     truoc = duong.read_bytes()
     with pytest.raises(TuChoi):
-        cau_hinh.ghi_cau_hinh(duong, xau)
+        cau_hinh.ghi_cau_hinh(duong, xau, nguoi=anh)
     assert duong.read_bytes() == truoc and sorted(p.name for p in tmp_path.iterdir()) == ["cau_hinh.json"]
 
 
 @bai("T1.8", **NHAN)
-def test_dut_giua_luc_ghi_thi_ban_cu_con_nguyen(tmp_path, monkeypatch):
+def test_dut_giua_luc_ghi_thi_ban_cu_con_nguyen(tmp_path, anh, monkeypatch):
     from loi.kho import cau_hinh
     duong = tmp_path / "cau_hinh.json"
-    _ghi_bon_ban(duong)
+    _ghi_bon_ban(duong, anh)
     that = os.replace
 
     def dut(nguon, dich):
@@ -132,7 +132,7 @@ def test_dut_giua_luc_ghi_thi_ban_cu_con_nguyen(tmp_path, monkeypatch):
 
     monkeypatch.setattr(cau_hinh.os, "replace", dut)
     with pytest.raises(OSError):
-        cau_hinh.ghi_cau_hinh(duong, {"ban": 5})
+        cau_hinh.ghi_cau_hinh(duong, {"ban": 5}, nguoi=anh)
     monkeypatch.undo()
     kq = cau_hinh.doc_cau_hinh(duong)
     assert kq.du_lieu["ban"] == 4 and kq.tu_ban == 0
@@ -140,12 +140,12 @@ def test_dut_giua_luc_ghi_thi_ban_cu_con_nguyen(tmp_path, monkeypatch):
 
 
 @bai("T1.8", **NHAN)
-def test_ban_hong_khong_bao_gio_duoc_xoay_thanh_ban_du_phong(tmp_path):
+def test_ban_hong_khong_bao_gio_duoc_xoay_thanh_ban_du_phong(tmp_path, anh):
     from loi.kho import cau_hinh
     duong = tmp_path / "cau_hinh.json"
-    _ghi_bon_ban(duong)
+    _ghi_bon_ban(duong, anh)
     _lam_hong(duong)
-    cau_hinh.ghi_cau_hinh(duong, {"ban": 5})
+    cau_hinh.ghi_cau_hinh(duong, {"ban": 5}, nguoi=anh)
     assert cau_hinh.doc_cau_hinh(duong).du_lieu == {"ban": 5}
     assert json.loads((tmp_path / "cau_hinh.json.truoc1").read_text(encoding="utf-8"))["ban"] == 3
     assert json.loads((tmp_path / "cau_hinh.json.truoc2").read_text(encoding="utf-8"))["ban"] == 2
@@ -153,10 +153,10 @@ def test_ban_hong_khong_bao_gio_duoc_xoay_thanh_ban_du_phong(tmp_path):
 
 
 @bai("T1.8", **NHAN)
-def test_tep_bi_khoa_thoang_qua_thi_doc_lai_toi_da_sau_lan(tmp_path, monkeypatch):
+def test_tep_bi_khoa_thoang_qua_thi_doc_lai_toi_da_sau_lan(tmp_path, anh, monkeypatch):
     from loi.kho import cau_hinh
     duong = tmp_path / "cau_hinh.json"
-    _ghi_bon_ban(duong)
+    _ghi_bon_ban(duong, anh)
     that, dem, ngu = cau_hinh._doc_tep, {"lan": 0}, []
 
     def khoa_hai_lan(tep):
@@ -171,9 +171,103 @@ def test_tep_bi_khoa_thoang_qua_thi_doc_lai_toi_da_sau_lan(tmp_path, monkeypatch
     assert kq.du_lieu["ban"] == 4 and kq.tu_ban == 0 and len(ngu) == 2
     assert not list(tmp_path.glob("*.hong-*")), "tệp bị khoá chứ không hỏng: không có bản hỏng nào để giữ"
 
-    dem["lan"] = -100  # khoá mãi: đọc đúng sáu lần rồi mới lùi về bản trước
-    lan = []
+    # Bản sửa 5 (mục NÊN SỬA 12): khoá mãi thì đọc đúng sáu lần rồi DỪNG và báo, không lùi về bản trước.
+    from loi.kho.loi import CauHinhBiKhoa
+    lan, da_bao = [], []
     monkeypatch.setattr(cau_hinh, "_doc_tep", lambda tep: (lan.append(tep), (_ for _ in ()).throw(PermissionError()))[1]
                         if tep == duong else that(tep))
-    kq = cau_hinh.doc_cau_hinh(duong, ngu=lambda giay: None)
-    assert len(lan) == 6 and kq.tu_ban == 1 and kq.du_lieu["ban"] == 3
+    with pytest.raises(CauHinhBiKhoa) as e:
+        cau_hinh.doc_cau_hinh(duong, ngu=lambda giay: None, bao=da_bao.append)
+    assert lan == [duong] * 6, "đúng sáu lần đọc bản đang dùng, không đọc bản trước nào"
+    assert da_bao and list(e.value.loi)[:len(da_bao)] == da_bao and "cau_hinh.json" in da_bao[0]
+    assert not list(tmp_path.glob("*.hong-*"))
+
+
+# ---------- bản sửa 5: ai ghi được cấu hình, và bản đang dùng bị khoá (mục NÊN SỬA 12) ----------
+
+
+def _ten(tmp_path):
+    return sorted(p.name for p in tmp_path.iterdir())
+
+
+@bai("T1.8", **NHAN)
+def test_ban_dang_dung_bi_khoa_thi_dung_khong_lui_ve_ban_truoc_mang_muc_rong_hon(tmp_path, anh, monkeypatch):
+    """Đúng ca của người kiểm an toàn: bản trước mang mức rộng hơn bản đang dùng; bản đang dùng bị khoá thoáng qua
+    đủ sáu lần đọc thì trước đây lõi chạy bằng bản trước."""
+    from loi.kho import cau_hinh
+    from loi.kho.loi import CauHinhBiKhoa, LoiKho
+    assert issubclass(CauHinhBiKhoa, LoiKho)
+    duong = tmp_path / "cau_hinh.json"
+    cau_hinh.ghi_cau_hinh(duong, {"muc": "toan_quyen"})
+    cau_hinh.ghi_cau_hinh(duong, {"muc": "chi_doc"}, nguoi=anh)
+    that = cau_hinh._doc_tep
+
+    def khoa(ten_bi_khoa):
+        def doc(tep):
+            if tep.name == ten_bi_khoa:
+                raise PermissionError("đang bị khoá")
+            return that(tep)
+        return doc
+
+    monkeypatch.setattr(cau_hinh, "_doc_tep", khoa("cau_hinh.json"))
+    with pytest.raises(CauHinhBiKhoa):
+        cau_hinh.doc_cau_hinh(duong, ngu=lambda giay: None)
+    monkeypatch.setattr(cau_hinh, "_doc_tep", that)
+    assert cau_hinh.doc_cau_hinh(duong).du_lieu == {"muc": "chi_doc"}, "hết bị khoá thì vẫn là bản đang dùng"
+    # nội dung hỏng thì vẫn lùi; nhưng bản dự phòng gần nhất bị khoá thì cũng dừng, không nhảy qua nó về bản cũ hơn
+    cau_hinh.ghi_cau_hinh(duong, {"muc": "de_xuat"}, nguoi=anh)
+    duong.write_bytes(b'{"muc": "de_x')
+    assert cau_hinh.doc_cau_hinh(duong).du_lieu == {"muc": "chi_doc"}
+    monkeypatch.setattr(cau_hinh, "_doc_tep", khoa("cau_hinh.json.truoc1"))
+    with pytest.raises(CauHinhBiKhoa):
+        cau_hinh.doc_cau_hinh(duong, ngu=lambda giay: None)
+
+
+@bai("T1.8", **NHAN)
+def test_lan_ghi_dau_khong_doi_nguoi_tu_lan_hai_doi_ngu_canh_cap_chu(tmp_path, anh, tao_nguoi):
+    from loi.hop_dong.chung import TuChoi
+    from loi.kho import cau_hinh
+    duong = tmp_path / "cau_hinh.json"
+    cau_hinh.ghi_cau_hinh(duong, {"cong": 1})  # lần ghi đầu của bước cài đặt tại máy: chưa có người nào
+    truoc = duong.read_bytes()
+    khong_duoc = [None, "chu", object(), tao_nguoi("quan_ly", nguoi=2), tao_nguoi("thanh_vien", nguoi=3),
+                  tao_nguoi("chi_hoi", nguoi=4), tao_nguoi("khach", nguoi=5)]
+    for ai in khong_duoc:
+        with pytest.raises(TuChoi):
+            cau_hinh.ghi_cau_hinh(duong, {"cong": 2, "muc": "toan_quyen"}, nguoi=ai)
+    with pytest.raises(TuChoi):
+        cau_hinh.ghi_cau_hinh(duong, {"cong": 2, "muc": "toan_quyen"})
+    assert duong.read_bytes() == truoc and _ten(tmp_path) == ["cau_hinh.json"]
+    assert cau_hinh.doc_cau_hinh(duong).du_lieu == {"cong": 1}  # đọc vẫn không đòi người
+    cau_hinh.ghi_cau_hinh(duong, {"cong": 2}, nguoi=anh)
+    assert cau_hinh.doc_cau_hinh(duong).du_lieu == {"cong": 2}
+
+
+@pytest.mark.parametrize("con_lai", ["cau_hinh.json.truoc1", "cau_hinh.json.truoc2", "cau_hinh.json.hong-0a1b2c3d",
+                                     "cau_hinh.json.truoc1.hong-0a1b2c3d"])
+@bai("T1.8", **NHAN)
+def test_con_ban_truoc_hay_ban_hong_thi_khong_phai_lan_ghi_dau(tmp_path, anh, con_lai):
+    """Xoá bản đang dùng không biến lần ghi kế thành "lần đầu": còn một bản `.truoc`, một bản `.hong` là máy đã cài."""
+    from loi.hop_dong.chung import TuChoi
+    from loi.kho import cau_hinh
+    duong = tmp_path / "cau_hinh.json"
+    (tmp_path / con_lai).write_bytes(b'{"muc": "chi_doc"}' if "hong" not in con_lai else b'{"muc": "chi_d')
+    with pytest.raises(TuChoi):
+        cau_hinh.ghi_cau_hinh(duong, {"muc": "toan_quyen"})
+    assert _ten(tmp_path) == [con_lai]
+    cau_hinh.ghi_cau_hinh(duong, {"muc": "chi_doc", "cong": 2}, nguoi=anh)
+    assert cau_hinh.doc_cau_hinh(duong).du_lieu == {"muc": "chi_doc", "cong": 2}
+
+
+@bai("T1.8", **NHAN)
+def test_lan_ghi_dau_ma_dua_nguoi_khong_phai_cap_chu_thi_van_tu_choi(tmp_path, tao_nguoi):
+    from loi.hop_dong.chung import TuChoi
+    from loi.kho import cau_hinh
+    duong = tmp_path / "cau_hinh.json"
+    for ai in (tao_nguoi("quan_ly", nguoi=2), tao_nguoi("khach", nguoi=5), "chu"):
+        with pytest.raises(TuChoi):
+            cau_hinh.ghi_cau_hinh(duong, {"cong": 1}, nguoi=ai)
+    assert _ten(tmp_path) == []
+    with pytest.raises(TypeError):  # người chỉ đưa bằng tên tham số, không lẫn với ô khác
+        cau_hinh.ghi_cau_hinh(duong, {"cong": 1}, tao_nguoi("chu"))
+    assert _ten(tmp_path) == []

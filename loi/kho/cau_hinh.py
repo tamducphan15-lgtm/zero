@@ -1,6 +1,12 @@
 """Tệp cấu hình: ghi không mất khi đứt giữa chừng, giữ ba bản gần nhất, hỏng thì lùi về bản gần nhất còn đọc được
 và báo, cả ba hỏng thì dừng. Không bao giờ trả cấu hình trống, không bao giờ trộn giá trị mặc định (T1.8, 32.36).
 
+Bản sửa 5 (mục NÊN SỬA 12 của báo cáo kiểm an toàn). Đọc không đòi người, vì cấu hình được đọc lúc khởi động; đổi lại
+tệp này không chứa bí mật, không chứa dữ liệu của người hay của bộ não. Ghi thì đòi `NguCanhNguoi` cấp chu, trừ đúng
+lần ghi đầu tiên của bước cài đặt tại máy: khi chưa có tệp cấu hình nào, kể cả bản `.truoc`, bản `.hong`. Chỉ nội dung
+hỏng mới lùi về bản trước; một bản không mở được sau đủ sáu lần đọc (bị khoá) thì dừng và báo bằng `CauHinhBiKhoa`,
+không lùi, vì bản trước có thể mang mức rộng hơn bản đang dùng. Dòng vết doi_cai_dat do bên gọi ghi trước khi ghi tệp.
+
 Ba bản: `<tệp>` (đang dùng), `<tệp>.truoc1`, `<tệp>.truoc2`. Ghi: tệp tạm cạnh nó, `fsync`, rồi `os.replace`.
 Bản hỏng không bao giờ được xoay thành bản dự phòng; nó được giữ lại ở `<tệp>.hong-<8 chữ vân tay>` để cứu tay.
 """
@@ -15,11 +21,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from loi.hop_dong.chung import TuChoi
-from loi.kho.loi import CauHinhHong, ChuaCoCauHinh
+from loi.kho.loi import CauHinhBiKhoa, CauHinhHong, ChuaCoCauHinh
 
 # Tệp bị khoá thoáng qua (phần mềm diệt virus, trình đồng bộ trên Windows) thì đọc lại, nhiều nhất chừng này lần.
 SO_LAN_DOC = 6
 SO_LAN_THAY = 5
+_KHONG_CO_TEP = "không có tệp"
 
 
 @dataclass(frozen=True)
@@ -55,13 +62,14 @@ def _giu_hong(tep: Path, noi_dung: bytes) -> None:
 
 
 def _thu(tep: Path, ngu) -> tuple[dict | None, str, bytes | None]:
-    """Đọc một bản. Trả (dữ liệu, lời lỗi, nội dung hỏng). Chỉ lỗi mở tệp mới đọc lại; nội dung hỏng thì không."""
+    """Đọc một bản. Trả (dữ liệu, lời lỗi, nội dung hỏng). Chỉ lỗi mở tệp mới đọc lại; nội dung hỏng thì không.
+    Không có dữ liệu, có lời lỗi mà cũng không phải "không có tệp" hay nội dung hỏng: bản đó đang bị khoá."""
     loi = ""
     for lan in range(SO_LAN_DOC):
         try:
             noi_dung = _doc_tep(tep)
         except FileNotFoundError:
-            return None, "không có tệp", None
+            return None, _KHONG_CO_TEP, None
         except OSError as e:
             loi = f"không mở được sau {SO_LAN_DOC} lần đọc ({type(e).__name__})"
             if lan < SO_LAN_DOC - 1:
@@ -76,7 +84,8 @@ def _thu(tep: Path, ngu) -> tuple[dict | None, str, bytes | None]:
 
 def doc_cau_hinh(duong: Path, *, bao: Callable[[str], None] | None = None, ngu=time.sleep) -> KetQuaDoc:
     """Đọc cấu hình. Bản đang dùng hỏng thì lùi về bản gần nhất còn đọc được và báo; cả ba hỏng là `CauHinhHong`;
-    chưa từng có bản nào là `ChuaCoCauHinh`. `bao` được gọi với từng lời báo."""
+    chưa từng có bản nào là `ChuaCoCauHinh`; gặp một bản bị khoá (không mở được sau đủ sáu lần đọc) thì dừng bằng
+    `CauHinhBiKhoa`, không lùi qua nó. `bao` được gọi với từng lời báo. Không đòi người."""
     ban = cac_ban(duong)
     if not any(tep.exists() for tep in ban):
         raise ChuaCoCauHinh(f"chưa có tệp cấu hình {duong.name}")
@@ -94,9 +103,12 @@ def doc_cau_hinh(duong: Path, *, bao: Callable[[str], None] | None = None, ngu=t
                 loi.append(f"đang dùng bản dự phòng {tep.name}")
             phat()
             return KetQuaDoc(du_lieu, so, tuple(loi))
+        loi.append(f"{tep.name}: {vi_sao}")
         if hong is not None:
             _giu_hong(tep, hong)
-        loi.append(f"{tep.name}: {vi_sao}")
+        elif vi_sao != _KHONG_CO_TEP:
+            phat()
+            raise CauHinhBiKhoa(loi + [f"{tep.name} đang bị khoá: lõi dừng, không lùi về bản cấu hình cũ hơn"])
     phat()
     raise CauHinhHong(loi + ["cả ba bản cấu hình đều không dùng được: lõi dừng, không chạy bằng cấu hình trống"])
 
@@ -133,8 +145,20 @@ def _doc_neu_tot(tep: Path) -> bytes | None:
     return noi_dung
 
 
-def ghi_cau_hinh(duong: Path, du_lieu) -> None:
-    """Ghi cấu hình mới và xoay ba bản. Cấu hình trống hay không phải đối tượng JSON bị từ chối, tệp cũ còn nguyên."""
+def da_co_cau_hinh(duong: Path) -> bool:
+    """Đã từng có tệp cấu hình ở đây: bản đang dùng, một bản `.truoc`, hay một bản `.hong` giữ lại để cứu tay."""
+    return any(p.name == duong.name or p.name.startswith(duong.name + ".") for p in duong.parent.iterdir())
+
+
+def ghi_cau_hinh(duong: Path, du_lieu, *, nguoi=None) -> None:
+    """Ghi cấu hình mới và xoay ba bản. Cấu hình trống hay không phải đối tượng JSON bị từ chối, tệp cũ còn nguyên.
+    Đòi `nguoi` là `NguCanhNguoi` cấp chu. Chỉ đúng lần ghi đầu tiên, khi chưa có tệp cấu hình nào (xem
+    `da_co_cau_hinh`), mới được để trống người: đó là lần của bước cài đặt tại máy, trước khi có người nào."""
+    if nguoi is not None or da_co_cau_hinh(duong):
+        from loi.kho.mo import can_nguoi
+
+        if can_nguoi(nguoi).cap != "chu":
+            raise TuChoi("cấu hình: chỉ người có cấp chu ghi; chỉ lần ghi đầu của bước cài đặt mới không đòi người")
     if type(du_lieu) is not dict or not du_lieu:
         raise TuChoi("cấu hình: không ghi cấu hình trống, không ghi thứ không phải đối tượng")
     try:

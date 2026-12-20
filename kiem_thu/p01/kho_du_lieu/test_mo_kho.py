@@ -319,6 +319,43 @@ def test_khoi_phuc_ban_truoc_doi_khi_khong_ai_dang_mo(noi, anh, tao_nguoi, doi):
 
 
 @bai("T1.16", **NHAN_DOI)
+def test_khoi_phuc_go_doan_hai_cham_va_loi_noi_truoc_khi_so_duong_dan(noi, anh, tmp_path, loi_noi):
+    """Mục NÊN SỬA 14 của báo cáo kiểm an toàn: công cụ khôi phục từng so đường bằng chữ, nên một đường bắt đầu bằng
+    gốc dữ liệu rồi đi ra ngoài bằng đoạn hai chấm, hay qua một lối nối, vẫn được coi là "nằm trong thư mục dữ liệu"."""
+    from loi.kho import doi_khuon
+    from loi.kho.noi import NoiDuLieu
+    ngoai = tmp_path / "ngoai"
+    ngoai.mkdir(mode=0o700)
+    for thu_muc in (ngoai, noi.goc):
+        nd = sqlite3.connect(thu_muc / "he_thong.sqlite")
+        nd.execute("CREATE TABLE a (x TEXT)")
+        nd.execute("INSERT INTO a VALUES ('dang dung')")
+        nd.commit()
+        nd.close()
+        shutil.copy(thu_muc / "he_thong.sqlite", thu_muc / "he_thong.sqlite.truoc-0002")
+    truoc = (ngoai / "he_thong.sqlite").read_bytes()
+    loi_noi(noi.goc / "noi_ra", ngoai)
+    goc_noi = tmp_path / "goc_noi"
+    loi_noi(goc_noi, noi.goc)
+    cac_ca = ((noi, noi.goc / ".." / "ngoai" / "he_thong.sqlite"),  # ra ngoài gốc bằng đoạn hai chấm
+              (noi, noi.goc / "noi_ra" / "he_thong.sqlite"),  # ra ngoài gốc qua lối nối
+              (noi, noi.goc / "noi_ra" / ".." / noi.goc.name / "he_thong.sqlite"),
+              (noi, noi.goc / "x" / ".." / "he_thong.sqlite"),  # đoạn hai chấm, dù gỡ ra vẫn ở trong gốc
+              (noi, ngoai / "he_thong.sqlite"),
+              (noi, noi.goc),
+              (NoiDuLieu(goc_noi, noi.thu_muc_chia), goc_noi / "he_thong.sqlite"),  # gốc không phải đường thật
+              (NoiDuLieu(noi.goc / ".." / noi.goc.name, noi.thu_muc_chia), noi.he_thong))
+    for n, duong in cac_ca:
+        with pytest.raises(TuChoi):
+            doi_khuon.khoi_phuc_truoc_doi(n, anh, duong, 2)
+    assert (ngoai / "he_thong.sqlite").read_bytes() == truoc
+    assert sorted(p.name for p in ngoai.iterdir()) == ["he_thong.sqlite", "he_thong.sqlite.truoc-0002"]
+    assert not list(noi.goc.glob("*khoi-phuc*")), "không ca nào ở trên đổi tệp nào"
+    giu = doi_khuon.khoi_phuc_truoc_doi(noi, anh, noi.he_thong, 2)  # đường thật, nằm trong gốc thì vẫn khôi phục
+    assert giu.is_file() and giu.parent == noi.goc
+
+
+@bai("T1.16", **NHAN_DOI)
 def test_tep_doi_that_cua_bon_kho_danh_so_lien_tuc_tu_1():
     from loi.kho import doi_khuon
     for loai in ("he_thong", "bo_nao", "rieng", "khoa"):

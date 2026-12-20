@@ -5,7 +5,15 @@ Thiếu thư viện mã hoá hay thiếu chìa thì TỪ CHỐI LƯU. Javis cũ 
 Tệp chìa nằm ở thư mục chìa của nơi dữ liệu, ngoài gốc dữ liệu: chép cả gốc dữ liệu không mang theo chìa.
 Bản mã hoá gắn với đúng dòng của nó (mã, kết nối, bộ não, chủ tài khoản): dời dòng sang bộ não khác thì không giải
 được.
-Khoá của bộ não nào chỉ lượt của bộ não đó mở được; khoá chung của cả hệ thống (không có bộ não) chỉ anh cất.
+Ai mở, ai cất (bản sửa 5; điểm L4 của báo cáo kiểm an toàn; mục 2 trang Nền kỹ thuật, "Ai mở được kho nào"):
+- Cấp khach không mở kho khoá, không mở và không cất khoá nào.
+- Khoá của một bộ não: chỉ ngữ cảnh đang ở đúng bộ não đó mở và cất, cấp chu đang ở bộ não khác cũng không. Cất thì
+  đòi Quản lý của bộ não đó, cấp chu đang ở bộ não đó, hoặc chính chủ tài khoản của dòng.
+- Dòng có `chu_tai_khoan` (đăng nhập riêng của một người, như email, lịch cá nhân; câu 94): chỉ ngữ cảnh của đúng
+  người đó mở được, và chỉ chính người đó cất, kể cả cất lần đầu. Cất không bao giờ ghi đè dòng có sẵn của người khác.
+- Khoá chung của cả hệ thống (không có bộ não): chỉ cấp chu cất, chỉ cấp chu mở.
+- Dòng `ket_noi` là loi (khoá của lõi): hàm mở và hàm cất ở đây từ chối với mọi người; chỉ lối riêng của lõi đọc.
+Lời từ chối của `mo` giống nhau cho "không có khoá này" và "không được mở", để không lộ khoá nào đang có.
 Không giải được thì ném `KhongGiaiDuoc` hay `ThieuChia`, không bao giờ trả rỗng; `soat` kê những khoá phải nhập lại.
 Giờ và mã của dòng do bên gọi đưa (`luc` từ đồng hồ của Sổ việc); tệp này không đọc giờ máy, không sinh mã.
 """
@@ -24,6 +32,8 @@ from loi.kho.noi import NoiDuLieu
 from loi.kho.quyen_tep import can_sach
 
 DAI_SO_NGAU_NHIEN = 12
+KET_NOI_LOI = "loi"  # dòng khoá của lõi: không ngữ cảnh người nào mở hay cất được bằng hàm công khai
+CAP_CAT_KHOA_BO_NAO = ("chu", "quan_ly")
 _COT = "ma, luc_tao, ban, ket_noi, bo_nao, chu_tai_khoan, ban_ma_hoa"
 
 
@@ -45,8 +55,27 @@ class KhoKhoa:
     def __init__(self, kho: Kho, noi):
         if type(kho) is not Kho or kho.loai != "khoa":
             raise TuChoi("kho khoá: chỉ dựng trên kho khoá do `mo.py` mở")
-        can_nguoi(kho.nguoi)  # kho để trống ô người (lối riêng của Sổ người) thì từ chối
+        if can_nguoi(kho.nguoi).cap == "khach":  # kho để trống ô người (lối riêng của Sổ người) cũng bị từ chối
+            raise TuChoi("kho khoá: cấp khach không mở kho khoá, không mở và không cất khoá nào")
         self._kho, self._noi = kho, noi
+
+    def _nguoi(self):
+        """Người đang dùng, xét lại ở mỗi lần gọi: không phải khách."""
+        nguoi = can_nguoi(self._kho.nguoi)
+        if nguoi.cap == "khach":
+            raise TuChoi("kho khoá: cấp khach không mở và không cất khoá nào")
+        return nguoi
+
+    def _duoc_mo(self, nguoi, ket_noi, bo_nao, chu_tai_khoan) -> bool:
+        """Người này có được mở dòng mang ba ô này không."""
+        if ket_noi == KET_NOI_LOI:
+            return False
+        if bo_nao is None:
+            if nguoi.cap != "chu":
+                return False
+        elif bo_nao != nguoi.bo_nao:
+            return False
+        return chu_tai_khoan is None or chu_tai_khoan == nguoi.nguoi
 
     def _chia(self) -> bytes:
         tep = self._noi.chia
@@ -66,14 +95,22 @@ class KhoKhoa:
         self._kho.dong()
 
     def cat(self, *, ma, luc, ket_noi, gia_tri, bo_nao=None, chu_tai_khoan=None) -> Khoa:
-        """Mã hoá rồi lưu một khoá. Cất lại đúng mã đó là nhập lại giá trị mới cho cùng kết nối."""
-        nguoi = self._kho.nguoi
+        """Mã hoá rồi lưu một khoá. Cất lại đúng mã đó là nhập lại giá trị mới cho cùng kết nối, cùng bộ não, cùng
+        chủ tài khoản; không bao giờ ghi đè dòng có sẵn của người khác."""
+        nguoi = self._nguoi()
         if type(gia_tri) is not str or not gia_tri.strip():
             raise TuChoi("khoá: giá trị phải là chữ không rỗng; không ghi rỗng đè lên khoá đang có")
+        if ket_noi == KET_NOI_LOI:
+            raise TuChoi("khoá của lõi: không cất bằng hàm này, với bất kỳ ai")
         if bo_nao is None and nguoi.cap != "chu":
             raise TuChoi("khoá chung của cả hệ thống: chỉ người có cấp chu cất")
         if bo_nao is not None and bo_nao != nguoi.bo_nao:
             raise TuChoi("khoá của một bộ não: chỉ cất từ lượt của chính bộ não đó")
+        if chu_tai_khoan is not None and chu_tai_khoan != nguoi.nguoi:
+            raise TuChoi("khoá của một tài khoản: chỉ chính chủ tài khoản đó cất")
+        if bo_nao is not None and chu_tai_khoan is None and nguoi.cap not in CAP_CAT_KHOA_BO_NAO:
+            raise TuChoi("khoá của một bộ não: chỉ Quản lý của bộ não đó, anh đang ở bộ não đó, hoặc chính chủ tài "
+                         "khoản của dòng cất")
         may = _may_ma(self._chia())
         so = secrets.token_bytes(DAI_SO_NGAU_NHIEN)
         ban_ma = so + may.encrypt(so, gia_tri.encode("utf-8"), _gan_voi(ma, ket_noi, bo_nao, chu_tai_khoan))
@@ -109,15 +146,18 @@ class KhoKhoa:
     def mo(self, ma) -> str:
         """Giá trị thật của một khoá, cho đúng lượt của bộ não giữ khoá đó. Bên gọi dùng xong thì quên, không ghi
         ra vết, ra ngữ cảnh của model hay ra tệp."""
-        nguoi = self._kho.nguoi
+        nguoi = self._nguoi()
         dong = self.nd.execute(f"SELECT {_COT} FROM khoa WHERE ma = ?", (ma,)).fetchone()
-        if dong is None or (dong[4] is not None and dong[4] != nguoi.bo_nao):
-            raise TuChoi("khoá: không có khoá này cho bộ não đang dùng")
+        if dong is None or not self._duoc_mo(nguoi, *dong[3:6]):
+            raise TuChoi("khoá: không có khoá này cho người đang dùng")
         return self._giai(_may_ma(self._chia()), dong)
 
     def soat(self) -> tuple[str, ...]:
-        """Mã của mọi khoá đang không giải được, để lúc khởi động báo to là phải nhập lại. Không trả giá trị nào."""
-        cac_dong = self.nd.execute(f"SELECT {_COT} FROM khoa ORDER BY ma").fetchall()
+        """Mã của các khoá đang không giải được, trong những khoá người đang dùng được mở, để báo là phải nhập lại.
+        Không trả giá trị nào. Việc soát cả kho lúc khởi động là của lối riêng của lõi, không đi qua đây."""
+        nguoi = self._nguoi()
+        cac_dong = [d for d in self.nd.execute(f"SELECT {_COT} FROM khoa ORDER BY ma").fetchall()
+                    if self._duoc_mo(nguoi, *d[3:6])]
         try:
             may = _may_ma(self._chia())
         except LoiKho:
@@ -133,8 +173,16 @@ class KhoKhoa:
 
 def mo_kho_khoa(noi, nguoi, *, tao: bool = False) -> KhoKhoa:
     """Mở kho khoá. Như mọi kho: bắt buộc người đang dùng, xét quyền tệp mỗi lần mở, chưa có thì không tự tạo.
+    Cấp khach không mở kho khoá: từ chối trước khi đụng tới tệp nào.
     Nơi dữ liệu không có thư mục chìa, hay thư mục chìa nằm trong gốc dữ liệu, thì kho khoá không mở (`mo_kho` xét)."""
-    return KhoKhoa(mo_kho(noi, nguoi, "khoa", "khoa", tao=tao), noi)
+    if can_nguoi(nguoi).cap == "khach":
+        raise TuChoi("kho khoá: cấp khach không mở kho khoá, không mở và không cất khoá nào")
+    kho = mo_kho(noi, nguoi, "khoa", "khoa", tao=tao)
+    try:
+        return KhoKhoa(kho, noi)
+    except BaseException:
+        kho.dong()
+        raise
 
 
 def tao_chia(noi, nguoi) -> None:

@@ -51,5 +51,10 @@ class CauHinhHong(LoiKho):
     """Cả ba bản cấu hình đều không đọc được: dừng, không trả cấu hình trống."""
 
 
+class CauHinhBiKhoa(LoiKho):
+    """Một bản cấu hình không mở được sau đủ số lần đọc (đang bị khoá): dừng và báo, không lùi về bản cũ hơn, vì bản
+    cũ hơn có thể mang mức rộng hơn bản đang dùng."""
+
+
 class ChuaCoCauHinh(LoiKho):
     """Chưa từng có tệp cấu hình nào. Nói rõ là chưa có, không trả cấu hình trống."""

@@ -72,12 +72,19 @@ def khoi_phuc_truoc_doi(noi, nguoi, duong: Path, so: int) -> Path:
     """Công cụ khôi phục khi lõi đã tắt: đưa bản `<tệp>.truoc-<số>` về chỗ kho. Còn ai đang mở kho thì không làm.
     Bản đang có không bị xoá: đổi tên thành `<tệp>.truoc-khoi-phuc-<số>`. Trả đường của bản giữ lại đó."""
     from loi.kho import mo
+    from loi.kho.noi import NoiDuLieu
     from loi.kho.quyen_tep import can_sach
 
     if mo.can_nguoi(nguoi).cap != "chu":
         raise TuChoi("khôi phục kho: chỉ người có cấp chu")
-    if type(so) is not int or not duong.is_relative_to(noi.goc) or not duong.is_file():
-        raise TuChoi("khôi phục kho: tệp kho phải nằm trong thư mục dữ liệu, số bước là số nguyên")
+    if type(noi) is not NoiDuLieu or type(so) is not int or not isinstance(duong, Path):
+        raise TuChoi("khôi phục kho: nơi dữ liệu, đường của tệp kho hay số bước không đúng")
+    # Gỡ hết đoạn hai chấm và lối nối rồi mới so: đường viết bằng chữ bắt đầu bằng gốc vẫn có thể trỏ ra ngoài gốc.
+    goc_that = Path(noi.goc_that())
+    that = duong.resolve()
+    if str(that) != str(duong) or that == goc_that or not that.is_relative_to(goc_that) or not that.is_file():
+        raise TuChoi("khôi phục kho: tệp kho phải là đường thật nằm trong thư mục dữ liệu, không qua lối nối, không "
+                     "có đoạn hai chấm")
     can_sach(noi, [duong])
     ban_sao = duong.with_name(f"{duong.name}.truoc-{so:04d}")
     giu = duong.with_name(f"{duong.name}.truoc-khoi-phuc-{so:04d}")

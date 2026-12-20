@@ -1,9 +1,14 @@
 """Đọc quyền tệp và chỉ ra ai có quyền ngoài tài khoản chạy lõi, SYSTEM và nhóm quản trị (phiếu 1.6 mục 3 điểm 6).
 
-Chỉ ĐỌC quyền, không bao giờ đổi quyền. Windows: đọc danh sách quyền của tệp bằng hàm của hệ điều hành (advapi32)
-qua `ctypes`. Linux: đọc chủ và ba nhóm bit quyền của tệp. `nguoi_la` là hàm thuần, nhận danh sách đã đọc.
+Chỉ ĐỌC quyền, không bao giờ đổi quyền. Windows: đọc chủ và danh sách quyền của tệp bằng hàm của hệ điều hành
+(advapi32) qua `ctypes`. Linux: đọc chủ và ba nhóm bit quyền của tệp. `nguoi_la`, `chu_la` là hàm thuần.
+
+Bản sửa 5 (mục NÊN SỬA 10 của báo cáo kiểm an toàn): xét cả CHỦ của tệp, vì chủ tệp luôn tự cấp lại quyền được; và
+mỗi lần mở kho xét thêm thư mục chìa, thư mục `thung_rac`, `cau_hinh.json` cùng các bản của nó, và tệp `-wal`,
+`-shm`, các bản `.truoc-*` nằm cạnh kho khoá và cạnh mỗi tệp kho đang mở.
 """
 
+import functools
 import os
 import struct
 import sys
@@ -37,6 +42,13 @@ def nguoi_la(cac_quyen, toi: str) -> tuple[Quyen, ...]:
     return tuple(q for q in cac_quyen if q.cho and q.mat_na and q.ai != toi and q.ai not in _DUOC)
 
 
+def chu_la(chu, toi: str) -> bool:
+    """Đúng khi chủ của tệp không phải `toi` (tài khoản chạy lõi), SYSTEM hay nhóm quản trị. Không đọc ra được chủ
+    cũng là lạ."""
+    return chu != toi and chu not in (SYSTEM, NHOM_QUAN_TRI)
+
+
+@functools.cache
 def _win():
     import ctypes
     from ctypes import wintypes
@@ -86,7 +98,7 @@ def _tai_khoan_win() -> str:
         k32.CloseHandle(the)
 
 
-def _doc_quyen_win(duong: Path) -> tuple[Quyen, ...]:
+def _doc_win(duong: Path) -> tuple[str, tuple[Quyen, ...]]:
     ctypes, _, adv, k32 = _win()
     chu, ds_quyen, mo_ta = ctypes.c_void_p(), ctypes.c_void_p(), ctypes.c_void_p()
     # 1: đối tượng là tệp; 0x5: lấy chủ và danh sách quyền
@@ -95,9 +107,9 @@ def _doc_quyen_win(duong: Path) -> tuple[Quyen, ...]:
     if ma_loi:
         raise OSError(ma_loi, f"không đọc được quyền của {duong}")
     try:
-        if not ds_quyen.value:  # không có danh sách quyền nghĩa là ai cũng có mọi quyền
-            return (Quyen("S-1-1-0", True, 0x1F01FF),)
         ma_chu = _ma_tai_khoan(ctypes, adv, k32, chu.value) if chu.value else "khong_ro:chu"
+        if not ds_quyen.value:  # không có danh sách quyền nghĩa là ai cũng có mọi quyền
+            return ma_chu, (Quyen("S-1-1-0", True, 0x1F01FF),)
         so_dong = struct.unpack("<BBHHH", ctypes.string_at(ds_quyen.value, 8))[3]
         vi_tri, ra = ds_quyen.value + 8, []
         for _ in range(so_dong):
@@ -109,16 +121,16 @@ def _doc_quyen_win(duong: Path) -> tuple[Quyen, ...]:
             else:  # kiểu dòng không biết: coi là cho người lạ
                 ra.append(Quyen(f"khong_ro:{loai}", True, 0xFFFFFFFF))
             vi_tri += dai
-        return tuple(ra)
+        return ma_chu, tuple(ra)
     finally:
         k32.LocalFree(mo_ta)
 
 
-def _doc_quyen_posix(duong: Path) -> tuple[Quyen, ...]:
+def _doc_posix(duong: Path) -> tuple[str, tuple[Quyen, ...]]:
     tt = os.stat(duong)
     che_do = tt.st_mode
-    return (Quyen(f"uid:{tt.st_uid}", True, (che_do >> 6) & 7), Quyen(f"gid:{tt.st_gid}", True, (che_do >> 3) & 7),
-            Quyen("khac", True, che_do & 7))
+    return f"uid:{tt.st_uid}", (Quyen(f"uid:{tt.st_uid}", True, (che_do >> 6) & 7),
+                                Quyen(f"gid:{tt.st_gid}", True, (che_do >> 3) & 7), Quyen("khac", True, che_do & 7))
 
 
 def tai_khoan_chay_loi() -> str:
@@ -126,25 +138,67 @@ def tai_khoan_chay_loi() -> str:
     return _tai_khoan_win() if sys.platform == "win32" else f"uid:{os.geteuid()}"
 
 
+def doc_chu_va_quyen(duong: Path) -> tuple[str, tuple[Quyen, ...]]:
+    """Chủ và danh sách quyền của một tệp hay thư mục, đọc trong một lần. Dòng "quyền của chủ" đã đổi ra đúng chủ
+    của tệp. Chủ: mã tài khoản hay nhóm (Windows), `uid:N` (Linux), `khong_ro:chu` khi tệp không có chủ đọc được."""
+    return _doc_win(duong) if sys.platform == "win32" else _doc_posix(duong)
+
+
 def doc_quyen(duong: Path) -> tuple[Quyen, ...]:
-    """Danh sách quyền của một tệp hay thư mục. Dòng "quyền của chủ" đã đổi ra đúng chủ của tệp."""
-    return _doc_quyen_win(duong) if sys.platform == "win32" else _doc_quyen_posix(duong)
+    """Danh sách quyền của một tệp hay thư mục."""
+    return doc_chu_va_quyen(duong)[1]
+
+
+def doc_chu(duong: Path) -> str:
+    """Chủ của một tệp hay thư mục."""
+    return doc_chu_va_quyen(duong)[0]
+
+
+def _di_kem(tep: Path) -> list[Path]:
+    """Tệp nằm cạnh một tệp kho và mang nội dung của nó: `-wal`, `-shm`, các bản `.truoc-*` (bản sao trước khi đổi
+    khuôn, bản giữ lại lúc khôi phục)."""
+    kem = [tep.with_name(tep.name + "-wal"), tep.with_name(tep.name + "-shm")]
+    try:
+        kem.extend(sorted(p for p in tep.parent.iterdir() if p.name.startswith(tep.name + ".truoc-")))
+    except OSError:
+        pass
+    return kem
+
+
+def _phai_xet(noi, them) -> list[Path]:
+    """Mọi đường phải xét ở một lần mở: thư mục dữ liệu, kho khoá, tệp chìa và thư mục chìa, `khoa_tai_may`, thư mục
+    thùng rác, `cau_hinh.json` cùng các bản của nó, các đường `them`; kho khoá và tệp nào trong `them` thì kèm tệp đi
+    kèm của nó."""
+    ra = [noi.goc, noi.khoa, *_di_kem(noi.khoa), noi.thu_muc_chia, noi.chia, noi.khoa_tai_may, noi.thung_rac]
+    try:
+        ra.extend(sorted(p for p in noi.goc.iterdir() if p.name.startswith(noi.cau_hinh.name)))
+    except OSError:
+        pass
+    for tep in them:
+        ra.append(tep)
+        if tep != noi.khoa and tep.is_file():
+            ra.extend(_di_kem(tep))
+    return ra
 
 
 def soat_noi(noi, them=()) -> tuple[str, ...]:
-    """Đọc quyền của thư mục dữ liệu, `khoa.sqlite`, tệp chìa, `khoa_tai_may` và các đường `them`. Trả lời báo,
-    mỗi lời nói rõ tệp nào đang cho ai; rỗng là sạch. Đọc không được quyền cũng là một lời báo."""
+    """Đọc chủ và quyền của mọi đường phải xét (xem `_phai_xet`). Trả lời báo, mỗi lời nói rõ tệp nào đang cho ai
+    hay do ai làm chủ; rỗng là sạch. Đọc không được quyền cũng là một lời báo."""
     toi, loi, da_xet = tai_khoan_chay_loi(), [], set()
-    for tep in (noi.goc, noi.khoa, noi.chia, noi.khoa_tai_may, *them):
+    for tep in _phai_xet(noi, them):
         if tep is None or tep in da_xet or not tep.exists():
             continue
         da_xet.add(tep)
         try:
-            la = nguoi_la(doc_quyen(tep), toi)
+            chu, cac_quyen = doc_chu_va_quyen(tep)
+        except FileNotFoundError:  # tệp -wal, -shm vừa được SQLite dọn giữa lúc soát: không còn gì để xét
+            continue
         except OSError as e:
             loi.append(f"{tep}: không đọc được quyền tệp ({e})")
             continue
-        for q in la:
+        if chu_la(chu, toi):
+            loi.append(f"{tep}: chủ của tệp là {chu}, không phải tài khoản chạy lõi, SYSTEM hay nhóm quản trị")
+        for q in nguoi_la(cac_quyen, toi):
             ten = TEN_QUEN.get(q.ai)
             loi.append(f"{tep}: quyền tệp đang cho thêm {q.ai}" + (f" ({ten})" if ten else ""))
     return tuple(loi)
