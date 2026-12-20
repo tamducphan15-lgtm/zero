@@ -14,7 +14,9 @@ Bảng do bước đổi khuôn của kho tạo; kho thật hay kho thử do hà
   `la_chu` vào được từ mọi cửa của người, kể cả cổng ngoài, bằng cửa vào đã gắn cho chính mình (câu 246, 249), chỉ
   không được coi là tại máy; cửa khách của kho thử đóng như ở kho thật. Mời, đặt cấp, thêm cửa, cho phép nhóm, mở
   phiên cho người khác chủ đi qua cổng một ngăn (`ChuaMoNgan`), trang nào gọi cũng bị từ chối ở đây; trên kho thử các
-  việc đó vẫn chỉ làm được ở cổng tại máy. `chon_nguon` cũng qua cổng: trên kho thật, ngăn chưa xong thì không trả
+  việc đó vẫn chỉ làm được ở cổng tại máy. Tạo bộ não mới chỉ làm được khi chủ ngồi ở cổng tại máy, ở kho thật
+  (câu 253) lẫn kho thử (câu 252). Khoá người, thu hồi cửa vào: trên kho thật chủ làm được từ mọi cửa đã vào được;
+  trên kho thử chủ làm được ở cổng tại máy và từ cửa telegram, zalo_bot (câu 252). `chon_nguon` cũng qua cổng: trên kho thật, ngăn chưa xong thì không trả
   tài khoản cho ai ngoài chủ; `chon_model` không trả model loại gia ngoài kho thử.
 - Gắn thêm lối vào cho chính chủ (câu 238): ở cổng tại máy thì gắn luôn; từ ngoài thì từ chối, vì thẻ gõ mã là việc
   của lát 2.6.
@@ -64,6 +66,7 @@ from loi.vet.so import SoVetThat
 
 KHOA_BAM_NGAN_NHAT = 32  # byte
 CUA_CO_NHOM = ("telegram", "zalo_bot")
+CUA_SIET_TU_XA = ("telegram", "zalo_bot")  # câu 252: trên kho thử, chủ lấy bớt quyền được từ Telegram, Zalo
 # `DONG_BAO_XEM`, `ChuaThayBaoXem`, `KhongBietLaAi` là của hợp đồng M1; tệp này nhập lại, không khai lần hai.
 __all__ = ("DONG_BAO_XEM", "DUONG", "ChuaMoNgan", "ChuaThayBaoXem", "KhongBietLaAi", "LoiDangNhap", "NhomChuaChoPhep",
            "SoNguoiThat", "dung_chu_dau_tien", "mo_so_nguoi", "nhom_co_nguoi_chua_khai")
@@ -74,12 +77,13 @@ _SO_CUA_LOI = weakref.WeakKeyDictionary()
 # Mọi hàm công khai của `SoNguoiThat` phải có tên ở đây; bài T1.37 quét theo bảng này, hàm mới chưa xếp loại là đỏ.
 # cua_vao: nhận người ở một cửa. doi_nguoi_khac: mời, đặt cấp, mở cửa cho người khác chủ, đi qua cổng một ngăn.
 # siet: chỉ lấy bớt quyền. cua_minh: việc của chính người gọi. doc: chỉ đọc.
+# chi_tai_may: việc của chính Chủ mà chỉ làm được khi Chủ ngồi ở cổng tại máy, ở kho thật lẫn kho thử (câu 253, 252).
 DUONG = MappingProxyType({
     "nhan_dien": "cua_vao", "da_thay_bao_xem": "cua_vao", "chon_bo_nao": "cua_vao",
     "moi": "doi_nguoi_khac", "dat_cap": "doi_nguoi_khac", "them_cua_vao": "doi_nguoi_khac",
     "cho_nhom_zalo": "doi_nguoi_khac",
     "khoa_nguoi": "siet", "thu_hoi_cua_vao": "siet",
-    "tao_bo_nao": "cua_minh", "dat_bo_nao_mac_dinh": "cua_minh",
+    "tao_bo_nao": "chi_tai_may", "dat_bo_nao_mac_dinh": "cua_minh",
     "bo_nao_mac_dinh": "doc", "vai_cua": "doc", "theo_bo_nao": "doc", "chon_nguon": "doc", "chon_model": "doc",
     "ngan_da_xong": "doc"})
 
@@ -287,20 +291,29 @@ class SoNguoiThat:
         thap = "khach" if co_la else max(da_khai.values(), key=CAP_NGU_CANH.index)
         return Nhom(nguoi=tuple(da_khai), cap_thap_nhat=thap)
 
-    def _duoc_doi(self, nguoi_bam: NguCanhNguoi, nguoi_dich, viec: str, luc: int) -> Nguoi:
+    def _duoc_doi(self, nguoi_bam: NguCanhNguoi, nguoi_dich, viec: str, luc: int,
+                  loai: str = "doi_nguoi_khac") -> Nguoi:
         """Chỉ chủ đổi được sổ. Đổi cho người khác chủ thì phải qua cổng một ngăn; `nguoi_dich` trống là người mới.
         Mời, đặt cấp, mở cửa, cho phép nhóm cho người khác chủ chỉ làm được khi chủ ngồi ở cổng tại máy, ở kho thật
-        lẫn kho thử, cả khi ngăn đã xong (bản sửa 5; NÊN SỬA 1 của lượt kiểm an toàn thứ hai)."""
+        lẫn kho thử, cả khi ngăn đã xong (bản sửa 5; NÊN SỬA 1 của lượt kiểm an toàn thứ hai).
+        `loai` là loại của hàm gọi trong bảng `DUONG` (bản sửa 6). `chi_tai_may` (tạo bộ não): chủ cũng phải ngồi ở
+        cổng tại máy, kho nào cũng vậy (câu 253). `siet` (khoá người, thu hồi cửa vào): nhánh duy nhất thêm cho kho
+        thử là chủ làm được từ cửa telegram, zalo_bot (câu 252); ô `cua` đọc từ ngữ cảnh đã qua phép kiểm dấu."""
         if type(nguoi_bam) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi(f"{viec}: phải đưa ra NguCanhNguoi của người bấm và giờ")
         kiem(kiem_dau(nguoi_bam, self._kho.goc))  # dấu niêm, của đúng gốc này, trước khi tin ô nào của ngữ cảnh
         chu = self._chu()
         if chu is None or nguoi_bam.cap != "chu" or nguoi_bam.nguoi != chu.ma or chu.trang_thai != "dang_dung":
             raise TuChoi(f"{viec}: chỉ chủ hệ thống làm được")
-        if not self._cho_vao(nguoi_dich == chu.ma, nguoi_bam.tai_may):
+        siet_tu_xa = loai == "siet" and self.kho_thu and nguoi_bam.cua in CUA_SIET_TU_XA
+        if not (siet_tu_xa or self._cho_vao(nguoi_dich == chu.ma, nguoi_bam.tai_may)):
             self._vet("tu_choi_vao", Ai(loai="nguoi", ma=chu.ma), nguoi_bam.cua,
                       f"{viec} cho người khác chủ: Zero chưa mở cho ai ngoài chủ", luc)
             raise ChuaMoNgan(f"{viec}: Zero chưa mở cho ai ngoài chủ")
+        if loai == "chi_tai_may" and nguoi_bam.tai_may is not True:
+            self._vet("tu_choi_vao", Ai(loai="nguoi", ma=chu.ma), nguoi_bam.cua,
+                      f"{viec} từ ngoài cổng tại máy: không làm", luc)
+            raise TuChoi(f"{viec}: chỉ làm được khi chủ ngồi ở cổng tại máy")
         if nguoi_dich != chu.ma and nguoi_bam.tai_may is not True:
             self._vet("tu_choi_vao", Ai(loai="nguoi", ma=chu.ma), nguoi_bam.cua,
                       f"{viec} cho người khác chủ từ ngoài cổng tại máy: không làm", luc)
@@ -474,15 +487,17 @@ class SoNguoiThat:
     # ---------- lấy bớt quyền, việc của chính mình ----------
 
     def khoa_nguoi(self, nguoi_bam: NguCanhNguoi, nguoi, luc) -> None:
-        """Khoá một người: mất quyền ngay ở lần nhận kế tiếp. Chủ không khoá được chính mình."""
-        chu = self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "khoá người", luc)
+        """Khoá một người: mất quyền ngay ở lần nhận kế tiếp. Chủ không khoá được chính mình. Kho thật: từ mọi cửa
+        chủ đã vào được. Kho thử: ở cổng tại máy, và từ cửa telegram, zalo_bot (câu 252)."""
+        chu = self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "khoá người", luc, "siet")
         if self._nguoi(nguoi) is None or nguoi == chu.ma:
             raise TuChoi("khoá người: không có người này, hoặc đó là chủ")
         self._doi_quyen(nguoi_bam, f"Khoá người {nguoi}", luc)
         self._kho.nd.execute("UPDATE nguoi SET trang_thai = 'khoa' WHERE ma = ?", (nguoi,))
 
     def thu_hoi_cua_vao(self, nguoi_bam: NguCanhNguoi, cua_vao, luc) -> None:
-        self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "thu hồi cửa vào", luc)
+        """Thu hồi một cửa vào còn hiệu lực. Chủ làm được từ đâu thì như `khoa_nguoi` (câu 252)."""
+        self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "thu hồi cửa vào", luc, "siet")
         # mã phải đúng khuôn và cửa phải còn hiệu lực TRƯỚC khi vào vết: chữ bên gọi đưa không được thành lời của vết
         if not ma_dung(cua_vao, "cua_vao") or self._kho.nd.execute(
                 "SELECT 1 FROM cua_vao WHERE ma = ? AND luc_thu_hoi IS NULL", (cua_vao,)).fetchone() is None:
@@ -494,8 +509,9 @@ class SoNguoiThat:
             raise TuChoi("thu hồi cửa vào: không có cửa vào này còn hiệu lực")
 
     def tao_bo_nao(self, nguoi_bam: NguCanhNguoi, ten, luc) -> str:
-        """Chủ tạo một bộ não mới. Trả mã bộ não; sổ của bộ não do bên gọi mở sau bằng `loi.kho.mo`."""
-        chu = self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "tạo bộ não", luc)
+        """Chủ tạo một bộ não mới. Trả mã bộ não; sổ của bộ não do bên gọi mở sau bằng `loi.kho.mo`.
+        Chỉ khi chủ ngồi ở cổng tại máy (câu 253, 252); từ cửa khác thì từ chối, có vết."""
+        chu = self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "tạo bộ não", luc, "chi_tai_may")
         if type(ten) is not str or not ten.strip():
             raise TuChoi("tạo bộ não: thiếu tên")
         ma_moi = self._ma("bo_nao")

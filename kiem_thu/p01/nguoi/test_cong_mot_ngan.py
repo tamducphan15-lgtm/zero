@@ -5,7 +5,8 @@ có vết. Mời, đặt cấp cho người khác anh bị từ chối ở mọi
 được; dòng `kiem_ngan` ký sai, vân tay code lệch hay thiếu lượt tự thử đạt: vẫn đóng. Trên kho thử người thử chỉ vào
 được qua cổng tại máy; riêng Chủ của kho thử vào được từ mọi cửa của người (câu 246, 249). Kho thật hay kho thử do
 hàm `la_kho_thu` của tầng kho nói (câu 237), không do tên thư mục. Gắn lối vào cho chính Chủ: tại máy thì gắn luôn, từ
-ngoài bị từ chối (câu 238). Dòng `kiem_ngan` và khoá trong bài đều bịa, nằm trong kho của `tmp_path`.
+ngoài bị từ chối (câu 238). Tạo bộ não mới chỉ khi Chủ ngồi tại máy (câu 253); trên kho thử Chủ khoá người, thu hồi
+lối vào được từ Telegram, Zalo, việc đổi sổ còn lại vẫn tại máy (câu 252). Dòng `kiem_ngan` và khoá trong bài đều bịa, nằm trong kho của `tmp_path`.
 
 Bài tái hiện đường vượt rào của báo cáo kiểm an toàn: L1 (ngữ cảnh cấp chu để mở sổ lọt ra ngoài) và L3 ở tầng Sổ
 người (lối nối hay thư mục tên kho thử trỏ vào dữ liệu thật; kho thử mở bằng tên viết hoa khác)."""
@@ -37,6 +38,7 @@ NHAN_37 = dict(lat="1.9", ma=[], cau=[3, 4, 219, 220], nguyen_ly=["P6"])
 NHAN_THU = dict(lat="1.9", ma=[], cau=[219, 220, 237, 246, 249], nguyen_ly=["P6"])  # kho thử, bản sửa 5
 NHAN_238 = dict(lat="1.9", ma=[], cau=[220, 238], nguyen_ly=["P6"])
 NHAN_L1 = dict(lat="1.9", ma=[], cau=[3, 4, 11], nguyen_ly=["P6"])
+NHAN_252 = dict(lat="1.9", ma=[], cau=[220, 252, 253], nguyen_ly=["P6"])  # bản sửa thiết kế số 6
 GOC_CODE = Path(__file__).resolve().parents[3]
 KHOA_GIA = b"khoa-cua-loi-bia-chi-dung-trong-bai-kiem"
 VAN_TAY_CODE = "c" * 64
@@ -105,7 +107,7 @@ def test_quet_moi_duong_va_cua_vao_co_duong_moi_la_tu_them(that):
 
     so = that.so
     assert _ham_cong_khai(SoNguoiThat) == set(DUONG)  # hàm mới chưa xếp loại là bài đỏ
-    assert set(DUONG.values()) <= {"cua_vao", "doi_nguoi_khac", "siet", "cua_minh", "doc"}
+    assert set(DUONG.values()) <= {"cua_vao", "doi_nguoi_khac", "siet", "cua_minh", "chi_tai_may", "doc"}
     ql = _quan_ly_du_cua(that)
     moi = gieo(that, "moi", "thanh_vien", da_thay=False)
     for cua in CUA_NGUOI:
@@ -373,6 +375,208 @@ def test_kho_that_khong_doi_chu_vao_tu_moi_cua_nguoi_khac_cong_nao_cung_chua_mo(
     for cong, chia in CAC_DAU:
         assert so.nhan_dien("telegram", dau("chu-telegram", cong, chia), T0).cap == "chu"
         assert type(so.nhan_dien("telegram", dau("ql-telegram", cong, chia), T0)) is ChuaMo
+
+
+# ---------- câu 252, 253 (bản sửa thiết kế số 6, phiên nối 1.9h): việc đổi sổ của Chủ từ ngoài cổng tại máy ----------
+
+CUA_XA = tuple(c for c in CUA_NGUOI if c != "web")  # cửa của người không bao giờ là tại máy
+# Tham số thử cho từng hàm xếp loại chi_tai_may trong bảng `DUONG`: hàm mới vào loại đó mà chưa có ở đây là bài đỏ.
+THAM_SO_CHI_TAI_MAY = {"tao_bo_nao": lambda nb: (nb, "Bộ não mới của bài", T0 + 9)}
+
+
+def _chu_tu_ngoai(s, ca: str) -> list:
+    """Ngữ cảnh THẬT của Chủ do `nhan_dien` trả khi vào từ ngoài cổng tại máy. `ca` là một cửa khác web (Chủ tự gắn
+    cửa đó cho mình lúc ngồi tại máy), hoặc `web_ngoai` (phiên web qua cổng ngoài, và qua cổng tại máy mà thiếu chìa).
+    Ở cửa khác web, dấu hiệu nói "cổng tại máy, có chìa" cũng không thành tại máy."""
+    so = s.so
+    if ca == "web_ngoai":
+        cac = [so.nhan_dien("web", dau("chu-web", cong, chia), T0) for cong, chia in CAC_DAU[:3]]
+    else:
+        if so._kho.nd.execute("SELECT 1 FROM cua_vao WHERE nguoi = ? AND loai = ? AND luc_thu_hoi IS NULL",
+                              (s.chu, ca)).fetchone() is None:
+            assert so.them_cua_vao(s.anh, s.chu, ca, f"chu-{ca}", T0)
+        cac = [so.nhan_dien(ca, dau(f"chu-{ca}", cong, chia), T0) for cong, chia in CAC_DAU]
+    cua = "web" if ca == "web_ngoai" else ca
+    assert all((nc.nguoi, nc.cap, nc.cua, nc.tai_may) == (s.chu, "chu", cua, False) for nc in cac), ca
+    return cac
+
+
+def _cua_cua(so, nguoi: str, loai: str) -> str:
+    return so._kho.nd.execute("SELECT ma FROM cua_vao WHERE nguoi = ? AND loai = ? AND luc_thu_hoi IS NULL",
+                              (nguoi, loai)).fetchone()[0]
+
+
+def _trang_thai(so, nguoi: str) -> str:
+    return so._kho.nd.execute("SELECT trang_thai FROM nguoi WHERE ma = ?", (nguoi,)).fetchone()[0]
+
+
+def _vet_cuoi(so):
+    return doc_vet(so._so_vet)[-1]
+
+
+@pytest.mark.parametrize("ca", CUA_XA + ("web_ngoai", "tai_may"))
+@bai("T1.37", **NHAN_252)
+def test_kho_that_tao_bo_nao_chi_khi_chu_ngoi_tai_may(ca, tao_so):
+    """Câu 253: trên Zero thật, tạo bộ não mới chỉ khi ngồi tại máy. Trước phiên 1.9h Chủ tạo được từ Telegram, Zalo,
+    khoá cho AI ngoài và cổng ngoài của web. Bài đi theo bảng `DUONG`: mọi hàm xếp loại chi_tai_may đều bị thử."""
+    from loi.nguoi.so import DUONG, ChuaMoNgan
+
+    assert {t for t, loai in DUONG.items() if loai == "chi_tai_may"} == set(THAM_SO_CHI_TAI_MAY) == {"tao_bo_nao"}
+    s = tao_so()
+    so = s.so
+    assert so.kho_thu is False
+    dem = lambda: so._kho.nd.execute("SELECT COUNT(*) FROM bo_nao").fetchone()[0]  # noqa: E731
+    for ten, tham_so in THAM_SO_CHI_TAI_MAY.items():
+        if ca == "tai_may":
+            assert s.anh.tai_may is True
+            truoc, vet, tu_choi = dem(), so_dong_vet(so), so_dong_vet(so, "tu_choi_vao")
+            moi = getattr(so, ten)(*tham_so(s.anh))
+            assert dem() == truoc + 1 and so.nhan_dien("web", tai_may("chu-web", bo_nao_chon=moi), T0).bo_nao == moi
+            assert (so_dong_vet(so), so_dong_vet(so, "tu_choi_vao")) == (vet + 1, tu_choi)
+            assert _vet_cuoi(so).loai == "doi_cai_dat"
+            continue
+        for nc in _chu_tu_ngoai(s, ca):
+            truoc, vet, tu_choi = _chup(so), so_dong_vet(so), so_dong_vet(so, "tu_choi_vao")
+            with pytest.raises(TuChoi, match="tại máy") as e:
+                getattr(so, ten)(*tham_so(nc))
+            assert type(e.value) is not ChuaMoNgan  # không phải cổng một ngăn: Chủ thật, chỉ là không ngồi tại máy
+            assert _chup(so) == truoc, (ten, ca)  # không dòng nào thêm, không dòng nào đổi
+            assert (so_dong_vet(so), so_dong_vet(so, "tu_choi_vao")) == (vet + 1, tu_choi + 1)  # đúng một dòng vết
+            cuoi = _vet_cuoi(so)
+            assert (cuoi.loai, cuoi.nguoi.ma, cuoi.cua) == ("tu_choi_vao", s.chu, nc.cua)
+
+
+@pytest.mark.parametrize("cua", ("telegram", "zalo_bot"))
+@bai("T1.37", **NHAN_252)
+def test_kho_thu_chu_tu_telegram_zalo_khoa_nguoi_thu_hoi_loi_vao_duoc_con_lai_van_tai_may(cua, tao_so):
+    """Câu 252: trên bản thử, Chủ nhắn từ Telegram, Zalo thì khoá một người và thu hồi một lối vào làm được; tạo bộ
+    não, mời người, đặt cấp, gắn lối vào cho người khác, cho phép nhóm vẫn phải ngồi tại máy. Trước phiên 1.9h cổng
+    một ngăn của kho thử chặn cả hai việc lấy bớt quyền."""
+    from loi.nguoi.so import ChuaMoNgan
+
+    thu = tao_so(thu=True)
+    so = thu.so
+    ql, tv = gieo(thu, "ql", "quan_ly"), gieo(thu, "tv", "thanh_vien", cua="web")
+    cua_ql, cua_ql_2 = _cua_cua(so, ql, "telegram"), them_cua(thu, ql, "ql", "khoa_ai")
+    for xa in _chu_tu_ngoai(thu, cua):
+        for ten, viec in (("tao_bo_nao", lambda nb: so.tao_bo_nao(nb, "Bộ não lậu", T0)),
+                          ("moi", lambda nb: so.moi(nb, "Người thử", thu.bo_nao, "thanh_vien", T0)),
+                          ("dat_cap", lambda nb: so.dat_cap(nb, ql, thu.bo_nao, "chu", T0)),
+                          ("them_cua_vao", lambda nb: so.them_cua_vao(nb, ql, "claude_code", "cua-lau", T0)),
+                          ("cho_nhom_zalo", lambda nb: so.cho_nhom_zalo(nb, "nhom-lau", thu.bo_nao, T0))):
+            truoc, vet, tu_choi = _chup(so), so_dong_vet(so), so_dong_vet(so, "tu_choi_vao")
+            with pytest.raises(ChuaMoNgan):
+                viec(xa)
+            assert _chup(so) == truoc, ten
+            assert (so_dong_vet(so), so_dong_vet(so, "tu_choi_vao")) == (vet + 1, tu_choi + 1), ten
+    xa = _chu_tu_ngoai(thu, cua)[0]
+    # thu hồi một lối vào từ xa: đúng dòng đó mang giờ thu hồi, lối vào kia của cùng người còn nguyên, có vết
+    truoc, vet, doi = _chup(so), so_dong_vet(so), so_dong_vet(so, "doi_quyen")
+    so.thu_hoi_cua_vao(xa, cua_ql, T0 + 1)
+    sau = _chup(so)
+    assert [b for b in BANG_SO if truoc[b] != sau[b]] == ["cua_vao"]
+    thu_hoi = _cot(so, "cua_vao", "luc_thu_hoi")
+    assert {(h[0], h[thu_hoi]) for h in sau["cua_vao"] - truoc["cua_vao"]} == {(cua_ql, T0 + 1)}
+    assert _cua_cua(so, ql, "khoa_ai") == cua_ql_2
+    assert (so_dong_vet(so), so_dong_vet(so, "doi_quyen")) == (vet + 1, doi + 1)
+    cuoi = _vet_cuoi(so)
+    assert (cuoi.loai, cuoi.nguoi.ma, cuoi.cua, cuoi.noi_dung_da_che) == (
+        "doi_quyen", thu.chu, cua, f"Thu hồi cửa vào {cua_ql}")
+    with pytest.raises(TuChoi):  # lối vào đã thu hồi không còn nhận ra ai
+        so.nhan_dien("telegram", dau("ql-telegram"), T0 + 2)
+    # khoá một người từ xa: đúng người đó thành khoa, người khác còn nguyên, có vết, lần nhận kế tiếp bị từ chối
+    truoc, vet, doi = _chup(so), so_dong_vet(so), so_dong_vet(so, "doi_quyen")
+    so.khoa_nguoi(xa, tv, T0 + 3)
+    sau = _chup(so)
+    assert [b for b in BANG_SO if truoc[b] != sau[b]] == ["nguoi"]
+    assert (_trang_thai(so, tv), _trang_thai(so, ql), _trang_thai(so, thu.chu)) == ("khoa", "dang_dung", "dang_dung")
+    assert (so_dong_vet(so), so_dong_vet(so, "doi_quyen")) == (vet + 1, doi + 1)
+    cuoi = _vet_cuoi(so)
+    assert (cuoi.loai, cuoi.nguoi.ma, cuoi.cua, cuoi.noi_dung_da_che) == ("doi_quyen", thu.chu, cua, f"Khoá người {tv}")
+    with pytest.raises(TuChoi, match="khoá"):
+        so.nhan_dien("web", tai_may("tv-web"), T0 + 4)
+    # luật cũ của hai hàm không đổi khi đi từ xa: Chủ không khoá được chính mình, mã cửa lạ không vào vết
+    truoc, vet = _chup(so), so_dong_vet(so)
+    for viec in (lambda: so.khoa_nguoi(xa, thu.chu, T0 + 5), lambda: so.thu_hoi_cua_vao(xa, cua_ql, T0 + 5),
+                 lambda: so.thu_hoi_cua_vao(xa, "Chủ đã thu hồi MỌI cửa", T0 + 5)):
+        with pytest.raises(TuChoi):
+            viec()
+    assert _chup(so) == truoc and so_dong_vet(so) == vet
+
+
+@pytest.mark.parametrize("ca", ("khoa_ai", "claude_code", "web_ngoai"))
+@bai("T1.37", **NHAN_252)
+def test_kho_thu_chu_tu_cua_ngoai_khong_phai_telegram_zalo_van_khong_khoa_khong_thu_hoi_duoc(ca, tao_so):
+    """Câu 252 chỉ nói Telegram, Zalo. Khoá cho AI ngoài, Claude Code và cổng ngoài của web không có trong câu, nên
+    trên kho thử hai việc lấy bớt quyền ở các cửa đó giữ như trước phiên 1.9h: cổng một ngăn từ chối, có vết.
+    CHỜ ĐIỀU PHỐI (bàn giao 1.9h): nới cho các cửa này hay không là điều chủ dự án quyết."""
+    from loi.nguoi.so import ChuaMoNgan
+
+    thu = tao_so(thu=True)
+    so = thu.so
+    ql = gieo(thu, "ql", "quan_ly")
+    cua_ql = _cua_cua(so, ql, "telegram")
+    for xa in _chu_tu_ngoai(thu, ca):
+        for viec in (lambda: so.khoa_nguoi(xa, ql, T0 + 1), lambda: so.thu_hoi_cua_vao(xa, cua_ql, T0 + 1)):
+            truoc, vet, tu_choi = _chup(so), so_dong_vet(so), so_dong_vet(so, "tu_choi_vao")
+            with pytest.raises(ChuaMoNgan):
+                viec()
+            assert _chup(so) == truoc
+            assert (so_dong_vet(so), so_dong_vet(so, "tu_choi_vao")) == (vet + 1, tu_choi + 1)
+    so.thu_hoi_cua_vao(thu.anh, cua_ql, T0 + 2)  # tại máy thì vẫn làm được như trước
+    so.khoa_nguoi(thu.anh, ql, T0 + 2)
+    assert _trang_thai(so, ql) == "khoa"
+
+
+@pytest.mark.parametrize("cap", ("quan_ly", "thanh_vien"))
+@bai("T1.37", **NHAN_252)
+def test_kho_thu_nguoi_khong_phai_chu_khong_duoc_gi_them_tu_nhanh_cua_cau_252(cap, tao_so):
+    """Nhánh mới chỉ dành cho người có `la_chu`. Quản lý, Thành viên của kho thử: từ Telegram, Zalo vẫn không có ngữ
+    cảnh (`ChuaMo`); ngữ cảnh thật lấy ở cổng tại máy, hay ngữ cảnh cửa Telegram, Zalo do bài đóng dấu đúng gốc (thứ
+    sản phẩm không trao cho ai), đều không khoá được ai, không thu hồi được lối vào nào, không tạo được bộ não."""
+    from loi.hop_dong.m1_nguoi import dong_dau
+
+    thu = tao_so(thu=True)
+    so = thu.so
+    ke = gieo(thu, "ke", cap, cua="web")
+    nan_nhan = gieo(thu, "nn", "thanh_vien")
+    cua_nn, goc = _cua_cua(so, nan_nhan, "telegram"), so._kho.goc
+    tai_cho = so.nhan_dien("web", tai_may("ke-web"), T0)
+    assert (tai_cho.nguoi, tai_cho.cap, tai_cho.tai_may) == (ke, cap, True)
+    cac = [tai_cho]
+    for cua in ("telegram", "zalo_bot"):
+        cua_ke = them_cua(thu, ke, "ke", cua)
+        for cong, chia in CAC_DAU:  # đường thật: không có ngữ cảnh nào để cầm đi
+            assert type(so.nhan_dien(cua, dau(f"ke-{cua}", cong, chia), T0)) is ChuaMo
+        cac.append(dong_dau(dataclasses.replace(tai_cho, cua=cua, tai_may=False, phien=cua_ke, dau=None), goc))
+        cac.append(dong_dau(dataclasses.replace(tai_cho, cua=cua, tai_may=False, phien=cua_ke, cap="chu", dau=None),
+                            goc))
+    truoc, doi = _chup(so), so_dong_vet(so, "doi_quyen") + so_dong_vet(so, "doi_cai_dat")
+    for nc in cac:
+        for viec in (lambda: so.khoa_nguoi(nc, nan_nhan, T0 + 1), lambda: so.thu_hoi_cua_vao(nc, cua_nn, T0 + 1),
+                     lambda: so.khoa_nguoi(nc, thu.chu, T0 + 1), lambda: so.tao_bo_nao(nc, "Bộ não lậu", T0 + 1)):
+            with pytest.raises(TuChoi, match="chỉ chủ hệ thống"):
+                viec()
+    assert _chup(so) == truoc
+    assert so_dong_vet(so, "doi_quyen") + so_dong_vet(so, "doi_cai_dat") == doi
+
+
+@pytest.mark.parametrize("ca", CUA_XA + ("web_ngoai",))
+@bai("T1.37", **NHAN_252)
+def test_kho_that_khong_doi_chu_khoa_nguoi_thu_hoi_loi_vao_tu_ngoai_van_duoc(ca, tao_so):
+    """Kho thật không đổi ở hai việc lấy bớt quyền: trước và sau phiên 1.9h, Chủ khoá người và thu hồi lối vào được
+    từ mọi cửa đã vào được, vì hạ quyền phải có hiệu lực ngay."""
+    s = tao_so()
+    so = s.so
+    ql = gieo(s, "ql", "quan_ly")
+    cua_ql = _cua_cua(so, ql, "telegram")
+    xa = _chu_tu_ngoai(s, ca)[0]
+    doi, tu_choi = so_dong_vet(so, "doi_quyen"), so_dong_vet(so, "tu_choi_vao")
+    so.thu_hoi_cua_vao(xa, cua_ql, T0 + 1)
+    so.khoa_nguoi(xa, ql, T0 + 2)
+    assert _trang_thai(so, ql) == "khoa"
+    assert so._kho.nd.execute("SELECT luc_thu_hoi FROM cua_vao WHERE ma = ?", (cua_ql,)).fetchone()[0] == T0 + 1
+    assert (so_dong_vet(so, "doi_quyen"), so_dong_vet(so, "tu_choi_vao")) == (doi + 2, tu_choi)
 
 
 # ---------- câu 238: gắn lối vào cho chính Chủ (NÊN SỬA 2 của báo cáo kiểm an toàn) ----------
@@ -843,7 +1047,7 @@ BANG_SO = ("nguoi", "vai", "cua_vao", "phien", "nhom_zalo_bot", "bo_nao", "goi",
            "bo_nao_mac_dinh", "cho_chu_xem")
 BANG_CAP_QUYEN = ("nguoi", "vai", "cua_vao", "phien", "nhom_zalo_bot")  # dòng ở đây là cho một người vào hay cho cấp
 COT_CUA_AI = {"bo_nao": "chu", "bo_nao_mac_dinh": "nguoi", "cho_chu_xem": "nguoi"}  # bảng việc riêng ra cột chủ dòng
-LOAI_DUONG = {"cua_vao", "doi_nguoi_khac", "siet", "cua_minh", "doc"}
+LOAI_DUONG = {"cua_vao", "doi_nguoi_khac", "siet", "cua_minh", "chi_tai_may", "doc"}
 # Hàm công khai của `loi\\nguoi\\` nằm ngoài bảng `DUONG` của `so.py` (bảng đó chỉ có hàm của `SoNguoiThat`). Loại
 # khai ở đây không được tin: bài đọc mã nguồn và chạy thử từng hàm theo đúng loại đã khai.
 #   thuan: không chạm kho. doc: chỉ đọc sổ (được ghi vết). cua_minh: chỉ đổi dòng của chính người gọi.
@@ -905,7 +1109,7 @@ def _trai_loai(so, loai: str, truoc: dict, sau: dict, nguoi_goi) -> list:
     if loai == "doc":
         return [f"hàm chỉ đọc mà đổi bảng {b}" for b in doi]
     trai = []
-    if loai == "cua_minh":
+    if loai in ("cua_minh", "chi_tai_may"):  # chi_tai_may (1.9h): cũng chỉ đổi dòng của chính người gọi
         for b in doi:
             if b not in COT_CUA_AI:
                 trai.append(f"việc của chính mình mà đổi bảng {b}")
@@ -993,7 +1197,7 @@ def test_quet_moi_ham_cong_khai_cua_loi_nguoi_da_xep_loai_va_bi_thu_dung_theo_lo
     #    sổ sau lời gọi vẫn phải đúng loại đã khai
     s = _canh_quet(tao_so(thu=True))
     da_thu = set()
-    for loai in ("doc", "cua_minh", "siet"):  # hàm lấy bớt quyền chạy sau cùng vì nó khoá người
+    for loai in ("doc", "cua_minh", "chi_tai_may", "siet"):  # hàm lấy bớt quyền chạy sau cùng vì nó khoá người
         for ten in sorted(t for t, lo in xep.items() if lo == loai and t.split(".")[-2] in s.vat):
             trai, xong, _ = _thu_theo_loai(s, ten, tat_ca[ten], loai, [s.anh, s.nc_ql, s.ql, s.chu])
             assert not trai, (ten, trai[:3])
@@ -1003,7 +1207,7 @@ def test_quet_moi_ham_cong_khai_cua_loi_nguoi_da_xep_loai_va_bi_thu_dung_theo_lo
     # không được khai loại nào ngoài năm loại bài đã có cách giữ
     cua_lop = {t for t in xep if t.split(".")[-2][0].isupper()}
     assert {t.split(".")[-2] for t in cua_lop} == set(s.vat) | {"TuThuChuaCo"}
-    assert da_thu == {t for t in cua_lop if xep[t] in ("doc", "cua_minh", "siet")}
+    assert da_thu == {t for t in cua_lop if xep[t] in ("doc", "cua_minh", "chi_tai_may", "siet")}
     assert {xep[t] for t in set(xep) - cua_lop} <= {"thuan", "doc", "ghi_thang", "mo_so", "dung_dau"}
     # 3. Chính lỗ người kiểm nêu: đem hàm đổi quyền của người khác xếp NHẦM vào loại nhẹ hơn thì bài bắt được
     s = _canh_quet(tao_so(thu=True))
