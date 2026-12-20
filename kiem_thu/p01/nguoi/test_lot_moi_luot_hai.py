@@ -67,8 +67,8 @@ def test_M2_ngu_canh_do_so_nguoi_cua_goc_khac_dong_dau_bi_tu_choi_o_tung_tang_cu
     la = {"Chủ kho thử, vào từ Telegram": tu_tele, "Chủ kho thử, ngồi tại máy": thu.anh,
           "Chủ của một gốc thật khác": khac.anh}
     tang, truoc, khong_so_goc = _tang(that), _chup(that), set()
-    tang["Sổ vết của kho hệ thống: rut_gon"] = lambda nc: that.so.so_vet.rut_gon(nc, T0 + 10 * 366 * 86_400_000)
-    tang["Sổ vết của kho hệ thống: vi_sao"] = lambda nc: that.so.so_vet.vi_sao(nc, "viec_" + "0" * 26)
+    tang["Sổ vết của kho hệ thống: rut_gon"] = lambda nc: that.so._so_vet.rut_gon(nc, T0 + 10 * 366 * 86_400_000)
+    tang["Sổ vết của kho hệ thống: vi_sao"] = lambda nc: that.so._so_vet.vi_sao(nc, "viec_" + "0" * 26)
     tang["mo.mo_so_bo_nao, tạo mới"] = lambda nc: mo.mo_so_bo_nao(that.noi, nc, that.hai, tao=True)
     for ten, goi in tang.items():
         for cach, nc in la.items():
@@ -128,7 +128,7 @@ CUA_SAU = DauHieu(dinh_danh="cua-sau", cong="tai_may", co_chia_tai_may=True)
 
 
 def _dem_so(s) -> tuple:
-    nd = s.so.kho.nd
+    nd = s.so._kho.nd
     return tuple(nd.execute(f"SELECT COUNT(*) FROM {b}").fetchone()[0]
                  for b in ("nguoi", "phien", "cua_vao", "vai", "bo_nao", "vet"))
 
@@ -149,8 +149,9 @@ def test_M1_duong_1_tren_kho_that_khong_mo_duoc_so_nguoi_thu_hai_va_so_nguoi_chu
     with pytest.raises(TuChoi, match="đã có một Sổ người"):
         mo.mo_he_thong_cho_so_nguoi(that.noi)
     with pytest.raises(TuChoi):  # dựng thẳng một Sổ người nữa trên chính `Kho` đang mở, khoá băm tự chọn
-        so_nguoi.SoNguoiThat(that.so.kho, SinhMa(700_000), that.so.so_vet, b"z" * 32)
+        so_nguoi.SoNguoiThat(that.so._kho, SinhMa(700_000), that.so._so_vet, b"z" * 32)
     assert not hasattr(that.so, "mo_phien") and "mo_phien" not in so_nguoi.DUONG
+    assert not hasattr(that.so, "kho") and not hasattr(that.so, "so_vet")  # kho và Sổ vết của sổ là ô gạch dưới
     for lam in (lambda: so_nguoi.LoiDangNhap(that.so), lambda: so_nguoi.LoiDangNhap(that.so, object()),
                 lambda: so_nguoi.LoiDangNhap(that.so, None), lambda: type(that.dang_nhap)(that.so, True)):
         with pytest.raises((TuChoi, TypeError)):  # lối đăng nhập không dựng tay được
@@ -163,13 +164,13 @@ def test_M1_duong_1_tren_kho_that_khong_mo_duoc_so_nguoi_thu_hai_va_so_nguoi_chu
     nc = that.so.nhan_dien("web", CUA_SAU, T0)
     assert (nc.nguoi, nc.cap, nc.phien, nc.tai_may) == (that.chu, "chu", phien, True)
     # đóng kho của Sổ người đang chạy rồi mở Sổ người khác với khoá tự chọn: vẫn từ chối, một tiến trình một lần mở
-    that.so.kho.dong()
+    that.so._kho.dong()
     with pytest.raises(TuChoi, match="đã có một Sổ người"):
         so_nguoi.mo_so_nguoi(that.noi, SinhMa(700_000), b"z" * 32)
     # lần khởi động sau (GÁN ĐÈ CỦA BÀI giả lập) thì mở lại được, và lại chỉ một
     khoi_dong_lai(that.noi)
     so_hai, dn_hai = so_nguoi.mo_so_nguoi(that.noi, that.sinh, KHOA_BAM)
-    that.da_mo.append(so_hai.kho)
+    that.da_mo.append(so_hai._kho)
     assert type(dn_hai) is so_nguoi.LoiDangNhap and so_hai.nhan_dien("web", CUA_SAU, T0).nguoi == that.chu
     with pytest.raises(TuChoi, match="đã có một Sổ người"):
         so_nguoi.mo_so_nguoi(that.noi, that.sinh, KHOA_BAM)
@@ -193,7 +194,7 @@ def test_M1_duong_2_goc_moi_cua_ke_gian_mang_ma_chu_that_khong_ra_ngu_canh_dung_
                                     lambda b: dat_san.pop(b, None) or rieng(b), T0)
     assert (chu, bo_nao) == (that.chu, that.bo_nao)
     so_gian, dn_gian = mo_so_nguoi(noi, rieng, b"z" * 32)
-    that.da_mo.append(so_gian.kho)
+    that.da_mo.append(so_gian._kho)
     dn_gian.mo_phien(chu, CUA_SAU, "máy lạ", T0)
     so_gian.da_thay_bao_xem("web", CUA_SAU, T0)
     gia = so_gian.nhan_dien("web", CUA_SAU, T0)
@@ -213,28 +214,28 @@ def test_M1_duong_2_goc_moi_cua_ke_gian_mang_ma_chu_that_khong_ra_ngu_canh_dung_
 
 @bai("T1.1", **NHAN)
 def test_M1_duong_3_kho_bi_sua_o_che_do_bang_replace_khong_tang_nao_nhan(that):
-    """Đường 3 của M1: `dataclasses.replace(so.kho, che_do="thu")` rồi `SoNguoiThat(kho đó, ...)`: Sổ người từng coi
+    """Đường 3 của M1: `dataclasses.replace(so._kho, che_do="thu")` rồi `SoNguoiThat(kho đó, ...)`: Sổ người từng coi
     kho THẬT là kho thử, Thành viên vào được qua web tại máy và mời được một Quản lý vào sổ thật."""
     from loi.nguoi.so import SoNguoiThat
     from loi.vet.so import SoVetThat
 
-    that_kho = that.so.kho
+    that_kho = that.so._kho
     assert that.so.kho_thu is False and mo.la_kho_thu(that_kho) is False
     for gia in (dataclasses.replace(that_kho, che_do="thu"), dataclasses.replace(that_kho), copy.copy(that_kho)):
-        for lam in (lambda g=gia: SoNguoiThat(g, SinhMa(700_000), that.so.so_vet, KHOA_BAM),
+        for lam in (lambda g=gia: SoNguoiThat(g, SinhMa(700_000), that.so._so_vet, KHOA_BAM),
                     lambda g=gia: mo.la_kho_thu(g), lambda g=gia: mo.don_wal(g),
                     lambda g=gia: SoVetThat(g, SinhMa(700_000))):
             with pytest.raises(TuChoi):
                 lam()
     # gán đè ô `kho` của Sổ người bằng bản đã sửa: không thành kho thử, mọi câu hỏi "thử hay thật" đều bị từ chối
-    that.so.kho = dataclasses.replace(that_kho, che_do="thu")
+    that.so._kho = dataclasses.replace(that_kho, che_do="thu")
     try:
         with pytest.raises(TuChoi):
             that.so.kho_thu  # noqa: B018
         with pytest.raises(TuChoi):
             that.so.nhan_dien("web", tai_may("chu-web"), T0)
     finally:
-        that.so.kho = that_kho
+        that.so._kho = that_kho
     assert that.so.nhan_dien("web", tai_may("chu-web"), T0).cap == "chu"
 
 

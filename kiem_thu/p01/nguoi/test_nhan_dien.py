@@ -125,7 +125,7 @@ def test_tai_may_chi_dung_khi_vao_cong_tai_may_va_co_chia(cong, chia, mong, chun
 def test_kho_tu_choi_nguoi_thu_hai_co_la_chu(that):
     from loi.nguoi import bang
 
-    nd = that.so.kho.nd
+    nd = that.so._kho.nd
     hai = Nguoi(ma=ma("nguoi", 777), luc_tao=T0, ban=Nguoi.BAN, ten="Chủ thứ hai", trang_thai="dang_dung",
                 la_chu=True, hai_lop=False)
     with pytest.raises(sqlite3.IntegrityError):
@@ -251,7 +251,7 @@ def test_nhom_zalo_bot_chua_co_trong_danh_sach_thi_khong_nhan(xong):
     assert ngoai != nguoi
     with pytest.raises(TuChoi):
         so.nhan_dien("zalo_bot", tai_may("ngoai-zalo_bot", nhom="nhom-a"), T0)
-    hang = so.kho.nd.execute("SELECT ma_nhom FROM nhom_zalo_bot").fetchall()
+    hang = so._kho.nd.execute("SELECT ma_nhom FROM nhom_zalo_bot").fetchall()
     assert len(hang) == 1 and "nhom-a" not in hang[0][0] and len(hang[0][0]) == 64  # mã nhóm đã băm với khoá
 
 
@@ -300,7 +300,7 @@ def test_k12_12_bo_nao_mac_dinh_cua_tung_nguoi(xong):
     so.dat_bo_nao_mac_dinh(o_hai, xong.bo_nao, T0 + 3)  # đổi ngôi sao: bộ não cũ thành bộ não thường
     sau = so.nhan_dien("telegram", tai_may("nv-telegram"), T0 + 4)
     assert (sau.bo_nao, sau.cap) == (xong.bo_nao, "thanh_vien") and so.bo_nao_mac_dinh(nguoi) == xong.bo_nao
-    assert so.kho.nd.execute("SELECT COUNT(*) FROM bo_nao_mac_dinh WHERE nguoi = ?", (nguoi,)).fetchone() == (1,)
+    assert so._kho.nd.execute("SELECT COUNT(*) FROM bo_nao_mac_dinh WHERE nguoi = ?", (nguoi,)).fetchone() == (1,)
     with pytest.raises(TuChoi):  # không đặt mặc định ở bộ não mình không có vai
         so.dat_bo_nao_mac_dinh(o_hai, ba, T0)
     # mặc định của người này không đổi mặc định của người khác
@@ -356,7 +356,7 @@ def test_vao_lan_dau_cua_nao_cung_thay_dong_co_dinh_roi_moi_dung_duoc(cua, chung
     assert so.da_thay_bao_xem(cua, dau_hieu, T0 + 5) == T0 + 5
     assert type(so.nhan_dien(cua, dau_hieu, T0 + 6)) is NguCanhNguoi
     assert so.da_thay_bao_xem(cua, dau_hieu, T0 + 9) == T0 + 5  # giờ đã thấy là giờ của lần đầu, không ghi đè
-    assert so.kho.nd.execute("SELECT luc_thay_bao_xem FROM nguoi WHERE ma = ?", (nguoi,)).fetchone() == (T0 + 5,)
+    assert so._kho.nd.execute("SELECT luc_thay_bao_xem FROM nguoi WHERE ma = ?", (nguoi,)).fetchone() == (T0 + 5,)
     with pytest.raises(TuChoi):  # người lạ không "đã thấy" thay ai được
         so.da_thay_bao_xem(cua, tai_may("nguoi-la"), T0)
 
@@ -368,7 +368,7 @@ def test_khong_cai_dat_nao_ke_ca_cua_anh_tat_duoc_dong_co_dinh(that, monkeypatch
     from loi.nguoi.so import ChuaThayBaoXem, SoNguoiThat
 
     so = that.so
-    so.kho.nd.execute("UPDATE nguoi SET luc_thay_bao_xem = NULL")  # chính anh cũng chưa thấy
+    so._kho.nd.execute("UPDATE nguoi SET luc_thay_bao_xem = NULL")  # chính anh cũng chưa thấy
     ghi_cau_hinh(that.noi.cau_hinh, {"tat_bao_xem": True, "bo_qua_bao_xem": True})
     for ten in ("ZERO_TAT_BAO_XEM", "ZERO_BO_QUA_BAO_XEM", "TAT_BAO_XEM"):
         monkeypatch.setenv(ten, "1")
@@ -421,7 +421,7 @@ def test_tai_may_chi_co_the_dung_o_cua_web_cua_khac_luon_sai_du_dau_hieu_noi_gi(
                 assert type(nc) is NguCanhNguoi and nc.cap == "chu" and nc.cua == cua, (cua, cong, chia)
                 assert nc.tai_may is (cua == "web" and cong == "tai_may" and chia), (cua, cong, chia)
     # hệ quả: ngữ cảnh lấy ở cửa khác web kèm cổng tại máy không làm được việc chỉ làm ở cổng tại máy (câu 238)
-    dem_cua = lambda: so.kho.nd.execute("SELECT COUNT(*) FROM cua_vao").fetchone()[0]  # noqa: E731
+    dem_cua = lambda: so._kho.nd.execute("SELECT COUNT(*) FROM cua_vao").fetchone()[0]  # noqa: E731
     for cua in CUA_NGUOI[1:]:
         truoc = dem_cua()
         with pytest.raises(TuChoi):

@@ -35,7 +35,7 @@ def _canh(s, tmp_path):
     so = s.so
     s.hai = so.tao_bo_nao(s.anh, "Bộ não hai", T0)
     s.ql = gieo(s, "ql", "quan_ly", cua="web")
-    s.phien_ql = so.kho.nd.execute("SELECT ma FROM phien WHERE nguoi = ?", (s.ql,)).fetchone()[0]
+    s.phien_ql = so._kho.nd.execute("SELECT ma FROM phien WHERE nguoi = ?", (s.ql,)).fetchone()[0]
     s.vet_cua = vet_theo_bo_nao(s)
     s.vet_bn, s.xem = s.vet_cua(s.bo_nao), QuyenXem(so, s.vet_cua)
     s.ch = s.noi.cau_hinh  # tệp cấu hình của đúng gốc này: dấu niêm gắn với gốc (phiên nối 1.9f, điểm M2)
@@ -78,7 +78,7 @@ def _tang(s) -> dict:
                                                     cho_cu=ma("hoi_thoai", 1), nguoi_tao=nc.nguoi, luc=T0),
         "rac.lay_lai": lambda nc: rac.lay_lai(noi, nc, ma("rac", 1), T0),
         "rac.liet_ke_rac": lambda nc: rac.liet_ke_rac(noi, nc),
-        "rac.don_rac": lambda nc: rac.don_rac(noi, nc, so.so_vet, T0),
+        "rac.don_rac": lambda nc: rac.don_rac(noi, nc, so._so_vet, T0),
         "kho_khoa.mo_kho_khoa": lambda nc: kho_khoa.mo_kho_khoa(noi, nc, tao=True),
         "kho_khoa.tao_chia": lambda nc: kho_khoa.tao_chia(noi, nc),
         "doi_khuon.khoi_phuc_truoc_doi": lambda nc: doi_khuon.khoi_phuc_truoc_doi(noi, nc, noi.he_thong, 2),
@@ -107,7 +107,7 @@ def _chup(s):
         return {b: nd.execute(f"SELECT * FROM {b} ORDER BY 1").fetchall() for b in bang}
 
     tep = sorted(p.relative_to(s.goc).as_posix() for p in s.goc.rglob("*") if not p.name.endswith(("-wal", "-shm")))
-    return het(s.so.kho.nd), het(s.vet_bn.kho.nd), s.ch.read_bytes(), tep
+    return het(s.so._kho.nd), het(s.vet_bn.kho.nd), s.ch.read_bytes(), tep
 
 
 @bai("T1.1", **NHAN)
@@ -148,7 +148,7 @@ def test_theo_bo_nao_khong_rua_ngu_canh_dung_tay_thanh_ngu_canh_co_dau(thu, tmp_
     so = s.so
     nc_ql = so.nhan_dien("web", tai_may("ql-web"), T0)
     so._dat_vai(s.ql, s.hai, "thanh_vien", T0)
-    mac_dinh = so.kho.nd.execute("SELECT nguoi, bo_nao, luc FROM bo_nao_mac_dinh ORDER BY 1").fetchall()
+    mac_dinh = so._kho.nd.execute("SELECT nguoi, bo_nao, luc FROM bo_nao_mac_dinh ORDER BY 1").fetchall()
     gia = {"mã Chủ kèm cấp chu": dataclasses.replace(s.anh, dau=None),
            "mã Quản lý thật kèm đúng cấp": dataclasses.replace(nc_ql, dau=None),
            "Quản lý thật tự nâng cấp chu, giữ dấu cũ": dataclasses.replace(nc_ql, cap="chu"),
@@ -161,7 +161,7 @@ def test_theo_bo_nao_khong_rua_ngu_canh_dung_tay_thanh_ngu_canh_co_dau(thu, tmp_
             assert tra == [], cach  # không ngữ cảnh nào được trả lại
             with pytest.raises(TuChoi, match="dấu niêm"):
                 so.dat_bo_nao_mac_dinh(nc, bo_nao, T0)
-    assert so.kho.nd.execute("SELECT nguoi, bo_nao, luc FROM bo_nao_mac_dinh ORDER BY 1").fetchall() == mac_dinh
+    assert so._kho.nd.execute("SELECT nguoi, bo_nao, luc FROM bo_nao_mac_dinh ORDER BY 1").fetchall() == mac_dinh
     # đối chứng: ngữ cảnh thật thì qua, và ngữ cảnh trả ra mang dấu thật của đúng các ô mới
     sang = so.theo_bo_nao(nc_ql, s.hai, T0)
     assert kiem_dau(sang).cap == "thanh_vien" and sang.bo_nao == s.hai and sang.nguoi == s.ql

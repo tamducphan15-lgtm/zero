@@ -75,7 +75,7 @@ def doc_tin_bao(so_vet) -> dict:
 
 def so_dong_vet(so, loai: str | None = None) -> int:
     """Đếm dòng vết của kho hệ thống bằng một câu hỏi, để bài quét nhiều cửa không phải đọc lại cả sổ."""
-    nd = so.kho.nd
+    nd = so._kho.nd
     if loai is None:
         return nd.execute("SELECT COUNT(*) FROM vet").fetchone()[0]
     return nd.execute("SELECT COUNT(*) FROM vet WHERE loai = ?", (loai,)).fetchone()[0]
@@ -125,7 +125,7 @@ def noi_thu_muc(tu: Path, toi: Path) -> None:
 def khong_cho_dia(so) -> None:
     """Chỉ để bài chạy nhanh: kết nối của kho trong `tmp_path` không chờ đĩa xác nhận từng lần ghi. Không bài nào
     của lát này kiểm việc dữ liệu còn sau khi mất điện; mọi luật của sổ và của kho giữ nguyên."""
-    so.kho.nd.execute("PRAGMA synchronous=OFF")
+    so._kho.nd.execute("PRAGMA synchronous=OFF")
 
 
 class _NganDaXongDoBaiGanDe:
@@ -223,7 +223,7 @@ def dung_so(cha: Path, thu: bool, da_mo: list, ky=None, **kw):
     co_ky = {} if ky is None else {"ky": ky}
     chu, bo_nao = dung_chu_dau_tien(noi, "Chủ thử", "Bộ não một", tai_may("lan-dau"), sinh, T0, **co_ky)
     so, dang_nhap = mo_so_nguoi(noi, sinh, KHOA_BAM, **kw, **co_ky)
-    da_mo.append(so.kho)
+    da_mo.append(so._kho)
     khong_cho_dia(so)
     s = SimpleNamespace(so=so, noi=noi, goc=goc, sinh=sinh, chu=chu, bo_nao=bo_nao, da_mo=da_mo, dang_nhap=dang_nhap)
     so._them_phien(chu, "chu-web", "máy nhà", T0)
@@ -328,7 +328,7 @@ class SoNguoiChoTheGioi:
     def khai(self, cua, dinh_danh, nguoi, vai: dict, phien, la_chu=False, da_thay=True):
         from loi.nguoi import bang
 
-        nd, so = self.so.kho.nd, self.so
+        nd, so = self.so._kho.nd, self.so
         if cua in CUA_KHACH:
             self._khach[(cua, dinh_danh)] = (nguoi, next(iter(vai)), phien)
             return
@@ -373,7 +373,7 @@ class _NguonThat(dict):
         from loi.nguoi import bang
 
         super().__setitem__(khoa, gia_tri)
-        bang.them(self._vo.so.kho.nd, Goi(
+        bang.them(self._vo.so._kho.nd, Goi(
             ma=self._vo._sinh("goi"), luc_tao=T0, ban=Goi.BAN, nguoi=khoa[0], hang="claude", ten="Gói thử",
             dang_dung=True, ngan="chung", thu_muc="goi/thu", trang_thai="da_dang_nhap"))
 
@@ -405,7 +405,7 @@ def tao_the_gioi_that(tmp_path):
             chu, _ = dung_chu_dau_tien(noi, "Chủ thử", "Bộ não một", tai_may("lan-dau"),
                                        lambda b: dat_san.pop(b, None) or rieng(b), T0)
             so, _ = mo_so_nguoi(noi, rieng, KHOA_BAM)
-            da_mo.append(so.kho)
+            da_mo.append(so._kho)
             khong_cho_dia(so)
             so._da_thay(chu, T0)
             assert so.kho_thu is False

@@ -58,7 +58,7 @@ class QuyenXem:
         if type(so_nguoi) is not SoNguoiThat or not callable(vet_theo_bo_nao):
             raise TuChoi("quyền xem: cần Sổ người thật và hàm trả Sổ vết theo mã bộ não; không có đường xem nào "
                          "nằm ngoài sổ và ngoài vết")
-        self._so, self._kho, self._so_vet, self._vet_cua = so_nguoi, so_nguoi.kho, so_nguoi.so_vet, vet_theo_bo_nao
+        self._so, self._kho, self._so_vet, self._vet_cua = so_nguoi, so_nguoi._kho, so_nguoi._so_vet, vet_theo_bo_nao
 
     def _vet_bo_nao(self, bo_nao: str) -> SoVetThat:
         """Sổ vết của bộ não chứa thứ được mở. Thứ hàm trả về phải là Sổ vết thật trên sổ của ĐÚNG bộ não đó: dòng

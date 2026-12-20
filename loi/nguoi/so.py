@@ -133,7 +133,7 @@ class SoNguoiThat:
         if _KHO_DA_CO_SO.get(id(kho)) is kho:
             raise TuChoi("Sổ người: kho hệ thống này đã có một Sổ người, không dựng Sổ người thứ hai trên cùng một kho")
         _KHO_DA_CO_SO[id(kho)] = kho
-        self.kho, self.so_vet, self._ma, self._khoa = kho, so_vet, sinh_ma, khoa_bam
+        self._kho, self._so_vet, self._ma, self._khoa = kho, so_vet, sinh_ma, khoa_bam
         self._tra_khach, self._tv_nhom, self._cong = tra_khach, thanh_vien_nhom, CongNgan(kho)
 
     # ---------- đồ dùng bên trong ----------
@@ -141,14 +141,14 @@ class SoNguoiThat:
     @property
     def kho_thu(self) -> bool:
         """Kho thật hay kho thử: chỉ hỏi hàm của tầng kho (câu 237), không nhìn tên thư mục."""
-        return mo.la_kho_thu(self.kho)
+        return mo.la_kho_thu(self._kho)
 
     def ngan_da_xong(self) -> bool:
         return self._cong.ngan_da_xong()
 
     @contextmanager
     def _giao_dich(self):
-        nd = self.kho.nd
+        nd = self._kho.nd
         nd.execute("BEGIN IMMEDIATE")
         try:
             yield nd
@@ -164,7 +164,7 @@ class SoNguoiThat:
         return hmac.new(self._khoa, f"{loai}\0{tho}".encode("utf-8"), hashlib.sha256).hexdigest()
 
     def _vet(self, loai: str, ai: Ai, cua: str, chu: str, luc: int) -> None:
-        self.so_vet.ghi(DongVetMoi(nguoi=ai, cua=cua, loai=loai, ban_hien_chuong=0, ban_cong_cu=0,
+        self._so_vet.ghi(DongVetMoi(nguoi=ai, cua=cua, loai=loai, ban_hien_chuong=0, ban_cong_cu=0,
                                    noi_dung_da_che=chu), luc)
 
     def _chua_mo(self, ai: Ai, cua: str, chu: str, luc: int) -> ChuaMo:
@@ -183,19 +183,19 @@ class SoNguoiThat:
         return la_chu is True or self._cong.ngan_da_xong() is True
 
     def _nguoi(self, ma_nguoi) -> Nguoi | None:
-        return bang.mot(self.kho.nd, Nguoi, "ma = ?", (ma_nguoi,)) if ma_dung(ma_nguoi, "nguoi") else None
+        return bang.mot(self._kho.nd, Nguoi, "ma = ?", (ma_nguoi,)) if ma_dung(ma_nguoi, "nguoi") else None
 
     def _chu(self) -> Nguoi | None:
-        return bang.mot(self.kho.nd, Nguoi, "la_chu = 1")
+        return bang.mot(self._kho.nd, Nguoi, "la_chu = 1")
 
     def _co_bo_nao(self, bo_nao) -> bool:
-        return ma_dung(bo_nao, "bo_nao") and bool(bang.doc(self.kho.nd, BoNao, "ma = ?", (bo_nao,)))
+        return ma_dung(bo_nao, "bo_nao") and bool(bang.doc(self._kho.nd, BoNao, "ma = ?", (bo_nao,)))
 
     def _cap_theo_bo_nao(self, ng: Nguoi) -> dict:
         """Bộ não ra cấp của một người. Chủ có cấp chu ở mọi bộ não; người khác lấy từ `vai`."""
         if ng.la_chu:
-            return {b.ma: "chu" for b in bang.doc(self.kho.nd, BoNao)}
-        return {v.bo_nao: v.cap for v in bang.doc(self.kho.nd, Vai, "nguoi = ?", (ng.ma,))}
+            return {b.ma: "chu" for b in bang.doc(self._kho.nd, BoNao)}
+        return {v.bo_nao: v.cap for v in bang.doc(self._kho.nd, Vai, "nguoi = ?", (ng.ma,))}
 
     def _vao(self, cua, dau_hieu, luc):
         """Tra người ở một cửa rồi qua cổng một ngăn. Trả `_DaVao`, `_KhachVao`, hoặc `ChuaMo` (đã ghi vết)."""
@@ -212,7 +212,7 @@ class SoNguoiThat:
             if type(kq) is not tuple or len(kq) != 3:
                 raise self._la(cua, luc)
             return _KhachVao(*kq, tai_may)
-        nd, vt = self.kho.nd, self._bam(cua, dau_hieu.dinh_danh)
+        nd, vt = self._kho.nd, self._bam(cua, dau_hieu.dinh_danh)
         if cua == "web":
             hang = nd.execute("SELECT ma, nguoi, NULL FROM phien WHERE van_tay_phien = ? AND luc_thu_hoi IS NULL",
                               (vt,)).fetchone()
@@ -245,7 +245,7 @@ class SoNguoiThat:
         ng, chon = vao.nguoi, dau_hieu.bo_nao_chon
         cap, ai = self._cap_theo_bo_nao(ng), Ai(loai="nguoi", ma=vao.nguoi.ma)
         if cua == "zalo_bot" and dau_hieu.nhom is not None:
-            hang = self.kho.nd.execute("SELECT bo_nao FROM nhom_zalo_bot WHERE ma_nhom = ? AND luc_bo IS NULL",
+            hang = self._kho.nd.execute("SELECT bo_nao FROM nhom_zalo_bot WHERE ma_nhom = ? AND luc_bo IS NULL",
                                        (self._bam("nhom_zalo_bot", dau_hieu.nhom),)).fetchone()
             if hang is None:
                 self._vet("tu_choi_vao", ai, cua, "Nhóm Zalo Bot chưa có trong danh sách cho phép: bot im", luc)
@@ -274,7 +274,7 @@ class SoNguoiThat:
         if trong_nhom is not None:
             co_la = False
             for tho in trong_nhom:
-                hang = self.kho.nd.execute("SELECT nguoi FROM cua_vao WHERE loai = ? AND dinh_danh = ? "
+                hang = self._kho.nd.execute("SELECT nguoi FROM cua_vao WHERE loai = ? AND dinh_danh = ? "
                                            "AND luc_thu_hoi IS NULL", (cua, self._bam(cua, str(tho)))).fetchone()
                 ng = self._nguoi(hang[0]) if hang else None
                 cap_ho = self._cap_theo_bo_nao(ng).get(bo_nao) if ng and ng.trang_thai == "dang_dung" else None
@@ -291,7 +291,7 @@ class SoNguoiThat:
         lẫn kho thử, cả khi ngăn đã xong (bản sửa 5; NÊN SỬA 1 của lượt kiểm an toàn thứ hai)."""
         if type(nguoi_bam) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi(f"{viec}: phải đưa ra NguCanhNguoi của người bấm và giờ")
-        kiem(kiem_dau(nguoi_bam, self.kho.goc))  # dấu niêm, của đúng gốc này, trước khi tin ô nào của ngữ cảnh
+        kiem(kiem_dau(nguoi_bam, self._kho.goc))  # dấu niêm, của đúng gốc này, trước khi tin ô nào của ngữ cảnh
         chu = self._chu()
         if chu is None or nguoi_bam.cap != "chu" or nguoi_bam.nguoi != chu.ma or chu.trang_thai != "dang_dung":
             raise TuChoi(f"{viec}: chỉ chủ hệ thống làm được")
@@ -320,7 +320,7 @@ class SoNguoiThat:
         nhận diện lại. Trả dòng người của sổ."""
         if type(nguoi) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi(f"{viec}: phải đưa ra NguCanhNguoi của người đang dùng và giờ")
-        ng = self._nguoi(kiem(kiem_dau(nguoi, self.kho.goc)).nguoi)  # dấu niêm trước khi tra sổ
+        ng = self._nguoi(kiem(kiem_dau(nguoi, self._kho.goc)).nguoi)  # dấu niêm trước khi tra sổ
         if ng is None or ng.trang_thai != "dang_dung":
             raise TuChoi(f"{viec}: không có người này trong sổ, hoặc đã bị khoá")
         self._con_mo(ng, nguoi, viec, luc)
@@ -334,11 +334,11 @@ class SoNguoiThat:
     # ---------- ghi thẳng vào sổ: dùng bên trong, không qua cổng ----------
 
     def _them_nguoi(self, ten: str, luc: int) -> Nguoi:
-        return bang.them(self.kho.nd, Nguoi(ma=self._ma("nguoi"), luc_tao=luc, ban=Nguoi.BAN, ten=ten,
+        return bang.them(self._kho.nd, Nguoi(ma=self._ma("nguoi"), luc_tao=luc, ban=Nguoi.BAN, ten=ten,
                                             trang_thai="dang_dung", la_chu=False, hai_lop=False))
 
     def _dat_vai(self, nguoi: str, bo_nao: str, cap: str, luc: int, bat_tat=(), truc_kenh=()) -> Vai:
-        nd = self.kho.nd
+        nd = self._kho.nd
         cu = bang.mot(nd, Vai, "nguoi = ? AND bo_nao = ?", (nguoi, bo_nao))
         moi = kiem(Vai(ma=cu.ma if cu else self._ma("vai"), luc_tao=cu.luc_tao if cu else luc, ban=Vai.BAN,
                        nguoi=nguoi, bo_nao=bo_nao, cap=cap, bat_tat=tuple(bat_tat), truc_kenh=tuple(truc_kenh)))
@@ -352,20 +352,20 @@ class SoNguoiThat:
         dong = CuaVao(ma=self._ma("cua_vao"), luc_tao=luc, ban=CuaVao.BAN, nguoi=nguoi, loai=loai,
                       dinh_danh=self._bam(loai, tho))
         try:
-            return bang.them(self.kho.nd, dong).ma
+            return bang.them(self._kho.nd, dong).ma
         except sqlite3.IntegrityError as e:
             raise TuChoi("cửa vào: định danh này ở cửa này đã thuộc một người") from e
 
     def _them_phien(self, nguoi: str, tho: str, thiet_bi: str, luc: int) -> str:
-        return bang.them(self.kho.nd, Phien(ma=self._ma("phien"), luc_tao=luc, ban=Phien.BAN, nguoi=nguoi,
+        return bang.them(self._kho.nd, Phien(ma=self._ma("phien"), luc_tao=luc, ban=Phien.BAN, nguoi=nguoi,
                                             van_tay_phien=self._bam("web", tho), thiet_bi=thiet_bi, luc_cuoi=luc)).ma
 
     def _da_thay(self, nguoi: str, luc: int) -> None:
-        self.kho.nd.execute("UPDATE nguoi SET luc_thay_bao_xem = ? WHERE ma = ? AND luc_thay_bao_xem IS NULL",
+        self._kho.nd.execute("UPDATE nguoi SET luc_thay_bao_xem = ? WHERE ma = ? AND luc_thay_bao_xem IS NULL",
                             (luc, nguoi))
 
     def _dat_model(self, bo_nao, nguoi, model: Model, luc: int) -> None:
-        bang.them(self.kho.nd, ModelBoNao(ma=self._ma("model_bo_nao"), luc_tao=luc, ban=ModelBoNao.BAN,
+        bang.them(self._kho.nd, ModelBoNao(ma=self._ma("model_bo_nao"), luc_tao=luc, ban=ModelBoNao.BAN,
                                           bo_nao=bo_nao, nguoi=nguoi, model_chinh=model))
 
     # ---------- cửa vào ----------
@@ -376,7 +376,7 @@ class SoNguoiThat:
             return vao
         if type(vao) is _KhachVao:
             return dong_dau(kiem(NguCanhNguoi(nguoi=vao.khach, cap="khach", bo_nao=vao.bo_nao, cua=cua,
-                                              tai_may=vao.tai_may, phien=vao.hoi_thoai)), self.kho.goc)
+                                              tai_may=vao.tai_may, phien=vao.hoi_thoai)), self._kho.goc)
         ng = vao.nguoi
         if ng.luc_thay_bao_xem is None:
             raise ChuaThayBaoXem(ng.ma)
@@ -386,7 +386,7 @@ class SoNguoiThat:
         cap = self._cap_theo_bo_nao(ng)[bo_nao]
         return dong_dau(kiem(NguCanhNguoi(nguoi=ng.ma, cap=cap, bo_nao=bo_nao, cua=cua, tai_may=vao.tai_may,
                                           phien=vao.phien, nhom=self._nhom(cua, dau_hieu, ng.ma, cap, bo_nao))),
-                        self.kho.goc)
+                        self._kho.goc)
 
     def da_thay_bao_xem(self, cua, dau_hieu, luc) -> int:
         """Cửa vào gọi sau khi đã hiện `DONG_BAO_XEM` cho đúng người này. Trả giờ đã thấy; lần đầu mới ghi."""
@@ -407,7 +407,7 @@ class SoNguoiThat:
             raise ChuaThayBaoXem(vao.nguoi.ma)
         if bo_nao not in self._cap_theo_bo_nao(vao.nguoi):
             raise TuChoi("chọn bộ não: người này không có vai ở bộ não đó")
-        self.kho.nd.execute("UPDATE cua_vao SET bo_nao_dang_chon = ? WHERE ma = ?", (bo_nao, vao.phien))
+        self._kho.nd.execute("UPDATE cua_vao SET bo_nao_dang_chon = ? WHERE ma = ?", (bo_nao, vao.phien))
         return self.nhan_dien(cua, dataclasses.replace(dau_hieu, nhom=None, bo_nao_chon=None), luc)
 
     # ---------- mời, đặt cấp, mở cửa cho người khác chủ: qua cổng một ngăn ----------
@@ -447,7 +447,7 @@ class SoNguoiThat:
         if (self._nguoi(nguoi) is None or loai not in CUA_NGUOI or loai == "web" or type(dinh_danh) is not str
                 or not dinh_danh.strip()):
             raise TuChoi("thêm cửa vào: người, cửa hay định danh không đúng; cửa web đi qua phiên đăng nhập")
-        if self.kho.nd.execute("SELECT 1 FROM cua_vao WHERE loai = ? AND dinh_danh = ? AND luc_thu_hoi IS NULL",
+        if self._kho.nd.execute("SELECT 1 FROM cua_vao WHERE loai = ? AND dinh_danh = ? AND luc_thu_hoi IS NULL",
                                (loai, self._bam(loai, dinh_danh))).fetchone() is not None:
             raise TuChoi("cửa vào: định danh này ở cửa này đã thuộc một người")  # chưa ghi vết: việc không xảy ra
         self._doi_quyen(nguoi_bam, f"Thêm cửa {loai} cho người {nguoi}", luc)
@@ -458,14 +458,14 @@ class SoNguoiThat:
         chu = self._duoc_doi(nguoi_bam, None, "cho phép nhóm Zalo Bot", luc)
         if type(nhom) is not str or not nhom.strip() or not self._co_bo_nao(bo_nao):
             raise TuChoi("cho phép nhóm Zalo Bot: mã nhóm hay bộ não không đúng")
-        if self.kho.nd.execute("SELECT 1 FROM nhom_zalo_bot WHERE ma_nhom = ? AND luc_bo IS NULL",
+        if self._kho.nd.execute("SELECT 1 FROM nhom_zalo_bot WHERE ma_nhom = ? AND luc_bo IS NULL",
                                (self._bam("nhom_zalo_bot", nhom),)).fetchone() is not None:
             raise TuChoi("cho phép nhóm Zalo Bot: nhóm này đã thuộc một bộ não")  # chưa ghi vết: việc không xảy ra
         self._doi_quyen(nguoi_bam, f"Cho phép một nhóm Zalo Bot vào bộ não {bo_nao}", luc)
         dong = NhomZaloBot(ma=self._ma("nhom_zalo_bot"), luc_tao=luc, ban=NhomZaloBot.BAN, bo_nao=bo_nao,
                            ma_nhom=self._bam("nhom_zalo_bot", nhom), nguoi_cho_phep=chu.ma, luc=luc)
         try:
-            return bang.them(self.kho.nd, dong).ma
+            return bang.them(self._kho.nd, dong).ma
         except sqlite3.IntegrityError as e:
             raise TuChoi("cho phép nhóm Zalo Bot: nhóm này đã thuộc một bộ não") from e
 
@@ -477,16 +477,16 @@ class SoNguoiThat:
         if self._nguoi(nguoi) is None or nguoi == chu.ma:
             raise TuChoi("khoá người: không có người này, hoặc đó là chủ")
         self._doi_quyen(nguoi_bam, f"Khoá người {nguoi}", luc)
-        self.kho.nd.execute("UPDATE nguoi SET trang_thai = 'khoa' WHERE ma = ?", (nguoi,))
+        self._kho.nd.execute("UPDATE nguoi SET trang_thai = 'khoa' WHERE ma = ?", (nguoi,))
 
     def thu_hoi_cua_vao(self, nguoi_bam: NguCanhNguoi, cua_vao, luc) -> None:
         self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "thu hồi cửa vào", luc)
         # mã phải đúng khuôn và cửa phải còn hiệu lực TRƯỚC khi vào vết: chữ bên gọi đưa không được thành lời của vết
-        if not ma_dung(cua_vao, "cua_vao") or self.kho.nd.execute(
+        if not ma_dung(cua_vao, "cua_vao") or self._kho.nd.execute(
                 "SELECT 1 FROM cua_vao WHERE ma = ? AND luc_thu_hoi IS NULL", (cua_vao,)).fetchone() is None:
             raise TuChoi("thu hồi cửa vào: không có cửa vào này còn hiệu lực")
         self._doi_quyen(nguoi_bam, f"Thu hồi cửa vào {cua_vao}", luc)
-        da_doi = self.kho.nd.execute("UPDATE cua_vao SET luc_thu_hoi = ? WHERE ma = ? AND luc_thu_hoi IS NULL",
+        da_doi = self._kho.nd.execute("UPDATE cua_vao SET luc_thu_hoi = ? WHERE ma = ? AND luc_thu_hoi IS NULL",
                                      (luc, cua_vao)).rowcount
         if da_doi != 1:
             raise TuChoi("thu hồi cửa vào: không có cửa vào này còn hiệu lực")
@@ -498,37 +498,37 @@ class SoNguoiThat:
             raise TuChoi("tạo bộ não: thiếu tên")
         ma_moi = self._ma("bo_nao")
         self._doi_quyen(nguoi_bam, f"Tạo bộ não {ma_moi}", luc, "doi_cai_dat")
-        return bang.them(self.kho.nd, BoNao(ma=ma_moi, luc_tao=luc, ban=BoNao.BAN, ten=ten, chu=chu.ma,
+        return bang.them(self._kho.nd, BoNao(ma=ma_moi, luc_tao=luc, ban=BoNao.BAN, ten=ten, chu=chu.ma,
                                             thu_muc=f"bo_nao/{ma_moi}")).ma
 
     def dat_bo_nao_mac_dinh(self, nguoi: NguCanhNguoi, bo_nao, luc) -> None:
         """Mỗi người tự đặt bộ não mặc định của mình (ngôi sao). Bộ não mặc định cũ thành bộ não thường."""
         if type(nguoi) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi("đặt bộ não mặc định: phải đưa ra NguCanhNguoi của người đang dùng và giờ")
-        ng = self._nguoi(kiem(kiem_dau(nguoi, self.kho.goc)).nguoi)
+        ng = self._nguoi(kiem(kiem_dau(nguoi, self._kho.goc)).nguoi)
         if ng is None or ng.trang_thai != "dang_dung" or bo_nao not in self._cap_theo_bo_nao(ng):
             raise TuChoi("đặt bộ não mặc định: người này không có vai ở bộ não đó")
         self._con_mo(ng, nguoi, "đặt bộ não mặc định", luc)
         self._doi_quyen(nguoi, f"Người {ng.ma} đặt bộ não mặc định là {bo_nao}", luc, "doi_cai_dat")
-        self.kho.nd.execute("INSERT INTO bo_nao_mac_dinh (nguoi, bo_nao, luc) VALUES (?, ?, ?) ON CONFLICT (nguoi) "
+        self._kho.nd.execute("INSERT INTO bo_nao_mac_dinh (nguoi, bo_nao, luc) VALUES (?, ?, ?) ON CONFLICT (nguoi) "
                             "DO UPDATE SET bo_nao = excluded.bo_nao, luc = excluded.luc", (ng.ma, bo_nao, luc))
 
     # ---------- chỉ đọc ----------
 
     def bo_nao_mac_dinh(self, nguoi) -> str | None:
-        hang = self.kho.nd.execute("SELECT bo_nao FROM bo_nao_mac_dinh WHERE nguoi = ?", (nguoi,)).fetchone()
+        hang = self._kho.nd.execute("SELECT bo_nao FROM bo_nao_mac_dinh WHERE nguoi = ?", (nguoi,)).fetchone()
         return hang[0] if hang else None
 
     def vai_cua(self, nguoi) -> dict:
         """Bộ não ra dòng `vai` của một người."""
-        return {v.bo_nao: v for v in bang.doc(self.kho.nd, Vai, "nguoi = ?", (nguoi,))}
+        return {v.bo_nao: v for v in bang.doc(self._kho.nd, Vai, "nguoi = ?", (nguoi,))}
 
     def theo_bo_nao(self, nguoi: NguCanhNguoi, bo_nao, luc) -> NguCanhNguoi:
         """Ngữ cảnh của cùng người đó ở bộ não của hội thoại (12.27): lượt chạy theo bộ não của hội thoại, không
         theo bộ não màn hình đang chọn. Không có vai ở đó thì từ chối, không rơi về bộ não nào khác."""
         if type(nguoi) is not NguCanhNguoi or type(luc) is not int:
             raise TuChoi("theo bộ não của hội thoại: phải đưa ra NguCanhNguoi của người đang dùng và giờ")
-        ng = self._nguoi(kiem(kiem_dau(nguoi, self.kho.goc)).nguoi)  # kiểm dấu vào rồi mới đóng dấu ra,
+        ng = self._nguoi(kiem(kiem_dau(nguoi, self._kho.goc)).nguoi)  # kiểm dấu vào rồi mới đóng dấu ra,
         # không thì hàm này thành chỗ đổi một ngữ cảnh dựng tay lấy ngữ cảnh có dấu thật (điểm C1)
         if ng is None or ng.trang_thai != "dang_dung":
             raise TuChoi("theo bộ não của hội thoại: không có người này, hoặc đã bị khoá")
@@ -536,7 +536,7 @@ class SoNguoiThat:
         cap = self._cap_theo_bo_nao(ng)
         if bo_nao not in cap:
             raise TuChoi("theo bộ não của hội thoại: người này không có vai ở bộ não đó")
-        return dong_dau(kiem(dataclasses.replace(nguoi, bo_nao=bo_nao, cap=cap[bo_nao])), self.kho.goc)
+        return dong_dau(kiem(dataclasses.replace(nguoi, bo_nao=bo_nao, cap=cap[bo_nao])), self._kho.goc)
 
     def chon_nguon(self, nguoi, bo_nao, luc):
         """Tài khoản chạy lượt của một người: gói đang dùng của chính người đó. Không có thì nói rõ, không thử chỗ
@@ -548,7 +548,7 @@ class SoNguoiThat:
             raise TuChoi("chon_nguon: không có người này ở bộ não đó")
         if not self.kho_thu and ng.la_chu is not True and self._cong.ngan_da_xong() is not True:
             raise ChuaMoNgan("chon_nguon: Zero chưa mở cho ai ngoài chủ, không trả tài khoản để chạy tạm")
-        cac_goi = sorted(bang.doc(self.kho.nd, Goi, "nguoi = ? AND dang_dung = 1", (nguoi,)),
+        cac_goi = sorted(bang.doc(self._kho.nd, Goi, "nguoi = ? AND dang_dung = 1", (nguoi,)),
                          key=lambda g: HANG.index(g.hang))
         cac_goi = [g for g in cac_goi if ngan_chay_duoc(g.ngan, self._cong.ngan_da_xong())]
         for g in cac_goi:
@@ -566,7 +566,7 @@ class SoNguoiThat:
             raise TuChoi(f"chon_model: loại việc {loai_viec!r}, bộ não hay người không đúng hợp đồng")
         for tang, dieu_kien, tham_so in (("bo_nao", "bo_nao = ?", (bo_nao,)), ("nguoi", "nguoi = ?", (nguoi,)),
                                          ("chung", "bo_nao IS NULL AND nguoi IS NULL", ())):
-            for dong in bang.doc(self.kho.nd, ModelBoNao, dieu_kien, tham_so):
+            for dong in bang.doc(self._kho.nd, ModelBoNao, dieu_kien, tham_so):
                 if dong.model_chinh is not None:
                     if dong.model_chinh.loai_model == "gia" and not self.kho_thu:
                         raise TuChoi("chon_model: model loại gia chỉ dùng được trên kho thử")
@@ -601,7 +601,7 @@ class LoiDangNhap:
         ng = so._nguoi(nguoi)
         if ng is None or ng.trang_thai != "dang_dung":
             raise TuChoi("mở phiên: không có người này trong sổ, hoặc đã bị khoá")
-        if so.kho.nd.execute("SELECT 1 FROM phien WHERE van_tay_phien = ?",
+        if so._kho.nd.execute("SELECT 1 FROM phien WHERE van_tay_phien = ?",
                              (so._bam("web", dau_hieu.dinh_danh),)).fetchone() is not None:
             raise TuChoi("mở phiên: định danh phiên này đã có trong sổ")
         ai = Ai(loai="nguoi", ma=ng.ma)

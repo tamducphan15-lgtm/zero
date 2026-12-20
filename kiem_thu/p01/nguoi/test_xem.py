@@ -137,7 +137,7 @@ def test_quan_ly_va_anh_xem_duoc_va_co_ghi_vet(canh):
     assert nguoi_xem == [canh.nguoi["ql"], canh.nguoi["anh"], canh.nguoi["anh"]]
     for bo_nao in (canh.bo_nao, canh.hai):
         assert canh.vet_cua(bo_nao).kiem_chuoi() is None  # các dòng xem nằm trong chuỗi vết lành của bộ não đó
-    assert canh.so.so_vet.kiem_chuoi() is None
+    assert canh.so._so_vet.kiem_chuoi() is None
 
 
 @bai("T1.3", **NHAN_3)
@@ -160,7 +160,7 @@ def test_khong_co_duong_xem_nao_nam_ngoai_vet(canh, monkeypatch):
     for sai in (None, object()):
         with pytest.raises(TuChoi):
             QuyenXem(canh.so, sai)
-    for sai in (None, canh.so.kho, object()):  # phải là Sổ người thật: quyền xem tra sổ và qua cổng ở đó
+    for sai in (None, canh.so._kho, object()):  # phải là Sổ người thật: quyền xem tra sổ và qua cổng ở đó
         with pytest.raises(TuChoi):
             QuyenXem(sai, canh.vet_cua)
     for khong_phai_nguoi in (None, "anh", canh.nguoi["anh"], {"cap": "chu"}):
@@ -182,7 +182,7 @@ def test_anh_mo_duoc_noi_dung_cong_viec_o_moi_bo_nao_khong_ai_nhan_tin_bao(canh)
         assert _mo(canh, "anh", _thu(canh, loai, "tv")), loai
         assert _mo(canh, "anh", _thu(canh, loai, "ql_hai", bo_nao=canh.hai)), loai
     assert len(_vet_xem(canh)) == truoc + 14  # mỗi lần mở một dòng vết
-    for so_vet in (canh.so.so_vet, canh.vet_cua(canh.bo_nao), canh.vet_cua(canh.hai)):
+    for so_vet in (canh.so._so_vet, canh.vet_cua(canh.bo_nao), canh.vet_cua(canh.hai)):
         assert not doc_tin_bao(so_vet)  # không ai nhận tin báo từng lần
     # email, lịch công ty: Quản lý của bộ não xem được, Thành viên khác thì không
     assert _mo(canh, "ql", _thu(canh, "email", "tv")) and not _mo(canh, "tv2", _thu(canh, "lich", "tv"))
@@ -192,7 +192,7 @@ def test_anh_mo_duoc_noi_dung_cong_viec_o_moi_bo_nao_khong_ai_nhan_tin_bao(canh)
 @bai("T1.31", **NHAN_31)
 def test_email_lich_ca_nhan_anh_chi_xem_duoc_khi_chinh_nguoi_do_bat(loai, canh):
     hop_thu = f"hop_thu_tv_{loai}"  # kho chung của tệp: mỗi ca một tên kết nối, đếm vết theo số thêm
-    truoc = [v.loai for v in doc_vet(canh.so.so_vet)].count("doi_cai_dat")
+    truoc = [v.loai for v in doc_vet(canh.so._so_vet)].count("doi_cai_dat")
     rieng = _thu(canh, loai, "tv", ca_nhan=True, ket_noi=hop_thu)
     assert _mo(canh, "tv", rieng)  # chủ tài khoản
     assert not _mo(canh, "anh", rieng) and not _mo(canh, "ql", rieng)
@@ -209,7 +209,7 @@ def test_email_lich_ca_nhan_anh_chi_xem_duoc_khi_chinh_nguoi_do_bat(loai, canh):
     assert not _mo(canh, "anh", rieng)  # tắt là mất ngay
     with pytest.raises(TuChoi):
         canh.xem.dat_cho_chu_xem(canh.nc["khach"], hop_thu, True, T0)
-    loai_vet = [v.loai for v in doc_vet(canh.so.so_vet)]
+    loai_vet = [v.loai for v in doc_vet(canh.so._so_vet)]
     assert loai_vet.count("doi_cai_dat") - truoc >= 4  # lần bật, tắt nào cũng có vết
 
 
@@ -267,7 +267,7 @@ def test_L2_kho_that_ngu_canh_dung_tay_tu_khai_cap_khong_mo_duoc_chat_nguoi_khac
             assert not _mo(c, nc, thu_xem), (nc.nguoi, nc.cap, thu_xem.loai)
         with pytest.raises(TuChoi):
             c.xem.dat_cho_chu_xem(nc, "hop_thu_tu_khai", True, T0)
-    assert c.so.kho.nd.execute("SELECT COUNT(*) FROM cho_chu_xem WHERE ket_noi = 'hop_thu_tu_khai'").fetchone() == (0,)
+    assert c.so._kho.nd.execute("SELECT COUNT(*) FROM cho_chu_xem WHERE ket_noi = 'hop_thu_tu_khai'").fetchone() == (0,)
     assert _mo(c, "anh", chat_tv2)  # Chủ thật thì vẫn mở được, có vết ở sổ của bộ não
 
 
@@ -291,7 +291,7 @@ def test_kho_that_cong_dong_quet_quyen_xem_nguoi_khong_phai_chu_khong_mo_xem_duo
         assert ("luc" in inspect.signature(getattr(QuyenXem, ten)).parameters) == (ten in duong), ten
     assert not [t for t, h in vars(mo_dun).items()  # tệp quyền xem không có hàm cấp module nào để đi vòng
                 if inspect.isfunction(h) and h.__module__ == mo_dun.__name__]
-    dem_co = lambda: c.so.kho.nd.execute("SELECT COUNT(*) FROM cho_chu_xem").fetchone()[0]  # noqa: E731
+    dem_co = lambda: c.so._kho.nd.execute("SELECT COUNT(*) FROM cho_chu_xem").fetchone()[0]  # noqa: E731
     truoc_co = dem_co()
     for ten, cap, _ in NGUOI_THU:
         nc = c.nc[ten]
@@ -380,7 +380,7 @@ def test_dong_xem_nam_o_so_vet_cua_bo_nao_chua_thu_duoc_mo_khong_o_kho_he_thong(
 
     # hàm trả về không phải Sổ vết thật của ĐÚNG bộ não đó: không mở, không dòng nào được ghi ở đâu
     truoc = dem()
-    for sai in (lambda b: None, lambda b: c.so.so_vet, lambda b: c.vet_cua(c.hai), lambda b: VetGia()):
+    for sai in (lambda b: None, lambda b: c.so._so_vet, lambda b: c.vet_cua(c.hai), lambda b: VetGia()):
         with pytest.raises(TuChoi):
             QuyenXem(c.so, sai).mo_xem(c.nc["anh"], _thu(c, "chat", "tv"), T0)
     with pytest.raises(RuntimeError):

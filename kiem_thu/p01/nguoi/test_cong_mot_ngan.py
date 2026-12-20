@@ -67,7 +67,7 @@ def test_kho_that_nguoi_da_co_trong_so_ke_ca_quan_ly_bi_tu_choi_nhu_chua_mo(cua,
         truoc = so_dong_vet(so, "tu_choi_vao")
         kq = so.nhan_dien(cua, dau(f"ql-{cua}", cong, chia), T0)
         assert type(kq) is ChuaMo, (cua, cong, chia)
-        vet = [v for v in doc_vet(so.so_vet) if v.loai == "tu_choi_vao"]
+        vet = [v for v in doc_vet(so._so_vet) if v.loai == "tu_choi_vao"]
         assert len(vet) == truoc + 1 and vet[-1].nguoi.ma == nguoi and vet[-1].cua == cua
     assert so.nhan_dien("web", dau("chu-web"), T0).cap == "chu"  # anh thì vẫn vào, từ ngoài cũng vậy
 
@@ -84,7 +84,7 @@ def test_kho_that_khach_khoa_ai_cua_nguoi_khac_va_nguoi_la_deu_khong_vao(tao_so)
             assert so_dong_vet(so, "tu_choi_vao") == truoc + 1
     nguoi = gieo(that, "may", "thanh_vien", cua="khoa_ai")  # khoá AI ngoài đã cấp cho người khác
     assert type(so.nhan_dien("khoa_ai", dau("may-khoa_ai", "cong_cu"), T0)) is ChuaMo
-    assert [v.nguoi.ma for v in doc_vet(so.so_vet) if v.loai == "tu_choi_vao"][-1] == nguoi
+    assert [v.nguoi.ma for v in doc_vet(so._so_vet) if v.loai == "tu_choi_vao"][-1] == nguoi
     for cua in ("telegram", "zalo_bot"):  # người lạ nhắn bot
         truoc = so_dong_vet(so, "tu_choi_vao")
         with pytest.raises(TuChoi):
@@ -111,7 +111,7 @@ def test_quet_moi_duong_va_cua_vao_co_duong_moi_la_tu_them(that):
     for cua in CUA_NGUOI:
         if cua != "telegram":
             them_cua(that, moi, "moi", cua)
-    chup = lambda: [so.kho.nd.execute(f"SELECT * FROM {b} ORDER BY rowid").fetchall()  # noqa: E731
+    chup = lambda: [so._kho.nd.execute(f"SELECT * FROM {b} ORDER BY rowid").fetchall()  # noqa: E731
                     for b in ("nguoi", "vai", "cua_vao", "phien", "nhom_zalo_bot", "bo_nao_mac_dinh")]
     truoc = chup()
     # mọi cửa vào: mọi hàm loại cua_vao, mọi tên trong CUA, người đã thấy báo và người chưa thấy
@@ -180,7 +180,7 @@ def test_khong_co_bien_moi_truong_cai_dat_tham_so_nao_mo_duoc(that, monkeypatch)
     from loi.nguoi import bang, cong_ngan
     from loi.nguoi.so import ChuaMoNgan
 
-    bang.them(so.kho.nd, _dong_kiem_ngan(van_tay_code=cong_ngan.van_tay_code_dang_chay()))
+    bang.them(so._kho.nd, _dong_kiem_ngan(van_tay_code=cong_ngan.van_tay_code_dang_chay()))
     monkeypatch.setattr(cong_ngan, "_khoa_cua_loi", lambda: KHOA_GIA)
     with rinh_doc_moi_truong_va_cai_dat(monkeypatch) as da_doc:
         assert os.environ.get("ZERO_NGAN_DA_XONG") == "1" and os.getenv("NGAN_DA_XONG") == "1"
@@ -213,7 +213,7 @@ def test_kho_thu_hay_kho_that_do_tang_kho_noi_khong_do_ten_thu_muc(that, thu, tm
     from loi.nguoi import so as mo_dun
 
     assert that.so.kho_thu is False and thu.so.kho_thu is True
-    assert mo.la_kho_thu(that.so.kho) is False and mo.la_kho_thu(thu.so.kho) is True
+    assert mo.la_kho_thu(that.so._kho) is False and mo.la_kho_thu(thu.so._kho) is True
     # Sổ người không tự so tên: không còn hàm cùng tên hay hằng tên thư mục ở `bang.py`, không chữ nào của
     # `loi\\nguoi\\` nhắc tên thư mục kho thử hay nhìn tên thư mục của tệp kho
     assert not hasattr(bang, "la_kho_thu") and not hasattr(bang, "TEN_KHO_THU")
@@ -263,7 +263,7 @@ def test_dong_kiem_ngan_ky_sai_van_tay_lech_hay_thieu_tu_thu_thi_van_dong():
 def test_ngan_da_xong_luon_sai_du_kho_co_dong_ky_dung(that, monkeypatch):
     from loi.nguoi import bang, cong_ngan
 
-    so, nd = that.so, that.so.kho.nd
+    so, nd = that.so, that.so._kho.nd
     _quan_ly_du_cua(that)
     dang_chay = cong_ngan.van_tay_code_dang_chay()
     assert len(dang_chay) == 64 and dang_chay == cong_ngan.van_tay_code_dang_chay()
@@ -359,7 +359,7 @@ def test_kho_thu_rieng_chu_vao_duoc_tu_moi_cua_cua_nguoi_nguoi_khac_van_chi_tai_
         assert so_dong_vet(so, "tu_choi_vao") == truoc + 1
         assert viec(anh)
     # dòng báo lần đầu vẫn áp cho chính Chủ khi vào từ ngoài
-    so.kho.nd.execute("UPDATE nguoi SET luc_thay_bao_xem = NULL WHERE ma = ?", (thu.chu,))
+    so._kho.nd.execute("UPDATE nguoi SET luc_thay_bao_xem = NULL WHERE ma = ?", (thu.chu,))
     with pytest.raises(ChuaThayBaoXem):
         so.nhan_dien("zalo_bot", dau("chu-zalo_bot"), T0)
 
@@ -386,7 +386,7 @@ def test_gan_loi_vao_cho_chinh_chu_tai_may_gan_luon_tu_ngoai_bi_tu_choi(kho, tao
     s = tao_so(thu=kho == "thu")
     so = s.so
     ql = gieo(s, "ql", "quan_ly")
-    dem_cua = lambda: so.kho.nd.execute("SELECT COUNT(*) FROM cua_vao").fetchone()[0]  # noqa: E731
+    dem_cua = lambda: so._kho.nd.execute("SELECT COUNT(*) FROM cua_vao").fetchone()[0]  # noqa: E731
     # đường người kiểm đã nêu: một phiên web của Chủ từ cổng ngoài tự cấp cho mình cửa lâu dài
     for anh_ngoai in (so.nhan_dien("web", dau("chu-web"), T0), doi_o(s.anh, tai_may=False)):
         assert anh_ngoai.cap == "chu" and anh_ngoai.tai_may is False
@@ -436,7 +436,7 @@ def _ngu_canh_trong(vat, sau=3, da_xem=None):
 
 @bai("T1.37", **NHAN_L1)
 def test_L1_tu_so_nguoi_khong_lay_ra_duoc_ngu_canh_nao_de_mo_so_mo_xem_don_rac(that):
-    """Đường người kiểm đã chạy trên kho thật, cổng một ngăn đang đóng: `lot = so.kho.nguoi` (hoặc nhập hằng ngữ cảnh
+    """Đường người kiểm đã chạy trên kho thật, cổng một ngăn đang đóng: `lot = so._kho.nguoi` (hoặc nhập hằng ngữ cảnh
     mở sổ) rồi đem mở sổ bộ não khác, mở xem, dọn thùng rác, tạo kho mới."""
     from loi.kho import mo, rac
     from loi.nguoi import so as mo_dun
@@ -449,31 +449,31 @@ def test_L1_tu_so_nguoi_khong_lay_ra_duoc_ngu_canh_nao_de_mo_so_mo_xem_don_rac(t
     # không còn hằng ngữ cảnh, và kho của sổ không cầm ngữ cảnh người nào
     assert not hasattr(mo_dun, "NGU_CANH_MO_SO")
     assert not [t for t, v in vars(mo_dun).items() if type(v) is NguCanhNguoi]
-    assert so.kho.nguoi is None and so.kho.so_nguoi_mo is True
+    assert so._kho.nguoi is None and so._kho.so_nguoi_mo is True
     assert _ngu_canh_trong(so) == [] and _ngu_canh_trong(vars(mo_dun), sau=1) == []
     for tep in sorted((GOC_CODE / "loi" / "nguoi").rglob("*.py")):
         chu = tep.read_text(encoding="utf-8")
         assert "NGU_CANH_MO" not in chu and '"nguoi_" + "0"' not in chu, tep.name  # không dựng sẵn người rỗng nào
         assert "cap=\"chu\"" not in chu.replace("cap=\"chu\", bo_nao=ma_bo_nao", ""), tep.name
     # chính đường vượt rào: thứ lấy ra từ đối tượng Sổ người không mở được gì
-    lot = so.kho.nguoi
+    lot = so._kho.nguoi
     truoc_xem, la = so_dong_vet(so, "xem"), ma("bo_nao", 55)
     for viec in (lambda: mo.mo_so_bo_nao(noi, lot, hai),
                  lambda: mo.mo_so_bo_nao(noi, lot, la, tao=True),
                  lambda: mo.mo_he_thong(noi, lot),
-                 lambda: QuyenXem(so, lambda bo_nao: so.so_vet).mo_xem(
+                 lambda: QuyenXem(so, lambda bo_nao: so._so_vet).mo_xem(
                      lot, ThuXem(loai="chat", bo_nao=hai, cua_ai=ql), T0),
-                 lambda: rac.don_rac(noi, lot, so.so_vet, T0),
-                 lambda: rac.don_rac(noi, lot, so.so_vet, T0, so="he_thong")):
+                 lambda: rac.don_rac(noi, lot, so._so_vet, T0),
+                 lambda: rac.don_rac(noi, lot, so._so_vet, T0, so="he_thong")):
         with pytest.raises(TuChoi):
             viec()
     assert so_dong_vet(so, "xem") == truoc_xem and not noi.so_bo_nao(la).exists()
-    # Sổ người chỉ dựng trên kho do lối riêng mở: kho mở bằng ngữ cảnh của ai đó thì từ chối, để `so.kho.nguoi`
+    # Sổ người chỉ dựng trên kho do lối riêng mở: kho mở bằng ngữ cảnh của ai đó thì từ chối, để `so._kho.nguoi`
     # không bao giờ là một ngữ cảnh
     kho_chu = mo.mo_he_thong(noi, that.anh)
     try:
         with pytest.raises(TuChoi):
-            mo_dun.SoNguoiThat(kho_chu, that.sinh, so.so_vet, KHOA_BAM)
+            mo_dun.SoNguoiThat(kho_chu, that.sinh, so._so_vet, KHOA_BAM)
     finally:
         kho_chu.dong()
     # sổ vẫn làm đủ việc của nó trên kho không mang người
@@ -512,9 +512,9 @@ def _dem_nguoi(goc: Path) -> int:
     khoi_dong_lai(NoiDuLieu(goc))  # GÁN ĐÈ CỦA BÀI: mở lại sổ đã đóng trong cùng lần chạy bài
     so, _ = mo_so_nguoi(NoiDuLieu(goc), SinhMa(500_000), KHOA_BAM)
     try:
-        return so.kho.nd.execute("SELECT COUNT(*) FROM nguoi").fetchone()[0]
+        return so._kho.nd.execute("SELECT COUNT(*) FROM nguoi").fetchone()[0]
     finally:
-        so.kho.dong()
+        so._kho.dong()
 
 
 @bai("T1.37", **NHAN_THU)
@@ -527,7 +527,7 @@ def test_L3_loi_noi_hay_doi_ten_thanh_kho_thu_khong_mo_duoc_so_nguoi_tren_du_lie
 
     that = tao_so()
     gieo(that, "ql", "quan_ly")
-    dang_mo = lambda: that.so.kho.nd.execute("SELECT COUNT(*) FROM nguoi").fetchone()[0]  # noqa: E731
+    dang_mo = lambda: that.so._kho.nd.execute("SELECT COUNT(*) FROM nguoi").fetchone()[0]  # noqa: E731
     assert dang_mo() == 2  # sổ đang mở thì đếm trên chính nó: một gốc không mở Sổ người thứ hai (phiên nối 1.9f)
     (tmp_path / "bay").mkdir()
     loi_noi = tmp_path / "bay" / "ZeroDuLieu-thu"
@@ -542,7 +542,7 @@ def test_L3_loi_noi_hay_doi_ten_thanh_kho_thu_khong_mo_duoc_so_nguoi_tren_du_lie
         that.so.moi(that.anh, "Quản lý lọt", that.bo_nao, "quan_ly", T0)
     assert dang_mo() == 2
     # đổi tên (hay chép) thư mục dữ liệu thật thành tên kho thử: tệp mang dấu that, không mở
-    that.so.kho.dong()
+    that.so._kho.dong()
     doi_ten = that.goc.with_name("ZeroDuLieu-thu")
     that.goc.rename(doi_ten)
     with pytest.raises((TuChoi, LoiKho)):
@@ -561,7 +561,7 @@ def test_L3_kho_thu_mo_bang_ten_viet_hoa_khac_hay_duong_vong_khong_thanh_kho_tha
 
     thu = tao_so(thu=True)
     assert thu.so.kho_thu is True
-    thu.so.kho.dong()
+    thu.so._kho.dong()
     vong = thu.goc.parent / "x" / ".." / thu.goc.name
     (thu.goc.parent / "x").mkdir()
     for goc in (thu.goc.with_name(thu.goc.name.upper()), thu.goc.with_name(thu.goc.name.lower()), vong):
@@ -572,7 +572,7 @@ def test_L3_kho_thu_mo_bang_ten_viet_hoa_khac_hay_duong_vong_khong_thanh_kho_tha
         try:  # hệ tệp phân biệt hoa thường thì đường đó là thư mục khác, không có sổ: không tới được đây
             assert so.kho_thu is True, f"kho thử mở qua {goc.name} mà bị coi là kho thật"
         finally:
-            so.kho.dong()
+            so._kho.dong()
         pytest.fail(f"kho thử mở được bằng đường không phải đường thật: {goc}")
 
 
@@ -591,7 +591,7 @@ def test_loi_nguoi_khong_con_lenh_tao_bang_bang_do_buoc_doi_khuon_tao(that):
                     "BAO_DAM"):
             assert cam not in chu, (tep.name, cam)
     assert not hasattr(bang, "_KHUON") and not hasattr(bang, "bao_dam")
-    co = {h[0] for h in that.so.kho.nd.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    co = {h[0] for h in that.so._kho.nd.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert co >= {k.TEN for k in bang.KIEU_BANG} | {"bo_nao_mac_dinh", "cho_chu_xem"}  # bước 0002 đã tạo đủ
 
 
@@ -610,7 +610,7 @@ def test_mo_so_nguoi_va_dung_chu_dau_tien_dua_ky_cho_so_vet_cua_kho_he_thong(tao
         return "chu-ky-bia:" + chu
 
     s = tao_so(ky=ky)
-    moc = lambda: s.so.kho.nd.execute("SELECT so_dong, chu_ky FROM vet_moc WHERE so = 1").fetchone()  # noqa: E731
+    moc = lambda: s.so._kho.nd.execute("SELECT so_dong, chu_ky FROM vet_moc WHERE so = 1").fetchone()  # noqa: E731
     assert da_ky and moc()[1].startswith("chu-ky-bia:")  # dòng vết dựng Chủ đầu tiên đã ký mốc
     truoc = moc()[0]
     gieo(s, "ql", "quan_ly")
@@ -618,12 +618,12 @@ def test_mo_so_nguoi_va_dung_chu_dau_tien_dua_ky_cho_so_vet_cua_kho_he_thong(tao
     assert moc()[0] == truoc + 1 and moc()[1] == "chu-ky-bia:" + da_ky[-1]
     from kiem_thu.p01.nguoi.conftest import khoi_dong_lai
 
-    s.so.kho.dong()
+    s.so._kho.dong()
     khoi_dong_lai(s.noi)  # GÁN ĐÈ CỦA BÀI: không thì lần mở hai bị từ chối vì lý do khác (một gốc một Sổ người)
     with pytest.raises((TuChoi, LoiKho), match="chữ ký"):  # sổ đã ký thì Sổ người không mở lại được mà thiếu ky
         mo_so_nguoi(s.noi, SinhMa(500_000), KHOA_BAM)
     khong_ky = tao_so()  # ky trống thì mốc không ký, như trước
-    assert khong_ky.so.kho.nd.execute("SELECT chu_ky FROM vet_moc WHERE so = 1").fetchone() == (None,)
+    assert khong_ky.so._kho.nd.execute("SELECT chu_ky FROM vet_moc WHERE so = 1").fetchone() == (None,)
 
 
 @bai("T1.37", **NHAN_37)
@@ -656,7 +656,7 @@ def test_code_cua_so_nguoi_khong_co_cho_nao_doc_bien_moi_truong_hay_cai_dat():
 def _goi_da_dang_nhap(s, nguoi):
     from loi.nguoi import bang
 
-    bang.them(s.so.kho.nd, Goi(ma=s.sinh("goi"), luc_tao=T0, ban=Goi.BAN, nguoi=nguoi, hang="claude", ten="Gói thử",
+    bang.them(s.so._kho.nd, Goi(ma=s.sinh("goi"), luc_tao=T0, ban=Goi.BAN, nguoi=nguoi, hang="claude", ten="Gói thử",
                                dang_dung=True, ngan="chung", thu_muc="goi/thu", trang_thai="da_dang_nhap"))
 
 
@@ -752,7 +752,7 @@ def test_mo_phien_cua_loi_dang_nhap_di_qua_cong_mot_ngan(tao_so):
     so, dn = that.so, that.dang_nhap
     assert "mo_phien" not in DUONG and not hasattr(so, "mo_phien")
     ql = gieo(that, "ql", "quan_ly")
-    dem = lambda: so.kho.nd.execute("SELECT COUNT(*) FROM phien").fetchone()[0]  # noqa: E731
+    dem = lambda: so._kho.nd.execute("SELECT COUNT(*) FROM phien").fetchone()[0]  # noqa: E731
     for dau_hieu in (dau("ql-phien-moi"), tai_may("ql-phien-moi")):  # kho thật: người khác Chủ, cổng nào cũng chưa mở
         truoc, vet = dem(), so_dong_vet(so, "tu_choi_vao")
         with pytest.raises(ChuaMoNgan):
@@ -765,7 +765,7 @@ def test_mo_phien_cua_loi_dang_nhap_di_qua_cong_mot_ngan(tao_so):
     assert so_dong_vet(so, "doi_quyen") == vet + 1
     nc = so.nhan_dien("web", dau("chu-phien-hai"), T0 + 2)
     assert (nc.nguoi, nc.cap, nc.phien, nc.tai_may) == (that.chu, "chu", phien, False)
-    hang = so.kho.nd.execute("SELECT van_tay_phien FROM phien WHERE ma = ?", (phien,)).fetchone()
+    hang = so._kho.nd.execute("SELECT van_tay_phien FROM phien WHERE ma = ?", (phien,)).fetchone()
     assert "chu-phien-hai" not in hang[0] and len(hang[0]) == 64  # định danh phiên đã băm với khoá
     # lời gọi sai khuôn, người không có thật, phiên trùng: từ chối và KHÔNG để lại dòng vết nào
     for sai in ((ma("nguoi", 999_999), dau("x"), "máy", T0), ("khong-phai-ma", dau("x"), "máy", T0),
@@ -803,7 +803,7 @@ def test_vet_doi_quyen_chi_ghi_sau_khi_ma_dung_khuon_va_thu_duoc_nhac_toi_co_tha
     so, anh = thu.so, thu.anh
     ql = gieo(thu, "ql", "quan_ly")
     cua = them_cua(thu, ql, "ql", "zalo_bot")
-    chu_vet = lambda: " | ".join(v.noi_dung_da_che for v in doc_vet(so.so_vet))  # noqa: E731
+    chu_vet = lambda: " | ".join(v.noi_dung_da_che for v in doc_vet(so._so_vet))  # noqa: E731
     for rac in ("Chủ đã thu hồi MỌI cửa của Quản lý", "", None, 7, ma("cua_vao", 999_999), ma("nguoi", 1),
                 cua.upper(), cua + "\nThu hồi cửa vào " + cua):
         truoc = so_dong_vet(so)
@@ -884,7 +884,7 @@ def _moi_ham_cong_khai_cua_loi_nguoi() -> dict:
 
 
 def _chup(so) -> dict:
-    nd = so.kho.nd
+    nd = so._kho.nd
     anh = {b: frozenset(nd.execute(f"SELECT * FROM {b}").fetchall()) for b in BANG_SO}
     anh["con_hieu_luc"] = tuple(nd.execute(lenh).fetchone()[0] for lenh in (
         "SELECT COUNT(*) FROM nguoi WHERE trang_thai = 'dang_dung'",
@@ -895,7 +895,7 @@ def _chup(so) -> dict:
 
 
 def _cot(so, bang: str, ten: str) -> int:
-    return [h[1] for h in so.kho.nd.execute(f"PRAGMA table_info({bang})")].index(ten)
+    return [h[1] for h in so._kho.nd.execute(f"PRAGMA table_info({bang})")].index(ten)
 
 
 def _trai_loai(so, loai: str, truoc: dict, sau: dict, nguoi_goi) -> list:
