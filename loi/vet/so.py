@@ -30,14 +30,17 @@ Luật mốc (bản sửa thiết kế số 5, phiên nối 1.8d):
   là việc của Phần 7.
 - `xoa_chu`: xoá chữ theo yêu cầu, chỉ cấp chu (câu 243). Sổ vết tự dựng dòng vết loại xoa mang đúng người gọi,
   ghi nó trước rồi mới làm trống chữ. Dòng giữ 5 năm chưa hết hạn thì từ chối, trừ lối `khach_xin_xoa` (câu 245):
-  lời gọi mang mã khách, và chỉ nhận dòng của đúng khách đó hay dòng thuộc danh sách mã việc đưa kèm. Vân tay của
-  dòng tính trên vân tay của nội dung nên chuỗi vẫn kiểm được. Bỏ chữ xong thì gọi `don_wal` của `loi.kho.mo` để
-  chữ cũ không nằm lại trong tệp WAL; chưa dồn được (còn kết nối khác đang đọc) thì `cho_don_wal` là đúng và lần
-  ghi, lần bỏ chữ sau dồn lại.
+  lời gọi mang mã khách, và chỉ nhận dòng mà ô `nguoi` là đúng khách đó; không có lối theo danh sách mã việc (đã
+  bỏ ở phiên nối 1.9f, điểm M5 của lượt kiểm an toàn thứ hai). Vân tay của dòng tính trên vân tay của nội dung nên
+  chuỗi vẫn kiểm được. Bỏ chữ xong thì gọi `don_wal` của `loi.kho.mo` để chữ cũ không nằm lại trong tệp WAL; chưa
+  dồn được (còn kết nối khác đang đọc) thì `cho_don_wal` là đúng và lần ghi, lần bỏ chữ sau dồn lại.
 - `rut_gon`: chỉ cấp chu; dòng thường quá 12 tháng thì bỏ chữ, còn ai, làm gì, lúc nào và các ô máy đọc (câu 241);
   dòng của tiền, quyền, thẻ, đăng nhập, đổi cài đặt giữ đủ 5 năm (câu 242). Hai hạn không nhận số dưới 366 ngày và
   1.827 ngày (câu 243). Rút được ít nhất một dòng thì ghi một dòng vết loại xoa trong cùng giao dịch. Hẹn giờ chạy
   là việc của Phần 13. Không dòng nào bị bỏ khỏi sổ.
+- Dòng vết loại xoa (của `xoa_chu`, của `rut_gon`, và của lần dọn thùng rác vì cùng loại) cũng là dòng giữ 5 năm
+  (câu 255, bản sửa thiết kế số 6, phiên nối 1.8g): quá 12 tháng không bị rút gọn, lý do `chu_xoa` không xoá được
+  chữ của nó trước hạn. Vì vậy dòng xoa của một lần rút gọn không bị rút ở lần rút kế rồi sinh ra một dòng xoa mới.
 
 Giờ (`luc`, mili giây) và mã do bên gọi đưa: tệp này không đọc giờ máy, không tự sinh mã. Ba bảng `vet`, `vet_moc`,
 `tin_bao` do bước đổi khuôn của kho tạo (`loi\\kho\\doi\\`); tệp này không tạo bảng nào, kho thiếu bảng thì Sổ vết
@@ -61,8 +64,9 @@ from loi.vet.che import che
 
 HAN_THUONG = 366 * NGAY  # 12 tháng, tính dư để không bao giờ rút sớm hơn 12 tháng lịch (câu 146)
 HAN_GIU_LAU = 1827 * NGAY  # 5 năm, tính dư để không bao giờ rút sớm hơn 5 năm lịch
-# dòng của quyền và thẻ, và theo câu 242 thêm mọi lần đăng nhập, mọi lần đổi cài đặt
-LOAI_GIU_LAU = ("the", "doi_quyen", "dung_khan", "cho_muon_goi", "tu_choi_vao", "dang_nhap", "doi_cai_dat")
+# dòng của quyền và thẻ; theo câu 242 thêm mọi lần đăng nhập, mọi lần đổi cài đặt; theo câu 255 thêm loại xoa (dòng
+# ghi việc xoá chữ, rút gọn sổ vết, và dòng của lần dọn thùng rác vì cùng loại)
+LOAI_GIU_LAU = ("the", "doi_quyen", "dung_khan", "cho_muon_goi", "tu_choi_vao", "dang_nhap", "doi_cai_dat", "xoa")
 LY_DO_XOA = ("chu_xoa", "khach_xin_xoa")  # lý do của `xoa_chu`, danh sách đóng (câu 243, 245)
 KE_MA_TOI_DA = 10  # dòng vết loại xoa kê mã từng dòng bị bỏ chữ khi không quá số này; nhiều hơn thì chỉ ghi số dòng
 TRAN_RUT_MOT_LAN = 10_000
@@ -140,8 +144,8 @@ def _dung(hang) -> tuple[Vet, list[str]]:
 
 
 def _giu_lau(d: dict) -> bool:
-    """Dòng giữ 5 năm (câu 242): có tiền, gắn với một thẻ, thuộc loại của quyền, thẻ, đăng nhập, đổi cài đặt, hoặc
-    Cửa quyền không cho làm ngay (ra thẻ, từ chối). Ô quyết định không đọc được thì coi là giữ lâu."""
+    """Dòng giữ 5 năm (câu 242, 255): có tiền, gắn với một thẻ, thuộc loại của quyền, thẻ, đăng nhập, đổi cài đặt,
+    xoa, hoặc Cửa quyền không cho làm ngay (ra thẻ, từ chối). Ô quyết định không đọc được thì coi là giữ lâu."""
     if d["tien"] is not None or d["the"] is not None or d["loai"] in LOAI_GIU_LAU:
         return True
     qd = d["quyet_dinh"]
@@ -392,7 +396,8 @@ class SoVetThat:
         yêu cầu. Chỉ ngữ cảnh cấp chu gọi được. Sổ vết tự dựng dòng vết loại xoa của lần này, mang đúng người đang
         gọi, lý do và số dòng bị bỏ chữ; ghi nó trước rồi mới làm trống chữ, trong cùng một giao dịch.
 
-        `ly_do` là một giá trị của `LY_DO_XOA`. `chu_xoa`: dòng giữ 5 năm chưa hết hạn thì từ chối (câu 243).
+        `ly_do` là một giá trị của `LY_DO_XOA`. `chu_xoa`: dòng giữ 5 năm chưa hết hạn thì từ chối (câu 243), kể cả
+        dòng vết loại xoa của các lần xoá chữ, rút gọn trước (câu 255).
         `khach_xin_xoa` (câu 245, việc hệ thống của lát 12.18 gọi sau khi khách gõ đúng mã): bỏ chữ ngay cả ở dòng
         giữ 5 năm, nhưng phải đưa mã `khach`, và chỉ nhận dòng mà ô `nguoi` là đúng khách đó. Một dòng không được
         nhận là cả lời gọi bị từ chối, không dòng nào đổi. Sổ vết không biết việc nào là của khách nào, nên không có
@@ -454,8 +459,8 @@ class SoVetThat:
         Dòng còn lại ai, làm gì, lúc nào, các ô máy đọc và các vân tay (câu 241), nên chuỗi vẫn kiểm được. Chỉ ngữ
         cảnh cấp chu gọi được (việc hệ thống mang ngữ cảnh của người có la_chu). Hai hạn là số anh đổi được ở Cài
         đặt, bên gọi đưa vào, nhưng không thấp hơn 366 ngày và 1.827 ngày (câu 243). Rút được ít nhất một dòng thì
-        ghi một dòng vết loại xoa mang đúng người gọi, trong cùng giao dịch. Gọi lại không làm gì thêm; `chay_thu`
-        chỉ đếm, không ghi gì."""
+        ghi một dòng vết loại xoa mang đúng người gọi, trong cùng giao dịch; dòng đó cũng giữ 5 năm (câu 255), lần
+        rút kế không rút nó. Gọi lại không làm gì thêm; `chay_thu` chỉ đếm, không ghi gì."""
         nguoi = self._chu(nguoi, "rut_gon")
         so = (luc, han_thuong, han_giu_lau, toi_da)
         if any(type(x) is not int for x in so) or luc < 0 or han_giu_lau < han_thuong:

@@ -1,7 +1,8 @@
 """T1.32: rút gọn vết và xoá chữ. Dòng thường quá 12 tháng chỉ còn ai, làm gì, lúc nào và các ô máy đọc (câu 241);
 dòng của tiền, quyền, thẻ, đăng nhập, đổi cài đặt giữ đủ tới 5 năm (câu 242); chỉ cấp chu rút gọn và xoá chữ, hạn
 có sàn, lần nào cũng để lại dòng vết loại xoa mang đúng người gọi (câu 243); khách xin xoá là ngoại lệ, chỉ với
-dòng của đúng khách đó (câu 245); chuỗi vân tay vẫn kiểm được."""
+dòng của đúng khách đó (câu 245); dòng vết loại xoa (của lần xoá chữ, lần rút gọn, lần dọn thùng rác) cũng giữ đủ 5
+năm (câu 255, thêm vào câu 242); chuỗi vân tay vẫn kiểm được."""
 
 import dataclasses
 
@@ -19,6 +20,8 @@ NHAN_241 = dict(lat="1.8", ma=["33.57"], cau=[146, 241], nguyen_ly=["C10.4"])  #
 NHAN_242 = dict(lat="1.8", ma=["33.57"], cau=[146, 242], nguyen_ly=["C10.4"])  # dòng nào giữ đủ 5 năm
 NHAN_243 = dict(lat="1.8", ma=["33.57"], cau=[146, 243], nguyen_ly=["C10.4"])  # chỉ Chủ xoá chữ, sàn của hai hạn
 NHAN_245 = dict(lat="1.8", ma=["33.57"], cau=[146, 245], nguyen_ly=["C10.4"])  # khách xin xoá là ngoại lệ
+# dòng vết loại xoa cũng giữ 5 năm (bản sửa thiết kế số 6, phiên nối 1.8g)
+NHAN_255 = dict(lat="1.8", ma=["33.57"], cau=[146, 242, 255], nguyen_ly=["C10.4"])
 NAM = 366 * NGAY  # 12 tháng không bao giờ dài hơn 366 ngày
 NAM_5 = 1827 * NGAY  # 5 năm không bao giờ dài hơn 1827 ngày
 VIEC = ma("viec", 3)
@@ -32,7 +35,7 @@ def _so():
 
 
 def _giu_lau():
-    """Các dòng của tiền, quyền, thẻ, và theo câu 242 thêm đăng nhập, đổi cài đặt."""
+    """Các dòng của tiền, quyền, thẻ, theo câu 242 thêm đăng nhập, đổi cài đặt, và theo câu 255 thêm loại xoa."""
     yd = YDinh(loai="tu_nghi")
     return {
         "có tiền": dong_moi("goi_model", ban_model="gia-1", ngu_canh=ma("ngu_canh", 1),
@@ -45,6 +48,7 @@ def _giu_lau():
         "bị từ chối vào": dong_moi("tu_choi_vao"),
         "đăng nhập": dong_moi("dang_nhap"),
         "đổi cài đặt": dong_moi("doi_cai_dat"),
+        "dòng xoa": dong_moi("xoa"),
         "Cửa quyền từ chối": dong_moi("goi_cong_cu", y_dinh=yd,
                                       quyet_dinh=QuyetDinh(ket_qua="tu_choi", phai_go_ma=False, ly_do="dung_khan")),
         "Cửa quyền ra thẻ": dong_moi("goi_cong_cu", y_dinh=yd, quyet_dinh=QuyetDinh(
@@ -100,8 +104,8 @@ def test_dong_cua_tien_quyen_the_giu_du_toi_5_nam(so_vet, anh, ten):
     thuong = so_vet.ghi(dong_moi("xem"), T0)
     assert so_vet.rut_gon(anh, T0 + NAM).da_rut == 1
     assert so_vet.dong[0] == giu and so_vet.dong[1].da_xoa is True
-    # lần này chỉ rút dòng vết loại xoa của lần rút đầu: nó là dòng thường và nay cũng đã quá 12 tháng
-    assert so_vet.rut_gon(anh, T0 + 5 * 365 * NGAY).da_rut == 1
+    # câu 255: dòng vết loại xoa của lần rút đầu cũng là dòng giữ 5 năm, nên lần này không còn gì để rút
+    assert so_vet.rut_gon(anh, T0 + 5 * 365 * NGAY).da_rut == 0
     assert so_vet.dong[0] == giu, "chưa đủ 5 năm lịch thì chưa rút"
     assert so_vet.rut_gon(anh, T0 + NAM_5).da_rut == 1
     sau = so_vet.dong[0]
@@ -155,8 +159,10 @@ def test_han_giu_doi_duoc_nhung_khong_thap_hon_12_thang_va_5_nam(so_vet, anh):
             so_vet.rut_gon(anh, **sai)
     assert so_vet.dong == cac, "lời gọi bị từ chối không đổi dòng nào, không ghi dòng nào"
     assert so_vet.rut_gon(anh, T0 + NAM + 30 * NGAY, **dai).da_rut == 1
-    assert so_vet.dong[1] == cac[1] and so_vet.rut_gon(anh, T0 + NAM_5 + 29 * NGAY, **dai).da_rut == 1  # dòng xoa cũ
-    assert so_vet.dong[1] == cac[1], "dòng đổi quyền còn nguyên tới đúng hạn anh đặt"
+    # câu 255: dòng xoa của lần rút trên cũng giữ 5 năm, nên trước hạn anh đặt không còn dòng nào để rút
+    assert so_vet.dong[1] == cac[1] and so_vet.rut_gon(anh, T0 + NAM_5 + 29 * NGAY, **dai).da_rut == 0
+    assert so_vet.dong[1] == cac[1] and len(so_vet.dong) == 3, "dòng đổi quyền còn nguyên tới đúng hạn anh đặt"
+    assert so_vet.rut_gon(anh, T0 + NAM_5 + 30 * NGAY, **dai).da_rut == 1 and _chi_mat_chu(cac[1], so_vet.dong[1])
 
 
 # ---------- đường vượt rào của báo cáo an toàn, điểm L6 ----------
@@ -433,3 +439,89 @@ def test_M5_ma_khach_bia_kem_ma_viec_khong_bo_duoc_chu_dong_doi_quyen_va_dong_th
                 so_vet.xoa_chu(anh, dong.ma, T0 + 10, "khach_xin_xoa", khach=khach)
     assert so_vet.dong == truoc, "không dòng nào mất chữ, không dòng vết nào thêm"
     assert "viec" not in inspect.signature(type(so_vet).xoa_chu).parameters, "lối danh sách mã việc đã bỏ hẳn"
+
+
+# ---------- câu 255 (bản sửa thiết kế số 6, phiên nối 1.8g): dòng vết loại xoa giữ 5 năm ----------
+
+DUONG_SINH_DONG_XOA = ("xoa_chu", "rut_gon", "don_thung_rac")
+
+
+def _sinh_dong_xoa(so_vet, anh, duong: str, luc: int) -> Vet:
+    """Để lại trong sổ đúng một dòng vết loại xoa ghi lúc `luc`, theo một trong ba đường sinh ra nó. Dòng của lần dọn
+    thùng rác do `loi\\kho\\rac.py` ghi qua `ghi` (người là zero, loại xoa): bài ghi một dòng đúng khuôn đó."""
+    if duong == "xoa_chu":
+        cu = so_vet.ghi(dong_moi("xem", noi_dung_da_che="Nhi mở trang Việc"), luc - 1)
+        so_vet.xoa_chu(anh, cu.ma, luc, "chu_xoa")
+    elif duong == "rut_gon":
+        so_vet.ghi(dong_moi("xem", noi_dung_da_che="Nhi mở trang Thẻ"), luc - NAM)
+        assert so_vet.rut_gon(anh, luc).da_rut == 1
+    else:
+        so_vet.ghi(dong_moi("xoa", nguoi=Ai(loai="zero"), noi_dung_da_che=(
+            "dọn thùng rác: xoá hẳn tep nhap/cu.md của bộ não một, món rác ba; 1 tệp, 12 byte")), luc)
+    (xoa,) = _dong_xoa(so_vet)
+    assert xoa.luc_tao == luc and xoa.da_xoa is False and xoa.noi_dung_da_che
+    return xoa
+
+
+def _theo_ma(so_vet, ma_vet: str) -> Vet:
+    (vet,) = [v for v in so_vet.dong if v.ma == ma_vet]
+    return vet
+
+
+@pytest.mark.parametrize("duong", DUONG_SINH_DONG_XOA)
+@bai("T1.32", **NHAN_255)
+def test_c255_dong_xoa_qua_12_thang_khong_bi_rut_gon_du_5_nam_moi_bo_chu(so_vet, anh, duong):
+    """Câu 255: dòng ghi việc xoá chữ hay rút gọn sổ vết (ai xoá, lúc nào, bao nhiêu dòng) giữ 5 năm; dòng của lần dọn
+    thùng rác cùng loại nên cũng vậy."""
+    luc = T0 + 3 * NGAY
+    xoa = _sinh_dong_xoa(so_vet, anh, duong, luc)
+    truoc = so_vet.dong
+    for sau in (NAM, NAM + 1, 2 * NAM, 5 * 365 * NGAY, NAM_5 - 1):
+        for thu in (True, False):
+            kq = so_vet.rut_gon(anh, luc + sau, chay_thu=thu)
+            assert (kq.da_rut, kq.con_lai) == (0, 0), "quá 12 tháng mà chưa đủ 5 năm thì dòng xoa không bị rút gọn"
+    assert so_vet.dong == truoc, "không dòng nào mất chữ, không dòng xoa mới nào sinh ra"
+    assert so_vet.rut_gon(anh, luc + NAM_5, chay_thu=True).da_rut == 1 and so_vet.dong == truoc
+    assert so_vet.rut_gon(anh, luc + NAM_5).da_rut == 1, "đủ 5 năm thì bỏ chữ như mọi dòng giữ 5 năm"
+    sau = _theo_ma(so_vet, xoa.ma)
+    assert _chi_mat_chu(xoa, sau) and (sau.nguoi, sau.loai, sau.luc_tao) == (xoa.nguoi, "xoa", luc)
+    moi = so_vet.dong[-1]  # dòng vết của chính lần rút này: một dòng xoa mới, lại giữ 5 năm từ lúc nó ghi
+    assert len(so_vet.dong) == len(truoc) + 1 and (moi.loai, moi.luc_tao, moi.da_xoa) == ("xoa", luc + NAM_5, False)
+    assert moi.nguoi == Ai(loai="nguoi", ma=anh.nguoi) and "1 dòng" in moi.noi_dung_da_che
+    assert so_vet.rut_gon(anh, luc + NAM_5 + NAM).da_rut == 0 and so_vet.kiem_chuoi() is None
+
+
+@pytest.mark.parametrize("duong", DUONG_SINH_DONG_XOA)
+@bai("T1.32", **NHAN_255)
+def test_c255_ly_do_chu_xoa_khong_xoa_duoc_chu_cua_dong_xoa_truoc_han_5_nam(so_vet, anh, duong):
+    luc = T0 + 3 * NGAY
+    xoa = _sinh_dong_xoa(so_vet, anh, duong, luc)
+    thuong = so_vet.ghi(dong_moi("xem", noi_dung_da_che="Cường mở trang Việc"), luc)
+    truoc = so_vet.dong
+    for sau in (1, NAM, NAM + 1, NAM_5 - 1):
+        with pytest.raises(TuChoi):
+            so_vet.xoa_chu(anh, xoa.ma, luc + sau, "chu_xoa")
+        with pytest.raises(TuChoi):  # kèm một dòng thường: cả lời gọi bị từ chối, dòng thường cũng không đổi
+            so_vet.xoa_chu(anh, (thuong.ma, xoa.ma), luc + sau, "chu_xoa")
+        with pytest.raises(TuChoi):  # lối khách xin xoá không thành đường vòng: dòng xoa không phải của khách nào
+            so_vet.xoa_chu(anh, xoa.ma, luc + sau, "khach_xin_xoa", khach=KHACH)
+    assert so_vet.dong == truoc and len(_dong_xoa(so_vet)) == 1, "lời gọi bị từ chối không đổi, không ghi dòng nào"
+    sau = so_vet.xoa_chu(anh, xoa.ma, luc + NAM_5, "chu_xoa")  # hết 5 năm thì Chủ xoá được
+    assert _chi_mat_chu(xoa, sau) and len(_dong_xoa(so_vet)) == 2 and so_vet.kiem_chuoi() is None
+
+
+@bai("T1.32", **NHAN_255)
+def test_c255_dong_xoa_cua_lan_rut_gon_khong_bi_rut_o_lan_ke_roi_sinh_dong_xoa_moi(so_vet, anh):
+    """Hệ quả cũ: dòng xoa của một lần rút gọn là dòng thường, 12 tháng sau lại bị rút và sinh ra một dòng xoa mới,
+    cứ thế mỗi năm một dòng. Nay nó giữ 5 năm, các lần rút kế không rút nó và không sinh dòng nào."""
+    thuong = so_vet.ghi(dong_moi("xem", noi_dung_da_che="Anh mở trang Việc"), T0)
+    assert so_vet.rut_gon(anh, T0 + NAM).da_rut == 1
+    _, xoa = truoc = so_vet.dong
+    assert (xoa.loai, xoa.luc_tao) == ("xoa", T0 + NAM) and _chi_mat_chu(thuong, truoc[0])
+    for nam in range(2, 6):  # các lần rút hằng năm kế tiếp
+        assert so_vet.rut_gon(anh, T0 + nam * NAM).da_rut == 0
+        assert so_vet.dong == truoc, "dòng xoa cũ còn nguyên chữ, không có dòng xoa mới"
+    assert so_vet.rut_gon(anh, T0 + NAM + NAM_5 - 1).da_rut == 0 and so_vet.dong == truoc
+    assert so_vet.rut_gon(anh, T0 + NAM + NAM_5).da_rut == 1
+    assert len(so_vet.dong) == 3 and _chi_mat_chu(xoa, so_vet.dong[1]) and so_vet.dong[2].loai == "xoa"
+    assert so_vet.rut_gon(anh, T0 + NAM + NAM_5).da_rut == 0 and so_vet.kiem_chuoi() is None
