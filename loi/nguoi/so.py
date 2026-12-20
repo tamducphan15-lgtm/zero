@@ -35,6 +35,13 @@ Bảng do bước đổi khuôn của kho tạo; kho thật hay kho thử do hà
   lối khởi động trao lối đăng nhập cho tầng đăng nhập (lát 1.11) và không cho ai khác. Mỗi gốc dữ liệu một Sổ người
   trong một tiến trình, mỗi kho hệ thống đang mở một Sổ người; Sổ người chỉ dựng trên đúng đối tượng `Kho` do tầng
   kho trả, và mọi dấu niêm nó đóng gắn với đường thật của gốc đó.
+- Hàm hẹp của lối đăng nhập (phiên nối 1.9i, bản sửa 6): tầng đăng nhập không có đường nào tới kho hệ thống, nên băm
+  mật khẩu, bí mật hai lớp, mã dự phòng, sổ khoá tạm, đường dẫn cấp lại, hạn, chạm, thu hồi phiên và dòng vết loại
+  dang_nhap đều đi qua `LoiDangNhap`. Băm mật khẩu và bí mật hai lớp được mã hoá trước khi cất, bằng khoá 32 byte
+  mà lối khởi động đưa vào `mo_so_nguoi` (khoá con riêng của khoá của lõi; tệp này không tự lấy khoá ở đâu cả), và
+  không ra khỏi tệp này ở dạng đọc được: phép so nhận một hàm so của tầng đăng nhập và chỉ trả đúng hay sai. Phiên
+  web có hạn, tính từ ô `luc_cuoi`; `nhan_dien` không nhận phiên quá hạn; khoá một người thì mọi phiên của người đó
+  bị thu hồi trong cùng giao dịch.
 
 Giờ (`luc`) và mã do bên gọi đưa. Khoá băm định danh do bên gọi đưa (nguồn khoá là việc của kho khoá). Hai khe để lát
 sau cắm: `tra_khach` (hồ sơ khách, Phần 12) và `thanh_vien_nhom` (kênh cho biết ai đang ở trong nhóm).
@@ -44,6 +51,7 @@ import dataclasses
 import hashlib
 import hmac
 import json
+import secrets
 import sqlite3
 import weakref
 from contextlib import contextmanager
@@ -67,13 +75,25 @@ from loi.vet.so import SoVetThat
 KHOA_BAM_NGAN_NHAT = 32  # byte
 CUA_CO_NHOM = ("telegram", "zalo_bot")
 CUA_SIET_TU_XA = ("telegram", "zalo_bot")  # câu 252: trên kho thử, chủ lấy bớt quyền được từ Telegram, Zalo
+HAN_PHIEN = 30 * 24 * 3600 * 1000  # mili giây: phiên web không được chạm quá ngần này thì `nhan_dien` không nhận
+HAN_CAP_LAI = 24 * 3600 * 1000  # mili giây: đường dẫn cấp lại sống 24 giờ
+KHOA_DANG_NHAP_DAI = 32  # byte: khoá mã hoá băm mật khẩu và bí mật hai lớp, do lối khởi động đưa
+DAI_NHAT_CAT = 2048  # ký tự: chuỗi băm, bí mật, mã, địa chỉ mà tầng đăng nhập đưa để cất hay tra
+NHIEU_NHAT_MA_DU_PHONG = 20
+THEO_KHOA_TAM = ("nguoi", "dia_chi")  # sổ khoá tạm đếm lần sai theo người và theo địa chỉ
+# Lý do một lần đăng nhập không đạt, danh sách ĐÓNG: chữ tự do không có đường vào dòng vết loại dang_nhap.
+LY_DO_HONG = ("sai_mat_khau", "sai_hai_lop", "khoa_tam", "khong_ro_ai", "chua_mo")
 # `DONG_BAO_XEM`, `ChuaThayBaoXem`, `KhongBietLaAi` là của hợp đồng M1; tệp này nhập lại, không khai lần hai.
-__all__ = ("DONG_BAO_XEM", "DUONG", "ChuaMoNgan", "ChuaThayBaoXem", "KhongBietLaAi", "LoiDangNhap", "NhomChuaChoPhep",
-           "SoNguoiThat", "dung_chu_dau_tien", "mo_so_nguoi", "nhom_co_nguoi_chua_khai")
+__all__ = ("DONG_BAO_XEM", "DUONG", "HAN_CAP_LAI", "HAN_PHIEN", "LY_DO_HONG", "THEO_KHOA_TAM", "ChuaMoNgan",
+           "ChuaThayBaoXem", "KhongBietLaAi", "LoiDangNhap", "NhomChuaChoPhep", "SoNguoiThat", "dung_chu_dau_tien",
+           "mo_so_nguoi", "nhom_co_nguoi_chua_khai")
 _KHO_DA_CO_SO = weakref.WeakValueDictionary()  # số danh tính của `Kho` ra chính `Kho` đã có một Sổ người dựng trên nó
 _CHI_LUC_MO_SO = object()  # vật chỉ `mo_so_nguoi` đưa ra: không có nó thì không dựng được lối đăng nhập
 # Sổ kín: ĐÚNG đối tượng lối đăng nhập đã phát ra Sổ người của nó. Lối đăng nhập không giữ Sổ người ở ô nào của nó.
 _SO_CUA_LOI = weakref.WeakKeyDictionary()
+# Sổ kín thứ hai, cũng theo danh tính: khoá mã hoá đăng nhập của đúng lối đã phát. Không nằm ở ô nào của lối hay của
+# Sổ người, không hàm nào trả ra.
+_KHOA_CUA_LOI = weakref.WeakKeyDictionary()
 # Mọi hàm công khai của `SoNguoiThat` phải có tên ở đây; bài T1.37 quét theo bảng này, hàm mới chưa xếp loại là đỏ.
 # cua_vao: nhận người ở một cửa. doi_nguoi_khac: mời, đặt cấp, mở cửa cho người khác chủ, đi qua cổng một ngăn.
 # siet: chỉ lấy bớt quyền. cua_minh: việc của chính người gọi. doc: chỉ đọc.
@@ -220,8 +240,14 @@ class SoNguoiThat:
             return _KhachVao(*kq, tai_may)
         nd, vt = self._kho.nd, self._bam(cua, dau_hieu.dinh_danh)
         if cua == "web":
-            hang = nd.execute("SELECT ma, nguoi, NULL FROM phien WHERE van_tay_phien = ? AND luc_thu_hoi IS NULL",
+            hang = nd.execute("SELECT ma, nguoi, NULL, luc_cuoi, luc_thu_hoi FROM phien WHERE van_tay_phien = ?",
                               (vt,)).fetchone()
+            # phiên nối 1.9i: phiên đã thu hồi hay quá hạn (tính từ lần chạm cuối) không nhận ra ai, kể cả khi người
+            # của phiên đã bị khoá: lời từ chối không nói gì về người đó
+            if hang is not None and hang[4] is not None:
+                raise self._la(cua, luc, "phiên đã thu hồi")
+            if hang is not None and luc - hang[3] > HAN_PHIEN:
+                raise self._la(cua, luc, "phiên đã quá hạn")
         else:
             hang = nd.execute("SELECT ma, nguoi, bo_nao_dang_chon FROM cua_vao WHERE loai = ? AND dinh_danh = ? "
                               "AND luc_thu_hoi IS NULL", (cua, vt)).fetchone()
@@ -487,13 +513,16 @@ class SoNguoiThat:
     # ---------- lấy bớt quyền, việc của chính mình ----------
 
     def khoa_nguoi(self, nguoi_bam: NguCanhNguoi, nguoi, luc) -> None:
-        """Khoá một người: mất quyền ngay ở lần nhận kế tiếp. Chủ không khoá được chính mình. Kho thật: từ mọi cửa
-        chủ đã vào được. Kho thử: ở cổng tại máy, và từ cửa telegram, zalo_bot (câu 252)."""
+        """Khoá một người: mất quyền ngay ở lần nhận kế tiếp, mọi phiên web của người đó bị thu hồi cùng lúc. Chủ
+        không khoá được chính mình. Kho thật: từ mọi cửa chủ đã vào được. Kho thử: ở cổng tại máy, và từ cửa
+        telegram, zalo_bot (câu 252)."""
         chu = self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "khoá người", luc, "siet")
         if self._nguoi(nguoi) is None or nguoi == chu.ma:
             raise TuChoi("khoá người: không có người này, hoặc đó là chủ")
         self._doi_quyen(nguoi_bam, f"Khoá người {nguoi}", luc)
-        self._kho.nd.execute("UPDATE nguoi SET trang_thai = 'khoa' WHERE ma = ?", (nguoi,))
+        with self._giao_dich() as nd:  # khoá người và thu hồi mọi phiên của người đó: cùng một giao dịch (1.9i)
+            nd.execute("UPDATE nguoi SET trang_thai = 'khoa' WHERE ma = ?", (nguoi,))
+            nd.execute("UPDATE phien SET luc_thu_hoi = ? WHERE nguoi = ? AND luc_thu_hoi IS NULL", (luc, nguoi))
 
     def thu_hoi_cua_vao(self, nguoi_bam: NguCanhNguoi, cua_vao, luc) -> None:
         """Thu hồi một cửa vào còn hiệu lực. Chủ làm được từ đâu thì như `khoa_nguoi` (câu 252)."""
@@ -592,6 +621,73 @@ class SoNguoiThat:
         raise TuChoi("chon_model: chưa có dòng model nào, kể cả dòng chung")
 
 
+def _so_cua_loi(loi, viec: str):
+    """Sổ người của ĐÚNG lối đăng nhập đã phát, hoặc từ chối: vật giả, bản chép, đối tượng dựng không qua hàm dựng,
+    lớp khác đều không có tên trong sổ kín."""
+    so = _SO_CUA_LOI.get(loi) if type(loi) is LoiDangNhap else None
+    if type(so) is not SoNguoiThat:
+        raise TuChoi(f"{viec}: chỉ chạy trên đúng lối đăng nhập mà `mo_so_nguoi` đã phát lúc mở sổ; vật giả, bản "
+                     "chép, đối tượng dựng không qua hàm dựng đều bị từ chối")
+    return so
+
+
+def _may_ma_dang_nhap(loi):
+    """Máy mã hoá của đúng lối này. Sổ mở không kèm khoá mã hoá đăng nhập thì từ chối, trước khi tra ai."""
+    khoa = _KHOA_CUA_LOI.get(loi)
+    if type(khoa) is not bytes or len(khoa) != KHOA_DANG_NHAP_DAI:
+        raise TuChoi("lối đăng nhập: Sổ người mở không kèm khoá mã hoá đăng nhập, không cất và không đọc được băm "
+                     "mật khẩu hay bí mật hai lớp")
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    return AESGCM(khoa)
+
+
+def _ma_hoa_dang_nhap(loi, bang_cat: str, nguoi: str, chu: str) -> bytes:
+    """Gói đã mã hoá (AES-256-GCM, số dùng một lần 12 byte đứng đầu), gắn với đúng bảng và đúng người."""
+    so_mot_lan = secrets.token_bytes(12)
+    return so_mot_lan + _may_ma_dang_nhap(loi).encrypt(so_mot_lan, chu.encode("utf-8"), f"{bang_cat}\0{nguoi}".encode("utf-8"))
+
+
+def _giai_ma_dang_nhap(loi, bang_cat: str, nguoi: str, goi) -> str:
+    may = _may_ma_dang_nhap(loi)
+    try:
+        if type(goi) is not bytes or len(goi) < 29:
+            raise ValueError
+        return may.decrypt(goi[:12], goi[12:], f"{bang_cat}\0{nguoi}".encode("utf-8")).decode("utf-8")
+    except Exception:  # noqa: BLE001 - khoá khác, gói bị sửa, gói của người khác: một câu, không mang gì của gói
+        raise TuChoi("lối đăng nhập: dòng đã cất không giải được bằng khoá mã hoá đăng nhập đang dùng") from None
+
+
+def _cat_duoc(chu) -> bool:
+    return type(chu) is str and bool(chu.strip()) and len(chu) <= DAI_NHAT_CAT
+
+
+def _nguoi_dang_nhap(so, nguoi):
+    """Dòng người mà tầng đăng nhập được làm việc cùng, hoặc trống. Trống với mã lạ, mã sai khuôn, người đã bị khoá
+    hay đã nghỉ, và, trên kho thật khi ngăn chưa xong, với mọi người khác chủ (cổng một ngăn, câu 219, 220): bên
+    gọi nhận cùng một câu trả lời, không biết là vì lẽ nào. Trên kho thử người thử đã khai được nhận ở đây; mở phiên
+    cho họ vẫn chỉ ở cổng tại máy, do `mo_phien` giữ."""
+    ng = so._nguoi(nguoi)
+    if ng is None or ng.trang_thai != "dang_dung":
+        return None
+    if not so.kho_thu and not so._cho_vao(ng.la_chu, False):
+        return None
+    return ng
+
+
+def _doi_vao(so, viec: str, nguoi, luc=0, *chu_cat) -> None:
+    """Sai KIỂU là lỗi của bên gọi, từ chối rõ; lời lỗi không chép lại thứ bên gọi đưa."""
+    if type(nguoi) is not str or type(luc) is not int or not all(_cat_duoc(c) for c in chu_cat):
+        raise TuChoi(f"{viec}: mã người phải là chuỗi, giờ là số, và chuỗi đưa để cất hay tra không trống, không "
+                     f"dài quá {DAI_NHAT_CAT} ký tự")
+
+
+def _khoa_tam(so, viec: str, theo, gia_tri) -> str:
+    if theo not in THEO_KHOA_TAM or type(theo) is not str or not _cat_duoc(gia_tri):
+        raise TuChoi(f"{viec}: đếm theo nguoi hoặc dia_chi, giá trị là chuỗi không trống")
+    return so._bam(f"khoa_tam:{theo}", gia_tri)
+
+
 class LoiDangNhap:
     """Lối đăng nhập của một Sổ người: thứ DUY NHẤT mở được phiên web. `mo_so_nguoi` dựng đúng một cái lúc mở sổ và
     trả cho bên gọi nó, tức lối khởi động của máy chủ (lát 1.10); lối khởi động trao nó cho tầng đăng nhập (lát
@@ -639,6 +735,218 @@ class LoiDangNhap:
         so._vet("doi_quyen", ai, "web", f"Mở một phiên web cho người {ng.ma}", luc)
         return so._them_phien(ng.ma, dau_hieu.dinh_danh, thiet_bi, luc)
 
+    # ---------- hàm hẹp cho tầng đăng nhập (phiên nối 1.9i) ----------
+    # Hàm nào cũng chỉ chạy trên đúng đối tượng đã phát, không trả kết nối, Sổ người, ngữ cảnh hay khoá, không xác
+    # thực ai: biết chắc người đang đăng nhập là ai vẫn là việc của tầng đăng nhập. Mã người lạ, người đã bị khoá,
+    # và người khác chủ trên kho thật khi ngăn chưa xong: trả như không có gì.
+
+    def dat_mat_khau(self, nguoi, bam, luc) -> None:
+        """Cất chuỗi băm mật khẩu của một người, thay chuỗi cũ. `bam` là chuỗi tầng đăng nhập đã băm sẵn (thuật
+        toán băm là việc của lát 1.11); sổ mã hoá nó rồi mới cất. Không trả gì, kể cả khi không có người này."""
+        so, _ = _so_cua_loi(self, "đặt mật khẩu"), _may_ma_dang_nhap(self)
+        _doi_vao(so, "đặt mật khẩu", nguoi, luc, bam)
+        ng = _nguoi_dang_nhap(so, nguoi)
+        if ng is None:
+            return None
+        so._vet("doi_cai_dat", Ai(loai="nguoi", ma=ng.ma), "web", f"Đặt mật khẩu mới cho người {ng.ma}", luc)
+        so._kho.nd.execute("INSERT INTO mat_khau (nguoi, bam_ma_hoa, luc) VALUES (?, ?, ?) ON CONFLICT (nguoi) DO "
+                           "UPDATE SET bam_ma_hoa = excluded.bam_ma_hoa, luc = excluded.luc",
+                           (ng.ma, _ma_hoa_dang_nhap(self, "mat_khau", ng.ma, bam), luc))
+        return None
+
+    def so_mat_khau(self, nguoi, ham_so) -> bool:
+        """So mật khẩu mà băm không ra khỏi Sổ người: `ham_so(chuỗi băm đã cất)` là hàm của tầng đăng nhập, trả
+        đúng `True` khi mật khẩu người gõ khớp. Hàm này chỉ trả đúng hay sai. Không có người, chưa đặt mật khẩu:
+        sai, và `ham_so` không được gọi (tầng đăng nhập tự lo cho hai nhánh tốn thời gian như nhau)."""
+        so, _ = _so_cua_loi(self, "so mật khẩu"), _may_ma_dang_nhap(self)
+        _doi_vao(so, "so mật khẩu", nguoi)
+        if not callable(ham_so):
+            raise TuChoi("so mật khẩu: thiếu hàm so của tầng đăng nhập")
+        ng = _nguoi_dang_nhap(so, nguoi)
+        hang = ng and so._kho.nd.execute("SELECT bam_ma_hoa FROM mat_khau WHERE nguoi = ?", (ng.ma,)).fetchone()
+        if not hang:
+            return False
+        return ham_so(_giai_ma_dang_nhap(self, "mat_khau", ng.ma, hang[0])) is True
+
+    def dat_bi_mat_hai_lop(self, nguoi, bi_mat, luc) -> None:
+        """Cất bí mật của mã hai lớp của một người (đã mã hoá), thay bí mật cũ, và bật ô `hai_lop` của người đó,
+        cùng một giao dịch. Không trả gì."""
+        so, _ = _so_cua_loi(self, "đặt bí mật hai lớp"), _may_ma_dang_nhap(self)
+        _doi_vao(so, "đặt bí mật hai lớp", nguoi, luc, bi_mat)
+        ng = _nguoi_dang_nhap(so, nguoi)
+        if ng is None:
+            return None
+        so._vet("doi_cai_dat", Ai(loai="nguoi", ma=ng.ma), "web", f"Đặt bí mật mã hai lớp cho người {ng.ma}", luc)
+        goi = _ma_hoa_dang_nhap(self, "hai_lop", ng.ma, bi_mat)
+        with so._giao_dich() as nd:
+            nd.execute("INSERT INTO hai_lop (nguoi, bi_mat_ma_hoa, luc) VALUES (?, ?, ?) ON CONFLICT (nguoi) DO "
+                       "UPDATE SET bi_mat_ma_hoa = excluded.bi_mat_ma_hoa, luc = excluded.luc", (ng.ma, goi, luc))
+            nd.execute("UPDATE nguoi SET hai_lop = 1 WHERE ma = ?", (ng.ma,))
+        return None
+
+    def so_hai_lop(self, nguoi, ham_so) -> bool | None:
+        """So mã hai lớp mà bí mật không ra khỏi Sổ người: `ham_so(bí mật đã cất)` trả đúng `True` khi mã người gõ
+        khớp. Trả đúng hay sai; trống khi người này chưa có bí mật hai lớp (hay không có người), `ham_so` không
+        được gọi."""
+        so, _ = _so_cua_loi(self, "so mã hai lớp"), _may_ma_dang_nhap(self)
+        _doi_vao(so, "so mã hai lớp", nguoi)
+        if not callable(ham_so):
+            raise TuChoi("so mã hai lớp: thiếu hàm so của tầng đăng nhập")
+        ng = _nguoi_dang_nhap(so, nguoi)
+        hang = ng and so._kho.nd.execute("SELECT bi_mat_ma_hoa FROM hai_lop WHERE nguoi = ?", (ng.ma,)).fetchone()
+        if not hang:
+            return None
+        return ham_so(_giai_ma_dang_nhap(self, "hai_lop", ng.ma, hang[0])) is True
+
+    def dat_ma_du_phong(self, nguoi, cac_ma, luc) -> None:
+        """Đặt bộ mã dự phòng mới của một người; sổ chỉ cất bản băm có khoá. Mã cũ chưa dùng hết hiệu lực."""
+        so = _so_cua_loi(self, "đặt mã dự phòng")
+        _doi_vao(so, "đặt mã dự phòng", nguoi, luc)
+        if (type(cac_ma) not in (tuple, list) or not 0 < len(cac_ma) <= NHIEU_NHAT_MA_DU_PHONG
+                or not all(_cat_duoc(m) for m in cac_ma) or len(set(cac_ma)) != len(cac_ma)):
+            raise TuChoi(f"đặt mã dự phòng: cần từ 1 tới {NHIEU_NHAT_MA_DU_PHONG} mã khác nhau, mỗi mã một chuỗi")
+        ng = _nguoi_dang_nhap(so, nguoi)
+        if ng is None:
+            return None
+        so._vet("doi_cai_dat", Ai(loai="nguoi", ma=ng.ma), "web", f"Đặt bộ mã dự phòng mới cho người {ng.ma}", luc)
+        try:
+            with so._giao_dich() as nd:
+                nd.execute("UPDATE ma_du_phong SET luc_het = ? WHERE nguoi = ? AND luc_het IS NULL", (luc, ng.ma))
+                nd.executemany("INSERT INTO ma_du_phong (nguoi, ma_bam, luc_tao) VALUES (?, ?, ?)",
+                               [(ng.ma, so._bam("ma_du_phong", f"{ng.ma}\0{m}"), luc) for m in cac_ma])
+        except sqlite3.IntegrityError:
+            raise TuChoi("đặt mã dự phòng: có mã đã từng cấp cho người này, phải sinh mã mới") from None
+        return None
+
+    def dung_ma_du_phong(self, nguoi, ma, luc) -> bool:
+        """Dùng một mã dự phòng: đúng và chưa dùng thì trả đúng, và mã hết hiệu lực ngay (dùng một lần)."""
+        so = _so_cua_loi(self, "dùng mã dự phòng")
+        _doi_vao(so, "dùng mã dự phòng", nguoi, luc, ma)
+        ng = _nguoi_dang_nhap(so, nguoi)
+        if ng is None:
+            return False
+        return so._kho.nd.execute("UPDATE ma_du_phong SET luc_het = ? WHERE nguoi = ? AND ma_bam = ? AND luc_het "
+                                  "IS NULL", (luc, ng.ma, so._bam("ma_du_phong", f"{ng.ma}\0{ma}"))).rowcount == 1
+
+    def ghi_lan_sai(self, theo, gia_tri, luc) -> int:
+        """Sổ khoá tạm: thêm một lần sai theo người (`theo` là nguoi) hay theo địa chỉ (dia_chi). Trả số lần sai
+        đang đếm. Sổ chỉ cất bản băm có khoá của giá trị và không tra ai có trong sổ; ngưỡng, khoá bao lâu là việc
+        của tầng đăng nhập."""
+        so = _so_cua_loi(self, "ghi lần sai")
+        khoa = _khoa_tam(so, "ghi lần sai", theo, gia_tri)
+        if type(luc) is not int:
+            raise TuChoi("ghi lần sai: giờ không đúng")
+        nd = so._kho.nd
+        nd.execute("INSERT INTO khoa_tam (khoa, so_lan_sai, luc_dau, luc_cuoi) VALUES (?, 1, ?, ?) ON CONFLICT (khoa) "
+                   "DO UPDATE SET luc_dau = CASE WHEN so_lan_sai = 0 THEN excluded.luc_dau ELSE luc_dau END, "
+                   "so_lan_sai = so_lan_sai + 1, luc_cuoi = excluded.luc_cuoi", (khoa, luc, luc))
+        return nd.execute("SELECT so_lan_sai FROM khoa_tam WHERE khoa = ?", (khoa,)).fetchone()[0]
+
+    def lan_sai(self, theo, gia_tri) -> tuple:
+        """Sổ khoá tạm: (số lần sai đang đếm, giờ của lần sai cuối). Chưa đếm gì thì (0, trống)."""
+        so = _so_cua_loi(self, "đọc lần sai")
+        hang = so._kho.nd.execute("SELECT so_lan_sai, luc_cuoi FROM khoa_tam WHERE khoa = ? AND so_lan_sai > 0",
+                                  (_khoa_tam(so, "đọc lần sai", theo, gia_tri),)).fetchone()
+        return (hang[0], hang[1]) if hang else (0, None)
+
+    def bo_lan_sai(self, theo, gia_tri) -> None:
+        """Sổ khoá tạm: đưa bộ đếm của một người hay một địa chỉ về 0 (sau lần đăng nhập đạt, hay hết giờ khoá)."""
+        so = _so_cua_loi(self, "bỏ lần sai")
+        so._kho.nd.execute("UPDATE khoa_tam SET so_lan_sai = 0 WHERE khoa = ?",
+                           (_khoa_tam(so, "bỏ lần sai", theo, gia_tri),))
+        return None
+
+    def cat_cap_lai(self, nguoi, ma, luc) -> None:
+        """Cất một đường dẫn cấp lại mật khẩu cho một người: sổ chỉ cất bản băm có khoá của mã, hạn 24 giờ, dùng một
+        lần. Đường dẫn cũ chưa dùng của người đó hết hiệu lực. Không trả gì, kể cả khi không có người này."""
+        so = _so_cua_loi(self, "cất đường dẫn cấp lại")
+        _doi_vao(so, "cất đường dẫn cấp lại", nguoi, luc, ma)
+        ng = _nguoi_dang_nhap(so, nguoi)
+        if ng is None:
+            return None
+        so._vet("doi_cai_dat", Ai(loai="nguoi", ma=ng.ma), "web",
+                f"Tạo đường dẫn cấp lại mật khẩu cho người {ng.ma}", luc)
+        try:
+            with so._giao_dich() as nd:
+                nd.execute("UPDATE cap_lai SET luc_het = ? WHERE nguoi = ? AND luc_het IS NULL", (luc, ng.ma))
+                nd.execute("INSERT INTO cap_lai (ma_bam, nguoi, luc_tao) VALUES (?, ?, ?)",
+                           (so._bam("cap_lai", ma), ng.ma, luc))
+        except sqlite3.IntegrityError:
+            raise TuChoi("cất đường dẫn cấp lại: mã này đã từng dùng, phải sinh mã mới") from None
+        return None
+
+    def dung_cap_lai(self, ma, luc) -> str | None:
+        """Dùng một đường dẫn cấp lại: còn hạn, chưa dùng, người còn dùng được thì trả mã người, và đường dẫn hết
+        hiệu lực ngay. Mọi trường hợp khác trả trống; đường dẫn đã đem thử lúc quá hạn cũng hết hẳn. Chỉ cho biết
+        đặt mật khẩu mới cho ai: sau đó vẫn đăng nhập như thường (câu 61)."""
+        so = _so_cua_loi(self, "dùng đường dẫn cấp lại")
+        _doi_vao(so, "dùng đường dẫn cấp lại", "", luc, ma)
+        nd, ma_bam = so._kho.nd, so._bam("cap_lai", ma)
+        hang = nd.execute("SELECT nguoi, luc_tao FROM cap_lai WHERE ma_bam = ? AND luc_het IS NULL",
+                          (ma_bam,)).fetchone()
+        if hang is None:
+            return None
+        da_lay = nd.execute("UPDATE cap_lai SET luc_het = ? WHERE ma_bam = ? AND luc_het IS NULL",
+                            (luc, ma_bam)).rowcount == 1
+        ng = _nguoi_dang_nhap(so, hang[0])
+        if not da_lay or ng is None or not 0 <= luc - hang[1] <= HAN_CAP_LAI:
+            return None
+        so._vet("doi_cai_dat", Ai(loai="nguoi", ma=ng.ma), "web",
+                f"Dùng đường dẫn cấp lại mật khẩu của người {ng.ma}", luc)
+        return ng.ma
+
+    def cham_phien(self, phien, luc) -> bool:
+        """Chạm một phiên web còn sống (mã phiên lấy từ ô `phien` của ngữ cảnh `nhan_dien` vừa trả): hạn tính lại
+        từ `luc`. Phiên đã thu hồi, đã quá hạn, hay của người không còn dùng được: sai, không đổi gì."""
+        so = _so_cua_loi(self, "chạm phiên")
+        if type(phien) is not str or type(luc) is not int:
+            raise TuChoi("chạm phiên: mã phiên phải là chuỗi, giờ là số")
+        nd = so._kho.nd
+        hang = nd.execute("SELECT nguoi, luc_cuoi FROM phien WHERE ma = ? AND luc_thu_hoi IS NULL",
+                          (phien,)).fetchone()
+        if hang is None or luc - hang[1] > HAN_PHIEN or _nguoi_dang_nhap(so, hang[0]) is None:
+            return False
+        nd.execute("UPDATE phien SET luc_cuoi = ? WHERE ma = ? AND luc_thu_hoi IS NULL AND luc_cuoi < ?",
+                   (luc, phien, luc))
+        return True
+
+    def thu_hoi_phien(self, nguoi, luc, phien=None) -> int:
+        """Thu hồi phiên web của một người: một phiên (đăng xuất) khi đưa mã phiên, mọi phiên còn sống khi để trống
+        (đổi mật khẩu, đăng xuất mọi nơi). Có hiệu lực ngay ở lần `nhan_dien` kế tiếp. Trả số phiên vừa thu hồi;
+        chỉ lấy bớt, nên không qua cổng một ngăn."""
+        so = _so_cua_loi(self, "thu hồi phiên")
+        _doi_vao(so, "thu hồi phiên", nguoi, luc)
+        if not (phien is None or type(phien) is str):
+            raise TuChoi("thu hồi phiên: mã phiên phải là chuỗi hoặc để trống")
+        nd = so._kho.nd
+        dieu_kien, tham_so = "nguoi = ? AND luc_thu_hoi IS NULL", (nguoi,)
+        if phien is not None:
+            dieu_kien, tham_so = dieu_kien + " AND ma = ?", (nguoi, phien)
+        con = nd.execute(f"SELECT COUNT(*) FROM phien WHERE {dieu_kien}", tham_so).fetchone()[0]
+        if con == 0 or so._nguoi(nguoi) is None:
+            return 0
+        so._vet("doi_quyen", Ai(loai="nguoi", ma=nguoi), "web", f"Thu hồi {con} phiên web của người {nguoi}", luc)
+        return nd.execute(f"UPDATE phien SET luc_thu_hoi = ? WHERE {dieu_kien}", (luc, *tham_so)).rowcount
+
+    def ghi_dang_nhap(self, nguoi, duoc, luc, ly_do=None) -> None:
+        """Ghi một dòng vết loại dang_nhap cho MỘT lần đăng nhập, đạt hay không đạt (câu 242). `nguoi` là mã người,
+        hoặc trống khi không rõ là ai; mã không có trong sổ thì dòng ghi là không rõ là ai, không chép lại thứ bên
+        gọi đưa. Lần không đạt mang một lý do trong danh sách đóng `LY_DO_HONG`. Dòng không có chỗ cho mật khẩu, mã
+        hay định danh thô."""
+        so = _so_cua_loi(self, "ghi dòng đăng nhập")
+        if (not (nguoi is None or type(nguoi) is str) or type(duoc) is not bool or type(luc) is not int
+                or (ly_do is not None if duoc else type(ly_do) is not str or ly_do not in LY_DO_HONG)):
+            raise TuChoi("ghi dòng đăng nhập: mã người, đạt hay không, giờ hay lý do không đúng; lần không đạt mang "
+                         "một lý do trong danh sách đóng, lần đạt không mang lý do")
+        ng = so._nguoi(nguoi) if nguoi is not None else None
+        if duoc and ng is None:
+            raise TuChoi("ghi dòng đăng nhập: lần đăng nhập đạt phải là của một người có trong sổ")
+        ai = Ai(loai="nguoi", ma=ng.ma) if ng is not None else Ai(loai="zero")
+        cua_ai = f"người {ng.ma}" if ng is not None else "không rõ là ai"
+        so._vet("dang_nhap", ai, "web",
+                f"Đăng nhập web đạt: {cua_ai}" if duoc else f"Đăng nhập web không đạt ({ly_do}): {cua_ai}", luc)
+        return None
+
 
 def dung_chu_dau_tien(noi, ten, ten_bo_nao, dau_hieu, sinh_ma, luc, ky=None) -> tuple[str, str]:
     """Đường dựng người đầu tiên: tạo kho hệ thống, chủ và bộ não đầu của chủ. Trả (mã chủ, mã bộ não).
@@ -679,18 +987,29 @@ def dung_chu_dau_tien(noi, ten, ten_bo_nao, dau_hieu, sinh_ma, luc, ky=None) -> 
     return ma_chu, ma_bo_nao
 
 
-def mo_so_nguoi(noi, sinh_ma, khoa_bam, tra_khach=None, thanh_vien_nhom=None,
-                ky=None) -> tuple[SoNguoiThat, LoiDangNhap]:
+def mo_so_nguoi(noi, sinh_ma, khoa_bam, tra_khach=None, thanh_vien_nhom=None, ky=None,
+                khoa_dang_nhap=None) -> tuple[SoNguoiThat, LoiDangNhap]:
     """Mở Sổ người trên kho hệ thống đã có, cùng Sổ vết của kho đó. Chưa dựng chủ thì chưa có kho để mở.
     Kho mở bằng lối riêng của tầng kho: không ngữ cảnh người nào được dựng ra hay nằm lại trong kho. `ky` (được
     trống) là hàm ký mốc, đưa nguyên cho Sổ vết của kho hệ thống.
 
     Trả (Sổ người, lối đăng nhập). Chỉ lối khởi động của máy chủ gọi hàm này, đúng một lần cho một gốc dữ liệu trong
-    một tiến trình (tầng kho từ chối lần mở hai): Sổ người đưa cho mọi tầng, lối đăng nhập chỉ đưa cho tầng đăng nhập."""
+    một tiến trình (tầng kho từ chối lần mở hai): Sổ người đưa cho mọi tầng, lối đăng nhập chỉ đưa cho tầng đăng nhập.
+
+    `khoa_dang_nhap` (được trống; phiên nối 1.9i) là khoá 32 byte để mã hoá băm mật khẩu và bí mật hai lớp trước khi
+    cất: khoá con riêng của khoá của lõi, do lối khởi động lấy rồi đưa vào đây, như khoá băm. Hàm này không tự lấy
+    khoá ở đâu. Trống thì các hàm cất, đọc băm và bí mật của lối đăng nhập từ chối. Khoá chỉ nằm trong một sổ kín
+    theo đúng đối tượng lối đăng nhập, không ở ô nào, không hàm nào trả ra."""
+    if khoa_dang_nhap is not None and (type(khoa_dang_nhap) is not bytes or len(khoa_dang_nhap) != KHOA_DANG_NHAP_DAI
+                                       or (type(khoa_bam) is bytes and khoa_dang_nhap in (khoa_bam, khoa_bam[:32]))):
+        raise TuChoi("mở Sổ người: khoá mã hoá đăng nhập phải là đúng 32 byte, và không dùng chung với khoá băm")
     kho = mo.mo_he_thong_cho_so_nguoi(noi)
     try:
         so = SoNguoiThat(kho, sinh_ma, SoVetThat(kho, sinh_ma, ky), khoa_bam, tra_khach, thanh_vien_nhom)
-        return so, LoiDangNhap(so, _CHI_LUC_MO_SO)
+        loi = LoiDangNhap(so, _CHI_LUC_MO_SO)
+        if khoa_dang_nhap is not None:
+            _KHOA_CUA_LOI[loi] = khoa_dang_nhap
+        return so, loi
     except BaseException:
         kho.dong()
         raise

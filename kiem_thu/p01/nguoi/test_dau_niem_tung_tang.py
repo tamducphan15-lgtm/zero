@@ -357,3 +357,36 @@ def test_quet_chua_tep_nao_goi_mo_phien():
     ham = dict(_cac_ham(ast.parse((GOC / TEP_SO_NGUOI).read_text(encoding="utf-8"))))["LoiDangNhap.mo_phien"]
     assert [t.arg for t in ham.args.args] == ["self", "nguoi", "dau_hieu", "thiet_bi", "luc"]
     assert all(t.annotation is None or "NguCanhNguoi" not in ast.unparse(t.annotation) for t in ham.args.args)
+
+
+@bai("T1.1", **NHAN)
+def test_quet_ham_hep_cua_loi_dang_nhap_chi_duoc_goi_duoi_tang_dang_nhap_va_loi_khoi_dong():
+    """Phiên nối 1.9i: các hàm hẹp của lối đăng nhập (băm mật khẩu, bí mật hai lớp, mã dự phòng, sổ khoá tạm, đường
+    dẫn cấp lại, hạn và thu hồi phiên, dòng vết đăng nhập) không xác thực ai, như `mo_phien`: ngoài chỗ định nghĩa,
+    chỉ tệp dưới `loi\\nguoi\\dang_nhap\\` và `loi\\may_chu\\` được gọi. Tên hàm lấy từ chính lớp, hàm mới là tự vào."""
+    import inspect
+
+    from loi.nguoi.so import LoiDangNhap
+
+    ten = {t for t, h in vars(LoiDangNhap).items() if inspect.isfunction(h) and not t.startswith("_")}
+    assert len(ten) >= 15 and {"mo_phien", "so_mat_khau", "dat_mat_khau", "thu_hoi_phien", "ghi_dang_nhap"} <= ten
+    duoc, sai, da_quet = ("loi/nguoi/dang_nhap/", "loi/may_chu/"), [], 0
+    for d, nguon in _tep_san_pham():
+        da_quet += 1
+        goi = ten & _ten_duoc_goi(ast.parse(nguon))
+        if goi and not d.startswith(duoc):
+            sai.append((d, sorted(goi)))
+        if d != TEP_SO_NGUOI:
+            assert not [t for t in ten if f"def {t}(" in nguon and "LoiDangNhap" in nguon], d
+    assert sai == [] and da_quet > 30
+    # đồ bên trong (sổ kín theo danh tính, máy mã hoá, hàm mã hoá và giải mã) chỉ `so.py` nhắc tới
+    kin = ("_SO_CUA_LOI", "_KHOA_CUA_LOI", "_may_ma_dang_nhap", "_ma_hoa_dang_nhap", "_giai_ma_dang_nhap")
+    so_py = (GOC / TEP_SO_NGUOI).read_text(encoding="utf-8")
+    assert all(k in so_py for k in kin)
+    assert [(d, k) for d, nguon in _tep_san_pham() if d != TEP_SO_NGUOI for k in kin if k in nguon] == []
+    # phép dò bắt được thứ nó nói là bắt
+    assert ten & _ten_duoc_goi(ast.parse("ok = dang_nhap.so_mat_khau(nguoi, ham)\n")) == {"so_mat_khau"}
+    cac = dict(_cac_ham(ast.parse((GOC / TEP_SO_NGUOI).read_text(encoding="utf-8"))))
+    for t in ten:  # không hàm nào nhận ngữ cảnh người: chúng chạy lúc chưa có ngữ cảnh nào
+        ham = cac[f"LoiDangNhap.{t}"]
+        assert all(a.annotation is None or "NguCanhNguoi" not in ast.unparse(a.annotation) for a in ham.args.args), t

@@ -152,3 +152,40 @@ def test_tep_kho_co_truoc_buoc_0002_la_kho_that_goc_luc_tao_trong(noi, noi_thu, 
     with pytest.raises(KhoLa):  # cùng tệp đó ở gốc mang tên kho thử: dấu thật ở gốc tên thử, không mở
         _mo(loai, noi_thu, anh)
     assert noi_thu.goc.name == TEN_THU
+
+
+# ---------- bước 0004 của kho hệ thống: năm bảng của tầng đăng nhập (phiên nối 1.9i, bản sửa thiết kế số 6) ----------
+
+KHUON_0004 = {  # bảng ra các cột (tên, kiểu, không trống, mặc định, thứ tự trong khoá chính)
+    "mat_khau": [("nguoi", "TEXT", 1, None, 1), ("bam_ma_hoa", "BLOB", 1, None, 0), ("luc", "INTEGER", 1, None, 0)],
+    "hai_lop": [("nguoi", "TEXT", 1, None, 1), ("bi_mat_ma_hoa", "BLOB", 1, None, 0), ("luc", "INTEGER", 1, None, 0)],
+    "ma_du_phong": [("nguoi", "TEXT", 1, None, 1), ("ma_bam", "TEXT", 1, None, 2), ("luc_tao", "INTEGER", 1, None, 0),
+                    ("luc_het", "INTEGER", 0, None, 0)],
+    "khoa_tam": [("khoa", "TEXT", 1, None, 1), ("so_lan_sai", "INTEGER", 1, None, 0),
+                 ("luc_dau", "INTEGER", 1, None, 0), ("luc_cuoi", "INTEGER", 1, None, 0)],
+    "cap_lai": [("ma_bam", "TEXT", 1, None, 1), ("nguoi", "TEXT", 1, None, 0), ("luc_tao", "INTEGER", 1, None, 0),
+                ("luc_het", "INTEGER", 0, None, 0)]}
+
+
+@bai("T1.16", **NHAN)
+def test_buoc_0004_tao_nam_bang_cua_tang_dang_nhap_chi_o_kho_he_thong_khong_cot_nao_doc_duoc(noi, anh):
+    """Bảng mới của Sổ người đứng ngoài hợp đồng như `bo_nao_mac_dinh`, tạo bằng tệp đổi khuôn 0004 của kho hệ thống.
+    Cột chứa thứ phải kín chỉ có hai dạng: gói đã mã hoá (BLOB, tên kết bằng `_ma_hoa`) hoặc bản băm có khoá."""
+    from loi.kho import doi_khuon
+    buoc = doi_khuon.cac_buoc(KHO_CODE / "doi" / "he_thong")
+    assert buoc[3][1].name == "0004_dang_nhap.sql"
+    assert not list((KHO_CODE / "doi").glob("*/0004_*.sql"))[1:], "chỉ kho hệ thống có bước 0004"
+    k = _mo("he_thong", noi, anh, tao=True)
+    assert k.nd.execute("PRAGMA user_version").fetchone()[0] == len(buoc) >= 4
+    for bang, cot in KHUON_0004.items():
+        assert _cot(k.nd, bang) == cot, bang
+        assert "STRICT" in k.nd.execute("SELECT sql FROM sqlite_master WHERE name = ?", (bang,)).fetchone()[0], bang
+    ten_cot = {c[0] for cot in KHUON_0004.values() for c in cot}
+    assert ten_cot == {"nguoi", "bam_ma_hoa", "bi_mat_ma_hoa", "luc", "ma_bam", "luc_tao", "luc_het", "khoa",
+                       "so_lan_sai", "luc_dau", "luc_cuoi"}, "không cột mật khẩu, bí mật, mã hay địa chỉ dạng đọc được"
+    k.dong()
+    for loai in ("bo_nao", "rieng", "khoa"):
+        k = _mo(loai, noi, anh, tao=True)
+        co = {t for t, in k.nd.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        assert not co & set(KHUON_0004), loai
+        k.dong()

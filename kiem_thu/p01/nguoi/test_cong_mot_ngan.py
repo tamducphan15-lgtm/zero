@@ -488,13 +488,21 @@ def test_kho_thu_chu_tu_telegram_zalo_khoa_nguoi_thu_hoi_loi_vao_duoc_con_lai_va
     truoc, vet, doi = _chup(so), so_dong_vet(so), so_dong_vet(so, "doi_quyen")
     so.khoa_nguoi(xa, tv, T0 + 3)
     sau = _chup(so)
-    assert [b for b in BANG_SO if truoc[b] != sau[b]] == ["nguoi"]
+    # từ phiên nối 1.9i khoá người còn thu hồi mọi phiên web của ĐÚNG người đó, cùng giao dịch (bước 17 phiếu 1.9)
+    assert [b for b in BANG_SO if truoc[b] != sau[b]] == ["nguoi", "phien"]
+    cot_ng, cot_th = _cot(so, "phien", "nguoi"), _cot(so, "phien", "luc_thu_hoi")
+    assert {(h[cot_ng], h[cot_th]) for h in sau["phien"] - truoc["phien"]} == {(tv, T0 + 3)}
     assert (_trang_thai(so, tv), _trang_thai(so, ql), _trang_thai(so, thu.chu)) == ("khoa", "dang_dung", "dang_dung")
     assert (so_dong_vet(so), so_dong_vet(so, "doi_quyen")) == (vet + 1, doi + 1)
     cuoi = _vet_cuoi(so)
     assert (cuoi.loai, cuoi.nguoi.ma, cuoi.cua, cuoi.noi_dung_da_che) == ("doi_quyen", thu.chu, cua, f"Khoá người {tv}")
-    with pytest.raises(TuChoi, match="khoá"):
+    # từ phiên nối 1.9i phiên web của người bị khoá đã bị thu hồi cùng lúc, nên cửa web từ chối ở chính phiên đó;
+    # người bị khoá còn lối vào khác (ở đây là cửa telegram ghi thẳng) thì vẫn nhận lời từ chối vì bị khoá
+    with pytest.raises(TuChoi, match="thu hồi"):
         so.nhan_dien("web", tai_may("tv-web"), T0 + 4)
+    them_cua(thu, tv, "tv-sau-khoa", "telegram")
+    with pytest.raises(TuChoi, match="khoá"):
+        so.nhan_dien("telegram", dau("tv-sau-khoa-telegram"), T0 + 4)
     # luật cũ của hai hàm không đổi khi đi từ xa: Chủ không khoá được chính mình, mã cửa lạ không vào vết
     truoc, vet = _chup(so), so_dong_vet(so)
     for viec in (lambda: so.khoa_nguoi(xa, thu.chu, T0 + 5), lambda: so.thu_hoi_cua_vao(xa, cua_ql, T0 + 5),
@@ -807,7 +815,9 @@ def test_mo_so_nguoi_va_dung_chu_dau_tien_dua_ky_cho_so_vet_cua_kho_he_thong(tao
 
     for ham in (mo_so_nguoi, dung_chu_dau_tien):
         ts = inspect.signature(ham).parameters
-        assert list(ts)[-1] == "ky" and ts["ky"].default is None, ham.__name__
+        # phiên nối 1.9i: `mo_so_nguoi` có thêm một tham số SAU `ky`, là khoá mã hoá đăng nhập (được trống)
+        cuoi = ["ky", "khoa_dang_nhap"] if ham is mo_so_nguoi else ["ky"]
+        assert list(ts)[-len(cuoi):] == cuoi and all(ts[t].default is None for t in cuoi), ham.__name__
     da_ky = []
 
     def ky(chu: str) -> str:
@@ -1043,8 +1053,9 @@ def test_vet_doi_quyen_chi_ghi_sau_khi_ma_dung_khuon_va_thu_duoc_nhac_toi_co_tha
 # ---------- phiên nối 1.9d: bài quét mọi hàm công khai của `loi\\nguoi\\`, thử đúng theo loại (NÊN SỬA 4) ----------
 
 LENH_GHI = re.compile(r"INSERT |UPDATE |DELETE |\bbang\.them\(")
+BANG_DANG_NHAP = ("mat_khau", "hai_lop", "ma_du_phong", "khoa_tam", "cap_lai")  # bước đổi khuôn 0004 (phiên 1.9i)
 BANG_SO = ("nguoi", "vai", "cua_vao", "phien", "nhom_zalo_bot", "bo_nao", "goi", "model_bo_nao", "kiem_ngan",
-           "bo_nao_mac_dinh", "cho_chu_xem")
+           "bo_nao_mac_dinh", "cho_chu_xem") + BANG_DANG_NHAP
 BANG_CAP_QUYEN = ("nguoi", "vai", "cua_vao", "phien", "nhom_zalo_bot")  # dòng ở đây là cho một người vào hay cho cấp
 COT_CUA_AI = {"bo_nao": "chu", "bo_nao_mac_dinh": "nguoi", "cho_chu_xem": "nguoi"}  # bảng việc riêng ra cột chủ dòng
 LOAI_DUONG = {"cua_vao", "doi_nguoi_khac", "siet", "cua_minh", "chi_tai_may", "doc"}
@@ -1053,10 +1064,20 @@ LOAI_DUONG = {"cua_vao", "doi_nguoi_khac", "siet", "cua_minh", "chi_tai_may", "d
 #   thuan: không chạm kho. doc: chỉ đọc sổ (được ghi vết). cua_minh: chỉ đổi dòng của chính người gọi.
 #   ghi_thang: ghi sổ không qua cổng, bài quét ở trên giữ rằng chỉ `so.py` gọi.
 #   mo_so: mở Sổ người bằng lối riêng của tầng kho. dung_dau: dựng Chủ đầu tiên, sổ đã có người thì từ chối.
+#   dang_nhap (phiên nối 1.9i): hàm hẹp của lối đăng nhập. Chỉ đổi năm bảng của tầng đăng nhập, ô `hai_lop` của
+#   bảng người, và hai ô giờ của phiên ĐÃ CÓ; không thêm dòng nào cho ai vào, không đổi cấp, lối vào, nhóm, bộ não.
 XEP_LOAI_NGOAI_DUONG = {
     "loi.nguoi.so.SoNguoiThat.kho_thu": "doc", "loi.nguoi.so.nhom_co_nguoi_chua_khai": "thuan",
     "loi.nguoi.so.mo_so_nguoi": "mo_so", "loi.nguoi.so.dung_chu_dau_tien": "dung_dau",
     "loi.nguoi.so.LoiDangNhap.mo_phien": "doi_nguoi_khac",  # mở phiên cho người khác chủ đi qua cổng một ngăn
+    "loi.nguoi.so.LoiDangNhap.so_mat_khau": "doc", "loi.nguoi.so.LoiDangNhap.so_hai_lop": "doc",
+    "loi.nguoi.so.LoiDangNhap.lan_sai": "doc",
+    "loi.nguoi.so.LoiDangNhap.dat_mat_khau": "dang_nhap", "loi.nguoi.so.LoiDangNhap.dat_bi_mat_hai_lop": "dang_nhap",
+    "loi.nguoi.so.LoiDangNhap.dat_ma_du_phong": "dang_nhap", "loi.nguoi.so.LoiDangNhap.dung_ma_du_phong": "dang_nhap",
+    "loi.nguoi.so.LoiDangNhap.ghi_lan_sai": "dang_nhap", "loi.nguoi.so.LoiDangNhap.bo_lan_sai": "dang_nhap",
+    "loi.nguoi.so.LoiDangNhap.cat_cap_lai": "dang_nhap", "loi.nguoi.so.LoiDangNhap.dung_cap_lai": "dang_nhap",
+    "loi.nguoi.so.LoiDangNhap.cham_phien": "dang_nhap", "loi.nguoi.so.LoiDangNhap.thu_hoi_phien": "dang_nhap",
+    "loi.nguoi.so.LoiDangNhap.ghi_dang_nhap": "dang_nhap",
     "loi.nguoi.xem.QuyenXem.mo_xem": "doc", "loi.nguoi.xem.QuyenXem.cho_chu_xem": "doc",
     "loi.nguoi.xem.QuyenXem.dat_cho_chu_xem": "cua_minh",
     "loi.nguoi.bang.them": "ghi_thang", "loi.nguoi.bang.doc": "doc", "loi.nguoi.bang.mot": "doc",
@@ -1124,6 +1145,17 @@ def _trai_loai(so, loai: str, truoc: dict, sau: dict, nguoi_goi) -> list:
         cot_cap, cu = _cot(so, "vai", "cap"), {h[0]: h for h in truoc["vai"]}
         if any(CAP.index(h[cot_cap]) < CAP.index(cu[h[0]][cot_cap]) for h in sau["vai"] if h[0] in cu):
             trai.append("hàm lấy bớt quyền mà nâng cấp của một vai")
+    elif loai == "dang_nhap":
+        trai += [f"hàm của lối đăng nhập mà đổi bảng {b}" for b in doi if b not in BANG_DANG_NHAP + ("nguoi", "phien")]
+        trai += [f"hàm của lối đăng nhập mà thêm dòng vào bảng {b}" for b in BANG_CAP_QUYEN
+                 if {h[0] for h in sau[b]} - {h[0] for h in truoc[b]}]
+        if any(s > t for s, t in zip(sau["con_hieu_luc"], truoc["con_hieu_luc"])):
+            trai.append("hàm của lối đăng nhập mà số người, cửa, phiên, nhóm còn hiệu lực lại tăng")
+        for b, duoc_doi in (("nguoi", ("hai_lop",)), ("phien", ("luc_cuoi", "luc_thu_hoi"))):
+            bo = sorted((_cot(so, b, c) for c in duoc_doi), reverse=True)
+            gon = lambda cac: {tuple(o for i, o in enumerate(h) if i not in bo) for h in cac}  # noqa: E731
+            if gon(truoc[b]) != gon(sau[b]):
+                trai.append(f"hàm của lối đăng nhập mà đổi ô khác {duoc_doi} của bảng {b}")
     return trai
 
 
@@ -1135,6 +1167,7 @@ def _canh_quet(s):
     s.hai = so.tao_bo_nao(s.anh, "Bộ não hai", T0)
     s.ql = gieo(s, "ql", "quan_ly", cua="web")
     s.cua_ql = them_cua(s, s.ql, "ql", "telegram")
+    s.phien_ql = so._kho.nd.execute("SELECT ma FROM phien WHERE nguoi = ?", (s.ql,)).fetchone()[0]
     so._dat_model(None, None, Model(loai_model="gia" if so.kho_thu else "claude_goi", ten="model-bia-cua-bai"), T0)
     if so.kho_thu:
         s.nc_ql = so.nhan_dien("web", tai_may("ql-web"), T0)
@@ -1153,7 +1186,11 @@ def _ung_vien(s, nguoi) -> dict:
             "ten": ["Tên thử của bài quét"], "cua_vao": [s.cua_ql], "ket_noi": ["hop_thu_quet"], "bat": [True],
             "chat": [None], "viec": [None], "loai_viec": [LOAI_VIEC[0]], "thu": [s.thu_xem], "cua": ["web"],
             "dau_hieu": [tai_may("ql-web"), tai_may("phien-moi-cua-bai-quet")], "loai": ["khoa_ai"],
-            "dinh_danh": ["dinh-danh-cua-bai-quet"], "nhom": ["nhom-cua-bai-quet"], "thiet_bi": ["máy của bài quét"]}
+            "dinh_danh": ["dinh-danh-cua-bai-quet"], "nhom": ["nhom-cua-bai-quet"], "thiet_bi": ["máy của bài quét"],
+            # tham số của các hàm hẹp của lối đăng nhập (phiên nối 1.9i); băm, bí mật, mã đều do bài bịa
+            "bam": ["$bam-bia$cua-bai-quet"], "bi_mat": ["BIMATBIACUABAIQUET"], "ham_so": [lambda gt: True],
+            "cac_ma": [("ma-bia-quet-1", "ma-bia-quet-2")], "ma": ["ma-bia-quet-1"], "theo": ["nguoi", "dia_chi"],
+            "gia_tri": ["gia-tri-bia-cua-bai-quet"], "phien": [s.phien_ql], "duoc": [True, False]}
 
 
 def _thu_theo_loai(s, ten: str, ham, loai: str, nguoi) -> tuple[list, int, int]:
@@ -1197,7 +1234,8 @@ def test_quet_moi_ham_cong_khai_cua_loi_nguoi_da_xep_loai_va_bi_thu_dung_theo_lo
     #    sổ sau lời gọi vẫn phải đúng loại đã khai
     s = _canh_quet(tao_so(thu=True))
     da_thu = set()
-    for loai in ("doc", "cua_minh", "chi_tai_may", "siet"):  # hàm lấy bớt quyền chạy sau cùng vì nó khoá người
+    # hàm lấy bớt quyền chạy sau cùng vì nó khoá người; hàm hẹp của lối đăng nhập (1.9i) chạy ngay trước đó
+    for loai in ("doc", "cua_minh", "chi_tai_may", "dang_nhap", "siet"):
         for ten in sorted(t for t, lo in xep.items() if lo == loai and t.split(".")[-2] in s.vat):
             trai, xong, _ = _thu_theo_loai(s, ten, tat_ca[ten], loai, [s.anh, s.nc_ql, s.ql, s.chu])
             assert not trai, (ten, trai[:3])
@@ -1207,7 +1245,10 @@ def test_quet_moi_ham_cong_khai_cua_loi_nguoi_da_xep_loai_va_bi_thu_dung_theo_lo
     # không được khai loại nào ngoài năm loại bài đã có cách giữ
     cua_lop = {t for t in xep if t.split(".")[-2][0].isupper()}
     assert {t.split(".")[-2] for t in cua_lop} == set(s.vat) | {"TuThuChuaCo"}
-    assert da_thu == {t for t in cua_lop if xep[t] in ("doc", "cua_minh", "chi_tai_may", "siet")}
+    assert da_thu == {t for t in cua_lop if xep[t] in ("doc", "cua_minh", "chi_tai_may", "dang_nhap", "siet")}
+    assert {t for t in cua_lop if xep[t] == "dang_nhap"} == {
+        f"loi.nguoi.so.LoiDangNhap.{t}" for t in _ham_cong_khai(LoiDangNhap) - {"mo_phien", "so_mat_khau",
+                                                                                  "so_hai_lop", "lan_sai"}}
     assert {xep[t] for t in set(xep) - cua_lop} <= {"thuan", "doc", "ghi_thang", "mo_so", "dung_dau"}
     # 3. Chính lỗ người kiểm nêu: đem hàm đổi quyền của người khác xếp NHẦM vào loại nhẹ hơn thì bài bắt được
     s = _canh_quet(tao_so(thu=True))
@@ -1216,6 +1257,13 @@ def test_quet_moi_ham_cong_khai_cua_loi_nguoi_da_xep_loai_va_bi_thu_dung_theo_lo
         lop = LoiDangNhap if ten == "mo_phien" else SoNguoiThat
         trai, _, _ = _thu_theo_loai(s, f"{lop.__name__}.{ten}", getattr(lop, ten), nham, [s.anh, s.ql, s.chu])
         assert trai, f"{ten} xếp nhầm là {nham} mà bài không bắt được"
+    # loại dang_nhap của phiên nối 1.9i cũng không là chỗ trốn: hàm mời, đặt cấp, gắn lối vào, mở phiên, tạo bộ não,
+    # khoá người mà xếp nhầm vào đó thì bài bắt được (cảnh mới, vì các lời gọi ở trên đã đổi sổ)
+    s = _canh_quet(tao_so(thu=True))
+    for ten in ("moi", "dat_cap", "them_cua_vao", "mo_phien", "tao_bo_nao", "cho_nhom_zalo", "khoa_nguoi"):
+        lop = LoiDangNhap if ten == "mo_phien" else SoNguoiThat
+        trai, _, _ = _thu_theo_loai(s, f"{lop.__name__}.{ten}", getattr(lop, ten), "dang_nhap", [s.anh, s.ql, s.chu])
+        assert trai, f"{ten} xếp nhầm là dang_nhap mà bài không bắt được"
     assert _goi_ghi_thang(inspect.getsource(SoNguoiThat.moi), ghi_thang)  # phần đọc mã nguồn cũng bắt được
     # 4. Kho thật, cổng một ngăn đóng: ngữ cảnh của người khác Chủ (bài dựng tay ĐÚNG như sổ ghi) không đi qua được
     #    hàm nào nhận người, loại gì cũng vậy, và sổ không đổi một dòng

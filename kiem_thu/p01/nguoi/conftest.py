@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gia"))  # để nh
 
 T0 = 1_800_000_000_000  # mili giây, giờ bịa của bài
 KHOA_BAM = b"khoa-bam-bia-cua-bai-kiem-lat-1-9!!"  # khoá băm bịa, không có thật
+KHOA_DANG_NHAP = b"khoa-ma-hoa-dang-nhap-bia-cua-bai"[:32]  # 32 byte bịa, đứng thay khoá con thứ tư của khoá của lõi
 TEN_KHO_THU = "ZeroDuLieu-thu"
 
 
@@ -223,6 +224,7 @@ def dung_so(cha: Path, thu: bool, da_mo: list, ky=None, **kw):
     goc.mkdir(mode=0o700)
     noi, sinh = NoiDuLieu(goc), SinhMa()
     co_ky = {} if ky is None else {"ky": ky}
+    kw.setdefault("khoa_dang_nhap", KHOA_DANG_NHAP)  # phiên nối 1.9i: bài nào thử sổ mở không khoá thì đưa None
     chu, bo_nao = dung_chu_dau_tien(noi, "Chủ thử", "Bộ não một", tai_may("lan-dau"), sinh, T0, **co_ky)
     so, dang_nhap = mo_so_nguoi(noi, sinh, KHOA_BAM, **kw, **co_ky)
     da_mo.append(so._kho)

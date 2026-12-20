@@ -10,6 +10,11 @@ vai trong một bộ não; một nhóm Zalo Bot đúng một bộ não; mỗi ng
 
 Hai bảng ngoài hợp đồng M1, có từ lát 1.9 vì hợp đồng chưa có chỗ: `bo_nao_mac_dinh` (bộ não mặc định của từng
 người, mã 12.12) và `cho_chu_xem` (người có email, lịch cá nhân tự bật cho chủ hệ thống xem từng kết nối).
+
+Năm bảng nữa ngoài hợp đồng M1, do bước đổi khuôn 0004 tạo (phiên nối 1.9i, bản sửa 6), của tầng đăng nhập: `mat_khau`,
+`hai_lop`, `ma_du_phong`, `khoa_tam`, `cap_lai`. Tệp này không đọc, không ghi năm bảng đó: chỉ các hàm hẹp của lối
+đăng nhập ở `so.py` làm, vì băm mật khẩu và bí mật hai lớp phải được mã hoá trước khi cất và không được ra khỏi Sổ
+người ở dạng đọc được. Không bảng nào trong năm bảng có cột chứa mật khẩu, bí mật, mã hay địa chỉ ở dạng đọc được.
 """
 
 import dataclasses
