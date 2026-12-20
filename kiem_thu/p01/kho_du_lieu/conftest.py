@@ -92,3 +92,12 @@ def loi_noi():
         assert tu.is_dir() and tu.resolve() == toi.resolve()
 
     return lam
+
+
+def lay_lai_khoa_con() -> None:
+    """GÁN ĐÈ CỦA BÀI: coi như tiến trình đã khởi động lại đối với chốt "mỗi việc chỉ lấy khoá con một lần" của
+    `khoa_loi.py` (phiên nối 1.6g, điểm S1 của lượt kiểm an toàn thứ năm), để một bài lấy lại được khoá con của một
+    gốc trong `tmp_path`. Sản phẩm không có hàm nào như thế: trong một tiến trình, mỗi gốc, mỗi việc chỉ trả một lần."""
+    from loi.kho import khoa_loi
+
+    khoa_loi._DA_LAY.clear()

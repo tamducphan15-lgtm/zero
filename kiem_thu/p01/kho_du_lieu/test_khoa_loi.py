@@ -25,7 +25,7 @@ from kiem_thu.p01.kho_du_lieu.test_kho_khoa import giu_chia_gia  # noqa: F401  c
 from loi.hop_dong.chung import TuChoi
 from loi.hop_dong.m6_cong_cu import Khoa
 
-from .conftest import TEN_THU, ma
+from .conftest import TEN_THU, lay_lai_khoa_con, ma
 
 NHAN = dict(lat="1.6", ma=["30.20"], cau=[219], nguyen_ly=["P6", "C8.3"])
 NHAN_MO = dict(lat="1.6", ma=["35.69"], cau=[11], nguyen_ly=["P6"])
@@ -44,7 +44,10 @@ def _cai(noi, ma_dong=MA_LOI):
 
 
 def _bon_khoa(noi) -> dict:
+    """Bốn khoá con của một gốc. GÁN ĐÈ CỦA BÀI: đặt lại chốt "mỗi việc lấy một lần" (phiên nối 1.6g, S1) trước khi
+    lấy, vì các bài ở đây so khoá con trước và sau một thao tác trong cùng một lần chạy bài."""
     from loi.kho import khoa_loi
+    lay_lai_khoa_con()
     return {v: khoa_loi.khoa_con_cua_loi(noi, v) for v in VIEC}
 
 

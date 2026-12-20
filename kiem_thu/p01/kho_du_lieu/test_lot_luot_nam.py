@@ -259,3 +259,90 @@ def test_quet_chay_that_khong_ten_cong_khai_nao_cua_tang_kho_tra_kho_loai_khoa_h
             "khoa_loi.soat_kho_khoa_luc_khoi_dong"} <= set(dem), sorted(set(dem))
     assert lo == HO_DA_NHAN, sorted(lo ^ HO_DA_NHAN)
     assert [d for d in _dong(noi) if d[0] in (MA_LOI, ma("khoa", 2))] == [d for d in truoc if d[0] in (MA_LOI, ma("khoa", 2))]
+
+
+# ---------- S1: mỗi khoá con của lõi chỉ lấy được một lần trong một tiến trình ----------
+
+VIEC = ("bam_dinh_danh", "ky_kiem_ngan", "ky_moc_vet", "ma_hoa_dang_nhap")
+
+
+def _noi_moi(goc: Path, chia: Path):
+    from loi.kho.noi import NoiDuLieu
+    goc.mkdir(mode=0o700, parents=True, exist_ok=True)
+    chia.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return NoiDuLieu(goc, chia)
+
+
+@bai("T1.36", **NHAN)
+def test_S1_moi_viec_chi_lay_khoa_con_mot_lan_trong_mot_tien_trinh_loi_khoi_dong_lay_truoc_thi_khong_ai_lay_lai(noi,
+                                                                                                                tmp_path):
+    """Điểm S1 của lượt kiểm an toàn thứ năm: code bất kỳ trong tiến trình tự dựng `NoiDuLieu` là lấy được cả bốn khoá
+    con; cầm khoá ký mốc thì cắt đuôi sổ vết đã ký rồi ký lại được. Nay lối khởi động lấy mỗi việc đúng một lần; lời
+    gọi sau cho cùng gốc, cùng việc bị từ chối, dù qua một `NoiDuLieu` khác dựng lại từ cùng đường."""
+    from loi.kho import khoa_loi
+    from loi.kho.loi import ThieuChia
+    from loi.kho.noi import NoiDuLieu
+    _cai(noi)
+    khoi_dong = {v: khoa_loi.khoa_con_cua_loi(noi, v) for v in VIEC}  # lối khởi động: mỗi việc một lần
+    assert all(type(k) is bytes and len(k) == 32 for k in khoi_dong.values()) and len(set(khoi_dong.values())) == 4
+    tu_dung = NoiDuLieu(Path(str(noi.goc)), Path(str(noi.thu_muc_chia)))  # code tấn công tự dựng nơi dữ liệu
+    for lan in range(2):
+        for n in (noi, tu_dung):
+            for v in VIEC:
+                with pytest.raises(TuChoi) as e:
+                    khoa_loi.khoa_con_cua_loi(n, v)
+                assert all(k.hex() not in str(e.value) and k not in str(e.value).encode() for k in khoi_dong.values())
+    # gốc khác có chốt riêng; lời gọi hỏng (mất chìa) không tiêu mất lần lấy, vì không khoá nào đã ra
+    khac = _noi_moi(tmp_path / "goc_khac", tmp_path / "chia_khac")
+    _cai(khac)
+    giu = khac.thu_muc_chia / "chia_da_mat"
+    khac.chia.rename(giu)
+    for _ in range(2):
+        with pytest.raises(ThieuChia):
+            khoa_loi.khoa_con_cua_loi(khac, "ky_moc_vet")
+    giu.rename(khac.chia)
+    moc = khoa_loi.khoa_con_cua_loi(khac, "ky_moc_vet")
+    assert len(moc) == 32 and moc not in khoi_dong.values()
+    with pytest.raises(TuChoi):
+        khoa_loi.khoa_con_cua_loi(khac, "ky_moc_vet")
+    assert len(khoa_loi.khoa_con_cua_loi(khac, "bam_dinh_danh")) == 32, "việc khác của gốc đó chưa ai lấy thì còn lấy được"
+    # sản phẩm không có tên nào đặt lại chốt: mọi tên công khai của mô-đun là ba hàm, hằng và lớp lỗi
+    cong_khai = sorted(t for t, v in vars(khoa_loi).items() if not t.startswith("_") and inspect.isfunction(v)
+                       and v.__module__ == khoa_loi.__name__)
+    assert cong_khai == ["cai_dat_khoa_loi_lan_dau", "khoa_con_cua_loi", "soat_kho_khoa_luc_khoi_dong"]
+
+
+@bai("T1.36", **NHAN)
+def test_S1_nhieu_luong_cung_xin_mot_khoa_con_thi_dung_mot_luong_duoc_va_loi_dat_lai_la_cua_bai(noi):
+    """Chốt không đua được: sáu luồng cùng xin một việc, đúng một luồng nhận khoá. Lối đặt lại `lay_lai_khoa_con` nằm
+    ở đồ dùng của bài, ngoài cây sản phẩm (như `khoi_dong_lai` của lát 1.9): sau khi đặt lại thì lấy được, ra đúng
+    khoá cũ."""
+    import threading
+
+    from loi.kho import khoa_loi
+
+    from .conftest import lay_lai_khoa_con
+    _cai(noi)
+    cho, duoc, tu_choi, la = threading.Barrier(6), [], [], []
+
+    def xin():
+        try:
+            cho.wait(timeout=20)
+            duoc.append(khoa_loi.khoa_con_cua_loi(noi, "ky_moc_vet"))
+        except TuChoi:
+            tu_choi.append(1)
+        except BaseException as e:  # noqa: BLE001  bài ghi lại mọi lỗi lạ để báo
+            la.append(repr(e))
+
+    luong = [threading.Thread(target=xin, daemon=True) for _ in range(6)]
+    for l in luong:
+        l.start()
+    for l in luong:
+        l.join(timeout=30)
+    assert not any(l.is_alive() for l in luong) and la == []
+    assert (len(duoc), len(tu_choi)) == (1, 5)
+    with pytest.raises(TuChoi):
+        khoa_loi.khoa_con_cua_loi(noi, "ky_moc_vet")
+    lay_lai_khoa_con()
+    assert khoa_loi.khoa_con_cua_loi(noi, "ky_moc_vet") == duoc[0]
+    assert "kiem_thu" in Path(inspect.getfile(lay_lai_khoa_con)).parts

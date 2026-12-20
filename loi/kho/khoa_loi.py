@@ -15,7 +15,10 @@ khởi động và bước cài đặt tại máy dưới `loi\\may_chu\\` (lát
 - `cai_dat_khoa_loi_lan_dau`: đường DUY NHẤT tạo kho khoá, tệp chìa và dòng khoá của lõi mà không có người. Chỉ chạy
   khi gốc chưa có kho hệ thống (chưa có Chủ), chưa có tệp chìa, và kho khoá chưa có hoặc chưa có dòng nào. Chạy lần
   hai thì từ chối; không ghi đè gì; không phải lối để thay bí mật của lõi về sau.
-- `khoa_con_cua_loi`: một khoá con theo tên việc trong danh sách đóng `VIEC`.
+- `khoa_con_cua_loi`: một khoá con theo tên việc trong danh sách đóng `VIEC`. Mỗi gốc, mỗi việc chỉ trả MỘT LẦN
+  trong một tiến trình (lượt kiểm an toàn thứ năm, điểm S1): lối khởi động lấy trước rồi giữ trong bộ nhớ, lời gọi
+  sau bị từ chối, nên code khác trong tiến trình tự dựng `NoiDuLieu` không lấy lại được. Lấy lại là việc của lần
+  khởi động sau; tệp này không có hàm đặt lại chốt.
 - `soat_kho_khoa_luc_khoi_dong`: mã của các khoá không giải được trong cả kho, kể cả dòng loi; không giá trị nào.
 
 Tệp này không tự nối SQLite: nó mở `khoa.sqlite` bằng lối riêng `_mo_khoa_cho_loi` của `mo.py`, qua đủ các bước xét
@@ -28,6 +31,7 @@ import binascii
 import hashlib
 import hmac
 import secrets
+import threading
 
 from loi.hop_dong.chung import TuChoi, kiem
 from loi.hop_dong.m6_cong_cu import Khoa
@@ -46,6 +50,10 @@ _NHAN = {
     "ky_moc_vet": b"zero/khoa-cua-loi/1/ky-moc-cuoi-so-vet",
     "ma_hoa_dang_nhap": b"zero/khoa-cua-loi/1/ma-hoa-dang-nhap",
 }
+
+
+_DA_LAY = set()  # các cặp (dấu của gốc hay của kho, việc) đã trả khoá con trong tiến trình này
+_CHOT_LAY = threading.Lock()
 
 
 class ChuaCoKhoaLoi(LoiKho):
@@ -82,8 +90,10 @@ def _bi_mat_goc(may, dong) -> bytes:
 
 
 def khoa_con_cua_loi(noi, viec) -> bytes:
-    """Khoá con 32 byte của một việc trong `VIEC`. Gọi lại ra đúng khoá cũ. Chưa có kho khoá, chưa có dòng khoá của
-    lõi, mất chìa, lệch chìa hay tệp chìa lệch dấu với gốc đều ném lỗi: không bao giờ trả một khoá tạm."""
+    """Khoá con 32 byte của một việc trong `VIEC`. Chưa có kho khoá, chưa có dòng khoá của lõi, mất chìa, lệch chìa
+    hay tệp chìa lệch dấu với gốc đều ném lỗi: không bao giờ trả một khoá tạm.
+    Mỗi gốc, mỗi việc chỉ trả MỘT LẦN trong một tiến trình: lần hai bị từ chối (điểm S1). Chốt đặt ở đúng lúc trả, sau
+    khi đã dẫn được khoá, nên một lời gọi hỏng không tiêu mất lần lấy; hai luồng cùng xin thì chỉ một luồng được."""
     _can_noi(noi)
     if type(viec) is not str or viec not in _NHAN:
         raise TuChoi("khoá của lõi: chỉ trả khoá con của một việc trong danh sách đóng")
@@ -91,9 +101,16 @@ def khoa_con_cua_loi(noi, viec) -> bytes:
     try:
         dong = _dong_loi(kho)  # xét dòng trước khi đọc chìa
         goc = _bi_mat_goc(kho_khoa._may_ma(_chia_cua(noi, kho)), dong)
+        dau = {(kho.goc, viec)}
     finally:
         kho.dong()
-    return hmac.new(goc, _NHAN[viec], hashlib.sha256).digest()
+    khoa_con = hmac.new(goc, _NHAN[viec], hashlib.sha256).digest()
+    with _CHOT_LAY:
+        if dau & _DA_LAY:
+            raise TuChoi("khoá của lõi: khoá con của việc này đã được lấy một lần trong tiến trình này, không trả lần "
+                         "hai; lấy lại là việc của lần khởi động sau")
+        _DA_LAY.update(dau)
+    return khoa_con
 
 
 def soat_kho_khoa_luc_khoi_dong(noi) -> tuple[str, ...]:
