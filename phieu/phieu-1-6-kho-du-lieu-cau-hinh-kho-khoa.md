@@ -132,6 +132,7 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 **Được đụng**
 - `loi\kho\`
 - `kiem_thu\p01\kho_du_lieu\`
+- Riêng phiên nối 1.6g (đóng hai đường L1, L2 của lượt kiểm an toàn thứ năm ở kho khoá), thêm các thư mục bài của lát khác, chỉ để đổi cách gọi theo tên mới, không đổi điều bài đòi: `kiem_thu\p01\nguoi\`, `kiem_thu\p01\rac\`, `kiem_thu\p01\vet\`
 - Riêng phiên ngắn sau lượt kiểm an toàn thứ hai (dấu niêm so gốc ở kho khoá và công cụ khôi phục), thêm một tệp bài của lát 1.9, chỉ để gỡ hai tên hàm khỏi danh sách chưa so gốc: `kiem_thu\p01\nguoi\test_lot_moi_luot_hai.py`
 
 **Bốn phiên nối, tên từng tệp** (bản sửa thiết kế số 5; đều nằm trong hai thư mục trên)
