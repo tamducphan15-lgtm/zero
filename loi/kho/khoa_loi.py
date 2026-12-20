@@ -23,7 +23,8 @@ khởi động và bước cài đặt tại máy dưới `loi\\may_chu\\` (lát
 
 Tệp này không tự nối SQLite: nó mở `khoa.sqlite` bằng lối riêng `_mo_khoa_cho_loi` của `mo.py`, qua đủ các bước xét
 của mọi lối mở, đóng kho trước khi trả, và không trả kho hay kết nối ra ngoài. Giờ và mã của dòng do bên gọi đưa.
-Chìa đọc qua `chia.doc_chia` kèm dấu của gốc đang mở; tệp này không biết chìa được gói bằng cách nào.
+Chìa đọc qua `chia.doc_chia` kèm dấu của gốc và mã riêng của tệp kho khoá đang mở; tệp này không biết chìa được gói
+bằng cách nào.
 """
 
 import base64
@@ -54,6 +55,7 @@ _NHAN = {
 
 _DA_LAY = set()  # các cặp (dấu của gốc hay của kho, việc) đã trả khoá con trong tiến trình này
 _CHOT_LAY = threading.Lock()
+_CHOT_CAI = threading.Lock()  # đường tạo lần đầu chạy nối tiếp trong một tiến trình
 
 
 class ChuaCoKhoaLoi(LoiKho):
@@ -66,8 +68,9 @@ def _can_noi(noi) -> None:
 
 
 def _chia_cua(noi, kho) -> bytes:
-    """Chìa thô, chỉ khi tệp chìa mang đúng dấu của gốc đang mở (kho thử so cả đường)."""
-    return chia.doc_chia(noi.chia, kho.che_do, kho.goc)
+    """Chìa thô, chỉ khi tệp chìa mang đúng dấu của gốc đang mở (kho thử so cả đường) và đúng mã riêng của tệp kho
+    khoá đang mở."""
+    return chia.doc_chia(noi.chia, kho.che_do, kho.goc, kho.ma_rieng)
 
 
 def _dong_loi(kho) -> tuple:
@@ -101,7 +104,7 @@ def khoa_con_cua_loi(noi, viec) -> bytes:
     try:
         dong = _dong_loi(kho)  # xét dòng trước khi đọc chìa
         goc = _bi_mat_goc(kho_khoa._may_ma(_chia_cua(noi, kho)), dong)
-        dau = {(kho.goc, viec)}
+        dau = {(kho.goc, viec), ("ma_rieng:" + kho.ma_rieng, viec)}  # theo gốc, và theo chính tệp kho khoá
     finally:
         kho.dong()
     khoa_con = hmac.new(goc, _NHAN[viec], hashlib.sha256).digest()
@@ -144,10 +147,17 @@ def cai_dat_khoa_loi_lan_dau(noi, *, ma, luc) -> None:
     rồi ghi dòng khoá của lõi. `ma` là mã `khoa_` của dòng, `luc` là giờ, đều do bên gọi đưa.
     Từ chối, không đổi gì, khi: gốc đã có kho hệ thống; đã có tệp chìa; kho khoá đã có dòng nào (kể cả khi tệp chìa
     đã mất: không lặng lẽ làm chìa mới, các khoá cũ sẽ không bao giờ giải được nữa). Hai điều đầu `mo.py` xét trước
-    khi tạo tệp; điều thứ ba xét trong giao dịch ghi, nên hai lần chạy cùng lúc chỉ một lần ghi được.
+    khi tạo tệp; điều thứ ba xét trong giao dịch ghi. Trong một tiến trình, các lần gọi chạy nối tiếp (khoá luồng),
+    nên nhiều luồng cùng gọi thì đúng một lần ghi được, các lần sau bị từ chối. Hai TIẾN TRÌNH cài đặt cùng lúc thì
+    không được: việc tạo tệp kho không nguyên tử giữa hai tiến trình; bước cài đặt tại máy chỉ chạy một tiến trình.
     Hỏng giữa chừng (chưa có cách giữ chìa, thiếu thư viện mã hoá, mã sai khuôn) thì không để lại dòng nào và bỏ
     đúng tệp chìa mà lần gọi này vừa tạo; một kho khoá trống có thể còn lại, lần chạy sau dùng tiếp."""
     _can_noi(noi)
+    with _CHOT_CAI:
+        _cai_dat(noi, ma, luc)
+
+
+def _cai_dat(noi, ma, luc) -> None:
     kho = _mo_khoa_cho_loi(noi, tao=True)
     da_tao_chia = False
     try:
@@ -159,7 +169,7 @@ def cai_dat_khoa_loi_lan_dau(noi, *, ma, luc) -> None:
             kiem(Khoa(ma=ma, luc_tao=luc, ban=Khoa.BAN, ket_noi=KET_NOI_LOI, ban_ma_hoa="AAAA"))  # mã, giờ đúng khuôn
             kho_khoa._may_ma(bytes(chia.DAI_CHIA))  # thiếu thư viện mã hoá thì dừng ở đây, trước khi tạo tệp chìa
             try:
-                chia.tao_chia_tep(noi.chia, kho.che_do, kho.goc)
+                chia.tao_chia_tep(noi.chia, kho.che_do, kho.goc, kho.ma_rieng)
             except FileExistsError:
                 raise TuChoi("cài đặt khoá của lõi: đã có tệp chìa, không ghi đè") from None
             da_tao_chia = True

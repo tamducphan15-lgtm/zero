@@ -22,6 +22,8 @@ from dung.phu import bai
 from loi.hop_dong.chung import TuChoi, loi_cua
 from loi.hop_dong.m6_cong_cu import Khoa
 
+from .conftest import ma_kho_khoa
+
 NHAN = dict(lat="1.6", ma=["30.20"], cau=[219], nguyen_ly=["P6", "C8.3"])
 BI_MAT = "sk-bi-mat-bia-de-thu-0123456789"
 TOI, SYSTEM, QUAN_TRI = "S-1-5-21-1-2-3-1001", "S-1-5-18", "S-1-5-32-544"
@@ -140,7 +142,7 @@ def test_windows_chua_co_cach_giu_chia_thi_tu_choi_luu(noi, anh, tao_ma, giu_chi
     kho_khoa.mo_kho_khoa(noi, anh, tao=True).dong()
     if sys.platform != "win32":
         kho_khoa.tao_chia(noi, anh)
-        assert noi.chia.stat().st_mode & 0o777 == 0o600 and len(chia.doc_chia(noi.chia, "that", str(noi.goc))) == 32
+        assert noi.chia.stat().st_mode & 0o777 == 0o600 and len(chia.doc_chia(noi.chia, "that", str(noi.goc), ma_kho_khoa(noi))) == 32
         return
     with pytest.raises(ThieuChia):
         kho_khoa.tao_chia(noi, anh)

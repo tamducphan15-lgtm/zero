@@ -101,3 +101,14 @@ def lay_lai_khoa_con() -> None:
     from loi.kho import khoa_loi
 
     khoa_loi._DA_LAY.clear()
+
+
+def ma_kho_khoa(noi) -> str:
+    """Mã riêng của tệp kho khoá của một gốc trong `tmp_path` (phiên nối 1.6g, L2): bài tự đọc thẳng tệp."""
+    import sqlite3
+
+    nd = sqlite3.connect(noi.khoa)
+    try:
+        return nd.execute("SELECT ma FROM ma_rieng").fetchone()[0]
+    finally:
+        nd.close()

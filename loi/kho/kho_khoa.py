@@ -3,6 +3,7 @@
 Thiếu thư viện mã hoá hay thiếu chìa thì TỪ CHỐI LƯU. Javis cũ cất dạng chữ thường khi thiếu chìa; ở đây không có
 đường đó. Mã hoá bằng AES-GCM của `cryptography`, chìa 32 byte lấy từ tệp chìa (`chia.py`).
 Tệp chìa nằm ở thư mục chìa của nơi dữ liệu, ngoài gốc dữ liệu: chép cả gốc dữ liệu không mang theo chìa.
+Tệp chìa gắn với mã riêng của đúng tệp kho khoá này (`Kho.ma_rieng`): kho khoá khác không bóc được chìa.
 Bản mã hoá gắn với đúng dòng của nó (mã, kết nối, bộ não, chủ tài khoản): dời dòng sang bộ não khác thì không giải
 được.
 Ai mở, ai cất (bản sửa 5; điểm L4 của báo cáo kiểm an toàn; mục 2 trang Nền kỹ thuật, "Ai mở được kho nào"):
@@ -107,7 +108,8 @@ class KhoKhoa:
         tep = self._noi.chia
         if tep is None:
             raise ThieuChia("nơi dữ liệu không có thư mục chìa: không lưu, không giải khoá nào")
-        return chia.doc_chia(tep, self._kho.che_do, self._kho.goc)  # dấu của tệp chìa so với gốc đang mở
+        kho = self._kho  # dấu của tệp chìa so với gốc đang mở, mã riêng so với chính tệp kho khoá đang mở
+        return chia.doc_chia(tep, kho.che_do, kho.goc, kho.ma_rieng)
 
     @property
     def _nd(self):
@@ -224,7 +226,7 @@ def tao_chia(noi, nguoi) -> None:
     try:
         if kho.nd.execute("SELECT count(*) FROM khoa").fetchone()[0]:
             raise TuChoi("tạo chìa: kho đã có khoá mà không có chìa; không tự làm chìa mới")
-        che_do, goc = kho.che_do, kho.goc
+        che_do, goc, ma_kho = kho.che_do, kho.goc, kho.ma_rieng
     finally:
         kho.dong()
-    chia.tao_chia_tep(noi.chia, che_do, goc)  # tệp chìa mang dấu của gốc nó phục vụ (bản sửa 6)
+    chia.tao_chia_tep(noi.chia, che_do, goc, ma_kho)  # tệp chìa mang dấu của gốc và mã riêng của kho khoá nó phục vụ

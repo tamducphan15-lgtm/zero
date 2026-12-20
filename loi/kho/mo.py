@@ -57,6 +57,7 @@ class Kho:
     goc: str = ""  # đường thật của gốc dữ liệu chứa kho, lối mở đặt: dấu niêm của ngữ cảnh được so với ô này
     so_nguoi_mo: bool = False  # dấu "do Sổ người mở": chỉ `mo_he_thong_cho_so_nguoi` đặt
     cap: str | None = None  # cấp của người đã mở kho, lúc mở; chỉ để đọc, quyền thì xét lại trên ngữ cảnh có dấu
+    ma_rieng: str = ""  # chỉ kho khoá: mã riêng của tệp kho, lối mở đọc từ tệp; tệp chìa chỉ bóc cho đúng mã này
 
     def dong(self) -> None:
         self.nd.close()
@@ -204,6 +205,16 @@ def _so_nhan_mat(nd: sqlite3.Connection, loai: str, cua: str, moi: bool, dau: tu
     return dong[0][2:]
 
 
+def _doc_ma_rieng(nd: sqlite3.Connection) -> str:
+    """Mã riêng của tệp kho khoá (bước đổi khuôn 0003 của loại `khoa` sinh, trigger cấm sửa). Không có đúng một mã
+    đúng khuôn thì không mở: tệp chìa gắn với mã này (điểm L2 của lượt kiểm an toàn thứ năm)."""
+    dong = nd.execute("SELECT ma FROM ma_rieng").fetchall()
+    ma = dong[0][0] if len(dong) == 1 else None
+    if type(ma) is not str or len(ma) != 32 or set(ma) - set("0123456789abcdef"):
+        raise KhoLa("khoa.sqlite không có đúng một mã riêng đúng khuôn: không mở")
+    return ma
+
+
 def la_kho_thu(kho) -> bool:
     """Hàm duy nhất nói một kho đang mở là kho thử. Chỉ đọc ô `che_do` mà `mo_kho` đã đặt: `mo_kho` chỉ trả kho mang
     dấu thu khi đường thật của gốc đang mở bằng đúng `goc_luc_tao` và gốc mang đúng tên kho thử. Chỉ trả lời trên
@@ -258,6 +269,7 @@ def _mo_tep(noi: NoiDuLieu, nguoi: NguCanhNguoi | None, loai: str, cua: str, duo
         doi_khuon.doi_khuon(nd, duong, THU_MUC_DOI / loai)
         che_do, goc_luc_tao = _so_nhan_mat(nd, loai, cua, moi, (_dau_moi(noi), goc_that))
         _xet_che_do(noi, goc_that, loai, che_do, goc_luc_tao, dau_goc)
+        ma_rieng = _doc_ma_rieng(nd) if loai == "khoa" else ""
     except (sqlite3.Error, LoiKho) as e:
         if nd is not None:
             nd.close()
@@ -268,7 +280,7 @@ def _mo_tep(noi: NoiDuLieu, nguoi: NguCanhNguoi | None, loai: str, cua: str, duo
         raise KhongMo(f"{duong.name}: không mở được ({e})") from e
     kho = Kho(loai=loai, cua=cua, duong=duong, ma_nguoi=None if nguoi is None else nguoi.nguoi, nd=nd,
               che_do=che_do, so_nguoi_mo=nguoi is None and so_nguoi_mo, goc=goc_that,
-              cap=None if nguoi is None else nguoi.cap)
+              cap=None if nguoi is None else nguoi.cap, ma_rieng=ma_rieng)
     _DA_TRA[id(kho)] = kho
     if nguoi is not None:
         _NGUOI_MO[id(kho)] = nguoi
@@ -339,12 +351,17 @@ def _mo_khoa_cho_loi(noi, *, tao: bool = False) -> Kho:
     nhận mặt, bảng năm ô. CHỈ `loi\\kho\\khoa_loi.py` được gọi, có bài quét giữ; nó không trả kho hay kết nối ra ngoài.
     Tên gạch dưới từ phiên nối 1.6g (điểm L1, L2 của lượt kiểm an toàn thứ năm): `Kho` trả về mang kết nối thô.
     Cờ `tao` là lối tạo hẹp duy nhất của tầng kho không đòi người: chỉ nhận khi gốc chưa có kho hệ thống (chưa có
-    Chủ) và chưa có tệp chìa, xét ngay ở đây; đã có một trong hai thì từ chối, không tạo, không mở. Kho khoá đã có
+    Chủ) và chưa có tệp chìa, xét ngay ở đây; đã có một trong hai thì từ chối, không tạo, không mở. Gốc nằm bên trong
+    một thư mục đã có `he_thong.sqlite` hay `khoa.sqlite` (thư mục con của gốc khác) cũng từ chối. Kho khoá đã có
     thì cờ này không ghi đè gì. Việc kho chưa có dòng nào là phần `khoa_loi.py` xét trong giao dịch ghi."""
     if type(noi) is not NoiDuLieu or type(tao) is not bool:
         raise TuChoi("mở kho khoá cho khoá của lõi: nơi dữ liệu hay cờ tạo không đúng")
-    noi.goc_that()  # xét chuỗi của gốc trước mọi lời gọi hệ tệp
+    goc_that = noi.goc_that()  # xét chuỗi của gốc trước mọi lời gọi hệ tệp
     if tao:
+        for cha in Path(goc_that).parents:  # không tạo kho khoá bên trong gốc dữ liệu của người khác (lượt kiểm năm)
+            if any((cha / ten).exists() or (cha / ten).is_symlink() for ten in (noi.he_thong.name, noi.khoa.name)):
+                raise TuChoi("tạo kho khoá lần đầu: gốc nằm bên trong một thư mục đã có kho hệ thống hay kho khoá; "
+                             "không tạo kho khoá trong gốc dữ liệu khác")
         tep_chia = noi.thu_muc_chia_that() / noi.chia.name
         if noi.he_thong.exists() or noi.he_thong.is_symlink():
             raise TuChoi("tạo kho khoá lần đầu: gốc đã có kho hệ thống (đã có Chủ); tạo kho mới là việc của người "
