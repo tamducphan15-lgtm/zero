@@ -75,7 +75,8 @@ def khoi_phuc_truoc_doi(noi, nguoi, duong: Path, so: int) -> Path:
     from loi.kho.noi import NoiDuLieu
     from loi.kho.quyen_tep import can_sach
 
-    if mo.can_nguoi(nguoi).cap != "chu":
+    # dấu niêm của ngữ cảnh phải do Sổ người của đúng gốc này đóng (điểm M2 của lượt kiểm an toàn thứ hai)
+    if mo.can_nguoi(nguoi, noi.goc_that() if type(noi) is NoiDuLieu else None).cap != "chu":
         raise TuChoi("khôi phục kho: chỉ người có cấp chu")
     if type(noi) is not NoiDuLieu or type(so) is not int or not isinstance(duong, Path):
         raise TuChoi("khôi phục kho: nơi dữ liệu, đường của tệp kho hay số bước không đúng")

@@ -118,3 +118,21 @@ Khoảng 24 lần lúc ghi bàn giao này (trần 45). Dừng ở chỗ sạch: 
 - **Một điều bài không còn đòi, lý do.** Đoạn cuối bài cũ chạy lại lệnh của ba hằng trên kho đã đổi khuôn rồi thấy không đổi gì. Đoạn đó thử chính ba hằng sắp bỏ, không thử bước 0002, nên không giữ được khi không đọc hằng nữa. Chừng nào ba tệp code còn tự chạy lệnh tạo bảng thì điều này không có bài nào giữ; hết khi các lát bỏ hằng.
 - **Thử bài còn bắt lỗi.** Plugin pytest nháp ngoài kho (`va_0002.py`) chép `loi\kho\doi\` sang thư mục nháp, sửa một chữ trong hai tệp `0002_bang_loi.sql` của bản chép, rồi chỉ `KHO_CODE` của bài sang bản chép. Ba kiểu, cả ba đều đỏ ở cả `he_thong` và `bo_nao`: đổi `TEXT` thành `BLOB` ở cột đầu bảng `rac` (đỏ ở `('table', 'rac')`); thêm `DESC` vào chỉ mục đầu (đỏ ở `('index', 'vet_theo_viec')`); bỏ một `NOT NULL` của `vet_moc` (đỏ ở phép so cột). Tệp `.sql` trong kho không đổi.
 - **Kết quả.** Hai lệnh xanh, dòng kết quả ở lời ghi git và báo cáo của phiên.
+
+## Phiên ngắn: dấu niêm so gốc ở kho khoá và công cụ khôi phục (phần còn sót của M2)
+
+- **Vì sao.** Phiên 1.9f gắn dấu niêm với gốc dữ liệu nhưng để lại hai hàm của lát 1.6 gọi `can_nguoi(nguoi)` trần: `kho_khoa.tao_chia`, `doi_khuon.khoi_phuc_truoc_doi`.
+- **Sự thật đo được trước khi sửa.**
+  - `khoi_phuc_truoc_doi`: lọt thật. Chủ kho thử (vào từ Telegram hay tại máy) và Chủ của một gốc thật khác đều khôi phục được tệp kho của gốc này.
+  - `tao_chia`: KHÔNG tạo được chìa bằng ngữ cảnh gốc khác, vì trước khi ghi chìa hàm gọi `mo_kho`, nơi đã so gốc. Chỗ hở chỉ là thứ tự: khi chưa có kho khoá, người gốc khác nhận lời "chưa có kho khoá" (đọc được trạng thái của gốc này) thay vì bị từ chối vì gốc. Bài M2 của 1.9f kê tên hàm này vì cảnh của nó không có kho khoá.
+  - `KhoKhoa` (lúc dựng và ở mỗi lần `cat`, `mo`, `soat`): lọt nếu ô `nguoi` của `Kho` bị thay bằng ngữ cảnh gốc khác (`dataclasses.replace`, hay gán đè `_kho`).
+- **Đã sửa, đều trong `loi\kho\`.**
+  - `kho_khoa.py`: hàm trong mới `_goc_cua(noi)`; `tao_chia` và `mo_kho_khoa` gọi `can_nguoi(nguoi, _goc_cua(noi))` trước khi nhìn tệp nào; `KhoKhoa.__init__` và `KhoKhoa._nguoi` đi qua hàm trong mới `_nguoi_cua_kho(kho)`: đúng loại kho, rồi `can_nguoi(kho.nguoi, kho.goc)`, rồi `mo.la_kho_da_mo(kho)` (chỉ đúng đối tượng `Kho` mà `mo.py` đã trả; bản `replace` cả ô `nguoi` lẫn ô `goc`, hay bản chép nguyên ô, bị từ chối lúc dựng và ở mỗi lần `cat`, `mo`, `soat`). Thứ tự đó giữ nguyên lời "dấu niêm" mà bài `test_kho_khoa_tren_mot_kho_dung_tay_cung_kiem_dau` của lát 1.9 đang đòi. Cả bốn chỗ gọi trần của tệp đã hết.
+  - `doi_khuon.py`: `khoi_phuc_truoc_doi` gọi `mo.can_nguoi(nguoi, noi.goc_that() ...)`.
+  - Sau phiên, trong `loi\kho\` chỉ còn bốn chỗ của `rac.py` gọi trần (việc của phiên sau). `cau_hinh.py`, `mo.py` đã đưa gốc từ 1.9f.
+- **Bài thêm** (`kiem_thu\p01\kho_du_lieu\test_dau_gan_goc.py`, tệp mới, 3 bài, nhãn T1.16 như `test_mo_kho.py`; cả ba đỏ trước khi sửa). Ngữ cảnh do Sổ người THẬT của ba gốc trong `tmp_path` dựng, bằng hàm giúp có sẵn `dung_so` của `kiem_thu\p01\nguoi\conftest.py`; không viết lối đóng dấu mới. Ba ngữ cảnh lạ: Chủ kho thử từ Telegram, Chủ kho thử tại máy, Chủ gốc thật khác, cùng mã với Chủ gốc này.
+  - `test_M2_tao_chia_...`: chưa có kho khoá và đã có kho khoá đều bị từ chối đúng lời "gốc dữ liệu khác", mọi tệp của gốc và thư mục chìa y nguyên; `mo_kho_khoa` cũng thế; Chủ đúng gốc thì tạo được.
+  - `test_M2_kho_khoa_dang_mo_bi_thay_o_nguoi_...`: `KhoKhoa(bản replace)`, rồi `mo`, `soat`, `cat` trên kho bị gán đè đều bị từ chối, bảng `khoa` không đổi; ba kiểu bản giả: thay ô `nguoi`, thay cả ô `nguoi` lẫn ô `goc`, chép nguyên ô (hai kiểu sau thêm ở nhịp hai, đỏ trước khi có `la_kho_da_mo`).
+  - `test_M2_khoi_phuc_truoc_doi_...`: ba ngữ cảnh lạ bị từ chối, mọi tệp của gốc y nguyên từng byte; Chủ đúng gốc thì khôi phục được.
+- **Bài cũ.** Không bài nào của lát 1.6 đổi. Một tệp của lát 1.9, `kiem_thu\p01\nguoi\test_lot_moi_luot_hai.py` (điều phối mở đường ở mục 7 phiếu 1.6, commit `40c4c59`), chỉ gỡ tên: `CHUA_SO_GOC` còn `{"mo.can_nguoi"}`; bảng gọi trần của bài quét M2 còn `{"loi/kho/rac.py::can_nguoi": 4}`. Lời ghi chú ngay trên `CHUA_SO_GOC` còn viết "ba chỗ": em không sửa vì chỉ được gỡ tên.
+- **Còn hở.** Không còn chỗ nào của `kho_khoa.py`, `doi_khuon.py` em biết. `KhoKhoa.nd` vẫn công khai (NÊN SỬA 5), `rac.py` còn bốn chỗ gọi trần: phiên sau.

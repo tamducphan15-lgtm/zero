@@ -27,7 +27,7 @@ from loi.hop_dong.chung import TuChoi, kiem
 from loi.hop_dong.m6_cong_cu import Khoa
 from loi.kho import chia
 from loi.kho.loi import KhongCoKho, KhongGiaiDuoc, KhongMaHoaDuoc, LoiKho, ThieuChia
-from loi.kho.mo import Kho, can_nguoi, mo_kho
+from loi.kho.mo import Kho, can_nguoi, la_kho_da_mo, mo_kho
 from loi.kho.noi import NoiDuLieu
 from loi.kho.quyen_tep import can_sach
 
@@ -49,19 +49,29 @@ def _gan_voi(ma, ket_noi, bo_nao, chu_tai_khoan) -> bytes:
     return json.dumps([ma, ket_noi, bo_nao, chu_tai_khoan], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
+def _nguoi_cua_kho(kho):
+    """Người đang dùng của một kho khoá, sau ba phép xét theo thứ tự: đúng loại kho; dấu niêm của ngữ cảnh, đóng ở
+    đúng gốc ghi trên kho (điểm M2 của lượt kiểm an toàn thứ hai); rồi `kho` phải là đúng đối tượng mà một lối mở
+    của `mo.py` đã trả, vì ô `nguoi`, ô `goc` của một bản chép hay bản `dataclasses.replace` không được tin."""
+    if type(kho) is not Kho or kho.loai != "khoa":
+        raise TuChoi("kho khoá: chỉ dựng trên kho khoá do `mo.py` mở")
+    nguoi = can_nguoi(kho.nguoi, kho.goc)  # kho để trống ô người (lối riêng của Sổ người) cũng bị từ chối
+    if not la_kho_da_mo(kho):
+        raise TuChoi("kho khoá: chỉ dựng trên kho khoá do `mo.py` mở, đúng đối tượng lối mở đã trả")
+    return nguoi
+
+
 class KhoKhoa:
     """Kho khoá đang mở, của đúng một người đang dùng."""
 
     def __init__(self, kho: Kho, noi):
-        if type(kho) is not Kho or kho.loai != "khoa":
-            raise TuChoi("kho khoá: chỉ dựng trên kho khoá do `mo.py` mở")
-        if can_nguoi(kho.nguoi).cap == "khach":  # kho để trống ô người (lối riêng của Sổ người) cũng bị từ chối
+        if _nguoi_cua_kho(kho).cap == "khach":
             raise TuChoi("kho khoá: cấp khach không mở kho khoá, không mở và không cất khoá nào")
         self._kho, self._noi = kho, noi
 
     def _nguoi(self):
-        """Người đang dùng, xét lại ở mỗi lần gọi: không phải khách."""
-        nguoi = can_nguoi(self._kho.nguoi)
+        """Người đang dùng, xét lại ở mỗi lần gọi: không phải khách, dấu niêm đóng ở đúng gốc chứa kho này."""
+        nguoi = _nguoi_cua_kho(self._kho)
         if nguoi.cap == "khach":
             raise TuChoi("kho khoá: cấp khach không mở và không cất khoá nào")
         return nguoi
@@ -171,11 +181,17 @@ class KhoKhoa:
         return tuple(hong)
 
 
+def _goc_cua(noi) -> str | None:
+    """Đường thật của gốc dữ liệu, để phép kiểm dấu niêm so (điểm M2 của lượt kiểm an toàn thứ hai). Thứ không phải
+    `NoiDuLieu` thì trả trống: bên gọi từ chối nó ngay sau phép kiểm người, chưa đụng tệp nào."""
+    return noi.goc_that() if type(noi) is NoiDuLieu else None
+
+
 def mo_kho_khoa(noi, nguoi, *, tao: bool = False) -> KhoKhoa:
     """Mở kho khoá. Như mọi kho: bắt buộc người đang dùng, xét quyền tệp mỗi lần mở, chưa có thì không tự tạo.
     Cấp khach không mở kho khoá: từ chối trước khi đụng tới tệp nào.
     Nơi dữ liệu không có thư mục chìa, hay thư mục chìa nằm trong gốc dữ liệu, thì kho khoá không mở (`mo_kho` xét)."""
-    if can_nguoi(nguoi).cap == "khach":
+    if can_nguoi(nguoi, _goc_cua(noi)).cap == "khach":
         raise TuChoi("kho khoá: cấp khach không mở kho khoá, không mở và không cất khoá nào")
     kho = mo_kho(noi, nguoi, "khoa", "khoa", tao=tao)
     try:
@@ -188,7 +204,7 @@ def mo_kho_khoa(noi, nguoi, *, tao: bool = False) -> KhoKhoa:
 def tao_chia(noi, nguoi) -> None:
     """Tạo chìa lần đầu. Chỉ người có cấp chu; chìa đã có thì không ghi đè; kho đã có khoá mà mất chìa thì cũng
     không lặng lẽ làm chìa mới (các khoá cũ sẽ không bao giờ giải được nữa: việc đó phải do anh quyết)."""
-    if can_nguoi(nguoi).cap != "chu":
+    if can_nguoi(nguoi, _goc_cua(noi)).cap != "chu":  # so gốc TRƯỚC khi nhìn tệp nào (điểm M2)
         raise TuChoi("tạo chìa: chỉ người có cấp chu")
     if type(noi) is not NoiDuLieu:
         raise TuChoi("tạo chìa: nơi dữ liệu không đúng")
