@@ -75,6 +75,7 @@ Không có mã: đây là nền cho các lát sau, hoặc thứ Javis cũ chưa 
 **Được đụng**
 - `loi\kho\rac.py`
 - `kiem_thu\p01\rac\`
+- Riêng phiên ngắn sau lượt kiểm an toàn thứ hai (thùng rác so gốc khi kiểm dấu, `don_rac` chỉ nhận Sổ vết thật), thêm một tệp bài của lát 1.9, chỉ để gỡ tên khỏi danh sách chưa so gốc: `kiem_thu\p01\nguoi\test_lot_moi_luot_hai.py`
 - Riêng phiên nối 1.7c (bản sửa thiết kế số 5), thêm đúng hai tệp, sửa vừa đủ: `loi\kho\mo.py`, `kiem_thu\p01\kho_du_lieu\test_mo_kho.py`
 
 **Phiên nối 1.7c, tên từng tệp trong phạm vi cũ** (bản sửa thiết kế số 5)
