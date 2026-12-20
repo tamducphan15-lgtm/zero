@@ -279,6 +279,22 @@ class SoNguoiThat:
                       f"{viec}: Zero chưa mở cho người {ng.ma}", luc)
             raise ChuaMoNgan(f"{viec}: Zero chưa mở cho người này")
 
+    def _tra_lai(self, nguoi, viec: str, luc) -> Nguoi:
+        """Tra lại sổ cho một ngữ cảnh do bên gọi đưa, không tin ô `cap` của nó (quyền xem dùng; điểm L2 của báo
+        cáo kiểm an toàn). Người phải còn trong sổ và đang dùng; qua cùng cổng một ngăn như `theo_bo_nao`; và cấp
+        ghi trong ngữ cảnh phải đúng là cấp sổ ĐANG ghi cho người đó ở bộ não đó (`la_chu` thật, hoặc dòng `vai`
+        của đúng bộ não). Ngữ cảnh tự khai, hay lấy từ trước khi bị hạ cấp, bỏ vai, khoá, đều bị từ chối: phải
+        nhận diện lại. Trả dòng người của sổ."""
+        if type(nguoi) is not NguCanhNguoi or type(luc) is not int:
+            raise TuChoi(f"{viec}: phải đưa ra NguCanhNguoi của người đang dùng và giờ")
+        ng = self._nguoi(kiem(nguoi).nguoi)
+        if ng is None or ng.trang_thai != "dang_dung":
+            raise TuChoi(f"{viec}: không có người này trong sổ, hoặc đã bị khoá")
+        self._con_mo(ng, nguoi, viec, luc)
+        if self._cap_theo_bo_nao(ng).get(nguoi.bo_nao) != nguoi.cap:
+            raise TuChoi(f"{viec}: cấp hay bộ não trong ngữ cảnh không khớp sổ, phải nhận diện lại")
+        return ng
+
     def _doi_quyen(self, nguoi_bam: NguCanhNguoi, chu: str, luc: int, loai: str = "doi_quyen") -> None:
         self._vet(loai, Ai(loai="nguoi", ma=nguoi_bam.nguoi), nguoi_bam.cua, chu, luc)
 

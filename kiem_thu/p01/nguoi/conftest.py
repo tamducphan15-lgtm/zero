@@ -131,11 +131,31 @@ def dung_so(cha: Path, thu: bool, da_mo: list, ky=None, **kw):
     so = mo_so_nguoi(noi, sinh, KHOA_BAM, **kw, **co_ky)
     da_mo.append(so.kho)
     khong_cho_dia(so)
-    s = SimpleNamespace(so=so, noi=noi, goc=goc, sinh=sinh, chu=chu, bo_nao=bo_nao)
+    s = SimpleNamespace(so=so, noi=noi, goc=goc, sinh=sinh, chu=chu, bo_nao=bo_nao, da_mo=da_mo)
     so._them_phien(chu, "chu-web", "máy nhà", T0)
     so._da_thay(chu, T0)
     s.anh = so.nhan_dien("web", tai_may("chu-web"), T0)
     return s
+
+
+def vet_theo_bo_nao(s):
+    """Hàm trả Sổ vết THẬT của từng bộ não của `s`, thứ `QuyenXem` nhận để ghi dòng xem (phiên nối 1.9c). Sổ của bộ
+    não mở bằng ngữ cảnh của Chủ, mỗi bộ não một lần; `ham.da_co` là các sổ đã mở, theo mã bộ não."""
+    from loi.kho import mo
+    from loi.vet.so import SoVetThat
+
+    da_co = {}
+
+    def ham(bo_nao):
+        if bo_nao not in da_co:
+            kho = mo.mo_so_bo_nao(s.noi, s.anh, bo_nao, tao=not s.noi.so_bo_nao(bo_nao).exists())
+            s.da_mo.append(kho)
+            kho.nd.execute("PRAGMA synchronous=OFF")  # như `khong_cho_dia`: chỉ để bài chạy nhanh
+            da_co[bo_nao] = SoVetThat(kho, s.sinh)
+        return da_co[bo_nao]
+
+    ham.da_co = da_co
+    return ham
 
 
 @pytest.fixture

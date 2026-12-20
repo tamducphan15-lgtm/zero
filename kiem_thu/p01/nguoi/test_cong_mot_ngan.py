@@ -433,7 +433,7 @@ def test_L1_tu_so_nguoi_khong_lay_ra_duoc_ngu_canh_nao_de_mo_so_mo_xem_don_rac(t
     for viec in (lambda: mo.mo_so_bo_nao(noi, lot, hai),
                  lambda: mo.mo_so_bo_nao(noi, lot, la, tao=True),
                  lambda: mo.mo_he_thong(noi, lot),
-                 lambda: QuyenXem(so.kho, so.so_vet).mo_xem(
+                 lambda: QuyenXem(so, lambda bo_nao: so.so_vet).mo_xem(
                      lot, ThuXem(loai="chat", bo_nao=hai, cua_ai=ql), T0),
                  lambda: rac.don_rac(noi, lot, so.so_vet, T0),
                  lambda: rac.don_rac(noi, lot, so.so_vet, T0, so="he_thong")):
