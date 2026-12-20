@@ -73,7 +73,7 @@ C9.6	Nới quyền theo số đo và người bấm: 50 đơn, 50 lịch, năm l
 C10.1	Ghi ngữ cảnh, model, lệnh, quyền, người bấm, người kiểm; ngữ cảnh ghi đúng là ngữ cảnh model nhận	1.4, 1.8, 3.4, 5.10	T1.22, T1.6, T5.5, T1.24, T3.32
 C10.2	Chạy lại được một việc cũ với bản Zero mới, kết quả công cụ lấy từ vết	1.5, 4.8	T4.23
 C10.3	Đếm đủ bốn nhóm: kết quả, an toàn, vận hành, chi phí; có người soát mẫu mỗi tuần	3.10, 8.7, 11.14, 13.7, 13.8	T13.3, B22, T13.13, T13.17, T8.21
-C10.4	Vết che khoá, theo cấp, giữ 12 tháng, riêng tiền, quyền 5 năm (146)	1.8, 1.9	T1.3, T1.7
+C10.4	Vết che khoá, theo cấp, giữ 12 tháng, riêng tiền, quyền 5 năm (146)	1.8, 1.9	T1.3, T1.7, T1.32
 C10.5	Hỏng thì chỉ ra bước nào, phần nào	3.3, 5.10	T3.11
 C11.1	Bộ bài của lõi viết ở Bước 0, trước code, bởi phiên khác người viết code; bộ bài của từng phần viết trước phần đó	1.1, 1.12, 5.1, 6.1, 8.1, 9.1, 10.1, 11.1, 12.1, 12.2, 13.1	T1.19, T1.35
 C11.2	Chạy mỗi ca nhiều lần, tính cả năm lần đều đạt	4.8	T4.14

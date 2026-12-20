@@ -7,6 +7,8 @@ updated: 2026-12-14
 
 Phần 1, lát 8 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 60% mức đầy thì ghi mục 11 rồi dừng. Phần trích ở mục 4 và 5 do script chép từ bản gốc, không sửa. Đọc theo thứ tự: phiếu này, rồi `goc\goc-ky-thuat.md` (viết bằng gì, thư mục, lệnh, tên, lược đồ dữ liệu). Không tự chọn khác hai chỗ đó.
 
+**Đổi ngày 19/12/2026** (bản sửa thiết kế số 5; câu 236, 239, 241, 242, 243, 245): trích thêm sáu câu đó; bước 4 đọc theo câu 236; bước 5 đọc theo câu 241, 242, 243, 245 và các đoạn "Rút gọn", "Dòng giữ 5 năm" của M8 ở trang Nền kỹ thuật; thêm bước 6, 7, 8 cho ba phiên nối 1.8c, 1.8d, 1.8e; mục 7 kê tên tệp; năm tệp ngoài lát của phiên 1.8d do điều phối thêm vào mục 7 ngay trước phiên đó.
+
 ## 1. Mục tiêu
 
 Câu 48: "tự giữ đúng việc dài nhiều ngày; xem được vì sao nó làm vậy (nguồn, bước, ai kiểm)". Lát này lo phần: sổ vết và che khoá.
@@ -24,6 +26,30 @@ Câu 48: "tự giữ đúng việc dài nhiều ngày; xem được vì sao nó 
 3. Vân tay của dòng tính trên vân tay của nội dung, không trên nội dung, để xoá chữ theo yêu cầu mà chuỗi vẫn kiểm được.
 4. Hàm che dùng chung cho vết, nhật ký, thẻ, tin báo, và cho chữ sắp gửi tới model. Hàm che lỗi thì che hết cả đoạn.
 5. Vết giữ 12 tháng rồi rút gọn; vết của tiền, quyền, thẻ giữ 5 năm. Viết hàm rút gọn, hẹn giờ là việc của Phần 13.
+6. Phiên nối 1.8c, ai và hạn (bản sửa thiết kế số 5, chi tiết ở `sua-thiet-ke-5-chi-tiet.md`; điểm L6 và NÊN SỬA 8 của báo cáo kiểm an toàn `kiem-an-toan-1-6-toi-1-9.md`; câu 239, 241, 242, 243, 245), chạy sau phiên nối 1.7c. Viết bài trước theo đúng ca người kiểm đã chạy, cho thấy đỏ, rồi làm đúng các việc sau:
+   - `rut_gon` đòi `NguCanhNguoi` cấp chu; hai hạn không nhận số thấp hơn 366 ngày và 1.827 ngày (câu 243); mỗi lần rút được ít nhất một dòng thì ghi một dòng vết loại xoa mang đúng người gọi, trong cùng giao dịch; chạy thử thì không ghi. Sau rút gọn dòng giữ đúng các ô câu 241 kê; bài rút gọn đã có (bài T1.32) mang thêm nhãn câu 241.
+   - Dòng giữ 5 năm theo câu 242: thêm loại dang_nhap, doi_cai_dat vào các loại đang có. Bài mang nhãn câu 242 (bài T1.32).
+   - `xoa_chu` theo câu 243: chỉ ngữ cảnh cấp chu gọi được; hàm tự dựng dòng vết loại xoa mang đúng người đang gọi, không nhận dòng bên gọi đưa; dòng giữ 5 năm chưa hết hạn thì từ chối. Bài mang nhãn câu 243 (bài T1.32).
+   - Ngoại lệ của câu 245: `xoa_chu` nhận một tham số lý do có giá trị đóng; với lý do `khach_xin_xoa` thì chữ của dòng bị bỏ ngay, kể cả dòng giữ 5 năm chưa hết hạn; dòng còn nguyên ai làm, làm gì, lúc nào, số tiền, vân tay, chuỗi vẫn kiểm được; dòng vết loại xoa của lần đó ghi lý do và mã khách. Vẫn chỉ ngữ cảnh cấp chu gọi được (việc hệ thống của lát 12.18, sau khi khách gõ đúng mã). Lý do ngoài danh sách bị từ chối. Lối này không được thành đường cho ngữ cảnh cấp chu bỏ chữ của bất kỳ dòng 5 năm nào: lời gọi phải mang mã khách, và Sổ vết chỉ nhận dòng mà ô `nguoi` là đúng khách đó, hoặc dòng nằm trong danh sách mã việc bên gọi đưa kèm; dòng khác bị từ chối; dòng vết loại xoa ghi số dòng đã bỏ chữ. Bài mang nhãn câu 245 (bài T1.32), có ca: lý do `khach_xin_xoa` mà dòng không phải của khách đó và không nằm trong danh sách thì từ chối.
+   - `vi_sao` theo câu 239, phần làm được khi chưa có Sổ việc: chỉ người có cấp chu đọc được; Quản lý, Thành viên, Chỉ hỏi, khách, người bộ não khác bị từ chối (Sổ vết chưa biết việc của ai, cho Quản lý đọc thì trái câu 247). Người giao, người nhận và Quản lý đọc được là việc của lát 3.1. Mỗi lần trả vết thì ghi một dòng vết loại xem trước: `SoVetThat` nhận thêm một hàm `gio` lúc dựng (được trống; trống thì `vi_sao` từ chối), vì hợp đồng `vi_sao` không có giờ và Sổ vết không đọc giờ máy; dòng xem để trống ô `viec`, mã việc nằm trong câu tả, để `vi_sao` không trả lại chính dòng xem và ca hợp đồng M8 về `vi_sao` vẫn xanh. Bài mang nhãn câu 239 (bài T1.6).
+   - Chưa bỏ hai thuộc tính `dong`, `tin_bao`: việc đó ở phiên 1.8d, vì bài của lát 1.9 đang đọc chúng.
+   - Không đổi vân tay của dòng vết, không đổi hợp đồng M8.
+   - Lệnh: `uv run dung\kiem.py lat 1.8`, rồi `ghi`; cả hai phải xanh. Bàn giao: `ban-giao-1-8c.md`, kê từng bài cũ đã đổi và vì sao. Tới khoảng 45 lần gọi công cụ mà chưa xong thì dừng ở chỗ sạch, ghi bàn giao.
+7. Phiên nối 1.8d, bảng và mốc (bản sửa thiết kế số 5; điểm L6 của báo cáo kiểm an toàn), chạy sau 1.8c. Viết bài trước theo đúng ca người kiểm đã chạy, cho thấy đỏ, rồi làm đúng các việc sau:
+   - Bỏ phần tự tạo ba bảng `vet`, `vet_moc`, `tin_bao` trong `loi\vet\so.py`. Một bài mới giữ rằng `loi\vet\` không còn lệnh tạo bảng.
+   - Năm tệp ngoài lát của phiên này (hai tệp đổi khuôn 0003, ba tệp bài của lát 1.9) chưa nằm trong khối Được đụng của mục 7: điều phối thêm khối đó vào phiếu ngay trước khi mở phiên. Chưa thấy khối đó thì dừng, không tự làm.
+   - Bước đổi khuôn 0003 cho kho he_thong và bo_nao (`loi\kho\doi\he_thong\0003_moc_dau.sql`, `loi\kho\doi\bo_nao\0003_moc_dau.sql`): ghi sẵn dòng mốc của sổ chưa có dòng nào. Từ đó mất dòng mốc là sổ hỏng: xoá hết dòng vết và xoá luôn dòng mốc thì `kiem_so` không lành và `ghi` từ chối.
+   - Mốc cuối giữ thêm `so_da_xoa`: `xoa_chu` và `rut_gon` tăng số này trong cùng giao dịch; `kiem_so` so nó với số dòng đang có `da_xoa` đúng, lệch là sổ hỏng; có hàm ký thì chữ ký phủ cả số này.
+   - Sổ mà dòng mốc đã mang chữ ký thì `SoVetThat` từ chối mở khi không đưa hàm ký. Dòng mốc số 0 của bước 0003 không ký; từ lần ghi đầu có hàm ký thì mốc luôn ký.
+   - `ghi` che cả ô `ban_model` trước khi ghi. Sau khi bỏ chữ, gọi hàm dồn tệp WAL của `loi\kho\mo.py` thay cho lệnh dồn tự viết.
+   - Bỏ hai thuộc tính đọc cả sổ không xét người (`dong`, `tin_bao`) của `SoVetThat`. Người kiểm đã chạy: bỏ là 15 bài của lát 1.9 đỏ, và thế giới giả cũng đọc hai thuộc tính này. Vì vậy phiên này được đụng đúng ba tệp bài của lát 1.9 (`kiem_thu\p01\nguoi\conftest.py`, `test_xem.py`, `test_cong_mot_ngan.py`), chỉ để đổi cách đọc dòng vết sang đọc bảng qua kết nối của kho, không đổi điều bài đòi; `kiem_thu\p01\vet\conftest.py` cấp lại `dong`, `tin_bao` cho thế giới giả bằng một lớp bọc của bài; `test_che_khoa.py` đổi theo. Kê từng bài đã đổi vào bàn giao.
+   - Lệnh: `uv run dung\kiem.py lat 1.8`, rồi `ghi`; cả hai phải xanh. Bàn giao: `ban-giao-1-8d.md`, kê từng bài cũ đã đổi và vì sao. Tới khoảng 45 lần gọi công cụ mà chưa xong thì dừng ở chỗ sạch, ghi bàn giao.
+8. Phiên nối 1.8e, hàm che (bản sửa thiết kế số 5; điểm L7 của báo cáo kiểm an toàn), chạy sau 1.8d. Viết bài trước bằng đúng các chuỗi người kiểm đã chạy, cho thấy đỏ, rồi sửa `loi\vet\che.py`:
+   - Ô mang tên khoá (password, pwd, mat_khau, api_key và các tên đã có) che tới hết dòng; khối khoá riêng dạng PEM; token Google bắt đầu bằng ya29; số thẻ viết có dấu chấm hay nhiều dấu trắng; số điện thoại viết có dấu cách, dấu chấm, bắt đầu bằng +84, và số bàn; số chứng minh 9 số chỉ khi đứng sau chữ báo trước.
+   - Đích luu: số điện thoại che trắng, không để lại số nào (câu 236). Đích gui_model không đổi luật: số điện thoại vẫn tới model, kể cả các cách viết mới bắt được.
+   - Mã đơn, mã vận đơn, số tiền dài toàn số không kèm chữ báo trước vẫn không bị đụng: giữ các bài đã có.
+   - Bàn giao kê mẫu nào còn sót.
+   - Lệnh: `uv run dung\kiem.py lat 1.8`, rồi `ghi`; cả hai phải xanh. Bàn giao: `ban-giao-1-8e.md`, kê từng bài cũ đã đổi và vì sao. Tới khoảng 45 lần gọi công cụ mà chưa xong thì dừng ở chỗ sạch, ghi bàn giao.
 
 ## 4. Câu trả lời của anh áp dụng
 
@@ -31,7 +57,19 @@ Câu 48: "tự giữ đúng việc dài nhiều ngày; xem được vì sao nó 
 
 > 48. **Javis cũ thiếu gì mà Zero phải có** (14/12): tự giữ đúng việc dài nhiều ngày; xem được vì sao nó làm vậy (nguồn, bước, ai kiểm); nối tiếp được giữa web, điện thoại và Claude Code; và anh viết thêm: "Tuân thủ nguyên lý Agent Harness 1.0".
 
-> 146. Sổ vết giữ 12 tháng, tiền và quyền 5 năm.
+> 146. [Đã sửa hoặc làm rõ ở câu 242] Sổ vết giữ 12 tháng, tiền và quyền 5 năm.
+
+> 236. Che số trước khi gửi chữ tới model (19/12/2026): che số thẻ, số tài khoản ngân hàng, số căn cước; số điện thoại thì model thấy, vì cần để tìm khách, đặt lịch, nhắn tin. Sổ vết và nhật ký vẫn che hết.
+
+> 239. Ai đọc được "vì sao" của một việc: như xem chat. Người giao và người nhận việc đó, Quản lý của bộ não, và Chủ; mỗi lần xem có ghi vết. Thành viên khác và người Chỉ hỏi không đọc được vết việc của người khác.
+
+> 241. Sau 12 tháng một dòng vết thường: bỏ hết chữ, giữ ai, làm gì, lúc nào và các ô máy đọc không chứa chữ của người (quyết định của Cửa quyền, ý định, số tiền, mã thẻ, mã phiếu kiểm, số bản model). Không đổi cách tính vân tay.
+
+> 242. Dòng vết giữ đủ 5 năm (làm rõ câu 146): dòng có tiền, đổi quyền, mọi thẻ hỏi và ai bấm, dừng khẩn, cho mượn gói, bị từ chối vào, mọi lần Cửa quyền hỏi hay từ chối, và thêm mọi lần đăng nhập, mọi lần đổi cài đặt.
+
+> 243. [Đã sửa hoặc làm rõ ở câu 245] Xoá chữ trong vết: chỉ Chủ xoá được. Người có dữ liệu cá nhân xin xoá phần của mình bằng một thẻ gửi Chủ. Dòng giữ 5 năm không xoá chữ trước hạn. Hạn rút gọn không đặt thấp hơn 12 tháng và 5 năm.
+
+> 245. Khách xin xoá dữ liệu với dòng vết giữ 5 năm (làm rõ câu 243): khách xin xoá là ngoại lệ. Tên, số điện thoại và chữ của khách trong dòng vết bị bỏ ngay; dòng vẫn còn ai làm, làm gì, lúc nào, số tiền, và chuỗi chống sửa lén vẫn kiểm được.
 
 ## 5. Đoạn Nguyên lý áp dụng
 
@@ -74,6 +112,12 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 - `loi\vet\`
 - `kiem_thu\p01\vet\`
 
+**Ba phiên nối, tên từng tệp trong phạm vi cũ** (bản sửa thiết kế số 5)
+- 1.8c sửa: `loi\vet\so.py`; bài `kiem_thu\p01\vet\test_so_vet_that.py`, `test_rut_gon_vet.py`, `conftest.py`
+- 1.8d sửa: `loi\vet\so.py`; bài `kiem_thu\p01\vet\test_so_vet_that.py`, `test_rut_gon_vet.py`, `test_che_khoa.py`, `conftest.py`
+- 1.8e sửa: `loi\vet\che.py`; bài `kiem_thu\p01\vet\test_che_khoa.py`
+- Chỉ đọc thêm: `loi\kho\mo.py`, `loi\kho\doi\he_thong\0002_bang_loi.sql`, `loi\kho\doi\bo_nao\0002_bang_loi.sql`, `kiem_thu\p01\nguoi\`, `kiem_thu\p01\rac\`, `kiem_thu\p01\kho_du_lieu\`
+
 **Được đọc**
 - `loi\hop_dong\`
 - `goc\ra-code\6-nguoi-dung-an-toan.md`, hàng 30.22 và 33.57
@@ -99,6 +143,7 @@ Lệnh: `uv run dung\kiem.py lat 1.8`. Viết bài trước, cho thấy nó đ�
 ## 9. Không làm trong lát này
 
 - Chưa làm màn hình Vì sao (Phần 5), chưa báo tin (Phần 7).
+- Ba phiên nối 1.8c, 1.8d, 1.8e (bản sửa thiết kế số 5) không làm: ký mốc cuối bằng khoá của lõi (lát 1.10 nối dây, sau phiên 1.6e) và mốc neo ngoài tệp sổ chống phát lại; đổi cách tính vân tay của dòng; cho người giao và người nhận việc, Quản lý đọc vết (lát 3.1) và màn Vì sao (lát 5.10); thẻ xin xoá dữ liệu cá nhân gửi Chủ (lát 2.6); chỗ gọi lối khách xin xoá (lát 12.18); dây nối che trước khi gửi model (lát 4.2).
 - Không mang lớp ký sổ của `harness_seal.py`.
 - Không đụng `goc\`, `bo_bai\`, `D:\Javis`, bộ não thật, khoá thật.
 

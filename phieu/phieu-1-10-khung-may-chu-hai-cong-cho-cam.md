@@ -11,6 +11,8 @@ Phần 1, lát 10 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 6
 
 **Đổi ngày 15/12/2026, 12:30** (câu 219 tới 221): trích thêm câu 219, 220, 221 (sửa câu 193, 198); một tài khoản Windows: chìa có kiểm quyền tệp, tiến trình con của Zero không bao giờ là tại máy, bài T1.25 viết lại.
 
+**Đổi ngày 19/12/2026** (bản sửa thiết kế số 5, `sua-thiet-ke-5-chi-tiet.md`): thêm bước 9, là những việc bốn lát 1.6 tới 1.9 và báo cáo kiểm an toàn `kiem-an-toan-1-6-toi-1-9.md` để lại cho lát này; mục 7 thêm ba thư mục được đọc. Lát này chỉ mở sau khi mười hai phiên nối của bản sửa 5 đã xanh, trong đó có phiên giữ chìa 1.6e (câu 240) và phiên dấu niêm 1.9e, và lượt kiểm an toàn lại đã qua.
+
 ## 1. Mục tiêu
 
 Câu 61: "Anh và Quản lý bắt buộc xác thực hai lớp. Lệnh máy chỉ mở khi vào từ chính máy anh". Lát này lo phần: khung máy chủ, hai cổng, chỗ cắm.
@@ -32,6 +34,15 @@ Câu 61: "Anh và Quản lý bắt buộc xác thực hai lớp. Lệnh máy ch�
 6. Khoá cho AI ngoài: gắn người, bộ não, hạn; phạm vi lạ thì từ chối.
 7. Bài quét: lấy danh sách đường từ ứng dụng, đổi tên bộ não ở địa chỉ, thân, tiêu đề; phải nhận từ chối ở mọi đường.
 8. Một tài khoản (câu 219): tệp chìa chỉ cho tài khoản chạy lõi, SYSTEM và nhóm quản trị; quyền tệp có thêm ai thì lõi không khởi động. Với mỗi kết nối vào 7801, tra tiến trình sở hữu và cây cha con (35.60): tiến trình nằm dưới lõi (lệnh máy, chương trình model, trình duyệt của Zero) không bao giờ đổi được mã lấy dấu tại máy; tra không được thì coi là từ ngoài. Ngăn ở Phần 14 dùng đúng hàm này, không sửa (T14.7).
+9. Việc nhận từ bốn lát 1.6 tới 1.9 (bản sửa thiết kế số 5). Lát này gọi hàm công khai của `loi\kho\`, `loi\vet\`, `loi\nguoi\`, không sửa ba thư mục đó:
+   - Lúc khởi động: lấy ba khoá con của khoá của lõi bằng lối riêng của `loi\kho\khoa_loi.py` (không dựng ngữ cảnh người nào để lấy): khoá con băm định danh và hàm ký đưa cho `mo_so_nguoi`, hàm ký mốc đưa cho mọi Sổ vết. Bước cài đặt tại máy là chỗ duy nhất sinh bí mật gốc và ghi cấu hình lần đầu. Bài: máy chủ thật không mở Sổ vết nào không có hàm ký; không có chìa thì máy chủ không khởi động, báo anh.
+   - Lối mở Zero tại máy gọi `dung_chu_dau_tien` khi sổ chưa có ai, rồi mở phiên bằng `mo_phien`. Cửa nào cũng xử đủ `ChuaMo`, `CanChonBoNao`, `ChuaThayBaoXem`, `KhongBietLaAi`: gặp `ChuaThayBaoXem` thì hiện đúng hằng `DONG_BAO_XEM` rồi gọi `da_thay_bao_xem`, kể cả với anh; với người ngoài thì trả cùng một câu cho `KhongBietLaAi` và `ChuaMo`, không lộ ai có trong sổ.
+   - Bước cài đặt tạo gốc dữ liệu và thư mục chìa với quyền hẹp ở `dung\chay.py`: chỉ chạy khi anh gọi, chỉ tạo thư mục chưa có, không đổi quyền của thư mục đã có; thư mục chìa nằm ngoài gốc dữ liệu, ngoài kho code, ngoài OneDrive. Cờ `--thu` chỉ đưa đúng một đường `D:\ZeroDuLieu-thu\`, viết sẵn trong `dung\chay.py`, không đọc từ cấu hình hay biến môi trường; kho thử hay không do hàm `la_kho_thu` của `loi\kho\` quyết (câu 237).
+   - Gắn `LocNhatKy` của `loi\vet\che.py` vào nhật ký và log truy cập của máy chủ (mã 30.22).
+   - Lúc khởi động gọi `kiem_so` của Sổ vết kho hệ thống và hàm soát của `loi\kho\khoa_loi.py`, báo to; sổ vết hỏng thì máy chủ không nhận lệnh ra ngoài.
+   - Bài mới của lát: máy chủ thật không nhập `loi\hop_dong\gia`; chỉ có đúng một nguồn `ngan_da_xong`; ngoài `loi\nguoi\so.py` và chính tệp định nghĩa, không tệp sản phẩm nào gọi hàm đóng dấu; chỉ `loi\nguoi\so.py` gọi `mo_he_thong_cho_so_nguoi`, chỉ lối khởi động gọi lối riêng của `khoa_loi.py`, quét mọi thư mục sản phẩm như bài quét của lát 1.7; mọi hàm công khai mới nhận `NguCanhNguoi` kiểm dấu trước khi làm gì; cửa vào gọi `nhan_dien` ở mỗi lượt và không giữ ngữ cảnh qua lượt; mọi đường đọc nội dung gọi `mo_xem` trước.
+   - Bắt buộc, không phải đề nghị: giới hạn nhịp dòng vết của người lạ. Mỗi định danh lạ ở mỗi cửa nhiều nhất N dòng vết mỗi giờ, phần còn lại chỉ đếm; có bài. Lý do: dòng từ chối vào là dòng giữ 5 năm (câu 242), cổng ngoài nhận kết nối là ai cũng làm đầy sổ được. Số N do lát đề nghị, điều phối duyệt.
+   - Đề nghị trong bàn giao, điều phối duyệt: bảng đủ cửa nào đi cổng nào.
 
 ## 4. Câu trả lời của anh áp dụng
 
@@ -59,9 +70,13 @@ Câu 61: "Anh và Quản lý bắt buộc xác thực hai lớp. Lệnh máy ch�
 
 > 219. Lời anh: "Chia ngăn window này chưa cần thiết giai đoạn này, đây là tính năng nâng cao, để cuối cùng làm." Phiếu 0.2 và mọi phần dựng ngăn Windows dời về cuối, trước khi mở Zero cho bất kỳ ai ngoài anh. Phần 1 bắt đầu ngay. (Sửa thứ tự Bước 0 trong kế hoạch.)
 
-> 220. Trong lúc chưa có ngăn: chỉ mình anh dùng Zero; lệnh máy chỉ chạy trong thư mục việc, lệnh nào ra ngoài thư mục việc thì có thẻ; MCP tự viết chưa bật; khi anh vắng không chạy lệnh máy; chị Nhi, anh Cường, nhân viên, khách chưa dùng tới khi ngăn xong. (Tạm thời chặt hơn câu 91, 193, 198.)
+> 220. [Đã sửa hoặc làm rõ ở câu 246, 249] Trong lúc chưa có ngăn: chỉ mình anh dùng Zero; lệnh máy chỉ chạy trong thư mục việc, lệnh nào ra ngoài thư mục việc thì có thẻ; MCP tự viết chưa bật; khi anh vắng không chạy lệnh máy; chị Nhi, anh Cường, nhân viên, khách chưa dùng tới khi ngăn xong. (Tạm thời chặt hơn câu 91, 193, 198.)
 
 > 221. Trình duyệt khi anh vắng, lúc chưa có ngăn: vẫn chạy bằng hồ sơ trình duyệt riêng của Zero (không phải Chrome của anh), chỉ xem và tải, chỉ trang đã cho phép; nút gửi, mua, nộp vẫn có thẻ. (Làm rõ câu 198 cho giai đoạn này.)
+
+> 246. [Đã sửa hoặc làm rõ ở câu 249] Bản thử (kho thử) và các cửa vào (20/12/2026, đổi phần "người thử chỉ vào được qua cổng tại máy" của câu 220 cho riêng kho thử): bản thử mở mọi cửa, người thử vào được bản thử từ Telegram, Zalo, để đợt dùng thử trên dữ liệu thử trong kế hoạch chạy được. Kho thật không đổi: chưa có ngăn thì chỉ nhận Chủ.
+
+> 249. Làm rõ câu 246: trước khi có ngăn riêng (Phần 14), chỉ Chủ dùng bản thử từ Telegram, Zalo, bằng tài khoản thử. Người khác và khách lạ chưa vào được bản thử từ ngoài. Mời người, gắn lối vào trên bản thử vẫn theo luật chung.
 
 ## 5. Đoạn Nguyên lý áp dụng
 
@@ -122,6 +137,7 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 
 **Được đọc**
 - `loi\hop_dong\`
+- `loi\kho\`, `loi\vet\`, `loi\nguoi\` (đọc và gọi hàm công khai, bản sửa thiết kế số 5)
 - `goc\ra-code\6-nguoi-dung-an-toan.md`, hàng 30.14 và 30.24
 
 **Code cũ để tham khảo**

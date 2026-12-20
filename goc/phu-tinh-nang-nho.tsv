@@ -170,7 +170,7 @@ Mã	Tính năng nhỏ	Đi theo mã LỚN	Phần (1 tới 13, hoặc BỎ)	Lát v
 11.3	Thẻ (dự án) có màu	11.1	7	7.12	vào lát			đang chạy
 11.4	Ghi chú của việc: link, tệp, gõ nhanh kiểu Obsidian	11.1	7	7.12	vào lát			đang chạy
 11.15	Nút + Việc và hiển thị việc trong trang dữ liệu	13.32	10	10.11	vào lát			đang chạy
-12.2	Đổi bộ não thì khung chat đổi theo	12.27	1	1.9	vào lát			đang chạy
+12.2	Đổi bộ não thì khung chat đổi theo	12.27	5	5.3	vào lát			đang chạy
 12.3	Nhớ bộ não đang chọn và tự quay về mặc định	12.1	5	5.3	vào lát			đang chạy
 12.4	Số Node và Link của từng bộ não	12.1	5	5.3	vào lát			đang chạy
 12.5	Đếm số ghi chú mỗi bộ não	12.1	5	5.3	vào lát			đang chạy
@@ -184,7 +184,7 @@ Mã	Tính năng nhỏ	Đi theo mã LỚN	Phần (1 tới 13, hoặc BỎ)	Lát v
 12.22	Nút "Khởi tạo cấu trúc" trên biểu ngữ	12.21	10	10.2	vào lát			đang chạy
 12.23	Nút "Chuẩn hoá bộ não đang chọn"		13	13.10	vào lát		chuẩn hoá một lần lúc mang sang	đang chạy
 12.25	AGENTS.md luôn bằng CLAUDE.md	12.24	4	4.2	vào lát			đang chạy
-12.28	Dòng báo "cuộc chat này thuộc bộ não khác"	12.27	1	1.9	vào lát			đang chạy
+12.28	Dòng báo "cuộc chat này thuộc bộ não khác"	12.27	5	5.3	vào lát			đang chạy
 12.30	Ô tìm của thanh Vault (theo tên hoặc nội dung)	12.29	10	10.4	vào lát			đang chạy
 12.32	Dải số trợ lý, kỹ năng, quy trình của bộ não	29.38	5	5.16	vào lát			đang chạy
 13.5	Tải thư mục dạng .zip có đo trước	13.4	10	10.4	vào lát			đang chạy

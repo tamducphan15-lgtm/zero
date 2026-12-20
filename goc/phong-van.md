@@ -59,7 +59,7 @@ D. Xếp thứ tự làm: bản đầu gồm gì, sau gồm gì.
 35. **Nhóm 17, 18, 25 và Gate** (14/12, chọn cả 4): tìm web, đọc trang, YouTube, canh trang; kho kỹ năng và công cụ cài thêm; theo dõi chi phí, đặt ngân sách, tự phanh; AI bên ngoài nối vào Zero.
 36. **Nhóm 20 tới 23, kênh khách** (14/12, chọn cả 4): Zalo cá nhân (đã nêu rủi ro nick bị khoá), Zalo OA, Facebook Messenger kèm bình luận, khung chat trên website. Mức tiền đơn phải gọi người: ô cài đặt cho từng bot (đã nói với anh).
 37. **[Đã sửa hoặc làm rõ ở câu 85, 101] Cấp quyền, chi tiết** (14/12): Quản lý: mọi thứ trong bộ não của mình. Thành viên: hỏi, giao việc, tạo tệp, tạo lịch trong bộ não; gửi ra ngoài, xoá, tiền thì Quản lý duyệt; không thêm kết nối, không đổi quyền. Chỉ hỏi: chỉ đặt câu hỏi.
-38. **Riêng tư trong cùng bộ não** (14/12): chat của ai người đó thấy; Quản lý và anh xem lại được; nhân viên được báo trước điều đó.
+38. [Đã sửa hoặc làm rõ ở câu 247] **Riêng tư trong cùng bộ não** (14/12): chat của ai người đó thấy; Quản lý và anh xem lại được; nhân viên được báo trước điều đó.
 39. **[Đã sửa hoặc làm rõ ở câu 93] Nhóm 30, người khác vào bằng đường nào** (14/12): ai cũng có tài khoản web, mỗi người một đăng nhập, thấy đúng phần của mình. (Ngoài Telegram, Zalo.)
 40. **Nhóm 31 và 35, Zero chạy ở đâu** (14/12): máy của anh trước, thiết kế sẵn để chuyển lên máy chủ khi phần khách và nhân viên chạy thật, không phải làm lại.
 41. **Nhóm 29, bố cục web** (14/12): giữ bố cục Javis cũ, đủ các trang như hiện nay, chỉ sửa chỗ rối. (Trang Việc thì gộp theo câu 23.)
@@ -98,7 +98,7 @@ D. Xếp thứ tự làm: bản đầu gồm gì, sau gồm gì.
 69. **Áp dụng cải tiến ở bộ não người khác** (14/12): Quản lý bộ não đó. Đổi code hoặc luật an toàn của Zero thì chỉ anh.
 70. **Dự án và phòng Team** (14/12): mặc định riêng người tạo; mời ai thì người đó thấy chat và tài liệu trong đó.
 71. **Thiếu chuyên gia cho việc lớn** (14/12): hỏi trước khi tạo. Zero đề xuất chuyên gia cần thêm, anh bấm rồi mới làm.
-72. **Xoá chat, tệp, ghi chú** (14/12): vào thùng rác 30 ngày, ai xoá đồ của mình thì lấy lại được, Quản lý thấy thùng rác của bộ não.
+72. [Đã sửa hoặc làm rõ ở câu 234] **Xoá chat, tệp, ghi chú** (14/12): vào thùng rác 30 ngày, ai xoá đồ của mình thì lấy lại được, Quản lý thấy thùng rác của bộ não.
 73. **Wiki tự chắt lọc** (14/12, anh tự viết): "Đã tự chắt từ tài liệu thì dùng ngay, chỉ cần ghi rõ nguồn và đảm bảo tuân thủ Nguyên Lý Agent Harness 1.0 là được"
 74. **Link chia sẻ** (14/12): hạn 30 ngày, đổi được lúc tạo, có trang xem mọi link và thu hồi.
 75. [Đã sửa hoặc làm rõ ở câu 193, 198] **Ứng dụng trên máy** (14/12, chọn cả 4): Excel, Word, PowerPoint; phần mềm kế toán, thuế (chỉ nhập và xuất, không tự nộp hay thanh toán); Zalo trên máy; và khả năng chung, app mới thì xin phép anh từng cái.
@@ -194,7 +194,7 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 144. Quyền xem của anh, lời anh: "A là admin, đọc được hết, không cần báo trước cho ngừoi dùng vì a sẽ tự kiểm soát." và "Không cần báo gì cả, admin hệ thống có toàn quyền xem".
     - Điều phối đã nói thẳng với anh là không thiết kế phần xem lén, và sẽ làm thế này: anh xem được mọi thứ thuộc công việc trong Zero (chat, việc, tệp, bộ não, email và lịch công ty), không báo từng lần; màn vào lần đầu có một dòng cố định "Chủ hệ thống xem được nội dung trong Zero"; email và lịch cá nhân chỉ khi chính người đó bật cho phép. Căn cứ: Nguyên lý C4 mục Quyền riêng tư (xác định rõ ai xem được), câu 38. Việc của tôi và trí nhớ riêng giữ theo câu 52, 66.
 145. Công tắc ở nấc Tắt: bot trả lời khách, chat, nhắc lịch hẹn vẫn chạy.
-146. Sổ vết giữ 12 tháng, tiền và quyền 5 năm.
+146. [Đã sửa hoặc làm rõ ở câu 242] Sổ vết giữ 12 tháng, tiền và quyền 5 năm.
 147. Đơn thu tiền của khách: bấm nút, không gõ mã dù lớn. Gõ mã chỉ cho tiền chi ra, hoàn, giảm giá.
 148. Nấc Quan sát: việc do Thành viên giao thì Quản lý bấm cho chạy.
 149. [Đã sửa hoặc làm rõ ở câu 189] **Duyệt khuôn việc đổi tiền theo lịch** (14/12): so mức tối đa mỗi THÁNG với 5 triệu; từ 5 triệu thì gõ mã một lần lúc tạo. (Thiết kế đã làm đúng vậy.)
@@ -287,7 +287,7 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 
 ### Thứ tự Phần 1 và ngăn Windows (15/12/2026, 12:30)
 219. Lời anh: "Chia ngăn window này chưa cần thiết giai đoạn này, đây là tính năng nâng cao, để cuối cùng làm." Phiếu 0.2 và mọi phần dựng ngăn Windows dời về cuối, trước khi mở Zero cho bất kỳ ai ngoài anh. Phần 1 bắt đầu ngay. (Sửa thứ tự Bước 0 trong kế hoạch.)
-220. Trong lúc chưa có ngăn: chỉ mình anh dùng Zero; lệnh máy chỉ chạy trong thư mục việc, lệnh nào ra ngoài thư mục việc thì có thẻ; MCP tự viết chưa bật; khi anh vắng không chạy lệnh máy; chị Nhi, anh Cường, nhân viên, khách chưa dùng tới khi ngăn xong. (Tạm thời chặt hơn câu 91, 193, 198.)
+220. [Đã sửa hoặc làm rõ ở câu 246, 249] Trong lúc chưa có ngăn: chỉ mình anh dùng Zero; lệnh máy chỉ chạy trong thư mục việc, lệnh nào ra ngoài thư mục việc thì có thẻ; MCP tự viết chưa bật; khi anh vắng không chạy lệnh máy; chị Nhi, anh Cường, nhân viên, khách chưa dùng tới khi ngăn xong. (Tạm thời chặt hơn câu 91, 193, 198.)
 221. Trình duyệt khi anh vắng, lúc chưa có ngăn: vẫn chạy bằng hồ sơ trình duyệt riêng của Zero (không phải Chrome của anh), chỉ xem và tải, chỉ trang đã cho phép; nút gửi, mua, nộp vẫn có thẻ. (Làm rõ câu 198 cho giai đoạn này.)
 222. "Anh vắng" (luật tạm câu 220): màn hình khoá hoặc không có trang Zero nào mở tại máy; máy tự biết. Lệnh đang chạy dở thì chạy nốt trong giờ chờ của nó, không bắt đầu lệnh mới. Việc bằng công cụ tệp của Zero (Word, Excel, slide) không phải lệnh máy nên vẫn chạy; "trang đã cho phép" (câu 221) là trang ghi trong khuôn của việc hoặc anh nêu trong lệnh.
 223. Giữ cả bốn chỗ chặt thêm trong lúc chưa có ngăn: việc đã đọc chữ lạ thì mọi lệnh máy ra thẻ; lệnh và công cụ tệp không bao giờ đụng kho, khoá, chìa, thư mục đăng nhập của hãng; Codex, Grok, Gemini chưa khoá hết công cụ thì chưa dùng; gói có code chạy trên máy chưa vào Zero Library, tệp lạ không mở bằng LibreOffice. Câu 3, 4, 27 cũng tạm chặt theo câu 220.
@@ -307,6 +307,22 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 233. Thư nháp Gmail (15/12/2026 23:50; phiên 1.4b soát thấy xoá thư nháp là xoá hẳn, không qua thùng rác, và làm được bằng quyền sửa thư thường): Zero không bao giờ xoá thư nháp. Nháp thừa nằm lại, anh tự xoá trong Gmail.
 
 ### Trong lúc làm Phần 1 (19/12/2026)
-234. Thùng rác 30 ngày, ai lấy lại được một món (làm rõ câu 72): người đã xoá và người tạo ra món đó lấy lại được; Quản lý của bộ não và Chủ lấy lại được mọi món của bộ não.
-235. Phần giữ chìa của kho khoá trên Windows (lát 1.6): móc an toàn của anh chặn tệp nhắc tới cơ chế đó; để phần này lại làm sau, chạy tiếp các lát khác. Cho tới khi làm, kho khoá từ chối lưu trên Windows.
+234. [Đã sửa hoặc làm rõ ở câu 244] Thùng rác 30 ngày, ai lấy lại được một món (làm rõ câu 72): người đã xoá và người tạo ra món đó lấy lại được; Quản lý của bộ não và Chủ lấy lại được mọi món của bộ não.
+235. [Đã sửa hoặc làm rõ ở câu 240] Phần giữ chìa của kho khoá trên Windows (lát 1.6): móc an toàn của anh chặn tệp nhắc tới cơ chế đó; để phần này lại làm sau, chạy tiếp các lát khác. Cho tới khi làm, kho khoá từ chối lưu trên Windows.
 236. Che số trước khi gửi chữ tới model (19/12/2026): che số thẻ, số tài khoản ngân hàng, số căn cước; số điện thoại thì model thấy, vì cần để tìm khách, đặt lịch, nhắn tin. Sổ vết và nhật ký vẫn che hết.
+
+### Bản sửa thiết kế số 5, sau lượt kiểm an toàn lát 1.6 tới 1.9 (19/12/2026, 20:10 tới 22:20)
+237. [Đã sửa hoặc làm rõ ở câu 248] Kho thử nhận ra bằng gì: bằng dấu ghi trong kho lúc tạo và đúng đường dẫn của kho thử, lệch là không mở; kho nào đã từng có Chủ thật thì không bao giờ được coi là kho thử. Không nhận ra kho thử chỉ bằng tên thư mục.
+238. Gắn thêm lối vào cho chính Chủ (Telegram, Zalo, khoá cho AI ngoài): tại máy thì gắn luôn; từ ngoài thì ra thẻ, phải gõ mã mới gắn.
+239. Ai đọc được "vì sao" của một việc: như xem chat. Người giao và người nhận việc đó, Quản lý của bộ não, và Chủ; mỗi lần xem có ghi vết. Thành viên khác và người Chỉ hỏi không đọc được vết việc của người khác.
+240. Phần giữ chìa của kho khoá trên Windows (đổi câu 235): làm ngay trước lát 1.10. Chủ tự nới móc an toàn cho đúng hai tệp của Zero; chưa nới thì dừng ở trước lát 1.10.
+241. Sau 12 tháng một dòng vết thường: bỏ hết chữ, giữ ai, làm gì, lúc nào và các ô máy đọc không chứa chữ của người (quyết định của Cửa quyền, ý định, số tiền, mã thẻ, mã phiếu kiểm, số bản model). Không đổi cách tính vân tay.
+242. Dòng vết giữ đủ 5 năm (làm rõ câu 146): dòng có tiền, đổi quyền, mọi thẻ hỏi và ai bấm, dừng khẩn, cho mượn gói, bị từ chối vào, mọi lần Cửa quyền hỏi hay từ chối, và thêm mọi lần đăng nhập, mọi lần đổi cài đặt.
+243. [Đã sửa hoặc làm rõ ở câu 245] Xoá chữ trong vết: chỉ Chủ xoá được. Người có dữ liệu cá nhân xin xoá phần của mình bằng một thẻ gửi Chủ. Dòng giữ 5 năm không xoá chữ trước hạn. Hạn rút gọn không đặt thấp hơn 12 tháng và 5 năm.
+244. Lấy lại cả một bộ não đã xoá (làm rõ câu 234): chỉ Chủ. Quản lý vẫn lấy lại được chat, tệp, ghi chú trong bộ não mình.
+245. Khách xin xoá dữ liệu với dòng vết giữ 5 năm (làm rõ câu 243): khách xin xoá là ngoại lệ. Tên, số điện thoại và chữ của khách trong dòng vết bị bỏ ngay; dòng vẫn còn ai làm, làm gì, lúc nào, số tiền, và chuỗi chống sửa lén vẫn kiểm được.
+246. [Đã sửa hoặc làm rõ ở câu 249] Bản thử (kho thử) và các cửa vào (20/12/2026, đổi phần "người thử chỉ vào được qua cổng tại máy" của câu 220 cho riêng kho thử): bản thử mở mọi cửa, người thử vào được bản thử từ Telegram, Zalo, để đợt dùng thử trên dữ liệu thử trong kế hoạch chạy được. Kho thật không đổi: chưa có ngăn thì chỉ nhận Chủ.
+247. Quản lý với thứ của Chủ (làm rõ câu 38): Quản lý không xem được chat, việc, tệp của Chủ trong bộ não mình quản.
+248. Dữ liệu thật của Zero bị dời sang đường khác (đổi ổ, khôi phục sao lưu sang thư mục khác): kho mang dấu thật thì mở ở đường nào cũng được, không cần lệnh xác nhận. Kho thử thì vẫn theo câu 237.
+249. Làm rõ câu 246: trước khi có ngăn riêng (Phần 14), chỉ Chủ dùng bản thử từ Telegram, Zalo, bằng tài khoản thử. Người khác và khách lạ chưa vào được bản thử từ ngoài. Mời người, gắn lối vào trên bản thử vẫn theo luật chung.
+250. Duyệt bản sửa thiết kế số 5 (`sua-thiet-ke-5.md`, 20/12/2026): ghi câu 237 tới 249, cách đóng 7 nhóm đường vượt rào của lượt kiểm an toàn lát 1.6 tới 1.9, mười hai phiên sửa code trước lát 1.10; số điện thoại trong sổ vết che trắng; bộ não mặc định theo từng người; tạm chỉ Chủ đọc "vì sao" và chỉ gắn lối vào tại máy tới khi có sổ việc và thẻ gõ mã. Hai lượt kiểm độc lập (`kiem-sua-thiet-ke-5.md`, `kiem-sua-thiet-ke-5-luot-2.md`).

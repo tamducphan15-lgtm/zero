@@ -9,6 +9,8 @@ Phần 1, lát 6 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 60
 
 **Đổi ngày 15/12/2026, 12:30** (câu 219 tới 221): trích thêm câu 219; kho khoá theo đúng tài khoản chạy lõi, một bài mới T1.36.
 
+**Đổi ngày 19/12/2026** (bản sửa thiết kế số 5; câu 235, 237, 240, 248): trích thêm bốn câu đó; phần giữ chìa trên Windows của bước 6 dời sang phiên nối 1.6e, ngay trước lát 1.10 (câu 240); thêm bước 7 tới 10 cho bốn phiên nối 1.6b, 1.6c, 1.6d, 1.6e; mục 7 kê tên tệp của từng phiên; mục 9 thêm việc các phiên nối không làm.
+
 ## 1. Mục tiêu
 
 Câu 11: "tách hẳn, kín hoàn toàn". Lát này lo phần: kho dữ liệu, cấu hình, kho khoá.
@@ -28,6 +30,33 @@ Câu 11: "tách hẳn, kín hoàn toàn". Lát này lo phần: kho dữ liệu, 
 4. Kho khoá: thiếu thư viện hay thiếu chìa thì từ chối lưu. Javis cũ cất dạng chữ thường khi thiếu chìa, không mang phần đó.
 5. Đường dẫn dùng `pathlib`. Không viết cứng `D:\`.
 6. Một tài khoản (câu 219): chìa giữ bằng DPAPI của tài khoản chạy lõi, phạm vi người dùng hiện tại; trên Linux là tệp quyền 600. Mỗi lần mở kho, đọc quyền tệp của `khoa.sqlite`, tệp chìa, `khoa_tai_may` và thư mục dữ liệu: có ai ngoài tài khoản đó, SYSTEM và nhóm quản trị thì không mở, báo anh. Lúc này chỉ có một tài khoản; ngăn ở Phần 14 là tài khoản khác, không giải được chìa, nên không phải sửa gì ở đây.
+7. Phiên nối 1.6b, đổi khuôn và kho thử (bản sửa thiết kế số 5, chi tiết ở `sua-thiet-ke-5-chi-tiet.md`; điểm L3 của báo cáo kiểm an toàn `kiem-an-toan-1-6-toi-1-9.md`; câu 237). Không viết phần giữ chìa, không nhắc tên tắt của cơ chế đó trong tệp nào. Viết bài trước, cho thấy đỏ, rồi làm đúng các việc sau:
+   - Bước đổi khuôn 0002 cho bốn loại kho, đúng tên tệp ở mục 7 và đúng bảng ở mục 2 trang Nền kỹ thuật, đoạn "Bảng trong từng tệp kho, và tệp đổi khuôn". Cột của `rac`, của ba bảng Sổ vết và của các bảng Sổ người chép đúng khuôn đang nằm trong `loi\kho\rac.py`, `loi\vet\so.py`, `loi\nguoi\bang.py` (phiên chỉ đọc ba tệp này), kể cả chỉ mục và trigger cùng tên; thêm cột `vet_moc.so_da_xoa` (số nguyên, mặc định 0), hai cột `ve_kho.che_do`, `ve_kho.goc_luc_tao` và ba trigger giữ dòng `ve_kho`. Bước đổi khuôn viết lệnh tạo bảng trần; ba tệp code kia còn tự tạo bảng cho tới phiên nối của lát mình, và vì lệnh của chúng chỉ tạo khi chưa có nên tầng ghi vẫn xanh. Bước 0002 không ghi dòng nào vào `vet_moc`: dòng mốc đầu là bước 0003 của phiên nối 1.8d. Bài của lát không gắn cứng số khuôn mới nhất, đọc nó từ số tệp đổi khuôn, vì lát sau còn thêm bước.
+   - `NoiDuLieu`: gốc phải là đường thật (gỡ lối nối và đoạn hai chấm rồi so với đường bên gọi đưa, khác thì từ chối); thư mục gốc hay một thư mục trên đường tới tệp kho là lối nối, lối tắt thì kho không mở.
+   - Kho thật và kho thử theo câu 237: lúc tạo tệp kho ghi `che_do` (thu khi gốc mang đúng tên `ZeroDuLieu-thu`, còn lại là that) và `goc_luc_tao` (đường thật của gốc); `mo.py` đọc dấu lúc mở và đặt vào một ô của `Kho`, một hàm `la_kho_thu(kho)` chỉ đọc ô đó, đúng khi dấu là thu và đường thật của gốc đang mở bằng đúng `goc_luc_tao` (so bằng chuỗi của đường đã gỡ, vì phép so đường của `pathlib` trên Windows không phân biệt hoa thường); dấu, tên thư mục và đường lệch nhau thì `KhoLa`, kho không mở; sổ bộ não, ngăn riêng, kho khoá phải cùng `che_do` với kho hệ thống của gốc đó. Lõi không nhận hằng, cờ, tham số, biến môi trường hay ô cấu hình nào nói một đường là kho thử. Bài theo đúng ba ca người kiểm đã chạy: lối nối tên `ZeroDuLieu-thu` trỏ vào kho thật; đổi tên thư mục kho thật; đường có đoạn hai chấm; thêm ca chép kho thử sang đường khác thì không mở.
+   - Chi tiết phải theo, đều ghi ở mục 2 trang Nền kỹ thuật, đoạn "Kho thật và kho thử": cột `che_do` mặc định là that, tệp kho có trước bước 0002 là kho thật và `goc_luc_tao` của nó để trống, không lệnh nào sửa hai cột; ba trigger (cấm sửa hai cột, cấm xoá dòng `ve_kho`, cấm ghi dòng thứ hai); gốc chưa có kho hệ thống thì không so `che_do` giữa các kho; kho ghi that ở gốc không mang tên kho thử thì mở ở đường nào cũng được, `goc_luc_tao` của kho thật chỉ để ghi nhận, không so (câu 248; có bài dời kho thật sang đường khác vẫn mở, mang nhãn câu 248, bài T1.16); kho ghi that ở gốc mang tên kho thử thì `KhoLa`. Gỡ lối nối bằng `pathlib`, lúc mở kho, không lúc dựng `NoiDuLieu`. Mỗi dòng trong tệp `.sql` không quá 120 chữ.
+   - Bài T1.16 đang cấm chữ tên thư mục dữ liệu trong mọi tệp của `loi\kho\`, mà luật mới buộc `loi\kho\` so tên đó. Phiên được đổi bài ấy, đúng một chỗ: cho đúng một hằng tên thư mục `ZeroDuLieu-thu` ở `loi\kho\noi.py`; vẫn cấm ổ đĩa và đường dẫn đủ. Không tách chữ, không ghép chuỗi để qua bài.
+   - Nhãn: bài kho thật và kho thử mang nhãn câu 237 và 248, đều là bài T1.16; bài đang giữ sự thật hiện tại của phần giữ chìa (không có chìa thì từ chối lưu), là bài T1.36, mang thêm nhãn câu 235 và 240.
+   - Phiên này thêm khoảng hai mươi bảng cho mỗi lần tạo kho hệ thống. Tầng ghi vượt 55 giây thì gắn nhãn `cham` cho bài mới chậm nhất của chính phiên này và ghi vào bàn giao; không nâng trần 60 giây.
+   - Không sửa `loi\kho\rac.py`.
+   - Lệnh: `uv run dung\kiem.py lat 1.6`, rồi `ghi`; cả hai phải xanh. Bàn giao: `ban-giao-1-6b.md`, kê từng bài cũ đã đổi và vì sao. Tới khoảng 45 lần gọi công cụ mà chưa xong thì dừng ở chỗ sạch, ghi bàn giao.
+8. Phiên nối 1.6c, lối mở và nơi dữ liệu (bản sửa thiết kế số 5; điểm L1 và NÊN SỬA 11 của báo cáo kiểm an toàn), chạy sau 1.6b. Viết bài trước, cho thấy đỏ, rồi làm đúng các việc sau:
+   - `NoiDuLieu` thêm thuộc tính `thung_rac`, và thêm thư mục chìa do bên gọi đưa, không trùng và không nằm trong gốc dữ liệu; tệp chìa dời ra đó; tham số này được trống, khi trống thì kho khoá không mở. Bài: thư mục chìa nằm trong gốc dữ liệu thì từ chối.
+   - `mo.py`: thêm lối riêng `mo_he_thong_cho_so_nguoi(noi)`, chỉ mở `he_thong.sqlite` đã có, không tạo kho, không nhận và không sinh `NguCanhNguoi`; kho mở bằng lối này để trống ô người và mang dấu do Sổ người mở. Bỏ tham số `thu_muc_doi` khỏi mọi hàm mở và khỏi `mo_kho_khoa`, bài của lát vá hằng `THU_MUC_DOI`. Thêm một hàm dồn tệp WAL của kho đang mở, để Sổ vết gọi sau khi bỏ chữ. Chưa siết ai mở được kho hệ thống: việc đó ở phiên nối 1.7c.
+   - Phần "chỉ `mo.py` nối SQLite" của bài T1.16 quét cả `loi\`, không chỉ `loi\kho\`.
+   - Lệnh: `uv run dung\kiem.py lat 1.6`, rồi `ghi`; cả hai phải xanh. Bàn giao: `ban-giao-1-6c.md`, kê từng bài cũ đã đổi và vì sao. Tới khoảng 45 lần gọi công cụ mà chưa xong thì dừng ở chỗ sạch, ghi bàn giao.
+9. Phiên nối 1.6d, siết kho khoá, quyền tệp, cấu hình (bản sửa thiết kế số 5; điểm L4 và NÊN SỬA 10, 12, 14 của báo cáo kiểm an toàn), chạy sau 1.6c. Viết bài trước theo đúng ca người kiểm đã chạy, cho thấy đỏ, rồi làm đúng các việc sau:
+   - Kho khoá: cấp khach không mở và không cất khoá nào; cất một khoá của bộ não đòi Quản lý của bộ não đó, cấp chu đang ở bộ não đó, hoặc chính chủ tài khoản của dòng; dòng có `chu_tai_khoan` chỉ ngữ cảnh của đúng người đó mở được; cất không bao giờ ghi đè dòng có sẵn của người khác. Khoá chung của cả hệ thống chỉ ngữ cảnh cấp chu mở; dòng có `ket_noi` là loi thì hàm mở công khai từ chối với mọi người. Bài: Thành viên, Chỉ hỏi, Quản lý mở khoá chung bị từ chối.
+   - Quyền tệp: trên Windows xét cả chủ của tệp; xét thêm tệp `-wal`, `-shm`, các bản `.truoc-*`, thư mục `thung_rac`, `cau_hinh.json`, thư mục chìa.
+   - Cấu hình: `ghi_cau_hinh` đòi `NguCanhNguoi` cấp chu, trừ đúng lần ghi đầu tiên khi chưa có tệp cấu hình nào (kể cả bản `.truoc`, bản `.hong`), là lần của bước cài đặt tại máy; `doc_cau_hinh` vẫn không đòi người; bản đang dùng không mở được sau đủ sáu lần đọc thì dừng và báo, không lùi về bản trước; chỉ nội dung hỏng mới lùi.
+   - Công cụ khôi phục kho gỡ đoạn hai chấm và lối nối trước khi so đường dẫn.
+   - Lệnh: `uv run dung\kiem.py lat 1.6`, rồi `ghi`; cả hai phải xanh. Bàn giao: `ban-giao-1-6d.md`, kê từng bài cũ đã đổi và vì sao. Tới khoảng 45 lần gọi công cụ mà chưa xong thì dừng ở chỗ sạch, ghi bàn giao.
+10. Phiên nối 1.6e, phần giữ chìa (câu 240, đổi câu 235), chạy SAU CÙNG trong các phiên nối của bản sửa 5, ngay trước lượt kiểm an toàn lại và lát 1.10. Chỉ mở phiên khi anh đã tự nới móc an toàn cho đúng hai tệp `loi\kho\chia.py` và `kiem_thu\p01\kho_du_lieu\test_kho_khoa.py`; chưa nới thì không mở phiên này và không mở lát 1.10. Tên tắt của cơ chế đó chỉ được viết trong đúng hai tệp ấy; bàn giao và mọi tệp khác gọi nó là cơ chế giữ chìa của Windows. Móc chặn theo chữ trong lệnh, không chỉ theo tệp: lệnh máy, lời ghi vào git, lệnh tìm chữ của phiên cũng không được chứa tên tắt; bị móc chặn thì dừng và báo anh, không tách chữ, không đổi cách viết. Viết bài trước, cho thấy đỏ, rồi làm đúng các việc sau:
+   - Hai hàm gói và bóc chìa trên Windows ở `chia.py`, phạm vi người dùng hiện tại (điểm 6 ở trên). Hai bài: tệp chìa không chứa chìa thô ở dạng nào; sửa một byte của tệp chìa thì không bóc ra. Bỏ chìa giả trong bài và bỏ bài giữ sự thật cũ "không có cách giữ chìa thì từ chối lưu"; các bài T1.36 chạy bằng chìa thật. Nhãn câu 240 và 235 chuyển sang bài mới.
+   - Khoá của lõi (trang Nền kỹ thuật, M1, đoạn "Khoá của lõi", và mục 2, đoạn "Ai mở được kho nào"): tệp mới `khoa_loi.py`. Một hàm sinh bí mật 32 byte, chỉ chạy được khi kho khoá chưa có dòng `ket_noi` là loi, dành cho bước cài đặt tại máy. Một lối riêng mở `khoa.sqlite` chỉ để đọc đúng dòng đó và chỉ trả ba khoá con theo nhãn cố định (băm định danh, ký `kiem_ngan`, ký mốc cuối của Sổ vết), không trả bí mật gốc, không nhận và không sinh `NguCanhNguoi`. Bài: ba khoá con khác nhau; gọi lại không đổi; mất chìa thì không lấy được khoá nào; hàm mở công khai của kho khoá từ chối dòng loi với mọi ngữ cảnh; một bài quét giữ rằng trong mọi thư mục sản phẩm không tệp nào gọi lối riêng này (chỗ gọi duy nhất sẽ là lối khởi động của lát 1.10). Lối riêng có thêm một hàm soát cho lúc khởi động: chỉ trả mã của các khoá không giải được, không trả giá trị nào, không nhận và không sinh `NguCanhNguoi`; có bài.
+   - Ghi vào bàn giao, không tự làm: đề nghị mốc neo ngoài tệp sổ để chặn việc đặt lại mốc cũ đã ký; đề nghị đường làm chìa mới khi mất chìa mà kho còn khoá.
+   - Không sửa `loi\vet\`, `loi\nguoi\`: nối khoá của lõi vào Sổ người và Sổ vết là việc của lát 1.10.
+   - Lệnh: `uv run dung\kiem.py lat 1.6`, rồi `ghi`; cả hai phải xanh. Bàn giao: `ban-giao-1-6e.md`, kê từng bài cũ đã đổi và vì sao. Tới khoảng 45 lần gọi công cụ mà chưa xong thì dừng ở chỗ sạch, ghi bàn giao.
 
 ## 4. Câu trả lời của anh áp dụng
 
@@ -36,6 +65,14 @@ Câu 11: "tách hẳn, kín hoàn toàn". Lát này lo phần: kho dữ liệu, 
 > 40. **Nhóm 31 và 35, Zero chạy ở đâu** (14/12): máy của anh trước, thiết kế sẵn để chuyển lên máy chủ khi phần khách và nhân viên chạy thật, không phải làm lại.
 
 > 219. Lời anh: "Chia ngăn window này chưa cần thiết giai đoạn này, đây là tính năng nâng cao, để cuối cùng làm." Phiếu 0.2 và mọi phần dựng ngăn Windows dời về cuối, trước khi mở Zero cho bất kỳ ai ngoài anh. Phần 1 bắt đầu ngay. (Sửa thứ tự Bước 0 trong kế hoạch.)
+
+> 235. [Đã sửa hoặc làm rõ ở câu 240] Phần giữ chìa của kho khoá trên Windows (lát 1.6): móc an toàn của anh chặn tệp nhắc tới cơ chế đó; để phần này lại làm sau, chạy tiếp các lát khác. Cho tới khi làm, kho khoá từ chối lưu trên Windows.
+
+> 237. [Đã sửa hoặc làm rõ ở câu 248] Kho thử nhận ra bằng gì: bằng dấu ghi trong kho lúc tạo và đúng đường dẫn của kho thử, lệch là không mở; kho nào đã từng có Chủ thật thì không bao giờ được coi là kho thử. Không nhận ra kho thử chỉ bằng tên thư mục.
+
+> 240. Phần giữ chìa của kho khoá trên Windows (đổi câu 235): làm ngay trước lát 1.10. Chủ tự nới móc an toàn cho đúng hai tệp của Zero; chưa nới thì dừng ở trước lát 1.10.
+
+> 248. Dữ liệu thật của Zero bị dời sang đường khác (đổi ổ, khôi phục sao lưu sang thư mục khác): kho mang dấu thật thì mở ở đường nào cũng được, không cần lệnh xác nhận. Kho thử thì vẫn theo câu 237.
 
 ## 5. Đoạn Nguyên lý áp dụng
 
@@ -85,6 +122,14 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 - `loi\kho\`
 - `kiem_thu\p01\kho_du_lieu\`
 
+**Bốn phiên nối, tên từng tệp** (bản sửa thiết kế số 5; đều nằm trong hai thư mục trên)
+- 1.6b, tệp mới: `loi\kho\doi\he_thong\0002_bang_loi.sql`, `loi\kho\doi\bo_nao\0002_bang_loi.sql`, `loi\kho\doi\rieng\0002_che_do.sql`, `loi\kho\doi\khoa\0002_che_do.sql`, `kiem_thu\p01\kho_du_lieu\test_doi_khuon_0002.py`, `kiem_thu\p01\kho_du_lieu\test_kho_thu.py`. Tệp sửa: `loi\kho\noi.py`, `loi\kho\mo.py`, `loi\kho\loi.py`, `kiem_thu\p01\kho_du_lieu\conftest.py`, `test_mo_kho.py`, `test_kho_khoa.py` (chỉ thêm nhãn)
+- 1.6c, tệp sửa: `loi\kho\noi.py`, `loi\kho\mo.py`, `loi\kho\kho_khoa.py`, `loi\kho\loi.py`, `kiem_thu\p01\kho_du_lieu\conftest.py`, `test_mo_kho.py`, `test_kho_khoa.py`
+- 1.6d, tệp sửa: `loi\kho\kho_khoa.py`, `loi\kho\quyen_tep.py`, `loi\kho\cau_hinh.py`, `loi\kho\doi_khuon.py`, `loi\kho\loi.py`, `kiem_thu\p01\kho_du_lieu\test_kho_khoa.py`, `test_cau_hinh.py`, `test_mo_kho.py`, `conftest.py`
+- 1.6e, tệp sửa: `loi\kho\chia.py`, `kiem_thu\p01\kho_du_lieu\test_kho_khoa.py`. Tệp mới: `loi\kho\khoa_loi.py`, `kiem_thu\p01\kho_du_lieu\test_khoa_loi.py`
+- Cả bốn phiên không đụng: `loi\kho\rac.py`, bốn tệp `0001_khoi_dau.sql`. Ba phiên đầu không đụng `loi\kho\chia.py`
+- Chỉ đọc thêm: `loi\vet\so.py`, `loi\nguoi\bang.py`, `kiem_thu\p01\rac\`, `kiem_thu\p01\vet\`, `kiem_thu\p01\nguoi\`
+
 **Được đọc**
 - `loi\hop_dong\`
 - `goc\ra-code\6-nguoi-dung-an-toan.md`, hàng 30.20
@@ -109,6 +154,7 @@ Lệnh: `uv run dung\kiem.py lat 1.6`. Viết bài trước, cho thấy nó đ�
 ## 9. Không làm trong lát này
 
 - Chưa làm sao lưu (Phần 13).
+- Bốn phiên nối (bản sửa thiết kế số 5) không làm: bỏ phần tự tạo bảng trong `rac.py`, `loi\vet\so.py`, `loi\nguoi\bang.py` (việc của 1.7c, 1.8d, 1.9b); luật kho hệ thống chỉ cấp chu mở (1.7c); bước cài đặt tạo gốc dữ liệu và thư mục chìa (lát 1.10); nối khoá của lõi vào Sổ người, Sổ vết (lát 1.10); màn hình làm chìa mới khi mất chìa.
 - Không đọc dữ liệu thật của Javis cũ.
 - Không đụng `goc\`, `bo_bai\`, `D:\Javis`, bộ não thật, khoá thật.
 

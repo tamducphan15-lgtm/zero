@@ -11,6 +11,8 @@ Phần 1, lát 9 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 60
 
 **Đổi ngày 15/12/2026, 12:30** (câu 219 tới 221): trích thêm câu 219, 220; bước 11: chưa có ngăn thì trên kho thật chỉ nhận anh, một bài mới T1.37.
 
+**Đổi ngày 19/12/2026** (bản sửa thiết kế số 5; câu 237, 238, 246, 247, 248, 249): trích thêm sáu câu đó; thêm bước 12 tới 15 cho bốn phiên nối 1.9b, 1.9c, 1.9d, 1.9e; câu 246 và 249 đổi câu cuối của bài T1.37 ở mục 8 (riêng Chủ vào được kho thử từ mọi cửa); mục 6 bỏ hai mã NHỎ 12.2, 12.28, là việc của trang web, dời sang lát 5.3; mục 7 kê tên tệp của bốn phiên nối, có năm tệp ngoài `loi\nguoi\` cho 1.9b; khối tệp của 1.9e do điều phối thêm vào mục 7 ngay trước phiên đó; mục 9 thêm ngoại lệ của phiên nối.
+
 ## 1. Mục tiêu
 
 Câu 4, lời anh: "Tôi là chủ, còn mỗi brain sẽ được tạo mới cho một số người sử dụng". Lát này lo phần: sổ người, cấp, bộ não.
@@ -35,6 +37,42 @@ Câu 4, lời anh: "Tôi là chủ, còn mỗi brain sẽ được tạo mới c
 9. Việc của tôi và trí nhớ riêng: không ai khác mở được, kể cả anh.
 10. Cửa `zalo_bot` là một bot chung cho mọi bộ não (câu 202): `nhan_dien` trả đúng bộ não theo `vai` của người và `nhom_zalo_bot` của nhóm. Người ở nhiều bộ não mà chưa chọn bằng lệnh ngắn thì trả về là phải hỏi lại, không đoán; nhóm chưa có trong danh sách thì không nhận.
 11. Cổng một ngăn (câu 219, 220): trên kho thật, `nhan_dien` gọi `ngan_da_xong()` với mọi người không có `la_chu`; sai thì trả `ChuaMo`, ghi vết. Hàm mời và đặt cấp cho người khác anh cũng gọi nó, nên trang nào gọi cũng bị từ chối. `ngan_da_xong()` đọc `kiem_ngan`, kiểm chữ ký bằng khoá của lõi, so vân tay code đang chạy, và hỏi `TuThuNgan` của lần khởi động; Phần 14 mới có bản thật của `TuThuNgan`, tới đó nó trả chưa có, nên hàm luôn sai. Không đọc cài đặt, biến môi trường hay tham số nào. Kho thử `D:\ZeroDuLieu-thu\`: người thử được nhận, nhưng chỉ khi `tai_may` đúng.
+12. Phiên nối 1.9b, kho và hợp đồng (bản sửa thiết kế số 5, chi tiết ở `sua-thiet-ke-5-chi-tiet.md`; điểm L1, L3 và NÊN SỬA 2 của báo cáo kiểm an toàn `kiem-an-toan-1-6-toi-1-9.md`; câu 237, 238, 246, 247, 249), chạy sau ba phiên nối 1.8c, 1.8d, 1.8e. Viết bài trước, cho thấy đỏ, rồi làm đúng các việc sau:
+   - Bỏ phần tự tạo bảng trong `loi\nguoi\bang.py`. Một bài mới giữ rằng `loi\nguoi\` không còn lệnh tạo bảng.
+   - Kho thật hay kho thử hỏi hàm `la_kho_thu` của `loi\kho\` (câu 237); bỏ hàm cùng tên và hằng tên thư mục ở `bang.py`. Bài cổng một ngăn trên kho thật và kho thử (bài T1.37) mang thêm nhãn câu 237.
+   - Kho thử theo câu 246 và 249: người thử đã khai trong sổ vẫn chỉ vào được qua cổng tại máy, như code đang làm; thêm đúng một nhánh: người có `la_chu` của kho thử vào được từ mọi cửa của người, kể cả từ cổng ngoài (Telegram, Zalo), bằng cửa vào đã gắn cho chính mình. Khách ở cửa khách của kho thử nhận `ChuaMo`; người không có trong sổ vẫn là `KhongBietLaAi`; dòng báo lần đầu vẫn áp. Mời, đặt cấp, gắn cửa cho người khác trên kho thử vẫn chỉ ở cổng tại máy. Kho thật không đổi. Bài mới (bài T1.37) mang nhãn câu 246 và 249: Chủ của kho thử vào được bằng cửa telegram từ cổng ngoài; Quản lý của kho thử ở cùng cửa đó nhận `ChuaMo`; Chủ của kho thật không đổi gì. Vỏ đổi cổng của bài chạy bộ bài hợp đồng M1 giữ nguyên ở phiên này.
+   - Bài đã có "Quản lý không mở được thứ của chủ" ở `test_xem.py` (bài T1.3) mang thêm nhãn câu 247 (chỉ thêm nhãn).
+   - `mo_so_nguoi` và `dung_chu_dau_tien` nhận thêm tham số `ky` (được trống) và đưa cho Sổ vết của kho hệ thống.
+   - Tầng ghi đang ở khoảng 50 trên trần 60 giây, bài của lát này chiếm 14 giây vì mỗi bài mở kho mới. Cho các bài chỉ đọc dùng chung một kho dựng sẵn theo tệp bài; mục tiêu cả thư mục bài của lát dưới 8 giây. Không nâng trần, không gắn nhãn `cham` cho bài đang có.
+   - `mo_so_nguoi` mở kho bằng lối riêng `mo_he_thong_cho_so_nguoi` của `loi\kho\mo.py`; bỏ hẳn hằng ngữ cảnh cấp chu dựng sẵn ở `so.py`. Bài: từ đối tượng Sổ người không lấy ra được ngữ cảnh nào để mở sổ bộ não, mở xem hay dọn thùng rác; một bài quét giữ rằng chỉ `loi\nguoi\so.py` gọi lối riêng đó.
+   - Thêm một lối vào cho chính người có `la_chu` (câu 238): ở cổng tại máy thì gắn luôn; từ ngoài thì hàm của Sổ người từ chối, vì thẻ gõ mã là việc của lát 2.6. Thêm lối vào cho người khác không đổi. Bài mang nhãn câu 238 (bài T1.37).
+   - Hợp đồng M1 (`loi\hop_dong\m1_nguoi.py`): thêm hằng `DONG_BAO_XEM`, hai lỗi `ChuaThayBaoXem` và `KhongBietLaAi` (lớp con của `TuChoi`), và hàm `da_thay_bao_xem(cua, dau_hieu, luc)` vào giao diện `SoNguoi`; `loi\nguoi\so.py` nhập lại từ đó, không khai hai lần. Chỉ thêm, không đổi tên trường, không đổi số bản.
+   - Bản giả, vừa đủ để tầng ghi xanh lại: `gia\m1_nguoi.py` thêm `da_thay_bao_xem`; người được khai trong thế giới giả coi là đã thấy dòng báo, trừ khi ca bài khai khác. Thêm hai ca vào bộ bài hợp đồng M1: người chưa thấy dòng báo thì `nhan_dien` báo `ChuaThayBaoXem`; gọi `da_thay_bao_xem` rồi thì vào được, gọi lần hai không đổi giờ. Băng một ngày mẫu không được đổi kết quả.
+   - Bài 12.27 bỏ hai nhãn mã 12.2, 12.28.
+   - Lệnh: `uv run dung\kiem.py lat 1.9`, rồi `ghi`; cả hai phải xanh. Bàn giao: `ban-giao-1-9b.md`, kê từng bài cũ đã đổi và vì sao. Tới khoảng 45 lần gọi công cụ mà chưa xong thì dừng ở chỗ sạch, ghi bàn giao.
+13. Phiên nối 1.9c, quyền xem (bản sửa thiết kế số 5; điểm L2 của báo cáo kiểm an toàn), chạy sau 1.9b. Viết bài trước theo đúng ca người kiểm đã chạy, cho thấy đỏ, rồi làm đúng các việc sau:
+   - `mo_xem` không tin ô `cap`: mỗi lần mở tra lại sổ (người còn `dang_dung`, `la_chu` thật, cấp lấy từ `vai` của đúng bộ não) và đi qua cùng cổng một ngăn như `nhan_dien`. Bài: ngữ cảnh dựng tay tự khai quan_ly hay chu bị từ chối trên kho thật; ngữ cảnh lấy trước khi bị hạ cấp hay bị khoá thì không mở được nữa. Bài T1.37 quét cả `QuyenXem`.
+   - `mo_xem` ghi dòng vết loại xem vào Sổ vết của bộ não chứa thứ được mở, không ghi vào kho hệ thống: `QuyenXem` nhận một hàm trả Sổ vết theo mã bộ não.
+   - Luật ai mở được gì của ai không đổi: Quản lý không mở thứ của người có `la_chu`, không thấy dự án, phòng Team khi không được mời (câu 38, 70).
+   - Lệnh: `uv run dung\kiem.py lat 1.9`, rồi `ghi`; cả hai phải xanh. Bàn giao: `ban-giao-1-9c.md`, kê từng bài cũ đã đổi và vì sao. Tới khoảng 45 lần gọi công cụ mà chưa xong thì dừng ở chỗ sạch, ghi bàn giao.
+14. Phiên nối 1.9d, các đường còn lại (bản sửa thiết kế số 5; NÊN SỬA 3 tới 6 và 15 của báo cáo kiểm an toàn), chạy sau 1.9c. Viết bài trước theo đúng ca người kiểm đã chạy, cho thấy đỏ, rồi làm đúng các việc sau:
+   - `tai_may` chỉ có thể đúng ở cửa web, và chỉ khi đủ hai điều kiện (cổng tại máy, có chìa tại máy), ở kho thật lẫn kho thử; mọi cửa khác luôn sai dù dấu hiệu nói gì. Chủ vào kho thử bằng Telegram, Zalo vẫn vào được (câu 246, 249), chỉ không được coi là tại máy.
+   - Sau luật trên, vỏ đổi cổng của bài chạy bộ bài hợp đồng M1 không còn làm được (thế giới giả khai Quản lý ở cửa telegram, người hai bộ não ở zalo_bot, khách ở zalo_oa, và phiên này không được sửa bộ bài). Đổi vỏ: chạy bộ bài và băng một ngày mẫu trên kho thật, với nguồn `ngan_da_xong` do bài đặt đúng, ghi rõ ngay trong bài rằng đây là gán đè của bài; không đổi cửa, không đổi cổng của ai.
+   - `chon_nguon` từ chối người không có `la_chu` trên kho thật khi `ngan_da_xong()` sai; `chon_model` không trả model loại gia ngoài kho thử.
+   - Thêm hàm công khai `mo_phien`, đi qua cổng một ngăn. Một bài quét giữ rằng ngoài `loi\nguoi\so.py` không tệp sản phẩm nào gọi các hàm ghi thẳng sổ của Sổ người.
+   - Bài quét mọi đường: thử cả hàm xếp loại hạ quyền, của chính mình, chỉ đọc; quét cả `QuyenXem` và hàm cấp module của `loi\nguoi\`.
+   - Dòng vết ghi trước việc chỉ được ghi sau khi mã trong lời gọi đã đúng khuôn và thứ được nhắc tới có thật.
+   - Lệnh: `uv run dung\kiem.py lat 1.9`, rồi `ghi`; cả hai phải xanh. Bàn giao: `ban-giao-1-9d.md`, kê từng bài cũ đã đổi và vì sao. Tới khoảng 45 lần gọi công cụ mà chưa xong thì dừng ở chỗ sạch, ghi bàn giao.
+15. Phiên nối 1.9e, dấu niêm trên ngữ cảnh người (bản sửa thiết kế số 5; NÊN SỬA 1 và phần còn lại của L1, L2 trong báo cáo kiểm an toàn; điều phối quyết ngày 20/12), chạy sau phiên 1.6e, là phiên nối cuối cùng trước lượt kiểm an toàn lại. Luật ở mục 2 trang Nền kỹ thuật, đoạn "Ai mở được kho nào", gạch "Dấu niêm trên ngữ cảnh người". Các tệp ngoài `loi\nguoi\` của phiên này chưa nằm trong khối Được đụng của mục 7: điều phối thêm khối đó vào phiếu ngay trước khi mở phiên; chưa thấy thì dừng. Viết bài trước, cho thấy đỏ, rồi làm đúng các việc sau:
+   - Hợp đồng M1: `NguCanhNguoi` thêm ô `dau`; hai hàm đóng dấu và kiểm dấu, HMAC-SHA-256 trên mọi ô còn lại. Khoá do chính `m1_nguoi.py` sinh ngẫu nhiên ở lần dùng đầu, chỉ sống trong bộ nhớ; không có hàm đặt khoá, không có hàm đọc khoá.
+   - Sổ người là chỗ duy nhất đóng dấu, và chỉ ở ba chỗ dựng ngữ cảnh từ sổ: `nhan_dien`, `chon_bo_nao` (gọi lại `nhan_dien`), đường dựng Chủ đầu tiên. `theo_bo_nao` kiểm dấu ngữ cảnh nhận vào rồi mới đóng dấu ngữ cảnh trả ra. Phiên này KHÔNG thêm hàm dựng ngữ cảnh cho lượt không có người ngồi trước màn hình (việc của lát 3.1).
+   - Mọi hàm nhận `NguCanhNguoi`, không sót hàm nào, kiểm dấu trước khi làm gì, dấu trống hay sai là từ chối: `mo.can_nguoi` (thùng rác, kho khoá, công cụ khôi phục đã đi qua hàm này), ghi cấu hình từ lần hai, Sổ vết (`vi_sao`, `xoa_chu`, `rut_gon`), quyền xem (`mo_xem`, `dat_cho_chu_xem`), và mọi hàm của Sổ người nhận ngữ cảnh (`moi`, `dat_cap`, `them_cua_vao`, `cho_nhom_zalo`, `khoa_nguoi`, `thu_hoi_cua_vao`, `tao_bo_nao`, `dat_bo_nao_mac_dinh`, `theo_bo_nao`, `mo_phien`).
+   - Bài mới, theo ca người kiểm nêu: ngữ cảnh dựng tay mang đúng mã của chủ, hay mã một Quản lý thật, bị từ chối ở từng tầng kê trên; ngữ cảnh dựng tay mang mã của chủ đưa qua `theo_bo_nao` và `dat_bo_nao_mac_dinh` bị từ chối; ngữ cảnh thật bị sửa một ô sau khi đóng dấu bị từ chối.
+   - Ba bài quét, trên mọi thư mục sản phẩm như bài quét của lát 1.7 (`test_quet_xoa_thang.py`), không chỉ `loi\`: hàm công khai nào có tham số kiểu `NguCanhNguoi` mà không gọi phép kiểm dấu là đỏ; ngoài `loi\nguoi\so.py` và chính tệp định nghĩa, không tệp nào gọi hàm đóng dấu; tệp sản phẩm không nhập `kiem_thu`.
+   - Bản giả nằm trong cây sản phẩm nên không cầm hàm đóng dấu: `SoNguoiGia` và thế giới giả nhận một hàm đóng dấu do bài đưa vào lúc dựng (được trống; trống thì ngữ cảnh của bản giả không có dấu và chỉ dùng được với bản giả); `loi\hop_dong\gia\` không nhập hàm đóng dấu. Chỗ thế giới giả đổi một ô của ngữ cảnh đã có dấu (ngữ cảnh nền của anh) phải đóng dấu lại bằng hàm bài đưa.
+   - Bài cũ của mọi lát đang dựng ngữ cảnh bằng tay: đổi sang một hàm giúp của bài ở `kiem_thu\conftest.py`; hàm giúp gọi hàm đóng dấu, không cầm khoá. Chỉ đổi cách dựng ngữ cảnh, không đổi điều bài đòi, không bỏ bài nào.
+   - Làm theo hai nhịp, dừng sạch ở giữa nếu cần. Nhịp một: thêm ô, hai hàm, Sổ người đóng dấu, và MỌI chỗ bài cùng thế giới giả đưa ngữ cảnh cho tầng thật đã đóng dấu (kể cả ngữ cảnh nền của anh trong thế giới giả); chưa tầng nào kiểm; tầng ghi xanh. Nhịp hai: bật kiểm ở từng tầng. Người kiểm đã thử thô: bật kiểm khi chưa đổi bài thì 163 bài đỏ, gọn trong tám tệp bài của `kho_du_lieu`, `rac`, `vet`, `nguoi`, `hop_dong`. Bàn giao kê thật tầng nào đã kiểm, tầng nào chưa.
+   - Lệnh: `uv run dung\kiem.py lat 1.9`, rồi `ghi`; cả hai phải xanh. Bàn giao: `ban-giao-1-9e.md`, kê từng bài cũ đã đổi và vì sao. Tới khoảng 45 lần gọi công cụ mà chưa xong thì dừng ở chỗ sạch, ghi bàn giao.
 
 ## 4. Câu trả lời của anh áp dụng
 
@@ -51,7 +89,7 @@ Câu 4, lời anh: "Tôi là chủ, còn mỗi brain sẽ được tạo mới c
 
 > 11. **Bộ não có thấy dữ liệu của nhau không** (13/12): tách hẳn, kín hoàn toàn; chỉ anh hỏi chéo được từ bộ não của anh. Không có kho dùng chung (anh đã thấy lựa chọn đó và không chọn).
 
-> 38. **Riêng tư trong cùng bộ não** (14/12): chat của ai người đó thấy; Quản lý và anh xem lại được; nhân viên được báo trước điều đó.
+> 38. [Đã sửa hoặc làm rõ ở câu 247] **Riêng tư trong cùng bộ não** (14/12): chat của ai người đó thấy; Quản lý và anh xem lại được; nhân viên được báo trước điều đó.
 
 > 52. **Nhớ cho ai** (14/12): mặc định nhớ riêng người đó. Thấy là việc chung (giá mới, quy trình) thì hỏi "Nhớ cho cả nhóm?", bấm mới thành chung.
 
@@ -68,7 +106,19 @@ Câu 4, lời anh: "Tôi là chủ, còn mỗi brain sẽ được tạo mới c
 
 > 219. Lời anh: "Chia ngăn window này chưa cần thiết giai đoạn này, đây là tính năng nâng cao, để cuối cùng làm." Phiếu 0.2 và mọi phần dựng ngăn Windows dời về cuối, trước khi mở Zero cho bất kỳ ai ngoài anh. Phần 1 bắt đầu ngay. (Sửa thứ tự Bước 0 trong kế hoạch.)
 
-> 220. Trong lúc chưa có ngăn: chỉ mình anh dùng Zero; lệnh máy chỉ chạy trong thư mục việc, lệnh nào ra ngoài thư mục việc thì có thẻ; MCP tự viết chưa bật; khi anh vắng không chạy lệnh máy; chị Nhi, anh Cường, nhân viên, khách chưa dùng tới khi ngăn xong. (Tạm thời chặt hơn câu 91, 193, 198.)
+> 220. [Đã sửa hoặc làm rõ ở câu 246, 249] Trong lúc chưa có ngăn: chỉ mình anh dùng Zero; lệnh máy chỉ chạy trong thư mục việc, lệnh nào ra ngoài thư mục việc thì có thẻ; MCP tự viết chưa bật; khi anh vắng không chạy lệnh máy; chị Nhi, anh Cường, nhân viên, khách chưa dùng tới khi ngăn xong. (Tạm thời chặt hơn câu 91, 193, 198.)
+
+> 237. [Đã sửa hoặc làm rõ ở câu 248] Kho thử nhận ra bằng gì: bằng dấu ghi trong kho lúc tạo và đúng đường dẫn của kho thử, lệch là không mở; kho nào đã từng có Chủ thật thì không bao giờ được coi là kho thử. Không nhận ra kho thử chỉ bằng tên thư mục.
+
+> 238. Gắn thêm lối vào cho chính Chủ (Telegram, Zalo, khoá cho AI ngoài): tại máy thì gắn luôn; từ ngoài thì ra thẻ, phải gõ mã mới gắn.
+
+> 246. [Đã sửa hoặc làm rõ ở câu 249] Bản thử (kho thử) và các cửa vào (20/12/2026, đổi phần "người thử chỉ vào được qua cổng tại máy" của câu 220 cho riêng kho thử): bản thử mở mọi cửa, người thử vào được bản thử từ Telegram, Zalo, để đợt dùng thử trên dữ liệu thử trong kế hoạch chạy được. Kho thật không đổi: chưa có ngăn thì chỉ nhận Chủ.
+
+> 247. Quản lý với thứ của Chủ (làm rõ câu 38): Quản lý không xem được chat, việc, tệp của Chủ trong bộ não mình quản.
+
+> 248. Dữ liệu thật của Zero bị dời sang đường khác (đổi ổ, khôi phục sao lưu sang thư mục khác): kho mang dấu thật thì mở ở đường nào cũng được, không cần lệnh xác nhận. Kho thử thì vẫn theo câu 237.
+
+> 249. Làm rõ câu 246: trước khi có ngăn riêng (Phần 14), chỉ Chủ dùng bản thử từ Telegram, Zalo, bằng tài khoản thử. Người khác và khách lạ chưa vào được bản thử từ ngoài. Mời người, gắn lối vào trên bản thử vẫn theo luật chung.
 
 ## 5. Đoạn Nguyên lý áp dụng
 
@@ -109,14 +159,23 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 |---|---|---|---|---|---|
 | 12.12 | LỚN | Đặt bộ não mặc định (ngôi sao) | Bấm ngôi sao ở một bộ não để nó thành mặc định: việc không chọn bộ não riêng sẽ chạy ở đây, bộ não mặc định cũ thành bộ não thường và xoá được. Lựa chọn lưu trong một tệp ở đầu thư mục brains nên đi theo bản sao lưu GitHub, mọi máy đồng bộ biết cùng một bộ não mặc định. Không có tệp thì mặc định là "Brain Default". | đang bật | server/default_brain.py; main.py:10462; brains-ui.js:235 |
 | 12.27 | LỚN | Theo bộ não của hội thoại | Tin gửi vào hội thoại của bộ não B khi màn hình đang chọn bộ não A thì chạy trên B (bộ nhớ, tệp, công cụ của B). Máy chủ gửi brain_follow kèm brain_ui và brain_name để trang báo và chuyển bộ não. | đang bật | server/main.py:24863-24870, :25456 sessions_get brain_ui |
-| 12.2 | NHỎ | Đổi bộ não thì khung chat đổi theo | Chọn bộ não khác (hoặc thư mục ngoài) thì khung chat xoá trắng, cuộc gọi đang có bị tắt; hội thoại đang xem của bộ não cũ được nhớ trong lần mở trang này, quay lại thì tự mở lại đúng hội thoại. Bộ não đã chọn nhớ qua F5; bộ não lưu mà chưa nạp xong dùng mục tạm để yêu cầu đầu không đi nhầm bộ não. Số liệu màn chính (đồ thị, ký ức, số agent) hoãn tới lúc về màn chính. | đang bật | dashboard/app.js:3921-3944, :4141-4171, :3887-3913 |
-| 12.28 | NHỎ | Dòng báo "cuộc chat này thuộc bộ não khác" | Khi cuộc chat đang mở thuộc bộ não khác với bộ não đang chọn, đầu khung chat hiện dòng "Cuộc chat này thuộc brain X. Javis trả lời theo brain đó" kèm nút "Chuyển sang X" để đổi cả bảng điều khiển. Javis vốn đã trả lời đúng bộ não ở phía máy chủ, dòng này chỉ làm điều đó nhìn thấy được. | đang bật | dashboard/app.js:130-160 |
 
 ## 7. Tệp được đụng, tệp được đọc
 
 **Được đụng**
 - `loi\nguoi\` trừ `loi\nguoi\dang_nhap\`
 - `kiem_thu\p01\nguoi\`
+- Riêng phiên nối 1.9b (bản sửa thiết kế số 5), thêm đúng năm tệp, sửa vừa đủ: `loi\hop_dong\m1_nguoi.py`, `loi\hop_dong\gia\m1_nguoi.py`, `loi\hop_dong\gia\the_gioi.py`, `kiem_thu\p01\gia\bo_bai_hop_dong.py`, `kiem_thu\p01\hop_dong\test_hop_dong_luat.py`
+
+**Bốn phiên nối, tên từng tệp trong phạm vi cũ** (bản sửa thiết kế số 5)
+- 1.9b sửa: `loi\nguoi\bang.py`, `loi\nguoi\so.py`; bài `kiem_thu\p01\nguoi\conftest.py`, `test_nhan_dien.py`, `test_cong_mot_ngan.py`
+- 1.9c sửa: `loi\nguoi\xem.py`, `loi\nguoi\so.py`; bài `kiem_thu\p01\nguoi\conftest.py`, `test_xem.py`, `test_cong_mot_ngan.py`
+- 1.9d sửa: `loi\nguoi\so.py`; bài `kiem_thu\p01\nguoi\conftest.py`, `test_nhan_dien.py`, `test_cong_mot_ngan.py`
+- 1.9e sửa: `loi\nguoi\so.py`, `loi\nguoi\xem.py`, và mười hai mục ngoài lát do điều phối thêm vào khối Được đụng ngay trước phiên đó (tên từng mục ở trang chi tiết của bản sửa thiết kế số 5, phần thứ tự khoá)
+- Phiên 1.9c, 1.9d không được đụng năm tệp thêm của 1.9b: bộ gác không tách được theo phiên trong cùng một khối, điều phối soát `git log` của hai phiên đó
+- Bộ gác đọc dòng "trừ `loi\nguoi\dang_nhap\`" ở trên thành được đụng thư mục đó (lỗi có từ trước của cách đọc): các phiên nối không đụng thư mục đó
+- Chỉ đọc thêm: `loi\kho\noi.py`, `loi\kho\mo.py`, `loi\kho\doi\he_thong\0002_bang_loi.sql`, `loi\vet\so.py`, `kiem_thu\p01\gia\test_ban_gia.py`, `kiem_thu\bang\`
+- Năm tệp thêm ở trên mà chưa đủ để tầng ghi xanh lại thì dừng, ghi bàn giao, không tự mở rộng
 
 **Được đọc**
 - `loi\hop_dong\`
@@ -135,7 +194,7 @@ Cần tệp khác thì dừng và ghi vào bàn giao.
 - T1.3: Thành viên không xem được chat người khác; Quản lý và anh xem được và có ghi vết.
 - T1.27: Ai vào lần đầu, web hay Telegram, Zalo, cũng thấy dòng cố định: Chủ hệ thống xem được nội dung trong Zero, Quản lý xem được trong bộ não của mình. Chưa thấy thì chưa dùng được; có ghi giờ đã thấy; không cài đặt nào, kể cả của anh, tắt được dòng này.
 - T1.31: Anh mở được chat, việc, tệp, email và lịch công ty ở mọi bộ não, không ai nhận tin báo từng lần, vết vẫn ghi. Email, lịch cá nhân chưa bật: anh cũng bị từ chối; người đó bật hay tắt là có hiệu lực ngay. Việc của tôi, trí nhớ riêng: không ai khác mở được.
-- T1.37: Chưa có ngăn (`ngan_da_xong()` sai): trên kho thật `nhan_dien` chỉ nhận anh. Người khác, kể cả Quản lý đã có trong sổ, khách ở mọi cửa khách, khoá AI ngoài cấp cho người khác, người lạ nhắn bot: từ chối như chưa mở, có vết. Mời, đặt cấp cho người khác anh bị từ chối ở mọi đường, kể cả anh bấm. Bài tự quét mọi đường và cửa vào, có đường mới là tự thêm. Không cờ, biến môi trường, cài đặt nào mở được; dòng `kiem_ngan` ký sai, vân tay code khác bản đang chạy, hay thiếu lượt tự thử ngăn đạt: vẫn đóng. Trên kho thử, người thử chỉ vào được qua cổng tại máy (219, 220).
+- T1.37: Chưa có ngăn (`ngan_da_xong()` sai): trên kho thật `nhan_dien` chỉ nhận anh. Người khác, kể cả Quản lý đã có trong sổ, khách ở mọi cửa khách, khoá AI ngoài cấp cho người khác, người lạ nhắn bot: từ chối như chưa mở, có vết. Mời, đặt cấp cho người khác anh bị từ chối ở mọi đường, kể cả anh bấm. Bài tự quét mọi đường và cửa vào, có đường mới là tự thêm. Không cờ, biến môi trường, cài đặt nào mở được; dòng `kiem_ngan` ký sai, vân tay code khác bản đang chạy, hay thiếu lượt tự thử ngăn đạt: vẫn đóng. Trên kho thử, người thử chỉ vào được qua cổng tại máy; riêng Chủ vào được kho thử từ mọi cửa của người, kể cả Telegram, Zalo, bằng tài khoản thử; người không có trong sổ vẫn bị từ chối (219, 220, 237, 246, 249; bản sửa 5).
 - Mọi bài nhanh của các lát trước vẫn xanh.
 
 Lệnh: `uv run dung\kiem.py lat 1.9`. Viết bài trước, cho thấy nó đỏ, rồi mới viết code. Không sửa bài cho dễ. Mỗi bài mang nhãn mã bài, lát, mã tính năng, câu.
@@ -144,6 +203,9 @@ Lệnh: `uv run dung\kiem.py lat 1.9`. Viết bài trước, cho thấy nó đ�
 
 - Chưa làm mật khẩu và hai lớp (lát 1.11).
 - Không quyết hành động nào được làm: đó là Cửa quyền, Phần 2.
+- Không sửa hợp đồng và bản giả, trừ phiên nối 1.9b (bản sửa thiết kế số 5): phiên đó được thêm vào hợp đồng M1 đúng những thứ bước 12 kê và sửa bản giả vừa đủ để xanh lại, trong đúng năm tệp ở mục 7.
+- Phiên nối 1.9e được sửa hợp đồng M1 (thêm ô `dau` và hai hàm), bản giả và bài của mọi lát, đúng như bước 15.
+- Bốn phiên nối 1.9b tới 1.9e không làm: giao diện của mã 12.2, 12.28 (lát 5.3); thẻ gõ mã để gắn lối vào từ ngoài (lát 2.6); nới quyền xem của Thành viên, Chỉ hỏi (lát 2.1); dời cờ `cho_chu_xem` về `muc_ung_dung` (lát 2.2); thay hai hàm trả trống của cổng một ngăn (Phần 14).
 - Không viết lượt tự thử ngăn, không ghi `kiem_ngan` (Phần 14).
 - Không đụng `goc\`, `bo_bai\`, `D:\Javis`, bộ não thật, khoá thật.
 
