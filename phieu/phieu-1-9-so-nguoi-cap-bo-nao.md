@@ -167,6 +167,7 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 - `kiem_thu\p01\nguoi\`
 - Riêng phiên nối 1.9b (bản sửa thiết kế số 5), thêm đúng năm tệp, sửa vừa đủ: `loi\hop_dong\m1_nguoi.py`, `loi\hop_dong\gia\m1_nguoi.py`, `loi\hop_dong\gia\the_gioi.py`, `kiem_thu\p01\gia\bo_bai_hop_dong.py`, `kiem_thu\p01\hop_dong\test_hop_dong_luat.py`
 - Riêng phiên nối 1.9e (dấu niêm), thêm: `loi\hop_dong\m1_nguoi.py`, `loi\hop_dong\gia\m1_nguoi.py`, `loi\hop_dong\gia\the_gioi.py`, `loi\kho\mo.py`, `loi\kho\cau_hinh.py`, `loi\vet\so.py`, `kiem_thu\conftest.py`, `kiem_thu\p01\kho_du_lieu\`, `kiem_thu\p01\rac\`, `kiem_thu\p01\vet\`, `kiem_thu\p01\hop_dong\`, `kiem_thu\p01\gia\`
+- Riêng phiên nối 1.9g (đóng đường vòng V1 tới V4 của lượt kiểm an toàn thứ ba), thêm: `loi\kho\noi.py`, `loi\kho\rac.py`, `loi\kho\kho_khoa.py`, `loi\kho\doi_khuon.py`, `loi\kho\quyen_tep.py`
 
 **Bốn phiên nối, tên từng tệp trong phạm vi cũ** (bản sửa thiết kế số 5)
 - 1.9b sửa: `loi\nguoi\bang.py`, `loi\nguoi\so.py`; bài `kiem_thu\p01\nguoi\conftest.py`, `test_nhan_dien.py`, `test_cong_mot_ngan.py`
