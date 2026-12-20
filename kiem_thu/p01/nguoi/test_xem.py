@@ -46,9 +46,9 @@ def _dung_canh(s):
     s.nguoi, s.nc = {"anh": s.chu}, {"anh": s.anh}
     for ten, cap, o_hai in NGUOI_THU:
         bo_nao = s.hai if o_hai else s.bo_nao
-        s.nguoi[ten] = gieo(s, ten, cap, bo_nao=bo_nao)
+        s.nguoi[ten] = gieo(s, ten, cap, cua="web", bo_nao=bo_nao)
         if so.kho_thu:
-            s.nc[ten] = so.nhan_dien("telegram", tai_may(f"{ten}-telegram"), T0)
+            s.nc[ten] = so.nhan_dien("web", tai_may(f"{ten}-web"), T0)  # 1.9d: tại máy chỉ có ở cửa web
         else:
             s.nc[ten] = _nc_tay(s, ten, cap, bo_nao)
     s.nc["khach"] = NguCanhNguoi(nguoi=ma("khach", 5), cap="khach", bo_nao=s.bo_nao, cua="zalo_oa", tai_may=False,
@@ -328,7 +328,7 @@ def test_L2_quan_ly_bi_ha_cap_roi_bi_khoa_khong_mo_duoc_bang_ngu_canh_cu(thu):
     so.dat_cap(c.anh, c.nguoi["ql"], c.bo_nao, "chi_hoi", T0 + 1)
     for thu_xem in (chat_tv, _thu(c, "tep", "tv"), _thu(c, "email", "tv"), chat_ql):
         assert not _mo(c, cu, thu_xem, T0 + 2), thu_xem.loai  # ngữ cảnh cũ: sổ nói khác, phải nhận diện lại
-    moi = so.nhan_dien("telegram", tai_may("ql-telegram"), T0 + 2)
+    moi = so.nhan_dien("web", tai_may("ql-web"), T0 + 2)
     assert moi.cap == "chi_hoi"
     assert not _mo(c, moi, chat_tv, T0 + 2) and _mo(c, moi, chat_ql, T0 + 2)  # cấp mới: chỉ còn thứ của mình
     so.khoa_nguoi(c.anh, c.nguoi["ql"], T0 + 3)
@@ -346,8 +346,8 @@ def test_L2_quan_ly_bi_ha_cap_roi_bi_khoa_khong_mo_duoc_bang_ngu_canh_cu(thu):
         assert not _mo(c, nc, chat_tv, T0 + 5), (nc.nguoi, nc.cap)
     assert not _mo(c, "ql_hai", chat_tv, T0 + 5) and _mo(c, "anh", chat_tv, T0 + 5)  # luật cũ giữ nguyên
     # Quản lý còn đúng cấp vẫn không mở thứ của người có la_chu (câu 247); cấp tra từ sổ, không từ ngữ cảnh
-    ql2 = gieo(c, "ql2", "quan_ly")
-    nc_ql2 = so.nhan_dien("telegram", tai_may("ql2-telegram"), T0 + 5)
+    ql2 = gieo(c, "ql2", "quan_ly", cua="web")
+    nc_ql2 = so.nhan_dien("web", tai_may("ql2-web"), T0 + 5)
     assert nc_ql2.nguoi == ql2 and _mo(c, nc_ql2, chat_tv, T0 + 5)
     for loai in ("chat", "viec", "tep"):
         assert not _mo(c, nc_ql2, _thu(c, loai, "anh"), T0 + 5), loai

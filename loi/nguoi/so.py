@@ -5,13 +5,17 @@ không mang ngữ cảnh người nào, và tệp này không dựng sẵn ngữ
 Bảng do bước đổi khuôn của kho tạo; kho thật hay kho thử do hàm `la_kho_thu` của tầng kho nói (câu 237).
 
 - `nhan_dien(cua, dau_hieu, luc)`: tra định danh đã băm với khoá ở `cua_vao` (cửa web tra `phien`). Không rõ là ai thì
-  `KhongBietLaAi`; không có giá trị mặc định nào là chủ. `tai_may` chỉ đúng khi dấu hiệu nói vào cổng tại máy VÀ phiên
-  mang chìa tại máy; dấu hiệu không mang địa chỉ nên không có gì để suy từ địa chỉ.
+  `KhongBietLaAi`; không có giá trị mặc định nào là chủ. `tai_may` chỉ có thể đúng ở cửa web, và chỉ khi dấu hiệu nói
+  vào cổng tại máy VÀ phiên mang chìa tại máy; cửa telegram, zalo_bot, khoa_ai, claude_code và mọi cửa khách luôn sai
+  dù dấu hiệu nói gì, ở kho thật lẫn kho thử (phiên nối 1.9d). Dấu hiệu không mang địa chỉ nên không có gì để suy từ
+  địa chỉ.
 - Cổng một ngăn: trên kho thật, người không có `la_chu` chỉ vào được khi `ngan_da_xong()` đúng (lát này luôn sai), nên
-  họ nhận `ChuaMo`, có vết. Trên kho thử, người thử chỉ vào được qua cổng tại máy; riêng người có `la_chu` vào được
-  từ mọi cửa của người, kể cả cổng ngoài, bằng cửa vào đã gắn cho chính mình (câu 246, 249). Mời, đặt cấp, thêm cửa,
-  cho phép nhóm cho người khác chủ đi qua cổng một ngăn (`ChuaMoNgan`), trang nào gọi cũng bị từ chối ở đây; trên kho
-  thử các việc đó vẫn chỉ làm được ở cổng tại máy.
+  họ nhận `ChuaMo`, có vết. Trên kho thử, người thử chỉ vào được qua cổng tại máy, tức chỉ ở cửa web; riêng người có
+  `la_chu` vào được từ mọi cửa của người, kể cả cổng ngoài, bằng cửa vào đã gắn cho chính mình (câu 246, 249), chỉ
+  không được coi là tại máy; cửa khách của kho thử đóng như ở kho thật. Mời, đặt cấp, thêm cửa, cho phép nhóm, mở
+  phiên cho người khác chủ đi qua cổng một ngăn (`ChuaMoNgan`), trang nào gọi cũng bị từ chối ở đây; trên kho thử các
+  việc đó vẫn chỉ làm được ở cổng tại máy. `chon_nguon` cũng qua cổng: trên kho thật, ngăn chưa xong thì không trả
+  tài khoản cho ai ngoài chủ; `chon_model` không trả model loại gia ngoài kho thử.
 - Gắn thêm lối vào cho chính chủ (câu 238): ở cổng tại máy thì gắn luôn; từ ngoài thì từ chối, vì thẻ gõ mã là việc
   của lát 2.6.
 - Ai chưa có `luc_thay_bao_xem` thì nhận `ChuaThayBaoXem` mang dòng cố định `DONG_BAO_XEM`; cửa vào hiện dòng đó rồi
@@ -20,6 +24,10 @@ Bảng do bước đổi khuôn của kho tạo; kho thật hay kho thử do hà
   và thuộc đúng một bộ não; nhắn riêng mà người ở nhiều bộ não, chưa chọn bằng lệnh ngắn, thì `CanChonBoNao`.
   Cửa khác: nhiều bộ não mà chưa đặt bộ não mặc định cũng `CanChonBoNao`, không đoán.
 - Lần từ chối nào, lần đổi quyền nào cũng ghi một dòng vào Sổ vết của kho hệ thống trước khi trả lời hay ghi sổ.
+  Dòng vết ghi trước việc chỉ được ghi sau khi mã trong lời gọi đã đúng khuôn và thứ được nhắc tới có thật (cửa vào
+  còn hiệu lực, định danh chưa thuộc ai, nhóm chưa thuộc bộ não nào), để vết không nói điều không xảy ra.
+- Các hàm `_them_*`, `_dat_*`, `_da_thay` ghi thẳng vào sổ, không qua cổng: chỉ tệp này gọi (một bài quét giữ). Lát
+  sau cần mở phiên thì gọi hàm công khai `mo_phien`.
 
 Giờ (`luc`) và mã do bên gọi đưa. Khoá băm định danh do bên gọi đưa (nguồn khoá là việc của kho khoá). Hai khe để lát
 sau cắm: `tra_khach` (hồ sơ khách, Phần 12) và `thanh_vien_nhom` (kênh cho biết ai đang ở trong nhóm).
@@ -57,7 +65,7 @@ __all__ = ("DONG_BAO_XEM", "DUONG", "ChuaMoNgan", "ChuaThayBaoXem", "KhongBietLa
 DUONG = MappingProxyType({
     "nhan_dien": "cua_vao", "da_thay_bao_xem": "cua_vao", "chon_bo_nao": "cua_vao",
     "moi": "doi_nguoi_khac", "dat_cap": "doi_nguoi_khac", "them_cua_vao": "doi_nguoi_khac",
-    "cho_nhom_zalo": "doi_nguoi_khac",
+    "cho_nhom_zalo": "doi_nguoi_khac", "mo_phien": "doi_nguoi_khac",
     "khoa_nguoi": "siet", "thu_hoi_cua_vao": "siet",
     "tao_bo_nao": "cua_minh", "dat_bo_nao_mac_dinh": "cua_minh",
     "bo_nao_mac_dinh": "doc", "vai_cua": "doc", "theo_bo_nao": "doc", "chon_nguon": "doc", "chon_model": "doc",
@@ -91,6 +99,12 @@ class _KhachVao:
 def nhom_co_nguoi_chua_khai(nhom: Nhom) -> bool:
     """Nhóm có người chưa khai trong sổ thì cấp thấp nhất của nhóm là khach."""
     return nhom.cap_thap_nhat == "khach"
+
+
+def _tai_may(cua: str, dau_hieu: DauHieu) -> bool:
+    """`tai_may` chỉ có thể đúng ở cửa web, khi vào cổng tại máy VÀ phiên mang chìa tại máy. Cổng tại máy là lối mở
+    trang Zero trên máy: Telegram, Zalo, khoá AI, Claude Code và cửa khách không bao giờ là tại máy."""
+    return cua == "web" and dau_hieu.cong == "tai_may" and dau_hieu.co_chia_tai_may is True
 
 
 def _json(gt) -> str:
@@ -175,7 +189,7 @@ class SoNguoiThat:
         if type(cua) is not str or cua not in CUA or type(dau_hieu) is not DauHieu or type(luc) is not int:
             raise TuChoi("nhan_dien: cửa lạ, dấu hiệu sai kiểu hoặc giờ sai")
         kiem(dau_hieu)
-        tai_may = dau_hieu.cong == "tai_may" and dau_hieu.co_chia_tai_may is True
+        tai_may = _tai_may(cua, dau_hieu)
         if cua == CUA_BO_CHAY:
             raise self._la(cua, luc, "bộ chạy bài chưa có đường nhận ở lát này")
         if cua in CUA_KHACH:
@@ -413,6 +427,9 @@ class SoNguoiThat:
         if (self._nguoi(nguoi) is None or loai not in CUA_NGUOI or loai == "web" or type(dinh_danh) is not str
                 or not dinh_danh.strip()):
             raise TuChoi("thêm cửa vào: người, cửa hay định danh không đúng; cửa web đi qua phiên đăng nhập")
+        if self.kho.nd.execute("SELECT 1 FROM cua_vao WHERE loai = ? AND dinh_danh = ? AND luc_thu_hoi IS NULL",
+                               (loai, self._bam(loai, dinh_danh))).fetchone() is not None:
+            raise TuChoi("cửa vào: định danh này ở cửa này đã thuộc một người")  # chưa ghi vết: việc không xảy ra
         self._doi_quyen(nguoi_bam, f"Thêm cửa {loai} cho người {nguoi}", luc)
         return self._them_cua(nguoi, loai, dinh_danh, luc)
 
@@ -421,6 +438,9 @@ class SoNguoiThat:
         chu = self._duoc_doi(nguoi_bam, None, "cho phép nhóm Zalo Bot", luc)
         if type(nhom) is not str or not nhom.strip() or not self._co_bo_nao(bo_nao):
             raise TuChoi("cho phép nhóm Zalo Bot: mã nhóm hay bộ não không đúng")
+        if self.kho.nd.execute("SELECT 1 FROM nhom_zalo_bot WHERE ma_nhom = ? AND luc_bo IS NULL",
+                               (self._bam("nhom_zalo_bot", nhom),)).fetchone() is not None:
+            raise TuChoi("cho phép nhóm Zalo Bot: nhóm này đã thuộc một bộ não")  # chưa ghi vết: việc không xảy ra
         self._doi_quyen(nguoi_bam, f"Cho phép một nhóm Zalo Bot vào bộ não {bo_nao}", luc)
         dong = NhomZaloBot(ma=self._ma("nhom_zalo_bot"), luc_tao=luc, ban=NhomZaloBot.BAN, bo_nao=bo_nao,
                            ma_nhom=self._bam("nhom_zalo_bot", nhom), nguoi_cho_phep=chu.ma, luc=luc)
@@ -428,6 +448,30 @@ class SoNguoiThat:
             return bang.them(self.kho.nd, dong).ma
         except sqlite3.IntegrityError as e:
             raise TuChoi("cho phép nhóm Zalo Bot: nhóm này đã thuộc một bộ não") from e
+
+    def mo_phien(self, nguoi, dau_hieu, thiet_bi, luc) -> str:
+        """Mở một phiên web cho một người đã có trong sổ. `dau_hieu.dinh_danh` là định danh thô của phiên mới (sổ chỉ
+        cất bản đã băm với khoá); cổng và chìa trong dấu hiệu nói phiên mở từ đâu. Trả mã phiên.
+
+        Đi qua cổng một ngăn như `nhan_dien`: trên kho thật, ngăn chưa xong thì chỉ mở cho chủ; trên kho thử người
+        thử chỉ ở cổng tại máy, riêng chủ từ cổng nào cũng được (câu 246, 249). Biết chắc người đang đăng nhập là ai
+        (mật khẩu, hai lớp, mã dùng một lần của lối mở tại máy) là việc của lát 1.10, 1.11; hàm này không thay việc
+        đó, nó chỉ là lối công khai để các lát đó không phải gọi hàm ghi thẳng."""
+        if (type(dau_hieu) is not DauHieu or type(luc) is not int or type(thiet_bi) is not str or not thiet_bi.strip()
+                or not kiem(dau_hieu).dinh_danh.strip()):
+            raise TuChoi("mở phiên: dấu hiệu, thiết bị hay giờ không đúng")
+        ng = self._nguoi(nguoi)
+        if ng is None or ng.trang_thai != "dang_dung":
+            raise TuChoi("mở phiên: không có người này trong sổ, hoặc đã bị khoá")
+        if self.kho.nd.execute("SELECT 1 FROM phien WHERE van_tay_phien = ?",
+                               (self._bam("web", dau_hieu.dinh_danh),)).fetchone() is not None:
+            raise TuChoi("mở phiên: định danh phiên này đã có trong sổ")
+        ai = Ai(loai="nguoi", ma=ng.ma)
+        if not (self._cho_vao(ng.la_chu, _tai_may("web", dau_hieu)) or (self.kho_thu and ng.la_chu is True)):
+            self._vet("tu_choi_vao", ai, "web", f"Mở phiên web cho người {ng.ma}: Zero chưa mở cho người này", luc)
+            raise ChuaMoNgan("mở phiên: Zero chưa mở cho người này")
+        self._vet("doi_quyen", ai, "web", f"Mở một phiên web cho người {ng.ma}", luc)
+        return self._them_phien(ng.ma, dau_hieu.dinh_danh, thiet_bi, luc)
 
     # ---------- lấy bớt quyền, việc của chính mình ----------
 
@@ -441,6 +485,10 @@ class SoNguoiThat:
 
     def thu_hoi_cua_vao(self, nguoi_bam, cua_vao, luc) -> None:
         self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "thu hồi cửa vào", luc)
+        # mã phải đúng khuôn và cửa phải còn hiệu lực TRƯỚC khi vào vết: chữ bên gọi đưa không được thành lời của vết
+        if not ma_dung(cua_vao, "cua_vao") or self.kho.nd.execute(
+                "SELECT 1 FROM cua_vao WHERE ma = ? AND luc_thu_hoi IS NULL", (cua_vao,)).fetchone() is None:
+            raise TuChoi("thu hồi cửa vào: không có cửa vào này còn hiệu lực")
         self._doi_quyen(nguoi_bam, f"Thu hồi cửa vào {cua_vao}", luc)
         da_doi = self.kho.nd.execute("UPDATE cua_vao SET luc_thu_hoi = ? WHERE ma = ? AND luc_thu_hoi IS NULL",
                                      (luc, cua_vao)).rowcount
@@ -495,10 +543,14 @@ class SoNguoiThat:
 
     def chon_nguon(self, nguoi, bo_nao, luc):
         """Tài khoản chạy lượt của một người: gói đang dùng của chính người đó. Không có thì nói rõ, không thử chỗ
-        khác. Gói gán cho bộ não, dùng chung, cho mượn, khoá API là việc của lát model."""
+        khác. Gói gán cho bộ não, dùng chung, cho mượn, khoá API là việc của lát model.
+        Qua cổng một ngăn: trên kho thật, ngăn chưa xong thì lượt của người khác chủ bị từ chối, không có tài khoản
+        nào để chạy tạm (hợp đồng ngăn)."""
         ng = self._nguoi(nguoi)
         if ng is None or type(luc) is not int or bo_nao not in self._cap_theo_bo_nao(ng):
             raise TuChoi("chon_nguon: không có người này ở bộ não đó")
+        if not self.kho_thu and ng.la_chu is not True and self._cong.ngan_da_xong() is not True:
+            raise ChuaMoNgan("chon_nguon: Zero chưa mở cho ai ngoài chủ, không trả tài khoản để chạy tạm")
         cac_goi = sorted(bang.doc(self.kho.nd, Goi, "nguoi = ? AND dang_dung = 1", (nguoi,)),
                          key=lambda g: HANG.index(g.hang))
         cac_goi = [g for g in cac_goi if ngan_chay_duoc(g.ngan, self._cong.ngan_da_xong())]
@@ -511,13 +563,16 @@ class SoNguoiThat:
 
     def chon_model(self, chat, loai_viec, bo_nao, nguoi, viec):
         """Model theo ba tầng Sổ người giữ: bộ não, người, chung. Ba tầng ghim chat, bảng loại việc, bậc model của
-        việc nền nằm ở cơ chế khác, lát model nối vào."""
+        việc nền nằm ở cơ chế khác, lát model nối vào. Model loại gia chỉ kho thử nhận: ngoài kho thử mà dòng được
+        chọn mang model loại gia thì từ chối, không trả, và không lặng lẽ nhảy sang tầng khác."""
         if loai_viec not in LOAI_VIEC or not ma_dung(bo_nao, "bo_nao") or not ma_dung(nguoi, "nguoi"):
             raise TuChoi(f"chon_model: loại việc {loai_viec!r}, bộ não hay người không đúng hợp đồng")
         for tang, dieu_kien, tham_so in (("bo_nao", "bo_nao = ?", (bo_nao,)), ("nguoi", "nguoi = ?", (nguoi,)),
                                          ("chung", "bo_nao IS NULL AND nguoi IS NULL", ())):
             for dong in bang.doc(self.kho.nd, ModelBoNao, dieu_kien, tham_so):
                 if dong.model_chinh is not None:
+                    if dong.model_chinh.loai_model == "gia" and not self.kho_thu:
+                        raise TuChoi("chon_model: model loại gia chỉ dùng được trên kho thử")
                     return kiem(ModelDaChon(model=dong.model_chinh, muc_nghi=dong.muc_nghi, tang=tang))
         raise TuChoi("chon_model: chưa có dòng model nào, kể cả dòng chung")
 
@@ -532,7 +587,7 @@ def dung_chu_dau_tien(noi, ten, ten_bo_nao, dau_hieu, sinh_ma, luc, ky=None) -> 
     if (type(noi) is not NoiDuLieu or type(dau_hieu) is not DauHieu or not callable(sinh_ma) or type(luc) is not int
             or not all(type(c) is str and c.strip() for c in (ten, ten_bo_nao))):
         raise TuChoi("dựng chủ đầu tiên: nơi dữ liệu, tên, dấu hiệu, hàm sinh mã hay giờ không đúng")
-    if not (kiem(dau_hieu).cong == "tai_may" and dau_hieu.co_chia_tai_may is True):
+    if not _tai_may("web", kiem(dau_hieu)):
         raise TuChoi("dựng chủ đầu tiên: chỉ làm được ở cổng tại máy, có chìa tại máy")
     ma_chu, ma_bo_nao = sinh_ma("nguoi"), sinh_ma("bo_nao")
     tam = NguCanhNguoi(nguoi=ma_chu, cap="chu", bo_nao=ma_bo_nao, cua="web", tai_may=True, phien=sinh_ma("phien"))

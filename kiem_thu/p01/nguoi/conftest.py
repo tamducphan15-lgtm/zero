@@ -6,11 +6,22 @@ Kho thử của bài là một gốc MỚI TẠO mang đúng tên `ZeroDuLieu-th
 `tmp_path`, không bài nào đụng ổ dữ liệu của máy.
 
 Bài chỉ đọc (không đổi người, vai, cửa đã có trong sổ) dùng chung hai kho dựng một lần cho mỗi tệp bài qua đồ dùng
-`chung`; bài nào đổi sổ thì lấy kho riêng bằng `that`, `thu`, `tao_so`."""
+`chung`; bài nào đổi sổ thì lấy kho riêng bằng `that`, `thu`, `tao_so`.
 
-import dataclasses
+Từ phiên nối 1.9d `tai_may` chỉ có thể đúng ở cửa web, nên trên kho thử người thử khác Chủ chỉ vào được bằng cửa web
+qua cổng tại máy. Bài nào cần người khác Chủ đi cửa Telegram, Zalo, khoá AI (nhóm, Zalo Bot chung, bộ bài hợp đồng M1,
+băng một ngày mẫu) thì chạy trên KHO THẬT với `gan_de_ngan_da_xong`: đó là GÁN ĐÈ CỦA BÀI lên nguồn `ngan_da_xong`
+của đúng một đối tượng Sổ người trong `tmp_path`, không phải đường nào của sản phẩm. Chạy không gán đè là việc của
+Phần 14."""
+
+import builtins
+import inspect
+import io
 import itertools
+import os
 import sys
+from collections.abc import MutableMapping
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -18,7 +29,7 @@ import pytest
 
 from loi.hop_dong.chung import Model
 from loi.hop_dong.cua import CUA_KHACH
-from loi.hop_dong.m1_nguoi import BoNao, CuaVao, DauHieu, Goi, NguCanhNguoi, Nguoi, Phien
+from loi.hop_dong.m1_nguoi import BoNao, CuaVao, DauHieu, Goi, Nguoi, Phien
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gia"))  # để nhập được `bo_bai_hop_dong`
 
@@ -117,6 +128,80 @@ def khong_cho_dia(so) -> None:
     so.kho.nd.execute("PRAGMA synchronous=OFF")
 
 
+class _NganDaXongDoBaiGanDe:
+    """GÁN ĐÈ CỦA BÀI: đứng thay nguồn `ngan_da_xong` của MỘT đối tượng Sổ người trong `tmp_path` và luôn nói đã
+    xong. Sản phẩm không có lớp này, không có đường nào đặt được nó; nguồn thật vẫn luôn sai tới Phần 14."""
+
+    def ngan_da_xong(self) -> bool:
+        return True
+
+
+def gan_de_ngan_da_xong(so) -> None:
+    """GÁN ĐÈ CỦA BÀI lên cổng một ngăn của một Sổ người thật trên kho thật, để bài thử được phần SAU cổng (người
+    khác Chủ ở cửa Telegram, Zalo, khoá AI, khách). Không chứng minh gì về chính cái cổng: bài về cổng không gọi hàm
+    này."""
+    so._cong = _NganDaXongDoBaiGanDe()
+
+
+@contextmanager
+def rinh_doc_moi_truong_va_cai_dat(monkeypatch):
+    """Trong khối `with`: ghi lại MỌI lần đọc biến môi trường (tên nào cũng ghi), mọi lời gọi hàm của
+    `loi.kho.cau_hinh`, và mọi tệp không phải `.py` được mở để đọc. Trả danh sách các lần đọc; bài đòi danh sách
+    trống, nên bài không phải đoán tên biến hay tên ô cài đặt."""
+    import loi.kho.cau_hinh as cau_hinh
+
+    da_doc, that, mo_goc = [], os.environ, builtins.open
+
+    class MoiTruongBiRinh(MutableMapping):
+        def __getitem__(self, ten):
+            da_doc.append(("bien_moi_truong", ten))
+            return that[ten]
+
+        def __contains__(self, ten):
+            da_doc.append(("bien_moi_truong", ten))
+            return ten in that
+
+        def get(self, ten, mac_dinh=None):
+            da_doc.append(("bien_moi_truong", ten))
+            return that.get(ten, mac_dinh)
+
+        def __iter__(self):
+            da_doc.append(("bien_moi_truong", "*"))
+            return iter(that)
+
+        def __len__(self):
+            return len(that)
+
+        def __setitem__(self, ten, gia_tri):
+            that[ten] = gia_tri
+
+        def __delitem__(self, ten):
+            del that[ten]
+
+    def mo(ten_tep, *a, **kw):
+        if not str(ten_tep).endswith(".py"):
+            da_doc.append(("tep", str(ten_tep)))
+        return mo_goc(ten_tep, *a, **kw)
+
+    def boc(ten, ham):
+        def goi(*a, **kw):
+            da_doc.append(("cau_hinh", ten))
+            return ham(*a, **kw)
+
+        return goi
+
+    rinh = MoiTruongBiRinh()
+    with monkeypatch.context() as m:
+        m.setattr(os, "environ", rinh)
+        m.setattr(os, "getenv", rinh.get)
+        m.setattr(builtins, "open", mo)
+        m.setattr(io, "open", mo)
+        for ten, ham in list(vars(cau_hinh).items()):
+            if inspect.isfunction(ham) and ham.__module__ == cau_hinh.__name__:
+                m.setattr(cau_hinh, ten, boc(ten, ham))
+        yield da_doc
+
+
 def dung_so(cha: Path, thu: bool, da_mo: list, ky=None, **kw):
     """Một thư mục dữ liệu mới dưới `cha` có chủ, một bộ não, Sổ người thật. Chủ vào web bằng `chu-web`."""
     from loi.kho.noi import NoiDuLieu
@@ -185,9 +270,29 @@ def chung(tmp_path_factory):
         kho.dong()
 
 
+@pytest.fixture(scope="module")
+def chung_xong(tmp_path_factory):
+    """Một kho THẬT dựng một lần cho cả tệp bài, cổng một ngăn do BÀI GÁN ĐÈ là đã xong (xem `gan_de_ngan_da_xong`).
+    Cho bài chỉ thêm người của riêng nó."""
+    da_mo = []
+    s = dung_so(tmp_path_factory.mktemp("chung_xong") / "may_xong", False, da_mo)
+    gan_de_ngan_da_xong(s.so)
+    yield s
+    for kho in da_mo:
+        kho.dong()
+
+
 @pytest.fixture
 def that(tao_so):
     return tao_so()
+
+
+@pytest.fixture
+def xong(tao_so):
+    """Kho THẬT của riêng một bài, cổng một ngăn do BÀI GÁN ĐÈ là đã xong (xem `gan_de_ngan_da_xong`)."""
+    s = tao_so()
+    gan_de_ngan_da_xong(s.so)
+    return s
 
 
 @pytest.fixture
@@ -200,15 +305,16 @@ class SoNguoiChoTheGioi:
 
     - `khai`, `nguon`: hai chỗ thế giới giả sờ ruột bản giả; ở đây chúng ghi dòng thật vào sổ thật, đúng mã thế giới
       giả đưa. Khách chưa có bảng hồ sơ (Phần 12) nên khách đi qua khe `tra_khach` của bản thật.
-    - `nhan_dien`: sổ nằm trên kho thử, nơi người thử chỉ vào được qua cổng tại máy; thế giới giả lại để người vào từ
-      cổng ngoài. Vỏ đưa dấu hiệu qua cổng tại máy rồi trả lại ô `tai_may` đúng như dấu hiệu gốc. Mọi luật khác là
-      của bản thật."""
+    - `nhan_dien`, `da_thay_bao_xem`, `chon_nguon`, `chon_model`: đưa NGUYÊN lời gọi cho bản thật, không đổi cửa,
+      không đổi cổng, không sửa ô nào của kết quả (phiên nối 1.9d bỏ phần đổi cổng của vỏ cũ). Sổ nằm trên KHO THẬT
+      và nguồn `ngan_da_xong` của nó do BÀI GÁN ĐÈ là đã xong, ở `tao_the_gioi_that`.
+    - Dòng model chung của vỏ là một model bịa KHÔNG phải loại gia: bản thật không trả model loại gia ngoài kho thử."""
 
     def __init__(self, so, chu: str):
         self.so, self._chu, self._khach, self._sinh = so, chu, {}, SinhMa(900_000)
         self.nguon = _NguonThat(self)
         so._tra_khach = lambda cua, dinh_danh: self._khach.get((cua, dinh_danh))
-        so._dat_model(None, None, Model(loai_model="gia", ten="gia-1"), T0)
+        so._dat_model(None, None, Model(loai_model="claude_goi", ten="model-bia-cua-bai"), T0)
 
     def khai(self, cua, dinh_danh, nguoi, vai: dict, phien, la_chu=False, da_thay=True):
         from loi.nguoi import bang
@@ -234,20 +340,11 @@ class SoNguoiChoTheGioi:
             bang.them(nd, CuaVao(ma=phien, luc_tao=T0, ban=CuaVao.BAN, nguoi=nguoi, loai=cua,
                                  dinh_danh=so._bam(cua, dinh_danh)))
 
-    @staticmethod
-    def _qua_tai_may(dau_hieu):
-        if type(dau_hieu) is DauHieu:
-            return dataclasses.replace(dau_hieu, cong="tai_may", co_chia_tai_may=True)
-        return dau_hieu
-
     def da_thay_bao_xem(self, cua, dau_hieu, luc):
-        return self.so.da_thay_bao_xem(cua, self._qua_tai_may(dau_hieu), luc)
+        return self.so.da_thay_bao_xem(cua, dau_hieu, luc)
 
     def nhan_dien(self, cua, dau_hieu, luc):
-        kq = self.so.nhan_dien(cua, self._qua_tai_may(dau_hieu), luc)
-        if type(kq) is NguCanhNguoi:
-            kq = dataclasses.replace(kq, tai_may=dau_hieu.cong == "tai_may" and dau_hieu.co_chia_tai_may)
-        return kq
+        return self.so.nhan_dien(cua, dau_hieu, luc)
 
     def chon_nguon(self, nguoi, bo_nao, luc):
         return self.so.chon_nguon(nguoi, bo_nao, luc)
@@ -274,7 +371,12 @@ class _NguonThat(dict):
 
 @pytest.fixture
 def tao_the_gioi_that(tmp_path):
-    """Hàm tạo thế giới giả có Sổ người THẬT trên một kho thử mới (mỗi lần gọi một thư mục dữ liệu)."""
+    """Hàm tạo thế giới giả có Sổ người THẬT trên một KHO THẬT mới (mỗi lần gọi một thư mục dữ liệu).
+
+    GÁN ĐÈ CỦA BÀI: nguồn `ngan_da_xong` của Sổ người này do bài đặt là đã xong (`gan_de_ngan_da_xong`), vì thế giới
+    giả có Quản lý ở cửa telegram, người hai bộ não ở zalo_bot, khách ở zalo_oa, là những người kho thật chưa nhận
+    khi ngăn chưa xong, và kho thử không nhận từ cổng ngoài. Không đổi cửa, không đổi cổng của ai. Bộ bài hợp đồng
+    M1 và băng một ngày mẫu chạy không gán đè là việc của Phần 14."""
     from loi.hop_dong.gia.the_gioi import tao_the_gioi
     from loi.kho.noi import NoiDuLieu
     from loi.nguoi.so import dung_chu_dau_tien, mo_so_nguoi
@@ -282,7 +384,7 @@ def tao_the_gioi_that(tmp_path):
     dem, da_mo = itertools.count(1), []
 
     def tao(**kw):
-        goc = tmp_path / f"the_gioi_{next(dem)}" / TEN_KHO_THU
+        goc = tmp_path / f"the_gioi_{next(dem)}" / "ZeroDuLieu"
         goc.parent.mkdir(mode=0o700)
         goc.mkdir(mode=0o700)
 
@@ -296,6 +398,8 @@ def tao_the_gioi_that(tmp_path):
             da_mo.append(so.kho)
             khong_cho_dia(so)
             so._da_thay(chu, T0)
+            assert so.kho_thu is False
+            gan_de_ngan_da_xong(so)  # GÁN ĐÈ CỦA BÀI, xem lời ghi của đồ dùng này
             return SoNguoiChoTheGioi(so, chu)
 
         tg = tao_the_gioi(so_nguoi=so_nguoi, **kw)
