@@ -92,3 +92,5 @@ Không bài nào bị xoá, bỏ qua hay làm yếu. Không đụng bài của l
 ## 9. Số lần gọi công cụ
 
 Khoảng 28 lần lúc ghi bàn giao này (trần 45). Dừng ở chỗ sạch.
+
+**Thêm sau khi điều phối gỡ điểm 1 của mục 6** (bài khuôn 0002 tự mang khuôn, commit 8d85f2f): đã bỏ hẳn hằng `_KHUON` và mọi chữ lệnh tạo bảng khỏi `rac.py`; bài `test_rac_py_khong_tu_tao_bang_rac_bang_do_buoc_doi_khuon_tao` nay giữ đúng chữ phiếu "không còn lệnh tạo bảng" (đỏ trước khi bỏ hằng, xanh sau). Điểm 1 của mục 6 đã đóng.

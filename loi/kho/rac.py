@@ -54,13 +54,6 @@ _ngu = time.sleep
 
 _COT = ("ma", "loai", "bo_nao", "cho_cu", "nguoi_tao", "nguoi_xoa", "luc_xoa", "han", "trang_thai", "so_tep",
         "dung_luong", "luc_xong", "vet")
-# Chữ của khuôn bảng, KHÔNG lệnh nào ở tệp này chạy nó: bảng do bước đổi khuôn 0002 tạo. Hằng còn nằm đây chỉ vì bài so
-# khuôn của phiên 1.6b (`test_doi_khuon_0002.py`, ngoài phạm vi phiên nối 1.7c) đọc nó; chờ điều phối cho bỏ.
-_KHUON = """CREATE TABLE IF NOT EXISTS rac (
-    ma TEXT PRIMARY KEY, loai TEXT NOT NULL, bo_nao TEXT NOT NULL, cho_cu TEXT NOT NULL,
-    nguoi_tao TEXT NOT NULL, nguoi_xoa TEXT NOT NULL, luc_xoa INTEGER NOT NULL, han INTEGER NOT NULL,
-    trang_thai TEXT NOT NULL CHECK (trang_thai IN ('trong_rac', 'da_lay_lai', 'da_don')),
-    so_tep INTEGER NOT NULL, dung_luong INTEGER NOT NULL, luc_xong INTEGER, vet TEXT) STRICT"""
 
 
 class LoiRac(LoiKho):

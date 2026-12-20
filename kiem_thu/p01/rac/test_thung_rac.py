@@ -575,9 +575,7 @@ def test_rac_py_khong_tu_tao_bang_rac_bang_do_buoc_doi_khuon_tao(noi, bn, tep, a
     chay_khuon = [n for n in ast.walk(ast.parse(nguon)) if isinstance(n, ast.Call)
                   and any(isinstance(a, ast.Name) and a.id == "_KHUON" for a in n.args)]
     assert chay_khuon == [], "không lời gọi nào chạy lệnh tạo bảng"
-    # Chờ điều phối: bài của 1.6b (`test_doi_khuon_0002.py`, ngoài mục 7 của phiếu 1.7) còn đọc hằng `rac._KHUON` để so
-    # khuôn, nên chữ của lệnh còn nằm đúng một chỗ, trong hằng đó, và không được chạy. Bỏ hằng thì siết dòng này về 0.
-    assert nguon.upper().count("CREATE TABLE") == 1
+    assert "CREATE TABLE" not in nguon.upper() and not hasattr(r, "_KHUON"), "rac.py không còn lệnh tạo bảng"
     assert '"thung_rac"' not in nguon, "đường thùng rác lấy từ NoiDuLieu.thung_rac, không tự ghép"
 
 
