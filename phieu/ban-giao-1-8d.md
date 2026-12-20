@@ -104,3 +104,26 @@ Không bài nào bị bỏ hay làm yếu; không lời khẳng định nào c�
 ## Số lần gọi công cụ
 
 Khoảng 28 lần. Dừng ở chỗ sạch: tầng ghi và tầng lát xanh, đã ghi git. Phần chưa xong của bước 7: đúng một việc, đặt hai tệp 0003 vào kho code (chờ điều phối gỡ dòng 74 của bài lát 1.6).
+
+## Làm nốt bước 0003
+
+Điều phối đã thêm `kiem_thu\p01\kho_du_lieu\test_doi_khuon_0002.py` vào mục 7 của phiếu 1.8 (commit 6fd8c60), chỉ cho việc này. Các mục "Dừng ở bước 0003", điểm chờ 1 và các câu "kho khuôn 2 còn hở" ở trên là tình trạng TRƯỚC lần làm nốt; mục này thay chúng.
+
+- **Bài lát 1.6**: `test_kho_moi_o_khuon_moi_nhat_co_du_bang_cua_loai_kho_do`, đúng một chỗ (dòng 74 cũ): từ "0 dòng trong `vet_moc`" thành "đúng một dòng, bằng `(so 1, so_dong 0, thu_tu_cuoi 0, van_tay_cuoi rỗng, chu_ky trống, so_da_xoa 0)`". Chặt hơn, không đổi gì khác của tệp; `khuon_0002_mong_doi.json` giữ nguyên.
+- **Hai tệp thật** đã vào kho code: `loi\kho\doi\he_thong\0003_moc_dau.sql`, `loi\kho\doi\bo_nao\0003_moc_dau.sql`. Kho nào cũng lên khuôn 3 lúc mở.
+- **Bài lát 1.8 chạy trên tệp thật**: bỏ hằng `BUOC_0003`, `TEP_0003` và đồ dùng `khuon_0003` khỏi `vet\conftest.py`; ba bài mốc bỏ tham số đó. L6 ca 1 nay bị chặn trên kho thật của hôm nay (`test_l6_xoa_het_dong_va_ca_dong_moc_thi_so_khong_lanh_va_ghi_tu_choi`).
+- **Bài `test_cho_buoc_0003_...` đã bỏ, thay bằng** `test_kho_cu_o_khuon_2_duoc_nang_len_khuon_3_luc_mo_buoc_0003_chi_ghi_moc_so_0_cho_so_chua_co_gi`: dựng kho ở khuôn 2 bằng bộ tệp đổi khuôn chép thiếu bước 0003 (trong `tmp_path`), đóng, mở lại bằng bộ thật.
+
+Kho cũ ở khuôn 2 được nâng lên thì bước 0003 xử thế nào (đúng mục 4 trang chi tiết: chỉ ghi khi `vet` trống và chưa có dòng mốc):
+
+| Kho khuôn 2 lúc nâng | Bước 0003 | Sau khi nâng |
+|---|---|---|
+| Chưa có dòng vết, chưa có mốc | ghi mốc số 0 | lành, ghi tiếp được |
+| Có dòng vết và có mốc | không đụng | lành, chuỗi nối tiếp; xoá hết dòng và mốc sau đó thì hỏng, `ghi` từ chối |
+| Có dòng vết mà mốc đã mất | không ghi | sổ hỏng, `ghi` từ chối |
+| Có dòng đã bỏ chữ bằng code trước 1.8d (mốc `so_da_xoa` còn 0) | không đụng | sổ báo hỏng vì số lệch. Chọn cách chặt, CHỜ ĐIỀU PHỐI: muốn kho như vậy lành thì cần một bước chỉnh số có duyệt; hôm nay chưa có kho thật nào |
+| Đã bị xoá trắng cả dòng lẫn mốc từ khi còn khuôn 2 | ghi mốc số 0 (trông như sổ chưa có gì) | báo lành. HỞ, cùng loại "xoá trắng rồi đặt mốc về số 0", chờ mốc neo của 1.8f; bài ghi lại bằng một dòng `is True` |
+
+Còn hở sau lần làm nốt: hai ca chờ 1.8f (đặt lại mốc cũ đã ký; xoá trắng rồi đặt mốc về số 0, kể cả dạng xoá trắng trước khi nâng khuôn); sổ chưa từng ký thì cắt đuôi khéo và bỏ chữ lén kèm sửa mốc vẫn lọt tới khi lát 1.10 nối hàm ký. Luật "mất mốc là hỏng" vẫn đọc số khuôn của kho (`KHUON_CO_MOC_DAU`): hạ `user_version` của tệp kho về 2 rồi xoá trắng thì lần mở sau bước 0003 chạy lại và ghi mốc số 0, cũng là ca chờ 1.8f.
+
+Kết quả chạy thật của lần làm nốt: xem lời báo của phiên (các dòng `ghi`, `lat 1.6`, `lat 1.7`, `lat 1.8`, `lat 1.9` chạy sau khi ghi git). Trước khi ghi git: `1475 passed in 32.12s`, `Tầng ghi: xanh trong 32.8 giây (trần 60).` Thêm khoảng 8 lần gọi công cụ.

@@ -71,7 +71,8 @@ def test_kho_moi_o_khuon_moi_nhat_co_du_bang_cua_loai_kho_do(noi, anh, loai):
     assert [c[:4] for c in _cot(k.nd, "ve_kho")] == [("loai", "TEXT", 1, None), ("cua", "TEXT", 1, None),
                                                      ("che_do", "TEXT", 1, "'that'"), ("goc_luc_tao", "TEXT", 0, None)]
     if "vet_moc" in BANG[loai]:
-        assert k.nd.execute("SELECT count(*) FROM vet_moc").fetchone()[0] == 0, "dòng mốc đầu là việc của bước 0003"
+        moc = k.nd.execute("SELECT so, so_dong, thu_tu_cuoi, van_tay_cuoi, chu_ky, so_da_xoa FROM vet_moc").fetchall()
+        assert moc == [(1, 0, 0, "", None, 0)], "đúng một dòng mốc, là mốc số 0 do bước 0003 ghi"
         assert ("so_da_xoa", "INTEGER", 1, "0", 0) in _cot(k.nd, "vet_moc")
     k.dong()
 

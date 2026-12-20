@@ -3,7 +3,6 @@ và thế giới giả có Sổ vết thật cắm vào. Khoá, mật khẩu tro
 
 import functools
 import itertools
-import shutil
 import sys
 from pathlib import Path
 
@@ -15,20 +14,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gia"))  # để nh
 
 T0 = 1_800_000_000_000  # mili giây, giờ bịa của bài
 GIO_XEM = T0 + 7_000  # giờ mà đồng hồ bịa của bài đưa cho Sổ vết khi `vi_sao` ghi dòng vết xem
-
-
-# Chữ của bước đổi khuôn 0003 (dòng mốc số 0), cho kho he_thong và bo_nao. Phiên nối 1.8d soạn, CHƯA đặt được vào
-# `loi\kho\doi\`: bài `test_kho_moi_o_khuon_moi_nhat_co_du_bang_cua_loai_kho_do` của lát 1.6 đòi kho mới ở khuôn mới
-# nhất không có dòng mốc nào, và phiên này không được sửa bài đó (chờ điều phối). Đồ dùng `khuon_0003` dựng một bộ
-# tệp đổi khuôn tạm có bước này để bài thử luật mốc trên kho ở khuôn 3.
-BUOC_0003 = """-- Bước 0003 (bản sửa thiết kế số 5, phiên nối 1.8d): dòng mốc đầu của Sổ vết.
--- Ghi sẵn dòng mốc của sổ chưa có dòng vết nào (mốc số 0: số dòng 0, thứ tự cuối 0, vân tay cuối rỗng, không ký,
--- chưa dòng nào bị bỏ chữ). Từ đây mất dòng mốc là sổ hỏng (M8). Chỉ ghi khi bảng vet đang trống và chưa có dòng
--- mốc: sổ đã có dòng thì đã có mốc của nó, bước này không đụng.
-INSERT INTO vet_moc (so, so_dong, thu_tu_cuoi, van_tay_cuoi, chu_ky, so_da_xoa)
-  SELECT 1, 0, 0, '', NULL, 0 WHERE NOT EXISTS (SELECT 1 FROM vet) AND NOT EXISTS (SELECT 1 FROM vet_moc);
-"""
-TEP_0003 = "0003_moc_dau.sql"
 
 
 def ma(bang: str, so: int) -> str:
@@ -126,24 +111,6 @@ def noi(tmp_path):
     goc = tmp_path / "du_lieu"
     goc.mkdir(mode=0o700)
     return NoiDuLieu(goc)
-
-
-@pytest.fixture
-def khuon_0003(tmp_path, monkeypatch):
-    """Kho mở sau đồ dùng này ở khuôn có bước 0003 (dòng mốc số 0). Tệp thật đã có ở `loi\\kho\\doi\\` thì dùng tệp
-    thật; chưa có thì dựng một bộ tệp đổi khuôn tạm trong `tmp_path`: chép bộ thật, thêm bước 0003 của `BUOC_0003`.
-    Bài nào dùng thì xin đồ dùng này TRƯỚC `mo_so`, `so_vet`."""
-    from loi.kho import mo
-
-    that = mo.THU_MUC_DOI
-    co_san = all((that / loai / TEP_0003).is_file() for loai in ("he_thong", "bo_nao"))
-    if not co_san:
-        doi = tmp_path / "doi_0003"
-        shutil.copytree(that, doi)
-        for loai in ("he_thong", "bo_nao"):
-            (doi / loai / TEP_0003).write_text(BUOC_0003, encoding="utf-8")
-        monkeypatch.setattr(mo, "THU_MUC_DOI", doi)
-    return co_san
 
 
 @pytest.fixture

@@ -11,7 +11,7 @@ import pytest
 
 from bo_bai_hop_dong import BO_BAI, GIAO_DIEN
 from dung.phu import bai
-from kiem_thu.p01.vet.conftest import (GIO_XEM, T0, TEP_0003, doc_moc, dong_moi, lam_rong, lop_so_bai, ma, nguoi_bia,
+from kiem_thu.p01.vet.conftest import (GIO_XEM, T0, doc_moc, dong_moi, lam_rong, lop_so_bai, ma, nguoi_bia,
                                        sua_len)
 from loi.hop_dong.chung import Ai, Tien, TuChoi, kiem
 from loi.hop_dong.m2_quyen import QuyetDinh, YDinh
@@ -436,7 +436,7 @@ def test_so_vet_that_khong_con_duong_doc_ca_so_khong_xet_nguoi(so_vet, anh):
 
 
 @bai("T1.6", **NHAN_6_MOC)
-def test_l6_xoa_het_dong_va_ca_dong_moc_thi_so_khong_lanh_va_ghi_tu_choi(khuon_0003, mo_so):
+def test_l6_xoa_het_dong_va_ca_dong_moc_thi_so_khong_lanh_va_ghi_tu_choi(mo_so):
     """Điểm L6 ca 1: xoá hết dòng `vet` VÀ dòng `vet_moc` thì sổ báo lành và nhận dòng mới. Luật: dòng mốc có từ lúc
     tạo kho (bước đổi khuôn 0003), mất dòng mốc là sổ hỏng."""
     from loi.vet.so import SoVetHong
@@ -476,24 +476,90 @@ def test_l6_xoa_het_dong_va_ca_dong_moc_thi_so_khong_lanh_va_ghi_tu_choi(khuon_0
 
 
 @bai("T1.6", **NHAN_6_MOC)
-def test_cho_buoc_0003_kho_chua_co_buoc_0003_thi_mat_ca_dong_lan_moc_con_bao_lanh(mo_so):
-    """CHỜ ĐIỀU PHỐI. Bước 0003 chưa đặt được vào `loi\\kho\\doi\\` (bài của lát 1.6 đòi kho mới không có dòng mốc).
-    Kho dừng ở khuôn 2 không có dòng mốc lúc tạo, nên Sổ vết chưa coi mất mốc là hỏng: đường L6 ca 1 CÒN HỞ ở kho
-    khuôn 2. Bài này KHÔNG giữ một rào, nó ghi lại hành vi hôm nay. Tệp 0003 thật vào rồi thì kho nào cũng lên khuôn
-    3 lúc mở, luật mốc tự bật, và bài này đòi sổ không lành."""
-    from loi.kho import mo
+def test_kho_cu_o_khuon_2_duoc_nang_len_khuon_3_luc_mo_buoc_0003_chi_ghi_moc_so_0_cho_so_chua_co_gi(tmp_path, anh):
+    """Kho có từ trước bước 0003 (khuôn 2, chưa có mốc lúc tạo) được nâng lên khuôn 3 lúc mở. Bước 0003 chỉ ghi mốc
+    số 0 khi bảng `vet` trống VÀ chưa có dòng mốc (trang chi tiết bản sửa 5, mục 4): sổ đã có dòng thì giữ mốc của
+    nó; sổ có dòng mà mất mốc thì không được cấp mốc mới, là sổ hỏng. Từ đó luật mốc áp cho mọi kho."""
+    import itertools
+    import shutil
 
-    co_0003 = (mo.THU_MUC_DOI / "bo_nao" / TEP_0003).is_file()
-    so = mo_so()
-    assert (doc_moc(so) is None) is (not co_0003)
-    _ba_dong(so)
-    lam_rong(so.kho.nd, "vet")
-    lam_rong(so.kho.nd, "vet_moc")
-    assert so.kiem_so().lanh is (not co_0003), "khuôn 2: hở đã biết, chờ bước 0003 vào kho code"
+    from loi.kho import mo
+    from loi.kho.noi import NoiDuLieu
+    from loi.vet.so import KHUON_CO_MOC_DAU, SoVetHong
+
+    doi_2 = tmp_path / "doi_khuon_2"  # bộ tệp đổi khuôn như trước bước 0003
+    shutil.copytree(mo.THU_MUC_DOI, doi_2, ignore=shutil.ignore_patterns("0003_*"))
+    dem, da_mo = itertools.count(1), []
+
+    def sinh(bang):
+        return ma(bang, next(dem))
+
+    def nang(ten, lam_o_khuon_2):
+        goc = tmp_path / ten
+        goc.mkdir(mode=0o700)
+        noi = NoiDuLieu(goc)
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(mo, "THU_MUC_DOI", doi_2)
+            kho = mo.mo_so_bo_nao(noi, anh, anh.bo_nao, tao=True)
+            try:
+                so = lop_so_bai()(kho, sinh)
+                assert kho.nd.execute("PRAGMA user_version").fetchone()[0] == 2 and doc_moc(so) is None
+                ra = lam_o_khuon_2(so)
+            finally:
+                kho.dong()
+        kho = mo.mo_so_bo_nao(noi, anh, anh.bo_nao)  # mở lại bằng bộ tệp thật: bước 0003 chạy
+        da_mo.append(kho)
+        assert kho.nd.execute("PRAGMA user_version").fetchone()[0] == KHUON_CO_MOC_DAU == 3
+        return lop_so_bai()(kho, sinh), ra
+
+    def mat_moc(so):
+        _ba_dong(so)
+        lam_rong(so.kho.nd, "vet_moc")
+
+    def xoa_trang(so):
+        _ba_dong(so)
+        lam_rong(so.kho.nd, "vet")
+        lam_rong(so.kho.nd, "vet_moc")
+
+    def bo_chu_kieu_cu(so):  # code trước phiên 1.8d bỏ chữ mà không tăng `so_da_xoa` của mốc
+        cac = _ba_dong(so)
+        so.xoa_chu(anh, cac[0].ma, T0 + 5, "chu_xoa")
+        so.kho.nd.execute("UPDATE vet_moc SET so_da_xoa = 0")
+
+    try:
+        # sổ chưa có dòng nào: được ghi mốc số 0, lành, ghi tiếp được
+        so, _ = nang("rong", lambda so: None)
+        assert doc_moc(so) == MOC_SO_0 and so.kiem_chuoi() is None
+        assert so.ghi(dong_moi(), T0).van_tay_truoc is None and so.kiem_chuoi() is None
+        # sổ đã có dòng và có mốc: bước 0003 không đụng, chuỗi nối tiếp; rồi L6 ca 1 trên chính kho cũ này bị chặn
+        so, cac = nang("co_dong", _ba_dong)
+        assert doc_moc(so) == (3, 3, cac[2].van_tay, None, 0) and so.kiem_chuoi() is None
+        assert so.ghi(dong_moi(), T0 + 3).van_tay_truoc == cac[2].van_tay and so.kiem_chuoi() is None
+        lam_rong(so.kho.nd, "vet")
+        lam_rong(so.kho.nd, "vet_moc")
+        assert so.kiem_so().lanh is False
+        with pytest.raises(SoVetHong):
+            so.ghi(dong_moi(), T0 + 4)
+        # sổ có dòng mà mốc đã mất từ khi còn khuôn 2: không được cấp mốc mới, là sổ hỏng
+        so, _ = nang("mat_moc", mat_moc)
+        assert doc_moc(so) is None and so.kiem_so().lanh is False
+        with pytest.raises(SoVetHong):
+            so.ghi(dong_moi(), T0 + 4)
+        # CHỜ ĐIỀU PHỐI (chọn cách chặt): kho khuôn 2 đã có dòng bị bỏ chữ bằng code cũ, mốc chưa đếm, thì sau khi
+        # nâng sổ báo hỏng; bước 0003 đúng chữ trang chi tiết không chỉnh số đó
+        so, _ = nang("bo_chu_cu", bo_chu_kieu_cu)
+        assert so.kiem_so().lanh is False and "bỏ chữ" in so.kiem_so().ly_do
+        # HỞ ĐÃ NHẬN, CHỜ 1.8f: sổ bị xoá trắng cả dòng lẫn mốc TỪ KHI CÒN khuôn 2 thì lúc nâng trông như sổ chưa có gì,
+        # được ghi mốc số 0 và báo lành; cùng loại với "xoá trắng rồi đặt mốc về số 0", chỉ mốc neo ngoài mới chặn
+        so, _ = nang("xoa_trang", xoa_trang)
+        assert doc_moc(so) == MOC_SO_0 and so.kiem_so().lanh is True, "hở đã nhận, chờ 1.8f"
+    finally:
+        for kho in da_mo:
+            kho.dong()
 
 
 @bai("T1.6", **NHAN_6_MOC)
-def test_l6_so_da_ky_thi_khong_mo_duoc_khong_ky_va_cat_duoi_roi_sua_moc_khong_ky_bi_bat(khuon_0003, mo_so):
+def test_l6_so_da_ky_thi_khong_mo_duoc_khong_ky_va_cat_duoi_roi_sua_moc_khong_ky_bi_bat(mo_so):
     """Điểm L6 ca 2 và K23: cắt đuôi rồi sửa mốc cho khớp, mốc không ký, thì sổ báo lành; và code gọi thẳng mở sổ
     không đưa hàm ký thì ghi đè được mốc không ký lên sổ đã ký."""
     from loi.vet.so import SoVetHong
@@ -528,7 +594,7 @@ def test_l6_so_da_ky_thi_khong_mo_duoc_khong_ky_va_cat_duoi_roi_sua_moc_khong_ky
 
 
 @bai("T1.6", **NHAN_6_MOC)
-def test_ho_da_nhan_cho_1_8f_dat_lai_moc_cu_da_ky_va_xoa_trang_roi_dat_moc_ve_so_0_van_lot(khuon_0003, mo_so):
+def test_ho_da_nhan_cho_1_8f_dat_lai_moc_cu_da_ky_va_xoa_trang_roi_dat_moc_ve_so_0_van_lot(mo_so):
     """HỞ ĐÃ NHẬN, CHỜ 1.8f (bản sửa thiết kế số 5, mục 8; điểm L6 ca 3). Bài này KHÔNG giữ một rào: nó ghi lại đúng
     hành vi hôm nay để lát sau thấy. Hai ca còn lọt cho tới khi có mốc neo ngoài tệp sổ: (1) cắt đuôi rồi đặt lại
     một dòng mốc cũ đã ký; (2) xoá trắng sổ rồi đặt dòng mốc về số 0. Phiên 1.8f đóng thì đổi hai dòng `is True`."""
