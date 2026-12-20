@@ -108,3 +108,13 @@ Tất cả vì luật V3 (ô `nguoi` của `Kho` và ô `kho` của Sổ vết k
 ## Số lần gọi công cụ
 
 Khoảng 36, tính cả lần ghi bàn giao.
+
+## Thêm sau lượt kiểm an toàn thứ bốn: hàm đọc sổ kín người mở kho thành tên gạch dưới
+
+- Điểm người kiểm nêu: `mo.nguoi_mo_kho(kho)` là tên công khai, đưa một `Kho` do Chủ mở là ra ngữ cảnh cấp chu có dấu.
+- Bài trước, đỏ rồi xanh: `test_V3_quet_chay_that_khong_ham_cong_khai_cap_module_nao_nhan_kho_so_vet_so_nguoi_ma_tra_ngu_canh_co_dau` (`kiem_thu\p01\nguoi\test_duong_vong_luot_ba.py`). Bài gọi THẬT mọi hàm công khai cấp module của `loi\kho\`, `loi\vet\`, `loi\nguoi\` với từng vật trong chín vật dựng bằng đường thật (ba `Kho` do Chủ mở, kho của lối riêng, hai Sổ vết, Sổ người, `KhoKhoa`, `QuyenXem`): không hàm nào trả ra, hay trả thứ chứa trực tiếp, một `NguCanhNguoi` có dấu hay một `LoiDangNhap`. Trên code cũ đỏ đúng ba dòng, đều là `loi.kho.mo.nguoi_mo_kho` với ba `Kho` do Chủ mở; không hàm công khai nào khác của ba tầng lọt theo tiêu chí này.
+- Sửa: `loi\kho\mo.py` đổi thành `_nguoi_mo_kho`; chỗ gọi duy nhất trong sản phẩm là `loi\kho\kho_khoa.py` (không tệp sản phẩm nào khác gọi). Bài quét tĩnh `test_V3_quet_chi_tep_tang_kho_goi_ham_lay_nguoi_mo_kho` theo tên mới và đòi thêm tên công khai cũ không còn. Ba bài đang gọi tên cũ (`test_mo_kho.py`, `test_cong_mot_ngan.py`, bài V3 đầu) đổi sang tên mới, điều đòi giữ nguyên.
+- Giới hạn của bài mới, nói thẳng: bài chỉ gọi mỗi hàm với MỘT tham số là vật đó. Hàm cần thêm tham số (ví dụ `mo_so_nguoi(noi, ...)` trả lối đăng nhập cho bên mở sổ, đúng thiết kế) không bị bài này xét; chúng do các bài quét tên của 1.9e, 1.9f giữ.
+- Danh sách tiền tố ngoài sản phẩm của các bài quét (`NGOAI_SAN_PHAM` và phép bỏ thư mục bắt đầu bằng dấu chấm, ở tệp bài được đụng): KHÔNG nới. Thư mục nháp bắt đầu bằng gạch dưới đặt ở gốc kho vẫn bị coi là code sản phẩm và làm các bài quét đỏ; đó là chiều an toàn. Nháp để ngoài kho.
+- Ghi git: `b17255f`, lời ghi `1.9: `. Dòng kết quả chạy thật sau lần ghi đó: tầng ghi `1585 passed, 2 skipped`, "Tầng ghi: xanh trong 37.1 giây (trần 60)"; "Lát 1.9: xanh (39.0 giây)."; "Lát 1.6: xanh (38.8 giây)."; "Lát 1.7: xanh (39.1 giây)."; "Lát 1.8: xanh (39.1 giây)."; "Băng ngay-mau.jsonl: 40 sự kiện, khớp mong đợi, phát hai lần ra cùng một sổ."
+- Sửa lại hai chỗ ở các mục trên cho khớp: mọi chỗ viết `mo.nguoi_mo_kho` nay là `mo._nguoi_mo_kho`; dòng "Chờ điều phối" số 1 về tên công khai này đã xong.
