@@ -35,6 +35,11 @@ def _bo(noi, nguoi, so, cho_cu, *, loai="tep", luc=T0, nguoi_tao=None, **k):
                              nguoi_tao=nguoi.nguoi if nguoi_tao is None else nguoi_tao, luc=luc, **k)
 
 
+def _vet(so_vet) -> list:
+    from kiem_thu.p01.rac.conftest import doc_vet
+    return doc_vet(so_vet)
+
+
 def _cay(goc):
     """Mọi tệp dưới một thư mục, kèm nội dung: để so trước và sau."""
     return {p.relative_to(goc).as_posix(): p.read_bytes() for p in sorted(goc.rglob("*")) if p.is_file()}
@@ -130,7 +135,7 @@ def test_khong_dua_ra_nguoi_dang_dung_thi_bon_ham_deu_tu_choi(noi, bn, tep, so_v
                 lambda: r.don_rac(noi, khong_phai, so_vet, T0, bo_nao=bn)):
         with pytest.raises(TuChoi):
             goi()
-    assert (tep / "ghi_chu" / "a.md").is_file() and so_vet.dong == []
+    assert (tep / "ghi_chu" / "a.md").is_file() and _vet(so_vet) == []
 
 
 # ---------- lấy lại ----------
@@ -281,7 +286,7 @@ def test_het_han_thi_may_xoa_va_moi_mon_mot_dong_vet(noi, bn, tep, anh, nhi, so_
     _bo(noi, nhi, 3, "tai_lieu", luc=T0 + NGAY)
     r = _rac()
     kq = r.don_rac(noi, anh, so_vet, T0 + HAN - 1)
-    assert (kq.da_don, kq.hong, kq.con_lai, so_vet.dong) == ((), (), 0, []), "chưa tới hạn thì không đụng"
+    assert (kq.da_don, kq.hong, kq.con_lai, _vet(so_vet)) == ((), (), 0, []), "chưa tới hạn thì không đụng"
     kq = r.don_rac(noi, anh, so_vet, T0 + HAN)
     assert [m.ma for m in kq.da_don] == [tao_ma("rac", 1), tao_ma("rac", 2)] and kq.hong == () and kq.con_lai == 0
     assert all((m.trang_thai, m.luc_xong) == ("da_don", T0 + HAN) for m in kq.da_don)
@@ -291,13 +296,13 @@ def test_het_han_thi_may_xoa_va_moi_mon_mot_dong_vet(noi, bn, tep, anh, nhi, so_
     assert k.nd.execute("SELECT ma FROM hoi_thoai ORDER BY ma").fetchall() == [(tao_ma("hoi_thoai", 1),),
                                                                              (tao_ma("hoi_thoai", 2),)]
     k.dong()
-    assert [(v.loai, v.nguoi.loai, v.cua) for v in so_vet.dong] == [("xoa", "zero", "web")] * 2
-    for vet, mon in zip(so_vet.dong, kq.da_don):
+    assert [(v.loai, v.nguoi.loai, v.cua) for v in _vet(so_vet)] == [("xoa", "zero", "web")] * 2
+    for vet, mon in zip(_vet(so_vet), kq.da_don):
         assert mon.ma in vet.noi_dung_da_che and mon.cho_cu in vet.noi_dung_da_che and mon.vet == vet.ma
         assert nhi.nguoi in vet.noi_dung_da_che
     assert so_vet.kiem_chuoi() is None
     assert dong_rac(bn) == [(tao_ma("rac", 1), "da_don"), (tao_ma("rac", 2), "da_don"), (tao_ma("rac", 3), "trong_rac")]
-    assert r.don_rac(noi, anh, so_vet, T0 + HAN + 5).da_don == () and len(so_vet.dong) == 2, "gọi lại không gấp đôi"
+    assert r.don_rac(noi, anh, so_vet, T0 + HAN + 5).da_don == () and len(_vet(so_vet)) == 2, "gọi lại không gấp đôi"
     with pytest.raises(r.KhongCoMon):
         r.lay_lai(noi, nhi, tao_ma("rac", 1), T0 + HAN + 6)
     assert [m.ma for m in r.liet_ke_rac(noi, anh)] == [tao_ma("rac", 3)]
@@ -310,14 +315,14 @@ def test_don_rac_co_chay_thu_va_gioi_han_khoi_luong(noi, bn, tep, anh, nhi, so_v
     r = _rac()
     thu = r.don_rac(noi, anh, so_vet, T0 + 2 * HAN, chay_thu=True)
     assert [m.ma for m in thu.da_don] == [tao_ma("rac", i) for i in (1, 2, 3)] and thu.chay_thu is True
-    assert so_vet.dong == [] and [t for _, t in dong_rac(bn)] == ["trong_rac"] * 3, "chạy thử không xoá, không ghi"
+    assert _vet(so_vet) == [] and [t for _, t in dong_rac(bn)] == ["trong_rac"] * 3, "chạy thử không xoá, không ghi"
     kq = r.don_rac(noi, anh, so_vet, T0 + 2 * HAN, toi_da=2)
     assert [m.ma for m in kq.da_don] == [tao_ma("rac", 1), tao_ma("rac", 2)] and kq.con_lai == 1
-    assert len(so_vet.dong) == 2
+    assert len(_vet(so_vet)) == 2
     for sai in (0, -1, r.TRAN_MOT_LAN + 1, True, "2"):
         with pytest.raises(TuChoi):
             r.don_rac(noi, anh, so_vet, T0 + 2 * HAN, toi_da=sai)
-    assert r.don_rac(noi, anh, so_vet, T0 + 2 * HAN).con_lai == 0 and len(so_vet.dong) == 3
+    assert r.don_rac(noi, anh, so_vet, T0 + 2 * HAN).con_lai == 0 and len(_vet(so_vet)) == 3
 
 
 @bai("T1.23", **NHAN_AN_TOAN)
@@ -326,21 +331,22 @@ def test_chi_viec_he_thong_mang_cap_chu_moi_don_duoc(noi, bn, tep, nhi, quan_ly,
     for ai in (nhi, quan_ly):
         with pytest.raises(TuChoi):
             _rac().don_rac(noi, ai, so_vet, T0 + 2 * HAN)
-    assert so_vet.dong == [] and dong_rac(bn) == [(tao_ma("rac", 1), "trong_rac")]
+    assert _vet(so_vet) == [] and dong_rac(bn) == [(tao_ma("rac", 1), "trong_rac")]
 
 
 @bai("T1.23", **NHAN_AN_TOAN)
-def test_khong_ghi_duoc_vet_thi_khong_xoa(noi, bn, tep, anh, nhi, so_vet, tao_ma, dong_rac):
+def test_khong_ghi_duoc_vet_thi_khong_xoa(noi, bn, tep, anh, nhi, so_vet, tao_ma, dong_rac, monkeypatch):
+    from loi.vet.so import SoVetThat
     _bo(noi, nhi, 1, "ghi_chu/a.md")
 
-    class SoHong:
-        def ghi(self, dong, luc):
-            raise RuntimeError("sổ vết đang hỏng")
+    def hong(self, dong, luc):  # Sổ vết thật của đúng sổ đang dọn, nhưng lần ghi hỏng
+        raise RuntimeError("sổ vết đang hỏng")
 
-    kq = _rac().don_rac(noi, anh, SoHong(), T0 + HAN)
+    monkeypatch.setattr(SoVetThat, "ghi", hong)
+    kq = _rac().don_rac(noi, anh, so_vet, T0 + HAN)
     assert kq.da_don == () and [m for m, _ in kq.hong] == [tao_ma("rac", 1)]
     assert _cay(noi.goc / "thung_rac" / bn / tao_ma("rac", 1)) == {"a.md": "ghi chú a".encode()}
-    assert dong_rac(bn) == [(tao_ma("rac", 1), "trong_rac")]
+    assert dong_rac(bn) == [(tao_ma("rac", 1), "trong_rac")] and _vet(so_vet) == []
     with pytest.raises(TuChoi):  # không đưa sổ vết thì không dọn
         _rac().don_rac(noi, anh, None, T0 + HAN)
 
@@ -359,10 +365,10 @@ def test_xoa_hong_giua_chung_thi_lan_sau_don_tiep_van_chi_mot_dong_vet(noi, bn, 
     monkeypatch.setattr(r.shutil, "rmtree", khoa)
     kq = r.don_rac(noi, anh, so_vet, T0 + HAN)
     assert kq.da_don == () and [m for m, _ in kq.hong] == [tao_ma("rac", 1)]
-    assert len(so_vet.dong) == 1 and dong_rac(bn) == [(tao_ma("rac", 1), "trong_rac")]
+    assert len(_vet(so_vet)) == 1 and dong_rac(bn) == [(tao_ma("rac", 1), "trong_rac")]
     monkeypatch.setattr(r.shutil, "rmtree", that)
     kq = r.don_rac(noi, anh, so_vet, T0 + HAN + 1)
-    assert [m.ma for m in kq.da_don] == [tao_ma("rac", 1)] and len(so_vet.dong) == 1
+    assert [m.ma for m in kq.da_don] == [tao_ma("rac", 1)] and len(_vet(so_vet)) == 1
     assert not (noi.goc / "thung_rac" / bn / tao_ma("rac", 1)).exists()
 
 
@@ -484,7 +490,7 @@ def test_ban_chep_thieu_thi_khong_bo_ban_cu(noi, bn, tep, nhi, tao_ma, dong_rac,
 
 
 @bai("T1.23", **NHAN_244)
-def test_xoa_bo_nao_thi_ca_thu_muc_vao_thung_rac_va_lay_lai_duoc(noi, bn, anh, nhi, quan_ly, tao_nguoi, so_vet,
+def test_xoa_bo_nao_thi_ca_thu_muc_vao_thung_rac_va_lay_lai_duoc(noi, bn, anh, nhi, quan_ly, tao_nguoi, mo_vet,
                                                                  tao_ma, dong_rac):
     from kiem_thu.p01.rac.conftest import dung_bo_nao
     from loi.kho import mo
@@ -522,8 +528,9 @@ def test_xoa_bo_nao_thi_ca_thu_muc_vao_thung_rac_va_lay_lai_duoc(noi, bn, anh, n
     assert _cay(noi.goc / "bo_nao" / hai / "tep") == truoc
     # xoá lần nữa rồi để quá hạn: máy xoá hẳn, một dòng vết
     _bo(noi, anh, 2, hai, loai="bo_nao", luc=T0 + 2 * NGAY)
+    so_vet = mo_vet(None)  # Sổ vết thật của kho hệ thống, sổ đang dọn
     kq = r.don_rac(noi, anh, so_vet, T0 + 2 * NGAY + HAN, so="he_thong")
-    assert [m.ma for m in kq.da_don] == [tao_ma("rac", 2)] and len(so_vet.dong) == 1
+    assert [m.ma for m in kq.da_don] == [tao_ma("rac", 2)] and len(_vet(so_vet)) == 1
     assert not (noi.goc / "thung_rac" / hai / tao_ma("rac", 2)).exists()
     assert not (noi.goc / "bo_nao" / hai).exists() and (noi.goc / "bo_nao" / bn / "so.sqlite").is_file()
     for sai in ("brain", "..", tao_ma("bo_nao", 9), tao_ma("nguoi", 1), ""):
@@ -570,7 +577,7 @@ def test_rac_py_khong_tu_tao_bang_rac_bang_do_buoc_doi_khuon_tao(noi, bn, tep, a
         with pytest.raises(Exception):
             goi()
     assert not _co_bang_rac(noi, anh, bn), "không hàm nào của thùng rác tạo lại bảng"
-    assert (tep / "ghi_chu" / "a.md").is_file() and not noi.thung_rac.exists() and so_vet.dong == []
+    assert (tep / "ghi_chu" / "a.md").is_file() and not noi.thung_rac.exists() and _vet(so_vet) == []
     nguon = Path(r.__file__).read_text(encoding="utf-8")
     chay_khuon = [n for n in ast.walk(ast.parse(nguon)) if isinstance(n, ast.Call)
                   and any(isinstance(a, ast.Name) and a.id == "_KHUON" for a in n.args)]
@@ -667,7 +674,7 @@ def test_l5_dong_rac_sua_tay_thi_don_rac_tu_choi_mon_do_khong_xoa_gi_ngoai_thung
     kq = r.don_rac(noi, anh, so_vet, T0 + HAN)
     assert chup() == truoc, "ngăn riêng và thùng rác của bộ não khác còn nguyên"
     assert [m.ma for m in kq.da_don] == [tao_ma("rac", 1)] and [m for m, _ in kq.hong] == [dong["ma"]]
-    assert len(so_vet.dong) == 1 and tao_ma("rac", 1) in so_vet.dong[0].noi_dung_da_che, "món bị từ chối không có vết"
+    assert len(_vet(so_vet)) == 1 and tao_ma("rac", 1) in _vet(so_vet)[0].noi_dung_da_che, "món bị từ chối không có vết"
     assert dict(dong_rac(bn))[dong["ma"]] == "trong_rac"
     k = mo.mo_so_bo_nao(noi, anh, bn)
     assert k.nd.execute("SELECT count(*) FROM hoi_thoai").fetchone() == (3,)
@@ -675,7 +682,7 @@ def test_l5_dong_rac_sua_tay_thi_don_rac_tu_choi_mon_do_khong_xoa_gi_ngoai_thung
 
 
 @bai("T1.23", **NHAN_AN_TOAN)
-def test_l5_dong_rac_sua_tay_o_so_he_thong_cung_khong_lam_don_rac_xoa_ra_ngoai(noi, bn, tep, anh, nhi, so_vet, tao_ma,
+def test_l5_dong_rac_sua_tay_o_so_he_thong_cung_khong_lam_don_rac_xoa_ra_ngoai(noi, bn, tep, anh, nhi, mo_vet, tao_ma,
                                                                              dong_rac):
     from loi.kho import mo
     hai, chup = _do_ngoai_thung_rac_cua_bo_nao(noi, anh, nhi, tao_ma)
@@ -689,9 +696,10 @@ def test_l5_dong_rac_sua_tay_o_so_he_thong_cung_khong_lam_don_rac_xoa_ra_ngoai(n
     for ma_mon in ("rieng", tao_ma("rac", 7), tao_ma("rac", 8)):
         with pytest.raises(TuChoi):
             r.lay_lai(noi, anh, ma_mon, T0 + 1, so="he_thong")
+    so_vet = mo_vet(None)  # Sổ vết thật của kho hệ thống, sổ đang dọn
     kq = r.don_rac(noi, anh, so_vet, T0 + HAN, so="he_thong")
     assert chup() == truoc and (noi.goc / "bo_nao" / bn / "so.sqlite").is_file() and (tep / "ghi_chu" / "a.md").is_file()
-    assert kq.da_don == () and len(kq.hong) == 3 and so_vet.dong == []
+    assert kq.da_don == () and len(kq.hong) == 3 and _vet(so_vet) == []
     assert [t for _, t in dong_rac(None)] == ["trong_rac"] * 3
 
 
@@ -717,7 +725,7 @@ def test_tep_hay_thung_rac_cua_bo_nao_la_loi_noi_thi_moi_ham_tu_choi_khong_chuye
             with pytest.raises((TuChoi, LoiKho)):
                 goi()
         assert _cay(tmp_path / "ngoai") == truoc, "không tệp nào bị chuyển, bị xoá qua lối nối"
-        assert so_vet.dong == [] and (that.is_junction() or that.is_symlink()), "lối nối không bị gỡ để làm tiếp"
+        assert _vet(so_vet) == [] and (that.is_junction() or that.is_symlink()), "lối nối không bị gỡ để làm tiếp"
     finally:
         _go_noi(that)
 
@@ -754,7 +762,7 @@ def test_don_mon_co_tep_chi_doc_thi_go_co_cua_tep_trong_thung_rac_roi_xoa(noi, b
         _bo(noi, nhi, 2, "ghi_chu/a.md", loai="ghi_chu")
         kq = r.don_rac(noi, anh, so_vet, T0 + HAN)
         assert [m.ma for m in kq.da_don] == [tao_ma("rac", 1), tao_ma("rac", 2)] and kq.hong == ()
-        assert not any((noi.thung_rac / bn).iterdir()) and len(so_vet.dong) == 2
+        assert not any((noi.thung_rac / bn).iterdir()) and len(_vet(so_vet)) == 2
         assert ngoai.read_text(encoding="utf-8") == "ghi chú b dài hơn"
         assert not ngoai.stat().st_mode & stat.S_IWRITE, "tệp ngoài thư mục của món còn nguyên cờ chỉ đọc"
     finally:

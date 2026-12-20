@@ -89,11 +89,37 @@ def tep(noi, bn):
 
 
 @pytest.fixture
-def so_vet():
-    from loi.hop_dong.gia.m8_vet import SoVetGia
+def mo_vet(noi, anh):
+    """`mo_vet(bn)`, hoặc `mo_vet(None)` cho kho hệ thống: Sổ vết THẬT dựng trên một `Kho` do `mo.py` mở trong
+    `tmp_path`. `don_rac` chỉ nhận Sổ vết thật trên đúng sổ đang dọn (phiên ngắn so gốc của lát 1.7), nên bài không
+    còn đưa bản giả. Kho của sổ đóng khi bài xong."""
+    from loi.kho import mo
+    from loi.vet.so import SoVetThat
 
-    dem = iter(range(1, 10_000))
-    return SoVetGia(lambda bang: ma(bang, next(dem)))
+    dem, da_mo = iter(range(1, 10_000)), []
+
+    def tao(bo_nao, noi=noi, nguoi=anh):
+        kho = mo.mo_so_bo_nao(noi, nguoi, bo_nao) if bo_nao else mo.mo_he_thong(noi, nguoi)
+        da_mo.append(kho)
+        kho.nd.execute("PRAGMA synchronous=OFF")  # chỉ để bài chạy nhanh
+        return SoVetThat(kho, lambda bang: ma(bang, next(dem)))
+
+    yield tao
+    for kho in da_mo:
+        kho.dong()
+
+
+@pytest.fixture
+def so_vet(mo_vet, bn):
+    """Sổ vết thật trên sổ của bộ não một."""
+    return mo_vet(bn)
+
+
+def doc_vet(so_vet) -> list:
+    """Mọi dòng vết đang nằm trong kho của sổ, theo thứ tự ghi (Sổ vết thật không có thuộc tính `dong`)."""
+    from kiem_thu.p01.vet.conftest import doc_vet as doc
+
+    return list(doc(so_vet))
 
 
 @pytest.fixture

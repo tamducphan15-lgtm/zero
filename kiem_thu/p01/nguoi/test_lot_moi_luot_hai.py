@@ -45,9 +45,9 @@ def test_M4_dau_khong_hien_trong_chu_in_ra_va_ban_dung_lai_tu_chu_do_khong_dung_
 
 # ---------- M2: dấu niêm gắn với gốc dữ liệu của Sổ người đã đóng nó ----------
 
-# Ba chỗ nhận ngữ cảnh mà CHƯA so gốc. `mo.can_nguoi` gọi trần thì không có gốc nào để so. Hai hàm còn lại nằm ở
-# `loi\kho\kho_khoa.py` và `loi\kho\doi_khuon.py`, ngoài các tệp phiên nối 1.9f được đụng: chờ điều phối (mỗi tệp một
-# dòng, đưa `noi.goc_that()` cho `can_nguoi`). Bài dưới đòi ĐÚNG ba chỗ này, nên chỗ nào sửa xong thì bài báo để gỡ tên.
+# Một chỗ nhận ngữ cảnh mà CHƯA so gốc: `mo.can_nguoi` gọi trần thì không có gốc nào để so. Hai hàm của
+# `loi\kho\kho_khoa.py` và `loi\kho\doi_khuon.py` từng nằm ở đây đã so gốc (phiên ngắn của lát 1.6). Bài dưới đòi ĐÚNG
+# một chỗ này.
 CHUA_SO_GOC = {"mo.can_nguoi"}
 
 
@@ -115,9 +115,7 @@ def test_M2_quet_moi_cho_kiem_dau_dong_dau_cua_san_pham_deu_dua_goc_du_lieu():
                     if len(n.args) + len(n.keywords) < 2:
                         tran[f"{duong}::{ten}"] += 1
     assert da_thay["kiem_dau"] >= 8 and da_thay["dong_dau"] == 4 and da_thay["can_nguoi"] >= 10, da_thay
-    assert dict(tran) == {
-        "loi/kho/rac.py::can_nguoi": 4,  # bốn hàm thùng rác: ngay sau đó đều mở sổ bằng `mo`, nơi có so gốc
-    }, dict(tran)
+    assert dict(tran) == {}, dict(tran)
 
 
 # ---------- M1: ngữ cảnh có dấu thật của Chủ không còn lấy được bằng hàm công khai ----------

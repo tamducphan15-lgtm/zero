@@ -199,6 +199,29 @@ def _co_bang(nd, bang: str) -> bool:
     return bool(nd.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (bang,)).fetchone())
 
 
+def _goc(noi) -> str | None:
+    """Đường thật của gốc dữ liệu sắp thao tác, để phép kiểm dấu niêm so gốc ngay ở hàm của thùng rác (điểm M2 của
+    lượt kiểm an toàn thứ hai): ngữ cảnh do Sổ người của gốc khác đóng dấu bị từ chối trước khi mở sổ nào. Thứ đưa
+    vào không phải nơi dữ liệu thì trả trống; lối mở sổ ngay sau đó từ chối nó."""
+    return noi.goc_that() if type(noi) is NoiDuLieu else None
+
+
+def _so_vet_that(so_vet, kho=None):
+    """`don_rac` chỉ nhận Sổ vết THẬT: đúng kiểu `SoVetThat` (lớp con, vật có hàm `ghi` đều không), dựng trên một
+    `Kho` do `mo.py` trả; và khi đã mở sổ đang dọn thì kho của Sổ vết phải là kho của đúng sổ đó, ở đúng gốc đó. Vật
+    giả thì không có dòng vết thật nào, nên không xoá (điểm NÊN SỬA 4 của lượt kiểm an toàn thứ hai)."""
+    from loi.vet.so import SoVetThat  # nhập trong hàm: `loi.vet` nhập `loi.kho`
+
+    kho_vet = getattr(so_vet, "kho", None)
+    if type(so_vet) is not SoVetThat or not mo.la_kho_da_mo(kho_vet):
+        raise TuChoi("dọn thùng rác: phải đưa Sổ vết thật, dựng trên một kho do `mo.py` mở; không có vết thật thì "
+                     "không xoá")
+    if kho is not None and (kho_vet.loai, kho_vet.cua, kho_vet.goc, kho_vet.duong) != (kho.loai, kho.cua, kho.goc,
+                                                                                    kho.duong):
+        raise TuChoi("dọn thùng rác: Sổ vết thật phải là của đúng sổ đang dọn, ở đúng gốc dữ liệu này")
+    return SoVetThat
+
+
 def _mo_so(noi, nguoi, so, bo_nao):
     if so not in SO:
         raise TuChoi("thùng rác: sổ phải là bo_nao hoặc he_thong")
@@ -370,7 +393,7 @@ def _duoc_lay_lai(nguoi, mon: MonRac) -> bool:
 
 def bo_vao_rac(noi, nguoi, *, ma, loai, cho_cu, nguoi_tao, luc, bo_nao=None) -> MonRac:
     """Bỏ một món vào thùng rác. Gọi lại với cùng mã và cùng món thì trả món đã có, không làm gì thêm."""
-    nguoi = mo.can_nguoi(nguoi)
+    nguoi = mo.can_nguoi(nguoi, _goc(noi))
     if not ma_dung(ma, "rac") or loai not in LOAI:
         raise TuChoi(f"bỏ vào thùng rác: mã món phải là rac_ và 26 chữ ULID, loại là một trong {LOAI}")
     if not (nguoi_tao == "zero" or ma_dung(nguoi_tao, "nguoi") or ma_dung(nguoi_tao, "khach")):
@@ -433,7 +456,7 @@ def bo_vao_rac(noi, nguoi, *, ma, loai, cho_cu, nguoi_tao, luc, bo_nao=None) -> 
 def lay_lai(noi, nguoi, ma, luc, *, so="bo_nao", bo_nao=None) -> MonRac:
     """Lấy lại một món khi chưa hết hạn: người đã xoá, người tạo ra món, Quản lý của bộ não đó, hoặc anh (câu 234).
     Chỗ cũ đang có thứ khác thì không ghi đè."""
-    nguoi = mo.can_nguoi(nguoi)
+    nguoi = mo.can_nguoi(nguoi, _goc(noi))
     if not ma_dung(ma, "rac"):
         raise TuChoi("lấy lại: mã món phải là rac_ và 26 chữ ULID")
     _gio(luc)
@@ -472,7 +495,7 @@ def liet_ke_rac(noi, nguoi, *, so="bo_nao", bo_nao=None) -> tuple[MonRac, ...]:
     """Các món đang ở thùng rác, cũ trước. Quản lý của bộ não và anh thấy hết; người khác chỉ thấy món mình xoá
     hay mình tạo ra. Ai lấy lại được món nào thì thấy món đó. Sổ hệ thống (món là cả một bộ não) chỉ cấp chu xem.
     Dòng không tin được thì không hiện."""
-    nguoi = mo.can_nguoi(nguoi)
+    nguoi = mo.can_nguoi(nguoi, _goc(noi))
     kho = _mo_so(noi, nguoi, so, bo_nao)
     try:
         ra = []
@@ -498,7 +521,8 @@ def _don_mot(noi, kho, nguoi, so_vet, mon: MonRac, luc: int) -> MonRac:
     if kho.loai == "he_thong":
         _can_khong_loi_noi(noi, bn)
     if mon.vet is None:  # mỗi món đúng một dòng vết, kể cả khi lần xoá trước hỏng giữa chừng
-        vet = so_vet.ghi(DongVetMoi(
+        # gọi hàm `ghi` của LỚP Sổ vết thật: một hàm `ghi` gắn đè lên đối tượng không thay được lần ghi thật
+        vet = _so_vet_that(so_vet, kho).ghi(so_vet, DongVetMoi(
             nguoi=Ai(loai="zero"), cua=nguoi.cua, loai="xoa", ban_hien_chuong=0, ban_cong_cu=0,
             noi_dung_da_che=(f"dọn thùng rác: xoá hẳn {mon.loai} {mon.cho_cu} của bộ não {mon.bo_nao}, món "
                              f"{mon.ma}; người tạo {mon.nguoi_tao}, người xoá {mon.nguoi_xoa} lúc {mon.luc_xoa}, "
@@ -518,21 +542,22 @@ def _don_mot(noi, kho, nguoi, so_vet, mon: MonRac, luc: int) -> MonRac:
 
 def don_rac(noi, nguoi, so_vet, luc, *, so="bo_nao", bo_nao=None, toi_da=MAC_DINH_MOT_LAN,
             chay_thu=False) -> KetQuaDon:
-    """Xoá hẳn các món quá hạn, mỗi món một dòng vết ghi qua `so_vet` (giao diện Sổ vết của hợp đồng M8).
+    """Xoá hẳn các món quá hạn, mỗi món một dòng vết ghi qua `so_vet`: Sổ vết THẬT (`SoVetThat`) dựng trên
+    kho của đúng sổ đang dọn; vật giả, hay Sổ vết của sổ khác, của gốc khác thì từ chối.
 
     Việc hệ thống: chỉ ngữ cảnh mang cấp chu gọi được. Một lần gọi xoá nhiều nhất `toi_da` món, cũ trước;
     `chay_thu=True` thì chỉ trả danh sách món sẽ bị xoá, không xoá, không ghi vết. Không ghi được vết thì không xoá.
     """
-    nguoi = mo.can_nguoi(nguoi)
+    nguoi = mo.can_nguoi(nguoi, _goc(noi))
     if nguoi.cap != "chu":
         raise TuChoi("dọn thùng rác: là việc hệ thống, chỉ ngữ cảnh mang cấp chu gọi được")
-    if not callable(getattr(so_vet, "ghi", None)):
-        raise TuChoi("dọn thùng rác: phải đưa Sổ vết, không có vết thì không xoá")
+    _so_vet_that(so_vet)
     if type(toi_da) is not int or not 1 <= toi_da <= TRAN_MOT_LAN or type(chay_thu) is not bool:
         raise TuChoi(f"dọn thùng rác: toi_da từ 1 tới {TRAN_MOT_LAN}, chay_thu là đúng hoặc sai")
     _gio(luc)
     kho = _mo_so(noi, nguoi, so, bo_nao)
     try:
+        _so_vet_that(so_vet, kho)
         tat_ca = [MonRac(*d) for d in kho.nd.execute(
             f"SELECT {', '.join(_COT)} FROM rac WHERE trang_thai='trong_rac' AND han<=? ORDER BY han, ma", (luc,))]
         qua, hong = [], []
