@@ -111,6 +111,8 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 **Được đụng**
 - `loi\vet\`
 - `kiem_thu\p01\vet\`
+- Riêng phiên nối 1.8d (bản sửa thiết kế số 5), thêm đúng hai tệp mới: `loi\kho\doi\he_thong\0003_moc_dau.sql`, `loi\kho\doi\bo_nao\0003_moc_dau.sql`
+- Riêng phiên nối 1.8d, thêm đúng ba tệp bài của lát 1.9, chỉ đổi cách đọc dòng vết: `kiem_thu\p01\nguoi\conftest.py`, `kiem_thu\p01\nguoi\test_xem.py`, `kiem_thu\p01\nguoi\test_cong_mot_ngan.py`
 
 **Ba phiên nối, tên từng tệp trong phạm vi cũ** (bản sửa thiết kế số 5)
 - 1.8c sửa: `loi\vet\so.py`; bài `kiem_thu\p01\vet\test_so_vet_that.py`, `test_rut_gon_vet.py`, `conftest.py`
