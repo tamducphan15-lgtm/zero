@@ -9,17 +9,27 @@ Mỗi món là một dòng bảng `rac`, giữ: loại, chỗ cũ, người tạ
   thoại lọc theo dòng đó. Tới hạn, `don_rac` mới xoá bản ghi.
 - bo_nao: `cho_cu` là mã bộ não. Cả thư mục bộ não được chuyển đi; dòng `rac` nằm ở kho hệ thống (`so="he_thong"`).
 
-Ai được xoá là việc của Cửa quyền (Phần 2), không quyết ở đây. Ở đây chỉ giữ câu 234: trong hạn, người đã xoá và
-người tạo ra món lấy lại được món đó; Quản lý của bộ não và anh lấy lại được mọi món của bộ não. Ai lấy lại được
-món nào thì thấy món đó trong thùng rác; khách không lấy lại được gì.
+Ai được xoá là việc của Cửa quyền (Phần 2), không quyết ở đây. Nhưng ranh giới bộ não kín (câu 11) giữ ngay ở
+đây, không chờ Cửa quyền (bản sửa 5, điểm L5 của báo cáo kiểm an toàn). Sàn của `bo_vao_rac`: chỉ bỏ được món của
+đúng bộ não mình đang ở, trừ người có cấp chu; món loại bo_nao chỉ ngữ cảnh cấp chu bỏ được; cấp khach không bỏ
+được món nào.
+
+Ai lấy lại (câu 234, 244): trong hạn, người đã xoá và người tạo ra món lấy lại được món đó; Quản lý của bộ não và
+anh lấy lại được mọi chat, tệp, ghi chú của bộ não; cả một bộ não đã bỏ thì chỉ ngữ cảnh cấp chu thấy và lấy lại.
+Ai lấy lại được món nào thì thấy món đó trong thùng rác; khách không lấy lại được gì.
+
+Dòng `rac` đọc lại từ sổ không được tin (`_mon_tin_duoc`): mã món, loại, `bo_nao` phải đúng khuôn, `bo_nao` phải
+bằng bộ não của sổ đang mở (ở sổ hệ thống thì bằng `cho_cu`), và mọi đường dẫn tính từ gốc dữ liệu cộng mã đã kiểm.
+Thư mục `tep\\` hay `thung_rac\\<bo_nao>\\` của một bộ não là lối nối, lối tắt thì mọi hàm từ chối, không gỡ lối nối.
 
 Giờ (`luc`, mili giây) và mã món (`rac_` kèm 26 chữ ULID) do bên gọi đưa: tệp này không đọc giờ máy, không sinh mã.
-Bảng `rac` do tệp này tự bảo đảm lúc gọi (`CREATE TABLE IF NOT EXISTS`), vì khuôn đầu của kho chưa có nó.
+Bảng `rac` do bước đổi khuôn 0002 của kho tạo lúc mở sổ; tệp này không tạo bảng nào.
 """
 
 import errno
 import os
 import shutil
+import stat
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -44,6 +54,8 @@ _ngu = time.sleep
 
 _COT = ("ma", "loai", "bo_nao", "cho_cu", "nguoi_tao", "nguoi_xoa", "luc_xoa", "han", "trang_thai", "so_tep",
         "dung_luong", "luc_xong", "vet")
+# Chữ của khuôn bảng, KHÔNG lệnh nào ở tệp này chạy nó: bảng do bước đổi khuôn 0002 tạo. Hằng còn nằm đây chỉ vì bài so
+# khuôn của phiên 1.6b (`test_doi_khuon_0002.py`, ngoài phạm vi phiên nối 1.7c) đọc nó; chờ điều phối cho bỏ.
 _KHUON = """CREATE TABLE IF NOT EXISTS rac (
     ma TEXT PRIMARY KEY, loai TEXT NOT NULL, bo_nao TEXT NOT NULL, cho_cu TEXT NOT NULL,
     nguoi_tao TEXT NOT NULL, nguoi_xoa TEXT NOT NULL, luc_xoa INTEGER NOT NULL, han INTEGER NOT NULL,
@@ -106,7 +118,33 @@ def _gio(luc) -> int:
 
 
 def _goc_rac(noi: NoiDuLieu, bo_nao: str) -> Path:
-    return noi.goc / "thung_rac" / bo_nao
+    return noi.thung_rac / bo_nao
+
+
+def _can_khong_loi_noi(noi: NoiDuLieu, bo_nao: str | None) -> None:
+    """Thư mục thùng rác của gốc, và `thung_rac\\<bo_nao>\\`, `tep\\` của một bộ não, không được là lối nối, lối tắt,
+    cũng không được nằm sau một lối nối. Gặp thì từ chối, không gỡ lối nối rồi làm tiếp."""
+    xet = [noi.thung_rac]
+    if bo_nao is not None:
+        xet += [_goc_rac(noi, bo_nao), noi.goc / "bo_nao" / bo_nao / "tep"]
+    for p in xet:
+        if _la_loi_tat(p) or not noi.la_duong_that(p):
+            raise TuChoi(f"thùng rác: thư mục {p.name} là lối nối hay lối tắt, hoặc nằm sau một lối nối: không làm gì")
+
+
+def _mon_tin_duoc(kho, mon) -> str:
+    """Một dòng `rac` đọc lại từ sổ không được tin. Trả mã bộ não đã kiểm của món, để mọi đường dẫn tính từ gốc dữ liệu
+    cộng mã này chứ không lấy chữ của dòng; dòng không đúng khuôn hay không phải của sổ đang mở thì từ chối."""
+    if not ma_dung(mon.ma, "rac") or mon.loai not in LOAI or not ma_dung(mon.bo_nao, "bo_nao"):
+        raise TuChoi("dòng rac trong sổ không đúng khuôn (mã món, loại, bộ não): không làm gì với nó")
+    if kho.loai == "he_thong":
+        dung, bo_nao = mon.loai == "bo_nao" and mon.cho_cu == mon.bo_nao, mon.bo_nao
+    else:
+        dung, bo_nao = mon.loai != "bo_nao" and mon.bo_nao == kho.cua, kho.cua
+    bang = BANG_CUA_LOAI.get(mon.loai)
+    if not dung or (bang is not None and not ma_dung(mon.cho_cu, bang)):
+        raise TuChoi("dòng rac trong sổ không phải món của sổ đang mở: không làm gì với nó")
+    return bo_nao
 
 
 def _duong_tep(noi: NoiDuLieu, bo_nao: str, cho_cu) -> Path:
@@ -171,9 +209,14 @@ def _co_bang(nd, bang: str) -> bool:
 def _mo_so(noi, nguoi, so, bo_nao):
     if so not in SO:
         raise TuChoi("thùng rác: sổ phải là bo_nao hoặc he_thong")
-    kho = mo.mo_he_thong(noi, nguoi) if so == "he_thong" else mo.mo_so_bo_nao(noi, nguoi, bo_nao or nguoi.bo_nao)
+    if so == "he_thong":
+        if nguoi.cap != "chu":  # câu 244; kho hệ thống cũng chỉ cấp chu mở
+            raise TuChoi("thùng rác của cả hệ thống (món loại bo_nao): chỉ ngữ cảnh cấp chu thấy, lấy lại, dọn")
+        kho = mo.mo_he_thong(noi, nguoi)
+    else:
+        kho = mo.mo_so_bo_nao(noi, nguoi, bo_nao or nguoi.bo_nao)
     try:
-        kho.nd.execute(_KHUON)
+        _can_khong_loi_noi(noi, kho.cua if so == "bo_nao" else None)
     except BaseException:
         kho.dong()
         raise
@@ -235,6 +278,27 @@ def _bo(p: Path) -> None:
         p.unlink()
 
 
+def _go_chi_doc(ham, duong, loi) -> None:
+    """Tệp thường mang cờ chỉ đọc (Windows không cho xoá): gỡ cờ của đúng tệp đó rồi xoá lại. Mọi ca khác (bị khoá
+    thoáng qua, lối tắt, thư mục) ném nguyên lỗi. Chỉ `_bo_han` gọi, trên đường nằm trong thư mục của một món."""
+    p = Path(duong)
+    if not isinstance(loi, PermissionError) or _la_loi_tat(p) or not p.is_file() or p.lstat().st_mode & stat.S_IWRITE:
+        raise loi
+    os.chmod(p, stat.S_IWRITE | stat.S_IREAD)
+    ham(duong)
+
+
+def _bo_han(p: Path) -> None:
+    """Xoá hẳn một thứ đã nằm trong thùng rác, kể cả tệp mang cờ chỉ đọc."""
+    if p.is_dir() and not _la_loi_tat(p):
+        shutil.rmtree(p, onexc=_go_chi_doc)
+        return
+    try:
+        p.unlink()
+    except PermissionError as e:
+        _go_chi_doc(os.unlink, p, e)
+
+
 def _xoa_han(dich: Path, nen: Path) -> None:
     """Chốt cuối trước mọi lần xoá hẳn: đích phải nằm hẳn trong `nen`, không phải chính `nen`, không là lối tắt."""
     try:
@@ -243,7 +307,7 @@ def _xoa_han(dich: Path, nen: Path) -> None:
         raise TuChoi(f"xoá hẳn: không đọc được đường dẫn {dich.name}") from e
     if _la_loi_tat(dich) or that == goc or goc not in that.parents or that.parent != dich.parent.resolve():
         raise TuChoi(f"xoá hẳn: {dich.name} không nằm hẳn trong thùng rác, không xoá")
-    _bo(dich)
+    _bo_han(dich)
 
 
 def _chep_roi_bo(nguon: Path, dich: Path, truoc: tuple[int, int]) -> None:
@@ -298,9 +362,12 @@ def _bo_thu_muc_trong(p: Path) -> None:
 
 
 def _duoc_lay_lai(nguoi, mon: MonRac) -> bool:
-    """Câu 234: người đã xoá, người tạo ra món, Quản lý của đúng bộ não đó, và anh. Khách thì không."""
+    """Câu 234: người đã xoá, người tạo ra món, Quản lý của đúng bộ não đó, và anh. Khách thì không.
+    Câu 244: món là cả một bộ não thì chỉ ngữ cảnh cấp chu."""
     if nguoi.cap == "khach":
         return False
+    if mon.loai == "bo_nao":
+        return nguoi.cap == "chu"
     return (nguoi.cap == "chu" or nguoi.nguoi in (mon.nguoi_xoa, mon.nguoi_tao)
             or (nguoi.cap == "quan_ly" and mon.bo_nao == nguoi.bo_nao))
 
@@ -316,19 +383,28 @@ def bo_vao_rac(noi, nguoi, *, ma, loai, cho_cu, nguoi_tao, luc, bo_nao=None) -> 
     if not (nguoi_tao == "zero" or ma_dung(nguoi_tao, "nguoi") or ma_dung(nguoi_tao, "khach")):
         raise TuChoi("bỏ vào thùng rác: người tạo phải là mã người, mã khách, hoặc zero")
     _gio(luc)
+    if nguoi.cap == "khach":  # sàn tầng kho, cách tạm chặt nhất; lát 2.2 và 10.2 nới theo bảng quyền
+        raise TuChoi("bỏ vào thùng rác: cấp khach không bỏ được món nào")
     if loai == "bo_nao":
         if not ma_dung(cho_cu, "bo_nao") or bo_nao not in (None, cho_cu):
             raise TuChoi("bỏ bộ não vào thùng rác: chỗ cũ phải là mã bo_nao_ và 26 chữ ULID")
+        if nguoi.cap != "chu":
+            raise TuChoi("bỏ bộ não vào thùng rác: chỉ ngữ cảnh cấp chu")
         so, bn = "he_thong", cho_cu
     else:
         so, bn = "bo_nao", bo_nao or nguoi.bo_nao
+        if bn != nguoi.bo_nao and nguoi.cap != "chu":  # bộ não kín (câu 11) giữ ngay ở kho
+            raise TuChoi("bỏ vào thùng rác: chỉ bỏ được món của đúng bộ não mình đang ở")
     kho = _mo_so(noi, nguoi, so, bn)
     nd, nguon, dich = kho.nd, None, None
     try:
+        if so == "he_thong":
+            _can_khong_loi_noi(noi, bn)
         nd.execute("BEGIN IMMEDIATE")
         try:
             cu = _doc(nd, ma)
             if cu is not None:
+                _mon_tin_duoc(kho, cu)
                 if (cu.loai, cu.bo_nao, cu.cho_cu, cu.nguoi_tao, cu.nguoi_xoa) != (loai, bn, cho_cu, nguoi_tao,
                                                                                     nguoi.nguoi):
                     raise TuChoi(f"mã món {ma} đã dùng cho món khác")
@@ -374,6 +450,9 @@ def lay_lai(noi, nguoi, ma, luc, *, so="bo_nao", bo_nao=None) -> MonRac:
             mon = _doc(kho.nd, ma)
             if mon is None or mon.trang_thai == "da_don":
                 raise KhongCoMon(f"thùng rác không có món {ma}")
+            bn = _mon_tin_duoc(kho, mon)
+            if so == "he_thong":
+                _can_khong_loi_noi(noi, bn)
             if not _duoc_lay_lai(nguoi, mon):
                 raise TuChoi("lấy lại: chỉ người đã xoá, người tạo ra món, Quản lý của bộ não và anh lấy lại được")
             if mon.trang_thai == "da_lay_lai":
@@ -381,9 +460,8 @@ def lay_lai(noi, nguoi, ma, luc, *, so="bo_nao", bo_nao=None) -> MonRac:
             if luc >= mon.han:
                 raise HetHan(f"món {ma} đã quá 30 ngày, không lấy lại được")
             if mon.loai not in BANG_CUA_LOAI:
-                ve = (noi.goc / "bo_nao" / mon.cho_cu if mon.loai == "bo_nao"
-                      else _duong_tep(noi, mon.bo_nao, mon.cho_cu))
-                cho = _goc_rac(noi, mon.bo_nao) / mon.ma
+                ve = noi.goc / "bo_nao" / bn if mon.loai == "bo_nao" else _duong_tep(noi, bn, mon.cho_cu)
+                cho = _goc_rac(noi, bn) / mon.ma
                 if _co(ve):
                     raise ChoCuDaCo(f"chỗ cũ {mon.cho_cu} đang có thứ khác: không ghi đè, món vẫn ở thùng rác")
                 if _la_loi_tat(cho) or not _co(cho / ve.name):
@@ -399,20 +477,33 @@ def lay_lai(noi, nguoi, ma, luc, *, so="bo_nao", bo_nao=None) -> MonRac:
 
 def liet_ke_rac(noi, nguoi, *, so="bo_nao", bo_nao=None) -> tuple[MonRac, ...]:
     """Các món đang ở thùng rác, cũ trước. Quản lý của bộ não và anh thấy hết; người khác chỉ thấy món mình xoá
-    hay mình tạo ra. Ai lấy lại được món nào thì thấy món đó."""
+    hay mình tạo ra. Ai lấy lại được món nào thì thấy món đó. Sổ hệ thống (món là cả một bộ não) chỉ cấp chu xem.
+    Dòng không tin được thì không hiện."""
     nguoi = mo.can_nguoi(nguoi)
     kho = _mo_so(noi, nguoi, so, bo_nao)
     try:
-        dong = kho.nd.execute(f"SELECT {', '.join(_COT)} FROM rac WHERE trang_thai='trong_rac' "
-                              "ORDER BY luc_xoa, ma").fetchall()
+        ra = []
+        for d in kho.nd.execute(f"SELECT {', '.join(_COT)} FROM rac WHERE trang_thai='trong_rac' "
+                                "ORDER BY luc_xoa, ma").fetchall():
+            mon = MonRac(*d)
+            try:
+                bn = _mon_tin_duoc(kho, mon)
+            except TuChoi:
+                continue
+            if so == "he_thong":
+                _can_khong_loi_noi(noi, bn)
+            if mon.nguoi_xoa == nguoi.nguoi or _duoc_lay_lai(nguoi, mon):
+                ra.append(mon)
+        return tuple(ra)
     finally:
         kho.dong()
-    cac_mon = (MonRac(*d) for d in dong)
-    return tuple(m for m in cac_mon if m.nguoi_xoa == nguoi.nguoi or _duoc_lay_lai(nguoi, m))
 
 
 def _don_mot(noi, kho, nguoi, so_vet, mon: MonRac, luc: int) -> MonRac:
     nd = kho.nd
+    bn = _mon_tin_duoc(kho, mon)  # kiểm lại ngay trước khi ghi vết và xoá: nền để xoá tính từ mã đã kiểm
+    if kho.loai == "he_thong":
+        _can_khong_loi_noi(noi, bn)
     if mon.vet is None:  # mỗi món đúng một dòng vết, kể cả khi lần xoá trước hỏng giữa chừng
         vet = so_vet.ghi(DongVetMoi(
             nguoi=Ai(loai="zero"), cua=nguoi.cua, loai="xoa", ban_hien_chuong=0, ban_cong_cu=0,
@@ -423,9 +514,9 @@ def _don_mot(noi, kho, nguoi, so_vet, mon: MonRac, luc: int) -> MonRac:
     with _giao_dich(nd):
         bang = BANG_CUA_LOAI.get(mon.loai)
         if bang is None:
-            cho = _goc_rac(noi, mon.bo_nao) / mon.ma
+            cho = _goc_rac(noi, bn) / mon.ma
             if _co(cho):
-                _thu_lai(lambda: _xoa_han(cho, _goc_rac(noi, mon.bo_nao)))
+                _thu_lai(lambda: _xoa_han(cho, _goc_rac(noi, bn)))
         elif _co_bang(nd, bang):
             nd.execute(f"DELETE FROM {bang} WHERE ma=?", (mon.cho_cu,))
         nd.execute("UPDATE rac SET trang_thai='da_don', luc_xong=? WHERE ma=?", (luc, mon.ma))
@@ -449,17 +540,25 @@ def don_rac(noi, nguoi, so_vet, luc, *, so="bo_nao", bo_nao=None, toi_da=MAC_DIN
     _gio(luc)
     kho = _mo_so(noi, nguoi, so, bo_nao)
     try:
-        qua = [MonRac(*d) for d in kho.nd.execute(
+        tat_ca = [MonRac(*d) for d in kho.nd.execute(
             f"SELECT {', '.join(_COT)} FROM rac WHERE trang_thai='trong_rac' AND han<=? ORDER BY han, ma", (luc,))]
+        qua, hong = [], []
+        for mon in tat_ca:  # dòng không tin được: không ghi vết, không xoá, không chiếm chỗ của món thật
+            try:
+                _mon_tin_duoc(kho, mon)
+                qua.append(mon)
+            except TuChoi as e:
+                if len(hong) < TRAN_MOT_LAN:
+                    hong.append((mon.ma, f"{type(e).__name__}: {e}"))
         chon = qua[:toi_da]
         if chay_thu:
-            return KetQuaDon(da_don=tuple(chon), hong=(), con_lai=len(qua) - len(chon), chay_thu=True)
-        xong, hong = [], []
+            return KetQuaDon(da_don=tuple(chon), hong=tuple(hong), con_lai=len(tat_ca) - len(chon), chay_thu=True)
+        xong = []
         for mon in chon:
             try:
                 xong.append(_don_mot(noi, kho, nguoi, so_vet, mon, luc))
             except Exception as e:  # một món hỏng không chặn món khác; món đó còn trong thùng rác, lần sau dọn tiếp
                 hong.append((mon.ma, f"{type(e).__name__}: {e}"))
-        return KetQuaDon(da_don=tuple(xong), hong=tuple(hong), con_lai=len(qua) - len(xong), chay_thu=False)
+        return KetQuaDon(da_don=tuple(xong), hong=tuple(hong), con_lai=len(tat_ca) - len(xong), chay_thu=False)
     finally:
         kho.dong()

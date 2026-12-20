@@ -5,7 +5,8 @@ Bốn kho theo `BanGhi.KHO`: he_thong (`he_thong.sqlite`), bo_nao (`bo_nao\\<mã
 (`rieng\\<người>\\so.sqlite`), khoa (`khoa.sqlite`). Mỗi bộ não một tệp. Mỗi lần mở: xét người, xét quyền tệp
 (`quyen_tep.can_sach`), bật WAL, `foreign_keys=ON`, `busy_timeout`, chạy đổi khuôn, so dòng nhận mặt của tệp.
 Kho chưa có thì không tự tạo: phải gọi với `tao=True`, và chỉ người có cấp chu tạo được kho (ngăn riêng thì
-chính người đó tạo).
+chính người đó tạo). Kho hệ thống: hàm mở công khai chỉ nhận ngữ cảnh cấp chu (bản sửa 5, điểm L4 của báo cáo kiểm
+an toàn); người khác tới phần của mình qua hàm của Sổ người, không cầm kết nối của kho. Cấp khach không mở kho khoá.
 
 Kho thật và kho thử (câu 237, 248): gốc dữ liệu phải là đường thật, và không thư mục nào trên đường tới tệp kho là
 lối nối. Lúc tạo tệp kho, dòng nhận mặt `ve_kho` ghi một lần `che_do` (thu khi gốc mang đúng tên kho thử, còn lại là
@@ -77,6 +78,10 @@ def _duong(noi: NoiDuLieu, loai: str, cua) -> Path:
 
 def _duoc_mo(nguoi: NguCanhNguoi, loai: str, cua: str, tao: bool) -> None:
     la_chu = nguoi.cap == "chu"
+    if loai == "he_thong" and not la_chu:
+        raise TuChoi("kho hệ thống: hàm mở công khai chỉ nhận ngữ cảnh cấp chu")
+    if loai == "khoa" and nguoi.cap == "khach":
+        raise TuChoi("kho khoá: cấp khach không mở")
     if loai == "bo_nao" and nguoi.bo_nao != cua and not la_chu:
         raise TuChoi("sổ của bộ não: chỉ người đang ở bộ não đó mở được; hỏi chéo chỉ anh")
     if loai == "rieng" and (nguoi.nguoi != cua or nguoi.cap == "khach"):

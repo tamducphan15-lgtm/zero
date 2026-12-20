@@ -5,7 +5,9 @@ không xoá ra ngoài thùng rác, gọi hai lần không gấp đôi, chạy th
 import errno
 import os
 import shutil
+import stat
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -16,6 +18,7 @@ from loi.hop_dong.chung import NGAY, TuChoi
 NHAN = dict(lat="1.7", ma=[], cau=[72], nguyen_ly=["P8"])
 NHAN_85 = dict(lat="1.7", ma=[], cau=[72, 85], nguyen_ly=["P8"])
 NHAN_234 = dict(lat="1.7", ma=[], cau=[72, 85, 234], nguyen_ly=["P8"])  # câu 234: ai lấy lại được một món
+NHAN_244 = dict(lat="1.7", ma=[], cau=[72, 234, 244], nguyen_ly=["P8"])  # câu 244: cả một bộ não thì chỉ Chủ lấy lại
 NHAN_AN_TOAN = dict(lat="1.7", ma=[], cau=[72], nguyen_ly=["P8", "C5.8"])
 T0 = 1_800_000_000_000
 HAN = 30 * NGAY
@@ -480,7 +483,7 @@ def test_ban_chep_thieu_thi_khong_bo_ban_cu(noi, bn, tep, nhi, tao_ma, dong_rac,
 # ---------- bộ não ----------
 
 
-@bai("T1.23", **NHAN_234)
+@bai("T1.23", **NHAN_244)
 def test_xoa_bo_nao_thi_ca_thu_muc_vao_thung_rac_va_lay_lai_duoc(noi, bn, anh, nhi, quan_ly, tao_nguoi, so_vet,
                                                                  tao_ma, dong_rac):
     from kiem_thu.p01.rac.conftest import dung_bo_nao
@@ -498,16 +501,25 @@ def test_xoa_bo_nao_thi_ca_thu_muc_vao_thung_rac_va_lay_lai_duoc(noi, bn, anh, n
     with pytest.raises(KhongCoKho):
         mo.mo_so_bo_nao(noi, anh, hai)
     assert [m.ma for m in r.liet_ke_rac(noi, anh, so="he_thong")] == [tao_ma("rac", 1)]
-    assert r.liet_ke_rac(noi, nhi, so="he_thong") == ()
-    for ai in (nhi, quan_ly):  # thành viên và Quản lý của bộ não khác
-        assert r.liet_ke_rac(noi, ai, so="he_thong") == ()
+    # câu 244: cả một bộ não đã bỏ thì chỉ Chủ thấy và lấy lại; Quản lý của chính bộ não đó cũng không
+    quan_ly_hai = tao_nguoi("quan_ly", bo_nao=2, nguoi=5)
+    for ai in (nhi, quan_ly, quan_ly_hai, tao_nguoi("thanh_vien", bo_nao=2, nguoi=7),
+               tao_nguoi("chi_hoi", bo_nao=2, nguoi=6), tao_nguoi("khach", bo_nao=2, nguoi=8)):
+        with pytest.raises(TuChoi):
+            r.liet_ke_rac(noi, ai, so="he_thong")
         with pytest.raises(TuChoi):
             r.lay_lai(noi, ai, tao_ma("rac", 1), T0 + 1, so="he_thong")
-    quan_ly_hai = tao_nguoi("quan_ly", bo_nao=2, nguoi=5)  # Quản lý của chính bộ não bị xoá lấy lại được
-    assert [m.ma for m in r.liet_ke_rac(noi, quan_ly_hai, so="he_thong")] == [tao_ma("rac", 1)]
-    r.lay_lai(noi, quan_ly_hai, tao_ma("rac", 1), T0 + NGAY, so="he_thong")
+    assert not (noi.goc / "bo_nao" / hai).exists() and dong_rac(None) == [(tao_ma("rac", 1), "trong_rac")]
+    r.lay_lai(noi, tao_nguoi("chu", bo_nao=2), tao_ma("rac", 1), T0 + NGAY, so="he_thong")  # anh, ở bộ não nào cũng được
     assert _cay(noi.goc / "bo_nao" / hai / "tep") == truoc
     mo.mo_so_bo_nao(noi, anh, hai).dong()
+    # nửa sau câu 244: Quản lý vẫn lấy lại được tệp, ghi chú, chat trong bộ não của mình
+    _bo(noi, tao_nguoi("thanh_vien", bo_nao=2, nguoi=7), 5, "ghi_chu/a.md", loai="ghi_chu")
+    _bo(noi, tao_nguoi("thanh_vien", bo_nao=2, nguoi=7), 6, tao_ma("hoi_thoai", 1), loai="hoi_thoai")
+    assert [m.ma for m in r.liet_ke_rac(noi, quan_ly_hai)] == [tao_ma("rac", 5), tao_ma("rac", 6)]
+    for so in (5, 6):
+        assert r.lay_lai(noi, quan_ly_hai, tao_ma("rac", so), T0 + NGAY + 1).trang_thai == "da_lay_lai"
+    assert _cay(noi.goc / "bo_nao" / hai / "tep") == truoc
     # xoá lần nữa rồi để quá hạn: máy xoá hẳn, một dòng vết
     _bo(noi, anh, 2, hai, loai="bo_nao", luc=T0 + 2 * NGAY)
     kq = r.don_rac(noi, anh, so_vet, T0 + 2 * NGAY + HAN, so="he_thong")
@@ -517,3 +529,236 @@ def test_xoa_bo_nao_thi_ca_thu_muc_vao_thung_rac_va_lay_lai_duoc(noi, bn, anh, n
     for sai in ("brain", "..", tao_ma("bo_nao", 9), tao_ma("nguoi", 1), ""):
         with pytest.raises((TuChoi, r.KhongCoMon)):
             _bo(noi, anh, 3, sai, loai="bo_nao")
+
+
+# ---------- phiên nối 1.7c (bản sửa thiết kế số 5): sàn tầng kho, dòng `rac` không được tin, lối nối ----------
+
+
+def _noi_thu_muc(tu, toi):
+    """Lối nối thư mục `tu` trỏ vào `toi`, chỉ trong `tmp_path`."""
+    if sys.platform == "win32":
+        import _winapi
+        _winapi.CreateJunction(str(toi), str(tu))
+    else:
+        os.symlink(toi, tu, target_is_directory=True)
+
+
+def _go_noi(tu):
+    os.rmdir(tu) if sys.platform == "win32" else os.unlink(tu)  # chỉ gỡ lối nối, không đụng đích
+
+
+def _co_bang_rac(noi, anh, bn) -> bool:
+    from loi.kho import mo
+    k = mo.mo_so_bo_nao(noi, anh, bn)
+    try:
+        return bool(k.nd.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rac'").fetchone())
+    finally:
+        k.dong()
+
+
+@bai("T1.23", **NHAN)
+def test_rac_py_khong_tu_tao_bang_rac_bang_do_buoc_doi_khuon_tao(noi, bn, tep, anh, nhi, so_vet, tao_ma):
+    import ast
+    from loi.kho import mo
+    r = _rac()
+    assert _co_bang_rac(noi, anh, bn), "bước đổi khuôn 0002 tạo bảng lúc mở sổ, trước mọi lời gọi của thùng rác"
+    k = mo.mo_so_bo_nao(noi, anh, bn)
+    k.nd.execute("DROP TABLE rac")  # sổ hỏng khuôn: thùng rác không được tự vá bằng cách tạo lại bảng
+    k.dong()
+    for goi in (lambda: _bo(noi, nhi, 1, "ghi_chu/a.md"), lambda: r.lay_lai(noi, nhi, tao_ma("rac", 1), T0),
+                lambda: r.liet_ke_rac(noi, nhi), lambda: r.don_rac(noi, anh, so_vet, T0 + HAN)):
+        with pytest.raises(Exception):
+            goi()
+    assert not _co_bang_rac(noi, anh, bn), "không hàm nào của thùng rác tạo lại bảng"
+    assert (tep / "ghi_chu" / "a.md").is_file() and not noi.thung_rac.exists() and so_vet.dong == []
+    nguon = Path(r.__file__).read_text(encoding="utf-8")
+    chay_khuon = [n for n in ast.walk(ast.parse(nguon)) if isinstance(n, ast.Call)
+                  and any(isinstance(a, ast.Name) and a.id == "_KHUON" for a in n.args)]
+    assert chay_khuon == [], "không lời gọi nào chạy lệnh tạo bảng"
+    # Chờ điều phối: bài của 1.6b (`test_doi_khuon_0002.py`, ngoài mục 7 của phiếu 1.7) còn đọc hằng `rac._KHUON` để so
+    # khuôn, nên chữ của lệnh còn nằm đúng một chỗ, trong hằng đó, và không được chạy. Bỏ hằng thì siết dòng này về 0.
+    assert nguon.upper().count("CREATE TABLE") == 1
+    assert '"thung_rac"' not in nguon, "đường thùng rác lấy từ NoiDuLieu.thung_rac, không tự ghép"
+
+
+@pytest.mark.parametrize("cap", ["khach", "chi_hoi", "thanh_vien", "quan_ly"])
+@bai("T1.23", **NHAN_244)
+def test_l5_nguoi_cua_bo_nao_mot_ke_ca_khach_khong_bo_duoc_thu_cua_bo_nao_hai(noi, bn, tep, anh, tao_nguoi, tao_ma,
+                                                                             dong_rac, cap):
+    """Đường người kiểm đã chạy (L5, ca 1): khách của bộ não một bỏ cả bộ não hai vào thùng rác."""
+    from kiem_thu.p01.rac.conftest import dung_bo_nao
+    from loi.kho import mo
+    mo.mo_he_thong(noi, anh, tao=True).dong()
+    hai = dung_bo_nao(noi, anh, 2)
+    tep_hai = noi.goc / "bo_nao" / hai / "tep"
+    truoc = (_cay(tep), _cay(tep_hai))
+    ke = tao_nguoi(cap, bo_nao=1, nguoi=8)
+    with pytest.raises(TuChoi):  # đúng lời gọi của người kiểm
+        _bo(noi, ke, 1, hai, loai="bo_nao")
+    with pytest.raises(TuChoi):  # bộ não mình đang ở cũng vậy: món loại bo_nao chỉ cấp chu bỏ được
+        _bo(noi, ke, 2, bn, loai="bo_nao")
+    for loai, cho_cu in (("tep", "tai_lieu"), ("ghi_chu", "ghi_chu/a.md"), ("hoi_thoai", tao_ma("hoi_thoai", 1))):
+        with pytest.raises(TuChoi):  # tệp, ghi chú, chat của bộ não hai
+            _bo(noi, ke, 3, cho_cu, loai=loai, bo_nao=hai)
+    with pytest.raises(TuChoi):  # Quản lý của chính bộ não hai cũng không bỏ được cả bộ não
+        _bo(noi, tao_nguoi("quan_ly", bo_nao=2, nguoi=5), 4, hai, loai="bo_nao")
+    assert (_cay(tep), _cay(tep_hai)) == truoc and not noi.thung_rac.exists()
+    assert (noi.goc / "bo_nao" / hai / "so.sqlite").is_file() and (noi.goc / "bo_nao" / bn / "so.sqlite").is_file()
+    assert dong_rac(None) == [] and dong_rac(hai) == [] and dong_rac(bn) == []
+
+
+@bai("T1.23", **NHAN_AN_TOAN)
+def test_cap_khach_khong_bo_duoc_mon_nao_con_cap_chu_bo_duoc_mon_cua_bo_nao_khac(noi, bn, tep, anh, tao_nguoi, tao_ma,
+                                                                                dong_rac):
+    truoc = _cay(tep)
+    khach = tao_nguoi("khach", nguoi=8)
+    for so, (loai, cho_cu) in enumerate((("tep", "tai_lieu"), ("ghi_chu", "ghi_chu/a.md"),
+                                         ("hoi_thoai", tao_ma("hoi_thoai", 1))), 1):
+        for kw in ({}, dict(bo_nao=bn)):
+            with pytest.raises(TuChoi):  # kể cả món do chính khách đó tạo, trong bộ não khách đang ở
+                _bo(noi, khach, so, cho_cu, loai=loai, nguoi_tao=khach.nguoi, **kw)
+    assert _cay(tep) == truoc and not noi.thung_rac.exists() and dong_rac(bn) == []
+    mon = _bo(noi, tao_nguoi("chu", bo_nao=2), 5, "ghi_chu/a.md", bo_nao=bn)  # anh đang ở bộ não khác
+    assert (mon.bo_nao, mon.trang_thai) == (bn, "trong_rac") and not (tep / "ghi_chu" / "a.md").exists()
+
+
+def _ghi_tay(kho, dong: dict):
+    kho.nd.execute(f"INSERT INTO rac ({', '.join(dong)}) VALUES ({', '.join('?' * len(dong))})", tuple(dong.values()))
+
+
+def _dong_mau(tao_ma, nhi, bn, **sua) -> dict:
+    return dict(ma=tao_ma("rac", 7), loai="tep", bo_nao=bn, cho_cu="x.txt", nguoi_tao=nhi.nguoi, nguoi_xoa=nhi.nguoi,
+                luc_xoa=T0, han=T0 + HAN, trang_thai="trong_rac", so_tep=1, dung_luong=1) | sua
+
+
+def _do_ngoai_thung_rac_cua_bo_nao(noi, anh, nhi, tao_ma):
+    """Ngăn riêng của một người và một món trong thùng rác của bộ não hai: hai thứ dòng `rac` sửa tay nhắm tới."""
+    from kiem_thu.p01.rac.conftest import dung_bo_nao
+    hai = dung_bo_nao(noi, anh, 2)
+    rieng = noi.goc / "rieng" / nhi.nguoi
+    rieng.mkdir(parents=True)
+    (rieng / "tri_nho.md").write_text("ngăn riêng của một người", encoding="utf-8")
+    cua_hai = noi.thung_rac / hai / tao_ma("rac", 7)
+    cua_hai.mkdir(parents=True)
+    (cua_hai / "x.txt").write_text("món của bộ não hai", encoding="utf-8")
+    return hai, lambda: (_cay(noi.goc / "rieng"), _cay(noi.thung_rac / hai))
+
+
+@pytest.mark.parametrize("kieu", ["hai_cham_va_rieng", "bo_nao_khac", "loai_bo_nao", "cho_cu_khong_phai_ma"])
+@bai("T1.23", **NHAN_AN_TOAN)
+def test_l5_dong_rac_sua_tay_thi_don_rac_tu_choi_mon_do_khong_xoa_gi_ngoai_thung_rac(noi, bn, tep, anh, nhi, so_vet,
+                                                                                    tao_ma, dong_rac, kieu):
+    """Đường người kiểm đã chạy (L5, ca 2): dòng `rac` ghi tay có `bo_nao='..'`, `ma='rieng'` làm `don_rac` xoá hẳn
+    cả thư mục `rieng\\`. Kèm ba kiểu sửa tay khác cùng họ."""
+    from loi.kho import mo
+    hai, chup = _do_ngoai_thung_rac_cua_bo_nao(noi, anh, nhi, tao_ma)
+    _bo(noi, nhi, 1, "ghi_chu/a.md")  # một món thật, tới hạn cùng lúc: vẫn được dọn
+    sua = {"hai_cham_va_rieng": dict(ma="rieng", bo_nao=".."), "bo_nao_khac": dict(bo_nao=hai),
+           "loai_bo_nao": dict(loai="bo_nao", cho_cu=hai, bo_nao=hai),
+           "cho_cu_khong_phai_ma": dict(loai="hoi_thoai", cho_cu="x' OR '1'='1")}[kieu]
+    dong = _dong_mau(tao_ma, nhi, bn, **sua)
+    k = mo.mo_so_bo_nao(noi, anh, bn)
+    _ghi_tay(k, dong)
+    k.dong()
+    r, truoc = _rac(), chup()
+    assert [m.ma for m in r.liet_ke_rac(noi, anh)] == [tao_ma("rac", 1)], "dòng không tin được thì không hiện"
+    with pytest.raises(TuChoi):
+        r.lay_lai(noi, anh, dong["ma"], T0 + 1)
+    thu = r.don_rac(noi, anh, so_vet, T0 + HAN, chay_thu=True)
+    assert [m.ma for m in thu.da_don] == [tao_ma("rac", 1)], "chạy thử cũng không kê món không tin được"
+    kq = r.don_rac(noi, anh, so_vet, T0 + HAN)
+    assert chup() == truoc, "ngăn riêng và thùng rác của bộ não khác còn nguyên"
+    assert [m.ma for m in kq.da_don] == [tao_ma("rac", 1)] and [m for m, _ in kq.hong] == [dong["ma"]]
+    assert len(so_vet.dong) == 1 and tao_ma("rac", 1) in so_vet.dong[0].noi_dung_da_che, "món bị từ chối không có vết"
+    assert dict(dong_rac(bn))[dong["ma"]] == "trong_rac"
+    k = mo.mo_so_bo_nao(noi, anh, bn)
+    assert k.nd.execute("SELECT count(*) FROM hoi_thoai").fetchone() == (3,)
+    k.dong()
+
+
+@bai("T1.23", **NHAN_AN_TOAN)
+def test_l5_dong_rac_sua_tay_o_so_he_thong_cung_khong_lam_don_rac_xoa_ra_ngoai(noi, bn, tep, anh, nhi, so_vet, tao_ma,
+                                                                             dong_rac):
+    from loi.kho import mo
+    hai, chup = _do_ngoai_thung_rac_cua_bo_nao(noi, anh, nhi, tao_ma)
+    k = mo.mo_he_thong(noi, anh, tao=True)
+    _ghi_tay(k, _dong_mau(tao_ma, nhi, "..", ma="rieng", loai="bo_nao", cho_cu=bn))
+    _ghi_tay(k, _dong_mau(tao_ma, nhi, hai, loai="bo_nao", cho_cu=bn))  # bo_nao của dòng khác chỗ cũ
+    _ghi_tay(k, _dong_mau(tao_ma, nhi, hai, ma=tao_ma("rac", 8), cho_cu="x.txt"))  # món loại tệp ở sổ hệ thống
+    k.dong()
+    r, truoc = _rac(), chup()
+    assert r.liet_ke_rac(noi, anh, so="he_thong") == ()
+    for ma_mon in ("rieng", tao_ma("rac", 7), tao_ma("rac", 8)):
+        with pytest.raises(TuChoi):
+            r.lay_lai(noi, anh, ma_mon, T0 + 1, so="he_thong")
+    kq = r.don_rac(noi, anh, so_vet, T0 + HAN, so="he_thong")
+    assert chup() == truoc and (noi.goc / "bo_nao" / bn / "so.sqlite").is_file() and (tep / "ghi_chu" / "a.md").is_file()
+    assert kq.da_don == () and len(kq.hong) == 3 and so_vet.dong == []
+    assert [t for _, t in dong_rac(None)] == ["trong_rac"] * 3
+
+
+@pytest.mark.parametrize("cho_noi", ["tep", "thung_rac_cua_bo_nao", "thung_rac"])
+@bai("T1.23", **NHAN_AN_TOAN)
+def test_tep_hay_thung_rac_cua_bo_nao_la_loi_noi_thi_moi_ham_tu_choi_khong_chuyen_tep_nao(noi, bn, tep, anh, nhi, so_vet,
+                                                                                         tao_ma, tmp_path, cho_noi):
+    from loi.kho.loi import LoiKho
+    r = _rac()
+    _bo(noi, nhi, 1, "ghi_chu/b.md")
+    that = {"tep": tep, "thung_rac_cua_bo_nao": noi.thung_rac / bn, "thung_rac": noi.thung_rac}[cho_noi]
+    ngoai = tmp_path / "ngoai" / that.name
+    ngoai.parent.mkdir()
+    os.rename(that, ngoai)
+    _noi_thu_muc(that, ngoai)  # thư mục thật nay nằm ngoài gốc dữ liệu, chỗ cũ là lối nối trỏ sang
+    try:
+        truoc = _cay(tmp_path / "ngoai")
+        for goi in (lambda: _bo(noi, nhi, 2, "ghi_chu/a.md"), lambda: _bo(noi, nhi, 3, "tai_lieu"),
+                    lambda: _bo(noi, nhi, 4, tao_ma("hoi_thoai", 1), loai="hoi_thoai"),
+                    lambda: r.lay_lai(noi, nhi, tao_ma("rac", 1), T0 + 1), lambda: r.liet_ke_rac(noi, nhi),
+                    lambda: r.don_rac(noi, anh, so_vet, T0 + HAN, chay_thu=True),
+                    lambda: r.don_rac(noi, anh, so_vet, T0 + HAN)):
+            with pytest.raises((TuChoi, LoiKho)):
+                goi()
+        assert _cay(tmp_path / "ngoai") == truoc, "không tệp nào bị chuyển, bị xoá qua lối nối"
+        assert so_vet.dong == [] and (that.is_junction() or that.is_symlink()), "lối nối không bị gỡ để làm tiếp"
+    finally:
+        _go_noi(that)
+
+
+@pytest.mark.parametrize("la", ["nguoi_xoa", "nguoi_tao"])
+@bai("T1.23", **NHAN_234)
+def test_chi_hoi_ma_la_nguoi_xoa_hay_nguoi_tao_thi_thay_va_lay_lai_duoc_mon_do(noi, bn, tep, nhi, cuong, tao_nguoi,
+                                                                             tao_ma, dong_rac, la):
+    chi_hoi = tao_nguoi("chi_hoi", nguoi=6)
+    if la == "nguoi_xoa":
+        _bo(noi, chi_hoi, 1, "ghi_chu/a.md", loai="ghi_chu", nguoi_tao=cuong.nguoi)
+    else:
+        _bo(noi, nhi, 1, "ghi_chu/a.md", loai="ghi_chu", nguoi_tao=chi_hoi.nguoi)
+    _bo(noi, nhi, 2, "ghi_chu/b.md", loai="ghi_chu", nguoi_tao=cuong.nguoi)  # món của người khác: không thấy
+    r = _rac()
+    assert [m.ma for m in r.liet_ke_rac(noi, chi_hoi)] == [tao_ma("rac", 1)]
+    with pytest.raises(TuChoi):
+        r.lay_lai(noi, chi_hoi, tao_ma("rac", 2), T0 + 1)
+    assert r.lay_lai(noi, chi_hoi, tao_ma("rac", 1), T0 + 1).trang_thai == "da_lay_lai"
+    assert (tep / "ghi_chu" / "a.md").read_text(encoding="utf-8") == "ghi chú a"
+    assert dong_rac(bn) == [(tao_ma("rac", 1), "da_lay_lai"), (tao_ma("rac", 2), "trong_rac")]
+
+
+@bai("T1.23", **NHAN_AN_TOAN)
+def test_don_mon_co_tep_chi_doc_thi_go_co_cua_tep_trong_thung_rac_roi_xoa(noi, bn, tep, anh, nhi, so_vet, tao_ma,
+                                                                         dong_rac, monkeypatch):
+    r = _rac()
+    monkeypatch.setattr(r, "_ngu", lambda giay: None)
+    ngoai = tep / "ghi_chu" / "b.md"
+    for p in (tep / "tai_lieu" / "con" / "x.bin", tep / "ghi_chu" / "a.md", ngoai):
+        os.chmod(p, stat.S_IREAD)
+    try:
+        _bo(noi, nhi, 1, "tai_lieu")
+        _bo(noi, nhi, 2, "ghi_chu/a.md", loai="ghi_chu")
+        kq = r.don_rac(noi, anh, so_vet, T0 + HAN)
+        assert [m.ma for m in kq.da_don] == [tao_ma("rac", 1), tao_ma("rac", 2)] and kq.hong == ()
+        assert not any((noi.thung_rac / bn).iterdir()) and len(so_vet.dong) == 2
+        assert ngoai.read_text(encoding="utf-8") == "ghi chú b dài hơn"
+        assert not ngoai.stat().st_mode & stat.S_IWRITE, "tệp ngoài thư mục của món còn nguyên cờ chỉ đọc"
+    finally:
+        for p in [ngoai, *(q for q in noi.goc.rglob("*") if q.is_file())]:
+            os.chmod(p, stat.S_IWRITE | stat.S_IREAD)

@@ -164,6 +164,31 @@ def test_ngan_rieng_chi_chinh_nguoi_do_mo(noi, anh, tao_nguoi):
         mo.mo_rieng(noi, nhi, "../" + nhi.nguoi, tao=True)
 
 
+@pytest.mark.parametrize("cap", ["khach", "chi_hoi", "thanh_vien", "quan_ly"])
+@bai("T1.16", **NHAN)
+def test_l4_kho_he_thong_ham_mo_cong_khai_chi_nhan_cap_chu_khach_khong_mo_kho_khoa(noi, anh, tao_nguoi, cap):
+    """Đường người kiểm đã chạy (L4): một ngữ cảnh cấp khach mở `he_thong.sqlite` và đọc bảng `nguoi`."""
+    from loi.kho import mo
+    ke = tao_nguoi(cap, bo_nao=1, nguoi=3)
+    for goi in (lambda **k: mo.mo_he_thong(noi, ke, **k), lambda **k: mo.mo_kho(noi, ke, "he_thong", "he_thong", **k)):
+        with pytest.raises(TuChoi):  # chưa có kho: không tạo được
+            goi(tao=True)
+    assert list(noi.goc.iterdir()) == []
+    k = mo.mo_he_thong(noi, anh, tao=True)
+    assert k.nd.execute("SELECT count(*) FROM nguoi").fetchone() == (0,)
+    k.dong()
+    for goi in (lambda **k: mo.mo_he_thong(noi, ke, **k), lambda **k: mo.mo_kho(noi, ke, "he_thong", "he_thong", **k)):
+        for kw in ({}, dict(tao=True)):
+            with pytest.raises(TuChoi):  # đã có kho: không cầm được kết nối nào để đọc bảng `nguoi`
+                goi(**kw)
+    mo.mo_he_thong(noi, tao_nguoi("chu", bo_nao=2)).dong()  # cấp chu, đang ở bộ não nào cũng mở được
+    if cap == "khach":  # đề nghị của phiên 1.6d: cấp khach không cầm được cả kho khoá trần
+        mo.mo_kho(noi, anh, "khoa", "khoa", tao=True).dong()
+        for kw in ({}, dict(tao=True)):
+            with pytest.raises(TuChoi):
+                mo.mo_kho(noi, ke, "khoa", "khoa", **kw)
+
+
 @bai("T1.16", **NHAN)
 def test_tep_so_chep_sang_bo_nao_khac_thi_khong_mo(noi, anh, tao_ma):
     from loi.kho import mo
