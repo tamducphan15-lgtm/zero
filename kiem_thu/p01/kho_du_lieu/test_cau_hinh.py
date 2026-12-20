@@ -271,3 +271,59 @@ def test_lan_ghi_dau_ma_dua_nguoi_khong_phai_cap_chu_thi_van_tu_choi(tmp_path, t
     with pytest.raises(TypeError):  # người chỉ đưa bằng tên tham số, không lẫn với ô khác
         cau_hinh.ghi_cau_hinh(duong, {"cong": 1}, tao_nguoi("chu"))
     assert _ten(tmp_path) == []
+
+
+# ---------- kiểm an toàn lượt hai, M3: tên tệp viết khác đi vẫn là đúng tệp cấu hình đó (phiên nối 1.9f) ----------
+
+
+def _ten_ngan(tep):
+    """Tên ngắn 8.3 mà Windows đặt cho một tệp đang có; ổ không bật tên ngắn, hay máy khác Windows, thì trả trống."""
+    import ctypes
+    import sys
+
+    if sys.platform != "win32":
+        return None
+    dem = ctypes.create_unicode_buffer(600)
+    if not ctypes.windll.kernel32.GetShortPathNameW(str(tep), dem, 600):
+        return None
+    ngan = dem.value.rsplit("\\", 1)[-1]
+    return None if ngan.casefold() == tep.name.casefold() else ngan
+
+
+@bai("T1.8", **NHAN)
+@pytest.mark.parametrize("ten", ["CAU_HINH.JSON", "Cau_Hinh.Json", "cau_hinh.json.", "cau_hinh.json ", "cau_hinh.json. .",
+                                 "CAU_HINH.JSON.", "ngan_8_3"])
+@pytest.mark.parametrize("con_lai", ["ban_dang_dung", "chi_con_ban_truoc"])
+def test_M3_ten_tep_viet_khac_di_van_la_da_co_tep_cau_hinh_khong_nguoi_thi_khong_ghi(tmp_path, anh, ten, con_lai):
+    """Đường M3 của lượt kiểm hai: đã có `cau_hinh.json`, gọi `ghi_cau_hinh` KHÔNG đưa người với tên viết khác hoa
+    thường, có chấm hay dấu trắng cuối, hay tên ngắn 8.3. Windows coi đó là cùng một tệp, nên phải bị từ chối."""
+    from loi.hop_dong.chung import TuChoi
+    from loi.kho import cau_hinh
+    duong = tmp_path / "cau_hinh.json"
+    cau_hinh.ghi_cau_hinh(duong, {"muc": "chi_doc"})  # lần ghi đầu của bước cài đặt, không đòi người
+    cau_hinh.ghi_cau_hinh(duong, {"muc": "chi_doc", "ban": 2}, nguoi=anh)
+    if ten == "ngan_8_3":
+        ten = _ten_ngan(duong)
+        if ten is None:
+            pytest.skip("ổ này không đặt tên ngắn 8.3 cho tệp")
+    if con_lai == "chi_con_ban_truoc":
+        os.replace(duong, tmp_path / "cau_hinh.json.truoc2")
+    truoc = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    with pytest.raises(TuChoi):
+        cau_hinh.ghi_cau_hinh(tmp_path / ten, {"muc": "toan_quyen"})
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == truoc, "lời gọi bị từ chối không đổi tệp nào"
+
+
+@bai("T1.8", **NHAN)
+def test_M3_chu_ghi_bang_ten_viet_khac_hoa_thuong_thi_van_la_mot_tep_ten_khong_doi(tmp_path, anh):
+    from loi.hop_dong.chung import TuChoi
+    from loi.kho import cau_hinh
+    duong = tmp_path / "cau_hinh.json"
+    cau_hinh.ghi_cau_hinh(duong, {"ban": 1})
+    cau_hinh.ghi_cau_hinh(tmp_path / "CAU_HINH.JSON", {"ban": 2}, nguoi=anh)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["cau_hinh.json", "cau_hinh.json.truoc1"]
+    assert cau_hinh.doc_cau_hinh(duong).du_lieu == {"ban": 2}
+    for ten in ("cau_hinh.json.", "cau_hinh.json "):  # tên có chấm hay dấu trắng cuối: không nhận, kể cả với Chủ
+        with pytest.raises(TuChoi):
+            cau_hinh.ghi_cau_hinh(tmp_path / ten, {"ban": 3}, nguoi=anh)
+    assert cau_hinh.da_co_cau_hinh(tmp_path / "CAU_HINH.JSON") and not cau_hinh.da_co_cau_hinh(tmp_path / "khac.json")

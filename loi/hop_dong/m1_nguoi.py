@@ -10,6 +10,7 @@ import hmac
 import json
 import secrets
 import threading
+import weakref
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -262,7 +263,9 @@ class NguCanhNguoi(GiaTri):
     tai_may: DungSai  # đúng khi vào cổng tại máy và có chìa tại máy
     phien: Chu  # web: ma[phien]. Cửa khác của người: ma[cua_vao]. Cửa khách: ma[hoi_thoai]. bo_chay: mã ca
     nhom: Nhom | None = None
-    dau: Chu | None = None  # dấu niêm: HMAC-SHA-256 trên mọi ô còn lại; trống là ngữ cảnh chưa ai đóng dấu
+    # dấu niêm: HMAC-SHA-256 trên mọi ô còn lại và gốc dữ liệu; trống là ngữ cảnh chưa ai đóng dấu. Không hiện
+    # trong chữ in ra (`repr`), để dấu không theo ngữ cảnh vào nhật ký hay lời lỗi
+    dau: Chu | None = dataclasses.field(default=None, repr=False)
 
     def luat(self):
         loi, la_khach = [], self.cap == "khach"
@@ -281,46 +284,79 @@ class NguCanhNguoi(GiaTri):
 
 
 def _may_dau():
-    """Máy tính dấu niêm. Khoá sinh ngẫu nhiên ở lần dùng đầu và chỉ nằm trong biến kín của hàm này: không ghi ra
-    đâu, không có hàm đặt, không có hàm đọc. Tiến trình khởi động lại là khoá mới, mọi dấu cũ hết dùng được."""
-    khoa, cho = [], threading.Lock()
+    """Máy đóng và kiểm dấu niêm. Khoá sinh ngẫu nhiên ở lần dùng đầu và chỉ nằm trong biến kín của hàm này: không
+    ghi ra đâu, không có hàm đặt, không có hàm đọc. Tiến trình khởi động lại là khoá mới, mọi dấu cũ hết dùng được.
 
-    def tinh(ngu_canh) -> str:
+    Máy nhớ ĐÚNG ĐỐI TƯỢNG nó đã đóng dấu (theo danh tính đối tượng, quên khi đối tượng không còn ai giữ) cùng gốc
+    dữ liệu của Sổ người đã xin đóng. Nên một bản chép, hay một bản dựng lại từ chữ in ra hoặc từ dữ liệu thô của
+    `xuat`, dù đủ ô và đúng dấu, vẫn không qua phép kiểm (điểm M4 của lượt kiểm an toàn thứ hai); và ngữ cảnh đóng ở
+    gốc này không dùng được ở gốc khác (điểm M2)."""
+    khoa, cho, da_dong = [], threading.Lock(), {}
+
+    def tinh(ngu_canh, goc) -> str:
         with cho:
             if not khoa:
                 khoa.append(secrets.token_bytes(32))
         o = {f.name: xuat(getattr(ngu_canh, f.name)) for f in dataclasses.fields(ngu_canh) if f.name != "dau"}
         try:
-            tho = json.dumps(o, sort_keys=True, separators=(",", ":"), default=repr)
+            tho = json.dumps({"goc": goc, "o": o}, sort_keys=True, separators=(",", ":"), default=repr)
         except (TypeError, ValueError) as e:
             raise TuChoi(f"dấu niêm: ô của ngữ cảnh không viết ra được ({type(e).__name__})") from e
         return hmac.new(khoa[0], tho.encode("utf-8"), hashlib.sha256).hexdigest()
 
-    return tinh
+    def dong(ngu_canh, goc):
+        moi = dataclasses.replace(ngu_canh, dau=tinh(ngu_canh, goc))
+        so = id(moi)
+
+        def quen(tham_chieu):
+            if da_dong.get(so, (None,))[0] is tham_chieu:
+                del da_dong[so]
+
+        da_dong[so] = (weakref.ref(moi, quen), goc)
+        return moi
+
+    def khop(ngu_canh) -> tuple:
+        """(đúng đối tượng máy đã đóng dấu và dấu còn khớp mọi ô, gốc dữ liệu nó được gắn)."""
+        ghi = da_dong.get(id(ngu_canh))
+        if ghi is None or ghi[0]() is not ngu_canh:
+            return False, None
+        dau = ngu_canh.dau.encode("utf-8", "surrogatepass")
+        return hmac.compare_digest(dau, tinh(ngu_canh, ghi[1]).encode("ascii")), ghi[1]
+
+    return dong, khop
 
 
-_tinh_dau = _may_dau()
+_dong_dau, _khop_dau = _may_dau()
 
 
-def dong_dau(ngu_canh: NguCanhNguoi) -> NguCanhNguoi:
-    """Đóng dấu niêm: trả ngữ cảnh cùng các ô, ô `dau` là HMAC-SHA-256 trên mọi ô còn lại. Trong code sản phẩm chỉ
-    Sổ người (`loi\\nguoi\\so.py`) được gọi, ở các chỗ dựng ngữ cảnh từ sổ; có bài quét giữ. Hàm giúp của bài gọi
-    hàm này để dựng ngữ cảnh thử. Hàm không xét ngữ cảnh đúng hợp đồng hay chưa: đó là việc của `kiem`."""
-    if type(ngu_canh) is not NguCanhNguoi:
-        raise TuChoi("dấu niêm: chỉ đóng lên NguCanhNguoi")
-    return dataclasses.replace(ngu_canh, dau=_tinh_dau(ngu_canh))
+def dong_dau(ngu_canh: NguCanhNguoi, goc: str | None = None) -> NguCanhNguoi:
+    """Đóng dấu niêm: trả ngữ cảnh cùng các ô, ô `dau` là HMAC-SHA-256 trên mọi ô còn lại và `goc`. Trong code sản phẩm
+    chỉ Sổ người (`loi\\nguoi\\so.py`) được gọi, ở các chỗ dựng ngữ cảnh từ sổ, và LUÔN đưa `goc` là đường thật của
+    gốc dữ liệu chứa sổ đó; có bài quét giữ cả hai điều. Để trống `goc` là dấu không gắn gốc nào: chỉ hàm giúp của
+    bài dùng, để dựng ngữ cảnh thử. Hàm không xét ngữ cảnh đúng hợp đồng hay chưa: đó là việc của `kiem`."""
+    if type(ngu_canh) is not NguCanhNguoi or not (goc is None or (type(goc) is str and goc)):
+        raise TuChoi("dấu niêm: chỉ đóng lên NguCanhNguoi, gốc dữ liệu là đường thật viết thành chữ")
+    return _dong_dau(ngu_canh, goc)
 
 
-def kiem_dau(ngu_canh) -> NguCanhNguoi:
-    """Phép kiểm dấu niêm. Mọi hàm nhận `NguCanhNguoi` gọi hàm này trước khi làm gì. Thứ không phải `NguCanhNguoi`,
-    dấu trống, dấu sai, hay một ô đã đổi sau khi đóng dấu: từ chối. Đúng thì trả lại chính ngữ cảnh."""
+def kiem_dau(ngu_canh, goc: str | None = None) -> NguCanhNguoi:
+    """Phép kiểm dấu niêm. Mọi hàm nhận `NguCanhNguoi` gọi hàm này trước khi làm gì, và đưa `goc` là đường thật của
+    gốc dữ liệu nó sắp thao tác. Thứ không phải `NguCanhNguoi`, dấu trống, dấu sai, một ô đã đổi sau khi đóng dấu,
+    một bản chép hay bản dựng lại của ngữ cảnh có dấu, hay ngữ cảnh do Sổ người của gốc khác đóng dấu: từ chối. Đúng
+    thì trả lại chính ngữ cảnh. Không đưa `goc` thì không so gốc (tầng chưa biết gốc; bài quét kê tên từng chỗ)."""
     if type(ngu_canh) is not NguCanhNguoi:
         raise TuChoi("dấu niêm: phải đưa ra NguCanhNguoi của người đang dùng")
     dau = ngu_canh.dau
     if type(dau) is not str or not dau:
         raise TuChoi("dấu niêm: ngữ cảnh không có dấu; chỉ ngữ cảnh Sổ người dựng từ sổ mới dùng được")
-    if not hmac.compare_digest(dau.encode("utf-8", "surrogatepass"), _tinh_dau(ngu_canh).encode("ascii")):
-        raise TuChoi("dấu niêm: dấu không khớp các ô của ngữ cảnh, phải nhận diện lại")
+    if not (goc is None or type(goc) is str):
+        raise TuChoi("dấu niêm: gốc dữ liệu đang thao tác phải là đường thật viết thành chữ")
+    dung, goc_dong = _khop_dau(ngu_canh)
+    if not dung:
+        raise TuChoi("dấu niêm: dấu không khớp các ô của ngữ cảnh, phải nhận diện lại; bản chép hay bản dựng lại "
+                     "từ chữ in ra của một ngữ cảnh có dấu cũng không dùng được")
+    if goc is not None and goc_dong is not None and goc_dong != goc:
+        raise TuChoi("dấu niêm: ngữ cảnh do Sổ người của gốc dữ liệu khác đóng dấu, không dùng được ở gốc này")
     return ngu_canh
 
 

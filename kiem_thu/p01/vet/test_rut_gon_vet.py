@@ -232,14 +232,15 @@ def test_xoa_chu_dau_vao_sai_va_ly_do_ngoai_danh_sach_thi_tu_choi(so_vet, anh):
     for sai in (dict(ly_do="don_dep"), dict(ly_do=None), dict(ly_do=""), dict(luc=None), dict(luc=-1),
                 dict(luc=True), dict(ma_vet="vet-khong-dung-ma"), dict(ma_vet=ma("vet", 99)), dict(ma_vet=()),
                 dict(ma_vet=(dong.ma, dong.ma)), dict(ma_vet=[dong.ma]),
-                dict(khach=KHACH), dict(viec=(VIEC,)),  # mã khách, danh sách việc chỉ đi với lý do khach_xin_xoa
-                dict(ly_do="khach_xin_xoa"), dict(ly_do="khach_xin_xoa", khach=ma("nguoi", 1)),
-                dict(ly_do="khach_xin_xoa", khach=KHACH, viec=VIEC),
-                dict(ly_do="khach_xin_xoa", khach=KHACH, viec=("viec-sai",))):
+                dict(khach=KHACH),  # mã khách chỉ đi với lý do khach_xin_xoa
+                dict(ly_do="khach_xin_xoa"), dict(ly_do="khach_xin_xoa", khach=ma("nguoi", 1))):
         with pytest.raises(TuChoi):
             so_vet.xoa_chu(anh, **{**dict(ma_vet=dong.ma, luc=T0 + 1, ly_do="chu_xoa"), **sai})
     with pytest.raises(TypeError):
         so_vet.xoa_chu(anh, dong.ma, T0 + 1)  # không có lý do mặc định
+    for kw in (dict(viec=(VIEC,)), dict(khach=KHACH, viec=(VIEC,)), dict(khach=KHACH, viec=VIEC)):
+        with pytest.raises(TypeError):  # lối danh sách mã việc đã bỏ hẳn (M5): không còn tham số `viec`
+            so_vet.xoa_chu(anh, dong.ma, T0 + 1, "khach_xin_xoa", **kw)
     assert so_vet.dong == (dong,)
     mot = so_vet.xoa_chu(anh, dong.ma, T0 + 1, "chu_xoa")
     hai = so_vet.xoa_chu(anh, dong.ma, T0 + 2, "chu_xoa")  # gọi lại: không làm gì thêm ngoài dòng vết mới
@@ -270,36 +271,34 @@ def _so_co_khach(so_vet):
 
 @bai("T1.32", **NHAN_245)
 def test_khach_xin_xoa_bo_chu_ngay_ca_dong_5_nam_dong_con_ai_lam_gi_luc_nao_so_tien(so_vet, anh, noi):
-    viec_khach, _, d = _so_co_khach(so_vet)
-    cua_khach = (d["khach_noi"], d["khach_tra_tien"], d["the_cua_viec"])
+    _, _, d = _so_co_khach(so_vet)
+    cua_khach = (d["khach_noi"], d["khach_tra_tien"])  # dòng mà ô nguoi là đúng khách đó; thẻ của việc thì không (M5)
     with pytest.raises(TuChoi):
         so_vet.xoa_chu(anh, d["khach_tra_tien"].ma, T0 + 9, "chu_xoa")  # không qua lối ngoại lệ thì vẫn bị từ chối
-    sau = so_vet.xoa_chu(anh, tuple(v.ma for v in cua_khach), T0 + 10, "khach_xin_xoa", khach=KHACH,
-                         viec=(viec_khach,))
-    assert len(sau) == 3 and all(_chi_mat_chu(t, s) for t, s in zip(cua_khach, sau))
+    sau = so_vet.xoa_chu(anh, tuple(v.ma for v in cua_khach), T0 + 10, "khach_xin_xoa", khach=KHACH)
+    assert len(sau) == 2 and all(_chi_mat_chu(t, s) for t, s in zip(cua_khach, sau))
     assert sau[1].tien == Tien(so=450000, loai_tien="VND") and sau[1].nguoi == Ai(loai="khach", ma=KHACH)
-    assert (sau[2].the, sau[2].loai, sau[2].luc_tao) == (ma("the", 9), "the", T0 + 2)
-    assert so_vet.dong[3:5] == (d["khach_khac"], d["quyen"]), "dòng không phải của khách đó còn nguyên"
+    assert so_vet.dong[2:5] == (d["the_cua_viec"], d["khach_khac"], d["quyen"]), "dòng không phải của khách đó còn nguyên"
     assert so_vet.kiem_chuoi() is None and so_vet.kiem_so().so_dong == 6
     (xoa,) = _dong_xoa(so_vet)
     assert xoa.nguoi == Ai(loai="nguoi", ma=anh.nguoi) and xoa.luc_tao == T0 + 10
-    assert all(m in xoa.noi_dung_da_che for m in ("khach_xin_xoa", KHACH, "3 dòng"))
+    assert all(m in xoa.noi_dung_da_che for m in ("khach_xin_xoa", KHACH, "2 dòng"))
     assert "Lan" not in xoa.noi_dung_da_che
     so_vet.kho.dong()
     tho = byte_cua_kho(noi.goc)
-    assert "Anh Hùng".encode() in tho and "hị Lan".encode() not in tho and "Thủ Đức".encode() not in tho
+    assert "Anh Hùng".encode() in tho and "Chị Lan".encode() not in tho and "Thủ Đức".encode() not in tho
+    assert "DH-1042".encode() not in tho and "hoàn tiền cho chị Lan".encode() in tho  # thẻ của việc còn nguyên
 
 
 @bai("T1.32", **NHAN_245)
-def test_khach_xin_xoa_ma_dong_khong_phai_cua_khach_do_va_khong_trong_danh_sach_thi_tu_choi(so_vet, anh):
-    viec_khach, viec_khac, d = _so_co_khach(so_vet)
+def test_khach_xin_xoa_ma_dong_khong_phai_cua_khach_do_thi_tu_choi_ke_ca_khi_kem_ma_viec(so_vet, anh):
+    _, viec_khac, d = _so_co_khach(so_vet)
     truoc = so_vet.dong
     ca = [
         (d["quyen"].ma, dict(khach=KHACH)),  # dòng 5 năm của người khác, mượn lý do khách xin xoá
-        (d["quyen"].ma, dict(khach=KHACH, viec=(viec_khach,))),  # không nằm trong danh sách mã việc đưa kèm
         (d["khach_khac"].ma, dict(khach=KHACH)),  # dòng của một khách khác
-        (d["the_cua_viec"].ma, dict(khach=KHACH)),  # dòng của việc mà không đưa danh sách mã việc
-        ((d["khach_noi"].ma, d["quyen"].ma), dict(khach=KHACH, viec=(viec_khach,))),  # một dòng lạ: từ chối cả lời gọi
+        (d["the_cua_viec"].ma, dict(khach=KHACH)),  # dòng của việc phục vụ khách, ô nguoi không phải khách đó
+        ((d["khach_noi"].ma, d["quyen"].ma), dict(khach=KHACH)),  # một dòng lạ: từ chối cả lời gọi
         (d["khach_noi"].ma, dict(khach=ma("khach", 6))),  # mã khách không phải của dòng
     ]
     for ma_vet, kw in ca:
@@ -309,9 +308,9 @@ def test_khach_xin_xoa_ma_dong_khong_phai_cua_khach_do_va_khong_trong_danh_sach_
         with pytest.raises(TuChoi):
             so_vet.xoa_chu(nguoi_bia(cap, nguoi=5), d["khach_noi"].ma, T0 + 10, "khach_xin_xoa", khach=KHACH)
     assert so_vet.dong == truoc, "lời gọi bị từ chối không bỏ chữ nào và không ghi dòng nào"
-    sau = so_vet.xoa_chu(anh, d["quyen"].ma, T0 + 11, "khach_xin_xoa", khach=KHACH, viec=(viec_khac,))
-    assert _chi_mat_chu(d["quyen"], sau), "dòng nằm trong danh sách mã việc đưa kèm thì nhận"
-    assert "1 dòng" in _dong_xoa(so_vet)[0].noi_dung_da_che and so_vet.kiem_chuoi() is None
+    with pytest.raises(TypeError):  # lối danh sách mã việc đã bỏ (M5): không còn tham số `viec`
+        so_vet.xoa_chu(anh, d["quyen"].ma, T0 + 11, "khach_xin_xoa", khach=KHACH, viec=(viec_khac,))
+    assert so_vet.dong == truoc and so_vet.kiem_chuoi() is None
 
 
 # ---------- phiên nối 1.8d: mốc giữ số dòng đã bỏ chữ; chữ đã bỏ không nằm lại trong tệp nào ----------
@@ -413,3 +412,24 @@ def test_bo_chu_xong_thi_don_wal_chu_cu_khong_con_trong_tep_nao_ke_ca_dong_dai_t
         kia.kho.nd.execute("ROLLBACK")
     so_vet.ghi(dong_moi(), T0 + NAM + 8)
     assert sach() and b"toimai" not in byte_cua_kho(noi.goc)
+
+
+# ---------- kiểm an toàn lượt hai, M5: mã khách bịa kèm mã việc (phiên nối 1.9f) ----------
+
+
+@bai("T1.32", **NHAN_245)
+def test_M5_ma_khach_bia_kem_ma_viec_khong_bo_duoc_chu_dong_doi_quyen_va_dong_the_tien(so_vet, anh):
+    """Đường M5 của lượt kiểm hai: `xoa_chu(anh, <dòng doi_quyen>, luc, "khach_xin_xoa", khach=<mã khách không có
+    thật>, viec=(<mã việc của chính dòng đó>,))` từng bỏ được chữ dòng giữ 5 năm. Câu 245: chỉ dòng của đúng khách đó."""
+    import inspect
+
+    _, _, d = _so_co_khach(so_vet)
+    truoc, bia = so_vet.dong, ma("khach", 999)
+    for dong in (d["quyen"], d["the_cua_viec"]):
+        with pytest.raises((TuChoi, TypeError)):
+            so_vet.xoa_chu(anh, dong.ma, T0 + 10, "khach_xin_xoa", khach=bia, viec=(dong.viec,))
+        for khach in (bia, KHACH):  # không kèm danh sách việc: dòng không mang ô `nguoi` là khách đó thì từ chối
+            with pytest.raises(TuChoi):
+                so_vet.xoa_chu(anh, dong.ma, T0 + 10, "khach_xin_xoa", khach=khach)
+    assert so_vet.dong == truoc, "không dòng nào mất chữ, không dòng vết nào thêm"
+    assert "viec" not in inspect.signature(type(so_vet).xoa_chu).parameters, "lối danh sách mã việc đã bỏ hẳn"

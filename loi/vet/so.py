@@ -379,15 +379,16 @@ class SoVetThat:
         except sqlite3.Error as e:
             return KetQuaKiem(lanh=False, so_dong=0, ly_do=f"không đọc được sổ hay mốc cuối ({e})")
 
-    def xoa_chu(self, nguoi: NguCanhNguoi, ma_vet, luc, ly_do, *, khach=None, viec=()):
+    def xoa_chu(self, nguoi: NguCanhNguoi, ma_vet, luc, ly_do, *, khach=None):
         """Xoá chữ của một dòng (`ma_vet` là một mã, trả dòng đó) hay nhiều dòng (một bộ mã, trả một bộ dòng) theo
         yêu cầu. Chỉ ngữ cảnh cấp chu gọi được. Sổ vết tự dựng dòng vết loại xoa của lần này, mang đúng người đang
         gọi, lý do và số dòng bị bỏ chữ; ghi nó trước rồi mới làm trống chữ, trong cùng một giao dịch.
 
         `ly_do` là một giá trị của `LY_DO_XOA`. `chu_xoa`: dòng giữ 5 năm chưa hết hạn thì từ chối (câu 243).
         `khach_xin_xoa` (câu 245, việc hệ thống của lát 12.18 gọi sau khi khách gõ đúng mã): bỏ chữ ngay cả ở dòng
-        giữ 5 năm, nhưng phải đưa mã `khach`, và chỉ nhận dòng mà ô `nguoi` là đúng khách đó hoặc dòng có `viec`
-        nằm trong bộ mã việc `viec` đưa kèm. Một dòng không được nhận là cả lời gọi bị từ chối, không dòng nào đổi.
+        giữ 5 năm, nhưng phải đưa mã `khach`, và chỉ nhận dòng mà ô `nguoi` là đúng khách đó. Một dòng không được
+        nhận là cả lời gọi bị từ chối, không dòng nào đổi. Sổ vết không biết việc nào là của khách nào, nên không có
+        lối theo mã việc (điểm M5 của lượt kiểm an toàn thứ hai): lối đó để lát 12.18 đề nghị khi có hồ sơ khách.
         Gọi lại với dòng đã xoá thì không làm gì thêm ngoài dòng vết mới."""
         nguoi = self._chu(nguoi, "xoa_chu")
         cac_ma = ma_vet if type(ma_vet) is tuple else (ma_vet,)
@@ -402,11 +403,9 @@ class SoVetThat:
         if ly_do == "khach_xin_xoa":
             if not (type(khach) is str and ma_dung(khach, "khach")):
                 raise TuChoi("xoa_chu: lý do khach_xin_xoa phải mang mã của khách xin xoá")
-            if type(viec) is not tuple or not all(type(v) is str and ma_dung(v, "viec") for v in viec):
-                raise TuChoi("xoa_chu: danh sách việc đưa kèm phải là một bộ mã việc")
             cua_khach = Ai(loai="khach", ma=khach)
-        elif khach is not None or viec != ():
-            raise TuChoi("xoa_chu: mã khách và danh sách việc chỉ đi với lý do khach_xin_xoa")
+        elif khach is not None:
+            raise TuChoi("xoa_chu: mã khách chỉ đi với lý do khach_xin_xoa")
         try:
             with self._giao_dich() as nd:
                 cu = []
@@ -418,9 +417,9 @@ class SoVetThat:
                     if loi:
                         raise SoVetHong(f"dòng vết {vet.ma} không còn đúng như lúc ghi: {loi[0]}")
                     if ly_do == "khach_xin_xoa":
-                        if vet.nguoi != cua_khach and (vet.viec is None or vet.viec not in viec):
-                            raise TuChoi(f"xoa_chu: dòng {m} không phải của khách {khach} và không thuộc việc nào "
-                                         "trong danh sách đưa kèm")
+                        if vet.nguoi != cua_khach:
+                            raise TuChoi(f"xoa_chu: dòng {m} không phải của khách {khach}; lối khách xin xoá chỉ bỏ "
+                                         "chữ ở dòng của đúng khách đó")
                     elif not vet.da_xoa and _giu_lau(_tho(hang[1:])) and vet.luc_tao > luc - HAN_GIU_LAU:
                         raise TuChoi(f"xoa_chu: dòng {m} là dòng giữ 5 năm, chưa hết hạn thì không xoá chữ")
                     cu.append(vet)

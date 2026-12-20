@@ -64,9 +64,9 @@ def test_dau_la_hmac_tren_moi_o_con_lai_va_sua_mot_o_la_hong():
 def test_hop_dong_khong_co_ham_dat_khoa_khong_co_ham_doc_khoa():
     ham = {t: h for t, h in vars(M1).items() if inspect.isfunction(h) and h.__module__ == M1.__name__}
     assert {t for t in ham if not t.startswith("_")} == {"dong_dau", "kiem_dau"}
-    assert set(ham) == {"dong_dau", "kiem_dau", "_may_dau", "_tinh_dau"}
-    # hai hàm công khai chỉ nhận đúng một thứ: ngữ cảnh. Không tham số nào để đưa khoá vào
-    assert all(list(inspect.signature(ham[t]).parameters) == ["ngu_canh"] for t in ("dong_dau", "kiem_dau"))
+    assert set(ham) == {"dong_dau", "kiem_dau", "_may_dau", "_dong_dau", "_khop_dau"}
+    # hai hàm công khai chỉ nhận ngữ cảnh và gốc dữ liệu (phiên nối 1.9f, điểm M2). Không tham số nào để đưa khoá vào
+    assert all(list(inspect.signature(ham[t]).parameters) == ["ngu_canh", "goc"] for t in ("dong_dau", "kiem_dau"))
     # khoá không nằm ở biến nào của module, không đọc biến môi trường, không ghi ra tệp
     assert not [t for t, v in vars(M1).items() if isinstance(v, (bytes, bytearray, memoryview))]
     nguon = inspect.getsource(M1)

@@ -145,15 +145,49 @@ def _doc_neu_tot(tep: Path) -> bytes | None:
     return noi_dung
 
 
+def _duong_that(duong: Path) -> Path:
+    """Đường của đúng tệp mà hệ tệp sẽ mở khi được đưa `duong` (điểm M3 của lượt kiểm an toàn thứ hai). Windows bỏ
+    chấm và dấu trắng ở cuối tên, không phân biệt hoa thường, nhận cả tên ngắn 8.3 và tên kèm luồng dữ liệu: mọi cách
+    viết đó trỏ cùng một tệp. Nên tên kết thúc bằng chấm hay dấu trắng, tên mang dấu ngã hay dấu hai chấm bị từ chối;
+    tên trùng một tệp đang có (so không phân biệt hoa thường, hoặc hệ tệp nói là cùng một tệp) được đổi về đúng tên
+    đang nằm trên đĩa."""
+    ten = duong.name
+    if not ten or ten != ten.rstrip(". ") or ":" in ten or "~" in ten:
+        raise TuChoi("cấu hình: tên tệp không kết thúc bằng dấu chấm hay dấu trắng, không mang dấu ngã, "
+                     "không mang dấu hai chấm")
+    try:
+        cac = sorted(p.name for p in duong.parent.iterdir())
+    except OSError:
+        return duong
+    if ten in cac:
+        return duong
+    for t in cac:
+        if t.casefold() == ten.casefold():
+            return duong.with_name(t)
+    if duong.exists():
+        for t in cac:
+            try:
+                if (duong.parent / t).samefile(duong):
+                    return duong.with_name(t)
+            except OSError:
+                continue
+    return duong
+
+
 def da_co_cau_hinh(duong: Path) -> bool:
-    """Đã từng có tệp cấu hình ở đây: bản đang dùng, một bản `.truoc`, hay một bản `.hong` giữ lại để cứu tay."""
-    return any(p.name == duong.name or p.name.startswith(duong.name + ".") for p in duong.parent.iterdir())
+    """Đã từng có tệp cấu hình ở đây: bản đang dùng, một bản `.truoc`, hay một bản `.hong` giữ lại để cứu tay. So
+    theo đường thật của hệ tệp và không phân biệt hoa thường: mọi cách viết trỏ cùng một tệp đều là đã có."""
+    duong = _duong_that(duong)
+    ten = duong.name.casefold()
+    return any(p.name.casefold() == ten or p.name.casefold().startswith(ten + ".") for p in duong.parent.iterdir())
 
 
 def ghi_cau_hinh(duong: Path, du_lieu, *, nguoi=None) -> None:
     """Ghi cấu hình mới và xoay ba bản. Cấu hình trống hay không phải đối tượng JSON bị từ chối, tệp cũ còn nguyên.
     Đòi `nguoi` là `NguCanhNguoi` cấp chu. Chỉ đúng lần ghi đầu tiên, khi chưa có tệp cấu hình nào (xem
-    `da_co_cau_hinh`), mới được để trống người: đó là lần của bước cài đặt tại máy, trước khi có người nào."""
+    `da_co_cau_hinh`), mới được để trống người: đó là lần của bước cài đặt tại máy, trước khi có người nào. Tên
+    tệp được đổi về đúng tên đang nằm trên đĩa trước khi xét (`_duong_that`)."""
+    duong = _duong_that(duong)
     if nguoi is not None or da_co_cau_hinh(duong):
         from loi.kho.mo import can_nguoi
 
