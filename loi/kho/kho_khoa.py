@@ -109,7 +109,7 @@ class KhoKhoa:
         if tep is None:
             raise ThieuChia("nơi dữ liệu không có thư mục chìa: không lưu, không giải khoá nào")
         kho = self._kho  # dấu của tệp chìa so với gốc đang mở, mã riêng so với chính tệp kho khoá đang mở
-        return chia.doc_chia(tep, kho.che_do, kho.goc, kho.ma_rieng)
+        return chia._doc_chia(tep, kho.che_do, kho.goc, kho.ma_rieng)
 
     @property
     def _nd(self):
@@ -229,4 +229,4 @@ def tao_chia(noi, nguoi) -> None:
         che_do, goc, ma_kho = kho.che_do, kho.goc, kho.ma_rieng
     finally:
         kho.dong()
-    chia.tao_chia_tep(noi.chia, che_do, goc, ma_kho)  # tệp chìa mang dấu của gốc và mã riêng của kho khoá nó phục vụ
+    chia._tao_chia_tep(noi.chia, che_do, goc, ma_kho)  # tệp chìa mang dấu của gốc và mã riêng của kho khoá nó phục vụ

@@ -46,7 +46,8 @@ THU_MUC_DOI = Path(__file__).resolve().parent / "doi"
 
 @dataclass(frozen=True)
 class Kho:
-    """Một kho đang mở. `nd` là kết nối SQLite ở chế độ tự ghi: giao dịch thì gọi `BEGIN IMMEDIATE` rồi `COMMIT`."""
+    """Một kho đang mở. `nd` là kết nối SQLite ở chế độ tự ghi: giao dịch thì gọi `BEGIN IMMEDIATE` rồi `COMMIT`.
+    Kết nối chỉ nói chuyện với tệp kho của nó: `ATTACH`, `DETACH`, `VACUUM INTO` bị từ chối (`_cam_gan_tep_khac`)."""
 
     loai: str
     cua: str  # he_thong, khoa, mã bộ não, hoặc mã người
@@ -108,7 +109,7 @@ def can_nguoi(nguoi, goc: str | None = None) -> NguCanhNguoi:
     return kiem(kiem_dau(nguoi, goc))
 
 
-def noi_tho(duong: Path, cho_ms: int = CHO_BAN_MS) -> sqlite3.Connection:
+def _noi_tho(duong: Path, cho_ms: int = CHO_BAN_MS) -> sqlite3.Connection:
     """Kết nối SQLite trần tới một tệp đã có. Chỉ `mo_kho` và công cụ khôi phục của `doi_khuon` gọi."""
     return sqlite3.connect(duong, timeout=cho_ms / 1000, isolation_level=None)
 
@@ -166,7 +167,7 @@ def _dau_he_thong(noi: NoiDuLieu) -> str | None:
         raise KhongMo("he_thong.sqlite của gốc là lối nối hay không phải tệp: không kho nào của gốc mở")
     nd = None
     try:
-        nd = noi_tho(tep)
+        nd = _noi_tho(tep)
         cot = [c[1] for c in nd.execute("PRAGMA table_info(ve_kho)")]
         dong = nd.execute("SELECT che_do FROM ve_kho" if "che_do" in cot else "SELECT 'that' FROM ve_kho").fetchall()
     except sqlite3.Error as e:
@@ -215,6 +216,23 @@ def _doc_ma_rieng(nd: sqlite3.Connection) -> str:
     return ma
 
 
+def _xet_lenh(viec, *_) -> int:
+    """Bộ xét lệnh của SQLite cho mọi kết nối của kho: từ chối gắn và gỡ tệp cơ sở dữ liệu khác. `VACUUM INTO` (và
+    `VACUUM` trần) cũng bị từ chối theo, vì SQLite làm chúng bằng một lệnh gắn tệp bên trong."""
+    return sqlite3.SQLITE_DENY if viec in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH) else sqlite3.SQLITE_OK
+
+
+def _cam_gan_tep_khac(nd: sqlite3.Connection) -> None:
+    """Một kết nối của kho chỉ nói chuyện với đúng tệp kho của nó (lượt kiểm an toàn thứ sáu, V1, V2): `ATTACH` trên ô
+    `nd` của một `Kho` bất kỳ từng là một lối nối trần thứ hai tới `khoa.sqlite`, `he_thong.sqlite` và sổ của bộ não
+    khác. Hai lớp: bộ xét lệnh từ chối `ATTACH`, `DETACH`; trần số kho gắn thêm bằng 0. Đặt SAU bước đổi khuôn, vì
+    bước đó sao bản dự phòng bằng `VACUUM INTO`.
+    Đây là lớp "không nên", không phải "không thể": ai cầm kết nối trần tự gỡ được bộ xét lệnh và nâng lại trần bằng
+    lời gọi của chính kết nối. Đóng hẳn là việc bỏ kết nối trần khỏi tay tầng trên, trước lát 2.10."""
+    nd.set_authorizer(_xet_lenh)
+    nd.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 0)
+
+
 def la_kho_thu(kho) -> bool:
     """Hàm duy nhất nói một kho đang mở là kho thử. Chỉ đọc ô `che_do` mà `mo_kho` đã đặt: `mo_kho` chỉ trả kho mang
     dấu thu khi đường thật của gốc đang mở bằng đúng `goc_luc_tao` và gốc mang đúng tên kho thử. Chỉ trả lời trên
@@ -261,7 +279,7 @@ def _mo_tep(noi: NoiDuLieu, nguoi: NguCanhNguoi | None, loai: str, cua: str, duo
         _tao_tep(noi, duong)
     nd = None
     try:
-        nd = noi_tho(duong)
+        nd = _noi_tho(duong)
         if nd.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
             raise KhongMo(f"{duong.name}: không bật được chế độ WAL")
         nd.execute("PRAGMA foreign_keys=ON")
@@ -270,6 +288,7 @@ def _mo_tep(noi: NoiDuLieu, nguoi: NguCanhNguoi | None, loai: str, cua: str, duo
         che_do, goc_luc_tao = _so_nhan_mat(nd, loai, cua, moi, (_dau_moi(noi), goc_that))
         _xet_che_do(noi, goc_that, loai, che_do, goc_luc_tao, dau_goc)
         ma_rieng = _doc_ma_rieng(nd) if loai == "khoa" else ""
+        _cam_gan_tep_khac(nd)
     except (sqlite3.Error, LoiKho) as e:
         if nd is not None:
             nd.close()

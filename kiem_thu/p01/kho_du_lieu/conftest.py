@@ -112,3 +112,12 @@ def ma_kho_khoa(noi) -> str:
         return nd.execute("SELECT ma FROM ma_rieng").fetchone()[0]
     finally:
         nd.close()
+
+
+def quen_tep_chia() -> None:
+    """GÁN ĐÈ CỦA BÀI: coi như tiến trình đã khởi động lại đối với chốt "một tệp chìa chỉ phục vụ một gốc trong một
+    tiến trình" của `chia.py` (phiên ngắn 1.6h), để một bài dời kho sang thư mục khác rồi mở lại trong cùng lần chạy
+    bài. Sản phẩm không có hàm nào như thế: dời hay khôi phục kho là việc giữa hai lần khởi động."""
+    from loi.kho import chia
+
+    chia._DA_BOC.clear()

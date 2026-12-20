@@ -91,7 +91,7 @@ def khoi_phuc_truoc_doi(noi, nguoi, duong: Path, so: int) -> Path:
     giu = duong.with_name(f"{duong.name}.truoc-khoi-phuc-{so:04d}")
     if not ban_sao.is_file() or giu.exists():
         raise KhongMo(f"khôi phục kho: không có {ban_sao.name}, hoặc đã có {giu.name}")
-    nd = mo.noi_tho(duong, 0)
+    nd = mo._noi_tho(duong, 0)
     try:  # rời chế độ WAL chỉ được khi không còn kết nối nào khác: dùng nó để biết còn ai đang mở
         roi = nd.execute("PRAGMA journal_mode=DELETE").fetchone()[0] == "delete"
     except sqlite3.Error:

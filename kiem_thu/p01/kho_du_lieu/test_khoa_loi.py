@@ -25,7 +25,7 @@ from kiem_thu.p01.kho_du_lieu.test_kho_khoa import giu_chia_gia  # noqa: F401  c
 from loi.hop_dong.chung import TuChoi
 from loi.hop_dong.m6_cong_cu import Khoa
 
-from .conftest import TEN_THU, lay_lai_khoa_con, ma, ma_kho_khoa
+from .conftest import TEN_THU, lay_lai_khoa_con, ma, ma_kho_khoa, quen_tep_chia
 
 NHAN = dict(lat="1.6", ma=["30.20"], cau=[219], nguyen_ly=["P6", "C8.3"])
 NHAN_MO = dict(lat="1.6", ma=["35.69"], cau=[11], nguyen_ly=["P6"])
@@ -212,7 +212,7 @@ def test_bon_khoa_con_khac_nhau_goi_lai_khong_doi_khong_tra_bi_mat_goc(noi, anh)
     assert len(set(mot.values())) == 4, "bốn khoá con khác nhau"
     # bài tự giải dòng loi bằng chìa để có bí mật gốc: 32 byte, và không khoá con nào là nó
     (dong,) = _dong(noi)
-    may = kho_khoa._may_ma(chia.doc_chia(noi.chia, "that", str(noi.goc), ma_kho_khoa(noi)))
+    may = kho_khoa._may_ma(chia._doc_chia(noi.chia, "that", str(noi.goc), ma_kho_khoa(noi)))
     goc = khoa_loi._bi_mat_goc(may, dong)
     assert type(goc) is bytes and len(goc) == 32 and goc not in mot.values()
     assert mot == {v: hmac.new(goc, khoa_loi._NHAN[v], hashlib.sha256).digest() for v in VIEC}
@@ -251,7 +251,7 @@ def test_mat_chia_lech_chia_hay_dong_bi_sua_thi_khong_lay_duoc_khoa_con_nao(noi,
     noi.chia.unlink()
     # tệp chìa đúng dấu, đúng mã riêng của kho này mà chìa bên trong là chìa khác: không giải được
     from loi.kho import chia
-    chia.tao_chia_tep(noi.chia, "that", str(noi.goc), ma_kho_khoa(noi))
+    chia._tao_chia_tep(noi.chia, "that", str(noi.goc), ma_kho_khoa(noi))
     for v in VIEC:
         with pytest.raises(KhongGiaiDuoc):
             khoa_loi.khoa_con_cua_loi(noi, v)
@@ -474,6 +474,9 @@ def test_quet_moi_thu_muc_san_pham_khong_tep_nao_goi_loi_rieng_duong_tao_lan_dau
     assert "loi/kho/khoa_loi.py" in tep and len(tep) > 30
     duoc = {"_mo_khoa_cho_loi": ("loi/kho/mo.py", "loi/kho/khoa_loi.py"),
             "_mo_khoa": ("loi/kho/mo.py", "loi/kho/kho_khoa.py"),
+            "_noi_tho": ("loi/kho/mo.py", "loi/kho/doi_khuon.py"),
+            "_doc_chia": ("loi/kho/chia.py", "loi/kho/kho_khoa.py", "loi/kho/khoa_loi.py"),
+            "_tao_chia_tep": ("loi/kho/chia.py", "loi/kho/kho_khoa.py", "loi/kho/khoa_loi.py"),
             "khoa_loi": ("loi/kho/khoa_loi.py", "loi/may_chu/"),
             "cai_dat_khoa_loi_lan_dau": ("loi/kho/khoa_loi.py", "loi/may_chu/"),
             "khoa_con_cua_loi": ("loi/kho/khoa_loi.py", "loi/may_chu/"),
@@ -492,6 +495,8 @@ def test_quet_moi_thu_muc_san_pham_khong_tep_nao_goi_loi_rieng_duong_tao_lan_dau
     assert "_mo_khoa" in _ten_dung(ast.parse(tep["loi/kho/kho_khoa.py"]))
     assert not any("mo_khoa_cho_loi" in d - {"_mo_khoa_cho_loi"} for d in map(_ten_dung, map(ast.parse, tep.values()))), \
         "tên công khai cũ không còn ở tệp sản phẩm nào"
+    for d in map(_ten_dung, map(ast.parse, tep.values())):  # phiên ngắn 1.6h: ba tên nữa thành gạch dưới
+        assert not d & {"noi_tho", "doc_chia", "tao_chia_tep"}
     assert {"khoa_loi", "khoa_con_cua_loi"} <= _ten_dung(ast.parse("from loi.kho import khoa_loi\n"
                                                                     "k = khoa_loi.khoa_con_cua_loi(noi, v)"))
     assert not any(d.startswith("loi/may_chu/") for d in tep), "hôm nay chưa có lối khởi động: chưa tệp nào gọi"
@@ -511,14 +516,19 @@ def test_tep_chia_mang_dau_thu_so_ca_duong_dau_that_chi_so_dau(noi, noi_thu, anh
     ma_kho = {noi.chia: ma_kho_khoa(noi), noi_thu.chia: ma_kho_khoa(noi_thu)}  # phiên nối 1.6g: chìa gắn mã riêng của kho
 
     def doc(tep, dau, goc):
-        return chia.doc_chia(tep, dau, goc, ma_kho[tep])
+        return chia._doc_chia(tep, dau, goc, ma_kho[tep])
 
-    assert len(doc(noi.chia, "that", that)) == 32
-    assert doc(noi.chia, "that", "duong-nao-cung-duoc") == doc(noi.chia, "that", that)
+    tho = doc(noi.chia, "that", that)
+    assert len(tho) == 32
+    with pytest.raises(ThieuChia):  # phiên ngắn 1.6h: trong MỘT tiến trình, tệp chìa đã bóc cho gốc này không bóc cho
+        doc(noi.chia, "that", "duong-nao-cung-duoc")  # gốc khác
+    quen_tep_chia()  # GÁN ĐÈ CỦA BÀI: sau một lần khởi động lại, dấu that vẫn không so đường (câu 248)
+    assert doc(noi.chia, "that", "duong-nao-cung-duoc") == tho
+    quen_tep_chia()
     assert len(doc(noi_thu.chia, "thu", thu)) == 32
     for tep, dau, goc, cua in ((noi.chia, "that", that, noi_thu.chia), (noi_thu.chia, "thu", thu, noi.chia)):
         with pytest.raises(ThieuChia):  # đúng dấu, đúng đường, mà mã riêng của kho khoá khác
-            chia.doc_chia(tep, dau, goc, ma_kho[cua])
+            chia._doc_chia(tep, dau, goc, ma_kho[cua])
     for tep, dau, goc in ((noi.chia, "thu", that), (noi.chia, "thu", thu), (noi_thu.chia, "that", thu),
                           (noi_thu.chia, "thu", that), (noi_thu.chia, "thu", thu + "x"), (noi_thu.chia, "thu", thu.upper()),
                           (noi_thu.chia, "thu", ""), (noi.chia, "la", that), (noi.chia, None, that)):
@@ -526,7 +536,7 @@ def test_tep_chia_mang_dau_thu_so_ca_duong_dau_that_chi_so_dau(noi, noi_thu, anh
             doc(tep, dau, goc)
     for dau, goc in (("la", that), ("thu", ""), ("thu", None), (None, that)):
         with pytest.raises((ThieuChia, TuChoi)):
-            chia.tao_chia_tep(noi.thu_muc_chia / "chia_khac", dau, goc, ma_kho[noi.chia])
+            chia._tao_chia_tep(noi.thu_muc_chia / "chia_khac", dau, goc, ma_kho[noi.chia])
     assert not (noi.thu_muc_chia / "chia_khac").exists()
 
 
@@ -580,6 +590,7 @@ def test_kho_that_doi_sang_thu_muc_khac_giu_thu_muc_chia_thi_kho_khoa_van_mo(noi
     moi.parent.mkdir(parents=True)
     shutil.move(str(noi.goc), str(moi))
     noi_moi = NoiDuLieu(moi, noi.thu_muc_chia)
+    quen_tep_chia()  # GÁN ĐÈ CỦA BÀI: dời kho là việc giữa hai lần khởi động (chốt một tệp chìa một gốc, 1.6h)
     assert _mo_khoa(noi_moi, anh) == BI_MAT and _bon_khoa(noi_moi) == truoc
     _cat(noi_moi, anh, 2)
     assert _mo_khoa(noi_moi, anh, 2) == BI_MAT
@@ -604,7 +615,7 @@ def test_kho_thu_doi_di_thi_kho_khoa_khong_mo_va_chia_thu_khong_phuc_vu_goc_thu_
     with pytest.raises(KhoLa):
         khoa_loi.khoa_con_cua_loi(doi, "bam_dinh_danh")
     with pytest.raises(ThieuChia):
-        chia.doc_chia(doi.chia, "thu", str(moi), ma_kho_khoa(doi))
+        chia._doc_chia(doi.chia, "thu", str(moi), ma_kho_khoa(doi))
     shutil.move(str(moi), str(cu))  # về đúng chỗ cũ thì lại mở
     assert _mo_khoa(noi_thu, anh) == BI_MAT and _bon_khoa(noi_thu) == truoc
     moi.mkdir(mode=0o700)  # một gốc thử mới tinh ở đường khác, ghép với thư mục chìa của gốc thử cũ

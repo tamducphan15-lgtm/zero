@@ -142,7 +142,7 @@ def test_windows_chua_co_cach_giu_chia_thi_tu_choi_luu(noi, anh, tao_ma, giu_chi
     kho_khoa.mo_kho_khoa(noi, anh, tao=True).dong()
     if sys.platform != "win32":
         kho_khoa.tao_chia(noi, anh)
-        assert noi.chia.stat().st_mode & 0o777 == 0o600 and len(chia.doc_chia(noi.chia, "that", str(noi.goc), ma_kho_khoa(noi))) == 32
+        assert noi.chia.stat().st_mode & 0o777 == 0o600 and len(chia._doc_chia(noi.chia, "that", str(noi.goc), ma_kho_khoa(noi))) == 32
         return
     with pytest.raises(ThieuChia):
         kho_khoa.tao_chia(noi, anh)

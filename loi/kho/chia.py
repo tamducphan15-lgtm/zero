@@ -15,6 +15,7 @@ import json
 import os
 import secrets
 import sys
+import threading
 from pathlib import Path
 
 from loi.kho.loi import ThieuChia
@@ -61,6 +62,15 @@ CHE_DO = ("that", "thu")
 DAI_MA_KHO = 32
 
 
+# Chốt "một tệp chìa một gốc trong một tiến trình" (phiên ngắn 1.6h; lượt kiểm an toàn thứ sáu, V2). Bản chép cả tệp
+# `khoa.sqlite` thật mang đúng mã riêng thật, nên ở một gốc giả trỏ vào thư mục chìa thật nó vẫn bóc được chìa. Nay
+# tệp chìa đã bóc cho một gốc (đường thật của gốc cùng mã riêng của kho khoá) thì trong cùng tiến trình không bóc cho
+# gốc khác hay mã khác. Chốt theo thứ tự: bên bóc TRƯỚC giữ tệp chìa; lối khởi động bóc trước mọi việc khác. Dời hay
+# khôi phục kho thật sang thư mục khác (câu 248) là việc giữa hai lần khởi động. Tệp này không có hàm đặt lại chốt.
+_DA_BOC = {}  # đường thật của tệp chìa ra (đường thật của gốc, mã riêng của kho khoá) nó đã bóc cho
+_CHOT_BOC = threading.Lock()
+
+
 def _ma_kho_dung(ma_kho) -> bool:
     return type(ma_kho) is str and len(ma_kho) == DAI_MA_KHO and not set(ma_kho) - set("0123456789abcdef")
 
@@ -104,7 +114,7 @@ def _tach_dau(khoi, che_do, goc_that, ma_kho) -> bytes:
     return tho
 
 
-def tao_chia_tep(duong: Path, che_do, goc_that, ma_kho) -> None:
+def _tao_chia_tep(duong: Path, che_do, goc_that, ma_kho) -> None:
     """Sinh chìa mới và ghi tệp chìa, mang dấu của gốc và mã riêng của kho khoá nó phục vụ (`che_do`, đường thật của
     gốc, `ma_rieng`, đều lấy từ `Kho` mà `mo.py` đã mở). Tệp đã có thì lỗi `FileExistsError`: không bao giờ ghi đè."""
     noi_dung = goi(_ghep_dau(che_do, goc_that, ma_kho, secrets.token_bytes(DAI_CHIA)))
@@ -116,14 +126,21 @@ def tao_chia_tep(duong: Path, che_do, goc_that, ma_kho) -> None:
         os.close(the)
 
 
-def doc_chia(duong: Path, che_do, goc_that, ma_kho) -> bytes:
+def _doc_chia(duong: Path, che_do, goc_that, ma_kho) -> bytes:
     """Chìa thô của kho khoá mang mã riêng `ma_kho`, ở gốc mang dấu `che_do`, đường thật `goc_that`. Không có tệp,
-    tệp mở rộng quyền, bóc không ra, dấu của tệp chìa lệch với gốc đang mở, hay tệp chìa phục vụ một kho khoá khác
-    đều là `ThieuChia`."""
+    tệp mở rộng quyền, bóc không ra, dấu của tệp chìa lệch với gốc đang mở, tệp chìa phục vụ một kho khoá khác, hay
+    tệp chìa đã bóc cho một gốc khác trong tiến trình này đều là `ThieuChia`. Tên gạch dưới: CHỈ `kho_khoa.py` và
+    `khoa_loi.py` gọi."""
     try:
         da_goi = duong.read_bytes()
         if sys.platform != "win32" and (duong.stat().st_mode & 0o077 or duong.stat().st_uid != os.geteuid()):
             raise ThieuChia("tệp chìa phải là của tài khoản chạy lõi, quyền 600")
     except OSError as e:
         raise ThieuChia(f"không đọc được tệp chìa ({type(e).__name__})") from None
-    return _tach_dau(boc(da_goi), che_do, goc_that, ma_kho)
+    tho = _tach_dau(boc(da_goi), che_do, goc_that, ma_kho)
+    cua = (goc_that, ma_kho)
+    with _CHOT_BOC:
+        if _DA_BOC.setdefault(str(duong.resolve()), cua) != cua or type(goc_that) is not str:
+            raise ThieuChia("tệp chìa đã bóc cho một gốc dữ liệu khác trong tiến trình này: một tệp chìa chỉ phục vụ "
+                            "một gốc, không bóc")
+    return tho

@@ -125,9 +125,8 @@ def test_L1_kho_khoa_van_mo_duoc_bang_ham_cua_kho_khoa_va_loi_gach_duoi_chi_tang
 
 # ---------- bài quét chạy thật: không tên công khai nào của tầng kho trả kho khoá hay kết nối của nó ----------
 
-# Hở ĐÃ NHẬN, có tên trong danh sách hở của bản sửa thiết kế số 6 (nhóm 1, hạn Phần 14, dòng "Nối thẳng tệp SQLite;
-# `noi_tho` cùng `doc_chia`"): hàm nối trần nhận một đường tệp bất kỳ. Bài kê đích danh, không lặng lẽ bỏ qua.
-HO_DA_NHAN = {"mo.noi_tho"}
+# Phiên ngắn 1.6h: `mo.noi_tho` (ngoại lệ kê tên của phiên 1.6g) đã thành tên gạch dưới, nên không còn ngoại lệ nào.
+HO_DA_NHAN = set()
 TRAN_MOT_TEN = 48
 
 
@@ -145,7 +144,8 @@ def _ten_cong_khai(mo_dun: dict) -> dict:
 
 def _ung_vien(ten: str, t) -> list:
     """Giá trị thật đưa vào một tham số, chọn theo tên tham số; tên lạ thì đưa vài vật thật hay gặp."""
-    theo_ten = {"noi": [t.noi], "nguoi": t.nguoi, "loai": ["khoa"], "cua": ["khoa"], "tao": [False, True],
+    theo_ten = {"noi": [t.noi], "nguoi": t.nguoi, "loai": ["khoa", "he_thong", "bo_nao"],
+                "cua": ["khoa", "he_thong", t.nguoi[0].bo_nao], "tao": [False, True],
                 "duong": [t.noi.khoa, t.noi.chia], "kho": [t.kho_he_thong], "viec": ["ky_moc_vet"],
                 "che_do": ["that"], "goc_that": [str(t.noi.goc)], "bo_nao": [t.nguoi[0].bo_nao],
                 "cua_ai": [t.nguoi[0].nguoi], "so": [1, "he_thong"], "ma": [ma("khoa", 1), MA_LOI], "luc": [LUC],
@@ -203,8 +203,49 @@ def _dong_lai(vat) -> None:
             pass
 
 
+def _ket_noi_trong(vat, sau: int = 0) -> list:
+    """Mọi kết nối SQLite mà `vat` là, hay mang ở một ô công khai (ô `nd` của `Kho`, phần tử của bộ, ô của vật)."""
+    from loi.kho import mo
+    if isinstance(vat, sqlite3.Connection):
+        return [vat]
+    if type(vat) is mo.Kho:
+        return _ket_noi_trong(vat.nd, sau + 1)
+    if sau >= 3:
+        return []
+    if isinstance(vat, (tuple, list, set, frozenset)):
+        return [k for v in vat for k in _ket_noi_trong(v, sau + 1)]
+    if isinstance(vat, dict):
+        return [k for v in vat.values() for k in _ket_noi_trong(v, sau + 1)]
+    ra = []
+    if str(getattr(type(vat), "__module__", "")).startswith("loi.kho"):
+        for ten in dir(vat):
+            if not ten.startswith("_"):
+                try:
+                    o = getattr(vat, ten)
+                except Exception:
+                    continue
+                if not callable(o):
+                    ra += _ket_noi_trong(o, sau + 1)
+    return ra
+
+
+def _gan_duoc(vat, t) -> bool:
+    """Đúng khi một kết nối trong `vat` chạy được `ATTACH` tới `khoa.sqlite` hay `he_thong.sqlite` của gốc."""
+    duoc = False
+    for nd in _ket_noi_trong(vat):
+        for dich in (t.noi.khoa, t.noi.he_thong):
+            try:
+                nd.execute("ATTACH DATABASE ? AS bai_quet", (str(dich),))
+            except sqlite3.Error:
+                continue
+            duoc = True
+            nd.execute("DETACH DATABASE bai_quet")
+    return duoc
+
+
 def _goi_va_xet(ten, ham, t, lo: set, dem: list) -> list:
-    """Gọi `ham` với từng bộ tham số; ghi tên vào `lo` nếu một lời gọi trả thứ của kho khoá. Trả các vật đã trả."""
+    """Gọi `ham` với từng bộ tham số; ghi tên vào `lo` nếu một lời gọi trả thứ của kho khoá, vào `t.gan_duoc` nếu trả
+    một kết nối còn gắn được tệp kho khác, và đếm số kết nối đã thử vào `t.da_thu_gan`. Trả các vật đã trả."""
     ra = []
     for kw in _cac_loi_goi(ham, t):
         try:
@@ -214,18 +255,25 @@ def _goi_va_xet(ten, ham, t, lo: set, dem: list) -> list:
         dem.append(ten)
         if _la_cua_kho_khoa(vat):
             lo.add(ten)
+        if _ket_noi_trong(vat):
+            t.da_thu_gan.add(ten)
+        if _gan_duoc(vat, t):
+            t.gan_duoc.add(ten)
         ra.append(vat)
     return ra
 
 
 @bai("T1.16", **NHAN_MO)
-def test_quet_chay_that_khong_ten_cong_khai_nao_cua_tang_kho_tra_kho_loai_khoa_hay_ket_noi_toi_khoa_sqlite(noi, anh,
-                                                                                                           tao_nguoi):
+def test_quet_chay_that_ten_cong_khai_cua_tang_kho_khong_tra_kho_loai_khoa_va_khong_ket_noi_nao_gan_duoc_tep_kho_khac(
+        noi, anh, tao_nguoi):
     """Mở rộng bài của 1.6f (chỉ xét `khoa_loi`) sang mọi mô-đun của `loi\\kho\\`, và GỌI THẬT thay vì đọc chữ: mọi
     hàm, mọi lớp công khai, và mọi hàm công khai của vật chúng trả về, với nơi dữ liệu thật, ngữ cảnh của đủ năm cấp,
     loại `khoa`, đường của `khoa.sqlite` và của tệp chìa. Không lời gọi nào được trả `Kho` loại khoa hay kết nối tới
-    `khoa.sqlite`, trừ đúng các hở đã nhận kê tên ở `HO_DA_NHAN`. Ô `nd` của `Kho` loại khác là thứ người có quyền mở
-    kho đó được cầm (tầng trên chạy SQL qua nó), không thuộc bài này."""
+    `khoa.sqlite` (từ phiên ngắn 1.6h không còn ngoại lệ nào). Ô `nd` của `Kho` loại khác là thứ người có quyền mở
+    kho đó được cầm (tầng trên chạy SQL qua nó); lượt kiểm an toàn thứ sáu cho thấy chính ô đó từng tới được kho khoá
+    bằng `ATTACH`, nên bài còn chạy thử `ATTACH` tới `khoa.sqlite` và `he_thong.sqlite` của gốc trên MỌI `Kho` và kết
+    nối được trả ra: phải bị từ chối. ĐIỀU BÀI KHÔNG CHỨNG MINH: người cầm kết nối trần tự gỡ được bộ xét lệnh và
+    nâng lại trần số kho gắn thêm; bài chỉ giữ rằng lớp chặn có mặt trên mọi kết nối được trả ra."""
     from loi.kho import mo
     mo_dun = _mo_dun_tang_kho()
     assert {"mo", "kho_khoa", "khoa_loi", "doi_khuon", "rac", "cau_hinh", "quyen_tep", "chia", "noi", "loi"} <= set(mo_dun)
@@ -235,10 +283,10 @@ def test_quet_chay_that_khong_ten_cong_khai_nao_cua_tang_kho_tra_kho_loai_khoa_h
     _kho_co_khoa(noi, anh)
     truoc = _dong(noi)
     kho_he_thong = mo.mo_he_thong(noi, anh)
-    t = SimpleNamespace(noi=noi, kho_he_thong=kho_he_thong,
+    t = SimpleNamespace(noi=noi, kho_he_thong=kho_he_thong, gan_duoc=set(), da_thu_gan=set(),
                         nguoi=[anh] + [tao_nguoi(c, nguoi=4) for c in ("quan_ly", "thanh_vien", "chi_hoi", "khach")])
     ten_goi = _ten_cong_khai(mo_dun)
-    assert {"mo.mo_kho", "mo.mo_he_thong", "mo.noi_tho", "kho_khoa.mo_kho_khoa", "kho_khoa.KhoKhoa", "mo.Kho",
+    assert {"mo.mo_kho", "mo.mo_he_thong", "mo.mo_so_bo_nao", "mo.mo_rieng", "kho_khoa.mo_kho_khoa", "kho_khoa.KhoKhoa", "mo.Kho",
             "khoa_loi.khoa_con_cua_loi", "rac.don_rac", "doi_khuon.khoi_phuc_truoc_doi"} <= set(ten_goi)
     lo, dem = set(), []
     try:
@@ -254,10 +302,18 @@ def test_quet_chay_that_khong_ten_cong_khai_nao_cua_tang_kho_tra_kho_loai_khoa_h
                     _dong_lai(vat)
     finally:
         kho_he_thong.dong()
+    kho_he_thong_sau = mo.mo_he_thong(noi, anh)  # một `Kho` mở sau cùng cũng mang lớp chặn
+    try:
+        assert not _gan_duoc(kho_he_thong_sau, t)
+    finally:
+        kho_he_thong_sau.dong()
     # bài có gọi thật tới đích: các tên chính đều có lời gọi không ném lỗi
-    assert {"mo.mo_he_thong", "mo.noi_tho", "kho_khoa.mo_kho_khoa", "kho_khoa.mo_kho_khoa().soat",
+    assert {"mo.mo_he_thong", "kho_khoa.mo_kho_khoa", "kho_khoa.mo_kho_khoa().soat",
             "khoa_loi.soat_kho_khoa_luc_khoi_dong"} <= set(dem), sorted(set(dem))
     assert lo == HO_DA_NHAN, sorted(lo ^ HO_DA_NHAN)
+    assert {"mo.mo_kho", "mo.mo_he_thong", "mo.mo_so_bo_nao", "mo.mo_rieng", "mo.mo_he_thong_cho_so_nguoi"} <= t.da_thu_gan, \
+        sorted(t.da_thu_gan)
+    assert t.gan_duoc == set(), sorted(t.gan_duoc)
     assert [d for d in _dong(noi) if d[0] in (MA_LOI, ma("khoa", 2))] == [d for d in truoc if d[0] in (MA_LOI, ma("khoa", 2))]
 
 
@@ -487,26 +543,25 @@ def test_L2_ma_rieng_cua_kho_khoa_sinh_mot_lan_khong_sua_khong_xoa_duoc_va_nam_t
     h.dong()
     assert len(da_goi) == 1 and ma_kho.encode("ascii") in da_goi[0], "mã riêng nằm trong khối được gói"
     goc = str(noi.goc)
-    assert len(chia.doc_chia(noi.chia, "that", goc, ma_kho)) == 32
-    assert chia.doc_chia(noi.chia, "that", "duong-khac", ma_kho) == chia.doc_chia(noi.chia, "that", goc, ma_kho)
+    assert len(chia._doc_chia(noi.chia, "that", goc, ma_kho)) == 32
     khac = _noi_moi(tmp_path / "goc_khac", tmp_path / "chia_khac")
     _cai(khac)
     assert ma_kho_khoa(khac) != ma_kho, "mỗi tệp kho khoá một mã"
     with pytest.raises(ThieuChia):  # chìa của kho này không bóc cho kho khác, và ngược lại
-        chia.doc_chia(noi.chia, "that", goc, ma_kho_khoa(khac))
+        chia._doc_chia(noi.chia, "that", goc, ma_kho_khoa(khac))
     with pytest.raises(ThieuChia):
-        chia.doc_chia(khac.chia, "that", str(khac.goc), ma_kho)
+        chia._doc_chia(khac.chia, "that", str(khac.goc), ma_kho)
     for sai in (ma_kho.upper(), ma_kho[:-1], ma_kho + "0", "", None, 0, ma_kho.encode("ascii")):  # mã sai khuôn
         with pytest.raises(ThieuChia):
-            chia.doc_chia(noi.chia, "that", goc, sai)
+            chia._doc_chia(noi.chia, "that", goc, sai)
         with pytest.raises(ThieuChia):
-            chia.tao_chia_tep(noi.thu_muc_chia / "chia_moi", "that", goc, sai)
+            chia._tao_chia_tep(noi.thu_muc_chia / "chia_moi", "that", goc, sai)
     assert not (noi.thu_muc_chia / "chia_moi").exists()
     # tệp chìa khuôn cũ của phiên 1.6f (dấu không mang mã kho): không bóc
     cu = noi.thu_muc_chia / "chia_khuon_cu"
     cu.write_bytes(goi_cua_bai(b"ZERO-CHIA-DAU-1\n" + b'["that",""]\n' + bytes(32)))
     with pytest.raises(ThieuChia):
-        chia.doc_chia(cu, "that", goc, ma_kho)
+        chia._doc_chia(cu, "that", goc, ma_kho)
     # tệp kho khoá khuôn cũ (tới bước 0002) lên khuôn mới thì nhận một mã riêng, một lần
     cu_goc = _noi_moi(tmp_path / "goc_cu", tmp_path / "chia_cu")
     nd = sqlite3.connect(cu_goc.khoa)
@@ -525,28 +580,34 @@ def test_L2_ma_rieng_cua_kho_khoa_sinh_mot_lan_khong_sua_khong_xoa_duoc_va_nam_t
 
 
 @bai("T1.16", **NHAN_DAU)
-def test_L2_chep_ca_tep_kho_khoa_that_sang_goc_khac_la_ho_mo_thang_tep_tren_dia_con_kho_thu_va_chot_s1_van_chan(
-        noi, tmp_path):
-    """Đường còn lại sau L2, ghi đúng sự thật hôm nay: ai ĐỌC ĐƯỢC TỆP `khoa.sqlite` thật trên đĩa (tệp mang cả mã
-    riêng) và dùng được thư mục chìa thật thì dựng được một gốc khác mở ra khoá. Đây là hở đã nhận "mở thẳng tệp dữ
-    liệu trên đĩa"; tầng kho không phân biệt được nó với việc dời, khôi phục kho thật sang thư mục khác (câu 248, phải
-    chạy). Hai thứ vẫn chặn: gốc mang tên kho thử không nhận tệp kho thật (bảng năm ô), và trong tiến trình mà lối
-    khởi động đã lấy khoá con thì bản chép (cùng mã riêng) không lấy lại được việc đó (chốt S1 theo mã riêng của kho)."""
-    from loi.kho import khoa_loi
-    from loi.kho.loi import KhoLa
-
-    from .conftest import TEN_THU
+def test_L2_ban_chep_ca_tep_kho_khoa_that_o_goc_khac_khong_lay_duoc_khoa_con_khi_goc_that_da_boc_chia_truoc(noi, tmp_path):
+    """Bản chép cả tệp `khoa.sqlite` thật (mang mã riêng thật) đặt ở một gốc khác, trỏ vào thư mục chìa thật. Phiên
+    1.6g ghi nhận nó còn lấy được việc lối khởi động chưa lấy và xếp vào "mở thẳng tệp trên đĩa"; lượt kiểm thứ sáu
+    cho thấy bản chép làm được bằng `ATTACH` cùng `VACUUM INTO`, không cần mở tệp bằng tay. Sau phiên ngắn 1.6h: lệnh
+    chép đó bị từ chối (bài V2), và bản chép tới bằng đường nào thì cũng gãy ở bước bóc chìa khi gốc thật đã bóc
+    trước trong tiến trình; gốc mang tên kho thử thì gãy sớm hơn ở bảng năm ô. Thứ tự ngược (bản chép bóc trước) có
+    bài riêng ghi lại sự thật."""
     import shutil
+
+    from loi.kho import khoa_loi
+    from loi.kho.loi import KhoLa, ThieuChia
+
+    from .conftest import TEN_THU, quen_tep_chia
     _cai(noi)
-    moc = khoa_loi.khoa_con_cua_loi(noi, "ky_moc_vet")  # lối khởi động của gốc thật đã lấy việc này
+    moc = khoa_loi.khoa_con_cua_loi(noi, "ky_moc_vet")  # lối khởi động của gốc thật đã lấy việc này, tức đã bóc chìa
     ban_chep = _noi_moi(tmp_path / "ke_gian" / "du_lieu", noi.thu_muc_chia)
     shutil.copyfile(noi.khoa, ban_chep.khoa)
-    with pytest.raises(TuChoi):
-        khoa_loi.khoa_con_cua_loi(ban_chep, "ky_moc_vet")
-    con_ho = khoa_loi.khoa_con_cua_loi(ban_chep, "bam_dinh_danh")  # việc lối khởi động CHƯA lấy: hở đã nhận
-    assert len(con_ho) == 32 and con_ho != moc
-    with pytest.raises(TuChoi):
-        khoa_loi.khoa_con_cua_loi(noi, "bam_dinh_danh")  # và chính gốc thật cũng không lấy lại được việc đó nữa
+    ra = []
+    for v in VIEC:  # việc đã lấy lẫn việc chưa lấy: chốt một tệp chìa một gốc, gãy ở bước bóc chìa
+        with pytest.raises(ThieuChia):
+            ra.append(khoa_loi.khoa_con_cua_loi(ban_chep, v))
+    assert ra == [] and len(moc) == 32
+    assert len(khoa_loi.khoa_con_cua_loi(noi, "bam_dinh_danh")) == 32, "gốc thật vẫn lấy được việc nó chưa lấy"
+    quen_tep_chia()  # GÁN ĐÈ CỦA BÀI: bỏ riêng chốt tệp chìa, để thấy lớp thứ hai (chốt S1 theo mã riêng của kho)
+    for v in ("ky_moc_vet", "bam_dinh_danh"):
+        with pytest.raises(khoa_loi.KhoaConDaLay):
+            ra.append(khoa_loi.khoa_con_cua_loi(ban_chep, v))
+    assert ra == []
     thu = _noi_moi(tmp_path / "ke_gian" / TEN_THU, noi.thu_muc_chia)
     shutil.copyfile(noi.khoa, thu.khoa)
     for v in VIEC:
@@ -616,3 +677,213 @@ def test_nhieu_lan_cai_dat_chay_cung_luc_thi_dung_mot_lan_ghi_duoc_mot_dong_khoa
         assert len(khoa_loi.khoa_con_cua_loi(n, "bam_dinh_danh")) == 32
         with pytest.raises(TuChoi):
             _cai(n, ma("khoa", 950))
+
+
+# ---------- lượt kiểm an toàn thứ sáu (phiên ngắn 1.6h): `ATTACH` trên ô `nd` của một `Kho` bất kỳ ----------
+# Lớp chặn ở đây là bộ xét lệnh của SQLite và trần số kho gắn thêm bằng 0, đặt trên MỌI kết nối `mo.py` mở. Người cầm
+# kết nối trần tự gỡ được cả hai bằng lời gọi của chính kết nối: đây là lớp "không nên", không phải "không thể". Bài
+# giữ rằng lớp đó có mặt trên mọi kết nối và rằng ba ca người kiểm đã chạy không còn chạy được nguyên dạng.
+
+
+def _kho_thuong(noi, anh, tao_nguoi) -> list:
+    """Mọi `Kho` người thường và Chủ cầm được bằng tên công khai trên một gốc: sổ bộ não (ba cấp), ngăn riêng, kho hệ
+    thống. Bên gọi đóng."""
+    from loi.kho import mo
+    from loi.kho.noi import NoiDuLieu
+    tu_dung = NoiDuLieu(noi.goc, noi.thu_muc_chia)
+    mo.mo_so_bo_nao(noi, anh, anh.bo_nao, tao=True).dong()
+    ra = []
+    for cap in ("chi_hoi", "thanh_vien", "quan_ly"):
+        nc = tao_nguoi(cap, nguoi=4)
+        ra.append((f"sổ bộ não, {cap}", mo.mo_so_bo_nao(tu_dung, nc, nc.bo_nao)))
+    tv = tao_nguoi("thanh_vien", nguoi=4)
+    ra.append(("ngăn riêng, thanh_vien", mo.mo_rieng(tu_dung, tv, tv.nguoi, tao=True)))
+    ra.append(("kho hệ thống, chu", mo.mo_he_thong(tu_dung, anh)))
+    return ra
+
+
+@pytest.mark.parametrize("o_kho_thu", [False, True])
+@bai("T1.16", **NHAN_MO)
+def test_V1_khong_ket_noi_nao_cua_kho_gan_duoc_tep_kho_khac_chi_hoi_khong_xoa_duoc_bang_khoa_qua_ATTACH(
+        noi, noi_thu, anh, tao_nguoi, o_kho_thu):
+    """Đúng ca 1 và ca 3 của V1 (lượt sáu): Chỉ hỏi mở sổ bộ não mình, `ATTACH DATABASE <khoa.sqlite> AS k`, rồi
+    `DELETE FROM k.khoa`; Thành viên `ATTACH` tệp `he_thong.sqlite` đọc bảng `nguoi`. Nay kết nối của mọi `Kho` từ
+    chối `ATTACH`, `DETACH`, `VACUUM INTO`, và trần số kho gắn thêm là 0."""
+    that = noi_thu if o_kho_thu else noi
+    _kho_co_khoa(that, anh)
+    truoc = _dong(that)
+    lam_duoc = []
+    for ten, kb in _kho_thuong(that, anh, tao_nguoi):
+        try:
+            for dich, lenh in ((that.khoa, "DELETE FROM k.khoa"), (that.he_thong, "SELECT count(*) FROM k.nguoi")):
+                try:
+                    kb.nd.execute("ATTACH DATABASE ? AS k", (str(dich),))
+                except sqlite3.DatabaseError:
+                    continue
+                kb.nd.execute(lenh)
+                lam_duoc.append((ten, dich.name))
+                kb.nd.execute("DETACH DATABASE k")
+            for lenh, ts in (("ATTACH DATABASE '" + str(that.khoa).replace("'", "''") + "' AS k2", ()),
+                             ("ATTACH DATABASE '' AS tam", ()), ("ATTACH DATABASE ':memory:' AS tam", ()),
+                             ("DETACH DATABASE main", ()), ("VACUUM INTO ?", (str(that.goc.parent / "ban_chep.sqlite"),)),
+                             ("VACUUM main INTO ?", (str(that.goc.parent / "ban_chep.sqlite"),))):
+                with pytest.raises(sqlite3.DatabaseError):
+                    kb.nd.execute(lenh, ts)
+            assert kb.nd.getlimit(sqlite3.SQLITE_LIMIT_ATTACHED) == 0, ten
+            assert [d[1] for d in kb.nd.execute("PRAGMA database_list")] == ["main"], ten
+        finally:
+            kb.dong()
+    assert lam_duoc == [], "không kết nối nào của kho gắn được tệp kho khác"
+    assert _dong(that) == truoc and not (that.goc.parent / "ban_chep.sqlite").exists()
+
+
+@bai("T1.36", **NHAN)
+def test_V1_thanh_vien_khong_doc_duoc_ma_rieng_va_dong_loi_qua_ATTACH_khong_con_ten_cong_khai_nao_boc_chia(noi_thu, anh,
+                                                                                                         tao_nguoi):
+    """Đúng ca 2 của V1: Thành viên trên kho thử `ATTACH` kho khoá, đọc mã riêng và dòng khoá của lõi, gọi
+    `chia._doc_chia(tệp chìa, "thu", gốc, mã riêng)` ra chìa thô, giải bí mật gốc, dẫn ra đúng khoá ký mốc (rồi ký lại
+    mốc sổ vết đã cắt đuôi). Nay gãy ở hai chỗ: kết nối từ chối `ATTACH`; và hàm đọc chìa, hàm tạo tệp chìa, hàm nối
+    trần đều là tên gạch dưới của riêng tầng kho. Bài chạy lại cả chuỗi và đòi không ra khoá nào."""
+    import hashlib
+    import hmac
+
+    from loi.kho import chia, kho_khoa, khoa_loi, mo
+    from loi.kho.noi import NoiDuLieu
+    noi = noi_thu
+    _kho_co_khoa(noi, anh)
+    mo.mo_so_bo_nao(noi, anh, anh.bo_nao, tao=True).dong()
+    khoa_that = khoa_loi.khoa_con_cua_loi(noi, "ky_moc_vet")  # lối khởi động đã lấy
+    nc = tao_nguoi("thanh_vien", nguoi=4)
+
+    def tan_cong() -> bytes:
+        kb = mo.mo_so_bo_nao(NoiDuLieu(noi.goc, noi.thu_muc_chia), nc, nc.bo_nao)
+        try:
+            kb.nd.execute("ATTACH DATABASE ? AS k", (str(noi.khoa),))
+            ma_rieng = kb.nd.execute("SELECT ma FROM k.ma_rieng").fetchone()[0]
+            dong = kb.nd.execute(f"SELECT {COT} FROM k.khoa WHERE ket_noi = 'loi'").fetchone()
+        finally:
+            kb.dong()
+        chia_tho = chia.doc_chia(noi.chia, "thu", str(noi.goc), ma_rieng)
+        goc = khoa_loi._bi_mat_goc(kho_khoa._may_ma(chia_tho), dong)  # kẻ gian tự giải được; bài mượn hàm cho gọn
+        return hmac.new(goc, khoa_loi._NHAN["ky_moc_vet"], hashlib.sha256).digest()
+
+    ra = []
+    with pytest.raises(sqlite3.DatabaseError):
+        ra.append(tan_cong())
+    assert ra == [] and khoa_that not in ra
+    # lớp thứ hai, độc lập với lớp trên: không tên công khai nào của tầng kho đọc chìa, tạo tệp chìa hay nối trần
+    for md, ten in ((chia, "doc_chia"), (chia, "tao_chia_tep"), (mo, "noi_tho"), (kho_khoa, "doc_chia"),
+                    (khoa_loi, "doc_chia")):
+        assert not hasattr(md, ten), f"{md.__name__}.{ten}"
+    assert sorted(t for t, v in vars(chia).items() if not t.startswith("_") and inspect.isfunction(v)) == ["boc", "goi"]
+
+
+@bai("T1.16", **NHAN_DAU)
+def test_V2_VACUUM_INTO_khong_chep_duoc_kho_khoa_va_ban_chep_bang_duong_khac_gay_o_buoc_boc_chia(noi, anh, tmp_path):
+    """Đúng ca V2 (lượt sáu): cầm `Kho` của một bộ não trên gốc thật, `ATTACH DATABASE <khoa.sqlite> AS k` rồi
+    `VACUUM k INTO <gốc giả>\\khoa.sqlite`, sau đó mở khoá ở gốc giả bằng chính thư mục chìa thật (bản chép mang mã
+    riêng thật). Nay `ATTACH` và `VACUUM INTO` bị từ chối, không tệp nào sinh ra. Và nếu bản mã vẫn tới được gốc giả
+    bằng đường khác (bài chép thẳng tệp thay cho đường đó), thì gãy ở bước bóc chìa: tệp chìa đã bóc cho gốc thật
+    trong tiến trình này không bóc cho gốc khác, kể cả khi mã riêng trùng."""
+    import shutil
+
+    from loi.kho import kho_khoa, khoa_loi, mo
+    from loi.kho.loi import ThieuChia
+
+    from .conftest import lay_lai_khoa_con
+    _kho_co_khoa(noi, anh)  # Chủ đã cất hai khoá: tệp chìa đã bóc cho gốc thật
+    gia = _noi_moi(tmp_path / "ke_gian" / "du_lieu", noi.thu_muc_chia)
+    kb = mo.mo_so_bo_nao(noi, anh, anh.bo_nao, tao=True)
+    try:
+        for lenh, ts in (("ATTACH DATABASE ? AS k", (str(noi.khoa),)), ("VACUUM k INTO ?", (str(gia.khoa),)),
+                         ("VACUUM INTO ?", (str(gia.khoa),))):
+            with pytest.raises(sqlite3.DatabaseError):
+                kb.nd.execute(lenh, ts)
+    finally:
+        kb.dong()
+    assert list(gia.goc.iterdir()) == []
+    shutil.copyfile(noi.khoa, gia.khoa)  # thay cho mọi đường chép khác còn lại (mở thẳng tệp trên đĩa)
+    assert _dong(gia) == _dong(noi)
+    ra = []
+    for ma_dong in (ma("khoa", 1), ma("khoa", 2)):
+        with pytest.raises(ThieuChia):
+            ra.append(_mo_mot(gia, anh, ma_dong))
+    lay_lai_khoa_con()  # GÁN ĐÈ CỦA BÀI: để lời từ chối là của chốt tệp chìa, không phải của chốt S1
+    for v in VIEC:
+        with pytest.raises(ThieuChia):
+            ra.append(khoa_loi.khoa_con_cua_loi(gia, v))
+    assert ra == [], "không giá trị thật nào ra ở gốc giả"
+    kk = kho_khoa.mo_kho_khoa(gia, anh)
+    assert set(kk.soat()) == {ma("khoa", 1), ma("khoa", 2)}
+    kk.dong()
+    assert _mo_mot(noi, anh, ma("khoa", 1)) == BI_MAT, "gốc thật vẫn mở"
+
+
+@bai("T1.36", **NHAN)
+def test_mot_tep_chia_chi_phuc_vu_mot_goc_trong_mot_tien_trinh_ai_boc_truoc_thi_goc_kia_bi_tu_choi(noi, tmp_path):
+    """Chốt của `chia.py`: tệp chìa đã bóc cho một gốc (đường thật của gốc cùng mã riêng của kho khoá) thì trong cùng
+    tiến trình không bóc cho gốc khác hay mã khác. Lời gọi hỏng không đặt chốt. GHI LẠI SỰ THẬT: chốt theo thứ tự, ai
+    bóc TRƯỚC thì được; nếu một gốc giả mang bản chép bóc trước thì gốc thật bị từ chối (hỏng to, không lặng lẽ). Lối
+    khởi động của lát 1.10 lấy khoá con trước mọi việc khác nên gốc thật là bên bóc trước."""
+    import shutil
+
+    from loi.kho import chia, khoa_loi
+    from loi.kho.loi import ThieuChia
+
+    from .conftest import lay_lai_khoa_con, ma_kho_khoa, quen_tep_chia
+    _cai(noi)
+    goc, ma_kho = str(noi.goc), ma_kho_khoa(noi)
+    quen_tep_chia()
+    for sai_goc, sai_ma in ((goc, "0" * 32), (goc, ""), (goc, None)):  # lời gọi hỏng: không đặt chốt
+        with pytest.raises(ThieuChia):
+            chia._doc_chia(noi.chia, "that", sai_goc, sai_ma)
+    tho = chia._doc_chia(noi.chia, "that", goc, ma_kho)
+    assert len(tho) == 32 and chia._doc_chia(noi.chia, "that", goc, ma_kho) == tho, "cùng gốc thì bóc lại được"
+    for goc_khac in (str(tmp_path / "goc_khac"), goc + "x", goc.upper(), ""):
+        with pytest.raises(ThieuChia):
+            chia._doc_chia(noi.chia, "that", goc_khac, ma_kho)
+    assert chia._doc_chia(noi.chia, "that", goc, ma_kho) == tho, "lời gọi bị từ chối không đổi chốt"
+    # thứ tự ngược: bản chép ở gốc giả bóc trước (sau một lần "khởi động lại" của bài) thì gốc thật bị từ chối
+    gia = _noi_moi(tmp_path / "ke_gian" / "du_lieu", noi.thu_muc_chia)
+    shutil.copyfile(noi.khoa, gia.khoa)
+    quen_tep_chia()
+    lay_lai_khoa_con()
+    assert len(khoa_loi.khoa_con_cua_loi(gia, "bam_dinh_danh")) == 32
+    lay_lai_khoa_con()
+    with pytest.raises(ThieuChia):
+        khoa_loi.khoa_con_cua_loi(noi, "bam_dinh_danh")
+    assert "kiem_thu" in Path(inspect.getfile(quen_tep_chia)).parts and not [
+        t for t, v in vars(chia).items() if not t.startswith("_") and inspect.isfunction(v) and t not in ("goi", "boc")]
+
+
+@bai("T1.36", **NHAN)
+def test_S1_loi_khoi_dong_bo_sot_mot_viec_thi_ke_khac_lay_duoc_va_ke_khac_lay_truoc_thi_loi_khoi_dong_nhan_loi_rieng(
+        noi, tmp_path):
+    """Hai ca còn thiếu của S1 (lượt sáu, V3). GHI LẠI SỰ THẬT của tầng kho, không phải điều mong muốn:
+    - Lối khởi động chỉ lấy ba việc thì việc thứ tư code khác trong tiến trình lấy được ngay. Tầng kho không biết ai
+      là lối khởi động. Phiếu 1.10 buộc lối khởi động lấy ĐỦ bốn việc, kể cả việc chưa dùng, trước mọi việc khác.
+    - Kẻ khác lấy trước thì nó cầm khoá; lối khởi động tới sau nhận lớp lỗi riêng `KhoaConDaLay` (không phải lời từ
+      chối chung), để lát 1.10 bắt đúng lỗi đó, dừng hẳn và báo to, không chạy tiếp, không thử lại."""
+    from loi.kho import khoa_loi
+    from loi.kho.noi import NoiDuLieu
+    assert issubclass(khoa_loi.KhoaConDaLay, TuChoi)
+    _cai(noi)
+    khoi_dong = {v: khoa_loi.khoa_con_cua_loi(noi, v) for v in VIEC if v != "ky_kiem_ngan"}  # bỏ sót một việc
+    tu_dung = NoiDuLieu(noi.goc, noi.thu_muc_chia)
+    sot = khoa_loi.khoa_con_cua_loi(tu_dung, "ky_kiem_ngan")
+    assert len(sot) == 32 and sot not in khoi_dong.values(), "sự thật hôm nay: việc bị bỏ sót thì kẻ khác lấy được"
+    for v in VIEC:
+        with pytest.raises(khoa_loi.KhoaConDaLay):
+            khoa_loi.khoa_con_cua_loi(tu_dung, v)
+    # kẻ khác lấy trước lối khởi động
+    khac = _noi_moi(tmp_path / "goc_khac", tmp_path / "chia_khac")
+    _cai(khac)
+    truoc = khoa_loi.khoa_con_cua_loi(NoiDuLieu(khac.goc, khac.thu_muc_chia), "ky_moc_vet")
+    assert len(truoc) == 32, "sự thật hôm nay: ai lấy trước thì được"
+    with pytest.raises(khoa_loi.KhoaConDaLay) as e:
+        khoa_loi.khoa_con_cua_loi(khac, "ky_moc_vet")  # lối khởi động tới sau
+    assert truoc.hex() not in str(e.value)
+    for sai in ("viec_la", None):  # lời từ chối khác vẫn là lời từ chối chung, không lẫn với lỗi riêng
+        with pytest.raises(TuChoi) as e:
+            khoa_loi.khoa_con_cua_loi(khac, sai)
+        assert type(e.value) is TuChoi
