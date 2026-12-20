@@ -69,6 +69,8 @@ __all__ = ("DONG_BAO_XEM", "DUONG", "ChuaMoNgan", "ChuaThayBaoXem", "KhongBietLa
            "SoNguoiThat", "dung_chu_dau_tien", "mo_so_nguoi", "nhom_co_nguoi_chua_khai")
 _KHO_DA_CO_SO = weakref.WeakValueDictionary()  # số danh tính của `Kho` ra chính `Kho` đã có một Sổ người dựng trên nó
 _CHI_LUC_MO_SO = object()  # vật chỉ `mo_so_nguoi` đưa ra: không có nó thì không dựng được lối đăng nhập
+# Sổ kín: ĐÚNG đối tượng lối đăng nhập đã phát ra Sổ người của nó. Lối đăng nhập không giữ Sổ người ở ô nào của nó.
+_SO_CUA_LOI = weakref.WeakKeyDictionary()
 # Mọi hàm công khai của `SoNguoiThat` phải có tên ở đây; bài T1.37 quét theo bảng này, hàm mới chưa xếp loại là đỏ.
 # cua_vao: nhận người ở một cửa. doi_nguoi_khac: mời, đặt cấp, mở cửa cho người khác chủ, đi qua cổng một ngăn.
 # siet: chỉ lấy bớt quyền. cua_minh: việc của chính người gọi. doc: chỉ đọc.
@@ -579,12 +581,19 @@ class LoiDangNhap:
     trả cho bên gọi nó, tức lối khởi động của máy chủ (lát 1.10); lối khởi động trao nó cho tầng đăng nhập (lát
     1.11) và không trao cho ai khác. Sổ người mà mọi tầng khác cầm không có hàm mở phiên, nên code không phải tầng
     đăng nhập không mở được phiên cho ai (điểm M1 của lượt kiểm an toàn thứ hai). Không dựng tay được: thiếu vật
-    mà chỉ `mo_so_nguoi` đưa thì từ chối."""
+    mà chỉ `mo_so_nguoi` đưa thì từ chối.
+
+    `mo_phien` chỉ chạy trên ĐÚNG đối tượng đã phát (điểm V1 của lượt kiểm an toàn thứ ba): Sổ người của lối nằm
+    trong một sổ kín theo danh tính đối tượng, không ở ô nào của lối. Gọi hàm của lớp với một vật giả, một đối tượng
+    dựng không qua hàm dựng, một bản chép, hay một lớp con (lớp này không có lớp con) đều bị từ chối."""
+
+    def __init_subclass__(cls, **kw):
+        raise TypeError("lối đăng nhập: không có lớp con")
 
     def __init__(self, so, phat):
-        if phat is not _CHI_LUC_MO_SO or type(so) is not SoNguoiThat:
+        if phat is not _CHI_LUC_MO_SO or type(so) is not SoNguoiThat or type(self) is not LoiDangNhap:
             raise TuChoi("lối đăng nhập: chỉ `mo_so_nguoi` phát, một lần lúc mở sổ; không dựng tay được")
-        self._so = so
+        _SO_CUA_LOI[self] = so
 
     def mo_phien(self, nguoi, dau_hieu, thiet_bi, luc) -> str:
         """Mở một phiên web cho một người đã có trong sổ. `dau_hieu.dinh_danh` là định danh thô của phiên mới (sổ chỉ
@@ -594,7 +603,10 @@ class LoiDangNhap:
         thử chỉ ở cổng tại máy, riêng chủ từ cổng nào cũng được (câu 246, 249). Biết chắc người đang đăng nhập là ai
         (mật khẩu, hai lớp, mã dùng một lần của lối mở tại máy) là việc của tầng đăng nhập, TRƯỚC khi gọi hàm này:
         hàm này không xác thực gì, nên chỉ tầng đó được cầm đối tượng này."""
-        so = self._so
+        so = _SO_CUA_LOI.get(self) if type(self) is LoiDangNhap else None
+        if type(so) is not SoNguoiThat:
+            raise TuChoi("mở phiên: chỉ chạy trên đúng lối đăng nhập mà `mo_so_nguoi` đã phát lúc mở sổ; vật giả, bản "
+                         "chép, đối tượng dựng không qua hàm dựng đều không mở được phiên")
         if (type(dau_hieu) is not DauHieu or type(luc) is not int or type(thiet_bi) is not str or not thiet_bi.strip()
                 or not kiem(dau_hieu).dinh_danh.strip()):
             raise TuChoi("mở phiên: dấu hiệu, thiết bị hay giờ không đúng")

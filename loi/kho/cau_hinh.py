@@ -26,6 +26,9 @@ from loi.kho.loi import CauHinhBiKhoa, CauHinhHong, ChuaCoCauHinh
 # Tệp bị khoá thoáng qua (phần mềm diệt virus, trình đồng bộ trên Windows) thì đọc lại, nhiều nhất chừng này lần.
 SO_LAN_DOC = 6
 SO_LAN_THAY = 5
+# Tên tệp cấu hình chính của một nơi dữ liệu (`NoiDuLieu.cau_hinh`): chỉ tệp mang đúng tên này mới có "lần ghi đầu
+# không đòi người" (điểm V4 của lượt kiểm an toàn thứ ba).
+TEN_TEP_CHINH = "cau_hinh.json"
 _KHONG_CO_TEP = "không có tệp"
 
 
@@ -145,12 +148,21 @@ def _doc_neu_tot(tep: Path) -> bytes | None:
     return noi_dung
 
 
+def _la_ten_ban_phu(ten: str) -> bool:
+    """Tên của một bản dự phòng, một bản hỏng giữ lại hay một tệp tạm: các tên chỉ phép xoay ba bản của tệp này đặt.
+    Không bao giờ là đích ghi của hàm công khai, có người hay không (điểm V4 của lượt kiểm an toàn thứ ba)."""
+    t = ten.casefold()
+    return t.endswith((".truoc1", ".truoc2")) or ".hong-" in t or (t.startswith(".") and t.endswith(".tam"))
+
+
 def _duong_that(duong: Path) -> Path:
     """Đường của đúng tệp mà hệ tệp sẽ mở khi được đưa `duong` (điểm M3 của lượt kiểm an toàn thứ hai). Windows bỏ
     chấm và dấu trắng ở cuối tên, không phân biệt hoa thường, nhận cả tên ngắn 8.3 và tên kèm luồng dữ liệu: mọi cách
     viết đó trỏ cùng một tệp. Nên tên kết thúc bằng chấm hay dấu trắng, tên mang dấu ngã hay dấu hai chấm bị từ chối;
     tên trùng một tệp đang có (so không phân biệt hoa thường, hoặc hệ tệp nói là cùng một tệp) được đổi về đúng tên
     đang nằm trên đĩa."""
+    if str(duong).startswith(("\\\\", "//")):  # xét chuỗi trước khi đụng hệ tệp: đường mạng làm Windows treo
+        raise TuChoi("cấu hình: đường không được bắt đầu bằng hai gạch chéo (tiền tố thiết bị hay đường mạng)")
     ten = duong.name
     if not ten or ten != ten.rstrip(". ") or ":" in ten or "~" in ten:
         raise TuChoi("cấu hình: tên tệp không kết thúc bằng dấu chấm hay dấu trắng, không mang dấu ngã, "
@@ -184,11 +196,14 @@ def da_co_cau_hinh(duong: Path) -> bool:
 
 def ghi_cau_hinh(duong: Path, du_lieu, *, nguoi=None) -> None:
     """Ghi cấu hình mới và xoay ba bản. Cấu hình trống hay không phải đối tượng JSON bị từ chối, tệp cũ còn nguyên.
-    Đòi `nguoi` là `NguCanhNguoi` cấp chu. Chỉ đúng lần ghi đầu tiên, khi chưa có tệp cấu hình nào (xem
-    `da_co_cau_hinh`), mới được để trống người: đó là lần của bước cài đặt tại máy, trước khi có người nào. Tên
-    tệp được đổi về đúng tên đang nằm trên đĩa trước khi xét (`_duong_that`)."""
+    Đòi `nguoi` là `NguCanhNguoi` cấp chu. Chỉ đúng lần ghi đầu tiên của ĐÚNG tệp cấu hình chính (`TEN_TEP_CHINH`),
+    khi chưa có tệp cấu hình nào (xem `da_co_cau_hinh`), mới được để trống người: đó là lần của bước cài đặt tại
+    máy, trước khi có người nào. Tên tệp được đổi về đúng tên đang nằm trên đĩa trước khi xét (`_duong_that`)."""
     duong = _duong_that(duong)
-    if nguoi is not None or da_co_cau_hinh(duong):
+    if _la_ten_ban_phu(duong.name):
+        raise TuChoi("cấu hình: tên của bản dự phòng, bản hỏng hay tệp tạm không phải là đích ghi; các bản đó chỉ do "
+                     "phép xoay ba bản đặt")
+    if nguoi is not None or duong.name != TEN_TEP_CHINH or da_co_cau_hinh(duong):
         from loi.kho.mo import can_nguoi
 
         if can_nguoi(nguoi, str(duong.parent.resolve())).cap != "chu":  # gốc của cấu hình: thư mục chứa nó

@@ -327,3 +327,48 @@ def test_M3_chu_ghi_bang_ten_viet_khac_hoa_thuong_thi_van_la_mot_tep_ten_khong_d
         with pytest.raises(TuChoi):
             cau_hinh.ghi_cau_hinh(tmp_path / ten, {"ban": 3}, nguoi=anh)
     assert cau_hinh.da_co_cau_hinh(tmp_path / "CAU_HINH.JSON") and not cau_hinh.da_co_cau_hinh(tmp_path / "khac.json")
+
+
+# ---------- kiểm an toàn lượt ba, V4: tên bản dự phòng, bản hỏng không là đích ghi (phiên nối 1.9g) ----------
+
+
+@bai("T1.8", **NHAN)
+@pytest.mark.parametrize("ten", ["cau_hinh.json.truoc1", "cau_hinh.json.truoc2", "cau_hinh.json.TRUOC1",
+                                 "cau_hinh.json.hong-0a1b2c3d", "cau_hinh.json.truoc1.truoc1", ".cau_hinh.json.1.2.tam"])
+@pytest.mark.parametrize("da_co", [True, False], ids=["da_co_ban_dang_dung", "thu_muc_trong"])
+def test_V4_ten_ban_du_phong_ban_hong_tep_tam_khong_bao_gio_la_dich_ghi_cua_ham_cong_khai(tmp_path, anh, ten, da_co):
+    """Đường V4 của lượt kiểm ba: mới có một bản `cau_hinh.json`, gọi `ghi_cau_hinh(goc / "cau_hinh.json.truoc1", ...)`
+    KHÔNG đưa người từng ghi được; bản đang dùng hỏng thì `doc_cau_hinh` lùi về bản kẻ gian đặt sẵn đó."""
+    from loi.hop_dong.chung import TuChoi
+    from loi.kho import cau_hinh
+    from loi.kho.loi import CauHinhHong
+    duong = tmp_path / "cau_hinh.json"
+    if da_co:
+        cau_hinh.ghi_cau_hinh(duong, {"muc": "chi_doc"})
+    truoc = _ten(tmp_path)
+    for nguoi in ({}, {"nguoi": anh}):  # có người cấp chu cũng không: các tên đó chỉ do phép xoay ba bản đặt
+        with pytest.raises(TuChoi):
+            cau_hinh.ghi_cau_hinh(tmp_path / ten, {"muc": "RONG"}, **nguoi)
+    assert _ten(tmp_path) == truoc
+    if da_co:
+        duong.write_bytes(b'{"muc": "chi_d')  # bản đang dùng hỏng: không có bản đặt sẵn nào để lùi về
+        with pytest.raises(CauHinhHong):
+            cau_hinh.doc_cau_hinh(duong)
+
+
+@bai("T1.8", **NHAN)
+def test_V4_lan_ghi_dau_khong_nguoi_chi_cho_dung_tep_cau_hinh_chinh(tmp_path, anh):
+    """Lần ghi đầu không đòi người chỉ áp cho ĐÚNG tệp cấu hình chính của nơi dữ liệu (`cau_hinh.json`), khi chưa có
+    tệp hay bản nào. Tên khác thì luôn đòi người cấp chu."""
+    from loi.hop_dong.chung import TuChoi
+    from loi.kho import cau_hinh
+    from loi.kho.noi import NoiDuLieu
+    for ten in ("khac.json", "cau_hinh.json.moi", "cau_hinh"):
+        with pytest.raises(TuChoi):
+            cau_hinh.ghi_cau_hinh(tmp_path / ten, {"muc": "RONG"})
+    assert _ten(tmp_path) == []
+    chinh = NoiDuLieu(tmp_path).cau_hinh
+    assert chinh.name == cau_hinh.TEN_TEP_CHINH
+    cau_hinh.ghi_cau_hinh(chinh, {"muc": "chi_doc"})
+    cau_hinh.ghi_cau_hinh(tmp_path / "khac.json", {"cong": 1}, nguoi=anh)
+    assert _ten(tmp_path) == ["cau_hinh.json", "khac.json"]

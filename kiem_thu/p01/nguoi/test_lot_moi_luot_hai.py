@@ -152,6 +152,14 @@ def test_M1_duong_1_tren_kho_that_khong_mo_duoc_so_nguoi_thu_hai_va_so_nguoi_chu
                 lambda: so_nguoi.LoiDangNhap(that.so, None), lambda: type(that.dang_nhap)(that.so, True)):
         with pytest.raises((TuChoi, TypeError)):  # lối đăng nhập không dựng tay được
             lam()
+    # V1 của lượt kiểm ba: Sổ người chung cũng không mở được phiên bằng hàm của LỚP, bằng đối tượng không qua hàm
+    # dựng, bằng lớp con (ba kiểu, cùng các hàm với bài V1 ở `test_duong_vong_luot_ba.py`)
+    from kiem_thu.p01.nguoi.test_duong_vong_luot_ba import BA_KIEU_V1
+
+    for kieu, lam in BA_KIEU_V1.items():
+        with pytest.raises((TuChoi, TypeError)):
+            lam(that.so, that.chu, CUA_SAU)
+            pytest.fail(f"{kieu}: mở được phiên mà không cầm lối đăng nhập")
     with pytest.raises(KhongBietLaAi):
         that.so.nhan_dien("web", CUA_SAU, T0)
     assert _dem_so(that)[:5] == truoc[:5], "không phiên, không cửa vào nào được thêm"
