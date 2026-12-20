@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from dung.phu import bai
-from kiem_thu.p01.nguoi.conftest import T0, dau, gieo, ma, so_dong_vet, tai_may, them_cua
+from kiem_thu.p01.nguoi.conftest import T0, dau, doc_vet, gieo, ma, so_dong_vet, tai_may, them_cua
 from loi.hop_dong.chung import TuChoi, xuat
 from loi.hop_dong.cua import CUA, CUA_KHACH, CUA_NGUOI
 from loi.hop_dong.m1_nguoi import ChuaMo, NguCanhNguoi
@@ -56,7 +56,7 @@ def test_kho_that_nguoi_da_co_trong_so_ke_ca_quan_ly_bi_tu_choi_nhu_chua_mo(cua,
         truoc = so_dong_vet(so, "tu_choi_vao")
         kq = so.nhan_dien(cua, dau(f"ql-{cua}", cong, chia), T0)
         assert type(kq) is ChuaMo, (cua, cong, chia)
-        vet = [v for v in so.so_vet.dong if v.loai == "tu_choi_vao"]
+        vet = [v for v in doc_vet(so.so_vet) if v.loai == "tu_choi_vao"]
         assert len(vet) == truoc + 1 and vet[-1].nguoi.ma == nguoi and vet[-1].cua == cua
     assert so.nhan_dien("web", dau("chu-web"), T0).cap == "chu"  # anh thì vẫn vào, từ ngoài cũng vậy
 
@@ -73,7 +73,7 @@ def test_kho_that_khach_khoa_ai_cua_nguoi_khac_va_nguoi_la_deu_khong_vao(tao_so)
             assert so_dong_vet(so, "tu_choi_vao") == truoc + 1
     nguoi = gieo(that, "may", "thanh_vien", cua="khoa_ai")  # khoá AI ngoài đã cấp cho người khác
     assert type(so.nhan_dien("khoa_ai", dau("may-khoa_ai", "cong_cu"), T0)) is ChuaMo
-    assert [v.nguoi.ma for v in so.so_vet.dong if v.loai == "tu_choi_vao"][-1] == nguoi
+    assert [v.nguoi.ma for v in doc_vet(so.so_vet) if v.loai == "tu_choi_vao"][-1] == nguoi
     for cua in ("telegram", "zalo_bot"):  # người lạ nhắn bot
         truoc = so_dong_vet(so, "tu_choi_vao")
         with pytest.raises(TuChoi):

@@ -8,7 +8,7 @@ import dataclasses
 import pytest
 
 from dung.phu import bai
-from kiem_thu.p01.vet.conftest import T0, byte_cua_kho, dong_moi, ma, nguoi_bia
+from kiem_thu.p01.vet.conftest import T0, byte_cua_kho, doc_moc, dong_moi, ma, nguoi_bia
 from loi.hop_dong.chung import NGAY, Ai, Tien, TuChoi, kiem
 from loi.hop_dong.m2_quyen import QuyetDinh, YDinh
 from loi.hop_dong.m8_vet import Vet
@@ -312,3 +312,104 @@ def test_khach_xin_xoa_ma_dong_khong_phai_cua_khach_do_va_khong_trong_danh_sach_
     sau = so_vet.xoa_chu(anh, d["quyen"].ma, T0 + 11, "khach_xin_xoa", khach=KHACH, viec=(viec_khac,))
     assert _chi_mat_chu(d["quyen"], sau), "dòng nằm trong danh sách mã việc đưa kèm thì nhận"
     assert "1 dòng" in _dong_xoa(so_vet)[0].noi_dung_da_che and so_vet.kiem_chuoi() is None
+
+
+# ---------- phiên nối 1.8d: mốc giữ số dòng đã bỏ chữ; chữ đã bỏ không nằm lại trong tệp nào ----------
+
+NHAN_MOC = dict(lat="1.8", ma=["33.57", "33.58"], cau=[146, 243], nguyen_ly=["C10.4"])
+
+
+def _ky(chu: str) -> str:  # khoá ký bịa của bài
+    import hashlib
+    import hmac
+    return hmac.new(b"khoa-ky-bia-cua-bai", chu.encode(), hashlib.sha256).hexdigest()
+
+
+def _so_da_xoa(so_vet) -> tuple:
+    """(số trong mốc, số dòng đang mang dấu đã xoá)."""
+    return doc_moc(so_vet)[4], so_vet.kho.nd.execute("SELECT count(*) FROM vet WHERE da_xoa = 1").fetchone()[0]
+
+
+@pytest.mark.parametrize("co_ky", [False, True], ids=["khong_ky", "co_ky"])
+@bai("T1.32", **NHAN_MOC)
+def test_l6_moc_giu_so_dong_da_bo_chu_bo_chu_len_khong_qua_so_vet_thi_so_hong(mo_so, anh, co_ky):
+    """Điểm L6 ca 4: `UPDATE vet SET noi_dung_da_che='', da_xoa=1` lên dòng `doi_quyen`, không có dòng xoa nào, mà
+    sổ vẫn báo lành. Mốc cuối giữ `so_da_xoa`; `xoa_chu`, `rut_gon` tăng nó trong cùng giao dịch; lệch số đếm thật
+    là sổ hỏng; có hàm ký thì chữ ký phủ cả số này."""
+    so = mo_so(ky=_ky) if co_ky else mo_so()
+    S = _so()
+    thuong = [so.ghi(dong_moi(noi_dung_da_che=f"Dòng thường {i}"), T0 + i) for i in range(4)]
+    quyen = so.ghi(dong_moi("doi_quyen", noi_dung_da_che="Đổi cấp của Nhi"), T0 + 5)
+    assert _so_da_xoa(so) == (0, 0)
+    so.xoa_chu(anh, thuong[0].ma, T0 + 6, "chu_xoa")
+    assert _so_da_xoa(so) == (1, 1) and so.kiem_chuoi() is None
+    so.xoa_chu(anh, (thuong[0].ma, thuong[1].ma), T0 + 7, "chu_xoa")  # dòng đã bỏ chữ không đếm hai lần
+    assert _so_da_xoa(so) == (2, 2) and so.kiem_chuoi() is None
+    assert so.rut_gon(anh, T0 + NAM + 4, chay_thu=True).da_rut == 2 and _so_da_xoa(so) == (2, 2), "chạy thử không tăng"
+    assert so.rut_gon(anh, T0 + NAM + 4, toi_da=1).da_rut == 1 and _so_da_xoa(so) == (3, 3)
+    assert so.rut_gon(anh, T0 + NAM + 4).da_rut == 1 and _so_da_xoa(so) == (4, 4) and so.kiem_chuoi() is None
+    moc = doc_moc(so)
+    if co_ky:
+        assert moc[3] == _ky(f"vet_moc:{moc[0]}:{moc[1]}:{moc[2]}:4"), "chữ ký phủ cả số dòng đã bỏ chữ"
+    assert mo_so(ky=_ky if co_ky else None).kiem_chuoi() is None, "mở lại vẫn lành"
+    # đúng ca người kiểm đã chạy: bỏ chữ lén dòng đổi quyền, không qua Sổ vết, không có dòng xoa
+    nd = so.kho.nd
+    nd.execute("UPDATE vet SET noi_dung_da_che = '', da_xoa = 1 WHERE ma = ?", (quyen.ma,))
+    kq = so.kiem_so()
+    assert kq.lanh is False and "bỏ chữ" in kq.ly_do and _so_da_xoa(so) == (4, 5)
+    with pytest.raises(S.SoVetHong):
+        so.kiem_chuoi()
+    # sửa luôn số trong mốc cho khớp: có chữ ký thì lộ; chưa có khoá của lõi thì không chặn được (bản gốc M8 nói thẳng)
+    nd.execute("UPDATE vet_moc SET so_da_xoa = 5")
+    kq = so.kiem_so()
+    if co_ky:
+        assert kq.lanh is False and "chữ ký" in kq.ly_do
+        with pytest.raises(S.SoVetHong):
+            so.ghi(dong_moi(), T0 + NAM + 9)
+    else:
+        assert kq.lanh is True, "mốc chưa ký: xoá chữ lén kèm sửa mốc không lộ, chờ khoá của lõi (lát 1.10)"
+
+
+@bai("T1.32", **NHAN_243)
+def test_bo_chu_xong_thi_don_wal_chu_cu_khong_con_trong_tep_nao_ke_ca_dong_dai_tran_trang(so_vet, anh, noi, mo_so):
+    """Sau khi bỏ chữ, Sổ vết gọi `don_wal` của `loi\\kho\\mo.py`: tệp WAL về rỗng, chữ cũ không nằm lại ở tệp nào
+    của kho, kể cả dòng dài tràn nhiều trang (bàn giao 1.6c, điểm chờ 4). Thử trên đúng hai lệnh bỏ chữ của Sổ vết."""
+    import inspect
+
+    S = _so()
+    nguon = inspect.getsource(S)
+    assert "don_wal(" in nguon and "wal_checkpoint" not in nguon, "dùng hàm dồn của kho, không tự viết lệnh dồn"
+    wal = noi.so_bo_nao(anh.bo_nao)
+    wal = wal.with_name(wal.name + "-wal")
+    dai = {ten: " ".join(f"{ten}manh{i:05d}" for i in range(1200)) for ten in ("xoatay", "rutgon", "khachxin")}
+    ngan = so_vet.ghi(dong_moi(noi_dung_da_che="Chữ ngắn sẽ bỏ: quabuoi"), T0)
+    cac = {ten: so_vet.ghi(dong_moi(noi_dung_da_che=chu, nguoi=Ai(loai="khach", ma=KHACH), cua="zalo_oa"), T0 + 1)
+           for ten, chu in dai.items()}
+    assert all(cac[ten].noi_dung_da_che == dai[ten] and len(dai[ten].encode()) > 4 * 4096 for ten in dai)  # tràn nhiều trang
+    tho = byte_cua_kho(noi.goc)
+    assert all(f"{ten}manh01199".encode() in tho for ten in dai) and b"quabuoi" in tho, "bài đang đọc đúng tệp sổ"
+
+    def sach(*ten):
+        assert so_vet.cho_don_wal is False and (not wal.exists() or wal.stat().st_size == 0), "tệp WAL đã về rỗng"
+        tho = byte_cua_kho(noi.goc)
+        return all(f"{t}manh".encode() not in tho for t in ten)
+
+    so_vet.xoa_chu(anh, (ngan.ma, cac["xoatay"].ma), T0 + 2, "chu_xoa")
+    assert sach("xoatay") and b"quabuoi" not in byte_cua_kho(noi.goc)
+    so_vet.xoa_chu(anh, cac["khachxin"].ma, T0 + 3, "khach_xin_xoa", khach=KHACH)
+    assert sach("xoatay", "khachxin")
+    assert so_vet.rut_gon(anh, T0 + NAM + 5).da_rut >= 1
+    assert sach("xoatay", "khachxin", "rutgon") and so_vet.kiem_chuoi() is None
+    # còn kết nối khác đang đọc dở thì chưa dồn được: Sổ vết nhớ là còn nợ, lần ghi sau dồn lại
+    them = so_vet.ghi(dong_moi(noi_dung_da_che="Chữ ngắn thứ hai: toimai"), T0 + NAM + 6)
+    kia = mo_so()
+    so_vet.kho.nd.execute("PRAGMA busy_timeout=50")  # lệnh dồn chờ hết giờ chờ của kho rồi mới chịu; bài không chờ lâu
+    kia.kho.nd.execute("BEGIN")
+    kia.kho.nd.execute("SELECT count(*) FROM vet").fetchone()
+    try:
+        assert so_vet.xoa_chu(anh, them.ma, T0 + NAM + 7, "chu_xoa").da_xoa is True
+        assert so_vet.cho_don_wal is True, "chưa dồn được thì nói ra, không lặng lẽ coi như xong"
+    finally:
+        kia.kho.nd.execute("ROLLBACK")
+    so_vet.ghi(dong_moi(), T0 + NAM + 8)
+    assert sach() and b"toimai" not in byte_cua_kho(noi.goc)

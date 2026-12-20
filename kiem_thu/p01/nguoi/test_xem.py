@@ -7,7 +7,7 @@ Việc của tôi, trí nhớ riêng: không ai khác mở được, kể cả a
 import pytest
 
 from dung.phu import bai
-from kiem_thu.p01.nguoi.conftest import T0, gieo, ma, tai_may
+from kiem_thu.p01.nguoi.conftest import T0, doc_tin_bao, doc_vet, gieo, ma, tai_may
 from loi.hop_dong.chung import TuChoi
 from loi.hop_dong.m1_nguoi import NguCanhNguoi
 
@@ -41,7 +41,7 @@ def _thu(canh, loai, cua_ai, bo_nao=None, **kw):
 
 
 def _vet_xem(canh):
-    return [v for v in canh.so.so_vet.dong if v.loai == "xem"]
+    return [v for v in doc_vet(canh.so.so_vet) if v.loai == "xem"]
 
 
 def _mo(canh, ai, thu_xem, luc=T0):
@@ -117,7 +117,7 @@ def test_anh_mo_duoc_noi_dung_cong_viec_o_moi_bo_nao_khong_ai_nhan_tin_bao(canh)
         assert _mo(canh, "anh", _thu(canh, loai, "tv")), loai
         assert _mo(canh, "anh", _thu(canh, loai, "ql_hai", bo_nao=canh.hai)), loai
     assert len(_vet_xem(canh)) == 14  # mỗi lần mở một dòng vết
-    assert not canh.so.so_vet.tin_bao  # không ai nhận tin báo từng lần
+    assert not doc_tin_bao(canh.so.so_vet)  # không ai nhận tin báo từng lần
     # email, lịch công ty: Quản lý của bộ não xem được, Thành viên khác thì không
     assert _mo(canh, "ql", _thu(canh, "email", "tv")) and not _mo(canh, "tv2", _thu(canh, "lich", "tv"))
 
@@ -141,7 +141,7 @@ def test_email_lich_ca_nhan_anh_chi_xem_duoc_khi_chinh_nguoi_do_bat(loai, canh):
     assert not _mo(canh, "anh", rieng)  # tắt là mất ngay
     with pytest.raises(TuChoi):
         canh.xem.dat_cho_chu_xem(canh.nc["khach"], "hop_thu_tv", True, T0)
-    loai_vet = [v.loai for v in canh.so.so_vet.dong]
+    loai_vet = [v.loai for v in doc_vet(canh.so.so_vet)]
     assert loai_vet.count("doi_cai_dat") >= 4  # lần bật, tắt nào cũng có vết
 
 

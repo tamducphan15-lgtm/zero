@@ -43,6 +43,21 @@ def tai_may(dinh_danh: str, **kw) -> DauHieu:
     return dau(dinh_danh, "tai_may", True, **kw)
 
 
+def doc_vet(so_vet) -> tuple:
+    """Mọi dòng vết đang nằm trong kho của sổ, theo thứ tự ghi: bài đọc thẳng bảng qua kết nối của kho, vì Sổ vết
+    thật không còn thuộc tính `dong` (phiên nối 1.8d)."""
+    from kiem_thu.p01.vet.conftest import doc_vet as doc
+
+    return doc(so_vet)
+
+
+def doc_tin_bao(so_vet) -> dict:
+    """Mọi tin báo đang nằm trong kho của sổ: đọc thẳng bảng, vì Sổ vết thật không còn thuộc tính `tin_bao`."""
+    from kiem_thu.p01.vet.conftest import doc_tin_bao as doc
+
+    return doc(so_vet)
+
+
 def so_dong_vet(so, loai: str | None = None) -> int:
     """Đếm dòng vết của kho hệ thống bằng một câu hỏi, để bài quét nhiều cửa không phải đọc lại cả sổ."""
     nd = so.kho.nd

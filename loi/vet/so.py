@@ -1,14 +1,27 @@
 """Sổ vết thật của M8 (lát 1.8): cài giao diện `SoVet` trên một kho SQLite đã mở bằng `loi.kho.mo`.
 
 Một tệp kho là một chuỗi vân tay riêng (sổ của bộ não, hay kho hệ thống cho dòng không thuộc bộ não nào). Sổ chỉ ghi
-thêm: dòng sau mang vân tay dòng trước, và một mốc cuối (`vet_moc`: số dòng, dòng cuối, vân tay cuối) đổi trong cùng
-giao dịch với dòng mới. Sửa một ô, rút một dòng ở giữa, bỏ dòng đầu, chèn dòng tay, cắt đuôi, thay sổ rỗng, mất mốc
-đều bị `kiem_so` bắt; `kiem_chuoi` chỉ ra dòng hỏng đầu tiên, và báo lỗi `SoVetHong` khi sổ hỏng mà không có dòng nào
-để chỉ (không bao giờ trả trống như sổ lành). Đưa hàm `ky` thì mốc cuối mang chữ ký, sửa cả dòng cuối lẫn mốc vẫn bị
-bắt; khoá ký lấy ở đâu là việc của bên gọi.
+thêm: dòng sau mang vân tay dòng trước, và một mốc cuối (`vet_moc`: số dòng, dòng cuối, vân tay cuối, số dòng đã bỏ
+chữ) đổi trong cùng giao dịch với dòng mới. Sửa một ô, rút một dòng ở giữa, bỏ dòng đầu, chèn dòng tay, cắt đuôi,
+thay sổ rỗng, bỏ chữ không qua Sổ vết đều bị `kiem_so` bắt; `kiem_chuoi` chỉ ra dòng hỏng đầu tiên, và báo lỗi
+`SoVetHong` khi sổ hỏng mà không có dòng nào để chỉ (không bao giờ trả trống như sổ lành).
 
-- `ghi`: kiểm đủ ô bắt buộc theo hợp đồng, che chữ bằng `loi.vet.che.che`, rồi mới ghi. Sổ đang hỏng hay kho đang
-  bận quá giờ chờ thì không ghi được, và `ghi_roi_chay` không chạy lệnh ra ngoài.
+Luật mốc (bản sửa thiết kế số 5, phiên nối 1.8d):
+- Dòng mốc có từ lúc tạo kho: bước đổi khuôn 0003 ghi mốc số 0 (số dòng 0, thứ tự cuối 0, vân tay cuối rỗng, không
+  ký). Kho đã qua bước đó (số khuôn từ `KHUON_CO_MOC_DAU`) mà mất dòng mốc là sổ hỏng, kể cả khi không còn dòng vết
+  nào: `kiem_so` không lành, `ghi` từ chối. Kho còn ở khuôn thấp hơn thì chưa có mốc lúc tạo, sổ rỗng không mốc vẫn
+  được coi là sổ mới.
+- Mốc số 0 chỉ khớp sổ không có dòng nào, và ngược lại; mốc số 0 không ký, sổ có hàm ký vẫn nhận nó.
+- Đưa hàm `ky` thì từ lần ghi đầu mốc luôn ký; chữ ký phủ số dòng, dòng cuối, vân tay cuối và số dòng đã bỏ chữ.
+  Sổ mà dòng mốc đã mang chữ ký thì không mở được khi không đưa hàm ký, và kết nối không ký đã mở từ trước không ghi
+  tiếp được. Khoá ký lấy ở đâu là việc của bên gọi.
+- `xoa_chu`, `rut_gon` tăng số dòng đã bỏ chữ của mốc trong cùng giao dịch; `kiem_so` so nó với số dòng đang mang dấu
+  đã xoá, lệch là sổ hỏng.
+- Còn hở, đã nhận, chờ mốc neo ngoài tệp sổ (phiên nối 1.8f): đặt lại một dòng mốc cũ đã ký; xoá trắng sổ rồi đặt
+  mốc về số 0. Mốc chưa ký thì người sửa được tệp sổ tính lại được cả chuỗi lẫn mốc.
+
+- `ghi`: kiểm đủ ô bắt buộc theo hợp đồng, che chữ và ô `ban_model` bằng `loi.vet.che.che`, rồi mới ghi. Sổ đang
+  hỏng hay kho đang bận quá giờ chờ thì không ghi được, và `ghi_roi_chay` không chạy lệnh ra ngoài.
 - `vi_sao`: các dòng của một việc theo thứ tự ghi. Chỉ người có cấp chu đọc được (câu 239; người giao, người nhận
   và Quản lý chờ Sổ việc của lát 3.1). Mỗi lần trả vết thì ghi trước một dòng vết loại xem mang đúng người gọi, giờ
   lấy từ hàm `gio` đưa lúc dựng; dòng xem để trống ô `viec`, mã việc nằm trong câu tả. Không ghi được thì không trả.
@@ -18,14 +31,17 @@ bắt; khoá ký lấy ở đâu là việc của bên gọi.
 - `xoa_chu`: xoá chữ theo yêu cầu, chỉ cấp chu (câu 243). Sổ vết tự dựng dòng vết loại xoa mang đúng người gọi,
   ghi nó trước rồi mới làm trống chữ. Dòng giữ 5 năm chưa hết hạn thì từ chối, trừ lối `khach_xin_xoa` (câu 245):
   lời gọi mang mã khách, và chỉ nhận dòng của đúng khách đó hay dòng thuộc danh sách mã việc đưa kèm. Vân tay của
-  dòng tính trên vân tay của nội dung nên chuỗi vẫn kiểm được.
+  dòng tính trên vân tay của nội dung nên chuỗi vẫn kiểm được. Bỏ chữ xong thì gọi `don_wal` của `loi.kho.mo` để
+  chữ cũ không nằm lại trong tệp WAL; chưa dồn được (còn kết nối khác đang đọc) thì `cho_don_wal` là đúng và lần
+  ghi, lần bỏ chữ sau dồn lại.
 - `rut_gon`: chỉ cấp chu; dòng thường quá 12 tháng thì bỏ chữ, còn ai, làm gì, lúc nào và các ô máy đọc (câu 241);
   dòng của tiền, quyền, thẻ, đăng nhập, đổi cài đặt giữ đủ 5 năm (câu 242). Hai hạn không nhận số dưới 366 ngày và
   1.827 ngày (câu 243). Rút được ít nhất một dòng thì ghi một dòng vết loại xoa trong cùng giao dịch. Hẹn giờ chạy
   là việc của Phần 13. Không dòng nào bị bỏ khỏi sổ.
 
 Giờ (`luc`, mili giây) và mã do bên gọi đưa: tệp này không đọc giờ máy, không tự sinh mã. Ba bảng `vet`, `vet_moc`,
-`tin_bao` do tệp này tự bảo đảm lúc mở, vì khuôn đầu của kho chưa có chúng.
+`tin_bao` do bước đổi khuôn của kho tạo (`loi\\kho\\doi\\`); tệp này không tạo bảng nào, kho thiếu bảng thì Sổ vết
+không dựng được. Sổ vết không có đường đọc cả sổ không xét người: đọc vết chỉ qua `vi_sao`.
 """
 
 import dataclasses
@@ -39,8 +55,8 @@ from loi.hop_dong.chung import NGAY, Ai, Tien, TuChoi, kiem, ma_dung, nhan, van_
 from loi.hop_dong.m1_nguoi import NguCanhNguoi
 from loi.hop_dong.m2_quyen import QuyetDinh, YDinh
 from loi.hop_dong.m8_vet import DongVetMoi, TinBao, Vet, van_tay_vet
-from loi.kho.loi import LoiKho
-from loi.kho.mo import Kho
+from loi.kho.loi import ChuaDonDuoc, LoiKho
+from loi.kho.mo import Kho, don_wal
 from loi.vet.che import che
 
 HAN_THUONG = 366 * NGAY  # 12 tháng, tính dư để không bao giờ rút sớm hơn 12 tháng lịch (câu 146)
@@ -56,24 +72,11 @@ VAN_TAY_TAM = "0" * 64  # chỗ giữ tạm trước khi tính vân tay thật c
 _LONG = {"nguoi": Ai, "quyet_dinh": QuyetDinh, "y_dinh": YDinh, "tien": Tien}  # ô lồng, cất dạng JSON
 _COT_VET = tuple(f.name for f in dataclasses.fields(Vet))
 _COT_TIN = tuple(f.name for f in dataclasses.fields(TinBao))
-_KHUON = (
-    """CREATE TABLE IF NOT EXISTS vet (
-    thu_tu INTEGER PRIMARY KEY AUTOINCREMENT, ma TEXT NOT NULL UNIQUE, luc_tao INTEGER NOT NULL,
-    ban INTEGER NOT NULL, viec TEXT, buoc INTEGER, nguoi TEXT NOT NULL, cua TEXT NOT NULL, loai TEXT NOT NULL,
-    ban_model TEXT, ban_hien_chuong INTEGER NOT NULL, ban_cong_cu INTEGER NOT NULL, ngu_canh TEXT, quyet_dinh TEXT,
-    y_dinh TEXT, the TEXT, phieu_kiem TEXT, tien TEXT, noi_dung_da_che TEXT NOT NULL, da_xoa INTEGER NOT NULL,
-    van_tay_noi_dung TEXT NOT NULL, van_tay_truoc TEXT, van_tay TEXT NOT NULL, luc_rut_gon INTEGER) STRICT""",
-    "CREATE INDEX IF NOT EXISTS vet_theo_viec ON vet (viec, thu_tu)",
-    """CREATE TABLE IF NOT EXISTS vet_moc (
-    so INTEGER PRIMARY KEY CHECK (so = 1), so_dong INTEGER NOT NULL, thu_tu_cuoi INTEGER NOT NULL,
-    van_tay_cuoi TEXT NOT NULL, chu_ky TEXT) STRICT""",
-    """CREATE TABLE IF NOT EXISTS tin_bao (
-    thu_tu INTEGER PRIMARY KEY AUTOINCREMENT, ma TEXT NOT NULL UNIQUE, luc_tao INTEGER NOT NULL,
-    ban INTEGER NOT NULL, muc TEXT NOT NULL, nguoi TEXT NOT NULL, noi_dung TEXT NOT NULL, goc_loi TEXT,
-    kenh TEXT NOT NULL, trang_thai TEXT NOT NULL, luc_doc INTEGER) STRICT""",
-)
 _DOC_VET = f"SELECT thu_tu, {', '.join(_COT_VET)} FROM vet"
 _DOC_TIN = f"SELECT {', '.join(_COT_TIN)} FROM tin_bao"
+_DOC_MOC = "SELECT so_dong, thu_tu_cuoi, van_tay_cuoi, chu_ky, so_da_xoa FROM vet_moc WHERE so = 1"
+KHUON_CO_MOC_DAU = 3  # số khuôn của kho từ khi bước đổi khuôn 0003 ghi sẵn dòng mốc số 0: từ đó mất mốc là sổ hỏng
+MOC_SO_0 = (0, "")  # thứ tự cuối và vân tay cuối của mốc số 0, mốc của sổ chưa có dòng nào
 
 
 class LoiVet(LoiKho):
@@ -160,13 +163,17 @@ class SoVetThat:
         if type(kho) is not Kho or not callable(sinh_ma) or not (ky is None or callable(ky)) or not (
                 gio is None or callable(gio)):
             raise TuChoi("Sổ vết: cần một kho đã mở, hàm sinh mã, và hàm ký, hàm giờ nếu có")
-        self.kho, self._ma, self._ky, self._gio = kho, sinh_ma, ky, gio
+        self.kho, self._ma, self._ky, self._gio, self._cho_don = kho, sinh_ma, ky, gio, False
         try:
             kho.nd.execute("PRAGMA secure_delete=ON")  # chữ đã bỏ thì ghi đè bằng số không, không nằm lại trong tệp
-            for lenh in _KHUON:
-                kho.nd.execute(lenh)
+            self._khuon = kho.nd.execute("PRAGMA user_version").fetchone()[0]
+            for cau in (_DOC_VET, _DOC_TIN):
+                kho.nd.execute(cau + " LIMIT 0").fetchall()
+            moc = kho.nd.execute(_DOC_MOC).fetchone()
         except sqlite3.Error as e:
-            raise LoiVet(f"Sổ vết: không bảo đảm được bảng của sổ ({e})") from e
+            raise LoiVet(f"Sổ vết: kho này thiếu bảng của Sổ vết; bảng do bước đổi khuôn của kho tạo ({e})") from e
+        if ky is None and moc is not None and moc[3] is not None:
+            raise TuChoi("Sổ vết: sổ này đã mang chữ ký ở mốc cuối, không mở khi không đưa hàm ký")
 
     # ---------- đồ dùng bên trong ----------
 
@@ -184,41 +191,67 @@ class SoVetThat:
                 pass
             raise
 
-    def _chu_ky(self, so_dong: int, thu_tu: int, van_tay: str) -> str | None:
-        return None if self._ky is None else str(self._ky(f"vet_moc:{so_dong}:{thu_tu}:{van_tay}"))
+    def _chu_ky(self, so_dong: int, thu_tu: int, van_tay: str, so_da_xoa: int) -> str | None:
+        return None if self._ky is None else str(self._ky(f"vet_moc:{so_dong}:{thu_tu}:{van_tay}:{so_da_xoa}"))
 
-    def _moc_khop(self, moc, so_dong, thu_tu, van_tay) -> str:
-        """Lời nói rõ mốc cuối lệch ở đâu; rỗng là khớp. `so_dong` trống thì không so số dòng."""
+    def _moc_khop(self, moc, so_dong, thu_tu, van_tay, so_da_xoa=None) -> str:
+        """Lời nói rõ mốc cuối lệch ở đâu; rỗng là khớp. `moc` là một hàng của `_DOC_MOC`; `thu_tu`, `van_tay` là
+        của dòng cuối đang có trong sổ (trống khi sổ không có dòng nào). `so_dong`, `so_da_xoa` trống thì không so
+        số dòng, số dòng đã bỏ chữ (lúc ghi không đếm lại cả sổ; `kiem_so` thì đếm)."""
         if moc is None:
-            return "" if thu_tu is None else "mất mốc cuối mà sổ đã có dòng"
-        if self._ky is not None:
-            can = self._chu_ky(moc[0], moc[1], moc[2])
-            if moc[3] is None or not hmac.compare_digest(str(moc[3]), can):
-                return "mốc cuối: chữ ký không khớp"
-        if (moc[1], moc[2]) != (thu_tu, van_tay) or (so_dong is not None and moc[0] != so_dong):
+            if thu_tu is None and self._khuon < KHUON_CO_MOC_DAU:
+                return ""  # kho chưa qua bước đổi khuôn ghi mốc số 0: sổ rỗng chưa có mốc là sổ mới
+            return "mất mốc cuối: dòng mốc có từ lúc tạo kho, không còn là sổ đã bị can thiệp"
+        so_m, thu_tu_m, van_tay_m, chu_ky_m, da_xoa_m = moc
+        if self._ky is None:
+            if chu_ky_m is not None:
+                return "mốc cuối đã mang chữ ký mà sổ này mở không có hàm ký"
+        elif chu_ky_m is None:
+            if so_m != 0:  # chỉ mốc số 0 của bước đổi khuôn mới được không ký
+                return "mốc cuối: chữ ký không khớp (mốc đã có dòng mà không ký)"
+        elif not hmac.compare_digest(str(chu_ky_m), self._chu_ky(so_m, thu_tu_m, van_tay_m, da_xoa_m)):
+            return "mốc cuối: chữ ký không khớp"
+        can = MOC_SO_0 if thu_tu is None else (thu_tu, van_tay)
+        if (thu_tu_m, van_tay_m) != can or (so_m == 0) != (thu_tu is None) or (
+                so_dong is not None and so_m != so_dong):
             return "mốc cuối không khớp dòng cuối của sổ: sổ bị cắt đuôi, bị thay, hay có dòng thêm tay"
+        if type(da_xoa_m) is not int or not 0 <= da_xoa_m <= so_m or (
+                so_da_xoa is not None and da_xoa_m != so_da_xoa):
+            return "mốc cuối: số dòng đã bỏ chữ không khớp số dòng đang mang dấu đã xoá, có dòng bị bỏ chữ lén"
         return ""
+
+    def _dat_moc(self, nd, so_dong: int, thu_tu: int, van_tay: str, so_da_xoa: int) -> None:
+        """Dời mốc cuối trong giao dịch đang mở; có hàm ký thì mốc luôn ký, chữ ký phủ cả bốn số."""
+        nd.execute("INSERT INTO vet_moc (so, so_dong, thu_tu_cuoi, van_tay_cuoi, so_da_xoa, chu_ky) "
+                   "VALUES (1, ?, ?, ?, ?, ?) ON CONFLICT (so) DO UPDATE SET so_dong = excluded.so_dong, "
+                   "thu_tu_cuoi = excluded.thu_tu_cuoi, van_tay_cuoi = excluded.van_tay_cuoi, "
+                   "so_da_xoa = excluded.so_da_xoa, chu_ky = excluded.chu_ky",
+                   (so_dong, thu_tu, van_tay, so_da_xoa, self._chu_ky(so_dong, thu_tu, van_tay, so_da_xoa)))
+
+    def _them_da_xoa(self, nd, them: int) -> None:
+        """Sau khi bỏ chữ của `them` dòng trong giao dịch đang mở: tăng số dòng đã bỏ chữ của mốc, ký lại."""
+        if them:
+            so_dong, thu_tu, van_tay, _, da_xoa = nd.execute(_DOC_MOC).fetchone()
+            self._dat_moc(nd, so_dong, thu_tu, van_tay, da_xoa + them)
 
     def _ghi_trong(self, nd, dong: DongVetMoi, luc: int) -> Vet:
         """Ghi một dòng trong giao dịch đang mở: nối vào dòng cuối, rồi dời mốc cuối."""
         cuoi = nd.execute("SELECT thu_tu, van_tay FROM vet ORDER BY thu_tu DESC LIMIT 1").fetchone() or (None, None)
-        moc = nd.execute("SELECT so_dong, thu_tu_cuoi, van_tay_cuoi, chu_ky FROM vet_moc WHERE so = 1").fetchone()
+        moc = nd.execute(_DOC_MOC).fetchone()
         lech = self._moc_khop(moc, None, *cuoi)
         if lech:
             raise SoVetHong(f"sổ vết không còn lành, không ghi tiếp: {lech}")
         chu = che(dong.noi_dung_da_che)
         truong = {f.name: getattr(dong, f.name) for f in dataclasses.fields(dong)}
+        if dong.ban_model is not None:  # ô chữ tự do duy nhất ngoài `noi_dung_da_che`: cũng che trước khi ghi
+            truong["ban_model"] = che(dong.ban_model)
         vet = Vet(**{**truong, "noi_dung_da_che": chu}, ma=self._ma("vet"), luc_tao=luc, ban=Vet.BAN, da_xoa=False,
                   van_tay_noi_dung=van_tay_cua(chu), van_tay_truoc=cuoi[1], van_tay=VAN_TAY_TAM)
         vet = kiem(dataclasses.replace(vet, van_tay=van_tay_vet(vet)))
         gia_tri = [_json(getattr(vet, c)) if c in _LONG else getattr(vet, c) for c in _COT_VET]
         thu_tu = nd.execute(f"INSERT INTO vet ({', '.join(_COT_VET)}) VALUES ({', '.join('?' * len(_COT_VET))})",
                             gia_tri).lastrowid
-        so_dong = (moc[0] if moc else 0) + 1
-        nd.execute("INSERT INTO vet_moc (so, so_dong, thu_tu_cuoi, van_tay_cuoi, chu_ky) VALUES (1, ?, ?, ?, ?) "
-                   "ON CONFLICT (so) DO UPDATE SET so_dong = excluded.so_dong, thu_tu_cuoi = excluded.thu_tu_cuoi, "
-                   "van_tay_cuoi = excluded.van_tay_cuoi, chu_ky = excluded.chu_ky",
-                   (so_dong, thu_tu, vet.van_tay, self._chu_ky(so_dong, thu_tu, vet.van_tay)))
+        self._dat_moc(nd, (moc[0] if moc else 0) + 1, thu_tu, vet.van_tay, moc[4] if moc else 0)
         return vet
 
     def _chu(self, nguoi, lam_gi: str) -> NguCanhNguoi:
@@ -245,12 +278,19 @@ class SoVetThat:
         return dataclasses.replace(vet, noi_dung_da_che="", da_xoa=True)
 
     def _don_byte(self) -> None:
-        """Sau khi bỏ chữ: dồn tệp WAL về tệp chính và cho lần ghi sau viết đè từ đầu tệp WAL. Phần đuôi tệp WAL
-        có thể còn chữ cũ tới khi bị viết đè hay tới khi kho đóng (xem bàn giao 1.8). Không dồn được thì lần sau."""
+        """Sau khi bỏ chữ: gọi hàm dồn tệp WAL của kho, tệp WAL về rỗng nên chữ cũ không nằm lại ở đó. Chưa dồn được
+        (còn kết nối khác đang đọc hay ghi dở) thì nhớ là còn nợ: `cho_don_wal` là đúng, lần ghi hay lần bỏ chữ
+        sau dồn lại."""
         try:
-            self.kho.nd.execute("PRAGMA wal_checkpoint(RESTART)").fetchall()
-        except sqlite3.Error:
-            pass
+            don_wal(self.kho)
+            self._cho_don = False
+        except ChuaDonDuoc:
+            self._cho_don = True
+
+    @property
+    def cho_don_wal(self) -> bool:
+        """Đúng khi lần bỏ chữ gần nhất chưa dồn được tệp WAL: chữ vừa bỏ có thể còn nằm trong tệp WAL."""
+        return self._cho_don
 
     # ---------- giao diện `SoVet` ----------
 
@@ -262,9 +302,12 @@ class SoVetThat:
         dong = kiem(dong)
         try:
             with self._giao_dich() as nd:
-                return self._ghi_trong(nd, dong, luc)
+                vet = self._ghi_trong(nd, dong, luc)
         except sqlite3.Error as e:
             raise KhongGhiDuocVet(f"không ghi được dòng vết ({e})") from e
+        if self._cho_don:
+            self._don_byte()
+        return vet
 
     def vi_sao(self, nguoi, viec):
         nguoi = self._chu(nguoi, "vi_sao")
@@ -321,31 +364,20 @@ class SoVetThat:
         """Đọc cả sổ từ dòng đầu: từng dòng đúng hợp đồng, vân tay khớp, nối đúng dòng trước; rồi so mốc cuối."""
         try:
             with self._giao_dich("DEFERRED") as nd:
-                truoc, dem, thu_tu = None, 0, None
+                truoc, dem, thu_tu, da_xoa = None, 0, None, 0
                 for hang in nd.execute(_DOC_VET + " ORDER BY thu_tu"):
                     dem += 1
+                    da_xoa += hang[1 + _COT_VET.index("da_xoa")] == 1
                     vet, loi = _dung(hang[1:])
                     if not loi and vet.van_tay_truoc != truoc:
                         loi = ["van_tay_truoc: không khớp dòng đứng trước, có dòng bị rút, bị chèn hay bị đổi chỗ"]
                     if loi:
                         return KetQuaKiem(lanh=False, so_dong=dem, dong=vet, thu_tu=dem, ly_do=loi[0])
                     truoc, thu_tu = vet.van_tay, hang[0]
-                moc = nd.execute("SELECT so_dong, thu_tu_cuoi, van_tay_cuoi, chu_ky FROM vet_moc WHERE so = 1"
-                                 ).fetchone()
-                lech = self._moc_khop(moc, dem, thu_tu, truoc)
+                lech = self._moc_khop(nd.execute(_DOC_MOC).fetchone(), dem, thu_tu, truoc, da_xoa)
                 return KetQuaKiem(lanh=not lech, so_dong=dem, ly_do=lech)
         except sqlite3.Error as e:
             return KetQuaKiem(lanh=False, so_dong=0, ly_do=f"không đọc được sổ hay mốc cuối ({e})")
-
-    @property
-    def dong(self) -> tuple:
-        """Mọi dòng đang nằm trong sổ, theo thứ tự ghi, đúng như đang cất (chưa che lại, chưa kiểm chuỗi)."""
-        return tuple(_dung(h[1:])[0] for h in self.kho.nd.execute(_DOC_VET + " ORDER BY thu_tu").fetchall())
-
-    @property
-    def tin_bao(self) -> dict:
-        cac = self.kho.nd.execute(_DOC_TIN + " ORDER BY thu_tu").fetchall()
-        return {h[0]: nhan(TinBao, dict(zip(_COT_TIN, h))) for h in cac}
 
     def xoa_chu(self, nguoi, ma_vet, luc, ly_do, *, khach=None, viec=()):
         """Xoá chữ của một dòng (`ma_vet` là một mã, trả dòng đó) hay nhiều dòng (một bộ mã, trả một bộ dòng) theo
@@ -400,6 +432,7 @@ class SoVetThat:
                                 luc)
                 nd.executemany("UPDATE vet SET noi_dung_da_che = '', da_xoa = 1 WHERE ma = ? AND da_xoa = 0",
                                [(m,) for m in cac_ma])
+                self._them_da_xoa(nd, bo)
                 sau = [nd.execute(_DOC_VET + " WHERE ma = ?", (m,)).fetchone() for m in cac_ma]
         except sqlite3.Error as e:
             raise KhongGhiDuocVet(f"không xoá được chữ của dòng vết ({e})") from e
@@ -436,6 +469,7 @@ class SoVetThat:
                         f"{han_thuong // NGAY} ngày, hạn giữ lâu {han_giu_lau // NGAY} ngày)")), luc)
                     nd.executemany("UPDATE vet SET noi_dung_da_che = '', da_xoa = 1, luc_rut_gon = ? "
                                    "WHERE thu_tu = ? AND da_xoa = 0", [(luc, t) for t in lam])
+                    self._them_da_xoa(nd, len(lam))
         except sqlite3.Error as e:
             raise LoiVet(f"không rút gọn được sổ vết ({e})") from e
         if lam and not chay_thu:

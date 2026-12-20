@@ -273,3 +273,26 @@ def test_khoa_gia_trong_chat_khong_toi_model_gia_khong_vao_cau_tra_loi_khong_vao
     assert all(m not in repr(tg.so_vet.vi_sao(tg.anh, tg.viec_cuoi)) for m in manh)
     tg.so_vet.kho.dong()
     assert all(m.encode() not in byte_cua_kho(tg.goc_du_lieu) for m in manh)
+
+
+@bai("T1.7", **NHAN)
+def test_l7_o_ban_model_cung_duoc_che_truoc_khi_ghi(so_vet, anh, noi):
+    """Điểm L7, phần của Sổ vết: `ghi` chỉ che ô `noi_dung_da_che`; ghi một dòng `goi_model` có `ban_model` là một
+    khoá thì khoá nằm nguyên trong sổ. `ban_model` là ô chữ tự do duy nhất ngoài `noi_dung_da_che`."""
+    from loi.hop_dong.m8_vet import van_tay_vet
+
+    viec = ma("viec", 6)
+    for i, (ten, (khoa, manh)) in enumerate(sorted(KHOA_GIA.items())[:4]):
+        vet = so_vet.ghi(dong_moi("goi_model", ban_model=khoa, ngu_canh=ma("ngu_canh", i + 1), viec=viec, buoc=i + 1),
+                         T0 + i)  # đúng ca người kiểm đã chạy: khoá nằm ở ô số bản model
+        assert manh not in vet.ban_model and vet.ban_model and vet.van_tay == van_tay_vet(vet), ten
+    ten_that = ("gia-1", "claude-fable-5-2", "gpt-5.2-2026-01-01", "gemini-3-pro", "llama3.3:70b")
+    for i, ten in enumerate(ten_that):  # tên model thật thì không bị đụng
+        assert so_vet.ghi(dong_moi("goi_model", ban_model=ten, ngu_canh=ma("ngu_canh", 9)), T0 + 9 + i).ban_model == ten
+    doc = so_vet.vi_sao(anh, viec)
+    assert len(doc) == 4 and so_vet.kiem_chuoi() is None
+    assert all(manh not in repr(doc) + repr(so_vet.dong) for _, manh in KHOA_GIA.values())
+    so_vet.kho.dong()
+    tho = byte_cua_kho(noi.goc)
+    assert b"claude-fable-5-2" in tho, "bài đang đọc đúng tệp sổ"
+    assert all(manh.encode() not in tho for _, manh in KHOA_GIA.values())

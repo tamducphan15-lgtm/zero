@@ -11,7 +11,8 @@ import pytest
 
 from bo_bai_hop_dong import BO_BAI, GIAO_DIEN
 from dung.phu import bai
-from kiem_thu.p01.vet.conftest import GIO_XEM, T0, dong_moi, ma, nguoi_bia, sua_len
+from kiem_thu.p01.vet.conftest import (GIO_XEM, T0, TEP_0003, doc_moc, dong_moi, lam_rong, lop_so_bai, ma, nguoi_bia,
+                                       sua_len)
 from loi.hop_dong.chung import Ai, Tien, TuChoi, kiem
 from loi.hop_dong.m2_quyen import QuyetDinh, YDinh
 from loi.hop_dong.m8_vet import Vet, van_tay_vet
@@ -204,7 +205,6 @@ def test_vi_sao_chi_cap_chu_doc_duoc_va_moi_lan_tra_vet_deu_ghi_dong_vet_xem(so_
     """Đường vượt rào NÊN SỬA 8 của báo cáo an toàn: `vi_sao` là đường xem không vết, người Chỉ hỏi của bộ não đọc
     được vết việc của người khác."""
     from loi.kho import mo
-    from loi.vet.so import SoVetThat
 
     cua_nhi = [so_vet.ghi(dong_moi("goi_model", nguoi=Ai(loai="nguoi", ma=ma("nguoi", 4)), viec=VIEC, buoc=i + 1,
                                    ban_model="gia-1", ngu_canh=ma("ngu_canh", i + 1),
@@ -248,7 +248,7 @@ def test_vi_sao_chi_cap_chu_doc_duoc_va_moi_lan_tra_vet_deu_ghi_dong_vet_xem(so_
     # kho hệ thống: cũng chỉ cấp chu, cũng có dòng xem
     kho = mo.mo_he_thong(noi, anh, tao=True)
     try:
-        he_thong = SoVetThat(kho, lambda bang: ma(bang, 900 + len(he_thong.dong)), gio=lambda: GIO_XEM)
+        he_thong = lop_so_bai()(kho, lambda bang: ma(bang, 900 + len(he_thong.dong)), gio=lambda: GIO_XEM)
         he_thong.ghi(dong_moi("dang_nhap", viec=VIEC), T0)
         for nguoi in la:
             with pytest.raises(TuChoi):
@@ -374,3 +374,175 @@ def test_mat_dong_dau_thi_chi_ra_dong_dang_dung_dau(so_vet):
     nd.execute("CREATE TABLE vet AS SELECT * FROM vet_that WHERE ma != ?", (cac[0].ma,))
     hong = so_vet.kiem_chuoi()
     assert hong is not None and hong.ma == cac[1].ma, "dòng đầu sổ mà lại mang vân tay của một dòng trước"
+
+
+# ---------- phiên nối 1.8d: bảng do bước đổi khuôn tạo, luật mốc, sổ đã ký, đường xem không vết ----------
+
+NHAN_6_MOC = dict(lat="1.8", ma=["33.57", "33.58"], cau=[18, 48], nguyen_ly=["C10.1"])  # điểm L6 của báo cáo an toàn
+MOC_SO_0 = (0, 0, "", None, 0)  # dòng mốc của sổ chưa có dòng nào, do bước đổi khuôn 0003 ghi
+
+
+def _ky(chu: str) -> str:  # khoá ký bịa của bài
+    return hmac.new(b"khoa-ky-bia-cua-bai", chu.encode(), hashlib.sha256).hexdigest()
+
+
+@bai("T1.6", **NHAN_6)
+def test_loi_vet_khong_con_lenh_tao_bang_bang_do_buoc_doi_khuon_tao(noi, anh):
+    import re
+    from pathlib import Path
+
+    from loi.kho import mo
+    from loi.vet import so
+    from loi.vet.so import LoiVet, SoVetThat
+
+    cac_tep = sorted(Path(so.__file__).parent.glob("*.py"))
+    assert len(cac_tep) >= 3
+    for tep in cac_tep:
+        nguon = tep.read_text(encoding="utf-8")
+        assert not re.search(r"(?i)\bCREATE\s+(TABLE|INDEX|TRIGGER|VIEW)\b", nguon), tep.name
+        assert "_KHUON" not in nguon, tep.name
+    assert not hasattr(so, "_KHUON")
+    # kho không có bảng của Sổ vết (ngăn riêng): Sổ vết không dựng được, và không tự tạo bảng nào ở đó
+    kho = mo.mo_rieng(noi, anh, anh.nguoi, tao=True)
+    try:
+        truoc = kho.nd.execute("SELECT name FROM sqlite_master ORDER BY name").fetchall()
+        with pytest.raises(LoiVet):
+            SoVetThat(kho, lambda bang: ma(bang, 1))
+        assert kho.nd.execute("SELECT name FROM sqlite_master ORDER BY name").fetchall() == truoc
+    finally:
+        kho.dong()
+
+
+@bai("T1.6", **NHAN_6_XEM)
+def test_so_vet_that_khong_con_duong_doc_ca_so_khong_xet_nguoi(so_vet, anh):
+    """Đường vượt rào NÊN SỬA 8 (phần còn lại sau 1.8c): `dong`, `tin_bao` trả cả sổ cho bất kỳ ai cầm Sổ vết, không
+    xét người, không để lại dòng vết xem."""
+    from loi.vet.so import SoVetThat
+
+    so_vet.ghi(dong_moi("goi_model", viec=VIEC, buoc=1, ban_model="gia-1", ngu_canh=ma("ngu_canh", 1),
+                        noi_dung_da_che="Nhi hỏi lương tháng 1"), T0)
+    so_vet.bao("thuong", ma("nguoi", 1), "Tin báo riêng của anh", T0)
+    that = SoVetThat(so_vet.kho, lambda bang: ma(bang, 500), gio=lambda: GIO_XEM)  # bản thật, không qua lớp bọc
+    for ten in ("dong", "tin_bao"):  # đúng lời gọi người kiểm đã chạy
+        assert not hasattr(SoVetThat, ten), ten
+        with pytest.raises(AttributeError):
+            getattr(that, ten)
+    cong_khai = sorted(t for t in vars(SoVetThat) if not t.startswith("_"))
+    assert cong_khai == ["bao", "cho_don_wal", "ghi", "kiem_chuoi", "kiem_so", "rut_gon", "vi_sao", "xoa_chu"]
+    # đường đọc vết còn lại là `vi_sao`: đòi người cấp chu và để lại dòng xem
+    with pytest.raises(TuChoi):
+        that.vi_sao(nguoi_bia("chi_hoi", nguoi=2), VIEC)
+    assert len(that.vi_sao(anh, VIEC)) == 1 and [v.loai for v in so_vet.dong] == ["goi_model", "xem"]
+
+
+@bai("T1.6", **NHAN_6_MOC)
+def test_l6_xoa_het_dong_va_ca_dong_moc_thi_so_khong_lanh_va_ghi_tu_choi(khuon_0003, mo_so):
+    """Điểm L6 ca 1: xoá hết dòng `vet` VÀ dòng `vet_moc` thì sổ báo lành và nhận dòng mới. Luật: dòng mốc có từ lúc
+    tạo kho (bước đổi khuôn 0003), mất dòng mốc là sổ hỏng."""
+    from loi.vet.so import SoVetHong
+
+    so = mo_so()
+    assert doc_moc(so) == MOC_SO_0 and so.kiem_so().lanh and so.kiem_chuoi() is None, "sổ mới: mốc số 0, lành"
+    cac = _ba_dong(so)
+    moc = doc_moc(so)
+    assert moc[:3] == (3, 3, cac[2].van_tay) and so.kiem_chuoi() is None
+    nd = so.kho.nd
+    vet_that = lam_rong(nd, "vet")
+    lam_rong(nd, "vet_moc")
+    dem = "SELECT (SELECT count(*) FROM vet), (SELECT count(*) FROM vet_moc)"
+    assert nd.execute(dem).fetchone() == (0, 0)
+    for s in (so, mo_so()):  # kết nối đang mở lẫn kết nối mở lại sau đó
+        kq = s.kiem_so()
+        assert kq.lanh is False and "mốc" in kq.ly_do
+        with pytest.raises(SoVetHong):
+            s.kiem_chuoi()
+        with pytest.raises(SoVetHong):
+            s.ghi(dong_moi(), T0 + 9)
+    assert nd.execute(dem).fetchone() == (0, 0)
+    # chỉ mất dòng mốc, dòng vết còn đủ: cũng hỏng
+    nd.execute(f"INSERT INTO vet SELECT * FROM {vet_that}")
+    assert so.kiem_so().lanh is False
+    with pytest.raises(SoVetHong):
+        so.ghi(dong_moi(), T0 + 10)
+    # sổ có dòng mà mốc là mốc số 0: hỏng; đặt đúng mốc thì lành lại; sổ rỗng mà mốc còn nói có dòng: hỏng
+    nd.execute("INSERT INTO vet_moc (so, so_dong, thu_tu_cuoi, van_tay_cuoi, so_da_xoa) VALUES (1, 0, 0, '', 0)")
+    assert so.kiem_so().lanh is False
+    nd.execute("UPDATE vet_moc SET so_dong = ?, thu_tu_cuoi = ?, van_tay_cuoi = ?", moc[:3])
+    assert so.kiem_chuoi() is None
+    lam_rong(nd, "vet")
+    assert so.kiem_so().lanh is False
+    with pytest.raises(SoVetHong):
+        so.ghi(dong_moi(), T0 + 11)
+
+
+@bai("T1.6", **NHAN_6_MOC)
+def test_cho_buoc_0003_kho_chua_co_buoc_0003_thi_mat_ca_dong_lan_moc_con_bao_lanh(mo_so):
+    """CHỜ ĐIỀU PHỐI. Bước 0003 chưa đặt được vào `loi\\kho\\doi\\` (bài của lát 1.6 đòi kho mới không có dòng mốc).
+    Kho dừng ở khuôn 2 không có dòng mốc lúc tạo, nên Sổ vết chưa coi mất mốc là hỏng: đường L6 ca 1 CÒN HỞ ở kho
+    khuôn 2. Bài này KHÔNG giữ một rào, nó ghi lại hành vi hôm nay. Tệp 0003 thật vào rồi thì kho nào cũng lên khuôn
+    3 lúc mở, luật mốc tự bật, và bài này đòi sổ không lành."""
+    from loi.kho import mo
+
+    co_0003 = (mo.THU_MUC_DOI / "bo_nao" / TEP_0003).is_file()
+    so = mo_so()
+    assert (doc_moc(so) is None) is (not co_0003)
+    _ba_dong(so)
+    lam_rong(so.kho.nd, "vet")
+    lam_rong(so.kho.nd, "vet_moc")
+    assert so.kiem_so().lanh is (not co_0003), "khuôn 2: hở đã biết, chờ bước 0003 vào kho code"
+
+
+@bai("T1.6", **NHAN_6_MOC)
+def test_l6_so_da_ky_thi_khong_mo_duoc_khong_ky_va_cat_duoi_roi_sua_moc_khong_ky_bi_bat(khuon_0003, mo_so):
+    """Điểm L6 ca 2 và K23: cắt đuôi rồi sửa mốc cho khớp, mốc không ký, thì sổ báo lành; và code gọi thẳng mở sổ
+    không đưa hàm ký thì ghi đè được mốc không ký lên sổ đã ký."""
+    from loi.vet.so import SoVetHong
+
+    mo_truoc = mo_so()  # mở không ký từ khi mốc còn là mốc số 0 (mốc số 0 của bước 0003 không ký)
+    so = mo_so(ky=_ky)
+    assert doc_moc(so) == MOC_SO_0 and so.kiem_so().lanh, "mốc số 0 không ký vẫn là sổ lành với sổ có hàm ký"
+    cac = _ba_dong(so)
+    moc = doc_moc(so)
+    assert moc[3] == _ky(f"vet_moc:3:3:{cac[2].van_tay}:0"), "từ lần ghi đầu có hàm ký thì mốc luôn ký, phủ so_da_xoa"
+    # sổ đã từng ký: không mở được khi không đưa hàm ký
+    for kw in ({}, {"ky": None}):
+        with pytest.raises(TuChoi):
+            mo_so(**kw)
+    # kết nối đã mở không ký từ trước: không ghi đè được mốc không ký lên sổ đã ký, cũng không báo lành
+    with pytest.raises(SoVetHong):
+        mo_truoc.ghi(dong_moi(), T0 + 5)
+    assert mo_truoc.kiem_so().lanh is False and doc_moc(so) == moc and so.kiem_chuoi() is None
+    # cắt đuôi rồi sửa mốc cho khớp, mốc không ký
+    nd = so.kho.nd
+    lam_rong(nd, "vet", "ma != ?", (cac[2].ma,))
+    nd.execute("UPDATE vet_moc SET so_dong = 2, thu_tu_cuoi = 2, van_tay_cuoi = ?, chu_ky = NULL", (cac[1].van_tay,))
+    kq = so.kiem_so()
+    assert kq.lanh is False and "chữ ký" in kq.ly_do
+    with pytest.raises(SoVetHong):
+        so.ghi(dong_moi(), T0 + 6)
+    with pytest.raises(SoVetHong):
+        so.kiem_chuoi()
+    # mốc có số dòng mà lại không ký, sổ rỗng: sổ có hàm ký cũng không nhận (chỉ mốc số 0 mới được không ký)
+    lam_rong(nd, "vet")
+    assert so.kiem_so().lanh is False
+
+
+@bai("T1.6", **NHAN_6_MOC)
+def test_ho_da_nhan_cho_1_8f_dat_lai_moc_cu_da_ky_va_xoa_trang_roi_dat_moc_ve_so_0_van_lot(khuon_0003, mo_so):
+    """HỞ ĐÃ NHẬN, CHỜ 1.8f (bản sửa thiết kế số 5, mục 8; điểm L6 ca 3). Bài này KHÔNG giữ một rào: nó ghi lại đúng
+    hành vi hôm nay để lát sau thấy. Hai ca còn lọt cho tới khi có mốc neo ngoài tệp sổ: (1) cắt đuôi rồi đặt lại
+    một dòng mốc cũ đã ký; (2) xoá trắng sổ rồi đặt dòng mốc về số 0. Phiên 1.8f đóng thì đổi hai dòng `is True`."""
+    so = mo_so(ky=_ky)
+    cac = [so.ghi(dong_moi(noi_dung_da_che=f"Dòng {i}"), T0 + i) for i in range(2)]
+    moc_cu = doc_moc(so)
+    so.ghi(dong_moi(noi_dung_da_che="Dòng bị cắt"), T0 + 2)
+    nd = so.kho.nd
+    # (1) cắt đuôi rồi đặt lại dòng mốc cũ đã ký, chép từ trước
+    lam_rong(nd, "vet", "ma IN (?, ?)", (cac[0].ma, cac[1].ma))
+    nd.execute("UPDATE vet_moc SET so_dong = ?, thu_tu_cuoi = ?, van_tay_cuoi = ?, chu_ky = ?, so_da_xoa = ?", moc_cu)
+    assert so.kiem_so().lanh is True, "hở đã nhận, chờ 1.8f: phát lại mốc cũ đã ký"
+    # (2) xoá trắng rồi đặt mốc về số 0 (mốc số 0 không ký)
+    lam_rong(nd, "vet")
+    nd.execute("UPDATE vet_moc SET so_dong = 0, thu_tu_cuoi = 0, van_tay_cuoi = '', chu_ky = NULL, so_da_xoa = 0")
+    assert so.kiem_so().lanh is True, "hở đã nhận, chờ 1.8f: xoá trắng rồi đặt mốc về số 0"
+    assert so.ghi(dong_moi(), T0 + 3).van_tay_truoc is None, "sổ nhận dòng mới như sổ vừa tạo"
