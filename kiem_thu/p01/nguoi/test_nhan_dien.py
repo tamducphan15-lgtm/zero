@@ -35,10 +35,11 @@ def test_so_nguoi_that_qua_bo_bai_hop_dong_m1(ca, tao_the_gioi_that):
 
 
 @bai("T1.1", **NHAN_1)
-def test_so_nguoi_that_du_ham_dung_tham_so_cua_giao_dien(that):
+def test_so_nguoi_that_du_ham_dung_tham_so_cua_giao_dien(chung):
+    that = chung.that
     giao_dien = GIAO_DIEN["M1"]
     cac_ham = [t for t, h in vars(giao_dien).items() if inspect.isfunction(h) and not t.startswith("_")]
-    assert sorted(cac_ham) == ["chon_model", "chon_nguon", "nhan_dien"]
+    assert sorted(cac_ham) == ["chon_model", "chon_nguon", "da_thay_bao_xem", "nhan_dien"]
     for ten in cac_ham:
         can = list(inspect.signature(getattr(giao_dien, ten)).parameters)[1:]
         assert list(inspect.signature(getattr(that.so, ten)).parameters) == can, ten
@@ -60,10 +61,12 @@ def test_bang_ngay_mau_phat_tren_so_nguoi_that_khop_mong_doi(tao_the_gioi_that):
 
 @pytest.mark.parametrize("cua", CUA)
 @bai("T1.1", **NHAN_1)
-def test_khong_ro_la_ai_thi_cua_nao_cung_tu_choi(cua, that, thu):
+def test_khong_ro_la_ai_thi_cua_nao_cung_tu_choi(cua, chung):
+    from loi.hop_dong import m1_nguoi
     from loi.nguoi.so import KhongBietLaAi
 
-    for s in (that, thu):
+    assert KhongBietLaAi is m1_nguoi.KhongBietLaAi and issubclass(KhongBietLaAi, TuChoi)  # lỗi của hợp đồng M1
+    for s in (chung.that, chung.thu):
         for dau_hieu in (dau("nguoi-la"), tai_may("nguoi-la"), dau("chu-web-gan-dung"), tai_may("")):
             truoc = so_dong_vet(s.so)
             try:
@@ -100,8 +103,8 @@ def test_khong_co_gia_tri_mac_dinh_nao_la_anh(that, thu):
                                              ("ngoai", True, False), ("ngoai", False, False),
                                              ("cong_cu", True, False), ("cong_khai", True, False)])
 @bai("T1.1", **NHAN_1)
-def test_tai_may_chi_dung_khi_vao_cong_tai_may_va_co_chia(cong, chia, mong, that):
-    nc = that.so.nhan_dien("web", dau("chu-web", cong, chia), T0)
+def test_tai_may_chi_dung_khi_vao_cong_tai_may_va_co_chia(cong, chia, mong, chung):
+    nc = chung.that.so.nhan_dien("web", dau("chu-web", cong, chia), T0)
     assert type(nc) is NguCanhNguoi and nc.cap == "chu" and nc.tai_may is mong
     # dấu hiệu không mang địa chỉ nào: không có gì để suy "tại máy" từ 127.0.0.1
     assert {f.name for f in dataclasses.fields(DauHieu)} == {"dinh_danh", "cong", "co_chia_tai_may", "nhom",
@@ -298,7 +301,7 @@ def test_k12_12_bo_nao_mac_dinh_cua_tung_nguoi(thu):
     assert so.nhan_dien("web", tai_may("chu-web"), T0).bo_nao == ba and so.bo_nao_mac_dinh(nguoi) == thu.bo_nao
 
 
-@bai("T1.1", lat="1.9", ma=["12.27", "12.2", "12.28"], cau=[4, 11], nguyen_ly=["P6"])
+@bai("T1.1", lat="1.9", ma=["12.27"], cau=[4, 11], nguyen_ly=["P6"])
 def test_k12_27_luot_chay_theo_bo_nao_cua_hoi_thoai_khong_theo_man_hinh(thu):
     so = thu.so
     hai = so.tao_bo_nao(thu.anh, "Bộ não hai", T0)
@@ -327,9 +330,13 @@ def test_k12_27_luot_chay_theo_bo_nao_cua_hoi_thoai_khong_theo_man_hinh(thu):
 
 @pytest.mark.parametrize("cua", ["web", "telegram", "zalo_bot", "khoa_ai", "claude_code"])
 @bai("T1.27", **NHAN_27)
-def test_vao_lan_dau_cua_nao_cung_thay_dong_co_dinh_roi_moi_dung_duoc(cua, thu):
+def test_vao_lan_dau_cua_nao_cung_thay_dong_co_dinh_roi_moi_dung_duoc(cua, chung):
+    from loi.hop_dong import m1_nguoi
     from loi.nguoi.so import DONG_BAO_XEM, ChuaThayBaoXem
 
+    assert ChuaThayBaoXem is m1_nguoi.ChuaThayBaoXem and DONG_BAO_XEM is m1_nguoi.DONG_BAO_XEM  # không khai hai lần
+    assert issubclass(ChuaThayBaoXem, TuChoi)
+    thu = chung.thu
     so = thu.so
     nguoi = gieo(thu, "moi", "thanh_vien", cua=cua, da_thay=False)
     dau_hieu = tai_may(f"moi-{cua}")

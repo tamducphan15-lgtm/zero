@@ -76,6 +76,12 @@ def test_ngu_canh_nguoi_va_can_chon_bo_nao():
     hai_dau("CanChonBoNao", "bo_nao", bo_nao=(BO_NAO,))  # ít nhất hai bộ não
     hai_dau("CanChonBoNao", "bo_nao", bo_nao=(BO_NAO, BO_NAO))
     assert tham(M1.SoNguoi.nhan_dien) == ["cua", "dau_hieu", "luc"]
+    assert tham(M1.SoNguoi.da_thay_bao_xem) == ["cua", "dau_hieu", "luc"]  # bản sửa 5, K11
+    assert M1.DONG_BAO_XEM == "Chủ hệ thống xem được nội dung trong Zero. Quản lý xem được trong bộ não của mình."
+    for loi in (M1.ChuaThayBaoXem, M1.KhongBietLaAi):  # lỗi chứ không phải kết quả trả về, không nằm trong KIEU
+        assert issubclass(loi, chung.TuChoi) and loi not in M1.KIEU
+    chua_thay = M1.ChuaThayBaoXem(NGUOI)
+    assert (chua_thay.nguoi, chua_thay.dong_bao, str(chua_thay)) == (NGUOI, M1.DONG_BAO_XEM, M1.DONG_BAO_XEM)
     assert tham(M1.SoNguoi.chon_nguon) == ["nguoi", "bo_nao", "luc"]
     assert tham(M1.SoNguoi.chon_model) == ["chat", "loai_viec", "bo_nao", "nguoi", "viec"]
     assert "bac_model" in M1.TANG_MODEL

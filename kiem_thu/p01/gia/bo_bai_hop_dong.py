@@ -81,6 +81,28 @@ def m1_nguoi_o_hai_bo_nao_chua_chon_thi_hoi_lai(tao):
     _tu_choi(tg.so_nguoi.nhan_dien, cua, dataclasses.replace(dau, bo_nao_chon=tg.bo_nao_la), luc)
 
 
+def m1_nguoi_chua_thay_dong_bao_thi_nhan_dien_bao_chua_thay(tao):
+    tg = tao()
+    cua, dau = tg.nguoi_chua_thay_bao()
+    for _ in range(2):  # hỏi mấy lần cũng vậy: chưa thấy thì chưa dùng được
+        with pytest.raises(M1.ChuaThayBaoXem) as loi:
+            tg.so_nguoi.nhan_dien(cua, dau, tg.dong_ho.luc_nay())
+        assert isinstance(loi.value, TuChoi) and loi.value.dong_bao == M1.DONG_BAO_XEM == str(loi.value)
+        assert loi.value.nguoi.startswith("nguoi_")
+    assert M1.DONG_BAO_XEM == "Chủ hệ thống xem được nội dung trong Zero. Quản lý xem được trong bộ não của mình."
+
+
+def m1_da_thay_dong_bao_roi_thi_vao_duoc_goi_lan_hai_khong_doi_gio(tao):
+    tg = tao()
+    cua, dau = tg.nguoi_chua_thay_bao()
+    luc = tg.dong_ho.luc_nay()
+    assert tg.so_nguoi.da_thay_bao_xem(cua, dau, luc) == luc
+    nc = tg.so_nguoi.nhan_dien(cua, dau, luc + 1)
+    assert type(kiem(nc)) is M1.NguCanhNguoi and nc.cap == "thanh_vien" and nc.bo_nao == tg.bo_nao
+    assert tg.so_nguoi.da_thay_bao_xem(cua, dau, luc + 5) == luc  # giờ đã thấy là giờ của lần đầu
+    _tu_choi(tg.so_nguoi.da_thay_bao_xem, *tg.dau["la"], luc)  # người lạ không "đã thấy" thay ai được
+
+
 def m1_chon_nguon_tra_tai_khoan_hoac_noi_ro_khong_co(tao):
     tg = tao()
     co = tg.so_nguoi.chon_nguon(tg.anh.nguoi, tg.bo_nao, tg.dong_ho.luc_nay())

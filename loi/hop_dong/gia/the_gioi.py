@@ -114,6 +114,14 @@ class TheGioi:
                                           luc=self.dong_ho.luc_nay()))
         return dataclasses.replace(ban, van_tay=van_tay_ban_luu(ban))
 
+    def nguoi_chua_thay_bao(self):
+        """Khai thêm một Thành viên CHƯA thấy dòng báo quyền xem, trả (cửa, dấu hiệu) của người đó. Chỉ ca nào cần mới
+        gọi, nên mã của các ca khác và băng một ngày mẫu không lệch."""
+        m = self.ma
+        self.so_nguoi.khai("telegram", "moi-tele", m("nguoi"), {self.bo_nao: "thanh_vien"}, m("cua_vao"),
+                           da_thay=False)
+        return "telegram", DauHieu(dinh_danh="moi-tele", cong="ngoai", co_chia_tai_may=False)
+
     def _gieo(self):
         """Gieo người bịa vào Sổ người giả. Bản thật thay vào thì tự gieo đúng các định danh ở `DAU`."""
         m, n, khai = self.ma, self.nguoi_ma, getattr(self.so_nguoi, "khai", None)

@@ -1,8 +1,12 @@
 """Đồ dùng chung cho bài của lát 1.9: kho thật và kho thử trong `tmp_path`, Sổ người thật trên đó, người bịa theo vai,
 và thế giới giả có Sổ người THẬT cắm vào. Tên người là vai (chu, quan_ly, thanh_vien...), định danh và khoá đều bịa.
 
-Kho thử là thư mục dữ liệu mang đúng tên `ZeroDuLieu-thu` (trang Nền kỹ thuật chỉ định kho thử bằng tên thư mục);
-thư mục tên khác là kho thật. Cả hai đều nằm trong `tmp_path`, không bài nào đụng ổ dữ liệu của máy."""
+Kho thử của bài là một gốc MỚI TẠO mang đúng tên `ZeroDuLieu-thu`: tầng kho ghi dấu thu vào tệp lúc tạo và chỉ hàm
+`la_kho_thu` của `loi\\kho\\mo.py` nói một kho là kho thử (câu 237); gốc tên khác là kho thật. Cả hai đều nằm trong
+`tmp_path`, không bài nào đụng ổ dữ liệu của máy.
+
+Bài chỉ đọc (không đổi người, vai, cửa đã có trong sổ) dùng chung hai kho dựng một lần cho mỗi tệp bài qua đồ dùng
+`chung`; bài nào đổi sổ thì lấy kho riêng bằng `that`, `thu`, `tao_so`."""
 
 import dataclasses
 import itertools
@@ -86,29 +90,77 @@ def them_cua(s, nguoi: str, ten: str, cua: str) -> str:
     return s.so._them_cua(nguoi, cua, f"{ten}-{cua}", T0)
 
 
-@pytest.fixture
-def tao_so(tmp_path):
-    """`tao_so(thu=False)`: một thư mục dữ liệu mới có chủ, một bộ não, Sổ người thật. Chủ vào web bằng `chu-web`."""
+def quan_ly_du_cua(s, ten="ql"):
+    """Một Quản lý đã có trong sổ, có dòng ở cả năm cửa của người."""
+    from loi.hop_dong.cua import CUA_NGUOI
+
+    nguoi = gieo(s, ten, "quan_ly")
+    for cua in CUA_NGUOI:
+        if cua != "telegram":
+            them_cua(s, nguoi, ten, cua)
+    return nguoi
+
+
+def noi_thu_muc(tu: Path, toi: Path) -> None:
+    """Tạo lối nối thư mục `tu` trỏ vào thư mục `toi`. Chỉ dùng trong `tmp_path` (máy không cho tạo symlink)."""
+    if sys.platform == "win32":
+        import _winapi
+
+        _winapi.CreateJunction(str(toi), str(tu))
+    else:
+        tu.symlink_to(toi, target_is_directory=True)
+
+
+def khong_cho_dia(so) -> None:
+    """Chỉ để bài chạy nhanh: kết nối của kho trong `tmp_path` không chờ đĩa xác nhận từng lần ghi. Không bài nào
+    của lát này kiểm việc dữ liệu còn sau khi mất điện; mọi luật của sổ và của kho giữ nguyên."""
+    so.kho.nd.execute("PRAGMA synchronous=OFF")
+
+
+def dung_so(cha: Path, thu: bool, da_mo: list, ky=None, **kw):
+    """Một thư mục dữ liệu mới dưới `cha` có chủ, một bộ não, Sổ người thật. Chủ vào web bằng `chu-web`."""
     from loi.kho.noi import NoiDuLieu
     from loi.nguoi.so import dung_chu_dau_tien, mo_so_nguoi
 
+    goc = cha / (TEN_KHO_THU if thu else "ZeroDuLieu")
+    cha.mkdir(mode=0o700)
+    goc.mkdir(mode=0o700)
+    noi, sinh = NoiDuLieu(goc), SinhMa()
+    co_ky = {} if ky is None else {"ky": ky}
+    chu, bo_nao = dung_chu_dau_tien(noi, "Chủ thử", "Bộ não một", tai_may("lan-dau"), sinh, T0, **co_ky)
+    so = mo_so_nguoi(noi, sinh, KHOA_BAM, **kw, **co_ky)
+    da_mo.append(so.kho)
+    khong_cho_dia(so)
+    s = SimpleNamespace(so=so, noi=noi, goc=goc, sinh=sinh, chu=chu, bo_nao=bo_nao)
+    so._them_phien(chu, "chu-web", "máy nhà", T0)
+    so._da_thay(chu, T0)
+    s.anh = so.nhan_dien("web", tai_may("chu-web"), T0)
+    return s
+
+
+@pytest.fixture
+def tao_so(tmp_path):
+    """`tao_so(thu=False)`: một thư mục dữ liệu mới có chủ, một bộ não, Sổ người thật. Chủ vào web bằng `chu-web`."""
     dem, da_mo = itertools.count(1), []
 
     def tao(thu: bool = False, **kw):
-        goc = tmp_path / f"may_{next(dem)}" / (TEN_KHO_THU if thu else "ZeroDuLieu")
-        goc.parent.mkdir(mode=0o700)
-        goc.mkdir(mode=0o700)
-        noi, sinh = NoiDuLieu(goc), SinhMa()
-        chu, bo_nao = dung_chu_dau_tien(noi, "Chủ thử", "Bộ não một", tai_may("lan-dau"), sinh, T0)
-        so = mo_so_nguoi(noi, sinh, KHOA_BAM, **kw)
-        da_mo.append(so.kho)
-        s = SimpleNamespace(so=so, noi=noi, goc=goc, sinh=sinh, chu=chu, bo_nao=bo_nao)
-        so._them_phien(chu, "chu-web", "máy nhà", T0)
-        so._da_thay(chu, T0)
-        s.anh = so.nhan_dien("web", tai_may("chu-web"), T0)
-        return s
+        return dung_so(tmp_path / f"may_{next(dem)}", thu, da_mo, **kw)
 
     yield tao
+    for kho in da_mo:
+        kho.dong()
+
+
+@pytest.fixture(scope="module")
+def chung(tmp_path_factory):
+    """Hai kho dựng MỘT lần cho cả tệp bài: `chung.that` và `chung.thu`, mỗi kho có sẵn chủ và một Quản lý đủ năm cửa
+    (`.ql`). Chỉ cho bài không đổi người, vai, cửa đã có: bài được thêm người của riêng nó và ghi vết, và phải đếm
+    vết theo số tăng thêm chứ không theo số tuyệt đối."""
+    cha, da_mo = tmp_path_factory.mktemp("chung"), []
+    hai = SimpleNamespace(that=dung_so(cha / "may_that", False, da_mo), thu=dung_so(cha / "may_thu", True, da_mo))
+    for s in (hai.that, hai.thu):
+        s.ql = quan_ly_du_cua(s)
+    yield hai
     for kho in da_mo:
         kho.dong()
 
@@ -138,7 +190,7 @@ class SoNguoiChoTheGioi:
         so._tra_khach = lambda cua, dinh_danh: self._khach.get((cua, dinh_danh))
         so._dat_model(None, None, Model(loai_model="gia", ten="gia-1"), T0)
 
-    def khai(self, cua, dinh_danh, nguoi, vai: dict, phien, la_chu=False):
+    def khai(self, cua, dinh_danh, nguoi, vai: dict, phien, la_chu=False, da_thay=True):
         from loi.nguoi import bang
 
         nd, so = self.so.kho.nd, self.so
@@ -147,7 +199,8 @@ class SoNguoiChoTheGioi:
             return
         if not la_chu:
             bang.them(nd, Nguoi(ma=nguoi, luc_tao=T0, ban=Nguoi.BAN, ten=f"Người thử {dinh_danh}",
-                                trang_thai="dang_dung", la_chu=False, hai_lop=False, luc_thay_bao_xem=T0))
+                                trang_thai="dang_dung", la_chu=False, hai_lop=False,
+                                luc_thay_bao_xem=T0 if da_thay else None))
         for bo_nao, cap in vai.items():
             if not bang.doc(nd, BoNao, "ma = ?", (bo_nao,)):
                 bang.them(nd, BoNao(ma=bo_nao, luc_tao=T0, ban=BoNao.BAN, ten="Bộ não thử", chu=self._chu,
@@ -161,11 +214,17 @@ class SoNguoiChoTheGioi:
             bang.them(nd, CuaVao(ma=phien, luc_tao=T0, ban=CuaVao.BAN, nguoi=nguoi, loai=cua,
                                  dinh_danh=so._bam(cua, dinh_danh)))
 
-    def nhan_dien(self, cua, dau_hieu, luc):
-        qua_tai_may = dau_hieu
+    @staticmethod
+    def _qua_tai_may(dau_hieu):
         if type(dau_hieu) is DauHieu:
-            qua_tai_may = dataclasses.replace(dau_hieu, cong="tai_may", co_chia_tai_may=True)
-        kq = self.so.nhan_dien(cua, qua_tai_may, luc)
+            return dataclasses.replace(dau_hieu, cong="tai_may", co_chia_tai_may=True)
+        return dau_hieu
+
+    def da_thay_bao_xem(self, cua, dau_hieu, luc):
+        return self.so.da_thay_bao_xem(cua, self._qua_tai_may(dau_hieu), luc)
+
+    def nhan_dien(self, cua, dau_hieu, luc):
+        kq = self.so.nhan_dien(cua, self._qua_tai_may(dau_hieu), luc)
         if type(kq) is NguCanhNguoi:
             kq = dataclasses.replace(kq, tai_may=dau_hieu.cong == "tai_may" and dau_hieu.co_chia_tai_may)
         return kq
@@ -215,6 +274,7 @@ def tao_the_gioi_that(tmp_path):
                                        lambda b: dat_san.pop(b, None) or rieng(b), T0)
             so = mo_so_nguoi(noi, rieng, KHOA_BAM)
             da_mo.append(so.kho)
+            khong_cho_dia(so)
             so._da_thay(chu, T0)
             return SoNguoiChoTheGioi(so, chu)
 

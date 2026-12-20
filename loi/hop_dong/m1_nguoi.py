@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from loi.hop_dong.chung import (CAP, CAP_NGU_CANH, HANG, LOAI_MODEL, MUC_NGHI, NGAY, BanGhi, Chu, DungSai, GiaTri, Gio,
-                                Model, Ten, Tien, VanTay, chon, ds, ds1, ma, ma_dung)
+                                Model, Ten, Tien, TuChoi, VanTay, chon, ds, ds1, ma, ma_dung)
 from loi.hop_dong.cua import CUA, CUA_KHACH, CUA_NGUOI
 from loi.hop_dong.m2_quyen import DONG_BANG, KHONG_BAT_DUOC
 from loi.hop_dong.ngan import MAU_NGAN, ngan_cua, ngan_hop_le
@@ -17,6 +17,22 @@ BAN = 1
 # Model lấy từ tầng nào. bac_model: việc nền đã xuống bậc theo dòng `bac_model` của nó.
 TANG_MODEL = ("ghim_chat", "bang_loai_viec", "bac_model", "bo_nao", "nguoi", "chung")
 _MOT_TRONG_HAI = "goi, khoa_api: phải có đúng một trong hai"
+# Dòng cố định về quyền xem (bản sửa 5): mọi cửa hiện đúng hằng này cho người chưa có `luc_thay_bao_xem`.
+# Không cài đặt nào đổi hay tắt được.
+DONG_BAO_XEM = "Chủ hệ thống xem được nội dung trong Zero. Quản lý xem được trong bộ não của mình."
+
+
+class KhongBietLaAi(TuChoi):
+    """Không rõ là ai. Không cửa nào coi người không rõ là chủ hay là bất kỳ ai."""
+
+
+class ChuaThayBaoXem(TuChoi):
+    """Người này chưa thấy dòng cố định về quyền xem: cửa vào hiện `dong_bao` rồi gọi `da_thay_bao_xem`.
+    Là lỗi chứ không phải kết quả trả về: cửa nào quên xử thì đóng."""
+
+    def __init__(self, nguoi: str):
+        super().__init__(DONG_BAO_XEM)
+        self.nguoi, self.dong_bao = nguoi, DONG_BAO_XEM
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -330,7 +346,12 @@ class SoNguoi(Protocol):
     """Giao diện của M1. Bản giả (lát 1.5) và bản thật cùng theo."""
 
     def nhan_dien(self, cua: str, dau_hieu: DauHieu, luc: int) -> NguCanhNguoi | ChuaMo | CanChonBoNao:
-        """Không rõ là ai: TuChoi. Người ở nhiều bộ não mà chưa chọn: CanChonBoNao."""
+        """Không rõ là ai: KhongBietLaAi. Người chưa thấy dòng báo quyền xem: ChuaThayBaoXem. Người ở nhiều bộ não
+        mà chưa chọn: CanChonBoNao."""
+        ...
+
+    def da_thay_bao_xem(self, cua: str, dau_hieu: DauHieu, luc: int) -> int:
+        """Cửa vào gọi sau khi đã hiện `DONG_BAO_XEM` cho đúng người này. Trả giờ đã thấy; chỉ lần đầu mới ghi."""
         ...
 
     def chon_nguon(self, nguoi: str, bo_nao: str, luc: int) -> TaiKhoan | KhongCoNguon:

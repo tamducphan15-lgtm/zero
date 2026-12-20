@@ -12,6 +12,7 @@ from loi.hop_dong.chung import TuChoi
 from loi.hop_dong.m1_nguoi import NguCanhNguoi
 
 NHAN_3 = dict(lat="1.9", ma=[], cau=[2, 3, 11, 38], nguyen_ly=["C10.4", "C8.4"])
+NHAN_3_247 = dict(lat="1.9", ma=[], cau=[2, 3, 11, 38, 247], nguyen_ly=["C10.4", "C8.4"])  # câu 247 làm rõ câu 38
 NHAN_31 = dict(lat="1.9", ma=[], cau=[144, 52, 66, 70, 94], nguyen_ly=["C4.6", "P6"])
 
 
@@ -72,7 +73,7 @@ def test_thanh_vien_khong_xem_duoc_chat_nguoi_khac(canh):
     assert not _mo(canh, "khach", _thu(canh, "tep", "tv"))
 
 
-@bai("T1.3", **NHAN_3)
+@bai("T1.3", **NHAN_3_247)
 def test_quan_ly_va_anh_xem_duoc_va_co_ghi_vet(canh):
     chat_tv = _thu(canh, "chat", "tv")
     assert _mo(canh, "ql", chat_tv) and _mo(canh, "anh", chat_tv)
