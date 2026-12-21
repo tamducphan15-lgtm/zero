@@ -101,3 +101,27 @@ Lưu ý: hai dòng `cau` chỉ hợp lệ nếu bảng phủ gán câu 260, 261 
 ## 10. Số lần gọi công cụ
 
 Khoảng 37.
+
+## 11. Sau khi điều phối mở đường (commit `f11fa20`)
+
+Điều phối quyết: (1) `kiem_thu\p01\kho_du_lieu\test_khoa_loi.py` vào mục 7 phiếu 1.10, chỉ để bỏ dòng khẳng định 501 và sửa lời chú 467, 468; (2) GIỮ nhãn tạm tới phiên 1.10d; (3) nhận tên thư mục chìa `D:\ZeroChia`, `D:\ZeroChia-thu`; (4) KHÔNG thêm hàm công khai ở `loi\nguoi\so.py` trong phiên này.
+
+Đã làm:
+- `test_khoa_loi.py`: bỏ đúng dòng `assert not any(d.startswith("loi/may_chu/") ...)`; lời chú của bài đổi "hôm nay thư mục đó chưa có, tức chưa tệp sản phẩm nào gọi" thành "từ phiên 1.10a thư mục đó đã có hai tệp gọi". Không đổi gì khác trong tệp. Đây là bài cũ duy nhất bị đổi, lý do: luật đã tới hạn, bàn giao 1.6f mục 6 đã dặn.
+- Ghi git: `060356e` (code, bài, dòng bài quét), `d1e5136` (bàn giao), và lần ghi mục này.
+
+**Tệp mang dòng `NHAN` tạm, phiên 1.10d phải đổi sang nhãn lát 1.10:**
+- `kiem_thu\p01\khung\test_cai_dat.py` (dòng `NHAN = dict(lat="1.6", ...)`, 5 bài `@bai("T1.36", **NHAN)`)
+- `kiem_thu\p01\khung\test_khoi_dong.py` (cùng dòng `NHAN`, 12 hàm bài, 14 ca, `@bai("T1.36", **NHAN)`)
+Đổi cả mã bài `"T1.36"` trong từng dòng `@bai` lẫn dòng `NHAN`. `conftest.py` của thư mục không mang nhãn.
+
+**Để lại cho phiên sửa đăng nhập trước 1.11** (phiên đó được đụng `loi\nguoi\so.py`): thêm một hàm công khai kiểm Sổ vết của kho hệ thống (ví dụ `kiem_so_vet()` trả `KetQuaKiem`), rồi đổi đúng một dòng ở `loi\may_chu\khoi_dong.py`, trong hàm `mo_so`: `loi._kiem = so._so_vet.kiem_so()`. Cùng lúc nên có hàm đóng Sổ người, để bài của `kiem_thu\p01\khung\conftest.py` (`may.tat`) thôi đóng `so._kho`. Tới lúc đó, bài quét "không đụng tên gạch dưới" mà 1.10c đề nghị phải kê ngoại lệ này.
+
+Kết quả chạy thật SAU khi ghi git (trên `d1e5136`):
+- `uv run dung/kiem.py lat 1.6`: "1706 passed, 2 skipped in 66.29s", "Bảng phủ tới lát 1.6: 44 mục đã tới, 1175 mục chưa tới, 0 mục hoãn, 0 chỗ đỏ.", "Lát 1.6: xanh (67.3 giây)."
+- `uv run dung/kiem.py lat 1.9`: "1706 passed, 2 skipped in 67.20s", "Bảng phủ tới lát 1.9: 85 mục đã tới, 1134 mục chưa tới, 0 mục hoãn, 0 chỗ đỏ.", "Lát 1.9: xanh (68.3 giây)."
+- `uv run dung/kiem.py lat 1.10`: "2 failed, 1704 passed, 2 skipped in 67.64s", "Bảng phủ tới lát 1.10: 98 mục đã tới, 1121 mục chưa tới, 0 mục hoãn, 16 chỗ đỏ.", "Lát 1.10: đỏ (68.7 giây)." Hai bài đỏ là `kiem_thu/p01/gac/test_gac.py::test_kho_that_qua_bo_gac` và `kiem_thu/p01/kho/test_phu.py::test_bang_phu_that_du_moi_cau_cua_phong_van_va_khong_do`, cả hai chỉ vì nhãn còn thiếu. Nguyên 16 dòng: "lát 1.10: bài T1.2 chưa có", "lát 1.10: bài T1.9 chưa có", "lát 1.10: bài T1.25 chưa có", "lát 1.10: bài T1.26 chưa có", "câu 4: bài T1.2 chưa có", "câu 11: bài T1.2 chưa có", "câu 39: bài T1.2 chưa có", "câu 61: bài T1.25 chưa có", "câu 83: bài T1.25 chưa có", "câu 251: bài T1.9 chưa có", "P6: bài T1.2 chưa có", "C8.4: bài T1.2 chưa có", "F23: bài T1.2 chưa có", "mã 30.14: lát 1.10 đã tới mà chưa có bài mang nhãn ma", "mã 30.24: lát 1.10 đã tới mà chưa có bài mang nhãn ma", "mã 35.73: lát 1.10 đã tới mà chưa có bài mang nhãn ma". Không bài nào hỏng vì code.
+- `test_treo_qua_tran_bi_dung_va_chi_bai_dang_chay` không đỏ lại ở cả ba lượt này.
+- Tầng ghi chạy qua móc ở ba lần ghi git, đều qua.
+
+Số lần gọi công cụ, tính cả phần này: khoảng 45.
