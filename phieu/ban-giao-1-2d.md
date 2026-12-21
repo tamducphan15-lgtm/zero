@@ -85,6 +85,12 @@ Lần ghi code và bài: `1f7e952`. Máy đang bận nhiều phiên nên thời 
 - Lần ghi thứ hai qua móc: "Tầng ghi: xanh trong 27.0 giây (trần 60)."
 - Trước khi áp, trong bản sao của kho: 8 bài tệp hoãn đỏ trên code cũ, xanh trên code mới. Thử tay với dữ liệu thật: hoãn lát 2.1 thì bảng phủ tới 2.2 từ 122 chỗ đỏ còn 84; dòng trỏ câu 999 và dòng hoãn thừa đều bị báo đỏ; ba dòng mẫu ở trên qua luật.
 
+## Sửa sau khi điều phối mở lát 1.10
+
+- Lỗi: phiếu kê thư mục bài CHƯA tồn tại (`kiem_thu\p01\khung\` của lát 1.10) thì `chon_bai_ghi` rơi về cả bộ, quá trần. Nay đường được kê mà chưa có chỉ bị bỏ qua: tầng ghi chạy gac, kho và những đường có thật. Chỉ chạy cả bộ khi không có `dang-lam.md`, phiếu không có thật, hay mục 7 không kê đường nào dưới `kiem_thu\`.
+- Lần ghi đổi `dang-lam.md`: tầng ghi theo bản `dang-lam.md` trong thư mục làm việc, tức phiếu MỚI (giống bộ gác); phiếu thì đọc bản đã ghi git, phiếu chưa ghi thì đọc bản trong thư mục làm việc. Có bài cho cả hai (`test_tang_ghi.py`, nay 6 bài).
+- Kết quả: `kiem.py ghi`: "72 passed", "Tầng ghi: xanh trong 28.6 giây (trần 60)."; `lat 1.2`: "1687 passed, 2 skipped", "Bảng phủ tới lát 1.2: 13 mục đã tới, 1203 mục chưa tới, 0 mục hoãn, 0 chỗ đỏ.", "Lát 1.2: xanh (88.0 giây)".
+
 ## Chỗ tự chọn
 
 - "N mục hoãn" đếm DÒNG của tệp hoãn có hiệu lực tới lát đang xét (lát của dòng đã tới, hoặc dòng áp mọi lát), không đếm số chỗ đỏ được tha. Hoãn cả lát là một mục.

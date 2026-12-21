@@ -3,7 +3,7 @@
 - `uv run dung\\kiem.py ghi`: trần 60 giây, trừ nhãn `cham`. Móc pre-commit gọi lệnh này. Chỉ chạy bài của bộ gác
   và lệnh kiểm (`kiem_thu\\p01\\gac\\`, `kiem_thu\\p01\\kho\\`) cộng các thư mục, tệp bài mà mục 7 "Được đụng" của phiếu
   ghi trong `phieu\\dang-lam.md` kê ra (đọc bản phiếu đã ghi vào git). Không có phiếu đang làm, hay phiếu không kê
-  thư mục bài nào: chạy cả bộ. Dòng kết quả in rõ đã chạy những gì.
+  đường nào dưới `kiem_thu\\`: chạy cả bộ. Đường được kê mà chưa có thì bỏ qua. Dòng kết quả in rõ đã chạy những gì.
 - `uv run dung\\kiem.py lat 1.1`: mọi bài nhanh kể cả `cham`, cộng bộ gác cho lát đó, trần 10 phút.
   In thêm các mục hoãn của lát theo `dung\\hoan.tsv` (mã, lý do).
 - `uv run dung\\kiem.py linux`: cả bộ bài trên Linux, trần 15 phút. Chưa có Linux thì báo và đỏ.
@@ -105,6 +105,9 @@ def chon_bai_ghi(kho: Path) -> tuple[list[str], str | None]:
 
     Lấy các thư mục và tệp `test_*.py` dưới `kiem_thu\\` ở phần "Được đụng" của mục 7, đọc bản phiếu đã ghi vào git
     như bộ gác: phiên con sửa phiếu trong thư mục làm việc thì không đổi được phần chạy. Luôn kèm `BAI_LUON_CHAY`.
+    `dang-lam.md` thì đọc bản trong thư mục làm việc (cũng như bộ gác): lần ghi của điều phối đổi phiếu đang làm
+    chạy theo phiếu MỚI. Chỉ chạy cả bộ khi không có `dang-lam.md`, phiếu không có thật, hay mục 7 không kê đường
+    nào dưới `kiem_thu\\`.
     """
     if str(KHO) not in sys.path:
         sys.path.insert(0, str(KHO))
@@ -115,10 +118,11 @@ def chon_bai_ghi(kho: Path) -> tuple[list[str], str | None]:
     tep = kho / "phieu" / m.group(0) if m else None
     if tep is None or not tep.is_file():
         return [], None
-    cua_phieu = [t.rstrip("/") for t in gac.pham_vi(gac._da_ghi(kho, tep))
-                 if t.startswith("kiem_thu/") and ((kho / t).is_dir() or (Path(t).name.startswith("test_") and (kho / t).is_file()))]
-    if not cua_phieu:
+    ke = [t.rstrip("/") for t in gac.pham_vi(gac._da_ghi(kho, tep)) if t.startswith("kiem_thu/")]
+    if not ke:
         return [], None
+    # Đường được kê mà chưa có (lát mới, chưa viết bài nào) thì bỏ qua, không vì thế mà chạy cả bộ.
+    cua_phieu = [t for t in ke if (kho / t).is_dir() or (Path(t).name.startswith("test_") and (kho / t).is_file())]
     chon: list[str] = []
     for t in [*BAI_LUON_CHAY, *cua_phieu]:
         if (kho / t).exists() and t not in chon:
