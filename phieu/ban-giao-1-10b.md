@@ -102,3 +102,23 @@ Lưu ý: dòng 35.60 tha cả mã cho lát 1.10; nếu phiên 1.10d gắn nhãn 
 Trước khi ghi git: cả bộ `uv run pytest kiem_thu -q` "1 failed, 1746 passed in 213.04s"; bài đỏ là `kiem_thu/p01/kho/test_kiem.py::test_treo_qua_tran_bi_dung_va_chi_bai_dang_chay`, bài đo giờ đã ghi ở bàn giao 1.10a, lúc đó máy đang chạy song song lệnh khác của em. Tầng ghi qua móc lúc ghi `1b791aa`: "Tầng ghi: xanh trong 30.2 giây (trần 60).", 158 bài.
 
 Kết quả tầng `lat` và băng phát lại: mục 9, điền sau khi bàn giao này vào git.
+
+## 9. Kết quả tầng `lat` và băng phát lại (chạy trên `d363205`, sau khi bàn giao vào git)
+
+- `uv run dung/kiem.py lat 1.9`: "1745 passed, 2 skipped, 2 warnings in 68.67s", "Tầng lat: xanh trong 69.5 giây (trần 600).", "Bảng phủ tới lát 1.9: 85 mục đã tới, 1134 mục chưa tới, 0 mục hoãn, 0 chỗ đỏ.", "Lát 1.9: xanh (69.8 giây)."
+- `uv run dung/kiem.py lat 1.10`: "2 failed, 1743 passed, 2 skipped, 2 warnings in 70.37s", "Bảng phủ tới lát 1.10: 98 mục đã tới, 1121 mục chưa tới, 0 mục hoãn, 16 chỗ đỏ.", "Lát 1.10: đỏ (71.5 giây)." Hai bài đỏ: `kiem_thu/p01/gac/test_gac.py::test_kho_that_qua_bo_gac` và `kiem_thu/p01/kho/test_phu.py::test_bang_phu_that_du_moi_cau_cua_phong_van_va_khong_do`. Cả hai chỉ vì nhãn của lát còn thiếu; không bài nào hỏng vì code. Nguyên 16 dòng đỏ của bảng phủ:
+  - "lát 1.10: bài T1.2 chưa có", "lát 1.10: bài T1.9 chưa có", "lát 1.10: bài T1.25 chưa có", "lát 1.10: bài T1.26 chưa có"
+  - "câu 4: bài T1.2 chưa có", "câu 11: bài T1.2 chưa có", "câu 39: bài T1.2 chưa có", "câu 61: bài T1.25 chưa có", "câu 83: bài T1.25 chưa có", "câu 251: bài T1.9 chưa có"
+  - "P6: bài T1.2 chưa có", "C8.4: bài T1.2 chưa có", "F23: bài T1.2 chưa có"
+  - "mã 30.14: lát 1.10 đã tới mà chưa có bài mang nhãn ma", "mã 30.24: lát 1.10 đã tới mà chưa có bài mang nhãn ma", "mã 35.73: lát 1.10 đã tới mà chưa có bài mang nhãn ma"
+- Bài `test_kho_that_qua_bo_gac` kê 37 dòng: 16 dòng trên (có tiền tố "bảng phủ: ") cộng 21 dòng của bộ gác lát, em gọi thẳng `gac.gac_lat(kho, "1.10")` để đọc đủ. **Phiên 1.10d phải biết 21 dòng này khi gắn nhãn:**
+  - "lát 1.10: câu N chưa có bài gắn nhãn" cho N = 4, 11, 39, 61, 83, 93, 120, 159, 193, 198, 202, 219, 220, 221, 251: MỌI câu ở mục 4 của phiếu phải có bài của lát 1.10 mang nhãn, không chỉ các câu bảng phủ kê.
+  - "lát 1.10: P6 chưa có bài gắn nhãn", "lát 1.10: C8.4 chưa có bài gắn nhãn", "lát 1.10: F23 chưa có bài gắn nhãn".
+  - "lát 1.10: mã LỚN 30.14 chưa có phép thử riêng (một bài chỉ mang mã LỚN này)", cùng câu đó cho 30.24 và 35.73.
+- Vì dòng "một bài chỉ mang mã LỚN này", em sửa đề nghị nhãn ở mục 2: ba bài `Origin`, `Host`, WebSocket của `test_hai_cong.py` mang `ma=["30.24"]` MỘT MÌNH (không kèm 35.60, 35.73); một bài T1.25 (đề nghị bài chìa tại máy quyền rộng) mang `ma=["35.73"]` một mình; các bài T1.25 còn lại mang `ma=["35.60"]`. Mã 30.14 là của bước 6, phiên 1.10d. Các câu 93, 120, 159, 193, 198, 202, 220, 221 không có việc nào trong bước của phiên này (Zalo, link tạm, việc khi anh vắng): phiên 1.10d gắn vào bài hợp nghĩa hoặc đề nghị dòng hoãn.
+- `uv run kiem_thu/bang/phat_lai.py`: "Băng ngay-mau.jsonl: 40 sự kiện, khớp mong đợi, phát hai lần ra cùng một sổ."
+- Tầng ghi qua móc ở cả ba lần ghi git của phiên, đều xanh (lần hai: "Tầng ghi: xanh trong 30.4 giây (trần 60).", 158 bài).
+
+## 10. Số lần gọi công cụ
+
+Khoảng 32.
