@@ -136,6 +136,16 @@ Trước khi ghi git:
 
 Kết quả tầng `lat` và băng phát lại: điền ở mục 11 sau khi tệp này vào git.
 
+## 11. Kết quả tầng `lat` và băng phát lại (chạy trên `15a4de6`, sau khi tệp này vào git)
+
+- `uv run dung/kiem.py lat 1.10`: "1776 passed, 2 skipped, 2 warnings in 62.89s (0:01:02)", "Tầng lat: xanh trong 63.9 giây (trần 600).", "Bảng phủ tới lát 1.10: 99 mục đã tới, 1128 mục chưa tới, 4 mục hoãn, 0 chỗ đỏ.", "Lát 1.10: xanh (64.1 giây)."
+- `uv run dung/kiem.py lat 1.9`: "1776 passed, 2 skipped, 2 warnings in 75.77s (0:01:15)", "Tầng lat: xanh trong 77.0 giây (trần 600).", "Bảng phủ tới lát 1.9: 86 mục đã tới, 1141 mục chưa tới, 0 mục hoãn, 0 chỗ đỏ.", "Lát 1.9: xanh (77.2 giây)."
+- `uv run dung/kiem.py lat 1.6`: "1776 passed, 2 skipped, 2 warnings in 76.87s (0:01:16)", "Tầng lat: xanh trong 78.2 giây (trần 600).", "Bảng phủ tới lát 1.6: 44 mục đã tới, 1183 mục chưa tới, 0 mục hoãn, 0 chỗ đỏ.", "Lát 1.6: xanh (78.4 giây)."
+- `uv run kiem_thu/bang/phat_lai.py`: "Băng ngay-mau.jsonl: 40 sự kiện, khớp mong đợi, phát hai lần ra cùng một sổ."
+- Tầng ghi qua móc lúc ghi `15a4de6`: "Tầng ghi: xanh trong 34.1 giây (trần 60).", 189 bài.
+- Hai bài bị bỏ qua ở cả ba lệnh là hai bài `ngan_8_3` tự bỏ qua trên ổ D, như luật chung ghi.
+- Tiến trình: máy chủ em mở để thử tay (mã tiến trình 2704 và các con của nó) đã dừng, cổng 7801, 7802 không còn ai nghe. Không tạo `D:\ZeroDuLieu`, `D:\ZeroChia`, `D:\ZeroThuTay`; dữ liệu thử tay nằm ở thư mục nháp ngoài kho. Không đụng cổng 7777.
+
 ## 12. Số lần gọi công cụ
 
-Khoảng 33 tính tới lúc xong.
+Khoảng 36.
