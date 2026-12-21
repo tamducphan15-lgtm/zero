@@ -9,6 +9,11 @@ Phần 1, lát 14 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 6
 
 **Đổi ngày 15/12/2026, 12:30** (câu 219 tới 221): trích thêm câu 219, 220; chưa có ngăn thì nút mời và đặt cấp cho người khác anh bị khoá.
 
+**Đổi ngày 21/12/2026** (đường chạy nhanh, câu 262 tới 285; điều phối ghi):
+- Câu 266 THAY bước 6 cho bản dùng thử: khi chưa có ngăn riêng, anh, chị Nhi, anh Cường dùng Zero, mỗi người một bộ não như Javis; anh BẬT bằng một CÔNG TẮC TẠI MÁY (chỉ ở cổng tại máy có dấu tại máy, chỉ Chủ). Công tắc tắt thì giữ hành vi bước 6 (nút Mời và đặt cấp hiện khoá kèm dòng giải thích, gọi thẳng đường máy chủ cũng bị từ chối). Công tắc bật thì Chủ mời được người, đặt cấp được. Bật hay tắt công tắc ghi một dòng vết. Chưa có nhân viên khác, chưa có chatbot trả lời khách.
+- Lệnh của Impeccable: CHỈ `impeccable detect` (qua bước quét của `kiem.py`). CẤM `impeccable hooks on`, `impeccable context`, `impeccable update` và mọi lệnh khác của nó. Các bước `shape`, `clarify`, `harden`, `polish`: đọc tệp hướng dẫn trong thư mục kỹ năng rồi tự làm theo. Đầu và cuối phiên so vân tay `C:\Users\Admin\.claude\settings.json`; lệch thì dừng, báo điều phối, không tự sửa tệp đó.
+- Thứ thuần an toàn mà tốn công thì thành dòng hoãn (`cau_cho_phep` 262), ghi ở lần ghi git riêng chỉ có `dung\hoan.tsv`, lời ghi `Hoan: `.
+
 ## 1. Mục tiêu
 
 Câu 6: "Chọn cấp là xong, cần thì bật tắt thêm từng quyền cho một người". Lát này lo phần: trang Người và cấp.
@@ -91,6 +96,7 @@ Không có mã: đây là nền cho các lát sau, hoặc thứ Javis cũ chưa 
 - `web\trang\nguoi\`
 - `may_chu\duong\nguoi\`
 - `kiem_thu\p01\trang_nguoi\`
+- Điều phối mở 21/12, sửa vừa đủ, từng tệp: `loi\nguoi\so.py` (công tắc câu 266; hàm nghỉ, mở lại, xoá phần riêng nếu sổ chưa có; chỉ THÊM hàm, sửa hàm có sẵn chỉ ở chỗ khoá "chưa có ngăn" để nó đọc công tắc), `loi\kho\doi\he_thong\` (thêm MỘT tệp đổi khuôn mới nếu cần cột hay bảng; không sửa tệp cũ), `kiem_thu\p01\nguoi\test_loi_dang_nhap.py`, `kiem_thu\p01\nguoi\test_cong_mot_ngan.py` (chỉ thêm tên hàm mới vào bảng tên), `kiem_thu\p01\nguoi\` các tệp bài đang khẳng định khoá "chưa có ngăn" (chỉ đổi cho đúng câu 266, giữ ca công tắc tắt), `kiem_thu\p01\kho_du_lieu\` tệp bài đếm tệp đổi khuôn nếu có, `web\trang\tai-khoan\` (chỉ thêm lối sang trang Người và cấp cho Chủ), `dung\hoan.tsv` (chỉ dòng của lát 1.14)
 
 **Được đọc**
 - `loi\hop_dong\`
