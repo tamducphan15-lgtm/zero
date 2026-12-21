@@ -5,6 +5,8 @@ Tầng ghi (`gac_ghi`), chạy ở mỗi lần ghi vào git qua bài T1.10 của
 - phiếu của phần code (từ Phần 1), tới lát hiện tại: đủ 11 mục đúng tên, đoạn trích nằm nguyên trong bản gốc, trích câu
   đã sửa thì phải trích cả câu sửa nó, mục 6 chép nguyên văn dòng của mọi mã LỚN và NHỎ từ `goc\\tinh-nang`,
   "mục N" trỏ tới mục có thật;
+- tệp hoãn `dung\\hoan.tsv` (`kiem_hoan`): đúng khuôn, câu cho phép có thật, mã có thật và thuộc lát, không trùng,
+  không thừa (thứ đã có bài mang nhãn thì phải gỡ dòng);
 - phạm vi: tệp bị đụng so với mục 7 của phiếu ghi trong `phieu\\dang-lam.md` (đọc bản đã ghi vào git).
   Lần ghi chỉ gồm tệp của điều phối (`TEP_DIEU_PHOI`, tức cả `phieu\\` trừ bàn giao của lát) và/hoặc tệp dưới
   `bo_bai\\`, `thu\\` (phiên viết bài kiểm, phiên thử) thì cho qua. Lần ghi trộn tệp của điều phối với tệp của lát là đỏ.
@@ -12,6 +14,10 @@ Tầng ghi (`gac_ghi`), chạy ở mỗi lần ghi vào git qua bài T1.10 của
 Tầng lat (`gac_lat`): thêm bảng phủ của `dung\\phu.py` và nhãn của chính lát đó: mọi câu, mã Nguyên lý
 của lát đã có bài gắn nhãn, mỗi mã LỚN có phép thử riêng. Lần ghi của lát (lời bắt đầu bằng mã lát) mà đụng
 tệp của điều phối hoặc `bo_bai\\` là đỏ.
+
+Tệp hoãn: thứ điều phối ghi trong `dung\\hoan.tsv` (lát, câu, mã Nguyên lý, mã tính năng, bài) thì chưa đòi bài,
+chưa đòi nhãn ở cả hai tầng; bảng phủ đếm thành "mục hoãn". Chỉ điều phối ghi tệp này, mỗi dòng phải nêu câu
+trả lời của chủ dự án cho phép hoãn và bao giờ làm lại. Không có tệp: không hoãn gì.
 
 Xem riêng: `uv run dung\\gac.py ghi`, `uv run dung\\gac.py lat 1.2`.
 """
@@ -46,7 +52,7 @@ _DA_SUA = re.compile(r"\[Đã sửa hoặc làm rõ ở câu ([^\]]*)\]")
 _DONG_MA = re.compile(r"^\|[ \t]*(\d\d\.\d+)[ \t]*\|[ \t]*(LỚN|NHỎ)[ \t]*\|.*$", re.M)
 # Tệp chỉ phiên điều phối (và người kiểm) ghi (quyết định 15/12/2026): mọi tệp dưới phieu/, trừ bàn giao của lát.
 # Lần ghi của lát mà đụng một tệp trong đây, hoặc đụng bo_bai/: tầng lat đỏ.
-TEP_DIEU_PHOI = ("phieu/", "goc/", "dung/van_tay_duyet.txt", ".gitattributes")
+TEP_DIEU_PHOI = ("phieu/", "goc/", "dung/van_tay_duyet.txt", phu.TEP_HOAN, ".gitattributes")
 BAN_GIAO_CUA_LAT = "phieu/ban-giao-*.md"  # nằm dưới phieu/ nhưng thuộc lát
 # Phiên viết bài kiểm và phiên thử, không phải lát code. Lần ghi chỉ gồm tệp ở đây và tệp của điều phối: tầng ghi cho qua.
 THU_MUC_NGOAI_LAT = ("bo_bai/", "thu/")
@@ -372,20 +378,120 @@ def nguyen_ly_cua_dong(o: list[str]) -> list[str]:
     return re.findall(r"[PCF]\d+(?:\.\d+)?", o[3])
 
 
+def _nhan_thieu(o: list[str], nhan: list, lat: str) -> list[tuple[str, tuple[str, str, str]]]:
+    """Chỗ thiếu nhãn của một dòng lát: (lời báo, chỗ hở để tệp hoãn so). `nhan`: nhãn của các bài thuộc lát."""
+    lon = re.findall(r"\d\d\.\d+", o[4])
+    kq = [(f"lát {lat}: câu {c} chưa có bài gắn nhãn", ("cau", str(c), lat))
+          for c in cau_cua_dong(o) if not any(c in n.cau for n in nhan)]
+    if "chung của phần" not in o[3]:
+        kq += [(f"lát {lat}: {m} chưa có bài gắn nhãn", ("nguyen_ly", m, lat)) for m in nguyen_ly_cua_dong(o)
+               if not any(m in n.nguyen_ly for n in nhan)]
+    kq += [(f"lát {lat}: mã LỚN {m} chưa có phép thử riêng (một bài chỉ mang mã LỚN này)", ("tinh_nang", m, lat))
+           for m in lon if not any(set(n.ma) & set(lon) == {m} for n in nhan)]
+    return kq
+
+
 def nhan_cua_lat(goc: Path, kiem_thu: Path, lat: str) -> list[str]:
-    """Mỗi câu, mỗi mã Nguyên lý của lát phải có bài của lát mang nhãn; mỗi mã LỚN có phép thử riêng."""
+    """Mỗi câu, mỗi mã Nguyên lý của lát phải có bài của lát mang nhãn; mỗi mã LỚN có phép thử riêng.
+
+    Thứ có dòng trong tệp hoãn (`dung\\hoan.tsv` nằm cạnh `goc`) thì chưa đòi.
+    """
     o = dong_lat(goc, lat)
     if o is None:
         return [f"lát {lat}: không có dòng đủ 8 cột trong danh-sach-lat.md"]
+    hoan = phu.doc_hoan(goc.parent / phu.TEP_HOAN)[0]
     nhan = [n for n in phu.doc_nhan(kiem_thu)[0] if n.lat == lat]
-    lon = re.findall(r"\d\d\.\d+", o[4])
-    loi = [f"lát {lat}: câu {c} chưa có bài gắn nhãn" for c in cau_cua_dong(o) if not any(c in n.cau for n in nhan)]
-    if "chung của phần" not in o[3]:
-        loi += [f"lát {lat}: {m} chưa có bài gắn nhãn" for m in nguyen_ly_cua_dong(o)
-                if not any(m in n.nguyen_ly for n in nhan)]
-    loi += [f"lát {lat}: mã LỚN {m} chưa có phép thử riêng (một bài chỉ mang mã LỚN này)" for m in lon
-            if not any(set(n.ma) & set(lon) == {m} for n in nhan)]
-    return loi
+    return [chu for chu, cho_ho in _nhan_thieu(o, nhan, lat) if not phu.dong_tha(hoan, cho_ho)]
+
+
+# ---------- tệp hoãn ----------
+
+
+def _moi_dong_lat(goc: Path) -> dict[str, list[str]]:
+    """Mã lát sang tám ô của dòng lát, cho mọi lát của phần code."""
+    kq: dict[str, list[str]] = {}
+    for dong in doc(goc / "danh-sach-lat.md").splitlines():
+        m = re.match(r"^\|\s*([1-9]\d*\.\d+)\s*\|", dong)
+        o = [x.strip() for x in dong.strip().strip("|").split("|")]
+        if m and len(o) == 8:
+            kq.setdefault(m.group(1), o)
+    return kq
+
+
+def _lat_cua_ma(goc: Path, dong: dict[str, list[str]]) -> dict[str, dict[str, set[str]]]:
+    """Loại sang mã sang các lát mà mã đó thuộc về, theo bảng phủ và danh-sach-lat.md."""
+    kq: dict[str, dict[str, set[str]]] = {loai: {} for loai in phu.LOAI_HOAN}
+
+    def them(loai: str, ma: str, ds_lat: list[str]) -> None:
+        kq[loai].setdefault(ma.strip(), set()).update(ds_lat)
+
+    for lat, o in dong.items():
+        them("lat", lat, [lat])
+        for c in cau_cua_dong(o):
+            them("cau", str(c), [lat])
+        for m in nguyen_ly_cua_dong(o):
+            them("nguyen_ly", m, [lat])
+        for b in phu.tach(o[6]):
+            them("bai", b, [lat])
+    for d in phu.doc_bang(goc / "phu-cau-tra-loi.tsv"):
+        them("cau", d["Câu"], phu.tach(d["Lát việc"]))
+    for d in phu.doc_bang(goc / "phu-nguyen-ly.tsv"):
+        them("nguyen_ly", d["Mã"], phu.tach(d["Lát việc"]))
+    for tep in ("phu-tinh-nang.tsv", "phu-tinh-nang-nho.tsv"):
+        for d in phu.doc_bang(goc / tep):
+            them("tinh_nang", d["Mã"], phu.tach(d.get("Lát việc")))
+    for d in phu.doc_bang(goc / "bai-theo-ma.tsv"):
+        them("bai", d["Mã bài"], phu.tach(d["Lát việc"]))
+    return kq
+
+
+def kiem_hoan(kho: Path) -> list[str]:
+    """Luật giữ cho tệp hoãn không thành lỗ. Không có tệp, hay tệp chỉ có dòng tiêu đề: không có gì để xét.
+
+    Đỏ khi: sai khuôn, thiếu câu cho phép hay thiếu lời hẹn làm lại (`phu.doc_hoan`); câu cho phép không có trong
+    `goc\\phong-van.md`; mã không có trong bảng phủ, danh sách lát, hoặc không thuộc lát ghi ở cột lat; dòng bị dòng
+    khác trùm; và hoãn thừa: dòng không còn tha chỗ hở nào, kể cả khi xét tới lát cuối, vì thứ nó hoãn đã có bài mang nhãn.
+    """
+    goc, kiem_thu = kho / "goc", kho / "kiem_thu"
+    hoan, loi = phu.doc_hoan(kho / phu.TEP_HOAN)
+    if hoan:
+        cau_that = set(re.findall(r"^(\d+)\. ", doc(goc / "phong-van.md"), re.M))
+        dong = _moi_dong_lat(goc)
+        lat_cua = _lat_cua_ma(goc, dong)
+        hong: set[int] = set()
+
+        def sai(h: phu.Hoan, chu: str) -> None:
+            hong.add(h.dong)
+            loi.append(f"dòng {h.dong} ({h.loai} {h.ma}): {chu}")
+
+        for h in hoan:
+            for c in phu.tach(h.cau_cho_phep) or [""]:
+                if not c.isdigit():
+                    sai(h, f"cột cau_cho_phep phải là số câu trả lời, đang là {h.cau_cho_phep!r}")
+                elif c not in cau_that:
+                    sai(h, f"câu {c} không có trong goc/phong-van.md")
+            if h.ma not in lat_cua[h.loai]:
+                sai(h, f"mã {h.ma} không có trong bảng phủ hay danh-sach-lat.md")
+            elif h.lat and h.lat not in dong:
+                sai(h, f"lát {h.lat} không có trong danh-sach-lat.md")
+            elif h.lat and h.lat not in lat_cua[h.loai][h.ma]:
+                sai(h, f"mã {h.ma} không thuộc lát {h.lat}")
+            trum = [k for k in hoan if k is not h and h.lat and (
+                (k.loai == "lat" and h.loai != "lat" and k.ma == h.lat) or (k.loai, k.ma, k.lat) == (h.loai, h.ma, ""))]
+            if trum:
+                sai(h, f"trùng với dòng {trum[0].dong}, dòng đó đã trùm dòng này")
+        # Hoãn thừa: xét bảng phủ tới lát cuối và nhãn của từng lát; dòng không tha chỗ hở nào thì phải gỡ.
+        ds_lat = phu.doc_danh_sach_lat(goc / "danh-sach-lat.md")[0]
+        cuoi = max((x for x in ds_lat.values() if x.vi_tri is not None), key=lambda x: x.vi_tri).ma
+        dung = set(phu.bao_cao(goc, kiem_thu, cuoi, hoan).hoan_da_dung)
+        nhan = phu.doc_nhan(kiem_thu)[0]
+        for lat, o in dong.items():
+            for _, cho_ho in _nhan_thieu(o, [n for n in nhan if n.lat == lat], lat):
+                dung.update(h.dong for h in phu.dong_tha(hoan, cho_ho))
+        for h in hoan:
+            if h.dong not in dung and h.dong not in hong:
+                loi.append(f"dòng {h.dong} ({h.loai} {h.ma}): hoãn thừa, gỡ dòng (thứ này đã có bài mang nhãn, không còn gì để hoãn)")
+    return [f"tệp hoãn {phu.TEP_HOAN}: {d}" for d in loi]
 
 
 # ---------- hai tầng ----------
@@ -421,7 +527,7 @@ def gac_ghi(kho: Path, lat: str | None = None) -> list[str]:
     loi = [f"vân tay: {d}" for d in kiem_van_tay_goc(goc)]
     for tep in _phieu_theo_lat(kho, lat)[0]:
         loi += [f"phiếu: {d}" for d in kiem_phieu(tep, goc)]
-    return loi + kiem_pham_vi(kho, lat)
+    return loi + kiem_hoan(kho) + kiem_pham_vi(kho, lat)
 
 
 def gac_lat(kho: Path, lat: str) -> list[str]:

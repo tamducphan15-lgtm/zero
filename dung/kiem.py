@@ -1,7 +1,11 @@
 """Lệnh chạy bài của Zero, ba tầng, và bộ gác của lát.
 
-- `uv run dung\\kiem.py ghi`: bài nhanh trừ nhãn `cham`, trần 60 giây. Móc pre-commit gọi lệnh này.
+- `uv run dung\\kiem.py ghi`: trần 60 giây, trừ nhãn `cham`. Móc pre-commit gọi lệnh này. Chỉ chạy bài của bộ gác
+  và lệnh kiểm (`kiem_thu\\p01\\gac\\`, `kiem_thu\\p01\\kho\\`) cộng các thư mục, tệp bài mà mục 7 "Được đụng" của phiếu
+  ghi trong `phieu\\dang-lam.md` kê ra (đọc bản phiếu đã ghi vào git). Không có phiếu đang làm, hay phiếu không kê
+  thư mục bài nào: chạy cả bộ. Dòng kết quả in rõ đã chạy những gì.
 - `uv run dung\\kiem.py lat 1.1`: mọi bài nhanh kể cả `cham`, cộng bộ gác cho lát đó, trần 10 phút.
+  In thêm các mục hoãn của lát theo `dung\\hoan.tsv` (mã, lý do).
 - `uv run dung\\kiem.py linux`: cả bộ bài trên Linux, trần 15 phút. Chưa có Linux thì báo và đỏ.
 - `uv run dung\\kiem.py van-tay`: in vân tay bo_bai\\ và hai tệp duyệt riêng; không ghi tệp nào.
 
@@ -22,6 +26,8 @@ from pathlib import Path
 
 KHO = Path(__file__).resolve().parents[1]
 TRAN_GIAY = {"ghi": 60, "lat": 600, "linux": 900}
+# Bài của bộ gác và của lệnh kiểm: tầng ghi luôn chạy, phiếu đang làm là phiếu nào cũng vậy.
+BAI_LUON_CHAY = ("kiem_thu/p01/gac", "kiem_thu/p01/kho")
 
 # Bản vân tay điều phối duyệt: bo_bai\, dung\doi_ten_cong_cu.json, dung\hang_da_duyet.json.
 # Khuôn giống goc\van-tay.txt. Phiên viết code không ghi tệp này.
@@ -34,12 +40,17 @@ TEP_DUYET_RIENG = ("dung/doi_ten_cong_cu.json", "dung/hang_da_duyet.json")
 _gio_dang: dict[str, float] = {}
 
 
+_tep_gio = None
+
+
 def _ghi_gio(dong: dict) -> None:
+    global _tep_gio
     duong = os.environ.get("ZERO_GIO_BAI")
     if duong:
-        with open(duong, "a", encoding="utf-8") as f:
-            f.write(json.dumps(dong, ensure_ascii=False) + "\n")
-            f.flush()
+        if _tep_gio is None:  # mở một lần cho cả lượt chạy, không mở lại ở từng bài
+            _tep_gio = open(duong, "a", encoding="utf-8")
+        _tep_gio.write(json.dumps(dong, ensure_ascii=False) + "\n")
+        _tep_gio.flush()
 
 
 def pytest_runtest_logstart(nodeid, location):
@@ -89,20 +100,55 @@ def _doc_gio(duong: Path, het_luc: float) -> dict[str, float]:
     return gio
 
 
-def chay_pytest(tang: str, duong_bai: Path | None = None, tran: float | None = None,
-                lat: str | None = None, in_ra: bool = False) -> KetQua:
+def chon_bai_ghi(kho: Path) -> tuple[list[str], str | None]:
+    """Phần bài tầng ghi chạy: (đường dẫn tính từ gốc kho, mã lát của phiếu đang làm). Danh sách rỗng: chạy cả bộ.
+
+    Lấy các thư mục và tệp `test_*.py` dưới `kiem_thu\\` ở phần "Được đụng" của mục 7, đọc bản phiếu đã ghi vào git
+    như bộ gác: phiên con sửa phiếu trong thư mục làm việc thì không đổi được phần chạy. Luôn kèm `BAI_LUON_CHAY`.
+    """
+    if str(KHO) not in sys.path:
+        sys.path.insert(0, str(KHO))
+    from dung import gac
+
+    dang = kho / "phieu" / "dang-lam.md"
+    m = gac._TEN_PHIEU.search(gac.doc(dang)) if dang.is_file() else None
+    tep = kho / "phieu" / m.group(0) if m else None
+    if tep is None or not tep.is_file():
+        return [], None
+    cua_phieu = [t.rstrip("/") for t in gac.pham_vi(gac._da_ghi(kho, tep))
+                 if t.startswith("kiem_thu/") and ((kho / t).is_dir() or (Path(t).name.startswith("test_") and (kho / t).is_file()))]
+    if not cua_phieu:
+        return [], None
+    chon: list[str] = []
+    for t in [*BAI_LUON_CHAY, *cua_phieu]:
+        if (kho / t).exists() and t not in chon:
+            chon.append(t)
+    chon = [t for t in chon if not any(t.startswith(c + "/") for c in chon)]  # thư mục cha đã trùm thì bỏ con
+    return chon, f"{m.group(1)}.{m.group(2)}"
+
+
+def dong_pham_vi_ghi(chon: list[str], lat: str | None, so_bai: int) -> str:
+    if not chon:
+        return f"Tầng ghi: cả bộ: {so_bai} bài."
+    return f"Tầng ghi: bài của bộ gác và của lát {lat}: {so_bai} bài ({', '.join(chon)})."
+
+
+def chay_pytest(tang: str, duong_bai: Path | list[Path] | None = None, tran: float | None = None,
+                lat: str | None = None, in_ra: bool = False, chi_chay: list[str] | None = None) -> KetQua:
+    """`duong_bai`: chạy bài ở nơi khác (một thư mục, hay vài đường dẫn). `chi_chay`: chỉ chạy các đường dẫn này của kho."""
     tran = TRAN_GIAY[tang] if tran is None else tran
-    goc_chay = KHO if duong_bai is None else Path(duong_bai)
+    ds_bai = [Path(d) for d in duong_bai] if isinstance(duong_bai, list) else [Path(duong_bai)] if duong_bai else []
+    goc_chay = Path(os.path.commonpath(ds_bai)) if ds_bai else KHO
     lenh = [sys.executable, "-m", "pytest", "-q", "-p", "dung.kiem", "-c", str(KHO / "pyproject.toml"),
             "--rootdir", str(goc_chay)]
     if tang == "ghi":
         lenh += ["-m", "not cham"]
-    if duong_bai is None:
+    if not ds_bai:
         # Thư mục tạm của bài nằm trong kho: pytest dò mọi thư mục cha của đường bài,
         # thư mục Temp của Windows có hàng chục nghìn mục nên chậm vài giây mỗi lần.
-        lenh += ["--basetemp", str(KHO / ".tam_kiem")]
+        lenh += ["--basetemp", str(KHO / ".tam_kiem"), *(chi_chay or [])]
     else:
-        lenh.append(str(duong_bai))
+        lenh += [str(d) for d in ds_bai]
     with tempfile.TemporaryDirectory() as tam:
         tep_gio = Path(tam) / "gio.jsonl"
         env = {**os.environ, "ZERO_GIO_BAI": str(tep_gio), "PYTHONPATH": str(KHO),
@@ -279,6 +325,8 @@ def gac(kho: Path, lat: str) -> list[str]:
         ten = ten_cong_cu_gia(kho / "bo_bai" / "cua_a" / "ung_dung_gia.json")
         loi += [f"đổi tên: {d}" for d in kiem_doi_ten(json.loads(bang.read_text(encoding="utf-8")), ten)]
     print(phu.in_bao_cao(bc))
+    for d in phu.in_hoan_cua_lat(bc):  # mục hoãn của lát này theo dung\\hoan.tsv: không đỏ, nhưng in ra để khỏi quên
+        print(d)
     return loi
 
 
@@ -303,8 +351,11 @@ def main(argv: list[str] | None = None) -> int:
         print("ĐỎ: chưa có Linux. Tầng linux cần WSL2 hoặc Docker; chạy lệnh này bên trong Linux.")
         return 1
     bat = time.monotonic()
-    kq = chay_pytest(a.tang, lat=getattr(a, "ma_lat", None), in_ra=True)
+    chon, lat_ghi = chon_bai_ghi(KHO) if a.tang == "ghi" else ([], None)
+    kq = chay_pytest(a.tang, lat=getattr(a, "ma_lat", None), in_ra=True, chi_chay=chon)
     print(kq.bao_cao)
+    if a.tang == "ghi":
+        print(dong_pham_vi_ghi(chon, lat_ghi, len(kq.gio_bai)))
     if a.tang != "lat":
         return 0 if kq.dat else 1
     loi = gac(KHO, a.ma_lat)

@@ -10,6 +10,9 @@ Luật:
   đã tới phải có thật và mang nhãn của mục đó. Mã tính năng đã tới phải có bài mang nhãn `ma`.
 - Mục chưa tới (mọi lát của nó ở sau, kể cả Phần 14) ghi là chưa tới, không đỏ.
 - Bài nhanh của lát đã tới phải có thật, nhãn lát phải khớp; bài không có nhãn là đỏ.
+- Tệp hoãn `dung/hoan.tsv` (điều phối giữ, vắng mặt là không hoãn gì): chỗ thiếu bài, thiếu nhãn mà một dòng
+  hoãn nêu thì không đỏ, được đếm thành "mục hoãn". Hoãn cả lát: mọi câu, mã, bài của lát đó chưa đòi.
+  Chỗ sai của bảng gốc (không có lát, không có bài, nhãn hỏng) thì không hoãn được.
 
 Lát hiện tại: lát lớn nhất mà một bài đang mang, hoặc `ZERO_LAT` nếu lớn hơn (không hạ được).
 
@@ -189,6 +192,76 @@ def doc_nhan(thu_muc: Path) -> tuple[list[NhanBai], list[str]]:
     return nhan, loi
 
 
+# ---------- tệp hoãn ----------
+
+TEP_HOAN = "dung/hoan.tsv"
+COT_HOAN = ("loai", "ma", "lat", "ly_do", "cau_cho_phep", "nang_cap")
+LOAI_HOAN = ("lat", "cau", "nguyen_ly", "tinh_nang", "bai")
+
+
+@dataclass(frozen=True)
+class Hoan:
+    """Một dòng của tệp hoãn. `lat` rỗng: áp cho mọi lát. `dong`: số dòng trong tệp, dòng tiêu đề là 1."""
+
+    dong: int
+    loai: str
+    ma: str
+    lat: str
+    ly_do: str
+    cau_cho_phep: str
+    nang_cap: str
+
+    def lat_ap(self) -> str:
+        return self.ma if self.loai == "lat" else self.lat
+
+    def tha(self, loai: str, ma: str, lat: str) -> bool:
+        """Dòng này có tha chỗ hở (loại, mã) ở lát `lat` không."""
+        if self.loai == "lat":
+            return self.ma == lat
+        return self.loai == loai and self.ma == ma and self.lat in ("", lat)
+
+
+def doc_hoan(tep: Path) -> tuple[list[Hoan], list[str]]:
+    """Đọc tệp hoãn: (dòng đúng khuôn, lỗi khuôn). Dòng sai khuôn bị bỏ, không tha được gì. Không có tệp: không hoãn gì."""
+    if not tep.is_file():
+        return [], []
+    try:
+        dong = tep.read_bytes().decode("utf-8-sig").replace("\r\n", "\n").split("\n")
+    except UnicodeDecodeError:
+        return [], ["tệp không phải UTF-8"]
+    if tuple(dong[0].split("\t")) != COT_HOAN:
+        return [], [f"dòng tiêu đề phải là {len(COT_HOAN)} cột cách nhau bằng tab: {', '.join(COT_HOAN)}"]
+    hang: list[Hoan] = []
+    loi: list[str] = []
+    da_co: dict[tuple[str, str, str], int] = {}
+    for so, chu in enumerate(dong[1:], 2):
+        if not chu.strip():
+            continue
+        o = [x.strip() for x in chu.split("\t")]
+        if len(o) != len(COT_HOAN):
+            loi.append(f"dòng {so}: phải đủ {len(COT_HOAN)} cột cách nhau bằng tab, đang có {len(o)}")
+            continue
+        h = Hoan(so, *o)
+        sai = [f"cột {ten} trống" for ten in ("ma", "ly_do", "cau_cho_phep", "nang_cap") if not getattr(h, ten)]
+        if h.loai not in LOAI_HOAN:
+            sai.append(f"cột loai phải là một trong: {', '.join(LOAI_HOAN)}; đang là {h.loai!r}")
+        elif h.loai == "lat" and h.lat != h.ma:
+            sai.append("loai=lat thì cột lat phải trùng cột ma")
+        if not sai and (h.loai, h.ma, h.lat) in da_co:
+            sai.append(f"trùng với dòng {da_co[(h.loai, h.ma, h.lat)]}")
+        if sai:
+            loi += [f"dòng {so}: {d}" for d in sai]
+            continue
+        da_co[(h.loai, h.ma, h.lat)] = so
+        hang.append(h)
+    return hang, loi
+
+
+def dong_tha(hoan: list[Hoan], *cho_ho: tuple[str, str, str]) -> list[Hoan]:
+    """Các dòng hoãn tha một chỗ hở. Mỗi `cho_ho` là (loại, mã, lát); khớp một cái là tha."""
+    return [h for h in hoan if any(h.tha(*c) for c in cho_ho)]
+
+
 # ---------- bảng phủ ----------
 
 
@@ -198,6 +271,8 @@ class BaoCao:
     do: list[str] = field(default_factory=list)
     chua_toi: list[str] = field(default_factory=list)
     da_toi: int = 0
+    hoan: list[Hoan] = field(default_factory=list)  # dòng hoãn có hiệu lực: lát của dòng đã tới, hoặc áp mọi lát
+    hoan_da_dung: set[int] = field(default_factory=set)  # số dòng của dòng hoãn đã tha ít nhất một chỗ hở
 
 
 def _vi_tri(lat: dict[str, Lat], ma: str) -> int | None:
@@ -216,17 +291,30 @@ def lat_hien_tai(goc: Path, kiem_thu: Path, bien: str | None = None) -> str:
     return max(ung_vien, key=lambda m: lat[m].vi_tri)
 
 
-def bao_cao(goc: Path, kiem_thu: Path, lat: str) -> BaoCao:
+def bao_cao(goc: Path, kiem_thu: Path, lat: str, hoan: list[Hoan] | None = None) -> BaoCao:
+    """`hoan`: các dòng hoãn; không nêu thì đọc `dung/hoan.tsv` nằm cạnh `goc`."""
     ds_lat, loi_lat = doc_danh_sach_lat(goc / "danh-sach-lat.md")
     bc = BaoCao(lat=lat, do=list(loi_lat))
     if _vi_tri(ds_lat, lat) is None:
         bc.do.append(f"lát {lat} không có trong danh-sach-lat.md hoặc thuộc Bước 0")
         return bc
     moc = ds_lat[lat].vi_tri
+    if hoan is None:
+        hoan = doc_hoan(goc.parent / TEP_HOAN)[0]
 
     def da_toi(ma_lat: str) -> bool:
         v = _vi_tri(ds_lat, ma_lat)
         return v is not None and v <= moc
+
+    bc.hoan = [h for h in hoan if not h.lat_ap() or da_toi(h.lat_ap())]
+
+    def ho(chu: str, *cho_ho: tuple[str, str, str]) -> None:
+        """Một chỗ thiếu bài hay thiếu nhãn: đỏ, trừ khi có dòng hoãn tha."""
+        tha = dong_tha(hoan, *cho_ho)
+        if tha:
+            bc.hoan_da_dung.update(h.dong for h in tha)
+        else:
+            bc.do.append(chu)
 
     bai_cua_lat = {b: x.ma for x in ds_lat.values() for b in x.bai_nhanh}
     for k in doc_bang(goc / "bai-theo-ma.tsv"):
@@ -247,9 +335,10 @@ def bao_cao(goc: Path, kiem_thu: Path, lat: str) -> BaoCao:
         if x.vi_tri is not None and x.vi_tri <= moc:
             for b in x.bai_nhanh:
                 if b not in theo_ma_bai:
-                    bc.do.append(f"lát {x.ma}: bài {b} chưa có")
+                    ho(f"lát {x.ma}: bài {b} chưa có", ("bai", b, x.ma))
 
     def xet_muc(ten: str, ds_lat_muc: list[str], ds_bai: list[str], nhan_can: str, gia_tri) -> None:
+        muc = ("cau" if nhan_can == "cau" else "nguyen_ly", str(gia_tri))
         if not ds_lat_muc:
             bc.do.append(f"{ten}: chưa có lát")
             return
@@ -268,9 +357,9 @@ def bao_cao(goc: Path, kiem_thu: Path, lat: str) -> BaoCao:
             if b not in bai_cua_lat or not da_toi(bai_cua_lat[b]):
                 continue  # bài nặng A, B hoặc bài của lát sau
             if b not in theo_ma_bai:
-                bc.do.append(f"{ten}: bài {b} chưa có")
+                ho(f"{ten}: bài {b} chưa có", ("bai", b, bai_cua_lat[b]), (*muc, bai_cua_lat[b]))
             elif not any(gia_tri in getattr(n, nhan_can) for n in theo_ma_bai[b]):
-                bc.do.append(f"{ten}: bài {b} không mang nhãn {nhan_can}={gia_tri!r}")
+                ho(f"{ten}: bài {b} không mang nhãn {nhan_can}={gia_tri!r}", (*muc, bai_cua_lat[b]))
 
     for d in doc_bang(goc / "phu-cau-tra-loi.tsv"):
         so = d["Câu"].strip()
@@ -293,7 +382,7 @@ def bao_cao(goc: Path, kiem_thu: Path, lat: str) -> BaoCao:
         else:
             bc.da_toi += 1
             if ma not in co_ma:
-                bc.do.append(f"mã {ma}: lát {ds[0]} đã tới mà chưa có bài mang nhãn ma")
+                ho(f"mã {ma}: lát {ds[0]} đã tới mà chưa có bài mang nhãn ma", ("tinh_nang", ma, ds[0]))
 
     for k in doc_bang(goc / "bai-theo-ma.tsv"):
         mb, ma, ml = k["Mã bài"].strip(), k["Mã LỚN"].strip(), k["Lát việc"].strip()
@@ -302,16 +391,23 @@ def bao_cao(goc: Path, kiem_thu: Path, lat: str) -> BaoCao:
         elif not da_toi(ml):
             bc.chua_toi.append(mb)
         elif mb not in theo_ma_bai:
-            bc.do.append(f"{mb}: lát {ml} đã tới mà bài chưa có")
+            ho(f"{mb}: lát {ml} đã tới mà bài chưa có", ("bai", mb, ml), ("tinh_nang", ma, ml))
         elif not any(ma in n.ma for n in theo_ma_bai[mb]):
-            bc.do.append(f"{mb}: không mang nhãn ma={ma!r}")
+            ho(f"{mb}: không mang nhãn ma={ma!r}", ("tinh_nang", ma, ml))
     return bc
 
 
 def in_bao_cao(bc: BaoCao) -> str:
-    dong = [f"Bảng phủ tới lát {bc.lat}: {bc.da_toi} mục đã tới, {len(bc.chua_toi)} mục chưa tới, {len(bc.do)} chỗ đỏ."]
+    dong = [f"Bảng phủ tới lát {bc.lat}: {bc.da_toi} mục đã tới, {len(bc.chua_toi)} mục chưa tới, "
+            f"{len(bc.hoan)} mục hoãn, {len(bc.do)} chỗ đỏ."]
     dong += [f"  ĐỎ {d}" for d in bc.do]
     return "\n".join(dong)
+
+
+def in_hoan_cua_lat(bc: BaoCao) -> list[str]:
+    """Mỗi mục hoãn của lát `bc.lat` một dòng: loại, mã, lý do, câu cho phép, bao giờ làm lại."""
+    return [f"  HOÃN {h.loai} {h.ma}{'' if h.lat_ap() else ' (mọi lát)'}: {h.ly_do} (câu {h.cau_cho_phep}; làm lại: {h.nang_cap})"
+            for h in bc.hoan if h.lat_ap() in ("", bc.lat)]
 
 
 def main(argv: list[str] | None = None) -> int:
