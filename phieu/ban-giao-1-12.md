@@ -131,8 +131,15 @@ Mới: `PRODUCT.md`, `DESIGN.md`, `.impeccable\config.json` (do lệnh của Imp
 
 ## 12. Kết quả tầng `lat` và băng phát lại
 
-Điền sau khi tệp này vào git.
+Chạy trên `1de1134`, sau khi tệp này vào git.
+
+- `uv run dung/kiem.py lat 1.12`: "1842 passed, 2 skipped, 2 warnings in 122.97s (0:02:02)", "Tầng lat: xanh trong 124.4 giây (trần 600).", "Quét giao diện: 3 tệp, 0 chỗ đỏ. Còn nợ, chưa tính đỏ: 10 chỗ ở 1 trang dựng trước DESIGN.md (may_chu/duong/tai_khoan/trang.html).", "Bảng phủ tới lát 1.12: 113 mục đã tới, 1114 mục chưa tới, 13 mục hoãn, 0 chỗ đỏ.", "Lát 1.12: xanh (125.1 giây)."
+- `uv run dung/kiem.py lat 1.11`: "1842 passed, 2 skipped, 2 warnings in 125.66s (0:02:05)", "Tầng lat: xanh trong 127.0 giây (trần 600).", "Bảng phủ tới lát 1.11: 107 mục đã tới, 1120 mục chưa tới, 13 mục hoãn, 0 chỗ đỏ.", "Lát 1.11: xanh (127.5 giây)."
+- `uv run kiem_thu/bang/phat_lai.py`: "Băng ngay-mau.jsonl: 40 sự kiện, khớp mong đợi, phát hai lần ra cùng một sổ."
+- Tầng ghi qua móc lúc ghi `1de1134`: "Tầng ghi: xanh trong 35.6 giây (trần 60).", "Quét giao diện: không tệp web nào vừa đổi."
+- Hai bài bị bỏ qua là hai bài `ngan_8_3` tự bỏ qua trên ổ D. Tầng `lat` nay khoảng 125 giây (lát 1.11 ghi 93 giây): máy đang chậm; 35 bài mới của lát này cộng chưa tới 2 giây.
+- Vân tay `C:\Users\Admin\.claude\settings.json` sau mọi lệnh trên vẫn là `005d3663...` (mục 0).
 
 ## 13. Số lần gọi công cụ
 
-Khoảng 48.
+Khoảng 50.
