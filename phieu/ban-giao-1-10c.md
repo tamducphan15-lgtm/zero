@@ -137,3 +137,20 @@ uv run dung\chay.py --goc D:\ZeroThuTay\ZeroDuLieu --chia D:\ZeroThuTay\ZeroChia
 Trước khi ghi git: `uv run dung/kiem.py ghi`: "178 passed, 2 warnings in 42.57s", "Tầng ghi: xanh trong 44.1 giây (trần 60).", "Tầng ghi: bài của bộ gác và của lát 1.10: 178 bài (kiem_thu/p01/gac, kiem_thu/p01/kho, kiem_thu/p01/khung, kiem_thu/p01/kho_du_lieu/test_khoa_loi.py)." Tầng ghi chạy lại qua móc ở mỗi lần ghi git, đều qua.
 
 Kết quả tầng `lat` và băng phát lại: mục 10, điền sau khi bàn giao này vào git.
+
+## 10. Kết quả tầng `lat` và băng phát lại (chạy trên `e57068a`, sau khi bàn giao vào git)
+
+- `uv run dung/kiem.py lat 1.9`: "1766 passed, 2 skipped, 2 warnings in 72.82s (0:01:12)", "Tầng lat: xanh trong 74.0 giây (trần 600).", "Bảng phủ tới lát 1.9: 85 mục đã tới, 1135 mục chưa tới, 0 mục hoãn, 0 chỗ đỏ.", "Lát 1.9: xanh (74.2 giây)." Các bài quét của Phần 1 (lát 1.6, 1.7, 1.9) đều xanh với code mới; không bài cũ nào đỏ, không bài cũ nào bị sửa.
+- `uv run dung/kiem.py lat 1.10`: "2 failed, 1764 passed, 2 skipped, 2 warnings in 71.40s (0:01:11)", "Bảng phủ tới lát 1.10: 98 mục đã tới, 1122 mục chưa tới, 0 mục hoãn, 16 chỗ đỏ.", "Lát 1.10: đỏ (72.8 giây)." Hai bài đỏ: `kiem_thu/p01/gac/test_gac.py::test_kho_that_qua_bo_gac` ("Left contains 37 more items", tức 16 dòng bảng phủ cộng 21 dòng của bộ gác lát như bàn giao 1.10b mục 9) và `kiem_thu/p01/kho/test_phu.py::test_bang_phu_that_du_moi_cau_cua_phong_van_va_khong_do`. Cả hai chỉ vì nhãn của lát còn thiếu (bài của ba phiên còn mang nhãn tạm); không bài nào hỏng vì code. Nguyên 16 dòng đỏ của bảng phủ, y như sau phiên 1.10b:
+  - "ĐỎ lát 1.10: bài T1.2 chưa có", "ĐỎ lát 1.10: bài T1.9 chưa có", "ĐỎ lát 1.10: bài T1.25 chưa có", "ĐỎ lát 1.10: bài T1.26 chưa có"
+  - "ĐỎ câu 4: bài T1.2 chưa có", "ĐỎ câu 11: bài T1.2 chưa có", "ĐỎ câu 39: bài T1.2 chưa có", "ĐỎ câu 61: bài T1.25 chưa có", "ĐỎ câu 83: bài T1.25 chưa có", "ĐỎ câu 251: bài T1.9 chưa có"
+  - "ĐỎ P6: bài T1.2 chưa có", "ĐỎ C8.4: bài T1.2 chưa có", "ĐỎ F23: bài T1.2 chưa có"
+  - "ĐỎ mã 30.14: lát 1.10 đã tới mà chưa có bài mang nhãn ma", "ĐỎ mã 30.24: lát 1.10 đã tới mà chưa có bài mang nhãn ma", "ĐỎ mã 35.73: lát 1.10 đã tới mà chưa có bài mang nhãn ma"
+- Em KHÔNG gọi lại `gac.gac_lat(kho, "1.10")` để chép 21 dòng của bộ gác lát; con số 37 khớp với 16 cộng 21 của phiên 1.10b, nên em coi là cùng 21 dòng đó (mục 9 bàn giao 1.10b), chưa đọc tận mắt từng dòng.
+- `uv run kiem_thu/bang/phat_lai.py`: "Băng ngay-mau.jsonl: 40 sự kiện, khớp mong đợi, phát hai lần ra cùng một sổ."
+- Tầng ghi qua móc ở cả ba lần ghi git của phiên: "Tầng ghi: xanh trong 44.7 giây (trần 60)." (179 bài), "Tầng ghi: xanh trong 39.2 giây (trần 60)."
+- Tiến trình: sau phiên không còn tiến trình python hay uv nào của Zero (em kê dòng lệnh của mọi tiến trình python, uv trên máy: chỉ còn của Javis, Apex và một MCP của Javis, đều có từ trước). Cổng 7801, 7802 không ai nghe. Cổng 7777 đang do Javis nghe; em không đụng. Không tạo `D:\ZeroDuLieu`, `D:\ZeroChia`, `D:\ZeroThuTay`; mọi dữ liệu của bài ở thư mục tạm của pytest.
+
+## 11. Số lần gọi công cụ
+
+Khoảng 35.
