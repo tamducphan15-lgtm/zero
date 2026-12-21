@@ -7,7 +7,7 @@ Ngày 21/12/2026. Đường chạy nhanh (câu 262 tới 285). Lần ghi git c�
 1. **Hạn phiên theo câu 259 CHƯA có hiệu lực ở cửa vào.** Hàm xét (`TangDangNhap.xet_phien`) đã có và có bài, nhưng chưa ai gọi nó mỗi lượt: nối vào cửa vào là việc của 1.11c. Cho tới lúc đó `nhan_dien` chỉ biết hạn cũ (nghỉ 30 ngày).
 2. **Một bài cũ phải đổi một dòng** (trong mục 7, thư mục `kiem_thu\p01\nguoi\`): `test_cong_mot_ngan.py`, bài `test_code_cua_so_nguoi_khong_co_cho_nao_doc_bien_moi_truong_hay_cai_dat`, dòng cuối `assert not (thu_muc / "dang_nhap").exists()  # thư mục của lát 1.11, lát này không đụng`. Lát 1.11 tạo đúng thư mục đó nên dòng này đỏ. Em đổi thành: thư mục `dang_nhap` có hai tệp `tang.py`, `mat_khau.py` nằm trong danh sách bị chính vòng quét của bài đó soi (vòng quét dùng `rglob`, nên code mới chịu đủ mọi luật của bài: không đọc biến môi trường, không nhập `os`, `sys`, cấu hình). Không làm yếu luật nào. Hai chỗ khác trong bài cũ chỉ là thêm tên hàm mới vào bảng: `_tham_so` của `test_loi_dang_nhap.py` (ba hàm mới của lối đăng nhập), `XEP_LOAI_NGOAI_DUONG` và tập bốn hàm loại "doc" của lối đăng nhập trong `test_cong_mot_ngan.py` (thêm `tim_theo_ten`, `doc_phien`).
 3. **Em KHÔNG viết bài trước rồi thấy đỏ** cho phần `loi\nguoi\dang_nhap\`: code và bài được viết liền nhau, bài chạy lần đầu đã xanh 16 trên 17 (bài đỏ là lỗi của chính bài). Luật "viết bài trước" không được giữ ở phiên này.
-4. **Tầng ghi còn ít chỗ**: 334 bài, 45 tới 48 giây trên trần 60 (vì mục 7 của phiếu 1.11 kê cả `nguoi` lẫn `khung`). Phiên 1.11b thêm bài thì dễ chạm ngưỡng 55: nên dùng tham số băm nhẹ `NHE` và đồ dùng dựng một lần cho cả tệp.
+4. **Tầng ghi còn ít chỗ**: 334 bài, ba lần đo thật 45,4, 48,2 và 54,2 giây trên trần 60 (vì mục 7 của phiếu 1.11 kê cả `nguoi` lẫn `khung`). Phiên 1.11b thêm bài thì dễ chạm ngưỡng 55: nên dùng tham số băm nhẹ `NHE` và đồ dùng dựng một lần cho cả tệp.
 
 ## 1. Đã làm
 
@@ -145,10 +145,14 @@ Kỹ thuật:
 - Tầng `lat 1.10` và băng phát lại: mục 8, điền sau khi tệp này vào git.
 - Không tạo `D:\ZeroDuLieu`, `D:\ZeroChia`; không mở cổng nào; không để lại tiến trình. Mật khẩu, mã trong bài đều bịa.
 
-## 8. Kết quả tầng `lat` và băng phát lại
+## 8. Kết quả tầng `lat` và băng phát lại (chạy trên `b0fe81b`, sau khi tệp này vào git)
 
-(điền sau)
+- `uv run dung/kiem.py lat 1.10`: "1793 passed, 2 skipped, 2 warnings in 69.61s (0:01:09)", "Tầng lat: xanh trong 70.6 giây (trần 600).", "Bảng phủ tới lát 1.10: 99 mục đã tới, 1128 mục chưa tới, 4 mục hoãn, 0 chỗ đỏ.", "Lát 1.10: xanh (70.8 giây)."
+- `uv run kiem_thu/bang/phat_lai.py`: "Băng ngay-mau.jsonl: 40 sự kiện, khớp mong đợi, phát hai lần ra cùng một sổ."
+- Tầng ghi qua móc lúc ghi `b0fe81b`: "334 passed, 2 warnings in 53.19s", "Tầng ghi: xanh trong 54.2 giây (trần 60)."
+- Hai bài bị bỏ qua là hai bài `ngan_8_3` tự bỏ qua trên ổ D.
+- Em KHÔNG chạy `lat 1.11`: bài của phiên này mang nhãn tạm, lát 1.11 chưa có nhãn thật nào (việc của 1.11c).
 
 ## 9. Số lần gọi công cụ
 
-(điền sau)
+Khoảng 32.
