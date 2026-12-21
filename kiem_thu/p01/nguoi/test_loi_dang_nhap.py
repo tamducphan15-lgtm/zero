@@ -46,7 +46,9 @@ def _tham_so(ng: str, phien: str = ma("phien", 999_998), hau: str = "") -> dict:
             "dat_ma_du_phong": (ng, tuple(m + hau for m in MA_DP), T0), "dung_ma_du_phong": (ng, MA_DP[0] + hau, T0),
             "ghi_lan_sai": ("nguoi", ng, T0), "lan_sai": ("nguoi", ng), "bo_lan_sai": ("nguoi", ng),
             "cat_cap_lai": (ng, MA_CL + hau, T0), "dung_cap_lai": (MA_CL + hau, T0),
-            "cham_phien": (phien, T0), "thu_hoi_phien": (ng, T0), "ghi_dang_nhap": (ng, True, T0)}
+            "cham_phien": (phien, T0), "thu_hoi_phien": (ng, T0), "ghi_dang_nhap": (ng, True, T0),
+            # ba hàm thêm ở lát 1.11 (phiên 1.11a)
+            "tim_theo_ten": ("Chủ thử",), "doc_phien": (phien,), "huy_cap_lai": (ng, T0)}
 
 
 def _chup(so, cac=BANG_MOI + BANG_QUYEN + ("nguoi", "phien")) -> dict:

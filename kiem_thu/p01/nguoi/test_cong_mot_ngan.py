@@ -862,7 +862,9 @@ def test_code_cua_so_nguoi_khong_co_cho_nao_doc_bien_moi_truong_hay_cai_dat():
             assert ten.split(".")[0] not in ("os", "sys", "configparser", "argparse", "importlib", "winreg", "dotenv",
                                              "subprocess", "tomllib"), (tep.name, ten)
             assert not ten.startswith("loi.kho.cau_hinh") and not ten.startswith("loi.hop_dong.gia"), (tep.name, ten)
-    assert not (thu_muc / "dang_nhap").exists()  # thư mục của lát 1.11, lát này không đụng
+    # lát 1.11 (phiên 1.11a) đã tạo thư mục `dang_nhap`: dòng cũ "thư mục đó chưa có" đổi thành "thư mục đó cũng bị
+    # quét bởi chính vòng lặp ở trên", cùng mọi luật
+    assert {"tang.py", "mat_khau.py"} <= {t.name for t in cac_tep if t.parent.name == "dang_nhap"}
 
 
 # ---------- phiên nối 1.9d: `chon_nguon`, `chon_model` (NÊN SỬA 5 của báo cáo kiểm an toàn) ----------
@@ -1072,6 +1074,8 @@ XEP_LOAI_NGOAI_DUONG = {
     "loi.nguoi.so.LoiDangNhap.mo_phien": "doi_nguoi_khac",  # mở phiên cho người khác chủ đi qua cổng một ngăn
     "loi.nguoi.so.LoiDangNhap.so_mat_khau": "doc", "loi.nguoi.so.LoiDangNhap.so_hai_lop": "doc",
     "loi.nguoi.so.LoiDangNhap.lan_sai": "doc",
+    "loi.nguoi.so.LoiDangNhap.tim_theo_ten": "doc", "loi.nguoi.so.LoiDangNhap.doc_phien": "doc",  # lát 1.11
+    "loi.nguoi.so.LoiDangNhap.huy_cap_lai": "dang_nhap",  # lát 1.11
     "loi.nguoi.so.LoiDangNhap.dat_mat_khau": "dang_nhap", "loi.nguoi.so.LoiDangNhap.dat_bi_mat_hai_lop": "dang_nhap",
     "loi.nguoi.so.LoiDangNhap.dat_ma_du_phong": "dang_nhap", "loi.nguoi.so.LoiDangNhap.dung_ma_du_phong": "dang_nhap",
     "loi.nguoi.so.LoiDangNhap.ghi_lan_sai": "dang_nhap", "loi.nguoi.so.LoiDangNhap.bo_lan_sai": "dang_nhap",
@@ -1247,8 +1251,8 @@ def test_quet_moi_ham_cong_khai_cua_loi_nguoi_da_xep_loai_va_bi_thu_dung_theo_lo
     assert {t.split(".")[-2] for t in cua_lop} == set(s.vat) | {"TuThuChuaCo"}
     assert da_thu == {t for t in cua_lop if xep[t] in ("doc", "cua_minh", "chi_tai_may", "dang_nhap", "siet")}
     assert {t for t in cua_lop if xep[t] == "dang_nhap"} == {
-        f"loi.nguoi.so.LoiDangNhap.{t}" for t in _ham_cong_khai(LoiDangNhap) - {"mo_phien", "so_mat_khau",
-                                                                                  "so_hai_lop", "lan_sai"}}
+        f"loi.nguoi.so.LoiDangNhap.{t}" for t in _ham_cong_khai(LoiDangNhap) - {
+            "mo_phien", "so_mat_khau", "so_hai_lop", "lan_sai", "tim_theo_ten", "doc_phien"}}  # hai tên cuối: lát 1.11
     assert {xep[t] for t in set(xep) - cua_lop} <= {"thuan", "doc", "ghi_thang", "mo_so", "dung_dau"}
     # 3. Chính lỗ người kiểm nêu: đem hàm đổi quyền của người khác xếp NHẦM vào loại nhẹ hơn thì bài bắt được
     s = _canh_quet(tao_so(thu=True))

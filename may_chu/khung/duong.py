@@ -120,10 +120,14 @@ async def tao_khoa_ai(request: Request):
 
 
 async def thu_hoi_khoa_ai(request: Request, ma: str):
-    """Thu hồi một khoá theo mã cửa vào của nó: lượt kế của khoá đó bị từ chối. Ai thu hồi được là luật của Sổ người."""
-    luot = luot_cua(request)
+    """Thu hồi một khoá theo mã cửa vào của nó: lượt kế của khoá đó bị từ chối. Ai thu hồi được là luật của Sổ người.
+    Chỉ nhận cửa loại khoá AI: mã của cửa Telegram, Zalo hay cửa khác thì trả như không có (lát 1.11)."""
+    luot, so = luot_cua(request), request.app.state.khung.loi.so
+    ng = luot.nguoi()
+    if so.loai_cua_vao(ma) != "khoa_ai":
+        return _khong()
     try:
-        request.app.state.khung.loi.so.thu_hoi_cua_vao(luot.nguoi(), ma, luot.luc)
+        so.thu_hoi_cua_vao(ng, ma, luot.luc)
     except TuChoi:
         return _khong()
     return JSONResponse({"thu_hoi": True}, headers={"Cache-Control": "no-store"})

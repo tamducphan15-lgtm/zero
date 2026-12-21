@@ -53,6 +53,7 @@ import hmac
 import json
 import secrets
 import sqlite3
+import unicodedata
 import weakref
 from contextlib import contextmanager
 from types import MappingProxyType
@@ -105,7 +106,7 @@ DUONG = MappingProxyType({
     "khoa_nguoi": "siet", "thu_hoi_cua_vao": "siet",
     "tao_bo_nao": "chi_tai_may", "dat_bo_nao_mac_dinh": "cua_minh",
     "bo_nao_mac_dinh": "doc", "vai_cua": "doc", "theo_bo_nao": "doc", "chon_nguon": "doc", "chon_model": "doc",
-    "ngan_da_xong": "doc"})
+    "ngan_da_xong": "doc", "kiem_so_vet": "doc", "loai_cua_vao": "doc"})
 
 
 class ChuaMoNgan(TuChoi):
@@ -570,6 +571,20 @@ class SoNguoiThat:
         """Bộ não ra dòng `vai` của một người."""
         return {v.bo_nao: v for v in bang.doc(self._kho.nd, Vai, "nguoi = ?", (nguoi,))}
 
+    def kiem_so_vet(self):
+        """Kết quả kiểm Sổ vết của kho hệ thống (lành hay không, kèm lý do), đúng thứ `kiem_so` của Sổ vết trả. Chỉ
+        đọc. Lối khởi động gọi lúc mở sổ, để không tầng nào phải đọc ô trong của Sổ người (lát 1.11)."""
+        return self._so_vet.kiem_so()
+
+    def loai_cua_vao(self, cua_vao) -> str | None:
+        """Loại cửa (telegram, zalo_bot, khoa_ai, claude_code...) của một cửa vào còn hiệu lực; trống khi mã sai
+        khuôn, không có, hay cửa đã thu hồi. Chỉ đọc, không nói cửa đó của ai (lát 1.11)."""
+        if not ma_dung(cua_vao, "cua_vao"):
+            return None
+        hang = self._kho.nd.execute("SELECT loai FROM cua_vao WHERE ma = ? AND luc_thu_hoi IS NULL",
+                                    (cua_vao,)).fetchone()
+        return hang[0] if hang else None
+
     def theo_bo_nao(self, nguoi: NguCanhNguoi, bo_nao, luc) -> NguCanhNguoi:
         """Ngữ cảnh của cùng người đó ở bộ não của hội thoại (12.27): lượt chạy theo bộ não của hội thoại, không
         theo bộ não màn hình đang chọn. Không có vai ở đó thì từ chối, không rơi về bộ não nào khác."""
@@ -680,6 +695,12 @@ def _doi_vao(so, viec: str, nguoi, luc=0, *chu_cat) -> None:
     if type(nguoi) is not str or type(luc) is not int or not all(_cat_duoc(c) for c in chu_cat):
         raise TuChoi(f"{viec}: mã người phải là chuỗi, giờ là số, và chuỗi đưa để cất hay tra không trống, không "
                      f"dài quá {DAI_NHAT_CAT} ký tự")
+
+
+def _chuan_ten(ten: str) -> str:
+    """Tên đăng nhập đã chuẩn hoá: một dạng Unicode, bỏ khoảng trắng đầu cuối, gộp khoảng trắng giữa, không phân hoa
+    thường. Tầng đăng nhập chuẩn hoá cùng một cách trước khi đếm lần sai."""
+    return unicodedata.normalize("NFC", " ".join(unicodedata.normalize("NFC", ten).split())).casefold()
 
 
 def _khoa_tam(so, viec: str, theo, gia_tri) -> str:
@@ -927,6 +948,41 @@ class LoiDangNhap:
             return 0
         so._vet("doi_quyen", Ai(loai="nguoi", ma=nguoi), "web", f"Thu hồi {con} phiên web của người {nguoi}", luc)
         return nd.execute(f"UPDATE phien SET luc_thu_hoi = ? WHERE {dieu_kien}", (luc, *tham_so)).rowcount
+
+    # ---------- ba hàm hẹp thêm ở lát 1.11 (phiên 1.11a) ----------
+
+    def tim_theo_ten(self, ten) -> str | None:
+        """Mã của người có tên đăng nhập này. Tên đăng nhập là ô `ten` của người, so không phân hoa thường, bỏ khoảng
+        trắng đầu cuối. Trống khi không ai mang tên đó, khi HAI người trở lên cùng mang (không đoán), và khi người đó
+        đã bị khoá hay chưa được mở (như mọi hàm hẹp khác): bên gọi không biết là vì lẽ nào."""
+        so = _so_cua_loi(self, "tìm theo tên đăng nhập")
+        if not _cat_duoc(ten):
+            raise TuChoi("tìm theo tên đăng nhập: tên phải là chuỗi không trống, không quá dài")
+        chuan = _chuan_ten(ten)
+        khop = [n.ma for n in bang.doc(so._kho.nd, Nguoi) if _chuan_ten(n.ten) == chuan]
+        if len(khop) != 1 or _nguoi_dang_nhap(so, khop[0]) is None:
+            return None
+        return khop[0]
+
+    def doc_phien(self, phien) -> tuple | None:
+        """(mã người, giờ mở, giờ chạm cuối, thiết bị) của một phiên web chưa thu hồi, để tầng đăng nhập xét hạn theo
+        ô "giữ tôi đăng nhập" (câu 259). Trống khi không có phiên đó, đã thu hồi, hay người không còn dùng được."""
+        so = _so_cua_loi(self, "đọc phiên")
+        if type(phien) is not str:
+            raise TuChoi("đọc phiên: mã phiên phải là chuỗi")
+        hang = so._kho.nd.execute("SELECT nguoi, luc_tao, luc_cuoi, thiet_bi FROM phien WHERE ma = ? AND luc_thu_hoi "
+                                  "IS NULL", (phien,)).fetchone()
+        if hang is None or _nguoi_dang_nhap(so, hang[0]) is None:
+            return None
+        return (hang[0], hang[1], hang[2], hang[3])
+
+    def huy_cap_lai(self, nguoi, luc) -> None:
+        """Mọi đường dẫn cấp lại chưa dùng của một người hết hiệu lực ngay (mật khẩu vừa đổi thì đường dẫn cũ chết).
+        Chỉ lấy bớt, nên không qua cổng một ngăn. Không trả gì."""
+        so = _so_cua_loi(self, "huỷ đường dẫn cấp lại")
+        _doi_vao(so, "huỷ đường dẫn cấp lại", nguoi, luc)
+        so._kho.nd.execute("UPDATE cap_lai SET luc_het = ? WHERE nguoi = ? AND luc_het IS NULL", (luc, nguoi))
+        return None
 
     def ghi_dang_nhap(self, nguoi, duoc, luc, ly_do=None) -> None:
         """Ghi một dòng vết loại dang_nhap cho MỘT lần đăng nhập, đạt hay không đạt (câu 242). `nguoi` là mã người,

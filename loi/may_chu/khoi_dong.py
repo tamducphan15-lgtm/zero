@@ -187,8 +187,7 @@ def khoi_dong(goc, thu_muc_chia, *, trao_dang_nhap, bao=print, sinh_ma=sinh_ma, 
                                "trình, không thử mở lại") from None
         loi.so = so
         trao_dang_nhap(dang_nhap)
-        # Sổ người chưa có hàm công khai nào kiểm Sổ vết của kho hệ thống: đọc đúng một ô trong của nó, ở đúng chỗ này.
-        loi._kiem = so._so_vet.kiem_so()
+        loi._kiem = so.kiem_so_vet()
         if not loi._kiem.lanh:
             bao(f"SỔ VẾT HỎNG: Sổ vết của kho hệ thống không lành ({loi._kiem.ly_do}). Máy chủ không nhận lệnh ra "
                 "ngoài cho tới khi anh xem.")
