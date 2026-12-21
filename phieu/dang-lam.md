@@ -1,1 +1,1 @@
-phieu-1-6-kho-du-lieu-cau-hinh-kho-khoa.md
+phieu-1-2-bo-gac-chong-lech.md
