@@ -645,3 +645,33 @@ def test_may_chu_that_o_cong_trong_ngau_nhien_nhan_websocket_that_va_nhan_dien_t
             m.dung()
         luong.join(20)
     assert not luong.is_alive() and ket == [0]
+
+
+# ---------- cửa Zalo Bot chung qua cửa vào của lõi (câu 202) ----------
+
+
+# Nhãn thật: T1.2, lat 1.10, cau 93, 159, 202, ma 35.79, nguyen_ly P6, C8.4.
+@bai("T1.36", **NHAN)
+def test_cua_zalo_bot_qua_cua_vao_nguoi_o_nhieu_bo_nao_chon_bang_lenh_ngan_va_ra_dung_cap_o_tung_bo_nao(tg):
+    from loi.may_chu.cua_vao import CAU_CHUA_MO, CHON_BO_NAO, CHUA_MO, DA_VAO, KetQua
+
+    k = tg.dung()
+    b, c = k.so.tao_bo_nao(k.nc_chu(), "Bộ não B", T0), k.so.tao_bo_nao(k.nc_chu(), "Bộ não C", T0)
+    hai = k.them("hai", "thanh_vien")
+    k.so._dat_vai(hai, b, "quan_ly", T0)
+    k.so._them_cua(hai, "zalo_bot", "hai-zalo", T0)
+    d = dau("hai-zalo")
+    kq = k.cua.luot("zalo_bot", d)
+    assert kq.loai == CHON_BO_NAO and sorted(kq.bo_nao) == sorted([k.a, b]) and kq.luot is None
+    kq = k.cua.chon_bo_nao("zalo_bot", d, b)
+    with kq.luot as luot:
+        ng = luot.nguoi()
+        assert (kq.loai, ng.nguoi, ng.cap, ng.bo_nao, ng.cua, ng.tai_may) == (DA_VAO, hai, "quan_ly", b, "zalo_bot", False)
+    with k.cua.luot("zalo_bot", d).luot as luot:  # lượt sau: sổ nhớ bộ não đã chọn, cửa vào vẫn hỏi lại sổ
+        assert (luot.nguoi().bo_nao, luot.nguoi().cap) == (b, "quan_ly")
+    with k.cua.chon_bo_nao("zalo_bot", d, k.a).luot as luot:
+        assert (luot.nguoi().bo_nao, luot.nguoi().cap) == (k.a, "thanh_vien")
+    # bộ não mình không có vai, người lạ ở Zalo, người lạ ở Telegram: cùng một câu, không lượt nào
+    chua_mo = KetQua(CHUA_MO, CAU_CHUA_MO)
+    assert k.cua.chon_bo_nao("zalo_bot", d, c) == chua_mo
+    assert k.cua.luot("zalo_bot", dau("nguoi-la-zalo")) == chua_mo == k.cua.luot("telegram", dau("nguoi-la-tele"))
