@@ -359,3 +359,4 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 275. 89 món Javis có thêm sau mốc kiểm kê (bảng ở `kiem-ke-bo-sung-sau-13-12.md`), lời anh (21/12/2026 11:54): "Mang hết 89 món sang, quan trọng là phải tuân thủ Agent Harness 2.0".
 276. Bản nguyên lý Zero phải theo: đổi sang bản "Nguyên Lý Agent Harness 2.0" ngày 10/12/2026 (tệp trong thư mục Tải về của anh), thay cho bản "Nguyên lý Agent Harness 1.0, bản hoàn chỉnh" ngày 11/12/2026. Điều phối đã hỏi rõ vì bản 2.0 có ngày cũ hơn; anh chọn bản 2.0.
 277. Hai tệp Agent Harness 2.0 trên máy khác nội dung nhau (26 chỗ). Bản Zero phải tuân thủ: BẢN WORD ("Nguyên Lý Agent Harness 2.0.docx", 10/12/2026 17:56; chép ở `nguyen-ly-2-0-ban-goc.docx`). Bản `.md` cùng tên không phải bản ràng buộc.
+278. Với bản 2.0 (bản Word), phần an toàn vẫn GÁC như câu 262, nhưng ghi thành MỘT NGOẠI LỆ CÓ HẠN đúng kiểu bản 2.0 cho phép: anh duyệt, có lý do, có danh sách từng thứ đang gác, mốc hết hạn là sau khi anh dùng thử xong.
