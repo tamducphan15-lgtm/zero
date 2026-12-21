@@ -161,6 +161,7 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 - `dung\chay.py`
 - `pyproject.toml`, `uv.lock` (điều phối mở 21/12 cho phiên 1.10c: chỉ thêm gói để máy chủ thật nhận WebSocket)
 - `kiem_thu\p01\khung\`
+- `dung\hoan.tsv` (điều phối mở 21/12 cho phiên 1.10d: chỉ THÊM dòng hoãn của lát 1.10 có `cau_cho_phep` 262; điều phối soát lại từng dòng sau phiên)
 - `kiem_thu\p01\kho_du_lieu\test_khoa_loi.py` (điều phối mở 21/12 cho phiên 1.10a: chỉ bỏ dòng khẳng định "hôm nay chưa có lối khởi động" và sửa lời chú đi kèm, vì `loi\may_chu\` nay đã có tệp)
 
 **Được đọc**
