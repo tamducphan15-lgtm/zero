@@ -5,7 +5,8 @@
   ghi trong `phieu\\dang-lam.md` kê ra (đọc bản phiếu đã ghi vào git). Không có phiếu đang làm, hay phiếu không kê
   đường nào dưới `kiem_thu\\`: chạy cả bộ. Đường được kê mà chưa có thì bỏ qua. Dòng kết quả in rõ đã chạy những gì.
 - `uv run dung\\kiem.py lat 1.1`: mọi bài nhanh kể cả `cham`, cộng bộ gác cho lát đó, trần 10 phút.
-  In thêm các mục hoãn của lát theo `dung\\hoan.tsv` (mã, lý do).
+  In thêm các mục hoãn của lát theo `dung\\hoan.tsv` (mã, lý do). Xong thì ghi kết quả từng bài (xanh, đỏ, bỏ qua, mất
+  bao lâu, chạy lúc nào) ra `thu\\kiem\\nhat-ky\\ket-qua-lat.json` cho trang bài kiểm đọc (lát 1.15); git bỏ qua tệp đó.
 - `uv run dung\\kiem.py linux`: cả bộ bài trên Linux, trần 15 phút. Chưa có Linux thì báo và đỏ.
 - `uv run dung\\kiem.py van-tay`: in vân tay bo_bai\\ và hai tệp duyệt riêng; không ghi tệp nào.
 
@@ -32,6 +33,9 @@ KHO = Path(__file__).resolve().parents[1]
 TRAN_GIAY = {"ghi": 60, "lat": 600, "linux": 900}
 # Bài của bộ gác và của lệnh kiểm: tầng ghi luôn chạy, phiếu đang làm là phiếu nào cũng vậy.
 BAI_LUON_CHAY = ("kiem_thu/p01/gac", "kiem_thu/p01/kho")
+# Kết quả lần chạy tầng lat gần nhất, cho trang bài kiểm. Nằm trong thư mục nhật ký mà `.gitignore` đã bỏ qua.
+TEP_KET_QUA = KHO / "thu" / "kiem" / "nhat-ky" / "ket-qua-lat.json"
+THU_TU_KQ = {"do": 0, "bo_qua": 1, "xanh": 2}
 
 # Bản vân tay điều phối duyệt: bo_bai\, dung\doi_ten_cong_cu.json, dung\hang_da_duyet.json.
 # Khuôn giống goc\van-tay.txt. Phiên viết code không ghi tệp này.
@@ -42,6 +46,7 @@ TEP_DUYET_RIENG = ("dung/doi_ten_cong_cu.json", "dung/hang_da_duyet.json")
 # ---------- đo giờ từng bài (chạy như plugin của pytest: -p dung.kiem) ----------
 
 _gio_dang: dict[str, float] = {}
+_kq_dang: dict[str, str] = {}
 
 
 _tep_gio = None
@@ -64,8 +69,13 @@ def pytest_runtest_logstart(nodeid, location):
 
 def pytest_runtest_logreport(report):
     _gio_dang[report.nodeid] = _gio_dang.get(report.nodeid, 0.0) + report.duration
+    if report.failed:  # hỏng ở bước dựng, bước chạy hay bước dọn đều là đỏ
+        _kq_dang[report.nodeid] = "do"
+    elif report.skipped:
+        _kq_dang.setdefault(report.nodeid, "bo_qua")
     if report.when == "teardown":
-        _ghi_gio({"xong": report.nodeid, "giay": round(_gio_dang.pop(report.nodeid), 3)})
+        _ghi_gio({"xong": report.nodeid, "giay": round(_gio_dang.pop(report.nodeid), 3),
+                  "kq": _kq_dang.pop(report.nodeid, "xanh")})
 
 
 # ---------- chạy một tầng ----------
@@ -81,6 +91,7 @@ class KetQua:
     gio_bai: dict[str, float] = field(default_factory=dict)
     cham_nhat: list[tuple[str, float]] = field(default_factory=list)
     bao_cao: str = ""
+    kq_bai: dict[str, str] = field(default_factory=dict)  # bài sang xanh, do, bo_qua
 
 
 def danh_gia_gio(gio_bai: dict[str, float], tong_giay: float, tran: float) -> tuple[bool, list[tuple[str, float]]]:
@@ -102,6 +113,44 @@ def _doc_gio(duong: Path, het_luc: float) -> dict[str, float]:
     for nodeid, luc in dang.items():  # bài đang chạy dở lúc hết giờ
         gio[nodeid + " (đang chạy khi hết giờ)"] = round(het_luc - luc, 3)
     return gio
+
+
+def _doc_kq(duong: Path) -> dict[str, str]:
+    """Bài sang kết quả (xanh, do, bo_qua) từ tệp đo giờ của một lượt chạy. Bài chạy dở lúc hết giờ là đỏ."""
+    kq: dict[str, str] = {}
+    dang: set[str] = set()
+    if duong.exists():
+        for dong in duong.read_text(encoding="utf-8").splitlines():
+            d = json.loads(dong)
+            if "bat" in d:
+                dang.add(d["bat"])
+            else:
+                dang.discard(d["xong"])
+                kq[d["xong"]] = d.get("kq", "xanh")
+    for nodeid in dang:
+        kq[nodeid + " (đang chạy khi hết giờ)"] = "do"
+    return kq
+
+
+def ghi_ket_qua_lat(kq: KetQua, lat: str, dat: bool, luc: int, cho_do: list[str], tep: Path | None = None) -> bool:
+    """Ghi kết quả một lần chạy tầng lat cho trang bài kiểm: lát, xanh hay đỏ, giờ xong (mili giây), mất bao lâu, các
+    chỗ đỏ của bộ gác, và từng bài. Bài đỏ đứng trước, rồi bỏ qua, rồi xanh; trong mỗi nhóm bài chậm đứng trước.
+    Ghi ra tệp tạm rồi đổi tên, để trang không đọc phải nửa tệp. Không ghi được thì trả sai, lệnh kiểm vẫn chạy tiếp."""
+    tep = TEP_KET_QUA if tep is None else tep
+    bai = [{"ten": n, "kq": kq.kq_bai.get(n, "do" if n.endswith("(đang chạy khi hết giờ)") else "xanh"), "giay": g}
+           for n, g in kq.gio_bai.items()]
+    bai.sort(key=lambda b: (THU_TU_KQ.get(b["kq"], 0), -b["giay"], b["ten"]))
+    dem = {k: sum(1 for b in bai if b["kq"] == k) for k in ("xanh", "do", "bo_qua")}
+    du_lieu = {"lat": lat, "dat": bool(dat), "luc": luc, "tong_giay": round(kq.tong_giay, 1), "tran": kq.tran,
+               "dem": dem, "cho_do": list(cho_do), "bai": bai}
+    try:
+        tep.parent.mkdir(parents=True, exist_ok=True)
+        tam = tep.with_name(tep.name + ".dang-ghi")
+        tam.write_text(json.dumps(du_lieu, ensure_ascii=False), encoding="utf-8")
+        os.replace(tam, tep)
+    except OSError:
+        return False
+    return True
 
 
 def chon_bai_ghi(kho: Path) -> tuple[list[str], str | None]:
@@ -175,6 +224,7 @@ def chay_pytest(tang: str, duong_bai: Path | list[Path] | None = None, tran: flo
             ra, _ = tc.communicate()
         tong = time.monotonic() - bat
         gio = _doc_gio(tep_gio, time.time())
+        kq_bai = _doc_kq(tep_gio)
     dat_gio, cham = danh_gia_gio(gio, tong, tran)
     dat = dat_gio and not qua and tc.returncode == 0
     dong = []
@@ -189,7 +239,7 @@ def chay_pytest(tang: str, duong_bai: Path | list[Path] | None = None, tran: flo
     bc = "\n".join(dong)
     if not in_ra and ra:
         bc = ra.decode("utf-8", errors="replace").rstrip() + "\n" + bc
-    return KetQua(tang, dat, None if qua else tc.returncode, tong, tran, gio, cham, bc)
+    return KetQua(tang, dat, None if qua else tc.returncode, tong, tran, gio, cham, bc, kq_bai=kq_bai)
 
 
 # ---------- khuôn một ca của bộ bài nặng (T1.19) ----------
@@ -535,6 +585,11 @@ def main(argv: list[str] | None = None) -> int:
     if qua:
         print(f"ĐỎ: tầng lat cả bộ gác quá trần {TRAN_GIAY['lat']} giây ({tong:.1f} giây).")
     dat = kq.dat and not loi and not qua and not loi_gd
+    cho_do = [f"quét giao diện: {d}" for d in loi_gd] + loi
+    if qua:
+        cho_do.append(f"tầng lat cả bộ gác quá trần {TRAN_GIAY['lat']} giây")
+    if not ghi_ket_qua_lat(kq, a.ma_lat, dat, int(time.time() * 1000), cho_do):
+        print("Chưa ghi được kết quả cho trang bài kiểm (thư mục nhật ký không ghi được).")
     print(f"Lát {a.ma_lat}: {'xanh' if dat else 'đỏ'} ({tong:.1f} giây).")
     return 0 if dat else 1
 

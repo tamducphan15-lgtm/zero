@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- cho_ky_thuat: trang chi tiết cho người làm phần mềm; tên bài kiểm là tên hàm trong code nên hiện nguyên văn -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bài kiểm - Zero</title>
+<link rel="stylesheet" href="/mau.css">
+<link rel="stylesheet" href="/trang/dang-nhap/trang.css">
+<link rel="stylesheet" href="/trang/bai-kiem/bai-kiem.css">
+</head>
+<body>
+<header class="thanh">
+  <a class="thanh-ten" href="/">Zero</a>
+  <nav class="hang" aria-label="Tài khoản">
+    <a class="muc" href="/tai-khoan">Tài khoản</a>
+    <a class="muc" href="/bai-kiem" aria-current="page">Bài kiểm</a>
+  </nav>
+  <button id="nut-dang-xuat" type="button" class="nut">Đăng xuất</button>
+</header>
+<main class="trang" id="than" hidden>
+  <h1>Bài kiểm</h1>
+  <div id="bao" class="bao" role="alert" hidden></div>
+  <p class="nho" id="khong-xem" hidden>Chỉ Chủ mở được trang bài kiểm. <a href="/tai-khoan">Về trang Tài khoản</a></p>
+
+  <section class="the" aria-labelledby="td-trong" id="bk-trong" hidden>
+    <h2 id="td-trong">Chưa có lần chạy nào</h2>
+    <p class="nho">Trang này đọc kết quả của lần chạy bộ bài cuối một lát gần nhất trên máy này. Ở máy chạy Zero, mở cửa sổ lệnh tại thư mục cài Zero, chạy lệnh dưới đây (đổi số lát cho đúng), chờ lệnh xong rồi tải lại trang.</p>
+    <pre class="ma">uv run dung\kiem.py lat 1.15</pre>
+  </section>
+
+  <section class="the" aria-labelledby="td-tom" id="bk-tom" hidden>
+    <h2 id="td-tom">Lần chạy gần nhất <span id="bk-huy" class="huy mo">Đang xem</span></h2>
+    <ul class="ds">
+      <li><span class="chinh">Chạy xong lúc<span class="phu" id="bk-luc"></span></span></li>
+      <li><span class="chinh">Mất bao lâu<span class="phu" id="bk-lau"></span></span></li>
+      <li><span class="chinh">Số bài<span class="phu" id="bk-dem"></span></span></li>
+    </ul>
+    <p class="nho">Đây là kết quả của đúng lần chạy đó. Code đổi sau giờ này thì chưa được chạy lại: muốn số mới, chạy lại lệnh <span class="bk-lenh">uv run dung\kiem.py lat</span> kèm số lát rồi tải lại trang.</p>
+  </section>
+
+  <section class="the" aria-labelledby="td-cho-do" id="bk-cho-do" hidden>
+    <h2 id="td-cho-do">Chỗ đỏ ngoài từng bài</h2>
+    <p class="nho">Bộ gác của lát soát thêm bảng phủ, vân tay tệp gốc, phạm vi tệp được sửa và bộ quét giao diện. Mỗi dòng dưới đây là một chỗ nó báo đỏ.</p>
+    <ul class="ds" id="bk-ds-cho-do"></ul>
+  </section>
+
+  <section class="the" aria-labelledby="td-ds" id="bk-the-ds" hidden>
+    <h2 id="td-ds">Từng bài</h2>
+    <div class="loc" id="bk-loc" role="group" aria-label="Lọc bài theo kết quả"></div>
+    <p class="nho" id="bk-ds-trong" hidden>Không có bài nào thuộc nhóm đang lọc.</p>
+    <div id="bk-ds"></div>
+  </section>
+</main>
+<script type="module" src="/trang/bai-kiem/bai-kiem.js"></script>
+</body>
+</html>

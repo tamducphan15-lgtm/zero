@@ -1,9 +1,12 @@
 // Trang đăng nhập: tạo Chủ lần đầu (chỉ tại máy), đăng nhập (ô mã hai lớp chỉ hiện khi cần), đặt mật khẩu bằng mã
-// cấp lại, dòng báo quyền xem. Vào được rồi thì sang trang chủ.
+// cấp lại hoặc bằng lời mời của Chủ (cùng một loại mã, hai lời khác nhau), dòng báo quyền xem. Vào được rồi thì sang
+// trang chủ.
 import {$, bao, goi, lam, nho, noiNutMat} from '/trang/dang-nhap/goi.js';
 
 const KHUNG = ['khung-tao', 'khung-vao', 'khung-dat-lai', 'khung-bao-xem'];
-let maCapLai = new URLSearchParams(location.hash.slice(1)).get('cap-lai');
+const sauThang = new URLSearchParams(location.hash.slice(1));
+const laLoiMoi = Boolean(sauThang.get('loi-moi'));
+let maCapLai = sauThang.get('loi-moi') || sauThang.get('cap-lai');
 if (maCapLai) history.replaceState(null, '', location.pathname);
 
 function hien(ma, tieuDe, dan) {
@@ -17,7 +20,12 @@ function hien(ma, tieuDe, dan) {
 
 async function xem() {
   bao('');
-  if (maCapLai) return hien('khung-dat-lai', 'Đặt mật khẩu mới', '');
+  if (maCapLai) {
+    $('dl-loi-moi').hidden = !laLoiMoi;
+    $('dl-cap-lai').hidden = laLoiMoi;
+    $('dl-nut').textContent = laLoiMoi ? 'Đặt mật khẩu và nhận lời mời' : 'Đặt mật khẩu mới';
+    return hien('khung-dat-lai', laLoiMoi ? 'Anh chị được mời dùng Zero' : 'Đặt mật khẩu mới', '');
+  }
   const toi = await goi('GET', '/tai-khoan/toi');
   if (toi.ma === 200) { location.replace('/'); return; }
   if (toi.ma === 403 && toi.can === 'bao_xem') {
@@ -85,11 +93,11 @@ $('khung-dat-lai').addEventListener('submit', (e) => {
   lam(e.submitter, async () => {
     if (!haiLanKhop('dl-mk', 'dl-mk2')) return;
     const tl = await goi('POST', '/tai-khoan/dat-lai', {ma: maCapLai, mat_khau_moi: $('dl-mk').value});
-    if (tl.ma !== 200) return bao(tl.d.detail || 'Chưa đặt được mật khẩu. Nhờ Chủ cấp một mã mới.');
+    if (tl.ma !== 200) return bao(tl.d.detail || (laLoiMoi ? 'Chưa nhận được lời mời. Lời mời có thể đã dùng rồi hoặc đã quá 24 giờ: nhờ Chủ tạo một đường dẫn mới.' : 'Chưa đặt được mật khẩu. Nhờ Chủ cấp một mã mới.'));
     maCapLai = null;
     $('dl-mk').value = $('dl-mk2').value = '';
     await xem();
-    bao('Đã đặt mật khẩu mới. Hãy đăng nhập.', 'tot');
+    bao(laLoiMoi ? 'Đã đặt mật khẩu. Anh chị đăng nhập bằng tên mà Chủ đã gõ khi mời và mật khẩu vừa đặt.' : 'Đã đặt mật khẩu mới. Hãy đăng nhập.', 'tot');
   });
 });
 

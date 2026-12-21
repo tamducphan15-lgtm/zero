@@ -3,7 +3,8 @@
 
 export const $ = (ma) => document.getElementById(ma);
 export const DUONG_DANG_NHAP = '/dang-nhap';
-export const CAP = {chu: 'Chủ', quan_ly: 'Quản lý', thanh_vien: 'Thành viên', nhan_vien: 'Nhân viên'};
+// Tên cấp cho người đọc: MỘT bảng cho mọi trang, đủ Chủ và ba cấp của hợp đồng.
+export const CAP = {chu: 'Chủ', quan_ly: 'Quản lý', thanh_vien: 'Thành viên', chi_hoi: 'Chỉ hỏi'};
 const CAU_MAT_NOI = 'Không nối được tới Zero. Máy chạy Zero còn bật không? Thử tải lại trang.';
 
 export function nho(khoa, giaTri) {

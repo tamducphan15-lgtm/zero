@@ -28,7 +28,7 @@ def moi(k, nha: Khach, ten: str, cap: str, mk: str, bo_nao: str | None = None) -
     bo_nao = bo_nao or nha.goi("GET", "/tai-khoan/toi").json()["bo_nao"]
     tl = nha.goi("POST", "/nguoi/moi", json={"ten": ten, "bo_nao": bo_nao, "cap": cap})
     assert tl.status_code == 200, tl.text
-    ma = tl.json()["duong_dan"].split("#cap-lai=")[1]
+    ma = tl.json()["duong_dan"].split("#loi-moi=")[1]
     kh = Khach(k)
     assert kh.goi("POST", "/tai-khoan/dat-lai", json={"ma": ma, "mat_khau_moi": mk}).status_code == 200
     assert kh.vao(ten, mk).status_code == 200

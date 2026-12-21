@@ -1,0 +1,13 @@
+tep	ly_do
+kiem_thu/p01/chot/test_quet_windows.py	chính bài quét T1.30: mang các mẫu dò và các tệp gài (ổ đĩa, PowerShell, icacls, đường mạng) viết vào tmp_path để thấy bài quét bắt được; không chạy lệnh nào, không mở đường nào
+kiem_thu/p01/gac/test_muc_day.py	bài chạy một tiến trình con và đưa biến môi trường SYSTEMROOT trỏ thư mục Windows để Python con khởi động được trên Windows; trên Linux biến này thừa, phải xem lại khi chạy bộ bài ở đó
+kiem_thu/p01/giao_dien/chu_hien.py	không phải đường dẫn: mẫu dò chuỗi JavaScript của bộ quét chữ có dấu thoát bằng gạch chéo ngược; chạy như nhau trên mọi hệ
+kiem_thu/p01/hop_dong/test_hop_dong_luat.py	bài gài đường kiểu Windows (ổ đĩa, đường mạng) làm dữ liệu để thấy hợp đồng từ chối; chỉ là chữ, không đụng hệ tệp nên chạy như nhau trên mọi hệ
+kiem_thu/p01/hop_dong/test_hop_dong_sua_4.py	bài gài đường có tên ổ đĩa làm dữ liệu để thấy hợp đồng từ chối chứng từ tệp; chỉ là chữ, không đụng hệ tệp
+kiem_thu/p01/hop_dong/test_hop_dong_the.py	bài gài đường có tên ổ đĩa làm dữ liệu trong bằng chứng của thẻ để thấy hai dấu không khớp; chỉ là chữ, không đụng hệ tệp
+kiem_thu/p01/hop_dong/test_m5_m8_luat.py	bài gài đường kiểu Windows (ổ đĩa, đường mạng) làm dữ liệu để thấy hợp đồng công cụ và vết từ chối; chỉ là chữ, không đụng hệ tệp
+kiem_thu/p01/kho_du_lieu/conftest.py	đồ dùng của bài cấp quyền đọc cho mọi người bằng lệnh icacls của Windows để thử phép xét quyền thư mục; đã có nhánh riêng cho hệ không phải Windows, nhánh đó chưa lần nào chạy (câu 286)
+kiem_thu/p01/kho_du_lieu/test_mo_kho.py	không phải đường dẫn: mẫu dò của một bài quét cấm viết cứng ổ đĩa và cấm đọc giờ máy trong code kho; chạy như nhau trên mọi hệ
+kiem_thu/p01/khung/test_cai_dat.py	bài cấp quyền bằng lệnh icacls, đã tự bỏ qua khi không phải Windows; nhánh quyền thư mục của Linux vì thế chưa có bài nào chạy (câu 286)
+kiem_thu/p01/khung/test_khoi_dong.py	bài gài một đường mạng làm gốc dữ liệu để thấy lối khởi động từ chối; đã có nhánh riêng cho hệ không phải Windows, hệ tệp được vá nên không ra mạng
+kiem_thu/p01/nguoi/test_duong_vong_luot_ba.py	bài dựng các cách viết khác của cùng một gốc dữ liệu chỉ Windows có (tiền tố thiết bị, đường mạng về chính máy, chia sẻ quản trị theo tên ổ) để thấy dấu niêm vẫn gắn đúng gốc; trên Linux các ca này không có nghĩa

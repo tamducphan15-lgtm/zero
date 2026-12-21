@@ -118,7 +118,7 @@ def test_chi_chu_moi_va_dat_cap_duong_dan_dung_mot_lan_cap_doi_co_hieu_luc_ngay_
     tl = nha.goi("POST", "/nguoi/moi", json={"ten": "Chị Nhi", "bo_nao": bo_nao, "cap": "thanh_vien"})
     assert tl.status_code == 200 and tl.json()["het_sau_gio"] == 24
     duong_dan, nhi = tl.json()["duong_dan"], tl.json()["nguoi"]
-    assert re.fullmatch(r"/dang-nhap#cap-lai=[A-Za-z0-9_-]{20,}", duong_dan)
+    assert re.fullmatch(r"/dang-nhap#loi-moi=[A-Za-z0-9_-]{20,}", duong_dan)
     ma = duong_dan.split("=")[1]
     assert ma not in tl.headers.get("location", "") and tl.headers["cache-control"] == "no-store"
     # người nhận mở đường dẫn, đặt mật khẩu, vào được; đường dẫn dùng lần hai thì không được

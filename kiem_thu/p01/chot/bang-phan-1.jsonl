@@ -1,0 +1,30 @@
+{"so": 1, "gio": "06:00", "loai": "tao_chu", "mong_doi": {"ma": 200}}
+{"so": 2, "gio": "06:01", "loai": "dang_nhap", "ai": "chu", "mat_khau": "sai", "mong_doi": {"ma": 401}}
+{"so": 3, "gio": "06:02", "loai": "dang_nhap", "ai": "chu", "mat_khau": "dung", "mong_doi": {"ma": 200}}
+{"so": 4, "gio": "06:05", "loai": "xem", "ai": "chu", "duong": "/tai-khoan/toi", "o": "cap", "mong_doi": {"ma": 200, "cap": "chu"}}
+{"so": 5, "gio": "06:10", "loai": "xem", "ai": "chu", "duong": "/nguoi/danh-sach", "o": "moi_duoc", "mong_doi": {"ma": 200, "moi_duoc": false}}
+{"so": 6, "gio": "06:11", "loai": "moi", "ten": "Chị Nhi", "cap": "thanh_vien", "mong_doi": {"ma": 403, "dau": null}}
+{"so": 7, "gio": "06:12", "loai": "cong_tac", "bat": true, "mong_doi": {"ma": 200}}
+{"so": 8, "gio": "06:13", "loai": "moi", "ten": "Chị Nhi", "cap": "thanh_vien", "mong_doi": {"ma": 200, "dau": "loi-moi"}}
+{"so": 9, "gio": "08:00", "loai": "dang_nhap", "ai": "Chị Nhi", "mat_khau": "dung", "mong_doi": {"ma": 401}}
+{"so": 10, "gio": "08:01", "loai": "nhan_loi_moi", "ai": "Chị Nhi", "mong_doi": {"ma": 200}}
+{"so": 11, "gio": "08:02", "loai": "nhan_loi_moi", "ai": "Chị Nhi", "mong_doi": {"ma": 400}}
+{"so": 12, "gio": "08:03", "loai": "dang_nhap", "ai": "Chị Nhi", "mat_khau": "dung", "mong_doi": {"ma": 200}}
+{"so": 13, "gio": "08:05", "loai": "xem", "ai": "Chị Nhi", "duong": "/tai-khoan/toi", "o": "cap", "mong_doi": {"ma": 200, "cap": "thanh_vien"}}
+{"so": 14, "gio": "08:06", "loai": "xem", "ai": "Chị Nhi", "duong": "/nguoi/danh-sach", "o": "moi_duoc", "mong_doi": {"ma": 403, "moi_duoc": null}}
+{"so": 15, "gio": "08:07", "loai": "xem", "ai": "Chị Nhi", "duong": "/bai-kiem/ket-qua", "o": "co", "mong_doi": {"ma": 403, "co": null}}
+{"so": 16, "gio": "09:00", "loai": "xem", "ai": "chu", "duong": "/bai-kiem/ket-qua", "o": "co", "mong_doi": {"ma": 200, "co": false}}
+{"so": 17, "gio": "10:00", "loai": "doi_cap", "ai": "Chị Nhi", "cap": "chi_hoi", "mong_doi": {"ma": 200}}
+{"so": 18, "gio": "10:01", "loai": "xem", "ai": "Chị Nhi", "duong": "/tai-khoan/toi", "o": "cap", "mong_doi": {"ma": 200, "cap": "chi_hoi"}}
+{"so": 19, "gio": "11:00", "loai": "doi_cap", "ai": "Chị Nhi", "cap": "chu", "mong_doi": {"ma": 400}}
+{"so": 20, "gio": "14:00", "loai": "nghi", "ai": "Chị Nhi", "mong_doi": {"ma": 200}}
+{"so": 21, "gio": "14:01", "loai": "xem", "ai": "Chị Nhi", "duong": "/tai-khoan/toi", "o": "cap", "mong_doi": {"ma": 403, "cap": null}}
+{"so": 22, "gio": "14:02", "loai": "dang_nhap", "ai": "Chị Nhi", "mat_khau": "dung", "mong_doi": {"ma": 401}}
+{"so": 23, "gio": "16:00", "loai": "mo_lai", "ai": "Chị Nhi", "mong_doi": {"ma": 200}}
+{"so": 24, "gio": "16:01", "loai": "dang_nhap", "ai": "Chị Nhi", "mat_khau": "dung", "mong_doi": {"ma": 200}}
+{"so": 25, "gio": "16:02", "loai": "xem", "ai": "Chị Nhi", "duong": "/tai-khoan/toi", "o": "cap", "mong_doi": {"ma": 200, "cap": "chi_hoi"}}
+{"so": 26, "gio": "20:00", "loai": "cong_tac", "bat": false, "mong_doi": {"ma": 200}}
+{"so": 27, "gio": "20:01", "loai": "xem", "ai": "Chị Nhi", "duong": "/tai-khoan/toi", "o": "cap", "mong_doi": {"ma": 403, "cap": null}}
+{"so": 28, "gio": "21:00", "loai": "dang_xuat", "ai": "chu", "mong_doi": {"ma": 200}}
+{"so": 29, "gio": "21:01", "loai": "xem", "ai": "chu", "duong": "/tai-khoan/toi", "o": "cap", "mong_doi": {"ma": 403, "cap": null}}
+{"so": 30, "gio": "21:30", "loai": "so", "mong_doi": {"vet": {"dang_nhap": 6, "doi_cai_dat": 8, "doi_quyen": 9, "tu_choi_vao": 3}, "nguoi": {"dang_dung": 2}, "cong_tac": false, "chuoi_vet_lanh": true}}

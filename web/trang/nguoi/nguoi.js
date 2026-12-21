@@ -1,9 +1,10 @@
 // Trang Người và cấp (lát 1.14): danh sách người, cấp ở từng bộ não, quyền bật tắt thêm, cửa vào đã nối; công tắc
 // "cho người khác dùng Zero" (chỉ ở cổng tại máy); mời; đổi cấp; người này nghỉ và mở lại. Module của trình duyệt,
 // không đóng gói, không tải gì từ mạng. Ai làm được gì do máy chủ quyết; trang chỉ hiện. Chữ đưa lên trang qua textContent.
-import {$, bao, canVao, chep, goi, hetPhien, lam, noiDangXuat, tao} from '/trang/dang-nhap/goi.js';
+import {$, CAP, bao, canVao, chep, goi, hetPhien, lam, noiDangXuat, tao} from '/trang/dang-nhap/goi.js';
 
-const CAP = {chu: 'Chủ', quan_ly: 'Quản lý', thanh_vien: 'Thành viên', chi_hoi: 'Chỉ hỏi'};
+// Cửa quyền chưa có: lựa chọn bật tắt thêm mới nằm trong sổ, chưa đổi điều người đó làm được. Trang phải nói rõ.
+const CAU_QUYEN_CHUA_HIEU_LUC = 'Hôm nay các lựa chọn bật tắt thêm mới được ghi vào sổ. Chúng có hiệu lực khi phần quyền hạn làm xong; tới lúc đó mỗi người vẫn làm được đúng theo cấp.';
 const CUA = {web: 'Web', telegram: 'Telegram', zalo_bot: 'Zalo Bot', khoa_ai: 'Khoá cho AI ngoài', claude_code: 'Claude Code'};
 // Tên cho người đọc của từng quyền bật tắt thêm được. Quyền không có tên ở đây thì không hiện (mã nội bộ không ra màn hình).
 const QUYEN = {
@@ -92,7 +93,7 @@ function khoiSua(n, boNao, vai) {
     luoi.append(li);
   }
   const chiTiet = tao('details', 'sua');
-  chiTiet.append(tao('summary', '', 'Quyền bật tắt thêm'), tao('p', 'nho', CAU_CHI_CHU), luoi);
+  chiTiet.append(tao('summary', '', 'Quyền bật tắt thêm'), tao('p', 'bao luu-y', CAU_QUYEN_CHUA_HIEU_LUC), tao('p', 'nho', CAU_CHI_CHU), luoi);
   khoi.append(chiTiet);
   const nut = tao('button', 'nut nut-chinh', 'Lưu cấp và quyền');
   nut.type = 'button';
@@ -104,7 +105,7 @@ function khoiSua(n, boNao, vai) {
     const tl = await goi('POST', '/nguoi/cap', {nguoi: n.ma, bo_nao: boNao.ma, cap: cap.value, bat_tat: batTat});
     if (hong(tl, 'Chưa đổi được cấp.')) return;
     await xem();
-    bao('Đã lưu cấp và quyền của ' + n.ten + ' ở ' + boNao.ten + '. Có hiệu lực từ việc kế tiếp của người đó.', 'tot');
+    bao('Đã lưu cấp và quyền của ' + n.ten + ' ở ' + boNao.ten + '. Cấp có hiệu lực từ việc kế tiếp của người đó.', 'tot');
   }));
   const hang = tao('div', 'hang');
   hang.append(nut);
@@ -125,7 +126,10 @@ function dongNguoi(n) {
     : (n.vai.map((v) => tenBoNao(v.bo_nao) + ': ' + (CAP[v.cap] || v.cap)).join('; ') || 'Chưa có cấp ở bộ não nào');
   li.append(tao('div', 'nguoi-dong', 'Cấp: ' + cap));
   const them = n.vai.reduce((tong, v) => tong + v.bat_tat.length, 0);
-  if (them) li.append(tao('div', 'nguoi-dong', 'Quyền bật tắt thêm: ' + them + ' quyền khác với cấp'));
+  if (them) {
+    li.append(tao('div', 'nguoi-dong', 'Quyền bật tắt thêm: ' + them + ' quyền khác với cấp'));
+    li.append(tao('div', 'nguoi-dong canh', CAU_QUYEN_CHUA_HIEU_LUC));
+  }
   li.append(tao('div', 'nguoi-dong', n.cua.length
     ? 'Cửa vào đã nối: ' + n.cua.map((c) => CUA[c] || 'Cửa khác').join(', ')
     : 'Chưa nối cửa vào nào (chưa đặt mật khẩu)'));

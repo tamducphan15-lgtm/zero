@@ -5,6 +5,9 @@ từ bên gọi hai hàm: `xoa_rieng(mã người)` xoá thật phần riêng c�
 và `chep_cau_goc(mã người)` chép câu gốc sang trí nhớ chung nào đang trỏ về chat riêng sắp xoá. Tệp này không tự xoá
 gì trên đĩa: chỗ duy nhất được xoá dữ liệu của người là tầng kho.
 
+Từ lát 1.15, hàm xoá thật có ở tầng kho: `loi.kho.rieng.ham_xoa_rieng(noi, ngữ cảnh của Chủ)` trả đúng hàm
+`xoa_rieng` để đưa vào đây (bài T1.34 chứng minh xoá thật). Bộ hẹn giờ gọi hàm dọn theo lịch thì chưa có.
+
 Thứ tự cho từng người, hạn cũ trước: sổ ghi dòng vết (không ghi được thì không xoá), chép câu gốc, xoá, rồi sổ đánh
 dấu đã dọn. Hỏng ở bước nào thì người đó chưa bị đánh dấu và lần dọn sau làm lại. Giờ do bên gọi đưa."""
 
