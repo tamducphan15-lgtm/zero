@@ -13,6 +13,12 @@ Phần 1, lát 11 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 6
 
 **Đổi ngày 20/12/2026** (bản sửa thiết kế số 6, `sua-thiet-ke-6-chi-tiet.md`): thêm bước 6, 7, 8 theo code sau các phiên nối 1.9f, 1.9g và bốn lượt kiểm an toàn: mở phiên bằng lối đăng nhập do lối khởi động của lát 1.10 trao, không phải bằng hàm của Sổ người; mọi thứ tầng này cất hay đọc đi qua các hàm hẹp của lối đăng nhập, do phiên nối 1.9i viết TRƯỚC lát này (phiếu 1.9 bước 17); khối tệp thêm ba thư mục được đọc.
 
+**Đổi ngày 21/12/2026** (đường chạy nhanh, câu 262 tới 285; điều phối ghi):
+- Câu 272 THAY bước 2: hai lớp là TUỲ CHỌN như Javis, với mọi người kể cả anh và Quản lý; ai bật thì đăng nhập hỏi mã, ai chưa bật thì vào thẳng. Không có trang ép bật. Tắt hai lớp được (cần mật khẩu).
+- Câu 259: ô "giữ tôi đăng nhập". Không tick: phiên tối đa 24 giờ, không dùng 4 giờ thì hết. Tick: không dùng 30 ngày thì hết, trần 90 ngày.
+- Lát chia ba phiên, mỗi lúc một phiên: 1.11a (lõi đăng nhập ở `loi\nguoi\dang_nhap\`: tạo Chủ lần đầu, mật khẩu, phiên theo câu 259, khoá tạm, tìm người theo tên đăng nhập không phân hoa thường và bỏ khoảng trắng đầu cuối, cấp lại mật khẩu, link cấp lại chết khi mật khẩu đổi; kèm các hàm công khai còn thiếu ở Sổ người); 1.11b (hai lớp tuỳ chọn, mã dự phòng, tắt hai lớp); 1.11c (đường ở `may_chu\duong\tai_khoan\`, nối vào khung và cửa vào của lát 1.10, đổi nhãn tạm sang nhãn thật, bàn giao gộp, `lat 1.11` xanh).
+- Bài của hai phiên đầu mang NHÃN TẠM như lát 1.10 đã làm; phiên cuối đổi sang nhãn thật. Thứ thuần siết an toàn mà tốn công thì không làm, thành dòng hoãn (`cau_cho_phep` 262); dòng hoãn ghi ở một lần ghi git RIÊNG chỉ có `dung\hoan.tsv`, lời ghi bắt đầu `Hoan: `.
+
 ## 1. Mục tiêu
 
 Câu 61: "Anh và Quản lý bắt buộc xác thực hai lớp. Lệnh máy chỉ mở khi vào từ chính máy anh". Lát này lo phần: đăng nhập và hai lớp.
@@ -119,6 +125,7 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 - `loi\nguoi\dang_nhap\`
 - `may_chu\duong\tai_khoan\`
 - `kiem_thu\p01\dang_nhap\`
+- Điều phối mở 21/12 cho lát 1.11, sửa vừa đủ: `loi\nguoi\so.py` (chỉ THÊM hàm công khai: kiểm Sổ vết kho hệ thống; đọc loại cửa của một cửa vào; hàm mà đăng nhập cần và bàn giao 1.10 mục 8 nêu), `loi\may_chu\khoi_dong.py` và `loi\may_chu\cua_vao.py` (chỉ đổi chỗ đang đọc ô gạch dưới sang hàm công khai mới, và nối lối đăng nhập), `may_chu\khung\duong.py` (thu hồi khoá AI chỉ nhận cửa loại khoá AI), `kiem_thu\p01\nguoi\` và `kiem_thu\p01\khung\` (bài cho đúng các thay đổi đó), `dung\hoan.tsv` (chỉ thêm dòng của lát 1.11)
 
 **Được đọc**
 - `loi\hop_dong\`
