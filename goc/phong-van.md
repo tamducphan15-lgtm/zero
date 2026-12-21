@@ -336,3 +336,22 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 256. Xác nhận hai lựa chọn của điều phối lúc đóng đường vượt rào: (1) khách xin xoá hiện chỉ bỏ chữ ở dòng vết do chính khách tạo ra; phần còn lại của câu 245 (chữ về khách ở dòng của nhân viên) bắt buộc xong ở Phần 12, trước khi có khách thật; (2) mời người và đặt cấp trên Zero thật chỉ làm được khi ngồi tại máy, cả sau khi có ngăn riêng.
 257. Lệnh nhận lại sổ vết của câu 254: là một lệnh cứu chạy trên chính máy, đòi chìa tại máy VÀ mật khẩu của Chủ (so với băm đã lưu); không đòi mã hai lớp. Người dùng được tài khoản Windows của Chủ mà không biết mật khẩu thì không nhận lại được sổ.
 258. Duyệt bản sửa thiết kế số 6 (`sua-thiet-ke-6.md`, 20/12/2026): chữ bản gốc và phiếu 1.10, 1.11 khớp code sau bốn lượt kiểm an toàn; ghi câu 251 tới 257; danh sách hở gom một chỗ; thứ tự: 1.9h, 1.8g, 1.6f, 1.9i chạy ngay, 1.6e chờ Chủ nới móc, rồi 1.10a tới 1.10d, lát 1.11, 1.8f. Một lượt kiểm độc lập (`kiem-sua-thiet-ke-6.md`).
+
+### Sau lượt kiểm an toàn thứ sáu, phần đăng nhập và kho khoá (20/12/2026, 21:00)
+259. Hạn của phiên đăng nhập web: có ô "Giữ tôi đăng nhập". Không tick: tối đa 24 giờ, nghỉ quá 4 giờ là hết. Có tick: nghỉ 30 ngày là hết, và dù dùng đều cũng phải đăng nhập lại sau 90 ngày.
+260. Mất hoặc hỏng tệp chìa của kho khoá: có một lệnh cứu chạy tại máy, xoá các khoá cũ không giải được, làm chìa và khoá của lõi mới; dữ liệu, chat, việc còn nguyên; Chủ nối lại các ứng dụng, bật lại hai lớp, mọi người đăng nhập lại; có ghi vết.
+261. Lệnh cứu của câu 260 biết là Chủ bằng gì: bằng mã khôi phục dùng một lần mà Zero in ra lúc cài đặt, Chủ cất ngoài máy. Mã này không giải được khoá nào, chỉ để chứng minh là Chủ; Zero chỉ giữ dấu vân tay của mã, ở chỗ đọc được mà không cần chìa. (Lệnh cứu này không hỏi mật khẩu, vì mất chìa thì mật khẩu đã lưu cũng không đọc được.)
+
+### Đổi ưu tiên: dùng được trước, an toàn nâng cấp sau (21/12/2026, 09:28)
+262. Lời anh: "Tạm thời các yêu cầu của Agent harness 1.0 về an toàn như khóa tạm thời để sau này nâng cấp sau. Tôi muốn bắt đầu dùng Zero để xem có đáp ứng được nhu cầu của tôi không".
+263. Bản Zero đầu tiên để dùng thử phải có, lời anh: "tất cả tính năng tương tự Javis hiện tại."
+264. Đường đi: viết hết rồi mới dùng. Chạy liền Phần 2 tới Phần 13 theo kế hoạch đã duyệt, bỏ các lát chuyên về an toàn và các lượt kiểm an toàn, tới khi đủ tính năng như Javis mới đưa anh dùng.
+265. Bản dùng thử chạy trên dữ liệu nào: dữ liệu thật, gửi thật ngay từ ngày đầu.
+266. Khi chưa có ngăn riêng, ai dùng bản dùng thử (đổi câu 219, 220 cho bản dùng thử): anh, chị Nhi, anh Cường qua Telegram, mỗi người một bộ não như Javis hiện nay; anh bật bằng một công tắc tại máy. Chưa có nhân viên khác và chưa có chatbot trả lời khách.
+267. Hỏi trước khi làm việc khó rút lại: các việc khác làm luôn như Javis ở mức Toàn quyền; riêng tiền chi ra và xoá hẳn thì Zero hiện thẻ, bấm mới làm, chưa phải gõ mã.
+268. Lệnh máy khi anh không ngồi máy (đổi luật tạm câu 220 tới 223 cho bản dùng thử): được chạy, như Javis.
+269. 58 tính năng của Javis mà anh đã bỏ ở các câu trước: giữ nguyên là bỏ.
+270. Thứ mới của Zero mà Javis chưa có (bấm gõ Excel, Word, PowerPoint, Zalo trên máy; nối phần mềm kế toán; khung chat cho website; model dự phòng riêng cho khách): làm luôn trong bản dùng thử.
+271. Tính năng Javis thêm sau ngày kiểm kê 13/12: kiểm kê bổ sung rồi anh tích món mang sang.
+272. Hai lớp khi đăng nhập (đổi câu 61 cho bản dùng thử): tuỳ chọn, như Javis.
+273. Hai đợt đo nặng: bỏ phần đo chống lừa và an toàn; giữ phần đo chất lượng (bịa, sai số, quên lời dặn), chạy một lần khi viết xong, anh nhận bản dùng thử kèm số đo.
