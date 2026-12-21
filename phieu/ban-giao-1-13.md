@@ -1,15 +1,15 @@
 # Bàn giao lát 1.13: trang đăng nhập, tài khoản, thiết bị
 
-Ngày 21/12/2026. Đường chạy nhanh (câu 262 tới 285). Một phiên. Lần ghi git: `60ff06f` (dòng hoãn, một mình), `c5cd1aa` (code, bài, nhãn thật).
+Ngày 21/12/2026. Đường chạy nhanh (câu 262 tới 285). Một phiên. Lần ghi git: `60ff06f` (dòng hoãn, một mình), `c5cd1aa` (code, bài, nhãn thật), `c0e7074` (sửa một nhãn).
 
-**Trạng thái: phần A, B, C xong; bước 3 (mạng lạ) làm bản gọn; bước 4 (sửa ngoài ứng dụng) hoãn. Kết quả tầng `lat` ở mục 12.** Sáu điều phải nói thẳng ngay đầu:
+**Trạng thái: phần A, B, C xong; bước 3 (mạng lạ) làm bản gọn; bước 4 (sửa ngoài ứng dụng) hoãn. Kết quả tầng `lat` ở mục 13.** Sáu điều phải nói thẳng ngay đầu:
 
 1. **Em đẩy gần hết bài của hai thư mục cũ `kiem_thu\p01\nguoi` (lát 1.9) và `kiem_thu\p01\khung` (lát 1.10) sang nhãn `cham`** bằng một khối ở cuối `conftest.py` của từng thư mục (mục 7). Lý do: mục 7 của phiếu 1.13 kê cả năm thư mục bài, nên tầng ghi của lát này gom bài của lát 1.9, 1.10, 1.11, 1.12 vào; đo hôm nay riêng năm thư mục đó đã 60 giây, cộng bài của bộ gác thì không qua được trần 60 giây (bốn lần ghi đỏ vì trần). Sau khi gắn: 232 bài chạy ở tầng ghi, 157 bài chỉ chạy ở tầng `lat`. Năm tệp soi đúng chỗ lát này đụng vẫn ở tầng ghi. Điều phối không muốn thì xoá hai khối đó.
 2. **Máy chậm bất thường trong lúc em làm**: một phiên khác đang chạy bộ bài của Javis (`D:\Javis-wt`, `tests/run.py --jobs 3`, mở lúc 16:15, không phải của em, em không đụng). Có lúc 72 bài của bộ gác mất 230 giây (thường 35 giây). Tầng ghi lúc ghi `60ff06f` là 58,3 giây, lúc ghi `c5cd1aa` là 51,2 giây: vẫn sát trần.
 3. **Mã QR chưa vẽ.** Vẽ QR đúng cần một bộ mã hoá viết tay mà em không có cách kiểm bằng máy đọc; mã sai còn tệ hơn không có. Trang hiện khoá để nhập tay và một đường dẫn "Mở app Authenticator trên máy này" (chuỗi `otpauth://`, bấm trên điện thoại là app mở).
 4. **Lệnh `mo` em không gõ ở cửa sổ lệnh**, vì nó mở trình duyệt mặc định của anh. Em gọi đúng hàm của lệnh đó (`mo_tai_may.mo`) với chỗ mở trình duyệt thay bằng ghi đường dẫn ra tệp, rồi mở đường dẫn ấy trong trình duyệt của công cụ.
 5. **Bảy chỗ nhuộm màu trạng thái bộ quét giao diện không nhìn thấy** (huy hiệu, lời báo: chỉ hiện sau khi trang chạy). Chúng dùng biến `--ok-wash`, `--warn-wash`, `--danger-wash`, `--accent-wash-2` của `web\mau.css`, là biến `DESIGN.md` cho dùng, nhưng bộ quét từng kêu đúng loại này ở chỗ nó thấy được (mục 6).
-6. **Em vượt mốc 60 lần gọi công cụ** (khoảng 75), phần lớn vì trần 60 giây và máy chậm.
+6. **Em vượt mốc 60 lần gọi công cụ** (khoảng 85), phần lớn vì trần 60 giây và máy chậm.
 
 Bài viết trước, thấy đỏ rồi mới viết code: lần chạy đầu đỏ ở `/tai-khoan/phien` trả 404.
 
@@ -174,4 +174,16 @@ KHÔNG hoãn: 30.16 (lịch sử đăng nhập và mạng lần đầu thấy đ
 
 ## 13. Kết quả tầng `lat`, băng phát lại, vân tay cuối phiên
 
-(điền sau khi tệp này vào git)
+Chạy trên `c0e7074`, sau khi tệp này vào git.
+
+- Lần chạy `lat 1.13` đầu tiên (trên `bd0ca4c`) ĐỎ: "1 failed, 1847 passed, 2 skipped", bài `test_kho_that_qua_bo_gac` báo "lát 1.13: mã LỚN 30.16 chưa có phép thử riêng (một bài chỉ mang mã LỚN này)". Em đổi nhãn của bài lịch sử đăng nhập và mạng lần đầu thấy thành chỉ mang 30.16 (thân bài giữ nguyên), ghi ở `c0e7074`.
+- `uv run dung/kiem.py lat 1.13`: "1848 passed, 2 skipped, 2 warnings in 135.45s (0:02:15)", "Tầng lat: xanh trong 136.7 giây (trần 600).", "Quét giao diện: 11 tệp, 0 chỗ đỏ.", "Bảng phủ tới lát 1.13: 118 mục đã tới, 1109 mục chưa tới, 17 mục hoãn, 0 chỗ đỏ.", "Lát 1.13: xanh (137.4 giây)."
+- `uv run dung/kiem.py lat 1.12`: "1848 passed, 2 skipped, 2 warnings in 132.68s (0:02:12)", "Tầng lat: xanh trong 134.0 giây (trần 600).", "Quét giao diện: 11 tệp, 0 chỗ đỏ.", "Bảng phủ tới lát 1.12: 113 mục đã tới, 1114 mục chưa tới, 13 mục hoãn, 0 chỗ đỏ.", "Lát 1.12: xanh (134.7 giây)."
+- `uv run kiem_thu/bang/phat_lai.py`: "Băng ngay-mau.jsonl: 40 sự kiện, khớp mong đợi, phát hai lần ra cùng một sổ."
+- Tầng ghi qua móc lúc ghi `bd0ca4c`: "Tầng ghi: xanh trong 51.0 giây (trần 60)."; lúc ghi `c0e7074`: "Tầng ghi: xanh trong 57.5 giây (trần 60)."
+- Hai bài bị bỏ qua là hai bài `ngan_8_3` tự bỏ qua trên ổ D. Mọi bài mang nhãn `cham`, kể cả 157 bài em vừa đẩy sang, đều chạy ở tầng `lat` (1848 bài).
+- Vân tay `C:\Users\Admin\.claude\settings.json` cuối phiên: `005d3663c73b11fa...`, y như đầu phiên.
+
+## 14. Số lần gọi công cụ
+
+Khoảng 85 (mốc của lời giao là 60). Phần vượt: bốn lần tầng ghi đỏ vì trần 60 giây lúc máy chậm, các lần chờ tầng `lat`, và phần thử tay bằng trình duyệt.
