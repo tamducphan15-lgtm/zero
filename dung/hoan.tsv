@@ -12,3 +12,7 @@ cau	193	1.11	lát 1.11 chưa có lệnh máy nào; việc trên máy khi anh v�
 cau	198	1.11	lát 1.11 chưa có trình duyệt riêng của Zero	262	phần trình duyệt theo lịch
 cau	202	1.11	như câu 93: Zalo Bot chung cho mọi bộ não chưa có code nào ở lát đăng nhập	262	phần Zalo Bot
 cau	221	1.11	như câu 198: trình duyệt khi anh vắng lúc chưa có ngăn chưa có code nào ở lát đăng nhập	262	phần trình duyệt theo lịch
+tinh_nang	30.19	1.13	phát hiện tài khoản bị sửa ngoài ứng dụng (vân tay của bảng người và bảng vai so với dòng vết cuối) là phần an toàn đang gác; làm đúng phải ghi vân tay ở mọi hàm đổi người, đổi vai của Sổ người, mà lát 1.13 chỉ được thêm hàm đọc ở đó	262	phần nâng cấp an toàn sau khi anh dùng thử, cùng lượt với các cơ chế an toàn đang gác của Sổ người
+cau	93	1.13	Zalo Bot nội bộ chưa có code nào; lát 1.13 chỉ làm trang đăng nhập, tài khoản, thiết bị trên web	262	phần Zalo Bot
+cau	159	1.13	như câu 93: Zalo Bot trong nhóm chưa có code nào ở lát trang tài khoản	262	phần Zalo Bot
+cau	202	1.13	như câu 93: Zalo Bot chung cho mọi bộ não chưa có code nào ở lát trang tài khoản	262	phần Zalo Bot
