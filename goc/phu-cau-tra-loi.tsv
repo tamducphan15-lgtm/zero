@@ -277,3 +277,10 @@ Câu	Tên câu trả lời	Loại	Lát việc	Bài kiểm
 276	Nguyên lý phải theo: đổi sang bản Agent Harness 2.0 ngày 10/12	luật làm việc	1.15	T1.30
 277	Bản 2.0 ràng buộc là bản Word, không phải bản .md	luật làm việc	1.15	T1.30
 278	An toàn của bản 2.0: gác, ghi thành ngoại lệ có hạn	luật làm việc	1.15	T1.30
+279	Việc lặp có gửi ra ngoài: năm lần bấm tay rồi tự chạy	sản phẩm	4.2	T4.3
+280	Lệnh máy chạy như Javis, ngăn cách ly vào ngoại lệ có hạn	sản phẩm	6.9	T6.10
+281	Chi tiền, hoàn tiền, xoá hẳn luôn có người bấm	sản phẩm	2.6	T2.7
+282	Bốn bài gài cho từng model làm ngay, chống lừa gác	sản phẩm	3.8	T3.9
+283	Zero chạy localhost song song Javis để thử, chuyển sau	luật làm việc	1.15	T1.30
+284	Sổ vết giữ như đã làm	sản phẩm	1.8	T1.4
+285	Lỗi lặp hai lần thì dừng, lần ba sửa bằng code	sản phẩm	4.7	T4.10
