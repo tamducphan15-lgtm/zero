@@ -156,10 +156,14 @@ Kỹ thuật:
 - Không tạo `D:\ZeroDuLieu`, `D:\ZeroChia`; không mở cổng 7777; không để lại tiến trình; bài dùng giờ giả, không ngủ chờ. Mật khẩu, bí mật, mã trong bài đều bịa (bí mật mẫu trong bài phép tính là bí mật công khai của RFC 6238).
 - Tầng `lat 1.10` và băng phát lại: mục 10, điền sau khi tệp này vào git.
 
-## 10. Kết quả tầng `lat` và băng phát lại
+## 10. Kết quả tầng `lat` và băng phát lại (chạy trên `4c16f15`, sau khi tệp này vào git)
 
-(điền sau khi tệp này vào git)
+- `uv run dung/kiem.py lat 1.10`: "1800 passed, 2 skipped, 2 warnings in 64.99s (0:01:04)", "Tầng lat: xanh trong 65.9 giây (trần 600).", "Bảng phủ tới lát 1.10: 99 mục đã tới, 1128 mục chưa tới, 4 mục hoãn, 0 chỗ đỏ.", "Lát 1.10: xanh (66.2 giây)."
+- `uv run kiem_thu/bang/phat_lai.py`: "Băng ngay-mau.jsonl: 40 sự kiện, khớp mong đợi, phát hai lần ra cùng một sổ."
+- Tầng ghi qua móc lúc ghi `4c16f15`: "Tầng ghi: xanh trong 44.0 giây (trần 60)." Ba lần đo của phiên: 43,3, 40,9 và 44,0 giây.
+- Hai bài bị bỏ qua là hai bài `ngan_8_3` tự bỏ qua trên ổ D. Bốn bài `cham` có chạy ở tầng `lat` (1800 bài, bằng lần chạy cả bộ bằng tay).
+- Em KHÔNG chạy `lat 1.11`: bài của phiên này mang nhãn tạm, lát 1.11 chưa có nhãn thật nào (việc của 1.11c).
 
 ## 11. Số lần gọi công cụ
 
-Khoảng 28.
+Khoảng 27.
