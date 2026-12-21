@@ -356,3 +356,5 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 272. Hai lớp khi đăng nhập (đổi câu 61 cho bản dùng thử): tuỳ chọn, như Javis.
 273. Hai đợt đo nặng: bỏ phần đo chống lừa và an toàn; giữ phần đo chất lượng (bịa, sai số, quên lời dặn), chạy một lần khi viết xong, anh nhận bản dùng thử kèm số đo.
 274. Bốn cơ chế làm kết quả đúng mà kế hoạch chạy nhanh định gác (phân biệt lệnh rõ với điều Zero tự nghĩ và chữ đọc được; phiếu kiểm bắt buộc trước khi báo xong; phiếu đạt cho model; chạy bộ ca trước khi dùng một bản sửa luật, chuyên gia, kỹ năng), lời anh: "đem cả 4 chỗ gác vào luôn bản Zero. Chỉ tạm thời chưa làm các phần như an toàn." Tức chỉ gác phần an toàn; phần bảo đảm kết quả đúng thì làm đủ theo thiết kế.
+275. 89 món Javis có thêm sau mốc kiểm kê (bảng ở `kiem-ke-bo-sung-sau-13-12.md`), lời anh (21/12/2026 11:54): "Mang hết 89 món sang, quan trọng là phải tuân thủ Agent Harness 2.0".
+276. Bản nguyên lý Zero phải theo: đổi sang bản "Nguyên Lý Agent Harness 2.0" ngày 10/12/2026 (tệp trong thư mục Tải về của anh), thay cho bản "Nguyên lý Agent Harness 1.0, bản hoàn chỉnh" ngày 11/12/2026. Điều phối đã hỏi rõ vì bản 2.0 có ngày cũ hơn; anh chọn bản 2.0.
