@@ -89,7 +89,7 @@ Không có mã: đây là nền cho các lát sau, hoặc thứ Javis cũ chưa 
 ## 7. Tệp được đụng, tệp được đọc
 
 **Được đụng**
-- `kiem_thu\p01\chot\` (bài mới của lát; điều phối thu hẹp 21/12 từ cả `kiem_thu\p01\` để tầng ghi không chạy cả bộ. Bài quét T1.30 đọc mọi tệp bài nhưng KHÔNG sửa tệp bài cũ: bài nào chỉ chạy trên Windows thì kê trong một danh sách ở `kiem_thu\p01\chot\`, có lý do từng dòng; phải sửa tệp bài cũ thì dừng, báo điều phối tệp và dòng)
+- `kiem_thu\p01\chot\` (bài mới của lát; điều phối thu hẹp 21/12 từ cả thư mục bài Phần 1 để tầng ghi không chạy cả bộ. Bài quét T1.30 đọc mọi tệp bài nhưng KHÔNG sửa tệp bài cũ: bài nào chỉ chạy trên Windows thì kê trong một danh sách ở `kiem_thu\p01\chot\`, có lý do từng dòng; phải sửa tệp bài cũ thì dừng, báo điều phối tệp và dòng)
 - `kiem_thu\p01\trang_nguoi\` (bài cho các chỗ sót của lát 1.14)
 - `web\trang\bai-kiem\`
 - chỗ sai tìm thấy trong mọi thư mục của Phần 1
