@@ -1,1 +1,5 @@
 loai	ma	lat	ly_do	cau_cho_phep	nang_cap
+cau	120	1.10	lát 1.10 chỉ dựng khung máy chủ; link tạm Cloudflare và việc gõ mã xác nhận chưa có bước nào làm ở lát này, cổng ngoài mới chỉ nghe ở 127.0.0.1	262	Phần 13 (đường hầm, link tạm) và lát thẻ xác nhận gõ mã
+cau	193	1.10	lát 1.10 chưa có lệnh máy nào; việc trên máy khi anh vắng chưa có gì để thử ở khung máy chủ	262	phần lệnh máy, và Phần 14 (ngăn riêng) khi nâng cấp an toàn
+cau	198	1.10	lát 1.10 chưa có trình duyệt riêng của Zero; trình duyệt theo lịch khi anh vắng chưa có gì để thử ở khung máy chủ	262	phần trình duyệt theo lịch
+cau	221	1.10	như câu 198: trình duyệt khi anh vắng lúc chưa có ngăn chưa có code nào ở lát 1.10	262	phần trình duyệt theo lịch
