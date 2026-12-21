@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zero - Đăng nhập</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 26rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; color: #1c1c1c; }
+  h1 { font-size: 1.5rem; margin-bottom: .25rem; }
+  label { display: block; margin-top: .9rem; font-weight: 600; }
+  input[type=text], input[type=password] { width: 100%; box-sizing: border-box; padding: .6rem; font-size: 1rem; border: 1px solid #999; border-radius: .4rem; margin-top: .25rem; }
+  .tick { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
+  button { margin-top: 1rem; margin-right: .5rem; padding: .6rem 1rem; font-size: 1rem; border-radius: .4rem; border: 1px solid #1c1c1c; background: #1c1c1c; color: #fff; cursor: pointer; }
+  button.phu { background: #fff; color: #1c1c1c; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #2a6df4; outline-offset: 2px; }
+  #bao { margin-top: 1rem; padding: .6rem .8rem; border-radius: .4rem; background: #fdecea; color: #7a1c12; }
+  #bao.tot { background: #e8f5e9; color: #1b5e20; }
+  .nho { color: #555; font-size: .92rem; }
+  code, pre { background: #f2f2f2; padding: .15rem .35rem; border-radius: .3rem; word-break: break-all; white-space: pre-wrap; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1 id="tieu-de">Zero</h1>
+<p id="dan" class="nho">Đang xem tình trạng...</p>
+<div id="bao" role="alert" hidden></div>
+
+<form id="khung-tao" hidden>
+  <p class="nho">Máy này chưa có tài khoản nào. Tài khoản tạo ở đây là tài khoản Chủ.</p>
+  <label for="tao-ten">Tên đăng nhập</label><input id="tao-ten" type="text" autocomplete="username" required>
+  <label for="tao-mk">Mật khẩu (ít nhất 8 ký tự)</label><input id="tao-mk" type="password" autocomplete="new-password" required>
+  <label for="tao-mk2">Gõ lại mật khẩu</label><input id="tao-mk2" type="password" autocomplete="new-password" required>
+  <label for="tao-bo-nao">Tên bộ não đầu tiên</label><input id="tao-bo-nao" type="text" value="Bộ não chính">
+  <button type="submit">Tạo tài khoản Chủ</button>
+</form>
+
+<form id="khung-vao" hidden>
+  <label for="vao-ten">Tên đăng nhập</label><input id="vao-ten" type="text" autocomplete="username" required>
+  <label for="vao-mk">Mật khẩu</label><input id="vao-mk" type="password" autocomplete="current-password" required>
+  <div id="o-ma" hidden>
+    <label for="vao-ma">Mã xác thực hai lớp (6 số) hoặc một mã dự phòng</label>
+    <input id="vao-ma" type="text" inputmode="text" autocomplete="one-time-code">
+  </div>
+  <label class="tick"><input id="vao-giu" type="checkbox"> Giữ tôi đăng nhập trên thiết bị này</label>
+  <p class="nho">Không tick: tối đa 24 giờ, để yên 4 giờ là tự đăng xuất. Có tick: để yên 30 ngày là tự đăng xuất, và sau 90 ngày phải đăng nhập lại.</p>
+  <button type="submit">Đăng nhập</button>
+  <p class="nho">Quên mật khẩu: Chủ chạy lệnh cứu trên máy chạy Zero; người khác nhờ Chủ cấp một mã cấp lại.</p>
+</form>
+
+<form id="khung-dat-lai" hidden>
+  <p class="nho">Anh chị đang dùng một mã cấp lại mật khẩu. Mã chỉ dùng được một lần trong 24 giờ.</p>
+  <label for="dl-mk">Mật khẩu mới (ít nhất 8 ký tự)</label><input id="dl-mk" type="password" autocomplete="new-password" required>
+  <label for="dl-mk2">Gõ lại mật khẩu mới</label><input id="dl-mk2" type="password" autocomplete="new-password" required>
+  <button type="submit">Đặt mật khẩu mới</button>
+</form>
+
+<div id="khung-bao-xem" hidden>
+  <p id="dong-bao-xem"></p>
+  <button id="nut-da-doc" type="button">Tôi đã đọc</button>
+</div>
+
+<div id="khung-chao" hidden>
+  <p id="dong-chao"></p>
+  <p id="dong-hai-lop" class="nho"></p>
+  <button id="nut-dang-xuat" type="button">Đăng xuất</button>
+  <button id="nut-noi-khac" type="button" class="phu">Đăng xuất các nơi khác</button>
+  <button id="nut-bat" type="button" class="phu" hidden>Bật xác thực hai lớp</button>
+  <button id="nut-tat" type="button" class="phu" hidden>Tắt xác thực hai lớp</button>
+  <form id="khung-bat" hidden>
+    <p class="nho">Mở app Authenticator trên điện thoại, thêm tài khoản bằng cách nhập tay khoá dưới đây (loại: theo giờ), rồi gõ mã 6 số app đang hiện.</p>
+    <p>Khoá: <code id="bat-khoa"></code></p>
+    <p class="nho">Chuỗi để app đọc: <code id="bat-chuoi"></code></p>
+    <label for="bat-ma">Mã 6 số</label><input id="bat-ma" type="text" inputmode="numeric" autocomplete="one-time-code" required>
+    <button type="submit">Xác nhận và bật</button>
+  </form>
+  <div id="khung-du-phong" hidden>
+    <p><strong>10 mã dự phòng, chỉ hiện lần này.</strong> Chép ra giấy hoặc nơi an toàn. Mỗi mã dùng một lần, thay cho mã 6 số khi mất điện thoại.</p>
+    <pre id="ds-du-phong"></pre>
+  </div>
+  <form id="khung-tat" hidden>
+    <label for="tat-mk">Mật khẩu</label><input id="tat-mk" type="password" autocomplete="current-password" required>
+    <label for="tat-ma">Mã hai lớp (6 số) hoặc một mã dự phòng</label><input id="tat-ma" type="text" autocomplete="one-time-code" required>
+    <button type="submit">Tắt xác thực hai lớp</button>
+  </form>
+</div>
+
+<script>
+const $ = (ma) => document.getElementById(ma);
+const KHUNG = ['khung-tao', 'khung-vao', 'khung-dat-lai', 'khung-bao-xem', 'khung-chao'];
+const CAP = {chu: 'Chủ', quan_ly: 'Quản lý', thanh_vien: 'Thành viên', nhan_vien: 'Nhân viên'};
+let maCapLai = new URLSearchParams(location.hash.slice(1)).get('cap-lai');
+if (maCapLai) history.replaceState(null, '', location.pathname);
+
+function bao(chu, tot) {
+  const o = $('bao');
+  o.hidden = !chu;
+  o.textContent = chu || '';
+  o.className = tot ? 'tot' : '';
+}
+function hien(ma, dan) {
+  for (const k of KHUNG) $(k).hidden = k !== ma;
+  $('dan').textContent = dan || '';
+  $('dan').hidden = !dan;
+  const o = ma && $(ma).querySelector('input:not([type=checkbox])');
+  if (o) o.focus();
+}
+function nho(khoa, giaTri) {
+  try {
+    if (giaTri === undefined) return localStorage.getItem(khoa);
+    localStorage.setItem(khoa, giaTri);
+  } catch (e) { /* trình duyệt chặn bộ nhớ: bỏ qua */ }
+  return null;
+}
+async function goi(pt, duong, than) {
+  const co = {method: pt, credentials: 'same-origin', cache: 'no-store', headers: {}};
+  if (than !== undefined) { co.headers['Content-Type'] = 'application/json'; co.body = JSON.stringify(than); }
+  try {
+    const tl = await fetch(duong, co);
+    let d = {};
+    try { d = await tl.json(); } catch (e) { /* thân không phải JSON */ }
+    return {ma: tl.status, can: tl.headers.get('X-Zero-Can'), d};
+  } catch (e) {
+    return {ma: 0, can: null, d: {detail: 'Không nối được tới Zero. Máy chủ còn chạy không?'}};
+  }
+}
+
+async function xem() {
+  bao('');
+  if (maCapLai) return hien('khung-dat-lai', '');
+  const toi = await goi('GET', '/tai-khoan/toi');
+  if (toi.ma === 200) return chao(toi.d);
+  if (toi.ma === 403 && toi.can === 'bao_xem') {
+    $('dong-bao-xem').textContent = toi.d.detail || '';
+    return hien('khung-bao-xem', 'Trước khi vào, Zero cần anh chị đọc dòng này:');
+  }
+  if (toi.ma === 0) { hien(null, ''); return bao(toi.d.detail); }
+  const dau = await goi('GET', '/tai-khoan/lan-dau');
+  if (dau.d.co_chu) {
+    $('vao-giu').checked = nho('zero_giu') !== 'khong';
+    return hien('khung-vao', 'Đăng nhập vào Zero.');
+  }
+  if (dau.d.tao_duoc) return hien('khung-tao', 'Lần đầu mở Zero.');
+  hien(null, 'Máy này chưa có tài khoản nào. Tài khoản Chủ chỉ tạo được trên chính máy chạy Zero: ở máy đó chạy lệnh "uv run dung\\chay.py mo", rồi mở lại trang này trong cửa sổ trình duyệt vừa hiện.');
+}
+
+function chao(toi) {
+  const ten = nho('zero_ten');
+  $('dong-chao').textContent = 'Xin chào' + (ten ? ' ' + ten : '') + '. Anh chị đang vào với cấp ' + (CAP[toi.cap] || toi.cap) +
+    (toi.tai_may ? ', tại máy.' : '.');
+  $('dong-hai-lop').textContent = toi.hai_lop ? 'Xác thực hai lớp: đang bật.' : 'Xác thực hai lớp: chưa bật (tuỳ chọn).';
+  $('nut-bat').hidden = toi.hai_lop;
+  $('nut-tat').hidden = !toi.hai_lop;
+  $('khung-bat').hidden = $('khung-tat').hidden = true;
+  hien('khung-chao', '');
+}
+
+$('khung-tao').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if ($('tao-mk').value !== $('tao-mk2').value) return bao('Hai lần gõ mật khẩu không giống nhau.');
+  const than = {ten: $('tao-ten').value, mat_khau: $('tao-mk').value, ten_bo_nao: $('tao-bo-nao').value};
+  const tl = await goi('POST', '/tai-khoan/tao-chu', than);
+  if (tl.ma !== 200) return bao(tl.d.detail || 'Chưa tạo được tài khoản.');
+  $('vao-ten').value = than.ten;
+  $('tao-mk').value = $('tao-mk2').value = '';
+  await xem();
+  bao('Đã tạo tài khoản Chủ. Hãy đăng nhập bằng tên và mật khẩu vừa đặt.', true);
+});
+
+$('khung-vao').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const giu = $('vao-giu').checked;
+  nho('zero_giu', giu ? 'co' : 'khong');
+  const than = {ten: $('vao-ten').value, mat_khau: $('vao-mk').value, giu};
+  if (!$('o-ma').hidden && $('vao-ma').value.trim()) than.ma = $('vao-ma').value.trim();
+  const tl = await goi('POST', '/tai-khoan/dang-nhap', than);
+  if (tl.ma === 200) {
+    nho('zero_ten', than.ten.trim());
+    $('vao-mk').value = $('vao-ma').value = '';
+    $('o-ma').hidden = true;
+    return xem();
+  }
+  if (tl.d.trang_thai === 'can_hai_lop') {
+    $('o-ma').hidden = false;
+    $('vao-ma').focus();
+  }
+  bao(tl.d.detail || 'Chưa đăng nhập được.');
+});
+
+$('khung-dat-lai').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if ($('dl-mk').value !== $('dl-mk2').value) return bao('Hai lần gõ mật khẩu không giống nhau.');
+  const tl = await goi('POST', '/tai-khoan/dat-lai', {ma: maCapLai, mat_khau_moi: $('dl-mk').value});
+  if (tl.ma !== 200) return bao(tl.d.detail || 'Chưa đặt được mật khẩu.');
+  maCapLai = null;
+  $('dl-mk').value = $('dl-mk2').value = '';
+  await xem();
+  bao('Đã đặt mật khẩu mới. Hãy đăng nhập.', true);
+});
+
+$('nut-da-doc').addEventListener('click', async () => {
+  const tl = await goi('POST', '/vao/da-thay-bao-xem');
+  if (tl.ma !== 200) bao(tl.d.detail || 'Chưa ghi được.');
+  else xem();
+});
+$('nut-dang-xuat').addEventListener('click', async () => { await goi('POST', '/tai-khoan/dang-xuat'); xem(); });
+$('nut-noi-khac').addEventListener('click', async () => {
+  const tl = await goi('POST', '/tai-khoan/dang-xuat-noi-khac');
+  bao(tl.ma === 200 ? 'Đã đăng xuất ' + tl.d.thu_hoi + ' nơi khác.' : (tl.d.detail || 'Chưa làm được.'), tl.ma === 200);
+});
+$('nut-bat').addEventListener('click', async () => {
+  const tl = await goi('POST', '/tai-khoan/hai-lop/bat-dau', {ten: nho('zero_ten') || ''});
+  if (tl.ma !== 200) return bao(tl.d.detail || 'Chưa bật được.');
+  bao('');
+  $('bat-khoa').textContent = tl.d.bi_mat;
+  $('bat-chuoi').textContent = tl.d.duong_otpauth;
+  $('khung-du-phong').hidden = true;
+  $('khung-bat').hidden = false;
+  $('bat-ma').focus();
+});
+$('khung-bat').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const tl = await goi('POST', '/tai-khoan/hai-lop/xac-nhan', {ma: $('bat-ma').value.trim()});
+  if (tl.ma !== 200) return bao(tl.d.detail || 'Chưa bật được.');
+  $('bat-ma').value = $('bat-khoa').textContent = $('bat-chuoi').textContent = '';
+  await xem();
+  $('ds-du-phong').textContent = tl.d.ma_du_phong.join('\n');
+  $('khung-du-phong').hidden = false;
+  bao('Đã bật xác thực hai lớp.', true);
+});
+$('nut-tat').addEventListener('click', () => { $('khung-tat').hidden = false; $('khung-du-phong').hidden = true; $('tat-mk').focus(); });
+$('khung-tat').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const tl = await goi('POST', '/tai-khoan/hai-lop/tat', {mat_khau: $('tat-mk').value, ma: $('tat-ma').value.trim()});
+  if (tl.ma !== 200) return bao(tl.d.detail || 'Chưa tắt được.');
+  $('tat-mk').value = $('tat-ma').value = '';
+  await xem();
+  bao('Đã tắt xác thực hai lớp.', true);
+});
+
+xem();
+</script>
+</body>
+</html>

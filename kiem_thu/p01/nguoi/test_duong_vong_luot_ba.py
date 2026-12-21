@@ -271,6 +271,7 @@ def test_V3_quet_chay_that_khong_o_cong_khai_nao_cua_lop_san_pham_phat_ngu_canh_
     assert sorted(t for t, _ in _phat_ra(gia)) == ["a", "b.[0]", "c", "d.['k']"]
 
 
+@pytest.mark.cham  # phiên 1.11c: bài chậm, chỉ chạy ở tầng cuối lát để tầng ghi còn chỗ
 @bai("T1.1", **NHAN)
 def test_V3_quet_chi_tep_tang_kho_goi_ham_lay_nguoi_mo_kho():
     """Sổ kín "người đã mở kho này" chỉ có một hàm đọc, `mo._nguoi_mo_kho`; ngoài `loi\\kho\\` không tệp sản phẩm nào

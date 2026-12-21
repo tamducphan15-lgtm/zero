@@ -15,7 +15,9 @@ ba hàm nhận dấu hiệu của Sổ người (có bài quét).
   không hỏi Sổ người, không ghi dòng nào.
 - `Luot` mở sổ của bộ não bằng CHÍNH ngữ cảnh của người của lượt (tầng kho xét: người đang ở đúng bộ não, hoặc Chủ),
   dựng Sổ vết có hàm ký và hàm giờ qua lối khởi động, đóng kho khi lượt xong. Không sổ nào dùng chung qua lượt.
-- Lát này không tự mở phiên: mở phiên là việc của tầng đăng nhập (lát 1.11).
+- Lát này không tự mở phiên: mở phiên là việc của tầng đăng nhập (lát 1.11). Khi lối khởi động đã nối tầng đăng nhập
+  (ô `dang_nhap` của lõi), mỗi lượt của cửa web cửa vào hỏi nó phiên còn hạn không (`xet_phien`, câu 259): còn thì
+  phiên được chạm, hết thì phiên bị thu hồi và lượt nhận câu chưa mở.
 - Khoá cho AI ngoài (phiếu 1.10, bước 6; mã 30.14) là một định danh ở cửa `khoa_ai` của Sổ người, nên nó gắn một
   người và Chủ thu hồi được. Bộ não, hạn và phạm vi nằm ngay trong chuỗi khoá; Sổ người chỉ giữ bản băm của CẢ chuỗi,
   nên sửa một chữ (đổi bộ não, nới hạn, đổi phạm vi) là thành khoá lạ. `luot_khoa_ai` xét khuôn, phạm vi, hạn rồi
@@ -208,6 +210,13 @@ class CuaVao:
             return _KHONG
         if isinstance(kq, CanChonBoNao):
             return KetQua(CHON_BO_NAO, CAU_CHON_BO_NAO, bo_nao=tuple(kq.bo_nao))
+        tang = getattr(self._loi, "dang_nhap", None)
+        if cua == "web" and tang is not None:  # hạn phiên theo câu 259: xét ở MỖI lượt, hết hạn thì như chưa đăng nhập
+            try:
+                if tang.xet_phien(kq.phien, luc) is not True:
+                    return _KHONG
+            except TuChoi:
+                return _KHONG
         try:
             luot = Luot(self._loi, kq, luc)
         except TuChoi:

@@ -10,11 +10,9 @@ from loi.hop_dong.chung import TuChoi
 
 from .conftest import T0, gan_de_ngan_da_xong, gieo, ma, so_dong_vet, tai_may
 
-# NHÃN TẠM của phiên 1.11a: xem lời chú ở `kiem_thu\p01\dang_nhap\test_dang_nhap.py`. Phiên 1.11c đổi dòng dưới.
-NHAN = dict(lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=[], cau=[], nguyen_ly=["P6"])
 def test_kiem_so_vet_va_loai_cua_vao_chi_doc(that):
     s, so = that, that.so
     an = gieo(s, "an", "thanh_vien", cua="telegram")
@@ -34,7 +32,7 @@ def test_kiem_so_vet_va_loai_cua_vao_chi_doc(that):
     assert so.kiem_so_vet().lanh is False
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=["30.4"], cau=[39, 220], nguyen_ly=["P6"])
 def test_tim_theo_ten_khong_phan_hoa_thuong_bo_khoang_trang_trung_ten_thi_khong_doan(that, xong):
     dn = that.dang_nhap
     for ten in ("Chủ thử", "  chủ THỬ  ", "CHỦ\tthử", "chủ   thử"):
@@ -54,7 +52,7 @@ def test_tim_theo_ten_khong_phan_hoa_thuong_bo_khoang_trang_trung_ten_thi_khong_
     assert dn.tim_theo_ten("Người thử an") is None, "trùng tên thì không đoán là ai"
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=["30.5", "30.7"], cau=[], nguyen_ly=["P8"])
 def test_doc_phien_va_huy_cap_lai(that, tao_so):
     s, dn = tao_so(), None
     gan_de_ngan_da_xong(s.so)

@@ -255,6 +255,7 @@ def quet_thieu_kiem_dau(duong: str, nguon: str) -> tuple[list, list]:
     return [f"{duong}::{t}" for t in nhan if t not in kin], [f"{duong}::{t}" for t in nhan]
 
 
+@pytest.mark.cham  # phiên 1.11c: bài chậm, chỉ chạy ở tầng cuối lát để tầng ghi còn chỗ
 @bai("T1.1", **NHAN)
 def test_quet_ham_cong_khai_nhan_ngu_canh_ma_khong_kiem_dau():
     thieu, thay, gia = [], [], []
@@ -323,6 +324,7 @@ def test_quet_chi_so_nguoi_goi_ham_dong_dau():
     assert 0 < than.index("kiem_dau(") < than.index("dong_dau(")
 
 
+@pytest.mark.cham  # phiên 1.11c: bài chậm, chỉ chạy ở tầng cuối lát để tầng ghi còn chỗ
 @bai("T1.1", **NHAN)
 def test_quet_tep_san_pham_khong_nhap_kiem_thu():
     def nhap(nguon: str) -> list:
@@ -344,6 +346,7 @@ def test_quet_tep_san_pham_khong_nhap_kiem_thu():
     assert len(list(_tep_san_pham())) > 30  # bài có nhìn thấy cây sản phẩm
 
 
+@pytest.mark.cham  # phiên 1.11c: bài chậm, chỉ chạy ở tầng cuối lát để tầng ghi còn chỗ
 @bai("T1.1", **NHAN)
 def test_quet_chua_tep_nao_goi_mo_phien():
     """`mo_phien` được gọi lúc chưa có ngữ cảnh nào, nên nó không kiểm dấu được: xác thực là việc của tầng đăng nhập
@@ -359,6 +362,7 @@ def test_quet_chua_tep_nao_goi_mo_phien():
     assert all(t.annotation is None or "NguCanhNguoi" not in ast.unparse(t.annotation) for t in ham.args.args)
 
 
+@pytest.mark.cham  # phiên 1.11c: bài chậm, chỉ chạy ở tầng cuối lát để tầng ghi còn chỗ
 @bai("T1.1", **NHAN)
 def test_quet_ham_hep_cua_loi_dang_nhap_chi_duoc_goi_duoi_tang_dang_nhap_va_loi_khoi_dong():
     """Phiên nối 1.9i: các hàm hẹp của lối đăng nhập (băm mật khẩu, bí mật hai lớp, mã dự phòng, sổ khoá tạm, đường

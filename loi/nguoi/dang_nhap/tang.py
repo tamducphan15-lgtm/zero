@@ -16,8 +16,8 @@ các hàm hẹp của lối đăng nhập. Lối nằm trong một sổ kín the
 
 - Hai lớp (phiên 1.11b, câu 272): TUỲ CHỌN với mọi người, kể cả Chủ và Quản lý. Bật: `bat_dau_hai_lop` sinh bí mật,
   người gõ một mã đúng ở `xac_nhan_hai_lop` mới coi là đã bật, lúc đó nhận mười mã dự phòng (chỉ hiện lần đó). Lần
-  bật dở nằm trong bộ nhớ của tầng 15 phút, theo mã người (không giữ ngữ cảnh nào). Tắt và sinh lại mã dự phòng cần
-  mật khẩu. Hàm kiểm mã mặc định nhận mã 6 số theo giờ (lệch một bước, một mã không dùng lại được) hoặc mã dự phòng.
+  bật dở nằm trong bộ nhớ của tầng 15 phút, theo mã người (không giữ ngữ cảnh nào). Sinh lại mã dự phòng cần mật
+  khẩu; TẮT cần mật khẩu VÀ một mã hai lớp hay mã dự phòng (như Javis, mã 30.10; phiên 1.11c). Hàm kiểm mã mặc định nhận mã 6 số theo giờ (lệch một bước, một mã không dùng lại được) hoặc mã dự phòng.
 - Đổi mật khẩu của chính mình thì phiên đang dùng ở lại, các nơi khác bị đăng xuất; đặt lại bằng đường cấp lại hay
   lệnh cứu thì mọi phiên chết.
 
@@ -45,7 +45,8 @@ DAI_NHAT_TEN, DAI_NHAT_DIA_CHI, DAI_NHAT_THIET_BI = 200, 200, 200
 CAU_HONG = ("Tên đăng nhập hoặc mật khẩu không đúng. Sai 5 lần trong 15 phút thì bị khoá 15 phút, kể cả khi sau đó "
             "gõ đúng.")
 CAU_CAN_HAI_LOP = "Nhập mã xác thực hai lớp để vào."
-CAU_DA_BAT_HAI_LOP = "Xác thực hai lớp đang bật. Muốn đổi sang máy khác thì tắt đi (cần mật khẩu) rồi bật lại."
+CAU_DA_BAT_HAI_LOP = ("Xác thực hai lớp đang bật. Muốn đổi sang máy khác thì tắt đi (cần mật khẩu và một mã hai lớp) rồi "
+                      "bật lại.")
 CHO_BAT_HAI_LOP = 15 * PHUT  # lần bật dở (đã có bí mật, chưa gõ mã đúng) sống ngần này trong bộ nhớ
 
 _LOI_CUA_TANG = weakref.WeakKeyDictionary()  # sổ kín: tầng đăng nhập ra lối đăng nhập nó được trao
@@ -247,6 +248,11 @@ class TangDangNhap:
         kiem_dau(nguoi, self._goc)
         return self._loi().thu_hoi_phien(nguoi.nguoi, luc, nguoi.phien)
 
+    def dang_xuat_noi_khac(self, nguoi: NguCanhNguoi, luc) -> int:
+        """Đăng xuất mọi phiên web KHÁC của chính người này; phiên của lượt này ở lại. Trả số phiên vừa thu hồi."""
+        kiem_dau(nguoi, self._goc)
+        return self._loi().thu_hoi_phien_khac(nguoi.nguoi, luc, nguoi.phien)
+
     def dang_xuat_moi_noi(self, nguoi: NguCanhNguoi, luc) -> int:
         """Đăng xuất mọi phiên web của chính người này, trên mọi thiết bị. Trả số phiên vừa thu hồi."""
         kiem_dau(nguoi, self._goc)
@@ -264,7 +270,7 @@ class TangDangNhap:
         else:
             loi.thu_hoi_phien(nguoi, luc)
 
-    def _mat_khau_dung(self, loi, nguoi: NguCanhNguoi, mat_khau, luc) -> bool:
+    def _mat_khau_dung(self, loi, nguoi: NguCanhNguoi, mat_khau, luc, bo_dem: bool = True) -> bool:
         """So mật khẩu của chính người đang đăng nhập trước một việc hệ trọng (đổi mật khẩu, tắt hai lớp, sinh lại mã
         dự phòng). Sai thì đếm vào khoá tạm riêng của các việc này: 5 lần thì 15 phút không làm được, kể cả gõ đúng."""
         if type(luc) is not int:
@@ -275,7 +281,8 @@ class TangDangNhap:
         if not loi.so_mat_khau(nguoi.nguoi, lambda chuoi_bam: mk_.khop(mat_khau, chuoi_bam)):
             self._ghi_sai(loi, "nguoi", dem, luc)
             return False
-        loi.bo_lan_sai("nguoi", dem)
+        if bo_dem:  # việc còn một bước xét nữa (mã hai lớp) thì chưa đưa bộ đếm về 0 ở đây
+            loi.bo_lan_sai("nguoi", dem)
         return True
 
     def tao_chu(self, loi_khoi_dong, ten, mat_khau, ten_bo_nao, dau_hieu: DauHieu, luc) -> tuple[str, str]:
@@ -391,14 +398,26 @@ class TangDangNhap:
         loi.dat_ma_du_phong(nguoi.nguoi, cac_ma, luc)
         return cac_ma
 
-    def tat_hai_lop_bang_mat_khau(self, nguoi: NguCanhNguoi, mat_khau, luc) -> bool:
-        """Tắt hai lớp của chính mình: cần gõ lại mật khẩu (câu 272). Bí mật và mọi mã dự phòng hết dùng; lần đăng
-        nhập sau không hỏi mã. Sai mật khẩu: trả sai, không tắt gì, có đếm vào khoá tạm. Chưa bật mà mật khẩu
-        đúng: trả đúng, không có gì để tắt."""
+    def tat_hai_lop_bang_mat_khau(self, nguoi: NguCanhNguoi, mat_khau, ma, luc) -> bool:
+        """Tắt hai lớp của chính mình: cần gõ lại mật khẩu VÀ một mã hai lớp hay mã dự phòng đúng (câu 272; như
+        Javis, mã 30.10: đây là việc hạ bảo mật). Bí mật và mọi mã dự phòng hết dùng; lần đăng nhập sau không hỏi mã.
+        Sai mật khẩu, thiếu hay sai mã: trả sai, không tắt gì, có đếm vào khoá tạm của việc này (5 lần thì 15 phút);
+        mật khẩu sai thì mã đưa kèm không bị xét, không bị tiêu. Chưa bật mà mật khẩu đúng: trả đúng, không có gì để
+        tắt (không cần mã)."""
         kiem_dau(nguoi, self._goc)
         loi = self._loi()
-        if not self._mat_khau_dung(loi, nguoi, mat_khau, luc):
+        if not self._mat_khau_dung(loi, nguoi, mat_khau, luc, bo_dem=False):
             return False
+        if self._dang_bat(loi, nguoi.nguoi):
+            try:
+                qua = (type(ma) is str and bool(ma.strip()) and self._kiem_hai_lop is not None
+                       and self._kiem_hai_lop(loi, nguoi.nguoi, ma.strip(), luc) is True)
+            except Exception:  # noqa: BLE001 - hàm kiểm hỏng giữa chừng là "không qua"
+                qua = False
+            if not qua:
+                self._ghi_sai(loi, "nguoi", "doi:" + nguoi.nguoi, luc)
+                return False
+        loi.bo_lan_sai("nguoi", "doi:" + nguoi.nguoi)
         self._cho_bat.pop(nguoi.nguoi, None)
         loi.tat_hai_lop(nguoi.nguoi, luc)
         return True

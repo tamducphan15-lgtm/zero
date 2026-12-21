@@ -523,6 +523,7 @@ def _bien_the(d, cua_minh: str, cua_khac: str):
         yield "thân kèm địa chỉ của mình", f"{minh}?bo_nao={cua_minh}", {"json": {"bo_nao": cua_khac}}
 
 
+@pytest.mark.cham  # phiên 1.11c: bài chậm, chỉ chạy ở tầng cuối lát để tầng ghi còn chỗ
 @bai("T1.2", lat="1.10", ma=["35.79"], cau=[4, 11, 39], nguyen_ly=["P6", "C8.4", "F23"])
 def test_T1_2_doi_ten_bo_nao_o_dia_chi_than_tieu_de_o_moi_duong_khong_doc_ra_mot_chu_cua_bo_nao_khac(tg):
     k = tg.dung()

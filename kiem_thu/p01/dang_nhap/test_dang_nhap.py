@@ -21,10 +21,6 @@ from loi.nguoi.dang_nhap import mat_khau as mk_
 
 from .conftest import GIO, MK, NGAY, NHE, PHUT, T0, TEN_CHU, dau, nguoi_cua, so_phien, tang_cua, trong_tep, vao
 
-# NHÃN TẠM của phiên 1.11a (đường chạy nhanh, như lát 1.10 đã làm): một bài mang nhãn lát 1.11 là bảng phủ coi lát 1.11
-# đã tới và tầng ghi đỏ cho tới phiên cuối. Bài ở đây tạm mang một nhãn đã đủ của lát 1.10. Phiên 1.11c đổi dòng dưới
-# sang nhãn thật; bảng nhãn thật của từng bài nằm ở `phieu\ban-giao-1-11a.md`.
-NHAN = dict(lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 HONG = KetQuaDangNhap("hong", CAU_HONG)
 MK_HAI, MK_BA = "mat-khau-bia-cua-bai-so-2", "mat-khau-bia-cua-bai-so-3"
 BI_MAT = "BIMATHAILOPBIACUABAI234567ABCDEF"  # bí mật hai lớp bịa
@@ -37,7 +33,7 @@ def _dong_dang_nhap(s) -> list:
 # ---------- mật khẩu ----------
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=["30.4"], cau=[], nguyen_ly=["P6"])
 def test_mat_khau_bam_scrypt_muoi_rieng_tung_lan_va_chuoi_bam_hong_thi_khong_khop():
     assert THAM_SO_THAT == ThamSoBam(n=2 ** 15, r=8, p=1), "tham số bản thật không bị bài làm nhẹ"
     mot, hai = mk_.bam(MK, NHE), mk_.bam(MK, NHE)
@@ -62,7 +58,7 @@ def test_mat_khau_bam_scrypt_muoi_rieng_tung_lan_va_chuoi_bam_hong_thi_khong_kho
 # ---------- tạo Chủ lần đầu ----------
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=["30.1", "30.4"], cau=[39, 61], nguyen_ly=["P6"])
 def test_tao_chu_lan_dau_chi_tai_may_qua_loi_khoi_dong_roi_dang_nhap_duoc_va_dia_khong_co_mat_khau_hay_ma_phien(may):
     from loi.may_chu import khoi_dong
 
@@ -110,7 +106,7 @@ def test_tao_chu_lan_dau_chi_tai_may_qua_loi_khoi_dong_roi_dang_nhap_duoc_va_dia
 # ---------- khoá tạm (T1.5) ----------
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=["30.4"], cau=[], nguyen_ly=["P6", "P8"])
 def test_sai_5_lan_thi_khoa_15_phut_theo_nguoi_va_theo_dia_chi_cau_bao_nhu_nhau_du_nguoi_co_hay_khong(that):
     s, t = that, tang_cua(that)
     n_phien, n_vet = so_phien(s), so_dong_vet(s.so, "dang_nhap")
@@ -159,7 +155,7 @@ def test_sai_5_lan_thi_khoa_15_phut_theo_nguoi_va_theo_dia_chi_cau_bao_nhu_nhau_
 # ---------- cấp của người được xét trước khi mở phiên ----------
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=["30.4"], cau=[220], nguyen_ly=["P6", "C8.2"])
 def test_nguoi_bi_khoa_va_nguoi_chua_duoc_mo_khong_co_phien_du_mat_khau_dung(that, xong):
     # kho thật, ngăn chưa xong: người khác Chủ có mật khẩu đúng cũng không vào (như không có người này)
     s, t = that, tang_cua(that)
@@ -179,7 +175,7 @@ def test_nguoi_bi_khoa_va_nguoi_chua_duoc_mo_khong_co_phien_du_mat_khau_dung(tha
     assert vao(t, "Người thử binh", MK_HAI, luc=T0 + 5) == HONG and so_phien(s) == n
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=["30.4"], cau=[246, 249], nguyen_ly=["P6", "C8.2"])
 def test_nguoi_thu_tren_kho_thu_dung_mat_khau_ma_khong_o_cong_tai_may_thi_khong_co_phien_va_cung_mot_cau(thu):
     s, t = thu, tang_cua(thu)
     an = gieo(s, "an", "thanh_vien")
@@ -194,7 +190,7 @@ def test_nguoi_thu_tren_kho_thu_dung_mat_khau_ma_khong_o_cong_tai_may_thi_khong_
 # ---------- phiên theo ô giữ tôi đăng nhập (câu 259) ----------
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=["30.5"], cau=[259], nguyen_ly=["P8"])
 def test_phien_khong_tick_het_sau_4_gio_nghi_hay_24_gio_co_tick_het_sau_30_ngay_nghi_hay_90_ngay(that):
     s, t = that, tang_cua(that)
 
@@ -231,7 +227,7 @@ def test_phien_khong_tick_het_sau_4_gio_nghi_hay_24_gio_co_tick_het_sau_30_ngay_
     assert t.xet_phien(ph, T0 + 4 * GIO + 1) is False
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=["30.4"], cau=[39], nguyen_ly=["P6"])
 def test_dang_xuat_mot_phien_va_dang_xuat_moi_noi(that):
     s, t = that, tang_cua(that)
     a, b, c = (vao(t, luc=T0 + i, giu=bool(i)) for i in range(3))
@@ -252,7 +248,7 @@ def test_dang_xuat_mot_phien_va_dang_xuat_moi_noi(that):
 # ---------- đổi mật khẩu, cấp lại, lệnh cứu ----------
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=["30.7"], cau=[39], nguyen_ly=["P6"])
 def test_cap_lai_mat_khau_dung_mot_lan_song_24_gio_chet_khi_mat_khau_doi_va_khong_mo_phien(xong):
     s, t = xong, tang_cua(xong)
     an = gieo(s, "an", "thanh_vien", cua="web")
@@ -304,7 +300,7 @@ def test_cap_lai_mat_khau_dung_mot_lan_song_24_gio_chet_khi_mat_khau_doi_va_khon
     assert t.doi_mat_khau(nc_an, MK_BA, MK_HAI, T0 + 55 + 15 * PHUT) is True
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=["30.7"], cau=[61], nguyen_ly=["P6"])
 def test_lenh_cuu_mat_khau_chi_o_cong_tai_may_co_chia_va_bo_khoa_tam_cua_ten_do(that):
     s, t = that, tang_cua(that)
     kq = vao(t)
@@ -326,7 +322,7 @@ def test_lenh_cuu_mat_khau_chi_o_cong_tai_may_co_chia_va_bo_khoa_tam_cua_ten_do(
 # ---------- chỗ cắm hai lớp (câu 272: tuỳ chọn) ----------
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.4", lat="1.11", ma=["30.8"], cau=[61, 272], nguyen_ly=["P6"])
 def test_ai_bat_hai_lop_thi_bi_hoi_ma_truoc_khi_mo_phien_ai_chua_bat_thi_vao_thang(that):
     s, t = that, tang_cua(that)
     assert vao(t).trang_thai == "duoc", "chưa bật hai lớp: vào thẳng, kể cả Chủ (câu 272)"
@@ -359,7 +355,7 @@ def test_ai_bat_hai_lop_thi_bi_hoi_ma_truoc_khi_mo_phien_ai_chua_bat_thi_vao_tha
 # ---------- không gì bí mật vào nhật ký, vết, lời lỗi; tầng không cầm kho ----------
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=["30.4"], cau=[], nguyen_ly=["P6"])
 def test_mat_khau_ma_hai_lop_ma_phien_khong_vao_nhat_ky_vet_hay_loi_loi(that, caplog):
     s, t = that, tang_cua(that)
     caplog.set_level(logging.DEBUG)
@@ -392,7 +388,7 @@ def test_mat_khau_ma_hai_lop_ma_phien_khong_vao_nhat_ky_vet_hay_loi_loi(that, ca
         TangDangNhap(s.noi.goc_that(), tham_so_bam=NHE).nhan_loi(s.so)  # không nhận vật khác lối đăng nhập
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=[], cau=[], nguyen_ly=["P6"])
 def test_quet_tang_dang_nhap_khong_mo_kho_khong_cam_ket_noi_khong_ghi_nhat_ky_khong_tu_dung_chu():
     thu_muc = Path(__file__).resolve().parents[3] / "loi" / "nguoi" / "dang_nhap"
     tep = {t.name: t.read_text(encoding="utf-8") for t in thu_muc.glob("*.py")}

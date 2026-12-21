@@ -9,13 +9,11 @@ from loi.nguoi import so as so_nguoi
 
 from .conftest import T0, gieo, so_dong_vet, tai_may
 
-# NHÃN TẠM như phiên 1.11a; nhãn thật của từng bài nằm ở `phieu\ban-giao-1-11b.md`.
-NHAN = dict(lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 BI_MAT = "BIMATHAILOPBIACUABAI234567ABCDEF"  # bí mật hai lớp bịa
 MA_DP = ("MABIA-001", "MABIA-002", "MABIA-003")
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.4", lat="1.11", ma=["30.8", "30.10"], cau=[], nguyen_ly=["P6"])
 def test_tat_hai_lop_khong_xoa_dong_nao_buoc_da_dung_chi_tien_va_dem_ma_du_phong(that):
     s, dn, chu = that, that.dang_nhap, that.chu
     nd = s.so._kho.nd
@@ -49,7 +47,7 @@ def test_tat_hai_lop_khong_xoa_dong_nao_buoc_da_dung_chi_tien_va_dem_ma_du_phong
             goi()
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=["30.4"], cau=[], nguyen_ly=["P6"])
 def test_thu_hoi_phien_khac_giu_dung_mot_phien_dang_dung(that):
     s, dn, chu = that, that.dang_nhap, that.chu
     p1, p2 = (dn.mo_phien(chu, tai_may(f"phien-bia-{i}"), "máy của bài", T0) for i in (1, 2))
@@ -63,7 +61,7 @@ def test_thu_hoi_phien_khac_giu_dung_mot_phien_dang_dung(that):
     assert dn.thu_hoi_phien_khac("nguoi_khong_co", T0 + 3, p1) == 0 and con() == [(p1,)]
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.5", lat="1.11", ma=["30.4"], cau=[39], nguyen_ly=["P6", "P8"])
 def test_moi_nguoi_trung_ten_dang_nhap_sau_chuan_hoa_thi_bi_chan_bang_loi_thuong(xong):
     s = xong
     moi = s.so.moi(s.anh, "Người Mới", s.bo_nao, "thanh_vien", T0)

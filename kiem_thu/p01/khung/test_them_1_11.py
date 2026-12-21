@@ -11,12 +11,10 @@ from kiem_thu.p01.khung.test_cua_vao import goi, tg  # noqa: F401 - `tg` là đ�
 from kiem_thu.p01.khung.test_khoa_ai import _banh_tai_may, _mang
 from kiem_thu.p01.nguoi.conftest import T0
 
-# NHÃN TẠM của phiên 1.11a: xem lời chú ở `kiem_thu\p01\dang_nhap\test_dang_nhap.py`. Phiên 1.11c đổi dòng dưới.
-NHAN = dict(lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 GOC = Path(__file__).resolve().parents[3]
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 def test_loi_khoi_dong_kiem_so_vet_bang_ham_cong_khai_khong_doc_o_trong_cua_so_nguoi(may):
     nguon = (GOC / "loi" / "may_chu" / "khoi_dong.py").read_text(encoding="utf-8")
     assert "._so_vet" not in nguon and "so.kiem_so_vet()" in nguon
@@ -31,7 +29,7 @@ def test_loi_khoi_dong_kiem_so_vet_bang_ham_cong_khai_khong_doc_o_trong_cua_so_n
     assert any("SỔ VẾT HỎNG" in d for d in may.bao)
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.2", lat="1.10", ma=["30.14"], cau=[4, 11], nguyen_ly=["P6", "C8.4"])
 def test_duong_thu_hoi_khoa_ai_chi_thu_hoi_cua_loai_khoa_ai(tg):  # noqa: F811
     k = tg.dung()
     banh = _banh_tai_may(k)

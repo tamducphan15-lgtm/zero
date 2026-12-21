@@ -20,8 +20,6 @@ from loi.nguoi.dang_nhap import hai_lop as hl
 
 from .conftest import GIO, MK, PHUT, T0, TEN_CHU, dau, nguoi_cua, so_phien, tang_cua, trong_tep, vao
 
-# NHÃN TẠM như phiên 1.11a (xem `test_dang_nhap.py`); nhãn thật của từng bài nằm ở `phieu\ban-giao-1-11b.md`.
-NHAN = dict(lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 HONG = KetQuaDangNhap("hong", CAU_HONG)
 CAN = KetQuaDangNhap("can_hai_lop", CAU_CAN_HAI_LOP)
 MK_HAI = "mat-khau-bia-cua-bai-so-2"
@@ -58,7 +56,7 @@ def _chu_vao(s, t, luc=T0):
 # ---------- phép tính thuần ----------
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.4", lat="1.11", ma=["30.8", "30.9"], cau=[], nguyen_ly=["P8"])
 def test_ma_theo_gio_dung_chuan_rfc_6238_nhan_lech_mot_buoc_va_ma_du_phong_de_chep_tay():
     rfc = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"  # bí mật mẫu của RFC 6238 ("12345678901234567890"), ai cũng biết
     for giay, ma in ((59, "287082"), (1111111109, "081804"), (1111111111, "050471"), (1234567890, "005924"),
@@ -90,7 +88,7 @@ def test_ma_theo_gio_dung_chuan_rfc_6238_nhan_lech_mot_buoc_va_ma_du_phong_de_ch
 # ---------- bật ----------
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.4", lat="1.11", ma=["30.8", "30.9"], cau=[272], nguyen_ly=["P6"])
 def test_bat_hai_lop_phai_go_mot_ma_dung_moi_bat_ma_du_phong_hien_mot_lan_so_chi_cat_van_tay(that, caplog):
     s, t = that, tang_cua(that)
     caplog.set_level(logging.DEBUG)
@@ -125,7 +123,7 @@ def test_bat_hai_lop_phai_go_mot_ma_dung_moi_bat_ma_du_phong_hien_mot_lan_so_chi
         assert trong_tep(s.goc, tim=kin.encode()) == [] and kin not in vet and kin not in caplog.text
     gia = dataclasses.replace(nc)
     for goi in (lambda: t.tinh_trang_hai_lop(gia), lambda: t.bat_dau_hai_lop(gia, T0), lambda: t.xac_nhan_hai_lop(
-            gia, "123456", T0), lambda: t.tat_hai_lop_bang_mat_khau(gia, MK, T0), lambda: t.sinh_lai_ma_du_phong(gia, MK, T0),
+            gia, "123456", T0), lambda: t.tat_hai_lop_bang_mat_khau(gia, MK, "123456", T0), lambda: t.sinh_lai_ma_du_phong(gia, MK, T0),
                 lambda: t.bat_dau_hai_lop(nc, "x")):
         with pytest.raises(TuChoi):
             goi()
@@ -134,7 +132,7 @@ def test_bat_hai_lop_phai_go_mot_ma_dung_moi_bat_ma_du_phong_hien_mot_lan_so_chi
 # ---------- đăng nhập khi đã bật (T1.4 theo câu 272) ----------
 
 
-@bai("T1.25", **NHAN)
+@bai("T1.4", lat="1.11", ma=["30.4", "30.8", "30.9"], cau=[61, 272], nguyen_ly=["P6", "P8"])
 def test_ai_bat_thi_dang_nhap_hoi_ma_nhan_lech_mot_buoc_ma_khong_dung_lai_ma_du_phong_mot_lan_sai_ma_dem_khoa_tam(xong):
     s, t = xong, tang_cua(xong)
     an = gieo(s, "an", "thanh_vien")
@@ -180,11 +178,11 @@ def test_ai_bat_thi_dang_nhap_hoi_ma_nhan_lech_mot_buoc_ma_khong_dung_lai_ma_du_
 # ---------- tắt, sinh lại mã dự phòng, cứu tại máy ----------
 
 
-@bai("T1.25", **NHAN)
-def test_tat_hai_lop_can_mat_khau_sinh_lai_ma_du_phong_thi_bo_cu_het_va_lenh_cuu_hai_lop_chi_tai_may(that):
+@bai("T1.4", lat="1.11", ma=["30.3", "30.9", "30.10"], cau=[272, 284], nguyen_ly=["P6", "C8.2"])
+def test_tat_hai_lop_can_mat_khau_va_mot_ma_sinh_lai_ma_du_phong_thi_bo_cu_het_va_lenh_cuu_hai_lop_chi_tai_may(that):
     s, t = that, tang_cua(that)
     nc = _chu_vao(s, t)
-    assert t.sinh_lai_ma_du_phong(nc, MK, T0) is None and t.tat_hai_lop_bang_mat_khau(nc, MK, T0) is True, "chưa bật: không có gì"
+    assert t.sinh_lai_ma_du_phong(nc, MK, T0) is None and t.tat_hai_lop_bang_mat_khau(nc, MK, None, T0) is True, "chưa bật: không có gì"
     bi_mat, cac_ma = bat(t, nc, T0 + 1)
     b = T0 + 10 * PHUT
     # sinh lại mã dự phòng: cần mật khẩu; bộ cũ hết hiệu lực ngay
@@ -192,9 +190,17 @@ def test_tat_hai_lop_can_mat_khau_sinh_lai_ma_du_phong_thi_bo_cu_het_va_lenh_cuu
     moi = t.sinh_lai_ma_du_phong(nc, MK, b + 1)
     assert len(set(moi)) == 10 and not set(moi) & set(cac_ma) and t.tinh_trang_hai_lop(nc).ma_du_phong_con == 10
     assert v(t, luc=b + 2, ma_hai_lop=cac_ma[0]) == HONG and v(t, luc=b + 3, ma_hai_lop=moi[0]).trang_thai == "duoc"
-    # tắt: sai mật khẩu thì vẫn bật; đúng thì tắt, đăng nhập vào thẳng, mã dự phòng cũ hết dùng
-    assert t.tat_hai_lop_bang_mat_khau(nc, "sai-mat-khau", b + 4) is False and v(t, luc=b + 5) == CAN
-    assert t.tat_hai_lop_bang_mat_khau(nc, MK, b + 6) is True
+    # tắt (như Javis, mã 30.10): cần mật khẩu VÀ một mã hai lớp hay mã dự phòng. Sai mật khẩu, thiếu mã, sai mã thì
+    # vẫn bật, và mã dự phòng đưa kèm mật khẩu sai không bị tiêu
+    truoc = doc_vet(s.so._so_vet)
+    assert t.tat_hai_lop_bang_mat_khau(nc, "sai-mat-khau", moi[1], b + 4) is False and v(t, luc=b + 5) == CAN
+    for thieu in (None, "000000", "AAAA-BBBB"):  # ba lần sai mã cũng đếm vào khoá tạm của việc này
+        assert t.tat_hai_lop_bang_mat_khau(nc, MK, thieu, b + 5) is False, thieu
+    assert t.tinh_trang_hai_lop(nc) == TinhTrangHaiLop(True, 9) and v(t, luc=b + 5) == CAN
+    assert t.tat_hai_lop_bang_mat_khau(nc, MK, moi[1], b + 6) is True
+    # câu 284: các việc trên không xoá, không đổi thứ tự dòng vết nào đã có; sổ vết vẫn lành
+    sau = doc_vet(s.so._so_vet)
+    assert len(sau) > len(truoc) and sau[:len(truoc)] == truoc and s.so.kiem_so_vet().lanh
     assert t.tinh_trang_hai_lop(nc) == TinhTrangHaiLop(False, 0) and v(t, luc=b + 7).trang_thai == "duoc"
     assert s.so._kho.nd.execute("SELECT hai_lop FROM nguoi WHERE ma = ?", (s.chu,)).fetchone() == (0,)
     s.so._kho.nd.execute("PRAGMA wal_checkpoint(FULL)")
@@ -215,9 +221,9 @@ def test_tat_hai_lop_can_mat_khau_sinh_lai_ma_du_phong_thi_bo_cu_het_va_lenh_cuu
     assert v(t, luc=c + 4 * PHUT).trang_thai == "duoc" and t.tinh_trang_hai_lop(nc) == TinhTrangHaiLop(False, 0)
     assert s.dang_nhap.dung_ma_du_phong(s.chu, cac_ma_2[0], c + 4 * PHUT) is False, "mã dự phòng cũ hết dùng"
     # sai mật khẩu 5 lần thì 15 phút không tắt, không sinh lại được, kể cả khi gõ đúng (chung bộ đếm với đổi mật khẩu)
-    bat(t, nc, c + GIO)
+    _, du_phong_3 = bat(t, nc, c + GIO)
     d = c + 2 * GIO
     for i in range(5):
-        assert t.tat_hai_lop_bang_mat_khau(nc, "sai", d + i) is False
-    assert t.tat_hai_lop_bang_mat_khau(nc, MK, d + 10) is False and t.sinh_lai_ma_du_phong(nc, MK, d + 10) is None
-    assert t.tat_hai_lop_bang_mat_khau(nc, MK, d + 16 * PHUT) is True
+        assert t.tat_hai_lop_bang_mat_khau(nc, "sai", du_phong_3[0], d + i) is False
+    assert t.tat_hai_lop_bang_mat_khau(nc, MK, du_phong_3[0], d + 10) is False and t.sinh_lai_ma_du_phong(nc, MK, d + 10) is None
+    assert t.tat_hai_lop_bang_mat_khau(nc, MK, du_phong_3[0], d + 16 * PHUT) is True

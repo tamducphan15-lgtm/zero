@@ -95,6 +95,7 @@ def test_M2_ngu_canh_do_so_nguoi_cua_goc_khac_dong_dau_bi_tu_choi_o_tung_tang_cu
     mo.mo_he_thong(thu.noi, tu_tele).dong()
 
 
+@pytest.mark.cham  # phiên 1.11c: bài chậm, chỉ chạy ở tầng cuối lát để tầng ghi còn chỗ
 @bai("T1.1", **NHAN)
 def test_M2_quet_moi_cho_kiem_dau_dong_dau_cua_san_pham_deu_dua_goc_du_lieu():
     """Phép kiểm dấu không đưa gốc thì không so gốc. Bài này kê ĐÚNG từng chỗ còn gọi trần; chỗ mới thêm mà quên đưa
@@ -253,6 +254,7 @@ def test_M1_duong_3_kho_bi_sua_o_che_do_bang_replace_khong_tang_nao_nhan(that):
     assert that.so.nhan_dien("web", tai_may("chu-web"), T0).cap == "chu"
 
 
+@pytest.mark.cham  # phiên 1.11c: bài chậm, chỉ chạy ở tầng cuối lát để tầng ghi còn chỗ
 @bai("T1.1", **NHAN)
 def test_M1_quet_chua_tep_san_pham_nao_mo_so_nguoi_dung_chu_hay_dung_loi_dang_nhap():
     """Như bài quét `mo_phien` của 1.9e, cho các hàm còn lại của đường M1. Ngoài `so.py` và `mo.py`: mở Sổ người và

@@ -107,10 +107,11 @@ class TinhTrang:
 
 class LoiDaKhoiDong:
     """Lõi sau khi khởi động. `noi` và `so` (Sổ người; trống khi chưa có Chủ) đưa cho mọi tầng. Lối đăng nhập, bốn
-    khoá con và hàm ký không nằm ở ô nào của đối tượng này."""
+    khoá con và hàm ký không nằm ở ô nào của đối tượng này. Ô `dang_nhap` là TẦNG đăng nhập của cả tiến trình (lát
+    1.11; trống khi bên gọi không nối): tầng đó giữ lối đăng nhập trong sổ kín của nó, không hàm nào trả lối ra."""
 
     def __init__(self, noi, ham_dung_chu, ham_so_vet, chia_tam, khoa_hong):
-        self.noi, self.so = noi, None
+        self.noi, self.so, self.dang_nhap = noi, None, None
         self._ham_dung_chu, self._ham_so_vet = ham_dung_chu, ham_so_vet
         self._chia_tam, self._khoa_hong, self._kiem = chia_tam, khoa_hong, None
 
@@ -208,15 +209,89 @@ def khoi_dong(goc, thu_muc_chia, *, trao_dang_nhap, bao=print, sinh_ma=sinh_ma, 
     return loi
 
 
+def khoi_dong_co_dang_nhap(goc, thu_muc_chia, *, bao=print, tham_so_bam=None, **kw) -> LoiDaKhoiDong:
+    """Khởi động lõi và nối ĐÚNG MỘT tầng đăng nhập cho cả tiến trình (phiếu 1.11, bước 6): lối đăng nhập mà lối khởi
+    động trao đi thẳng vào tầng đó, ngay (máy đã có Chủ) hoặc lúc Chủ đầu tiên được dựng. Tầng nằm ở ô `dang_nhap`
+    của lõi trả về: đường tài khoản và cửa vào dùng chung đúng đối tượng này. `tham_so_bam` là cho bài (băm nhẹ)."""
+    from loi.nguoi.dang_nhap import TangDangNhap
+
+    cho, tang = [], []
+
+    def trao(loi_dang_nhap) -> None:
+        if tang:
+            tang[0].nhan_loi(loi_dang_nhap)
+        else:  # máy đã có Chủ: lối được trao ngay trong lúc khởi động, khi tầng chưa dựng xong
+            cho.append(loi_dang_nhap)
+
+    loi = khoi_dong(goc, thu_muc_chia, trao_dang_nhap=trao, bao=bao, **kw)
+    goc_that = loi.noi.goc_that()
+    tang.append(TangDangNhap(goc_that) if tham_so_bam is None else TangDangNhap(goc_that, tham_so_bam=tham_so_bam))
+    if cho:
+        tang[0].nhan_loi(cho.pop())
+    loi.dang_nhap = tang[0]
+    return loi
+
+
+LENH_CUU = {"cuu-mat-khau": "cứu mật khẩu", "cuu-hai-lop": "cứu hai lớp"}
+
+
+def cuu(goc: Path, thu_muc_chia: Path, viec: str, ten, in_ra=print, *, hoi_mat_khau=None, da_xong=None) -> int:
+    """Cho `dung\\chay.py cuu-mat-khau <tên>` và `cuu-hai-lop <tên>`: hai lệnh cứu chạy tại máy (phiếu 1.11, bước
+    4). Ai chạy được lệnh này là người ngồi ở chính máy, đọc được gốc dữ liệu và thư mục chìa: lệnh mang dấu hiệu của
+    cổng tại máy có chìa. Mật khẩu mới hỏi hai lần bằng `getpass` (không hiện khi gõ, không nhận qua tham số, không
+    in ra). Trả 0 khi làm được, 2 khi không. `da_xong(lõi)` là cho bài."""
+    import getpass
+
+    from loi.hop_dong.m1_nguoi import DauHieu
+    from loi.nguoi.dang_nhap import CAU_MAT_KHAU_NGAN, MatKhauYeu
+
+    if viec not in LENH_CUU or type(ten) is not str or not ten.strip():
+        in_ra("Thiếu tên đăng nhập. Ví dụ: uv run dung\\chay.py cuu-mat-khau \"Tên đăng nhập\"")
+        return 2
+    try:
+        loi = khoi_dong_co_dang_nhap(goc, thu_muc_chia, bao=in_ra)
+    except DungKhoiDong as e:
+        in_ra(f"KHÔNG CỨU ĐƯỢC: {e}")
+        return 2
+    try:
+        if loi.so is None:
+            in_ra("Máy này chưa có Chủ: chưa có tài khoản nào để cứu. Mở Zero rồi tạo tài khoản Chủ trước.")
+            return 2
+        dau = DauHieu(dinh_danh="lenh-cuu-tai-may", cong="tai_may", co_chia_tai_may=True)
+        if viec == "cuu-hai-lop":
+            if not loi.dang_nhap.cuu_hai_lop(ten, dau, gio_may()):
+                in_ra("Không có ai mang tên đăng nhập này. Chưa đổi gì.")
+                return 2
+            in_ra("Đã tắt xác thực hai lớp của người này. Mật khẩu giữ nguyên; vào Zero rồi bật lại hai lớp nếu muốn.")
+            return 0
+        hoi = hoi_mat_khau or getpass.getpass
+        mat_khau = hoi("Mật khẩu mới (không hiện khi gõ): ")
+        if mat_khau != hoi("Gõ lại mật khẩu mới: "):
+            in_ra("Hai lần gõ không giống nhau. Chưa đổi gì.")
+            return 2
+        try:
+            if not loi.dang_nhap.cuu_mat_khau(ten, mat_khau, dau, gio_may()):
+                in_ra("Không có ai mang tên đăng nhập này. Chưa đổi gì.")
+                return 2
+        except MatKhauYeu:
+            in_ra(CAU_MAT_KHAU_NGAN + " Chưa đổi gì.")
+            return 2
+        in_ra("Đã đặt mật khẩu mới. Mọi thiết bị của người này phải đăng nhập lại; xác thực hai lớp, nếu đang bật, "
+              "vẫn hỏi mã.")
+        return 0
+    finally:
+        if da_xong is not None:
+            da_xong(loi)
+
+
 def chay(goc: Path, thu_muc_chia: Path, in_ra=print, *, cong=None, thu_muc_duong=None, da_mo=None) -> int:
     """Cho `dung\\chay.py`: khởi động lõi, in tình trạng, rồi đứng chờ ở hai cổng (khung của `may_chu\\khung\\`) tới
     khi có người dừng. Trả 0 khi đã chạy rồi dừng êm, 2 khi không khởi động được.
     `cong` (cổng tại máy, cổng ngoài), `thu_muc_duong` và `da_mo` (được gọi với khung đã chiếm cổng, ngay trước khi
-    đứng chờ) là cho bài; lệnh thật không đưa. Tầng đăng nhập (lát 1.11) nối vào đây; hôm nay lối đăng nhập chỉ nằm
-    trong biến của hàm này."""
-    giu = []
+    đứng chờ) là cho bài; lệnh thật không đưa. Tầng đăng nhập (lát 1.11) nối ở đây: một đối tượng cho cả máy chủ,
+    ở ô `dang_nhap` của lõi."""
     try:
-        loi = khoi_dong(goc, thu_muc_chia, trao_dang_nhap=giu.append, bao=in_ra)
+        loi = khoi_dong_co_dang_nhap(goc, thu_muc_chia, bao=in_ra)
         from loi.may_chu import mo_tai_may
         from loi.may_chu.cua_vao import CuaVao
         from may_chu.khung.hai_cong import HaiCong
