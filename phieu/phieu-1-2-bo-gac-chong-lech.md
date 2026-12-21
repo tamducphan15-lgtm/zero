@@ -79,6 +79,7 @@ Không có mã: đây là nền cho các lát sau, hoặc thứ Javis cũ chưa 
 - `dung\gac.py`, `dung\phieu.py`, `dung\muc_day.py`
 - `.claude\settings.json`, `CLAUDE.md`
 - `kiem_thu\p01\gac\`
+- Riêng phiên 1.2d (tệp hoãn cho bộ gác, đường chạy nhanh, câu 262 tới 264), thêm hai tệp của lát 1.1: `dung\phu.py`, `dung\kiem.py`
 
 **Được đọc**
 - `phieu\bao-cao-0-1.md`
