@@ -367,3 +367,4 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 283. Cách chuyển từ Javis sang Zero, lời anh (21/12/2026): "tạm thời bật local host để tôi test song song cả Javis và Zero. Khi ổn rồi thì chuyển sau." Zero chạy ở máy (localhost) song song với Javis để anh thử; cách chuyển quyết sau, khi anh thấy ổn.
 284. Sổ vết: GIỮ NHƯ ĐÃ LÀM (dòng không bao giờ xoá hay đổi thứ tự; chữ được bỏ sau 12 tháng hoặc khi khách xin xoá, việc bỏ chữ cũng thành một dòng mới). Tài liệu hiện thực ghi "chỉ ghi thêm" áp cho dòng.
 285. Lỗi lặp: ĐÚNG CHỮ 2.0. Cùng lỗi lặp hai lần trong một lượt thì dừng lượt và báo; lỗi cùng loại tới lần ba thì Zero phải đưa bản sửa bằng code hay quy tắc máy kiểm (anh bấm duyệt); Zero đếm số lời dặn bằng chữ và báo khi tăng. Thay số ba lần của thiết kế.
+286. Chạy bộ bài kiểm trên Linux (lát 1.15, máy chưa có WSL lẫn Docker): ĐỂ SAU, ghép vào phần máy chủ thuê. Không cài gì lên máy anh lúc này. Bài quét đánh dấu bài chỉ chạy trên Windows vẫn làm ở lát 1.15.

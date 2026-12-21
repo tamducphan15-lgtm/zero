@@ -9,6 +9,13 @@ Phần 1, lát 15 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 6
 
 **Đổi ngày 15/12/2026, 12:30** (câu 219 tới 221): bài băng một ngày đổi số thành T1.38, vì T1.36 và T1.37 mới chèn trước nó.
 
+**Đổi ngày 21/12/2026** (đường chạy nhanh, câu 262 tới 286; điều phối ghi):
+- Câu 286: KHÔNG chạy bộ bài trên Linux ở lát này (máy chưa có WSL, Docker; không cài gì). Bước 2 thành dòng hoãn. Bước 3 (bài quét T1.30: bài có `D:\`, `powershell`, `\\` mà không mang nhãn `chi_windows` là đỏ) VẪN làm.
+- Lệnh của Impeccable: CHỈ qua bước quét của `kiem.py`. CẤM mọi lệnh khác của nó. Đầu và cuối phiên so vân tay `C:\Users\Admin\.claude\settings.json`; lệch thì dừng.
+- Thêm vào lát này các chỗ sót của lát 1.14 (bàn giao 1.14 mục 9, 10 và báo cáo phiên): (a) người được mời thấy câu "đang dùng một mã cấp lại mật khẩu": đổi cho đúng là lời mời; (b) trang tài khoản hiện chữ `chi_hoi`: thêm tên cấp trong `goi.js`; (c) trang Người và cấp: các quyền bật tắt thêm hiện có một dòng nói rõ "có hiệu lực khi phần quyền hạn làm xong" vì hôm nay chỉ được ghi vào sổ; (d) xoá thật thư mục `rieng\<người>\` khi người nghỉ tới hạn: đi qua thùng rác hay hàm xoá của `loi\kho\` (thêm loại món nếu cần), không lách bài quét T1.23.
+- Mục 10 chưa chép bàn giao 1.14: đọc thẳng `phieu\ban-giao-1-14.md`.
+- Dòng hoãn ghi ở lần ghi git riêng chỉ có `dung\hoan.tsv`, lời ghi `Hoan: `, `cau_cho_phep` 262 (riêng bước 2 dùng 286).
+
 ## 1. Mục tiêu
 
 Câu 82, lời anh: "Tôi muốn không lặp lại lỗi cũ". Lát này lo phần: lát chốt: trang bài kiểm, băng một ngày, chạy trên Linux, soát NHỎ.
@@ -82,9 +89,11 @@ Không có mã: đây là nền cho các lát sau, hoặc thứ Javis cũ chưa 
 ## 7. Tệp được đụng, tệp được đọc
 
 **Được đụng**
-- `kiem_thu\p01\`
+- `kiem_thu\p01\chot\` (bài mới của lát; điều phối thu hẹp 21/12 từ cả `kiem_thu\p01\` để tầng ghi không chạy cả bộ. Bài quét T1.30 đọc mọi tệp bài nhưng KHÔNG sửa tệp bài cũ: bài nào chỉ chạy trên Windows thì kê trong một danh sách ở `kiem_thu\p01\chot\`, có lý do từng dòng; phải sửa tệp bài cũ thì dừng, báo điều phối tệp và dòng)
+- `kiem_thu\p01\trang_nguoi\` (bài cho các chỗ sót của lát 1.14)
 - `web\trang\bai-kiem\`
 - chỗ sai tìm thấy trong mọi thư mục của Phần 1
+- Điều phối mở 21/12: `web\trang\` (sửa chữ, tên cấp, dòng quyền), `may_chu\duong\nguoi\`, `loi\kho\rac.py` và `loi\kho\` hàm xoá (chỉ thêm loại món phần riêng của người nghỉ), `dung\hoan.tsv` (chỉ dòng của lát 1.15), `dung\kiem.py` (chỉ nếu trang bài kiểm cần đọc kết quả chạy), `PHAN-1.md` ở gốc kho (trang chép mọi bàn giao của Phần 1, bước 4)
 
 **Được đọc**
 - `loi\hop_dong\`
