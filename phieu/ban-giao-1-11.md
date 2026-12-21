@@ -172,10 +172,14 @@ Lát 1.12 phải biết:
 - Tầng `lat` và băng phát lại: mục 11, điền sau khi tệp này vào git.
 - Không tạo `D:\ZeroDuLieu`, `D:\ZeroChia`, `D:\ZeroThuTay`; không mở cổng 7777; không để lại tiến trình. Mật khẩu, mã trong bài đều bịa; tên và mật khẩu thử tay sinh ngẫu nhiên, không ghi ở đâu trong kho.
 
-## 11. Kết quả tầng `lat` và băng phát lại
+## 11. Kết quả tầng `lat` và băng phát lại (chạy trên `2fccd8b`, sau khi tệp này vào git)
 
-(điền sau khi tệp này vào git)
+- `uv run dung/kiem.py lat 1.11`: "1807 passed, 2 skipped, 2 warnings in 92.54s (0:01:32)", "Tầng lat: xanh trong 93.6 giây (trần 600).", "Bảng phủ tới lát 1.11: 107 mục đã tới, 1120 mục chưa tới, 13 mục hoãn, 0 chỗ đỏ.", "Lát 1.11: xanh (93.9 giây)."
+- `uv run dung/kiem.py lat 1.10`: "1807 passed, 2 skipped, 2 warnings in 91.39s (0:01:31)", "Tầng lat: xanh trong 92.4 giây (trần 600).", "Bảng phủ tới lát 1.10: 99 mục đã tới, 1128 mục chưa tới, 4 mục hoãn, 0 chỗ đỏ.", "Lát 1.10: xanh (92.8 giây)."
+- `uv run kiem_thu/bang/phat_lai.py`: "Băng ngay-mau.jsonl: 40 sự kiện, khớp mong đợi, phát hai lần ra cùng một sổ."
+- Tầng ghi qua móc lúc ghi `2fccd8b`: "Tầng ghi: xanh trong 48.2 giây (trần 60)."
+- Hai bài bị bỏ qua là hai bài `ngan_8_3` tự bỏ qua trên ổ D. Mười sáu bài `cham` đều có chạy ở tầng `lat` (1807 bài). Tầng `lat` sáng nay 65 giây, nay 92 giây: máy đang chậm hơn.
 
 ## 12. Số lần gọi công cụ
 
-Khoảng 60 (vượt mốc 50 của lời giao, phần lớn vì tầng ghi vượt trần do máy chậm).
+Khoảng 65 (vượt mốc 50 của lời giao, phần lớn vì tầng ghi vượt trần do máy chậm).
