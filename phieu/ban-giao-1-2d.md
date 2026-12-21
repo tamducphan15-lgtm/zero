@@ -80,7 +80,9 @@ Hoãn thừa: dòng không còn tha chỗ hở nào, kể cả khi xét bảng p
 Lần ghi code và bài: `1f7e952`. Máy đang bận nhiều phiên nên thời gian dài hơn thường lệ.
 - `uv run dung/kiem.py ghi`: "70 passed", "Tầng ghi: xanh trong 33.0 giây (trần 60).", "Tầng ghi: bài của bộ gác và của lát 1.2: 70 bài (kiem_thu/p01/gac, kiem_thu/p01/kho)."
 - `lat 1.2`: "1685 passed, 2 skipped", "Tầng lat: xanh trong 73.6 giây (trần 600).", "Bảng phủ tới lát 1.2: 13 mục đã tới, 1203 mục chưa tới, 0 mục hoãn, 0 chỗ đỏ.", "Lát 1.2: xanh".
-KET_QUA_SAU
+- `lat 1.6` (sau khi tệp này đã ghi git; trước đó đỏ đúng một chỗ vì tệp bàn giao chưa ghi nằm ngoài mục 7 của phiếu 1.6): "1685 passed, 2 skipped", "Bảng phủ tới lát 1.6: 44 mục đã tới, 1172 mục chưa tới, 0 mục hoãn, 0 chỗ đỏ.", "Lát 1.6: xanh (80.7 giây)".
+- `lat 1.9`: "1685 passed, 2 skipped", "Bảng phủ tới lát 1.9: 85 mục đã tới, 1131 mục chưa tới, 0 mục hoãn, 0 chỗ đỏ.", "Lát 1.9: xanh (73.5 giây)".
+- Lần ghi thứ hai qua móc: "Tầng ghi: xanh trong 27.0 giây (trần 60)."
 - Trước khi áp, trong bản sao của kho: 8 bài tệp hoãn đỏ trên code cũ, xanh trên code mới. Thử tay với dữ liệu thật: hoãn lát 2.1 thì bảng phủ tới 2.2 từ 122 chỗ đỏ còn 84; dòng trỏ câu 999 và dòng hoãn thừa đều bị báo đỏ; ba dòng mẫu ở trên qua luật.
 
 ## Chỗ tự chọn
