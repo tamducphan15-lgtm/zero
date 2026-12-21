@@ -355,3 +355,4 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 271. Tính năng Javis thêm sau ngày kiểm kê 13/12: kiểm kê bổ sung rồi anh tích món mang sang.
 272. Hai lớp khi đăng nhập (đổi câu 61 cho bản dùng thử): tuỳ chọn, như Javis.
 273. Hai đợt đo nặng: bỏ phần đo chống lừa và an toàn; giữ phần đo chất lượng (bịa, sai số, quên lời dặn), chạy một lần khi viết xong, anh nhận bản dùng thử kèm số đo.
+274. Bốn cơ chế làm kết quả đúng mà kế hoạch chạy nhanh định gác (phân biệt lệnh rõ với điều Zero tự nghĩ và chữ đọc được; phiếu kiểm bắt buộc trước khi báo xong; phiếu đạt cho model; chạy bộ ca trước khi dùng một bản sửa luật, chuyên gia, kỹ năng), lời anh: "đem cả 4 chỗ gác vào luôn bản Zero. Chỉ tạm thời chưa làm các phần như an toàn." Tức chỉ gác phần an toàn; phần bảo đảm kết quả đúng thì làm đủ theo thiết kế.
