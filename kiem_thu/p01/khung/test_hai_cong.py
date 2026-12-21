@@ -16,10 +16,6 @@ import pytest
 
 from dung.phu import bai
 
-# NHÃN TẠM của phiên 1.10b, giống hệt phiên 1.10a (xem bàn giao 1.10a, 1.10b). Nhãn thật của tệp này: T1.25, lat 1.10,
-# cau 61, 83, 219, ma 35.60, 35.73, nguyen_ly P6; riêng các bài `Origin`, `Host` thêm ma 30.24. Phiên 1.10d đổi dòng
-# dưới và mã bài ở từng dòng `@bai`.
-NHAN = dict(lat="1.6", ma=["30.20"], cau=[219], nguyen_ly=["P6", "C8.3"])
 
 CHIA = b"chia-bia-cua-bai-khong-phai-chia-that"
 TM, NG = "http://127.0.0.1:45001", "http://127.0.0.1:45002"  # chỉ là chữ ở tiêu đề Host của khách thử, không mở cổng
@@ -102,7 +98,7 @@ def _mang_dau(dau: str) -> dict:
 # ---------- bước 2: hai cổng ----------
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[61], nguyen_ly=["P6"])
 def test_hai_ung_dung_rieng_moi_cong_dong_dau_cong_cua_no(khung):
     assert khung.ung["tai_may"] is not khung.ung["ngoai"]
     assert khung.tm.get("/song").json() == {"song": True, "cong": "tai_may", "tai_may": False}
@@ -120,7 +116,7 @@ def test_hai_ung_dung_rieng_moi_cong_dong_dau_cong_cua_no(khung):
 # ---------- bước 3: chìa tại máy, mã một lần, dấu ----------
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[61, 83], nguyen_ly=["P6"])
 def test_doi_ma_mot_lan_lay_dau_roi_moi_la_tai_may(khung):
     from loi.may_chu.mo_tai_may import TEN_DAU
 
@@ -135,7 +131,7 @@ def test_doi_ma_mot_lan_lay_dau_roi_moi_la_tai_may(khung):
     assert "tại máy" in khung.tm.get("/").text
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[61, 83], nguyen_ly=["P6"])
 def test_vao_cong_ngoai_khong_bao_gio_la_tai_may_du_gia_dia_chi_tieu_de_ten_may_hay_mang_dau(khung):
     dau = khung.lay_dau()
     assert khung.loi_mo.co_dau(dau, "tai_may") and not khung.loi_mo.co_dau(dau, "ngoai")
@@ -161,7 +157,7 @@ def _chung(luc, chia=CHIA):
     return chung(chia, luc)
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[61], nguyen_ly=["P6", "P8"])
 def test_ma_da_dung_ma_qua_60_giay_chia_sai_gio_lech_hay_chung_gui_lai_deu_khong_duoc(khung):
     # Mã đã dùng.
     ma = khung.xin().json()["ma"]
@@ -190,7 +186,7 @@ def test_ma_da_dung_ma_qua_60_giay_chia_sai_gio_lech_hay_chung_gui_lai_deu_khong
     assert khung.tm.get("/song", headers=_mang_dau("dau-bia")).json()["tai_may"] is False
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[219], nguyen_ly=["P6"])
 def test_ham_tra_tien_trinh_noi_khong_hay_khong_tra_duoc_thi_khong_bao_gio_la_tai_may(khung):
     """Bước 8, bản gọn: lối mở có chỗ cắm hàm tra tiến trình sở hữu kết nối. Hàm nói không (tiến trình con của Zero),
     trả trống hay hỏng (không tra được) thì kết nối đó không xin được mã, không đổi được mã, dấu đang có không dùng
@@ -224,7 +220,7 @@ def test_ham_tra_tien_trinh_noi_khong_hay_khong_tra_duoc_thi_khong_bao_gio_la_ta
     assert khung.tm.get("/song").json()["tai_may"] is True
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[219], nguyen_ly=["P6"])
 def test_chia_tai_may_tao_luc_cai_dat_quyen_hep_va_quyen_cho_them_ai_thi_loi_khong_khoi_dong(may, monkeypatch):
     from loi.kho import quyen_tep
     from loi.may_chu import khoi_dong, mo_tai_may
@@ -257,7 +253,7 @@ def test_chia_tai_may_tao_luc_cai_dat_quyen_hep_va_quyen_cho_them_ai_thi_loi_kho
 # ---------- bước 5: Origin, Host ----------
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["30.24"], cau=[], nguyen_ly=["P6"])
 def test_yeu_cau_ghi_co_origin_cheo_bi_403_cung_goc_va_khong_origin_thi_duoc(khung):
     import sys
 
@@ -282,7 +278,7 @@ def test_yeu_cau_ghi_co_origin_cheo_bi_403_cung_goc_va_khong_origin_thi_duoc(khu
     assert khung.tm.get("/song", headers=ten).status_code == 400
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["30.24"], cau=[], nguyen_ly=["P6"])
 @pytest.mark.parametrize("ten", ["trang-la.example", "127.0.0.1:3000", "127.0.0.1", "localhost:45002", "127.0.0.1:45001@x",
                                  "a/b", "x y", "", "[::1]:45001", "127.0.0.1:45001:1", "zero.bia.example.x"])
 def test_host_meo_hay_ten_la_bi_400_o_moi_duong_ke_ca_doc(khung, ten):
@@ -291,7 +287,7 @@ def test_host_meo_hay_ten_la_bi_400_o_moi_duong_ke_ca_doc(khung, ten):
     assert khung.tm.get("/song", headers={"Host": "localhost:45001"}).status_code == 200
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["30.24"], cau=[], nguyen_ly=["P6"])
 def test_websocket_co_origin_cheo_hay_host_la_bi_chan_truoc_khi_vao_ham(khung):
     import sys
 
@@ -315,7 +311,7 @@ def test_websocket_co_origin_cheo_hay_host_la_bi_chan_truoc_khi_vao_ham(khung):
 # ---------- chạy thật: lệnh chạy đứng chờ ở hai cổng, lệnh mở, log truy cập ----------
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[61, 83], nguyen_ly=["P6"])
 def test_lenh_chay_dung_cho_that_o_hai_cong_lenh_mo_doi_duoc_dau_va_ma_khong_nam_trong_log_truy_cap(may):
     import socket
 

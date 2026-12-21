@@ -7,10 +7,6 @@ import pytest
 
 from dung.phu import bai
 
-# NHÃN TẠM của phiên 1.10b, giống hệt phiên 1.10a (xem bàn giao 1.10a, 1.10b): chỉ một bài mang nhãn lát 1.10 là bảng
-# phủ coi lát 1.10 đã tới và tầng ghi đỏ cho tới khi đủ T1.2, T1.9, T1.25, T1.26 (phiên 1.10d). Nhãn thật của tệp này:
-# T1.9, lat 1.10, cau 251, nguyen_ly P8. Phiên 1.10d đổi dòng dưới và mã bài ở từng dòng `@bai`.
-NHAN = dict(lat="1.6", ma=["30.20"], cau=[219], nguyen_ly=["P6", "C8.3"])
 
 DAU = "from starlette.requests import Request\nfrom may_chu.khung.khai import Duong\n\n\n" \
       "async def xem(request: Request):\n    return {'cong': request.state.cong}\n\n\n"
@@ -23,7 +19,7 @@ def _phan(thu_muc, ten: str, bang: str | None):
     return thu_muc
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.9", lat="1.10", ma=["35.79"], cau=[], nguyen_ly=["P8"])
 def test_phan_khai_du_thi_duong_cua_no_tu_co_o_dung_cong_da_khai(tmp_path):
     from starlette.testclient import TestClient
 
@@ -41,7 +37,7 @@ def test_phan_khai_du_thi_duong_cua_no_tu_co_o_dung_cong_da_khai(tmp_path):
     assert ng.get("/thu/chi-ngoai").status_code == 200 and tm.get("/thu/chi-ngoai").status_code == 404
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.9", lat="1.10", ma=["35.79"], cau=[], nguyen_ly=["P8"])
 @pytest.mark.parametrize("bang", [
     "DUONG = [Duong('GET', '/thu/xem', xem)]",  # không khai ai được vào
     "DUONG = [Duong('GET', '/thu/xem', xem, ai_duoc_vao=None)]",
@@ -71,7 +67,7 @@ def test_duong_khong_khai_ai_duoc_vao_hay_khai_sai_thi_bang_khai_bi_tu_choi(tmp_
         HaiCong(None, None, cong=(0, 0), thu_muc_duong=goc)
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.9", lat="1.10", ma=["35.79"], cau=[], nguyen_ly=["P8"])
 @pytest.mark.parametrize("bang", ["DUONG = [Duong('GET', '/thu/xem', xem)]", None])
 def test_duong_khong_khai_ai_duoc_vao_thi_lenh_chay_dung_voi_loi_ro_khong_mo_cong_nao(tmp_path, bang, may):
     from loi.may_chu import khoi_dong
@@ -84,7 +80,7 @@ def test_duong_khong_khai_ai_duoc_vao_thi_lenh_chay_dung_voi_loi_ro_khong_mo_con
     assert da_mo == [] and any("ZERO KHÔNG KHỞI ĐỘNG" in d and "ai_duoc_vao" in d and "phần thu" in d for d in loi_in)
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.9", lat="1.10", ma=["35.79"], cau=[], nguyen_ly=["P8"])
 def test_duong_gan_thang_vao_ung_dung_ma_khong_qua_bang_khai_thi_bi_bat(tmp_path):
     from may_chu.khung.khai import ThieuKhai, gom_bang, kiem_du_khai
     from may_chu.khung.ung_dung import Khung, dung_hai_ung_dung
@@ -102,7 +98,7 @@ def test_duong_gan_thang_vao_ung_dung_ma_khong_qua_bang_khai_thi_bi_bat(tmp_path
     kiem_du_khai(ung["tai_may"], "tai_may", bang)
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.9", lat="1.10", ma=["35.79"], cau=[39], nguyen_ly=["P6"])
 def test_duong_cho_nguoi_co_cap_ma_chua_co_cua_vao_thi_tra_cau_chua_mo(tmp_path):
     """Cửa vào là phần của phiên 1.10c. Tới lúc đó đường đòi một cấp người không mở cho ai, kể cả tại máy có dấu."""
     from starlette.testclient import TestClient

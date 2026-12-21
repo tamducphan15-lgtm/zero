@@ -15,14 +15,19 @@ ba hàm nhận dấu hiệu của Sổ người (có bài quét).
   không hỏi Sổ người, không ghi dòng nào.
 - `Luot` mở sổ của bộ não bằng CHÍNH ngữ cảnh của người của lượt (tầng kho xét: người đang ở đúng bộ não, hoặc Chủ),
   dựng Sổ vết có hàm ký và hàm giờ qua lối khởi động, đóng kho khi lượt xong. Không sổ nào dùng chung qua lượt.
-- Lát này không tự mở phiên: mở phiên là việc của tầng đăng nhập (lát 1.11)."""
+- Lát này không tự mở phiên: mở phiên là việc của tầng đăng nhập (lát 1.11).
+- Khoá cho AI ngoài (phiếu 1.10, bước 6; mã 30.14) là một định danh ở cửa `khoa_ai` của Sổ người, nên nó gắn một
+  người và Chủ thu hồi được. Bộ não, hạn và phạm vi nằm ngay trong chuỗi khoá; Sổ người chỉ giữ bản băm của CẢ chuỗi,
+  nên sửa một chữ (đổi bộ não, nới hạn, đổi phạm vi) là thành khoá lạ. `luot_khoa_ai` xét khuôn, phạm vi, hạn rồi
+  mới hỏi Sổ người với bộ não của khoá là lời xin: người đó hết vai ở bộ não đó thì khoá hết dùng được."""
 
 import hashlib
 import re
+import secrets
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from loi.hop_dong.chung import TuChoi
+from loi.hop_dong.chung import TuChoi, ma_dung
 from loi.hop_dong.m1_nguoi import (DONG_BAO_XEM, CanChonBoNao, ChuaMo, ChuaThayBaoXem, DauHieu, KhongBietLaAi,
                                    NguCanhNguoi)
 from loi.kho import mo
@@ -35,6 +40,10 @@ CAU_CHON_BO_NAO = "Anh chị đang ở nhiều bộ não. Hãy chọn một bộ
 DA_VAO, CHUA_MO, BAO_XEM, CHON_BO_NAO = "da_vao", "chua_mo", "bao_xem", "chon_bo_nao"
 KHUON_MA_PHIEN = re.compile(r"[A-Za-z0-9_-]{43}")  # mã phiên web: 32 byte ngẫu nhiên viết thành 43 chữ
 GIO = 3600 * 1000  # mili giây
+NGAY = 24 * GIO
+PHAM_VI_KHOA_AI = ("toan_quyen", "chat", "dong_bo")  # phạm vi của khoá cho AI ngoài; tên khác là phạm vi lạ
+HAN_KHOA_AI, HAN_KHOA_AI_DAI_NHAT = 90 * NGAY, 365 * NGAY  # hạn mặc định và hạn dài nhất của một khoá
+KHUON_KHOA_AI = re.compile(r"zk1\.([a-z_]{1,24})\.([A-Za-z0-9_]{1,64})\.([0-9]{13,15})\.([A-Za-z0-9_-]{43})")
 NHO_NHIEU_NHAT = 4096  # số định danh đã được nhận mà cửa vào nhớ (chỉ bản băm), để trần tổng không chặn người thật
 
 
@@ -107,6 +116,7 @@ class KetQua:
     cau: str = ""
     bo_nao: tuple = ()
     luot: Luot | None = None
+    pham_vi: str = ""  # phạm vi của khoá, khi lượt vào bằng khoá cho AI ngoài
 
 
 _KHONG = KetQua(CHUA_MO, CAU_CHUA_MO)
@@ -114,6 +124,18 @@ _KHONG = KetQua(CHUA_MO, CAU_CHUA_MO)
 
 def _bam(chu: str) -> str:
     return hashlib.sha256(chu.encode("utf-8", "surrogatepass")).hexdigest()[:24]
+
+
+def khoa_ai_moi(pham_vi, bo_nao, luc: int, han: int | None = None) -> str:
+    """Chuỗi thô của một khoá mới cho AI ngoài: phạm vi, bộ não, giờ hết hạn (mili giây) và 32 byte ngẫu nhiên.
+    Bên gọi gắn chuỗi này cho một người ở cửa `khoa_ai` của Sổ người rồi đưa cho người đó đúng một lần. Phạm vi lạ,
+    bộ não sai khuôn, hạn không dương hay dài quá hạn dài nhất: từ chối."""
+    han = HAN_KHOA_AI if han is None else han
+    if type(pham_vi) is not str or pham_vi not in PHAM_VI_KHOA_AI:
+        raise TuChoi("khoá cho AI ngoài: phạm vi lạ")
+    if not ma_dung(bo_nao, "bo_nao") or type(luc) is not int or type(han) is not int or not 0 < han <= HAN_KHOA_AI_DAI_NHAT:
+        raise TuChoi("khoá cho AI ngoài: bộ não hay hạn không đúng")
+    return f"zk1.{pham_vi}.{bo_nao}.{luc + han}.{secrets.token_urlsafe(32)}"
 
 
 class CuaVao:
@@ -196,6 +218,22 @@ class CuaVao:
     def luot(self, cua: str, dau_hieu: DauHieu, nguon=None) -> KetQua:
         """Một lượt ở một cửa: nhận diện lại từ đầu. `nguon` là địa chỉ nguồn của kết nối, cho trần ở cổng ngoài."""
         return self._hoi(cua, dau_hieu, nguon, lambda so, luc: so.nhan_dien(cua, dau_hieu, luc))
+
+    def luot_khoa_ai(self, khoa, cong, nguon=None, pham_vi_duoc=()) -> KetQua:
+        """Một lượt của một khoá cho AI ngoài, ở cửa `khoa_ai`. `pham_vi_duoc` là các phạm vi đường này nhận. Khoá sai
+        khuôn, phạm vi lạ hay không được đường nhận, khoá quá hạn: câu chưa mở, không hỏi Sổ người. Còn lại Sổ người
+        nói khoá là của ai và người đó còn vai ở bộ não của khoá không. Khoá không bao giờ là tại máy."""
+        khop = KHUON_KHOA_AI.fullmatch(khoa) if type(khoa) is str else None
+        if khop is None or khop[1] not in PHAM_VI_KHOA_AI or khop[1] not in tuple(pham_vi_duoc):
+            return _KHONG
+        if not ma_dung(khop[2], "bo_nao") or self._gio() >= int(khop[3]):
+            return _KHONG
+        try:
+            dau_hieu = DauHieu(dinh_danh=khoa, cong=cong, co_chia_tai_may=False, bo_nao_chon=khop[2])
+        except (TypeError, ValueError, TuChoi):
+            return _KHONG
+        kq = self._hoi("khoa_ai", dau_hieu, nguon, lambda so, luc: so.nhan_dien("khoa_ai", dau_hieu, luc))
+        return replace(kq, pham_vi=khop[1]) if kq.loai == DA_VAO else _KHONG
 
     def da_hien_bao_xem(self, cua: str, dau_hieu: DauHieu, nguon=None) -> bool:
         """Cửa gọi SAU KHI đã hiện đúng `DONG_BAO_XEM` cho người này. Đúng khi sổ đã ghi (hay đã ghi từ trước)."""

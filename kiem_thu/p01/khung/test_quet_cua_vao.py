@@ -13,9 +13,6 @@ from pathlib import Path
 
 from dung.phu import bai
 
-# NHÃN TẠM của phiên 1.10c, giống hệt phiên 1.10a, 1.10b (xem bàn giao 1.10c, bảng nhãn). Nhãn thật của tệp này:
-# T1.2, lat 1.10, cau 4, 11, ma 35.73 (riêng một mình: phép thử riêng của mã LỚN), nguyen_ly P6. Phiên 1.10d đổi.
-NHAN = dict(lat="1.6", ma=["30.20"], cau=[219], nguyen_ly=["P6", "C8.3"])
 
 KHO = Path(__file__).resolve().parents[3]
 NGOAI_SAN_PHAM = ("kiem_thu", "dung", "goc", "phieu", "bo_bai", "thu")
@@ -120,7 +117,7 @@ def quet_10f(tep: dict) -> list:
     return sorted(sai)
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.73"], cau=[4, 11], nguyen_ly=["P6"])
 def test_10a_chi_tep_cua_vao_goi_nhan_dien_da_thay_bao_xem_chon_bo_nao():
     tep = tep_san_pham()
     assert len(tep) > 30 and CUA_VAO in tep and "dung/chay.py" in tep and "may_chu/khung/ung_dung.py" in tep
@@ -136,7 +133,7 @@ def test_10a_chi_tep_cua_vao_goi_nhan_dien_da_thay_bao_xem_chon_bo_nao():
     assert quet_10a({CUA_VAO: "so.nhan_dien(c, d, l)", "loi/hop_dong/gia/so_nguoi.py": "self.nhan_dien(c, d, l)"}) == []
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.73"], cau=[11], nguyen_ly=["P6"])
 def test_10e_ten_cua_tang_duoi_chi_dung_o_dung_tep_va_khong_tep_nao_ngoai_mo_py_noi_sqlite():
     tep = tep_san_pham()
     assert quet_10e(tep) == []
@@ -155,7 +152,7 @@ def test_10e_ten_cua_tang_duoi_chi_dung_o_dung_tep_va_khong_tep_nao_ngoai_mo_py_
     assert sorted({d for d, _ in quet_10e(gia)}) == sorted(gia)
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 def test_10f_may_chu_khong_nhap_cay_ban_gia_va_chi_mot_nguon_ngan_da_xong():
     tep = tep_san_pham()
     assert quet_10f(tep) == []
@@ -171,7 +168,7 @@ def test_10f_may_chu_khong_nhap_cay_ban_gia_va_chi_mot_nguon_ngan_da_xong():
     assert kq.returncode == 0 and kq.stdout.strip() == "[]", kq.stdout + kq.stderr
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.73"], cau=[4], nguyen_ly=["P6"])
 def test_10f_ham_cong_khai_cua_may_chu_nhan_ngu_canh_thi_kiem_dau_co_dua_goc():
     """Dùng đúng phép quét của lát 1.9 trên tệp của máy chủ, và giữ rằng nó nhìn thấy hàm mở lượt của cửa vào."""
     from kiem_thu.p01.nguoi.test_dau_niem_tung_tang import quet_thieu_kiem_dau
@@ -190,7 +187,7 @@ def test_10f_ham_cong_khai_cua_may_chu_nhan_ngu_canh_thi_kiem_dau_co_dua_goc():
                     assert len(n.args) + len(n.keywords) >= 2, d
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 def test_10e_cac_bai_quet_tu_thay_thu_muc_moi_ban_chep_cay_code_co_tep_vi_pham_gia_thi_do(tmp_path, monkeypatch):
     """Bản chép của cây code ở thư mục tạm, cài tệp vi phạm giả vào `loi\\may_chu\\`, `loi\\nguoi\\dang_nhap\\` và một
     thư mục sản phẩm chưa từng có: bài quét của lát 1.7, phép quét của lát 1.9 và ba phép quét của phiên này đều bắt."""

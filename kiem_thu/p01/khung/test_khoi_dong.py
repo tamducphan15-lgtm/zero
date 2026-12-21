@@ -20,10 +20,6 @@ from loi.hop_dong.chung import TuChoi
 
 from .conftest import T0, hoi, nhu_tien_trinh_moi, tai_may
 
-# NHÃN TẠM của phiên 1.10a, CHỜ ĐIỀU PHỐI (xem bàn giao 1.10a): chỉ một bài mang nhãn lát 1.10 là bảng phủ coi lát 1.10
-# đã tới và tầng ghi đỏ cho tới khi đủ T1.2, T1.9, T1.25, T1.26 (phiên 1.10d). Phiếu 1.10 bước 11 đòi ba phiên đầu
-# xanh ở tầng ghi, nên bài ở đây tạm mang nhãn bài khoá của lõi của lát 1.6. Phiên 1.10d đổi dòng dưới.
-NHAN = dict(lat="1.6", ma=["30.20"], cau=[219], nguyen_ly=["P6", "C8.3"])
 KHO_GOC = Path(__file__).resolve().parents[3]
 TEP_KHOI_DONG = "loi/may_chu/khoi_dong.py"
 
@@ -43,7 +39,7 @@ def _loi_goi(cay, ten: str) -> list:
 # ---------- 9d, 9c: trạng thái chưa có Chủ, dựng Chủ, lối đăng nhập ----------
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 def test_lan_chay_dau_chua_co_chu_chi_ham_dung_chu_goi_duoc_roi_so_nguoi_mo_dung_mot_lan(may):
     from loi.nguoi.so import LoiDangNhap, SoNguoiThat
 
@@ -66,7 +62,7 @@ def test_lan_chay_dau_chua_co_chu_chi_ham_dung_chu_goi_duoc_roi_so_nguoi_mo_dung
     assert not any(type(v) is LoiDangNhap for v in vars(loi).values()), "lối đăng nhập không nằm ở ô nào của lõi"
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P8"])
 def test_khoi_dong_lai_khi_da_co_chu_thi_mo_so_nguoi_trao_loi_dang_nhap_va_bao_tinh_trang(may):
     may.co_chu()
     may.tat()
@@ -84,7 +80,7 @@ def test_khoi_dong_lai_khi_da_co_chu_thi_mo_so_nguoi_trao_loi_dang_nhap_va_bao_t
 # ---------- 10b: mọi Sổ vết dựng trên kho thật có hàm ký ----------
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 def test_sau_khoi_dong_so_vet_cua_kho_he_thong_va_cua_so_bo_nao_deu_co_ham_ky(may):
     from loi.kho import mo
 
@@ -102,7 +98,7 @@ def test_sau_khoi_dong_so_vet_cua_kho_he_thong_va_cua_so_bo_nao_deu_co_ham_ky(ma
         kho.dong()
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 def test_quet_khong_loi_goi_dung_so_vet_mo_so_nguoi_dung_chu_nao_cua_may_chu_thieu_tham_so_ky():
     tep = _tep_may_chu()
     assert TEP_KHOI_DONG in tep
@@ -118,7 +114,7 @@ def test_quet_khong_loi_goi_dung_so_vet_mo_so_nguoi_dung_chu_nao_cua_may_chu_thi
     assert len(_loi_goi(mau, "mo_so_nguoi")) == 1 and not _loi_goi(mau, "mo_so_nguoi")[0].keywords
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P8"])
 def test_so_da_ky_bi_xoa_chu_ky_cua_moc_thi_bao_so_hong_va_khong_nhan_lenh_ra_ngoai(may):
     """Ca tái hiện của lượt kiểm an toàn thứ hai: hạ sổ đã ký về chưa ký."""
     from loi.may_chu.khoi_dong import DungKhoiDong
@@ -142,7 +138,7 @@ def test_so_da_ky_bi_xoa_chu_ky_cua_moc_thi_bao_so_hong_va_khong_nhan_lenh_ra_ng
 # ---------- 10h, 9b: chưa lấy được hàm ký thì không dựng gì ----------
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.9", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P8"])
 @pytest.mark.parametrize("ca", ["mat_chia", "khoa_con_da_bi_lay", "chua_cai_dat"])
 def test_chua_lay_duoc_ham_ky_thi_khong_dung_chu_khong_mo_so_nguoi_khong_dung_so_vet(may, monkeypatch, ca):
     from loi.kho import khoa_loi
@@ -171,7 +167,7 @@ def test_chua_lay_duoc_ham_ky_thi_khong_dung_chu_khong_mo_so_nguoi_khong_dung_so
         assert "cai-dat" in str(e.value)
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.9", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P8"])
 def test_cau_hinh_bi_khoa_thi_loi_khoi_dong_dung_khong_chay_bang_ban_cu(may, monkeypatch):
     from loi.kho.loi import CauHinhBiKhoa
     from loi.may_chu import khoi_dong
@@ -190,7 +186,7 @@ def test_cau_hinh_bi_khoa_thi_loi_khoi_dong_dung_khong_chay_bang_ban_cu(may, mon
 # ---------- 10c: một tiến trình một nơi dữ liệu ----------
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 def test_mot_tien_trinh_chi_dung_mot_noi_du_lieu_va_loi_goi_dung_chi_o_dung_mot_tep(may, tmp_path):
     from loi.may_chu import khoi_dong
 
@@ -204,7 +200,7 @@ def test_mot_tien_trinh_chi_dung_mot_noi_du_lieu_va_loi_goi_dung_chi_o_dung_mot_
     assert co == [TEP_KHOI_DONG]
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 def test_chay_py_co_thu_chi_dua_dung_mot_duong_viet_san_khong_doc_bien_moi_truong_khong_goi_thang_tang_duoi(monkeypatch):
     from dung import chay
 
@@ -229,7 +225,7 @@ def test_chay_py_co_thu_chi_dua_dung_mot_duong_viet_san_khong_doc_bien_moi_truon
 # ---------- 10j: đường gốc đúng từng chữ (câu 251) ----------
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.9", lat="1.10", ma=["35.73"], cau=[251], nguyen_ly=["P8"])
 def test_duong_goc_bat_dau_bang_hai_gach_cheo_thi_dung_voi_loi_ro_ma_khong_goi_he_tep(may, monkeypatch, capsys):
     from dung import chay
     from loi.may_chu import khoi_dong
@@ -254,7 +250,7 @@ def test_duong_goc_bat_dau_bang_hai_gach_cheo_thi_dung_voi_loi_ro_ma_khong_goi_h
     assert "hai gạch chéo" in capsys.readouterr().out
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.9", lat="1.10", ma=["35.73"], cau=[251], nguyen_ly=["P8"])
 def test_duong_goc_viet_khac_hoa_thuong_hay_qua_o_gan_ten_thi_dung_voi_loi_ro_khong_tu_sua_chu(may, monkeypatch):
     from loi.may_chu import khoi_dong
 
@@ -278,7 +274,7 @@ def test_duong_goc_viet_khac_hoa_thuong_hay_qua_o_gan_ten_thi_dung_voi_loi_ro_kh
 # ---------- 9h: nhật ký của máy chủ qua bộ lọc che ----------
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 def test_nhat_ky_va_log_truy_cap_cua_may_chu_deu_qua_bo_loc_che(may):
     from loi.may_chu import khoi_dong
     from loi.vet.che import LocNhatKy

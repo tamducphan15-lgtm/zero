@@ -30,9 +30,6 @@ from kiem_thu.p01.nguoi.conftest import T0, dau, gan_de_ngan_da_xong, gieo, so_d
 from loi.hop_dong.chung import TuChoi
 from loi.hop_dong.m1_nguoi import DONG_BAO_XEM, NguCanhNguoi
 
-# NHÃN TẠM của phiên 1.10c, giống hệt phiên 1.10a, 1.10b (xem bàn giao 1.10c, bảng nhãn). Nhãn thật của từng bài ghi
-# ở lời chú ngay trên bài. Phiên 1.10d đổi dòng dưới và mã bài ở từng dòng `@bai`.
-NHAN = dict(lat="1.6", ma=["30.20"], cau=[219], nguyen_ly=["P6", "C8.3"])
 
 CHIA = b"chia-bia-cua-bai-khong-phai-chia-that"
 CONG = {"tai_may": 45001, "ngoai": 45002}  # chỉ là chữ ở tiêu đề Host của khách thử, không mở cổng
@@ -241,8 +238,7 @@ def co_ngu_canh(vat, sau: int = 5, da_qua=None) -> bool:
 # ---------- 9d, 9e, 9f: chưa có Chủ, người có phiên, bốn câu trả lời của Sổ người ----------
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 11, 39, ma 35.79, nguyen_ly P6.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.79"], cau=[11, 39], nguyen_ly=["P6"])
 def test_chua_co_chu_thi_moi_duong_doi_nguoi_tra_cau_chua_mo(tg):
     from may_chu.khung.ung_dung import CAU_CHUA_MO
 
@@ -255,8 +251,7 @@ def test_chua_co_chu_thi_moi_duong_doi_nguoi_tra_cau_chua_mo(tg):
     assert goi(k, "GET", "/song").json()["song"] is True
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 4, 39, 61, ma 35.79, nguyen_ly P6, C8.4.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.79"], cau=[4, 39, 61], nguyen_ly=["P6", "C8.4"])
 def test_nguoi_co_phien_duoc_nhan_dien_o_ca_hai_cong_va_duong_chi_mo_cho_dung_cap(tg):
     from may_chu.khung.ung_dung import CAU_CHUA_MO
 
@@ -285,8 +280,7 @@ def test_nguoi_co_phien_duoc_nhan_dien_o_ca_hai_cong_va_duong_chi_mo_cho_dung_ca
     assert goi(k, "GET", "/vao/toi", cong="ngoai", headers=banh).json()["tai_may"] is False
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 11, ma 35.79, nguyen_ly P6. Gạch 9f: dòng báo quyền xem, kể cả với Chủ.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.79"], cau=[11], nguyen_ly=["P6"])
 def test_nguoi_chua_thay_dong_bao_xem_thi_cua_hien_dung_hang_roi_moi_ghi_da_thay_ke_ca_voi_chu(tg):
     k = tg.dung(da_thay=False)
     tl = goi(k, "GET", "/thu/ghi-chu", ai="chu")
@@ -301,8 +295,7 @@ def test_nguoi_chua_thay_dong_bao_xem_thi_cua_hien_dung_hang_roi_moi_ghi_da_thay
     assert goi(k, "POST", "/vao/da-thay-bao-xem").status_code == 403
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 4, 220, ma 35.79, nguyen_ly P6, F23. Gạch 9f: không lộ ai có trong sổ.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.79"], cau=[4, 220], nguyen_ly=["P6", "F23"])
 def test_nguoi_la_nguoi_chua_duoc_mo_va_nguoi_bi_khoa_nhan_cung_mot_cau(tg):
     from may_chu.khung.ung_dung import CAU_CHUA_MO
 
@@ -317,7 +310,7 @@ def test_nguoi_la_nguoi_chua_duoc_mo_va_nguoi_bi_khoa_nhan_cung_mot_cau(tg):
     assert k.chu not in "".join(tl.text for tl in tra.values()) and bi_khoa not in "".join(tl.text for tl in tra.values())
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.79"], cau=[219, 220], nguyen_ly=["P6"])
 def test_kho_that_ngan_chua_xong_thi_nguoi_khac_chu_co_phien_that_van_nhan_cau_chua_mo(tg):
     """Nhãn thật: T1.2, lat 1.10, cau 219, 220, ma 35.79, nguyen_ly P6. `ChuaMo` của Sổ người ra đúng câu của người lạ."""
     from may_chu.khung.ung_dung import CAU_CHUA_MO
@@ -331,8 +324,7 @@ def test_kho_that_ngan_chua_xong_thi_nguoi_khac_chu_co_phien_that_van_nhan_cau_c
     assert goi(k, "GET", "/thu/ghi-chu", ai="chu").status_code == 200
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 11, 202, ma 35.79, nguyen_ly P6, C8.4. Gạch 9f: `CanChonBoNao`.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.79"], cau=[11, 202], nguyen_ly=["P6", "C8.4"])
 def test_nguoi_o_nhieu_bo_nao_chua_chon_thi_cua_hoi_lai_va_chi_vao_duoc_bo_nao_minh_co_vai(tg):
     from may_chu.khung.ung_dung import CAU_CHUA_MO
 
@@ -354,8 +346,7 @@ def test_nguoi_o_nhieu_bo_nao_chua_chon_thi_cua_hoi_lai_va_chi_vao_duoc_bo_nao_m
 # ---------- 9k: giới hạn nhịp, trước lời gọi nhận diện ----------
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 39, ma 30.15, nguyen_ly P8.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["30.15"], cau=[39], nguyen_ly=["P8"])
 def test_yeu_cau_khong_mang_ma_phien_dung_khuon_thi_khong_goi_nhan_dien_khong_ghi_dong_nao(tg, monkeypatch):
     k = tg.dung()
     dem, truoc = rinh_nhan_dien(monkeypatch, k.so), so_dong_vet(k.so)
@@ -370,8 +361,7 @@ def test_yeu_cau_khong_mang_ma_phien_dung_khuon_thi_khong_goi_nhan_dien_khong_gh
     assert len(dem) == 1 and so_dong_vet(k.so) == truoc + 1
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 39, ma 30.15, nguyen_ly P8.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["30.15"], cau=[39], nguyen_ly=["P8"])
 def test_nguoi_la_khong_lam_day_so_vet_duoc_qua_tran_thi_chi_dem_va_nguoi_da_duoc_nhan_van_vao(tg, monkeypatch):
     from loi.may_chu.cua_vao import Tran
 
@@ -405,8 +395,7 @@ def test_nguoi_la_khong_lam_day_so_vet_duoc_qua_tran_thi_chi_dem_va_nguoi_da_duo
 # ---------- 10d: không giữ ngữ cảnh qua lượt ----------
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 4, 61, ma 35.73, nguyen_ly P6, C8.4.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.73"], cau=[4, 61], nguyen_ly=["P6", "C8.4"])
 def test_hai_luot_cua_mot_phien_nhan_dien_hai_lan_va_khoa_nguoi_giua_chung_thi_luot_sau_bi_tu_choi(tg, monkeypatch):
     from loi.may_chu import cua_vao
     from may_chu.khung import ung_dung
@@ -426,8 +415,7 @@ def test_hai_luot_cua_mot_phien_nhan_dien_hai_lan_va_khoa_nguoi_giua_chung_thi_l
     assert co_ngu_canh({"a": [k.nc_chu()]}), "phép dò của bài bắt được thứ nó nói là bắt"
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 4, 39, ma 30.24, nguyen_ly P6. Với WebSocket mỗi tin là một lượt.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["30.24"], cau=[4, 39], nguyen_ly=["P6"])
 def test_websocket_moi_tin_la_mot_luot_nhan_dien_lai_va_ket_noi_khong_giu_ngu_canh(tg, monkeypatch):
     k = tg.dung()
     tv = k.them("tv", "thanh_vien")
@@ -447,8 +435,7 @@ def test_websocket_moi_tin_la_mot_luot_nhan_dien_lai_va_ket_noi_khong_giu_ngu_ca
 # ---------- 9j, 10f: lượt chỉ nhận ngữ cảnh có dấu của đúng gốc ----------
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 4, ma 35.73, nguyen_ly P6, C8.4.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.73"], cau=[4], nguyen_ly=["P6", "C8.4"])
 def test_luot_chi_dung_duoc_tu_ngu_canh_co_dau_cua_dung_goc_ban_chep_bi_tu_choi(tg):
     from loi.may_chu.cua_vao import mo_luot
 
@@ -470,8 +457,7 @@ def test_luot_chi_dung_duoc_tu_ngu_canh_co_dau_cua_dung_goc_ban_chep_bi_tu_choi(
 # ---------- 10g: Sổ vết của bộ não cho lượt của Quản lý ----------
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 11, 4, ma 35.73, nguyen_ly P6, C8.4.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.73"], cau=[4, 11], nguyen_ly=["P6", "C8.4"])
 def test_luot_cua_quan_ly_ghi_dong_xem_vao_so_bo_nao_minh_bang_chinh_ngu_canh_cua_minh(tg, monkeypatch):
     from loi.kho import mo
 
@@ -506,8 +492,7 @@ def test_luot_cua_quan_ly_ghi_dong_xem_vao_so_bo_nao_minh_bang_chinh_ngu_canh_cu
 # ---------- 10i: máy chủ không giữ giao dịch đọc nào mở qua lượt ----------
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 11, ma 35.73, nguyen_ly P8.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.73"], cau=[11], nguyen_ly=["P8"])
 def test_sau_moi_luot_may_chu_khong_giu_giao_dich_nao_ket_noi_khac_don_duoc_tep_wal(tg):
     k = tg.dung()
     tv = k.them("tv", "thanh_vien")
@@ -538,8 +523,7 @@ def _bien_the(d, cua_minh: str, cua_khac: str):
         yield "thân kèm địa chỉ của mình", f"{minh}?bo_nao={cua_minh}", {"json": {"bo_nao": cua_khac}}
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 4, 11, 39, ma 35.79, nguyen_ly P6, C8.4, F23. Bài tự quét mọi đường của bảng khai.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.79"], cau=[4, 11, 39], nguyen_ly=["P6", "C8.4", "F23"])
 def test_T1_2_doi_ten_bo_nao_o_dia_chi_than_tieu_de_o_moi_duong_khong_doc_ra_mot_chu_cua_bo_nao_khac(tg):
     k = tg.dung()
     b = k.so.tao_bo_nao(k.nc_chu(), "Bộ não B", T0)
@@ -581,8 +565,7 @@ def test_T1_2_doi_ten_bo_nao_o_dia_chi_than_tieu_de_o_moi_duong_khong_doc_ra_mot
 # ---------- máy chủ thật trên cổng trống ngẫu nhiên, WebSocket thật ----------
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 39, 61, ma 30.24, nguyen_ly P6.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["30.24"], cau=[39, 61], nguyen_ly=["P6"])
 def test_may_chu_that_o_cong_trong_ngau_nhien_nhan_websocket_that_va_nhan_dien_tung_tin(may, tmp_path):
     from websockets.exceptions import InvalidStatus
     from websockets.sync.client import connect
@@ -650,8 +633,7 @@ def test_may_chu_that_o_cong_trong_ngau_nhien_nhan_websocket_that_va_nhan_dien_t
 # ---------- cửa Zalo Bot chung qua cửa vào của lõi (câu 202) ----------
 
 
-# Nhãn thật: T1.2, lat 1.10, cau 93, 159, 202, ma 35.79, nguyen_ly P6, C8.4.
-@bai("T1.36", **NHAN)
+@bai("T1.2", lat="1.10", ma=["35.79"], cau=[93, 159, 202], nguyen_ly=["P6", "C8.4"])
 def test_cua_zalo_bot_qua_cua_vao_nguoi_o_nhieu_bo_nao_chon_bang_lenh_ngan_va_ra_dung_cap_o_tung_bo_nao(tg):
     from loi.may_chu.cua_vao import CAU_CHUA_MO, CHON_BO_NAO, CHUA_MO, DA_VAO, KetQua
 

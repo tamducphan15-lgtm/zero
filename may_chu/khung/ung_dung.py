@@ -10,7 +10,10 @@
   mở. `CuaVaoWeb` là cửa web của khung: lấy mã phiên từ bánh phiên, gom mọi mã bộ não trong yêu cầu (địa chỉ, câu
   hỏi, tiêu đề, thân) thành lời xin vào bộ não, rồi hỏi cửa vào của lõi (`loi\\may_chu\\cua_vao.py`); khung không
   tự hỏi Sổ người. Mỗi yêu cầu HTTP là một lượt (`luot_cua`); với WebSocket mỗi tin là một lượt, hàm của đường gọi
-  `luot_cua_tin` cho từng tin. Kết nối và ứng dụng không giữ ngữ cảnh người qua lượt."""
+  `luot_cua_tin` cho từng tin. Kết nối và ứng dụng không giữ ngữ cảnh người qua lượt.
+- Khoá cho AI ngoài (bước 6, mã 30.14) đi trong tiêu đề `Authorization: Bearer <khoá>`. Yêu cầu đã mang khoá thì chỉ
+  xét khoá (không xét bánh phiên), chỉ vào được đường có khai `khoa_ai` nhận phạm vi của khoá, và chỉ ở bộ não của
+  khoá; cũng đi qua cửa vào của lõi."""
 
 import json
 import re
@@ -43,8 +46,9 @@ class Khung:
     (`await cua_vao(kết nối, dòng Duong)` trả lượt của người đã niêm dấu, ném lỗi HTTP khi từ chối; lệnh chạy đưa
     `cua_vao_web(cửa vào của lõi)`; trống thì mọi đường đòi người trả câu chưa mở)."""
 
-    def __init__(self, loi, mo_tai_may, cua_vao=None):
+    def __init__(self, loi, mo_tai_may, cua_vao=None, thu_muc_manh=None):
         self.loi, self.mo_tai_may, self.cua_vao = loi, mo_tai_may, cua_vao
+        self.thu_muc_manh = thu_muc_manh  # trống: `web\manh\` của kho code (chỗ cắm, bước 4)
 
 
 def cong_cua(ket_noi: HTTPConnection) -> str:
@@ -115,6 +119,12 @@ async def _than_json(request: Request):
         return None
 
 
+def khoa_ai_cua(ket_noi: HTTPConnection) -> str | None:
+    """Chuỗi khoá cho AI ngoài mà yêu cầu này mang ở tiêu đề `Authorization: Bearer ...`; không mang thì trống."""
+    loai, _, chu = ket_noi.headers.get("authorization", "").partition(" ")
+    return chu.strip() if loai.lower() == "bearer" and chu.strip() else None
+
+
 def _du_cap(ai_duoc_vao: tuple, nguoi) -> bool:
     """Người đã niêm dấu có được vào đường này không. Tên `tai_may` đi kèm tên khác là điều kiện THÊM."""
     if TAI_MAY in ai_duoc_vao and nguoi.tai_may is not True:
@@ -144,6 +154,16 @@ class CuaVaoWeb:
         xin = _bo_nao_xin(ket_noi, than)
         if xin is None:
             _tu_choi(ket_noi)
+        khoa = khoa_ai_cua(ket_noi)
+        if khoa is not None:  # đã mang khoá thì chỉ xét khoá: không rơi về bánh phiên của trình duyệt
+            kq = self._cua.luot_khoa_ai(khoa, cong_cua(ket_noi), self._nguon(ket_noi), d.khoa_ai) if d.khoa_ai else None
+            if kq is None or kq.loai != DA_VAO:
+                _tu_choi(ket_noi)
+            nguoi = kq.luot.nguoi()
+            if xin - {nguoi.bo_nao} or not _du_cap(d.ai_duoc_vao, nguoi):  # khoá chỉ ở bộ não của nó, kể cả với Chủ
+                kq.luot.dong()
+                _tu_choi(ket_noi)
+            return kq.luot
         chon = next(iter(xin)) if len(xin) == 1 else None
         kq = self._cua.luot("web", self._dau_hieu(ket_noi, chon), self._nguon(ket_noi))
         if kq.loai == BAO_XEM:

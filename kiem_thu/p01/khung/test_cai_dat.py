@@ -16,12 +16,6 @@ from loi.hop_dong.chung import TuChoi
 from .conftest import T0, hoi
 
 
-# NHÃN TẠM của phiên 1.10a, CHỜ ĐIỀU PHỐI (xem bàn giao 1.10a): chỉ một bài mang nhãn lát 1.10 là bảng phủ coi lát 1.10
-# đã tới và tầng ghi đỏ cho tới khi đủ T1.2, T1.9, T1.25, T1.26 (phiên 1.10d). Phiếu 1.10 bước 11 đòi ba phiên đầu
-# xanh ở tầng ghi, nên bài ở đây tạm mang nhãn bài khoá của lõi của lát 1.6. Phiên 1.10d đổi dòng dưới.
-NHAN = dict(lat="1.6", ma=["30.20"], cau=[219], nguyen_ly=["P6", "C8.3"])
-
-
 def _chup(m) -> dict:
     """Mọi tệp của gốc và của thư mục chìa, theo từng byte, cùng các dòng của kho khoá."""
     tep = {str(t): t.read_bytes() for goc in (m.goc, m.chia) for t in sorted(goc.rglob("*"))
@@ -37,7 +31,7 @@ def _quyen_hep(duong) -> bool:
     return not quyen_tep.chu_la(chu, toi) and quyen_tep.nguoi_la(cac, toi) == ()
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[219], nguyen_ly=["P6"])
 def test_goc_trong_thi_cai_dat_ra_du_kho_khoa_tep_chia_dong_khoa_cua_loi_va_cau_hinh_chua_co_kho_he_thong(may):
     assert not may.goc.exists() and not may.chia.exists()
     kq = may.cai()
@@ -52,7 +46,7 @@ def test_goc_trong_thi_cai_dat_ra_du_kho_khoa_tep_chia_dong_khoa_cua_loi_va_cau_
     assert set(kq.da_tao) == {str(may.goc), str(may.chia)}
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P8"])
 def test_cai_dat_lan_hai_khong_doi_gi_khong_ghi_de(may):
     may.cai()
     truoc = _chup(may)
@@ -61,7 +55,7 @@ def test_cai_dat_lan_hai_khong_doi_gi_khong_ghi_de(may):
     assert _chup(may) == truoc
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P8"])
 def test_da_co_chu_thi_ham_cai_dat_cua_khoa_loi_tu_choi_va_buoc_cai_dat_khong_doi_gi(may):
     from loi.kho import khoa_loi
 
@@ -80,7 +74,7 @@ def _noi(may):
     return khoi_dong.dung_noi(may.goc, may.chia)
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[219], nguyen_ly=["P6"])
 @pytest.mark.skipif(sys.platform != "win32", reason="cấp quyền bằng icacls chỉ có trên Windows")
 def test_thu_muc_chia_da_co_ma_rong_quyen_thi_cai_dat_dung_va_khong_tu_doi_quyen_cua_no(may):
     from loi.may_chu.khoi_dong import DungKhoiDong
@@ -95,7 +89,7 @@ def test_thu_muc_chia_da_co_ma_rong_quyen_thi_cai_dat_dung_va_khong_tu_doi_quyen
     assert not (may.chia / "chia_kho_khoa").exists()
 
 
-@bai("T1.36", **NHAN)
+@bai("T1.25", lat="1.10", ma=["35.73"], cau=[251], nguyen_ly=["P6"])
 def test_thu_muc_chia_trong_goc_trong_kho_code_hay_trong_onedrive_thi_tu_choi_truoc_khi_tao_gi(may, tmp_path):
     from loi.may_chu import cai_dat
     from loi.may_chu.khoi_dong import DungKhoiDong

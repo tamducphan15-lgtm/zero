@@ -7,7 +7,10 @@ trùng nhau: `ThieuKhai`, máy chủ không khởi động. Đường của chí
 `ai_duoc_vao` là một tên hay một bộ tên:
 - `ai_cung_duoc`: không đòi gì (trang báo sống). Không đi kèm tên khác.
 - `tai_may`: vào cổng tại máy và có dấu tại máy.
-- `da_dang_nhap` hay một cấp của `CAP_NGU_CANH`: người đã được Sổ người nhận diện; cửa vào của lõi xét."""
+- `da_dang_nhap` hay một cấp của `CAP_NGU_CANH`: người đã được Sổ người nhận diện; cửa vào của lõi xét.
+
+`khoa_ai` (phiếu 1.10, bước 6) là các phạm vi của khoá cho AI ngoài được vào đường này. Không khai thì không khoá nào
+vào được. Chỉ khai được cho đường đòi người, và không cho đường đòi tại máy: khoá không bao giờ là tại máy."""
 
 import importlib.util
 import sys
@@ -16,6 +19,7 @@ from pathlib import Path
 from typing import Callable
 
 from loi.hop_dong.chung import CAP_NGU_CANH
+from loi.may_chu.cua_vao import PHAM_VI_KHOA_AI
 
 AI_CUNG_DUOC, TAI_MAY, DA_DANG_NHAP = "ai_cung_duoc", "tai_may", "da_dang_nhap"
 AI_DUOC_VAO = (AI_CUNG_DUOC, TAI_MAY, DA_DANG_NHAP, *CAP_NGU_CANH)
@@ -36,6 +40,7 @@ class Duong:
     ham: Callable
     ai_duoc_vao: str | tuple | None = None
     cong: tuple = CONG
+    khoa_ai: str | tuple = ()  # phạm vi của khoá cho AI ngoài được vào đường này
 
 
 def _xet_dong(o: str, d) -> Duong:
@@ -57,7 +62,13 @@ def _xet_dong(o: str, d) -> Duong:
     cong = (d.cong,) if isinstance(d.cong, str) else d.cong
     if not isinstance(cong, tuple) or not cong or any(c not in CONG for c in cong):
         raise ThieuKhai(f"{ten}: cổng phải là một hay nhiều tên trong: {', '.join(CONG)}")
-    return replace(d, ai_duoc_vao=tuple(dict.fromkeys(ai)), cong=tuple(dict.fromkeys(cong)))
+    khoa_ai = (d.khoa_ai,) if isinstance(d.khoa_ai, str) else d.khoa_ai
+    if not isinstance(khoa_ai, tuple) or any(p not in PHAM_VI_KHOA_AI for p in khoa_ai):
+        raise ThieuKhai(f"{ten}: khoa_ai phải là một hay nhiều phạm vi trong: {', '.join(PHAM_VI_KHOA_AI)}")
+    if khoa_ai and (AI_CUNG_DUOC in ai or TAI_MAY in ai):
+        raise ThieuKhai(f"{ten}: khoa_ai chỉ khai cho đường đòi người và không đòi tại máy")
+    return replace(d, ai_duoc_vao=tuple(dict.fromkeys(ai)), cong=tuple(dict.fromkeys(cong)),
+                   khoa_ai=tuple(dict.fromkeys(khoa_ai)))
 
 
 def xet_bang(phan: str, tep, bang) -> tuple:
