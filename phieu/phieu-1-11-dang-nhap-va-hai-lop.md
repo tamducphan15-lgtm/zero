@@ -125,7 +125,7 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 - `loi\nguoi\dang_nhap\`
 - `may_chu\duong\tai_khoan\`
 - `kiem_thu\p01\dang_nhap\`
-- Điều phối mở 21/12 cho lát 1.11, sửa vừa đủ: `loi\nguoi\so.py` (chỉ THÊM hàm công khai: kiểm Sổ vết kho hệ thống; đọc loại cửa của một cửa vào; hàm mà đăng nhập cần và bàn giao 1.10 mục 8 nêu), `loi\may_chu\khoi_dong.py` và `loi\may_chu\cua_vao.py` (chỉ đổi chỗ đang đọc ô gạch dưới sang hàm công khai mới, và nối lối đăng nhập), `may_chu\khung\duong.py` (thu hồi khoá AI chỉ nhận cửa loại khoá AI), `kiem_thu\p01\nguoi\` và `kiem_thu\p01\khung\` (bài cho đúng các thay đổi đó), `dung\hoan.tsv` (chỉ thêm dòng của lát 1.11)
+- Điều phối mở 21/12 cho lát 1.11, sửa vừa đủ: `loi\nguoi\so.py` (chỉ THÊM hàm công khai: kiểm Sổ vết kho hệ thống; đọc loại cửa của một cửa vào; hàm mà đăng nhập cần và bàn giao 1.10 mục 8 nêu), `loi\may_chu\khoi_dong.py` và `loi\may_chu\cua_vao.py` (chỉ đổi chỗ đang đọc ô gạch dưới sang hàm công khai mới, và nối lối đăng nhập), `may_chu\khung\duong.py` (thu hồi khoá AI chỉ nhận cửa loại khoá AI), `kiem_thu\p01\nguoi\` và `kiem_thu\p01\khung\` (bài cho đúng các thay đổi đó), `dung\hoan.tsv` (chỉ thêm dòng của lát 1.11), `dung\chay.py` (chỉ thêm lệnh cứu mật khẩu và cứu hai lớp tại máy, gọi hàm đã có)
 
 **Được đọc**
 - `loi\hop_dong\`
