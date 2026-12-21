@@ -84,6 +84,12 @@ NHIEU_NHAT_MA_DU_PHONG = 20
 THEO_KHOA_TAM = ("nguoi", "dia_chi")  # sổ khoá tạm đếm lần sai theo người và theo địa chỉ
 # Lý do một lần đăng nhập không đạt, danh sách ĐÓNG: chữ tự do không có đường vào dòng vết loại dang_nhap.
 LY_DO_HONG = ("sai_mat_khau", "sai_hai_lop", "khoa_tam", "khong_ro_ai", "chua_mo")
+# Câu báo khi mời một người mà tên trùng tên đăng nhập của người đã có (lát 1.11: tên đăng nhập là tên của người).
+CAU_TRUNG_TEN = ("Đã có người mang tên này. Tên cũng là tên đăng nhập, không phân biệt chữ hoa, chữ thường và "
+                 "khoảng trắng thừa, nên mỗi người phải có một tên riêng. Hãy đặt một tên khác.")
+# Gói mà `tat_hai_lop` đặt thay bí mật hai lớp: không phải một bí mật (bí mật là chữ hoa và số), nên tầng đăng nhập
+# nhận ra người này không còn bật hai lớp. Không dòng nào của bảng `hai_lop` bị xoá.
+HAI_LOP_DA_TAT = "da_tat"
 # `DONG_BAO_XEM`, `ChuaThayBaoXem`, `KhongBietLaAi` là của hợp đồng M1; tệp này nhập lại, không khai lần hai.
 __all__ = ("DONG_BAO_XEM", "DUONG", "HAN_CAP_LAI", "HAN_PHIEN", "LY_DO_HONG", "THEO_KHOA_TAM", "ChuaMoNgan",
            "ChuaThayBaoXem", "KhongBietLaAi", "LoiDangNhap", "NhomChuaChoPhep", "SoNguoiThat", "dung_chu_dau_tien",
@@ -459,6 +465,9 @@ class SoNguoiThat:
         self._duoc_doi(nguoi_bam, None, "mời người", luc)
         if type(ten) is not str or not ten.strip() or cap not in CAP or not self._co_bo_nao(bo_nao):
             raise TuChoi("mời người: tên, cấp hay bộ não không đúng")
+        chuan = _chuan_ten(ten)  # lát 1.11: tên là tên đăng nhập, hai người trùng tên thì cả hai không đăng nhập được
+        if any(_chuan_ten(n.ten) == chuan for n in bang.doc(self._kho.nd, Nguoi)):
+            raise TuChoi(CAU_TRUNG_TEN)
         self._doi_quyen(nguoi_bam, f"Mời một người mới vào bộ não {bo_nao} với cấp {cap}", luc)
         with self._giao_dich():
             ng = self._them_nguoi(ten, luc)
@@ -983,6 +992,68 @@ class LoiDangNhap:
         _doi_vao(so, "huỷ đường dẫn cấp lại", nguoi, luc)
         so._kho.nd.execute("UPDATE cap_lai SET luc_het = ? WHERE nguoi = ? AND luc_het IS NULL", (luc, nguoi))
         return None
+
+    # ---------- bốn hàm hẹp thêm ở lát 1.11 (phiên 1.11b: hai lớp tuỳ chọn, đổi mật khẩu giữ phiên đang dùng) ----------
+
+    def tat_hai_lop(self, nguoi, luc) -> None:
+        """Tắt hai lớp của một người (câu 272: hai lớp là tuỳ chọn): bí mật đã cất bị thay bằng gói `HAI_LOP_DA_TAT`
+        (không dòng nào bị xoá), ô `hai_lop` của người đó về tắt, mã dự phòng chưa dùng hết hiệu lực, cùng một giao
+        dịch. Sau đó `so_hai_lop` đưa cho hàm so đúng chuỗi `HAI_LOP_DA_TAT`. Biết chắc người bấm là ai (mật khẩu)
+        là việc của tầng đăng nhập. Người chưa từng bật: không làm gì. Không trả gì."""
+        so, _ = _so_cua_loi(self, "tắt hai lớp"), _may_ma_dang_nhap(self)
+        _doi_vao(so, "tắt hai lớp", nguoi, luc)
+        ng = _nguoi_dang_nhap(so, nguoi)
+        if ng is None or so._kho.nd.execute("SELECT 1 FROM hai_lop WHERE nguoi = ?", (ng.ma,)).fetchone() is None:
+            return None
+        so._vet("doi_cai_dat", Ai(loai="nguoi", ma=ng.ma), "web", f"Tắt mã hai lớp của người {ng.ma}", luc)
+        goi = _ma_hoa_dang_nhap(self, "hai_lop", ng.ma, HAI_LOP_DA_TAT)
+        with so._giao_dich() as nd:
+            nd.execute("UPDATE hai_lop SET bi_mat_ma_hoa = ?, luc = ? WHERE nguoi = ?", (goi, luc, ng.ma))
+            nd.execute("UPDATE nguoi SET hai_lop = 0 WHERE ma = ?", (ng.ma,))
+            nd.execute("UPDATE ma_du_phong SET luc_het = ? WHERE nguoi = ? AND luc_het IS NULL", (luc, ng.ma))
+        return None
+
+    def dung_buoc_hai_lop(self, nguoi, buoc, luc) -> bool:
+        """Ghi nhận bước thời gian của mã hai lớp vừa khớp, để một mã không dùng lại được: trả đúng khi `buoc` MỚI
+        hơn mọi bước người đó đã dùng (và cất nó), sai khi bằng hay cũ hơn. Cất ở sổ khoá tạm, một dòng một người,
+        khoá băm riêng và số lần sai để 0, nên không lẫn với bộ đếm lần sai. Không có người này: sai."""
+        so = _so_cua_loi(self, "dùng bước hai lớp")
+        _doi_vao(so, "dùng bước hai lớp", nguoi, luc)
+        if type(buoc) is not int or buoc < 0:
+            raise TuChoi("dùng bước hai lớp: bước thời gian phải là số không âm")
+        ng = _nguoi_dang_nhap(so, nguoi)
+        if ng is None:
+            return False
+        return so._kho.nd.execute(
+            "INSERT INTO khoa_tam (khoa, so_lan_sai, luc_dau, luc_cuoi) VALUES (?, 0, ?, ?) ON CONFLICT (khoa) DO "
+            "UPDATE SET luc_dau = excluded.luc_dau, luc_cuoi = excluded.luc_cuoi WHERE excluded.luc_dau > "
+            "khoa_tam.luc_dau", (so._bam("hai_lop:buoc", ng.ma), buoc, luc)).rowcount == 1
+
+    def so_ma_du_phong(self, nguoi) -> int:
+        """Số mã dự phòng còn dùng được của một người (để trang nhắc khi sắp hết). Không có người này: 0."""
+        so = _so_cua_loi(self, "đếm mã dự phòng")
+        _doi_vao(so, "đếm mã dự phòng", nguoi)
+        ng = _nguoi_dang_nhap(so, nguoi)
+        if ng is None:
+            return 0
+        return so._kho.nd.execute("SELECT COUNT(*) FROM ma_du_phong WHERE nguoi = ? AND luc_het IS NULL",
+                                  (ng.ma,)).fetchone()[0]
+
+    def thu_hoi_phien_khac(self, nguoi, luc, giu) -> int:
+        """Thu hồi mọi phiên web còn sống của một người TRỪ phiên `giu` (đổi mật khẩu thì thiết bị đang dùng ở lại,
+        các nơi khác bị đăng xuất). Trả số phiên vừa thu hồi; chỉ lấy bớt, nên không qua cổng một ngăn."""
+        so = _so_cua_loi(self, "thu hồi phiên khác")
+        _doi_vao(so, "thu hồi phiên khác", nguoi, luc)
+        if type(giu) is not str:
+            raise TuChoi("thu hồi phiên khác: mã phiên được giữ phải là chuỗi")
+        nd = so._kho.nd
+        dieu_kien, tham_so = "nguoi = ? AND luc_thu_hoi IS NULL AND ma <> ?", (nguoi, giu)
+        con = nd.execute(f"SELECT COUNT(*) FROM phien WHERE {dieu_kien}", tham_so).fetchone()[0]
+        if con == 0 or so._nguoi(nguoi) is None:
+            return 0
+        so._vet("doi_quyen", Ai(loai="nguoi", ma=nguoi), "web",
+                f"Thu hồi {con} phiên web của người {nguoi}, giữ phiên đang dùng", luc)
+        return nd.execute(f"UPDATE phien SET luc_thu_hoi = ? WHERE {dieu_kien}", (luc, *tham_so)).rowcount
 
     def ghi_dang_nhap(self, nguoi, duoc, luc, ly_do=None) -> None:
         """Ghi một dòng vết loại dang_nhap cho MỘT lần đăng nhập, đạt hay không đạt (câu 242). `nguoi` là mã người,

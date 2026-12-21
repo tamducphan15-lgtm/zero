@@ -565,6 +565,7 @@ def test_T1_2_doi_ten_bo_nao_o_dia_chi_than_tieu_de_o_moi_duong_khong_doc_ra_mot
 # ---------- máy chủ thật trên cổng trống ngẫu nhiên, WebSocket thật ----------
 
 
+@pytest.mark.cham  # phiên 1.11b: bài chậm, chỉ chạy ở tầng cuối lát để tầng ghi còn chỗ
 @bai("T1.2", lat="1.10", ma=["30.24"], cau=[39, 61], nguyen_ly=["P6"])
 def test_may_chu_that_o_cong_trong_ngau_nhien_nhan_websocket_that_va_nhan_dien_tung_tin(may, tmp_path):
     from websockets.exceptions import InvalidStatus

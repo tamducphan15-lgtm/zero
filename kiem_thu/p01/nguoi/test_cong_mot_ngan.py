@@ -1076,6 +1076,9 @@ XEP_LOAI_NGOAI_DUONG = {
     "loi.nguoi.so.LoiDangNhap.lan_sai": "doc",
     "loi.nguoi.so.LoiDangNhap.tim_theo_ten": "doc", "loi.nguoi.so.LoiDangNhap.doc_phien": "doc",  # lát 1.11
     "loi.nguoi.so.LoiDangNhap.huy_cap_lai": "dang_nhap",  # lát 1.11
+    "loi.nguoi.so.LoiDangNhap.so_ma_du_phong": "doc", "loi.nguoi.so.LoiDangNhap.tat_hai_lop": "dang_nhap",  # 1.11b
+    "loi.nguoi.so.LoiDangNhap.dung_buoc_hai_lop": "dang_nhap",  # 1.11b
+    "loi.nguoi.so.LoiDangNhap.thu_hoi_phien_khac": "dang_nhap",  # 1.11b
     "loi.nguoi.so.LoiDangNhap.dat_mat_khau": "dang_nhap", "loi.nguoi.so.LoiDangNhap.dat_bi_mat_hai_lop": "dang_nhap",
     "loi.nguoi.so.LoiDangNhap.dat_ma_du_phong": "dang_nhap", "loi.nguoi.so.LoiDangNhap.dung_ma_du_phong": "dang_nhap",
     "loi.nguoi.so.LoiDangNhap.ghi_lan_sai": "dang_nhap", "loi.nguoi.so.LoiDangNhap.bo_lan_sai": "dang_nhap",
@@ -1184,17 +1187,21 @@ def _canh_quet(s):
     return s
 
 
+_SO_TEN_THU = itertools.count(1)  # phiên 1.11b: mời người trùng tên đăng nhập bị chặn, mỗi lượt thử một tên riêng
+
+
 def _ung_vien(s, nguoi) -> dict:
     """Giá trị thử cho từng TÊN tham số. Hàm mới có tham số tên lạ thì bài đỏ, phải thêm tên đó vào đây."""
     return {"nguoi_bam": nguoi, "nguoi": nguoi, "bo_nao": [s.bo_nao, s.hai], "luc": [T0 + 50], "cap": ["thanh_vien"],
-            "ten": ["Tên thử của bài quét"], "cua_vao": [s.cua_ql], "ket_noi": ["hop_thu_quet"], "bat": [True],
+            "ten": [f"Tên thử của bài quét {next(_SO_TEN_THU)}"], "cua_vao": [s.cua_ql], "ket_noi": ["hop_thu_quet"], "bat": [True],
             "chat": [None], "viec": [None], "loai_viec": [LOAI_VIEC[0]], "thu": [s.thu_xem], "cua": ["web"],
             "dau_hieu": [tai_may("ql-web"), tai_may("phien-moi-cua-bai-quet")], "loai": ["khoa_ai"],
             "dinh_danh": ["dinh-danh-cua-bai-quet"], "nhom": ["nhom-cua-bai-quet"], "thiet_bi": ["máy của bài quét"],
             # tham số của các hàm hẹp của lối đăng nhập (phiên nối 1.9i); băm, bí mật, mã đều do bài bịa
             "bam": ["$bam-bia$cua-bai-quet"], "bi_mat": ["BIMATBIACUABAIQUET"], "ham_so": [lambda gt: True],
             "cac_ma": [("ma-bia-quet-1", "ma-bia-quet-2")], "ma": ["ma-bia-quet-1"], "theo": ["nguoi", "dia_chi"],
-            "gia_tri": ["gia-tri-bia-cua-bai-quet"], "phien": [s.phien_ql], "duoc": [True, False]}
+            "gia_tri": ["gia-tri-bia-cua-bai-quet"], "phien": [s.phien_ql], "duoc": [True, False],
+            "buoc": [7], "giu": [s.phien_ql]}  # hai tên của phiên 1.11b
 
 
 def _thu_theo_loai(s, ten: str, ham, loai: str, nguoi) -> tuple[list, int, int]:
@@ -1252,7 +1259,8 @@ def test_quet_moi_ham_cong_khai_cua_loi_nguoi_da_xep_loai_va_bi_thu_dung_theo_lo
     assert da_thu == {t for t in cua_lop if xep[t] in ("doc", "cua_minh", "chi_tai_may", "dang_nhap", "siet")}
     assert {t for t in cua_lop if xep[t] == "dang_nhap"} == {
         f"loi.nguoi.so.LoiDangNhap.{t}" for t in _ham_cong_khai(LoiDangNhap) - {
-            "mo_phien", "so_mat_khau", "so_hai_lop", "lan_sai", "tim_theo_ten", "doc_phien"}}  # hai tên cuối: lát 1.11
+            "mo_phien", "so_mat_khau", "so_hai_lop", "lan_sai", "tim_theo_ten", "doc_phien",  # hai tên cuối: lát 1.11
+            "so_ma_du_phong"}}  # phiên 1.11b
     assert {xep[t] for t in set(xep) - cua_lop} <= {"thuan", "doc", "ghi_thang", "mo_so", "dung_dau"}
     # 3. Chính lỗ người kiểm nêu: đem hàm đổi quyền của người khác xếp NHẦM vào loại nhẹ hơn thì bài bắt được
     s = _canh_quet(tao_so(thu=True))

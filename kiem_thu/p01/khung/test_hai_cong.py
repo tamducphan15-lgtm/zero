@@ -311,6 +311,7 @@ def test_websocket_co_origin_cheo_hay_host_la_bi_chan_truoc_khi_vao_ham(khung):
 # ---------- chạy thật: lệnh chạy đứng chờ ở hai cổng, lệnh mở, log truy cập ----------
 
 
+@pytest.mark.cham  # phiên 1.11b: bài chậm, chỉ chạy ở tầng cuối lát để tầng ghi còn chỗ
 @bai("T1.25", lat="1.10", ma=["35.73"], cau=[61, 83], nguyen_ly=["P6"])
 def test_lenh_chay_dung_cho_that_o_hai_cong_lenh_mo_doi_duoc_dau_va_ma_khong_nam_trong_log_truy_cap(may):
     import socket

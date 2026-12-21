@@ -273,7 +273,7 @@ def test_cap_lai_mat_khau_dung_mot_lan_song_24_gio_chet_khi_mat_khau_doi_va_khon
     assert nguoi_cua(s, "an-web", T0 + 4) is None, "mật khẩu đổi thì phiên cũ chết"
     kq = vao(t, "người thử AN", MK_HAI, luc=T0 + 5)
     assert kq.trang_thai == "duoc"
-    # mật khẩu đổi (người tự đổi) thì đường dẫn cấp lại đang chờ chết, mọi phiên chết, mật khẩu cũ hết dùng
+    # mật khẩu đổi (người tự đổi) thì đường dẫn cấp lại đang chờ chết, phiên ở các nơi khác chết, mật khẩu cũ hết dùng
     m3 = t.tao_cap_lai(s.anh, an, T0 + 6)
     nc_an = nguoi_cua(s, kq.ma_phien, T0 + 6)
     assert t.doi_mat_khau(nc_an, "mat-khau-cu-sai", MK_BA, T0 + 7) is False
@@ -281,8 +281,10 @@ def test_cap_lai_mat_khau_dung_mot_lan_song_24_gio_chet_khi_mat_khau_doi_va_khon
         t.doi_mat_khau(nc_an, MK_HAI, "ngan", T0 + 7)
     with pytest.raises(TuChoi):
         t.doi_mat_khau(dataclasses.replace(nc_an), MK_HAI, MK_BA, T0 + 7)
+    noi_khac = vao(t, ten_an, MK_HAI, luc=T0 + 7, thiet_bi="máy khác")
     assert t.doi_mat_khau(nc_an, MK_HAI, MK_BA, T0 + 8) is True
-    assert nguoi_cua(s, kq.ma_phien, T0 + 9) is None
+    assert nguoi_cua(s, kq.ma_phien, T0 + 9) is not None, "phiên đang dùng được giữ (như Javis)"
+    assert nguoi_cua(s, noi_khac.ma_phien, T0 + 9) is None, "các nơi khác bị đăng xuất"
     assert t.dat_bang_cap_lai(m3, "mat-khau-cua-ke-nhat-link", T0 + 9) is False, "link cấp lại chết khi mật khẩu đổi"
     assert vao(t, ten_an, MK_HAI, luc=T0 + 10) == HONG and vao(t, ten_an, MK_BA, luc=T0 + 11).trang_thai == "duoc"
     # quá 24 giờ thì hết; mã sai khuôn, mã lạ: sai

@@ -48,7 +48,10 @@ def _tham_so(ng: str, phien: str = ma("phien", 999_998), hau: str = "") -> dict:
             "cat_cap_lai": (ng, MA_CL + hau, T0), "dung_cap_lai": (MA_CL + hau, T0),
             "cham_phien": (phien, T0), "thu_hoi_phien": (ng, T0), "ghi_dang_nhap": (ng, True, T0),
             # ba hàm thêm ở lát 1.11 (phiên 1.11a)
-            "tim_theo_ten": ("Chủ thử",), "doc_phien": (phien,), "huy_cap_lai": (ng, T0)}
+            "tim_theo_ten": ("Chủ thử",), "doc_phien": (phien,), "huy_cap_lai": (ng, T0),
+            # bốn hàm thêm ở lát 1.11 (phiên 1.11b)
+            "tat_hai_lop": (ng, T0), "dung_buoc_hai_lop": (ng, 7, T0), "so_ma_du_phong": (ng,),
+            "thu_hoi_phien_khac": (ng, T0, phien)}
 
 
 def _chup(so, cac=BANG_MOI + BANG_QUYEN + ("nguoi", "phien")) -> dict:
@@ -442,7 +445,7 @@ def test_quet_chay_that_ham_moi_khong_tra_ngu_canh_co_dau_kho_so_nguoi_khoa_va_k
             cot = [h[1] for h in so._kho.nd.execute("PRAGMA table_info(nguoi)")].index("hai_lop")
             bo = lambda cac: [h[:cot] + h[cot + 1:] for h in cac]  # noqa: E731
             assert bo(truoc["nguoi"]) == bo(sau["nguoi"]), ten
-            assert truoc["nguoi"] == sau["nguoi"] or ten == "dat_bi_mat_hai_lop", ten
+            assert truoc["nguoi"] == sau["nguoi"] or ten in ("dat_bi_mat_hai_lop", "tat_hai_lop"), ten
             # phiên mới chỉ ra từ `mo_phien`: các hàm khác không thành lối mở phiên thứ hai
             them = {h[0] for h in sau["phien"]} - {h[0] for h in truoc["phien"]}
             assert (len(them) == 1 and ra in them) if ten == "mo_phien" else not them, ten

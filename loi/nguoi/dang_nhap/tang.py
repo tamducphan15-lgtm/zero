@@ -12,9 +12,17 @@ các hàm hẹp của lối đăng nhập. Lối nằm trong một sổ kín the
 - Phiên (câu 259): không tick thì nghỉ quá 4 giờ hay quá 24 giờ từ lúc mở là hết; tick thì nghỉ quá 30 ngày hay quá
   90 ngày từ lúc mở là hết. Lựa chọn nằm ở đầu ô `thiet_bi` của phiên (`giu|` hoặc `ngan|`), vì bảng phiên chưa có
   cột riêng. `xet_phien` là chỗ xét, cửa vào gọi mỗi lượt (phiên 1.11c nối).
-- Mật khẩu đổi bằng đường nào thì mọi đường dẫn cấp lại chưa dùng và mọi phiên của người đó chết ngay.
+- Mật khẩu đổi bằng đường nào thì mọi đường dẫn cấp lại chưa dùng của người đó chết ngay.
 
-Mật khẩu, mã hai lớp, mã cấp lại, mã phiên thô không vào nhật ký, vết hay lời lỗi: tệp này không gọi nhật ký."""
+- Hai lớp (phiên 1.11b, câu 272): TUỲ CHỌN với mọi người, kể cả Chủ và Quản lý. Bật: `bat_dau_hai_lop` sinh bí mật,
+  người gõ một mã đúng ở `xac_nhan_hai_lop` mới coi là đã bật, lúc đó nhận mười mã dự phòng (chỉ hiện lần đó). Lần
+  bật dở nằm trong bộ nhớ của tầng 15 phút, theo mã người (không giữ ngữ cảnh nào). Tắt và sinh lại mã dự phòng cần
+  mật khẩu. Hàm kiểm mã mặc định nhận mã 6 số theo giờ (lệch một bước, một mã không dùng lại được) hoặc mã dự phòng.
+- Đổi mật khẩu của chính mình thì phiên đang dùng ở lại, các nơi khác bị đăng xuất; đặt lại bằng đường cấp lại hay
+  lệnh cứu thì mọi phiên chết.
+
+Mật khẩu, mã hai lớp, bí mật hai lớp, mã dự phòng, mã cấp lại, mã phiên thô không vào nhật ký, vết hay lời lỗi: tệp
+này không gọi nhật ký."""
 
 import re
 import secrets
@@ -24,6 +32,7 @@ from dataclasses import dataclass, field
 
 from loi.hop_dong.chung import TuChoi
 from loi.hop_dong.m1_nguoi import DauHieu, NguCanhNguoi, kiem_dau
+from loi.nguoi.dang_nhap import hai_lop as hl_
 from loi.nguoi.dang_nhap import mat_khau as mk_
 from loi.nguoi.so import LoiDangNhap
 
@@ -36,6 +45,8 @@ DAI_NHAT_TEN, DAI_NHAT_DIA_CHI, DAI_NHAT_THIET_BI = 200, 200, 200
 CAU_HONG = ("Tên đăng nhập hoặc mật khẩu không đúng. Sai 5 lần trong 15 phút thì bị khoá 15 phút, kể cả khi sau đó "
             "gõ đúng.")
 CAU_CAN_HAI_LOP = "Nhập mã xác thực hai lớp để vào."
+CAU_DA_BAT_HAI_LOP = "Xác thực hai lớp đang bật. Muốn đổi sang máy khác thì tắt đi (cần mật khẩu) rồi bật lại."
+CHO_BAT_HAI_LOP = 15 * PHUT  # lần bật dở (đã có bí mật, chưa gõ mã đúng) sống ngần này trong bộ nhớ
 
 _LOI_CUA_TANG = weakref.WeakKeyDictionary()  # sổ kín: tầng đăng nhập ra lối đăng nhập nó được trao
 
@@ -63,6 +74,41 @@ class KetQuaDangNhap:
     song_giay: int | None = None  # tuổi dài nhất của bánh phiên; trống thì bánh chỉ sống tới khi đóng trình duyệt
 
 
+@dataclass(frozen=True)
+class ChoBatHaiLop:
+    """Thứ trang cần để người dùng thêm Zero vào app Authenticator: `duong_otpauth` để vẽ mã QR, `bi_mat` để nhập
+    tay. Chưa bật gì: phải gõ một mã đúng ở `xac_nhan_hai_lop` trước giờ `het_luc`. Hai ô đầu không hiện khi in."""
+
+    bi_mat: str = field(repr=False)
+    duong_otpauth: str = field(repr=False)
+    het_luc: int = 0
+
+
+@dataclass(frozen=True)
+class TinhTrangHaiLop:
+    """Hai lớp của một người: đang bật không, còn bao nhiêu mã dự phòng chưa dùng (0 khi chưa bật)."""
+
+    bat: bool
+    ma_du_phong_con: int
+
+
+def kiem_ma_hai_lop(loi, nguoi, ma, luc) -> bool:
+    """Hàm kiểm mã mặc định của tầng (cắm sẵn vào chỗ nối `dat_kiem_hai_lop`). Thứ người gõ là 6 chữ số thì là mã
+    theo giờ: khớp bí mật của người đó trong khoảng lệch một bước, và bước đó phải mới hơn mọi bước đã dùng (một mã
+    không dùng lại được). Không phải 6 chữ số thì thử như một mã dự phòng (dùng một lần)."""
+    so_ma = hl_.chi_so(ma)
+    if so_ma is None:
+        du_phong = hl_.chuan_ma_du_phong(ma)
+        return du_phong is not None and loi.dung_ma_du_phong(nguoi, du_phong, luc) is True
+    khop = []
+
+    def so(bi_mat) -> bool:
+        khop.append(hl_.buoc_khop(bi_mat, so_ma, luc))
+        return khop[-1] is not None
+
+    return loi.so_hai_lop(nguoi, so) is True and loi.dung_buoc_hai_lop(nguoi, khop[-1], luc) is True
+
+
 _HONG = KetQuaDangNhap("hong", CAU_HONG)
 _CAN_HAI_LOP = KetQuaDangNhap("can_hai_lop", CAU_CAN_HAI_LOP)
 
@@ -74,7 +120,8 @@ class TangDangNhap:
     def __init__(self, goc: str, *, tham_so_bam: mk_.ThamSoBam = mk_.THAM_SO_THAT):
         if type(goc) is not str or not goc or type(tham_so_bam) is not mk_.ThamSoBam:
             raise TuChoi("tầng đăng nhập: cần đường thật của gốc dữ liệu và tham số băm")
-        self._goc, self._tham_so, self._kiem_hai_lop = goc, tham_so_bam, None
+        self._goc, self._tham_so, self._kiem_hai_lop = goc, tham_so_bam, kiem_ma_hai_lop
+        self._cho_bat = {}  # mã người ra (bí mật chưa xác nhận, giờ hết hạn): lần bật hai lớp đang dở
         # chuỗi băm bịa để nhánh "không có người này" cũng tốn một lần băm như nhánh có người
         self._bam_gia = mk_.bam(secrets.token_urlsafe(16), tham_so_bam)
 
@@ -93,9 +140,10 @@ class TangDangNhap:
         return self in _LOI_CUA_TANG
 
     def dat_kiem_hai_lop(self, ham) -> None:
-        """Chỗ phiên 1.11b cắm hai lớp: `ham(loi_dang_nhap, ma_nguoi, ma, luc)` trả đúng `True` khi mã hai lớp (hay
-        mã dự phòng) người gõ là đúng và chưa dùng. Chỉ được gọi SAU khi mật khẩu đã đúng và người đó đã bật hai
-        lớp. Chưa cắm mà người đã bật hai lớp thì người đó không vào được (đóng, không bỏ qua)."""
+        """Chỗ nối của hai lớp: `ham(loi_dang_nhap, ma_nguoi, ma, luc)` trả đúng `True` khi mã hai lớp (hay mã dự
+        phòng) người gõ là đúng và chưa dùng. Chỉ được gọi SAU khi mật khẩu đã đúng và người đó đã bật hai lớp.
+        Phiên 1.11b cắm sẵn `kiem_ma_hai_lop`; hàm này để thay bằng hàm khác (bài dùng). Hàm kiểm ném lỗi hay trả
+        thứ khác `True` thì người đó không vào được (đóng, không bỏ qua)."""
         if not callable(ham):
             raise TuChoi("tầng đăng nhập: hàm kiểm mã hai lớp phải gọi được")
         self._kiem_hai_lop = ham
@@ -155,7 +203,7 @@ class TangDangNhap:
             mk_.khop(mat_khau, self._bam_gia)  # không có người, hay người chưa có mật khẩu: vẫn tốn một lần băm
         if not dung:
             return self._sai(loi, khoa, luc, nguoi, "sai_mat_khau" if nguoi is not None else "khong_ro_ai")
-        if loi.so_hai_lop(nguoi, lambda bi_mat: False) is not None:  # người này đã bật hai lớp (câu 272)
+        if loi.so_hai_lop(nguoi, hl_.la_bi_mat) is True:  # người này đang bật hai lớp (câu 272: tuỳ chọn)
             if ma_hai_lop is None or not ma_hai_lop.strip():
                 return _CAN_HAI_LOP
             try:
@@ -206,11 +254,29 @@ class TangDangNhap:
 
     # ---------- mật khẩu ----------
 
-    def _dat(self, loi, nguoi: str, mk: str, luc: int) -> None:
-        """Đặt mật khẩu mới (đã qua luật): đường dẫn cấp lại cũ và mọi phiên của người đó chết cùng lúc."""
+    def _dat(self, loi, nguoi: str, mk: str, luc: int, giu_phien=None) -> None:
+        """Đặt mật khẩu mới (đã qua luật): đường dẫn cấp lại cũ chết, và mọi phiên của người đó chết cùng lúc, trừ
+        phiên `giu_phien` khi có (người tự đổi mật khẩu thì thiết bị đang dùng ở lại)."""
         loi.huy_cap_lai(nguoi, luc)
         loi.dat_mat_khau(nguoi, mk_.bam(mk, self._tham_so), luc)
-        loi.thu_hoi_phien(nguoi, luc)
+        if type(giu_phien) is str:
+            loi.thu_hoi_phien_khac(nguoi, luc, giu_phien)
+        else:
+            loi.thu_hoi_phien(nguoi, luc)
+
+    def _mat_khau_dung(self, loi, nguoi: NguCanhNguoi, mat_khau, luc) -> bool:
+        """So mật khẩu của chính người đang đăng nhập trước một việc hệ trọng (đổi mật khẩu, tắt hai lớp, sinh lại mã
+        dự phòng). Sai thì đếm vào khoá tạm riêng của các việc này: 5 lần thì 15 phút không làm được, kể cả gõ đúng."""
+        if type(luc) is not int:
+            raise TuChoi("tầng đăng nhập: giờ không đúng")
+        dem = "doi:" + nguoi.nguoi
+        if self._dang_khoa(loi, "nguoi", dem, luc):
+            return False
+        if not loi.so_mat_khau(nguoi.nguoi, lambda chuoi_bam: mk_.khop(mat_khau, chuoi_bam)):
+            self._ghi_sai(loi, "nguoi", dem, luc)
+            return False
+        loi.bo_lan_sai("nguoi", dem)
+        return True
 
     def tao_chu(self, loi_khoi_dong, ten, mat_khau, ten_bo_nao, dau_hieu: DauHieu, luc) -> tuple[str, str]:
         """Tạo tài khoản Chủ lần đầu: tên đăng nhập, mật khẩu, tên bộ não đầu. Gọi hàm dựng Chủ của lối khởi động
@@ -226,20 +292,13 @@ class TangDangNhap:
 
     def doi_mat_khau(self, nguoi: NguCanhNguoi, mat_khau_cu, mat_khau_moi, luc) -> bool:
         """Người đang đăng nhập đổi mật khẩu của chính mình. Sai mật khẩu cũ: trả sai, và đếm vào khoá tạm của người
-        đó (5 lần thì 15 phút không đổi được). Đổi được thì MỌI phiên của người đó, kể cả phiên này, bị thu hồi, và
-        đường dẫn cấp lại chưa dùng chết. Mật khẩu mới yếu thì ném `MatKhauYeu`."""
+        đó (5 lần thì 15 phút không đổi được). Đổi được thì phiên của lượt này Ở LẠI, mọi phiên khác của người đó bị
+        thu hồi (đăng xuất các nơi khác), và đường dẫn cấp lại chưa dùng chết. Mật khẩu mới yếu thì ném `MatKhauYeu`."""
         kiem_dau(nguoi, self._goc)
         loi, moi = self._loi(), mk_.dat_luat(mat_khau_moi)
-        if type(luc) is not int:
-            raise TuChoi("đổi mật khẩu: giờ không đúng")
-        dem = "doi:" + nguoi.nguoi
-        if self._dang_khoa(loi, "nguoi", dem, luc):
+        if not self._mat_khau_dung(loi, nguoi, mat_khau_cu, luc):
             return False
-        if not loi.so_mat_khau(nguoi.nguoi, lambda chuoi_bam: mk_.khop(mat_khau_cu, chuoi_bam)):
-            self._ghi_sai(loi, "nguoi", dem, luc)
-            return False
-        loi.bo_lan_sai("nguoi", dem)
-        self._dat(loi, nguoi.nguoi, moi, luc)
+        self._dat(loi, nguoi.nguoi, moi, luc, nguoi.phien)
         return True
 
     def tao_cap_lai(self, nguoi_bam: NguCanhNguoi, nguoi, luc) -> str:
@@ -279,5 +338,95 @@ class TangDangNhap:
         loi.bo_lan_sai("nguoi", ten_chuan)
         return True
 
+    # ---------- hai lớp tuỳ chọn (phiên 1.11b, câu 272) ----------
 
-__all__ = ("CAU_CAN_HAI_LOP", "CAU_HONG", "KHUON_MA_PHIEN", "KetQuaDangNhap", "TangDangNhap", "chuan_ten")
+    def _dang_bat(self, loi, ma_nguoi: str) -> bool:
+        return loi.so_hai_lop(ma_nguoi, hl_.la_bi_mat) is True
+
+    def tinh_trang_hai_lop(self, nguoi: NguCanhNguoi) -> TinhTrangHaiLop:
+        """Hai lớp của chính người đang đăng nhập: đang bật không, còn mấy mã dự phòng."""
+        kiem_dau(nguoi, self._goc)
+        loi = self._loi()
+        bat = self._dang_bat(loi, nguoi.nguoi)
+        return TinhTrangHaiLop(bat, loi.so_ma_du_phong(nguoi.nguoi) if bat else 0)
+
+    def bat_dau_hai_lop(self, nguoi: NguCanhNguoi, luc, ten="") -> ChoBatHaiLop:
+        """Bước một của bật hai lớp: sinh một bí mật mới và trả chuỗi `otpauth://` để trang vẽ mã QR. CHƯA bật gì
+        và chưa cất gì vào sổ: bí mật nằm trong bộ nhớ 15 phút, chờ `xac_nhan_hai_lop`. Bấm lại thì bí mật trước bỏ.
+        `ten` là tên hiện trong app Authenticator (tên đăng nhập của người đó). Đang bật rồi thì từ chối."""
+        kiem_dau(nguoi, self._goc)
+        loi = self._loi()
+        if type(luc) is not int:
+            raise TuChoi("bật hai lớp: giờ không đúng")
+        if self._dang_bat(loi, nguoi.nguoi):
+            raise TuChoi(CAU_DA_BAT_HAI_LOP)
+        for ma_nguoi in [m for m, (_, het) in self._cho_bat.items() if luc >= het]:
+            del self._cho_bat[ma_nguoi]  # lần bật dở của ai đã quá hạn thì bỏ khỏi bộ nhớ
+        bi_mat, het = hl_.sinh_bi_mat(), luc + CHO_BAT_HAI_LOP
+        self._cho_bat[nguoi.nguoi] = (bi_mat, het)
+        return ChoBatHaiLop(bi_mat, hl_.duong_otpauth(bi_mat, ten), het)
+
+    def xac_nhan_hai_lop(self, nguoi: NguCanhNguoi, ma, luc) -> tuple | None:
+        """Bước hai của bật hai lớp: người gõ một mã 6 số ĐÚNG của bí mật vừa nhận thì hai lớp mới được bật (bí mật
+        được cất, đã mã hoá). Trả bộ mã dự phòng, CHỈ lần này: sổ chỉ cất vân tay của chúng. Mã sai, chưa bấm bật,
+        hay lần bật dở đã quá 15 phút: trả trống, không bật gì (mã sai thì gõ lại được trong hạn)."""
+        kiem_dau(nguoi, self._goc)
+        loi, cho = self._loi(), self._cho_bat.get(nguoi.nguoi)
+        if type(luc) is not int:
+            raise TuChoi("bật hai lớp: giờ không đúng")
+        if cho is None:
+            return None
+        if luc >= cho[1]:
+            del self._cho_bat[nguoi.nguoi]
+            return None
+        buoc = hl_.buoc_khop(cho[0], ma, luc)
+        if buoc is None:
+            return None
+        del self._cho_bat[nguoi.nguoi]
+        loi.dat_bi_mat_hai_lop(nguoi.nguoi, cho[0], luc)
+        if not self._dang_bat(loi, nguoi.nguoi):
+            return None  # sổ không nhận (người vừa bị khoá): không có gì được bật
+        loi.dung_buoc_hai_lop(nguoi.nguoi, buoc, luc)  # mã vừa dùng để bật không dùng được để đăng nhập
+        cac_ma = hl_.sinh_ma_du_phong()
+        loi.dat_ma_du_phong(nguoi.nguoi, cac_ma, luc)
+        return cac_ma
+
+    def tat_hai_lop_bang_mat_khau(self, nguoi: NguCanhNguoi, mat_khau, luc) -> bool:
+        """Tắt hai lớp của chính mình: cần gõ lại mật khẩu (câu 272). Bí mật và mọi mã dự phòng hết dùng; lần đăng
+        nhập sau không hỏi mã. Sai mật khẩu: trả sai, không tắt gì, có đếm vào khoá tạm. Chưa bật mà mật khẩu
+        đúng: trả đúng, không có gì để tắt."""
+        kiem_dau(nguoi, self._goc)
+        loi = self._loi()
+        if not self._mat_khau_dung(loi, nguoi, mat_khau, luc):
+            return False
+        self._cho_bat.pop(nguoi.nguoi, None)
+        loi.tat_hai_lop(nguoi.nguoi, luc)
+        return True
+
+    def sinh_lai_ma_du_phong(self, nguoi: NguCanhNguoi, mat_khau, luc) -> tuple | None:
+        """Sinh một bộ mã dự phòng mới cho chính mình: cần mật khẩu, bộ cũ hết hiệu lực ngay. Trả bộ mới, chỉ lần
+        này. Sai mật khẩu, hay chưa bật hai lớp: trả trống, bộ cũ giữ nguyên."""
+        kiem_dau(nguoi, self._goc)
+        loi = self._loi()
+        if not self._mat_khau_dung(loi, nguoi, mat_khau, luc) or not self._dang_bat(loi, nguoi.nguoi):
+            return None
+        cac_ma = hl_.sinh_ma_du_phong()
+        loi.dat_ma_du_phong(nguoi.nguoi, cac_ma, luc)
+        return cac_ma
+
+    def cuu_hai_lop(self, ten, dau_hieu: DauHieu, luc) -> bool:
+        """Lệnh cứu chạy tại máy, cho người mất điện thoại và hết mã dự phòng: tắt hai lớp của người mang tên đăng
+        nhập này. Chỉ nhận dấu hiệu của cổng tại máy có chìa. Mật khẩu không đổi. Không tìm ra người: trả sai."""
+        if type(dau_hieu) is not DauHieu or dau_hieu.cong != "tai_may" or dau_hieu.co_chia_tai_may is not True:
+            raise TuChoi("cứu hai lớp: chỉ làm được ở cổng tại máy, có chìa tại máy")
+        loi, ten_chuan = self._loi(), chuan_ten(ten)
+        nguoi = loi.tim_theo_ten(ten_chuan) if ten_chuan is not None else None
+        if nguoi is None or type(luc) is not int:
+            return False
+        self._cho_bat.pop(nguoi, None)
+        loi.tat_hai_lop(nguoi, luc)
+        return True
+
+
+__all__ = ("CAU_CAN_HAI_LOP", "CAU_DA_BAT_HAI_LOP", "CAU_HONG", "KHUON_MA_PHIEN", "ChoBatHaiLop", "KetQuaDangNhap",
+           "TangDangNhap", "TinhTrangHaiLop", "chuan_ten", "kiem_ma_hai_lop")

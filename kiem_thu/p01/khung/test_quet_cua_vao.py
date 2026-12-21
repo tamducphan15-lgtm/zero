@@ -11,6 +11,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from dung.phu import bai
 
 
@@ -152,6 +154,7 @@ def test_10e_ten_cua_tang_duoi_chi_dung_o_dung_tep_va_khong_tep_nao_ngoai_mo_py_
     assert sorted({d for d, _ in quet_10e(gia)}) == sorted(gia)
 
 
+@pytest.mark.cham  # phiên 1.11b: bài chậm, chỉ chạy ở tầng cuối lát để tầng ghi còn chỗ
 @bai("T1.2", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 def test_10f_may_chu_khong_nhap_cay_ban_gia_va_chi_mot_nguon_ngan_da_xong():
     tep = tep_san_pham()
@@ -187,6 +190,7 @@ def test_10f_ham_cong_khai_cua_may_chu_nhan_ngu_canh_thi_kiem_dau_co_dua_goc():
                     assert len(n.args) + len(n.keywords) >= 2, d
 
 
+@pytest.mark.cham  # phiên 1.11b: bài chậm, chỉ chạy ở tầng cuối lát để tầng ghi còn chỗ
 @bai("T1.2", lat="1.10", ma=["35.73"], cau=[], nguyen_ly=["P6"])
 def test_10e_cac_bai_quet_tu_thay_thu_muc_moi_ban_chep_cay_code_co_tep_vi_pham_gia_thi_do(tmp_path, monkeypatch):
     """Bản chép của cây code ở thư mục tạm, cài tệp vi phạm giả vào `loi\\may_chu\\`, `loi\\nguoi\\dang_nhap\\` và một
