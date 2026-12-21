@@ -9,6 +9,11 @@ Phần 1, lát 13 trên 15. Một phiên mới, chỉ làm phiếu này. Tới 6
 
 **Đổi ngày 15/12/2026**: trích thêm câu 202.
 
+**Đổi ngày 21/12/2026** (đường chạy nhanh, câu 262 tới 285; điều phối ghi):
+- Lệnh của Impeccable: CHỈ được chạy `impeccable detect`. CẤM `impeccable hooks on`, `impeccable context`, `impeccable update` và mọi lệnh khác của nó (ngày 21/12 lệnh bật móc đã ghi vào tệp cài đặt chung của máy). Các bước `shape`, `clarify`, `harden`, `adapt`, `polish` làm bằng cách đọc tệp hướng dẫn trong thư mục kỹ năng rồi tự làm theo, không gọi lệnh. Đầu và cuối phiên so vân tay `C:\Users\Admin\.claude\settings.json`; lệch thì dừng, báo điều phối, không tự sửa tệp đó.
+- Trang đăng nhập tối thiểu của lát 1.11 (`may_chu\duong\tai_khoan\trang.html`) được thay bằng trang thật theo `DESIGN.md`, `web\mau.css`; xong thì gỡ nó khỏi danh sách nợ `TRANG_NO_GIAO_DIEN` trong `dung\kiem.py`.
+- Hai lớp là tuỳ chọn (câu 272); phiên theo câu 259; bước 3 (mạng lạ) và bước 4 (sửa ngoài ứng dụng) là phần an toàn: làm bản gọn nếu rẻ, không thì thành dòng hoãn (`cau_cho_phep` 262), ghi ở lần ghi git riêng chỉ có `dung\hoan.tsv`, lời ghi `Hoan: `.
+
 ## 1. Mục tiêu
 
 Câu 13: "ngang nhau giữa web và điện thoại". Lát này lo phần: trang đăng nhập, tài khoản, thiết bị.
@@ -88,6 +93,7 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 - `web\trang\dang-nhap\`, `web\trang\tai-khoan\`
 - `may_chu\duong\tai_khoan\`
 - `kiem_thu\p01\trang\`
+- Điều phối mở 21/12, sửa vừa đủ: `may_chu\khung\duong.py` (trang chủ dẫn sang trang đăng nhập, đường phục vụ tệp của `web\trang\` và `web\mau.css` khai qua bảng khai), `loi\nguoi\so.py` (chỉ THÊM hàm công khai: đọc tên người theo mã người; liệt kê phiên, thiết bị, lịch sử đăng nhập nếu lối đăng nhập chưa có) kèm tên mới vào các bảng tên của bài cũ ở `kiem_thu\p01\nguoi\`, `loi\nguoi\dang_nhap\`, `dung\kiem.py` (chỉ gỡ trang đã sạch khỏi `TRANG_NO_GIAO_DIEN`), `kiem_thu\p01\khung\`, `kiem_thu\p01\dang_nhap\`, `kiem_thu\p01\giao_dien\`, `dung\hoan.tsv` (chỉ thêm dòng của lát 1.13), `web\phong\` (tệp phông nếu cần)
 
 **Được đọc**
 - `loi\hop_dong\`
