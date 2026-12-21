@@ -3,3 +3,12 @@ cau	120	1.10	lát 1.10 chỉ dựng khung máy chủ; link tạm Cloudflare và 
 cau	193	1.10	lát 1.10 chưa có lệnh máy nào; việc trên máy khi anh vắng chưa có gì để thử ở khung máy chủ	262	phần lệnh máy, và Phần 14 (ngăn riêng) khi nâng cấp an toàn
 cau	198	1.10	lát 1.10 chưa có trình duyệt riêng của Zero; trình duyệt theo lịch khi anh vắng chưa có gì để thử ở khung máy chủ	262	phần trình duyệt theo lịch
 cau	221	1.10	như câu 198: trình duyệt khi anh vắng lúc chưa có ngăn chưa có code nào ở lát 1.10	262	phần trình duyệt theo lịch
+tinh_nang	30.2	1.11	đặt sẵn hay đặt lại tài khoản Chủ bằng biến môi trường là cho máy chủ thuê, Docker; bản đầu của Zero chạy trên máy anh, Chủ quên mật khẩu thì đã có lệnh cứu tại máy (dung\chay.py cuu-mat-khau)	262	khi Zero chạy trên máy chủ thuê
+cau	83	1.11	lát 1.11 chưa có việc trên máy và cửa sổ gõ lệnh nào; lát này chỉ làm đăng nhập, tạo Chủ và lệnh cứu ở cổng tại máy	262	phần lệnh máy (lát 2.1, 2.5)
+cau	93	1.11	lát 1.11 chỉ làm đăng nhập web; Zalo Bot chưa có code nào ở lát này	262	phần Zalo Bot
+cau	120	1.11	link tạm Cloudflare và việc gõ mã xác nhận chưa có ở lát đăng nhập; cổng ngoài mới chỉ nghe ở 127.0.0.1	262	Phần 13 (đường hầm, link tạm) và lát thẻ xác nhận gõ mã
+cau	159	1.11	như câu 93: Zalo Bot nội bộ trong nhóm chưa có code nào ở lát đăng nhập	262	phần Zalo Bot
+cau	193	1.11	lát 1.11 chưa có lệnh máy nào; việc trên máy khi anh vắng chưa có gì để thử ở lát đăng nhập	262	phần lệnh máy, và Phần 14 (ngăn riêng) khi nâng cấp an toàn
+cau	198	1.11	lát 1.11 chưa có trình duyệt riêng của Zero	262	phần trình duyệt theo lịch
+cau	202	1.11	như câu 93: Zalo Bot chung cho mọi bộ não chưa có code nào ở lát đăng nhập	262	phần Zalo Bot
+cau	221	1.11	như câu 198: trình duyệt khi anh vắng lúc chưa có ngăn chưa có code nào ở lát đăng nhập	262	phần trình duyệt theo lịch
