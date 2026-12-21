@@ -162,10 +162,18 @@ Không thêm dòng nào vào `dung\hoan.tsv`, nên không có lần ghi git `Hoa
 - Không tạo `D:\ZeroDuLieu`, `D:\ZeroChia`, `D:\ZeroThuTay`; không mở cổng 7777; không để lại tiến trình.
 - Vân tay `C:\Users\Admin\.claude\settings.json` đầu phiên: `005d3663c73b11fa...`.
 
-## 12. Kết quả tầng ghi lúc ghi git, tầng `lat`, băng phát lại, vân tay cuối phiên
+## 12. Kết quả tầng `lat`, băng phát lại, vân tay cuối phiên
 
-Điền sau khi tệp này vào git.
+Chạy trên `9d6acf5` (code ở `ec64db3`, tệp này vào git ở `9d6acf5`).
+
+- Tầng ghi qua móc lúc ghi `9d6acf5`: "Tầng ghi: xanh trong 45.3 giây (trần 60)."
+- `uv run dung/kiem.py lat 1.14`: "1857 passed, 2 skipped, 2 warnings in 98.92s (0:01:38)", "Tầng lat: xanh trong 100.0 giây (trần 600).", "Quét giao diện: 14 tệp, 0 chỗ đỏ.", "Bảng phủ tới lát 1.14: 123 mục đã tới, 1104 mục chưa tới, 17 mục hoãn, 0 chỗ đỏ.", "Lát 1.14: xanh (100.6 giây)."
+- `uv run dung/kiem.py lat 1.13`: "1857 passed, 2 skipped, 2 warnings in 97.78s (0:01:37)", "Tầng lat: xanh trong 98.9 giây (trần 600).", "Quét giao diện: 14 tệp, 0 chỗ đỏ.", "Bảng phủ tới lát 1.13: 118 mục đã tới, 1109 mục chưa tới, 17 mục hoãn, 0 chỗ đỏ.", "Lát 1.13: xanh (99.4 giây)."
+- `uv run kiem_thu/bang/phat_lai.py`: "Băng ngay-mau.jsonl: 40 sự kiện, khớp mong đợi, phát hai lần ra cùng một sổ."
+- Hai bài bị bỏ qua là hai bài `ngan_8_3` tự bỏ qua trên ổ D. Sáu bài `cham` của lát này chạy ở tầng `lat` (1857 bài, lát 1.13 là 1848).
+- Vân tay `C:\Users\Admin\.claude\settings.json` cuối phiên: `005d3663c73b11fa...`, y như đầu phiên.
+- Cổng 7801, 7802 không còn ai nghe. Thư mục nháp còn dữ liệu thử (`ZeroDuLieu`, `ZeroChia` trong thư mục nháp ngoài kho) và nhật ký máy chủ thử; tệp chứa đường dẫn mở tại máy đã xoá.
 
 ## 13. Số lần gọi công cụ
 
-Điền ở mục 12.
+Khoảng 75 (mốc của lời giao là 70). Phần vượt: bốn lần tầng ghi đỏ, hai lần chờ máy rảnh, và phần thử tay bằng trình duyệt (khoảng 15 lần).
