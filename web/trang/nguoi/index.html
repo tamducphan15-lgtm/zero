@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Người và cấp - Zero</title>
+<link rel="stylesheet" href="/mau.css">
+<link rel="stylesheet" href="/trang/dang-nhap/trang.css">
+<link rel="stylesheet" href="/trang/nguoi/nguoi.css">
+</head>
+<body>
+<header class="thanh">
+  <a class="thanh-ten" href="/">Zero</a>
+  <nav class="hang" aria-label="Tài khoản">
+    <a class="muc" href="/tai-khoan">Tài khoản</a>
+    <a class="muc" href="/thiet-bi">Thiết bị</a>
+    <a class="muc" href="/nguoi" aria-current="page">Người</a>
+  </nav>
+  <button id="nut-dang-xuat" type="button" class="nut">Đăng xuất</button>
+</header>
+<main class="trang" id="than" hidden>
+  <h1>Người và cấp</h1>
+  <div id="bao" class="bao" role="alert" hidden></div>
+  <p class="nho" id="khong-xem" hidden>Chỉ Chủ và Quản lý của bộ não mở được trang này. <a href="/tai-khoan">Về trang Tài khoản</a></p>
+
+  <section class="the" aria-labelledby="td-cong-tac" id="the-cong-tac" hidden>
+    <h2 id="td-cong-tac">Cho người khác dùng Zero <span id="ct-huy" class="huy mo">Đang xem</span></h2>
+    <p class="nho">Zero chưa có ngăn riêng cho từng người. Bật công tắc này thì người anh mời dùng được Zero ngay, mỗi người một bộ não. Tắt thì chỉ còn mình anh vào được, người đã mời bị chặn ở mọi cửa cho tới khi anh bật lại.</p>
+    <div class="hang" id="ct-hang">
+      <button id="nut-cong-tac" type="button" class="nut nut-chinh">Bật</button>
+    </div>
+    <p class="nho" id="ct-chi-tai-may" hidden>Công tắc này chỉ đổi được khi anh mở Zero ngay trên máy chạy Zero.</p>
+  </section>
+
+  <section class="the" aria-labelledby="td-moi" id="the-moi" hidden>
+    <h2 id="td-moi">Mời người</h2>
+    <p class="bao luu-y" id="moi-khoa" hidden></p>
+    <form id="khung-moi" class="khoi" novalidate>
+      <div class="o"><label for="moi-ten">Tên, cũng là tên đăng nhập</label>
+        <input id="moi-ten" type="text" autocomplete="off" maxlength="200" required></div>
+      <div class="o"><label for="moi-bo-nao">Bộ não</label>
+        <select id="moi-bo-nao"></select></div>
+      <div class="o"><label for="moi-cap">Cấp</label>
+        <select id="moi-cap"></select></div>
+      <p class="nho">Zero tạo một đường dẫn dùng một lần, hết hạn sau 24 giờ. Zero không gửi cho ai: anh tự đưa đường dẫn cho người đó để họ đặt mật khẩu.</p>
+      <div class="hang"><button type="submit" class="nut nut-xac-nhan" id="nut-moi">Tạo đường dẫn mời</button></div>
+    </form>
+    <div id="khung-duong-dan" class="khoi" hidden>
+      <p class="bao luu-y" id="duong-dan-cho"></p>
+      <pre class="ma" id="duong-dan"></pre>
+      <div class="hang"><button type="button" class="nut" id="nut-chep">Chép đường dẫn</button>
+        <button type="button" class="nut" id="nut-xong">Xong</button></div>
+    </div>
+  </section>
+
+  <section class="the" aria-labelledby="td-ds">
+    <h2 id="td-ds">Mọi người</h2>
+    <p class="nho" id="ds-dan"></p>
+    <ul class="ds" id="ds-nguoi"></ul>
+    <p class="nho" id="ds-trong" hidden>Chưa có ai khác trong Zero.</p>
+  </section>
+</main>
+<script type="module" src="/trang/nguoi/nguoi.js"></script>
+</body>
+</html>

@@ -149,5 +149,6 @@ if (toi) {
   $('toi-noi').textContent = toi.tai_may ? 'Tại máy chạy Zero' : 'Từ một máy khác, qua mạng';
   $('than').hidden = false;
   await xemHaiLop();
+  $('the-sang-nguoi').hidden = !(toi.cap === 'chu' || toi.cap === 'quan_ly');  // lát 1.14: lối sang trang Người và cấp
   if (toi.cap === 'chu') await xemNguoi();
 }

@@ -58,7 +58,7 @@ import weakref
 from contextlib import contextmanager
 from types import MappingProxyType
 
-from loi.hop_dong.chung import CAP, CAP_NGU_CANH, HANG, LOAI_VIEC, Ai, Model, TuChoi, kiem, ma_dung, xuat
+from loi.hop_dong.chung import CAP, CAP_NGU_CANH, HANG, LOAI_VIEC, NGAY, Ai, Model, TuChoi, kiem, ma_dung, xuat
 from loi.hop_dong.cua import CUA, CUA_BO_CHAY, CUA_KHACH, CUA_NGUOI
 from loi.hop_dong.m1_nguoi import (DONG_BAO_XEM, BoNao, CanChonBoNao, ChuaMo, ChuaThayBaoXem, CuaVao, DauHieu, Goi,
                                    KhongBietLaAi, KhongCoNguon, ModelBoNao, ModelDaChon, NguCanhNguoi, Nguoi, Nhom,
@@ -90,6 +90,10 @@ CAU_TRUNG_TEN = ("Đã có người mang tên này. Tên cũng là tên đăng n
 # Gói mà `tat_hai_lop` đặt thay bí mật hai lớp: không phải một bí mật (bí mật là chữ hoa và số), nên tầng đăng nhập
 # nhận ra người này không còn bật hai lớp. Không dòng nào của bảng `hai_lop` bị xoá.
 HAI_LOP_DA_TAT = "da_tat"
+# Lát 1.14. Công tắc tại máy của câu 266: Chủ bật thì Zero mở cho người khác Chủ dù chưa có ngăn riêng; tắt thì cổng
+# một ngăn như cũ. Nằm ở bảng `cong_tac_tai_may` của kho hệ thống (bước đổi khuôn 0005), dòng mang tên dưới đây.
+CONG_TAC_MOI_NGUOI = "moi_nguoi"
+HAN_XOA_RIENG = 90 * NGAY  # câu 195: người nghỉ thì 90 ngày sau mới xoá phần riêng
 # `DONG_BAO_XEM`, `ChuaThayBaoXem`, `KhongBietLaAi` là của hợp đồng M1; tệp này nhập lại, không khai lần hai.
 __all__ = ("DONG_BAO_XEM", "DUONG", "HAN_CAP_LAI", "HAN_PHIEN", "LY_DO_HONG", "THEO_KHOA_TAM", "ChuaMoNgan",
            "ChuaThayBaoXem", "KhongBietLaAi", "LoiDangNhap", "NhomChuaChoPhep", "SoNguoiThat", "dung_chu_dau_tien",
@@ -112,7 +116,12 @@ DUONG = MappingProxyType({
     "khoa_nguoi": "siet", "thu_hoi_cua_vao": "siet",
     "tao_bo_nao": "chi_tai_may", "dat_bo_nao_mac_dinh": "cua_minh",
     "bo_nao_mac_dinh": "doc", "vai_cua": "doc", "theo_bo_nao": "doc", "chon_nguon": "doc", "chon_model": "doc",
-    "ngan_da_xong": "doc", "kiem_so_vet": "doc", "loai_cua_vao": "doc"})
+    "ngan_da_xong": "doc", "kiem_so_vet": "doc", "loai_cua_vao": "doc",
+    # lát 1.14: công tắc tại máy của câu 266 (việc của chính Chủ; bên trong còn đòi cổng tại máy như `tao_bo_nao`),
+    # trang Người và cấp, người nghỉ (câu 195)
+    "cong_tac_moi_nguoi": "doc", "dat_cong_tac_moi_nguoi": "cua_minh", "nguoi_va_cap": "doc",
+    "cho_nghi": "siet", "mo_lai": "doi_nguoi_khac", "nguoi_nghi_toi_han": "doc", "sap_don_rieng": "doc",
+    "ghi_da_don_rieng": "siet"})
 
 
 class ChuaMoNgan(TuChoi):
@@ -213,7 +222,16 @@ class SoNguoiThat:
         câu 246, 249). Kho thật: chủ, hoặc khi ngăn đã xong."""
         if self.kho_thu:
             return tai_may is True
-        return la_chu is True or self._cong.ngan_da_xong() is True
+        return la_chu is True or self._cong.ngan_da_xong() is True or self._cong_tac_bat()
+
+    def _cong_tac_bat(self) -> bool:
+        """Công tắc tại máy của câu 266 đang bật hay không. Đọc không được (mất bảng, dòng hỏng) thì coi là tắt."""
+        try:
+            hang = self._kho.nd.execute("SELECT bat FROM cong_tac_tai_may WHERE ten = ?",
+                                        (CONG_TAC_MOI_NGUOI,)).fetchone()
+        except sqlite3.Error:
+            return False
+        return hang is not None and hang[0] == 1
 
     def _nguoi(self, ma_nguoi) -> Nguoi | None:
         return bang.mot(self._kho.nd, Nguoi, "ma = ?", (ma_nguoi,)) if ma_dung(ma_nguoi, "nguoi") else None
@@ -570,7 +588,118 @@ class SoNguoiThat:
         self._kho.nd.execute("INSERT INTO bo_nao_mac_dinh (nguoi, bo_nao, luc) VALUES (?, ?, ?) ON CONFLICT (nguoi) "
                             "DO UPDATE SET bo_nao = excluded.bo_nao, luc = excluded.luc", (ng.ma, bo_nao, luc))
 
+    # ---------- lát 1.14: công tắc tại máy (câu 266), người nghỉ (câu 195) ----------
+
+    def dat_cong_tac_moi_nguoi(self, nguoi_bam: NguCanhNguoi, bat, luc) -> bool:
+        """Chủ bật hay tắt công tắc "mở Zero cho người khác Chủ lúc chưa có ngăn riêng" (câu 266). Chỉ Chủ, chỉ khi
+        ngồi ở cổng tại máy có dấu tại máy; từ cửa khác thì từ chối, có vết. Một dòng vết ghi TRƯỚC khi đổi. Tắt thì
+        cổng một ngăn trở lại như cũ ngay ở lần nhận kế tiếp: người khác Chủ không vào được nữa. Trả trạng thái mới."""
+        chu = self._chu()
+        self._duoc_doi(nguoi_bam, chu.ma if chu else None, "đổi công tắc mời người", luc, "chi_tai_may")
+        if type(bat) is not bool:
+            raise TuChoi("đổi công tắc mời người: phải nói rõ bật hay tắt")
+        self._doi_quyen(nguoi_bam, f"{'Bật' if bat else 'Tắt'} công tắc tại máy: mở Zero cho người khác chủ lúc chưa "
+                        "có ngăn riêng", luc, "doi_cai_dat")
+        self._kho.nd.execute("INSERT INTO cong_tac_tai_may (ten, bat, luc) VALUES (?, ?, ?) ON CONFLICT (ten) DO "
+                             "UPDATE SET bat = excluded.bat, luc = excluded.luc", (CONG_TAC_MOI_NGUOI, int(bat), luc))
+        return bat
+
+    def cho_nghi(self, nguoi_bam: NguCanhNguoi, nguoi, luc) -> int:
+        """Người này nghỉ (câu 195): khoá ngay ở mọi cửa, mọi phiên web bị thu hồi cùng lúc, hẹn xoá phần riêng sau
+        90 ngày. Trả hạn xoá. Chủ không cho chính mình nghỉ; người đang nghỉ thì không nghỉ lần hai (hạn không dời).
+        Chủ làm được từ đâu thì như `khoa_nguoi`. Dòng vết ghi mã người, không ghi tên, không ghi nội dung."""
+        chu = self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "cho người nghỉ", luc, "siet")
+        ng = self._nguoi(nguoi)
+        if ng is None or nguoi == chu.ma or ng.trang_thai == "nghi":
+            raise TuChoi("cho người nghỉ: không có người này, đó là chủ, hoặc người này đang nghỉ rồi")
+        han = luc + HAN_XOA_RIENG
+        self._doi_quyen(nguoi_bam, f"Người {nguoi} nghỉ: khoá ngay, hẹn xoá phần riêng sau 90 ngày", luc)
+        with self._giao_dich() as nd:
+            nd.execute("UPDATE nguoi SET trang_thai = 'nghi', luc_nghi = ?, han_xoa_rieng = ? WHERE ma = ?",
+                       (luc, han, nguoi))
+            nd.execute("UPDATE phien SET luc_thu_hoi = ? WHERE nguoi = ? AND luc_thu_hoi IS NULL", (luc, nguoi))
+        return han
+
+    def mo_lai(self, nguoi_bam: NguCanhNguoi, nguoi, luc) -> None:
+        """Mở lại một người đang nghỉ, trước hạn xoá phần riêng: người đó dùng lại được như trước, hạn xoá được gỡ.
+        Phiên cũ đã thu hồi không sống lại: phải đăng nhập lại. Tới hạn rồi, hay phần riêng đã dọn, thì không mở lại.
+        Là việc cho một người khác Chủ vào, nên đi qua cổng một ngăn và chỉ ở cổng tại máy như `moi`."""
+        self._duoc_doi(nguoi_bam, nguoi, "mở lại người đã nghỉ", luc)
+        ng = self._nguoi(nguoi)
+        if (ng is None or ng.trang_thai != "nghi" or ng.han_xoa_rieng is None or luc >= ng.han_xoa_rieng
+                or self._da_don(nguoi)):
+            raise TuChoi("mở lại người đã nghỉ: người này không đang nghỉ, hoặc đã tới hạn xoá phần riêng")
+        self._doi_quyen(nguoi_bam, f"Mở lại người {nguoi} đã nghỉ", luc)
+        self._kho.nd.execute("UPDATE nguoi SET trang_thai = 'dang_dung', luc_nghi = NULL, han_xoa_rieng = NULL "
+                             "WHERE ma = ? AND trang_thai = 'nghi'", (nguoi,))
+
+    def _da_don(self, nguoi) -> bool:
+        return self._kho.nd.execute("SELECT 1 FROM nghi_da_don WHERE nguoi = ?", (nguoi,)).fetchone() is not None
+
+    def _toi_han(self, nguoi, luc) -> bool:
+        ng = self._nguoi(nguoi)
+        return (ng is not None and ng.trang_thai == "nghi" and ng.han_xoa_rieng is not None
+                and luc >= ng.han_xoa_rieng and not self._da_don(nguoi))
+
+    def sap_don_rieng(self, nguoi_bam: NguCanhNguoi, nguoi, luc) -> bool:
+        """Bước một của việc dọn phần riêng một người đã nghỉ tới hạn: ghi dòng vết loại xoa (ai, không tên, không
+        nội dung) TRƯỚC khi bên gọi xoá. Chưa tới hạn, đã dọn, không đang nghỉ: trả sai, không ghi gì. Không ghi
+        được vết thì ném lỗi, bên gọi không được xoá. Chỉ Chủ."""
+        self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "dọn phần riêng", luc, "siet")
+        if not self._toi_han(nguoi, luc):
+            return False
+        self._doi_quyen(nguoi_bam, f"Xoá phần riêng của người {nguoi} đã nghỉ đủ 90 ngày", luc, "xoa")
+        return True
+
+    def ghi_da_don_rieng(self, nguoi_bam: NguCanhNguoi, nguoi, luc) -> bool:
+        """Bước cuối: đánh dấu phần riêng của người đã nghỉ tới hạn là đã dọn, để lần dọn sau không làm lại và người
+        đó không mở lại được nữa. Chưa tới hạn hay đã đánh dấu: trả sai, không ghi gì. Chỉ Chủ."""
+        self._duoc_doi(nguoi_bam, self._chu().ma if self._chu() else None, "dọn phần riêng", luc, "siet")
+        if not self._toi_han(nguoi, luc):
+            return False
+        self._kho.nd.execute("INSERT INTO nghi_da_don (nguoi, luc) VALUES (?, ?)", (nguoi, luc))
+        return True
+
     # ---------- chỉ đọc ----------
+
+    def cong_tac_moi_nguoi(self) -> bool:
+        """Công tắc tại máy của câu 266 đang bật hay tắt."""
+        return self._cong_tac_bat()
+
+    def nguoi_nghi_toi_han(self, luc) -> tuple:
+        """Mã những người đã nghỉ mà hạn xoá phần riêng đã tới ở giờ `luc` và phần riêng chưa dọn, hạn cũ trước."""
+        if type(luc) is not int:
+            raise TuChoi("người nghỉ tới hạn: giờ phải là số")
+        return tuple(h[0] for h in self._kho.nd.execute(
+            "SELECT ma FROM nguoi WHERE trang_thai = 'nghi' AND han_xoa_rieng IS NOT NULL AND han_xoa_rieng <= ? "
+            "AND ma NOT IN (SELECT nguoi FROM nghi_da_don) ORDER BY han_xoa_rieng, ma", (luc,)))
+
+    def nguoi_va_cap(self, nguoi: NguCanhNguoi, luc) -> dict:
+        """Dữ liệu của trang Người và cấp: người, cấp ở từng bộ não, quyền bật tắt thêm, cửa vào đã nối. Chủ thấy
+        mọi người ở mọi bộ não; Quản lý chỉ thấy người có vai trong bộ não mình đang ở và chỉ vai ở bộ não đó; cấp
+        khác thì từ chối. Ngữ cảnh được tra lại với sổ như quyền xem. Chỉ trả chữ và số; cửa vào chỉ nói loại."""
+        ng = self._tra_lai(nguoi, "xem người và cấp", luc)
+        if nguoi.cap not in ("chu", "quan_ly"):
+            raise TuChoi("xem người và cấp: chỉ Chủ và Quản lý của bộ não")
+        nd, la_chu = self._kho.nd, ng.la_chu is True
+        bo_nao = [b for b in bang.doc(nd, BoNao) if la_chu or b.ma == nguoi.bo_nao]
+        trong = {b.ma for b in bo_nao}
+        ra = []
+        for n in bang.doc(nd, Nguoi):
+            vai = [v for v in bang.doc(nd, Vai, "nguoi = ?", (n.ma,)) if v.bo_nao in trong]
+            if not (la_chu or vai):
+                continue
+            cua = [h[0] for h in nd.execute("SELECT DISTINCT loai FROM cua_vao WHERE nguoi = ? AND luc_thu_hoi IS "
+                                            "NULL ORDER BY loai", (n.ma,))]
+            if nd.execute("SELECT 1 FROM mat_khau WHERE nguoi = ?", (n.ma,)).fetchone() is not None:
+                cua.insert(0, "web")
+            ra.append({"ma": n.ma, "ten": n.ten, "la_chu": n.la_chu is True, "trang_thai": n.trang_thai,
+                       "luc_nghi": n.luc_nghi, "han_xoa_rieng": n.han_xoa_rieng, "da_don_rieng": self._da_don(n.ma),
+                       "cua": cua, "vai": [{"bo_nao": v.bo_nao, "cap": v.cap,
+                                            "bat_tat": [{"dong": b.dong, "bat": b.bat is True} for b in v.bat_tat]}
+                                           for v in vai]})
+        ra.sort(key=lambda n: (not n["la_chu"], _chuan_ten(n["ten"]), n["ma"]))
+        return {"nguoi": tuple(ra), "bo_nao": tuple({"ma": b.ma, "ten": b.ten} for b in bo_nao)}
 
     def bo_nao_mac_dinh(self, nguoi) -> str | None:
         hang = self._kho.nd.execute("SELECT bo_nao FROM bo_nao_mac_dinh WHERE nguoi = ?", (nguoi,)).fetchone()
@@ -617,7 +746,7 @@ class SoNguoiThat:
         ng = self._nguoi(nguoi)
         if ng is None or type(luc) is not int or bo_nao not in self._cap_theo_bo_nao(ng):
             raise TuChoi("chon_nguon: không có người này ở bộ não đó")
-        if not self.kho_thu and ng.la_chu is not True and self._cong.ngan_da_xong() is not True:
+        if not self.kho_thu and not self._cho_vao(ng.la_chu, False):  # lát 1.14: khoá này đọc cả công tắc câu 266
             raise ChuaMoNgan("chon_nguon: Zero chưa mở cho ai ngoài chủ, không trả tài khoản để chạy tạm")
         cac_goi = sorted(bang.doc(self._kho.nd, Goi, "nguoi = ? AND dang_dung = 1", (nguoi,)),
                          key=lambda g: HANG.index(g.hang))

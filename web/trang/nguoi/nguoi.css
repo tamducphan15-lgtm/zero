@@ -1,0 +1,75 @@
+/* Luật vẽ riêng của trang Người và cấp (lát 1.14), thêm vào luật chung /trang/dang-nhap/trang.css. Mọi màu, cỡ chữ,
+   khoảng cách, góc bo lấy từ biến của /mau.css (DESIGN.md). Mốc màn hẹp: 600 điểm. */
+
+/* thanh trên có ba mục: ở màn hẹp các mục không xuống dòng, phần mục cuộn ngang được khi thiếu chỗ */
+.thanh nav { flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+
+.thanh .muc, .thanh .nut, .thanh-ten { white-space: nowrap; flex: none; }
+
+select {
+  width: 100%;
+  min-height: var(--ctl-h);
+  padding: var(--space-8) var(--space-12);
+  background: var(--field-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+  color: var(--text);
+  font: inherit;
+}
+
+select:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+
+select:disabled, input:disabled { opacity: 0.5; }
+
+/* một người: tên và trạng thái ở trên, cấp và cửa vào ở dưới, việc làm được ở cuối */
+.ds > li.nguoi { flex-direction: column; align-items: stretch; gap: var(--space-8); padding: var(--space-14) 0; }
+
+.nguoi-dau { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); }
+
+.nguoi-ten { font-weight: var(--fw-600); overflow-wrap: anywhere; }
+
+.nguoi-dau .huy { margin-left: 0; }
+
+.nguoi-dong { font-size: var(--fs-14); color: var(--text2); overflow-wrap: anywhere; }
+
+.nguoi-dong.canh { color: var(--warn-ink); }
+
+details.sua > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--ctl-h);
+  color: var(--accent-ink);
+  font-size: var(--fs-15);
+  font-weight: var(--fw-500);
+  cursor: pointer;
+}
+
+.sua-than { display: flex; flex-direction: column; gap: var(--space-12); padding: var(--space-8) 0 var(--space-4); }
+
+.sua-bo-nao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  padding: var(--space-12);
+  background: var(--bg3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-12);
+}
+
+.sua-bo-nao h3 { margin: 0; font-size: var(--fs-15); font-weight: var(--fw-600); line-height: var(--lh-nut); }
+
+.sua-bo-nao .o { max-width: 320px; }
+
+.quyen { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8) var(--space-18); }
+
+.quyen > li { display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-4); min-width: 0; }
+
+.quyen label { font-size: var(--fs-13); color: var(--text2); }
+
+@media (max-width: 600px) {
+  .thanh .muc { font-size: var(--fs-14); }
+  .thanh .nut { padding: var(--space-8) var(--space-8); font-size: var(--fs-14); }
+  .quyen { grid-template-columns: 1fr; }
+  .sua-bo-nao .o { max-width: none; }
+  .nguoi .hang > .nut { flex: 1 1 100%; }
+}

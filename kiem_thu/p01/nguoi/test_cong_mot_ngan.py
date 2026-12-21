@@ -136,7 +136,8 @@ def test_quet_moi_duong_va_cua_vao_co_duong_moi_la_tu_them(that):
     tham_so_doi = {"moi": lambda nb: (nb, "Người thử mới", that.bo_nao, "thanh_vien", T0),
                    "dat_cap": lambda nb: (nb, ql, that.bo_nao, "thanh_vien", T0),
                    "them_cua_vao": lambda nb: (nb, ql, "khoa_ai", "khoa-ai-moi", T0),
-                   "cho_nhom_zalo": lambda nb: (nb, "nhom-moi", that.bo_nao, T0)}
+                   "cho_nhom_zalo": lambda nb: (nb, "nhom-moi", that.bo_nao, T0),
+                   "mo_lai": lambda nb: (nb, ql, T0)}  # lát 1.14
     cac_duong = [t for t, loai in DUONG.items() if loai == "doi_nguoi_khac"]
     assert {"moi", "dat_cap"} <= set(cac_duong)
     anh_ngoai = so.nhan_dien("web", dau("chu-web"), T0)
