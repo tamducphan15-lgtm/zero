@@ -464,8 +464,8 @@ def _ten_dung(cay) -> set:
 @bai("T1.16", **NHAN_MO)
 def test_quet_moi_thu_muc_san_pham_khong_tep_nao_goi_loi_rieng_duong_tao_lan_dau_va_ham_soat():
     """Hai lối không đòi người. Lối mở riêng của `mo.py`: chỉ `khoa_loi.py` gọi. Ba hàm của `khoa_loi.py` và chính
-    mô-đun đó: ngoài tầng kho, chỉ lối khởi động và bước cài đặt dưới `loi\\may_chu\\` (lát 1.10) được nhập và gọi; hôm
-    nay thư mục đó chưa có, tức chưa tệp sản phẩm nào gọi. Quét mọi thư mục sản phẩm, kể cả thư mục lát sau thêm."""
+    mô-đun đó: ngoài tầng kho, chỉ lối khởi động và bước cài đặt dưới `loi\\may_chu\\` (lát 1.10) được nhập và gọi; từ
+    phiên 1.10a thư mục đó đã có hai tệp gọi. Quét mọi thư mục sản phẩm, kể cả thư mục lát sau thêm."""
     san_pham = sorted(p for p in KHO_GOC.iterdir() if p.is_dir() and not p.name.startswith((".", "__"))
                       and p.name not in KHONG_SAN_PHAM)
     tep = {t.relative_to(KHO_GOC).as_posix(): t.read_text(encoding="utf-8") for goc in san_pham
@@ -498,7 +498,6 @@ def test_quet_moi_thu_muc_san_pham_khong_tep_nao_goi_loi_rieng_duong_tao_lan_dau
         assert not d & {"noi_tho", "doc_chia", "tao_chia_tep"}
     assert {"khoa_loi", "khoa_con_cua_loi"} <= _ten_dung(ast.parse("from loi.kho import khoa_loi\n"
                                                                     "k = khoa_loi.khoa_con_cua_loi(noi, v)"))
-    assert not any(d.startswith("loi/may_chu/") for d in tep), "hôm nay chưa có lối khởi động: chưa tệp nào gọi"
 
 
 # ---------- (d) dấu của tệp chìa ----------
