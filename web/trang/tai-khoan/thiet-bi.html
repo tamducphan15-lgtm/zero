@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thiết bị - Zero</title>
+<link rel="stylesheet" href="/mau.css">
+<link rel="stylesheet" href="/trang/dang-nhap/trang.css">
+</head>
+<body>
+<header class="thanh">
+  <a class="thanh-ten" href="/">Zero</a>
+  <nav class="hang" aria-label="Tài khoản">
+    <a class="muc" href="/tai-khoan">Tài khoản</a>
+    <a class="muc" href="/thiet-bi" aria-current="page">Thiết bị</a>
+  </nav>
+  <button id="nut-dang-xuat" type="button" class="nut">Đăng xuất</button>
+</header>
+<main class="trang" id="than" hidden>
+  <h1>Thiết bị và lịch sử đăng nhập</h1>
+  <div id="bao" class="bao" role="alert" hidden></div>
+
+  <section class="the" aria-labelledby="td-tb">
+    <h2 id="td-tb">Thiết bị đang đăng nhập</h2>
+    <p class="nho" id="tb-dan">Cho một thiết bị ra thì yêu cầu kế tiếp của nó bị từ chối, người ở thiết bị đó phải đăng nhập lại.</p>
+    <ul class="ds" id="ds-thiet-bi"></ul>
+    <div class="hang"><button type="button" class="nut nut-nguy" id="nut-noi-khac">Đăng xuất các nơi khác</button></div>
+  </section>
+
+  <section class="the" aria-labelledby="td-ls">
+    <h2 id="td-ls">Lịch sử đăng nhập</h2>
+    <div class="loc" role="group" aria-label="Lọc lịch sử">
+      <button type="button" class="nut" data-loc="tat-ca" aria-pressed="true">Tất cả</button>
+      <button type="button" class="nut" data-loc="dat" aria-pressed="false">Đăng nhập được</button>
+      <button type="button" class="nut" data-loc="canh-bao" aria-pressed="false">Cảnh báo</button>
+    </div>
+    <ul class="ds" id="ds-lich-su"></ul>
+    <p class="nho" id="ls-trong" hidden>Chưa có dòng nào thuộc loại này.</p>
+    <p class="nho">Zero giữ 50 lần gần nhất ở đây. Dòng không bao giờ ghi mật khẩu hay mã.</p>
+  </section>
+</main>
+<script type="module" src="/trang/tai-khoan/thiet-bi.js"></script>
+</body>
+</html>

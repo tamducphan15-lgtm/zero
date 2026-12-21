@@ -1079,6 +1079,9 @@ XEP_LOAI_NGOAI_DUONG = {
     "loi.nguoi.so.LoiDangNhap.so_ma_du_phong": "doc", "loi.nguoi.so.LoiDangNhap.tat_hai_lop": "dang_nhap",  # 1.11b
     "loi.nguoi.so.LoiDangNhap.dung_buoc_hai_lop": "dang_nhap",  # 1.11b
     "loi.nguoi.so.LoiDangNhap.thu_hoi_phien_khac": "dang_nhap",  # 1.11b
+    "loi.nguoi.so.LoiDangNhap.ten_nguoi": "doc", "loi.nguoi.so.LoiDangNhap.liet_ke_nguoi": "doc",  # lát 1.13
+    "loi.nguoi.so.LoiDangNhap.liet_ke_phien": "doc", "loi.nguoi.so.LoiDangNhap.lich_su_dang_nhap": "doc",  # lát 1.13
+    "loi.nguoi.so.LoiDangNhap.ghi_mang": "dang_nhap",  # lát 1.13
     "loi.nguoi.so.LoiDangNhap.dat_mat_khau": "dang_nhap", "loi.nguoi.so.LoiDangNhap.dat_bi_mat_hai_lop": "dang_nhap",
     "loi.nguoi.so.LoiDangNhap.dat_ma_du_phong": "dang_nhap", "loi.nguoi.so.LoiDangNhap.dung_ma_du_phong": "dang_nhap",
     "loi.nguoi.so.LoiDangNhap.ghi_lan_sai": "dang_nhap", "loi.nguoi.so.LoiDangNhap.bo_lan_sai": "dang_nhap",
@@ -1260,7 +1263,8 @@ def test_quet_moi_ham_cong_khai_cua_loi_nguoi_da_xep_loai_va_bi_thu_dung_theo_lo
     assert {t for t in cua_lop if xep[t] == "dang_nhap"} == {
         f"loi.nguoi.so.LoiDangNhap.{t}" for t in _ham_cong_khai(LoiDangNhap) - {
             "mo_phien", "so_mat_khau", "so_hai_lop", "lan_sai", "tim_theo_ten", "doc_phien",  # hai tên cuối: lát 1.11
-            "so_ma_du_phong"}}  # phiên 1.11b
+            "so_ma_du_phong",  # phiên 1.11b
+            "ten_nguoi", "liet_ke_nguoi", "liet_ke_phien", "lich_su_dang_nhap"}}  # lát 1.13
     assert {xep[t] for t in set(xep) - cua_lop} <= {"thuan", "doc", "ghi_thang", "mo_so", "dung_dau"}
     # 3. Chính lỗ người kiểm nêu: đem hàm đổi quyền của người khác xếp NHẦM vào loại nhẹ hơn thì bài bắt được
     s = _canh_quet(tao_so(thu=True))

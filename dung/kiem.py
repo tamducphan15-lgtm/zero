@@ -324,7 +324,7 @@ O_GHIM = ("ky_nang", "commit", "bo_may", "bo_may_tep", "bo_may_sha256", "thu_muc
 DUOI_GIAO_DIEN = (".html", ".css", ".js")
 # Trang dựng trước khi có DESIGN.md và nằm ngoài tệp được đụng của lát 1.12: vẫn quét, in số chỗ bộ quét kêu, chưa tính
 # đỏ. Lát nào sửa xong một trang thì gỡ trang đó khỏi đây; bài T1.28 đỏ khi một trang ở đây đã sạch mà chưa gỡ.
-TRANG_NO_GIAO_DIEN = ("may_chu/duong/tai_khoan/trang.html",)
+TRANG_NO_GIAO_DIEN = ()
 # Ngoại lệ của bộ quét phải nói ai quyết và theo câu trả lời nào, rồi mới tới lý do.
 _LY_DO_NGOAI_LE = re.compile(r"^(Chủ|Điều phối) quyết \(câu \d+(, \d+)*\): \S.{9,}")
 

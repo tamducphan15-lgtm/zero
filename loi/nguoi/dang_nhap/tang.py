@@ -24,6 +24,7 @@ các hàm hẹp của lối đăng nhập. Lối nằm trong một sổ kín the
 Mật khẩu, mã hai lớp, bí mật hai lớp, mã dự phòng, mã cấp lại, mã phiên thô không vào nhật ký, vết hay lời lỗi: tệp
 này không gọi nhật ký."""
 
+import ipaddress
 import re
 import secrets
 import unicodedata
@@ -91,6 +92,40 @@ class TinhTrangHaiLop:
 
     bat: bool
     ma_du_phong_con: int
+
+
+@dataclass(frozen=True)
+class ThietBi:
+    """Một thiết bị (phiên web) đang đăng nhập. `ma` là mã của dòng phiên, không phải bánh phiên."""
+
+    ma: str
+    nguoi: str
+    ten: str
+    thiet_bi: str
+    giu: bool
+    luc_tao: int
+    luc_cuoi: int
+    phien_nay: bool
+
+
+@dataclass(frozen=True)
+class DongLichSu:
+    """Một dòng lịch sử đăng nhập. `nguoi` trống khi lần đó không rõ là ai."""
+
+    luc: int
+    nguoi: str | None
+    ten: str
+    loai: str
+    ly_do: str | None
+
+
+def dai_mang(dia_chi) -> str | None:
+    """Dải mạng của một địa chỉ: 24 bit đầu với IPv4, 64 bit đầu với IPv6. Không phải địa chỉ thì trống."""
+    try:
+        d = ipaddress.ip_address(dia_chi.strip())
+    except (ValueError, AttributeError):
+        return None
+    return str(ipaddress.ip_network(f"{d}/{24 if d.version == 4 else 64}", strict=False))
 
 
 def kiem_ma_hai_lop(loi, nguoi, ma, luc) -> bool:
@@ -223,6 +258,12 @@ class TangDangNhap:
             return _HONG
         loi.bo_lan_sai("nguoi", ten_chuan)
         loi.ghi_dang_nhap(nguoi, True, luc)
+        dai = dai_mang(dia_chi)
+        if dai is not None:  # mạng lần đầu thấy của người này thì lối đăng nhập ghi một dòng cho đúng người đó (lát 1.13)
+            try:
+                loi.ghi_mang(nguoi, dai, luc)
+            except TuChoi:  # việc ghi dải mạng hỏng không được chặn một lần đăng nhập đã đạt
+                pass
         return KetQuaDangNhap("duoc", None, ma_phien, nguoi, giu, NGHI_GIU // 1000 if giu else None)
 
     # ---------- phiên ----------
@@ -433,6 +474,76 @@ class TangDangNhap:
         loi.dat_ma_du_phong(nguoi.nguoi, cac_ma, luc)
         return cac_ma
 
+    # ---------- trang tài khoản, thiết bị, lịch sử đăng nhập (lát 1.13) ----------
+    # Luật xem: mỗi người thấy của mình, Chủ thấy của mọi người (phiếu 1.13, bước 5).
+
+    def ten_cua(self, nguoi: NguCanhNguoi) -> str | None:
+        """Tên theo sổ của chính người đang đăng nhập."""
+        kiem_dau(nguoi, self._goc)
+        return self._loi().ten_nguoi(nguoi.nguoi)
+
+    def moi_nguoi(self, nguoi: NguCanhNguoi) -> tuple:
+        """(mã người, tên, có phải Chủ) của mọi người đang dùng được. Chỉ Chủ gọi được."""
+        kiem_dau(nguoi, self._goc)
+        if nguoi.cap != "chu":
+            raise TuChoi("danh sách mọi người: chỉ Chủ xem được")
+        return self._loi().liet_ke_nguoi()
+
+    def thiet_bi(self, nguoi: NguCanhNguoi, luc) -> tuple:
+        """Các thiết bị (phiên web) đang đăng nhập và còn hạn: của chính mình, hoặc của mọi người khi người gọi là
+        Chủ. Mỗi dòng là một `ThietBi`; `phien_nay` đúng ở thiết bị của chính lượt này."""
+        kiem_dau(nguoi, self._goc)
+        if type(luc) is not int:
+            raise TuChoi("thiết bị: giờ không đúng")
+        loi = self._loi()
+        ten, ra = {}, []
+        for ma, cua_ai, luc_mo, luc_cuoi, thiet_bi in loi.liet_ke_phien(None if nguoi.cap == "chu" else nguoi.nguoi):
+            giu, _, ten_may = thiet_bi.partition("|")
+            nghi, tran = (NGHI_GIU, TRAN_GIU) if giu == "giu" else (NGHI_NGAN, TRAN_NGAN)
+            if luc - luc_cuoi > nghi or luc - luc_mo > tran:
+                continue  # đã quá hạn theo câu 259: lượt kế của nó sẽ bị thu hồi, không coi là đang đăng nhập
+            if cua_ai not in ten:
+                ten[cua_ai] = loi.ten_nguoi(cua_ai) or ""
+            ra.append(ThietBi(ma, cua_ai, ten[cua_ai], ten_may or thiet_bi, giu == "giu", luc_mo, luc_cuoi,
+                              ma == nguoi.phien))
+        return tuple(ra)
+
+    def cho_ra(self, nguoi: NguCanhNguoi, phien, luc) -> bool:
+        """Cho MỘT thiết bị khác ra: phiên đó bị thu hồi, yêu cầu kế tiếp của nó bị từ chối. Của chính mình thì ai
+        cũng làm được; của người khác thì chỉ Chủ. Trả sai, không đổi gì, khi không có phiên đó, phiên đã ra, phiên
+        của người khác mà người gọi không phải Chủ, hay chính là phiên của lượt này (thiết bị đang dùng thì đăng
+        xuất): bên gọi không biết là vì lẽ nào."""
+        kiem_dau(nguoi, self._goc)
+        if type(luc) is not int:
+            raise TuChoi("cho thiết bị ra: giờ không đúng")
+        if type(phien) is not str or not phien or len(phien) > DAI_NHAT_THIET_BI or phien == nguoi.phien:
+            return False
+        loi = self._loi()
+        hang = loi.doc_phien(phien)
+        if hang is None or (hang[0] != nguoi.nguoi and nguoi.cap != "chu"):
+            return False
+        return loi.thu_hoi_phien(hang[0], luc, phien) == 1
+
+    def lich_su(self, nguoi: NguCanhNguoi, nhieu_nhat: int = 50) -> tuple:
+        """Lịch sử đăng nhập, mới trước: của chính mình, hoặc của mọi người khi người gọi là Chủ. Mỗi dòng là một
+        `DongLichSu`: `loai` là `dat`, `hong` (kèm `ly_do` trong danh sách đóng của Sổ người), `mang_la` (đăng nhập từ
+        một mạng lần đầu thấy) hay `khac` (dòng đã bị bỏ chữ). Không dòng nào mang mật khẩu, mã hay địa chỉ."""
+        kiem_dau(nguoi, self._goc)
+        loi = self._loi()
+        ten, ra = {}, []
+        for luc, cua_ai, chu in loi.lich_su_dang_nhap(None if nguoi.cap == "chu" else nguoi.nguoi, nhieu_nhat):
+            if cua_ai is not None and cua_ai not in ten:
+                ten[cua_ai] = loi.ten_nguoi(cua_ai) or ""
+            loai, ly_do = "khac", None
+            if chu.startswith("Đăng nhập web đạt"):
+                loai = "dat"
+            elif chu.startswith("Đăng nhập web không đạt ("):
+                loai, ly_do = "hong", chu[len("Đăng nhập web không đạt ("):].partition(")")[0]
+            elif chu.startswith("Đăng nhập web từ một mạng lần đầu thấy"):
+                loai = "mang_la"
+            ra.append(DongLichSu(luc, cua_ai, ten.get(cua_ai, ""), loai, ly_do))
+        return tuple(ra)
+
     def cuu_hai_lop(self, ten, dau_hieu: DauHieu, luc) -> bool:
         """Lệnh cứu chạy tại máy, cho người mất điện thoại và hết mã dự phòng: tắt hai lớp của người mang tên đăng
         nhập này. Chỉ nhận dấu hiệu của cổng tại máy có chìa. Mật khẩu không đổi. Không tìm ra người: trả sai."""
@@ -447,5 +558,5 @@ class TangDangNhap:
         return True
 
 
-__all__ = ("CAU_CAN_HAI_LOP", "CAU_DA_BAT_HAI_LOP", "CAU_HONG", "KHUON_MA_PHIEN", "ChoBatHaiLop", "KetQuaDangNhap",
-           "TangDangNhap", "TinhTrangHaiLop", "chuan_ten", "kiem_ma_hai_lop")
+__all__ = ("CAU_CAN_HAI_LOP", "CAU_DA_BAT_HAI_LOP", "CAU_HONG", "KHUON_MA_PHIEN", "ChoBatHaiLop", "DongLichSu",
+           "KetQuaDangNhap", "TangDangNhap", "ThietBi", "TinhTrangHaiLop", "chuan_ten", "dai_mang", "kiem_ma_hai_lop")

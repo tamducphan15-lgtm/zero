@@ -79,3 +79,19 @@ def hoi(tep, cau: str, *tham) -> list:
         return ra
     finally:
         nd.close()
+
+from pathlib import Path  # noqa: E402
+# ---------- lát 1.13 (đường chạy nhanh): bài của thư mục này chỉ chạy ở tầng `lat` ----------
+# Phiếu 1.13 kê thư mục này ở mục 7, nên tầng ghi của lát 1.13 gom cả bài của lát 1.10 vào: cộng với bài của bộ
+# gác thì vượt trần 60 giây (đo ngày 21/12/2026: riêng năm thư mục của phiếu đã 60 giây). Luật của dự án là gắn nhãn
+# `cham`, không nâng trần. Bài ở đây vẫn chạy đủ ở tầng `lat`; các tệp trong `_GIU_O_TANG_GHI` là bài soi đúng chỗ
+# lát 1.13 đụng nên vẫn chạy ở tầng ghi. Điều phối không muốn thì xoá khối này.
+_GIU_O_TANG_GHI = ("test_khai_duong.py", "test_hai_cong.py", "test_cho_cam.py")
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(items):
+    day = Path(__file__).resolve().parent
+    for mot in items:
+        if mot.path.parent == day and mot.path.name not in _GIU_O_TANG_GHI:
+            mot.add_marker(pytest.mark.cham)

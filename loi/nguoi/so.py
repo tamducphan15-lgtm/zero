@@ -1074,6 +1074,86 @@ class LoiDangNhap:
                 f"Đăng nhập web đạt: {cua_ai}" if duoc else f"Đăng nhập web không đạt ({ly_do}): {cua_ai}", luc)
         return None
 
+    # ---------- năm hàm hẹp thêm ở lát 1.13 (trang tài khoản, thiết bị, lịch sử đăng nhập, mạng lần đầu thấy) ----------
+    # Bốn hàm đầu chỉ đọc và chỉ trả chữ, số: không trả kết nối, Sổ người, ngữ cảnh hay khoá. Ai được xem của ai (mỗi
+    # người của mình, Chủ của mọi người) là việc của tầng đăng nhập, TRƯỚC khi gọi.
+
+    def ten_nguoi(self, nguoi) -> str | None:
+        """Tên của một người theo mã người (cũng là tên đăng nhập). Trống khi không có người đó, người đã bị khoá,
+        hay chưa được mở (như mọi hàm hẹp khác): bên gọi không biết là vì lẽ nào."""
+        so = _so_cua_loi(self, "đọc tên người")
+        _doi_vao(so, "đọc tên người", nguoi)
+        ng = _nguoi_dang_nhap(so, nguoi)
+        return None if ng is None else ng.ten
+
+    def liet_ke_nguoi(self) -> tuple:
+        """(mã người, tên, có phải Chủ) của mọi người đang dùng được, xếp theo tên."""
+        so = _so_cua_loi(self, "liệt kê người")
+        return tuple(sorted(((n.ma, n.ten, n.la_chu is True) for n in bang.doc(so._kho.nd, Nguoi)
+                             if n.trang_thai == "dang_dung"), key=lambda n: (_chuan_ten(n[1]), n[0])))
+
+    def liet_ke_phien(self, nguoi) -> tuple:
+        """(mã phiên, mã người, giờ mở, giờ chạm cuối, thiết bị) của các phiên web chưa thu hồi, mới chạm trước: của
+        một người khi đưa mã người, của mọi người khi để trống. Mã phiên là mã của dòng, không phải định danh thô
+        trong bánh: cầm nó không đăng nhập được."""
+        so = _so_cua_loi(self, "liệt kê phiên")
+        if not (nguoi is None or type(nguoi) is str):
+            raise TuChoi("liệt kê phiên: mã người phải là chuỗi hoặc để trống")
+        dieu_kien, tham_so = "luc_thu_hoi IS NULL", ()
+        if nguoi is not None:
+            if _nguoi_dang_nhap(so, nguoi) is None:  # mã lạ, người đã khoá hay chưa được mở: như không có gì
+                return ()
+            dieu_kien, tham_so = dieu_kien + " AND nguoi = ?", (nguoi,)
+        return tuple((h[0], h[1], h[2], h[3], h[4]) for h in so._kho.nd.execute(
+            f"SELECT ma, nguoi, luc_tao, luc_cuoi, thiet_bi FROM phien WHERE {dieu_kien} ORDER BY luc_cuoi DESC, "
+            "luc_tao DESC, ma", tham_so))
+
+    def lich_su_dang_nhap(self, nguoi, nhieu_nhat=50) -> tuple:
+        """(giờ, mã người hoặc trống, chữ của dòng) của các dòng vết loại dang_nhap, mới trước, nhiều nhất `nhieu_nhat`
+        dòng: của một người khi đưa mã người, của mọi người (kể cả lần không rõ là ai) khi để trống. Dòng đã bị bỏ
+        chữ (quá hạn giữ) trả chữ trống. Dòng loại này không bao giờ mang mật khẩu, mã hay địa chỉ."""
+        so = _so_cua_loi(self, "đọc lịch sử đăng nhập")
+        if (not (nguoi is None or type(nguoi) is str) or type(nhieu_nhat) is not int
+                or not 0 < nhieu_nhat <= 500):
+            raise TuChoi("đọc lịch sử đăng nhập: mã người là chuỗi hoặc để trống, số dòng từ 1 tới 500")
+        if nguoi is not None and _nguoi_dang_nhap(so, nguoi) is None:
+            return ()  # mã lạ, người đã khoá hay chưa được mở: như không có gì
+        ra = []
+        for luc, ai, chu, da_xoa in so._kho.nd.execute(
+                "SELECT luc_tao, nguoi, noi_dung_da_che, da_xoa FROM vet WHERE loai = 'dang_nhap' ORDER BY thu_tu "
+                "DESC LIMIT 5000"):
+            dau = ai.find('"ma":"')
+            ma = ai[dau + 6:ai.find('"', dau + 6)] if dau >= 0 else None
+            if nguoi is None or ma == nguoi:
+                ra.append((luc, ma, "" if da_xoa else chu))
+                if len(ra) >= nhieu_nhat:
+                    break
+        return tuple(ra)
+
+    def ghi_mang(self, nguoi, gia_tri, luc) -> bool:
+        """Ghi rằng một người vừa đăng nhập đạt từ dải mạng `gia_tri` (chuỗi tầng đăng nhập đã rút gọn; sổ chỉ cất bản băm
+        với khoá, ở sổ khoá tạm, số lần sai để 0 và khoá băm riêng nên không lẫn với bộ đếm lần sai). Trả đúng khi
+        người đó ĐÃ từng có dải mạng khác mà dải này là lần đầu thấy, và khi đó ghi một dòng vết loại dang_nhap cho
+        đúng người đó (dòng không mang địa chỉ). Dải mạng đầu tiên của một người không phải mạng lạ. Không có người
+        này: sai, không ghi gì."""
+        so = _so_cua_loi(self, "ghi dải mạng")
+        _doi_vao(so, "ghi dải mạng", nguoi, luc, gia_tri)
+        ng = _nguoi_dang_nhap(so, nguoi)
+        if ng is None:
+            return False
+
+        def them(khoa: str) -> bool:
+            return so._kho.nd.execute("INSERT INTO khoa_tam (khoa, so_lan_sai, luc_dau, luc_cuoi) VALUES (?, 0, ?, ?) "
+                                      "ON CONFLICT (khoa) DO NOTHING", (khoa, luc, luc)).rowcount == 1
+
+        dau_tien = them(so._bam("mang:da_co", ng.ma))
+        moi = them(so._bam("mang:dai", f"{ng.ma}\0{gia_tri}"))
+        if dau_tien or not moi:
+            return False
+        so._vet("dang_nhap", Ai(loai="nguoi", ma=ng.ma), "web",
+                f"Đăng nhập web từ một mạng lần đầu thấy: người {ng.ma}", luc)
+        return True
+
 
 def dung_chu_dau_tien(noi, ten, ten_bo_nao, dau_hieu, sinh_ma, luc, ky=None) -> tuple[str, str]:
     """Đường dựng người đầu tiên: tạo kho hệ thống, chủ và bộ não đầu của chủ. Trả (mã chủ, mã bộ não).

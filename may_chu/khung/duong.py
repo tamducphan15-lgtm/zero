@@ -3,7 +3,10 @@
 AI ngoài (bước 6: tạo, thu hồi). Lát này chưa có trang nào khác (phiếu 1.10, mục 9)."""
 
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse
+import re
+from pathlib import Path
+
+from starlette.responses import HTMLResponse, JSONResponse, Response
 
 from loi.hop_dong.chung import TuChoi
 from loi.hop_dong.m1_nguoi import DONG_BAO_XEM
@@ -27,6 +30,18 @@ _TRANG_VAO = _KHUON.format(tieu_de="Zero đang sống", than=(
     "</script>"))
 
 
+# Tệp tĩnh của các trang (lát 1.13): bảng biến `web\\mau.css` và các tệp `.html`, `.css`, `.js` ngay dưới một thư mục của
+# `web\\trang\\`. Tên thư mục và tên tệp chỉ gồm chữ thường, số, gạch nối: không có đường leo ra ngoài.
+_WEB = Path(__file__).resolve().parents[2] / "web"
+_TEN_TEP = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+_KIEU_TEP = {"html": "text/html; charset=utf-8", "css": "text/css; charset=utf-8",
+             "js": "text/javascript; charset=utf-8"}
+_TIEU_DE_TEP = {"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"}
+DUONG_DANG_NHAP = "/dang-nhap"
+# Trang chủ dẫn sang trang đăng nhập (lát 1.13): chưa vào thì module dưới đây tự chuyển sang trang đăng nhập, vào
+# rồi thì nó thay dòng này bằng lời chào kèm tên theo sổ.
+THE_CHAO = ('<p id="chao"><a href="' + DUONG_DANG_NHAP + '">Đăng nhập</a></p>'
+            '<script type="module" src="/trang/dang-nhap/chu.js"></script>')
 CHO_CAM_TRANG_SONG = "_khung"  # chỗ cắm của trang báo sống: mảnh nằm ở `web\\manh\\_khung\\`
 
 
@@ -44,8 +59,32 @@ async def trang_song(request: Request):
             dong.append("Chưa có Chủ: Zero chưa có tài khoản nào.")
         elif tt is not None:
             dong.append("Đã có Chủ. Sổ vết của kho hệ thống: " + ("lành." if tt.so_vet_lanh else "HỎNG."))
-    than = "".join(f"<p>{d}</p>" for d in dong) + cho_cam.the_cho_cam(CHO_CAM_TRANG_SONG) + cho_cam.THE_NAP
+    than = "".join(f"<p>{d}</p>" for d in dong) + THE_CHAO + cho_cam.the_cho_cam(CHO_CAM_TRANG_SONG) + cho_cam.THE_NAP
     return HTMLResponse(_KHUON.format(tieu_de="Zero đang sống", than=than))
+
+
+def _khong_co_tep() -> JSONResponse:
+    return JSONResponse({"detail": "Không có tệp này."}, status_code=404, headers=_TIEU_DE_TEP)
+
+
+def _dua_tep(tep: Path, duoi: str) -> Response:
+    try:
+        return Response(tep.read_bytes(), media_type=_KIEU_TEP[duoi], headers=_TIEU_DE_TEP)
+    except OSError:
+        return _khong_co_tep()
+
+
+async def mau_css(request: Request):
+    """Bảng biến màu, chữ, khoảng cách mà mọi trang nạp."""
+    return _dua_tep(_WEB / "mau.css", "css")
+
+
+async def tep_trang(request: Request, trang: str, tep: str):
+    """Một tệp tĩnh của một trang: `web\\trang\\<trang>\\<tên>.<html, css hay js>`."""
+    ten, _, duoi = tep.rpartition(".")
+    if duoi not in _KIEU_TEP or not _TEN_TEP.fullmatch(ten) or not _TEN_TEP.fullmatch(trang):
+        return _khong_co_tep()
+    return _dua_tep(_WEB / "trang" / trang / f"{ten}.{duoi}", duoi)
 
 
 async def trang_vao(request: Request):
@@ -138,6 +177,9 @@ async def thu_hoi_khoa_ai(request: Request, ma: str):
 DUONG = [
     Duong("GET", "/", trang_song, ai_duoc_vao=AI_CUNG_DUOC),
     Duong("GET", "/song", song, ai_duoc_vao=AI_CUNG_DUOC),
+    # Tệp tĩnh của các trang (lát 1.13): code của giao diện, không mang dữ liệu của ai.
+    Duong("GET", "/mau.css", mau_css, ai_duoc_vao=AI_CUNG_DUOC),
+    Duong("GET", "/trang/{trang}/{tep}", tep_trang, ai_duoc_vao=AI_CUNG_DUOC),
     Duong("GET", DUONG_VAO, trang_vao, ai_duoc_vao=AI_CUNG_DUOC, cong=("tai_may",)),
     Duong("POST", DUONG_XIN_MA, xin_ma, ai_duoc_vao=AI_CUNG_DUOC, cong=("tai_may",)),
     Duong("POST", DUONG_DOI_MA, doi_ma, ai_duoc_vao=AI_CUNG_DUOC, cong=("tai_may",)),

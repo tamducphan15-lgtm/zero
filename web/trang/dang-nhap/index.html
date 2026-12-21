@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng nhập Zero</title>
+<link rel="stylesheet" href="/mau.css">
+<link rel="stylesheet" href="/trang/dang-nhap/trang.css">
+</head>
+<body>
+<main class="cong">
+  <div class="hop">
+    <h1 class="hop-dau" id="tieu-de">Đăng nhập Zero</h1>
+    <div class="hop-than">
+      <p id="dan" class="nho">Đang xem tình trạng...</p>
+
+      <form id="khung-tao" class="khoi" hidden novalidate>
+        <p class="nho">Máy này chưa có tài khoản nào. Tài khoản tạo ở đây là tài khoản Chủ.</p>
+        <div class="o"><label for="tao-ten">Tên đăng nhập</label>
+          <input id="tao-ten" type="text" autocomplete="username" maxlength="200" required></div>
+        <div class="o"><label for="tao-mk">Mật khẩu, ít nhất 8 ký tự</label>
+          <div class="o-mat-khau"><input id="tao-mk" type="password" autocomplete="new-password" required>
+            <button type="button" class="nut-mat" data-mat="tao-mk" aria-pressed="false">Hiện</button></div></div>
+        <div class="o"><label for="tao-mk2">Gõ lại mật khẩu</label>
+          <input id="tao-mk2" type="password" autocomplete="new-password" required></div>
+        <div class="o"><label for="tao-bo-nao">Tên bộ não đầu tiên</label>
+          <input id="tao-bo-nao" type="text" maxlength="200" value="Bộ não chính"></div>
+        <button type="submit" class="nut nut-xac-nhan">Tạo tài khoản Chủ</button>
+      </form>
+
+      <form id="khung-vao" class="khoi" hidden novalidate>
+        <div class="o"><label for="vao-ten">Tên đăng nhập</label>
+          <input id="vao-ten" type="text" autocomplete="username" maxlength="200" required></div>
+        <div class="o"><label for="vao-mk">Mật khẩu</label>
+          <div class="o-mat-khau"><input id="vao-mk" type="password" autocomplete="current-password" required>
+            <button type="button" class="nut-mat" data-mat="vao-mk" aria-pressed="false">Hiện</button></div></div>
+        <div class="o" id="o-ma" hidden><label for="vao-ma">Mã 6 số, hoặc một mã dự phòng</label>
+          <input id="vao-ma" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="40">
+          <p class="nho">Mở app Authenticator và nhập mã đang hiện. Mất điện thoại thì nhập một mã dự phòng đã lưu lúc bật.</p></div>
+        <label class="tick"><input id="vao-giu" type="checkbox" checked> Giữ tôi đăng nhập trên máy này</label>
+        <button type="submit" class="nut nut-xac-nhan">Đăng nhập</button>
+        <details class="nho"><summary>Ô giữ đăng nhập làm gì?</summary>
+          <p>Bỏ tick khi đăng nhập trên máy của người khác: đóng trình duyệt là hết phiên, để yên 4 giờ hoặc quá 24 giờ thì Zero tự đăng xuất. Có tick: để yên 30 ngày thì tự đăng xuất, và sau 90 ngày phải đăng nhập lại.</p></details>
+        <details class="nho"><summary>Quên mật khẩu?</summary>
+          <p>Anh chị không phải Chủ: nhờ Chủ tạo một mã cấp lại ở trang Tài khoản rồi mở đường dẫn Chủ đưa.</p>
+          <p>Anh chị là Chủ: trên máy chạy Zero, mở cửa sổ lệnh ở thư mục cài Zero và chạy lệnh cứu dưới đây, kèm tên đăng nhập. Lệnh hỏi mật khẩu mới hai lần.</p>
+          <pre class="ma">uv run dung\chay.py cuu-mat-khau "Tên đăng nhập"</pre></details>
+      </form>
+
+      <form id="khung-dat-lai" class="khoi" hidden novalidate>
+        <p class="nho">Anh chị đang dùng một mã cấp lại mật khẩu. Mã chỉ dùng được một lần trong 24 giờ.</p>
+        <div class="o"><label for="dl-mk">Mật khẩu mới, ít nhất 8 ký tự</label>
+          <div class="o-mat-khau"><input id="dl-mk" type="password" autocomplete="new-password" required>
+            <button type="button" class="nut-mat" data-mat="dl-mk" aria-pressed="false">Hiện</button></div></div>
+        <div class="o"><label for="dl-mk2">Gõ lại mật khẩu mới</label>
+          <input id="dl-mk2" type="password" autocomplete="new-password" required></div>
+        <button type="submit" class="nut nut-xac-nhan">Đặt mật khẩu mới</button>
+      </form>
+
+      <div id="khung-bao-xem" class="khoi" hidden>
+        <p id="dong-bao-xem"></p>
+        <button id="nut-da-doc" type="button" class="nut nut-xac-nhan">Tôi đã đọc</button>
+      </div>
+
+      <div id="bao" class="bao" role="alert" hidden></div>
+    </div>
+  </div>
+</main>
+<script type="module" src="/trang/dang-nhap/dang-nhap.js"></script>
+</body>
+</html>

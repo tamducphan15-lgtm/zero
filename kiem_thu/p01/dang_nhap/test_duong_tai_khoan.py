@@ -108,7 +108,7 @@ def test_dang_nhap_qua_web_dat_banh_phien_toi_la_ai_doi_mat_khau_dang_xuat_va_sa
     assert tl.status_code == 403 and tl.headers["x-zero-can"] == "bao_xem"
     a.da_thay()
     toi = _toi(a)
-    assert set(toi) == {"nguoi", "cap", "bo_nao", "tai_may", "hai_lop"}
+    assert set(toi) == {"nguoi", "ten", "cap", "bo_nao", "tai_may", "hai_lop"}  # ô `ten` thêm ở lát 1.13
     assert (toi["cap"], toi["tai_may"], toi["hai_lop"]) == ("chu", False, False) and _toi(b) == toi
     assert a.goi("GET", "/tai-khoan/toi").headers["cache-control"] == KIN
     # đổi mật khẩu: sai mật khẩu cũ, mật khẩu mới yếu thì không đổi; đổi được thì phiên đang dùng ở lại, nơi khác bị

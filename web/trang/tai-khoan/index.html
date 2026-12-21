@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tài khoản - Zero</title>
+<link rel="stylesheet" href="/mau.css">
+<link rel="stylesheet" href="/trang/dang-nhap/trang.css">
+</head>
+<body>
+<header class="thanh">
+  <a class="thanh-ten" href="/">Zero</a>
+  <nav class="hang" aria-label="Tài khoản">
+    <a class="muc" href="/tai-khoan" aria-current="page">Tài khoản</a>
+    <a class="muc" href="/thiet-bi">Thiết bị</a>
+  </nav>
+  <button id="nut-dang-xuat" type="button" class="nut">Đăng xuất</button>
+</header>
+<main class="trang" id="than" hidden>
+  <h1 id="dong-chao">Tài khoản</h1>
+  <div id="bao" class="bao" role="alert" hidden></div>
+
+  <section class="the" aria-labelledby="td-toi">
+    <h2 id="td-toi">Anh chị đang đăng nhập</h2>
+    <ul class="ds">
+      <li><span class="chinh">Tên đăng nhập<span class="phu" id="toi-ten"></span></span></li>
+      <li><span class="chinh">Cấp<span class="phu" id="toi-cap"></span></span></li>
+      <li><span class="chinh">Nơi đang ngồi<span class="phu" id="toi-noi"></span></span></li>
+    </ul>
+  </section>
+
+  <section class="the" aria-labelledby="td-mk">
+    <h2 id="td-mk">Đổi mật khẩu</h2>
+    <form id="khung-mk" class="khoi" novalidate>
+      <div class="o"><label for="mk-cu">Mật khẩu hiện tại</label>
+        <input id="mk-cu" type="password" autocomplete="current-password" required></div>
+      <div class="o"><label for="mk-moi">Mật khẩu mới, ít nhất 8 ký tự</label>
+        <div class="o-mat-khau"><input id="mk-moi" type="password" autocomplete="new-password" required>
+          <button type="button" class="nut-mat" data-mat="mk-moi" aria-pressed="false">Hiện</button></div></div>
+      <div class="o"><label for="mk-moi2">Gõ lại mật khẩu mới</label>
+        <input id="mk-moi2" type="password" autocomplete="new-password" required></div>
+      <p class="nho">Đổi xong, thiết bị này ở lại; mọi thiết bị khác bị đăng xuất.</p>
+      <div class="hang"><button type="submit" class="nut nut-chinh">Đổi mật khẩu</button></div>
+    </form>
+  </section>
+
+  <section class="the" aria-labelledby="td-hl">
+    <h2 id="td-hl">Xác thực hai lớp <span id="hl-huy" class="huy mo">Đang xem</span></h2>
+    <p class="nho" id="hl-dan"></p>
+    <div class="hang">
+      <button id="nut-bat" type="button" class="nut nut-chinh" hidden>Bật xác thực hai lớp</button>
+      <button id="nut-sinh-lai" type="button" class="nut" hidden>Sinh lại mã dự phòng</button>
+      <button id="nut-tat" type="button" class="nut nut-nguy" hidden>Tắt xác thực hai lớp</button>
+    </div>
+    <form id="khung-bat" class="khoi" hidden novalidate>
+      <p class="nho">Mở app Authenticator trên điện thoại, thêm tài khoản bằng cách nhập tay khoá dưới đây (loại: theo giờ), rồi gõ mã 6 số app đang hiện. Đang xem trang này trên chính điện thoại đó thì bấm đường dẫn mở app.</p>
+      <p class="nhan">Khoá để nhập tay</p>
+      <pre class="ma" id="bat-khoa"></pre>
+      <p><a id="bat-mo-app" href="/tai-khoan">Mở app Authenticator trên máy này</a></p>
+      <div class="o"><label for="bat-ma">Mã 6 số</label>
+        <input id="bat-ma" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required></div>
+      <div class="hang"><button type="submit" class="nut nut-xac-nhan">Xác nhận và bật</button>
+        <button type="button" class="nut" data-dong="khung-bat">Thôi</button></div>
+    </form>
+    <div id="khung-du-phong" class="khoi" hidden>
+      <p class="bao luu-y">10 mã dự phòng, chỉ hiện lần này. Chép ra giấy hoặc nơi an toàn. Mỗi mã dùng một lần, thay cho mã 6 số khi mất điện thoại.</p>
+      <pre class="ma luoi-ma" id="ds-du-phong"></pre>
+      <div class="hang"><button type="button" class="nut" id="nut-chep">Chép tất cả</button>
+        <button type="button" class="nut" data-dong="khung-du-phong">Tôi đã chép xong</button></div>
+    </div>
+    <form id="khung-sinh-lai" class="khoi" hidden novalidate>
+      <p class="nho">Sinh bộ mã mới thì 10 mã cũ hết dùng được ngay.</p>
+      <div class="o"><label for="sl-mk">Mật khẩu</label>
+        <input id="sl-mk" type="password" autocomplete="current-password" required></div>
+      <div class="hang"><button type="submit" class="nut nut-chinh">Sinh lại mã dự phòng</button>
+        <button type="button" class="nut" data-dong="khung-sinh-lai">Thôi</button></div>
+    </form>
+    <form id="khung-tat" class="khoi" hidden novalidate>
+      <p class="nho">Tắt xong, đăng nhập chỉ còn cần mật khẩu.</p>
+      <div class="o"><label for="tat-mk">Mật khẩu</label>
+        <input id="tat-mk" type="password" autocomplete="current-password" required></div>
+      <div class="o"><label for="tat-ma">Mã 6 số, hoặc một mã dự phòng</label>
+        <input id="tat-ma" type="text" autocomplete="one-time-code" maxlength="40" required></div>
+      <div class="hang"><button type="submit" class="nut nut-nguy">Tắt xác thực hai lớp</button>
+        <button type="button" class="nut" data-dong="khung-tat">Thôi</button></div>
+    </form>
+  </section>
+
+  <section class="the" aria-labelledby="td-nguoi" id="the-nguoi" hidden>
+    <h2 id="td-nguoi">Cấp lại mật khẩu cho người khác</h2>
+    <p class="nho">Chỉ Chủ thấy phần này. Mã cấp lại dùng một lần trong 24 giờ. Zero không gửi cho ai: anh chị tự đưa đường dẫn cho người đó.</p>
+    <ul class="ds" id="ds-nguoi"></ul>
+    <p class="nho" id="nguoi-trong" hidden>Chưa có ai khác trong Zero.</p>
+    <div id="khung-cap-lai" class="khoi" hidden>
+      <p class="bao luu-y" id="cap-lai-cho"></p>
+      <pre class="ma" id="cap-lai-duong"></pre>
+      <div class="hang"><button type="button" class="nut" id="nut-chep-duong">Chép đường dẫn</button>
+        <button type="button" class="nut" data-dong="khung-cap-lai">Xong</button></div>
+    </div>
+  </section>
+
+  <section class="the" aria-labelledby="td-tong">
+    <h2 id="td-tong">Giao diện</h2>
+    <div class="loc" role="group" aria-label="Tông màu">
+      <button type="button" class="nut" data-tong="dark" aria-pressed="true">Tông tối</button>
+      <button type="button" class="nut" data-tong="light" aria-pressed="false">Tông sáng</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="/trang/tai-khoan/tai-khoan.js"></script>
+</body>
+</html>

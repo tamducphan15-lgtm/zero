@@ -18,7 +18,7 @@ def test_T1_33_khong_ma_noi_bo_nao_lot_ra_chu_hien_cho_nguoi_dung(chu_hien, kho,
     assert "Anh đang vào qua cổng tại máy." in chu
     assert "Zero chưa mở cho anh chị ở cửa này." in chu
     assert "Nhập mã xác thực hai lớp để vào." in chu
-    assert any(t == "may_chu/duong/tai_khoan/trang.html" for t, _ in gom)
+    assert any(t == "web/trang/dang-nhap/index.html" for t, _ in gom)  # lát 1.13 thay trang tối thiểu của lát 1.11
     assert any(t == "may_chu/khung/duong.py" and "Zero" in c for t, c in gom)
     assert len(ma_tinh_nang) > 1000
     assert chu_hien.quet_chu(kho, ma_tinh_nang) == []

@@ -51,7 +51,10 @@ def _tham_so(ng: str, phien: str = ma("phien", 999_998), hau: str = "") -> dict:
             "tim_theo_ten": ("Chủ thử",), "doc_phien": (phien,), "huy_cap_lai": (ng, T0),
             # bốn hàm thêm ở lát 1.11 (phiên 1.11b)
             "tat_hai_lop": (ng, T0), "dung_buoc_hai_lop": (ng, 7, T0), "so_ma_du_phong": (ng,),
-            "thu_hoi_phien_khac": (ng, T0, phien)}
+            "thu_hoi_phien_khac": (ng, T0, phien),
+            # năm hàm thêm ở lát 1.13 (tên người, danh sách người, phiên, lịch sử đăng nhập, dải mạng)
+            "ten_nguoi": (ng,), "liet_ke_nguoi": (), "liet_ke_phien": (ng,), "lich_su_dang_nhap": (ng,),
+            "ghi_mang": (ng, "203.0.113.0/24" + hau, T0)}
 
 
 def _chup(so, cac=BANG_MOI + BANG_QUYEN + ("nguoi", "phien")) -> dict:

@@ -104,19 +104,19 @@ def test_T1_28_bo_quet_song_bat_duoc_loi_cai_san(tmp_path, ghim):
 @bai("T1.28", lat="1.12", ma=[], cau=[100], nguyen_ly=[])
 def test_T1_28_moi_tep_web_cua_kho_khong_co_loi(kho, ghim):
     tep = kiem.tep_giao_dien(kho)
-    for phai_co in ("web/mau.css", "web/manh/_khung/cong.js", "may_chu/duong/tai_khoan/trang.html"):
+    for phai_co in ("web/mau.css", "web/manh/_khung/cong.js", "web/trang/dang-nhap/index.html"):
         assert phai_co in tep
     assert all(t.endswith(kiem.DUOI_GIAO_DIEN) for t in tep)
     loi, dong = kiem.quet_giao_dien(kho, chi_doi=False)
     assert loi == [], loi
     assert f"{len(tep)} tệp" in dong
-    # Trang còn nợ: đúng một trang của lát 1.11, có thật, và bộ quét còn kêu thật. Trang đã sạch mà còn nằm trong danh
-    # sách nợ là nợ thừa: gỡ khỏi `kiem.TRANG_NO_GIAO_DIEN`.
-    assert kiem.TRANG_NO_GIAO_DIEN == ("may_chu/duong/tai_khoan/trang.html",)
+    # Trang còn nợ: lát 1.13 đã thay trang đăng nhập tối thiểu của lát 1.11 bằng trang thật, nên danh sách nợ trống.
+    # Luật cũ giữ nguyên cho trang nợ nào về sau: có thật, và bộ quét còn kêu thật (đã sạch mà còn nằm đây là nợ thừa).
+    assert kiem.TRANG_NO_GIAO_DIEN == ()
     for trang in kiem.TRANG_NO_GIAO_DIEN:
         assert trang in tep
         assert kiem.quet_tep(kho, [trang], ghim), f"{trang} đã sạch: gỡ khỏi danh sách nợ"
-    assert re.search(r"Còn nợ, chưa tính đỏ: [1-9]\d* chỗ ở 1 trang", dong), dong
+    assert "Còn nợ" not in dong, dong
     # tệp trong `web\\` không bao giờ được vào danh sách nợ
     assert not any(t.startswith("web/") for t in kiem.TRANG_NO_GIAO_DIEN)
 

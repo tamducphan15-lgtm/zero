@@ -1,5 +1,6 @@
 """Đường tài khoản (phiếu 1.11, phiên 1.11c): tạo Chủ lần đầu, đăng nhập, đăng xuất, tôi là ai, đổi mật khẩu, hai lớp
-tuỳ chọn (câu 272), cấp lại mật khẩu, và một trang đăng nhập tối thiểu để thử bằng trình duyệt.
+tuỳ chọn (câu 272), cấp lại mật khẩu; và từ lát 1.13: ba trang tĩnh (đăng nhập, tài khoản, thiết bị) nằm ở
+`web\\trang\\`, danh sách thiết bị đang đăng nhập, cho một thiết bị ra, lịch sử đăng nhập, danh sách mọi người cho Chủ.
 
 - Mọi việc đi qua MỘT tầng đăng nhập của cả máy chủ (ô `dang_nhap` của lõi, do lối khởi động nối). Tệp này không mở
   kho, không cầm lối đăng nhập, không giữ ngữ cảnh người qua lượt: đường đòi người lấy người từ lượt của cửa vào.
@@ -14,6 +15,7 @@ tuỳ chọn (câu 272), cấp lại mật khẩu, và một trang đăng nhập
 - Tầng dưới từ chối (`TuChoi`, ví dụ bí mật hai lớp không giải được vì khoá mã hoá đã đổi): trả một câu rõ kèm lệnh
   cứu, không sập, không đưa lời của lỗi ra ngoài."""
 
+from dataclasses import asdict
 from pathlib import Path
 
 from starlette.requests import Request
@@ -43,7 +45,12 @@ CAU_MA_CAP_LAI_SAI = "Mã cấp lại không đúng, đã dùng, hoặc đã qu�
 CAU_KHONG_DOC_DUOC = ("Zero không đọc được dữ liệu đăng nhập hay xác thực hai lớp của tài khoản này (khoá mã hoá có "
                       "thể đã đổi). Trên máy chạy Zero, chạy lệnh cứu: uv run dung\\chay.py cuu-hai-lop \"<tên đăng "
                       "nhập>\", hoặc cuu-mat-khau.")
-_TRANG = Path(__file__).with_name("trang.html").read_text(encoding="utf-8")
+CAU_KHONG_CO_THIET_BI = ("Không cho thiết bị này ra được: nó không còn đăng nhập, không phải của anh chị, hoặc chính là "
+                         "thiết bị đang dùng. Muốn rời thiết bị đang dùng thì bấm Đăng xuất.")
+DUONG_TAI_KHOAN, DUONG_THIET_BI = "/tai-khoan", "/thiet-bi"
+_WEB_TRANG = Path(__file__).resolve().parents[3] / "web" / "trang"
+_TRANG = {DUONG_TRANG: "dang-nhap/index.html", DUONG_TAI_KHOAN: "tai-khoan/index.html",
+          DUONG_THIET_BI: "tai-khoan/thiet-bi.html"}
 
 
 def _tra(du_lieu: dict, ma: int = 200) -> JSONResponse:
@@ -95,8 +102,9 @@ def _khong_doc_duoc(ham):
 
 
 async def trang(request: Request):
-    """Trang đăng nhập tối thiểu (màn hình đầy đủ là việc của lát 1.13)."""
-    return HTMLResponse(_TRANG, headers=KIN)
+    """Một trong ba trang tĩnh của lát 1.13: đăng nhập, tài khoản, thiết bị. Trang không mang dữ liệu của ai: nó tự
+    hỏi các đường bên dưới, và tự dẫn về trang đăng nhập khi chưa có phiên."""
+    return HTMLResponse((_WEB_TRANG / _TRANG[request.url.path]).read_text(encoding="utf-8"), headers=KIN)
 
 
 async def lan_dau(request: Request):
@@ -167,9 +175,36 @@ async def dang_xuat_noi_khac(request: Request):
 
 async def toi(request: Request):
     """Tôi là ai ở lượt này, kèm tình trạng hai lớp của chính mình."""
-    ng = luot_cua(request).nguoi()
-    return _tra({"nguoi": ng.nguoi, "cap": ng.cap, "bo_nao": ng.bo_nao, "tai_may": ng.tai_may,
-                 "hai_lop": _tang(request).tinh_trang_hai_lop(ng).bat})
+    ng, tang = luot_cua(request).nguoi(), _tang(request)
+    return _tra({"nguoi": ng.nguoi, "ten": tang.ten_cua(ng) or "", "cap": ng.cap, "bo_nao": ng.bo_nao,
+                 "tai_may": ng.tai_may, "hai_lop": tang.tinh_trang_hai_lop(ng).bat})
+
+
+# ---------- thiết bị đang đăng nhập, lịch sử đăng nhập (lát 1.13) ----------
+
+
+async def phien(request: Request):
+    """Các thiết bị đang đăng nhập: của chính mình; Chủ thấy của mọi người. `ma` là mã của dòng, không phải bánh."""
+    luot = luot_cua(request)
+    return _tra({"phien": [asdict(t) for t in _tang(request).thiet_bi(luot.nguoi(), luot.luc)], "luc": luot.luc})
+
+
+async def cho_ra(request: Request):
+    """Cho một thiết bị khác ra (thân: `ma`): yêu cầu kế tiếp của nó bị từ chối, kể cả tin kế trên WebSocket đang mở."""
+    luot, than = luot_cua(request), await _than(request)
+    duoc = _tang(request).cho_ra(luot.nguoi(), than.get("ma"), luot.luc)
+    return _tra({"cho_ra": True}) if duoc else _cau(CAU_KHONG_CO_THIET_BI)
+
+
+async def lich_su(request: Request):
+    """Lịch sử đăng nhập, mới trước: của chính mình; Chủ thấy của mọi người."""
+    return _tra({"lich_su": [asdict(d) for d in _tang(request).lich_su(luot_cua(request).nguoi())]})
+
+
+async def moi_nguoi(request: Request):
+    """Chủ xem danh sách mọi người, để tạo mã cấp lại mật khẩu cho người khác."""
+    return _tra({"nguoi": [{"ma": ma, "ten": ten, "la_chu": la_chu}
+                           for ma, ten, la_chu in _tang(request).moi_nguoi(luot_cua(request).nguoi())]})
 
 
 async def doi_mat_khau(request: Request):
@@ -250,11 +285,14 @@ async def dat_lai(request: Request):
     return _tra({"dat": True}) if duoc else _cau(CAU_MA_CAP_LAI_SAI)
 
 
+# Ba trang là tệp tĩnh, không mang dữ liệu của ai, nên để `ai_cung_duoc`: dữ liệu chỉ ra ở các đường đòi người.
 # Đường không đòi người (`ai_cung_duoc`): trang, trạng thái lần đầu, đăng nhập và đặt lại bằng mã, vì chính chúng là
 # chỗ người chưa có phiên phải vào được; thứ được xét là mật khẩu, mã hai lớp, mã cấp lại, trong tầng đăng nhập. Không
 # đường nào ở đây khai `khoa_ai`: khoá cho AI ngoài không đổi được mật khẩu, hai lớp hay phiên của ai.
 DUONG = [
     Duong("GET", DUONG_TRANG, trang, ai_duoc_vao=AI_CUNG_DUOC),
+    Duong("GET", DUONG_TAI_KHOAN, trang, ai_duoc_vao=AI_CUNG_DUOC),
+    Duong("GET", DUONG_THIET_BI, trang, ai_duoc_vao=AI_CUNG_DUOC),
     Duong("GET", "/tai-khoan/lan-dau", lan_dau, ai_duoc_vao=AI_CUNG_DUOC),
     Duong("POST", "/tai-khoan/tao-chu", tao_chu, ai_duoc_vao=TAI_MAY, cong=("tai_may",)),
     Duong("POST", "/tai-khoan/dang-nhap", dang_nhap, ai_duoc_vao=AI_CUNG_DUOC),
@@ -269,4 +307,8 @@ DUONG = [
     Duong("POST", "/tai-khoan/hai-lop/tat", _khong_doc_duoc(hai_lop_tat), ai_duoc_vao=DA_DANG_NHAP),
     Duong("POST", "/tai-khoan/hai-lop/ma-du-phong", _khong_doc_duoc(hai_lop_ma_du_phong), ai_duoc_vao=DA_DANG_NHAP),
     Duong("POST", "/tai-khoan/cap-lai", _khong_doc_duoc(cap_lai), ai_duoc_vao="chu"),
+    Duong("GET", "/tai-khoan/phien", _khong_doc_duoc(phien), ai_duoc_vao=DA_DANG_NHAP),
+    Duong("POST", "/tai-khoan/phien/cho-ra", _khong_doc_duoc(cho_ra), ai_duoc_vao=DA_DANG_NHAP),
+    Duong("GET", "/tai-khoan/lich-su", _khong_doc_duoc(lich_su), ai_duoc_vao=DA_DANG_NHAP),
+    Duong("GET", "/tai-khoan/moi-nguoi", _khong_doc_duoc(moi_nguoi), ai_duoc_vao="chu"),
 ]
