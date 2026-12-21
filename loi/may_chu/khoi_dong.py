@@ -209,13 +209,22 @@ def khoi_dong(goc, thu_muc_chia, *, trao_dang_nhap, bao=print, sinh_ma=sinh_ma, 
     return loi
 
 
-def chay(goc: Path, thu_muc_chia: Path, in_ra=print) -> int:
-    """Cho `dung\\chay.py`: khởi động lõi, in tình trạng. Trả 0 khi khởi động được, 2 khi dừng.
-    Khung hai cổng (phiên 1.10b) và tầng đăng nhập (lát 1.11) nối vào đây; hôm nay lối đăng nhập chỉ nằm trong biến
-    của hàm này."""
+def chay(goc: Path, thu_muc_chia: Path, in_ra=print, *, cong=None, thu_muc_duong=None, da_mo=None) -> int:
+    """Cho `dung\\chay.py`: khởi động lõi, in tình trạng, rồi đứng chờ ở hai cổng (khung của `may_chu\\khung\\`) tới
+    khi có người dừng. Trả 0 khi đã chạy rồi dừng êm, 2 khi không khởi động được.
+    `cong` (cổng tại máy, cổng ngoài), `thu_muc_duong` và `da_mo` (được gọi với khung đã chiếm cổng, ngay trước khi
+    đứng chờ) là cho bài; lệnh thật không đưa. Tầng đăng nhập (lát 1.11) nối vào đây; hôm nay lối đăng nhập chỉ nằm
+    trong biến của hàm này."""
     giu = []
     try:
         loi = khoi_dong(goc, thu_muc_chia, trao_dang_nhap=giu.append, bao=in_ra)
+        from loi.may_chu import mo_tai_may
+        from may_chu.khung.hai_cong import HaiCong
+
+        loi_mo = mo_tai_may.LoiMoTaiMay(mo_tai_may.chia_tai_may(loi.noi, bao=in_ra))
+        may = HaiCong(loi, loi_mo, cong=cong or (mo_tai_may.CONG_TAI_MAY, mo_tai_may.CONG_NGOAI),
+                      thu_muc_duong=thu_muc_duong)
+        cac_cong = may.mo()
     except DungKhoiDong as e:
         in_ra(f"ZERO KHÔNG KHỞI ĐỘNG: {e}")
         return 2
@@ -225,5 +234,17 @@ def chay(goc: Path, thu_muc_chia: Path, in_ra=print) -> int:
     if tt.co_chu:
         in_ra("Sổ vết của kho hệ thống: lành." if tt.so_vet_lanh else "Sổ vết của kho hệ thống: HỎNG, không nhận "
               "lệnh ra ngoài.")
-    in_ra("Khung máy chủ hai cổng chưa nối vào lối khởi động (phiên 1.10b): lần chạy này dừng ở đây.")
+    in_ra(f"Zero đang chạy. Cổng tại máy: http://127.0.0.1:{cac_cong['tai_may']}/  Cổng ngoài: "
+          f"http://127.0.0.1:{cac_cong['ngoai']}/")
+    in_ra(f"Mở Zero trên máy này, ở một cửa sổ lệnh khác: {mo_tai_may.LENH_MO}. Dừng: Ctrl+C.")
+    if da_mo is None:
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+        gan_loc_nhat_ky()
+    else:
+        da_mo(may)
+    try:
+        may.phuc_vu()
+    except KeyboardInterrupt:
+        pass
+    in_ra("Zero đã dừng.")
     return 0

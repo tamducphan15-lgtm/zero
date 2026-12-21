@@ -91,6 +91,9 @@ def cai_dat_lan_dau(goc, thu_muc_chia, *, luc=None, bao=print, sinh_ma=sinh_ma) 
     if not da_co_cau_hinh(noi.cau_hinh):
         ghi_cau_hinh(noi.cau_hinh, {"ban": BAN_CAU_HINH, "luc_cai_dat": luc})
         bao("Đã ghi cấu hình lần đầu.")
+    from loi.may_chu.mo_tai_may import chia_tai_may
+
+    chia_tai_may(noi, bao=bao)  # chìa tại máy: chưa có thì tạo, có rồi thì chỉ xét quyền
     return KetQuaCaiDat(da_tao=tuple(da_tao), da_cai_tu_truoc=da_cai)
 
 
