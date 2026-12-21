@@ -1,0 +1,10 @@
+# Bản Impeccable đã ghim cho Zero (câu 100). `dung\kiem.py` so máy với tệp này ở bước quét giao diện; sai là đỏ.
+# Không chạy `impeccable update`. Đổi bản thì phiên điều phối sửa tệp này sau khi anh đồng ý.
+# thu_muc_ky_nang_sha256: vân tay cả thư mục kỹ năng ở thư mục nhà, tính bằng `kiem.van_tay_thu_muc`.
+# bo_may_sha256: vân tay bộ máy, trùng dòng trong `scripts/engine-checksums.txt` của kỹ năng.
+ky_nang=4.13.8
+commit=f62fb6983
+bo_may=0.1.42
+bo_may_tep=impeccable-windows-x64.exe
+bo_may_sha256=1f8e4e5295291402ef34009e4614f33745641947e42498ff975490d6bf0c16a1
+thu_muc_ky_nang_sha256=d327cc22f159e74ec03180f0ffe705dea5f3d52e321ecbf26a3cda6683688a15

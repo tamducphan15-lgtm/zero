@@ -1,0 +1,237 @@
+/* Biến màu, chữ, khoảng cách của Zero. Chép từ giao diện Javis cũ (commit 7abbf0f58: dashboard/style.css,
+   dashboard/console.css), không chọn lại màu hay kiểu chữ (câu 41). DESIGN.md ở gốc kho giải thích từng nhóm.
+   Luật: màu nào đổi theo tông thì đi qua biến ở đây; trang không gõ thẳng mã màu. Tệp này chỉ khai biến, không vẽ gì.
+   Tên biến màu giữ đúng tên của Javis cũ để lát dựng màn chép luật cũ sang mà không phải đổi tên. */
+
+/* ---------- Tông TỐI (mặc định) ---------- */
+:root {
+  color-scheme: dark;
+
+  /* Nền, viền, chữ */
+  --bg: #0e0e16;
+  --bg2: #181822;
+  --bg3: #22222e;
+  --border: #36364c;
+  --text: #f3f3fb;
+  --text2: #c0c0da;
+  --text3: #9a9ab6;
+  --text-hi: #ffffff;
+
+  /* Màu nhấn: cam là chính, tím là phụ. Biến "ink" dùng cho CHỮ, biến "solid" để tô đặc nút có chữ đè lên. */
+  --accent: #ff7a3c;
+  --accent-ink: #ffab81;
+  --accent-solid: #ff7a3c;
+  --on-accent: #1a1400;
+  --accent2: #8b5cf6;
+  --accent2-ink: #d5b5ff;
+  --accent2-solid: #7c3aed;
+  --on-accent2: #ffffff;
+
+  /* Trạng thái */
+  --green: #34d36b;
+  --red: #f4565a;
+  --yellow: #f0c020;
+  --warn-ink: #e0a04a;
+  --warn-wash: rgba(210, 160, 60, 0.14);
+  --warn-line: rgba(210, 160, 60, 0.5);
+  --danger-ink: #ff8a8a;
+  --danger-bg: rgba(244, 86, 90, 0.18);
+  --danger-wash: rgba(210, 70, 70, 0.14);
+  --danger-line: rgba(210, 70, 70, 0.5);
+  --ok-wash: rgba(44, 122, 75, 0.16);
+  --ok-line: rgba(44, 122, 75, 0.5);
+  --info-ink: #cfe0ff;
+  --info-wash: rgba(15, 22, 40, 0.85);
+  --info-line: rgba(120, 180, 255, 0.35);
+  --link-ink: #7fb0ff;
+
+  /* Mặt phẳng nổi trên nền, viền mảnh, ô chìm */
+  --surface-1: rgba(255, 255, 255, 0.025);
+  --surface-2: rgba(255, 255, 255, 0.052);
+  --surface-3: rgba(255, 255, 255, 0.085);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --sunken: rgba(0, 0, 0, 0.25);
+  --field-bg: rgba(20, 20, 30, 0.8);
+  --panel-bg: rgba(15, 16, 25, 0.78);
+  --panel-solid: rgba(10, 14, 26, 0.97);
+  --scrim: rgba(3, 3, 8, 0.8);
+  --rail-bg: rgba(14, 14, 22, 0.72);
+  --glass: rgba(22, 22, 31, 0.55);
+  --glass-brd: var(--hairline);
+
+  /* Vùng nhuộm màu nhấn */
+  --accent-wash: rgba(255, 101, 45, 0.07);
+  --accent-wash-2: rgba(255, 105, 45, 0.12);
+  --accent-line: rgba(255, 130, 67, 0.30);
+  --accent-ring: 0 0 18px rgba(255, 107, 43, 0.20);
+  --accent2-wash: rgba(159, 104, 255, 0.12);
+  --accent2-wash-2: rgba(124, 58, 237, 0.22);
+  --accent2-line: rgba(124, 58, 237, 0.4);
+
+  /* Nút */
+  --btn-line: rgba(255, 255, 255, 0.28);
+  --btn-fill: rgba(255, 255, 255, 0.07);
+  --btn-fill-hover: rgba(255, 255, 255, 0.12);
+
+  /* Bóng theo ba độ cao */
+  --shadow-1: 0 4px 14px rgba(0, 0, 0, 0.28);
+  --shadow-2: 0 8px 30px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 24px 70px rgba(0, 0, 0, 0.62);
+  --shadow-veil: rgba(0, 0, 0, 0.5);
+  --glow: 0 0 0 1px var(--glass-brd), var(--shadow-2);
+
+  /* Khối code */
+  --code-bg: #0c0c16;
+  --code-ink: #d6c9ff;
+  --tok-c: #6b7a8f;
+  --tok-s: #7ee787;
+  --tok-n: #f0883e;
+  --tok-k: #c792ea;
+  --tok-t: #79c0ff;
+  --tok-a: #ffa657;
+
+  /* Đồ thị tri thức kiểu galaxy (câu 79, 135): giữ nguyên như Javis cũ */
+  --brain-bg: radial-gradient(ellipse 55% 55% at 50% 48%,
+    rgba(124, 58, 237, 0.20) 0%, rgba(70, 40, 140, 0.10) 32%,
+    rgba(20, 12, 40, 0.04) 55%, #03030a 78%);
+  --brain-vignette: radial-gradient(ellipse 70% 70% at 50% 46%,
+    transparent 45%, rgba(3, 3, 10, 0.55) 100%);
+  --brain-glass: rgba(16, 14, 28, 0.55);
+  --brain-glass-brd: rgba(185, 140, 255, 0.36);
+  --brain-glass-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  --brain-halo: 0 0 12px rgba(0, 0, 0, 0.9);
+  --brain-ink: #d9c9ff;
+  --brain-ink2: #8a7ab8;
+  --brain-ink-hot: #ff9d6b;
+
+  /* ---------- Không đổi theo tông ---------- */
+
+  /* Chữ */
+  --font: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif;
+  --font-chat: var(--font);
+  --font-ui: var(--font);
+  --mono: 'SF Mono', 'Fira Code', 'Consolas', ui-monospace, monospace;
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-15: 15px;
+  --fs-16: 16px;   /* chữ thân trang và chữ trên nút */
+  --fs-18: 18px;
+  --fs-20: 20px;
+  --fs-22: 22px;
+  --fw-400: 400;
+  --fw-500: 500;
+  --fw-600: 600;   /* độ đậm dùng nhiều nhất cho nhãn và tiêu đề */
+  --fw-700: 700;
+  --lh-than: 1.5;
+  --lh-nut: 1.25;
+
+  /* Khoảng cách: Javis cũ dùng bậc 2 px, nhiều nhất là 6, 8, 10 */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+
+  /* Góc bo */
+  --radius-6: 6px;
+  --radius-8: 8px;     /* nút, ô nhập */
+  --radius-10: 10px;   /* nút trong thẻ, dòng danh sách */
+  --radius-12: 12px;
+  --radius-14: 14px;   /* hộp thoại */
+  --radius-16: 16px;   /* thẻ kính */
+  --radius-vien: 999px; /* viên thuốc: nhãn, huy hiệu */
+
+  /* Bố cục (câu 41: giữ bố cục Javis cũ) */
+  --rail-w: 160px;
+  --rail-w-collapsed: 60px;
+  --topbar-h: 52px;
+  --ctl-h: 40px;       /* một chiều cao chung cho nút và ô nhập đứng cạnh nhau */
+  --modal-w: 560px;
+
+  /* Chuyển động */
+  --rail-anim: 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  --nhanh: 0.18s;
+}
+
+/* ---------- Tông SÁNG: giấy ngà ấm, mực gần đen, nhấn cam đậm ---------- */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fbf9f7;
+  --bg2: #ffffff;
+  --bg3: #f7f4ef;
+  --border: #e7e1da;
+  --text: #1c1a24;
+  --text2: #55505f;
+  --text3: #6e6878;
+  --text-hi: #08060e;
+  --accent: #e85d1f;
+  --accent-ink: #b4430d;
+  --accent-solid: #c2410c;
+  --on-accent: #ffffff;
+  --accent2: #7c3aed;
+  --accent2-ink: #6d28d9;
+  --green: #15803d;
+  --red: #d11f1f;
+  --yellow: #96590a;
+  --warn-ink: #96590a;
+  --warn-wash: rgba(180, 120, 20, 0.10);
+  --warn-line: rgba(161, 98, 7, 0.38);
+  --danger-ink: #b42318;
+  --danger-bg: #f5dcdc;
+  --danger-wash: rgba(220, 38, 38, 0.08);
+  --danger-line: rgba(220, 38, 38, 0.34);
+  --ok-wash: rgba(21, 128, 61, 0.09);
+  --ok-line: rgba(21, 128, 61, 0.34);
+  --info-ink: #1e40af;
+  --info-wash: rgba(59, 130, 246, 0.09);
+  --info-line: rgba(59, 130, 246, 0.36);
+  --link-ink: #1d4ed8;
+  --surface-1: rgba(60, 42, 24, 0.035);
+  --surface-2: rgba(60, 42, 24, 0.062);
+  --surface-3: rgba(60, 42, 24, 0.095);
+  --hairline: rgba(60, 42, 24, 0.11);
+  --sunken: rgba(60, 42, 24, 0.045);
+  --field-bg: #ffffff;
+  --panel-bg: rgba(255, 255, 255, 0.9);
+  --panel-solid: #ffffff;
+  --scrim: rgba(46, 34, 22, 0.34);
+  --rail-bg: rgba(255, 255, 255, 0.82);
+  --glass: rgba(255, 255, 255, 0.72);
+  --accent-wash: rgba(232, 93, 31, 0.075);
+  --accent-wash-2: rgba(232, 93, 31, 0.14);
+  --accent-line: rgba(232, 93, 31, 0.34);
+  --accent-ring: 0 0 0 3px rgba(232, 93, 31, 0.13);
+  --accent2-wash: rgba(124, 58, 237, 0.10);
+  --accent2-wash-2: rgba(124, 58, 237, 0.17);
+  --accent2-line: rgba(124, 58, 237, 0.34);
+  --btn-line: rgba(60, 42, 24, 0.42);
+  --btn-fill: rgba(60, 42, 24, 0.045);
+  --btn-fill-hover: rgba(60, 42, 24, 0.09);
+  --shadow-1: 0 2px 8px rgba(76, 58, 38, 0.07);
+  --shadow-2: 0 8px 24px rgba(76, 58, 38, 0.10);
+  --shadow-3: 0 22px 58px rgba(76, 58, 38, 0.16);
+  --shadow-veil: rgba(76, 58, 38, 0.16);
+  --code-bg: #f6f2ec;
+  --code-ink: #2c2438;
+  --tok-c: #6f6880;
+  --tok-s: #0a7d3f;
+  --tok-n: #b4430d;
+  --tok-k: #7c3aed;
+  --tok-t: #0b5fa5;
+  --tok-a: #9a5b00;
+  /* Hai biến nền của đồ thị ở tông sáng (--brain-bg, --brain-vignette) là hai dải màu dài: lát dựng đồ thị chép từ
+     dashboard/style.css của Javis cũ, khối tông sáng. */
+  --brain-glass: rgba(255, 255, 255, 0.86);
+  --brain-glass-brd: rgba(60, 42, 24, 0.13);
+  --brain-glass-shadow: 0 6px 20px rgba(76, 58, 38, 0.11);
+  --brain-halo: 0 1px 2px rgba(255, 255, 255, 0.95), 0 0 9px rgba(255, 255, 255, 0.92);
+  --brain-ink: #4a3568;
+  --brain-ink2: #6f6486;
+  --brain-ink-hot: #c2410c;
+}

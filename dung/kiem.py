@@ -9,6 +9,9 @@
 - `uv run dung\\kiem.py linux`: cả bộ bài trên Linux, trần 15 phút. Chưa có Linux thì báo và đỏ.
 - `uv run dung\\kiem.py van-tay`: in vân tay bo_bai\\ và hai tệp duyệt riêng; không ghi tệp nào.
 
+Tầng ghi và tầng lat còn một bước quét giao diện bằng Impeccable bản đã ghim ở `dung\\impeccable.txt`: tầng lat quét
+mọi tệp web (`web\\` và trang `.html` dưới `may_chu\\`), tầng ghi chỉ quét tệp web vừa đổi. Bước này không gọi model.
+
 Không tầng nào gọi model. Quá trần là đỏ và in năm bài chậm nhất.
 """
 
@@ -17,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -313,6 +317,161 @@ def so_van_tay(kho: Path, ban_duyet: dict[str, str] | None) -> list[str]:
     return loi
 
 
+# ---------- bước quét giao diện bằng Impeccable bản đã ghim (lát 1.12, T1.28) ----------
+
+TEP_GHIM = KHO / "dung" / "impeccable.txt"
+O_GHIM = ("ky_nang", "commit", "bo_may", "bo_may_tep", "bo_may_sha256", "thu_muc_ky_nang_sha256")
+DUOI_GIAO_DIEN = (".html", ".css", ".js")
+# Trang dựng trước khi có DESIGN.md và nằm ngoài tệp được đụng của lát 1.12: vẫn quét, in số chỗ bộ quét kêu, chưa tính
+# đỏ. Lát nào sửa xong một trang thì gỡ trang đó khỏi đây; bài T1.28 đỏ khi một trang ở đây đã sạch mà chưa gỡ.
+TRANG_NO_GIAO_DIEN = ("may_chu/duong/tai_khoan/trang.html",)
+# Ngoại lệ của bộ quét phải nói ai quyết và theo câu trả lời nào, rồi mới tới lý do.
+_LY_DO_NGOAI_LE = re.compile(r"^(Chủ|Điều phối) quyết \(câu \d+(, \d+)*\): \S.{9,}")
+
+
+def doc_ghim(tep: Path) -> dict[str, str]:
+    ghim = {}
+    if tep.is_file():
+        for dong in tep.read_text(encoding="utf-8").splitlines():
+            if dong.strip() and not dong.startswith("#"):
+                k, _, v = dong.partition("=")
+                ghim[k.strip()] = v.strip()
+    return ghim
+
+
+def van_tay_thu_muc(thu_muc: Path) -> str:
+    """Một vân tay cho cả thư mục: tên từng tệp kèm vân tay của nó, xếp theo tên."""
+    ds = sorted((p.relative_to(thu_muc).as_posix(), p) for p in thu_muc.rglob("*") if p.is_file())
+    h = hashlib.sha256()
+    for ten, p in ds:
+        h.update(f"{ten}\0{van_tay(p)}\n".encode("utf-8"))
+    return h.hexdigest()
+
+
+def thu_muc_ky_nang(nha: Path) -> Path:
+    return nha / ".claude" / "skills" / "impeccable"
+
+
+def may_quet(ghim: dict[str, str], nha: Path) -> Path:
+    return nha / ".impeccable" / "bin" / ghim.get("bo_may", "") / ("impeccable.exe" if os.name == "nt" else "impeccable")
+
+
+def kiem_ghim(ghim: dict[str, str], nha: Path | None = None) -> list[str]:
+    """Bản Impeccable trên máy có đúng bản đã ghim không, và việc gửi số liệu có đang tắt không. Sai là đỏ."""
+    nha = Path.home() if nha is None else nha
+    thieu = [o for o in O_GHIM if not ghim.get(o)]
+    if thieu:
+        return [f"bản ghim thiếu ô {', '.join(thieu)}"]
+    ky_nang, may = thu_muc_ky_nang(nha), may_quet(ghim, nha)
+    if not ky_nang.is_dir() or not may.is_file():
+        return [f"máy này chưa có Impeccable bản đã ghim (kỹ năng {ghim['ky_nang']}, bộ máy {ghim['bo_may']})"]
+    loi = []
+    if van_tay_thu_muc(ky_nang) != ghim["thu_muc_ky_nang_sha256"]:
+        loi.append("thư mục kỹ năng Impeccable khác bản đã ghim")
+    bang = ky_nang / "scripts" / "engine-checksums.txt"
+    dong = f"{ghim['bo_may']} {ghim['bo_may_tep']} {ghim['bo_may_sha256']}"
+    if not bang.is_file() or dong not in bang.read_text(encoding="utf-8").splitlines():
+        loi.append("bảng vân tay bộ máy của Impeccable không có dòng đã ghim")
+    if van_tay(may) != ghim["bo_may_sha256"]:
+        loi.append("bộ máy Impeccable khác vân tay đã ghim")
+    try:
+        cau_hinh = json.loads((nha / ".impeccable" / "config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cau_hinh = None
+    if not isinstance(cau_hinh, dict) or cau_hinh.get("telemetry") is not False:
+        loi.append("Impeccable chưa tắt gửi số liệu (cần \"telemetry\": false)")
+    return loi
+
+
+def kiem_ngoai_le(cau_hinh) -> list[str]:
+    """Ngoại lệ của bộ quét: chỉ theo từng giá trị, cái nào cũng có người quyết, số câu và lý do."""
+    bo = cau_hinh.get("detector") if isinstance(cau_hinh, dict) else None
+    if bo is None:
+        return []
+    if not isinstance(bo, dict):
+        return ["cấu hình ngoại lệ của bộ quét sai khuôn"]
+    loi = []
+    if bo.get("ignoreRules"):
+        loi.append("ngoại lệ bỏ cả một luật: không được, chỉ ngoại lệ theo từng giá trị")
+    if bo.get("ignoreFiles"):
+        loi.append("ngoại lệ bỏ cả một tệp: không được, chỉ ngoại lệ theo từng giá trị")
+    for nl in bo.get("ignoreValues") or []:
+        ten = f"{nl.get('rule')}={nl.get('value')}" if isinstance(nl, dict) else str(nl)
+        if not isinstance(nl, dict) or not _LY_DO_NGOAI_LE.match(str(nl.get("reason") or "")):
+            loi.append(f"ngoại lệ {ten} thiếu người quyết, số câu hoặc lý do")
+    return loi
+
+
+def la_tep_giao_dien(ten: str) -> bool:
+    return ten.endswith(DUOI_GIAO_DIEN) and (ten.startswith("web/") or (ten.startswith("may_chu/") and ten.endswith(".html")))
+
+
+def tep_giao_dien(kho: Path) -> list[str]:
+    ds = [p.relative_to(kho).as_posix() for goc in ("web", "may_chu") for p in (kho / goc).rglob("*") if p.is_file()]
+    return sorted(t for t in ds if la_tep_giao_dien(t))
+
+
+def loc_tep_doi(trang_thai: str) -> list[str]:
+    """Tên tệp trong kết quả `git status --porcelain`: tệp sửa, tệp đã đưa vào lần ghi, tệp mới chưa theo dõi."""
+    ds = []
+    for dong in trang_thai.splitlines():
+        if len(dong) > 3 and "D" not in dong[:2]:
+            ds.append(dong[3:].split(" -> ")[-1].strip().strip('"'))
+    return ds
+
+
+def tep_giao_dien_vua_doi(kho: Path) -> list[str]:
+    tc = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=kho, capture_output=True)
+    return sorted(t for t in loc_tep_doi(tc.stdout.decode("utf-8", errors="replace"))
+                  if la_tep_giao_dien(t) and (kho / t).is_file())
+
+
+def quet_tep(kho: Path, tep: list[str], ghim: dict[str, str], nha: Path | None = None) -> list[str]:
+    """Chạy `impeccable detect --json` trên các tệp; mỗi chỗ bộ quét kêu là một dòng đỏ. Lời miễn viết ngay trong tệp
+    không được tính: ngoại lệ chỉ nằm ở `.impeccable\\config.json`, nơi `kiem_ngoai_le` soát được."""
+    nha = Path.home() if nha is None else nha
+    lenh = [str(may_quet(ghim, nha)), "detect", "--json", "--no-inline-ignores", *tep]
+    env = {**os.environ, "IMPECCABLE_SKILL_DIR": str(thu_muc_ky_nang(nha))}
+    try:
+        tc = subprocess.run(lenh, cwd=kho, env=env, capture_output=True, timeout=60)
+        ds = json.loads(tc.stdout.decode("utf-8", errors="replace"))
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+        return [f"bộ quét không chạy được ({type(e).__name__})"]
+    if not isinstance(ds, list) or tc.returncode not in (0, 2):
+        return [f"bộ quét trả kết quả lạ (mã thoát {tc.returncode})"]
+    loi = []
+    for x in ds:
+        ten = Path(str(x.get("file", "")))
+        ten = ten.relative_to(kho).as_posix() if ten.is_relative_to(kho) else ten.name
+        loi.append(f"{ten} dòng {x.get('line')}: {x.get('antipattern')}: {str(x.get('snippet', ''))[:90]}")
+    return loi
+
+
+def quet_giao_dien(kho: Path, chi_doi: bool, nha: Path | None = None) -> tuple[list[str], str]:
+    """Bước quét giao diện: (các chỗ đỏ, dòng tóm tắt). `chi_doi`: chỉ tệp web vừa đổi (tầng ghi)."""
+    tep = tep_giao_dien_vua_doi(kho) if chi_doi else tep_giao_dien(kho)
+    if chi_doi and not tep:
+        return [], "Quét giao diện: không tệp web nào vừa đổi."
+    ghim = doc_ghim(kho / "dung" / "impeccable.txt")
+    loi = kiem_ghim(ghim, nha)
+    cau_hinh = kho / ".impeccable" / "config.json"
+    if cau_hinh.is_file():
+        try:
+            loi += kiem_ngoai_le(json.loads(cau_hinh.read_text(encoding="utf-8")))
+        except ValueError:
+            loi.append("cấu hình ngoại lệ của bộ quét không phải JSON")
+    no = [t for t in tep if t in TRANG_NO_GIAO_DIEN]
+    chinh = [t for t in tep if t not in TRANG_NO_GIAO_DIEN]
+    cho_no = 0
+    if not loi:
+        loi += quet_tep(kho, chinh, ghim, nha) if chinh else []
+        cho_no = len(quet_tep(kho, no, ghim, nha)) if no else 0
+    dong = f"Quét giao diện: {len(tep)} tệp, {len(loi)} chỗ đỏ."
+    if no:
+        dong += f" Còn nợ, chưa tính đỏ: {cho_no} chỗ ở {len(no)} trang dựng trước DESIGN.md ({', '.join(no)})."
+    return loi, dong
+
+
 # ---------- bộ gác của lát ----------
 
 
@@ -360,8 +519,14 @@ def main(argv: list[str] | None = None) -> int:
     print(kq.bao_cao)
     if a.tang == "ghi":
         print(dong_pham_vi_ghi(chon, lat_ghi, len(kq.gio_bai)))
+    loi_gd: list[str] = []
+    if a.tang in ("ghi", "lat"):
+        loi_gd, dong_gd = quet_giao_dien(KHO, chi_doi=a.tang == "ghi")
+        print(dong_gd)
+        for d in loi_gd:
+            print(f"ĐỎ quét giao diện: {d}")
     if a.tang != "lat":
-        return 0 if kq.dat else 1
+        return 0 if kq.dat and not loi_gd else 1
     loi = gac(KHO, a.ma_lat)
     tong = time.monotonic() - bat
     for d in loi:
@@ -369,7 +534,7 @@ def main(argv: list[str] | None = None) -> int:
     qua = tong > TRAN_GIAY["lat"]
     if qua:
         print(f"ĐỎ: tầng lat cả bộ gác quá trần {TRAN_GIAY['lat']} giây ({tong:.1f} giây).")
-    dat = kq.dat and not loi and not qua
+    dat = kq.dat and not loi and not qua and not loi_gd
     print(f"Lát {a.ma_lat}: {'xanh' if dat else 'đỏ'} ({tong:.1f} giây).")
     return 0 if dat else 1
 

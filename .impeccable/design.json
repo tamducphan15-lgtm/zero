@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T09:30:00Z",
+  "title": "Design System: Zero",
+  "extensions": {
+    "colorMeta": {
+      "accent": { "role": "primary", "displayName": "Cam buồng lái", "canonical": "#ff7a3c" },
+      "accent-ink": { "role": "primary", "displayName": "Cam mực", "canonical": "#ffab81" },
+      "accent-solid": { "role": "primary", "displayName": "Cam đặc", "canonical": "#ff7a3c" },
+      "accent2": { "role": "secondary", "displayName": "Tím khoang não", "canonical": "#8b5cf6" },
+      "accent2-solid": { "role": "secondary", "displayName": "Tím đặc", "canonical": "#7c3aed" },
+      "accent2-ink": { "role": "secondary", "displayName": "Tím mực", "canonical": "#d5b5ff" },
+      "bg": { "role": "neutral", "displayName": "Nền trang", "canonical": "#0e0e16" },
+      "bg2": { "role": "neutral", "displayName": "Nền thẻ và hộp thoại", "canonical": "#181822" },
+      "bg3": { "role": "neutral", "displayName": "Nền đầu bảng", "canonical": "#22222e" },
+      "border": { "role": "neutral", "displayName": "Viền", "canonical": "#36364c" },
+      "text": { "role": "neutral", "displayName": "Chữ chính", "canonical": "#f3f3fb" },
+      "text2": { "role": "neutral", "displayName": "Chữ phụ", "canonical": "#c0c0da" },
+      "text3": { "role": "neutral", "displayName": "Chữ mờ", "canonical": "#9a9ab6" },
+      "green": { "role": "tertiary", "displayName": "Xong", "canonical": "#34d36b" },
+      "red": { "role": "tertiary", "displayName": "Lỗi, nguy hiểm", "canonical": "#f4565a" },
+      "yellow": { "role": "tertiary", "displayName": "Cảnh báo", "canonical": "#f0c020" }
+    },
+    "typographyMeta": {
+      "title": { "displayName": "Title", "purpose": "Tiêu đề trang và tiêu đề hộp thoại." },
+      "body": { "displayName": "Body", "purpose": "Chữ thân trang và chữ trên nút." },
+      "label": { "displayName": "Label", "purpose": "Nhãn, dòng phụ, chữ trong bảng dày." },
+      "mono": { "displayName": "Mono", "purpose": "Khối code, đường dẫn, cửa sổ lệnh." }
+    },
+    "shadows": [
+      { "name": "shadow-1", "value": "0 4px 14px rgba(0, 0, 0, 0.28)", "purpose": "Độ cao thấp nhất, ví dụ thực đơn nhỏ nổi trên trang." },
+      { "name": "shadow-2", "value": "0 8px 30px rgba(0, 0, 0, 0.45)", "purpose": "Độ cao giữa, nằm trong bóng của thẻ kính." },
+      { "name": "shadow-3", "value": "0 24px 70px rgba(0, 0, 0, 0.62)", "purpose": "Hộp thoại." },
+      { "name": "accent-ring", "value": "0 0 18px rgba(255, 107, 43, 0.20)", "purpose": "Quầng cam quanh thứ đang chọn." }
+    ],
+    "motion": [
+      { "name": "rail-anim", "value": "0.28s cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Thu, mở thanh bên." },
+      { "name": "nhanh", "value": "0.18s", "purpose": "Đổi màu, nhấc thẻ khi rê chuột." }
+    ],
+    "breakpoints": [
+      { "name": "hep", "value": "600px" },
+      { "name": "dien-thoai", "value": "860px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Nút chính",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Việc chính của một trang hay một thẻ.",
+      "html": "<button class=\"ds-btn\">Lưu</button>",
+      "css": ".ds-btn { background: #7c3aed; color: #ffffff; border: 1px solid transparent; padding: 7px 16px; border-radius: 8px; font-size: 16px; font-weight: 600; line-height: 1.25; cursor: pointer; } .ds-btn:hover { opacity: 0.88; } .ds-btn:focus-visible { outline: 2px solid #ff7a3c; outline-offset: 2px; } .ds-btn:active { opacity: 0.8; } .ds-btn:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Nút phụ",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Việc phụ đứng cạnh nút chính.",
+      "html": "<button class=\"ds-btn-ghost\">Huỷ</button>",
+      "css": ".ds-btn-ghost { background: rgba(255, 255, 255, 0.07); color: #f3f3fb; border: 1px solid rgba(255, 255, 255, 0.28); padding: 7px 14px; border-radius: 8px; font-size: 16px; font-weight: 500; line-height: 1.25; cursor: pointer; } .ds-btn-ghost:hover { background: rgba(255, 255, 255, 0.12); border-color: #8b5cf6; } .ds-btn-ghost:focus-visible { outline: 2px solid #ff7a3c; outline-offset: 2px; } .ds-btn-ghost:active { background: rgba(255, 255, 255, 0.12); }"
+    },
+    {
+      "name": "Nút xác nhận",
+      "kind": "button",
+      "refersTo": "button-confirm",
+      "description": "Việc chính của một hộp thoại, ví dụ Đăng nhập.",
+      "html": "<button class=\"ds-btn-confirm\">Đăng nhập</button>",
+      "css": ".ds-btn-confirm { background: #ff7a3c; color: #1a1400; border: none; padding: 9px 18px; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; } .ds-btn-confirm:hover { opacity: 0.88; } .ds-btn-confirm:focus-visible { outline: 2px solid #f3f3fb; outline-offset: 2px; } .ds-btn-confirm:active { opacity: 0.8; }"
+    },
+    {
+      "name": "Thẻ kính",
+      "kind": "card",
+      "refersTo": "card-glass",
+      "description": "Thẻ nổi trên nền trang.",
+      "html": "<div class=\"ds-card\">Nội dung thẻ</div>",
+      "css": ".ds-card { background: rgba(22, 22, 31, 0.55); color: #f3f3fb; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 18px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 30px rgba(0, 0, 0, 0.45); transition: transform 0.18s, border-color 0.18s; } .ds-card:hover { transform: translateY(-2px); border-color: rgba(255, 130, 67, 0.30); }"
+    },
+    {
+      "name": "Mục thanh bên đang chọn",
+      "kind": "nav",
+      "refersTo": "rail-item-active",
+      "description": "Trang đang mở trên thanh bên.",
+      "html": "<button class=\"ds-rail-item\">Trò chuyện</button>",
+      "css": ".ds-rail-item { background: rgba(255, 105, 45, 0.12); color: #ff7a3c; border: 0; border-radius: 9px; padding: 7px 8px 7px 16px; font-size: 14px; cursor: pointer; } .ds-rail-item:hover { background: rgba(255, 105, 45, 0.12); } .ds-rail-item:focus-visible { outline: 2px solid #ff7a3c; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Buồng lái kính quanh khoang não",
+    "overview": "Giao diện cũ là một buồng lái: nền tối gần đen ngả tím, các mặt kính mờ chồng lên nhau, đồ thị tri thức phát sáng ở giữa, và một màu cam ấm để chỉ chỗ đang chọn hay việc cần bấm. Tím là màu phụ, dùng cho nút chính và cho khoang não.",
+    "keyCharacteristics": [
+      "Nền tối ngả tím, chữ gần trắng; tông sáng là giấy ngà, không phải trắng tinh.",
+      "Cam là màu nhấn duy nhất cho trạng thái đang chọn và việc xác nhận; tím cho nút chính.",
+      "Mặt kính mờ có viền mảnh, tách lớp bằng bóng ba độ cao.",
+      "Chữ thân trang 16px, một họ chữ cho cả trang.",
+      "Thanh bên trái gom trang theo nhóm; thanh trên cao 52px có ở mọi trang."
+    ],
+    "rules": [
+      { "name": "Luật Một Nguồn Màu", "body": "Màu nào đổi theo tông thì lấy từ biến trong `web/mau.css`. Gõ thẳng mã màu trong trang là tông sáng vỡ ở chỗ đó.", "section": "colors" },
+      { "name": "Luật Mực Khác Nền Tô", "body": "Chữ màu cam dùng `accent-ink`, không dùng `accent`; nút tô đặc dùng `accent-solid` và `on-accent`. Một màu không thể vừa nổi trên nền trắng vừa đỡ được chữ trắng.", "section": "colors" },
+      { "name": "Luật Đổi Chất Liệu Theo Tông", "body": "Ở tông sáng, không bê nguyên kính tối, bóng đen, quầng sáng sang: dùng các biến cùng tên, giá trị của tông sáng đã đổi chúng thành tô sẫm nhẹ, bóng nâu nhạt và viền vòng.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do lấy mọi màu, cỡ chữ, khoảng cách, góc bo từ biến trong `web/mau.css`.",
+      "Do làm đủ cả hai tông cho mỗi màn, thử ở 390px và ở 1280px bề ngang.",
+      "Do giữ thanh bên 160px, thanh trên 52px và thứ tự nhóm như `web/trang-cu.md`.",
+      "Do dùng cam cho đúng một việc chính trên mỗi vùng: mục đang chọn hoặc nút xác nhận.",
+      "Do giữ chữ thân trang 16px trên điện thoại."
+    ],
+    "donts": [
+      "Don't chọn màu mới, họ chữ mới hay vẽ lại bố cục; chỗ rối muốn sửa thì nêu cho điều phối hỏi anh (câu 41).",
+      "Don't gõ thẳng mã màu trong trang, mảnh hay thuộc tính style.",
+      "Don't dùng chữ cam bằng `accent` trên nền sáng; dùng `accent-ink`.",
+      "Don't thêm ngoại lệ cho bộ quét bằng lời miễn viết trong tệp, bỏ cả luật hay bỏ cả tệp."
+    ]
+  }
+}
