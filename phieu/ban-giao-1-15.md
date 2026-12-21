@@ -107,3 +107,17 @@ Kê ở `PHAN-1.md`, mục "(c) Chỗ hở lát 1.15 để lại". Thêm:
 
 - `C:\Users\Admin\.claude\settings.json` đầu phiên: `005d3663c73b11fa...`. Cuối phiên: xem mục 9.
 - Số lần gọi công cụ: khoảng 76 (mốc là 70), cộng một phiên phụ chỉ đọc soạn nháp `PHAN-1.md` (69 lần gọi của nó). Phần vượt: hai lần chạy tầng `lat` đỏ vì bài cũ T1.16 (dòng dài quá 120 chữ) trước khi xanh.
+
+## 9. Kết quả chạy thật
+
+Chạy trên `58c38f5` (code ở `0c30e95`, dòng hoãn ở `daf2c23`).
+
+- Tầng ghi qua móc lúc ghi `daf2c23`: "87 passed, 10 deselected in 29.95s", "Tầng ghi: xanh trong 31.1 giây (trần 60).", "Quét giao diện: 7 tệp, 0 chỗ đỏ." Lúc ghi `58c38f5`: "Tầng ghi: xanh trong 31.8 giây (trần 60).", "Tầng ghi: bài của bộ gác và của lát 1.15: 87 bài (kiem_thu/p01/gac, kiem_thu/p01/kho, kiem_thu/p01/chot, kiem_thu/p01/trang_nguoi)."
+- `uv run dung/kiem.py lat 1.15`: "1873 passed, 2 skipped, 2 warnings in 102.61s (0:01:42)", "Tầng lat: xanh trong 103.7 giây (trần 600).", "Quét giao diện: 17 tệp, 0 chỗ đỏ.", "Bảng phủ tới lát 1.15: 143 mục đã tới, 1085 mục chưa tới, 37 mục hoãn, 0 chỗ đỏ.", "Lát 1.15: xanh (104.3 giây)."
+- `uv run dung/kiem.py lat 1.14`: "1873 passed, 2 skipped, 2 warnings in 103.24s (0:01:43)", "Tầng lat: xanh trong 104.3 giây (trần 600).", "Quét giao diện: 17 tệp, 0 chỗ đỏ.", "Bảng phủ tới lát 1.14: 123 mục đã tới, 1105 mục chưa tới, 17 mục hoãn, 0 chỗ đỏ.", "Lát 1.14: xanh (104.9 giây)."
+- `uv run kiem_thu/bang/phat_lai.py`: "Băng ngay-mau.jsonl: 40 sự kiện, khớp mong đợi, phát hai lần ra cùng một sổ."
+- Trước khi xanh, tầng `lat 1.15` đỏ hai lần trên cây đang sửa, đều do code của em: bài cũ T1.16 (`kho_du_lieu\test_mo_kho.py`) bắt dòng dài quá 120 chữ, lần đầu ở phần em thêm vào `rac.py`, lần hai ở tệp mới `rieng.py` kèm một tên biến trùng trong bài của em. Em sửa code, không sửa bài cũ.
+- Hai bài bị bỏ qua là hai bài `ngan_8_3` tự bỏ qua trên ổ D.
+- Vân tay `C:\Users\Admin\.claude\settings.json` cuối phiên: `005d3663c73b11fa...`, y như đầu phiên.
+- Cổng 7801, 7802 không còn ai nghe. Cổng 7777 đang có tiến trình 27908 nghe: không phải của em (em không mở cổng đó). Không tạo `D:\ZeroDuLieu`, `D:\ZeroChia`. `git status` sạch trước lần ghi mục này.
+- Lần chạy `lat 1.14` là lần cuối nên tệp kết quả của trang bài kiểm đang ghi "lát 1.14".
