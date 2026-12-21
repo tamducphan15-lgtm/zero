@@ -160,6 +160,7 @@ Nguyên văn dòng danh mục của Javis cũ, script chép. Mọi chi tiết tr
 - `loi\may_chu\` (bản sửa thiết kế số 6: lối khởi động, bước cài đặt và cửa vào của lõi)
 - `dung\chay.py`
 - `kiem_thu\p01\khung\`
+- `kiem_thu\p01\kho_du_lieu\test_khoa_loi.py` (điều phối mở 21/12 cho phiên 1.10a: chỉ bỏ dòng khẳng định "hôm nay chưa có lối khởi động" và sửa lời chú đi kèm, vì `loi\may_chu\` nay đã có tệp)
 
 **Được đọc**
 - `loi\hop_dong\`
