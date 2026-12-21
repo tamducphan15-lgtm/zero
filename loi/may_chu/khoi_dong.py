@@ -219,11 +219,13 @@ def chay(goc: Path, thu_muc_chia: Path, in_ra=print, *, cong=None, thu_muc_duong
     try:
         loi = khoi_dong(goc, thu_muc_chia, trao_dang_nhap=giu.append, bao=in_ra)
         from loi.may_chu import mo_tai_may
+        from loi.may_chu.cua_vao import CuaVao
         from may_chu.khung.hai_cong import HaiCong
+        from may_chu.khung.ung_dung import cua_vao_web
 
         loi_mo = mo_tai_may.LoiMoTaiMay(mo_tai_may.chia_tai_may(loi.noi, bao=in_ra))
         may = HaiCong(loi, loi_mo, cong=cong or (mo_tai_may.CONG_TAI_MAY, mo_tai_may.CONG_NGOAI),
-                      thu_muc_duong=thu_muc_duong)
+                      thu_muc_duong=thu_muc_duong, cua_vao=cua_vao_web(CuaVao(loi)))
         cac_cong = may.mo()
     except DungKhoiDong as e:
         in_ra(f"ZERO KHÔNG KHỞI ĐỘNG: {e}")

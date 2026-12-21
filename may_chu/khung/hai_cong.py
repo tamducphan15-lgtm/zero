@@ -44,7 +44,7 @@ class HaiCong:
         for ten in CONG:
             self._may[ten] = uvicorn.Server(uvicorn.Config(
                 self.ung_dung[ten], host="127.0.0.1", port=self.cong[ten], log_config=None, log_level="info",
-                lifespan="off", proxy_headers=False, server_header=False, timeout_graceful_shutdown=3))
+                lifespan="off", ws="websockets-sansio", proxy_headers=False, server_header=False, timeout_graceful_shutdown=3))
         gan_loc_nhat_ky()
         return dict(self.cong)
 

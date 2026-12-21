@@ -1,12 +1,13 @@
-"""Đường của chính khung (phần `_khung`): trang báo máy chủ đang sống và lối mở tại máy. Lát này chưa có trang nào
-khác (phiếu 1.10, mục 9)."""
+"""Đường của chính khung (phần `_khung`): trang báo máy chủ đang sống, lối mở tại máy, và hai đường của cửa vào
+(người của phiên này là ai; ghi đã thấy dòng báo quyền xem). Lát này chưa có trang nào khác (phiếu 1.10, mục 9)."""
 
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 
+from loi.hop_dong.m1_nguoi import DONG_BAO_XEM
 from loi.may_chu.mo_tai_may import DUONG_DOI_MA, DUONG_VAO, DUONG_XIN_MA, LENH_MO, TEN_DAU
-from may_chu.khung.khai import AI_CUNG_DUOC, Duong
-from may_chu.khung.ung_dung import CAU_CHUA_MO, cong_cua, cong_nguon, la_tai_may
+from may_chu.khung.khai import AI_CUNG_DUOC, DA_DANG_NHAP, Duong
+from may_chu.khung.ung_dung import CAU_CHUA_MO, cong_cua, cong_nguon, la_tai_may, luot_cua
 
 _KHUON = ('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, '
           'initial-scale=1"><title>Zero</title></head><body style="font-family:system-ui,sans-serif;max-width:40rem;'
@@ -72,6 +73,21 @@ async def doi_ma(request: Request):
     return tl
 
 
+async def toi(request: Request):
+    """Người của phiên này, theo Sổ người, ở lượt này."""
+    ng = luot_cua(request).nguoi()
+    return JSONResponse({"nguoi": ng.nguoi, "cap": ng.cap, "bo_nao": ng.bo_nao, "cua": ng.cua, "tai_may": ng.tai_may},
+                        headers={"Cache-Control": "no-store"})
+
+
+async def ghi_da_thay(request: Request):
+    """Màn hình gọi SAU KHI đã hiện đúng dòng báo quyền xem cho người của phiên này."""
+    cua_vao = request.app.state.khung.cua_vao
+    if cua_vao is None or not hasattr(cua_vao, "da_hien_bao_xem") or not cua_vao.da_hien_bao_xem(request):
+        return _khong()
+    return JSONResponse({"da_thay": True, "dong_bao": DONG_BAO_XEM}, headers={"Cache-Control": "no-store"})
+
+
 # Lối mở tại máy chỉ có ở cổng tại máy. Ba đường đó để `ai_cung_duoc` vì chính chúng là chỗ lấy dấu: thứ được xét là
 # lời chứng của chìa và mã dùng một lần, trong `loi\may_chu\mo_tai_may.py`.
 DUONG = [
@@ -80,4 +96,8 @@ DUONG = [
     Duong("GET", DUONG_VAO, trang_vao, ai_duoc_vao=AI_CUNG_DUOC, cong=("tai_may",)),
     Duong("POST", DUONG_XIN_MA, xin_ma, ai_duoc_vao=AI_CUNG_DUOC, cong=("tai_may",)),
     Duong("POST", DUONG_DOI_MA, doi_ma, ai_duoc_vao=AI_CUNG_DUOC, cong=("tai_may",)),
+    # Cửa vào. Đường ghi đã thấy dòng báo để `ai_cung_duoc` vì người chưa thấy dòng báo thì chưa qua được bộ gác nào:
+    # chính cửa vào của lõi xét phiên của họ.
+    Duong("GET", "/vao/toi", toi, ai_duoc_vao=DA_DANG_NHAP),
+    Duong("POST", "/vao/da-thay-bao-xem", ghi_da_thay, ai_duoc_vao=AI_CUNG_DUOC),
 ]
