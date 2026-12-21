@@ -100,7 +100,7 @@ def test_T1_17_moi_nguoi_thay_va_cho_ra_thiet_bi_cua_minh_con_chu_thay_cua_moi_n
     assert chu_nha.goi("GET", "/tai-khoan/lan-dau").status_code == 200
 
 
-@bai("T1.17", lat="1.13", ma=["30.13", "30.16"], cau=[39], nguyen_ly=["P6"])
+@bai("T1.17", lat="1.13", ma=["30.16"], cau=[39], nguyen_ly=["P6"])
 def test_lich_su_dang_nhap_cua_minh_va_mang_lan_dau_thay_duoc_ghi_cho_dung_nguoi(tk):
     co_chu(tk)
     chu = vao_da_thay(tk, khach=KhachTu(tk, "203.0.113.5"))

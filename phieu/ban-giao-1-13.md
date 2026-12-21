@@ -106,7 +106,7 @@ Bài mới, `kiem_thu\p01\trang\`, nhãn `lat="1.13"`, mã bài `T1.17`:
 |---|---|
 | cho một thiết bị ra, kể cả WebSocket đang mở, có dòng vết | 30.13; câu 39; C9.1 |
 | mỗi người thấy và cho ra thiết bị của mình, Chủ thấy của mọi người | 30.13, 30.12; câu 39; P6 |
-| lịch sử đăng nhập của mình và mạng lần đầu thấy | 30.13, 30.16; câu 39; P6 |
+| lịch sử đăng nhập của mình và mạng lần đầu thấy | 30.16; câu 39; P6 |
 | ba trang tĩnh ở hai cổng, chỉ nạp tệp của Zero, có luật màn hẹp | 30.12, 30.13; câu 13 |
 | bộ quét giao diện không kêu ở ba trang, không còn trang nợ | 30.12; câu 100 |
 | trang chủ dẫn sang đăng nhập, không có ô tắt đăng nhập | 30.12; câu 39 |
