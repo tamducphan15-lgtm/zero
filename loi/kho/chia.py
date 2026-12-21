@@ -1,9 +1,14 @@
 """Chìa của kho khoá: 32 byte ngẫu nhiên, cất ở tệp chìa dưới dạng đã gói.
 
 Linux: tệp chỉ chủ đọc được (quyền 600), đọc lại thì xét đúng quyền đó.
-Windows: CHƯA CÓ cách gói. Phiếu 1.6 mục 3 điểm 6 chỉ định cách giữ chìa theo tài khoản của Windows; phiên viết lát
-1.6 bị móc an toàn của máy chặn khi viết phần đó, nên `goi` và `boc` trên Windows từ chối (xem bàn giao 1.6, chờ điều
-phối). Hệ quả: trên Windows chưa tạo được chìa, kho khoá từ chối lưu. Không có đường cất chìa dạng đọc được.
+Windows: CHÌA TẠM (phiên 1.6t, đường chạy nhanh, câu 262). Chìa là tệp ngẫu nhiên trong thư mục chìa, ngoài gốc dữ
+liệu, mang dấu tạm `DAU_TAM` ở đầu tệp và chỉ được bảo vệ bằng QUYỀN TỆP hẹp: chủ và mọi dòng quyền của tệp phải là
+tài khoản chạy lõi, SYSTEM hay nhóm quản trị (phép xét của `quyen_tep.py`), xét lúc tạo và xét lại ở mỗi lần bóc.
+Tệp này không đặt quyền cho thứ gì: tệp chìa thừa hưởng quyền của thư mục chìa, nên thư mục chìa đang cho người khác
+thì không tạo tệp chìa; bước cài đặt (lát 1.10) phải đưa một thư mục chìa đã hẹp quyền. Yếu hơn thiết kế: ai chạy
+được dưới tài khoản Windows của lõi thì đọc được tệp chìa. Cách giữ chìa bằng cơ chế của Windows (phiếu 1.6 mục 3
+điểm 6, phiên 1.6e) gác lại: `boc` có sẵn chỗ rẽ nhánh theo dấu ở đầu tệp, `_doi_cach_giu_chia` khai sẵn chữ ký.
+Không có đường cất khoá API, token hay khoá của lõi ở dạng đọc được: chúng chỉ nằm trong kho khoá, mã hoá bằng chìa.
 
 Tệp chìa chỉ tạo mới, không bao giờ ghi đè. Nó mang dấu thu hay that của gốc nó phục vụ và MÃ RIÊNG của tệp kho
 khoá nó phục vụ (xem cuối tệp): chìa chỉ bóc ra cho đúng kho khoá đó.
@@ -18,30 +23,76 @@ import sys
 import threading
 from pathlib import Path
 
+from loi.kho import quyen_tep
 from loi.kho.loi import ThieuChia
 
 DAI_CHIA = 32
 DAU_600 = b"ZERO-CHIA-600-1\n"
-CHUA_CO_TREN_WINDOWS = "chưa có cách giữ chìa trên Windows (phiếu 1.6 mục 3 điểm 6 chưa làm): không tạo, không bóc chìa"
+DAU_TAM = b"ZERO-CHIA-TAM-1\n"  # Windows, chìa tạm: chỉ quyền tệp bảo vệ. Phiên 1.6e nhận ra tệp cần chuyển nhờ dấu này
+KHONG_DUNG_KHUON = "tệp chìa không đúng khuôn"
+
+
+def _boc_co_so_64(da_goi: bytes, dau: bytes) -> bytes:
+    try:
+        return base64.b64decode(da_goi[len(dau):], validate=True)
+    except (binascii.Error, ValueError):
+        raise ThieuChia(KHONG_DUNG_KHUON) from None
 
 
 def goi(tho: bytes) -> bytes:
     """Gói một khối byte (dấu của tệp chìa và chìa thô, dài tuỳ ý) thành nội dung tệp chìa."""
     if sys.platform == "win32":
-        raise ThieuChia(CHUA_CO_TREN_WINDOWS)
+        return DAU_TAM + base64.b64encode(tho)  # phiên 1.6e: tệp chìa mới sẽ gói bằng cơ chế của Windows ở đây
     return DAU_600 + base64.b64encode(tho)
 
 
 def boc(da_goi: bytes) -> bytes:
-    """Bóc nội dung tệp chìa ra đúng khối byte đã đưa cho `goi`."""
+    """Bóc nội dung tệp chìa ra đúng khối byte đã đưa cho `goi`. Rẽ nhánh theo dấu ở đầu tệp."""
+    if type(da_goi) is not bytes:
+        raise ThieuChia(KHONG_DUNG_KHUON)
     if sys.platform == "win32":
-        raise ThieuChia(CHUA_CO_TREN_WINDOWS)
+        if da_goi.startswith(DAU_TAM):
+            return _boc_co_so_64(da_goi, DAU_TAM)
+        # CHỖ RẼ NHÁNH CỦA PHIÊN 1.6e: tệp mang dấu của cách giữ bằng cơ chế của Windows thì bóc bằng cơ chế đó, ở
+        # đây. Hôm nay chưa có khuôn nào khác; tệp quyền 600 của Linux cũng không bóc trên Windows.
+        raise ThieuChia("tệp chìa không mang dấu chìa tạm; trên Windows hiện chỉ có cách giữ chìa tạm: không bóc")
     if not da_goi.startswith(DAU_600):
-        raise ThieuChia("tệp chìa không đúng khuôn")
+        raise ThieuChia(KHONG_DUNG_KHUON)
+    return _boc_co_so_64(da_goi, DAU_600)
+
+
+def _can_quyen_hep(duong: Path) -> None:
+    """Windows: chủ và mọi dòng quyền của `duong` (tệp chìa, hay thư mục chìa lúc sắp tạo tệp) phải là tài khoản chạy
+    lõi, SYSTEM hay nhóm quản trị. Chỉ đọc quyền, không đổi quyền. Không đọc được quyền cũng là từ chối."""
     try:
-        return base64.b64decode(da_goi[len(DAU_600):], validate=True)
-    except (binascii.Error, ValueError):
-        raise ThieuChia("tệp chìa không đúng khuôn") from None
+        chu, cac_quyen = quyen_tep.doc_chu_va_quyen(duong)
+        toi = quyen_tep.tai_khoan_chay_loi()
+    except OSError as e:
+        raise ThieuChia(f"không đọc được quyền của tệp chìa hay thư mục chìa ({type(e).__name__})") from None
+    if quyen_tep.chu_la(chu, toi) or quyen_tep.nguoi_la(cac_quyen, toi):
+        raise ThieuChia("tệp chìa và thư mục chìa phải có quyền tệp chỉ cho tài khoản chạy lõi, SYSTEM, nhóm quản "
+                        "trị, và do một trong ba làm chủ: không tạo, không bóc chìa")
+
+
+def dang_dung_chia_tam(noi) -> bool:
+    """Cho lối khởi động (lát 1.10) và trang Cài đặt sau này: kho khoá của nơi dữ liệu này có đang dùng CHÌA TẠM
+    không. Chỉ trả đúng hay sai, không trả gì khác, không ném lỗi: chỉ nhìn dấu ở đầu tệp chìa, không bóc chìa.
+    Không có tệp chìa, không đọc được, hay tệp không mang dấu tạm thì sai."""
+    try:
+        tep = noi.chia
+        with open(tep, "rb") as f:
+            return f.read(len(DAU_TAM)) == DAU_TAM
+    except (AttributeError, TypeError, ValueError, OSError):
+        return False
+
+
+def _doi_cach_giu_chia(duong: Path, che_do, goc_that, ma_kho) -> None:
+    """CHƯA LÀM, chỉ khai chữ ký cho phiên 1.6e: chuyển tệp chìa tạm ở `duong` sang cách giữ bằng cơ chế của Windows
+    mà không mất khoá nào. Việc phải làm ở đó: bóc khối của tệp tạm (qua `_doc_chia`, đủ phép xét dấu, mã riêng,
+    quyền tệp), gói lại đúng khối đó (cùng dấu, cùng chìa thô) bằng cách giữ mới, ghi sang tệp bên cạnh rồi thay tệp
+    cũ bằng một lần đổi tên, giữ bản tạm tới khi bóc lại bản mới ra đúng khối cũ; chìa thô không đổi nên mọi dòng
+    của kho khoá vẫn giải được. Chỉ lối khởi động hay bước cài đặt tại máy gọi. Hôm nay gọi thì từ chối."""
+    raise ThieuChia("đổi cách giữ chìa: chưa làm (phiên 1.6e); tệp chìa giữ nguyên")
 
 
 # ---------- dấu của tệp chìa (bản sửa thiết kế số 6, phiên nối 1.6f) ----------
@@ -118,12 +169,20 @@ def _tao_chia_tep(duong: Path, che_do, goc_that, ma_kho) -> None:
     """Sinh chìa mới và ghi tệp chìa, mang dấu của gốc và mã riêng của kho khoá nó phục vụ (`che_do`, đường thật của
     gốc, `ma_rieng`, đều lấy từ `Kho` mà `mo.py` đã mở). Tệp đã có thì lỗi `FileExistsError`: không bao giờ ghi đè."""
     noi_dung = goi(_ghep_dau(che_do, goc_that, ma_kho, secrets.token_bytes(DAI_CHIA)))
+    if sys.platform == "win32":
+        _can_quyen_hep(duong.parent)  # tệp chìa tạm thừa hưởng quyền của thư mục chìa: thư mục rộng thì không tạo
     the = os.open(duong, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
     try:
         os.write(the, noi_dung)
         os.fsync(the)
     finally:
         os.close(the)
+    if sys.platform == "win32":
+        try:
+            _can_quyen_hep(duong)
+        except ThieuChia:
+            duong.unlink(missing_ok=True)  # chỉ tệp lần gọi này vừa tạo, chưa dòng nào mã hoá bằng nó
+            raise
 
 
 def _doc_chia(duong: Path, che_do, goc_that, ma_kho) -> bytes:
@@ -137,6 +196,8 @@ def _doc_chia(duong: Path, che_do, goc_that, ma_kho) -> bytes:
             raise ThieuChia("tệp chìa phải là của tài khoản chạy lõi, quyền 600")
     except OSError as e:
         raise ThieuChia(f"không đọc được tệp chìa ({type(e).__name__})") from None
+    if sys.platform == "win32":
+        _can_quyen_hep(duong)  # chìa tạm chỉ có quyền tệp bảo vệ: xét lại ở mỗi lần bóc
     tho = _tach_dau(boc(da_goi), che_do, goc_that, ma_kho)
     cua = (goc_that, ma_kho)
     with _CHOT_BOC:

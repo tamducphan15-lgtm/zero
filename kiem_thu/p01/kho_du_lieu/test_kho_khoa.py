@@ -5,9 +5,9 @@ Thiếu thư viện hay thiếu chìa thì từ chối lưu (30.20).
 Phần thử bằng quyền thật: bài `test_quyen_that_*` cấp quyền đọc cho nhóm Everyone trên tệp, thư mục trong `tmp_path`.
 Phần thử bằng danh sách quyền giả: bài `test_danh_sach_gia_*` đưa danh sách vào hàm thuần `nguoi_la`.
 
-CHƯA PHỦ: cách giữ chìa theo tài khoản của Windows (phiếu 1.6 mục 3 điểm 6) chưa viết, xem bàn giao 1.6. Trên Windows
-các bài về mã hoá ở đây thay hai hàm `goi`, `boc` của `loi.kho.chia` bằng bản giả (`giu_chia_gia`), chỉ để thử phần
-mã hoá, phạm vi bộ não và phần từ chối; bài `test_windows_chua_co_cach_giu_chia_thi_tu_choi_luu` giữ sự thật hiện tại.
+Chìa (phiên 1.6t, đường chạy nhanh, câu 262): trên Windows kho khoá dùng CHÌA TẠM, một tệp ngẫu nhiên trong thư mục
+chìa, bảo vệ bằng quyền tệp hẹp và mang dấu tạm trong khuôn. Các bài ở đây chạy trên chìa thật của `loi.kho.chia`,
+không còn chìa giả của bài. Phần giữ chìa bằng cơ chế của Windows (phiên 1.6e) gác lại.
 """
 
 import base64
@@ -27,17 +27,6 @@ from .conftest import ma_kho_khoa
 NHAN = dict(lat="1.6", ma=["30.20"], cau=[219], nguyen_ly=["P6", "C8.3"])
 BI_MAT = "sk-bi-mat-bia-de-thu-0123456789"
 TOI, SYSTEM, QUAN_TRI = "S-1-5-21-1-2-3-1001", "S-1-5-18", "S-1-5-32-544"
-DAU_GIA = b"CHIA-GIA-CHI-DE-THU\n"
-
-
-@pytest.fixture(autouse=True)
-def giu_chia_gia(monkeypatch):
-    """Windows chưa có cách giữ chìa thật: thay bằng bản giả đảo bit, không phải cách giữ chìa."""
-    if sys.platform == "win32":
-        from loi.kho import chia
-        monkeypatch.setattr(chia, "goi", lambda tho: DAU_GIA + bytes(b ^ 0x5A for b in tho))
-        monkeypatch.setattr(chia, "boc", lambda da_goi: bytes(b ^ 0x5A for b in da_goi[len(DAU_GIA):]))
-    return monkeypatch
 
 
 def _kho_co_chia(noi, anh):
@@ -131,27 +120,162 @@ def test_quyen_that_so_cua_bo_nao_bi_mo_rong_thi_chinh_so_do_khong_mo(noi, anh, 
 # ---------- chìa ----------
 
 
-# Bản sửa 5: bài này đang giữ sự thật hiện tại của phần giữ chìa (câu 235, làm ngay trước lát 1.10 theo câu 240).
-@bai("T1.36", lat="1.6", ma=["30.20"], cau=[219, 235, 240], nguyen_ly=["P6", "C8.3"])
-def test_windows_chua_co_cach_giu_chia_thi_tu_choi_luu(noi, anh, tao_ma, giu_chia_gia):
-    """Sự thật hiện tại, không phải đích: phần giữ chìa theo tài khoản Windows chưa viết thì kho khoá từ chối lưu,
-    không cất chìa hay khoá ở dạng đọc được. Linux thì tệp chìa quyền 600."""
+# Phiên 1.6t (đường chạy nhanh, câu 262): bài cũ `test_windows_chua_co_cach_giu_chia_thi_tu_choi_luu` giữ sự thật
+# "Windows chưa có cách giữ chìa thì từ chối lưu" (câu 235, 240). Nay Windows có chìa tạm, các bài dưới đây giữ sự
+# thật mới. Phần giữ chìa bằng cơ chế của Windows (phiên 1.6e) vẫn gác.
+NHAN_TAM = dict(lat="1.6", ma=["30.20"], cau=[219, 235, 240], nguyen_ly=["P6", "C8.3"])
+MA_LOI_TAM = "khoa_" + "0" * 23 + "900"
+TOKEN_TAM = "token-ca-nhan-bia-de-thu-chia-tam-9876"
+KHOA_CHUNG_TAM = "sk-khoa-chung-bia-de-thu-chia-tam-4321"
+
+
+def _kho_chia_tam(noi, anh, tao_nguoi, tao_ma):
+    """Kho khoá dựng bằng đường tạo lần đầu của lõi (kho, tệp chìa, dòng khoá của lõi), rồi cất một khoá chung, một
+    khoá của bộ não và một token cá nhân của người 5. Không chìa giả nào."""
+    from loi.kho import kho_khoa, khoa_loi
+    khoa_loi.cai_dat_khoa_loi_lan_dau(noi, ma=MA_LOI_TAM, luc=1_800_000_000_000)
+    kk = kho_khoa.mo_kho_khoa(noi, anh)
+    _cat(kk, tao_ma, so=1, bo_nao=None, gia_tri=KHOA_CHUNG_TAM)
+    _cat(kk, tao_ma, so=2, bo_nao=1)
+    kk.dong()
+    cua_x = kho_khoa.mo_kho_khoa(noi, tao_nguoi("thanh_vien", nguoi=5))
+    cua_x.cat(ma=tao_ma("khoa", 3), luc=1_800_000_000_000, ket_noi="gmail", gia_tri=TOKEN_TAM,
+              bo_nao=tao_ma("bo_nao", 1), chu_tai_khoan=tao_ma("nguoi", 5))
+    cua_x._nd.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    cua_x.dong()
+
+
+@bai("T1.36", **NHAN_TAM)
+def test_chia_tam_kho_khoa_cat_va_mo_duoc_khoa_that_khong_chia_gia(noi, anh, tao_nguoi, tao_ma):
+    """Windows: chìa tạm. Linux: tệp chìa quyền 600. Cả hai cất và mở được khoá chung, khoá của bộ não, token cá
+    nhân và dòng khoá của lõi; tệp chìa và tệp kho khoá không chứa giá trị khoá nào ở dạng đọc được."""
+    from loi.kho import chia, kho_khoa, khoa_loi
+    _kho_chia_tam(noi, anh, tao_nguoi, tao_ma)
+    kk = kho_khoa.mo_kho_khoa(noi, anh)
+    assert kk.mo(tao_ma("khoa", 1)) == KHOA_CHUNG_TAM and kk.mo(tao_ma("khoa", 2)) == BI_MAT
+    assert kk.soat() == ()
+    kk.dong()
+    cua_x = kho_khoa.mo_kho_khoa(noi, tao_nguoi("thanh_vien", nguoi=5))
+    assert cua_x.mo(tao_ma("khoa", 3)) == TOKEN_TAM
+    cua_x.dong()
+    assert khoa_loi.soat_kho_khoa_luc_khoi_dong(noi) == ()
+    khoa_con = khoa_loi.khoa_con_cua_loi(noi, "ky_moc_vet")
+    assert type(khoa_con) is bytes and len(khoa_con) == 32
+    tep_chia = noi.chia.read_bytes()
+    if sys.platform == "win32":
+        assert tep_chia.startswith(chia.DAU_TAM) and b"TAM" in chia.DAU_TAM, "tệp chìa mang dấu tạm rõ ràng"
+        assert chia.dang_dung_chia_tam(noi) is True
+    else:
+        assert noi.chia.stat().st_mode & 0o777 == 0o600 and chia.dang_dung_chia_tam(noi) is False
+    assert len(chia._doc_chia(noi.chia, "that", str(noi.goc), ma_kho_khoa(noi))) == 32
+    cac_tep = [noi.chia] + [t for t in noi.goc.rglob("*") if t.is_file()]
+    assert noi.khoa in cac_tep
+    for tep in cac_tep:
+        nd = tep.read_bytes()
+        for gia_tri in (KHOA_CHUNG_TAM, BI_MAT, TOKEN_TAM):
+            assert gia_tri.encode() not in nd and base64.b64encode(gia_tri.encode()) not in nd, tep.name
+        assert khoa_con not in nd and base64.b64encode(khoa_con) not in nd, tep.name
+    dong = sqlite3.connect(noi.khoa)
+    try:
+        assert sorted(d[0] for d in dong.execute("SELECT ket_noi FROM khoa")) == ["gmail", "loi", "zalo_oa", "zalo_oa"]
+        assert dong.execute("SELECT count(*) FROM khoa").fetchone()[0] == 4
+    finally:
+        dong.close()
+
+
+@bai("T1.36", **NHAN_TAM)
+def test_chia_tam_mat_tep_chia_hay_thay_tep_chia_khac_thi_khong_giai_duoc_khoa_nao(noi, anh, tao_nguoi, tao_ma):
+    from loi.kho import chia, kho_khoa, khoa_loi
+    from loi.kho.loi import KhongGiaiDuoc, LoiKho, ThieuChia
+    _kho_chia_tam(noi, anh, tao_nguoi, tao_ma)
+    ma_kho, moi_ma = ma_kho_khoa(noi), {MA_LOI_TAM, tao_ma("khoa", 1), tao_ma("khoa", 2), tao_ma("khoa", 3)}
+    noi.chia.rename(noi.chia.with_name("chia_da_mat"))
+    kk = kho_khoa.mo_kho_khoa(noi, anh)
+    for so in (1, 2):
+        with pytest.raises(ThieuChia) as e:
+            kk.mo(tao_ma("khoa", so))
+        assert KHOA_CHUNG_TAM not in str(e.value) and BI_MAT not in str(e.value)
+    with pytest.raises(ThieuChia):  # mất chìa thì cũng từ chối lưu
+        _cat(kk, tao_ma, so=4)
+    kk.dong()
+    with pytest.raises(LoiKho):
+        khoa_loi.khoa_con_cua_loi(noi, "ky_moc_vet")
+    assert set(khoa_loi.soat_kho_khoa_luc_khoi_dong(noi)) == moi_ma
+    assert chia.dang_dung_chia_tam(noi) is False, "không có tệp chìa thì không phải đang dùng chìa tạm"
+    # một tệp chìa khác, đúng khuôn, đúng dấu, đúng mã riêng, nhưng chìa ngẫu nhiên khác: không giải được dòng nào
+    chia._tao_chia_tep(noi.chia, "that", str(noi.goc), ma_kho)
+    kk = kho_khoa.mo_kho_khoa(noi, anh)
+    with pytest.raises(KhongGiaiDuoc):
+        kk.mo(tao_ma("khoa", 1))
+    kk.dong()
+    assert set(khoa_loi.soat_kho_khoa_luc_khoi_dong(noi)) == moi_ma
+
+
+@bai("T1.36", **NHAN_TAM)
+def test_chia_tam_quyen_tep_chia_rong_thi_tu_choi_boc_va_kho_khoa_khong_mo(noi, anh, tao_nguoi, tao_ma, mo_rong):
+    """Tệp chìa tạm chỉ được bảo vệ bằng quyền tệp: cấp thêm cho Everyone (trong `tmp_path`) thì chính bước bóc chìa
+    từ chối, không chỉ bước soát quyền lúc mở kho."""
+    from loi.kho import chia, kho_khoa, khoa_loi
+    from loi.kho.loi import LoiKho, QuyenTepLa, ThieuChia
+    _kho_chia_tam(noi, anh, tao_nguoi, tao_ma)
+    ma_kho = ma_kho_khoa(noi)
+    assert len(chia._doc_chia(noi.chia, "that", str(noi.goc), ma_kho)) == 32
+    mo_rong(noi.chia)
+    with pytest.raises(ThieuChia) as e:
+        chia._doc_chia(noi.chia, "that", str(noi.goc), ma_kho)
+    assert "quyền" in str(e.value)
+    with pytest.raises(QuyenTepLa):
+        kho_khoa.mo_kho_khoa(noi, anh)
+    with pytest.raises(LoiKho):
+        khoa_loi.khoa_con_cua_loi(noi, "ky_moc_vet")
+
+
+@bai("T1.36", **NHAN_TAM)
+def test_chia_tam_thu_muc_chia_quyen_rong_thi_khong_tao_tep_chia(noi, anh, mo_rong):
+    """Tệp chìa tạm thừa hưởng quyền của thư mục chìa: thư mục chìa đang cho người khác thì không tạo tệp chìa."""
     from loi.kho import chia, kho_khoa
     from loi.kho.loi import ThieuChia
-    giu_chia_gia.undo()
-    kho_khoa.mo_kho_khoa(noi, anh, tao=True).dong()
     if sys.platform != "win32":
-        kho_khoa.tao_chia(noi, anh)
-        assert noi.chia.stat().st_mode & 0o777 == 0o600 and len(chia._doc_chia(noi.chia, "that", str(noi.goc), ma_kho_khoa(noi))) == 32
-        return
+        pytest.skip("Linux: tệp chìa tự mang quyền 600, không thừa hưởng quyền thư mục")
+    kho_khoa.mo_kho_khoa(noi, anh, tao=True).dong()
+    ma_kho = ma_kho_khoa(noi)
+    mo_rong(noi.thu_muc_chia)
+    with pytest.raises(ThieuChia) as e:
+        chia._tao_chia_tep(noi.chia, "that", str(noi.goc), ma_kho)
+    assert "quyền" in str(e.value) and list(noi.thu_muc_chia.iterdir()) == []
+
+
+@bai("T1.36", **NHAN_TAM)
+def test_dang_dung_chia_tam_chi_tra_dung_sai_va_cho_re_nhanh_cho_cach_giu_sau(noi, anh, tmp_path):
+    """Hàm cho lối khởi động: chỉ trả đúng hay sai. Tệp chìa không mang dấu tạm (khuôn của cách giữ sau này, hay
+    khuôn lạ) thì sai, và trên Windows không bóc. Hàm đổi cách giữ chìa mới chỉ khai chữ ký: gọi thì từ chối, không
+    đổi tệp chìa."""
+    from loi.kho import chia, kho_khoa
+    from loi.kho.loi import ThieuChia
+    from loi.kho.noi import NoiDuLieu
+    assert chia.dang_dung_chia_tam(noi) is False  # chưa có tệp chìa
+    assert chia.dang_dung_chia_tam(NoiDuLieu(noi.goc)) is False  # không có thư mục chìa
+    for la in (None, "chuoi", tmp_path, 7):
+        assert chia.dang_dung_chia_tam(la) is False
+    kho_khoa.mo_kho_khoa(noi, anh, tao=True).dong()
+    kho_khoa.tao_chia(noi, anh)
+    ma_kho = ma_kho_khoa(noi)
+    assert chia.dang_dung_chia_tam(noi) is (sys.platform == "win32")
+    truoc = noi.chia.read_bytes()
     with pytest.raises(ThieuChia):
-        kho_khoa.tao_chia(noi, anh)
-    assert not noi.chia.exists()
-    kk = kho_khoa.mo_kho_khoa(noi, anh)
-    with pytest.raises(ThieuChia):
-        _cat(kk, tao_ma)
-    assert kk._nd.execute("SELECT count(*) FROM khoa").fetchone()[0] == 0
-    kk.dong()
+        chia._doi_cach_giu_chia(noi.chia, "that", str(noi.goc), ma_kho)
+    assert noi.chia.read_bytes() == truoc and [p.name for p in noi.thu_muc_chia.iterdir()] == ["chia_kho_khoa"]
+    if sys.platform == "win32":
+        assert chia.boc(chia.goi(b"x" * 80)) == b"x" * 80
+        than = truoc[len(chia.DAU_TAM):]
+        for khuon_khac in (b"ZERO-CHIA-KHUON-SAU-NAY-1\n" + than, chia.DAU_600 + than, truoc[1:], b""):
+            with pytest.raises(ThieuChia):
+                chia.boc(khuon_khac)
+        noi.chia.rename(noi.chia.with_name("chia_cu"))
+        noi.chia.write_bytes(b"ZERO-CHIA-KHUON-SAU-NAY-1\n" + truoc[len(chia.DAU_TAM):])
+        assert chia.dang_dung_chia_tam(noi) is False
+        with pytest.raises(ThieuChia):
+            chia._doc_chia(noi.chia, "that", str(noi.goc), ma_kho)
 
 
 @bai("T1.36", **NHAN)

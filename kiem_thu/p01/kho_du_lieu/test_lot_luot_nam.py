@@ -5,7 +5,7 @@ Mỗi bài tái hiện đúng cách người kiểm đã chạy, bằng TÊN CÔ
 - Bài quét chạy thật: gọi mọi tên công khai của mọi mô-đun `loi\\kho\\` với vật dựng bằng đường thật, không lời gọi
   nào trả ra `Kho` loại khoa hay một kết nối tới `khoa.sqlite`.
 
-Trên Windows chưa có cách giữ chìa thật: bài dùng chìa giả của bài kho khoá (`giu_chia_gia`). Mọi dữ liệu ở `tmp_path`.
+Trên Windows bài chạy trên chìa tạm thật của `loi.kho.chia` (phiên 1.6t), không chìa giả. Mọi dữ liệu ở `tmp_path`.
 """
 
 import importlib
@@ -19,7 +19,6 @@ from types import SimpleNamespace
 import pytest
 
 from dung.phu import bai
-from kiem_thu.p01.kho_du_lieu.test_kho_khoa import giu_chia_gia  # noqa: F401  chìa giả của bài, như tệp bài kho khoá
 from loi.hop_dong.chung import TuChoi
 
 from .conftest import ma
@@ -775,7 +774,7 @@ def test_V1_thanh_vien_khong_doc_duoc_ma_rieng_va_dong_loi_qua_ATTACH_khong_con_
     for md, ten in ((chia, "doc_chia"), (chia, "tao_chia_tep"), (mo, "noi_tho"), (kho_khoa, "doc_chia"),
                     (khoa_loi, "doc_chia")):
         assert not hasattr(md, ten), f"{md.__name__}.{ten}"
-    assert sorted(t for t, v in vars(chia).items() if not t.startswith("_") and inspect.isfunction(v)) == ["boc", "goi"]
+    assert sorted(t for t, v in vars(chia).items() if not t.startswith("_") and inspect.isfunction(v)) == ["boc", "dang_dung_chia_tam", "goi"]  # 1.6t
 
 
 @bai("T1.16", **NHAN_DAU)
@@ -853,7 +852,7 @@ def test_mot_tep_chia_chi_phuc_vu_mot_goc_trong_mot_tien_trinh_ai_boc_truoc_thi_
     with pytest.raises(ThieuChia):
         khoa_loi.khoa_con_cua_loi(noi, "bam_dinh_danh")
     assert "kiem_thu" in Path(inspect.getfile(quen_tep_chia)).parts and not [
-        t for t, v in vars(chia).items() if not t.startswith("_") and inspect.isfunction(v) and t not in ("goi", "boc")]
+        t for t, v in vars(chia).items() if not t.startswith("_") and inspect.isfunction(v) and t not in ("goi", "boc", "dang_dung_chia_tam")]  # 1.6t
 
 
 @bai("T1.36", **NHAN)

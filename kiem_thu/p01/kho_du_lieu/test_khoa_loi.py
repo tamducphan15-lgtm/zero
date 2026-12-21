@@ -7,7 +7,7 @@ Hai lối ở đây KHÔNG ĐÒI NGƯỜI, nên mỗi lối có bài riêng gi�
 - Lối riêng lấy khoá con và hàm soát: bài quét trên mọi thư mục sản phẩm giữ rằng ngoài `loi\\kho\\` chỉ lối khởi
   động và bước cài đặt dưới `loi\\may_chu\\` (lát 1.10) được gọi.
 
-Trên Windows chưa có cách giữ chìa thật: bài dùng chìa giả của bài kho khoá (`giu_chia_gia`). Mọi dữ liệu ở `tmp_path`.
+Trên Windows bài chạy trên chìa tạm thật của `loi.kho.chia` (phiên 1.6t), không chìa giả. Mọi dữ liệu ở `tmp_path`.
 """
 
 import ast
@@ -21,7 +21,6 @@ from pathlib import Path
 import pytest
 
 from dung.phu import bai
-from kiem_thu.p01.kho_du_lieu.test_kho_khoa import giu_chia_gia  # noqa: F401  chìa giả của bài, như tệp bài kho khoá
 from loi.hop_dong.chung import TuChoi
 from loi.hop_dong.m6_cong_cu import Khoa
 

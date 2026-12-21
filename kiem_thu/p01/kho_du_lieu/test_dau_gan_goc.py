@@ -11,7 +11,6 @@ import sqlite3
 import pytest
 
 from dung.phu import bai
-from kiem_thu.p01.kho_du_lieu.test_kho_khoa import giu_chia_gia  # noqa: F401  chìa giả của bài, như tệp bài kho khoá
 from kiem_thu.p01.nguoi.conftest import T0, dau, dung_so
 from loi.hop_dong.chung import TuChoi
 from loi.hop_dong.m1_nguoi import kiem_dau
