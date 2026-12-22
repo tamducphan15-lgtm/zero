@@ -96,7 +96,7 @@ def _luot_xong(l: "luot.Luot") -> "kiem.LuotXong":
 
 
 async def _cham(l: "luot.Luot", ban: "kiem.LuotXong", nghi: list[dict]) -> dict:
-    buoc = "\n".join(f"- {b['nhan']} [{ {'xong': 'xong', 'tu_choi': 'người dùng từ chối'}.get(b['trang_thai'], 'HỎNG') }] "
+    buoc = "\n".join(f"- {b['nhan']} [{ {'xong': 'xong', 'tu_choi': 'người dùng không cho, CHƯA làm'}.get(b['trang_thai'], 'HỎNG') }] "
                      f"gửi: {_gon(json.dumps(b['tham_so'], ensure_ascii=False), 1500)}\n  kết quả: {_gon(str(b['ket_qua']), 4000)}" for b in [*ban.truoc, *ban.buoc])
     tep = "\n".join(f"- {t.relative_to(ban.thu_muc).as_posix()} ({t.stat().st_size} byte)" for t in _tep_moi(l))
     async with asyncio.timeout(CHO_CHAM):

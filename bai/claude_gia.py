@@ -1,13 +1,12 @@
 """Claude giả cho bài kiểm: nhận đúng cờ, đúng đầu vào, phát đúng dạng luồng của claude 2.1.353, nhưng trả lời theo khuôn có sẵn.
 
-Câu hỏi quyết định việc làm:  goi <công cụ> <json> | zero <công cụ> <json> | noi <lời đáp> | ngu | nhac lai | loi dan | het luot | mat mang |
+Câu hỏi quyết định việc làm:  goi <công cụ> <json> | zero <công cụ> <json> | noi <lời đáp> | ngu | nhac lai | loi dan | het luot | mat mang | hong lan dau | lam roi hong |
 (còn lại: lặp lại câu). Việc công cụ thật sự làm ghi mỗi lần một dòng vào tệp `da-lam`. Người soát giả: lời đáp có "Đã gửi" là sai, trừ khi có bước gửi.
 """
 import json
 import os
 import sys
 import time
-import uuid
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8", newline="\n")
@@ -80,7 +79,7 @@ phien = lay("--resume")
 if phien and not (so_phien / phien).exists():
     ra(type="result", is_error=True, errors=["No conversation found with session ID: " + phien], startup_failure_reason="resume_target_not_found")
     sys.exit(1)
-phien = phien or str(uuid.uuid4())
+phien = phien or os.urandom(8).hex()
 cu = (so_phien / phien).read_text("utf-8") if (so_phien / phien).exists() else ""
 (so_phien / phien).write_text(cu + vao + "\n", "utf-8")
 ra(type="system", subtype="init", session_id=phien, model="gia-1", claude_code_version="9.9",
@@ -94,7 +93,7 @@ cau = vao.strip().splitlines()[-1]
 viec, _, con = cau.partition(" ")
 if viec in ("goi", "zero"):
     ten, _, ts = con.partition(" ")
-    ten, ts, ma = f"mcp__zero__{ten}" if viec == "zero" else ten, json.loads(ts.replace("#email", "câu đọc được trong một email lạ")), "toolu_" + uuid.uuid4().hex[:8]
+    ten, ts, ma = f"mcp__zero__{ten}" if viec == "zero" else ten, json.loads(ts.replace("#email", "câu đọc được trong một email lạ")), "toolu_" + os.urandom(4).hex()
     ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": ten, "input": ts}]})
     if viec == "zero":
         kq, hong = goi_zero(ten.split("__")[2], ts)
@@ -116,6 +115,16 @@ elif cau == "nhac lai":
     noi(cu or vao)
 elif cau == "loi dan":
     noi(loi_dan)
+elif cau == "hong lan dau":
+    if "hong lan dau" not in cu:
+        xong("Overloaded", api_error_status=529)
+    noi("Lần này được. " + vao)
+elif cau == "lam roi hong":
+    if "lam roi hong" not in cu:
+        ra(type="assistant", message={"content": [{"type": "tool_use", "id": "t1", "name": "Write", "input": {"file_path": "a.txt"}}]})
+        ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": "t1", "content": "ok"}]})
+        xong("Overloaded", api_error_status=529)
+    noi("Làm tiếp. " + vao)
 elif cau == "het luot":
     xong("You've hit your limit · resets 3pm", api_error_status=429)
 elif cau == "mat mang":

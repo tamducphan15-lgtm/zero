@@ -59,7 +59,9 @@ body:not(.o-chat) .cot-ht { display: none; }
 .buoc > summary > svg:first-child { flex: none; color: var(--green); }
 .buoc > summary > svg:last-child { flex: none; opacity: 0.6; transition: transform var(--nhanh); }
 .buoc[open] > summary > svg:last-child { transform: rotate(90deg); }
-.buoc.loi > summary > svg:first-child, .buoc-loi { color: var(--danger-ink); }
+.buoc.loi > summary > svg:first-child, .buoc.loi .buoc-ghi { color: var(--danger-ink); }
+.buoc.tu_choi > summary > svg:first-child { color: var(--text2); }
+.buoc-ghi { flex: none; color: var(--text3); }
 .the-xong > summary > svg:first-child { color: var(--text2); }
 .buoc .xoay { margin: 0; }
 .buoc-nhan { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

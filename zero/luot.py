@@ -29,6 +29,7 @@ class Luot:
         self.moi = asyncio.Event()
         self.chu, self.buoc, self.the, self.vet, self.bi_mat = "", {}, {}, {}, []
         self.du: dict[str, str] = {}  # kết quả đủ chữ của từng bước, để kiểm; sổ chỉ giữ bản cắt
+        self.tu_choi: set[str] = set()  # bước mà người không bấm Đồng ý
         self.kiem: dict | None = None
         self.doan_moi = False
         self.bat_dau = self.luu_luc = time.monotonic()
@@ -85,6 +86,21 @@ async def sua_va_tra_loi_lai(bo_nao: str, nguoi: dict, ma_tin: str, dung_la: str
     return {"bai_hoc": bai, "tin_zero": hoi_thoai.tin_ra(bo_nao, dap)[0]}
 
 
+async def thu_lai(bo_nao: str, nguoi: dict, ma_tin: str) -> dict:
+    """Trả lời lại câu bị lỗi hay bị dừng. Không ghi thêm tin của người. Lượt hỏng mà chưa làm gì thì bỏ hẳn, đã làm gì thì giữ lại làm vết."""
+    tin = hoi_thoai.lay_tin(bo_nao, nguoi["ma"], ma_tin)
+    if tin["trang_thai"] not in ("loi", "dung") or kho.mot(bo_nao, "SELECT 1 FROM tin WHERE tra_loi_cho=? AND trang_thai='dang'", tin["tra_loi_cho"]):
+        raise Loi("Câu này không có gì để thử lại, hoặc đang được trả lời lại.", ma=409)
+    hoi, buoc = hoi_thoai.lay_tin(bo_nao, nguoi["ma"], tin["tra_loi_cho"]), json.loads(tin["cac_buoc"])
+    if not buoc and not tin["chu"].strip():
+        kho.ghi(bo_nao, "DELETE FROM tin WHERE ma=?", ma_tin)
+    dap = hoi_thoai.them_tin(bo_nao, tin["hoi_thoai"], "zero", tra_loi_cho=hoi["ma"])
+    da = "\n".join(f"- {b['nhan']}: {'ĐÃ XONG' if b['trang_thai'] == 'xong' else 'chưa xong'}" for b in buoc)
+    nhac = f"[Lần trả lời trước cho câu này bị đứt giữa chừng. Các bước đã chạy:\n{da}\nViệc đã xong thì không làm lại, chỉ làm tiếp phần còn thiếu.]\n" if buoc else ""
+    await _bat_dau(Luot(bo_nao, nguoi, tin["hoi_thoai"], dap["ma"], hoi=hoi), nhac + kem_tep(hoi["chu"], json.loads(hoi["tep"])))
+    return {"tin_zero": hoi_thoai.tin_ra(bo_nao, dap)[0]}
+
+
 async def chay_thu(bo_nao: str, nguoi: dict, cau: str) -> tuple[str, list[dict], dict]:
     """Một lượt sạch, không vào sổ, làm trên bản chép của thư mục làm việc. Trả về câu trả lời, các bước, và vết (model, bản Claude Code)."""
     l = Luot(bo_nao, nguoi, thu=True)
@@ -130,7 +146,7 @@ async def _chay(l: Luot, vao: str) -> None:
         if trang_thai == "loi":
             l.vet["loai_loi"] = "zero"
     except Loi as e:
-        loi, l.vet["loai_loi"] = f"{e.loi} {e.cach_sua or ''}".strip(), e.loai
+        loi, l.vet["loai_loi"] = f"{e.loi.rstrip(' .')}. {e.cach_sua or ''}".strip(), e.loai
     except Exception as e:
         nhat_ky.log.exception("Lượt %s hỏng", l.ma)
         l.vet["loai_loi"] = "zero"
@@ -174,7 +190,7 @@ async def nghe_claude(l: Luot, yc: dong_co.YeuCau, viet_lai: bool = False) -> st
             _doi_buoc(l, d[0], ten=d[1], nhan=quyen.nhan_buoc(l.bo_nao, d[1], d[2]), tham_so=_cat(d[2]), ket_qua="", trang_thai="dang")
         elif kieu == "kq" and d[0] in l.buoc:
             l.du[d[0]] = khoa.che(d[1], l.bi_mat)
-            _doi_buoc(l, d[0], ket_qua=_cat(d[1]), trang_thai="loi" if d[2] else "xong")
+            _doi_buoc(l, d[0], ket_qua=_cat(d[1]), trang_thai="tu_choi" if d[0] in l.tu_choi else "loi" if d[2] else "xong")
         elif kieu == "vet":
             l.vet |= d[0]
         elif kieu == "phien" and not l.thu:
@@ -272,11 +288,11 @@ async def dung_het(ly_do: str) -> None:
         await asyncio.wait(viec, timeout=10)
 
 
-async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict) -> tuple[bool, str]:
+async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | None = None) -> tuple[bool, str]:
     """Hiện thẻ, đợi người bấm tối đa mười phút. Trả về (được làm, lời nói lại cho model)."""
     if l.thu:
         return False, quyen.CHAY_THU
-    the = {"ma": kho.ma_moi(), "tin": l.ma, "nhan": nhan, "cong_cu": cong_cu, "tham_so": khoa.che(_cat(tham_so), l.bi_mat), "trang_thai": "cho"}
+    the = {"ma": kho.ma_moi(), "tin": l.ma, "nhan": nhan, "cong_cu": cong_cu, "tham_so": khoa.che(_cat(tham_so), l.bi_mat), "trang_thai": "cho", "buoc": buoc}
     kho.them(l.bo_nao, "the", **{**the, "tham_so": json.dumps(the["tham_so"], ensure_ascii=False)}, hoi_thoai=l.hoi_thoai, luc=kho.bay_gio())
     doi = _the_cho[the["ma"]] = asyncio.get_running_loop().create_future()
     l.the[the["ma"]] = the
@@ -286,6 +302,8 @@ async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict) -> tuple[boo
     except TimeoutError:
         kq = "het_han"
     _dong_the(l, the["ma"], kq)
+    if kq != "dong_y" and buoc:
+        l.tu_choi.add(buoc)
     return kq == "dong_y", {"dong_y": "", "khong": f"{l.nguoi['ten']} đã bấm Không. Việc này CHƯA làm. Đừng tìm đường khác, nói rõ là chưa làm.",
                             "het_han": "Mười phút không ai bấm. Việc này CHƯA làm. Nói rõ là chưa làm và cần bấm Đồng ý."}[kq]
 

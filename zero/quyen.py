@@ -46,21 +46,21 @@ def xoa_ngoai(lenh: str, cwd: Path) -> bool:
     return bool(_NGOAI.search(con))
 
 
-async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict) -> tuple[bool, str]:
+async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None = None) -> tuple[bool, str]:
     if cong_cu.startswith("mcp__"):
         ten_ung_dung, ten, hoi_truoc, mo_ta = ket_noi.tra_cong_cu(l.bo_nao, cong_cu)
         if l.thu and (hoi_truoc or LAM_THAT.search(tach_tu(ten))):
             return False, CHAY_THU
         if not hoi_truoc:
             return True, ""
-        return await luot.hien_the(l, f"{ten_ung_dung}: {tach_tu(ten)}" + (f" ({re.split(r'[.\n]', mo_ta)[0][:120]})" if mo_ta else ""), cong_cu, tham_so)
+        return await luot.hien_the(l, f"{ten_ung_dung}: {tach_tu(ten)}" + (f" ({re.split(r'[.\n]', mo_ta)[0][:120]})" if mo_ta else ""), cong_cu, tham_so, buoc)
     if l.nguoi["la_chu"]:
         lenh = tham_so.get("command", "") if cong_cu == "Bash" else ""
         if l.thu and LENH_LAM_THAT.search(lenh):
             return False, CHAY_THU
         if not xoa_ngoai(lenh, l.cwd):
             return True, ""
-        return await luot.hien_the(l, "Zero muốn xoá thứ nằm ngoài thư mục làm việc", cong_cu, tham_so)
+        return await luot.hien_the(l, "Zero muốn xoá thứ nằm ngoài thư mục làm việc", cong_cu, tham_so, buoc)
     duong = tham_so.get("file_path") or tham_so.get("path") or tham_so.get("notebook_path")
     if cong_cu in ("Read", "Write", "Edit", "Glob", "Grep") and duong and (l.cwd / duong).resolve().is_relative_to(l.cwd):
         return True, ""

@@ -44,7 +44,7 @@ for c in CONG_CU:
 
 async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
     if ten == "hoi_quyen":
-        cho, ly_do = await quyen.hoi_quyen(l, a.get("tool_name", ""), a.get("input") or {})
+        cho, ly_do = await quyen.hoi_quyen(l, a.get("tool_name", ""), a.get("input") or {}, a.get("tool_use_id"))
         ra = {"behavior": "allow", "updatedInput": a.get("input") or {}} if cho else {"behavior": "deny", "message": ly_do}
         return json.dumps(ra, ensure_ascii=False)
     if ten == "xin_phep":

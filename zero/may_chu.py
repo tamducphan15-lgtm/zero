@@ -243,6 +243,11 @@ async def dung_tin(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     return {}
 
 
+@app.post("/api/tin/{ma}/thu-lai")
+async def thu_lai_tin(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    return await luot.thu_lai(b, n, ma)
+
+
 @app.post("/api/tin/{ma}/sua")
 async def sua_tin(ma: str, dung_la: str = can(), khi_nao: str | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
     return await luot.sua_va_tra_loi_lai(b, n, ma, dung_la, khi_nao or "")

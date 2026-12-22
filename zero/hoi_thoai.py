@@ -52,12 +52,12 @@ def _mot_tin(t: dict) -> dict:
     """Tin đang chạy để trống chữ và bước: luồng sự kiện phát lại từ đầu sẽ dựng đủ."""
     dang = t["trang_thai"] == "dang"
     return {"ma": t["ma"], "vai": t["vai"], "chu": "" if dang else t["chu"], "buoc": [] if dang else json.loads(t["cac_buoc"]),
-            "trang_thai": t["trang_thai"], "loi": t["loi"], "ms": t["ms"], "luc": t["luc"], "tep": json.loads(t["tep"]),
+            "trang_thai": t["trang_thai"], "loi": t["loi"], "ms": t["ms"], "luc": t["luc"], "tep": json.loads(t["tep"]), "tra_loi_cho": t["tra_loi_cho"],
             "kiem": json.loads(t["kiem"]) if t["kiem"] and not dang else None}
 
 
 def the_ra(t: dict) -> dict:
-    return {**{k: t[k] for k in ("ma", "tin", "nhan", "cong_cu", "trang_thai")}, "tham_so": json.loads(t["tham_so"])}
+    return {**{k: t[k] for k in ("ma", "tin", "nhan", "cong_cu", "trang_thai", "buoc")}, "tham_so": json.loads(t["tham_so"])}
 
 
 def lay_tin(bo_nao: str, nguoi: str, ma: str) -> dict:

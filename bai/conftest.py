@@ -70,21 +70,17 @@ def dia_chi(tmp_path_factory):
     moi.undo()
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def vao(dia_chi):
     return lambda ten, mat_khau="mat khau": Khach(dia_chi, ten, mat_khau)
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def tam(vao) -> Khach:
     return vao("Tâm")
 
 
 @pytest.fixture(scope="session")
-def _nhi(dia_chi):
-    Khach(dia_chi, "Tâm").goi("POST", "/api/nguoi", ten="Nhi", mat_khau="mat khau", ten_bo_nao="Cửa hàng")
-
-
-@pytest.fixture
-def nhi(dia_chi, _nhi) -> Khach:
-    return Khach(dia_chi, "Nhi")
+def nhi(tam, vao) -> Khach:
+    tam.goi("POST", "/api/nguoi", ten="Nhi", mat_khau="mat khau", ten_bo_nao="Cửa hàng")
+    return vao("Nhi")

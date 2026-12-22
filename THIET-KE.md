@@ -73,6 +73,7 @@ Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gử
 | GET `/api/tin/{ma}/dong?tu=N` | | NDJSON, phát lại từ sự kiện N rồi chạy tiếp tới khi xong |
 | POST `/api/tin/{ma}/dung` | | `{}` |
 | POST `/api/tin/{ma}/sua` | `{dung_la, khi_nao?}` | `{bai_hoc: BaiHoc, tin_zero: Tin}` (Zero trả lời lại) |
+| POST `/api/tin/{ma}/thu-lai` | | `{tin_zero: Tin}`: trả lời lại câu bị lỗi hay bị dừng, không ghi thêm tin của người |
 | POST `/api/the/{ma}` | `{dong_y: bool}` | `{}` |
 | POST `/api/tep` | multipart `tep` | `{duong_dan, ten, co}` |
 | GET `/api/tep?duong_dan=` | | tệp trong `tep/` của bộ não |
@@ -82,15 +83,22 @@ Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gử
 | PATCH `/api/ket-noi/{ma}/cong-cu/{ten}` | `{hoi_truoc}` | `{}` |
 | GET `/api/bai-hoc`; PATCH, DELETE `/api/bai-hoc/{ma}` | `{khi_nao?, dung_la?, bat?}` | `[BaiHoc]` / `BaiHoc` |
 | POST `/api/bai-hoc/{ma}/thu` | | `{dat, tra_loi, vi_sao}` (chạy model thật, có thể mất một phút) |
+| POST `/api/bai-hoc/{ma}/lay-lai` | | `{}` (xoá bài học là ẩn, đường này lấy lại) |
+| POST `/api/bai-hoc/thu-het` | | `ThuHet`: chạy thử mọi bài đang bật, ở nền |
+| GET `/api/hoc` | | `{tuan:[{tu, tra_loi, sua}], nhac:{cu, moi}\|null, de_xuat:[DeXuat], thu_het: ThuHet\|null}` |
+| POST `/api/de-xuat/{ma}` | `{nhan: bool}` | `{}` |
 | GET, POST `/api/nguoi`; DELETE `/api/nguoi/{ma}` | `{ten, mat_khau, ten_bo_nao}` | chỉ Chủ; mỗi người một bộ não riêng |
 | POST `/api/mat-khau` | `{cu, moi}` | `{}` |
 
-- `Tin`: `{ma, vai:"nguoi"|"zero", chu, buoc:[Buoc], trang_thai:"dang"|"xong"|"loi"|"dung", loi, ms, luc, tep:[]}`
-- `Buoc`: `{ma, ten, nhan, tham_so, ket_qua, trang_thai:"dang"|"xong"|"loi"}`; `nhan` là câu người đọc được ("Đọc bang-gia.xlsx").
-- `The`: `{ma, tin, nhan, cong_cu, tham_so, trang_thai:"cho"|"dong_y"|"khong"|"het_han"}`
+- `Tin`: `{ma, vai:"nguoi"|"zero", chu, buoc:[Buoc], trang_thai:"dang"|"xong"|"loi"|"dung", loi, ms, luc, tep:[], tra_loi_cho, kiem, bai_hoc:[BaiHoc + lan]}`;
+  `lan` là 0 khi vừa nhớ, từ 1 trở lên là bài cũ bị nhắc lại lần thứ mấy
+- `Buoc`: `{ma, ten, nhan, tham_so, ket_qua, trang_thai:"dang"|"xong"|"loi"|"tu_choi"}`; `tu_choi` là người không bấm Đồng ý; `nhan` là câu người đọc được ("Đọc bang-gia.xlsx").
+- `The`: `{ma, tin, buoc, nhan, cong_cu, tham_so, trang_thai:"cho"|"dong_y"|"khong"|"het_han"}`
 - `KetNoi`: `{ma, ten, kieu, dia_chi, bat, trang_thai:"tot"|"loi"|"can_khoa", loi, cach_sua, can_khoa:[tên], cong_cu:[{ten, mo_ta, hoi_truoc}]}`
-- `BaiHoc`: `{ma, khi_nao, dung_la, sai_gi, cau_hoi, bat, luc, lan_thu:{dat, luc, vi_sao}|null}`
+- `BaiHoc`: `{ma, khi_nao, dung_la, sai_gi, cau_hoi, bat, luc, tai_pham, lan_thu:{dat, luc, vi_sao}|null}`
+- `ThuHet`: `{dang, tong, xong, dat, loi}`; `DeXuat`: `{ma, kieu:"bai_hoc"|"code", trang_thai:"cho"|"nhan", bai_hoc, bai_cu, vi_sao, khi_nao, dung_la, yeu_cau, luc}`
 - Sự kiện NDJSON, mỗi dòng có `n` tăng dần: `{kieu:"chu", them}`, `{kieu:"buoc", buoc}`, `{kieu:"the", the}`, `{kieu:"nho", bai_hoc}`,
+  `{kieu:"kiem", trang_thai:"dang"|"viet_lai"}` (đang soát, đang viết lại; chữ của bản viết lại chỉ đến ở dòng `xong`),
   `{kieu:"ten", ten}` (tên hội thoại), `{kieu:"xong", tin}` là dòng cuối, kể cả khi lỗi hay dừng.
 
 Làm rõ, không đổi bảng trên:
@@ -125,23 +133,28 @@ chỉ thêm một cơ chế khi có lỗi thật đòi nó (Q6), và cơ chế k
 | B5.c3, B5.c4 việc lặp thành script, dọn lời dặn thừa | Việc làm lần ba thì đề nghị lưu thành cách làm sẵn; bài học lâu không dùng thì đề nghị bỏ | đợt 3 |
 | N1.c3 việc lớn làm theo từng mục, tiến độ nằm trong sổ | Việc dài nhiều phiên | đợt 3 |
 
-## Đợt 2: kiểm trước khi giao, và học có đo
-**Dữ liệu.** `tin.kiem` (JSON): `{ket_qua: "dat"|"da_sua"|"con_nghi"|"bo_qua", dieu: [{loai, chi_tiet}], ms, model}`.
-`tai_pham`: bai_hoc, tin, luc. `de_xuat`: bai_hoc, noi_dung, trang_thai (cho|nhan|bo).
+## Đợt 2: kiểm trước khi giao, và học có đo (đã làm 22/12/2026)
+**Dữ liệu.** `tin.kiem` (JSON): `{ket_qua: "dat"|"da_sua"|"con_nghi"|"bo_qua", dieu: [{loai, chi_tiet}], ms, model, truoc?}`; `model` trống là chỉ code
+kiểm, `truoc` là bản đầu trước khi viết lại. `tin.bi_sua`: người đã phải sửa câu này. `tai_pham`: bai_hoc, tin (câu trả lời lại), loi (lời nhắc), luc.
+`de_xuat`: bai_hoc, kieu, noi_dung, trang_thai (cho|nhan|bo).
 
-**`zero/kiem.py`**: một bảng các phép kiểm, mỗi phép là một hàm thuần nhận (câu hỏi, câu trả lời, các bước, thư mục tệp) và trả điều nghi hoặc trống.
-Bắt nhầm thì người dùng phải chờ thêm, nên mỗi phép viết hẹp.
-1. `noi_xong`: nói đã gửi, đã lưu, đã xoá, đã đặt... mà trong lượt không có bước ghi nào chạy xong.
+**`zero/kiem.py`**: năm phép, hàm thuần, trả điều nghi hoặc trống. Bắt nhầm thì người dùng phải chờ thêm một lượt soát, nên phép nào cũng viết hẹp.
+1. `noi_xong`: nói đã gửi, đã lưu, đã xoá, đã nhớ... mà không có bước đúng loại nào làm xong. Bước báo xong mà kết quả là câu lỗi thì tính là hỏng.
 2. `hua_suong`: hứa sẽ làm rồi báo lại, trong khi lượt đã hết và không có gì chạy nền.
 3. `tep_khong_co`: đưa liên kết hay tên tệp là kết quả của mình mà tệp không có.
-4. `so_la`: con số không thấy trong câu hỏi, kết quả công cụ, tệp đã đọc, và không ra được từ phép tính đơn giản trên các số đó.
-5. `giau_loi`: có bước hỏng mà câu trả lời không nhắc, và không có bước sau làm lại được.
+4. `so_la` (cùng `zero/so_lieu.py`): số không có trong dữ liệu và không tính ra được; phép tính viết rõ mà sai; dòng Tổng trong bảng không khớp.
+   Bảng từ ba cột số trở lên, hay số tra trên mạng, thì "không tính ra được" không nói lên điều gì: chỉ nghi số chép lệch một chữ số.
+5. `giau_loi`: có bước hỏng hay bị từ chối mà câu trả lời không nhắc, và không có bước sau làm lại được.
 
-**Luồng.** Lượt xong, code kiểm ngay. Sạch và không có hành động ghi thì xong luôn, không gọi thêm model. Có điều nghi, hoặc lượt đã ghi hay gửi
-thứ gì, thì một model khác đọc câu hỏi, các bước thật và câu trả lời, rồi trả `{dat, vi_sao}`. Không đạt thì Zero viết lại đúng một lần, ở một lượt
-KHÔNG có công cụ ghi, để không làm trùng hành động. Vẫn không đạt thì câu trả lời kèm một dòng nói rõ chỗ chưa chắc.
-Nếu việc thật sự chưa làm, câu trả lời phải nói là chưa làm.
+Bộ lượt mẫu có nhãn: `bai/ca_kiem.py`. `uv run python bai/test_kiem.py` in bảng bắt trúng, bỏ sót, bắt nhầm. Gặp câu bắt nhầm hay bỏ sót thật thì thêm
+nó vào đó trước, rồi mới sửa phép.
 
-**Học có đo.** Bấm Sửa mà điều sửa trùng một bài đang bật thì tính là tái phạm bài đó. Lần thứ ba thì Zero soạn đề xuất: phép kiểm bằng code
-hoặc cách làm khác, người bấm nhận hay bỏ. Bộ ca của các bài học chạy được một lần bằng một nút, và Zero nhắc chạy khi model hay bản Claude Code đổi.
-Trang Bài học có số lần phải sửa trên 100 câu trả lời theo tuần.
+**Luồng (`zero/soat.py`).** Lượt xong, code kiểm ngay. Sạch và không ghi gì thì giao luôn, không gọi thêm model. Có điều nghi, hoặc lượt đã ghi hay gửi
+thứ gì, thì model khác đọc câu hỏi, bài học, các bước thật và câu trả lời, rồi trả `{dat, vi_sao}`. Không đạt thì Zero viết lại đúng một lần, ở một lượt
+chỉ có Read, Glob, Grep và không nối ứng dụng nào, nên không làm trùng việc được. Soát lại lần nữa; vẫn không đạt thì câu trả lời kèm một dòng nói rõ
+chỗ chưa chắc. Soát hỏng, quá lâu, bấm Dừng hay Zero tắt ngang thì câu trả lời đầu vẫn được giao (`bo_qua`).
+
+**Học có đo (`zero/tien_bo.py`).** Lời sửa trùng một bài đang bật (so chữ trước, giống một phần hoặc cùng câu hỏi mới hỏi model) thì ghi là bài đó bị nhắc
+lại, không đẻ thêm bài; lời nhắc mới nhất vào thẳng lời dẫn. Đủ ba lần kể từ đề xuất trước thì Zero soạn đề xuất: viết lại bài học (bấm nhận là thay),
+hoặc yêu cầu viết code (lưu lại, Zero không tự sửa code của mình). Trang Bài học có nút chạy thử tất cả, lời nhắc khi model hay bản Claude Code khác lần
+chạy trước, và số câu phải sửa trên 100 câu theo tuần, tính theo tuần của câu trả lời; tuần dưới 20 câu không tính tỷ lệ.

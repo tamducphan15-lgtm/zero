@@ -48,9 +48,10 @@ export function taoKhungChat(ds, diToi) {
       await goi("POST", "/the/" + t.ma, { dong_y });
       v?.the({ ...t, trang_thai: dong_y ? "dong_y" : "khong" });
     },
-    thuLai(tin) {
-      const ds = [...trong.children], hoi = ds.slice(0, ds.findIndex((x) => x._ma === tin.ma)).reverse().find((x) => x._hoi)?._hoi;
-      if (hoi) gui(hoi.chu, hoi.tep || []).catch(() => {});
+    async thuLai(tin) {
+      const luc = ma;
+      try { await goi("POST", `/tin/${tin.ma}/thu-lai`); } catch (e) { return baoLoi(e); }
+      if (ma === luc) mo(luc);
     },
     async boCho(tin) {
       try { await goi("POST", `/tin/${tin.ma}/dung`); } catch (e) { return baoLoi(e); }
@@ -63,8 +64,8 @@ export function taoKhungChat(ds, diToi) {
       bam = true; theoDoi(themZero(r.tin_zero, []));
     },
   };
-  function themNguoi(tin) { const e = veTinNguoi(tin); e._hoi = tin; trong.append(e); return e; }
-  function themZero(tin, the) { const v = taoTinZero(tin, the.filter((t) => t.tin === tin.ma), viec); v.el._ma = tin.ma; trong.append(v.el); return v; }
+  function themNguoi(tin) { const e = veTinNguoi(tin); trong.append(e); return e; }
+  function themZero(tin, the) { const v = taoTinZero(tin, the.filter((t) => t.tin === tin.ma), viec); trong.append(v.el); return v; }
 
   function thoat() { dangXem?.abort(); dangXem = luot = null; dsCho = []; soan.chay(false); bao_.replaceChildren(); document.title = "Zero"; }
 
@@ -82,7 +83,8 @@ export function taoKhungChat(ds, diToi) {
       trong.replaceChildren();
       ds.datTen(m, ht.ten);
       const chay = [];
-      for (const t of ht.tin) { if (t.vai === "nguoi") themNguoi(t); else { const v = themZero(t, ht.the); if (t.trang_thai === "dang") chay.push(v); } }
+      const cuoi = new Map(ht.tin.map((t) => [t.tra_loi_cho, t.ma])); // câu đã được trả lời lại thì tin lỗi cũ thôi mời thử lại
+      for (const t of ht.tin) { t.da_lai = cuoi.get(t.tra_loi_cho) !== t.ma; if (t.vai === "nguoi") themNguoi(t); else { const v = themZero(t, ht.the); if (t.trang_thai === "dang") chay.push(v); } }
       if (!ht.tin.length) trong.append(h("p", { class: "nho giua" }, "Cuộc này chưa có tin nào."));
       veCuoi();
       chay.forEach((v) => { v.batKip(); theoDoi(v); });

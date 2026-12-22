@@ -91,6 +91,20 @@ def test_claude_hong_thi_noi_dung_ly_do_va_cach_sua(tam):
     assert vet[0]["model"] == "gia-1" and vet[0]["ban_claude"] == "9.9" and vet[0]["token_vao"] == 105
 
 
+def test_thu_lai_cau_bi_loi_khong_lap_cau_hoi_va_khong_lam_lai_viec_da_xong(tam):
+    ht, tin = tam.gui("hong lan dau")
+    assert tam.nghe(tin)[-1]["tin"]["trang_thai"] == "loi"
+    moi = tam.goi("POST", f"/api/tin/{tin}/thu-lai")["tin_zero"]["ma"]
+    assert "Lần này được" in tam.nghe(moi)[-1]["tin"]["chu"]
+    assert [(t["vai"], t["trang_thai"]) for t in tam.goi("GET", f"/api/hoi-thoai/{ht}")["tin"]] == [("nguoi", "xong"), ("zero", "xong")]
+    assert "không có gì để thử lại" in tam.goi("POST", f"/api/tin/{moi}/thu-lai", ma=409)["loi"]
+    ht, tin = tam.gui("lam roi hong")
+    tam.nghe(tin)
+    moi = tam.nghe(tam.goi("POST", f"/api/tin/{tin}/thu-lai")["tin_zero"]["ma"])[-1]["tin"]
+    assert "Ghi a.txt: ĐÃ XONG" in moi["chu"]
+    assert [t["vai"] for t in tam.goi("GET", f"/api/hoi-thoai/{ht}")["tin"]] == ["nguoi", "zero", "zero"]  # lượt đã ghi tệp thì còn vết
+
+
 def test_claude_mat_phien_cu_thi_van_nho_hoi_thoai(tam):
     ht, tin = tam.gui("mã kho là 4827")
     tam.nghe(tin)
@@ -126,7 +140,8 @@ def test_xoa_ngoai_thu_muc_hien_the_bam_khong_thi_khong_chay(tam):
     _, tin = tam.gui(XOA_NGOAI)
     sk = tam.nghe(tin, bam=False)
     assert [s["the"]["trang_thai"] for s in sk if s["kieu"] == "the"] == ["cho", "khong"]
-    assert "CHƯA làm" in sk[-1]["tin"]["chu"] and sk[-1]["tin"]["buoc"][0]["trang_thai"] == "loi"
+    assert "CHƯA làm" in sk[-1]["tin"]["chu"] and sk[-1]["tin"]["buoc"][0]["trang_thai"] == "tu_choi"
+    assert sk[-1]["tin"]["buoc"][0]["ma"] == next(s["the"]["buoc"] for s in sk if s["kieu"] == "the")  # trang gộp thẻ vào đúng bước của nó
     ma = next(s["the"]["ma"] for s in sk if s["kieu"] == "the")
     assert "hết hạn" in tam.goi("POST", f"/api/the/{ma}", ma=409, dong_y=True)["loi"]
 

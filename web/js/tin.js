@@ -17,12 +17,13 @@ function veThamSo(o) {
 
 const cham = () => h("span", { class: "cham", "aria-hidden": "true" }, h("i"), h("i"), h("i"));
 
-function veBuoc(b, cu) {
+function veBuoc(b, cu, the) {
   const el = cu || h("details", {}, h("summary"), h("div", { class: "buoc-than" }));
-  const loi = b.trang_thai === "loi";
+  const loi = b.trang_thai === "loi", khong = b.trang_thai === "tu_choi";
+  const ghi = loi ? "lỗi" : khong ? (the?.trang_thai === "het_han" ? "hết hạn, chưa chạy" : "đã từ chối") : the?.trang_thai === "dong_y" ? "đã đồng ý" : "";
   el.className = "buoc " + b.trang_thai;
-  el.children[0].replaceChildren(b.trang_thai === "dang" ? h("span", { class: "xoay" }) : bieu(loi ? "canh_bao" : "xong", 14),
-    h("span", { class: "buoc-nhan" }, b.nhan), ...(loi ? [h("span", { class: "buoc-loi" }, "lỗi")] : []), bieu("mui_ten", 14));
+  el.children[0].replaceChildren(b.trang_thai === "dang" ? h("span", { class: "xoay" }) : bieu(loi ? "canh_bao" : khong ? "dong" : "xong", 14),
+    h("span", { class: "buoc-nhan" }, b.nhan), ...(ghi ? [h("span", { class: "buoc-ghi" }, ghi)] : []), bieu("mui_ten", 14));
   const than = el.children[1];
   than.replaceChildren(h("h4", {}, "Đã gửi"), veThamSo(b.tham_so));
   if (b.trang_thai !== "dang") than.append(h("h4", {}, loi ? "Lỗi" : "Kết quả"), typeof b.ket_qua === "object" ? veThamSo(b.ket_qua) : h("pre", { tabindex: "0" }, b.ket_qua || "Không có gì trả về."));
@@ -80,13 +81,14 @@ const itDong = matchMedia("(prefers-reduced-motion: reduce)");
 export function taoTinZero(tin, the, viec) {
   const oBuoc = h("div", { class: "cac-buoc" }), oThe = h("div", { class: "cac-the" }), oNghi = h("div"), oChu = h("div", { class: "van-ban" }), oDuoi = h("div", { class: "tin-duoi" });
   const el = h("article", { class: "tin zero", "aria-label": "Tin của Zero" }, oBuoc, oThe, oNghi, oChu, oDuoi);
-  const buocEl = new Map(), theCo = new Map(the.map((t) => [t.ma, t]));
+  const buocEl = new Map(), buocCo = new Map(), theCo = new Map(the.map((t) => [t.ma, t]));
   let dich = tin.chu || "", hien = dich.length, khung = 0, dongHo = 0, matNoi = false, doiLuot = false, tu = tin.luc, kip = 0, dangKiem = "", nho = tin.bai_hoc || [];
   const dang = () => tin.trang_thai === "dang";
 
   function themBuoc(b) {
     const cu = buocEl.get(b.ma);
-    const e = veBuoc(b, cu);
+    buocCo.set(b.ma, b);
+    const e = veBuoc(b, cu, [...theCo.values()].find((t) => t.buoc === b.ma));
     if (!cu) { buocEl.set(b.ma, e); oBuoc.append(e); }
     if (buocEl.size === 5 && !cu) {
       oBuoc.classList.add("thu");
@@ -100,7 +102,8 @@ export function taoTinZero(tin, the, viec) {
     demBuoc();
   }
   const demBuoc = () => { const o = oBuoc.querySelector(".xem-buoc span"); if (o) o.textContent = oBuoc.classList.contains("thu") ? `Xem cả ${buocEl.size} bước` : `Thu gọn ${buocEl.size} bước`; };
-  const veCacThe = () => oThe.replaceChildren(...[...theCo.values()].map((t) => veThe(t, viec.traLoiThe)));
+  // Thẻ đã bấm xong thì nằm luôn trong dòng của bước đó, không hiện hai dòng cho một việc.
+  const veCacThe = () => oThe.replaceChildren(...[...theCo.values()].filter((t) => t.trang_thai === "cho" || !buocCo.has(t.buoc)).map((t) => veThe(t, viec.traLoiThe)));
 
   // Chữ tới theo từng cục; mỗi khung hình nhả một phần chỗ còn thiếu nên nhìn chạy đều mà không tụt lại sau.
   function buoc() {
@@ -128,7 +131,7 @@ export function taoTinZero(tin, the, viec) {
       dem(); dongHo = setInterval(() => (el.isConnected ? dem() : clearInterval(dongHo)), 1000);
       con.push(h("div", { class: "dang-chay" }, cham(), matNoi ? "Mất kết nối, đang nối lại" : cho ? "Đang đợi anh chị bấm" : DANG_KIEM[dangKiem] || "Zero đang làm", lau), ...nho.map(dongNho));
     } else {
-      if (tin.trang_thai === "loi") con.push(khoiLoi({ loi: tin.loi || "Lượt này bị lỗi, Zero chưa làm xong.", cach_sua: tin.cach_sua }, () => viec.thuLai(tin)));
+      if (tin.trang_thai === "loi") con.push(khoiLoi({ loi: tin.loi || "Lượt này bị lỗi, Zero chưa làm xong.", cach_sua: tin.cach_sua }, tin.da_lai ? null : () => viec.thuLai(tin)));
       if (tin.trang_thai === "dung") con.push(h("p", { class: "nho" }, "Đã dừng theo yêu cầu."));
       con.push(...nho.map(dongNho));
       const chep = nut("Sao chép", () => chepChu(tin.chu, chep), { bt: "chep", kieu: "nut-chu" });
@@ -191,7 +194,7 @@ export function taoTinZero(tin, the, viec) {
     xepHang(c) { if (doiLuot && !c) tu = Date.now(); doiLuot = c; veDuoi(); },
     chu(them) { dich += them; if (dich.length > hien) hen(); },
     buoc(b) { themBuoc(b); viec.doi(); },
-    the(t) { theCo.set(t.ma, t); veCacThe(); veDuoi(); viec.doi(); },
+    the(t) { theCo.set(t.ma, t); if (buocCo.has(t.buoc)) themBuoc(buocCo.get(t.buoc)); veCacThe(); veDuoi(); viec.doi(); },
     nho(bh) { nho = [...nho.filter((x) => x.ma !== bh.ma), bh]; veDuoi(); viec.doi(); },
     kiem(tt) { dangKiem = tt; veDuoi(); viec.doi(); },
     mat(m) { if (m !== matNoi) { matNoi = m; veDuoi(); } },
