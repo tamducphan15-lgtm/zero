@@ -1,0 +1,106 @@
+"""Dán ứng dụng vào là dùng được: hiểu đoạn dán, cất khoá, hỏi trước đúng chỗ."""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from zero import ket_noi, kho, quyen
+from zero.loi import Loi
+
+MAY = [sys.executable, str(Path(__file__).with_name("may_mcp.py"))]
+
+DAN = [
+    ("https://mcp.linear.app/mcp", "linear", "http", "https://mcp.linear.app/mcp", {}),
+    ("https://x.vn/sse?api_key=abc123", "x", "sse", "https://x.vn/sse?api_key=${api_key}", {"api_key": "abc123"}),
+    ("https://mcp.zapier.com/api/mcp/s/ZjU4YTk1MzctNGQ3NC00/mcp", "zapier", "http",
+     "https://mcp.zapier.com/api/mcp/s/${khoa_trong_dia_chi}/mcp", {"khoa_trong_dia_chi": "ZjU4YTk1MzctNGQ3NC00"}),
+    ("npx -y @modelcontextprotocol/server-filesystem D:\\Anh", "filesystem", "stdio",
+     "npx -y @modelcontextprotocol/server-filesystem D:\\Anh", {}),
+    ('KEY=abc npx -y "@hang/mcp-kho" --api-key s3cret --port 80', "kho", "stdio", "npx -y @hang/mcp-kho --api-key ${api_key} --port 80",
+     {"KEY": "abc", "api_key": "s3cret"}),
+    ("uvx mcp-server-postgres postgresql://u:p@localhost/db", "postgres", "stdio", "uvx mcp-server-postgres ${chuoi_ket_noi}",
+     {"chuoi_ket_noi": "postgresql://u:p@localhost/db"}),
+    ('{"mcpServers": {"github": {"command": "npx", "args": ["-y", "gh-mcp"], "env": {"GH_TOKEN": "<your-token>"}}}}', "github", "stdio",
+     "npx -y gh-mcp", {"GH_TOKEN": "<your-token>"}),
+    ('```json\n"notion": {"url": "https://mcp.notion.com/mcp", "headers": {"Authorization": "Bearer x"},},\n```', "notion", "http",
+     "https://mcp.notion.com/mcp", {"Authorization": "Bearer x"}),
+    ('{"servers": {"a": {"type": "sse", "serverUrl": "https://a.vn/stream"}}}', "a", "sse", "https://a.vn/stream", {}),
+    ('claude mcp add --transport http stripe https://mcp.stripe.com --header "Authorization: Bearer k"', "stripe", "http",
+     "https://mcp.stripe.com", {"Authorization": "Bearer k"}),
+    ("claude mcp add airtable -e AIRTABLE_API_KEY=k1 -- npx -y airtable-mcp-server", "airtable", "stdio", "npx -y airtable-mcp-server",
+     {"AIRTABLE_API_KEY": "k1"}),
+]
+
+
+@pytest.mark.parametrize("dan,ten,truyen,dia_chi,bi_mat", DAN, ids=[d[1] + "-" + d[2] for d in DAN])
+def test_hieu_doan_dan_vao(dan, ten, truyen, dia_chi, bi_mat):
+    m, = ket_noi.hieu(dan)
+    assert (m["ten"], m["truyen"], m["bi_mat"]) == (ten, truyen, bi_mat)
+    assert (m.get("url") or " ".join([m["command"], *m["args"]])) == dia_chi
+
+
+@pytest.mark.parametrize("dan", ["", "nối gmail cho tôi", '{"mcpServers": {', '{"a": 1}', "claude mcp add x"])
+def test_dan_sai_thi_noi_ro_cach_dan(dan):
+    with pytest.raises(Loi) as e:
+        ket_noi.hieu(dan)
+    assert e.value.cach_sua
+
+
+@pytest.mark.parametrize("ten,mo_ta,chi_doc,pha_huy,hoi", [
+    ("deleteOrder", "", None, None, True), ("xoa_don", "", None, None, True), ("chuyen-tien", "", None, None, True),
+    ("run", "Hoàn tiền cho khách", None, None, True), ("anything", "", None, True, True), ("create_payment", "Charge a card", None, None, True),
+    ("display_payload", "Show the payload", None, None, False), ("get_refund_status", "Returns the refund", None, None, True),
+    ("list_orders", "List orders, including ones with a refund", None, None, False), ("remove_noise", "", True, None, False),
+    ("send_email", "Send an email", None, None, False)])
+def test_cong_cu_nao_hoi_truoc(ten, mo_ta, chi_doc, pha_huy, hoi):
+    assert quyen.nen_hoi_truoc(ten, mo_ta, chi_doc, pha_huy) is hoi
+
+
+@pytest.mark.parametrize("lenh,hoi", [
+    ("rm -rf D:/Anh", True), ("cd /d/Anh && rm *.jpg", True), ("rm -rf ~/Documents/x", True), ('powershell -c "Remove-Item C:\\Users\\a -Recurse"', True),
+    ("rm ../../so.db", True), ("python -c \"import shutil; shutil.rmtree('D:/x')\"", True), ("rm -rf $HOME/x", True),
+    ("rm nhap.txt", False), ("rm -rf D:/Zero/tep/cu && ls", False), ("rm -f /d/Zero/tep/a.txt", False), ("ls D:/Anh", False),
+    ("rm -rf $TEMP/nhap", False), ("rm a.txt 2>/dev/null", False), ("echo form D:/x", False), ("rm -rf D:/Zero/tepkhac", True)])
+def test_xoa_ngoai_thu_muc_lam_viec(lenh, hoi):
+    assert quyen.xoa_ngoai(lenh, Path("D:/Zero/tep")) is hoi
+
+
+def test_noi_bang_cau_lenh_dien_khoa_roi_dung(tam):
+    k = tam.goi("POST", "/api/ket-noi", dan_vao=json.dumps({"mcpServers": {"Quầy hàng": {"command": MAY[0], "args": [MAY[1], "--can-khoa"]}}}))
+    assert (k["trang_thai"], k["can_khoa"]) == ("can_khoa", ["POS_API_KEY"])
+    k = tam.goi("PATCH", f"/api/ket-noi/{k['ma']}", bi_mat={"POS_API_KEY": "sai-khoa-roi"})
+    assert k["trang_thai"] == "loi" and "Invalid key •••" in k["loi"]
+    k = tam.goi("PATCH", f"/api/ket-noi/{k['ma']}", bi_mat={"POS_API_KEY": "sk-that-778899"})
+    assert k["trang_thai"] == "tot" and {c["ten"]: c["hoi_truoc"] for c in k["cong_cu"]} == {"doanh_thu": False, "xoa_don": True}
+
+    cuoi = tam.hoi('goi mcp__quay-hang__doanh_thu {"ngay": "2026-12-21"}')
+    assert "đã chạy mcp__quay-hang__doanh_thu" in cuoi["chu"] and "•••" in cuoi["chu"] and cuoi["buoc"][0]["nhan"] == "Quầy hàng: doanh thu"
+    assert "CHƯA làm" in tam.hoi("goi mcp__quay-hang__xoa_don {}", bam=False)["chu"]
+
+    tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/cong-cu/xoa_don", hoi_truoc=False)
+    tam.goi("POST", f"/api/ket-noi/{k['ma']}/thu")
+    assert "đã chạy" in tam.hoi("goi mcp__quay-hang__xoa_don {}")["chu"]
+    for tep in kho.goc.rglob("*"):
+        assert not tep.is_file() or tep.parent.name == "phien-gia" or b"sk-that-778899" not in tep.read_bytes(), tep
+
+    tam.goi("PATCH", f"/api/ket-noi/{k['ma']}", bat=False)
+    assert "Quầy hàng" not in tam.hoi("loi dan")["chu"]
+    tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")
+    assert tam.goi("GET", "/api/ket-noi") == []
+
+
+def test_dan_nhieu_may_chu_mot_lan_va_dan_lai_khong_de_ban_trung(tam):
+    dan = json.dumps({"mcpServers": {"a": {"command": MAY[0], "args": [MAY[1]]}, "b": {"command": "khong-co-lenh-nay", "args": ["x"]}}})
+    ds = tam.goi("POST", "/api/ket-noi", dan_vao=dan)
+    assert [d["trang_thai"] for d in ds] == ["tot", "loi"] and "chưa có lệnh khong-co-lenh-nay" in ds[1]["loi"]
+    tam.goi("POST", "/api/ket-noi", dan_vao=dan)
+    assert len(tam.goi("GET", "/api/ket-noi")) == 2
+    for d in ds:
+        tam.goi("DELETE", f"/api/ket-noi/{d['ma']}")
+
+
+def test_dia_chi_khong_phai_mcp_thi_noi_dung_ly_do(tam, dia_chi):
+    k = tam.goi("POST", "/api/ket-noi", dan_vao=dia_chi + "/khong-co")
+    assert k["trang_thai"] == "loi" and "404" in k["loi"] and "/mcp" in k["cach_sua"]
+    tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")

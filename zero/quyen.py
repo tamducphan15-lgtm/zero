@@ -37,19 +37,19 @@ def xoa_ngoai(lenh: str, cwd: Path) -> bool:
     for trong in (str(cwd), tempfile.gettempdir(), os.environ.get("TEMP", "")):
         duong = trong.replace("\\", "/")
         for dang in (duong, f"/{duong[0]}{duong[2:]}") if duong[1:2] == ":" else ():
-            con = re.sub(re.escape(dang) + r"(?=[/\s\"']|$)", "", con, flags=re.I)
-    con = re.sub(r"\$\{?(TEMP|TMP|env:TEMP)\}?|%TEMP%|/tmp(?=[/\s\"']|$)|/dev/null|[\w.+-]+://\S+", "", con, flags=re.I)
+            con = re.sub(re.escape(dang) + r"(?=[/\s\"']|$)", "TRONG", con, flags=re.I)
+    con = re.sub(r"\$\{?(TEMP|TMP|env:TEMP)\}?|%TEMP%|/tmp(?=[/\s\"']|$)|/dev/null|[\w.+-]+://\S+", "TRONG", con, flags=re.I)
     return bool(_NGOAI.search(con))
 
 
 async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict) -> tuple[bool, str]:
     if cong_cu.startswith("mcp__"):
-        ten_ung_dung, ten, hoi_truoc = ket_noi.tra_cong_cu(l.bo_nao, cong_cu)
+        ten_ung_dung, ten, hoi_truoc, mo_ta = ket_noi.tra_cong_cu(l.bo_nao, cong_cu)
         if l.thu and (hoi_truoc or LAM_THAT.search(tach_tu(ten))):
             return False, "Đang chạy thử để chấm bài học nên không làm thật. Cứ trả lời như thể việc này sẽ được làm."
         if not hoi_truoc:
             return True, ""
-        return await luot.hien_the(l, f"Zero muốn chạy \"{ten.replace('_', ' ')}\" của {ten_ung_dung}", cong_cu, tham_so)
+        return await luot.hien_the(l, f"{ten_ung_dung}: {tach_tu(ten)}" + (f" ({re.split(r'[.\n]', mo_ta)[0][:120]})" if mo_ta else ""), cong_cu, tham_so)
     if l.nguoi["la_chu"]:
         lenh = tham_so.get("command", "") if cong_cu == "Bash" else ""
         if not xoa_ngoai(lenh, l.cwd):
@@ -84,6 +84,6 @@ def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
             return gi[:1].upper() + gi[1:160]
         return f"{viec} {gi[:120]}".strip() if truong.endswith("_path") else f"{viec}: {gi[:120]}" if gi else viec
     if cong_cu.startswith("mcp__"):
-        ten_ung_dung, ten, _ = ket_noi.tra_cong_cu(bo_nao, cong_cu)
-        return f"{ten_ung_dung}: {ten.replace('_', ' ').replace('-', ' ')}"
+        ten_ung_dung, ten, *_ = ket_noi.tra_cong_cu(bo_nao, cong_cu)
+        return f"{ten_ung_dung}: {tach_tu(ten)}"
     return cong_cu

@@ -1,0 +1,90 @@
+"""Zero thật chạy ở một cổng trống, thư mục dữ liệu tạm, Claude giả. Bài kiểm gọi như trang web gọi."""
+import json
+import socket
+import sys
+import threading
+import time
+from pathlib import Path
+
+import httpx
+import pytest
+import uvicorn
+
+from zero import kho, luot
+
+GIA = Path(__file__).with_name("claude_gia.py")
+
+
+class Khach:
+    def __init__(self, goc: str, ten: str = "", mat_khau: str = "mat khau"):
+        self.http = httpx.Client(base_url=goc, timeout=30, verify=False)
+        if ten:
+            self.goi("POST", "/api/dang-nhap", ten=ten, mat_khau=mat_khau)
+
+    def goi(self, cach: str, duong: str, ma: int = 200, **than):
+        tra = self.http.request(cach, duong, json=than if cach != "GET" else None)
+        assert tra.status_code == ma, tra.text
+        return tra.json()
+
+    def gui(self, chu: str, ht: str = "", tep=()) -> tuple[str, str]:
+        ht = ht or self.goi("POST", "/api/hoi-thoai")["ma"]
+        return ht, self.goi("POST", f"/api/hoi-thoai/{ht}/tin", chu=chu, tep=list(tep))["tin_zero"]["ma"]
+
+    def nghe(self, tin: str, tu: int = 1, bam: bool | None = None) -> list[dict]:
+        sk = []
+        with self.http.stream("GET", f"/api/tin/{tin}/dong?tu={tu}") as r:
+            for dong in r.iter_lines():
+                sk.append(json.loads(dong))
+                if sk[-1]["kieu"] == "the" and sk[-1]["the"]["trang_thai"] == "cho" and bam is not None:
+                    self.goi("POST", f"/api/the/{sk[-1]['the']['ma']}", dong_y=bam)
+        return sk
+
+    def hoi(self, chu: str, ht: str = "", bam: bool | None = None) -> dict:
+        """Hỏi và đợi: trả về tin cuối của Zero."""
+        return self.nghe(self.gui(chu, ht)[1], bam=bam)[-1]["tin"]
+
+
+@pytest.fixture(scope="session")
+def dia_chi(tmp_path_factory):
+    goc = tmp_path_factory.mktemp("goc")
+    moi = pytest.MonkeyPatch()
+    (goc / "phien-gia").mkdir()
+    moi.setenv("ZERO_CLAUDE", json.dumps([sys.executable, "-S", str(GIA)]))
+    moi.setenv("GIA_SO", str(goc / "phien-gia"))
+    moi.setattr("zero.nguoi.CHO_KHI_SAI", 0)
+    kho.dat_goc(goc)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        luot.cong = s.getsockname()[1]
+    from zero.may_chu import app
+    may = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=luot.cong, log_level="warning", timeout_graceful_shutdown=1))
+    luong = threading.Thread(target=may.run)
+    luong.start()
+    while not may.started:
+        time.sleep(0.02)
+    dc = f"http://127.0.0.1:{luot.cong}"
+    Khach(dc).goi("POST", "/api/lan-dau", ten="Tâm", mat_khau="mat khau", ten_bo_nao="Nhà")
+    yield dc
+    may.should_exit = True
+    luong.join(15)
+    moi.undo()
+
+
+@pytest.fixture
+def vao(dia_chi):
+    return lambda ten, mat_khau="mat khau": Khach(dia_chi, ten, mat_khau)
+
+
+@pytest.fixture
+def tam(vao) -> Khach:
+    return vao("Tâm")
+
+
+@pytest.fixture(scope="session")
+def _nhi(dia_chi):
+    Khach(dia_chi, "Tâm").goi("POST", "/api/nguoi", ten="Nhi", mat_khau="mat khau", ten_bo_nao="Cửa hàng")
+
+
+@pytest.fixture
+def nhi(dia_chi, _nhi) -> Khach:
+    return Khach(dia_chi, "Nhi")

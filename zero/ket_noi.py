@@ -24,6 +24,8 @@ CACH_DAN = "Dán một trong ba: địa chỉ MCP (https://...), câu lệnh (np
 _TEN_KHOA = r"[\w-]*(?:key|token|secret|password|passwd|auth)[\w-]*"
 _GIU_CHO = re.compile(r"^\s*$|\$\{[^}]*\}|<[^<>]+>|\byour[-_ ]|\bmy[-_](?:api|token|key|secret)|x{4,}|\.\.\.|^\*+$|[-_ ]here\b|\bchange[-_ ]?me\b", re.I)
 _BIEN_THIEU = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_?(?:KEY|TOKEN|SECRET|PASSWORD|PASS|ID|URL|HOST|EMAIL|DOMAIN)\b")
+_CAI = {"npx": "Cài Node.js ở nodejs.org", "node": "Cài Node.js ở nodejs.org", "uvx": "Cài uv ở docs.astral.sh/uv",
+        "uv": "Cài uv ở docs.astral.sh/uv", "docker": "Cài Docker Desktop", "bunx": "Cài Bun ở bun.sh", "python": "Cài Python ở python.org"}
 _lan_thu: dict[str, float] = {}
 
 
@@ -44,14 +46,12 @@ def hieu(chu: str) -> list[dict]:
 
 def _tu_json(chu: str) -> list[dict]:
     sach = re.sub(r",(\s*[}\]])", r"\1", re.sub(r"^\s*//.*$", "", chu, flags=re.M))
-    for thu in (sach, "{" + sach.rstrip(", \n") + "}"):
-        try:
-            d = json.loads(thu)
-            break
-        except ValueError as e:
-            loi = e
-    else:
-        raise Loi(f"Đoạn JSON bị hỏng: {loi}.", "Chép lại trọn đoạn, từ dấu { đầu tới dấu } cuối.")
+    if sach.startswith('"'):
+        sach = "{" + sach.rstrip(", \n") + "}"
+    try:
+        d = json.loads(sach)
+    except ValueError as e:
+        raise Loi(f"Đoạn JSON bị hỏng: {e}.", "Chép lại trọn đoạn, từ dấu { đầu tới dấu } cuối.") from None
     for vo in ("mcp", "mcpServers", "mcp_servers", "servers"):
         if isinstance(d.get(vo), dict):
             d = d[vo]
@@ -93,8 +93,8 @@ def _tu_lenh(chu: str) -> dict:
     while tu and re.fullmatch(r"[A-Za-z_]\w*=.*", tu[0], re.S):
         k, _, v = tu.pop(0).partition("=")
         bien[k] = v
-    if not tu or not (shutil.which(tu[0]) or Path(tu[0]).exists() or (len(tu) > 1 and re.fullmatch(r"[\w.@/\\:-]+", tu[0], re.A))):
-        raise Loi("Zero không hiểu đoạn vừa dán.", CACH_DAN)
+    if not tu or not (shutil.which(tu[0]) or Path(tu[0]).exists() or tu[0] in _CAI):
+        raise Loi("Zero không hiểu đoạn vừa dán" + (f", và máy này không có lệnh {tu[0]}." if len(tu) > 1 else "."), CACH_DAN)
     return _muc("", {"command": tu[0], "args": tu[1:], "env": bien})
 
 
@@ -241,13 +241,13 @@ def dat_hoi_truoc(bo_nao: str, ma: str, ten: str, hoi_truoc: bool) -> None:
 
 
 # ---------- dùng trong một lượt ----------
-def tra_cong_cu(bo_nao: str, ten_day_du: str) -> tuple[str, str, bool]:
-    """mcp__<ứng dụng>__<công cụ> thành (tên ứng dụng, tên công cụ, có hỏi trước không)."""
+def tra_cong_cu(bo_nao: str, ten_day_du: str) -> tuple[str, str, bool, str]:
+    """mcp__<ứng dụng>__<công cụ> thành (tên ứng dụng, tên công cụ, có hỏi trước không, mô tả)."""
     _, slug, ten = ten_day_du.split("__", 2)
-    for h in kho.doc(bo_nao, "SELECT k.ten kn, c.ten, c.hoi_truoc FROM cong_cu c JOIN ket_noi k ON k.ma=c.ket_noi"):
+    for h in kho.doc(bo_nao, "SELECT k.ten kn, c.ten, c.hoi_truoc, c.mo_ta FROM cong_cu c JOIN ket_noi k ON k.ma=c.ket_noi"):
         if _slug(h["kn"]) == slug and _lam_sach(h["ten"]) == ten:
-            return h["kn"], h["ten"], bool(h["hoi_truoc"])
-    return slug, ten, quyen.nen_hoi_truoc(ten, "", None, None)
+            return h["kn"], h["ten"], bool(h["hoi_truoc"]), h["mo_ta"]
+    return slug, ten, quyen.nen_hoi_truoc(ten, "", None, None), ""
 
 
 def cau_hinh(bo_nao: str) -> tuple[dict, dict, list[str]]:
@@ -393,8 +393,7 @@ async def _liet_ke(doc, viet) -> list:
 
 async def _noi_lenh(c: dict, cwd: Path) -> list:
     if not (shutil.which(c["command"]) or Path(c["command"]).exists()):
-        cai = {"npx": "Cài Node.js ở nodejs.org", "node": "Cài Node.js ở nodejs.org", "uvx": "Cài uv ở docs.astral.sh/uv", "uv": "Cài uv ở docs.astral.sh/uv",
-               "docker": "Cài Docker Desktop"}.get(c["command"], "Cài chương trình đó, hoặc dán đường dẫn đầy đủ tới nó")
+        cai = _CAI.get(c["command"], "Cài chương trình đó, hoặc dán đường dẫn đầy đủ tới nó")
         raise Loi(f"Máy này chưa có lệnh {c['command']}.", f"{cai}, mở lại Zero rồi bấm Thử lại.")
     with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as nk:
         try:

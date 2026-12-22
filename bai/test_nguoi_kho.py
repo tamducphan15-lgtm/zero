@@ -9,7 +9,8 @@ from zero.loi import Loi
 
 @pytest.fixture(autouse=True)
 def goc(tmp_path, monkeypatch):
-    monkeypatch.setattr(nguoi.time, "sleep", lambda s: None)
+    monkeypatch.setattr(nguoi, "CHO_KHI_SAI", 0)
+    monkeypatch.setattr(kho, "goc", kho.goc)
     return kho.dat_goc(tmp_path)
 
 

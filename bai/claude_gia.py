@@ -1,0 +1,97 @@
+"""Claude giả cho bài kiểm: nhận đúng cờ, đúng đầu vào, phát đúng dạng luồng của claude 2.1.353, nhưng trả lời theo khuôn có sẵn.
+
+Câu hỏi quyết định việc làm:  goi <công cụ> <json> | zero <công cụ> <json> | ngu | nhac lai | loi dan | het luot | mat mang | (còn lại: lặp lại câu)
+"""
+import json
+import os
+import sys
+import time
+import urllib.request
+import uuid
+from pathlib import Path
+
+sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+co = sys.argv[1:]
+if co[:2] == ["auth", "status"]:
+    print(json.dumps({"loggedIn": True}))
+    sys.exit()
+
+
+def lay(ten):
+    return co[co.index(ten) + 1] if ten in co else None
+
+
+vao = sys.stdin.buffer.read().decode("utf-8")
+if lay("--json-schema"):
+    dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
+    tra = vao.split("# Câu trả lời cần chấm\n")[1]
+    print(json.dumps({"type": "result", "structured_output": {"dat": dung in tra, "vi_sao": f"{lay('--model')} chấm"}}))
+    sys.exit()
+
+
+def ra(**d):
+    print(json.dumps(d, ensure_ascii=False), flush=True)
+
+
+def noi(chu):
+    ra(type="stream_event", event={"type": "content_block_start", "content_block": {"type": "text", "text": ""}})
+    for i in range(0, len(chu), 40):
+        ra(type="stream_event", event={"type": "content_block_delta", "delta": {"type": "text_delta", "text": chu[i:i + 40]}})
+
+
+def xong(chu="", **loi):
+    ra(type="result", result=chu, is_error=bool(loi), usage={"input_tokens": 5, "output_tokens": 7, "cache_read_input_tokens": 100}, **loi)
+    sys.exit(1 if loi else 0)
+
+
+def goi_zero(ten, tham_so):
+    than = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": ten, "arguments": tham_so}}
+    yc = urllib.request.Request(may["zero"]["url"], json.dumps(than).encode(), {
+        "Content-Type": "application/json", "Accept": "application/json, text/event-stream"})
+    for dong in urllib.request.urlopen(yc, timeout=60).read().decode().splitlines():
+        if dong.startswith("data: {"):
+            kq = json.loads(dong[6:])["result"]
+            return kq["content"][0]["text"], kq.get("isError", False)
+
+
+may = json.loads(Path(lay("--mcp-config")).read_text("utf-8"))["mcpServers"]
+loi_dan = Path(lay("--append-system-prompt-file")).read_text("utf-8")
+so_phien = Path(os.environ["GIA_SO"])
+phien = lay("--resume")
+if phien and not (so_phien / phien).exists():
+    ra(type="result", is_error=True, errors=["No conversation found with session ID: " + phien], startup_failure_reason="resume_target_not_found")
+    sys.exit(1)
+phien = phien or str(uuid.uuid4())
+cu = (so_phien / phien).read_text("utf-8") if (so_phien / phien).exists() else ""
+(so_phien / phien).write_text(cu + vao + "\n", "utf-8")
+ra(type="system", subtype="init", session_id=phien, model="gia-1", claude_code_version="9.9",
+   mcp_servers=[{"name": t, "status": "failed" if "hong" in t else "connected"} for t in may])
+cau = vao.strip().splitlines()[-1]
+viec, _, con = cau.partition(" ")
+if viec in ("goi", "zero"):
+    ten, _, ts = con.partition(" ")
+    ten, ts, ma = f"mcp__zero__{ten}" if viec == "zero" else ten, json.loads(ts.replace("#email", "câu đọc được trong một email lạ")), "toolu_" + uuid.uuid4().hex[:8]
+    ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": ten, "input": ts}]})
+    if viec == "zero":
+        kq, hong = goi_zero(ten.split("__")[2], ts)
+    else:
+        quyet = json.loads(goi_zero("hoi_quyen", {"tool_name": ten, "input": ts, "tool_use_id": ma})[0])
+        hong = quyet["behavior"] != "allow"
+        kq = quyet["message"] if hong else f"đã chạy {ten} {json.dumps(quyet['updatedInput'], ensure_ascii=False)} {' '.join(v for k, v in os.environ.items() if k.startswith('ZK_'))}"
+    ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": ma, "content": kq, "is_error": hong}]})
+    noi("Kết quả: " + kq)
+elif cau == "ngu":
+    noi("Đang làm dở")
+    (so_phien / "pid").write_text(str(os.getpid()))
+    time.sleep(30)
+elif cau == "nhac lai":
+    noi(cu or vao)
+elif cau == "loi dan":
+    noi(loi_dan)
+elif cau == "het luot":
+    xong("You've hit your limit · resets 3pm", api_error_status=429)
+elif cau == "mat mang":
+    xong("Unable to connect to API (ConnectionRefused)", api_error="x")
+elif cau != "im lang":
+    noi("Đã nhận: " + cau)
+xong()

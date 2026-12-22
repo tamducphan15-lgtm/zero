@@ -73,7 +73,8 @@ def them_tin(bo_nao: str, hoi_thoai: str, vai: str, chu: str = "", tep: list | N
 def ten_tu_cau(chu: str) -> str:
     dong = re.sub(r"\s+", " ", next((d for d in chu.splitlines() if d.strip()), "")).strip(" .,:;-")
     if len(dong) > 60:
-        dong = dong[:60].rsplit(" ", 1)[0] + "…"
+        ngan = dong[:60].rsplit(" ", 1)[0]
+        dong = (ngan if len(ngan) > 30 else dong[:60]) + "…"
     return dong[:1].upper() + dong[1:]
 
 

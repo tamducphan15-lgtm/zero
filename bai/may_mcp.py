@@ -1,0 +1,21 @@
+"""Máy chủ MCP mẫu chạy bằng câu lệnh. Có cờ --can-khoa thì thiếu POS_API_KEY là tắt."""
+import json
+import os
+import sys
+
+sys.stdin.reconfigure(encoding="utf-8")
+sys.stdout.reconfigure(encoding="utf-8")
+if "--can-khoa" in sys.argv and not os.environ.get("POS_API_KEY"):
+    sys.exit("Error: POS_API_KEY environment variable is required")
+if os.environ.get("POS_API_KEY") == "sai-khoa-roi":
+    sys.exit(f"Invalid key {os.environ['POS_API_KEY']}")
+TRONG = {"type": "object", "properties": {}}
+CONG_CU = [{"name": "doanh_thu", "description": "Doanh thu theo ngày", "inputSchema": TRONG},
+           {"name": "xoa_don", "description": "Xoá hẳn một đơn", "inputSchema": TRONG}]
+for dong in sys.stdin:
+    m = json.loads(dong)
+    if "id" not in m:
+        continue
+    kq = {"initialize": lambda: {"protocolVersion": m["params"]["protocolVersion"], "capabilities": {"tools": {}}, "serverInfo": {"name": "pos", "version": "1"}},
+          "tools/list": lambda: {"tools": CONG_CU}}.get(m["method"], dict)()
+    print(json.dumps({"jsonrpc": "2.0", "id": m["id"], "result": kq}), flush=True)

@@ -10,6 +10,7 @@ from . import kho
 from .loi import Loi
 
 HAN_PHIEN = 90 * 86400
+CHO_KHI_SAI = 1.0
 
 
 def _bam(mat_khau: str, muoi: bytes) -> bytes:
@@ -54,7 +55,7 @@ def tao(ten: str, mat_khau: str, ten_bo_nao: str, la_chu: bool) -> dict:
 def dang_nhap(ten: str, mat_khau: str) -> dict:
     n = kho.mot("", "SELECT * FROM nguoi WHERE ten=?", (ten or "").strip())
     if not n or not dung_mat_khau(mat_khau or "", n["mat_khau"]):
-        time.sleep(1)
+        time.sleep(CHO_KHI_SAI)
         raise Loi("Sai tên hoặc mật khẩu.", ma=403)
     return n
 
@@ -81,7 +82,7 @@ def bo_nao_cua(nguoi: str) -> list[dict]:
 
 def doi_mat_khau(nguoi: str, cu: str, moi: str) -> None:
     if not dung_mat_khau(cu or "", kho.mot("", "SELECT mat_khau FROM nguoi WHERE ma=?", nguoi)["mat_khau"]):
-        time.sleep(1)
+        time.sleep(CHO_KHI_SAI)
         raise Loi("Mật khẩu cũ không đúng.", ma=403)
     kho.sua("", "nguoi", nguoi, mat_khau=bam_mat_khau(moi))
 
