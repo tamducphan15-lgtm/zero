@@ -42,19 +42,17 @@ export async function* dongSuKien(duong, tinHieu) {
 export const tenTep = (duong) => duong.split(/[\\/]/).pop();
 export const laAnh = (duong) => /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(duong);
 
-const daTai = new Map(); // thẻ <img> không gửi được tiêu đề bộ não nên ảnh cũng tải bằng fetch
-export function diaChiTep(duong) {
-  if (!daTai.has(duong)) {
-    const hen = gui("GET", "/tep?duong_dan=" + encodeURIComponent(duong)).then(async (t) => URL.createObjectURL(await t.blob()));
-    hen.catch(() => daTai.delete(duong));
-    daTai.set(duong, hen);
-  }
-  return daTai.get(duong);
-}
-export async function taiVe(duong) {
+export const diaChiTep = (duong) => `/api/tep?duong_dan=${encodeURIComponent(duong)}&bo_nao=${encodeURIComponent(phien.boNao)}`;
+
+const XEM_DUOC = /\.(pdf|png|jpe?g|gif|webp|bmp|svg|avif|html?|txt|mp4|webm|mp3|wav)$/i;
+// Hỏi máy chủ trước: tệp không có thì báo đúng lý do thay vì mở ra một trang trống.
+export async function moTep(duong) {
+  const thu = new AbortController();
+  await gui("GET", diaChiTep(duong).slice(4), null, thu.signal);
+  thu.abort();
   const a = document.createElement("a");
-  a.href = await diaChiTep(duong);
-  a.download = tenTep(duong);
+  a.href = diaChiTep(duong);
+  if (XEM_DUOC.test(duong)) Object.assign(a, { target: "_blank", rel: "noopener" }); else a.download = tenTep(duong);
   a.click();
 }
 export function dayTep(tep, ten) {

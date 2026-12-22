@@ -1,6 +1,6 @@
 // Markdown thành phần tử trang. Chỉ tạo nút chữ và các thẻ ghi ở đây, nên HTML trong câu trả lời luôn hiện ra thành chữ.
 import { h, bieu, nut, chepChu, hop, baoLoi } from "./dom.js";
-import { diaChiTep, taiVe, tenTep, laAnh } from "./goi.js";
+import { diaChiTep, moTep, tenTep, laAnh } from "./goi.js";
 
 // ---------- trong một dòng ----------
 const DUONG = String.raw`\(\s*(?:<([^<>\n]+)>|((?:[^()\n]|\([^()\n]*\))+?))(?:\s+"[^"\n]*")?\s*\)`;
@@ -47,16 +47,19 @@ function lienKet(dia, nhan, anh) {
   if (/^[a-z][a-z0-9+.-]+:/i.test(dia) && !/^file:/i.test(dia)) return h("span", {}, than);
   let duong = dia.replace(/^file:\/+/i, "");
   try { duong = decodeURIComponent(duong); } catch { /* tên tệp có dấu % thật */ }
-  return anh && laAnh(duong) ? anhTep(duong, nhan) : h("button", { type: "button", class: "nut-tep", title: "Tải về " + tenTep(duong),
-    onclick: () => taiVe(duong).catch(baoLoi) }, bieu("tep", 15), h("span", {}, anh ? than : than.length ? than : tenTep(duong)));
+  return anh && laAnh(duong) ? anhTep(duong, nhan) : nutTep(duong, than.length ? than : undefined);
 }
 
+export const nutTep = (duong, ten = tenTep(duong)) => h("button", { type: "button", class: "nut-tep", title: "Mở " + tenTep(duong), onclick: () => moTep(duong).catch(baoLoi) }, bieu("tep", 15), h("span", {}, ten));
+
 export function anhTep(duong, nhan = "") {
-  const o = h("button", { type: "button", class: "anh-tep", "aria-label": "Xem ảnh " + (nhan || tenTep(duong)) });
-  diaChiTep(duong).then((dia) => {
-    o.append(h("img", { src: dia, alt: nhan || tenTep(duong) }));
-    o.onclick = () => hop(tenTep(duong), h("img", { src: dia, alt: nhan, class: "anh-lon" }), h("div", { class: "hang cuoi" }, nut("Tải về", () => taiVe(duong))));
-  }, () => o.replaceWith(h("span", { class: "nho" }, `Không mở được ảnh ${tenTep(duong)}`)));
+  const ten = nhan || tenTep(duong), anh = () => h("img", { src: diaChiTep(duong), alt: ten }), nho = anh();
+  const o = h("button", { type: "button", class: "anh-tep", "aria-label": "Xem ảnh " + ten, onclick: () => {
+    const lon = anh();
+    lon.className = "anh-lon";
+    hop(tenTep(duong), lon, h("div", { class: "hang cuoi" }, nut("Mở riêng", () => moTep(duong).catch(baoLoi))));
+  } }, nho);
+  nho.onerror = () => o.replaceWith(h("span", { class: "nho" }, `Không mở được ảnh ${tenTep(duong)}`));
   return o;
 }
 
