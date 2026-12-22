@@ -16,6 +16,7 @@ from .loi import Loi
 
 CONG_CU_CHU = "Bash,Read,Write,Edit,NotebookEdit,Glob,Grep,WebFetch,WebSearch,Task,TaskStop,ToolSearch"
 CONG_CU_NGUOI_NHA = "Read,Write,Edit,Glob,Grep,WebSearch,ToolSearch"
+CONG_CU_DOC = "Read,Glob,Grep"
 MODEL_CHAM = "sonnet"
 DOI_NGUOI_BAM = 600
 _GIU_BIEN = {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_GIT_BASH_PATH"}
@@ -32,6 +33,7 @@ class YeuCau:
     bien: dict
     la_chu: bool
     phien: str | None = None
+    chi_doc: bool = False  # viết lại câu trả lời: không có công cụ nào làm đổi được thứ gì
 
 
 def lenh_claude() -> list[str]:
@@ -82,7 +84,10 @@ def _dung_lenh(yc: YeuCau) -> list[str]:
     (yc.tam / "loi_dan.txt").write_text(yc.loi_dan, "utf-8")
     (yc.tam / "mcp.json").write_text(json.dumps({"mcpServers": yc.mcp}, ensure_ascii=False), "utf-8")
     cho = [f"mcp__{ten}" for ten in yc.mcp if ten == "zero"]
-    if yc.la_chu:  # Bash để ngoài: từng lệnh máy đi qua hoi_quyen để chặn xoá hẳn ngoài thư mục làm việc
+    if yc.chi_doc:
+        co = ["--tools", CONG_CU_DOC] + ([] if yc.la_chu else ["--restricted"])
+        cho = CONG_CU_DOC.split(",") if yc.la_chu else []
+    elif yc.la_chu:  # Bash để ngoài: từng lệnh máy đi qua hoi_quyen để chặn xoá hẳn ngoài thư mục làm việc
         co = ["--tools", CONG_CU_CHU]
         cho += [c for c in CONG_CU_CHU.split(",") if c != "Bash"]
     else:
@@ -92,10 +97,12 @@ def _dung_lenh(yc: YeuCau) -> list[str]:
         co += ["--model", os.environ["ZERO_MODEL"]]
     if yc.phien:
         co += ["--resume", yc.phien]
+    if "zero" in yc.mcp:
+        co += ["--permission-prompt-tool", "mcp__zero__hoi_quyen"]
     return [*lenh_claude(), "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
             "--setting-sources", "", "--strict-mcp-config", "--mcp-config", str(yc.tam / "mcp.json"),
             "--append-system-prompt-file", str(yc.tam / "loi_dan.txt"), "--system-prompt-snapshot", "off",
-            "--permission-prompt-tool", "mcp__zero__hoi_quyen", "--allowedTools", ",".join(cho), *co]
+            "--allowedTools", ",".join(cho), *co]
 
 
 async def _mo(lenh: list[str], cwd: Path, bien: dict, vao: str):
@@ -212,10 +219,15 @@ def dich_loi(ket: dict, stderr: str) -> Loi:
     return Loi(f"Claude Code dừng giữa chừng. Lý do: {goc or 'không báo lý do'}", "Gửi lại câu này. Nếu vẫn lỗi, mở hội thoại mới.", 503, "model")
 
 
-async def hoi_json(cau: str, loi_dan: str, khuon: dict, cwd: Path) -> dict:
+def model_khac(model_chinh: str | None) -> str:
+    """Model chấm phải khác model làm, vì cùng model mang cùng điểm mù."""
+    return "opus" if MODEL_CHAM in (model_chinh or "") else MODEL_CHAM
+
+
+async def hoi_json(cau: str, loi_dan: str, khuon: dict, cwd: Path, model: str = MODEL_CHAM) -> dict:
     """Một câu hỏi không công cụ, trả về đúng khuôn JSON. Dùng model khác model trả lời."""
     lenh = [*lenh_claude(), "-p", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config", "--tools", "",
-            "--model", MODEL_CHAM, "--system-prompt", loi_dan, "--json-schema", json.dumps(khuon)]
+            "--model", model, "--system-prompt", loi_dan, "--json-schema", json.dumps(khuon)]
     p, cay, dua, doc_loi = await _mo(lenh, cwd, bien_moi_truong(), cau)
     try:
         ra = await asyncio.wait_for(p.stdout.read(), 180)

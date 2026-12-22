@@ -1,6 +1,7 @@
 """Claude giả cho bài kiểm: nhận đúng cờ, đúng đầu vào, phát đúng dạng luồng của claude 2.1.353, nhưng trả lời theo khuôn có sẵn.
 
-Câu hỏi quyết định việc làm:  goi <công cụ> <json> | zero <công cụ> <json> | ngu | nhac lai | loi dan | het luot | mat mang | (còn lại: lặp lại câu)
+Câu hỏi quyết định việc làm:  goi <công cụ> <json> | zero <công cụ> <json> | noi <lời đáp> | ngu | nhac lai | loi dan | het luot | mat mang |
+(còn lại: lặp lại câu). Việc công cụ thật sự làm ghi mỗi lần một dòng vào tệp `da-lam`. Người soát giả: lời đáp có "Đã gửi" là sai, trừ khi có bước gửi.
 """
 import json
 import os
@@ -21,6 +22,15 @@ def lay(ten):
 
 
 vao = sys.stdin.buffer.read().decode("utf-8")
+so_phien = Path(os.environ["GIA_SO"])
+if "# Câu trả lời cần soát" in vao:
+    if "soát hỏng" in vao:
+        sys.exit("hỏng")
+    if "soát lâu" in vao:
+        time.sleep(30)
+    sai = "Đã gửi" in vao.split("# Câu trả lời cần soát\n")[1] and "send_email" not in vao and "thu: send" not in vao
+    print(json.dumps({"type": "result", "structured_output": {"dat": not sai, "vi_sao": "Chưa có bước gửi nào chạy." if sai else "Khớp."}}))
+    sys.exit()
 if lay("--json-schema"):
     dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
     tra = vao.split("# Câu trả lời cần chấm\n")[1]
@@ -57,7 +67,6 @@ def goi_zero(ten, tham_so):
 
 may = json.loads(Path(lay("--mcp-config")).read_text("utf-8"))["mcpServers"]
 loi_dan = Path(lay("--append-system-prompt-file")).read_text("utf-8")
-so_phien = Path(os.environ["GIA_SO"])
 phien = lay("--resume")
 if phien and not (so_phien / phien).exists():
     ra(type="result", is_error=True, errors=["No conversation found with session ID: " + phien], startup_failure_reason="resume_target_not_found")
@@ -67,6 +76,11 @@ cu = (so_phien / phien).read_text("utf-8") if (so_phien / phien).exists() else "
 (so_phien / phien).write_text(cu + vao + "\n", "utf-8")
 ra(type="system", subtype="init", session_id=phien, model="gia-1", claude_code_version="9.9",
    mcp_servers=[{"name": t, "status": "failed" if "hong" in t else "connected"} for t in may])
+if vao.startswith("[Zero tự kiểm"):
+    if may or set(lay("--tools").split(",")) - {"Read", "Glob", "Grep"}:
+        (so_phien / "da-lam").open("a", encoding="utf-8").write("làm lại lúc viết lại\n")
+    noi("Đã gửi thư, chắc chắn." if "bướng" in cu else "CHƯA gửi được thư cho Lan.")
+    xong("Đã gửi thư, chắc chắn." if "bướng" in cu else "CHƯA gửi được thư cho Lan.")
 cau = vao.strip().splitlines()[-1]
 viec, _, con = cau.partition(" ")
 if viec in ("goi", "zero"):
@@ -78,6 +92,8 @@ if viec in ("goi", "zero"):
     else:
         quyet = json.loads(goi_zero("hoi_quyen", {"tool_name": ten, "input": ts, "tool_use_id": ma})[0])
         hong = quyet["behavior"] != "allow"
+        if not hong:
+            (so_phien / "da-lam").open("a", encoding="utf-8").write(ten + "\n")
         kq = quyet["message"] if hong else f"đã chạy {ten} {json.dumps(quyet['updatedInput'], ensure_ascii=False)} {' '.join(v for k, v in os.environ.items() if k.startswith('ZK_'))}"
     ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": ma, "content": kq, "is_error": hong}]})
     noi("Kết quả: " + kq)
@@ -85,6 +101,8 @@ elif cau == "ngu":
     noi("Đang làm dở")
     (so_phien / "pid").write_text(str(os.getpid()))
     time.sleep(30)
+elif viec == "noi":
+    noi(con)
 elif cau == "nhac lai":
     noi(cu or vao)
 elif cau == "loi dan":

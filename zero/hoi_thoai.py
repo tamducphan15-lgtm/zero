@@ -48,7 +48,8 @@ def tin_ra(t: dict) -> dict:
     """Tin đang chạy để trống chữ và bước: luồng sự kiện phát lại từ đầu sẽ dựng đủ."""
     dang = t["trang_thai"] == "dang"
     return {"ma": t["ma"], "vai": t["vai"], "chu": "" if dang else t["chu"], "buoc": [] if dang else json.loads(t["cac_buoc"]),
-            "trang_thai": t["trang_thai"], "loi": t["loi"], "ms": t["ms"], "luc": t["luc"], "tep": json.loads(t["tep"])}
+            "trang_thai": t["trang_thai"], "loi": t["loi"], "ms": t["ms"], "luc": t["luc"], "tep": json.loads(t["tep"]),
+            "kiem": json.loads(t["kiem"]) if t["kiem"] and not dang else None}
 
 
 def the_ra(t: dict) -> dict:

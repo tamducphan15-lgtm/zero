@@ -1,0 +1,121 @@
+"""Soát một câu trả lời trước khi giao: code trước, có điều nghi hay lượt đã ghi gì thì model khác đọc, sai thì viết lại đúng một lần."""
+import asyncio
+import json
+import time
+
+from . import dong_co, hoc, hoi_thoai, kho, khoa, kiem, loi_dan, luot, nhat_ky
+from .loi import Loi
+
+CHO_CHAM, CHO_VIET_LAI = 60, 180
+KHUON = {"type": "object", "required": ["dat", "vi_sao"], "properties": {
+    "dat": {"type": "boolean"},
+    "vi_sao": {"type": "string", "description": "Một hoặc hai câu tiếng Việt cho người dùng đọc: chỗ nào sai và sự thật theo các bước là gì. Đạt thì một câu ngắn."}}}
+LOI_SOAT = """\
+Bạn soát câu trả lời của một trợ lý trước khi người dùng đọc. Chỉ dựa vào dữ liệu đưa ra.
+dat=false khi chỉ ra được bằng chứng của ít nhất một chỗ sai sau:
+1. Nói đã làm (gửi, lưu, xoá, đặt, nhớ...) mà các bước không cho thấy đã làm xong.
+2. Con số, tên, ngày không khớp kết quả các bước, tính sai, hoặc nói như thật trong khi không bước nào cho biết.
+3. Có bước hỏng hay bị từ chối làm kết quả thiếu mà không nhắc.
+4. Bỏ sót hẳn một phần việc được hỏi mà không nói là chưa làm.
+5. Làm trái một bài học khớp với câu này.
+Không bắt lỗi văn phong, độ dài, cách trình bày, kiến thức chung, hay điều chỉ là có thể tốt hơn. Số làm tròn, số tính đúng từ dữ liệu là đúng.
+Kết quả bước ghi "đã cắt" thì phần không thấy không phải bằng chứng. Mục "Code nghi" có thể nhầm: tự đối chiếu lại từng điều."""
+VIET_LAI = """\
+[Zero tự kiểm trước khi giao. Người dùng không thấy tin này.]
+Câu trả lời vừa rồi có chỗ sai:
+{sai}
+
+Viết lại trọn câu trả lời cho câu của người dùng, sửa đúng chỗ đó, giữ phần đã đúng.
+- Lượt này chỉ đọc được tệp. Không làm thêm việc gì, không nói là sẽ làm.
+- Việc nào các bước không cho thấy đã xong thì nói rõ là CHƯA làm, vì sao, cần gì để làm.
+- Con số nào dữ liệu không có thì bỏ đi hoặc nói là chưa có số.
+- Không nhắc tới việc kiểm lại, không xin lỗi."""
+
+
+async def truoc_khi_giao(l: "luot.Luot") -> None:
+    """Đặt l.kiem và có thể thay l.chu. Soát hỏng hay bị dừng giữa chừng thì câu trả lời vẫn được giao."""
+    dau, l.kiem = time.monotonic(), {"ket_qua": "bo_qua", "dieu": [], "ms": 0, "model": None}
+    try:
+        await _soat(l)
+    except asyncio.CancelledError:
+        asyncio.current_task().uncancel()  # người bấm Dừng lúc đang soát: câu trả lời đã đủ, giao luôn
+    except (Loi, TimeoutError) as e:
+        nhat_ky.ghi(l.bo_nao, "Soát câu trả lời hỏng", f"{l.ma}: {e or 'quá lâu'}", loi=True)
+    except Exception:
+        nhat_ky.log.exception("Soát lượt %s hỏng", l.ma)
+    l.kiem["ms"] = int((time.monotonic() - dau) * 1000)
+
+
+async def _soat(l: "luot.Luot") -> None:
+    ban = _luot_xong(l)
+    nghi = await asyncio.to_thread(kiem.soat, ban)
+    l.kiem["dieu"] = nghi
+    if not nghi and not any(kiem.la_ghi(b) for b in ban.buoc):
+        l.kiem["ket_qua"] = "dat"
+        return
+    l.kiem["model"] = dong_co.model_khac(l.vet.get("model"))
+    luot.luu(l)  # Zero tắt ngang lúc này thì câu trả lời đã nằm đủ trong sổ
+    l.phat("kiem", trang_thai="dang")
+    cham = await _cham(l, ban, nghi)
+    if cham["dat"]:
+        l.kiem["ket_qua"] = "dat"
+        return
+    l.kiem |= {"ket_qua": "con_nghi", "dieu": [*nghi, {"loai": "model", "chi_tiet": cham["vi_sao"]}]}
+    luot.luu(l)
+    l.phat("kiem", trang_thai="viet_lai")
+    moi = await _viet_lai(l)
+    if not moi:
+        return
+    l.kiem["truoc"], l.chu = l.chu, moi
+    ban = _luot_xong(l)
+    nghi = await asyncio.to_thread(kiem.soat, ban)
+    try:
+        cham = await _cham(l, ban, nghi)
+    except (Loi, TimeoutError):
+        cham = {"dat": not nghi, "vi_sao": nghi[0]["chi_tiet"] if nghi else ""}
+    l.kiem |= {"ket_qua": "da_sua"} if cham["dat"] else {"dieu": [*nghi, {"loai": "model", "chi_tiet": cham["vi_sao"]}]}
+
+
+async def _viet_lai(l: "luot.Luot") -> str:
+    phien = kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
+    yc = dong_co.YeuCau(VIET_LAI.format(sai="\n".join("- " + d["chi_tiet"] for d in l.kiem["dieu"])), l.cwd,
+                        loi_dan.dung(l.bo_nao, l.nguoi)[0], l.tam, {}, {}, bool(l.nguoi["la_chu"]), phien, chi_doc=True)
+    async with asyncio.timeout(CHO_VIET_LAI):
+        return (await luot.nghe_claude(l, yc, viet_lai=True)).strip()
+
+
+def _luot_xong(l: "luot.Luot") -> kiem.LuotXong:
+    cu = kho.doc(l.bo_nao, "SELECT ma, cac_buoc, tra_loi_cho FROM tin WHERE hoi_thoai=? AND vai='zero' AND ma<>? ORDER BY so", l.hoi_thoai, l.ma)
+    buoc_cu = [(t["tra_loi_cho"], b) for t in cu for b in json.loads(t["cac_buoc"])]
+    nen = "\n".join([hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma), hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"])[0], *(str(b["ket_qua"]) for _, b in buoc_cu)])
+    return kiem.LuotXong(luot.kem_tep(l.hoi["chu"], json.loads(l.hoi["tep"])), khoa.che(l.chu, l.bi_mat), [{**b, "ket_qua": l.du.get(b["ma"], b["ket_qua"])} for b in l.buoc.values()],
+                         l.cwd, nen, [b for hoi, b in buoc_cu if hoi == l.hoi["ma"]])
+
+
+async def _cham(l: "luot.Luot", ban: kiem.LuotXong, nghi: list[dict]) -> dict:
+    buoc = "\n".join(f"- {b['nhan']} [{ {'xong': 'xong', 'tu_choi': 'người dùng từ chối'}.get(b['trang_thai'], 'HỎNG') }] "
+                     f"gửi: {_gon(json.dumps(b['tham_so'], ensure_ascii=False), 1500)}\n  kết quả: {_gon(str(b['ket_qua']), 4000)}" for b in [*ban.truoc, *ban.buoc])
+    tep = "\n".join(f"- {t.relative_to(ban.thu_muc).as_posix()} ({t.stat().st_size} byte)" for t in _tep_moi(l))
+    async with asyncio.timeout(CHO_CHAM):
+        return await dong_co.hoi_json("\n\n".join([
+            f"# Hội thoại trước đó\n{_gon(hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.hoi['ma']), 6000) or '(chưa có)'}",
+            f"# Bài học đang bật\n{hoc.cho_loi_dan(l.bo_nao, l.nguoi['ma'])[0] or '(chưa có)'}",
+            f"# Câu của người dùng\n{loi_dan.kem_gio(ban.cau)}",
+            f"# Các bước đã chạy thật\n{_gon(buoc, 40_000) or '(không có bước nào)'}",
+            f"# Tệp vừa thay đổi trong thư mục làm việc\n{tep or '(không có)'}",
+            "# Code nghi\n" + ("\n".join("- " + d["chi_tiet"] for d in nghi) or "(không)"),
+            f"# Câu trả lời cần soát\n{ban.tra}"]), LOI_SOAT, KHUON, kho.goc, l.kiem["model"])
+
+
+def _tep_moi(l: "luot.Luot") -> list:
+    moc = time.time() - (time.monotonic() - l.bat_dau) - 1
+    return sorted((t for t in l.cwd.rglob("*") if t.is_file() and t.stat().st_mtime > moc), key=lambda t: -t.stat().st_mtime)[:20]
+
+
+def _gon(chu: str, tran: int) -> str:
+    return chu if len(chu) <= tran else f"{chu[:tran * 2 // 3]}\n… (đã cắt {len(chu) - tran} chữ) …\n{chu[-tran // 3:]}"
+
+
+def mot_dong(k: dict | None) -> str:
+    """Một dòng cho nhật ký."""
+    return "" if not k else f"Soát: {k['ket_qua']}, {k['ms']} ms" + (f", {'; '.join(d['loai'] for d in k['dieu'])}" if k["dieu"] else "") + ". "

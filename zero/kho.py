@@ -48,6 +48,20 @@ NANG_SO = [
     CREATE INDEX the_theo_hoi_thoai ON the(hoi_thoai);
     CREATE TABLE nhat_ky(so INTEGER PRIMARY KEY AUTOINCREMENT, luc TEXT NOT NULL, viec TEXT NOT NULL, chi_tiet TEXT NOT NULL);
     """,
+    # 22/12/2026, đợt 2: kiểm trước khi giao, học có đo
+    """
+    ALTER TABLE tin ADD COLUMN kiem TEXT;
+    ALTER TABLE tin ADD COLUMN bi_sua INTEGER NOT NULL DEFAULT 0;
+    UPDATE tin SET bi_sua=1 WHERE ma IN (SELECT tin_sai FROM bai_hoc);
+    ALTER TABLE the ADD COLUMN buoc TEXT;
+    ALTER TABLE bai_hoc ADD COLUMN xoa INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE bai_hoc ADD COLUMN tin_nho TEXT;
+    ALTER TABLE lan_thu ADD COLUMN may TEXT NOT NULL DEFAULT '';
+    CREATE TABLE tai_pham(ma TEXT PRIMARY KEY, bai_hoc TEXT NOT NULL REFERENCES bai_hoc(ma) ON DELETE CASCADE, tin TEXT NOT NULL,
+        loi TEXT NOT NULL, luc TEXT NOT NULL);
+    CREATE TABLE de_xuat(ma TEXT PRIMARY KEY, bai_hoc TEXT NOT NULL REFERENCES bai_hoc(ma) ON DELETE CASCADE, kieu TEXT NOT NULL,
+        noi_dung TEXT NOT NULL, trang_thai TEXT NOT NULL DEFAULT 'cho', luc TEXT NOT NULL);
+    """,
 ]
 
 
