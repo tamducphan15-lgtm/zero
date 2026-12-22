@@ -39,6 +39,10 @@ Lượt này không chạy được lệnh máy và chỉ đọc, ghi trong thư
 """
 
 
+KHI_THU = ("[Lượt thử lại một câu cũ để chấm. Được đọc, tra, tính. Không gửi, không đăng, không sửa gì ở ứng dụng hay trang web, không điều khiển "
+           "cửa sổ trên máy. Trả lời như thật, đừng nhắc tới chuyện chạy thử.]\n")
+
+
 def dung(bo_nao: str, nguoi: dict) -> tuple[str, list[str]]:
     """Lời dẫn hệ thống và mã các bài học đã đưa vào."""
     ten = nguoi["ten"]

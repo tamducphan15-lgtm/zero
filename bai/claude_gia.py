@@ -6,7 +6,6 @@ import json
 import os
 import sys
 import time
-import urllib.request
 import uuid
 from pathlib import Path
 
@@ -45,6 +44,8 @@ def xong(chu="", **loi):
 
 
 def goi_zero(ten, tham_so):
+    import urllib.request  # nạp chậm, chỉ nạp khi cần
+
     than = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": ten, "arguments": tham_so}}
     yc = urllib.request.Request(may["zero"]["url"], json.dumps(than).encode(), {
         "Content-Type": "application/json", "Accept": "application/json, text/event-stream"})

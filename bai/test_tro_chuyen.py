@@ -215,6 +215,17 @@ def test_thu_lai_bai_hoc_cho_diem_va_khong_de_lai_hoi_thoai(tam):
     tam.goi("DELETE", f"/api/bai-hoc/{bai['ma']}")
 
 
+def test_thu_lai_khong_lam_that_viec_gui_di(tam):
+    """Hỏi lại câu 'nhắn cho Lan' để chấm thì không được nhắn thêm lần nữa."""
+    for lenh in ('goi mcp__thu__send_email {"to": "lan@vidu.vn"}', 'goi Bash {"command": "python -c \'import uiautomation\'"}'):
+        tin = tam.gui(lenh)[1]
+        tam.nghe(tin, bam=False)
+        kq = tam.goi("POST", f"/api/tin/{tin}/sua", dung_la="chạy thử")
+        tam.nghe(kq["tin_zero"]["ma"], bam=False)
+        assert "không làm thật" in tam.goi("POST", f"/api/bai-hoc/{kq['bai_hoc']['ma']}/thu")["tra_loi"], lenh
+        tam.goi("DELETE", f"/api/bai-hoc/{kq['bai_hoc']['ma']}")
+
+
 def test_tim_hoi_thoai_cu_chi_trong_bo_nao_cua_minh(tam, nhi):
     tam.hoi("Nhà cung cấp thịt bò là chị Hoa ở Gia Lâm")
     hoi = 'zero tim_hoi_thoai_cu {"tu_khoa": "thit bo hoa"}'

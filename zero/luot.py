@@ -79,7 +79,7 @@ async def chay_thu(bo_nao: str, nguoi: dict, cau: str) -> tuple[str, list[dict]]
     l = Luot(bo_nao, nguoi, thu=True)
     nguon, l.cwd = l.cwd, l.tam / "tep"
     await asyncio.to_thread(shutil.copytree, nguon, l.cwd, ignore=lambda d, ten: [t for t in ten if (kho.Path(d) / t).stat().st_size > 20_000_000])
-    await _bat_dau(l, cau)
+    await _bat_dau(l, loi_dan.KHI_THU + cau)
     await l.viec
     cuoi = l.su_kien[-1]["tin"]
     if cuoi["trang_thai"] != "xong":
@@ -168,7 +168,7 @@ async def _nghe_claude(l: Luot, yc: dong_co.YeuCau) -> None:
         elif kieu == "xong" and not l.chu.strip():
             l.chu = d[0]
             l.phat("chu", them=khoa.che(d[0], l.bi_mat))
-        if not l.thu and time.monotonic() - l.luu_luc > 2:
+        if not l.thu and (kieu in ("goi", "kq") or time.monotonic() - l.luu_luc > 2):
             l.luu_luc = time.monotonic()
             _luu(l)
 
@@ -252,7 +252,7 @@ async def dung_het(ly_do: str) -> None:
 async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict) -> tuple[bool, str]:
     """Hiện thẻ, đợi người bấm tối đa mười phút. Trả về (được làm, lời nói lại cho model)."""
     if l.thu:
-        return False, "Đang chạy thử nên không hỏi ai và không làm thật. Cứ trả lời như thể việc này sẽ được làm."
+        return False, quyen.CHAY_THU
     the = {"ma": kho.ma_moi(), "tin": l.ma, "nhan": nhan, "cong_cu": cong_cu, "tham_so": khoa.che(_cat(tham_so), l.bi_mat), "trang_thai": "cho"}
     kho.them(l.bo_nao, "the", **{**the, "tham_so": json.dumps(the["tham_so"], ensure_ascii=False)}, hoi_thoai=l.hoi_thoai, luc=kho.bay_gio())
     doi = _the_cho[the["ma"]] = asyncio.get_running_loop().create_future()

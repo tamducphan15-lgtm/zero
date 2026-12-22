@@ -113,7 +113,7 @@ def mo(bo_nao: str = ""):
     _nang(duong, bo_nao)
     con = sqlite3.connect(duong, timeout=15)
     con.row_factory = sqlite3.Row
-    con.execute("PRAGMA foreign_keys=ON")
+    con.executescript("PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL;")
     con.create_function("bo_dau", 1, bo_dau, deterministic=True)
     try:
         with con:
