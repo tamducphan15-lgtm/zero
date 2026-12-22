@@ -124,3 +124,24 @@ chỉ thêm một cơ chế khi có lỗi thật đòi nó (Q6), và cơ chế k
 | B4.c8 đo tỷ lệ người phải sửa | Số lần sửa trên 100 câu trả lời, theo tuần, hiện ở trang Bài học | đợt 2 |
 | B5.c3, B5.c4 việc lặp thành script, dọn lời dặn thừa | Việc làm lần ba thì đề nghị lưu thành cách làm sẵn; bài học lâu không dùng thì đề nghị bỏ | đợt 3 |
 | N1.c3 việc lớn làm theo từng mục, tiến độ nằm trong sổ | Việc dài nhiều phiên | đợt 3 |
+
+## Đợt 2: kiểm trước khi giao, và học có đo
+**Dữ liệu.** `tin.kiem` (JSON): `{ket_qua: "dat"|"da_sua"|"con_nghi"|"bo_qua", dieu: [{loai, chi_tiet}], ms, model}`.
+`tai_pham`: bai_hoc, tin, luc. `de_xuat`: bai_hoc, noi_dung, trang_thai (cho|nhan|bo).
+
+**`zero/kiem.py`**: một bảng các phép kiểm, mỗi phép là một hàm thuần nhận (câu hỏi, câu trả lời, các bước, thư mục tệp) và trả điều nghi hoặc trống.
+Bắt nhầm thì người dùng phải chờ thêm, nên mỗi phép viết hẹp.
+1. `noi_xong`: nói đã gửi, đã lưu, đã xoá, đã đặt... mà trong lượt không có bước ghi nào chạy xong.
+2. `hua_suong`: hứa sẽ làm rồi báo lại, trong khi lượt đã hết và không có gì chạy nền.
+3. `tep_khong_co`: đưa liên kết hay tên tệp là kết quả của mình mà tệp không có.
+4. `so_la`: con số không thấy trong câu hỏi, kết quả công cụ, tệp đã đọc, và không ra được từ phép tính đơn giản trên các số đó.
+5. `giau_loi`: có bước hỏng mà câu trả lời không nhắc, và không có bước sau làm lại được.
+
+**Luồng.** Lượt xong, code kiểm ngay. Sạch và không có hành động ghi thì xong luôn, không gọi thêm model. Có điều nghi, hoặc lượt đã ghi hay gửi
+thứ gì, thì một model khác đọc câu hỏi, các bước thật và câu trả lời, rồi trả `{dat, vi_sao}`. Không đạt thì Zero viết lại đúng một lần, ở một lượt
+KHÔNG có công cụ ghi, để không làm trùng hành động. Vẫn không đạt thì câu trả lời kèm một dòng nói rõ chỗ chưa chắc.
+Nếu việc thật sự chưa làm, câu trả lời phải nói là chưa làm.
+
+**Học có đo.** Bấm Sửa mà điều sửa trùng một bài đang bật thì tính là tái phạm bài đó. Lần thứ ba thì Zero soạn đề xuất: phép kiểm bằng code
+hoặc cách làm khác, người bấm nhận hay bỏ. Bộ ca của các bài học chạy được một lần bằng một nút, và Zero nhắc chạy khi model hay bản Claude Code đổi.
+Trang Bài học có số lần phải sửa trên 100 câu trả lời theo tuần.
