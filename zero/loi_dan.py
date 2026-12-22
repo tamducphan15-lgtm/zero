@@ -2,8 +2,7 @@
 from datetime import datetime
 
 from . import hoc, ket_noi
-
-THU = ["thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy", "Chủ nhật"]
+from .lich import THU
 
 CHUNG = """\
 Bạn là Zero, trợ lý riêng của {ten}{chu}. Trả lời bằng tiếng Việt có dấu, xưng hô theo cách {ten} xưng.
