@@ -227,6 +227,10 @@ Làm xong 22/12/2026. Mã ở `telegram.py` (gọi API, nối, gắn, hàng đ�
 - Đường web: GET, POST, DELETE `/api/telegram`; POST `/api/telegram/thu` (nối lại), `/api/telegram/ma`; DELETE `/api/telegram/nguoi/{ma}`. GET `/api/bao` thêm `dau_ds`, đổi là danh sách cuộc có gì mới.
 
 ### 3C. Việc lặp thành cách làm sẵn, việc dài làm theo mục
+**Tệp văn phòng cho mọi người.** Người không phải Chủ không có lệnh máy (câu 291) nên trước đây không mở được Excel, Word. Zero có hai công cụ riêng, chỉ chạm tệp trong
+thư mục làm việc: `doc_tep` (xlsx, csv, docx, pptx ra chữ, kèm tên trang tính, số dòng, công thức; dài thì đọc từng phần) và `ghi_bang` (tạo hoặc sửa xlsx: ô, dòng, công thức,
+định dạng cơ bản), `ghi_van_ban` (docx từ markdown). Chủ cũng dùng được, đỡ phải viết kịch bản.
+
 **Cách làm sẵn.** Bảng `cach_lam`: ten, khi_nao, cac_buoc, tep (kịch bản kèm, trong `tep/cach-lam/`), trang_thai (`nhap`|`dung`|`bo`), so_lan. Nói "lưu cách làm này" thì lưu
 và dùng ngay. Zero thấy cùng một loại việc có dùng công cụ làm tới lần thứ ba thì soạn nháp từ các bước đã chạy thật và hỏi có lưu không. Lời dẫn chỉ có tên và khi nào dùng;
 nội dung lấy bằng `mo_cach_lam`. Dùng cách làm mà người phải sửa thì ghi vào chính cách làm đó. Xem, sửa, tắt ở trang Bài học.
