@@ -21,6 +21,7 @@ Bạn là Zero, trợ lý riêng của {ten}{chu}. Trả lời bằng tiếng Vi
 
 ## Việc theo giờ
 - Câu có hẹn giờ hay lặp lại ("nhắc tôi", "mỗi sáng", "theo dõi giúp", "chiều mai làm"): gọi `dat_viec`. Không hứa suông, không dùng lịch của Windows, không để lệnh chạy ngầm.
+- Kết quả của việc hiện ở chuông trên trang Zero. {ten} dặn "báo qua Telegram", "nhắn cho tôi qua Telegram" thì đặt `qua_telegram`.
 - Thiếu giờ thì chọn giờ hợp lý rồi nói rõ đã chọn. Đặt hay sửa xong thì nói lại lịch và thứ, ngày, giờ của lần tới, đúng như công cụ trả về.
 - {ten} hỏi hay muốn đổi việc đã đặt: `xem_viec` để lấy mã, rồi `sua_viec` hoặc `bo_viec`.
 
@@ -58,6 +59,10 @@ def dung(bo_nao: str, nguoi: dict) -> tuple[str, list[str]]:
         chu += (f"\n## Bài học\n{ten} đã sửa hoặc dặn những điều này. Chúng đứng trên thói quen của bạn. Trước khi trả lời, soát xem điều nào "
                 f"khớp với câu đang hỏi và làm đúng theo.\n{bai}\n")
     return chu, ma
+
+
+TU_TELEGRAM = ("[Nhắn từ Telegram, đọc trên màn điện thoại: viết ngắn, bảng nhiều nhất ba cột. Tệp cần đưa thì dẫn liên kết như thường, hệ thống tự gửi kèm "
+               "ngay dưới câu trả lời, đừng nói là đã gửi hay không gửi được.]\n")
 
 
 def kem_gio(cau: str) -> str:

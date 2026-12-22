@@ -2,7 +2,7 @@
 import json
 import re
 
-from . import hoc, kho, luot
+from . import hoc, kho, luot, telegram
 from .loi import Loi
 
 TEN_TRONG = "Hội thoại mới"
@@ -70,11 +70,15 @@ def lay_tin(bo_nao: str, nguoi: str, ma: str) -> dict:
 
 
 def them_tin(bo_nao: str, hoi_thoai: str, vai: str, chu: str = "", tep: list | None = None, tra_loi_cho: str | None = None,
-             lan: str | None = None, vet: dict | None = None) -> dict:
-    ma = kho.ma_moi()
-    kho.them(bo_nao, "tin", ma=ma, hoi_thoai=hoi_thoai, vai=vai, chu=chu, tep=json.dumps(tep or [], ensure_ascii=False),
-             trang_thai="xong" if vai == "nguoi" else "dang", luc=kho.bay_gio(), tra_loi_cho=tra_loi_cho, lan=lan, vet=json.dumps(vet or {}))
-    kho.sua(bo_nao, "hoi_thoai", hoi_thoai, luc=kho.bay_gio())
+             lan: str | None = None, vet: dict | None = None, tg: dict | None = None) -> dict:
+    """`tg`: {chat, so} khi câu trả lời này phải gửi về Telegram, `so` là các tin nhắn tới đã gom thành câu hỏi."""
+    ma, luc = kho.ma_moi(), kho.bay_gio()
+    with kho.mo(bo_nao) as con:
+        con.execute("INSERT INTO tin(ma, hoi_thoai, vai, chu, tep, trang_thai, luc, tra_loi_cho, lan, vet) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (ma, hoi_thoai, vai, chu, json.dumps(tep or [], ensure_ascii=False), "xong" if vai == "nguoi" else "dang", luc, tra_loi_cho, lan, json.dumps(vet or {})))
+        con.execute("UPDATE hoi_thoai SET luc=? WHERE ma=?", (luc, hoi_thoai))
+        if tg:
+            telegram.ghi_cung(con, tg, ma)
     return kho.mot(bo_nao, "SELECT * FROM tin WHERE ma=?", ma)
 
 

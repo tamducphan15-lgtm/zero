@@ -5,7 +5,7 @@ import mcp.types as mt
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
-from . import hoc, hoi_thoai, luot, quyen, theo_lich
+from . import hoc, hoi_thoai, luot, quyen, telegram, theo_lich
 from .loi import Loi
 
 
@@ -32,6 +32,8 @@ _VIEC = {
     "lich": LICH,
     "gui_cho": {"type": "string", "enum": ["khong", "nguoi_nha", "khach"], "description": (
         "Việc có gửi chữ cho ai khác không. khong: không gửi, hoặc chỉ gửi cho chính người dùng. nguoi_nha: người nhà, nhân viên. khach: khách hàng, người ngoài.")},
+    "qua_telegram": {"type": "boolean", "description": (
+        "true khi người dùng dặn báo kết quả qua Telegram. Không dặn thì kết quả chỉ hiện ở chuông trên trang. Lời nhắc thì luôn tới Telegram, khỏi đặt.")},
     "mau": "Chỉ khi gui_cho là khach và người dùng đưa câu mẫu: chép đúng câu đó, chỗ thay đổi để trong ngoặc nhọn. Ví dụ: Chào {tên}, mai {giờ} mình có hẹn nhé."}
 CONG_CU = [
     mt.Tool(name="nho_bai_hoc", description=(
@@ -106,7 +108,12 @@ def _viec(l: "luot.Luot", ten: str, a: dict) -> str:
         return "Đã bỏ việc này. Người dùng lấy lại được ở trang Việc."
     cot = {k: v for k, v in a.items() if k in _VIEC or k == "bat"}  # cho tự gửi hay không thì chỉ người bấm ở trang Việc
     v = theo_lich.dat(bo, nguoi, l.hoi_thoai, **cot) if ten == "dat_viec" else theo_lich.sua(bo, nguoi, a["ma"], **cot)
-    return f"{'Đã đặt' if ten == 'dat_viec' else 'Đã sửa'} việc {theo_lich.mot_dong(v)} Nói lại cho người dùng đúng lịch này và thứ, ngày, giờ của lần tới. Mã trong ngoặc vuông chỉ để gọi công cụ, đừng nói ra."
+    noi_bao = ""
+    if v["kieu"] == "lam":
+        co = telegram.chat_cua(bo, nguoi)
+        noi_bao = " Kết quả hiện ở chuông trên trang Zero" + (" và gửi qua Telegram." if v["qua_telegram"] and co else
+            ". Muốn nhận qua Telegram thì phải gắn Telegram trước, ở trang Ứng dụng: nói rõ điều này." if v["qua_telegram"] else ", không gửi Telegram.")
+    return f"{'Đã đặt' if ten == 'dat_viec' else 'Đã sửa'} việc {theo_lich.mot_dong(v)}{noi_bao} Nói lại cho người dùng đúng lịch này và thứ, ngày, giờ của lần tới. Mã trong ngoặc vuông chỉ để gọi công cụ, đừng nói ra."
 
 
 may = Server("zero")

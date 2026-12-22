@@ -1,6 +1,7 @@
 // Trang Ứng dụng: một ô dán, nối ngay, xem công cụ, chọn việc nào phải hỏi trước.
 import { h, bieu, nut, congTac, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, thuong } from "./dom.js";
 import { goi, lay } from "./goi.js";
+import { theTelegram } from "./telegram.js";
 
 const TT = { tot: ["Đang chạy", "tot"], loi: ["Chưa nối được", "loi"], can_khoa: ["Cần khoá", "cho"] };
 
@@ -13,7 +14,7 @@ export async function trangUngDung(goc) {
     h("details", { class: "nho" }, h("summary", {}, "Lấy những thứ này ở đâu?"),
       h("p", {}, "Mở trang của ứng dụng, tìm mục MCP, chép nguyên phần họ đưa rồi dán vào đây. Một trong ba dạng đều được:"),
       h("pre", { tabindex: "0" }, "https://mcp.vidu.com/mcp\n\nnpx -y ten-goi-mcp\n\n{\"mcpServers\": {\"ten\": {\"command\": \"npx\", \"args\": [\"-y\", \"ten-goi-mcp\"]}}}")));
-  goc.append(h("p", { class: "dan" }, "Nối lịch, email, phần mềm bán hàng, bảng tính. Nối xong là dùng được ngay ở câu chat sau."), f, ds);
+  goc.append(h("p", { class: "dan" }, "Nối lịch, email, phần mềm bán hàng, bảng tính. Nối xong là dùng được ngay ở câu chat sau."), f, ds, theTelegram());
   o.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !o.value.trim().startsWith("{")) { e.preventDefault(); f.requestSubmit(); } });
 
   async function noi(e) {

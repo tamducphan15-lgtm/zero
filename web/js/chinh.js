@@ -56,7 +56,7 @@ function dungKhung() {
     if (o) o.checked = true;
   };
   addEventListener("tong", veTong, { signal: boNghe.signal }); veTong();
-  const dau = h("header", { class: "dau" }, nutNgan, tieuDe, h("div", { class: "dau-phai" }, chonNao, nutHinh("them", "Cuộc mới", () => di(null), { class: "chi-nho" }), taoChuong(chat, () => document.body.classList.contains("o-chat"), boNghe.signal), tong, h("span", { class: "dau-ten" }, nguoi.ten), nutHinh("ra", "Đăng xuất", dangXuat, { class: "chi-to" })));
+  const dau = h("header", { class: "dau" }, nutNgan, tieuDe, h("div", { class: "dau-phai" }, chonNao, nutHinh("them", "Cuộc mới", () => di(null), { class: "chi-nho" }), taoChuong(chat, () => document.body.classList.contains("o-chat"), ds.lamMoi, boNghe.signal), tong, h("span", { class: "dau-ten" }, nguoi.ten), nutHinh("ra", "Đăng xuất", dangXuat, { class: "chi-to" })));
   goc.replaceChildren(h("a", { class: "bo-qua", href: "#trang", onclick: (e) => { e.preventDefault(); trang.querySelector("textarea,input,button,a")?.focus(); } }, "Tới nội dung chính"), ngan, h("div", { class: "man-che", onclick: () => dongNgan() }), h("div", { class: "than" }, dau, trang));
 
   function doiTrang() {

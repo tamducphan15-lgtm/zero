@@ -1,5 +1,6 @@
 """Zero thật chạy ở một cổng trống, thư mục dữ liệu tạm, Claude giả. Bài kiểm gọi như trang web gọi."""
 import json
+import os
 import socket
 import sys
 import threading
@@ -13,6 +14,7 @@ import uvicorn
 from zero import kho, luot
 
 GIA = Path(__file__).with_name("claude_gia.py")
+os.environ["ZERO_TELEGRAM"] = "http://127.0.0.1:9"  # không có gì ở đó: bài nào cần Telegram thì dùng fixture `tg`, không bài nào tới được Telegram thật
 
 
 class Khach:
@@ -53,6 +55,9 @@ def dia_chi(tmp_path_factory):
     moi.setenv("GIA_SO", str(goc / "phien-gia"))
     moi.setattr("zero.nguoi.CHO_KHI_SAI", 0)
     moi.setattr("zero.theo_lich.NHIP", 0.03)
+    for ten, gia in {"NHIP": 0.02, "GOM": 0.06, "CHO_TIEN_DO": 0.3, "CACH_SUA": 0.1, "CHO_BI_DA": 0.05}.items():
+        moi.setattr(f"zero.tg_bot.{ten}", gia)
+    moi.setattr("zero.telegram.DO_GIANH", 0.12)
     (goc / "startup").mkdir()
     moi.setenv("ZERO_KHOI_DONG", str(goc / "startup"))
     kho.dat_goc(goc)
@@ -87,3 +92,12 @@ def tam(vao) -> Khach:
 def nhi(tam, vao) -> Khach:
     tam.goi("POST", "/api/nguoi", ten="Nhi", mat_khau="mat khau", ten_bo_nao="Cửa hàng")
     return vao("Nhi")
+
+
+@pytest.fixture(scope="session")
+def _telegram_gia():
+    import telegram_gia
+    tg, dia_chi, may = telegram_gia.mo()
+    os.environ["ZERO_TELEGRAM"] = dia_chi
+    yield tg
+    may.should_exit = True

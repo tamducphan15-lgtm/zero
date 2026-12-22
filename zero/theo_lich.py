@@ -5,7 +5,7 @@ import re
 import unicodedata
 from datetime import datetime, timedelta
 
-from . import bao, hoi_thoai, kho, kiem, lich, luot, nguoi, nhat_ky
+from . import bao, hoi_thoai, kho, kiem, lich, luot, nguoi, nhat_ky, telegram
 from .loi import Loi
 
 NHIP = 2  # giây giữa hai lần ngó đồng hồ
@@ -17,6 +17,7 @@ dong_ho = datetime.now  # bài kiểm thay đồng hồ ở đây
 DAN = """\
 [Việc theo lịch "{ten}", hẹn {hen}. {nguoi} không ngồi trước trang, nên làm trọn việc dưới đây rồi trả lời bằng kết quả, câu đầu là điều đáng biết nhất.
 - Cần gửi, đăng, tạo, sửa ở ứng dụng thì gọi thẳng công cụ đó: trang tự hiện thẻ cho {nguoi} bấm. Không gọi `xin_phep`, không đặt thêm việc theo lịch.
+- Câu trả lời của lượt này được hệ thống tự đưa tới {nguoi}, qua Telegram cũng vậy khi lời giao dặn thế. Không tự tìm cách nhắn cho {nguoi}.
 - Lời giao chỉ cần báo khi có điều gì đó mà lần này không có, thì trả lời đúng một câu bắt đầu bằng "Không có gì mới".{mau}]
 """
 DAN_MAU = '\n- Chữ gửi cho khách phải đúng câu mẫu này, chỉ điền vào ô trong ngoặc nhọn: "{mau}"'
@@ -43,6 +44,8 @@ def _cot(cot: dict, nay: datetime) -> dict:
         if g not in GUI_CHO:
             raise Loi("gui_cho là khong, nguoi_nha hoặc khach.")
         ra_["gui_cho"] = GUI_CHO[g]
+    if (q := cot.get("qua_telegram")) is not None:
+        ra_["qua_telegram"] = int(bool(q))
     if cot.get("lich") is not None:
         ra_["lich"] = json.dumps(lich.chuan(cot["lich"], nay))
     return ra_
@@ -110,9 +113,9 @@ def ra(bo_nao: str, v: dict) -> dict:
         EXISTS(SELECT 1 FROM the WHERE lan=c.ma AND trang_thai IN ('cho','cho_muon') AND luc>=?) cho_bam
         FROM lan_chay c LEFT JOIN tin t ON t.ma=c.tin WHERE c.viec=? ORDER BY c.rowid DESC LIMIT 1""", luot.moc_the(), v["ma"])
     if g:
-        g |= {"tre": bool(g["tre"]), "cho_bam": bool(g["cho_bam"]), "lai_luc": g["lai_luc"] and _co_mui_gio(g["lai_luc"]), "chu": v["loi_giao"] if v["kieu"] == "nhac" else _tron(g["chu"])}
+        g |= {"tre": bool(g["tre"]), "cho_bam": bool(g["cho_bam"]), "lai_luc": g["lai_luc"] and _co_mui_gio(g["lai_luc"]), "chu": v["loi_giao"] if v["kieu"] == "nhac" else tron(g["chu"])}
     return {**{k: v[k] for k in ("ma", "ten", "loi_giao", "kieu", "gui_cho", "mau", "bam_lien", "hoi_thoai", "luc")}, "lich": l, "lich_chu": lich.bang_loi(l),
-            "bat": bool(v["bat"]), "tu_chay": bool(v["tu_chay"]), "hoi_tu_chay": _hoi_tu_chay(v), "lan_toi": toi and _co_mui_gio(toi),
+            "bat": bool(v["bat"]), "tu_chay": bool(v["tu_chay"]), "qua_telegram": bool(v["qua_telegram"]), "hoi_tu_chay": _hoi_tu_chay(v), "lan_toi": toi and _co_mui_gio(toi),
             "lan_toi_chu": lich.noi_luc(datetime.fromisoformat(toi)) if toi else None, "gan_nhat": g}
 
 
@@ -126,7 +129,7 @@ def mot_dong(v: dict) -> str:
     return f"[{v['ma']}] \"{v['ten']}\" ({'chỉ nhắc' if v['kieu'] == 'nhac' else 'Zero làm'}): {lich.bang_loi(json.loads(v['lich']))}. {toi}."
 
 
-def _tron(chu: str) -> str:
+def tron(chu: str) -> str:
     """Vài dòng đầu của câu trả lời, bỏ dấu định dạng, cho chuông và trang Việc."""
     chu = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", chu)
     return re.sub(r"\s+", " ", re.sub(r"[*`#>|]+|^\s*[-:| ]+$", " ", chu, flags=re.M)).strip()[:300]
@@ -311,7 +314,9 @@ def _bao_xong(bo_nao: str, v: dict, c: dict, tin: str, chu: str) -> None:
     kho.sua(bo_nao, "lan_chay", c["ma"], trang_thai="xong", loi=None)
     if kho.mot(bo_nao, "SELECT 1 FROM the WHERE lan=? AND trang_thai='cho_muon'", c["ma"]) or chu.strip().startswith("Không có gì mới"):
         return  # đã có báo "cần bấm", hoặc lời giao dặn chỉ báo khi có gì
-    bao.gui(bo_nao, v["nguoi"], "ket_qua", v["ten"] + _chu_tre(c["tre"], datetime.fromisoformat(c["hen_luc"])), _tron(chu), hoi_thoai=v["hoi_thoai"], tin=tin, viec=v["ma"])
+    bao.gui(bo_nao, v["nguoi"], "ket_qua", v["ten"] + _chu_tre(c["tre"], datetime.fromisoformat(c["hen_luc"])), tron(chu), hoi_thoai=v["hoi_thoai"], tin=tin, viec=v["ma"])
+    if v["qua_telegram"]:
+        telegram.xep(bo_nao, v["nguoi"], "tra", tin)  # đủ câu trả lời, kèm tệp, không phải bản rút gọn của chuông
 
 
 def _bao_hong(bo_nao: str, v: dict, lan: str, loi: str, tin: str = "") -> None:

@@ -28,5 +28,5 @@ python-preference = "only-system"
 
 [tool.pytest.ini_options]
 testpaths = ["bai"]
-pythonpath = ["."]
+pythonpath = [".", "bai"]
 addopts = "-p no:cacheprovider --strict-markers --import-mode=importlib"

@@ -1,16 +1,19 @@
-"""Chuông: điều người dùng cần biết khi không ngồi trước trang. `gui` là cửa duy nhất, Telegram (đợt 3B) cắm vào đây."""
-from . import kho
+"""Chuông: điều người dùng cần biết khi không ngồi trước trang. `gui` là cửa duy nhất: ghi vào chuông, thứ cần để ý ngay thì gửi cả sang Telegram."""
+from . import kho, telegram
 
 LOAI = ("ket_qua", "nhac", "can_quyet", "hong")
 GIU = 100
+SANG_TELEGRAM = ("nhac", "can_quyet", "hong")  # câu 24, 67: kết quả bình thường chỉ nằm ở chuông
 
 
 def gui(bo_nao: str, nguoi: str, loai: str, tieu_de: str, chu: str, *, hoi_thoai: str = "", tin: str = "", viec: str = "", the: str = "") -> dict:
     """Bấm vào thì mở `tin` trong `hoi_thoai`, không có thì mở `viec`. `the` là thẻ đang chờ bấm, `luot.bam` nhận bấm từ bất cứ đâu."""
     assert loai in LOAI
-    dong = {"ma": kho.ma_moi(), "nguoi": nguoi, "loai": loai, "tieu_de": tieu_de[:200], "chu": chu.strip()[:600], "hoi_thoai": hoi_thoai, "tin": tin, "viec": viec,
+    dong = {"ma": kho.ma_moi(), "nguoi": nguoi, "loai": loai, "tieu_de": tieu_de[:200], "chu": chu.strip()[:4000 if loai == "nhac" else 600], "hoi_thoai": hoi_thoai, "tin": tin, "viec": viec,
             "the": the, "luc": kho.bay_gio()}
     kho.them(bo_nao, "bao", **dong)
+    if loai in SANG_TELEGRAM:
+        telegram.xep(bo_nao, nguoi, "the" if the else "bao", the or dong["ma"])
     return dong
 
 

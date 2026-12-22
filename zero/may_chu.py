@@ -5,7 +5,6 @@ import mimetypes
 import re
 import time
 from contextlib import asynccontextmanager
-from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -15,7 +14,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException
 from starlette.routing import Route
 
-from . import bao, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, luot, mcp_zero, nguoi, nhat_ky, theo_lich, tien_bo
+from . import bao, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, luot, mcp_zero, nguoi, nhat_ky, telegram, tg_bot, theo_lich, tien_bo
 from .loi import Loi
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -92,9 +91,11 @@ async def _song(app: FastAPI):
     app.state.mcp = mcp_zero.quan_ly()
     nen = [asyncio.create_task(v) for v in (_sao_luu_moi_ngay(), tinh_trang_claude(), theo_lich.canh_gio())]
     async with app.state.mcp.run():
+        await tg_bot.mo_het()
         yield
         nen[-1].cancel()  # đang tắt thì thôi mở việc mới
-        await luot.dung_het("Zero bị tắt lúc đang trả lời câu này. Xem lại các bước đã chạy, rồi gửi lại nếu cần.")
+        await tg_bot.tat_het()
+        await luot.dung_het(luot.BI_TAT)
     for v in nen:
         v.cancel()
 
@@ -263,7 +264,7 @@ async def bam_the(ma: str, dong_y: bool = can(), n: dict = Depends(ai), b: str =
 @app.get("/api/bao")
 def ds_bao(hoi_thoai: str = "", n: dict = Depends(ai), b: str = Depends(bo)):
     """Trang gọi vài giây một lần. `dau` đổi khi hội thoại đang mở có tin hay thẻ mới mà trang chưa thấy."""
-    return {**bao.danh_sach(b, n["ma"]), "dau": luot.dau(b, hoi_thoai)}
+    return {**bao.danh_sach(b, n["ma"]), "dau": luot.dau(b, hoi_thoai), "dau_ds": luot.dau_ds(b, n["ma"])}
 
 
 @app.post("/api/bao/doc")
@@ -288,7 +289,7 @@ def sua_viec(ma: str, than: dict = Body(), n: dict = Depends(ai), b: str = Depen
 
 
 def _truong_viec(than: dict, *them: str) -> dict:
-    return {k: than.get(k) for k in ("ten", "loi_giao", "kieu", "lich", "gui_cho", "mau", *them)}
+    return {k: than.get(k) for k in ("ten", "loi_giao", "kieu", "lich", "gui_cho", "mau", "qua_telegram", *them)}
 
 
 @app.delete("/api/viec/{ma}")
@@ -309,6 +310,39 @@ async def chay_viec(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     return {}
 
 
+# ---------- Telegram ----------
+@app.get("/api/telegram")
+def xem_telegram(b: str = Depends(bo)):
+    return telegram.ra(b)
+
+
+@app.post("/api/telegram")
+async def noi_telegram(token: str = can(), b: str = Depends(bo)):
+    return await telegram.noi(b, token)
+
+
+@app.post("/api/telegram/thu")
+async def thu_telegram(b: str = Depends(bo)):
+    return await telegram.noi_lai(b)
+
+
+@app.delete("/api/telegram")
+async def go_telegram(b: str = Depends(bo)):
+    await telegram.go(b)
+    return {}
+
+
+@app.post("/api/telegram/ma")
+def ma_telegram(n: dict = Depends(ai), b: str = Depends(bo)):
+    return telegram.tao_ma(b, n["ma"])
+
+
+@app.delete("/api/telegram/nguoi/{ma}")
+def go_nguoi_telegram(ma: str, b: str = Depends(bo)):
+    telegram.go_nguoi(b, ma)
+    return {}
+
+
 @app.get("/api/khoi-dong")
 def xem_khoi_dong(n: dict = Depends(chi_chu)):
     return {"bat": khoi_dong.dang_bat()}
@@ -325,16 +359,11 @@ def dat_khoi_dong(bat: bool = can(), n: dict = Depends(chi_chu)):
 def gui_tep(tep: UploadFile, b: str = Depends(bo)):
     if (tep.size or 0) > TRAN_TEP:
         raise Loi("Tệp lớn hơn 50 MB.", "Chép thẳng tệp vào thư mục của bộ não rồi nói tên cho Zero.", 413)
-    ten = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", Path(tep.filename or "").name).strip(". ") or "tep"
-    goc = kho.thu_muc_tep(b)
-    dich, so = goc / "gui-len" / datetime.now().strftime("%Y-%m-%d") / ten, 2
-    dich.parent.mkdir(parents=True, exist_ok=True)
-    while dich.exists():
-        dich, so = dich.with_name(f"{Path(ten).stem}-{so}{Path(ten).suffix}"), so + 1
+    dich = luot.cho_tep(b, tep.filename or "")
     with open(dich, "wb") as f:
         while khuc := tep.file.read(1024 * 1024):
             f.write(khuc)
-    return {"duong_dan": dich.relative_to(goc).as_posix(), "ten": dich.name, "co": dich.stat().st_size}
+    return {"duong_dan": dich.relative_to(kho.thu_muc_tep(b)).as_posix(), "ten": dich.name, "co": dich.stat().st_size}
 
 
 @app.get("/api/tep")

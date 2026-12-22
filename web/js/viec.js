@@ -89,6 +89,7 @@ function the(v, nap) {
         !xongHan(v) && congTac(v.bat, "Bật việc: " + v.ten, (bat) => vaCap({ bat }))),
       v.bat ? v.lich.kieu !== "mot_lan" && h("p", {}, "Lần tới: ", h("strong", {}, v.lan_toi_chu)) : !xongHan(v) && h("p", { class: "nho" }, "Đang tạm tắt."),
       h("p", { class: "nho ba-dong", title: v.loi_giao }, v.kieu === "nhac" ? "Câu nhắc: " : "Việc giao: ", v.loi_giao),
+      v.qua_telegram && v.kieu === "lam" && h("p", { class: "nho" }, "Báo kết quả qua Telegram."),
       tuGui(), lanGanNhat(),
       h("div", { class: "hang" }, nut("Chạy ngay", lam(() => goi("POST", duong + "/chay")), { bt: "thu_lai", disabled: dangChay() }), nut("Sửa", sua, { bt: "sua" }),
         nut("Xoá", (e) => xoa(e.currentTarget), { bt: "xoa", kieu: "nut-nguy" })),
@@ -106,14 +107,15 @@ function the(v, nap) {
     const ten = h("input", { type: "text", required: true, maxlength: "120", value: v.ten }), kieu = chon(v.kieu, [["lam", "Zero làm rồi báo kết quả"], ["nhac", "Chỉ nhắc tôi"]]);
     const giao = h("textarea", { rows: "3", required: true, value: v.loi_giao }), gui = chon(v.gui_cho, [["", "Không gửi cho ai"], ["nguoi_nha", "Người nhà, nhân viên"], ["khach", "Khách, người ngoài"]]);
     const mau = h("textarea", { rows: "2", value: v.mau, placeholder: "Chào {tên}, mai {giờ} mình có hẹn nhé." });
+    const tg = h("input", { type: "checkbox", checked: v.qua_telegram }), oTg = h("div", { class: "o" }, h("label", { class: "o-chon" }, tg, "Báo kết quả qua Telegram"), h("p", { class: "nho" }, "Không chọn thì kết quả chỉ hiện ở chuông. Cần gắn Telegram ở trang Ứng dụng trước."));
     const oGui = oNhap("Có gửi chữ cho ai khác không", gui);
     const oMau = oNhap("Câu mẫu gửi khách", mau, "Chỗ thay đổi để trong ngoặc { }. Bấm Đồng ý 5 lần liền thì Zero được tự gửi, chỉ khi đúng câu này.");
-    const anHien = () => { oGui.hidden = kieu.value === "nhac"; oMau.hidden = oGui.hidden || gui.value !== "khach"; };
+    const anHien = () => { oGui.hidden = oTg.hidden = kieu.value === "nhac"; oMau.hidden = oGui.hidden || gui.value !== "khach"; };
     kieu.addEventListener("change", anHien); gui.addEventListener("change", anHien); anHien();
     const l = oLich(v.lich);
-    el.replaceChildren(bieuMau([oNhap("Tên việc", ten), oNhap("Tới giờ thì", kieu), oNhap("Việc cần làm, hoặc câu nhắc", giao), l.el, oGui, oMau], "Lưu", async () => {
+    el.replaceChildren(bieuMau([oNhap("Tên việc", ten), oNhap("Tới giờ thì", kieu), oNhap("Việc cần làm, hoặc câu nhắc", giao), l.el, oTg, oGui, oMau], "Lưu", async () => {
       const lich = l.doc(), cu = JSON.stringify(v.lich) === JSON.stringify(lich);
-      await vaCap({ ten: ten.value, kieu: kieu.value, loi_giao: giao.value, gui_cho: kieu.value === "nhac" ? "khong" : gui.value || "khong", mau: mau.value, ...(cu ? {} : { lich }) });
+      await vaCap({ ten: ten.value, kieu: kieu.value, loi_giao: giao.value, gui_cho: kieu.value === "nhac" ? "khong" : gui.value || "khong", mau: mau.value, qua_telegram: tg.checked, ...(cu ? {} : { lich }) });
       bao(v.lan_toi_chu ? `Đã lưu. Lần tới: ${v.lan_toi_chu}.` : "Đã lưu.");
       nap();
     }, nut("Thôi", ve)));

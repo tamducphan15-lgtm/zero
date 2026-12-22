@@ -6,9 +6,9 @@ const HINH = { ket_qua: "xong", nhac: "chuong", can_quyet: "hoi", hong: "canh_ba
 const RA_SAO = { ket_qua: "Xong", nhac: "Lời nhắc", can_quyet: "Cần bấm", hong: "Hỏng" };
 const diaChi = (b) => (b.hoi_thoai ? `#/tro-chuyen/${b.hoi_thoai}${b.tin ? "/" + b.tin : ""}` : `#/viec/${b.viec}`);
 
-// chat: khung trò chuyện, để cuộc đang mở tự có tin mới; tinHieu: tắt khi dựng lại khung
-export function taoChuong(chat, dangOChat, tinHieu) {
-  let ds = [], daThay = null, hen, lanHoi = 0;
+// chat: khung trò chuyện, để cuộc đang mở tự có tin mới; lamMoiDs: danh sách cuộc có gì đổi ở nơi khác, như Telegram; tinHieu: tắt khi dựng lại khung
+export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
+  let ds = [], daThay = null, hen, lanHoi = 0, dauDs;
   const noi = new Map(); // thông báo nổi đang hiện, theo mã
   const so = h("span", { class: "chuong-so", hidden: true, "aria-hidden": "true" });
   const nutChuong = nutHinh("chuong", "Thông báo", () => mo(bang.hidden), { class: "nut-chuong", "aria-expanded": "false", "aria-controls": "bang-chuong" });
@@ -43,6 +43,8 @@ export function taoChuong(chat, dangOChat, tinHieu) {
       const r = await lay("/bao" + (cuoc ? "?hoi_thoai=" + encodeURIComponent(cuoc) : ""));
       if (lan !== lanHoi || tinHieu.aborted) return;
       nhan(r);
+      if (dauDs !== undefined && dauDs !== r.dau_ds) lamMoiDs();
+      dauDs = r.dau_ds;
       if (cuoc) chat.xemDau(cuoc, r.dau);
     } catch (e) { if (e.ma === 401) return; }
     if (lan === lanHoi && !tinHieu.aborted) hen = setTimeout(hoi, document.hidden ? 20000 : 4000);

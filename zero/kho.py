@@ -79,6 +79,18 @@ NANG_SO = [
     ALTER TABLE the ADD COLUMN bam_luc TEXT;
     ALTER TABLE the ADD COLUMN da_chay INTEGER NOT NULL DEFAULT 0;
     """,
+    # 22/12/2026, đợt 3B: Telegram. tg_nguoi.ma là số của người đó bên Telegram, tg_den là tin tới, tg_di là tin gửi đi
+    """
+    CREATE TABLE tg_bot(ma TEXT PRIMARY KEY, ten TEXT NOT NULL, ten_dung TEXT NOT NULL, bi_mat BLOB NOT NULL, vi_tri INTEGER NOT NULL DEFAULT 0,
+        trang_thai TEXT NOT NULL DEFAULT 'tot', loi TEXT, cach_sua TEXT, luc TEXT NOT NULL);
+    CREATE TABLE tg_nguoi(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL, ten TEXT NOT NULL, ten_dung TEXT NOT NULL, hoi_thoai TEXT NOT NULL DEFAULT '',
+        sua_tin TEXT NOT NULL DEFAULT '', sua_luc REAL NOT NULL DEFAULT 0, luc TEXT NOT NULL);
+    CREATE TABLE tg_ma(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL, het_han REAL NOT NULL);
+    CREATE TABLE tg_den(so INTEGER PRIMARY KEY, chat TEXT NOT NULL, kieu TEXT NOT NULL, goi TEXT NOT NULL, xong INTEGER NOT NULL DEFAULT 0, luc REAL NOT NULL);
+    CREATE TABLE tg_di(so INTEGER PRIMARY KEY AUTOINCREMENT, chat TEXT NOT NULL, loai TEXT NOT NULL, khoa TEXT NOT NULL, sau REAL NOT NULL DEFAULT 0,
+        phan INTEGER NOT NULL DEFAULT 0, xong INTEGER NOT NULL DEFAULT 0, tien_do INTEGER, tin_tg INTEGER, con_nut INTEGER NOT NULL DEFAULT 0, UNIQUE(chat, loai, khoa));
+    ALTER TABLE viec ADD COLUMN qua_telegram INTEGER NOT NULL DEFAULT 0;
+    """,
 ]
 
 
