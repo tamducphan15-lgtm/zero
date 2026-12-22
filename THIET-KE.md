@@ -53,7 +53,8 @@ Lỗi nối hiện nguyên văn kèm cách sửa.
 Bấm đúp `Zero.cmd`, trình duyệt mở, đặt tên và mật khẩu, vào thẳng ô chat. Không cửa sổ lệnh thứ hai, không đăng nhập lại.
 
 ## Để sau
-Telegram, việc theo lịch, đường từ ngoài, hai lớp (đem lại khi có đường từ ngoài), thùng rác tệp, model khác ngoài Claude Code.
+Đường từ ngoài, hai lớp (đem lại khi có đường từ ngoài), thùng rác tệp, model khác ngoài Claude Code. Telegram trong nhóm và nhắn giọng nói (câu 25).
+Dọn bài học lâu không dùng (B5.c3): làm khi có từ 20 bài đang bật, trước đó chưa có gì để dọn.
 Code cũ nằm ở nhãn git `truoc-khi-cat-22-12`.
 
 **Ứng dụng chạy bằng câu lệnh mở lại ở mỗi lượt** (đo 22/12/2026: ứng dụng mở mất 8 giây thì câu nào cũng chờ thêm chừng 7,5 giây, kể cả câu không
@@ -163,3 +164,51 @@ chỗ chưa chắc. Soát hỏng, quá lâu, bấm Dừng hay Zero tắt ngang t
 lại, không đẻ thêm bài; lời nhắc mới nhất vào thẳng lời dẫn. Đủ ba lần kể từ đề xuất trước thì Zero soạn đề xuất: viết lại bài học (bấm nhận là thay),
 hoặc yêu cầu viết code (lưu lại, Zero không tự sửa code của mình). Trang Bài học có nút chạy thử tất cả, lời nhắc khi model hay bản Claude Code khác lần
 chạy trước, và số câu phải sửa trên 100 câu theo tuần, tính theo tuần của câu trả lời; tuần dưới 20 câu không tính tỷ lệ.
+
+## Đợt 3: việc theo lịch, Telegram, việc lặp thành cách làm sẵn, việc dài (câu 313)
+Ba phần, làm lần lượt vì cùng sửa `luot.py`. Phần nào xong thì dùng được ngay phần đó.
+
+### 3A. Chuông, thẻ bấm muộn, việc theo lịch
+**Chuông.** Bảng `bao`: nguoi, tieu_de, chu, hoi_thoai, tin, loai (`ket_qua`|`nhac`|`can_quyet`|`hong`), da_doc, luc. Biểu tượng chuông trên đầu trang có số
+chưa đọc, bấm một dòng thì mở đúng câu đó. Hàm `bao.gui(...)` là cửa duy nhất; phần 3B cắm Telegram vào đó. Telegram chỉ nhận `nhac`, `can_quyet`, `hong` (câu 24, 67).
+
+**Thẻ bấm muộn.** Đủ mười phút không ai bấm thì lượt kết thúc và nói rõ đang chờ bấm, nhưng thẻ còn bấm được trong 24 giờ, kể cả sau khi Zero mở lại. Bấm Đồng ý lúc
+đó thì Zero chạy một lượt nối tiếp trong cùng hội thoại, đúng công cụ và đúng tham số đã hiện được đi qua một lần, không hiện thẻ lại. Bấm Không thì ghi là không làm.
+
+**Việc.** Bảng `viec`: nguoi, ten, loi_giao, kieu (`nhac`|`lam`), lich (JSON), lan_toi, bat, hoi_thoai, gui_cho (``|`nguoi_nha`|`khach`), mau, bam_lien (số lần bấm
+đúng liền nhau), tu_chay, luc. Bảng `lan_chay`: viec, tin, hen_luc, luc, trang_thai, loi.
+- `lich`: `{kieu:"mot_lan", luc}`, `{kieu:"ngay", gio}`, `{kieu:"tuan", thu:[0..6], gio}`, `{kieu:"thang", ngay, gio}`, `{kieu:"moi", phut}` (ít nhất 5). Giờ máy.
+  Tháng không có ngày đó thì chạy ngày cuối tháng. `lan_toi` tính bằng code, không để model tính.
+- Đặt bằng lời trong chat: công cụ `dat_viec`, `xem_viec`, `sua_viec`, `bo_viec`. Lời dẫn dặn: việc có giờ thì đặt việc, không hứa suông, không dùng lịch của Windows.
+  Trả lại câu có thứ, ngày, giờ của lần chạy tới để người dùng thấy hiểu đúng chưa. Phép kiểm `hua_suong`, `noi_xong` biết các công cụ này.
+- `nhac` không gọi model: tới giờ thì hiện đúng câu đã dặn. `lam` chạy một lượt thường trong hội thoại riêng của việc đó, phiên Claude mới mỗi lần, kèm kết quả
+  lần trước. Có kiểm trước khi giao như mọi lượt. Lỗi mạng hay Claude quá tải thì thử lại một lần sau 10 phút; vẫn hỏng thì báo `hong`.
+- Zero tắt lúc tới giờ thì lúc mở lại chạy bù đúng một lần và nói là chạy trễ; việc `moi` thì bỏ qua, chờ lần sau. Một việc không chạy chồng lên chính nó.
+- **Gửi ra ngoài trong việc theo lịch** (câu 279, 296, 300, 302): công cụ gửi, đăng, tạo, sửa ở ứng dụng, và lệnh máy điều khiển cửa sổ hay gửi đi, đều hiện thẻ.
+  Đủ năm lần bấm Đồng ý liền nhau thì hỏi có cho tự chạy không. Bấm Không, người sửa câu trả lời, hay lượt hỏng thì đếm lại từ đầu và về bấm tay. `gui_cho=khach` chỉ
+  tự chạy khi chữ gửi đi khớp `mau` (chỉ khác ở ô `{...}`); không khớp thì vẫn hiện thẻ. Tiền chi ra và xoá hẳn thì luôn hiện thẻ. Việc chỉ đọc thì tự chạy ngay.
+- Trang **Việc**: mỗi dòng có tên, lịch bằng lời, lần tới, kết quả lần gần nhất, công tắc, Chạy ngay, Sửa, Xoá (lấy lại được). Có ô tạo bằng một câu, câu đó đi vào chat.
+- Cài đặt có công tắc **Mở cùng Windows** (chỉ Chủ), vì Zero tắt thì không có việc nào chạy. Mở cùng máy thì không bật trình duyệt.
+
+Đường web thêm: GET `/api/bao`; POST `/api/bao/doc` `{ma?}`; GET, POST `/api/viec`; PATCH, DELETE `/api/viec/{ma}`; POST `/api/viec/{ma}/chay`, `/lay-lai`; GET, POST
+`/api/khoi-dong` `{bat}`. `The.trang_thai` thêm `cho_muon`.
+
+### 3B. Telegram
+Mỗi bộ não một bot riêng (câu 25). Người dùng tạo bot ở BotFather, dán token vào trang Ứng dụng; Zero gọi thử, nói tên bot. Token mã hoá như ứng dụng khác. Bot đang được
+chương trình khác dùng (Telegram báo 409, hay đang có webhook) thì từ chối và bảo tạo bot mới, để không giành bot của Javis.
+- Gắn người: trang đưa đường dẫn `t.me/<bot>?start=<mã một lần, 10 phút>`; bấm Start là xong. Người chưa gắn nhắn vào thì bot trả một câu "bot riêng", không gọi model.
+- Nhắn chữ, ảnh, tệp, video vào; tệp Zero làm ra mà câu trả lời có dẫn thì bot gửi kèm. Cùng hội thoại với trang web: `/moi` mở cuộc mới, `/cuoc` chọn trong mười cuộc
+  gần nhất, `/dung` dừng, `/viec` xem việc theo lịch. Nhắn liền nhiều tin, gửi một album thì gom thành một câu.
+- Lúc làm có một tin tiến độ im lặng, sửa tại chỗ theo bước đang chạy, xong thì thay bằng câu trả lời (câu 171). Câu dài thì cắt ở chỗ xuống đoạn. Bảng thành dòng đọc được.
+- Thẻ hiện thành nút Đồng ý, Không. Thẻ từ trang web chờ quá một phút thì cũng gửi sang Telegram; bấm ở đâu thì nơi kia đổi theo. Dưới câu trả lời có nút Sửa: nhắn lời đúng, thành bài học.
+- Mất mạng thì tự nối lại, không trả lời hai lần cho một tin, không mất tin gửi lúc Zero tắt.
+Thử bằng máy chủ Telegram giả (`ZERO_TELEGRAM`), không gọi Telegram thật.
+
+### 3C. Việc lặp thành cách làm sẵn, việc dài làm theo mục
+**Cách làm sẵn.** Bảng `cach_lam`: ten, khi_nao, cac_buoc, tep (kịch bản kèm, trong `tep/cach-lam/`), trang_thai (`nhap`|`dung`|`bo`), so_lan. Nói "lưu cách làm này" thì lưu
+và dùng ngay. Zero thấy cùng một loại việc có dùng công cụ làm tới lần thứ ba thì soạn nháp từ các bước đã chạy thật và hỏi có lưu không. Lời dẫn chỉ có tên và khi nào dùng;
+nội dung lấy bằng `mo_cach_lam`. Dùng cách làm mà người phải sửa thì ghi vào chính cách làm đó. Xem, sửa, tắt ở trang Bài học.
+
+**Việc dài.** Bảng `viec_dai`, `muc`. Việc nhiều mục giống nhau (từ khoảng tám mục) thì Zero gọi `chia_muc`, ghi từng mục xong bằng `xong_muc` kèm kết quả. Lượt hết mà còn mục
+thì Zero tự mở lượt sau với phiên mới, mang theo việc, các mục còn lại và quy ước đã rút ra. Mục hỏng hai lần thì bỏ qua và nêu tên lúc báo. Zero tắt rồi mở thì làm tiếp từ mục dở.
+Trang hiện tiến độ và nút Dừng. Mục nào đánh dấu xong mà không có bước làm chứng thì không tính là xong.
