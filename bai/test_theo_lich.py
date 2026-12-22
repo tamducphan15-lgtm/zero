@@ -305,6 +305,7 @@ def test_dau_cua_hoi_thoai_doi_khi_viec_nen_them_tin(tam, gio):
     tam.goi("POST", f"/api/viec/{v['ma']}/chay")
     v = gio.cho(v["ma"])
     dau = tam.goi("GET", f"/api/bao?hoi_thoai={v['hoi_thoai']}")["dau"]
+    assert dau == tam.goi("GET", f"/api/hoi-thoai/{v['hoi_thoai']}")["dau"]
     tam.goi("POST", f"/api/viec/{v['ma']}/chay"); gio.cho(v["ma"], 2)
     assert tam.goi("GET", f"/api/bao?hoi_thoai={v['hoi_thoai']}")["dau"] != dau
 

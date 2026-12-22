@@ -5,10 +5,12 @@ import { moCua } from "./cua.js";
 import { taoDsHoiThoai } from "./ds-hoi-thoai.js";
 import { taoKhungChat } from "./khung-chat.js";
 import { trangUngDung } from "./ung-dung.js";
+import { trangViec } from "./viec.js";
+import { taoChuong } from "./chuong.js";
 import { trangBaiHoc } from "./bai-hoc.js";
 import { trangCaiDat, dangXuat } from "./cai-dat.js";
 
-const TRANG = [["tro-chuyen", "Trò chuyện", "chat"], ["ung-dung", "Ứng dụng", "ung_dung", trangUngDung], ["bai-hoc", "Bài học", "bai_hoc", trangBaiHoc], ["cai-dat", "Cài đặt", "cai_dat", trangCaiDat]];
+const TRANG = [["tro-chuyen", "Trò chuyện", "chat"], ["viec", "Việc", "viec", trangViec], ["ung-dung", "Ứng dụng", "ung_dung", trangUngDung], ["bai-hoc", "Bài học", "bai_hoc", trangBaiHoc], ["cai-dat", "Cài đặt", "cai_dat", trangCaiDat]];
 const goc = document.getElementById("goc");
 const hienCua = (lanDau) => { document.querySelectorAll("dialog").forEach((d) => d.close()); goc.replaceChildren(moCua(lanDau, vao)); };
 
@@ -54,19 +56,22 @@ function dungKhung() {
     if (o) o.checked = true;
   };
   addEventListener("tong", veTong, { signal: boNghe.signal }); veTong();
-  const dau = h("header", { class: "dau" }, nutNgan, tieuDe, h("div", { class: "dau-phai" }, chonNao, nutHinh("them", "Cuộc mới", () => di(null), { class: "chi-nho" }), tong, h("span", { class: "dau-ten" }, nguoi.ten), nutHinh("ra", "Đăng xuất", dangXuat, { class: "chi-to" })));
+  const dau = h("header", { class: "dau" }, nutNgan, tieuDe, h("div", { class: "dau-phai" }, chonNao, nutHinh("them", "Cuộc mới", () => di(null), { class: "chi-nho" }), taoChuong(chat, () => document.body.classList.contains("o-chat"), boNghe.signal), tong, h("span", { class: "dau-ten" }, nguoi.ten), nutHinh("ra", "Đăng xuất", dangXuat, { class: "chi-to" })));
   goc.replaceChildren(h("a", { class: "bo-qua", href: "#trang", onclick: (e) => { e.preventDefault(); trang.querySelector("textarea,input,button,a")?.focus(); } }, "Tới nội dung chính"), ngan, h("div", { class: "man-che", onclick: () => dongNgan() }), h("div", { class: "than" }, dau, trang));
 
   function doiTrang() {
-    const [, ma = "tro-chuyen", con] = location.hash.split("/"), t = TRANG.find((x) => x[0] === ma) || TRANG[0], laChat = t === TRANG[0];
+    const [, ma = "tro-chuyen", con, tin] = location.hash.split("/"), t = TRANG.find((x) => x[0] === ma) || TRANG[0], laChat = t === TRANG[0];
     muc.forEach((m, i) => (TRANG[i] === t ? m.setAttribute("aria-current", "page") : m.removeAttribute("aria-current")));
     document.body.classList.toggle("o-chat", laChat);
     tieuDe.textContent = t[1];
     const ht = laChat && con ? decodeURIComponent(con) : null;
     ds.chon(laChat ? ht : null);
-    if (laChat) { if (chat.el.parentNode !== trang || ht === null || chat.ma !== ht) { trang.replaceChildren(chat.el); chat.mo(ht); } } else {
+    if (laChat) { if (chat.el.parentNode !== trang || ht === null || chat.ma !== ht || tin) {
+      trang.replaceChildren(chat.el); chat.mo(ht, { tin });
+      if (tin) history.replaceState(null, "", "#/tro-chuyen/" + con); // bấm lại đúng dòng đó ở chuông vẫn mở được
+    } } else {
       const khung = h("div", { class: "trang-cuon" }, h("div", { class: "trang-cot" }));
-      trang.replaceChildren(khung); t[3](khung.firstChild);
+      trang.replaceChildren(khung); t[3](khung.firstChild, con);
     }
   }
   addEventListener("hashchange", doiTrang, { signal: boNghe.signal });

@@ -77,6 +77,8 @@ body:not(.o-chat) .cot-ht { display: none; }
 .xem-buoc svg { transition: transform var(--nhanh); }
 .xem-buoc[aria-expanded="true"] svg { transform: rotate(90deg); }
 .the-hoi { display: flex; flex-direction: column; gap: var(--space-10); padding: var(--space-14) var(--space-16); background: var(--bg2); border: 1px solid var(--accent-line); border-radius: var(--radius-14); box-shadow: var(--accent-ring); }
+.the-muon { color: var(--warn-ink); font-weight: var(--fw-500); }
+.tin-lich { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-6); margin-bottom: var(--space-4); font-size: var(--fs-13); color: var(--text2); }
 .the-dau { display: flex; gap: var(--space-10); overflow-wrap: anywhere; }
 .the-dau svg { flex: none; margin-top: 2px; color: var(--accent-ink); }
 .the-dau strong { font-weight: var(--fw-600); }

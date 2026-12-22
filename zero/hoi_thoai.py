@@ -39,7 +39,7 @@ def doi(bo_nao: str, nguoi: str, ma: str, **cot) -> None:
 
 def mo(bo_nao: str, nguoi: str, ma: str) -> dict:
     h = lay(bo_nao, nguoi, ma)
-    return {"ma": ma, "ten": h["ten"] or TEN_TRONG, "tin": tin_ra(bo_nao, *kho.doc(bo_nao, "SELECT * FROM tin WHERE hoi_thoai=? ORDER BY so", ma)),
+    return {"ma": ma, "ten": h["ten"] or TEN_TRONG, "dau": luot.dau(bo_nao, ma), "tin": tin_ra(bo_nao, *kho.doc(bo_nao, "SELECT * FROM tin WHERE hoi_thoai=? ORDER BY so", ma)),
             "the": [the_ra(t) for t in kho.doc(bo_nao, "SELECT * FROM the WHERE hoi_thoai=? ORDER BY rowid", ma)]}
 
 

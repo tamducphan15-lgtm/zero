@@ -19,6 +19,8 @@ const NET = {
   ung_dung: "M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z",
   bai_hoc: "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4",
   cai_dat: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4",
+  chuong: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
+  viec: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM9 16l2 2 4-4",
   them: "M5 12h14M12 5v14",
   dong: "M18 6 6 18M6 6l12 12",
   xong: "M20 6 9 17l-5-5",
@@ -106,19 +108,27 @@ export function bieuMau(than, nhanNut, gui, phu) {
 const khay = h("div", { class: "khay-bao", role: "status", "aria-live": "polite" });
 document.body.append(khay);
 
-export function bao(chu, { hoanTac, loi, lau = hoanTac ? 9000 : 4500 } = {}) {
+// nutThem: [chữ, việc], cho thông báo có chỗ để mở
+export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac], loi, lau = hoanTac ? 9000 : 4500 } = {}) {
   let hen;
   const bo = () => { clearTimeout(hen); o.remove(); };
   const dem = () => { clearTimeout(hen); hen = setTimeout(bo, lau); };
   const o = h("div", { class: "bao-noi" + (loi ? " loi" : ""), onmouseenter: () => clearTimeout(hen), onmouseleave: dem, onfocusin: () => clearTimeout(hen), onfocusout: dem },
     h("span", {}, chu),
-    hoanTac && h("button", { type: "button", class: "nut-chu", onclick: async () => { bo(); try { await hoanTac(); } catch (e) { baoLoi(e); } } }, "Hoàn tác"),
+    nutThem && h("button", { type: "button", class: "nut-chu", onclick: async () => { bo(); try { await nutThem[1](); } catch (e) { baoLoi(e); } } }, nutThem[0]),
     nutHinh("dong", "Đóng thông báo", bo));
   khay.append(o);
   while (khay.children.length > 3) khay.firstChild.remove();
   dem();
 }
 export const baoLoi = (e) => bao([e.loi || String(e), e.cach_sua].filter(Boolean).join(" "), { loi: true, lau: 9000 });
+
+// ---------- tiêu đề của thẻ trình duyệt: số chưa đọc, đang cần bấm ----------
+const td = { so: 0, can: false };
+export function datTieuDe(moi) {
+  Object.assign(td, moi);
+  document.title = (td.so ? `(${td.so}) ` : "") + (td.can ? "Cần bấm · " : "") + "Zero";
+}
 
 // ---------- hộp hỏi ----------
 export function hop(tieuDe, ...than) {

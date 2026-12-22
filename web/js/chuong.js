@@ -1,0 +1,72 @@
+// Chuông: việc theo lịch xong, lời nhắc tới giờ, thẻ cần bấm. Hỏi máy chủ vài giây một lần, trang ẩn thì thưa hơn.
+import { h, bieu, nutHinh, nut, bao, baoLoi, lucNao, datTieuDe } from "./dom.js";
+import { goi, lay } from "./goi.js";
+
+const HINH = { ket_qua: "xong", nhac: "chuong", can_quyet: "hoi", hong: "canh_bao" };
+const RA_SAO = { ket_qua: "Xong", nhac: "Lời nhắc", can_quyet: "Cần bấm", hong: "Hỏng" };
+const GIU_LAU = 36e5; // lời nhắc và việc cần bấm nằm lại tới khi người đóng
+const diaChi = (b) => (b.hoi_thoai ? `#/tro-chuyen/${b.hoi_thoai}${b.tin ? "/" + b.tin : ""}` : `#/viec/${b.viec}`);
+
+// chat: khung trò chuyện, để cuộc đang mở tự có tin mới; tinHieu: tắt khi dựng lại khung
+export function taoChuong(chat, dangOChat, tinHieu) {
+  let ds = [], daThay = null, hen, lanHoi = 0;
+  const so = h("span", { class: "chuong-so", hidden: true, "aria-hidden": "true" });
+  const nutChuong = nutHinh("chuong", "Thông báo", () => mo(bang.hidden), { class: "nut-chuong", "aria-expanded": "false", "aria-controls": "bang-chuong" });
+  nutChuong.append(so);
+  const nutHet = nut("Đã đọc hết", () => doc(null), { kieu: "nut-chu" }), khung = h("ul", { class: "chuong-ds" });
+  const bang = h("section", { class: "bang-chuong", id: "bang-chuong", hidden: true, "aria-label": "Thông báo" }, h("div", { class: "chuong-dau" }, h("h2", {}, "Thông báo"), nutHet), khung);
+  const el = h("div", { class: "chuong" }, nutChuong, bang);
+
+  function mo(co) {
+    bang.hidden = !co;
+    nutChuong.setAttribute("aria-expanded", String(co));
+    if (co) { ve(); (khung.querySelector("a") || nutChuong).focus({ preventScroll: true }); }
+  }
+  async function doc(ma) {
+    try { await goi("POST", "/bao/doc", { ma }); } catch (e) { return baoLoi(e); }
+    hoi();
+  }
+  const daXem = (b) => { if (!b.da_doc && !b.the) doc(b.ma); }; // thẻ còn chờ thì mở xem chưa phải là xong, bấm rồi mới tắt số
+  const veDong = (b) => h("li", {}, h("a", { href: diaChi(b), class: b.da_doc ? "" : "chua-doc", onclick: () => { mo(false); daXem(b); } },
+    h("span", { class: "chuong-hinh l-" + b.loai }, bieu(HINH[b.loai], 16)),
+    h("span", { class: "chuong-than" }, h("strong", {}, b.tieu_de), b.chu && h("span", { class: "chuong-chu" }, b.chu),
+      h("span", { class: "chuong-luc" }, `${RA_SAO[b.loai]} · ${lucNao(b.luc, true)}`)), !b.da_doc && h("span", { class: "an-mat" }, "Chưa đọc")));
+  function ve() {
+    nutHet.hidden = !ds.some((b) => !b.da_doc);
+    khung.replaceChildren(...(ds.length ? ds.map(veDong) : [h("li", { class: "nho giua" }, "Chưa có gì. Lời nhắc, kết quả việc theo lịch và thẻ cần bấm sẽ hiện ở đây.")]));
+  }
+
+  async function hoi() {
+    clearTimeout(hen);
+    const lan = ++lanHoi, cuoc = dangOChat() ? chat.ma : null;
+    try {
+      const r = await lay("/bao" + (cuoc ? "?hoi_thoai=" + encodeURIComponent(cuoc) : ""));
+      if (lan !== lanHoi || tinHieu.aborted) return;
+      nhan(r);
+      if (cuoc) chat.xemDau(cuoc, r.dau);
+    } catch (e) { if (e.ma === 401) return; }
+    if (lan === lanHoi && !tinHieu.aborted) hen = setTimeout(hoi, document.hidden ? 20000 : 4000);
+  }
+  function nhan(r) {
+    const doi = JSON.stringify(ds) !== JSON.stringify(r.ds), moi = daThay ? r.ds.filter((b) => !daThay.has(b.ma) && !b.da_doc) : [];
+    ds = r.ds; daThay = new Set(ds.map((b) => b.ma));
+    so.hidden = !r.chua_doc; so.textContent = r.chua_doc > 99 ? "99+" : r.chua_doc;
+    const nhanNut = r.chua_doc ? `Thông báo, ${r.chua_doc} chưa đọc` : "Thông báo";
+    nutChuong.setAttribute("aria-label", nhanNut); nutChuong.title = nhanNut;
+    datTieuDe({ so: r.chua_doc });
+    if (doi && !bang.hidden) { const o = [...khung.querySelectorAll("a")].indexOf(document.activeElement); ve(); if (o >= 0) khung.querySelectorAll("a")[o]?.focus(); }
+    for (const b of moi.reverse()) {
+      // Kết quả vừa hiện ngay trong cuộc đang mở thì coi như đã đọc
+      if (!document.hidden && dangOChat() && chat.ma === b.hoi_thoai && ["ket_qua", "hong"].includes(b.loai)) doc(b.ma);
+      else bao([h("strong", {}, b.tieu_de), b.chu && h("span", { class: "chuong-chu" }, b.chu)],
+        { lau: ["nhac", "can_quyet"].includes(b.loai) ? GIU_LAU : 9000, nutThem: ["Xem", () => { location.hash = diaChi(b); daXem(b); }] });
+    }
+  }
+
+  document.addEventListener("click", (e) => { if (!bang.hidden && !el.contains(e.target)) mo(false); }, { signal: tinHieu });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !bang.hidden) { mo(false); nutChuong.focus(); } }, { signal: tinHieu });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) hoi(); }, { signal: tinHieu });
+  tinHieu.addEventListener("abort", () => clearTimeout(hen));
+  hoi();
+  return el;
+}
