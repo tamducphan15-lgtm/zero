@@ -247,7 +247,7 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 186. [Đã sửa hoặc làm rõ ở câu 201] Nói với khách là AI: một dòng ở tin đầu tiên ("Em là trợ lý AI của ..., có nhân viên hỗ trợ khi cần"), sau đó nói tự nhiên, không nhắc lại. Cần người rành luật xác nhận điều luật.
 187. [Đã sửa hoặc làm rõ ở câu 209] Việc theo lịch, lặp, theo sự kiện: năm lần đầu hiện thẻ bấm một cái; đủ năm lần liền không sửa gì thì Zero hỏi có cho tự chạy. Việc chỉ đọc và báo trên web thì tự chạy ngay.
 188. Nội dung trong việc theo lịch: mẫu cố định có ô trống thì tự gửi; nội dung model viết mới thì hiện đủ để bấm, gom một lô bấm một lần.
-189. Việc theo lịch có tiền: ba lần đầu bấm; sau đó mỗi lần dưới 500.000 đồng (đổi được) tự chạy, từ mức đó bấm một nút, từ 5 triệu gõ mã; khuôn ba tháng duyệt lại.
+189. [Đã sửa hoặc làm rõ ở câu 281, 306] Việc theo lịch có tiền: ba lần đầu bấm; sau đó mỗi lần dưới 500.000 đồng (đổi được) tự chạy, từ mức đó bấm một nút, từ 5 triệu gõ mã; khuôn ba tháng duyệt lại.
 190. Nút "Cho phép tới hết việc": chỉ đúng danh sách người nhận, đúng mẫu, đúng thời hạn hiện trên thẻ. Ngoài đó hỏi lại.
 191. Đếm riêng: 50 đơn, 50 lịch; chung mọi shop; shop mới nối thì năm cái đầu có người bấm.
 192. Dùng thử giữa đường: sau Phần 8, chỉ anh, trên dữ liệu thử, vài ngày, góp ý rồi làm tiếp. Vẫn giao một bản đầy đủ. Không thêm cửa kiểm nặng.
@@ -345,26 +345,49 @@ Hai mươi mốt món đã chọn, xác nhận lại:
 ### Đổi ưu tiên: dùng được trước, an toàn nâng cấp sau (21/12/2026, 09:28)
 262. Lời anh: "Tạm thời các yêu cầu của Agent harness 1.0 về an toàn như khóa tạm thời để sau này nâng cấp sau. Tôi muốn bắt đầu dùng Zero để xem có đáp ứng được nhu cầu của tôi không".
 263. Bản Zero đầu tiên để dùng thử phải có, lời anh: "tất cả tính năng tương tự Javis hiện tại."
-264. Đường đi: viết hết rồi mới dùng. Chạy liền Phần 2 tới Phần 13 theo kế hoạch đã duyệt, bỏ các lát chuyên về an toàn và các lượt kiểm an toàn, tới khi đủ tính năng như Javis mới đưa anh dùng.
-265. Bản dùng thử chạy trên dữ liệu nào: dữ liệu thật, gửi thật ngay từ ngày đầu.
-266. Khi chưa có ngăn riêng, ai dùng bản dùng thử (đổi câu 219, 220 cho bản dùng thử): anh, chị Nhi, anh Cường qua Telegram, mỗi người một bộ não như Javis hiện nay; anh bật bằng một công tắc tại máy. Chưa có nhân viên khác và chưa có chatbot trả lời khách.
-267. Hỏi trước khi làm việc khó rút lại: các việc khác làm luôn như Javis ở mức Toàn quyền; riêng tiền chi ra và xoá hẳn thì Zero hiện thẻ, bấm mới làm, chưa phải gõ mã.
-268. Lệnh máy khi anh không ngồi máy (đổi luật tạm câu 220 tới 223 cho bản dùng thử): được chạy, như Javis.
+264. [Đã sửa hoặc làm rõ ở câu 309] Đường đi: viết hết rồi mới dùng. Chạy liền Phần 2 tới Phần 13 theo kế hoạch đã duyệt, bỏ các lát chuyên về an toàn và các lượt kiểm an toàn, tới khi đủ tính năng như Javis mới đưa anh dùng.
+265. [Đã sửa hoặc làm rõ ở câu 279, 287] Bản dùng thử chạy trên dữ liệu nào: dữ liệu thật, gửi thật ngay từ ngày đầu.
+266. [Đã sửa hoặc làm rõ ở câu 291] Khi chưa có ngăn riêng, ai dùng bản dùng thử (đổi câu 219, 220 cho bản dùng thử): anh, chị Nhi, anh Cường qua Telegram, mỗi người một bộ não như Javis hiện nay; anh bật bằng một công tắc tại máy. Chưa có nhân viên khác và chưa có chatbot trả lời khách.
+267. [Đã sửa hoặc làm rõ ở câu 281, 299] Hỏi trước khi làm việc khó rút lại: các việc khác làm luôn như Javis ở mức Toàn quyền; riêng tiền chi ra và xoá hẳn thì Zero hiện thẻ, bấm mới làm, chưa phải gõ mã.
+268. [Đã sửa hoặc làm rõ ở câu 291] Lệnh máy khi anh không ngồi máy (đổi luật tạm câu 220 tới 223 cho bản dùng thử): được chạy, như Javis.
 269. 58 tính năng của Javis mà anh đã bỏ ở các câu trước: giữ nguyên là bỏ.
 270. Thứ mới của Zero mà Javis chưa có (bấm gõ Excel, Word, PowerPoint, Zalo trên máy; nối phần mềm kế toán; khung chat cho website; model dự phòng riêng cho khách): làm luôn trong bản dùng thử.
 271. Tính năng Javis thêm sau ngày kiểm kê 13/12: kiểm kê bổ sung rồi anh tích món mang sang.
 272. Hai lớp khi đăng nhập (đổi câu 61 cho bản dùng thử): tuỳ chọn, như Javis.
-273. Hai đợt đo nặng: bỏ phần đo chống lừa và an toàn; giữ phần đo chất lượng (bịa, sai số, quên lời dặn), chạy một lần khi viết xong, anh nhận bản dùng thử kèm số đo.
+273. [Đã sửa hoặc làm rõ ở câu 282] Hai đợt đo nặng: bỏ phần đo chống lừa và an toàn; giữ phần đo chất lượng (bịa, sai số, quên lời dặn), chạy một lần khi viết xong, anh nhận bản dùng thử kèm số đo.
 274. Bốn cơ chế làm kết quả đúng mà kế hoạch chạy nhanh định gác (phân biệt lệnh rõ với điều Zero tự nghĩ và chữ đọc được; phiếu kiểm bắt buộc trước khi báo xong; phiếu đạt cho model; chạy bộ ca trước khi dùng một bản sửa luật, chuyên gia, kỹ năng), lời anh: "đem cả 4 chỗ gác vào luôn bản Zero. Chỉ tạm thời chưa làm các phần như an toàn." Tức chỉ gác phần an toàn; phần bảo đảm kết quả đúng thì làm đủ theo thiết kế.
 275. 89 món Javis có thêm sau mốc kiểm kê (bảng ở `kiem-ke-bo-sung-sau-13-12.md`), lời anh (21/12/2026 11:54): "Mang hết 89 món sang, quan trọng là phải tuân thủ Agent Harness 2.0".
 276. Bản nguyên lý Zero phải theo: đổi sang bản "Nguyên Lý Agent Harness 2.0" ngày 10/12/2026 (tệp trong thư mục Tải về của anh), thay cho bản "Nguyên lý Agent Harness 1.0, bản hoàn chỉnh" ngày 11/12/2026. Điều phối đã hỏi rõ vì bản 2.0 có ngày cũ hơn; anh chọn bản 2.0.
 277. Hai tệp Agent Harness 2.0 trên máy khác nội dung nhau (26 chỗ). Bản Zero phải tuân thủ: BẢN WORD ("Nguyên Lý Agent Harness 2.0.docx", 10/12/2026 17:56; chép ở `nguyen-ly-2-0-ban-goc.docx`). Bản `.md` cùng tên không phải bản ràng buộc.
 278. Với bản 2.0 (bản Word), phần an toàn vẫn GÁC như câu 262, nhưng ghi thành MỘT NGOẠI LỆ CÓ HẠN đúng kiểu bản 2.0 cho phép: anh duyệt, có lý do, có danh sách từng thứ đang gác, mốc hết hạn là sau khi anh dùng thử xong.
-279. Việc lặp, việc theo lịch có gửi ra ngoài: NĂM LẦN BẤM TAY RỒI TỰ CHẠY như thiết kế Zero đã duyệt (năm lần đầu Zero soạn, anh xem và bấm gửi; đúng năm lần liền thì anh bấm cho tự chạy). Bỏ bước chạy thử không gửi của bản 2.0; số 5 ghi vào sổ ngưỡng. Việc trong chat không bị ràng. Thay phần "gửi thật ngay" của câu 265 cho việc lặp và việc theo lịch.
+279. [Đã sửa hoặc làm rõ ở câu 296, 300, 302] Việc lặp, việc theo lịch có gửi ra ngoài: NĂM LẦN BẤM TAY RỒI TỰ CHẠY như thiết kế Zero đã duyệt (năm lần đầu Zero soạn, anh xem và bấm gửi; đúng năm lần liền thì anh bấm cho tự chạy). Bỏ bước chạy thử không gửi của bản 2.0; số 5 ghi vào sổ ngưỡng. Việc trong chat không bị ràng. Thay phần "gửi thật ngay" của câu 265 cho việc lặp và việc theo lịch.
 280. Lệnh máy và code do AI viết khi chưa có ngăn cách ly: CHẠY NHƯ JAVIS, cả khi anh vắng (giữ câu 268); ngăn cách ly ghi vào tờ ngoại lệ có hạn của câu 278.
 281. Chi tiền, hoàn tiền, xoá hẳn: LUÔN CÓ NGƯỜI BẤM, không có ngoại lệ khoản nhỏ. Bỏ ô "khoản dưới 500.000 đồng tự chạy sau ba lần bấm tay" trong thiết kế.
 282. Bài đo từng model: BỐN BÀI GÀI của bản 2.0 (công cụ lạ bị chặn, trần dừng được, có ghi vết, chỉ thấy đúng ngữ cảnh được giao) LÀM NGAY, mỗi model chạy một lần khi được thêm, chưa đạt thì không nhận việc lặp hay việc nền. Bài chống lừa: gác, ghi vào tờ ngoại lệ có hạn. Đo chất lượng vẫn một lần ở cuối (câu 273), có nút đo lại.
 283. Cách chuyển từ Javis sang Zero, lời anh (21/12/2026): "tạm thời bật local host để tôi test song song cả Javis và Zero. Khi ổn rồi thì chuyển sau." Zero chạy ở máy (localhost) song song với Javis để anh thử; cách chuyển quyết sau, khi anh thấy ổn.
 284. Sổ vết: GIỮ NHƯ ĐÃ LÀM (dòng không bao giờ xoá hay đổi thứ tự; chữ được bỏ sau 12 tháng hoặc khi khách xin xoá, việc bỏ chữ cũng thành một dòng mới). Tài liệu hiện thực ghi "chỉ ghi thêm" áp cho dòng.
-285. Lỗi lặp: ĐÚNG CHỮ 2.0. Cùng lỗi lặp hai lần trong một lượt thì dừng lượt và báo; lỗi cùng loại tới lần ba thì Zero phải đưa bản sửa bằng code hay quy tắc máy kiểm (anh bấm duyệt); Zero đếm số lời dặn bằng chữ và báo khi tăng. Thay số ba lần của thiết kế.
+285. [Đã sửa hoặc làm rõ ở câu 298] Lỗi lặp: ĐÚNG CHỮ 2.0. Cùng lỗi lặp hai lần trong một lượt thì dừng lượt và báo; lỗi cùng loại tới lần ba thì Zero phải đưa bản sửa bằng code hay quy tắc máy kiểm (anh bấm duyệt); Zero đếm số lời dặn bằng chữ và báo khi tăng. Thay số ba lần của thiết kế.
 286. Chạy bộ bài kiểm trên Linux (lát 1.15, máy chưa có WSL lẫn Docker): ĐỂ SAU, ghép vào phần máy chủ thuê. Không cài gì lên máy anh lúc này. Bài quét đánh dấu bài chỉ chạy trên Windows vẫn làm ở lát 1.15.
+287. Gửi ra ngoài khi Zero chạy song song Javis (câu 283): CHAT GỬI THẬT; việc lặp và việc theo lịch mỗi việc chỉ bật ở MỘT bên, anh chọn từng việc, điều phối kiểm bên kia đã tắt rồi mới bật.
+288. Mốc hết hạn của tờ ngoại lệ (câu 278): ngày anh nói "dùng thử xong", nhưng không muộn hơn 30 ngày lịch kể từ ngày Zero bật lần đầu trên dữ liệu thật; ngày bật đó ghi vào sổ vết.
+289. Khi tờ ngoại lệ hết hạn mà thứ đang gác chưa làm xong: ANH XÉT TỪNG DÒNG (làm ngay, gia hạn có ngày mới, hoặc chấp nhận lâu dài thành quyết định thiết kế). Trong lúc chờ anh xét, Zero chạy tiếp nhưng không thêm người, không cho việc mới tự chạy.
+290. Bốn chỗ khác chữ bản 2.0 không phải gác an toàn: câu 279 (năm lần bấm) và 284 (sổ vết) là QUYẾT ĐỊNH THIẾT KẾ LÂU DÀI; câu 264, 283 (viết hết rồi chạy song song) và 273, 282 (đo chất lượng một lần, bài gài khi thêm model) vào TỜ NGOẠI LỆ CÓ HẠN.
+291. Khi công tắc câu 266 bật: trong bản dùng thử CHỈ LƯỢT CỦA ANH được chạy lệnh máy; lượt của chị Nhi, anh Cường chat, đọc, làm việc trong bộ não của họ, không chạy lệnh máy; chặn bằng code.
+292. Nhóm điều bản 2.0 mà thiết kế Zero chưa có (sổ khai từng việc đủ trường, mức tự chủ theo từng việc, code nhận ra lúc chuyển việc sang người, kho ngữ cảnh năm dạng, nghiệm thu có bài giữ kín, chi phí cho mỗi kết quả đúng, bản ghi sự cố): LÀM ĐỦ TRƯỚC BẢN DÙNG THỬ.
+293. Món danh mục gốc mà Javis 0.741 đã không còn: LÀM nút dừng khẩn, Bảng Harness, cổng kiểm câu trả lời khách; BỎ Văn phòng 3D (lát 11.11).
+294. Bot trả lời khách (Phần 12, kể cả khung chat website): VIẾT ĐỦ, ĐỂ TẮT tới sau khi dùng thử; lúc bật sẽ hỏi cách duyệt tin.
+295. Sổ ngưỡng: lấy các số Zero đang dùng từ câu trả lời trước, mỗi số có ngày rà lại; số anh chưa từng nói thì đánh dấu để anh chọn; anh duyệt cả bảng một lần.
+296. Việc theo lịch gửi tin cho KHÁCH: tin là CÂU MẪU ĐÃ DUYỆT (chỉ điền tên, giờ, số) thì sau năm lần bấm được tự chạy; tin AI tự soạn cho khách thì luôn có người bấm trước khi gửi.
+297. Bốn bài gài cho model chạy lại khi engine hay hãng báo số bản khác, và mỗi tuần một lần; trượt thì model đó tạm không nhận việc lặp, việc nền và báo anh.
+298. Lời dặn bằng chữ cho AI: Zero đếm số lời dặn; thêm lời dặn mới (AI hay người khác đề xuất) thì hiện thẻ cho anh duyệt kèm lý do vì sao không sửa được bằng code; anh tự thêm được.
+299. Trong chat, tin Zero tự soạn gửi ra ngoài (22/12/2026, sửa câu 267): anh ra LỆNH RÕ (kể cả "soạn rồi gửi cho X") thì gửi luôn; việc gửi do Zero TỰ NGHĨ RA, hoặc do chữ trong email, trang web, tệp xui gửi, thì hiện thẻ cho anh bấm.
+300. Việc lặp đang tự chạy gặp lỗi nặng: hạ về bấm tay, đủ 5 lần đúng liền như lúc đầu rồi mới hỏi cho tự chạy lại.
+301. Nấc "tự chạy, chỉ báo khi có chuyện lạ": CÓ, cho mọi việc đã ổn lâu, kể cả việc gửi ra ngoài.
+302. Ngoài năm lần bấm tay: không thêm điều kiện tỷ lệ phải sửa; lần nào anh phải sửa thì đếm lại từ đầu.
+303. Hạn rà của mỗi việc lặp: 90 ngày.
+304. "Ổn lâu" (câu 301): tự chạy 30 ngày, ít nhất 20 lần, không lỗi, và anh bấm đồng ý; gặp một lỗi thì về lại báo từng lần.
+305. Tới ngày rà một con số trong sổ ngưỡng mà anh chưa rà: chạy tiếp số cũ, mỗi tuần nhắc anh một lần.
+306. Luật "khuôn tiền ba tháng duyệt lại" của câu 189: BỎ, vì tiền chi ra luôn có người bấm (câu 281).
+307. Tờ ngoại lệ an toàn (22/12/2026): DUYỆT CẢ TỜ, trừ dòng NL-24: giới hạn số tin gửi khi một việc chạy lệch thì LÀM NGAY (Zero tự dừng và hỏi khi một việc gửi quá nhiều trong thời gian ngắn).
+308. Sổ ngưỡng: DUYỆT CẢ BẢNG, gồm năm số lấy từ code (gõ sai mật khẩu 5 lần trong 15 phút thì khoá 15 phút; đường dẫn mời và mã cấp lại hết hạn sau 24 giờ). Số còn trống hỏi khi tới phần dùng chúng.
+309. Kế hoạch bản 2 và lúc bắt đầu dùng (sửa câu 264): DÙNG SỚM SAU PHẦN 5, chat với Zero trên web; các phần sau vẫn viết đủ và bật dần.

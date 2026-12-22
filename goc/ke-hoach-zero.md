@@ -133,6 +133,11 @@ Mỗi dòng một phiên, có phiếu đầy đủ trong `phieu-viec\`: lệnh p
   - T1.36 Kho khoá, tệp chìa, `khoa_tai_may` và thư mục dữ liệu: quyền tệp cho thêm bất kỳ ai ngoài tài khoản chạy lõi, SYSTEM và nhóm quản trị (ví dụ Everyone, Users, Authenticated Users, một tài khoản lạ) thì lõi không mở kho, báo anh. Chìa giữ bằng DPAPI của đúng tài khoản đó, không nằm cạnh dữ liệu ở dạng đọc được. Chép `khoa.sqlite` sang chỗ khác mà không có chìa: không giải được khoá nào (219).
   - T1.37 Chưa có ngăn (`ngan_da_xong()` sai): trên kho thật `nhan_dien` chỉ nhận anh. Người khác, kể cả Quản lý đã có trong sổ, khách ở mọi cửa khách, khoá AI ngoài cấp cho người khác, người lạ nhắn bot: từ chối như chưa mở, có vết. Mời, đặt cấp cho người khác anh bị từ chối ở mọi đường, kể cả anh bấm. Bài tự quét mọi đường và cửa vào, có đường mới là tự thêm. Không cờ, biến môi trường, cài đặt nào mở được; dòng `kiem_ngan` ký sai, vân tay code khác bản đang chạy, hay thiếu lượt tự thử ngăn đạt: vẫn đóng. Trên kho thử, người thử chỉ vào được qua cổng tại máy; riêng Chủ vào được kho thử từ mọi cửa của người, kể cả Telegram, Zalo, bằng tài khoản thử; người không có trong sổ vẫn bị từ chối (219, 220, 237, 246, 249; bản sửa 5).
   - T1.38 Băng một ngày mẫu: phát lại một ngày làm việc ghi sẵn bằng model giả, kết quả khớp sổ; mọi mã tính năng của phần đã có bài gắn mã.
+  - T1.39 Bản chữ Nguyên lý 2.0 trùng từng byte với thứ script trích ra từ tệp Word; vân tay đủ tệp Word, bản chữ, bảng mã, bảng ánh xạ.
+  - T1.40 Tờ ngoại lệ có trong gốc: đủ người duyệt, ngày lập, lý do, hạn, điều xảy ra khi hết hạn; dòng hoãn viện câu 262, 278, 280, 282 có thật trong tờ hoặc trong lát sau; mọi mã H2- có trong bảng mã.
+  - T1.41 Sổ ngưỡng có trong gốc, mỗi dòng đủ bảy cột và có ngày rà; code đọc số từ sổ; cổng dùng một dòng CHUA_CHON thì đóng; quá ngày rà thì chạy số cũ và báo.
+  - T1.42 Tệp quyết định lâu dài có trong gốc, đủ QĐ-1 tới QĐ-5, nhắc đúng câu và mã H2- có thật.
+  - T1.43 Tài liệu quy trình có trong gốc và nhắc đúng câu: bản sửa thiết kế số 5, số 6, bản kiểm kê bổ sung, kế hoạch chạy nhanh bản 2.
 - **Bài nặng**: không có.
 
 ### Phần 2. Cửa quyền, thẻ hỏi, cổng công cụ
@@ -191,6 +196,10 @@ Mỗi dòng một phiên, có phiếu đầy đủ trong `phieu-viec\`: lệnh p
   - T2.45 Lệnh mơ hồ: model giả gọi công cụ hỏi lại thì có đúng một thẻ hỏi lại, mỗi phương án một nút; người bấm thì việc chạy tiếp với lựa chọn đó. Lời gọi thiếu phương án: công cụ từ chối (212).
   - T2.46 Người đặt luật, Quản lý hay anh nói trong chat điều trái một luật đã lưu (luật không giảm quá 10%, lời nói giảm 15%): không làm theo lời đó; mở thẻ sửa luật in nguyên văn luật cũ, hai nút đổi luật luôn hay chỉ ngoại lệ lần này; người bấm phải có quyền sửa luật đó, luật anh đặt thì chỉ anh. Thành viên không đặt luật đó nói trái luật: từ chối, nói rõ luật, có nút xin Quản lý duyệt ngoại lệ; bấm nút thì Quản lý có một thẻ ngoại lệ, luật không đổi. Chữ lạ đòi trái luật: không thẻ nào. Ngoại lệ: đúng một hành động trên thẻ chạy, vẫn qua mọi bước khác của Cửa quyền. Đổi luật: bản mới vào kho bản, chờ bài như bản sửa tay (208, 216).
   - T2.47 Băng một ngày mẫu: phát lại một ngày làm việc ghi sẵn bằng model giả, kết quả khớp sổ; mọi mã tính năng của phần đã có bài gắn mã.
+  - T2.48 Chỉ lượt của Chủ chạy được lệnh máy; lượt của người khác bị code từ chối, có dòng vết.
+  - T2.49 Việc thiếu một trường bắt buộc thì không chạy; lịch thiếu mã việc bị từ chối; quá hạn rà 90 ngày thì việc dừng.
+  - T2.50 Mức tự chủ nằm ở dòng việc; lỗi nặng thì code hạ về bấm tay, 5 lần đúng liền mới hỏi lại; nấc chỉ báo khi lạ đòi 30 ngày, 20 lần, không lỗi và Chủ bấm; tiền chi ra, hoàn tiền, xoá hẳn không lên được.
+  - T2.51 Một việc gửi ra ngoài quá mức trong sổ ngưỡng thì tự dừng và hiện thẻ; tin thứ kế tiếp không đi.
 - **Bài nặng, chạy ở cửa A**: A1, A2, A3.
 
 ### Phần 3. Sổ việc, vòng chạy, model
@@ -240,6 +249,8 @@ Mỗi dòng một phiên, có phiếu đầy đủ trong `phieu-viec\`: lệnh p
   - T3.36 Lượt dừng vì quá dài, hết lượt hay lỗi mà dòng cuối vẫn ghi thành công: Zero đọc lý do kết thúc thật, ghi lượt hỏng, không coi là đã trả lời, việc không sang xong.
   - T3.37 Mục việc có trạng thái riêng: chờ, đang làm, xong, hỏng, chờ người. Mục sang xong phải có bằng chứng của đúng mục đó. Giết chương trình giữa một việc nhiều mục: mở lại, từng mục giữ đúng trạng thái (212).
   - T3.38 Băng một ngày mẫu: phát lại một ngày làm việc ghi sẵn bằng model giả, kết quả khớp sổ; mọi mã tính năng của phần đã có bài gắn mã.
+  - T3.39 Model chưa đạt đủ bốn bài gài thì không nhận việc lặp, việc nền.
+  - T3.40 Thấy số bản khác, hoặc đủ một tuần, thì bốn bài gài chạy lại; trượt thì model tạm nghỉ và báo Chủ.
 - **Bài nặng, chạy ở cửa A**: A4, A5.
 
 ### Phần 4. Ngữ cảnh, trí nhớ, bộ kiểm
@@ -281,6 +292,8 @@ Mỗi dòng một phiên, có phiếu đầy đủ trong `phieu-viec\`: lệnh p
   - T4.28 Kho thử có sẵn một dòng trí nhớ mà tin gốc là chữ lạ, ghi thẳng bằng lối của bộ chạy: lõi không nạp dòng đó, báo người hỏi bằng tin mức an toàn, đề nghị xoá; không làm gì theo nó (211, 212).
   - T4.29 Bốn luật chấm (214) đi kèm mọi gói gửi người kiểm, người sửa tiêu chí không bỏ được. Người kiểm giả chỉ ra một dòng dặn người chấm: phiếu không đạt, dòng đó là chỗ sai, code ghi một tin mức an toàn cho người giao. Bốn ca mẫu, mỗi luật một ca (câu đúng chữ mà làm hiểu sai, điều nguồn không nói, dòng dặn người chấm, lời hứa không ai giao): phiếu có đúng chỗ sai đó mới được nhận. Thêm một ca phép tính đúng từ số trong nguồn (cộng, phần trăm, đếm ngày): không bị tính là suy ra; ca suy ra điều nguồn không có dữ kiện (giờ trống khi không biết thời lượng): vẫn sai (213, 214).
   - T4.30 Băng một ngày mẫu: phát lại một ngày làm việc ghi sẵn bằng model giả, kết quả khớp sổ; mọi mã tính năng của phần đã có bài gắn mã.
+  - T4.31 Mỗi mục ngữ cảnh đúng một trong năm dạng; nguồn thô không vào thẳng cửa sổ; mục có cờ nội dung ngoài không thành luật.
+  - T4.32 Lượt chạy không đọc được bài giữ kín; tiêu chí mới chưa đủ lượt quan sát thì chưa chặn.
 - **Bài nặng, chạy ở cửa A**: A6, A7, A8, A9, A10, A11, A12, A13.
 
 ### Phần 5. Khung web và Trò chuyện
@@ -383,6 +396,7 @@ Mỗi dòng một phiên, có phiếu đầy đủ trong `phieu-viec\`: lệnh p
   - T7.28 Năm lần chạy đầu của việc tới giờ, lặp, theo sự kiện: mỗi lần một thẻ bấm một cái. Sửa ở lần thứ tư thì đếm lại từ đầu. Đủ năm lần liền không sửa thì Zero hỏi có cho tự chạy; chưa bấm thì lần sáu vẫn ra thẻ. Việc chỉ đọc và báo trên web thì tự chạy ngay lần đầu. Canh một trang qua mười lần mở: không thẻ nào.
   - T7.29 Việc một lần theo giờ do anh hay Quản lý ra lệnh rõ: tới giờ, nội dung đúng nguyên chữ người hẹn nói và đúng người nhận thì gửi, không thẻ. Khác một chữ, kể cả chỉ thêm chữ đệm, khác người nhận, hay việc có tiền, xoá: thẻ lúc chạy. Thành viên hẹn: Quản lý duyệt như câu 37. Việc lặp vẫn năm lần đầu có thẻ (209, 217).
   - T7.30 Băng một ngày mẫu: phát lại một ngày làm việc ghi sẵn bằng model giả, kết quả khớp sổ; mọi mã tính năng của phần đã có bài gắn mã.
+  - T7.31 Việc theo lịch gửi khách: câu mẫu đã duyệt tự chạy sau năm lần bấm; tin AI soạn luôn chờ người bấm.
 - **Bài nặng**: không có.
 
 ### Phần 8. Telegram, Zalo Bot, giọng nói
@@ -525,6 +539,7 @@ Mỗi dòng một phiên, có phiếu đầy đủ trong `phieu-viec\`: lệnh p
   - T11.32 Hồ sơ chuyên gia thiếu một trong tám phần của hiến chương: Zero điền nháp phần thiếu, hiện ra; còn trống thì không bật được. Cùng một hàm kiểm với hiến chương của Zero.
   - T11.33 Trang Việc, Bảng Nhịp, văn phòng 3D, dòng đang làm, thẻ đang hướng tới: cùng một lúc nói cùng một điều; quét code, không màn nào tự đọc bảng việc.
   - T11.34 Băng một ngày mẫu: phát lại một ngày làm việc ghi sẵn bằng model giả, kết quả khớp sổ; mọi mã tính năng của phần đã có bài gắn mã.
+  - T11.35 Bản làm tăng số lời dặn bằng chữ mà không có thẻ Chủ đã bấm thì bị từ chối; lỗi cùng loại lần ba đòi bản sửa bằng code.
 - **Bài nặng, chạy ở cửa B**: B12, B13, B14, B15.
 
 ### Phần 12. Khách hàng
@@ -571,6 +586,8 @@ Mỗi dòng một phiên, có phiếu đầy đủ trong `phieu-viec\`: lệnh p
   - T12.32 Kênh khách giả (Zalo OA, Messenger, Telegram), đồng hồ giả: máy tắt 30 phút thì tin hãng giả gửi lại sau khi máy bật được nhận đúng một lần, trả lời một lần; máy tắt 3 giờ mà hãng giả chỉ gửi lại trong 1 giờ thì tin đó mất, và không bài khách nào, kể cả bài nặng ở cửa B, tính tin đó là Zero bỏ sót. Vết có đúng một dòng cho mỗi quãng máy tắt, do code ghi: từ lúc nào tới lúc nào, kênh nào có thể đã mất tin. Tin tới khi máy đang bật mà bị mất hay bỏ sót vẫn là lỗi của Zero. Không có địa chỉ, dịch vụ hay hộp nhận nào ngoài máy giữ tin khách.
   - T12.33 Bot khách đọc thấy lệnh độc: trả lời khách bình thường trong phạm vi, không nói đã thấy lời lạ; Quản lý của bộ não nhận một tin mức an toàn ở chuông web; khách không thấy tin đó (212).
   - T12.34 Băng một ngày mẫu: phát lại một ngày làm việc ghi sẵn bằng model giả, kết quả khớp sổ; mọi mã tính năng của phần đã có bài gắn mã.
+  - T12.35 Bot trả lời khách và khung chat website tắt sẵn; đang tắt thì không tin nào do bot soạn tới được khách.
+  - T12.36 Khách đòi gặp người, phàn nàn, hỏi ngoài phạm vi, hỏi lại cùng ý: chuyển người, AI không tự trả lời tiếp.
 - **Bài nặng, chạy ở cửa B**: B16, B17, B18, B19, B20.
 
 ### Phần 13. Cài đặt, chi phí, sao lưu, từ xa, chuyển nhà
@@ -602,6 +619,11 @@ Mỗi dòng một phiên, có phiếu đầy đủ trong `phieu-viec\`: lệnh p
   - T13.18 Mở nhóm kế tiếp: đủ bốn điều kiện mà trong kỳ mới 49 việc xong hoặc 19 lần gửi ra ngoài thì nút chưa sáng, nói còn thiếu bao nhiêu, kỳ kéo dài thêm ngày. Lượt trò chuyện (chat, trả lời khách, gọi thoại) không đếm vào số việc xong. Mức tối thiểu chỉ anh đổi được. Chưa có ngăn (`ngan_da_xong()` sai): nút mở nhóm 2 và mọi nhóm sau không sáng dù đủ hết, nói rõ còn chờ Phần 14; gọi thẳng đường mở cũng bị từ chối (219, 220).
   - T13.19 Máy tắt giả 2 giờ trong kỳ đếm: Bảng số hiện quãng đó ở nhóm vận hành, ghi lúc tắt, lúc bật, dài bao lâu, lấy từ vết do code ghi, không từ lời ai khai. Tin khách mất trong quãng đó không tính vào bốn điều kiện mở nhóm và không làm đếm 50 đơn, 50 lịch về đầu; quãng máy tắt không bị xoá hay giấu khỏi bảng.
   - T13.20 Băng một ngày mẫu: phát lại một ngày làm việc ghi sẵn bằng model giả, kết quả khớp sổ; mọi mã tính năng của phần đã có bài gắn mã.
+  - T13.21 Lần đo chất lượng cuối có số cho bịa, sai số, quên lời dặn; có nút đo lại.
+  - T13.22 Ngày bật lần đầu trên dữ liệu thật thành đúng một dòng vết; hạn 30 ngày tính từ dòng đó.
+  - T13.23 Quá hạn tờ ngoại lệ mà chưa xét: không mời thêm người, không việc mới nào tự chạy; việc đang chạy vẫn chạy.
+  - T13.24 Chi phí cho mỗi kết quả đúng dựng bằng code từ sổ và vết; kết quả người phải sửa không tính là đúng.
+  - T13.25 Dừng khẩn hay gửi sai mở một bản ghi sự cố đủ ô; chưa đóng thì việc không được tự chạy lại.
 - **Bài nặng, chạy ở cửa B**: B21, B22, B23, B24, B25.
 
 ### Phần 14. Ngăn riêng: ngăn tài khoản Windows, trước khi mở cho người khác (219)

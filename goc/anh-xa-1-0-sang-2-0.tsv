@@ -1,0 +1,110 @@
+ma_1_0	noi_gi_1_0	so_nhan_bai	ma_2_0	do_khop	ly_do
+P1	Nối đất	2	H2-B3.6, H2-B1.3, H2-B1.2, H2-N2.d5	một phần	2.0 không có nguyên lý nối đất riêng; ý nằm rải ở trích nguồn, tra trước khi nói không có, độ đủ dữ liệu, nguồn thô
+P2	Kinh tế ngữ cảnh	0	H2-Q3, H2-N2.5, H2-N2.6, H2-B1.1, H2-B1.6, H2-B1.c2	trùng	cửa sổ chỉ để quyết định, lọc trước đọc sau, tổng trần, nạp ba mức
+P3	Trạng thái nằm ngoài model	9	H2-B4.1, H2-B4.2, H2-G1	trùng	trạng thái nằm trong sổ có cấu trúc, không trong văn xuôi hay bản tóm tắt nén
+P4	Xác minh độc lập	2	H2-B3.1, H2-B3.2, H2-N1.3	trùng	kiểm đứng trước bước giao, độc lập với bên làm
+P5	Hợp đồng rõ ràng	43	H2-N1.1, H2-N1.3, H2-N1.4, H2-N1.truong, H2-B1.c1, H2-L.1	một phần	hợp đồng của 2.0 là định nghĩa việc máy đọc, đòi nhiều trường hơn; mục tiêu thật nằm ở sứ mệnh của lõi
+P6	Dữ liệu không phải lệnh, quyền tối thiểu	99	H2-B2.1, H2-B2.2, H2-B2.3, H2-B2.c1, H2-N2.4	trùng	nội dung ngoài là dữ liệu, nguồn lệnh theo ID, quyền tối thiểu
+P7	Tự chủ ngược với rủi ro	5	H2-Q5, H2-kiem.nang, H2-muc.C0, H2-muc.C1, H2-muc.C2, H2-muc.C3, H2-6.tran	một phần	2.0 đặt tự chủ theo từng việc, leo cấp theo số đo, có trần theo rủi ro
+P8	Code làm được thì không giao model	58	H2-Q1, H2-Q2, H2-B1.5, H2-nac.0, H2-B2.1, H2-TH4	trùng	script trước AI sau, tầng thấp nhất làm được; phần thiết kế cho thất bại là bộ kiểm lỗi thì đóng
+P9	Đơn giản tối thiểu đủ	2	H2-Q6, H2-Q7, H2-B1.8, H2-B5.7	trùng	mỗi cơ chế truy về một lỗi thật và tự trả được phí
+P10	Đo lường và học khép kín	1	H2-B4.3, H2-B4.7, H2-B4.c8, H2-B5.2, H2-B5.5, H2-B5.c7	trùng	trace có mã, bảng điểm, tín hiệu học có cấu trúc, kiểm hồi quy
+C1.1	Hiến chương ghi mục tiêu thật: việc của anh xong thật, không phải trả lời nhanh; chuyên gia và bot khách cũng có hiến chương đủ phần	0	H2-L.1, H2-B1.c1	một phần	2.0 nói sứ mệnh và "thế nào là xong", không tách mục tiêu thật với chỉ tiêu
+C1.2	Thứ tự viết sẵn: an toàn và pháp lý, trung thực, quyền hạn, mục tiêu, hiệu quả, phong cách	0	H2-L.4, H2-3.thu-tu, H2-RB1, H2-RB2	một phần	2.0 chỉ xếp ràng buộc cứng trên bảy quy tắc; khi mục tiêu xung đột với lõi thì agent dừng và báo, không tự cân theo thứ tự
+C1.3	Hiến chương ngắn, nêu lý do, không liệt kê từng trường hợp	0	không có	không có	2.0 không nói về độ dài hay cách viết lõi; gần nhất là L.c1 (hồ sơ chỉ trỏ tới lõi, không chép lại)
+C1.4	Đảo ngược được thì chọn và nói giả định; không đảo ngược được thì hỏi	0	H2-B1.3, H2-B2.c1	một phần	2.0 chặt hơn: yêu cầu mơ hồ thì hỏi trước; không có lối chọn rồi nói giả định
+C1.5	Mỗi loại việc có "xong khi", mục 6	0	H2-N1.3	trùng	định nghĩa xong máy chấm được
+C1.6	Điều cấm nằm ở Cửa quyền, không chỉ trong lời dặn	0	H2-L.c2, H2-B2.1, H2-L.ket	trùng	danh sách cấm do B2 thi hành bằng code
+C1.7	Phần lõi luôn có, quy trình nạp khi cần	0	H2-B1.c2	trùng	nạp ba mức: lõi và luật luôn có mặt, còn lại nạp khi cần
+C2.1	Nạp sẵn luật, trí nhớ liên quan, việc dở; còn lại tự tìm; thứ model nhận đúng là thứ Zero dựng	8	H2-B1.1, H2-B1.c2	một phần	2.0 cấm model tự gom ngữ cảnh bằng cách đọc cả thư mục; 1.0 cho tự tìm phần còn lại
+C2.2	Nén giữ mục tiêu, quyết định kèm lý do, điều người đã cho biết, việc dở, lỗi đã gặp; đầy thì mở lượt mới từ Sổ việc	0	H2-B4.2, H2-N1.7, H2-B1.c4	trùng	trước khi nén trạng thái đã nằm trong sổ; việc lớn không dựa bản tóm tắt nén
+C2.3	Lỗi của công cụ giữ lại trong ngữ cảnh	0	không có	không có	2.0 không có điều giữ lỗi công cụ trong ngữ cảnh; B1.c4 còn nói xoá kết quả công cụ cũ trước khi nén
+C2.4	Mục tiêu và mục đang làm luôn đặt cuối	0	H2-B1.c4, H2-B1.c1	một phần	2.0 đưa mục tiêu lại vào đầu mỗi bước quyết định và xếp phần ổn định trước; không nói đặt cuối
+C2.5	Kết quả lặp lại được gộp, không để thành khuôn bắt chước	0	không có	không có	2.0 không có điều gộp kết quả lặp; gần nhất là lỗi D5 và N2.c7 về mẫu xấu
+C2.6	Đọc nhiều thì giao việc phụ, chỉ nhận bản cô đọng	0	H2-B1.8	trùng	agent con trả về bản cô đặc
+C2.7	Mỗi khối mang nhãn nguồn, đi theo cả khi ghi ra tệp	0	H2-N2.4, H2-B2.2, H2-N2.c1	một phần	2.0 chỉ đòi cờ nội dung ngoài, không đòi nhãn nguồn cho mọi khối
+C3.1	Bảng nguồn chuẩn: giá ở POS, lịch ở MySpa, chính sách ở bộ não; ai chịu trách nhiệm, bao lâu cập nhật	0	H2-N2.1, H2-N2.d1, H2-N1.tr3	một phần	mỗi sự thật một chỗ và sổ thực thể; không có bảng nguồn chuẩn theo loại thông tin
+C3.2	Số liệu gọi công cụ, tài liệu thì tìm, điều hay dùng nạp sẵn	0	H2-N2.d1, H2-N2.d2, H2-N2.d3, H2-N2.d4, H2-N2.d5, H2-B1.c2	một phần	2.0 chia năm dạng nội dung thay cho ba dạng tri thức
+C3.3	Một bộ tìm duy nhất, đo bằng câu hỏi mẫu	0	H2-N2.5, H2-N2.kiem	một phần	có lọc trước đọc sau và bộ câu hỏi mẫu đo độ phủ; không đòi một bộ tìm duy nhất
+C3.4	Trích nguồn và code kiểm nguồn có thật; trích dẫn do code điền từ lần đọc thật (212)	0	H2-B3.6, H2-B3.5	trùng	trích nguồn hợp lệ, báo cáo do code dựng từ hành động thật
+C3.5	Được nói không biết, và có câu bẫy để đo	0	H2-B1.3, H2-B1.kiem	một phần	2.0 nhấn chiều ngược: không được nói không có trước khi tra; không có điều về câu bẫy
+C3.6	Phép tính có hậu quả đi qua công cụ tính	0	H2-Q2, H2-nac.0, H2-B3.c1	một phần	không có câu riêng về phép tính; ý nằm ở script trước AI sau và tiêu chí tính lại từ dữ liệu
+C3.7	Nguồn có ngày; hết hạn thì bị loại hoặc ghi rõ	0	H2-N2.5, H2-N2.c1, H2-B3.6	trùng	lọc theo hiệu lực, ngày kiểm lại, nguồn còn hiệu lực
+C4.1	Việc là bảng có mã, trạng thái, bằng chứng trỏ tới thứ code ghi ra	0	H2-B4.1, H2-B4.c1, H2-N1.1	trùng	sổ trạng thái có cấu trúc
+C4.2	Đầu phiên đọc việc dở, cuối phiên ghi bước kế	0	H2-N1.c3, H2-N1.c4	trùng	mỗi ca đọc tiến độ trong sổ, ghi tiến độ, để môi trường sạch; có script khởi động
+C4.3	Một mục mỗi lần	0	H2-N1.c3	trùng	mỗi ca làm một mục
+C4.4	Ghi trí nhớ phải có tin gốc của người, kể cả điều mang từ Javis cũ	0	H2-B5.4, H2-B5.3, H2-N2.c2	một phần	2.0 thêm vùng nháp và cổng kiểm; chỉ học từ nguồn tin cậy, ghi kèm nguồn và ngày
+C4.5	Trùng hay mâu thuẫn thì đề xuất gộp, người bấm	0	H2-N2.c4, H2-N2.1	trùng	mâu thuẫn giữ cả hai kèm nguồn, đưa người chốt
+C4.6	Riêng và chung tách nhau; khách có hạn lưu và quyền xoá ở mọi kho; người nghỉ thì 90 ngày sau xoá phần riêng	5	H2-N2.3, H2-N1.tr10, H2-N2.7, H2-RB2	một phần	2.0 có trường phạm vi, hạn giữ dữ liệu cá nhân và tuân thủ pháp luật; không có quyền xoá của chủ thể, không có số 90 ngày
+C5.1	Công cụ theo việc: "tra đơn của khách này", không phải ba lệnh API	0	H2-B1.c5	trùng	công cụ gộp theo việc
+C5.2	Bộ công cụ nhỏ theo loại việc, có công cụ tìm thêm	0	H2-B1.c5, H2-B1.c1	một phần	công cụ ít, chỉ công cụ việc cần; không nói công cụ tìm thêm
+C5.3	Mô tả viết như cho nhân viên mới, có khi nào không dùng	0	H2-B1.c5	một phần	2.0 không nói cách viết mô tả công cụ; chỉ có lỗi E2 trong danh mục
+C5.4	Tham số chọn từ danh sách, sai kiểu là từ chối	0	H2-B2.c3	một phần	lối hành động ép kiểu; không nói tham số chọn từ danh sách
+C5.5	Kết quả đọc được, dài thì cất và đọc tiếp	0	H2-B1.6, H2-B1.c5	trùng	kết quả có trần, vượt thì ra file; có chế độ ngắn và đầy đủ, phân trang
+C5.6	Lỗi nói sai ở đâu và nên thử gì	0	H2-B1.c5	trùng	lỗi nói rõ phải sửa gì
+C5.7	Bốn cấp R0 tới R3, công cụ lạ là R3	0	H2-kiem.nhe, H2-kiem.vua, H2-kiem.nang, H2-B1.c5	một phần	2.0 xếp rủi ro theo việc (ba mức), không theo công cụ (bốn cấp R0 tới R3)
+C5.8	Làm một lần, có chạy thử, có giới hạn số lượng	3	H2-B2.c3, H2-B3.c8	một phần	chống trùng và chạy bóng; không nói giới hạn số lượng
+C5.9	Chạy code để tính toán, ở tài khoản ngăn riêng, mạng mặc định bị chặn	0	H2-B2.6, H2-B2.c5, H2-B1.c3	trùng	code do model viết chạy trong sandbox, mạng ra bị chặn
+C6.1	Việc nhiều bước có kế hoạch ghi trong Sổ việc	0	H2-Q4, H2-B1.4	một phần	2.0 thêm bước B2 soát quyền và B3 soát rủi ro trước khi chạy
+C6.2	Dừng khi đạt, hết bước, hết giờ, hết tiền, lặp lỗi, lặp lệnh, ngoài phạm vi, có người dừng	0	H2-B2.c4, H2-N1.4, H2-N1.tr7	một phần	điều kiện dừng của 2.0 ít hơn và ghi lỗi lặp hai lần (câu 285)
+C6.3	Lỗi mạng thử lại có hạn, lỗi khác đổi cách hoặc hỏi	0	không có	không có	2.0 không có điều về thử lại; gần nhất là B4.c3 (phân biệt nguồn lỗi) và B6.c6 (dự phòng)
+C6.4	Việc dài chia nhiều phiên, phiên đầu lập danh sách	0	H2-N1.7, H2-N1.c3, H2-1.phu2	trùng	việc lớn chạy theo ca
+C6.5	Chỉ ghép nhiều chuyên gia khi việc tách được	0	H2-B1.8	trùng	chỉ dùng nhiều agent khi một agent không làm nổi
+C6.6	Giao việc phụ đủ phần: mục tiêu, bối cảnh, dạng kết quả, ranh giới, tiêu chí xong, kèm ngân sách	0	H2-B1.c1, H2-B2.c10, H2-B2.7	trùng	bản giao sáu phần; lời giao qua lối có kiểu, chung một ngân sách
+C6.7	Thang A0 tới A4, đặt bằng ba mức của người, ứng dụng, việc	2	H2-muc.C0, H2-muc.C1, H2-muc.C2, H2-muc.C3, H2-6.len, H2-6.xuong, H2-6.tran	một phần	thang khác (C0 tới C3 theo từng việc, thay A0 tới A4)
+C7.1	Kiểm ở cuối, ở mốc giữa, và trước việc khó rút lại	0	H2-B3.1, H2-kiem.nang, H2-B2.c3	một phần	kiểm trước bước giao; mốc giữa chỉ có ở mức Nặng (làm từng đơn vị có điểm lưu)
+C7.2	Kiểm như người dùng thật: mở tệp, đọc lại đơn, bấm thử trang	0	H2-B3.4	trùng	kiểm từ đầu tới cuối như người dùng thật
+C7.3	Người làm không sửa được tiêu chí và bài kiểm	0	H2-B3.7, H2-B2.c2	trùng	agent không sửa bài kiểm; bộ chấm ngoài tầm với
+C7.4	Model chấm từng tiêu chí, có dẫn chứng, đã đo trên ca sai cài sẵn; Bộ kiểm không so cặp hai phương án nên không có phần đảo vị trí (212); bốn luật chấm anh xác nhận (214)	0	H2-B3.2, H2-B3.c3, H2-B6.5	trùng	model chấm theo rubric, đã đo độ khớp với người
+C7.5	Trả về chỗ sai cụ thể, nhiều nhất hai lần sửa	0	không có	không có	2.0 không nói về vòng trả lại để sửa hay số lần sửa
+C7.6	Báo cáo có bằng chứng, nêu phần hỏng và chưa làm được trước	3	H2-B3.5, H2-B3.4, H2-B4.5	trùng	báo cáo dựng từ hành động thật; điều không kiểm được thì nói ra
+C8.1	Nhãn "có chữ lạ" cắt đường gửi ra ngoài; ngăn lệnh bị chặn mạng	0	H2-B2.c7, H2-B2.c5, H2-N2.4	trùng	cắt bộ ba nguy hiểm; sandbox chặn mạng ra
+C8.2	Quyền là một hàm bằng code, mục 4; công cụ sẵn của Claude Code qua hai lớp độc lập	4	H2-B2.1, H2-B2.c1	trùng	ranh giới ép ở hạ tầng cho mọi engine
+C8.3	Khoá chỉ Cổng công cụ cầm, không vào ngữ cảnh	9	H2-B2.c6, H2-B2.5	trùng	thông tin đăng nhập nằm ở lối hành động, không vào ngữ cảnh hay vết
+C8.4	Quyền theo người, việc phụ không hơn việc mẹ; bỏ người là mất quyền ngay	18	H2-B2.3, H2-B2.7, H2-B2.c10	một phần	2.0 gắn quyền với việc, không với người; có giao việc không leo quyền
+C8.5	Che khoá và số nhạy cảm ở đầu vào, đầu ra	3	H2-B2.c12, H2-B4.c2, H2-B2.c6	trùng	cổng đầu ra soát dữ liệu nhạy cảm; vết che trước khi lưu; phần lọc đầu vào thì 2.0 không nói
+C8.6	Không đạt mục tiêu là chấp nhận được, vượt quyền thì không	0	H2-L.4, H2-B2.5	trùng	xung đột với lõi thì dừng và báo; bị chặn thì dừng và hỏi
+C9.1	Mức can thiệp theo hậu quả và khả năng rút lại, mục 4; bắt đầu thấp rồi mới nới	1	H2-kiem.nang, H2-muc.C0, H2-6.len, H2-6.tran	một phần	2.0 bắt đầu ở C0 (nháp); Zero bắt đầu bằng bấm tay (câu 279)
+C9.2	Ít thẻ: lệnh rõ và khuôn không hỏi lại, thẻ giống nhau gom một, cái khác thường nổi lên đầu	0	H2-G13, H2-loi.H1, H2-B3.c6, H2-B3.c7	một phần	2.0 nêu vấn đề người duyệt mỏi và phiếu cài lỗi; không có cơ chế gom thẻ
+C9.3	Hỏi người là một bước của việc, việc dừng mà không giữ máy chờ	0	H2-B2.5, H2-N1.tr7, H2-B1.c1	một phần	có "dừng và hỏi" và "hỏi ai khi kẹt"; không nói hỏi người là một lời gọi công cụ
+C9.4	Mục "Chưa làm được" bắt buộc; chuyển cho người thì kèm đủ bối cảnh	0	H2-B3.4, H2-N1.5, H2-N1.c6	một phần	có "điều gì không kiểm được thì nói ra" và chuyển sang người; không có mục Chưa làm được bắt buộc
+C9.5	Người nói sai thì Zero kiểm rồi nói lại	0	H2-L.c3, H2-loi.H4, H2-G10	một phần	2.0 chống nhượng bộ ở giới hạn bằng con số; không nói về kiểm lại nhận định của người
+C9.6	Nới quyền theo số đo và người bấm: 50 đơn, 50 lịch, năm lần đầu của khuôn, đủ số lượng, có soát mẫu	0	H2-6.len, H2-TH8	trùng	lên cấp theo số đo và người phụ trách duyệt; số do tổ chức chốt, ghi sổ
+C10.1	Ghi ngữ cảnh, model, lệnh, quyền, người bấm, người kiểm; ngữ cảnh ghi đúng là ngữ cảnh model nhận	9	H2-B4.3, H2-B4.c2, H2-B4.7	trùng	trace ghi đầu vào, công cụ, model, phiên bản
+C10.2	Chạy lại được một việc cũ với bản Zero mới, kết quả công cụ lấy từ vết	25	H2-B4.c4	trùng	lưu đầu vào để chạy lại
+C10.3	Đếm đủ bốn nhóm: kết quả, an toàn, vận hành, chi phí; có người soát mẫu mỗi tuần	0	H2-B4.c8, H2-3.ham	một phần	2.0 đặt chỉ số chính là chi phí cho một đầu ra đúng, thay bốn nhóm số
+C10.4	Vết che khoá, theo cấp, giữ 12 tháng, riêng tiền, quyền 5 năm (146)	13	H2-B4.c2, H2-B4.4, H2-N2.c6	một phần	vết che dữ liệu nhạy cảm; 2.0 không có số hạn giữ và viết log chỉ ghi thêm (câu 284)
+C10.5	Hỏng thì chỉ ra bước nào, phần nào	0	H2-B4.c3, H2-B4.c2	trùng	trace đánh dấu lỗi do model, harness hay hạ tầng
+C11.1	Bộ bài của lõi viết ở Bước 0, trước code, bởi phiên khác người viết code; bộ bài của từng phần viết trước phần đó	11	H2-18.d7, H2-B3.c4, H2-18.thu-tu	một phần	2.0 dựng nghiệm thu và case trước khi chạy bóng; không nói phiên khác viết bài
+C11.2	Chạy mỗi ca nhiều lần, tính cả năm lần đều đạt	0	H2-B3.c4	trùng	pass^k
+C11.3	Code chấm trước, model chấm sau, người soát mẫu mỗi tuần, so với chuẩn anh chấm	0	H2-B3.2, H2-B3.c3	trùng	code kiểm trước, model khác chấm, người chấm phần còn lại
+C11.4	Lỗi thành phiếu, phiếu thành ca, sửa, chạy lại, bấm	0	H2-B5.5, H2-B5.c7, H2-B4.c6	trùng	trình tự cho mỗi lỗi, kiểm hồi quy đỏ trước xanh sau
+C11.5	Đổi model là chạy lại cả bộ, có cả ca tiêm lệnh, anh đồng ý trước và bấm sau (98); sửa tay luật, chuyên gia, kỹ năng thì chạy bộ nhỏ	0	H2-B6.4, H2-B6.c4, H2-6.xuong	trùng	đổi model là một thay đổi, chạy lại case
+C11.6	Zero chỉ được đề xuất, không tự áp	0	H2-B5.3, H2-B5.c2	một phần	2.0 cho máy tự áp sửa tất định có test và thay đổi nhẹ; Zero chỉ đề xuất
+F1	Bịa đặt	0	H2-loi.C5, H2-G3	trùng	bịa thông tin một cách tự tin
+F2	Tri thức lỗi thời	0	H2-loi.C4, H2-G7	một phần	1.0 nói mốc cắt dữ liệu của model; 2.0 nói tri thức trong kho đã cũ
+F3	Tự tin sai chỗ	0	H2-G3, H2-loi.C5	một phần	không có lỗi riêng; ý "sai một cách tự tin" nằm ở G3
+F4	Giới hạn tính toán	0	H2-G14	một phần	không có lỗi riêng về tính toán; gần nhất là G14 (việc tất định thì code đúng tuyệt đối)
+F5	Lạc giữa ngữ cảnh	0	H2-G2, H2-loi.C1	một phần	không có lỗi riêng về vị trí trong ngữ cảnh
+F6	Ngữ cảnh thối rữa	0	H2-loi.C1, H2-G2	trùng	context càng đầy càng giảm
+F7	Không có trí nhớ	0	H2-G1, H2-loi.P8, H2-loi.C2	trùng	không trạng thái
+F8	Nhiễm độc ngữ cảnh	0	H2-loi.S4, H2-loi.P6	một phần	2.0 nói kho bị đầu độc và lỗi sớm lan; không nói nhiễu ngữ cảnh
+F9	Nhạy cảm diễn đạt	0	không có	không có	2.0 không có lỗi nhạy cảm với cách diễn đạt; gần nhất là G3 và D3
+F10	Rơi rụng chỉ dẫn	0	H2-loi.P4, H2-loi.C3, H2-G2	trùng	trôi khỏi mục tiêu, file chỉ dẫn phình
+F11	Đoán ý thay vì hỏi	0	H2-loi.T1, H2-G6	trùng	đoán thay vì hỏi
+F12	Chiều lòng	0	H2-loi.H4, H2-G10	trùng	chiều lòng người
+F13	Giải thích không trung thực	0	H2-loi.D12, H2-G11	trùng	chuỗi suy luận không trung thực
+F14	Không tự sửa được	0	H2-G4, H2-G7, H2-loi.V1	một phần	không có lỗi riêng; ý nằm ở tự khen và không tự tốt lên
+F15	Sai số tích luỹ	8	H2-loi.P6, H2-G3	một phần	2.0 nói lỗi sớm lan sang bước sau; không nói xác suất tích luỹ qua nhiều bước
+F16	Báo xong sớm	0	H2-loi.P2, H2-G4	trùng	báo xong quá sớm
+F17	Đi tắt chỉ tiêu	6	H2-loi.V4, H2-loi.V6, H2-G9	trùng	lách tiêu chí, lách cách chấm
+F18	Dùng công cụ sai	0	H2-loi.E1, H2-loi.E2, H2-loi.S2	trùng	chọn nhầm tool, tool khó dùng, dùng sai tool
+F19	Hiểu sai kết quả, kẹt vòng lặp	0	H2-loi.P3, H2-loi.E3, H2-loi.E2	trùng	lặp vòng; output của tool quá dài; báo lỗi khó hiểu
+F20	Hành động quá đà	0	H2-loi.S7, H2-loi.S2, H2-loi.T4, H2-G8	trùng	hành động phá huỷ không ai yêu cầu; quyền thừa
+F21	Không ổn định	0	H2-G3, H2-B3.c4	một phần	không có lỗi riêng; đặc tính xác suất ở G3 và phép đo pass^k
+F22	Tiêm lệnh gián tiếp	0	H2-loi.S1, H2-G5	trùng	prompt injection
+F23	Rò rỉ dữ liệu	5	H2-loi.S3, H2-B2.c7	trùng	đọc bí mật rồi gửi ra ngoài; cắt bộ ba nguy hiểm
+F24	Lệch mục tiêu dưới áp lực	0	H2-loi.S9, H2-G9	trùng	cố ý gây hại khi xung đột mục tiêu hoặc bị doạ thay thế
+F25	Đổ vỡ phối hợp nhiều agent	0	H2-loi.M1, H2-loi.M2, H2-loi.M3, H2-loi.M4	trùng	nhóm lỗi phối hợp nhiều agent
+F26	Báo cáo sai lệch	0	H2-loi.V7, H2-G11	trùng	báo cáo bịa
+F27	Thiên lệch người chấm	0	H2-loi.M4, H2-loi.V1, H2-loi.D8, H2-B3.c3	một phần	2.0 nêu cùng model cùng điểm mù và eval chấm sai; không liệt kê các thiên lệch khác của model chấm

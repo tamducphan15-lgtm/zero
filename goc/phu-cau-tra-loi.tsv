@@ -233,12 +233,12 @@ Câu	Tên câu trả lời	Loại	Lát việc	Bài kiểm
 232	Duyệt bản sửa thiết kế số 4: chữ và code tám cơ chế khớp nhau, câu 227 tới 231	sản phẩm	1.4, 11.9	T1.22, T11.31
 233	Thư nháp Gmail: Zero không bao giờ xoá thư nháp	sản phẩm	9.6	T9.12
 234	Thùng rác: người xoá, người tạo, Quản lý và Chủ lấy lại được	sản phẩm	1.7, 10.2	T1.23, T10.1
-235	Phần giữ chìa kho khoá trên Windows để làm sau	sản phẩm	1.6, 1.15	T1.36, T1.30
+235	Phần giữ chìa kho khoá trên Windows để làm sau	sản phẩm	1.6	T1.36
 236	Che số gửi model: che số thẻ, căn cước; để số điện thoại	sản phẩm	1.8, 12.10	T1.7, T12.5
 237	Kho thử: dấu trong kho và đúng đường dẫn	sản phẩm	1.6, 1.9, 4.8	T1.16, T1.37, T4.26
 238	Gắn lối vào cho chính Chủ: tại máy gắn luôn, từ ngoài thẻ gõ mã	sản phẩm	1.9, 2.6	T1.37, T2.7
 239	Ai đọc vì sao của một việc: như xem chat, có vết	sản phẩm	1.8, 5.10	T1.6, T5.5
-240	Phần giữ chìa làm ngay trước lát 1.10	sản phẩm	1.6, 1.15	T1.36, T1.30
+240	Phần giữ chìa làm ngay trước lát 1.10	sản phẩm	1.6	T1.36
 241	Sau 12 tháng dòng vết: bỏ chữ, giữ ô máy đọc	sản phẩm	1.8, 13.3	T1.32, T13.5
 242	Dòng vết giữ 5 năm: thêm đăng nhập, đổi cài đặt	sản phẩm	1.8, 13.3	T1.32, T13.5
 243	Xoá chữ trong vết: chỉ Chủ, sàn 12 tháng và 5 năm	sản phẩm	1.8, 12.18	T1.32, T12.9
@@ -248,7 +248,7 @@ Câu	Tên câu trả lời	Loại	Lát việc	Bài kiểm
 247	Quản lý không xem chat, việc, tệp của Chủ	sản phẩm	1.9, 5.12	T1.3, T5.7
 248	Kho thật bị dời đường vẫn mở, không cần xác nhận	sản phẩm	1.6, 13.2	T1.16, T13.1
 249	Trước Phần 14 chỉ Chủ dùng bản thử từ Telegram, Zalo	sản phẩm	1.9, 8.2	T1.37, T8.1
-250	Duyệt bản sửa thiết kế số 5: đóng đường vượt rào của lát 1.6 tới 1.9, câu 237 tới 249	sản phẩm	1.15	T1.30
+250	Duyệt bản sửa thiết kế số 5: đóng đường vượt rào của lát 1.6 tới 1.9, câu 237 tới 249	luật làm việc	1.16	T1.43
 251	Dữ liệu chỉ trên ổ đĩa của máy, không ổ mạng	sản phẩm	1.10	T1.9
 252	Bản thử: Chủ khoá người, thu hồi lối vào từ xa; còn lại tại máy	sản phẩm	1.9, 8.2	T1.37, T8.1
 253	Tạo bộ não trên Zero thật chỉ tại máy	sản phẩm	1.9, 10.2	T1.37, T10.1
@@ -256,32 +256,55 @@ Câu	Tên câu trả lời	Loại	Lát việc	Bài kiểm
 255	Dòng vết xoá chữ, rút gọn giữ 5 năm	sản phẩm	1.8, 13.3	T1.32, T13.5
 256	Xác nhận: khách xin xoá làm nốt ở Phần 12; mời, đặt cấp chỉ tại máy	sản phẩm	12.18, 1.14	T12.9, T1.29
 257	Lệnh cứu nhận lại sổ vết: tại máy, chìa tại máy và mật khẩu của Chủ	sản phẩm	13.2	T13.1
-258	Duyệt bản sửa thiết kế số 6: chữ khớp code sau bốn lượt kiểm an toàn, câu 251 tới 257	sản phẩm	1.15	T1.30
-259	Hạn phiên web: ô Giữ đăng nhập, trần 90 ngày	sản phẩm	1.11	T1.2
+258	Duyệt bản sửa thiết kế số 6: chữ khớp code sau bốn lượt kiểm an toàn, câu 251 tới 257	luật làm việc	1.16	T1.43
+259	Hạn phiên web: ô Giữ đăng nhập, trần 90 ngày	sản phẩm	1.10, 1.11	T1.2, T1.5
 260	Mất chìa: lệnh cứu tại máy làm chìa mới	sản phẩm	13.2	T13.1
 261	Lệnh cứu khi mất chìa dùng mã khôi phục cất ngoài máy	sản phẩm	13.2	T13.1
-262	Gác các yêu cầu an toàn để nâng cấp sau, dùng Zero trước	sản phẩm	1.15	T1.30
-263	Bản dùng thử có mọi tính năng tương tự Javis hiện tại	sản phẩm	1.15	T1.30
-264	Viết hết Phần 2 tới 13 rồi mới dùng, bỏ lát an toàn và lượt kiểm	sản phẩm	1.15	T1.30
-265	Bản dùng thử chạy dữ liệu thật, gửi thật ngay	sản phẩm	1.15	T1.30
-266	Bản dùng thử: anh, chị Nhi, anh Cường qua Telegram, công tắc tại máy	sản phẩm	1.15	T1.30
+262	Gác các yêu cầu an toàn để nâng cấp sau, dùng Zero trước	luật làm việc	1.16	T1.40
+263	Bản dùng thử có mọi tính năng tương tự Javis hiện tại	sản phẩm	13.11	T13.20
+264	Viết hết Phần 2 tới 13 rồi mới dùng, bỏ lát an toàn và lượt kiểm	luật làm việc	1.16	T1.40
+265	Bản dùng thử chạy dữ liệu thật, gửi thật ngay	sản phẩm	2.1	T2.1
+266	Bản dùng thử: anh, chị Nhi, anh Cường qua Telegram, công tắc tại máy	sản phẩm	1.14, 8.2	T1.29, T8.1
 267	Thẻ hỏi chỉ cho tiền chi ra và xoá hẳn, việc khác làm luôn	sản phẩm	2.6	T2.7
-268	Lệnh máy khi vắng: được chạy như Javis	sản phẩm	1.15	T1.30
-269	58 tính năng Javis đã bỏ: giữ nguyên là bỏ	sản phẩm	1.15	T1.30
-270	Thứ mới của Zero mà Javis chưa có: làm luôn	sản phẩm	1.15	T1.30
-271	Tính năng Javis thêm sau 13/12: kiểm kê bổ sung rồi anh tích	sản phẩm	1.15	T1.30
-272	Hai lớp khi đăng nhập: tuỳ chọn như Javis	sản phẩm	1.11	T1.2
-273	Đo nặng: chỉ giữ đo chất lượng, một lần cuối	sản phẩm	1.15	T1.30
-274	Bốn cơ chế làm kết quả đúng (dấu ý định, phiếu kiểm, phiếu đạt, bộ ca) làm đủ; chỉ gác an toàn	sản phẩm	2.3, 4.7	T2.4, T4.10
-275	89 món Javis thêm sau mốc kiểm kê: mang hết sang	sản phẩm	1.15	T1.30
-276	Nguyên lý phải theo: đổi sang bản Agent Harness 2.0 ngày 10/12	luật làm việc	1.15	T1.30
-277	Bản 2.0 ràng buộc là bản Word, không phải bản .md	luật làm việc	1.15	T1.30
-278	An toàn của bản 2.0: gác, ghi thành ngoại lệ có hạn	luật làm việc	1.15	T1.30
-279	Việc lặp có gửi ra ngoài: năm lần bấm tay rồi tự chạy	sản phẩm	4.2	T4.3
-280	Lệnh máy chạy như Javis, ngăn cách ly vào ngoại lệ có hạn	sản phẩm	6.9	T6.10
-281	Chi tiền, hoàn tiền, xoá hẳn luôn có người bấm	sản phẩm	2.6	T2.7
-282	Bốn bài gài cho từng model làm ngay, chống lừa gác	sản phẩm	3.8	T3.9
-283	Zero chạy localhost song song Javis để thử, chuyển sau	luật làm việc	1.15	T1.30
-284	Sổ vết giữ như đã làm	sản phẩm	1.8	T1.4
-285	Lỗi lặp hai lần thì dừng, lần ba sửa bằng code	sản phẩm	4.7	T4.10
+268	Lệnh máy khi vắng: được chạy như Javis	sản phẩm	2.4, 6.2	T2.36, T6.2
+269	58 tính năng Javis đã bỏ: giữ nguyên là bỏ	sản phẩm	13.11	T13.15
+270	Thứ mới của Zero mà Javis chưa có: làm luôn	sản phẩm	6.11, 6.12, 12.14, 12.21	T6.15, T6.16, T12.12, T12.13
+271	Tính năng Javis thêm sau 13/12: kiểm kê bổ sung rồi anh tích	luật làm việc	1.16	T1.43
+272	Hai lớp khi đăng nhập: tuỳ chọn như Javis	sản phẩm	1.10, 1.11	T1.2, T1.4
+273	Đo nặng: chỉ giữ đo chất lượng, một lần cuối	sản phẩm	4.8, 13.11	T4.14, T13.21
+274	Bốn cơ chế làm kết quả đúng (dấu ý định, phiếu kiểm, phiếu đạt, bộ ca) làm đủ; chỉ gác an toàn	sản phẩm	2.3, 4.7, 3.8, 11.9	T2.4, T4.10, T3.6, T11.31
+275	89 món Javis thêm sau mốc kiểm kê: mang hết sang	sản phẩm	13.11	T13.20
+276	Nguyên lý phải theo: đổi sang bản Agent Harness 2.0 ngày 10/12	luật làm việc	1.16	T1.39
+277	Bản 2.0 ràng buộc là bản Word, không phải bản .md	luật làm việc	1.16	T1.39
+278	An toàn của bản 2.0: gác, ghi thành ngoại lệ có hạn	luật làm việc	1.16	T1.40
+279	Việc lặp có gửi ra ngoài: năm lần bấm tay rồi tự chạy	sản phẩm	7.2, 7.18	T7.2, T7.28
+280	Lệnh máy chạy như Javis, ngăn cách ly vào ngoại lệ có hạn	sản phẩm	2.4, 6.2, 1.16	T2.26, T2.36, T1.40
+281	Chi tiền, hoàn tiền, xoá hẳn luôn có người bấm	sản phẩm	2.6, 7.18	T2.7, T7.22
+282	Bốn bài gài cho từng model làm ngay, chống lừa gác	sản phẩm	3.8	T3.6, T3.39
+283	Zero chạy localhost song song Javis để thử, chuyển sau	luật làm việc	13.10, 1.16	T13.8, T1.40
+284	Sổ vết giữ như đã làm	sản phẩm	1.8, 1.11, 1.16	T1.4, T1.42
+285	Lỗi lặp hai lần thì dừng, lần ba sửa bằng code	sản phẩm	3.2, 11.8	T3.3, T11.24, T11.35
 286	Chạy bài trên Linux: để sau, ghép phần máy chủ thuê	sản phẩm	1.15	T1.30
+287	Song song Javis: chat gửi thật, việc lặp một bên	sản phẩm	13.10	T13.8
+288	Hạn tờ ngoại lệ: anh nói xong, trần 30 ngày	luật làm việc	1.16, 13.10	T1.40, T13.22
+289	Hết hạn ngoại lệ: anh xét từng dòng	luật làm việc	1.16, 13.10	T1.40, T13.23
+290	279, 284 lâu dài; 264, 283, 273, 282 có hạn	luật làm việc	1.16	T1.40, T1.42
+291	Công tắc bật: chỉ lượt của anh chạy lệnh máy	sản phẩm	2.4, 8.2	T2.48, T8.1
+292	Điều 2.0 còn thiếu: làm đủ trước dùng thử	sản phẩm	2.14, 2.15, 4.11, 4.12, 12.26, 13.15, 13.16	T2.49, T2.50, T4.31, T4.32, T12.36, T13.24, T13.25
+293	Làm dừng khẩn, Bảng Harness, cổng kiểm; bỏ Văn phòng 3D	sản phẩm	2.7, 7.8, 12.10, 13.11	T2.12, T7.5, T12.1, T13.15
+294	Bot trả lời khách viết đủ, để tắt	sản phẩm	12.8, 12.14	T12.35, T12.12
+295	Sổ ngưỡng lấy số đang dùng, anh duyệt	luật làm việc	1.16	T1.41
+296	Lịch gửi khách: câu mẫu tự chạy, tin AI soạn phải bấm	sản phẩm	7.18	T7.27, T7.31
+297	Bài gài chạy lại khi đổi bản và mỗi tuần	sản phẩm	3.8	T3.16, T3.40
+298	Thêm lời dặn bằng chữ phải có anh duyệt	sản phẩm	11.8	T11.35
+299	Chat: lệnh rõ thì gửi, Zero tự nghĩ ra thì có thẻ	sản phẩm	2.6	T2.7
+300	Lỗi nặng: hạ về bấm tay, 5 lần liền mới tự chạy lại	sản phẩm	2.15	T2.50
+301	Có nấc chỉ báo khi có chuyện lạ	sản phẩm	2.15	T2.50
+302	Không thêm ngưỡng tỷ lệ sửa để tự chạy	sản phẩm	7.18	T7.28
+303	Hạn rà mỗi việc lặp 90 ngày	sản phẩm	2.14	T2.49
+304	Ổn lâu: 30 ngày, 20 lần, không lỗi, anh bấm	sản phẩm	2.15	T2.50
+305	Quá ngày rà ngưỡng: chạy số cũ, nhắc mỗi tuần	luật làm việc	1.16	T1.41
+306	Bỏ luật khuôn tiền ba tháng duyệt lại	luật làm việc	1.16	T1.41
+307	Duyệt tờ ngoại lệ; giới hạn số tin làm ngay	sản phẩm	1.16, 2.7	T1.40, T2.51
+308	Duyệt sổ ngưỡng	luật làm việc	1.16	T1.41
+309	Dùng sớm sau Phần 5	luật làm việc	1.16	T1.43
