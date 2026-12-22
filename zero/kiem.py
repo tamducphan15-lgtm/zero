@@ -44,7 +44,9 @@ _LENH_GHI = re.compile(r"(?<![0-9&])>{1,2}\s*(?!&|/dev/null|nul\b)|\b(?:mv|cp|rm
                        r"\.(?:save|savefig|to_\w+|write\w*|unlink|rename|mkdir)\(|open\([^)]*['\"][wax]b?\+?['\"]", re.I)
 _BAO_LOI = re.compile(r"^\W*(?:error|lỗi|failed|failure|[45]\d\d [A-Z]\w+)\b|\"(?:ok|success|delivered|sent)\"\s*:\s*false|\"error\"\s*:\s*[\"{]\s*[^\s\"}]", re.I)
 _LOI_TAM = re.compile(r"time ?out|timed out|quá (?:hạn|lâu)|\b(?:429|500|502|503|504)\b|rate limit|temporar|econn|connection", re.I)
-FILE_TOOL = {"Write", "Edit", "NotebookEdit"}
+GHI_TEP = {"mcp__zero__ghi_bang", "mcp__zero__ghi_van_ban"}
+TEP_VP = {"mcp__zero__doc_tep"} | GHI_TEP  # đọc ghi tệp thật của người dùng, nên tính như Read và Write chứ không như việc riêng của Zero
+FILE_TOOL = {"Write", "Edit", "NotebookEdit"} | GHI_TEP
 DAT_VIEC = {"mcp__zero__dat_viec", "mcp__zero__sua_viec"}
 SUA_VIEC = DAT_VIEC | {"mcp__zero__bo_viec"}
 
@@ -55,6 +57,11 @@ def hong(b: dict) -> bool:
         return True
     kq = str(b["ket_qua"])
     return len(kq) < 600 and "maximum allowed" not in kq and bool(_BAO_LOI.search(kq))
+
+
+def _viec_rieng(b: dict) -> bool:
+    """Công cụ của chính Zero: nhớ, đặt việc..."""
+    return b["ten"].startswith("mcp__zero__") and b["ten"] not in TEP_VP
 
 
 def la_ghi(b: dict) -> bool:
@@ -184,7 +191,7 @@ def so_la(l: LuotXong):
     doc_duoc = "\n".join([l.cau, *(f"{b['ket_qua']}\n{' '.join(map(str, b['tham_so'].values()))}" for b in buoc)])
     if re.search(r"\[(?:image|document)\]|… \(còn \d+ chữ\)", doc_duoc):
         return  # có thứ Zero nhìn thấy mà code không đọc được
-    co_tra = any(b["ten"] not in FILE_TOOL and not b["ten"].startswith("mcp__zero__") and re.search(r"\d", str(b["ket_qua"])) and not hong(b) for b in buoc)
+    co_tra = any(b["ten"] not in FILE_TOOL and not _viec_rieng(b) and re.search(r"\d", str(b["ket_qua"])) and not hong(b) for b in buoc)
     if not co_tra:  # không tra gì: chỉ nghi khi hỏi số liệu riêng mà chưa ai cho con số nào
         if not (_HOI_SO_LIEU.search(l.cau) and _CO_MOC.search(l.cau)) or _SOAN_HO.search(l.cau) or so_lieu.dang_ke(l.cau + "\n" + l.nen):
             return
@@ -207,7 +214,7 @@ _CO_NHAC = re.compile(r"\bkhông (?:được|thể|mở|đọc|nối|lấy|tìm|
 
 
 def _da_lam_lai(b: dict, sau: list[dict]) -> bool:
-    if b["ten"].startswith("mcp__"):
+    if b["ten"].startswith("mcp__") and b["ten"] not in TEP_VP:
         cung_app = [s for s in sau if s["ten"].rsplit("__", 1)[0] == b["ten"].rsplit("__", 1)[0]]
         if _LOI_TAM.search(str(b["ket_qua"])):  # hỏng tạm thời: gọi được với tham số khác chưa phải là làm lại phần này
             return any(s["ten"] != b["ten"] or s["tham_so"] == b["tham_so"] for s in cung_app)
@@ -220,14 +227,14 @@ def giau_loi(l: LuotXong):
         return
     cau = quyen.tach_tu(l.cau)
     for i, b in enumerate(l.buoc):
-        if not hong(b) or b["ten"].startswith("mcp__zero__") or _da_lam_lai(b, [s for s in l.buoc[i + 1:] if not hong(s)]):
+        if not hong(b) or _viec_rieng(b) or _da_lam_lai(b, [s for s in l.buoc[i + 1:] if not hong(s)]):
             continue
         if b["ten"] == "ket_noi":
             lien_quan = quyen.tach_tu(b["nhan"].rsplit("ứng dụng ", 1)[-1]) in cau
-        elif b["ten"].startswith("mcp__") or la_ghi(b) or b["trang_thai"] == "tu_choi":
+        elif b["ten"].startswith("mcp__") and b["ten"] not in TEP_VP or la_ghi(b) or b["trang_thai"] == "tu_choi":
             lien_quan = True
         else:
-            tep = quyen.tach_tu(Path(str(b["tham_so"].get("file_path") or "")).name)
+            tep = quyen.tach_tu(Path(str(b["tham_so"].get("file_path") or b["tham_so"].get("tep") or "")).name)
             lien_quan = bool(tep and tep in cau) or all(hong(s) for s in l.buoc)
         if lien_quan:
             yield f"Bước \"{b['nhan']}\" không làm được ({str(b['ket_qua']).strip()[:140]}) mà câu trả lời không nhắc."

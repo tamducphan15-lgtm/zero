@@ -1,11 +1,13 @@
 """Công cụ riêng của Zero, phục vụ qua HTTP cho đúng lượt đang chạy (mỗi lượt một chìa trong địa chỉ)."""
+import asyncio
 import json
+import threading
 
 import mcp.types as mt
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
-from . import hoc, hoi_thoai, luot, quyen, telegram, theo_lich
+from . import doc_vp, ghi_vp, hoc, hoi_thoai, luot, quyen, telegram, theo_lich
 from .loi import Loi
 
 
@@ -35,7 +37,29 @@ _VIEC = {
     "qua_telegram": {"type": "boolean", "description": (
         "true khi người dùng dặn báo kết quả qua Telegram. Không dặn thì kết quả chỉ hiện ở chuông trên trang. Lời nhắc thì luôn tới Telegram, khỏi đặt.")},
     "mau": "Chỉ khi gui_cho là khach và người dùng đưa câu mẫu: chép đúng câu đó, chỗ thay đổi để trong ngoặc nhọn. Ví dụ: Chào {tên}, mai {giờ} mình có hẹn nhé."}
+_TEP = "Đường dẫn tệp, tính từ thư mục làm việc."
 CONG_CU = [
+    mt.Tool(name="doc_tep", description=(
+        "Đọc Excel (.xlsx, .xlsm), csv, Word (.docx), PowerPoint (.pptx) ra chữ. Bảng tính: kể mọi trang (cả trang ẩn), ô gộp, công thức, dòng trùng, số ghi bằng chữ. "
+        "Tệp dài thì đọc từng phần, cuối phần nói còn bao nhiêu dòng. PDF, ảnh, .txt, .md thì dùng Read."),
+        inputSchema=_khuon(["tep"], tep=_TEP, trang="Tên trang tính. Trống thì xem tổng quát và đọc các trang đang hiện.",
+            tu_dong={"type": "integer", "description": "Đọc từ dòng này, để đọc tiếp tệp dài."},
+            tinh={"type": "array", "items": {"type": "string"}, "description": (
+                "Công thức Excel để tính ngay trên tệp mà không ghi gì, thay cho cộng nhẩm. Ví dụ: =SUMIFS(E:E,F:F,\"Xong\"), =SUM(E2:E90)-E17. Trang csv tên là csv.")})),
+    mt.Tool(name="ghi_bang", description=(
+        "Tạo hoặc sửa tệp Excel .xlsx: ghi ô, thêm dòng, công thức, trang mới, định dạng cơ bản. Tệp đang có thì chỉ đổi đúng ô được ghi, định dạng, công thức và trang khác giữ nguyên. "
+        "Trả về những dòng vừa ghi, đọc lại từ đĩa, kèm kết quả công thức. Tổng, tỷ lệ thì viết công thức, đừng ghi số tính nhẩm. Không xoá, không chèn dòng giữa bảng: cần bỏ dòng thì ghi bảng sạch ra trang mới."),
+        inputSchema=_khuon(["tep", "viec"], tep=_TEP, viec={"type": "array", "description": "Các việc, làm lần lượt.", "items": {"type": "object", "properties": {
+            "trang": {"type": "string", "description": "Tên trang tính. Tên chưa có thì tạo trang mới, dòng đầu thành dòng tên cột."},
+            "o": {"type": "string", "description": "Ô bắt đầu ghi, như B12. Trống thì ghi ngay dưới dòng cuối. Chỉ đổi định dạng thì đưa vùng, như A1:F1, và bỏ `dong`."},
+            "dong": {"type": "array", "items": {"type": "array", "items": {}}, "description": (
+                "Các dòng, mỗi dòng là danh sách ô. Số viết là số, ngày viết 2026-12-24, công thức bắt đầu bằng =, null là để nguyên ô đó, \"\" là xoá chữ trong ô.")},
+            "dinh_dang": {"type": "object", "description": "Áp cho mọi ô của việc này.", "properties": {
+                "dam": {"type": "boolean"}, "nghieng": {"type": "boolean"}, "nen": {"type": "string", "description": "Màu nền, như FFF2CC."}, "mau_chu": {"type": "string"},
+                "so": {"type": "string", "description": "Dạng số của Excel: #,##0 hoặc 0.0% hoặc dd/mm/yyyy."}, "can": {"type": "string", "enum": ["trai", "giua", "phai"]}, "xuong_dong": {"type": "boolean"}}}}}})),
+    mt.Tool(name="ghi_van_ban", description="Tạo tệp Word .docx từ markdown: tiêu đề, đậm, nghiêng, gạch đầu dòng, bảng. Trả về nội dung đọc lại từ đĩa.",
+        inputSchema=_khuon(["tep", "noi_dung"], tep=_TEP, noi_dung="Nội dung trọn vẹn, viết bằng markdown.",
+            che_do={"type": "string", "enum": ["moi", "noi_tiep", "thay"], "description": "moi: tệp mới. noi_tiep: viết thêm vào cuối tệp đang có, giữ phần cũ. thay: bỏ nội dung cũ, chỉ khi người dùng muốn thế."})),
     mt.Tool(name="nho_bai_hoc", description=(
         "Ghi một điều để lần sau làm đúng. Gọi ngay khi người dùng sửa câu trả lời, chê sai, dặn 'lần sau', 'từ giờ', 'nhớ là', "
         "hay nói ra một sở thích, quy ước dùng về sau. Không ghi chuyện chỉ đúng một lần."),
@@ -78,6 +102,8 @@ async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
         return json.dumps(ra, ensure_ascii=False)
     if ten.endswith("_viec"):
         return _viec(l, ten, a)
+    if ten in ("doc_tep", "ghi_bang", "ghi_van_ban"):
+        return await asyncio.to_thread(_tep, l, ten, a)
     if ten == "xin_phep":
         if l.lan:
             return "Trong việc theo lịch không cần xin_phep: gọi thẳng công cụ gửi, trang tự hiện thẻ cho người dùng bấm."
@@ -91,6 +117,17 @@ async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
     if ten == "tim_hoi_thoai_cu":
         return hoi_thoai.tim_cho_model(l.bo_nao, l.nguoi["ma"], a.get("tu_khoa", ""), a.get("ma_hoi_thoai", ""), tru=l.hoi_thoai)
     raise Loi(f"Không có công cụ {ten}.")
+
+
+def _tep(l: "luot.Luot", ten: str, a: dict) -> str:
+    goc = l.cwd.resolve()
+    duong = (goc / a["tep"]).resolve()
+    if not duong.is_relative_to(goc):
+        raise Loi("Tệp này nằm ngoài thư mục làm việc nên không mở được.", "Nói rõ điều đó. Người dùng gửi tệp vào chat thì đọc được.")
+    if ten == "doc_tep":
+        return doc_vp.doc(goc, duong, a.get("trang") or "", int(a.get("tu_dong") or 1), a.get("tinh"))
+    with _khoa_ghi:  # hai lời gọi song song cùng sửa một tệp thì làm lần lượt, không đè mất nhau
+        return ghi_vp.ghi_bang(goc, duong, a["viec"]) if ten == "ghi_bang" else ghi_vp.ghi_van_ban(goc, duong, a["noi_dung"], a.get("che_do") or "moi")
 
 
 def _viec(l: "luot.Luot", ten: str, a: dict) -> str:
@@ -116,6 +153,7 @@ def _viec(l: "luot.Luot", ten: str, a: dict) -> str:
     return f"{'Đã đặt' if ten == 'dat_viec' else 'Đã sửa'} việc {theo_lich.mot_dong(v)}{noi_bao} Nói lại cho người dùng đúng lịch này và thứ, ngày, giờ của lần tới. Mã trong ngoặc vuông chỉ để gọi công cụ, đừng nói ra."
 
 
+_khoa_ghi = threading.Lock()
 may = Server("zero")
 
 

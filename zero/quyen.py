@@ -96,6 +96,7 @@ _NHAN = {
     "Read": ("Đọc", "file_path"), "Write": ("Ghi", "file_path"), "Edit": ("Sửa", "file_path"), "NotebookEdit": ("Sửa", "notebook_path"),
     "Bash": ("Chạy lệnh máy", "description"), "Glob": ("Tìm tệp", "pattern"), "Grep": ("Tìm chữ trong tệp", "pattern"),
     "WebSearch": ("Tìm trên mạng", "query"), "WebFetch": ("Mở trang", "url"), "Task": ("Giao việc phụ", "description"),
+    "mcp__zero__doc_tep": ("Đọc", "tep"), "mcp__zero__ghi_bang": ("Ghi bảng", "tep"), "mcp__zero__ghi_van_ban": ("Ghi văn bản", "tep"),
     "mcp__zero__nho_bai_hoc": ("Ghi nhớ", "dung_la"), "mcp__zero__bo_bai_hoc": ("Tắt một bài học", ""),
     "mcp__zero__tim_hoi_thoai_cu": ("Tìm trong hội thoại cũ", "tu_khoa"), "mcp__zero__dat_viec": ("Đặt việc theo lịch", "ten"),
     "mcp__zero__xem_viec": ("Xem việc theo lịch", ""), "mcp__zero__sua_viec": ("Sửa việc theo lịch", "ten"), "mcp__zero__bo_viec": ("Bỏ một việc theo lịch", ""),
@@ -108,13 +109,14 @@ def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
     if cong_cu in _NHAN:
         viec, truong = _NHAN[cong_cu]
         gi = str(tham_so.get(truong) or "")
-        if truong.endswith("_path"):
+        la_tep = truong == "tep" or truong.endswith("_path")
+        if la_tep:
             gi = Path(gi).name
         elif truong == "url":
             gi = urlparse(gi).netloc
         if cong_cu == "Bash" and gi:
             return gi[:1].upper() + gi[1:160]
-        return f"{viec} {gi[:120]}".strip() if truong.endswith("_path") else f"{viec}: {gi[:120]}" if gi else viec
+        return f"{viec} {gi[:120]}".strip() if la_tep else f"{viec}: {gi[:120]}" if gi else viec
     if cong_cu.startswith("mcp__"):
         ten_ung_dung, ten, *_ = ket_noi.tra_cong_cu(bo_nao, cong_cu)
         return f"{ten_ung_dung}: {tach_tu(ten)}"

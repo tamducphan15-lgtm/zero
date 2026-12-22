@@ -103,7 +103,7 @@ async def _cham(l: "luot.Luot", ban: "kiem.LuotXong", nghi: list[dict]) -> dict:
         return await dong_co.hoi_json("\n\n".join([
             f"# Hội thoại trước đó\n{_gon(hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.hoi['ma']), 6000) or '(chưa có)'}",
             f"# Bài học đang bật\n{hoc.cho_loi_dan(l.bo_nao, l.nguoi['ma'])[0] or '(chưa có)'}",
-            f"# Câu của người dùng\n{loi_dan.kem_gio(ban.cau)}",
+            f"# Câu của người dùng, tên {l.nguoi['ten']}\n{loi_dan.kem_gio(ban.cau)}",
             f"# Các bước đã chạy thật\n{_gon(buoc, 40_000) or '(không có bước nào)'}",
             f"# Tệp vừa thay đổi trong thư mục làm việc\n{tep or '(không có)'}",
             "# Code nghi\n" + ("\n".join("- " + d["chi_tiet"] for d in nghi) or "(không)"),

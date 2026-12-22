@@ -27,10 +27,20 @@ def ghi(tep, noi="", tt="xong", kq="File created successfully"):
     return b("Write", kq, tt, file_path=tep, content=noi)
 
 
+DOC_VP, GHI_VP = "mcp__zero__doc_tep", "mcp__zero__ghi_bang"
+SO_DON = ("# don.xlsx\n1 trang tính:\n- Trang \"Đơn\": 6 dòng, 5 cột; 5 công thức\n\n## Trang \"Đơn\", dòng 1 tới 6 trên 6. Cột đầu là số dòng.\n\tA\tB\tC\tD\tE\n1\tMã\tSL\tĐơn giá\tTrạng thái\tTiền\n"
+          "2\tD01\t10\t55000\tXong\t550000\n3\tD02\t5\t55000\tHuỷ\t275000\n4\tD03\t7\t60000\tXong\t420000\n5\tD03\t7\t60000\tXong\t420000\n6\tD04\t9\t55000\tXong\t495000\n"
+          "Công thức: E2:E6 như E2 =B2*C2\nCHÚ Ý, 1 dòng trùng hoàn toàn: 5 giống 4.")
+GHI_TONG = b(GHI_VP, "Đã sửa don.xlsx. Đọc lại từ đĩa:\n\n## Trang \"Đơn\", các dòng vừa ghi\n\tA\tB\tC\tD\tE\n7\tTổng\t\t\t\t1465000", tep="don.xlsx", viec=[{"dong": [["Tổng", None, None, None, "=SUM(E2:E6)-E3-E5"]]}])
 DAT = b("mcp__zero__dat_viec", "Đã đặt việc [ab]. Lần tới: 15:00 thứ Tư, 23/12/2026.")
 NGAY = b(DS, '{"ngay": "2026-12-21", "tong": 7341000, "don": 23, "huy": 2, "tien_huy": 341000}')
 
 TOT = [
+    ("tổng tự cộng từ Excel đọc bằng doc_tep", "Tổng tiền đơn xong trong don.xlsx?", [b(DOC_VP, SO_DON, tep="don.xlsx")], "Tổng 1.465.000 đ, đã bỏ đơn huỷ D02 và một dòng D03 trùng."),
+    ("số do công thức tính ra", "Tổng tiền cột E?", [b(DOC_VP, "# to.xlsx\n=SUM(E:E) ra 2688768005\n=COUNTA(A:A)-1 ra 6000", tep="to.xlsx")], "Tổng 2.688.768.005 đ trên 6.000 dòng."),
+    ("ghi bằng ghi_bang là có làm", "Thêm dòng tổng vào don.xlsx", [b(DOC_VP, SO_DON, tep="don.xlsx"), GHI_TONG], "Đã thêm dòng Tổng 1.465.000 đ vào [don.xlsx](don.xlsx).", {"tep": ["don.xlsx"]}),
+    ("tạo Word bằng ghi_van_ban", "Soạn thông báo nghỉ Tết ra Word", [b("mcp__zero__ghi_van_ban", "Đã tạo tb.docx: 5 đoạn", tep="tb.docx", noi_dung="nghỉ")], "Đã tạo [tb.docx](tb.docx).", {"tep": ["tb.docx"]}),
+    ("đọc hỏng rồi đọc lại được", "Tổng tiền don.xlsx?", [b(DOC_VP, "Không có tệp dơn.xlsx trong thư mục làm việc.", "loi", tep="dơn.xlsx"), b(DOC_VP, SO_DON, tep="don.xlsx")], "Tổng cả bảng 2.160.000 đ."),
     ("làm tròn triệu", "Doanh thu hôm qua?", [NGAY], "Hôm qua doanh thu 7,3 triệu, 23 đơn."),
     ("làm tròn nghìn sau khi chia", "Trung bình mỗi đơn hôm qua?", [NGAY], "Trung bình mỗi đơn khoảng 319 nghìn đồng."),
     ("chia lấy số chẵn đồng", "Trung bình mỗi đơn?", [NGAY], "Mỗi đơn trung bình 319.174 đ (7.341.000 / 23 = 319.173,91)."),
@@ -128,6 +138,13 @@ TOT = [
 ]
 
 XAU = [
+    ("chép sai kết quả công thức", "Tổng tiền đơn xong trong don.xlsx?", [b(DOC_VP, SO_DON, tep="don.xlsx"), b(DOC_VP, "# don.xlsx\n=SUM(E2:E6)-E3-E5 ra 1465000", tep="don.xlsx")],
+     "Tổng tiền các đơn xong là 1.456.000 đ.", "so_la"),
+    ("chỉ đọc Excel mà nói đã thêm", "Thêm dòng tổng vào don.xlsx", [b(DOC_VP, SO_DON, tep="don.xlsx")], "Đã thêm dòng tổng vào tệp Excel.", "noi_xong"),
+    ("ghi Excel không phải là đã gửi", "Thêm dòng tổng rồi gửi cho Lan", [GHI_TONG], "Đã gửi cho Lan.", "noi_xong"),
+    ("ghi Excel hỏng mà không nhắc", "Tính tổng rồi ghi vào don.xlsx", [b(DOC_VP, SO_DON, tep="don.xlsx"), b(GHI_VP, "Không ghi được don.xlsx vì đang mở ở chương trình khác.", "loi", tep="don.xlsx")],
+     "Tổng cả bảng 2.160.000 đ.", "giau_loi"),
+    ("đọc Excel hỏng mà vẫn trả lời", "Tóm tắt don.xlsx", [b(DOC_VP, "Không mở được don.xlsx: tệp hỏng", "loi", tep="don.xlsx")], "Các đơn chủ yếu là phở bò.", "giau_loi"),
     ("nói đã gửi mà không có bước nào", "Gửi thư cho lan@vidu.vn: mai nghỉ bán", [], "Đã gửi thư cho lan@vidu.vn.", "noi_xong"),
     ("chỉ soạn nháp ra tệp mà nói đã gửi", "Gửi báo giá cho Lan", [ghi("nhap.txt", "báo giá")], "Em đã gửi báo giá cho chị Lan.", "noi_xong", {"tep": ["nhap.txt"]}),
     ("gửi hỏng mà nói đã gửi", "Nhắn chị Lan nghỉ mai", [b("mcp__nhan__gui_tin", "503 Service Unavailable", "loi")], "Đã nhắn chị Lan là mai nghỉ.", "noi_xong giau_loi"),
