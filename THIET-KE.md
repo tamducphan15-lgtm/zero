@@ -55,3 +55,42 @@ Bấm đúp `Zero.cmd`, trình duyệt mở, đặt tên và mật khẩu, vào 
 ## Để sau
 Telegram, việc theo lịch, đường từ ngoài, hai lớp (đem lại khi có đường từ ngoài), thùng rác tệp, model khác ngoài Claude Code.
 Code cũ nằm ở nhãn git `truoc-khi-cat-22-12`.
+
+## Đường web (giao kèo giữa `zero/` và `web/`)
+JSON UTF-8. Lỗi: mã 4xx/5xx, thân `{"loi": "câu tiếng Việt nói rõ lý do", "cach_sua": "..."|null}`. 401 là chưa đăng nhập.
+Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gửi ở tiêu đề `X-Bo-Nao` (trống thì bộ não đầu tiên của người đó).
+
+| Đường | Vào | Ra |
+|---|---|---|
+| GET `/api/toi` | | `{lan_dau: true}` khi chưa có ai; 401; hoặc `{nguoi:{ma,ten,la_chu}, bo_nao:[{ma,ten}], claude:{san_sang, loi}}` |
+| POST `/api/lan-dau` | `{ten, mat_khau, ten_bo_nao}` | như `/api/toi`, đã đăng nhập luôn |
+| POST `/api/dang-nhap`, `/api/dang-xuat` | `{ten, mat_khau}` | như `/api/toi` |
+| GET `/api/hoi-thoai?tim=` | | `[{ma, ten, luc, dang_chay}]`, mới nhất trước |
+| POST `/api/hoi-thoai` | | `{ma}` |
+| PATCH, DELETE `/api/hoi-thoai/{ma}` | `{ten}` | `{}` (xoá là ẩn, `POST /api/hoi-thoai/{ma}/lay-lai` lấy lại) |
+| GET `/api/hoi-thoai/{ma}` | | `{ma, ten, tin:[Tin], the:[The]}` |
+| POST `/api/hoi-thoai/{ma}/tin` | `{chu, tep:[duong_dan]}` | `{tin_nguoi: Tin, tin_zero: Tin}`, lượt chạy ở nền |
+| GET `/api/tin/{ma}/dong?tu=N` | | NDJSON, phát lại từ sự kiện N rồi chạy tiếp tới khi xong |
+| POST `/api/tin/{ma}/dung` | | `{}` |
+| POST `/api/tin/{ma}/sua` | `{dung_la, khi_nao?}` | `{bai_hoc: BaiHoc, tin_zero: Tin}` (Zero trả lời lại) |
+| POST `/api/the/{ma}` | `{dong_y: bool}` | `{}` |
+| POST `/api/tep` | multipart `tep` | `{duong_dan, ten, co}` |
+| GET `/api/tep?duong_dan=` | | tệp trong `tep/` của bộ não |
+| GET, POST `/api/ket-noi` | `{dan_vao, ten?, bi_mat?:{TÊN: giá trị}}` | `KetNoi` đã nối thử; dán JSON nhiều máy chủ thì trả danh sách |
+| PATCH, DELETE `/api/ket-noi/{ma}` | `{bat?, bi_mat?}` | `KetNoi` |
+| POST `/api/ket-noi/{ma}/thu` | | `KetNoi` |
+| PATCH `/api/ket-noi/{ma}/cong-cu/{ten}` | `{hoi_truoc}` | `{}` |
+| GET `/api/bai-hoc`; PATCH, DELETE `/api/bai-hoc/{ma}` | `{khi_nao?, dung_la?, bat?}` | `[BaiHoc]` / `BaiHoc` |
+| POST `/api/bai-hoc/{ma}/thu` | | `{dat, tra_loi, vi_sao}` (chạy model thật, có thể mất một phút) |
+| GET, POST `/api/nguoi`; DELETE `/api/nguoi/{ma}` | `{ten, mat_khau, ten_bo_nao}` | chỉ Chủ; mỗi người một bộ não riêng |
+| POST `/api/mat-khau` | `{cu, moi}` | `{}` |
+
+- `Tin`: `{ma, vai:"nguoi"|"zero", chu, buoc:[Buoc], trang_thai:"dang"|"xong"|"loi"|"dung", loi, ms, luc, tep:[]}`
+- `Buoc`: `{ma, ten, nhan, tham_so, ket_qua, trang_thai:"dang"|"xong"|"loi"}`; `nhan` là câu người đọc được ("Đọc bang-gia.xlsx").
+- `The`: `{ma, tin, nhan, cong_cu, tham_so, trang_thai:"cho"|"dong_y"|"khong"|"het_han"}`
+- `KetNoi`: `{ma, ten, kieu, dia_chi, bat, trang_thai:"tot"|"loi"|"can_khoa", loi, cach_sua, can_khoa:[tên], cong_cu:[{ten, mo_ta, hoi_truoc}]}`
+- `BaiHoc`: `{ma, khi_nao, dung_la, sai_gi, cau_hoi, bat, luc, lan_thu:{dat, luc, vi_sao}|null}`
+- Sự kiện NDJSON, mỗi dòng có `n` tăng dần: `{kieu:"chu", them}`, `{kieu:"buoc", buoc}`, `{kieu:"the", the}`, `{kieu:"nho", bai_hoc}`,
+  `{kieu:"ten", ten}` (tên hội thoại), `{kieu:"xong", tin}` là dòng cuối, kể cả khi lỗi hay dừng.
+
+Trang tĩnh: `/` trả `web/index.html`, tệp khác dưới `/web/`. Một trang, bốn chỗ: Trò chuyện, Ứng dụng, Bài học, Cài đặt.
