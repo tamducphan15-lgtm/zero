@@ -382,9 +382,9 @@ def _dong_the(l: Luot, ma: str, kq: str) -> None:
         return
     if not doi.done():
         doi.set_result(kq)
-    the = l.the[ma]
+    the = l.the[ma] = {**l.the[ma], "trang_thai": kq}
     kho.sua(l.bo_nao, "the", ma, trang_thai=kq, bam_luc=kho.bay_gio(), da_chay=int(kq != "cho_muon"))
-    l.phat("the", the={**the, "trang_thai": kq})
+    l.phat("the", the=the)
     if kq != "cho_muon":
         bao.the_da_bam(l.bo_nao, ma)
     if kq == "khong":

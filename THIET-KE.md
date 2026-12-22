@@ -217,6 +217,15 @@ chương trình khác dùng (Telegram báo 409, hay đang có webhook) thì từ
 - Mất mạng thì tự nối lại, không trả lời hai lần cho một tin, không mất tin gửi lúc Zero tắt.
 Thử bằng máy chủ Telegram giả (`ZERO_TELEGRAM`), không gọi Telegram thật.
 
+Làm xong 22/12/2026. Mã ở `telegram.py` (gọi API, nối, gắn, hàng đợi), `tg_bot.py` (bốn vòng của mỗi bot), `chu_tg.py` (định dạng, cắt tin). Chỗ khác hoặc rõ hơn thiết kế:
+- Nối bot mất chừng 25 giây: Zero giữ máy một lượt để xem có chương trình khác gọi lại không. Đang dùng mà bị trùng thì thôi nghe, trang và chuông báo, có nút Nối lại.
+- Gắn người bằng đường dẫn hoặc gõ mã tám số cho bot, để gắn được khi trang mở trên máy tính. Không có mã QR.
+- Tin tới ghi vào `tg_den` cùng giao dịch với vị trí đọc; câu trả lời xếp vào `tg_di` cùng giao dịch với tin trả lời. Lượt bị cắt lúc tắt Zero thì mở lại làm tiếp, trừ khi
+  đã có bước gửi, ghi: lúc đó báo lỗi kèm nút Thử lại. Khe hở còn lại: Telegram nhận rồi mà Zero tắt ngay trước khi kịp ghi thì đúng đoạn đó có thể tới hai lần.
+- Thêm `/huy` (thôi sửa) và `/giup`. Nút Sửa có hạn 30 phút. Các tin gửi cách nhau quá 8 giây là hai câu. Tin thoại thì nói thẳng là chưa nghe được. Tệp vào tối đa 20 MB, ra tối đa 50 MB.
+- Việc theo lịch có ô "Báo kết quả qua Telegram" (`qua_telegram`); dặn bằng lời cũng được. Bật thì cả câu trả lời và tệp tới điện thoại, không chỉ dòng tóm tắt.
+- Đường web: GET, POST, DELETE `/api/telegram`; POST `/api/telegram/thu` (nối lại), `/api/telegram/ma`; DELETE `/api/telegram/nguoi/{ma}`. GET `/api/bao` thêm `dau_ds`, đổi là danh sách cuộc có gì mới.
+
 ### 3C. Việc lặp thành cách làm sẵn, việc dài làm theo mục
 **Cách làm sẵn.** Bảng `cach_lam`: ten, khi_nao, cac_buoc, tep (kịch bản kèm, trong `tep/cach-lam/`), trang_thai (`nhap`|`dung`|`bo`), so_lan. Nói "lưu cách làm này" thì lưu
 và dùng ngay. Zero thấy cùng một loại việc có dùng công cụ làm tới lần thứ ba thì soạn nháp từ các bước đã chạy thật và hỏi có lưu không. Lời dẫn chỉ có tên và khi nào dùng;
