@@ -200,6 +200,10 @@ class MatPhien(Loi):
     """Claude không còn giữ phiên cũ: chạy lại bằng phiên mới, kể lại hội thoại."""
 
 
+class TamNghi(Loi):
+    """Hết lượt, máy chủ Claude trục trặc, mất mạng: đợi rồi chạy lại là được, không phải do việc đang làm."""
+
+
 def dich_loi(ket: dict, stderr: str) -> Loi:
     goc = (ket.get("result") or "; ".join(ket.get("errors") or []) or stderr).strip()[-800:]
     ma, thap = ket.get("api_error_status"), goc.lower()
@@ -209,11 +213,11 @@ def dich_loi(ket: dict, stderr: str) -> Loi:
         return Loi("Claude Code trên máy này chưa đăng nhập, hoặc đăng nhập đã hết hạn.",
                    "Mở PowerShell, gõ claude, rồi gõ /login và đăng nhập. Xong thì gửi lại câu này.", 503)
     if ma == 429 or "hit your" in thap or "usage limit" in thap:
-        return Loi(f"Gói Claude đã hết lượt lúc này. Claude báo: {goc}", "Đợi tới giờ có lượt lại rồi gửi lại câu này.", 503, "model")
+        return TamNghi(f"Gói Claude đã hết lượt lúc này. Claude báo: {goc}", "Đợi tới giờ có lượt lại rồi gửi lại câu này.", 503, "model")
     if ma and ma >= 500:
-        return Loi(f"Máy chủ Claude đang trục trặc. Claude báo: {goc}", "Đợi vài phút rồi gửi lại.", 503, "model")
+        return TamNghi(f"Máy chủ Claude đang trục trặc. Claude báo: {goc}", "Đợi vài phút rồi gửi lại.", 503, "model")
     if any(c in thap for c in ("unable to connect", "connection error", "enotfound", "econnrefused", "fetch failed")):
-        return Loi(f"Không nối được tới Claude. Claude báo: {goc}", "Kiểm tra mạng của máy rồi gửi lại.", 503, "mang")
+        return TamNghi(f"Không nối được tới Claude. Claude báo: {goc}", "Kiểm tra mạng của máy rồi gửi lại.", 503, "mang")
     if "prompt is too long" in thap:
         return Loi("Hội thoại này đã quá dài, Claude không nhận thêm.", "Mở hội thoại mới rồi hỏi tiếp.", 503, "model")
     return Loi(f"Claude Code dừng giữa chừng. Lý do: {goc or 'không báo lý do'}", "Gửi lại câu này. Nếu vẫn lỗi, mở hội thoại mới.", 503, "model")

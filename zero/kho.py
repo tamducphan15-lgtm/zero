@@ -91,6 +91,16 @@ NANG_SO = [
         phan INTEGER NOT NULL DEFAULT 0, xong INTEGER NOT NULL DEFAULT 0, tien_do INTEGER, tin_tg INTEGER, con_nut INTEGER NOT NULL DEFAULT 0, UNIQUE(chat, loai, khoa));
     ALTER TABLE viec ADD COLUMN qua_telegram INTEGER NOT NULL DEFAULT 0;
     """,
+    # 22/12/2026, đợt 3C: việc dài làm theo mục. viec_dai.tin là câu trả lời đang hiện tiến độ, tin_cu là các câu đã dừng trước đó, cho là lý do đang đợi Claude
+    """
+    CREATE TABLE viec_dai(ma TEXT PRIMARY KEY, tin TEXT NOT NULL, hoi_thoai TEXT NOT NULL, nguoi TEXT NOT NULL, ten TEXT NOT NULL, giao TEXT NOT NULL, cach_lam TEXT NOT NULL,
+        quy_uoc TEXT NOT NULL DEFAULT '', trang_thai TEXT NOT NULL DEFAULT 'dang', cho TEXT NOT NULL DEFAULT '', tin_cu TEXT NOT NULL DEFAULT '[]',
+        luc TEXT NOT NULL);
+    CREATE INDEX viec_dai_theo_tin ON viec_dai(tin);
+    CREATE INDEX viec_dai_theo_hoi_thoai ON viec_dai(hoi_thoai);
+    CREATE TABLE muc(viec TEXT NOT NULL REFERENCES viec_dai(ma) ON DELETE CASCADE, so INTEGER NOT NULL, ten TEXT NOT NULL, trang_thai TEXT NOT NULL DEFAULT 'cho',
+        lan_hong INTEGER NOT NULL DEFAULT 0, ket_qua TEXT NOT NULL DEFAULT '', PRIMARY KEY(viec, so));
+    """,
 ]
 
 

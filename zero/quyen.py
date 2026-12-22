@@ -96,12 +96,13 @@ _NHAN = {
     "Read": ("Đọc", "file_path"), "Write": ("Ghi", "file_path"), "Edit": ("Sửa", "file_path"), "NotebookEdit": ("Sửa", "notebook_path"),
     "Bash": ("Chạy lệnh máy", "description"), "Glob": ("Tìm tệp", "pattern"), "Grep": ("Tìm chữ trong tệp", "pattern"),
     "WebSearch": ("Tìm trên mạng", "query"), "WebFetch": ("Mở trang", "url"), "Task": ("Giao việc phụ", "description"),
+    "mcp__zero__chia_muc": ("Chia mục", "ten"), "mcp__zero__lam_tiep": ("Làm tiếp việc đang dừng", ""),
     "mcp__zero__doc_tep": ("Đọc", "tep"), "mcp__zero__ghi_bang": ("Ghi bảng", "tep"), "mcp__zero__ghi_van_ban": ("Ghi văn bản", "tep"),
     "mcp__zero__nho_bai_hoc": ("Ghi nhớ", "dung_la"), "mcp__zero__bo_bai_hoc": ("Tắt một bài học", ""),
     "mcp__zero__tim_hoi_thoai_cu": ("Tìm trong hội thoại cũ", "tu_khoa"), "mcp__zero__dat_viec": ("Đặt việc theo lịch", "ten"),
     "mcp__zero__xem_viec": ("Xem việc theo lịch", ""), "mcp__zero__sua_viec": ("Sửa việc theo lịch", "ten"), "mcp__zero__bo_viec": ("Bỏ một việc theo lịch", ""),
 }
-BUOC_AN = {"ToolSearch", "TaskStop", "mcp__zero__hoi_quyen", "mcp__zero__xin_phep"}
+BUOC_AN = {"ToolSearch", "TaskStop", "mcp__zero__hoi_quyen", "mcp__zero__xin_phep", "mcp__zero__xong_muc"}
 
 
 def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:

@@ -59,7 +59,7 @@ def hong(b: dict) -> bool:
     return len(kq) < 600 and "maximum allowed" not in kq and bool(_BAO_LOI.search(kq))
 
 
-def _viec_rieng(b: dict) -> bool:
+def viec_rieng(b: dict) -> bool:
     """Công cụ của chính Zero: nhớ, đặt việc..."""
     return b["ten"].startswith("mcp__zero__") and b["ten"] not in TEP_VP
 
@@ -191,7 +191,7 @@ def so_la(l: LuotXong):
     doc_duoc = "\n".join([l.cau, *(f"{b['ket_qua']}\n{' '.join(map(str, b['tham_so'].values()))}" for b in buoc)])
     if re.search(r"\[(?:image|document)\]|… \(còn \d+ chữ\)", doc_duoc):
         return  # có thứ Zero nhìn thấy mà code không đọc được
-    co_tra = any(b["ten"] not in FILE_TOOL and not _viec_rieng(b) and re.search(r"\d", str(b["ket_qua"])) and not hong(b) for b in buoc)
+    co_tra = any(b["ten"] not in FILE_TOOL and not viec_rieng(b) and re.search(r"\d", str(b["ket_qua"])) and not hong(b) for b in buoc)
     if not co_tra:  # không tra gì: chỉ nghi khi hỏi số liệu riêng mà chưa ai cho con số nào
         if not (_HOI_SO_LIEU.search(l.cau) and _CO_MOC.search(l.cau)) or _SOAN_HO.search(l.cau) or so_lieu.dang_ke(l.cau + "\n" + l.nen):
             return
@@ -227,7 +227,7 @@ def giau_loi(l: LuotXong):
         return
     cau = quyen.tach_tu(l.cau)
     for i, b in enumerate(l.buoc):
-        if not hong(b) or _viec_rieng(b) or _da_lam_lai(b, [s for s in l.buoc[i + 1:] if not hong(s)]):
+        if not hong(b) or viec_rieng(b) or _da_lam_lai(b, [s for s in l.buoc[i + 1:] if not hong(s)]):
             continue
         if b["ten"] == "ket_noi":
             lien_quan = quyen.tach_tu(b["nhan"].rsplit("ứng dụng ", 1)[-1]) in cau

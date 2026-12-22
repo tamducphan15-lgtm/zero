@@ -148,6 +148,8 @@ export function taoKhungChat(ds, diToi) {
           if (sk.n <= n) continue;
           n = sk.n; lan = 0; v.mat(false);
           if (sk.kieu === "chu") v.chu(sk.them);
+          else if (sk.kieu === "chu_moi") v.chuMoi();
+          else if (sk.kieu === "dai") v.dai(sk.dai);
           else if (sk.kieu === "buoc") v.buoc(sk.buoc);
           else if (sk.kieu === "the") { v.the(sk.the); if (sk.the.trang_thai === "cho") { noi.textContent = "Zero hỏi: " + sk.the.nhan; if (document.hidden) datTieuDe({ can: true }); } }
           else if (sk.kieu === "nho") v.nho(sk.bai_hoc);

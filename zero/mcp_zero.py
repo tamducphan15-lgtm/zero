@@ -7,7 +7,7 @@ import mcp.types as mt
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
-from . import doc_vp, ghi_vp, hoc, hoi_thoai, luot, quyen, telegram, theo_lich
+from . import doc_vp, ghi_vp, hoc, hoi_thoai, luot, quyen, telegram, theo_lich, viec_dai
 from .loi import Loi
 
 
@@ -57,6 +57,20 @@ CONG_CU = [
             "dinh_dang": {"type": "object", "description": "Áp cho mọi ô của việc này.", "properties": {
                 "dam": {"type": "boolean"}, "nghieng": {"type": "boolean"}, "nen": {"type": "string", "description": "Màu nền, như FFF2CC."}, "mau_chu": {"type": "string"},
                 "so": {"type": "string", "description": "Dạng số của Excel: #,##0 hoặc 0.0% hoặc dd/mm/yyyy."}, "can": {"type": "string", "enum": ["trai", "giua", "phai"]}, "xuong_dong": {"type": "boolean"}}}}}})),
+    mt.Tool(name="chia_muc", description=(
+        f"Chỉ cho việc lặp lại trên từ khoảng {viec_dai.DOT} mục trở lên mà mỗi mục phải mở, đọc hay làm riêng: hai mươi hoá đơn, năm mươi khách. Trang hiện thanh tiến độ, hệ thống tự làm tiếp tới hết dù dài. "
+        "Gọi sau khi đã biết đủ danh sách và đã mở thử một mục để biết cách làm. Việc ít mục, hay một công thức hoặc một lần đọc là ra hết, thì KHÔNG dùng."),
+        inputSchema=_khuon(["ten", "muc", "cach_lam"], ten="Tên việc, vài chữ.",
+            muc={"type": "array", "items": {"type": "string"}, "description": "Mọi mục, mỗi mục một tên ngắn nhận ra được, như tên tệp hay tên khách. Trên 300 mục thì gọi nhiều lần để thêm dần."},
+            cach_lam="Cách làm một mục và nơi ghi kết quả, đủ chi tiết để một phiên mới chưa đọc hội thoại này cũng làm giống hệt: cột nào, đơn vị gì, tệp nào, trường hợp lạ xử thế nào.")),
+    mt.Tool(name="xong_muc", description="Ghi sổ cho mục vừa làm của việc đã chia. Gọi ngay khi xong một hay vài mục, không để dồn tới cuối.",
+        inputSchema=_khuon(["muc"], muc={"type": "array", "items": {"type": "object", "required": ["so", "ket", "ket_qua"], "properties": {
+            "so": {"type": "integer", "description": "Số trong ngoặc vuông."},
+            "ket": {"type": "string", "enum": ["xong", "hong", "khong_lam"], "description": "hong: đã thử mà không được, sẽ có lần làm lại. khong_lam: người dùng bấm Không, hay còn chờ bấm Đồng ý, bỏ qua luôn."},
+            "ket_qua": {"type": "string", "description": "Kết quả chính của mục, đủ để viết báo cáo cuối mà không phải mở lại: số tiền, ngày, kết luận. Hỏng thì lý do."}}}},
+            quy_uoc="Điều vừa chốt mà các mục sau phải làm giống. Không có thì bỏ trống.")),
+    mt.Tool(name="lam_tiep", description="Làm tiếp việc nhiều mục đang dừng trong hội thoại này, khi người dùng bảo làm tiếp.",
+        inputSchema=_khuon([], dan_them="Điều người dùng dặn thêm cho các mục còn lại, nếu có.")),
     mt.Tool(name="ghi_van_ban", description="Tạo tệp Word .docx từ markdown: tiêu đề, đậm, nghiêng, gạch đầu dòng, bảng. Trả về nội dung đọc lại từ đĩa.",
         inputSchema=_khuon(["tep", "noi_dung"], tep=_TEP, noi_dung="Nội dung trọn vẹn, viết bằng markdown.",
             che_do={"type": "string", "enum": ["moi", "noi_tiep", "thay"], "description": "moi: tệp mới. noi_tiep: viết thêm vào cuối tệp đang có, giữ phần cũ. thay: bỏ nội dung cũ, chỉ khi người dùng muốn thế."})),
@@ -102,6 +116,12 @@ async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
         return json.dumps(ra, ensure_ascii=False)
     if ten.endswith("_viec"):
         return _viec(l, ten, a)
+    if ten == "chia_muc":
+        return viec_dai.chia(l, a["ten"], a["muc"], a["cach_lam"])
+    if ten == "xong_muc":
+        return viec_dai.ghi_muc(l, a["muc"], a.get("quy_uoc") or "")
+    if ten == "lam_tiep":
+        return viec_dai.lam_tiep(l, a.get("dan_them") or "")
     if ten in ("doc_tep", "ghi_bang", "ghi_van_ban"):
         return await asyncio.to_thread(_tep, l, ten, a)
     if ten == "xin_phep":

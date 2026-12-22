@@ -221,6 +221,12 @@ def xep(bo_nao: str, nguoi_: str, loai: str, khoa_: str, chat: str = "", sau: fl
         kho.ghi(bo_nao, "INSERT OR IGNORE INTO tg_di(chat, loai, khoa, sau) VALUES(?,?,?,?)", c, loai, khoa_, time.time() + sau if sau else 0)
 
 
+def chat_doi(bo_nao: str, tin: str) -> str | None:
+    """Cuộc Telegram đang đợi câu trả lời này."""
+    d = kho.mot(bo_nao, "SELECT chat FROM tg_di WHERE loai='tra' AND khoa=? AND xong=0", tin)
+    return d and d["chat"]
+
+
 def ghi_cung(con, tg: dict, tin: str) -> None:
     """Cùng giao dịch với tin trả lời vừa mở: tin nhắn tới coi như đã nhận, câu trả lời nằm chờ gửi. Tắt máy lúc nào cũng không mất, không làm hai lần."""
     con.executemany("UPDATE tg_den SET xong=1 WHERE so=?", [(s,) for s in tg.get("so", ())])

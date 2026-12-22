@@ -99,6 +99,19 @@ body:not(.o-chat) .cot-ht { display: none; }
 .dau-kiem:is(.con_nghi, .bo_qua) svg { color: var(--warn-ink); }
 .kiem-than { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-10) var(--space-12); background: var(--surface-2); border-radius: var(--radius-10); font-size: var(--fs-14); color: var(--text2); overflow-wrap: anywhere; }
 .kiem-than ul { padding-left: 18px; list-style: disc; display: flex; flex-direction: column; gap: var(--space-4); }
+.viec-dai { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-12) var(--space-14); margin-bottom: var(--space-8); background: var(--glass); border-radius: var(--radius-12); box-shadow: 0 0 0 1px var(--glass-brd); }
+.dai-dau { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-4) var(--space-12); overflow-wrap: anywhere; }
+.viec-dai.dung progress::-webkit-progress-value { background: var(--text2); }
+.viec-dai summary { width: fit-content; padding-left: 0; }
+.viec-dai summary svg { transition: transform var(--nhanh); }
+.viec-dai [open] > summary svg { transform: rotate(90deg); }
+.ds-muc { max-height: 320px; overflow-y: auto; list-style: none; padding: 0; margin: var(--space-4) 0 0; }
+.ds-muc li { display: flex; gap: var(--space-8); padding: var(--space-6) 0; border-top: 1px solid var(--hairline); overflow-wrap: anywhere; }
+.ds-muc li > svg { flex: none; margin-top: 4px; color: var(--text2); }
+.ds-muc .xong > svg { color: var(--green); }
+.ds-muc .bo > svg { color: var(--danger-ink); }
+.ds-muc li > span { min-width: 0; }
+.ds-muc .nho:last-child { display: block; }
 .kiem-than summary { display: flex; align-items: center; gap: var(--space-4); width: fit-content; min-height: 28px; }
 .kiem-than [open] > summary svg { transform: rotate(90deg); }
 .kiem-than .van-ban { margin-top: var(--space-6); padding: var(--space-10) var(--space-12); border: 1px dashed var(--border); border-radius: var(--radius-8); }

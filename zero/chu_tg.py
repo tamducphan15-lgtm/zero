@@ -163,6 +163,12 @@ def da_bam(trang_thai: str, ten: str, luc: str | None) -> str:
 _DAU = {"dang": "▸", "xong": "✓", "loi": "✗", "tu_choi": "✗"}
 
 
+def _thanh(d: dict) -> str:
+    xong = d["xong"] + len(d["bo"])
+    o = round(10 * xong / d["tong"])
+    return "▓" * o + "░" * (10 - o) + f" {d['xong']}/{d['tong']} mục" + (f", bỏ {len(d['bo'])}" if d["bo"] else "")
+
+
 def tien_do(l) -> str:
     """Tin tiến độ của lượt đang chạy: vài bước cuối và đang ở khúc nào."""
     if not l.vao_viec:
@@ -170,6 +176,8 @@ def tien_do(l) -> str:
     kiem = next((s["trang_thai"] for s in reversed(l.su_kien) if s["kieu"] == "kiem"), "")
     dau = ("Đang đợi anh chị bấm" if any(t["trang_thai"] == "cho" for t in l.the.values()) else
            {"dang": "Đang kiểm lại câu trả lời", "viet_lai": "Đang sửa chỗ chưa đúng"}.get(kiem, "Zero đang làm"))
+    if l.dai:
+        dau += f": {escape(l.dai['ten'], quote=False)}</i>\n<b>{_thanh(l.dai)}</b>\n<i>{escape(l.dai['cho'], quote=False) or 'Làm tiếp'}"
     buoc = list(l.buoc.values())
     dong = [f"{_DAU[b['trang_thai']]} {escape(b['nhan'][:90], quote=False)}" for b in buoc[-4:]]
     return f"<i>{dau}…</i>" + (f"\n… {len(buoc) - 4} bước trước" if len(buoc) > 4 else "") + "".join("\n" + d for d in dong)

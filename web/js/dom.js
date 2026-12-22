@@ -87,9 +87,9 @@ export function oNhap(nhan, o, ghi) {
   return h("div", { class: "o" }, h("label", { for: that.id }, nhan), o, ghi && h("p", { class: "nho", id: that.id + "g" }, ghi));
 }
 
-export const khoiLoi = (e, thuLai) => h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"),
+export const khoiLoi = (e, thuLai, nhan = "Thử lại") => h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"),
   h("div", { class: "bao-than" }, h("p", {}, e.loi || String(e)), e.cach_sua && h("p", { class: "nho" }, e.cach_sua),
-    thuLai && nut("Thử lại", thuLai, { bt: "thu_lai" })));
+    thuLai && nut(nhan, thuLai, { bt: "thu_lai" })));
 
 // Gửi một biểu mẫu: khoá nút lúc chờ, lỗi hiện ngay trong biểu mẫu.
 export function bieuMau(than, nhanNut, gui, phu) {

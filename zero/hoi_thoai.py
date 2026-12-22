@@ -2,7 +2,7 @@
 import json
 import re
 
-from . import hoc, kho, luot, telegram
+from . import hoc, kho, luot, telegram, viec_dai
 from .loi import Loi
 
 TEN_TRONG = "Hội thoại mới"
@@ -44,8 +44,9 @@ def mo(bo_nao: str, nguoi: str, ma: str) -> dict:
 
 
 def tin_ra(bo_nao: str, *tin: dict) -> list[dict]:
-    bai = hoc.cua_tin(bo_nao, [t["ma"] for t in tin])
-    return [{**_mot_tin(t), "bai_hoc": bai.get(t["ma"], [])} for t in tin]
+    ma = [t["ma"] for t in tin]
+    bai, dai = hoc.cua_tin(bo_nao, ma), viec_dai.cua_tin(bo_nao, ma)
+    return [{**_mot_tin(t), "bai_hoc": bai.get(t["ma"], []), "dai": dai.get(t["ma"])} for t in tin]
 
 
 def _mot_tin(t: dict) -> dict:

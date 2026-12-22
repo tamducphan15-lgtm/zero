@@ -1,0 +1,328 @@
+"""Việc dài: chia thành mục, mỗi đợt vài mục một phiên Claude mới, cả việc vẫn là một câu trả lời. Sổ giữ mục nào xong nên dừng, tắt, hết lượt đều làm tiếp được."""
+import asyncio
+import json
+import re
+import time
+from datetime import datetime, timedelta
+
+from . import bao, dong_co, hoi_thoai, kho, khoa, kiem, loi_dan, luot, nguoi, nhat_ky, soat, telegram
+from .loi import Loi
+
+DOT = 8  # mục mỗi phiên
+IT_NHAT, NHIEU_NHAT = 5, 1000
+NGHI = (60, 300, 900)  # giây đợi giữa các lần thử khi Claude hết lượt hay mất mạng
+HAN_NGHI = timedelta(hours=24)
+BAO_KHI_QUA = 120  # giây: lâu hơn thế thì người dùng đã đi làm việc khác, xong thì báo chuông
+CHI_KE_TEN = {"Glob", "Grep", "Bash", "WebSearch"}  # thấy tên mục trong kết quả của chúng chưa phải là đã làm mục đó
+PHIEN = """\
+[Việc dài "{ten}": {xong} trên {tong} mục đã xong. Mỗi đợt là một phiên mới, phiên này làm các mục ở cuối.]
+# Việc {nguoi} giao
+{giao}
+
+# Cách làm mỗi mục
+{cach_lam}{quy_uoc}{da_chay}
+
+# Các mục của phiên này
+{muc}
+
+{dan}"""
+DAN = """\
+Làm lần lượt từng mục trong danh sách này bằng công cụ, rồi gọi `xong_muc` cho mục đó. Hết danh sách thì dừng, viết đúng một câu: hệ thống tự mở phiên sau cho mục còn lại."""
+CUOI = """\
+[Việc dài "{ten}" đã làm hết các mục. Viết câu trả lời cuối cho {nguoi}. Hệ thống tự ghi dòng đếm và tên mục bỏ qua ở đầu câu trả lời, đừng lặp lại số mục.
+Lời giao còn đòi gì chung cho cả việc (bảng tổng, tệp gộp, nhận xét) mà chưa có thì làm nốt rồi mới viết. Số tổng phải tính bằng công cụ trên dữ liệu, không cộng nhẩm.]
+{cu}
+# Việc {nguoi} giao
+{giao}
+
+# Cách làm mỗi mục
+{cach_lam}{quy_uoc}
+
+# Kết quả từng mục
+{muc}"""
+
+
+# ---------- công cụ Zero gọi ----------
+def chia(l: "luot.Luot", ten: str, muc: list[str], cach_lam: str) -> str:
+    if l.thu:
+        return "Đây là lượt chạy thử: không chia mục, làm vài mục đầu rồi trả lời."
+    muc = list(dict.fromkeys(m.strip() for m in muc if m.strip()))
+    if not l.dai:
+        if len(muc) < IT_NHAT:
+            return f"Có {len(muc)} mục thì không cần chia. Làm luôn trong lượt này."
+        ma = kho.ma_moi()
+        kho.them(l.bo_nao, "viec_dai", ma=ma, tin=l.ma, hoi_thoai=l.hoi_thoai, nguoi=l.nguoi["ma"], ten=ten.strip()[:100], cach_lam=cach_lam.strip(),
+                 giao=luot.kem_tep(l.hoi["chu"], json.loads(l.hoi["tep"])), luc=kho.bay_gio())
+    else:
+        ma = l.dai["ma"]
+    co = {m["ten"] for m in _muc(l.bo_nao, ma)}
+    muc = [m for m in muc if m not in co][:NHIEU_NHAT - len(co)]
+    with kho.mo(l.bo_nao) as con:
+        con.executemany("INSERT INTO muc(viec, so, ten) VALUES(?,?,?)", [(ma, len(co) + i, m[:300]) for i, m in enumerate(muc, 1)])
+    _phat(l, ma)
+    return f"Đã chia thành {len(co) + len(muc)} mục, trang đang hiện tiến độ. {_dot_dau(l)}"
+
+
+def lam_tiep(l: "luot.Luot", dan_them: str = "") -> str:
+    """Việc đang dừng trong hội thoại này chuyển sang câu trả lời đang viết."""
+    d = _dang_dung(l.bo_nao, l.hoi_thoai)
+    if l.dai or not d:
+        return "Việc này đang chạy rồi." if l.dai else "Hội thoại này không có việc dài nào đang dừng."
+    _chuyen_sang(l, d)
+    if dan_them.strip():
+        _dat(l, quy_uoc=f"{d['quy_uoc']}\n{dan_them.strip()}".strip())
+    d = _lay(l.bo_nao, d["ma"])
+    return (f"Làm tiếp \"{d['ten']}\", {l.dai['xong']} trên {l.dai['tong']} mục đã xong.\nLời giao gốc: {d['giao']}\nCách làm mỗi mục: {d['cach_lam']}"
+            f"{_quy_uoc(d)}{_da_chay(l, _dot(l.bo_nao, d['ma']))}\n\n{_dot_dau(l)}")
+
+
+def _chuyen_sang(l: "luot.Luot", d: dict) -> None:
+    kho.sua(l.bo_nao, "viec_dai", d["ma"], tin=l.ma, tin_cu=json.dumps([*json.loads(d["tin_cu"]), d["tin"]]), trang_thai="dang")
+    _phat(l, d["ma"])
+
+
+def _dot_dau(l: "luot.Luot") -> str:
+    return f"Làm ngay các mục sau, chỉ các mục này:\n{_ke(_dot(l.bo_nao, l.dai['ma']))}\n\n{DAN}"
+
+
+def ghi_muc(l: "luot.Luot", muc: list[dict], quy_uoc: str = "") -> str:
+    if not l.dai:
+        return "Chưa có việc nào chia mục. Gọi `chia_muc` trước."
+    ma, ra = l.dai["ma"], []
+    so_co = {m["so"]: m for m in _muc(l.bo_nao, ma)}
+    for x in muc:
+        m, chu = so_co.get(x.get("so")), khoa.che(str(x.get("ket_qua") or "").strip(), l.bi_mat)[:4000]
+        if not m:
+            ra.append(f"[{x.get('so')}] không có mục số này.")
+        elif m["trang_thai"] != "cho":
+            ra.append(f"[{m['so']}] đã ghi sổ từ trước, không làm lại.")
+        elif x["ket"] == "xong" and not _co_buoc(l, m["ten"]):
+            ra.append(f"[{m['so']}] CHƯA GHI: phiên này chưa thấy bước nào làm mục \"{m['ten']}\". Làm thật bằng công cụ (việc chỉ có chữ thì ghi kết quả ra tệp) rồi gọi lại.")
+        elif x["ket"] == "hong" and not m["lan_hong"]:
+            _ghi(l.bo_nao, ma, m["so"], lan_hong=1, ket_qua=chu)
+            ra.append(f"[{m['so']}] hỏng lần đầu, để cuối làm lại ở phiên khác. Qua mục sau.")
+        else:
+            _ghi(l.bo_nao, ma, m["so"], trang_thai="xong" if x["ket"] == "xong" else "bo", ket_qua=chu)
+            ra.append(f"[{m['so']}] đã ghi: {'xong' if x['ket'] == 'xong' else 'bỏ qua'}.")
+    d = _lay(l.bo_nao, ma)
+    if quy_uoc.strip() and quy_uoc.strip() not in d["quy_uoc"]:
+        kho.sua(l.bo_nao, "viec_dai", ma, quy_uoc=f"{d['quy_uoc']}\n{quy_uoc.strip()}".strip()[-6000:])
+    _phat(l)
+    return "\n".join(ra) + f"\nTất cả: {l.dai['xong']} trên {l.dai['tong']} mục xong."
+
+
+def _co_buoc(l: "luot.Luot", ten: str) -> bool:
+    """Phiên này có bước chạy được nào nhắc tới mục đó không: trong điều gửi đi, hay trong nội dung đọc về."""
+    tu = _tu(ten)
+    so = {t for t in tu if re.search(r"\d", t)}
+    for b in list(l.buoc.values())[l.dai_tu:]:
+        if b["trang_thai"] != "xong" or kiem.viec_rieng(b):
+            continue
+        chu = _tu(json.dumps(b["tham_so"], ensure_ascii=False) + ("" if b["ten"] in CHI_KE_TEN else " " + l.du.get(b["ma"], str(b["ket_qua"]))))
+        if so <= chu and len(tu & chu) >= 0.6 * len(tu):
+            return True
+    return False
+
+
+def _tu(chu: str) -> set[str]:
+    return {t for t in re.split(r"[\W_]+", kho.bo_dau(chu)) if t}
+
+
+# ---------- sổ ----------
+def _lay(bo_nao: str, ma: str) -> dict:
+    return kho.mot(bo_nao, "SELECT * FROM viec_dai WHERE ma=?", ma)
+
+
+def _muc(bo_nao: str, ma: str) -> list[dict]:
+    return kho.doc(bo_nao, "SELECT * FROM muc WHERE viec=? ORDER BY so", ma)
+
+
+def _ghi(bo_nao: str, ma: str, so: int, **cot) -> None:
+    kho.ghi(bo_nao, f"UPDATE muc SET {', '.join(f'{k}=?' for k in cot)} WHERE viec=? AND so=?", *cot.values(), ma, so)
+
+
+def _dot(bo_nao: str, ma: str) -> list[dict]:
+    return kho.doc(bo_nao, "SELECT * FROM muc WHERE viec=? AND trang_thai='cho' ORDER BY lan_hong, so LIMIT ?", ma, DOT)
+
+
+def _dang_dung(bo_nao: str, hoi_thoai_: str) -> dict | None:
+    return kho.mot(bo_nao, "SELECT * FROM viec_dai WHERE hoi_thoai=? AND trang_thai='dung' ORDER BY rowid DESC LIMIT 1", hoi_thoai_)
+
+
+def cua_tin(bo_nao: str, tin: list[str]) -> dict[str, dict]:
+    """Tiến độ cho trang, theo mã tin."""
+    ds = kho.doc(bo_nao, f"SELECT * FROM viec_dai WHERE tin IN ({','.join('?' * len(tin))})", *tin)
+    return {d["tin"]: _xem(bo_nao, d) for d in ds}
+
+
+def _xem(bo_nao: str, d: dict) -> dict:
+    muc = _muc(bo_nao, d["ma"])
+    return {"ma": d["ma"], "ten": d["ten"], "trang_thai": d["trang_thai"], "cho": d["cho"], "tong": len(muc), "xong": sum(m["trang_thai"] == "xong" for m in muc),
+            "bo": [{"ten": m["ten"], "vi_sao": m["ket_qua"]} for m in muc if m["trang_thai"] == "bo"]}
+
+
+def cac_muc(bo_nao: str, nguoi_: str, ma: str) -> list[dict]:
+    if not kho.mot(bo_nao, "SELECT 1 FROM viec_dai WHERE ma=? AND nguoi=?", ma, nguoi_):
+        raise Loi("Không có việc này.", ma=404)
+    return [{k: m[k] for k in ("so", "ten", "trang_thai", "ket_qua")} for m in _muc(bo_nao, ma)]
+
+
+def _phat(l: "luot.Luot", ma: str = "") -> None:
+    l.dai = _xem(l.bo_nao, _lay(l.bo_nao, ma or l.dai["ma"]))
+    l.phat("dai", dai=l.dai)
+
+
+def _dat(l: "luot.Luot", **cot) -> None:
+    kho.sua(l.bo_nao, "viec_dai", l.dai["ma"], **cot)
+    _phat(l)
+
+
+def nhac(bo_nao: str, hoi_thoai_: str) -> str:
+    """Đi kèm câu hỏi khi hội thoại có việc dài đang dừng, để người dùng nói "làm tiếp" kiểu gì cũng hiểu."""
+    d = _dang_dung(bo_nao, hoi_thoai_)
+    if not d:
+        return ""
+    x = _xem(bo_nao, d)
+    return f"[Việc dài \"{d['ten']}\" đang dừng ở {x['xong']} trên {x['tong']} mục. Câu dưới bảo làm tiếp việc đó thì gọi `lam_tiep`, không thì cứ trả lời như thường.]\n"
+
+
+# ---------- chạy ----------
+async def chay(l: "luot.Luot", khoa_ht: asyncio.Lock, loi: Loi | None) -> None:
+    """Từ lúc phiên đầu đã chia mục tới câu trả lời cuối. Giữa hai phiên thì nhả hội thoại ra, nên câu hỏi khác vẫn được trả lời xen vào."""
+    _moi_chu(l)
+    dung_yen = nghi = 0
+    while True:
+        if isinstance(loi, dong_co.TamNghi):
+            nghi += 1
+            await _doi(l, loi, nghi)
+        elif loi:
+            nhat_ky.ghi(l.bo_nao, "Phiên của việc dài hỏng", f"{l.ma}: {loi.loi}", loi=True)
+        dot = _dot(l.bo_nao, l.dai["ma"])
+        if dung_yen >= 2:
+            raise Loi(f"Hai phiên liền không xong thêm mục nào nên Zero dừng lại{f'. {loi.loi}' if loi else ''}.", "Xem lại việc này có chỗ nào không làm được không, rồi bấm Làm tiếp.", loai="model")
+        async with khoa_ht:
+            truoc = _dau(l)
+            try:
+                if not dot:
+                    await _bao_cao(l)
+                    return
+                await _mot_phien(l, dot)
+                loi = None
+            except Loi as e:
+                loi = e
+        if not isinstance(loi, dong_co.TamNghi):
+            nghi, dung_yen = 0, 0 if _dau(l) != truoc else dung_yen + 1
+
+
+def _dau(l: "luot.Luot") -> list:
+    return [(m["trang_thai"], m["lan_hong"]) for m in _muc(l.bo_nao, l.dai["ma"])]
+
+
+async def _doi(l: "luot.Luot", loi: Loi, lan: int) -> None:
+    giay = NGHI[min(lan, len(NGHI)) - 1]
+    if lan * NGHI[-1] > HAN_NGHI.total_seconds():
+        raise loi
+    _dat(l, cho=f"{loi.loi.split('. ')[0]}. Zero tự thử lại lúc {datetime.now() + timedelta(seconds=giay):%H:%M}.")
+    await asyncio.sleep(giay)
+    _dat(l, cho="")
+
+
+async def _mot_phien(l: "luot.Luot", dot: list[dict]) -> None:
+    d = _lay(l.bo_nao, l.dai["ma"])
+    l.dai_tu = len(l.buoc)
+    yc = _yeu_cau(l, PHIEN.format(
+        ten=d["ten"], xong=l.dai["xong"], tong=l.dai["tong"], nguoi=l.nguoi["ten"], giao=d["giao"], cach_lam=d["cach_lam"], quy_uoc=_quy_uoc(d), da_chay=_da_chay(l, dot),
+        muc=_ke(dot), dan=DAN))
+    luot.thu_gon(l)
+    await luot.nghe_claude(l, yc, an_chu=True)
+
+
+async def _bao_cao(l: "luot.Luot") -> None:
+    d = _lay(l.bo_nao, l.dai["ma"])
+    l.dai_tu = len(l.buoc)
+    _moi_chu(l)
+    cu = hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.hoi["ma"])[-8000:]
+    muc = _muc(l.bo_nao, d["ma"])
+    moi = max(200, 60_000 // len(muc))
+    await luot.nghe_claude(l, _yeu_cau(l, CUOI.format(
+        ten=d["ten"], nguoi=l.nguoi["ten"], giao=d["giao"], cach_lam=d["cach_lam"], quy_uoc=_quy_uoc(d), cu=f"\n# Hội thoại trước đó\n{cu}\n" if cu else "",
+        muc="\n".join(f"[{m['so']}] {m['ten']} ({'xong' if m['trang_thai'] == 'xong' else 'BỎ QUA'}): {m['ket_qua'][:moi]}" for m in muc))))
+    _dat(l, trang_thai="xong")
+    l.chu = f"{_dem(l.dai)}\n\n{l.chu.strip()}"
+    await soat.truoc_khi_giao(l)
+    if not l.chu.startswith(_dem(l.dai)):  # bản viết lại không có dòng đếm
+        l.chu = f"{_dem(l.dai)}\n\n{l.chu}"
+    if time.monotonic() - l.bat_dau > BAO_KHI_QUA and not l.tg and not l.lan:
+        bao.gui(l.bo_nao, l.nguoi["ma"], "ket_qua", f"Xong: {d['ten']}", _tron(_dem(l.dai)), hoi_thoai=l.hoi_thoai, tin=l.ma)
+
+
+def _yeu_cau(l: "luot.Luot", vao: str) -> "dong_co.YeuCau":
+    return luot.yeu_cau(l, loi_dan.kem_gio((loi_dan.TU_TELEGRAM if l.tg else "") + vao), None)
+
+
+def _moi_chu(l: "luot.Luot") -> None:
+    l.chu = ""
+    l.phat("chu_moi")
+
+
+def _quy_uoc(d: dict) -> str:
+    return f"\n\n# Quy ước đã chốt ở các mục trước, giữ y như vậy\n{d['quy_uoc']}" if d["quy_uoc"] else ""
+
+
+def _ke(dot: list[dict]) -> str:
+    return "\n".join(f"[{m['so']}] {m['ten']}" + (f" (lần trước hỏng: {m['ket_qua'][:300]})" if m["lan_hong"] else "") for m in dot)
+
+
+def _da_chay(l: "luot.Luot", dot: list[dict]) -> str:
+    """Bước đã đổi gì đó cho các mục này mà phiên trước chưa kịp ghi sổ, và thẻ của việc này còn chờ bấm."""
+    cu = json.loads(_lay(l.bo_nao, l.dai["ma"])["tin_cu"])
+    cho = f"({','.join('?' * len(cu))})"
+    buoc_cu = [b for t in kho.doc(l.bo_nao, f"SELECT cac_buoc FROM tin WHERE ma IN {cho}", *cu) for b in json.loads(t["cac_buoc"])]
+    dong = [f"- {b['nhan']}: ĐÃ XONG" for b in [*buoc_cu, *l.buoc.values()] if b["trang_thai"] == "xong" and kiem.la_ghi(b)
+            and any(_tu(m["ten"]) <= _tu(json.dumps(b["tham_so"], ensure_ascii=False)) for m in dot)]
+    dong += [f"- {t['nhan']} {t['tham_so'][:300]}: đang chờ {l.nguoi['ten']} bấm Đồng ý, KHÔNG gọi lại, ghi mục đó là khong_lam"
+             for t in kho.doc(l.bo_nao, f"SELECT nhan, tham_so FROM the WHERE (tin=? OR tin IN {cho}) AND trang_thai='cho_muon'", l.ma, *cu)]
+    return "\n\n# Đã chạy ở phiên trước, xem lại rồi ghi sổ, không làm lần nữa\n" + "\n".join(dong[-40:]) if dong else ""
+
+
+def _dem(x: dict) -> str:
+    """Dòng đếm lấy từ sổ, không phải từ lời của model."""
+    bo = "".join(f"\n- {b['ten']}: {b['vi_sao'] or 'không rõ lý do'}" for b in x["bo"])
+    return f"**Xong {x['xong']} trên {x['tong']} mục.**" + (f" Bỏ qua {len(x['bo'])} mục:{bo}" if bo else "")
+
+
+def _tron(chu: str) -> str:
+    return re.sub(r"\s+", " ", chu.replace("**", ""))
+
+
+# ---------- dừng, tắt, mở lại ----------
+def chot(l: "luot.Luot", trang_thai: str) -> None:
+    """Lượt hết mà việc chưa xong: sổ ghi là đang dừng, câu trả lời nói rõ đã tới đâu."""
+    if l.dai["trang_thai"] == "xong":
+        return
+    _dat(l, trang_thai="dung", cho="")
+    con = l.dai["tong"] - l.dai["xong"] - len(l.dai["bo"])
+    l.chu = f"{_dem(l.dai)}\n\n" + (f"Còn {con} mục chưa làm. Bấm Làm tiếp, hoặc nhắn \"làm tiếp\", thì Zero làm nốt, không làm lại mục đã xong." if con
+                                    else "Các mục đã làm hết, chỉ chưa viết báo cáo cuối. Bấm Làm tiếp để Zero viết.")
+    if trang_thai == "loi" and not l.lan and not l.tg:
+        bao.gui(l.bo_nao, l.nguoi["ma"], "hong", f"Dừng giữa chừng: {l.dai['ten']}", _tron(l.chu), hoi_thoai=l.hoi_thoai, tin=l.ma)
+
+
+def nhan_lai(l: "luot.Luot", tin_cu: str) -> None:
+    """Bấm Làm tiếp ở câu trả lời đã dừng: việc của nó chuyển sang lượt này."""
+    if d := kho.mot(l.bo_nao, "SELECT * FROM viec_dai WHERE tin=? AND trang_thai='dung'", tin_cu):
+        _chuyen_sang(l, d)
+
+
+async def mo_lai() -> None:
+    """Zero vừa mở: việc dài đang chạy lúc tắt thì chạy tiếp trong đúng câu trả lời đó."""
+    for bo in kho.moi_bo_nao():
+        for d in kho.doc(bo, "SELECT v.ma, v.tin, v.nguoi FROM viec_dai v JOIN tin t ON t.ma=v.tin WHERE v.trang_thai='dang' AND t.trang_thai='dang'"):
+            tin, chat = kho.mot(bo, "SELECT * FROM tin WHERE ma=?", d["tin"]), telegram.chat_doi(bo, d["tin"])
+            l = luot.Luot(bo, nguoi.theo_ma(d["nguoi"]), tin["hoi_thoai"], tin["ma"], hoi=kho.mot(bo, "SELECT * FROM tin WHERE ma=?", tin["tra_loi_cho"]), lan=tin["lan"],
+                          tg={"chat": chat} if chat else None)
+            l.buoc = {b["ma"]: b if b["trang_thai"] != "dang" else {**b, "trang_thai": "loi", "ket_qua": "Zero tắt lúc bước này đang chạy."} for b in json.loads(tin["cac_buoc"])}
+            for b in l.buoc.values():
+                l.phat("buoc", buoc=b)
+            _phat(l, d["ma"])
+            await luot.chay_tiep(l)

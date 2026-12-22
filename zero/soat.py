@@ -84,7 +84,7 @@ async def _viet_lai(l: "luot.Luot") -> str:
     yc = dong_co.YeuCau(VIET_LAI.format(sai="\n".join("- " + d["chi_tiet"] for d in l.kiem["dieu"]), cau=l.hoi["chu"]), l.cwd,
                         loi_dan.dung(l.bo_nao, l.nguoi)[0], l.tam, {}, {}, bool(l.nguoi["la_chu"]), phien, chi_doc=True)
     async with asyncio.timeout(CHO_VIET_LAI):
-        return (await luot.nghe_claude(l, yc, viet_lai=True)).strip()
+        return (await luot.nghe_claude(l, yc, an_chu=True)).strip()
 
 
 def _luot_xong(l: "luot.Luot") -> "kiem.LuotXong":

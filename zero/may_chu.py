@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException
 from starlette.routing import Route
 
-from . import bao, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, luot, mcp_zero, nguoi, nhat_ky, telegram, tg_bot, theo_lich, tien_bo
+from . import bao, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, luot, mcp_zero, nguoi, nhat_ky, telegram, tg_bot, theo_lich, tien_bo, viec_dai
 from .loi import Loi
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -92,6 +92,7 @@ async def _song(app: FastAPI):
     nen = [asyncio.create_task(v) for v in (_sao_luu_moi_ngay(), tinh_trang_claude(), theo_lich.canh_gio())]
     async with app.state.mcp.run():
         await tg_bot.mo_het()
+        await viec_dai.mo_lai()
         yield
         nen[-1].cancel()  # đang tắt thì thôi mở việc mới
         await tg_bot.tat_het()
@@ -243,6 +244,11 @@ async def dung_tin(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     hoi_thoai.lay_tin(b, n["ma"], ma)
     await luot.dung(ma)
     return {}
+
+
+@app.get("/api/viec-dai/{ma}/muc")
+def cac_muc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    return viec_dai.cac_muc(b, n["ma"], ma)
 
 
 @app.post("/api/tin/{ma}/thu-lai")

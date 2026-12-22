@@ -329,6 +329,8 @@ def sau_khi_tat(bo_nao: str) -> None:
     """Lúc mở lại: lần chạy bị cắt ngang mà chưa làm đổi thứ gì thì làm lại ngay, đã gửi hay ghi gì rồi thì chỉ báo hỏng."""
     for c in kho.doc(bo_nao, "SELECT * FROM lan_chay WHERE trang_thai='dang'"):
         v, t = cua_lan(bo_nao, c["ma"]), kho.mot(bo_nao, "SELECT * FROM tin WHERE ma=?", c["tin"])
+        if t and t["trang_thai"] == "dang":
+            continue  # việc dài, `viec_dai.mo_lai` chạy tiếp
         if t and t["trang_thai"] == "xong":
             _bao_xong(bo_nao, v, c, t["ma"], t["chu"])
         elif t and kho.mot(bo_nao, "SELECT 1 FROM the WHERE lan=? AND trang_thai='cho_muon'", c["ma"]):

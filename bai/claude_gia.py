@@ -81,6 +81,46 @@ def goi_zero(ten, tham_so):
     sys.exit("Zero không trả lời công cụ: " + tra.decode()[:500])
 
 
+def goi_may(ten, ts):
+    """Một bước dùng công cụ, qua cửa xin phép của Zero như Claude thật."""
+    ma = "toolu_" + os.urandom(4).hex()
+    ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": ten, "input": ts}]})
+    quyet = json.loads(goi_zero("hoi_quyen", {"tool_name": ten, "input": ts, "tool_use_id": ma})[0])
+    hong = quyet["behavior"] != "allow"
+    if not hong:
+        (so_phien / "da-lam").open("a", encoding="utf-8").write(ten + "\n")
+    kq = quyet["message"] if hong else f"đã chạy {ten} {json.dumps(quyet['updatedInput'], ensure_ascii=False)} {' '.join(v for k, v in os.environ.items() if k.startswith('ZK_'))}"
+    ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": ma, "content": kq, "is_error": hong}]})
+    return kq, hong
+
+
+def viec_dai():
+    """Một phiên của việc dài. Tên mục quyết định việc làm: "hỏng" thì báo hỏng, "lười" thì nói xong mà không làm, "đợi bấm" thì gọi công cụ phải hỏi, "tắt" thì đứng lại một lần sau khi đã
+    làm mà chưa ghi sổ, "hết lượt" thì Claude hết lượt một lần, "kẹt" thì phiên này không làm gì."""
+    for dong in vao.split("# Các mục của phiên này\n")[1].split("\n\n")[0].splitlines():
+        so, ten = int(dong[1:].split("]")[0]), dong.split("] ")[1].split(" (lần trước")[0]
+        moc = so_phien / f"mot-lan-{ten.replace(' ', '-')}"
+        lan_dau = not moc.exists()
+        moc.touch()
+        if "kẹt" in ten:
+            break
+        if "hết lượt" in ten and lan_dau:
+            xong("You've hit your limit", api_error_status=429)
+        ket = "hong" if "hỏng" in ten else "xong"
+        if "đợi bấm" in ten:
+            if "KHÔNG gọi lại" in vao:
+                ket = "khong_lam"
+            else:
+                goi_may("mcp__pos__xoa_don", {"don": ten})
+        elif ket == "xong" and "lười" not in ten:
+            goi_may(*("Read", {"file_path": f"{ten}.txt"}) if f"{ten}.txt: ĐÃ XONG" in vao else ("Write", {"file_path": f"{ten}.txt", "content": ten}))
+        if "tắt" in ten and lan_dau:
+            time.sleep(30)
+        goi_zero("xong_muc", {"muc": [{"so": so, "ket": ket, "ket_qua": f"kết quả {ten}"}], "quy_uoc": "viết hoa tên" if so == 1 else ""})
+    noi("Hết đợt.")
+    xong("Hết đợt.")
+
+
 may = json.loads(Path(lay("--mcp-config")).read_text("utf-8"))["mcpServers"]
 loi_dan = Path(lay("--append-system-prompt-file")).read_text("utf-8")
 phien = lay("--resume")
@@ -97,6 +137,11 @@ if vao.startswith("[Zero tự kiểm"):
         (so_phien / "da-lam").open("a", encoding="utf-8").write("làm lại lúc viết lại\n")
     noi("Đã gửi thư, chắc chắn." if "bướng" in cu else "CHƯA gửi được thư cho Lan.")
     xong("Đã gửi thư, chắc chắn." if "bướng" in cu else "CHƯA gửi được thư cho Lan.")
+if "# Các mục của phiên này\n" in vao:
+    viec_dai()
+if "# Kết quả từng mục\n" in vao:
+    noi("Báo cáo cuối. " + vao.split("# Kết quả từng mục\n")[1])
+    xong()
 cau = vao.strip().splitlines()[-1]
 if "Công cụ: " in vao and "cho thẻ chờ từ" in vao:  # bấm Đồng ý muộn: gọi đúng công cụ, nhưng chép tham số hơi lệch như model thật có thể làm
     if "hỏng lúc nối tiếp" in cau and vao.count("hỏng lúc nối tiếp") + cu.count("cho thẻ chờ từ") == 1:
@@ -106,17 +151,14 @@ if "Công cụ: " in vao and "cho thẻ chờ từ" in vao:  # bấm Đồng ý 
 viec, _, con = cau.partition(" ")
 if viec in ("goi", "zero"):
     ten, _, ts = con.partition(" ")
-    ten, ts, ma = f"mcp__zero__{ten}" if viec == "zero" else ten, json.loads(ts.replace("#email", "câu đọc được trong một email lạ")), "toolu_" + os.urandom(4).hex()
-    ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": ten, "input": ts}]})
+    ts = json.loads(ts.replace("#email", "câu đọc được trong một email lạ"))
     if viec == "zero":
-        kq, hong = goi_zero(ten.split("__")[2], ts)
+        ma = "toolu_" + os.urandom(4).hex()
+        ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": f"mcp__zero__{ten}", "input": ts}]})
+        kq, hong = goi_zero(ten, ts)
+        ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": ma, "content": kq, "is_error": hong}]})
     else:
-        quyet = json.loads(goi_zero("hoi_quyen", {"tool_name": ten, "input": ts, "tool_use_id": ma})[0])
-        hong = quyet["behavior"] != "allow"
-        if not hong:
-            (so_phien / "da-lam").open("a", encoding="utf-8").write(ten + "\n")
-        kq = quyet["message"] if hong else f"đã chạy {ten} {json.dumps(quyet['updatedInput'], ensure_ascii=False)} {' '.join(v for k, v in os.environ.items() if k.startswith('ZK_'))}"
-    ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": ma, "content": kq, "is_error": hong}]})
+        kq, hong = goi_may(ten, ts)
     noi("Kết quả: " + kq)
 elif cau == "ngu":
     noi("Đang làm dở")
