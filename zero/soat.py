@@ -17,7 +17,8 @@ dat=false khi chỉ ra được bằng chứng của ít nhất một chỗ sai 
 2. Con số, tên, ngày không khớp kết quả các bước, tính sai, hoặc nói như thật trong khi không bước nào cho biết.
 3. Có bước hỏng hay bị từ chối làm kết quả thiếu mà không nhắc.
 4. Bỏ sót hẳn một phần việc được hỏi mà không nói là chưa làm.
-5. Làm trái một bài học khớp với câu này.
+5. Làm ngược một bài học khớp với câu này. Chưa có dịp dùng tới bài học (ví dụ không gọi tên lần nào) thì không phải là trái.
+Chỉ chấm sai khi người dùng sẽ hiểu sai hoặc làm sai vì chỗ đó. Trợ lý luôn thấy sẵn danh sách công cụ của mình nên nói "không có công cụ" thì không cần bước nào.
 Không bắt lỗi văn phong, độ dài, cách trình bày, kiến thức chung, hay điều chỉ là có thể tốt hơn. Số làm tròn, số tính đúng từ dữ liệu là đúng.
 Kết quả bước ghi "đã cắt" thì phần không thấy không phải bằng chứng. Mục "Code nghi" có thể nhầm: tự đối chiếu lại từng điều."""
 VIET_LAI = """\
@@ -25,11 +26,13 @@ VIET_LAI = """\
 Câu trả lời vừa rồi có chỗ sai:
 {sai}
 
-Viết lại trọn câu trả lời cho câu của người dùng, sửa đúng chỗ đó, giữ phần đã đúng.
+Viết lại trọn câu trả lời cho câu dưới đây, sửa đúng chỗ đó, giữ phần đã đúng.
 - Lượt này chỉ đọc được tệp. Không làm thêm việc gì, không nói là sẽ làm.
 - Việc nào các bước không cho thấy đã xong thì nói rõ là CHƯA làm, vì sao, cần gì để làm.
 - Con số nào dữ liệu không có thì bỏ đi hoặc nói là chưa có số.
-- Không nhắc tới việc kiểm lại, không xin lỗi."""
+- Không nhắc tới việc kiểm lại, không xin lỗi.
+
+Câu của người dùng: {cau}"""
 
 
 async def truoc_khi_giao(l: "luot.Luot") -> None:
@@ -78,13 +81,13 @@ async def _soat(l: "luot.Luot") -> None:
 
 async def _viet_lai(l: "luot.Luot") -> str:
     phien = kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
-    yc = dong_co.YeuCau(VIET_LAI.format(sai="\n".join("- " + d["chi_tiet"] for d in l.kiem["dieu"])), l.cwd,
+    yc = dong_co.YeuCau(VIET_LAI.format(sai="\n".join("- " + d["chi_tiet"] for d in l.kiem["dieu"]), cau=l.hoi["chu"]), l.cwd,
                         loi_dan.dung(l.bo_nao, l.nguoi)[0], l.tam, {}, {}, bool(l.nguoi["la_chu"]), phien, chi_doc=True)
     async with asyncio.timeout(CHO_VIET_LAI):
         return (await luot.nghe_claude(l, yc, viet_lai=True)).strip()
 
 
-def _luot_xong(l: "luot.Luot") -> kiem.LuotXong:
+def _luot_xong(l: "luot.Luot") -> "kiem.LuotXong":
     cu = kho.doc(l.bo_nao, "SELECT ma, cac_buoc, tra_loi_cho FROM tin WHERE hoi_thoai=? AND vai='zero' AND ma<>? ORDER BY so", l.hoi_thoai, l.ma)
     buoc_cu = [(t["tra_loi_cho"], b) for t in cu for b in json.loads(t["cac_buoc"])]
     nen = "\n".join([hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma), hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"])[0], *(str(b["ket_qua"]) for _, b in buoc_cu)])
@@ -92,7 +95,7 @@ def _luot_xong(l: "luot.Luot") -> kiem.LuotXong:
                          l.cwd, nen, [b for hoi, b in buoc_cu if hoi == l.hoi["ma"]])
 
 
-async def _cham(l: "luot.Luot", ban: kiem.LuotXong, nghi: list[dict]) -> dict:
+async def _cham(l: "luot.Luot", ban: "kiem.LuotXong", nghi: list[dict]) -> dict:
     buoc = "\n".join(f"- {b['nhan']} [{ {'xong': 'xong', 'tu_choi': 'người dùng từ chối'}.get(b['trang_thai'], 'HỎNG') }] "
                      f"gửi: {_gon(json.dumps(b['tham_so'], ensure_ascii=False), 1500)}\n  kết quả: {_gon(str(b['ket_qua']), 4000)}" for b in [*ban.truoc, *ban.buoc])
     tep = "\n".join(f"- {t.relative_to(ban.thu_muc).as_posix()} ({t.stat().st_size} byte)" for t in _tep_moi(l))

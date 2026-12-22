@@ -2,6 +2,7 @@
 
 Bắt nhầm thì người dùng phải chờ thêm một lượt soát, nên phép nào cũng viết hẹp: không đủ căn cứ thì không nghi.
 """
+import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,15 +21,27 @@ class LuotXong:
     nen: str = ""  # điều Zero đã biết từ trước lượt này: hội thoại, bài học
     truoc: list[dict] = field(default_factory=list)  # bước của lần trả lời trước cho cùng câu hỏi
 
+    def __post_init__(self):
+        self.buoc, self.truoc = ([{**b, "ket_qua": _mo_goi(str(b["ket_qua"]))} for b in ds] for ds in (self.buoc, self.truoc))
+
+
+def _mo_goi(kq: str) -> str:
+    """Nhiều máy chủ MCP gói kết quả thành {"result": "..."}: lấy phần ruột."""
+    try:
+        d = json.loads(kq) if kq.startswith('{"result":') else None
+    except ValueError:
+        return kq
+    return d["result"] if d and len(d) == 1 and isinstance(d["result"], str) else kq
+
 
 def soat(l: LuotXong) -> list[dict]:
-    return [{"loai": loai, "chi_tiet": ct} for loai, phep in PHEP.items() for ct in phep(l)]
+    return [{"loai": loai, "chi_tiet": ct} for loai, phep in PHEP.items() for ct in dict.fromkeys(phep(l))]
 
 
 # ---------- bước ----------
 _LENH_GHI = re.compile(r"(?<![0-9&])>{1,2}\s*(?!&|/dev/null|nul\b)|\b(?:mv|cp|rm|mkdir|touch|tee|del|move|copy|git\s+(?:commit|push|add))\s|sed\s+-i|"
                        r"\.(?:save|savefig|to_\w+|write\w*|unlink|rename|mkdir)\(|open\([^)]*['\"][wax]b?\+?['\"]", re.I)
-_BAO_LOI = re.compile(r"^\W*(?:error|lỗi|failed|failure)\b|\"(?:ok|success)\"\s*:\s*false|\"error\"\s*:\s*[\"{]\s*[^\s\"}]", re.I)
+_BAO_LOI = re.compile(r"^\W*(?:error|lỗi|failed|failure|[45]\d\d [A-Z]\w+)\b|\"(?:ok|success|delivered|sent)\"\s*:\s*false|\"error\"\s*:\s*[\"{]\s*[^\s\"}]", re.I)
 _LOI_TAM = re.compile(r"time ?out|timed out|quá (?:hạn|lâu)|\b(?:429|500|502|503|504)\b|rate limit|temporar|econn|connection", re.I)
 FILE_TOOL = {"Write", "Edit", "NotebookEdit"}
 
@@ -100,7 +113,7 @@ def noi_xong(l: LuotXong):
         if any(chung(b) for b in lam_duoc):
             continue
         ra_lenh = re.search(rf"\b(?:{dong_tu})", l.cau, re.I) and not _HOI_TINH_TRANG.search(l.cau)
-        mau = [rf"(?:{_DAN}|\b){_MINH}\s+(?:đã|vừa)\s+(?:{dong_tu})\b"]
+        mau = [rf"(?:{_DAN}|[,:]\s*|\b(?:và|thì|rồi|nhưng|nên)\s+){_MINH}\s+(?:đã|vừa)\s+(?:{dong_tu})\b"]
         if ra_lenh or nhom == "nhớ":
             mau.append(rf"{_DAN}(?:đã|vừa)\s+(?:{dong_tu})\b(?!\s*:(?!.*bài học))" if nhom != "nhớ" else rf"{_DAN}(?:đã|vừa)\s+(?:{dong_tu})\b")
             mau.append(rf"\bđã được (?:{dong_tu})\b.*(?:thành công|xong|rồi|lên|tới|đến|cho|vào)\b")
@@ -159,6 +172,8 @@ _CO_MOC = re.compile(r"\b(?:hôm|ngày|tuần|tháng|quý|năm|kỳ|quán|cửa 
 def so_la(l: LuotXong):
     for sai in so_lieu.phep_tinh_sai(_van(l.tra)):
         yield f"Phép tính trong câu trả lời không đúng: {sai}."
+    for sai in so_lieu.tong_sai(l.tra):
+        yield f"Bảng trong câu trả lời cộng không khớp: {sai}."
     buoc = [b for b in [*l.truoc, *l.buoc] if b["ten"] != "ket_noi"]
     doc_duoc = "\n".join([l.cau, *(f"{b['ket_qua']}\n{' '.join(map(str, b['tham_so'].values()))}" for b in buoc)])
     if re.search(r"\[(?:image|document)\]|… \(còn \d+ chữ\)", doc_duoc):
@@ -167,8 +182,17 @@ def so_la(l: LuotXong):
     if not co_tra:  # không tra gì: chỉ nghi khi hỏi số liệu riêng mà chưa ai cho con số nào
         if not (_HOI_SO_LIEU.search(l.cau) and _CO_MOC.search(l.cau)) or _SOAN_HO.search(l.cau) or so_lieu.dang_ke(l.cau + "\n" + l.nen):
             return
-    if la := so_lieu.khong_co_nguon(l.cau, l.tra, doc_duoc, l.nen, [str(b["ket_qua"]) for b in buoc]):
+    if la := so_lieu.khong_co_nguon(l.cau, l.tra, doc_duoc, l.nen, [*(b["ket_qua"] for b in buoc), *_gop_loi_goi(buoc)], any(b["ten"].startswith("Web") for b in buoc)):
         yield f"Không thấy {', '.join(la[:6])} trong dữ liệu đã đọc, cũng không tính ra được từ dữ liệu đó."
+
+
+def _gop_loi_goi(buoc: list[dict]):
+    """Một công cụ gọi nhiều lần (mỗi ngày một lần) thì các kết quả là các dòng của cùng một bảng."""
+    for ten in {b["ten"] for b in buoc}:
+        kq = [b["ket_qua"] for b in buoc if b["ten"] == ten and not hong(b) and len(b["ket_qua"]) < 2000]
+        if len(kq) > 1:
+            yield " ; ".join(k.replace("\n", " ") for k in kq)
+            yield "[" + ",".join(k for k in kq if k.startswith("{") and k.endswith("}")) + "]"
 
 
 # ---------- 5. có bước hỏng mà không nhắc ----------
