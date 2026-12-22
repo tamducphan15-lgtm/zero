@@ -1,0 +1,144 @@
+// Markdown thành phần tử trang. Chỉ tạo nút chữ và các thẻ ghi ở đây, nên HTML trong câu trả lời luôn hiện ra thành chữ.
+import { h, bieu, nut, chepChu, hop, baoLoi } from "./dom.js";
+import { diaChiTep, taiVe, tenTep, laAnh } from "./goi.js";
+
+// ---------- trong một dòng ----------
+const DUONG = String.raw`\(\s*(?:<([^<>\n]+)>|((?:[^()\n]|\([^()\n]*\))+?))(?:\s+"[^"\n]*")?\s*\)`;
+const MAU = new RegExp([
+  String.raw`\\([\\\x60*_{}[\]()#+\-.!|~>])`,                          // 1 thoát
+  String.raw`(\x60+)([\s\S]*?[^\x60])\2(?!\x60)`,                        // 2 3 mã
+  String.raw`(!?)\[((?:[^[\]]|\[[^\]]*\])*)\]` + DUONG,                  // 4 5 6 7 liên kết, ảnh
+  String.raw`(\*\*|(?<![\p{L}\p{N}_])__)(?=\S)([\s\S]*?\S)\8(?!\8|\*|(?<=_)[\p{L}\p{N}])`, // 8 9 đậm
+  String.raw`~~(?=\S)([\s\S]*?\S)~~`,                                    // 10 gạch
+  String.raw`\*(?=[^\s*])((?:[^*]|\*\*[^*]+\*\*)*?[^\s*])\*(?!\*)`,      // 11 nghiêng
+  String.raw`(?<![\p{L}\p{N}_])_(?=\S)([^_]*?\S)_(?![\p{L}\p{N}_])`,     // 12 nghiêng
+  String.raw`<?(https?:\/\/[^\s<>"'\x60]+)>?`,                           // 13 địa chỉ trần
+  String.raw`<br\s*\/?>|\n`,
+].join("|"), "gu");
+
+export function trongDong(chu) {
+  const ra = [];
+  let cuoi = 0;
+  for (const m of chu.matchAll(MAU)) {
+    if (m.index > cuoi) ra.push(chu.slice(cuoi, m.index));
+    cuoi = m.index + m[0].length;
+    if (m[1]) ra.push(m[1]);
+    else if (m[2]) ra.push(h("code", {}, m[3].replace(/^ (.*) $/s, "$1")));
+    else if (m[6] || m[7]) ra.push(lienKet((m[6] || m[7]).trim(), m[5], m[4]));
+    else if (m[9]) ra.push(h("strong", {}, trongDong(m[9])));
+    else if (m[10]) ra.push(h("del", {}, trongDong(m[10])));
+    else if (m[11] || m[12]) ra.push(h("em", {}, trongDong(m[11] || m[12])));
+    else if (m[13]) {
+      const dia = m[13].replace(/[.,;:!?)\]]+$/, (d) => (d.includes(")") && m[13].includes("(") ? d.replace(/[.,;:!?]+$/, "") : ""));
+      ra.push(ngoai(dia, dia));
+      cuoi -= m[0].length - m[0].indexOf(dia) - dia.length;
+      if (m[0].startsWith("<") && chu[cuoi] === ">") cuoi++;
+    } else ra.push(h("br"));
+  }
+  if (cuoi < chu.length) ra.push(chu.slice(cuoi));
+  return ra;
+}
+
+const ngoai = (dia, than) => h("a", { href: dia, target: "_blank", rel: "noopener noreferrer" }, than);
+
+function lienKet(dia, nhan, anh) {
+  const than = anh ? nhan || tenTep(dia) : trongDong(nhan);
+  if (/^(https?:|mailto:|tel:)/i.test(dia)) return ngoai(dia, than); // ảnh ở trang ngoài chỉ hiện thành liên kết
+  if (/^[a-z][a-z0-9+.-]+:/i.test(dia) && !/^file:/i.test(dia)) return h("span", {}, than);
+  let duong = dia.replace(/^file:\/+/i, "");
+  try { duong = decodeURIComponent(duong); } catch { /* tên tệp có dấu % thật */ }
+  return anh && laAnh(duong) ? anhTep(duong, nhan) : h("button", { type: "button", class: "nut-tep", title: "Tải về " + tenTep(duong),
+    onclick: () => taiVe(duong).catch(baoLoi) }, bieu("tep", 15), h("span", {}, anh ? than : than.length ? than : tenTep(duong)));
+}
+
+export function anhTep(duong, nhan = "") {
+  const o = h("button", { type: "button", class: "anh-tep", "aria-label": "Xem ảnh " + (nhan || tenTep(duong)) });
+  diaChiTep(duong).then((dia) => {
+    o.append(h("img", { src: dia, alt: nhan || tenTep(duong) }));
+    o.onclick = () => hop(tenTep(duong), h("img", { src: dia, alt: nhan, class: "anh-lon" }), h("div", { class: "hang cuoi" }, nut("Tải về", () => taiVe(duong))));
+  }, () => o.replaceWith(h("span", { class: "nho" }, `Không mở được ảnh ${tenTep(duong)}`)));
+  return o;
+}
+
+// ---------- khối ----------
+const RAO = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/, DE = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/, KE = /^ {0,3}([-*_])(\s*\1){2,}\s*$/,
+  MUC = /^(\s*)([-*+•]|\d{1,9}[.)])(\s+|$)/, NGAN = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+const moBang = (d, i) => d[i].includes("|") && i + 1 < d.length && d[i + 1].includes("-") && d[i + 1].includes("|") && NGAN.test(d[i + 1]);
+
+export function tachKhoi(chu) {
+  const d = chu.replace(/\r\n?/g, "\n").split("\n"), ra = [];
+  let i = 0;
+  const day = (loai, tu, den, them) => ra.push({ loai, nguon: d.slice(tu, den).join("\n"), ...them });
+  while (i < d.length) {
+    const tu = i;
+    let m;
+    if (!d[i].trim()) i++;
+    else if ((m = RAO.exec(d[i]))) {
+      const dong = new RegExp(`^ {0,3}${m[1][0]}{${m[1].length},}\\s*$`);
+      for (i++; i < d.length && !dong.test(d[i]); i++);
+      day("ma", tu, ++i, { ngon: m[2], ma: d.slice(tu + 1, i - 1).join("\n") });
+    } else if ((m = DE.exec(d[i]))) { i++; day("de", tu, i, { bac: m[1].length, chu: m[2] }); }
+    else if (KE.test(d[i])) { i++; day("ke", tu, i); }
+    else if (/^ {0,3}>/.test(d[i])) { while (i < d.length && /^ {0,3}>/.test(d[i])) i++; day("trich", tu, i, { chu: d.slice(tu, i).map((x) => x.replace(/^ {0,3}> ?/, "")).join("\n") }); }
+    else if (moBang(d, i)) { for (i += 2; i < d.length && d[i].includes("|") && d[i].trim(); i++); day("bang", tu, i, { dong: d.slice(tu, i) }); }
+    else if ((m = MUC.exec(d[i]))) {
+      const lui = m[1].length;
+      for (i++; i < d.length; i++) {
+        const k = MUC.exec(d[i]);
+        if (!d[i].trim()) { const sau = d.slice(i).find((x) => x.trim()); if (!sau || !(/^\s/.test(sau) && sau.search(/\S/) > lui || MUC.test(sau))) break; }
+        else if (!k && d[i].search(/\S/) <= lui && (!d[i - 1].trim() || RAO.test(d[i]) || DE.test(d[i]))) break;
+        else if (k && k[1].length <= lui && /\d/.test(k[2]) !== /\d/.test(m[2])) break;
+      }
+      day("ds", tu, i, { dong: d.slice(tu, i), so: /\d/.test(m[2]) ? parseInt(m[2], 10) : null, lui });
+    } else {
+      for (i++; i < d.length && d[i].trim() && !RAO.test(d[i]) && !DE.test(d[i]) && !/^ {0,3}>/.test(d[i]) && !(MUC.test(d[i]) && !/^\s*\d+[.)]/.test(d[i]) || /^\s*1[.)]\s/.test(d[i])) && !KE.test(d[i]) && !moBang(d, i); i++);
+      day("doan", tu, i, { chu: d.slice(tu, i).map((x) => x.trim()).join("\n") });
+    }
+  }
+  return ra;
+}
+
+const oBang = (dong) => dong.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).map((o) => o.trim().replace(/\\\|/g, "|"));
+
+function veKhoi(k) {
+  switch (k.loai) {
+    case "doan": return h("p", {}, trongDong(k.chu));
+    case "de": return h("h" + Math.min(6, k.bac + 2), { class: "de" + k.bac }, trongDong(k.chu));
+    case "ke": return h("hr");
+    case "trich": return h("blockquote", {}, tachKhoi(k.chu).map(veKhoi));
+    case "ma": {
+      const chep = h("button", { type: "button", class: "nut-chu", onclick: () => chepChu(k.ma, chep) }, bieu("chep", 15), "Sao chép");
+      return h("div", { class: "khoi-ma" }, h("div", { class: "khoi-ma-dau" }, h("span", {}, k.ngon || "mã"), chep), h("pre", { tabindex: "0" }, h("code", {}, k.ma)));
+    }
+    case "bang": {
+      const canh = oBang(k.dong[1]).map((o) => (/^:-+:$/.test(o) ? "giua" : /-:$/.test(o) ? "phai" : "")), dau = oBang(k.dong[0]);
+      const hang = (d, the) => h("tr", {}, dau.map((_, i) => h(the, { class: canh[i] }, trongDong(d[i] || ""))));
+      return h("div", { class: "khung-bang", tabindex: "0", role: "region", "aria-label": "Bảng, cuộn ngang được" },
+        h("table", {}, h("thead", {}, hang(dau, "th")), h("tbody", {}, k.dong.slice(2).map((d) => hang(oBang(d), "td")))));
+    }
+    case "ds": {
+      const muc = [];
+      for (const d of k.dong) {
+        const m = MUC.exec(d);
+        if (m && m[1].length <= k.lui + 1) muc.push({ rong: m[0].length, dong: [d.slice(m[0].length)] });
+        else { const c = muc.at(-1); c.dong.push(d.slice(Math.min(c.rong, Math.max(0, d.search(/\S|$/))))); }
+      }
+      return h(k.so == null ? "ul" : "ol", { start: k.so > 1 ? k.so : null }, muc.map(({ dong }) => {
+        const tick = /^\[([ xX])\]\s+/.exec(dong[0]);
+        if (tick) dong[0] = dong[0].slice(tick[0].length);
+        const con = tachKhoi(dong.join("\n")).map((c, i) => (c.loai === "doan" && i === 0 ? h("span", {}, trongDong(c.chu)) : veKhoi(c)));
+        return h("li", { class: tick && "tick" }, tick && h("input", { type: "checkbox", disabled: true, checked: tick[1] !== " ", "aria-label": tick[1] !== " " ? "Đã xong" : "Chưa xong" }), con);
+      }));
+    }
+  }
+}
+
+// Vẽ vào `el`, giữ nguyên các khối đã vẽ mà nguồn không đổi: chữ chạy dần không vẽ lại cả câu, chữ đang bôi không mất.
+export function veVao(el, chu) {
+  const cu = el._khoi || [], moi = tachKhoi(chu);
+  let i = 0;
+  while (i < cu.length && i < moi.length && cu[i] === moi[i].nguon) i++;
+  while (el.childNodes.length > i) el.lastChild.remove();
+  for (const k of moi.slice(i)) el.append(veKhoi(k));
+  el._khoi = moi.map((k) => k.nguon);
+}

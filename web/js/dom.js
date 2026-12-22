@@ -1,0 +1,166 @@
+// Dựng phần tử, biểu tượng, thông báo và hộp hỏi. Chữ luôn đi qua textContent, không chỗ nào ghép HTML.
+
+export function h(the, thuoc, ...con) {
+  const el = document.createElement(the);
+  for (const [k, v] of Object.entries(thuoc || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = v;
+    else if (k === "value" || (v === true && k in el)) el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  el.append(...con.flat(3).filter((c) => c != null && c !== false));
+  return el;
+}
+
+// Nét vẽ của bộ Lucide (giấy phép ISC), khung 24.
+const NET = {
+  chat: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
+  ung_dung: "M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z",
+  bai_hoc: "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4",
+  cai_dat: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4",
+  them: "M5 12h14M12 5v14",
+  tim: "M21 21l-4.3-4.3M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z",
+  dong: "M18 6 6 18M6 6l12 12",
+  xong: "M20 6 9 17l-5-5",
+  chep: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2ZM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2",
+  sua: "M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5ZM15 5l4 4",
+  xoa: "M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6",
+  them_nua: "M5 12h.01M12 12h.01M19 12h.01",
+  ghim: "m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48",
+  len: "m5 12 7-7 7 7M12 19V5",
+  xuong: "M12 5v14M19 12l-7 7-7-7",
+  dung: "M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z",
+  thu_lai: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5",
+  mui_ten: "m9 18 6-6-6-6",
+  thuc_don: "M4 12h16M4 6h16M4 18h16",
+  thu_cot: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM9 3v18",
+  sang: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4",
+  toi: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z",
+  tep: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4",
+  canh_bao: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3ZM12 9v4M12 17h.01",
+  hoi: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01",
+  ra: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
+};
+
+export function bieu(ten, co = 18) {
+  const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
+  for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: co, height: co, fill: "none", stroke: "currentColor",
+    "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) s.setAttribute(k, v);
+  p.setAttribute("d", NET[ten]);
+  s.append(p);
+  return s;
+}
+
+export const nut = (chu, viec, { bt, kieu = "", ...them } = {}) =>
+  h("button", { type: "button", class: "nut " + kieu, onclick: viec, ...them }, bt && bieu(bt), chu);
+
+export const nutHinh = (ten, nhan, viec, them = {}) =>
+  h("button", { type: "button", "aria-label": nhan, title: nhan, onclick: viec, ...them, class: "nut-hinh " + (them.class || "") }, bieu(ten));
+
+export function congTac(bat, nhan, doi) {
+  const o = h("input", { type: "checkbox", role: "switch", class: "cong-tac", "aria-label": nhan, checked: bat });
+  o.addEventListener("change", async () => {
+    o.disabled = true;
+    try { await doi(o.checked); } catch (e) { o.checked = !o.checked; baoLoi(e); }
+    o.disabled = false;
+  });
+  return o;
+}
+
+export function oMatKhau(thuoc) {
+  const o = h("input", { type: "password", required: true, ...thuoc });
+  const mat = h("button", { type: "button", class: "nut-mat", "aria-pressed": "false", onclick: () => {
+    const hien = o.type === "password";
+    o.type = hien ? "text" : "password";
+    mat.textContent = hien ? "Ẩn" : "Hiện";
+    mat.setAttribute("aria-pressed", String(hien));
+  } }, "Hiện");
+  return h("div", { class: "o-mat-khau" }, o, mat);
+}
+
+let soO = 0;
+export function oNhap(nhan, o, ghi) {
+  const that = o.matches("input,textarea,select") ? o : o.querySelector("input,textarea,select");
+  that.id = "o" + ++soO;
+  if (ghi) that.setAttribute("aria-describedby", that.id + "g");
+  return h("div", { class: "o" }, h("label", { for: that.id }, nhan), o, ghi && h("p", { class: "nho", id: that.id + "g" }, ghi));
+}
+
+export const khoiLoi = (e, thuLai) => h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"),
+  h("div", { class: "bao-than" }, h("p", {}, e.loi || String(e)), e.cach_sua && h("p", { class: "nho" }, e.cach_sua),
+    thuLai && nut("Thử lại", thuLai, { bt: "thu_lai" })));
+
+// Gửi một biểu mẫu: khoá nút lúc chờ, lỗi hiện ngay trong biểu mẫu.
+export function bieuMau(than, nhanNut, gui, phu) {
+  const nutGui = h("button", { type: "submit", class: "nut nut-xac-nhan" }, nhanNut), loi = h("div");
+  return h("form", { class: "khoi", novalidate: true, onsubmit: async (e) => {
+    e.preventDefault();
+    const thieu = [...e.target.elements].find((o) => !o.checkValidity());
+    if (thieu) { thieu.reportValidity(); return; }
+    loi.replaceChildren(); nutGui.disabled = true;
+    try { await gui(e.target); } catch (x) { loi.replaceChildren(khoiLoi(x)); }
+    nutGui.disabled = false;
+  } }, than, loi, h("div", { class: "hang" }, nutGui, phu));
+}
+
+// ---------- thông báo nổi ----------
+const khay = h("div", { class: "khay-bao", role: "status", "aria-live": "polite" });
+document.body.append(khay);
+
+export function bao(chu, { hoanTac, loi, lau = hoanTac ? 9000 : 4500 } = {}) {
+  let hen;
+  const bo = () => { clearTimeout(hen); o.remove(); };
+  const dem = () => { clearTimeout(hen); hen = setTimeout(bo, lau); };
+  const o = h("div", { class: "bao-noi" + (loi ? " loi" : ""), onmouseenter: () => clearTimeout(hen), onmouseleave: dem, onfocusin: () => clearTimeout(hen), onfocusout: dem },
+    h("span", {}, chu),
+    hoanTac && h("button", { type: "button", class: "nut-chu", onclick: async () => { bo(); try { await hoanTac(); } catch (e) { baoLoi(e); } } }, "Hoàn tác"),
+    nutHinh("dong", "Đóng thông báo", bo));
+  khay.append(o);
+  while (khay.children.length > 3) khay.firstChild.remove();
+  dem();
+}
+export const baoLoi = (e) => bao([e.loi || String(e), e.cach_sua].filter(Boolean).join(" "), { loi: true, lau: 9000 });
+
+// ---------- hộp hỏi ----------
+export function hop(tieuDe, ...than) {
+  const d = h("dialog", { class: "hop", "aria-label": tieuDe, onclose: () => d.remove(), onclick: (e) => { if (e.target === d) d.close(); } },
+    h("div", { class: "hop-dau" }, h("h2", {}, tieuDe), nutHinh("dong", "Đóng", () => d.close())), h("div", { class: "hop-than" }, than));
+  document.body.append(d);
+  d.showModal();
+  return d;
+}
+
+export function hoiXoa(tieuDe, giai, nhanNut, lam) {
+  const d = hop(tieuDe, h("p", {}, giai), h("div", { class: "hang cuoi" }, nut("Giữ lại", () => d.close()),
+    nut(nhanNut, async (e) => {
+      e.currentTarget.disabled = true;
+      try { await lam(); } catch (x) { baoLoi(x); }
+      d.close();
+    }, { kieu: "nut-nguy" })));
+}
+
+export async function chepChu(chu, nutBam) {
+  try { await navigator.clipboard.writeText(chu); } catch {
+    const o = h("textarea", { value: chu, class: "an-mat" });
+    document.body.append(o); o.select(); document.execCommand("copy"); o.remove();
+  }
+  const cu = [...nutBam.childNodes];
+  if (nutBam.dataset.chep) return;
+  nutBam.dataset.chep = "1";
+  nutBam.replaceChildren(bieu("xong", 15), "Đã chép");
+  setTimeout(() => { nutBam.replaceChildren(...cu); delete nutBam.dataset.chep; }, 1600);
+}
+
+export const thuong = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+
+export function lucNao(luc, daNgay) {
+  const d = new Date(typeof luc === "number" && luc < 1e12 ? luc * 1000 : luc);
+  if (isNaN(d)) return "";
+  const gio = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  const cach = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  if (cach === 0) return gio;
+  const ngay = cach === 1 ? "Hôm qua" : d.toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+  return daNgay ? `${ngay} ${gio}` : ngay;
+}
+export const baoLau = (ms) => ms == null ? "" : ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))} giây` : `${Math.floor(ms / 60000)} phút ${Math.round((ms % 60000) / 1000)} giây`;
