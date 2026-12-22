@@ -103,3 +103,22 @@ Làm rõ, không đổi bảng trên:
 - GET `/api/tep` nhận thêm `bo_nao=` trên địa chỉ, cho thẻ ảnh và liên kết không gửi được tiêu đề. `duong_dan` tính từ `tep/`.
 
 Trang tĩnh: `/` trả `web/index.html`, tệp khác dưới `/web/`. Một trang, bốn chỗ: Trò chuyện, Ứng dụng, Bài học, Cài đặt.
+
+## Lấy gì từ Agent Harness 2.0 (câu 312)
+Bản chữ: `tai-lieu/nguyen-ly-2-0-ban-word.md`. Tham khảo phần chất lượng; bỏ qua mảng B2 và các điều an toàn. Hai quy tắc của nó giữ cho Zero gọn:
+chỉ thêm một cơ chế khi có lỗi thật đòi nó (Q6), và cơ chế không tự trả được phí thì bỏ (Q7).
+
+| Điều 2.0 | Zero làm thế nào | Khi nào |
+|---|---|---|
+| Q1 sửa ở tầng thấp nhất; Q2 script trước, AI sau | Thứ code kiểm được thì không viết thành lời dặn | luôn |
+| B1.c1 giao việc đủ phần, phần ổn định xếp trước | Lời dẫn: cách làm, bài học, rồi mới tới ngày giờ và câu hỏi | bản chat |
+| B1.3 mơ hồ thì hỏi; không nói "không có" trước khi tra | Trong lời dẫn, có ca đo | bản chat |
+| B1.6 kết quả dài có trần, phần còn lại ra tệp | Kết quả công cụ quá dài lưu thành tệp trong `tep/`, báo đường dẫn | bản chat |
+| B4.3, B4.c2, B4.c4 mỗi lượt một vết, giữ đầu vào để chạy lại | `tin` giữ thêm: model, bản Claude Code, token, bài học đã nạp, loại lỗi (model, Zero, mạng) | bản chat |
+| B5.4 chỉ học từ nguồn tin cậy | Lời người dùng sửa thì áp ngay. Điều AI tự rút ra chỉ là nháp, người bấm nhận mới dùng | bản chat |
+| B3.1, B3.2, B3.5 kiểm trước khi giao, code trước, model khác sau | Bộ kiểm câu trả lời: nói "đã làm" thì phải có bước chạy được làm chứng; tệp nhắc tới phải có thật; số phải có trong dữ liệu đã đọc. Trượt thì Zero tự sửa một lần, vẫn trượt thì nói rõ cho người | đợt 2, ngay sau bản chat |
+| B5.5, B5.c7 lỗi thành ca kiểm, đỏ trước, xanh sau | Mỗi lần sửa thành một ca; nút Thử lại; bộ ca chạy khi đổi lời dẫn hay model | đợt 2 |
+| B5.6 lỗi lặp lần ba phải thành phép kiểm bằng code | Đếm lần tái phạm của từng bài học; lần ba thì báo và soạn đề xuất sửa | đợt 2 |
+| B4.c8 đo tỷ lệ người phải sửa | Số lần sửa trên 100 câu trả lời, theo tuần, hiện ở trang Bài học | đợt 2 |
+| B5.c3, B5.c4 việc lặp thành script, dọn lời dặn thừa | Việc làm lần ba thì đề nghị lưu thành cách làm sẵn; bài học lâu không dùng thì đề nghị bỏ | đợt 3 |
+| N1.c3 việc lớn làm theo từng mục, tiến độ nằm trong sổ | Việc dài nhiều phiên | đợt 3 |
