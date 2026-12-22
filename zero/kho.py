@@ -101,6 +101,12 @@ NANG_SO = [
     CREATE TABLE muc(viec TEXT NOT NULL REFERENCES viec_dai(ma) ON DELETE CASCADE, so INTEGER NOT NULL, ten TEXT NOT NULL, trang_thai TEXT NOT NULL DEFAULT 'cho',
         lan_hong INTEGER NOT NULL DEFAULT 0, ket_qua TEXT NOT NULL DEFAULT '', PRIMARY KEY(viec, so));
     """,
+    # 22/12/2026, đợt 3C: cách làm sẵn. trang_thai: nhap (đang hỏi có lưu không) | dung | tat | khong (đừng hỏi nữa); cau là các câu đã thuộc loại việc này
+    """
+    CREATE TABLE cach_lam(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL, ten TEXT NOT NULL, khi_nao TEXT NOT NULL, cac_buoc TEXT NOT NULL, trang_thai TEXT NOT NULL,
+        cau TEXT NOT NULL DEFAULT '[]', hoi_thoai TEXT NOT NULL DEFAULT '', tin TEXT NOT NULL DEFAULT '', so_lan INTEGER NOT NULL DEFAULT 0, xoa INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL);
+    CREATE INDEX cach_lam_theo_tin ON cach_lam(tin);
+    """,
 ]
 
 

@@ -8,7 +8,7 @@ import time
 from collections import OrderedDict
 from datetime import datetime, timedelta
 
-from . import bao, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, nhat_ky, quyen, soat, telegram, theo_lich, tien_bo, viec_dai
+from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, nhat_ky, quyen, soat, telegram, theo_lich, tien_bo, viec_dai
 from .loi import Loi
 
 cong = 7801
@@ -85,17 +85,22 @@ async def sua_va_tra_loi_lai(bo_nao: str, nguoi: dict, ma_tin: str, dung_la: str
     hoi = hoi_thoai.lay_tin(bo_nao, nguoi["ma"], tin["tra_loi_cho"])
     if not dung_la.strip():
         raise Loi("Chưa viết thế nào mới đúng.")
-    trung = await hoc.tim_trung(bo_nao, nguoi["ma"], dung_la, hoi["chu"])
+    cach = cach_lam.ghi_loi_sua(bo_nao, nguoi["ma"], ma_tin, dung_la)
+    trung = None if cach else await hoc.tim_trung(bo_nao, nguoi["ma"], dung_la, hoi["chu"])
     kho.sua(bo_nao, "tin", ma_tin, bi_sua=1)
     theo_lich.ve_bam_tay(bo_nao, tin["lan"])
     dap = hoi_thoai.them_tin(bo_nao, tin["hoi_thoai"], "zero", tra_loi_cho=hoi["ma"], lan=tin["lan"], tg=tg)
+    bai = None
     if trung:
         bai = tien_bo.ghi_tai_pham(bo_nao, nguoi["ma"], trung, dap["ma"], dung_la)
-    else:
+    elif not cach:
         bai = hoc.them(bo_nao, khi_nao.strip() or f"Khi được hỏi câu như \"{hoi_thoai.ten_tu_cau(hoi['chu'])}\"", dung_la, cau_hoi=hoi["chu"], tin_sai=ma_tin,
                        tin_nho=dap["ma"]) | {"lan": 0}
-    await _bat_dau(Luot(bo_nao, nguoi, tin["hoi_thoai"], dap["ma"], hoi=hoi, lan=tin["lan"], tg=tg), (
-        f"Câu trả lời vừa rồi chưa đúng. Đúng phải là: {dung_la}\n(Đã ghi thành bài học, không cần ghi lại.)\n\n"
+    l = Luot(bo_nao, nguoi, tin["hoi_thoai"], dap["ma"], hoi=hoi, lan=tin["lan"], tg=tg)
+    if cach:
+        l.vet["sua_cach"] = cach
+    await _bat_dau(l, (
+        f"Câu trả lời vừa rồi chưa đúng. Đúng phải là: {dung_la}\n(Đã ghi {'vào cách làm đã dùng' if cach else 'thành bài học'}, không cần ghi lại.)\n\n"
         f"Trả lời lại từ đầu cho câu này, viết trọn câu trả lời mới, không nhắc lại chuyện vừa sửa:\n{kem_tep(hoi['chu'], json.loads(hoi['tep']))}"))
     return {"bai_hoc": bai, "tin_zero": hoi_thoai.tin_ra(bo_nao, dap)[0]}
 
@@ -333,6 +338,8 @@ def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
             theo_lich.xong_luot(l, trang_thai, khoa.che(loi, l.bi_mat))
         except Exception:
             nhat_ky.log.exception("Không chốt được lần chạy %s", l.lan)
+    if not l.thu:
+        cach_lam.sau_luot(l, trang_thai)
 
 
 async def nghe(bo_nao: str, ma: str, tu: int):
@@ -477,10 +484,11 @@ def dung_the(l: Luot, cong_cu: str, buoc: str | None) -> dict | None:
 
 
 def dau(bo_nao: str, ma_ht: str) -> str:
-    """Dấu của một hội thoại, đổi khi có tin mới, lượt xong, hay thẻ đổi trạng thái."""
+    """Dấu của một hội thoại, đổi khi có tin mới, lượt xong, thẻ đổi trạng thái, hay Zero hỏi có lưu cách làm không."""
     t = ma_ht and kho.mot(bo_nao, "SELECT ma, trang_thai FROM tin WHERE hoi_thoai=? ORDER BY so DESC LIMIT 1", ma_ht)
     the = kho.doc(bo_nao, "SELECT trang_thai FROM the WHERE hoi_thoai=? ORDER BY rowid", ma_ht) if t else []
-    return f"{t['ma']} {t['trang_thai']} {' '.join(x['trang_thai'] for x in the)}" if t else ""
+    goi_y = kho.mot(bo_nao, "SELECT count(*) n FROM cach_lam WHERE hoi_thoai=? AND trang_thai='nhap'", ma_ht)["n"] if t else 0
+    return f"{t['ma']} {t['trang_thai']} {' '.join(x['trang_thai'] for x in the)}{' goi-y' * goi_y}" if t else ""
 
 
 def dau_ds(bo_nao: str, nguoi: str) -> str:

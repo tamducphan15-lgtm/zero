@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException
 from starlette.routing import Route
 
-from . import bao, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, luot, mcp_zero, nguoi, nhat_ky, telegram, tg_bot, theo_lich, tien_bo, viec_dai
+from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, luot, mcp_zero, nguoi, nhat_ky, telegram, tg_bot, theo_lich, tien_bo, viec_dai
 from .loi import Loi
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -456,6 +456,33 @@ async def thu_het(n: dict = Depends(ai), b: str = Depends(bo)):
 @app.post("/api/de-xuat/{ma}")
 def quyet_de_xuat(ma: str, nhan: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
     tien_bo.quyet_de_xuat(b, n["ma"], ma, nhan)
+    return {}
+
+
+@app.get("/api/cach-lam")
+def ds_cach_lam(n: dict = Depends(ai), b: str = Depends(bo)):
+    return cach_lam.danh_sach(b, n["ma"])
+
+
+@app.patch("/api/cach-lam/{ma}")
+def sua_cach_lam(ma: str, ten: str | None = tuy(), khi_nao: str | None = tuy(), cac_buoc: str | None = tuy(), bat: bool | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+    return cach_lam.sua(b, n["ma"], ma, bat=bat, ten=ten, khi_nao=khi_nao, cac_buoc=cac_buoc)
+
+
+@app.post("/api/cach-lam/{ma}")
+def quyet_cach_lam(ma: str, luu: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
+    return cach_lam.quyet(b, n["ma"], ma, luu)
+
+
+@app.delete("/api/cach-lam/{ma}")
+def xoa_cach_lam(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    cach_lam.dat_xoa(b, n["ma"], ma, True)
+    return {}
+
+
+@app.post("/api/cach-lam/{ma}/lay-lai")
+def lay_lai_cach_lam(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    cach_lam.dat_xoa(b, n["ma"], ma, False)
     return {}
 
 

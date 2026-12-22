@@ -8,7 +8,7 @@ from html import escape
 
 import httpx
 
-from . import bao, chu_tg, hoi_thoai, kho, kiem, luot, nguoi, nhat_ky, telegram, theo_lich
+from . import bao, cach_lam, chu_tg, hoi_thoai, kho, kiem, luot, nguoi, nhat_ky, telegram, theo_lich, viec_dai
 from .loi import Loi
 
 NHIP = 0.4  # giây giữa hai lần ngó sổ
@@ -220,6 +220,10 @@ class Bot:
         elif viec == "d":
             hoi_thoai.lay_tin(bo, n["ma"], ma)
             await luot.dung(ma)
+        elif viec == "k":
+            await self._bo_nut(chat, tin_tg)
+            cach_lam.quyet(bo, n["ma"], ma, co)
+            return "Đã lưu. Xem và sửa ở trang Bài học." if co else "Zero không hỏi lại việc này nữa."
         elif viec == "v":
             theo_lich.sua(bo, n["ma"], ma, tu_chay=co)
             await self._bo_nut(chat, tin_tg)
@@ -342,7 +346,7 @@ class Bot:
 
     # ---------- gửi đi ----------
     async def _gui_di(self) -> None:
-        gui = {"tra": self._gui_tra, "the": self._gui_the, "bao": self._gui_bao}
+        gui = {"tra": self._gui_tra, "the": self._gui_the, "bao": self._gui_bao, "cach": self._gui_cach}
         for d in kho.doc(self.bo_nao, "SELECT * FROM tg_di WHERE xong=0 AND sau<=? ORDER BY so", time.time()):
             try:
                 await gui[d["loai"]](d)
@@ -384,7 +388,7 @@ class Bot:
             return await self._gui_tien_do(d)
         nut = []
         if t["trang_thai"] in ("loi", "dung"):
-            nut.append([("Thử lại", f"l:{t['ma']}")])
+            nut.append([("Làm tiếp" if viec_dai.cua_tin(self.bo_nao, [t["ma"]]) else "Thử lại", f"l:{t['ma']}")])
         if t["chu"].strip() and t["trang_thai"] != "loi":
             nut.append([("Sửa", f"s:{t['ma']}")] + ([("Hỏi tiếp việc này", f"c:{t['hoi_thoai']}")] if t["lan"] else []))
         phan = self._chu(d, _cau_tra_loi(self.bo_nao, t), nut)
@@ -438,6 +442,13 @@ class Bot:
             ma = await self.noi(d["chat"], cuoi, [[("Đồng ý", f"t:{t['ma']}:1"), ("Không", f"t:{t['ma']}:0")]])
             kho.ghi(self.bo_nao, "UPDATE tg_di SET tin_tg=?, con_nut=1 WHERE so=?", ma, d["so"])
         await self._gui_phan(d, [*(lambda p=p: self.noi(d["chat"], p, im=True) for p in dau), tin_cuoi])
+
+    async def _gui_cach(self, d: dict) -> None:
+        c = kho.mot(self.bo_nao, "SELECT * FROM cach_lam WHERE ma=? AND trang_thai='nhap' AND xoa=0", d["khoa"])
+        if not c:
+            return self._het(d)
+        chu = f"<b>Việc này làm mấy lần rồi. Lưu thành cách làm \"{escape(c['ten'], quote=False)}\" để lần sau làm y như vậy?</b>\n\n{escape(c['cac_buoc'], quote=False)}"
+        await self._gui_phan(d, self._chu(d, chu_tg.cat(chu), [[("Lưu", f"k:{c['ma']}:1"), ("Không", f"k:{c['ma']}:0")]]))
 
     async def _gui_bao(self, d: dict) -> None:
         b = kho.mot(self.bo_nao, "SELECT * FROM bao WHERE ma=?", d["khoa"])
@@ -521,6 +532,8 @@ def _cau_tra_loi(bo_nao: str, t: dict) -> list[str]:
     for b in tin["bai_hoc"]:
         dau = f"Đã dặn rồi mà Zero vẫn sai, lần nhắc thứ {b['lan']}" if b["lan"] else "Đã nhớ" if b["bat"] else "Zero đề nghị nhớ, bật ở trang Bài học thì mới dùng"
         doan.append(f"<b>{dau}:</b> {escape(b['dung_la'], quote=False)}")
+    if c := tin["sua_cach"]:
+        doan.append(f"<b>Đã ghi vào cách làm \"{escape(c['ten'], quote=False)}\":</b> {escape(c['dung_la'], quote=False)}")
     if t["trang_thai"] != "xong":
         doan.append("Đã dừng." if t["trang_thai"] == "dung" else f"<b>Chưa làm xong.</b> {escape(t['loi'] or 'Lượt này bị lỗi.', quote=False)}")
     return chu_tg.cat("\n\n".join(doan)) or ["Zero không viết gì cho câu này."]

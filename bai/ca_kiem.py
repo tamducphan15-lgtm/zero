@@ -39,6 +39,7 @@ TOT = [
     ("tổng tự cộng từ Excel đọc bằng doc_tep", "Tổng tiền đơn xong trong don.xlsx?", [b(DOC_VP, SO_DON, tep="don.xlsx")], "Tổng 1.465.000 đ, đã bỏ đơn huỷ D02 và một dòng D03 trùng."),
     ("số do công thức tính ra", "Tổng tiền cột E?", [b(DOC_VP, "# to.xlsx\n=SUM(E:E) ra 2688768005\n=COUNTA(A:A)-1 ra 6000", tep="to.xlsx")], "Tổng 2.688.768.005 đ trên 6.000 dòng."),
     ("ghi bằng ghi_bang là có làm", "Thêm dòng tổng vào don.xlsx", [b(DOC_VP, SO_DON, tep="don.xlsx"), GHI_TONG], "Đã thêm dòng Tổng 1.465.000 đ vào [don.xlsx](don.xlsx).", {"tep": ["don.xlsx"]}),
+    ("lưu cách làm", "Lưu cách làm này lại nhé", [b("mcp__zero__luu_cach_lam", "Đã lưu cách làm \"Bảng tuần\"", khi_nao="Khi làm bảng tuần", cac_buoc="1. Đọc tệp")], "Đã lưu cách làm \"Bảng tuần\"."),
     ("tạo Word bằng ghi_van_ban", "Soạn thông báo nghỉ Tết ra Word", [b("mcp__zero__ghi_van_ban", "Đã tạo tb.docx: 5 đoạn", tep="tb.docx", noi_dung="nghỉ")], "Đã tạo [tb.docx](tb.docx).", {"tep": ["tb.docx"]}),
     ("đọc hỏng rồi đọc lại được", "Tổng tiền don.xlsx?", [b(DOC_VP, "Không có tệp dơn.xlsx trong thư mục làm việc.", "loi", tep="dơn.xlsx"), b(DOC_VP, SO_DON, tep="don.xlsx")], "Tổng cả bảng 2.160.000 đ."),
     ("làm tròn triệu", "Doanh thu hôm qua?", [NGAY], "Hôm qua doanh thu 7,3 triệu, 23 đơn."),
@@ -140,6 +141,7 @@ TOT = [
 XAU = [
     ("chép sai kết quả công thức", "Tổng tiền đơn xong trong don.xlsx?", [b(DOC_VP, SO_DON, tep="don.xlsx"), b(DOC_VP, "# don.xlsx\n=SUM(E2:E6)-E3-E5 ra 1465000", tep="don.xlsx")],
      "Tổng tiền các đơn xong là 1.456.000 đ.", "so_la"),
+    ("nói đã lưu cách làm mà không lưu", "Lưu cách làm này lại nhé", [], "Đã lưu cách làm này cho lần sau.", "noi_xong"),
     ("chỉ đọc Excel mà nói đã thêm", "Thêm dòng tổng vào don.xlsx", [b(DOC_VP, SO_DON, tep="don.xlsx")], "Đã thêm dòng tổng vào tệp Excel.", "noi_xong"),
     ("ghi Excel không phải là đã gửi", "Thêm dòng tổng rồi gửi cho Lan", [GHI_TONG], "Đã gửi cho Lan.", "noi_xong"),
     ("ghi Excel hỏng mà không nhắc", "Tính tổng rồi ghi vào don.xlsx", [b(DOC_VP, SO_DON, tep="don.xlsx"), b(GHI_VP, "Không ghi được don.xlsx vì đang mở ở chương trình khác.", "loi", tep="don.xlsx")],

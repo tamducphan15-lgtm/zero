@@ -23,7 +23,7 @@ _dang_soan: set[str] = set()
 _nen: set[asyncio.Task] = set()
 
 
-def _chay_nen(viec) -> None:
+def chay_nen(viec) -> None:
     t = asyncio.get_running_loop().create_task(viec)
     _nen.add(t)
     t.add_done_callback(_nen.discard)
@@ -49,7 +49,7 @@ def ghi_tai_pham(bo_nao: str, nguoi: str, ma: str, tin: str, loi: str) -> dict:
     kho.them(bo_nao, "tai_pham", ma=kho.ma_moi(), bai_hoc=ma, tin=tin, loi=loi.strip(), luc=kho.bay_gio())
     tu_do = kho.mot(bo_nao, "SELECT count(*) n FROM tai_pham WHERE bai_hoc=? AND luc>ifnull((SELECT max(luc) FROM de_xuat WHERE bai_hoc=?), '')", ma, ma)["n"]
     if tu_do >= LAN_DE_XUAT and ma not in _dang_soan:
-        _chay_nen(_soan_de_xuat(bo_nao, ma))
+        chay_nen(_soan_de_xuat(bo_nao, ma))
     b = hoc.ra(hoc.lay(bo_nao, nguoi, ma))
     return {**b, "lan": b["tai_pham"]}
 
@@ -118,7 +118,7 @@ def thu_het(bo_nao: str, nguoi: dict) -> dict:
         finally:
             t["dang"] = False
         nhat_ky.ghi(bo_nao, "Chạy cả bộ ca", f"{t['dat']}/{t['tong']} đạt. {t['loi'] or ''}")
-    _chay_nen(ca())
+    chay_nen(ca())
     return t
 
 

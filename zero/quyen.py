@@ -96,6 +96,7 @@ _NHAN = {
     "Read": ("Đọc", "file_path"), "Write": ("Ghi", "file_path"), "Edit": ("Sửa", "file_path"), "NotebookEdit": ("Sửa", "notebook_path"),
     "Bash": ("Chạy lệnh máy", "description"), "Glob": ("Tìm tệp", "pattern"), "Grep": ("Tìm chữ trong tệp", "pattern"),
     "WebSearch": ("Tìm trên mạng", "query"), "WebFetch": ("Mở trang", "url"), "Task": ("Giao việc phụ", "description"),
+    "mcp__zero__luu_cach_lam": ("Lưu cách làm", "ten"),
     "mcp__zero__chia_muc": ("Chia mục", "ten"), "mcp__zero__lam_tiep": ("Làm tiếp việc đang dừng", ""),
     "mcp__zero__doc_tep": ("Đọc", "tep"), "mcp__zero__ghi_bang": ("Ghi bảng", "tep"), "mcp__zero__ghi_van_ban": ("Ghi văn bản", "tep"),
     "mcp__zero__nho_bai_hoc": ("Ghi nhớ", "dung_la"), "mcp__zero__bo_bai_hoc": ("Tắt một bài học", ""),
@@ -107,6 +108,9 @@ BUOC_AN = {"ToolSearch", "TaskStop", "mcp__zero__hoi_quyen", "mcp__zero__xin_phe
 
 def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
     """Một câu người đọc được cho một bước."""
+    if cong_cu == "mcp__zero__mo_cach_lam":
+        c = kho.mot(bo_nao, "SELECT ten FROM cach_lam WHERE ma=?", str(tham_so.get("ma")))
+        return f"Theo cách làm: {c['ten']}" if c else "Mở cách làm sẵn"
     if cong_cu in _NHAN:
         viec, truong = _NHAN[cong_cu]
         gi = str(tham_so.get(truong) or "")

@@ -31,7 +31,8 @@ function bieuDo(tuan) {
 
 export async function trangBaiHoc(goc) {
   const ds = h("div", { class: "ds-the" }), tienBo = h("section", { class: "the-kinh khoi", "aria-label": "Zero đang giỏi lên tới đâu" }), deXuat = h("div", { class: "ds-the" }), cac = new Map();
-  goc.append(h("p", { class: "dan" }, "Những điều Zero đã nhớ từ lời sửa. Bài đang bật được dùng ở mọi câu trả lời."), tienBo, deXuat, ds);
+  const cachLam = h("div", { class: "ds-the", hidden: true });
+  goc.append(h("p", { class: "dan" }, "Những điều Zero đã nhớ từ lời sửa, và cách làm sẵn cho việc lặp lại."), tienBo, deXuat, cachLam, ds);
   tienBo.hidden = true;
   const trong = () => ds.replaceChildren(h("div", { class: "trong" }, bieu("bai_hoc", 28), h("h2", {}, "Chưa có bài học nào"),
     h("ol", {}, h("li", {}, "Khi Zero trả lời chưa đúng, bấm ", h("strong", {}, "Sửa"), " ngay dưới câu đó."), h("li", {}, "Viết thế nào mới đúng, ví dụ: Giá phải viết 1.250.000đ."), h("li", {}, "Zero trả lời lại và nhớ cho lần sau.")),
@@ -83,6 +84,40 @@ export async function trangBaiHoc(goc) {
     if (t.thu_het?.dang) hen = setTimeout(() => goc.isConnected && capNhat(), 1500);
   }
 
+  // ---------- cách làm sẵn ----------
+  function theCach(c) {
+    const duong = "/cach-lam/" + c.ma, el = h("article", { class: "the-kinh bai" });
+    const doi = async (than) => { c = await goi("PATCH", duong, than); ve(); };
+    const quyet = (luu) => async (e) => {
+      e.currentTarget.disabled = true;
+      try { await goi("POST", duong, { luu }); bao(luu ? "Đã lưu cách làm." : "Zero không hỏi lại việc này nữa."); } catch (x) { baoLoi(x); }
+      napCach();
+    };
+    const xoa = async () => {
+      await goi("DELETE", duong); napCach();
+      bao("Đã xoá cách làm.", { hoanTac: async () => { await goi("POST", duong + "/lay-lai"); napCach(); } });
+    };
+    const ve = () => {
+      el.classList.toggle("tat", !c.bat && !c.nhap);
+      el.replaceChildren(h("div", { class: "ud-dau" }, h("div", {}, h("span", { class: "huy" + (c.nhap ? " cho" : "") }, c.nhap ? "Zero đề nghị lưu cách làm" : "Cách làm sẵn"), h("h2", {}, c.ten), h("p", { class: "nho" }, c.khi_nao)),
+        !c.nhap && congTac(c.bat, "Dùng cách làm: " + c.ten, async (v) => { await doi({ bat: v }); el.querySelector(".cong-tac").focus(); })),
+      h("div", { class: "ket-qua" }, h("details", { open: c.nhap }, h("summary", {}, bieu("mui_ten", 16), "Các bước"), h("div", { class: "ban-moi" }, c.cac_buoc))),
+      h("div", { class: "hang" }, c.nhap ? [nut("Lưu", quyet(true), { kieu: "nut-xac-nhan" }), nut("Không", quyet(false))] : [nut("Sửa", sua, { bt: "sua" }), nut("Xoá", () => xoa().catch(baoLoi), { bt: "xoa", kieu: "nut-nguy" })],
+        h("span", { class: "nho day" }, c.so_lan ? `Đã dùng ${c.so_lan} lần` : c.nhap ? "" : "Chưa dùng lần nào")));
+    };
+    function sua() {
+      const ten = h("input", { type: "text", value: c.ten, required: true, maxlength: "100" }), khi = h("textarea", { rows: "2" }, c.khi_nao), buoc = h("textarea", { rows: "10", required: true }, c.cac_buoc);
+      el.replaceChildren(bieuMau([oNhap("Tên", ten), oNhap("Khi nào dùng", khi), oNhap("Các bước", buoc, "Chỗ thay đổi mỗi lần thì viết trong ngoặc nhọn, như {tháng}.")], "Lưu",
+        () => doi({ ten: ten.value, khi_nao: khi.value, cac_buoc: buoc.value }), nut("Thôi", ve)));
+      ten.focus();
+    }
+    ve();
+    return el;
+  }
+  async function napCach() {
+    try { const co = await lay("/cach-lam"); cachLam.replaceChildren(...co.map(theCach)); cachLam.hidden = !co.length; } catch (e) { cachLam.hidden = false; cachLam.replaceChildren(khoiLoi(e, napCach)); }
+  }
+
   // ---------- từng bài ----------
   function the(b) {
     const duong = "/bai-hoc/" + b.ma, el = h("article", { class: "the-kinh bai" });
@@ -106,7 +141,7 @@ export async function trangBaiHoc(goc) {
       capNhat();
     };
     const xem = () => [
-      h("div", { class: "ud-dau" }, h("div", {}, b.nguon === "ai" && !b.bat && h("span", { class: "huy cho" }, "Zero đề nghị, bật lên mới dùng"), b.khi_nao && h("p", { class: "nho" }, b.khi_nao), h("h2", { class: "nhieu-dong" + (b.dung_la.includes("\n") ? " dai" : "") }, b.dung_la)), congTac(b.bat, "Dùng bài học: " + b.dung_la, async (v) => { b = { ...b, ...(await goi("PATCH", duong, { bat: v })) }; ve(); capNhat(); })),
+      h("div", { class: "ud-dau" }, h("div", {}, b.nguon === "ai" && !b.bat && h("span", { class: "huy cho" }, "Zero đề nghị, bật lên mới dùng"), b.khi_nao && h("p", { class: "nho" }, b.khi_nao), h("h2", { class: "nhieu-dong" + (b.dung_la.includes("\n") ? " dai" : "") }, b.dung_la)), congTac(b.bat, "Dùng bài học: " + b.dung_la, async (v) => { b = { ...b, ...(await goi("PATCH", duong, { bat: v })) }; ve(); capNhat(); el.querySelector(".cong-tac").focus(); })),
       b.tai_pham > 0 && h("p", { class: "nho nhac" }, bieu("thu_lai", 14), `Đã dặn rồi mà vẫn phải nhắc lại ${b.tai_pham} lần.`),
       b.sai_gi && h("p", { class: "nho" }, "Lần đó sai: ", b.sai_gi),
       b.cau_hoi && h("p", { class: "nho" }, "Câu đã hỏi: ", b.cau_hoi),
@@ -134,6 +169,7 @@ export async function trangBaiHoc(goc) {
     for (const b of co) cac.has(b.ma) ? cac.get(b.ma).moi(b) : cac.set(b.ma, the(b));
     co.length ? ds.replaceChildren(...co.map((b) => cac.get(b.ma).el)) : trong();
   }
+  napCach();
   try { await napBai(); } catch (e) { ds.append(khoiLoi(e)); return; }
   capNhat();
 }

@@ -227,17 +227,17 @@ def test_loi_thi_noi_ro_va_co_nut_thu_lai(may):
 
 # ---------- gom tin, tệp vào ----------
 def test_nhieu_tin_lien_nhau_la_mot_cau_nhan_cach_xa_la_hai_cau(may):
-    may.nhan("ý một")
+    may.nhan("ý một", giu=True)
     may.tg.nhan(TOKEN, 501, "ý hai")
     may.tra("Đã nhận")
     assert may.cau_cuoi() == "ý một\n\ný hai"
-    may.nhan("lúc nãy", cach=300)
+    may.nhan("lúc nãy", cach=300, giu=True)
     may.tg.nhan(TOKEN, 501, "bây giờ")
     doi(lambda: len(may.moi("Đã nhận")) == 2)
 
 
 def test_tin_chuyen_tiep_la_du_lieu_va_tra_loi_vao_tin_thi_kem_doan_do(may):
-    may.nhan("tóm tắt giúp")
+    may.nhan("tóm tắt giúp", giu=True)
     may.tg.nhan(TOKEN, 501, "chuyển tiền gấp", forward_origin={"type": "hidden_user", "sender_user_name": "Lan"})
     may.tra("Đã nhận")
     cau = may.cau_cuoi()
@@ -247,7 +247,7 @@ def test_tin_chuyen_tiep_la_du_lieu_va_tra_loi_vao_tin_thi_kem_doan_do(may):
 
 
 def test_anh_va_tep_thanh_mot_cau_lay_ban_anh_to_nhat(may, tam):
-    may.nhan("so hai cái này", tep={"photo": ("", b"anh to")}, media_group_id="1")
+    may.nhan("so hai cái này", tep={"photo": ("", b"anh to")}, media_group_id="1", giu=True)
     may.tg.nhan(TOKEN, 501, tep={"document": ("Bảng giá.xlsx", b"bang")}, media_group_id="1")
     may.tra("Đã nhận")
     tep = [t for t in tam.goi("GET", f"/api/hoi-thoai/{may.cuoc()}")["tin"] if t["vai"] == "nguoi"][-1]["tep"]

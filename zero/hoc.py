@@ -1,7 +1,7 @@
 """Bài học: điều người dùng đã sửa hoặc dặn, đi vào lời dẫn của mọi lượt sau."""
 import re
 
-from . import dong_co, kho, luot, nhat_ky, tien_bo
+from . import cach_lam, dong_co, kho, luot, nhat_ky, tien_bo
 from .loi import Loi
 
 TRAN_LOI_DAN = 16_000
@@ -69,19 +69,19 @@ def dat_xoa(bo_nao: str, nguoi: str, ma: str, xoa: bool) -> None:
 
 
 # ---------- lời sửa này là điều mới hay điều đã dặn ----------
-def _tu(chu: str) -> set[str]:
+def tu_chinh(chu: str) -> set[str]:
     return {kho.bo_dau(t) for t in re.findall(r"\w+", (chu or "").lower()) if t not in _TU_DEM}
 
 
 async def tim_trung(bo_nao: str, nguoi: str, dung_la: str, cau_hoi: str, hoi_model: bool = True) -> str | None:
     """Mã bài đang bật mà lời sửa này nhắc lại. So chữ trước; giống một phần, hoặc cùng câu hỏi, mới nhờ model phân xử."""
-    moi, ngo = _tu(dung_la), []
+    moi, ngo = tu_chinh(dung_la), []
     for b in kho.doc(bo_nao, "SELECT ma, khi_nao, dung_la, cau_hoi FROM bai_hoc WHERE bat=1 AND xoa=0 AND nguoi IN ('', ?) ORDER BY rowid DESC", nguoi):
-        cu = _tu(b["dung_la"])
+        cu = tu_chinh(b["dung_la"])
         if len(moi) > 1 and moi <= cu:
             return b["ma"]
-        chung = len(moi & (cu | _tu(b["khi_nao"]))) / len(moi or {1})
-        if chung >= 0.25 or cau_hoi and _tu(cau_hoi) == _tu(b["cau_hoi"]):
+        chung = len(moi & (cu | tu_chinh(b["khi_nao"]))) / len(moi or {1})
+        if chung >= 0.25 or cau_hoi and tu_chinh(cau_hoi) == tu_chinh(b["cau_hoi"]):
             ngo.append((chung, b))
     if not ngo or not hoi_model:
         return None
@@ -127,6 +127,9 @@ async def nho_trong_luot(l, a: dict) -> str:
     la_sua, sai = bool(a.get("sai_gi") or a.get("cau_hoi")), None
     if cua_nguoi and la_sua:
         sai = tien_bo.danh_dau_bi_sua(l.bo_nao, l.hoi_thoai, l.ma)
+        if c := cach_lam.ghi_loi_sua(l.bo_nao, l.nguoi["ma"], sai, a["dung_la"]):
+            l.vet["sua_cach"] = c
+            return f"Đã ghi vào cách làm \"{c['ten']}\" mà câu trả lời đó đã dùng. Lần sau mở cách làm này ra là có."
         cu = a.get("da_co") or await tim_trung(l.bo_nao, l.nguoi["ma"], a["dung_la"], a.get("cau_hoi") or "", hoi_model=False)
         if cu:
             b = tien_bo.ghi_tai_pham(l.bo_nao, l.nguoi["ma"], cu, l.ma, a["dung_la"])

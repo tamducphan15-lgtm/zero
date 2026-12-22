@@ -25,6 +25,7 @@ def lay(ten):
 vao = sys.stdin.buffer.read().decode("utf-8")
 so_phien = Path(os.environ["GIA_SO"])
 if "# Câu trả lời cần soát" in vao:
+    (so_phien / "vao-soat").write_text(vao, "utf-8")
     if "soát hỏng" in vao:
         sys.exit("hỏng")
     if "soát lâu" in vao:
@@ -35,6 +36,13 @@ if "# Câu trả lời cần soát" in vao:
 if "# Lời sửa mới" in vao:
     ma = vao.split("[")[1].split("]")[0] if "cùng ý" in vao.split("# Lời sửa mới")[1] else ""
     print(json.dumps({"type": "result", "structured_output": {"ma": ma}}))
+    sys.exit()
+if "# Việc cũ nghe giống" in vao:  # cùng loại là câu có chữ "bảng tuần"; việc "tra giá" thì không đáng lưu
+    (so_phien / "lan-soan").open("a").write("x")
+    moi, cu = vao.split("# Việc cũ nghe giống")
+    cung = [d.split("]")[0][1:] for d in cu.split("# Cách làm đã có")[0].strip().split("\n\n") if d.startswith("[") and "bảng tuần" in d and "bảng tuần" in moi]
+    print(json.dumps({"type": "result", "structured_output": {"cung_loai": cung, "da_co": "", "dang_luu": "tra giá" not in moi, "ten": "Bảng tuần", "khi_nao": "Khi nhờ làm bảng tuần",
+                                                              "cac_buoc": f"1. Ghi tệp {{tuần}}. Dựa trên {len(cung) + 1} lần."}}))
     sys.exit()
 if "# Các lần vẫn sai" in vao:
     kieu = "code" if "đuôi đ" in vao else "bai_hoc"

@@ -49,6 +49,7 @@ TEP_VP = {"mcp__zero__doc_tep"} | GHI_TEP  # đọc ghi tệp thật của ngư�
 FILE_TOOL = {"Write", "Edit", "NotebookEdit"} | GHI_TEP
 DAT_VIEC = {"mcp__zero__dat_viec", "mcp__zero__sua_viec"}
 SUA_VIEC = DAT_VIEC | {"mcp__zero__bo_viec"}
+LUU_CACH = {"mcp__zero__luu_cach_lam"}
 
 
 def hong(b: dict) -> bool:
@@ -111,8 +112,8 @@ _VIEC = {  # nhóm: (động từ trong câu trả lời, cần vật kèm theo 
     "xoá": (r"xo[áa]|x[óo]a|gỡ|h[uủ][ỷy]|bỏ (?=việc|lịch|nhắc|lời nhắc)", False, lambda b: _co_the_ghi(b) or b["ten"] in SUA_VIEC),
     "đặt": (r"đặt (?=lịch|bàn|phòng|vé|hẹn|hàng|mua)", False, lambda b: _co_the_ghi(b) or b["ten"] in DAT_VIEC),
     "hẹn": (r"đặt (?:việc|nhắc|lời nhắc|báo thức|lịch(?= nhắc|:? \d))|lên lịch|hẹn (?:giờ|lịch|nhắc)", False, lambda b: _co_the_ghi(b) or b["ten"] in DAT_VIEC),
-    "lưu": (r"lưu(?! ý)", False, _co_the_ghi),
-    "ghi": (r"tạo|lập|xuất|sửa|ghi(?! nhớ| nhận| thành bài)|thêm|cập nhật|đổi|chuyển|soạn|viết", True, lambda b: _co_the_ghi(b) or b["ten"] in SUA_VIEC),
+    "lưu": (r"lưu(?! ý)", False, lambda b: _co_the_ghi(b) or b["ten"] in LUU_CACH),
+    "ghi": (r"tạo|lập|xuất|sửa|ghi(?! nhớ| nhận| thành bài)|thêm|cập nhật|đổi|chuyển|soạn|viết", True, lambda b: _co_the_ghi(b) or b["ten"] in SUA_VIEC | LUU_CACH),
     "nhớ": (r"nhớ|ghi nhớ|ghi thành bài học", False, lambda b: b["ten"] in ("mcp__zero__nho_bai_hoc", "mcp__zero__bo_bai_hoc")),
 }
 

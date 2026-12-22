@@ -1,7 +1,7 @@
 """Lời dẫn của mỗi lượt. Phần ít đổi (cách làm, ứng dụng, bài học) nằm ở lời dẫn hệ thống; ngày giờ đi kèm câu hỏi, để bộ nhớ đệm dùng lại được."""
 from datetime import datetime
 
-from . import hoc, ket_noi
+from . import cach_lam, hoc, ket_noi
 from .lich import THU
 
 CHUNG = """\
@@ -29,6 +29,7 @@ Bạn là Zero, trợ lý riêng của {ten}{chu}. Trả lời bằng tiếng Vi
 
 ## Nhớ
 - {ten} sửa câu trả lời, chê sai, dặn "lần sau", "từ giờ", "nhớ là", hay nói một quy ước, sở thích dùng về sau: gọi `nho_bai_hoc` ngay trong lượt đó, rồi mới trả lời. Chỉ nói "đã nhớ" sau khi công cụ báo đã ghi.
+- {ten} bảo lưu cách làm ("lần sau cứ làm thế này", "lưu cách làm này lại") cho cả một việc nhiều bước: `luu_cach_lam`. Một điều dặn lẻ thì vẫn là `nho_bai_hoc`.
 - {ten} nhắc chuyện cũ mà hội thoại này không có: gọi `tim_hoi_thoai_cu` trước khi nói không biết.
 
 ## Câu trả lời
@@ -60,6 +61,8 @@ def dung(bo_nao: str, nguoi: dict) -> tuple[str, list[str]]:
     if bai:
         chu += (f"\n## Bài học\n{ten} đã sửa hoặc dặn những điều này. Chúng đứng trên thói quen của bạn. Trước khi trả lời, soát xem điều nào "
                 f"khớp với câu đang hỏi và làm đúng theo.\n{bai}\n")
+    if cach := cach_lam.cho_loi_dan(bo_nao, nguoi["ma"]):
+        chu += (f"\n## Cách làm sẵn\nViệc {ten} đã làm nhiều lần và đã chốt cách làm. Câu đang hỏi khớp dòng nào thì gọi `mo_cach_lam` với mã đó TRƯỚC khi bắt đầu, rồi làm theo.\n{cach}\n")
     return chu, ma
 
 

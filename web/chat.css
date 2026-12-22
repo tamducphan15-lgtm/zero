@@ -89,6 +89,10 @@ body:not(.o-chat) .cot-ht { display: none; }
 .da-nho > svg { flex: none; margin-top: 7px; color: var(--green); }
 .da-nho > span { margin: 4px 0; overflow-wrap: anywhere; min-width: 0; }
 .da-nho .nut-chu { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.hoi-luu > div { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; padding: 4px 0; }
+.hoi-luu summary { width: fit-content; padding-left: 0; }
+.hoi-luu summary svg { transition: transform var(--nhanh); }
+.hoi-luu [open] > summary svg { transform: rotate(90deg); }
 .da-nho.nhac-lai { background: var(--warn-wash); border-color: var(--warn-line); }
 .da-nho.nhac-lai > svg { color: var(--warn-ink); }
 .o-sua { display: flex; flex-direction: column; gap: var(--space-8); margin-top: var(--space-6); padding: var(--space-14); background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-12); }

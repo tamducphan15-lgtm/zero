@@ -173,6 +173,7 @@ export function taoTinZero(tin, the, viec) {
       if (tin.trang_thai === "loi") con.push(khoiLoi({ loi: tin.loi || "Lượt này bị lỗi, Zero chưa làm xong.", cach_sua: tin.cach_sua }, tin.da_lai ? null : () => viec.thuLai(tin), tin.dai ? "Làm tiếp" : "Thử lại"));
       if (tin.trang_thai === "dung") con.push(h("div", { class: "hang" }, h("p", { class: "nho" }, "Đã dừng theo yêu cầu."), tin.dai?.trang_thai === "dung" && nut("Làm tiếp", () => viec.thuLai(tin), { bt: "thu_lai" })));
       con.push(...nho.map(dongNho));
+      if (tin.sua_cach) con.push(h("div", { class: "da-nho" }, bieu("bai_hoc", 16), h("span", { class: "ba-dong" }, h("strong", {}, `Đã ghi vào cách làm "${tin.sua_cach.ten}": `), tin.sua_cach.dung_la), h("a", { class: "nut-chu", href: "#/bai-hoc" }, "Xem")));
       const chep = nut("Sao chép", () => chepChu(tin.chu, chep), { bt: "chep", kieu: "nut-chu" });
       const sua = nut("Sửa", () => moSua(sua), { bt: "sua", kieu: "nut-chu", title: "Dạy Zero làm đúng, lần sau nhớ" });
       const oKiem = h("div", { hidden: true }), dauKiem = k?.model && h("button", { type: "button", class: "nut-chu dau-kiem " + k.ket_qua, "aria-expanded": "false", onclick: () => {
@@ -180,7 +181,7 @@ export function taoTinZero(tin, the, viec) {
         if (!oKiem.firstChild) oKiem.append(veKiem(k));
         dauKiem.setAttribute("aria-expanded", String(!oKiem.hidden));
       } }, bieu(k.ket_qua === "dat" || k.ket_qua === "da_sua" ? "xong" : "canh_bao", 14), DAU_KIEM[k.ket_qua]);
-      con.push(h("div", { class: "tin-nut" }, tin.chu && chep, tin.trang_thai !== "loi" && sua, dauKiem, h("time", {}, [lucNao(tin.luc, true), baoLau(tin.ms)].filter(Boolean).join(" · "))), oKiem);
+      con.push(h("div", { class: "tin-nut" }, tin.chu && chep, tin.trang_thai !== "loi" && sua, dauKiem, h("time", {}, [lucNao(tin.luc, true), baoLau(tin.ms)].filter(Boolean).join(" · "))), oKiem, ...(tin.hoi_luu ? [hoiLuu(tin.hoi_luu)] : []));
     }
     oDuoi.replaceChildren(...con);
   }
@@ -202,6 +203,21 @@ export function taoTinZero(tin, the, viec) {
         ...(bh.bat ? [nut("Hoàn tác", bo, { kieu: "nut-chu" })] : [nut("Nhớ", nhan, { kieu: "nut-chu" }), nut("Bỏ", bo, { kieu: "nut-chu" })]));
     };
     ve();
+    return o;
+  }
+
+  // Loại việc này làm mấy lần rồi: hỏi đúng một lần có lưu thành cách làm không.
+  function hoiLuu(c) {
+    const o = h("div", { class: "da-nho hoi-luu" });
+    const tra = (luu) => async () => {
+      o.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+      try { await goi("POST", "/cach-lam/" + c.ma, { luu }); } catch (e) { baoLoi(e); if (e.ma !== 409) return o.querySelectorAll("button").forEach((b) => { b.disabled = false; }); }
+      tin.hoi_luu = null;
+      o.replaceChildren(bieu(luu ? "xong" : "dong", 16), h("span", {}, luu ? "Đã lưu. Lần sau Zero làm theo cách này." : "Zero không hỏi lại việc này nữa."), ...(luu ? [h("a", { class: "nut-chu", href: "#/bai-hoc" }, "Xem ở Bài học")] : []));
+    };
+    o.append(bieu("bai_hoc", 16), h("div", {}, h("p", {}, "Việc này làm mấy lần rồi. Lưu thành cách làm ", h("strong", {}, c.ten), " để lần sau làm y như vậy?"),
+      h("details", {}, h("summary", { class: "nut-chu" }, bieu("mui_ten", 14), "Xem các bước"), h("p", { class: "ban-moi" }, c.cac_buoc)),
+      h("div", { class: "hang" }, nut("Lưu", tra(true), { kieu: "nut-xac-nhan" }), nut("Không", tra(false)))));
     return o;
   }
 

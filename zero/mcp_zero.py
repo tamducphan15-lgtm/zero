@@ -7,7 +7,7 @@ import mcp.types as mt
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
-from . import doc_vp, ghi_vp, hoc, hoi_thoai, luot, quyen, telegram, theo_lich, viec_dai
+from . import cach_lam, doc_vp, ghi_vp, hoc, hoi_thoai, luot, quyen, telegram, theo_lich, viec_dai
 from .loi import Loi
 
 
@@ -71,6 +71,11 @@ CONG_CU = [
             quy_uoc="Điều vừa chốt mà các mục sau phải làm giống. Không có thì bỏ trống.")),
     mt.Tool(name="lam_tiep", description="Làm tiếp việc nhiều mục đang dừng trong hội thoại này, khi người dùng bảo làm tiếp.",
         inputSchema=_khuon([], dan_them="Điều người dùng dặn thêm cho các mục còn lại, nếu có.")),
+    mt.Tool(name="mo_cach_lam", description="Lấy các bước của một cách làm sẵn trong danh sách ở lời dẫn.", inputSchema=_khuon(["ma"], ma="Mã trong ngoặc vuông.")),
+    mt.Tool(name="luu_cach_lam", description="Lưu cách làm của việc vừa làm để lần sau làm y như vậy. Chỉ gọi khi người dùng bảo lưu, hoặc bảo sửa một cách làm đã có.",
+        inputSchema=_khuon(["ten", "khi_nao", "cac_buoc"], ten="Tên loại việc, vài chữ.", khi_nao="Một câu: người dùng nhờ gì, đưa gì thì dùng.",
+            cac_buoc="Các bước đánh số lấy từ việc đã làm thật. Thứ đổi theo từng lần viết thành ô trống như {tháng}, {tệp người dùng gửi}. Bước gửi, trả tiền, xoá ghi là chỉ khi người dùng bảo trong lần đó.",
+            ma="Mã cách làm cần sửa. Trống là cách làm mới.")),
     mt.Tool(name="ghi_van_ban", description="Tạo tệp Word .docx từ markdown: tiêu đề, đậm, nghiêng, gạch đầu dòng, bảng. Trả về nội dung đọc lại từ đĩa.",
         inputSchema=_khuon(["tep", "noi_dung"], tep=_TEP, noi_dung="Nội dung trọn vẹn, viết bằng markdown.",
             che_do={"type": "string", "enum": ["moi", "noi_tiep", "thay"], "description": "moi: tệp mới. noi_tiep: viết thêm vào cuối tệp đang có, giữ phần cũ. thay: bỏ nội dung cũ, chỉ khi người dùng muốn thế."})),
@@ -116,6 +121,10 @@ async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
         return json.dumps(ra, ensure_ascii=False)
     if ten.endswith("_viec"):
         return _viec(l, ten, a)
+    if ten == "mo_cach_lam":
+        return cach_lam.mo(l, a["ma"])
+    if ten == "luu_cach_lam":
+        return cach_lam.luu(l, a["ten"], a["khi_nao"], a["cac_buoc"], a.get("ma") or "")
     if ten == "chia_muc":
         return viec_dai.chia(l, a["ten"], a["muc"], a["cach_lam"])
     if ten == "xong_muc":

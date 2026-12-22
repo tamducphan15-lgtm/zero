@@ -54,6 +54,11 @@ def ghi_bang(goc: Path, duong: Path, viec: list[dict]) -> str:
             con -= sum(map(len, dong))
             ra += dong + ([f"… đã ghi tới dòng {r2}, không in lại hết"] if toi <= r2 else [])
         ra += doc_vp.dang_chu_y(t, trang)
+    lai = _Ban(duong)
+    for v, (trang, r1, _) in zip(viec, vung):
+        if (v.get("dinh_dang") or {}).get("so"):
+            o = str(v.get("o") or f"A{r1}").upper().replace("$", "").split(":")[0]
+            ra += [f"Dạng số ở {trang}!{o} đọc lại từ đĩa: {lai._dang_so(c.get('s'))}" for c in lai.mo(lai.trang[trang]).iter(q("c")) if c.get("r") == o]
     return "\n".join(ra)
 
 

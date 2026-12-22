@@ -91,7 +91,10 @@ def _luot_xong(l: "luot.Luot") -> "kiem.LuotXong":
     cu = kho.doc(l.bo_nao, "SELECT ma, cac_buoc, tra_loi_cho FROM tin WHERE hoi_thoai=? AND vai='zero' AND ma<>? ORDER BY so", l.hoi_thoai, l.ma)
     buoc_cu = [(t["tra_loi_cho"], b) for t in cu for b in json.loads(t["cac_buoc"])]
     nen = "\n".join([hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma), hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"])[0], *(str(b["ket_qua"]) for _, b in buoc_cu)])
-    return kiem.LuotXong(luot.kem_tep(l.hoi["chu"], json.loads(l.hoi["tep"])), khoa.che(l.chu, l.bi_mat), [{**b, "ket_qua": l.du.get(b["ma"], b["ket_qua"])} for b in l.buoc.values()],
+    cau = luot.kem_tep(l.hoi["chu"], json.loads(l.hoi["tep"]))
+    if c := l.vet.get("sua_cach"):  # lời sửa nằm ở cách làm, không ở bài học, nên phải kể riêng kẻo tưởng Zero tự bịa
+        cau += f"\n(Rồi người dùng sửa câu trả lời, từ nay phải theo: {c['dung_la']})"
+    return kiem.LuotXong(cau, khoa.che(l.chu, l.bi_mat), [{**b, "ket_qua": l.du.get(b["ma"], b["ket_qua"])} for b in l.buoc.values()],
                          l.cwd, nen, [b for hoi, b in buoc_cu if hoi == l.hoi["ma"]], bool(l.lan))
 
 

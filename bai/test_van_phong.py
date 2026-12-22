@@ -99,7 +99,7 @@ def test_tao_excel_moi_nhieu_trang(nhi):
     ra = lam(nhi, "ghi_bang", tep="bao-cao/chi tiêu.xlsx", viec=[
         {"trang": "Chi", "dong": [["Ngày", "Khoản", "Tiền"], ["2026-12-01", "Chợ", 350000], ["2026-12-02", "Điện", 850000], [None, "Tổng", "=SUM(C2;C3)"]], "dinh_dang": {"so": "#,##0"}},
         {"trang": "Tóm tắt", "dong": [["Tổng chi"], ["=Chi!C4"]]}])
-    assert "Đã tạo" in ra and "2\t01/12/2026\tChợ\t350000" in ra and "2\t1200000" in ra
+    assert "Đã tạo" in ra and "2\t01/12/2026\tChợ\t350000" in ra and "2\t1200000" in ra and "Dạng số ở Chi!A1 đọc lại từ đĩa: #,##0" in ra
     wb = openpyxl.load_workbook(tep_that(nhi, "bao-cao/chi tiêu.xlsx"))
     assert wb.sheetnames == ["Chi", "Tóm tắt"] and wb["Chi"]["A2"].value == datetime(2026, 12, 1) and wb["Chi"].freeze_panes == "A2"
 

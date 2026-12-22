@@ -58,6 +58,7 @@ class TelegramGia:
         self.nhat_ky: list[tuple[str, str, dict]] = []  # (giờ, phương thức, tham số)
         self.hong: list = []  # lỗi sẽ ném cho những lời gọi tới: (phương thức hoặc "", Loi)
         self.dut, self.so = False, itertools.count(1000)
+        self.giu: list[dict] = []
         self.nut: dict[str, dict] = {}
         self.may = Starlette(routes=[Route("/bot{token}/{phuong}", self._goi, methods=["GET", "POST"]), Route("/file/bot{token}/{duong:path}", self._tep),
                                      Route("/gia/{viec}", self._tay, methods=["GET", "POST"])])
@@ -67,8 +68,8 @@ class TelegramGia:
         self.bot[token] = {"ten_dung": ten_dung, "ten": ten, "cho": [], "webhook": "", "doi": None, "ke_khac": False, "lenh": [], "da_mo": set()}
         return token
 
-    def nhan(self, token: str, ai: int = 501, chu: str = "", loai: str = "private", ten: str = "Nhi", cach: float = 0, tep: dict | None = None, **them) -> int:
-        """Người `ai` nhắn cho bot. `tep`: {"document": (tên, nội dung)} hoặc photo, video, audio, voice; nội dung là số thì chỉ là cỡ tệp."""
+    def nhan(self, token: str, ai: int = 501, chu: str = "", loai: str = "private", ten: str = "Nhi", cach: float = 0, tep: dict | None = None, giu: bool = False, **them) -> int:
+        """Người `ai` nhắn cho bot. `tep`: {"document": (tên, nội dung)} hoặc photo, video, audio, voice; nội dung là số thì chỉ là cỡ tệp. `giu`: tới cùng lúc với tin sau."""
         so = next(self.so)
         t = {"message_id": so, "date": int(time.time() - cach), "from": {"id": ai, "is_bot": False, "first_name": ten},
              "chat": {"id": ai if loai == "private" else -100, "type": loai}, **them}
@@ -83,7 +84,7 @@ class TelegramGia:
             t["caption" if tep else "text"] = chu
         if loai == "private":
             self.bot[token]["da_mo"].add(str(ai))
-        self._toi(token, {"message": t})
+        self._toi(token, {"message": t}, giu)
         return so
 
     def bam(self, token: str, nut: dict, ai: int = 501) -> str:
@@ -94,9 +95,13 @@ class TelegramGia:
                                              "message": {"message_id": nut["tin"], "date": 1, "chat": {"id": ai, "type": "private"}}}})
         return ma
 
-    def _toi(self, token: str, cap_nhat: dict) -> None:
+    def _toi(self, token: str, cap_nhat: dict, giu: bool = False) -> None:
         b = self.bot[token]
-        b["cho"].append({"update_id": next(self.so), **cap_nhat})
+        self.giu.append({"update_id": next(self.so), **cap_nhat})
+        if giu:
+            return
+        b["cho"] += self.giu
+        self.giu = []
         if b["doi"]:
             b["doi"][0].call_soon_threadsafe(b["doi"][1].set)
 

@@ -216,7 +216,7 @@ def chat_cua(bo_nao: str, nguoi_: str) -> list[str]:
 
 # ---------- hàng đợi gửi đi: mỗi thứ một dòng cho mỗi máy, ghi cùng lúc với chuyện sinh ra nó ----------
 def xep(bo_nao: str, nguoi_: str, loai: str, khoa_: str, chat: str = "", sau: float = 0) -> None:
-    """`loai`: tra (câu trả lời, khoá là tin), the (thẻ), bao (dòng chuông). Đã xếp rồi thì thôi."""
+    """`loai`: tra (câu trả lời, khoá là tin), the (thẻ), bao (dòng chuông), cach (hỏi có lưu cách làm không). Đã xếp rồi thì thôi."""
     for c in [chat] if chat else chat_cua(bo_nao, nguoi_):
         kho.ghi(bo_nao, "INSERT OR IGNORE INTO tg_di(chat, loai, khoa, sau) VALUES(?,?,?,?)", c, loai, khoa_, time.time() + sau if sau else 0)
 

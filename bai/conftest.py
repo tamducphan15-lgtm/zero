@@ -17,11 +17,11 @@ from zero import kho, luot
 GIA = Path(__file__).with_name("claude_gia.py")
 os.environ["ZERO_TELEGRAM"] = "http://127.0.0.1:9"  # không có gì ở đó: bài nào cần Telegram thì dùng fixture `tg`, không bài nào tới được Telegram thật
 
-SONG_SONG = 4
+SONG_SONG = 6
 
 
 def pytest_cmdline_main(config):
-    """Chạy cả bộ thì chia tệp cho bốn tiến trình, mỗi tiến trình một Zero và một thư mục dữ liệu riêng. Chạy một tệp hay chọn bài bằng cờ thì để nguyên."""
+    """Chạy cả bộ thì chia tệp cho sáu tiến trình, mỗi tiến trình một Zero và một thư mục dữ liệu riêng. Chạy một tệp hay chọn bài bằng cờ thì để nguyên."""
     if [Path(a).resolve() for a in config.args] != [GIA.parent] or config.option.keyword or config.option.collectonly or "ZERO_BAI_CON" in os.environ:
         return None
     phan: list[list[Path]] = [[] for _ in range(SONG_SONG)]
@@ -39,7 +39,7 @@ def pytest_cmdline_main(config):
 
 class Khach:
     def __init__(self, goc: str, ten: str = "", mat_khau: str = "mat khau"):
-        self.http = httpx.Client(base_url=goc, timeout=30, verify=False)
+        self.http = httpx.Client(base_url=goc, timeout=30, verify=False, limits=httpx.Limits(keepalive_expiry=2))  # uvicorn đóng kết nối rảnh sau 5 giây, bằng đúng mức sẵn của httpx nên thỉnh thoảng vấp nhau
         if ten:
             self.goi("POST", "/api/dang-nhap", ten=ten, mat_khau=mat_khau)
 
