@@ -56,6 +56,11 @@ Bấm đúp `Zero.cmd`, trình duyệt mở, đặt tên và mật khẩu, vào 
 Telegram, việc theo lịch, đường từ ngoài, hai lớp (đem lại khi có đường từ ngoài), thùng rác tệp, model khác ngoài Claude Code.
 Code cũ nằm ở nhãn git `truoc-khi-cat-22-12`.
 
+**Ứng dụng chạy bằng câu lệnh mở lại ở mỗi lượt** (đo 22/12/2026: ứng dụng mở mất 8 giây thì câu nào cũng chờ thêm chừng 7,5 giây, kể cả câu không
+dùng tới nó; `MCP_CONNECTION_NONBLOCKING` không đổi gì ở bản 2.1.353). Chưa giữ mở sẵn, vì lúc đó ứng dụng sống mãi chứ không sống theo lượt: ứng dụng chỉ
+cho một chỗ đăng nhập (Zalo) dễ bị đá ra, bấm Dừng không còn cắt được việc đang làm dở, hai hội thoại dùng chung trạng thái. Nếu làm thì là công tắc
+"Giữ mở sẵn" cho từng ứng dụng, tắt sẵn, chỉ dùng bản đang mở khi nó còn trả lời, không thì mở lại như bây giờ.
+
 ## Đường web (giao kèo giữa `zero/` và `web/`)
 JSON UTF-8. Lỗi: mã 4xx/5xx, thân `{"loi": "câu tiếng Việt nói rõ lý do", "cach_sua": "..."|null}`. 401 là chưa đăng nhập.
 Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gửi ở tiêu đề `X-Bo-Nao` (trống thì bộ não đầu tiên của người đó).
