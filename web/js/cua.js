@@ -5,7 +5,7 @@ import { goi } from "./goi.js";
 export function moCua(lanDau, vao) {
   const o = (t) => h("input", { type: "text", required: true, maxlength: "60", ...t });
   const than = lanDau
-    ? [oNhap("Tên của anh chị", o({ name: "ten", autocomplete: "username" }), "Zero sẽ gọi bằng tên này, cũng là tên để đăng nhập."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "8" }), "Ít nhất 8 ký tự."),
+    ? [oNhap("Tên của anh chị", o({ name: "ten", autocomplete: "username" }), "Zero sẽ gọi bằng tên này, cũng là tên để đăng nhập."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự."),
       h("details", { class: "nho" }, h("summary", {}, "Đổi tên bộ não"), oNhap("Tên bộ não", o({ name: "ten_bo_nao", value: "Bộ não chính" }), "Nơi Zero giữ chat, tệp và bài học của riêng anh chị."))]
     : [oNhap("Tên", o({ name: "ten", autocomplete: "username" })), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "current-password" }))];
   const form = bieuMau(than, lanDau ? "Bắt đầu" : "Đăng nhập", async (f) => {

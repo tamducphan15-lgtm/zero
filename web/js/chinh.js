@@ -1,0 +1,82 @@
+// Khởi động: hỏi máy chủ mình là ai, dựng khung, đổi trang theo địa chỉ.
+import { h, bieu, nutHinh, khoiLoi } from "./dom.js";
+import { lay, phien } from "./goi.js";
+import { moCua } from "./cua.js";
+import { taoDsHoiThoai } from "./ds-hoi-thoai.js";
+import { taoKhungChat } from "./khung-chat.js";
+import { trangUngDung } from "./ung-dung.js";
+import { trangBaiHoc } from "./bai-hoc.js";
+import { trangCaiDat, dangXuat } from "./cai-dat.js";
+
+const TRANG = [["tro-chuyen", "Trò chuyện", "chat"], ["ung-dung", "Ứng dụng", "ung_dung", trangUngDung], ["bai-hoc", "Bài học", "bai_hoc", trangBaiHoc], ["cai-dat", "Cài đặt", "cai_dat", trangCaiDat]];
+const goc = document.getElementById("goc");
+const hienCua = (lanDau) => { document.querySelectorAll("dialog").forEach((d) => d.close()); goc.replaceChildren(moCua(lanDau, vao)); };
+
+function vao(toi) {
+  phien.toi = toi;
+  const cu = localStorage.getItem("zero.bo_nao");
+  phien.boNao = String((toi.bo_nao.find((b) => String(b.ma) === cu) || toi.bo_nao[0])?.ma ?? "");
+  phien.hetPhien = () => { phien.toi = null; hienCua(false); };
+  dungKhung();
+}
+
+let boNghe = new AbortController();
+function dungKhung() {
+  boNghe.abort(); boNghe = new AbortController(); // đăng nhập lại thì khung cũ thôi nghe địa chỉ
+  const tieuDe = h("h1", { class: "tieu-de" }), trang = h("main", { class: "trang", id: "trang" });
+  const di = (ma) => { const d = "#/tro-chuyen" + (ma ? "/" + encodeURIComponent(ma) : ""); if (location.hash === d) doiTrang(); else location.hash = d; dongNgan(); };
+  const ds = taoDsHoiThoai(di, (ten) => { tieuDe.textContent = ten; });
+  const chat = taoKhungChat(ds, (ma) => { history.replaceState(null, "", "#/tro-chuyen/" + encodeURIComponent(ma)); ds.chon(ma); });
+
+  const muc = TRANG.map(([ma, ten, bt]) => h("a", { class: "muc" + (ma === "cai-dat" ? " cuoi" : ""), href: "#/" + ma, title: ten }, bieu(bt, 19), h("span", {}, ten)));
+  const thu = () => { const t = document.body.classList.toggle("thu-ben"); localStorage.setItem("zero.thu_ben", t ? "1" : ""); };
+  document.body.classList.toggle("thu-ben", !!localStorage.getItem("zero.thu_ben"));
+  const ngan = h("div", { class: "ngan", id: "ngan", onclick: (e) => { if (e.target.closest("a")) dongNgan(); } }, h("nav", { class: "ben", "aria-label": "Các trang" }, h("div", { class: "hieu" }, "ZERO"), muc, nutHinh("thu_cot", "Thu gọn hoặc mở thanh bên", thu, { class: "nut-thu" })), ds.el);
+  const nutNgan = nutHinh("thuc_don", "Mở danh sách", () => dongNgan(false), { class: "chi-nho", "aria-expanded": "false", "aria-controls": "ngan" });
+  const nho = matchMedia("(max-width: 860px)");
+  function dongNgan(dong = true) {
+    if (!nho.matches && !dong) return;
+    document.body.classList.toggle("mo-ngan", !dong);
+    nutNgan.setAttribute("aria-expanded", String(!dong));
+    ngan.inert = nho.matches && dong;
+    if (!dong) ngan.querySelector("[aria-current]")?.focus();
+  }
+  nho.addEventListener("change", () => dongNgan(), { signal: boNghe.signal });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("mo-ngan")) { dongNgan(); nutNgan.focus(); } }, { signal: boNghe.signal });
+
+  const { bo_nao, nguoi } = phien.toi;
+  const chonNao = bo_nao.length > 1 && h("select", { "aria-label": "Bộ não", class: "chon-nao", onchange: (e) => { localStorage.setItem("zero.bo_nao", e.target.value); location.hash = "#/tro-chuyen"; location.reload(); } },
+    bo_nao.map((b) => h("option", { value: String(b.ma), selected: String(b.ma) === phien.boNao }, b.ten)));
+  const tong = nutHinh("sang", "Đổi tông sáng, tối", () => { window.datTong(document.documentElement.dataset.theme === "light" ? "toi" : "sang"); });
+  const veTong = () => {
+    tong.replaceChildren(bieu(document.documentElement.dataset.theme === "light" ? "toi" : "sang"));
+    const o = document.querySelector(`[name=tong][value=${localStorage.getItem("zero.tong") || "toi"}]`);
+    if (o) o.checked = true;
+  };
+  addEventListener("tong", veTong, { signal: boNghe.signal }); veTong();
+  const dau = h("header", { class: "dau" }, nutNgan, tieuDe, h("div", { class: "dau-phai" }, chonNao, nutHinh("them", "Cuộc mới", () => di(null), { class: "chi-nho" }), tong, h("span", { class: "dau-ten" }, nguoi.ten), nutHinh("ra", "Đăng xuất", dangXuat, { class: "chi-to" })));
+  goc.replaceChildren(h("a", { class: "bo-qua", href: "#trang", onclick: (e) => { e.preventDefault(); trang.querySelector("textarea,input,button,a")?.focus(); } }, "Tới nội dung chính"), ngan, h("div", { class: "man-che", onclick: () => dongNgan() }), h("div", { class: "than" }, dau, trang));
+
+  function doiTrang() {
+    const [, ma = "tro-chuyen", con] = location.hash.split("/"), t = TRANG.find((x) => x[0] === ma) || TRANG[0], laChat = t === TRANG[0];
+    muc.forEach((m, i) => (TRANG[i] === t ? m.setAttribute("aria-current", "page") : m.removeAttribute("aria-current")));
+    document.body.classList.toggle("o-chat", laChat);
+    tieuDe.textContent = t[1];
+    const ht = laChat && con ? decodeURIComponent(con) : null;
+    ds.chon(laChat ? ht : null);
+    if (laChat) { if (chat.el.parentNode !== trang || ht === null || chat.ma !== ht) { trang.replaceChildren(chat.el); chat.mo(ht); } } else {
+      const khung = h("div", { class: "trang-cuon" }, h("div", { class: "trang-cot" }));
+      trang.replaceChildren(khung); t[3](khung.firstChild);
+    }
+  }
+  addEventListener("hashchange", doiTrang, { signal: boNghe.signal });
+  dongNgan(); doiTrang(); ds.lamMoi();
+}
+
+async function mo() {
+  try {
+    const toi = await lay("/toi");
+    toi.lan_dau ? hienCua(true) : vao(toi);
+  } catch (e) { e.ma === 401 ? hienCua(false) : goc.replaceChildren(h("main", { class: "cua" }, h("div", { class: "hop-cua" }, h("div", { class: "hieu" }, "ZERO"), khoiLoi(e, mo)))); }
+}
+mo();
