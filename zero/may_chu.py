@@ -9,10 +9,9 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
-from fastapi import Depends, FastAPI, Request, UploadFile
+from fastapi import Body, Depends, FastAPI, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
-from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 from starlette.routing import Route
 
@@ -25,59 +24,13 @@ MAY_NAY = {"127.0.0.1", "localhost", "[::1]"}
 BANH = "zero_phien"
 
 
-class LanDau(BaseModel):
-    ten: str
-    mat_khau: str
-    ten_bo_nao: str = ""
+def can():
+    """Trường bắt buộc trong thân JSON. Mỗi trường một đối tượng riêng: FastAPI ghi tên trường vào chính nó."""
+    return Body(embed=True)
 
 
-class DangNhap(BaseModel):
-    ten: str
-    mat_khau: str
-
-
-class DoiTen(BaseModel):
-    ten: str
-
-
-class GuiTin(BaseModel):
-    chu: str = ""
-    tep: list[str] = []
-
-
-class SuaTin(BaseModel):
-    dung_la: str
-    khi_nao: str | None = None
-
-
-class BamThe(BaseModel):
-    dong_y: bool
-
-
-class DanVao(BaseModel):
-    dan_vao: str
-    ten: str | None = None
-    bi_mat: dict[str, str] | None = None
-
-
-class SuaKetNoi(BaseModel):
-    bat: bool | None = None
-    bi_mat: dict[str, str] | None = None
-
-
-class HoiTruoc(BaseModel):
-    hoi_truoc: bool
-
-
-class SuaBaiHoc(BaseModel):
-    khi_nao: str | None = None
-    dung_la: str | None = None
-    bat: bool | None = None
-
-
-class DoiMatKhau(BaseModel):
-    cu: str
-    moi: str
+def tuy():
+    return Body(None, embed=True)
 
 
 def ai(yc: Request) -> dict:
@@ -87,7 +40,7 @@ def ai(yc: Request) -> dict:
     return n
 
 
-def chu(n: dict = Depends(ai)) -> dict:
+def chi_chu(n: dict = Depends(ai)) -> dict:
     if not n["la_chu"]:
         raise Loi("Chỉ Chủ làm được việc này.", ma=403)
     return n
@@ -194,13 +147,13 @@ async def toi(yc: Request):
 
 
 @app.post("/api/lan-dau")
-async def lan_dau(v: LanDau):
-    return await _vao(await asyncio.to_thread(nguoi.tao, v.ten, v.mat_khau, v.ten_bo_nao, True))
+async def lan_dau(ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None = tuy()):
+    return await _vao(await asyncio.to_thread(nguoi.tao, ten, mat_khau, ten_bo_nao, True))
 
 
 @app.post("/api/dang-nhap")
-async def dang_nhap(v: DangNhap):
-    return await _vao(await asyncio.to_thread(nguoi.dang_nhap, v.ten, v.mat_khau))
+async def dang_nhap(ten: str = can(), mat_khau: str = can()):
+    return await _vao(await asyncio.to_thread(nguoi.dang_nhap, ten, mat_khau))
 
 
 @app.post("/api/dang-xuat")
@@ -212,25 +165,25 @@ def dang_xuat(yc: Request):
 
 
 @app.get("/api/nguoi")
-def ds_nguoi(n: dict = Depends(chu)):
+def ds_nguoi(n: dict = Depends(chi_chu)):
     return nguoi.danh_sach()
 
 
 @app.post("/api/nguoi")
-def them_nguoi(v: LanDau, n: dict = Depends(chu)):
-    ma = nguoi.tao(v.ten, v.mat_khau, v.ten_bo_nao, False)["ma"]
+def them_nguoi(ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None = tuy(), n: dict = Depends(chi_chu)):
+    ma = nguoi.tao(ten, mat_khau, ten_bo_nao, False)["ma"]
     return next(x for x in nguoi.danh_sach() if x["ma"] == ma)
 
 
 @app.delete("/api/nguoi/{ma}")
-def xoa_nguoi(ma: str, n: dict = Depends(chu)):
+def xoa_nguoi(ma: str, n: dict = Depends(chi_chu)):
     nguoi.xoa(ma)
     return {}
 
 
 @app.post("/api/mat-khau")
-def mat_khau(v: DoiMatKhau, n: dict = Depends(ai)):
-    nguoi.doi_mat_khau(n["ma"], v.cu, v.moi)
+def mat_khau(cu: str = can(), moi: str = can(), n: dict = Depends(ai)):
+    nguoi.doi_mat_khau(n["ma"], cu, moi)
     return {}
 
 
@@ -251,8 +204,8 @@ def mo_hoi_thoai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 @app.patch("/api/hoi-thoai/{ma}")
-def doi_ten(ma: str, v: DoiTen, n: dict = Depends(ai), b: str = Depends(bo)):
-    hoi_thoai.doi(b, n["ma"], ma, ten=v.ten.strip()[:120])
+def doi_ten(ma: str, ten: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
+    hoi_thoai.doi(b, n["ma"], ma, ten=ten.strip()[:120])
     return {}
 
 
@@ -269,8 +222,8 @@ def lay_lai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 @app.post("/api/hoi-thoai/{ma}/tin")
-async def gui_tin(ma: str, v: GuiTin, n: dict = Depends(ai), b: str = Depends(bo)):
-    return await luot.gui(b, n, ma, v.chu, v.tep)
+async def gui_tin(ma: str, chu: str | None = tuy(), tep: list[str] | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+    return await luot.gui(b, n, ma, chu or "", tep or [])
 
 
 @app.get("/api/tin/{ma}/dong")
@@ -291,13 +244,13 @@ async def dung_tin(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 @app.post("/api/tin/{ma}/sua")
-async def sua_tin(ma: str, v: SuaTin, n: dict = Depends(ai), b: str = Depends(bo)):
-    return await luot.sua_va_tra_loi_lai(b, n, ma, v.dung_la, v.khi_nao or "")
+async def sua_tin(ma: str, dung_la: str = can(), khi_nao: str | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+    return await luot.sua_va_tra_loi_lai(b, n, ma, dung_la, khi_nao or "")
 
 
 @app.post("/api/the/{ma}")
-async def bam_the(ma: str, v: BamThe, n: dict = Depends(ai), b: str = Depends(bo)):
-    luot.bam(b, n["ma"], ma, v.dong_y)
+async def bam_the(ma: str, dong_y: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
+    luot.bam(b, n["ma"], ma, dong_y)
     return {}
 
 
@@ -335,13 +288,13 @@ def ds_ket_noi(b: str = Depends(bo)):
 
 
 @app.post("/api/ket-noi")
-async def them_ket_noi(v: DanVao, b: str = Depends(bo)):
-    return await ket_noi.them(b, v.dan_vao, v.ten or "", v.bi_mat)
+async def them_ket_noi(dan_vao: str = can(), ten: str | None = tuy(), bi_mat: dict[str, str] | None = tuy(), b: str = Depends(bo)):
+    return await ket_noi.them(b, dan_vao, ten or "", bi_mat)
 
 
 @app.patch("/api/ket-noi/{ma}")
-async def sua_ket_noi(ma: str, v: SuaKetNoi, b: str = Depends(bo)):
-    return await ket_noi.sua(b, ma, v.bat, v.bi_mat)
+async def sua_ket_noi(ma: str, bat: bool | None = tuy(), bi_mat: dict[str, str] | None = tuy(), b: str = Depends(bo)):
+    return await ket_noi.sua(b, ma, bat, bi_mat)
 
 
 @app.delete("/api/ket-noi/{ma}")
@@ -356,8 +309,8 @@ async def thu_ket_noi(ma: str, b: str = Depends(bo)):
 
 
 @app.patch("/api/ket-noi/{ma}/cong-cu/{ten:path}")
-def hoi_truoc(ma: str, ten: str, v: HoiTruoc, b: str = Depends(bo)):
-    ket_noi.dat_hoi_truoc(b, ma, ten, v.hoi_truoc)
+def dat_hoi_truoc(ma: str, ten: str, hoi_truoc: bool = can(), b: str = Depends(bo)):
+    ket_noi.dat_hoi_truoc(b, ma, ten, hoi_truoc)
     return {}
 
 
@@ -368,8 +321,8 @@ def ds_bai_hoc(n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 @app.patch("/api/bai-hoc/{ma}")
-def sua_bai_hoc(ma: str, v: SuaBaiHoc, n: dict = Depends(ai), b: str = Depends(bo)):
-    return hoc.sua(b, n["ma"], ma, khi_nao=v.khi_nao, dung_la=v.dung_la, bat=v.bat)
+def sua_bai_hoc(ma: str, khi_nao: str | None = tuy(), dung_la: str | None = tuy(), bat: bool | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+    return hoc.sua(b, n["ma"], ma, khi_nao=khi_nao, dung_la=dung_la, bat=bat)
 
 
 @app.delete("/api/bai-hoc/{ma}")

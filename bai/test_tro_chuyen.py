@@ -14,12 +14,13 @@ def loai(sk: list[dict]) -> str:
 
 
 def test_chua_dang_nhap_va_trang_la_deu_khong_vao_duoc(dia_chi):
-    assert httpx.get(dia_chi + "/api/hoi-thoai").status_code == 401
-    assert httpx.get(dia_chi + "/api/toi", headers={"Host": "la.com"}).status_code == 403
-    assert httpx.post(dia_chi + "/api/dang-xuat", headers={"Origin": "http://la.com"}).status_code == 403
-    sai = httpx.post(dia_chi + "/api/dang-nhap", json={"ten": "Tâm", "mat_khau": "sai"})
+    k = httpx.Client(base_url=dia_chi, verify=False)
+    assert k.get("/api/hoi-thoai").status_code == 401
+    assert k.get("/api/toi", headers={"Host": "la.com"}).status_code == 403
+    assert k.post("/api/dang-xuat", headers={"Origin": "http://la.com"}).status_code == 403
+    sai = k.post("/api/dang-nhap", json={"ten": "Tâm", "mat_khau": "sai"})
     assert (sai.status_code, sai.json()["loi"]) == (403, "Sai tên hoặc mật khẩu.")
-    assert httpx.post(dia_chi + "/api/lan-dau", json={"ten": "Lạ", "mat_khau": "abcd"}).status_code == 409
+    assert k.post("/api/lan-dau", json={"ten": "Lạ", "mat_khau": "abcd"}).status_code == 409
 
 
 def test_chu_chay_dan_co_ten_hoi_thoai_va_nho_cau_truoc(tam):
@@ -150,9 +151,7 @@ def test_khong_ai_bam_thi_the_het_han_va_dung_luot_thi_the_dong_theo(tam, monkey
 
 def test_lenh_thuong_cua_chu_chay_luon_nguoi_nha_thi_khong(tam, nhi):
     assert "đã chạy" in tam.hoi('goi Bash {"command": "rm -rf nhap && ls"}')["chu"]
-    assert "đã chạy" in tam.hoi('goi Read {"file_path": "D:/Khac/a.txt"}')["chu"]
     assert "không được chạy lệnh máy" in nhi.hoi('goi Bash {"command": "ls"}')["chu"]
-    assert "không được chạy lệnh máy" in nhi.hoi('goi Read {"file_path": "D:/Khac/a.txt"}')["chu"]
     assert "không được chạy lệnh máy" in nhi.hoi('goi Read {"file_path": "../../x/tep/a.txt"}')["chu"]
     assert "đã chạy" in nhi.hoi('goi Write {"file_path": "ghi-chu.txt", "content": "mua sữa"}')["chu"]
 

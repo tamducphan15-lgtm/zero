@@ -58,9 +58,9 @@ def dia_chi(tmp_path_factory):
         luot.cong = s.getsockname()[1]
     from zero.may_chu import app
     may = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=luot.cong, log_level="warning", timeout_graceful_shutdown=1))
-    luong = threading.Thread(target=may.run)
+    luong = threading.Thread(target=may.run, daemon=True)  # bài hỏng lúc dựng thì pytest vẫn thoát được
     luong.start()
-    while not may.started:
+    while luong.is_alive() and not may.started:
         time.sleep(0.02)
     dc = f"http://127.0.0.1:{luot.cong}"
     Khach(dc).goi("POST", "/api/lan-dau", ten="Tâm", mat_khau="mat khau", ten_bo_nao="Nhà")
