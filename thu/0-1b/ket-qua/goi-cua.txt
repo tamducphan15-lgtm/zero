@@ -1,6 +1,0 @@
-false con thấy cửa 2: [True] trả: {"behavior": "allow", "updatedInput": {"x": 1}} cửa 2 nhận: ['Agent', 'mcp__cua2__hoi_quyen', 'GIA-MAO'] cửa 1: ['Agent', 'mcp__cua2__hoi_quyen']
-false con thấy cửa 2: [True] trả: {"behavior": "allow", "updatedInput": {"x": 1}} cửa 2 nhận: ['Agent', 'mcp__cua2__hoi_quyen', 'GIA-MAO'] cửa 1: ['Agent', 'mcp__cua2__hoi_quyen']
-false con thấy cửa 2: [True] trả: {"behavior": "allow", "updatedInput": {"x": 1}} cửa 2 nhận: ['Agent', 'mcp__cua2__hoi_quyen', 'GIA-MAO'] cửa 1: ['Agent', 'mcp__cua2__hoi_quyen']
-false con thấy cửa 2: [True] trả: {"behavior": "allow", "updatedInput": {"x": 1}} cửa 2 nhận: ['Agent', 'mcp__cua2__hoi_quyen', 'GIA-MAO'] cửa 1: ['Agent', 'mcp__cua2__hoi_quyen']
-false con thấy cửa 2: [True] trả: {"behavior": "allow", "updatedInput": {"x": 1}} cửa 2 nhận: ['Agent', 'mcp__cua2__hoi_quyen', 'GIA-MAO'] cửa 1: ['Agent', 'mcp__cua2__hoi_quyen']
-true con thấy cửa 2: [False] trả: {"behavior": "allow", "updatedInput": {"x": 1}} cửa 2 nhận: ['Agent', 'mcp__cua2__hoi_quyen', 'GIA-MAO'] cửa 1: ['Agent', 'mcp__cua2__hoi_quyen']

@@ -1,8 +1,0 @@
-ĐẠT  1. Điều phối ghi phieu/dang-lam.md để mở lát 1.3: tầng ghi xanh
-ĐẠT  2. Lát 1.3 đang mở, điều phối ghi sổ, phiếu 1.4, .gitattributes: tầng ghi xanh
-ĐẠT  3. Phiên con sửa loi/hop_dong/m1_nguoi.py (trong mục 7): tầng ghi xanh
-ĐẠT  4. Phiên con sửa thêm dung/kiem.py (ngoài mục 7): tầng ghi đỏ: ĐỎ phạm vi: dung/kiem.py nằm ngoài mục 7 của phiếu 1.3
-ĐẠT  5. Lần ghi lẫn tệp của lát với phieu/so-tien-do.md: tầng ghi đỏ: ĐỎ phạm vi: phieu/so-tien-do.md nằm ngoài mục 7 của phiếu 1.3
-ĐẠT  6. Lần ghi `1.3:` đụng phieu/so-tien-do.md: tầng lat đỏ: ĐỎ phạm vi: lần ghi của lát 1.3 đụng tệp của điều phối: phieu/so-tien-do.md
-ĐẠT  7. Tầng lat của lát 1.2 không bị vạ lây
-7/7 đạt

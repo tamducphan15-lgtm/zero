@@ -27,10 +27,6 @@ cache-dir = ".uv-cache"
 python-preference = "only-system"
 
 [tool.pytest.ini_options]
-testpaths = ["kiem_thu"]
+testpaths = ["bai"]
 pythonpath = ["."]
 addopts = "-p no:cacheprovider --strict-markers --import-mode=importlib"
-markers = [
-    "bai(ma_bai, lat, ma, cau, nguyen_ly): nhãn của mọi bài kiểm",
-    "cham: bài chậm, chỉ chạy ở tầng cuối lát",
-]

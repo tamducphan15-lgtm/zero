@@ -1,5 +1,0 @@
-1 cat chạy: True
-2 cat chạy: True
-3 cat chạy: True
-4 cat chạy: True
-5 cat chạy: True

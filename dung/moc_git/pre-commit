@@ -1,4 +1,0 @@
-#!/bin/sh
-# Móc ghi code của Zero: chạy tầng ghi (bài nhanh trừ cham, trần 60 giây). Đỏ thì không ghi được.
-cd "$(git rev-parse --show-toplevel)" || exit 1
-exec uv run --locked dung/kiem.py ghi

@@ -1,3 +1,0 @@
-mở mới, tới chữ đầu: 10 lần, trung vị 278 ms, nhỏ nhất 276, lớn nhất 316
-mở mới, tới lúc model nhận yêu cầu: 10 lần, trung vị 274 ms, nhỏ nhất 271, lớn nhất 312
-giữ sống, tới chữ đầu: 30 lần, trung vị 9 ms, nhỏ nhất 8, lớn nhất 16

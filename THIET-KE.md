@@ -1,0 +1,57 @@
+# Zero: thiết kế bản gọn (22/12/2026, câu 310, 311)
+
+Zero là trợ lý riêng của Chủ và vài người thân, chạy trên máy Windows của Chủ, một cổng `127.0.0.1:7801`.
+Ba thứ xếp trước mọi thứ khác: **làm đúng việc**, **sửa một lần thì nhớ**, **dán ứng dụng vào là dùng được**.
+
+Bảo vệ đúng năm thứ, không thêm: mất dữ liệu; lẫn dữ liệu giữa các bộ não; token lộ ra nhật ký; tiền chi ra và xoá hẳn
+chạy mà chưa ai bấm; trang web lạ gọi vào localhost (kiểm Host, Origin). Không chống code lạ trong cùng tiến trình,
+không chống tài khoản Windows khác.
+
+## Luật cho code
+- Ba lớp: đường web, hàm nghiệp vụ, SQLite. Hàm nhận `bo_nao` và `nguoi` là chữ thường, không có đối tượng niêm dấu.
+- Mở kết nối SQLite cho mỗi lần dùng (WAL, busy_timeout), luồng nào cũng gọi được, việc nền cũng gọi được.
+- Lỗi trả đúng lý do bằng tiếng Việt, và ghi vào nhật ký. Nhật ký hỏng thì báo, không chặn việc.
+- Bài kiểm nói hành vi người dùng thấy. Không quét mã nguồn, không nhãn, không bảng phủ.
+
+## Dữ liệu
+```
+<goc>/khoa.bin                 chìa mã hoá token, nằm cùng dữ liệu để sao lưu là đủ
+<goc>/he_thong.db              nguoi, phien, bo_nao, vai, loi_moi
+<goc>/bo_nao/<ma>/so.db        hoi_thoai, tin, bai_hoc, lan_thu, ket_noi, cong_cu, the, nhat_ky
+<goc>/bo_nao/<ma>/tep/         thư mục làm việc của Zero
+<goc>/sao_luu/<ngày>/          bản sao mỗi ngày của mọi .db và khoa.bin, giữ 14 ngày
+```
+- `tin`: vai (nguoi|zero), chu, cac_buoc (JSON: công cụ đã gọi, tham số, kết quả rút gọn, lỗi), ms, trang_thai (dang|xong|loi|dung).
+- `bai_hoc`: khi_nao, dung_la, sai_gi, cau_hoi (câu đã hỏi lúc sai), tin_sai, nguoi (trống là cả bộ não), bat, luc.
+- `lan_thu`: bai_hoc, luc, tra_loi, dat (0|1), vi_sao.
+- `ket_noi`: ten, kieu (http|lenh), dia_chi, dong_lenh (JSON), bi_mat (mã hoá: header hoặc biến môi trường), bat, loi.
+- `cong_cu`: ket_noi, ten, mo_ta, hoi_truoc (0|1), nguoi_dat (0|1). Lược đồ tham số để nguyên bên MCP, Zero không chép, không phân loại.
+- `the`: hoi_thoai, cong_cu, tham_so, trang_thai (cho|dong_y|khong|het_han).
+
+## Một lượt chat
+1. Ghi tin của người, ghi tin zero trạng thái `dang`.
+2. Dựng lời dẫn: Zero là ai, đang nói với ai, ngày giờ, cách làm việc, mọi bài học đang bật.
+3. Chạy `claude -p --output-format stream-json --include-partial-messages --mcp-config ... --strict-mcp-config
+   --setting-sources "" --permission-prompt-tool mcp__zero__hoi_quyen [--resume <phiên>]`, thư mục chạy là `tep/`.
+   Đã thử thật với bản 2.1.353: chữ chạy dần, MCP, nhớ hội thoại, từ chối quyền đều chạy.
+4. Lượt chạy ở nền: đóng trình duyệt vẫn chạy tiếp, mở lại thấy tiếp. Có nút Dừng.
+5. Công cụ `hoi_truoc` không nằm trong `--allowedTools`, nên Claude gọi `hoi_quyen`: Zero hiện thẻ, đợi người bấm.
+6. Lượt của người không phải Chủ không có lệnh máy (câu 291) và không đọc ra ngoài thư mục của bộ não.
+
+## Kết nối ứng dụng
+Dán một trong ba: địa chỉ MCP, câu lệnh, hoặc đoạn JSON `mcpServers`. Zero nối thử ngay, đọc danh sách công cụ, dùng được ở câu sau.
+`hoi_truoc` bật sẵn khi MCP ghi `destructiveHint`, hoặc tên, mô tả nói tới xoá, chi tiền, chuyển tiền, hoàn tiền; người đổi được từng cái.
+Lỗi nối hiện nguyên văn kèm cách sửa.
+
+## Tự giỏi lên
+- Bấm **Sửa** dưới câu trả lời, viết thế nào mới đúng: Zero lưu thành bài học kèm câu đã hỏi, rồi trả lời lại ngay.
+- Nói trong chat "lần sau nhớ..." cũng vậy: Zero gọi công cụ `nho_bai_hoc`, trang hiện một dòng kèm nút Hoàn tác.
+- Trang Bài học: xem, sửa, tắt, xoá. Nút **Thử lại** hỏi lại đúng câu cũ bằng model thật ở một lượt sạch, model khác chấm đạt hay chưa.
+- `uv run zero do` chạy bộ đề chất lượng bằng model thật và so với lần trước.
+
+## Trình tự người dùng
+Bấm đúp `Zero.cmd`, trình duyệt mở, đặt tên và mật khẩu, vào thẳng ô chat. Không cửa sổ lệnh thứ hai, không đăng nhập lại.
+
+## Để sau
+Telegram, việc theo lịch, đường từ ngoài, hai lớp (đem lại khi có đường từ ngoài), thùng rác tệp, model khác ngoài Claude Code.
+Code cũ nằm ở nhãn git `truoc-khi-cat-22-12`.

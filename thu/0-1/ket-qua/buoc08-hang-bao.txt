@@ -1,3 +1,0 @@
-ca-hai-hang-bao-qua-dai: 5/5 lần: yêu cầu nén 0, ranh giới nén 0, móc PreCompact chạy 0, lượt 1 success/prompt_too_long, lượt 2 success/completed 'xong'
-bien-khong-moc-hang-bao-qua-dai: 5/5 lần: yêu cầu nén 0, ranh giới nén 0, móc PreCompact chạy 0, lượt 1 success/prompt_too_long, lượt 2 success/completed 'xong'
-doi-chung-hang-bao-qua-dai: 5/5 lần: yêu cầu nén 1, ranh giới nén 1, móc PreCompact chạy 0, lượt 1 success/completed, lượt 2 success/completed 'xong'
