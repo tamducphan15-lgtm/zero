@@ -81,7 +81,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 .o-mat-khau input { padding-right: 64px !important; }
 .nut-mat { position: absolute; right: 3px; top: 3px; bottom: 3px; min-width: 54px; background: none; border: 0; border-radius: var(--radius-6); color: var(--text2); font-size: var(--fs-13); font-weight: var(--fw-600); }
 .khoi { display: flex; flex-direction: column; gap: var(--space-12); }
-.khoi > :empty { display: none; }
+.khoi > :empty:not(progress) { display: none; }
 .hang { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
 .hang.cuoi { justify-content: flex-end; }
 .hang .day { margin-left: auto; }
@@ -144,6 +144,31 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 .cc-chu { min-width: 0; }
 .cc-chu strong { font-weight: var(--fw-500); font-size: var(--fs-15); overflow-wrap: anywhere; }
 .cc-chu p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.con-nghi { display: flex; align-items: flex-start; gap: var(--space-8); padding: var(--space-8) var(--space-12); background: var(--warn-wash); border: 1px solid var(--warn-line); border-radius: var(--radius-10); font-size: var(--fs-15); overflow-wrap: anywhere; }
+.con-nghi svg { flex: none; margin-top: 4px; color: var(--warn-ink); }
+.con-nghi strong { font-weight: var(--fw-600); }
+
+/* ---------- bài học: đo và đề xuất ---------- */
+.nhieu-dong, .ban-moi { white-space: pre-line; }
+.the-kinh h2.dai { font-weight: var(--fw-400); }
+.ba-dong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.nhac { display: flex; align-items: center; gap: var(--space-6); color: var(--warn-ink); }
+.nhac svg { flex: none; }
+.bieu-do { margin: 0; min-width: 0; }
+.bieu-do ol { display: flex; align-items: flex-end; gap: var(--space-6); margin-top: var(--space-10); }
+.bieu-do li { flex: 1 1 0; min-width: 0; max-width: 72px; display: flex; flex-direction: column; align-items: center; gap: var(--space-4); }
+.bd-so { font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
+.bd-cot { width: 100%; max-width: 36px; background: var(--accent2); border-radius: 3px 3px 0 0; }
+.bd-cot.it { background: var(--border); }
+.bd-ngay { font-size: var(--fs-12); color: var(--text3); }
+progress { appearance: none; width: 100%; height: 6px; border: 0; border-radius: var(--radius-vien); background: var(--surface-3); overflow: hidden; }
+progress::-webkit-progress-bar { background: var(--surface-3); }
+progress::-webkit-progress-value { background: var(--accent2); transition: width var(--nhanh); }
+progress::-moz-progress-bar { background: var(--accent2); }
+.ban-moi { padding: var(--space-12) var(--space-14); background: var(--sunken); border-radius: var(--radius-10); overflow-wrap: anywhere; }
+.ban-moi strong { font-weight: var(--fw-600); }
+.de-xuat .huy { margin-bottom: var(--space-6); }
+
 .trong { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-12); padding: var(--space-18); border: 1px dashed var(--border); border-radius: var(--radius-16); color: var(--text2); }
 .trong h2 { font-size: var(--fs-18); font-weight: var(--fw-600); color: var(--text); }
 .trong ol { padding-left: 22px; list-style: decimal; display: flex; flex-direction: column; gap: var(--space-6); }

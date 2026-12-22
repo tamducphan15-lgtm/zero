@@ -1,19 +1,93 @@
-// Trang Bài học: những điều Zero đã nhớ, sửa được, tắt được, thử lại được.
-import { h, bieu, nut, congTac, khoiLoi, bieuMau, oNhap, hoiXoa, lucNao } from "./dom.js";
+// Trang Bài học: Zero đang giỏi lên tới đâu, đề xuất sửa hẳn, và những điều đã nhớ: sửa được, tắt được, thử lại được.
+import { h, bieu, nut, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, chepChu, lucNao } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { veVao } from "./markdown.js";
 
+const DU_CAU = 20; // tuần có ít câu hơn thì tỷ lệ chưa nói lên điều gì
+const tyLe = (t) => Math.round((t.sua / t.tra_loi) * 100);
+const ngayThang = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
+
+function loiTomTat(tuan) {
+  const nay = tuan.at(-1), truoc = tuan.at(-2);
+  if (!tuan.some((t) => t.tra_loi)) return "Chưa có câu trả lời nào để đo.";
+  if (!nay.tra_loi) return "Tuần này chưa có câu trả lời nào.";
+  const dem = `Tuần này anh chị phải sửa ${nay.sua} trong ${nay.tra_loi} câu trả lời.`;
+  if (nay.tra_loi < DU_CAU) return dem + " Còn ít câu quá, chưa đủ để nói Zero khá lên hay kém đi.";
+  if (truoc.tra_loi < DU_CAU) return `${dem} Tức ${tyLe(nay)} trên 100 câu.`;
+  const lech = tyLe(nay) - tyLe(truoc);
+  return `${dem} Tức ${tyLe(nay)} trên 100 câu, ` + (lech < 0 ? `ít hơn tuần trước (${tyLe(truoc)}).` : lech > 0 ? `nhiều hơn tuần trước (${tyLe(truoc)}).` : "bằng tuần trước.");
+}
+
+function bieuDo(tuan) {
+  const co = tuan.slice(tuan.findIndex((t) => t.tra_loi)), cao = Math.max(10, ...co.filter((t) => t.tra_loi >= DU_CAU).map(tyLe));
+  if (co.filter((t) => t.tra_loi >= DU_CAU).length < 2) return null; // một cột thì chưa có gì để so
+  return h("figure", { class: "bieu-do" }, h("figcaption", { class: "nho" }, "Số câu phải sửa trên 100 câu trả lời, theo tuần" + (co.some((t) => t.tra_loi < DU_CAU) ? `. Tuần dưới ${DU_CAU} câu ghi là ít.` : "")),
+    h("ol", {}, co.map((t) => {
+      const du = t.tra_loi >= DU_CAU;
+      return h("li", { title: `Tuần từ ${ngayThang(t.tu)}: sửa ${t.sua} trong ${t.tra_loi} câu` }, h("span", { class: "bd-so" }, du ? tyLe(t) : "ít"),
+        h("span", { class: "bd-cot" + (du ? "" : " it"), style: `height:${du ? Math.max(2, (tyLe(t) / cao) * 64) : 2}px` }), h("span", { class: "bd-ngay" }, ngayThang(t.tu)));
+    })));
+}
+
 export async function trangBaiHoc(goc) {
-  const ds = h("div", { class: "ds-the" });
-  goc.append(h("p", { class: "dan" }, "Những điều Zero đã nhớ từ lời sửa. Bài đang bật được dùng ở mọi câu trả lời."), ds);
+  const ds = h("div", { class: "ds-the" }), tienBo = h("section", { class: "the-kinh khoi", "aria-label": "Zero đang giỏi lên tới đâu" }), deXuat = h("div", { class: "ds-the" }), cac = new Map();
+  goc.append(h("p", { class: "dan" }, "Những điều Zero đã nhớ từ lời sửa. Bài đang bật được dùng ở mọi câu trả lời."), tienBo, deXuat, ds);
+  tienBo.hidden = true;
   const trong = () => ds.replaceChildren(h("div", { class: "trong" }, bieu("bai_hoc", 28), h("h2", {}, "Chưa có bài học nào"),
     h("ol", {}, h("li", {}, "Khi Zero trả lời chưa đúng, bấm ", h("strong", {}, "Sửa"), " ngay dưới câu đó."), h("li", {}, "Viết thế nào mới đúng, ví dụ: Giá phải viết 1.250.000đ."), h("li", {}, "Zero trả lời lại và nhớ cho lần sau.")),
     h("p", { class: "nho" }, "Nói thẳng trong chat cũng được: Lần sau nhớ xưng em với khách."), h("a", { class: "nut", href: "#/tro-chuyen" }, "Mở trò chuyện")));
 
+  // ---------- đo và chạy cả bộ ca ----------
+  function veTienBo(t) {
+    const c = t.thu_het, soBat = [...cac.values()].filter((x) => x.bat()).length;
+    tienBo.hidden = !cac.size && !t.tuan.some((x) => x.tra_loi);
+    const nutChay = nut(c?.dang ? "Đang chạy thử" : "Chạy thử tất cả", async () => {
+      nutChay.disabled = true;
+      try { await goi("POST", "/bai-hoc/thu-het"); } catch (e) { baoLoi(e); }
+      capNhat();
+    }, { bt: "thu_lai", disabled: !!c?.dang || !soBat, title: "Hỏi lại câu cũ của từng bài đang bật, model khác chấm" });
+    const cho = c?.dang ? `Xong ${c.xong} trong ${c.tong} bài, đạt ${c.dat}. Rời trang cũng không sao, Zero vẫn chạy tiếp.` : c ? `Lần vừa chạy: ${c.dat} trong ${c.tong} bài đạt.` : `Hỏi lại câu cũ của ${soBat} bài đang bật rồi chấm. Mỗi bài mất chừng nửa phút.`;
+    tienBo.replaceChildren(...[h("h2", {}, loiTomTat(t.tuan)), bieuDo(t.tuan),
+      t.nhac && h("p", { class: "con-nghi", role: "note" }, bieu("canh_bao", 16), h("span", {}, h("strong", {}, "Model hoặc Claude Code vừa đổi. "), `Lần chạy thử trước là ${t.nhac.cu}, nay là ${t.nhac.moi}. Chạy thử lại để chắc nó còn làm đúng những điều đã dặn.`)),
+      soBat > 0 && h("div", { class: "hang" }, nutChay, h("span", { class: "nho", role: "status" }, cho)),
+      c?.dang && h("progress", { max: c.tong, value: c.xong, "aria-label": "Tiến độ chạy thử" }),
+      c?.loi && !c.dang && khoiLoi({ loi: c.loi })].filter(Boolean));
+  }
+
+  // ---------- đề xuất sửa hẳn ----------
+  function veDeXuat(d) {
+    const code = d.kieu === "code", daNhan = d.trang_thai === "nhan";
+    const quyet = (nhan, noi) => async (e) => {
+      e.currentTarget.disabled = true;
+      try { await goi("POST", "/de-xuat/" + d.ma, { nhan }); bao(noi); await napBai(); } catch (x) { baoLoi(x); }
+      capNhat();
+    };
+    const chep = nut("Sao chép yêu cầu", () => chepChu(d.yeu_cau, chep), { bt: "chep" });
+    return h("article", { class: "the-kinh khoi de-xuat" },
+      h("div", {}, h("span", { class: "huy cho" }, daNhan ? "Yêu cầu đã lưu, chờ viết code" : "Zero đề xuất"), h("h2", {}, code ? "Dặn thêm không đủ, chỗ này cần code giữ" : "Viết lại bài học này cho rõ hơn")),
+      h("p", { class: "nho ba-dong", title: d.bai_cu }, "Bài đã phải nhắc nhiều lần: ", d.bai_cu), h("p", {}, d.vi_sao),
+      code ? h("div", { class: "ban-moi" }, d.yeu_cau) : h("div", { class: "ban-moi" }, h("strong", {}, d.khi_nao), "\n", d.dung_la),
+      h("div", { class: "hang" }, daNhan ? [chep, nut("Xong rồi, cất đi", quyet(false, "Đã cất yêu cầu."))]
+        : [nut(code ? "Lưu yêu cầu" : "Dùng bản mới", quyet(true, code ? "Đã lưu yêu cầu. Zero không tự sửa code của mình." : "Đã thay bài học bằng bản mới."), { kieu: "nut-xac-nhan" }), nut("Bỏ", quyet(false, "Đã bỏ đề xuất."))]));
+  }
+
+  let xongCu = -1, hen;
+  async function capNhat() {
+    clearTimeout(hen);
+    let t;
+    try { t = await lay("/hoc"); } catch { hen = setTimeout(() => goc.isConnected && capNhat(), 4000); return; }
+    if (t.thu_het && t.thu_het.xong !== xongCu) { if (xongCu >= 0) await napBai().catch(() => {}); xongCu = t.thu_het.xong; }
+    veTienBo(t);
+    deXuat.replaceChildren(...t.de_xuat.map(veDeXuat));
+    deXuat.hidden = !t.de_xuat.length;
+    if (t.thu_het?.dang) hen = setTimeout(() => goc.isConnected && capNhat(), 1500);
+  }
+
+  // ---------- từng bài ----------
   function the(b) {
     const duong = "/bai-hoc/" + b.ma, el = h("article", { class: "the-kinh bai" });
-    let thu = null; // {dang} | {dat, vi_sao, tra_loi} | {loi}
-    const ve = () => { el.classList.toggle("tat", !b.bat); el.replaceChildren(...xem()); };
+    let thu = null, dangSua = false; // thu: {dang} | {dat, vi_sao, tra_loi} | {loi}
+    const ve = () => { dangSua = false; el.classList.toggle("tat", !b.bat); el.replaceChildren(...xem()); };
     const ketQua = () => {
       if (thu?.dang) return h("p", { class: "nho ket-qua", role: "status" }, h("span", { class: "xoay" }), "Đang hỏi lại câu cũ, có thể mất một phút");
       if (thu?.loi) return khoiLoi(thu);
@@ -24,27 +98,42 @@ export async function trangBaiHoc(goc) {
       return h("div", { class: "ket-qua" }, h("p", { role: "status" }, h("span", { class: "huy " + (k.dat ? "tot" : "loi") }, k.dat ? "Đạt" : "Chưa đạt"), " ", k.vi_sao, k.luc && h("span", { class: "nho" }, " " + lucNao(k.luc, true))),
         chiTiet && h("details", {}, h("summary", {}, bieu("mui_ten", 16), "Xem câu trả lời lúc thử"), chiTiet));
     };
+    const xoa = async () => {
+      await goi("DELETE", duong);
+      el.remove(); cac.delete(b.ma);
+      if (!ds.children.length) trong();
+      bao("Đã xoá bài học.", { hoanTac: async () => { await goi("POST", duong + "/lay-lai"); await napBai(); capNhat(); } });
+      capNhat();
+    };
     const xem = () => [
-      h("div", { class: "ud-dau" }, h("div", {}, b.nguon === "ai" && !b.bat && h("span", { class: "huy cho" }, "Zero đề nghị, bật lên mới dùng"), b.khi_nao && h("p", { class: "nho" }, b.khi_nao), h("h2", {}, b.dung_la)), congTac(b.bat, "Dùng bài học: " + b.dung_la, async (v) => { b = { ...b, ...(await goi("PATCH", duong, { bat: v })) }; ve(); })),
+      h("div", { class: "ud-dau" }, h("div", {}, b.nguon === "ai" && !b.bat && h("span", { class: "huy cho" }, "Zero đề nghị, bật lên mới dùng"), b.khi_nao && h("p", { class: "nho" }, b.khi_nao), h("h2", { class: "nhieu-dong" + (b.dung_la.includes("\n") ? " dai" : "") }, b.dung_la)), congTac(b.bat, "Dùng bài học: " + b.dung_la, async (v) => { b = { ...b, ...(await goi("PATCH", duong, { bat: v })) }; ve(); capNhat(); })),
+      b.tai_pham > 0 && h("p", { class: "nho nhac" }, bieu("thu_lai", 14), `Đã dặn rồi mà vẫn phải nhắc lại ${b.tai_pham} lần.`),
       b.sai_gi && h("p", { class: "nho" }, "Lần đó sai: ", b.sai_gi),
       b.cau_hoi && h("p", { class: "nho" }, "Câu đã hỏi: ", b.cau_hoi),
       ketQua(),
       h("div", { class: "hang" }, nut("Thử lại", async () => {
         thu = { dang: true }; ve();
         try { thu = { ...(await goi("POST", duong + "/thu")), luc: Date.now() }; } catch (e) { thu = { loi: e.loi, cach_sua: e.cach_sua }; }
-        ve();
-      }, { bt: "thu_lai", disabled: !!thu?.dang, title: "Hỏi lại câu cũ xem Zero đã làm đúng chưa" }), nut("Sửa", sua, { bt: "sua" }),
-      nut("Xoá", () => hoiXoa("Xoá bài học này?", `Zero sẽ quên: ${b.dung_la}`, "Xoá", async () => { await goi("DELETE", duong); el.remove(); if (!ds.children.length) trong(); }), { bt: "xoa", kieu: "nut-nguy" }),
+        ve(); capNhat();
+      }, { bt: "thu_lai", disabled: !!thu?.dang || !b.bat, title: "Hỏi lại câu cũ xem Zero đã làm đúng chưa" }), nut("Sửa", sua, { bt: "sua" }),
+      nut("Xoá", () => xoa().catch(baoLoi), { bt: "xoa", kieu: "nut-nguy" }),
       h("span", { class: "nho day" }, lucNao(b.luc))),
     ].filter(Boolean);
     function sua() {
+      dangSua = true;
       const khi = h("input", { type: "text", name: "khi_nao", value: b.khi_nao || "", maxlength: "500" }), dung = h("textarea", { name: "dung_la", rows: "3", required: true, value: b.dung_la });
       el.replaceChildren(bieuMau([oNhap("Khi nào", khi, "Để trống thì áp dụng mọi lúc."), oNhap("Thế nào mới đúng", dung)], "Lưu",
         async () => { b = { ...b, ...(await goi("PATCH", duong, { khi_nao: khi.value.trim(), dung_la: dung.value.trim() })) }; thu = null; ve(); }, nut("Thôi", ve)));
       dung.focus();
     }
     ve();
-    return el;
+    return { el, bat: () => b.bat, moi(m) { if (dangSua || thu?.dang) return; if (m.lan_thu?.luc !== b.lan_thu?.luc) thu = null; b = m; ve(); } };
   }
-  try { const co = await lay("/bai-hoc"); co.length ? ds.append(...co.map(the)) : trong(); } catch (e) { ds.append(khoiLoi(e)); }
+  async function napBai() {
+    const co = await lay("/bai-hoc");
+    for (const b of co) cac.has(b.ma) ? cac.get(b.ma).moi(b) : cac.set(b.ma, the(b));
+    co.length ? ds.replaceChildren(...co.map((b) => cac.get(b.ma).el)) : trong();
+  }
+  try { await napBai(); } catch (e) { ds.append(khoiLoi(e)); return; }
+  capNhat();
 }

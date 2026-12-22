@@ -78,6 +78,7 @@ async def chay(goc: str) -> int:
         finally:
             may.should_exit = True
             await viec
+            kho.dong()
     (so_do / f"{datetime.now():%Y-%m-%d-%H%M%S}.json").write_text(json.dumps(ket, ensure_ascii=False, indent=1), "utf-8")
     print(f"\n{sum(k['dat'] for k in ket)}/{len(ket)} đạt" + (f", lần trước {sum(truoc.values())}/{len(truoc)}" if truoc else ""))
     return 0 if all(k["dat"] for k in ket) else 1

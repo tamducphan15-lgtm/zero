@@ -6,7 +6,7 @@ import shutil
 import time
 from collections import OrderedDict
 
-from . import dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, nhat_ky, quyen, soat
+from . import dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, nhat_ky, quyen, soat, tien_bo
 from .loi import Loi
 
 cong = 7801
@@ -60,25 +60,33 @@ async def gui(bo_nao: str, nguoi: dict, ma_ht: str, chu: str, tep: list[str]) ->
         kho.sua(bo_nao, "hoi_thoai", ma_ht, ten=ten)
         l.phat("ten", ten=ten)
     await _bat_dau(l, kem_tep(chu, tep))
-    return {"tin_nguoi": hoi_thoai.tin_ra(hoi), "tin_zero": hoi_thoai.tin_ra(dap)}
+    return dict(zip(("tin_nguoi", "tin_zero"), hoi_thoai.tin_ra(bo_nao, hoi, dap)))
 
 
 async def sua_va_tra_loi_lai(bo_nao: str, nguoi: dict, ma_tin: str, dung_la: str, khi_nao: str) -> dict:
-    """Người bấm Sửa: ghi bài học kèm câu đã hỏi, rồi trả lời lại chính câu đó."""
+    """Người bấm Sửa: ghi bài học kèm câu đã hỏi, hoặc ghi là bài cũ bị nhắc lại, rồi trả lời lại chính câu đó."""
     tin = hoi_thoai.lay_tin(bo_nao, nguoi["ma"], ma_tin)
     if tin["vai"] != "zero" or tin["trang_thai"] == "dang":
         raise Loi("Chỉ sửa được câu trả lời đã xong của Zero.", ma=409)
     hoi = hoi_thoai.lay_tin(bo_nao, nguoi["ma"], tin["tra_loi_cho"])
-    bai = hoc.them(bo_nao, khi_nao.strip() or f"Khi được hỏi câu như \"{hoi_thoai.ten_tu_cau(hoi['chu'])}\"", dung_la, cau_hoi=hoi["chu"], tin_sai=ma_tin)
+    if not dung_la.strip():
+        raise Loi("Chưa viết thế nào mới đúng.")
+    trung = await hoc.tim_trung(bo_nao, nguoi["ma"], dung_la, hoi["chu"])
+    kho.sua(bo_nao, "tin", ma_tin, bi_sua=1)
     dap = hoi_thoai.them_tin(bo_nao, tin["hoi_thoai"], "zero", tra_loi_cho=hoi["ma"])
+    if trung:
+        bai = tien_bo.ghi_tai_pham(bo_nao, nguoi["ma"], trung, dap["ma"], dung_la)
+    else:
+        bai = hoc.them(bo_nao, khi_nao.strip() or f"Khi được hỏi câu như \"{hoi_thoai.ten_tu_cau(hoi['chu'])}\"", dung_la, cau_hoi=hoi["chu"], tin_sai=ma_tin,
+                       tin_nho=dap["ma"]) | {"lan": 0}
     await _bat_dau(Luot(bo_nao, nguoi, tin["hoi_thoai"], dap["ma"], hoi=hoi), (
         f"Câu trả lời vừa rồi chưa đúng. Đúng phải là: {dung_la}\n(Đã ghi thành bài học, không cần ghi lại.)\n\n"
         f"Trả lời lại từ đầu cho câu này, viết trọn câu trả lời mới, không nhắc lại chuyện vừa sửa:\n{kem_tep(hoi['chu'], json.loads(hoi['tep']))}"))
-    return {"bai_hoc": bai, "tin_zero": hoi_thoai.tin_ra(dap)}
+    return {"bai_hoc": bai, "tin_zero": hoi_thoai.tin_ra(bo_nao, dap)[0]}
 
 
-async def chay_thu(bo_nao: str, nguoi: dict, cau: str) -> tuple[str, list[dict]]:
-    """Một lượt sạch, không vào sổ, làm trên bản chép của thư mục làm việc. Trả về câu trả lời và các bước."""
+async def chay_thu(bo_nao: str, nguoi: dict, cau: str) -> tuple[str, list[dict], dict]:
+    """Một lượt sạch, không vào sổ, làm trên bản chép của thư mục làm việc. Trả về câu trả lời, các bước, và vết (model, bản Claude Code)."""
     l = Luot(bo_nao, nguoi, thu=True)
     nguon, l.cwd = l.cwd, l.tam / "tep"
     await asyncio.to_thread(shutil.copytree, nguon, l.cwd, ignore=lambda d, ten: [t for t in ten if (kho.Path(d) / t).stat().st_size > 20_000_000])
@@ -87,7 +95,7 @@ async def chay_thu(bo_nao: str, nguoi: dict, cau: str) -> tuple[str, list[dict]]
     cuoi = l.su_kien[-1]["tin"]
     if cuoi["trang_thai"] != "xong":
         raise Loi(cuoi["loi"] or "Lượt thử bị dừng.", ma=503)
-    return cuoi["chu"], cuoi["buoc"]
+    return cuoi["chu"], cuoi["buoc"], l.vet
 
 
 def duong_tep(bo_nao: str, duong: str):
@@ -218,7 +226,7 @@ def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
             luu(l, trang_thai=trang_thai, loi=khoa.che(loi, l.bi_mat), ms=ms, vet=json.dumps(l.vet))
             kho.sua(l.bo_nao, "hoi_thoai", l.hoi_thoai, luc=kho.bay_gio())
         finally:
-            tin = hoi_thoai.tin_ra(kho.mot(l.bo_nao, "SELECT * FROM tin WHERE ma=?", l.ma))
+            tin = hoi_thoai.tin_ra(l.bo_nao, kho.mot(l.bo_nao, "SELECT * FROM tin WHERE ma=?", l.ma))[0]
     l.phat("xong", tin=tin)
     dang_chay.pop(l.ma, None)
     l.du.clear()
@@ -233,7 +241,7 @@ async def nghe(bo_nao: str, ma: str, tu: int):
     """Phát lại từ sự kiện `tu` rồi chạy tiếp tới dòng xong."""
     l = dang_chay.get(ma) or vua_xong.get(ma)
     if not l:
-        yield {"n": max(tu, 1), "kieu": "xong", "tin": hoi_thoai.tin_ra(kho.mot(bo_nao, "SELECT * FROM tin WHERE ma=?", ma))}
+        yield {"n": max(tu, 1), "kieu": "xong", "tin": hoi_thoai.tin_ra(bo_nao, kho.mot(bo_nao, "SELECT * FROM tin WHERE ma=?", ma))[0]}
         return
     i = max(tu, 1) - 1
     while True:

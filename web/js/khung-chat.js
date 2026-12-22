@@ -60,9 +60,7 @@ export function taoKhungChat(ds, diToi) {
     async sua(tin, dung_la) {
       const luc = ma, r = await goi("POST", `/tin/${tin.ma}/sua`, { dung_la });
       if (ma !== luc) return;
-      const v = themZero(r.tin_zero, []);
-      v.nho(r.bai_hoc);
-      bam = true; theoDoi(v);
+      bam = true; theoDoi(themZero(r.tin_zero, []));
     },
   };
   function themNguoi(tin) { const e = veTinNguoi(tin); e._hoi = tin; trong.append(e); return e; }

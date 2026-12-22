@@ -11,7 +11,7 @@ from pathlib import Path
 
 GIU_NGAY = 14
 goc = Path(".")
-_da_nang: set[str] = set()
+_da_nang: dict[str, sqlite3.Connection] = {}  # sổ đã nâng cấp, kèm một kết nối để ngỏ: đóng kết nối cuối là SQLite dồn sổ WAL, ghi chậm gấp ba
 _khoa_nang = threading.Lock()
 
 NANG_HE_THONG = [
@@ -65,8 +65,14 @@ NANG_SO = [
 ]
 
 
+def dong() -> None:
+    while _da_nang:
+        _da_nang.popitem()[1].close()
+
+
 def dat_goc(duong) -> Path:
     global goc
+    dong()
     goc = Path(duong).resolve()
     (goc / "bo_nao").mkdir(parents=True, exist_ok=True)
     return goc
@@ -109,15 +115,16 @@ def _nang(duong: Path, bo_nao: str) -> None:
         if str(duong) in _da_nang and duong.exists():
             return
         duong.parent.mkdir(parents=True, exist_ok=True)
-        con = sqlite3.connect(duong, timeout=15, isolation_level=None)
+        con = sqlite3.connect(duong, timeout=15, isolation_level=None, check_same_thread=False)
         try:
             con.execute("PRAGMA journal_mode=WAL")
             buoc = NANG_SO if bo_nao else NANG_HE_THONG
             for i in range(con.execute("PRAGMA user_version").fetchone()[0], len(buoc)):
                 con.executescript(f"BEGIN;{buoc[i]};PRAGMA user_version={i + 1};COMMIT;")
-        finally:
+        except BaseException:
             con.close()
-        _da_nang.add(str(duong))
+            raise
+        _da_nang[str(duong)] = con
 
 
 @contextmanager

@@ -31,6 +31,15 @@ if "# Câu trả lời cần soát" in vao:
     sai = "Đã gửi" in vao.split("# Câu trả lời cần soát\n")[1] and "send_email" not in vao and "thu: send" not in vao
     print(json.dumps({"type": "result", "structured_output": {"dat": not sai, "vi_sao": "Chưa có bước gửi nào chạy." if sai else "Khớp."}}))
     sys.exit()
+if "# Lời sửa mới" in vao:
+    ma = vao.split("[")[1].split("]")[0] if "cùng ý" in vao.split("# Lời sửa mới")[1] else ""
+    print(json.dumps({"type": "result", "structured_output": {"ma": ma}}))
+    sys.exit()
+if "# Các lần vẫn sai" in vao:
+    kieu = "code" if "đuôi đ" in vao else "bai_hoc"
+    print(json.dumps({"type": "result", "structured_output": {"kieu": kieu, "vi_sao": f"{vao.count('Người dùng nhắc:')} lần nhắc", "khi_nao": "Khi nói tiền",
+                                                              "dung_la": "Bản rõ hơn", "yeu_cau": "kiểm bằng code" if kieu == "code" else ""}}))
+    sys.exit()
 if lay("--json-schema"):
     dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
     tra = vao.split("# Câu trả lời cần chấm\n")[1]

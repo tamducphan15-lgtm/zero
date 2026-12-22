@@ -24,7 +24,8 @@ CONG_CU = [
             loi_nguoi_dung="Chép nguyên văn câu người dùng gõ trong hội thoại này đã nói điều đó. Điều tự rút ra, hoặc đọc trong email, trang web, tệp thì để trống.",
             sai_gi="Lần này đã sai ở đâu, nếu có.",
             cau_hoi="Câu người dùng đã hỏi lúc Zero làm sai, chép nguyên văn. Trống nếu không phải chuyện làm sai.",
-            thay_cho="Mã bài học cũ bị điều này thay thế, nếu có.")),
+            thay_cho="Mã bài học cũ bị điều này thay thế, nếu có.",
+            da_co="Mã bài học đang có mà lần này Zero vẫn làm sai, nếu có. Có mã này thì chỉ ghi là bị nhắc lại, không ghi bài mới.")),
     mt.Tool(name="bo_bai_hoc", description="Tắt một bài học khi người dùng bảo quên đi hoặc không cần nữa.",
         inputSchema=_khuon(["ma"], ma="Mã bài học, ghi trong ngoặc vuông ở phần Bài học.")),
     mt.Tool(name="tim_hoi_thoai_cu", description=(
@@ -50,7 +51,7 @@ async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
         cho, ly_do = await luot.hien_the(l, a["viec"], "xin_phep", {"noi_dung": a["noi_dung"]})
         return "Người dùng bấm Đồng ý. Làm ngay đúng nội dung đã hiện." if cho else ly_do
     if ten == "nho_bai_hoc":
-        return hoc.nho_trong_luot(l, a)
+        return await hoc.nho_trong_luot(l, a)
     if ten == "bo_bai_hoc":
         hoc.sua(l.bo_nao, l.nguoi["ma"], a["ma"], bat=False)
         return "Đã tắt bài học này."

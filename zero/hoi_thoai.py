@@ -2,7 +2,7 @@
 import json
 import re
 
-from . import kho
+from . import hoc, kho
 from .loi import Loi
 
 TEN_TRONG = "Hội thoại mới"
@@ -39,12 +39,16 @@ def doi(bo_nao: str, nguoi: str, ma: str, **cot) -> None:
 
 def mo(bo_nao: str, nguoi: str, ma: str) -> dict:
     h = lay(bo_nao, nguoi, ma)
-    return {"ma": ma, "ten": h["ten"] or TEN_TRONG,
-            "tin": [tin_ra(t) for t in kho.doc(bo_nao, "SELECT * FROM tin WHERE hoi_thoai=? ORDER BY so", ma)],
+    return {"ma": ma, "ten": h["ten"] or TEN_TRONG, "tin": tin_ra(bo_nao, *kho.doc(bo_nao, "SELECT * FROM tin WHERE hoi_thoai=? ORDER BY so", ma)),
             "the": [the_ra(t) for t in kho.doc(bo_nao, "SELECT * FROM the WHERE hoi_thoai=? ORDER BY rowid", ma)]}
 
 
-def tin_ra(t: dict) -> dict:
+def tin_ra(bo_nao: str, *tin: dict) -> list[dict]:
+    bai = hoc.cua_tin(bo_nao, [t["ma"] for t in tin])
+    return [{**_mot_tin(t), "bai_hoc": bai.get(t["ma"], [])} for t in tin]
+
+
+def _mot_tin(t: dict) -> dict:
     """Tin đang chạy để trống chữ và bước: luồng sự kiện phát lại từ đầu sẽ dựng đủ."""
     dang = t["trang_thai"] == "dang"
     return {"ma": t["ma"], "vai": t["vai"], "chu": "" if dang else t["chu"], "buoc": [] if dang else json.loads(t["cac_buoc"]),

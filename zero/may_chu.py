@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException
 from starlette.routing import Route
 
-from . import dong_co, hoc, hoi_thoai, ket_noi, kho, luot, mcp_zero, nguoi, nhat_ky
+from . import dong_co, hoc, hoi_thoai, ket_noi, kho, luot, mcp_zero, nguoi, nhat_ky, tien_bo
 from .loi import Loi
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -327,13 +327,35 @@ def sua_bai_hoc(ma: str, khi_nao: str | None = tuy(), dung_la: str | None = tuy(
 
 @app.delete("/api/bai-hoc/{ma}")
 def xoa_bai_hoc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
-    hoc.xoa(b, n["ma"], ma)
+    hoc.dat_xoa(b, n["ma"], ma, True)
+    return {}
+
+
+@app.post("/api/bai-hoc/{ma}/lay-lai")
+def lay_lai_bai_hoc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    hoc.dat_xoa(b, n["ma"], ma, False)
     return {}
 
 
 @app.post("/api/bai-hoc/{ma}/thu")
 async def thu_bai_hoc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     return await hoc.thu(b, n, ma)
+
+
+@app.get("/api/hoc")
+def tong_hoc(n: dict = Depends(ai), b: str = Depends(bo)):
+    return tien_bo.tong(b, n["ma"])
+
+
+@app.post("/api/bai-hoc/thu-het")
+async def thu_het(n: dict = Depends(ai), b: str = Depends(bo)):
+    return tien_bo.thu_het(b, n)
+
+
+@app.post("/api/de-xuat/{ma}")
+def quyet_de_xuat(ma: str, nhan: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
+    tien_bo.quyet_de_xuat(b, n["ma"], ma, nhan)
+    return {}
 
 
 # ---------- trang ----------

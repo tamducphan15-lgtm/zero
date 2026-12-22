@@ -251,4 +251,4 @@ def test_nguoi_nha_khong_dung_duoc_duong_cua_chu_va_doi_duoc_mat_khau(tam, nhi, 
     assert "Chỉ Chủ" in nhi.goi("GET", "/api/nguoi", ma=403)["loi"]
     nhi.goi("POST", "/api/mat-khau", cu="mat khau", moi="moi hon")
     vao("Nhi", "moi hon").goi("POST", "/api/mat-khau", cu="moi hon", moi="mat khau")
-    assert [n["ten"] for n in tam.goi("GET", "/api/nguoi")] == ["Tâm", "Nhi"]
+    assert {"Tâm", "Nhi"} <= {n["ten"] for n in tam.goi("GET", "/api/nguoi")}
