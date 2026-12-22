@@ -47,7 +47,7 @@ Lỗi nối hiện nguyên văn kèm cách sửa.
 - Bấm **Sửa** dưới câu trả lời, viết thế nào mới đúng: Zero lưu thành bài học kèm câu đã hỏi, rồi trả lời lại ngay.
 - Nói trong chat "lần sau nhớ..." cũng vậy: Zero gọi công cụ `nho_bai_hoc`, trang hiện một dòng kèm nút Hoàn tác.
 - Trang Bài học: xem, sửa, tắt, xoá. Nút **Thử lại** hỏi lại đúng câu cũ bằng model thật ở một lượt sạch, model khác chấm đạt hay chưa.
-- `uv run zero do` chạy bộ đề chất lượng bằng model thật và so với lần trước.
+- `Zero do` (tức `uv run python -m zero do`) chạy bộ đề chất lượng bằng model thật và so với lần trước.
 
 ## Trình tự người dùng
 Bấm đúp `Zero.cmd`, trình duyệt mở, đặt tên và mật khẩu, vào thẳng ô chat. Không cửa sổ lệnh thứ hai, không đăng nhập lại.
@@ -101,6 +101,8 @@ Làm rõ, không đổi bảng trên:
 - Gửi tin khi hội thoại đang có lượt chạy thì tin mới xếp hàng, chạy ngay sau.
 - `can_khoa` là tên ô phải điền, gửi lại nguyên tên đó trong `bi_mat`. Ứng dụng chỉ thiếu mã đăng nhập có `can_khoa: ["Authorization"]`, dán mã trần cũng được.
 - GET `/api/tep` nhận thêm `bo_nao=` trên địa chỉ, cho thẻ ảnh và liên kết không gửi được tiêu đề. `duong_dan` tính từ `tep/`.
+- `BaiHoc` có thêm `nguon`: `"nguoi"` là lời người dùng, áp ngay; `"ai"` là bản nháp model tự rút ra, `bat: false`, bật lên mới dùng.
+- `/api/nguoi` trả `{ma, ten, la_chu, luc, bo_nao:[{ma, ten}]}`.
 
 Trang tĩnh: `/` trả `web/index.html`, tệp khác dưới `/web/`. Một trang, bốn chỗ: Trò chuyện, Ứng dụng, Bài học, Cài đặt.
 

@@ -28,6 +28,8 @@ DAN = [
     ('{"servers": {"a": {"type": "sse", "serverUrl": "https://a.vn/stream"}}}', "a", "sse", "https://a.vn/stream", {}),
     ('claude mcp add --transport http stripe https://mcp.stripe.com --header "Authorization: Bearer k"', "stripe", "http",
      "https://mcp.stripe.com", {"Authorization": "Bearer k"}),
+    (f'"{sys.executable}" -m mcp_server_kho --port 80', "kho", "stdio", f"{sys.executable} -m mcp_server_kho --port 80", {}),
+    ("docker run -i --rm -e GH_TOKEN ghcr.io/github/github-mcp-server", "github", "stdio", "docker run -i --rm -e GH_TOKEN ghcr.io/github/github-mcp-server", {}),
     ("claude mcp add airtable -e AIRTABLE_API_KEY=k1 -- npx -y airtable-mcp-server", "airtable", "stdio", "npx -y airtable-mcp-server",
      {"AIRTABLE_API_KEY": "k1"}),
 ]
@@ -98,6 +100,15 @@ def test_dan_nhieu_may_chu_mot_lan_va_dan_lai_khong_de_ban_trung(tam):
     assert len(tam.goi("GET", "/api/ket-noi")) == 2
     for d in ds:
         tam.goi("DELETE", f"/api/ket-noi/{d['ma']}")
+
+
+def test_ung_dung_hong_luc_dang_hoi_thi_hien_mot_buoc_bao_loi(tam):
+    """Claude giả báo hỏng mọi ứng dụng có chữ "hong" trong tên."""
+    k = tam.goi("POST", "/api/ket-noi", dan_vao=f'"{MAY[1]}"', ten="Quầy hỏng")
+    assert k["ten"] == "Quầy hỏng" and k["trang_thai"] == "tot"
+    buoc = tam.hoi("doanh thu hôm nay")["buoc"]
+    assert [(b["nhan"], b["trang_thai"]) for b in buoc] == [("Không nối được ứng dụng Quầy hỏng", "loi")]
+    tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")
 
 
 def test_dia_chi_khong_phai_mcp_thi_noi_dung_ly_do(tam, dia_chi):

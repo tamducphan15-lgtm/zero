@@ -37,7 +37,7 @@ def hieu(chu: str) -> list[dict]:
         raise Loi("Chưa dán gì.", CACH_DAN)
     if re.fullmatch(r"https?://\S+", chu):
         muc = [_muc("", {"url": chu})]
-    elif chu[0] in "{\"":
+    elif re.match(r'\{|"[^"]+"\s*:', chu):  # "D:\\x\\may.exe" trong nháy là câu lệnh, "ten": {...} mới là JSON
         muc = _tu_json(chu)
     else:
         muc = [_tu_lenh(chu)]
@@ -130,10 +130,13 @@ def _ten_tu_url(url: str) -> str:
 
 
 def _ten_tu_lenh(lenh: str, doi: list[str]) -> str:
-    ung = [a for a in doi if not a.startswith("-") and a not in ("/c", "/k", "run", "dlx", "npx", "uvx", "tool")] or [lenh]
-    cuoi = re.split(r"[/\\]", ung[0])[-1]
+    chu = [a for a in doi if not a.startswith("-") and a not in ("/c", "/k", "run", "dlx", "npx", "uvx", "tool")]
+    goi = Path(lenh).stem.lower()
+    if goi in ("npx", "uvx", "uv", "bunx", "bun", "node", "deno", "python", "python3", "py", "cmd", "docker") and chu:
+        lenh = chu[-1 if goi == "docker" else 0]
+    cuoi = re.split(r"[/\\]", lenh)[-1]
     cuoi = re.sub(r"@[\w.^~-]+$", "", cuoi) or cuoi
-    return re.sub(r"\.(py|js|mjs|ts|exe|cmd)$|^(mcp-)?server-|^mcp-|-mcp(-server)?$", "", cuoi) or cuoi
+    return re.sub(r"\.(py|js|mjs|ts|exe|cmd)$|^(mcp[-_])?server[-_]|^mcp[-_]|[-_]mcp([-_]server)?$", "", cuoi) or cuoi
 
 
 def _tach_khoa(m: dict) -> dict:
@@ -324,7 +327,9 @@ def _cho_claude(m: dict, gia: dict) -> dict:
 
 
 def lenh_that(lenh: str) -> list[str]:
-    """npx, uvx trên Windows là tệp .cmd: chạy thẳng node khi được, không thì qua cmd /c."""
+    """npx, uvx trên Windows là tệp .cmd: chạy thẳng node khi được, không thì qua cmd /c. Tệp .py, .js thì mở bằng python, node."""
+    if Path(lenh).suffix.lower() in (".py", ".js", ".mjs"):
+        return [*lenh_that("python" if lenh.lower().endswith(".py") else "node"), lenh]
     duong = shutil.which(lenh, path=dong_co.bien_moi_truong()["PATH"]) or lenh
     if not duong.lower().endswith((".cmd", ".bat")):
         return [duong]
