@@ -1,0 +1,408 @@
+"""Đường web: giao kèo ở THIET-KE.md. Mỗi đường gọi thẳng một hàm nghiệp vụ."""
+import asyncio
+import json
+import mimetypes
+import re
+import time
+from contextlib import asynccontextmanager
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import urlparse
+
+from fastapi import Depends, FastAPI, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
+from pydantic import BaseModel
+from starlette.exceptions import HTTPException
+from starlette.routing import Route
+
+from . import dong_co, hoc, hoi_thoai, ket_noi, kho, luot, mcp_zero, nguoi, nhat_ky
+from .loi import Loi
+
+WEB = Path(__file__).resolve().parent.parent / "web"
+TRAN_TEP = 50 * 1024 * 1024
+MAY_NAY = {"127.0.0.1", "localhost", "[::1]"}
+BANH = "zero_phien"
+
+
+class LanDau(BaseModel):
+    ten: str
+    mat_khau: str
+    ten_bo_nao: str = ""
+
+
+class DangNhap(BaseModel):
+    ten: str
+    mat_khau: str
+
+
+class DoiTen(BaseModel):
+    ten: str
+
+
+class GuiTin(BaseModel):
+    chu: str = ""
+    tep: list[str] = []
+
+
+class SuaTin(BaseModel):
+    dung_la: str
+    khi_nao: str | None = None
+
+
+class BamThe(BaseModel):
+    dong_y: bool
+
+
+class DanVao(BaseModel):
+    dan_vao: str
+    ten: str | None = None
+    bi_mat: dict[str, str] | None = None
+
+
+class SuaKetNoi(BaseModel):
+    bat: bool | None = None
+    bi_mat: dict[str, str] | None = None
+
+
+class HoiTruoc(BaseModel):
+    hoi_truoc: bool
+
+
+class SuaBaiHoc(BaseModel):
+    khi_nao: str | None = None
+    dung_la: str | None = None
+    bat: bool | None = None
+
+
+class DoiMatKhau(BaseModel):
+    cu: str
+    moi: str
+
+
+def ai(yc: Request) -> dict:
+    n = nguoi.theo_phien(yc.cookies.get(BANH, ""))
+    if not n:
+        raise Loi("Chưa đăng nhập.", ma=401)
+    return n
+
+
+def chu(n: dict = Depends(ai)) -> dict:
+    if not n["la_chu"]:
+        raise Loi("Chỉ Chủ làm được việc này.", ma=403)
+    return n
+
+
+def bo(yc: Request, n: dict = Depends(ai)) -> str:
+    cua = [b["ma"] for b in nguoi.bo_nao_cua(n["ma"])]
+    xin = yc.headers.get("x-bo-nao") or yc.query_params.get("bo_nao")
+    if xin and xin not in cua:
+        raise Loi("Bộ não này không phải của bạn.", ma=403)
+    return xin or cua[0]
+
+
+_claude = {"luc": 0.0, "kq": None}
+_khoa_claude = asyncio.Lock()
+
+
+async def tinh_trang_claude() -> dict:
+    """Kết quả tốt nhớ 10 phút, kết quả hỏng nhớ 5 giây để sửa xong là thấy ngay."""
+    async with _khoa_claude:
+        if not _claude["kq"] or time.monotonic() - _claude["luc"] > (600 if _claude["kq"]["san_sang"] else 5):
+            _claude.update(kq=await dong_co.kiem_claude(), luc=time.monotonic())
+        return _claude["kq"]
+
+
+async def _toi(n: dict) -> dict:
+    return {"nguoi": {"ma": n["ma"], "ten": n["ten"], "la_chu": bool(n["la_chu"])}, "bo_nao": nguoi.bo_nao_cua(n["ma"]),
+            "claude": await tinh_trang_claude()}
+
+
+async def _vao(n: dict) -> JSONResponse:
+    tra = JSONResponse(await _toi(n))
+    tra.set_cookie(BANH, nguoi.mo_phien(n["ma"]), max_age=nguoi.HAN_PHIEN, httponly=True, samesite="lax", path="/")
+    return tra
+
+
+async def _sao_luu_moi_ngay() -> None:
+    while True:
+        try:
+            if ban := await asyncio.to_thread(kho.sao_luu):
+                nhat_ky.ghi("", "Sao lưu", str(ban))
+        except Exception as e:
+            nhat_ky.ghi("", "Sao lưu hỏng", f"{type(e).__name__}: {e}", loi=True)
+        await asyncio.sleep(3600)  # mỗi giờ ngó một lần, mỗi ngày chỉ có một bản
+
+
+@asynccontextmanager
+async def _song(app: FastAPI):
+    app.state.mcp = mcp_zero.quan_ly()
+    nen = [asyncio.create_task(_sao_luu_moi_ngay()), asyncio.create_task(tinh_trang_claude())]
+    async with app.state.mcp.run():
+        yield
+        await luot.dung_het("Zero bị tắt lúc đang trả lời câu này. Xem lại các bước đã chạy, rồi gửi lại nếu cần.")
+    for v in nen:
+        v.cancel()
+
+
+app = FastAPI(title="Zero", lifespan=_song, docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@app.middleware("http")
+async def chi_nhan_tu_may_nay(yc: Request, tiep):
+    """Trang web lạ mở trong cùng trình duyệt không gọi được vào Zero."""
+    may, goc = yc.headers.get("host", ""), yc.headers.get("origin")
+    if re.sub(r":\d+$", "", may) not in MAY_NAY or (goc and urlparse(goc).netloc != may):
+        return JSONResponse({"loi": "Zero chỉ nhận lời gọi từ chính trang của nó trên máy này.", "cach_sua": None}, 403)
+    tra = await tiep(yc)
+    tra.headers.setdefault("X-Content-Type-Options", "nosniff")
+    if yc.url.path == "/" or yc.url.path.startswith("/web/"):
+        tra.headers["Cache-Control"] = "no-cache"
+    return tra
+
+
+def _tra_loi(loi: str, ma: int, cach_sua: str | None = None) -> JSONResponse:
+    return JSONResponse({"loi": loi, "cach_sua": cach_sua}, ma)
+
+
+@app.exception_handler(Loi)
+async def _loi(yc: Request, e: Loi):
+    return _tra_loi(e.loi, e.ma, e.cach_sua)
+
+
+@app.exception_handler(RequestValidationError)
+async def _loi_thieu(yc: Request, e: RequestValidationError):
+    truong = ", ".join(".".join(str(p) for p in l["loc"][1:]) or "thân lời gọi" for l in e.errors())
+    return _tra_loi(f"Lời gọi thiếu hoặc sai kiểu ở: {truong}.", 400)
+
+
+@app.exception_handler(HTTPException)
+async def _loi_http(yc: Request, e: HTTPException):
+    return _tra_loi("Không có đường này." if e.status_code == 404 else str(e.detail), e.status_code)
+
+
+@app.exception_handler(Exception)
+async def _loi_la(yc: Request, e: Exception):
+    nhat_ky.log.error("%s %s hỏng", yc.method, yc.url.path, exc_info=e)
+    return _tra_loi(f"Zero gặp lỗi: {type(e).__name__}: {e}", 500, "Thử lại. Nếu vẫn lỗi, xem zero.log trong thư mục dữ liệu.")
+
+
+# ---------- người và phiên ----------
+@app.get("/api/toi")
+async def toi(yc: Request):
+    return {"lan_dau": True} if nguoi.chua_co_ai() else await _toi(ai(yc))
+
+
+@app.post("/api/lan-dau")
+async def lan_dau(v: LanDau):
+    return await _vao(await asyncio.to_thread(nguoi.tao, v.ten, v.mat_khau, v.ten_bo_nao, True))
+
+
+@app.post("/api/dang-nhap")
+async def dang_nhap(v: DangNhap):
+    return await _vao(await asyncio.to_thread(nguoi.dang_nhap, v.ten, v.mat_khau))
+
+
+@app.post("/api/dang-xuat")
+def dang_xuat(yc: Request):
+    nguoi.dong_phien(yc.cookies.get(BANH, ""))
+    tra = JSONResponse({})
+    tra.delete_cookie(BANH, path="/")
+    return tra
+
+
+@app.get("/api/nguoi")
+def ds_nguoi(n: dict = Depends(chu)):
+    return nguoi.danh_sach()
+
+
+@app.post("/api/nguoi")
+def them_nguoi(v: LanDau, n: dict = Depends(chu)):
+    ma = nguoi.tao(v.ten, v.mat_khau, v.ten_bo_nao, False)["ma"]
+    return next(x for x in nguoi.danh_sach() if x["ma"] == ma)
+
+
+@app.delete("/api/nguoi/{ma}")
+def xoa_nguoi(ma: str, n: dict = Depends(chu)):
+    nguoi.xoa(ma)
+    return {}
+
+
+@app.post("/api/mat-khau")
+def mat_khau(v: DoiMatKhau, n: dict = Depends(ai)):
+    nguoi.doi_mat_khau(n["ma"], v.cu, v.moi)
+    return {}
+
+
+# ---------- hội thoại ----------
+@app.get("/api/hoi-thoai")
+def ds_hoi_thoai(tim: str = "", n: dict = Depends(ai), b: str = Depends(bo)):
+    return hoi_thoai.danh_sach(b, n["ma"], tim)
+
+
+@app.post("/api/hoi-thoai")
+def tao_hoi_thoai(n: dict = Depends(ai), b: str = Depends(bo)):
+    return {"ma": hoi_thoai.tao(b, n["ma"])}
+
+
+@app.get("/api/hoi-thoai/{ma}")
+def mo_hoi_thoai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    return hoi_thoai.mo(b, n["ma"], ma)
+
+
+@app.patch("/api/hoi-thoai/{ma}")
+def doi_ten(ma: str, v: DoiTen, n: dict = Depends(ai), b: str = Depends(bo)):
+    hoi_thoai.doi(b, n["ma"], ma, ten=v.ten.strip()[:120])
+    return {}
+
+
+@app.delete("/api/hoi-thoai/{ma}")
+def an_hoi_thoai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    hoi_thoai.doi(b, n["ma"], ma, an=1)
+    return {}
+
+
+@app.post("/api/hoi-thoai/{ma}/lay-lai")
+def lay_lai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    hoi_thoai.doi(b, n["ma"], ma, an=0)
+    return {}
+
+
+@app.post("/api/hoi-thoai/{ma}/tin")
+async def gui_tin(ma: str, v: GuiTin, n: dict = Depends(ai), b: str = Depends(bo)):
+    return await luot.gui(b, n, ma, v.chu, v.tep)
+
+
+@app.get("/api/tin/{ma}/dong")
+async def dong_su_kien(ma: str, tu: int = 1, n: dict = Depends(ai), b: str = Depends(bo)):
+    hoi_thoai.lay_tin(b, n["ma"], ma)
+
+    async def dong():
+        async for sk in luot.nghe(b, ma, tu):
+            yield json.dumps(sk, ensure_ascii=False) + "\n"
+    return StreamingResponse(dong(), media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/tin/{ma}/dung")
+async def dung_tin(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    hoi_thoai.lay_tin(b, n["ma"], ma)
+    await luot.dung(ma)
+    return {}
+
+
+@app.post("/api/tin/{ma}/sua")
+async def sua_tin(ma: str, v: SuaTin, n: dict = Depends(ai), b: str = Depends(bo)):
+    return await luot.sua_va_tra_loi_lai(b, n, ma, v.dung_la, v.khi_nao or "")
+
+
+@app.post("/api/the/{ma}")
+async def bam_the(ma: str, v: BamThe, n: dict = Depends(ai), b: str = Depends(bo)):
+    luot.bam(b, n["ma"], ma, v.dong_y)
+    return {}
+
+
+# ---------- tệp ----------
+@app.post("/api/tep")
+def gui_tep(tep: UploadFile, b: str = Depends(bo)):
+    if (tep.size or 0) > TRAN_TEP:
+        raise Loi("Tệp lớn hơn 50 MB.", "Chép thẳng tệp vào thư mục của bộ não rồi nói tên cho Zero.", 413)
+    ten = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", Path(tep.filename or "").name).strip(". ") or "tep"
+    goc = kho.thu_muc_tep(b)
+    dich, so = goc / "gui-len" / datetime.now().strftime("%Y-%m-%d") / ten, 2
+    dich.parent.mkdir(parents=True, exist_ok=True)
+    while dich.exists():
+        dich, so = dich.with_name(f"{Path(ten).stem}-{so}{Path(ten).suffix}"), so + 1
+    with open(dich, "wb") as f:
+        while khuc := tep.file.read(1024 * 1024):
+            f.write(khuc)
+    return {"duong_dan": dich.relative_to(goc).as_posix(), "ten": dich.name, "co": dich.stat().st_size}
+
+
+@app.get("/api/tep")
+def lay_tep(duong_dan: str, b: str = Depends(bo)):
+    tep = luot.duong_tep(b, duong_dan)
+    if not tep.is_file():
+        raise Loi(f"Không thấy tệp {duong_dan}.", ma=404)
+    # Trang HTML do Zero làm ra chạy trong hộp riêng, không dùng được phiên đăng nhập
+    return FileResponse(tep, media_type=mimetypes.guess_type(tep.name)[0] or "application/octet-stream", filename=tep.name,
+                        content_disposition_type="inline", headers={"Content-Security-Policy": "sandbox allow-scripts", "Cache-Control": "no-cache"})
+
+
+# ---------- ứng dụng ----------
+@app.get("/api/ket-noi")
+def ds_ket_noi(b: str = Depends(bo)):
+    return ket_noi.danh_sach(b)
+
+
+@app.post("/api/ket-noi")
+async def them_ket_noi(v: DanVao, b: str = Depends(bo)):
+    return await ket_noi.them(b, v.dan_vao, v.ten or "", v.bi_mat)
+
+
+@app.patch("/api/ket-noi/{ma}")
+async def sua_ket_noi(ma: str, v: SuaKetNoi, b: str = Depends(bo)):
+    return await ket_noi.sua(b, ma, v.bat, v.bi_mat)
+
+
+@app.delete("/api/ket-noi/{ma}")
+def xoa_ket_noi(ma: str, b: str = Depends(bo)):
+    ket_noi.xoa(b, ma)
+    return {}
+
+
+@app.post("/api/ket-noi/{ma}/thu")
+async def thu_ket_noi(ma: str, b: str = Depends(bo)):
+    return await ket_noi.thu(b, ma)
+
+
+@app.patch("/api/ket-noi/{ma}/cong-cu/{ten:path}")
+def hoi_truoc(ma: str, ten: str, v: HoiTruoc, b: str = Depends(bo)):
+    ket_noi.dat_hoi_truoc(b, ma, ten, v.hoi_truoc)
+    return {}
+
+
+# ---------- bài học ----------
+@app.get("/api/bai-hoc")
+def ds_bai_hoc(n: dict = Depends(ai), b: str = Depends(bo)):
+    return hoc.danh_sach(b, n["ma"])
+
+
+@app.patch("/api/bai-hoc/{ma}")
+def sua_bai_hoc(ma: str, v: SuaBaiHoc, n: dict = Depends(ai), b: str = Depends(bo)):
+    return hoc.sua(b, n["ma"], ma, khi_nao=v.khi_nao, dung_la=v.dung_la, bat=v.bat)
+
+
+@app.delete("/api/bai-hoc/{ma}")
+def xoa_bai_hoc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    hoc.xoa(b, n["ma"], ma)
+    return {}
+
+
+@app.post("/api/bai-hoc/{ma}/thu")
+async def thu_bai_hoc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    return await hoc.thu(b, n, ma)
+
+
+# ---------- trang ----------
+@app.get("/")
+def trang():
+    tep = WEB / "index.html"
+    return FileResponse(tep) if tep.exists() else HTMLResponse("<meta charset=utf-8><p>Zero đang chạy nhưng thiếu web/index.html.</p>", 503)
+
+
+@app.get("/web/{duong:path}")
+def tep_trang(duong: str):
+    tep = (WEB / duong).resolve()
+    if not tep.is_relative_to(WEB) or not tep.is_file():
+        raise Loi("Không có tệp này.", ma=404)
+    return FileResponse(tep, media_type={".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2"}.get(tep.suffix))
+
+
+class _MCP:
+    async def __call__(self, scope, receive, send):
+        if not luot.theo_chia(scope["path_params"]["chia"]):
+            return await Response(status_code=404)(scope, receive, send)
+        await scope["app"].state.mcp.handle_request(scope, receive, send)
+
+
+app.router.routes.append(Route("/mcp/{chia}", _MCP(), methods=["GET", "POST", "DELETE"]))

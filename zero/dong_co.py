@@ -1,0 +1,252 @@
+"""Gọi Claude Code cho một lượt: dựng lệnh, đọc luồng sự kiện, giết cả cây tiến trình, dịch lỗi ra lời."""
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from pathlib import Path
+
+import win32api
+import win32con
+import win32job
+
+from .loi import Loi
+
+CONG_CU_CHU = "Bash,Read,Write,Edit,NotebookEdit,Glob,Grep,WebFetch,WebSearch,Task,TaskStop,ToolSearch"
+CONG_CU_NGUOI_NHA = "Read,Write,Edit,Glob,Grep,WebSearch,ToolSearch"
+MODEL_CHAM = "sonnet"
+DOI_NGUOI_BAM = 600
+_GIU_BIEN = {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_GIT_BASH_PATH"}
+_VENV = Path(__file__).resolve().parent.parent / ".venv" / "Scripts"
+
+
+@dataclass
+class YeuCau:
+    chu: str
+    cwd: Path
+    loi_dan: str
+    tam: Path
+    mcp: dict
+    bien: dict
+    la_chu: bool
+    phien: str | None = None
+
+
+def lenh_claude() -> list[str]:
+    if os.environ.get("ZERO_CLAUDE"):
+        return json.loads(os.environ["ZERO_CLAUDE"])
+    duong = shutil.which("claude") or shutil.which("claude", path=str(Path.home() / ".local" / "bin"))
+    if not duong:
+        raise Loi("Máy này chưa cài Claude Code nên Zero chưa trả lời được.",
+                  "Mở PowerShell, chạy: irm https://claude.ai/install.ps1 | iex, rồi gõ claude để đăng nhập.", 503)
+    return [duong]
+
+
+def bien_moi_truong(them: dict | None = None) -> dict:
+    """Biến môi trường sạch: bỏ dấu vết phiên Claude Code khác, thêm python của Zero vào đầu PATH."""
+    bien = {k: v for k, v in os.environ.items()
+            if k in _GIU_BIEN or not (k.startswith(("CLAUDE", "MCP_")) or k == "ANTHROPIC_BASE_URL")}
+    doi = str((DOI_NGUOI_BAM + 300) * 1000)
+    bien.update(PATH=f"{_VENV}{os.pathsep}{bien.get('PATH', '')}", PYTHONUTF8="1", PYTHONIOENCODING="utf-8", DISABLE_AUTOUPDATER="1",
+                CLAUDE_CODE_DISABLE_AUTO_MEMORY="1", CLAUDE_CODE_DISABLE_BACKGROUND_TASKS="1", BASH_MAX_TIMEOUT_MS="1800000",
+                MCP_TIMEOUT="60000", MCP_TOOL_TIMEOUT=doi, CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT=doi, **(them or {}))
+    return bien
+
+
+class CayTienTrinh:
+    """Nhóm tiến trình của Windows: giết một lần là cả cây, Zero tắt ngang thì cây cũng tắt."""
+
+    def __init__(self, pid: int):
+        self.nhom = win32job.CreateJobObject(None, "")
+        self._dat(win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE)
+        tay = win32api.OpenProcess(win32con.PROCESS_SET_QUOTA | win32con.PROCESS_TERMINATE, False, pid)
+        win32job.AssignProcessToJobObject(self.nhom, tay)
+
+    def _dat(self, co: int) -> None:
+        tin = win32job.QueryInformationJobObject(self.nhom, win32job.JobObjectExtendedLimitInformation)
+        tin["BasicLimitInformation"]["LimitFlags"] = co
+        win32job.SetInformationJobObject(self.nhom, win32job.JobObjectExtendedLimitInformation, tin)
+
+    def giet(self) -> None:
+        win32job.TerminateJobObject(self.nhom, 1)
+
+    def tha(self) -> None:
+        """Lượt xong bình thường: chương trình Zero mở giúp người dùng (Excel, trình duyệt) được sống tiếp."""
+        self._dat(0)
+
+
+def _dung_lenh(yc: YeuCau) -> list[str]:
+    yc.tam.mkdir(parents=True, exist_ok=True)
+    (yc.tam / "loi_dan.txt").write_text(yc.loi_dan, "utf-8")
+    (yc.tam / "mcp.json").write_text(json.dumps({"mcpServers": yc.mcp}, ensure_ascii=False), "utf-8")
+    cho = [f"mcp__{ten}" for ten in yc.mcp if ten == "zero"]
+    if yc.la_chu:  # Bash để ngoài: từng lệnh máy đi qua hoi_quyen để chặn xoá hẳn ngoài thư mục làm việc
+        co = ["--tools", CONG_CU_CHU]
+        cho += [c for c in CONG_CU_CHU.split(",") if c != "Bash"]
+    else:
+        co = ["--restricted", "--tools", CONG_CU_NGUOI_NHA]
+        cho += ["WebSearch", "ToolSearch"]
+    if os.environ.get("ZERO_MODEL"):
+        co += ["--model", os.environ["ZERO_MODEL"]]
+    if yc.phien:
+        co += ["--resume", yc.phien]
+    return [*lenh_claude(), "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+            "--setting-sources", "", "--strict-mcp-config", "--mcp-config", str(yc.tam / "mcp.json"),
+            "--append-system-prompt-file", str(yc.tam / "loi_dan.txt"), "--system-prompt-snapshot", "off",
+            "--permission-prompt-tool", "mcp__zero__hoi_quyen", "--allowedTools", ",".join(cho), *co]
+
+
+async def _mo(lenh: list[str], cwd: Path, bien: dict, vao: str):
+    try:
+        p = await asyncio.create_subprocess_exec(*lenh, cwd=cwd, env=bien, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                                 stderr=subprocess.PIPE, limit=2**27, creationflags=subprocess.CREATE_NO_WINDOW)
+    except OSError as e:
+        raise Loi(f"Không mở được Claude Code: {e}", "Mở PowerShell, gõ claude xem có chạy không.", 503) from e
+    cay = CayTienTrinh(p.pid)
+
+    async def dua_vao():
+        try:
+            p.stdin.write(vao.encode("utf-8"))
+            await p.stdin.drain()
+            p.stdin.close()
+        except (ConnectionError, OSError):
+            pass  # Claude tắt trước khi đọc hết: lý do thật nằm ở kết quả và stderr
+    return p, cay, asyncio.create_task(dua_vao()), asyncio.create_task(p.stderr.read())
+
+
+async def chay(yc: YeuCau) -> AsyncIterator[tuple]:
+    """Phát lần lượt: ("phien", mã), ("may_chu", [..]), ("doan",), ("chu", thêm), ("goi", mã, tên, tham số), ("kq", mã, chữ, lỗi?),
+    ("vet", {model, bản, token}), ("xong", chữ cuối). Hỏng thì ném Loi. Huỷ giữa chừng thì giết cả cây."""
+    p, cay, dua, doc_loi = await _mo(_dung_lenh(yc), yc.cwd, bien_moi_truong(yc.bien), yc.chu)
+    ket = None
+    try:
+        async for dong in p.stdout:
+            try:
+                d = json.loads(dong)
+            except ValueError:
+                continue
+            kieu = d.get("type")
+            if kieu == "result":
+                ket = d
+                break
+            for sk in _doc_su_kien(kieu, d):
+                yield sk
+        if ket:
+            await _doi_thoat(p, cay)
+        else:
+            await p.wait()
+        cay.tha()
+        if ket and (u := ket.get("usage")):
+            yield ("vet", {"token_vao": sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")),
+                           "token_dem": u.get("cache_read_input_tokens") or 0, "token_ra": u.get("output_tokens") or 0})
+        if ket is None or ket.get("is_error"):
+            raise dich_loi(ket or {}, (await doc_loi).decode("utf-8", "replace"))
+        yield ("xong", ket.get("result") or "")
+    finally:
+        if p.returncode is None:
+            cay.giet()
+        dua.cancel()
+        doc_loi.cancel()
+
+
+async def _doi_thoat(p, cay) -> None:
+    try:
+        await asyncio.wait_for(p.stdout.read(), 10)
+        await asyncio.wait_for(p.wait(), 5)
+    except TimeoutError:
+        cay.giet()
+
+
+def _doc_su_kien(kieu: str, d: dict):
+    if kieu == "system" and d.get("subtype") == "init":
+        yield ("phien", d["session_id"])
+        yield ("vet", {"model": d.get("model"), "ban_claude": d.get("claude_code_version")})
+        yield ("may_chu", d.get("mcp_servers") or [])
+    elif kieu == "stream_event" and not d.get("parent_tool_use_id"):
+        e = d["event"]
+        khoi, them = e.get("content_block") or {}, e.get("delta") or {}
+        if khoi.get("type") == "text":
+            yield ("doan",)
+        elif khoi.get("type") == "tool_use":
+            yield ("goi", khoi["id"], khoi["name"], {})
+        elif them.get("type") == "text_delta":
+            yield ("chu", them["text"])
+    elif kieu == "assistant" and not d.get("is_api_error_message"):
+        for k in d["message"]["content"]:
+            if k["type"] == "tool_use":
+                yield ("goi", k["id"], k["name"], k["input"])
+    elif kieu == "user" and isinstance(d["message"]["content"], list):
+        for k in d["message"]["content"]:
+            if k.get("type") == "tool_result":
+                yield ("kq", k["tool_use_id"], _chu_ket_qua(k.get("content")), bool(k.get("is_error")))
+
+
+def _chu_ket_qua(vat) -> str:
+    if isinstance(vat, str):
+        return vat
+    return "\n".join(k["text"] if k.get("type") == "text" else f"[{k.get('type')}]" for k in vat or [])
+
+
+class MatPhien(Loi):
+    """Claude không còn giữ phiên cũ: chạy lại bằng phiên mới, kể lại hội thoại."""
+
+
+def dich_loi(ket: dict, stderr: str) -> Loi:
+    goc = (ket.get("result") or "; ".join(ket.get("errors") or []) or stderr).strip()[-800:]
+    ma, thap = ket.get("api_error_status"), goc.lower()
+    if ket.get("startup_failure_reason") == "resume_target_not_found" or "no conversation found" in thap:
+        return MatPhien(goc)
+    if ket.get("api_error") == "no_credential" or ma == 401 or "/login" in thap:
+        return Loi("Claude Code trên máy này chưa đăng nhập, hoặc đăng nhập đã hết hạn.",
+                   "Mở PowerShell, gõ claude, rồi gõ /login và đăng nhập. Xong thì gửi lại câu này.", 503)
+    if ma == 429 or "hit your" in thap or "usage limit" in thap:
+        return Loi(f"Gói Claude đã hết lượt lúc này. Claude báo: {goc}", "Đợi tới giờ có lượt lại rồi gửi lại câu này.", 503, "model")
+    if ma and ma >= 500:
+        return Loi(f"Máy chủ Claude đang trục trặc. Claude báo: {goc}", "Đợi vài phút rồi gửi lại.", 503, "model")
+    if any(c in thap for c in ("unable to connect", "connection error", "enotfound", "econnrefused", "fetch failed")):
+        return Loi(f"Không nối được tới Claude. Claude báo: {goc}", "Kiểm tra mạng của máy rồi gửi lại.", 503, "mang")
+    if "prompt is too long" in thap:
+        return Loi("Hội thoại này đã quá dài, Claude không nhận thêm.", "Mở hội thoại mới rồi hỏi tiếp.", 503, "model")
+    return Loi(f"Claude Code dừng giữa chừng. Lý do: {goc or 'không báo lý do'}", "Gửi lại câu này. Nếu vẫn lỗi, mở hội thoại mới.", 503, "model")
+
+
+async def hoi_json(cau: str, loi_dan: str, khuon: dict, cwd: Path) -> dict:
+    """Một câu hỏi không công cụ, trả về đúng khuôn JSON. Dùng model khác model trả lời."""
+    lenh = [*lenh_claude(), "-p", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config", "--tools", "",
+            "--model", MODEL_CHAM, "--system-prompt", loi_dan, "--json-schema", json.dumps(khuon)]
+    p, cay, dua, doc_loi = await _mo(lenh, cwd, bien_moi_truong(), cau)
+    try:
+        ra = await asyncio.wait_for(p.stdout.read(), 180)
+        await p.wait()
+        try:
+            ket = json.loads(ra)
+        except ValueError:
+            ket = {}
+        if not isinstance(ket.get("structured_output"), dict):
+            raise dich_loi(ket, (await doc_loi).decode("utf-8", "replace"))
+        return ket["structured_output"]
+    except TimeoutError:
+        raise Loi("Claude chấm quá ba phút chưa xong.", "Bấm Thử lại.", 503) from None
+    finally:
+        if p.returncode is None:
+            cay.giet()
+        dua.cancel()
+        doc_loi.cancel()
+
+
+async def kiem_claude() -> dict:
+    """Claude Code đã cài và đã đăng nhập chưa."""
+    try:
+        p = await asyncio.create_subprocess_exec(*lenh_claude(), "auth", "status", env=bien_moi_truong(), stdin=subprocess.DEVNULL,
+                                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+        ra, _ = await asyncio.wait_for(p.communicate(), 20)
+        if json.loads(ra).get("loggedIn"):
+            return {"san_sang": True, "loi": None}
+        e = dich_loi({"api_error": "no_credential"}, "")
+    except Loi as l:
+        e = l
+    except (TimeoutError, ValueError, OSError) as l:
+        return {"san_sang": False, "loi": f"Không kiểm được Claude Code: {l or 'quá 20 giây không trả lời'}. Mở PowerShell, gõ claude để xem."}
+    return {"san_sang": False, "loi": f"{e.loi} {e.cach_sua}"}

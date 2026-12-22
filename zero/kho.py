@@ -30,10 +30,12 @@ NANG_SO = [
         an INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL);
     CREATE TABLE tin(so INTEGER PRIMARY KEY AUTOINCREMENT, ma TEXT NOT NULL UNIQUE, hoi_thoai TEXT NOT NULL REFERENCES hoi_thoai(ma),
         vai TEXT NOT NULL, chu TEXT NOT NULL DEFAULT '', cac_buoc TEXT NOT NULL DEFAULT '[]', tep TEXT NOT NULL DEFAULT '[]',
-        trang_thai TEXT NOT NULL, loi TEXT, ms INTEGER, luc TEXT NOT NULL, tra_loi_cho TEXT);
+        trang_thai TEXT NOT NULL, loi TEXT, ms INTEGER, luc TEXT NOT NULL, tra_loi_cho TEXT,
+        vet TEXT NOT NULL DEFAULT '{}');
     CREATE INDEX tin_theo_hoi_thoai ON tin(hoi_thoai, so);
     CREATE TABLE bai_hoc(ma TEXT PRIMARY KEY, khi_nao TEXT NOT NULL, dung_la TEXT NOT NULL, sai_gi TEXT NOT NULL DEFAULT '',
-        cau_hoi TEXT NOT NULL DEFAULT '', tin_sai TEXT, nguoi TEXT NOT NULL DEFAULT '', bat INTEGER NOT NULL DEFAULT 1, luc TEXT NOT NULL);
+        cau_hoi TEXT NOT NULL DEFAULT '', tin_sai TEXT, nguoi TEXT NOT NULL DEFAULT '', bat INTEGER NOT NULL DEFAULT 1, luc TEXT NOT NULL,
+        nguon TEXT NOT NULL DEFAULT 'nguoi');
     CREATE TABLE lan_thu(ma TEXT PRIMARY KEY, bai_hoc TEXT NOT NULL REFERENCES bai_hoc(ma) ON DELETE CASCADE, luc TEXT NOT NULL,
         tra_loi TEXT NOT NULL, dat INTEGER NOT NULL, vi_sao TEXT NOT NULL);
     CREATE TABLE ket_noi(ma TEXT PRIMARY KEY, ten TEXT NOT NULL UNIQUE, kieu TEXT NOT NULL, dia_chi TEXT NOT NULL,
