@@ -1,5 +1,5 @@
 // Khung trò chuyện: mở một cuộc, gửi, theo luồng, nối lại, giữ chỗ đang đọc.
-import { h, bieu, nut, khoiLoi, bao, baoLoi } from "./dom.js";
+import { h, bieu, nut, khoiLoi, baoLoi } from "./dom.js";
 import { goi, lay, dongSuKien, phien, LoiGoi } from "./goi.js";
 import { veTinNguoi, taoTinZero } from "./tin.js";
 import { taoSoan } from "./soan.js";

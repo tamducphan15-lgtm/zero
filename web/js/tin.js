@@ -7,18 +7,12 @@ const TEN_O = { command: "Lệnh", file_path: "Tệp", path: "Đường dẫn", 
   old_string: "Chữ cũ", new_string: "Chữ mới", prompt: "Lời giao", description: "Mô tả" };
 const chuGiaTri = (v) => (typeof v === "string" ? v : JSON.stringify(v, null, 2));
 
-export function veThamSo(o) {
+function veThamSo(o) {
   if (o == null || o === "") return h("p", { class: "nho" }, "Không có.");
   if (typeof o !== "object" || Array.isArray(o)) return h("pre", { tabindex: "0" }, chuGiaTri(o));
   const cap = Object.entries(o);
   if (!cap.length) return h("p", { class: "nho" }, "Không kèm thông tin nào.");
   return h("dl", { class: "tham-so" }, cap.map(([k, v]) => [h("dt", {}, TEN_O[k] || k.replaceAll("_", " ")), h("dd", {}, chuGiaTri(v))]));
-}
-
-// "mcp__ban_hang__refund_order" đọc là "refund order, ứng dụng ban hang".
-function tenCongCu(ten) {
-  const m = /^mcp__(.+?)__(.+)$/.exec(ten || "");
-  return m ? `${m[2].replaceAll("_", " ")}, ứng dụng ${m[1].replaceAll("_", " ")}` : (ten || "").replaceAll("_", " ");
 }
 
 const cham = () => h("span", { class: "cham", "aria-hidden": "true" }, h("i"), h("i"), h("i"));
@@ -28,7 +22,7 @@ function veBuoc(b, cu) {
   const loi = b.trang_thai === "loi";
   el.className = "buoc " + b.trang_thai;
   el.children[0].replaceChildren(b.trang_thai === "dang" ? h("span", { class: "xoay" }) : bieu(loi ? "canh_bao" : "xong", 14),
-    h("span", { class: "buoc-nhan" }, b.nhan || tenCongCu(b.ten)), ...(loi ? [h("span", { class: "buoc-loi" }, "lỗi")] : []), bieu("mui_ten", 14));
+    h("span", { class: "buoc-nhan" }, b.nhan), ...(loi ? [h("span", { class: "buoc-loi" }, "lỗi")] : []), bieu("mui_ten", 14));
   const than = el.children[1];
   than.replaceChildren(h("h4", {}, "Đã gửi"), veThamSo(b.tham_so));
   if (b.trang_thai !== "dang") than.append(h("h4", {}, loi ? "Lỗi" : "Kết quả"), typeof b.ket_qua === "object" ? veThamSo(b.ket_qua) : h("pre", { tabindex: "0" }, b.ket_qua || "Không có gì trả về."));
@@ -49,7 +43,7 @@ function veThe(t, traLoi) {
   const nutCo = nut("Đồng ý", bam(true), { kieu: "nut-xac-nhan" }), nutKhong = nut("Không", bam(false));
   const khoa = (k) => { nutCo.disabled = nutKhong.disabled = k; };
   return h("section", { class: "the-hoi", "aria-label": "Zero hỏi trước khi làm" },
-    h("div", { class: "the-dau" }, bieu("hoi", 20), h("div", {}, h("strong", {}, t.nhan), h("p", { class: "nho" }, tenCongCu(t.cong_cu)))),
+    h("div", { class: "the-dau" }, bieu("hoi", 20), h("strong", {}, t.nhan)),
     h("p", { class: "nho" }, "Bấm Đồng ý thì Zero chạy đúng những dòng này:"), veThamSo(t.tham_so), h("div", { class: "hang" }, nutCo, nutKhong));
 }
 

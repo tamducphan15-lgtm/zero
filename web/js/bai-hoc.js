@@ -1,5 +1,5 @@
 // Trang Bài học: những điều Zero đã nhớ, sửa được, tắt được, thử lại được.
-import { h, bieu, nut, congTac, khoiLoi, bieuMau, oNhap, hoiXoa, baoLoi, lucNao } from "./dom.js";
+import { h, bieu, nut, congTac, khoiLoi, bieuMau, oNhap, hoiXoa, lucNao } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { veVao } from "./markdown.js";
 

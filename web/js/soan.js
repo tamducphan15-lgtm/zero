@@ -1,6 +1,6 @@
 // Ô soạn tin: tự cao theo chữ, giữ bản nháp, đính tệp bằng nút, kéo thả, dán ảnh.
 import { h, bieu, nutHinh } from "./dom.js";
-import { dayTep, tenTep, laAnh } from "./goi.js";
+import { dayTep, tenTep } from "./goi.js";
 
 const chamTay = matchMedia("(hover: none) and (pointer: coarse)");
 let soAnhDan = 0;

@@ -16,7 +16,7 @@ const MAU = new RegExp([
   String.raw`<br\s*\/?>|\n`,
 ].join("|"), "gu");
 
-export function trongDong(chu) {
+function trongDong(chu) {
   const ra = [];
   let cuoi = 0;
   for (const m of chu.matchAll(MAU)) {
@@ -68,7 +68,7 @@ const RAO = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/, DE = /^ {0,3}(#{1,6})\s+(.*?)\s*
   MUC = /^(\s*)([-*+•]|\d{1,9}[.)])(\s+|$)/, NGAN = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const moBang = (d, i) => d[i].includes("|") && i + 1 < d.length && d[i + 1].includes("-") && d[i + 1].includes("|") && NGAN.test(d[i + 1]);
 
-export function tachKhoi(chu) {
+function tachKhoi(chu) {
   const d = chu.replace(/\r\n?/g, "\n").split("\n"), ra = [];
   let i = 0;
   const day = (loai, tu, den, them) => ra.push({ loai, nguon: d.slice(tu, den).join("\n"), ...them });
