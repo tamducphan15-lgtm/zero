@@ -1,0 +1,169 @@
+"""Kho SQLite: mở cho mỗi lần dùng, nâng cấp bằng danh sách lệnh theo thứ tự, sao lưu mỗi ngày."""
+import re
+import secrets
+import shutil
+import sqlite3
+import threading
+import unicodedata
+from contextlib import contextmanager
+from datetime import datetime, timedelta
+from pathlib import Path
+
+GIU_NGAY = 14
+goc = Path(".")
+_da_nang: set[str] = set()
+_khoa_nang = threading.Lock()
+
+NANG_HE_THONG = [
+    """
+    CREATE TABLE nguoi(ma TEXT PRIMARY KEY, ten TEXT NOT NULL UNIQUE COLLATE NOCASE, mat_khau TEXT NOT NULL,
+        la_chu INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL);
+    CREATE TABLE phien(bam TEXT PRIMARY KEY, nguoi TEXT NOT NULL REFERENCES nguoi(ma) ON DELETE CASCADE, het_han REAL NOT NULL);
+    CREATE TABLE bo_nao(ma TEXT PRIMARY KEY, ten TEXT NOT NULL, luc TEXT NOT NULL);
+    CREATE TABLE vai(nguoi TEXT NOT NULL REFERENCES nguoi(ma) ON DELETE CASCADE, bo_nao TEXT NOT NULL REFERENCES bo_nao(ma),
+        vai TEXT NOT NULL, PRIMARY KEY(nguoi, bo_nao));
+    """,
+]
+NANG_SO = [
+    """
+    CREATE TABLE hoi_thoai(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL, ten TEXT NOT NULL DEFAULT '', phien TEXT,
+        an INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL);
+    CREATE TABLE tin(so INTEGER PRIMARY KEY AUTOINCREMENT, ma TEXT NOT NULL UNIQUE, hoi_thoai TEXT NOT NULL REFERENCES hoi_thoai(ma),
+        vai TEXT NOT NULL, chu TEXT NOT NULL DEFAULT '', cac_buoc TEXT NOT NULL DEFAULT '[]', tep TEXT NOT NULL DEFAULT '[]',
+        trang_thai TEXT NOT NULL, loi TEXT, ms INTEGER, luc TEXT NOT NULL, tra_loi_cho TEXT);
+    CREATE INDEX tin_theo_hoi_thoai ON tin(hoi_thoai, so);
+    CREATE TABLE bai_hoc(ma TEXT PRIMARY KEY, khi_nao TEXT NOT NULL, dung_la TEXT NOT NULL, sai_gi TEXT NOT NULL DEFAULT '',
+        cau_hoi TEXT NOT NULL DEFAULT '', tin_sai TEXT, nguoi TEXT NOT NULL DEFAULT '', bat INTEGER NOT NULL DEFAULT 1, luc TEXT NOT NULL);
+    CREATE TABLE lan_thu(ma TEXT PRIMARY KEY, bai_hoc TEXT NOT NULL REFERENCES bai_hoc(ma) ON DELETE CASCADE, luc TEXT NOT NULL,
+        tra_loi TEXT NOT NULL, dat INTEGER NOT NULL, vi_sao TEXT NOT NULL);
+    CREATE TABLE ket_noi(ma TEXT PRIMARY KEY, ten TEXT NOT NULL UNIQUE, kieu TEXT NOT NULL, dia_chi TEXT NOT NULL,
+        dong_lenh TEXT NOT NULL, bi_mat BLOB, bat INTEGER NOT NULL DEFAULT 1, trang_thai TEXT NOT NULL DEFAULT 'loi', loi TEXT,
+        cach_sua TEXT, can_khoa TEXT NOT NULL DEFAULT '[]', luc TEXT NOT NULL);
+    CREATE TABLE cong_cu(ket_noi TEXT NOT NULL REFERENCES ket_noi(ma) ON DELETE CASCADE, ten TEXT NOT NULL, mo_ta TEXT NOT NULL,
+        hoi_truoc INTEGER NOT NULL, nguoi_dat INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(ket_noi, ten));
+    CREATE TABLE the(ma TEXT PRIMARY KEY, tin TEXT NOT NULL, hoi_thoai TEXT NOT NULL, nhan TEXT NOT NULL, cong_cu TEXT NOT NULL,
+        tham_so TEXT NOT NULL, trang_thai TEXT NOT NULL, luc TEXT NOT NULL);
+    CREATE INDEX the_theo_hoi_thoai ON the(hoi_thoai);
+    CREATE TABLE nhat_ky(so INTEGER PRIMARY KEY AUTOINCREMENT, luc TEXT NOT NULL, viec TEXT NOT NULL, chi_tiet TEXT NOT NULL);
+    """,
+]
+
+
+def dat_goc(duong) -> Path:
+    global goc
+    goc = Path(duong).resolve()
+    (goc / "bo_nao").mkdir(parents=True, exist_ok=True)
+    return goc
+
+
+def bay_gio() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def ma_moi() -> str:
+    return secrets.token_hex(6)
+
+
+def bo_dau(chu: str) -> str:
+    """Chữ thường, không dấu, để tìm và so từ."""
+    chu = unicodedata.normalize("NFD", (chu or "").lower().replace("đ", "d"))
+    return "".join(k for k in chu if not unicodedata.combining(k))
+
+
+def thu_muc_tep(bo_nao: str) -> Path:
+    duong = goc / "bo_nao" / bo_nao / "tep"
+    duong.mkdir(parents=True, exist_ok=True)
+    return duong
+
+
+def moi_bo_nao() -> list[str]:
+    return sorted(p.parent.name for p in goc.glob("bo_nao/*/so.db"))
+
+
+def _duong(bo_nao: str) -> Path:
+    if not bo_nao:
+        return goc / "he_thong.db"
+    if not re.fullmatch(r"[0-9a-z]+", bo_nao):
+        raise ValueError(f"mã bộ não không hợp lệ: {bo_nao!r}")
+    return goc / "bo_nao" / bo_nao / "so.db"
+
+
+def _nang(duong: Path, bo_nao: str) -> None:
+    with _khoa_nang:
+        if str(duong) in _da_nang and duong.exists():
+            return
+        duong.parent.mkdir(parents=True, exist_ok=True)
+        con = sqlite3.connect(duong, timeout=15, isolation_level=None)
+        try:
+            con.execute("PRAGMA journal_mode=WAL")
+            buoc = NANG_SO if bo_nao else NANG_HE_THONG
+            for i in range(con.execute("PRAGMA user_version").fetchone()[0], len(buoc)):
+                con.executescript(f"BEGIN;{buoc[i]};PRAGMA user_version={i + 1};COMMIT;")
+        finally:
+            con.close()
+        _da_nang.add(str(duong))
+
+
+@contextmanager
+def mo(bo_nao: str = ""):
+    """Một lần dùng là một kết nối, một giao dịch. Trống là sổ chung của hệ thống."""
+    duong = _duong(bo_nao)
+    _nang(duong, bo_nao)
+    con = sqlite3.connect(duong, timeout=15)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA foreign_keys=ON")
+    con.create_function("bo_dau", 1, bo_dau, deterministic=True)
+    try:
+        with con:
+            yield con
+    finally:
+        con.close()
+
+
+def doc(bo_nao: str, lenh: str, *tham_so) -> list[dict]:
+    with mo(bo_nao) as con:
+        return [dict(h) for h in con.execute(lenh, tham_so)]
+
+
+def mot(bo_nao: str, lenh: str, *tham_so) -> dict | None:
+    return next(iter(doc(bo_nao, lenh, *tham_so)), None)
+
+
+def ghi(bo_nao: str, lenh: str, *tham_so) -> int:
+    with mo(bo_nao) as con:
+        return con.execute(lenh, tham_so).rowcount
+
+
+def them(bo_nao: str, bang: str, **cot) -> None:
+    ghi(bo_nao, f"INSERT INTO {bang}({','.join(cot)}) VALUES({','.join('?' * len(cot))})", *cot.values())
+
+
+def sua(bo_nao: str, bang: str, ma: str, **cot) -> int:
+    return ghi(bo_nao, f"UPDATE {bang} SET {','.join(f'{c}=?' for c in cot)} WHERE ma=?", *cot.values(), ma)
+
+
+def sao_luu() -> Path | None:
+    """Chép mọi .db và khoa.bin vào sao_luu/<ngày>. Ngày nào đã có bản sao thì thôi. Giữ 14 ngày."""
+    nguon = [p for p in (goc / "he_thong.db", *goc.glob("bo_nao/*/so.db")) if p.exists()]
+    dich = goc / "sao_luu" / datetime.now().strftime("%Y-%m-%d")
+    if not nguon or dich.exists():
+        return None
+    tam = dich.with_suffix(".dang")
+    shutil.rmtree(tam, ignore_errors=True)
+    for p in nguon:
+        ban = tam / p.relative_to(goc)
+        ban.parent.mkdir(parents=True, exist_ok=True)
+        tu, den = sqlite3.connect(p, timeout=15), sqlite3.connect(ban)
+        try:
+            tu.backup(den)
+        finally:
+            tu.close()
+            den.close()
+    if (goc / "khoa.bin").exists():
+        shutil.copy2(goc / "khoa.bin", tam / "khoa.bin")
+    tam.rename(dich)
+    han = (datetime.now() - timedelta(days=GIU_NGAY)).strftime("%Y-%m-%d")
+    for cu in dich.parent.iterdir():
+        if re.fullmatch(r"\d{4}-\d\d-\d\d", cu.name) and cu.name < han:
+            shutil.rmtree(cu, ignore_errors=True)
+    return dich

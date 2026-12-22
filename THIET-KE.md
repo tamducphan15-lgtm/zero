@@ -93,4 +93,13 @@ Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gử
 - Sự kiện NDJSON, mỗi dòng có `n` tăng dần: `{kieu:"chu", them}`, `{kieu:"buoc", buoc}`, `{kieu:"the", the}`, `{kieu:"nho", bai_hoc}`,
   `{kieu:"ten", ten}` (tên hội thoại), `{kieu:"xong", tin}` là dòng cuối, kể cả khi lỗi hay dừng.
 
+Làm rõ, không đổi bảng trên:
+- `luc` là ISO 8601 có múi giờ. `ms` là mili giây.
+- `n` bắt đầu từ 1. `tu=N` phát các sự kiện có `n >= N`, trống là phát từ đầu. Phát từ đầu dựng lại trọn câu trả lời:
+  tin đang chạy trong GET hội thoại có `chu` rỗng và `buoc` rỗng, chữ và bước đến từ luồng. `xong.tin.chu` là bản cuối, thắng chữ đã gom.
+- Sự kiện `buoc` và `the` phát lại cùng `ma` khi đổi trạng thái: thay cái cũ.
+- Gửi tin khi hội thoại đang có lượt chạy thì tin mới xếp hàng, chạy ngay sau.
+- `can_khoa` là tên ô phải điền, gửi lại nguyên tên đó trong `bi_mat`. Ứng dụng chỉ thiếu mã đăng nhập có `can_khoa: ["Authorization"]`, dán mã trần cũng được.
+- GET `/api/tep` nhận thêm `bo_nao=` trên địa chỉ, cho thẻ ảnh và liên kết không gửi được tiêu đề. `duong_dan` tính từ `tep/`.
+
 Trang tĩnh: `/` trả `web/index.html`, tệp khác dưới `/web/`. Một trang, bốn chỗ: Trò chuyện, Ứng dụng, Bài học, Cài đặt.
