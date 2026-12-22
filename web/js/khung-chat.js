@@ -146,6 +146,7 @@ export function taoKhungChat(ds, diToi) {
           else if (sk.kieu === "buoc") v.buoc(sk.buoc);
           else if (sk.kieu === "the") { v.the(sk.the); if (sk.the.trang_thai === "cho") { noi.textContent = "Zero hỏi: " + sk.the.nhan; if (document.hidden) document.title = "Cần bấm · Zero"; } }
           else if (sk.kieu === "nho") v.nho(sk.bai_hoc);
+          else if (sk.kieu === "kiem") { v.kiem(sk.trang_thai); noi.textContent = "Zero đang kiểm lại câu trả lời"; }
           else if (sk.kieu === "ten") ds.datTen(cuoc, sk.ten);
           else if (sk.kieu === "xong") return het(sk.tin);
         }
