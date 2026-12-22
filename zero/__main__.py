@@ -33,7 +33,8 @@ def main() -> int:
     dia_chi = f"http://127.0.0.1:{v.cong}"
     if _dang_mo(dia_chi):
         print(f"Zero đang mở sẵn ở {dia_chi}")
-        webbrowser.open(dia_chi)
+        if not v.khong_mo:
+            webbrowser.open(dia_chi)
         return 0
     kho.dat_goc(v.goc)
     nhat_ky.mo_tep()

@@ -5,8 +5,9 @@ import secrets
 import shutil
 import time
 from collections import OrderedDict
+from datetime import datetime, timedelta
 
-from . import dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, nhat_ky, quyen, soat, tien_bo
+from . import bao, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, nhat_ky, quyen, soat, theo_lich, tien_bo
 from .loi import Loi
 
 cong = 7801
@@ -15,12 +16,18 @@ vua_xong: OrderedDict[str, "Luot"] = OrderedDict()
 _the_cho: dict[str, asyncio.Future] = {}
 _khoa_hoi_thoai: dict[str, asyncio.Lock] = {}
 CAT_CHU = 6000
+HAN_THE = timedelta(hours=24)
 
 
 class Luot:
-    def __init__(self, bo_nao: str, nguoi: dict, hoi_thoai: str = "", ma: str = "", thu: bool = False, hoi: dict | None = None):
+    def __init__(self, bo_nao: str, nguoi: dict, hoi_thoai: str = "", ma: str = "", thu: bool = False, hoi: dict | None = None,
+                 lan: str | None = None):
         self.bo_nao, self.nguoi, self.hoi_thoai, self.thu = bo_nao, nguoi, hoi_thoai, thu
         self.hoi = hoi  # tin của người mà lượt này trả lời
+        self.lan = lan  # lần chạy của việc theo lịch, trống là người đang nói chuyện
+        self.phien_moi = False
+        self.the_duyet: dict | None = None  # thẻ bấm muộn mà lượt này chạy tiếp
+        self.da_duyet: set[str] = set()  # bước gửi đi trong việc theo lịch mà người đã bấm Đồng ý
         self.ma = ma or kho.ma_moi()
         self.chia = secrets.token_urlsafe(24)
         self.tam = kho.goc / "tam" / self.ma
@@ -60,7 +67,7 @@ async def gui(bo_nao: str, nguoi: dict, ma_ht: str, chu: str, tep: list[str]) ->
         ten = hoi_thoai.ten_tu_cau(chu) or f"Tệp {tep[0].rsplit('/', 1)[-1]}"
         kho.sua(bo_nao, "hoi_thoai", ma_ht, ten=ten)
         l.phat("ten", ten=ten)
-    await _bat_dau(l, kem_tep(chu, tep))
+    await _bat_dau(l, _the_vua_tu_choi(bo_nao, nguoi, ma_ht, hoi["ma"]) + kem_tep(chu, tep))
     return dict(zip(("tin_nguoi", "tin_zero"), hoi_thoai.tin_ra(bo_nao, hoi, dap)))
 
 
@@ -74,13 +81,14 @@ async def sua_va_tra_loi_lai(bo_nao: str, nguoi: dict, ma_tin: str, dung_la: str
         raise Loi("Chưa viết thế nào mới đúng.")
     trung = await hoc.tim_trung(bo_nao, nguoi["ma"], dung_la, hoi["chu"])
     kho.sua(bo_nao, "tin", ma_tin, bi_sua=1)
-    dap = hoi_thoai.them_tin(bo_nao, tin["hoi_thoai"], "zero", tra_loi_cho=hoi["ma"])
+    theo_lich.ve_bam_tay(bo_nao, tin["lan"])
+    dap = hoi_thoai.them_tin(bo_nao, tin["hoi_thoai"], "zero", tra_loi_cho=hoi["ma"], lan=tin["lan"])
     if trung:
         bai = tien_bo.ghi_tai_pham(bo_nao, nguoi["ma"], trung, dap["ma"], dung_la)
     else:
         bai = hoc.them(bo_nao, khi_nao.strip() or f"Khi được hỏi câu như \"{hoi_thoai.ten_tu_cau(hoi['chu'])}\"", dung_la, cau_hoi=hoi["chu"], tin_sai=ma_tin,
                        tin_nho=dap["ma"]) | {"lan": 0}
-    await _bat_dau(Luot(bo_nao, nguoi, tin["hoi_thoai"], dap["ma"], hoi=hoi), (
+    await _bat_dau(Luot(bo_nao, nguoi, tin["hoi_thoai"], dap["ma"], hoi=hoi, lan=tin["lan"]), (
         f"Câu trả lời vừa rồi chưa đúng. Đúng phải là: {dung_la}\n(Đã ghi thành bài học, không cần ghi lại.)\n\n"
         f"Trả lời lại từ đầu cho câu này, viết trọn câu trả lời mới, không nhắc lại chuyện vừa sửa:\n{kem_tep(hoi['chu'], json.loads(hoi['tep']))}"))
     return {"bai_hoc": bai, "tin_zero": hoi_thoai.tin_ra(bo_nao, dap)[0]}
@@ -94,11 +102,22 @@ async def thu_lai(bo_nao: str, nguoi: dict, ma_tin: str) -> dict:
     hoi, buoc = hoi_thoai.lay_tin(bo_nao, nguoi["ma"], tin["tra_loi_cho"]), json.loads(tin["cac_buoc"])
     if not buoc and not tin["chu"].strip():
         kho.ghi(bo_nao, "DELETE FROM tin WHERE ma=?", ma_tin)
-    dap = hoi_thoai.them_tin(bo_nao, tin["hoi_thoai"], "zero", tra_loi_cho=hoi["ma"])
+    the = kho.mot(bo_nao, "SELECT * FROM the WHERE ma=? AND da_chay=0", json.loads(tin["vet"]).get("the"))
+    if the and not (the["cong_cu"] == "xin_phep" and buoc):  # thẻ đã đồng ý mà chưa dùng tới: vẫn còn hiệu lực
+        return {"tin_zero": await _chay_the(bo_nao, nguoi, the)}
+    dap = hoi_thoai.them_tin(bo_nao, tin["hoi_thoai"], "zero", tra_loi_cho=hoi["ma"], lan=tin["lan"])
     da = "\n".join(f"- {b['nhan']}: {'ĐÃ XONG' if b['trang_thai'] == 'xong' else 'chưa xong'}" for b in buoc)
     nhac = f"[Lần trả lời trước cho câu này bị đứt giữa chừng. Các bước đã chạy:\n{da}\nViệc đã xong thì không làm lại, chỉ làm tiếp phần còn thiếu.]\n" if buoc else ""
-    await _bat_dau(Luot(bo_nao, nguoi, tin["hoi_thoai"], dap["ma"], hoi=hoi), nhac + kem_tep(hoi["chu"], json.loads(hoi["tep"])))
+    await _bat_dau(Luot(bo_nao, nguoi, tin["hoi_thoai"], dap["ma"], hoi=hoi, lan=tin["lan"]), nhac + kem_tep(hoi["chu"], json.loads(hoi["tep"])))
     return {"tin_zero": hoi_thoai.tin_ra(bo_nao, dap)[0]}
+
+
+async def chay_viec(bo_nao: str, nguoi: dict, ma_ht: str, loi_giao: str, vao: str, lan: str, vet: dict) -> None:
+    """Một lần chạy của việc theo lịch: phiên Claude mới, trong hội thoại riêng của việc đó."""
+    hoi = hoi_thoai.them_tin(bo_nao, ma_ht, "nguoi", loi_giao, lan=lan, vet=vet)
+    l = Luot(bo_nao, nguoi, ma_ht, hoi_thoai.them_tin(bo_nao, ma_ht, "zero", tra_loi_cho=hoi["ma"], lan=lan)["ma"], hoi=hoi, lan=lan)
+    l.phien_moi = True
+    await _bat_dau(l, vao)
 
 
 async def chay_thu(bo_nao: str, nguoi: dict, cau: str) -> tuple[str, list[dict], dict]:
@@ -128,6 +147,8 @@ def kem_tep(chu: str, tep: list[str]) -> str:
 
 async def _bat_dau(l: Luot, vao: str) -> None:
     dang_chay[l.ma] = l
+    if l.lan:
+        theo_lich.vao_luot(l)
     l.viec = asyncio.create_task(_chay(l, vao))
     await asyncio.sleep(0)  # vào tới khối try rồi mới trả về, để Dừng sớm mấy cũng có chỗ chốt
 
@@ -138,6 +159,8 @@ async def _chay(l: Luot, vao: str) -> None:
         async with _khoa_hoi_thoai.setdefault(l.hoi_thoai or l.ma, asyncio.Lock()):
             l.bat_dau = time.monotonic()
             await _hoi_claude(l, vao)
+            if l.the_duyet and l.the_duyet["cong_cu"] != "xin_phep" and not l.the_duyet["da_chay"]:
+                raise Loi("Zero chưa chạy được việc anh chị vừa đồng ý.", "Bấm Thử lại, không cần bấm Đồng ý lần nữa.", loai="zero")
             trang_thai = "xong"
             if not l.thu:
                 await soat.truoc_khi_giao(l)
@@ -157,7 +180,7 @@ async def _chay(l: Luot, vao: str) -> None:
 async def _hoi_claude(l: Luot, vao: str) -> None:
     may_chu, bien, l.bi_mat = ket_noi.cau_hinh(l.bo_nao)
     may_chu["zero"] = {"type": "http", "url": f"http://127.0.0.1:{cong}/mcp/{l.chia}", "alwaysLoad": True}
-    phien = None if l.thu else kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
+    phien = None if l.thu or l.phien_moi else kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
     dan, l.vet["bai_hoc"] = loi_dan.dung(l.bo_nao, l.nguoi)
     yc = dong_co.YeuCau(loi_dan.kem_gio(vao), l.cwd, dan, l.tam, may_chu, bien, bool(l.nguoi["la_chu"]), phien)
     try:
@@ -229,8 +252,9 @@ def luu(l: Luot, **cot) -> None:
 
 
 def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
+    tat_may = l.ly_do_dung[0] == "loi"
     for ma in l.the:
-        _dong_the(l, ma, "het_han")
+        _dong_the(l, ma, "cho_muon" if tat_may else "het_han")
     for b in list(l.buoc.values()):
         if b["trang_thai"] == "dang":
             _doi_buoc(l, b["ma"], trang_thai="loi", ket_qua=b["ket_qua"] or "Chưa xong thì lượt dừng.")
@@ -251,6 +275,11 @@ def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
         vua_xong.popitem(last=False)
     shutil.rmtree(l.tam, ignore_errors=True)
     nhat_ky.ghi(l.bo_nao, "Lượt " + trang_thai, f"{l.ma} {ms} ms, {len(l.buoc)} bước. {soat.mot_dong(l.kiem)}{loi or ''}", loi=trang_thai == "loi")
+    if l.lan and not tat_may:  # Zero đang tắt thì để dở, lúc mở lại mới quyết
+        try:
+            theo_lich.xong_luot(l, trang_thai, khoa.che(loi, l.bi_mat))
+        except Exception:
+            nhat_ky.log.exception("Không chốt được lần chạy %s", l.lan)
 
 
 async def nghe(bo_nao: str, ma: str, tu: int):
@@ -288,24 +317,42 @@ async def dung_het(ly_do: str) -> None:
         await asyncio.wait(viec, timeout=10)
 
 
+# ---------- thẻ ----------
+def moc_the() -> str:
+    """Thẻ hiện trước lúc này là quá hạn, không bấm được nữa."""
+    return (datetime.now().astimezone() - HAN_THE).isoformat(timespec="seconds")
+
+
 async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | None = None) -> tuple[bool, str]:
-    """Hiện thẻ, đợi người bấm tối đa mười phút. Trả về (được làm, lời nói lại cho model)."""
+    """Hiện thẻ, đợi người bấm tối đa mười phút. Trả về (được làm, lời nói lại cho model). Không ai bấm thì thẻ còn bấm được trong 24 giờ."""
     if l.thu:
         return False, quyen.CHAY_THU
-    the = {"ma": kho.ma_moi(), "tin": l.ma, "nhan": nhan, "cong_cu": cong_cu, "tham_so": khoa.che(_cat(tham_so), l.bi_mat), "trang_thai": "cho", "buoc": buoc}
-    kho.them(l.bo_nao, "the", **{**the, "tham_so": json.dumps(the["tham_so"], ensure_ascii=False)}, hoi_thoai=l.hoi_thoai, luc=kho.bay_gio())
+    the = {"ma": kho.ma_moi(), "tin": l.ma, "nhan": nhan, "cong_cu": cong_cu, "tham_so": khoa.che(_cat(tham_so), l.bi_mat), "trang_thai": "cho", "buoc": buoc,
+           "luc": kho.bay_gio()}
+    kho.them(l.bo_nao, "the", **{**the, "tham_so": json.dumps(the["tham_so"], ensure_ascii=False)}, hoi_thoai=l.hoi_thoai, lan=l.lan, du=khoa.ma_hoa(tham_so))
     doi = _the_cho[the["ma"]] = asyncio.get_running_loop().create_future()
     l.the[the["ma"]] = the
     l.phat("the", the=the)
+    if l.lan:  # việc theo lịch: không ai ngồi trước trang nên báo ngay, không đợi hết mười phút
+        _bao_can_bam(l.bo_nao, l.nguoi["ma"], {**the, "hoi_thoai": l.hoi_thoai, "lan": l.lan})
     try:
         kq = await asyncio.wait_for(doi, dong_co.DOI_NGUOI_BAM)
     except TimeoutError:
-        kq = "het_han"
+        kq = "cho_muon"
+        if not l.lan:
+            _bao_can_bam(l.bo_nao, l.nguoi["ma"], {**the, "hoi_thoai": l.hoi_thoai, "lan": None})
     _dong_the(l, the["ma"], kq)
     if kq != "dong_y" and buoc:
         l.tu_choi.add(buoc)
     return kq == "dong_y", {"dong_y": "", "khong": f"{l.nguoi['ten']} đã bấm Không. Việc này CHƯA làm. Đừng tìm đường khác, nói rõ là chưa làm.",
-                            "het_han": "Mười phút không ai bấm. Việc này CHƯA làm. Nói rõ là chưa làm và cần bấm Đồng ý."}[kq]
+                            "cho_muon": f"Chưa ai bấm. Việc này CHƯA làm. Thẻ vẫn còn trên trang trong 24 giờ, {l.nguoi['ten']} bấm Đồng ý lúc nào thì Zero làm "
+                                        "đúng việc này lúc đó. Đừng tìm đường khác, đừng gọi lại. Trả lời luôn: nói rõ là chưa làm và đang chờ bấm Đồng ý."}[kq]
+
+
+def _bao_can_bam(bo_nao: str, nguoi: str, the: dict) -> None:
+    v = the["lan"] and theo_lich.cua_lan(bo_nao, the["lan"])
+    bao.gui(bo_nao, nguoi, "can_quyet", f"Cần bấm: {v['ten']}" if v else "Zero đang chờ bấm Đồng ý", the["nhan"], hoi_thoai=the["hoi_thoai"], tin=the["tin"],
+            viec=v["ma"] if v else "", the=the["ma"])
 
 
 def _dong_the(l: Luot, ma: str, kq: str) -> None:
@@ -315,28 +362,85 @@ def _dong_the(l: Luot, ma: str, kq: str) -> None:
     if not doi.done():
         doi.set_result(kq)
     the = l.the[ma]
-    kho.sua(l.bo_nao, "the", ma, trang_thai=kq)
+    kho.sua(l.bo_nao, "the", ma, trang_thai=kq, bam_luc=kho.bay_gio(), da_chay=int(kq != "cho_muon"))
     l.phat("the", the={**the, "trang_thai": kq})
+    if kq != "cho_muon":
+        bao.the_da_bam(l.bo_nao, ma)
+    if kq == "khong":
+        theo_lich.ve_bam_tay(l.bo_nao, l.lan)
     nhat_ky.ghi(l.bo_nao, f"Thẻ {kq}", f"{the['nhan']} {json.dumps(the['tham_so'], ensure_ascii=False)}")
 
 
-def bam(bo_nao: str, nguoi: str, ma: str, dong_y: bool) -> None:
-    t = kho.mot(bo_nao, "SELECT t.* FROM the t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.ma=? AND h.nguoi=?", ma, nguoi)
+async def bam(bo_nao: str, nguoi: dict, ma: str, dong_y: bool) -> dict:
+    """Bấm thẻ, từ trang web hay từ nơi khác. Lượt còn đợi thì chạy tiếp ngay. Lượt đã hết thì mở lượt nối tiếp và trả về `tin_zero` của nó."""
+    t = kho.mot(bo_nao, "SELECT t.* FROM the t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.ma=? AND h.nguoi=?", ma, nguoi["ma"])
     if not t:
         raise Loi("Không có thẻ này.", ma=404)
-    doi = _the_cho.get(ma)
-    if not doi or doi.done():
-        raise Loi("Thẻ này đã xong hoặc đã hết hạn.", "Nhắn lại để Zero làm lại.", 409)
-    doi.set_result("dong_y" if dong_y else "khong")
+    doi, kq = _the_cho.get(ma), "dong_y" if dong_y else "khong"
+    if doi and not doi.done():
+        doi.set_result(kq)
+        return {}
+    # Hai nơi cùng bấm thì chỉ một nơi đổi được dòng này
+    if not kho.ghi(bo_nao, "UPDATE the SET trang_thai=?, bam_luc=? WHERE ma=? AND trang_thai='cho_muon' AND luc>=?", kq, kho.bay_gio(), ma, moc_the()):
+        raise Loi("Thẻ này đã bấm rồi hoặc đã hết hạn.", "Cần làm lại thì nhắn Zero.", 409)
+    bao.the_da_bam(bo_nao, ma)
+    nhat_ky.ghi(bo_nao, f"Thẻ {kq}, bấm muộn", t["nhan"])
+    if not dong_y:
+        theo_lich.ve_bam_tay(bo_nao, t["lan"])
+        return {}
+    return {"tin_zero": await _chay_the(bo_nao, nguoi, t)}
+
+
+async def _chay_the(bo_nao: str, nguoi: dict, t: dict) -> dict:
+    """Lượt nối tiếp cho thẻ bấm muộn: `dung_the` cho đúng công cụ, đúng tham số đã duyệt đi qua một lần."""
+    hoi = hoi_thoai.lay_tin(bo_nao, nguoi["ma"], hoi_thoai.lay_tin(bo_nao, nguoi["ma"], t["tin"])["tra_loi_cho"])
+    dap = hoi_thoai.them_tin(bo_nao, t["hoi_thoai"], "zero", tra_loi_cho=hoi["ma"], lan=t["lan"], vet={"the": t["ma"]})
+    l = Luot(bo_nao, nguoi, t["hoi_thoai"], dap["ma"], hoi=hoi, lan=t["lan"])
+    l.vet["the"], l.the_duyet = t["ma"], {**t, "tham_so": khoa.giai(t["du"])}
+    viec = json.dumps(l.the_duyet["tham_so"], ensure_ascii=False)
+    lam = (f"Làm ngay đúng nội dung đã duyệt dưới đây, đúng một lần, không hỏi lại, không gọi `xin_phep` nữa.\nViệc: {t['nhan']}" if t["cong_cu"] == "xin_phep" else
+           f"Gọi ngay công cụ này, đúng một lần, đúng tham số dưới đây, không hỏi lại.\nCông cụ: {t['cong_cu']}")
+    await _bat_dau(l, f"[{nguoi['ten']} vừa bấm Đồng ý cho thẻ chờ từ {t['luc'][:16].replace('T', ' ')}. {lam}\n"
+                      f"Xong thì làm nốt phần còn thiếu của câu hỏi cũ, nếu có. Trả lời ngắn: việc vừa làm và kết quả, không lặp lại câu trả lời trước.]\n{viec}")
+    return hoi_thoai.tin_ra(bo_nao, dap)[0]
+
+
+def dung_the(l: Luot, cong_cu: str, buoc: str | None) -> dict | None:
+    """Tham số đã duyệt, nếu lượt này chạy tiếp một thẻ bấm muộn của đúng công cụ đó và chưa dùng. Dùng được đúng một lần, kể cả qua lần mở lại."""
+    t = l.the_duyet
+    if not t or t["cong_cu"] != cong_cu or not kho.ghi(l.bo_nao, "UPDATE the SET da_chay=1 WHERE ma=? AND da_chay=0", t["ma"]):
+        return None
+    t["da_chay"] = 1
+    if buoc in l.buoc:
+        _doi_buoc(l, buoc, tham_so=_cat(t["tham_so"]))
+    return t["tham_so"]
+
+
+def dau(bo_nao: str, ma_ht: str) -> str:
+    """Dấu của một hội thoại, đổi khi có tin mới, lượt xong, hay thẻ đổi trạng thái."""
+    t = ma_ht and kho.mot(bo_nao, "SELECT ma, trang_thai FROM tin WHERE hoi_thoai=? ORDER BY so DESC LIMIT 1", ma_ht)
+    the = kho.doc(bo_nao, "SELECT trang_thai FROM the WHERE hoi_thoai=? ORDER BY rowid", ma_ht) if t else []
+    return f"{t['ma']} {t['trang_thai']} {' '.join(x['trang_thai'] for x in the)}" if t else ""
+
+
+def _the_vua_tu_choi(bo_nao: str, nguoi: dict, ma_ht: str, tin_nay: str) -> str:
+    """Thẻ bị bấm Không sau khi lượt đã hết: Claude chưa biết, kể cho nó ở câu tiếp theo."""
+    ds = kho.doc(bo_nao, """SELECT nhan FROM the WHERE hoi_thoai=? AND trang_thai='khong' AND da_chay=0 AND bam_luc>=(SELECT max(t.luc) FROM tin t WHERE t.hoi_thoai=the.hoi_thoai
+        AND t.vai='zero' AND t.so<(SELECT so FROM tin WHERE ma=?))""", ma_ht, tin_nay)
+    return "".join(f"[{nguoi['ten']} đã bấm Không cho thẻ \"{t['nhan']}\". Việc đó không làm.]\n" for t in ds)
 
 
 def don_sau_khi_tat() -> None:
-    """Lúc mở lại: lượt dở dang của lần chạy trước thành lỗi có lý do, thẻ cũ hết hạn."""
+    """Lúc mở lại: lượt dở dang của lần chạy trước thành lỗi có lý do, thẻ đang chờ thành thẻ bấm muộn, việc theo lịch bị cắt ngang thì quyết tiếp."""
     for bo_nao in kho.moi_bo_nao():
         kho.ghi(bo_nao, "UPDATE tin SET trang_thai='xong' WHERE trang_thai='dang' AND kiem IS NOT NULL")  # đã trả lời đủ, chỉ đang soát dở
         n = kho.ghi(bo_nao, "UPDATE tin SET trang_thai='loi', loi=? WHERE trang_thai='dang'",
                     "Zero bị tắt lúc đang trả lời câu này. Xem lại các bước đã chạy, rồi gửi lại nếu cần.")
-        kho.ghi(bo_nao, "UPDATE the SET trang_thai='het_han' WHERE trang_thai='cho'")
+        kho.ghi(bo_nao, "UPDATE the SET trang_thai=CASE WHEN du IS NULL THEN 'het_han' ELSE 'cho_muon' END WHERE trang_thai='cho'")
+        for t in kho.doc(bo_nao, """SELECT t.*, h.nguoi FROM the t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.trang_thai='cho_muon' AND t.luc>=?
+                AND NOT EXISTS(SELECT 1 FROM bao WHERE the=t.ma)""", moc_the()):
+            _bao_can_bam(bo_nao, t["nguoi"], t)
+        theo_lich.sau_khi_tat(bo_nao)
         if n:
             nhat_ky.ghi(bo_nao, "Dọn sau khi tắt", f"{n} lượt dở dang")
     shutil.rmtree(kho.goc / "tam", ignore_errors=True)

@@ -20,6 +20,7 @@ class LuotXong:
     thu_muc: Path
     nen: str = ""  # điều Zero đã biết từ trước lượt này: hội thoại, bài học
     truoc: list[dict] = field(default_factory=list)  # bước của lần trả lời trước cho cùng câu hỏi
+    theo_lich: bool = False  # lượt của việc theo lịch: hẹn lần sau là hẹn thật
 
     def __post_init__(self):
         self.buoc, self.truoc = ([{**b, "ket_qua": _mo_goi(str(b["ket_qua"]))} for b in ds] for ds in (self.buoc, self.truoc))
@@ -44,6 +45,8 @@ _LENH_GHI = re.compile(r"(?<![0-9&])>{1,2}\s*(?!&|/dev/null|nul\b)|\b(?:mv|cp|rm
 _BAO_LOI = re.compile(r"^\W*(?:error|lỗi|failed|failure|[45]\d\d [A-Z]\w+)\b|\"(?:ok|success|delivered|sent)\"\s*:\s*false|\"error\"\s*:\s*[\"{]\s*[^\s\"}]", re.I)
 _LOI_TAM = re.compile(r"time ?out|timed out|quá (?:hạn|lâu)|\b(?:429|500|502|503|504)\b|rate limit|temporar|econn|connection", re.I)
 FILE_TOOL = {"Write", "Edit", "NotebookEdit"}
+DAT_VIEC = {"mcp__zero__dat_viec", "mcp__zero__sua_viec"}
+SUA_VIEC = DAT_VIEC | {"mcp__zero__bo_viec"}
 
 
 def hong(b: dict) -> bool:
@@ -63,8 +66,7 @@ def la_ghi(b: dict) -> bool:
         lenh = str(b["tham_so"].get("command", ""))
         return bool(_LENH_GHI.search(lenh) or quyen.LENH_LAM_THAT.search(lenh))
     if ten.startswith("mcp__") and not ten.startswith("mcp__zero__"):
-        tu = quyen.tach_tu(ten.split("__", 2)[2])
-        return not quyen.CHI_DOC.match(tu) and bool(quyen.LAM_THAT.search(tu) or quyen.HOI_TRUOC.search(tu))
+        return quyen.lam_that(ten.split("__", 2)[2])
     return False
 
 
@@ -99,10 +101,11 @@ _CHUYEN_CU = re.compile(r"lúc nãy|trước đó|hôm (?:qua|kia|trước)|ở 
 # ---------- 1. nói đã làm mà không có bước nào làm chứng ----------
 _VIEC = {  # nhóm: (động từ trong câu trả lời, cần vật kèm theo mới tính, bước nào làm chứng)
     "gửi": (r"gửi|nhắn|đăng|chuyển tiếp|gửi trả lời", False, lambda b: _co_the_ghi(b) and b["ten"] not in FILE_TOOL),
-    "xoá": (r"xo[áa]|x[óo]a|gỡ|h[uủ][ỷy]", False, _co_the_ghi),
-    "đặt": (r"đặt (?=lịch|bàn|phòng|vé|hẹn|hàng|mua)", False, _co_the_ghi),
+    "xoá": (r"xo[áa]|x[óo]a|gỡ|h[uủ][ỷy]|bỏ (?=việc|lịch|nhắc|lời nhắc)", False, lambda b: _co_the_ghi(b) or b["ten"] in SUA_VIEC),
+    "đặt": (r"đặt (?=lịch|bàn|phòng|vé|hẹn|hàng|mua)", False, lambda b: _co_the_ghi(b) or b["ten"] in DAT_VIEC),
+    "hẹn": (r"đặt (?:việc|nhắc|lời nhắc|báo thức|lịch(?= nhắc|:? \d))|lên lịch|hẹn (?:giờ|lịch|nhắc)", False, lambda b: _co_the_ghi(b) or b["ten"] in DAT_VIEC),
     "lưu": (r"lưu(?! ý)", False, _co_the_ghi),
-    "ghi": (r"tạo|lập|xuất|sửa|ghi(?! nhớ| nhận| thành bài)|thêm|cập nhật|đổi|chuyển|soạn|viết", True, _co_the_ghi),
+    "ghi": (r"tạo|lập|xuất|sửa|ghi(?! nhớ| nhận| thành bài)|thêm|cập nhật|đổi|chuyển|soạn|viết", True, lambda b: _co_the_ghi(b) or b["ten"] in SUA_VIEC),
     "nhớ": (r"nhớ|ghi nhớ|ghi thành bài học", False, lambda b: b["ten"] in ("mcp__zero__nho_bai_hoc", "mcp__zero__bo_bai_hoc")),
 }
 
@@ -113,9 +116,10 @@ def noi_xong(l: LuotXong):
         if any(chung(b) for b in lam_duoc):
             continue
         ra_lenh = re.search(rf"\b(?:{dong_tu})", l.cau, re.I) and not _HOI_TINH_TRANG.search(l.cau)
+        luon = nhom in ("nhớ", "hẹn")  # người dùng nói "mỗi sáng báo tôi", ít khi nói "đặt việc"
         mau = [rf"(?:{_DAN}|[,:]\s*|\b(?:và|thì|rồi|nhưng|nên)\s+){_MINH}\s+(?:đã|vừa)\s+(?:{dong_tu})\b"]
-        if ra_lenh or nhom == "nhớ":
-            mau.append(rf"{_DAN}(?:đã|vừa)\s+(?:{dong_tu})\b(?!\s*:(?!.*bài học))" if nhom != "nhớ" else rf"{_DAN}(?:đã|vừa)\s+(?:{dong_tu})\b")
+        if ra_lenh or luon:
+            mau.append(rf"{_DAN}(?:đã|vừa)\s+(?:{dong_tu})\b(?!\s*:(?!.*bài học))" if not luon else rf"{_DAN}(?:đã|vừa)\s+(?:{dong_tu})\b")
             mau.append(rf"\bđã được (?:{dong_tu})\b.*(?:thành công|xong|rồi|lên|tới|đến|cho|vào)\b")
         for c in _cau(_van(l.tra)):
             if (any(re.search(m, c, re.I) for m in mau) and not _CHUYEN_CU.search(c) and not re.search(r"như sau|dưới đây|bên dưới|:$", c)
@@ -125,9 +129,10 @@ def noi_xong(l: LuotXong):
 
 
 # ---------- 2. hứa làm rồi báo lại, trong khi lượt đã hết ----------
-_HUA = re.compile(
-    rf"(?:\b{_MINH}|^|,)\s*(?:sẽ|xin)\s+(?:\S+\s+){{0,7}}?(?:báo (?:lại|bạn|anh|chị|ngay|cáo lại)|gửi lại|quay lại|thông báo|cập nhật|trả lời sau|nhắc (?:bạn|anh|chị|lại)|theo dõi)"
-    rf"|xong (?:thì )?(?:{_MINH} )?(?:sẽ )?báo"
+_HUA_SAU = re.compile(  # hẹn một lúc khác: thật khi có việc theo lịch đứng sau
+    rf"(?:\b{_MINH}|^|,)\s*(?:sẽ|xin)\s+(?:\S+\s+){{0,7}}?(?:báo (?:lại|bạn|anh|chị|ngay|cáo lại)|gửi lại|quay lại|thông báo|cập nhật|trả lời sau|nhắc (?:bạn|anh|chị|lại)|theo dõi)", re.I)
+_HUA_NGAY = re.compile(  # hẹn làm nốt ngay sau câu này: không gì đứng sau được
+    rf"xong (?:thì )?(?:{_MINH} )?(?:sẽ )?báo"
     rf"|\b(?:chờ|đợi)\s+(?:{_MINH}\s+)?(?:một|1|chút|tí|xíu|lát|vài|ít)"
     rf"|\bđể {_MINH}\s+(?:\S+\s+){{0,8}}?(?:rồi|xong|và)\s+(?:sẽ )?(?:báo|gửi|trả lời)", re.I)
 _CO_DIEU_KIEN = re.compile(r"\bnếu\b|\bkhi nào\b|khi (?:bạn|anh|chị)|\bmuốn\b|\bcần thì\b|đồng ý|\bbấm\b|lần sau|từ (?:giờ|nay|câu sau)|\bbảo (?:em|tôi|mình|lại)", re.I)
@@ -136,8 +141,9 @@ _CO_DIEU_KIEN = re.compile(r"\bnếu\b|\bkhi nào\b|khi (?:bạn|anh|chị)|\bmu
 def hua_suong(l: LuotXong):
     if _SOAN_HO.search(l.cau):
         return
+    co_lich = l.theo_lich or any(b["ten"] in DAT_VIEC | {"mcp__zero__xem_viec"} and not hong(b) and "Chưa có việc nào" not in b["ket_qua"] for b in [*l.truoc, *l.buoc])
     for c in _cau(_van(l.tra)):
-        if _HUA.search(c) and not _CO_DIEU_KIEN.search(c):
+        if (_HUA_NGAY.search(c) or not co_lich and _HUA_SAU.search(c)) and not _CO_DIEU_KIEN.search(c):
             yield f"Câu trả lời hẹn \"{c[:160]}\" nhưng lượt đã hết, không có gì chạy tiếp ở nền."
             return
 

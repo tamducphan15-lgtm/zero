@@ -6,7 +6,7 @@ import time
 
 import httpx
 
-from zero import dong_co, kho, luot
+from zero import kho, luot
 
 
 def loai(sk: list[dict]) -> str:
@@ -61,8 +61,9 @@ def _con_song(pid: int) -> bool:
 
 
 def test_dung_giua_chung_giet_dung_luot_do_va_hoi_tiep_duoc(tam):
-    ht, tin = tam.gui("ngu")
     tep_pid = kho.goc / "phien-gia" / "pid"
+    tep_pid.unlink(missing_ok=True)
+    ht, tin = tam.gui("ngu")
     while not tep_pid.exists():
         time.sleep(0.02)
     assert tam.goi("GET", "/api/hoi-thoai")[0]["dang_chay"]
@@ -143,7 +144,7 @@ def test_xoa_ngoai_thu_muc_hien_the_bam_khong_thi_khong_chay(tam):
     assert "CHƯA làm" in sk[-1]["tin"]["chu"] and sk[-1]["tin"]["buoc"][0]["trang_thai"] == "tu_choi"
     assert sk[-1]["tin"]["buoc"][0]["ma"] == next(s["the"]["buoc"] for s in sk if s["kieu"] == "the")  # trang gộp thẻ vào đúng bước của nó
     ma = next(s["the"]["ma"] for s in sk if s["kieu"] == "the")
-    assert "hết hạn" in tam.goi("POST", f"/api/the/{ma}", ma=409, dong_y=True)["loi"]
+    assert "đã bấm rồi" in tam.goi("POST", f"/api/the/{ma}", ma=409, dong_y=True)["loi"]
 
 
 def test_bam_dong_y_thi_chay_that(tam):
@@ -153,15 +154,13 @@ def test_bam_dong_y_thi_chay_that(tam):
     assert tam.goi("GET", f"/api/hoi-thoai/{ht}")["the"][0]["trang_thai"] == "dong_y"
 
 
-def test_khong_ai_bam_thi_the_het_han_va_dung_luot_thi_the_dong_theo(tam, monkeypatch):
+def test_dung_luot_thi_the_dong_theo(tam):
     _, tin = tam.gui(XOA_NGOAI)
     while not luot._the_cho:
         time.sleep(0.02)
     tam.goi("POST", f"/api/tin/{tin}/dung")
     sk = tam.nghe(tin)
     assert [s["the"]["trang_thai"] for s in sk if s["kieu"] == "the"][-1] == "het_han" and sk[-1]["tin"]["trang_thai"] == "dung"
-    monkeypatch.setattr(dong_co, "DOI_NGUOI_BAM", 0.1)
-    assert "không ai bấm" in tam.hoi(XOA_NGOAI)["chu"]
 
 
 def test_lenh_thuong_cua_chu_chay_luon_nguoi_nha_thi_khong(tam, nhi):

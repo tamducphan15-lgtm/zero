@@ -62,6 +62,23 @@ NANG_SO = [
     CREATE TABLE de_xuat(ma TEXT PRIMARY KEY, bai_hoc TEXT NOT NULL REFERENCES bai_hoc(ma) ON DELETE CASCADE, kieu TEXT NOT NULL,
         noi_dung TEXT NOT NULL, trang_thai TEXT NOT NULL DEFAULT 'cho', luc TEXT NOT NULL);
     """,
+    # 22/12/2026, đợt 3A: chuông, thẻ bấm muộn, việc theo lịch
+    """
+    CREATE TABLE viec(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL, ten TEXT NOT NULL, loi_giao TEXT NOT NULL, kieu TEXT NOT NULL, lich TEXT NOT NULL,
+        lan_toi TEXT, bat INTEGER NOT NULL DEFAULT 1, noi_dat TEXT NOT NULL DEFAULT '', hoi_thoai TEXT NOT NULL DEFAULT '',
+        gui_cho TEXT NOT NULL DEFAULT '', mau TEXT NOT NULL DEFAULT '', bam_lien INTEGER NOT NULL DEFAULT 0, tu_chay INTEGER NOT NULL DEFAULT 0,
+        xoa INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL);
+    CREATE TABLE lan_chay(ma TEXT PRIMARY KEY, viec TEXT NOT NULL REFERENCES viec(ma), tin TEXT NOT NULL DEFAULT '', hen_luc TEXT NOT NULL, luc TEXT NOT NULL,
+        trang_thai TEXT NOT NULL, loi TEXT, tre INTEGER NOT NULL DEFAULT 0, da_lai INTEGER NOT NULL DEFAULT 0, lai_luc TEXT, da_dem INTEGER NOT NULL DEFAULT 0);
+    CREATE INDEX lan_chay_theo_viec ON lan_chay(viec);
+    CREATE TABLE bao(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL, loai TEXT NOT NULL, tieu_de TEXT NOT NULL, chu TEXT NOT NULL, hoi_thoai TEXT NOT NULL DEFAULT '',
+        tin TEXT NOT NULL DEFAULT '', viec TEXT NOT NULL DEFAULT '', the TEXT NOT NULL DEFAULT '', da_doc INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL);
+    ALTER TABLE tin ADD COLUMN lan TEXT;
+    ALTER TABLE the ADD COLUMN lan TEXT;
+    ALTER TABLE the ADD COLUMN du BLOB;
+    ALTER TABLE the ADD COLUMN bam_luc TEXT;
+    ALTER TABLE the ADD COLUMN da_chay INTEGER NOT NULL DEFAULT 0;
+    """,
 ]
 
 

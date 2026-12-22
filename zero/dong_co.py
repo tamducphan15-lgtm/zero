@@ -18,7 +18,7 @@ CONG_CU_CHU = "Bash,Read,Write,Edit,NotebookEdit,Glob,Grep,WebFetch,WebSearch,Ta
 CONG_CU_NGUOI_NHA = "Read,Write,Edit,Glob,Grep,WebSearch,ToolSearch"
 CONG_CU_DOC = "Read,Glob,Grep"
 MODEL_CHAM = "sonnet"
-DOI_NGUOI_BAM = 600
+DOI_NGUOI_BAM = float(os.environ.get("ZERO_DOI_BAM", 600))
 _GIU_BIEN = {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_GIT_BASH_PATH"}
 _VENV = Path(__file__).resolve().parent.parent / ".venv" / "Scripts"
 
@@ -50,7 +50,7 @@ def bien_moi_truong(them: dict | None = None) -> dict:
     """Biến môi trường sạch: bỏ dấu vết phiên Claude Code khác, thêm python của Zero vào đầu PATH."""
     bien = {k: v for k, v in os.environ.items()
             if k in _GIU_BIEN or not (k.startswith(("CLAUDE", "MCP_")) or k == "ANTHROPIC_BASE_URL")}
-    doi = str((DOI_NGUOI_BAM + 300) * 1000)
+    doi = str(int(DOI_NGUOI_BAM + 300) * 1000)
     bien.update(PATH=f"{_VENV}{os.pathsep}{bien.get('PATH', '')}", PYTHONUTF8="1", PYTHONIOENCODING="utf-8", DISABLE_AUTOUPDATER="1",
                 CLAUDE_CODE_DISABLE_AUTO_MEMORY="1", CLAUDE_CODE_DISABLE_BACKGROUND_TASKS="1", BASH_MAX_TIMEOUT_MS="1800000",
                 MCP_TIMEOUT="60000", MCP_TOOL_TIMEOUT=doi, CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT=doi, **(them or {}))

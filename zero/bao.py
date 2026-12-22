@@ -1,0 +1,28 @@
+"""Chuông: điều người dùng cần biết khi không ngồi trước trang. `gui` là cửa duy nhất, Telegram (đợt 3B) cắm vào đây."""
+from . import kho
+
+LOAI = ("ket_qua", "nhac", "can_quyet", "hong")
+GIU = 100
+
+
+def gui(bo_nao: str, nguoi: str, loai: str, tieu_de: str, chu: str, *, hoi_thoai: str = "", tin: str = "", viec: str = "", the: str = "") -> dict:
+    """Bấm vào thì mở `tin` trong `hoi_thoai`, không có thì mở `viec`. `the` là thẻ đang chờ bấm, `luot.bam` nhận bấm từ bất cứ đâu."""
+    assert loai in LOAI
+    dong = {"ma": kho.ma_moi(), "nguoi": nguoi, "loai": loai, "tieu_de": tieu_de[:200], "chu": chu.strip()[:600], "hoi_thoai": hoi_thoai, "tin": tin, "viec": viec,
+            "the": the, "luc": kho.bay_gio()}
+    kho.them(bo_nao, "bao", **dong)
+    return dong
+
+
+def danh_sach(bo_nao: str, nguoi: str) -> dict:
+    ds = kho.doc(bo_nao, "SELECT ma, loai, tieu_de, chu, hoi_thoai, tin, viec, the, da_doc, luc FROM bao WHERE nguoi=? ORDER BY rowid DESC LIMIT ?", nguoi, GIU)
+    dem = kho.mot(bo_nao, "SELECT count(*) n FROM bao WHERE nguoi=? AND da_doc=0", nguoi)["n"]
+    return {"chua_doc": dem, "ds": [{**d, "da_doc": bool(d["da_doc"])} for d in ds]}
+
+
+def da_doc(bo_nao: str, nguoi: str, ma: str | None = None) -> None:
+    kho.ghi(bo_nao, "UPDATE bao SET da_doc=1 WHERE nguoi=? AND da_doc=0 AND ma=ifnull(?, ma)", nguoi, ma)
+
+
+def the_da_bam(bo_nao: str, the: str) -> None:
+    kho.ghi(bo_nao, "UPDATE bao SET da_doc=1 WHERE the=? AND da_doc=0", the)

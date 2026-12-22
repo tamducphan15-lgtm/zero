@@ -72,6 +72,10 @@ def theo_phien(chia: str) -> dict | None:
                    hashlib.sha256((chia or "").encode()).hexdigest(), time.time())
 
 
+def theo_ma(ma: str) -> dict | None:
+    return kho.mot("", "SELECT ma, ten, la_chu FROM nguoi WHERE ma=?", ma)
+
+
 def dong_phien(chia: str) -> None:
     kho.ghi("", "DELETE FROM phien WHERE bam=?", hashlib.sha256((chia or "").encode()).hexdigest())
 

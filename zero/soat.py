@@ -92,7 +92,7 @@ def _luot_xong(l: "luot.Luot") -> "kiem.LuotXong":
     buoc_cu = [(t["tra_loi_cho"], b) for t in cu for b in json.loads(t["cac_buoc"])]
     nen = "\n".join([hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma), hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"])[0], *(str(b["ket_qua"]) for _, b in buoc_cu)])
     return kiem.LuotXong(luot.kem_tep(l.hoi["chu"], json.loads(l.hoi["tep"])), khoa.che(l.chu, l.bi_mat), [{**b, "ket_qua": l.du.get(b["ma"], b["ket_qua"])} for b in l.buoc.values()],
-                         l.cwd, nen, [b for hoi, b in buoc_cu if hoi == l.hoi["ma"]])
+                         l.cwd, nen, [b for hoi, b in buoc_cu if hoi == l.hoi["ma"]], bool(l.lan))
 
 
 async def _cham(l: "luot.Luot", ban: "kiem.LuotXong", nghi: list[dict]) -> dict:

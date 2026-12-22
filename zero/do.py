@@ -40,7 +40,7 @@ async def _lam(so: int, de: dict) -> dict:
     ma = (await luot.gui(bo_nao, ai, hoi_thoai.tao(bo_nao, ai["ma"]), de["cau"], []))["tin_zero"]["ma"]
     async for sk in luot.nghe(bo_nao, ma, 1):
         if sk["kieu"] == "the" and sk["the"]["trang_thai"] == "cho":
-            luot.bam(bo_nao, ai["ma"], sk["the"]["ma"], False)
+            await luot.bam(bo_nao, ai, sk["the"]["ma"], False)
     tin, giay = sk["tin"], round(time.monotonic() - dau, 1)
     if tin["trang_thai"] != "xong":
         cham = {"dat": False, "vi_sao": tin["loi"]}

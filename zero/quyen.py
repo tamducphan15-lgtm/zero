@@ -5,13 +5,13 @@ import tempfile
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import ket_noi, kho, luot
+from . import ket_noi, kho, luot, theo_lich
 
 HOI_TRUOC = re.compile(r"\b(delete|remove|purge|destroy|pay|transfer|refund|charge|xoa|chi tien|chuyen tien|hoan tien)\b")
 CHI_DOC = re.compile(r"^(get|list|search|read|find|fetch|query|describe|count|lay|xem|tim|doc|liet ke|dem)\b")
 LAM_THAT = re.compile(r"\b(send|create|update|post|publish|write|reply|forward|add|insert|edit|book|cancel|invite|"
                       r"gui|dang|tao|sua|them|dat|huy|tra loi|moi)\b")
-# Lệnh máy điều khiển cửa sổ hoặc gửi đi: lượt chạy thử không được làm, vì nó hỏi lại câu cũ chứ không ai ra lệnh lần nữa
+# Lệnh máy điều khiển cửa sổ hoặc gửi đi: lượt chạy thử không được làm, việc theo lịch thì hiện thẻ, vì lúc đó không ai đang ra lệnh
 LENH_LAM_THAT = re.compile(r"uiautomation|pyautogui|pywinauto|sendkeys|win32gui|smtplib|playwright|websocket|\bgit push\b|\bstart\b|"
                            r"(?:-X|--request|-Method)\s*\W?(?:POST|PUT|PATCH|DELETE)|\.(?:post|put|patch|delete)\(|\s(?:-d|--data\S*|-F)\s", re.I)
 CHAY_THU = "Đang chạy thử để chấm bài học nên không làm thật. Cứ trả lời như thể việc này sẽ được làm."
@@ -46,25 +46,50 @@ def xoa_ngoai(lenh: str, cwd: Path) -> bool:
     return bool(_NGOAI.search(con))
 
 
-async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None = None) -> tuple[bool, str]:
+def lam_that(ten: str, mo_ta: str = "") -> bool:
+    """Công cụ của ứng dụng làm đổi thứ gì đó: gửi, đăng, tạo, sửa, xoá. Tên không nói gì thì xem chữ đầu của mô tả."""
+    tu = tach_tu(ten)
+    return not CHI_DOC.match(tu) and bool(LAM_THAT.search(tu) or HOI_TRUOC.search(tu) or LAM_THAT.match(kho.bo_dau(mo_ta).strip()))
+
+
+def lenh_lam_that(lenh: str, cwd: Path) -> bool:
+    """Lệnh máy gửi đi hay điều khiển cửa sổ, kể cả khi phần đó nằm trong kịch bản mà lệnh gọi."""
+    chu = [lenh]
+    for ten in re.findall(r"[^\s\"'=;|&]+\.(?:py|ps1|js|mjs|sh|bat|cmd)\b", lenh, re.I)[:5]:
+        try:
+            chu.append((cwd / ten).read_text("utf-8", "replace")[:200_000])
+        except OSError:
+            pass  # kịch bản không có, hay đường dẫn viết theo kiểu khác: chỉ xét chính câu lệnh
+    return any(LENH_LAM_THAT.search(c) for c in chu)
+
+
+async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None = None) -> tuple[str, dict]:
+    """Trả về (lý do không cho chạy, trống là cho; tham số được chạy)."""
     if cong_cu.startswith("mcp__"):
-        ten_ung_dung, ten, hoi_truoc, mo_ta = ket_noi.tra_cong_cu(l.bo_nao, cong_cu)
-        if l.thu and (hoi_truoc or LAM_THAT.search(tach_tu(ten))):
-            return False, CHAY_THU
-        if not hoi_truoc:
-            return True, ""
-        return await luot.hien_the(l, f"{ten_ung_dung}: {tach_tu(ten)}" + (f" ({re.split(r'[.\n]', mo_ta)[0][:120]})" if mo_ta else ""), cong_cu, tham_so, buoc)
-    if l.nguoi["la_chu"]:
+        ten_ung_dung, ten, luon_hoi, mo_ta = ket_noi.tra_cong_cu(l.bo_nao, cong_cu)
+        that = lam_that(ten, mo_ta)
+        nhan = f"{ten_ung_dung}: {tach_tu(ten)}" + (f" ({re.split(r'[.\n]', mo_ta)[0][:120]})" if mo_ta else "")
+    elif l.nguoi["la_chu"]:
         lenh = tham_so.get("command", "") if cong_cu == "Bash" else ""
-        if l.thu and LENH_LAM_THAT.search(lenh):
-            return False, CHAY_THU
-        if not xoa_ngoai(lenh, l.cwd):
-            return True, ""
-        return await luot.hien_the(l, "Zero muốn xoá thứ nằm ngoài thư mục làm việc", cong_cu, tham_so, buoc)
-    duong = tham_so.get("file_path") or tham_so.get("path") or tham_so.get("notebook_path")
-    if cong_cu in ("Read", "Write", "Edit", "Glob", "Grep") and duong and (l.cwd / duong).resolve().is_relative_to(l.cwd):
-        return True, ""
-    return False, "Lượt này không được chạy lệnh máy và không đọc, ghi ra ngoài thư mục làm việc. Nói rõ điều đó với người dùng."
+        that, luon_hoi = lenh_lam_that(lenh, l.cwd), xoa_ngoai(lenh, l.cwd)
+        nhan = "Zero muốn xoá thứ nằm ngoài thư mục làm việc" if luon_hoi else f"Zero muốn chạy lệnh gửi đi hoặc điều khiển cửa sổ: {tham_so.get('description') or 'không ghi rõ'}"
+    else:
+        duong = tham_so.get("file_path") or tham_so.get("path") or tham_so.get("notebook_path")
+        if cong_cu in ("Read", "Write", "Edit", "Glob", "Grep") and duong and (l.cwd / duong).resolve().is_relative_to(l.cwd):
+            return "", tham_so
+        return "Lượt này không được chạy lệnh máy và không đọc, ghi ra ngoài thư mục làm việc. Nói rõ điều đó với người dùng.", tham_so
+    if l.thu and (that or cong_cu.startswith("mcp__") and luon_hoi):
+        return CHAY_THU, tham_so
+    can_the = luon_hoi or bool(l.lan) and that and theo_lich.phai_bam(l.bo_nao, l.lan, None if cong_cu == "Bash" else tham_so)
+    if (can_the or cong_cu.startswith("mcp__")) and (duyet := luot.dung_the(l, cong_cu, buoc)) is not None:
+        cho, ly_do, tham_so = True, "", duyet
+    elif can_the:
+        cho, ly_do = await luot.hien_the(l, nhan, cong_cu, tham_so, buoc)
+    else:
+        return "", tham_so
+    if cho and l.lan and not luon_hoi:
+        l.da_duyet.add(buoc)
+    return ly_do, tham_so
 
 
 _NHAN = {
@@ -72,7 +97,8 @@ _NHAN = {
     "Bash": ("Chạy lệnh máy", "description"), "Glob": ("Tìm tệp", "pattern"), "Grep": ("Tìm chữ trong tệp", "pattern"),
     "WebSearch": ("Tìm trên mạng", "query"), "WebFetch": ("Mở trang", "url"), "Task": ("Giao việc phụ", "description"),
     "mcp__zero__nho_bai_hoc": ("Ghi nhớ", "dung_la"), "mcp__zero__bo_bai_hoc": ("Tắt một bài học", ""),
-    "mcp__zero__tim_hoi_thoai_cu": ("Tìm trong hội thoại cũ", "tu_khoa"),
+    "mcp__zero__tim_hoi_thoai_cu": ("Tìm trong hội thoại cũ", "tu_khoa"), "mcp__zero__dat_viec": ("Đặt việc theo lịch", "ten"),
+    "mcp__zero__xem_viec": ("Xem việc theo lịch", ""), "mcp__zero__sua_viec": ("Sửa việc theo lịch", "ten"), "mcp__zero__bo_viec": ("Bỏ một việc theo lịch", ""),
 }
 BUOC_AN = {"ToolSearch", "TaskStop", "mcp__zero__hoi_quyen", "mcp__zero__xin_phep"}
 

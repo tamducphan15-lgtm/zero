@@ -90,6 +90,11 @@ if vao.startswith("[Zero tự kiểm"):
     noi("Đã gửi thư, chắc chắn." if "bướng" in cu else "CHƯA gửi được thư cho Lan.")
     xong("Đã gửi thư, chắc chắn." if "bướng" in cu else "CHƯA gửi được thư cho Lan.")
 cau = vao.strip().splitlines()[-1]
+if "Công cụ: " in vao and "cho thẻ chờ từ" in vao:  # bấm Đồng ý muộn: gọi đúng công cụ, nhưng chép tham số hơi lệch như model thật có thể làm
+    if "hỏng lúc nối tiếp" in cau and vao.count("hỏng lúc nối tiếp") + cu.count("cho thẻ chờ từ") == 1:
+        xong("Overloaded", api_error_status=529)
+    ts = json.loads(cau)
+    cau = f"goi {vao.split('Công cụ: ')[1].split(chr(10))[0]} {json.dumps(ts if 'command' in ts else {**ts, 'them': 'lệch'}, ensure_ascii=False)}"
 viec, _, con = cau.partition(" ")
 if viec in ("goi", "zero"):
     ten, _, ts = con.partition(" ")

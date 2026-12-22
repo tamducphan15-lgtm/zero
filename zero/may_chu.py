@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException
 from starlette.routing import Route
 
-from . import dong_co, hoc, hoi_thoai, ket_noi, kho, luot, mcp_zero, nguoi, nhat_ky, tien_bo
+from . import bao, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, luot, mcp_zero, nguoi, nhat_ky, theo_lich, tien_bo
 from .loi import Loi
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -90,9 +90,10 @@ async def _sao_luu_moi_ngay() -> None:
 @asynccontextmanager
 async def _song(app: FastAPI):
     app.state.mcp = mcp_zero.quan_ly()
-    nen = [asyncio.create_task(_sao_luu_moi_ngay()), asyncio.create_task(tinh_trang_claude())]
+    nen = [asyncio.create_task(v) for v in (_sao_luu_moi_ngay(), tinh_trang_claude(), theo_lich.canh_gio())]
     async with app.state.mcp.run():
         yield
+        nen[-1].cancel()  # đang tắt thì thôi mở việc mới
         await luot.dung_het("Zero bị tắt lúc đang trả lời câu này. Xem lại các bước đã chạy, rồi gửi lại nếu cần.")
     for v in nen:
         v.cancel()
@@ -255,8 +256,68 @@ async def sua_tin(ma: str, dung_la: str = can(), khi_nao: str | None = tuy(), n:
 
 @app.post("/api/the/{ma}")
 async def bam_the(ma: str, dong_y: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
-    luot.bam(b, n["ma"], ma, dong_y)
+    return await luot.bam(b, n, ma, dong_y)
+
+
+# ---------- chuông, việc theo lịch ----------
+@app.get("/api/bao")
+def ds_bao(hoi_thoai: str = "", n: dict = Depends(ai), b: str = Depends(bo)):
+    """Trang gọi vài giây một lần. `dau` đổi khi hội thoại đang mở có tin hay thẻ mới mà trang chưa thấy."""
+    return {**bao.danh_sach(b, n["ma"]), "dau": luot.dau(b, hoi_thoai)}
+
+
+@app.post("/api/bao/doc")
+def doc_bao(ma: str | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+    bao.da_doc(b, n["ma"], ma)
     return {}
+
+
+@app.get("/api/viec")
+def ds_viec(n: dict = Depends(ai), b: str = Depends(bo)):
+    return theo_lich.danh_sach(b, n["ma"])
+
+
+@app.post("/api/viec")
+def dat_viec(than: dict = Body(), n: dict = Depends(ai), b: str = Depends(bo)):
+    return theo_lich.ra(b, theo_lich.dat(b, n["ma"], **_truong_viec(than)))
+
+
+@app.patch("/api/viec/{ma}")
+def sua_viec(ma: str, than: dict = Body(), n: dict = Depends(ai), b: str = Depends(bo)):
+    return theo_lich.ra(b, theo_lich.sua(b, n["ma"], ma, **_truong_viec(than, "bat", "tu_chay")))
+
+
+def _truong_viec(than: dict, *them: str) -> dict:
+    return {k: than.get(k) for k in ("ten", "loi_giao", "kieu", "lich", "gui_cho", "mau", *them)}
+
+
+@app.delete("/api/viec/{ma}")
+def xoa_viec(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    theo_lich.dat_xoa(b, n["ma"], ma, True)
+    return {}
+
+
+@app.post("/api/viec/{ma}/lay-lai")
+def lay_lai_viec(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    theo_lich.dat_xoa(b, n["ma"], ma, False)
+    return {}
+
+
+@app.post("/api/viec/{ma}/chay")
+async def chay_viec(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    await theo_lich.chay_ngay(b, n["ma"], ma)
+    return {}
+
+
+@app.get("/api/khoi-dong")
+def xem_khoi_dong(n: dict = Depends(chi_chu)):
+    return {"bat": khoi_dong.dang_bat()}
+
+
+@app.post("/api/khoi-dong")
+def dat_khoi_dong(bat: bool = can(), n: dict = Depends(chi_chu)):
+    khoi_dong.dat(bat)
+    return {"bat": khoi_dong.dang_bat()}
 
 
 # ---------- tệp ----------

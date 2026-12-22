@@ -3,7 +3,7 @@ import asyncio
 import json
 from datetime import date, timedelta
 
-from . import dong_co, hoc, kho, nhat_ky
+from . import dong_co, hoc, kho, nhat_ky, theo_lich
 from .loi import Loi
 
 LAN_DE_XUAT, SONG_SONG, SO_TUAN = 3, 3, 8
@@ -36,9 +36,10 @@ def may(vet: dict) -> str:
 # ---------- bị nhắc lại ----------
 def danh_dau_bi_sua(bo_nao: str, hoi_thoai: str, tin_nay: str) -> str | None:
     """Người dùng chê trong chat: câu trả lời ngay trước đó là câu phải sửa."""
-    t = kho.mot(bo_nao, """SELECT ma FROM tin WHERE hoi_thoai=? AND vai='zero' AND so<(SELECT so FROM tin WHERE ma=?) ORDER BY so DESC LIMIT 1""", hoi_thoai, tin_nay)
+    t = kho.mot(bo_nao, """SELECT ma, lan FROM tin WHERE hoi_thoai=? AND vai='zero' AND so<(SELECT so FROM tin WHERE ma=?) ORDER BY so DESC LIMIT 1""", hoi_thoai, tin_nay)
     if t:
         kho.sua(bo_nao, "tin", t["ma"], bi_sua=1)
+        theo_lich.ve_bam_tay(bo_nao, t["lan"])
     return t and t["ma"]
 
 

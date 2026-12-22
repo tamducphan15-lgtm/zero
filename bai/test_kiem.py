@@ -17,7 +17,7 @@ def soat(ca: tuple, goc: Path) -> set[str]:
     for t in them.get("tep", []):
         (goc / t).parent.mkdir(parents=True, exist_ok=True)
         (goc / t).write_text("x", "utf-8")
-    l = kiem.LuotXong(cau, tra, buoc, goc, them.get("nen", ""), them.get("truoc", []))
+    l = kiem.LuotXong(cau, tra, buoc, goc, them.get("nen", ""), them.get("truoc", []), them.get("theo_lich", False))
     return {d["loai"]: d["chi_tiet"] for d in kiem.soat(l)}
 
 

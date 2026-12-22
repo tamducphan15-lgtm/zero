@@ -52,6 +52,9 @@ def dia_chi(tmp_path_factory):
     moi.setenv("ZERO_CLAUDE", json.dumps([sys.executable, "-S", str(GIA)]))
     moi.setenv("GIA_SO", str(goc / "phien-gia"))
     moi.setattr("zero.nguoi.CHO_KHI_SAI", 0)
+    moi.setattr("zero.theo_lich.NHIP", 0.03)
+    (goc / "startup").mkdir()
+    moi.setenv("ZERO_KHOI_DONG", str(goc / "startup"))
     kho.dat_goc(goc)
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))

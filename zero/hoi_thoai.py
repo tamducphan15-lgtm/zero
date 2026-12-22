@@ -2,7 +2,7 @@
 import json
 import re
 
-from . import hoc, kho
+from . import hoc, kho, luot
 from .loi import Loi
 
 TEN_TRONG = "Hội thoại mới"
@@ -53,11 +53,13 @@ def _mot_tin(t: dict) -> dict:
     dang = t["trang_thai"] == "dang"
     return {"ma": t["ma"], "vai": t["vai"], "chu": "" if dang else t["chu"], "buoc": [] if dang else json.loads(t["cac_buoc"]),
             "trang_thai": t["trang_thai"], "loi": t["loi"], "ms": t["ms"], "luc": t["luc"], "tep": json.loads(t["tep"]), "tra_loi_cho": t["tra_loi_cho"],
-            "kiem": json.loads(t["kiem"]) if t["kiem"] and not dang else None}
+            "kiem": json.loads(t["kiem"]) if t["kiem"] and not dang else None,
+            "theo_lich": json.loads(t["vet"]) if t["lan"] and t["vai"] == "nguoi" else None}
 
 
 def the_ra(t: dict) -> dict:
-    return {**{k: t[k] for k in ("ma", "tin", "nhan", "cong_cu", "trang_thai", "buoc")}, "tham_so": json.loads(t["tham_so"])}
+    het = t["trang_thai"] == "cho_muon" and t["luc"] < luot.moc_the()
+    return {**{k: t[k] for k in ("ma", "tin", "nhan", "cong_cu", "trang_thai", "buoc", "luc")}, "tham_so": json.loads(t["tham_so"]), **({"trang_thai": "het_han"} if het else {})}
 
 
 def lay_tin(bo_nao: str, nguoi: str, ma: str) -> dict:
@@ -67,10 +69,11 @@ def lay_tin(bo_nao: str, nguoi: str, ma: str) -> dict:
     return t
 
 
-def them_tin(bo_nao: str, hoi_thoai: str, vai: str, chu: str = "", tep: list | None = None, tra_loi_cho: str | None = None) -> dict:
+def them_tin(bo_nao: str, hoi_thoai: str, vai: str, chu: str = "", tep: list | None = None, tra_loi_cho: str | None = None,
+             lan: str | None = None, vet: dict | None = None) -> dict:
     ma = kho.ma_moi()
     kho.them(bo_nao, "tin", ma=ma, hoi_thoai=hoi_thoai, vai=vai, chu=chu, tep=json.dumps(tep or [], ensure_ascii=False),
-             trang_thai="xong" if vai == "nguoi" else "dang", luc=kho.bay_gio(), tra_loi_cho=tra_loi_cho)
+             trang_thai="xong" if vai == "nguoi" else "dang", luc=kho.bay_gio(), tra_loi_cho=tra_loi_cho, lan=lan, vet=json.dumps(vet or {}))
     kho.sua(bo_nao, "hoi_thoai", hoi_thoai, luc=kho.bay_gio())
     return kho.mot(bo_nao, "SELECT * FROM tin WHERE ma=?", ma)
 

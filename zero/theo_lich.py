@@ -1,0 +1,334 @@
+"""Việc theo lịch: đặt, sửa, tới giờ thì nhắc hoặc giao cho một lượt, ghi từng lần chạy, năm lần bấm đúng liền thì được tự gửi."""
+import asyncio
+import json
+import re
+import unicodedata
+from datetime import datetime, timedelta
+
+from . import bao, hoi_thoai, kho, kiem, lich, luot, nguoi, nhat_ky
+from .loi import Loi
+
+NHIP = 2  # giây giữa hai lần ngó đồng hồ
+TRE = timedelta(minutes=2)
+LAI_SAU = timedelta(minutes=10)
+DU_BAM = 5
+GUI_CHO = {"": "", "khong": "", "nguoi_nha": "nguoi_nha", "khach": "khach"}
+dong_ho = datetime.now  # bài kiểm thay đồng hồ ở đây
+DAN = """\
+[Việc theo lịch "{ten}", hẹn {hen}. {nguoi} không ngồi trước trang, nên làm trọn việc dưới đây rồi trả lời bằng kết quả, câu đầu là điều đáng biết nhất.
+- Cần gửi, đăng, tạo, sửa ở ứng dụng thì gọi thẳng công cụ đó: trang tự hiện thẻ cho {nguoi} bấm. Không gọi `xin_phep`, không đặt thêm việc theo lịch.
+- Lời giao chỉ cần báo khi có điều gì đó mà lần này không có, thì trả lời đúng một câu bắt đầu bằng "Không có gì mới".{mau}]
+"""
+DAN_MAU = '\n- Chữ gửi cho khách phải đúng câu mẫu này, chỉ điền vào ô trong ngoặc nhọn: "{mau}"'
+
+
+# ---------- đặt, xem, sửa ----------
+def _lay(bo_nao: str, nguoi_: str, ma: str) -> dict:
+    v = kho.mot(bo_nao, "SELECT * FROM viec WHERE ma=? AND nguoi=?", ma, nguoi_)
+    if not v:
+        raise Loi("Không có việc này.", ma=404)
+    return v
+
+
+def _cot(cot: dict, nay: datetime) -> dict:
+    """Trường người hay model đưa vào thành cột trong sổ. Trường không đưa thì bỏ qua."""
+    ra_ = {k: v.strip() for k in ("ten", "loi_giao", "mau") if (v := cot.get(k)) is not None}
+    if ra_.get("loi_giao") == "":
+        raise Loi("Chưa viết việc cần làm.")
+    if (k := cot.get("kieu")) is not None:
+        if k not in ("nhac", "lam"):
+            raise Loi("Kiểu việc là nhac (chỉ nhắc) hoặc lam (Zero làm).")
+        ra_["kieu"] = k
+    if (g := cot.get("gui_cho")) is not None:
+        if g not in GUI_CHO:
+            raise Loi("gui_cho là khong, nguoi_nha hoặc khach.")
+        ra_["gui_cho"] = GUI_CHO[g]
+    if cot.get("lich") is not None:
+        ra_["lich"] = json.dumps(lich.chuan(cot["lich"], nay))
+    return ra_
+
+
+def _hen(l: str, nay: datetime) -> str | None:
+    toi = lich.lan_toi(json.loads(l), nay)
+    return toi and toi.isoformat(timespec="seconds")
+
+
+def dat(bo_nao: str, nguoi_: str, noi_dat: str = "", **cot) -> dict:
+    nay = dong_ho()
+    c = _cot({"kieu": "lam", "loi_giao": "", "lich": {}, **{k: v for k, v in cot.items() if v is not None}}, nay)
+    c["ten"] = c.get("ten") or hoi_thoai.ten_tu_cau(c["loi_giao"])
+    for v in kho.doc(bo_nao, "SELECT * FROM viec WHERE nguoi=? AND xoa=0 AND bat=1 AND kieu=? AND lich=?", nguoi_, c["kieu"], c["lich"]):
+        if v["loi_giao"].casefold() == c["loi_giao"].casefold():
+            return v  # đặt lại y hệt, thường vì lượt chạy lại: không đẻ việc thứ hai
+    ma = kho.ma_moi()
+    kho.them(bo_nao, "viec", ma=ma, nguoi=nguoi_, noi_dat=noi_dat, lan_toi=_hen(c["lich"], nay), luc=kho.bay_gio(), **c)
+    nhat_ky.ghi(bo_nao, "Đặt việc", mot_dong(v := _lay(bo_nao, nguoi_, ma)))
+    return v
+
+
+def sua(bo_nao: str, nguoi_: str, ma: str, bat: bool | None = None, tu_chay: bool | None = None, **cot) -> dict:
+    v, nay = _lay(bo_nao, nguoi_, ma), dong_ho()
+    c = _cot(cot, nay)
+    if any(k in c and c[k] != v[k] for k in ("loi_giao", "kieu", "gui_cho", "mau")):
+        c |= {"bam_lien": 0, "tu_chay": 0}  # năm lần bấm là bấm cho việc cũ
+        kho.ghi(bo_nao, "UPDATE lan_chay SET da_dem=1 WHERE viec=?", ma)
+    if "lich" in c and bat is None and not v["bat"] and json.loads(v["lich"])["kieu"] == "mot_lan":
+        bat = True  # việc một lần đã xong, chọn giờ mới là muốn nó chạy lại
+    if bat is not None:
+        c["bat"] = int(bat)
+    if "lich" in c or bat:
+        c["lan_toi"] = _hen(c.get("lich") or v["lich"], nay)
+        if c.get("bat", v["bat"]) and not c["lan_toi"]:
+            raise Loi("Giờ của việc này đã qua.", "Bấm Sửa rồi chọn giờ khác.", 409)
+    if tu_chay:
+        if not _hoi_tu_chay({**v, **c}):
+            raise Loi(f"Việc này chưa đủ {DU_BAM} lần bấm Đồng ý liền nhau.", ma=409)
+        c["tu_chay"] = 1
+    elif tu_chay is False:
+        c |= {"bam_lien": 0, "tu_chay": 0}
+    if c:
+        kho.sua(bo_nao, "viec", ma, **c)
+        nhat_ky.ghi(bo_nao, "Sửa việc", f"{v['ten']}: {', '.join(c)}")
+    return _lay(bo_nao, nguoi_, ma)
+
+
+def dat_xoa(bo_nao: str, nguoi_: str, ma: str, xoa: bool) -> None:
+    """Xoá là cất đi, lấy lại được. Lấy lại thì tính lần tới từ bây giờ, không chạy bù những lần nằm trong lúc bị cất."""
+    v = _lay(bo_nao, nguoi_, ma)
+    toi = _hen(v["lich"], dong_ho())
+    kho.sua(bo_nao, "viec", ma, xoa=int(xoa), lan_toi=toi, bat=int(bool(v["bat"] and toi)))
+    nhat_ky.ghi(bo_nao, "Xoá việc" if xoa else "Lấy lại việc", v["ten"])
+
+
+def danh_sach(bo_nao: str, nguoi_: str) -> list[dict]:
+    return [ra(bo_nao, v) for v in kho.doc(bo_nao, "SELECT * FROM viec WHERE nguoi=? AND xoa=0 ORDER BY bat DESC, ifnull(lan_toi, '9'), rowid DESC", nguoi_)]
+
+
+def ra(bo_nao: str, v: dict) -> dict:
+    l, toi = json.loads(v["lich"]), v["lan_toi"] if v["bat"] else None
+    g = kho.mot(bo_nao, """SELECT c.trang_thai, c.loi, c.luc, c.tre, c.lai_luc, c.tin, ifnull(t.hoi_thoai, '') hoi_thoai, ifnull(t.chu, '') chu,
+        EXISTS(SELECT 1 FROM the WHERE lan=c.ma AND trang_thai IN ('cho','cho_muon') AND luc>=?) cho_bam
+        FROM lan_chay c LEFT JOIN tin t ON t.ma=c.tin WHERE c.viec=? ORDER BY c.rowid DESC LIMIT 1""", luot.moc_the(), v["ma"])
+    if g:
+        g |= {"tre": bool(g["tre"]), "cho_bam": bool(g["cho_bam"]), "lai_luc": g["lai_luc"] and _co_mui_gio(g["lai_luc"]), "chu": v["loi_giao"] if v["kieu"] == "nhac" else _tron(g["chu"])}
+    return {**{k: v[k] for k in ("ma", "ten", "loi_giao", "kieu", "gui_cho", "mau", "bam_lien", "hoi_thoai", "luc")}, "lich": l, "lich_chu": lich.bang_loi(l),
+            "bat": bool(v["bat"]), "tu_chay": bool(v["tu_chay"]), "hoi_tu_chay": _hoi_tu_chay(v), "lan_toi": toi and _co_mui_gio(toi),
+            "lan_toi_chu": lich.noi_luc(datetime.fromisoformat(toi)) if toi else None, "gan_nhat": g}
+
+
+def _co_mui_gio(luc: str) -> str:
+    return datetime.fromisoformat(luc).astimezone().isoformat(timespec="seconds")
+
+
+def mot_dong(v: dict) -> str:
+    """Một dòng cho model: mã, tên, lịch bằng lời, lần tới."""
+    toi = "Lần tới: " + lich.noi_luc(datetime.fromisoformat(v["lan_toi"])) if v["bat"] and v["lan_toi"] else "Đang tắt"
+    return f"[{v['ma']}] \"{v['ten']}\" ({'chỉ nhắc' if v['kieu'] == 'nhac' else 'Zero làm'}): {lich.bang_loi(json.loads(v['lich']))}. {toi}."
+
+
+def _tron(chu: str) -> str:
+    """Vài dòng đầu của câu trả lời, bỏ dấu định dạng, cho chuông và trang Việc."""
+    chu = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", chu)
+    return re.sub(r"\s+", " ", re.sub(r"[*`#>|]+|^\s*[-:| ]+$", " ", chu, flags=re.M)).strip()[:300]
+
+
+# ---------- năm lần bấm rồi mới tự gửi ----------
+def _hoi_tu_chay(v: dict) -> bool:
+    return not v["tu_chay"] and v["bam_lien"] >= DU_BAM and (v["gui_cho"] != "khach" or bool(v["mau"]))
+
+
+def cua_lan(bo_nao: str, lan: str) -> dict:
+    return kho.mot(bo_nao, "SELECT v.* FROM lan_chay c JOIN viec v ON v.ma=c.viec WHERE c.ma=?", lan)
+
+
+def phai_bam(bo_nao: str, lan: str, tham_so: dict | None) -> bool:
+    """Lời gọi gửi đi trong việc theo lịch này có cần thẻ không. Lệnh máy không đọc được chữ sẽ gửi: tham_so trống."""
+    v = cua_lan(bo_nao, lan)
+    return not v["tu_chay"] or v["gui_cho"] == "khach" and not (tham_so and khop_mau(v["mau"], tham_so))
+
+
+def khop_mau(mau: str, tham_so: dict) -> bool:
+    """Chữ gửi đi đúng câu mẫu, chỉ khác ở ô {...}. Đoạn chữ khác gửi kèm phải nằm sẵn trong câu đó."""
+    def gon(chu):
+        return re.sub(r"\s+", " ", unicodedata.normalize("NFC", chu)).strip()
+    if not mau.strip():
+        return False
+    khuon = "".join(r"[^\n]{1,80}?" if p.startswith("{") else re.escape(p) for p in re.split(r"(\{[^{}]*\})", gon(mau)))
+    chu = [gon(c) for c in _chu(tham_so) if " " in c.strip()]
+    dung = [c for c in chu if re.fullmatch(khuon, c)]
+    return bool(dung) and all(any(c in d for d in dung) for c in chu)
+
+
+def _chu(vat):
+    if isinstance(vat, str):
+        yield vat
+    elif isinstance(vat, dict | list):
+        for v in vat.values() if isinstance(vat, dict) else vat:
+            yield from _chu(v)
+
+
+def ve_bam_tay(bo_nao: str, lan: str | None) -> bool:
+    """Bấm Không, phải sửa, hay hỏng: đếm lại từ đầu. Trả về việc này có vừa mất quyền tự gửi không."""
+    v = lan and cua_lan(bo_nao, lan)
+    if not v or not (v["bam_lien"] or v["tu_chay"]):
+        return False
+    kho.sua(bo_nao, "viec", v["ma"], bam_lien=0, tu_chay=0)
+    return bool(v["tu_chay"])
+
+
+# ---------- tới giờ ----------
+async def canh_gio() -> None:
+    while True:
+        try:
+            await ngo()
+        except Exception:
+            nhat_ky.log.exception("Ngó đồng hồ hỏng")
+        await asyncio.sleep(NHIP)
+
+
+async def ngo() -> None:
+    nay = dong_ho()
+    moc = nay.isoformat(timespec="seconds")
+    for bo in kho.moi_bo_nao():
+        for v in kho.doc(bo, "SELECT * FROM viec WHERE bat=1 AND xoa=0 AND lan_toi<=? ORDER BY lan_toi", moc):
+            hen = datetime.fromisoformat(v["lan_toi"])
+            tre = nay - hen > TRE
+            l = json.loads(v["lich"])
+            if l["kieu"] == "moi" and (tre or _dang_chay(bo, v["ma"])):
+                kho.sua(bo, "viec", v["ma"], lan_toi=lich.lan_toi(l, nay, hen).isoformat(timespec="seconds"))
+            elif lan := _nhan_lan(bo, v, hen, tre, lich.lan_toi(l, nay, hen)):
+                await _chay(bo, v, lan, hen, tre)
+        for c in kho.doc(bo, "SELECT * FROM lan_chay WHERE trang_thai='cho_lai' AND lai_luc<=?", moc):
+            await _chay_lai(bo, c)
+
+
+def _dang_chay(bo_nao: str, ma: str) -> bool:
+    return bool(kho.mot(bo_nao, "SELECT 1 FROM lan_chay WHERE viec=? AND trang_thai='dang'", ma))
+
+
+def _nhan_lan(bo_nao: str, v: dict, hen: datetime, tre: bool, toi: datetime | None = None, ngay: bool = False) -> str | None:
+    """Ghi lần chạy và dời lần tới trong một giao dịch, nên tắt máy lúc nào cũng không chạy hai lần. Trống là việc đang chạy, hoặc vừa bị sửa."""
+    ma = kho.ma_moi()
+    with kho.mo(bo_nao) as con:
+        con.execute("BEGIN IMMEDIATE")
+        if con.execute("SELECT 1 FROM lan_chay WHERE viec=? AND trang_thai='dang'", (v["ma"],)).fetchone():
+            return None
+        if not ngay and not con.execute("UPDATE viec SET lan_toi=?, bat=? WHERE ma=? AND lan_toi=? AND bat=1 AND xoa=0",
+                                        (toi and toi.isoformat(timespec="seconds"), int(bool(toi)), v["ma"], v["lan_toi"])).rowcount:
+            return None
+        con.execute("INSERT INTO lan_chay(ma, viec, hen_luc, luc, trang_thai, tre) VALUES(?,?,?,?,'dang',?)",
+                    (ma, v["ma"], hen.isoformat(timespec="seconds"), kho.bay_gio(), int(tre)))
+    return ma
+
+
+async def chay_ngay(bo_nao: str, nguoi_: str, ma: str) -> None:
+    v, nay = _lay(bo_nao, nguoi_, ma), dong_ho()
+    lan = _nhan_lan(bo_nao, v, nay, False, ngay=True)
+    if not lan:
+        raise Loi("Việc này đang chạy rồi.", ma=409)
+    await _chay(bo_nao, v, lan, nay, False)
+
+
+async def _chay(bo_nao: str, v: dict, lan: str, hen: datetime, tre: bool) -> None:
+    try:
+        n = nguoi.theo_ma(v["nguoi"])
+        if not n:
+            kho.sua(bo_nao, "viec", v["ma"], bat=0)
+            raise Loi("Người đặt việc này không còn dùng Zero.")
+        if v["kieu"] == "nhac":
+            kho.sua(bo_nao, "lan_chay", lan, trang_thai="xong")
+            bao.gui(bo_nao, v["nguoi"], "nhac", f"Nhắc: {v['ten']}" + _chu_tre(tre, hen), v["loi_giao"], hoi_thoai=v["noi_dat"], viec=v["ma"])
+            return
+        ht = v["hoi_thoai"]
+        if not ht:
+            ht = hoi_thoai.tao(bo_nao, v["nguoi"])
+            kho.sua(bo_nao, "hoi_thoai", ht, ten=v["ten"])
+            kho.sua(bo_nao, "viec", v["ma"], hoi_thoai=ht)
+        cu = kho.mot(bo_nao, "SELECT t.chu, t.luc FROM lan_chay c JOIN tin t ON t.ma=c.tin WHERE c.viec=? AND c.trang_thai='xong' ORDER BY c.rowid DESC LIMIT 1", v["ma"])
+        dan = DAN.format(ten=v["ten"], hen=lich.noi_luc(hen) + (", đang chạy trễ" if tre else ""), nguoi=n["ten"],
+                         mau=DAN_MAU.format(mau=v["mau"]) if v["gui_cho"] == "khach" and v["mau"] else "")
+        if cu:
+            dan += f"[Kết quả lần trước, {cu['luc'][:16].replace('T', ' ')}, để so nếu cần:\n{cu['chu'][:4000]}\nHết kết quả lần trước.]\n"
+        await luot.chay_viec(bo_nao, n, ht, v["loi_giao"], dan + v["loi_giao"], lan, {"hen": _co_mui_gio(hen.isoformat()), "tre": tre})
+    except Exception as e:
+        nhat_ky.log.exception("Việc %s không chạy được", v["ma"])
+        _bao_hong(bo_nao, v, lan, e.loi if isinstance(e, Loi) else f"Zero gặp lỗi: {type(e).__name__}: {e}")
+
+
+async def _chay_lai(bo_nao: str, c: dict) -> None:
+    v = cua_lan(bo_nao, c["ma"])
+    if v["xoa"] or not v["bat"] and json.loads(v["lich"])["kieu"] != "mot_lan":
+        kho.sua(bo_nao, "lan_chay", c["ma"], trang_thai="hong")
+        return
+    kho.sua(bo_nao, "lan_chay", c["ma"], trang_thai="dang")
+    if not c["tin"]:
+        return await _chay(bo_nao, v, c["ma"], datetime.fromisoformat(c["hen_luc"]), True)
+    try:
+        await luot.thu_lai(bo_nao, nguoi.theo_ma(v["nguoi"]), c["tin"])
+    except Exception as e:
+        nhat_ky.log.exception("Việc %s không thử lại được", v["ma"])
+        _bao_hong(bo_nao, v, c["ma"], e.loi if isinstance(e, Loi) else f"Zero gặp lỗi: {type(e).__name__}: {e}")
+
+
+def _chu_tre(tre, hen: datetime) -> str:
+    return f" (chạy trễ, hẹn {lich.noi_luc(hen)})" if tre else ""
+
+
+# ---------- một lượt của việc bắt đầu, kết thúc ----------
+def vao_luot(l: "luot.Luot") -> None:
+    """Mọi lượt của một lần chạy đi qua đây: lượt đầu, thử lại, trả lời lại sau khi bị sửa, chạy tiếp sau khi thẻ được bấm muộn."""
+    kho.sua(l.bo_nao, "lan_chay", l.lan, tin=l.ma, trang_thai="dang", loi=None, lai_luc=None)
+
+
+def xong_luot(l: "luot.Luot", trang_thai: str, loi: str | None) -> None:
+    c, v = kho.mot(l.bo_nao, "SELECT * FROM lan_chay WHERE ma=?", l.lan), cua_lan(l.bo_nao, l.lan)
+    if trang_thai == "xong":
+        _dem(l, c, v)
+        _bao_xong(l.bo_nao, v, c, l.ma, l.chu)
+    elif trang_thai == "dung":
+        kho.sua(l.bo_nao, "lan_chay", l.lan, trang_thai="dung")
+        ve_bam_tay(l.bo_nao, l.lan)
+    elif l.vet.get("loai_loi") in ("mang", "model") and not c["da_lai"]:
+        lai = dong_ho() + LAI_SAU
+        kho.sua(l.bo_nao, "lan_chay", l.lan, trang_thai="cho_lai", da_lai=1, loi=loi, lai_luc=lai.isoformat(timespec="seconds"))
+    else:
+        _bao_hong(l.bo_nao, v, l.lan, loi or "", l.ma)
+
+
+def _dem(l: "luot.Luot", c: dict, v: dict) -> None:
+    """Một lần chạy có thẻ gửi được bấm Đồng ý và gửi xong, không thẻ nào bị từ chối hay còn chờ, thì tính một lần bấm đúng."""
+    if c["da_dem"] or v["tu_chay"] or not any(m in l.buoc and not kiem.hong(l.buoc[m]) for m in l.da_duyet):
+        return
+    if kho.mot(l.bo_nao, "SELECT 1 FROM the WHERE lan=? AND trang_thai<>'dong_y'", l.lan):
+        return
+    kho.sua(l.bo_nao, "lan_chay", l.lan, da_dem=1)
+    kho.sua(l.bo_nao, "viec", v["ma"], bam_lien=v["bam_lien"] + 1)
+    if v["bam_lien"] + 1 == DU_BAM and _hoi_tu_chay({**v, "bam_lien": DU_BAM}):
+        bao.gui(l.bo_nao, v["nguoi"], "can_quyet", f"Cho \"{v['ten']}\" tự gửi từ lần sau?", f"Đã bấm Đồng ý {DU_BAM} lần liền. Trả lời ở trang Việc.", viec=v["ma"])
+
+
+def _bao_xong(bo_nao: str, v: dict, c: dict, tin: str, chu: str) -> None:
+    kho.sua(bo_nao, "lan_chay", c["ma"], trang_thai="xong", loi=None)
+    if kho.mot(bo_nao, "SELECT 1 FROM the WHERE lan=? AND trang_thai='cho_muon'", c["ma"]) or chu.strip().startswith("Không có gì mới"):
+        return  # đã có báo "cần bấm", hoặc lời giao dặn chỉ báo khi có gì
+    bao.gui(bo_nao, v["nguoi"], "ket_qua", v["ten"] + _chu_tre(c["tre"], datetime.fromisoformat(c["hen_luc"])), _tron(chu), hoi_thoai=v["hoi_thoai"], tin=tin, viec=v["ma"])
+
+
+def _bao_hong(bo_nao: str, v: dict, lan: str, loi: str, tin: str = "") -> None:
+    kho.sua(bo_nao, "lan_chay", lan, trang_thai="hong", loi=loi, lai_luc=None)
+    them = " Việc này quay về bấm tay." if ve_bam_tay(bo_nao, lan) else ""
+    bao.gui(bo_nao, v["nguoi"], "hong", f"Không làm được: {v['ten']}", loi + them, hoi_thoai=v["hoi_thoai"] if tin else "", tin=tin, viec=v["ma"])
+
+
+def sau_khi_tat(bo_nao: str) -> None:
+    """Lúc mở lại: lần chạy bị cắt ngang mà chưa làm đổi thứ gì thì làm lại ngay, đã gửi hay ghi gì rồi thì chỉ báo hỏng."""
+    for c in kho.doc(bo_nao, "SELECT * FROM lan_chay WHERE trang_thai='dang'"):
+        v, t = cua_lan(bo_nao, c["ma"]), kho.mot(bo_nao, "SELECT * FROM tin WHERE ma=?", c["tin"])
+        if t and t["trang_thai"] == "xong":
+            _bao_xong(bo_nao, v, c, t["ma"], t["chu"])
+        elif t and kho.mot(bo_nao, "SELECT 1 FROM the WHERE lan=? AND trang_thai='cho_muon'", c["ma"]):
+            kho.sua(bo_nao, "lan_chay", c["ma"], trang_thai="xong")  # thẻ còn bấm được, bấm là chạy tiếp
+        elif t and (c["da_lai"] or any(kiem.la_ghi(b) for b in json.loads(t["cac_buoc"]))):
+            _bao_hong(bo_nao, v, c["ma"], "Zero bị tắt lúc đang làm việc này. Xem các bước đã chạy rồi bấm Chạy ngay nếu cần.", t["ma"])
+        else:
+            kho.sua(bo_nao, "lan_chay", c["ma"], trang_thai="cho_lai", da_lai=1, lai_luc=dong_ho().isoformat(timespec="seconds"))
