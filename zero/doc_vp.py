@@ -135,7 +135,7 @@ def so_luoc(t: Tep) -> list[str]:
         o = t.so.o[ws.title]
         them = [f"{t.so.cuoi[ws.title]} dòng, {max((c for _, c in o), default=0)} cột" if o else "trống"]
         if ws.sheet_state != "visible":
-            them.append("ĐANG ẨN")
+            them.append("ĐANG ẨN, muốn xem thì đọc riêng trang này")
         if n := sum(isinstance(v, str) and v.startswith("=") for v in o.values()):
             them.append(f"{n} công thức")
         if ws.merged_cells.ranges:

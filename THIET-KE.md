@@ -227,14 +227,17 @@ Làm xong 22/12/2026. Mã ở `telegram.py` (gọi API, nối, gắn, hàng đ�
 - Đường web: GET, POST, DELETE `/api/telegram`; POST `/api/telegram/thu` (nối lại), `/api/telegram/ma`; DELETE `/api/telegram/nguoi/{ma}`. GET `/api/bao` thêm `dau_ds`, đổi là danh sách cuộc có gì mới.
 
 ### 3C. Việc lặp thành cách làm sẵn, việc dài làm theo mục
-**Tệp văn phòng cho mọi người.** Người không phải Chủ không có lệnh máy (câu 291) nên trước đây không mở được Excel, Word. Zero có hai công cụ riêng, chỉ chạm tệp trong
-thư mục làm việc: `doc_tep` (xlsx, csv, docx, pptx ra chữ, kèm tên trang tính, số dòng, công thức; dài thì đọc từng phần) và `ghi_bang` (tạo hoặc sửa xlsx: ô, dòng, công thức,
-định dạng cơ bản), `ghi_van_ban` (docx từ markdown). Chủ cũng dùng được, đỡ phải viết kịch bản.
+**Tệp văn phòng cho mọi người.** Người không phải Chủ không có lệnh máy nên có ba công cụ riêng, chỉ chạm tệp trong thư mục làm việc: `doc_tep` (xlsx, csv, docx, pptx ra chữ,
+kèm tên trang tính, số dòng, công thức; dài thì đọc từng phần), `ghi_bang` (tạo hoặc sửa xlsx: ô, dòng, công thức, định dạng cơ bản), `ghi_van_ban` (docx từ markdown).
+Sửa xlsx là vá đúng ô trong XML nên phần khác giữ nguyên. Tệp chưa lưu sẵn kết quả công thức thì Zero tự tính (`cong_thuc.py`), hàm lạ thì nói là chưa tính được.
+Chưa làm: xoá hay chèn dòng giữa bảng, thay chữ trong docx có sẵn.
 
-**Cách làm sẵn.** Bảng `cach_lam`: ten, khi_nao, cac_buoc, tep (kịch bản kèm, trong `tep/cach-lam/`), trang_thai (`nhap`|`dung`|`bo`), so_lan. Nói "lưu cách làm này" thì lưu
-và dùng ngay. Zero thấy cùng một loại việc có dùng công cụ làm tới lần thứ ba thì soạn nháp từ các bước đã chạy thật và hỏi có lưu không. Lời dẫn chỉ có tên và khi nào dùng;
-nội dung lấy bằng `mo_cach_lam`. Dùng cách làm mà người phải sửa thì ghi vào chính cách làm đó. Xem, sửa, tắt ở trang Bài học.
+**Cách làm sẵn.** Bảng `cach_lam`: ten, khi_nao, cac_buoc, trang_thai (`nhap` đang hỏi, `dung`, `tat`, `khong` là đừng hỏi nữa), so_lan. Không kèm kịch bản: các bước gọi công cụ có sẵn.
+Nói "lưu cách làm này" thì lưu và dùng ngay. Sau mỗi câu trả lời có dùng công cụ, ở nền: so chữ và công cụ với việc cũ 120 ngày; đủ ba việc giống mới nhờ model xét có cùng loại không và
+soạn nháp từ các bước đã chạy thật, rồi hỏi một lần dưới câu trả lời, trên Telegram nếu việc tới từ đó. Lời dẫn chỉ có tên và khi nào dùng; nội dung lấy bằng `mo_cach_lam`, luôn kèm
+câu nhắc: đây là ghi chép, gửi, tiền, xoá vẫn theo luật chung. Dùng cách làm mà người phải sửa thì lời sửa vào chính cách làm đó, không thành bài học. Xem, sửa, tắt, xoá ở trang Bài học.
 
-**Việc dài.** Bảng `viec_dai`, `muc`. Việc nhiều mục giống nhau (từ khoảng tám mục) thì Zero gọi `chia_muc`, ghi từng mục xong bằng `xong_muc` kèm kết quả. Lượt hết mà còn mục
-thì Zero tự mở lượt sau với phiên mới, mang theo việc, các mục còn lại và quy ước đã rút ra. Mục hỏng hai lần thì bỏ qua và nêu tên lúc báo. Zero tắt rồi mở thì làm tiếp từ mục dở.
-Trang hiện tiến độ và nút Dừng. Mục nào đánh dấu xong mà không có bước làm chứng thì không tính là xong.
+**Việc dài.** Bảng `viec_dai`, `muc`. Việc nhiều mục phải mở riêng từng mục (khoảng tám trở lên) thì Zero gọi `chia_muc`, ghi từng mục bằng `xong_muc` kèm kết quả. Cả việc là một câu trả lời,
+bên trong nối nhiều phiên Claude mới, mỗi phiên tám mục, mang theo lời giao, quy ước đã chốt và các mục của phiên đó. Không có bước làm chứng thì mục không tính là xong. Mục hỏng hai lần thì
+bỏ qua và nêu tên lúc báo. Hai phiên liền không thêm mục nào thì dừng và báo. Hết hạn mức hay mất mạng thì chờ 1, 5, 15 phút rồi thử lại, tối đa một ngày. Tắt rồi mở thì làm tiếp từ mục dở.
+Dừng thì giữ phần đã xong; "làm tiếp" hay nút Làm tiếp mở tiếp trong câu trả lời mới. Trang và Telegram hiện một thanh tiến độ.
