@@ -9,6 +9,8 @@ import sys
 import time
 from pathlib import Path
 
+import _socket
+
 sys.stdout.reconfigure(encoding="utf-8", newline="\n")
 co = sys.argv[1:]
 if co[:2] == ["auth", "status"]:
@@ -62,15 +64,21 @@ def xong(chu="", **loi):
 
 
 def goi_zero(ten, tham_so):
-    import urllib.request  # nạp chậm, chỉ nạp khi cần
-
-    than = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": ten, "arguments": tham_so}}
-    yc = urllib.request.Request(may["zero"]["url"], json.dumps(than).encode(), {
-        "Content-Type": "application/json", "Accept": "application/json, text/event-stream"})
-    for dong in urllib.request.urlopen(yc, timeout=60).read().decode().splitlines():
+    """Gọi công cụ của Zero bằng ổ cắm trần: nạp urllib mất lâu hơn cả một lượt."""
+    may_, _, duong = may["zero"]["url"].removeprefix("http://").partition("/")
+    than = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": ten, "arguments": tham_so}}).encode()
+    o = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)
+    o.connect((may_.split(":")[0], int(may_.split(":")[1])))
+    o.sendall(f"POST /{duong} HTTP/1.0\r\nHost: {may_}\r\nContent-Type: application/json\r\nAccept: application/json, text/event-stream\r\n"
+              f"Content-Length: {len(than)}\r\n\r\n".encode() + than)
+    tra = b""
+    while khuc := o.recv(65536):
+        tra += khuc
+    for dong in tra.decode().splitlines():
         if dong.startswith("data: {"):
             kq = json.loads(dong[6:])["result"]
             return kq["content"][0]["text"], kq.get("isError", False)
+    sys.exit("Zero không trả lời công cụ: " + tra.decode()[:500])
 
 
 may = json.loads(Path(lay("--mcp-config")).read_text("utf-8"))["mcpServers"]

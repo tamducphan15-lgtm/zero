@@ -2,6 +2,7 @@
 import json
 import os
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -15,6 +16,25 @@ from zero import kho, luot
 
 GIA = Path(__file__).with_name("claude_gia.py")
 os.environ["ZERO_TELEGRAM"] = "http://127.0.0.1:9"  # không có gì ở đó: bài nào cần Telegram thì dùng fixture `tg`, không bài nào tới được Telegram thật
+
+SONG_SONG = 4
+
+
+def pytest_cmdline_main(config):
+    """Chạy cả bộ thì chia tệp cho bốn tiến trình, mỗi tiến trình một Zero và một thư mục dữ liệu riêng. Chạy một tệp hay chọn bài bằng cờ thì để nguyên."""
+    if [Path(a).resolve() for a in config.args] != [GIA.parent] or config.option.keyword or config.option.collectonly or "ZERO_BAI_CON" in os.environ:
+        return None
+    phan: list[list[Path]] = [[] for _ in range(SONG_SONG)]
+    for tep in sorted(GIA.parent.glob("test_*.py"), key=lambda t: -t.stat().st_size):
+        min(phan, key=lambda p: sum(t.stat().st_size for t in p)).append(tep)
+    chay = [subprocess.Popen([sys.executable, "-m", "pytest", "-q", "--color=no", *map(str, p)], cwd=GIA.parent.parent, env={**os.environ, "ZERO_BAI_CON": "1", "PYTHONIOENCODING": "utf-8"},
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace") for p in phan]
+    hong = 0
+    for c in chay:
+        ra = c.communicate()[0]
+        hong |= c.returncode != 0
+        sys.stdout.buffer.write((ra if c.returncode else ra.strip().splitlines()[-1] + "\n").encode("utf-8"))
+    return int(hong)
 
 
 class Khach:
@@ -51,7 +71,7 @@ def dia_chi(tmp_path_factory):
     goc = tmp_path_factory.mktemp("goc")
     moi = pytest.MonkeyPatch()
     (goc / "phien-gia").mkdir()
-    moi.setenv("ZERO_CLAUDE", json.dumps([sys.executable, "-S", str(GIA)]))
+    moi.setenv("ZERO_CLAUDE", json.dumps([sys._base_executable, "-S", str(GIA)]))
     moi.setenv("GIA_SO", str(goc / "phien-gia"))
     moi.setattr("zero.nguoi.CHO_KHI_SAI", 0)
     moi.setattr("zero.theo_lich.NHIP", 0.03)
