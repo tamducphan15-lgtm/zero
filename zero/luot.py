@@ -351,7 +351,10 @@ async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | 
 
 def _bao_can_bam(bo_nao: str, nguoi: str, the: dict) -> None:
     v = the["lan"] and theo_lich.cua_lan(bo_nao, the["lan"])
-    bao.gui(bo_nao, nguoi, "can_quyet", f"Cần bấm: {v['ten']}" if v else "Zero đang chờ bấm Đồng ý", the["nhan"], hoi_thoai=the["hoi_thoai"], tin=the["tin"],
+    ts = the["tham_so"] if isinstance(the["tham_so"], dict) else json.loads(the["tham_so"])
+    # Chữ dài nhất là chữ sẽ gửi: để lên đầu cho người quyết được mà chưa cần mở. Lệnh máy thì nhãn đã nói thay.
+    chu = "" if the["cong_cu"] == "Bash" else max((c for c in ts.values() if isinstance(c, str)), key=len, default="")
+    bao.gui(bo_nao, nguoi, "can_quyet", f"Cần bấm: {v['ten']}" if v else "Zero đang chờ bấm Đồng ý", f"{chu[:300]} · {the['nhan']}" if chu else the["nhan"], hoi_thoai=the["hoi_thoai"], tin=the["tin"],
             viec=v["ma"] if v else "", the=the["ma"])
 
 

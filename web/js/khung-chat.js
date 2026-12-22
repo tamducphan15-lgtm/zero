@@ -47,7 +47,7 @@ export function taoKhungChat(ds, diToi) {
       const luc = ma;
       let r;
       tuMinh = true;
-      try { r = await goi("POST", "/the/" + t.ma, { dong_y }); } catch (e) { if (e.ma === 409 && ma === luc) mo(luc, { giu: true }); throw e; }
+      try { r = await goi("POST", "/the/" + t.ma, { dong_y }); } catch (e) { if (e.ma === 409 && ma === luc) { bam = true; mo(luc, { giu: true }); } throw e; }
       return r.tin_zero && ma === luc ? () => { bam = true; theoDoi(themZero(r.tin_zero, [])); } : null;
     },
     async thuLai(tin) {

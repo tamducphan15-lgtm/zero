@@ -102,7 +102,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 .bao > svg { flex: none; margin-top: 3px; color: var(--danger-ink); }
 .bao-than { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); min-width: 0; }
 .khay-bao { position: fixed; z-index: 80; left: 50%; top: calc(var(--topbar-h) + 10px); transform: translateX(-50%); display: flex; flex-direction: column; gap: var(--space-8); width: max-content; max-width: min(520px, calc(100vw - 24px)); }
-.bao-noi { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-6) var(--space-6) var(--space-6) var(--space-14); background: var(--panel-solid); border: 1px solid var(--border); border-radius: var(--radius-12); box-shadow: var(--shadow-3); font-size: var(--fs-15); animation: hien 0.2s ease; }
+.bao-noi { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-6) var(--space-6) var(--space-6) var(--space-14); background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-12); box-shadow: var(--shadow-3); font-size: var(--fs-15); animation: hien 0.2s ease; }
 .bao-noi.loi { border-color: var(--danger-line); }
 .bao-noi > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .bao-noi .nut-chu { color: var(--accent-ink); font-size: var(--fs-15); }

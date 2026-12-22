@@ -108,11 +108,11 @@ export function bieuMau(than, nhanNut, gui, phu) {
 const khay = h("div", { class: "khay-bao", role: "status", "aria-live": "polite" });
 document.body.append(khay);
 
-// nutThem: [chữ, việc], cho thông báo có chỗ để mở
+// nutThem: [chữ, việc], cho thông báo có chỗ để mở. Trang đang ẩn thì chờ người quay lại mới đếm giờ tắt. Trả về hàm đóng.
 export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac], loi, lau = hoanTac ? 9000 : 4500 } = {}) {
   let hen;
   const bo = () => { clearTimeout(hen); o.remove(); };
-  const dem = () => { clearTimeout(hen); hen = setTimeout(bo, lau); };
+  const dem = () => { clearTimeout(hen); if (document.hidden) document.addEventListener("visibilitychange", dem, { once: true }); else hen = setTimeout(bo, lau); };
   const o = h("div", { class: "bao-noi" + (loi ? " loi" : ""), onmouseenter: () => clearTimeout(hen), onmouseleave: dem, onfocusin: () => clearTimeout(hen), onfocusout: dem },
     h("span", {}, chu),
     nutThem && h("button", { type: "button", class: "nut-chu", onclick: async () => { bo(); try { await nutThem[1](); } catch (e) { baoLoi(e); } } }, nutThem[0]),
@@ -120,6 +120,7 @@ export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac]
   khay.append(o);
   while (khay.children.length > 3) khay.firstChild.remove();
   dem();
+  return bo;
 }
 export const baoLoi = (e) => bao([e.loi || String(e), e.cach_sua].filter(Boolean).join(" "), { loi: true, lau: 9000 });
 

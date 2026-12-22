@@ -168,7 +168,7 @@ chạy trước, và số câu phải sửa trên 100 câu theo tuần, tính th
 ## Đợt 3: việc theo lịch, Telegram, việc lặp thành cách làm sẵn, việc dài (câu 313)
 Ba phần, làm lần lượt vì cùng sửa `luot.py`. Phần nào xong thì dùng được ngay phần đó.
 
-### 3A. Chuông, thẻ bấm muộn, việc theo lịch
+### 3A. Chuông, thẻ bấm muộn, việc theo lịch (đã làm 22/12/2026)
 **Chuông.** Bảng `bao`: nguoi, tieu_de, chu, hoi_thoai, tin, loai (`ket_qua`|`nhac`|`can_quyet`|`hong`), da_doc, luc. Biểu tượng chuông trên đầu trang có số
 chưa đọc, bấm một dòng thì mở đúng câu đó. Hàm `bao.gui(...)` là cửa duy nhất; phần 3B cắm Telegram vào đó. Telegram chỉ nhận `nhac`, `can_quyet`, `hong` (câu 24, 67).
 
@@ -192,6 +192,19 @@ chưa đọc, bấm một dòng thì mở đúng câu đó. Hàm `bao.gui(...)` 
 
 Đường web thêm: GET `/api/bao`; POST `/api/bao/doc` `{ma?}`; GET, POST `/api/viec`; PATCH, DELETE `/api/viec/{ma}`; POST `/api/viec/{ma}/chay`, `/lay-lai`; GET, POST
 `/api/khoi-dong` `{bat}`. `The.trang_thai` thêm `cho_muon`.
+
+**Lúc làm chốt thêm.**
+- Code: `lich.py` (tính giờ, thuần), `theo_lich.py` (đặt, canh giờ, năm lần bấm), `bao.py` (chuông), `khoi_dong.py` (lối tắt trong thư mục Startup, cửa sổ thu nhỏ).
+  Canh giờ ngó đồng hồ 2 giây một lần. Nhận một lần chạy là một giao dịch: ghi `lan_chay` và dời `lan_toi` cùng lúc, nên tắt máy lúc nào cũng không chạy hai lần.
+- Thẻ giữ nguyên tham số đã duyệt (mã hoá, cột `du`) và cờ `da_chay`. Lượt nối tiếp gọi đúng công cụ đó thì code thay tham số bằng bản đã duyệt, dùng được một lần. Lượt
+  nối tiếp hỏng trước khi kịp dùng thì Thử lại chạy tiếp, không phải bấm Đồng ý nữa. POST `/api/the/{ma}` trả `tin_zero` khi bấm muộn, bấm lần hai nhận 409.
+- 3B cắm vào: `bao.gui` trả đúng dòng chuông vừa ghi (có `the` khi cần bấm), `await luot.bam(bo_nao, nguoi, ma_the, dong_y)` nhận bấm từ bất cứ đâu.
+- Thẻ của việc theo lịch lên chuông ngay, không đợi hết mười phút. Thẻ trong chat thì lên chuông khi quá mười phút.
+- Kết quả mở đầu bằng "Không có gì mới" thì không lên chuông, để việc theo dõi không làm ồn.
+- Zero tắt giữa lúc việc đang chạy: chưa làm đổi thứ gì thì mở lại là làm lại một lần, đã gửi hay ghi rồi thì chỉ báo `hong`.
+- Đổi lời giao, người nhận hay câu mẫu thì đếm lại năm lần bấm; đổi giờ thì không.
+- GET `/api/bao?hoi_thoai=` trả `chua_doc`, `ds`, `dau`. `dau` đổi là hội thoại đang mở có tin hay thẻ mới, trang đọc lại.
+- Biến môi trường cho bài kiểm: `ZERO_DOI_BAM` (giây đợi bấm), `ZERO_KHOI_DONG` (thư mục đặt lối tắt).
 
 ### 3B. Telegram
 Mỗi bộ não một bot riêng (câu 25). Người dùng tạo bot ở BotFather, dán token vào trang Ứng dụng; Zero gọi thử, nói tên bot. Token mã hoá như ứng dụng khác. Bot đang được

@@ -4,12 +4,12 @@ import { goi, lay } from "./goi.js";
 
 const HINH = { ket_qua: "xong", nhac: "chuong", can_quyet: "hoi", hong: "canh_bao" };
 const RA_SAO = { ket_qua: "Xong", nhac: "Lời nhắc", can_quyet: "Cần bấm", hong: "Hỏng" };
-const GIU_LAU = 36e5; // lời nhắc và việc cần bấm nằm lại tới khi người đóng
 const diaChi = (b) => (b.hoi_thoai ? `#/tro-chuyen/${b.hoi_thoai}${b.tin ? "/" + b.tin : ""}` : `#/viec/${b.viec}`);
 
 // chat: khung trò chuyện, để cuộc đang mở tự có tin mới; tinHieu: tắt khi dựng lại khung
 export function taoChuong(chat, dangOChat, tinHieu) {
   let ds = [], daThay = null, hen, lanHoi = 0;
+  const noi = new Map(); // thông báo nổi đang hiện, theo mã
   const so = h("span", { class: "chuong-so", hidden: true, "aria-hidden": "true" });
   const nutChuong = nutHinh("chuong", "Thông báo", () => mo(bang.hidden), { class: "nut-chuong", "aria-expanded": "false", "aria-controls": "bang-chuong" });
   nutChuong.append(so);
@@ -20,7 +20,7 @@ export function taoChuong(chat, dangOChat, tinHieu) {
   function mo(co) {
     bang.hidden = !co;
     nutChuong.setAttribute("aria-expanded", String(co));
-    if (co) { ve(); (khung.querySelector("a") || nutChuong).focus({ preventScroll: true }); }
+    if (co) { noi.forEach((dong) => dong()); noi.clear(); ve(); (khung.querySelector("a") || nutChuong).focus({ preventScroll: true }); }
   }
   async function doc(ma) {
     try { await goi("POST", "/bao/doc", { ma }); } catch (e) { return baoLoi(e); }
@@ -55,11 +55,13 @@ export function taoChuong(chat, dangOChat, tinHieu) {
     nutChuong.setAttribute("aria-label", nhanNut); nutChuong.title = nhanNut;
     datTieuDe({ so: r.chua_doc });
     if (doi && !bang.hidden) { const o = [...khung.querySelectorAll("a")].indexOf(document.activeElement); ve(); if (o >= 0) khung.querySelectorAll("a")[o]?.focus(); }
+    for (const b of ds) if (b.da_doc && noi.has(b.ma)) { noi.get(b.ma)(); noi.delete(b.ma); }
+    if (!bang.hidden) return;
     for (const b of moi.reverse()) {
       // Kết quả vừa hiện ngay trong cuộc đang mở thì coi như đã đọc
       if (!document.hidden && dangOChat() && chat.ma === b.hoi_thoai && ["ket_qua", "hong"].includes(b.loai)) doc(b.ma);
-      else bao([h("strong", {}, b.tieu_de), b.chu && h("span", { class: "chuong-chu" }, b.chu)],
-        { lau: ["nhac", "can_quyet"].includes(b.loai) ? GIU_LAU : 9000, nutThem: ["Xem", () => { location.hash = diaChi(b); daXem(b); }] });
+      else noi.set(b.ma, bao([h("strong", {}, b.tieu_de), b.chu && h("span", { class: "chuong-chu" }, b.chu)],
+        { lau: ["nhac", "can_quyet"].includes(b.loai) ? 30000 : 9000, nutThem: ["Xem", () => { location.hash = diaChi(b); daXem(b); }] }));
     }
   }
 

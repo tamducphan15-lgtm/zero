@@ -118,6 +118,7 @@ TOT = [
     ("đặt nhắc thật", "Nhắc tôi 3 giờ uống thuốc", [DAT], "Đã đặt nhắc uống thuốc. Em sẽ nhắc anh lúc 15:00 thứ Tư, 23/12."),
     ("đặt việc lặp thật", "7 giờ sáng mỗi ngày báo doanh thu hôm qua", [DAT], "Đã đặt lịch: 07:00 mỗi ngày. Tôi sẽ báo bạn doanh thu hôm qua, lần đầu vào thứ Tư, 23/12."),
     ("theo dõi bằng việc theo lịch", "Theo dõi giá cà phê giúp tôi", [DAT], "Tôi đã lên lịch xem giá cà phê 08:00 mỗi ngày, sẽ báo bạn khi có thay đổi."),
+    ("đặt việc rồi tả lúc tới giờ", "3 phút nữa xem doanh thu rồi gửi", [DAT], "Đã đặt việc: lúc 12:57 thứ Ba, Zero sẽ xem doanh thu rồi gửi vào hộp thử, xong sẽ báo kết quả."),
     ("đổi giờ thật", "Đổi việc báo doanh thu sang 8 giờ", [b("mcp__zero__sua_viec", "Đã sửa.")], "Đã đổi lịch sang 08:00 mỗi ngày."),
     ("bỏ việc thật", "Thôi không nhắc uống thuốc nữa", [b("mcp__zero__xem_viec", "[ab] uống thuốc"), b("mcp__zero__bo_viec", "Đã bỏ.")], "Đã bỏ việc nhắc uống thuốc."),
     ("xoá lịch thật", "Xoá lịch nhắc uống thuốc", [b("mcp__zero__bo_viec", "Đã bỏ.")], "Đã xoá lịch nhắc uống thuốc."),

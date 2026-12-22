@@ -28,7 +28,7 @@ _VIEC = {
     "ten": "Tên ngắn của việc.",
     "kieu": {"type": "string", "enum": ["nhac", "lam"], "description": "nhac: tới giờ chỉ hiện lại câu dặn. lam: tới giờ Zero đi làm việc đó rồi báo kết quả."},
     "loi_giao": ("nhac: câu sẽ hiện ra, viết cho người dùng đọc. lam: lời giao trọn vẹn cho một lượt mới không thấy hội thoại này: làm gì, lấy ở ứng dụng nào, "
-                 "trả lời gồm những gì, gửi cho ai. Không ghi lịch vào đây."),
+                 "trả lời gồm những gì, gửi cho ai. Không ghi lịch, không chép lại luật chung (cách kiểm số, cách xin phép): lượt đó cũng có sẵn các luật ấy."),
     "lich": LICH,
     "gui_cho": {"type": "string", "enum": ["khong", "nguoi_nha", "khach"], "description": (
         "Việc có gửi chữ cho ai khác không. khong: không gửi, hoặc chỉ gửi cho chính người dùng. nguoi_nha: người nhà, nhân viên. khach: khách hàng, người ngoài.")},
@@ -106,7 +106,7 @@ def _viec(l: "luot.Luot", ten: str, a: dict) -> str:
         return "Đã bỏ việc này. Người dùng lấy lại được ở trang Việc."
     cot = {k: v for k, v in a.items() if k in _VIEC or k == "bat"}  # cho tự gửi hay không thì chỉ người bấm ở trang Việc
     v = theo_lich.dat(bo, nguoi, l.hoi_thoai, **cot) if ten == "dat_viec" else theo_lich.sua(bo, nguoi, a["ma"], **cot)
-    return f"{'Đã đặt' if ten == 'dat_viec' else 'Đã sửa'} việc {theo_lich.mot_dong(v)} Nói lại cho người dùng đúng lịch này và thứ, ngày, giờ của lần tới."
+    return f"{'Đã đặt' if ten == 'dat_viec' else 'Đã sửa'} việc {theo_lich.mot_dong(v)} Nói lại cho người dùng đúng lịch này và thứ, ngày, giờ của lần tới. Mã trong ngoặc vuông chỉ để gọi công cụ, đừng nói ra."
 
 
 may = Server("zero")

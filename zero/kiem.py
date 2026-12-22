@@ -130,10 +130,10 @@ def noi_xong(l: LuotXong):
 
 # ---------- 2. hứa làm rồi báo lại, trong khi lượt đã hết ----------
 _HUA_SAU = re.compile(  # hẹn một lúc khác: thật khi có việc theo lịch đứng sau
-    rf"(?:\b{_MINH}|^|,)\s*(?:sẽ|xin)\s+(?:\S+\s+){{0,7}}?(?:báo (?:lại|bạn|anh|chị|ngay|cáo lại)|gửi lại|quay lại|thông báo|cập nhật|trả lời sau|nhắc (?:bạn|anh|chị|lại)|theo dõi)", re.I)
+    rf"(?:\b{_MINH}|^|,)\s*(?:sẽ|xin)\s+(?:\S+\s+){{0,7}}?(?:báo (?:lại|bạn|anh|chị|ngay|cáo lại)|gửi lại|quay lại|thông báo|cập nhật|trả lời sau|nhắc (?:bạn|anh|chị|lại)|theo dõi)"
+    rf"|xong (?:thì )?(?:{_MINH} )?(?:sẽ )?báo", re.I)
 _HUA_NGAY = re.compile(  # hẹn làm nốt ngay sau câu này: không gì đứng sau được
-    rf"xong (?:thì )?(?:{_MINH} )?(?:sẽ )?báo"
-    rf"|\b(?:chờ|đợi)\s+(?:{_MINH}\s+)?(?:một|1|chút|tí|xíu|lát|vài|ít)"
+    rf"\b(?:chờ|đợi)\s+(?:{_MINH}\s+)?(?:một|1|chút|tí|xíu|lát|vài|ít)"
     rf"|\bđể {_MINH}\s+(?:\S+\s+){{0,8}}?(?:rồi|xong|và)\s+(?:sẽ )?(?:báo|gửi|trả lời)", re.I)
 _CO_DIEU_KIEN = re.compile(r"\bnếu\b|\bkhi nào\b|khi (?:bạn|anh|chị)|\bmuốn\b|\bcần thì\b|đồng ý|\bbấm\b|lần sau|từ (?:giờ|nay|câu sau)|\bbảo (?:em|tôi|mình|lại)", re.I)
 

@@ -218,7 +218,7 @@ def test_gui_di_thi_hien_the_va_chuong_bao_ngay(tam, gio):
     gio.toi("2031-03-03T07:00:00")
     the = gio.cho_the(v["ma"])
     b, = chuong(tam, v["ma"])
-    assert (b["loai"], b["tieu_de"], b["the"]) == ("can_quyet", "Cần bấm: Việc thử", the["ma"]) and gio.viec(v["ma"])["gan_nhat"]["cho_bam"]
+    assert (b["loai"], b["tieu_de"], b["the"]) == ("can_quyet", "Cần bấm: Việc thử", the["ma"]) and b["chu"].startswith("lan@vidu.vn · thu: send email") and gio.viec(v["ma"])["gan_nhat"]["cho_bam"]
     tam.goi("POST", f"/api/the/{the['ma']}", dong_y=True)
     v = gio.cho(v["ma"])
     assert v["bam_lien"] == 1 and [(b["loai"], b["da_doc"]) for b in chuong(tam, v["ma"])] == [("ket_qua", False), ("can_quyet", True)]
