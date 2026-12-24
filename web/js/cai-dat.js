@@ -1,4 +1,4 @@
-// Trang Cài đặt: khối của từng mảng (giao diện, linh vật, model, giọng nói...), rồi người dùng, mật khẩu, đăng xuất.
+// Trang Cài đặt, chia ba thẻ: người dùng và đăng nhập, model và giọng nói, mọi khối còn lại ở thẻ Chung. Các mảng góp khối qua `caiDat`.
 import { h, nut, thuong, oMatKhau, oNhap, congTac, bieuMau, khoiLoi, hoiXoa, bao, baoLoi } from "./dom.js";
 import { goi, lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
@@ -7,25 +7,44 @@ const maMuc = (ten) => thuong(ten).replace(/[^a-z0-9]+/g, "-");
 const phan = (ten, ...than) => h("section", { class: "the-kinh khoi", "data-muc": maMuc(ten) }, h("h2", {}, ten), than);
 export async function dangXuat() { try { await goi("POST", "/dang-xuat"); location.reload(); } catch (e) { baoLoi(e); } }
 
+// Khối của mảng nằm ở thẻ nào. Khối không có tên ở đây thì nằm ở thẻ Chung
+const THE = { "Đăng nhập và thiết bị": "nguoi", "Model": "model", "Giọng nói": "model" };
+const cua = (the) => gop.caiDat.filter((c) => (THE[c.ten] || "cai-dat") === the && (!c.chiChu || phien.toi.nguoi.la_chu));
+const xemNgay = (goc, con) => con && goc.querySelector(`[data-muc="${CSS.escape(con)}"]`)?.scrollIntoView({ block: "start" });
+// Mọi khối tìm được ở Ctrl K. `tu`: những từ khác người ta hay gõ
+export function mucCaiDat() {
+  const chu = phien.toi.nguoi.la_chu, m = (ten, den, tu = "") => ({ ten, den, tu });
+  return [...(chu ? [m("Thêm người", "nguoi/them", "người thân người dùng tài khoản thành viên mật khẩu"), m("Mở cùng Windows", "cai-dat/mo-cung-windows", "khởi động tự mở")] : []), m("Đổi mật khẩu", "nguoi/mat-khau", "tài khoản đăng nhập"), m("Tạo bộ não", "bo-nao", "thêm bộ não mới"),
+    ...["cai-dat", "nguoi", "model"].flatMap((the) => cua(the).map((c) => m(c.ten, `${the}/${maMuc(c.ten)}`, c.tu)))];
+}
+
 // con: mã khối muốn xem ngay, như #/cai-dat/linh-vat
-export async function trangCaiDat(goc, con) {
+export function trangCaiDat(goc, con) {
+  const nha = ["nguoi", "model"].find((t) => cua(t).some((c) => maMuc(c.ten) === con)); // địa chỉ cũ của khối đã sang thẻ khác
+  if (nha) return location.replace(`#/${nha}/${con}`);
+  const ds = [...cua("cai-dat").map((c) => [c.ten, c.ve]), ...(phien.toi.nguoi.la_chu ? [["Mở cùng Windows", khoiKhoiDong]] : [])];
+  goc.append(h("nav", { class: "muc-luc", "aria-label": "Các mục trong trang này" }, ds.map(([ten]) => h("a", { class: "nut-chu", href: "#/cai-dat/" + maMuc(ten) }, ten))), ...ds.map(([ten, ve]) => phan(ten, ve())));
+  xemNgay(goc, con);
+}
+export function trangModel(goc, con) { goc.append(...cua("model").map((c) => phan(c.ten, c.ve()))); xemNgay(goc, con); }
+
+export function trangNguoi(goc, con) {
   const { nguoi } = phien.toi;
   const doiMk = bieuMau([oNhap("Mật khẩu hiện tại", oMatKhau({ name: "cu", autocomplete: "current-password" })), oNhap("Mật khẩu mới", oMatKhau({ name: "moi", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự.")],
     "Đổi mật khẩu", async (f) => { await goi("POST", "/mat-khau", { cu: f.elements.cu.value, moi: f.elements.moi.value }); f.reset(); bao("Đã đổi mật khẩu."); });
-  goc.append(...gop.caiDat.filter((c) => !c.chiChu || nguoi.la_chu).map((c) => phan(c.ten, c.ve())), ...(nguoi.la_chu ? [phanKhoiDong(), phanNguoi()] : []), phan("Mật khẩu", doiMk),
-    phan("Tài khoản", h("p", { class: "nho" }, `Đang đăng nhập là ${nguoi.ten}.`), h("div", { class: "hang" }, nut("Đăng xuất", dangXuat, { bt: "ra" }))));
-  if (con) goc.querySelector(`[data-muc="${CSS.escape(con)}"]`)?.scrollIntoView({ block: "start" });
+  goc.append(...[nguoi.la_chu && phanNguoi(con === "them"), phan("Mật khẩu", h("p", { class: "nho" }, `Đang đăng nhập là ${nguoi.ten}.`), doiMk, h("div", { class: "hang" }, nut("Đăng xuất máy này", dangXuat, { bt: "ra" }))), ...cua("nguoi").map((c) => phan(c.ten, c.ve()))].filter(Boolean));
+  if (con !== "them") xemNgay(goc, con);
 }
 
-function phanKhoiDong() {
+function khoiKhoiDong() {
   const o = h("div", {});
   const nap = () => lay("/khoi-dong").then((r) => o.replaceChildren(congTac(r.bat, "Mở cùng Windows", (bat) => goi("POST", "/khoi-dong", { bat }))), (e) => o.replaceChildren(khoiLoi(e, nap)));
   nap();
-  return phan("Mở cùng Windows", h("div", { class: "ud-dau" }, h("p", { class: "nho" },
-    "Zero tắt thì không việc theo lịch nào chạy. Bật lên thì mỗi lần đăng nhập Windows, Zero tự mở ở cửa sổ thu nhỏ, không bật trình duyệt."), o));
+  return h("div", { class: "ud-dau" }, h("p", { class: "nho" },
+    "Zero tắt thì không việc theo lịch nào chạy. Bật lên thì mỗi lần đăng nhập Windows, Zero tự mở ở cửa sổ thu nhỏ, không bật trình duyệt."), o);
 }
 
-function phanNguoi() {
+function phanNguoi(moThem) {
   const ds = h("ul", { class: "ds-nguoi" });
   const tenNao = (n) => [].concat(n.bo_nao || n.ten_bo_nao || []).map((b) => b.ten || b).join(", ");
   const dong = (n) => {
@@ -37,6 +56,8 @@ function phanNguoi() {
   taiLai();
   const them = bieuMau([oNhap("Tên", h("input", { type: "text", name: "ten", required: true, maxlength: "60", autocomplete: "off" }), "Cũng là tên để đăng nhập."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự. Đưa cho người đó, họ tự đổi sau."),
     oNhap("Tên bộ não", h("input", { type: "text", name: "ten_bo_nao", maxlength: "60", placeholder: "Bộ não của người này" }))], "Thêm",
-  async (f) => { const g = (k) => f.elements[k].value.trim(); await goi("POST", "/nguoi", { ten: g("ten"), mat_khau: f.elements.mat_khau.value, ten_bo_nao: g("ten_bo_nao") || "Bộ não của " + g("ten") }); bao(`Đã thêm ${g("ten")}.`); f.reset(); f.closest("details").open = false; taiLai(); });
-  return phan("Người dùng", h("p", { class: "nho" }, "Mỗi người một bộ não riêng, không thấy chat và bài học của nhau. Muốn nhiều người dùng chung một bộ não thì vào trang ", h("a", { href: "#/bo-nao" }, "Các bộ não"), "."), ds, h("details", { class: "them-nguoi" }, h("summary", { class: "nut" }, "Thêm người"), them));
+  async (f) => { const g = (k) => f.elements[k].value.trim(); await goi("POST", "/nguoi", { ten: g("ten"), mat_khau: f.elements.mat_khau.value, ten_bo_nao: g("ten_bo_nao") || "Bộ não của " + g("ten") }); bao(`Đã thêm ${g("ten")}. Đưa ${g("ten")} tên đăng nhập và mật khẩu vừa đặt.`, { nutThem: ["Cho vào từ máy khác", () => { location.hash = "#/tu-xa"; }] }); f.reset(); f.closest("details").open = false; taiLai(); });
+  const ngan = h("details", { class: "them-nguoi", open: moThem }, h("summary", { class: "nut" }, "Thêm người"), them);
+  if (moThem) setTimeout(() => them.querySelector("input").focus());
+  return phan("Người dùng", h("p", { class: "nho" }, "Mỗi người một bộ não riêng, không thấy chat và bài học của nhau. Muốn nhiều người dùng chung một bộ não thì vào trang ", h("a", { href: "#/bo-nao" }, "Các bộ não"), "."), ds, ngan);
 }

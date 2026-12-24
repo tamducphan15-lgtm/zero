@@ -3,7 +3,7 @@
 //             `trong`: mã trang khác thay cho nhom, khi đó trang này là một thẻ ở đầu trang kia, thanh bên không dài thêm. `an`: chỉ mở bằng địa chỉ, không hiện ở đâu. `tuThe`: trang mẹ tự vẽ hàng thẻ của mình, kể cả cho các trang con
 //             `ta`: một câu, tối đa khoảng 90 chữ cái, nói trang để làm gì và khác trang hàng xóm ở đâu. Khung vẽ nó ngay dưới hàng thẻ, chỉ ở đầu trang (không có `con`). Trang mẹ khai `tuThe` thì tự hiện câu này
 //             `tenThe`: tên của trang mẹ trên thẻ đầu, để không lặp lại tên trang đã có ở thanh trên. `tu`: những từ khác người ta hay gõ để tìm trang này ở Ctrl K
-//   caiDat  = [{ ten, thu, chiChu, ve() }]                 một khối ở trang Cài đặt, ve() trả về phần tử
+//   caiDat  = [{ ten, thu, chiChu, ve() }]                 một khối ở trang Cài đặt, ve() trả về phần tử; `tu`: từ khác hay gõ để tìm nó ở Ctrl K
 //   nutTin  = (tin, khung) => phần tử hoặc null            nút thêm dưới một câu trả lời
 //   dauTin  = (tin, khung) => phần tử hoặc null            khối hiện trên các bước, cả lúc đang làm; thứ `l.ke` gửi ra nằm ở tin.mang
 //   duoiTin = (tin, khung) => phần tử hoặc null            khối hiện dưới chữ của câu trả lời

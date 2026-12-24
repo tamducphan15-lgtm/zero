@@ -32,7 +32,7 @@ def p(trinh_duyet, dia_chi):
 
 def test_thanh_ben_vua_mot_man_va_dia_chi_cu_mo_dung_the(p):
     assert p.evaluate("(() => { const e = document.querySelector('.cac-muc'); return [e.children.length > 0, e.scrollHeight - e.clientHeight]; })()") == [True, 0]
-    for cu, muc, the in (("kho-zero", "Kỹ năng", "Kho Zero"), ("ra-cong-cu", "Ứng dụng", "Rà công cụ"), ("bai-hoc", "Trí nhớ", "Bài học"), ("bo-nao", "Cài đặt", "Các bộ não"), ("su-kien", "Việc", "Sự kiện")):
+    for cu, muc, the in (("kho-zero", "Kỹ năng", "Kho Zero"), ("ra-cong-cu", "Ứng dụng", "Rà công cụ"), ("bai-hoc", "Trí nhớ", "Bài học"), ("bo-nao", "Cài đặt", "Các bộ não"), ("cai-dat/model", "Cài đặt", "Model, giọng nói"), ("su-kien", "Việc", "Sự kiện")):
         p.goto("/#/" + cu)
         expect(p.locator(".the-trang [aria-current]")).to_have_text(the)
         expect(p.locator(".ben [aria-current]")).to_have_text(muc)
@@ -142,7 +142,7 @@ def test_ctrl_k_go_khong_dau_la_toi_trang(p):
 
 
 def test_o_dien_sai_thi_bao_tieng_viet_ngay_duoi_o_va_go_la_het(p):
-    p.goto("/#/cai-dat/mat-khau")
+    p.goto("/#/nguoi/mat-khau")
     f = p.locator("form", has=p.get_by_label("Mật khẩu hiện tại"))
     f.get_by_label("Mật khẩu mới").press_sequentially("ab")
     f.get_by_role("button", name="Đổi mật khẩu").click()
@@ -197,3 +197,38 @@ def test_trang_co_mot_cau_ta_va_the_dau_khong_lap_ten(p):
     expect(p.locator(".the-trang [aria-current]")).to_have_text("Mọi việc")
     p.locator('.muc[href="#/viec"]').evaluate("e => e.dataset.moi = '3'")
     assert "3" in p.locator('.muc[href="#/viec"]').evaluate("e => getComputedStyle(e, '::after').content")
+
+
+def test_ctrl_k_tim_ra_muc_trong_cai_dat_va_trang_nam_trong_the(p):
+    p.keyboard.press("Control+k")
+    for go, ra in (("them nguoi", "Thêm người"), ("người thân", "Thêm người"), ("tài khoản", "Người dùng, đăng nhập"), ("mật khẩu", "Đổi mật khẩu"), ("bộ não", "Các bộ não"), ("quy trinh", "Quy trình"), ("su kien", "Sự kiện"), ("team", "Team"), ("van phong", "Văn phòng")):
+        p.get_by_role("combobox", name="Tìm nhanh").fill(go)
+        expect(p.locator(".tn-ds").get_by_role("option", name=ra).first).to_be_visible()
+
+
+def test_them_nguoi_tu_ctrl_k_la_con_tro_o_san_o_ten(p):
+    p.goto("/#/nguoi/them")
+    expect(p.get_by_label("Tên", exact=True)).to_be_focused()
+
+
+def test_nhom_bo_nao_va_ten_bo_nao_tren_thanh_dan_toi_trang_cac_bo_nao(p):
+    expect(p.get_by_label("Bộ não đang mở").locator("option:checked")).to_have_text("Nhà")
+    p.locator("a.nhom-ten").click()
+    expect(p).to_have_url(re.compile("#/bo-nao$"))
+    p.goto("/#/viec")
+    p.get_by_label("Bộ não đang mở").select_option(label="Quản lý các bộ não...")
+    expect(p).to_have_url(re.compile("#/bo-nao$"))
+    expect(p.get_by_label("Bộ não đang mở").locator("option:checked")).to_have_text("Nhà")
+
+
+def test_nguoi_it_quyen_mo_trang_cua_chu_thi_duoc_noi_ro(trinh_duyet, dia_chi, nhi):
+    x = trinh_duyet.new_context(viewport={"width": 390, "height": 844}, base_url=dia_chi)
+    x.request.post("/api/dang-nhap", data={"ten": "Nhi", "mat_khau": "mat khau"})
+    p = x.new_page()
+    p.goto("/#/code")
+    expect(p.locator(".trang")).to_contain_text("chỉ Chủ mở được")
+    p.get_by_role("button", name="Mở danh sách").click()
+    expect(p.locator(".chan-ngan")).to_contain_text("NhiCửa hàng")
+    p.locator(".chan-ngan").get_by_role("button", name="Đăng xuất").click()
+    expect(p.get_by_role("heading", name="Đăng nhập")).to_be_visible()
+    x.close()

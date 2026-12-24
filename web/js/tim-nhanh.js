@@ -1,7 +1,8 @@
-// Tìm nhanh bằng Ctrl K: mọi trang, lệnh, cuộc trò chuyện, tệp, ở một ô.
+// Tìm nhanh bằng Ctrl K: mọi trang, từng mục trong Cài đặt, lệnh, cuộc trò chuyện, tệp, ở một ô.
 import { h, bieu, thuong, lucNao } from "./dom.js";
 import { lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
+import { mucCaiDat } from "./cai-dat.js";
 
 let dangMo = null;
 export function timNhanh(trang, soan, { cuocMoi, doiTong, dangXuat, doiNao }) {
@@ -12,8 +13,12 @@ export function timNhanh(trang, soan, { cuocMoi, doiTong, dangXuat, doiNao }) {
     ...phien.toi.bo_nao.filter((b) => b.ma !== phien.boNao).map((b) => ({ hinh: "bo_nao", ten: "Sang bộ não " + b.ten, lam: () => doiNao(b.ma) })), { hinh: "ra", ten: "Đăng xuất", lam: dangXuat },
     ...gop.lenh.map((l) => ({ hinh: "chay", ten: l.ten, phu: "/" + l.ma, lam: () => { cuocCu(); soan.dien(`/${l.ma} `); } }))];
   const cuocCu = () => { if (!document.body.classList.contains("o-chat")) location.hash = "#/tro-chuyen"; };
-  const cacTrang = trang.map((t) => ({ hinh: t.bt, ten: t.ten, phu: trang.find((m) => m.ma === t.trong)?.ten, lam: di("#/" + t.ma) }));
-  const khop = (ds, q) => ds.filter((x) => q.split(/\s+/).every((t) => thuong(`${x.ten} ${x.phu || ""}`).includes(t)));
+  const cacTrang = trang.map((t) => ({ hinh: t.bt, ten: t.ten, phu: trang.find((m) => m.ma === t.trong)?.ten, lam: di("#/" + t.ma), tu: t.tu, ta: t.ta })), caiDat = mucCaiDat().map((c) => ({ ...c, hinh: "cai_dat", lam: di("#/" + c.den) }));
+  // Khớp tên đứng trước, rồi tới từ hay gõ và câu giới thiệu của trang. Gõ mới một hai chữ thì chỉ xét tên cho khỏi nhiễu
+  const khop = (ds, q) => {
+    const co = (...chu) => q.split(/\s+/).every((t) => thuong(chu.filter(Boolean).join(" ")).includes(t)), ten = ds.filter((x) => co(x.ten, x.phu));
+    return q.length < 3 ? ten : [...ten, ...ds.filter((x) => !ten.includes(x) && (co(x.ten, x.tu) || co(x.ten, x.ta)))];
+  };
 
   const o = h("input", { type: "text", placeholder: "Tìm trang, cuộc trò chuyện, tệp, lệnh", "aria-label": "Tìm nhanh", role: "combobox", "aria-expanded": "true", "aria-controls": "tn-ds", autocomplete: "off", spellcheck: "false" });
   const khung = h("div", { class: "tn-ds", id: "tn-ds", role: "listbox" });
@@ -28,7 +33,7 @@ export function timNhanh(trang, soan, { cuocMoi, doiTong, dangXuat, doiNao }) {
     i = Math.min(i, Math.max(0, muc.length - 1)); danhDau();
   }
   async function tim() {
-    const q = thuong(o.value.trim()), nay = ++lan, san = [["Trang", khop(cacTrang, q)], ["Lệnh", khop(viec, q)]];
+    const q = thuong(o.value.trim()), nay = ++lan, san = [["Trang", khop(cacTrang, q)], ["Trong Cài đặt", khop(caiDat, q)], ["Lệnh", khop(viec, q)]];
     i = 0; ve(q ? san : [["Trang", cacTrang.filter((t) => !t.phu)], ["Lệnh", viec]]);
     if (q.length < 2) return;
     const [cuoc, tep] = await Promise.all([lay("/hoi-thoai?tim=" + encodeURIComponent(q)).catch(() => []), lay("/tep/tim?trong=ten&q=" + encodeURIComponent(q)).then((r) => r.thay, () => [])]);
