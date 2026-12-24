@@ -10,13 +10,15 @@ from .mang import cong_su
 TEN_TRONG = "Hội thoại mới"
 
 
-def danh_sach(bo_nao: str, nguoi: str, tim: str = "", chuyen_gia: str = "", kho_: str = "") -> list[dict]:
-    """Các cuộc với Zero, hay với một chuyên gia. Tìm ở chỗ Zero thì thấy cả cuộc với chuyên gia và cuộc đã cất. `kho_`: cat (đã cất) | rac (thùng rác)."""
-    lenh = """SELECT h.ma, h.ten, h.luc, ifnull(c.ten, '') chuyen_gia, ifnull(x.ghim, 0) ghim, ifnull(x.cat_luc, '') cat_luc, ifnull(r.rac_luc, '') rac_luc,
+def danh_sach(bo_nao: str, nguoi: str, tim: str = "", chuyen_gia: str = "", kho_: str = "", du_an: str = "") -> list[dict]:
+    """Các cuộc với Zero, hay với một chuyên gia, hay của mọi người trong một dự án. Tìm ở chỗ Zero thì thấy cả cuộc với chuyên gia và cuộc đã cất. `kho_`: cat (đã cất) | rac (thùng rác)."""
+    lenh = """SELECT h.ma, h.ten, h.luc, ifnull(c.ten, '') chuyen_gia, ifnull(x.ghim, 0) ghim, ifnull(x.cat_luc, '') cat_luc, ifnull(r.rac_luc, '') rac_luc, ifnull(d.ma, '') du_an, ifnull(d.ten, '') ten_du_an, h.nguoi,
         EXISTS(SELECT 1 FROM tin WHERE hoi_thoai=h.ma AND trang_thai='dang') dang_chay, EXISTS(SELECT 1 FROM tin WHERE hoi_thoai=h.ma AND vai='zero' AND trang_thai<>'dang' AND so>ifnull(x.doc_so, 0)) chua_doc
-        FROM hoi_thoai h LEFT JOIN chuyen_gia c ON c.ma=h.chuyen_gia LEFT JOIN cuoc_cua x ON x.cuoc=h.ma AND x.nguoi=h.nguoi LEFT JOIN cuoc r ON r.ma=h.ma WHERE h.nguoi=? AND h.loai='' AND h.an=?"""
+        FROM hoi_thoai h LEFT JOIN chuyen_gia c ON c.ma=h.chuyen_gia LEFT JOIN cuoc_cua x ON x.cuoc=h.ma AND x.nguoi=? LEFT JOIN cuoc r ON r.ma=h.ma LEFT JOIN phong_con pc ON pc.con=h.ma LEFT JOIN du_an d ON d.ma=pc.phong WHERE h.loai='' AND h.an=?"""
     tham, tu = [nguoi, int(kho_ == "rac")], kho.bo_dau(tim.strip())
-    if chuyen_gia or not tu and not kho_:
+    lenh += " AND d.ma=?" if du_an else " AND h.nguoi=?"  # nơi gọi đã xem người này có trong dự án
+    tham.append(du_an or nguoi)
+    if not du_an and (chuyen_gia or not tu and not kho_):
         lenh += " AND h.chuyen_gia=?"
         tham.append(chuyen_gia)
     if kho_ == "cat" or not tu and not kho_:
@@ -24,7 +26,7 @@ def danh_sach(bo_nao: str, nguoi: str, tim: str = "", chuyen_gia: str = "", kho_
     if tu:
         lenh += " AND (instr(bo_dau(h.ten), ?)>0 OR h.ma IN (SELECT hoi_thoai FROM tin WHERE instr(bo_dau(chu), ?)>0))"
         tham += [tu] * 2
-    ra = [{**h, "ten": h["ten"] or TEN_TRONG, **{k: bool(h[k]) for k in ("dang_chay", "chua_doc", "ghim")}} for h in kho.doc(bo_nao, lenh + " ORDER BY ifnull(x.ghim, 0) DESC, h.luc DESC, h.rowid DESC", *tham)]
+    ra = [{**h, "ten": h["ten"] or TEN_TRONG, **{k: bool(h[k]) for k in ("dang_chay", "chua_doc", "ghim")}, "nguoi": "" if h["nguoi"] == nguoi else (nguoi_.theo_ma(h["nguoi"]) or {"ten": "Người đã gỡ"})["ten"]} for h in kho.doc(bo_nao, lenh + " ORDER BY ifnull(x.ghim, 0) DESC, h.luc DESC, h.rowid DESC", *tham)]
     for h in ra[:40] if tu else ():  # chỗ khớp trong nội dung, bấm là mở đúng tin đó
         if tu not in kho.bo_dau(h["ten"]) and (t := kho.mot(bo_nao, "SELECT ma, chu FROM tin WHERE hoi_thoai=? AND instr(bo_dau(chu), ?)>0 ORDER BY so DESC LIMIT 1", h["ma"], tu)):
             i = max(kho.bo_dau(t["chu"]).find(tu) - 30, 0)
@@ -68,7 +70,7 @@ def doi(bo_nao: str, nguoi: str, ma: str, **cot) -> None:
 
 def mo(bo_nao: str, nguoi: str, ma: str) -> dict:
     h, c = lay(bo_nao, nguoi, ma), kho.mot(bo_nao, "SELECT * FROM cuoc WHERE ma=?", ma)
-    return {"ma": ma, "ten": h["ten"] or TEN_TRONG, "gon": {"chu": c["gon"], "luc": c["gon_luc"], "sau": (kho.mot(bo_nao, "SELECT ma FROM tin WHERE so=?", c["gon_so"]) or {"ma": ""})["ma"]} if c and c["gon"] else None, "chuyen_gia": cong_su.gon(bo_nao, h["chuyen_gia"]), "loai": h["loai"], "dau": luot.dau(bo_nao, ma), "tin": tin_ra(bo_nao, *kho.doc(bo_nao, "SELECT * FROM tin WHERE hoi_thoai=? ORDER BY so", ma)),
+    return {"ma": ma, "ten": h["ten"] or TEN_TRONG, "gon": {"chu": c["gon"], "luc": c["gon_luc"], "sau": (kho.mot(bo_nao, "SELECT ma FROM tin WHERE so=?", c["gon_so"]) or {"ma": ""})["ma"]} if c and c["gon"] else None, "chuyen_gia": cong_su.gon(bo_nao, h["chuyen_gia"]), "loai": h["loai"], "du_an": kho.mot(bo_nao, "SELECT d.ma, d.ten, d.hinh FROM phong_con c JOIN du_an d ON d.ma=c.phong WHERE c.con=?", ma), "cua_toi": h["nguoi"] == nguoi, "dau": luot.dau(bo_nao, ma), "tin": tin_ra(bo_nao, *kho.doc(bo_nao, "SELECT * FROM tin WHERE hoi_thoai=? ORDER BY so", ma)),
             "the": [the_ra(t) for t in kho.doc(bo_nao, "SELECT * FROM the WHERE hoi_thoai=? ORDER BY rowid", ma)]}
 
 
@@ -84,7 +86,7 @@ def tin_ra(bo_nao: str, *tin: dict) -> list[dict]:
         v, d = vet[t["ma"]], dau.get(t["ma"], {"cam_xuc": "", "ghim_luc": ""})
         trang = v.get("trang") or {}
         ra.append({**_mot_tin(t, v), "nguoi": ten.get(v.get("nguoi"), ""), "ai": ai.get(v.get("ai")), "bai_hoc": bai.get(t["ma"], []), "dai": dai.get(t["ma"]), "hoi_luu": cach.get(t["ma"]), "sua_cach": v.get("sua_cach"),
-                   "cam_xuc": d["cam_xuc"], "ghim": bool(d["ghim_luc"]), "trich": trang.get("trich") or "", "lenh": (trang.get("lenh") or {}).get("ma", ""), "noi": v.get("noi", "")})
+                   "cam_xuc": d["cam_xuc"], "ghim": bool(d["ghim_luc"]), "trich": trang.get("trich") or "", "lenh": (trang.get("lenh") or {}).get("ma", ""), "noi": v.get("noi", ""), "cat_cut": bool(v.get("cat_cut"))})
     return ra
 
 

@@ -364,7 +364,7 @@ def _nhan_so(duong: Path, co_san: set[str], chu: str) -> None:
         if con.execute("PRAGMA user_version").fetchone()[0] > len(kho.NANG_SO) or any(b > len(khai[t]) for t, b in con.execute("SELECT ten, buoc FROM mang") if t in khai):
             raise Loi("Bộ não này xuất từ bản Zero mới hơn bản đang chạy.", "Cập nhật Zero rồi nhập lại.", 409)
         _bo_khoa(con)
-        rieng = "".join(f" AND nguoi NOT IN (SELECT ma FROM {b})" for b in ("chuyen_gia", "phong") if b in bang)  # bài học, trí nhớ của chuyên gia và phòng Team ở nguyên chỗ
+        rieng = "".join(f" AND nguoi NOT IN (SELECT ma FROM {b})" for b in ("chuyen_gia", "phong", "du_an") if b in bang)  # bài học, trí nhớ của chuyên gia và phòng Team ở nguyên chỗ
         for b in {b for b, c, _ in _cot_chu(con) if c == "nguoi"}:  # người không có trên máy này thì phần của họ về tay người nhập
             con.execute(f"UPDATE OR IGNORE \"{b}\" SET nguoi=? WHERE nguoi<>'' AND nguoi NOT IN ({','.join('?' * len(co_san))}) AND nguoi NOT LIKE '%:%'{rieng}", (chu, *co_san))
         if "dieu" in bang:  # "<chuyên gia>:<người>": điều nói riêng với một chuyên gia

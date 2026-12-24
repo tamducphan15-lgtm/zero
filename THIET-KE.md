@@ -570,6 +570,19 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - **/model** trên Telegram lưu ở `cuoc.may`; trên trang vẫn theo từng trình duyệt như trước.
 - Đo 24/12/2026 bằng Claude thật: xem lời ghi của commit.
 
+### Dự án (`zero/mang/du_an.py`, đợt 4E)
+- Dự án là một không gian chung nhẹ hơn phòng Team, nên dùng lại đúng các bảng của nó: `phong_nguoi` (ai được vào), `phong_con` (cuộc nào thuộc về), sổ riêng theo mã. Nhờ vậy `Luot.phong` là mã dự án và tài liệu tìm theo câu hỏi, bài học, trí nhớ riêng, quyền xem đi chung một đường.
+  Khác phòng Team: không có trưởng nhóm, không giới hạn chuyên gia, cuộc vẫn nối phiên Claude như thường. Muốn biết mã nào là dự án thì hỏi `du_an.cua`.
+- Mặc định riêng người lập; mời ai thì người đó thấy mọi cuộc, tài liệu (câu 70). Từ hai người trở lên thì như phòng nhiều người: không mang trí nhớ riêng của ai vào. Đổi tên, xoá, chuyển một cuộc thì chỉ người mở cuộc đó làm được.
+- Thư mục của dự án tự thành tài liệu riêng. Bỏ dự án thì các cuộc về lại danh sách của từng người, lấy lại được (`du_an.cat`).
+- Cuộc mới trong dự án: `#/tro-chuyen/da.<mã>`. Trang dự án `#/du-an/<mã>` khai `an` nên không chiếm chỗ ở thanh bên.
+
+### Khối tương tác trong câu trả lời (`web/js/the-hien.js`, đợt 4E)
+- Model viết khối có rào: `bieu-do` (cột, đường, tối đa bốn chuỗi), `bieu-mau` (điền rồi gửi thành một câu). JSON hỏng thì hiện như khối mã thường. Telegram nhận bản chữ (`chu_tg._khoi_rieng`), giọng đọc bỏ qua như khối mã, trang chia sẻ thì vẽ nhưng khoá biểu mẫu.
+- Mọi bảng từ ba dòng bấm đầu cột là xếp, hiểu số kiểu Việt. Trang HTML: tệp `.html` hay khối `html` mở ở ngăn cạnh khung chat, trong hộp riêng.
+- Màu bốn chuỗi của biểu đồ đã kiểm cho người mù màu ở cả hai tông; biểu đồ nào cũng có mục Xem số.
+- Model dừng vì chạm giới hạn một lần viết thì `vet.cat_cut`: trang nói rõ câu còn dở, có nút Viết tiếp.
+
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
   sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).

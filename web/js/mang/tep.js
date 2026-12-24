@@ -244,6 +244,14 @@ function moCanhChat(t, chiGan = false) {
   }
   veChip();
 }
+// Mở một thứ không phải tệp vào ngăn cạnh khung chat, như trang HTML nằm trong câu trả lời
+export function moCanh(ten, than, them) {
+  if (canhChat) dong();
+  const o = ngan();
+  o.replaceChildren(h("div", { class: "tep-xem canh-tam" }, h("div", { class: "hang canh-dau" }, h("strong", {}, ten), h("span", { class: "day" }), them, nutHinh("dong", "Đóng", dong)), than));
+  if (o.hidden && hep.matches) history.pushState({ xem: 1 }, "");
+  o.hidden = false;
+}
 function an() { const o = ngan(); if (o && !o.hidden && hep.matches) { o.hidden = true; if (history.state?.xem) history.back(); } }
 function dong() { an(); const o = ngan(); canhChat?.xem.roi(); canhChat = null; if (o) { o.hidden = true; o.replaceChildren(); } veChip(); }
 export const roiNao = async () => { await luuHet(); if (canhChat) dong(); };

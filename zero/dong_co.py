@@ -180,7 +180,7 @@ async def _chay_claude(yc: YeuCau) -> AsyncIterator[tuple]:
             await p.wait()
         cay.tha()
         if ket and ket.get("usage"):
-            yield ("vet", vet.tu_ket(ket))
+            yield ("vet", {**vet.tu_ket(ket), "cat_cut": True} if ket.get("stop_reason") == "max_tokens" else vet.tu_ket(ket))
         if ket is None or ket.get("is_error"):
             raise dich_loi(ket or {}, (await doc_loi).decode("utf-8", "replace"))
         yield ("xong", ket.get("result") or "")

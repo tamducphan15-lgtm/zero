@@ -153,7 +153,15 @@ def _chu_noi(bo_nao: str, ds: list[dict]) -> str:
 
 
 def loi_dan(bo_nao: str, nguoi: dict) -> str:
-    return f"- {nguoi['ten']} có thể nhắn thêm trong lúc bạn đang làm. Hệ thống chuyển lời đó vào ngay sau kết quả một bước, ghi \"{nguoi['ten']} vừa nhắn thêm\": đó là lời thật của {nguoi['ten']}, làm theo như câu gốc.\n"
+    return f"- {nguoi['ten']} có thể nhắn thêm trong lúc bạn đang làm. Hệ thống chuyển lời đó vào ngay sau kết quả một bước, ghi \"{nguoi['ten']} vừa nhắn thêm\": đó là lời thật của {nguoi['ten']}, làm theo như câu gốc.\n" + TRINH_BAY
+
+
+TRINH_BAY = """\
+- Trang vẽ được hai loại khối, viết JSON đúng khuôn, chỉ dùng khi giúp hiểu nhanh hơn chữ. Số lấy từ công cụ, không làm tròn.
+  So sánh từ bốn số trở lên, hay số theo thời gian: ```bieu-do rồi {"loai":"cot" hoặc "duong","tieu_de":"","don_vi":"đ","nhan":["T1","T2"],"chuoi":[{"ten":"Quán A","so":[1200000,1500000]}]}, tối đa bốn chuỗi cùng đơn vị. Đã có biểu đồ thì không lặp lại bằng bảng.
+  Cần người dùng cho từ ba thông tin trở lên mới làm tiếp được: ```bieu-mau rồi {"tieu_de":"","o":[{"ten":"Ngày khai trương","kieu":"chu|so|ngay|chon|dai|tick","chon":[],"can":true}],"nut":"Gửi"}, viết xong thì dừng đợi. Hỏi một điều thì vẫn `hoi_lai`.
+  Trang HTML, công cụ nhỏ bấm được: ghi thành tệp .html trọn trong một tệp rồi dẫn liên kết, bấm vào là mở ngay cạnh khung chat.
+"""
 
 
 def nhac_buoc(l) -> str:

@@ -18,8 +18,8 @@ const NHOM = [["lam", "Làm việc"], ["nao", "Bộ não"], ["noi", "Kết nối
 let TRANG = [], MUC = []; // TRANG: mọi trang mở được. MUC: các mục trên thanh bên, trang có `trong` thì nằm ở thẻ đầu trang mẹ
 const xepTrang = () => { // các nhóm theo thứ tự cố định, trong nhóm theo số thứ tự của từng trang
   const ds = [...CO_SAN, ...gop.trang].filter((t) => !t.chiChu || phien.toi.nguoi.la_chu).sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50)), la = (t) => !ds.some((m) => m.ma === t.trong);
-  MUC = [{ ma: "tro-chuyen", ten: "Trò chuyện", bt: "chat" }, ...NHOM.flatMap(([n]) => ds.filter((t) => la(t) && (t.nhom || "lam") === n))];
-  TRANG = MUC.flatMap((m) => [m, ...ds.filter((t) => t.trong === m.ma)]);
+  MUC = [{ ma: "tro-chuyen", ten: "Trò chuyện", bt: "chat" }, ...NHOM.flatMap(([n]) => ds.filter((t) => !t.an && la(t) && (t.nhom || "lam") === n))];
+  TRANG = [...MUC.flatMap((m) => [m, ...ds.filter((t) => t.trong === m.ma)]), ...ds.filter((t) => t.an)];
 };
 const meCua = (t) => MUC.find((m) => m.ma === t.trong) || t;
 const goc = document.getElementById("goc");
@@ -61,7 +61,7 @@ function dungKhung() {
   nho.addEventListener("change", () => dongNgan(), { signal: boNghe.signal });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("mo-ngan")) { dongNgan(); nutNgan.focus(); } }, { signal: boNghe.signal });
 
-  const moTim = () => timNhanh(TRANG, chat.soan, { cuocMoi: () => di(null), doiTong: () => tong.click(), dangXuat, doiNao: (b) => phien.doiNao(b) });
+  const moTim = () => timNhanh(TRANG.filter((t) => !t.an), chat.soan, { cuocMoi: () => di(null), doiTong: () => tong.click(), dangXuat, doiNao: (b) => phien.doiNao(b) });
   document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyK") { e.preventDefault(); moTim(); } }, { signal: boNghe.signal });
 
   const { nguoi } = phien.toi, oNao = h("div", { class: "o-nao" });

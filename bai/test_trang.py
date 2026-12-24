@@ -1,4 +1,5 @@
 """Trang thật trong trình duyệt ẩn: thanh bên gọn, địa chỉ cũ còn mở được, tìm nhanh. Cả tệp dùng một trình duyệt."""
+import json
 import re
 
 import pytest
@@ -93,6 +94,43 @@ def test_go_gach_cheo_hien_lenh_goal_thieu_tieu_chi_thi_hoi(p):
     o.fill("/giup")
     o.press("Enter")
     expect(p.get_by_role("dialog")).to_contain_text("Nén cuộc dài")
+
+
+def test_bieu_do_bang_xep_duoc_bieu_mau_gui_lai_va_trang_html(p):
+    do = {"loai": "cot", "tieu_de": "Doanh thu", "don_vi": "đ", "nhan": ["T1", "T2", "T3"], "chuoi": [{"ten": "A", "so": [1200000, 900000, 2100000]}, {"ten": "B", "so": [1, None, 3]}]}
+    mau = {"tieu_de": "Thông tin quán", "o": [{"ten": "Địa chỉ", "can": True}, {"ten": "Ngày mở", "kieu": "ngay"}, {"ten": "Loại", "kieu": "chon", "chon": ["Cà phê", "Trà"]}], "nut": "Gửi thông tin"}
+    chu = "\n\n".join(["| Quán | Thu |\n|---|---:|\n| B | 900.000đ |\n| A | 1.200.000đ |\n| C | 50.000đ |", f"```bieu-do\n{json.dumps(do)}\n```", f"```bieu-mau\n{json.dumps(mau)}\n```", "```html\n<h1>Xin chào</h1>\n```"])
+    o = p.locator(".soan textarea")
+    o.fill("khoi " + json.dumps(chu))
+    o.press("Enter")
+    expect(p.locator(".bd-khung svg path")).to_have_count(5)
+    dong = p.locator(".zero .van-ban > .khung-bang tbody tr td:first-child")
+    p.get_by_role("button", name="Thu", exact=True).click()
+    expect(dong).to_have_text(["C", "B", "A"])
+    p.get_by_role("button", name="Mở xem").click()
+    expect(p.frame_locator(".ngan-xem iframe").get_by_role("heading")).to_have_text("Xin chào")
+    p.locator(".canh-dau").get_by_role("button", name="Đóng").click()
+    p.get_by_label("Địa chỉ").fill("12 Lý Thường Kiệt")
+    p.get_by_label("Loại").select_option("Trà")
+    p.get_by_role("button", name="Gửi thông tin").click()
+    expect(p.locator(".tin.nguoi").last).to_contain_text("- Địa chỉ: 12 Lý Thường Kiệt")
+
+
+def test_lap_du_an_roi_tro_chuyen_trong_do(p):
+    p.goto("/#/du-an/moi")
+    p.get_by_label("Tên dự án").fill("Mở quán hai")
+    p.get_by_label("Hướng dẫn riêng").fill("Tính bằng triệu.")
+    p.get_by_role("button", name="Tạo dự án").click()
+    p.get_by_role("link", name="Trò chuyện trong dự án").click()
+    o = p.locator(".soan textarea")
+    o.fill("câu trong dự án")
+    o.press("Enter")
+    expect(p.locator(".zero .van-ban")).to_contain_text("Đã nhận")
+    expect(p.locator(".dau-cuoc")).to_contain_text("Mở quán hai")
+    expect(p.locator(".ht-cua")).to_contain_text("Mở quán hai")
+    expect(p.locator(".ht-ds")).to_contain_text("câu trong dự án", ignore_case=True)
+    p.get_by_role("link", name="Về Zero").click()
+    expect(p.locator(".ht-du-an")).to_contain_text("Mở quán hai")
 
 
 def test_ctrl_k_go_khong_dau_la_toi_trang(p):

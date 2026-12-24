@@ -295,6 +295,8 @@ elif cau == "ngu":
     noi("Đang làm dở")
     (so_phien / "pid").write_text(str(os.getpid()))
     time.sleep(30)
+elif viec == "khoi":  # câu trả lời nhiều dòng, viết bằng chuỗi JSON
+    noi(json.loads(con))
 elif viec == "noi":
     noi(con)
 elif viec == "sua":  # "sua A | B": lần đầu nói A, bị bảo làm lại thì nói B

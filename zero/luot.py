@@ -94,7 +94,7 @@ async def gui(bo_nao: str, nguoi: dict, ma_ht: str, chu: str, tep: list[str], tg
             raise Loi(f"Không thấy tệp {t}.", "Gửi lại tệp rồi thử lại.", 404)
     if h["loai"] == "team":
         return await _gui_phong(bo_nao, nguoi, h, chu, tep, trang)
-    hoi = hoi_thoai.them_tin(bo_nao, ma_ht, "nguoi", chu, tep, vet={"trang": trang} if trang else None)
+    hoi = hoi_thoai.them_tin(bo_nao, ma_ht, "nguoi", chu, tep, vet={**({"trang": trang} if trang else {}), **({"nguoi": nguoi["ma"]} if h["nguoi"] != nguoi["ma"] else {})})  # nguoi: người khác nhắn trong cuộc của dự án
     dap = hoi_thoai.them_tin(bo_nao, ma_ht, "zero", tra_loi_cho=hoi["ma"], tg=tg, vet=_ai(cong_su.goi_dau(bo_nao, chu) or h["chuyen_gia"]))
     l = Luot(bo_nao, nguoi, ma_ht, dap["ma"], hoi=hoi, tg=tg, thoai=thoai)
     if not h["ten"]:

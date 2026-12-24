@@ -109,13 +109,14 @@ def loi_vai(c: dict | None, nguoi_: str) -> str:
 
 def loi_rieng(l) -> str:
     """Tài liệu, trí nhớ riêng của chuyên gia đang trả lời và của phòng: tên thì luôn có, nội dung khớp thì đi kèm câu hỏi."""
-    from . import team
+    from . import du_an, team
     ds = ", ".join(filter(None, (tai_lieu.ke(l.bo_nao, x) for x in l.rieng)))
-    return (f"\nTài liệu riêng của bạn: {ds}. Đoạn khớp câu hỏi đã được tìm sẵn và đặt trước câu; chưa đủ thì mở tệp ra đọc. Tài liệu nói khác điều bạn nghĩ thì theo tài liệu.\n" if ds else "") + tri_nho.loi_rieng(l) + (team.loi_phong(l) if l.phong else "")
+    return (f"\nTài liệu riêng của bạn: {ds}. Đoạn khớp câu hỏi đã được tìm sẵn và đặt trước câu; chưa đủ thì mở tệp ra đọc. Tài liệu nói khác điều bạn nghĩ thì theo tài liệu.\n" if ds else "") + tri_nho.loi_rieng(l) + (du_an.loi(l) or team.loi_phong(l) if l.phong else "")
 
 
 def tai_lieu_khop(l, cau: str) -> str:
-    return "".join(tai_lieu.kem(l.bo_nao, x, "phòng này" if x == l.phong else l.vai["ten"], cau) for x in l.rieng)
+    from . import du_an
+    return "".join(tai_lieu.kem(l.bo_nao, x, ("dự án này" if du_an.cua(l.bo_nao, x) else "phòng này") if x == l.phong else l.vai["ten"], cau) for x in l.rieng)
 
 
 def kem_cau(l) -> str:
@@ -246,9 +247,9 @@ async def goi(l, ten_cong_cu: str, a: dict) -> str:
 
 def _trong(l) -> list[dict]:
     """Các chuyên gia lượt này gọi được: trong phòng Team thì chỉ người của phòng."""
-    if not l.phong:
+    from . import du_an, team
+    if not l.phong or du_an.cua(l.bo_nao, l.phong):
         return danh_sach(l.bo_nao)
-    from . import team
     return team.chuyen_gia(l.bo_nao, l.phong)
 
 
