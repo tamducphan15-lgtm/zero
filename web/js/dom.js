@@ -141,7 +141,7 @@ export const baoLoi = (e) => bao([e.loi || String(e), e.cach_sua].filter(Boolean
 const td = { so: 0, can: false };
 export function datTieuDe(moi) {
   Object.assign(td, moi);
-  document.title = (td.so ? `(${td.so}) ` : "") + (td.can ? "Cần bấm · " : "") + "Zero";
+  document.title = (td.so ? `(${td.so}) ` : "") + (td.can ? "Cần bấm · " : "") + (window.giaoDien?.dat.ten || "Zero");
 }
 
 // ---------- hộp hỏi ----------
@@ -176,13 +176,17 @@ export async function chepChu(chu, nutBam) {
 
 export const thuong = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 
+// Giờ treo tường ở múi giờ người dùng chọn trong Cài đặt, chưa chọn thì là giờ máy
+const gioTuong = (d) => (window.giaoDien?.dat.mui_gio ? new Date(d.toLocaleString("en-US", { timeZone: window.giaoDien.dat.mui_gio })) : d);
+
 export function lucNao(luc, daNgay) {
-  const d = new Date(typeof luc === "number" && luc < 1e12 ? luc * 1000 : luc);
+  let d = new Date(typeof luc === "number" && luc < 1e12 ? luc * 1000 : luc);
   if (isNaN(d)) return "";
+  d = gioTuong(d); const nay = gioTuong(new Date());
   const gio = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-  const cach = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  const cach = Math.round((new Date(nay).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
   if (cach === 0) return gio;
-  const ngay = cach === 1 ? "Hôm qua" : d.toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+  const ngay = cach === 1 ? "Hôm qua" : d.toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", year: d.getFullYear() === nay.getFullYear() ? undefined : "numeric" });
   return daNgay ? `${ngay} ${gio}` : ngay;
 }
 export const baoLau = (ms) => ms == null ? "" : ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))} giây` : `${Math.floor(ms / 60000)} phút ${Math.round((ms % 60000) / 1000)} giây`;
