@@ -433,6 +433,7 @@ def test_tu_kiem_ung_dung_lan_dau_ghi_moc_sau_do_dong_moi_moi_bao(tam, nguon, kh
 # ---------- trong chat ----------
 def test_canh_trang_trong_chat_co_bien_nhan_va_hoan_tac(tam, tr):
     t = tam.hoi("zero canh_trang " + json.dumps({"dia_chi": tr.url, "xem": "gia", "muc": "1 triệu", "ten": "Túi vải"}))
+    assert "chưa gắn Telegram" in t["chu"]  # không hứa nhắn qua chỗ chưa có
     c, = t["mang"]["su_kien"]
     assert "1.250.000đ" in t["chu"] and c["ten"] == "Túi vải" and "1.250.000đ" in c["thay"]
     assert "Túi vải" in tam.hoi("zero xem_canh_trang {}")["chu"]

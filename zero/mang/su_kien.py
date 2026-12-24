@@ -16,7 +16,7 @@ from urllib.parse import parse_qsl, urlsplit
 import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Request
 
-from .. import bao, cong_ung_dung, doc_trang, ket_noi, kho, khoa, luot, nguoi, nhat_ky, quyen, so_lieu, theo_lich
+from .. import bao, cong_ung_dung, doc_trang, ket_noi, kho, khoa, luot, nguoi, nhat_ky, quyen, so_lieu, telegram, theo_lich
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
 
@@ -792,4 +792,5 @@ async def goi(l, ten: str, a: dict) -> str:
     l.ke("su_kien", [*(l.vet.get("mang", {}).get("su_kien") or []), {"ma": n["ma"], "ten": n["ten"], "thay": n["thay"], "phut": n["canh"]["phut"]}])
     c = n["canh"]
     ngay = " Điều cần đợi ĐÃ ĐÚNG ngay lúc này: nói ngay cho người dùng, lần báo sau là khi nó hết đúng rồi đúng lại." if c["xem"] == "chu" and "Đang có" in n["thay"] or c["xem"] == "gia" and c["muc"] and (g := doc_trang.tien(n["thay"])) and g <= c["muc"] else ""
-    return f"Đã bắt đầu canh \"{n['ten']}\", {c['phut']} phút xem một lần. {n['thay']}{ngay} Có chuyện thì Zero báo ở chuông và Telegram, kèm trước và sau. Xem và sửa ở trang Sự kiện."
+    noi_bao = " và Telegram" if telegram.chat_cua(l.bo_nao, l.nguoi["ma"]) else " (người này chưa gắn Telegram, đừng nói sẽ nhắn Telegram)"
+    return f"Đã bắt đầu canh \"{n['ten']}\", {c['phut']} phút xem một lần. {n['thay']}{ngay} Có chuyện thì Zero báo ở chuông trên trang{noi_bao}, kèm trước và sau. Xem và sửa ở trang Sự kiện."

@@ -4,6 +4,7 @@ Người dùng không phải Chủ, không câu nào nhờ gửi hay tìm ngoài
 import json
 import os
 import secrets
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -154,4 +155,10 @@ try:
 finally:
     zero.kill()
     zero.wait()
-print("\nTất cả đạt" if not hong else f"\nHỏng: {hong}")
+if not hong:  # hỏng thì để lại dữ liệu mà xem
+    for _ in range(20):  # Windows nhả tệp chậm hơn lúc Zero tắt một chút
+        shutil.rmtree(THU, ignore_errors=True)
+        if not THU.exists():
+            break
+        time.sleep(0.5)
+print("\nTất cả đạt" if not hong else f"\nHỏng: {hong}, dữ liệu ở {THU}")
