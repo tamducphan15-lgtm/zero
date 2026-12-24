@@ -1,17 +1,33 @@
 """Trang thật trong trình duyệt ẩn: thanh bên gọn, địa chỉ cũ còn mở được, tìm nhanh. Cả tệp dùng một trình duyệt."""
+import ctypes
 import json
 import re
 
 import httpx
+import psutil
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
 from zero import kho
 
 
+def nhan_manh() -> list[int]:
+    """Các nhân nhanh của máy. Máy không chia nhân nhanh, nhân tiết kiệm thì là mọi nhân."""
+    hoi, co = ctypes.windll.kernel32.GetSystemCpuSetInformation, ctypes.c_ulong()
+    hoi(None, 0, ctypes.byref(co), None, 0)
+    ds = (ctypes.c_ubyte * co.value)()
+    hoi(ds, co, ctypes.byref(co), None, 0)
+    nhan = [(ds[i + 18], ds[i + 14]) for i in range(0, co.value, 32)]  # SYSTEM_CPU_SET_INFORMATION, 32 byte một nhân: hạng nhanh, số thứ tự
+    return [so for hang, so in nhan if hang == max(nhan)[0]]
+
+
 @pytest.fixture(scope="module")
 def trinh_duyet():
+    """Windows chỉ cho luồng nền của Chrome chạy ở nhân tiết kiệm. Cả bộ bài chạy thì phần quét virus chiếm hết mấy nhân đó, nên Chrome đứng hàng chục giây lúc đăng nhập và lúc đóng dù máy còn nhân rảnh. Trình duyệt thừa hưởng nhân từ chương trình mở nó."""
     with sync_playwright() as pw:
+        for c in psutil.Process().children():
+            if c.name() == "node.exe":
+                c.cpu_affinity(nhan_manh())
         b = pw.chromium.launch(channel="chrome")
         yield b
         b.close()
@@ -101,7 +117,7 @@ def test_go_gach_cheo_hien_lenh_goal_thieu_tieu_chi_thi_hoi(p):
     o.press("Enter")
     p.get_by_label("Đạt khi").fill("có chữ mèo")
     p.get_by_role("button", name="Bắt đầu").click()
-    expect(p.locator(".dich")).to_contain_text("Đã tới đích")
+    expect(p.locator(".dich")).to_contain_text("Đã tới đích", timeout=20_000)  # hai tiến trình nối nhau (làm, rồi người kiểm riêng chấm): 5 giây mặc định không đủ khi cả bộ cùng chạy
     o.fill("/giup")
     o.press("Enter")
     expect(p.get_by_role("dialog")).to_contain_text("Nén cuộc dài")

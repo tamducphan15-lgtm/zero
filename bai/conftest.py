@@ -9,7 +9,7 @@ import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 import httpx
@@ -62,16 +62,25 @@ def _toi_luot():
 
 
 def pytest_cmdline_main(config):
-    """Chạy cả bộ thì sáu tệp một lúc, tệp nào xong thì tệp kế vào, mỗi tệp một Zero và một thư mục dữ liệu riêng. Chạy một tệp hay chọn bài bằng cờ thì để nguyên."""
-    if [Path(a).resolve() for a in config.args] != [GIA.parent] or config.option.keyword or config.option.collectonly or "ZERO_BAI_CON" in os.environ:
+    """Chạy cả bộ thì sáu tệp một lúc, tệp nào xong thì tệp kế vào, mỗi tệp một Zero và một thư mục dữ liệu riêng: tệp này tắt việc nền hay khôi phục sổ thì tệp kia không dính.
+    Nêu tên mấy tệp cũng vậy. Có `ZERO_BAI_CON` thì không xếp hàng với bộ khác và chạy từng tệp một. Chạy một tệp hay chọn bài bằng cờ thì để nguyên."""
+    ds = [Path(a).resolve() for a in config.args]
+    if ds == [GIA.parent]:
+        ds = sorted(GIA.parent.glob("test_*.py"), key=lambda t: -t.stat().st_size)
+    elif len(ds) < 2 or not all(t.is_file() for t in ds):
         return None
+    if config.option.keyword or config.option.collectonly:
+        return None
+    rieng = "ZERO_BAI_CON" in os.environ
+    co = [a for a in config.invocation_params.args if a not in config.args and a != "-q"]
+
     def mot(tep: Path) -> tuple[Path, int, str]:
-        c = subprocess.run([sys.executable, "-m", "pytest", "-q", "--color=no", str(tep)], cwd=GIA.parent.parent, env={**os.environ, "ZERO_BAI_CON": "1", "PYTHONIOENCODING": "utf-8"},
+        c = subprocess.run([sys.executable, "-m", "pytest", "-q", "--color=no", *co, str(tep)], cwd=GIA.parent.parent, env={**os.environ, "ZERO_BAI_CON": "1", "PYTHONIOENCODING": "utf-8"},
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")
         return tep, c.returncode, c.stdout
     hong = 0
-    with _toi_luot(), ThreadPoolExecutor(SONG_SONG) as nhom:
-        for tep, ma, ra in nhom.map(mot, sorted(GIA.parent.glob("test_*.py"), key=lambda t: -t.stat().st_size)):
+    with nullcontext() if rieng else _toi_luot(), ThreadPoolExecutor(1 if rieng else SONG_SONG) as nhom:
+        for tep, ma, ra in nhom.map(mot, ds):
             hong |= ma != 0
             sys.stdout.buffer.write((ra if ma else f"{tep.stem}: {[d for d in ra.splitlines() if ' passed' in d][-1]}\n").encode("utf-8"))
     return int(hong)
