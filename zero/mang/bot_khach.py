@@ -206,7 +206,7 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
             vi_sao = ""
         if loai in ("khieu_nai", "huy_doi_hoan"):
             return goi_nguoi(loai, vi_sao or f"{NHOM[loai]}: {hoi[:200]}")
-        lon = max(ra["don"]["tong"] if ra["don"] else 0, kiem_khach.tong_lon_nhat(chu) if ra["don"] or loai == "mua" else 0)
+        lon = max(ra["don"]["uoc"] if ra["don"] else 0, kiem_khach.tong_lon_nhat(chu) if ra["don"] or loai == "mua" else 0)
         if lon >= bot["dat"]["muc_tien"] > 0:
             return goi_nguoi("don_lon", f"Đơn chừng {tien_viet(lon)}, từ mức {tien_viet(bot['dat']['muc_tien'])} phải có người", nhap=chu)
         if not vi_sao and loai != "lac_de" and re.search(r"\b(?:chua ro|khong ro|chua co thong tin|khong co thong tin|de em (?:hoi|kiem tra)|em hoi lai)\b", kiem_khach.gon(chu)):
@@ -244,11 +244,13 @@ def _don_that(d: dict, n: kiem_khach.Nguon, hoi: str, loi_khach: str) -> dict | 
     kieu = d.get("kieu")
     if kieu not in ("don", "lich"):
         return None
-    mon = []
+    mon, uoc = [], 0  # uoc: món có vài giá (lẻ, gói) thì giá để trống cho người chọn, nhưng vẫn phải biết đơn có lớn không
     for m in (d.get("mon") or [])[:20]:
         ten, sl = str(m.get("ten") or "").strip()[:120], max(1, min(int(m.get("so_luong") or 1), 100_000))
         tu = kiem_khach.gon(ten).split()
         khop = [x for x in n.mon if x.hang and x.gia and x.tu == tu] or [x for x in n.mon if x.hang and x.gia and tu and set(tu) <= set(x.tu)]
+        gia = [g for x in khop for g in x.gia]
+        uoc += sl * (0 if not gia else max(gia) if max(gia) < 2 * min(gia) or re.search(r"\b(?:goi|combo|lieu trinh)\b", kiem_khach.gon(hoi)) else min(gia))
         mon.append({"ten": khop[0].ten if len(khop) == 1 else ten, "sl": sl, "gia": khop[0].gia[0] if len(khop) == 1 and len(khop[0].gia) == 1 else None, "ghi": str(m.get("ghi") or "")[:200]})
     mon = [m for m in mon if m["ten"]]
     luc = str(d.get("luc") or "").strip()[:100]
@@ -256,7 +258,7 @@ def _don_that(d: dict, n: kiem_khach.Nguon, hoi: str, loi_khach: str) -> dict | 
         return None
     if luc and not set(kiem_khach.gon(luc).split()) & set(kiem_khach.gon(loi_khach).split()):
         luc = ""
-    return {"kieu": kieu, "mon": mon, "luc": luc, "chot": bool(d.get("chot")), "tong": sum(m["gia"] * m["sl"] for m in mon if m["gia"])}
+    return {"kieu": kieu, "mon": mon, "luc": luc, "chot": bool(d.get("chot")), "tong": sum(m["gia"] * m["sl"] for m in mon if m["gia"]), "uoc": uoc}
 
 
 def _noi_ai(bot: dict, c: dict, tin: list[dict], nay: datetime) -> str:

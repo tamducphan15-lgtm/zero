@@ -57,6 +57,16 @@ def test_doc_duoc_bang_gia_tu_excel_va_tu_danh_sach():
     assert [(m.ten, m.gia, m.het) for m in n.mon] == [("Áo thun cotton", [150000], False), ("Váy hoa nhí", [420000], True), ("Cắt tóc nam", [80000], False), ("Gội đầu", [50000], False)]
 
 
+def test_bang_co_thoi_luong_va_hai_gia_thi_van_doc_dung():
+    n = kiem_khach.doc_nguon("1\tDịch vụ\tThời lượng\tGiá lẻ\tGói 5 buổi\n2\tMassage toàn thân\t90 phút\t550000\t2400000\n3\tGội đầu\t60 phút\t250000\t1100000")
+    assert not kiem_khach.kiem("Dạ massage toàn thân 90 phút giá lẻ 550.000đ, gói 5 buổi 2.400.000đ ạ", "", n)
+    assert not kiem_khach.kiem("Dạ phần trả góp qua thẻ em chưa rõ ạ", "", n) and kiem_khach.kiem("Dạ bên em có trả góp ạ", "", n)
+    assert kiem_khach.kiem("Dạ massage toàn thân 45 phút ạ", "", n)
+    don = lambda sl, hoi: bot_khach._don_that({"kieu": "lich", "mon": [{"ten": "massage toàn thân", "so_luong": sl}], "luc": "", "chot": True}, n, hoi, hoi)  # noqa: E731
+    assert (don(14, "lấy 14 buổi")["uoc"], don(3, "lấy 3 gói")["uoc"], don(3, "3 người")["uoc"]) == (7_700_000, 7_200_000, 1_650_000)
+    assert don(14, "x")["mon"][0]["gia"] is None  # hai giá thì người chọn, code không đoán
+
+
 # ---------- dựng bot ----------
 @pytest.fixture(scope="module")
 def cg(nao):  # noqa: F811

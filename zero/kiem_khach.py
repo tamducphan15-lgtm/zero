@@ -14,7 +14,7 @@ _CON = re.compile(r"\b(?:con hang|con ban|con san|san hang|co san|con nhieu|con 
 _PHU = re.compile(r"\b(?:khong|chua|chang|ko|k|het|dung|ngung)\b")
 _DIEN_THOAI = re.compile(r"(?<![\d.,])(?:\+?84|0|1[89]00)(?:[ .\-]?\d){4,10}(?!\d)")
 _GIO = re.compile(r"(?<![\d.,/])(\d{1,2})\s?(?:h|giờ|gio|:)\s?(\d{2})?(?!\d)\s*(rưỡi|ruoi)?\s*(sáng|trưa|chiều|tối|đêm|sang|trua|chieu|toi|dem)?(?!\w)", re.I)
-_KHOANG = re.compile(r"(\d+)(?:\s?(?:-|đến|tới|den|toi)\s?(\d+))?\s?(ngày|tiếng|phút|tuần|tháng|năm|ngay|tieng|phut|tuan|thang|nam)(?!\w)(?!\s?\d)", re.I)
+_KHOANG = re.compile(r"(\d+)(?:\s?(?:-|đến|tới|den|toi)\s?(\d+))?\s?(ngày|tiếng|phút|tuần|tháng|năm|ngay|tieng|phut|tuan|thang|nam)(?!\w)(?! ?\d)", re.I)
 _NGAY = re.compile(r"(?<![\d.,])(\d{1,2})[/-](\d{1,2})(?:[/-]\d{2,4})?(?![\d.,])")
 _THU = re.compile(r"\b(?:thu (?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat|cuoi tuan|ngay le|tet)\b")
 _LIEN = re.compile(r"https?://\S+|www\.\S+|[\w.+-]+@[\w-]+\.\w+|\b[\w-]+\.(?:com|vn|net|org|shop|store)(?:\.vn)?\b", re.I)
@@ -242,11 +242,14 @@ def _ton_la(tra: str, n: Nguon, khach: str) -> list[str]:
 
 def _hua_la(tra: str, n: Nguon) -> list[str]:
     loi = []
-    for d in re.split(r"(?<=[.!?;\n,])\s*", tra):
-        g = gon(d)
-        for ten, mau in _HUA.items():
-            if (m := re.search(rf"\b(?:{mau})\b", g)) and not re.search(rf"\b(?:{mau})\b", n.gon) and not _PHU.search(g[:m.start()]):
-                loi.append(ten)
+    for cau in re.split(r"(?<=[.!?;\n])\s*", tra):
+        if re.search(r"\b(?:chua ro|khong ro|chua co thong tin|khong co thong tin|chua chac)\b", gon(cau)):
+            continue  # nói mình chưa rõ chuyện đó thì không phải là hứa
+        for d in cau.split(","):
+            g = gon(d)
+            for ten, mau in _HUA.items():
+                if (m := re.search(rf"\b(?:{mau})\b", g)) and not re.search(rf"\b(?:{mau})\b", n.gon) and not _PHU.search(g[:m.start()]):
+                    loi.append(ten)
     return loi
 
 
