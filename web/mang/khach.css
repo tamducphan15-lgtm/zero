@@ -137,6 +137,11 @@
   .kh-dau { padding: var(--space-4) var(--space-6); }
   .kh-duoi-ten .nho { display: none; }
   .kh-dau select { max-width: 124px; }
+  :root:is([data-co="lon"], [data-co="rat_lon"]) .kh-dau { flex-wrap: wrap; row-gap: 0; } /* chữ to: ai đang lo xuống dòng riêng, khỏi bị cắt */
+  :root:is([data-co="lon"], [data-co="rat_lon"]) .kh-ai { display: contents; }
+  :root:is([data-co="lon"], [data-co="rat_lon"]) .kh-ai h2 { flex: 1; min-width: 0; }
+  :root:is([data-co="lon"], [data-co="rat_lon"]) .kh-duoi-ten { order: 1; flex: 1 0 100%; padding: 0 0 var(--space-6) 44px; }
   .kh-mot-mon { grid-template-columns: 88px minmax(0, 1fr) 44px; padding-bottom: var(--space-10); border-bottom: 1px solid var(--hairline); }
   .kh-mot-mon > :first-child { grid-column: 1 / -1; }
 }
+@media (max-width: 480px) { .kh-loc { min-height: 92px; align-content: flex-start; } } /* hai hàng nút lọc: phông chữ về muộn làm nút cuối xuống dòng thì danh sách đứng yên */

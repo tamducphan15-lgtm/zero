@@ -92,12 +92,14 @@ def quan_ly(b: str) -> list[str]:
     return [v["nguoi"] for v in kho.doc("", "SELECT v.nguoi FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=? AND (v.vai='quan_ly' OR n.la_chu=1)", b)]
 
 
-def bao_nguoi(b: str, cuoc: str, tieu_de: str, chu: str, khoa_: str, tru=()) -> None:
-    """Báo Quản lý ngay, bất kể giờ (câu 55). `khoa_` là dấu của chuyện, gọi lại vẫn một dòng. `tru`: ai không cần báo."""
+def bao_nguoi(b: str, cuoc: str, tieu_de: str, chu: str, khoa_: str, tru=(), thay=()) -> None:
+    """Báo Quản lý ngay, bất kể giờ (câu 55). `khoa_` là dấu của chuyện, gọi lại vẫn một dòng. `tru`: ai không cần báo. `thay`: ai đang nhìn thấy chuyện này trên trang, thì ở chuông coi như đã đọc và không nổi lời báo."""
     for n in quan_ly(b):
         if n in tru:
             continue
-        bao.gui(b, n, "can_quyet", tieu_de, chu, viec=f"khach/{cuoc}", ma=f"kh-{hashlib.md5(f'{cuoc}{khoa_}{n}'.encode()).hexdigest()[:16]}")
+        dong = bao.gui(b, n, "can_quyet", tieu_de, chu, viec=f"khach/{cuoc}", ma=f"kh-{hashlib.md5(f'{cuoc}{khoa_}{n}'.encode()).hexdigest()[:16]}")
+        if n in thay:
+            bao.da_doc(b, n, dong["ma"])
         if _dang_nhin(b, n, cuoc):
             _chuong_xong(b, n, cuoc)
 

@@ -107,7 +107,9 @@ async function ve(goc, con) {
     if (!r.ok) throw { loi: "Chưa lấy được đồ thị.", cach_sua: "Kiểm tra Zero còn đang mở rồi thử lại." };
     etag = r.headers.get("ETag");
     const d = await r.json();
-    if (song) dat(d.cham, d.soi);
+    if (!song) return;
+    const moi = new Map(); d.cham.forEach((x, i) => { if (x[2] !== "Tài liệu") moi.set(i, moi.size); }); // tài liệu của bot nằm ở trang Tệp, không phải ghi chú
+    dat(d.cham.filter((_, i) => moi.has(i)), d.soi.filter((s) => s.every((i) => moi.has(i))).map((s) => s.map((i) => moi.get(i))));
   }
   function dat(c, s) {
     const cu = new Map(cham.map((x, i) => [x[0], i])), choCu = cho, nCu = n;

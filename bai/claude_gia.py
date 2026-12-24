@@ -119,8 +119,12 @@ if "# Câu tiệm nhắn, cần đọc\n" in vao:  # người đọc lời hứa
     import re
     cau, mon = vao.split("# Câu tiệm nhắn, cần đọc\n")[1], [{"ten": t, "so_luong": int(n)} for n, t in re.findall(r"^- (\d+) ([^,\n]+)", vao, re.M)]
     luc, them = re.search(r"sang ([^.,]*?) ạ", cau), re.search(r"thêm (\d+) ([^.,]*?) ạ", cau)
+    if "soát chậm" in cau:
+        time.sleep(2)
+    if "soát hỏng" in cau:
+        sys.exit("hỏng")
     doi = {**({"luc": luc[1]} if luc else {}), **({"mon": [*mon, {"ten": them[2], "so_luong": int(them[1])}]} if them else {})}
-    print(json.dumps({"type": "result", "structured_output": {"doi": bool(doi), **doi}}))
+    print(json.dumps({"type": "result", "structured_output": {"ket": "khong" if not doi else "xin" if "ghi nhận" in cau else "hua", **doi}}))
     sys.exit()
 if "# Tin của khách, cần trả lời\n" in vao:  # người trực giả: khách viết luôn câu đáp sau "đáp: ", câu có " | " thì model nhẹ nói vế đầu, model chính nói vế sau; {…} là cả khối JSON
     so_ = os.open(so_phien / "vao-khach", os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0))  # một lần ghi cho cả dòng: hai lượt giả ghi cùng lúc thì dòng không bị xé đôi
