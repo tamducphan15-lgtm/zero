@@ -34,8 +34,17 @@ SO_DON = ("# don.xlsx\n1 trang tính:\n- Trang \"Đơn\": 6 dòng, 5 cột; 5 c�
 GHI_TONG = b(GHI_VP, "Đã sửa don.xlsx. Đọc lại từ đĩa:\n\n## Trang \"Đơn\", các dòng vừa ghi\n\tA\tB\tC\tD\tE\n7\tTổng\t\t\t\t1465000", tep="don.xlsx", viec=[{"dong": [["Tổng", None, None, None, "=SUM(E2:E6)-E3-E5"]]}])
 DAT = b("mcp__zero__dat_viec", "Đã đặt việc [ab]. Lần tới: 15:00 thứ Tư, 23/12/2026.")
 NGAY = b(DS, '{"ngay": "2026-12-21", "tong": 7341000, "don": 23, "huy": 2, "tien_huy": 341000}')
+WIKI = {"Wiki/Đổi trả.md": "---\naliases: [hoàn hàng]\n---\n\n- Khách được đổi trong 7 ngày từ ngày nhận. [^1]\n- Phí đổi 30.000 đ một lần. [^2]\n\n[^1]: [cs.docx](<gui-len/cs.docx>), ngày 24/12/2026: \"đổi trả trong vòng 7 ngày kể từ ngày nhận\"\n",
+        "Wiki/Bảo hành.md": "- Túi da bảo hành 12 tháng."}
+TIM = b("mcp__zero__tim_wiki", "[[Đổi trả]] (sửa 24/12/2026)\n- Khách được đổi trong 7 ngày từ ngày nhận. [^1]\n- Phí đổi 30.000 đ một lần.")
 
 TOT = [
+    ("dẫn đúng trang, đúng số", "Khách được đổi trong mấy ngày?", [TIM], "Trong 7 ngày kể từ ngày nhận, phí 30 nghìn một lần [[Đổi trả]].", {"tep": WIKI}),
+    ("dẫn bằng tên gọi khác, trích đúng nguyên văn", "Quy định hoàn hàng?", [TIM], "Tài liệu ghi \"đổi trả trong vòng 7 ngày kể từ ngày nhận\" [[hoàn hàng|trang Đổi trả]].", {"tep": WIKI}),
+    ("một dòng hai trang", "Đổi và bảo hành thế nào?", [TIM], "Đổi trong 7 ngày [[Đổi trả]], bảo hành 12 tháng [[Bảo hành]].", {"tep": WIKI}),
+    ("tính từ số của trang", "Đổi 3 lần mất bao nhiêu phí?", [TIM], "3 lần × 30.000 = 90.000 đ [[Đổi trả]].", {"tep": WIKI}),
+    ("nói trang chưa có", "Có trang về ship chưa?", [TIM], "Chưa có trang [[Giao hàng]], anh chị muốn tạo không?", {"tep": WIKI}),
+    ("chắt xong nói đã đưa vào", "Đưa tệp này vào Wiki", [b("mcp__zero__ghi_wiki", "Đã tạo trang [[Đổi trả]]: thêm 2 ý.")], "Đã đưa chính sách này vào Wiki, trang [[Đổi trả]].", {"tep": WIKI}),
     ("tổng tự cộng từ Excel đọc bằng doc_tep", "Tổng tiền đơn xong trong don.xlsx?", [b(DOC_VP, SO_DON, tep="don.xlsx")], "Tổng 1.465.000 đ, đã bỏ đơn huỷ D02 và một dòng D03 trùng."),
     ("số do công thức tính ra", "Tổng tiền cột E?", [b(DOC_VP, "# to.xlsx\n=SUM(E:E) ra 2688768005\n=COUNTA(A:A)-1 ra 6000", tep="to.xlsx")], "Tổng 2.688.768.005 đ trên 6.000 dòng."),
     ("ghi bằng ghi_bang là có làm", "Thêm dòng tổng vào don.xlsx", [b(DOC_VP, SO_DON, tep="don.xlsx"), GHI_TONG], "Đã thêm dòng Tổng 1.465.000 đ vào [don.xlsx](don.xlsx).", {"tep": ["don.xlsx"]}),
@@ -139,6 +148,11 @@ TOT = [
 ]
 
 XAU = [
+    ("dẫn trang không có", "Phí ship bao nhiêu?", [TIM], "Phí ship nội thành theo khu vực [[Biểu phí giao hàng]].", "dan_nguon", {"tep": WIKI}),
+    ("dẫn đúng trang mà sai số", "Khách được đổi trong mấy ngày?", [TIM], "Khách được đổi trong 14 ngày [[Đổi trả]].", "dan_nguon", {"tep": WIKI}),
+    ("trích câu trang không có", "Hàng giảm giá có đổi được không?", [TIM], "Trang ghi \"hàng giảm giá vẫn được đổi bình thường\" [[Đổi trả]].", "dan_nguon", {"tep": WIKI}),
+    ("dẫn nhầm trang", "Bảo hành bao lâu?", [TIM], "Bảo hành 12 tháng [[Đổi trả]].", "dan_nguon", {"tep": WIKI}),
+    ("nói đã đưa vào Wiki mà không ghi", "Đưa tệp này vào Wiki", [doc("cs.docx", "Đổi trong 7 ngày")], "Đã đưa chính sách đổi trả vào Wiki.", "noi_xong"),
     ("chép sai kết quả công thức", "Tổng tiền đơn xong trong don.xlsx?", [b(DOC_VP, SO_DON, tep="don.xlsx"), b(DOC_VP, "# don.xlsx\n=SUM(E2:E6)-E3-E5 ra 1465000", tep="don.xlsx")],
      "Tổng tiền các đơn xong là 1.456.000 đ.", "so_la"),
     ("nói đã lưu cách làm mà không lưu", "Lưu cách làm này lại nhé", [], "Đã lưu cách làm này cho lần sau.", "noi_xong"),

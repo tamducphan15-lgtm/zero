@@ -64,6 +64,13 @@ if "# Tin người dùng vừa nhắn" in vao:  # người giữ sổ giả: m�
         d["thay"] = next((x[3:15] for x in da_nho if d["thay"] and d["thay"] in x), "")
     print(json.dumps({"type": "result", "structured_output": {"dieu": ds}}))
     sys.exit()
+if "# Tài liệu cần chắt vào Wiki" in vao:  # người chắt giả: mỗi dòng "chắt: {json}" trong tài liệu là một trang
+    if "chắt chậm" in vao:
+        time.sleep(0.5)
+    (so_phien / "vao-chat").write_text(vao, "utf-8")
+    tai_lieu = vao.split("# Tài liệu cần chắt vào Wiki")[1]
+    print(json.dumps({"type": "result", "structured_output": {"trang": [json.loads(d[6:]) for d in tai_lieu.splitlines() if d.startswith("chắt: ")]}}))
+    sys.exit()
 if lay("--json-schema"):
     dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
     tra = vao.split("# Câu trả lời cần chấm\n")[1]

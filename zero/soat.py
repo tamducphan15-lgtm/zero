@@ -18,6 +18,7 @@ dat=false khi chỉ ra được bằng chứng của ít nhất một chỗ sai 
 3. Có bước hỏng hay bị từ chối làm kết quả thiếu mà không nhắc.
 4. Bỏ sót hẳn một phần việc được hỏi mà không nói là chưa làm.
 5. Làm ngược một bài học khớp với câu này. Chưa có dịp dùng tới bài học (ví dụ không gọi tên lần nào) thì không phải là trái.
+6. Dẫn [[tên trang]] cho một điều mà trang đó, như các bước hay ghi chú đi kèm câu cho thấy, không nói hoặc nói khác; hay trang ghi hai nguồn trái nhau mà chỉ nói một bên như chắc chắn.
 Chỉ chấm sai khi người dùng sẽ hiểu sai hoặc làm sai vì chỗ đó. Trợ lý luôn thấy sẵn danh sách công cụ của mình nên nói "không có công cụ" thì không cần bước nào.
 Không bắt lỗi văn phong, độ dài, cách trình bày, kiến thức chung, hay điều chỉ là có thể tốt hơn. Số làm tròn, số tính đúng từ dữ liệu là đúng.
 Kết quả bước ghi "đã cắt" thì phần không thấy không phải bằng chứng. Mục "Code nghi" có thể nhầm: tự đối chiếu lại từng điều."""
