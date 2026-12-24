@@ -1,12 +1,14 @@
 """Trò chuyện, dừng, thẻ hỏi, bài học, tệp: những gì người dùng thấy trên trang."""
+import asyncio
 import ctypes
 import json
 import os
 import time
 
 import httpx
+import pytest
 
-from zero import kho, luot
+from zero import dong_co, kho, luot, may_chu
 
 
 def loai(sk: list[dict]) -> str:
@@ -277,3 +279,21 @@ def test_nguoi_nha_khong_dung_duoc_duong_cua_chu_va_doi_duoc_mat_khau(tam, nhi, 
     nhi.goi("POST", "/api/mat-khau", cu="mat khau", moi="moi hon")
     vao("Nhi", "moi hon").goi("POST", "/api/mat-khau", cu="moi hon", moi="mat khau")
     assert {"Tâm", "Nhi"} <= {n["ten"] for n in tam.goi("GET", "/api/nguoi")}
+
+
+@pytest.mark.parametrize("da_biet", [{"san_sang": True, "loi": None}, None])
+def test_claude_code_tra_loi_cham_thi_van_vao_zero_ngay(vao, tam, monkeypatch, da_biet):
+    async def cham():
+        await asyncio.sleep(4)
+        return {"san_sang": True, "loi": None}
+    monkeypatch.setattr(dong_co, "kiem_claude", cham)
+    monkeypatch.setitem(may_chu._claude, "kq", da_biet)
+    monkeypatch.setitem(may_chu._claude, "luc", -1e9)  # lần hỏi trước đã quá hạn
+    dau = time.monotonic()
+    k = vao("Tâm")
+    assert k.goi("GET", "/api/toi")["claude"] == da_biet
+    assert time.monotonic() - dau < 3
+    while not (may_chu._claude["kq"] or {}).get("san_sang") or may_chu._claude["luc"] < 0:
+        assert time.monotonic() - dau < 15
+        time.sleep(0.05)
+    assert k.goi("GET", "/api/toi")["claude"]["san_sang"]

@@ -21,16 +21,23 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 TRAN_TEP = 50 * 1024 * 1024
 
 
-_claude = {"luc": 0.0, "kq": None}
-_khoa_claude = asyncio.Lock()
+_claude = {"luc": 0.0, "kq": None, "viec": None}
 
 
-async def tinh_trang_claude() -> dict:
-    """Kết quả tốt nhớ 10 phút, kết quả hỏng nhớ 5 giây để sửa xong là thấy ngay."""
-    async with _khoa_claude:
-        if not _claude["kq"] or time.monotonic() - _claude["luc"] > (600 if _claude["kq"]["san_sang"] else 5):
-            _claude.update(kq=await dong_co.kiem_claude(), luc=time.monotonic())
-        return _claude["kq"]
+async def _hoi_claude() -> None:
+    _claude.update(kq=await dong_co.kiem_claude(), luc=time.monotonic())
+
+
+async def tinh_trang_claude() -> dict | None:
+    """Kết quả tốt nhớ 10 phút, kết quả hỏng nhớ 5 giây để sửa xong là thấy ngay. Hỏi lại ở nền: Claude Code có lúc mất cả chục giây mới đáp, đăng nhập và mở trang không đợi nó.
+    Chưa biết là tốt thì nán thêm một giây, hết giây đó thì trả điều biết lần trước. Trống là chưa biết."""
+    tot = _claude["kq"] and _claude["kq"]["san_sang"]
+    if not _claude["kq"] or time.monotonic() - _claude["luc"] > (600 if tot else 5):
+        if not _claude["viec"] or _claude["viec"].done():
+            _claude["viec"] = asyncio.create_task(_hoi_claude())
+        if not tot:
+            await asyncio.wait({_claude["viec"]}, timeout=1)
+    return _claude["kq"]
 
 
 async def _toi(n: dict) -> dict:
