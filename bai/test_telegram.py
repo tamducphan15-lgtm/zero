@@ -17,7 +17,7 @@ DAI = "x_khong_phai_token_that_" + "abcdefghi"
 TOKEN = "7000000001:" + DAI
 
 
-def doi(dieu, han: float = 25):
+def doi(dieu, han: float = 60):
     """Đợi tới khi `dieu()` ra thứ gì đó."""
     het = time.monotonic() + han
     while time.monotonic() < het:

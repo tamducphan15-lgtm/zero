@@ -156,7 +156,7 @@ def co_buoc(ma: str, ten: str) -> bool:
     return any(ten in b["nhan"] and b["trang_thai"] == "xong" for b in list(luot.dang_chay[ma].buoc.values()))
 
 
-def doi(dieu, han: float = 25):  # chỉ là hạn bỏ cuộc: bài việc dài qua Telegram thường mất 5 tới 8 giây
+def doi(dieu, han: float = 60):  # chỉ là hạn bỏ cuộc: bài việc dài qua Telegram mất 6 giây lúc máy rảnh, gần 20 giây lúc máy bận
     het = time.monotonic() + han
     while time.monotonic() < het:
         if dieu():
