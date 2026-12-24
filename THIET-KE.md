@@ -631,8 +631,8 @@ Thử thật bằng Claude, mọi kênh là máy chủ giả: `uv run python dun
 - **4B bộ não** (xong 24/12/2026). `tep` (cây tệp, xem Excel, Word, PDF, sửa, thùng rác 30 ngày), `wiki` (ghi chú, liên kết hai chiều, đồ thị, chưng cất có nguồn, soát, ghi chú ngày),
   `bo_nao` (tạo, đổi tên, xếp, xoá, xuất, nhập bộ não, tải cả thư mục lên). Ghi chú là tệp `.md` thật trong thư mục làm việc của bộ não; sổ chỉ giữ chỉ mục dựng lại được.
 - **4C kết nối** (xong 24/12/2026, mốc `dot-4c`). `ket_noi.py`: đăng nhập OAuth, nhiều tài khoản một dịch vụ, ứng dụng qua HTTP, kho ứng dụng; `giong_noi`: gọi thoại, đọc to, tin thoại; Telegram thoại và nhóm.
-- **4D làm việc nhóm.** `cong_su`, `quy_trinh`, `bang_viec`, `su_kien` (webhook, canh trang), `viec_toi` (việc, lịch hẹn, thói quen).
-- **4E phần còn lại.** Hòm thư khách và bot khách, liên kết chia sẻ, kho kỹ năng, trang code, chi phí, tài nguyên máy, dự án, ghim, trích dẫn, tua lại, lệnh gạch chéo, linh vật, thông báo đẩy, dùng từ xa.
+- **4D làm việc nhóm** (xong 24/12/2026, mốc `dot-4d`). `cong_su`, `team`, `quy_trinh`, `bang_viec`, `chu_dong`, `su_kien` (webhook, canh trang), `viec_toi` (việc, lịch hẹn, thói quen), `ky_nang`, `kho_zero`, `chia_se`, `thong_bao_day`, `tu_xa`.
+- **4E phần còn lại** (xong 24/12/2026, mốc `dot-4e`, 1.001 bài kiểm). `ma_nguon`, `chi_phi`, `may_nay`, `sao_luu`, `cap_nhat`, `youtube`; `linh_vat`, `van_phong`, `giao_dien`; `tro_chuyen`, `lenh`, `lo_trinh`, `du_an`; `khach`, `bot_khach`, `don_khach` và bảy kênh. Đo trên bản cuối: chữ đầu câu thường 1,80 giây (mốc `dot-4d` 1,86), bộ đề 22/22 hai lần mỗi đề.
 
 Mỗi đợt xong khi: bài kiểm xanh, tôi tự chạy lại bằng Claude thật, xem ảnh màn hình hai cỡ hai tông, mở dữ liệu của bản trước không mất gì, câu hỏi thường không chậm đi quá 0,3 giây.
 Bản anh đang dùng ở `D:\Zero-chay` chỉ đổi khi anh đóng Zero.
