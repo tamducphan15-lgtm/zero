@@ -237,6 +237,12 @@ Nút cao ít nhất 40px khi đứng cạnh ô nhập, chữ 16px, bo 8px.
 - **Don't** dùng chữ cam bằng `accent` trên nền sáng; dùng `accent-ink`.
 - **Don't** thêm ngoại lệ cho bộ quét bằng lời miễn viết trong tệp, bỏ cả luật hay bỏ cả tệp.
 
+### Phần người dùng tự chọn
+Bộ màu, cỡ chữ ở trên là mặc định. Người dùng đổi được sáu màu nhấn (cam, hồng, xanh lá, xanh biển, vàng nắng, mực), bốn cỡ chữ, tên và logo; tất cả qua biến ở `web/mau.css` (`data-mau`, `data-co` trên thẻ html). Vì vậy:
+- **Do** viết màu nhấn bằng `--accent*`, cỡ chữ bằng `--fs-*`. Gõ `16px` hay mã cam trong trang là chỗ đó không đổi theo.
+- **Do** thử màn mới ở cỡ Rất lớn (hệ số 1,25) và một màu nhấn khác cam.
+- Linh vật và người trong văn phòng là một quả trứng có lòng đỏ, cũng là số 0 của Zero. Màu lòng theo màu nhấn; vỏ, mắt, miệng giữ nguyên.
+
 ### Ba điều giữ
 Ba điều anh dặn giữ. Phần tử nào thuộc ba điều này mà bộ quét giao diện kêu thì KHÔNG sửa cho hết kêu; nó thành ngoại lệ hẹp nhất có thể, thêm bằng `impeccable hooks ignore-value`, lý do viết đúng khuôn `Chủ quyết (câu N): <vì sao>`. Mọi chỗ khác bộ quét kêu thì sửa.
 

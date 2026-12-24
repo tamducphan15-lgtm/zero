@@ -72,9 +72,13 @@ async def noi(o: WebSocket, ma: str, thu_muc: Path) -> None:
     c.xem.add(hang)
 
     async def ra() -> None:
-        while (chu := await hang.get()) is not None:
-            while not hang.empty() and (them := hang.get_nowait()) is not None:
-                chu += them
+        con = True
+        while con and (chu := await hang.get()) is not None:
+            while con and not hang.empty():  # gom chữ đang dồn; gặp dấu đóng thì gửi nốt rồi đóng, không nuốt mất nó
+                if (them := hang.get_nowait()) is None:
+                    con = False
+                else:
+                    chu += them
             await o.send_text(chu)
         await o.close(4000)
     gui = asyncio.create_task(ra())

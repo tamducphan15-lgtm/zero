@@ -121,6 +121,13 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 @keyframes xoay { to { transform: rotate(1turn); } }
 @keyframes hien { from { opacity: 0; transform: translateY(-6px); } }
 
+/* ---------- màn đang mở: chỉ hiện khi phải đợi lâu hơn một phần tư giây ---------- */
+.mo-may { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-14); color: var(--text2); font-size: var(--fs-14); animation: hien 0.3s ease-out 0.25s backwards; }
+.mo-may svg { overflow: visible; transform-origin: 50% 94%; animation: lac 1.5s ease-in-out infinite; }
+.mo-may path { fill: #f7e6d2; }
+.mo-may circle { fill: var(--accent); }
+@keyframes lac { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+
 /* ---------- cửa vào ---------- */
 .cua { flex: 1; overflow-y: auto; display: grid; place-items: center; padding: var(--space-16); }
 .hop-cua { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: var(--space-16); }
@@ -270,4 +277,3 @@ progress::-moz-progress-bar { background: var(--accent2); }
   .viec > .hang .nut { padding-inline: var(--space-10); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
-.man-mo { margin: auto; }

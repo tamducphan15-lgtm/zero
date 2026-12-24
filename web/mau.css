@@ -111,15 +111,16 @@
   --font-chat: var(--font);
   --font-ui: var(--font);
   --mono: 'SF Mono', 'Fira Code', 'Consolas', ui-monospace, monospace;
-  --fs-11: 11px;
-  --fs-12: 12px;
-  --fs-13: 13px;
-  --fs-14: 14px;
-  --fs-15: 15px;
-  --fs-16: 16px;   /* chữ thân trang và chữ trên nút */
-  --fs-18: 18px;
-  --fs-20: 20px;
-  --fs-22: 22px;
+  --co: 1;         /* cỡ chữ người dùng chọn, nhân vào mọi bậc ở dưới */
+  --fs-11: calc(11px * var(--co));
+  --fs-12: calc(12px * var(--co));
+  --fs-13: calc(13px * var(--co));
+  --fs-14: calc(14px * var(--co));
+  --fs-15: calc(15px * var(--co));
+  --fs-16: calc(16px * var(--co));   /* chữ thân trang và chữ trên nút */
+  --fs-18: calc(18px * var(--co));
+  --fs-20: calc(20px * var(--co));
+  --fs-22: calc(22px * var(--co));
   --fw-400: 400;
   --fw-500: 500;
   --fw-600: 600;   /* độ đậm dùng nhiều nhất cho nhãn và tiêu đề */
@@ -235,3 +236,26 @@
   --brain-ink2: #6f6486;
   --brain-ink-hot: #c2410c;
 }
+
+/* ---------- Màu nhấn khác cam. Mỗi màu bốn biến cho mỗi tông, các vùng nhuộm pha từ --accent. Chữ đủ tương phản 4,5:1 trên nền trang ---------- */
+:root[data-mau="hong"] { --accent: #ff6b98; --accent-ink: #ffa3bf; --accent-solid: #ff7ba4; --on-accent: #2a0612; }
+:root[data-mau="la"] { --accent: #34c274; --accent-ink: #7fe0a8; --accent-solid: #3fcb7c; --on-accent: #04210f; }
+:root[data-mau="bien"] { --accent: #3d9bff; --accent-ink: #94c6ff; --accent-solid: #5aabff; --on-accent: #041a33; }
+:root[data-mau="nang"] { --accent: #f5b21f; --accent-ink: #ffd277; --accent-solid: #ffbe2e; --on-accent: #241800; }
+:root[data-mau="muc"] { --accent: #a3a9bf; --accent-ink: #d3d7e6; --accent-solid: #c3c8da; --on-accent: #12131b; }
+:root[data-theme="light"][data-mau="hong"] { --accent: #dd3a6d; --accent-ink: #b01f50; --accent-solid: #c22a5c; --on-accent: #ffffff; }
+:root[data-theme="light"][data-mau="la"] { --accent: #1f9a55; --accent-ink: #14693a; --accent-solid: #177a43; --on-accent: #ffffff; }
+:root[data-theme="light"][data-mau="bien"] { --accent: #2478e0; --accent-ink: #1657a8; --accent-solid: #1b66c4; --on-accent: #ffffff; }
+:root[data-theme="light"][data-mau="nang"] { --accent: #d08a00; --accent-ink: #855500; --accent-solid: #8f5c00; --on-accent: #ffffff; }
+:root[data-theme="light"][data-mau="muc"] { --accent: #5d6378; --accent-ink: #3f4457; --accent-solid: #474c60; --on-accent: #ffffff; }
+:root[data-mau] {
+  --accent-wash: color-mix(in srgb, var(--accent) 8%, transparent);
+  --accent-wash-2: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 34%, transparent);
+  --accent-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* ---------- Cỡ chữ ---------- */
+:root[data-co="nho"] { --co: 0.92; }
+:root[data-co="lon"] { --co: 1.12; --rail-w: 174px; }
+:root[data-co="rat_lon"] { --co: 1.25; --rail-w: 190px; }
