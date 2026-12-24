@@ -6,9 +6,12 @@
 //   duoiTin = (tin, khung) => phần tử hoặc null            khối hiện dưới chữ của câu trả lời
 //   oSoan   = (soan) => phần tử hoặc null                  nút thêm ở ô soạn
 //   lenh    = [{ ma, ten, chay(soan, chu) }]               lệnh gõ bằng dấu / ở ô soạn
+//   moTep   = (duong) => hứa                             mở một tệp của bộ não ngay trên trang; không mảng nào khai thì tệp mở ở thẻ mới
+//   kemGui  = () => ({ ten: du }) hoặc hứa của nó         gửi kèm mỗi câu hỏi; phía máy chủ nằm ở json.loads(l.hoi["vet"])["trang"]
+//   duoiTep = (tep) => phần tử hoặc null                  khối hiện dưới một tệp đang xem, tep là thứ GET /api/tep/mo trả về
 import { lay } from "./goi.js";
 
-export const gop = { trang: [], caiDat: [], nutTin: [], dauTin: [], duoiTin: [], oSoan: [], lenh: [] };
+export const gop = { trang: [], caiDat: [], nutTin: [], dauTin: [], duoiTin: [], oSoan: [], lenh: [], moTep: [], kemGui: [], duoiTep: [] };
 let dang;
 export const napMang = () => (dang ??= (async () => {
   const { js, css } = await lay("/mang");

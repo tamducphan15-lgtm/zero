@@ -1,6 +1,12 @@
 // Markdown thành phần tử trang. Chỉ tạo nút chữ và các thẻ ghi ở đây, nên HTML trong câu trả lời luôn hiện ra thành chữ.
 import { h, bieu, nut, chepChu, hop, baoLoi } from "./dom.js";
 import { diaChiTep, moTep, tenTep, laAnh } from "./goi.js";
+import { gop } from "./mang.js";
+
+// `thay`: chỗ thử tiếp khi `duong` không có, vì liên kết trong ghi chú có khi tính từ gốc bộ não
+const mo = (duong, thay) => (gop.moTep[0] || moTep)(duong, thay).catch(baoLoi);
+let nen = ""; // thư mục của ghi chú đang vẽ; trống là chữ trong chat, đường dẫn tính từ gốc bộ não
+const tuNen = (dia) => dia.split(/[\\/]/).reduce((ra, p) => (p === ".." ? ra.slice(0, -1) : p && p !== "." ? [...ra, p] : ra), nen.split("/").filter(Boolean)).join("/");
 
 // ---------- trong một dòng ----------
 const DUONG = String.raw`\(\s*(?:<([^<>\n]+)>|((?:[^()\n]|\([^()\n]*\))+?))(?:\s+"[^"\n]*")?\s*\)`;
@@ -44,22 +50,24 @@ const ngoai = (dia, than) => h("a", { href: dia, target: "_blank", rel: "noopene
 function lienKet(dia, nhan, anh) {
   const than = anh ? nhan || tenTep(dia) : trongDong(nhan);
   if (/^(https?:|mailto:|tel:)/i.test(dia)) return ngoai(dia, than); // ảnh ở trang ngoài chỉ hiện thành liên kết
-  if (/^[a-z][a-z0-9+.-]+:/i.test(dia) && !/^file:/i.test(dia)) return h("span", {}, than);
+  if (/^#|^[a-z][a-z0-9+.-]+:/i.test(dia) && !/^file:/i.test(dia)) return h("span", {}, than);
   let duong = dia.replace(/^file:\/+/i, "");
   try { duong = decodeURIComponent(duong); } catch { /* tên tệp có dấu % thật */ }
-  return anh && laAnh(duong) ? anhTep(duong, nhan) : nutTep(duong, than.length ? than : undefined);
+  const thay = nen && !/^([a-z]:)?[\\/]/i.test(duong) ? duong : "";
+  if (thay) duong = tuNen(duong);
+  return anh && laAnh(duong) ? anhTep(duong, nhan, thay) : nutTep(duong, than.length ? than : undefined, thay);
 }
 
-export const nutTep = (duong, ten = tenTep(duong)) => h("button", { type: "button", class: "nut-tep", title: "Mở " + tenTep(duong), onclick: () => moTep(duong).catch(baoLoi) }, bieu("tep", 15), h("span", {}, ten));
+export const nutTep = (duong, ten = tenTep(duong), thay = "") => h("button", { type: "button", class: "nut-tep", title: "Mở " + tenTep(duong), onclick: () => mo(duong, thay) }, bieu("tep", 15), h("span", {}, ten));
 
-export function anhTep(duong, nhan = "") {
+export function anhTep(duong, nhan = "", thay = "") {
   const ten = nhan || tenTep(duong), anh = () => h("img", { src: diaChiTep(duong), alt: ten }), nho = anh();
   const o = h("button", { type: "button", class: "anh-tep", "aria-label": "Xem ảnh " + ten, onclick: () => {
     const lon = anh();
     lon.className = "anh-lon";
-    hop(tenTep(duong), lon, h("div", { class: "hang cuoi" }, nut("Mở riêng", () => moTep(duong).catch(baoLoi))));
+    hop(tenTep(duong), lon, h("div", { class: "hang cuoi" }, nut("Mở tệp", () => { lon.closest("dialog").close(); mo(duong); })));
   } }, nho);
-  nho.onerror = () => o.replaceWith(h("span", { class: "nho" }, `Không mở được ảnh ${tenTep(duong)}`));
+  nho.onerror = () => o.replaceWith(thay && thay !== duong ? anhTep(thay, nhan) : h("span", { class: "nho" }, `Không mở được ảnh ${tenTep(duong)}`));
   return o;
 }
 
@@ -137,11 +145,14 @@ function veKhoi(k) {
 }
 
 // Vẽ vào `el`, giữ nguyên các khối đã vẽ mà nguồn không đổi: chữ chạy dần không vẽ lại cả câu, chữ đang bôi không mất.
-export function veVao(el, chu) {
+// `thuMuc`: thư mục của ghi chú, để liên kết và ảnh trong đó tính từ chỗ nó nằm.
+export function veVao(el, chu, thuMuc = "") {
+  nen = thuMuc;
   const cu = el._khoi || [], moi = tachKhoi(chu);
   let i = 0;
   while (i < cu.length && i < moi.length && cu[i] === moi[i].nguon) i++;
   while (el.childNodes.length > i) el.lastChild.remove();
   for (const k of moi.slice(i)) el.append(veKhoi(k));
   el._khoi = moi.map((k) => k.nguon);
+  nen = "";
 }

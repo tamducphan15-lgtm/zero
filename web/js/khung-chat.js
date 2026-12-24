@@ -4,6 +4,7 @@ import { goi, lay, dongSuKien, phien, LoiGoi } from "./goi.js";
 import { veTinNguoi, taoTinZero } from "./tin.js";
 import { taoSoan } from "./soan.js";
 import { goiYDau } from "./goi-y.js";
+import { gop } from "./mang.js";
 
 const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -16,6 +17,8 @@ export function taoKhungChat(ds, diToi) {
   const phu = h("div", { class: "phu-tha", hidden: true }, bieu("ghim", 28), "Thả tệp vào đây để gửi cho Zero");
   const soan = taoSoan({ gui, dung: () => luot && goi("POST", `/tin/${luot.tin.ma}/dung`).catch((e) => { baoLoi(e); soan.chay(true); }) });
   const el = h("section", { class: "chat", "aria-label": "Trò chuyện" }, cuon, h("div", { class: "neo-xuong" }, nutXuong), bao_, soan.el, phu, noi);
+
+  const vo = h("div", { class: "chat-vo" }, el, h("aside", { class: "ngan-xem", "aria-label": "Tệp đang xem", hidden: true })); // mảng tệp vẽ vào ngăn bên cạnh
 
   // ---------- cuộn: đang ở đáy thì theo chữ mới, đã cuộn lên thì đứng yên ----------
   const conLai = () => cuon.scrollHeight - cuon.scrollTop - cuon.clientHeight;
@@ -104,12 +107,13 @@ export function taoKhungChat(ds, diToi) {
     tam.classList.add("dang-gui");
     veCuoi();
     try {
+      const trang = Object.assign({}, ...await Promise.all(gop.kemGui.map((f) => f())));
       if (!luc) {
         const moi = String((await goi("POST", "/hoi-thoai")).ma);
         if (ma !== null) return;
         ma = moi; soan.doiKhoa(`${phien.boNao}.${ma}`); diToi(ma);
       }
-      const guiCho = ma, r = await goi("POST", `/hoi-thoai/${encodeURIComponent(ma)}/tin`, { chu, tep });
+      const guiCho = ma, r = await goi("POST", `/hoi-thoai/${encodeURIComponent(ma)}/tin`, { chu, tep, trang });
       ds.lamMoi();
       if (ma !== guiCho) return;
       tam.replaceWith(themNguoi(r.tin_nguoi));
@@ -174,5 +178,5 @@ export function taoKhungChat(ds, diToi) {
     if (tuMinh || dau === null) { dau = moi; tuMinh = false; } else if (moi !== dau) mo(m, { giu: true });
   }
 
-  return { el, mo, xemDau, get ma() { return ma; } };
+  return { el: vo, mo, xemDau, get ma() { return ma; } };
 }
