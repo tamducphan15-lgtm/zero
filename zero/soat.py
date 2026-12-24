@@ -132,7 +132,7 @@ def _da_biet(l: "luot.Luot") -> str:
 
 def _tep_moi(l: "luot.Luot") -> list:
     moc = time.time() - (time.monotonic() - l.bat_dau) - 1
-    return sorted((t for t in l.cwd.rglob("*") if t.is_file() and t.stat().st_mtime > moc), key=lambda t: -t.stat().st_mtime)[:20]
+    return [kho.Path(t.path) for t in sorted((t for t in kho.cac_tep(l.cwd) if t.stat().st_mtime > moc), key=lambda t: -t.stat().st_mtime)[:20]]
 
 
 def gon(chu: str, tran: int) -> str:

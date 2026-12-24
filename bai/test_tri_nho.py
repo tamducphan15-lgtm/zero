@@ -127,7 +127,7 @@ def test_bao_nho_thi_ghi_ngay_nhung_chi_loi_nguoi_dung(ba):
 
 
 def test_rieng_tung_nguoi_du_chung_bo_nao(ba, tam):
-    kho.ghi("", "INSERT INTO vai VALUES(?, ?, 'chu')", tam.goi("GET", "/api/toi")["nguoi"]["ma"], ba.bo)
+    kho.ghi("", "INSERT INTO vai(nguoi, bo_nao, vai) VALUES(?, ?, 'chu')", tam.goi("GET", "/api/toi")["nguoi"]["ma"], ba.bo)
     co(ba, "Shop mình lời 40%")
     tam.http.headers["x-bo-nao"] = ba.bo
     try:

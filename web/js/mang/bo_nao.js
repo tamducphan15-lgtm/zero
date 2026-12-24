@@ -1,0 +1,100 @@
+// Trang Các bộ não: tạo, xếp, cho người vào, xuất, nhập, thùng rác. Hộp chọn thư mục trên máy dùng chung với trang Nhập từ Javis.
+import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, congTac, hop, hoiXoa, bao, baoLoi } from "../dom.js";
+import { goi, lay, phien } from "../goi.js";
+
+export const coDoc = (n) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1).replace(".", ",")} MB` : `${(n / 1e9).toFixed(1).replace(".", ",")} GB`);
+
+// Đi từng thư mục bằng cách bấm, hoặc dán đường dẫn. xong(đường dẫn) ném lỗi thì hộp còn mở để chọn lại.
+export function chonThuMuc(tieuDe, nhan, xong) {
+  const o = h("input", { type: "text", "aria-label": "Đường dẫn", placeholder: "Dán đường dẫn, hoặc bấm chọn ở dưới", spellcheck: "false", onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); xem(o.value); } } });
+  const ds = h("div", { class: "tm-ds" }), loi = h("div");
+  const chon = nut(nhan, async () => {
+    chon.disabled = true; loi.replaceChildren();
+    try { await xong(o.value.trim()); d.close(); } catch (e) { loi.replaceChildren(khoiLoi(e)); }
+    chon.disabled = false;
+  }, { kieu: "nut-xac-nhan" });
+  async function xem(duong) {
+    loi.replaceChildren();
+    try {
+      const r = await lay("/thu-muc?duong=" + encodeURIComponent(duong));
+      o.value = r.duong; chon.disabled = !r.duong;
+      ds.replaceChildren(...[r.cha !== null && h("button", { type: "button", class: "tm-dong", onclick: () => xem(r.cha) }, bieu("len", 16), "Lên một cấp"),
+        ...r.con.map((c) => h("button", { type: "button", class: "tm-dong", onclick: () => xem(c.duong) }, bieu("thu_muc", 16), h("span", {}, c.ten)))].filter(Boolean));
+      if (!r.con.length) ds.append(h("p", { class: "nho" }, "Trong này không có thư mục con nào."));
+      ds.scrollTop = 0;
+    } catch (e) { loi.replaceChildren(khoiLoi(e)); }
+  }
+  const d = hop(tieuDe, h("div", { class: "khoi" }, h("div", { class: "hang-lien" }, o, nut("Mở", () => xem(o.value))), ds, loi, h("div", { class: "hang cuoi" }, nut("Thôi", () => d.close()), chon)));
+  xem("");
+}
+
+async function ve(goc) {
+  const laChu = phien.toi.nguoi.la_chu, ds = h("ul", { class: "ds-the" }), oRac = h("div");
+  const chonZip = h("input", { type: "file", accept: ".zip", class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhapZip(chonZip.files[0]); chonZip.value = ""; } });
+  const nutZip = nut("Nhập từ tệp zip", () => chonZip.click(), { bt: "nhap_vao" });
+  goc.append(h("p", { class: "dan" }, "Mỗi bộ não là một kho riêng: hội thoại, trí nhớ, ghi chú, tệp và ứng dụng không lẫn sang nhau. ", laChu ? "Chỉ anh chị hỏi được chéo: đang ở bộ não này, nhắc tên bộ não kia trong câu hỏi." : "Đổi bộ não ở góc trên."));
+  if (laChu) goc.append(h("div", { class: "hang" }, nut("Tạo bộ não", hopTao, { bt: "them" }), nut("Mở thư mục có sẵn", () => chonThuMuc("Mở thư mục có sẵn", "Dùng thư mục này", moThuMuc), { bt: "thu_muc" }), nutZip, chonZip));
+  goc.append(ds, oRac);
+
+  async function nap() {
+    let r;
+    try { r = await lay("/bo-nao"); } catch (e) { return ds.replaceChildren(h("li", {}, khoiLoi(e, nap))); }
+    const cua = r.ds.filter((b) => b.cua_toi);
+    if (JSON.stringify(cua.map((b) => [b.ma, b.ten])) !== JSON.stringify(phien.toi.bo_nao.map((b) => [b.ma, b.ten]))) {
+      const mat = !cua.some((b) => b.ma === phien.boNao);
+      phien.napNao(cua.map(({ ma, ten }) => ({ ma, ten })));
+      if (mat) return; // bộ não đang mở vừa mất: cả trang đã dựng lại
+    }
+    ds.replaceChildren(...r.ds.map((b) => the(b, cua, r.nguoi)));
+    oRac.replaceChildren(...(r.rac.length ? [h("section", { class: "the-kinh khoi" }, h("h2", {}, "Thùng rác"), h("ul", { class: "ds-nguoi" }, r.rac.map((b) => h("li", {}, h("div", {}, h("strong", {}, b.ten),
+      h("p", { class: "nho" }, `Bỏ hẳn ngày ${new Date(b.bo_han).toLocaleDateString("vi-VN")}`)), nut("Lấy lại", async () => { try { await goi("POST", `/bo-nao/${b.ma}/lay-lai`); await nap(); } catch (e) { baoLoi(e); } })))))] : []));
+  }
+
+  function the(b, cua, moiNguoi) {
+    const i = cua.indexOf(b), dang = b.ma === phien.boNao, oCo = h("span", {}), oTen = h("span", {});
+    const veTen = () => { oTen.textContent = b.nguoi.map((n) => n.ten).join(", ") || "Chưa có ai"; };
+    veTen();
+    lay(`/bo-nao/${b.ma}/co`).then((c) => { oCo.textContent = `${coDoc(c.so + c.tep)}, ${c.so_tep.toLocaleString("vi-VN")} tệp`; }, (e) => { oCo.textContent = e.loi; });
+    const xep = (toi) => async () => { const m = cua.map((x) => x.ma); m.splice(toi, 0, ...m.splice(i, 1)); try { await goi("POST", "/bo-nao/thu-tu", { ds: m }); await nap(); } catch (e) { baoLoi(e); } };
+    const vao = (n) => h("li", {}, h("span", {}, n.ten), congTac(b.nguoi.some((x) => x.ma === n.ma), `${n.ten} dùng ${b.ten}`, async (v) => { await goi("POST", `/bo-nao/${b.ma}/nguoi`, { nguoi: n.ma, vao: v });
+      b.nguoi = v ? [...b.nguoi, n] : b.nguoi.filter((x) => x.ma !== n.ma); veTen(); if (n.ma === phien.toi.nguoi.ma) await nap(); }));
+    return h("li", { class: "the-kinh khoi bn" }, h("div", { class: "ud-dau" }, h("div", {}, h("h2", {}, b.ten), h("p", { class: "nho" }, [oTen, " · ", oCo]), b.thu_muc && h("p", { class: "nho" }, "Thư mục có sẵn: " + b.thu_muc)),
+      dang ? h("span", { class: "huy tot" }, "Đang mở") : b.cua_toi && nut("Mở", () => phien.doiNao(b.ma))),
+    h("div", { class: "hang" }, i > 0 ? nut("Đặt mặc định", xep(0)) : i === 0 && cua.length > 1 && h("span", { class: "huy" }, "Mặc định"),
+      i > 0 && nutHinh("len", `Đưa ${b.ten} lên trên`, xep(i - 1)), i >= 0 && i < cua.length - 1 && nutHinh("xuong", `Đưa ${b.ten} xuống dưới`, xep(i + 1)),
+      b.quan && [nut("Đổi tên", () => hopTen(b), { bt: "sua" }), h("a", { class: "nut", href: `/api/bo-nao/${b.ma}/xuat`, download: "", onclick: () => bao("Đang đóng gói, trình duyệt sẽ tải về. Tệp không kèm khoá, mật khẩu, kết nối Telegram.") }, bieu("tep"), "Xuất"),
+        nut("Xoá", () => hoiXoa(`Xoá ${b.ten}?`, laChu ? "Bộ não vào thùng rác 30 ngày, trong lúc đó lấy lại được. Việc theo lịch và bot Telegram của nó ngừng ngay." : "Bộ não vào thùng rác 30 ngày. Chỉ Chủ lấy lại được.", "Xoá", async () => { await goi("DELETE", "/bo-nao/" + b.ma); await nap(); }), { bt: "xoa", kieu: "nut-nguy" })]),
+    moiNguoi.length > 1 && h("details", { class: "nho" }, h("summary", {}, "Ai dùng được"), h("ul", { class: "ds-nguoi" }, moiNguoi.map(vao))));
+  }
+
+  function hopTen(b) {
+    const o = h("input", { type: "text", name: "ten", required: true, maxlength: "60", value: b?.ten || "", autocomplete: "off" });
+    const d = hop(b ? "Đổi tên" : "Tạo bộ não", bieuMau([oNhap("Tên", o)], b ? "Lưu" : "Tạo", async () => {
+      if (b) await goi("PATCH", "/bo-nao/" + b.ma, { ten: o.value }); else moi(await goi("POST", "/bo-nao", { ten: o.value }), o.value.trim());
+      d.close(); await nap();
+    }, nut("Thôi", () => d.close())));
+    o.focus(); o.select();
+  }
+  function hopTao() { hopTen(null); }
+  const moi = (r, ten) => bao(`Đã có bộ não ${ten}.`, { nutThem: ["Mở", () => phien.doiNao(r.ma)], lau: 9000 });
+  async function moThuMuc(duong) {
+    const r = await goi("POST", "/bo-nao", { thu_muc: duong });
+    moi(r, duong.split(/[\\/]/).filter(Boolean).pop()); await nap();
+  }
+  async function nhapZip(tep) {
+    if (!tep) return;
+    nutZip.disabled = true; nutZip.lastChild.data = "Đang nhập";
+    const f = new FormData(); f.append("tep", tep);
+    try {
+      const r = await goi("POST", "/bo-nao/nhap", f);
+      await nap();
+      hop("Đã nhập " + r.ten, h("p", {}, "Việc theo lịch và ứng dụng đang tắt, vì máy cũ có thể vẫn chạy. Bật từng cái ở trang Việc và trang Ứng dụng, nhập lại khoá nếu cần."),
+        r.khong_kem.length > 0 && h("div", {}, h("p", {}, `${r.khong_kem.length} tệp không đi kèm vì có vẻ chứa khoá, mật khẩu, hoặc lúc xuất không mở được:`), h("ul", { class: "nho tm-ds" }, r.khong_kem.map((t) => h("li", {}, t)))),
+        h("div", { class: "hang cuoi" }, nut("Mở bộ não này", (e) => { e.currentTarget.closest("dialog").close(); phien.doiNao(r.ma); }, { kieu: "nut-xac-nhan" })));
+    } catch (e) { baoLoi(e); }
+    nutZip.disabled = false; nutZip.lastChild.data = "Nhập từ tệp zip";
+  }
+  await nap();
+}
+
+export const trang = [{ ma: "bo-nao", ten: "Các bộ não", bt: "bo_nao", nhom: "nao", thu: 80, ve }];

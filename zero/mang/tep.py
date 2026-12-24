@@ -2,7 +2,6 @@
 Tệp thật ở `kho.thu_muc_tep`. Bản trước (`ban_cu`), thùng rác (`thung_rac`) và chỉ mục tìm (`tim.db`) nằm cạnh đó, ngoài thư mục làm việc của model. Phần đổi Office thành thứ trang vẽ được ở `zero/xem_vp.py`."""
 import asyncio
 import html
-import io
 import json
 import mimetypes
 import os
@@ -26,6 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from .. import kho, luot, nhat_ky, quyen, xem_vp
 from ..duong import bo, can
 from ..loi import Loi
+from .bo_nao import _Ong
 
 router = APIRouter()
 BANG = ["""
@@ -41,7 +41,6 @@ KIEU = {d: k for k, ds in {
     "md": ".md .markdown", "html": ".html .htm", "bang": ".xlsx .xlsm .csv .tsv", "word": ".docx", "slide": ".pptx", "pdf": ".pdf",
     "anh": ".png .jpg .jpeg .gif .webp .bmp .svg .avif .ico", "video": ".mp4 .webm .mov .m4v .ogv", "am_thanh": ".mp3 .wav .m4a .ogg .oga .opus .aac .flac"}.items() for d in ds.split()}
 CO_CHU = {"md", "html", "", "bang"}  # các loại mà bản chất có thể là chữ, sửa thô được
-BO_QUA = {".git", "node_modules", "__pycache__", ".venv"}  # không lục vào khi tìm
 _AN = re.compile(r"~\$|(?:desktop\.ini|thumbs\.db)$", re.I)
 _CAM = re.compile(r'[<>:"/\\|?*\x00-\x1f]|[. ]$|^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)', re.I)
 _khoa = threading.RLock()
@@ -154,6 +153,27 @@ def _la_chu(tho: bytes) -> bool:
     return b"\0" not in tho[:8000] or tho[:2] in (b"\xff\xfe", b"\xfe\xff")
 
 
+def _dua(tu: Path, den: Path) -> bool:
+    """Dời một tệp hay thư mục, đè tệp đang có. Trả về đúng khi chỉ là đổi tên. Bộ não mở từ thư mục có sẵn có thể nằm ở ổ khác: chép sang cạnh chỗ đến rồi mới đổi chỗ một nhát."""
+    try:
+        os.replace(tu, den)
+        return True
+    except OSError as e:
+        if e.winerror != 17:
+            raise
+    cat, ben = (x.with_name(f"~${kho.ma_moi()}") for x in (tu, den))
+    os.rename(tu, cat)  # có chương trình đang giữ thì hỏng ở đây, chưa đụng gì
+    try:
+        (shutil.copytree if cat.is_dir() else shutil.copy2)(cat, ben)
+        os.replace(ben, den)
+    except BaseException:
+        os.rename(cat, tu)
+        shutil.rmtree(ben, ignore_errors=True) if ben.is_dir() else ben.unlink(missing_ok=True)
+        raise
+    shutil.rmtree(cat, ignore_errors=True) if cat.is_dir() else cat.unlink()
+    return False
+
+
 def _dat(bo_nao: str, p: Path, tho: bytes) -> str:
     """Ghi ra chỗ tạm rồi đổi chỗ một nhát: tắt máy giữa chừng vẫn còn nguyên bản cũ."""
     tam = _rieng(bo_nao, "tam") / kho.ma_moi()
@@ -161,8 +181,7 @@ def _dat(bo_nao: str, p: Path, tho: bytes) -> str:
         tam.write_bytes(tho)
         dau = moc(tam)
         p.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(tam, p)
-        return dau
+        return dau if _dua(tam, p) else moc(p)  # ổ khác có thể ghi giờ thô hơn
     finally:
         tam.unlink(missing_ok=True)
 
@@ -234,7 +253,7 @@ def vao_thung_rac(bo_nao: str, duong: str) -> str:
         cho = _rieng(bo_nao, "thung_rac") / ma
         cho.mkdir()
         try:
-            os.rename(p, cho / p.name)
+            _dua(p, cho / p.name)
         except OSError:
             cho.rmdir()
             raise
@@ -250,7 +269,7 @@ def lay_lai(bo_nao: str, ma: str) -> str:
             raise Loi("Món này không còn trong thùng rác.", ma=404)
         dich = _khong_trung(luot.duong_tep(bo_nao, r["duong"]))
         dich.parent.mkdir(parents=True, exist_ok=True)
-        os.rename(con, dich)
+        _dua(con, dich)
         cho.rmdir()
         kho.ghi(bo_nao, "DELETE FROM tep_rac WHERE ma=?", ma)
         return _ten(bo_nao, dich)
@@ -303,7 +322,7 @@ def _moi_tep(goc: Path, het: bool = False, thu_muc: bool = False) -> Iterator[tu
                 if e.is_symlink() or e.is_junction():  # lối tắt có thể dẫn ra ngoài bộ não
                     continue
                 if e.is_dir(follow_symlinks=False):
-                    if het or e.name not in BO_QUA:
+                    if het or e.name not in kho.BO_QUA:
                         cho.append((f"{truoc}{e.name}/", e.path))
                         if thu_muc:
                             yield truoc + e.name, e
@@ -480,7 +499,7 @@ async def tai_len(yc: Request, duong: str, thay: bool = False, b: str = Depends(
             else:
                 p = _khong_trung(p)
             p.parent.mkdir(parents=True, exist_ok=True)
-            os.replace(tam, p)
+            _dua(tam, p)
             return _ten(b, p)
     try:
         with open(tam, "wb") as f:
@@ -493,25 +512,6 @@ async def tai_len(yc: Request, duong: str, thay: bool = False, b: str = Depends(
         return {"duong": await asyncio.to_thread(xong)}
     finally:
         tam.unlink(missing_ok=True)
-
-
-class _Ong(io.RawIOBase):
-    """Đầu ra của zip, gửi đi tới đâu nhả tới đó."""
-
-    def __init__(self):
-        self.khuc = bytearray()
-
-    def writable(self):
-        return True
-
-    def write(self, b):
-        self.khuc += b
-        return len(b)
-
-    def lay(self) -> bytes:
-        ra = bytes(self.khuc)
-        self.khuc.clear()
-        return ra
 
 
 def _nen(ds: list[Path]) -> Iterator[bytes]:
@@ -574,7 +574,7 @@ def _tim_chu(bo_nao: str, tu: list[str]) -> list[dict]:
 def _cap_nhat(con: sqlite3.Connection, bo_nao: str) -> None:
     cu, moi = dict(con.execute("SELECT duong, moc FROM chu")), {}
     for ten, e in _moi_tep(_goc(bo_nao)):
-        if KIEU.get(Path(ten).suffix.lower()) in (None, "md", "html", "bang", "word", "slide") and (s := e.stat()).st_size <= 20_000_000:
+        if KIEU.get(Path(ten).suffix.lower()) in (None, "md", "html", "bang", "word", "slide") and (s := e.stat()).st_size <= 20_000_000 and not kho.chua_tai_ve(s):  # tệp OneDrive chưa tải về: đọc là kéo cả kho về máy
             moi[ten] = (f"{s.st_mtime_ns:x}-{s.st_size:x}", s.st_mtime, e.path)
     con.executemany("DELETE FROM chu WHERE duong=?", [(d,) for d in cu.keys() - moi.keys()])
     can = [t for t, x in moi.items() if cu.get(t) != x[0]]

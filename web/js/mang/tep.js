@@ -2,7 +2,7 @@
 import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, lucNao } from "../dom.js";
 import { goi, lay, phien, tenTep, LoiGoi } from "../goi.js";
 import { nutTep } from "../markdown.js";
-import { diaTrang, diaTai, co, thucDon, taoXem, boTep, doiTen, chuyenCho, layLai } from "../tep/xem.js";
+import { diaTrang, diaTai, co, thucDon, taoXem, boTep, doiTen, chuyenCho, layLai, luuHet } from "../tep/xem.js";
 
 Object.assign(NET, { // nét của Lucide như các hình ở dom.js
   thu_muc: "M4 20a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2Z",
@@ -238,6 +238,7 @@ function moCanhChat(t, chiGan = false) {
 }
 function an() { const o = ngan(); if (o && !o.hidden && hep.matches) { o.hidden = true; if (history.state?.xem) history.back(); } }
 function dong() { an(); const o = ngan(); canhChat?.xem.roi(); canhChat = null; if (o) { o.hidden = true; o.replaceChildren(); } veChip(); }
+export const roiNao = async () => { await luuHet(); if (canhChat) dong(); };
 addEventListener("popstate", () => { const o = ngan(); if (o && !o.hidden && hep.matches && !history.state?.xem) dong(); });
 
 // Chữ đang bôi trong ngăn xem được nhớ lại, vì bấm sang ô soạn là trình duyệt bỏ bôi.

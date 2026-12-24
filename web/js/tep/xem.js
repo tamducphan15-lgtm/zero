@@ -207,6 +207,9 @@ export function taoXem(t, kq) {
 const khoaNhap = (duong) => `zero.nhap-tep.${phien.boNao}.${duong}`;
 function docNhap(duong) { try { return JSON.parse(localStorage.getItem(khoaNhap(duong))); } catch { return null; } }
 
+const dangSuaHet = new Set();
+export const luuHet = () => Promise.all([...dangSuaHet].map((s) => s.luu()));
+
 function taoSua(t, { noi, bao_, xoaMat, doi }) {
   const laMd = t.kieu === "md", o = h("textarea", { class: laMd ? "" : "mono", spellcheck: "false", "aria-label": "Nội dung " + t.ten, placeholder: laMd ? "Viết ở đây. Tự lưu khi ngừng gõ." : "" });
   let moc = t.moc, daLuu = t.chu, hen, dang = null, lech = false, song = true;
@@ -305,11 +308,13 @@ function taoSua(t, { noi, bao_, xoaMat, doi }) {
   vung?.addEventListener("resize", chua);
 
   const el = h("div", { class: "tep-sua" }, o, thanh);
-  return {
+  const ra = {
     el, luu, ban: () => o.value !== daLuu || !!dang, doan: () => (o.isConnected ? o.value.slice(o.selectionStart, o.selectionEnd) : null),
     nhan(chu, m) { const [a, b, c] = [o.selectionStart, o.selectionEnd, o.scrollTop]; if (o.value !== chu) { o.value = chu; o.setSelectionRange(a, b); o.scrollTop = c; } daLuu = chu; moc = m; ghiNhap(); },
     hien(vaoGo) { noiRa(o.value === daLuu ? "Tự lưu khi ngừng gõ" : "Có phần chưa lưu"); if (o.value !== daLuu) luu(); if (vaoGo && !matchMedia("(hover: none)").matches) o.focus(); },
     thoiBoi: () => o.setSelectionRange(o.selectionEnd, o.selectionEnd),
-    roi() { luu(); song = false; document.removeEventListener("visibilitychange", anDi); vung?.removeEventListener("resize", chua); },
+    roi() { luu().finally(() => dangSuaHet.delete(ra)); song = false; document.removeEventListener("visibilitychange", anDi); vung?.removeEventListener("resize", chua); },
   };
+  dangSuaHet.add(ra);
+  return ra;
 }

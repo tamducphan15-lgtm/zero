@@ -109,7 +109,7 @@ def test_cong_cu_hay_hong_va_loi_cua_ung_dung(hoa):
 def test_nguoi_khong_phai_chu_chi_thay_cua_minh(tam, vao):
     tam.goi("POST", "/api/nguoi", ten="Do Chung", mat_khau="mat khau", ten_bo_nao="Do Chung")
     chung = vao("Do Chung")
-    kho.ghi("", "INSERT INTO vai VALUES(?,?,'chu')", tam.goi("GET", "/api/toi")["nguoi"]["ma"], bo(chung))
+    kho.ghi("", "INSERT INTO vai(nguoi, bo_nao, vai) VALUES(?,?,'chu')", tam.goi("GET", "/api/toi")["nguoi"]["ma"], bo(chung))
     them_cau(chung, 0, 3)
     tam.http.headers["X-Bo-Nao"] = bo(chung)
     try:

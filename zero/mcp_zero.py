@@ -191,7 +191,8 @@ may = Server("zero")
 
 @may.list_tools()
 async def _danh_sach() -> list[mt.Tool]:
-    return [*CONG_CU, *(c for _, ds in mang.gop("CONG_CU") for c in ds)]
+    l = luot.theo_chia(may.request_context.request.path_params["chia"])
+    return [*CONG_CU, *mang.cong_cu_cho(bool(l and l.nguoi["la_chu"]))]
 
 
 async def goi(l: "luot.Luot | None", ten: str, a: dict) -> tuple[str, bool]:
