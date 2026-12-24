@@ -1,10 +1,12 @@
 """Bài học: điều người dùng đã sửa hoặc dặn, đi vào lời dẫn của mọi lượt sau."""
 import re
+from datetime import datetime, timedelta
 
 from . import cach_lam, dong_co, kho, luot, nhat_ky, tien_bo
 from .loi import Loi
 
 TRAN_LOI_DAN = 16_000
+LAU, DU_CAU, GAN_GIONG = timedelta(days=90), 20, 0.7  # bao lâu không khớp câu nào thì gọi là lâu không dùng; ít câu hơn thì chưa đủ để nói; chung bao nhiêu phần chữ là gần giống
 KHUON_CHAM = {"type": "object", "required": ["dat", "vi_sao"],
               "properties": {"dat": {"type": "boolean"}, "vi_sao": {"type": "string"}}}
 KHUON_TRUNG = {"type": "object", "required": ["ma"], "properties": {"ma": {"type": "string", "description": "Mã bài học bị nhắc lại, trống nếu không có."}}}
@@ -32,7 +34,32 @@ _DOC = f"SELECT {_COT} FROM bai_hoc b {_LAN_THU} WHERE b.nguoi IN ('', ?)"
 
 
 def danh_sach(bo_nao: str, nguoi: str) -> list[dict]:
-    return [ra(h) for h in kho.doc(bo_nao, _DOC + " AND b.xoa=0 ORDER BY b.rowid DESC", nguoi)]
+    ds, goi_y = kho.doc(bo_nao, _DOC + " AND b.xoa=0 ORDER BY b.rowid DESC", nguoi), _nen_don(bo_nao, nguoi)
+    ngoai = {b["ma"] for b in ngoai_loi_dan(bo_nao, nguoi)}
+    return [{**ra(h), "goi_y": goi_y.get(h["ma"]), "ngoai": h["ma"] in ngoai} for h in ds]
+
+
+_MOI_LUC = set("tra loi viet noi luc moi bat ky lam viec nguoi dung hoi cau khach gi ai".split())
+
+
+def _nen_don(bo_nao: str, nguoi: str) -> dict[str, dict]:
+    """Bài nên gộp hay tắt, chỉ để người xem rồi bấm: gần giống một bài cũ hơn, hoặc ba tháng nay không câu hỏi nào khớp."""
+    moc = (datetime.now().astimezone() - LAU).isoformat(timespec="seconds")
+    ds = [b for b in kho.doc(bo_nao, """SELECT b.*, (SELECT max(luc) FROM tai_pham WHERE bai_hoc=b.ma) nhac FROM bai_hoc b WHERE bat=1 AND xoa=0 AND nguoi IN ('', ?) ORDER BY rowid""", nguoi)]
+    tu = {b["ma"]: tu_chinh(b["dung_la"]) for b in ds}
+    ra_: dict[str, dict] = {}
+    for i, b in enumerate(ds):
+        cu = next((c for c in ds[:i] if len(tu[b["ma"]] & tu[c["ma"]]) >= GAN_GIONG * len(tu[b["ma"]] | tu[c["ma"]] or {1}) and max(b["giu_luc"], c["giu_luc"]) < moc), None)
+        if cu:
+            ra_[b["ma"]] = {"kieu": "trung", "voi": cu["ma"], "dung_la": cu["dung_la"], "khi_nao": cu["khi_nao"]}
+    lau = [b for b in ds if b["ma"] not in ra_ and max(b["luc"], b["giu_luc"], b["nhac"] or "") < moc and tu_chinh(b["khi_nao"]) - _MOI_LUC]
+    if lau:
+        cau = [tu_chinh(t["chu"][:2000]) for t in kho.doc(bo_nao, "SELECT chu FROM tin WHERE vai='nguoi' AND luc>=?", moc)]
+        for b in lau if len(cau) >= DU_CAU else ():
+            khi = tu_chinh(b["khi_nao"]) - _MOI_LUC
+            if not any(len(khi & c) >= min(2, len(khi)) for c in cau):
+                ra_[b["ma"]] = {"kieu": "lau"}
+    return ra_
 
 
 def lay(bo_nao: str, nguoi: str, ma: str) -> dict:
@@ -56,7 +83,8 @@ def them(bo_nao: str, khi_nao: str, dung_la: str, sai_gi: str = "", cau_hoi: str
 
 def sua(bo_nao: str, nguoi: str, ma: str, **cot) -> dict:
     lay(bo_nao, nguoi, ma)
-    cot = {k: int(v) if k == "bat" else v.strip() for k, v in cot.items() if v is not None}
+    giu = cot.pop("giu", None)
+    cot = {k: int(v) if k == "bat" else v.strip() for k, v in cot.items() if v is not None} | ({"giu_luc": kho.bay_gio()} if giu else {})
     if cot:
         kho.sua(bo_nao, "bai_hoc", ma, **cot)
     return ra(lay(bo_nao, nguoi, ma))
@@ -106,24 +134,33 @@ def cua_tin(bo_nao: str, tin: list[str]) -> dict[str, list[dict]]:
     return ra_
 
 
+def _dang_bat(bo_nao: str, nguoi: str) -> list[dict]:
+    """Bài đang bật, cũ trước, kèm chữ sẽ vào lời dẫn và cờ `vao`: hết chỗ thì giữ bài đã phải nhắc lại, rồi bài mới."""
+    ds = kho.doc(bo_nao, """SELECT b.*, (SELECT count(*) FROM tai_pham WHERE bai_hoc=b.ma) lan, (SELECT loi FROM tai_pham WHERE bai_hoc=b.ma ORDER BY rowid DESC LIMIT 1) nhac
+            FROM bai_hoc b WHERE bat=1 AND xoa=0 AND nguoi IN ('', ?) ORDER BY rowid""", nguoi)
+    for h in ds:
+        h["dong"] = f"- [{h['ma']}] {h['khi_nao'].rstrip('.:')}: {h['dung_la']}" + (f" (Đã từng sai: {h['sai_gi']})" if h["sai_gi"] else "") + (
+            f" (ĐÃ PHẢI NHẮC LẠI {h['lan']} LẦN, gần nhất: {h['nhac']})" if h["lan"] else "")
+    dai = 0
+    for h in sorted(reversed(ds), key=lambda h: -h["lan"]):
+        dai += len(h["dong"])
+        h["vao"] = dai <= TRAN_LOI_DAN
+    return ds
+
+
 def cho_loi_dan(bo_nao: str, nguoi: str) -> tuple[str, list[str]]:
-    """Chữ đưa vào lời dẫn và mã các bài đã đưa."""
-    dong, ma, dai = [], [], 0
-    for h in kho.doc(bo_nao, """SELECT b.*, (SELECT count(*) FROM tai_pham WHERE bai_hoc=b.ma) lan, (SELECT loi FROM tai_pham WHERE bai_hoc=b.ma ORDER BY rowid DESC LIMIT 1) nhac
-            FROM bai_hoc b WHERE bat=1 AND xoa=0 AND nguoi IN ('', ?) ORDER BY rowid DESC""", nguoi):
-        d = f"- [{h['ma']}] {h['khi_nao'].rstrip('.:')}: {h['dung_la']}" + (f" (Đã từng sai: {h['sai_gi']})" if h["sai_gi"] else "")
-        d += f" (ĐÃ PHẢI NHẮC LẠI {h['lan']} LẦN, gần nhất: {h['nhac']})" if h["lan"] else ""
-        dai += len(d)
-        if dai > TRAN_LOI_DAN:
-            nhat_ky.ghi(bo_nao, "Bài học vượt chỗ trong lời dẫn", f"chỉ dùng {len(dong)} bài mới nhất", loi=True)
-            break
-        dong.append(d)
-        ma.append(h["ma"])
-    return "\n".join(dong), ma
+    """Chữ đưa vào lời dẫn và mã các bài đã đưa. Bài mới nằm cuối, để phần trước nó dùng lại được bộ nhớ đệm."""
+    vao = [h for h in _dang_bat(bo_nao, nguoi) if h["vao"]]
+    return "\n".join(h["dong"] for h in vao), [h["ma"] for h in vao]
+
+
+def ngoai_loi_dan(bo_nao: str, nguoi: str) -> list[dict]:
+    """Bài đang bật mà lời dẫn hết chỗ: chỉ đi kèm câu hỏi nào khớp."""
+    return [h for h in _dang_bat(bo_nao, nguoi) if not h["vao"]]
 
 
 async def nho_trong_luot(l, a: dict) -> str:
-    cua_nguoi = _nguoi_co_noi(l.bo_nao, l.hoi_thoai, a.get("loi_nguoi_dung") or "")
+    cua_nguoi = nguoi_co_noi(l.bo_nao, l.hoi_thoai, a.get("loi_nguoi_dung") or "")
     la_sua, sai = bool(a.get("sai_gi") or a.get("cau_hoi")), None
     if cua_nguoi and la_sua:
         sai = tien_bo.danh_dau_bi_sua(l.bo_nao, l.hoi_thoai, l.ma)
@@ -144,7 +181,7 @@ async def nho_trong_luot(l, a: dict) -> str:
         "Nói rõ là bản nháp, bật ở trang Bài học thì mới dùng.")
 
 
-def _nguoi_co_noi(bo_nao: str, hoi_thoai: str, cau: str) -> bool:
+def nguoi_co_noi(bo_nao: str, hoi_thoai: str, cau: str) -> bool:
     def gon(chu):
         return " ".join(re.findall(r"\w+", kho.bo_dau(chu)))
     cau = gon(cau)

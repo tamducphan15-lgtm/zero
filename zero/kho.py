@@ -109,6 +109,8 @@ NANG_SO = [
         cau TEXT NOT NULL DEFAULT '[]', hoi_thoai TEXT NOT NULL DEFAULT '', tin TEXT NOT NULL DEFAULT '', so_lan INTEGER NOT NULL DEFAULT 0, xoa INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL);
     CREATE INDEX cach_lam_theo_tin ON cach_lam(tin);
     """,
+    # 24/12/2026, đợt 4A: bài học được đề nghị gộp hay tắt mà người bấm để nguyên thì ba tháng sau mới nhắc lại
+    "ALTER TABLE bai_hoc ADD COLUMN giu_luc TEXT NOT NULL DEFAULT ''",
 ]
 
 
