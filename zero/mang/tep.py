@@ -1,0 +1,678 @@
+"""Tệp của bộ não trên trang: duyệt, tìm, xem, sửa, tải lên, tải về, thùng rác 30 ngày, các bản trước.
+Tệp thật ở `kho.thu_muc_tep`. Bản trước (`ban_cu`), thùng rác (`thung_rac`) và chỉ mục tìm (`tim.db`) nằm cạnh đó, ngoài thư mục làm việc của model. Phần đổi Office thành thứ trang vẽ được ở `zero/xem_vp.py`."""
+import asyncio
+import html
+import io
+import json
+import mimetypes
+import os
+import re
+import shutil
+import sqlite3
+import threading
+import time
+import unicodedata
+import zipfile
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing, contextmanager, suppress
+from datetime import datetime, timedelta
+from pathlib import Path
+from urllib.parse import quote
+
+from fastapi import APIRouter, Body, Depends, Query, Request
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+
+from .. import kho, luot, nhat_ky, quyen, xem_vp
+from ..duong import bo, can
+from ..loi import Loi
+
+router = APIRouter()
+BANG = ["""
+    CREATE TABLE tep_rac(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, thu_muc INTEGER NOT NULL, co INTEGER NOT NULL, luc TEXT NOT NULL);
+    CREATE TABLE tep_ban(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, moc TEXT NOT NULL, co INTEGER NOT NULL, vi TEXT NOT NULL, tin TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL);
+    CREATE INDEX tep_ban_theo_duong ON tep_ban(duong);
+"""]
+GIU_RAC = timedelta(days=30)
+TRAN_CHU = 2 * 1024 * 1024  # tệp chữ lớn hơn thì chỉ xem phần đầu, không sửa trên trang
+TRAN_BAN, SO_BAN, TRAN_CAC_BAN = 30 * 1024 * 1024, 50, 500 * 1024 * 1024  # một bản, mỗi tệp, cả bộ não
+GOP_LUU = 600  # giây: tự lưu liên tục của một người thì mỗi mười phút giữ một bản trước
+KIEU = {d: k for k, ds in {
+    "md": ".md .markdown", "html": ".html .htm", "bang": ".xlsx .xlsm .csv .tsv", "word": ".docx", "slide": ".pptx", "pdf": ".pdf",
+    "anh": ".png .jpg .jpeg .gif .webp .bmp .svg .avif .ico", "video": ".mp4 .webm .mov .m4v .ogv", "am_thanh": ".mp3 .wav .m4a .ogg .oga .opus .aac .flac"}.items() for d in ds.split()}
+CO_CHU = {"md", "html", "", "bang"}  # các loại mà bản chất có thể là chữ, sửa thô được
+BO_QUA = {".git", "node_modules", "__pycache__", ".venv"}  # không lục vào khi tìm
+_AN = re.compile(r"~\$|(?:desktop\.ini|thumbs\.db)$", re.I)
+_CAM = re.compile(r'[<>:"/\\|?*\x00-\x1f]|[. ]$|^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)', re.I)
+_khoa = threading.RLock()
+_vua_luu: dict[tuple[str, str], tuple[str, float]] = {}  # tệp người đang sửa trên trang: mốc sau lần lưu cuối, lúc giữ bản trước gần nhất
+
+
+class Lech(Loi):
+    """Tệp đã khác bản mà người sửa đọc."""
+
+
+# ---------- đường dẫn, mốc ----------
+def _goc(bo_nao: str) -> Path:
+    return kho.thu_muc_tep(bo_nao).resolve()
+
+
+def _ten(bo_nao: str, p: Path) -> str:
+    ten = p.relative_to(_goc(bo_nao)).as_posix()
+    return "" if ten == "." else ten
+
+
+def _rieng(bo_nao: str, ten: str) -> Path:
+    p = kho.goc / "bo_nao" / bo_nao / ten
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def _co(bo_nao: str, duong: str, goc: bool = False) -> Path:
+    """Tệp hay thư mục phải đang có. `goc`: cho phép chính thư mục gốc."""
+    p = luot.duong_tep(bo_nao, duong)
+    if not p.exists():
+        raise Loi(f"Không thấy {Path(duong).name}. Có thể đã đổi tên, chuyển chỗ hoặc bị xoá.", "Tìm theo tên ở trang Tệp.", 404)
+    if not goc and p == _goc(bo_nao):
+        raise Loi("Không làm việc này được với thư mục gốc.")
+    return p
+
+
+def _ten_moi(ten: str) -> str:
+    ten = unicodedata.normalize("NFC", ten.strip())
+    if not ten or _CAM.search(ten):
+        raise Loi(f'Máy không nhận tên "{ten}".' if ten else "Chưa có tên.", 'Tên không có các dấu < > : " / \\ | ? * và không kết thúc bằng dấu chấm.')
+    return ten
+
+
+def _duong_moi(bo_nao: str, duong: str) -> Path:
+    return luot.duong_tep(bo_nao, "/".join(_ten_moi(x) for x in duong.replace("\\", "/").strip("/").split("/")))
+
+
+def _khong_trung(p: Path) -> Path:
+    dich, so = p, 2
+    while dich.exists():
+        dich, so = p.with_name(f"{p.stem}-{so}{p.suffix}"), so + 1
+    return dich
+
+
+def moc(p: Path) -> str:
+    """Dấu của bản đang nằm trên đĩa, đổi mỗi khi tệp được ghi."""
+    s = p.stat()
+    return f"{s.st_mtime_ns:x}-{s.st_size:x}"
+
+
+@contextmanager
+def _sua():
+    """Mọi chỗ đổi tệp đi lần lượt, và lỗi của máy thành lời người đọc được."""
+    with _khoa:
+        try:
+            yield
+        except PermissionError:
+            raise Loi("Tệp đang mở ở chương trình khác nên máy chưa cho đổi.", "Đóng tệp ở Excel, Word hay chương trình đang mở nó rồi thử lại.", 409) from None
+        except OSError as e:
+            raise Loi(f"Máy không làm được việc này với tệp: {e.strerror or e}.", "Thử tên ngắn hơn, hoặc xem ổ đĩa còn chỗ không.") from None
+
+
+# ---------- bản trước ----------
+def _giu(bo_nao: str, p: Path, vi: str, tin: str = "") -> str:
+    """Cất nội dung đang có trước khi bị ghi đè. Trả về mã bản cất, trống khi tệp quá lớn. Trong một lượt, Zero sửa một tệp nhiều lần thì chỉ cất bản trước lần đầu, trừ khi người vừa sửa xen vào."""
+    ten, dau, co = _ten(bo_nao, p), moc(p), p.stat().st_size
+    if co > TRAN_BAN:
+        return ""
+    cuoi = kho.mot(bo_nao, "SELECT ma, moc, tin FROM tep_ban WHERE duong=? ORDER BY rowid DESC LIMIT 1", ten)
+    if cuoi and (cuoi["moc"] == dau or tin and cuoi["tin"] == tin and _vua_luu.get((bo_nao, ten), ("",))[0] != dau):
+        return cuoi["ma"]
+    ma = kho.ma_moi()
+    shutil.copyfile(p, _rieng(bo_nao, "ban_cu") / ma)
+    kho.them(bo_nao, "tep_ban", ma=ma, duong=ten, moc=dau, co=co, vi=vi, tin=tin, luc=kho.bay_gio())
+    for x in kho.doc(bo_nao, """SELECT ma FROM (SELECT ma, row_number() OVER (PARTITION BY duong ORDER BY rowid DESC) n, sum(co) OVER (ORDER BY rowid DESC) tong FROM tep_ban)
+            WHERE n>? OR tong>?""", SO_BAN, TRAN_CAC_BAN):
+        _bo_ban(bo_nao, x["ma"])
+    return ma
+
+
+def _bo_ban(bo_nao: str, ma: str) -> None:
+    kho.ghi(bo_nao, "DELETE FROM tep_ban WHERE ma=?", ma)
+    (_rieng(bo_nao, "ban_cu") / ma).unlink(missing_ok=True)
+
+
+def _giai(tho: bytes) -> tuple[str, str]:
+    """Chữ của tệp, và bảng mã để lúc lưu ghi lại đúng như cũ."""
+    for dau, ma in ((b"\xff\xfe", "utf-16"), (b"\xfe\xff", "utf-16"), (b"\xef\xbb\xbf", "utf-8-sig")):
+        if tho.startswith(dau):
+            return tho.decode(ma, "replace"), ma
+    for ma in ("utf-8", "cp1258"):
+        try:
+            return tho.decode(ma), ma
+        except UnicodeDecodeError:
+            pass
+    return tho.decode("latin-1"), "latin-1"
+
+
+def _la_chu(tho: bytes) -> bool:
+    return b"\0" not in tho[:8000] or tho[:2] in (b"\xff\xfe", b"\xfe\xff")
+
+
+def _dat(bo_nao: str, p: Path, tho: bytes) -> str:
+    """Ghi ra chỗ tạm rồi đổi chỗ một nhát: tắt máy giữa chừng vẫn còn nguyên bản cũ."""
+    tam = _rieng(bo_nao, "tam") / kho.ma_moi()
+    try:
+        tam.write_bytes(tho)
+        dau = moc(tam)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(tam, p)
+        return dau
+    finally:
+        tam.unlink(missing_ok=True)
+
+
+def ghi_tep(bo_nao: str, duong: str, chu: str, moc_cu: str | None = None, vi: str = "zero") -> str:
+    """Ghi trọn một tệp chữ, giữ bản trước, trả về mốc mới. `moc_cu`: mốc của bản đã đọc, tệp đã khác thì không ghi mà ném `Lech`. `vi`: "nguoi" là người đang gõ trên trang, "zero" là phần còn lại."""
+    with _sua():
+        p = _duong_moi(bo_nao, duong) if not (co := luot.duong_tep(bo_nao, duong)).exists() else co
+        if p.is_dir():
+            raise Loi("Đây là thư mục, không phải tệp.")
+        ten, nho, tho = _ten(bo_nao, p), (bo_nao, _ten(bo_nao, p)), None
+        if p.exists():
+            dau, tho = moc(p), p.read_bytes()
+            cu, ma = _giai(tho)
+            if moc_cu is not None and moc_cu != dau and cu.replace("\r\n", "\n") != chu.replace("\r\n", "\n"):
+                raise Lech("Tệp này vừa được sửa ở nơi khác.", ma=409)
+            tho_moi = _ma_hoa(chu, ma, "\r\n" in cu)
+            if tho_moi == tho:
+                return dau
+            truoc = _vua_luu.get(nho)
+            if vi == "nguoi" and moc_cu is not None and truoc and truoc[0] == dau and time.monotonic() - truoc[1] < GOP_LUU:
+                luc = truoc[1]
+            elif vi == "nguoi" and not tho:  # tệp vừa tạo còn trống
+                luc = time.monotonic()
+            else:
+                _giu(bo_nao, p, vi)
+                luc = time.monotonic()
+        elif moc_cu:
+            raise Lech(f"{Path(ten).name} vừa bị xoá, đổi tên hoặc chuyển đi.", ma=409)
+        else:
+            tho_moi, luc = chu.encode("utf-8"), time.monotonic()
+        dau = _dat(bo_nao, p, tho_moi)
+        if vi == "nguoi":
+            _vua_luu[nho] = (dau, luc)
+        return dau
+
+
+def _ma_hoa(chu: str, ma: str, crlf: bool) -> bytes:
+    chu = re.sub(r"\r?\n", "\r\n" if crlf else "\n", chu)
+    try:
+        return chu.encode(ma)
+    except UnicodeEncodeError:  # bảng mã cũ không có chữ vừa gõ
+        return chu.encode("utf-8")
+
+
+def _ve_ban(bo_nao: str, ma: str) -> dict:
+    """Đưa một bản trước lên làm bản đang dùng. Bản đang dùng cũng được giữ, nên quay đi quay lại được."""
+    b = _ban(bo_nao, ma)
+    with _sua():
+        p, tho = luot.duong_tep(bo_nao, b["duong"]), (_rieng(bo_nao, "ban_cu") / ma).read_bytes()  # đọc trước: cất thêm một bản có thể đẩy chính bản này ra khỏi trần
+        truoc = _giu(bo_nao, p, "lay_lai") if p.is_file() else ""
+        return {"duong": b["duong"], "moc": _dat(bo_nao, p, tho), "truoc": truoc}
+
+
+def _ban(bo_nao: str, ma: str) -> dict:
+    b = kho.mot(bo_nao, "SELECT * FROM tep_ban WHERE ma=?", ma)
+    if not b or not (_rieng(bo_nao, "ban_cu") / b["ma"]).is_file():
+        raise Loi("Bản này không còn nữa.", "Zero giữ 50 bản gần nhất của mỗi tệp.", 404)
+    return b
+
+
+# ---------- thùng rác, đổi chỗ ----------
+def vao_thung_rac(bo_nao: str, duong: str) -> str:
+    """Đưa tệp hay thư mục vào thùng rác, giữ 30 ngày. Trả về mã để lấy lại."""
+    with _sua():
+        p = _co(bo_nao, duong)
+        ma, ten, thu_muc = kho.ma_moi(), _ten(bo_nao, p), p.is_dir()
+        co = sum(e.stat().st_size for _, e in _moi_tep(p, het=True)) if thu_muc else p.stat().st_size
+        cho = _rieng(bo_nao, "thung_rac") / ma
+        cho.mkdir()
+        try:
+            os.rename(p, cho / p.name)
+        except OSError:
+            cho.rmdir()
+            raise
+        kho.them(bo_nao, "tep_rac", ma=ma, duong=ten, thu_muc=int(thu_muc), co=co, luc=kho.bay_gio())
+        return ma
+
+
+def lay_lai(bo_nao: str, ma: str) -> str:
+    """Trả về đường dẫn sau khi lấy lại, khác chỗ cũ khi chỗ đó đã có thứ trùng tên."""
+    with _sua():
+        r, cho = kho.mot(bo_nao, "SELECT * FROM tep_rac WHERE ma=?", ma), _rieng(bo_nao, "thung_rac") / re.sub(r"\W", "", ma)
+        if not r or not cho.is_dir() or not (con := next(cho.iterdir(), None)):
+            raise Loi("Món này không còn trong thùng rác.", ma=404)
+        dich = _khong_trung(luot.duong_tep(bo_nao, r["duong"]))
+        dich.parent.mkdir(parents=True, exist_ok=True)
+        os.rename(con, dich)
+        cho.rmdir()
+        kho.ghi(bo_nao, "DELETE FROM tep_rac WHERE ma=?", ma)
+        return _ten(bo_nao, dich)
+
+
+def _doi(bo_nao: str, p: Path, dich: Path) -> str:
+    """Đổi tên hay chuyển chỗ, các bản trước đi theo."""
+    if dich.exists() and not dich.samefile(p):
+        raise Loi(f"Ở đó đã có {dich.name}.", "Đổi tên một trong hai rồi làm lại.", 409)
+    if dich != p and dich.is_relative_to(p):
+        raise Loi("Không chuyển được thư mục vào trong chính nó.")
+    cu = _ten(bo_nao, p)
+    os.rename(p, dich)
+    moi = dich.relative_to(_goc(bo_nao)).as_posix()
+    kho.ghi(bo_nao, "UPDATE tep_ban SET duong=?||substr(duong, ?) WHERE duong=? OR substr(duong, 1, ?)=?", moi, len(cu) + 1, cu, len(cu) + 1, cu + "/")
+    return moi
+
+
+async def chay_nen() -> None:
+    while True:
+        await asyncio.sleep(20)  # nhường lúc vừa mở máy
+        await asyncio.to_thread(don_rac)
+        await asyncio.sleep(3600)
+
+
+def don_rac() -> None:
+    """Bỏ hẳn món quá hạn trong thùng rác, và cập nhật chỉ mục tìm."""
+    han = (datetime.now().astimezone() - GIU_RAC).isoformat(timespec="seconds")
+    for bo_nao in kho.moi_bo_nao():
+        try:
+            for r in kho.doc(bo_nao, "SELECT ma FROM tep_rac WHERE luc<?", han):
+                shutil.rmtree(_rieng(bo_nao, "thung_rac") / r["ma"], ignore_errors=True)
+                kho.ghi(bo_nao, "DELETE FROM tep_rac WHERE ma=?", r["ma"])
+            for t in _rieng(bo_nao, "tam").iterdir():  # phần tải lên dở lúc tắt máy
+                if time.time() - t.stat().st_mtime > 86400:
+                    t.unlink()
+            _tim_chu(bo_nao, [])  # đọc sẵn tệp mới, để lần tìm đầu của người dùng không phải đợi
+        except Exception:
+            nhat_ky.log.exception("Không dọn được tệp của %s", bo_nao)
+
+
+# ---------- duyệt, mở ----------
+def _moi_tep(goc: Path, het: bool = False, thu_muc: bool = False) -> Iterator[tuple[str, os.DirEntry]]:
+    """Mọi tệp (hoặc mọi thư mục) nằm dưới `goc`, kèm đường dẫn tính từ đó. `het`: kể cả thư mục của chương trình."""
+    cho = [("", goc)]
+    while cho:
+        truoc, p = cho.pop()
+        with suppress(OSError), os.scandir(p) as ds:  # thư mục vừa bị xoá, hay không được phép vào
+            for e in ds:
+                if e.is_symlink() or e.is_junction():  # lối tắt có thể dẫn ra ngoài bộ não
+                    continue
+                if e.is_dir(follow_symlinks=False):
+                    if het or e.name not in BO_QUA:
+                        cho.append((f"{truoc}{e.name}/", e.path))
+                        if thu_muc:
+                            yield truoc + e.name, e
+                elif not thu_muc and (het or not _AN.match(e.name)):
+                    yield truoc + e.name, e
+
+
+@router.get("/api/tep/mo")
+def mo(duong: str = "", b: str = Depends(bo)):
+    """Một thư mục thì trả danh sách bên trong, một tệp thì trả loại và chữ của nó."""
+    p = _co(b, duong, goc=True)
+    ra = {"duong": _ten(b, p), "ten": p.name if _ten(b, p) else ""}
+    if p.is_dir():
+        with os.scandir(p) as ds:
+            muc = [[e.name, e.is_dir(follow_symlinks=False), (s := e.stat(follow_symlinks=False)).st_size, s.st_mtime] for e in ds if not _AN.match(e.name)]
+        return JSONResponse(ra | {"kieu": "thu_muc", "muc": muc, "rac": kho.mot(b, "SELECT count(*) n FROM tep_rac")["n"]})  # trả thẳng: FastAPI soi lại từng dòng của 5.000 tệp mất 80 ms
+    s, kieu = p.stat(), KIEU.get(p.suffix.lower(), "")
+    ra |= {"co": s.st_size, "luc": s.st_mtime, "moc": moc(p), "kieu": kieu, "ban": kho.mot(b, "SELECT count(*) n FROM tep_ban WHERE duong=?", ra["duong"])["n"]}
+    if kieu in CO_CHU:
+        with open(p, "rb") as f:
+            tho = f.read(TRAN_CHU + 1)
+        if _la_chu(tho) and not (kieu == "bang" and p.suffix.lower().startswith(".xls")):
+            cat = len(tho) > TRAN_CHU
+            ra |= {"kieu": kieu or "chu", "chu": _giai(tho[:TRAN_CHU].rsplit(b"\n", 1)[0] if cat else tho)[0].replace("\r\n", "\n"), "cat": cat}
+    return ra | {"kieu": ra["kieu"] or "khac"}
+
+
+@router.get("/api/tep/moc")
+def xem_moc(duong: str, b: str = Depends(bo)):
+    p = luot.duong_tep(b, duong)
+    return {"moc": moc(p) if p.is_file() else None}
+
+
+@router.get("/api/tep/bang")
+def xem_bang(duong: str, trang: str = "", tu: int = 1, b: str = Depends(bo)):
+    p = _co(b, duong)
+    return xem_vp.bang(p, moc(p), trang, max(tu, 1))
+
+
+@router.get("/api/tep/word")
+def xem_word(duong: str, b: str = Depends(bo)):
+    return xem_vp.word(_co(b, duong))
+
+
+@router.get("/api/tep/slide")
+def xem_slide(duong: str, b: str = Depends(bo)):
+    return xem_vp.slide(_co(b, duong))
+
+
+@router.get("/api/tep/trong")
+def anh_trong(duong: str, ten: str, b: str = Depends(bo)):
+    """Một ảnh nằm trong tệp Word, PowerPoint."""
+    if not re.fullmatch(r"(?:word|ppt)/media/[^/\\]+", ten):
+        raise Loi("Không có ảnh này.", ma=404)
+    try:
+        with zipfile.ZipFile(_co(b, duong)) as z:
+            tho = z.read(ten)
+    except (KeyError, zipfile.BadZipFile):
+        raise Loi("Không có ảnh này.", ma=404) from None
+    return Response(tho, media_type=mimetypes.guess_type(ten)[0] or "application/octet-stream", headers={"Content-Security-Policy": "sandbox", "Cache-Control": "private, max-age=600"})
+
+
+# ---------- tạo, sửa, chuyển, xoá ----------
+@router.post("/api/tep/tao")
+def tao(duong: str = can(), thu_muc: bool = Body(False, embed=True), b: str = Depends(bo)):
+    with _sua():
+        p = _duong_moi(b, duong)
+        if p.exists():
+            raise Loi(f"Đã có {p.name} ở đây.", "Đặt tên khác.", 409)
+        if thu_muc:
+            p.mkdir(parents=True)
+        else:
+            _dat(b, p, b"")
+        return {"duong": _ten(b, p)}
+
+
+@router.put("/api/tep/chu")
+def luu_chu(duong: str = can(), chu: str = can(), moc_cu: str | None = Body(None, embed=True, alias="moc"), b: str = Depends(bo)):
+    """`moc` trống là cứ ghi: người đã chọn giữ bản của mình."""
+    try:
+        return {"moc": ghi_tep(b, duong, chu, moc_cu, "nguoi")}
+    except Lech as e:
+        p = luot.duong_tep(b, duong)
+        kia = {"moc": moc(p), "chu": _giai(p.read_bytes())[0].replace("\r\n", "\n")} if p.is_file() else {"moc": None, "chu": None}
+        return JSONResponse({"loi": e.loi, "cach_sua": None, "kia": kia}, 409)
+
+
+@router.post("/api/tep/doi-ten")
+def doi_ten(duong: str = can(), ten: str = can(), b: str = Depends(bo)):
+    with _sua():
+        p = _co(b, duong)
+        return {"duong": _doi(b, p, p.with_name(_ten_moi(ten)))}
+
+
+@router.post("/api/tep/chuyen")
+def chuyen(duong: list[str] = can(), toi: str = can(), b: str = Depends(bo)):
+    with _sua():
+        dich = _co(b, toi, goc=True)
+        if not dich.is_dir():
+            raise Loi("Chỗ chuyển tới không phải thư mục.")
+        ds = [_co(b, d) for d in duong]
+        for p in ds:  # xem trước cả loạt, để không chuyển được một nửa
+            if (dich / p.name).exists() and p.parent != dich:
+                raise Loi(f"Ở đó đã có {p.name}.", "Đổi tên một trong hai rồi làm lại.", 409)
+        return {"duong": [_doi(b, p, dich / p.name) for p in ds]}
+
+
+@router.post("/api/tep/xoa")
+def xoa(duong: list[str] = can(), b: str = Depends(bo)):
+    return {"ma": [vao_thung_rac(b, d) for d in duong]}
+
+
+@router.get("/api/tep/rac")
+def ds_rac(b: str = Depends(bo)):
+    return kho.doc(b, "SELECT ma, duong, thu_muc, co, luc FROM tep_rac ORDER BY rowid DESC")
+
+
+@router.post("/api/tep/lay-lai")
+def lay_lai_tep(ma: list[str] = can(), b: str = Depends(bo)):
+    return {"duong": [lay_lai(b, m) for m in ma]}
+
+
+@router.get("/api/tep/ban")
+def ds_ban(duong: str, b: str = Depends(bo)):
+    return kho.doc(b, "SELECT ma, co, vi, luc FROM tep_ban WHERE duong=? ORDER BY rowid DESC", _ten(b, luot.duong_tep(b, duong)))
+
+
+@router.post("/api/tep/ban")
+def cat_ban(duong: str = can(), chu: str = can(), b: str = Depends(bo)):
+    """Người chọn lấy bản ở nơi khác: phần mình đang gõ vẫn được cất thành một bản."""
+    p, ma = luot.duong_tep(b, duong), kho.ma_moi()
+    with _sua():
+        tho = chu.encode("utf-8")
+        (_rieng(b, "ban_cu") / ma).write_bytes(tho)
+        kho.them(b, "tep_ban", ma=ma, duong=_ten(b, p), moc=ma, co=len(tho), vi="cua_toi", luc=kho.bay_gio())
+    return {"ma": ma}
+
+
+@router.get("/api/tep/ban/{ma}")
+def xem_ban(ma: str, b: str = Depends(bo)):
+    """Chữ của một bản trước, `chu` trống là tệp không phải chữ."""
+    _ban(b, ma)
+    tho = (_rieng(b, "ban_cu") / ma).read_bytes()
+    return {"chu": _giai(tho[:TRAN_CHU])[0].replace("\r\n", "\n") if _la_chu(tho) else None}
+
+
+@router.post("/api/tep/ban/{ma}/lay-lai")
+def ve_ban(ma: str, b: str = Depends(bo)):
+    return _ve_ban(b, ma)
+
+
+# ---------- tải lên, tải về ----------
+@router.post("/api/tep/co-chua")
+def co_chua(duong: list[str] = can(), b: str = Depends(bo)):
+    return [d for d in duong if _cho_len(b, d).is_file()]
+
+
+def _cho_len(bo_nao: str, duong: str) -> Path:
+    """Tên tệp từ máy khác có thể có dấu, hay là chữ mà Windows để riêng: đổi thành gạch dưới."""
+    phan = [re.sub(r'[<>:"\\|?*\x00-\x1f]', "_", x).strip().rstrip(". ") or "_" for x in duong.strip("/").split("/")]
+    return _duong_moi(bo_nao, "/".join("_" + x if _CAM.search(x) else x for x in phan))
+
+
+@router.put("/api/tep/len")
+async def tai_len(yc: Request, duong: str, thay: bool = False, b: str = Depends(bo)):
+    """Thân là chính tệp, ghi dần ra đĩa nên tệp lớn không chiếm bộ nhớ. Trùng tên thì `thay` (bản cũ được giữ), không thì thêm số vào tên."""
+    dich, tam, gom = _cho_len(b, duong), _rieng(b, "tam") / kho.ma_moi(), bytearray()
+
+    def xong() -> str:
+        with _sua():
+            p = dich
+            if p.is_file() and thay:
+                _giu(b, p, "tai_len")
+            else:
+                p = _khong_trung(p)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(tam, p)
+            return _ten(b, p)
+    try:
+        with open(tam, "wb") as f:
+            async for khuc in yc.stream():
+                gom += khuc
+                if len(gom) >= 1 << 20:
+                    await asyncio.to_thread(f.write, bytes(gom))
+                    gom.clear()
+            f.write(gom)
+        return {"duong": await asyncio.to_thread(xong)}
+    finally:
+        tam.unlink(missing_ok=True)
+
+
+class _Ong(io.RawIOBase):
+    """Đầu ra của zip, gửi đi tới đâu nhả tới đó."""
+
+    def __init__(self):
+        self.khuc = bytearray()
+
+    def writable(self):
+        return True
+
+    def write(self, b):
+        self.khuc += b
+        return len(b)
+
+    def lay(self) -> bytes:
+        ra = bytes(self.khuc)
+        self.khuc.clear()
+        return ra
+
+
+def _nen(ds: list[Path]) -> Iterator[bytes]:
+    ong = _Ong()
+    with zipfile.ZipFile(ong, "w") as z:
+        for p in ds:
+            for ten, tep in [(f"{p.name}/{t}", Path(e.path)) for t, e in _moi_tep(p, het=True)] if p.is_dir() else [(p.name, p)]:
+                tin = zipfile.ZipInfo.from_file(tep, ten, strict_timestamps=False)
+                tin.compress_type = zipfile.ZIP_STORED if KIEU.get(tep.suffix.lower()) in ("anh", "video", "am_thanh", "word", "slide") else zipfile.ZIP_DEFLATED
+                with open(tep, "rb") as f, z.open(tin, "w") as ra:
+                    while khuc := f.read(1 << 20):
+                        ra.write(khuc)
+                        yield ong.lay()
+    yield ong.lay()
+
+
+@router.get("/api/tep/tai")
+def tai_ve(duong: list[str] = Query(), b: str = Depends(bo)):
+    ds = [_co(b, d, goc=True) for d in duong]
+    if len(ds) == 1 and ds[0].is_file():
+        return FileResponse(ds[0], filename=ds[0].name)
+    ten = (ds[0].name if len(ds) == 1 and _ten(b, ds[0]) else "Tệp Zero") + ".zip"
+    return StreamingResponse(_nen(ds), media_type="application/zip", headers={"Content-Disposition": f"attachment; filename*=utf-8''{quote(ten)}"})
+
+
+# ---------- tìm ----------
+@router.get("/api/tep/thu-muc")
+def ds_thu_muc(b: str = Depends(bo)):
+    return sorted((t for t, _ in _moi_tep(_goc(b), thu_muc=True)), key=kho.bo_dau)
+
+
+@router.get("/api/tep/tim")
+def tim(q: str, trong: str = "ten", b: str = Depends(bo)):
+    """`ten`: mọi từ đều có trong đường dẫn, từ nằm ngay ở tên thì lên trước. `chu`: mọi từ đều có trong nội dung, kể cả Excel, Word, PowerPoint."""
+    tu = kho.bo_dau(q).split()
+    if not tu:
+        return {"thay": [], "con": 0}
+    if trong == "chu":
+        ds = _tim_chu(b, tu)
+    else:
+        ds = [(0 if all(x in kho.bo_dau(e.name) for x in tu) else 1, ten, e) for thu_muc in (True, False) for ten, e in _moi_tep(_goc(b), thu_muc=thu_muc) if all(x in kho.bo_dau(ten) for x in tu)]
+        ds = [{"duong": ten, "thu_muc": e.is_dir(), "co": e.stat().st_size, "luc": e.stat().st_mtime} for _, ten, e in sorted(ds, key=lambda x: (x[0], len(x[1])))]
+    return {"thay": ds[:200], "con": max(len(ds) - 200, 0)}
+
+
+_khoa_tim = threading.Lock()
+_TRONG_OFFICE = {".docx": r"word/document\.xml", ".pptx": r"ppt/slides/slide\d+\.xml", **dict.fromkeys((".xlsx", ".xlsm"), r"xl/(?:sharedStrings|worksheets/sheet\d+)\.xml")}
+
+
+def _tim_chu(bo_nao: str, tu: list[str]) -> list[dict]:
+    """Chỉ mục nằm ở tệp riêng, mất thì tự dựng lại. Mỗi lần tìm chỉ đọc lại tệp vừa đổi."""
+    with _khoa_tim, closing(sqlite3.connect(kho.goc / "bo_nao" / bo_nao / "tim.db", timeout=15)) as con:
+        con.execute("PRAGMA journal_mode=WAL")
+        con.execute("CREATE TABLE IF NOT EXISTS chu(duong TEXT PRIMARY KEY, moc TEXT NOT NULL, luc REAL NOT NULL, chu TEXT NOT NULL, tim TEXT NOT NULL)")
+        _cap_nhat(con, bo_nao)
+        dong = con.execute(f"SELECT duong, luc, chu, instr(tim, ?) FROM chu WHERE {' AND '.join(['instr(tim, ?)>0'] * len(tu)) or '0'} ORDER BY luc DESC", (tu[0] if tu else "", *tu)).fetchall()
+    return [{"duong": d, "thu_muc": False, "luc": luc, "doan": " ".join(chu[max(o - 60, 0):o + 140].split())} for d, luc, chu, o in dong]
+
+
+def _cap_nhat(con: sqlite3.Connection, bo_nao: str) -> None:
+    cu, moi = dict(con.execute("SELECT duong, moc FROM chu")), {}
+    for ten, e in _moi_tep(_goc(bo_nao)):
+        if KIEU.get(Path(ten).suffix.lower()) in (None, "md", "html", "bang", "word", "slide") and (s := e.stat()).st_size <= 20_000_000:
+            moi[ten] = (f"{s.st_mtime_ns:x}-{s.st_size:x}", s.st_mtime, e.path)
+    con.executemany("DELETE FROM chu WHERE duong=?", [(d,) for d in cu.keys() - moi.keys()])
+    can = [t for t, x in moi.items() if cu.get(t) != x[0]]
+    with ThreadPoolExecutor(8) as nhom:  # lần đầu đọc một tệp, phần quét virus của Windows giữ khoảng 18 ms: đọc nhiều tệp một lúc thì nhanh hơn sáu lần
+        for ten, chu in zip(can, nhom.map(lambda t: _chu_de_tim(moi[t][2]), can)):
+            con.execute("INSERT OR REPLACE INTO chu VALUES(?,?,?,?,?)", (ten, *moi[ten][:2], chu, kho.bo_dau(chu)))
+    con.commit()
+
+
+def _gon(chu: str) -> str:
+    return unicodedata.normalize("NFC", chu)[:300_000]
+
+
+def _chu_de_tim(duong: str) -> str:
+    p = Path(duong)
+    try:
+        if mau := _TRONG_OFFICE.get(p.suffix.lower()):
+            with zipfile.ZipFile(p) as z:
+                xml = "\n".join(z.read(t).decode("utf-8", "replace") for t in z.namelist() if re.fullmatch(mau, t) and z.getinfo(t).file_size < 50_000_000)
+            xml = re.sub(r"<sheetData.*?</sheetData>", lambda m: "".join(re.findall(r"<is>.*?</is>", m[0], re.S)), xml, flags=re.S)  # trong ô chỉ lấy chữ, số thì không
+            return _gon(html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"</(?:w:p|a:p|si|is|w:tc)>|<w:tab/>|<w:br/>", " ", xml))))
+        with open(p, "rb") as f:
+            tho = f.read(1_000_000)
+        return _gon(_giai(tho)[0]) if _la_chu(tho) else ""
+    except (OSError, zipfile.BadZipFile):
+        return ""  # đang bị chương trình khác giữ, hay tệp hỏng: lần tìm sau tệp đổi thì đọc lại
+
+
+# ---------- Zero sửa tệp trong lượt: giữ bản trước ----------
+_lenh_dung: dict[str, dict[str, str]] = {}  # lượt → {tệp có tên trong lệnh máy: bản cất trước lúc lệnh chạy}
+
+
+def truoc_buoc(l: "luot.Luot", ten: str, a: dict) -> None:
+    """Cất tệp sắp bị ghi đè. Lệnh máy không nói rõ sẽ ghi tệp nào, nên cất mọi tệp được gọi tên trong lệnh, sau lượt mới biết tệp nào đổi thật."""
+    if l.thu:
+        return
+    if ten == "Bash":
+        for p in _nhac_toi(l, str(a.get("command") or "")):
+            with _sua():
+                if ma := _giu(l.bo_nao, p, "zero", l.ma):
+                    _lenh_dung.setdefault(l.ma, {}).setdefault(_ten(l.bo_nao, p), ma)
+    elif ten in ("Write", "Edit", "NotebookEdit", "ghi_bang", "ghi_van_ban") and (duong := a.get("file_path") or a.get("notebook_path") or a.get("tep")):
+        p = (l.cwd / str(duong)).resolve()
+        if p.is_file() and p.is_relative_to(_goc(l.bo_nao)):
+            with _sua():
+                if ma := _giu(l.bo_nao, p, "zero", l.ma):
+                    _ke(l, _ten(l.bo_nao, p), ban=ma)
+
+
+def _nhac_toi(l: "luot.Luot", lenh: str) -> list[Path]:
+    xoa = bool(quyen._XOA.search(lenh))
+    ds = [Path(e.path) for ten, e in _moi_tep(_goc(l.bo_nao)) if e.name in lenh or xoa and any(x in lenh for x in _cha(ten))]
+    return ds[:200]
+
+
+def _cha(ten: str) -> list[str]:
+    phan = ten.split("/")[:-1]
+    return ["/".join(phan[:i]) for i in range(1, len(phan) + 1)]
+
+
+def _ke(l: "luot.Luot", duong: str, **kem) -> None:
+    da = l.vet.get("mang", {}).get("tep", [])
+    if all(x["duong"] != duong for x in da):
+        l.ke("tep", [*da, {"duong": duong, **kem}])
+
+
+def _xet_lenh(l: "luot.Luot") -> None:
+    """Lệnh máy đã đổi tệp nào thì kể, đã xoá tệp nào thì đưa vào thùng rác."""
+    for duong, ma in _lenh_dung.pop(l.ma, {}).items():
+        p = luot.duong_tep(l.bo_nao, duong)
+        if p.is_file():
+            b = _ban(l.bo_nao, ma)
+            if moc(p) != b["moc"]:
+                _ke(l, duong, ban=ma)
+            elif b["tin"] == l.ma:  # lệnh chỉ đọc: bản cất thừa thì bỏ
+                _bo_ban(l.bo_nao, ma)
+        elif not p.exists():
+            rac, b = kho.ma_moi(), _ban(l.bo_nao, ma)
+            (cho := _rieng(l.bo_nao, "thung_rac") / rac).mkdir()
+            shutil.copyfile(_rieng(l.bo_nao, "ban_cu") / ma, cho / p.name)
+            kho.them(l.bo_nao, "tep_rac", ma=rac, duong=duong, thu_muc=0, co=b["co"], luc=kho.bay_gio())
+            _ke(l, duong, rac=rac)
+
+
+async def truoc_giao(l: "luot.Luot") -> None:
+    await asyncio.to_thread(_xet_lenh, l)
+
+
+def sau_luot(l: "luot.Luot", trang_thai: str) -> None:
+    _xet_lenh(l)  # lượt bị dừng hay hỏng thì không qua truoc_giao
+
+
+# ---------- tệp đang mở cạnh khung chat ----------
+def kem_cau(l: "luot.Luot") -> str:
+    mo_ = l.hoi and json.loads(l.hoi["vet"]).get("trang", {}).get("tep_mo")
+    if not mo_ or not (p := luot.duong_tep(l.bo_nao, str(mo_.get("duong")))).is_file():
+        return ""
+    ten, doan = _ten(l.bo_nao, p), str(mo_.get("doan") or "")[:8000]
+    trang = f", trang tính \"{str(mo_['trang'])[:80]}\"" if mo_.get("trang") else ""
+    return (f'[Người dùng đang mở sẵn tệp {ten}{trang} cạnh khung chat. Câu dưới nói "tệp này", "đoạn này", "chỗ này" là nói tệp đó. Bảo sửa thì đọc rồi sửa thẳng trong tệp.]\n'
+            + (f"[Đoạn họ đang bôi đen trong tệp:\n{doan}\n]\n" if doan else ""))

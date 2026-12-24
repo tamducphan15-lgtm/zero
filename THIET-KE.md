@@ -348,6 +348,12 @@ Ba loại trí nhớ khác nhau: **bài học** là cách làm, cách trả lờ
 
 Đo bằng model thật: `uv run python dung/do_tri_nho.py`. Thử cả đường: `uv run python dung/thu_tri_nho.py <cổng> <thư mục tạm>`.
 
+### Mảng `tep`: tệp của bộ não trên trang
+- Tệp thật ở `bo_nao/<mã>/tep`. Cạnh đó, ngoài thư mục làm việc của model: `ban_cu` (bản trước, 50 bản mỗi tệp, 500 MB cả bộ não), `thung_rac` (30 ngày), `tim.db` (chỉ mục tìm trong nội dung, mất thì tự dựng lại), `tam`. Sao lưu hằng ngày chỉ chép sổ, không chép các thư mục này.
+- Mỗi tệp có một mốc (giờ ghi và cỡ). Lưu thì gửi kèm mốc đã đọc, lệch thì máy chủ không ghi và trả bản kia để người chọn; bản không được chọn vẫn nằm trong các bản trước. Tự lưu lúc gõ thì mười phút giữ một bản.
+- Zero sửa tệp: chỗ cắm `truoc_buoc` chạy trước Write, Edit, Bash, `ghi_bang`, `ghi_van_ban` ở mọi máy (Claude Code báo qua móc `/api/truoc-buoc/<chìa của lượt>`). Lệnh máy không nói rõ sẽ ghi tệp nào, nên chỉ cất được tệp có tên trong lệnh, và tệp trong thư mục có tên khi lệnh là lệnh xoá.
+- Mảng khác dùng: `ghi_tep`, `vao_thung_rac` ở `tep.py`; `moTep` ở `tep.js`; `duoiTep` để góp một khối dưới tệp đang xem.
+
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
   sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).

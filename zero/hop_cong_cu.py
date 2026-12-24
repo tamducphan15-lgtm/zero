@@ -135,6 +135,8 @@ class Hop:
             ung_dung, goc = self.app[ten]
             kq = await (await ung_dung.noi()).call_tool(goc, a, read_timeout_seconds=timedelta(seconds=1800))
             return kq.content or [_chu(json.dumps(kq.structuredContent, ensure_ascii=False) if kq.structuredContent else "(xong, không có chữ trả về)")], bool(kq.isError)
+        if self.l and ten in ("Write", "Edit", "Bash"):  # Claude Code báo việc này qua móc, xem dong_co
+            await asyncio.to_thread(mang.truoc_buoc, self.l, ten, a)
         if ten == "Bash":
             return await _bash(a, self.cwd)
         return await asyncio.to_thread(getattr(self, "_" + ten.lower()), a), False

@@ -67,14 +67,15 @@ def theo_chia(chia: str) -> Luot | None:
     return next((l for l in dang_chay.values() if secrets.compare_digest(l.chia, chia)), None)
 
 
-async def gui(bo_nao: str, nguoi: dict, ma_ht: str, chu: str, tep: list[str], tg: dict | None = None) -> dict:
+async def gui(bo_nao: str, nguoi: dict, ma_ht: str, chu: str, tep: list[str], tg: dict | None = None, trang: dict | None = None) -> dict:
+    """`trang`: điều các mảng phía trang gửi kèm câu (xem `kemGui` ở mang.js), nằm lại trong vết của tin người để lúc thử lại vẫn còn."""
     h = hoi_thoai.lay(bo_nao, nguoi["ma"], ma_ht)
     if not chu.strip() and not tep:
         raise Loi("Chưa có chữ nào để gửi.")
     for t in tep:
         if not duong_tep(bo_nao, t).is_file():
             raise Loi(f"Không thấy tệp {t}.", "Gửi lại tệp rồi thử lại.", 404)
-    hoi = hoi_thoai.them_tin(bo_nao, ma_ht, "nguoi", chu, tep)
+    hoi = hoi_thoai.them_tin(bo_nao, ma_ht, "nguoi", chu, tep, vet={"trang": trang} if trang else None)
     dap = hoi_thoai.them_tin(bo_nao, ma_ht, "zero", tra_loi_cho=hoi["ma"], tg=tg)
     l = Luot(bo_nao, nguoi, ma_ht, dap["ma"], hoi=hoi, tg=tg)
     if not h["ten"]:
