@@ -36,6 +36,7 @@ MAC_DINH = {"muc": "high", "nang": ""}  # đo 24/12/2026: mức cao không chậ
 CAN_KHOA = ("claude_api", "openrouter")
 NGHI = {"hết lượt": 300}  # giây bỏ qua một máy vừa nghỉ, để câu sau khỏi mất công thử lại nó
 NGHI_NGAN = 60
+NHANH = {"claude": CLAUDE[1]["ma"]}  # model đáp lời lúc gọi thoại, đo 24/12/2026: Sonnet mức thấp ra chữ đầu nhanh bằng Haiku. Máy khác thì vẫn model của nó, mức thấp
 DO_JSON = {"type": "object", "properties": {"ket_qua": {"type": "integer"}}, "required": ["ket_qua"]}
 _nghi: dict[tuple[str, str], tuple[float, str]] = {}
 _khoa_do: dict[tuple[str, str], asyncio.Lock] = {}
@@ -150,6 +151,9 @@ async def lan_luot(l):
     chinh = ds[0]
     nang = (l.lan or l.dai) and not l.kiem  # đang soát câu trả lời là việc nhẹ
     nghi, da_phat = _dang_nghi(l.bo_nao, chinh["may"]), False
+    if l.thoai and l.chuyen != "roi" and not nghi:
+        yield _chon(chinh, "low", model=NHANH.get(chinh["may"], ""))
+        nghi = "" if l.chuyen else _dang_nghi(l.bo_nao, chinh["may"])
     if not nghi or nang and not _duoc_doi(l):
         yield _chon(chinh, muc)
         da_phat, nghi = True, _dang_nghi(l.bo_nao, chinh["may"])

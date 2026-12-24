@@ -54,6 +54,10 @@ def pytest_cmdline_main(config):
     return int(hong)
 
 
+def _khong_mang(*a):
+    raise AssertionError("Bài kiểm không được ra mạng")
+
+
 class Khach:
     def __init__(self, goc: str, ten: str = "", mat_khau: str = "mat khau"):
         self.http = httpx.Client(base_url=goc, timeout=30, verify=False, limits=httpx.Limits(keepalive_expiry=2))  # uvicorn đóng kết nối rảnh sau 5 giây, bằng đúng mức sẵn của httpx nên thỉnh thoảng vấp nhau
@@ -96,6 +100,8 @@ def dia_chi(tmp_path_factory):
     for ten, gia in {"NHIP": 0.02, "GOM": 0.06, "CHO_TIEN_DO": 0.3, "CACH_SUA": 0.1, "CHO_BI_DA": 0.05}.items():
         moi.setattr(f"zero.tg_bot.{ten}", gia)
     moi.setattr("zero.telegram.DO_GIANH", 0.12)
+    moi.setattr("zero.may_tieng.tai", _khong_mang)  # không bài nào tải bộ giọng nói thật hay gọi giọng đọc của Microsoft
+    moi.setattr("zero.may_tieng._doc_microsoft", _khong_mang)
     (goc / "startup").mkdir()
     moi.setenv("ZERO_KHOI_DONG", str(goc / "startup"))
     kho.dat_goc(goc)

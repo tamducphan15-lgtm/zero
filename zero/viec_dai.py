@@ -258,7 +258,7 @@ async def _bao_cao(l: "luot.Luot") -> None:
 
 
 def _yeu_cau(l: "luot.Luot", vao: str) -> "dong_co.YeuCau":
-    return luot.yeu_cau(l, loi_dan.kem_gio((loi_dan.TU_TELEGRAM if l.tg else "") + vao), None)
+    return luot.yeu_cau(l, loi_dan.kem_gio((loi_dan.TU_TELEGRAM + l.tg.get("kem", "") if l.tg else "") + vao), None)
 
 
 def _moi_chu(l: "luot.Luot") -> None:

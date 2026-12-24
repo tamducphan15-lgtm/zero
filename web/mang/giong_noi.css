@@ -1,0 +1,23 @@
+/* Giọng nói: hai nút ở ô soạn, thanh cuộc gọi trên ô soạn, hộp chọn cách nghe */
+.nut-tieng { display: inline-flex; gap: var(--space-4); }
+.nut-tieng [aria-pressed=true] { background: var(--accent-wash-2); color: var(--accent-ink); }
+.thoai { display: flex; align-items: center; gap: var(--space-10); max-width: 900px; margin: 0 auto var(--space-8); padding: var(--space-8) var(--space-8) var(--space-8) var(--space-14); background: var(--bg2); border: 1px solid var(--accent-line); border-radius: var(--radius-14); }
+.thoai-than { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.thoai strong { font-size: var(--fs-15); font-weight: var(--fw-600); }
+.thoai-chu { overflow: hidden; font-size: var(--fs-14); color: var(--text2); white-space: nowrap; text-overflow: ellipsis; direction: rtl; text-align: left; unicode-bidi: plaintext; }
+.thoai-chu:empty { display: none; }
+.thoai-cham { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--text3); }
+.thoai[data-tt=nghe] .thoai-cham { background: var(--green); animation: thoai-tho 1.6s ease-in-out infinite; }
+.thoai[data-tt=nghi] .thoai-cham { background: var(--yellow); animation: thoai-tho 0.8s ease-in-out infinite; }
+.thoai[data-tt=noi] .thoai-cham { background: var(--accent); }
+@keyframes thoai-tho { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .thoai-cham { animation: none !important; } }
+.cach-nghe { display: flex; align-items: flex-start; gap: var(--space-12); width: 100%; padding: var(--space-14); text-align: left; background: var(--btn-fill); border: 1px solid var(--btn-line); border-radius: var(--radius-10); }
+.cach-nghe:hover:enabled { background: var(--btn-fill-hover); border-color: var(--accent2); }
+.cach-nghe:disabled { opacity: 0.5; }
+.cach-nghe > svg { flex: none; margin-top: 2px; }
+.cach-nghe > span, .cach-nghe .nho { display: block; }
+.giong[inert] { opacity: 0.6; }
+.giong-doc { align-items: flex-end; }
+.giong-doc > .o { flex: 1 1 160px; min-width: 0; }
+.giong [data-tai]:empty { display: none; }

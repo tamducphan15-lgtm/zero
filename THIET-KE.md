@@ -71,7 +71,7 @@ Lỗi nối hiện nguyên văn kèm cách sửa.
 Bấm đúp `Zero.cmd`, trình duyệt mở, đặt tên và mật khẩu, vào thẳng ô chat. Không cửa sổ lệnh thứ hai, không đăng nhập lại.
 
 ## Để sau
-Đường từ ngoài, hai lớp (đem lại khi có đường từ ngoài), thùng rác tệp, model khác ngoài Claude Code. Telegram trong nhóm và nhắn giọng nói (câu 25).
+Đường từ ngoài, hai lớp (đem lại khi có đường từ ngoài), thùng rác tệp, model khác ngoài Claude Code. Gọi thoại trên trang web từ điện thoại cũng cần đường từ ngoài, vì trình duyệt chỉ cho mic khi có https.
 Code cũ nằm ở nhãn git `truoc-khi-cat-22-12`.
 
 **Ứng dụng chạy bằng câu lệnh mở lại ở mỗi lượt có dùng tới nó.** Đo 24/12/2026 với ứng dụng mở mất 8 giây: câu không dùng tới nó vẫn 3 giây (trước đây chờ thêm 7,5 giây). Chưa giữ mở sẵn giữa các lượt, vì ứng dụng chỉ cho
@@ -253,7 +253,7 @@ Làm xong 22/12/2026. Mã ở `telegram.py` (gọi API, nối, gắn, hàng đ�
 - Gắn người bằng đường dẫn hoặc gõ mã tám số cho bot, để gắn được khi trang mở trên máy tính. Không có mã QR.
 - Tin tới ghi vào `tg_den` cùng giao dịch với vị trí đọc; câu trả lời xếp vào `tg_di` cùng giao dịch với tin trả lời. Lượt bị cắt lúc tắt Zero thì mở lại làm tiếp, trừ khi
   đã có bước gửi, ghi: lúc đó báo lỗi kèm nút Thử lại. Khe hở còn lại: Telegram nhận rồi mà Zero tắt ngay trước khi kịp ghi thì đúng đoạn đó có thể tới hai lần.
-- Thêm `/huy` (thôi sửa) và `/giup`. Nút Sửa có hạn 30 phút. Các tin gửi cách nhau quá 8 giây là hai câu. Tin thoại thì nói thẳng là chưa nghe được. Tệp vào tối đa 20 MB, ra tối đa 50 MB.
+- Thêm `/huy` (thôi sửa) và `/giup`. Nút Sửa có hạn 30 phút. Các tin gửi cách nhau quá 8 giây là hai câu. Tin thoại và nhóm: xem mảng `giong_noi` ở Đợt 4. Tệp vào tối đa 20 MB, ra tối đa 50 MB.
 - Việc theo lịch có ô "Báo kết quả qua Telegram" (`qua_telegram`); dặn bằng lời cũng được. Bật thì cả câu trả lời và tệp tới điện thoại, không chỉ dòng tóm tắt.
 - Đường web: GET, POST, DELETE `/api/telegram`; POST `/api/telegram/thu` (nối lại), `/api/telegram/ma`; DELETE `/api/telegram/nguoi/{ma}`. GET `/api/bao` thêm `dau_ds`, đổi là danh sách cuộc có gì mới.
 
@@ -411,6 +411,25 @@ Ghi chú là tệp `.md` trong thư mục làm việc, mở bằng Obsidian đư
 | POST `/api/wiki/hom-nay` `{chu?}`, `/xu-ly` `{viec, duong, den, so, giu}`, `/hoan-tac` `{ma}` | | `{duong}`, `{ma, duong}`, `{}` |
 
 Thử cả đường với model thật: `uv run python dung/thu_wiki.py <cổng> <thư mục tạm>`.
+
+### Mảng `giong_noi`: nói để gõ, gọi thoại, đọc to; tin thoại và nhóm Telegram
+- Nghe có hai cách, lần đầu bấm mic thì hỏi, không tự chọn thay. **Trình duyệt**: dùng ngay, tiếng gửi tới Google, Microsoft hoặc Apple, trang nói rõ. **Trên máy**: model tiếng Việt
+  zipformer 68M (Apache 2.0) và silero-vad chạy bằng sherpa-onnx, tải 60 MB một lần, có kiểm sha256; tin thoại Telegram chỉ dùng cách này. Mã ở `may_tieng.py`.
+- Đo 24/12/2026, tỉ lệ từ sai: trên máy 2,4% với 40 đoạn máy đọc, 3,5% khi có tiếng ồn, 10% với 30 đoạn người thật (FLEURS); Chrome 8,5% với 10 đoạn máy đọc; Whisper small 13% và
+  mất chín giây một câu lúc máy bận. Bản zipformer 30M nhẹ hơn nhưng giấy phép cấm thương mại nên không dùng.
+- Đọc: giọng Microsoft (không cần khoá, chữ gửi đi) là mặc định; giọng trên máy Supertonic 3 tải 129 MB. Microsoft có lúc trả lời dưới một giây, có lúc hỏng liền chục câu, nên khi đã
+  có giọng trên máy thì hai bên đọc đua: Microsoft quá 2 giây là giọng trên máy vào, vừa hỏng thì năm phút sau đó đua ngay từ đầu. `doc_loi.py` bỏ Markdown, đọc số, tiền, ngày giờ.
+- Gọi thoại do trang điều khiển: câu nghe được gửi như chat thường, thêm `thoai: true`, nên trí nhớ, quyền, thẻ, lưu hội thoại y như chat. Model nhanh (Sonnet mức thấp) đáp trước; việc
+  thật thì nó gọi `giao_lai`, luồng của nó bị cắt và model chính làm tiếp trong chính câu trả lời đó. Câu đầu cắt ở dấu phẩy để có tiếng sớm; đọc tối đa 700 chữ rồi bảo xem màn hình.
+- Chen ngang: hai chữ trở lên, không trùng chữ Zero vừa nói (tiếng lọt từ loa), thì loa im ngay. Chưa kịp trả lời mà nói tiếp thì ghép thành một câu. Việc đã giao model chính thì câu
+  sau xếp hàng, chỉ "dừng", "thôi", "khoan" mới cắt.
+- Ổ cắm `/api/giong/noi` kiểm nguồn gọi và phiên đăng nhập như đường web. Lệnh gửi lên và trả về ghi ở đầu lớp `_Cuoc`.
+- Đường web: GET, PATCH `/api/giong` (`{moi}`); POST `/api/giong/tai/{nghe|doc}`; GET `/api/giong/doc/{tin}` và `/api/giong/thu` trả MP3 dần. POST gửi tin nhận thêm `thoai`.
+- Giọng riêng từng chuyên gia (câu 177): `dat.rieng` = {mã chuyên gia: giọng}, đọc bằng `giong_cua(bo_nao, nguoi, chuyen_gia)`; chưa có chỗ chọn trên trang vì chưa có chuyên gia.
+- Telegram, tin thoại: câu trả lời mở đầu bằng "Zero nghe: ..." để thấy ngay chỗ nghe sai; bản tiếng đi sau bản chữ, im lặng, hỏng thì thôi. `/thoai` bật tắt.
+- Telegram, nhóm: `tg_` nào cũng ghi `chat` là "nhóm:người", mỗi người một cuộc riêng, chạy bằng quyền của chính họ. Chỉ nhận tin nhắc @, trả lời vào tin của Zero, hay gọi tên; tin
+  khác và tin của người chưa gắn không được đọc, không vào sổ. Thẻ Đồng ý về chat riêng, kết quả về nhóm.
+- Điều vừa tự nhớ được thêm vào chính tin trả lời đã gửi (`tg_di.con_nut` = 2 lúc còn đang xem), kèm nút Hoàn tác, không thành tin mới.
 
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,

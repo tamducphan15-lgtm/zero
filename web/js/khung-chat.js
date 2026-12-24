@@ -99,7 +99,7 @@ export function taoKhungChat(ds, diToi) {
     } catch (e) { if (ma === m) trong.replaceChildren(khoiLoi(e, () => mo(m))); } finally { clearTimeout(cho); }
   }
 
-  async function gui(chu, tep) {
+  async function gui(chu, tep, them) { // them: trường gửi kèm, như {thoai: true} lúc gọi thoại
     bao_.replaceChildren(); bam = true;
     const luc = ma;
     if (!luc) trong.replaceChildren();
@@ -113,11 +113,12 @@ export function taoKhungChat(ds, diToi) {
         if (ma !== null) return;
         ma = moi; soan.doiKhoa(`${phien.boNao}.${ma}`); diToi(ma);
       }
-      const guiCho = ma, r = await goi("POST", `/hoi-thoai/${encodeURIComponent(ma)}/tin`, { chu, tep, trang });
+      const guiCho = ma, r = await goi("POST", `/hoi-thoai/${encodeURIComponent(ma)}/tin`, { chu, tep, trang, ...them });
       ds.lamMoi();
-      if (ma !== guiCho) return;
+      if (ma !== guiCho) return r;
       tam.replaceWith(themNguoi(r.tin_nguoi));
       theoDoi(themZero(r.tin_zero, []));
+      return r;
     } catch (e) {
       tam.remove();
       if (e instanceof LoiGoi) bao_.replaceChildren(khoiLoi(e));

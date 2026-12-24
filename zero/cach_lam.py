@@ -177,7 +177,7 @@ async def xem_lap(l: "luot.Luot") -> None:
         ma = _them(l.bo_nao, l.nguoi["ma"], l.hoi_thoai, l.ma, "nhap" if d["dang_luu"] else "khong", d["ten"], d["khi_nao"], d["cac_buoc"], [t["hoi"] for t in [nay, *cung]])
         nhat_ky.ghi(l.bo_nao, "Đề nghị lưu cách làm" if d["dang_luu"] else "Việc lặp nhưng không đáng lưu", d["ten"])
         if d["dang_luu"] and l.tg:
-            telegram.xep(l.bo_nao, l.nguoi["ma"], "cach", ma, l.tg["chat"])
+            telegram.xep(l.bo_nao, l.nguoi["ma"], "cach", ma, telegram.cho_rieng(l.tg["chat"]))
 
 
 def _ke(t: dict) -> str:
