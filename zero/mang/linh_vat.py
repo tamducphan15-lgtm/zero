@@ -28,7 +28,7 @@ def _cua(bo_nao: str) -> "list[luot.Luot]":
 @router.get("/api/linh-vat")
 def tam_trang(n: dict = Depends(ai), b: str = Depends(bo)):
     """Trang hỏi vài giây một lần. `vua`: câu trả lời vừa xong, để linh vật vui hay buồn đúng một lần. `dau`: đổi khi giao diện của người này vừa đổi ở nơi khác."""
-    dang = [_dang(l) for l in _cua(b) if l.nguoi["ma"] == n["ma"]]
+    dang = [_dang(l) for l in _cua(b) if l.nguoi["ma"] == n["ma"] and not l.cha]  # phần việc giao cho chuyên gia thì đã nằm trong bước của lượt cha
     dang.sort(key=lambda d: ("can", "lam", "nghi").index(d["trang_thai"]))
     vua = next((l for l in reversed(list(luot.vua_xong.values())) if l.bo_nao == b and l.nguoi["ma"] == n["ma"] and not l.thu and not l.cha), None)
     can = len(bang_viec._can(b, n["ma"], kho.doc(b, bang_viec._GAN, n["ma"])))

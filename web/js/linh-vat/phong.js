@@ -158,14 +158,14 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
     may.position.set(sa * cc * xa + ca * ox - sa * sc * oy, sc * xa + cc * oy, ca * cc * xa - sa * ox - ca * sc * oy); may.rotation.set(-c, a, 0, "YXZ");
   }
 
-  let khungVe = 0, hen = 0, truoc = 0, song = true, dem = [], yeu = false;
+  let khungVe = 0, hen = 0, truoc = 0, song = true, dem = [], lien = false, yeu = false;
   const diem = new Vector3();
   function thuc() { if (song && !khungVe && !document.hidden) { clearTimeout(hen); khungVe = requestAnimationFrame(buoc); } }
   function buoc(bay) {
     khungVe = 0;
     if (!song) return;
     if (bay - truoc < 11) { khungVe = requestAnimationFrame(buoc); return; }
-    const dt = Math.min(0.05, (bay - truoc) / 1000), lien = bay - truoc < 60, dung = tinh() || yeu, t = bay / 1000; truoc = bay;
+    const dt = Math.min(0.05, (bay - truoc) / 1000), cach = bay - truoc, dung = tinh() || yeu, t = bay / 1000; truoc = bay;
     let dong = !!keo, lamViec = false;
     for (const l of [goc, cao]) { dung ? l.ve(l.dich) : l.buoc(dt); dong ||= !l.yen(0.0008); }
     datMay();
@@ -189,7 +189,8 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
     }
     ve.render(canh, may);
     if (dung) return;
-    if (lien && dong) { dem.push(dt * 1000); if (dem.length > 90) { dem.sort((a, b) => a - b); yeu = dem[45] > 48; dem = []; } }
+    if (lien && dong) { dem.push(cach); if (dem.length > 90) { dem.sort((a, b) => a - b); yeu = dem[45] > 48; dem = []; } }
+    lien = dong;
     if (dong) khungVe = requestAnimationFrame(buoc); else hen = setTimeout(thuc, lamViec ? 22 : 90); // có người làm việc thì khoảng 36 hình một giây, cả phòng rảnh thì 10
   }
 
@@ -205,7 +206,7 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
   });
   khi(canvas, "pointerup", (e) => { const bam = keo && !keo.roi; keo = null; const ma = bam ? trung(e) : null; if (ma !== null) mo(ma); thuc(); });
   khi(canvas, "pointercancel", () => { keo = null; });
-  khi(document, "visibilitychange", () => { if (!document.hidden) { truoc = performance.now(); thuc(); } });
+  khi(document, "visibilitychange", () => { if (!document.hidden) { truoc = performance.now(); lien = false; thuc(); } });
   const co = new ResizeObserver(doiCo); co.observe(khung);
 
   return { dat, tong(sang, mau) { tong(sang, mau); dau = ""; }, thuc,

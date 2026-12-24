@@ -257,5 +257,5 @@
 
 /* ---------- Cỡ chữ ---------- */
 :root[data-co="nho"] { --co: 0.92; }
-:root[data-co="lon"] { --co: 1.12; }
-:root[data-co="rat_lon"] { --co: 1.25; }
+:root[data-co="lon"] { --co: 1.12; --rail-w: 174px; }
+:root[data-co="rat_lon"] { --co: 1.25; --rail-w: 190px; }

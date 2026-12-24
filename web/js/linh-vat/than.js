@@ -36,11 +36,13 @@ export async function taoThan({ menu, loi }) {
   const lo = { x: new LoXo(0, 1, 0.38), y: new LoXo(0, 1, 0.38), nghieng: new LoXo(0, 0.8, 0.4), quay: new LoXo(0, 1, 0.45), cui: new LoXo(0, 1, 0.45), bep: new LoXo(0, 0.38, 0.32), nhay: new LoXo(0, 0.5, 0.42), nx: new LoXo(0, 1, 0.22), ny: new LoXo(0, 1, 0.22) };
   const LO_MAT = Object.fromEntries(["mo", "cuoi", "ma", "sang", "m0", "m1", "m2", "y0", "y1", "y2"].map((k) => [k, new LoXo(0, 1, 0.24)]));
   const chiHe = () => (nho.matches ? 24 : 34); // phần lộ ra khi nép: đúng bằng lề trang nên không che chữ
+  // để trang lùi các nút nằm sát mép đó vào
+  const danhDau = () => { for (const b of ["phai", "trai"]) document.documentElement.classList.toggle("lv-" + b, ben === b && !el.hidden); };
   function datDich(ngay) {
     const [t, d] = tran(), trongMep = ra || moMenu ? -(nua() + 8) : nua() - chiHe();
     lo.x.dich = ben === "phai" ? innerWidth + trongMep : mepTrai() - trongMep; lo.y.dich = kep(t + cao * (d - t), t, d);
     if (ngay) { lo.x.ve(lo.x.dich); lo.y.ve(lo.y.dich); }
-    el.dataset.ben = ben; el.classList.toggle("nep", !(ra || moMenu)); document.documentElement.classList.toggle("lv-phai", ben === "phai" && !el.hidden);
+    el.dataset.ben = ben; el.classList.toggle("nep", !(ra || moMenu)); danhDau();
   }
 
   // ---------- tâm trạng ----------
@@ -63,12 +65,12 @@ export async function taoThan({ menu, loi }) {
   function thoRa(lau) { ra = true; datDich(); clearTimeout(giuRa); giuRa = setTimeout(() => { if (!el.matches(":hover") && !nutLv.matches(":focus-visible")) { ra = false; datDich(); thuc(); } }, lau); thuc(); }
 
   // ---------- vòng vẽ ----------
-  let truoc = 0, hen = 0, khung = 0, chuot = { x: 0, y: 0, luc: -1e9 }, chopLuc = performance.now() + 2500, liec = { x: 0, y: 0, luc: 0 }, dem = [], keo = null, chay = true;
+  let truoc = 0, hen = 0, khung = 0, chuot = { x: 0, y: 0, luc: -1e9 }, chopLuc = performance.now() + 2500, liec = { x: 0, y: 0, luc: 0 }, dem = [], lien = false, keo = null, chay = true;
   function thuc() { if (chay && !document.hidden && !khung) { clearTimeout(hen); hen = 0; khung = requestAnimationFrame(buoc); } }
   function buoc(bay) {
     khung = 0;
     if (bay - truoc < NHANH) { khung = requestAnimationFrame(buoc); return; }
-    const dt = kep((bay - truoc) / 1000, 0.001, 0.05), lien = bay - truoc < 60, tinh = itDong.matches || yeu;
+    const dt = kep((bay - truoc) / 1000, 0.001, 0.05), tinh = itDong.matches || yeu, cach = bay - truoc;
     truoc = bay;
     const t = bay / 1000, tt = thoang || tam, nhin = bay - chuot.luc < 2600 && !tinh;
     // nhìn: theo con trỏ, không thì theo việc đang làm, rảnh thì liếc quanh
@@ -102,7 +104,8 @@ export async function taoThan({ menu, loi }) {
     // Đang nhảy, đang bị kéo hay con trỏ ở gần thì vẽ theo màn hình; mắt nhìn theo từ xa thì nửa nhịp; còn lại chỉ thở
     const gan = nhin && (ra || Math.hypot(chuot.x - lo.x.gia, chuot.y - lo.y.gia) < 340);
     const dong = keo || gan || bay - tu < 700 || !lo.x.yen(0.3) || !lo.y.yen(0.3) || !lo.nhay.yen(0.01) || !lo.bep.yen(0.01), khe = nhin || chop || TAM[tt].sang || !moi.every((l) => l.yen(0.03));
-    if (lien && dong) { dem.push(dt * 1000); if (dem.length > 90) { dem.sort((a, b) => a - b); yeu = dem[45] > 48; dem = []; } } // máy vẽ không kịp thì thôi cử động
+    if (lien && dong) { dem.push(cach); if (dem.length > 90) { dem.sort((a, b) => a - b); yeu = dem[45] > 48; dem = []; } } // máy vẽ không kịp thì thôi cử động
+    lien = dong; // khung kế nối ngay sau khung này thì khoảng cách giữa hai khung mới nói lên máy nhanh hay chậm
     if (dong) khung = requestAnimationFrame(buoc);
     else hen = setTimeout(() => { hen = 0; if (!document.hidden && !khung) khung = requestAnimationFrame(buoc); }, Math.min(khe ? VUA : THO, Math.max(0, chopLuc - bay)));
   }
@@ -189,7 +192,7 @@ export async function taoThan({ menu, loi }) {
   const huy = new AbortController(), khi = (o, ten, f, them) => o.addEventListener(ten, f, { signal: huy.signal, ...them });
   khi(document, "pointermove", (e) => { if (e.pointerType === "touch") return; chuot = { x: e.clientX, y: e.clientY, luc: performance.now() }; if (!itDong.matches && !yeu) thuc(); }, { passive: true });
   khi(document, "pointerdown", (e) => { if (moMenu && !bang.contains(e.target) && !el.contains(e.target)) dongMenu(); });
-  khi(document, "visibilitychange", () => { if (document.hidden) { cancelAnimationFrame(khung); clearTimeout(hen); khung = hen = 0; } else { truoc = performance.now(); chopLuc = truoc + 800; thuc(); } });
+  khi(document, "visibilitychange", () => { if (document.hidden) { cancelAnimationFrame(khung); clearTimeout(hen); khung = hen = 0; } else { truoc = performance.now(); lien = false; chopLuc = truoc + 800; thuc(); } });
   khi(window, "resize", () => { dongMenu(); xepLai(); });
   khi(window, "hashchange", () => dongMenu());
   khi(itDong, "change", () => thuc());
@@ -212,7 +215,7 @@ export async function taoThan({ menu, loi }) {
     datLoi(ten, chu) { noi.textContent = chu; nutLv.setAttribute("aria-label", `${ten}: ${chu}. Mở menu nhanh`); },
     theoThan: () => { doi.disconnect(); doi.observe(document.querySelector(".than") || document.body); xepLai(false); },
     // Nghỉ: cất khỏi màn và ngừng vẽ, còn nguyên để hiện lại ngay
-    nghi(co) { chay = !co; el.hidden = co; document.documentElement.classList.toggle("lv-phai", ben === "phai" && !co); if (co) { dongMenu(); cancelAnimationFrame(khung); clearTimeout(hen); khung = hen = 0; } else { truoc = performance.now(); xepLai(); } },
+    nghi(co) { chay = !co; el.hidden = co; danhDau(); if (co) { dongMenu(); cancelAnimationFrame(khung); clearTimeout(hen); khung = hen = 0; } else { truoc = performance.now(); lien = false; xepLai(); } },
     get do() { return { yeu, ba: !!ba, khung: !!khung }; },
   };
 }

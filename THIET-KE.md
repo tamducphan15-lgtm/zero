@@ -546,6 +546,21 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - Người kiểm (`team._kiem`) là model khác, chỉ thấy lời giao, tiêu chí, bước thật và bài làm. Zero nhờ từ hai chuyên gia trong một câu thì `soat.py` luôn đọc lại, kèm phiếu và bước của từng người (`soat.cac_phieu`).
 - Đo 24/12/2026 bằng Claude thật: xem lời ghi của commit mảng `team`.
 
+### Mảng `giao_dien`, `linh_vat`, `van_phong`: giao diện riêng, linh vật, văn phòng 3D
+- **Lựa chọn theo người**, nằm ở sổ chung (`gd_dat`, `gd_anh`), không theo bộ não. Danh sách mục và giá trị hợp lệ chỉ khai một chỗ: `giao_dien.MUC`; công cụ `doi_giao_dien` và lời báo lỗi đọc từ đó. Thêm màu thì thêm ở `MAU`,
+  bốn biến cho mỗi tông ở `mau.css`, và `MAU_LONG` ở `web/js/linh-vat/phang.js`.
+- `web/js/tong.js` chạy trước khi trang vẽ, dùng bản nhớ ở trình duyệt nên không nháy; sau đó hỏi máy chủ. Đổi gì cũng qua `window.giaoDien.doi({...})`, mọi nơi nghe sự kiện `tong`. Đổi ở nơi khác (Telegram, máy khác): `dau` của `/api/linh-vat` đổi thì trang đọc lại.
+  Bề rộng cột và chỗ đứng của linh vật thì mỗi trình duyệt nhớ riêng.
+- **Múi giờ** đổi giờ hiện trên trang và cho Zero biết giờ ở chỗ người dùng (trang gửi kèm `gio_noi_o`, vì máy chủ không có bảng giờ mùa hè). Lịch vẫn chạy theo giờ máy, lời dẫn dặn Zero đổi giờ rồi mới đặt. Nhắn từ Telegram thì Zero chỉ biết tên múi giờ.
+- **Tâm trạng** đọc thẳng từ `luot.dang_chay` và `luot.vua_xong`, không sổ riêng. `web/js/linh-vat/nhip.js` là vòng hỏi duy nhất, linh vật và âm thanh cùng nghe: 1,2 giây một lần khi có việc, 4 giây khi rảnh, 15 giây khi tab ẩn.
+- **Văn phòng**: phần việc của người khác cùng bộ não chỉ hiện "Đang làm việc cho ...". Zero mở `theo_chuyen_gia` thì bàn của người đó cũng sáng. Đường mở phòng là hằng số `PHONG` ở `web/js/mang/van_phong.js`.
+- **Vẽ**: vỏ, lòng đỏ, mắt, miệng là một shader (`trung.js`), nét mặt là bộ số trong `TAM`, lò xo kéo từ bộ này sang bộ kia nên đổi lúc nào cũng không giật. Kéo, nhảy, con trỏ ở gần: tối đa 72 hình một giây. Mắt nhìn theo từ xa: 30. Đứng yên: 4 hình một giây cho
+  nhịp thở. Tab ẩn: không vẽ. Giảm chuyển động, hay 90 khung liền mà khung giữa quá 48 ms: đứng yên, chỉ đổi nét mặt. Không có WebGL: bản SVG (`phang.js`), không tải three.js.
+- Linh vật nép thì phần lộ ra bằng đúng lề trang. Ở trang Trò chuyện nó không tự bước ra, vì chuyện đó đã hiện trước mắt.
+- `web/3d/three.js` là three.js 0.188.0 gói lại còn 573 KB. Gói lại: `npm i three@0.188.0 esbuild`, viết `vao.js` gồm một dòng `export { ... } from "three"` với các tên ở cuối tệp đó, rồi `esbuild vao.js --bundle --minify --format=esm --legal-comments=inline`.
+- Đo 24/12/2026 (`dung/thu_linh_vat.py`, Intel UHD 770, màn 144 Hz): giờ mở trang chat không khác lúc chưa có, chênh trong sai số đo (hai lần: thêm 19 ms, bớt 25 ms); linh vật đứng yên tốn thêm 1,7 tới 3,9% một nhân; kéo và xoay phòng 72 hình một giây.
+- Đường web: GET, PATCH `/api/giao-dien`; GET, POST, DELETE `/api/giao-dien/anh/{logo|linh_vat}`; GET `/api/linh-vat`; GET `/api/van-phong`.
+
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
   sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).

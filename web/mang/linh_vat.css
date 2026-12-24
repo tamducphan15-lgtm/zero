@@ -25,9 +25,10 @@
 .lv-menu button:active { background: var(--accent-wash-2); }
 .lv-menu svg { flex: none; color: var(--text2); }
 .lv-loi { padding: var(--space-6) var(--space-10) var(--space-8); color: var(--text2); font-size: var(--fs-13); overflow-wrap: anywhere; }
-/* Giờ gửi nằm sát mép phải: lùi vào để linh vật không đứng lên trên */
+/* Giờ gửi nằm sát mép phải, các nút nằm sát mép trái: lùi vào để linh vật không đứng lên trên */
 .lv-phai .tin.nguoi > .tin-nut { padding-right: 20px; }
-@media (max-width: 860px) { .lv { --lv: 66px; } .lv-phai .tin.nguoi > .tin-nut { padding-right: 14px; } .lv-menu button { min-height: 44px; } }
+.lv-trai .tin.zero .tin-nut { padding-left: 18px; }
+@media (max-width: 860px) { .lv { --lv: 66px; } .lv-phai .tin.nguoi > .tin-nut { padding-right: 14px; } .lv-trai .tin.zero .tin-nut { padding-left: 14px; } .lv-menu button { min-height: 44px; } }
 
 /* Ô chọn ở trang Cài đặt */
 .lv-chon { display: flex; flex-wrap: wrap; gap: var(--space-8); padding: 0; margin: 0; border: 0; min-width: 0; }
