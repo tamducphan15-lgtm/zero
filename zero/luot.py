@@ -8,7 +8,7 @@ import time
 from collections import OrderedDict
 from datetime import datetime, timedelta
 
-from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, mang, nhat_ky, quyen, soat, telegram, theo_lich, tien_bo, viec_dai
+from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, mang, nhat_ky, quyen, soat, telegram, theo_lich, tien_bo, vet, viec_dai
 from .loi import Loi
 
 cong = 7801
@@ -208,7 +208,7 @@ async def _chay(l: Luot, vao: str) -> None:
         if trang_thai == "loi":
             l.vet["loai_loi"] = "zero"
     except Loi as e:
-        loi, l.vet["loai_loi"] = f"{e.loi.rstrip(' .')}. {e.cach_sua or ''}".strip(), e.loai
+        loi, l.vet["loai_loi"], l.vet["nguon_loi"] = f"{e.loi.rstrip(' .')}. {e.cach_sua or ''}".strip(), e.loai, vet.nguon(e, l.vet)
     except Exception as e:
         nhat_ky.log.exception("Lượt %s hỏng", l.ma)
         l.vet["loai_loi"] = "zero"
@@ -220,6 +220,7 @@ def yeu_cau(l: Luot, vao: str, phien: str | None) -> dong_co.YeuCau:
     may_chu, bien, l.bi_mat = ket_noi.cau_hinh(l.bo_nao)
     may_chu["zero"] = {"type": "http", "url": f"http://127.0.0.1:{cong}/mcp/{l.chia}", "alwaysLoad": True}
     dan, l.vet["bai_hoc"] = loi_dan.dung(l.bo_nao, l.nguoi)
+    l.vet["dan"] = vet.dau(dan)
     return dong_co.YeuCau(vao, l.cwd, dan, l.tam, may_chu, bien, bool(l.nguoi["la_chu"]), phien)
 
 
@@ -243,6 +244,9 @@ async def nghe_claude(l: Luot, yc: dong_co.YeuCau, an_chu: bool = False) -> str:
     async for kieu, *d in dong_co.chay(yc):
         if kieu == "xong":
             cuoi = d[0]
+        if kieu == "vet" and "token_ra" in d[0]:
+            vet.cong(l.vet, d[0], l.bo_nao, l.hoi_thoai, yc.phien)
+            continue
         if an_chu and kieu in ("chu", "doan", "vet", "xong", "may_chu", "phien"):
             continue
         if kieu == "chu":
@@ -317,6 +321,7 @@ def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
         except Exception:
             nhat_ky.log.exception("Không chốt được việc dài %s", l.ma)
     ms = int((time.monotonic() - l.bat_dau) * 1000)
+    vet.chot(l, trang_thai, tat_may)
     if l.thu:
         tin = {"ma": l.ma, "vai": "zero", "chu": khoa.che(l.chu, l.bi_mat), "buoc": list(l.buoc.values()), "trang_thai": trang_thai, "loi": loi, "ms": ms}
     else:
@@ -509,7 +514,7 @@ def don_sau_khi_tat() -> None:
     """Lúc mở lại: lượt dở dang của lần chạy trước thành lỗi có lý do, thẻ đang chờ thành thẻ bấm muộn, việc theo lịch bị cắt ngang thì quyết tiếp."""
     for bo_nao in kho.moi_bo_nao():
         kho.ghi(bo_nao, "UPDATE tin SET trang_thai='xong' WHERE trang_thai='dang' AND kiem IS NOT NULL")  # đã trả lời đủ, chỉ đang soát dở
-        n = kho.ghi(bo_nao, "UPDATE tin SET trang_thai='loi', loi=? WHERE trang_thai='dang' AND ma NOT IN (SELECT tin FROM viec_dai WHERE trang_thai='dang')", BI_TAT)
+        n = kho.ghi(bo_nao, "UPDATE tin SET trang_thai='loi', loi=?, vet=json_set(vet, '$.nguon_loi', 'ha_tang') WHERE trang_thai='dang' AND ma NOT IN (SELECT tin FROM viec_dai WHERE trang_thai='dang')", BI_TAT)
         kho.ghi(bo_nao, "UPDATE the SET trang_thai=CASE WHEN du IS NULL THEN 'het_han' ELSE 'cho_muon' END WHERE trang_thai='cho'")
         for t in kho.doc(bo_nao, """SELECT t.*, h.nguoi FROM the t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.trang_thai='cho_muon' AND t.luc>=?
                 AND NOT EXISTS(SELECT 1 FROM bao WHERE the=t.ma)""", moc_the()):
