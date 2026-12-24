@@ -1,4 +1,5 @@
 """Bot trả lời khách: câu nào cũng khớp tài liệu mới được gửi, không chắc thì gọi người, người vào thì bot thôi, và chưa qua bộ đề thì không được tự trả lời."""
+import asyncio
 import json
 import time
 from datetime import datetime, timedelta
@@ -224,6 +225,24 @@ def test_nguoi_im_du_lau_khach_nhan_tiep_thi_bot_nhan_lai_khach_cu_sau_24_gio_nh
     kho.ghi(nao, "UPDATE kh_tin SET luc=? WHERE cuoc=(SELECT ma FROM kh_cuoc WHERE ngoai=?)", cu, k.ma)
     k.nhan("Polo sao shop đáp: Dạ áo thun polo 250.000đ ạ")
     assert k.tra(3)[2].startswith("Em là trợ lý AI của Tiệm May Lan đây ạ.")
+
+
+def test_mo_lai_zero_thi_tra_loi_not_khach_vua_nhan_khach_cu_thi_de_nguoi(tam, bot, khach_moi, nao, hang):  # noqa: F811
+    """Tắt máy lúc khách vừa nhắn: chưa bật bot thì tin nằm đợi, y như lúc Zero tắt giữa chừng."""
+    moi, cu = khach_moi(), khach_moi()
+    moi.nhan("Polo sao đáp: Dạ áo thun polo 250.000đ ạ")
+    cu.nhan("Hỏi từ sáng đáp: Dạ em đây ạ")
+    for k in (moi, cu):
+        yen(k, lambda c: c["cho_luc"])
+    kho.ghi(nao, "UPDATE kh_tin SET luc=? WHERE cuoc=(SELECT ma FROM kh_cuoc WHERE ngoai=?)", (datetime.now().astimezone() - timedelta(hours=3)).isoformat(timespec="seconds"), cu.ma)
+    bot["bat"]()
+
+    async def mo_lai():
+        await bot_khach.chay_nen()
+        await asyncio.gather(*bot_khach._chay.values())
+    asyncio.run(mo_lai())
+    assert "250.000đ" in moi.tra()[0]
+    assert not [g for g in hang.gui if g["toi"] == cu.ma] and cu.cuoc()["cho_luc"]
 
 
 def test_soan_cho_duyet_thi_khong_gui_nguoi_sua_thi_bot_hoc(tam, bot, khach_moi, nao):  # noqa: F811
