@@ -10,10 +10,10 @@ const duong = (ma) => "/hoi-thoai/" + encodeURIComponent(ma), CUOC = (ma) => "/c
 // baoTen(ten): tên cuộc đang mở, để thanh trên hiện theo
 export function taoDsHoiThoai(moCuoc, baoTen) {
   let ds = [], cua = null, kho = "", chon = null, // cua: đang xem các cuộc với chuyên gia này, trống là với Zero; kho: "" | "cat" | "rac"
-    tenChon = null, hen = 0, lanTai = 0, dangSua = null, keo = null, moViec = false; // moViec: nhóm việc Zero tự làm đang mở
+    tenChon = null, hen = 0, lanTai = 0, dangSua = null, keo = null, moViec = false, daTai = false; // moViec: nhóm việc Zero tự làm đang mở; daTai: đã có danh sách lần đầu
   const moiCua = () => (cua ? (cua.duAn ? "da." : "cg.") + cua.ma : null); // cuộc mới ở chỗ đang xem
   const oTim = h("input", { type: "search", placeholder: "Lọc các cuộc", "aria-label": "Lọc danh sách cuộc, tìm cả trong nội dung", oninput: () => { clearTimeout(hen); hen = setTimeout(lamMoi, 200); } });
-  const khung = h("div", { class: "ht-ds" });
+  const khung = h("div", { class: "ht-ds", style: "visibility:hidden" });
   const nutMoi = nut("Cuộc mới", () => moCuoc(moiCua()), { bt: "them", kieu: "nut-moi" });
   const oCua = h("div", { class: "ht-cua", hidden: true }), oKho = h("div", { class: "ht-kho" }), duAn = oDuAn();
   const el = h("aside", { class: "cot-ht", "aria-label": "Các cuộc trò chuyện" }, oCua, h("div", { class: "ht-dau" }, nutMoi, oTim), h("div", { class: "ht-cuon" }, duAn.el, khung, oKho)); // hai hộp này chỉ thành hộp thật ở điện thoại: nút mới và ô lọc chung một hàng, phần còn lại cuộn chung
@@ -117,12 +117,14 @@ export function taoDsHoiThoai(moCuoc, baoTen) {
   }
 
   async function lamMoi() {
-    const lan = ++lanTai;
+    const lan = ++lanTai, cungDuAn = daTai || lay("/du-an").catch(() => {}); // lần đầu thì hiện cùng lúc với khối Dự án nằm trên, để khối đó về sau không đẩy các cuộc xuống
     try {
       const r = cua?.phong ? (await lay("/team")).ds.map((p) => ({ ma: p.ma, ten: p.ten, luc: p.luc, dang_chay: p.dang })) : await lay((cua ? `/${cua.duAn ? "du-an" : "chuyen-gia"}/${cua.ma}/cuoc?` : `/hoi-thoai?kho=${kho}&`) + "tim=" + encodeURIComponent(oTim.value.trim()));
+      if (!daTai) await cungDuAn;
       if (lan !== lanTai || keo) return;
+      daTai = true; khung.style.visibility = "";
       ds = r.map((c) => ({ ...c, ma: String(c.ma) })); if (dangSua === null) ve();
-    } catch (e) { if (lan === lanTai && !ds.length && e.ma !== 401) khung.replaceChildren(h("p", { class: "nho giua" }, e.loi), nut("Thử lại", lamMoi)); }
+    } catch (e) { if (lan === lanTai && !ds.length && e.ma !== 401) khung.style.visibility = "", khung.replaceChildren(h("p", { class: "nho giua" }, e.loi), nut("Thử lại", lamMoi)); }
   }
   // Cuộc khác còn chạy nền thì lâu lâu xem lại để dấu "Đang làm" tắt đúng lúc.
   setInterval(() => { if (!document.hidden && ds.some((c) => c.dang_chay && c.ma !== chon)) lamMoi(); }, 4000);

@@ -169,8 +169,8 @@ export function taoTinZero(tin, the, viec) {
   const ten = tin.ai?.ten || "Zero", oAi = tin.ai && tin.ai.ma !== viec.voi?.() && h("p", { class: "tin-ai" }, anhCg(tin.ai, "nho"), ten);
   const el = h("article", { class: "tin zero", "aria-label": "Tin của " + ten }, oAi, oDai, oDau, oBuoc, oThe, oNghi, oChu, oDuoi);
   const buocEl = new Map(), buocCo = new Map(), theCo = new Map(the.map((t) => [t.ma, t]));
-  let dich = tin.chu || "", hien = dich.length, khung = 0, dongHo = 0, matNoi = false, doiLuot = false, tu = tin.luc, kip = 0, dangKiem = "", nho = tin.bai_hoc || [], lucChu = 0, vePha = () => {}; // lucChu: chữ vừa tới lúc nào, 0 là sau đó đã sang việc khác
-  const dang = () => tin.trang_thai === "dang";
+  let dich = tin.chu || "", hien = dich.length, khung = 0, dongHo = 0, matNoi = false, doiLuot = false, tu = tin.luc, kip = 0, dangKiem = "", yNghi = "", henY = 0, nho = tin.bai_hoc || [], lucChu = 0, vePha = () => {}; // yNghi: câu Zero vừa nghĩ tới, có chữ hay sang việc khác là bỏ; lucChu: chữ vừa tới lúc nào, 0 là sau đó đã sang việc khác
+  const dang = () => tin.trang_thai === "dang", boY = () => { clearTimeout(henY); yNghi = ""; };
 
   const veDau = () => oDau.replaceChildren(...gop.dauTin.map((f) => f(tin, viec)).filter(Boolean));
 
@@ -232,11 +232,11 @@ export function taoTinZero(tin, the, viec) {
     if (dang() && doiLuot) {
       con.push(h("div", { class: "dang-chay" }, "Làm ngay sau câu trên", nut("Bỏ câu này", () => viec.boCho(tin), { kieu: "nut-chu" })));
     } else if (dang()) {
-      const oPha = h("span", { class: "pha" }), lau = h("span", { class: "nho" }), cauLau = h("p", { class: "nho", hidden: true }, `Câu này cần thêm thời gian. Anh chị cứ làm việc khác, ${ten} vẫn làm tiếp và câu trả lời sẽ nằm ở đây.`);
-      vePha = () => { const p = pha(); if (oPha.textContent !== p) oPha.textContent = p; };
-      const dem = () => { const g = Math.floor((Date.now() - new Date(tu)) / 1000); lau.textContent = g >= 3 ? baoLau(g * 1000) : ""; cauLau.hidden = g < LAU || dich !== ""; vePha(); };
+      const oPha = h("span", { class: "pha" }), lau = h("span", { class: "nho" }), oY = h("p", { class: "y-nghi", "aria-hidden": "true" }), cauLau = h("p", { class: "nho", hidden: true }, `Câu này cần thêm thời gian. Anh chị cứ làm việc khác, ${ten} vẫn làm tiếp và câu trả lời sẽ nằm ở đây.`);
+      vePha = () => { const p = pha(); if (oPha.textContent !== p) oPha.textContent = p; if (oY.textContent !== yNghi) oY.textContent = yNghi; oY.hidden = !yNghi; };
+      const dem = () => { const g = Math.floor((Date.now() - new Date(tu)) / 1000); lau.textContent = g >= 3 ? baoLau(g * 1000) : ""; cauLau.hidden = g < LAU || dich !== "" || yNghi !== ""; vePha(); };
       dem(); dongHo = setInterval(() => (el.isConnected ? dem() : clearInterval(dongHo)), 1000);
-      con.push(h("div", { class: "dang-chay" }, cham(), oPha, lau), cauLau, ...nho.map(dongNho));
+      con.push(h("div", { class: "dang-chay" }, cham(), oPha, lau), oY, cauLau, ...nho.map(dongNho));
     } else {
       if (tin.trang_thai === "loi") con.push(khoiLoi({ loi: tin.loi || "Lượt này bị lỗi, Zero chưa làm xong.", cach_sua: tin.cach_sua }, tin.da_lai || viec.chiXem ? null : () => viec.thuLai(tin), tin.dai ? "Làm tiếp" : "Thử lại"));
       if (tin.trang_thai === "dung") con.push(h("div", { class: "hang" }, h("p", { class: "nho" }, "Đã dừng theo yêu cầu."), tin.dai?.trang_thai === "dung" && nut("Làm tiếp", () => viec.thuLai(tin), { bt: "thu_lai" })));
@@ -316,11 +316,12 @@ export function taoTinZero(tin, the, viec) {
     el, get tin() { return tin; },
     batKip() { kip = performance.now() + 500; }, // mở lại giữa lượt: phần đã trả lời hiện ngay, không gõ lại từ đầu
     xepHang(c) { if (doiLuot && !c) tu = Date.now(); doiLuot = c; veDuoi(); },
-    chu(them) { dich += them; lucChu = performance.now(); vePha(); if (dich.length > hien) hen(); },
-    chuMoi() { lucChu = 0; dich = ""; hien = 0; veVao(oChu, ""); },
+    nghi(y) { clearTimeout(henY); henY = setTimeout(() => { yNghi = y; lucChu = 0; vePha(); viec.doi(); }, 150); }, // chữ tới ngay sau thì thôi, khỏi chớp một dòng
+    chu(them) { dich += them; boY(); lucChu = performance.now(); vePha(); if (dich.length > hien) hen(); },
+    chuMoi() { lucChu = 0; boY(); dich = ""; hien = 0; veVao(oChu, ""); },
     dai(d) { veDai(d); viec.doi(); },
     mang(ten, du) { tin.mang = { ...tin.mang, [ten]: du }; veDau(); viec.doi(); },
-    buoc(b) { lucChu = 0; themBuoc(b); vePha(); viec.doi(); },
+    buoc(b) { lucChu = 0; boY(); themBuoc(b); vePha(); viec.doi(); },
     the(t) { theCo.set(t.ma, t); if (buocCo.has(t.buoc)) themBuoc(buocCo.get(t.buoc)); veCacThe(); veDuoi(); viec.doi(); },
     nho(bh) { nho = [...nho.filter((x) => x.ma !== bh.ma), bh]; veDuoi(); viec.doi(); },
     kiem(tt) { dangKiem = tt; veDuoi(); viec.doi(); },

@@ -140,4 +140,4 @@ export function duoiTin(tin) {
     h("a", { class: "nut-chu", href: `#/quy-trinh/${q.ma}?chay` }, "Mở để chạy")))) : null;
 }
 
-export const trang = [{ ma: "quy-trinh", ten: "Quy trình", bt: "quy_trinh", trong: "viec", thu: 20, tu: "các bước duyệt workflow", ta: "Việc gồm nhiều bước, lần nào cũng làm theo một trình tự. Zero làm từng bước, tới bước cần duyệt thì dừng chờ anh chị.", ve }];
+export const trang = [{ ma: "quy-trinh", ten: "Quy trình", bt: "quy_trinh", trong: "viec", thu: 20, taCaCon: true, tu: "các bước duyệt workflow", ta: "Việc gồm nhiều bước, lần nào cũng làm theo một trình tự. Zero làm từng bước, tới bước cần duyệt thì dừng chờ anh chị.", ve }];

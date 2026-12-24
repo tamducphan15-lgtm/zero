@@ -39,9 +39,10 @@ function noiHan(han, nay) {
 }
 
 // ---------- chúc mừng: nhẹ, một giây, không chắn gì ----------
-function mung(cho, ds) {
+// Lời chúc và câu báo vừa xong là một lời báo, để "Hoàn tác" không bị lời chúc thay mất
+function mung(cho, ds, vua = "", hoanTac) {
   if (!ds?.length) return;
-  bao([h("strong", {}, ds.join(". ") + "!"), " Giỏi lắm."]);
+  bao([vua, h("strong", {}, ds.join(". ") + "!"), " Giỏi lắm."], { hoanTac });
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || !cho?.isConnected) return;
   const r = cho.getBoundingClientRect(), phao = h("div", { class: "vt-phao", "aria-hidden": "true", style: `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px` },
     Array.from({ length: 14 }, (_, i) => h("i", { style: `--g:${i * 26}deg;--x:${34 + (i % 4) * 11}px` })));
@@ -99,11 +100,12 @@ function dongMuc(m, k) {
   const chiTiet = h("div", { class: "vt-chi-tiet khoi", hidden: true }), nutMo = nutHinh("mui_ten", "Xem thêm: " + m.ten, () => mo(chiTiet.hidden), { class: "vt-mo", "aria-expanded": "false" });
   const mo = (co) => { chiTiet.hidden = !co; nutMo.setAttribute("aria-expanded", String(co)); co ? k.dangMo.add(m.ma) : k.dangMo.delete(m.ma); };
   const lam = (viec) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await viec(); } catch (x) { baoLoi(x); } b.disabled = false; };
-  const lui = (doi, chu) => doi && bao(chu, { hoanTac: async () => { await goi("POST", "/cua-toi/hoan-tac/" + doi); await k.nap(); } });
+  const hoanTac = (doi) => async () => { await goi("POST", "/cua-toi/hoan-tac/" + doi); await k.napLai(); }, lui = (doi, chu) => doi && bao(chu, { hoanTac: hoanTac(doi) });
   const tich = async (co, o, ngay) => {
     const r = await goi("POST", duong(m) + "/xong", { co, ngay });
-    if (co) { o.classList.add("vua"); mung(o, r.mung); }
-    if (m.loai !== "thoi_quen" && !r.mung.length) lui(r.doi, co ? `Xong: ${gonTen(m.ten)}.` : "Đã bỏ dấu xong.");
+    const quen = m.loai === "thoi_quen", vua = `Xong: ${gonTen(m.ten)}. `;
+    if (co) { o.classList.add("vua"); mung(o, r.mung, quen ? "" : vua, !quen && r.doi ? hoanTac(r.doi) : undefined); }
+    if (!quen && !(co && r.mung.length)) lui(r.doi, co ? vua.trim() : "Đã bỏ dấu xong.");
     await new Promise((x) => setTimeout(x, co ? 260 : 0));
     await k.nap();
   };
@@ -156,9 +158,11 @@ function themNhanh(k) {
 
 // ---------- trang ----------
 async function ve(goc, maTim) {
-  const k = { dangMo: new Set(maTim ? [maTim] : []), nay: "", nap, ngay: "" }, oTuan = h("div", { class: "vt-ngay", role: "group", "aria-label": "Xem theo ngày" }), dau = h("div", { class: "vt-dau" }), trai = h("div", { class: "vt-cot" }), phai = h("div", { class: "vt-cot" }), cuoi = h("div");
+  const k = { dangMo: new Set(maTim ? [maTim] : []), nay: "", nap, napLai: () => { cu = ""; return nap(); }, ngay: "" }, oTuan = h("div", { class: "vt-ngay", role: "group", "aria-label": "Xem theo ngày" }), dau = h("div", { class: "vt-dau" }), trai = h("div", { class: "vt-cot" }), phai = h("div", { class: "vt-cot" }), cuoi = h("div");
   let cu = "", hen, ngoai = { ten: "", ds: [] }, loiNgoai = "", lanNgoai = 0;
   goc.classList.add("vt-trang");
+  dau.append(h("p", { class: "vt-hom" }, "\u00a0")); // giữ chỗ cho câu đầu và bảy ngày, dữ liệu về là ô Thêm không tụt xuống
+  veTuan({ nay: ngayMay(new Date()), viec: [], hen: [] });
   goc.append(dau, themNhanh(k), oTuan, h("div", { class: "vt-hai-cot" }, trai, phai), cuoi);
 
   let dNay;
@@ -170,7 +174,7 @@ async function ve(goc, maTim) {
     const muc = [...d.viec, ...d.hen, ...ngoai.ds];
     oTuan.replaceChildren(...cac.map((x, i) => {
       const ma = ngayMay(x), so = muc.filter((m) => m.han?.slice(0, 10) === ma).length, ten = i ? THU[(x.getDay() + 6) % 7] : "Nay";
-      return h("button", { type: "button", "aria-pressed": String(k.ngay === ma), "data-ngay": ma, "aria-label": `${THU_DAI[(x.getDay() + 6) % 7]} ${x.getDate()}/${x.getMonth() + 1}, ${so ? so + " mục" : "trống"}`, onclick: () => { k.ngay = k.ngay === ma ? "" : ma; dung(dNay); oTuan.querySelector(`[data-ngay="${ma}"]`)?.focus(); } },
+      return h("button", { type: "button", "aria-pressed": String(k.ngay === ma), "data-ngay": ma, "aria-label": `${THU_DAI[(x.getDay() + 6) % 7]} ${x.getDate()}/${x.getMonth() + 1}, ${so ? so + " mục" : "trống"}`, onclick: () => { if (!dNay) return; k.ngay = k.ngay === ma ? "" : ma; dung(dNay); oTuan.querySelector(`[data-ngay="${ma}"]`)?.focus(); } },
         h("span", { class: "nho" }, ten), h("strong", {}, String(x.getDate())), h("span", { class: "vt-cham" }, so ? String(so) : ""));
     }));
   }
@@ -209,7 +213,7 @@ async function ve(goc, maTim) {
       oLich.replaceChildren(oNhap("Xem kèm lịch từ", s, "Chỉ đọc. Zero không sửa gì ở lịch đó."));
     };
     return h("details", { class: "viec-xong vt-cai", open: k.moCai, ontoggle: (e) => { k.moCai = e.target.open; if (k.moCai) moLich().catch(baoLoi); } }, h("summary", {}, bieu("mui_ten", 16), "Tuỳ chọn"),
-      h("div", { class: "khoi" }, h("div", { class: "hang" }, congTac(d.cai.mung, "Chúc mừng và huy hiệu", async (co) => { await goi("PATCH", "/cua-toi/cai", { mung: co }); await nap(); }), h("span", {}, "Chúc mừng và huy hiệu")), oLich));
+      h("div", { class: "khoi" }, h("label", { class: "hang" }, congTac(d.cai.mung, "Chúc mừng và huy hiệu", async (co) => { await goi("PATCH", "/cua-toi/cai", { mung: co }); await nap(); }), h("span", {}, "Chúc mừng và huy hiệu")), oLich));
   }
   async function napNgoai(d) {
     if (!d.cai.lich_ngoai.ung_dung) { ngoai = { ten: "", ds: [] }; loiNgoai = ""; return; }
@@ -250,4 +254,4 @@ export function duoiTin(tin) {
   })) : null;
 }
 
-export const trang = [{ ma: "cua-toi", ten: "Của tôi", bt: "cua_toi", nhom: "lam", rong: true, thu: 1, tu: "nhắc việc cần làm lịch hẹn thói quen", ta: "Việc anh chị tự làm, lịch hẹn, thói quen. Việc để Zero làm thay thì ở trang Việc.", ve }];
+export const trang = [{ ma: "cua-toi", ten: "Của tôi", bt: "cua_toi", nhom: "lam", rong: true, taCaCon: true, thu: 1, tu: "nhắc việc cần làm lịch hẹn thói quen", ta: "Việc anh chị tự làm, lịch hẹn, thói quen. Việc để Zero làm thay thì ở trang Việc.", ve }];

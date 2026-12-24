@@ -142,7 +142,7 @@ def _dung_lenh(yc: YeuCau) -> list[str]:
     if yc.cho_kq:
         yc.cho_kq.mkdir(parents=True, exist_ok=True)
         co += ["--add-dir", str(yc.cho_kq)]
-    return [*lenh_claude(), "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+    return [*lenh_claude(), "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--thinking-display", "summarized",
             "--setting-sources", "", "--strict-mcp-config", "--mcp-config", str(yc.tam / "mcp.json"),
             "--append-system-prompt-file", str(yc.tam / "loi_dan.txt"), "--system-prompt-snapshot", "off",
             "--allowedTools", ",".join(cho), *co]
@@ -167,7 +167,7 @@ async def _mo(lenh: list[str], cwd: Path, bien: dict, vao: str):
 
 
 def chay(yc: YeuCau) -> AsyncIterator[tuple]:
-    """Phát lần lượt: ("phien", mã), ("may_chu", [..]), ("doan",), ("chu", thêm), ("goi", mã, tên, tham số), ("kq", mã, chữ, lỗi?),
+    """Phát lần lượt: ("phien", mã), ("may_chu", [..]), ("doan",), ("nghi", thêm) khi model đang nghĩ, ("chu", thêm), ("goi", mã, tên, tham số), ("kq", mã, chữ, lỗi?),
     ("vet", {model, bản, token}), ("xong", chữ cuối). Hỏng thì ném Loi. Huỷ giữa chừng thì giết cả cây. Máy nào cũng phát đúng các sự kiện này, trừ "phien" chỉ Claude Code có."""
     from . import dc_api, dc_codex
     return {"claude": _chay_claude, "chatgpt": dc_codex.chay}.get(yc.chon.may, dc_api.chay)(yc)
@@ -225,10 +225,14 @@ def _doc_su_kien(kieu: str, d: dict):
         khoi, them = e.get("content_block") or {}, e.get("delta") or {}
         if khoi.get("type") == "text":
             yield ("doan",)
+        elif khoi.get("type") == "thinking":
+            yield ("nghi", "\n")
         elif khoi.get("type") == "tool_use":
             yield ("goi", khoi["id"], khoi["name"], {})
         elif them.get("type") == "text_delta":
             yield ("chu", them["text"])
+        elif them.get("type") == "thinking_delta" and them.get("thinking"):
+            yield ("nghi", them["thinking"])
     elif kieu == "assistant" and not d.get("is_api_error_message"):
         for k in d["message"]["content"]:
             if k["type"] == "tool_use":

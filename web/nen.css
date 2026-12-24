@@ -60,7 +60,7 @@ a.nhom-ten:hover { color: var(--text); }
 .dau-phai { display: flex; align-items: center; gap: var(--space-6); flex: none; }
 .dau-ten { font-size: var(--fs-14); color: var(--text2); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chan-ngan { display: none; }
-.chon-nao { max-width: 190px; min-height: 34px; text-overflow: ellipsis; padding: 0 var(--space-8); font-size: var(--fs-14); }
+.chon-nao { field-sizing: content; max-width: 190px; min-height: 34px; text-overflow: ellipsis; padding: 0 var(--space-8); font-size: var(--fs-14); }
 .trang { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 /* Hàng thẻ đầu trang: một kiểu cho mọi trang, kể cả hàng Khách tự vẽ */
 .the-trang, .trang-cot > .kh-tab { flex: none; display: flex; gap: var(--space-4); border-bottom: 1px solid var(--hairline); overflow-x: auto; scrollbar-width: none; }
@@ -341,8 +341,11 @@ progress::-moz-progress-bar { background: var(--accent2); }
   .muc-tim kbd { display: none; }
   .cac-muc { display: grid; grid-template-columns: 1fr 1fr; align-content: start; flex: none; max-height: 46dvh; }
   .muc-het { display: flex; background: none; border: 0; }
-  .cac-muc:not(.het) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .cac-muc:not(.het) .muc { flex-direction: column; gap: var(--space-2); min-height: 56px; padding: var(--space-6) 0 0; font-size: var(--fs-12); line-height: 1.2; text-align: center; white-space: normal; }
+  .cac-muc:not(.het) { grid: auto / auto-flow minmax(0, 1fr); column-gap: 0; }
+  .cac-muc:not(.het) .nam { order: 1; }
+  .muc-het { order: 2; }
+  .cac-muc:not(.het) .muc { flex-direction: column; gap: var(--space-2); min-height: 56px; padding: var(--space-6) 0 0; font-size: var(--fs-12); line-height: 1.2; text-align: center; white-space: normal; overflow: visible; }
+  .cac-muc.het .muc { padding-inline: var(--space-10) 0; }
   .cac-muc:not(.het) .muc.it { display: none; }
   .cac-muc:not(.het) .muc[data-moi]::after { top: 11px; right: calc(50% - 22px); }
   .cac-muc:not(.het):has(.it[data-moi]) .muc-het::after { content: ""; position: absolute; top: 6px; right: calc(50% - 16px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent-solid); }
