@@ -176,7 +176,7 @@ export function taoTinZero(tin, the, viec) {
       if (tin.trang_thai === "loi") con.push(khoiLoi({ loi: tin.loi || "Lượt này bị lỗi, Zero chưa làm xong.", cach_sua: tin.cach_sua }, tin.da_lai ? null : () => viec.thuLai(tin), tin.dai ? "Làm tiếp" : "Thử lại"));
       if (tin.trang_thai === "dung") con.push(h("div", { class: "hang" }, h("p", { class: "nho" }, "Đã dừng theo yêu cầu."), tin.dai?.trang_thai === "dung" && nut("Làm tiếp", () => viec.thuLai(tin), { bt: "thu_lai" })));
       con.push(...nho.map(dongNho));
-      if (tin.sua_cach) con.push(h("div", { class: "da-nho" }, bieu("bai_hoc", 16), h("span", { class: "ba-dong" }, h("strong", {}, `Đã ghi vào cách làm "${tin.sua_cach.ten}": `), tin.sua_cach.dung_la), h("a", { class: "nut-chu", href: "#/bai-hoc" }, "Xem")));
+      if (tin.sua_cach) con.push(h("div", { class: "da-nho" }, bieu("bai_hoc", 16), h("span", { class: "ba-dong" }, h("strong", {}, `Đã ghi vào cách làm "${tin.sua_cach.ten}": `), tin.sua_cach.dung_la), h("a", { class: "nut-chu", href: "#/ky-nang/cach-lam:" + tin.sua_cach.ma }, "Xem")));
       const chep = nut("Sao chép", () => chepChu(tin.chu, chep), { bt: "chep", kieu: "nut-chu" });
       const sua = nut("Sửa", () => moSua(sua), { bt: "sua", kieu: "nut-chu", title: "Dạy Zero làm đúng, lần sau nhớ" });
       const oKiem = h("div", { hidden: true }), dauKiem = k?.model && h("button", { type: "button", class: "nut-chu dau-kiem " + k.ket_qua, "aria-expanded": "false", onclick: () => {

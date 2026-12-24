@@ -342,7 +342,7 @@ def theo_slug(bo_nao: str, slug: str) -> dict | None:
 
 def cac_app_gop(bo_nao: str) -> set[str]:
     """Mã các ứng dụng nhiều công cụ: model chỉ thấy hai công cụ tìm và làm, để lời dẫn không phình."""
-    dem = sorted(((h["n"], h["ma"]) for h in kho.doc(bo_nao, "SELECT k.ma, count(*) n FROM cong_cu c JOIN ket_noi k ON k.ma=c.ket_noi WHERE k.bat=1 AND k.trang_thai='tot' GROUP BY k.ma")), reverse=True)
+    dem = sorted(((h["n"], h["ma"]) for h in kho.doc(bo_nao, "SELECT k.ma, count(*) n FROM cong_cu c JOIN ket_noi k ON k.ma=c.ket_noi WHERE k.bat=1 AND k.trang_thai='tot' AND c.giau=0 GROUP BY k.ma")), reverse=True)
     gop = {ma for n, ma in dem if n > NHIEU}
     con = sum(n for n, ma in dem if ma not in gop)
     for n, ma in dem:
@@ -376,7 +376,7 @@ def dong_loi_dan(bo_nao: str) -> str:
     for h in kho.doc(bo_nao, "SELECT * FROM ket_noi WHERE bat=1 ORDER BY rowid"):
         if h["trang_thai"] == "tot":
             nhom.setdefault(h["dich_vu"] or h["dia_chi"], []).append(h["ten"])
-            ten, dau = [c["ten"] for c in kho.doc(bo_nao, "SELECT ten FROM cong_cu WHERE ket_noi=?", h["ma"])], f"mcp__{slug_cua(h['ten'])}__"
+            ten, dau = [c["ten"] for c in kho.doc(bo_nao, "SELECT ten FROM cong_cu WHERE ket_noi=? AND giau=0", h["ma"])], f"mcp__{slug_cua(h['ten'])}__"
             dong.append(f"- {h['ten']} ({len(ten)} việc, tìm bằng {dau}{TIM} rồi chạy bằng {dau}{LAM}): {_nhom_viec(ten)}" if h["ma"] in gop else f"- {h['ten']} (công cụ {dau}*): {', '.join(ten)}")
         else:
             dong.append(f"- {h['ten']}: đang không dùng được ({h['loi']}). Cần tới nó thì nói rõ lý do này" + (", và gọi `noi_ung_dung` để hiện nút Đăng nhập." if h["trang_thai"] == "dang_nhap" else "."))
@@ -480,20 +480,22 @@ class CanKhoa(Loi):
 
 def luu_cong_cu(bo_nao: str, ma: str, cong_cu: list[mt.Tool]) -> None:
     with kho.mo(bo_nao) as con:
-        tay = {h["ten"]: h["hoi_truoc"] for h in con.execute("SELECT ten, hoi_truoc FROM cong_cu WHERE ket_noi=? AND nguoi_dat=1", (ma,))}
+        cu = {h["ten"]: dict(h) for h in con.execute("SELECT ten, hoi_truoc, nguoi_dat, giau, mo_ta_rieng FROM cong_cu WHERE ket_noi=?", (ma,))}
+        tay = {t: h["hoi_truoc"] for t, h in cu.items() if h["nguoi_dat"]}
         con.execute("DELETE FROM cong_cu WHERE ket_noi=?", (ma,))
         for c in cong_cu:
             chu_thich, mo_ta = c.annotations, (c.description or "").strip()
             hoi = quyen.nen_hoi_truoc(c.name, mo_ta, chu_thich and chu_thich.readOnlyHint, chu_thich and chu_thich.destructiveHint)
-            con.execute("INSERT OR REPLACE INTO cong_cu(ket_noi, ten, mo_ta, hoi_truoc, nguoi_dat, khuon) VALUES(?,?,?,?,?,?)",
-                        (ma, c.name, mo_ta[:600], tay.get(c.name, int(hoi)), int(c.name in tay), c.model_dump_json(exclude_none=True, by_alias=True, exclude={"icons", "outputSchema", "execution"})))
+            con.execute("INSERT OR REPLACE INTO cong_cu(ket_noi, ten, mo_ta, hoi_truoc, nguoi_dat, khuon, giau, mo_ta_rieng) VALUES(?,?,?,?,?,?,?,?)",
+                        (ma, c.name, mo_ta[:600], tay.get(c.name, int(hoi)), int(c.name in tay), c.model_dump_json(exclude_none=True, by_alias=True, exclude={"icons", "outputSchema", "execution"}),
+                         cu.get(c.name, {}).get("giau", 0), cu.get(c.name, {}).get("mo_ta_rieng", "")))
         con.execute("UPDATE ket_noi SET liet_ke_luc=? WHERE ma=?", (kho.bay_gio(), ma))
 
 
 def cong_cu_da_luu(bo_nao: str, ma: str) -> list[mt.Tool]:
     """Trống là sổ cũ chưa giữ khuôn tham số, hoặc chưa nối lần nào."""
-    ds = [h["khuon"] for h in kho.doc(bo_nao, "SELECT khuon FROM cong_cu WHERE ket_noi=? ORDER BY rowid", ma)]
-    return [mt.Tool.model_validate_json(k) for k in ds] if all(ds) else []
+    ds = kho.doc(bo_nao, "SELECT khuon, mo_ta_rieng FROM cong_cu WHERE ket_noi=? AND giau=0 ORDER BY rowid", ma)
+    return [mt.Tool.model_validate_json(h["khuon"]).model_copy(update={"description": h["mo_ta_rieng"]} if h["mo_ta_rieng"] else {}) for h in ds] if all(h["khuon"] for h in ds) else []
 
 
 def danh_sach_cu(h: dict) -> bool:

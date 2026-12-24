@@ -1,0 +1,81 @@
+// Trang Kho Zero: lấy kỹ năng, ứng dụng từ GitHub (xem trước, chọn, ghim), xem bản mới khác gì, gỡ, và mấy kho nên dùng. Chỉ Chủ.
+import { h, bieu, nut, khoiLoi, bao, hop, lucNao } from "../dom.js";
+import { goi, lay } from "../goi.js";
+import { bam, chonGoi, mo } from "./ky_nang.js";
+
+const ngan = (ban) => ban.slice(0, 7), giayPhep = (ds) => { // [""] là cả kho không ghi; có "" lẫn tên khác là vài mục không ghi
+  const co = ds.filter(Boolean), thieu = ds.includes("");
+  return [co.length && `Giấy phép ${co.join(", ")}.`, thieu && `${co.length ? "Có mục" : "Kho"} không ghi giấy phép, đọc kỹ trước khi dùng cho việc kinh doanh.`].filter(Boolean).join(" ");
+};
+const kyNang = (ma) => "#/ky-nang/" + encodeURIComponent(ma);
+
+function khoiKhac(dong) { // từng dòng thêm, bớt
+  return h("pre", { class: "kz-khac" }, dong.map((d) => h("span", { class: d[0] === "+" ? "them" : d[0] === "-" ? "bot" : d.startsWith("@@") ? "moc" : "" }, d.startsWith("@@") ? "..." : d || " ", "\n")));
+}
+
+async function ve(goc) {
+  const oPhu = h("div"), than = h("div", { class: "ds-the" });
+  const o = h("input", { type: "text", placeholder: "https://github.com/ten/kho", "aria-label": "Địa chỉ GitHub", autocapitalize: "off", spellcheck: "false" }), nutXem = h("button", { type: "submit", class: "nut nut-xac-nhan" }, "Xem");
+  const f = h("form", { class: "kn-tim", onsubmit: (e) => { e.preventDefault(); if (o.value.trim()) xem(o.value.trim()); } }, o, nutXem);
+  goc.append(h("p", { class: "dan" }, "Lấy kỹ năng và ứng dụng người khác chia sẻ trên GitHub. Zero tải về cho anh chị xem, chọn xong mới thêm, và giữ đúng bản đó cho tới khi anh chị bấm cập nhật."), f, oPhu, than);
+  const dong = () => oPhu.replaceChildren();
+
+  async function xem(diaChi) {
+    o.value = diaChi; nutXem.disabled = true;
+    oPhu.replaceChildren(h("p", { class: "nho", role: "status" }, h("span", { class: "xoay" }), "Đang tải và đọc"));
+    oPhu.scrollIntoView({ block: "nearest" });
+    try {
+      const r = await goi("POST", "/kho-zero/xem", { dia_chi: diaChi }), doi = h("p", { class: "nho", role: "status" }, h("span", { class: "xoay" }), "Đang tóm tắt bằng tiếng Việt. Chọn trước cũng được.");
+      r.tom_tat = lay("/kho-zero/xem/" + r.cho);
+      r.tom_tat.catch(() => {}).then(() => doi.remove());
+      oPhu.replaceChildren(h("section", { class: "the-kinh khoi", "aria-label": "Xem trước" }, h("div", {}, h("h2", {}, r.repo), h("p", { class: "nho" }, `Bản ${ngan(r.ban)}. ` + giayPhep(r.giay_phep))), r.ky_nang.length > 0 && doi,
+        chonGoi(r, async (ky, ung) => {
+          const d = await goi("POST", "/kho-zero/xem/" + r.cho, { ky_nang: ky, ung_dung: ung });
+          dong(); o.value = ""; await nap();
+          bao("Đã thêm." + (d.ung_dung ? " Ứng dụng đang tắt, xem rồi bật ở trang Ứng dụng." : "") + (d.co_san.length ? ` ${d.co_san.join(", ")} đã nối từ trước nên giữ nguyên.` : ""));
+        }, dong)));
+    } catch (e) { oPhu.replaceChildren(khoiLoi(e)); }
+    nutXem.disabled = false;
+  }
+
+  async function xemMoi(g) {
+    const r = await lay(`/kho-zero/${g.ma}/khac`);
+    const muc = r.muc.map((m) => h("section", { class: "khoi kz-muc" }, m.mat ? h("h3", {}, m.ten) : h("label", { class: "o-chon" }, h("input", { type: "checkbox", value: m.ma, checked: !m.da_sua, "aria-label": "Cập nhật " + m.ten }), h("h3", {}, m.ten)), m.mat ? h("p", {}, "Kho không còn mục này nữa. Bản anh chị đang giữ vẫn dùng được như cũ.") : [
+      m.da_sua && h("p", { class: "con-nghi" }, bieu("canh_bao", 16), "Anh chị đã sửa bản đang dùng. Cập nhật thì chỗ sửa mất, bản cũ vẫn lấy lại được ở mục Bản trước."),
+      m.them.kich_ban?.length > 0 && h("p", {}, "Có thêm kịch bản chạy trên máy: ", m.them.kich_ban.join(", ")), m.them.lenh?.length > 0 && h("p", {}, "Bảo chạy thêm lệnh: ", m.them.lenh.join("; ")), m.them.ra_ngoai?.length > 0 && h("p", {}, "Nhắc thêm địa chỉ ngoài: ", m.them.ra_ngoai.join(", ")),
+      m.chu.length > 0 && khoiKhac(m.chu), m.tep.map((t) => t.chu.length ? mo(`${t.kieu} ${t.duong}`, khoiKhac(t.chu)) : h("p", { class: "nho" }, `${t.kieu} ${t.duong}`)),
+      m.loai === "ung_dung" && h("p", { class: "nho" }, "Cập nhật xong ứng dụng này sẽ tắt, anh chị xem lại rồi bật.")]));
+    const d = hop(`${g.repo} có gì mới`, h("p", { class: "nho" }, "Mục nào có dấu chọn thì được cập nhật."), h("div", { class: "khoi kz-moi" }, muc), h("div", { class: "hang cuoi" }, nut("Cập nhật", bam(async () => {
+      const chon = [...d.querySelectorAll("input:checked")].map((x) => x.value);
+      if (!chon.length) return bao("Chưa chọn mục nào.");
+      await goi("POST", `/kho-zero/${g.ma}/cap-nhat`, { ban: r.ban, muc: chon });
+      d.close(); await nap(); bao("Đã cập nhật. Bản trước vẫn còn ở trang của từng kỹ năng.");
+    }), { kieu: "nut-xac-nhan", disabled: !r.muc.some((m) => m.doi) })));
+  }
+
+  async function xemGo(g) {
+    const r = await lay(`/kho-zero/${g.ma}/go`);
+    const d = hop("Gỡ " + g.repo, h("p", {}, "Những thứ này sẽ không còn dùng được:"), h("ul", { class: "kz-go" }, r.muc.map((m) => h("li", {}, h("strong", {}, m.ten), m.loai === "ky_nang"
+      ? h("span", { class: "nho" }, ` ${m.dung ? `Đã dùng ${m.dung} lần.` : "Chưa dùng lần nào."}${m.da_sua ? " Có chỗ anh chị đã sửa." : ""} Lấy lại được trong 30 ngày ở trang Kỹ năng.`)
+      : h("span", { class: "nho" }, ` Ứng dụng${m.bat ? ", đang bật" : ""}. ${m.khoa ? "Mất cả khoá và lần đăng nhập đã lưu, không lấy lại được." : "Muốn dùng lại thì thêm từ đầu."}`)))),
+      h("div", { class: "hang cuoi" }, nut("Gỡ hết", bam(async () => { await goi("DELETE", "/kho-zero/" + g.ma); d.close(); await nap(); bao("Đã gỡ."); }), { kieu: "nut-nguy" })));
+  }
+
+  const theNguon = (g) => h("article", { class: "the-kinh khoi" }, h("div", {}, g.moi && h("span", { class: "huy cho" }, "Có bản mới"), h("h2", {}, h("a", { href: "https://github.com/" + g.repo, target: "_blank", rel: "noopener" }, g.repo)),
+    h("p", { class: "nho" }, g.ghim ? "Ghim đúng một bản, không theo bản mới." : g.xem_luc ? `Xem bản mới lần cuối ${lucNao(g.xem_luc, true).toLowerCase()}.` : "")),
+  h("ul", { class: "kn-rac" }, g.muc.map((m) => h("li", {}, h("a", { href: m.loai === "ky_nang" ? kyNang(m.ma) : "#/ung-dung" }, m.ten), h("span", { class: "nho" }, `${m.loai === "ung_dung" ? "Ứng dụng, b" : "B"}ản ${ngan(m.ban)}${m.giay_phep ? ", " + m.giay_phep : ""}`)))),
+  h("div", { class: "hang" }, g.moi ? nut("Xem khác gì", bam(() => xemMoi(g)), { kieu: "nut-xac-nhan" }) : !g.ghim && nut("Xem có bản mới không", bam(async () => { const r = await goi("POST", `/kho-zero/${g.ma}/kiem`); await nap(); if (!r.moi) bao("Những thứ anh chị đang giữ vẫn là bản mới nhất."); }), { bt: "thu_lai" }),
+    nut("Gỡ", bam(() => xemGo(g)), { bt: "xoa", kieu: "nut-nguy" })));
+
+  async function nap() {
+    let r;
+    try { r = await lay("/kho-zero"); } catch (e) { than.replaceChildren(khoiLoi(e, nap)); return; }
+    const the = (ten, nhom, moTa, chan, nutBam) => h("article", { class: "the-kinh khoi kz-goi" }, h("div", {}, h("h3", {}, ten), h("p", { class: "nho" }, nhom)), h("p", {}, moTa), h("div", { class: "hang" }, nutBam, chan && h("span", { class: "nho" }, chan)));
+    than.replaceChildren(...[r.nguon.length > 0 && h("h2", { class: "kz-dau" }, "Đang dùng"), ...r.nguon.map(theNguon), h("h2", { class: "kz-dau" }, "Nên có"),
+      h("div", { class: "kz-luoi" }, r.san.map((k) => the(k.ten, "Có sẵn trong Zero", k.khi_nao, "", k.da_co ? h("span", { class: "huy tot" }, "Đã thêm") : nut("Thêm", bam(async () => { await goi("POST", "/kho-zero/san/" + k.duong); await nap(); bao("Đã thêm."); }), { bt: "them" }))),
+        r.goi_y.map((g) => the(g.ten, g.nhom, g.mo_ta, `${g.dia_chi.split("/").slice(3, 5).join("/")}, ${g.giay_phep}`, nut("Xem", () => xem(g.dia_chi)))))].filter(Boolean));
+  }
+  await nap();
+}
+
+export const trang = [{ ma: "kho-zero", ten: "Kho Zero", bt: "kho_zero", nhom: "nao", thu: 9, chiChu: true, ve }];

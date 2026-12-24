@@ -17,7 +17,7 @@ LENH_LAM_THAT = re.compile(r"uiautomation|pyautogui|pywinauto|sendkeys|win32gui|
                            r"(?:-X|--request|-Method)\s*\W?(?:POST|PUT|PATCH|DELETE)|\.(?:post|put|patch|delete)\(|\s(?:-d|--data\S*|-F)\s", re.I)
 CHAY_THU = "Đang chạy thử để chấm bài học nên không làm thật. Cứ trả lời như thể việc này sẽ được làm."
 # Việc ở mức Chỉ đọc: công cụ của Zero chỉ được dùng những cái không ghi gì, và những cái nói chuyện với người hay với chính lượt này. Công cụ mới không có tên ở đây thì bị chặn, trừ khi tên nói rõ là đọc
-DOC_DUOC = {"tra_tri_nho", "mo_cach_lam", "hoi_quyen", "xin_phep", "hoi_lai", "ghi_yeu_cau", "danh_dau", "doi", "nho_chuyen_gia", "chia_muc", "xong_muc", "lam_tiep", "hoi_bo_nao_khac", "neu_goi_y"}
+DOC_DUOC = {"tra_tri_nho", "mo_cach_lam", "mo_ky_nang", "hoi_quyen", "xin_phep", "hoi_lai", "ghi_yeu_cau", "danh_dau", "doi", "nho_chuyen_gia", "chia_muc", "xong_muc", "lam_tiep", "hoi_bo_nao_khac", "neu_goi_y"}
 CAM_GHI = "Việc này ở mức Chỉ đọc nên thao tác đó bị chặn, CHƯA làm gì. Đừng tìm đường khác. Trong câu trả lời nói rõ phần nào chưa làm được vì việc này chỉ được đọc, và để sẵn nội dung cho người dùng tự quyết."
 _MUC = ("doc", "de_xuat", "toan_quyen")
 _XOA = re.compile(r"(?:^|[\s;&|(`\"'])(?:rm|rmdir|rd|del|erase|unlink|shred|remove-item|ri|format)\s|rmtree\(|os\.remove\(|\.unlink\(|\s-delete\b", re.I)

@@ -1,0 +1,11 @@
+.kz-dau { margin-top: var(--space-8); }
+.kz-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--space-12); }
+.kz-goi { justify-content: flex-start; overflow-wrap: anywhere; }
+.kz-goi > .hang { margin-top: auto; }
+.kz-moi { max-height: 65dvh; overflow-y: auto; }
+.kz-muc + .kz-muc { border-top: 1px solid var(--hairline); padding-top: var(--space-12); }
+.kz-khac { margin: 0; max-height: 340px; overflow: auto; font: var(--fs-13)/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.kz-khac .them { background: var(--ok-wash); }
+.kz-khac .bot { background: var(--danger-wash); }
+.kz-khac .moc { color: var(--text2); }
+.kz-go li { padding: var(--space-6) 0; }
