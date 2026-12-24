@@ -1,0 +1,7 @@
+.bc-ds > li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); padding: var(--space-12) 0; border-top: 1px solid var(--hairline); }
+.bc-ds > li > :first-child { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); min-width: 0; overflow-wrap: anywhere; }
+.bc-ds > li > .hang { flex: none; }
+@media (max-width: 640px) { .bc-ds > li { flex-direction: column; align-items: stretch; } }
+.bc-chu li { display: grid; grid-template-columns: 1fr auto; gap: var(--space-2) var(--space-12); padding: var(--space-6) 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.bc-chu i { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--accent-line); }
+.bc-ca { padding-inline: var(--space-4); }
