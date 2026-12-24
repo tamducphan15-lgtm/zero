@@ -71,6 +71,8 @@ function hopSua(m, xong) {
   const cNhac = m.nhac_truoc == null ? "-1" : String(m.nhac_truoc), nhac = chon(NHAC.some(([p]) => p === cNhac) ? NHAC : [...NHAC, [cNhac, `Trước ${cNhac} phút`]], cNhac);
   const lap = chon(LAP, m.lap?.kieu || ""), thuLap = chonThu(m.lap?.thu || [], "Lặp vào"), oThu = h("div", {}, thuLap.el), thu = chonThu(m.thu.length ? m.thu : [0, 1, 2, 3, 4, 5, 6], "Ngày phải làm");
   const nghi = h("input", { type: "number", min: "0", max: "15", value: String(m.nghi) }), sao = h("input", { type: "checkbox", checked: m.sao }), buoc = h("textarea", { rows: "3", value: m.buoc.map((b) => b.ten).join("\n"), placeholder: "Mỗi dòng một bước" });
+  const docHan = h("p", { class: "nho", "aria-live": "polite" }), veHan = () => { docHan.textContent = ngay.value ? `Vào ${noiHan(ngay.value + (gio.value ? "T" + gio.value : ""), ngayMay(new Date())).replace(/^Hôm|^Ngày/, (x) => x.toLowerCase())}.` : ""; };
+  for (const o of [ngay, gio]) o.addEventListener("input", veHan); veHan();
   const veLap = () => { oThu.hidden = lap.value !== "tuan"; };
   lap.addEventListener("change", veLap); veLap();
   function docLap(d) {
@@ -81,7 +83,7 @@ function hopSua(m, xong) {
   const d = hop("Sửa " + LOAI.find(([k]) => k === m.loai)[1].toLowerCase(), bieuMau([
     oNhap("Tên", ten),
     quen ? [h("p", { class: "sk-nhan" }, "Ngày phải làm"), thu.el, oNhap("Mỗi tháng được nghỉ mấy ngày mà không đứt chuỗi", nghi)] : [
-      h("div", { class: "vt-hai" }, oNhap("Ngày", ngay), oNhap("Giờ", gio)), h("div", { class: "vt-hai" }, oNhap("Nhắc", nhac), oNhap("Lặp lại", lap)), oThu,
+      h("div", { class: "vt-hai" }, oNhap("Ngày", ngay), oNhap("Giờ", gio)), docHan, h("div", { class: "vt-hai" }, oNhap("Nhắc", nhac), oNhap("Lặp lại", lap)), oThu,
       m.loai === "viec" && h("label", { class: "o-chon" }, sao, "Việc quan trọng"), m.loai === "viec" && oNhap("Các bước nhỏ", buoc)],
     oNhap("Ghi chú", ghi)], "Lưu", async () => {
     const luc = ngay.value ? ngay.value + (gio.value ? "T" + gio.value : "") : "", cuBuoc = new Map(m.buoc.map((b) => [b.ten, b.xong])), lapMoi = docLap(ngay.value), doiLap = JSON.stringify(lapMoi) !== JSON.stringify(m.lap && { ...m.lap });
@@ -89,6 +91,7 @@ function hopSua(m, xong) {
       : { nhac_truoc: Number(nhac.value), ...(luc !== (m.han || "") ? { luc } : {}), ...(doiLap ? { lap: lapMoi || {} } : {}), sao: sao.checked, buoc: buoc.value.split("\n").map((t) => t.trim()).filter(Boolean).map((t) => ({ ten: t, xong: !!cuBuoc.get(t) })) }) });
     d.close(); await xong();
   }, nut("Thôi", () => d.close())));
+  ten.focus(); ten.select();
 }
 
 // ---------- một mục ----------
@@ -107,7 +110,7 @@ function dongMuc(m, k) {
   const xoa = lam(async () => { const r = await goi("DELETE", duong(m)); await k.nap(); lui(r.doi, `Đã xoá "${m.ten.slice(0, 40)}".`); });
   const xongBuoc = m.buoc.filter((b) => b.xong).length, zero = m.zero;
   const phu = [m.han && h("span", { class: m.qua && m.loai === "viec" ? "vt-qua" : "" }, (m.qua && m.loai === "viec" ? "Quá hạn, " : "") + noiHan(m.han, k.nay)), m.lap_chu && h("span", {}, "Lặp ", m.lap_chu), m.buoc.length > 0 && h("span", {}, `${xongBuoc}/${m.buoc.length} bước`),
-    zero && h("span", { class: "vt-zero" }, { doi: "Zero sắp làm", dang: "Zero đang làm", cho_lai: "Zero đang làm", xong: "Zero đã làm, xem kết quả", hong: "Zero làm không được", dung: "Đã dừng" }[zero.trang_thai] || "Đã giao Zero")];
+    zero && h("span", { class: "vt-zero" }, { doi: "Zero sắp làm", dang: "Zero đang làm", cho_lai: "Zero đang làm", xong: "Zero đã làm, xem kết quả", hong: "Zero làm không được", chua_lam: "Chưa làm, thẻ hỏi chưa được Đồng ý", dung: "Đã dừng" }[zero.trang_thai] || "Đã giao Zero")];
   if (m.loai === "thoi_quen") phu.push(h("span", {}, m.chuoi ? `${m.chuoi} ngày liền` : "Chưa có chuỗi"), m.chuoi > 0 && m.toi_moc && h("span", {}, `còn ${m.toi_moc - m.chuoi} tới mốc ${m.toi_moc}`), m.nghi > 0 && h("span", {}, `còn được nghỉ ${m.con_nghi} ngày`));
   const hom = k.nay.slice(0, 10), xongHom = m.loai === "thoi_quen" && m.tuan.at(-1).xong;
   chiTiet.append(...[m.ghi_chu && h("p", { class: "vt-ghi" }, m.ghi_chu),

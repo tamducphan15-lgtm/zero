@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse, Response
 from .. import doc_vp, dong_co, hoc, kho, nhat_ky
 from ..duong import bo, can
 from ..ghi_chu import (
-    BO_TU, CHAN, MAU_THUAN, MOI_TRANG, NGAY, NOI, PHU, WIKI, Y, bi_danh, cac_so, cat_ngan, chi_chu, dat_dau, doc_tep, dong_bo, ghi_tep, goc_tep, hoan_tac, khoa_ghi, khoa_ten, nen_dong_bo, nfc, ngay_viet, nguon_cua, nhan_trang, phan_mau_thuan, phan_tich, qua_han, tach_dau, tach_doan, ten_tep, tep_khac, tep_trang, tim, tim_trang, tu_chinh)
+    BO_TU, CHAN, MAU_THUAN, MOI_TRANG, NGAY, NOI, PHU, WIKI, Y, bi_danh, cac_so, cat_ngan, chi_chu, dat_dau, doc_tep, doi_noi, dong_bo, ghi_tep, goc_tep, hoan_tac, khoa_ghi, khoa_ten, nen_dong_bo, nfc, ngay_viet, nguon_cua, nhan_trang, phan_mau_thuan, phan_tich, qua_han, tach_dau, tach_doan, ten_tep, tep_khac, tep_trang, tim, tim_trang, tu_chinh)
 from ..loi import Loi
 
 BANG = ["""
@@ -429,9 +429,17 @@ def soat(bo_nao: str) -> dict[str, list[dict]]:
                 ra["mau_thuan"].append({"duong": d["duong"], "ten": d["ten"], "so": i, "cu": m[1], "moi": m[3]})
     ra["qua_han"] = [{"duong": d["duong"], "ten": d["ten"], "tu": d["xem_lai"]} for d in sorted(wiki, key=lambda d: d["xem_lai"]) if d["xem_lai"] and d["xem_lai"] < nay]
     ra["khong_nguon"] = [{"duong": d["duong"], "ten": d["ten"]} for d in wiki if not d["nguon"] and d["xem_lai"]]  # có hạn xem lại là ghi chú Zero viết; người tự gõ thì chính họ là nguồn
-    ra["lien_ket_chet"] = [{"ten": t, "o": [{"duong": x["duong"], "ten": x["ten"]} for x in o[:5]], "so": len(o)} for t, o in sorted(chet.items(), key=lambda x: -len(x[1]))]
+    tu_ten = [(d, set(kho.bo_dau(d["ten"]).split())) for d in ds]
+    ra["lien_ket_chet"] = [{"ten": t, "o": [{"duong": x["duong"], "ten": x["ten"]} for x in o[:5]], "so": len(o), "gan": _co_the_la(t, tu_ten) if i < 20 else []}
+                           for i, (t, o) in enumerate(sorted(chet.items(), key=lambda x: -len(x[1])))]
     ra["mo_coi"] = [{"duong": d["duong"], "ten": d["ten"], "gan": _trang_nen_noi(d, theo_so, tui)} for d in wiki if d["so"] not in co_nhac and not ten_cua[d["so"]] & duoc_nhac]
     return ra
+
+
+def _co_the_la(ten: str, tu_ten: list[tuple[dict, set]]) -> list[dict]:
+    """Ghi chú mà một liên kết chết có thể đang nói tới: tên này nằm trọn trong tên kia, thường vì ghi chú vừa đổi tên ở chỗ khác."""
+    tu = set(kho.bo_dau(ten.rsplit("/", 1)[-1]).split())
+    return [{"duong": d["duong"], "ten": d["ten"]} for d, kia in tu_ten if tu and (tu <= kia or len(kia) > 1 and kia <= tu)][:2]
 
 
 def _cap_trung(theo_so: dict, tui: dict[int, set]) -> list[dict]:
@@ -465,6 +473,13 @@ def xu_ly(bo_nao: str, viec: str, duong: str = "", den: str = "", so: int = 0, g
                 raise Loi("Ghi chú này đã có rồi.", ma=409)
             duong = f"{WIKI}/{ten_tep(den.rsplit('/', 1)[-1])}.md"
             ghi_tep(bo_nao, duong, "", ma)
+        elif viec == "noi_sang":  # mọi liên kết chết mang tên `den` trỏ sang ghi chú `duong`
+            khoa, ten = khoa_ten(den), Path(tep_trang(bo_nao, duong)).stem
+            ten = ten if (tim_trang(bo_nao, ten) or {}).get("duong") == duong else duong.removesuffix(".md")
+            for h in kho.doc(bo_nao, "SELECT DISTINCT g.duong FROM ghi_chu_noi n JOIN ghi_chu g ON g.so=n.tu WHERE n.den=?", khoa):
+                moi, co = doi_noi(doc_tep(tep_trang(bo_nao, h["duong"])), lambda t: ten if khoa_ten(t) == khoa else "")
+                if co:
+                    ghi_tep(bo_nao, h["duong"], moi, ma)
         else:
             chu = doc_tep(tep_trang(bo_nao, duong))
             if viec == "xac_nhan":

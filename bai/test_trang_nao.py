@@ -25,10 +25,14 @@ def test_them_ghi_chu_la_go_ngay_noi_toi_ghi_chu_khac_va_xong_thi_doc(p):  # noq
     expect(p.get_by_role("region", name="Được nhắc ở")).to_contain_text("Thực đơn mùa đông")
     p.get_by_role("button", name="Việc với ghi chú này").click()
     p.get_by_role("menuitem", name="Đổi tên").click()
-    p.get_by_label("Tên mới").fill("Cà phê kem muối.md")
+    expect(p.get_by_label("Tên mới")).to_have_value("Cà phê muối")
+    p.get_by_label("Tên mới").fill("Cà phê kem muối")
     p.keyboard.press("Enter")
     expect(p.get_by_role("heading", name="Cà phê kem muối")).to_be_visible()
     expect(p).to_have_url(re.compile("#/wiki/"))
+    expect(p.locator(".khay-bao")).to_contain_text("Đã sửa 1 liên kết ở Thực đơn mùa đông")
+    p.locator(".khay-bao").get_by_role("button", name="Hoàn tác").click()
+    expect(p.get_by_role("heading", name="Cà phê muối")).to_be_visible()
 
 
 def test_tim_tep_gop_ten_va_noi_dung_tai_lai_van_con_va_tep_vua_len_noi_len(p, tmp_path):  # noqa: F811

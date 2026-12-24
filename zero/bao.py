@@ -1,7 +1,7 @@
 """Chuông: điều người dùng cần biết khi không ngồi trước trang. `gui` là cửa duy nhất: ghi vào chuông, thứ cần để ý ngay thì gửi cả sang Telegram."""
 from . import kho, mang, telegram
 
-LOAI = ("ket_qua", "nhac", "can_quyet", "hong")
+LOAI = ("ket_qua", "chua_lam", "nhac", "can_quyet", "hong")  # chua_lam: lượt hết êm nhưng thẻ hỏi không được bấm Đồng ý
 GIU = 100
 SANG_TELEGRAM = ("nhac", "can_quyet", "hong")  # câu 24, 67: kết quả bình thường chỉ nằm ở chuông
 

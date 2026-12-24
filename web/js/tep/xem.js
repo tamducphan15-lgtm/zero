@@ -33,10 +33,18 @@ export function thucDon(ten, hinh, ds, { chu } = {}) {
 
 // ---------- đổi tên, chuyển chỗ, xoá ----------
 export function doiTen(duong, xong) {
-  const cu = tenTep(duong), o = h("input", { type: "text", required: true, value: cu, maxlength: 180, autocomplete: "off" });
-  const d = hop("Đổi tên", bieuMau([oNhap("Tên mới", o)], "Đổi tên", async () => { const r = await goi("POST", "/tep/doi-ten", { duong, ten: o.value }); d.close(); xong(r.duong); }));
+  const md = /\.md$/i.test(duong), cu = md ? tenTep(duong).slice(0, -3) : tenTep(duong), o = h("input", { type: "text", required: true, value: cu, maxlength: 180, autocomplete: "off" });
+  const d = hop("Đổi tên", bieuMau([oNhap("Tên mới", o, md && "Ghi chú khác có nối tới ghi chú này thì liên kết đổi theo.")], "Đổi tên", async () => {
+    const r = await goi("POST", "/tep/doi-ten", { duong, ten: o.value });
+    d.close(); xong(r.duong);
+    if (md && r.duong !== duong) baoDoiTen(r, async () => { const v = await goi("POST", "/tep/doi-ten", { duong: r.duong, ten: cu }); if (location.hash === tai) xong(v.duong); });
+    const tai = location.hash; // đã sang chỗ khác rồi mới bấm Hoàn tác thì không kéo người về
+  }));
   o.focus(); o.setSelectionRange(0, cu.lastIndexOf(".") > 0 ? cu.lastIndexOf(".") : cu.length);
 }
+
+const keTen = (ds) => ds.slice(0, 2).join(", ") + (ds.length > 2 ? ` và ${ds.length - 2} ghi chú khác` : "");
+const baoDoiTen = (r, hoanTac) => bao([`Đã đổi tên thành "${tenTep(r.duong).slice(0, -3)}".`, r.lien_ket && `Đã sửa ${r.lien_ket} liên kết ở ${keTen(r.o)}.`, r.sot.length && `Chưa sửa được liên kết ở ${keTen(r.sot)} vì tệp đang mở ở chương trình khác.`].filter(Boolean).join(" "), { hoanTac });
 
 export async function chuyenCho(ds, xong) {
   let moi;
@@ -61,7 +69,7 @@ export async function boTep(ds, xong) {
   } catch (e) { baoLoi(e); }
 }
 
-const VI = { nguoi: "Trước khi anh chị sửa", zero: "Trước khi Zero sửa", tai_len: "Trước khi tải bản mới lên", lay_lai: "Trước khi quay về bản cũ", cua_toi: "Phần anh chị gõ lúc hai nơi cùng sửa" };
+const VI = { nguoi: "Trước khi anh chị sửa", zero: "Trước khi Zero sửa", doi_ten: "Trước khi sửa liên kết theo tên mới", tai_len: "Trước khi tải bản mới lên", lay_lai: "Trước khi quay về bản cũ", cua_toi: "Phần anh chị gõ lúc hai nơi cùng sửa" };
 async function cacBan(duong, xong) {
   let ds;
   try { ds = await lay("/tep/ban?" + q(duong)); } catch (e) { return baoLoi(e); }

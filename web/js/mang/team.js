@@ -4,6 +4,7 @@ import { goi, lay } from "../goi.js";
 import { anhCg } from "../luong.js";
 import { khoiRieng } from "../rieng.js";
 import { veVao } from "../markdown.js";
+import { tenTeam } from "../viec.js";
 import { chonO, bam, taiTep, chonTepJson } from "./cong_su.js";
 
 NET.team = "M3 21V8l9-5 9 5v13M8 21v-5h8v5M9 11h.01M15 11h.01";
@@ -21,9 +22,9 @@ const cacAnh = (ds) => h("span", { class: "tm-anh" }, ds.slice(0, 5).map((c) => 
 async function veDs(goc) {
   const kho = await lay(D), lai = () => { goc.replaceChildren(); return ve(goc); };
   goc.append(h("div", { class: "hang" }, h("span", { class: "day hang" },
-    nut("Lập team", () => di("moi"), { bt: "them", kieu: "nut-xac-nhan", disabled: !kho.chuyen_gia.length }), kho.quan_ly && nut("Nhập từ tệp", () => chonTepJson(async (tep) => { const p = await goi("POST", D + "/nhap", { tep }); bao(`Đã nhập team ${p.ten}.`); await lai(); })))));
+    nut("Lập team", () => di("moi"), { bt: "them", kieu: "nut-xac-nhan", disabled: !kho.chuyen_gia.length }), kho.quan_ly && nut("Nhập từ tệp", () => chonTepJson(async (tep) => { const p = await goi("POST", D + "/nhap", { tep }); bao(`Đã nhập ${tenTeam(p.ten, "team")}.`); await lai(); })))));
   goc.append(kho.ds.length ? h("ul", { class: "cg-luoi" }, kho.ds.map((p) => h("li", { class: "the-kinh cg-the" }, h("a", { class: "cg-mo", href: "#/team/" + p.ma }, h("div", {}, h("strong", {}, p.ten), h("p", {}, p.muc_dich))), cacAnh(p.chuyen_gia),
-    h("div", { class: "hang" }, p.can > 0 && h("span", { class: "huy cho" }, `${p.can} việc đợi anh chị`), p.dang && h("span", { class: "huy" }, "Đang làm"), h("span", { class: "nho" }, p.nguoi.length > 1 ? p.nguoi.map((n) => n.ten).join(", ") : "Riêng anh chị"), h("a", { class: "nut-chu day", href: "#/tro-chuyen/" + p.ma, "aria-label": "Trò chuyện trong team " + p.ten }, "Trò chuyện")))))
+    h("div", { class: "hang" }, p.can > 0 && h("span", { class: "huy cho" }, `${p.can} việc đợi anh chị`), p.dang && h("span", { class: "huy" }, "Đang làm"), h("span", { class: "nho" }, p.nguoi.length > 1 ? p.nguoi.map((n) => n.ten).join(", ") : "Riêng anh chị"), h("a", { class: "nut-chu day", href: "#/tro-chuyen/" + p.ma, "aria-label": "Trò chuyện trong " + tenTeam(p.ten, "team") }, "Trò chuyện")))))
     : h("div", { class: "trong" }, bieu("team", 28), h("h2", {}, "Chưa có team nào"), h("p", {}, kho.chuyen_gia.length ? "Lập một team cho mảng việc hay cần nhiều nghề, ví dụ ra mắt sản phẩm: một người tính giá, một người viết bài." : ["Team cần chuyên gia. ", h("a", { href: "#/chuyen-gia/moi" }, "Thêm một chuyên gia"), " trước đã."])));
   if (kho.rac.length) goc.append(h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), `Team đã bỏ (${kho.rac.length})`), h("ul", { class: "ds-gan" }, kho.rac.map((p) => h("li", {}, h("strong", {}, p.ten), nut("Lấy lại", bam(async () => { await goi("POST", `${D}/${p.ma}/lay-lai`); await lai(); })))))));
 }
@@ -54,12 +55,12 @@ async function vePhong(goc, ma) {
   const dau = () => tren.replaceChildren(h("h2", {}, p.ten), p.muc_dich && h("p", { class: "van-tho" }, p.muc_dich), h("ul", { class: "tm-nguoi" }, p.chuyen_gia.map((c) => h("li", {}, h("a", { class: "cg-mo", href: "#/chuyen-gia/" + c.ma }, anhCg(c, "nho"), h("span", {}, c.ten, c.ma === p.truong && h("span", { class: "nho" }, " trưởng nhóm")))))),
     h("p", { class: "nho" }, p.nguoi.length > 1 ? "Người trong team: " + p.nguoi.map((n) => n.ten).join(", ") + "." : "Team này chỉ anh chị thấy."),
     h("div", { class: "hang" }, h("a", { class: "nut", href: "#/tro-chuyen/" + ma }, "Trò chuyện trong team"), p.cua_toi && nut("Sửa team", bam(async () => { const kho = await lay(D); tren.replaceChildren(h("h2", {}, "Sửa team"), mau(kho, p, (t) => goi("PATCH", `${D}/${ma}`, t), lai, "Lưu")); }), { bt: "sua" }),
-      nut("Xuất ra tệp", bam(async () => taiTep(`${p.ten}.json`, await lay(`${D}/${ma}/xuat`)))), p.cua_toi && nut("Bỏ team", bam(async () => { await goi("DELETE", `${D}/${ma}`); di(""); bao(`Đã bỏ team ${p.ten}.`, { hoanTac: async () => { await goi("POST", `${D}/${ma}/lay-lai`); di(ma); } }); }), { bt: "xoa" })));
+      nut("Xuất ra tệp", bam(async () => taiTep(`${p.ten}.json`, await lay(`${D}/${ma}/xuat`)))), p.cua_toi && nut("Bỏ team", bam(async () => { await goi("DELETE", `${D}/${ma}`); di(""); bao(`Đã bỏ ${tenTeam(p.ten, "team")}.`, { hoanTac: async () => { await goi("POST", `${D}/${ma}/lay-lai`); di(ma); } }); }), { bt: "xoa" })));
   dau();
   const oDe = h("textarea", { rows: "3", "aria-label": "Việc giao cho cả team", placeholder: "Việc cần làm, tệp nào, kết quả phải có gì" });
   const oViec = h("ul", { class: "ds-the" }), rieng = h("section", { class: "the-kinh ung-dung" });
-  goc.append(veQuay(), tren, h("section", { class: "the-kinh ung-dung" }, h("h2", {}, "Giao việc cho cả team"), p.tat && h("p", { class: "nhac" }, "AI tự vận hành đang Tắt nên việc giao ở đây nằm đợi. Bật lại ở đầu ", h("a", { href: "#/viec" }, "trang Việc"), "."), oDe, h("div", { class: "hang" }, nut("Giao việc", bam(async () => { await goi("POST", `${D}/${ma}/viec`, { de: oDe.value }); oDe.value = ""; await nap(); }), { kieu: "nut-xac-nhan" }), h("span", { class: "nho" }, "Team làm nền. Theo dõi ở đây hay ở trang Việc, xong thì báo ở chuông."))), oViec, rieng);
-  khoiRieng(rieng, `${D}/${ma}`, "team " + p.ten, true).catch((e) => rieng.replaceChildren(khoiLoi(e)));
+  goc.append(veQuay(), tren, h("section", { class: "the-kinh ung-dung" }, h("h2", {}, "Giao việc cho cả team"), p.tat && h("p", { class: "nhac" }, "Công tắc \"Zero tự làm việc nền\" đang Tắt nên việc giao ở đây nằm đợi. Bật lại ở đầu ", h("a", { href: "#/viec" }, "trang Việc"), "."), oDe, h("div", { class: "hang" }, nut("Giao việc", bam(async () => { await goi("POST", `${D}/${ma}/viec`, { de: oDe.value }); oDe.value = ""; await nap(); }), { kieu: "nut-xac-nhan" }), h("span", { class: "nho" }, "Team làm nền. Theo dõi ở đây hay ở trang Việc, xong thì báo ở chuông."))), oViec, rieng);
+  khoiRieng(rieng, `${D}/${ma}`, tenTeam(p.ten, "team"), true).catch((e) => rieng.replaceChildren(khoiLoi(e)));
 
   const the = new Map(); // giữ nguyên thẻ của việc chưa đổi: đang gõ lời dặn, đang mở xem thì không mất
   async function nap() {

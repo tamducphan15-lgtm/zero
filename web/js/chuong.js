@@ -3,8 +3,8 @@ import { h, bieu, nutHinh, nut, bao, baoLoi, lucNao, datTieuDe } from "./dom.js"
 import { goi, lay } from "./goi.js";
 import { gop } from "./mang.js";
 
-const HINH = { ket_qua: "xong", nhac: "chuong", can_quyet: "hoi", hong: "canh_bao" };
-const RA_SAO = { ket_qua: "Xong", nhac: "Lời nhắc", can_quyet: "Cần bấm", hong: "Hỏng" };
+const HINH = { ket_qua: "xong", chua_lam: "dong", nhac: "chuong", can_quyet: "hoi", hong: "canh_bao" };
+const RA_SAO = { ket_qua: "Xong", chua_lam: "Chưa làm", nhac: "Lời nhắc", can_quyet: "Cần bấm", hong: "Cần xem" };
 const diaChi = (b) => (b.hoi_thoai && (b.tin || !b.viec || b.loai === "nhac") ? `#/tro-chuyen/${b.hoi_thoai}${b.tin ? "/" + b.tin : ""}` : b.viec.includes("/") ? "#/" + b.viec.split("/", 2).join("/") : `#/viec/${b.viec}`);
 const dangThay = (b) => !document.hidden && location.hash.startsWith("#/viec") && b.viec && !b.viec.includes("/"); // đang đứng ở trang Việc thì việc đó đã hiện ngay trước mắt // "quy-trinh/<mã>", "cua-toi/<mã>/<lần nhắc>" là mở trang khác trang Việc
 
@@ -79,7 +79,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
     if (!bang.hidden) return;
     for (const b of moi.reverse()) {
       // Kết quả vừa hiện ngay trong cuộc đang mở thì coi như đã đọc
-      if (!document.hidden && dangOChat() && chat.ma === b.hoi_thoai && ["ket_qua", "hong"].includes(b.loai)) doc(b.ma);
+      if (!document.hidden && dangOChat() && chat.ma === b.hoi_thoai && ["ket_qua", "chua_lam", "hong"].includes(b.loai)) doc(b.ma);
       else if (!dangThay(b)) noi.set(b.ma, bao([h("strong", {}, b.tieu_de), b.chu && h("span", { class: "chuong-chu" }, b.chu), gop.nutChuong.map((f) => f(b))],
         { lau: ["nhac", "can_quyet"].includes(b.loai) ? 30000 : 9000, nutThem: ["Xem", () => { location.hash = diaChi(b); daXem(b); }] }));
     }

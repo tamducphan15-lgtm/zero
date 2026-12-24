@@ -32,7 +32,7 @@ def p(trinh_duyet, dia_chi):
 
 def test_thanh_ben_vua_mot_man_va_dia_chi_cu_mo_dung_the(p):
     assert p.evaluate("(() => { const e = document.querySelector('.cac-muc'); return [e.children.length > 0, e.scrollHeight - e.clientHeight]; })()") == [True, 0]
-    for cu, muc, the in (("kho-zero", "Kỹ năng", "Kho Zero"), ("ra-cong-cu", "Ứng dụng", "Rà công cụ"), ("bai-hoc", "Trí nhớ", "Bài học"), ("bo-nao", "Cài đặt", "Các bộ não"), ("cai-dat/model", "Cài đặt", "Model, giọng nói"), ("su-kien", "Việc", "Sự kiện")):
+    for cu, muc, the in (("kho-zero", "Kỹ năng", "Kho Zero"), ("ra-cong-cu", "Cài đặt", "Dọn bớt công cụ"), ("bai-hoc", "Trí nhớ", "Bài học"), ("bo-nao", "Cài đặt", "Các bộ não"), ("cai-dat/model", "Cài đặt", "Model, giọng nói"), ("su-kien", "Việc", "Sự kiện")):
         p.goto("/#/" + cu)
         expect(p.locator(".the-trang [aria-current]")).to_have_text(the)
         expect(p.locator(".ben [aria-current]")).to_have_text(muc)

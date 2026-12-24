@@ -5,6 +5,7 @@ import html
 import json
 import mimetypes
 import os
+import posixpath
 import re
 import shutil
 import sqlite3
@@ -19,7 +20,7 @@ from datetime import datetime, timedelta
 from functools import lru_cache
 from itertools import islice
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 import mcp.types as mt
 import openpyxl
@@ -432,9 +433,47 @@ def luu_chu(duong: str = can(), chu: str = can(), moc_cu: str | None = Body(None
 
 @router.post("/api/tep/doi-ten")
 def doi_ten(duong: str = can(), ten: str = can(), b: str = Depends(bo)):
+    """Gõ tên mà quên đuôi thì giữ đuôi cũ. Ghi chú thì lúc nào cũng giữ `.md`, và liên kết tới nó đổi theo."""
     with _sua():
-        p = _co(b, duong)
-        return {"duong": _doi(b, p, p.with_name(_ten_moi(ten)))}
+        p, ten = _co(b, duong), _ten_moi(ten)
+        md = p.is_file() and p.suffix.lower() == ".md"
+        if md and not ten.lower().endswith(".md") or p.is_file() and not md and not Path(ten).suffix:
+            ten += p.suffix
+        return _doi_ghi_chu(b, p, p.with_name(ten)) if md else {"duong": _doi(b, p, p.with_name(ten))}
+
+
+def _doi_ghi_chu(bo_nao: str, p: Path, dich: Path) -> dict:
+    """Đổi tên một ghi chú, sửa theo dòng tiêu đề trùng tên cũ và mọi liên kết tới nó. `o`: các ghi chú đã sửa liên kết, `sot`: những ghi chú máy chưa cho ghi."""
+    cu = _ten(bo_nao, p)
+    if str(dich) == str(p):
+        return {"duong": cu, "lien_ket": 0, "o": [], "sot": []}
+    ghi_chu.dong_bo(bo_nao, True)
+    khoa, nguon = ghi_chu.noi_toi(bo_nao, cu)
+    moi = _doi(bo_nao, p, dich)
+    ghi_chu.dong_bo(bo_nao, True)
+    ten = dich.stem if (ghi_chu.tim_trang(bo_nao, dich.stem) or {}).get("duong") == moi else moi[:-3]  # nơi khác đã có ghi chú trùng tên: nối bằng đường dẫn cho khỏi nhầm
+    tong, o, sot = 0, [], []
+    for d in dict.fromkeys([moi, *(moi if d == cu else d for d in nguon)]):
+        cha = posixpath.dirname(d)
+
+        def md(den: str) -> str:
+            that = unquote(den)
+            return moi if that == cu else posixpath.relpath(moi, cha or ".") if posixpath.normpath(posixpath.join(cha, that)) == cu else ""
+        try:
+            chu = _giai((_goc(bo_nao) / d).read_bytes())[0].replace("\r\n", "\n")
+            chu_moi, so = ghi_chu.doi_noi(chu, lambda t: ten if ghi_chu.khoa_ten(t) in khoa else "", md)
+            if d == moi:
+                dau = len(chu_moi) - len(ghi_chu.tach_dau(chu_moi)[1])
+                chu_moi = chu_moi[:dau] + re.sub(r"\A(\s*# )(.+)", lambda m: m[1] + dich.stem if ghi_chu.khoa_ten(m[2]) == ghi_chu.khoa_ten(p.stem) else m[0], chu_moi[dau:])
+            if chu_moi != chu:
+                ghi_tep(bo_nao, d, chu_moi, vi="doi_ten")
+        except (Loi, OSError):
+            sot.append(Path(d).stem)
+            continue
+        if so:
+            tong += so
+            o.append(Path(d).stem)
+    return {"duong": moi, "lien_ket": tong, "o": o, "sot": sot}
 
 
 @router.post("/api/tep/chuyen")

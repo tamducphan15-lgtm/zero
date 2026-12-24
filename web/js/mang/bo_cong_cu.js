@@ -1,4 +1,4 @@
-// Trang Rà công cụ: mỗi câu tốn bao nhiêu chữ, cái nào trùng, mơ hồ, lâu không dùng, bấm là gọn. Và kết quả ca mẫu dưới câu trả lời khi Zero vừa viết một công cụ.
+// Trang Dọn bớt công cụ: mỗi câu tốn bao nhiêu chữ, cái nào trùng, mơ hồ, lâu không dùng, bấm là gọn. Và kết quả ca mẫu dưới câu trả lời khi Zero vừa viết một công cụ.
 import { h, bieu, NET, nut, khoiLoi, bao, hop } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { bam, mo } from "./ky_nang.js";
@@ -33,7 +33,7 @@ async function ve(goc) {
   }
   await nap();
 }
-export const trang = [{ ma: "ra-cong-cu", ten: "Rà công cụ", bt: "ra_soat", trong: "ung-dung", thu: 20, chiChu: true, ta: "Chỗ nên tắt bớt để Zero khỏi chọn nhầm. Tắt hay giấu đều bật lại được.", ve }];
+export const trang = [{ ma: "ra-cong-cu", ten: "Dọn bớt công cụ", bt: "ra_soat", trong: "cai-dat", thu: 98, chiChu: true, tu: "rà công cụ tắt ứng dụng kỹ năng ít dùng", ta: "Ứng dụng, kỹ năng ít dùng hay trùng nhau: tắt bớt thì Zero chọn đúng hơn. Lúc nào cũng bật lại được.", ve }];
 
 // ---------- ca mẫu của công cụ Zero vừa viết ----------
 export function duoiTin(tin) {

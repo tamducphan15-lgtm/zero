@@ -10,6 +10,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from urllib.parse import unquote
 
 from . import kho
 from .loi import Loi
@@ -30,7 +31,7 @@ BO_TU = {kho.bo_dau(t) for t in _BO_DAU}
 _DAU = re.compile(r"\A---[ \t]*\n(.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|\Z)", re.S)
 _MA = re.compile(r"^[ \t]*(`{3,}|~{3,}).*?(?:^[ \t]*\1[ \t]*$|\Z)|`[^`\n]+`", re.S | re.M)
 NOI = re.compile(r"(!?)\[\[([^\[\]\n|#^]*)(?:[#^][^\[\]\n|]*)?(?:\\?\|([^\[\]\n]*))?\]\]")
-_NOI_MD = re.compile(r"(?<!!)\[[^\]\n]*\]\(\s*<?([^)>\n]+?\.md)(?:#[^)>\n]*)?>?\s*\)", re.I)
+_NOI_MD = re.compile(r"(?<!!)(\[[^\]\n]*\])\(\s*<?([^)>\n]+?\.md)(#[^)>\n]*)?>?\s*\)", re.I)
 CHAN = re.compile(r"^\[\^(\d+)\]:[ \t]*(.*)$", re.M)
 Y = re.compile(r"^\s*[-*]\s+(.*?)((?:\s*\[\^\d+\])*)\s*$")
 MAU_THUAN = re.compile(r'^- "(.*)"((?: \[\^\d+\])*) và "(.*)"((?: \[\^\d+\])*) không khớp nhau\.')
@@ -155,7 +156,7 @@ def phan_tich(duong: str, chu: str, tao: float) -> dict:
     dau, than = tach_dau(chu)
     sach = _MA.sub(" ", CHAN.sub("", than))
     noi = {(khoa_ten(m[2]), nfc(m[2]).strip()) for m in NOI.finditer(sach) if m[2].strip() and (not re.search(r"\.\w{2,5}$", m[2].strip()) or m[2].strip().lower().endswith(".md"))}
-    noi |= {(khoa_ten(t.rsplit("/", 1)[-1]), t.rsplit("/", 1)[-1][:-3]) for t in map(str.strip, _NOI_MD.findall(sach)) if "://" not in t}
+    noi |= {(khoa_ten(t.rsplit("/", 1)[-1]), t.rsplit("/", 1)[-1][:-3]) for t in (unquote(m[2]).strip() for m in _NOI_MD.finditer(sach)) if "://" not in t}
     ten, nguon = Path(duong).stem, nguon_cua(chu)
     for khoa in ("ngay", "created", "date"):
         try:
@@ -223,6 +224,33 @@ def tim_trang(bo_nao: str, ten: str) -> dict | None:
         ds = kho.doc(bo_nao, "SELECT DISTINCT g.* FROM ghi_chu_ten t JOIN ghi_chu g ON g.so=t.ghi_chu WHERE bo_dau(t.khoa)=?", kho.bo_dau(khoa))
         ds = ds if len(ds) == 1 else []
     return ds[0] if ds else None
+
+
+def noi_toi(bo_nao: str, duong: str) -> tuple[set[str], list[str]]:
+    """Ai đang nối tới ghi chú này bằng tên tệp hay đường dẫn: (các cách viết tên thật sự dẫn tới nó, đường của các ghi chú nối tới). Nối bằng tên gọi khác thì đổi tên tệp vẫn tới nên không kể."""
+    ten = [kho.bo_dau(khoa_ten(t)) for t in (Path(duong).stem, duong)]
+    ds = kho.doc(bo_nao, "SELECT DISTINCT n.den, g.duong FROM ghi_chu_noi n JOIN ghi_chu g ON g.so=n.tu WHERE bo_dau(n.den) IN (?,?) OR n.den=?", *ten, f"tep:{duong}")
+    return {d for d in {h["den"] for h in ds} if (tim_trang(bo_nao, d) or {}).get("duong") == duong}, sorted({h["duong"] for h in ds})
+
+
+def doi_noi(chu: str, wiki, md=lambda duong: "") -> tuple[str, int]:
+    """Đổi đích của liên kết trong một ghi chú: `wiki(tên)` cho `[[tên]]`, `md(đường)` cho `[chữ](đường.md)`, trả về đích mới, trống là giữ nguyên. Chữ trong khối mã và đoạn trích ở phần nguồn không phải liên kết."""
+    dem = 0
+
+    def thay(mau: re.Pattern, viet, tranh: list[tuple[int, int]], chu: str) -> str:
+        def mot(m: re.Match) -> str:
+            nonlocal dem
+            moi = "" if any(a <= m.start() < b for a, b in tranh) else viet(m)
+            dem += bool(moi)
+            return moi or m[0]
+        return mau.sub(mot, chu)
+
+    def noi(m: re.Match) -> str:
+        den = m[2].strip() and wiki(m[2].strip())
+        return den and f"{m[1]}[[{den}{m[0][m.end(2) - m.start():]}"
+    khoi = [m.span() for m in _MA.finditer(chu)]
+    chu = thay(NOI, noi, khoi + [m.span() for m in CHAN.finditer(chu)], chu)
+    return thay(_NOI_MD, lambda m: (den := md(m[2].strip())) and f"{m[1]}(<{den}{m[3] or ''}>)", [m.span() for m in _MA.finditer(chu)], chu), dem
 
 
 def doc_theo_ten(goc: Path, ten: str) -> str | None:

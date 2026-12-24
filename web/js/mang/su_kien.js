@@ -7,7 +7,7 @@ const XEM = [["doi", "Có gì đổi"], ["chu", "Có chữ này"], ["gia", "Giá
 const PHUT = [[5, "5 phút"], [15, "15 phút"], [30, "30 phút"], [60, "1 giờ"], [180, "3 giờ"], [1440, "1 ngày"]];
 const LAM = [["viec", "Giao cho Zero làm"], ["cong_cu", "Gọi thẳng một việc của ứng dụng"], ["bao", "Chỉ báo cho tôi"]];
 const PHEP = [["bang", "bằng"], ["chua", "có chữ"], ["lon_hon", "lớn hơn"], ["nho_hon", "nhỏ hơn"]];
-const RA_SAO = { cho: ["Đang đợi", "cho"], dang: ["Đang làm", ""], xong: ["Xong", "tot"], hong: ["Hỏng", "loi"], bo_qua: ["Bỏ qua", ""] };
+const RA_SAO = { cho: ["Đang đợi", "cho"], dang: ["Đang làm", ""], xong: ["Xong", "tot"], hong: ["Hỏng", "loi"], bo_qua: ["Bỏ qua", ""], chua_lam: ["Chưa làm", "cho"] };
 const duong = (n) => "/su-kien/" + n.ma;
 const GAN = { cho: "đang đợi tới lượt", dang: "Zero đang làm", xong: "đã xong", hong: "chưa làm được", bo_qua: "đã bỏ qua" };
 const NOI_TG = () => ["Chưa nối Telegram nên chỉ báo ở chuông. ", h("a", { href: "#/ung-dung" }, "Nối ở trang Ứng dụng"), "."];
@@ -121,7 +121,7 @@ function tomTat(n) {
 function tinGan(n, moTin) {
   const c = n.cuoi;
   if (!c) return null;
-  const chu = c.cho_bam ? "đang chờ anh chị duyệt" : n.lam !== "viec" && c.trang_thai === "xong" ? (n.lam === "bao" ? "đã báo ở chuông" : "đã gọi ứng dụng") : GAN[c.trang_thai];
+  const chu = c.cho_bam ? "đang chờ anh chị duyệt" : n.lam !== "viec" && c.trang_thai === "xong" ? (n.lam === "bao" ? "đã báo ở chuông" : "đã gọi ứng dụng") : c.trang_thai === "chua_lam" ? "chưa làm, " + c.loi[0].toLowerCase() + c.loi.slice(1).replace(/\.$/, "") : GAN[c.trang_thai];
   return h("p", { class: "sk-gan" }, h("span", {}, `Tin gần nhất ${lucNao(c.luc, true)}: `, h("strong", { class: c.cho_bam ? "sk-cho" : "" }, chu), "."),
     c.viec ? h("a", { class: "nut-chu", href: "#/viec/" + c.viec }, c.cho_bam ? "Mở để duyệt" : c.trang_thai === "xong" ? "Xem kết quả" : "Xem việc", bieu("mui_ten", 14)) : nut("Xem tin", moTin, { kieu: "nut-chu" }));
 }
@@ -204,7 +204,7 @@ function the(n, napHet) {
 async function ve(goc, maTim) {
   const cac = new Map(), ds = h("div", { class: "ds-the" }), oThem = h("div");
   goc.append(oThem, ds);
-  const nutThem = nut("Thêm nguồn", moThem, { bt: "them", kieu: "nut-xac-nhan nut-them" });
+  const nutThem = nut("Thêm nơi báo tin", moThem, { bt: "them", kieu: "nut-xac-nhan nut-them" });
   oThem.append(nutThem);
 
   async function moThem() {
@@ -234,7 +234,7 @@ async function ve(goc, maTim) {
       for (const n of co) cac.has(n.ma) ? cac.get(n.ma).moi(n) : cac.set(n.ma, the(n, nap));
       for (const ma of cac.keys()) if (!co.some((n) => n.ma === ma)) cac.delete(ma);
       const els = co.map((n) => cac.get(n.ma).el);
-      if (!els.length) ds.replaceChildren(h("div", { class: "trong" }, bieu("nhap_vao", 28), h("h2", {}, "Chưa có nguồn nào"), h("p", {}, "Ví dụ: trang bán hàng có đơn mới thì gọi vào đây, Zero xem kho rồi báo mã nào thiếu.")));
+      if (!els.length) ds.replaceChildren(h("div", { class: "trong" }, bieu("nhap_vao", 28), h("h2", {}, "Chưa có nơi báo tin nào"), h("p", {}, "Ví dụ: trang bán hàng có đơn mới thì gọi vào đây, Zero xem kho rồi báo mã nào thiếu.")));
       else if (els.length !== ds.children.length || els.some((e, i) => ds.children[i] !== e)) ds.replaceChildren(...els);
       if (maTim && cac.has(maTim)) { const t = cac.get(maTim); maTim = null; t.moTin(); t.el.scrollIntoView({ block: "start" }); t.el.classList.add("chi-vao"); }
     } catch (e) { if (!cac.size) ds.replaceChildren(khoiLoi(e, nap)); }
@@ -256,4 +256,4 @@ export function duoiTin(tin) {
   })) : null;
 }
 
-export const trang = [{ ma: "su-kien", ten: "Sự kiện", bt: "nhap_vao", trong: "viec", thu: 20, tu: "webhook canh trang web đơn mới báo giá đổi", ta: "Nơi khác vừa có tin, như đơn mới hay trang web đổi, là Zero làm ngay việc anh chị giao.", ve }];
+export const trang = [{ ma: "su-kien", ten: "Sự kiện", bt: "nhap_vao", trong: "viec", thu: 20, tu: "webhook canh trang web đơn mới báo giá đổi", ta: "Khi nơi khác có tin mới, như có đơn mới hay một trang web đổi nội dung, Zero tự làm việc anh chị dặn sẵn.", ve }];

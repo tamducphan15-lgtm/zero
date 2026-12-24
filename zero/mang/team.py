@@ -141,7 +141,7 @@ def _dat(bo_nao: str, v: dict, trang_thai: str, **cot) -> None:
 
 def _bao(bo_nao: str, v: dict, loai: str, sao: str, chu: str) -> None:
     ten = kho.mot(bo_nao, "SELECT ten FROM hoi_thoai WHERE ma=?", v["phong"])["ten"]
-    bao.gui(bo_nao, v["nguoi"], loai, f"Team {ten}: {_ten_viec(v['de'])} {sao}", bang_viec.tom_tat(chu, 300), hoi_thoai=v["phong"], viec=v["ma"])
+    bao.gui(bo_nao, v["nguoi"], loai, f"{ten if ten.lower().startswith('team ') else 'Team ' + ten}: {_ten_viec(v['de'])} {sao}", bang_viec.tom_tat(chu, 300), hoi_thoai=v["phong"], viec=v["ma"])
 
 
 async def _chia(bo_nao: str, v: dict) -> None:
@@ -343,7 +343,7 @@ def _ghi(b: str, n: dict, d: dict, p: dict | None) -> str:
             kho.ghi(b, "DELETE FROM phong_nguoi WHERE phong=? AND nguoi=?", ma, x)
         for x in moi - cu:
             kho.them(b, "phong_nguoi", phong=ma, nguoi=x, luc=kho.bay_gio())
-            bao.gui(b, x, "ket_qua", f"{n['ten']} mời anh chị vào team {ten}", cot["muc_dich"] or "Mở trang Team để vào.", hoi_thoai=ma)
+            bao.gui(b, x, "ket_qua", f"{n['ten']} mời anh chị vào {ten if ten.lower().startswith('team ') else 'team ' + ten}", cot["muc_dich"] or "Mở trang Team để vào.", hoi_thoai=ma)
     return ma
 
 

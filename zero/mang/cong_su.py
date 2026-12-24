@@ -213,7 +213,7 @@ CONG_CU = [
                     giao="Lời giao đủ để người chưa đọc hội thoại này làm được: mục tiêu, dữ liệu hay tệp nào, kết quả phải có gì, không làm gì.")})),
     mt.Tool(name="de_xuat_chuyen_gia", description="Đề xuất một chuyên gia mới, khi người dùng muốn có, hay khi một nghề lặp lại nhiều lần mà danh sách chưa có ai. Muốn sửa cách làm việc của một người đang có, vì họ hay làm chưa đúng một điều, thì ghi tên họ ở `sua`. Dưới câu trả lời hiện một thẻ, người dùng bấm thì mới có hiệu lực. "
             "Việc một lần thì cứ tự làm, đừng đề xuất.", inputSchema=_khuon(["ten", "mo_ta", "vai"], ten="Tên nghề, hai ba tiếng, chưa trùng ai.", mo_ta="Một câu: giỏi việc gì, khi nào nên gọi.",
-                vai="Cách làm việc: làm gì trước, kiểm gì, luôn giữ điều gì, không làm gì, kết quả trông ra sao. Chỉ viết điều người dùng đã nói hoặc cách làm chung của nghề, đừng bịa số liệu, quy định của họ.",
+                vai="Cách làm việc: làm gì trước, kiểm gì, luôn giữ điều gì, không làm gì, kết quả trông ra sao. Chỉ viết điều người dùng đã nói hoặc cách làm chung của nghề, đừng bịa số liệu, quy định của họ. Người dùng đọc được đoạn này, nên viết bằng lời thường: `mở tệp ra đọc` chứ không nêu tên công cụ.",
                 nhan={"type": "array", "items": {"type": "string"}, "description": "Một hai nhãn ngắn để xếp nhóm."}, sua="Tên chuyên gia đang có cần sửa. Khi đó `vai` là trọn bản mới, giữ những phần đang đúng.",
                 vi_sao="Chỉ khi sửa: một câu vì sao cần sửa.")),
     mt.Tool(name="hen_kiem_lai", description="Đề xuất ngày xem lại kết quả của việc vừa bàn, như giá vừa đổi, bài vừa đăng, hẹn với nhà cung cấp. Dưới câu trả lời hiện một nút, người dùng bấm thì mới đặt lịch. "
