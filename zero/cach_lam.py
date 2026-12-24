@@ -2,6 +2,7 @@
 import asyncio
 import json
 import re
+import time
 from datetime import datetime, timedelta
 
 from . import dong_co, hoc, hoi_thoai, kho, kiem, luot, nhat_ky, telegram, tien_bo
@@ -10,7 +11,7 @@ from .loi import Loi
 LAN = 3  # làm tới lần thứ mấy thì hỏi có lưu không
 GAN, Y_HET = 0.4, 0.8  # phần chữ chung của hai câu: đáng nhờ model xem, và chắc là cùng một việc
 XEM_LAI = timedelta(days=120)
-TRAN_LOI_DAN = 60
+TRAN_LOI_DAN = 20  # dùng nhiều nhất thì nằm sẵn ở lời dẫn, còn lại chỉ kể khi khớp câu hỏi (mang/ky_nang.py)
 KHUON = {"type": "object", "required": ["cung_loai", "da_co", "dang_luu", "ten", "khi_nao", "cac_buoc"], "properties": {
     "cung_loai": {"type": "array", "items": {"type": "string"}, "description": "Mã các việc CŨ thật sự cùng loại với việc mới nhất: cùng đích đến, cùng kiểu dữ liệu vào, cùng kiểu kết quả, chỉ khác dữ liệu."},
     "da_co": {"type": "string", "description": "Mã cách làm đã có mà việc này thuộc về. Không có thì trống."},
@@ -58,7 +59,13 @@ def sua(bo_nao: str, nguoi: str, ma: str, bat: bool | None = None, **cot) -> dic
 
 
 def dat_xoa(bo_nao: str, nguoi: str, ma: str, xoa: bool) -> None:
-    kho.sua(bo_nao, "cach_lam", lay(bo_nao, nguoi, ma)["ma"], xoa=int(xoa))
+    """`xoa` giữ giờ xoá, tính bằng giây. Dòng xoá trước 24/12/2026 chỉ ghi 1."""
+    kho.sua(bo_nao, "cach_lam", lay(bo_nao, nguoi, ma)["ma"], xoa=int(time.time()) if xoa else 0)
+
+
+def da_xoa(bo_nao: str, nguoi: str) -> list[dict]:
+    return [{"ma": c["ma"], "ten": c["ten"], "luc": datetime.fromtimestamp(c["xoa"]).astimezone().isoformat(timespec="seconds") if c["xoa"] > 1 else "", "loai": "cach_lam"}
+            for c in kho.doc(bo_nao, "SELECT ma, ten, xoa FROM cach_lam WHERE nguoi=? AND xoa>0 AND trang_thai<>'khong' ORDER BY xoa DESC", nguoi)]
 
 
 def quyet(bo_nao: str, nguoi: str, ma: str, luu: bool) -> dict:
@@ -81,7 +88,7 @@ def luu(l: "luot.Luot", ten: str, khi_nao: str, cac_buoc: str, ma: str = "") -> 
         sua(l.bo_nao, l.nguoi["ma"], ma, bat=True, ten=ten, khi_nao=khi_nao, cac_buoc=cac_buoc)
         return f"Đã sửa cách làm \"{ten}\"."
     _them(l.bo_nao, l.nguoi["ma"], l.hoi_thoai, l.ma, "dung", ten, khi_nao, cac_buoc, [t["hoi"] for t in _viec_cua(l.bo_nao, l.nguoi["ma"], l.hoi_thoai)][:3])
-    return f"Đã lưu cách làm \"{ten}\", dùng được ngay từ câu sau. Xem và sửa ở trang Bài học."
+    return f"Đã lưu cách làm \"{ten}\", dùng được ngay từ câu sau. Xem và sửa ở trang Kỹ năng."
 
 
 def mo(l: "luot.Luot", ma: str) -> str:
@@ -91,9 +98,16 @@ def mo(l: "luot.Luot", ma: str) -> str:
     return f"# {c['ten']}\nKhi nào: {c['khi_nao']}\n\n{c['cac_buoc']}{NHAC_KEM.replace('{ten}', l.nguoi['ten'])}"
 
 
+def dang_dung(bo_nao: str, nguoi: str) -> list[dict]:
+    return kho.doc(bo_nao, "SELECT ma, ten, khi_nao FROM cach_lam WHERE nguoi=? AND trang_thai='dung' AND xoa=0 ORDER BY so_lan DESC, rowid DESC", nguoi)
+
+
 def cho_loi_dan(bo_nao: str, nguoi: str) -> str:
-    return "\n".join(f"- [{c['ma']}] {c['ten']}: {c['khi_nao']}" for c in
-                     kho.doc(bo_nao, "SELECT * FROM cach_lam WHERE nguoi=? AND trang_thai='dung' AND xoa=0 ORDER BY so_lan DESC, rowid DESC LIMIT ?", nguoi, TRAN_LOI_DAN))
+    return "\n".join(f"- [{c['ma']}] {c['ten']}: {c['khi_nao']}" for c in dang_dung(bo_nao, nguoi)[:TRAN_LOI_DAN])
+
+
+def ngoai_loi_dan(bo_nao: str, nguoi: str) -> list[dict]:
+    return dang_dung(bo_nao, nguoi)[TRAN_LOI_DAN:]
 
 
 # ---------- bị sửa thì cách làm nhận lời sửa ----------
@@ -138,7 +152,7 @@ def _viec_cua(bo_nao: str, nguoi: str, chi_o: str = "") -> list[dict]:
         buoc = [b for b in json.loads(t["cac_buoc"]) if b["trang_thai"] == "xong" and not kiem.viec_rieng(b)]
         if buoc and t["tra_loi_cho"] not in da_co:
             da_co.add(t["tra_loi_cho"])
-            ra_.append({**t, "buoc": buoc, "da_mo": "mo_cach_lam" in t["cac_buoc"]})
+            ra_.append({**t, "buoc": buoc, "da_mo": "mo_cach_lam" in t["cac_buoc"] or "mo_ky_nang" in t["cac_buoc"]})
     return ra_
 
 

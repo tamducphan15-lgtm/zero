@@ -71,6 +71,18 @@ if "# Tài liệu cần chắt vào Wiki" in vao:  # người chắt giả: mỗ
     tai_lieu = vao.split("# Tài liệu cần chắt vào Wiki")[1]
     print(json.dumps({"type": "result", "structured_output": {"trang": [json.loads(d[6:]) for d in tai_lieu.splitlines() if d.startswith("chắt: ")]}}))
     sys.exit()
+if "# Kỹ năng cần soạn ca thử" in vao:  # ca thử giả: hỏi "loi dan", đúng là lời dẫn có mã của kỹ năng
+    (so_phien / "lan-soan-ca").open("a").write("x")
+    print(json.dumps({"type": "result", "structured_output": {"lam": [{"cau": "loi dan", "dat_la": "- [mau-bao-cao"}], "mo": ["làm báo cáo tuần"], "khong": ["đọc báo giúp"]}}))
+    sys.exit()
+if "# Kỹ năng cần viết lại mô tả" in vao:
+    print(json.dumps({"type": "result", "structured_output": {"khi_nao": "Khi nhờ báo cáo tuần"}}))
+    sys.exit()
+if "# Các câu cần chọn kỹ năng" in vao:  # mở kỹ năng nào có đủ hai chữ cuối của câu trong dòng mô tả
+    ds, cau = vao.split("# Các câu cần chọn kỹ năng\n")
+    chon = [{"cau": i + 1, "ma": next((d[3:].split("]")[0] for d in ds.splitlines() if d.startswith("- [") and " ".join(c.split()[-2:]) in d), "")} for i, c in enumerate(cau.strip().splitlines())]
+    print(json.dumps({"type": "result", "structured_output": {"chon": chon}}))
+    sys.exit()
 if lay("--json-schema"):
     dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
     tra = vao.split("# Câu trả lời cần chấm\n")[1]

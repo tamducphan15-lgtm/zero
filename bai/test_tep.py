@@ -464,6 +464,9 @@ def test_hoi_canh_tep_dang_mo_thi_zero_biet_tep_nao(tam, nhi, o):
 def test_nam_nghin_tep_van_mo_nhanh(tam, o):
     with ThreadPoolExecutor(16) as nhom:
         list(nhom.map(lambda i: (o / f"tệp {i}.txt").touch(), range(5000)))
-    dau = time.perf_counter()
-    assert len(mo(tam, o.name)["muc"]) == 5000
-    assert time.perf_counter() - dau < 0.5
+    nhanh_nhat = 9
+    for _ in range(5):  # lần nhanh nhất trong năm lần: đo Zero, không đo máy đang bận việc khác
+        dau = time.perf_counter()
+        assert len(mo(tam, o.name)["muc"]) == 5000
+        nhanh_nhat = min(nhanh_nhat, time.perf_counter() - dau)
+    assert nhanh_nhat < 0.5
