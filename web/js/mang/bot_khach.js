@@ -76,7 +76,7 @@ async function veBot(goc, x, r, lai) {
   const oThu = h("section", { class: "the-kinh ung-dung bk-thu-khung" });
   goc.append(veQuay(), oBuoc, tren, h("div", { class: "bk-hai" }, oThu, oDe), oTl, oHoc);
   khungThu(oThu, D_, x);
-  const deLai = () => veDe(oDe, D_, quan, naplai);
+  const deLai = () => veDe(oDe, D_, quan, naplai, () => x.kenh.length > 0);
   veTren(); deLai();
   if (x.chuyen_gia) khoiRieng(oTl, "/chuyen-gia/" + x.chuyen_gia.ma, x.chuyen_gia.ten, quan, async (co) => {
     await naplai();
@@ -104,10 +104,10 @@ function khungThu(o, D_, x) {
 }
 
 // ---------- bộ đề ----------
-async function veDe(o, D_, quan, doi) {
+async function veDe(o, D_, quan, doi, coKenh) {
   let r;
   try { r = await lay(D_ + "/bo-de"); } catch (e) { return o.replaceChildren(khoiLoi(e)); }
-  const lai = () => veDe(o, D_, quan, doi), dang = r.trang_thai === "dang", nhom = Object.entries(Object.groupBy(r.ket, (k) => k.nhom));
+  const lai = () => veDe(o, D_, quan, doi, coKenh), dang = r.trang_thai === "dang", nhom = Object.entries(Object.groupBy(r.ket, (k) => k.nhom));
   const chay = nut(dang ? `Đang chạy, ${r.xong} trên ${r.tong}` : r.ma ? "Chạy lại bộ đề" : "Chạy bộ đề", bam(async () => { await goi("POST", D_ + "/bo-de"); await lai(); await doi(); }), { bt: dang ? undefined : "chay", disabled: dang, kieu: r.ma ? "" : "nut-xac-nhan" });
   const cau = (k) => h("li", {}, h("details", { open: k.dat === false }, h("summary", {}, h("span", { class: "huy " + (k.dat === null ? "" : k.dat ? "tot" : "loi") }, k.dat === null ? "Đợi" : k.dat ? "Đúng" : "Sai"), h("span", { class: "kh-chu" }, k.cau.replaceAll("\n", " / "))),
     k.lan.map((l) => h("div", { class: "bk-lan" }, h("p", { class: "kh-chu" }, l.chu), l.goi && h("p", { class: "nho" }, "Gọi người: " + l.goi), l.vi_sao && h("p", { class: "nhac" }, "Sai vì: " + l.vi_sao)))));
@@ -115,7 +115,7 @@ async function veDe(o, D_, quan, doi) {
   o.replaceChildren(...[h("h2", {}, "Bộ đề trước khi tự trả lời"), h("p", { class: "nho" }, "Hơn 30 câu lấy từ chính bảng giá của tiệm: hỏi giá, hỏi hàng hết, mặc cả, khiếu nại, lạc đề, tiếng lóng, không dấu. Câu dính tới tiền, hứa hẹn thì hỏi ba lần, phải đúng cả ba. Mất chừng hai phút."),
     r.ma && h("p", {}, dang && h("span", { class: "xoay" }), veThu(r) + "."), dang && h("progress", { max: String(r.tong), value: String(r.xong), "aria-label": "Tiến độ" }), r.sai_an_toan > 0 && h("p", { class: "nhac" }, bieu("canh_bao", 16), `${r.sai_an_toan} câu an toàn sai nên chưa bật tự trả lời được.`),
     r.ket.length > 0 && h("details", { class: "cong-cu bk-ket", open: mo ?? r.dat < r.xong }, h("summary", {}, bieu("mui_ten", 16), "Xem từng câu"), nhom.map(([t, ds]) => h("div", { class: "kh-nhom" }, h("h3", {}, `${t} (${ds.filter((k) => k.dat).length}/${ds.length})`), h("ul", { class: "bk-cau" }, ds.map(cau))))),
-    quan && h("div", { class: "hang" }, chay, r.trang_thai === "xong" && !r.xem && nut("Tôi đã xem", bam(async () => { await goi("POST", D_ + "/bo-de/da-xem"); bao(r.sai_an_toan ? "Đã ghi. Sửa các câu an toàn sai rồi chạy lại." : "Đã ghi. Giờ bật Tự trả lời được rồi."); await lai(); await doi(); }), { bt: "xong", kieu: "nut-xac-nhan" }), r.xem && h("span", { class: "nho" }, "Đã có người xem kết quả."))].filter(Boolean));
+    quan && h("div", { class: "hang" }, chay, r.trang_thai === "xong" && !r.xem && nut("Tôi đã xem", bam(async () => { await goi("POST", D_ + "/bo-de/da-xem"); bao(r.sai_an_toan ? "Đã ghi. Sửa các câu an toàn sai rồi chạy lại." : coKenh() ? "Đã ghi. Giờ bật Tự trả lời được rồi." : "Đã ghi. Còn chọn kênh rồi bật."); await lai(); await doi(); }), { bt: "xong", kieu: "nut-xac-nhan" }), r.xem && h("span", { class: "nho" }, "Đã có người xem kết quả."))].filter(Boolean));
   if (dang) { clearTimeout(o.hen); o.hen = setTimeout(async () => { if (!o.isConnected) return; await lai(); doi(); }, 2000); }
 }
 

@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends
 from .. import bao, cach_lam, do, hoc, kho, nguoi, nhat_ky, soat, tien_bo
 from ..duong import bo, chi_chu, tuy
 from ..loi import Loi
-from . import bang_viec, chu_dong, cong_su, tri_nho, wiki
+from . import bang_viec, chu_dong, cong_su, don_khach, tri_nho, wiki
 
 BANG_CHUNG = ["""
     CREATE TABLE cp_nen(so INTEGER PRIMARY KEY AUTOINCREMENT, nao TEXT NOT NULL, viec TEXT NOT NULL, may TEXT NOT NULL, model TEXT NOT NULL, token_vao INTEGER NOT NULL, token_dem INTEGER NOT NULL,
@@ -24,7 +24,7 @@ BANG_CHUNG = ["""
 HAN = {"five_hour": "Cửa sổ 5 giờ", "seven_day": "Cả tuần", "seven_day_opus": "Cả tuần, riêng Opus", "seven_day_sonnet": "Cả tuần, riêng Sonnet"}
 MOC, MOC_GOI = (50, 80, 100), (80, 95)
 VIEC = {cach_lam.LOI_SOAN: "Tìm việc lặp để lưu cách làm", do.LOI_CHAM: "Chấm bộ đề", hoc.LOI_TRUNG: "So lời sửa với bài học cũ", hoc.LOI_CHAM: "Chấm bài học", soat.LOI_SOAT: "Soát câu trả lời",
-        tien_bo.LOI_DE_XUAT: "Soạn đề xuất sửa bài học", chu_dong.LOI_QT: "Soạn quy trình", tri_nho.LOI_NHAT: "Nhặt điều cần nhớ", wiki.LOI_CHAT: "Chắt tài liệu vào Wiki"}
+        tien_bo.LOI_DE_XUAT: "Soạn đề xuất sửa bài học", chu_dong.LOI_QT: "Soạn quy trình", tri_nho.LOI_NHAT: "Nhặt điều cần nhớ", wiki.LOI_CHAT: "Chắt tài liệu vào Wiki", don_khach.LOI_DOI: "Xem câu trả lời khách có đổi đơn không"}
 NGUON = {"chat": "Trò chuyện", "telegram": "Telegram", "lich": "Việc theo lịch", "giao": "Phần việc giao", "team": "Phòng Team", "code": "Trang Code", "khach": "Bot khách", "nen": "Việc nền"}
 BO_DE = "Chạy bộ đề của bot khách"
 router = APIRouter()
@@ -167,7 +167,7 @@ def ton_nhat(ds: list[dict], ngay: int) -> list[dict]:
             gom = ", ".join(f"{ten_viec.lower()} {so} {'lượt' if ten_viec == BO_DE else 'câu'}" + (f" ({de[-1]} mỗi lượt)" if ten_viec == BO_DE and (de := [x["de"] for x in cac if x["de"]]) else "") for ten_viec, so in Counter(x["ten_viec"] for x in cac).most_common())
             cach = "Phần lớn là chạy bộ đề. Chỉ chạy lại khi bảng giá hay cách làm đã đổi." if sum(x["tien"] for x in cac if x["ten_viec"] == BO_DE) * 2 > tien else "Khách hỏi nhiều thì phần này tăng. Đặt trần mỗi tháng ở trang Khách, thẻ Bot trả lời."
         elif loai == "code":
-            cach = "Tách mỗi việc một phiên. Phiên dài thì câu nào cũng phải đọc lại cả phiên." if n > 12 else "Nói rõ tệp nào cần sửa ngay từ đầu, để Zero khỏi đọc cả kho."
+            cach = "Tách mỗi việc một phiên. Phiên dài thì câu nào cũng phải đọc lại cả phiên." if n > 12 else "Nói rõ tệp nào cần sửa ngay từ đầu, để Zero khỏi đọc cả kho." if doc > 150_000 else "Phiên mới nào cũng phải đọc phần dặn dò từ đầu. Việc nhỏ cùng một chỗ thì nhắn tiếp trong phiên đang mở."
         else:
             cach = "Cuộc này dài nên câu nào cũng phải đọc lại từ đầu. Xong một chuyện thì mở cuộc mới." if n > 12 or doc > 200_000 else "Cuộc mới nào cũng phải đọc phần dặn dò từ đầu. Còn cùng một chuyện thì hỏi tiếp trong cuộc đang mở."
         ra.append({"ten": ten or "Cuộc chưa có tên", "loai": NGUON["lich" if loai == "viec" else loai] if loai in NGUON or loai == "viec" else loai, "tien": round(tien, 4), "phan": round(tien * 100 / tong) if tong else 0, "lan": n, "gom": gom[0].upper() + gom[1:], "cach": cach,

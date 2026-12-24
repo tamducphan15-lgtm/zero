@@ -123,6 +123,7 @@ async function veDanhSach(goc, xemTruoc) {
       : [q ? h("p", { class: "nho giua" }, "Không có ghi chú nào khớp.") : h("div", { class: "trong" }, bieu("wiki", 28), h("h2", {}, "Wiki còn trống"),
         h("p", {}, "Wiki là tập ghi chú để dùng lại: công thức, quy định, kinh nghiệm. Tài liệu gốc như Excel, PDF thì bỏ vào ", h("a", { href: "#/tep" }, "Tệp"), "."),
         h("ol", {}, h("li", {}, "Bấm Thêm để tự viết một ghi chú."), h("li", {}, "Hoặc gửi một tài liệu vào trò chuyện rồi bảo \"đưa vào Wiki\", Zero chắt ra ghi chú có ghi nguồn."), h("li", {}, "Lần sau hỏi, Zero trả lời theo các ghi chú này.")), h("a", { class: "nut", href: "#/tro-chuyen" }, "Mở trò chuyện"))]));
+    if (r.tai_lieu) than.append(h("p", { class: "nho giua" }, `${r.tai_lieu.toLocaleString("vi-VN")} tài liệu của bot và chuyên gia nằm ở `, h("a", { href: diaTrang("Tài liệu") }, "trang Tệp, thư mục Tài liệu"), "."));
   }
 
   // Mỗi loại: tên, giải thích, một dòng cho mỗi chỗ. Nút nào cũng chỉ đụng một chỗ và hoàn tác được.

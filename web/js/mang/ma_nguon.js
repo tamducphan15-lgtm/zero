@@ -35,10 +35,12 @@ function hopMoi(goc) {
   const oDuong = h("input", { type: "text", required: true, spellcheck: "false", autocomplete: "off", value: goc[0] || "", placeholder: "Dán đường dẫn hoặc bấm Chọn", onchange: xem }), oViec = h("textarea", { rows: "2", placeholder: "Ví dụ: sửa lỗi tính thuế" });
   const oCay = h("input", { type: "checkbox" }), nhanCay = h("span", { class: "nho mn-cay" }), saiThuMuc = h("p", { class: "mn-sai", role: "alert" });
   const muc = h("fieldset", { class: "mn-muc" }, h("legend", {}, "Zero được làm tới đâu"), MUC.map(([m, ten, giai]) => h("label", { class: "o-chon" }, h("input", { type: "radio", name: "muc", value: m, checked: m === (localStorage.getItem("zero.code.muc") || "de_xuat") }), h("span", {}, h("strong", {}, ten), h("span", { class: "nho" }, giai)))));
+  let lanXem = 0;
   async function xem(giuChon) {
-    const dangChon = oCay.checked; oCay.disabled = true;
+    const lan = ++lanXem, dangChon = oCay.checked; oCay.disabled = true;
     try {
       const t = oDuong.value.trim() ? await lay("/ma-nguon/thu-muc-git?duong=" + encodeURIComponent(oDuong.value.trim())) : { git: false };
+      if (lan !== lanXem) return !t.loi; // đã dò lại thư mục khác: kết quả cũ không được đổi ô người dùng vừa chọn
       saiThuMuc.textContent = t.loi ? `${t.loi} ${t.cach_sua}` : ""; oDuong.setAttribute("aria-invalid", String(!!t.loi));
       oCay.disabled = !t.git; oCay.checked = t.git && (giuChon === true ? dangChon : true);
       nhanCay.textContent = t.loi ? "" : t.git ? `Zero làm trên một bản chép, thư mục của anh chị giữ nguyên tới khi bấm gộp.${t.sua ? ` ${t.sua} tệp đang sửa dở không theo sang bản chép.` : ""}` : "Thư mục này không theo dõi thay đổi bằng git nên Zero sửa thẳng vào đó, vẫn có mốc để quay lại.";
@@ -135,7 +137,7 @@ async function trangPhien(goc, ma) {
   async function veDoi(dat) {
     const r = await lay(`/ma-nguon/${ma}/doi${tu ? "?tu=" + tu : ""}`), moc = p.moc.find((m) => m.so === r.tu);
     const cong = r.tep.reduce((t, x) => t + (x.cong || 0), 0), tru = r.tep.reduce((t, x) => t + (x.tru || 0), 0);
-    const dau = h("div", { class: "hang mn-doi-dau" }, h("strong", {}, r.tep.length ? `${r.tep.length} tệp` : "Chưa có gì đổi"), r.tep.length > 0 && soDong({ cong, tru }), h("span", { class: "nho" }, tu ? `so với ${VI[moc?.vi]?.toLowerCase() || "mốc"} ${lucNao(moc?.luc, true)}` : "từ lúc mở phiên"), tu && nut("Xem cả phiên", () => { tu = null; veTab(); }, { kieu: "nut-chu" }),
+    const dau = h("div", { class: "hang mn-doi-dau" }, h("strong", {}, r.tep.length ? `${r.tep.length} tệp` : "Chưa có gì đổi"), r.tep.length > 0 && soDong({ cong, tru }), h("span", { class: "nho" }, tu ? `so với ${moc?.ten || VI[moc?.vi]?.toLowerCase() || "mốc"} ${lucNao(moc?.luc, true)}` : "từ lúc mở phiên"), tu && nut("Xem cả phiên", () => { tu = null; veTab(); }, { kieu: "nut-chu" }),
       nut("Xem lại", veTab, { bt: "thu_lai", kieu: "nut-chu day" }));
     dat(dau, h("div", { class: "mn-ds" }, r.tep.map((t) => {
       const than = h("div"), dt = h("details", { ontoggle: async () => { if (!dt.open || than.firstChild) return; than.append(h("p", { class: "nho" }, "Đang mở")); try { than.replaceChildren(veKhac((await lay(`/ma-nguon/${ma}/khac?tu=${r.tu}&nay=${r.nay}&tep=${encodeURIComponent(t.tep)}`)).khac, t.tep)); } catch (e) { than.replaceChildren(khoiLoi(e)); } } },
@@ -147,8 +149,8 @@ async function trangPhien(goc, ma) {
 
   async function veMoc(dat) {
     await nap();
-    dat(h("div", { class: "hang mn-doi-dau" }, h("strong", {}, "Các mốc"), h("span", { class: "nho" }, "Trả về mốc nào thì lúc này cũng được giữ lại."), nut("Đặt mốc", khoaNut(async () => { await goi("POST", `/ma-nguon/${ma}/moc`); await veTab(); }), { bt: "them", kieu: "nut-chu day" })),
-      h("ul", { class: "mn-moc" }, p.moc.map((m) => h("li", {}, h("div", {}, h("strong", {}, VI[m.vi] || "Mốc"), h("p", { class: "nho" }, [lucNao(m.luc, true), m.cau].filter(Boolean).join(" · "))),
+    dat(h("div", { class: "hang mn-doi-dau" }, h("strong", {}, "Các mốc"), h("span", { class: "nho" }, "Trả về mốc nào thì lúc này cũng được giữ lại."), nut("Đặt mốc", khoaNut(async () => { const { so } = await goi("POST", `/ma-nguon/${ma}/moc`); await veTab(); const oTen = oPhai.querySelector(`[data-moc="${so}"]`); oTen ? oTen.focus() : bao("Chưa có gì đổi từ mốc gần nhất, dùng luôn mốc đó."); }), { bt: "them", kieu: "nut-chu day" })),
+      h("ul", { class: "mn-moc" }, p.moc.map((m) => h("li", {}, h("div", {}, m.vi === "nguoi" ? h("input", { type: "text", class: "mn-ten-moc", "data-moc": m.so, value: m.ten, maxlength: "80", placeholder: `Mốc ${lucNao(m.luc)}, gõ tên cho dễ nhớ`, "aria-label": "Tên mốc", onkeydown: (e) => { if (e.key === "Enter") e.target.blur(); }, onchange: async (e) => { try { await goi("PATCH", `/ma-nguon/${ma}/moc`, { so: m.so, ten: e.target.value }); m.ten = e.target.value.trim(); bao("Đã đặt tên mốc."); } catch (x) { baoLoi(x); } } }) : h("strong", {}, VI[m.vi] || "Mốc"), h("p", { class: "nho" }, [lucNao(m.luc, true), m.cau].filter(Boolean).join(" · "))),
         nut("Xem khác", () => { tu = m.so; chuyen("doi"); }, { kieu: "nut-chu" }), nut("Trả về", () => hoiVe(m.so), { kieu: "nut-chu" })))));
   }
   function hoiVe(so) {
