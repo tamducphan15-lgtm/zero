@@ -20,7 +20,18 @@ def test_chua_dang_nhap_va_trang_la_deu_khong_vao_duoc(dia_chi):
     assert k.post("/api/dang-xuat", headers={"Origin": "http://la.com"}).status_code == 403
     sai = k.post("/api/dang-nhap", json={"ten": "Tâm", "mat_khau": "sai"})
     assert (sai.status_code, sai.json()["loi"]) == (403, "Sai tên hoặc mật khẩu.")
+    for ten in ("tâm", "tam", " TAM ", "Ta\u0302m"):  # bàn phím điện thoại hay gõ không dấu
+        assert k.post("/api/dang-nhap", json={"ten": ten, "mat_khau": "mat khau"}).status_code == 200
     assert k.post("/api/lan-dau", json={"ten": "Lạ", "mat_khau": "abcd"}).status_code == 409
+
+
+def test_hai_nguoi_ten_chi_khac_dau_thi_phai_go_du_dau(dia_chi, tam):
+    ma = [tam.goi("POST", "/api/nguoi", ten=t, mat_khau="mat khau")["ma"] for t in ("Hà", "Hạ")]
+    vao = lambda ten: httpx.post(dia_chi + "/api/dang-nhap", json={"ten": ten, "mat_khau": "mat khau"})  # noqa: E731
+    assert vao("hà").json()["nguoi"]["ten"] == "Hà" and vao("Hạ").json()["nguoi"]["ten"] == "Hạ"
+    assert vao("ha").status_code == 403 and "khác dấu" in vao("ha").json()["loi"]
+    for m in ma:
+        tam.goi("DELETE", f"/api/nguoi/{m}")
 
 
 def test_chu_chay_dan_co_ten_hoi_thoai_va_nho_cau_truoc(tam):

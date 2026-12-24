@@ -227,7 +227,7 @@ def _xem_tua(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 def _cau_hoi(bo_nao: str, nguoi: str, ma: str) -> dict:
     t = hoi_thoai.lay_tin(bo_nao, nguoi, ma)
     if t["vai"] != "nguoi" or hoi_thoai.lay(bo_nao, nguoi, t["hoi_thoai"])["loai"] == "team":
-        raise Loi("Chỉ tua lại được từ một câu của anh chị trong cuộc riêng.")
+        raise Loi("Chỉ sửa và hỏi lại được một câu của anh chị trong cuộc riêng.")
     return t
 
 
@@ -236,7 +236,7 @@ def tua_lai(ma: str, tra_tep: bool = can(), n: dict = Depends(ai), b: str = Depe
     """Cuộc mới có mọi tin trước câu này; cuộc cũ còn nguyên. `tra_tep`: tệp Zero đã sửa từ câu này trở đi về lại bản trước đó."""
     t = _cau_hoi(b, n["ma"], ma)
     h = hoi_thoai.lay(b, n["ma"], t["hoi_thoai"])
-    moi = hoi_thoai.tao(b, n["ma"], h["chuyen_gia"], ten=f"{h['ten'] or hoi_thoai.TEN_TRONG} (nhánh)")
+    moi = hoi_thoai.tao(b, n["ma"], h["chuyen_gia"], ten=f"Nhánh: {(h['ten'] or hoi_thoai.TEN_TRONG).removeprefix('Nhánh: ')}")
     doi, g = {}, kho.mot(b, "SELECT gon, gon_so, gon_luc, may FROM cuoc WHERE ma=?", h["ma"])
     with kho.mo(b) as con:
         for x in con.execute("SELECT * FROM tin WHERE hoi_thoai=? AND so<? AND trang_thai<>'dang' ORDER BY so", (h["ma"], t["so"])).fetchall():

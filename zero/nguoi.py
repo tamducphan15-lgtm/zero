@@ -5,6 +5,7 @@ import hmac
 import secrets
 import sqlite3
 import time
+import unicodedata
 
 from . import kho
 from .loi import Loi
@@ -52,11 +53,20 @@ def tao(ten: str, mat_khau: str, ten_bo_nao: str, la_chu: bool) -> dict:
     return {"ma": ma, "ten": ten, "la_chu": la_chu}
 
 
+def _theo_ten(ten: str) -> list[dict]:
+    """Người có tên này. Gõ đúng từng chữ thì đúng người đó, không thì so không kể hoa thường, rồi không kể dấu."""
+    ds, ten = kho.doc("", "SELECT * FROM nguoi"), unicodedata.normalize("NFC", ten or "").strip()
+    return next((co for so in (str, str.casefold, kho.bo_dau) if (co := [n for n in ds if so(n["ten"]) == so(ten)])), [])
+
+
 def dang_nhap(ten: str, mat_khau: str) -> dict:
-    n = kho.mot("", "SELECT * FROM nguoi WHERE ten=?", (ten or "").strip())
+    co = _theo_ten(ten)
+    if len(co) > 1:
+        raise Loi("Có mấy người tên giống nhau, chỉ khác dấu.", "Gõ tên đủ dấu, đúng chữ hoa chữ thường.", 403)
+    n = co[0] if co else None
     if not n or not dung_mat_khau(mat_khau or "", n["mat_khau"]):
         time.sleep(CHO_KHI_SAI)
-        raise Loi("Sai tên hoặc mật khẩu.", ma=403)
+        raise Loi("Sai tên hoặc mật khẩu.", "Tên là tên gọi đặt lúc tạo tài khoản, gõ không dấu cũng được.", 403)
     return n
 
 

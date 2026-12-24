@@ -12,9 +12,9 @@ const KHUC = 24, MUC_LUC_TU = 4; // vẽ sẵn chừng này tin cuối, cuộn l
 
 // ds: {lamMoi(), datTen(ma, ten), dangChay(ma, bool), cua(chuyen gia)}; diToi(ma): đổi địa chỉ khi vừa tạo cuộc mới
 export function taoKhungChat(ds, diToi) {
-  let ma = null, dangXem = null, bam = true, cuoi = 0, luot = null, dsCho = [], dau = null, tuMinh = false, voi = null, phong = null, duAn = null; // duAn: dự án của cuộc này; phong: phòng Team đang mở, vài người có thể trả lời cùng lúc; voi: chuyên gia của cuộc này, trống là Zero; dau: dấu của cuộc lúc vừa đọc; tuMinh: chính trang này vừa làm nó đổi; luot: đang chạy; dsCho: đã gửi, đợi tới lượt
+  let ma = null, dangXem = null, bam = true, cuoi = 0, luot = null, dsCho = [], dau = null, tuMinh = false, voi = null, phong = null, duAn = null; // duAn: dự án của cuộc này; phong: team đang mở, vài người có thể trả lời cùng lúc; voi: chuyên gia của cuộc này, trống là Zero; dau: dấu của cuộc lúc vừa đọc; tuMinh: chính trang này vừa làm nó đổi; luot: đang chạy; dsCho: đã gửi, đợi tới lượt
   let ds_ = [], gon = null, dauVe = 0, theTheo = new Map(), cauCuoi = new Map(); // ds_: mọi tin của cuộc; dauVe: tin đầu tiên đã vẽ ra trang
-  const cung = new Set(); // các câu đang chạy ở đây, ngoài phòng Team thì chỉ một
+  const cung = new Set(); // các câu đang chạy ở đây, ngoài team thì chỉ một
   const trong = h("div", { class: "cot" }), bao_ = h("div", { class: "cot" });
   const cuon = h("div", { class: "cuon", tabindex: "-1" }, trong), noi = h("p", { class: "an-mat", role: "status", "aria-live": "polite" });
   const nutXuong = nut("Xuống cuối", () => { bam = true; veCuoi(); }, { bt: "xuong", kieu: "nut-xuong", hidden: true });
@@ -150,7 +150,7 @@ export function taoKhungChat(ds, diToi) {
       const r = await goi("POST", `/tin/${tin.ma}/tua-lai`, { tra_tep });
       localStorage.setItem(`zero.nhap.${phien.boNao}.${r.ma}`, JSON.stringify({ chu: r.chu, tep: r.tep }));
       ds.lamMoi(); location.hash = "#/tro-chuyen/" + r.ma;
-      bao("Đây là nhánh mới, câu cũ đã nằm sẵn ở ô soạn." + (r.da_tra.length ? ` ${r.da_tra.length} tệp đã về bản trước.` : "") + (r.khong_tra.length ? ` Chưa trả lại được: ${r.khong_tra.map(tenTep).join(", ")}.` : ""));
+      bao("Đã mở cuộc mới, cuộc cũ còn nguyên." + (r.da_tra.length ? ` ${r.da_tra.length} tệp đã về bản trước.` : "") + (r.khong_tra.length ? ` Chưa trả lại được: ${r.khong_tra.map(tenTep).join(", ")}.` : ""));
     };
     try {
       const { tep } = await lay(`/tin/${tin.ma}/tua-lai`);
@@ -164,9 +164,9 @@ export function taoKhungChat(ds, diToi) {
   function thoat() { dangXem?.abort(); dangXem = luot = null; dsCho = []; cung.clear(); chay = []; soan.chay(false); nutTrich.hidden = true; bao_.replaceChildren(); datTieuDe({ can: false }); }
 
   function datPhong(p) {
-    voi = null; duAn = null; phong = p; ds.cua({ ma: "team", ten: "Các phòng Team", phong: true }); soan.datTen("phòng " + p.ten); soan.goiDuoc = p.chuyen_gia;
+    voi = null; duAn = null; phong = p; ds.cua({ ma: "team", ten: "Các team", phong: true }); soan.datTen("team " + p.ten); soan.goiDuoc = p.chuyen_gia;
     oVoi.hidden = false;
-    oVoi.replaceChildren(h("div", {}, h("strong", {}, p.ten), h("p", { class: "nho" }, p.chuyen_gia.map((c) => c.ten).join(", ") + (p.nguoi.length > 1 ? " cùng " + p.nguoi.map((n) => n.ten).join(", ") : ""))), h("a", { class: "nut", href: "#/team/" + p.ma }, "Việc của phòng"));
+    oVoi.replaceChildren(h("div", {}, h("strong", {}, p.ten), h("p", { class: "nho" }, p.chuyen_gia.map((c) => c.ten).join(", ") + (p.nguoi.length > 1 ? " cùng " + p.nguoi.map((n) => n.ten).join(", ") : ""))), h("a", { class: "nut", href: "#/team/" + p.ma }, "Việc của team"));
   }
 
   // d: dự án của cuộc, trống là không. Cuộc trong dự án thì cột bên trái là các cuộc của dự án đó
@@ -193,7 +193,7 @@ export function taoKhungChat(ds, diToi) {
       try { const d = await lay("/du-an/" + encodeURIComponent(moiDuAn)); if (ma === null && !trong.children.length) { datVoi(d.chuyen_gia, d); trong.append(h("div", { class: "mo-dau" }, h("h1", {}, d.ten), h("p", {}, d.huong_dan ? "Zero đã có hướng dẫn, tài liệu và điều đã dặn của dự án này." : "Dự án chưa có hướng dẫn. Viết vài dòng để cuộc nào ở đây cũng theo."), !d.huong_dan && d.cua_toi && h("a", { class: "nut", href: "#/du-an/" + d.ma }, "Viết hướng dẫn"))); } } catch (e) { trong.replaceChildren(khoiLoi(e)); }
       return;
     }
-    if (!m) { datVoi(null); goiYDau(phien, (chu) => soan.dien(chu)).then((e) => { if (ma === null && !trong.children.length) trong.append(e); }); return; }
+    if (!m) { datVoi(null); goiYDau(phien, (chu) => soan.dien(chu)).then((e) => { if (ma === null && !trong.children.length) { bam = false; trong.append(e); } }); return; } // màn chào dài hơn màn hình thì đọc từ trên xuống
     const cho = setTimeout(() => { if (ma === m) trong.append(h("p", { class: "nho giua" }, "Đang mở")); }, 250);
     try {
       const ht = await lay("/hoi-thoai/" + encodeURIComponent(m)), p = ht.loai === "team" && await lay("/team/" + encodeURIComponent(m));
@@ -204,7 +204,7 @@ export function taoKhungChat(ds, diToi) {
       if (p) datPhong(p); else datVoi(ht.chuyen_gia, ht.du_an); ds.datTen(m, ht.ten); dau = ht.dau;
       const dangO = ds_.findIndex((t) => t.trang_thai === "dang"); // câu đang chạy thì phải có trên trang để theo
       trong.replaceChildren(canh); veTu(Math.max(0, Math.min(ds_.length - Math.max(KHUC, daVe), dangO < 0 ? 1e9 : dangO - 1))); canh.hidden = dauVe === 0; veDau();
-      if (!ht.tin.length) trong.append(h("p", { class: "nho giua" }, p ? "Gõ @ để gọi đúng người. Không gọi ai thì một người trả lời thay cả phòng." : "Cuộc này chưa có tin nào."));
+      if (!ht.tin.length) trong.append(h("p", { class: "nho giua" }, p ? "Gõ @ để gọi đúng người. Không gọi ai thì một người trả lời thay cả team." : soan.trong() ? "Cuộc này chưa có tin nào." : "Câu của anh chị nằm ở ô soạn, sửa rồi gửi."));
       if (tin && toiTin(tin)) { /* đã tới đúng câu */ } else if (choCu !== null) cuon.scrollTop = cuoi = choCu; else veCuoi();
       chay.splice(0).forEach((v) => { v.batKip(); theoDoi(v); });
       if (!document.hidden) ds.daDoc(m);

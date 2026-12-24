@@ -67,7 +67,7 @@ export function taoSoan(viec) {
   async function gui() {
     if (nutGui.disabled) return;
     const chu = o.value.trim(), gom = tep, khoaCu = khoa, danCu = dan, trichCu = trich, noi = !cach.hidden && cach.querySelector(":checked").value === "noi";
-    const lenh = /^\/([a-z-]+)(?:\s+([\s\S]*))?$/.exec(chu), co = lenh && gop.lenh.find((l) => l.ma === lenh[1]);
+    const lenh = /^\/([a-z-]+)(?:\s+([\s\S]*))?$/.exec(chu), co = lenh && gop.lenh.find((l) => l.ma === lenh[1] || l.cu === lenh[1]);
     if (co) {
       o.value = ""; if (co.nhanTep) { tep = []; dan = []; } dong(); luu(); ve();
       try { await co.chay(ra, co.nhanTep ? kemDan(lenh[2] || "", danCu) : lenh[2] || "", co.nhanTep ? gom.filter((t) => t.duong_dan).map((t) => t.duong_dan) : []); } catch (e) { if (!o.value) { ra.dien(chu); tep = gom; dan = danCu; luu(); ve(); } baoLoi(e); }
@@ -91,7 +91,7 @@ export function taoSoan(viec) {
   const veBang = () => { bang.hidden = !khop.length; bang.replaceChildren(...khop.map((l, i) => h("li", { role: "option", "aria-selected": String(i === viTri), onpointerdown: (e) => { e.preventDefault(); lay_(l); } }, h("strong", {}, "/" + l.ma), h("span", {}, l.ten, l.goi && h("span", { class: "nho" }, " " + l.goi))))); bang.children[viTri]?.scrollIntoView({ block: "nearest" }); };
   o.addEventListener("input", () => {
     const m = /^\/([^\s/]{0,20})$/.exec(o.value), q = m && thuong(m[1]);
-    viTri = 0; khop = m ? gop.lenh.filter((l) => l.ma.startsWith(q) || q.length > 1 && thuong(l.ten).includes(q)) : [];
+    viTri = 0; khop = m ? gop.lenh.filter((l) => l.ma.startsWith(q) || l.cu?.startsWith(q) || q.length > 1 && thuong(l.ten).includes(q)) : [];
     veBang();
   });
   o.addEventListener("keydown", (e) => {

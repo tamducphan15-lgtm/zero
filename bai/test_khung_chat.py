@@ -151,6 +151,7 @@ def test_tua_lai_thanh_nhanh_moi_cuoc_cu_con_nguyen_tep_ve_ban_truoc(tam, nhi):
     nhi.goi("POST", f"/api/tin/{cau}/tua-lai", ma=404, tra_tep=True)
     r = tam.goi("POST", f"/api/tin/{cau}/tua-lai", tra_tep=True)
     assert r["chu"].startswith("goi Write") and r["da_tra"] == ["gia.txt"] and goc.read_text("utf-8") == "bản đầu"
+    assert cac(tam)[r["ma"]]["ten"] == "Nhánh: " + cac(tam)[ht]["ten"]
     assert len(cuoi(tam, ht)) == 4 and [t["vai"] for t in cuoi(tam, r["ma"])] == ["nguoi", "zero"]
     nho = tam.hoi("vao", r["ma"])["chu"]
     assert "Hội thoại trước đó" in nho and "bản hai" not in nho

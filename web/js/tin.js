@@ -1,4 +1,4 @@
-// Một tin trong cuộc trò chuyện: bước đã làm, thẻ hỏi, chữ chạy dần, dòng "Đã nhớ", nút Sao chép và Sửa.
+// Một tin trong cuộc trò chuyện: bước đã làm, thẻ hỏi, chữ chạy dần, dòng "Đã nhớ", nút Sao chép và Chưa đúng.
 import { h, bieu, nut, nutHinh, khoiLoi, chepChu, baoLoi, lucNao, baoLau } from "./dom.js";
 import { goi, lay, laAnh } from "./goi.js";
 import { veVao, anhTep, nutTep } from "./markdown.js";
@@ -68,15 +68,17 @@ function veChuNguoi(chu) {
   return [...ra, chu.slice(cuoi).trim()].filter(Boolean);
 }
 
+const TEN_LENH = { plan: "ke-hoach", goal: "muc-tieu" }; // tên người dùng thấy, khi khác mã nằm trong sổ
+
 // khung: {tuaLai(tin)}, trống ở trang chỉ xem
 export function veTinNguoi(tin, khung) {
   const ai = tin.nguoi && h("p", { class: "tin-ai" }, tin.nguoi);
-  const chu = h("div", { class: "bong-nguoi" }, tin.lenh && h("span", { class: "tin-lenh" }, "/" + tin.lenh), h("div", { class: "van-tho" }, veChuNguoi(tin.chu || "")));
+  const chu = h("div", { class: "bong-nguoi" }, tin.lenh && h("span", { class: "tin-lenh" }, "/" + (TEN_LENH[tin.lenh] || tin.lenh)), h("div", { class: "van-tho" }, veChuNguoi(tin.chu || "")));
   const chep = nut("Sao chép", () => chepChu(tin.chu, chep), { bt: "chep", kieu: "nut-chu" });
   return h("article", { class: "tin nguoi", "aria-label": "Tin của " + (tin.nguoi || "anh chị") }, ai,
     tin.theo_lich && h("p", { class: "tin-lich" }, bieu("viec", 14), `Việc theo lịch, hẹn ${lucNao(tin.theo_lich.hen, true)}${tin.theo_lich.tre ? ", chạy trễ" : ""}`),
     tin.trich && h("blockquote", { class: "tin-trich", title: tin.trich }, tin.trich.replace(/\s+/g, " ")), tin.tep?.length ? h("div", { class: "tep-gui" }, tin.tep.map((d) => (laAnh(d) ? anhTep(d) : nutTep(d)))) : null,
-    tin.chu && chu, h("div", { class: "tin-nut" }, tin.noi && h("span", { class: "nho" }, "Nối vào câu đang làm"), tin.chu && chep, khung?.tuaLai && tin.ma && !tin.noi && !tin.theo_lich && nut("Tua lại", () => khung.tuaLai(tin), { bt: "tua", kieu: "nut-chu", title: "Mở nhánh mới từ câu này, cuộc cũ còn nguyên" }), h("time", {}, lucNao(tin.luc, true))));
+    tin.chu && chu, h("div", { class: "tin-nut" }, tin.noi && h("span", { class: "nho" }, "Nối vào câu đang làm"), tin.chu && chep, khung?.tuaLai && tin.ma && !tin.noi && !tin.theo_lich && nut("Sửa và hỏi lại", () => khung.tuaLai(tin), { bt: "sua", kieu: "nut-chu", title: "Sửa câu này rồi hỏi lại trong một cuộc mới, cuộc cũ còn nguyên" }), h("time", {}, lucNao(tin.luc, true))));
 }
 
 // ---------- cảm xúc: "Chưa tốt" và "Sai" thì mở luôn ô sửa để Zero học ----------
@@ -157,6 +159,7 @@ function taoDai() {
   } };
 }
 
+const NGHI_LAI = 5000, LAU = 15; // mili giây chữ đứng yên thì là đang nghĩ tiếp; giây chưa có chữ nào thì nói thêm một câu
 const itDong = matchMedia("(prefers-reduced-motion: reduce)");
 
 // viec: {sua(tin, dung_la), thuLai(tin), traLoiThe(the, dong_y) trả về việc làm tiếp nếu bấm muộn, boCho(tin), doi(), voi() mã chuyên gia của cuộc, chiXem: chỉ để đọc}
@@ -165,7 +168,7 @@ export function taoTinZero(tin, the, viec) {
   const ten = tin.ai?.ten || "Zero", oAi = tin.ai && tin.ai.ma !== viec.voi?.() && h("p", { class: "tin-ai" }, anhCg(tin.ai, "nho"), ten);
   const el = h("article", { class: "tin zero", "aria-label": "Tin của " + ten }, oAi, oDai, oDau, oBuoc, oThe, oNghi, oChu, oDuoi);
   const buocEl = new Map(), buocCo = new Map(), theCo = new Map(the.map((t) => [t.ma, t]));
-  let dich = tin.chu || "", hien = dich.length, khung = 0, dongHo = 0, matNoi = false, doiLuot = false, tu = tin.luc, kip = 0, dangKiem = "", nho = tin.bai_hoc || [];
+  let dich = tin.chu || "", hien = dich.length, khung = 0, dongHo = 0, matNoi = false, doiLuot = false, tu = tin.luc, kip = 0, dangKiem = "", nho = tin.bai_hoc || [], lucChu = 0, vePha = () => {}; // lucChu: chữ vừa tới lúc nào, 0 là sau đó đã sang việc khác
   const dang = () => tin.trang_thai === "dang";
 
   const veDau = () => oDau.replaceChildren(...gop.dauTin.map((f) => f(tin, viec)).filter(Boolean));
@@ -210,8 +213,17 @@ export function taoTinZero(tin, the, viec) {
   }
   const hen = () => { if (!khung) khung = document.hidden ? setTimeout(buoc, 60) : requestAnimationFrame(buoc); };
 
+  // Đang ở pha nào, đọc từ chính các sự kiện của câu này
+  function pha() {
+    if (matNoi) return "Mất kết nối, đang nối lại";
+    if ([...theCo.values()].some((t) => t.trang_thai === "cho")) return "Đang đợi anh chị bấm";
+    if (dangKiem) return DANG_KIEM[dangKiem];
+    const b = [...buocCo.values()].findLast((x) => x.trang_thai === "dang");
+    return b ? `${ten} đang làm: ${b.nhan}` : `${ten} đang ${lucChu && performance.now() - lucChu < NGHI_LAI ? "viết" : "nghĩ"}`;
+  }
+
   function veDuoi() {
-    clearInterval(dongHo);
+    clearInterval(dongHo); vePha = () => {};
     const k = !dang() && tin.kiem;
     oNghi.replaceChildren(...(k && canNoi(k) ? [h("p", { class: "con-nghi", role: "note" }, bieu("canh_bao", 16), h("span", {}, h("strong", {}, "Zero chưa chắc chỗ này: "), loiNghi(k)))] : []));
     oChu.classList.toggle("dang-sua", dang() && dangKiem !== "" && dangKiem !== "dang");
@@ -219,10 +231,11 @@ export function taoTinZero(tin, the, viec) {
     if (dang() && doiLuot) {
       con.push(h("div", { class: "dang-chay" }, "Làm ngay sau câu trên", nut("Bỏ câu này", () => viec.boCho(tin), { kieu: "nut-chu" })));
     } else if (dang()) {
-      const cho = [...theCo.values()].some((t) => t.trang_thai === "cho"), lau = h("span", { class: "nho" });
-      const dem = () => { const g = Math.floor((Date.now() - new Date(tu)) / 1000); lau.textContent = g >= 3 ? baoLau(g * 1000) : ""; };
+      const oPha = h("span", { class: "pha" }), lau = h("span", { class: "nho" }), cauLau = h("p", { class: "nho", hidden: true }, `Câu này cần thêm thời gian. Anh chị cứ làm việc khác, ${ten} vẫn làm tiếp và câu trả lời sẽ nằm ở đây.`);
+      vePha = () => { const p = pha(); if (oPha.textContent !== p) oPha.textContent = p; };
+      const dem = () => { const g = Math.floor((Date.now() - new Date(tu)) / 1000); lau.textContent = g >= 3 ? baoLau(g * 1000) : ""; cauLau.hidden = g < LAU || dich !== ""; vePha(); };
       dem(); dongHo = setInterval(() => (el.isConnected ? dem() : clearInterval(dongHo)), 1000);
-      con.push(h("div", { class: "dang-chay" }, cham(), matNoi ? "Mất kết nối, đang nối lại" : cho ? "Đang đợi anh chị bấm" : DANG_KIEM[dangKiem] || ten + " đang làm", lau), ...nho.map(dongNho));
+      con.push(h("div", { class: "dang-chay" }, cham(), oPha, lau), cauLau, ...nho.map(dongNho));
     } else {
       if (tin.trang_thai === "loi") con.push(khoiLoi({ loi: tin.loi || "Lượt này bị lỗi, Zero chưa làm xong.", cach_sua: tin.cach_sua }, tin.da_lai || viec.chiXem ? null : () => viec.thuLai(tin), tin.dai ? "Làm tiếp" : "Thử lại"));
       if (tin.trang_thai === "dung") con.push(h("div", { class: "hang" }, h("p", { class: "nho" }, "Đã dừng theo yêu cầu."), tin.dai?.trang_thai === "dung" && nut("Làm tiếp", () => viec.thuLai(tin), { bt: "thu_lai" })));
@@ -230,7 +243,7 @@ export function taoTinZero(tin, the, viec) {
       con.push(...nho.map(dongNho));
       if (tin.sua_cach) con.push(h("div", { class: "da-nho" }, bieu("bai_hoc", 16), h("span", { class: "ba-dong" }, h("strong", {}, `Đã ghi vào cách làm "${tin.sua_cach.ten}": `), tin.sua_cach.dung_la), h("a", { class: "nut-chu", href: "#/ky-nang/cach-lam:" + tin.sua_cach.ma }, "Xem")));
       const chep = nut("Sao chép", () => chepChu(tin.chu, chep), { bt: "chep", kieu: "nut-chu" });
-      const sua = nut("Sửa", () => moSua(sua), { bt: "sua", kieu: "nut-chu", title: "Dạy Zero làm đúng, lần sau nhớ" });
+      const sua = nut("Chưa đúng", () => moSua(sua), { bt: "bai_hoc", kieu: "nut-chu", title: "Dạy Zero làm đúng, lần sau nhớ" });
       const oKiem = h("div", { hidden: true }), dauKiem = k?.model && h("button", { type: "button", class: "nut-chu dau-kiem " + k.ket_qua, "aria-expanded": "false", onclick: () => {
         oKiem.hidden = !oKiem.hidden;
         if (!oKiem.firstChild) oKiem.append(veKiem(k));
@@ -302,11 +315,11 @@ export function taoTinZero(tin, the, viec) {
     el, get tin() { return tin; },
     batKip() { kip = performance.now() + 500; }, // mở lại giữa lượt: phần đã trả lời hiện ngay, không gõ lại từ đầu
     xepHang(c) { if (doiLuot && !c) tu = Date.now(); doiLuot = c; veDuoi(); },
-    chu(them) { dich += them; if (dich.length > hien) hen(); },
-    chuMoi() { dich = ""; hien = 0; veVao(oChu, ""); },
+    chu(them) { dich += them; lucChu = performance.now(); vePha(); if (dich.length > hien) hen(); },
+    chuMoi() { lucChu = 0; dich = ""; hien = 0; veVao(oChu, ""); },
     dai(d) { veDai(d); viec.doi(); },
     mang(ten, du) { tin.mang = { ...tin.mang, [ten]: du }; veDau(); viec.doi(); },
-    buoc(b) { themBuoc(b); viec.doi(); },
+    buoc(b) { lucChu = 0; themBuoc(b); vePha(); viec.doi(); },
     the(t) { theCo.set(t.ma, t); if (buocCo.has(t.buoc)) themBuoc(buocCo.get(t.buoc)); veCacThe(); veDuoi(); viec.doi(); },
     nho(bh) { nho = [...nho.filter((x) => x.ma !== bh.ma), bh]; veDuoi(); viec.doi(); },
     kiem(tt) { dangKiem = tt; veDuoi(); viec.doi(); },

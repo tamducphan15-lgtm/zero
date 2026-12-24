@@ -82,10 +82,10 @@ def test_dan_dai_thanh_the_trich_doan_ghim_va_goi_y(p):
 def test_go_gach_cheo_hien_lenh_goal_thieu_tieu_chi_thi_hoi(p):
     o = p.locator(".soan textarea")
     o.fill("/")
-    expect(p.locator(".bang-lenh li").first).to_contain_text("/plan")
-    o.fill("/goa")
+    expect(p.locator(".bang-lenh li").first).to_contain_text("/ke-hoach")
+    o.fill("/goa")  # tên cũ vẫn dùng được
     o.press("Enter")
-    expect(o).to_have_value("/goal ")
+    expect(o).to_have_value("/muc-tieu ")
     o.press_sequentially("noi Có chữ mèo.")
     o.press("Enter")
     p.get_by_label("Đạt khi").fill("có chữ mèo")
@@ -118,7 +118,10 @@ def test_bieu_do_bang_xep_duoc_bieu_mau_gui_lai_va_trang_html(p):
 
 def test_lap_du_an_roi_tro_chuyen_trong_do(p):
     p.goto("/#/du-an/moi")
-    p.get_by_label("Tên dự án").fill("Mở quán hai")
+    expect(p.get_by_label("Tên dự án")).to_be_focused()
+    expect(p.locator(".ben [aria-current]")).to_have_text("Trò chuyện")
+    expect(p.locator(".the-trang")).to_have_count(0)  # không thành một thẻ lạ ở đầu Trò chuyện
+    p.keyboard.type("Mở quán hai")
     p.get_by_label("Hướng dẫn riêng").fill("Tính bằng triệu.")
     p.get_by_role("button", name="Tạo dự án").click()
     p.get_by_role("link", name="Trò chuyện trong dự án").click()
@@ -231,4 +234,62 @@ def test_nguoi_it_quyen_mo_trang_cua_chu_thi_duoc_noi_ro(trinh_duyet, dia_chi, n
     expect(p.locator(".chan-ngan")).to_contain_text("NhiCửa hàng")
     p.locator(".chan-ngan").get_by_role("button", name="Đăng xuất").click()
     expect(p.get_by_role("heading", name="Đăng nhập")).to_be_visible()
+
+
+def test_cho_cau_tra_loi_thi_thay_dang_nghi_hay_dang_lam_gi(p, tmp_path):
+    o, tep = p.locator(".soan textarea"), tmp_path / "xong.txt"
+    o.fill(f"doi tep {tep.as_posix()}")
+    o.press("Enter")
+    expect(p.locator(".dang-chay")).to_contain_text("Zero đang nghĩ")
+    p.goto("/#/tro-chuyen")  # bỏ đi giữa chừng rồi quay lại màn đầu
+    p.get_by_role("link", name="Tiếp cuộc đang dở").click()
+    expect(p.locator(".dang-chay")).to_contain_text("Zero đang nghĩ")
+    tep.write_text("x")
+    expect(p.locator(".zero .van-ban")).to_contain_text("Xong.")
+    p.get_by_role("button", name="Chưa đúng").click()
+    expect(p.get_by_label("Thế nào mới đúng?")).to_be_focused()
+    o.fill("ngu")
+    o.press("Enter")
+    expect(p.locator(".dang-chay")).to_contain_text("Zero đang viết")
+    p.get_by_role("button", name="Dừng", exact=True).click()
+    expect(p.locator(".dang-chay")).to_have_count(0)
+
+
+def test_cuoc_cua_viec_tu_chay_nam_rieng_mot_nhom_khong_cham_chua_doc(p, tam):
+    v = tam.goi("POST", "/api/viec", ten="Ghi nhịp", loi_giao="ghi nhịp đi", kieu="lam", lich={"kieu": "ngay", "gio": "07:00"})
+    for lan in (1, 2):
+        tam.goi("POST", f"/api/viec/{v['ma']}/chay")
+        while (g := next(x for x in tam.goi("GET", "/api/viec") if x["ma"] == v["ma"])["gan_nhat"])["trang_thai"] == "dang":
+            p.wait_for_timeout(50)
+    p.reload()
+    nhom = p.locator(".ht-viec")
+    expect(nhom.locator("summary")).to_contain_text("Việc Zero tự làm")
+    expect(p.locator(".ht-ds > ul a").filter(has_text="Ghi nhịp")).to_have_count(0)
+    expect(nhom.get_by_role("link")).to_have_count(0)  # gập sẵn
+    nhom.locator("summary").click()
+    expect(nhom.get_by_role("link", name="Ghi nhịp")).to_have_count(1)
+    expect(nhom.locator(".chua-doc")).to_have_count(0)
+    p.goto(f"/#/tro-chuyen/{g['hoi_thoai']}/{g['tin']}")  # đường từ trang Việc
+    expect(p.locator(".tin.zero")).to_have_count(2)
+
+
+def test_lan_dau_co_the_chao_noi_ro_kho_rieng_va_doi_duoc_mat_khau(trinh_duyet, dia_chi, tam):
+    tam.goi("POST", "/api/nguoi", ten="Bống", mat_khau="mat khau")
+    x = trinh_duyet.new_context(base_url=dia_chi)
+    p = x.new_page()
+    p.goto("/")
+    p.get_by_label("Tên").fill("bong")
+    p.get_by_label("Mật khẩu").fill("mat khau")
+    p.get_by_role("button", name="Đăng nhập").click()
+    chao = p.locator(".chao-dau")
+    expect(chao).to_contain_text("Zero của riêng Bống")
+    chao.get_by_role("button", name="Đổi mật khẩu").click()
+    p.get_by_label("Mật khẩu hiện tại").fill("mat khau")
+    p.get_by_label("Mật khẩu mới").fill("mat khau moi")
+    p.get_by_role("dialog").get_by_role("button", name="Đổi mật khẩu").click()
+    expect(p.get_by_text("Đã đổi mật khẩu.")).to_be_visible()
+    chao.get_by_role("button", name="Đóng lời chào").click()
+    p.reload()
+    expect(p.locator(".goi-y")).to_be_visible()
+    expect(chao).to_have_count(0)
     x.close()

@@ -10,9 +10,9 @@ const duong = (ma) => "/hoi-thoai/" + encodeURIComponent(ma), CUOC = (ma) => "/c
 // baoTen(ten): tên cuộc đang mở, để thanh trên hiện theo
 export function taoDsHoiThoai(moCuoc, baoTen) {
   let ds = [], cua = null, kho = "", chon = null, // cua: đang xem các cuộc với chuyên gia này, trống là với Zero; kho: "" | "cat" | "rac"
-    tenChon = null, hen = 0, lanTai = 0, dangSua = null, keo = null;
+    tenChon = null, hen = 0, lanTai = 0, dangSua = null, keo = null, moViec = false; // moViec: nhóm việc Zero tự làm đang mở
   const moiCua = () => (cua ? (cua.duAn ? "da." : "cg.") + cua.ma : null); // cuộc mới ở chỗ đang xem
-  const oTim = h("input", { type: "search", placeholder: "Tìm trong mọi cuộc", "aria-label": "Tìm trong mọi cuộc trò chuyện", oninput: () => { clearTimeout(hen); hen = setTimeout(lamMoi, 200); } });
+  const oTim = h("input", { type: "search", placeholder: "Lọc danh sách cuộc", "aria-label": "Lọc danh sách cuộc, tìm cả trong nội dung", oninput: () => { clearTimeout(hen); hen = setTimeout(lamMoi, 200); } });
   const khung = h("div", { class: "ht-ds" });
   const nutMoi = nut("Cuộc mới", () => moCuoc(moiCua()), { bt: "them", kieu: "nut-moi" });
   const oCua = h("div", { class: "ht-cua", hidden: true }), oKho = h("div", { class: "ht-kho" }), duAn = oDuAn();
@@ -61,7 +61,7 @@ export function taoDsHoiThoai(moCuoc, baoTen) {
       setTimeout(() => { o.focus(); o.select(); });
       return h("li", { class: "ht-dong" }, o);
     }
-    const chuaDoc = c.chua_doc && c.ma !== chon && !c.dang_chay;
+    const chuaDoc = c.chua_doc && !c.viec && c.ma !== chon && !c.dang_chay;
     const phu = c.doan || [c.nguoi, !cua && c.ten_du_an, !cua && c.chuyen_gia, oTim.value && c.cat_luc && "Đã cất", kho === "rac" ? `còn ${Math.max(1, Math.ceil(30 - (Date.now() - new Date(c.rac_luc)) / 864e5))} ngày` : lucNao(c.luc)].filter(Boolean).join(" · ");
     const li = h("li", { class: "ht-dong" + (c.ma === chon ? " dang-chon" : "") + (chuaDoc ? " chua-doc" : ""), "data-ma": c.ma },
       h("a", { href: "#/tro-chuyen/" + encodeURIComponent(c.ma) + (c.tin ? "/" + c.tin : ""), title: ten, "aria-current": c.ma === chon ? "page" : null },
@@ -91,12 +91,15 @@ export function taoDsHoiThoai(moCuoc, baoTen) {
   function ve() {
     const cuon = khung.scrollTop, con = [];
     let ten = "", ul;
+    const tuLam = kho || oTim.value ? [] : ds.filter((c) => c.viec && !c.ghim); // chuông đã báo kết quả, ở đây chỉ để tìm lại
     for (const c of ds) {
+      if (tuLam.includes(c)) continue;
       const n = nhom(c);
       if (n !== ten) con.push(h("h3", {}, (ten = n)), (ul = h("ul", {})));
       ul.append(veDong(c));
     }
     khung.replaceChildren(...(con.length ? con : [h("p", { class: "nho giua" }, oTim.value ? "Không thấy cuộc nào khớp." : kho === "rac" ? "Thùng rác trống. Cuộc đã xoá nằm đây 30 ngày." : kho ? "Chưa cất cuộc nào." : "Chưa có cuộc nào.")]));
+    if (tuLam.length) khung.append(h("details", { class: "ht-viec", open: moViec || tuLam.some((c) => c.ma === chon), ontoggle: (e) => { moViec = e.target.open; } }, h("summary", {}, bieu("mui_ten", 14), "Việc Zero tự làm", h("small", {}, tuLam.length)), h("ul", {}, tuLam.map(veDong))));
     khung.scrollTop = cuon;
     oKho.replaceChildren(...(cua ? [] : kho ? [nut("Về danh sách", () => sangKho(""), { bt: "mui_ten", kieu: "nut-chu ht-ve" })] : [nut("Đã cất", () => sangKho("cat"), { bt: "cat", kieu: "nut-chu" }), nut("Thùng rác", () => sangKho("rac"), { bt: "xoa", kieu: "nut-chu" })]));
     duAn.hien(!cua && !kho && !oTim.value);
