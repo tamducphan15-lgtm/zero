@@ -30,6 +30,7 @@ class Luot:
         self.tg = tg  # {chat} khi câu này nhắn từ Telegram, câu trả lời gửi về đó
         self.phien_moi = False
         self.vao_viec = False  # còn xếp hàng sau câu trước
+        self.kem = ""  # điều tìm được trong trí nhớ, đi kèm câu này
         self.the_duyet: dict | None = None  # thẻ bấm muộn mà lượt này chạy tiếp
         self.da_duyet: set[str] = set()  # bước gửi đi trong việc theo lịch mà người đã bấm Đồng ý
         self.ma = ma or kho.ma_moi()
@@ -73,7 +74,8 @@ async def gui(bo_nao: str, nguoi: dict, ma_ht: str, chu: str, tep: list[str], tg
         ten = hoi_thoai.ten_tu_cau(chu) or f"Tệp {tep[0].rsplit('/', 1)[-1]}"
         kho.sua(bo_nao, "hoi_thoai", ma_ht, ten=ten)
         l.phat("ten", ten=ten)
-    await _bat_dau(l, mang.kem_cau(l) + viec_dai.nhac(bo_nao, ma_ht) + _the_vua_tu_choi(bo_nao, nguoi, ma_ht, hoi["ma"]) + kem_tep(chu, tep))
+    l.kem = mang.kem_cau(l)
+    await _bat_dau(l, l.kem + viec_dai.nhac(bo_nao, ma_ht) + _the_vua_tu_choi(bo_nao, nguoi, ma_ht, hoi["ma"]) + kem_tep(chu, tep))
     return dict(zip(("tin_nguoi", "tin_zero"), hoi_thoai.tin_ra(bo_nao, hoi, dap)))
 
 

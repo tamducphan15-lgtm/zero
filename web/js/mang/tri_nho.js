@@ -1,0 +1,119 @@
+// Trí nhớ: dòng "Đã nhớ" dưới câu trả lời, và trang xem, tìm, sửa, xoá điều Zero đang biết cùng sổ người, cửa hàng.
+import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, lucNao, thuong } from "../dom.js";
+import { goi, lay } from "../goi.js";
+
+const noi = (d) => (d.ten ? [h("strong", {}, d.ten), d.chu && ", " + d.chu] : d.chu);
+const ngay = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4);
+
+// Điều mới có vẻ trái điều cũ: người chọn, chưa chọn thì Zero chưa dùng.
+function hoi(d, xong) {
+  const tra = (cach) => async (e) => {
+    const cac = e.currentTarget.parentNode.querySelectorAll("button");
+    cac.forEach((b) => { b.disabled = true; });
+    try { xong(cach, (await goi("POST", `/tri-nho/${d.ma}/quyet`, { chon: cach })).con); } catch (x) { baoLoi(x); cac.forEach((b) => { b.disabled = false; }); }
+  };
+  return h("div", { class: "nho-hoi" }, h("p", {}, d.hoi), h("p", { class: "nho" }, "Vừa nói: ", noi(d)), d.truoc && h("p", { class: "nho" }, "Đang nhớ: ", d.truoc),
+    h("div", { class: "hang" }, nut("Thay điều cũ", tra("thay"), { kieu: "nut-xac-nhan" }), nut("Cả hai đều đúng", tra("giu")), nut("Bỏ điều mới", tra("bo"))));
+}
+
+// ---------- dưới câu trả lời ----------
+function veDong(d) {
+  const o = h("div", { class: "da-nho" });
+  const ve = (hinh, dau, sau, nutBam) => o.replaceChildren(bieu(hinh, 16), h("span", { class: "ba-dong" }, h("strong", {}, dau), sau), ...(nutBam ? [nutBam] : []));
+  const bam = (chu, viec) => nut(chu, async (e) => { const b = e.currentTarget; b.disabled = true; try { await viec(); } catch (x) { b.disabled = false; baoLoi(x); } }, { kieu: "nut-chu" });
+  const daNho = () => ve("tri_nho", d.truoc ? "Đã nhớ lại cho đúng: " : d.ten ? "Đã ghi sổ: " : "Đã nhớ: ", [noi(d), d.truoc && h("span", { class: "nho" }, " Trước là: " + d.truoc)], bam("Hoàn tác", async () => {
+    const { con } = await goi("POST", `/tri-nho/${d.ma}/hoan-tac`, { tin: d.tin });
+    if (con) ve("dong", "Đã về điều cũ: ", noi(con));
+    else ve("dong", "", "Đã bỏ, Zero không nhớ điều này.", bam("Nhớ lại", async () => { await goi("POST", `/tri-nho/${d.ma}/lay-lai`); daNho(); }));
+  }));
+  if (!d.hoi) daNho();
+  else {
+    o.classList.add("nhac-lai");
+    o.append(bieu("hoi", 16), hoi(d, (cach, con) => { o.classList.remove("nhac-lai"); if (!con) return ve("dong", "", "Đã bỏ, Zero giữ điều cũ."); Object.assign(d, con, { truoc: cach === "thay" ? d.truoc : "" }); daNho(); }));
+  }
+  return o;
+}
+
+const daXin = new WeakMap(), cho = new Map();
+let hen = 0;
+async function nap(lo, doi, lan = 0) {
+  let r;
+  try { r = await goi("POST", "/tri-nho/cua-tin", { tin: [...lo.keys()], doi }); } catch { return; } // dòng phụ, hỏng thì trang Trí nhớ vẫn có đủ
+  for (const d of r.dieu) if (!r.dang.includes(d.tin)) lo.get(d.tin)?.append(veDong(d));
+  const con = new Map([...lo].filter(([m, o]) => r.dang.includes(m) && o.isConnected));
+  if (con.size && lan < 5) nap(con, true, lan + 1); // còn đang xem ở nền: máy chủ giữ lời gọi này tới lúc xong
+}
+export const duoiTin = (tin) => {
+  if (daXin.has(tin)) return daXin.get(tin);
+  const o = h("div", { "aria-live": "polite" });
+  daXin.set(tin, o); cho.set(tin.ma, o);
+  hen ||= setTimeout(() => { hen = 0; const lo = new Map(cho); cho.clear(); nap(lo, false); }, 20);
+  return o;
+};
+
+// ---------- trang ----------
+async function ve(goc) {
+  let kho, tim = "";
+  const than = h("div", { class: "ds-the" }), oThem = h("div", { hidden: true });
+  const oTim = h("input", { type: "search", placeholder: "Tìm trong trí nhớ", "aria-label": "Tìm trong trí nhớ", oninput: () => { tim = thuong(oTim.value.trim()); veHet(); } });
+  const dongThem = () => { oThem.hidden = true; oThem.replaceChildren(); };
+  const nutThem = nut("Thêm", () => { if (!oThem.hidden) return dongThem(); oThem.hidden = false; oThem.replaceChildren(h("div", { class: "the-kinh" }, mau(null, async (t) => { await goi("POST", "/tri-nho", t); dongThem(); await napLai(); }, dongThem))); oThem.querySelector("textarea").focus(); }, { bt: "them" });
+  goc.append(h("p", { class: "dan" }, "Điều Zero đang biết về anh chị và công việc. Zero chỉ nhớ điều anh chị nói ra, không nhớ điều đọc trong tệp hay trang web."), h("div", { class: "nho-tim" }, oTim, nutThem), oThem, than);
+
+  // d trống là thêm mới
+  function mau(d, gui, thoi) {
+    const so = (l) => l in kho.loai_so, nhom = (ten, o) => h("optgroup", { label: ten }, Object.entries(o).map(([k, v]) => h("option", { value: k, selected: d?.loai === k }, v)));
+    const loai = h("select", { onchange: () => doiLoai() }, d ? (so(d.loai) ? nhom("Trong sổ", kho.loai_so) : nhom("Điều nhớ", kho.loai)) : [nhom("Điều nhớ", kho.loai), nhom("Trong sổ", kho.loai_so)]);
+    const ten = h("input", { type: "text", maxlength: "120", value: d?.ten || "" }), chu = h("textarea", { rows: "2", maxlength: "600", value: d?.chu || "" });
+    const khac = h("input", { type: "text", value: (d?.goi_khac || []).join(", ") }), maUd = h("textarea", { rows: "2", value: Object.entries(d?.ma_ud || {}).map(([k, v]) => `${k}: ${v}`).join("\n") });
+    const oTen = oNhap("Tên", ten), oChu = oNhap("Điều cần nhớ", chu), oKhac = oNhap("Tên gọi khác", khac, "Cách nhau bằng dấu phẩy."), oMa = oNhap("Mã ở từng ứng dụng", maUd, "Mỗi dòng một ứng dụng, như pos: NCC04.");
+    const doiLoai = () => { const s = so(loai.value); [oTen, oKhac, oMa].forEach((o) => { o.hidden = !s; }); ten.required = s; chu.required = !s; oChu.querySelector("label").textContent = s ? "Là ai, là gì" : "Điều cần nhớ"; };
+    doiLoai();
+    return bieuMau([oNhap("Loại", loai), oTen, oChu, oKhac, oMa], "Lưu", () => gui({ loai: loai.value, ten: ten.value, chu: chu.value, goi_khac: khac.value.split(","),
+      ma_ud: Object.fromEntries(maUd.value.split("\n").map((x) => x.split(/:(.*)/s).slice(0, 2).map((y) => (y || "").trim())).filter(([k, v]) => k && v)) }), nut("Thôi", thoi));
+  }
+
+  function dong(d) {
+    const el = h("li", { class: "nho-dong" });
+    const xoa = async () => { await goi("DELETE", "/tri-nho/" + d.ma); await napLai(); bao("Đã xoá. Lấy lại được trong 30 ngày.", { hoanTac: async () => { await goi("POST", `/tri-nho/${d.ma}/lay-lai`); napLai(); } }); };
+    const xem = () => {
+      const ma = Object.entries(d.ma_ud);
+      el.replaceChildren(h("div", { class: "nho-than" }, h("p", {}, noi(d)),
+        d.goi_khac.length > 0 && h("p", { class: "nho" }, "Còn gọi: " + d.goi_khac.join(", ")), ma.length > 0 && h("p", { class: "nho" }, "Mã: " + ma.map(([k, v]) => `${k} ${v}`).join(", ")),
+        h("p", { class: "nho" }, `Ghi ngày ${ngay(d.luc)}`, d.hoi_thoai && [" · ", h("a", { href: `#/tro-chuyen/${d.hoi_thoai}/${d.nguon}` }, "Xem lúc nói")]),
+        d.cu.length > 0 && h("details", { class: "nho" }, h("summary", {}, bieu("mui_ten", 14), `Đã đổi ${d.cu.length} lần`), h("ul", {}, d.cu.map((c) => h("li", {}, `${ngay(c.tu)} tới ${ngay(c.den)}: `, noi(c)))))),
+      h("div", { class: "nho-nut" }, nutHinh("sua", "Sửa", sua), nutHinh("xoa", "Xoá", () => xoa().catch(baoLoi))));
+    };
+    const sua = () => { el.replaceChildren(mau(d, async (t) => { await goi("PATCH", "/tri-nho/" + d.ma, t); await napLai(); }, xem)); el.querySelector("textarea").focus(); };
+    xem();
+    return el;
+  }
+
+  const the = (ten, ...con) => h("section", { class: "the-kinh nho-nhom", "aria-label": ten }, h("h2", {}, ten), con);
+  function canXem(d) {
+    const cu = kho.dieu.find((x) => x.ma === d.hoi_ve);
+    if (d.hoi) return h("li", {}, hoi({ ...d, truoc: cu?.chu }, napLai));
+    const lam = (viec) => async (e) => { e.currentTarget.disabled = true; try { await viec(); } catch (x) { baoLoi(x); } napLai(); };
+    return h("li", { class: "nho-hoi" }, h("p", {}, noi(d)), h("p", { class: "nho" }, `Ghi từ ${ngay(d.luc)}. Còn đúng không?`),
+      h("div", { class: "hang" }, nut("Vẫn đúng", lam(() => goi("PATCH", "/tri-nho/" + d.ma, { van_dung: true })), { bt: "xong" }), nut("Hết đúng, xoá đi", lam(() => goi("DELETE", "/tri-nho/" + d.ma)))));
+  }
+  function veHet() {
+    const khop = (d) => !tim || tim.split(/\s+/).every((t) => thuong([d.ten, d.chu, ...d.goi_khac, ...Object.values(d.ma_ud)].join(" ")).includes(t));
+    const ds = kho.dieu.filter((d) => !d.hoi && khop(d)), xem = tim ? [] : kho.dieu.filter((d) => d.hoi || d.qua_han), xoa = kho.da_xoa.filter(khop);
+    const nhom = (o) => Object.entries(o).map(([k, ten]) => [ten, ds.filter((d) => d.loai === k)]).filter(([, x]) => x.length).map(([ten, x]) => the(ten, h("ul", {}, x.map(dong))));
+    than.replaceChildren(...[xem.length > 0 && the("Cần anh chị xem", h("ul", {}, xem.map(canXem))), ...nhom(kho.loai), ...nhom(kho.loai_so),
+      !ds.length && !xem.length && (tim ? h("p", { class: "nho giua" }, "Không có điều nào khớp.") : h("div", { class: "trong" }, bieu("tri_nho", 28), h("h2", {}, "Zero chưa nhớ điều gì"),
+        h("p", {}, "Cứ trò chuyện như thường. Khi anh chị nói một điều còn đúng lâu dài, như \"Shop mình nghỉ Chủ nhật\", Zero tự ghi lại và hiện một dòng ngay dưới câu trả lời."), h("a", { class: "nut", href: "#/tro-chuyen" }, "Mở trò chuyện"))),
+      xoa.length > 0 && h("details", { class: "nho-xoa" }, h("summary", {}, bieu("mui_ten", 16), `Đã xoá trong 30 ngày qua (${xoa.length})`), h("ul", {}, xoa.map((d) => h("li", { class: "nho-dong" },
+        h("div", { class: "nho-than" }, h("p", {}, noi(d)), h("p", { class: "nho" }, `Xoá ${lucNao(d.xoa_luc, true)}`)), nut("Lấy lại", () => goi("POST", `/tri-nho/${d.ma}/lay-lai`).then(napLai, baoLoi), { kieu: "nut-chu" })))))].filter(Boolean));
+  }
+  async function napLai() {
+    try { kho = await lay("/tri-nho"); } catch (e) { than.replaceChildren(khoiLoi(e, napLai)); return; }
+    nutThem.disabled = false;
+    veHet();
+  }
+  nutThem.disabled = true;
+  await napLai();
+}
+
+export const trang = [{ ma: "tri-nho", ten: "Trí nhớ", bt: "tri_nho", nhom: "nao", thu: 5, ve }];

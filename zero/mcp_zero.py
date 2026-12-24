@@ -81,7 +81,7 @@ CONG_CU = [
             che_do={"type": "string", "enum": ["moi", "noi_tiep", "thay"], "description": "moi: tệp mới. noi_tiep: viết thêm vào cuối tệp đang có, giữ phần cũ. thay: bỏ nội dung cũ, chỉ khi người dùng muốn thế."})),
     mt.Tool(name="nho_bai_hoc", description=(
         "Ghi một điều để lần sau làm đúng. Gọi ngay khi người dùng sửa câu trả lời, chê sai, dặn 'lần sau', 'từ giờ', 'nhớ là', "
-        "hay nói ra một sở thích, quy ước dùng về sau. Không ghi chuyện chỉ đúng một lần."),
+        "hay nói ra một quy ước về cách làm, cách trả lời. Không ghi chuyện chỉ đúng một lần."),
         inputSchema=_khuon(["khi_nao", "dung_la", "loi_nguoi_dung"],
             khi_nao="Khi nào áp dụng, đủ rộng để dùng cho câu tương tự. Ví dụ: 'Khi tính doanh thu'.",
             dung_la="Làm thế nào mới đúng, một hai câu, đọc riêng vẫn hiểu.",
