@@ -91,6 +91,7 @@ def dia_chi(tmp_path_factory):
     (goc / "phien-gia").mkdir()
     moi.setenv("ZERO_CLAUDE", json.dumps([sys._base_executable, "-S", str(GIA)]))
     moi.setenv("GIA_SO", str(goc / "phien-gia"))
+    moi.setenv("ZERO_CODEX", json.dumps([sys._base_executable, "-S", str(GIA.with_name("codex_gia.py"))]))  # không bài nào chạm tới ChatGPT thật
     moi.setattr("zero.nguoi.CHO_KHI_SAI", 0)
     moi.setattr("zero.theo_lich.NHIP", 0.03)
     for ten, gia in {"NHIP": 0.02, "GOM": 0.06, "CHO_TIEN_DO": 0.3, "CACH_SUA": 0.1, "CHO_BI_DA": 0.05}.items():
