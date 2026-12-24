@@ -431,12 +431,22 @@ Thử cả đường với model thật: `uv run python dung/thu_wiki.py <cổng
   khác và tin của người chưa gắn không được đọc, không vào sổ. Thẻ Đồng ý về chat riêng, kết quả về nhóm.
 - Điều vừa tự nhớ được thêm vào chính tin trả lời đã gửi (`tg_di.con_nut` = 2 lúc còn đang xem), kèm nút Hoàn tác, không thành tin mới.
 
+### Đợt 4D: giao kèo chung (lõi, `bai/test_giao.py`)
+- **Ai trả lời.** `hoi_thoai.chuyen_gia` là mã chuyên gia của cả cuộc, trống là Zero. `Luot(..., chuyen_gia=mã)` đổi người cho riêng một lượt (phòng Team). Lời dẫn thêm vai ở cuối, mức suy luận lấy từ `chuyen_gia.muc`, model luôn theo bộ não.
+- **Giao một phần việc.** `await luot.giao(bo_nao, nguoi, viec, chuyen_gia=, kem=, ten=, cha=, quyen=, ke=)`: một phiên sạch trong hội thoại `loai='nen'` (không hiện ở danh sách cuộc, mở bằng địa chỉ vẫn xem được),
+  đợi xong, trả về tin như `hoi_thoai.tin_ra`. Hỏng vẫn trả tin, xem `trang_thai`. Có `cha` thì thẻ cần bấm hiện ở câu trả lời của lượt cha, cha dừng thì con dừng, con không giao tiếp cho ai.
+  Ba phiên con và ba phiên nền một lúc. `luot.phieu(tin, tên)` là phiếu bàn giao: kết quả, bước đã chạy, điều máy kiểm còn ngờ. Bước sau luôn nhận phiếu, không nhận mỗi câu chữ (M1, M3).
+- **`l.nen`**: không ai ngồi đợi (việc theo lịch, phần việc giao, bước quy trình) nên không hỏi lại, không học từ chữ trong đó. **`l.goc`** là lượt đứng đầu; quyền và năm lần bấm tính ở đó.
+- **Quyền của một việc** `l.quyen`: `doc` | `de_xuat` | `toan_quyen`, cột `viec.quyen`. Lõi mới mang giá trị đi, mảng `bang_viec` thi hành ở `quyen.py`.
+- **Việc theo sự kiện.** Lịch `{"kieu": "su_kien", "khi": "có đơn mới"}`. Có chuyện thật thì `await theo_lich.chay_vi_su_kien(bo_nao, mã việc, chữ kể kèm dữ liệu)`, trả mã lần chạy, trống là việc đang tắt hoặc đang bận: nơi gọi giữ sự kiện rồi gọi lại.
+- `viec.chuyen_gia`, `viec.quy_trinh`: ai làm, theo quy trình nào.
+
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
   sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).
-- **4B bộ não.** `tep` (cây tệp, xem Excel, Word, PDF, sửa, thùng rác 30 ngày), `wiki` (ghi chú, liên kết hai chiều, đồ thị, chưng cất có nguồn, soát, ghi chú ngày),
+- **4B bộ não** (xong 24/12/2026). `tep` (cây tệp, xem Excel, Word, PDF, sửa, thùng rác 30 ngày), `wiki` (ghi chú, liên kết hai chiều, đồ thị, chưng cất có nguồn, soát, ghi chú ngày),
   `bo_nao` (tạo, đổi tên, xếp, xoá, xuất, nhập bộ não, và mang đồ từ Javis sang theo lựa chọn của anh). Ghi chú là tệp `.md` thật trong thư mục làm việc của bộ não; sổ chỉ giữ chỉ mục dựng lại được.
-- **4C kết nối.** `ket_noi.py`: đăng nhập OAuth, nhiều tài khoản một dịch vụ, ứng dụng qua HTTP, kho ứng dụng; `giong_noi`: gọi thoại, đọc to, tin thoại; Telegram thoại và nhóm.
+- **4C kết nối** (xong 24/12/2026, mốc `dot-4c`). `ket_noi.py`: đăng nhập OAuth, nhiều tài khoản một dịch vụ, ứng dụng qua HTTP, kho ứng dụng; `giong_noi`: gọi thoại, đọc to, tin thoại; Telegram thoại và nhóm.
 - **4D làm việc nhóm.** `cong_su`, `quy_trinh`, `bang_viec`, `su_kien` (webhook, canh trang), `viec_toi` (việc, lịch hẹn, thói quen).
 - **4E phần còn lại.** Hòm thư khách và bot khách, liên kết chia sẻ, kho kỹ năng, trang code, chi phí, tài nguyên máy, dự án, ghim, trích dẫn, tua lại, lệnh gạch chéo, linh vật, thông báo đẩy, dùng từ xa.
 

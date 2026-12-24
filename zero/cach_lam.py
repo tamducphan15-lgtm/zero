@@ -186,7 +186,7 @@ def _ke(t: dict) -> str:
 
 
 def sau_luot(l: "luot.Luot", trang_thai: str) -> None:
-    if trang_thai == "xong" and not l.lan and any(b["trang_thai"] == "xong" and not kiem.viec_rieng(b) for b in l.buoc.values()):
+    if trang_thai == "xong" and not l.nen and any(b["trang_thai"] == "xong" and not kiem.viec_rieng(b) for b in l.buoc.values()):
         tien_bo.chay_nen(xem_lap(l))
 
 

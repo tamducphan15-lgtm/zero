@@ -136,6 +136,16 @@ NANG_SO = [
     ALTER TABLE tg_di ADD COLUMN tra_loi INTEGER;
     ALTER TABLE tg_di ADD COLUMN nghe TEXT NOT NULL DEFAULT '';
     """,
+    # 24/12/2026, đợt 4D: ai trả lời trong hội thoại này (trống là Zero), và hội thoại loại gì: trống là chat, nen là một phần việc giao cho phiên riêng, team là phòng Team.
+    # Việc: ai làm, theo quy trình nào, quyền tới đâu (doc | de_xuat | toan_quyen). lan_chay.su_kien là dữ liệu của sự kiện đã gọi nó dậy
+    """
+    ALTER TABLE hoi_thoai ADD COLUMN chuyen_gia TEXT NOT NULL DEFAULT '';
+    ALTER TABLE hoi_thoai ADD COLUMN loai TEXT NOT NULL DEFAULT '';
+    ALTER TABLE viec ADD COLUMN chuyen_gia TEXT NOT NULL DEFAULT '';
+    ALTER TABLE viec ADD COLUMN quy_trinh TEXT NOT NULL DEFAULT '';
+    ALTER TABLE viec ADD COLUMN quyen TEXT NOT NULL DEFAULT 'toan_quyen';
+    ALTER TABLE lan_chay ADD COLUMN su_kien TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 

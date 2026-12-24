@@ -277,7 +277,7 @@ def goi(l, ten: str, a: dict) -> str:
     ds = _song(bo_nao, nguoi)
     if ten == "tra_tri_nho":
         return _tra(bo_nao, a["tu_khoa"], ds, l.nguoi["ten"])
-    if l.thu or l.lan:
+    if l.thu or l.nen:
         return "Lượt này không có người dùng nói chuyện nên không ghi, không bỏ điều gì trong trí nhớ."
     if ten == "quen_dieu":
         dat_xoa(bo_nao, nguoi, a["ma"], True)
@@ -371,7 +371,7 @@ _khoa: dict[tuple, asyncio.Lock] = {}
 
 
 def sau_luot(l, trang_thai: str) -> None:
-    if trang_thai != "xong" or l.lan or not l.hoi or not dang_xem(l.hoi["chu"]) or any(b["ten"] == "mcp__zero__nho_dieu" and b["trang_thai"] == "xong" for b in l.buoc.values()):
+    if trang_thai != "xong" or l.nen or not l.hoi or not dang_xem(l.hoi["chu"]) or any(b["ten"] == "mcp__zero__nho_dieu" and b["trang_thai"] == "xong" for b in l.buoc.values()):
         return
     if kho.mot(l.bo_nao, "SELECT 1 FROM tin WHERE tra_loi_cho=? AND ma<>? AND trang_thai='xong'", l.hoi["ma"], l.ma):
         return  # trả lời lại câu cũ: câu đó đã xem rồi

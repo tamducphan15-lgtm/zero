@@ -342,7 +342,7 @@ HAN_CHAT, KHUC = 170, 28_000
 
 def _can_chat(l) -> list[tuple[str, str]]:
     """Tài liệu mới người dùng vừa đính, chưa có trang nào lấy nguồn từ đó, và lượt này Zero chưa tự ghi."""
-    if l.thu or l.lan or not l.hoi or any(b["ten"] == "mcp__zero__ghi_wiki" and b["trang_thai"] == "xong" for b in l.buoc.values()):
+    if l.thu or l.nen or not l.hoi or any(b["ten"] == "mcp__zero__ghi_wiki" and b["trang_thai"] == "xong" for b in l.buoc.values()):
         return []
     ra, goc = [], goc_tep(l.bo_nao)
     for t in json.loads(l.hoi["tep"]):

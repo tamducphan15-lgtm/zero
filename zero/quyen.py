@@ -90,14 +90,14 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
         return "Lượt này không được chạy lệnh máy và không đọc, ghi ra ngoài thư mục làm việc. Nói rõ điều đó với người dùng.", tham_so
     if l.thu and (that or cong_cu.startswith("mcp__") and luon_hoi):
         return CHAY_THU, tham_so
-    can_the = luon_hoi or bool(l.lan) and that and theo_lich.phai_bam(l.bo_nao, l.lan, None if cong_cu == "Bash" else ts_that)
+    can_the = luon_hoi or bool(l.goc.lan) and that and theo_lich.phai_bam(l.bo_nao, l.goc.lan, None if cong_cu == "Bash" else ts_that)
     if (can_the or cong_cu.startswith("mcp__")) and (duyet := luot.dung_the(l, cong_cu, buoc)) is not None:
         cho, ly_do, tham_so = True, "", duyet
     elif can_the:
         cho, ly_do = await luot.hien_the(l, nhan, cong_cu, tham_so, buoc)
     else:
         return "", tham_so
-    if cho and l.lan and not luon_hoi:
+    if cho and l.goc.lan and not luon_hoi:
         l.da_duyet.add(buoc)
     return ly_do, tham_so
 

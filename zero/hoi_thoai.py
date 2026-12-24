@@ -10,7 +10,7 @@ TEN_TRONG = "Hội thoại mới"
 
 def danh_sach(bo_nao: str, nguoi: str, tim: str = "") -> list[dict]:
     lenh = """SELECT ma, ten, luc, EXISTS(SELECT 1 FROM tin WHERE hoi_thoai=h.ma AND trang_thai='dang') dang_chay
-        FROM hoi_thoai h WHERE nguoi=? AND an=0"""
+        FROM hoi_thoai h WHERE nguoi=? AND an=0 AND loai=''"""
     tham = [nguoi]
     if tim.strip():
         lenh += """ AND (instr(bo_dau(ten), ?)>0 OR EXISTS(SELECT 1 FROM tin WHERE hoi_thoai=h.ma AND instr(bo_dau(chu), ?)>0))"""
@@ -19,9 +19,9 @@ def danh_sach(bo_nao: str, nguoi: str, tim: str = "") -> list[dict]:
             for h in kho.doc(bo_nao, lenh + " ORDER BY luc DESC, rowid DESC", *tham)]
 
 
-def tao(bo_nao: str, nguoi: str) -> str:
+def tao(bo_nao: str, nguoi: str, chuyen_gia: str = "", loai: str = "", ten: str = "") -> str:
     ma = kho.ma_moi()
-    kho.them(bo_nao, "hoi_thoai", ma=ma, nguoi=nguoi, luc=kho.bay_gio())
+    kho.them(bo_nao, "hoi_thoai", ma=ma, nguoi=nguoi, chuyen_gia=chuyen_gia, loai=loai, ten=ten, luc=kho.bay_gio())
     return ma
 
 
@@ -116,7 +116,7 @@ def tim_cho_model(bo_nao: str, nguoi: str, tu_khoa: str, ma: str, tru: str) -> s
         return "Cần vài từ khoá."
     dk = " AND ".join(["instr(bo_dau(t.chu), ?)>0"] * len(tu))
     thay = kho.doc(bo_nao, f"""SELECT t.chu, t.vai, t.luc, h.ten, h.ma FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai
-        WHERE h.nguoi=? AND h.ma<>? AND h.an=0 AND {dk} ORDER BY t.so DESC LIMIT 12""", nguoi, tru, *tu)
+        WHERE h.nguoi=? AND h.ma<>? AND h.an=0 AND h.loai<>'nen' AND {dk} ORDER BY t.so DESC LIMIT 12""", nguoi, tru, *tu)
     if not thay:
         return "Không tìm thấy. Thử ít từ hơn hoặc từ khác."
     return "\n\n".join(f"[hội thoại {t['ma']} \"{t['ten']}\", {t['luc'][:16].replace('T', ' ')}] "

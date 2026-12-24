@@ -46,6 +46,8 @@ Lời giao còn đòi gì chung cho cả việc (bảng tổng, tệp gộp, nh�
 def chia(l: "luot.Luot", ten: str, muc: list[str], cach_lam: str) -> str:
     if l.thu:
         return "Đây là lượt chạy thử: không chia mục, làm vài mục đầu rồi trả lời."
+    if l.nen and not l.lan:
+        return "Đây là một phần việc giao riêng: làm lần lượt từng mục ngay trong phiên này, không chia."
     muc = list(dict.fromkeys(m.strip() for m in muc if m.strip()))
     if not l.dai:
         if len(muc) < IT_NHAT:
@@ -253,7 +255,7 @@ async def _bao_cao(l: "luot.Luot") -> None:
     await soat.truoc_khi_giao(l)
     if not l.chu.startswith(_dem(l.dai)):  # bản viết lại không có dòng đếm
         l.chu = f"{_dem(l.dai)}\n\n{l.chu}"
-    if time.monotonic() - l.bat_dau > BAO_KHI_QUA and not l.tg and not l.lan:
+    if time.monotonic() - l.bat_dau > BAO_KHI_QUA and not l.tg and not l.nen:
         bao.gui(l.bo_nao, l.nguoi["ma"], "ket_qua", f"Xong: {d['ten']}", _tron(_dem(l.dai)), hoi_thoai=l.hoi_thoai, tin=l.ma)
 
 
@@ -305,7 +307,7 @@ def chot(l: "luot.Luot", trang_thai: str) -> None:
     con = l.dai["tong"] - l.dai["xong"] - len(l.dai["bo"])
     l.chu = f"{_dem(l.dai)}\n\n" + (f"Còn {con} mục chưa làm. Bấm Làm tiếp, hoặc nhắn \"làm tiếp\", thì Zero làm nốt, không làm lại mục đã xong." if con
                                     else "Các mục đã làm hết, chỉ chưa viết báo cáo cuối. Bấm Làm tiếp để Zero viết.")
-    if trang_thai == "loi" and not l.lan and not l.tg:
+    if trang_thai == "loi" and not l.nen and not l.tg:
         bao.gui(l.bo_nao, l.nguoi["ma"], "hong", f"Dừng giữa chừng: {l.dai['ten']}", _tron(l.chu), hoi_thoai=l.hoi_thoai, tin=l.ma)
 
 

@@ -53,7 +53,7 @@ def loi_dan(bo_nao: str, nguoi: dict) -> str:
 
 async def goi(l: "luot.Luot", ten: str, a: dict) -> str:
     if ten == "doi":
-        tran = DOI_TOI_DA * (10 if l.lan or l.dai else 1)
+        tran = DOI_TOI_DA * (10 if l.nen or l.dai else 1)
         giay = min(tran - l.da_doi, max(5, int(a["giay"])))
         if giay <= 0:
             return f"Đã đợi đủ {tran} giây trong lượt này, không đợi thêm. Trả lời luôn: nói rõ đang kẹt ở đâu, và hỏi người dùng có muốn đặt việc xem lại sau không."
@@ -65,7 +65,7 @@ async def goi(l: "luot.Luot", ten: str, a: dict) -> str:
 
 # ---------- hỏi lại ----------
 def _hoi(l: "luot.Luot", a: dict) -> str:
-    if l.lan or l.thu or l.dai:
+    if l.nen or l.thu or l.dai:
         return "Lúc này không có ai để trả lời. Làm theo cách hiểu hợp lý nhất, và nói rõ trong câu trả lời: đã hiểu thế nào, còn cách hiểu nào khác. Việc làm sai thì không sửa lại được thì để đó, nói rõ là chưa làm và cần biết gì."
     if "hoi" in l.vet.get("mang", {}):
         raise Loi("Đã hỏi một câu rồi, mỗi lượt chỉ hỏi một câu.", "Dừng ở đây, đợi người dùng trả lời.")

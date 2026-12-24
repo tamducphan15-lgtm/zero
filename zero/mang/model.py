@@ -147,9 +147,9 @@ async def _du_suc(chon: Chon, viec: str) -> bool:
 
 # ---------- xếp máy cho từng việc ----------
 async def lan_luot(l):
-    ds, muc = cac_may(l.bo_nao), _dat(l.bo_nao, "muc")
+    ds, muc = cac_may(l.bo_nao), l.muc or _dat(l.bo_nao, "muc")
     chinh = ds[0]
-    nang = (l.lan or l.dai) and not l.kiem  # đang soát câu trả lời là việc nhẹ
+    nang = (l.goc.nen or l.dai) and not l.kiem  # đang soát câu trả lời là việc nhẹ
     nghi, da_phat = _dang_nghi(l.bo_nao, chinh["may"]), False
     if l.thoai and l.chuyen != "roi" and not nghi:
         yield _chon(chinh, "low", model=NHANH.get(chinh["may"], ""))
@@ -157,7 +157,7 @@ async def lan_luot(l):
     if not nghi or nang and not _duoc_doi(l):
         yield _chon(chinh, muc)
         da_phat, nghi = True, _dang_nghi(l.bo_nao, chinh["may"])
-    nang = (l.lan or l.dai) and not l.kiem  # câu trong chat có thể vừa chia mục thành việc dài
+    nang = (l.goc.nen or l.dai) and not l.kiem  # câu trong chat có thể vừa chia mục thành việc dài
     if nang and not _duoc_doi(l) and (l.dai or not await _xin_doi(l)):
         return
     async for h in _du_phong(l.bo_nao, ds[1:]):

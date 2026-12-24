@@ -35,6 +35,8 @@ def chuan(l: dict, nay: datetime) -> dict:
         return {"kieu": kieu, "ngay": _so(l.get("ngay"), "ngày trong tháng", 1, 31), "gio": _gio(l)}
     if kieu == "moi":
         return {"kieu": kieu, "phut": _so(l.get("phut"), "số phút giữa hai lần", PHUT_IT_NHAT, 60 * 24 * 31)}
+    if kieu == "su_kien":
+        return {"kieu": kieu, "khi": str(l.get("khi") or "").strip()[:200]}
     raise Loi("Chưa rõ lịch. Chọn một trong: mot_lan, ngay, tuan, thang, moi.")
 
 
@@ -58,6 +60,8 @@ def _gio(l: dict) -> str:
 def lan_toi(l: dict, sau: datetime, truoc: datetime | None = None) -> datetime | None:
     """Lần chạy đầu tiên sau `sau`, trống là không còn lần nào. `truoc` là lần hẹn vừa rồi của việc lặp theo phút, để nhịp không trôi."""
     kieu = l["kieu"]
+    if kieu == "su_kien":
+        return None
     if kieu == "mot_lan":
         luc = datetime.fromisoformat(l["luc"])
         return luc if luc > sau else None
@@ -83,6 +87,8 @@ def noi_luc(luc: datetime) -> str:
 
 def bang_loi(l: dict) -> str:
     kieu = l["kieu"]
+    if kieu == "su_kien":
+        return f"Khi {l['khi'] or 'có sự kiện'}"
     if kieu == "mot_lan":
         return "Một lần, " + noi_luc(datetime.fromisoformat(l["luc"]))
     if kieu == "moi":

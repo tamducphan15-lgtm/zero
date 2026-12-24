@@ -3,6 +3,7 @@ from datetime import datetime
 
 from . import cach_lam, hoc, ket_noi, mang
 from .lich import THU
+from .mang import cong_su
 
 CHUNG = """\
 Bạn là Zero, trợ lý riêng của {ten}{chu}. Trả lời bằng tiếng Việt có dấu, xưng hô theo cách {ten} xưng.
@@ -51,7 +52,7 @@ KHI_THU = ("[Lượt thử lại một câu cũ để chấm. Được đọc, t
            "cửa sổ trên máy. Trả lời như thật, đừng nhắc tới chuyện chạy thử.]\n")
 
 
-def dung(bo_nao: str, nguoi: dict) -> tuple[str, list[str]]:
+def dung(bo_nao: str, nguoi: dict, chuyen_gia: str = "") -> tuple[str, list[str]]:
     """Lời dẫn hệ thống và mã các bài học đã đưa vào."""
     ten = nguoi["ten"]
     chu = (CHUNG + (MAY_CHU if nguoi["la_chu"] else NGUOI_NHA)).format(ten=ten, chu=", Chủ của máy này" if nguoi["la_chu"] else "")
@@ -63,12 +64,16 @@ def dung(bo_nao: str, nguoi: dict) -> tuple[str, list[str]]:
                 f"khớp với câu đang hỏi và làm đúng theo.\n{bai}\n")
     if cach := cach_lam.cho_loi_dan(bo_nao, nguoi["ma"]):
         chu += (f"\n## Cách làm sẵn\nViệc {ten} đã làm nhiều lần và đã chốt cách làm. Câu đang hỏi khớp dòng nào thì gọi `mo_cach_lam` với mã đó TRƯỚC khi bắt đầu, rồi làm theo.\n{cach}\n")
-    return chu + mang.loi_dan(bo_nao, nguoi), ma
+    return chu + mang.loi_dan(bo_nao, nguoi) + cong_su.loi_vai(bo_nao, chuyen_gia, ten), ma
 
 
 TU_TELEGRAM = ("[Nhắn từ Telegram, đọc trên màn điện thoại: viết ngắn, bảng nhiều nhất ba cột. Tệp cần đưa thì dẫn liên kết như thường, hệ thống tự gửi kèm "
                "ngay dưới câu trả lời, đừng nói là đã gửi hay không gửi được.]\n")
 VUA_CHUYEN = "[Phần trả lời nhanh trong cuộc gọi vừa giao câu này cho bạn, model chính. Làm thật cho xong rồi trả lời, đừng giao lại nữa.]\n"
+
+
+PHAN_GIAO = ("[Đây là một phần việc được giao cho riêng bạn, người giao không ngồi đợi để hỏi lại. Làm trọn đúng phần này. Câu trả lời đưa thẳng cho người làm bước sau: "
+             "câu đầu là kết quả, kèm số liệu, tên tệp và nguồn đủ để họ dùng mà không phải tra lại; chỗ nào chưa chắc hay chưa làm được thì nói rõ.]\n")
 
 
 def kem_gio(cau: str) -> str:

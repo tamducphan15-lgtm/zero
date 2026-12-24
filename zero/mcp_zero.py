@@ -134,8 +134,8 @@ async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
     if ten in ("doc_tep", "ghi_bang", "ghi_van_ban"):
         return await asyncio.to_thread(_tep, l, ten, a)
     if ten == "xin_phep":
-        if l.lan:
-            return "Trong việc theo lịch không cần xin_phep: gọi thẳng công cụ gửi, trang tự hiện thẻ cho người dùng bấm."
+        if l.goc.nen:
+            return "Trong việc chạy nền không cần xin_phep: gọi thẳng công cụ gửi, trang tự hiện thẻ cho người dùng bấm."
         cho, ly_do = await luot.hien_the(l, a["viec"], "xin_phep", {"noi_dung": a["noi_dung"]})
         return "Người dùng bấm Đồng ý. Làm ngay đúng nội dung đã hiện." if cho else ly_do
     if ten == "nho_bai_hoc":
@@ -170,8 +170,8 @@ def _viec(l: "luot.Luot", ten: str, a: dict) -> str:
             f" Lần gần nhất {v['gan_nhat']['luc'][:16].replace('T', ' ')}: {v['gan_nhat']['trang_thai']}, {v['gan_nhat']['chu'][:200]}" if v["gan_nhat"] else "") for v in ds) or "Chưa có việc nào."
     if l.thu:
         return quyen.CHAY_THU
-    if l.lan and not (ten == "bo_viec" and a["ma"] == theo_lich.cua_lan(bo, l.lan)["ma"]):
-        raise Loi("Đang chạy việc theo lịch nên không đặt, không sửa việc khác. Chỉ bỏ được chính việc này khi nó đã xong hẳn.")
+    if l.goc.nen and not (l.lan and ten == "bo_viec" and a["ma"] == theo_lich.cua_lan(bo, l.lan)["ma"]):
+        raise Loi("Đang chạy nền nên không đặt, không sửa việc khác. Chỉ bỏ được chính việc này khi nó đã xong hẳn.")
     if ten == "bo_viec":
         theo_lich.dat_xoa(bo, nguoi, a["ma"], True)
         return "Đã bỏ việc này. Người dùng lấy lại được ở trang Việc."

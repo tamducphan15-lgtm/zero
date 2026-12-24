@@ -88,7 +88,7 @@ async def _soat(l: "luot.Luot") -> None:
 async def _viet_lai(l: "luot.Luot") -> str:
     phien = kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
     yc = dong_co.YeuCau(VIET_LAI.format(sai="\n".join("- " + d["chi_tiet"] for d in l.kiem["dieu"]), cau=l.hoi["chu"]), l.cwd,
-                        loi_dan.dung(l.bo_nao, l.nguoi)[0], l.tam, {}, {}, bool(l.nguoi["la_chu"]), phien, chi_doc=True, l=l, ke=lambda: luot.ke_ca_luot(l))
+                        loi_dan.dung(l.bo_nao, l.nguoi, l.chuyen_gia)[0], l.tam, {}, {}, bool(l.nguoi["la_chu"]), phien, chi_doc=True, l=l, ke=lambda: luot.ke_ca_luot(l))
     async with asyncio.timeout(CHO_VIET_LAI):
         return (await luot.nghe_claude(l, yc, an_chu=True)).strip()
 
@@ -101,7 +101,7 @@ def _luot_xong(l: "luot.Luot") -> "kiem.LuotXong":
     if c := l.vet.get("sua_cach"):  # lời sửa nằm ở cách làm, không ở bài học, nên phải kể riêng kẻo tưởng Zero tự bịa
         cau += f"\n(Rồi người dùng sửa câu trả lời, từ nay phải theo: {c['dung_la']})"
     return kiem.LuotXong(cau, khoa.che(l.chu, l.bi_mat), [{**b, "ket_qua": l.du.get(b["ma"], b["ket_qua"])} for b in l.buoc.values()],
-                         l.cwd, nen, [b for hoi, b in buoc_cu if hoi == l.hoi["ma"]], bool(l.lan))
+                         l.cwd, nen, [b for hoi, b in buoc_cu if hoi == l.hoi["ma"]], l.nen)
 
 
 async def _cham(l: "luot.Luot", ban: "kiem.LuotXong", nghi: list[dict]) -> dict:
