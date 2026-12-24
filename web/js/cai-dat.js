@@ -1,9 +1,10 @@
 // Trang Cài đặt: khối của từng mảng (giao diện, linh vật, model, giọng nói...), rồi người dùng, mật khẩu, đăng xuất.
-import { h, nut, oMatKhau, oNhap, congTac, bieuMau, khoiLoi, hoiXoa, bao, baoLoi } from "./dom.js";
+import { h, nut, thuong, oMatKhau, oNhap, congTac, bieuMau, khoiLoi, hoiXoa, bao, baoLoi } from "./dom.js";
 import { goi, lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
 
-const phan = (ten, ...than) => h("section", { class: "the-kinh khoi" }, h("h2", {}, ten), than);
+const maMuc = (ten) => thuong(ten).replace(/[^a-z0-9]+/g, "-");
+const phan = (ten, ...than) => h("section", { class: "the-kinh khoi", "data-muc": maMuc(ten) }, h("h2", {}, ten), than);
 export async function dangXuat() { try { await goi("POST", "/dang-xuat"); location.reload(); } catch (e) { baoLoi(e); } }
 
 // con: mã khối muốn xem ngay, như #/cai-dat/linh-vat
@@ -13,7 +14,7 @@ export async function trangCaiDat(goc, con) {
     "Đổi mật khẩu", async (f) => { await goi("POST", "/mat-khau", { cu: f.elements.cu.value, moi: f.elements.moi.value }); f.reset(); bao("Đã đổi mật khẩu."); });
   goc.append(...gop.caiDat.filter((c) => !c.chiChu || nguoi.la_chu).map((c) => phan(c.ten, c.ve())), ...(nguoi.la_chu ? [phanKhoiDong(), phanNguoi()] : []), phan("Mật khẩu", doiMk),
     phan("Tài khoản", h("p", { class: "nho" }, `Đang đăng nhập là ${nguoi.ten}.`), h("div", { class: "hang" }, nut("Đăng xuất", dangXuat, { bt: "ra" }))));
-  if (con) document.getElementById(con)?.closest("section").scrollIntoView({ block: "start" });
+  if (con) goc.querySelector(`[data-muc="${CSS.escape(con)}"]`)?.scrollIntoView({ block: "start" });
 }
 
 function phanKhoiDong() {

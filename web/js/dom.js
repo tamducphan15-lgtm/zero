@@ -115,13 +115,44 @@ export const khoiLoi = (e, thuLai, nhan = "Thử lại") => h("div", { class: "b
   h("div", { class: "bao-than" }, h("p", {}, e.loi || String(e)), e.cach_sua && h("p", { class: "nho" }, e.cach_sua),
     thuLai && nut(nhan, thuLai, { bt: "thu_lai" })));
 
+// ---------- ô điền sai: báo bằng tiếng Việt ngay dưới ô, thay bong bóng của trình duyệt ----------
+function loiO(o) {
+  const v = o.validity, so = (x) => (/^\d{4}-\d\d-\d\d/.test(x) ? x.slice(0, 10).split("-").reverse().join("/") + x.slice(10).replace("T", " ") : Number.isNaN(+x) ? x : (+x).toLocaleString("vi-VN"));
+  if (o.dataset.loi) return o.dataset.loi;
+  if (v.badInput) return o.type === "number" ? "Ô này cần một con số." : "Ngày giờ chưa đủ hoặc chưa đúng.";
+  if (v.valueMissing) return o.type === "checkbox" ? "Cần tích ô này." : o.type === "file" ? "Chưa chọn tệp." : o.matches("select, [type=radio], [type=date], [type=time], [type=datetime-local]") ? "Chưa chọn." : "Ô này chưa điền.";
+  if (v.tooShort) return `Cần ít nhất ${o.minLength} ký tự, đang có ${o.value.length}.`;
+  if (v.tooLong) return `Nhiều nhất ${o.maxLength} ký tự, đang có ${o.value.length}.`;
+  if (v.typeMismatch) return o.type === "email" ? "Địa chỉ email chưa đúng, ví dụ ten@gmail.com." : "Địa chỉ chưa đúng, cần đủ cả https:// ở đầu.";
+  if (v.rangeUnderflow) return (o.type === "number" ? "Ít nhất là " : "Sớm nhất là ") + so(o.min) + ".";
+  if (v.rangeOverflow) return (o.type === "number" ? "Nhiều nhất là " : "Muộn nhất là ") + so(o.max) + ".";
+  if (v.stepMismatch) return o.type === "number" ? (+(o.step || 1) === 1 ? "Ô này cần số tròn, không lẻ." : `Các mức cách nhau ${so(o.step)}.`) : "Giờ này không chọn được.";
+  return v.customError ? o.validationMessage : o.title || "Chưa đúng dạng cần điền.";
+}
+const boLoiO = (o) => { const p = o.loiO; if (!p) return; p.remove(); delete o.loiO; o.removeAttribute("aria-invalid"); const con = (o.getAttribute("aria-describedby") || "").replace(p.id, "").trim(); con ? o.setAttribute("aria-describedby", con) : o.removeAttribute("aria-describedby"); };
+let soLoi = 0, daNham = false;
+document.addEventListener("invalid", (e) => {
+  const o = e.target;
+  e.preventDefault(); boLoiO(o);
+  const p = o.loiO = h("p", { class: "loi-o", role: "alert", id: "loi-o" + ++soLoi }, loiO(o));
+  let cho = o; // ô nằm trong một hàng ngang thì lời báo xuống dưới cả hàng
+  while (!cho.parentElement.matches("form, dialog, section, .o, body") && /flex|grid/.test(getComputedStyle(cho.parentElement).display) && getComputedStyle(cho.parentElement).flexDirection !== "column" || cho.parentElement.matches(".o-mat-khau, label")) cho = cho.parentElement;
+  cho.after(p);
+  o.setAttribute("aria-invalid", "true"); o.setAttribute("aria-describedby", [o.getAttribute("aria-describedby"), p.id].filter(Boolean).join(" "));
+  if (daNham) return; // nhiều ô sai một lúc thì con trỏ về ô đầu tiên
+  daNham = true; setTimeout(() => { daNham = false; });
+  for (let d = o.closest("details:not([open])"); d; d = d.parentElement.closest("details:not([open])")) d.open = true;
+  o.focus();
+}, true);
+for (const ten of ["input", "change"]) document.addEventListener(ten, (e) => boLoiO(e.target), true);
+for (const ten of ["submit", "reset"]) document.addEventListener(ten, (e) => [...e.target.elements].forEach(boLoiO), true);
+
 // Gửi một biểu mẫu: khoá nút lúc chờ, lỗi hiện ngay trong biểu mẫu.
 export function bieuMau(than, nhanNut, gui, phu) {
   const nutGui = h("button", { type: "submit", class: "nut nut-xac-nhan" }, nhanNut), loi = h("div");
   return h("form", { class: "khoi", novalidate: true, onsubmit: async (e) => {
     e.preventDefault();
-    const thieu = [...e.target.elements].find((o) => !o.checkValidity());
-    if (thieu) { thieu.reportValidity(); return; }
+    if ([...e.target.elements].filter((o) => !o.checkValidity()).length) return; // ô nào sai thì tự báo ở dưới ô đó
     loi.replaceChildren(); nutGui.disabled = true;
     try { await gui(e.target); } catch (x) { loi.replaceChildren(khoiLoi(x)); }
     nutGui.disabled = false;
@@ -131,22 +162,29 @@ export function bieuMau(than, nhanNut, gui, phu) {
 // ---------- thông báo nổi ----------
 const khay = h("div", { class: "khay-bao", role: "status", "aria-live": "polite" });
 document.body.append(khay);
+// Giữa đáy màn. Ở Trò chuyện thì đứng trên ô soạn, ô soạn cao lên thì dời theo
+const oSoan = () => document.querySelector(".o-chat .soan"), datKhay = () => { const s = oSoan(), t = document.querySelector(".than")?.getBoundingClientRect(); khay.style.left = t && innerWidth > 860 ? t.left + t.width / 2 + "px" : ""; khay.style.bottom = (s ? innerHeight - s.getBoundingClientRect().top + 12 : 24) + "px"; }, theoSoan = new ResizeObserver(datKhay);
+const neoKhay = () => { theoSoan.disconnect(); theoSoan.observe(oSoan() || document.body); };
+// Sang trang khác thì lời báo cũ đi theo trang cũ, trừ lỗi và lời có nút. Lời vừa ra cùng lúc đổi trang là nói về trang mới
+addEventListener("hashchange", () => setTimeout(() => { neoKhay(); for (const o of [...khay.children]) if (o.bo && performance.now() - o.luc > 700) o.bo(); }));
 
-// nutThem: [chữ, việc], cho thông báo có chỗ để mở. Trang đang ẩn thì chờ người quay lại mới đếm giờ tắt. Trả về hàm đóng.
-export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac], loi, lau = hoanTac ? 9000 : 4500 } = {}) {
+// nutThem: [chữ, việc], cho thông báo có chỗ để mở. Lỗi ở lại tới khi đóng, thứ khác tự tắt; trang đang ẩn thì chờ người quay lại mới đếm giờ. Trả về hàm đóng.
+export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac], loi, lau = nutThem ? 8000 : 5000 } = {}) {
   let hen;
   const bo = () => { clearTimeout(hen); o.remove(); };
-  const dem = () => { clearTimeout(hen); if (document.hidden) document.addEventListener("visibilitychange", dem, { once: true }); else hen = setTimeout(bo, lau); };
+  const dem = () => { clearTimeout(hen); if (loi) return; if (document.hidden) document.addEventListener("visibilitychange", dem, { once: true }); else hen = setTimeout(bo, lau); };
   const o = h("div", { class: "bao-noi" + (loi ? " loi" : ""), onmouseenter: () => clearTimeout(hen), onmouseleave: dem, onfocusin: () => clearTimeout(hen), onfocusout: dem },
     h("span", {}, chu),
     nutThem && h("button", { type: "button", class: "nut-chu", onclick: async () => { bo(); try { await nutThem[1](); } catch (e) { baoLoi(e); } } }, nutThem[0]),
     nutHinh("dong", "Đóng thông báo", bo));
-  khay.append(o);
-  while (khay.children.length > 3) khay.firstChild.remove();
+  o.luc = performance.now(); if (!loi && !nutThem) o.bo = bo;
+  for (const c of [...khay.children]) if (c.firstChild.textContent === String(chu)) c.remove(); // báo lại đúng câu đó thì thay, không chồng
+  khay.append(o); neoKhay();
+  while (khay.children.length > 3) (khay.querySelector(".bao-noi:not(.loi)") || khay.firstChild).remove();
   dem();
   return bo;
 }
-export const baoLoi = (e) => bao([e.loi || String(e), e.cach_sua].filter(Boolean).join(" "), { loi: true, lau: 9000 });
+export const baoLoi = (e) => bao([e.loi || String(e), e.cach_sua].filter(Boolean).join(" "), { loi: true });
 
 // ---------- tiêu đề của thẻ trình duyệt: số chưa đọc, đang cần bấm ----------
 const td = { so: 0, can: false };

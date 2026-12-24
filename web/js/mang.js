@@ -1,6 +1,8 @@
 // Khung cắm phía trang. Mỗi mảng là một tệp web/js/mang/<ten>.js, xuất những thứ nó góp, đều không bắt buộc:
 //   trang   = [{ ma, ten, bt, nhom, thu, ve(goc, con) }]  trang mới trên thanh bên; nhom: "lam" | "nao" | "may"; thu: số nhỏ đứng trước.
 //             `trong`: mã trang khác thay cho nhom, khi đó trang này là một thẻ ở đầu trang kia, thanh bên không dài thêm. `an`: chỉ mở bằng địa chỉ, không hiện ở đâu. `tuThe`: trang mẹ tự vẽ hàng thẻ của mình, kể cả cho các trang con
+//             `ta`: một câu, tối đa khoảng 90 chữ cái, nói trang để làm gì và khác trang hàng xóm ở đâu. Khung vẽ nó ngay dưới hàng thẻ, chỉ ở đầu trang (không có `con`). Trang mẹ khai `tuThe` thì tự hiện câu này
+//             `tenThe`: tên của trang mẹ trên thẻ đầu, để không lặp lại tên trang đã có ở thanh trên. `tu`: những từ khác người ta hay gõ để tìm trang này ở Ctrl K
 //   caiDat  = [{ ten, thu, chiChu, ve() }]                 một khối ở trang Cài đặt, ve() trả về phần tử
 //   nutTin  = (tin, khung) => phần tử hoặc null            nút thêm dưới một câu trả lời
 //   dauTin  = (tin, khung) => phần tử hoặc null            khối hiện trên các bước, cả lúc đang làm; thứ `l.ke` gửi ra nằm ở tin.mang
@@ -13,6 +15,10 @@
 //   duoiTep = (tep) => phần tử hoặc null                  khối hiện dưới một tệp đang xem, tep là thứ GET /api/tep/mo trả về
 //   nutChuong = (b) => phần tử hoặc null                 nút làm ngay tại chỗ ở một dòng của chuông và ở thông báo nổi của nó
 //   roiNao  = () => hứa                                   chạy xong mới đổi sang bộ não khác: lưu nốt phần đang gõ, buông thứ của bộ não cũ
+// Ba điều khung lo sẵn cho mọi mảng:
+//   ô điền sai  báo bằng tiếng Việt ngay dưới ô, kể cả biểu mẫu tự gọi reportValidity(). Muốn lời riêng thì đặt data-loi="..." trên ô
+//   data-moi    đặt data-moi="<số>" lên liên kết thanh bên của trang (.muc[href="#/<ma>"]) khi có thứ mới chưa xem, bỏ thuộc tính khi hết: khung vẽ số đó cạnh tên trang
+//   bao()       nằm giữa đáy màn, trên ô soạn; tự tắt, riêng lỗi ở lại tới khi đóng
 import { lay } from "./goi.js";
 
 export const gop = { trang: [], caiDat: [], nutTin: [], dauTin: [], duoiTin: [], oSoan: [], lenh: [], moTep: [], kemGui: [], viecTep: [], duoiTep: [], nutChuong: [], roiNao: [] };
