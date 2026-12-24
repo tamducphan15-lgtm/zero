@@ -374,7 +374,7 @@ def _nhan_so(duong: Path, co_san: set[str], chu: str) -> None:
         _bo_khoa(con)
         for b in {b for b, c, _ in _cot_chu(con) if c == "nguoi"}:  # người không có trên máy này thì phần của họ về tay người nhập
             con.execute(f"UPDATE OR IGNORE \"{b}\" SET nguoi=? WHERE nguoi<>'' AND nguoi NOT IN ({','.join('?' * len(co_san))})", (chu, *co_san))
-        for b, lenh in {"ket_noi": "bat=0, trang_thai='loi', loi='Khoá không đi theo tệp xuất.', cach_sua='Nhập lại khoá rồi bật lên.'", "viec": "bat=0", "hoi_thoai": "phien=NULL",
+        for b, lenh in {"ket_noi": "bat=0, trang_thai='loi', loi='Khoá không đi theo tệp xuất.', cach_sua='Nhập lại khoá hoặc đăng nhập lại rồi bật lên.'", "viec": "bat=0", "hoi_thoai": "phien=NULL",
                         "tin": "trang_thai='dung' WHERE trang_thai='dang'", "the": "trang_thai='het_han' WHERE trang_thai LIKE 'cho%'", "viec_dai": "trang_thai='dung' WHERE trang_thai='dang'",
                         "lan_chay": "trang_thai='dung' WHERE trang_thai IN ('dang', 'cho_lai')"}.items():
             if b in bang:

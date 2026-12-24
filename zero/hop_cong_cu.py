@@ -11,28 +11,20 @@ import re
 import secrets
 import shutil
 import subprocess
-import tempfile
-from datetime import timedelta
 from pathlib import Path
 
-import httpx
 import mcp.types as mt
 import pywintypes
-from mcp import ClientSession, StdioServerParameters, stdio_client
-from mcp.client.sse import sse_client
-from mcp.client.streamable_http import streamable_http_client
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from starlette.responses import Response
 
-from . import dong_co, mang, mcp_zero, nhat_ky, quyen, vong
+from . import cong_ung_dung, dong_co, kho, mang, mcp_zero, nhat_ky, quyen, vong
 from .loi import Loi
 
-CHO_NOI, CHO_LENH, CAT = 60, 120, 60_000
+CHO_LENH, CAT = 120, 60_000
 ANH = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
-BO_QUA = {".git", "node_modules", "__pycache__", ".venv"}
 _mo: dict[str, "Hop"] = {}
-_da_liet_ke: dict[str, list[mt.Tool]] = {}  # công cụ của từng ứng dụng, để lượt sau khỏi phải mở ứng dụng mới biết nó có gì
 
 
 def _cc(ten: str, mo_ta: str, bat_buoc: list[str], **truong) -> mt.Tool:
@@ -59,8 +51,7 @@ class Hop:
         self.cwd = yc.cwd.resolve()
         self.cong_cu: dict[str, mt.Tool] = {}
         self.rieng = {t.name: ham for t, ham in yc.them}
-        self.app: dict[str, tuple[_UngDung, str]] = {}
-        self._app: list[_UngDung] = []
+        self.app: dict[str, tuple[str, str]] = {}  # tên đầy đủ thành (ứng dụng, tên công cụ)
 
     async def __aenter__(self) -> "Hop":
         for t, _ in self.yc.them:
@@ -79,20 +70,19 @@ class Hop:
         return self
 
     async def _mo_ung_dung(self) -> None:
-        self._app = [_UngDung(slug, _dien(c, self.yc.bien), self.cwd) for slug, c in self.yc.mcp.items() if slug != "zero"]
-        ds = await asyncio.gather(*(a.liet_ke() for a in self._app), return_exceptions=True)
-        for a, cc in zip(self._app, ds):
+        cac = [slug for slug in self.yc.mcp if slug != "zero"]
+        ds = await asyncio.gather(*(cong_ung_dung.cua(self.l, slug).cong_cu_ra() for slug in cac), return_exceptions=True)
+        for slug, cc in zip(cac, ds):
             if isinstance(cc, BaseException):
-                nhat_ky.log.warning("Hộp công cụ không nối được %s: %r", a.slug, cc)
+                nhat_ky.log.warning("Hộp công cụ không nối được %s: %r", slug, cc)
             else:
                 for t in cc:
-                    ten = f"mcp__{a.slug}__{re.sub(r'[^a-zA-Z0-9_-]', '_', t.name)}"
-                    self.cong_cu[ten], self.app[ten] = t, (a, t.name)
-        self.phat(("may_chu", [{"name": a.slug, "status": "failed" if isinstance(cc, BaseException) else "connected"} for a, cc in zip(self._app, ds)]))
+                    ten = f"mcp__{slug}__{t.name}"
+                    self.cong_cu[ten], self.app[ten] = t, (slug, t.name)
+        self.phat(("may_chu", [{"name": slug, "status": "failed" if isinstance(cc, BaseException) else "connected"} for slug, cc in zip(cac, ds)]))
 
     async def __aexit__(self, *_) -> None:
         _mo.pop(self.chia, None)
-        await asyncio.gather(*(a.dong() for a in self._app), return_exceptions=True)
 
     async def goi(self, ten: str, a: dict) -> tuple[list, bool]:
         """Chạy một công cụ. Trả về (các khối nội dung MCP, có lỗi không)."""
@@ -132,9 +122,7 @@ class Hop:
             if ly_do:
                 return [_chu(ly_do)], True
         if ten in self.app:
-            ung_dung, goc = self.app[ten]
-            kq = await (await ung_dung.noi()).call_tool(goc, a, read_timeout_seconds=timedelta(seconds=1800))
-            return kq.content or [_chu(json.dumps(kq.structuredContent, ensure_ascii=False) if kq.structuredContent else "(xong, không có chữ trả về)")], bool(kq.isError)
+            return await cong_ung_dung.goi(self.l, *self.app[ten], a)
         if self.l and ten in ("Write", "Edit", "Bash"):  # Claude Code báo việc này qua móc, xem dong_co
             await asyncio.to_thread(mang.truoc_buoc, self.l, ten, a)
         if ten == "Bash":
@@ -196,7 +184,7 @@ class Hop:
 
     def _khop(self, tu: str, mau: str) -> list[Path]:
         """Người không phải Chủ chỉ thấy tệp trong thư mục làm việc, kể cả khi mẫu tên có `..`."""
-        ds = [t for m in _mo_ngoac(mau) for t in (self.cwd / tu).glob(m) if t.is_file() and not BO_QUA & set(t.parts) and (self.yc.la_chu or t.resolve().is_relative_to(self.cwd))]
+        ds = [t for m in _mo_ngoac(mau) for t in (self.cwd / tu).glob(m) if t.is_file() and not kho.BO_QUA & set(t.parts) and (self.yc.la_chu or t.resolve().is_relative_to(self.cwd))]
         return sorted(set(ds), key=lambda t: -t.stat().st_mtime)
 
     def _ten(self, t: Path) -> str:
@@ -223,15 +211,6 @@ def _chu_tep(tep: Path) -> str:
     if b"\0" in tho[:4000]:
         raise Loi("Tệp này không phải tệp chữ.", "Excel, Word, PowerPoint thì đọc bằng doc_tep.")
     return tho.decode("utf-8-sig", "replace")
-
-
-def _dien(vat, bien: dict):
-    """Cấu hình của lượt để khoá ở dạng ${tên biến}: điền giá trị thật."""
-    if isinstance(vat, str):
-        return re.sub(r"\$\{(\w+)\}", lambda m: bien.get(m[1], m[0]), vat)
-    if isinstance(vat, dict):
-        return {k: _dien(v, bien) for k, v in vat.items()}
-    return [_dien(v, bien) for v in vat] if isinstance(vat, list) else vat
 
 
 # ---------- lệnh máy ----------
@@ -262,66 +241,6 @@ async def _bash(a: dict, cwd: Path) -> tuple[list, bool]:
             cay.giet() if cay else p.kill()
     chu = _gon(ra.decode("utf-8", "replace").strip())
     return [_chu(f"{chu}\n(mã thoát {p.returncode})" if p.returncode else chu or "(xong, không in gì)")], bool(p.returncode)
-
-
-# ---------- ứng dụng đang nối ----------
-class _UngDung:
-    """Một ứng dụng MCP. Phiên nối sống trong một việc riêng, vì thư viện đòi mở và đóng ở cùng một chỗ."""
-
-    def __init__(self, slug: str, c: dict, cwd: Path):
-        self.slug, self.c, self.cwd = slug, c, cwd
-        self.san: asyncio.Future | None = None
-        self.viec: asyncio.Task | None = None
-        self.het = asyncio.Event()
-
-    async def liet_ke(self) -> list[mt.Tool]:
-        khoa = json.dumps(self.c, sort_keys=True)
-        if khoa not in _da_liet_ke:
-            s, ds, tiep = await self.noi(), [], None
-            while True:
-                trang = await s.list_tools(cursor=tiep)
-                ds, tiep = ds + trang.tools, trang.nextCursor
-                if not tiep:
-                    break
-            _da_liet_ke[khoa] = ds
-        return _da_liet_ke[khoa]
-
-    async def noi(self) -> ClientSession:
-        if not self.viec:
-            self.san = asyncio.get_running_loop().create_future()
-            self.viec = asyncio.create_task(self._giu())
-        return await asyncio.wait_for(asyncio.shield(self.san), CHO_NOI)
-
-    async def _giu(self) -> None:
-        try:
-            if self.c["type"] == "stdio":
-                with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as nk:
-                    async with stdio_client(StdioServerParameters(command=self.c["command"], args=self.c["args"], cwd=self.cwd, env={**dong_co.bien_moi_truong(), **self.c["env"]}), errlog=nk) as (doc, viet):
-                        await self._phien(doc, viet)
-            elif self.c["type"] == "sse":
-                async with sse_client(self.c["url"], headers=self.c["headers"]) as (doc, viet):
-                    await self._phien(doc, viet)
-            else:
-                async with httpx.AsyncClient(headers=self.c["headers"], timeout=httpx.Timeout(30, read=1800)) as k, streamable_http_client(self.c["url"], http_client=k) as (doc, viet, _):
-                    await self._phien(doc, viet)
-        except Exception as e:
-            if not self.san.done():
-                self.san.set_exception(e)
-
-    async def _phien(self, doc, viet) -> None:
-        async with ClientSession(doc, viet) as s:
-            await s.initialize()
-            if not self.san.done():
-                self.san.set_result(s)
-            await self.het.wait()
-
-    async def dong(self) -> None:
-        self.het.set()
-        if self.viec:
-            await asyncio.wait([self.viec], timeout=5)
-            self.viec.cancel()
-            if self.san.done() and not self.san.cancelled():
-                self.san.exception()  # đã báo ở may_chu, đừng để asyncio kêu lần nữa
 
 
 # ---------- cho ChatGPT mượn hộp qua MCP ----------

@@ -9,7 +9,7 @@ from collections import OrderedDict
 from dataclasses import replace
 from datetime import datetime, timedelta
 
-from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, mang, nhat_ky, quyen, soat, telegram, theo_lich, tien_bo, vet, viec_dai, vong
+from . import bao, cach_lam, cong_ung_dung, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, mang, nhat_ky, quyen, soat, telegram, theo_lich, tien_bo, vet, viec_dai, vong
 from .loi import Loi
 
 cong = 7801
@@ -46,6 +46,7 @@ class Luot:
         self.kiem: dict | None = None
         self.dai: dict | None = None  # tiến độ của việc dài mà câu trả lời này đang làm
         self.dai_tu = 0  # phiên đang chạy bắt đầu từ bước thứ mấy
+        self.app: dict[str, "cong_ung_dung.UngDung"] = {}  # ứng dụng đã mở trong lượt này
         self.lap, self.lap_ma, self.da_doi = {}, {}, 0  # đếm bước lặp lại, xem vong.py
         self.doan_moi = False
         self.bat_dau = self.luu_luc = time.monotonic()
@@ -243,14 +244,16 @@ async def _chay(l: Luot, vao: str) -> None:
     if trang_thai == "xong" and (thay := l.vet.get("thay")) and l.chu.strip():  # đặt sau khi soát, để người soát và model đời sau không thấy câu này
         l.chu = f"{l.chu.rstrip()}\n\n*{thay}*" if l.lan else f"*{thay}*\n\n{l.chu}"
     _chot(l, trang_thai, loi)
+    if l.app:
+        await cong_ung_dung.dong_het(l)
 
 
 def yeu_cau(l: Luot, vao: str, phien: str | None) -> dong_co.YeuCau:
-    may_chu, bien, l.bi_mat = ket_noi.cau_hinh(l.bo_nao)
+    may_chu, l.bi_mat = ket_noi.cau_hinh(l.bo_nao, f"http://127.0.0.1:{cong}/mcp-ung-dung/{l.chia}")
     may_chu["zero"] = {"type": "http", "url": f"http://127.0.0.1:{cong}/mcp/{l.chia}", "alwaysLoad": True}
     dan, l.vet["bai_hoc"] = loi_dan.dung(l.bo_nao, l.nguoi)
     l.vet["dan"] = vet.dau(dan)
-    return dong_co.YeuCau(vao, l.cwd, dan, l.tam, may_chu, bien, bool(l.nguoi["la_chu"]), phien, cho_kq=vong.cho_kq(l.bo_nao), l=l)
+    return dong_co.YeuCau(vao, l.cwd, dan, l.tam, may_chu, {}, bool(l.nguoi["la_chu"]), phien, cho_kq=vong.cho_kq(l.bo_nao), l=l)
 
 
 async def _hoi_claude(l: Luot, vao: str) -> None:
@@ -331,7 +334,8 @@ async def _nghe(l: Luot, yc: dong_co.YeuCau, an_chu: bool) -> str:
         elif kieu == "doan":
             l.doan_moi = True
         elif kieu == "goi" and d[1] not in quyen.BUOC_AN:
-            _doi_buoc(l, d[0], ten=d[1], nhan=quyen.nhan_buoc(l.bo_nao, d[1], d[2]), tham_so=_cat(d[2]), ket_qua="", trang_thai="dang")
+            ten, ts = ket_noi.mo_goi(d[1], d[2])
+            _doi_buoc(l, d[0], ten=ten, nhan=quyen.nhan_buoc(l.bo_nao, ten, ts), tham_so=_cat(ts), ket_qua="", trang_thai="dang")
         elif kieu == "kq" and d[0] in l.buoc:
             l.du[d[0]] = khoa.che(d[1], l.bi_mat)
             _doi_buoc(l, d[0], ket_qua=_cat(d[1]), trang_thai="tu_choi" if d[0] in l.tu_choi else "loi" if d[2] else "xong")
@@ -469,7 +473,7 @@ async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | 
     """Hiện thẻ, đợi người bấm tối đa mười phút. Trả về (được làm, lời nói lại cho model). Không ai bấm thì thẻ còn bấm được trong 24 giờ."""
     if l.thu:
         return False, quyen.CHAY_THU
-    the = {"ma": kho.ma_moi(), "tin": l.ma, "nhan": nhan, "cong_cu": cong_cu, "tham_so": khoa.che(_cat(tham_so), l.bi_mat), "trang_thai": "cho", "buoc": buoc,
+    the = {"ma": kho.ma_moi(), "tin": l.ma, "nhan": nhan, "cong_cu": cong_cu, "tham_so": khoa.che(_cat(ket_noi.mo_goi(cong_cu, tham_so)[1]), l.bi_mat), "trang_thai": "cho", "buoc": buoc,
            "luc": kho.bay_gio()}
     kho.them(l.bo_nao, "the", **{**the, "tham_so": json.dumps(the["tham_so"], ensure_ascii=False)}, hoi_thoai=l.hoi_thoai, lan=l.lan, du=khoa.ma_hoa(tham_so))
     doi = _the_cho[the["ma"]] = asyncio.get_running_loop().create_future()
@@ -563,7 +567,7 @@ def dung_the(l: Luot, cong_cu: str, buoc: str | None) -> dict | None:
         return None
     t["da_chay"] = 1
     if buoc in l.buoc:
-        _doi_buoc(l, buoc, tham_so=_cat(t["tham_so"]))
+        _doi_buoc(l, buoc, tham_so=_cat(ket_noi.mo_goi(cong_cu, t["tham_so"])[1]))
     return t["tham_so"]
 
 

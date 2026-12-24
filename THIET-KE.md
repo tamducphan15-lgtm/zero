@@ -24,8 +24,8 @@ không chống tài khoản Windows khác.
 - `tin`: vai (nguoi|zero), chu, cac_buoc (JSON: công cụ đã gọi, tham số, kết quả rút gọn, lỗi), ms, trang_thai (dang|xong|loi|dung).
 - `bai_hoc`: khi_nao, dung_la, sai_gi, cau_hoi (câu đã hỏi lúc sai), tin_sai, nguoi (trống là cả bộ não), bat, luc.
 - `lan_thu`: bai_hoc, luc, tra_loi, dat (0|1), vi_sao.
-- `ket_noi`: ten, kieu (http|lenh), dia_chi, dong_lenh (JSON), bi_mat (mã hoá: header hoặc biến môi trường), bat, loi.
-- `cong_cu`: ket_noi, ten, mo_ta, hoi_truoc (0|1), nguoi_dat (0|1). Lược đồ tham số để nguyên bên MCP, Zero không chép, không phân loại.
+- `ket_noi`: một dòng một tài khoản: ten, kieu (http|lenh|api), dich_vu (mã trong kho), dia_chi, dong_lenh (JSON), bi_mat và dang_nhap (mã hoá), bat, trang_thai, loi, goi_luc, goi_loi, liet_ke_luc.
+- `cong_cu`: ket_noi, ten, mo_ta, hoi_truoc (0|1), nguoi_dat (0|1), khuon (JSON trọn công cụ, làm mới mỗi ngày một lần khi có lời gọi).
 - `the`: hoi_thoai, cong_cu, tham_so, trang_thai (cho|dong_y|khong|het_han).
 
 ## Một lượt chat
@@ -39,7 +39,16 @@ không chống tài khoản Windows khác.
 6. Lượt của người không phải Chủ không có lệnh máy (câu 291) và không đọc ra ngoài thư mục của bộ não.
 
 ## Kết nối ứng dụng
-Dán một trong ba: địa chỉ MCP, câu lệnh, hoặc đoạn JSON `mcpServers`. Zero nối thử ngay, đọc danh sách công cụ, dùng được ở câu sau.
+Chọn trong kho, hoặc dán địa chỉ MCP, câu lệnh, đoạn JSON `mcpServers`, tài liệu OpenAPI, lệnh curl mẫu. Zero nối thử ngay, đọc danh sách công cụ, dùng được ở câu sau.
+- **Một cổng chung** (`cong_ung_dung.py`): máy trả lời nào cũng gọi ứng dụng qua Zero. Claude Code vào bằng `/mcp-ung-dung/{chìa của lượt}/{ứng dụng}`, máy khác gọi thẳng. Khoá và token không tới tiến trình model.
+  Danh sách công cụ lấy từ sổ, ứng dụng chỉ mở khi có lời gọi đầu tiên và sống tới hết lượt, nên câu không dùng tới ứng dụng không phải chờ nó mở.
+- **Đăng nhập** (`dang_nhap.py`): chuẩn MCP Authorization 2026-07-28. Địa chỉ quay về là `http://localhost:<cổng>/api/ket-noi/dang-nhap/ve`, `state` là bằng chứng duy nhất, dùng một lần, hạn 30 phút. Hãng không cho tự đăng ký thì thẻ hiện ô Client ID.
+  Token hết hạn thì làm mới trước khi gọi; bị thu hồi thì trạng thái `dang_nhap` và thẻ Đăng nhập hiện ngay dưới câu trả lời.
+- **Nhiều tài khoản**: mỗi tài khoản một dòng, một tên. Lời dẫn nói rõ dòng nào cùng dịch vụ và dặn hỏi lại khi việc ghi không rõ tài khoản.
+- **Nhiều công cụ** (E1): ứng dụng quá 40 việc, hay cộng lại quá 120, thì model chỉ thấy `tim_viec` và `lam_viec`. `mo_goi` tháo vỏ để nhãn, quyền và bước kiểm nhìn đúng việc thật.
+- **Đứt nối**: tự nối lại một lần. Việc ghi đứt giữa chừng thì không làm lại, báo chưa chắc đã xong.
+- **Kho** (`kho_ung_dung.py`): địa chỉ và cách lấy khoá tra từ tài liệu hãng, có ghi nguồn. **Ứng dụng tự viết** (`viet_ung_dung`, chỉ Chủ): nằm ở `<goc>/bo_nao/<ma>/ung_dung/`, chạy thử xong để tắt, người bấm mới bật.
+
 `hoi_truoc` bật sẵn khi MCP ghi `destructiveHint`, hoặc tên, mô tả nói tới xoá, chi tiền, chuyển tiền, hoàn tiền; người đổi được từng cái.
 Lỗi nối hiện nguyên văn kèm cách sửa.
 
@@ -65,10 +74,8 @@ Bấm đúp `Zero.cmd`, trình duyệt mở, đặt tên và mật khẩu, vào 
 Đường từ ngoài, hai lớp (đem lại khi có đường từ ngoài), thùng rác tệp, model khác ngoài Claude Code. Telegram trong nhóm và nhắn giọng nói (câu 25).
 Code cũ nằm ở nhãn git `truoc-khi-cat-22-12`.
 
-**Ứng dụng chạy bằng câu lệnh mở lại ở mỗi lượt** (đo 22/12/2026: ứng dụng mở mất 8 giây thì câu nào cũng chờ thêm chừng 7,5 giây, kể cả câu không
-dùng tới nó; `MCP_CONNECTION_NONBLOCKING` không đổi gì ở bản 2.1.353). Chưa giữ mở sẵn, vì lúc đó ứng dụng sống mãi chứ không sống theo lượt: ứng dụng chỉ
-cho một chỗ đăng nhập (Zalo) dễ bị đá ra, bấm Dừng không còn cắt được việc đang làm dở, hai hội thoại dùng chung trạng thái. Nếu làm thì là công tắc
-"Giữ mở sẵn" cho từng ứng dụng, tắt sẵn, chỉ dùng bản đang mở khi nó còn trả lời, không thì mở lại như bây giờ.
+**Ứng dụng chạy bằng câu lệnh mở lại ở mỗi lượt có dùng tới nó.** Đo 24/12/2026 với ứng dụng mở mất 8 giây: câu không dùng tới nó vẫn 3 giây (trước đây chờ thêm 7,5 giây). Chưa giữ mở sẵn giữa các lượt, vì ứng dụng chỉ cho
+một chỗ đăng nhập (Zalo) dễ bị đá ra, và hai hội thoại sẽ dùng chung trạng thái.
 
 ## Đường web (giao kèo giữa `zero/` và `web/`)
 JSON UTF-8. Lỗi: mã 4xx/5xx, thân `{"loi": "câu tiếng Việt nói rõ lý do", "cach_sua": "..."|null}`. 401 là chưa đăng nhập.
@@ -91,8 +98,12 @@ Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gử
 | POST `/api/the/{ma}` | `{dong_y: bool}` | `{}` |
 | POST `/api/tep` | multipart `tep` | `{duong_dan, ten, co}` |
 | GET `/api/tep?duong_dan=` | | tệp trong `tep/` của bộ não |
-| GET, POST `/api/ket-noi` | `{dan_vao, ten?, bi_mat?:{TÊN: giá trị}}` | `KetNoi` đã nối thử; dán JSON nhiều máy chủ thì trả danh sách |
-| PATCH, DELETE `/api/ket-noi/{ma}` | `{bat?, bi_mat?}` | `KetNoi` |
+| GET, POST `/api/ket-noi` | `{dan_vao, ten?, bi_mat?:{TÊN: giá trị}}` | `KetNoi` đã nối thử; dán JSON nhiều máy chủ thì trả danh sách. Tên khác kèm khoá khác là tài khoản mới |
+| PATCH, DELETE `/api/ket-noi/{ma}` | `{bat?, bi_mat?, ten?}` | `KetNoi` |
+| POST `/api/ket-noi/{ma}/tai-khoan` | `{ten}` | `KetNoi` mới của cùng dịch vụ |
+| POST `/api/ket-noi/{ma}/dang-nhap` | `{client_id?, client_secret?}` | `{url}` trang của hãng |
+| GET `/api/ket-noi/dang-nhap/ve` | `state, code, iss, error` | trang HTML nhỏ, không cần đăng nhập Zero |
+| GET `/api/ung-dung/kho`, POST `/api/ung-dung/kho/{ma}` | `{khoa?, ten?}` | danh sách mục / `KetNoi` |
 | POST `/api/ket-noi/{ma}/thu` | | `KetNoi` |
 | PATCH `/api/ket-noi/{ma}/cong-cu/{ten}` | `{hoi_truoc}` | `{}` |
 | GET `/api/bai-hoc`; PATCH, DELETE `/api/bai-hoc/{ma}` | `{khi_nao?, dung_la?, bat?, giu?}` | `[BaiHoc]` / `BaiHoc` |
@@ -114,7 +125,7 @@ Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gử
   `lan` là 0 khi vừa nhớ, từ 1 trở lên là bài cũ bị nhắc lại lần thứ mấy
 - `Buoc`: `{ma, ten, nhan, tham_so, ket_qua, trang_thai:"dang"|"xong"|"loi"|"tu_choi"}`; `tu_choi` là người không bấm Đồng ý; `nhan` là câu người đọc được ("Đọc bang-gia.xlsx").
 - `The`: `{ma, tin, buoc, nhan, cong_cu, tham_so, trang_thai:"cho"|"dong_y"|"khong"|"het_han"}`
-- `KetNoi`: `{ma, ten, kieu, dia_chi, bat, trang_thai:"tot"|"loi"|"can_khoa", loi, cach_sua, can_khoa:[tên], cong_cu:[{ten, mo_ta, hoi_truoc}]}`
+- `KetNoi`: `{ma, ten, kieu, dia_chi, bat, trang_thai:"tot"|"loi"|"can_khoa"|"dang_nhap", loi, cach_sua, can_khoa:[tên], o_khoa:[tên], nhan:{tên: chữ}, dich_vu, goi_luc, goi_loi, dang_nhap:{da_vao, dang_cho, can_ma, ve}|null, cong_cu:[{ten, mo_ta, hoi_truoc}]}`
 - `BaiHoc`: `{ma, khi_nao, dung_la, sai_gi, cau_hoi, bat, luc, tai_pham, lan_thu:{dat, luc, vi_sao}|null}`
 - `ThuHet`: `{dang, tong, xong, dat, loi}`; `DeXuat`: `{ma, kieu:"bai_hoc"|"code", trang_thai:"cho"|"nhan", bai_hoc, bai_cu, vi_sao, khi_nao, dung_la, yeu_cau, luc}`
 - Sự kiện NDJSON, mỗi dòng có `n` tăng dần: `{kieu:"chu", them}`, `{kieu:"buoc", buoc}`, `{kieu:"the", the}`, `{kieu:"nho", bai_hoc}`,

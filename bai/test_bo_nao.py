@@ -177,7 +177,7 @@ def test_xuat_roi_nhap_lai_giu_du_va_khong_kem_khoa(chu, ba):
     chu.goi("POST", "/api/viec", ten="Báo sáng", loi_giao="noi x", kieu="lam", lich={"kieu": "ngay", "gio": "07:00"})
     bi_mat = khoa.ma_hoa({"token": TOKEN})
     kho.them(a, "tg_bot", ma="1", ten="b", ten_dung="b", bi_mat=bi_mat, luc=kho.bay_gio(), trang_thai="loi")
-    kho.them(a, "ket_noi", ma="k", ten="pos", kieu="http", dia_chi="https://x", dong_lenh="", bi_mat=bi_mat, luc=kho.bay_gio())
+    kho.them(a, "ket_noi", ma="k", ten="pos", kieu="http", dia_chi="https://x", dong_lenh="", bi_mat=bi_mat, dang_nhap=bi_mat, luc=kho.bay_gio())
     goc = kho.thu_muc_tep(a)
     (goc / "Ghi chú").mkdir()
     (goc / "Ghi chú" / "nhập hàng.md").write_text("Nhập 40 áo", "utf-8")

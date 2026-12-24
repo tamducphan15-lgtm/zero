@@ -1,0 +1,194 @@
+"""Nối ứng dụng: kho có sẵn, đăng nhập qua trang của hãng, thẻ nối ngay trong chat, và ứng dụng do Zero tự viết. Phần chạy nằm ở `ket_noi`, `cong_ung_dung`, `dang_nhap`, `api_khai`."""
+import ast
+import asyncio
+import copy
+import html
+import json
+import re
+import tempfile
+
+import mcp.types as mt
+from fastapi import APIRouter, Body, Depends
+from fastapi.responses import HTMLResponse
+from starlette.routing import Route
+
+from .. import cong_ung_dung, dang_nhap, ket_noi, kho, kho_ung_dung, khoa, quyen
+from ..cong_ung_dung import duong_mcp
+from ..duong import bo, can, tuy
+from ..loi import Loi
+
+router = APIRouter()
+router.routes.append(Route("/mcp-ung-dung/{chia}/{slug}", duong_mcp, methods=["GET", "POST", "DELETE"]))
+chay_nen = duong_mcp.chay
+_MAU = '''import os
+import httpx
+from mcp.server.fastmcp import FastMCP
+
+may = FastMCP("ten")
+
+@may.tool()
+def xem_don(ngay: str) -> str:
+    """Danh sách đơn của một ngày, dạng 2026-12-24."""
+    r = httpx.get("https://...", params={"ngay": ngay}, headers={"X-Key": os.environ["TEN_KHOA"]}, timeout=30)
+    r.raise_for_status()
+    return r.text
+
+if __name__ == "__main__":
+    may.run()'''
+CONG_CU = [
+    mt.Tool(name="noi_ung_dung", description=(
+        "Hiện thẻ để người dùng nối một ứng dụng, thêm tài khoản, hay đăng nhập lại, ngay dưới câu trả lời. Dùng khi họ nhờ nối (Notion, Gmail, phần mềm bán hàng...), hoặc khi việc đang làm cần một ứng dụng chưa nối."),
+        inputSchema={"type": "object", "required": ["ten"], "properties": {
+            "ten": {"type": "string", "description": "Tên ứng dụng như người dùng nói."},
+            "them_tai_khoan": {"type": "boolean", "description": "true khi họ muốn thêm một tài khoản nữa của ứng dụng đã nối."},
+            "dia_chi": {"type": "string", "description": "Địa chỉ MCP hay tài liệu OpenAPI chính thức của hãng, đã tra trên mạng. Chỉ đưa khi ứng dụng không có trong kho. Không kèm khoá."}}}),
+    mt.Tool(name="viet_ung_dung", description=(
+        "Tự viết một ứng dụng MCP nhỏ bằng Python cho phần mềm chưa có sẵn, chạy thử, rồi hiện thẻ để Chủ bấm Bật. Chỉ dùng khi Chủ nhờ và đã tra là không có MCP hay OpenAPI chính thức. Tên việc bắt đầu bằng xem, tìm, lấy "
+        "nếu chỉ đọc; tạo, sửa, gửi, xoá nếu làm đổi thứ gì. Khoá đọc từ biến môi trường, không viết trong mã. Gọi lại với cùng tên là thay bản cũ. Khung:\n" + _MAU),
+        inputSchema={"type": "object", "required": ["ten", "ma_nguon"], "properties": {
+            "ten": {"type": "string", "description": "Tên ứng dụng cho người đọc."}, "ma_nguon": {"type": "string", "description": "Trọn tệp Python, theo khung trên."},
+            "khoa": {"type": "array", "items": {"type": "string"}, "description": "Tên các biến môi trường cần khoá. Người dùng điền ở thẻ."},
+            "thu": {"type": "array", "description": "Việc chỉ xem cần gọi thử ngay.", "items": {"type": "object", "required": ["viec"], "properties": {"viec": {"type": "string"}, "tham_so": {"type": "object"}}}}}}),
+]
+NHAN = {"noi_ung_dung": ("Tìm cách nối", "ten"), "viet_ung_dung": ("Viết ứng dụng", "ten")}
+GHI = {"viet_ung_dung"}
+KHONG_THAY_THE = "\nNgười dùng đang nhắn qua Telegram nên KHÔNG thấy thẻ: bảo họ mở Zero trên máy tính, vào trang Ứng dụng để nối."
+
+
+def loi_dan(bo_nao: str, nguoi: dict) -> str:
+    return ("\n## Nối ứng dụng\n- Người dùng muốn nối, thêm tài khoản hay đăng nhập lại một ứng dụng: gọi `noi_ung_dung`, thẻ hiện ngay dưới câu trả lời. Khoá và mật khẩu chỉ nhập ở thẻ, không bao giờ xin trong chat. Họ lỡ gõ khoá vào chat thì "
+            "không dùng khoá đó, bảo họ nhập ở thẻ và nên đổi khoá khác.\n- Không có trong kho thì tìm trên mạng địa chỉ MCP hay tài liệu OpenAPI chính thức của hãng rồi gọi lại với `dia_chi`."
+            + (" Không có cả hai thì `viet_ung_dung`." if nguoi["la_chu"] else "") + "\n")
+
+
+async def goi(l, ten: str, a: dict) -> str:
+    kq = _noi(l, a) if ten == "noi_ung_dung" else await _viet(l, a)
+    return kq + (KHONG_THAY_THE if l.tg and l.vet.get("mang", {}).get("ung_dung") else "")
+
+
+def _noi(l, a: dict) -> str:
+    ten, co = str(a["ten"]).strip(), kho.doc(l.bo_nao, "SELECT ma, ten, dich_vu, trang_thai, bat FROM ket_noi ORDER BY rowid")
+    trong_kho = kho_ung_dung.tim(ten)[:1]
+    that = {kho_ung_dung.that(m["ma"])["ma"] for m in trong_kho}
+    khoa_ten = kho.bo_dau(ten).lower()
+    da = [k for k in co if k["dich_vu"] and k["dich_vu"] in that or khoa_ten in kho.bo_dau(k["ten"]).lower() or len(k["ten"]) > 3 and kho.bo_dau(k["ten"]).lower() in khoa_ten]
+    if da and a.get("them_tai_khoan"):
+        cong_ung_dung.hien(l, {"them": da[0]["ma"]})
+        return f"Đã hiện thẻ thêm tài khoản {da[0]['ten']} dưới câu trả lời. Bảo người dùng đặt tên cho tài khoản rồi bấm nối ở đó."
+    if da:
+        for k in da:
+            cong_ung_dung.hien(l, {"ma": k["ma"]})
+        return "\n".join(f"{k['ten']}: {'đang tắt, bấm Bật ở thẻ' if not k['bat'] else {'tot': 'đã nối và chạy tốt', 'dang_nhap': 'cần đăng nhập, bấm Đăng nhập ở thẻ', 'can_khoa': 'cần khoá, nhập ở thẻ'}.get(k['trang_thai'], 'đang lỗi, xem ở thẻ')}." for k in da) + (
+            "\nThẻ đã hiện dưới câu trả lời. Muốn thêm tài khoản khác thì gọi lại với them_tai_khoan.")
+    if trong_kho:
+        m = kho_ung_dung.ra(trong_kho[0]["ma"])
+        cong_ung_dung.hien(l, {"kho": m["ma"]})
+        cach = {"dang_nhap": "bấm Đăng nhập rồi cho phép ở trang của hãng", "khoa": "làm theo các bước lấy khoá ghi trên thẻ rồi dán vào ô ở đó", "lenh": "làm theo các bước ghi trên thẻ", "ma_rieng": "làm theo các bước ghi trên thẻ để lấy Client ID"}[m["cach"]]
+        return f"Đã hiện thẻ nối {m['ten']} dưới câu trả lời" + (f" (đi qua {m['qua']})" if m["qua"] else "") + f". Nói người dùng {cach}. {m['luu_y']} Trả lời một, hai câu, đừng chép lại các bước."
+    if dia_chi := str(a.get("dia_chi") or "").strip():
+        if not re.fullmatch(r"https?://[^\s?#]+", dia_chi):
+            raise Loi("Địa chỉ phải là một đường https trọn vẹn, không kèm khoá.")
+        cong_ung_dung.hien(l, {"dia_chi": dia_chi, "ten": ten[:40]})
+        return f"Đã hiện thẻ nối {ten} dưới câu trả lời. Nói rõ địa chỉ này lấy từ đâu, rồi bảo người dùng bấm Nối ở thẻ."
+    return (f"Kho không có {ten}. Tìm trên mạng xem hãng có máy chủ MCP hay tài liệu OpenAPI chính thức không, có thì gọi lại với dia_chi. Không có thì nói thẳng, kèm cách khác: lệnh curl mẫu của hãng dán vào trang Ứng dụng"
+            + (", hoặc Zero tự viết bằng viet_ung_dung." if l.nguoi["la_chu"] else "."))
+
+
+async def _viet(l, a: dict) -> str:
+    if not l.nguoi["la_chu"]:
+        raise Loi("Chỉ Chủ mới nhờ Zero viết ứng dụng được, vì nó chạy mã trên máy này.")
+    if l.thu:
+        return quyen.CHAY_THU
+    ten, ma_nguon = str(a["ten"]).strip()[:40], str(a["ma_nguon"])
+    try:
+        ast.parse(ma_nguon)
+    except SyntaxError as e:
+        raise Loi(f"Mã Python sai ở dòng {e.lineno}: {e.msg}.") from None
+    slug = ket_noi.slug_cua(ten)
+    tep = kho.goc / "bo_nao" / l.bo_nao / "ung_dung" / slug / "may.py"
+    cu = ket_noi.theo_slug(l.bo_nao, slug)
+    if cu and json.loads(cu["dong_lenh"]).get("command") != str(tep):
+        raise Loi(f"Đã có ứng dụng khác tên {ten}.", "Đặt tên khác.")
+    tep.parent.mkdir(parents=True, exist_ok=True)
+    tep.write_text(ma_nguon, "utf-8", newline="")
+    can = {str(k): ket_noi.CHUA_DIEN for k in a.get("khoa") or []}
+    ma = cu["ma"] if cu else ket_noi.cat(l.bo_nao, {"ten": ten, "truyen": "stdio", "command": str(tep), "args": [], "bi_mat": can}, {})
+    if cu:
+        co = khoa.giai(cu["bi_mat"])
+        kho.sua(l.bo_nao, "ket_noi", ma, bi_mat=khoa.ma_hoa({k: co.get(k) or v for k, v in can.items()}))
+    kho.sua(l.bo_nao, "ket_noi", ma, bat=0)  # mã mới thì người phải bấm Bật lại, kể cả khi bản trước đang bật
+    try:
+        ds = await _liet_ke_thu(l.bo_nao, ma, a.get("thu") or [])
+    except Loi as e:
+        ket_noi.ghi_trang_thai(l.bo_nao, ma, Loi(e.loi, e.cach_sua))
+        raise Loi(f"Chạy thử hỏng: {e.loi}", "Sửa mã rồi gọi lại viet_ung_dung với cùng tên.") from None
+    thieu = [k for k, v in khoa.giai(kho.mot(l.bo_nao, "SELECT bi_mat FROM ket_noi WHERE ma=?", ma)["bi_mat"]).items() if v == ket_noi.CHUA_DIEN]
+    ket_noi.ghi_trang_thai(l.bo_nao, ma, ket_noi.CanKhoa(thieu) if thieu else None)
+    cong_ung_dung.hien(l, {"ma": ma})
+    return f"{ds}\nỨng dụng {ten} đang TẮT. Nói người dùng xem thẻ dưới câu trả lời{', nhập khoá' if a.get('khoa') else ''} rồi bấm Bật. Bật xong thì dùng được từ câu sau."
+
+
+async def _liet_ke_thu(bo_nao: str, ma: str, goi_thu: list[dict]) -> str:
+    h = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", ma)
+    with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as nk:
+        try:
+            async with asyncio.timeout(60), ket_noi.phien(bo_nao, h, kho.thu_muc_tep(bo_nao), nk) as s:
+                cc = await ket_noi.liet_ke(s)
+                dong = [f"Chạy thử được, có {len(cc)} việc: {', '.join(c.name for c in cc)}."]
+                for g in goi_thu[:5]:
+                    if quyen.lam_that(g["viec"]) or quyen.nen_hoi_truoc(g["viec"], "", None, None):
+                        dong.append(f"- {g['viec']}: không gọi thử vì việc này làm đổi dữ liệu thật.")
+                        continue
+                    kq = await s.call_tool(g["viec"], g.get("tham_so") or {})
+                    dong.append(f"- {g['viec']}: {'LỖI ' if kq.isError else ''}{' '.join(k.text for k in kq.content if isinstance(k, mt.TextContent))[:1500]}")
+        except Exception as e:
+            nk.seek(0)
+            raise Loi(nk.read()[-1500:].strip() or f"{type(ket_noi.goc_loi(e)).__name__}: {ket_noi.goc_loi(e)}") from e
+    if not cc:
+        raise Loi("Ứng dụng chạy nhưng không có việc nào.")
+    ket_noi.luu_cong_cu(bo_nao, ma, cc)
+    return "\n".join(dong)
+
+
+# ---------- đường web ----------
+@router.get("/api/ung-dung/kho")
+def ds_kho(_: str = Depends(bo)) -> list[dict]:
+    return [{**kho_ung_dung.ra(m["ma"]), "ve": dang_nhap.dia_chi_ve()} for m in kho_ung_dung.KHO]
+
+
+@router.post("/api/ung-dung/kho/{ma}")
+async def noi_tu_kho(ma: str, khoa_: dict[str, str] | None = Body(None, embed=True, alias="khoa"), ten: str | None = tuy(), b: str = Depends(bo)):
+    if not kho_ung_dung.lay(ma):
+        raise Loi("Kho không có ứng dụng này.", ma=404)
+    m = kho_ung_dung.that(ma)
+    bm = {k: kho_ung_dung.boc(m["ma"], k, v.strip()) for k, v in (khoa_ or {}).items() if v.strip()}
+    if m.get("api"):
+        muc = {**copy.deepcopy(m["api"]), "bi_mat": {k: "" for k, _, _ in m["khoa"]}}
+    else:
+        muc = ket_noi.hieu(m.get("lenh") or m["url"])[0]
+    return await ket_noi.them_muc(b, {**muc, "ten": (ten or m["ten"]).strip()}, bm, m["ma"])
+
+
+@router.post("/api/ket-noi/{ma}/tai-khoan")
+async def them_tai_khoan(ma: str, ten: str = can(), b: str = Depends(bo)):
+    return await ket_noi.them_tai_khoan(b, ma, ten)
+
+
+@router.post("/api/ket-noi/{ma}/dang-nhap")
+async def mo_dang_nhap(ma: str, client_id: str | None = tuy(), client_secret: str | None = tuy(), b: str = Depends(bo)):
+    return {"url": await dang_nhap.bat_dau(b, ma, client_id or "", client_secret or "")}
+
+
+@router.get(dang_nhap.DUONG_VE)
+async def dang_nhap_ve(state: str = "", code: str = "", iss: str = "", error: str = "", error_description: str = ""):
+    try:
+        chu, tot = await dang_nhap.ve(state, code, iss, error, error_description)
+    except Loi as e:
+        chu, tot = f"{e.loi} {e.cach_sua or ''}", False
+    return HTMLResponse(_TRANG.format(tieu_de="Đã đăng nhập" if tot else "Chưa nối được", chu=html.escape(chu), dong="setTimeout(() => close(), 1500)" if tot else ""),
+                        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+
+
+_TRANG = """<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{tieu_de}</title><link rel="stylesheet" href="/web/mau.css">
+<style>body{{margin:0;min-height:100dvh;display:grid;place-items:center;padding:16px;box-sizing:border-box;background:var(--bg);color:var(--text);font:16px/1.6 var(--font)}}main{{max-width:420px;text-align:center}}h1{{font-size:20px;margin:0 0 8px}}p{{margin:0;overflow-wrap:anywhere}}</style>
+<main><h1>{tieu_de}</h1><p>{chu}</p></main><script>history.replaceState(null, "", location.pathname);{dong}</script></html>"""

@@ -19,5 +19,5 @@ for dong in sys.stdin:
     if "id" not in m:
         continue
     kq = {"initialize": lambda: {"protocolVersion": m["params"]["protocolVersion"], "capabilities": {"tools": {}}, "serverInfo": {"name": "pos", "version": "1"}},
-          "tools/list": lambda: {"tools": CONG_CU}, "tools/call": lambda: {"content": [{"type": "text", "text": "\n".join(f"đơn {i}" for i in range(9000)) if m["params"]["name"] == "liet_ke_don" else ""}]}}.get(m["method"], dict)()
+          "tools/list": lambda: {"tools": CONG_CU}, "tools/call": lambda: {"content": [{"type": "text", "text": "\n".join(f"đơn {i}" for i in range(9000)) if m["params"]["name"] == "liet_ke_don" else f"kết quả {m['params']['name']}, khoá {os.environ.get('POS_API_KEY')}"}]}}.get(m["method"], dict)()
     print(json.dumps({"jsonrpc": "2.0", "id": m["id"], "result": kq}), flush=True)
