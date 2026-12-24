@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from . import bao, cach_lam, cong_ung_dung, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, mang, nhat_ky, quyen, soat, telegram, theo_lich, tien_bo, vet, viec_dai, vong
 from .loi import Loi
 from .mang import cong_su
+from .nguoi import co_may
 
 cong = 7801
 dang_chay: dict[str, "Luot"] = {}
@@ -291,7 +292,7 @@ def yeu_cau(l: Luot, vao: str, phien: str | None) -> dong_co.YeuCau:
     may_chu["zero"] = {"type": "http", "url": f"http://127.0.0.1:{cong}/mcp/{l.chia}", "alwaysLoad": True}
     dan, l.vet["bai_hoc"] = loi_dan.dung(l.bo_nao, l.nguoi, l.chuyen_gia)
     l.vet["dan"] = vet.dau(dan)
-    return dong_co.YeuCau(vao, l.cwd, dan, l.tam, may_chu, {}, bool(l.nguoi["la_chu"]), phien, cho_kq=vong.cho_kq(l.bo_nao), l=l)
+    return dong_co.YeuCau(vao, l.cwd, dan, l.tam, may_chu, {}, co_may(l.nguoi), phien, cho_kq=vong.cho_kq(l.bo_nao), l=l)
 
 
 async def _hoi_claude(l: Luot, vao: str) -> None:

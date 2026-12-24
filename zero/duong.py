@@ -15,8 +15,12 @@ NGOAI: dict[str, tuple[str, str]] = {}  # địa chỉ người đã bật ở t
 
 
 def tu_may_nay(yc) -> bool:
-    """Trang đang mở trên chính máy chạy Zero, không phải từ ngoài vào."""
-    return re.sub(r":\d+$", "", yc.headers.get("host", "")) in MAY_NAY
+    """Trang đang mở trên chính máy chạy Zero, không phải từ ngoài vào. Lời gọi qua đường hầm cũng tới từ 127.0.0.1 nhưng luôn mang X-Forwarded-For, kể cả khi đường hầm được đặt để đổi Host thành localhost."""
+    return "x-forwarded-for" not in yc.headers and re.sub(r":\d+$", "", yc.headers.get("host", "")) in MAY_NAY and yc.client.host in ("127.0.0.1", "::1")
+
+
+def qua_https(yc) -> bool:
+    return NGOAI.get(yc.headers.get("host", "").lower(), ("", ""))[1].startswith("https://")
 
 
 def duoc_vao(yc) -> bool:
@@ -45,6 +49,7 @@ def ai(yc: Request) -> dict:
     n = nguoi.theo_phien(yc.cookies.get(BANH, ""))
     if not n:
         raise Loi("Chưa đăng nhập.", ma=401)
+    n["tu_xa"] = not tu_may_nay(yc)
     mang.co_loi_goi(yc, n)
     return n
 

@@ -71,7 +71,7 @@ Lỗi nối hiện nguyên văn kèm cách sửa.
 Bấm đúp `Zero.cmd`, trình duyệt mở, đặt tên và mật khẩu, vào thẳng ô chat. Không cửa sổ lệnh thứ hai, không đăng nhập lại.
 
 ## Để sau
-Đường từ ngoài, hai lớp (đem lại khi có đường từ ngoài), thùng rác tệp, model khác ngoài Claude Code. Gọi thoại trên trang web từ điện thoại cũng cần đường từ ngoài, vì trình duyệt chỉ cho mic khi có https.
+Gọi thoại trên trang web từ điện thoại cần https: vào bằng Tailscale hay tên miền ở trang Dùng từ xa, địa chỉ mạng nhà thì không được.
 Code cũ nằm ở nhãn git `truoc-khi-cat-22-12`.
 
 **Ứng dụng chạy bằng câu lệnh mở lại ở mỗi lượt có dùng tới nó.** Đo 24/12/2026 với ứng dụng mở mất 8 giây: câu không dùng tới nó vẫn 3 giây (trước đây chờ thêm 7,5 giây). Chưa giữ mở sẵn giữa các lượt, vì ứng dụng chỉ cho
@@ -467,6 +467,22 @@ Thử cả đường với model thật: `uv run python dung/thu_chia_se.py <c�
 | GET `/api/ban`, `/sw.js` | | `{ban}`, service worker |
 
 Thử bằng Chrome, không cần model: `uv run python dung/thu_ung_dung.py <thư mục tạm> <cổng trống> <thư mục ảnh>`.
+
+### Mảng `tu_xa`: mở Zero ra ngoài, thiết bị đang đăng nhập, mã sáu số
+- Zero vẫn chỉ nghe ở 127.0.0.1. Ba cách, Chủ bấm mới mở, tắt Zero mở lại thì cách đang bật tự mở lại: `nha` (máy chủ thứ hai nghe ở đúng địa chỉ mạng nhà, cùng cổng, http), `tailscale` (`tailscale serve`, cổng 443 đang có chương trình khác dùng thì lấy 8443 rồi 10000), `mien` (chạy `cloudflared` với mã đường hầm, hoặc địa chỉ tạm trycloudflare).
+- `duong.NGOAI` là danh sách địa chỉ đang mở; `duoc_vao` chỉ nhận máy này và danh sách đó, kèm kiểm nguồn gọi. "Đã thông" nghĩa là Zero tự gọi vào bằng chính địa chỉ bên ngoài và gặp đúng dấu của mình ở `/api/tu-xa/chao`; mạng nhà thì tường lửa chỉ thử được từ máy khác, nên trang ghi thêm lần gần nhất có máy khác vào.
+- Zero không tải hay cài chương trình nào. cloudflared nằm trong nhóm tiến trình của Zero, Zero tắt là nó tắt. Mã đường hầm giữ đã mã hoá, đưa qua biến môi trường.
+- **Vào từ ngoài thì không có lệnh máy** (câu 83): `duong.ai` ghi `tu_xa` vào người gọi, `nguoi.co_may` là câu hỏi chung của mọi chỗ mở lệnh máy. Việc theo lịch chạy như người ngồi ở máy.
+- Bánh phiên có `Secure` khi vào bằng https. Mã sáu số (RFC 6238, tuỳ chọn, chỗ cắm `vao_cua`) chỉ hỏi khi vào từ ngoài: 428 là đúng mật khẩu, còn thiếu mã. Mất điện thoại thì đăng nhập ngay trên máy chạy Zero để tắt.
+
+| Đường | Thân | Trả |
+|---|---|---|
+| GET, DELETE `/api/tu-xa` | | `{cong, ds:[{ma, bat, trang_thai:"tat"\|"dang"\|"thong"\|"loi", loi, cach_sua, url, bam, co_cai, co_khoa, ten_mien, khach}]}`; chỉ Chủ; DELETE là tắt hết |
+| POST, DELETE `/api/tu-xa/{cach}`; POST `/api/tu-xa/{cach}/kiem` | `{ten_mien?, ma_duong_ham?, tam?}` | như trên |
+| GET, DELETE `/api/phien`; DELETE `/api/phien/{ma}` | | `[{ma, ten, tu, dung, may_nay}]`; DELETE cả bộ là đăng xuất mọi máy khác |
+| GET, POST, DELETE `/api/hai-lop`; POST `/api/hai-lop/bat` | `{ma}` | `{bat}`; POST trả `{khoa, uri}` |
+
+Thử bằng Chrome với chương trình giả: `uv run python dung/thu_tu_xa.py <thư mục tạm> <cổng trống> <thư mục ảnh>`.
 
 ### Đợt 4D: giao kèo chung (lõi, `bai/test_giao.py`)
 - **Ai trả lời.** `hoi_thoai.chuyen_gia` là mã chuyên gia của cả cuộc, trống là Zero. `Luot(..., chuyen_gia=mã)` đổi người cho riêng một lượt (phòng Team). Lời dẫn thêm vai ở cuối, mức suy luận lấy từ `chuyen_gia.muc`, model luôn theo bộ não.

@@ -16,6 +16,7 @@ from .. import cong_ung_dung, dang_nhap, ket_noi, kho, kho_ung_dung, khoa, quyen
 from ..cong_ung_dung import duong_mcp
 from ..duong import bo, can, tuy
 from ..loi import Loi
+from ..nguoi import co_may
 
 router = APIRouter()
 router.routes.append(Route("/mcp-ung-dung/{chia}/{slug}", duong_mcp, methods=["GET", "POST", "DELETE"]))
@@ -58,7 +59,7 @@ KHONG_THAY_THE = "\nNgười dùng đang nhắn qua Telegram nên KHÔNG thấy 
 def loi_dan(bo_nao: str, nguoi: dict) -> str:
     return ("\n## Nối ứng dụng\n- Người dùng muốn nối, thêm tài khoản hay đăng nhập lại một ứng dụng: gọi `noi_ung_dung`, thẻ hiện ngay dưới câu trả lời. Khoá và mật khẩu chỉ nhập ở thẻ, không bao giờ xin trong chat. Họ lỡ gõ khoá vào chat thì "
             "không dùng khoá đó, bảo họ nhập ở thẻ và nên đổi khoá khác.\n- Không có trong kho thì tìm trên mạng địa chỉ MCP hay tài liệu OpenAPI chính thức của hãng rồi gọi lại với `dia_chi`."
-            + (" Không có cả hai thì `viet_ung_dung`." if nguoi["la_chu"] else "") + "\n")
+            + (" Không có cả hai thì `viet_ung_dung`." if co_may(nguoi) else "") + "\n")
 
 
 async def goi(l, ten: str, a: dict) -> str:
@@ -91,12 +92,12 @@ def _noi(l, a: dict) -> str:
         cong_ung_dung.hien(l, {"dia_chi": dia_chi, "ten": ten[:40]})
         return f"Đã hiện thẻ nối {ten} dưới câu trả lời. Nói rõ địa chỉ này lấy từ đâu, rồi bảo người dùng bấm Nối ở thẻ."
     return (f"Kho không có {ten}. Tìm trên mạng xem hãng có máy chủ MCP hay tài liệu OpenAPI chính thức không, có thì gọi lại với dia_chi. Không có thì nói thẳng, kèm cách khác: lệnh curl mẫu của hãng dán vào trang Ứng dụng"
-            + (", hoặc Zero tự viết bằng viet_ung_dung." if l.nguoi["la_chu"] else "."))
+            + (", hoặc Zero tự viết bằng viet_ung_dung." if co_may(l.nguoi) else "."))
 
 
 async def _viet(l, a: dict) -> str:
-    if not l.nguoi["la_chu"]:
-        raise Loi("Chỉ Chủ mới nhờ Zero viết ứng dụng được, vì nó chạy mã trên máy này.")
+    if not co_may(l.nguoi):
+        raise Loi("Chỉ Chủ, khi đang ngồi ở máy chạy Zero, mới nhờ Zero viết ứng dụng được, vì nó chạy mã trên máy này.")
     if l.thu:
         return quyen.CHAY_THU
     ten, ma_nguon = str(a["ten"]).strip()[:40], str(a["ma_nguon"])

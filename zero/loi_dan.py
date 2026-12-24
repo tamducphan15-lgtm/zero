@@ -3,6 +3,7 @@ from datetime import datetime
 
 from . import cach_lam, hoc, ket_noi, mang
 from .lich import THU
+from .nguoi import co_may
 from .mang import cong_su
 
 CHUNG = """\
@@ -46,6 +47,10 @@ NGUOI_NHA = """
 ## Giới hạn
 Lượt này không chạy được lệnh máy và chỉ đọc, ghi trong thư mục làm việc. Tệp Excel, Word, csv vẫn đọc và làm được như trên. Việc cần hơn thế thì nói rõ là Zero chưa làm được cho {ten}, hãy nhờ Chủ.
 """
+TU_XA = """
+## Giới hạn
+{ten} đang vào Zero từ xa, không ngồi ở máy này, nên lượt này không chạy được lệnh máy và chỉ đọc, ghi trong thư mục làm việc. Tệp Excel, Word, csv, ứng dụng đang nối vẫn dùng như thường. Việc cần lệnh máy thì nói rõ là làm được khi {ten} mở Zero ngay trên máy đó.
+"""
 
 
 KHI_THU = ("[Lượt thử lại một câu cũ để chấm. Được đọc, tra, tính. Không gửi, không đăng, không sửa gì ở ứng dụng hay trang web, không điều khiển "
@@ -55,7 +60,7 @@ KHI_THU = ("[Lượt thử lại một câu cũ để chấm. Được đọc, t
 def dung(bo_nao: str, nguoi: dict, chuyen_gia: str = "") -> tuple[str, list[str]]:
     """Lời dẫn hệ thống và mã các bài học đã đưa vào."""
     ten = nguoi["ten"]
-    chu = (CHUNG + (MAY_CHU if nguoi["la_chu"] else NGUOI_NHA)).format(ten=ten, chu=", Chủ của máy này" if nguoi["la_chu"] else "")
+    chu = (CHUNG + (MAY_CHU if co_may(nguoi) else TU_XA if nguoi["la_chu"] else NGUOI_NHA)).format(ten=ten, chu=", Chủ của máy này" if nguoi["la_chu"] else "")
     if ung_dung := ket_noi.dong_loi_dan(bo_nao):
         chu += f"\n## Ứng dụng đang nối\n{ung_dung}\n"
     bai, ma = hoc.cho_loi_dan(bo_nao, nguoi["ma"])

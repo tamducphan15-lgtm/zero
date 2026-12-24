@@ -5,6 +5,7 @@ import time
 
 from . import dong_co, hoc, hoi_thoai, kho, khoa, kiem, loi_dan, luot, mang, nhat_ky
 from .loi import Loi
+from .nguoi import co_may
 
 CHO_CHAM, CHO_VIET_LAI = 60, 180
 KHUON = {"type": "object", "required": ["dat", "vi_sao"], "properties": {
@@ -88,7 +89,7 @@ async def _soat(l: "luot.Luot") -> None:
 async def _viet_lai(l: "luot.Luot") -> str:
     phien = kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
     yc = dong_co.YeuCau(VIET_LAI.format(sai="\n".join("- " + d["chi_tiet"] for d in l.kiem["dieu"]), cau=l.hoi["chu"]), l.cwd,
-                        loi_dan.dung(l.bo_nao, l.nguoi, l.chuyen_gia)[0], l.tam, {}, {}, bool(l.nguoi["la_chu"]), phien, chi_doc=True, l=l, ke=lambda: luot.ke_ca_luot(l))
+                        loi_dan.dung(l.bo_nao, l.nguoi, l.chuyen_gia)[0], l.tam, {}, {}, co_may(l.nguoi), phien, chi_doc=True, l=l, ke=lambda: luot.ke_ca_luot(l))
     async with asyncio.timeout(CHO_VIET_LAI):
         return (await luot.nghe_claude(l, yc, an_chu=True)).strip()
 

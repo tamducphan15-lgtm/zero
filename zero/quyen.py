@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from . import ket_noi, kho, luot, mang, theo_lich
+from .nguoi import co_may
 
 HOI_TRUOC = re.compile(r"\b(delete|remove|purge|destroy|pay|transfer|refund|charge|xoa|chi tien|chuyen tien|hoan tien)\b")
 CHI_DOC = re.compile(r"^(get|list|search|read|find|fetch|query|describe|count|lay|xem|tim|doc|liet ke|dem)\b")
@@ -77,7 +78,7 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
         ten_ung_dung, ten, luon_hoi, mo_ta = ket_noi.tra_cong_cu(l.bo_nao, ten_that)
         that = lam_that(ten, mo_ta)
         nhan = f"{ten_ung_dung}: {tach_tu(ten)}" + (f" ({re.split(r'[.\n]', mo_ta)[0][:120]})" if mo_ta else "")
-    elif l.nguoi["la_chu"]:
+    elif co_may(l.nguoi):
         lenh = tham_so.get("command", "") if cong_cu == "Bash" else ""
         that, luon_hoi = lenh_lam_that(lenh, l.cwd), xoa_ngoai(lenh, l.cwd)
         nhan = "Zero muốn xoá thứ nằm ngoài thư mục làm việc" if luon_hoi else f"Zero muốn chạy lệnh gửi đi hoặc điều khiển cửa sổ: {tham_so.get('description') or 'không ghi rõ'}"

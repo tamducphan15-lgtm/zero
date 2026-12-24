@@ -76,6 +76,11 @@ def theo_ma(ma: str) -> dict | None:
     return kho.mot("", "SELECT ma, ten, la_chu FROM nguoi WHERE ma=?", ma)
 
 
+def co_may(n: dict) -> bool:
+    """Được chạy lệnh trên máy: là Chủ, và không phải đang vào từ ngoài (câu 83). `tu_xa` do `duong.ai` ghi vào lúc nhận lời gọi."""
+    return bool(n["la_chu"]) and not n.get("tu_xa")
+
+
 def dong_phien(chia: str) -> None:
     kho.ghi("", "DELETE FROM phien WHERE bam=?", hashlib.sha256((chia or "").encode()).hexdigest())
 
