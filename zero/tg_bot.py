@@ -514,7 +514,7 @@ class Bot:
         from .mang import giong_noi
         if not (viec := self.dang_doc.get(d["so"])):
             t = kho.mot(self.bo_nao, "SELECT * FROM tin WHERE ma=?", d["khoa"])
-            self.dang_doc[d["so"]] = asyncio.create_task(giong_noi.tin_thoai(self.bo_nao, self._cua(t), t["chu"]))
+            self.dang_doc[d["so"]] = asyncio.create_task(giong_noi.tin_thoai(self.bo_nao, self._cua(t), t["chu"], json.loads(t["vet"]).get("ai", "")))
             return
         if not viec.done():
             return
@@ -717,6 +717,8 @@ def _cau_tra_loi(bo_nao: str, t: dict, nghe: str = "") -> list[str]:
         doan.append(f"<blockquote>Zero nghe: {escape(nghe[:300], quote=False)}{'…' if len(nghe) > 300 else ''}</blockquote>")
     if t["lan"]:
         doan.append(f"<b>{escape(theo_lich.cua_lan(bo_nao, t['lan'])['ten'], quote=False)}</b>")
+    if tin["ai"]:
+        doan.append(f"<b>{escape(tin['ai']['ten'], quote=False)}</b>")
     if t["chu"].strip():
         doan.append(chu_tg.html(t["chu"]))
     if (k := tin["kiem"]) and k["dieu"] and k["ket_qua"] in ("con_nghi", "bo_qua"):

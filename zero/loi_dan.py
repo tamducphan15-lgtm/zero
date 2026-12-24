@@ -52,7 +52,13 @@ KHI_THU = ("[Lượt thử lại một câu cũ để chấm. Được đọc, t
            "cửa sổ trên máy. Trả lời như thật, đừng nhắc tới chuyện chạy thử.]\n")
 
 
-def dung(bo_nao: str, nguoi: dict, chuyen_gia: str = "") -> tuple[str, list[str]]:
+def cua(l) -> tuple[str, list[str]]:
+    """Lời dẫn của một lượt: phần chung, rồi vai của người đang trả lời."""
+    dan, bai = dung(l.bo_nao, l.nguoi)
+    return dan + cong_su.loi_vai(l.vai, l.nguoi["ten"]), bai
+
+
+def dung(bo_nao: str, nguoi: dict) -> tuple[str, list[str]]:
     """Lời dẫn hệ thống và mã các bài học đã đưa vào."""
     ten = nguoi["ten"]
     chu = (CHUNG + (MAY_CHU if nguoi["la_chu"] else NGUOI_NHA)).format(ten=ten, chu=", Chủ của máy này" if nguoi["la_chu"] else "")
@@ -64,7 +70,7 @@ def dung(bo_nao: str, nguoi: dict, chuyen_gia: str = "") -> tuple[str, list[str]
                 f"khớp với câu đang hỏi và làm đúng theo.\n{bai}\n")
     if cach := cach_lam.cho_loi_dan(bo_nao, nguoi["ma"]):
         chu += (f"\n## Cách làm sẵn\nViệc {ten} đã làm nhiều lần và đã chốt cách làm. Câu đang hỏi khớp dòng nào thì gọi `mo_cach_lam` với mã đó TRƯỚC khi bắt đầu, rồi làm theo.\n{cach}\n")
-    return chu + mang.loi_dan(bo_nao, nguoi) + cong_su.loi_vai(bo_nao, chuyen_gia, ten), ma
+    return chu + mang.loi_dan(bo_nao, nguoi), ma
 
 
 TU_TELEGRAM = ("[Nhắn từ Telegram, đọc trên màn điện thoại: viết ngắn, bảng nhiều nhất ba cột. Tệp cần đưa thì dẫn liên kết như thường, hệ thống tự gửi kèm "
