@@ -177,6 +177,11 @@ def test_nhan_la_co_tra_loi_va_noi_tiep_duoc_o_ca_hai_noi(may, tam):
     assert len(may.moi()) == 1  # câu hỏi trên web không bắn sang điện thoại
 
 
+def test_nho_noi_ung_dung_thi_duoc_chi_ra_trang_ung_dung(may):
+    """Điện thoại không vẽ được thẻ nối, và khoá không được gõ vào Telegram."""
+    assert "KHÔNG thấy thẻ" in may.hoi('zero noi_ung_dung {"ten": "Notion"}')["chu"]
+
+
 def test_dinh_dang_doc_duoc_va_telegram_che_thi_gui_chu_tron(may, tg, monkeypatch):
     monkeypatch.setattr(tg_bot, "CHO_TIEN_DO", 99)  # máy bận thì tin tiến độ chen vào, nhận mất lỗi cài cho câu trả lời
     t = may.hoi("noi **Đậm** & <b>5 < 7</b> `a_b`")

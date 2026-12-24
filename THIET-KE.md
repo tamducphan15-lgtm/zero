@@ -125,7 +125,7 @@ Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gử
   `lan` là 0 khi vừa nhớ, từ 1 trở lên là bài cũ bị nhắc lại lần thứ mấy
 - `Buoc`: `{ma, ten, nhan, tham_so, ket_qua, trang_thai:"dang"|"xong"|"loi"|"tu_choi"}`; `tu_choi` là người không bấm Đồng ý; `nhan` là câu người đọc được ("Đọc bang-gia.xlsx").
 - `The`: `{ma, tin, buoc, nhan, cong_cu, tham_so, trang_thai:"cho"|"dong_y"|"khong"|"het_han"}`
-- `KetNoi`: `{ma, ten, kieu, dia_chi, bat, trang_thai:"tot"|"loi"|"can_khoa", loi, cach_sua, can_khoa:[tên], cong_cu:[{ten, mo_ta, hoi_truoc}]}`
+- `KetNoi`: `{ma, ten, kieu, dia_chi, bat, trang_thai:"tot"|"loi"|"can_khoa"|"dang_nhap", loi, cach_sua, can_khoa:[tên], o_khoa:[tên], nhan:{tên: chữ}, dich_vu, goi_luc, goi_loi, dang_nhap:{da_vao, dang_cho, can_ma, ve}|null, cong_cu:[{ten, mo_ta, hoi_truoc}]}`
 - `BaiHoc`: `{ma, khi_nao, dung_la, sai_gi, cau_hoi, bat, luc, tai_pham, lan_thu:{dat, luc, vi_sao}|null}`
 - `ThuHet`: `{dang, tong, xong, dat, loi}`; `DeXuat`: `{ma, kieu:"bai_hoc"|"code", trang_thai:"cho"|"nhan", bai_hoc, bai_cu, vi_sao, khi_nao, dung_la, yeu_cau, luc}`
 - Sự kiện NDJSON, mỗi dòng có `n` tăng dần: `{kieu:"chu", them}`, `{kieu:"buoc", buoc}`, `{kieu:"the", the}`, `{kieu:"nho", bai_hoc}`,

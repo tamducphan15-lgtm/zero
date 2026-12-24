@@ -52,6 +52,7 @@ CONG_CU = [
 ]
 NHAN = {"noi_ung_dung": ("Tìm cách nối", "ten"), "viet_ung_dung": ("Viết ứng dụng", "ten")}
 GHI = {"viet_ung_dung"}
+KHONG_THAY_THE = "\nNgười dùng đang nhắn qua Telegram nên KHÔNG thấy thẻ: bảo họ mở Zero trên máy tính, vào trang Ứng dụng để nối."
 
 
 def loi_dan(bo_nao: str, nguoi: dict) -> str:
@@ -61,7 +62,8 @@ def loi_dan(bo_nao: str, nguoi: dict) -> str:
 
 
 async def goi(l, ten: str, a: dict) -> str:
-    return _noi(l, a) if ten == "noi_ung_dung" else await _viet(l, a)
+    kq = _noi(l, a) if ten == "noi_ung_dung" else await _viet(l, a)
+    return kq + (KHONG_THAY_THE if l.tg and l.vet.get("mang", {}).get("ung_dung") else "")
 
 
 def _noi(l, a: dict) -> str:
