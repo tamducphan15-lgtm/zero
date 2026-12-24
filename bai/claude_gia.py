@@ -14,6 +14,8 @@ import _socket
 sys.stdout.reconfigure(encoding="utf-8", newline="\n")
 co = sys.argv[1:]
 if co[:2] == ["auth", "status"]:
+    if (Path(os.environ["GIA_SO"]) / "vao-treo").exists():
+        time.sleep(30)
     print(json.dumps({"loggedIn": True}))
     sys.exit()
 
@@ -113,6 +115,8 @@ if "# Đoán câu nhắn tiếp" in vao:
     print(json.dumps({"type": "result", "structured_output": {"cau": "Xuất ra Excel giúp tôi"}}))
     sys.exit()
 if "# Đặt tên cuộc trò chuyện" in vao:
+    if "đặt tên lâu" in vao:
+        time.sleep(30)
     print(json.dumps({"type": "result", "structured_output": {"ten": "Doanh thu ba quán"}}))
     sys.exit()
 if "# Câu tiệm nhắn, cần đọc\n" in vao:  # người đọc lời hứa giả: "sang 6 giờ chiều mai" là đổi giờ, "thêm 2 Bánh su kem" là thêm món

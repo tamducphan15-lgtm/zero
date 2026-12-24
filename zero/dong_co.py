@@ -166,6 +166,15 @@ async def _mo(lenh: list[str], cwd: Path, bien: dict, vao: str):
     return p, cay, asyncio.create_task(dua_vao()), asyncio.create_task(p.stderr.read())
 
 
+async def _dong(p, cay, dua, doc_loi) -> None:
+    """Cho việc nền: giết xong phải đợi nó tắt hẳn, vì Zero có thể đóng ngay sau đây, lúc đó không còn ai đóng ống của nó. Lượt trả lời thì không đợi, để bấm Dừng là chốt ngay."""
+    dua.cancel()
+    doc_loi.cancel()
+    if p.returncode is None:
+        cay.giet()
+        await asyncio.wait([asyncio.create_task(p.wait())], timeout=5)  # tiến trình cháu lọt ngoài nhóm còn giữ ống thì đợi mãi
+
+
 def chay(yc: YeuCau) -> AsyncIterator[tuple]:
     """Phát lần lượt: ("phien", mã), ("may_chu", [..]), ("doan",), ("chu", thêm), ("goi", mã, tên, tham số), ("kq", mã, chữ, lỗi?),
     ("vet", {model, bản, token}), ("xong", chữ cuối). Hỏng thì ném Loi. Huỷ giữa chừng thì giết cả cây. Máy nào cũng phát đúng các sự kiện này, trừ "phien" chỉ Claude Code có."""
@@ -410,18 +419,17 @@ async def _json_claude(chon: Chon, cau: str, loi_dan: str, khuon: dict, cwd: Pat
     except TimeoutError:
         raise Loi("Claude chấm quá ba phút chưa xong.", "Bấm Thử lại.", 503) from None
     finally:
-        if p.returncode is None:
-            cay.giet()
-        dua.cancel()
-        doc_loi.cancel()
+        await _dong(p, cay, dua, doc_loi)
 
 
 async def kiem_claude() -> dict:
     """Claude Code đã cài và đã đăng nhập chưa."""
     try:
-        p = await asyncio.create_subprocess_exec(*lenh_claude(), "auth", "status", env=bien_moi_truong(), stdin=subprocess.DEVNULL,
-                                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
-        ra, _ = await asyncio.wait_for(p.communicate(), 20)
+        p, *con_lai = await _mo([*lenh_claude(), "auth", "status"], Path.cwd(), bien_moi_truong(), "")
+        try:
+            ra = await asyncio.wait_for(p.stdout.read(), 20)
+        finally:
+            await _dong(p, *con_lai)
         if json.loads(ra).get("loggedIn"):
             return {"san_sang": True, "loi": None}
         e = dich_loi({"api_error": "no_credential"}, "")

@@ -170,3 +170,11 @@ def test_zero_do_tach_de_kin_lap_nhieu_lan_va_so_voi_lan_truoc(tmp_path, dia_chi
     ra = do(["lặp", "kín"], lap=2)
     assert "[2/2 lần]" in ra
     assert "Cùng 1 đề với lần trước: 1 đạt, nay 1. Đã đổi: không gì cả" in ra, ra  # đề đã sửa thì không đem so
+
+
+def test_zero_do_thoat_sach_khi_viec_nen_con_dang_hoi_claude(tmp_path, dia_chi):
+    (tmp_path / "vao-treo").touch()  # hỏi đăng nhập và đặt tên cuộc đều còn đang chạy lúc đo xong
+    de = [{"ten": "Lâu", "cau": "noi chào, câu này đủ dài để Zero phải đặt tên lâu cho cuộc trò chuyện", "dat_la": "chào"}]
+    ra = subprocess.run([sys.executable, "-c", "import asyncio, json, sys\nfrom zero import do\nasyncio.run(do.chay(sys.argv[1], None, 1, json.loads(sys.argv[2])))", str(tmp_path), json.dumps(de)],
+                        capture_output=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1", "GIA_SO": str(tmp_path)}, timeout=20)
+    assert "Đề thường: 1/1 đạt." in ra.stdout and ra.stderr == ""
