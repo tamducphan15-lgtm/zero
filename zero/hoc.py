@@ -88,7 +88,7 @@ async def tim_trung(bo_nao: str, nguoi: str, dung_la: str, cau_hoi: str, hoi_mod
     ds = [b for _, b in sorted(ngo, key=lambda x: -x[0])[:8]]
     cu = "\n".join(f"[{b['ma']}] {b['khi_nao']}: {b['dung_la']}" for b in ds)
     try:
-        ra_ = await dong_co.hoi_json(f"# Bài học đã có\n{cu}\n\n# Câu đã hỏi\n{cau_hoi}\n\n# Lời sửa mới\n{dung_la}", LOI_TRUNG, KHUON_TRUNG, kho.goc)
+        ra_ = await dong_co.hoi_json(f"# Bài học đã có\n{cu}\n\n# Câu đã hỏi\n{cau_hoi}\n\n# Lời sửa mới\n{dung_la}", LOI_TRUNG, KHUON_TRUNG, kho.goc, bo_nao=bo_nao)
     except Loi as e:  # không phân xử được thì ghi thành bài mới, không mất lời người dùng
         nhat_ky.ghi(bo_nao, "Không so được bài học trùng", e.loi, loi=True)
         return None
@@ -159,13 +159,13 @@ async def thu(bo_nao: str, nguoi: dict, ma: str) -> dict:
     cau = b["cau_hoi"] or f"Làm một ví dụ ngắn cho tình huống này: {b['khi_nao']}"
     tra_loi, buoc, vet = await luot.chay_thu(bo_nao, nguoi, cau)
     cham = await cham_diem(f"Khi nào áp dụng: {b['khi_nao']}\nThế nào là đúng: {b['dung_la']}\nLần trước sai gì: {b['sai_gi'] or 'không ghi'}",
-                           cau, tra_loi, buoc)
+                           cau, tra_loi, buoc, bo_nao)
     kho.them(bo_nao, "lan_thu", ma=kho.ma_moi(), bai_hoc=ma, luc=kho.bay_gio(), tra_loi=tra_loi, dat=int(cham["dat"]), vi_sao=cham["vi_sao"],
              may=tien_bo.may(vet))
     return {"dat": bool(cham["dat"]), "tra_loi": tra_loi, "vi_sao": cham["vi_sao"]}
 
 
-async def cham_diem(dieu_dan: str, cau: str, tra_loi: str, buoc: list[dict]) -> dict:
+async def cham_diem(dieu_dan: str, cau: str, tra_loi: str, buoc: list[dict], bo_nao: str = "") -> dict:
     da_lam = "\n".join(f"- {b['nhan']} [{b['trang_thai']}]: {str(b['ket_qua'])[:1500]}" for b in buoc) or "(không dùng công cụ)"
     return await dong_co.hoi_json(f"# Điều dặn\n{dieu_dan}\n\n# Câu hỏi\n{cau}\n\n# Công cụ đã chạy và kết quả\n{da_lam}\n\n# Câu trả lời cần chấm\n{tra_loi}",
-                                  LOI_CHAM, KHUON_CHAM, kho.goc)
+                                  LOI_CHAM, KHUON_CHAM, kho.goc, bo_nao=bo_nao)

@@ -223,7 +223,7 @@ async def _doi(l: "luot.Luot", loi: Loi, lan: int) -> None:
     if lan * NGHI[-1] > HAN_NGHI.total_seconds():
         raise loi
     _dat(l, cho=f"{loi.loi.split('. ')[0]}. Zero tự thử lại lúc {datetime.now() + timedelta(seconds=giay):%H:%M}.")
-    await asyncio.sleep(giay)
+    await dong_co.cho_lai(l, loi, giay)
     _dat(l, cho="")
 
 

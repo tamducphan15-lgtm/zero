@@ -156,7 +156,7 @@ def co_buoc(ma: str, ten: str) -> bool:
     return any(ten in b["nhan"] and b["trang_thai"] == "xong" for b in list(luot.dang_chay[ma].buoc.values()))
 
 
-def doi(dieu, han: float = 8):
+def doi(dieu, han: float = 30):  # trần chờ, rộng cho lúc máy đang bận nhiều việc
     het = time.monotonic() + han
     while time.monotonic() < het:
         if dieu():

@@ -17,7 +17,7 @@ DAI = "x_khong_phai_token_that_" + "abcdefghi"
 TOKEN = "7000000001:" + DAI
 
 
-def doi(dieu, han: float = 6):
+def doi(dieu, han: float = 30):  # trần chờ, rộng cho lúc máy đang bận nhiều việc
     """Đợi tới khi `dieu()` ra thứ gì đó."""
     het = time.monotonic() + han
     while time.monotonic() < het:
@@ -177,7 +177,8 @@ def test_nhan_la_co_tra_loi_va_noi_tiep_duoc_o_ca_hai_noi(may, tam):
     assert len(may.moi()) == 1  # câu hỏi trên web không bắn sang điện thoại
 
 
-def test_dinh_dang_doc_duoc_va_telegram_che_thi_gui_chu_tron(may, tg):
+def test_dinh_dang_doc_duoc_va_telegram_che_thi_gui_chu_tron(may, tg, monkeypatch):
+    monkeypatch.setattr("zero.tg_bot.CHO_TIEN_DO", 60)  # máy bận thì tin tiến độ gửi trước và nuốt mất lỗi cài sẵn cho câu trả lời
     t = may.hoi("noi **Đậm** & <b>5 < 7</b> `a_b`")
     assert t["ma"].startswith("<b>Đậm</b> &amp; &lt;b&gt;5 &lt; 7")
     tg.hong.append(("sendMessage", LoiGia(400, "Bad Request: can't parse entities: gì đó")))

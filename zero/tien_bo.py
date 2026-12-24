@@ -30,7 +30,7 @@ def chay_nen(viec) -> None:
 
 
 def may(vet: dict) -> str:
-    return f"{vet['model']}, Claude Code {vet['ban_claude']}" if vet.get("model") else ""
+    return ", Claude Code ".join(x for x in (vet.get("model"), vet.get("ban_claude")) if x)
 
 
 # ---------- bị nhắc lại ----------
@@ -66,7 +66,7 @@ async def _soan_de_xuat(bo_nao: str, ma: str) -> None:
     try:
         khac = "\n".join(f"- {k['khi_nao']}: {k['dung_la']}" for k in kho.doc(bo_nao, "SELECT khi_nao, dung_la FROM bai_hoc WHERE bat=1 AND xoa=0 AND ma<>?", ma))
         d = await dong_co.hoi_json(f"# Bài học đang có\nKhi nào: {b['khi_nao']}\nThế nào mới đúng: {b['dung_la']}\n\n# Bài học khác đang bật\n{khac or '(không)'}\n\n# Các lần vẫn sai, mới nhất trước\n" + "\n\n".join(lan),
-                                   LOI_DE_XUAT, KHUON_DE_XUAT, kho.goc)
+                                   LOI_DE_XUAT, KHUON_DE_XUAT, kho.goc, bo_nao=bo_nao)
     except Loi as e:  # lần nhắc sau sẽ thử soạn lại
         return nhat_ky.ghi(bo_nao, "Không soạn được đề xuất", f"{ma}: {e.loi}", loi=True)
     finally:

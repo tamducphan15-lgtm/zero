@@ -193,17 +193,21 @@ async def _danh_sach() -> list[mt.Tool]:
     return [*CONG_CU, *(c for _, ds in mang.gop("CONG_CU") for c in ds)]
 
 
-@may.call_tool(validate_input=False)
-async def _chay(ten: str, a: dict) -> mt.CallToolResult:
-    l = luot.theo_chia(may.request_context.request.path_params["chia"])
+async def goi(l: "luot.Luot | None", ten: str, a: dict) -> tuple[str, bool]:
+    """Chạy một công cụ của Zero, lỗi nào cũng thành lời cho model. Trả về (chữ, có lỗi không)."""
     try:
         if not l:
             raise Loi("Lượt này đã kết thúc.")
-        chu, loi = await _goi(l, ten, a or {}), False
+        return await _goi(l, ten, a), False
     except KeyError as e:
-        chu, loi = f"Thiếu tham số {e}.", True
+        return f"Thiếu tham số {e}.", True
     except Loi as e:
-        chu, loi = f"{e.loi} {e.cach_sua or ''}".strip(), True
+        return f"{e.loi} {e.cach_sua or ''}".strip(), True
+
+
+@may.call_tool(validate_input=False)
+async def _chay(ten: str, a: dict) -> mt.CallToolResult:
+    chu, loi = await goi(luot.theo_chia(may.request_context.request.path_params["chia"]), ten, a or {})
     return mt.CallToolResult(content=[mt.TextContent(type="text", text=chu)], isError=loi)
 
 

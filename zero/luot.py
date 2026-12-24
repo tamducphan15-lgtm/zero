@@ -6,6 +6,7 @@ import secrets
 import shutil
 import time
 from collections import OrderedDict
+from dataclasses import replace
 from datetime import datetime, timedelta
 
 from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, mang, nhat_ky, quyen, soat, telegram, theo_lich, tien_bo, viec_dai
@@ -213,6 +214,8 @@ async def _chay(l: Luot, vao: str) -> None:
         nhat_ky.log.exception("Lượt %s hỏng", l.ma)
         l.vet["loai_loi"] = "zero"
         loi = f"Zero gặp lỗi lúc trả lời ({type(e).__name__}: {e}). Gửi lại câu này, nếu vẫn lỗi thì xem zero.log trong thư mục dữ liệu."
+    if trang_thai == "xong" and (thay := l.vet.get("thay")) and l.chu.strip():  # đặt sau khi soát, để người soát và model đời sau không thấy câu này
+        l.chu = f"{l.chu.rstrip()}\n\n*{thay}*" if l.lan else f"*{thay}*\n\n{l.chu}"
     _chot(l, trang_thai, loi)
 
 
@@ -220,25 +223,70 @@ def yeu_cau(l: Luot, vao: str, phien: str | None) -> dong_co.YeuCau:
     may_chu, bien, l.bi_mat = ket_noi.cau_hinh(l.bo_nao)
     may_chu["zero"] = {"type": "http", "url": f"http://127.0.0.1:{cong}/mcp/{l.chia}", "alwaysLoad": True}
     dan, l.vet["bai_hoc"] = loi_dan.dung(l.bo_nao, l.nguoi)
-    return dong_co.YeuCau(vao, l.cwd, dan, l.tam, may_chu, bien, bool(l.nguoi["la_chu"]), phien)
+    return dong_co.YeuCau(vao, l.cwd, dan, l.tam, may_chu, bien, bool(l.nguoi["la_chu"]), phien, l=l)
 
 
 async def _hoi_claude(l: Luot, vao: str) -> None:
     phien = None if l.thu or l.phien_moi else kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
     yc = yeu_cau(l, loi_dan.kem_gio((loi_dan.TU_TELEGRAM if l.tg else "") + vao), phien)
-    try:
-        await nghe_claude(l, yc)
-    except dong_co.MatPhien:
-        yc.phien = None
-        cu = hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma)
-        yc.chu = f"[Hội thoại trước đó, chép lại]\n{cu}\n\n[Câu cần trả lời bây giờ]\n{yc.chu}"
-        await nghe_claude(l, yc)
+    if not (l.thu or l.phien_moi):
+        yc.ke = lambda: hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma, bo="" if l.the_duyet else l.hoi["ma"])
+    await nghe_claude(l, yc)
     if not l.chu.strip():
-        raise Loi("Claude chạy xong nhưng không viết câu trả lời nào.", "Gửi lại câu này.", loai="model")
+        raise Loi("Model chạy xong nhưng không viết câu trả lời nào.", "Gửi lại câu này.", loai="model")
 
 
 async def nghe_claude(l: Luot, yc: dong_co.YeuCau, an_chu: bool = False) -> str:
-    """Đưa từng sự kiện của Claude vào lượt, trả về đoạn chữ cuối. `an_chu`: lượt viết lại hay một đợt của việc dài, chữ không hiện ra và phiên không phải phiên của hội thoại."""
+    """Hỏi máy chính của bộ não, nó nghỉ hay chưa dùng được thì sang máy dự phòng. Trả về đoạn chữ cuối."""
+    loi = None
+    async for chon in dong_co.lan_luot(l):
+        if not an_chu:
+            if l.chu:  # máy trước đứt giữa câu: bỏ phần dở
+                l.chu = ""
+                l.phat("chu_moi")
+            if chon.thay:
+                l.phat("chu", them=f"*{chon.thay}*\n\n")
+            l.vet.pop("ban_claude", None)  # của máy trước, nếu nó vừa đứt
+            l.vet |= {"dong_co": chon.may, "muc": chon.muc}
+        if chon.thay:
+            l.vet["thay"] = chon.thay
+        try:
+            try:
+                return await _nghe(l, _cho_may(l, yc, chon, bool(loi)), an_chu)
+            except dong_co.MatPhien:
+                return await _nghe(l, _cho_may(l, replace(yc, phien=None), chon, bool(loi)), an_chu)
+        except (dong_co.TamNghi, dong_co.ChuaDung) as e:
+            loi = loi or e
+            dong_co.bao_nghi(l.bo_nao, chon, e)
+    raise loi
+
+
+def _cho_may(l: Luot, yc: dong_co.YeuCau, chon: dong_co.Chon, lam_do: bool) -> dong_co.YeuCau:
+    """Máy không giữ phiên của hội thoại này thì nghe kể lại. `lam_do`: máy trước đứt giữa lượt, kể cả bước đã chạy để không làm lần nữa."""
+    if chon.may == "claude" and yc.phien:
+        return replace(yc, chon=chon)
+    chu, cu = yc.chu, yc.ke() if yc.ke else ""
+    if lam_do and (da := ke_buoc(l)):
+        chu = f"[Lượt này đã chạy các bước sau rồi đứt giữa chừng. Bước đã xong thì không làm lại, dùng luôn kết quả.]\n{da}\n\n{chu}"
+    if cu:
+        chu = f"[Hội thoại trước đó, chép lại]\n{cu}\n\n[Câu cần trả lời bây giờ]\n{chu}"
+    return replace(yc, chon=chon, phien=None, chu=chu)
+
+
+def ke_buoc(l: Luot, tran: int = 40_000) -> str:
+    """Các bước đã chạy trong lượt này kèm kết quả, bước nào cũng có mặt, kết quả dài thì cắt."""
+    moi = tran // max(len(l.buoc), 1)
+    return "\n".join(f"- {b['nhan']} [{'xong' if b['trang_thai'] == 'xong' else 'CHƯA xong'}] {json.dumps(b['tham_so'], ensure_ascii=False)[:600]}\n  kết quả: "
+                     f"{khoa.che(l.du.get(b['ma'], str(b['ket_qua'])), l.bi_mat)[:moi]}" for b in l.buoc.values())
+
+
+def ke_ca_luot(l: Luot) -> str:
+    """Hội thoại kể cả câu vừa trả lời và các bước của nó, để viết lại câu đó mà không cần phiên cũ."""
+    return "\n\n".join(p for p in (hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma), f"[Các bước Zero đã chạy cho câu này]\n{ke_buoc(l)}" if l.buoc else "", f"Zero: {l.chu}") if p)
+
+
+async def _nghe(l: Luot, yc: dong_co.YeuCau, an_chu: bool) -> str:
+    """Đưa từng sự kiện của một máy vào lượt, trả về đoạn chữ cuối. `an_chu`: lượt viết lại hay một đợt của việc dài, chữ không hiện ra và phiên không phải phiên của hội thoại."""
     cuoi = ""
     async for kieu, *d in dong_co.chay(yc):
         if kieu == "xong":
@@ -273,6 +321,8 @@ async def nghe_claude(l: Luot, yc: dong_co.YeuCau, an_chu: bool = False) -> str:
         if not l.thu and (kieu in ("goi", "kq") or time.monotonic() - l.luu_luc > 2):
             l.luu_luc = time.monotonic()
             luu(l)
+    if yc.chon.may != "claude" and not an_chu and not l.thu:
+        kho.sua(l.bo_nao, "hoi_thoai", l.hoi_thoai, phien=None)  # phiên Claude cũ không có câu này: lần sau kể lại từ đầu
     return cuoi
 
 
@@ -455,6 +505,8 @@ async def bam(bo_nao: str, nguoi: dict, ma: str, dong_y: bool, tg: dict | None =
     nhat_ky.ghi(bo_nao, f"Thẻ {kq}, bấm muộn", t["nhan"])
     if not dong_y:
         theo_lich.ve_bam_tay(bo_nao, t["lan"])
+        return {}
+    if t["cong_cu"] == dong_co.THE_DOI_MODEL:  # việc đang đợi tự thấy thẻ này đã bấm
         return {}
     return {"tin_zero": await _chay_the(bo_nao, nguoi, t, tg)}
 

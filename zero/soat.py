@@ -82,7 +82,7 @@ async def _soat(l: "luot.Luot") -> None:
 async def _viet_lai(l: "luot.Luot") -> str:
     phien = kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
     yc = dong_co.YeuCau(VIET_LAI.format(sai="\n".join("- " + d["chi_tiet"] for d in l.kiem["dieu"]), cau=l.hoi["chu"]), l.cwd,
-                        loi_dan.dung(l.bo_nao, l.nguoi)[0], l.tam, {}, {}, bool(l.nguoi["la_chu"]), phien, chi_doc=True)
+                        loi_dan.dung(l.bo_nao, l.nguoi)[0], l.tam, {}, {}, bool(l.nguoi["la_chu"]), phien, chi_doc=True, l=l, ke=lambda: luot.ke_ca_luot(l))
     async with asyncio.timeout(CHO_VIET_LAI):
         return (await luot.nghe_claude(l, yc, an_chu=True)).strip()
 
@@ -101,6 +101,8 @@ def _luot_xong(l: "luot.Luot") -> "kiem.LuotXong":
 async def _cham(l: "luot.Luot", ban: "kiem.LuotXong", nghi: list[dict]) -> dict:
     buoc = "\n".join(f"- {b['nhan']} [{ {'xong': 'xong', 'tu_choi': 'người dùng không cho, CHƯA làm'}.get(b['trang_thai'], 'HỎNG') }] "
                      f"gửi: {_gon(json.dumps(b['tham_so'], ensure_ascii=False), 1500)}\n  kết quả: {_gon(str(b['ket_qua']), 4000)}" for b in [*ban.truoc, *ban.buoc])
+    if l.dai:  # lời gọi xong_muc không thành bước, thiếu câu này thì người soát tưởng các mục chưa xong
+        buoc += f"\n- Sổ mục của việc dài: đã ghi xong {l.dai['xong']} trên {l.dai['tong']} mục"
     tep = "\n".join(f"- {t.relative_to(ban.thu_muc).as_posix()} ({t.stat().st_size} byte)" for t in _tep_moi(l))
     async with asyncio.timeout(CHO_CHAM):
         return await dong_co.hoi_json("\n\n".join([
@@ -110,7 +112,7 @@ async def _cham(l: "luot.Luot", ban: "kiem.LuotXong", nghi: list[dict]) -> dict:
             f"# Các bước đã chạy thật\n{_gon(buoc, 40_000) or '(không có bước nào)'}",
             f"# Tệp vừa thay đổi trong thư mục làm việc\n{tep or '(không có)'}",
             "# Code nghi\n" + ("\n".join("- " + d["chi_tiet"] for d in nghi) or "(không)"),
-            f"# Câu trả lời cần soát\n{ban.tra}"]), LOI_SOAT, KHUON, kho.goc, l.kiem["model"])
+            f"# Câu trả lời cần soát\n{ban.tra}"]), LOI_SOAT, KHUON, kho.goc, l.kiem["model"], bo_nao=l.bo_nao, vet=l.kiem, tru=l.vet.get("model") or "")
 
 
 def _tep_moi(l: "luot.Luot") -> list:

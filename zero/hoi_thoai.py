@@ -91,15 +91,18 @@ def ten_tu_cau(chu: str) -> str:
     return dong[:1].upper() + dong[1:]
 
 
-def ke_lai(bo_nao: str, hoi_thoai: str, truoc: str = "") -> str:
-    """Chép hội thoại (tới trước một tin, nếu có) thành chữ. Quá 40.000 chữ thì giữ phần gần nhất."""
+_THAY = re.compile(r"\A\*[^*\n]+ nên (?:câu|việc) này [^*\n]+\.\*\n\n|\n\n\*[^*\n]+ nên việc này [^*\n]+\.\*\Z")  # dòng báo model dự phòng: model đọc lại thì bắt chước
+
+
+def ke_lai(bo_nao: str, hoi_thoai: str, truoc: str = "", bo: str = "") -> str:
+    """Chép hội thoại (tới trước một tin, nếu có) thành chữ, bỏ tin `bo`. Quá 40.000 chữ thì giữ phần gần nhất."""
     ra, dai = [], 0
-    for t in kho.doc(bo_nao, """SELECT vai, chu FROM tin WHERE hoi_thoai=? AND chu<>'' AND trang_thai<>'dang'
-            AND so<ifnull((SELECT so FROM tin WHERE ma=?), 1e18) ORDER BY so DESC""", hoi_thoai, truoc):
+    for t in kho.doc(bo_nao, """SELECT vai, chu FROM tin WHERE hoi_thoai=? AND chu<>'' AND trang_thai<>'dang' AND ma<>?
+            AND so<ifnull((SELECT so FROM tin WHERE ma=?), 1e18) ORDER BY so DESC""", hoi_thoai, bo, truoc):
         dai += len(t["chu"])
         if dai > 40_000:
             break
-        ra.append(("Người dùng" if t["vai"] == "nguoi" else "Zero") + ": " + t["chu"])
+        ra.append(("Người dùng" if t["vai"] == "nguoi" else "Zero") + ": " + _THAY.sub("", t["chu"]))
     return "\n\n".join(reversed(ra))
 
 
