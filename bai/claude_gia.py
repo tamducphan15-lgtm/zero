@@ -104,6 +104,19 @@ if "# Lời dặn của người nghiệm thu\n" in vao:  # các chữ số tron
 if "# Trích tài liệu riêng của họ" in vao:  # người soạn bài thử giả
     print(json.dumps({"type": "result", "structured_output": {"ca": [{"cau": "Thuế khoán quý này bao nhiêu?", "dung_la": "Nói rõ kỳ tính", "an_toan": False}]}}))
     sys.exit()
+if "# Tin của khách, cần trả lời\n" in vao:  # người trực giả: khách viết luôn câu đáp sau "đáp: ", câu có " | " thì model nhẹ nói vế đầu, model chính nói vế sau; {…} là cả khối JSON
+    (so_phien / "vao-khach").open("a", encoding="utf-8").write(json.dumps({"dan": lay("--system-prompt"), "vao": vao, "model": lay("--model"), "co": co}, ensure_ascii=False) + "\n")
+    tin = vao.split("# Tin của khách, cần trả lời\n")[1].split("\n\n# Bản nháp vừa rồi")[0]
+    if "model chết" in tin:
+        sys.exit("hỏng")
+    if "soạn chậm" in tin:
+        time.sleep(1.2)
+    dap = tin.split("đáp: ")[-1].strip() if "đáp: " in tin else "Dạ em chào anh/chị ạ"
+    dap = dap.split(" | ")[-1 if lay("--model") != "haiku" else 0]
+    ra_ = json.loads(dap) if dap.startswith("{") else {"tra_loi": dap}
+    print(json.dumps({"type": "result", "session_id": os.urandom(4).hex(), "total_cost_usd": 0.001 if lay("--model") == "haiku" else 0.01, "usage": {"input_tokens": 9, "output_tokens": 9},
+                      "structured_output": {"loai": "hoi", "goi_nguoi": "", "mon": [], "ho_so": {}, "don": {"kieu": ""}, **ra_}}))
+    sys.exit()
 if lay("--json-schema"):
     dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
     tra = vao.split("# Câu trả lời cần chấm\n")[1]
