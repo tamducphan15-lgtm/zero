@@ -6,7 +6,7 @@ export const LOAI = { lam: "Làm", kiem: "Kiểm", duyet: "Duyệt" };
 const RA_SAO = { cho: ["Chưa tới", ""], dang: ["Đang làm", ""], xong: ["Xong", "tot"], bo: ["Bỏ qua", ""], hoi: ["Đợi anh chị", "cho"], hong: ["Không làm được", "loi"], dung: ["Đã dừng", ""] };
 const NUT = { duyet: { nhan: "Nhận", sua: "Sửa lại" }, kiem: { nhan: "Dùng kết quả", sua: "Làm lại" }, lam: { sua: "Làm lại bước này", nhan: "Đi tiếp, khỏi làm lại" } };
 
-function quyet(b, xong) {
+export function quyet(b, xong) {
   const o = h("div", { class: "hang" }), gui = async (viec, chu = "") => {
     const cac = [...o.querySelectorAll("button")];
     cac.forEach((x) => { x.disabled = true; });

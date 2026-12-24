@@ -19,7 +19,7 @@ from fastapi import APIRouter, Body, Depends
 from .. import bao, dong_co, hoc, hoi_thoai, kho, kiem, luot, nguoi, nhat_ky, quyen, theo_lich
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
-from . import cong_su
+from . import bang_viec, cong_su
 
 BANG = ["""
     CREATE TABLE quy_trinh(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL, ten TEXT NOT NULL, mo_ta TEXT NOT NULL DEFAULT '', buoc TEXT NOT NULL, nguon TEXT NOT NULL DEFAULT '',
@@ -33,6 +33,7 @@ BANG = ["""
 # qt_buoc.trang_thai: cho | dang | xong | bo (người cho qua) | hoi (đợi người) | hong | dung. so_lan: số lần bước kiểm đã trượt. lam_lai: vì sao phải làm lại. dan: lời người đã dặn thêm cho bước này, giữ qua mọi lần làm lại. bam: có thẻ gửi đã bấm Đồng ý.
 LOAI = {"lam": "Làm", "kiem": "Kiểm", "duyet": "Duyệt"}
 DOI_NGUOI = ("hoi", "hong", "dung")
+DOI_THE = "Đang đợi bấm thẻ"
 LAM_LAI = 2
 CUNG_LUC = 3
 NHIEU_NHAT = 20
@@ -123,8 +124,12 @@ def tim(bo_nao: str, ten: str) -> dict | None:
     return ma and lay(bo_nao, ma)
 
 
+def quan_ly(bo_nao: str, n: dict) -> bool:
+    return bool(n["la_chu"] or kho.mot("", "SELECT 1 FROM vai WHERE nguoi=? AND bo_nao=? AND vai='quan_ly'", n["ma"], bo_nao))
+
+
 def can_quyen_sua(bo_nao: str, n: dict, q: dict) -> None:
-    if not (n["la_chu"] or q["nguoi"] == n["ma"] or kho.mot("", "SELECT 1 FROM vai WHERE nguoi=? AND bo_nao=? AND vai='quan_ly'", n["ma"], bo_nao)):
+    if q["nguoi"] != n["ma"] and not quan_ly(bo_nao, n):
         raise Loi("Chỉ người tạo hoặc Quản lý sửa được quy trình này.", ma=403)
 
 
@@ -174,6 +179,10 @@ def _doi(bo_nao: str, b: dict, tu: tuple[str, ...], **cot) -> bool:
 async def tiep(bo_nao: str, lan: str) -> None:
     """Xem sổ rồi mở những bước tới lượt. Gọi bao nhiêu lần cũng ra cùng một kết quả."""
     v, ds = theo_lich.cua_lan(bo_nao, lan), _cac(bo_nao, lan)
+    if bang_viec.dang_tat(bo_nao) and any(b["trang_thai"] == "cho" for b in ds):  # bước đang chạy thì làm nốt, bước kế đợi bật công tắc
+        if not any(b["trang_thai"] == "dang" for b in ds):
+            kho.sua(bo_nao, "lan_chay", lan, trang_thai="cho_lai", lai_luc=theo_lich.dong_ho().isoformat(timespec="seconds"), loi="Công tắc AI tự vận hành đang Tắt nên các bước sau nằm đợi.")
+        return
     con = [b for b in ds if b["trang_thai"] not in ("xong", "bo")]
     if not con:
         return _xong_het(bo_nao, v, lan, ds)
@@ -277,7 +286,7 @@ def _chot_buoc(bo_nao: str, v: dict, b: dict, t: dict) -> bool:
         kho.sua(bo_nao, "lan_chay", b["lan"], trang_thai="dung", loi="Đã dừng.")
         return False
     if the := kho.mot(bo_nao, "SELECT nhan FROM the WHERE hoi_thoai=? AND lan=? AND trang_thai='cho_muon' AND luc>=?", b["hoi_thoai"], b["lan"], luot.moc_the()):
-        _doi(bo_nao, b, dang, trang_thai="hoi", loi=f"Đang đợi bấm thẻ: {the['nhan']}")  # thẻ đã lên chuông, không báo lần nữa
+        _doi(bo_nao, b, dang, trang_thai="hoi", loi=f"{DOI_THE}: {the['nhan']}")  # thẻ đã lên chuông, không báo lần nữa
         return True
     if t["trang_thai"] != "xong":
         tam = json.loads(t["vet"]).get("loai_loi") in ("mang", "model")
@@ -386,7 +395,7 @@ def dang_doi(bo_nao: str, viec: str) -> dict | None:
 def tu_choi_the(bo_nao: str, lan: str) -> None:
     """Thẻ của bước đang đợi vừa bị bấm Không sau khi lượt đã hết: đổi câu hỏi, để người chọn đi tiếp hay không."""
     for b in _cac(bo_nao, lan):
-        if b["trang_thai"] == "hoi" and b["loi"].startswith("Đang đợi bấm thẻ") and not kho.mot(bo_nao, "SELECT 1 FROM the WHERE hoi_thoai=? AND trang_thai='cho_muon' AND luc>=?", b["hoi_thoai"], luot.moc_the()):
+        if b["trang_thai"] == "hoi" and b["loi"].startswith(DOI_THE) and not kho.mot(bo_nao, "SELECT 1 FROM the WHERE hoi_thoai=? AND trang_thai='cho_muon' AND luc>=?", b["hoi_thoai"], luot.moc_the()):
             _doi(bo_nao, b, ("hoi",), loi="Anh chị đã bấm Không nên thao tác đó chưa làm. Nhận là đi tiếp với kết quả đang có.")
 
 

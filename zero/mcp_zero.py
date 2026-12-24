@@ -9,6 +9,7 @@ from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
 from . import cach_lam, doc_vp, ghi_vp, hoc, hoi_thoai, lich, luot, mang, quyen, telegram, theo_lich, viec_dai
 from .loi import Loi
+from .mang import bang_viec
 
 
 def _khuon(bat_buoc: list[str], **truong) -> dict:
@@ -187,9 +188,12 @@ def _viec(l: "luot.Luot", ten: str, a: dict) -> str:
         co = telegram.chat_cua(bo, nguoi)
         noi_bao = " Kết quả hiện ở chuông trên trang Zero" + (" và gửi qua Telegram." if v["qua_telegram"] and co else
             ". Muốn nhận qua Telegram thì phải gắn Telegram trước, ở trang Ứng dụng: nói rõ điều này." if v["qua_telegram"] else ", không gửi Telegram.")
+    cong_tac = bang_viec.loi_cong_tac(bo, v)
+    if ngay and cong_tac:
+        return f"Đã nhận việc \"{v['ten']}\".{cong_tac}"
     if ngay:
         return f"Đã giao việc \"{v['ten']}\" chạy ở phía sau. Kết quả tự hiện ở chuông và trong chính cuộc trò chuyện này. Nói ngắn cho người dùng: đã giao, họ cứ làm việc khác, xem tiến độ ở [trang Việc](#/viec/{v['ma']}). Đừng tự làm việc đó nữa, đừng đoán kết quả."
-    return f"{'Đã đặt' if ten == 'dat_viec' else 'Đã sửa'} việc {theo_lich.mot_dong(bo, v)}{noi_bao} Nói lại cho người dùng đúng lịch này và thứ, ngày, giờ của lần tới. Mã trong ngoặc vuông chỉ để gọi công cụ, đừng nói ra."
+    return f"{'Đã đặt' if ten == 'dat_viec' else 'Đã sửa'} việc {theo_lich.mot_dong(bo, v)}{noi_bao}{cong_tac} Nói lại cho người dùng đúng lịch này và thứ, ngày, giờ của lần tới. Mã trong ngoặc vuông chỉ để gọi công cụ, đừng nói ra."
 
 
 _khoa_ghi = threading.Lock()
@@ -207,6 +211,8 @@ async def goi(l: "luot.Luot | None", ten: str, a: dict) -> tuple[str, bool]:
     try:
         if not l:
             raise Loi("Lượt này đã kết thúc.")
+        if quyen.cam_zero(l, ten):
+            return quyen.CAM_GHI, True
         return await _goi(l, ten, a), False
     except KeyError as e:
         return f"Thiếu tham số {e}.", True

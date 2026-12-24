@@ -128,7 +128,7 @@ def goi_may(ten, ts):
     for m in json.loads(Path(lay("--settings")).read_text("utf-8"))["hooks"]["PreToolUse"]:
         if ten in m["matcher"].split("|"):
             gui_http(m["hooks"][0]["url"], {"hook_event_name": "PreToolUse", "tool_name": ten, "tool_input": ts, "tool_use_id": ma})
-    quyet = json.loads(goi_zero("hoi_quyen", {"tool_name": ten, "input": ts, "tool_use_id": ma})[0])
+    quyet = {"behavior": "allow", "updatedInput": ts} if ten in lay("--allowedTools").split(",") and ten != "WebFetch" else json.loads(goi_zero("hoi_quyen", {"tool_name": ten, "input": ts, "tool_use_id": ma})[0])
     hong = quyet["behavior"] != "allow"
     if not hong:
         (so_phien / "da-lam").open("a", encoding="utf-8").write(ten + "\n")

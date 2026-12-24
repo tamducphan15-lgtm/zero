@@ -37,7 +37,7 @@ const XU_LY = { dong_y: "Đã đồng ý", khong: "Đã từ chối", het_han: "
 
 const conBam = (t) => t.trang_thai === "cho" || t.trang_thai === "cho_muon";
 
-function veThe(t, traLoi) {
+export function veThe(t, traLoi) {
   if (!conBam(t)) {
     return h("details", { class: "buoc the-xong" }, h("summary", {}, bieu(t.trang_thai === "dong_y" ? "xong" : "dong", 14),
       h("span", { class: "buoc-nhan" }, `${XU_LY[t.trang_thai]}: ${t.nhan}`), bieu("mui_ten", 14)), h("div", { class: "buoc-than" }, veThamSo(t.tham_so)));

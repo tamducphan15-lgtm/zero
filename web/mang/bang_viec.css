@@ -1,0 +1,33 @@
+.bv-cong { display: flex; flex-direction: column; gap: var(--space-6); }
+.bv-cong-dau { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6) var(--space-14); }
+.bv-cong-dau strong { font-weight: var(--fw-600); }
+.bv-cong .chon-tong { padding: 2px; }
+.bv-cong .chon-tong span { padding: var(--space-6) var(--space-12); font-size: var(--fs-14); }
+.bv-cong :disabled + span { cursor: default; }
+.bv-phan { display: flex; flex-direction: column; gap: var(--space-10); margin-top: var(--space-6); }
+.bv-phan > h2 { font-size: var(--fs-18); font-weight: var(--fw-600); }
+.bv-phan > .ds-the { gap: var(--space-10); }
+.bv-so { color: var(--text2); font-weight: var(--fw-400); font-variant-numeric: tabular-nums; }
+.bv-can { box-shadow: 0 0 0 1px var(--warn-line), var(--shadow-1); }
+.bv-can .the-hoi { margin: 0; }
+.bv-can > .nut-chu { align-self: flex-start; margin-left: calc(-1 * var(--space-8)); }
+.bv-can .hang { align-items: center; }
+.bv-can > .nut-chu, .bv-can .hang > .nut-chu { text-decoration: none; color: var(--accent-ink); }
+.bv-dong { padding: 0; display: block; }
+.bv-dong > summary { display: flex; align-items: center; gap: var(--space-10); min-height: 58px; padding: var(--space-10) var(--space-16); }
+.bv-dong > summary > svg { flex: none; color: var(--text2); transition: transform var(--nhanh); }
+.bv-dong[open] > summary > svg { transform: rotate(90deg); }
+.bv-dong > .khoi { padding: 0 var(--space-16) var(--space-16); }
+.bv-dong.tat > summary { opacity: 0.6; }
+.bv-ten { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bv-ten strong { font-weight: var(--fw-600); overflow-wrap: anywhere; }
+.bv-mot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.bv-phai { flex: none; max-width: 46%; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-6); text-align: right; }
+.bv-dong .ket-qua { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); }
+.bv-dong .ket-qua .nut-chu { margin-left: calc(-1 * var(--space-8)); text-decoration: none; color: var(--accent-ink); }
+.bv-buoc { display: flex; flex-direction: column; gap: var(--space-4); }
+.bv-buoc li { display: flex; gap: var(--space-6); }
+.bv-buoc svg { flex: none; margin-top: 4px; }
+.con-nghi .o-chon { align-items: flex-start; }
+.con-nghi .o-chon input { flex: none; margin-top: 3px; }
+.con-nghi > .khoi { flex: 1; min-width: 0; }

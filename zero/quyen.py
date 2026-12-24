@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from . import ket_noi, kho, luot, mang, theo_lich
+from .mang import bang_viec
 
 HOI_TRUOC = re.compile(r"\b(delete|remove|purge|destroy|pay|transfer|refund|charge|xoa|chi tien|chuyen tien|hoan tien)\b")
 CHI_DOC = re.compile(r"^(get|list|search|read|find|fetch|query|describe|count|lay|xem|tim|doc|liet ke|dem)\b")
@@ -15,6 +16,10 @@ LAM_THAT = re.compile(r"\b(send|create|update|post|publish|write|reply|forward|a
 LENH_LAM_THAT = re.compile(r"uiautomation|pyautogui|pywinauto|sendkeys|win32gui|smtplib|playwright|websocket|\bgit push\b|\bstart\b|"
                            r"(?:-X|--request|-Method)\s*\W?(?:POST|PUT|PATCH|DELETE)|\.(?:post|put|patch|delete)\(|\s(?:-d|--data\S*|-F)\s", re.I)
 CHAY_THU = "Đang chạy thử để chấm bài học nên không làm thật. Cứ trả lời như thể việc này sẽ được làm."
+# Việc ở mức Chỉ đọc: công cụ của Zero chỉ được dùng những cái không ghi gì, và những cái nói chuyện với người hay với chính lượt này. Công cụ mới không có tên ở đây thì bị chặn, trừ khi tên nói rõ là đọc
+DOC_DUOC = {"tra_tri_nho", "mo_cach_lam", "hoi_quyen", "xin_phep", "hoi_lai", "ghi_yeu_cau", "danh_dau", "doi", "nho_chuyen_gia", "chia_muc", "xong_muc", "lam_tiep", "hoi_bo_nao_khac", "neu_goi_y"}
+CAM_GHI = "Việc này ở mức Chỉ đọc nên thao tác đó bị chặn, CHƯA làm gì. Đừng tìm đường khác. Trong câu trả lời nói rõ phần nào chưa làm được vì việc này chỉ được đọc, và để sẵn nội dung cho người dùng tự quyết."
+_MUC = ("doc", "de_xuat", "toan_quyen")
 _XOA = re.compile(r"(?:^|[\s;&|(`\"'])(?:rm|rmdir|rd|del|erase|unlink|shred|remove-item|ri|format)\s|rmtree\(|os\.remove\(|\.unlink\(|\s-delete\b", re.I)
 _NGOAI = re.compile(r"[a-z]:[\\/]|(?:^|[\s\"'=(])/[a-z]|~|\$\{?(?:home|userprofile|env:)|%\w+%|\.\.|path\.home", re.I)
 
@@ -80,9 +85,22 @@ def _ket_qua_cua(l: "luot.Luot", duong: str) -> bool:
     return tep.parent == vong.cho_kq(l.bo_nao).resolve() and tep.name.startswith(f"{l.ma}-")
 
 
+def muc(l: "luot.Luot | None") -> str:
+    """Mức quyền của lượt này: của chính nó hay của lượt đã giao cho nó, bên nào chặt hơn thì theo."""
+    return min(l.quyen, l.goc.quyen, key=_MUC.index) if l else "toan_quyen"
+
+
+def cam_zero(l: "luot.Luot | None", ten: str) -> bool:
+    """Công cụ này của Zero có bị mức Chỉ đọc chặn không."""
+    return muc(l) == "doc" and ten not in DOC_DUOC and not CHI_DOC.match(tach_tu(ten))
+
+
 async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None = None) -> tuple[str, dict]:
     """Trả về (lý do không cho chạy, trống là cho; tham số được chạy)."""
     ten_that, ts_that = ket_noi.mo_goi(cong_cu, tham_so)
+    doc = muc(l) == "doc"
+    if doc and cong_cu in ("Write", "Edit", "NotebookEdit", "Bash"):
+        return CAM_GHI, tham_so
     if cong_cu.startswith("mcp__"):
         ten_ung_dung, ten, luon_hoi, mo_ta = ket_noi.tra_cong_cu(l.bo_nao, ten_that)
         that = lam_that(ten, mo_ta)
@@ -100,13 +118,19 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
         return "Lượt này không được chạy lệnh máy và không đọc, ghi ra ngoài thư mục làm việc. Nói rõ điều đó với người dùng.", tham_so
     if l.thu and (that or cong_cu.startswith("mcp__") and luon_hoi):
         return CHAY_THU, tham_so
-    can_the = luon_hoi or bool(l.goc.lan) and that and theo_lich.phai_bam(l.bo_nao, l.goc.lan, None if cong_cu == "Bash" else ts_that)
+    if doc and (that or luon_hoi):
+        return CAM_GHI, tham_so
+    can_the = luon_hoi or that and (muc(l) == "de_xuat" or l.goc.nen and not l.goc.lan or bool(l.goc.lan) and theo_lich.phai_bam(l.bo_nao, l.goc.lan, None if cong_cu == "Bash" else ts_that))
+    if don := that and not can_the and bang_viec.don_dap(l):
+        can_the, nhan = True, f"Việc này đã gửi hay sửa {bang_viec.GUI_NHIEU} lần trong {bang_viec.GUI_TRONG // 60} phút. Có cho làm tiếp không? Lần kế tiếp: {nhan}"
     if (can_the or cong_cu.startswith("mcp__")) and (duyet := luot.dung_the(l, cong_cu, buoc)) is not None:
         cho, ly_do, tham_so = True, "", duyet
     elif can_the:
         cho, ly_do = await luot.hien_the(l, nhan, cong_cu, tham_so, buoc)
     else:
         return "", tham_so
+    if cho and don:
+        l.goc.cho_gui_nhieu = True
     if cho and l.goc.lan and not luon_hoi:
         l.da_duyet.add(buoc)
     return ly_do, tham_so
