@@ -151,7 +151,7 @@ def test_bo_nao_tu_dot_truoc_mo_ra_van_du(tmp_path, monkeypatch):
     monkeypatch.setattr(kho, "_da_nang", {})
     bo, tep = "cu", tmp_path / "bo_nao" / "cu" / "so.db"
     tep.parent.mkdir(parents=True)
-    con = sqlite3.connect(tep)
+    con = sqlite3.connect(tmp_path / "dang-dung.db")  # dựng xong mới đưa vào chỗ, kẻo Zero của bài khác thấy sổ dở là mở
     con.executescript("".join(kho.NANG_SO[:4]) + """PRAGMA user_version=4;
         INSERT INTO hoi_thoai(ma, nguoi, ten, luc) VALUES('h', 'n1', 'cũ', '2026-12-20T10:00:00+07:00');
         INSERT INTO bai_hoc(ma, khi_nao, dung_la, luc) VALUES('b', 'khi', 'điều cũ', '2026-12-20T10:00:00+07:00');""")
@@ -161,6 +161,7 @@ def test_bo_nao_tu_dot_truoc_mo_ra_van_du(tmp_path, monkeypatch):
                     (f"z{i}", f"n{i}", json.dumps([{"ma": "b", "ten": "Write", "nhan": "Ghi a", "tham_so": {}, "ket_qua": "ok", "trang_thai": "xong"}])))
     con.commit()
     con.close()
+    (tmp_path / "dang-dung.db").rename(tep)
     assert kho.mot(bo, "SELECT dung_la FROM bai_hoc")["dung_la"] == "điều cũ" and kho.mot(bo, "SELECT count(*) n FROM tin WHERE chu<>''")["n"] == 6
     nay, cu = cach_lam.lan_can(bo, "n1", "z3")
     assert nay["ma"] == "z3" and {t["ma"] for t in cu} == {"z1", "z2"} and kho.doc(bo, "SELECT * FROM viec_dai") == []

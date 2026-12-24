@@ -315,12 +315,13 @@ def test_so_cua_dot_2_mo_ra_con_nguyen_du_lieu(tmp_path, monkeypatch):
     monkeypatch.setattr(kho, "_da_nang", {})
     duong = tmp_path / "bo_nao" / "cu" / "so.db"
     duong.parent.mkdir(parents=True)
-    con = sqlite3.connect(duong)
+    con = sqlite3.connect(tmp_path / "dang-dung.db")  # dựng xong mới đưa vào chỗ, kẻo Zero của bài khác thấy sổ dở là mở
     con.executescript("".join(kho.NANG_SO[:2]) + """PRAGMA user_version=2;
         INSERT INTO hoi_thoai(ma, nguoi, luc) VALUES('h', 'n', '2026-12-22');
         INSERT INTO tin(ma, hoi_thoai, vai, chu, trang_thai, luc) VALUES('t', 'h', 'zero', 'câu cũ', 'xong', '2026-12-22');
         INSERT INTO the(ma, tin, hoi_thoai, nhan, cong_cu, tham_so, trang_thai, luc) VALUES('x', 't', 'h', 'n', 'Bash', '{}', 'cho', '2026-12-22');""")
     con.close()
+    (tmp_path / "dang-dung.db").rename(duong)
     luot.don_sau_khi_tat()
     assert kho.mot("cu", "SELECT chu, lan FROM tin") == {"chu": "câu cũ", "lan": None}
     assert kho.mot("cu", "SELECT trang_thai FROM the")["trang_thai"] == "het_han" and kho.doc("cu", "SELECT * FROM viec") == []

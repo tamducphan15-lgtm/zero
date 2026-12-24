@@ -1,0 +1,17 @@
+.nho-tim { display: flex; gap: var(--space-8); }
+.nho-tim input { flex: 1; min-width: 0; }
+.nho-nhom > ul > li { padding: var(--space-10) 0; border-top: 1px solid var(--hairline); }
+.nho-nhom > ul > li:last-child { padding-bottom: 0; }
+.nho-nhom > h2 { margin-bottom: var(--space-10); }
+.nho-dong { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-12); }
+.nho-dong > form { flex: 1; min-width: 0; }
+.nho-than { min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); overflow-wrap: anywhere; }
+.nho-than strong, .da-nho strong { font-weight: var(--fw-600); }
+.nho-nut { flex: none; display: flex; }
+.nho-dong summary, .nho-xoa summary { display: flex; align-items: center; gap: var(--space-4); width: fit-content; min-height: 30px; }
+.nho-dong summary svg, .nho-xoa summary svg { transition: transform var(--nhanh); }
+.nho-dong [open] > summary svg, .nho-xoa[open] > summary svg { transform: rotate(90deg); }
+.nho-xoa li { padding: var(--space-8) 0; }
+.nho-hoi { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; padding: var(--space-4) 0; overflow-wrap: anywhere; }
+.nho-hoi .hang { margin-top: var(--space-4); }
+.da-nho .nho-hoi .nut { min-height: 36px; font-size: var(--fs-14); }

@@ -8,6 +8,7 @@ import sys
 import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -38,20 +39,18 @@ def _toi_luot():
 
 
 def pytest_cmdline_main(config):
-    """Chạy cả bộ thì chia tệp cho sáu tiến trình, mỗi tiến trình một Zero và một thư mục dữ liệu riêng. Chạy một tệp hay chọn bài bằng cờ thì để nguyên."""
+    """Chạy cả bộ thì sáu tệp một lúc, tệp nào xong thì tệp kế vào, mỗi tệp một Zero và một thư mục dữ liệu riêng. Chạy một tệp hay chọn bài bằng cờ thì để nguyên."""
     if [Path(a).resolve() for a in config.args] != [GIA.parent] or config.option.keyword or config.option.collectonly or "ZERO_BAI_CON" in os.environ:
         return None
-    phan: list[list[Path]] = [[] for _ in range(SONG_SONG)]
-    for tep in sorted(GIA.parent.glob("test_*.py"), key=lambda t: -t.stat().st_size):
-        min(phan, key=lambda p: sum(t.stat().st_size for t in p)).append(tep)
-    with _toi_luot():
-        chay = [subprocess.Popen([sys.executable, "-m", "pytest", "-q", "--color=no", *map(str, p)], cwd=GIA.parent.parent, env={**os.environ, "ZERO_BAI_CON": "1", "PYTHONIOENCODING": "utf-8"},
-                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace") for p in phan]
-        hong = 0
-        for c in chay:
-            ra = c.communicate()[0]
-            hong |= c.returncode != 0
-            sys.stdout.buffer.write((ra if c.returncode else ra.strip().splitlines()[-1] + "\n").encode("utf-8"))
+    def mot(tep: Path) -> tuple[Path, int, str]:
+        c = subprocess.run([sys.executable, "-m", "pytest", "-q", "--color=no", str(tep)], cwd=GIA.parent.parent, env={**os.environ, "ZERO_BAI_CON": "1", "PYTHONIOENCODING": "utf-8"},
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")
+        return tep, c.returncode, c.stdout
+    hong = 0
+    with _toi_luot(), ThreadPoolExecutor(SONG_SONG) as nhom:
+        for tep, ma, ra in nhom.map(mot, sorted(GIA.parent.glob("test_*.py"), key=lambda t: -t.stat().st_size)):
+            hong |= ma != 0
+            sys.stdout.buffer.write((ra if ma else f"{tep.stem}: {[d for d in ra.splitlines() if ' passed' in d][-1]}\n").encode("utf-8"))
     return int(hong)
 
 

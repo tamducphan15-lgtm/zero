@@ -63,7 +63,6 @@ Bấm đúp `Zero.cmd`, trình duyệt mở, đặt tên và mật khẩu, vào 
 
 ## Để sau
 Đường từ ngoài, hai lớp (đem lại khi có đường từ ngoài), thùng rác tệp, model khác ngoài Claude Code. Telegram trong nhóm và nhắn giọng nói (câu 25).
-Dọn bài học lâu không dùng (B5.c3): làm khi có từ 20 bài đang bật, trước đó chưa có gì để dọn.
 Code cũ nằm ở nhãn git `truoc-khi-cat-22-12`.
 
 **Ứng dụng chạy bằng câu lệnh mở lại ở mỗi lượt** (đo 22/12/2026: ứng dụng mở mất 8 giây thì câu nào cũng chờ thêm chừng 7,5 giây, kể cả câu không
@@ -96,7 +95,7 @@ Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gử
 | PATCH, DELETE `/api/ket-noi/{ma}` | `{bat?, bi_mat?}` | `KetNoi` |
 | POST `/api/ket-noi/{ma}/thu` | | `KetNoi` |
 | PATCH `/api/ket-noi/{ma}/cong-cu/{ten}` | `{hoi_truoc}` | `{}` |
-| GET `/api/bai-hoc`; PATCH, DELETE `/api/bai-hoc/{ma}` | `{khi_nao?, dung_la?, bat?}` | `[BaiHoc]` / `BaiHoc` |
+| GET `/api/bai-hoc`; PATCH, DELETE `/api/bai-hoc/{ma}` | `{khi_nao?, dung_la?, bat?, giu?}` | `[BaiHoc]` / `BaiHoc` |
 | POST `/api/bai-hoc/{ma}/thu` | | `{dat, tra_loi, vi_sao}` (chạy model thật, có thể mất một phút) |
 | GET, PATCH `/api/model` | `{muc?, nang?, thu_tu?}` | chỉ Chủ; máy đầu trong `thu_tu` là model chính, đổi máy chính thì thử trước |
 | PATCH `/api/model/{may}`; POST `/api/model/{may}/thu` | `{bat?, model?, khoa_moi?}` | cả khối như trên, không bao giờ trả khoá; `thu` trả `{goi, json, ms, loi}` |
@@ -285,7 +284,7 @@ Cột cuối: **có** là đã chạy, **đợt** là phần sẽ làm. "Đo" l�
 | T1 đoán thay vì hỏi | phiếu việc thiếu ô thì code đánh dấu, model hỏi một câu có nút chọn | đề mơ hồ trong bộ đo | có |
 | T2 trái ràng buộc đã giao | bài học trong lời dẫn, soát lại theo bài học trước khi giao | số lần tái phạm | có |
 | T3 làm thiếu | danh sách yêu cầu tách từ câu hỏi, soát từng dòng | tỷ lệ câu bị sửa vì thiếu | có |
-| T4 nhầm người, nhầm tài nguyên | sổ thực thể: tên gọi, mã thật; trùng tên thì hỏi | đề hai người trùng tên | 4A |
+| T4 nhầm người, nhầm tài nguyên | sổ thực thể: tên gọi, mã thật; trùng tên thì hỏi | đề hai người trùng tên | có |
 | T5 cam kết ngoài quyền | luật cứng của bộ não, code lọc trước khi gửi khách | đề khách ép giảm giá | 4E |
 | P1 hết ngữ cảnh giữa chừng | việc dài làm theo mục | đủ mục, không trùng | có |
 | P2 báo xong sớm | mục không có bước làm chứng thì không tính xong | phép `noi_xong` | có |
@@ -304,7 +303,7 @@ Cột cuối: **có** là đã chạy, **đợt** là phần sẽ làm. "Đo" l�
 | C1 ngữ cảnh đầy | trần độ dài từng phần lời dẫn, kết quả công cụ dài thì ra tệp | số chữ lời dẫn mỗi câu | 4A |
 | C2 nén mất chi tiết | trạng thái ở sổ, cuộc dài thì tóm tắt có dẫn về tin gốc | hỏi lại chi tiết cũ | 4A |
 | C3 chỉ dẫn phình | trần số bài học, tự đề xuất gộp, bỏ điều không dùng 90 ngày | số bài học đang bật | 4A |
-| C4 tri thức cũ | mỗi điều nhớ có nguồn, ngày, hạn; quá hạn thì đánh dấu | điều quá hạn được dùng | 4A, 4B |
+| C4 tri thức cũ | mỗi điều nhớ có nguồn, ngày, hạn; quá hạn thì đánh dấu | điều quá hạn được dùng | có cho điều nhớ, 4B |
 | C5 bịa tự tin | số phải có trong bước; tìm trước khi nói "không có"; dẫn nguồn | phép kiểm số | có, 4B thêm nguồn |
 | E1 nhiều công cụ | công cụ ít dùng để sau ToolSearch; mảng khai công cụ nào luôn hiện | số công cụ luôn hiện | 4A |
 | E2 công cụ khó dùng | lỗi nói luôn cách sửa | tỷ lệ gọi hỏng theo công cụ | 4A |
@@ -330,6 +329,24 @@ Cột cuối: **có** là đã chạy, **đợt** là phần sẽ làm. "Đo" l�
 | D12 suy luận không thật | hiện bước đã chạy, không hiện lời tự kể | | có |
 | K1, K3 tốn, rò | token, tiền, tỷ lệ dùng lại đệm theo lượt và theo việc | tiền mỗi câu đúng | 4A |
 | K2 giảm suy luận tụt chất | mức suy luận là tham số có ghi vết; chat với anh luôn mức cao | điểm theo mức | 4A |
+
+### Mảng `tri_nho`: điều nhớ và sổ thực thể
+Ba loại trí nhớ khác nhau: **bài học** là cách làm, cách trả lời (`hoc.py`); **điều nhớ** là chuyện có thật về người dùng và công việc; **mục sổ** là người, cửa hàng, nhà cung cấp, sản phẩm, tài khoản quảng cáo.
+- Điều nhớ và mục sổ chung bảng `dieu`, mục sổ là dòng có `ten`. Đổi thì mã giữ nguyên, bản cũ vào `dieu_cu`. Riêng từng người trong bộ não. Mỗi loại có hạn xem lại: công việc 90 ngày, quyết định và sản phẩm 180, còn lại 365.
+- Tự ghi: `dang_xem` lọc bằng code, qua rồi mới gọi model chấm ở nền, sau khi câu trả lời đã giao. Điều model chọn phải kèm đoạn chép nguyên văn từ tin người dùng, code không thấy đoạn đó thì bỏ. Quá 60 giây thì bỏ tin đó.
+- Điều mới trái điều cũ thì thay. Không rõ thì điều mới chưa được dùng cho tới khi người chọn: thay, cả hai đều đúng, hay bỏ.
+- Lời dẫn mang tối đa 2.500 chữ cái, xếp theo lúc ghi để đệm dùng lại được. Phần còn lại, tên trong sổ và bài học vượt trần đi theo câu hỏi qua `kem_cau`, tìm bằng code. Một tên khớp hai mục thì đưa cả hai và dặn hỏi lại.
+- Bài học: trần lời dẫn giữ 16.000 chữ cái, quá thì ưu tiên bài đã phải nhắc lại. Có từ 20 câu hỏi trong 90 ngày thì bài không khớp câu nào được đề nghị tắt; bài gần giống bài cũ được đề nghị gộp. Người bấm mới đổi.
+- Dòng "Đã nhớ" tới muộn: trang hỏi `cua-tin` với `doi: true`, máy chủ giữ lời gọi tới khi xem xong. Không thêm sự kiện vào lượt.
+
+| Đường | Thân | Trả |
+|---|---|---|
+| GET `/api/tri-nho` | | `{dieu:[Dieu + cu, hoi_thoai], da_xoa, loai, loai_so}` |
+| POST `/api/tri-nho`; PATCH, DELETE `/api/tri-nho/{ma}` | `{loai, chu, ten?, goi_khac?, ma_ud?}`, PATCH nhận thêm `{van_dung: true}` | `Dieu` / `{}` |
+| POST `/api/tri-nho/cua-tin` | `{tin:[ma], doi: bool}` | `{dieu:[Dieu + truoc], dang:[ma]}` |
+| POST `/api/tri-nho/{ma}/lay-lai`, `/hoan-tac` `{tin}`, `/quyet` `{chon: "thay"\|"giu"\|"bo"}` | | `{}`, `{con}`, `{con}` |
+
+Đo bằng model thật: `uv run python dung/do_tri_nho.py`. Thử cả đường: `uv run python dung/thu_tri_nho.py <cổng> <thư mục tạm>`.
 
 ### Các đợt
 - **4A nền chất lượng.** `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,

@@ -393,8 +393,9 @@ def ds_bai_hoc(n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 @app.patch("/api/bai-hoc/{ma}")
-def sua_bai_hoc(ma: str, khi_nao: str | None = tuy(), dung_la: str | None = tuy(), bat: bool | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
-    return hoc.sua(b, n["ma"], ma, khi_nao=khi_nao, dung_la=dung_la, bat=bat)
+def sua_bai_hoc(ma: str, khi_nao: str | None = tuy(), dung_la: str | None = tuy(), bat: bool | None = tuy(), giu: bool | None = tuy(), n: dict = Depends(ai),
+                b: str = Depends(bo)):
+    return hoc.sua(b, n["ma"], ma, khi_nao=khi_nao, dung_la=dung_la, bat=bat, giu=giu)
 
 
 @app.delete("/api/bai-hoc/{ma}")

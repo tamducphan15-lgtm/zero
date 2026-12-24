@@ -364,14 +364,15 @@ async def _json_claude(chon: Chon, cau: str, loi_dan: str, khuon: dict, cwd: Pat
             "--model", chon.model or MODEL_CHAM, "--system-prompt", loi_dan, "--json-schema", json.dumps(khuon)]
     p, cay, dua, doc_loi = await _mo(lenh, cwd, bien_moi_truong(), cau)
     try:
-        ra = await asyncio.wait_for(p.stdout.read(), 180)
-        await p.wait()
-        try:
-            ket = json.loads(ra)
-        except ValueError:
-            ket = {}
-        if not isinstance(ket.get("structured_output"), dict):
-            raise dich_loi(ket, (await doc_loi).decode("utf-8", "replace"))
+        async with asyncio.timeout(180):  # cả đoạn: tiến trình cháu còn giữ ống lỗi thì đọc ống đó cũng đợi mãi
+            ra = await p.stdout.read()
+            await p.wait()
+            try:
+                ket = json.loads(ra)
+            except ValueError:
+                ket = {}
+            if not isinstance(ket.get("structured_output"), dict):
+                raise dich_loi(ket, (await doc_loi).decode("utf-8", "replace"))
         if vao_vet is not None:
             vet.cong(vao_vet, vet.tu_ket(ket))
         return ket["structured_output"]

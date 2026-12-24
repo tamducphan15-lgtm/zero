@@ -53,6 +53,17 @@ if "# Các lần vẫn sai" in vao:
 if "ket_qua" in (lay("--json-schema") or ""):
     print(json.dumps({"type": "result", "structured_output": {"ket_qua": 391}}))
     sys.exit()
+if "# Tin người dùng vừa nhắn" in vao:  # người giữ sổ giả: mỗi dòng "nhớ: {json}" trong tin là một điều, thiếu trường nào thì điền trống
+    (so_phien / "lan-nhat").open("a").write("x")
+    tin = vao.split("# Tin người dùng vừa nhắn")[1]
+    if "nhớ chậm" in tin or "nhớ treo" in tin:
+        time.sleep(0.7 if "nhớ chậm" in tin else 60)
+    da_nho = [d for d in vao.split("# Trợ lý nói ngay")[0].splitlines() if d.startswith("- [")]
+    ds = [{"loai": "kinh_doanh", "trich": json.loads(d[5:])["chu"], "thay": "", "hoi": "", **json.loads(d[5:])} for d in tin.splitlines() if d.startswith("nhớ: ")]
+    for d in ds:
+        d["thay"] = next((x[3:15] for x in da_nho if d["thay"] and d["thay"] in x), "")
+    print(json.dumps({"type": "result", "structured_output": {"dieu": ds}}))
+    sys.exit()
 if lay("--json-schema"):
     dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
     tra = vao.split("# Câu trả lời cần chấm\n")[1]

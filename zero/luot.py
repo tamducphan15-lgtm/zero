@@ -31,6 +31,7 @@ class Luot:
         self.tg = tg  # {chat} khi câu này nhắn từ Telegram, câu trả lời gửi về đó
         self.phien_moi = False
         self.vao_viec = False  # còn xếp hàng sau câu trước
+        self.kem = ""  # điều tìm được trong trí nhớ, đi kèm câu này
         self.the_duyet: dict | None = None  # thẻ bấm muộn mà lượt này chạy tiếp
         self.da_duyet: set[str] = set()  # bước gửi đi trong việc theo lịch mà người đã bấm Đồng ý
         self.ma = ma or kho.ma_moi()
@@ -80,7 +81,8 @@ async def gui(bo_nao: str, nguoi: dict, ma_ht: str, chu: str, tep: list[str], tg
         ten = hoi_thoai.ten_tu_cau(chu) or f"Tệp {tep[0].rsplit('/', 1)[-1]}"
         kho.sua(bo_nao, "hoi_thoai", ma_ht, ten=ten)
         l.phat("ten", ten=ten)
-    await _bat_dau(l, mang.kem_cau(l) + viec_dai.nhac(bo_nao, ma_ht) + _the_vua_tu_choi(bo_nao, nguoi, ma_ht, hoi["ma"]) + kem_tep(chu, tep))
+    l.kem = mang.kem_cau(l)
+    await _bat_dau(l, l.kem + viec_dai.nhac(bo_nao, ma_ht) + _the_vua_tu_choi(bo_nao, nguoi, ma_ht, hoi["ma"]) + kem_tep(chu, tep))
     return dict(zip(("tin_nguoi", "tin_zero"), hoi_thoai.tin_ra(bo_nao, hoi, dap)))
 
 
@@ -106,7 +108,8 @@ async def sua_va_tra_loi_lai(bo_nao: str, nguoi: dict, ma_tin: str, dung_la: str
     l = Luot(bo_nao, nguoi, tin["hoi_thoai"], dap["ma"], hoi=hoi, lan=tin["lan"], tg=tg)
     if cach:
         l.vet["sua_cach"] = cach
-    await _bat_dau(l, (
+    l.kem = mang.kem_cau(l)
+    await _bat_dau(l, l.kem + (
         f"Câu trả lời vừa rồi chưa đúng. Đúng phải là: {dung_la}\n(Đã ghi {'vào cách làm đã dùng' if cach else 'thành bài học'}, không cần ghi lại.)\n\n"
         f"Trả lời lại từ đầu cho câu này, viết trọn câu trả lời mới, không nhắc lại chuyện vừa sửa:\n{kem_tep(hoi['chu'], json.loads(hoi['tep']))}"))
     return {"bai_hoc": bai, "tin_zero": hoi_thoai.tin_ra(bo_nao, dap)[0]}
@@ -128,7 +131,8 @@ async def thu_lai(bo_nao: str, nguoi: dict, ma_tin: str, tg: dict | None = None)
     nhac = f"[Lần trả lời trước cho câu này bị đứt giữa chừng. Các bước đã chạy:\n{da}\nViệc đã xong thì không làm lại, chỉ làm tiếp phần còn thiếu.]\n" if buoc else ""
     l = Luot(bo_nao, nguoi, tin["hoi_thoai"], dap["ma"], hoi=hoi, lan=tin["lan"], tg=tg)
     viec_dai.nhan_lai(l, ma_tin)
-    await _bat_dau(l, nhac + kem_tep(hoi["chu"], json.loads(hoi["tep"])))
+    l.kem = mang.kem_cau(l)
+    await _bat_dau(l, l.kem + nhac + kem_tep(hoi["chu"], json.loads(hoi["tep"])))
     return {"tin_zero": hoi_thoai.tin_ra(bo_nao, dap)[0]}
 
 
@@ -136,8 +140,8 @@ async def chay_viec(bo_nao: str, nguoi: dict, ma_ht: str, loi_giao: str, vao: st
     """Một lần chạy của việc theo lịch: phiên Claude mới, trong hội thoại riêng của việc đó."""
     hoi = hoi_thoai.them_tin(bo_nao, ma_ht, "nguoi", loi_giao, lan=lan, vet=vet)
     l = Luot(bo_nao, nguoi, ma_ht, hoi_thoai.them_tin(bo_nao, ma_ht, "zero", tra_loi_cho=hoi["ma"], lan=lan)["ma"], hoi=hoi, lan=lan)
-    l.phien_moi = True
-    await _bat_dau(l, vao)
+    l.phien_moi, l.kem = True, mang.kem_cau(l)
+    await _bat_dau(l, l.kem + vao)
 
 
 async def chay_thu(bo_nao: str, nguoi: dict, cau: str) -> tuple[str, list[dict], dict]:

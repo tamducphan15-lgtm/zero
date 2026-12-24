@@ -140,8 +140,17 @@ export async function trangBaiHoc(goc) {
       bao("Đã xoá bài học.", { hoanTac: async () => { await goi("POST", duong + "/lay-lai"); await napBai(); capNhat(); } });
       capNhat();
     };
+    // Zero chỉ đề nghị, người bấm mới đổi
+    const goiY = () => {
+      const lam = (duongDi, than, noi) => async (e) => { e.currentTarget.disabled = true; try { await goi("PATCH", "/bai-hoc/" + duongDi, than); bao(noi); } catch (x) { baoLoi(x); } await napBai(); capNhat(); };
+      const trung = b.goi_y.kieu === "trung";
+      return h("div", { class: "con-nghi" }, bieu("canh_bao", 16), h("div", { class: "khoi" }, h("p", {}, trung ? "Gần giống một bài cũ hơn: " : "Ba tháng nay không câu hỏi nào khớp với bài này.", trung && h("strong", {}, b.goi_y.dung_la)),
+        h("div", { class: "hang" }, trung ? nut("Giữ bài này, tắt bài kia", lam(b.goi_y.voi, { bat: false }, "Đã tắt bài cũ.")) : nut("Tắt bài này", lam(b.ma, { bat: false }, "Đã tắt bài học.")), nut(trung ? "Để cả hai" : "Vẫn cần", lam(b.ma, { giu: true }, "Đã để nguyên.")))));
+    };
     const xem = () => [
       h("div", { class: "ud-dau" }, h("div", {}, b.nguon === "ai" && !b.bat && h("span", { class: "huy cho" }, "Zero đề nghị, bật lên mới dùng"), b.khi_nao && h("p", { class: "nho" }, b.khi_nao), h("h2", { class: "nhieu-dong" + (b.dung_la.includes("\n") ? " dai" : "") }, b.dung_la)), congTac(b.bat, "Dùng bài học: " + b.dung_la, async (v) => { b = { ...b, ...(await goi("PATCH", duong, { bat: v })) }; ve(); capNhat(); el.querySelector(".cong-tac").focus(); })),
+      b.goi_y && goiY(),
+      b.ngoai && b.bat && h("p", { class: "nho" }, "Đang có nhiều bài quá, bài này chỉ được nhắc tới khi câu hỏi có chữ khớp với nó. Tắt bớt bài thừa thì bài này lại được dùng cho mọi câu."),
       b.tai_pham > 0 && h("p", { class: "nho nhac" }, bieu("thu_lai", 14), `Đã dặn rồi mà vẫn phải nhắc lại ${b.tai_pham} lần.`),
       b.sai_gi && h("p", { class: "nho" }, "Lần đó sai: ", b.sai_gi),
       b.cau_hoi && h("p", { class: "nho" }, "Câu đã hỏi: ", b.cau_hoi),
