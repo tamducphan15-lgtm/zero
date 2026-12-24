@@ -115,6 +115,23 @@ if "# Đoán câu nhắn tiếp" in vao:
 if "# Đặt tên cuộc trò chuyện" in vao:
     print(json.dumps({"type": "result", "structured_output": {"ten": "Doanh thu ba quán"}}))
     sys.exit()
+if "# Tin của khách, cần trả lời\n" in vao:  # người trực giả: khách viết luôn câu đáp sau "đáp: ", câu có " | " thì model nhẹ nói vế đầu, model chính nói vế sau; {…} là cả khối JSON
+    so_ = os.open(so_phien / "vao-khach", os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0))  # một lần ghi cho cả dòng: hai lượt giả ghi cùng lúc thì dòng không bị xé đôi
+    os.write(so_, (json.dumps({"dan": lay("--system-prompt"), "vao": vao, "model": lay("--model"), "co": co}, ensure_ascii=False) + "\n").encode())
+    os.close(so_)
+    tin = vao.split("# Tin của khách, cần trả lời\n")[1].split("\n\n# Bản nháp vừa rồi")[0]
+    if "model chết" in tin:
+        sys.exit("hỏng")
+    if "model treo" in tin and (lay("--model") == "haiku" or "treo cả hai" in tin):
+        time.sleep(20)
+    if "soạn chậm" in tin:
+        time.sleep(1.2)
+    dap = tin.split("đáp: ")[-1].strip() if "đáp: " in tin else "Dạ em chào anh/chị ạ"
+    dap = dap.split(" | ")[-1 if lay("--model") != "haiku" else 0]
+    ra_ = json.loads(dap) if dap.startswith("{") else {"tra_loi": dap}
+    print(json.dumps({"type": "result", "session_id": os.urandom(4).hex(), "total_cost_usd": 0.001 if lay("--model") == "haiku" else 0.01, "usage": {"input_tokens": 9, "output_tokens": 9},
+                      "structured_output": {"loai": "hoi", "goi_nguoi": "", "mon": [], "ho_so": {}, "don": {"kieu": ""}, **ra_}}))
+    sys.exit()
 if lay("--json-schema"):
     dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
     tra = vao.split("# Câu trả lời cần chấm\n")[1]

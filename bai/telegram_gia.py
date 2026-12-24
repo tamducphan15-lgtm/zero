@@ -153,6 +153,9 @@ class TelegramGia:
         b["lenh"] = ts["commands"]
         return True
 
+    async def p_sendChatAction(self, token, b, ts):
+        return True
+
     async def p_getUpdates(self, token, b, ts):
         if b["webhook"]:
             raise Loi(409, "Conflict: can't use getUpdates method while webhook is active; use deleteWebhook to delete the webhook first")

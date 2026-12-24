@@ -1,6 +1,6 @@
 // Khung cắm phía trang. Mỗi mảng là một tệp web/js/mang/<ten>.js, xuất những thứ nó góp, đều không bắt buộc:
-//   trang   = [{ ma, ten, bt, nhom, thu, ve(goc, con) }]  trang mới trên thanh bên; nhom: "lam" | "nao" | "noi" | "may"; thu: số nhỏ đứng trước.
-//             `trong`: mã trang khác thay cho nhom, khi đó trang này là một thẻ ở đầu trang kia, thanh bên không dài thêm. `an`: chỉ mở bằng địa chỉ, không hiện ở đâu
+//   trang   = [{ ma, ten, bt, nhom, thu, ve(goc, con) }]  trang mới trên thanh bên; nhom: "lam" | "nao" | "may"; thu: số nhỏ đứng trước.
+//             `trong`: mã trang khác thay cho nhom, khi đó trang này là một thẻ ở đầu trang kia, thanh bên không dài thêm. `an`: chỉ mở bằng địa chỉ, không hiện ở đâu. `tuThe`: trang mẹ tự vẽ hàng thẻ của mình, kể cả cho các trang con
 //   caiDat  = [{ ten, thu, chiChu, ve() }]                 một khối ở trang Cài đặt, ve() trả về phần tử
 //   nutTin  = (tin, khung) => phần tử hoặc null            nút thêm dưới một câu trả lời
 //   dauTin  = (tin, khung) => phần tử hoặc null            khối hiện trên các bước, cả lúc đang làm; thứ `l.ke` gửi ra nằm ở tin.mang

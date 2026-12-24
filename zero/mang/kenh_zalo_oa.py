@@ -1,0 +1,123 @@
+"""Kênh Zalo Official Account, đường chính thức của Zalo: Zalo gọi vào địa chỉ nhận tin, Zero trả lời bằng tin tư vấn.
+
+Khoá xoay vòng: mã truy cập sống chừng 25 giờ, mã làm mới dùng đúng một lần rồi ra cặp mới. Cặp mới phải vào sổ trước khi dùng, và không bao giờ hai chỗ cùng làm mới một lúc."""
+import asyncio
+import hashlib
+import hmac
+import json
+import mimetypes
+import os
+import re
+import time
+from collections import defaultdict
+
+from fastapi import APIRouter
+from fastapi.responses import HTMLResponse
+
+from .. import kenh, kho, khoa
+from ..kenh import Den, Kenh, Noi
+from ..loi import Loi
+
+CAP, API = "https://oauth.zaloapp.com/v4/oa/access_token", "https://openapi.zalo.me"
+LAM_MOI_TRUOC = 1800  # giây trước khi mã truy cập hết hạn
+_khoa: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+_LOI = {-216: ("Zalo không nhận mã truy cập.", "Lấy Refresh token mới ở developers.zalo.me rồi nối lại."), -230: ("Khách chưa nhắn cho OA trong 7 ngày nên không gửi được.", "Khách nhắn lại là gửi được."), -232: ("Khách chưa tương tác với OA nên không gửi được.", None),
+        -213: ("Khách chưa quan tâm OA.", None), -32: ("Zalo báo gửi quá nhanh.", "Đợi vài phút rồi gửi lại.")}
+LOAI = {"sticker": "nhãn dán", "audio": "tin thoại", "video": "video", "file": "tệp", "location": "vị trí", "gif": "ảnh động"}
+
+
+def _goc(san: str) -> str:
+    gia = os.environ.get("ZERO_ZALO_OA")
+    return f"{gia}/cap" if gia and san == CAP else gia or san
+
+
+async def _cap_moi(bm: dict) -> dict:
+    ma, d = await kenh.goi("POST", _goc(CAP), headers={"secret_key": bm["bi_mat_app"]}, data={"refresh_token": bm["lam_moi"], "app_id": bm["app"], "grant_type": "refresh_token"})
+    if not d.get("access_token") or not d.get("refresh_token"):
+        raise Loi(f"Zalo không đổi được mã truy cập: {d.get('error_description') or d.get('error_name') or f'mã {ma}'}.", "Refresh token chỉ dùng được một lần và sống ba tháng. Lấy mã mới ở developers.zalo.me rồi nối lại.")
+    return {"token": d["access_token"], "lam_moi": d["refresh_token"], "het": time.time() + float(d.get("expires_in") or 90000)}
+
+
+async def _token(n: Noi, ep: str = "") -> str:
+    """Mã truy cập còn hạn. `ep`: mã vừa bị Zalo chê, phải lấy mã khác."""
+    async with _khoa[n.ma]:
+        n.bi_mat = khoa.giai(kho.mot(n.bo_nao, "SELECT bi_mat FROM kh_kenh WHERE ma=?", n.ma)["bi_mat"])  # chỗ khác có thể vừa làm mới xong
+        if n.bi_mat.get("token") in ("", None, ep) or n.bi_mat["het"] - time.time() < LAM_MOI_TRUOC:
+            n.luu_khoa(**await _cap_moi(n.bi_mat))
+        return n.bi_mat["token"]
+
+
+async def _goi(n: Noi, cach: str, duong: str, **kw) -> dict:
+    cu = ""
+    for _ in range(2):
+        cu = await _token(n, cu)
+        ma, d = await kenh.goi(cach, _goc(API) + duong, headers={"access_token": cu}, **kw)
+        so = int(d.get("error") or 0)
+        if so not in (-216, -124):
+            break
+    if ma >= 300 or so:
+        loi, sua = _LOI.get(so, (f"Zalo không nhận: {d.get('message') or f'mã {ma}'} ({so or ma})", None))
+        raise Loi(loi, sua, 503 if ma >= 500 else 400, "mang" if ma >= 500 else "zero")
+    return d.get("data") or {}
+
+
+class ZaloOA(Kenh):
+    ma, ten, nhan, tran, het_han = "zalo_oa", "Zalo OA", "goi", 1900, 48
+    o = [("app", "App ID", "Dãy số, ở trang Thông tin ứng dụng."), ("bi_mat_app", "App secret key", "Khoá bí mật của ứng dụng."), ("bi_mat_oa", "OA secret key", "Ở mục Webhook của ứng dụng, dùng để kiểm chữ ký."), ("lam_moi", "Refresh token", "Ở Công cụ, API Explorer, chọn OA rồi Lấy Access Token."),
+         ("xac_thuc", "Mã xác thực tên miền", "Zalo đưa ở mục Xác thực domain, dạng zalo_verifier....html. Chưa có thì để trống.")]
+    tuy_o = {"xac_thuc"}
+    cac_buoc = ["Mở developers.zalo.me, tạo một ứng dụng rồi liên kết với OA của tiệm.", "Zero phải mở ra ngoài bằng tên miền thì Zalo mới gọi vào được, bật ở trang Dùng từ xa.", "Điền các ô dưới đây. Nối xong, vào Xác thực domain bấm Xác thực, rồi chép địa chỉ nhận tin vào mục Webhook.",
+                "Ở Webhook bật các sự kiện người dùng gửi tin và OA gửi tin."]
+    dan_dia_chi = "Dán vào ô Webhook URL của ứng dụng Zalo."
+
+    async def kiem(self, bi_mat: dict) -> dict:
+        m = re.search(r"zalo_verifier([\w-]+)\.html|content\s*=\s*[\"']([\w-]+)|^([\w-]{6,80})$", bi_mat["xac_thuc"])
+        cap = await _cap_moi(bi_mat)
+        ma, d = await kenh.goi("GET", _goc(API) + "/v2.0/oa/getoa", headers={"access_token": cap["token"]})
+        oa = d.get("data") or {}
+        if not oa.get("oa_id"):
+            raise Loi(f"Zalo không cho biết đây là OA nào: {d.get('message') or f'mã {ma}'}. Refresh token vừa dán đã dùng mất rồi.", "Lấy Refresh token mới rồi nối lại.")
+        return {"ngoai": oa["oa_id"], "ten": oa.get("name") or "Zalo OA", "bi_mat": {**cap, "xac_thuc": next((x for x in m.groups() if x), "") if m else ""}}
+
+    def doc(self, n: Noi, dau, tho: bytes) -> list[Den]:
+        d, ky = json.loads(tho), (dau.get("x-zevent-signature") or "").removeprefix("mac=").strip().lower()
+        bm = n.bi_mat["bi_mat_oa"]
+        dung = (hashlib.sha256((str(d.get("app_id") or "") + tho.decode() + str(d.get("timestamp") or "") + bm).encode()).hexdigest(), hmac.new(bm.encode(), tho, hashlib.sha256).hexdigest())
+        if not any(hmac.compare_digest(x, ky) for x in dung):
+            raise Loi("Chữ ký không đúng.", ma=401)
+        su_kien, t = d.get("event_name") or "", d.get("message") or {}
+        cua_oa = su_kien.startswith("oa_send_")
+        if not (cua_oa or su_kien.startswith("user_send_")) or not t.get("msg_id"):
+            return []
+        dinh = t.get("attachments") or []
+        anh = [a["payload"]["url"] for a in dinh if a.get("type") == "image" and (a.get("payload") or {}).get("url")]
+        khac = next((LOAI[a["type"]] for a in dinh if a.get("type") in LOAI), "")
+        chu = t.get("text") or (f"[Khách gửi {khac}]" if khac and not cua_oa else "")
+        nguoi_, oa = (d["recipient"]["id"], d["sender"]["id"]) if cua_oa else (d["sender"]["id"], d["recipient"]["id"])
+        return [Den(str(nguoi_), t["msg_id"], chu, vai="nguoi" if cua_oa else "khach", anh=anh, toi=str(oa), luc=kenh.giay(d.get("timestamp")))]
+
+    async def gui_chu(self, n: Noi, cuoc: str, chu: str) -> str:
+        return (await _goi(n, "POST", "/v3.0/oa/message/cs", json={"recipient": {"user_id": cuoc}, "message": {"text": chu}})).get("message_id", "")
+
+    async def gui_anh(self, n: Noi, cuoc: str, ten: str, du: bytes) -> str:
+        if len(du) > 1024 * 1024:
+            raise Loi("Zalo OA chỉ nhận ảnh dưới 1 MB.", "Thu nhỏ ảnh rồi gửi lại.")
+        tep = await _goi(n, "POST", "/v2.0/oa/upload/image", files={"file": (ten, du, mimetypes.guess_type(ten)[0] or "image/jpeg")})
+        return (await _goi(n, "POST", "/v3.0/oa/message/cs", json={"recipient": {"user_id": cuoc}, "message": {"attachment": {"type": "template", "payload": {"template_type": "media", "elements": [{"media_type": "image", "attachment_id": tep["attachment_id"]}]}}}})).get("message_id", "")
+
+    async def ten_khach(self, n: Noi, cuoc: str) -> str:
+        return (await _goi(n, "GET", "/v3.0/oa/user/detail", params={"data": json.dumps({"user_id": cuoc})})).get("display_name") or ""
+
+
+KENH = ZaloOA()
+router = APIRouter()
+
+
+@router.get("/zalo_verifier{ma}.html")
+def _xac_thuc(ma: str):
+    """Zalo mở trang này để tin rằng tên miền là của tiệm. Chỉ trả lời đúng mã đã điền lúc nối."""
+    for b in kho.moi_bo_nao():
+        for h in kho.doc(b, "SELECT * FROM kh_kenh WHERE loai='zalo_oa' AND xoa=0"):
+            if Noi(b, h).bi_mat.get("xac_thuc") == ma:
+                return HTMLResponse(f'<!DOCTYPE html>\n<html><head>\n<meta name="zalo-platform-site-verification" content="{ma}" />\n</head><body>There Is No Limit To What You Can Accomplish Using Zalo!</body></html>')
+    raise Loi("Không có trang này.", ma=404)

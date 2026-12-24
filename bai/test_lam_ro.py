@@ -123,7 +123,7 @@ def l():
 
 def test_doi_that_thi_khong_bi_chan_oan(l, monkeypatch):
     gio = [1000.0]
-    monkeypatch.setattr(vong.time, "monotonic", lambda: gio[0])
+    monkeypatch.setattr(vong, "time", types.SimpleNamespace(monotonic=lambda: gio[0]))  # chỉ đồng hồ của `vong`: vá `time.monotonic` chung thì máy chủ thử cùng tiến trình lệch giờ, rơi kết nối của bài sau
     for i in range(8):
         assert vong.dem(l, f"a{i}", "mcp__pos__trang_thai", {}, "đang làm", False) == 1  # cách nhau nửa phút
         gio[0] += 30

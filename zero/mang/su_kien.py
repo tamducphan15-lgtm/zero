@@ -16,7 +16,7 @@ from urllib.parse import parse_qsl, urlsplit
 import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Request
 
-from .. import bao, cong_ung_dung, doc_trang, ket_noi, kho, khoa, luot, nguoi, nhat_ky, quyen, so_lieu, telegram, theo_lich
+from .. import bao, cong_ung_dung, doc_trang, ket_noi, kho, khoa, luot, mang, nguoi, nhat_ky, quyen, so_lieu, telegram, theo_lich
 from ..duong import ai, bo, can, dia_chi_gui, tuy
 from ..loi import Loi
 
@@ -647,14 +647,19 @@ async def _bao(bo_nao: str, n: dict, ds: list[dict]) -> None:
 router = APIRouter()
 
 
-@router.post("/su-kien/{ma_kin}")
+@router.api_route("/su-kien/{ma_kin}", methods=["GET", "POST"])
 async def _nhan(ma_kin: str, yc: Request):
-    """Nơi duy nhất của Zero nhận lời gọi từ chương trình khác, nên chỉ mã dài trong địa chỉ mở được."""
+    """Nơi duy nhất của Zero nhận lời gọi từ chương trình khác, nên chỉ mã dài trong địa chỉ mở được. Mảng khác có địa chỉ riêng thì khai `nhan_ngoai`; GET chỉ dành cho hãng gọi thử lúc lưu địa chỉ."""
     tho = b""
     async for khuc in yc.stream():
         tho += khuc
         if len(tho) > TRAN_THAN:
             raise Loi("Sự kiện lớn hơn 1 MB.", ma=413)
+    for _, ham in mang.gop("nhan_ngoai"):
+        if (tra := await ham(ma_kin, yc, tho)) is not None:
+            return tra
+    if yc.method == "GET":
+        raise Loi("Không có địa chỉ này.", ma=404)
     return await asyncio.to_thread(nhan, ma_kin, dict(yc.headers), tho)
 
 

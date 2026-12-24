@@ -1,0 +1,9 @@
+/* Khung chat trên website của tiệm: một trang riêng, chạy trong khung nhúng. */
+#goc { flex-direction: column; background: var(--bg); }
+.kk-dau { flex: none; display: flex; align-items: center; gap: var(--space-10); padding: var(--space-12) var(--space-14); border-bottom: 1px solid var(--hairline); }
+.kk-dau h1 { flex: 1; min-width: 0; font-size: var(--fs-16); font-weight: var(--fw-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kk-go { flex: none; display: flex; align-items: flex-end; gap: var(--space-8); padding: var(--space-10); border-top: 1px solid var(--hairline); }
+.kk-go textarea { flex: 1; min-width: 0; resize: none; max-height: 120px; field-sizing: content; }
+.kk-loi { padding: 0 var(--space-12) var(--space-8); color: var(--danger-ink); font-size: var(--fs-14); }
+.kk-loi:empty { display: none; }
+.kh-bong.cho .kh-than-bong { opacity: 0.6; }

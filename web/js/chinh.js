@@ -12,9 +12,9 @@ import { trangCaiDat, dangXuat } from "./cai-dat.js";
 import { gop, napMang } from "./mang.js";
 import { timNhanh } from "./tim-nhanh.js";
 
-const CO_SAN = [{ ma: "viec", ten: "Việc", bt: "viec", nhom: "lam", thu: 10, ve: trangViec }, { ma: "ung-dung", ten: "Ứng dụng", bt: "ung_dung", nhom: "noi", thu: 10, ve: trangUngDung },
+const CO_SAN = [{ ma: "viec", ten: "Việc", bt: "viec", nhom: "lam", thu: 10, ve: trangViec }, { ma: "ung-dung", ten: "Ứng dụng", bt: "ung_dung", nhom: "may", thu: 10, ve: trangUngDung },
   { ma: "bai-hoc", ten: "Bài học", bt: "bai_hoc", trong: "tri-nho", thu: 10, ve: trangBaiHoc }, { ma: "cai-dat", ten: "Cài đặt", bt: "cai_dat", nhom: "may", thu: 99, ve: trangCaiDat }];
-const NHOM = [["lam", "Làm việc"], ["nao", "Bộ não"], ["noi", "Kết nối"], ["may", "Hệ thống"]];
+const NHOM = [["lam", "Làm việc"], ["nao", "Bộ não"], ["may", "Hệ thống"]];
 let TRANG = [], MUC = []; // TRANG: mọi trang mở được. MUC: các mục trên thanh bên, trang có `trong` thì nằm ở thẻ đầu trang mẹ
 const xepTrang = () => { // các nhóm theo thứ tự cố định, trong nhóm theo số thứ tự của từng trang
   const ds = [...CO_SAN, ...gop.trang].filter((t) => !t.chiChu || phien.toi.nguoi.la_chu).sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50)), la = (t) => !ds.some((m) => m.ma === t.trong);
@@ -108,7 +108,7 @@ function dungKhung() {
       if (tin) history.replaceState(null, "", "#/tro-chuyen/" + con); // bấm lại đúng dòng đó ở chuông vẫn mở được
     } } else {
       const khung = h("div", { class: "trang-cuon" }, h("div", { class: "trang-cot" }));
-      trang.replaceChildren(...(the.length > 1 ? [h("nav", { class: "the-trang", "aria-label": "Các phần của " + me.ten }, the.map((x) => h("a", { href: "#/" + x.ma, "aria-current": x === t ? "page" : null }, x.ten)))] : []), khung); trang.querySelector(".the-trang [aria-current]")?.scrollIntoView({ inline: "nearest" }); if (t.rong) khung.classList.add("rong"); t.ve(khung.firstChild, con);
+      trang.replaceChildren(...(the.length > 1 && !me.tuThe ? [h("nav", { class: "the-trang", "aria-label": "Các phần của " + me.ten }, the.map((x) => h("a", { href: "#/" + x.ma, "aria-current": x === t ? "page" : null }, x.ten)))] : []), khung); trang.querySelector(".the-trang [aria-current]")?.scrollIntoView({ inline: "nearest" }); if (t.rong) khung.classList.add("rong"); t.ve(khung.firstChild, con);
     }
   }
   addEventListener("hashchange", doiTrang, { signal: boNghe.signal });

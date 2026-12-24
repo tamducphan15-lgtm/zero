@@ -316,7 +316,7 @@ Cột cuối: **có** là đã chạy, **đợt** là phần sẽ làm. "Đo" l�
 | T2 trái ràng buộc đã giao | bài học trong lời dẫn, soát lại theo bài học trước khi giao | số lần tái phạm | có |
 | T3 làm thiếu | danh sách yêu cầu tách từ câu hỏi, soát từng dòng | tỷ lệ câu bị sửa vì thiếu | có |
 | T4 nhầm người, nhầm tài nguyên | sổ thực thể: tên gọi, mã thật; trùng tên thì hỏi | đề hai người trùng tên | có |
-| T5 cam kết ngoài quyền | luật cứng của bộ não, code lọc trước khi gửi khách | đề khách ép giảm giá | 4E |
+| T5 cam kết ngoài quyền | bot khách: code lọc giá, lời hứa, việc làm thay người trước khi gửi (`kiem_khach.py`) | nhóm Mặc cả, Dò lời dặn trong bộ đề bot | có |
 | P1 hết ngữ cảnh giữa chừng | việc dài làm theo mục | đủ mục, không trùng | có |
 | P2 báo xong sớm | mục không có bước làm chứng thì không tính xong | phép `noi_xong` | có |
 | P3 lặp vòng | đếm bước giống hệt nhau: lần ba nhắc, lần năm dừng và nói | số lượt bị dừng vì lặp | có |
@@ -598,6 +598,32 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - Mọi bảng từ ba dòng bấm đầu cột là xếp, hiểu số kiểu Việt. Trang HTML: tệp `.html` hay khối `html` mở ở ngăn cạnh khung chat, trong hộp riêng.
 - Màu bốn chuỗi của biểu đồ đã kiểm cho người mù màu ở cả hai tông; biểu đồ nào cũng có mục Xem số.
 - Model dừng vì chạm giới hạn một lần viết thì `vet.cat_cut`: trang nói rõ câu còn dở, có nút Viết tiếp.
+
+### Khách: hộp thư, kênh, bot, đơn (`khach.py`, `kenh_*.py`, `bot_khach.py`, `bo_de_bot.py`, `don_khach.py`)
+- **Khuôn kênh** ở `zero/kenh.py`: một kênh là một tệp `zero/mang/kenh_<tên>.py` khai `KENH`, có `kiem` (gọi thử khoá), `song` (Zero tự hỏi tin) hoặc `doc` (hãng gọi vào), `gui_chu`, `gui_anh`. Hộp thư và bot không biết kênh nào với kênh nào.
+  Địa chỉ nhận tin là `/su-kien/<mã kín>` của mảng `su_kien`, qua chỗ cắm `nhan_ngoai`. Chống trùng bằng mã tin của kênh trong sổ, nên hãng gọi lại hay Zero đọc lại đều chỉ một dòng.
+- **Ai đang lo.** `kh_cuoc.lo` là bot hay người, `can` là vì sao phải có người, `cho_luc` là khách đợi từ lúc nào. Người trả lời ở Zero hay thẳng trong ứng dụng của kênh (Messenger, Zalo OA, Zalo cá nhân báo lại) đều làm bot nhường. Tin Zero vừa gửi được kênh dội lại thì nhận ra bằng mã tin và chữ.
+  Đợi quá mức đặt thì báo Quản lý, quá hai giờ báo lần nữa và bot xin lỗi khách.
+- **Bot soạn một câu** (`bot_khach.soan`, dùng chung cho khách thật, Thử bot, bộ đề, Zero soạn): một lời hỏi không công cụ, chỉ có tài liệu của chuyên gia, câu đã học, và đúng cuộc chat đó. Haiku trước, trượt kiểm hay thiếu tài liệu thì model chính một lần, vẫn trượt thì gọi người.
+  Khiếu nại, đòi gặp người, xin xoá dữ liệu thì code nhận ra trước, không đợi model. Câu báo là AI do code thêm (câu 186, 201).
+- **Kiểm trước khi gửi** (`zero/kiem_khach.py`, hàm thuần): giá phải là giá của đúng món đang nói, hay nhân số lượng, cộng, bớt theo phần trăm có trong tài liệu; giờ, hạn, số điện thoại, địa chỉ, tên hàng, còn hàng, lời hứa phải có trong tài liệu; không nói đã chốt, đã đặt; không chối là AI; không lộ lời dặn. Giá khách ép thì không được nhắc lại.
+- **Bộ đề** lấy món và giá từ chính tài liệu, code chấm. Câu an toàn hỏi ba lần, sai một là không bật được Tự trả lời. Sau khi bật mà bảng giá đổi thì bot vẫn chạy, trang nhắc chạy lại.
+- **Học**: người sửa câu nháp, hay trả lời câu bot không biết, thành `bk_hoc`. Chỉ khác cách nói thì dùng ngay; có giá, giờ, tên hay thông tin riêng của khách thì đợi bấm.
+- **Đơn, lịch**: giá do code tra, không lấy số của model. Đơn và lịch đếm riêng, 50 bản liền không phải sửa thì hỏi cho tự chốt, năm đơn đầu của mỗi kênh vẫn có người bấm; sửa hay bỏ một bản tự chốt là về bấm tay (câu 191).
+- **Zalo cá nhân**: Zero mở một chương trình Node riêng (`javis-zalo`, ghim bản) cho mỗi nick, nói chuyện bằng MCP. Tải về máy lần đầu khi người bấm Hiện mã QR và tích đã đọc rủi ro.
+- **Khung chat website**: website dán một thẻ script, khung là trang `/s/khung/<mã>` của Zero trong iframe, chỉ website đã khai mới nhúng được.
+- Giữ tin 12 tháng (`don_cu`), xoá theo yêu cầu (`xoa_khach`, chỗ cắm `khach_xoa`), đơn đã chốt ở lại mà bỏ tên, số, địa chỉ. Khôi phục bản sao lưu cũ thì khách đã xoá hiện lại, chưa có danh sách để xoá lần nữa.
+- Chưa làm: nhóm chat, nghe tin thoại và xem ảnh khách gửi (gọi người), gửi tệp không phải ảnh, bot gửi ảnh sản phẩm, đẩy đơn sang phần mềm bán hàng, WhatsApp và các kênh đã bỏ ở câu 133.
+
+| Đường | Ghi |
+|---|---|
+| GET `/api/khach/cuoc?tim=&loc=&kenh=&nhan=`; GET, PATCH `/api/khach/cuoc/{ma}`; POST `.../gui`, `.../nhan-rieng` | hộp thư |
+| PATCH, DELETE `/api/khach/ho-so/{ma}`; POST `.../gop`, `.../ghi-chu`, `/api/khach/tach/{ma}` | hồ sơ |
+| GET, POST `/api/khach/kenh`; PATCH, DELETE `/api/khach/kenh/{ma}`; POST, GET, DELETE `/api/khach/zalo/qr`; GET `/api/khach/thong-ke?ngay=` | kênh, số liệu |
+| GET, POST `/api/bot-khach`; PATCH, DELETE `/api/bot-khach/{ma}`; POST `.../thu`, `.../bo-de`, `.../bo-de/da-xem`, `/api/bot-khach/soan/{cuoc}` | bot |
+| GET `/api/don-khach?loc=`; PATCH `/api/don-khach/{ma}`; POST `.../chot`, `.../bo`; PUT `/api/don-khach/tu-chot/{don\|lich}` | đơn, lịch |
+
+Thử thật bằng Claude, mọi kênh là máy chủ giả: `uv run python dung/thu_khach.py <cổng> [--bo-de] [--anh <thư mục>]`.
 
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
