@@ -98,12 +98,16 @@ def nhanh(thu_muc: Path) -> str:
     return git(thu_muc, "symbolic-ref", "--short", "-q", "HEAD", bo_loi=True)
 
 
+def _ban_chinh(thu_muc: Path) -> tuple[str, str]:
+    """(tên nhánh chính, mốc để so): theo nơi đẩy lên, không có thì main hay master đang có."""
+    ds = [d.split() for d in git(thu_muc, "for-each-ref", "--format=%(refname:lstrip=1) %(symref:lstrip=3)", "refs/heads", "refs/remotes/origin", bo_loi=True).splitlines()]
+    co = {d[0] for d in ds}
+    chinh = next((d[1] for d in ds if d[0] == "remotes/origin/HEAD" and len(d) > 1), "") or next((t for t in ("main", "master") if co & {f"heads/{t}", f"remotes/origin/{t}"}), "main")
+    return chinh, next((f"refs/{m}" for m in (f"remotes/origin/{chinh}", f"heads/{chinh}") if m in co), "HEAD")
+
+
 def ban_chinh(thu_muc: Path) -> str:
-    """Tên nhánh chính: theo nơi đẩy lên, không có thì main hay master đang có."""
-    if xa := git(thu_muc, "symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD", bo_loi=True):
-        return xa.removeprefix("origin/")
-    co = git(thu_muc, "for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes/origin", bo_loi=True).split()
-    return next((t for t in ("main", "master") if t in co or f"origin/{t}" in co), "main")
+    return _ban_chinh(thu_muc)[0]
 
 
 def ten_nhanh(ten: str, ma: str) -> str:
@@ -112,11 +116,12 @@ def ten_nhanh(ten: str, ma: str) -> str:
 
 def tinh_trang(thu_muc: Path) -> dict:
     """{git, nhanh, chinh, sua (số tệp chưa lưu thành bản), hon (số bản hơn nhánh chính), xa (có nơi đẩy lên không)}"""
-    if not la_kho(thu_muc):
+    ds = git(thu_muc, "status", "--porcelain=v2", "--branch", bo_loi=True).splitlines()
+    dau = dict(d[2:].split(" ", 1) for d in ds if d.startswith("# branch."))
+    if dau.get("branch.oid", "(initial)") == "(initial)":
         return {"git": False}
-    chinh = ban_chinh(thu_muc)
-    moc = next((m for m in (f"origin/{chinh}", chinh) if git(thu_muc, "rev-parse", "--verify", "-q", m, bo_loi=True)), "HEAD")
-    return {"git": True, "nhanh": nhanh(thu_muc), "chinh": chinh, "sua": len(git(thu_muc, "status", "--porcelain", bo_loi=True).splitlines()),
+    chinh, moc = _ban_chinh(thu_muc)
+    return {"git": True, "nhanh": dau["branch.head"].replace("(detached)", ""), "chinh": chinh, "sua": sum(d[0] != "#" for d in ds),
             "hon": int(git(thu_muc, "rev-list", "--count", f"{moc}..HEAD", bo_loi=True) or 0), "xa": "origin" in git(thu_muc, "remote", bo_loi=True).split()}
 
 

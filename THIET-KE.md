@@ -482,3 +482,12 @@ Chỉ Chủ. Cửa sổ lệnh thêm một điều: chỉ khi mở Zero từ ch�
 - **Ba mức** dùng lại `quyen.py`: Lập kế hoạch là `doc`, Hỏi khi cần là `de_xuat`, Toàn quyền là `toan_quyen`. Mức nào thì gộp hay đẩy vào bản chính, đẩy đè lịch sử cũng hiện thẻ (`kho_git.vao_ban_chinh`).
 - **GitHub** qua `gh`. Một phút xem kiểm tra tự động một lần; đỏ thì mở lượt sửa kèm nhật ký, xong tự đẩy lại, ba lần chưa được thì báo người. Máy chưa có `gh` thì vẫn đẩy nhánh bằng git và nói rõ phần chưa làm được.
 - **Phiên Claude Code sang Zero** (câu 78): code đọc tệp phiên, lấy lời đã nhờ, kế hoạch, các mục, tệp đã sửa, lời cuối; kể vào câu đầu của phiên mới. Không ghi gì vào `~/.claude`.
+
+### Chi phí và Máy này (`chi_phi.py`, `may_nay.py`)
+Chỉ Chủ.
+- Số của từng câu trả lời lấy thẳng từ `tin.vet`. Lời gọi model chạy nền không thuộc câu nào (nhặt điều nhớ, chắt Wiki, chấm bài học, chạy thử) vào sổ chung `cp_nen`, ghi ở `dong_co.hoi_json` và `vet.chot`. Vì vậy tổng của trang luôn bằng tổng vết cộng sổ nền. ChatGPT và máy gọi bằng khoá không báo giá: trang nói rõ bao nhiêu lần chưa có giá, không đoán.
+- Tổng tính cả máy, phần bóc tách (nguồn, việc, ai làm, model) chỉ của bộ não đang mở.
+- Gói tháng: Claude Code gửi `rate_limit_event` ở mỗi lượt, `cp_han` giữ cửa sổ 5 giờ và cả tuần. Tới 80 và 95% thì nhắc, mỗi mốc một lần cho mỗi cửa sổ.
+- Trần ngày, tháng: nhắc ở 50, 80, 100%, mỗi mốc một lần. Bật phanh thì chạm trần là đưa công tắc AI tự vận hành của mọi bộ não về Tắt; người bật lại thì trong kỳ đó không tắt nữa.
+- **Chương trình còn sót**: lúc một lượt hay một lệnh máy xong, `CayTienTrinh.tha` hỏi Windows trong nhóm tiến trình của nó còn ai sống và ghi vào `mn_ct` (số hiệu kèm giờ bắt đầu). Chỉ dừng được thứ có trong sổ này, không dò theo tên.
+- **Tệp tạm**: chỉ nhìn trong thư mục dữ liệu, xem trước rồi mới dọn, lúc dọn thì xét lại từng món.

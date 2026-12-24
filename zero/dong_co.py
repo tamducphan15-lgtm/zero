@@ -93,8 +93,10 @@ class CayTienTrinh:
     def giet(self) -> None:
         win32job.TerminateJobObject(self.nhom, 1)
 
-    def tha(self) -> None:
-        """Lượt xong bình thường: chương trình Zero mở giúp người dùng (Excel, trình duyệt) được sống tiếp."""
+    def tha(self, l=None) -> None:
+        """Lượt xong bình thường: chương trình Zero mở giúp người dùng (Excel, trình duyệt) được sống tiếp, và có tên trong sổ để dọn được ở trang Máy này."""
+        if con := win32job.QueryInformationJobObject(self.nhom, win32job.JobObjectBasicProcessIdList):
+            _bao_so("may_nay", "ghi_so", list(con), l)
         self._dat(0)
 
 
@@ -178,7 +180,7 @@ async def _chay_claude(yc: YeuCau) -> AsyncIterator[tuple]:
             await _doi_thoat(p, cay)
         else:
             await p.wait()
-        cay.tha()
+        cay.tha(yc.l)
         if ket and ket.get("usage"):
             yield ("vet", vet.tu_ket(ket))
         if ket is None or ket.get("is_error"):
@@ -204,6 +206,8 @@ def _doc_su_kien(kieu: str, d: dict):
         yield ("phien", d["session_id"])
         yield ("vet", {"model": d.get("model"), "ban_claude": d.get("claude_code_version")})
         yield ("may_chu", d.get("mcp_servers") or [])
+    elif kieu == "rate_limit_event":
+        _bao_so("chi_phi", "ghi_han", d.get("rate_limit_info") or {})
     elif kieu == "stream_event" and not d.get("parent_tool_use_id"):
         e = d["event"]
         khoi, them = e.get("content_block") or {}, e.get("delta") or {}
@@ -313,6 +317,16 @@ def _mang(ten: str):
     return getattr(mang.tat_ca().get("model"), ten, None)
 
 
+def _bao_so(mang_: str, ten: str, *du) -> None:
+    """Đưa số liệu cho mảng chi_phi hay may_nay. Sổ hỏng thì ghi nhật ký, không chặn việc đang làm."""
+    from . import mang, nhat_ky
+    try:
+        if m := mang.tat_ca().get(mang_):
+            getattr(m, ten)(*du)
+    except Exception:
+        nhat_ky.log.exception("Mảng %s hỏng ở %s", mang_, ten)
+
+
 async def lan_luot(l) -> AsyncIterator[Chon]:
     """Các máy cho một lượt, máy sau chỉ dùng khi máy trước báo TamNghi hay ChuaDung."""
     if not (ham := _mang("lan_luot")):
@@ -346,7 +360,10 @@ async def hoi_json(cau: str, loi_dan: str, khuon: dict, cwd: Path, model: str = 
     loi = None
     async for chon in _lan_luot_nhe(bo_nao, model, tru):
         try:
-            ra = await hoi_json_may(chon, cau, loi_dan, khuon, cwd, vao_vet)
+            so = {} if vao_vet is None else vao_vet
+            ra = await hoi_json_may(chon, cau, loi_dan, khuon, cwd, so)
+            if vao_vet is None:  # không thuộc câu trả lời nào: ghi vào sổ chi phí của việc nền
+                _bao_so("chi_phi", "ghi_nen", bo_nao, loi_dan, chon.may, {**so, "model": chon.model})
             if vet is not None:
                 vet["model"] = chon.model
             return ra

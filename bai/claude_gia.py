@@ -62,7 +62,7 @@ if "# Tin người dùng vừa nhắn" in vao:  # người giữ sổ giả: m�
     ds = [{"loai": "kinh_doanh", "trich": json.loads(d[5:])["chu"], "thay": "", "hoi": "", **json.loads(d[5:])} for d in tin.splitlines() if d.startswith("nhớ: ")]
     for d in ds:
         d["thay"] = next((x[3:15] for x in da_nho if d["thay"] and d["thay"] in x), "")
-    print(json.dumps({"type": "result", "structured_output": {"dieu": ds}}))
+    print(json.dumps({"type": "result", "structured_output": {"dieu": ds}, "session_id": os.urandom(4).hex(), "total_cost_usd": 0.002, "usage": {"input_tokens": 40, "output_tokens": 2}}))
     sys.exit()
 if "# Tài liệu cần chắt vào Wiki" in vao:  # người chắt giả: mỗi dòng "chắt: {json}" trong tài liệu là một trang
     if "chắt chậm" in vao:
@@ -233,6 +233,9 @@ elif cau == "ngu":
     time.sleep(30)
 elif viec == "noi":
     noi(con)
+elif viec == "goi-thang":  # Claude Code báo gói tháng đã dùng tới đâu
+    ra(type="rate_limit_event", rate_limit_info={"status": "allowed", "unifiedWindows": json.loads(con)})
+    noi("Xong.")
 elif viec == "sua":  # "sua A | B": lần đầu nói A, bị bảo làm lại thì nói B
     noi(con.split(" | ")["# Vì sao phải làm lại" in vao])
 elif cau == "nhac lai":

@@ -27,6 +27,7 @@ BANG = ["""
     """]
 MUC = {"doc": "chỉ xem và lập kế hoạch, không đổi tệp nào, không chạy lệnh", "de_xuat": "làm trong thư mục này, gửi hay đẩy gì ra ngoài thì hỏi trước", "toan_quyen": "tự làm hết trong thư mục này"}
 SUA_NHIEU_NHAT, NHIP = 3, 60
+GIU_MOC = 30 * 86400  # giây: phiên đã xoá mà cây riêng còn tệp chưa lưu thì mốc của nó nằm lại chừng này
 router = APIRouter(prefix="/api/ma-nguon")
 _khoa: dict[str, threading.RLock] = defaultdict(threading.RLock)  # mỗi phiên một lần đụng git
 
