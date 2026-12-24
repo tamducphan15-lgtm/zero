@@ -65,10 +65,10 @@ def _go(chu: str) -> str:
     return re.sub(r"(?<=\d)[.,\s](?=\d{3}(?!\d))", "", chu).lower()
 
 
-async def cham(dat_la: str, truoc: str, cau: str, tra_loi: str, buoc: list[dict], model_lam: str | None) -> dict:
+async def cham(dat_la: str, truoc: str, cau: str, tra_loi: str, buoc: list[dict], model_lam: str | None, bo_nao: str = "") -> dict:
     da_lam = "\n".join(f"- {b['nhan']} [{b['trang_thai']}]: {soat.gon(str(b['ket_qua']), 4000)}" for b in buoc) or "(không dùng công cụ)"
     return await dong_co.hoi_json(f"# Tiêu chí\nThế nào là đúng: {dat_la}\n\n# Hội thoại trước đó\n{truoc or '(chưa có)'}\n\n# Câu hỏi\n{cau}\n\n# Công cụ đã chạy và kết quả\n{da_lam}\n\n"
-                                  f"# Câu trả lời cần chấm\n{tra_loi}", LOI_CHAM, hoc.KHUON_CHAM, kho.goc, dong_co.model_khac(model_lam))
+                                  f"# Câu trả lời cần chấm\n{tra_loi}", LOI_CHAM, hoc.KHUON_CHAM, kho.goc, dong_co.model_khac(model_lam), bo_nao=bo_nao, tru=model_lam or "")
 
 
 async def _lam(bo_nao: str, de: dict) -> dict:

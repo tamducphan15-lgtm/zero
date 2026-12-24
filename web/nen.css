@@ -277,3 +277,4 @@ progress::-moz-progress-bar { background: var(--accent2); }
   .viec > .hang .nut { padding-inline: var(--space-10); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+.man-mo { margin: auto; }

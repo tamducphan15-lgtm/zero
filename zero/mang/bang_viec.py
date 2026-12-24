@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends
 from .. import bao, hoi_thoai, kho, luot, nhat_ky, theo_lich, viec_dai
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
-from . import chu_dong, cong_su, quy_trinh
+from . import chu_dong, cong_su, quy_trinh, team
 
 BANG = ["""
     CREATE TABLE bv_dat(ten TEXT PRIMARY KEY, gia TEXT NOT NULL);
@@ -101,7 +101,7 @@ def goi_y(bo_nao: str, nguoi_: str, ten: str, loi_giao: str, vi_sao: str, nguon:
 
 
 async def quyet_goi_y(bo_nao: str, nguoi_: str, ma: str, nhan: bool, loi_giao: str = "") -> str:
-    """Trả về mã việc vừa chạy, trống khi bấm Không."""
+    """Trả về mã việc vừa chạy, trống khi bấm Không hay khi một phòng Team nhận việc."""
     g = kho.mot(bo_nao, "SELECT * FROM goi_y WHERE ma=? AND nguoi=?", ma, nguoi_)
     if not g:
         raise Loi("Không có gợi ý này.", ma=404)
@@ -113,6 +113,9 @@ async def quyet_goi_y(bo_nao: str, nguoi_: str, ma: str, nhan: bool, loi_giao: s
     if not nhan:
         return ""
     try:
+        if phong := (g["tu_viec"] and kho.mot(bo_nao, "SELECT phong FROM muc_tieu WHERE viec=?", g["tu_viec"]) or {}).get("phong"):
+            team.giao_viec(bo_nao, nguoi_, phong, f"{loi_giao.strip() or g['loi_giao']}\n\nVì sao có việc này: {g['vi_sao']}")
+            return ""
         if g["viec"]:
             await theo_lich.chay_ngay(bo_nao, nguoi_, g["viec"], "Nhận gợi ý: " + g["vi_sao"][:200])
             return g["viec"]
@@ -227,13 +230,15 @@ def cac_lan(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 @router.put("/api/bang-viec/che-do")
-def doi_che_do(che: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
+async def doi_che_do(che: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
     if che not in CHE_DO:
         raise Loi("Công tắc chỉ có Tắt, Quan sát hoặc Tự chạy.")
     if not quy_trinh.quan_ly(b, n):
         raise Loi("Chỉ Quản lý của bộ não này đổi được công tắc.", ma=403)
     kho.ghi(b, "INSERT INTO bv_dat(ten, gia) VALUES('che_do', ?) ON CONFLICT(ten) DO UPDATE SET gia=excluded.gia", che)
     nhat_ky.ghi(b, "Đổi AI tự vận hành", CHE_DO[che])
+    if che != "tat":
+        team.chay_het(b)  # việc của phòng nằm đợi thì làm tiếp
     return {"che_do": che}
 
 

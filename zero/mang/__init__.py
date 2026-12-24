@@ -2,7 +2,7 @@
 
 Một mảng khai được các tên sau, đều không bắt buộc:
 - BANG, BANG_CHUNG: danh sách lệnh SQL nâng cấp dần sổ của bộ não, sổ chung. Đã giao rồi thì chỉ thêm vào cuối, không sửa bước cũ.
-- router: APIRouter của FastAPI (đường bắt đầu bằng /api). Người, bộ não lấy bằng Depends ở `duong.py`.
+- router: APIRouter của FastAPI (đường bắt đầu bằng /api; trang công khai thì bắt đầu bằng /s). Người, bộ não lấy bằng Depends ở `duong.py`.
 - CONG_CU: danh sách mt.Tool; `goi(l, ten, tham_so)` chạy công cụ, trả chữ (hàm thường chạy ở luồng riêng, hàm async chạy thẳng).
 - CHI_CHU: tập tên công cụ chỉ lượt của Chủ mới có.
 - NHAN: {tên công cụ: (câu người đọc, trường tham số hiện kèm)}. GHI: tập tên công cụ làm đổi thứ người dùng thấy, để bước kiểm lấy làm chứng.
@@ -12,6 +12,9 @@ Một mảng khai được các tên sau, đều không bắt buộc:
 - truoc_giao(l): hàm async, chạy khi Claude đã viết xong, trước khi soát. Sửa được `l.chu`.
 - truoc_buoc(l, ten, tham_so): ngay trước khi một công cụ ghi tệp hay lệnh máy chạy, dù máy nào đang trả lời. Tên là Write, Edit, NotebookEdit, Bash, ghi_bang, ghi_van_ban.
 - sau_luot(l, trang_thai): chạy ngay khi câu trả lời đã giao. Việc lâu thì tự mở việc nền.
+- doi_tep(bo_nao, cu, moi): một tệp hay thư mục vừa đổi tên hoặc chuyển chỗ trên trang.
+- vao_cua(yc, nguoi, ma_so): mật khẩu vừa đúng, trước khi cho vào. Ném Loi là không cho.
+- bao_moi(bo_nao, dong): chuông vừa có dòng mới. the_moi(l, the): thẻ vừa hiện. co_loi_goi(yc, nguoi): mỗi lời gọi đã đăng nhập, phải thật nhanh.
 - chay_nen(): hàm async sống cùng máy chủ.
 Trang web của mảng nằm ở web/js/mang/<ten>.js, web/mang/<ten>.css, xem web/js/mang.js."""
 import importlib
@@ -109,3 +112,20 @@ def truoc_buoc(l, ten: str, a: dict) -> None:
 
 def sau_luot(l, trang_thai: str) -> None:
     _chu("sau_luot", l, trang_thai)
+
+
+def bao_moi(bo_nao: str, dong: dict) -> None:
+    _chu("bao_moi", bo_nao, dong)
+
+
+def the_moi(l, the: dict) -> None:
+    _chu("the_moi", l, the)
+
+
+def vao_cua(yc, nguoi: dict, ma_so: str) -> None:
+    for _, ham in gop("vao_cua"):
+        ham(yc, nguoi, ma_so)
+
+
+def co_loi_goi(yc, nguoi: dict) -> None:
+    _chu("co_loi_goi", yc, nguoi)

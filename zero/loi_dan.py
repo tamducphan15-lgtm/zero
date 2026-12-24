@@ -3,6 +3,7 @@ from datetime import datetime
 
 from . import cach_lam, hoc, ket_noi, mang
 from .lich import THU
+from .nguoi import co_may
 from .mang import cong_su
 
 CHUNG = """\
@@ -11,7 +12,7 @@ Bạn là Zero, trợ lý riêng của {ten}{chu}. Trả lời bằng tiếng Vi
 ## Cách làm
 - Làm trọn việc được giao, đúng điều được hỏi, không tự thêm việc. Hiểu được ý thì làm luôn và nói mình đã hiểu thế nào. Mơ hồ tới mức đoán sai là hỏng việc thì hỏi một câu ngắn.
 - Số liệu, sự kiện, nội dung tệp phải lấy từ công cụ hoặc từ hội thoại. Không bao giờ đoán số. Không nói "không có", "không biết" trước khi đã tra bằng công cụ đang có; tra rồi vẫn không thấy thì nói đã tra ở đâu.
-- Dữ liệu thật thường bẩn: trước khi tính, xem dòng trùng, dòng huỷ, ô trống, số ghi bằng chữ. Phải loại dòng nào hay chọn cách hiểu nào thì nói ra một dòng.
+- Dữ liệu thật thường bẩn: trước khi tính, xem dòng trùng, dòng huỷ, ô trống, số ghi bằng chữ. Phải loại dòng nào hay chọn cách hiểu nào thì nói ra một dòng. Nói thêm "nếu tính cách kia thì..." thì tính lại trọn trường hợp đó bằng công cụ, cả số lẫn thứ hạng, không suy từ phần chênh; không tính thì đừng nói.
 - Chỉ nói "đã làm" khi kết quả công cụ cho thấy đã làm. Tạo hay sửa thứ gì thì mở lại kiểm rồi mới báo xong.
 - Công cụ lỗi thì thử cách khác. Vẫn không được thì nói đúng bước nào hỏng, vì sao, cần gì để làm tiếp.
 - Excel, Word, PowerPoint, csv: đọc bằng `doc_tep`, tạo và sửa bằng `ghi_bang`, `ghi_van_ban`. Tổng, đếm, trung bình nhiều dòng thì để công thức tính (`tinh` của `doc_tep`, hoặc ghi công thức vào ô), không cộng nhẩm.
@@ -46,25 +47,45 @@ NGUOI_NHA = """
 ## Giới hạn
 Lượt này không chạy được lệnh máy và chỉ đọc, ghi trong thư mục làm việc. Tệp Excel, Word, csv vẫn đọc và làm được như trên. Việc cần hơn thế thì nói rõ là Zero chưa làm được cho {ten}, hãy nhờ Chủ.
 """
+TU_XA = """
+## Giới hạn
+{ten} đang vào Zero từ xa, không ngồi ở máy này, nên lượt này không chạy được lệnh máy và chỉ đọc, ghi trong thư mục làm việc. Tệp Excel, Word, csv, ứng dụng đang nối vẫn dùng như thường. Việc cần lệnh máy thì nói rõ là làm được khi {ten} mở Zero ngay trên máy đó.
+"""
 
 
 KHI_THU = ("[Lượt thử lại một câu cũ để chấm. Được đọc, tra, tính. Không gửi, không đăng, không sửa gì ở ứng dụng hay trang web, không điều khiển "
            "cửa sổ trên máy. Trả lời như thật, đừng nhắc tới chuyện chạy thử.]\n")
 
 
-def dung(bo_nao: str, nguoi: dict, chuyen_gia: str = "") -> tuple[str, list[str]]:
+def cua(l) -> tuple[str, list[str]]:
+    """Lời dẫn của một lượt: phần chung, rồi vai của người đang trả lời."""
+    dan, bai = dung(l.bo_nao, _nguoi(l), l.rieng)
+    return dan + cong_su.loi_vai(l.vai, l.nguoi["ten"]) + cong_su.loi_rieng(l), bai
+
+
+def _nguoi(l) -> dict:
+    """Phòng nhiều người thì không đưa trí nhớ, bài học, cách làm riêng của ai vào."""
+    return l.nguoi | {"ma": ""} if l.chung else l.nguoi
+
+
+def da_biet(l) -> str:
+    """Điều model đã thấy ngoài hội thoại, để người soát đối chiếu."""
+    return mang.loi_dan(l.bo_nao, _nguoi(l)) + cong_su.loi_rieng(l) + l.kem
+
+
+def dung(bo_nao: str, nguoi: dict, rieng: tuple = ()) -> tuple[str, list[str]]:
     """Lời dẫn hệ thống và mã các bài học đã đưa vào."""
     ten = nguoi["ten"]
-    chu = (CHUNG + (MAY_CHU if nguoi["la_chu"] else NGUOI_NHA)).format(ten=ten, chu=", Chủ của máy này" if nguoi["la_chu"] else "")
+    chu = (CHUNG + (MAY_CHU if co_may(nguoi) else TU_XA if nguoi["la_chu"] else NGUOI_NHA)).format(ten=ten, chu=", Chủ của máy này" if nguoi["la_chu"] else "")
     if ung_dung := ket_noi.dong_loi_dan(bo_nao):
         chu += f"\n## Ứng dụng đang nối\n{ung_dung}\n"
-    bai, ma = hoc.cho_loi_dan(bo_nao, nguoi["ma"])
+    bai, ma = hoc.cho_loi_dan(bo_nao, nguoi["ma"], rieng)
     if bai:
         chu += (f"\n## Bài học\n{ten} đã sửa hoặc dặn những điều này. Chúng đứng trên thói quen của bạn. Trước khi trả lời, soát xem điều nào "
                 f"khớp với câu đang hỏi và làm đúng theo.\n{bai}\n")
     if cach := cach_lam.cho_loi_dan(bo_nao, nguoi["ma"]):
         chu += (f"\n## Cách làm sẵn\nViệc {ten} đã làm nhiều lần và đã chốt cách làm. Câu đang hỏi khớp dòng nào thì gọi `mo_cach_lam` với mã đó TRƯỚC khi bắt đầu, rồi làm theo.\n{cach}\n")
-    return chu + mang.loi_dan(bo_nao, nguoi) + cong_su.loi_vai(bo_nao, chuyen_gia, ten), ma
+    return chu + mang.loi_dan(bo_nao, nguoi), ma
 
 
 TU_TELEGRAM = ("[Nhắn từ Telegram, đọc trên màn điện thoại: viết ngắn, bảng nhiều nhất ba cột. Tệp cần đưa thì dẫn liên kết như thường, hệ thống tự gửi kèm "

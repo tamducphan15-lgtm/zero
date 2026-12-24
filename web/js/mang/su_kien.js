@@ -106,7 +106,7 @@ function phanO(n, mau, lam) {
 function hienDiaChi(dc) {
   const chep = nut("Chép", () => chepChu(dc, chep), { bt: "chep", kieu: "nut-xac-nhan" });
   return h("div", { class: "con-nghi sk-dia-chi" }, bieu("canh_bao", 18), h("div", { class: "khoi" }, h("p", {}, h("strong", {}, "Chép địa chỉ này ngay. "), "Đây là lần duy nhất Zero cho xem, mất thì bấm Đổi mã."), h("p", { class: "dia-chi" }, dc), h("div", { class: "hang" }, chep),
-    h("p", { class: "nho" }, "Dán vào ô webhook của dịch vụ kia, kiểu POST. Zero đang chỉ mở trong máy này nên lúc này chỉ chương trình trên máy này gọi được, dịch vụ trên mạng thì chưa.")));
+    h("p", { class: "nho" }, "Dán vào ô webhook của dịch vụ kia, kiểu POST. ", dc.includes("//127.0.0.1") ? ["Zero đang chỉ mở trong máy này nên lúc này chỉ chương trình trên máy này gọi được. Muốn dịch vụ trên mạng gọi được thì bật tên miền ở trang ", h("a", { href: "#/tu-xa" }, "Dùng từ xa"), ", rồi bấm Đổi mã để lấy địa chỉ mới."] : "Địa chỉ này đi theo cách Dùng từ xa đang bật, đổi cách thì bấm Đổi mã để lấy địa chỉ mới.")));
 }
 
 function tomTat(n) {

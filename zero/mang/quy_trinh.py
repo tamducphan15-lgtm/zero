@@ -123,7 +123,7 @@ def tim(bo_nao: str, ten: str) -> dict | None:
 
 
 def quan_ly(bo_nao: str, n: dict) -> bool:
-    return bool(n["la_chu"] or kho.mot("", "SELECT 1 FROM vai WHERE nguoi=? AND bo_nao=? AND vai='quan_ly'", n["ma"], bo_nao))
+    return cong_su.la_quan_ly(bo_nao, n)
 
 
 def can_quyen_sua(bo_nao: str, n: dict, q: dict) -> None:

@@ -126,30 +126,46 @@ from mcp.server.fastmcp import FastMCP
 may = FastMCP("ty-gia")
 @may.tool()
 def xem_ty_gia(loai: str) -> str:
-    """Tỷ giá hôm nay."""
+    """Tỷ giá hôm nay. Dùng khi hỏi tỷ giá. Không dùng khi hỏi giá vàng."""
     return f"{loai} 25.000, khoá {os.environ.get('KHOA_TY_GIA')}"
 @may.tool()
 def xoa_ty_gia() -> str:
-    """Xoá bảng tỷ giá."""
+    """Xoá bảng tỷ giá. Dùng khi được bảo xoá. Không dùng khi chỉ xem."""
     return "xong"
 may.run()
 '''
 
 
+CA_TY_GIA = [{"viec": "xem_ty_gia", "tham_so": {"loai": "USD"}, "phai_co": ["USD 25.000"]}, {"viec": "xoa_ty_gia", "phai_co": []}]
+
+
 def test_zero_tu_viet_ung_dung_nguoi_bam_moi_bat(tam, nhi):
     assert "Chỉ Chủ" in nhi.hoi("zero viet_ung_dung " + json.dumps({"ten": "Tỷ giá", "ma_nguon": MA}))["chu"]
     assert "sai ở dòng 1" in tam.hoi("zero viet_ung_dung " + json.dumps({"ten": "Tỷ giá", "ma_nguon": "def ("}))["chu"]
-    tin = tam.hoi("zero viet_ung_dung " + json.dumps({"ten": "Tỷ giá", "ma_nguon": MA, "khoa": ["KHOA_TY_GIA"], "thu": [{"viec": "xem_ty_gia", "tham_so": {"loai": "USD"}}, {"viec": "xoa_ty_gia"}]}))
-    assert "có 2 việc" in tin["chu"] and "USD 25.000" in tin["chu"] and "xoa_ty_gia: không gọi thử" in tin["chu"] and "đang TẮT" in tin["chu"]
+    tin = tam.hoi("zero viet_ung_dung " + json.dumps({"ten": "Tỷ giá", "ma_nguon": MA, "khoa": ["KHOA_TY_GIA"], "ca_thu": CA_TY_GIA}))
+    assert "có 2 việc" in tin["chu"] and "USD 25.000" in tin["chu"] and "không chạy thử vì việc này làm đổi" in tin["chu"] and "đang TẮT" in tin["chu"]
+    assert [c["dat"] for c in tin["mang"]["ca_thu"][0]["ca"]] == [True, None]
     k = tam.goi("GET", "/api/ket-noi")[0]
     assert (k["bat"], k["trang_thai"], k["can_khoa"]) == (False, "can_khoa", ["KHOA_TY_GIA"]) and tin["mang"]["ung_dung"] == [{"ma": k["ma"]}]
     assert "mcp__ty-gia" not in tam.hoi("loi dan")["chu"]
     tam.goi("PATCH", f"/api/ket-noi/{k['ma']}", bi_mat={"KHOA_TY_GIA": "khoa-ty-gia-1234"})
     tam.goi("PATCH", f"/api/ket-noi/{k['ma']}", bat=True)
     assert "EUR 25.000, khoá •••" in tam.hoi('goi mcp__ty-gia__xem_ty_gia {"loai": "EUR"}')["chu"]
-    tam.hoi("zero viet_ung_dung " + json.dumps({"ten": "Tỷ giá", "khoa": ["KHOA_TY_GIA"], "ma_nguon": MA.replace("25.000", "26.000")}))
+    tam.hoi("zero viet_ung_dung " + json.dumps({"ten": "Tỷ giá", "khoa": ["KHOA_TY_GIA"], "ma_nguon": MA.replace("25.000", "26.000"), "ca_thu": [{"viec": "xem_ty_gia", "tham_so": {"loai": "USD"}, "phai_co": ["26.000"]}]}))
     k = tam.goi("GET", "/api/ket-noi")
     assert len(k) == 1 and not k[0]["bat"] and k[0]["trang_thai"] == "tot"  # mã mới thì phải bấm bật lại, khoá cũ vẫn giữ
+
+
+def test_cong_cu_tu_viet_phai_noi_ro_luc_nao_dung_va_dung_ca_mau(tam):
+    viet = lambda **a: tam.hoi("zero viet_ung_dung " + json.dumps({"ten": "Tính ship", **a}))["chu"]  # noqa: E731
+    ma = MA.replace("xem_ty_gia", "tinh_ship").replace("xoa_ty_gia", "tinh_nhanh")
+    ca = [{"viec": v, "tham_so": t, "phai_co": c} for v, t, c in (("tinh_ship", {"loai": "HN"}, ["hn  25.000"]), ("tinh_nhanh", {}, ["xong"]))]
+    assert "chưa nói rõ lúc nào dùng" in viet(ma_nguon=ma.replace("Không dùng khi hỏi giá vàng", ""), ca_thu=ca)
+    assert "Chưa có ca mẫu cho tinh_nhanh" in viet(ma_nguon=ma, ca_thu=ca[:1])
+    assert "phải có ['30.000']" in viet(ma_nguon=ma, ca_thu=[{**ca[0], "phai_co": ["30.000"]}, ca[1]])
+    assert "Sai ca mẫu" in viet(ma_nguon=ma, ca_thu=[{**ca[0], "phai_co": []}, ca[1]])  # không ghi phải thấy gì thì chưa kiểm được gì
+    assert all(not k["bat"] for k in tam.goi("GET", "/api/ket-noi")) and "mcp__tinh-ship" not in tam.hoi("loi dan")["chu"]
+    assert "Ca mẫu đúng 2 trên 2" in viet(ma_nguon=ma, ca_thu=ca)
 
 
 # ---------- dữ liệu cũ ----------

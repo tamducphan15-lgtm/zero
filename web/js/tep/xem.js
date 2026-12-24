@@ -5,7 +5,7 @@ import { veVao } from "../markdown.js";
 import { gop } from "../mang.js";
 
 export const diaTrang = (duong) => "#/tep" + (duong ? "/" + encodeURIComponent(duong) : "");
-export const diaTai = (ds) => "/api/tep/tai?" + ds.map((d) => "duong=" + encodeURIComponent(d)).join("&") + "&bo_nao=" + encodeURIComponent(phien.boNao);
+export const diaTai = (ds) => phien.chung ? diaChiTep(ds[0]) + "tai=1" : "/api/tep/tai?" + ds.map((d) => "duong=" + encodeURIComponent(d)).join("&") + "&bo_nao=" + encodeURIComponent(phien.boNao);
 export const co = (n) => { let i = 0; while (n >= 1000 && i < 3) { n /= 1024; i++; } return `${n.toLocaleString("vi-VN", { maximumFractionDigits: i && n < 10 ? 1 : 0 })} ${["byte", "KB", "MB", "GB"][i]}`; };
 const chaCua = (duong) => duong.slice(0, Math.max(0, duong.lastIndexOf("/")));
 const q = (duong) => "duong=" + encodeURIComponent(duong);
@@ -116,7 +116,7 @@ async function xemBang(t, o, xem) {
 }
 
 const KIEU_CHU = { d: "strong", n: "em", g: "u", x: "del" };
-const trongAnh = (t, ten) => `/api/tep/trong?${q(t.duong)}&ten=${encodeURIComponent(ten)}&bo_nao=${encodeURIComponent(phien.boNao)}`;
+const trongAnh = (t, ten) => `${phien.goc}/tep/trong?${q(t.duong)}&ten=${encodeURIComponent(ten)}&bo_nao=${encodeURIComponent(phien.boNao)}`;
 const veChu = (t, chu) => chu.map(([c, k]) => k === "a" ? h("img", { src: trongAnh(t, c), alt: "Ảnh trong tệp", loading: "lazy" }) : [...k].reduce((trong_, x) => h(KIEU_CHU[x], {}, trong_), c));
 
 async function xemWord(t, o) {
@@ -136,6 +136,9 @@ async function xemSlide(t, o) {
     h("div", { class: "s-khung" }, h("div", { class: "s-trang", style: `--ty:${s.ty_le}` }, g.hinh.map(hinh))), g.ghi && h("p", { class: "s-ghi" }, h("strong", {}, "Ghi chú: "), g.ghi))));
 }
 
+// Vẽ một tệp vào `o`. Trang xem công khai cũng gọi ở đây.
+export const veTep = (t, o, xem = {}) => (doc[t.kieu] || doc.khac)(t, o, xem);
+
 // ---------- khung xem ----------
 // kq: { hoiZero, dong, trongNgan, sua }. Trả về { el, duong, trangTinh, doanSua(), thoiBoi(), luuNgay(), roi() }
 export function taoXem(t, kq) {
@@ -147,7 +150,7 @@ export function taoXem(t, kq) {
   const suaDuoc = () => t.chu != null && !t.cat;
   const doiCho = (moi) => { if (!moi || moi === t.duong) return; if (kq.trongNgan) { t = { ...t, duong: moi, ten: tenTep(moi) }; ve(); } else location.hash = diaTrang(moi); };
   const roiDi = (coLai) => { if (coLai) return napLai(); if (kq.dong) kq.dong(); else location.hash = diaTrang(chaCua(t.duong)); };
-  const viec = () => [["tai_ve", "Tải về", diaTai([t.duong])], ["thu_lai", "Các bản trước", async () => { await xem.luuNgay(); cacBan(t.duong, napLai); }], ["sua", "Đổi tên", async () => { await xem.luuNgay(); doiTen(t.duong, doiCho); }],
+  const viec = () => [["tai_ve", "Tải về", diaTai([t.duong])], ...gop.viecTep.map((f) => f(t)), ["thu_lai", "Các bản trước", async () => { await xem.luuNgay(); cacBan(t.duong, napLai); }], ["sua", "Đổi tên", async () => { await xem.luuNgay(); doiTen(t.duong, doiCho); }],
     ["thu_muc", "Chuyển chỗ", async () => { await xem.luuNgay(); chuyenCho([t.duong], doiCho); }], kq.trongNgan && ["tep", "Mở ở trang Tệp", () => { location.hash = diaTrang(t.duong); }], ["xoa", "Xoá", async () => { await xem.luuNgay(); boTep([t.duong], roiDi); }]];
 
   function ve() {
@@ -169,7 +172,7 @@ export function taoXem(t, kq) {
     noi.textContent = `${co(t.co)} · sửa ${lucNao(t.luc, true)}` + (t.cat ? " · tệp dài, chỉ hiện phần đầu" : "");
     try {
       const cho = setTimeout(() => { if (l === luot) moi.append(h("p", { class: "nho giua" }, "Đang mở")); if (l === luot) thayThan(moi); }, 250);
-      try { await (doc[t.kieu] || doc.khac)(t, moi, xem); } finally { clearTimeout(cho); }
+      try { await veTep(t, moi, xem); } finally { clearTimeout(cho); }
       moi.querySelector(":scope > .nho.giua")?.remove();
       for (const f of gop.duoiTep) { const e = f(t); if (e) moi.append(e); }
     } catch (e) { moi.replaceChildren(khoiLoi(e, () => veThan()), h("a", { class: "nut", href: diaTai([t.duong]), download: "" }, bieu("tai_ve"), "Tải về")); }

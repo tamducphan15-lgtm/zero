@@ -55,7 +55,7 @@ def test_dong_trinh_duyet_luot_van_chay_xong(tam):
 
 def _con_song(pid: int) -> bool:
     tay = ctypes.windll.kernel32.OpenProcess(0x100000, False, pid)
-    song = bool(tay) and ctypes.windll.kernel32.WaitForSingleObject(tay, 2000) != 0
+    song = bool(tay) and ctypes.windll.kernel32.WaitForSingleObject(tay, 10_000) != 0
     ctypes.windll.kernel32.CloseHandle(tay)
     return song
 

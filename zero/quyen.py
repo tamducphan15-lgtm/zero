@@ -7,6 +7,7 @@ from urllib.parse import urlparse
 
 from . import ket_noi, kho, luot, mang, theo_lich
 from .mang import bang_viec
+from .nguoi import co_may
 
 HOI_TRUOC = re.compile(r"\b(delete|remove|purge|destroy|pay|transfer|refund|charge|xoa|chi tien|chuyen tien|hoan tien)\b")
 CHI_DOC = re.compile(r"^(get|list|search|read|find|fetch|query|describe|count|lay|xem|tim|doc|liet ke|dem)\b")
@@ -17,7 +18,7 @@ LENH_LAM_THAT = re.compile(r"uiautomation|pyautogui|pywinauto|sendkeys|win32gui|
                            r"(?:-X|--request|-Method)\s*\W?(?:POST|PUT|PATCH|DELETE)|\.(?:post|put|patch|delete)\(|\s(?:-d|--data\S*|-F)\s", re.I)
 CHAY_THU = "Đang chạy thử để chấm bài học nên không làm thật. Cứ trả lời như thể việc này sẽ được làm."
 # Việc ở mức Chỉ đọc: công cụ của Zero chỉ được dùng những cái không ghi gì, và những cái nói chuyện với người hay với chính lượt này. Công cụ mới không có tên ở đây thì bị chặn, trừ khi tên nói rõ là đọc
-DOC_DUOC = {"tra_tri_nho", "mo_cach_lam", "hoi_quyen", "xin_phep", "hoi_lai", "ghi_yeu_cau", "danh_dau", "doi", "nho_chuyen_gia", "chia_muc", "xong_muc", "lam_tiep", "hoi_bo_nao_khac", "neu_goi_y"}
+DOC_DUOC = {"tra_tri_nho", "mo_cach_lam", "mo_ky_nang", "hoi_quyen", "xin_phep", "hoi_lai", "ghi_yeu_cau", "danh_dau", "doi", "nho_chuyen_gia", "theo_chuyen_gia", "chia_muc", "xong_muc", "lam_tiep", "hoi_bo_nao_khac", "neu_goi_y"}
 CAM_GHI = "Việc này ở mức Chỉ đọc nên thao tác đó bị chặn, CHƯA làm gì. Đừng tìm đường khác. Trong câu trả lời nói rõ phần nào chưa làm được vì việc này chỉ được đọc, và để sẵn nội dung cho người dùng tự quyết."
 _MUC = ("doc", "de_xuat", "toan_quyen")
 _XOA = re.compile(r"(?:^|[\s;&|(`\"'])(?:rm|rmdir|rd|del|erase|unlink|shred|remove-item|ri|format)\s|rmtree\(|os\.remove\(|\.unlink\(|\s-delete\b", re.I)
@@ -105,7 +106,7 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
         ten_ung_dung, ten, luon_hoi, mo_ta = ket_noi.tra_cong_cu(l.bo_nao, ten_that)
         that = lam_that(ten, mo_ta)
         nhan = f"{ten_ung_dung}: {tach_tu(ten)}" + (f" ({re.split(r'[.\n]', mo_ta)[0][:120]})" if mo_ta else "")
-    elif l.nguoi["la_chu"]:
+    elif co_may(l.nguoi):
         lenh = tham_so.get("command", "") if cong_cu == "Bash" else ""
         that, luon_hoi = lenh_lam_that(lenh, l.cwd), xoa_ngoai(lenh, l.cwd)
         nhan = "Zero muốn xoá thứ nằm ngoài thư mục làm việc" if luon_hoi else f"Zero muốn chạy lệnh gửi đi hoặc điều khiển cửa sổ: {tham_so.get('description') or 'không ghi rõ'}"

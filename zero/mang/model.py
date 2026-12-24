@@ -15,7 +15,7 @@ from starlette.routing import Route
 
 from .. import dc_api, dc_codex, dong_co, khoa, kho, nhat_ky
 from ..dong_co import Chon
-from ..duong import bo, chi_chu, tuy
+from ..duong import ai, bo, chi_chu, tuy
 from ..hop_cong_cu import duong_mcp
 from ..loi import Loi
 from . import chu_dong
@@ -148,7 +148,7 @@ async def _du_suc(chon: Chon, viec: str) -> bool:
 
 # ---------- xếp máy cho từng việc ----------
 async def lan_luot(l):
-    ds, muc = cac_may(l.bo_nao), l.muc or _dat(l.bo_nao, "muc")
+    ds, muc = await _theo_cuoc(l, cac_may(l.bo_nao)), l.muc or _dat(l.bo_nao, "muc")
     chinh = ds[0]
     if (nhe := chu_dong.model_nhe(l, chinh)) and await _du_suc(_chon({**chinh, "model": nhe}), "goi"):
         chinh = {**chinh, "model": nhe}  # việc nền đã chạy tốt nhiều lần liền
@@ -173,6 +173,29 @@ async def lan_luot(l):
                 return
     if not da_phat:
         yield _chon(chinh, muc)
+
+
+async def _theo_cuoc(l, ds: list[dict]) -> list[dict]:
+    """Người đang hỏi chọn model riêng cho cuộc này (câu 185): đưa máy đó lên đầu, máy chính của bộ não thành dự phòng. Chỉ trong các máy bộ não đang dùng."""
+    chon = json.loads(l.goc.hoi["vet"]).get("trang", {}).get("cong_su") if l.goc.hoi else None
+    for i, h in enumerate(ds):
+        if chon and h["may"] == chon.get("may") and (not i or h["bat"]) and any(m["ma"] == chon.get("model") for m in await _cac_model(h)):
+            return [{**h, "model": chon["model"]}, *({**x, "bat": 1} if not j else x for j, x in enumerate(ds) if j != i)]
+    return ds
+
+
+async def _cac_model(h: dict) -> list[dict]:
+    """Các model chọn được cho một cuộc ở một máy đang dùng."""
+    if await _vi_sao_khong(h):
+        return []
+    if h["may"] == "openrouter":
+        return [{"ma": h["model"], "ten": h["model"]}]
+    return await dc_codex.cac_model() if h["may"] == "chatgpt" else CLAUDE
+
+
+@router.get("/api/model/cuoc")
+async def _cho_cuoc(_: dict = Depends(ai), b: str = Depends(bo)) -> list[dict]:
+    return [{"may": h["may"], "ten": TEN[h["may"]], "model": await _cac_model(h)} for i, h in enumerate(cac_may(b)) if not i or h["bat"]]
 
 
 async def _du_phong(bo_nao: str, ds: list[dict]):

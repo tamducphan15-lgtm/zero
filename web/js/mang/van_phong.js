@@ -27,7 +27,7 @@ async function ve(goc) {
   goc.append(khung);
 
   const mauCua = (c, i) => (i ? DAY[so(c.ma) % DAY.length] : nhanMau());
-  const anhCua = (c) => (typeof c.anh === "string" && c.anh ? c.anh : "");
+  const anhCua = (c) => (c.anh ? `/api/chuyen-gia/${c.ma}/anh?bo_nao=${encodeURIComponent(phien.boNao)}&v=${c.anh}` : "");
 
   function dung() {
     phong?.huy(); phong = null; nhan.clear();
@@ -96,4 +96,4 @@ async function ve(goc) {
   dung(); await nap();
 }
 
-export const trang = [{ ma: "van-phong", ten: "Văn phòng", bt: "van_phong", nhom: "lam", thu: 6, rong: true, ve }];
+export const trang = [{ ma: "van-phong", ten: "Văn phòng", bt: "van_phong", nhom: "lam", thu: 7, rong: true, ve }];

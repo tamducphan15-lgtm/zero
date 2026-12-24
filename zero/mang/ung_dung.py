@@ -16,6 +16,7 @@ from .. import cong_ung_dung, dang_nhap, ket_noi, kho, kho_ung_dung, khoa, quyen
 from ..cong_ung_dung import duong_mcp
 from ..duong import bo, can, tuy
 from ..loi import Loi
+from ..nguoi import co_may
 
 router = APIRouter()
 router.routes.append(Route("/mcp-ung-dung/{chia}/{slug}", duong_mcp, methods=["GET", "POST", "DELETE"]))
@@ -28,7 +29,7 @@ may = FastMCP("ten")
 
 @may.tool()
 def xem_don(ngay: str) -> str:
-    """Danh sách đơn của một ngày, dạng 2026-12-24."""
+    """Danh sách đơn của một ngày, dạng 2026-12-24. Dùng khi hỏi đơn hàng, doanh số trong ngày. Không dùng khi hỏi tồn kho."""
     r = httpx.get("https://...", params={"ngay": ngay}, headers={"X-Key": os.environ["TEN_KHOA"]}, timeout=30)
     r.raise_for_status()
     return r.text
@@ -43,14 +44,18 @@ CONG_CU = [
             "them_tai_khoan": {"type": "boolean", "description": "true khi họ muốn thêm một tài khoản nữa của ứng dụng đã nối."},
             "dia_chi": {"type": "string", "description": "Địa chỉ MCP hay tài liệu OpenAPI chính thức của hãng, đã tra trên mạng. Chỉ đưa khi ứng dụng không có trong kho. Không kèm khoá."}}}),
     mt.Tool(name="viet_ung_dung", description=(
-        "Tự viết một ứng dụng MCP nhỏ bằng Python cho phần mềm chưa có sẵn, chạy thử, rồi hiện thẻ để Chủ bấm Bật. Chỉ dùng khi Chủ nhờ và đã tra là không có MCP hay OpenAPI chính thức. Tên việc bắt đầu bằng xem, tìm, lấy "
-        "nếu chỉ đọc; tạo, sửa, gửi, xoá nếu làm đổi thứ gì. Khoá đọc từ biến môi trường, không viết trong mã. Gọi lại với cùng tên là thay bản cũ. Khung:\n" + _MAU),
-        inputSchema={"type": "object", "required": ["ten", "ma_nguon"], "properties": {
-            "ten": {"type": "string", "description": "Tên ứng dụng cho người đọc."}, "ma_nguon": {"type": "string", "description": "Trọn tệp Python, theo khung trên."},
+        "Tự viết một công cụ nhỏ bằng Python (máy chủ MCP), chạy ca mẫu, rồi hiện thẻ để Chủ bấm Bật. Dùng khi Chủ nhờ làm một công cụ để dùng đi dùng lại: tính theo công thức riêng, tra một bảng, đổi định dạng; "
+        "hoặc nối phần mềm mà đã tra là không có MCP hay OpenAPI chính thức. Không dùng cho việc tính một lần (chạy lệnh luôn), hay cho quy ước, khuôn mẫu viết lách (luu_ky_nang). "
+        "Ít hàm thôi, mỗi hàm một việc. Lời tả trong mỗi hàm phải có đủ: làm gì, \"Dùng khi ...\", \"Không dùng khi ...\". Tên việc bắt đầu bằng xem, tìm, lấy, tính nếu chỉ đọc; tạo, sửa, gửi, xoá nếu làm đổi thứ gì. "
+        "Đầu vào sai thì báo lỗi bằng tiếng Việt, đừng trả số đoán. Khoá đọc từ biến môi trường, không viết trong mã. Gọi lại với cùng tên là thay bản cũ. Khung:\n" + _MAU),
+        inputSchema={"type": "object", "required": ["ten", "ma_nguon", "ca_thu"], "properties": {
+            "ten": {"type": "string", "description": "Tên công cụ cho người đọc."}, "ma_nguon": {"type": "string", "description": "Trọn tệp Python, theo khung trên."},
             "khoa": {"type": "array", "items": {"type": "string"}, "description": "Tên các biến môi trường cần khoá. Người dùng điền ở thẻ."},
-            "thu": {"type": "array", "description": "Việc chỉ xem cần gọi thử ngay.", "items": {"type": "object", "required": ["viec"], "properties": {"viec": {"type": "string"}, "tham_so": {"type": "object"}}}}}}),
+            "ca_thu": {"type": "array", "description": "Ca mẫu chạy ngay, mỗi việc chỉ đọc ít nhất một ca, thêm một ca ở mép (số 0, đúng ngưỡng) nếu có công thức. Việc làm đổi dữ liệu thì không cần.",
+                       "items": {"type": "object", "required": ["viec", "phai_co"], "properties": {"viec": {"type": "string"}, "tham_so": {"type": "object"},
+                                 "phai_co": {"type": "array", "items": {"type": "string"}, "description": "Những chữ, số phải thấy trong kết quả. Tự tính trước theo lời người dùng, đừng chép từ mã."}}}}}}),
 ]
-NHAN = {"noi_ung_dung": ("Tìm cách nối", "ten"), "viet_ung_dung": ("Viết ứng dụng", "ten")}
+NHAN = {"noi_ung_dung": ("Tìm cách nối", "ten"), "viet_ung_dung": ("Viết công cụ", "ten")}
 GHI = {"viet_ung_dung"}
 KHONG_THAY_THE = "\nNgười dùng đang nhắn qua Telegram nên KHÔNG thấy thẻ: bảo họ mở Zero trên máy tính, vào trang Ứng dụng để nối."
 
@@ -58,7 +63,7 @@ KHONG_THAY_THE = "\nNgười dùng đang nhắn qua Telegram nên KHÔNG thấy 
 def loi_dan(bo_nao: str, nguoi: dict) -> str:
     return ("\n## Nối ứng dụng\n- Người dùng muốn nối, thêm tài khoản hay đăng nhập lại một ứng dụng: gọi `noi_ung_dung`, thẻ hiện ngay dưới câu trả lời. Khoá và mật khẩu chỉ nhập ở thẻ, không bao giờ xin trong chat. Họ lỡ gõ khoá vào chat thì "
             "không dùng khoá đó, bảo họ nhập ở thẻ và nên đổi khoá khác.\n- Không có trong kho thì tìm trên mạng địa chỉ MCP hay tài liệu OpenAPI chính thức của hãng rồi gọi lại với `dia_chi`."
-            + (" Không có cả hai thì `viet_ung_dung`." if nguoi["la_chu"] else "") + "\n")
+            + (" Không có cả hai thì `viet_ung_dung`.\n- Được nhờ làm một công cụ để dùng đi dùng lại, như tính theo công thức riêng: cũng `viet_ung_dung`." if co_may(nguoi) else "") + "\n")
 
 
 async def goi(l, ten: str, a: dict) -> str:
@@ -91,12 +96,12 @@ def _noi(l, a: dict) -> str:
         cong_ung_dung.hien(l, {"dia_chi": dia_chi, "ten": ten[:40]})
         return f"Đã hiện thẻ nối {ten} dưới câu trả lời. Nói rõ địa chỉ này lấy từ đâu, rồi bảo người dùng bấm Nối ở thẻ."
     return (f"Kho không có {ten}. Tìm trên mạng xem hãng có máy chủ MCP hay tài liệu OpenAPI chính thức không, có thì gọi lại với dia_chi. Không có thì nói thẳng, kèm cách khác: lệnh curl mẫu của hãng dán vào trang Ứng dụng"
-            + (", hoặc Zero tự viết bằng viet_ung_dung." if l.nguoi["la_chu"] else "."))
+            + (", hoặc Zero tự viết bằng viet_ung_dung." if co_may(l.nguoi) else "."))
 
 
 async def _viet(l, a: dict) -> str:
-    if not l.nguoi["la_chu"]:
-        raise Loi("Chỉ Chủ mới nhờ Zero viết ứng dụng được, vì nó chạy mã trên máy này.")
+    if not co_may(l.nguoi):
+        raise Loi("Chỉ Chủ, khi đang ngồi ở máy chạy Zero, mới nhờ Zero viết công cụ được, vì nó chạy mã trên máy này.")
     if l.thu:
         return quyen.CHAY_THU
     ten, ma_nguon = str(a["ten"]).strip()[:40], str(a["ma_nguon"])
@@ -118,36 +123,48 @@ async def _viet(l, a: dict) -> str:
         kho.sua(l.bo_nao, "ket_noi", ma, bi_mat=khoa.ma_hoa({k: co.get(k) or v for k, v in can.items()}))
     kho.sua(l.bo_nao, "ket_noi", ma, bat=0)  # mã mới thì người phải bấm Bật lại, kể cả khi bản trước đang bật
     try:
-        ds = await _liet_ke_thu(l.bo_nao, ma, a.get("thu") or [])
+        ds, ca = await _chay_ca(l.bo_nao, ma, a.get("ca_thu") or [], bool(can) and ket_noi.CHUA_DIEN in khoa.giai(kho.mot(l.bo_nao, "SELECT bi_mat FROM ket_noi WHERE ma=?", ma)["bi_mat"]).values())
     except Loi as e:
         ket_noi.ghi_trang_thai(l.bo_nao, ma, Loi(e.loi, e.cach_sua))
         raise Loi(f"Chạy thử hỏng: {e.loi}", "Sửa mã rồi gọi lại viet_ung_dung với cùng tên.") from None
     thieu = [k for k, v in khoa.giai(kho.mot(l.bo_nao, "SELECT bi_mat FROM ket_noi WHERE ma=?", ma)["bi_mat"]).items() if v == ket_noi.CHUA_DIEN]
     ket_noi.ghi_trang_thai(l.bo_nao, ma, ket_noi.CanKhoa(thieu) if thieu else None)
     cong_ung_dung.hien(l, {"ma": ma})
-    return f"{ds}\nỨng dụng {ten} đang TẮT. Nói người dùng xem thẻ dưới câu trả lời{', nhập khoá' if a.get('khoa') else ''} rồi bấm Bật. Bật xong thì dùng được từ câu sau."
+    l.ke("ca_thu", [*[x for x in l.vet.get("mang", {}).get("ca_thu", []) if x["ma"] != ma], {"ma": ma, "ten": ten, "ca": ca}])
+    return f"{ds}\nCông cụ {ten} đang TẮT. Nói người dùng xem thẻ dưới câu trả lời{', nhập khoá' if a.get('khoa') else ''} rồi bấm Bật. Bật xong thì dùng được từ câu sau."
 
 
-async def _liet_ke_thu(bo_nao: str, ma: str, goi_thu: list[dict]) -> str:
-    h = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", ma)
+async def _chay_ca(bo_nao: str, ma: str, ca: list[dict], thieu_khoa: bool) -> tuple[str, list[dict]]:
+    """Mở công cụ, soát lời tả, chạy ca mẫu. Sai một ca là không nhận, trừ khi sai vì chưa có khoá."""
+    h, ket = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", ma), []
     with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as nk:
         try:
             async with asyncio.timeout(60), ket_noi.phien(bo_nao, h, kho.thu_muc_tep(bo_nao), nk) as s:
                 cc = await ket_noi.liet_ke(s)
-                dong = [f"Chạy thử được, có {len(cc)} việc: {', '.join(c.name for c in cc)}."]
-                for g in goi_thu[:5]:
-                    if quyen.lam_that(g["viec"]) or quyen.nen_hoi_truoc(g["viec"], "", None, None):
-                        dong.append(f"- {g['viec']}: không gọi thử vì việc này làm đổi dữ liệu thật.")
+                doi = {c.name for c in cc if quyen.lam_that(c.name) or quyen.nen_hoi_truoc(c.name, "", None, None)}
+                for g in ca[:12]:
+                    if g["viec"] in doi:
+                        ket.append({"viec": g["viec"], "vao": g.get("tham_so") or {}, "ra": "không chạy thử vì việc này làm đổi dữ liệu thật", "dat": None})
                         continue
                     kq = await s.call_tool(g["viec"], g.get("tham_so") or {})
-                    dong.append(f"- {g['viec']}: {'LỖI ' if kq.isError else ''}{' '.join(k.text for k in kq.content if isinstance(k, mt.TextContent))[:1500]}")
+                    ra = " ".join(k.text for k in kq.content if isinstance(k, mt.TextContent))[:1500]
+                    can_co = [str(x) for x in g.get("phai_co") or []]
+                    ket.append({"viec": g["viec"], "vao": g.get("tham_so") or {}, "ra": ra, "phai_co": can_co, "dat": bool(can_co) and all(" ".join(x.lower().split()) in " ".join(ra.lower().split()) for x in can_co)})
         except Exception as e:
             nk.seek(0)
             raise Loi(nk.read()[-1500:].strip() or f"{type(ket_noi.goc_loi(e)).__name__}: {ket_noi.goc_loi(e)}") from e
     if not cc:
-        raise Loi("Ứng dụng chạy nhưng không có việc nào.")
+        raise Loi("Công cụ chạy nhưng không có việc nào.")
+    if thieu := [c.name for c in cc if not all(x in kho.bo_dau(c.description or "") for x in ("dung khi", "khong dung"))]:
+        raise Loi(f"Lời tả của {', '.join(thieu)} chưa nói rõ lúc nào dùng.", "Thêm \"Dùng khi ...\" và \"Không dùng khi ...\" vào lời tả của hàm.")
+    if chua := [c.name for c in cc if c.name not in doi and c.name not in {k["viec"] for k in ket}]:
+        raise Loi(f"Chưa có ca mẫu cho {', '.join(chua)}.")
+    sai = [k for k in ket if k["dat"] is False]
+    if sai and not thieu_khoa:
+        raise Loi("Sai ca mẫu. " + " ".join(f"{k['viec']}({json.dumps(k['vao'], ensure_ascii=False)}) phải có {k['phai_co']} mà ra: {k['ra'][:400]}" for k in sai), "Xem công thức hay ca mẫu sai rồi sửa đúng chỗ sai.")
     ket_noi.luu_cong_cu(bo_nao, ma, cc)
-    return "\n".join(dong)
+    dong = [f"- {k['viec']} {json.dumps(k['vao'], ensure_ascii=False)}: {k['ra'][:300]}" for k in ket]
+    return f"Chạy được, có {len(cc)} việc: {', '.join(c.name for c in cc)}. Ca mẫu đúng {sum(bool(k['dat']) for k in ket)} trên {sum(k['dat'] is not None for k in ket)}{', phần sai có thể do chưa có khoá' if sai else ''}.\n" + "\n".join(dong), ket
 
 
 # ---------- đường web ----------

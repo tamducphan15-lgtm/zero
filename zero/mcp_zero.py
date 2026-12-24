@@ -141,6 +141,8 @@ async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
         hoc.sua(l.bo_nao, l.nguoi["ma"], a["ma"], bat=False)
         return "Đã tắt bài học này."
     if ten == "tim_hoi_thoai_cu":
+        if l.chung:
+            return "Phòng này có nhiều người nên không tra các cuộc riêng. Cần thì bảo người hỏi tự mở cuộc cũ ra."
         return hoi_thoai.tim_cho_model(l.bo_nao, l.nguoi["ma"], a.get("tu_khoa", ""), a.get("ma_hoi_thoai", ""), tru=l.hoi_thoai)
     if ten in mang.cong_cu():
         return await mang.goi(l, ten, a)

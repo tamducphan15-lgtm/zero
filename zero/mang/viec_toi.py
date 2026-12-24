@@ -651,9 +651,9 @@ def _tim(bo_nao: str, nguoi_: str, a: dict, ds: list[dict]) -> list[dict]:
 
 def goi(l, ten: str, a: dict) -> str:
     b, ai_, lam = l.bo_nao, l.nguoi["ma"], a["lam"]
-    mo_cua = _mo_cua(b, ai_)
-    if l.tg and ":" in l.tg["chat"] and lam == "xem":
-        return "Đang ở trong nhóm Telegram nên không đọc sổ riêng ra đây. Bảo người dùng hỏi trong khung chat riêng với Zero hoặc mở trang Của tôi."
+    mo_cua, dong_nguoi = _mo_cua(b, ai_), l.chung or bool(l.tg and ":" in l.tg["chat"])
+    if dong_nguoi and lam == "xem":
+        return "Đang ở chỗ nhiều người thấy nên không đọc sổ riêng ra đây. Bảo người dùng hỏi trong khung chat riêng với Zero hoặc mở trang Của tôi."
     if lam == "xem":
         hom = f"{_nay():%Y-%m-%d}"
         xong_nay = {x["muc"] for x in kho.doc(b, "SELECT muc FROM vt_xong WHERE ngay=?", hom)}
@@ -674,9 +674,8 @@ def goi(l, ten: str, a: dict) -> str:
     ds = mo_cua if lam != "chua_xong" else kho.doc(b, "SELECT * FROM vt_muc WHERE nguoi=? AND xoa=0 AND (xong_luc IS NOT NULL OR loai='thoi_quen') ORDER BY xong_luc DESC", ai_)
     ung = _tim(b, ai_, a, ds)
     if len(ung) != 1:
-        rieng = l.tg and ":" in l.tg["chat"]
         return ("Có mấy mục giống vậy, hỏi người dùng muốn mục nào rồi gọi lại với ma:\n" if ung else "Không có mục nào khớp. ") + (
-            "" if rieng and not ung else "\n".join(mot_dong(r, True) for r in (ung or ds)[:20]) if ung or ds else "Sổ đang trống.")
+            "" if dong_nguoi and not ung else "\n".join(mot_dong(r, True) for r in (ung or ds)[:20]) if ung or ds else "Sổ đang trống.")
     r, mung = ung[0], []
     if lam == "sua":
         r, doi = sua(b, ai_, r["ma"], {**{k: v for k, v in a.items() if k in ("luc", "lap", "nhac_truoc", "sao", "ghi_chu", "buoc", "thu", "nghi")}, **({"ten": a["ten_moi"]} if a.get("ten_moi") else {})})

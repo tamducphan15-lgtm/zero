@@ -60,7 +60,7 @@ def test_doi_giao_dien_o_noi_khac_thi_dau_doi(tam):
 
 
 def test_van_phong_cho_thay_ai_dang_lam_viec_gi(tam, nao, ke_toan):
-    assert ban(tam, ke_toan) == {"ma": ke_toan, "ten": "Kế toán", "mo_ta": "Xem sổ, tính thuế.", "dang": [], "gan": None, "toi": None}
+    assert ban(tam, ke_toan) == {"ma": ke_toan, "ten": "Kế toán", "mo_ta": "Xem sổ, tính thuế.", "anh": "", "dang": [], "gan": None, "toi": None}
     _, ma = tam.gui("zero nho_chuyen_gia " + json.dumps({"viec": [{"chuyen_gia": "Kế toán", "giao": "ngu"}]}))
     c = doi(tam, lambda ds: any(x["ma"] == ke_toan and x["dang"] for x in ds), "/api/van-phong")
     zero, kt = c[0], next(x for x in c if x["ma"] == ke_toan)
@@ -70,6 +70,15 @@ def test_van_phong_cho_thay_ai_dang_lam_viec_gi(tam, nao, ke_toan):
     tam.goi("POST", f"/api/tin/{ma}/dung")
     c = doi(tam, lambda ds: not any(x["dang"] for x in ds), "/api/van-phong")
     assert next(x for x in c if x["ma"] == ke_toan)["gan"]["trang_thai"] == "dung"
+
+
+def test_zero_lam_theo_cach_cua_ai_thi_nguoi_do_cung_sang_den(tam, ke_toan):
+    _, ma = tam.gui("nhieu " + json.dumps(['zero theo_chuyen_gia {"chuyen_gia": "ke toan"}', 'goi mcp__pos__xoa_don {"don": "8"}']))
+    doi(tam, lambda r: r["trang_thai"] == "can")  # lượt đứng đợi bấm nên không lỡ mất
+    kt = ban(tam, ke_toan)
+    assert kt["dang"][0]["buoc"] == "Zero đang làm theo cách của người này" and kt["dang"][0]["tin"] == ma
+    tam.nghe(ma, bam=False)
+    assert not doi(tam, lambda ds: not any(x["dang"] for x in ds), "/api/van-phong")[1]["dang"]
 
 
 def test_viec_cua_nguoi_khac_chi_thay_la_dang_ban(tam, nhi, nao, ke_toan):

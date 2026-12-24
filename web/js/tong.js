@@ -6,8 +6,9 @@
     dat: doc("zero.giao_dien"), cot: doc("zero.cot"),
     luu: null, hong: null, lan: 0, // mảng giao_dien đặt vào: gửi phần vừa đổi lên máy chủ; báo khi không gửi được
     ve() {
-      const chon = localStorage.getItem("zero.tong") || "toi", { mau, co } = g.dat;
+      const chon = localStorage.getItem("zero.tong") || goc.dataset.tong || "toi", { mau, co } = g.dat;
       goc.dataset.theme = chon === "sang" || (chon === "may" && may.matches) ? "light" : "dark";
+      document.querySelector("meta[name=theme-color]")?.setAttribute("content", goc.dataset.theme === "light" ? "#fbf9f7" : "#0e0e16");
       mau && mau !== "cam" ? (goc.dataset.mau = mau) : delete goc.dataset.mau;
       co && co !== "vua" ? (goc.dataset.co = co) : delete goc.dataset.co;
       dispatchEvent(new Event("tong"));
@@ -31,4 +32,6 @@
   window.datTong = (tong) => g.doi({ tong });
   may.addEventListener("change", g.ve);
   g.veCot(); g.ve();
+  // Trình duyệt mời cài đúng một lần, sớm hơn lúc các mảng được nạp: giữ lời mời lại cho nút Cài ở Cài đặt
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.moiCai = e; dispatchEvent(new Event("moi-cai")); });
 })();

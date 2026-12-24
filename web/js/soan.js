@@ -77,9 +77,9 @@ export function taoSoan(viec) {
   const ra = {
     el: h("div", { class: "soan" }, the), nhanTep, viec, o,
     chay(c) { dangChay = c; nutDung.disabled = false; ve(); },
-    doiKhoa(k) { khoa = "zero.nhap." + k; },
+    doiKhoa(k, mo = false) { const cu = khoa; khoa = "zero.nhap." + k; o.dispatchEvent(new CustomEvent("doi-cuoc", { detail: { cu, moi: khoa, mo } })); }, // mo: mở cuộc khác; không thì là cuộc mới vừa có mã
     moNhap(k) {
-      this.doiKhoa(k);
+      this.doiKhoa(k, true);
       let n = {};
       try { n = JSON.parse(localStorage.getItem(khoa)) || {}; } catch { /* nháp hỏng thì bỏ */ }
       o.value = n.chu || ""; tep = (n.tep || []).map((d) => ({ ten: tenTep(d), duong_dan: d }));
@@ -88,6 +88,7 @@ export function taoSoan(viec) {
     },
     dien(chu) { o.value = chu; luu(); ve(); o.focus(); o.setSelectionRange(chu.length, chu.length); },
   };
+  ra.datTen = (ten) => { o.placeholder = `Nhắn cho ${ten}`; o.setAttribute("aria-label", o.placeholder); };
   oThem.append(...gop.oSoan.map((f) => f(ra)).filter(Boolean));
   return ra;
 }
