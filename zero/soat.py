@@ -3,7 +3,7 @@ import asyncio
 import json
 import time
 
-from . import dong_co, hoc, hoi_thoai, kho, khoa, kiem, loi_dan, luot, mang, nhat_ky
+from . import dong_co, hoc, hoi_thoai, kho, khoa, kiem, loi_dan, luot, nhat_ky
 from .loi import Loi
 
 CHO_CHAM, CHO_VIET_LAI = 60, 180
@@ -96,7 +96,7 @@ async def _viet_lai(l: "luot.Luot") -> str:
 def _luot_xong(l: "luot.Luot") -> "kiem.LuotXong":
     cu = kho.doc(l.bo_nao, "SELECT ma, cac_buoc, tra_loi_cho FROM tin WHERE hoi_thoai=? AND vai='zero' AND ma<>? ORDER BY so", l.hoi_thoai, l.ma)
     buoc_cu = [(t["tra_loi_cho"], b) for t in cu for b in json.loads(t["cac_buoc"])]
-    nen = "\n".join([hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma), hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"])[0], _da_biet(l), *(str(b["ket_qua"]) for _, b in buoc_cu)])
+    nen = "\n".join([hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma), hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"], l.rieng)[0], loi_dan.da_biet(l), *(str(b["ket_qua"]) for _, b in buoc_cu)])
     cau = luot.kem_tep(l.hoi["chu"], json.loads(l.hoi["tep"]))
     if c := l.vet.get("sua_cach"):  # lời sửa nằm ở cách làm, không ở bài học, nên phải kể riêng kẻo tưởng Zero tự bịa
         cau += f"\n(Rồi người dùng sửa câu trả lời, từ nay phải theo: {c['dung_la']})"
@@ -105,9 +105,9 @@ def _luot_xong(l: "luot.Luot") -> "kiem.LuotXong":
 
 
 async def _cham(l: "luot.Luot", ban: "kiem.LuotXong", nghi: list[dict]) -> dict:
-    return await nguoi_soat(ban, nghi, l.kiem["model"], hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.hoi["ma"]), hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"])[0], l.nguoi["ten"],
+    return await nguoi_soat(ban, nghi, l.kiem["model"], hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.hoi["ma"]), hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"], l.rieng)[0], l.nguoi["ten"],
                             _tep_moi(l), l.vet, f"\n- Sổ mục của việc dài: đã ghi xong {l.dai['xong']} trên {l.dai['tong']} mục" if l.dai else "",  # lời gọi xong_muc không thành bước
-                            da_biet=_da_biet(l), bo_nao=l.bo_nao, vet=l.kiem, tru=l.vet.get("model") or "")
+                            da_biet=loi_dan.da_biet(l), bo_nao=l.bo_nao, vet=l.kiem, tru=l.vet.get("model") or "")
 
 
 async def nguoi_soat(ban: "kiem.LuotXong", nghi: list[dict], model: str, ke: str = "", bai_hoc: str = "", ten: str = "Tâm", tep_moi: list = (), vao_vet: dict | None = None, them: str = "", da_biet: str = "", **may) -> dict:
@@ -125,10 +125,6 @@ async def nguoi_soat(ban: "kiem.LuotXong", nghi: list[dict], model: str, ke: str
             f"# Tệp vừa thay đổi trong thư mục làm việc\n{tep or '(không có)'}",
             "# Code nghi\n" + ("\n".join("- " + d["chi_tiet"] for d in nghi) or "(không)"),
             f"# Câu trả lời cần soát\n{ban.tra}"]), LOI_SOAT, KHUON, kho.goc, model, vao_vet, **may)
-
-
-def _da_biet(l: "luot.Luot") -> str:
-    return mang.loi_dan(l.bo_nao, l.nguoi) + l.kem
 
 
 def _tep_moi(l: "luot.Luot") -> list:

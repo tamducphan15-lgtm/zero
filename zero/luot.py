@@ -39,6 +39,9 @@ class Luot:
         self.chuyen_gia = cong_su.ai_lam(bo_nao, hoi_thoai, ma) if chuyen_gia is None else chuyen_gia  # ai trả lời, trống là Zero
         self.vai = cong_su.lay(bo_nao, self.chuyen_gia)  # tên, cách làm việc, mức suy luận của người đó, trống là Zero
         self.muc = self.vai["muc"] if self.vai else ""  # mức suy luận riêng, trống là theo bộ não
+        self.voi = cong_su.voi(bo_nao, hoi_thoai)  # chuyên gia của phòng chat riêng này, trống là cuộc với Zero hay phòng Team
+        self.phong, self.chung = cong_su.phong(bo_nao, hoi_thoai, cha)  # phòng Team, và phòng đó có từ hai người trở lên không
+        self.rieng = tuple(x for x in (self.phong, self.chuyen_gia) if x)  # bài học, tài liệu của các mã này đi kèm lượt này; dặn gì thì ghi vào mã đầu
         self.phien_moi = False
         self.vao_viec = False  # còn xếp hàng sau câu trước
         self.kem = ""  # điều tìm được trong trí nhớ, đi kèm câu này
@@ -113,7 +116,8 @@ async def sua_va_tra_loi_lai(bo_nao: str, nguoi: dict, ma_tin: str, dung_la: str
     if not dung_la.strip():
         raise Loi("Chưa viết thế nào mới đúng.")
     cach = cach_lam.ghi_loi_sua(bo_nao, nguoi["ma"], ma_tin, dung_la)
-    trung = None if cach else await hoc.tim_trung(bo_nao, nguoi["ma"], dung_la, hoi["chu"])
+    rieng = tuple(x for x in (cong_su.phong(bo_nao, tin["hoi_thoai"])[0], _ai(tin).get("ai")) if x)
+    trung = None if cach else await hoc.tim_trung(bo_nao, nguoi["ma"], dung_la, hoi["chu"], rieng=rieng)
     kho.sua(bo_nao, "tin", ma_tin, bi_sua=1)
     theo_lich.ve_bam_tay(bo_nao, tin["lan"])
     dap = hoi_thoai.them_tin(bo_nao, tin["hoi_thoai"], "zero", tra_loi_cho=hoi["ma"], lan=tin["lan"], tg=tg, vet=_ai(tin))
@@ -122,7 +126,7 @@ async def sua_va_tra_loi_lai(bo_nao: str, nguoi: dict, ma_tin: str, dung_la: str
         bai = tien_bo.ghi_tai_pham(bo_nao, nguoi["ma"], trung, dap["ma"], dung_la)
     elif not cach:
         bai = hoc.them(bo_nao, khi_nao.strip() or f"Khi được hỏi câu như \"{hoi_thoai.ten_tu_cau(hoi['chu'])}\"", dung_la, cau_hoi=hoi["chu"], tin_sai=ma_tin,
-                       tin_nho=dap["ma"]) | {"lan": 0}
+                       tin_nho=dap["ma"], chu=rieng[0] if rieng else "") | {"lan": 0}
     l = Luot(bo_nao, nguoi, tin["hoi_thoai"], dap["ma"], hoi=hoi, lan=tin["lan"], tg=tg)
     if cach:
         l.vet["sua_cach"] = cach
@@ -191,9 +195,12 @@ def phieu(tin: dict, ten: str) -> str:
     return f"## {ten}\n{dau_}{tin['chu'].strip() or '(không có câu trả lời)'}\n[Đã chạy: {buoc}]{f'{chr(10)}[Máy kiểm còn ngờ:{kiem_}]' if kiem_ else ''}"
 
 
-async def chay_thu(bo_nao: str, nguoi: dict, cau: str) -> tuple[str, list[dict], dict]:
-    """Một lượt sạch, không vào sổ, làm trên bản chép của thư mục làm việc. Trả về câu trả lời, các bước, và vết (model, bản Claude Code)."""
-    l = Luot(bo_nao, nguoi, thu=True)
+async def chay_thu(bo_nao: str, nguoi: dict, cau: str, vai: dict | None = None) -> tuple[str, list[dict], dict]:
+    """Một lượt sạch, không vào sổ, làm trên bản chép của thư mục làm việc. Trả về câu trả lời, các bước, và vết (model, bản Claude Code). `vai`: chuyên gia trả lời, có thể là bản đang đợi dùng."""
+    l = Luot(bo_nao, nguoi, thu=True, chuyen_gia=vai["ma"] if vai else "")
+    if vai:
+        l.vai, l.muc = vai, vai["muc"]
+        cau = cong_su.tai_lieu_khop(l, cau) + cau
     nguon, l.cwd = l.cwd, l.tam / "tep"
     await asyncio.to_thread(_chep_de_thu, nguon, l.cwd)
     await _bat_dau(l, loi_dan.KHI_THU + cau)

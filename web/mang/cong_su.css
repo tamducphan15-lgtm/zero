@@ -69,3 +69,19 @@
   .cg-hai, .cg-nhip > li { grid-template-columns: 1fr; }
   .cg-nhip dl { grid-template-columns: 1fr 1fr; }
 }
+
+/* tài liệu, bài học, trí nhớ riêng; bài thử */
+.rieng-dong { display: flex; gap: var(--space-8); align-items: flex-start; }
+.rieng-dong > svg { flex: none; margin-top: 3px; color: var(--text2); }
+.rieng-dong > div { min-width: 0; overflow-wrap: anywhere; }
+.rieng-chon { max-height: 50dvh; overflow-y: auto; }
+.rieng-chon .cg-chon { align-items: center; border-top: 0; min-height: 40px; color: var(--text); }
+.rieng-len { overflow-wrap: anywhere; text-align: left; }
+.rieng-web input { flex: 1; min-width: 160px; }
+.tat { opacity: .75; }
+.bt-ds { display: flex; flex-direction: column; gap: var(--space-14); }
+.bt-ca { display: flex; flex-direction: column; gap: var(--space-8); padding-bottom: var(--space-12); border-bottom: 1px solid var(--hairline); }
+.bt-ca .hang { flex-wrap: nowrap; }
+.bt-cau { min-width: 0; width: 100%; overflow-wrap: anywhere; }
+.bt-lan > summary { display: flex; align-items: baseline; gap: var(--space-8); padding: var(--space-4) 0; cursor: pointer; list-style: none; }
+.bt-lan > summary .huy { flex: none; }

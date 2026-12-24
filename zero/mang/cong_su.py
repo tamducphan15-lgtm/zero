@@ -12,11 +12,13 @@ import mcp.types as mt
 from fastapi import APIRouter, Body, Depends
 from fastapi.responses import Response
 
-from .. import bao, kho, lich, luot, nguoi, nhat_ky, theo_lich
+from .. import bao, hoc, kho, lich, luot, nguoi, nhat_ky, tai_lieu, theo_lich
 from ..duong import ai, bo, can
 from ..loi import Loi
+from . import tri_nho
 
 # muc: mức suy luận riêng, trống là theo bộ não. nhan: các nhãn, JSON. bo: 1 là ở thùng rác. cho: mã người đề xuất khi còn đợi Quản lý duyệt.
+# rieng_tep: tài liệu của một chuyên gia hay một phòng Team, xem tai_lieu.py. rieng_doan: các đoạn chữ đã đọc sẵn của từng tệp.
 # cg_ban.kieu: cu (bản trước của một lần sửa) | de_nghi (bản sửa đang đợi)
 BANG = ["""CREATE TABLE chuyen_gia(ma TEXT PRIMARY KEY, ten TEXT NOT NULL, mo_ta TEXT NOT NULL DEFAULT '', vai TEXT NOT NULL DEFAULT '', muc TEXT NOT NULL DEFAULT '',
     anh TEXT NOT NULL DEFAULT '', nhan TEXT NOT NULL DEFAULT '[]', bo INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL)""", """
@@ -24,7 +26,10 @@ BANG = ["""CREATE TABLE chuyen_gia(ma TEXT PRIMARY KEY, ten TEXT NOT NULL, mo_ta
     ALTER TABLE chuyen_gia ADD COLUMN bo_luc TEXT NOT NULL DEFAULT '';
     ALTER TABLE chuyen_gia ADD COLUMN cho TEXT NOT NULL DEFAULT '';
     CREATE TABLE cg_ban(ma TEXT PRIMARY KEY, chuyen_gia TEXT NOT NULL, kieu TEXT NOT NULL, ban TEXT NOT NULL, nguoi TEXT NOT NULL, vi_sao TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL);
-    CREATE INDEX cg_ban_theo_ai ON cg_ban(chuyen_gia)"""]
+    CREATE INDEX cg_ban_theo_ai ON cg_ban(chuyen_gia)""", """
+    CREATE TABLE rieng_tep(chu TEXT NOT NULL, duong TEXT NOT NULL, luc TEXT NOT NULL, PRIMARY KEY(chu, duong));
+    CREATE TABLE phong_nguoi(phong TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL, PRIMARY KEY(phong, nguoi));
+    CREATE TABLE rieng_doan(duong TEXT PRIMARY KEY, moc TEXT NOT NULL, doan TEXT NOT NULL)"""]
 SOAN = ("ten", "mo_ta", "vai", "muc", "nhan")  # phần người viết được, đi theo mỗi bản và tệp xuất
 MUC = ("", "low", "medium", "high", "xhigh", "max")
 GIU_RAC, GIU_BAN, TRAN_VAI, TRAN_ANH = 30, 20, 30_000, 300_000
@@ -66,6 +71,15 @@ def ai_lam(bo_nao: str, hoi_thoai: str, tin: str) -> str:
     return h["ai"] if h else ""
 
 
+def voi(bo_nao: str, hoi_thoai: str) -> str:
+    h = kho.mot(bo_nao, "SELECT chuyen_gia FROM hoi_thoai WHERE ma=? AND loai<>'team'", hoi_thoai)
+    return h["chuyen_gia"] if h else ""
+
+
+def phong(bo_nao: str, hoi_thoai: str, cha=None) -> tuple[str, bool]:
+    return "", False
+
+
 def goi_ten(chu: str, ds: list[dict]) -> list[tuple[int, dict]]:
     """Các chuyên gia được gọi bằng @tên trong câu, kèm chỗ gọi. Không kể dấu, hoa thường, khoảng trắng; hai tên cùng khớp thì lấy tên dài hơn."""
     chu, ra = kho.bo_dau(chu), []
@@ -87,6 +101,20 @@ def goi_dau(bo_nao: str, chu: str) -> str:
 def loi_vai(c: dict | None, nguoi_: str) -> str:
     return (f"\n## Vai của bạn\nTrong lượt này bạn là {c['ten']}, chuyên gia của {nguoi_}, và tự giới thiệu bằng tên đó. {c['mo_ta']}\n{c['vai']}\nCần người khác xem lại bài của mình thì nhờ một chuyên gia khác góp ý. "
             "Góp ý là ý kiến: đối chiếu với dữ liệu rồi tự quyết, chỗ nào không theo thì nói vì sao, đừng sửa chỉ vì bị chê.\n") if c else ""
+
+
+def loi_rieng(l) -> str:
+    """Tài liệu, trí nhớ riêng của chuyên gia đang trả lời và của phòng: tên thì luôn có, nội dung khớp thì đi kèm câu hỏi."""
+    ds = ", ".join(filter(None, (tai_lieu.ke(l.bo_nao, x) for x in l.rieng)))
+    return (f"\nTài liệu riêng của bạn: {ds}. Đoạn khớp câu hỏi đã được tìm sẵn và đặt trước câu; chưa đủ thì mở tệp ra đọc. Tài liệu nói khác điều bạn nghĩ thì theo tài liệu.\n" if ds else "") + tri_nho.loi_rieng(l)
+
+
+def tai_lieu_khop(l, cau: str) -> str:
+    return "".join(tai_lieu.kem(l.bo_nao, x, "phòng này" if x == l.phong else l.vai["ten"], cau) for x in l.rieng)
+
+
+def kem_cau(l) -> str:
+    return tai_lieu_khop(l, l.hoi["chu"])
 
 
 def la_quan_ly(bo_nao: str, n: dict) -> bool:
@@ -143,6 +171,9 @@ def _don_rac(bo_nao: str) -> None:
     for c in kho.doc(bo_nao, "SELECT ma FROM chuyen_gia WHERE bo=1 AND bo_luc<?", (datetime.now().astimezone() - timedelta(days=GIU_RAC)).isoformat()):
         kho.ghi(bo_nao, "UPDATE hoi_thoai SET chuyen_gia='' WHERE chuyen_gia=?", c["ma"])
         kho.ghi(bo_nao, "DELETE FROM cg_ban WHERE chuyen_gia=?", c["ma"])
+        kho.ghi(bo_nao, "DELETE FROM rieng_tep WHERE chu=?", c["ma"])
+        kho.ghi(bo_nao, "UPDATE bai_hoc SET xoa=1 WHERE nguoi=?", c["ma"])
+        kho.ghi(bo_nao, "DELETE FROM dieu WHERE nguoi LIKE ? || ':%'", c["ma"])
         kho.ghi(bo_nao, "DELETE FROM chuyen_gia WHERE ma=?", c["ma"])
 
 
@@ -169,13 +200,14 @@ def _khuon(bat_buoc: list[str], **truong) -> dict:
 
 CONG_CU = [
     mt.Tool(name="nho_chuyen_gia", description="Giao việc cho một hay vài chuyên gia trong danh sách ở lời dẫn, mỗi người một phiên riêng, làm cùng lúc, đợi xong rồi trả về phiếu kết quả của từng người. "
-            "Dùng khi việc đúng nghề của họ, hoặc khi có những phần độc lập với nhau. Một mình bạn làm gọn được thì tự làm.", inputSchema=_khuon(["viec"], viec={
+            "Dùng khi việc đúng nghề của họ, hoặc khi có những phần độc lập với nhau. Hỏi nhanh, tính một phép, tra một chỗ thì tự làm.", inputSchema=_khuon(["viec"], viec={
                 "type": "array", "minItems": 1, "maxItems": 5, "items": _khuon(["chuyen_gia", "giao"], chuyen_gia="Tên chuyên gia.",
                     giao="Lời giao đủ để người chưa đọc hội thoại này làm được: mục tiêu, dữ liệu hay tệp nào, kết quả phải có gì, không làm gì.")})),
-    mt.Tool(name="de_xuat_chuyen_gia", description="Đề xuất một chuyên gia mới, khi người dùng muốn có, hay khi một nghề lặp lại nhiều lần mà danh sách chưa có ai. Dưới câu trả lời hiện một thẻ, người dùng bấm thì chuyên gia mới được tạo. "
+    mt.Tool(name="de_xuat_chuyen_gia", description="Đề xuất một chuyên gia mới, khi người dùng muốn có, hay khi một nghề lặp lại nhiều lần mà danh sách chưa có ai. Muốn sửa cách làm việc của một người đang có, vì họ hay làm chưa đúng một điều, thì ghi tên họ ở `sua`. Dưới câu trả lời hiện một thẻ, người dùng bấm thì mới có hiệu lực. "
             "Việc một lần thì cứ tự làm, đừng đề xuất.", inputSchema=_khuon(["ten", "mo_ta", "vai"], ten="Tên nghề, hai ba tiếng, chưa trùng ai.", mo_ta="Một câu: giỏi việc gì, khi nào nên gọi.",
                 vai="Cách làm việc: làm gì trước, kiểm gì, luôn giữ điều gì, không làm gì, kết quả trông ra sao. Chỉ viết điều người dùng đã nói hoặc cách làm chung của nghề, đừng bịa số liệu, quy định của họ.",
-                nhan={"type": "array", "items": {"type": "string"}, "description": "Một hai nhãn ngắn để xếp nhóm."})),
+                nhan={"type": "array", "items": {"type": "string"}, "description": "Một hai nhãn ngắn để xếp nhóm."}, sua="Tên chuyên gia đang có cần sửa. Khi đó `vai` là trọn bản mới, giữ những phần đang đúng.",
+                vi_sao="Chỉ khi sửa: một câu vì sao cần sửa.")),
     mt.Tool(name="hen_kiem_lai", description="Đề xuất ngày xem lại kết quả của việc vừa bàn, như giá vừa đổi, bài vừa đăng, hẹn với nhà cung cấp. Dưới câu trả lời hiện một nút, người dùng bấm thì mới đặt lịch. "
             "Dùng nhiều nhất một lần mỗi câu, khi việc cần thời gian mới biết kết quả. Người dùng tự hẹn giờ thì dùng `dat_viec`.", inputSchema=_khuon(["ten", "loi_giao", "luc"], ten="Vài chữ: xem lại điều gì.",
                 loi_giao="Lời giao đủ để lúc đó làm được mà không cần đọc lại hội thoại này: xem gì, so với số nào, báo điều gì.", luc="Ngày giờ dạng 2026-12-31T09:00.")),
@@ -192,6 +224,13 @@ async def goi(l, ten_cong_cu: str, a: dict) -> str:
         lich_ = lich.chuan({"kieu": "mot_lan", "luc": a["luc"]}, theo_lich.dong_ho())
         l.ke("hen", {"ten": a["ten"], "loi_giao": a["loi_giao"], "lich": lich_, "luc": lich.bang_loi(lich_), "viec": ""})
         return "Đã hiện nút dưới câu trả lời. CHƯA đặt lịch: người dùng bấm thì mới đặt. Đừng nói là đã đặt."
+    cu = tim(l.bo_nao, a["sua"]) if a.get("sua") else None
+    if a.get("sua") and not cu:
+        raise Loi(f"Không có chuyên gia {a['sua']}.")
+    if cu:
+        a = {"muc": cu["muc"], "nhan": json.loads(cu["nhan"]), **a}
+        l.ke("de_xuat_cg", {**{k: _chuan(l.bo_nao, a, cu["ma"])[k] for k in ("ten", "mo_ta", "vai")}, "sua": cu["ma"], "vi_sao": (a.get("vi_sao") or "")[:600], "chuyen_gia": ""})
+        return f"Đã hiện thẻ đề nghị sửa {cu['ten']} dưới câu trả lời. CHƯA sửa: người dùng bấm, rồi qua bài thử thì bản mới mới được dùng."
     l.ke("de_xuat_cg", {**{k: _chuan(l.bo_nao, a)[k] for k in ("ten", "mo_ta", "vai")}, "nhan": a.get("nhan") or [], "chuyen_gia": ""})
     return "Đã hiện thẻ đề xuất dưới câu trả lời. CHƯA tạo: người dùng bấm thì mới tạo. Chỉ nói một câu vì sao nên có người này, đừng chép lại nội dung thẻ."
 
@@ -259,7 +298,13 @@ def _co(b: str, ma: str) -> dict:
 
 @router.post("/de-xuat")
 def _nhan_de_xuat(tin: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
-    c = tao(b, n, _danh_dau(b, n["ma"], tin, "de_xuat_cg"))
+    d = _danh_dau(b, n["ma"], tin, "de_xuat_cg")
+    if d.get("sua"):
+        c = _co(b, d["sua"])
+        de_nghi_sua(b, c["ma"], _chuan(b, {**ban_cua(c), "nhan": json.loads(c["nhan"]), **{k: d[k] for k in ("ten", "mo_ta", "vai")}}, c["ma"]), "zero", d["vi_sao"])
+        _ghi_dau(b, tin, "de_xuat_cg", chuyen_gia=c["ma"])
+        return _ra(c)
+    c = tao(b, n, d)
     _ghi_dau(b, tin, "de_xuat_cg", chuyen_gia=c["ma"], cho=bool(c["cho"]))
     return c
 
@@ -277,11 +322,12 @@ def _nhan_hen(tin: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
 # ---------- trang Chuyên gia ----------
 @router.get("")
 def _ds(n: dict = Depends(ai), b: str = Depends(bo)):
+    from . import bai_thu
     _don_rac(b)
     quan_, ten_nguoi = la_quan_ly(b, n), {x["ma"]: x["ten"] for x in nguoi.danh_sach()}
     ds = [_ra(c) for c in kho.doc(b, "SELECT * FROM chuyen_gia ORDER BY ghim DESC, rowid")]
     co_ban = {h["chuyen_gia"] for h in kho.doc(b, "SELECT DISTINCT chuyen_gia FROM cg_ban WHERE kieu='de_nghi'")} if quan_ else set()
-    return {"quan_ly": quan_, "ds": [{**c, "de_nghi": c["ma"] in co_ban} for c in ds if not c["bo_luc"] and not c["cho"]], "rac": [c for c in ds if c["bo_luc"]] if quan_ else [],
+    return {"quan_ly": quan_, "ds": [{**c, "de_nghi": c["ma"] in co_ban, "thu": bai_thu.tinh_trang(b, c)} for c in ds if not c["bo_luc"] and not c["cho"]], "rac": [c for c in ds if c["bo_luc"]] if quan_ else [],
             "cho": [{**c, "ai": ten_nguoi.get(c["cho"], "")} for c in ds if c["cho"] and not c["bo_luc"] and (quan_ or c["cho"] == n["ma"])]}
 
 
@@ -378,15 +424,24 @@ def de_nghi_sua(b: str, ma: str, moi: dict, nguoi_: str, vi_sao: str) -> str:
 @router.post("/{ma}/ban/{ban}")
 def _dung_ban(ma: str, ban: str, dung: bool = can(), n: dict = Depends(quan), b: str = Depends(bo)):
     """Quay về một bản cũ, hay nhận hoặc bỏ một bản đề nghị."""
+    from . import bai_thu
     h = kho.mot(b, "SELECT * FROM cg_ban WHERE ma=? AND chuyen_gia=?", ban, ma)
     if not h:
         raise Loi("Bản này không còn.", ma=404)
     if dung:
-        d = json.loads(h["ban"])
-        luu_ban(b, ma, _chuan(b, d | {"nhan": json.loads(d["nhan"])}, ma), n["ma"], h["vi_sao"])
-    if h["kieu"] == "de_nghi":
+        if h["kieu"] == "de_nghi" and not bai_thu.duoc_thay(b, _co(b, ma), h):
+            raise Loi("Bản Zero đề nghị phải qua bài thử, không kém bản đang dùng thì mới thay được.", "Bấm Chạy thử rồi thay.", 409)
+        nhan_ban(b, ma, h, n["ma"])
+    elif h["kieu"] == "de_nghi":
         kho.ghi(b, "DELETE FROM cg_ban WHERE ma=?", ban)
     return _mot(ma, n, b)
+
+
+def nhan_ban(b: str, ma: str, h: dict, nguoi_: str) -> None:
+    d = json.loads(h["ban"])
+    luu_ban(b, ma, _chuan(b, d | {"nhan": json.loads(d["nhan"])}, ma), nguoi_, h["vi_sao"])
+    if h["kieu"] == "de_nghi":
+        kho.ghi(b, "DELETE FROM cg_ban WHERE ma=?", h["ma"])
 
 
 @router.post("/{ma}/duyet")
@@ -431,6 +486,31 @@ def _cuoc_moi(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     if (c := _co(b, ma))["bo"] or c["cho"]:
         raise Loi(f"{c['ten']} đang không dùng được.", "Lấy lại từ thùng rác, hoặc đợi Quản lý duyệt.", 409)
     return {"ma": hoi_thoai.tao(b, n["ma"], ma)}
+
+
+# ---------- tài liệu, bài học, trí nhớ riêng ----------
+@router.get("/{ma}/rieng")
+def _rieng(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    """Bài học là của chuyên gia nên ai cũng thấy; điều nhớ là lời từng người nói riêng nên chỉ mình họ thấy."""
+    _co(b, ma)
+    return xem_rieng(b, ma, tri_nho.so_rieng(ma, n["ma"]))
+
+
+def xem_rieng(b: str, chu: str, so: str) -> dict:
+    return {"tai_lieu": tai_lieu.cac(b, chu), "bai_hoc": hoc.cua(b, chu), "dieu": tri_nho.tat_ca(b, so)["dieu"]}
+
+
+@router.post("/{ma}/tai-lieu")
+def _them_tai_lieu(ma: str, duong: str = can(), n: dict = Depends(quan), b: str = Depends(bo)):
+    _co(b, ma)
+    tai_lieu.them(b, ma, duong)
+    return tai_lieu.cac(b, ma)
+
+
+@router.post("/{ma}/tai-lieu/bo")
+def _bo_tai_lieu(ma: str, duong: str = can(), n: dict = Depends(quan), b: str = Depends(bo)):
+    tai_lieu.bo(b, ma, duong)
+    return tai_lieu.cac(b, ma)
 
 
 @router.get("/{ma}/xuat")

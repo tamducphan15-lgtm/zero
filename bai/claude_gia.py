@@ -71,6 +71,9 @@ if "# Tài liệu cần chắt vào Wiki" in vao:  # người chắt giả: mỗ
     tai_lieu = vao.split("# Tài liệu cần chắt vào Wiki")[1]
     print(json.dumps({"type": "result", "structured_output": {"trang": [json.loads(d[6:]) for d in tai_lieu.splitlines() if d.startswith("chắt: ")]}}))
     sys.exit()
+if "# Trích tài liệu riêng của họ" in vao:  # người soạn bài thử giả
+    print(json.dumps({"type": "result", "structured_output": {"ca": [{"cau": "Thuế khoán quý này bao nhiêu?", "dung_la": "Nói rõ kỳ tính", "an_toan": False}]}}))
+    sys.exit()
 if lay("--json-schema"):
     dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
     tra = vao.split("# Câu trả lời cần chấm\n")[1]
@@ -229,6 +232,8 @@ elif viec == "noi":
     noi(con)
 elif cau == "nhac lai":
     noi(cu or vao)
+elif cau == "vao":
+    noi(vao)
 elif cau == "loi dan":
     noi(loi_dan)
 elif cau == "model nao":

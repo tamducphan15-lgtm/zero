@@ -2,8 +2,10 @@
 import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, lucNao, thuong, NET } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { anhCg, theoLuong } from "../luong.js";
+import { khoiRieng } from "../rieng.js";
 
 NET.chuyen_gia = "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75";
+NET.lien_ket = "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7";
 NET.model = "M7 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM10 10h4v4h-4zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3";
 NET.sao = "m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1Z";
 const MUC = [["", "Theo bộ não"], ["low", "Nhanh"], ["medium", "Vừa"], ["high", "Kỹ"], ["xhigh", "Rất kỹ"], ["max", "Kỹ nhất"]];
@@ -98,7 +100,7 @@ async function veDs(goc) {
 }
 
 // Thứ các phần khác của trang góp thêm: huy hiệu trên thẻ, khối trong hồ sơ.
-export const HUY = [], KHOI = [];
+export const HUY = [], KHOI = [(o, c) => khoiRieng(o, "/chuyen-gia/" + c.ma, c.ten, c.quan_ly)];
 
 async function veHoSo(goc, ma) {
   const c = await lay(`${D}/${ma}`), lai = () => { goc.replaceChildren(); return ve(goc, ma); };
@@ -175,9 +177,9 @@ export function duoiTin(tin) {
   const o = h("div", { class: "cg-duoi" });
   const lam = (duong, kho, moi) => bam(async () => { Object.assign(kho, moi(await goi("POST", D + duong, { tin: tin.ma })), { xong: 1 }); ve_(); });
   const ve_ = () => o.replaceChildren(...[
-    cg && (cg.xong ? h("div", { class: "da-nho" }, bieu("chuyen_gia", 16), h("span", {}, h("strong", {}, cg.ten), cg.cho ? " đã gửi Quản lý duyệt." : " đã có mặt."), h("a", { class: "nut-chu", href: "#/chuyen-gia/" + cg.chuyen_gia }, "Xem"))
-      : h("section", { class: "the-hoi", "aria-label": "Đề xuất chuyên gia" }, h("div", { class: "the-dau" }, bieu("chuyen_gia", 20), h("strong", {}, "Thêm chuyên gia " + cg.ten)), h("p", {}, cg.mo_ta), h("details", {}, h("summary", { class: "nut-chu" }, "Xem cách làm việc"), h("p", { class: "ban-moi" }, cg.vai)),
-        h("div", { class: "hang" }, nut("Tạo", lam("/de-xuat", cg, (r) => ({ chuyen_gia: r.ma, cho: !!r.cho })), { kieu: "nut-xac-nhan" })))),
+    cg && (cg.xong ? h("div", { class: "da-nho" }, bieu("chuyen_gia", 16), h("span", {}, h("strong", {}, cg.ten), cg.sua ? " có một bản mới đang đợi thử." : cg.cho ? " đã gửi Quản lý duyệt." : " đã có mặt."), h("a", { class: "nut-chu", href: "#/chuyen-gia/" + cg.chuyen_gia }, "Xem"))
+      : h("section", { class: "the-hoi", "aria-label": "Đề xuất chuyên gia" }, h("div", { class: "the-dau" }, bieu("chuyen_gia", 20), h("strong", {}, (cg.sua ? "Sửa cách làm việc của " : "Thêm chuyên gia ") + cg.ten)), h("p", {}, cg.vi_sao || cg.mo_ta), h("details", {}, h("summary", { class: "nut-chu" }, "Xem cách làm việc"), h("p", { class: "ban-moi" }, cg.vai)),
+        h("div", { class: "hang" }, nut(cg.sua ? "Đưa vào hồ sơ" : "Tạo", lam("/de-xuat", cg, (r) => ({ chuyen_gia: r.ma, cho: !!r.cho })), { kieu: "nut-xac-nhan" })))),
     hen && (hen.xong ? h("div", { class: "da-nho" }, bieu("viec", 16), h("span", {}, `Đã đặt: ${hen.ten}, ${hen.luc}.`), h("a", { class: "nut-chu", href: "#/viec" }, "Xem"))
       : h("div", { class: "hang cg-hen" }, h("span", {}, hen.ten), nut("Đặt lịch " + hen.luc.replace("Một lần, ", ""), lam("/hen", hen, () => ({})), { bt: "viec" })))].filter(Boolean));
   ve_();

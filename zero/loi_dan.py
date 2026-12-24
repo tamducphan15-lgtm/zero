@@ -54,17 +54,27 @@ KHI_THU = ("[Lượt thử lại một câu cũ để chấm. Được đọc, t
 
 def cua(l) -> tuple[str, list[str]]:
     """Lời dẫn của một lượt: phần chung, rồi vai của người đang trả lời."""
-    dan, bai = dung(l.bo_nao, l.nguoi)
-    return dan + cong_su.loi_vai(l.vai, l.nguoi["ten"]), bai
+    dan, bai = dung(l.bo_nao, _nguoi(l), l.rieng)
+    return dan + cong_su.loi_vai(l.vai, l.nguoi["ten"]) + cong_su.loi_rieng(l), bai
 
 
-def dung(bo_nao: str, nguoi: dict) -> tuple[str, list[str]]:
+def _nguoi(l) -> dict:
+    """Phòng nhiều người thì không đưa trí nhớ, bài học, cách làm riêng của ai vào."""
+    return l.nguoi | {"ma": ""} if l.chung else l.nguoi
+
+
+def da_biet(l) -> str:
+    """Điều model đã thấy ngoài hội thoại, để người soát đối chiếu."""
+    return mang.loi_dan(l.bo_nao, _nguoi(l)) + cong_su.loi_rieng(l) + l.kem
+
+
+def dung(bo_nao: str, nguoi: dict, rieng: tuple = ()) -> tuple[str, list[str]]:
     """Lời dẫn hệ thống và mã các bài học đã đưa vào."""
     ten = nguoi["ten"]
     chu = (CHUNG + (MAY_CHU if nguoi["la_chu"] else NGUOI_NHA)).format(ten=ten, chu=", Chủ của máy này" if nguoi["la_chu"] else "")
     if ung_dung := ket_noi.dong_loi_dan(bo_nao):
         chu += f"\n## Ứng dụng đang nối\n{ung_dung}\n"
-    bai, ma = hoc.cho_loi_dan(bo_nao, nguoi["ma"])
+    bai, ma = hoc.cho_loi_dan(bo_nao, nguoi["ma"], rieng)
     if bai:
         chu += (f"\n## Bài học\n{ten} đã sửa hoặc dặn những điều này. Chúng đứng trên thói quen của bạn. Trước khi trả lời, soát xem điều nào "
                 f"khớp với câu đang hỏi và làm đúng theo.\n{bai}\n")

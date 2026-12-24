@@ -182,7 +182,7 @@ def test_loi_dan_co_tran_phan_con_lai_di_theo_cau_hoi_va_nhanh(ba):
     assert "Nến quế lấy của lò Bảy Hiền (ghi từ 01/01/2026, có thể đã đổi)" in ba.hoi("Nến quế đặt ở đâu\nnhac lai")["chu"]
 
     class L:
-        bo_nao, hoi = bo, {"chu": "Nến quế đặt ở đâu?"}
+        bo_nao, hoi, chung, phong, chuyen_gia, rieng = bo, {"chu": "Nến quế đặt ở đâu?"}, False, "", "", ()
     L.nguoi = {"ma": nguoi, "ten": "Ba"}
     dau = time.thread_time()  # giờ CPU của riêng luồng này: máy đang bận việc khác không làm bài này đỏ
     for _ in range(20):
