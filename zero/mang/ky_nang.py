@@ -141,12 +141,15 @@ def la_kich_ban(duong: str) -> bool:
     return PurePosixPath(duong).suffix.lower() in KICH_BAN
 
 
+_LENH = re.compile(r"^\s*(?:\$ )?((?:(?:npm|npx|pip3?|uv|uvx|curl|brew|apt|apt-get|winget|git) [\w-]|(?:python3?|node) (?:-|\S+\.(?:py|m?js)\b))[^\n`]*)", re.M)  # "node = x" trong mã không phải lệnh
+
+
 def soi(tep: dict[str, bytes], chu: str = "") -> dict:
     """Điều người cài cần biết: kịch bản nào, nói tới lệnh nào, gọi ra đâu. Đọc bằng code, không chạy gì."""
-    van = {d: b.decode("utf-8", "replace") for d, b in tep.items() if la_kich_ban(d)}
+    van = {d: b.decode("utf-8", "replace") for d, b in tep.items() if la_kich_ban(d) and b.strip()}
     het = "\n".join([chu, *van.values()])
     return {"kich_ban": sorted(van), "ra_ngoai": sorted({m.lower() for m in re.findall(r"https?://([\w.-]+\.[a-z]{2,})", het, re.I)} - {"www.w3.org", "schemas.openxmlformats.org", "schemas.microsoft.com", "example.com"})[:20],
-            "lenh": sorted({m.strip()[:120] for m in re.findall(r"^\s*(?:\$ )?((?:npm|npx|pip|uv|uvx|python3?|node|curl|brew|apt(?:-get)?|winget|git)\s+[^\n`]+)", het, re.M)})[:12]}
+            "lenh": sorted({m.strip()[:120] for m in _LENH.findall("\n".join([chu, *(v for d, v in van.items() if not d.endswith((".py", ".js", ".mjs", ".ts")))]))})[:12]}
 
 
 def doc_goi(tep: dict[str, bytes]) -> list[dict]:

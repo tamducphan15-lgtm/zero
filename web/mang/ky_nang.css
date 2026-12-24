@@ -16,8 +16,10 @@
 .kn-mo[open] > summary { margin-bottom: var(--space-6); }
 .kn-rac li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); padding: var(--space-4) 0; }
 .kn-rac li > :first-child { min-width: 0; overflow-wrap: anywhere; }
-.kn-chon > li { padding: var(--space-12) 0; border-top: 1px solid var(--hairline); }
+.kn-chon li[data-tim] { padding: var(--space-12) 0; border-top: 1px solid var(--hairline); }
 .kn-chon .o-chon { flex-wrap: wrap; }
+.kn-chon code { overflow-wrap: anywhere; }
+.kn-chon { max-height: 62dvh; overflow-y: auto; }
 .kn-trong { display: flex; flex-direction: column; gap: var(--space-6); padding-left: 26px; overflow-wrap: anywhere; }
 .kn-biet { padding-left: 18px; list-style: disc; }
 .kn-ve { align-self: flex-start; }

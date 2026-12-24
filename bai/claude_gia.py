@@ -75,6 +75,13 @@ if "# Kỹ năng cần soạn ca thử" in vao:  # ca thử giả: hỏi "loi da
     (so_phien / "lan-soan-ca").open("a").write("x")
     print(json.dumps({"type": "result", "structured_output": {"lam": [{"cau": "loi dan", "dat_la": "- [mau-bao-cao"}], "mo": ["làm báo cáo tuần"], "khong": ["đọc báo giúp"]}}))
     sys.exit()
+if "# Kỹ năng vừa tải về" in vao:  # tóm tắt giả: "Việt hoá" cộng tên kỹ năng
+    ten = [d.split(". ", 1)[1] for d in vao.splitlines() if d.startswith("## ") and ". " in d]
+    print(json.dumps({"type": "result", "structured_output": {"muc": [{"so": i + 1, "tom_tat": f"Làm được {t}", "khi_nao": f"Khi nhờ {t}"} for i, t in enumerate(ten)]}}))
+    sys.exit()
+if "# Công cụ cần viết lại mô tả" in vao:
+    print(json.dumps({"type": "result", "structured_output": {"mo_ta": "Dùng khi cần chạy lịch của tiệm. Không dùng khi chỉ hỏi giờ."}}))
+    sys.exit()
 if "# Kỹ năng cần viết lại mô tả" in vao:
     print(json.dumps({"type": "result", "structured_output": {"khi_nao": "Khi nhờ báo cáo tuần"}}))
     sys.exit()

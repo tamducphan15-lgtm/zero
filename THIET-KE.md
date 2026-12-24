@@ -441,6 +441,18 @@ Thử cả đường với model thật: `uv run python dung/thu_wiki.py <cổng
 - **Việc theo sự kiện.** Lịch `{"kieu": "su_kien", "khi": "có đơn mới"}`. Có chuyện thật thì `await theo_lich.chay_vi_su_kien(bo_nao, mã việc, chữ kể kèm dữ liệu)`, trả mã lần chạy, trống là việc đang tắt hoặc đang bận: nơi gọi giữ sự kiện rồi gọi lại.
 - `viec.chuyen_gia`, `viec.quy_trinh`: ai làm, theo quy trình nào.
 
+### Mảng `ky_nang`: kỹ năng nạp đúng lúc, đo được là có ích
+- Một kỹ năng là một bài theo chuẩn Agent Skills (`SKILL.md` kèm tệp). Lời dẫn chỉ có tên và câu "khi nào dùng", tối đa hai mươi dòng; quá số đó thì mỗi câu hỏi kèm những tên khớp nhất. Thân bài chỉ vào khi Zero mở (`mo_ky_nang`).
+  Đo với Claude: sáu mươi kỹ năng, lời dẫn dài thêm 418 chữ cái, mở đúng 7 trên 7, mở nhầm 0 trên 3.
+- Có ba đường vào: viết bằng lời trong chat, thêm ở trang, nhập thư mục hay tệp zip từ máy. Mỗi lần sửa là một bản mới, lấy lại bản cũ được. Người không phải Chủ không lưu được kịch bản, vì họ không có dòng lệnh.
+- **Thử có và không** (câu "có ích thật không"): cùng câu hỏi, cùng model, một bên có một bên không, chấm bằng tiêu chí người viết. Câu "khi nào dùng" cũng đo: câu cũ và câu viết lại cùng chọn trên một bộ câu hỏi, câu mới không kém mới được giữ.
+
+### Mảng `kho_zero`: lấy kỹ năng và ứng dụng từ GitHub (chỉ Chủ)
+- `info/refs` cho biết nhánh đang ở commit nào, `codeload` cho tệp zip của đúng commit đó. Không cần tài khoản, không chạm giới hạn của API. Zero đọc bằng code, không chạy gì: có kịch bản nào, nói tới lệnh nào, gọi ra đâu, giấy phép gì.
+- Người chọn từng mục rồi bấm. Bản đã lấy đứng yên theo commit; mỗi ngày xem một lần, có bản mới thì báo ở chuông, xem khác gì, bấm mới đổi. Mục anh đã sửa thì không chọn sẵn. Ứng dụng lấy về luôn tắt.
+- `GOI_Y` là danh sách gợi ý đã kiểm giấy phép. Không chắc thì bỏ ra. `zero/ky_nang_san/` là kỹ năng đi kèm Zero; `ve-anh` vẽ nền không chữ rồi đặt chữ Việt bằng phông thật (`kich-ban/dat_chu.py`).
+- Chưa làm: ứng dụng mà mã nằm trong chính kho đó (cần cài gói từ kho). `ZERO_GITHUB` trỏ về kho mẫu ở máy khi chạy bài kiểm.
+
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
   sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).

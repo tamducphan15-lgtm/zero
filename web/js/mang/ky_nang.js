@@ -3,11 +3,12 @@ import { h, bieu, NET, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoL
 import { goi, lay, phien } from "../goi.js";
 import { veVao } from "../markdown.js";
 
+NET.kho_zero = "m7.5 4.27 9 5.15M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7l8.7 5 8.7-5M12 22V12";
 NET.ky_nang = "M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0ZM22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5";
 const TOI = "#/ky-nang/", noi = (ma) => TOI + encodeURIComponent(ma);
 const so = (n) => Math.round(n).toLocaleString("vi-VN");
-const mo = (tieuDe, ...con) => h("details", { class: "kn-mo" }, h("summary", {}, bieu("mui_ten", 16), tieuDe), con);
-const bam = (viec) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await viec(); } catch (x) { baoLoi(x); } b.disabled = false; };
+export const mo = (tieuDe, ...con) => h("details", { class: "kn-mo" }, h("summary", {}, bieu("mui_ten", 16), tieuDe), con);
+export const bam = (viec) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await viec(); } catch (x) { baoLoi(x); } b.disabled = false; };
 
 function huyThu(k, dang) {
   if (dang?.dang) return h("span", { class: "huy cho" }, "Đang thử");
@@ -16,22 +17,32 @@ function huyThu(k, dang) {
   return h("span", { class: "huy " + (k.thu.dat ? "tot" : "cho") }, k.thu.dat ? "Thử đạt" : "Thử chưa đạt");
 }
 const dungRa = (d) => !d ? "Chưa dùng lần nào" : `Đã dùng ${d.so} lần, gần nhất ${lucNao(d.gan_nhat, true).toLowerCase()}` + (d.sua ? `, ${d.sua} lần phải sửa` : "") + (d.ngo ? `, ${d.ngo} lần còn chỗ ngờ` : "");
-const TU = { tep: "Nhập từ tệp", github: "Từ GitHub", cach_lam: "Từ cách làm" };
+const TU = { tep: "Nhập từ tệp", github: "Từ GitHub", cach_lam: "Từ cách làm", san: "Có sẵn trong Zero" };
 
 // ---------- chọn trong một gói vừa đọc (tệp, thư mục, GitHub) ----------
+// `r.tom_tat`: lời hứa trả tóm tắt tiếng Việt, tới sau thì thay vào. `r.nen_chon`: đường dẫn nên lấy. `r.ung_dung`: ứng dụng có trong gói.
 export function chonGoi(r, gui, thoi) {
-  const o = r.ky_nang.map((k) => {
-    const chon = h("input", { type: "checkbox", value: k.duong, checked: !k.loi && !k.da_co && r.ky_nang.length < 4, disabled: !!k.loi }), bai = h("div", { class: "van-ban" });
-    const xem = mo(`Xem bài hướng dẫn${k.tep.length ? ` và ${k.tep.length} tệp kèm` : ""}`, bai, k.tep.length > 0 && h("p", { class: "nho" }, k.tep.slice(0, 40).map((t) => t[0]).join(", ") + (k.tep.length > 40 ? "..." : "")));
+  const ung = r.ung_dung || [], moTa = {}, muc = (k, loai, ...con) => {
+    const nen = r.nen_chon?.length ? r.nen_chon.includes(k.duong) : loai === "ky_nang" && !k.da_co && r.ky_nang.length < 4;
+    return h("li", { "data-tim": thuong(`${k.ten} ${k.khi_nao || k.dia_chi}`) }, h("label", { class: "o-chon" }, h("input", { type: "checkbox", value: k.duong, "data-loai": loai, checked: nen && !k.loi, disabled: !!k.loi }), h("strong", {}, k.ten),
+      k.da_co && !k.loi && h("span", { class: "huy" }, "Đã có một cái cùng tên"), k.loi && h("span", { class: "huy" + (k.loi === "Đã thêm rồi" ? "" : " cho") }, k.loi)), h("div", { class: "kn-trong" }, con));
+  };
+  const dsKy = r.ky_nang.map((k) => {
+    const bai = h("div", { class: "van-ban" }), xem = mo(`Xem bài hướng dẫn${k.tep.length ? ` và ${k.tep.length} tệp kèm` : ""}`, bai, k.tep.length > 0 && h("p", { class: "nho" }, k.tep.slice(0, 40).map((t) => t[0]).join(", ") + (k.tep.length > 40 ? "..." : "")));
     xem.addEventListener("toggle", () => { if (!bai.firstChild) veVao(bai, k.chu); }, { once: true });
-    return h("li", {}, h("label", { class: "o-chon" }, chon, h("strong", {}, k.ten), k.da_co && h("span", { class: "huy" }, "Đã có một cái cùng tên"), k.loi && h("span", { class: "huy loi" }, k.loi)),
-      h("div", { class: "kn-trong" }, h("p", {}, k.tom_tat || k.khi_nao || "Không có mô tả."), dieuCanBiet(k), xem));
+    return muc(k, "ky_nang", moTa[k.duong] = h("p", {}, k.khi_nao || "Không có mô tả."), dieuCanBiet(k), xem);
   });
-  const ds = h("ul", { class: "kn-chon" }, o), dem = () => ds.querySelectorAll(":checked").length;
-  const nutGui = nut("Thêm", bam(async () => { await gui([...ds.querySelectorAll(":checked")].map((x) => x.value)); }), { kieu: "nut-xac-nhan" });
-  const doi = () => { nutGui.replaceChildren(dem() ? `Thêm ${dem()} kỹ năng` : "Thêm"); nutGui.disabled = !dem(); };
+  if (r.nen_chon?.length) dsKy.sort((a, b) => b.querySelector("input").checked - a.querySelector("input").checked);
+  r.tom_tat?.then((t) => { for (const [d, v] of Object.entries(t)) { moTa[d].replaceChildren(v.tom_tat); moTa[d].closest("li").dataset.tim += " " + thuong(v.tom_tat + " " + v.khi_nao); } }, () => {});
+  const ds = h("div", { class: "kn-chon" }, dsKy.length > 0 && h("ul", {}, dsKy), ung.length > 0 && h("h3", {}, "Ứng dụng đi kèm"), ung.length > 0 && h("p", { class: "nho" }, "Thêm vào thì để tắt. Anh chị xem câu lệnh rồi tự bật ở trang Ứng dụng."),
+    ung.length > 0 && h("ul", {}, ung.map((u) => muc(u, "ung_dung", h("p", { class: "nho" }, u.la_lenh ? "Chạy trên máy này: " : "Gọi tới: ", h("code", {}, u.dia_chi)), u.can_khoa.length > 0 && h("p", { class: "nho" }, "Cần khoá: " + u.can_khoa.join(", "))))));
+  const dang = (loai) => [...ds.querySelectorAll(`:checked[data-loai=${loai}]`)].map((x) => x.value);
+  const nutGui = nut("Thêm", bam(async () => { await gui(dang("ky_nang"), dang("ung_dung")); }), { kieu: "nut-xac-nhan" });
+  const doi = () => { const k = dang("ky_nang").length, u = dang("ung_dung").length; nutGui.replaceChildren(["Thêm", [k && `${k} kỹ năng`, u && `${u} ứng dụng`].filter(Boolean).join(", ")].join(" ").trim()); nutGui.disabled = !k && !u; };
   ds.addEventListener("change", doi); doi();
-  return h("div", { class: "khoi" }, h("p", {}, `Có ${r.ky_nang.length} kỹ năng trong đó. Chọn cái cần, thêm xong là dùng được ngay.`), ds, h("div", { class: "hang" }, nutGui, nut("Thôi", thoi)));
+  const loc = h("input", { type: "search", placeholder: "Lọc trong danh sách", "aria-label": "Lọc trong danh sách", oninput: () => { for (const li of ds.querySelectorAll("li[data-tim]")) li.hidden = !li.dataset.tim.includes(thuong(loc.value.trim())); } });
+  return h("div", { class: "khoi" }, h("p", {}, `Có ${[r.ky_nang.length && `${r.ky_nang.length} kỹ năng`, ung.length && `${ung.length} ứng dụng`].filter(Boolean).join(" và ")} trong đó. Chọn cái cần, kỹ năng thêm xong là dùng được ngay.`),
+    r.ky_nang.length + ung.length > 12 && loc, ds, h("div", { class: "hang" }, nutGui, nut("Thôi", thoi)));
 }
 export const dieuCanBiet = (k) => (k.kich_ban.length || k.ra_ngoai.length || k.lenh.length) > 0 && h("ul", { class: "nho kn-biet" }, k.kich_ban.length > 0 && h("li", {}, `Có ${k.kich_ban.length} kịch bản chạy trên máy này: ${k.kich_ban.slice(0, 6).join(", ")}${k.kich_ban.length > 6 ? "..." : ""}`),
   k.lenh.length > 0 && h("li", {}, "Bảo chạy lệnh: ", k.lenh.slice(0, 5).join("; ")), k.ra_ngoai.length > 0 && h("li", {}, "Có nhắc tới địa chỉ ngoài: ", k.ra_ngoai.slice(0, 8).join(", ")));
@@ -70,7 +81,8 @@ async function veDanhSach(goc) {
   const tuViet = () => hien("Viết kỹ năng", formBai({}, async (k) => { const { ma } = await goi("POST", "/ky-nang", k); location.hash = noi(ma); }, dong));
   goc.append(h("p", { class: "dan" }, "Kỹ năng là bản hướng dẫn cho một loại việc. Zero đọc tên và lúc nào dùng, việc khớp thì mở ra làm theo."),
     h("div", { class: "kn-tim" }, oTim, oNhom), h("div", { class: "hang" }, nut("Nhờ Zero viết", nhoViet, { bt: "chat", kieu: "nut-xac-nhan" }), nut("Tự viết", tuViet, { bt: "sua" }),
-      nut("Nhập tệp zip", () => chonTep({ accept: ".zip,.skill,.md" }), { bt: "nhap_vao" }), nut("Nhập thư mục", () => chonTep({ thu_muc: 1 }), { bt: "thu_muc" })), oPhu, than);
+      nut("Nhập tệp zip", () => chonTep({ accept: ".zip,.skill,.md" }), { bt: "nhap_vao" }), nut("Nhập thư mục", () => chonTep({ thu_muc: 1 }), { bt: "thu_muc" }),
+      phien.toi.nguoi.la_chu && h("a", { class: "nut", href: "#/kho-zero" }, bieu("kho_zero"), "Lấy từ GitHub")), oPhu, than);
 
   const theNhap = (c) => { // Zero thấy việc lặp lại, hỏi có lưu không
     const quyet = (luu) => bam(async () => { await goi("POST", "/cach-lam/" + c.ma, { luu }); bao(luu ? "Đã lưu cách làm." : "Zero không hỏi lại việc này nữa."); await nap(); });

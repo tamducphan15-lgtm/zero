@@ -119,6 +119,13 @@ KHO = [
        nguon="https://huggingface.co/docs/hub/hf-mcp-server"),
     _m("context7", "Context7", "Trang web và kỹ thuật", "Tài liệu mới nhất của các thư viện lập trình.", "khoa", "https://mcp.context7.com/mcp", [("Authorization", "API key Context7", _BEARER)], ["Mở trang quản lý Context7, thẻ Settings.", "Ở khung API Keys, bấm Create API Key rồi chép ngay."], "https://context7.com/dashboard",
        nguon="https://github.com/upstash/context7"),
+    # vẽ ảnh: cả ba tính tiền theo ảnh trên tài khoản của người dùng
+    _m("recraft", "Recraft", "Vẽ ảnh", "Vẽ và sửa ảnh, xoá nền, phóng to, vẽ hình nét.", "dang_nhap", "https://mcp.recraft.ai/mcp", luu_y="Tài khoản miễn phí có 30 điểm mỗi ngày, tối đa 100 điểm mỗi tháng.",
+       nguon="https://www.recraft.ai/docs/mcp-reference/remote-server", ten_khac="ve anh tao anh poster logo xoa nen"),
+    _m("krea", "Krea", "Vẽ ảnh", "Vẽ ảnh, làm nét, tạo video ngắn bằng nhiều mô hình khác nhau.", "dang_nhap", "https://api.krea.ai/mcp", luu_y="Trừ vào điểm của tài khoản Krea. Zero hỏi trước được giá của từng ảnh.",
+       nguon="https://www.krea.ai/docs/developers/mcp", ten_khac="ve anh tao anh video"),
+    _m("fal", "fal.ai", "Vẽ ảnh", "Chạy hàng trăm mô hình vẽ ảnh, video, giọng nói.", "dang_nhap", "https://mcp.fal.ai/mcp-relay", luu_y="Trả tiền theo từng lần chạy, cần nạp trước ở fal.ai.",
+       nguon="https://fal.ai/docs/model-apis/mcp", ten_khac="ve anh tao anh video flux"),
 ]
 _THEO_MA = {m["ma"]: m for m in KHO}
 
