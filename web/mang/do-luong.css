@@ -1,0 +1,16 @@
+/* Trang Chất lượng */
+.chat-luong h3 { font-size: var(--fs-14); font-weight: var(--fw-600); color: var(--text2); }
+.cl-cac-so { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--space-18); }
+.cl-cac-so li { min-width: 0; }
+.cl-so { margin: var(--space-2) 0 var(--space-4); font-size: 28px; font-weight: var(--fw-600); line-height: 1.2; }
+.cl-so.chua { font-size: var(--fs-15); font-weight: var(--fw-400); color: var(--text2); line-height: 1.9; }
+.cl-lech { margin-top: var(--space-4); color: var(--text); }
+.cl-lech.xau { color: var(--warn-ink); }
+.cl-lech svg { vertical-align: -2px; margin-right: var(--space-4); }
+.cl-bieu { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: end; gap: var(--space-18); padding-top: var(--space-14); border-top: 1px solid var(--hairline); }
+.cl-ds > li { padding: var(--space-10) 0; border-top: 1px solid var(--hairline); overflow-wrap: anywhere; }
+.cl-ds > li > .hang { margin-top: var(--space-6); }
+.cl-dong { display: flex; justify-content: space-between; gap: var(--space-12); }
+.cl-dong strong, .cl-ds p strong { font-weight: var(--fw-500); }
+.cl-dem { flex: none; font-variant-numeric: tabular-nums; }
+.cl-vi { flex: 1 1 200px; min-width: 0; }

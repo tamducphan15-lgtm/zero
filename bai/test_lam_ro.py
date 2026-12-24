@@ -107,6 +107,8 @@ def test_lap_nam_lan_thi_dung_va_noi_ket_o_dau(nhi):
     tin = nhi.hoi(nhieu(*['goi Read {"file_path": "x.txt"}'] * 8))
     assert tin["trang_thai"] == "loi" and len(tin["buoc"]) == 5
     assert 'Kẹt ở bước "Đọc x.txt", 5 lần' in tin["loi"] and "đã chạy Read" in tin["loi"]
+    bo = nhi.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    assert json.loads(kho.mot(bo, "SELECT vet FROM tin WHERE ma=?", tin["ma"])["vet"])["nguon_loi"] == "model"
 
 
 def test_ghi_duoc_thu_moi_thi_doc_lai_cho_cu_khong_phai_lap(nhi):

@@ -54,6 +54,7 @@ async def canh(l, luong):
                 goi[sk[1]] = sk[2], sk[3]
             elif sk[0] == "kq" and sk[1] in goi and (lan := dem(l, sk[1], *goi[sk[1]], sk[2], sk[3])) >= DUNG:
                 nhan = l.buoc.get(sk[1], {}).get("nhan") or goi[sk[1]][0]
+                l.vet["lap"] = lan  # bị cắt ngang nên không có dòng kết quả của Claude, để vet.py biết đây không phải lỗi mạng
                 raise Loi(f"Zero dừng vì làm đi làm lại một bước mà không ra gì mới. Kẹt ở bước \"{nhan}\", {lan} lần đều trả về: {re.sub(r'\s+', ' ', sk[2]).strip()[:200] or 'trống'}",
                           "Nhắn cho Zero cách khác, hoặc xem lại chỗ đó rồi bấm Thử lại.", loai="model")
     finally:

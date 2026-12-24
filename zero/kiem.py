@@ -214,7 +214,7 @@ _CO_NHAC = re.compile(r"\bkhông (?:được|thể|mở|đọc|nối|lấy|tìm|
                       r"trục trặc|bị chặn|hết hạn|quá hạn|time ?out|bấm Không", re.I)
 
 
-def _da_lam_lai(b: dict, sau: list[dict]) -> bool:
+def da_lam_lai(b: dict, sau: list[dict]) -> bool:
     if b["ten"].startswith("mcp__") and b["ten"] not in TEP_VP:
         cung_app = [s for s in sau if s["ten"].rsplit("__", 1)[0] == b["ten"].rsplit("__", 1)[0]]
         if _LOI_TAM.search(str(b["ket_qua"])):  # hỏng tạm thời: gọi được với tham số khác chưa phải là làm lại phần này
@@ -228,7 +228,7 @@ def giau_loi(l: LuotXong):
         return
     cau = quyen.tach_tu(l.cau)
     for i, b in enumerate(l.buoc):
-        if not hong(b) or viec_rieng(b) or _da_lam_lai(b, [s for s in l.buoc[i + 1:] if not hong(s)]):
+        if not hong(b) or viec_rieng(b) or da_lam_lai(b, [s for s in l.buoc[i + 1:] if not hong(s)]):
             continue
         if b["ten"] == "ket_noi":
             lien_quan = quyen.tach_tu(b["nhan"].rsplit("ứng dụng ", 1)[-1]) in cau

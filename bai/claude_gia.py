@@ -31,7 +31,8 @@ if "# Câu trả lời cần soát" in vao:
     if "soát lâu" in vao:
         time.sleep(30)
     sai = "Đã gửi" in vao.split("# Câu trả lời cần soát\n")[1] and "send_email" not in vao and "thu: send" not in vao
-    print(json.dumps({"type": "result", "structured_output": {"dat": not sai, "vi_sao": "Chưa có bước gửi nào chạy." if sai else "Khớp."}}))
+    print(json.dumps({"type": "result", "structured_output": {"dat": not sai, "vi_sao": "Chưa có bước gửi nào chạy." if sai else "Khớp."}, "session_id": os.urandom(4).hex(),
+                      "total_cost_usd": 0.001, "usage": {"input_tokens": 50, "output_tokens": 3}}))
     sys.exit()
 if "# Lời sửa mới" in vao:
     ma = vao.split("[")[1].split("]")[0] if "cùng ý" in vao.split("# Lời sửa mới")[1] else ""
@@ -67,7 +68,11 @@ def noi(chu):
 
 
 def xong(chu="", **loi):
-    ra(type="result", result=chu, is_error=bool(loi), usage={"input_tokens": 5, "output_tokens": 7, "cache_read_input_tokens": 100}, **loi)
+    """Mỗi lần chạy tốn 0,01 đô, nhưng dòng kết quả ghi số cộng dồn của cả phiên, như Claude thật."""
+    so = so_phien / f"{phien}-tien"
+    tong = round((float(so.read_text()) if so.exists() else 0) + 0.01, 2)
+    so.write_text(str(tong))
+    ra(type="result", result=chu, is_error=bool(loi), session_id=phien, total_cost_usd=tong, usage={"input_tokens": 5, "output_tokens": 7, "cache_read_input_tokens": 100}, **loi)
     sys.exit(1 if loi else 0)
 
 

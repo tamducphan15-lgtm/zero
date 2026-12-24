@@ -47,7 +47,16 @@ Lỗi nối hiện nguyên văn kèm cách sửa.
 - Bấm **Sửa** dưới câu trả lời, viết thế nào mới đúng: Zero lưu thành bài học kèm câu đã hỏi, rồi trả lời lại ngay.
 - Nói trong chat "lần sau nhớ..." cũng vậy: Zero gọi công cụ `nho_bai_hoc`, trang hiện một dòng kèm nút Hoàn tác.
 - Trang Bài học: xem, sửa, tắt, xoá. Nút **Thử lại** hỏi lại đúng câu cũ bằng model thật ở một lượt sạch, model khác chấm đạt hay chưa.
-- `Zero do` (tức `uv run python -m zero do`) chạy bộ đề chất lượng bằng model thật và so với lần trước.
+- `Zero do` (tức `uv run python -m zero do`) chạy bộ đề chất lượng bằng model thật và so với lần trước. `--de "bảng tính"` chỉ chạy đề có tên đó (lặp lại được),
+  `--lap 3` hỏi mỗi đề ba lần, `--cham` đo chính người soát bằng câu cài lỗi sẵn (`zero/bo_soat.json`).
+- Đề giữ kín ở `zero/bo_de_kin.json`: không đọc khi sửa Zero, báo cáo chỉ nêu đạt hay trượt. Lý do nằm trong tệp kết quả ở `<thư mục dữ liệu>/do/`.
+- Câu trả lời lại sau khi bị sửa có nút **Thêm vào bộ đề**. Đề riêng của bộ não chạy ở trang Chất lượng.
+
+## Đo lường (`zero/vet.py`, `zero/mang/do_luong.py`)
+- Vết mỗi lượt nằm trong `tin.vet`: `model`, `ban` (bản code), `dan` (dấu lời dẫn), `token_vao`, `token_ra`, `token_dem`, `token_ghi_dem`, `tien`, `nguon_loi` (`model`, `zero`, `ha_tang`, `ung_dung`).
+  Lượt soát và viết lại cộng vào chính lượt đó.
+- `total_cost_usd` của Claude Code là số cộng dồn của cả phiên (đo 24/12/2026), nên tiền một lượt là phần tăng thêm. Không biết số trước đó thì để trống, không đoán.
+- Trang Chất lượng cần ít nhất 20 câu một tuần mới ra số. Chủ thấy cả bộ não, người khác thấy câu của mình.
 
 ## Trình tự người dùng
 Bấm đúp `Zero.cmd`, trình duyệt mở, đặt tên và mật khẩu, vào thẳng ô chat. Không cửa sổ lệnh thứ hai, không đăng nhập lại.
@@ -90,6 +99,9 @@ Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gử
 | GET `/api/bai-hoc`; PATCH, DELETE `/api/bai-hoc/{ma}` | `{khi_nao?, dung_la?, bat?}` | `[BaiHoc]` / `BaiHoc` |
 | POST `/api/bai-hoc/{ma}/thu` | | `{dat, tra_loi, vi_sao}` (chạy model thật, có thể mất một phút) |
 | POST `/api/bai-hoc/{ma}/lay-lai` | | `{}` (xoá bài học là ẩn, đường này lấy lại) |
+| GET `/api/chat-luong` | | bảng điểm tám tuần, lỗi theo nguồn, công cụ hay hỏng, lần `Zero do` gần nhất, bộ đề của bộ não |
+| POST `/api/de`; DELETE `/api/de/{ma}` | `{tin}` là câu trả lời lại sau khi sửa | đề vừa thêm / `{}` |
+| POST `/api/de/chay` | | chạy bộ đề của bộ não ở nền |
 | POST `/api/bai-hoc/thu-het` | | `ThuHet`: chạy thử mọi bài đang bật, ở nền |
 | GET `/api/hoc` | | `{tuan:[{tu, tra_loi, sua}], nhac:{cu, moi}\|null, de_xuat:[DeXuat], thu_het: ThuHet\|null}` |
 | POST `/api/de-xuat/{ma}` | `{nhan: bool}` | `{}` |

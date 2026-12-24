@@ -12,6 +12,7 @@ import win32api
 import win32con
 import win32job
 
+from . import vet
 from .loi import Loi
 
 CONG_CU_CHU = "Bash,Read,Write,Edit,NotebookEdit,Glob,Grep,WebFetch,WebSearch,Task,TaskStop,ToolSearch"
@@ -152,9 +153,8 @@ async def chay(yc: YeuCau) -> AsyncIterator[tuple]:
         else:
             await p.wait()
         cay.tha()
-        if ket and (u := ket.get("usage")):
-            yield ("vet", {"token_vao": sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")),
-                           "token_dem": u.get("cache_read_input_tokens") or 0, "token_ra": u.get("output_tokens") or 0})
+        if ket and ket.get("usage"):
+            yield ("vet", vet.tu_ket(ket))
         if ket is None or ket.get("is_error"):
             raise dich_loi(ket or {}, (await doc_loi).decode("utf-8", "replace"))
         yield ("xong", ket.get("result") or "")
@@ -235,8 +235,8 @@ def model_khac(model_chinh: str | None) -> str:
     return "opus" if MODEL_CHAM in (model_chinh or "") else MODEL_CHAM
 
 
-async def hoi_json(cau: str, loi_dan: str, khuon: dict, cwd: Path, model: str = MODEL_CHAM) -> dict:
-    """Một câu hỏi không công cụ, trả về đúng khuôn JSON. Dùng model khác model trả lời."""
+async def hoi_json(cau: str, loi_dan: str, khuon: dict, cwd: Path, model: str = MODEL_CHAM, vao_vet: dict | None = None) -> dict:
+    """Một câu hỏi không công cụ, trả về đúng khuôn JSON. Dùng model khác model trả lời. `vao_vet`: cộng token, tiền vào vết này."""
     lenh = [*lenh_claude(), "-p", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config", "--tools", "",
             "--model", model, "--system-prompt", loi_dan, "--json-schema", json.dumps(khuon)]
     p, cay, dua, doc_loi = await _mo(lenh, cwd, bien_moi_truong(), cau)
@@ -249,6 +249,8 @@ async def hoi_json(cau: str, loi_dan: str, khuon: dict, cwd: Path, model: str = 
             ket = {}
         if not isinstance(ket.get("structured_output"), dict):
             raise dich_loi(ket, (await doc_loi).decode("utf-8", "replace"))
+        if vao_vet is not None:
+            vet.cong(vao_vet, vet.tu_ket(ket))
         return ket["structured_output"]
     except TimeoutError:
         raise Loi("Claude chấm quá ba phút chưa xong.", "Bấm Thử lại.", 503) from None

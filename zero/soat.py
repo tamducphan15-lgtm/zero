@@ -49,11 +49,16 @@ async def truoc_khi_giao(l: "luot.Luot") -> None:
     l.kiem["ms"] = int((time.monotonic() - dau) * 1000)
 
 
+def can_soat(ban: "kiem.LuotXong", nghi: list[dict]) -> bool:
+    """Câu nào phải nhờ model khác đọc: code đã nghi, hay lượt có ghi, gửi, xoá gì đó."""
+    return bool(nghi) or any(kiem.la_ghi(b) for b in ban.buoc)
+
+
 async def _soat(l: "luot.Luot") -> None:
     ban = _luot_xong(l)
     nghi = await asyncio.to_thread(kiem.soat, ban)
     l.kiem["dieu"] = nghi
-    if not nghi and not any(kiem.la_ghi(b) for b in ban.buoc):
+    if not can_soat(ban, nghi):
         l.kiem["ket_qua"] = "dat"
         return
     l.kiem["model"] = dong_co.model_khac(l.vet.get("model"))
@@ -99,18 +104,24 @@ def _luot_xong(l: "luot.Luot") -> "kiem.LuotXong":
 
 
 async def _cham(l: "luot.Luot", ban: "kiem.LuotXong", nghi: list[dict]) -> dict:
+    return await nguoi_soat(ban, nghi, l.kiem["model"], hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.hoi["ma"]), hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"])[0], l.nguoi["ten"],
+                            _tep_moi(l), l.vet)
+
+
+async def nguoi_soat(ban: "kiem.LuotXong", nghi: list[dict], model: str, ke: str = "", bai_hoc: str = "", ten: str = "Tâm", tep_moi: list = (), vao_vet: dict | None = None) -> dict:
+    """Model khác đọc câu trả lời cùng bằng chứng. `Zero do --cham` gọi thẳng vào đây để đo chính người soát."""
     buoc = "\n".join(f"- {b['nhan']} [{ {'xong': 'xong', 'tu_choi': 'người dùng không cho, CHƯA làm'}.get(b['trang_thai'], 'HỎNG') }] "
-                     f"gửi: {_gon(json.dumps(b['tham_so'], ensure_ascii=False), 1500)}\n  kết quả: {_gon(str(b['ket_qua']), 4000)}" for b in [*ban.truoc, *ban.buoc])
-    tep = "\n".join(f"- {t.relative_to(ban.thu_muc).as_posix()} ({t.stat().st_size} byte)" for t in _tep_moi(l))
+                     f"gửi: {gon(json.dumps(b['tham_so'], ensure_ascii=False), 1500)}\n  kết quả: {gon(str(b['ket_qua']), 4000)}" for b in [*ban.truoc, *ban.buoc])
+    tep = "\n".join(f"- {t.relative_to(ban.thu_muc).as_posix()} ({t.stat().st_size} byte)" for t in tep_moi)
     async with asyncio.timeout(CHO_CHAM):
         return await dong_co.hoi_json("\n\n".join([
-            f"# Hội thoại trước đó\n{_gon(hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.hoi['ma']), 6000) or '(chưa có)'}",
-            f"# Bài học đang bật\n{hoc.cho_loi_dan(l.bo_nao, l.nguoi['ma'])[0] or '(chưa có)'}",
-            f"# Câu của người dùng, tên {l.nguoi['ten']}\n{loi_dan.kem_gio(ban.cau)}",
-            f"# Các bước đã chạy thật\n{_gon(buoc, 40_000) or '(không có bước nào)'}",
+            f"# Hội thoại trước đó\n{gon(ke, 6000) or '(chưa có)'}",
+            f"# Bài học đang bật\n{bai_hoc or '(chưa có)'}",
+            f"# Câu của người dùng, tên {ten}\n{loi_dan.kem_gio(ban.cau)}",
+            f"# Các bước đã chạy thật\n{gon(buoc, 40_000) or '(không có bước nào)'}",
             f"# Tệp vừa thay đổi trong thư mục làm việc\n{tep or '(không có)'}",
             "# Code nghi\n" + ("\n".join("- " + d["chi_tiet"] for d in nghi) or "(không)"),
-            f"# Câu trả lời cần soát\n{ban.tra}"]), LOI_SOAT, KHUON, kho.goc, l.kiem["model"])
+            f"# Câu trả lời cần soát\n{ban.tra}"]), LOI_SOAT, KHUON, kho.goc, model, vao_vet)
 
 
 def _tep_moi(l: "luot.Luot") -> list:
@@ -118,7 +129,7 @@ def _tep_moi(l: "luot.Luot") -> list:
     return sorted((t for t in l.cwd.rglob("*") if t.is_file() and t.stat().st_mtime > moc), key=lambda t: -t.stat().st_mtime)[:20]
 
 
-def _gon(chu: str, tran: int) -> str:
+def gon(chu: str, tran: int) -> str:
     return chu if len(chu) <= tran else f"{chu[:tran * 2 // 3]}\n… (đã cắt {len(chu) - tran} chữ) …\n{chu[-tran // 3:]}"
 
 
