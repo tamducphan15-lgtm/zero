@@ -13,7 +13,7 @@ from . import mang
 
 GIU_NGAY = 14
 goc = Path(".")
-_da_nang: dict[str, sqlite3.Connection] = {}  # sổ đã nâng cấp, kèm một kết nối để ngỏ: đóng kết nối cuối là SQLite dồn sổ WAL, ghi chậm gấp ba
+_da_nang: dict[str, list[sqlite3.Connection]] = {}  # sổ đã nâng cấp, kèm các kết nối đang rảnh. Mở kết nối mới tốn gấp mấy lần một câu đọc
 _khoa_nang = threading.Lock()
 
 NANG_HE_THONG = [
@@ -116,7 +116,8 @@ NANG_SO = [
 
 def dong() -> None:
     while _da_nang:
-        _da_nang.popitem()[1].close()
+        for con in _da_nang.popitem()[1]:
+            con.close()
 
 
 def dat_goc(duong) -> Path:
@@ -178,23 +179,36 @@ def _nang(duong: Path, bo_nao: str) -> None:
         except BaseException:
             con.close()
             raise
-        _da_nang[str(duong)] = con
+        con.close()
+        _da_nang[str(duong)] = [_noi(duong)]  # luôn còn một kết nối ngỏ: đóng cái cuối là SQLite dồn sổ WAL, ghi chậm gấp ba
+
+
+def _noi(duong: Path) -> sqlite3.Connection:
+    con = sqlite3.connect(duong, timeout=15, check_same_thread=False)  # mỗi lúc chỉ một nơi cầm
+    con.row_factory = sqlite3.Row
+    con.executescript("PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL;")
+    con.create_function("bo_dau", 1, bo_dau, deterministic=True)
+    return con
 
 
 @contextmanager
 def mo(bo_nao: str = ""):
-    """Một lần dùng là một kết nối, một giao dịch. Trống là sổ chung của hệ thống."""
+    """Một lần dùng là một giao dịch, trên một kết nối không ai khác đang cầm. Trống là sổ chung của hệ thống."""
     duong = _duong(bo_nao)
     _nang(duong, bo_nao)
-    con = sqlite3.connect(duong, timeout=15)
-    con.row_factory = sqlite3.Row
-    con.executescript("PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL;")
-    con.create_function("bo_dau", 1, bo_dau, deterministic=True)
+    ranh = _da_nang[str(duong)]
+    try:
+        con = ranh.pop()
+    except IndexError:
+        con = _noi(duong)
     try:
         with con:
             yield con
     finally:
-        con.close()
+        if _da_nang.get(str(duong)) is ranh:
+            ranh.append(con)
+        else:  # sổ vừa đóng trong lúc đang dùng
+            con.close()
 
 
 def doc(bo_nao: str, lenh: str, *tham_so) -> list[dict]:
