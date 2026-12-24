@@ -32,9 +32,9 @@ async function trangCode(goc, ma) {
 }
 
 function hopMoi(goc) {
-  const oDuong = h("input", { type: "text", required: true, spellcheck: "false", autocomplete: "off", value: goc[0] || "", placeholder: "Dán đường dẫn hoặc bấm Chọn", onchange: xem }), oTen = h("input", { type: "text", maxlength: "120", autocomplete: "off", placeholder: "Ví dụ: sửa lỗi tính thuế" });
+  const oDuong = h("input", { type: "text", required: true, spellcheck: "false", autocomplete: "off", value: goc[0] || "", placeholder: "Dán đường dẫn hoặc bấm Chọn", onchange: xem }), oViec = h("textarea", { rows: "2", placeholder: "Ví dụ: sửa lỗi tính thuế" });
   const oCay = h("input", { type: "checkbox" }), nhanCay = h("span", { class: "nho mn-cay" }), saiThuMuc = h("p", { class: "mn-sai", role: "alert" });
-  const muc = h("fieldset", { class: "mn-muc" }, h("legend", {}, "Zero được làm tới đâu"), MUC.map(([m, ten, giai]) => h("label", { class: "o-chon" }, h("input", { type: "radio", name: "muc", value: m, checked: m === "toan_quyen" }), h("span", {}, h("strong", {}, ten), h("span", { class: "nho" }, giai)))));
+  const muc = h("fieldset", { class: "mn-muc" }, h("legend", {}, "Zero được làm tới đâu"), MUC.map(([m, ten, giai]) => h("label", { class: "o-chon" }, h("input", { type: "radio", name: "muc", value: m, checked: m === (localStorage.getItem("zero.code.muc") || "de_xuat") }), h("span", {}, h("strong", {}, ten), h("span", { class: "nho" }, giai)))));
   async function xem(giuChon) {
     const dangChon = oCay.checked; oCay.disabled = true;
     try {
@@ -48,9 +48,11 @@ function hopMoi(goc) {
   const d = hop("Phiên code mới", bieuMau([
     oNhap("Thư mục", h("div", { class: "hang-lien" }, oDuong, nut("Chọn", () => chonThuMuc("Chọn thư mục mã", "Dùng thư mục này", async (x) => { oDuong.value = x; xem(); }))), "Thư mục của riêng một dự án, ví dụ trong Documents, Desktop hoặc ổ D."), saiThuMuc,
     goc.length > 1 && h("div", { class: "hang mn-gan" }, goc.slice(0, 5).map((g) => nut(thu(g), () => { oDuong.value = g; xem(); }, { kieu: "nut-chu", title: g }))),
-    oNhap("Việc gì", oTen), muc, h("details", { class: "cong-cu" }, h("summary", {}, bieu("mui_ten", 16), "Thêm lựa chọn"), h("label", { class: "o-chon" }, oCay, h("span", {}, h("strong", {}, "Làm trên bản nháp riêng, xong mới gộp"), nhanCay)))], "Mở phiên", async (f) => {
+    oNhap("Việc gì", oViec, "Zero bắt tay vào làm ngay khi mở phiên. Để trống thì nhắn sau."), muc, h("details", { class: "cong-cu" }, h("summary", {}, bieu("mui_ten", 16), "Thêm lựa chọn"), h("label", { class: "o-chon" }, oCay, h("span", {}, h("strong", {}, "Làm trên bản nháp riêng, xong mới gộp"), nhanCay)))], "Mở phiên", async (f) => {
     if (await xem(true) === false) { oDuong.focus(); throw { loi: "Chọn thư mục khác ở ô Thư mục phía trên." }; }
-    const r = await goi("POST", "/ma-nguon", { thu_muc: oDuong.value, ten: oTen.value, muc: f.elements.muc.value, cay: oCay.checked && !oCay.disabled });
+    const chu = oViec.value.trim(), r = await goi("POST", "/ma-nguon", { thu_muc: oDuong.value, ten: chu.split("\n")[0].slice(0, 120), muc: f.elements.muc.value, cay: oCay.checked && !oCay.disabled });
+    localStorage.setItem("zero.code.muc", f.elements.muc.value);
+    if (chu) try { await goi("POST", `/hoi-thoai/${r.ma}/tin`, { chu, tep: [] }); } catch (e) { localStorage.setItem(`zero.nhap.${phien.boNao}.${r.ma}`, JSON.stringify({ chu, tep: [] })); baoLoi(e); } // chưa gửi được thì việc nằm sẵn ở ô soạn của phiên
     d.close(); location.hash = "#/code/" + r.ma;
   }, nut("Thôi", () => d.close())));
   xem();
@@ -70,7 +72,13 @@ async function hopClaude() {
 
 // ---------- một phiên ----------
 let chat = null, dang = null; // khung trò chuyện dùng chung cho mọi phiên; dang: phiên đang mở trên trang
-const layChat = () => (chat ??= taoKhungChat({ lamMoi() {}, datTen() {}, dangChay(ma, chay) { if (!chay && dang?.ma === ma) dang.lamMoi(); } }, () => {}));
+// Trang này có danh sách phiên riêng, nên mọi việc khung trò chuyện nhờ cột bên trái làm (xem taoKhungChat) đều để trống, trừ lúc một lượt xong
+function layChat() {
+  if (chat) return chat;
+  chat = taoKhungChat({ lamMoi() {}, datTen() {}, daDoc() {}, cua() {}, dangChay(ma, chay) { if (!chay && dang?.ma === ma) dang.lamMoi(); } }, () => {});
+  chat.soan.el.setAttribute("data-o-day", "");
+  return chat;
+}
 addEventListener("hashchange", () => { if (dang && !dang.goc.isConnected) { dang.roi(); dang = null; chat?.thoat(); } });
 export const roiNao = () => { dang?.roi(); dang = null; chat?.thoat(); };
 
@@ -91,7 +99,7 @@ async function trangPhien(goc, ma) {
     const chon = h("select", { "aria-label": "Zero được làm tới đâu", title: MUC.find(([m]) => m === p.muc)[2], onchange: async () => { try { await goi("PATCH", "/ma-nguon/" + ma, { muc: chon.value }); await nap(); bao(MUC.find(([m]) => m === p.muc)[2]); } catch (e) { baoLoi(e); } } }, MUC.map(([m, ten]) => h("option", { value: m, selected: m === p.muc }, ten)));
     const gopDuoc = p.git && p.ci !== "gop" && (p.pr || p.cay && (p.hon || p.sua));
     oDau.replaceChildren(...[h("a", { class: "nut-hinh", href: "#/code", "aria-label": "Về danh sách phiên", title: "Về danh sách phiên" }, bieu("len", 18)),
-      h("div", { class: "mn-ten" }, h("h2", {}, p.ten), h("p", { class: "nho", title: p.thu_muc }, p.git ? [bieu("nhanh", 13), p.nhanh || "không ở nhánh nào", p.sua ? `, ${p.sua} tệp chưa lưu` : ""] : p.goc)),
+      h("div", { class: "mn-ten" }, h("h2", {}, p.ten), h("p", { class: "nho", title: p.nhanh ? `${p.thu_muc}, nhánh ${p.nhanh}` : p.thu_muc }, p.cay ? `Đang làm trên bản nháp riêng${gopDuoc ? ". Tệp chưa vào thư mục chính, bấm Gộp để đưa vào" : p.ci === "gop" ? ", đã gộp vào bản chính" : ""}.` : p.git ? [bieu("nhanh", 13), p.nhanh || "không ở nhánh nào", p.sua ? `, ${p.sua} tệp chưa lưu` : ""] : p.goc)),
       p.pr && h("a", { class: "nut-chu", href: p.pr_url, target: "_blank", rel: "noopener noreferrer" }, `Đề xuất ${p.pr}`), p.pr && p.ci && huy(CI[p.ci]), chon,
       p.git && nut("Đẩy lên", hopDay, { bt: "len" }), gopDuoc && nut("Gộp", hopGop, { bt: "nhanh" })].filter(Boolean));
     for (const b of oTab.children) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
@@ -146,8 +154,8 @@ async function trangPhien(goc, ma) {
   function hoiVe(so) {
     hoiXoa("Trả các tệp về mốc này?", "Tệp đổi sau mốc này trở lại như cũ, tệp mới thêm sau đó bị bỏ. Lúc này cũng được giữ thành một mốc nên đổi ý vẫn quay lại được.", "Trả về", async () => {
       const { truoc } = await goi("POST", `/ma-nguon/${ma}/ve`, { moc: so });
-      bao("Đã trả về.", { hoanTac: async () => { await goi("POST", `/ma-nguon/${ma}/ve`, { moc: truoc }); await lamMoi(); } });
-      tu = null; await lamMoi();
+      bao("Đã trả về.", { hoanTac: async () => { await goi("POST", `/ma-nguon/${ma}/ve`, { moc: truoc }); await lamMoi(); khung.mo(ma, { giu: true }); } });
+      tu = null; await lamMoi(); khung.mo(ma, { giu: true });
     });
   }
 
@@ -186,7 +194,7 @@ async function trangPhien(goc, ma) {
   }
 
   oTab.append(...TAB.map(([m, ten]) => h("button", { type: "button", role: "tab", "data-tab": m, class: m === "chat" ? "chi-hep" : null, onclick: () => chuyen(m) }, ten)));
-  dang = { ma, goc, lamMoi, roi: roiLenh, xemMoc: (so) => { tu = so; tab === "doi" ? veTab() : chuyen("doi"); }, hoiVe };
+  dang = { ma, goc, lamMoi, roi: roiLenh, xemMoc: (so) => { tu = so; tab === "doi" ? veTab() : chuyen("doi"); }, hoiVe, daVe: (tin) => p.da_ve[tin] };
   veDau(); veTab();
   khung.mo(ma);
 }
@@ -203,7 +211,8 @@ function napXterm() {
 export const duoiTin = (tin) => {
   const d = tin.mang?.ma_nguon;
   if (!d) return null;
-  return h("div", { class: "mn-duoi" }, h("div", { class: "hang" }, h("strong", {}, `Đã đổi ${d.tong} tệp`), dang && [nut("Xem từng dòng", () => dang?.xemMoc(d.moc), { kieu: "nut-chu" }), nut("Trả về trước lượt này", () => dang?.hoiVe(d.moc), { kieu: "nut-chu" })]),
+  const daVe = dang?.daVe(tin.ma);
+  return h("div", { class: "mn-duoi" + (daVe ? " da-ve" : "") }, h("div", { class: "hang" }, h("strong", {}, `Đã đổi ${d.tong} tệp`), daVe && h("span", { class: "nho" }, `Đã trả về lúc ${lucNao(daVe, true)}`), dang && !daVe && [nut("Xem từng dòng", () => dang?.xemMoc(d.moc), { kieu: "nut-chu" }), nut("Trả về trước lượt này", () => dang?.hoiVe(d.moc), { kieu: "nut-chu" })]),
     h("ul", {}, d.tep.slice(0, 6).map((t) => h("li", {}, h("span", { class: "mn-duong" }, t.tep), soDong(t))), d.tong > 6 && h("li", { class: "nho" }, `và ${d.tong - 6} tệp nữa`)));
 };
 

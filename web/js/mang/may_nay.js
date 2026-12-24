@@ -7,6 +7,8 @@ NET.may_nay = "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 
 const bn = (p) => Math.round(p) + "%", lau = (s) => (s < 3600 ? `${Math.max(1, Math.round(s / 60))} phút` : s < 172800 ? `${Math.round(s / 3600)} giờ` : `${Math.round(s / 86400)} ngày`);
 const thanh = (ten, phan, giai) => h("li", { class: phan >= 90 ? "nhieu" : null }, h("div", { class: "cl-dong" }, h("strong", {}, ten), h("span", { class: "cl-dem" }, bn(phan))), h("progress", { max: "100", value: phan, "aria-label": ten }), h("p", { class: "nho" }, giai));
 
+const SAP_DAY = 20 * 1024 ** 3; // ổ nhỏ hơn chừng này chỗ trống mới đáng nhắc, ổ vài TB thì 5% vẫn còn rất nhiều
+
 async function ve(goc) {
   const than = h("div", { class: "khoi" }), oTam = h("section", { class: "the-kinh khoi", "aria-label": "Tệp tạm" });
   goc.append(than, oTam);
@@ -18,7 +20,7 @@ async function ve(goc) {
     try { r = await lay("/may-nay"); } catch (e) { return than.replaceChildren(khoiLoi(e, nap)); }
     if (than.querySelector("input:checked")) { hen = setTimeout(nap, 8000); return; } // đang chọn để dừng: đừng vẽ lại dưới tay người ta
     than.replaceChildren(h("section", { class: "the-kinh khoi", "aria-label": "Sức khoẻ" }, h("h2", {}, "Sức khoẻ"), h("ul", { class: "cp-goi" }, thanh("Bộ nhớ", (r.ram.dung / r.ram.tong) * 100, `Đang dùng ${co(r.ram.dung)} trên ${co(r.ram.tong)}. Riêng Zero và chương trình của nó dùng ${co(r.zero.ram)}.`),
-      thanh("Bộ xử lý", r.cpu, `Máy mở đã ${lau(Date.now() / 1000 - r.bat_may)}, Zero mở đã ${lau(Date.now() / 1000 - r.zero.tu)}.`), r.dia.map((d) => thanh(`Ổ ${d.o}`, (1 - d.con / d.tong) * 100, `Còn trống ${co(d.con)} trên ${co(d.tong)}.${d.du_lieu ? " Dữ liệu của Zero nằm ở ổ này." : ""}`)))),
+      thanh("Bộ xử lý", r.cpu, r.cpu >= 90 ? "Máy đang bận hết sức nên Zero có thể trả lời chậm." : "Cao một lúc là thường. Trên 90% kéo dài thì Zero trả lời chậm."), r.dia.map((d) => thanh(`Ổ ${d.o}`, (1 - d.con / d.tong) * 100, `Còn trống ${co(d.con)} trên ${co(d.tong)}.${d.con < SAP_DAY && d.con / d.tong < 0.1 ? " Sắp đầy, nên dọn bớt." + (d.du_lieu ? " Hết chỗ thì Zero không lưu và không sao lưu được." : "") : ""}${d.du_lieu ? " Dữ liệu của Zero nằm ở ổ này." : ""}`))), h("p", { class: "nho" }, `Máy mở đã ${lau(Date.now() / 1000 - r.bat_may)}, Zero mở đã ${lau(Date.now() / 1000 - r.zero.tu)}.`)),
     h("section", { class: "the-kinh khoi", "aria-label": "Chương trình" }, h("h2", {}, "Zero đang mở"), r.zero.con.length ? h("ul", { class: "mn2-ds" }, r.zero.con.map((c) => h("li", {}, h("div", {}, h("strong", {}, c.ten), h("p", { class: "nho" }, [c.viec, `mở đã ${lau(c.lau)}`].filter(Boolean).join(" · "))), h("span", { class: "cl-dem" }, co(c.ram)))))
       : h("p", {}, "Không có chương trình nào ngoài chính Zero.")), conSot(r.con_sot));
     hen = setTimeout(nap, document.hidden ? 30000 : 8000);

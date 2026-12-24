@@ -33,7 +33,7 @@ def test_zalo_bot_khong_doc_lai_tin_cu(tam, hang):  # noqa: F811
     assert [t["chu"] for t in c["tin"]] == ["Ted hỏi thắt lưng", "màu nâu nhé"] and not c["gui_anh"]
     gui(tam, c, "Dạ có màu nâu")
     assert hang.gui[-1]["kenh"] == "zalo_bot"
-    assert "token" in noi(tam, "zalo_bot", 400, token="12:sai")["loi"]
+    assert "mã của bot" in noi(tam, "zalo_bot", 400, token="12:sai")["loi"]
 
 
 def test_threads_tra_loi_cong_khai_duoi_binh_luan(tam, hang):  # noqa: F811

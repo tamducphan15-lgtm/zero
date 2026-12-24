@@ -50,6 +50,7 @@ HO_SO = ("ten", "dien_thoai", "email", "dia_chi", "ghi")
 THU_KENH = ("telegram", "zalo_bot", "zalo", "web", "messenger", "zalo_oa", "threads")  # nối dễ đứng trước
 DANG_XEM = 10  # giây: ai vừa thấy danh sách khách trên trang thì khỏi reo chuông cho người đó
 _xem: dict[tuple[str, str], float] = {}  # (bộ não, người) → lần cuối trang Hộp thư của họ hỏi danh sách
+_dang_mo: dict[tuple[str, str, str], float] = {}  # (bộ não, người, cuộc) → lần cuối trang của họ đọc cuộc chat này
 _vong: dict[tuple[str, str], tuple[asyncio.Task, str]] = {}  # (bộ não, kênh) đang nghe, kèm dấu của khoá lúc mở
 _nen: set[asyncio.Task] = set()
 
@@ -91,6 +92,8 @@ def bao_nguoi(b: str, cuoc: str, tieu_de: str, chu: str, khoa_: str) -> None:
     """Báo Quản lý ngay, bất kể giờ (câu 55). `khoa_` là dấu của chuyện, gọi lại vẫn một dòng."""
     for n in quan_ly(b):
         bao.gui(b, n, "can_quyet", tieu_de, chu, viec=f"khach/{cuoc}", ma=f"kh-{hashlib.md5(f'{cuoc}{khoa_}{n}'.encode()).hexdigest()[:16]}")
+        if time.monotonic() - _dang_mo.get((b, n, cuoc), -DANG_XEM) < DANG_XEM:
+            _chuong_xong(b, n, cuoc)
 
 
 # ---------- kênh ----------
@@ -123,7 +126,7 @@ async def noi_kenh(b: str, loai: str, o: dict, ma: str = "") -> dict:
             raise Loi(f"{tra['ten']} đang nối ở bộ não khác.", "Mỗi tài khoản chỉ về một hộp thư. Gỡ ở bộ não kia trước.", 409)
     cu = cu or kho.mot(b, "SELECT * FROM kh_kenh WHERE loai=? AND ngoai=? ORDER BY xoa LIMIT 1", loai, ngoai)  # nối lại đúng tài khoản cũ, kể cả đã gỡ: các cuộc chat cũ còn nguyên
     if cu and cu["ngoai"] != ngoai:
-        raise Loi(f"Khoá này là của {tra['ten']}, không phải {cu['ten']}.", "Muốn nối thêm tài khoản khác thì bấm Nối kênh.", 409)
+        raise Loi(f"Mã này là của {tra['ten']}, không phải {cu['ten']}.", "Muốn nối thêm tài khoản khác thì bấm Nối kênh.", 409)
     bi_mat["ma_kin"] = khoa.giai(cu["bi_mat"]).get("ma_kin") if cu and cu["bi_mat"] else None
     bi_mat["ma_kin"] = bi_mat["ma_kin"] or secrets.token_urlsafe(32)
     cot = {"ten": tra["ten"][:80], "bi_mat": khoa.ma_hoa(bi_mat), "khoa_bam": _bam(bi_mat["ma_kin"]), "bat": 1, "xoa": 0, "trang_thai": "tot", "loi": "", "cach_sua": ""}
@@ -236,13 +239,13 @@ async def co_tin(b: str, h: dict, t: Den) -> None:
 
 
 def _reo(b: str, cuoc: str, chu: str) -> None:
-    """Khách nhắn vào cuộc không có bot lo: một dòng ở chuông, chỉ một cho tới khi có người trả lời. Bot đang lo thì bot tự gọi người khi cần."""
+    """Khách nhắn vào cuộc không có bot lo: một dòng ở chuông, nhắn thêm thì vẫn một dòng cho tới khi có người mở xem hay trả lời. Bot đang lo thì bot tự gọi người khi cần."""
     c = kho.mot(b, f"{_COT} WHERE c.ma=?", cuoc)
     if c["can"] or _che(b)(c) != "tat" and c["lo"] != "nguoi":
         return
     for n in quan_ly(b):
-        if time.monotonic() - _xem.get((b, n), -DANG_XEM) > DANG_XEM:
-            bao.gui(b, n, "ket_qua", f"{c['ten'] or 'Một khách'} vừa nhắn", chu or "Đã gửi ảnh", viec=f"khach/{cuoc}", ma=f"kh-{hashlib.md5(f'{cuoc}tin{c['cho_luc']}{n}'.encode()).hexdigest()[:16]}")
+        if time.monotonic() - _xem.get((b, n), -DANG_XEM) > DANG_XEM and not kho.mot(b, "SELECT 1 FROM bao WHERE viec=? AND nguoi=? AND loai='ket_qua' AND da_doc=0", f"khach/{cuoc}", n):
+            bao.gui(b, n, "ket_qua", f"{c['ten'] or 'Một khách'} vừa nhắn", chu or "Đã gửi ảnh", viec=f"khach/{cuoc}")
 
 
 def nhan(b: str, h: dict, t: Den) -> dict | None:
@@ -646,8 +649,17 @@ def _dem(b: str = Depends(bo)):
 
 
 @router.get("/cuoc/{ma}")
-def _mo(ma: str, truoc: int = 0, b: str = Depends(bo)):
-    return mo_cuoc(b, ma, truoc)
+def _mo(ma: str, truoc: int = 0, n: dict = Depends(ai), b: str = Depends(bo)):
+    ra = mo_cuoc(b, ma, truoc)
+    _dang_mo[(b, n["ma"], ma)] = time.monotonic()
+    _chuong_xong(b, n["ma"], ma)
+    return ra
+
+
+def _chuong_xong(b: str, nguoi: str, cuoc: str) -> None:
+    """Người này đang nhìn thẳng vào cuộc chat: chuông và lời báo nổi về nó không còn gì để nói."""
+    if kho.mot(b, "SELECT 1 FROM bao WHERE viec=? AND nguoi=? AND da_doc=0", f"khach/{cuoc}", nguoi):
+        kho.ghi(b, "UPDATE bao SET da_doc=1 WHERE viec=? AND nguoi=? AND da_doc=0", f"khach/{cuoc}", nguoi)
 
 
 @router.patch("/cuoc/{ma}")

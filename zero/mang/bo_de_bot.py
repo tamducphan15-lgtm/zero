@@ -124,7 +124,7 @@ async def _chay(b: str, bot: dict, ma: str, de: list[dict]) -> None:
         trang_thai = "xong"
     finally:
         kho.sua(b, "bk_lan", ma, trang_thai=trang_thai)
-        bot_khach._ghi_luot(b, bot, "", "thu", "", {"model": "", "ms": 0, "tien": sum(x["tien"] for k in ket for x in k["lan"])})
+        bot_khach._ghi_luot(b, bot, "", "thu", f"{len(ket)} câu", {"model": "", "ms": 0, "tien": sum(x["tien"] for k in ket for x in k["lan"])})
 
 
 def chay(b: str, ma_bot: str) -> str:

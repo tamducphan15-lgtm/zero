@@ -50,10 +50,10 @@ def _theo_tuan(bo_nao: str, cua: str) -> list[dict]:
     for t in kho.doc(bo_nao, """SELECT substr(t.luc, 1, 10) ngay, t.trang_thai, t.bi_sua, json_extract(t.kiem, '$.ket_qua') kiem, t.vet FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai
             WHERE t.vai='zero' AND t.trang_thai<>'dang' AND t.luc>=? AND (?='' OR h.nguoi=?)""", dau.isoformat(), cua, cua):
         o, v = d[_tuan(t["ngay"])], json.loads(t["vet"])
-        chan, xong = t["kiem"] in ("da_sua", "con_nghi"), t["trang_thai"] == "xong"
-        o.update(cau=xong, sua=xong and t["bi_sua"], chan=xong and chan, dung_ngay=xong and not t["bi_sua"] and not chan, vao=v.get("token_vao", 0), dem=v.get("token_dem", 0))
+        chan, xong, sua = t["kiem"] in ("da_sua", "con_nghi"), int(t["trang_thai"] == "xong"), bool(t["bi_sua"])  # đếm bằng số: Counter trống nhận True thì giữ nguyên True
+        o.update(cau=xong, sua=xong * sua, chan=xong * chan, dung_ngay=xong * (not sua and not chan), vao=v.get("token_vao", 0), dem=v.get("token_dem", 0))
         if "tien" in v:
-            o.update(tien=v["tien"], dung_co_tien=xong and not t["bi_sua"] and t["kiem"] != "con_nghi")
+            o.update(tien=v["tien"], dung_co_tien=xong * (not sua and t["kiem"] != "con_nghi"))
     return [{"tu": t.isoformat(), "cau": o["cau"], **{k: _tram(o[k], o["cau"]) for k in ("dung_ngay", "sua", "chan")},
              "dem": _tram(o["dem"], o["vao"]) if o["cau"] >= DU_CAU else None, "tien": round(o["tien"] / o["dung_co_tien"], 3) if o["dung_co_tien"] >= DU_CAU else None} for t, o in d.items()]
 

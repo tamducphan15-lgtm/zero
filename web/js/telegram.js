@@ -2,7 +2,7 @@
 import { h, nut, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, chepChu, lucNao } from "./dom.js";
 import { goi, lay, phien } from "./goi.js";
 
-const TT = { tot: ["Đang chạy", "tot"], mat_mang: ["Mất mạng", "cho"], trung: ["Bị trùng", "loi"], loi: ["Token hỏng", "loi"] };
+const TT = { tot: ["Đang chạy", "tot"], mat_mang: ["Mất mạng", "cho"], trung: ["Bị trùng", "loi"], loi: ["Mã của bot hỏng", "loi"] };
 const BOTFATHER = "https://t.me/BotFather";
 
 export function theTelegram() {
@@ -10,7 +10,7 @@ export function theTelegram() {
   let d = null, ma = null, hetMa = 0, hen; // ma: mã gắn đang hiện
 
   const buoc = (so, ...than) => h("li", {}, h("span", { class: "so-buoc", "aria-hidden": "true" }, so), h("div", { class: "khoi" }, than));
-  const oToken = () => bieuMau([oNhap("Dán tin nhắn của BotFather, hoặc riêng token", oMatKhau({ name: "token", autocomplete: "off", spellcheck: "false" }))], "Nối bot", async (f) => {
+  const oToken = () => bieuMau([oNhap("Dán tin nhắn của BotFather, hoặc riêng mã của bot", oMatKhau({ name: "token", autocomplete: "off", spellcheck: "false" }))], "Nối bot", async (f) => {
     const nutNoi = f.querySelector("[type=submit]");
     nutNoi.replaceChildren(h("span", { class: "xoay" }), "Đang thử, chừng nửa phút");
     try { d = await goi("POST", "/telegram", { token: f.elements.token.value }); } finally { nutNoi.textContent = "Nối bot"; }
@@ -34,7 +34,7 @@ export function theTelegram() {
     h("p", { class: "nho" }, "Hỏi Zero, nhắn tin thoại, gửi ảnh, gửi tệp, bấm Đồng ý ngay trên điện thoại. Làm một lần, chừng ba phút."),
     h("ol", { class: "cac-buoc" },
       buoc("1", h("p", {}, "Trong Telegram, mở ", h("a", { href: BOTFATHER, target: "_blank", rel: "noopener" }, "BotFather"), " và nhắn ", h("code", {}, "/newbot"), ". Nó hỏi tên, đặt gì cũng được. Nó hỏi tiếp tên đăng nhập, viết liền không dấu và kết thúc bằng ", h("code", {}, "bot"), ".")),
-      buoc("2", h("p", {}, "BotFather trả lời một tin có token. Chép cả tin đó, dán vào đây."), oToken()),
+      buoc("2", h("p", {}, "BotFather trả lời một tin có mã của bot (token). Chép cả tin đó, dán vào đây."), oToken()),
       buoc("3", h("p", {}, "Mở bot trên điện thoại rồi bấm Start. Đường dẫn hiện ra ở đây sau bước 2."))),
   ];
   const go = (n) => hoiXoa(`Gỡ ${n.ten}?`, "Tài khoản Telegram này sẽ không nhắn được cho Zero nữa. Các cuộc trò chuyện vẫn còn.", "Gỡ", async () => { await goi("DELETE", "/telegram/nguoi/" + n.ma); await nap(); });
@@ -58,7 +58,7 @@ export function theTelegram() {
         buoc("4", h("p", {}, "Muốn gọi bằng tên, như \"Zero ơi\": nhắn ", h("code", {}, "/setprivacy"), " cho ", h("a", { href: BOTFATHER, target: "_blank", rel: "noopener" }, "BotFather"), ", chọn bot này, chọn Disable, rồi đưa bot ra khỏi nhóm và thêm lại. Lúc đó Telegram gửi mọi tin trong nhóm tới máy này; Zero bỏ qua và không lưu tin nào không gọi nó.")))),
     ma ? oMa() : !cuaToi().length && d.bot.trang_thai !== "loi" && h("p", {}, "Chưa gắn điện thoại nào của anh chị."),
     h("div", { class: "hang" }, !ma && d.bot.trang_thai !== "loi" && nut(cuaToi().length ? "Gắn thêm tài khoản" : "Gắn điện thoại", () => layMa().catch(baoLoi), { bt: "them", kieu: cuaToi().length ? "" : "nut-xac-nhan" }),
-      nut("Gỡ bot", () => hoiXoa("Gỡ bot Telegram?", "Zero thôi nghe bot này, quên token và các điện thoại đã gắn. Các cuộc trò chuyện vẫn còn.", "Gỡ bot", async () => { await goi("DELETE", "/telegram"); ma = null; await nap(); }), { kieu: "nut-nguy" })),
+      nut("Gỡ bot", () => hoiXoa("Gỡ bot Telegram?", "Zero thôi nghe bot này, quên mã của bot và các điện thoại đã gắn. Các cuộc trò chuyện vẫn còn.", "Gỡ bot", async () => { await goi("DELETE", "/telegram"); ma = null; await nap(); }), { kieu: "nut-nguy" })),
   ];
   function ve() {
     const b = d.bot, [chu, kieu] = b ? TT[b.trang_thai] : ["Chưa nối", ""];
