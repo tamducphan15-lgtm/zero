@@ -1,16 +1,32 @@
 """Trang thật trong trình duyệt ẩn: thanh bên gọn, địa chỉ cũ còn mở được, tìm nhanh. Cả tệp dùng một trình duyệt."""
+import ctypes
 import json
 import re
 
+import psutil
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
 from zero import kho
 
 
+def nhan_manh() -> list[int]:
+    """Các nhân nhanh của máy. Máy không chia nhân nhanh, nhân tiết kiệm thì là mọi nhân."""
+    hoi, co = ctypes.windll.kernel32.GetSystemCpuSetInformation, ctypes.c_ulong()
+    hoi(None, 0, ctypes.byref(co), None, 0)
+    ds = (ctypes.c_ubyte * co.value)()
+    hoi(ds, co, ctypes.byref(co), None, 0)
+    nhan = [(ds[i + 18], ds[i + 14]) for i in range(0, co.value, 32)]  # SYSTEM_CPU_SET_INFORMATION, 32 byte một nhân: hạng nhanh, số thứ tự
+    return [so for hang, so in nhan if hang == max(nhan)[0]]
+
+
 @pytest.fixture(scope="module")
 def trinh_duyet():
+    """Windows chỉ cho luồng nền của Chrome chạy ở nhân tiết kiệm. Cả bộ bài chạy thì phần quét virus chiếm hết mấy nhân đó, nên Chrome đứng hàng chục giây lúc đăng nhập và lúc đóng dù máy còn nhân rảnh. Trình duyệt thừa hưởng nhân từ chương trình mở nó."""
     with sync_playwright() as pw:
+        for c in psutil.Process().children():
+            if c.name() == "node.exe":
+                c.cpu_affinity(nhan_manh())
         b = pw.chromium.launch(channel="chrome")
         yield b
         b.close()
