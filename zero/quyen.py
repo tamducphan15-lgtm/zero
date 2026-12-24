@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import ket_noi, kho, luot, mang, theo_lich
+from . import ket_noi, kho, kho_git, luot, mang, theo_lich
 from .mang import bang_viec
 
 HOI_TRUOC = re.compile(r"\b(delete|remove|purge|destroy|pay|transfer|refund|charge|xoa|chi tien|chuyen tien|hoan tien)\b")
@@ -107,8 +107,9 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
         nhan = f"{ten_ung_dung}: {tach_tu(ten)}" + (f" ({re.split(r'[.\n]', mo_ta)[0][:120]})" if mo_ta else "")
     elif l.nguoi["la_chu"]:
         lenh = tham_so.get("command", "") if cong_cu == "Bash" else ""
-        that, luon_hoi = lenh_lam_that(lenh, l.cwd), xoa_ngoai(lenh, l.cwd)
-        nhan = "Zero muốn xoá thứ nằm ngoài thư mục làm việc" if luon_hoi else f"Zero muốn chạy lệnh gửi đi hoặc điều khiển cửa sổ: {tham_so.get('description') or 'không ghi rõ'}"
+        gop = kho_git.vao_ban_chinh(lenh, l.cwd)
+        that, luon_hoi = lenh_lam_that(lenh, l.cwd), gop or xoa_ngoai(lenh, l.cwd)
+        nhan = "Zero muốn gộp hay đẩy thẳng vào bản chính của kho mã" if gop else "Zero muốn xoá thứ nằm ngoài thư mục làm việc" if luon_hoi else f"Zero muốn chạy lệnh gửi đi hoặc điều khiển cửa sổ: {tham_so.get('description') or 'không ghi rõ'}"
     else:
         duong = tham_so.get("file_path") or tham_so.get("path") or tham_so.get("notebook_path")
         if cong_cu in ("Read", "Write", "Edit", "Glob", "Grep") and duong and kho.that(l.cwd / duong).is_relative_to(l.cwd):

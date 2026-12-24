@@ -473,3 +473,12 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 
 Mỗi đợt xong khi: bài kiểm xanh, tôi tự chạy lại bằng Claude thật, xem ảnh màn hình hai cỡ hai tông, mở dữ liệu của bản trước không mất gì, câu hỏi thường không chậm đi quá 0,3 giây.
 Bản anh đang dùng ở `D:\Zero-chay` chỉ đổi khi anh đóng Zero.
+
+### Trang Code (`ma_nguon.py`, `kho_git.py`, `cua_so_lenh.py`, `phien_claude.py`, `web/js/to-mau.js`)
+Chỉ Chủ. Cửa sổ lệnh thêm một điều: chỉ khi mở Zero từ chính máy này (`tu_may_nay`, câu 83).
+- **Phiên** là một hội thoại `loai='code'` kèm một dòng `ma_phien`. Chỗ cắm `dung_luot(l)` đổi `l.cwd`, `l.quyen`, `l.bien`, nên trò chuyện, soát, thẻ, dừng, máy dự phòng chạy y như chat. `l.bien` bỏ python riêng của Zero khỏi PATH để lệnh dùng đúng python của máy.
+- **Mốc** nằm ở kho git riêng của Zero cho từng phiên (`bo_nao/<mã>/moc_code/<phiên>.git`), không đụng kho của người dùng, giữ đúng từng byte (bỏ qua `.gitattributes`, theo `.gitignore`). Cất ngay trước bước đầu tiên có thể đổi tệp, nên câu chỉ hỏi thì không tốn gì. Trả về mốc nào cũng cất lúc này trước.
+- **Cây riêng**: `cay_code/<phiên>`, nhánh `zero/<tên>-<mã>`. Xoá phiên mà còn tệp chưa lưu thì để nguyên cây.
+- **Ba mức** dùng lại `quyen.py`: Lập kế hoạch là `doc`, Hỏi khi cần là `de_xuat`, Toàn quyền là `toan_quyen`. Mức nào thì gộp hay đẩy vào bản chính, đẩy đè lịch sử cũng hiện thẻ (`kho_git.vao_ban_chinh`).
+- **GitHub** qua `gh`. Một phút xem kiểm tra tự động một lần; đỏ thì mở lượt sửa kèm nhật ký, xong tự đẩy lại, ba lần chưa được thì báo người. Máy chưa có `gh` thì vẫn đẩy nhánh bằng git và nói rõ phần chưa làm được.
+- **Phiên Claude Code sang Zero** (câu 78): code đọc tệp phiên, lấy lời đã nhờ, kế hoạch, các mục, tệp đã sửa, lời cuối; kể vào câu đầu của phiên mới. Không ghi gì vào `~/.claude`.

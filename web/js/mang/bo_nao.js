@@ -6,7 +6,7 @@ import { taiLen, tepThat } from "./tep.js";
 const coDoc = (n) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1).replace(".", ",")} MB` : `${(n / 1e9).toFixed(1).replace(".", ",")} GB`);
 
 // Đi từng thư mục bằng cách bấm, hoặc dán đường dẫn. xong(đường dẫn) ném lỗi thì hộp còn mở để chọn lại.
-function chonThuMuc(tieuDe, nhan, xong) {
+export function chonThuMuc(tieuDe, nhan, xong) {
   const o = h("input", { type: "text", "aria-label": "Đường dẫn", placeholder: "Dán đường dẫn, hoặc bấm chọn ở dưới", spellcheck: "false", onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); xem(o.value); } } });
   const ds = h("div", { class: "tm-ds" }), loi = h("div");
   const chon = nut(nhan, async () => {

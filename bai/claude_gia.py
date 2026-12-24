@@ -132,6 +132,8 @@ def goi_may(ten, ts):
     hong = quyet["behavior"] != "allow"
     if not hong:
         (so_phien / "da-lam").open("a", encoding="utf-8").write(ten + "\n")
+        if ts.get("ghi_that"):
+            Path(ts["file_path"]).write_text(ts["content"], "utf-8", newline="")
     kq = quyet["message"] if hong else f"đã chạy {ten} {json.dumps(quyet['updatedInput'], ensure_ascii=False)}"
     if not hong and ten.startswith("mcp__") and (app := ten.split("__")[1]) in may:  # ứng dụng thật sự đã nối thì gọi thật
         chu, hong = goi_zero(ten.split("__", 2)[2], quyet["updatedInput"], app)

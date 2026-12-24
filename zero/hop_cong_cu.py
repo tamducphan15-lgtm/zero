@@ -125,7 +125,7 @@ class Hop:
         if self.l and ten in ("Write", "Edit", "Bash"):  # Claude Code báo việc này qua móc, xem dong_co
             await asyncio.to_thread(mang.truoc_buoc, self.l, ten, a)
         if ten == "Bash":
-            return await _bash(a, self.cwd)
+            return await _bash(a, self.cwd, self.yc.bien)
         return await asyncio.to_thread(getattr(self, "_" + ten.lower()), a), False
 
     # ---------- tệp ----------
@@ -221,8 +221,8 @@ def _duong_bash() -> str:
     raise Loi("Máy này chưa có Git Bash nên không chạy được lệnh.", "Cài Git ở git-scm.com.")
 
 
-async def _bash(a: dict, cwd: Path) -> tuple[list, bool]:
-    p = await asyncio.create_subprocess_exec(_duong_bash(), "-c", a["command"], cwd=cwd, env=dong_co.bien_moi_truong(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+async def _bash(a: dict, cwd: Path, bien: dict | None = None) -> tuple[list, bool]:
+    p = await asyncio.create_subprocess_exec(_duong_bash(), "-c", a["command"], cwd=cwd, env=dong_co.bien_moi_truong(bien), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                              stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
     try:
         cay = dong_co.CayTienTrinh(p.pid)
