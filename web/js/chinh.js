@@ -10,15 +10,18 @@ import { taoChuong } from "./chuong.js";
 import { trangBaiHoc } from "./bai-hoc.js";
 import { trangCaiDat, dangXuat } from "./cai-dat.js";
 import { gop, napMang } from "./mang.js";
+import { timNhanh } from "./tim-nhanh.js";
 
 const CO_SAN = [{ ma: "viec", ten: "Việc", bt: "viec", nhom: "lam", thu: 10, ve: trangViec }, { ma: "ung-dung", ten: "Ứng dụng", bt: "ung_dung", nhom: "noi", thu: 10, ve: trangUngDung },
-  { ma: "bai-hoc", ten: "Bài học", bt: "bai_hoc", nhom: "nao", thu: 10, ve: trangBaiHoc }, { ma: "cai-dat", ten: "Cài đặt", bt: "cai_dat", nhom: "may", thu: 99, ve: trangCaiDat }];
+  { ma: "bai-hoc", ten: "Bài học", bt: "bai_hoc", trong: "tri-nho", thu: 10, ve: trangBaiHoc }, { ma: "cai-dat", ten: "Cài đặt", bt: "cai_dat", nhom: "may", thu: 99, ve: trangCaiDat }];
 const NHOM = [["lam", "Làm việc"], ["nao", "Bộ não"], ["noi", "Kết nối"], ["may", "Hệ thống"]];
-let TRANG = [];
+let TRANG = [], MUC = []; // TRANG: mọi trang mở được. MUC: các mục trên thanh bên, trang có `trong` thì nằm ở thẻ đầu trang mẹ
 const xepTrang = () => { // các nhóm theo thứ tự cố định, trong nhóm theo số thứ tự của từng trang
-  const ds = [...CO_SAN, ...gop.trang].filter((t) => !t.chiChu || phien.toi.nguoi.la_chu);
-  TRANG = [{ ma: "tro-chuyen", ten: "Trò chuyện", bt: "chat" }, ...NHOM.flatMap(([n]) => ds.filter((t) => (t.nhom || "lam") === n).sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50)))];
+  const ds = [...CO_SAN, ...gop.trang].filter((t) => !t.chiChu || phien.toi.nguoi.la_chu).sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50)), la = (t) => !ds.some((m) => m.ma === t.trong);
+  MUC = [{ ma: "tro-chuyen", ten: "Trò chuyện", bt: "chat" }, ...NHOM.flatMap(([n]) => ds.filter((t) => la(t) && (t.nhom || "lam") === n))];
+  TRANG = MUC.flatMap((m) => [m, ...ds.filter((t) => t.trong === m.ma)]);
 };
+const meCua = (t) => MUC.find((m) => m.ma === t.trong) || t;
 const goc = document.getElementById("goc");
 const hienCua = (lanDau) => { document.querySelectorAll("dialog").forEach((d) => d.close()); goc.replaceChildren(moCua(lanDau, vao)); };
 
@@ -40,11 +43,12 @@ function dungKhung() {
   const ds = taoDsHoiThoai(di, (ten) => { tieuDe.textContent = ten; });
   const chat = taoKhungChat(ds, (ma) => { history.replaceState(null, "", "#/tro-chuyen/" + encodeURIComponent(ma)); ds.chon(ma); });
 
-  const muc = TRANG.map(({ ma, ten, bt }) => h("a", { class: "muc", href: "#/" + ma, title: ten }, bieu(bt, 19), h("span", {}, ten)));
-  const cacMuc = h("div", { class: "cac-muc" }, muc[0], NHOM.map(([n, ten]) => { const ds = muc.filter((_, i) => i && (TRANG[i].nhom || "lam") === n); return ds.length && h("div", { class: "nhom-muc" + (n === "may" ? " cuoi" : "") }, h("p", { class: "nhom-ten" }, ten), ds); }));
+  const muc = MUC.map(({ ma, ten, bt }) => h("a", { class: "muc", href: "#/" + ma, title: ten }, bieu(bt, 19), h("span", {}, ten)));
+  const cacMuc = h("div", { class: "cac-muc" }, muc[0], NHOM.map(([n, ten]) => { const ds = muc.filter((_, i) => i && (MUC[i].nhom || "lam") === n); return ds.length && h("div", { class: "nhom-muc" + (n === "may" ? " cuoi" : "") }, h("p", { class: "nhom-ten" }, ten), ds); }));
   const thu = () => { const t = document.body.classList.toggle("thu-ben"); localStorage.setItem("zero.thu_ben", t ? "1" : ""); };
   document.body.classList.toggle("thu-ben", !!localStorage.getItem("zero.thu_ben"));
-  const ngan = h("div", { class: "ngan", id: "ngan", onclick: (e) => { if (e.target.closest("a")) dongNgan(); } }, h("nav", { class: "ben", "aria-label": "Các trang" }, h("div", { class: "hieu" }, "ZERO"), cacMuc, nutHinh("thu_cot", "Thu gọn hoặc mở thanh bên", thu, { class: "nut-thu" })), ds.el);
+  const ngan = h("div", { class: "ngan", id: "ngan", onclick: (e) => { if (e.target.closest("a")) dongNgan(); } }, h("nav", { class: "ben", "aria-label": "Các trang" }, h("div", { class: "hieu" }, "ZERO"),
+    h("button", { type: "button", class: "muc muc-tim", title: "Tìm trang, cuộc trò chuyện, tệp, lệnh (Ctrl K)", onclick: () => { dongNgan(); moTim(); } }, bieu("tim", 19), h("span", {}, "Tìm"), h("kbd", {}, "Ctrl K")), cacMuc, nutHinh("thu_cot", "Thu gọn hoặc mở thanh bên", thu, { class: "nut-thu" })), ds.el);
   const nutNgan = nutHinh("thuc_don", "Mở danh sách", () => dongNgan(false), { class: "chi-nho", "aria-expanded": "false", "aria-controls": "ngan" });
   const nho = matchMedia("(max-width: 860px)");
   function dongNgan(dong = true) {
@@ -56,6 +60,9 @@ function dungKhung() {
   }
   nho.addEventListener("change", () => dongNgan(), { signal: boNghe.signal });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("mo-ngan")) { dongNgan(); nutNgan.focus(); } }, { signal: boNghe.signal });
+
+  const moTim = () => timNhanh(TRANG, chat.soan, { cuocMoi: () => di(null), doiTong: () => tong.click(), dangXuat, doiNao: (b) => phien.doiNao(b) });
+  document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyK") { e.preventDefault(); moTim(); } }, { signal: boNghe.signal });
 
   const { nguoi } = phien.toi, oNao = h("div", { class: "o-nao" });
   const veNao = () => oNao.replaceChildren(...(phien.toi.bo_nao.length > 1 ? [h("select", { "aria-label": "Bộ não", class: "chon-nao", onchange: (e) => phien.doiNao(e.target.value) },
@@ -90,10 +97,10 @@ function dungKhung() {
   goc.replaceChildren(h("a", { class: "bo-qua", href: "#trang", onclick: (e) => { e.preventDefault(); trang.querySelector("textarea,input,button,a")?.focus(); } }, "Tới nội dung chính"), ngan, h("div", { class: "man-che", onclick: () => dongNgan() }), h("div", { class: "than" }, dau, trang));
 
   function doiTrang() {
-    const [, ma = "tro-chuyen", con, tin] = location.hash.split("/"), t = TRANG.find((x) => x.ma === ma) || TRANG[0], laChat = t === TRANG[0];
-    muc.forEach((m, i) => (TRANG[i] === t ? m.setAttribute("aria-current", "page") : m.removeAttribute("aria-current")));
+    const [, ma = "tro-chuyen", con, tin] = location.hash.split("/"), t = TRANG.find((x) => x.ma === ma) || TRANG[0], laChat = t === TRANG[0], me = meCua(t), the = TRANG.filter((x) => meCua(x) === me);
+    muc.forEach((m, i) => (MUC[i] === me ? m.setAttribute("aria-current", "page") : m.removeAttribute("aria-current")));
     document.body.classList.toggle("o-chat", laChat);
-    tieuDe.textContent = t.ten;
+    tieuDe.textContent = me.ten;
     const ht = laChat && con ? decodeURIComponent(con) : null;
     ds.chon(laChat ? ht : null);
     if (laChat) { if (chat.el.parentNode !== trang || ht === null || chat.ma !== ht || tin) {
@@ -101,7 +108,7 @@ function dungKhung() {
       if (tin) history.replaceState(null, "", "#/tro-chuyen/" + con); // bấm lại đúng dòng đó ở chuông vẫn mở được
     } } else {
       const khung = h("div", { class: "trang-cuon" }, h("div", { class: "trang-cot" }));
-      trang.replaceChildren(khung); if (t.rong) khung.classList.add("rong"); t.ve(khung.firstChild, con);
+      trang.replaceChildren(...(the.length > 1 ? [h("nav", { class: "the-trang", "aria-label": "Các phần của " + me.ten }, the.map((x) => h("a", { href: "#/" + x.ma, "aria-current": x === t ? "page" : null }, x.ten)))] : []), khung); trang.querySelector(".the-trang [aria-current]")?.scrollIntoView({ inline: "nearest" }); if (t.rong) khung.classList.add("rong"); t.ve(khung.firstChild, con);
     }
   }
   addEventListener("hashchange", doiTrang, { signal: boNghe.signal });

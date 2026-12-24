@@ -172,5 +172,5 @@ export function taoKhungChat(ds, diToi) {
     if (tuMinh || dau === null) { dau = moi; tuMinh = false; } else if (moi !== dau) mo(m, { giu: true });
   }
 
-  return { el: vo, mo, thoat, xemDau, get ma() { return ma; } };
+  return { el: vo, soan, mo, thoat, xemDau, get ma() { return ma; } };
 }

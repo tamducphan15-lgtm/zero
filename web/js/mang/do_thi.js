@@ -352,4 +352,4 @@ async function ve(goc, con) {
   if (muon >= 0 && con) { moc = mocDich; setTimeout(() => song && chieuVao(muon, true), 900); }
 }
 
-export const trang = [{ ma: "do-thi", ten: "Đồ thị", bt: "do_thi", nhom: "nao", thu: 4, ve }];
+export const trang = [{ ma: "do-thi", ten: "Đồ thị", bt: "do_thi", trong: "wiki", thu: 4, ve }];

@@ -95,4 +95,4 @@ function veViec(v, nap, cu) {
       v.trang_thai === "loi" && nut("Thử lại", viec("/lam-lai")), nut("Bỏ việc", viec("/bo"), { kieu: "nut-chu" })));
 }
 
-export const trang = [{ ma: "team", ten: "Team", bt: "team", nhom: "lam", thu: 6, rong: true, ve }];
+export const trang = [{ ma: "team", ten: "Team", bt: "team", trong: "chuyen-gia", thu: 6, rong: true, ve }];

@@ -546,6 +546,11 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - Người kiểm (`team._kiem`) là model khác, chỉ thấy lời giao, tiêu chí, bước thật và bài làm. Zero nhờ từ hai chuyên gia trong một câu thì `soat.py` luôn đọc lại, kèm phiếu và bước của từng người (`soat.cac_phieu`).
 - Đo 24/12/2026 bằng Claude thật: xem lời ghi của commit mảng `team`.
 
+### Thanh bên, thẻ trang, tìm nhanh (đợt 4E)
+- Thanh bên chỉ có việc người dùng làm hằng ngày, khoảng mười mục. Trang phụ khai `trong: "<mã trang mẹ>"` thay cho `nhom` thì thành một thẻ ở đầu trang mẹ; địa chỉ của nó giữ nguyên. Trang mẹ không có thì nó về lại thanh bên.
+  Việc: Quy trình, Sự kiện (câu 23). Chuyên gia: Team. Wiki: Đồ thị. Tệp: Chia sẻ. Trí nhớ: Bài học. Kỹ năng: Kho Zero. Ứng dụng: Rà công cụ. Cài đặt: Chất lượng, Dùng từ xa, Các bộ não.
+- Ctrl K (`web/js/tim-nhanh.js`): trang, lệnh, cuộc trò chuyện theo cả nội dung, tệp theo tên. Gõ không dấu được.
+
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
   sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).
