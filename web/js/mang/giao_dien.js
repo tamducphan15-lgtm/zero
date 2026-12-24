@@ -3,7 +3,7 @@ import { h, bieu, nut, congTac, oNhap, bao, baoLoi, datTieuDe } from "../dom.js"
 import { goi, lay, phien } from "../goi.js";
 import { MAU_LONG } from "../linh-vat/phang.js";
 import { nghe, vuaGui } from "../linh-vat/nhip.js";
-import { keu, keuDuoc } from "../giao-dien/tieng.js";
+import { keu, keuDuoc, chuanBi } from "../giao-dien/tieng.js";
 import { ganCot, doiCot, boCot } from "../giao-dien/cot.js";
 import { chonAnh, diaChiAnh } from "../giao-dien/anh.js";
 
@@ -30,6 +30,9 @@ function xetTieng() {
   if (coTieng() && phien.toi && !thoiNghe) thoiNghe = nghe((n, { xong, canMoi }) => { if (keuDuoc()) { if (canMoi) keu("can"); else if (xong === "xong" || xong === "loi") keu(xong); } });
   else if (!(coTieng() && phien.toi) && thoiNghe) { thoiNghe(); thoiNghe = null; }
 }
+
+const ranh = window.requestIdleCallback || setTimeout, bamDau = () => { for (const k of ["pointerdown", "keydown"]) removeEventListener(k, bamDau, true); ranh(() => coTieng() && phien.toi && chuanBi()); };
+for (const k of ["pointerdown", "keydown"]) addEventListener(k, bamDau, true);
 
 let nguoiCu = null;
 const capNhat = () => { veHieu(); xetTieng(); };
@@ -71,23 +74,25 @@ const MUI = { "": "Theo máy này", "Asia/Ho_Chi_Minh": "Việt Nam", "Asia/Bang
   "Australia/Sydney": "Sydney", "Europe/London": "London", "Europe/Paris": "Paris, Berlin", "America/New_York": "New York", "America/Chicago": "Chicago", "America/Los_Angeles": "Los Angeles" };
 const TIEN = { "": "Không đặt", VND: "Đồng Việt Nam", USD: "Đô la Mỹ", EUR: "Euro", GBP: "Bảng Anh", JPY: "Yên Nhật", KRW: "Won Hàn Quốc", CNY: "Nhân dân tệ", TWD: "Đô la Đài Loan", THB: "Baht Thái", SGD: "Đô la Singapore", AUD: "Đô la Úc" };
 
-const hang = (muc, ten, ds, chon) => h("div", { class: "o" }, h("span", { class: "gd-nhan", id: "gd-" + muc }, ten), h("div", { class: "chon-tong", role: "radiogroup", "aria-labelledby": "gd-" + muc }, ds.map(([m, chu]) =>
+const hang = (muc, ten, ds, chon) => h("div", { class: "o", "data-muc": { tong: "tong-mau", co: "co-chu" }[muc] }, h("span", { class: "gd-nhan", id: "gd-" + muc }, ten), h("div", { class: "chon-tong", role: "radiogroup", "aria-labelledby": "gd-" + muc }, ds.map(([m, chu]) =>
   h("label", {}, h("input", { type: "radio", name: muc, value: m, checked: chon === m, onchange: () => gd.doi({ [muc]: m }) }), h("span", {}, chu)))));
 const oChon = (muc, ds) => h("select", { onchange: (e) => gd.doi({ [muc]: e.target.value }) }, Object.entries(ds).map(([m, chu]) => h("option", { value: m, selected: (gd.dat[muc] || "") === m }, chu)));
 
-export const caiDat = [{ ten: "Giao diện", thu: 0, ve() {
+const muc = (ma, e) => { e.dataset.muc = ma; return e; };
+
+export const caiDat = [{ ten: "Giao diện", thu: 0, o: [["Tông màu", "sáng tối nền"], ["Màu nhấn", "đổi màu"], ["Cỡ chữ", "chữ to chữ nhỏ phóng to"], ["Tên trợ lý", "đổi tên"], ["Logo", "ảnh"], ["Múi giờ", "giờ"], ["Tiền tệ", "tiền"], ["Âm thanh", "tiếng chuông"]], ve() {
   const goc = h("div", { class: "khoi giao-dien", id: "giao-dien" });
   const ve = () => {
     const nay = goc.contains(document.activeElement) && document.activeElement;
     const ten = h("input", { type: "text", maxlength: "24", value: gd.dat.ten || "", placeholder: "Zero", autocomplete: "off", onchange: () => gd.doi({ ten: ten.value.trim() }) });
     goc.replaceChildren(
       hang("tong", "Tông màu", [["toi", "Tối"], ["sang", "Sáng"], ["may", "Tự động"]], localStorage.getItem("zero.tong") || "toi"),
-      h("div", { class: "o" }, h("span", { class: "gd-nhan", id: "gd-mau" }, "Màu nhấn"), h("div", { class: "gd-mau", role: "radiogroup", "aria-labelledby": "gd-mau" }, Object.entries(MAU).map(([m, chu]) => h("label", { title: chu },
+      h("div", { class: "o", "data-muc": "mau-nhan" }, h("span", { class: "gd-nhan", id: "gd-mau" }, "Màu nhấn"), h("div", { class: "gd-mau", role: "radiogroup", "aria-labelledby": "gd-mau" }, Object.entries(MAU).map(([m, chu]) => h("label", { title: chu },
         h("input", { type: "radio", name: "mau", value: m, "aria-label": chu, checked: (gd.dat.mau || "cam") === m, onchange: () => gd.doi({ mau: m }) }), h("span", { style: "--m:" + MAU_LONG[m] }, bieu("xong", 16)))))),
       hang("co", "Cỡ chữ", [["nho", "Nhỏ"], ["vua", "Vừa"], ["lon", "Lớn"], ["rat_lon", "Rất lớn"]], gd.dat.co || "vua"),
-      h("div", { class: "gd-hai" }, oNhap("Tên trợ lý", ten, "Hiện ở góc trái, và là tên anh chị gọi trong chat."), h("div", { class: "o" }, h("span", { class: "gd-nhan" }, "Logo"), h("div", { class: "hang" }, diaChiAnh("logo") && h("img", { class: "gd-logo", src: diaChiAnh("logo"), alt: "Logo đang dùng" }), chonAnh("logo", "Chọn logo", false)))),
-      h("div", { class: "gd-hai" }, oNhap("Múi giờ", oChon("mui_gio", MUI), "Đổi giờ hiện trên trang. Việc theo lịch vẫn chạy theo giờ máy."), oNhap("Tiền tệ", oChon("tien", TIEN), "Zero hiểu theo loại tiền này khi anh chị không nói rõ.")),
-      h("div", { class: "ud-dau" }, h("div", {}, h("p", {}, "Âm thanh"), h("p", { class: "nho" }, "Tiếng nhẹ khi gửi, khi xong, khi cần bấm và khi bị lỗi.")), h("div", { class: "hang" }, coTieng() && nut("Nghe thử", () => keu("xong"), { bt: "loa", kieu: "nut-chu" }), congTac(coTieng(), "Âm thanh", (co) => gd.doi({ tieng: co ? "bat" : "tat" })))),
+      h("div", { class: "gd-hai" }, muc("ten-tro-ly", oNhap("Tên trợ lý", ten, "Hiện ở góc trái, và là tên anh chị gọi trong chat.")), h("div", { class: "o", "data-muc": "logo" }, h("span", { class: "gd-nhan" }, "Logo"), h("div", { class: "hang" }, diaChiAnh("logo") && h("img", { class: "gd-logo", src: diaChiAnh("logo"), alt: "Logo đang dùng" }), chonAnh("logo", "Chọn logo", false)))),
+      h("div", { class: "gd-hai" }, muc("mui-gio", oNhap("Múi giờ", oChon("mui_gio", MUI), "Đổi giờ hiện trên trang. Việc theo lịch vẫn chạy theo giờ máy.")), muc("tien-te", oNhap("Tiền tệ", oChon("tien", TIEN), "Zero hiểu theo loại tiền này khi anh chị không nói rõ."))),
+      h("div", { class: "ud-dau", "data-muc": "am-thanh" }, h("div", {}, h("p", {}, "Âm thanh"), h("p", { class: "nho" }, "Tiếng nhẹ khi gửi, khi xong, khi cần bấm và khi bị lỗi.")), h("div", { class: "hang" }, coTieng() && nut("Nghe thử", () => keu("xong"), { bt: "loa", kieu: "nut-chu" }), congTac(coTieng(), "Âm thanh", (co) => gd.doi({ tieng: co ? "bat" : "tat" })))),
       ...(doiCot() ? [h("div", {}, nut("Đặt lại bề rộng các cột", () => { boCot(); ve(); }))] : []));
     if (nay?.name && nay.value) goc.querySelector(`[name=${nay.name}][value="${nay.value}"]`)?.focus();
   };

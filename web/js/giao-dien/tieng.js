@@ -8,6 +8,9 @@ const NOT = {
   loi: [[330, 0, 0.26, 0.05], [247, 0.16, 0.45, 0.045]],
 };
 
+// Mở loa mất chừng 0,1 giây và trang đứng đợi, nên làm lúc rảnh ngay sau cú bấm hay phím đầu tiên, không để tới lúc gửi. Mở xong cho ngủ, lúc kêu mới thức
+export function chuanBi() { if (!may) { may = new AudioContext(); may.suspend(); } }
+
 export function keu(ten) {
   may ??= new AudioContext();
   if (may.state === "suspended") may.resume(); // trình duyệt chỉ cho kêu sau lần bấm đầu tiên

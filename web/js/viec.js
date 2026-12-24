@@ -1,5 +1,5 @@
 // Trang Việc: mọi thứ chạy phía sau ở một chỗ. Cần anh chị quyết gì, đang chạy gì, sắp tới gì, nên làm gì, đã xong gì.
-import { h, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, baoLau, lucNao } from "./dom.js";
+import { h, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, baoLau, lucNao, gonTen } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { veBuoc, quyet } from "./chay-buoc.js";
 import { veThe } from "./tin.js";
@@ -57,7 +57,7 @@ export async function trangViec(goc, maTim) {
         if (!cau.reportValidity()) return;
         const v = await goi("POST", "/viec", { ...t, loi_giao: cau.value.trim() });
         cau.value = ""; dongGio(); maTim = v.ma; await nap();
-        r.che_do === "tat" && v.kieu === "lam" ? baoTat() : bao(`Đã đặt "${v.ten.slice(0, 40)}". Lần tới: ${v.lan_toi_chu}.`);
+        r.che_do === "tat" && v.kieu === "lam" ? baoTat() : bao(`Đã đặt "${gonTen(v.ten)}". Lần tới: ${v.lan_toi_chu}.`);
       }, dongGio, true);
       oGio.replaceChildren(f); oGio.hidden = false; giao.lastChild.hidden = true; nutGio.setAttribute("aria-expanded", "true");
       (cau.value ? f.querySelector("select") : cau).focus();
@@ -271,7 +271,7 @@ function the(v, nap, coTelegram) {
   async function xoa(b) {
     b.disabled = true;
     try { await goi("DELETE", duong); } catch (e) { b.disabled = false; return baoLoi(e); }
-    bao(`Đã xoá việc "${v.ten.slice(0, 40)}".`, { hoanTac: async () => { await goi("POST", duong + "/lay-lai"); await nap(); } });
+    bao(`Đã xoá việc "${gonTen(v.ten)}".`, { hoanTac: async () => { await goi("POST", duong + "/lay-lai"); await nap(); } });
     nap();
   }
   async function sua(e) {

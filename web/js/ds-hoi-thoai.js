@@ -1,5 +1,5 @@
 // Cột các cuộc trò chuyện: tìm, mở, đổi tên tại chỗ, ghim và kéo xếp, chưa đọc, cất, thùng rác 30 ngày.
-import { h, bieu, nut, bao, baoLoi, lucNao, hoiXoa } from "./dom.js";
+import { h, bieu, nut, bao, baoLoi, lucNao, hoiXoa, gonTen } from "./dom.js";
 import { goi, lay, phien } from "./goi.js";
 import { thucDon } from "./tep/xem.js";
 import { oDuAn, chuyenDuAn } from "./du-an.js";
@@ -41,7 +41,7 @@ export function taoDsHoiThoai(moCuoc, baoTen) {
   const taiVe = (c) => `/api${duong(c.ma)}/xuat?bo_nao=${phien.boNao}`;
   const viec = (c) => kho === "rac" ? [["thu_lai", "Lấy lại", () => layLai(c)], ["xoa", "Xoá hẳn", () => hoiXoa(`Xoá hẳn "${c.ten}"?`, "Mọi tin trong cuộc này mất luôn, không lấy lại được. Tệp Zero đã làm vẫn còn ở trang Tệp.", "Xoá hẳn", async () => { await goi("DELETE", CUOC(c.ma)); lamMoi(); })]]
     : c.nguoi ? [["cam", c.ghim ? "Bỏ ghim" : "Ghim lên đầu", lam(c.ma, { ghim: !c.ghim })], ["tai_ve", "Xuất ra tệp", taiVe(c)]] : [["sua", "Đổi tên", () => { dangSua = c.ma; ve(); }], ["cam", c.ghim ? "Bỏ ghim" : "Ghim lên đầu", lam(c.ma, { ghim: !c.ghim })], ["cham", c.chua_doc ? "Đánh dấu đã đọc" : "Đánh dấu chưa đọc", lam(c.ma, { da_doc: c.chua_doc })],
-      ["thu_muc", c.du_an ? "Chuyển dự án" : "Đưa vào dự án", () => chuyenDuAn(c, lamMoi)], ["tai_ve", "Xuất ra tệp", taiVe(c)], ["cat", c.cat_luc ? "Đưa ra lại" : "Cất đi", lam(c.ma, { cat: !c.cat_luc }, c.cat_luc ? `Đã đưa ra lại "${c.ten.slice(0, 40)}".` : `Đã cất "${c.ten.slice(0, 40)}".`, { cat: !!c.cat_luc })], ["xoa", "Xoá", () => xoa(c)]];
+      ["thu_muc", c.du_an ? "Chuyển dự án" : "Đưa vào dự án", () => chuyenDuAn(c, lamMoi)], ["tai_ve", "Xuất ra tệp", taiVe(c)], ["cat", c.cat_luc ? "Đưa ra lại" : "Cất đi", lam(c.ma, { cat: !c.cat_luc }, c.cat_luc ? `Đã đưa ra lại "${gonTen(c.ten)}".` : `Đã cất "${gonTen(c.ten)}".`, { cat: !!c.cat_luc })], ["xoa", "Xoá", () => xoa(c)]];
 
   function veDong(c) {
     const ten = c.ten || CHUA_TEN;
@@ -107,13 +107,13 @@ export function taoDsHoiThoai(moCuoc, baoTen) {
   }
   function sangKho(k) { kho = k; ds = []; oTim.value = ""; ve(); lamMoi(); }
 
-  async function layLai(c) { try { await goi("POST", duong(c.ma) + "/lay-lai"); } catch (e) { return baoLoi(e); } bao(`Đã lấy lại "${c.ten.slice(0, 40)}".`); lamMoi(); }
+  async function layLai(c) { try { await goi("POST", duong(c.ma) + "/lay-lai"); } catch (e) { return baoLoi(e); } bao(`Đã lấy lại "${gonTen(c.ten)}".`); lamMoi(); }
   async function xoa(c) {
     const dangMo = c.ma === chon;
     try { await goi("DELETE", duong(c.ma)); } catch (e) { return baoLoi(e); }
     ds = ds.filter((x) => x.ma !== c.ma); ve();
     if (dangMo) moCuoc(moiCua());
-    bao(`"${(c.ten || CHUA_TEN).slice(0, 40)}" đã vào thùng rác, giữ 30 ngày.`, { hoanTac: async () => { await goi("POST", duong(c.ma) + "/lay-lai"); await lamMoi(); if (dangMo) moCuoc(c.ma); } });
+    bao(`"${gonTen(c.ten || CHUA_TEN)}" đã vào thùng rác, giữ 30 ngày.`, { hoanTac: async () => { await goi("POST", duong(c.ma) + "/lay-lai"); await lamMoi(); if (dangMo) moCuoc(c.ma); } });
   }
 
   async function lamMoi() {

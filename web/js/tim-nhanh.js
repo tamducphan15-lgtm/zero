@@ -4,6 +4,17 @@ import { lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
 import { mucCaiDat } from "./cai-dat.js";
 
+// Khớp tới đâu: số nhỏ đứng trước, -1 là không khớp. Tên có trọn cụm vừa gõ thắng tên chỉ có đủ chữ, rồi mới tới từ khác hay gõ và câu giới thiệu
+const LONG = 5; // chỉ khớp rời từng chữ trong câu giới thiệu
+function hang({ ten, phu = "", tu = "", ta = "" }, q) {
+  const n = thuong(ten), chu = q.split(/\s+/), du = (...o) => { const s = " " + thuong(o.join(" ")).replace(/[^a-z0-9/]+/g, " "); return chu.every((c) => s.includes(" " + c)); };
+  if (n === q) return 0;
+  if ((" " + n).includes(" " + q)) return 1;
+  if (n.includes(q)) return 2;
+  if (du(ten, phu)) return 3;
+  return q.length < 3 ? -1 : du(ten, tu) ? 4 : du(ten, ta) ? LONG : -1; // gõ mới một hai chữ thì chỉ xét tên cho khỏi nhiễu
+}
+
 let dangMo = null;
 export function timNhanh(trang, soan, { cuocMoi, doiTong, dangXuat, doiNao }) {
   if (dangMo) return dangMo.close();
@@ -14,37 +25,40 @@ export function timNhanh(trang, soan, { cuocMoi, doiTong, dangXuat, doiNao }) {
     ...gop.lenh.map((l) => ({ hinh: "chay", ten: l.ten, phu: "/" + l.ma, lam: () => { cuocCu(); soan.dien(`/${l.ma} `); } }))];
   const cuocCu = () => { if (!document.body.classList.contains("o-chat")) location.hash = "#/tro-chuyen"; };
   const cacTrang = trang.map((t) => ({ hinh: t.bt, ten: t.ten, phu: trang.find((m) => m.ma === t.trong)?.ten, lam: di("#/" + t.ma), tu: t.tu, ta: t.ta })), caiDat = mucCaiDat().map((c) => ({ ...c, hinh: "cai_dat", lam: di("#/" + c.den) }));
-  // Khớp tên đứng trước, rồi tới từ hay gõ và câu giới thiệu của trang. Gõ mới một hai chữ thì chỉ xét tên cho khỏi nhiễu
-  const khop = (ds, q) => {
-    const co = (...chu) => q.split(/\s+/).every((t) => thuong(chu.filter(Boolean).join(" ")).includes(t)), ten = ds.filter((x) => co(x.ten, x.phu));
-    return q.length < 3 ? ten : [...ten, ...ds.filter((x) => !ten.includes(x) && (co(x.ten, x.tu) || co(x.ten, x.ta)))];
-  };
+  // Xếp trong từng nhóm rồi xếp cả nhóm theo dòng khớp nhất, nên dòng sáng sẵn luôn là dòng đúng nhất. Đã có tên đúng cụm thì bỏ các dòng khớp rời
+  function xep(nhom, q) {
+    const r = nhom.map(([ten, ds]) => [ten, ds.map((x) => [x.hang ?? hang(x, q), x]).filter(([k]) => k >= 0).sort((a, b) => a[0] - b[0])]), dau = ([, ds]) => ds[0]?.[0] ?? 9, nhat = Math.min(...r.map(dau));
+    return r.map(([ten, ds]) => [ten, ds.filter(([k]) => nhat > 1 || k < LONG)]).sort((a, b) => dau(a) - dau(b)).map(([ten, ds]) => [ten, ds.map(([, x]) => x)]);
+  }
 
   const o = h("input", { type: "text", placeholder: "Tìm trang, cuộc trò chuyện, tệp, lệnh", "aria-label": "Tìm nhanh", role: "combobox", "aria-expanded": "true", "aria-controls": "tn-ds", autocomplete: "off", spellcheck: "false" });
   const khung = h("div", { class: "tn-ds", id: "tn-ds", role: "listbox" });
   const d = dangMo = h("dialog", { class: "tim-nhanh", "aria-label": "Tìm nhanh", onclose: () => { dangMo = null; d.remove(); }, onclick: (e) => { if (e.target === d) d.close(); } }, o, khung);
-  let muc = [], i = 0, lan = 0, hen;
+  let muc = [], dong = [], i = 0, lan = 0, hen;
   const chon = (x) => { d.close(); x.lam(); };
   const danhDau = () => muc.forEach((b, j) => { b.setAttribute("aria-selected", String(i === j)); if (i === j) b.scrollIntoView({ block: "nearest" }); });
   function ve(nhom) {
+    const giu = i && dong[i]; // đã bấm mũi tên tới dòng nào thì kết quả tới sau không làm nhảy dòng đó
+    dong = nhom.flatMap(([, ds]) => ds); i = Math.max(0, dong.indexOf(giu));
     khung.replaceChildren(...nhom.filter(([, ds]) => ds.length).flatMap(([ten, ds]) => [h("h3", {}, ten), ...ds.map((x) => h("button", { type: "button", role: "option", tabindex: "-1", onclick: () => chon(x) }, bieu(x.hinh, 17), h("span", {}, x.ten), x.phu && h("small", {}, x.phu)))]));
     muc = [...khung.querySelectorAll("button")];
     if (!muc.length) khung.append(h("p", { class: "nho giua" }, "Không thấy gì khớp."));
-    i = Math.min(i, Math.max(0, muc.length - 1)); danhDau();
+    danhDau();
   }
   async function tim() {
-    const q = thuong(o.value.trim()), nay = ++lan, san = [["Trang", khop(cacTrang, q)], ["Trong Cài đặt", khop(caiDat, q)], ["Lệnh", khop(viec, q)]];
-    i = 0; ve(q ? san : [["Trang", cacTrang.filter((t) => !t.phu)], ["Lệnh", viec]]);
+    const q = thuong(o.value.trim()), nay = ++lan, san = [["Trang", cacTrang], ["Trong Cài đặt", caiDat], ["Lệnh", viec]];
+    clearTimeout(hen); hen = 0; i = 0; ve(q ? xep(san, q) : [["Trang", cacTrang.filter((t) => !t.phu)], ["Lệnh", viec]]);
     if (q.length < 2) return;
     const [cuoc, tep] = await Promise.all([lay("/hoi-thoai?tim=" + encodeURIComponent(q)).catch(() => []), lay("/tep/tim?trong=ten&q=" + encodeURIComponent(q)).then((r) => r.thay, () => [])]);
     if (nay !== lan) return;
-    ve([...san, ["Cuộc trò chuyện", cuoc.slice(0, 8).map((c) => ({ hinh: "chat", ten: c.ten, phu: lucNao(c.luc), lam: di(`#/tro-chuyen/${c.ma}` + (c.tin ? "/" + c.tin : "")) }))],
-      ["Tệp", tep.slice(0, 8).map((t) => ({ hinh: t.thu_muc ? "thu_muc" : "tep", ten: t.duong.split("/").pop(), phu: t.duong.split("/").slice(0, -1).join("/"), lam: di("#/tep/" + encodeURIComponent(t.duong)) }))]]);
+    const tuMay = (x) => { const k = hang({ ten: x.ten }, q); return { ...x, hang: k < 0 ? LONG - 1 : k + 0.5 }; }; // máy chủ đã tìm cả trong lời nhắn; tên khớp ngang nhau thì trang đứng trước
+    ve(xep([...san, ["Cuộc trò chuyện", cuoc.slice(0, 8).map((c) => tuMay({ hinh: "chat", ten: c.ten, phu: lucNao(c.luc), lam: di(`#/tro-chuyen/${c.ma}` + (c.tin ? "/" + c.tin : "")) }))],
+      ["Tệp", tep.slice(0, 8).map((t) => tuMay({ hinh: t.thu_muc ? "thu_muc" : "tep", ten: t.duong.split("/").pop(), phu: t.duong.split("/").slice(0, -1).join("/"), lam: di("#/tep/" + encodeURIComponent(t.duong)) }))]], q));
   }
   o.addEventListener("input", () => { clearTimeout(hen); hen = setTimeout(tim, 90); });
   o.addEventListener("keydown", (e) => {
     if (e.isComposing) return;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { i = (i + (e.key === "ArrowDown" ? 1 : muc.length - 1)) % (muc.length || 1); danhDau(); } else if (e.key === "Enter") { clearTimeout(hen); muc[i]?.click(); } else return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { i = (i + (e.key === "ArrowDown" ? 1 : muc.length - 1)) % (muc.length || 1); danhDau(); } else if (e.key === "Enter") { if (hen) tim(); muc[i]?.click(); } else return;
     e.preventDefault();
   });
   document.body.append(d); d.showModal(); tim(); o.focus();

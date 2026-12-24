@@ -1,5 +1,5 @@
 // Trang Sự kiện: nơi chuyện bên ngoài đi vào Zero. Người chỉ bấm chọn ô của sự kiện mẫu, không phải viết đường dẫn.
-import { h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, chepChu, lucNao } from "../dom.js";
+import { h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, chepChu, lucNao, gonTen } from "../dom.js";
 import { goi, lay } from "../goi.js";
 
 const LOAI = { webhook: ["nhap_vao", "Dịch vụ khác gọi vào"], trang: ["hoi", "Canh một trang web"], ung_dung: ["ung_dung", "Canh dòng mới trong ứng dụng"] };
@@ -177,7 +177,7 @@ function the(n, napHet) {
   }
   async function xoa() {
     await goi("DELETE", duong(n));
-    bao(`Đã xoá "${n.ten.slice(0, 40)}".`, { hoanTac: async () => { await goi("POST", duong(n) + "/lay-lai"); await napHet(); } });
+    bao(`Đã xoá "${gonTen(n.ten)}".`, { hoanTac: async () => { await goi("POST", duong(n) + "/lay-lai"); await napHet(); } });
     await napHet();
   }
   async function sua() {

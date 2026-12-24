@@ -1,5 +1,5 @@
 // Trang Của tôi: việc mình tự làm, lịch hẹn, thói quen. Của riêng từng người, kể cả Chủ cũng không xem được của người khác.
-import { NET, h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, thuong } from "../dom.js";
+import { NET, h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, thuong, gonTen } from "../dom.js";
 import { goi, lay } from "../goi.js";
 
 Object.assign(NET, {
@@ -103,11 +103,11 @@ function dongMuc(m, k) {
   const tich = async (co, o, ngay) => {
     const r = await goi("POST", duong(m) + "/xong", { co, ngay });
     if (co) { o.classList.add("vua"); mung(o, r.mung); }
-    if (m.loai !== "thoi_quen" && !r.mung.length) lui(r.doi, co ? `Xong: ${m.ten.slice(0, 40)}.` : "Đã bỏ dấu xong.");
+    if (m.loai !== "thoi_quen" && !r.mung.length) lui(r.doi, co ? `Xong: ${gonTen(m.ten)}.` : "Đã bỏ dấu xong.");
     await new Promise((x) => setTimeout(x, co ? 260 : 0));
     await k.nap();
   };
-  const xoa = lam(async () => { const r = await goi("DELETE", duong(m)); await k.nap(); lui(r.doi, `Đã xoá "${m.ten.slice(0, 40)}".`); });
+  const xoa = lam(async () => { const r = await goi("DELETE", duong(m)); await k.nap(); lui(r.doi, `Đã xoá "${gonTen(m.ten)}".`); });
   const xongBuoc = m.buoc.filter((b) => b.xong).length, zero = m.zero;
   const phu = [m.han && h("span", { class: m.qua && m.loai === "viec" ? "vt-qua" : "" }, (m.qua && m.loai === "viec" ? "Quá hạn, " : "") + noiHan(m.han, k.nay)), m.lap_chu && h("span", {}, "Lặp ", m.lap_chu), m.buoc.length > 0 && h("span", {}, `${xongBuoc}/${m.buoc.length} bước`),
     zero && h("span", { class: "vt-zero" }, { doi: "Zero sắp làm", dang: "Zero đang làm", cho_lai: "Zero đang làm", xong: "Zero đã làm, xem kết quả", hong: "Zero làm không được", chua_lam: "Chưa làm, thẻ hỏi chưa được Đồng ý", dung: "Đã dừng" }[zero.trang_thai] || "Đã giao Zero")];

@@ -1,5 +1,5 @@
 // Trang Quy trình: lập bằng lời hoặc tự xếp từng bước, chạy, xem các lần đã chạy, mang đi mang về bằng một tệp.
-import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, lucNao } from "../dom.js";
+import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, lucNao, gonTen } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { veBuoc, LOAI } from "../chay-buoc.js";
 
@@ -81,7 +81,7 @@ async function ve(goc, con) {
   }
   async function xoa(q) {
     await goi("DELETE", "/quy-trinh/" + q.ma);
-    bao(`Đã xoá quy trình "${q.ten.slice(0, 40)}".`, { hoanTac: async () => { await goi("POST", `/quy-trinh/${q.ma}/lay-lai`); await nap(); } });
+    bao(`Đã xoá quy trình "${gonTen(q.ten)}".`, { hoanTac: async () => { await goi("POST", `/quy-trinh/${q.ma}/lay-lai`); await nap(); } });
     await nap();
   }
   async function mangDi(q) {
