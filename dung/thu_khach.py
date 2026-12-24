@@ -276,6 +276,10 @@ finally:
     zero.wait(15)
     if "SO" in globals():
         SO.close()
-    shutil.rmtree(THU, ignore_errors=True)
+    for _ in range(40):  # Windows còn giữ sổ một lát sau khi Zero tắt
+        shutil.rmtree(THU, ignore_errors=True)
+        if not THU.exists():
+            break
+        time.sleep(0.25)
 print("\nHỏng: " + ", ".join(hong) if hong else "\nMọi thứ đạt.")
 sys.exit(bool(hong))

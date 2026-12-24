@@ -11,8 +11,8 @@ DON = '{"tra_loi": "Dạ em ghi lại rồi ạ, nhân viên sẽ xác nhận �
 def test_bot_len_don_nhap_gia_do_code_tra_nguoi_xac_nhan_moi_bao_khach(tam, bot, khach_moi):  # noqa: F811
     bot["bat"]()
     k = khach_moi()
-    k.nhan("Lấy 2 áo thun polo, mình Hoa 0912000111, 5 Hàng Bông, mặc size L đáp: " + DON)
-    k.tra()
+    k.nhan("Lấy 2 áo thun polo, mình Hoa 0912000111, 5 Hàng Bông, mặc size L đáp: " + DON.replace('"loai"', '"goi_nguoi": "Nhân viên xác nhận đơn", "loai"'))
+    k.tra()  # model xin người xác nhận đơn thì không phải là gọi người: bot còn phải hỏi cho đủ số, địa chỉ
     c = yen(k, lambda c: c["don"])
     d, = c["don"]
     assert (d["trang_thai"], d["mon"][0]["ten"], d["mon"][0]["gia"], d["tong"], d["thieu"]) == ("nhap", "Áo thun polo", 250_000, 500_000, [])

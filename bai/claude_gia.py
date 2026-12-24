@@ -109,6 +109,8 @@ if "# Tin của khách, cần trả lời\n" in vao:  # người trực giả: k
     tin = vao.split("# Tin của khách, cần trả lời\n")[1].split("\n\n# Bản nháp vừa rồi")[0]
     if "model chết" in tin:
         sys.exit("hỏng")
+    if "model treo" in tin and (lay("--model") == "haiku" or "treo cả hai" in tin):
+        time.sleep(20)
     if "soạn chậm" in tin:
         time.sleep(1.2)
     dap = tin.split("đáp: ")[-1].strip() if "đáp: " in tin else "Dạ em chào anh/chị ạ"

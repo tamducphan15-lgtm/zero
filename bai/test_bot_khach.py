@@ -304,6 +304,15 @@ def test_model_hong_hay_cham_tran_tien_thi_khach_duoc_bao_co_nguoi(tam, bot, kha
     tam.goi("PATCH", f"{B}/tien/tran", tran=50)
 
 
+def test_model_treo_thi_doi_model_khac_van_treo_thi_goi_nguoi(bot, khach_moi, monkeypatch):
+    monkeypatch.setattr(bot_khach, "HAN", {"haiku": 1, "sonnet": 6})
+    bot["bat"]()
+    a, b = khach_moi(), khach_moi()
+    a.nhan("model treo, polo sao đáp: Dạ áo thun polo 250.000đ ạ")
+    b.nhan("model treo cả hai rồi")
+    assert "250.000đ" in a.tra()[0] and "nhân viên" in b.tra()[0] and yen(b, lambda c: c["ai"] == "cho")
+
+
 def test_luot_cua_khach_khong_co_cong_cu_khong_thay_gi_ngoai_tai_lieu(tam, bot, khach_moi, nao):  # noqa: F811
     tam.goi("POST", "/api/tri-nho", loai="ban_than", chu="Mật khẩu két của Tâm là chuyện riêng")
     (kho.thu_muc_tep(nao) / "luong-nhan-vien.md").write_text("Lương của Hoa 12.345.000đ", "utf-8")
