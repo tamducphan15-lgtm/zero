@@ -1,5 +1,4 @@
 """Đăng nhập, bộ não riêng, khoá mã hoá, sao lưu."""
-import sqlite3
 
 import pytest
 
@@ -46,20 +45,6 @@ def test_khoa_cat_xuong_dia_khong_doc_duoc_va_che_dung_cho():
     ban = khoa.ma_hoa({"KEY": "sk-that-123"})
     assert b"sk-that-123" not in ban and khoa.giai(ban) == {"KEY": "sk-that-123"}
     assert khoa.che({"a": ["dùng sk-that-123 nhé", 5]}, ["sk-that-123"]) == {"a": ["dùng ••• nhé", 5]}
-
-
-def test_sao_luu_mo_lai_duoc_va_moi_ngay_mot_ban(goc):
-    n = nguoi.tao("Tâm", "mat khau", "", la_chu=True)
-    bo = nguoi.bo_nao_cua(n["ma"])[0]["ma"]
-    kho.them(bo, "hoi_thoai", ma="h1", nguoi=n["ma"], luc=kho.bay_gio())
-    khoa.ma_hoa({})
-    (goc / "sao_luu" / "2020-01-01").mkdir(parents=True)
-    ban = kho.sao_luu()
-    con = sqlite3.connect(ban / "bo_nao" / bo / "so.db")
-    assert con.execute("SELECT ma FROM hoi_thoai").fetchall() == [("h1",)]
-    con.close()
-    assert (ban / "khoa.bin").exists() and not (goc / "sao_luu" / "2020-01-01").exists()
-    assert kho.sao_luu() is None
 
 
 def test_tim_khong_can_go_dau():

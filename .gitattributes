@@ -4,3 +4,4 @@ bo_bai/** -text
 dung/van_tay_duyet.txt -text
 dung/doi_ten_cong_cu.json -text
 dung/hang_da_duyet.json -text
+*.cmd text eol=crlf

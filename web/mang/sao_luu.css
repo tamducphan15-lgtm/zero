@@ -1,0 +1,12 @@
+/* Trang Sao lưu và khối Cập nhật Zero ở Cài đặt. */
+.sl-tt { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--space-10); }
+.sl-tt li { display: flex; gap: var(--space-10); }
+.sl-tt li > div { min-width: 0; overflow-wrap: anywhere; }
+.sl-tt svg { flex: none; margin-top: 2px; color: var(--green); }
+.sl-tt li:has(.sl-loi) svg { color: var(--red); }
+.sl-loi { font-size: var(--fs-14); color: var(--danger-ink); }
+.sl-ban { display: flex; align-items: center; gap: var(--space-12); }
+.sl-ban > div { flex: 1; min-width: 0; }
+.sl-giai { display: block; }
+.sl-noi { overflow-wrap: anywhere; }
+.cn-moi { max-height: 30dvh; overflow-y: auto; padding-left: var(--space-18); }
