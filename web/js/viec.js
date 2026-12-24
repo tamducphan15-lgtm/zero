@@ -1,11 +1,13 @@
 // Trang Việc: việc theo lịch, đặt bằng một câu, xem kết quả, chạy ngay, sửa, tạm tắt, xoá lấy lại được.
 import { h, bieu, nut, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, lucNao } from "./dom.js";
 import { goi, lay } from "./goi.js";
+import { veBuoc } from "./chay-buoc.js";
 
 const THU = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
 const VI_DU = ["15 phút nữa nhắc tôi gọi lại cho kho", "7 giờ sáng mỗi ngày báo doanh thu hôm qua", "8 giờ thứ Hai hằng tuần tóm tắt việc tuần trước"];
-const RA_SAO = { dang: ["Đang làm", ""], xong: ["Xong", "tot"], hong: ["Không làm được", "loi"], dung: ["Đã dừng", ""], cho_lai: ["Chưa được, sẽ thử lại", "cho"] };
-const xongHan = (v) => !v.bat && v.lich.kieu === "mot_lan" && v.gan_nhat;
+const RA_SAO = { dang: ["Đang làm", ""], xong: ["Xong", "tot"], hong: ["Không làm được", "loi"], dung: ["Đã dừng", ""], cho_lai: ["Chưa được, sẽ thử lại", "cho"], cho_nguoi: ["Đợi anh chị", "cho"] };
+const MOT_LAN = ["mot_lan", "lam_ngay"], KHONG_GIO = [...MOT_LAN, "su_kien"];
+const xongHan = (v) => !v.bat && MOT_LAN.includes(v.lich.kieu) && v.gan_nhat && !["dang", "cho_nguoi", "cho_lai"].includes(v.gan_nhat.trang_thai);
 
 export async function trangViec(goc, maTim) {
   const oCau = h("textarea", { rows: "2", required: true, maxlength: "4000", placeholder: "Ví dụ: 7 giờ sáng mỗi ngày báo doanh thu hôm qua" });
@@ -70,8 +72,8 @@ function the(v, nap) {
     return h("div", { class: "ket-qua" },
       h("p", { role: "status" }, g.trang_thai === "dang" && !g.cho_bam && h("span", { class: "xoay" }), h("span", { class: "huy " + mau }, ten), " ",
         h("span", { class: "nho" }, `${lucNao(g.luc, true)}${g.tre ? ", chạy trễ" : ""}${g.lai_luc ? `, thử lại lúc ${lucNao(g.lai_luc, true)}` : ""}`)),
-      noi && v.kieu === "lam" && h("p", { class: "ba-dong" }, noi),
-      g.hoi_thoai && h("a", { class: "nut-chu", href: `#/tro-chuyen/${g.hoi_thoai}/${g.tin}` }, g.cho_bam ? "Mở để bấm" : "Mở câu trả lời", bieu("mui_ten", 14)));
+      g.cac_buoc.length ? veBuoc(g.cac_buoc, nap) : noi && v.kieu === "lam" && h("p", { class: "ba-dong" }, noi),
+      g.hoi_thoai && !g.cac_buoc.length && h("a", { class: "nut-chu", href: `#/tro-chuyen/${g.hoi_thoai}/${g.tin}` }, g.cho_bam ? "Mở để bấm" : "Mở câu trả lời", bieu("mui_ten", 14)));
   }
   function tuGui() {
     if (v.hoi_tu_chay) return h("div", { class: "con-nghi hoi-tu-chay" }, bieu("hoi", 18), h("div", { class: "khoi" }, h("p", {}, h("strong", {}, "Cho việc này tự gửi từ lần sau? "), "Anh chị đã bấm Đồng ý 5 lần liền."),
@@ -87,7 +89,7 @@ function the(v, nap) {
     el.replaceChildren(...[
       h("div", { class: "ud-dau" }, h("div", {}, h("h2", {}, v.ten), h("p", { class: "viec-lich" }, bieu(v.kieu === "nhac" ? "chuong" : "viec", 15), v.lich_chu)),
         !xongHan(v) && congTac(v.bat, "Bật việc: " + v.ten, (bat) => vaCap({ bat }))),
-      v.bat ? v.lich.kieu !== "mot_lan" && h("p", {}, "Lần tới: ", h("strong", {}, v.lan_toi_chu)) : !xongHan(v) && h("p", { class: "nho" }, "Đang tạm tắt."),
+      v.bat ? !KHONG_GIO.includes(v.lich.kieu) && h("p", {}, "Lần tới: ", h("strong", {}, v.lan_toi_chu)) : !xongHan(v) && h("p", { class: "nho" }, "Đang tạm tắt."),
       h("p", { class: "nho ba-dong", title: v.loi_giao }, v.kieu === "nhac" ? "Câu nhắc: " : "Việc giao: ", v.loi_giao),
       v.qua_telegram && v.kieu === "lam" && h("p", { class: "nho" }, "Báo kết quả qua Telegram."),
       tuGui(), lanGanNhat(),
@@ -125,7 +127,7 @@ function the(v, nap) {
   return {
     el,
     moi(m) {
-      if (dangSua || JSON.stringify(m) === JSON.stringify(v)) return;
+      if (dangSua || el.querySelector(".ket-qua textarea") || JSON.stringify(m) === JSON.stringify(v)) return;
       const o = el.contains(document.activeElement) && document.activeElement.textContent; // vẽ lại mà không làm mất chỗ đang đứng của bàn phím
       v = m; ve();
       if (o) [...el.querySelectorAll("button,a")].find((b) => b.textContent === o)?.focus();
@@ -138,20 +140,21 @@ const maiSang = () => { const d = new Date(Date.now() + 864e5); return `${d.getF
 
 // Ô chọn lịch: loại nào thì hiện đúng những ô loại đó cần.
 function oLich(l) {
-  const LOAI = [["mot_lan", "Một lần"], ["ngay", "Mỗi ngày"], ["tuan", "Mỗi tuần"], ["thang", "Mỗi tháng"], ["moi", "Cứ mấy phút một lần"]];
+  const LOAI = [["mot_lan", "Một lần"], ["ngay", "Mỗi ngày"], ["tuan", "Mỗi tuần"], ["thang", "Mỗi tháng"], ["moi", "Cứ mấy phút một lần"], ["su_kien", "Khi có sự kiện"], ["lam_ngay", "Làm ngay, chạy phía sau"]];
   const kieu = h("select", {}, LOAI.map(([ma, ten]) => h("option", { value: ma, selected: ma === l.kieu }, ten)));
   const luc = h("input", { type: "datetime-local", required: true, value: (l.luc || maiSang()).slice(0, 16) }), gio = h("input", { type: "time", required: true, value: l.gio || "08:00" });
   const so = (v, min, max) => h("input", { type: "number", min, max, required: true, value: String(v) }), ngay = so(l.ngay || 1, "1", "31"), phut = so(l.phut || 60, "5", "44640");
   const thu = THU.map((ten, i) => h("label", { class: "o-thu" }, h("input", { type: "checkbox", value: String(i), checked: (l.thu || [0]).includes(i) }), h("span", {}, ten)));
+  const khi = h("input", { type: "text", maxlength: "200", value: l.khi || "", placeholder: "có đơn mới" });
   const oGio = oNhap("Giờ", gio), than = h("div", { class: "khoi" });
   const O = {
     mot_lan: [oNhap("Ngày giờ", luc)], ngay: [oGio], tuan: [h("fieldset", { class: "cac-thu" }, h("legend", {}, "Vào các ngày"), thu), oGio],
-    thang: [oNhap("Ngày trong tháng", ngay, "Tháng không có ngày này thì chạy vào ngày cuối tháng."), oGio], moi: [oNhap("Số phút giữa hai lần", phut, "Ít nhất 5 phút.")],
+    thang: [oNhap("Ngày trong tháng", ngay, "Tháng không có ngày này thì chạy vào ngày cuối tháng."), oGio], moi: [oNhap("Số phút giữa hai lần", phut, "Ít nhất 5 phút.")], su_kien: [oNhap("Khi nào", khi)], lam_ngay: [],
   };
   const DOC = {
     mot_lan: () => ({ luc: l.luc?.slice(0, 16) === luc.value ? l.luc : luc.value }), ngay: () => ({ gio: gio.value }),
     tuan: () => ({ thu: thu.map((x) => x.firstChild).filter((x) => x.checked).map((x) => Number(x.value)), gio: gio.value }),
-    thang: () => ({ ngay: Number(ngay.value), gio: gio.value }), moi: () => ({ phut: Number(phut.value) }),
+    thang: () => ({ ngay: Number(ngay.value), gio: gio.value }), moi: () => ({ phut: Number(phut.value) }), su_kien: () => ({ khi: khi.value }), lam_ngay: () => ({}),
   };
   const ve = () => than.replaceChildren(...O[kieu.value]);
   kieu.addEventListener("change", ve); ve();

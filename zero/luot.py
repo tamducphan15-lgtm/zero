@@ -588,7 +588,7 @@ async def bam(bo_nao: str, nguoi: dict, ma: str, dong_y: bool, tg: dict | None =
     bao.the_da_bam(bo_nao, ma)
     nhat_ky.ghi(bo_nao, f"Thẻ {kq}, bấm muộn", t["nhan"])
     if not dong_y:
-        theo_lich.ve_bam_tay(bo_nao, t["lan"])
+        theo_lich.tu_choi_the(bo_nao, t["lan"])
         return {}
     if t["cong_cu"] == dong_co.THE_DOI_MODEL:  # việc đang đợi tự thấy thẻ này đã bấm
         return {}

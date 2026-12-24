@@ -10,7 +10,7 @@ PHUT_IT_NHAT = 5
 
 
 def chuan(l: dict, nay: datetime) -> dict:
-    """Lời đặt lịch thành đúng một trong năm khuôn. Sai thì nói rõ sai gì để người, hay model, sửa được ngay."""
+    """Lời đặt lịch thành đúng một trong các khuôn. Sai thì nói rõ sai gì để người, hay model, sửa được ngay."""
     kieu = l.get("kieu") if isinstance(l, dict) else None
     if kieu == "mot_lan":
         if l.get("sau_phut"):
@@ -37,7 +37,9 @@ def chuan(l: dict, nay: datetime) -> dict:
         return {"kieu": kieu, "phut": _so(l.get("phut"), "số phút giữa hai lần", PHUT_IT_NHAT, 60 * 24 * 31)}
     if kieu == "su_kien":
         return {"kieu": kieu, "khi": str(l.get("khi") or "").strip()[:200]}
-    raise Loi("Chưa rõ lịch. Chọn một trong: mot_lan, ngay, tuan, thang, moi.")
+    if kieu == "lam_ngay":
+        return {"kieu": kieu}
+    raise Loi("Chưa rõ lịch. Chọn một trong: lam_ngay, mot_lan, ngay, tuan, thang, moi, su_kien.")
 
 
 def _so(vat, ten: str, tu: int, den: int) -> int:
@@ -62,6 +64,8 @@ def lan_toi(l: dict, sau: datetime, truoc: datetime | None = None) -> datetime |
     kieu = l["kieu"]
     if kieu == "su_kien":
         return None
+    if kieu == "lam_ngay":
+        return None if truoc else sau
     if kieu == "mot_lan":
         luc = datetime.fromisoformat(l["luc"])
         return luc if luc > sau else None
@@ -81,6 +85,11 @@ def lan_toi(l: dict, sau: datetime, truoc: datetime | None = None) -> datetime |
     return next(luc for luc in ung if luc > sau and luc.weekday() in thu)
 
 
+def mot_lan(l: dict) -> bool:
+    """Chạy xong một lần là hết việc."""
+    return l["kieu"] in ("mot_lan", "lam_ngay")
+
+
 def noi_luc(luc: datetime) -> str:
     return f"{luc:%H:%M} {THU[luc.weekday()]}, {luc:%d/%m/%Y}"
 
@@ -89,6 +98,8 @@ def bang_loi(l: dict) -> str:
     kieu = l["kieu"]
     if kieu == "su_kien":
         return f"Khi {l['khi'] or 'có sự kiện'}"
+    if kieu == "lam_ngay":
+        return "Làm ngay, chạy phía sau"
     if kieu == "mot_lan":
         return "Một lần, " + noi_luc(datetime.fromisoformat(l["luc"]))
     if kieu == "moi":

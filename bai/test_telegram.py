@@ -560,6 +560,16 @@ def test_the_cua_viec_theo_lich_toi_may_ngay(may, gio):
 
 
 # ---------- mạng, trùng, tắt mở ----------
+def test_buoc_duyet_cua_quy_trinh_bam_duoc_tu_dien_thoai(may, gio):
+    may.da_xem = may.tin()[-1]["message_id"]
+    q = gio.tam.goi("POST", "/api/quy-trinh", ten="Bài tuần", buoc=[{"ten": "Viết", "loai": "lam", "giao": "noi bài đây"}, {"ten": "Duyệt", "loai": "duyet", "giao": "Đăng được chưa?"}, {"ten": "Cuối", "loai": "lam", "giao": "noi xong hẳn"}])
+    ma = gio.tam.goi("POST", f"/api/quy-trinh/{q['ma']}/chay")["viec"]
+    t = may.tra("Đăng được chưa?")
+    assert "Cho tự gửi" not in str(t["nut"])
+    assert "bước kế" in str(may.bam(t, "Nhận, đi tiếp"))
+    gio.cho(ma, 1, "xong")
+
+
 def test_mat_mang_roi_co_lai_thi_khong_mat_khong_lap(may, tg):
     tg.dut = True
     tg.nhan(TOKEN, 501, "lúc mất mạng")

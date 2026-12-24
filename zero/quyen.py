@@ -63,6 +63,16 @@ def lenh_lam_that(lenh: str, cwd: Path) -> bool:
     return any(LENH_LAM_THAT.search(c) for c in chu)
 
 
+def ra_ngoai(bo_nao: str, b: dict) -> bool:
+    """Bước đã ghi trong sổ này có gửi hay đổi thứ gì ở ngoài thư mục làm việc không."""
+    if b["ten"] == "Bash":
+        return lenh_lam_that(str(b["tham_so"].get("command", "")), kho.thu_muc_tep(bo_nao))
+    if not b["ten"].startswith("mcp__") or b["ten"].startswith("mcp__zero__"):
+        return False
+    _, ten, luon_hoi, mo_ta = ket_noi.tra_cong_cu(bo_nao, b["ten"])
+    return bool(luon_hoi) or lam_that(ten, mo_ta)
+
+
 def _ket_qua_cua(l: "luot.Luot", duong: str) -> bool:
     """Bản đủ của kết quả dài mà chính lượt này vừa nhận."""
     from . import vong

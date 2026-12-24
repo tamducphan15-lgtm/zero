@@ -262,7 +262,7 @@ def sua_viec(ma: str, than: dict = Body(), n: dict = Depends(ai), b: str = Depen
 
 
 def _truong_viec(than: dict, *them: str) -> dict:
-    return {k: than.get(k) for k in ("ten", "loi_giao", "kieu", "lich", "gui_cho", "mau", "qua_telegram", *them)}
+    return {k: than.get(k) for k in ("ten", "loi_giao", "kieu", "lich", "gui_cho", "mau", "qua_telegram", "chuyen_gia", "quy_trinh", "quyen", *them)}
 
 
 @app.delete("/api/viec/{ma}")
