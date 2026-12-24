@@ -395,7 +395,6 @@ CONG_CU = [mt.Tool(name="hoi_bo_nao_khac", description=(
         "mo": {"type": "string", "description": "Mở đủ một mục: tệp thì đưa đường dẫn, hội thoại thì đưa mã, đúng như kết quả tìm đã ghi."}}})]
 CHI_CHU = {"hoi_bo_nao_khac"}
 NHAN = {"hoi_bo_nao_khac": ("Xem bộ não khác", "bo_nao")}
-CHO_TIM = 4.0  # giây
 
 
 def _bo_khac(tru: str) -> list[dict]:
@@ -437,7 +436,7 @@ def _mo(ma: str, muc: str) -> str:
 
 
 def _tim(ma: str, tu: list[str]) -> str:
-    """So từng từ, bỏ dấu. Tệp xem tới khi hết giờ thì thôi và nói là chưa xem hết."""
+    """So từng từ, bỏ dấu."""
     ten = {h["ma"]: h["ten"] for h in kho.doc("", "SELECT ma, ten FROM nguoi")}
     can_ = (len(tu) + 1) // 2
     thay: list[tuple[int, str]] = []
@@ -455,23 +454,14 @@ def _tim(ma: str, tu: list[str]) -> str:
     for d in kho.doc(ma, "SELECT t.chu, t.vai, t.luc, h.ten, h.ma, h.nguoi FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.chu<>'' AND h.an=0 ORDER BY t.so DESC"):
         ai_ = ten.get(d["nguoi"], "người đã gỡ")
         xet(f"Hội thoại {d['ma']} \"{d['ten']}\" của {ai_}, {d['luc'][:16].replace('T', ' ')}, {ai_ if d['vai'] == 'nguoi' else 'Zero'} nói", d["chu"])
-    goc, dau, xem, bo = kho.thu_muc_tep(ma), time.monotonic(), 0, 0
-    for t in sorted(kho.cac_tep(goc), key=lambda t: -t.stat().st_mtime):
-        if time.monotonic() - dau > CHO_TIM:
-            bo += 1
-            continue
-        xem, duong = xem + 1, Path(t.path)
-        chu, tuong = "", t.stat()
-        if duong.suffix.lower() in CHU and tuong.st_size < TRAN_DOC and not kho.chua_tai_ve(tuong):
-            try:
-                chu = duong.read_text("utf-8", "replace")
-            except OSError:
-                pass
-        xet(f"Tệp {duong.relative_to(goc).as_posix()}, sửa {datetime.fromtimestamp(tuong.st_mtime):%Y-%m-%d}", chu, duong.name)
+    from . import tep  # tep cũng dùng đồ của mảng này
+    ds, con = tep.tim_doan(ma, tu)
+    for d in ds:
+        thay.append((d["khop"], f"[Tệp {d['duong']}{', trang ' + str(d['trang']) if d['trang'] else ''}, sửa {datetime.fromtimestamp(d['luc']):%Y-%m-%d}] {d['doan'] or '(khớp ở tên tệp)'}"))
     thay.sort(key=lambda x: -x[0])
-    het = f"\n\nCòn {bo} tệp chưa xem kịp, thêm từ khoá chính xác hơn rồi tìm lại." if bo else ""
-    return ("\n\n".join(c for _, c in thay[:12]) + (f"\n\nCòn {len(thay) - 12} chỗ nữa khớp ít hơn hoặc cũ hơn." if len(thay) > 12 else "")
-            if thay else f"Không thấy gì với các từ này. Đã xem trí nhớ, bài học, hội thoại và {xem} tệp (tệp Word, Excel, PDF chỉ xem tên). Thử từ khác.") + het
+    con += max(len(thay) - 12, 0)
+    return ("\n\n".join(c for _, c in thay[:12]) + (f"\n\nCòn {con} chỗ nữa khớp ít hơn hoặc cũ hơn." if con else "")
+            if thay else "Không thấy gì với các từ này. Đã xem trí nhớ, bài học, hội thoại và tệp. Thử từ khác.")
 
 
 # ---------- đường web ----------

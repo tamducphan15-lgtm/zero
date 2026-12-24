@@ -97,7 +97,7 @@ def test_nguon_phai_co_that_va_nam_trong_bo_nao(ba, tam):
     assert "Đã tạo trang" in noi["chu"] and trang(ba, "Giờ mở cửa")["nguon"][0]["ten"] == f"Lời {ba.ten} trong trò chuyện"
 
 
-def test_tai_lieu_word_doi_chieu_duoc_con_pdf_thi_noi_ro_la_chua(ba):
+def test_tai_lieu_word_va_pdf_doi_chieu_duoc_con_pdf_khong_doc_duoc_thi_noi_ro(ba):
     import docx
     d = docx.Document()
     d.add_paragraph("Túi da bảo hành 12 tháng.")
@@ -106,6 +106,10 @@ def test_tai_lieu_word_doi_chieu_duoc_con_pdf_thi_noi_ro_la_chua(ba):
     assert "Đã tạo" in ghi(ba, "Bảo hành túi", y("Túi da bảo hành 12 tháng"), nguon="bh.docx")["chu"]
     assert "Đã tạo" in ghi(ba, "Thuê mặt bằng", y("Tiền thuê trả mồng 5 hằng tháng"), nguon="bh.pdf")["chu"]
     assert "máy chưa đối chiếu được" in trang(ba, "Thuê mặt bằng")["nguon"][0]["ghi"] and "máy" not in trang(ba, "Bảo hành túi")["nguon"][0]["ghi"]
+    from test_tep import _pdf
+    (ba.goc / "gia.pdf").write_bytes(_pdf("Bang gia", "Tui vai gia 90.000 moi cai"))
+    assert "CHƯA" in ghi(ba, "Giá túi vải", y("Tui vai gia 75.000 moi cai"), nguon="gia.pdf")["chu"]
+    assert "Đã tạo" in ghi(ba, "Giá túi vải", y("Tui vai gia 90.000 moi cai"), nguon="gia.pdf")["chu"] and "máy" not in trang(ba, "Giá túi vải")["nguon"][0]["ghi"]
 
 
 def test_trung_chu_de_thi_gop_vao_trang_cu_khong_de_trang_moi(co_trang):

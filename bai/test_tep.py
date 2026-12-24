@@ -219,6 +219,43 @@ def test_tim_theo_ten_va_noi_dung_khong_can_dau(tam, o):
     assert not _tim(tam, "thue kho", "chu")
 
 
+def _pdf(*trang: str | None) -> bytes:
+    """PDF nhỏ nhất đọc được: mỗi trang một dòng chữ không dấu, None là trang chỉ có một tấm ảnh."""
+    vat = ["<</Type/Catalog/Pages 2 0 R>>", f"<</Type/Pages/Count {len(trang)}/Kids[{' '.join(f'{5 + 2 * i} 0 R' for i in range(len(trang)))}]>>", "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+           "<</Type/XObject/Subtype/Image/Width 1/Height 1/ColorSpace/DeviceGray/BitsPerComponent 8/Length 1>>stream\n0\nendstream"]
+    for i, t in enumerate(trang):
+        ve = "100 0 0 100 0 0 cm /A Do" if t is None else f"BT /F 12 Tf 50 700 Td ({t}) Tj ET"
+        vat += [f"<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 800]/Resources<</Font<</F 3 0 R>>/XObject<</A 4 0 R>>>>/Contents {6 + 2 * i} 0 R>>", f"<</Length {len(ve)}>>stream\n{ve}\nendstream"]
+    ra, cho = b"%PDF-1.4\n", []
+    for i, v in enumerate(vat, 1):
+        cho.append(len(ra))
+        ra += f"{i} 0 obj{v}endobj\n".encode()
+    return ra + (f"xref\n0 {len(vat) + 1}\n0000000000 65535 f \n" + "".join(f"{c:010d} 00000 n \n" for c in cho) + f"trailer<</Size {len(vat) + 1}/Root 1 0 R>>\nstartxref\n{len(ra)}\n%%EOF").encode()
+
+
+def test_zero_tim_trong_moi_tep_ke_ca_pdf(tam, o):
+    (o / "hop-dong.pdf").write_bytes(_pdf("Dieu khoan chung", "Phi gui xe 1.200.000 moi thang", None))
+    (o / "quet.pdf").write_bytes(_pdf(None))
+    (o / "hong.pdf").write_bytes(b"%PDF-1.4 cut")
+    d = docx.Document()
+    d.add_paragraph("Biên bản: khách xin giảm phí thuê kho")
+    d.save(o / "bb.docx")
+    tim_ = lambda tu: tam.hoi("zero tim_trong_tep " + json.dumps({"tu_khoa": tu}))["chu"]
+    dau = tim_("phí gửi xe hằng tháng")
+    assert f"[{o.name}/hop-dong.pdf, trang 2, sửa " in dau and "1.200.000" in dau and "bb.docx" not in dau
+    assert f"[{o.name}/bb.docx, sửa " in tim_("giam phi kho") and "(khớp ở tên tệp)" in tim_("quet")
+    assert "Không tệp nào" in tim_("phuong tien van chuyen")
+    assert _tim(tam, "gui xe", "chu") == [f"{o.name}/hop-dong.pdf"]
+    doc = lambda ten: tam.hoi("zero doc_tep " + json.dumps({"tep": f"{o.name}/{ten}"}))["chu"]
+    assert "[Trang 2]\nPhi gui xe" in doc("hop-dong.pdf") and "[Trang 3] chỉ có ảnh" in doc("hop-dong.pdf")
+    assert "chỉ có ảnh chụp (1 trang)" in doc("quet.pdf") and "hỏng hoặc có mật khẩu" in doc("hong.pdf")
+    from zero import doc_vp
+    ds = doc_vp.nhin_pdf(o / "hop-dong.pdf", "2-3")
+    assert [chu for chu, _ in ds] == ["Trang 2 trên 3.", "Trang 3 trên 3."] and Image.open(io.BytesIO(ds[0][1])).size == (1125, 1500)
+    nhin = lambda trang: tam.hoi("zero doc_tep " + json.dumps({"tep": f"{o.name}/hop-dong.pdf", "trang": trang}))["chu"]
+    assert "Trang 3 trên 3." in nhin("3") and "không có trang 4" in nhin("4")
+
+
 # ---------- xem ----------
 def _anh() -> io.BytesIO:
     b = io.BytesIO()

@@ -113,8 +113,7 @@ class Hop:
         if ten in self.rieng:
             return [_chu(self.rieng[ten](a))], False
         if ten.startswith("mcp__zero__"):
-            chu, loi = await mcp_zero.goi(self.l, ten.removeprefix("mcp__zero__"), a)
-            return [_chu(chu)], loi
+            return await mcp_zero.goi(self.l, ten.removeprefix("mcp__zero__"), a)
         if ten in ("Glob", "Grep"):
             a = {**a, "path": a.get("path") or "."}
         if ten in self.app or ten == "Bash" or not self.yc.la_chu:  # Chủ đọc, ghi tệp thì khỏi hỏi, y như Claude Code đang chạy

@@ -1,5 +1,6 @@
 """Công cụ riêng của Zero, phục vụ qua HTTP cho đúng lượt đang chạy (mỗi lượt một chìa trong địa chỉ)."""
 import asyncio
+import base64
 import json
 import threading
 
@@ -40,9 +41,9 @@ _VIEC = {
 _TEP = "Đường dẫn tệp, tính từ thư mục làm việc."
 CONG_CU = [
     mt.Tool(name="doc_tep", description=(
-        "Đọc Excel (.xlsx, .xlsm), csv, Word (.docx), PowerPoint (.pptx) ra chữ. Bảng tính: kể mọi trang (cả trang ẩn), ô gộp, công thức, dòng trùng, số ghi bằng chữ. "
-        "Tệp dài thì đọc từng phần, cuối phần nói còn bao nhiêu dòng. PDF, ảnh, .txt, .md thì dùng Read."),
-        inputSchema=_khuon(["tep"], tep=_TEP, trang="Tên trang tính. Trống thì xem tổng quát và đọc các trang đang hiện.",
+        "Đọc Excel (.xlsx, .xlsm), csv, Word (.docx), PowerPoint (.pptx), PDF ra chữ. Bảng tính: kể mọi trang (cả trang ẩn), ô gộp, công thức, dòng trùng, số ghi bằng chữ. "
+        "Tệp dài thì đọc từng phần, cuối phần nói còn bao nhiêu dòng. PDF: đưa `trang` thì nhìn được ảnh của trang đó, dùng khi trang chỉ có ảnh chụp, hay cần xem hình, chữ ký, bố cục bảng. Ảnh, .txt, .md thì dùng Read."),
+        inputSchema=_khuon(["tep"], tep=_TEP, trang="Tên trang tính, trống thì xem tổng quát và đọc các trang đang hiện. Với PDF là số trang muốn nhìn, như 3 hay 3-6.",
             tu_dong={"type": "integer", "description": "Đọc từ dòng này, để đọc tiếp tệp dài."},
             tinh={"type": "array", "items": {"type": "string"}, "description": (
                 "Công thức Excel để tính ngay trên tệp mà không ghi gì, thay cho cộng nhẩm. Ví dụ: =SUMIFS(E:E,F:F,\"Xong\"), =SUM(E2:E90)-E17. Trang csv tên là csv.")})),
@@ -150,12 +151,14 @@ async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
     raise Loi(f"Không có công cụ {ten}.")
 
 
-def _tep(l: "luot.Luot", ten: str, a: dict) -> str:
+def _tep(l: "luot.Luot", ten: str, a: dict) -> str | list:
     goc = l.cwd.resolve()
     duong = (goc / a["tep"]).resolve()
     if not duong.is_relative_to(goc):
         raise Loi("Tệp này nằm ngoài thư mục làm việc nên không mở được.", "Nói rõ điều đó. Người dùng gửi tệp vào chat thì đọc được.")
     if ten == "doc_tep":
+        if duong.suffix.lower() == ".pdf" and duong.is_file() and a.get("trang"):
+            return [k for chu, anh in doc_vp.nhin_pdf(duong, str(a["trang"])) for k in (mt.TextContent(type="text", text=chu), mt.ImageContent(type="image", data=base64.b64encode(anh).decode(), mimeType="image/jpeg"))]
         return doc_vp.doc(goc, duong, a.get("trang") or "", int(a.get("tu_dong") or 1), a.get("tinh"))
     mang.truoc_buoc(l, ten, a)
     with _khoa_ghi:  # hai lời gọi song song cùng sửa một tệp thì làm lần lượt, không đè mất nhau
@@ -195,22 +198,24 @@ async def _danh_sach() -> list[mt.Tool]:
     return [*CONG_CU, *mang.cong_cu_cho(bool(l and l.nguoi["la_chu"]))]
 
 
-async def goi(l: "luot.Luot | None", ten: str, a: dict) -> tuple[str, bool]:
-    """Chạy một công cụ của Zero, lỗi nào cũng thành lời cho model. Trả về (chữ, có lỗi không)."""
+async def goi(l: "luot.Luot | None", ten: str, a: dict) -> tuple[list, bool]:
+    """Chạy một công cụ của Zero, lỗi nào cũng thành lời cho model. Trả về (các khối chữ và ảnh, có lỗi không)."""
+    khoi = lambda chu: [mt.TextContent(type="text", text=chu)]
     try:
         if not l:
             raise Loi("Lượt này đã kết thúc.")
-        return await _goi(l, ten, a), False
+        kq = await _goi(l, ten, a)
+        return kq if isinstance(kq, list) else khoi(kq), False
     except KeyError as e:
-        return f"Thiếu tham số {e}.", True
+        return khoi(f"Thiếu tham số {e}."), True
     except Loi as e:
-        return f"{e.loi} {e.cach_sua or ''}".strip(), True
+        return khoi(f"{e.loi} {e.cach_sua or ''}".strip()), True
 
 
 @may.call_tool(validate_input=False)
 async def _chay(ten: str, a: dict) -> mt.CallToolResult:
-    chu, loi = await goi(luot.theo_chia(may.request_context.request.path_params["chia"]), ten, a or {})
-    return mt.CallToolResult(content=[mt.TextContent(type="text", text=chu)], isError=loi)
+    khoi, loi = await goi(luot.theo_chia(may.request_context.request.path_params["chia"]), ten, a or {})
+    return mt.CallToolResult(content=khoi, isError=loi)
 
 
 def quan_ly() -> StreamableHTTPSessionManager:

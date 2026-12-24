@@ -62,17 +62,22 @@ def loi_dan(bo_nao: str, nguoi: dict) -> str:
 
 
 # ---------- viết trang ----------
-KHONG_DOC_DUOC = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
+KHONG_DOC_DUOC = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
 
 
 @lru_cache(4)  # một tài liệu thường được chắt thành nhiều trang liền nhau
 def _chu_tai_lieu(p: Path, _moc: int) -> str | None:
-    """Chữ của một tài liệu để đối chiếu đoạn trích. None là code không đọc được (PDF, ảnh)."""
+    """Chữ của một tài liệu để đối chiếu đoạn trích. None là code không đọc được (ảnh, PDF chụp)."""
     duoi = p.suffix.lower()
     if duoi in KHONG_DOC_DUOC:
         return None
     if duoi in (".docx", ".pptx"):
         return "\n".join((doc_vp.doc_docx if duoi == ".docx" else doc_vp._doc_pptx)(p))
+    if duoi == ".pdf":
+        try:
+            return None if None in (tr := doc_vp.doc_pdf(p)) else "\n".join(tr)
+        except Loi:
+            return None
     tho = p.read_bytes()
     return "" if b"\0" in tho[:4000] else tho.decode("utf-8-sig", "replace")
 

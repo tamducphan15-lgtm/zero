@@ -16,13 +16,15 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager, suppress
 from datetime import datetime, timedelta
+from itertools import islice
 from pathlib import Path
 from urllib.parse import quote
 
+import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 
-from .. import kho, luot, nhat_ky, quyen, xem_vp
+from .. import doc_vp, kho, luot, nhat_ky, quyen, xem_vp
 from ..duong import bo, can
 from ..loi import Loi
 from .bo_nao import _Ong
@@ -545,7 +547,7 @@ def ds_thu_muc(b: str = Depends(bo)):
 
 @router.get("/api/tep/tim")
 def tim(q: str, trong: str = "ten", b: str = Depends(bo)):
-    """`ten`: mọi từ đều có trong đường dẫn, từ nằm ngay ở tên thì lên trước. `chu`: mọi từ đều có trong nội dung, kể cả Excel, Word, PowerPoint."""
+    """`ten`: mọi từ đều có trong đường dẫn, từ nằm ngay ở tên thì lên trước. `chu`: mọi từ đều có trong nội dung, kể cả Excel, Word, PowerPoint, PDF."""
     tu = kho.bo_dau(q).split()
     if not tu:
         return {"thay": [], "con": 0}
@@ -561,20 +563,61 @@ _khoa_tim = threading.Lock()
 _TRONG_OFFICE = {".docx": r"word/document\.xml", ".pptx": r"ppt/slides/slide\d+\.xml", **dict.fromkeys((".xlsx", ".xlsm"), r"xl/(?:sharedStrings|worksheets/sheet\d+)\.xml")}
 
 
-def _tim_chu(bo_nao: str, tu: list[str]) -> list[dict]:
+@contextmanager
+def _chi_muc(bo_nao: str) -> Iterator[sqlite3.Connection]:
     """Chỉ mục nằm ở tệp riêng, mất thì tự dựng lại. Mỗi lần tìm chỉ đọc lại tệp vừa đổi."""
     with _khoa_tim, closing(sqlite3.connect(kho.goc / "bo_nao" / bo_nao / "tim.db", timeout=15)) as con:
         con.execute("PRAGMA journal_mode=WAL")
         con.execute("CREATE TABLE IF NOT EXISTS chu(duong TEXT PRIMARY KEY, moc TEXT NOT NULL, luc REAL NOT NULL, chu TEXT NOT NULL, tim TEXT NOT NULL)")
         _cap_nhat(con, bo_nao)
+        yield con
+
+
+def _tim_chu(bo_nao: str, tu: list[str]) -> list[dict]:
+    with _chi_muc(bo_nao) as con:
         dong = con.execute(f"SELECT duong, luc, chu, instr(tim, ?) FROM chu WHERE {' AND '.join(['instr(tim, ?)>0'] * len(tu)) or '0'} ORDER BY luc DESC", (tu[0] if tu else "", *tu)).fetchall()
     return [{"duong": d, "thu_muc": False, "luc": luc, "doan": " ".join(chu[max(o - 60, 0):o + 140].split())} for d, luc, chu, o in dong]
+
+
+def tim_doan(bo_nao: str, tu: list[str], so: int = 12) -> tuple[list[dict], int]:
+    """Tệp có từ một nửa số từ trở lên ở tên hay nội dung, khớp nhiều đứng trước, kèm đoạn dày từ nhất và số trang nếu là PDF. Trả thêm số tệp khớp còn lại."""
+    ten = {t: e for t, e in _moi_tep(_goc(bo_nao))}
+    khop = lambda chu: sum(t in chu for t in tu)
+    can_ = (len(tu) + 1) // 2
+    with _chi_muc(bo_nao) as con:
+        dem = " + ".join(["(instr(tim, ?)>0)"] * len(tu))
+        trong = dict(con.execute(f"SELECT duong, {dem} n FROM chu WHERE n>0", tu))
+        ds = [(max(trong.get(t, 0), khop(kho.bo_dau(t))), trong.get(t, 0), e.stat().st_mtime, t) for t, e in ten.items()]
+        ds = sorted((d for d in ds if d[0] >= can_), key=lambda d: (-d[0], -d[1], -d[2]))
+        ra = []
+        for diem, co, luc, t in ds[:so]:
+            chu, gon = con.execute("SELECT chu, tim FROM chu WHERE duong=?", (t,)).fetchone() if co else ("", "")
+            cho = max((m.start() for x in tu for m in islice(re.finditer(re.escape(x), gon), 300)), key=lambda i: khop(gon[i:i + 500]), default=0)
+            o = max(cho - 80, 0)
+            ra.append({"duong": t, "khop": diem, "luc": luc, "trang": chu.count("\f", 0, cho) + 1 if t.lower().endswith(".pdf") and co else 0, "doan": " ".join(chu[o:o + 600].split())})
+    return ra, max(len(ds) - so, 0)
+
+
+CONG_CU = [mt.Tool(name="tim_trong_tep", description=(
+    "Tìm trong nội dung mọi tệp của thư mục làm việc cùng lúc, cả Word, Excel, PowerPoint, PDF. Dùng khi chưa biết điều cần tìm nằm ở tệp nào, thay cho mở từng tệp; Grep không đọc được tệp văn phòng và PDF. "
+    "Trả về tên tệp, trang, đoạn khớp. Đoạn chỉ là trích ngắn: cần số liệu hay điều khoản chính xác thì mở tệp ra đọc. PDF chỉ có ảnh chụp thì không tìm được chữ bên trong."),
+    inputSchema={"type": "object", "required": ["tu_khoa"], "properties": {"tu_khoa": {"type": "string", "description": "Hai tới sáu từ chính, không cần dấu. Không thấy thì thử cách nói khác."}}})]
+NHAN = {"tim_trong_tep": ("Tìm trong các tệp", "tu_khoa")}
+
+
+def goi(l: "luot.Luot", ten: str, a: dict) -> str:
+    tu = list(dict.fromkeys(re.findall(r"\w+", kho.bo_dau(a["tu_khoa"]))))[:12]
+    if not tu:
+        return "Cần vài từ khoá."
+    ds, con = tim_doan(l.bo_nao, tu)
+    return ("\n\n".join(f"[{d['duong']}{', trang ' + str(d['trang']) if d['trang'] else ''}, sửa {datetime.fromtimestamp(d['luc']):%d/%m/%Y}]" + (f" {d['doan']}" if d["doan"] else " (khớp ở tên tệp)") for d in ds)
+            + (f"\n\nCòn {con} tệp khớp ít hơn hoặc cũ hơn." if con else "")) or "Không tệp nào có các từ này. Thử từ khác, ít từ hơn."
 
 
 def _cap_nhat(con: sqlite3.Connection, bo_nao: str) -> None:
     cu, moi = dict(con.execute("SELECT duong, moc FROM chu")), {}
     for ten, e in _moi_tep(_goc(bo_nao)):
-        if KIEU.get(Path(ten).suffix.lower()) in (None, "md", "html", "bang", "word", "slide") and (s := e.stat()).st_size <= 20_000_000 and not kho.chua_tai_ve(s):  # tệp OneDrive chưa tải về: đọc là kéo cả kho về máy
+        if KIEU.get(Path(ten).suffix.lower()) in (None, "md", "html", "bang", "word", "slide", "pdf") and (s := e.stat()).st_size <= (200_000_000 if ten.lower().endswith(".pdf") else 20_000_000) and not kho.chua_tai_ve(s):  # tệp OneDrive chưa tải về: đọc là kéo cả kho về máy
             moi[ten] = (f"{s.st_mtime_ns:x}-{s.st_size:x}", s.st_mtime, e.path)
     con.executemany("DELETE FROM chu WHERE duong=?", [(d,) for d in cu.keys() - moi.keys()])
     can = [t for t, x in moi.items() if cu.get(t) != x[0]]
@@ -585,12 +628,14 @@ def _cap_nhat(con: sqlite3.Connection, bo_nao: str) -> None:
 
 
 def _gon(chu: str) -> str:
-    return unicodedata.normalize("NFC", chu)[:300_000]
+    return unicodedata.normalize("NFC", chu)[:1_000_000]
 
 
 def _chu_de_tim(duong: str) -> str:
     p = Path(duong)
     try:
+        if p.suffix.lower() == ".pdf":
+            return _gon("\f".join(t or "" for t in doc_vp.doc_pdf(p)))
         if mau := _TRONG_OFFICE.get(p.suffix.lower()):
             with zipfile.ZipFile(p) as z:
                 xml = "\n".join(z.read(t).decode("utf-8", "replace") for t in z.namelist() if re.fullmatch(mau, t) and z.getinfo(t).file_size < 50_000_000)
@@ -599,7 +644,7 @@ def _chu_de_tim(duong: str) -> str:
         with open(p, "rb") as f:
             tho = f.read(1_000_000)
         return _gon(_giai(tho)[0]) if _la_chu(tho) else ""
-    except (OSError, zipfile.BadZipFile):
+    except (OSError, zipfile.BadZipFile, Loi):
         return ""  # đang bị chương trình khác giữ, hay tệp hỏng: lần tìm sau tệp đổi thì đọc lại
 
 

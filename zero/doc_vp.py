@@ -1,8 +1,10 @@
-"""Đọc xlsx, csv, docx, pptx ra chữ cho model: từng phần, nói rõ còn bao nhiêu dòng, và nói ra những chỗ dễ làm tính sai."""
+"""Đọc xlsx, csv, docx, pptx, pdf ra chữ cho model: từng phần, nói rõ còn bao nhiêu dòng, và nói ra những chỗ dễ làm tính sai."""
 import csv
 import io
 import re
+import threading
 from collections import defaultdict
+from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
@@ -103,8 +105,13 @@ def doc(goc: Path, duong: Path, trang: str = "", tu_dong: int = 1, tinh: list[st
         raise Loi(f"Không có tệp {ten} trong thư mục làm việc.", f"Các tệp văn phòng đang có: {', '.join(gan) or 'chưa có tệp nào'}.")
     if duoi in VAN_BAN:
         return _trang_chu(ten, doc_docx(duong) if duoi == ".docx" else _doc_pptx(duong), tu_dong)
+    if duoi == ".pdf":
+        tr = doc_pdf(duong)
+        if not any(tr):
+            raise Loi(f"{ten} không có chữ, chỉ có ảnh chụp ({len(tr)} trang).", "Gọi lại với trang=\"1\" để nhìn trang đó, hay \"1-4\" để nhìn bốn trang một lần.")
+        return _trang_chu(ten, [d for i, t in enumerate(tr, 1) for d in (f"[Trang {i}]" + (" chỉ có ảnh, gọi lại với trang=\"" + str(i) + "\" để nhìn" if t is None else ""), *(t or "").split("\n")) if d], tu_dong)
     if duoi not in BANG:
-        raise Loi(f"doc_tep không đọc được đuôi {duoi or '(không có)'}.", "Tệp .xls, .doc, .ppt đời cũ thì lưu lại bằng Office thành .xlsx, .docx, .pptx. PDF, ảnh, chữ thường thì dùng Read.")
+        raise Loi(f"doc_tep không đọc được đuôi {duoi or '(không có)'}.", "Tệp .xls, .doc, .ppt đời cũ thì lưu lại bằng Office thành .xlsx, .docx, .pptx. Ảnh, chữ thường thì dùng Read.")
     t = Tep(duong)
     if trang and not (co := next((k for k in t.so.o if k.lower() == trang.lower()), None)):
         raise Loi(f"Không có trang tính {trang}.", f"Các trang: {', '.join(t.so.o)}.")
@@ -292,6 +299,54 @@ def _mot_dong(chu: str) -> str:
 def _bang_chu(dong: list[list[str]]) -> list[str]:
     ra = ["| " + " | ".join(d) + " |" for d in dong]
     return [*ra[:1], "|" + "---|" * len(dong[0]), *ra[1:]] if dong else []
+
+
+_khoa_pdf = threading.Lock()  # PDFium chỉ chạy được một luồng
+
+
+@contextmanager
+def _mo_pdf(duong: Path):
+    import pypdfium2 as pdfium
+    with _khoa_pdf:
+        try:
+            tep = pdfium.PdfDocument(duong)
+        except pdfium.PdfiumError as e:
+            raise Loi("Không mở được tệp PDF này: tệp hỏng hoặc có mật khẩu.") from e
+        try:
+            yield tep
+        finally:
+            tep.close()
+
+
+def doc_pdf(duong: Path) -> list[str | None]:
+    """Chữ từng trang. None là trang chỉ có ảnh, máy không đọc được chữ. Tệp hỏng hay có mật khẩu thì báo lỗi."""
+    import pypdfium2 as pdfium
+    ra = []
+    with _mo_pdf(duong) as tep:
+        for trang in tep:
+            o = trang.get_textpage()
+            chu = re.sub("(?:\ufffe|\x02)\\s*", "", o.get_text_range()).replace("\r\n", "\n").strip()  # dấu nối của chữ bị ngắt ở cuối dòng
+            ra.append(chu or (None if next(trang.get_objects([pdfium.raw.FPDF_PAGEOBJ_IMAGE]), None) else ""))
+            o.close()
+            trang.close()
+    return ra
+
+
+def nhin_pdf(duong: Path, trang: str) -> list[tuple[str, bytes]]:
+    """Ảnh JPEG của vài trang, để nhìn PDF chụp, hình vẽ, bố cục bảng. `trang` là "3" hay "3-6", nhiều nhất bốn trang một lần."""
+    if not (m := re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+)\s*)?", trang)):
+        raise Loi("Với PDF, trang là số trang, như \"3\" hay \"3-6\".")
+    ra = []
+    with _mo_pdf(duong) as tep:
+        tu, den = int(m[1]), int(m[2] or m[1])
+        if not 1 <= tu <= den <= len(tep):
+            raise Loi(f"Tệp có {len(tep)} trang, không có trang {trang}.")
+        for i in range(tu, min(den, tu + 3) + 1):
+            t, o = tep[i - 1], io.BytesIO()
+            t.render(scale=1500 / max(t.get_size())).to_pil().convert("RGB").save(o, "JPEG", quality=82)
+            ra.append((f"Trang {i} trên {len(tep)}." + (f" Còn tới trang {den}, gọi tiếp." if i == tu + 3 < den else ""), o.getvalue()))
+            t.close()
+    return ra
 
 
 def _trang_chu(ten: str, dong: list[str], tu: int) -> str:
