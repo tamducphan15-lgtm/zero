@@ -16,7 +16,8 @@ GOC = "https://api.telegram.org"
 DO_GIANH = 25  # giây giữ máy lúc nối để xem có chương trình khác cũng đang nghe bot này: Javis bị báo trùng thì 20 giây sau mới gọi lại
 HAN_MA = 600
 CHO_THE = 60  # thẻ hiện trên trang web quá chừng này giây chưa ai bấm thì gửi sang Telegram
-LENH = {"moi": "Mở cuộc mới", "cuoc": "Chọn trong mười cuộc gần nhất", "dung": "Dừng việc đang làm", "viec": "Xem việc theo lịch", "huy": "Thôi không sửa nữa", "giup": "Cách dùng"}
+LENH = {"moi": "Mở cuộc mới", "cuoc": "Chọn trong mười cuộc gần nhất", "dung": "Dừng việc đang làm", "viec": "Xem việc theo lịch", "thoai": "Bật hay tắt trả lời bằng tin thoại", "huy": "Thôi không sửa nữa", "giup": "Cách dùng"}
+LENH_NHOM = ("moi", "dung", "giup")
 TAO_MOI = "Mở BotFather, gõ /newbot để tạo một bot mới riêng cho Zero, rồi dán token của bot đó vào đây."
 
 # Token nằm trong địa chỉ, mà httpx ghi địa chỉ ở mức INFO
@@ -174,7 +175,7 @@ async def go(bo_nao: str) -> None:
 
 
 def _xoa_het(con) -> None:
-    for bang in ("tg_bot", "tg_nguoi", "tg_ma", "tg_den", "tg_di"):
+    for bang in ("tg_bot", "tg_nguoi", "tg_ma", "tg_den", "tg_di", "tg_nhom"):
         con.execute(f"DELETE FROM {bang}")
 
 
@@ -206,8 +207,14 @@ def gan(bo_nao: str, ma: str, chat: str, ten: str, ten_dung: str) -> dict | None
 def go_nguoi(bo_nao: str, chat: str) -> None:
     if not kho.ghi(bo_nao, "DELETE FROM tg_nguoi WHERE ma=?", chat):
         raise Loi("Tài khoản Telegram này không còn gắn.", ma=404)
-    kho.ghi(bo_nao, "DELETE FROM tg_di WHERE chat=?", chat)
+    for bang, cot in (("tg_di", "chat"), ("tg_nhom", "ma")):  # cả những cuộc của người này trong các nhóm
+        kho.ghi(bo_nao, f"DELETE FROM {bang} WHERE {cot}=? OR {cot} LIKE ?", chat, f"%:{chat}")
     nhat_ky.ghi(bo_nao, "Gỡ một tài khoản Telegram", chat)
+
+
+def cho_rieng(chat: str) -> str:
+    """Thẻ Đồng ý, điều riêng của câu hỏi từ nhóm thì về chat riêng của người đó, không bày ra giữa nhóm. Trống là mọi máy của họ."""
+    return "" if ":" in chat else chat
 
 
 def chat_cua(bo_nao: str, nguoi_: str) -> list[str]:
@@ -216,7 +223,7 @@ def chat_cua(bo_nao: str, nguoi_: str) -> list[str]:
 
 # ---------- hàng đợi gửi đi: mỗi thứ một dòng cho mỗi máy, ghi cùng lúc với chuyện sinh ra nó ----------
 def xep(bo_nao: str, nguoi_: str, loai: str, khoa_: str, chat: str = "", sau: float = 0) -> None:
-    """`loai`: tra (câu trả lời, khoá là tin), the (thẻ), bao (dòng chuông), cach (hỏi có lưu cách làm không). Đã xếp rồi thì thôi."""
+    """`loai`: tra (câu trả lời, khoá là tin), noi (chính câu đó bằng tin thoại), the (thẻ), bao (dòng chuông), cach (hỏi có lưu cách làm không). Đã xếp rồi thì thôi."""
     for c in [chat] if chat else chat_cua(bo_nao, nguoi_):
         kho.ghi(bo_nao, "INSERT OR IGNORE INTO tg_di(chat, loai, khoa, sau) VALUES(?,?,?,?)", c, loai, khoa_, time.time() + sau if sau else 0)
 
@@ -230,5 +237,5 @@ def chat_doi(bo_nao: str, tin: str) -> str | None:
 def ghi_cung(con, tg: dict, tin: str) -> None:
     """Cùng giao dịch với tin trả lời vừa mở: tin nhắn tới coi như đã nhận, câu trả lời nằm chờ gửi. Tắt máy lúc nào cũng không mất, không làm hai lần."""
     con.executemany("UPDATE tg_den SET xong=1 WHERE so=?", [(s,) for s in tg.get("so", ())])
-    con.execute("INSERT OR IGNORE INTO tg_di(chat, loai, khoa) VALUES(?, 'tra', ?)", (tg["chat"], tin))
+    con.execute("INSERT OR IGNORE INTO tg_di(chat, loai, khoa, tra_loi, nghe) VALUES(?, 'tra', ?, ?, ?)", (tg["chat"], tin, tg.get("tra_loi"), tg.get("nghe", "")))
     con.execute("UPDATE tg_nguoi SET sua_tin='' WHERE ma=?", (tg["chat"],))

@@ -111,6 +111,12 @@ NANG_SO = [
     """,
     # 24/12/2026, đợt 4A: bài học được đề nghị gộp hay tắt mà người bấm để nguyên thì ba tháng sau mới nhắc lại
     "ALTER TABLE bai_hoc ADD COLUMN giu_luc TEXT NOT NULL DEFAULT ''",
+    # 24/12/2026, đợt 4: nhóm và tin thoại Telegram. Trong nhóm mỗi người một cuộc riêng, `chat` ở mọi bảng tg_ là "nhóm:người". tra_loi là tin trong nhóm được trả lời, nghe là chữ nghe được từ tin thoại
+    """
+    CREATE TABLE tg_nhom(ma TEXT PRIMARY KEY, ten TEXT NOT NULL, hoi_thoai TEXT NOT NULL DEFAULT '');
+    ALTER TABLE tg_di ADD COLUMN tra_loi INTEGER;
+    ALTER TABLE tg_di ADD COLUMN nghe TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 

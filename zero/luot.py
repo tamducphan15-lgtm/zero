@@ -467,7 +467,7 @@ async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | 
     if l.lan:  # việc theo lịch: không ai ngồi trước trang nên báo ngay, không đợi hết mười phút
         _bao_can_bam(l.bo_nao, l.nguoi["ma"], {**the, "hoi_thoai": l.hoi_thoai, "lan": l.lan})
     elif l.tg:
-        telegram.xep(l.bo_nao, l.nguoi["ma"], "the", the["ma"], l.tg["chat"])
+        telegram.xep(l.bo_nao, l.nguoi["ma"], "the", the["ma"], telegram.cho_rieng(l.tg["chat"]))
     else:
         telegram.xep(l.bo_nao, l.nguoi["ma"], "the", the["ma"], sau=telegram.CHO_THE)
     try:

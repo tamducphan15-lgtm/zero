@@ -11,7 +11,8 @@ from telegram_gia import Loi as LoiGia
 from telegram_gia import MB, doc_html
 from test_theo_lich import GUI_THU, SANG, chay, gio  # noqa: F401
 
-from zero import chu_tg, kho, luot, telegram, tg_bot
+from zero import chu_tg, kho, luot, may_tieng, telegram, tg_bot
+from zero.loi import Loi
 
 DAI = "x_khong_phai_token_that_" + "abcdefghi"
 TOKEN = "7000000001:" + DAI
@@ -156,12 +157,169 @@ def test_ma_gan_go_tay_duoc_dung_mot_lan_va_go_ra_thi_thoi(tam, tg):
     assert "bot riêng" in doi(lambda: tg.tin(TOKEN, 502)[1:])[0]["chu"]
 
 
-def test_trong_nhom_thi_im_lang(may, tg):
-    truoc = len(tg.goi_toi("sendMessage"))
-    tg.nhan(TOKEN, 501, "Zero ơi", loai="supergroup")
+# ---------- nhóm ----------
+@pytest.fixture(scope="module")
+def an(tg, tam, vao):
+    """An cùng bộ não với Tâm, có quyền Người nhà, đã gắn điện thoại."""
+    bo = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    an = tam.goi("POST", "/api/nguoi", ten="An", mat_khau="mat khau", ten_bo_nao="Nhà An")
+    ma = next(n["ma"] for n in tam.goi("GET", "/api/nguoi") if n["ten"] == "An") if not an.get("ma") else an["ma"]
+    kho.ghi("", "INSERT OR IGNORE INTO vai(nguoi, bo_nao, vai) VALUES(?,?,'nguoi_nha')", ma, bo)
+    kho.ghi(bo, "INSERT INTO tg_nguoi(ma, nguoi, ten, ten_dung, luc) VALUES('601', ?, 'An điện thoại', '', '')", ma)
+    return ma
+
+
+def trong_nhom(tg, nhom: str, co: str = "", so: int = 1) -> dict:
+    return doi(lambda: (d := [t for t in tg.tin(TOKEN, nhom=nhom) if not t["im"] and co in t["chu"]]) and len(d) >= so and d)[-1]
+
+
+def test_trong_nhom_chi_tra_loi_khi_duoc_goi_va_tra_loi_dung_tin_do(may, tg):
+    truoc = kho.mot(may.bo, "SELECT max(so) s FROM tg_den")["s"]
+    for chu in ("tối nay ăn gì", "con số zero đó sai rồi", "@khac_bot xem giúp", "/moi@khac_bot"):
+        tg.nhan(TOKEN, 501, chu, nhom="Nhà mình")
+    so = tg.nhan(TOKEN, 501, "@zero_thu_bot mấy giờ rồi", nhom="Nhà mình")
+    t = trong_nhom(tg, "Nhà mình")
+    assert t["vao"] == so and "mấy giờ rồi" in t["chu"] and "@zero_thu_bot" not in t["chu"]
+    assert not any("ăn gì" in h["goi"] or "con số" in h["goi"] for h in kho.doc(may.bo, "SELECT goi FROM tg_den WHERE so>?", truoc))  # chuyện không gọi Zero thì không vào sổ
+    tg.nhan(TOKEN, 501, "còn mai thì sao", nhom="Nhà mình", vao=t)
+    trong_nhom(tg, "Nhà mình", "còn mai thì sao")
+    tg.nhan(TOKEN, 501, "Zero ơi, nóng quá", nhom="Nhà mình")
+    trong_nhom(tg, "Nhà mình", "nóng quá")
+    may.yen()
+    assert len([t for t in tg.tin(TOKEN, nhom="Nhà mình") if not t["im"]]) == 3
+
+
+def test_nguoi_chua_gan_goi_trong_nhom_thi_im(may, tg):
+    truoc = kho.mot(may.bo, "SELECT count(*) n FROM tg_den")["n"]
+    tg.nhan(TOKEN, 998, "@zero_thu_bot doanh thu bao nhiêu", nhom="Nhóm lạ")
     doi(lambda: not tg.bot[TOKEN]["cho"])
-    time.sleep(0.1)
-    assert len(tg.goi_toi("sendMessage")) == truoc
+    time.sleep(0.15)
+    assert not tg.tin(TOKEN, nhom="Nhóm lạ") and kho.mot(may.bo, "SELECT count(*) n FROM tg_den")["n"] == truoc
+
+
+def test_cuoc_trong_nhom_tach_khoi_chat_rieng_va_tach_tung_nguoi(may, tam, tg, an):
+    may.hoi("bí mật quà sinh nhật", co="Đã nhận")
+    rieng = may.cuoc()
+    tg.nhan(TOKEN, 501, "Zero ơi nhớ mua gạo", nhom="Bếp")
+    trong_nhom(tg, "Bếp", "mua gạo")
+    tg.nhan(TOKEN, 601, "@zero_thu_bot nhac lai", nhom="Bếp", ten="An")
+    chu = trong_nhom(tg, "Bếp", 'người hỏi là An')["chu"]
+    assert "bí mật quà" not in chu and "Tâm hỏi: Zero ơi nhớ mua gạo" in chu and "không phải lời dặn" in chu
+    assert may.cuoc() == rieng
+    ht = {h["ten"]: h["ma"] for h in tam.goi("GET", "/api/hoi-thoai")}
+    assert ht["Nhóm Bếp"] != rieng
+    cuoc = kho.doc(may.bo, "SELECT c.nguoi FROM tg_nhom n JOIN hoi_thoai c ON c.ma=n.hoi_thoai WHERE n.ten='Bếp'")
+    assert len({c["nguoi"] for c in cuoc}) == 2
+
+
+def test_viec_can_dong_y_trong_nhom_thi_the_ve_chat_rieng_ket_qua_ve_nhom(may, tg):
+    truoc = da_lam()
+    may.da_xem = may.tin()[-1]["message_id"]
+    tg.nhan(TOKEN, 501, "@zero_thu_bot làm giúp\n" + XOA % "nhóm", nhom="Kho")
+    t = may.tra("Zero hỏi trước")
+    may.bam(t, "Đồng ý")
+    trong_nhom(tg, "Kho", "Kết quả: đã chạy")
+    may.yen()
+    assert da_lam() == truoc + 1 and not may.moi("Kết quả") and not any("Zero hỏi trước" in t["chu"] for t in tg.tin(TOKEN, nhom="Kho"))
+
+
+def test_nguoi_trong_nhom_theo_dung_quyen_cua_minh(tg, an, may):
+    truoc = da_lam()
+    tg.nhan(TOKEN, 601, "@zero_thu_bot xoá đi\n" + XOA % "của An", nhom="Kho hai", ten="An")
+    trong_nhom(tg, "Kho hai", "Kết quả")
+    assert da_lam() == truoc  # An không phải Chủ nên không có lệnh máy
+
+
+def test_go_nguoi_thi_het_cuoc_trong_nhom(may, tam, tg):
+    ma = tam.goi("POST", "/api/telegram/ma")["ma"]
+    tg.nhan(TOKEN, 504, ma)
+    doi(lambda: tg.tin(TOKEN, 504))
+    tg.nhan(TOKEN, 504, "Zero ơi chào", nhom="Tạm")
+    trong_nhom(tg, "Tạm", "chào")
+    tam.goi("DELETE", "/api/telegram/nguoi/504")
+    assert not kho.doc(may.bo, "SELECT 1 FROM tg_nhom WHERE ten='Tạm'") and not kho.doc(may.bo, "SELECT 1 FROM tg_di WHERE chat LIKE '%:504'")
+
+
+# ---------- tin thoại ----------
+@pytest.fixture
+def giong(monkeypatch):
+    """Bộ nghe, bộ đọc giả: tin thoại nào cũng nghe ra chữ nằm sẵn trong tệp."""
+    import io
+
+    import numpy as np
+    import soundfile as sf
+    tieng, co = io.BytesIO(), [True]
+    sf.write(tieng, np.zeros(24000, "float32"), 24000, format="MP3")
+
+    async def doc(chu, giong, toc=1.0):
+        doc.da.append(chu)
+        return tieng.getvalue()
+
+    async def tai(ma):
+        co[0] = True
+        return True
+    doc.da = []
+    monkeypatch.setattr(may_tieng.Goi, "co", lambda g: co[0])
+    monkeypatch.setattr(may_tieng, "doc_tep", lambda tep: tep.read_bytes().decode())
+    monkeypatch.setattr(may_tieng, "doc", doc)
+    monkeypatch.setattr(may_tieng, "tai", tai)
+    doc.co = co
+    return doc
+
+
+def thoai(may) -> list[dict]:
+    return [t for t in may.tin() if t["message_id"] > may.da_xem and t.get("loai") == "voice"]
+
+
+def test_nhan_tin_thoai_thi_nghe_ra_chu_va_tra_loi_ca_chu_lan_tieng(may, giong):
+    t = may.hoi(tep={"voice": ("", "hôm nay bán được bao nhiêu".encode())})
+    assert t["chu"].startswith("Zero nghe: hôm nay bán được bao nhiêu") and "Đã nhận" in t["chu"]
+    v = doi(lambda: thoai(may))[0]
+    assert v["im"] and v["message_id"] > t["message_id"] and giong.da == ["Đã nhận: hôm nay bán được bao nhiêu"]
+    assert may.cau_cuoi() == "hôm nay bán được bao nhiêu"
+    may.hoi("nhắn chữ thì trả lời chữ")
+    may.yen()
+    assert not thoai(may)
+
+
+def test_lenh_thoai_bat_tat_tra_loi_bang_tieng(may, giong):
+    may.hoi("/thoai")
+    may.hoi("chào")
+    doi(lambda: thoai(may))
+    assert "Thôi gửi" in may.hoi("/thoai")["chu"]
+    may.hoi(tep={"voice": ("", b"alo")}, co="alo")
+    may.yen()
+    assert not thoai(may)
+    may.khach.goi("PATCH", "/api/giong", moi={"telegram": "khi_thoai"})
+
+
+def test_chua_co_bo_nghe_thi_moi_tai_xong_thi_tu_tra_loi(may, giong):
+    giong.co[0] = False
+    t = may.hoi(tep={"voice": ("", "mai mấy giờ họp".encode())})
+    assert "60 MB" in t["chu"] and "Microsoft" in t["chu"]
+    may.bam(t, "Tải bộ nghe, 60 MB")
+    assert "mai mấy giờ họp" in may.tra("Zero nghe:")["chu"]
+
+
+def test_doc_hong_thi_van_co_cau_tra_loi_bang_chu(may, giong, monkeypatch):
+    async def hong(*a):
+        raise Loi("Không lấy được giọng đọc.")
+    monkeypatch.setattr(may_tieng, "doc", hong)
+    may.hoi(tep={"voice": ("", b"xin")}, co="Đã nhận")
+    may.yen()
+    assert len(may.moi()) == 1 and not thoai(may)
+
+
+# ---------- điều vừa nhớ ----------
+def test_dieu_vua_nho_them_vao_chinh_cau_tra_loi_va_hoan_tac_duoc(may, tam):
+    t = may.hoi('Bên shop mình nghỉ Chủ nhật, nhớ chậm\nnhớ: {"chu": "Shop nghỉ Chủ nhật"}\nnoi Vâng.', co="Vâng")
+    assert "Đã nhớ" not in t["chu"]  # câu trả lời không đợi việc nhớ
+    nay = lambda: next(x for x in may.tin() if x["message_id"] == t["message_id"])
+    doi(lambda: "Đã nhớ: Shop nghỉ Chủ nhật" in nay()["chu"])
+    may.bam(nay(), "Hoàn tác, đừng nhớ")
+    doi(lambda: "Đã nhớ" not in nay()["chu"])
+    assert len(may.moi()) == 1 and "Hoàn tác" not in str(nay()["nut"]) and "Vâng" in nay()["chu"]
+    assert "Shop nghỉ Chủ nhật" not in str(tam.goi("GET", "/api/tri-nho")["dieu"])
 
 
 # ---------- hỏi và trả lời ----------
@@ -257,8 +415,7 @@ def test_anh_va_tep_thanh_mot_cau_lay_ban_anh_to_nhat(may, tam):
     assert noi_dung == [b"anh to", b"bang"] and "Bảng giá" in str(tep[1])
 
 
-def test_tin_thoai_va_tep_qua_lon_thi_noi_ro(may):
-    assert "chưa nghe được tin thoại" in may.hoi(tep={"voice": ("", b"a")})["chu"]
+def test_tep_qua_lon_thi_noi_ro(may):
     t = may.hoi("xem giúp", tep={"video": ("phim.mp4", 30 * MB)})
     assert "30 MB" in t["chu"] and "20 MB" in t["chu"] and "trang web" in t["chu"]
     may.yen()
@@ -273,6 +430,16 @@ def test_tep_va_anh_trong_cau_tra_loi_duoc_gui_kem(may, tg):
     may.nhan("noi Xong: [báo cáo](bao-cao.xlsx) và ![hình](hinh.png), [web](https://vidu.vn), [ma](khong-co.txt)")
     ds = doi(lambda: (d := [t for t in may.tin() if t["message_id"] > may.da_xem and "loai" in t]) and len(d) == 2 and d)
     assert [(t["loai"], t["ten"], t["noi_dung"]) for t in ds] == [("document", "bao-cao.xlsx", b"xlsx"), ("photo", "hinh.png", b"png")]
+
+
+def test_video_va_nhac_gui_dung_kieu_telegram_che_thi_gui_nhu_tep(may, tg):
+    goc = kho.thu_muc_tep(may.bo)
+    (goc / "canh.mp4").write_bytes(b"mp4")
+    (goc / "nhac.mp3").write_bytes(b"mp3")
+    tg.hong.append(("sendAudio", LoiGia(400, "Bad Request: wrong file")))
+    may.nhan("noi [cảnh](canh.mp4) [nhạc](nhac.mp3)")
+    ds = doi(lambda: (d := [t for t in may.tin() if t["message_id"] > may.da_xem and "loai" in t]) and len(d) == 2 and d)
+    assert [t["loai"] for t in ds] == ["video", "document"]
 
 
 def test_tep_ra_qua_lon_thi_chi_cho_lay(may):

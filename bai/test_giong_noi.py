@@ -45,7 +45,7 @@ class O:
     def __init__(self, khach, bo: str = "", **dau):
         goc = str(khach.http.base_url)
         self.o = connect(goc.replace("http", "ws").rstrip("/") + "/api/giong/noi" + (f"?bo_nao={bo}" if bo else ""), proxy=None,
-                         additional_headers={"Cookie": "; ".join(f"{k}={v}" for k, v in khach.http.cookies.items()), **dau})
+                         additional_headers={"Cookie": "; ".join(f"{k}={v}" for k, v in khach.http.cookies.items()), **dau}).__enter__()
 
     def gui(self, x) -> None:
         self.o.send(x.encode() if isinstance(x, str) else json.dumps(x))

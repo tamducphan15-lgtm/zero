@@ -1,5 +1,5 @@
 """Telegram giả, giữ đúng những chỗ hay hỏng của Bot API thật: offset và giữ máy, chỗ nghe sau đá chỗ nghe trước (409), 429, HTML sai thì 400, sửa và xoá tin,
-nút bấm, tải tệp vào tối đa 20 MB, gửi tệp ra tối đa 50 MB.
+nút bấm, tải tệp vào tối đa 20 MB, gửi tệp ra tối đa 50 MB, tin thoại phải là Ogg Opus, nhóm.
 
 Bài kiểm đóng vai người dùng bằng `nhan`, `bam`, rồi đọc `tin(chat)`. Chạy tay: `python bai/telegram_gia.py 7806`, điều khiển qua /gia/...
 """
@@ -68,11 +68,14 @@ class TelegramGia:
         self.bot[token] = {"ten_dung": ten_dung, "ten": ten, "cho": [], "webhook": "", "doi": None, "ke_khac": False, "lenh": [], "da_mo": set()}
         return token
 
-    def nhan(self, token: str, ai: int = 501, chu: str = "", loai: str = "private", ten: str = "Nhi", cach: float = 0, tep: dict | None = None, giu: bool = False, **them) -> int:
-        """Người `ai` nhắn cho bot. `tep`: {"document": (tên, nội dung)} hoặc photo, video, audio, voice; nội dung là số thì chỉ là cỡ tệp. `giu`: tới cùng lúc với tin sau."""
+    def nhan(self, token: str, ai: int = 501, chu: str = "", ten: str = "Nhi", cach: float = 0, tep: dict | None = None, giu: bool = False, nhom: str = "", vao: dict | None = None, **them) -> int:
+        """Người `ai` nhắn cho bot. `tep`: {"document": (tên, nội dung)} hoặc photo, video, audio, voice; nội dung là số thì chỉ là cỡ tệp. `giu`: tới cùng lúc với tin sau.
+        `nhom`: tên nhóm, nhắn trong nhóm đó. `vao`: trả lời vào tin này của bot."""
         so = next(self.so)
         t = {"message_id": so, "date": int(time.time() - cach), "from": {"id": ai, "is_bot": False, "first_name": ten},
-             "chat": {"id": ai if loai == "private" else -100, "type": loai}, **them}
+             "chat": self._noi(ai, nhom), **them}
+        if vao:
+            t["reply_to_message"] = {"message_id": vao["message_id"], "text": vao["chu"], "from": {"id": int(token.split(":")[0]), "is_bot": True, "first_name": "Zero"}}
         for kieu, (ten_tep, noi_dung) in (tep or {}).items():
             ma, co = f"tep{so}", noi_dung if isinstance(noi_dung, int) else len(noi_dung)
             self.tep[ma] = (b"" if isinstance(noi_dung, int) else noi_dung, co)
@@ -82,17 +85,20 @@ class TelegramGia:
                 **o, **({"file_name": ten_tep} if ten_tep else {})}
         if chu:
             t["caption" if tep else "text"] = chu
-        if loai == "private":
-            self.bot[token]["da_mo"].add(str(ai))
+        self.bot[token]["da_mo"].add(str(t["chat"]["id"]))
         self._toi(token, {"message": t}, giu)
         return so
 
-    def bam(self, token: str, nut: dict, ai: int = 501) -> str:
+    @staticmethod
+    def _noi(ai: int, nhom: str) -> dict:
+        return {"id": -1000 - sum(nhom.encode()), "type": "supergroup", "title": nhom} if nhom else {"id": ai, "type": "private"}
+
+    def bam(self, token: str, nut: dict, ai: int = 501, nhom: str = "") -> str:
         """Bấm một nút (lấy từ `nut_cua`)."""
         ma = f"cq{next(self.so)}"
         self.nut[ma] = {}
         self._toi(token, {"callback_query": {"id": ma, "from": {"id": ai, "is_bot": False, "first_name": "Nhi"}, "data": nut["callback_data"],
-                                             "message": {"message_id": nut["tin"], "date": 1, "chat": {"id": ai, "type": "private"}}}})
+                                             "message": {"message_id": nut["tin"], "date": 1, "chat": self._noi(ai, nhom)}}})
         return ma
 
     def _toi(self, token: str, cap_nhat: dict, giu: bool = False) -> None:
@@ -105,8 +111,8 @@ class TelegramGia:
         if b["doi"]:
             b["doi"][0].call_soon_threadsafe(b["doi"][1].set)
 
-    def tin(self, token: str, ai: int = 501) -> list[dict]:
-        return [dict(t) for t in self.tin_het.get((token, str(ai)), [])]
+    def tin(self, token: str, ai: int = 501, nhom: str = "") -> list[dict]:
+        return [dict(t) for t in self.tin_het.get((token, str(self._noi(ai, nhom)["id"])), [])]
 
     @staticmethod
     def nut_cua(t: dict, chu: str) -> dict:
@@ -140,6 +146,9 @@ class TelegramGia:
         return {"url": b["webhook"], "pending_update_count": len(b["cho"])}
 
     async def p_setMyCommands(self, token, b, ts):
+        if (ts.get("scope") or {}).get("type") == "all_group_chats":
+            b["lenh_nhom"] = ts["commands"]
+            return True
         assert all(re.fullmatch(r"[a-z0-9_]{1,32}", c["command"]) and 1 <= len(c["description"]) <= 256 for c in ts["commands"])
         b["lenh"] = ts["commands"]
         return True
@@ -193,7 +202,7 @@ class TelegramGia:
         return nut
 
     def _gui(self, ds, ts, **them) -> dict:
-        t = {"message_id": next(self.so), "im": str(ts.get("disable_notification")).lower() == "true", "nut": self._nut(ts), "chu": "", "ma": ts.get("text", ""), "sua": 0, **them}
+        t = {"message_id": next(self.so), "im": str(ts.get("disable_notification")).lower() == "true", "nut": self._nut(ts), "chu": "", "ma": ts.get("text", ""), "sua": 0, "vao": (ts.get("reply_parameters") or {}).get("message_id"), **them}
         ds.append(t)
         return {"message_id": t["message_id"], "date": int(time.time()), "chat": {"id": ts["chat_id"], "type": "private"}}
 
@@ -243,6 +252,18 @@ class TelegramGia:
     async def p_sendPhoto(self, token, b, ts):
         return await self._gui_tep(token, b, ts, "photo", 10 * MB)
 
+    async def p_sendVideo(self, token, b, ts):
+        return await self._gui_tep(token, b, ts, "video", 50 * MB)
+
+    async def p_sendAudio(self, token, b, ts):
+        return await self._gui_tep(token, b, ts, "audio", 50 * MB)
+
+    async def p_sendVoice(self, token, b, ts):
+        if b"OpusHead" not in (dau := await ts["voice"].read(64)) or not dau.startswith(b"OggS"):
+            raise Loi(400, "Bad Request: wrong file format")
+        await ts["voice"].seek(0)
+        return await self._gui_tep(token, b, ts, "voice", 50 * MB)
+
     async def p_getFile(self, token, b, ts):
         noi_dung, co = self.tep[ts["file_id"]]
         if co > 20 * MB:
@@ -266,7 +287,7 @@ class TelegramGia:
             return JSONResponse(self.bam(token, self.nut_cua(t, ts["chu"])))
         if viec == "dat":
             self.bot[token].update(ts)
-        return JSONResponse([{k: v if not isinstance(v, bytes) else len(v) for k, v in t.items()} for t in self.tin(token, int(ts.get("ai", 501)))])
+        return JSONResponse([{k: v if not isinstance(v, bytes) else len(v) for k, v in t.items()} for t in self.tin(token, int(ts.get("ai", 501)), ts.get("nhom", ""))])
 
 
 def mo(cong: int = 0) -> tuple[TelegramGia, str, uvicorn.Server]:
