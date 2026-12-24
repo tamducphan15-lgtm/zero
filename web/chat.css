@@ -107,6 +107,8 @@ body:not(.o-chat) .cot-ht { display: none; }
 .dang-chay { display: flex; align-items: center; gap: var(--space-8); min-height: 34px; font-size: var(--fs-14); color: var(--accent2-ink); }
 .dang-chay .pha { min-width: 0; overflow-wrap: anywhere; }
 .dang-chay .nho { flex: none; }
+/* Ý Zero đang nghĩ tới: luôn đúng một dòng nên câu dài câu ngắn thay nhau mà không xô gì */
+.y-nghi { max-width: 100%; margin-top: calc(-1 * var(--space-6)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-14); color: var(--text3); }
 .cham { display: inline-flex; gap: 3px; }
 .cham i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent2); animation: nhap 1.2s ease-in-out infinite; }
 .cham i:nth-child(2) { animation-delay: 0.18s; }

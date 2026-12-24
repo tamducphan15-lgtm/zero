@@ -122,6 +122,12 @@ def test_viec_zero_noi_chua_lam_duoc_thi_nam_o_can_anh_chi_sua_loi_giao_roi_chay
     p.goto("/#/viec")
     the = p.locator(".bv-can")
     expect(the).to_contain_text("Không có tệp sổ quỹ tháng 13.")
+    expect(the.locator(".hang .nut")).to_have_text(["Sửa lời giao", "Chạy lại", "Bỏ qua"])  # chạy lại y nguyên thì hỏng y như cũ
+    the.get_by_role("button", name="Sửa lời giao").press("Enter")
+    expect(the.get_by_label("Việc cần làm")).to_be_focused()
+    p.keyboard.press("Escape")
+    expect(the.get_by_label("Việc cần làm")).to_have_count(0)
+    expect(the.get_by_role("button", name="Sửa lời giao")).to_be_focused()
     the.get_by_role("button", name="Sửa lời giao").click()
     the.get_by_label("Việc cần làm").fill("noi Tổng thu 12 triệu")
     the.get_by_role("button", name="Giao lại").click()
@@ -358,3 +364,29 @@ def test_nhieu_viec_toi_gio_mot_luc_thi_chay_tung_dot(tam, gio, monkeypatch):  #
     assert gio.viec(b["ma"])["gan_nhat"] is None
     tam.goi("POST", f"/api/tin/{next(l.ma for l in luot.dang_chay.values() if l.lan)}/dung")
     gio.cho(b["ma"], 1, "xong")
+
+
+def test_dat_theo_gio_va_sua_bang_ban_phim_esc_dong_duoc_con_tro_khong_roi(tam, gio, p):  # noqa: F811
+    p.goto("/#/viec")
+    nut_gio, giao_viec = p.get_by_role("button", name="Đặt theo giờ"), p.get_by_label("Giao việc gì?")
+    giao_viec.fill("Báo doanh thu hôm qua")
+    nut_gio.press("Enter")
+    expect(p.get_by_label("Khi nào chạy")).to_be_focused()
+    p.keyboard.press("Escape")
+    expect(p.get_by_label("Khi nào chạy")).to_have_count(0)
+    expect(nut_gio).to_be_focused()
+    expect(giao_viec).to_have_value("Báo doanh thu hôm qua")
+    nut_gio.press("Enter")
+    p.get_by_label("Khi nào chạy").select_option("ngay")
+    p.get_by_role("button", name="Đặt lịch").press("Enter")
+    expect(p.locator(".bao-noi")).to_contain_text("Đã đặt")
+    expect(giao_viec).to_be_focused()
+    the = p.locator(".bv-dong", has_text="Báo doanh thu hôm qua")
+    if the.get_attribute("open") is None:
+        the.locator("summary").first.press("Enter")
+    for dong in (lambda: p.keyboard.press("Escape"), lambda: the.get_by_role("button", name="Lưu").press("Enter")):
+        the.get_by_role("button", name="Sửa", exact=True).press("Enter")
+        expect(the.get_by_label("Tên việc")).to_be_focused()
+        dong()
+        expect(the.get_by_label("Tên việc")).to_have_count(0)
+        expect(the.get_by_role("button", name="Sửa", exact=True)).to_be_focused()

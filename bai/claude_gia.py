@@ -325,6 +325,13 @@ elif cau.startswith("doi tep "):  # đứng ở bước đầu tới khi có t�
     if "không bước" not in cau:
         goi_may("Read", {"file_path": con.split()[1]})
     noi("Xong. Lời kèm: " + "".join(nhac))
+elif viec == "nghi":  # "nghi <tệp>": nghĩ hai câu tới khi có tệp đó rồi mới viết
+    ra(type="stream_event", event={"type": "content_block_start", "content_block": {"type": "thinking", "thinking": ""}})
+    for chu in ("Anh chị cần bảng giá ba món. Tôi sẽ cộng ", "từng món rồi mới viết. Now I'm counting the words for bảng giá. Câu này còn dở"):
+        ra(type="stream_event", event={"type": "content_block_delta", "delta": {"type": "thinking_delta", "thinking": chu}})
+    while not Path(con).exists():
+        time.sleep(0.02)
+    noi("Xong bảng giá.")
 elif cau == "ngu":
     noi("Đang làm dở")
     (so_phien / "pid").write_text(str(os.getpid()))

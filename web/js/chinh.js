@@ -12,11 +12,12 @@ import { trangCaiDat, trangNguoi, trangModel, dangXuat } from "./cai-dat.js";
 import { gop, napMang } from "./mang.js";
 import { timNhanh } from "./tim-nhanh.js";
 
-const CO_SAN = [{ ma: "viec", ten: "Việc", tenThe: "Mọi việc", ta: "Việc Zero làm thay anh chị: làm ngay, tới giờ, lặp lại, hay khi có chuyện xảy ra.", bt: "viec", nhom: "lam", thu: 10, ve: trangViec }, { ma: "ung-dung", ten: "Ứng dụng", tenThe: "Mọi ứng dụng", ta: "Nối lịch, email, phần mềm bán hàng, bảng tính. Nối xong, hỏi câu sau là Zero dùng được.", bt: "ung_dung", nhom: "may", thu: 10, ve: trangUngDung },
-  { ma: "bai-hoc", ten: "Bài học", ta: "Điều Zero rút ra khi anh chị sửa câu trả lời. Điều về anh chị thì nằm ở Trí nhớ.", bt: "bai_hoc", trong: "tri-nho", thu: 10, ve: trangBaiHoc }, { ma: "cai-dat", ten: "Cài đặt", tenThe: "Chung", ta: "Màu sắc, cỡ chữ, linh vật và cách Zero báo tin. Thứ khác nằm ở các thẻ bên trên.", bt: "cai_dat", nhom: "may", thu: 99, ve: trangCaiDat },
-  { ma: "nguoi", ten: "Người dùng, đăng nhập", tenThe: "Người dùng", ta: "Ai được vào Zero này, mật khẩu của anh chị, và những máy đang đăng nhập.", tu: "tài khoản thành viên mật khẩu", bt: "cai_dat", trong: "cai-dat", thu: 1, ve: trangNguoi },
-  { ma: "model", ten: "Model, giọng nói", tenThe: "Model", ta: "Bộ máy Zero dùng để nghĩ và để nói. Đổi lúc nào cũng được, trí nhớ và tệp giữ nguyên.", bt: "cai_dat", trong: "cai-dat", thu: 2, ve: trangModel }];
-const HAY = ["viec", "khach", "cua-toi"]; // ba trang đứng sẵn cạnh Trò chuyện trong ngăn kéo điện thoại
+const CO_SAN = [{ ma: "viec", ten: "Việc", tenThe: "Mọi việc", ta: "Việc Zero làm thay anh chị: làm ngay, tới giờ, lặp lại, hay khi có chuyện xảy ra.", bt: "viec", nhom: "lam", thu: 10, taCaCon: true, ve: trangViec }, { ma: "ung-dung", ten: "Ứng dụng", tenThe: "Mọi ứng dụng", ta: "Nối lịch, email, phần mềm bán hàng, bảng tính. Nối xong, hỏi câu sau là Zero dùng được.", bt: "ung_dung", nhom: "may", thu: 10, ve: trangUngDung },
+  { ma: "bai-hoc", ten: "Bài học", ta: "Điều Zero rút ra khi anh chị sửa câu trả lời. Điều về anh chị thì nằm ở Trí nhớ.", bt: "bai_hoc", trong: "tri-nho", thu: 10, ve: trangBaiHoc }, { ma: "cai-dat", ten: "Cài đặt", tenThe: "Chung", ta: "Màu sắc, cỡ chữ, linh vật và cách Zero báo tin. Thứ khác nằm ở các thẻ bên trên.", bt: "cai_dat", nhom: "may", thu: 99, taCaCon: true, ve: trangCaiDat },
+  { ma: "nguoi", ten: "Người dùng, đăng nhập", tenThe: "Người dùng", ta: "Ai được vào Zero này, mật khẩu của anh chị, và những máy đang đăng nhập.", tu: "tài khoản thành viên mật khẩu", bt: "cai_dat", trong: "cai-dat", thu: 1, taCaCon: true, ve: trangNguoi },
+  { ma: "model", ten: "Model, giọng nói", tenThe: "Model", ta: "Bộ máy Zero dùng để nghĩ và để nói. Đổi lúc nào cũng được, trí nhớ và tệp giữ nguyên.", bt: "cai_dat", trong: "cai-dat", thu: 2, taCaCon: true, ve: trangModel }];
+const HAY = ["tro-chuyen", "cua-toi", "khach", "viec"]; // bốn trang đứng yên một chỗ trong ngăn kéo điện thoại
+let NGOAI = "tep"; // ô thứ năm: trang ngoài bốn trang đó, mở gần nhất
 const NHOM = [["lam", "Làm việc"], ["nao", "Bộ não"], ["may", "Hệ thống"]];
 let TRANG = [], MUC = []; // TRANG: mọi trang mở được. MUC: các mục trên thanh bên, trang có `trong` thì nằm ở thẻ đầu trang mẹ
 const xepTrang = () => { // các nhóm theo thứ tự cố định, trong nhóm theo số thứ tự của từng trang
@@ -34,9 +35,13 @@ const meCua = (t) => MUC.find((m) => m.ma === t.trong) || t;
 const goc = document.getElementById("goc");
 const hienCua = (lanDau) => { document.querySelectorAll("dialog").forEach((d) => d.close()); goc.replaceChildren(moCua(lanDau, vao)); };
 
+// Đợi phông chữ về rồi mới dựng trang: dựng bằng phông của máy trước thì lúc đổi phông mọi hàng xê dịch. Chậm quá thì thôi đợi
+const chuVe = Promise.all([400, 500, 600].map((d) => document.fonts.load(`${d} 16px "Be Vietnam Pro"`, "aạưđ"))).catch(() => {});
+
 async function vao(toi) {
   phien.toi = toi;
-  await napMang();
+  if (localStorage.getItem("zero.lv_mep") === null) document.documentElement.classList.add("lv-phai", "lv-co"); // máy mới: chừa sẵn dải cho linh vật ở chỗ mặc định, những lần sau tong.js chừa
+  await Promise.all([napMang(), Promise.race([chuVe, new Promise((r) => setTimeout(r, 800))])]);
   xepTrang();
   const cu = localStorage.getItem("zero.bo_nao");
   phien.boNao = String((toi.bo_nao.find((b) => String(b.ma) === cu) || toi.bo_nao[0])?.ma ?? "");
@@ -54,10 +59,10 @@ function dungKhung() {
 
   const muc = MUC.map(({ ma, ten, bt }) => h("a", { class: "muc", href: "#/" + ma, title: ten }, bieu(bt, 19), h("span", {}, ten)));
   const cacMuc = h("div", { class: "cac-muc" }, muc[0], NHOM.map(([n, ten]) => { const ds = muc.filter((_, i) => i && (MUC[i].nhom || "lam") === n); return ds.length && h("div", { class: "nhom-muc" + (n === "may" ? " cuoi" : "") }, n === "nao" ? h("a", { class: "nhom-ten", href: "#/bo-nao", title: "Xem, tạo, đổi các bộ não" }, ten, bieu("mui_ten", 12)) : h("p", { class: "nhom-ten" }, ten), ds); }));
-  // Ngăn kéo ở điện thoại là để đổi cuộc trò chuyện: các trang gọn thành một hàng, trang đang mở luôn có trong hàng, "Tất cả" bung đủ lưới
-  const bungMuc = (co) => { cacMuc.classList.toggle("het", co); nutHet.setAttribute("aria-expanded", String(co)); nutHet.lastChild.textContent = co ? "Thu gọn" : "Tất cả"; };
-  const nutHet = h("button", { type: "button", class: "muc muc-het", "aria-expanded": "false", onclick: () => bungMuc(!cacMuc.classList.contains("het")) }, bieu("ba_cham", 19), h("span", {}, "Tất cả"));
-  cacMuc.append(nutHet);
+  // Ngăn kéo ở điện thoại là để đổi cuộc trò chuyện: các trang gọn thành một hàng, trang đang mở luôn có trong hàng, "Trang khác" bung đủ lưới
+  const bungMuc = (co) => { cacMuc.classList.toggle("het", co); nutHet.setAttribute("aria-expanded", String(co)); nutHet.replaceChildren(bieu(co ? "mui_len" : "luoi", 19), h("span", {}, co ? "Thu gọn" : "Trang khác")); };
+  const nutHet = h("button", { type: "button", class: "muc muc-het", "aria-expanded": "false", onclick: () => bungMuc(!cacMuc.classList.contains("het")) });
+  cacMuc.append(nutHet); bungMuc(false);
   const thu = () => { const t = document.body.classList.toggle("thu-ben"); localStorage.setItem("zero.thu_ben", t ? "1" : ""); };
   document.body.classList.toggle("thu-ben", !!localStorage.getItem("zero.thu_ben"));
   // Điện thoại: thanh trên không đủ chỗ nên ai đang dùng, ô đổi bộ não, tông và Đăng xuất nằm ở chân ngăn kéo; tên bộ não đang mở thì luôn hiện dưới tên trang
@@ -118,7 +123,7 @@ function dungKhung() {
   addEventListener("tong", veTong, { signal: boNghe.signal }); veTong();
   const dauPhai = h("div", { class: "dau-phai" }, nutHinh("them", "Cuộc mới", () => di(null), { class: "chi-nho" }), taoChuong(chat, () => document.body.classList.contains("o-chat"), ds.lamMoi, boNghe.signal), tong, h("span", { class: "dau-ten" }, nguoi.ten), nutHinh("ra", "Đăng xuất", dangXuat, { class: "chi-to" }), h("span", { class: "cho-lv" }));
   const dau = h("header", { class: "dau" }, nutNgan, h("div", { class: "ten-trang" }, tieuDe, tenNao), dauPhai);
-  const datNao = () => (nho.matches ? chan.firstChild : dauPhai)[nho.matches ? "append" : "prepend"](oNao); // một ô chọn, hai chỗ đứng
+  const datNao = () => (nho.matches ? chan.firstChild.append(oNao) : dauPhai.querySelector(".chuong").before(oNao)); // một ô chọn, hai chỗ đứng. Dòng việc đứng trước nó nên hiện ra muộn cũng không đẩy nó sang bên
   nho.addEventListener("change", datNao, { signal: boNghe.signal }); datNao();
   goc.replaceChildren(h("a", { class: "bo-qua", href: "#trang", onclick: (e) => { e.preventDefault(); trang.querySelector("textarea,input,button,a")?.focus(); } }, "Tới nội dung chính"), ngan, h("div", { class: "man-che", onclick: () => dongNgan() }), h("div", { class: "than" }, dau, trang));
 
@@ -129,8 +134,8 @@ function dungKhung() {
     maTruoc = ma;
     const t = TRANG.find((x) => x.ma === ma) || khongVao(ma), laChat = t === TRANG[0], me = meCua(t), the = TRANG.filter((x) => !x.an && meCua(x) === me);
     muc.forEach((m, i) => (MUC[i] === me ? m.setAttribute("aria-current", "page") : m.removeAttribute("aria-current")));
-    const hay = [...new Set(["tro-chuyen", me.ma, ...HAY])].filter((m) => MUC.some((x) => x.ma === m)).slice(0, 4);
-    muc.forEach((m, i) => m.classList.toggle("it", !hay.includes(MUC[i].ma)));
+    if (MUC.includes(me) && !HAY.includes(me.ma)) NGOAI = me.ma;
+    muc.forEach((m, i) => { m.classList.toggle("it", ![...HAY, NGOAI].includes(MUC[i].ma)); m.classList.toggle("nam", MUC[i].ma === NGOAI); });
     document.body.classList.toggle("o-chat", laChat);
     tieuDe.textContent = me.ten;
     const ht = laChat && con ? decodeURIComponent(con) : null;
@@ -139,7 +144,7 @@ function dungKhung() {
       trang.replaceChildren(chat.el); chat.mo(ht, { tin });
       if (tin) history.replaceState(null, "", "#/tro-chuyen/" + con); // bấm lại đúng dòng đó ở chuông vẫn mở được
     } } else {
-      const khung = h("div", { class: "trang-cuon" }, t.ta && !con && !t.tuThe && h("p", { class: "trang-ta" }, t.ta), h("div", { class: "trang-cot" }));
+      const khung = h("div", { class: "trang-cuon" }, t.ta && (!con || t.taCaCon) && !t.tuThe && h("p", { class: "trang-ta" }, t.ta), h("div", { class: "trang-cot" }));
       trang.replaceChildren(...(the.length > 1 && !me.tuThe ? [h("nav", { class: "the-trang", "aria-label": "Các phần của " + me.ten }, the.map((x) => h("a", { href: "#/" + x.ma, "aria-current": x === t ? "page" : null }, x.tenThe || x.ten)))] : []), khung); trang.querySelector(".the-trang [aria-current]")?.scrollIntoView({ inline: "nearest" });
       const hang = trang.querySelector(".the-trang"), conThe = () => hang.classList.toggle("con", hang.scrollLeft + hang.clientWidth < hang.scrollWidth - 4); if (hang) { hang.onscroll = conThe; new ResizeObserver(conThe).observe(hang); } // còn thẻ khuất bên phải thì mờ dần ở mép
       t.ve(khung.lastChild, con);

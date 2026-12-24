@@ -3,6 +3,10 @@
 .bv-cong-dau strong { font-weight: var(--fw-600); }
 .bv-cong .chon-tong { padding: 2px; }
 .bv-cong .chon-tong span { padding: var(--space-6) var(--space-12); font-size: var(--fs-14); }
+/* Ba câu giải thích nằm chồng một chỗ nên khối này cao bằng nhau từ lúc chưa có dữ liệu tới lúc đổi nấc: ô giao việc bên dưới không tụt */
+.bv-giai { display: grid; }
+.bv-giai > p { grid-area: 1 / 1; visibility: hidden; }
+.bv-giai > .xem { visibility: visible; }
 .bv-cong :disabled + span { cursor: default; }
 .bv-phan { display: flex; flex-direction: column; gap: var(--space-10); margin-top: var(--space-6); }
 .bv-phan > h2 { font-size: var(--fs-18); font-weight: var(--fw-600); }
@@ -12,6 +16,9 @@
 .bv-can .the-hoi { margin: 0; }
 .bv-can > .nut-chu { align-self: flex-start; margin-left: calc(-1 * var(--space-8)); }
 .bv-can .hang { align-items: center; }
+/* Cả trang một nút cam đặc là "Giao Zero làm ngay". Nút chính của từng thẻ thì viền cam */
+.bv-can .nut-xac-nhan, .bv-can .nut-xac-nhan:hover:enabled { background: var(--accent-wash-2); border-color: var(--accent-line); color: var(--accent-ink); }
+.bv-can .nut-xac-nhan:hover:enabled { border-color: var(--accent); opacity: 1; }
 .bv-can > .nut-chu, .bv-can .hang > .nut-chu { text-decoration: none; color: var(--accent-ink); }
 .bv-dong { padding: 0; display: block; }
 .bv-dong > summary { display: flex; align-items: center; gap: var(--space-10); min-height: 58px; padding: var(--space-10) var(--space-16); }
@@ -35,6 +42,7 @@
 .dong-tt:hover { color: var(--text); background: var(--surface-2); }
 .dong-tt > span { display: inline-flex; align-items: center; gap: var(--space-4); font-variant-numeric: tabular-nums; }
 .dong-tt .l-can { color: var(--warn-ink); }
+@media (max-width: 1400px) { .dong-tt:has(.l-can, .l-chay) .l-toi { display: none; } } /* chỗ đó nhường tên cuộc, rê vào vẫn đọc được việc kế */
 @media (max-width: 860px) { .dong-tt { padding: 0 var(--space-4); gap: var(--space-8); } .dong-tt .dt-chu, .dong-tt .l-toi { display: none; } }
 .bv-gio { padding-top: var(--space-14); border-top: 1px solid var(--hairline); }
 .bv-tat > .ds-the { margin-top: var(--space-6); }

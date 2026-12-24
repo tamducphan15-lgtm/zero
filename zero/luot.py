@@ -21,6 +21,7 @@ _the_cho: dict[str, asyncio.Future] = {}
 _cho_con, _cho_nen = asyncio.Semaphore(3), asyncio.Semaphore(3)  # mỗi phiên là một chương trình thật trên máy, mở nhiều hơn thì cái nào cũng chậm
 _khoa_hoi_thoai: dict[str, asyncio.Lock] = {}
 CAT_CHU = 6000
+HET_CAU = re.compile(r"(?<=[.!?])\s+|\n+")
 HAN_THE = timedelta(hours=24)
 BI_TAT = "Zero bị tắt lúc đang trả lời câu này. Xem lại các bước đã chạy, rồi gửi lại nếu cần."
 
@@ -405,14 +406,14 @@ def ke_ca_luot(l: Luot) -> str:
 
 async def _nghe(l: Luot, yc: dong_co.YeuCau, an_chu: bool) -> str:
     """Đưa từng sự kiện của một máy vào lượt, trả về đoạn chữ cuối. `an_chu`: lượt viết lại hay một đợt của việc dài, chữ không hiện ra và phiên không phải phiên của hội thoại."""
-    cuoi = ""
+    cuoi = nghi = ""
     async for kieu, *d in vong.canh(l, dong_co.chay(yc)):
         if kieu == "xong":
             cuoi = d[0]
         if kieu == "vet" and "token_ra" in d[0]:
             vet.cong(l.vet, d[0], l.bo_nao, l.hoi_thoai, yc.phien)
             continue
-        if an_chu and kieu in ("chu", "doan", "vet", "xong", "may_chu", "phien"):
+        if an_chu and kieu in ("nghi", "chu", "doan", "vet", "xong", "may_chu", "phien"):
             continue
         if kieu == "chu":
             them = ("\n\n" if l.doan_moi and l.chu else "") + d[0]
@@ -421,6 +422,10 @@ async def _nghe(l: Luot, yc: dong_co.YeuCau, an_chu: bool) -> str:
             l.phat("chu", them=khoa.che(them, l.bi_mat))
         elif kieu == "doan":
             l.doan_moi = True
+        elif kieu == "nghi":  # chỉ để xem lúc đợi, không vào sổ: phát từng câu đã trọn, câu sau thay câu trước
+            *cau, nghi = HET_CAU.split(nghi + d[0])
+            if y := next((c for c in reversed(cau) if _la_tieng_viet(c)), ""):
+                l.phat("nghi", chu=khoa.che(" ".join(y.replace("**", "").replace("`", "").split())[:300], l.bi_mat))
         elif kieu == "goi" and d[1] not in quyen.BUOC_AN:
             ten, ts = ket_noi.mo_goi(d[1], d[2])
             _doi_buoc(l, d[0], ten=ten, nhan=quyen.nhan_buoc(l.bo_nao, ten, ts), tham_so=_cat(ts), ket_qua="", trang_thai="dang")
@@ -446,6 +451,12 @@ async def _nghe(l: Luot, yc: dong_co.YeuCau, an_chu: bool) -> str:
     if yc.chon.may != "claude" and not an_chu and not l.thu:
         kho.sua(l.bo_nao, "hoi_thoai", l.hoi_thoai, phien=None)  # phiên Claude cũ không có câu này: lần sau kể lại từ đầu
     return cuoi
+
+
+def _la_tieng_viet(cau: str) -> bool:
+    """Bản tóm ý nghĩ của Claude lúc tiếng Việt, lúc tiếng Anh. Câu tiếng Anh thì không đưa cho người dùng."""
+    tu = re.findall(r"[^\W\d_]+", cau)
+    return len(tu) > 3 and sum(not t.isascii() for t in tu) > 0.4 * len(tu)
 
 
 def _doi_buoc(l: Luot, ma: str, **doi) -> None:

@@ -1,5 +1,5 @@
 // Trang Việc: mọi thứ chạy phía sau ở một chỗ. Cần anh chị quyết gì, đang chạy gì, sắp tới gì, nên làm gì, đã xong gì.
-import { h, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, baoLau, lucNao, gonTen } from "./dom.js";
+import { h, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, baoLau, lucNao, gonTen, escDong } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { veBuoc, quyet } from "./chay-buoc.js";
 import { veThe } from "./tin.js";
@@ -49,6 +49,7 @@ export async function trangViec(goc, maTim) {
     r.che_do === "tat" ? baoTat() : bao("Đã giao. Xong thì báo ở chuông.");
   }, [nutGio, h("span", { class: "nho" }, "Zero làm nền, xong báo ở chuông.")]);
   // Đặt theo giờ: hỏi giờ ngay dưới ô giao việc, cùng biểu mẫu với chỗ Sửa.
+  const veLai = () => (matchMedia("(pointer: coarse)").matches ? nutGio : cau).focus({ preventScroll: true }); // màn cảm ứng thì không vào ô gõ, khỏi bật bàn phím ảo
   function dongGio() { oGio.hidden = true; oGio.replaceChildren(); giao.lastChild.hidden = false; nutGio.setAttribute("aria-expanded", "false"); }
   async function moGio(san, b) {
     b.disabled = true;
@@ -56,15 +57,18 @@ export async function trangViec(goc, maTim) {
       const f = mauViec({ ten: "", kieu: "lam", gui_cho: "", mau: "", chuyen_gia: "", quy_trinh: "", quyen: "toan_quyen", qua_telegram: false, lich: { kieu: "mot_lan" }, ...san }, await khoMau(), r.co_telegram, "Đặt lịch", async (t) => {
         if (!cau.reportValidity()) return;
         const v = await goi("POST", "/viec", { ...t, loi_giao: cau.value.trim() });
-        cau.value = ""; dongGio(); maTim = v.ma; await nap();
+        cau.value = ""; dongGio(); veLai(); maTim = v.ma; await nap();
         r.che_do === "tat" && v.kieu === "lam" ? baoTat() : bao(`Đã đặt "${gonTen(v.ten)}". Lần tới: ${v.lan_toi_chu}.`);
-      }, dongGio, true);
+      }, thoiGio, true);
       oGio.replaceChildren(f); oGio.hidden = false; giao.lastChild.hidden = true; nutGio.setAttribute("aria-expanded", "true");
       (cau.value ? f.querySelector("select") : cau).focus({ preventScroll: true });
       f.scrollIntoView({ block: "nearest" });
     } catch (x) { baoLoi(x); }
     b.disabled = false;
   }
+  const thoiGio = () => { dongGio(); nutGio.focus({ preventScroll: true }); };
+  const oGiao = h("div", { class: "the-kinh khoi" }, giao, oGio);
+  escDong(oGiao, () => { if (!oGio.hidden) thoiGio(); });
   const oCong = h("div", { class: "bv-cong" }), cac = new Map();
   const phan = (ten) => { const so = h("span", { class: "bv-so" }), ds = h("div", { class: "ds-the" }); return { ds, so, el: h("section", { class: "bv-phan", hidden: true }, h("h2", {}, ten, " ", so), ds) }; };
   const P = { can: phan("Cần anh chị"), chay: phan("Đang chạy"), goi_y: phan("Gợi ý"), toi: phan("Sắp tới"), tat: phanTat(), xong: phan("Đã xong") };
@@ -73,16 +77,17 @@ export async function trangViec(goc, maTim) {
   P.toi.ds.before(oDoi);
   const trong = h("div", { class: "trong", hidden: true }, bieu("viec", 28), h("h2", {}, "Chưa có việc nào"), h("p", {}, "Bấm một câu dưới đây để thử, rồi sửa lại theo ý mình."),
     h("div", { class: "hang" }, VI_DU.map(([c, viec, san]) => nut(c, (e) => { cau.value = viec; san ? moGio(san(), e.currentTarget) : (dongGio(), cau.focus()); cau.scrollIntoView({ block: "center" }); }, { kieu: "nut-vi-du" }))));
-  goc.append(oCong, h("div", { class: "the-kinh khoi" }, giao, oGio), P.can.el, P.chay.el, P.goi_y.el, P.toi.el, P.tat.el, P.xong.el, trong);
+  veCong();
+  goc.append(oCong, oGiao, P.can.el, P.chay.el, P.goi_y.el, P.toi.el, P.tat.el, P.xong.el, trong);
 
   function veCong() {
-    const k = r.che_do + r.doi_duoc;
+    const che = r?.che_do, k = che + r?.doi_duoc; // chưa có dữ liệu thì vẽ đủ khung mà chưa sáng nấc nào
     if (oCong.dataset.k === k) return;
     oCong.dataset.k = k;
-    const giai = h("p", { class: "nho" }, CHE_DO[r.che_do][1]), xem = (ma) => () => { giai.textContent = CHE_DO[ma][1]; }; // rê hay tab tới nấc nào thì đọc được nấc đó
+    const giai = h("div", { class: "bv-giai" }, Object.values(CHE_DO).map(([, chu]) => h("p", { class: "nho" }, chu))), xem = (ma) => () => Object.keys(CHE_DO).forEach((m, i) => giai.children[i].classList.toggle("xem", m === ma)); // rê hay tab tới nấc nào thì đọc được nấc đó
     oCong.replaceChildren(h("div", { class: "bv-cong-dau" }, h("strong", { id: "bv-cong" }, "Zero tự làm việc nền"), h("div", { class: "chon-tong", role: "radiogroup", "aria-labelledby": "bv-cong" }, Object.entries(CHE_DO).map(([ma, [ten]]) =>
-      h("label", { title: CHE_DO[ma][1], onmouseenter: xem(ma), onmouseleave: xem(r.che_do), onfocusin: xem(ma), onfocusout: xem(r.che_do) }, h("input", { type: "radio", name: "che-do", value: ma, checked: ma === r.che_do, disabled: !r.doi_duoc, onchange: async () => { try { await goi("PUT", "/bang-viec/che-do", { che: ma }); } catch (e) { baoLoi(e); } oCong.dataset.k = ""; nap(); } }), h("span", {}, ten))))),
-    giai);
+      h("label", { title: CHE_DO[ma][1], onmouseenter: xem(ma), onmouseleave: xem(che), onfocusin: xem(ma), onfocusout: xem(che) }, h("input", { type: "radio", name: "che-do", value: ma, checked: ma === che, disabled: !r?.doi_duoc, onchange: async () => { try { await goi("PUT", "/bang-viec/che-do", { che: ma }); } catch (e) { baoLoi(e); } oCong.dataset.k = ""; nap(); } }), h("span", {}, ten))))),
+    giai); xem(che)();
   }
   // Ô nào chữ y nguyên thì giữ nguyên phần tử, ô đang gõ dở thì không vẽ lại.
   function o(khoa, d, ve) {
@@ -157,13 +162,14 @@ const CAN = {
       d.trang_thai === "loi" && [h("p", { class: "nhieu-dong" }, d.loi), h("div", { class: "hang" }, nut("Thử lại", lam_("/lam-lai"), { bt: "thu_lai", kieu: "nut-xac-nhan" }), nut("Bỏ việc", lam_("/bo")))], moTeam(d));
   },
   hong(d, nap) {
-    const o = h("div"), chay = () => goi("POST", `/viec/${d.viec}/chay`), sua = () => {
+    const o = h("div"), chay = () => goi("POST", `/viec/${d.viec}/chay`), nutSua = nut("Sửa lời giao", () => sua(), { bt: "sua" }), thoi = () => { o.replaceChildren(); nutSua.focus(); }, sua = () => {
       const giao = h("textarea", { rows: "3", required: true, maxlength: "4000", value: d.loi_giao, "data-loi": "Chưa viết việc cần làm." });
-      o.replaceChildren(bieuMau([oNhap("Việc cần làm", giao)], "Giao lại", async () => { await goi("PATCH", "/viec/" + d.viec, { loi_giao: giao.value.trim() }); await chay(); giao.defaultValue = giao.value; await nap(); }, nut("Thôi", () => o.replaceChildren())));
+      o.replaceChildren(bieuMau([oNhap("Việc cần làm", giao)], "Giao lại", async () => { await goi("PATCH", "/viec/" + d.viec, { loi_giao: giao.value.trim() }); await chay(); giao.defaultValue = giao.value; await nap(); }, nut("Thôi", thoi)));
       giao.defaultValue = d.loi_giao; giao.focus();
     };
+    escDong(o, thoi);
     return canThe(d, d.ten, h("p", {}, huy("hong"), " ", h("span", { class: "nho" }, lucNao(d.luc, true))), h("p", { class: "nhieu-dong" }, d.loi), o,
-    h("div", { class: "hang" }, nut("Chạy lại", lam(nap, chay), { bt: "thu_lai", kieu: "nut-xac-nhan" }), nut("Sửa lời giao", sua, { bt: "sua" }), nut("Bỏ qua", lam(nap, () => goi("POST", `/bang-viec/lan/${d.lan}/xem`))), mo(d.hoi_thoai, d.tin, "Xem đã làm gì")));
+    h("div", { class: "hang" }, nutSua, nut("Chạy lại", lam(nap, chay), { bt: "thu_lai" }), nut("Bỏ qua", lam(nap, () => goi("POST", `/bang-viec/lan/${d.lan}/xem`))), mo(d.hoi_thoai, d.tin, "Xem đã làm gì")));
   },
   nghi(d, nap) {
     const o = d.dieu.map((x) => h("label", { class: "o-chon" }, h("input", { type: "checkbox", value: x, checked: true }), h("span", {}, x))), them = h("textarea", { rows: "1", maxlength: "1000", placeholder: "Chỗ khác cần sửa", "aria-label": "Chỗ khác cần sửa" });
@@ -232,6 +238,7 @@ function the(v, nap, coTelegram) {
   const duong = "/viec/" + v.ma, dau = h("summary"), than = h("div", { class: "khoi" }), el = h("details", { class: "the-kinh viec bv-dong", "data-viec": v.ma }, dau, than);
   let dangSua = false, moLan = false;
   const bam = (viecLam, noi) => lam(nap, viecLam, noi);
+  const nutSua = nut("Sửa", sua, { bt: "sua" }), thoiSua = () => { ve(); nutSua.focus(); };
   const vaCap = async (t) => { v = await goi("PATCH", duong, t); ve(); };
 
   function trangThai() {
@@ -263,7 +270,7 @@ function the(v, nap, coTelegram) {
       v.kieu === "lam" && h("p", { class: "nho" }, [`Quyền: ${QUYEN[v.quyen][0]}`, v.qua_telegram && "báo kết quả qua Telegram", v.tu_chay && (v.gui_cho === "khach" ? "đang tự gửi khi đúng câu mẫu" : "đang tự gửi, không hỏi trước"), v.model_nhe && `chạy tốt 10 lần liền nên đang dùng model nhẹ hơn (${v.model_nhe})`].filter(Boolean).join(", ")),
       v.gui_cho === "khach" && !v.mau && v.bam_lien >= 5 && h("p", { class: "nho" }, "Muốn việc này tự gửi cho khách thì bấm Sửa rồi thêm câu mẫu."),
       lanGanNhat(),
-      h("div", { class: "hang" }, v.kieu === "lam" && !dangChay(v) && !vuaGiao(v) && !v.dang_doi && nut("Chạy ngay", bam(() => goi("POST", duong + "/chay")), { bt: "chay" }), nut("Sửa", sua, { bt: "sua" }),
+      h("div", { class: "hang" }, v.kieu === "lam" && !dangChay(v) && !vuaGiao(v) && !v.dang_doi && nut("Chạy ngay", bam(() => goi("POST", duong + "/chay")), { bt: "chay" }), nutSua,
         !MOT_LAN.includes(v.lich.kieu) && nut(v.bat ? "Tạm tắt" : "Bật lại", bam(() => vaCap({ bat: !v.bat }))), v.tu_chay && nut("Hỏi lại trước khi gửi", bam(() => vaCap({ tu_chay: false }))),
         nut("Xoá", (e) => xoa(e.currentTarget), { bt: "xoa", kieu: "nut-nguy" })),
       v.kieu === "lam" && v.gan_nhat && h("details", { class: "viec-xong", open: moLan, ontoggle: (e) => { if (e.target !== e.currentTarget) return; moLan = e.target.open; if (moLan && e.target.children.length < 2) e.target.append(cacLan(v.ma, nap)); } }, h("summary", {}, bieu("mui_ten", 16), "Các lần đã chạy")),
@@ -284,8 +291,9 @@ function the(v, nap, coTelegram) {
       const { lich, ...con } = t;
       await vaCap(JSON.stringify(v.lich) === JSON.stringify(lich) ? con : t);
       bao(v.lan_toi_chu ? `Đã lưu. Lần tới: ${v.lan_toi_chu}.` : "Đã lưu.");
-      nap();
-    }, ve));
+      nutSua.focus(); nap();
+    }, thoiSua));
+    escDong(than.firstChild, thoiSua); b.disabled = false;
     than.querySelector("input").focus();
   }
   ve();

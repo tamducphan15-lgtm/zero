@@ -16,6 +16,8 @@ export function h(the, thuoc, ...con) {
 // Nét vẽ của bộ Lucide (giấy phép ISC), khung 24.
 export const NET = {
   ba_cham: "M11 5a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 19a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+  luoi: "M4 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM15 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM15 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1ZM4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1Z",
+  mui_len: "m18 15-6-6-6 6",
   tai_ve: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
   cam: "M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1Z",
   cham: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
@@ -110,6 +112,9 @@ export function oNhap(nhan, o, ghi) {
   if (ghi) that.setAttribute("aria-describedby", that.id + "g");
   return h("div", { class: "o" }, h("label", { for: that.id }, nhan), o, ghi && h("p", { class: "nho", id: that.id + "g" }, ghi));
 }
+
+// Esc đóng một biểu mẫu mở ngay trong trang, như Esc đóng hộp thoại. Bộ gõ đang ghép chữ thì phím đó là của bộ gõ
+export const escDong = (el, dong) => el.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); dong(); } });
 
 export const khoiLoi = (e, thuLai, nhan = "Thử lại") => h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"),
   h("div", { class: "bao-than" }, h("p", {}, e.loi || String(e)), e.cach_sua && h("p", { class: "nho" }, e.cach_sua),
