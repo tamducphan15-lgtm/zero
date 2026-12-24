@@ -2,6 +2,8 @@
 // Mặc định là tối, màu cam, chữ vừa như DESIGN.md. Mỗi lần vẽ lại phát sự kiện `tong`.
 (() => {
   const may = matchMedia("(prefers-color-scheme: light)"), goc = document.documentElement, doc = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+  const mep = localStorage.getItem("zero.lv_mep"); // linh vật lần trước đứng mép nào: chừa dải cho nó ngay, không đợi nó nạp xong rồi mới xô trang đi 60px
+  if (mep === "phai" || mep === "trai") goc.classList.add("lv-" + mep, "lv-co");
   const g = window.giaoDien = {
     dat: doc("zero.giao_dien"), cot: doc("zero.cot"),
     luu: null, hong: null, lan: 0, // mảng giao_dien đặt vào: gửi phần vừa đổi lên máy chủ; báo khi không gửi được

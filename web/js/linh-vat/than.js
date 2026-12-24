@@ -37,7 +37,7 @@ export async function taoThan({ menu, loi }) {
   const lo = { x: new LoXo(0, 1, 0.38), y: new LoXo(0, 1, 0.38), nghieng: new LoXo(0, 0.8, 0.4), quay: new LoXo(0, 1, 0.45), cui: new LoXo(0, 1, 0.45), bep: new LoXo(0, 0.38, 0.32), nhay: new LoXo(0, 0.5, 0.42), nx: new LoXo(0, 1, 0.22), ny: new LoXo(0, 1, 0.22) };
   const LO_MAT = Object.fromEntries(["mo", "cuoi", "ma", "sang", "m0", "m1", "m2", "y0", "y1", "y2"].map((k) => [k, new LoXo(0, 1, 0.24)]));
   const lo_ra = () => (rong.matches ? 52 : 34); // phần thấy được: nhỏ hơn dải trang chừa ở mép đó (--dai-lv ở linh_vat.css)
-  const danhDau = () => { for (const b of ["phai", "trai"]) document.documentElement.classList.toggle("lv-" + b, ben === b && !el.hidden); document.documentElement.classList.toggle("lv-co", !el.hidden); };
+  const danhDau = () => { for (const b of ["phai", "trai"]) document.documentElement.classList.toggle("lv-" + b, ben === b && !el.hidden); document.documentElement.classList.toggle("lv-co", !el.hidden); localStorage.setItem("zero.lv_mep", el.hidden ? "" : ben); }; // tong.js đọc lại lúc mở trang, để trang chừa dải ngay từ khung hình đầu
   function datDich(ngay) {
     danhDau();
     if (nho.matches) { const o = document.querySelector(".cho-lv")?.getBoundingClientRect(); if (o) { lo.x.dich = o.left + o.width / 2; lo.y.dich = o.top + o.height / 2; } }

@@ -162,18 +162,21 @@ export function bieuMau(than, nhanNut, gui, phu) {
 // ---------- thông báo nổi ----------
 const khay = h("div", { class: "khay-bao", role: "status", "aria-live": "polite" });
 document.body.append(khay);
-// Ở Trò chuyện thì đứng trên cùng của khung chat: đáy có câu trả lời mới nhất với hàng nút của nó, bảng gợi ý và ô soạn. Trang khác thì giữa đáy màn, ngay trên thanh soạn ở đáy (data-o-day) nếu có
+// Ở Trò chuyện thì đứng trên cùng của khung chat: đáy có câu trả lời mới nhất với hàng nút của nó, bảng gợi ý và ô soạn. Trang khác thì đè lên câu đầu trang, sát mép phải của cột: chỗ đó chỉ có lời dẫn, còn đáy là hàng người ta vừa bấm. Trang không có câu đó (đang xem một tệp, một cuộc khách) thì giữa đáy màn, trên thanh soạn ở đáy (data-o-day) nếu có
 function datKhay() {
-  const cuon = document.querySelector(".o-chat .cuon")?.getBoundingClientRect(), t = document.querySelector(".than")?.getBoundingClientRect(), day = [...document.querySelectorAll("[data-o-day]")].map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight);
-  khay.style.left = t && innerWidth > 860 ? (cuon ? cuon.left + cuon.width / 2 : t.left + t.width / 2) + "px" : "";
-  khay.style.top = cuon ? cuon.top + 10 + "px" : "auto"; khay.style.bottom = cuon ? "auto" : Math.max(24, innerHeight - Math.min(innerHeight, ...day.map((r) => r.top)) + 12) + "px";
+  const cuon = document.querySelector(".o-chat .cuon")?.getBoundingClientRect(), t = document.querySelector(".than")?.getBoundingClientRect(), day = [...document.querySelectorAll("[data-o-day]")].map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight).sort((a, b) => a.top - b.top)[0];
+  const ta = !cuon && !day && document.querySelector(".trang-ta, .kh-than > .dan"), cot = ta && document.querySelector(".trang-cot").getBoundingClientRect(), dinh = cuon ? cuon.top + 10 : ta ? Math.max(...[...document.querySelectorAll(".dau, .the-trang, .kh-tab")].map((e) => e.getBoundingClientRect().bottom)) + 4 : 0, to = innerWidth > 860;
+  khay.classList.toggle("phai", !!ta && to);
+  khay.style.left = t && to ? (cuon ? cuon.left + cuon.width / 2 : ta ? cot.right - 18 : day ? day.left + day.width / 2 : t.left + t.width / 2) + "px" : "";
+  khay.style.maxWidth = !cuon && day && to ? Math.min(520, day.width - 24) + "px" : ""; // Hộp thư ba cột: không lấn sang cột bên
+  khay.style.top = dinh ? dinh + "px" : "auto"; khay.style.bottom = dinh ? "auto" : Math.max(24, innerHeight - (!cuon && day ? day.top : innerHeight) + 12) + "px";
 }
 // Chỉ theo dõi khi có lời báo: trang tới muộn, thanh soạn cao lên thì dời theo
 let hanDat = 0;
 const datSau = () => { hanDat ||= requestAnimationFrame(() => { hanDat = 0; datKhay(); }); }, theoTrang = new MutationObserver(datSau), theoCo = new ResizeObserver(datSau);
 new MutationObserver(() => {
   theoTrang.disconnect(); theoCo.disconnect(); datKhay();
-  if (khay.children.length) { theoTrang.observe(document.getElementById("goc"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style"] }); theoCo.observe(document.body); }
+  if (khay.children.length) { theoTrang.observe(document.getElementById("goc"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style"] }); theoTrang.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); theoCo.observe(document.body); for (const e of document.querySelectorAll("[data-o-day], .o-chat .cuon")) theoCo.observe(e); } // lớp ở <html> đổi (linh vật chừa dải) hay thanh soạn đổi cỡ thì canh lại
 }).observe(khay, { childList: true });
 // Sang trang khác thì lời báo cũ đi theo trang cũ, trừ lỗi và lời có nút. Lời vừa ra cùng lúc đổi trang là nói về trang mới
 addEventListener("hashchange", () => setTimeout(() => { for (const o of [...khay.children]) if (o.bo && performance.now() - o.luc > 700) o.bo(); }));

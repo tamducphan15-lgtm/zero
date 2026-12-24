@@ -6,7 +6,7 @@ export function moCua(lanDau, vao) {
   const o = (t) => h("input", { type: "text", required: true, maxlength: "60", ...t });
   const than = lanDau
     ? [oNhap("Tên của anh chị", o({ name: "ten", autocomplete: "username" }), "Zero sẽ gọi bằng tên này, cũng là tên để đăng nhập."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự."),
-      h("details", { class: "nho" }, h("summary", {}, "Đặt tên cho kho riêng (không bắt buộc)"), oNhap("Tên kho", o({ name: "ten_bo_nao", value: "Bộ não chính" }), "Zero gọi kho này là bộ não: nơi giữ chat, tệp và trí nhớ của riêng anh chị."))]
+      h("details", { class: "nho" }, h("summary", {}, "Đặt tên cho bộ não (không bắt buộc)"), oNhap("Tên bộ não", o({ name: "ten_bo_nao", value: "Bộ não chính" }), "Bộ não là nơi giữ chat, tệp và trí nhớ của riêng anh chị."))]
     : [oNhap("Tên", o({ name: "ten", autocomplete: "username" })), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "current-password" }))];
   const oMa = oNhap("Mã sáu số", o({ name: "ma_so", required: false, inputmode: "numeric", autocomplete: "one-time-code", maxlength: "7" }), "Mở ứng dụng xác thực trên điện thoại để xem mã.");
   oMa.hidden = true;

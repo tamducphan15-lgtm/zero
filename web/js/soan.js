@@ -19,6 +19,7 @@ export function taoSoan(viec) {
   const cach = h("div", { class: "soan-cach", role: "radiogroup", "aria-label": "Zero đang làm, câu này thì", hidden: true }, [["noi", "Nối vào câu đang làm"], ["sau", "Làm sau"]].map(([m, chu]) =>
     h("label", {}, h("input", { type: "radio", name: "soan-cach", value: m, checked: (localStorage.getItem("zero.nhan_them") || "noi") === m, onchange: () => localStorage.setItem("zero.nhan_them", m) }), h("span", {}, chu))));
   const nutGui = nutHinh("len", "Gửi", () => gui(), { class: "nut-gui" }), nutDung = nutHinh("dung", "Dừng", () => { nutDung.disabled = true; ghi.textContent = "Đang dừng"; if (!chamTay.matches) o.focus(); viec.dung(); }, { class: "nut-gui nut-dung" });
+  const phim = (chu) => h("span", { class: "soan-phim" + (chu.length > 24 ? " dai" : "") }, chu); // lời nhắc phím: khung soạn hẹp quá thì ẩn, không cắt giữa chữ
   const oThem = h("div", { class: "soan-them" });
   const the = h("div", { class: "soan-the" }, oTrich, cach, oTep, o, h("div", { class: "soan-nut" }, nutHinh("ghim", "Đính tệp", () => chon.click(), { class: "tron" }), oThem, ghi, nutDung, nutGui), chon);
 
@@ -37,7 +38,7 @@ export function taoSoan(viec) {
     nutDung.hidden = !dangChay; nutGui.hidden = dangChay && !co && !tai;
     nutGui.disabled = dangGui || tai || !co;
     const mo = goiYCau && !co && !dangChay;
-    ghi.replaceChildren(...(mo ? (hep.matches || chamTay.matches ? [nut("Dùng câu gợi ý", nhanGoiY, { kieu: "nut-chu" })] : ["Tab để dùng câu gợi ý"]) : [tai ? "Đang tải tệp lên" : !dangChay ? goiY() : goiY() && "Esc để dừng"]));
+    ghi.replaceChildren(...(mo ? (hep.matches || chamTay.matches ? [nut("Dùng câu gợi ý", nhanGoiY, { kieu: "nut-chu" })] : [phim("Tab để dùng câu gợi ý")]) : [tai ? "Đang tải tệp lên" : goiY() && phim(dangChay ? "Esc để dừng" : goiY())]));
     oTep.replaceChildren(...dan.map((d) => h("div", { class: "tep-the dan-the" }, h("button", { type: "button", class: "dan-xem", title: "Xem và sửa đoạn dán", onclick: () => xemDan(d) }, bieu("chep", 16), h("span", { class: "tep-ten" }, d.trim().split("\n")[0], h("small", {}, `Đoạn dán, ${d.length.toLocaleString("vi-VN")} chữ`))), nutHinh("dong", "Bỏ đoạn dán", () => { dan = dan.filter((x) => x !== d); luu(); ve(); o.focus(); }))),
       ...tep.map((t) => h("div", { class: "tep-the" + (t.loi ? " loi" : "") }, t.dangTai ? h("span", { class: "xoay" }) : t.anh ? h("img", { src: t.anh, alt: "" }) : bieu(t.loi ? "canh_bao" : "tep", 16),
       h("span", { class: "tep-ten" }, t.ten, t.loi && h("small", {}, t.loi)), nutHinh("dong", "Bỏ " + t.ten, () => { tep = tep.filter((x) => x !== t); luu(); ve(); o.focus(); }))));

@@ -15,10 +15,22 @@ function hang({ ten, phu = "", tu = "", ta = "" }, q) {
   return q.length < 3 ? -1 : du(ten, tu) ? 4 : du(ten, ta) ? LONG : -1; // gõ mới một hai chữ thì chỉ xét tên cho khỏi nhiễu
 }
 
+// Sang trang bằng phím thì con trỏ cũng sang: đợi trang vẽ xong rồi vào chỗ đầu tiên bấm được. Bỏ qua nút chọn tròn vì phím mũi tên ở đó là đổi luôn lựa chọn; màn cảm ứng thì thôi, khỏi bật bàn phím ảo
+function vaoTrang() {
+  if (matchMedia("(pointer: coarse)").matches) return;
+  const goc = document.getElementById("trang"), het = Date.now() + 4000, giu = document.activeElement;
+  const thu = () => {
+    if (!goc.isConnected || Date.now() > het || document.querySelector("dialog[open]") || goc.contains(document.activeElement) || ![document.body, giu].includes(document.activeElement)) return theo.disconnect(); // trang đã tự đặt con trỏ, hay người ta đã bấm chỗ khác
+    const o = goc.querySelector(".soan textarea") || [...goc.querySelectorAll(":is(.trang-cot, .trong) :is(a[href], button, input, textarea, select, summary):not([type=radio], [type=checkbox], [type=file], :disabled)")].find((e) => e.checkVisibility());
+    if (o) { theo.disconnect(); o.focus({ preventScroll: true }); }
+  }, theo = new MutationObserver(thu);
+  theo.observe(goc, { childList: true, subtree: true }); thu();
+}
+
 let dangMo = null;
 export function timNhanh(trang, soan, { cuocMoi, doiTong, dangXuat, doiNao }) {
-  if (dangMo) return dangMo.close();
-  const di = (d) => () => { location.hash = d; };
+  if (dangMo?.open) return dangMo.firstChild.select(); // bấm lại, hay giữ phím lâu, thì vẫn ở ô tìm: đóng ở đây là chữ gõ tiếp rơi xuống trang dưới
+  const di = (d) => () => { if (location.hash === d) return vaoTrang(); addEventListener("hashchange", () => setTimeout(vaoTrang), { once: true }); location.hash = d; };
   const viec = [
     { hinh: "them", ten: "Cuộc trò chuyện mới", lam: cuocMoi }, { hinh: "sang", ten: "Đổi tông sáng, tối", lam: doiTong },
     ...phien.toi.bo_nao.filter((b) => b.ma !== phien.boNao).map((b) => ({ hinh: "bo_nao", ten: "Sang bộ não " + b.ten, lam: () => doiNao(b.ma) })), { hinh: "ra", ten: "Đăng xuất", lam: dangXuat },
@@ -33,7 +45,7 @@ export function timNhanh(trang, soan, { cuocMoi, doiTong, dangXuat, doiNao }) {
 
   const o = h("input", { type: "text", placeholder: "Tìm trang, cuộc trò chuyện, tệp, lệnh", "aria-label": "Tìm nhanh", role: "combobox", "aria-expanded": "true", "aria-controls": "tn-ds", autocomplete: "off", spellcheck: "false" });
   const khung = h("div", { class: "tn-ds", id: "tn-ds", role: "listbox" });
-  const d = dangMo = h("dialog", { class: "tim-nhanh", "aria-label": "Tìm nhanh", onclose: () => { dangMo = null; d.remove(); }, onclick: (e) => { if (e.target === d) d.close(); } }, o, khung);
+  const d = dangMo = h("dialog", { class: "tim-nhanh", "aria-label": "Tìm nhanh", onclose: () => d.remove(), onclick: (e) => { if (e.target === d) d.close(); } }, o, khung);
   let muc = [], dong = [], i = 0, lan = 0, hen;
   const chon = (x) => { d.close(); x.lam(); };
   const danhDau = () => muc.forEach((b, j) => { b.setAttribute("aria-selected", String(i === j)); if (i === j) b.scrollIntoView({ block: "nearest" }); });

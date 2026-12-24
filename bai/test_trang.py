@@ -49,20 +49,35 @@ def p(trinh_duyet, dia_chi):
 
 def test_thanh_ben_vua_mot_man_va_dia_chi_cu_mo_dung_the(p):
     assert p.evaluate("(() => { const e = document.querySelector('.cac-muc'); return [e.children.length > 0, e.scrollHeight - e.clientHeight]; })()") == [True, 0]
-    for cu, muc, the in (("kho-zero", "Kỹ năng", "Kho Zero"), ("ra-cong-cu", "Cài đặt", "Dọn bớt công cụ"), ("bai-hoc", "Trí nhớ", "Bài học"), ("bo-nao", "Cài đặt", "Các bộ não"), ("cai-dat/model", "Cài đặt", "Model, giọng nói"), ("su-kien", "Việc", "Sự kiện")):
+    for cu, muc, the in (("kho-zero", "Kỹ năng", "Kho Zero"), ("ra-cong-cu", "Cài đặt", "Dọn bớt công cụ"), ("bai-hoc", "Trí nhớ", "Bài học"), ("bo-nao", "Cài đặt", "Các bộ não"), ("cai-dat/model", "Cài đặt", "Model"), ("su-kien", "Việc", "Sự kiện")):
         p.goto("/#/" + cu)
         expect(p.locator(".the-trang [aria-current]")).to_have_text(the)
         expect(p.locator(".ben [aria-current]")).to_have_text(muc)
 
 
-def test_dia_chi_tro_mo_tro_chuyen_va_moi_trang_chung_mot_mep_trai(p):
-    p.goto("/#/viec")
-    mep = p.locator(".trang-cot").bounding_box()["x"]
-    p.goto("/#/cua-toi")
-    expect(p.locator(".ben [aria-current]")).to_have_text("Của tôi")
-    assert p.locator(".trang-cot").bounding_box()["x"] == mep
+def test_dia_chi_tro_mo_tro_chuyen(p):
     p.goto("/#/")
     expect(p.locator(".soan textarea")).to_be_visible()
+
+
+MEP = """(q) => { const e = document.querySelector(q), r = e.getBoundingClientRect(), s = getComputedStyle(e); return [r.left + parseFloat(s.paddingLeft), r.right - parseFloat(s.paddingRight)].map(Math.round); }"""
+
+
+@pytest.mark.parametrize("rong", [1280, 1920])
+def test_moi_trang_chung_hai_mep_voi_hang_the(p, rong):
+    p.set_viewport_size({"width": rong, "height": 900})
+    expect(p.locator("html.lv-phai")).to_be_attached()  # linh vật đã vào chỗ thì trang mới chừa mép cho nó
+    mep = {}
+    for trang in ("viec", "cua-toi", "khach/don", "chuyen-gia", "wiki", "tep", "tri-nho", "ung-dung", "cai-dat"):
+        p.goto("/#/" + trang)
+        expect(p.locator(".trang-cot > *").first).to_be_visible()
+        mep[trang] = tuple(p.evaluate(MEP, ".trang-cot"))
+        if p.locator(".the-trang, .kh-tab").count():
+            assert tuple(p.evaluate(MEP, ".the-trang, .kh-tab")) == mep[trang], trang
+    assert len(set(mep.values())) == 1, mep
+    if rong == 1920:  # cột nằm giữa vùng bên phải thanh bên
+        trai, phai = mep["viec"]
+        assert abs((trai + phai) / 2 - p.evaluate("(() => { const r = document.querySelector('.than').getBoundingClientRect(); return (r.left + r.right) / 2; })()")) <= 1
 
 
 def dan(p, chu: str) -> None:
@@ -171,6 +186,36 @@ def test_ctrl_k_go_khong_dau_la_toi_trang(p):
     expect(p).to_have_url(re.compile("#/bai-hoc$"))
 
 
+def test_go_ngay_sau_ctrl_k_thi_chu_vao_o_tim_ke_ca_luc_dang_doi_trang(p):
+    ctrl_k = "document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK', key: 'k', ctrlKey: true, bubbles: true, cancelable: true }));"
+    o = p.get_by_role("combobox", name="Tìm nhanh")
+    p.goto("/#/viec")
+    p.evaluate("() => { location.hash = '#/tro-chuyen'; %s }" % ctrl_k)  # bấm Trò chuyện rồi Ctrl K ngay, trang chưa kịp đổi
+    p.keyboard.type("cỡ chữ")
+    expect(o).to_have_value("cỡ chữ")
+    p.keyboard.press("Escape")
+    p.evaluate("() => { %s document.querySelector('.tim-nhanh').close(); %s }" % (ctrl_k, ctrl_k))  # vừa đóng đã mở lại
+    p.keyboard.type("wiki")
+    expect(o).to_have_value("wiki")
+    p.keyboard.press("Control+k")  # bấm lại, hay giữ phím lâu: vẫn ở ô tìm, gõ là thay chữ cũ
+    p.keyboard.type("tep")
+    expect(o).to_have_value("tep")
+    p.keyboard.press("Escape")
+    expect(p.locator("dialog")).to_have_count(0)
+    expect(p.locator(".soan textarea")).to_have_value("")
+
+
+@pytest.mark.parametrize("go, trang", [("quy trình", "quy-trinh"), ("văn phòng", "van-phong"), ("việc", "viec"), ("wiki", "wiki")])
+def test_ctrl_k_sang_trang_thi_con_tro_vao_trang_moi(p, go, trang):
+    p.goto("/#/tep")
+    p.keyboard.press("Control+k")
+    p.keyboard.type(go)
+    p.keyboard.press("Enter")
+    expect(p).to_have_url(re.compile(f"#/{trang}$"))
+    p.wait_for_function("document.querySelector('#trang .trang-cuon')?.contains(document.activeElement)")
+    assert p.evaluate("document.activeElement.type") != "radio"
+
+
 def test_o_dien_sai_thi_bao_tieng_viet_ngay_duoi_o_va_go_la_het(p):
     p.goto("/#/nguoi/mat-khau")
     f = p.locator("form", has=p.get_by_label("Mật khẩu hiện tại"))
@@ -213,7 +258,18 @@ def test_loi_bao_noi_loi_thi_o_lai_cau_thuong_tu_tat(p):
     expect(p.locator(".bao-noi")).to_have_text(["Không gửi được."])  # câu thường tự tắt, câu lỗi báo hai lần chỉ hiện một
     p.goto("/#/viec")
     expect(p.locator(".bao-noi")).to_be_visible()
-    assert p.evaluate("innerHeight - document.querySelector('.khay-bao').getBoundingClientRect().bottom") < 40
+
+
+@pytest.mark.parametrize("rong, cao", [(1280, 720), (390, 844), (360, 800)])
+def test_loi_bao_o_trang_khac_chi_nam_tren_cau_dau_trang(p, rong, cao):
+    p.set_viewport_size({"width": rong, "height": cao})
+    for trang in ("cua-toi", "viec", "wiki", "khach/don"):
+        p.goto("/#/" + trang)
+        p.wait_for_timeout(300)
+        p.evaluate("import('/web/js/dom.js').then((d) => d.bao('Xong: Gọi ngân hàng.', { hoanTac: () => {} }))")
+        expect(p.locator(".bao-noi")).to_be_visible()
+        p.wait_for_timeout(250)
+        assert p.evaluate(GIAO, ".dau, .the-trang, .kh-tab, .trang-cot > :not(.kh-tab, .kh-than), .kh-than > :not(.dan)") == 0, trang
 
 
 # Mọi điểm trong phần quả trứng thấy được (phần khuất sau thanh bên thì không tính): thứ nằm ngay dưới nó có phải nút, ô nhập hay chữ không
@@ -294,6 +350,38 @@ def test_dien_thoai_ten_cuoc_dai_khong_lam_tran_va_luon_thay_doi_duoc_bo_nao(tri
         x.close()
 
 
+@pytest.mark.parametrize("rong, cao", [(360, 800), (390, 844)])
+def test_dien_thoai_ngan_keo_chu_yeu_la_cac_cuoc_ma_van_toi_duoc_moi_trang(trinh_duyet, dia_chi, tam, rong, cao):
+    while len(tam.goi("GET", "/api/hoi-thoai")) < 8:
+        tam.nghe(tam.gui("noi Xong.")[1])
+    x = trinh_duyet.new_context(viewport={"width": rong, "height": cao}, base_url=dia_chi, has_touch=True)
+    x.request.post("/api/dang-nhap", data={"ten": "Tâm", "mat_khau": "mat khau"})
+    p = x.new_page()
+    p.goto("/#/wiki")
+    p.wait_for_selector(".lv-nut", state="attached")
+    kc = "(() => { const o = (q) => document.querySelector(q).getBoundingClientRect(); return o('.lv-nut').left - o('.nut-chuong').right; })()"
+    p.wait_for_function(kc + " >= 6")
+    expect(p.get_by_role("button", name="Cuộc mới")).to_be_hidden()  # dấu cộng ở thanh trên chỉ có ở Trò chuyện
+    mo = p.get_by_role("button", name="Mở danh sách")
+    mo.click()
+    expect(p.locator(".ht-dong").first).to_be_in_viewport(ratio=1)
+    p.wait_for_timeout(350)
+    thay = p.evaluate("(() => { const k = document.querySelector('.ht-cuon').getBoundingClientRect(); return [k.height, [...document.querySelectorAll('.ht-dong')].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= k.top && r.bottom <= k.bottom; }).length]; })()")
+    assert thay[0] >= 480 and thay[1] >= 6, thay
+    expect(p.get_by_label("Bộ não đang mở")).to_be_in_viewport(ratio=1)
+    expect(p.locator(".cac-muc [aria-current]")).to_have_text("Wiki")  # trang đang mở luôn có trong hàng
+    expect(p.locator(".cac-muc").get_by_role("link", name="Cài đặt")).to_be_hidden()
+    p.get_by_role("button", name="Tất cả").click()
+    muc = p.locator(".cac-muc a.muc")
+    for i in range(muc.count()):
+        expect(muc.nth(i)).to_be_visible()
+    p.locator(".cac-muc").get_by_role("link", name="Cài đặt").click()
+    expect(p).to_have_url(re.compile("#/cai-dat$"))
+    mo.click()
+    expect(p.get_by_role("button", name="Tất cả")).to_be_visible()  # mở lại thì đã gọn
+    x.close()
+
+
 def test_ctrl_k_dong_sang_san_la_dong_dung_nhat_va_tim_du_muc_luc_cai_dat(p):
     p.goto("/#/cai-dat")
     muc = p.locator(".muc-luc a")
@@ -309,12 +397,45 @@ def test_ctrl_k_dong_sang_san_la_dong_dung_nhat_va_tim_du_muc_luc_cai_dat(p):
     expect(p.get_by_role("radio", name="Vừa")).to_be_focused()
 
 
+def test_hang_the_cai_dat_gon_mot_dong_o_man_1280(p):
+    p.goto("/#/cai-dat")
+    expect(p.locator("html.lv-phai")).to_be_attached()
+    expect(p.locator(".the-trang a")).to_have_count(10)
+    assert p.evaluate("new Set([...document.querySelectorAll('.the-trang a')].map((e) => e.offsetTop)).size") == 1
+
+
 def test_bao_noi_dung_tren_thanh_soan_o_day_cua_trang(p):
     p.goto("/#/viec")
     p.evaluate("import('/web/js/dom.js').then((d) => d.baoLoi({ loi: 'Không gửi được.' }))")
     expect(p.locator(".bao-noi")).to_be_visible()
     p.evaluate("document.querySelector('.than').append(Object.assign(document.createElement('div'), { id: 'thanh', style: 'height:120px;flex:none' })); document.querySelector('#thanh').dataset.oDay = ''")  # thanh soạn hiện ra sau lời báo
     p.wait_for_function("document.querySelector('.khay-bao').getBoundingClientRect().bottom <= document.querySelector('#thanh').getBoundingClientRect().top")
+
+
+def test_hop_thu_loi_bao_dai_khong_lan_sang_cot_ben(p, cuoc_khach):
+    p.goto(f"/#/khach/{cuoc_khach}")
+    expect(p.locator(".kh-soan")).to_be_visible()
+    p.evaluate("import('/web/js/dom.js').then((d) => d.bao('Đã lưu. Khách chưa biết chỗ vừa sửa, bấm bên cạnh để gửi lại cho khách bản có giờ giao mới.', { nutThem: ['Gửi khách bản mới', () => {}] }))")
+    expect(p.locator(".bao-noi")).to_be_visible()
+    p.wait_for_timeout(250)
+    assert p.evaluate("(() => { const b = document.querySelector('.khay-bao').getBoundingClientRect(), s = document.querySelector('.kh-soan').getBoundingClientRect(); return b.left >= s.left && b.right <= s.right && b.bottom <= s.top; })()")
+
+
+def test_loi_nhac_phim_hien_tron_hoac_an_han(p):
+    o = p.locator(".soan-phim")
+    expect(o).to_be_visible()
+    p.locator(".soan-the").evaluate("e => { e.style.width = '400px'; }")
+    expect(o).to_be_hidden()
+
+
+def test_dien_thoai_nut_mo_ngan_keo_co_cham_khi_trang_khac_co_viec_cho(p):
+    p.set_viewport_size({"width": 390, "height": 844})
+    p.locator('.muc[href="#/viec"]').evaluate("e => { e.title = 'Việc, 2 việc mới'; e.dataset.moi = '2'; }")
+    nut = p.get_by_role("button", name=re.compile("^Mở danh sách.*, Việc, 2 việc mới"))  # có thể kèm cả mục khác đang chờ
+    expect(nut).to_have_class(re.compile("co-moi"))
+    p.locator('.muc[href="#/viec"]').evaluate("e => { delete e.dataset.moi; e.title = 'Việc'; }")
+    expect(nut).to_have_count(0)
+    expect(p.get_by_role("button", name="Mở danh sách")).to_be_visible()
 
 
 def test_co_chu_rat_lon_van_thay_du_the_cai_dat(p):
@@ -340,8 +461,19 @@ def test_ctrl_k_tim_ra_muc_trong_cai_dat_va_trang_nam_trong_the(p):
 
 
 def test_them_nguoi_tu_ctrl_k_la_con_tro_o_san_o_ten(p):
-    p.goto("/#/nguoi/them")
-    expect(p.get_by_label("Tên", exact=True)).to_be_focused()
+    for _ in range(2):  # đóng rồi gọi lại vẫn mở
+        p.keyboard.press("Control+k")
+        p.keyboard.type("them nguoi")
+        p.keyboard.press("Enter")
+        expect(p.get_by_role("dialog", name="Thêm người").get_by_label("Tên", exact=True)).to_be_focused()
+        p.keyboard.press("Escape")
+    p.get_by_role("button", name="Thêm người").click()
+    hop = p.get_by_role("dialog", name="Thêm người")
+    hop.get_by_label("Tên", exact=True).fill("Lan")
+    hop.get_by_label("Mật khẩu").fill("mat khau")
+    hop.get_by_role("button", name="Thêm", exact=True).click()
+    expect(hop).to_have_count(0)
+    expect(p.locator(".ds-nguoi").first).to_contain_text("Lan")
 
 
 def test_nhom_bo_nao_va_ten_bo_nao_tren_thanh_dan_toi_trang_cac_bo_nao(p):

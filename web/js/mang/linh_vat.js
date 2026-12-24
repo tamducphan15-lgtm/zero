@@ -35,7 +35,7 @@ function theoNhip(n, { xong, gui, canMoi }) {
   than.datTam(n.trang_thai === "ranh" ? (khuya() ? "khuya" : "ranh") : n.trang_thai);
   if (gui) than.nay(3.6);
   if (canMoi) than.noiChu("Cần bấm");
-  if (xong === "xong") { than.thoangQua("xong", 2600); than.nay(6.5); if (doi > 10000) than.noiChu("Xong rồi"); } // đợi ngắn thì người ta đang nhìn, khỏi nói
+  if (xong === "xong") { than.thoangQua("xong", 2600); than.nay(6.5); if (doi > 10000) than.noiChu("Xong"); } // đợi ngắn thì người ta đang nhìn, khỏi nói
   else if (xong === "loi") { than.thoangQua("loi", 6000); than.lac(); than.noiChu("Bị lỗi"); }
   else if (xong) than.gat(); // người ta bấm Dừng
 }
