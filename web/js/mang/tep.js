@@ -2,6 +2,7 @@
 import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, lucNao } from "../dom.js";
 import { goi, lay, phien, tenTep, LoiGoi } from "../goi.js";
 import { nutTep } from "../markdown.js";
+import { gop } from "../mang.js";
 import { diaTrang, diaTai, co, thucDon, taoXem, boTep, doiTen, chuyenCho, layLai, luuHet } from "../tep/xem.js";
 
 Object.assign(NET, { // nét của Lucide như các hình ở dom.js
@@ -70,7 +71,7 @@ function veThuMuc(goc, t) {
     const li = h("li", { class: chon.has(duong) && "dang-chon" }, o && h("label", { class: "tep-o" }, o),
       h("a", { href: diaTrang(duong) }, bieu(hinhCua(ten, thuMuc), 20), h("span", { class: "tep-chinh" }, h("span", { class: "tep-ten-dong" }, ten), kemCha && h("small", {}, duong.includes("/") ? duong.slice(0, duong.lastIndexOf("/")) : "Tệp"), doan && h("small", { class: "tep-doan" }, doan)),
         !doan && h("span", { class: "tep-co" }, thuMuc ? "" : co(kb)), h("time", {}, lucNao(luc))),
-      thucDon("Việc với " + ten, "ba_cham", () => [["sua", "Đổi tên", () => doiTen(duong, napLai)], ["thu_muc", "Chuyển chỗ", () => chuyenCho([duong], napLai)], ["tai_ve", thuMuc ? "Tải về dạng zip" : "Tải về", diaTai([duong])], ["xoa", "Xoá", () => boTep([duong], napLai)]]));
+      thucDon("Việc với " + ten, "ba_cham", () => [["sua", "Đổi tên", () => doiTen(duong, napLai)], ["thu_muc", "Chuyển chỗ", () => chuyenCho([duong], napLai)], ["tai_ve", thuMuc ? "Tải về dạng zip" : "Tải về", diaTai([duong])], ...(thuMuc ? [] : gop.viecTep.map((f) => f({ duong, ten }))), ["xoa", "Xoá", () => boTep([duong], napLai)]]));
     return li;
   };
 

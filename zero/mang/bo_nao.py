@@ -364,8 +364,13 @@ def _nhan_so(duong: Path, co_san: set[str], chu: str) -> None:
         if con.execute("PRAGMA user_version").fetchone()[0] > len(kho.NANG_SO) or any(b > len(khai[t]) for t, b in con.execute("SELECT ten, buoc FROM mang") if t in khai):
             raise Loi("Bộ não này xuất từ bản Zero mới hơn bản đang chạy.", "Cập nhật Zero rồi nhập lại.", 409)
         _bo_khoa(con)
+        rieng = "".join(f" AND nguoi NOT IN (SELECT ma FROM {b})" for b in ("chuyen_gia", "phong") if b in bang)  # bài học, trí nhớ của chuyên gia và phòng Team ở nguyên chỗ
         for b in {b for b, c, _ in _cot_chu(con) if c == "nguoi"}:  # người không có trên máy này thì phần của họ về tay người nhập
-            con.execute(f"UPDATE OR IGNORE \"{b}\" SET nguoi=? WHERE nguoi<>'' AND nguoi NOT IN ({','.join('?' * len(co_san))})", (chu, *co_san))
+            con.execute(f"UPDATE OR IGNORE \"{b}\" SET nguoi=? WHERE nguoi<>'' AND nguoi NOT IN ({','.join('?' * len(co_san))}) AND nguoi NOT LIKE '%:%'{rieng}", (chu, *co_san))
+        if "dieu" in bang:  # "<chuyên gia>:<người>": điều nói riêng với một chuyên gia
+            for (cu,) in con.execute("SELECT DISTINCT nguoi FROM dieu WHERE nguoi LIKE '%:%'").fetchall():
+                if cu.split(":")[1] not in co_san:
+                    con.execute("UPDATE dieu SET nguoi=? WHERE nguoi=?", (f"{cu.split(':')[0]}:{chu}", cu))
         for b, lenh in {"ket_noi": "bat=0, trang_thai='loi', loi='Khoá không đi theo tệp xuất.', cach_sua='Nhập lại khoá hoặc đăng nhập lại rồi bật lên.'", "viec": "bat=0", "hoi_thoai": "phien=NULL",
                         "tin": "trang_thai='dung' WHERE trang_thai='dang'", "the": "trang_thai='het_han' WHERE trang_thai LIKE 'cho%'", "viec_dai": "trang_thai='dung' WHERE trang_thai='dang'",
                         "lan_chay": "trang_thai='dung' WHERE trang_thai IN ('dang', 'cho_lai')", "qt_buoc": "trang_thai='dung' WHERE trang_thai='dang'",

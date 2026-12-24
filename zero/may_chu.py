@@ -14,7 +14,7 @@ from starlette.routing import Route
 
 from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, luot, mcp_zero, nguoi, nhat_ky, telegram, tg_bot, theo_lich, tien_bo, viec_dai
 from . import mang
-from .duong import BANH, ai, bo, can, chi_chu, tu_may_nay, tuy
+from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, tuy
 from .loi import Loi
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -38,9 +38,9 @@ async def _toi(n: dict) -> dict:
             "claude": await tinh_trang_claude()}
 
 
-async def _vao(n: dict) -> JSONResponse:
+async def _vao(yc: Request, n: dict) -> JSONResponse:
     tra = JSONResponse(await _toi(n))
-    tra.set_cookie(BANH, nguoi.mo_phien(n["ma"]), max_age=nguoi.HAN_PHIEN, httponly=True, samesite="lax", path="/")
+    tra.set_cookie(BANH, nguoi.mo_phien(n["ma"]), max_age=nguoi.HAN_PHIEN, httponly=True, samesite="lax", path="/", secure=qua_https(yc))
     return tra
 
 
@@ -75,8 +75,8 @@ app = FastAPI(title="Zero", lifespan=_song, docs_url=None, redoc_url=None, opena
 @app.middleware("http")
 async def chi_nhan_tu_may_nay(yc: Request, tiep):
     """Trang web lạ mở trong cùng trình duyệt không gọi được vào Zero."""
-    if not yc.url.path.startswith("/su-kien/") and not tu_may_nay(yc):  # /su-kien là chỗ dịch vụ ngoài gọi vào, chìa là mã dài trong địa chỉ
-        return JSONResponse({"loi": "Zero chỉ nhận lời gọi từ chính trang của nó trên máy này.", "cach_sua": None}, 403)
+    if not yc.url.path.startswith("/su-kien/") and not duoc_vao(yc):  # /su-kien là chỗ dịch vụ ngoài gọi vào, chìa là mã dài trong địa chỉ
+        return JSONResponse({"loi": "Zero chỉ nhận lời gọi từ chính trang của nó, trên máy này hay ở địa chỉ đã bật trong trang Dùng từ xa.", "cach_sua": None}, 403)
     tra = await tiep(yc)
     tra.headers.setdefault("X-Content-Type-Options", "nosniff")
     if yc.url.path == "/" or yc.url.path.startswith("/web/"):
@@ -117,13 +117,15 @@ async def toi(yc: Request):
 
 
 @app.post("/api/lan-dau")
-async def lan_dau(ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None = tuy()):
-    return await _vao(await asyncio.to_thread(nguoi.tao, ten, mat_khau, ten_bo_nao, True))
+async def lan_dau(yc: Request, ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None = tuy()):
+    return await _vao(yc, await asyncio.to_thread(nguoi.tao, ten, mat_khau, ten_bo_nao, True))
 
 
 @app.post("/api/dang-nhap")
-async def dang_nhap(ten: str = can(), mat_khau: str = can()):
-    return await _vao(await asyncio.to_thread(nguoi.dang_nhap, ten, mat_khau))
+async def dang_nhap(yc: Request, ten: str = can(), mat_khau: str = can(), ma_so: str | None = tuy()):
+    n = await asyncio.to_thread(nguoi.dang_nhap, ten, mat_khau)
+    await asyncio.to_thread(mang.vao_cua, yc, n, ma_so or "")
+    return await _vao(yc, n)
 
 
 @app.post("/api/dang-xuat")

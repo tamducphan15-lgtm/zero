@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from fastapi.responses import StreamingResponse
 
 from .. import doc_loi, hoi_thoai, kho, luot, may_tieng, nhat_ky
-from ..duong import ai, bo, can, tu_may_nay
+from ..duong import ai, bo, can, duoc_vao
 from ..loi import Loi
 
 BANG = ["CREATE TABLE giong_dat(nguoi TEXT PRIMARY KEY, dat TEXT NOT NULL)"]
@@ -113,7 +113,7 @@ async def _doc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     cau = [c for c in doc_loi.tach(t["chu"])[0] if doc_loi.loi(c)]
     if t["vai"] != "zero" or not cau:
         raise Loi("Câu này không có gì để đọc.", ma=404)
-    giong, toc = giong_cua(b, n["ma"])
+    giong, toc = giong_cua(b, n["ma"], json.loads(t["vet"]).get("ai", ""))
     dau = await may_tieng.doc(cau[0], giong, toc)  # câu đầu hỏng thì trang nhận được lời giải thích, thay vì một tệp tiếng trống
     tra = _tieng(cau[1:], giong, toc)
     than = tra.body_iterator
@@ -126,9 +126,9 @@ async def _doc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     return tra
 
 
-async def tin_thoai(bo_nao: str, nguoi: str, chu: str) -> tuple[bytes, int] | None:
+async def tin_thoai(bo_nao: str, nguoi: str, chu: str, chuyen_gia: str = "") -> tuple[bytes, int] | None:
     """Cả câu trả lời thành một tin thoại Telegram. Dài quá thì đọc phần đầu."""
-    giong, toc = giong_cua(bo_nao, nguoi)
+    giong, toc = giong_cua(bo_nao, nguoi, chuyen_gia)
     tieng = [t async for t in _lan_luot(_vua_nghe(doc_loi.tach(chu)[0], TRAN_TIN_THOAI), giong, toc) if t]
     return await asyncio.to_thread(may_tieng.tin_thoai, tieng) if tieng else None
 
@@ -213,10 +213,10 @@ class _Cuoc:
     async def _doc(self, tin: str) -> None:
         """Đọc câu trả lời ngay khi nó đang được viết ra. Hai câu được chuẩn bị cùng lúc, tiếng gửi đi đúng thứ tự."""
         try:
-            hoi_thoai.lay_tin(self.b, self.n["ma"], tin)
+            t = hoi_thoai.lay_tin(self.b, self.n["ma"], tin)
         except Loi as e:
             return await self.bao("loi", loi=e.loi, cach_sua=e.cach_sua)
-        giong, toc = giong_cua(self.b, self.n["ma"])
+        giong, toc = giong_cua(self.b, self.n["ma"], json.loads(t["vet"]).get("ai", ""))
         hang: asyncio.Queue = asyncio.Queue()
         lam, song_song = [], asyncio.Semaphore(2)
 
@@ -281,7 +281,7 @@ class _Cuoc:
 @router.websocket("/api/giong/noi")
 async def _noi(o: WebSocket):
     try:
-        if not tu_may_nay(o):
+        if not duoc_vao(o):
             raise Loi("Zero chỉ nhận lời gọi từ chính trang của nó trên máy này.", ma=403)
         n = ai(o)
         b = bo(o, n)

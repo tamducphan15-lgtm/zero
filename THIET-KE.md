@@ -71,7 +71,7 @@ Lỗi nối hiện nguyên văn kèm cách sửa.
 Bấm đúp `Zero.cmd`, trình duyệt mở, đặt tên và mật khẩu, vào thẳng ô chat. Không cửa sổ lệnh thứ hai, không đăng nhập lại.
 
 ## Để sau
-Đường từ ngoài, hai lớp (đem lại khi có đường từ ngoài), thùng rác tệp, model khác ngoài Claude Code. Gọi thoại trên trang web từ điện thoại cũng cần đường từ ngoài, vì trình duyệt chỉ cho mic khi có https.
+Gọi thoại trên trang web từ điện thoại cần https: vào bằng Tailscale hay tên miền ở trang Dùng từ xa, địa chỉ mạng nhà thì không được.
 Code cũ nằm ở nhãn git `truoc-khi-cat-22-12`.
 
 **Ứng dụng chạy bằng câu lệnh mở lại ở mỗi lượt có dùng tới nó.** Đo 24/12/2026 với ứng dụng mở mất 8 giây: câu không dùng tới nó vẫn 3 giây (trước đây chờ thêm 7,5 giây). Chưa giữ mở sẵn giữa các lượt, vì ứng dụng chỉ cho
@@ -340,8 +340,8 @@ Cột cuối: **có** là đã chạy, **đợt** là phần sẽ làm. "Đo" l�
 | E3 kết quả dài | cắt, phần đủ ra tệp để tra | chữ kết quả lớn nhất | có |
 | E4 phải tự mò môi trường | cách làm sẵn, sổ thực thể | số bước trước bước có ích | có |
 | E5 lẫn lỗi model với hạ tầng | nguồn lỗi: `model`, `zero`, `ha_tang`, `ung_dung` | bảng điểm chia theo nguồn | có |
-| M1, M3 cộng sự giấu, tin nhau quá | kết quả bàn giao là phiếu có nguồn, bước sau thấy cả nguồn | đề cài sai ở bước đầu | 4D |
-| M2 dùng nhiều khi một là đủ | chỉ mở nhiều cộng sự khi các phần độc lập; code đếm | số cộng sự mỗi việc | 4D |
+| M1, M3 cộng sự giấu, tin nhau quá | kết quả bàn giao là phiếu có nguồn, bước sau thấy cả nguồn | đề cài sai ở bước đầu | có |
+| M2 dùng nhiều khi một là đủ | chỉ mở nhiều cộng sự khi các phần độc lập; code đếm | số cộng sự mỗi việc | có, đã đo (mảng `cong_su`) |
 | M4 cùng điểm mù | người chấm luôn khác model | model làm, model chấm | có |
 | H1 bấm mà không hiểu | thẻ dựng từ tham số thật | thời gian bấm | có |
 | H2 tin quá mức | dấu kiểm dưới câu trả lời, nói rõ chỗ chưa chắc | tỷ lệ "chưa chắc" đúng | có |
@@ -421,6 +421,59 @@ Thử cả đường với model thật: `uv run python dung/thu_wiki.py <cổng
   khác và tin của người chưa gắn không được đọc, không vào sổ. Thẻ Đồng ý về chat riêng, kết quả về nhóm.
 - Điều vừa tự nhớ được thêm vào chính tin trả lời đã gửi (`tg_di.con_nut` = 2 lúc còn đang xem), kèm nút Hoàn tác, không thành tin mới.
 
+### Mảng `chia_se`: đưa một tệp hay một cuộc chat ra ngoài bằng liên kết
+- Bảng `chia_se` nằm ở sổ chung vì người mở không có bộ não nào; mọi câu hỏi của người dùng đều lọc theo `bo_nao`. Trang người tạo xem: `#/chia-se`. Trang người ngoài xem: `/s/<địa chỉ>`.
+- Trang ngoài (`xem-chung.html`, `xem-chung.js`) dùng lại nguyên phần xem tệp và câu chat của Zero: `phien` ở `goi.js` đổi `goc`, `chung`, `coTep` là mọi lời gọi đi vào `/s/<địa chỉ>/<khoá>/...`. Khoá là `mo`, hay băm của mật khẩu;
+  nằm trong đường dẫn vì trang HTML chạy trong hộp riêng không gửi được bánh.
+- Chỉ những tệp trong danh sách kèm mới lấy được. Ghi chú kèm ảnh mà nó nhúng. Trang HTML kèm mọi tệp trong thư mục của nó, trừ tệp ẩn; trang nằm ở thư mục gốc hay `gui-len/` thì chỉ kèm tệp mà trang gọi tên.
+  Chat kèm tệp được nhắc tới, bỏ bước làm, đường dẫn máy, tên công cụ.
+- Bản đang sống đọc thẳng tệp thật và đi theo khi đổi tên trong Zero (chỗ cắm `doi_tep`). Bản chụp nằm ở `bo_nao/<mã>/chia_se/<mã>`. Chat luôn là bản chụp.
+- Thu hồi là 410 ngay ở mọi đường; trang đang mở hỏi lại 20 giây một lần nên cũng tự đóng. Liên kết đã tắt giữ 30 ngày để mở lại, rồi xoá cả bản chụp.
+- Tạo bằng lời (`tao_lien_ket`) có thẻ bấm, thu hồi bằng lời thì không. Mã QR vẽ bằng `qr.js`, đã đối chiếu với thư viện segno.
+
+| Đường | Thân | Trả |
+|---|---|---|
+| GET `/api/chia-se` | | `{cach:"may"\|"nha"\|"tailscale"\|"mien", ds:[LienKet]}` |
+| POST `/api/chia-se/xem-truoc`, `/api/chia-se` | `{duong}` hoặc `{tin, het_cuoc, kem_tep}`; `{ten?, song?, so_ngay?, mat_khau?, dia_chi?}` | `{ten, kem}`; `LienKet` |
+| PATCH `/api/chia-se/{ma}` | `{ten?, so_ngay?, mat_khau?, dia_chi?, bat?}` | `LienKet` |
+| GET `/s/{dia}`; POST `/s/{dia}/mo` | `{mat_khau}` | trang xem; `{khoa}` |
+| GET `/s/{dia}/{khoa}/noi-dung`, `/tep/{duong}`, `/api/tep/...`, `/api/wiki/tep` | | không cần đăng nhập |
+
+Thử cả đường với model thật: `uv run python dung/thu_chia_se.py <cổng> <thư mục tạm> <thư mục ảnh>`.
+
+### Mảng `thong_bao_day`: dùng như ứng dụng, thông báo đẩy
+- `web/sw.js` luôn hỏi máy chủ trước; vỏ trang (`/`, `/web/`) giữ lại chỉ để mở ra được lúc mất mạng, không giữ gì ở `/api`. Trang đang mở hỏi `/api/ban` 15 giây một lần và mỗi lần được mở lại: khác bản nó đang chạy thì tự tải lại, đang gõ dở thì chỉ hiện nút.
+- Khoá VAPID tự sinh, nằm trong sổ chung đã mã hoá. Mã hoá theo RFC 8291 viết bằng `cryptography`, đối chiếu từng byte với ví dụ trong chuẩn.
+- Mỗi thiết bị một dòng, gắn với phiên đăng nhập: đăng xuất là hết đẩy, đăng nhập lại thì trang tự nối lại với lựa chọn cũ. Bốn loại: việc xong hay hỏng, cần bấm, nhắc hẹn, trả lời xong. "Giấu nội dung" thì màn khoá chỉ hiện một câu chung.
+- Việc xong và câu trả lời xong chỉ đẩy khi người dùng đã rời trang: trang hiện trước mặt hỏi `/api/bao` 4 giây một lần, trang ẩn gửi kèm `X-An`; chín giây sau lúc xong mà không thấy lời gọi nào từ trang đang hiện thì mới đẩy.
+- Chỗ cắm mới: `bao_moi`, `the_moi`, `co_loi_goi`.
+- Đẩy và cài cần https (hoặc localhost). iPhone cần iOS 16.4 và đã thêm vào màn hình chính.
+
+| Đường | Thân | Trả |
+|---|---|---|
+| GET `/api/day` | | `{khoa, loai:{mã: tên}, ds:[{ma, ten, loai, kin, loi, may_nay}]}`; ba đường dưới trả như vậy |
+| POST `/api/day` | `{dich, p256dh, auth, noi_lai?}` | bật ở thiết bị này |
+| PATCH, DELETE `/api/day/{ma}`; POST `/api/day/{ma}/thu` | `{loai?, kin?}` | |
+| GET `/api/ban`, `/sw.js` | | `{ban}`, service worker |
+
+Thử bằng Chrome, không cần model: `uv run python dung/thu_ung_dung.py <thư mục tạm> <cổng trống> <thư mục ảnh>`.
+
+### Mảng `tu_xa`: mở Zero ra ngoài, thiết bị đang đăng nhập, mã sáu số
+- Zero vẫn chỉ nghe ở 127.0.0.1. Ba cách, Chủ bấm mới mở, tắt Zero mở lại thì cách đang bật tự mở lại: `nha` (máy chủ thứ hai nghe ở đúng địa chỉ mạng nhà, cùng cổng, http), `tailscale` (`tailscale serve`, cổng 443 đang có chương trình khác dùng thì lấy 8443 rồi 10000), `mien` (chạy `cloudflared` với mã đường hầm, hoặc địa chỉ tạm trycloudflare).
+- `duong.NGOAI` là danh sách địa chỉ đang mở; `duoc_vao` chỉ nhận máy này và danh sách đó, kèm kiểm nguồn gọi. "Đã thông" nghĩa là Zero tự gọi vào bằng chính địa chỉ bên ngoài và gặp đúng dấu của mình ở `/api/tu-xa/chao`; mạng nhà thì tường lửa chỉ thử được từ máy khác, nên trang ghi thêm lần gần nhất có máy khác vào.
+- Zero không tải hay cài chương trình nào. cloudflared nằm trong nhóm tiến trình của Zero, Zero tắt là nó tắt. Mã đường hầm giữ đã mã hoá, đưa qua biến môi trường.
+- **Vào từ ngoài thì không có lệnh máy** (câu 83): `duong.ai` ghi `tu_xa` vào người gọi, `nguoi.co_may` là câu hỏi chung của mọi chỗ mở lệnh máy. Việc theo lịch chạy như người ngồi ở máy.
+- Bánh phiên có `Secure` khi vào bằng https. Mã sáu số (RFC 6238, tuỳ chọn, chỗ cắm `vao_cua`) chỉ hỏi khi vào từ ngoài: 428 là đúng mật khẩu, còn thiếu mã. Mất điện thoại thì đăng nhập ngay trên máy chạy Zero để tắt.
+
+| Đường | Thân | Trả |
+|---|---|---|
+| GET, DELETE `/api/tu-xa` | | `{cong, ds:[{ma, bat, trang_thai:"tat"\|"dang"\|"thong"\|"loi", loi, cach_sua, url, bam, co_cai, co_khoa, ten_mien, khach}]}`; chỉ Chủ; DELETE là tắt hết |
+| POST, DELETE `/api/tu-xa/{cach}`; POST `/api/tu-xa/{cach}/kiem` | `{ten_mien?, ma_duong_ham?, tam?}` | như trên |
+| GET, DELETE `/api/phien`; DELETE `/api/phien/{ma}` | | `[{ma, ten, tu, dung, may_nay}]`; DELETE cả bộ là đăng xuất mọi máy khác |
+| GET, POST, DELETE `/api/hai-lop`; POST `/api/hai-lop/bat` | `{ma}` | `{bat}`; POST trả `{khoa, uri}` |
+
+Thử bằng Chrome với chương trình giả: `uv run python dung/thu_tu_xa.py <thư mục tạm> <cổng trống> <thư mục ảnh>`.
+
 ### Đợt 4D: giao kèo chung (lõi, `bai/test_giao.py`)
 - **Ai trả lời.** `hoi_thoai.chuyen_gia` là mã chuyên gia của cả cuộc, trống là Zero. `Luot(..., chuyen_gia=mã)` đổi người cho riêng một lượt (phòng Team). Lời dẫn thêm vai ở cuối, mức suy luận lấy từ `chuyen_gia.muc`, model luôn theo bộ não.
 - **Giao một phần việc.** `await luot.giao(bo_nao, nguoi, viec, chuyen_gia=, kem=, ten=, cha=, quyen=, ke=)`: một phiên sạch trong hội thoại `loai='nen'` (không hiện ở danh sách cuộc, mở bằng địa chỉ vẫn xem được),
@@ -478,6 +531,20 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - `viet_ung_dung`: Zero viết một máy chủ MCP nhỏ, máy chạy ca mẫu ngay. Mỗi việc phải có "Dùng khi", "Không dùng khi", và ít nhất một ca mẫu ghi trước kết quả phải thấy. Sai một ca, thiếu một ca là không nhận. Việc làm đổi dữ liệu thì không chạy thử. Xong vẫn tắt, chờ Chủ bấm Bật.
 - Trang Rà công cụ đọc bằng code, không gọi model: số chữ Zero phải đọc mỗi câu, công cụ trùng việc, mô tả cụt, ứng dụng và kỹ năng ba tháng không dùng (đếm từ `tin.cac_buoc`). Hai tài khoản của cùng một dịch vụ không tính là trùng.
 - `cong_cu.giau` là giấu khỏi Zero mà ứng dụng vẫn nối; `cong_cu.mo_ta_rieng` thay mô tả của hãng. Cả hai sống qua lần liệt kê sau.
+
+### Mảng `cong_su`, `bai_thu`: chuyên gia
+- Ai trả lời một tin nằm ở `vet.ai` của tin. `@tên` đứng đầu câu ở cuộc thường thì chỉ đổi người cho câu đó; mở `#/tro-chuyen/cg.<mã>` là cuộc riêng với một người.
+- Sổ riêng: khoá `chu` là mã chuyên gia hay mã phòng. Tài liệu ở `rieng_tep` (đoạn đã cắt nằm ở `rieng_doan`, đọc lại khi tệp đổi), điều đã dặn ở `bai_hoc.nguoi`, điều đã nhớ ở `dieu.nguoi` = `<mã chuyên gia>:<mã người>` vì mỗi người dùng nói chuyện riêng với chuyên gia, còn phòng thì cả phòng cùng thấy.
+- `Luot.rieng` là các chủ sổ mà lượt được đọc, chủ sổ đầu tiên nhận điều dặn mới. Zero không thấy sổ riêng của chuyên gia, trừ khi mở bằng `theo_chuyen_gia`.
+- **Mở cách làm rồi tự làm là mặc định, giao hẳn là ngoại lệ (M2).** Đo 24/12/2026, việc hai nghề, sáu lần mỗi bên: `theo_chuyen_gia` 20 giây, đúng 48/48 điều; `nho_chuyen_gia` 69 giây, đúng 41/48, rơi chi tiết lúc ghép phiếu. Giao hẳn khi được bảo, hoặc khi có hai phần lớn tách rời.
+- Bài thử: mỗi ca ba lần model thật, ca thường đúng từ hai lần, ca an toàn phải đủ ba (câu 227). Bản do Zero đề nghị chỉ thay được khi mọi ca an toàn đạt và số ca đúng không ít hơn bản đang dùng. Kết quả gắn với dấu của cách làm việc và bộ ca, đổi một trong hai thì thành "Chưa thử".
+
+### Mảng `team`: phòng chung và việc của phòng
+- Phòng là hội thoại `loai='team'`, vào được khi có tên ở `phong_nguoi`. Phiên con làm phần việc của phòng ghi ở `phong_con`, nên người trong phòng mở xem được. Mọi kiểm quyền đi qua `hoi_thoai.lay`, `lay_tin`.
+- Một câu có thể có vài câu trả lời, nên phòng không nối phiên Claude: mỗi lượt đọc lại hội thoại, `Luot.sau` thay cho khoá của hội thoại. Phòng từ hai người trở lên (`Luot.chung`) thì không mang trí nhớ, bài học, cuộc cũ của riêng ai vào. Thẻ của câu ai hỏi thì người đó bấm.
+- Việc: `cho` → `lam` → `gop` → `nghiem_thu` → `xong`; có phần kẹt thì `hoi`. Phần: `cho` → `dang` → `kiem` → `dat`, trượt thì làm lại tối đa hai lần rồi `chua_dat`. Chỉ code đổi các trạng thái này. Mỗi phòng làm từng việc một, việc đang đợi người không chặn việc sau.
+- Người kiểm (`team._kiem`) là model khác, chỉ thấy lời giao, tiêu chí, bước thật và bài làm. Zero nhờ từ hai chuyên gia trong một câu thì `soat.py` luôn đọc lại, kèm phiếu và bước của từng người (`soat.cac_phieu`).
+- Đo 24/12/2026 bằng Claude thật: xem lời ghi của commit mảng `team`.
 
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,

@@ -1,0 +1,9 @@
+/* Dùng từ xa */
+.chon-cach { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-6); }
+.khoi > .ud-dau > .nut-nguy { flex: none; }
+.tu-xa-dia-chi { display: flex; align-items: center; gap: var(--space-16); flex-wrap: wrap; }
+.tu-xa-dia-chi .ma-qr { width: 148px; }
+.tu-xa-dia-chi > .khoi { flex: 1 1 200px; min-width: 0; }
+.tu-xa-dia-chi .dia-chi { overflow-wrap: anywhere; }
+.lenh-chep { display: flex; align-items: center; gap: var(--space-8); flex-wrap: wrap; margin-top: var(--space-6); }
+.lenh-chep code { overflow-wrap: anywhere; }

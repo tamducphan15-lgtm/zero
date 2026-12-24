@@ -8,10 +8,17 @@ export function moCua(lanDau, vao) {
     ? [oNhap("Tên của anh chị", o({ name: "ten", autocomplete: "username" }), "Zero sẽ gọi bằng tên này, cũng là tên để đăng nhập."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự."),
       h("details", { class: "nho" }, h("summary", {}, "Đổi tên bộ não"), oNhap("Tên bộ não", o({ name: "ten_bo_nao", value: "Bộ não chính" }), "Nơi Zero giữ chat, tệp và bài học của riêng anh chị."))]
     : [oNhap("Tên", o({ name: "ten", autocomplete: "username" })), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "current-password" }))];
+  const oMa = oNhap("Mã sáu số", o({ name: "ma_so", required: false, inputmode: "numeric", autocomplete: "one-time-code", maxlength: "7" }), "Mở ứng dụng xác thực trên điện thoại để xem mã.");
+  oMa.hidden = true;
+  if (!lanDau) than.push(oMa);
   const form = bieuMau(than, lanDau ? "Bắt đầu" : "Đăng nhập", async (f) => {
     const gui = { ten: f.elements.ten.value.trim(), mat_khau: f.elements.mat_khau.value };
     if (lanDau) gui.ten_bo_nao = f.elements.ten_bo_nao.value.trim() || "Bộ não chính";
-    vao(await goi("POST", lanDau ? "/lan-dau" : "/dang-nhap", gui));
+    if (!oMa.hidden) gui.ma_so = f.elements.ma_so.value;
+    try { vao(await goi("POST", lanDau ? "/lan-dau" : "/dang-nhap", gui)); } catch (e) {
+      if (e.ma !== 428) throw e;
+      oMa.hidden = false; oMa.querySelector("input").focus(); // mật khẩu đúng rồi, còn thiếu mã
+    }
   });
   const el = h("main", { class: "cua" }, h("div", { class: "hop-cua" }, h("div", { class: "hieu" }, "ZERO"), h("h1", {}, lanDau ? "Chào anh chị, đặt tên và mật khẩu là xong" : "Đăng nhập"), form));
   requestAnimationFrame(() => el.querySelector("input")?.focus());

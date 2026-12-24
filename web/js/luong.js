@@ -1,0 +1,38 @@
+// Theo luồng của một câu trả lời, và vẽ người trả lời: Zero hay một chuyên gia.
+import { h } from "./dom.js";
+import { lay, dongSuKien, phien } from "./goi.js";
+
+const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
+const DUA = { chu: (v, sk) => v.chu(sk.them), chu_moi: (v) => v.chuMoi(), dai: (v, sk) => v.dai(sk.dai), mang: (v, sk) => v.mang(sk.ten, sk.du), buoc: (v, sk) => v.buoc(sk.buoc),
+  the: (v, sk) => v.the(sk.the), nho: (v, sk) => v.nho(sk.bai_hoc), kiem: (v, sk) => v.kiem(sk.trang_thai) };
+
+// v: thứ taoTinZero trả về. Đứt mạng thì nối lại từ sự kiện cuối; máy chủ mất luồng thì đọc lại tin đã lưu. Trả về tin đã xong, trống là bị bỏ ngang.
+export async function theoLuong(cuoc, v, tinHieu, nghe = () => {}) {
+  let n = -1;
+  for (let lan = 0; !tinHieu.aborted; lan++) {
+    try {
+      if (lan) {
+        await ngu(Math.min(6000, 400 * 2 ** Math.min(lan, 4)));
+        const t = (await lay("/hoi-thoai/" + encodeURIComponent(cuoc))).tin.find((x) => x.ma === v.tin.ma);
+        if (tinHieu.aborted) return null;
+        if (t && t.trang_thai !== "dang") { v.xong(t); return t; }
+      }
+      for await (const sk of dongSuKien(`/tin/${v.tin.ma}/dong?tu=${Math.max(0, n)}`, tinHieu)) {
+        if (tinHieu.aborted) return null;
+        if (sk.n <= n) continue;
+        n = sk.n; lan = 0; v.mat(false);
+        if (sk.kieu === "xong") { v.xong(sk.tin); return sk.tin; }
+        DUA[sk.kieu]?.(v, sk);
+        nghe(sk);
+      }
+    } catch (e) {
+      if (tinHieu.aborted || e.ma === 401) return null;
+    }
+    v.mat(true);
+  }
+  return null;
+}
+
+// c: {ma, ten, anh}. Chưa có ảnh thì chữ cái đầu của tên. kieu: "" | "nho" | "to"
+export const anhCg = (c, kieu = "") => h("span", { class: "anh-cg " + kieu, "aria-hidden": "true" },
+  c.anh ? h("img", { src: `/api/chuyen-gia/${c.ma}/anh?v=${c.anh}&bo_nao=${phien.boNao}`, alt: "" }) : (c.ten.trim()[0] || "?").toUpperCase());

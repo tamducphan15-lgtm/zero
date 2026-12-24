@@ -4,17 +4,36 @@ from urllib.parse import urlparse
 
 from fastapi import Body, Depends, Request
 
-from . import nguoi
+from . import mang, nguoi
 from .loi import Loi
 
 BANH = "zero_phien"
 MAY_NAY = {"127.0.0.1", "localhost", "[::1]"}
 
 
+NGOAI: dict[str, tuple[str, str]] = {}  # địa chỉ người đã bật ở trang Dùng từ xa: tên máy như trình duyệt gửi (kèm cổng nếu có) → (cách, địa chỉ đầy đủ). Mảng `tu_xa` giữ
+
+
 def tu_may_nay(yc) -> bool:
-    """Lời gọi (web hay ổ cắm tiếng nói) tới từ chính trang của Zero trên máy này."""
-    may, goc = yc.headers.get("host", ""), yc.headers.get("origin")
-    return re.sub(r":\d+$", "", may) in MAY_NAY and (not goc or urlparse(goc).netloc == may)
+    """Trang đang mở trên chính máy chạy Zero, không phải từ ngoài vào. Lời gọi qua đường hầm cũng tới từ 127.0.0.1 nhưng luôn mang X-Forwarded-For, kể cả khi đường hầm được đặt để đổi Host thành localhost."""
+    return "x-forwarded-for" not in yc.headers and re.sub(r":\d+$", "", yc.headers.get("host", "")) in MAY_NAY and yc.client.host in ("127.0.0.1", "::1")
+
+
+def qua_https(yc) -> bool:
+    return NGOAI.get(yc.headers.get("host", "").lower(), ("", ""))[1].startswith("https://")
+
+
+def duoc_vao(yc) -> bool:
+    """Lời gọi (web hay ổ cắm tiếng nói) tới từ chính trang của Zero, mở trên máy này hay ở địa chỉ đã bật. Trang chia sẻ là trang công khai chỉ đọc nên ai đọc cũng được."""
+    may, goc = yc.headers.get("host", "").lower(), yc.headers.get("origin")
+    dung_trang = not goc or urlparse(goc).netloc == may or yc.url.path.startswith("/s/") and yc.scope.get("method") in ("GET", "HEAD")
+    return (tu_may_nay(yc) or may in NGOAI) and dung_trang
+
+
+def dia_chi_gui() -> tuple[str, str]:
+    """Cách và địa chỉ tốt nhất để gửi cho người khác. Cách: may (chỉ máy này), nha, tailscale, mien."""
+    from . import luot
+    return min(NGOAI.values(), key=lambda x: ("mien", "tailscale", "nha").index(x[0]), default=("may", f"http://127.0.0.1:{luot.cong}"))
 
 
 def can():
@@ -30,6 +49,8 @@ def ai(yc: Request) -> dict:
     n = nguoi.theo_phien(yc.cookies.get(BANH, ""))
     if not n:
         raise Loi("Chưa đăng nhập.", ma=401)
+    n["tu_xa"] = not tu_may_nay(yc)
+    mang.co_loi_goi(yc, n)
     return n
 
 

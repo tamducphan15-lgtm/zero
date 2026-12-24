@@ -1,6 +1,7 @@
 // Mọi lời gọi tới máy chủ đi qua đây: tiêu đề bộ não, lỗi đọc được, luồng NDJSON, tệp.
 
-export const phien = { toi: null, boNao: null, hetPhien: () => {} };
+// goc: nơi nhận lời gọi. chung: gốc của liên kết chia sẻ khi đang ở trang xem công khai, coTep: tệp nào mở được ở đó (js/xem-chung.js)
+export const phien = { toi: null, boNao: null, hetPhien: () => {}, goc: "/api", chung: "", coTep: () => true };
 
 export class LoiGoi extends Error {
   constructor(loi, cach_sua, ma = 0) { super(loi); Object.assign(this, { loi, cach_sua, ma }); }
@@ -9,10 +10,11 @@ export class LoiGoi extends Error {
 async function gui(phuong, duong, than, tinHieu) {
   const dau = {};
   if (phien.boNao) dau["X-Bo-Nao"] = phien.boNao;
+  if (document.hidden) dau["X-An"] = "1"; // người dùng đã rời trang: máy chủ biết để đẩy thông báo tới điện thoại
   if (than && !(than instanceof FormData)) { dau["Content-Type"] = "application/json"; than = JSON.stringify(than); }
   let tra;
   try {
-    tra = await fetch("/api" + duong, { method: phuong, headers: dau, body: than, signal: tinHieu, credentials: "same-origin" });
+    tra = await fetch(phien.goc + duong, { method: phuong, headers: dau, body: than, signal: tinHieu, credentials: "same-origin" });
   } catch (e) {
     if (e.name === "AbortError") throw e;
     throw new LoiGoi("Không nối được tới Zero.", "Kiểm tra Zero còn đang mở trên máy rồi thử lại.");
@@ -42,7 +44,7 @@ export async function* dongSuKien(duong, tinHieu) {
 export const tenTep = (duong) => duong.split(/[\\/]/).pop();
 export const laAnh = (duong) => /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(duong);
 
-export const diaChiTep = (duong) => `/api/tep?duong_dan=${encodeURIComponent(duong)}&bo_nao=${encodeURIComponent(phien.boNao)}`;
+export const diaChiTep = (duong) => phien.chung ? `${phien.chung}/tep/${duong.split("/").map(encodeURIComponent).join("/")}?` : `/api/tep?duong_dan=${encodeURIComponent(duong)}&bo_nao=${encodeURIComponent(phien.boNao)}`;
 
 const XEM_DUOC = /\.(pdf|png|jpe?g|gif|webp|bmp|svg|avif|html?|txt|mp4|webm|mp3|wav)$/i;
 // Hỏi máy chủ trước: tệp không có thì báo đúng lý do thay vì mở ra một trang trống.

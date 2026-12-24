@@ -28,6 +28,7 @@ from starlette.requests import ClientDisconnect
 from .. import doc_vp, kho, luot, nhat_ky, quyen, xem_vp
 from ..duong import bo, can
 from ..loi import Loi
+from . import _chu
 from .bo_nao import _Ong
 
 router = APIRouter()
@@ -288,6 +289,7 @@ def _doi(bo_nao: str, p: Path, dich: Path) -> str:
     os.rename(p, dich)
     moi = dich.relative_to(_goc(bo_nao)).as_posix()
     kho.ghi(bo_nao, "UPDATE tep_ban SET duong=?||substr(duong, ?) WHERE duong=? OR substr(duong, 1, ?)=?", moi, len(cu) + 1, cu, len(cu) + 1, cu + "/")
+    _chu("doi_tep", bo_nao, cu, moi)
     return moi
 
 
@@ -342,8 +344,13 @@ def mo(duong: str = "", b: str = Depends(bo)):
         with os.scandir(p) as ds:
             muc = [[e.name, e.is_dir(follow_symlinks=False), (s := e.stat(follow_symlinks=False)).st_size, s.st_mtime] for e in ds if not _AN.match(e.name)]
         return JSONResponse(ra | {"kieu": "thu_muc", "muc": muc, "rac": kho.mot(b, "SELECT count(*) n FROM tep_rac")["n"]})  # trả thẳng: FastAPI soi lại từng dòng của 5.000 tệp mất 80 ms
+    return mo_tep(p, ra["duong"]) | {"ban": kho.mot(b, "SELECT count(*) n FROM tep_ban WHERE duong=?", ra["duong"])["n"]}
+
+
+def mo_tep(p: Path, duong: str) -> dict:
+    """Loại, cỡ, mốc và chữ của một tệp. Trang chia sẻ cũng vẽ từ đây."""
     s, kieu = p.stat(), KIEU.get(p.suffix.lower(), "")
-    ra |= {"co": s.st_size, "luc": s.st_mtime, "moc": moc(p), "kieu": kieu, "ban": kho.mot(b, "SELECT count(*) n FROM tep_ban WHERE duong=?", ra["duong"])["n"]}
+    ra = {"duong": duong, "ten": p.name, "co": s.st_size, "luc": s.st_mtime, "moc": moc(p), "kieu": kieu}
     if kieu in CO_CHU:
         with open(p, "rb") as f:
             tho = f.read(TRAN_CHU + 1)
@@ -377,11 +384,15 @@ def xem_slide(duong: str, b: str = Depends(bo)):
 
 @router.get("/api/tep/trong")
 def anh_trong(duong: str, ten: str, b: str = Depends(bo)):
+    return doc_anh_trong(_co(b, duong), ten)
+
+
+def doc_anh_trong(p: Path, ten: str) -> Response:
     """Một ảnh nằm trong tệp Word, PowerPoint."""
     if not re.fullmatch(r"(?:word|ppt)/media/[^/\\]+", ten):
         raise Loi("Không có ảnh này.", ma=404)
     try:
-        with zipfile.ZipFile(_co(b, duong)) as z:
+        with zipfile.ZipFile(p) as z:
             tho = z.read(ten)
     except (KeyError, zipfile.BadZipFile):
         raise Loi("Không có ảnh này.", ma=404) from None

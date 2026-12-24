@@ -17,7 +17,7 @@ import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Request
 
 from .. import bao, cong_ung_dung, doc_trang, ket_noi, kho, khoa, luot, nguoi, nhat_ky, quyen, so_lieu, telegram, theo_lich
-from ..duong import ai, bo, can, tuy
+from ..duong import ai, bo, can, dia_chi_gui, tuy
 from ..loi import Loi
 
 BANG = ["""
@@ -232,7 +232,7 @@ def _chon_cong_cu(bo_nao: str, d: dict) -> dict:
 
 
 def _dia_chi(ma: str) -> str:
-    return f"http://127.0.0.1:{luot.cong}/su-kien/{ma}"
+    return f"{dia_chi_gui()[1]}/su-kien/{ma}"  # đã mở Zero ra ngoài thì là địa chỉ bên ngoài
 
 
 def _bam(ma: str) -> str:

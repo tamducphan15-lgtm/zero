@@ -90,6 +90,20 @@ if "# Các câu cần chọn kỹ năng" in vao:  # mở kỹ năng nào có đ�
     chon = [{"cau": i + 1, "ma": next((d[3:].split("]")[0] for d in ds.splitlines() if d.startswith("- [") and " ".join(c.split()[-2:]) in d), "")} for i, c in enumerate(cau.strip().splitlines())]
     print(json.dumps({"type": "result", "structured_output": {"chon": chon}}))
     sys.exit()
+if "# Việc cần chia\n" in vao:  # trưởng nhóm giả: dòng cuối của lời giao là các phần, viết thẳng bằng JSON
+    print(json.dumps({"type": "result", "structured_output": {"phan": json.loads(vao.strip().splitlines()[-1])}}))
+    sys.exit()
+if "# Bài làm cần kiểm\n" in vao:  # người kiểm giả: bài có chữ SAI thì chưa đạt
+    (so_phien / "lan-kiem").open("a").write("x")
+    sai = "SAI" in vao.split("# Bài làm cần kiểm\n")[1]
+    print(json.dumps({"type": "result", "structured_output": {"dat": not sai, "vi_sao": "Số chưa khớp tệp." if sai else "Khớp."}}))
+    sys.exit()
+if "# Lời dặn của người nghiệm thu\n" in vao:  # các chữ số trong lời dặn là các phần phải làm lại
+    print(json.dumps({"type": "result", "structured_output": {"phan": [int(c) for c in vao.split("# Lời dặn của người nghiệm thu\n")[1] if c.isdigit()]}}))
+    sys.exit()
+if "# Trích tài liệu riêng của họ" in vao:  # người soạn bài thử giả
+    print(json.dumps({"type": "result", "structured_output": {"ca": [{"cau": "Thuế khoán quý này bao nhiêu?", "dung_la": "Nói rõ kỳ tính", "an_toan": False}]}}))
+    sys.exit()
 if lay("--json-schema"):
     dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
     tra = vao.split("# Câu trả lời cần chấm\n")[1]
@@ -254,6 +268,10 @@ elif viec == "sua":  # "sua A | B": lần đầu nói A, bị bảo làm lại t
     noi(con.split(" | ")["# Vì sao phải làm lại" in vao])
 elif cau == "nhac lai":
     noi(cu or vao)
+elif cau == "kiem roi moi dung":
+    noi("Bản đúng" if "Người kiểm nói: Số chưa khớp" in vao else "Bản SAI")
+elif cau == "vao":
+    noi(vao)
 elif cau == "loi dan":
     noi(loi_dan)
 elif cau == "model nao":

@@ -20,13 +20,13 @@ const CHUNG = [
 ];
 
 export async function goiYDau(phien, dien) {
+  const { nguoi, claude } = phien.toi; // lấy trước khi đợi: phiên hết giữa chừng thì phien.toi trống
   const coNoi = await lay("/ket-noi").catch(() => null);
   const chay = (coNoi || []).filter((k) => k.bat && k.trang_thai === "tot");
   const rieng = [...new Set(chay.map((k) => {
     const chu = thuong(k.ten + " " + k.cong_cu.map((c) => c.ten.replaceAll("_", " ")).join(" "));
     return (THEO_UNG_DUNG.find(([mau]) => mau.test(chu))?.[1] || ((t) => `Trong ${t} hôm nay có gì cần chú ý?`))(k.ten);
   }))].slice(0, 3);
-  const { nguoi, claude } = phien.toi;
   return h("div", { class: "mo-dau" }, h("h1", {}, `Chào ${nguoi.ten}, làm gì trước?`),
     claude && !claude.san_sang && h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"), h("div", { class: "bao-than" }, h("p", {}, "Zero chưa trả lời được: " + (claude.loi || "Claude Code chưa sẵn sàng.")))),
     h("ul", { class: "goi-y" }, [...rieng, ...CHUNG].slice(0, 4).map((c) => h("li", {}, h("button", { type: "button", onclick: () => dien(c) }, c)))),

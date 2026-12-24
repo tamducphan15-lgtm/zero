@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends
 from .. import bao, dong_co, hoc, kho, lich, luot, nhat_ky, quyen, theo_lich, tien_bo
 from ..duong import ai, bo, can
 from ..loi import Loi
-from . import bang_viec, cong_su, quy_trinh
+from . import bang_viec, cong_su, quy_trinh, team
 
 BANG = ["""
     CREATE TABLE muc_tieu(viec TEXT PRIMARY KEY, phong TEXT NOT NULL DEFAULT '');
@@ -51,8 +51,9 @@ def dat_muc_tieu(l, a: dict) -> str:
     cot = {"ten": a["ten"], "loi_giao": giao, "lich": a["lich"], "chuyen_gia": a.get("chuyen_gia"), "quyen": "doc"}
     if ma and not la_muc_tieu(bo_nao, ma):
         raise Loi("Không có mục tiêu này. Gọi xem_viec để lấy đúng mã.")
+    phong = team.tim(bo_nao, l.nguoi["ma"], a["phong"]) if (a.get("phong") or "").strip() else ""
     v = theo_lich.sua(bo_nao, l.nguoi["ma"], ma, **cot) if ma else theo_lich.dat(bo_nao, l.nguoi["ma"], l.hoi_thoai, **cot)
-    kho.ghi(bo_nao, "INSERT OR REPLACE INTO muc_tieu(viec, phong) VALUES(?,?)", v["ma"], (a.get("phong") or "").strip())
+    kho.ghi(bo_nao, "INSERT OR REPLACE INTO muc_tieu(viec, phong) VALUES(?,?)", v["ma"], phong)
     return (f"Đã {'sửa' if ma else 'đặt'} mục tiêu {theo_lich.mot_dong(bo_nao, v)}{bang_viec.loi_cong_tac(bo_nao, v)} Nói lại cho người dùng: xem gì, lúc nào, điều gì mới báo, ai xem. "
             "Có gì đáng nói thì nằm ở phần Gợi ý của [trang Việc](#/viec), họ bấm mới làm. Mã chỉ để gọi công cụ, đừng nói ra.")
 
@@ -259,7 +260,7 @@ CONG_CU = [
         inputSchema={"type": "object", "required": ["ten", "nguon", "dang_noi", "lich"], "properties": {
             "ten": {"type": "string", "description": "Tên ngắn."}, "nguon": {"type": "string", "description": "Xem ở đâu: tệp nào, ứng dụng nào, trang nào. Đủ để người chưa đọc hội thoại này tìm ra."},
             "dang_noi": {"type": "string", "description": "Điều gì xảy ra thì đáng nói, có ngưỡng nếu người dùng nêu."}, "lich": lich.KHUON, "chuyen_gia": {"type": "string", "description": "Chuyên gia phụ trách. Trống là Zero."},
-            "phong": {"type": "string", "description": "Mã phòng Team mà mục tiêu này thuộc về, chỉ khi người dùng nêu."}, "ma": {"type": "string", "description": "Mã mục tiêu cần sửa. Trống là đặt mới."}}}),
+            "phong": {"type": "string", "description": "Tên phòng Team lo mục tiêu này, chỉ khi người dùng nêu. Gợi ý được nhận thì cả phòng đó làm."}, "ma": {"type": "string", "description": "Mã mục tiêu cần sửa. Trống là đặt mới."}}}),
     mt.Tool(name="neu_goi_y", description=(
         "Đưa một việc nên làm vào phần Gợi ý ở trang Việc, người dùng bấm mới chạy. Dùng khi đang theo dõi mà thấy điều đáng nói, hoặc khi người dùng bảo ghi lại để quyết sau. Không dùng thay cho việc người dùng vừa bảo làm."),
         inputSchema={"type": "object", "required": ["ten", "loi_giao", "vi_sao"], "properties": {

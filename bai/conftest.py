@@ -24,18 +24,41 @@ os.environ["ZERO_TELEGRAM"] = "http://127.0.0.1:9"  # không có gì ở đó: b
 SONG_SONG = 6
 
 
+def _giu_duoc(tep) -> bool:
+    try:
+        tep.seek(0)
+        msvcrt.locking(tep.fileno(), msvcrt.LK_NBLCK, 1)  # chương trình tắt ngang thì Windows tự nhả
+        return True
+    except OSError:
+        return False
+
+
 @contextmanager
 def _toi_luot():
-    """Cả máy một lúc chỉ chạy một bộ đủ. Hai bộ chồng nhau thì phần quét virus của Windows nghẽn, cả hai chậm gấp đôi và vài bài đo giờ trượt oan."""
-    with open(Path(tempfile.gettempdir()) / "zero-bai.khoa", "a+b") as tep:
-        while True:
-            try:
-                tep.seek(0)
-                msvcrt.locking(tep.fileno(), msvcrt.LK_NBLCK, 1)  # chương trình tắt ngang thì Windows tự nhả
-                break
-            except OSError:
-                time.sleep(0.3)
+    """Cả máy một lúc chỉ chạy một bộ đủ, ai tới trước chạy trước. Hai bộ chồng nhau thì phần quét virus của Windows nghẽn, cả hai chậm gấp đôi và vài bài đo giờ trượt oan.
+    Mỗi bộ giữ một phiếu, tên là giờ tới. Phiếu cũ hơn mà không ai giữ nữa là của bộ đã tắt."""
+    cho = Path(tempfile.gettempdir()) / "zero-bai"
+    cho.mkdir(exist_ok=True)
+    phieu = cho / f"{time.time_ns():020}-{os.getpid()}"
+    with open(phieu, "a+b") as tep, open(Path(tempfile.gettempdir()) / "zero-bai.khoa", "a+b") as chinh:
+        assert _giu_duoc(tep)
+
+        def toi_minh() -> bool:
+            for truoc in sorted(cho.iterdir()):
+                if truoc.name >= phieu.name:
+                    return True
+                try:
+                    with open(truoc, "a+b") as t:
+                        if not _giu_duoc(t):
+                            return False
+                    truoc.unlink()
+                except OSError:
+                    pass  # chủ của nó vừa xong và tự dọn
+            return True
+        while not (toi_minh() and _giu_duoc(chinh)):  # khoá chính: các cây chưa có đoạn này vẫn xếp hàng chung
+            time.sleep(0.3)
         yield
+    phieu.unlink(missing_ok=True)
 
 
 def pytest_cmdline_main(config):
