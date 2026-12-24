@@ -31,7 +31,9 @@ def _ten_mien(chu: str) -> str:
 class Web(Kenh):
     ma, ten, nhan, tran = "web", "Khung chat website", "nhung", 4000
     o = [("ten_mien", "Địa chỉ website của tiệm", "Ví dụ tiemcuatoi.vn. Khung chat chỉ mở được trên website này."), ("loi_chao", "Câu chào hiện sẵn", "Ví dụ: Dạ em chào anh chị, em giúp được gì ạ?")]
-    cac_buoc = ["Zero phải mở ra ngoài bằng tên miền thì khách mới thấy khung chat, bật ở trang Dùng từ xa.", "Nối xong, chép đoạn mã hiện ra và dán vào trước thẻ đóng body của website, hoặc gửi cho người làm web."]
+    hien = {"ten_mien", "loi_chao"}
+    cac_buoc = ["Điền hai ô dưới đây rồi bấm Nối. Thử khung chat được ngay trên máy này."]
+    buoc_sau = ["Bật tên miền riêng ở trang Dùng từ xa. Chưa có tên miền thì khách chưa thấy khung chat.", "Chép đoạn mã hiện ra trên thẻ của kênh.", "Gửi đoạn mã cho người làm web, hoặc tự dán vào trước chữ </body> của website."]
 
     async def kiem(self, bi_mat: dict) -> dict:
         t = _ten_mien(bi_mat["ten_mien"])
@@ -66,7 +68,7 @@ def _nhung(ma: str):
 def _trang(ma: str):
     b, h = _kenh(ma)
     k = Noi(b, h).bi_mat
-    tin = {"ma": ma, "chao": k["loi_chao"], "ten": khach._bot("ten_tiem")(b, h["bot"]) if khach._bot("ten_tiem") and h["bot"] else k["ten_mien"]}
+    tin = {"ma": ma, "chao": k["loi_chao"], "bot": khach._bot("che_do_cua")(b)({"bot": h["bot"], "che_do": "", "kieu": "rieng", "nhan": "[]", "nguoi_luc": ""}) == "tu" if khach._bot("che_do_cua") else False, "ten": khach._bot("ten_tiem")(b, h["bot"]) if khach._bot("ten_tiem") and h["bot"] else k["ten_mien"]}
     trang = (WEB / "khung-khach.html").read_text("utf-8").replace("{TEN}", html.escape(tin["ten"])).replace("{TIN}", json.dumps(tin, ensure_ascii=False).replace("<", "\\u003c"))
     noi = " ".join(f"{g}://{m}" for g in ("http", "https") for m in (k["ten_mien"], "*." + k["ten_mien"]) if not (m.startswith("*") and re.search(r"localhost|\d+\.\d+\.\d+\.\d+", m)))
     return HTMLResponse(trang, headers={"Content-Security-Policy": f"frame-ancestors 'self' {noi}", "Cache-Control": "no-cache"})
@@ -110,7 +112,7 @@ def _doc(ma: str, tu: int = 0, x_phien: str = Header("")):
         return {"tin": [], "soan": False}
     ds = kho.doc(b, "SELECT so, ma, vai, chu, tep, ngoai, luc FROM kh_tin WHERE cuoc=? AND so>? AND trang_thai='xong' ORDER BY so LIMIT 200", c["ma"], tu)
     return {"tin": [{"so": t["so"], "ma": t["ma"], "vai": t["vai"], "chu": t["chu"], "anh": len(json.loads(t["tep"])), "ma_tin": t["ngoai"] if t["vai"] == "khach" else "", "luc": t["luc"]} for t in ds],
-            "soan": (khach._bot("dang_soan") or (lambda *_: False))(b, c["ma"])}
+            "soan": (khach._bot("sap_tra") or (lambda *_: False))(b, c["ma"])}
 
 
 @router.get("/{ma}/anh/{tin}/{i}")

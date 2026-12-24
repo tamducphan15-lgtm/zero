@@ -14,12 +14,21 @@ const lay = async (cach, duong, than) => {
   return d;
 };
 
-const ds = h("ol", { class: "kh-tin", "aria-live": "polite" }), dangSoan = h("li", { class: "nho kh-dang", hidden: true }, h("span", { class: "xoay" }), "Đang soạn tin"), loi = h("p", { class: "kk-loi", role: "alert" });
+const ds = h("ol", { class: "kh-tin", "aria-live": "polite" }), dangSoan = h("li", { class: "nho kh-dang", hidden: true }, h("span", { class: "xoay" }), h("span", {})), daGui = h("li", { class: "nho kh-dang", hidden: true }, "Đã gửi. Tiệm sẽ trả lời ngay ở đây."), loi = h("p", { class: "kk-loi", role: "alert" });
 const o = h("textarea", { rows: "1", maxlength: "2000", placeholder: "Nhắn cho " + T.ten, "aria-label": "Tin nhắn", onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); gui(); } } });
 const bong = (vai, chu, anh, dau) => h("li", { class: "kh-bong " + (vai === "khach" ? "ra" : "vao"), "data-ma": dau }, h("div", { class: "kh-than-bong" }, chu && h("p", { class: "kh-chu" }, chu), anh));
 goc.replaceChildren(h("header", { class: "kk-dau" }, h("h1", {}, T.ten), window.parent !== window && nutHinh("dong", "Đóng khung chat", () => parent.postMessage("zero-dong", "*"))), ds, loi, h("div", { class: "kk-go" }, o, h("button", { type: "button", class: "nut nut-xac-nhan", "aria-label": "Gửi", onclick: () => gui() }, "Gửi")));
-ds.append(bong("bot", T.chao), dangSoan);
-const cuoi = () => { ds.append(dangSoan); ds.scrollTop = ds.scrollHeight; };
+ds.append(bong("bot", T.chao), dangSoan, daGui);
+const cuoi = () => { ds.append(dangSoan, daGui); ds.scrollTop = ds.scrollHeight; };
+
+// Bot đang trực thì gửi xong thấy ngay là có người soạn, không đợi máy chủ. Không có bot thì nói là tin đã tới tiệm.
+let henLau;
+function soan(co) {
+  if (co === !dangSoan.hidden) return;
+  dangSoan.hidden = !co; clearTimeout(henLau);
+  if (co) { dangSoan.lastChild.textContent = "Đang soạn tin"; henLau = setTimeout(() => { dangSoan.lastChild.textContent = "Tiệm đang xem, anh chị đợi chút ạ."; }, 8000); }
+  cuoi();
+}
 
 async function nap() {
   clearTimeout(hen);
@@ -29,7 +38,9 @@ async function nap() {
       tu = t.so; ds.querySelector(`[data-ma="${CSS.escape(t.ma_tin || "-")}"]`)?.remove();
       ds.append(bong(t.vai, t.chu, Array.from({ length: t.anh }, (_, i) => h("a", { class: "kh-anh", href: `${GOC}/anh/${t.ma}/${i}`, target: "_blank", rel: "noopener" }, h("img", { src: `${GOC}/anh/${t.ma}/${i}`, alt: "Ảnh tiệm gửi" }))), t.ma));
     }
-    if (dangSoan.hidden === r.soan || r.tin.length) { dangSoan.hidden = !r.soan; cuoi(); }
+    soan(r.soan); if (r.tin.length) cuoi();
+    if (r.tin.length) daGui.hidden = r.soan || r.tin.at(-1).vai !== "khach";
+    if (r.soan) daGui.hidden = true;
     loi.textContent = "";
   } catch (e) { if (e.ma === 401) ghiMa(""); else loi.textContent = e.loi; }
   hen = setTimeout(nap, dangSoan.hidden ? 2500 : 1000);
@@ -40,12 +51,12 @@ async function gui() {
   const chu = o.value.trim(); if (!chu || dangGui) return;
   dangGui = true; loi.textContent = "";
   const maTin = crypto.randomUUID?.() || String(Math.random()).slice(2) + Date.now(), b = bong("khach", chu, null, maTin);
-  b.classList.add("cho"); o.value = ""; ds.append(b); cuoi();
+  b.classList.add("cho"); o.value = ""; ds.append(b); daGui.hidden = true; cuoi(); soan(T.bot);
   try {
     if (!ma) ghiMa((await lay("POST", "/vao")).phien);
     await lay("POST", "/tin", { chu, ma_tin: maTin });
     await nap();
-  } catch (e) { b.remove(); o.value = chu; loi.textContent = e.loi; }
+  } catch (e) { soan(false); b.remove(); o.value = chu; loi.textContent = e.loi; }
   dangGui = false; o.focus();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) nap(); });

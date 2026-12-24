@@ -268,6 +268,43 @@ def test_doi_qua_gio_bao_quan_ly_mot_lan(tam, fb, hang, nao):
 
 
 # ---------- trong chat, giữa các bộ não ----------
+def test_khach_nhan_luc_khong_ai_xem_hop_thu_thi_thanh_ben_va_chuong_co_dau(tam, fb, hang, nao, monkeypatch):
+    dem = lambda: tam.goi("GET", "/api/khach/dem")["cho"]  # noqa: E731
+    chuong = lambda: [x for x in tam.goi("GET", "/api/bao")["ds"] if "vừa nhắn" in x["tieu_de"] and not x["da_doc"]]  # noqa: E731
+    truoc = dem()
+    ban(fb, hang.tin_messenger("dau1", "Đang mở hộp thư nên khỏi reo"))
+    ds(tam)
+    ban(fb, hang.tin_messenger("dau0", "Còn đang nhìn danh sách"))
+    c0 = cuoc(tam, "Còn đang nhìn")
+    monkeypatch.setattr(khach, "_xem", {})
+    ban(fb, hang.tin_messenger("dau2", "Shop ơi còn hàng không"))
+    b = doi(lambda: [x for x in chuong() if x["chu"] == "Shop ơi còn hàng không"])
+    assert b[0]["viec"].startswith("khach/") and not [x for x in chuong() if x["viec"] == "khach/" + c0["ma"]]
+    c = tam.goi("GET", "/api/" + b[0]["viec"].replace("khach/", "khach/cuoc/"))
+    ban(fb, hang.tin_messenger("dau2", "Alo"))
+    doi(lambda: kho.mot(nao, "SELECT 1 FROM kh_tin WHERE cuoc=? AND chu='Alo'", c["ma"]))
+    assert len([x for x in chuong() if x["viec"] == b[0]["viec"]]) == 1  # nhắn thêm trong lúc đợi thì vẫn một dòng
+    assert dem() == truoc + 3
+    gui(tam, c, "Dạ còn ạ")
+    assert dem() == truoc + 2 and not [x for x in chuong() if x["viec"] == b[0]["viec"]]
+
+
+def test_kenh_xep_de_truoc_noi_ro_khach_toi_duoc_chua(tam, hang, monkeypatch):
+    r = tam.goi("GET", "/api/khach/kenh")
+    assert [k["ma"] for k in r["loai"]][:2] == ["telegram", "zalo_bot"]
+    assert all(k["nang"] and k["buoc_sau"] for k in r["loai"] if k["ma"] in ("messenger", "threads", "zalo_oa"))
+    w = noi(tam, "web", ten_mien="tiembanh.vn", loi_chao="Chào anh chị")
+    assert not w["ngoai_duoc"] and w["dien"]["loi_chao"] == "Chào anh chị"
+    from zero import duong
+    monkeypatch.setitem(duong.NGOAI, "may.ts.net", ("tailscale", "https://may.ts.net"))
+    xem = lambda: next(k for k in tam.goi("GET", "/api/khach/kenh")["ds"] if k["ma"] == w["ma"])  # noqa: E731
+    assert not xem()["ngoai_duoc"]  # Tailscale thì khách ngoài vẫn không vào được
+    monkeypatch.setitem(duong.NGOAI, "zero.tiembanh.vn", ("mien", "https://zero.tiembanh.vn"))
+    assert xem()["ngoai_duoc"] and xem()["goc"] == "https://zero.tiembanh.vn"
+    tam.goi("PATCH", f"/api/khach/kenh/{w['ma']}", 404, bot="khong-co")
+    tam.goi("DELETE", f"/api/khach/kenh/{w['ma']}")
+
+
 def test_hoi_zero_khach_nao_dang_cho_va_nho_tra_loi(tam, fb, hang):
     ban(fb, hang.tin_messenger("psid11", "Bao giờ có chiếu cói"))
     c = cuoc(tam, "chiếu cói")

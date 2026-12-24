@@ -1,6 +1,6 @@
 """Chi phí: mỗi ngày tốn bao nhiêu, vì nguồn nào, ai làm, việc gì, model nào; gói Claude còn bao nhiêu; đặt trần và nhắc mốc; ba chỗ tốn nhất kèm cách bớt.
 
-Số của từng câu trả lời nằm sẵn trong `tin.vet`. Lời gọi model chạy nền không thuộc câu nào thì ghi vào sổ `cp_nen`. Tiền là giá bán lẻ do Claude Code báo; máy khác chỉ báo số chữ, không báo tiền thì không đoán."""
+Số của từng câu trả lời nằm sẵn trong `tin.vet`. Lời gọi model chạy nền không thuộc câu nào thì ghi vào sổ `cp_nen`. Bot trả lời khách có sổ riêng `bk_luot`, ở đây chỉ cộng vào. Tiền là giá bán lẻ do Claude Code báo; máy khác chỉ báo số chữ, không báo tiền thì không đoán."""
 import asyncio
 import json
 from collections import Counter, defaultdict
@@ -25,7 +25,7 @@ HAN = {"five_hour": "Cửa sổ 5 giờ", "seven_day": "Cả tuần", "seven_day
 MOC, MOC_GOI = (50, 80, 100), (80, 95)
 VIEC = {cach_lam.LOI_SOAN: "Tìm việc lặp để lưu cách làm", do.LOI_CHAM: "Chấm bộ đề", hoc.LOI_TRUNG: "So lời sửa với bài học cũ", hoc.LOI_CHAM: "Chấm bài học", soat.LOI_SOAT: "Soát câu trả lời",
         tien_bo.LOI_DE_XUAT: "Soạn đề xuất sửa bài học", chu_dong.LOI_QT: "Soạn quy trình", tri_nho.LOI_NHAT: "Nhặt điều cần nhớ", wiki.LOI_CHAT: "Chắt tài liệu vào Wiki"}
-NGUON = {"chat": "Trò chuyện", "telegram": "Telegram", "lich": "Việc theo lịch", "giao": "Phần việc giao", "team": "Phòng Team", "code": "Trang Code", "nen": "Việc nền"}
+NGUON = {"chat": "Trò chuyện", "telegram": "Telegram", "lich": "Việc theo lịch", "giao": "Phần việc giao", "team": "Phòng Team", "code": "Trang Code", "khach": "Trả lời khách", "nen": "Việc nền"}
 router = APIRouter()
 
 
@@ -98,7 +98,7 @@ def _do(tien: float) -> str:
 
 # ---------- cộng ----------
 def tong_tien(tu: date) -> float:
-    cau = sum(kho.mot(b, "SELECT ifnull(sum(json_extract(vet, '$.tien')), 0) t FROM tin WHERE vai='zero' AND luc>=?", tu.isoformat())["t"] for b in kho.moi_bo_nao())
+    cau = sum(kho.mot(b, "SELECT (SELECT ifnull(sum(json_extract(vet, '$.tien')), 0) FROM tin WHERE vai='zero' AND luc>=?) + (SELECT ifnull(sum(tien), 0) FROM bk_luot WHERE luc>=?) t", tu.isoformat(), tu.isoformat())["t"] for b in kho.moi_bo_nao())
     return cau + kho.mot("", "SELECT ifnull(sum(tien), 0) t FROM cp_nen WHERE luc>=?", tu.isoformat())["t"]
 
 
@@ -111,6 +111,9 @@ def _cac_luot(bo_nao: str, tu: str) -> list[dict]:
         WHERE t.vai='zero' AND t.trang_thai<>'dang' AND t.luc>=? AND json_extract(t.vet, '$.token_vao')>0""", chu_dong.IM + "%", tu)
     for x in ds:
         x["nguon"] = "lich" if x["viec"] else {"nen": "giao", "": "telegram" if x["tg"] else "chat"}.get(x["loai"], x["loai"])
+    khach_ = {"vao": 0, "dem": 0, "ra": 0, "nguon": "khach", "chuyen_gia": "", "hoi_thoai": "", "cuoc": "Bot trả lời khách", "viec": "", "im": 0}
+    ds += [{**khach_, "ngay": x["luc"][:10], "tien": x["tien"], "model": x["model"], "ten_viec": "Chạy bộ đề của bot khách" if x["ket"] == "thu" else "Trả lời khách"}
+           for x in kho.doc(bo_nao, "SELECT luc, tien, model, ket FROM bk_luot WHERE luc>=? AND (tien>0 OR model<>'')", tu)]
     return ds + [{"ngay": x["luc"][:10], "tien": x["tien"], "vao": x["token_vao"], "dem": x["token_dem"], "ra": x["token_ra"], "model": x["model"] or x["may"], "nguon": "nen", "chuyen_gia": "", "hoi_thoai": "", "cuoc": "",
                   "viec": "", "ten_viec": x["viec"], "im": 0} for x in kho.doc("", "SELECT * FROM cp_nen WHERE nao=? AND luc>=?", bo_nao, tu)]
 
@@ -158,12 +161,14 @@ def ton_nhat(ds: list[dict], ngay: int) -> list[dict]:
                     "Giao cho một chuyên gia có mức suy luận thấp hơn, xem vài lần kết quả còn tốt thì giữ.")
         elif loai == "nen":
             cach = f"Chạy {n} lần phía sau, dùng model nhẹ rồi. Phần này giảm khi số câu hỏi và tài liệu mới giảm."
+        elif loai == "khach":
+            cach = "Phần lớn là chạy bộ đề. Chỉ chạy lại khi bảng giá hay cách làm đã đổi." if sum(x["tien"] for x in cac if x["ten_viec"].startswith("Chạy bộ đề")) * 2 > tien else "Khách hỏi nhiều thì phần này tăng. Đặt trần mỗi tháng ở trang Khách, thẻ Bot trả lời."
         elif loai == "code":
             cach = "Tách mỗi việc một phiên. Phiên dài thì câu nào cũng phải đọc lại cả phiên." if n > 12 else "Nói rõ tệp nào cần sửa ngay từ đầu, để Zero khỏi đọc cả kho."
         else:
             cach = "Cuộc này dài nên câu nào cũng phải đọc lại từ đầu. Xong một chuyện thì mở cuộc mới." if n > 12 or doc > 200_000 else "Cuộc mới nào cũng phải đọc phần dặn dò từ đầu. Còn cùng một chuyện thì hỏi tiếp trong cuộc đang mở."
         ra.append({"ten": ten or "Cuộc chưa có tên", "loai": NGUON["lich" if loai == "viec" else loai] if loai in NGUON or loai == "viec" else loai, "tien": round(tien, 4), "phan": round(tien * 100 / tong) if tong else 0, "lan": n, "cach": cach,
-                   "mo": f"#/viec/{ma}" if loai == "viec" else f"#/code/{ma}" if loai == "code" else f"#/tro-chuyen/{ma}" if ma else ""})
+                   "mo": f"#/viec/{ma}" if loai == "viec" else f"#/code/{ma}" if loai == "code" else "#/khach/bot" if loai == "khach" else f"#/tro-chuyen/{ma}" if ma else ""})
     return ra
 
 

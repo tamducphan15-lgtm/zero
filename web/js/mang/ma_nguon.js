@@ -23,8 +23,8 @@ async function trangCode(goc, ma) {
   async function nap() {
     try { r = await lay("/ma-nguon"); } catch (e) { return oDs.replaceChildren(khoiLoi(e, nap)); }
     oDs.replaceChildren(...(r.phien.length ? r.phien.map((p) => h("div", { class: "the-kinh mn-phien" },
-      h("a", { href: "#/code/" + p.ma }, h("h2", {}, p.ten), h("p", { class: "nho" }, p.goc), h("p", { class: "nho" }, [MUC.find(([m]) => m === p.muc)[1], p.nhanh && "cây riêng", lucNao(p.luc, true)].filter(Boolean).join(" · "))),
-      h("div", { class: "hang" }, p.dang_chay && huy(["Đang làm", "cho"]), p.pr && p.ci && huy(CI[p.ci]), nutHinh("xoa", "Xoá phiên " + p.ten, () => hoiXoa(`Xoá phiên ${p.ten}?`, p.nhanh ? "Cây làm việc riêng cũng được dọn. Còn tệp chưa lưu thì Zero để nguyên và báo lại." : "Tệp trong thư mục giữ nguyên, chỉ bỏ cuộc trò chuyện và các mốc.", "Xoá", async () => {
+      h("a", { href: "#/code/" + p.ma }, h("h2", {}, p.ten), h("p", { class: "nho" }, p.goc), h("p", { class: "nho" }, [MUC.find(([m]) => m === p.muc)[1], p.nhanh && "bản nháp riêng", lucNao(p.luc, true)].filter(Boolean).join(" · "))),
+      h("div", { class: "hang" }, p.dang_chay && huy(["Đang làm", "cho"]), p.pr && p.ci && huy(CI[p.ci]), nutHinh("xoa", "Xoá phiên " + p.ten, () => hoiXoa(`Xoá phiên ${p.ten}?`, p.nhanh ? "Bản nháp riêng cũng được dọn. Còn tệp chưa lưu thì Zero để nguyên và báo lại." : "Tệp trong thư mục giữ nguyên, chỉ bỏ cuộc trò chuyện và các mốc.", "Xoá", async () => {
         const { con } = await goi("DELETE", "/ma-nguon/" + p.ma); if (con) bao(con, { lau: 12000 }); await nap(); })))))
       : [h("div", { class: "trong" }, bieu("ma_nguon", 28), h("h2", {}, "Chưa có phiên nào"), h("p", {}, "Bấm Phiên mới, chọn thư mục của một dự án."))]));
   }
@@ -33,20 +33,23 @@ async function trangCode(goc, ma) {
 
 function hopMoi(goc) {
   const oDuong = h("input", { type: "text", required: true, spellcheck: "false", autocomplete: "off", value: goc[0] || "", placeholder: "Dán đường dẫn hoặc bấm Chọn", onchange: xem }), oTen = h("input", { type: "text", maxlength: "120", autocomplete: "off", placeholder: "Ví dụ: sửa lỗi tính thuế" });
-  const oCay = h("input", { type: "checkbox" }), nhanCay = h("p", { class: "nho" });
+  const oCay = h("input", { type: "checkbox" }), nhanCay = h("span", { class: "nho mn-cay" }), saiThuMuc = h("p", { class: "mn-sai", role: "alert" });
   const muc = h("fieldset", { class: "mn-muc" }, h("legend", {}, "Zero được làm tới đâu"), MUC.map(([m, ten, giai]) => h("label", { class: "o-chon" }, h("input", { type: "radio", name: "muc", value: m, checked: m === "toan_quyen" }), h("span", {}, h("strong", {}, ten), h("span", { class: "nho" }, giai)))));
-  async function xem() {
-    oCay.disabled = true;
+  async function xem(giuChon) {
+    const dangChon = oCay.checked; oCay.disabled = true;
     try {
       const t = oDuong.value.trim() ? await lay("/ma-nguon/thu-muc-git?duong=" + encodeURIComponent(oDuong.value.trim())) : { git: false };
-      oCay.disabled = !t.git; oCay.checked = t.git;
-      nhanCay.textContent = t.git ? `Bắt đầu từ bản đã lưu cuối của nhánh ${t.nhanh || "đang mở"}, làm xong mới gộp vào.${t.sua ? ` ${t.sua} tệp đang sửa dở trong thư mục gốc không theo sang.` : ""}` : "Cần thư mục đã có git. Không có thì Zero sửa thẳng, vẫn có mốc để quay lại.";
+      saiThuMuc.textContent = t.loi ? `${t.loi} ${t.cach_sua}` : ""; oDuong.setAttribute("aria-invalid", String(!!t.loi));
+      oCay.disabled = !t.git; oCay.checked = t.git && (giuChon === true ? dangChon : true);
+      nhanCay.textContent = t.loi ? "" : t.git ? `Zero làm trên một bản chép, thư mục của anh chị giữ nguyên tới khi bấm gộp.${t.sua ? ` ${t.sua} tệp đang sửa dở không theo sang bản chép.` : ""}` : "Thư mục này không theo dõi thay đổi bằng git nên Zero sửa thẳng vào đó, vẫn có mốc để quay lại.";
+      return !t.loi;
     } catch (e) { nhanCay.textContent = e.loi; }
   }
   const d = hop("Phiên code mới", bieuMau([
-    oNhap("Thư mục", h("div", { class: "hang-lien" }, oDuong, nut("Chọn", () => chonThuMuc("Chọn thư mục mã", "Dùng thư mục này", async (x) => { oDuong.value = x; xem(); })))),
+    oNhap("Thư mục", h("div", { class: "hang-lien" }, oDuong, nut("Chọn", () => chonThuMuc("Chọn thư mục mã", "Dùng thư mục này", async (x) => { oDuong.value = x; xem(); }))), "Thư mục của riêng một dự án, ví dụ trong Documents, Desktop hoặc ổ D."), saiThuMuc,
     goc.length > 1 && h("div", { class: "hang mn-gan" }, goc.slice(0, 5).map((g) => nut(thu(g), () => { oDuong.value = g; xem(); }, { kieu: "nut-chu", title: g }))),
-    oNhap("Việc gì", oTen), muc, h("label", { class: "o-chon" }, oCay, h("span", {}, h("strong", {}, "Làm trong cây riêng"), nhanCay))], "Mở phiên", async (f) => {
+    oNhap("Việc gì", oTen), muc, h("details", { class: "cong-cu" }, h("summary", {}, bieu("mui_ten", 16), "Thêm lựa chọn"), h("label", { class: "o-chon" }, oCay, h("span", {}, h("strong", {}, "Làm trên bản nháp riêng, xong mới gộp"), nhanCay)))], "Mở phiên", async (f) => {
+    if (await xem(true) === false) { oDuong.focus(); throw { loi: "Chọn thư mục khác ở ô Thư mục phía trên." }; }
     const r = await goi("POST", "/ma-nguon", { thu_muc: oDuong.value, ten: oTen.value, muc: f.elements.muc.value, cay: oCay.checked && !oCay.disabled });
     d.close(); location.hash = "#/code/" + r.ma;
   }, nut("Thôi", () => d.close())));
@@ -204,4 +207,4 @@ export const duoiTin = (tin) => {
     h("ul", {}, d.tep.slice(0, 6).map((t) => h("li", {}, h("span", { class: "mn-duong" }, t.tep), soDong(t))), d.tong > 6 && h("li", { class: "nho" }, `và ${d.tong - 6} tệp nữa`)));
 };
 
-export const trang = [{ ma: "code", ten: "Code", bt: "ma_nguon", nhom: "lam", thu: 60, rong: true, chiChu: true, ve: trangCode }];
+export const trang = [{ ta: "Nhờ Zero viết và sửa mã trong thư mục của một dự án. Việc hằng ngày thì dùng Trò chuyện.", ma: "code", ten: "Code", bt: "ma_nguon", nhom: "lam", thu: 60, rong: true, chiChu: true, ve: trangCode }];

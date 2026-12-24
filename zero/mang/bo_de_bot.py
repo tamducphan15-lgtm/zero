@@ -152,15 +152,25 @@ def tom_tat(b: str, bot: dict) -> dict | None:
             "trang_thai": "dang" if dang else "hong" if x["trang_thai"] == "dang" else x["trang_thai"], "cu": x["dau"] != dau(b, bot), "xem": x["xem"], "luc": x["luc"]}
 
 
-def duoc_tu(b: str, bot: dict) -> None:
-    """Cửa của chế độ Tự trả lời. Thiếu gì thì nói đúng cái đó."""
-    t = tom_tat(b, bot)
-    if not t or t["trang_thai"] != "xong" or t["cu"]:
-        raise Loi("Chạy bộ đề thử trước đã." if not t else "Bộ đề đang chạy." if t["trang_thai"] == "dang" else "Lần chạy bộ đề gần nhất chưa xong." if t["trang_thai"] == "hong" else "Cách làm, tài liệu hay lựa chọn của bot đã đổi từ lần thử trước.", "Bấm Chạy bộ đề, xem kết quả rồi bật lại.", 409)
+def chua_tu(t: dict | None) -> tuple[str, str] | None:
+    """Vì sao bot chưa được tự trả lời, và phải làm gì. Trống là được rồi."""
+    if not t:
+        return "Chạy bộ đề thử trước đã.", "Chạy xong thì xem kết quả rồi bấm Tôi đã xem."
+    if t["trang_thai"] == "dang":
+        return "Bộ đề đang chạy.", "Đợi xong thì xem kết quả rồi bấm Tôi đã xem."
+    if t["trang_thai"] == "hong":
+        return "Lần chạy bộ đề gần nhất chưa xong.", "Bấm Chạy lại bộ đề."
+    if t["cu"]:
+        return "Cách làm, tài liệu hay lựa chọn của bot đã đổi từ lần thử trước.", "Bấm Chạy lại bộ đề."
     if t["sai_an_toan"]:
-        raise Loi(f"Còn {t['sai_an_toan']} câu an toàn trả lời sai.", "Xem câu sai trong kết quả, sửa tài liệu hoặc cách làm của chuyên gia rồi chạy lại.", 409)
-    if not t["xem"]:
-        raise Loi("Chưa có ai xem kết quả bộ đề.", "Mở kết quả, đọc qua rồi bấm Tôi đã xem.", 409)
+        return f"Còn {t['sai_an_toan']} câu an toàn trả lời sai.", "Xem câu sai trong kết quả, sửa tài liệu hoặc cách làm của chuyên gia rồi chạy lại."
+    return None if t["xem"] else ("Chưa có ai xem kết quả bộ đề.", "Mở kết quả, đọc qua rồi bấm Tôi đã xem.")
+
+
+def duoc_tu(b: str, bot: dict) -> None:
+    """Cửa của chế độ Tự trả lời."""
+    if vi_sao := chua_tu(tom_tat(b, bot)):
+        raise Loi(*vi_sao, 409)
 
 
 router = APIRouter(prefix="/api/bot-khach")

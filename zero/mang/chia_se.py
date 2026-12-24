@@ -263,9 +263,9 @@ def _mo(dia_chi: str, khoa: str | None = None) -> dict:
     """Liên kết còn hiệu lực. `khoa` là "mo", hoặc chuỗi máy chủ đã đưa cho người gõ đúng mật khẩu."""
     c = kho.mot("", "SELECT c.* FROM chia_se c JOIN bo_nao b ON b.ma=c.bo_nao WHERE c.dia_chi=? AND b.xoa_luc=''", dia_chi.lower())
     if not c:
-        raise Loi("Không có liên kết này.", "Xem lại địa chỉ, hoặc hỏi người đã gửi cho bạn.", 404)
+        raise Loi("Không có liên kết này.", "Xem lại địa chỉ, hoặc hỏi người đã gửi cho anh chị.", 404)
     if c["thu_hoi"] or c["het_han"] < time.time():
-        raise Loi("Liên kết này đã tắt." if c["thu_hoi"] else "Liên kết này đã hết hạn.", "Hỏi người đã gửi cho bạn nếu vẫn cần xem.", 410)
+        raise Loi("Liên kết này đã tắt." if c["thu_hoi"] else "Liên kết này đã hết hạn.", "Hỏi người đã gửi nếu vẫn cần xem.", 410)
     if khoa is not None and not secrets.compare_digest(khoa.encode(), _khoa(c).encode()):
         raise Loi("Trang này cần mật khẩu.", ma=403)
     return c

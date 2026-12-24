@@ -193,9 +193,31 @@ async def _cac_model(h: dict) -> list[dict]:
     return await dc_codex.cac_model() if h["may"] == "chatgpt" else CLAUDE
 
 
+def _ten_ngan(model: str) -> str:
+    return next((m["ten"] for m in CLAUDE if model.startswith(m["ma"])), model)
+
+
+async def _ten_dang(bo_nao: str, h: dict) -> str:
+    """Model đang dùng thật. Để máy tự chọn thì lấy tên ở câu trả lời gần nhất của đúng máy đó, chưa có câu nào thì chỉ có tên máy."""
+    if h["model"]:
+        return _ten_ngan(h["model"])
+    if h["may"] == "chatgpt" and (ds := await dc_codex.cac_model()):
+        return ds[0]["ten"]
+    t = kho.mot(bo_nao, "SELECT vet ->> '$.model' m FROM tin WHERE vai='zero' AND m LIKE ? ORDER BY so DESC LIMIT 1", h["may"].split("_")[0] + "%")
+    return _ten_ngan(t["m"]) if t else TEN[h["may"]]
+
+
+@router.get("/api/model/tin")
+def _cua_tin(ma: str, _: dict = Depends(ai), b: str = Depends(bo)) -> dict:
+    """Model đã viết từng câu trả lời, để hiện dưới câu đó."""
+    ds = [m for m in ma.split(",") if m][:200]
+    return {t["ma"]: _ten_ngan(t["m"]) for t in kho.doc(b, f"SELECT ma, vet ->> '$.model' m FROM tin WHERE vai='zero' AND ma IN ({','.join('?' * len(ds))})", *ds) if t["m"]}
+
+
 @router.get("/api/model/cuoc")
 async def _cho_cuoc(_: dict = Depends(ai), b: str = Depends(bo)) -> list[dict]:
-    return [{"may": h["may"], "ten": TEN[h["may"]], "model": await _cac_model(h)} for i, h in enumerate(cac_may(b)) if not i or h["bat"]]
+    """`dang`: tên model đang trả lời khi cuộc này theo bộ não, chỉ có ở máy đứng đầu."""
+    return [{"may": h["may"], "ten": TEN[h["may"]], "model": await _cac_model(h), **({} if i else {"dang": await _ten_dang(b, h)})} for i, h in enumerate(cac_may(b)) if not i or h["bat"]]
 
 
 async def _du_phong(bo_nao: str, ds: list[dict]):

@@ -18,3 +18,5 @@
 .ds-tim small { color: var(--text2); font-size: var(--fs-13); }
 .model[inert] { opacity: 0.6; }
 .model > [role=status]:empty { display: none; }
+.tin-model { padding: 0 var(--space-8); font-size: var(--fs-12); color: var(--text3); white-space: nowrap; }
+.tin-model:empty { display: none; }

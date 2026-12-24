@@ -58,13 +58,20 @@ def chup(bo_nao: str, p: dict, vi: str, tin: str = "") -> dict:
         return kho.mot(bo_nao, "SELECT * FROM ma_moc WHERE hoi_thoai=? ORDER BY so DESC LIMIT 1", p["hoi_thoai"])
 
 
-def tao(bo_nao: str, nguoi: str, thu_muc: str, ten: str = "", cay: bool = False, muc: str = "toan_quyen", mang_sang: str = "") -> str:
+def kiem_thu_muc(thu_muc: str) -> Path:
+    """Thư mục mở phiên được, đường dẫn thật. Không được thì nói rõ vì sao và nên chọn gì."""
     goc = Path(thu_muc.strip().strip('"'))
     if not thu_muc.strip() or not goc.is_absolute() or not goc.is_dir():
         raise Loi(f"Không thấy thư mục {thu_muc or 'nào được chọn'}.", "Chọn lại thư mục.", 404)
     goc = kho.that(goc)
     if goc.parent == goc or goc == Path.home() or Path(os.environ["SYSTEMROOT"]) in (goc, *goc.parents) or goc.is_relative_to(kho.goc):
-        raise Loi("Thư mục này rộng quá hoặc là của máy, không mở làm nơi viết code được.", "Chọn đúng thư mục của một dự án.")
+        vi_sao = "là chỗ Zero giữ dữ liệu của mình" if goc.is_relative_to(kho.goc) else "là của Windows" if Path(os.environ["SYSTEMROOT"]) in (goc, *goc.parents) else "rộng quá, có nhiều thứ không phải mã"
+        raise Loi(f"Thư mục này {vi_sao} nên Zero không viết code ở đây.", "Chọn thư mục của riêng một dự án, ví dụ một thư mục con trong Documents, Desktop hoặc ổ D.")
+    return goc
+
+
+def tao(bo_nao: str, nguoi: str, thu_muc: str, ten: str = "", cay: bool = False, muc: str = "toan_quyen", mang_sang: str = "") -> str:
+    goc = kiem_thu_muc(thu_muc)
     if muc not in MUC:
         raise Loi("Không có mức này.")
     ma = hoi_thoai.tao(bo_nao, nguoi, loai="code", ten=ten.strip()[:120] or goc.name)
@@ -72,7 +79,7 @@ def tao(bo_nao: str, nguoi: str, thu_muc: str, ten: str = "", cay: bool = False,
     try:
         if cay:
             if not kho_git.la_kho(goc):
-                raise Loi("Thư mục này chưa có bản git nào nên chưa mở cây riêng được.", "Bỏ chọn cây riêng, vẫn có mốc để quay lại.", 409)
+                raise Loi("Thư mục này chưa có bản git nào nên chưa làm trên bản nháp riêng được.", "Bỏ chọn bản nháp riêng, vẫn có mốc để quay lại.", 409)
             tren = Path(kho_git.goc_kho(goc))
             nhanh, dich = kho_git.ten_nhanh(ten or goc.name, ma), kho.goc / "cay_code" / ma
             kho_git.mo_cay(tren, dich, nhanh)
@@ -329,7 +336,10 @@ def xem(n: dict = Depends(chi_chu), b: str = Depends(bo)):
 
 @router.get("/thu-muc-git")
 def xem_git(duong: str, n: dict = Depends(chi_chu)):
-    return kho_git.tinh_trang(p) if (p := Path(duong)).is_absolute() and p.is_dir() else {"git": False}
+    try:
+        return kho_git.tinh_trang(kiem_thu_muc(duong))
+    except Loi as e:
+        return {"git": False, "loi": e.loi, "cach_sua": e.cach_sua}
 
 
 @router.post("", dependencies=[Depends(_o_may)])

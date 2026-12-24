@@ -47,6 +47,9 @@ MAC_DINH = {"cho_phut": 15}
 QUA_LAU = 120  # phút: báo lần hai (câu 203)
 TRUNG_TIN = timedelta(minutes=3)  # tin vừa gửi đi được kênh dội lại trong chừng này thì vẫn là tin đó
 HO_SO = ("ten", "dien_thoai", "email", "dia_chi", "ghi")
+THU_KENH = ("telegram", "zalo_bot", "zalo", "web", "messenger", "zalo_oa", "threads")  # nối dễ đứng trước
+DANG_XEM = 10  # giây: ai vừa thấy danh sách khách trên trang thì khỏi reo chuông cho người đó
+_xem: dict[tuple[str, str], float] = {}  # (bộ não, người) → lần cuối trang Hộp thư của họ hỏi danh sách
 _vong: dict[tuple[str, str], tuple[asyncio.Task, str]] = {}  # (bộ não, kênh) đang nghe, kèm dấu của khoá lúc mở
 _nen: set[asyncio.Task] = set()
 
@@ -56,7 +59,7 @@ def _bot(ten: str):
 
 
 def cac_kenh() -> dict[str, Kenh]:
-    return {k.ma: k for _, k in mang.gop("KENH")}
+    return {k.ma: k for k in sorted((k for _, k in mang.gop("KENH")), key=lambda k: THU_KENH.index(k.ma) if k.ma in THU_KENH else len(THU_KENH))}
 
 
 def chay(viec) -> None:
@@ -99,9 +102,10 @@ def _lay_kenh(b: str, ma: str) -> dict:
 
 
 def kenh_ra(b: str, h: dict) -> dict:
-    k, n = cac_kenh()[h["loai"]], Noi(b, h)
+    k, n, (cach, goc) = cac_kenh()[h["loai"]], Noi(b, h), duong.dia_chi_gui()
     return {**{x: h[x] for x in ("ma", "loai", "ten", "ngoai", "bot", "trang_thai", "loi", "cach_sua", "tin_luc", "luc")}, "bat": bool(h["bat"]), "dat": json.loads(h["dat"]), "co_khoa": bool(h["bi_mat"]),
-            "dia_chi": f"{duong.dia_chi_gui()[1]}/su-kien/{n.bi_mat['ma_kin']}" if k.nhan == "goi" and "ma_kin" in n.bi_mat else "", "ngoai_duoc": duong.dia_chi_gui()[0] in ("mien", "tailscale")}
+            "dia_chi": f"{goc}/su-kien/{n.bi_mat['ma_kin']}" if k.nhan == "goi" and "ma_kin" in n.bi_mat else "", "goc": goc, "dien": {t: n.bi_mat.get(t, "") for t in k.hien},
+            "ngoai_duoc": k.nhan == "hoi" or cach == "mien"}  # Tailscale chỉ thiết bị của người nhà vào được, khách và máy chủ của hãng thì không
 
 
 async def noi_kenh(b: str, loai: str, o: dict, ma: str = "") -> dict:
@@ -222,11 +226,23 @@ async def co_tin(b: str, h: dict, t: Den) -> None:
     _tot(b, h["ma"])
     if t.anh:
         await _tai_anh(b, h, tin, t.anh)
-    if t.vai == "khach" and (ham := _bot("khach_toi")):
-        ham(b, tin["cuoc"])
+    if t.vai == "khach":
+        _reo(b, tin["cuoc"], t.chu)
+        if ham := _bot("khach_toi"):
+            ham(b, tin["cuoc"])
     if t.kieu == "rieng" and not t.ten and not (k := kho.mot(b, "SELECT ma, ten FROM kh_khach WHERE ma=(SELECT khach FROM kh_cuoc WHERE ma=?)", tin["cuoc"]))["ten"]:
         if ten := await cac_kenh()[h["loai"]].ten_khach(Noi(b, h), t.cuoc):
             kho.ghi(b, "UPDATE kh_khach SET ten=? WHERE ma=? AND ten=''", ten[:120], k["ma"])
+
+
+def _reo(b: str, cuoc: str, chu: str) -> None:
+    """Khách nhắn vào cuộc không có bot lo: một dòng ở chuông, chỉ một cho tới khi có người trả lời. Bot đang lo thì bot tự gọi người khi cần."""
+    c = kho.mot(b, f"{_COT} WHERE c.ma=?", cuoc)
+    if c["can"] or _che(b)(c) != "tat" and c["lo"] != "nguoi":
+        return
+    for n in quan_ly(b):
+        if time.monotonic() - _xem.get((b, n), -DANG_XEM) > DANG_XEM:
+            bao.gui(b, n, "ket_qua", f"{c['ten'] or 'Một khách'} vừa nhắn", chu or "Đã gửi ảnh", viec=f"khach/{cuoc}", ma=f"kh-{hashlib.md5(f'{cuoc}tin{c['cho_luc']}{n}'.encode()).hexdigest()[:16]}")
 
 
 def nhan(b: str, h: dict, t: Den) -> dict | None:
@@ -410,6 +426,12 @@ def danh_sach(b: str, tim: str = "", loc: str = "", kenh: str = "", nhan: str = 
     ds = [cuoc_ra(b, c, che(c)) for c in kho.doc(b, f"{_COT} WHERE k.xoa=0 AND {' AND '.join(dk)} ORDER BY c.ghim DESC, c.luc DESC LIMIT 500", *ts)]
     hop = {"cho": lambda c: c["ai"] == "cho", "qua_gio": lambda c: c["qua_gio"], "bot": lambda c: c["ai"] == "bot", "nguoi": lambda c: c["ai"] == "nguoi", "chua_doc": lambda c: c["chua_doc"] > 0}
     return {"dem": {k: sum(map(f, ds)) for k, f in hop.items()}, "ds": [c for c in ds if not loc or hop[loc](c)][:so]}
+
+
+def dem_cho(b: str) -> int:
+    """Bao nhiêu cuộc đang chờ một người. Trang nào cũng hỏi vài giây một lần nên chỉ đọc các cuộc còn nợ khách."""
+    che = _che(b)
+    return sum(trang_thai(c, che(c)) == "cho" for c in kho.doc(b, f"{_COT} WHERE k.xoa=0 AND (c.can<>'' OR c.cho_luc<>'')"))
 
 
 def ho_so(b: str, khach: str) -> dict:
@@ -610,11 +632,17 @@ router = APIRouter(prefix="/api/khach")
 
 
 @router.get("/cuoc")
-def _ds(tim: str = "", loc: str = "", kenh: str = "", nhan: str = "", b: str = Depends(bo)):
+def _ds(tim: str = "", loc: str = "", kenh: str = "", nhan: str = "", n: dict = Depends(ai), b: str = Depends(bo)):
+    _xem[(b, n["ma"])] = time.monotonic()
     if loc not in ("", "cho", "qua_gio", "bot", "nguoi", "chua_doc"):
         raise Loi("Không có bộ lọc này.")
     return {**danh_sach(b, tim, loc, kenh, nhan), "kenh": kho.doc(b, "SELECT ma, loai, ten FROM kh_kenh WHERE xoa=0 ORDER BY rowid"),
             "nhan": [h["value"] for h in kho.doc(b, "SELECT DISTINCT value FROM kh_cuoc, json_each(kh_cuoc.nhan) ORDER BY value")]}
+
+
+@router.get("/dem")
+def _dem(b: str = Depends(bo)):
+    return {"cho": dem_cho(b)}
 
 
 @router.get("/cuoc/{ma}")
@@ -706,8 +734,8 @@ def _thong_ke(ngay: int = 7, b: str = Depends(bo)):
 
 @router.get("/kenh")
 def _ds_kenh(n: dict = Depends(ai), b: str = Depends(bo)):
-    return {"loai": [{"ma": k.ma, "ten": k.ten, "nhan": k.nhan, "o": [{"ten": t, "nhan": nh, "chi": c, "tuy": t in k.tuy_o} for t, nh, c in k.o], "cac_buoc": k.cac_buoc, "rui_ro": k.rui_ro, "dan_dia_chi": k.dan_dia_chi, "anh": k.anh, "qr": hasattr(k, "qr")} for k in cac_kenh().values()],
-            "ds": [kenh_ra(b, h) for h in kho.doc(b, "SELECT * FROM kh_kenh WHERE xoa=0 ORDER BY rowid") if h["loai"] in cac_kenh()], "cach": duong.dia_chi_gui()[0], "quan_ly": la_quan_ly(b, n), "cho_phut": dat(b, "cho_phut")}
+    return {"loai": [{"ma": k.ma, "ten": k.ten, "nhan": k.nhan, "o": [{"ten": t, "nhan": nh, "chi": c, "tuy": t in k.tuy_o, "kin": t not in k.hien} for t, nh, c in k.o], "cac_buoc": k.cac_buoc, "buoc_sau": k.buoc_sau, "nang": k.nang, "rui_ro": k.rui_ro, "dan_dia_chi": k.dan_dia_chi, "anh": k.anh, "qr": hasattr(k, "qr")} for k in cac_kenh().values()],
+            "ds": [kenh_ra(b, h) for h in kho.doc(b, "SELECT * FROM kh_kenh WHERE xoa=0 ORDER BY rowid") if h["loai"] in cac_kenh()], "bot": _bot("ds_ten")(b) if _bot("ds_ten") else [], "mo_ra": duong.dia_chi_gui()[0] == "mien", "quan_ly": la_quan_ly(b, n), "cho_phut": dat(b, "cho_phut")}
 
 
 @router.post("/kenh", dependencies=[Depends(quan)])
@@ -722,6 +750,8 @@ def _sua_kenh(ma: str, t: dict = Body(), b: str = Depends(bo)):
         cot |= {"bat": int(bool(t["bat"])), "trang_thai": "tot", "loi": "", "cach_sua": ""}
     if t.get("ten", "").strip():
         cot["ten"] = t["ten"].strip()[:80]
+    if t.get("bot") is not None:
+        cot["bot"] = t["bot"] and _bot("lay")(b, t["bot"])["ma"]
     if t.get("dat") is not None:
         cot["dat"] = json.dumps({**json.loads(h["dat"]), **t["dat"]}, ensure_ascii=False)
     if cot:

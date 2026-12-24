@@ -16,14 +16,14 @@ const CACH = {
 const TT = { dang: ["Đang mở", ""], thong: ["Đã thông", "tot"], loi: ["Chưa được", "loi"] };
 
 const huongDan = {
-  nha: (cong) => buoc([`Bấm Mở. Nếu Windows hỏi về tường lửa thì chọn Cho phép, tích ô Mạng riêng tư.`, "Quét mã QR bằng điện thoại đang chung Wi-Fi.", `Điện thoại không mở được: vào cài đặt Wi-Fi của Windows, đổi mạng này sang Riêng tư, và xem tường lửa có chặn cổng ${cong} không.`]),
+  nha: (cong) => buoc([`Bấm Mở cho mạng nhà. Nếu Windows hỏi về tường lửa thì chọn Cho phép, tích ô Mạng riêng tư.`, "Quét mã QR bằng điện thoại đang chung Wi-Fi.", `Điện thoại không mở được: vào cài đặt Wi-Fi của Windows, đổi mạng này sang Riêng tư, và xem tường lửa có chặn cổng ${cong} không.`]),
   tailscale: () => buoc([["Cài Tailscale trên máy này: ", ra("https://tailscale.com/download/windows", "tải ở trang của Tailscale"), ", hoặc dán lệnh này vào PowerShell.", ma("winget install Tailscale.Tailscale")],
-    "Mở Tailscale, đăng nhập bằng tài khoản Google hay Microsoft.", "Cài ứng dụng Tailscale trên điện thoại, đăng nhập đúng tài khoản đó.", "Bấm Mở ở đây. Lần đầu Tailscale có thể hỏi bật https, Zero sẽ hiện nút."]),
+    "Mở Tailscale, đăng nhập bằng tài khoản Google hay Microsoft.", "Cài ứng dụng Tailscale trên điện thoại, đăng nhập đúng tài khoản đó.", "Bấm Mở qua Tailscale ở đây. Lần đầu Tailscale có thể hỏi bật https, Zero sẽ hiện nút."]),
   mien: (cong) => buoc([["Cài cloudflared trên máy này: dán lệnh sau vào PowerShell.", ma("winget install Cloudflare.cloudflared")],
     ["Có tên miền trong Cloudflare rồi thì mở ", ra("https://one.dash.cloudflare.com/", "trang Zero Trust"), ", vào Networks, Tunnels, bấm Create a tunnel, chọn Cloudflared, đặt tên tuỳ ý."],
     "Trang đó hiện một câu lệnh cài. Chép cả câu lệnh, dán vào ô Mã đường hầm ở dưới. Không cần chạy câu lệnh đó.",
     [`Bấm tiếp tới Public hostname: gõ tên muốn dùng, ví dụ zero.tenmien.com. Type chọn HTTP, URL gõ `, h("code", {}, "localhost:" + cong), "."],
-    "Gõ đúng tên đó vào ô Tên miền ở dưới rồi bấm Mở."]),
+    "Gõ đúng tên đó vào ô Tên miền ở dưới rồi bấm Mở bằng tên miền này."]),
 };
 
 async function trangTuXa(goc) {
@@ -58,25 +58,25 @@ async function trangTuXa(goc) {
     const { ten, hop: hop_, duoc } = CACH[c.ma], [chu, loai] = TT[c.trang_thai] || [];
     const tat = () => { if (c.url && c.url.includes(location.host)) bao("Đang vào Zero bằng chính địa chỉ này nên trang sẽ mất kết nối.", { lau: 9000 }); return goi("DELETE", "/tu-xa/" + c.ma); };
     const xemBuoc = h("details", { class: "chia-them", open: mo.has(c.ma), ontoggle: (e) => { e.target.open ? mo.add(c.ma) : mo.delete(c.ma); } }, h("summary", { class: "nut-chu" }, bieu("mui_ten", 14), "Cách làm từng bước"), h("div", { class: "khoi" }, huongDan[c.ma](cong), c.ma === "mien" && !c.bat && formMien(c)));
-    return h("section", { class: "the-kinh khoi tu-xa-the" }, h("div", { class: "ud-ten" }, h("h2", {}, ten), chu && c.bat && h("span", { class: "huy " + loai }, chu), !c.bat && c.ma !== "nha" && c.co_cai && h("span", { class: "huy" }, "Đã cài trên máy này")),
+    return h("section", { class: "the-kinh khoi tu-xa-the" }, ...[h("div", { class: "ud-ten" }, h("h2", {}, ten), chu && c.bat && h("span", { class: "huy " + loai }, chu), !c.bat && c.ma !== "nha" && c.co_cai && h("span", { class: "huy" }, "Đã cài trên máy này")),
       h("p", {}, hop_), h("p", { class: "nho" }, duoc),
       c.bat && c.loi && h("div", { class: "con-nghi" }, bieu("canh_bao", 16), h("div", {}, h("p", {}, c.loi), c.cach_sua && h("p", { class: "nho" }, c.cach_sua), c.bam && h("a", { class: "nut", href: c.bam[1], target: "_blank", rel: "noopener" }, c.bam[0]))),
       c.bat && c.url && h("div", { class: "tu-xa-dia-chi" }, veQr(c.url, "Mã QR mở " + c.url), h("div", { class: "khoi" }, h("p", { class: "dia-chi" }, c.url), chepNut(c.url),
         h("p", { class: "nho" }, c.khach ? `Máy khác vào bằng địa chỉ này lần cuối: ${lucNao(c.khach, true)}.` : "Chưa có máy nào khác vào bằng địa chỉ này. Quét mã bằng điện thoại để thử."))),
       h("div", { class: "hang" }, c.bat ? [nut("Tắt", lam(tat), { kieu: "nut-nguy" }), c.url ? nut("Kiểm tra lại", lam(() => goi("POST", `/tu-xa/${c.ma}/kiem`)), { bt: "thu_lai" }) : c.trang_thai === "loi" && nut("Mở lại", lam(() => goi("POST", "/tu-xa/" + c.ma)), { bt: "thu_lai" })]
-        : c.ma === "mien" ? c.co_khoa && nut("Mở " + c.ten_mien, lam(() => goi("POST", "/tu-xa/mien")), { kieu: "nut-xac-nhan" }) : nut("Mở", lam(() => goi("POST", "/tu-xa/" + c.ma)), { kieu: "nut-xac-nhan" })), xemBuoc);
+        : c.ma === "mien" ? c.co_khoa && nut("Mở " + c.ten_mien, lam(() => goi("POST", "/tu-xa/mien")), { kieu: "nut-xac-nhan" }) : nut(c.ma === "nha" ? "Mở cho mạng nhà" : "Mở qua Tailscale", lam(() => goi("POST", "/tu-xa/" + c.ma)), { kieu: "nut-xac-nhan" })), !c.bat && (c.ma !== "mien" || c.co_khoa) && h("p", { class: "nho" }, "Bấm là mở ngay. Muốn thôi thì bấm Tắt."), xemBuoc].filter(Boolean));
   }
   const chepNut = (url) => { const n = nut("Sao chép", () => chepChu(url, n), { bt: "chep" }); return h("div", { class: "hang" }, n); };
   function formMien(c) {
     const f = bieuMau([oNhap("Tên miền", h("input", { type: "text", name: "ten_mien", required: true, value: c.ten_mien, placeholder: "zero.tenmien.com", autocomplete: "off", autocapitalize: "none", spellcheck: "false" })),
       oNhap("Mã đường hầm", h("input", { type: "password", name: "ma", required: !c.co_khoa, autocomplete: "off", placeholder: c.co_khoa ? "Đã lưu, chỉ dán khi muốn đổi" : "Dán cả câu lệnh cũng được" }), "Zero giữ mã này đã mã hoá, không hiện lại.")],
-    "Mở", async (x) => { const g = (k) => x.elements[k].value.trim() || undefined; document.activeElement?.blur(); ve(await goi("POST", "/tu-xa/mien", { ten_mien: g("ten_mien"), ma_duong_ham: g("ma") })); });
+    "Mở bằng tên miền này", async (x) => { const g = (k) => x.elements[k].value.trim() || undefined; document.activeElement?.blur(); ve(await goi("POST", "/tu-xa/mien", { ten_mien: g("ten_mien"), ma_duong_ham: g("ma") })); });
     return h("div", { class: "khoi" }, f, h("p", { class: "nho" }, "Chưa có tên miền thì mở thử bằng địa chỉ tạm của Cloudflare. Địa chỉ đổi mỗi lần mở lại, nên đừng dùng để chia sẻ lâu dài."),
       h("div", { class: "hang" }, nut("Mở bằng địa chỉ tạm", lam(() => goi("POST", "/tu-xa/mien", { tam: true })))));
   }
   await nap();
 }
-export const trang = [{ ma: "tu-xa", ten: "Dùng từ xa", bt: "tu_xa", trong: "cai-dat", thu: 60, chiChu: true, ve: trangTuXa }];
+export const trang = [{ ta: "Mở Zero cho điện thoại và máy khác vào được. Chưa bật thì chỉ dùng được trên máy này.", ma: "tu-xa", ten: "Dùng từ xa", bt: "tu_xa", trong: "cai-dat", thu: 60, chiChu: true, ve: trangTuXa }];
 
 // ---------- khối Đăng nhập ở Cài đặt ----------
 function moHaiLop(xong) {

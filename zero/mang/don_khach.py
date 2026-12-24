@@ -10,11 +10,11 @@ from ..loi import Loi
 from . import khach
 from .cong_su import la_quan_ly, quan
 
-# dk_don.trang_thai: nhap | chot | bo. dung: 1 là người xác nhận đúng bản bot lên, 0 là đã phải sửa hay bỏ, trống là không tính (người tự lập, máy tự chốt). nd: {mon: [{ten, sl, gia, ghi}], luc, ten, dien_thoai, dia_chi, ghi}
+# dk_don.trang_thai: nhap | chot | bo. dung: 1 là người xác nhận đúng bản bot lên, 0 là đã phải sửa hay bỏ, trống là không tính (người tự lập, máy tự chốt). nd: {mon: [{ten, sl, gia, ghi}], luc, ten, dien_thoai, dia_chi, ghi, phi}; phi là tiền giao, 0 là miễn phí, trống là chưa biết. giao_luc: đã giao hay khách đã tới lúc nào
 BANG = ["""
     CREATE TABLE dk_don(ma TEXT PRIMARY KEY, so INTEGER NOT NULL, kieu TEXT NOT NULL, cuoc TEXT NOT NULL, khach TEXT NOT NULL, kenh TEXT NOT NULL DEFAULT '', nd TEXT NOT NULL, trang_thai TEXT NOT NULL DEFAULT 'nhap',
         dung INTEGER, sua INTEGER NOT NULL DEFAULT 0, tu_chot INTEGER NOT NULL DEFAULT 0, nguoi TEXT NOT NULL DEFAULT '', chot_luc TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL);
-    CREATE INDEX dk_don_theo_cuoc ON dk_don(cuoc)"""]
+    CREATE INDEX dk_don_theo_cuoc ON dk_don(cuoc)""", "ALTER TABLE dk_don ADD COLUMN giao_luc TEXT NOT NULL DEFAULT ''"]
 DU_DON, DAU_TAY = 50, 5  # số bản đúng liền nhau, và số đơn đầu của một kênh mới nối luôn có người bấm
 TEN = {"don": "đơn", "lich": "lịch"}
 
@@ -28,7 +28,7 @@ def lay(b: str, ma: str) -> dict:
 
 def ra(b: str, d: dict) -> dict:
     nd = json.loads(d["nd"])
-    return {**nd, "hen": nd["luc"], **{k: d[k] for k in ("ma", "so", "kieu", "cuoc", "khach", "trang_thai", "luc", "chot_luc")}, "tu_chot": bool(d["tu_chot"]), "nguoi": khach._ten_nguoi(d["nguoi"]), "tong": _tong(nd), "thieu": _thieu(d["kieu"], nd)}
+    return {**nd, "hen": nd["luc"], **{k: d[k] for k in ("ma", "so", "kieu", "cuoc", "khach", "trang_thai", "luc", "chot_luc", "giao_luc")}, "phi": nd.get("phi"), "tu_chot": bool(d["tu_chot"]), "nguoi": khach._ten_nguoi(d["nguoi"]), "tong": _tong(nd), "phai_tra": _tong(nd) + (nd.get("phi") or 0), "thieu": _thieu(d["kieu"], nd)}
 
 
 def _tong(nd: dict) -> float:
@@ -61,7 +61,7 @@ def tu_bot(b: str, bot: dict, cuoc: str, d: dict) -> str:
     truoc = json.loads(cu["nd"]) if cu else {"mon": [], "luc": "", "ghi": ""}
     if cu and cu["sua"]:  # người đã sửa tay thì không để lời mới của khách đè lên
         return cu["ma"]
-    nd = {"mon": d["mon"] or truoc["mon"], "luc": d["luc"] or truoc["luc"], "ghi": truoc["ghi"], **{k: d.get(k) or truoc.get(k) or hs[k] for k in ("ten", "dien_thoai", "dia_chi")}}  # khách cho người nhận khác thì theo lời vừa nói, không theo hồ sơ
+    nd = {"mon": d["mon"] or truoc["mon"], "luc": d["luc"] or truoc["luc"], "ghi": truoc["ghi"], **{k: d.get(k) or truoc.get(k) or hs[k] for k in ("ten", "dien_thoai", "dia_chi")}, "phi": truoc.get("phi") if d.get("phi") is None else d["phi"]}  # khách cho người nhận khác thì theo lời vừa nói, không theo hồ sơ
     if cu:
         ma = cu["ma"]
         kho.sua(b, "dk_don", ma, nd=json.dumps(nd, ensure_ascii=False))
@@ -96,7 +96,9 @@ async def _bao_khach(b: str, ma: str, vai: str, nguoi: str) -> dict:
     d = lay(b, ma)
     nd = json.loads(d["nd"])
     mon = "\n".join(f"- {m['sl']} {m['ten']}" + (f": {tien_viet(m['gia'] * m['sl'])}" if m["gia"] else "") for m in nd["mon"])
-    chu = ("Dạ bên em xác nhận đơn của anh/chị ạ:\n" + mon + (f"\nTiền hàng: {tien_viet(_tong(nd))}" if _tong(nd) else "") + (f"\nGiao tới: {nd['dia_chi']}" if nd["dia_chi"] else "") if d["kieu"] == "don"
+    tong, phi = _tong(nd), nd.get("phi")
+    tien = ([f"Tiền hàng: {tien_viet(tong)}"] if tong else []) + ([] if phi is None else [f"Phí giao: {tien_viet(phi)}" if phi else "Phí giao: miễn phí"]) + ([f"Tổng: {tien_viet(tong + phi)}"] if tong and phi else [])
+    chu = ("\n".join(["Dạ bên em xác nhận đơn của anh/chị ạ:", mon, *tien, *([f"Giao lúc: {nd['luc']}"] if nd["luc"] else []), *([f"Giao tới: {nd['dia_chi']}"] if nd["dia_chi"] else [])]) if d["kieu"] == "don"
            else f"Dạ bên em xác nhận lịch của anh/chị ạ: {nd['luc']}" + (f"\n{mon}" if mon else ""))
     return await khach.gui(b, d["cuoc"], chu + "\nCần đổi gì anh/chị nhắn em nhé.", vai=vai, nguoi=nguoi)
 
@@ -124,7 +126,7 @@ router = APIRouter(prefix="/api/don-khach")
 
 @router.get("")
 def _ds(loc: str = "nhap", n: dict = Depends(ai), b: str = Depends(bo)):
-    ds = kho.doc(b, "SELECT d.*, k.ten ten_khach FROM dk_don d LEFT JOIN kh_khach k ON k.ma=d.khach WHERE ?='' OR d.trang_thai=? ORDER BY d.rowid DESC LIMIT 200", loc, loc)
+    ds = kho.doc(b, "SELECT d.*, k.ten ten_khach FROM dk_don d LEFT JOIN kh_khach k ON k.ma=d.khach WHERE ?='' OR CASE WHEN d.giao_luc<>'' THEN 'giao' ELSE d.trang_thai END=? ORDER BY d.rowid DESC LIMIT 200", loc, loc)
     return {"ds": [{**ra(b, d), "ten_khach": d["ten_khach"] or ""} for d in ds], "cho": kho.mot(b, "SELECT count(*) n FROM dk_don WHERE trang_thai='nhap'")["n"], "du": DU_DON, "quan_ly": la_quan_ly(b, n),
             "tu_chot": {k: {"bat": tu_chot(b, k), "chuoi": chuoi(b, k)} for k in TEN}}
 
@@ -136,16 +138,44 @@ def _sua(ma: str, t: dict = Body(), b: str = Depends(bo)):
     if d["trang_thai"] == "bo":
         raise Loi("Đơn này đã bỏ.", ma=409)
     if t.get("mon") is not None:
-        try:
-            nd["mon"] = [{"ten": str(m["ten"]).strip()[:120], "sl": max(1, int(m["sl"])), "gia": float(m["gia"]) if m.get("gia") else None, "ghi": str(m.get("ghi") or "")[:200]} for m in t["mon"] if str(m.get("ten") or "").strip()]
-        except (TypeError, ValueError, KeyError):
-            raise Loi("Số lượng và giá phải là con số.") from None
+        nd["mon"] = [_mon(m, i) for i, m in enumerate(t["mon"], 1)]
+        if not nd["mon"] and d["kieu"] == "don":
+            raise Loi("Đơn cần ít nhất một món.", "Không bán nữa thì bấm Bỏ, đừng xoá hết món.")
+    if "phi" in t:
+        nd["phi"] = _so(t["phi"], "Phí giao")
     moi = nd | {k: str(t[k]).strip()[:300] for k in ("luc", "ten", "dien_thoai", "dia_chi", "ghi") if t.get(k) is not None}
     khac = json.dumps(moi, ensure_ascii=False) != d["nd"]
     kho.sua(b, "dk_don", ma, nd=json.dumps(moi, ensure_ascii=False), **({"sua": 1} if khac else {}))
     if khac and d["tu_chot"]:
         _dem_lai(b, d)
     return ra(b, lay(b, ma))
+
+
+def _so(v, ten: str) -> float | None:
+    """Số tiền người điền. Trống là chưa biết."""
+    if v is None or v == "":
+        return None
+    try:
+        so = float(v)
+    except (TypeError, ValueError):
+        so = -1
+    if not 0 <= so < 1e12:
+        raise Loi(f"{ten} phải là con số, ví dụ 30000.")
+    return so
+
+
+def _mon(m: dict, i: int) -> dict:
+    """Một món người vừa sửa. Sai dạng thì báo đúng dòng đó, đơn trong sổ giữ nguyên."""
+    ten = str(m.get("ten") or "").strip()[:120]
+    if not ten:
+        raise Loi(f"Món {i} chưa có tên.")
+    try:
+        sl = int(m.get("sl"))
+    except (TypeError, ValueError):
+        sl = 0
+    if not 0 < sl < 1_000_000:
+        raise Loi(f"Số lượng của {ten} phải là số, từ 1 trở lên.")
+    return {"ten": ten, "sl": sl, "gia": _so(m.get("gia"), f"Giá của {ten}") or None, "ghi": str(m.get("ghi") or "")[:200]}
 
 
 def _dem_lai(b: str, d: dict) -> None:
@@ -166,6 +196,15 @@ async def _chot(ma: str, bao: bool = can(), n: dict = Depends(ai), b: str = Depe
         raise Loi("Đơn này đã xử lý rồi.", ma=409)
     nhat_ky.ghi(b, "Xác nhận đơn khách", f"{d['kieu']} {d['so']}")
     return {**ra(b, lay(b, ma)), "tin": await _bao_khach(b, ma, "nguoi", n["ma"]) if bao and d["cuoc"] else None}
+
+
+@router.post("/{ma}/giao")
+def _giao(ma: str, roi: bool = can(), b: str = Depends(bo)):
+    """Đơn đã giao, khách đặt lịch đã tới. `roi` sai là rút lại."""
+    if lay(b, ma)["trang_thai"] != "chot":
+        raise Loi("Đơn này chưa xác nhận.", ma=409)
+    kho.sua(b, "dk_don", ma, giao_luc=kho.bay_gio() if roi else "")
+    return ra(b, lay(b, ma))
 
 
 @router.post("/{ma}/bo")

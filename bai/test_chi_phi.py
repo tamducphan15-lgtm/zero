@@ -51,6 +51,16 @@ def test_tong_khop_vet_va_tach_dung_nguon(tam, nhi, nao):
     assert ke and nhi.goi("GET", "/api/chi-phi", ma=403)
 
 
+def test_tien_tra_loi_khach_nam_trong_chi_phi(tam, nao):
+    r = tam.goi("GET", "/api/chi-phi?ngay=7")
+    kho.them(nao, "bk_luot", bot="b", cuoc="c", ket="gui", model="haiku", ms=1, tien=0.06, luc=kho.bay_gio())
+    kho.them(nao, "bk_luot", bot="b", cuoc="", ket="thu", model="", ms=0, tien=0.004, luc=kho.bay_gio())
+    s = tam.goi("GET", "/api/chi-phi?ngay=7")
+    assert s["tong"] - r["tong"] == pytest.approx(0.064) == pytest.approx(s["ca_may"] - r["ca_may"]) == pytest.approx(s["hom_nay"] - r["hom_nay"])
+    assert "Trả lời khách" in {x["ten"] for x in s["nguon"]}
+    kho.ghi(nao, "DELETE FROM bk_luot WHERE bot='b'")
+
+
 def test_viec_hay_chay_ma_khong_co_gi_moi_thi_khuyen_gian_lich():
     from zero.mang import chi_phi
     x = {"tien": 0.2, "vao": 9000, "dem": 0, "ra": 10, "nguon": "lich", "viec": "v1", "ten_viec": "Canh giá", "hoi_thoai": "h", "cuoc": "", "model": "m"}
