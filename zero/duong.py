@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 
 from fastapi import Body, Depends, Request
 
-from . import nguoi
+from . import mang, nguoi
 from .loi import Loi
 
 BANH = "zero_phien"
@@ -45,6 +45,7 @@ def ai(yc: Request) -> dict:
     n = nguoi.theo_phien(yc.cookies.get(BANH, ""))
     if not n:
         raise Loi("Chưa đăng nhập.", ma=401)
+    mang.co_loi_goi(yc, n)
     return n
 
 

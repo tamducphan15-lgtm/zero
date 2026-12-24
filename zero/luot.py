@@ -528,6 +528,7 @@ async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | 
     doi = _the_cho[the["ma"]] = asyncio.get_running_loop().create_future()
     l.the[the["ma"]] = the
     l.phat("the", the=the)
+    mang.the_moi(l, the)
     if l.nen:  # không ai ngồi trước trang nên báo ngay, không đợi hết mười phút
         _bao_can_bam(l.bo_nao, l.nguoi["ma"], {**the, "hoi_thoai": l.hoi_thoai, "lan": l.lan})
     elif l.tg:

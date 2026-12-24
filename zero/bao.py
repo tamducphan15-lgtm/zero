@@ -1,5 +1,5 @@
 """Chuông: điều người dùng cần biết khi không ngồi trước trang. `gui` là cửa duy nhất: ghi vào chuông, thứ cần để ý ngay thì gửi cả sang Telegram."""
-from . import kho, telegram
+from . import kho, mang, telegram
 
 LOAI = ("ket_qua", "nhac", "can_quyet", "hong")
 GIU = 100
@@ -14,6 +14,7 @@ def gui(bo_nao: str, nguoi: str, loai: str, tieu_de: str, chu: str, *, hoi_thoai
     kho.them(bo_nao, "bao", **dong)
     if loai in SANG_TELEGRAM:
         telegram.xep(bo_nao, nguoi, "the" if the else "bao", the or dong["ma"])
+    mang.bao_moi(bo_nao, dong)
     return dong
 
 

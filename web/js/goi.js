@@ -10,6 +10,7 @@ export class LoiGoi extends Error {
 async function gui(phuong, duong, than, tinHieu) {
   const dau = {};
   if (phien.boNao) dau["X-Bo-Nao"] = phien.boNao;
+  if (document.hidden) dau["X-An"] = "1"; // người dùng đã rời trang: máy chủ biết để đẩy thông báo tới điện thoại
   if (than && !(than instanceof FormData)) { dau["Content-Type"] = "application/json"; than = JSON.stringify(than); }
   let tra;
   try {

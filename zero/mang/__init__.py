@@ -12,6 +12,7 @@ Một mảng khai được các tên sau, đều không bắt buộc:
 - truoc_buoc(l, ten, tham_so): ngay trước khi một công cụ ghi tệp hay lệnh máy chạy, dù máy nào đang trả lời. Tên là Write, Edit, NotebookEdit, Bash, ghi_bang, ghi_van_ban.
 - sau_luot(l, trang_thai): chạy ngay khi câu trả lời đã giao. Việc lâu thì tự mở việc nền.
 - doi_tep(bo_nao, cu, moi): một tệp hay thư mục vừa đổi tên hoặc chuyển chỗ trên trang.
+- bao_moi(bo_nao, dong): chuông vừa có dòng mới. the_moi(l, the): thẻ vừa hiện. co_loi_goi(yc, nguoi): mỗi lời gọi đã đăng nhập, phải thật nhanh.
 - chay_nen(): hàm async sống cùng máy chủ.
 Trang web của mảng nằm ở web/js/mang/<ten>.js, web/mang/<ten>.css, xem web/js/mang.js."""
 import importlib
@@ -104,3 +105,15 @@ def truoc_buoc(l, ten: str, a: dict) -> None:
 
 def sau_luot(l, trang_thai: str) -> None:
     _chu("sau_luot", l, trang_thai)
+
+
+def bao_moi(bo_nao: str, dong: dict) -> None:
+    _chu("bao_moi", bo_nao, dong)
+
+
+def the_moi(l, the: dict) -> None:
+    _chu("the_moi", l, the)
+
+
+def co_loi_goi(yc, nguoi: dict) -> None:
+    _chu("co_loi_goi", yc, nguoi)

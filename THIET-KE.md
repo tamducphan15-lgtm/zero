@@ -451,6 +451,23 @@ Thử cả đường với model thật: `uv run python dung/thu_wiki.py <cổng
 
 Thử cả đường với model thật: `uv run python dung/thu_chia_se.py <cổng> <thư mục tạm> <thư mục ảnh>`.
 
+### Mảng `thong_bao_day`: dùng như ứng dụng, thông báo đẩy
+- `web/sw.js` luôn hỏi máy chủ trước; vỏ trang (`/`, `/web/`) giữ lại chỉ để mở ra được lúc mất mạng, không giữ gì ở `/api`. Trang đang mở hỏi `/api/ban` 15 giây một lần và mỗi lần được mở lại: khác bản nó đang chạy thì tự tải lại, đang gõ dở thì chỉ hiện nút.
+- Khoá VAPID tự sinh, nằm trong sổ chung đã mã hoá. Mã hoá theo RFC 8291 viết bằng `cryptography`, đối chiếu từng byte với ví dụ trong chuẩn.
+- Mỗi thiết bị một dòng, gắn với phiên đăng nhập: đăng xuất là hết đẩy, đăng nhập lại thì trang tự nối lại với lựa chọn cũ. Bốn loại: việc xong hay hỏng, cần bấm, nhắc hẹn, trả lời xong. "Giấu nội dung" thì màn khoá chỉ hiện một câu chung.
+- Việc xong và câu trả lời xong chỉ đẩy khi người dùng đã rời trang: trang hiện trước mặt hỏi `/api/bao` 4 giây một lần, trang ẩn gửi kèm `X-An`; chín giây sau lúc xong mà không thấy lời gọi nào từ trang đang hiện thì mới đẩy.
+- Chỗ cắm mới: `bao_moi`, `the_moi`, `co_loi_goi`.
+- Đẩy và cài cần https (hoặc localhost). iPhone cần iOS 16.4 và đã thêm vào màn hình chính.
+
+| Đường | Thân | Trả |
+|---|---|---|
+| GET `/api/day` | | `{khoa, loai:{mã: tên}, ds:[{ma, ten, loai, kin, loi, may_nay}]}`; ba đường dưới trả như vậy |
+| POST `/api/day` | `{dich, p256dh, auth, noi_lai?}` | bật ở thiết bị này |
+| PATCH, DELETE `/api/day/{ma}`; POST `/api/day/{ma}/thu` | `{loai?, kin?}` | |
+| GET `/api/ban`, `/sw.js` | | `{ban}`, service worker |
+
+Thử bằng Chrome, không cần model: `uv run python dung/thu_ung_dung.py <thư mục tạm> <cổng trống> <thư mục ảnh>`.
+
 ### Đợt 4D: giao kèo chung (lõi, `bai/test_giao.py`)
 - **Ai trả lời.** `hoi_thoai.chuyen_gia` là mã chuyên gia của cả cuộc, trống là Zero. `Luot(..., chuyen_gia=mã)` đổi người cho riêng một lượt (phòng Team). Lời dẫn thêm vai ở cuối, mức suy luận lấy từ `chuyen_gia.muc`, model luôn theo bộ não.
 - **Giao một phần việc.** `await luot.giao(bo_nao, nguoi, viec, chuyen_gia=, kem=, ten=, cha=, quyen=, ke=)`: một phiên sạch trong hội thoại `loai='nen'` (không hiện ở danh sách cuộc, mở bằng địa chỉ vẫn xem được),
