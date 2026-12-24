@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from fastapi.responses import StreamingResponse
 
 from .. import doc_loi, hoi_thoai, kho, luot, may_tieng, nhat_ky
-from ..duong import ai, bo, can, tu_may_nay
+from ..duong import ai, bo, can, duoc_vao
 from ..loi import Loi
 
 BANG = ["CREATE TABLE giong_dat(nguoi TEXT PRIMARY KEY, dat TEXT NOT NULL)"]
@@ -281,7 +281,7 @@ class _Cuoc:
 @router.websocket("/api/giong/noi")
 async def _noi(o: WebSocket):
     try:
-        if not tu_may_nay(o):
+        if not duoc_vao(o):
             raise Loi("Zero chỉ nhận lời gọi từ chính trang của nó trên máy này.", ma=403)
         n = ai(o)
         b = bo(o, n)

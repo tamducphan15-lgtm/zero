@@ -2,7 +2,7 @@
 (() => {
   const may = matchMedia("(prefers-color-scheme: light)");
   const ve = () => {
-    const chon = localStorage.getItem("zero.tong") || "toi";
+    const chon = localStorage.getItem("zero.tong") || document.documentElement.dataset.tong || "toi";
     document.documentElement.dataset.theme = chon === "sang" || (chon === "may" && may.matches) ? "light" : "dark";
     dispatchEvent(new Event("tong"));
   };

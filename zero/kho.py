@@ -289,7 +289,7 @@ def ghi(bo_nao: str, lenh: str, *tham_so) -> int:
         return con.execute(lenh, tham_so).rowcount
 
 
-def them(bo_nao: str, bang: str, **cot) -> None:
+def them(bo_nao: str, bang: str, /, **cot) -> None:
     ghi(bo_nao, f"INSERT INTO {bang}({','.join(cot)}) VALUES({','.join('?' * len(cot))})", *cot.values())
 
 

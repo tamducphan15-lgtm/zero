@@ -1,6 +1,6 @@
 // Markdown thành phần tử trang. Chỉ tạo nút chữ và các thẻ ghi ở đây, nên HTML trong câu trả lời luôn hiện ra thành chữ.
 import { h, bieu, nut, chepChu, hop, baoLoi } from "./dom.js";
-import { diaChiTep, moTep, tenTep, laAnh, lay } from "./goi.js";
+import { diaChiTep, moTep, tenTep, laAnh, lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
 
 // `thay`: chỗ thử tiếp khi `duong` không có, vì liên kết trong ghi chú có khi tính từ gốc bộ não
@@ -48,7 +48,7 @@ function trongDong(chu) {
 }
 
 // Máy chủ tìm ghi chú theo tên, tên gọi khác hay đường dẫn; chưa có thì trang đó mời tạo.
-export const noiWiki = (ten, nhan) => h("a", { class: "noi-wiki", href: "#/wiki/" + encodeURIComponent(ten.replace(/#.*/, "") || ten), "data-ten": ten }, nhan || ten.replace(/#\^?/, ", "));
+export const noiWiki = (ten, nhan) => phien.chung ? h("span", {}, nhan || ten) : h("a", { class: "noi-wiki", href: "#/wiki/" + encodeURIComponent(ten.replace(/#.*/, "") || ten), "data-ten": ten }, nhan || ten.replace(/#\^?/, ", "));
 
 function anhTheoTen(ten) { // chỉ ghi tên ảnh, không ghi nó nằm ở đâu
   const o = h("span", {});
@@ -69,7 +69,7 @@ function lienKet(dia, nhan, anh) {
   return anh && laAnh(duong) ? anhTep(duong, nhan, thay) : nutTep(duong, than.length ? than : undefined, thay);
 }
 
-export const nutTep = (duong, ten = tenTep(duong), thay = "") => h("button", { type: "button", class: "nut-tep", title: "Mở " + tenTep(duong), onclick: () => mo(duong, thay) }, bieu("tep", 15), h("span", {}, ten));
+export const nutTep = (duong, ten = tenTep(duong), thay = "") => !phien.coTep(duong) && !phien.coTep(thay) ? h("span", {}, ten) : h("button", { type: "button", class: "nut-tep", title: "Mở " + tenTep(duong), onclick: () => mo(duong, thay) }, bieu("tep", 15), h("span", {}, ten));
 
 export function anhTep(duong, nhan = "", thay = "") {
   const ten = nhan || tenTep(duong), anh = () => h("img", { src: diaChiTep(duong), alt: ten }), nho = anh();

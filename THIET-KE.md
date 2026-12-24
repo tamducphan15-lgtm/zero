@@ -431,6 +431,26 @@ Thử cả đường với model thật: `uv run python dung/thu_wiki.py <cổng
   khác và tin của người chưa gắn không được đọc, không vào sổ. Thẻ Đồng ý về chat riêng, kết quả về nhóm.
 - Điều vừa tự nhớ được thêm vào chính tin trả lời đã gửi (`tg_di.con_nut` = 2 lúc còn đang xem), kèm nút Hoàn tác, không thành tin mới.
 
+### Mảng `chia_se`: đưa một tệp hay một cuộc chat ra ngoài bằng liên kết
+- Bảng `chia_se` nằm ở sổ chung vì người mở không có bộ não nào; mọi câu hỏi của người dùng đều lọc theo `bo_nao`. Trang người tạo xem: `#/chia-se`. Trang người ngoài xem: `/s/<địa chỉ>`.
+- Trang ngoài (`xem-chung.html`, `xem-chung.js`) dùng lại nguyên phần xem tệp và câu chat của Zero: `phien` ở `goi.js` đổi `goc`, `chung`, `coTep` là mọi lời gọi đi vào `/s/<địa chỉ>/<khoá>/...`. Khoá là `mo`, hay băm của mật khẩu;
+  nằm trong đường dẫn vì trang HTML chạy trong hộp riêng không gửi được bánh.
+- Chỉ những tệp trong danh sách kèm mới lấy được. Ghi chú kèm ảnh mà nó nhúng. Trang HTML kèm mọi tệp trong thư mục của nó, trừ tệp ẩn; trang nằm ở thư mục gốc hay `gui-len/` thì chỉ kèm tệp mà trang gọi tên.
+  Chat kèm tệp được nhắc tới, bỏ bước làm, đường dẫn máy, tên công cụ.
+- Bản đang sống đọc thẳng tệp thật và đi theo khi đổi tên trong Zero (chỗ cắm `doi_tep`). Bản chụp nằm ở `bo_nao/<mã>/chia_se/<mã>`. Chat luôn là bản chụp.
+- Thu hồi là 410 ngay ở mọi đường; trang đang mở hỏi lại 20 giây một lần nên cũng tự đóng. Liên kết đã tắt giữ 30 ngày để mở lại, rồi xoá cả bản chụp.
+- Tạo bằng lời (`tao_lien_ket`) có thẻ bấm, thu hồi bằng lời thì không. Mã QR vẽ bằng `qr.js`, đã đối chiếu với thư viện segno.
+
+| Đường | Thân | Trả |
+|---|---|---|
+| GET `/api/chia-se` | | `{cach:"may"\|"nha"\|"tailscale"\|"mien", ds:[LienKet]}` |
+| POST `/api/chia-se/xem-truoc`, `/api/chia-se` | `{duong}` hoặc `{tin, het_cuoc, kem_tep}`; `{ten?, song?, so_ngay?, mat_khau?, dia_chi?}` | `{ten, kem}`; `LienKet` |
+| PATCH `/api/chia-se/{ma}` | `{ten?, so_ngay?, mat_khau?, dia_chi?, bat?}` | `LienKet` |
+| GET `/s/{dia}`; POST `/s/{dia}/mo` | `{mat_khau}` | trang xem; `{khoa}` |
+| GET `/s/{dia}/{khoa}/noi-dung`, `/tep/{duong}`, `/api/tep/...`, `/api/wiki/tep` | | không cần đăng nhập |
+
+Thử cả đường với model thật: `uv run python dung/thu_chia_se.py <cổng> <thư mục tạm> <thư mục ảnh>`.
+
 ### Đợt 4D: giao kèo chung (lõi, `bai/test_giao.py`)
 - **Ai trả lời.** `hoi_thoai.chuyen_gia` là mã chuyên gia của cả cuộc, trống là Zero. `Luot(..., chuyen_gia=mã)` đổi người cho riêng một lượt (phòng Team). Lời dẫn thêm vai ở cuối, mức suy luận lấy từ `chuyen_gia.muc`, model luôn theo bộ não.
 - **Giao một phần việc.** `await luot.giao(bo_nao, nguoi, viec, chuyen_gia=, kem=, ten=, cha=, quyen=, ke=)`: một phiên sạch trong hội thoại `loai='nen'` (không hiện ở danh sách cuộc, mở bằng địa chỉ vẫn xem được),
