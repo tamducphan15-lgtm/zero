@@ -38,7 +38,7 @@ LOI_KIEM = ("Bạn kiểm độc lập một phần việc trước khi người
             "vi_sao: chưa đạt thì chỉ đúng chỗ sai và phải sửa thành gì, để người làm sửa được ngay; đạt thì một câu ngắn. Tiếng Việt có dấu, không dùng gạch dài.")
 KHUON_LAI = {"type": "object", "required": ["phan"], "properties": {"phan": {"type": "array", "items": {"type": "integer"}, "description": "Số thứ tự các phần phải làm lại. Chỉ cần ghép lại hay viết lại lời thì để trống."}}}
 LOI_LAI = "Người nghiệm thu chưa nhận kết quả và để lại lời dặn. Cho biết phần nào phải làm lại để đúng lời dặn. Chọn ít phần nhất."
-XONG, DUNG_LAI = ("xong", "bo"), ("hoi", "nghiem_thu", "loi")
+XONG, DUNG_LAI, DANG = ("xong", "bo"), ("hoi", "nghiem_thu", "loi"), ("cho", "lam", "gop")
 _chay: dict[tuple[str, str], asyncio.Task] = {}  # (bộ não, phòng) đang có việc chạy
 _dang_tat = False
 
@@ -51,7 +51,7 @@ class _Tat(Exception):
 def lay(bo_nao: str, nguoi_: str, ma: str) -> dict:
     p = kho.mot(bo_nao, "SELECT p.*, h.ten FROM phong p JOIN hoi_thoai h ON h.ma=p.ma JOIN phong_nguoi n ON n.phong=p.ma WHERE p.ma=? AND n.nguoi=? AND (p.bo_luc='' OR p.nguoi=n.nguoi)", ma, nguoi_)
     if not p:
-        raise Loi("Không có phòng này, hoặc anh chị chưa được mời.", ma=404)
+        raise Loi("Không có team này, hoặc anh chị chưa được mời.", ma=404)
     return p
 
 
@@ -141,7 +141,7 @@ def _dat(bo_nao: str, v: dict, trang_thai: str, **cot) -> None:
 
 def _bao(bo_nao: str, v: dict, loai: str, sao: str, chu: str) -> None:
     ten = kho.mot(bo_nao, "SELECT ten FROM hoi_thoai WHERE ma=?", v["phong"])["ten"]
-    bao.gui(bo_nao, v["nguoi"], loai, f"Phòng {ten}: {_ten_viec(v['de'])} {sao}", re.sub(r"[*#`]", "", chu)[:300], hoi_thoai=v["phong"])
+    bao.gui(bo_nao, v["nguoi"], loai, f"Team {ten}: {_ten_viec(v['de'])} {sao}", bang_viec.tom_tat(chu, 300), hoi_thoai=v["phong"], viec=v["ma"])
 
 
 async def _chia(bo_nao: str, v: dict) -> None:
@@ -320,10 +320,10 @@ def _ghi(b: str, n: dict, d: dict, p: dict | None) -> str:
     """Tạo hay sửa phòng. Chỉ thay những phần có trong `d`."""
     ten = str(d.get("ten", p["ten"] if p else "")).strip()[:80]
     if not ten:
-        raise Loi("Phòng chưa có tên.")
+        raise Loi("Team chưa có tên.")
     cg = [c["ma"] for c in chuyen_gia(b, p["ma"])] if p and "chuyen_gia" not in d else [c for c in d.get("chuyen_gia") or [] if (h := cong_su.lay(b, c)) and not h["bo"] and not h["cho"]]
     if not cg:
-        raise Loi("Phòng cần ít nhất một chuyên gia.")
+        raise Loi("Team cần ít nhất một chuyên gia.")
     ma = p["ma"] if p else hoi_thoai.tao(b, n["ma"], loai="team", ten=ten)
     cot = {"muc_dich": str(d.get("muc_dich", p["muc_dich"] if p else "")).strip()[:600], "truong": t if (t := d.get("truong", p["truong"] if p else "")) in cg else "", "cach": "lan_luot" if d.get("cach", p["cach"] if p else "") == "lan_luot" else "cung_luc"}
     if p:
@@ -343,7 +343,7 @@ def _ghi(b: str, n: dict, d: dict, p: dict | None) -> str:
             kho.ghi(b, "DELETE FROM phong_nguoi WHERE phong=? AND nguoi=?", ma, x)
         for x in moi - cu:
             kho.them(b, "phong_nguoi", phong=ma, nguoi=x, luc=kho.bay_gio())
-            bao.gui(b, x, "ket_qua", f"{n['ten']} mời anh chị vào phòng {ten}", cot["muc_dich"] or "Mở trang Team để vào.", hoi_thoai=ma)
+            bao.gui(b, x, "ket_qua", f"{n['ten']} mời anh chị vào team {ten}", cot["muc_dich"] or "Mở trang Team để vào.", hoi_thoai=ma)
     return ma
 
 
@@ -379,7 +379,7 @@ def _mot(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 def _cua(b: str, n: dict, ma: str) -> dict:
     p = lay(b, n["ma"], ma)
     if p["nguoi"] != n["ma"]:
-        raise Loi("Chỉ người lập phòng làm được việc này.", ma=403)
+        raise Loi("Chỉ người lập team làm được việc này.", ma=403)
     return p
 
 
@@ -449,6 +449,12 @@ def _viec_ra(b: str, v: dict, ten: dict) -> dict:
     return {**{k: v[k] for k in ("ma", "de", "trang_thai", "loi", "ket", "nghi", "luc", "xong_luc")}, "ten": _ten_viec(v["de"]), "ai": ten.get(v["nguoi"], ""), "phan": ps}
 
 
+def viec_cua(b: str, nguoi_: str, *trang_thai: str) -> list[dict]:
+    """Việc người này đã giao cho các team mình còn ở, mới nhất trước, cho trang Việc."""
+    return [{**_viec_ra(b, v, {}), "phong": v["phong"], "ten_team": v["ten_team"]} for v in kho.doc(b, f"""SELECT v.*, h.ten ten_team FROM phong_viec v JOIN phong p ON p.ma=v.phong JOIN hoi_thoai h ON h.ma=p.ma
+        JOIN phong_nguoi n ON n.phong=p.ma AND n.nguoi=v.nguoi WHERE v.nguoi=? AND p.bo_luc='' AND v.trang_thai IN ({','.join('?' * len(trang_thai))}) ORDER BY v.rowid DESC LIMIT 30""", nguoi_, *trang_thai)]
+
+
 @router.get("/{ma}/viec")
 def _ds_viec(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     lay(b, n["ma"], ma)
@@ -475,7 +481,7 @@ def tim(bo_nao: str, nguoi_: str, ten: str) -> str:
     ds = kho.doc(bo_nao, "SELECT p.ma, h.ten FROM phong p JOIN hoi_thoai h ON h.ma=p.ma JOIN phong_nguoi n ON n.phong=p.ma WHERE n.nguoi=? AND p.bo_luc=''", nguoi_)
     ma = next((p["ma"] for p in ds if ten == p["ma"] or kho.bo_dau(ten.strip()) == kho.bo_dau(p["ten"])), "")
     if not ma:
-        raise Loi(f"Không có phòng {ten}. Đang có: {', '.join(p['ten'] for p in ds) or 'chưa có phòng nào'}.")
+        raise Loi(f"Không có team {ten}. Đang có: {', '.join(p['ten'] for p in ds) or 'chưa có team nào'}.")
     return ma
 
 
@@ -492,7 +498,7 @@ def _nhan(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
         _phai(v)
     p = lay(b, n["ma"], v["phong"])
     phan = [{"ma": x["ma"], "ten": x["ten"], "anh": x["anh"], "giao": x["giao"], "hoi_thoai": x["hoi_thoai"], "tin": x["tin"], "trang_thai": "xong"} for x in _viec_ra(b, v, {})["phan"]]
-    hoi = hoi_thoai.them_tin(b, v["phong"], "nguoi", f"Giao cả phòng: {v['de']}", vet={"nguoi": v["nguoi"]})
+    hoi = hoi_thoai.them_tin(b, v["phong"], "nguoi", f"Giao cả team: {v['de']}", vet={"nguoi": v["nguoi"]})
     dap = hoi_thoai.them_tin(b, v["phong"], "zero", tra_loi_cho=hoi["ma"], vet={**({"ai": t} if (t := truong(b, p)) else {}), "mang": {"cong_su": phan}})
     kho.sua(b, "tin", dap["ma"], chu=v["ket"], trang_thai="xong")
     return {"tin": dap["ma"]}

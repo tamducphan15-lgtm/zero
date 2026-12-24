@@ -33,3 +33,6 @@
 .vp-ds .vp-viec { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--text2); font-size: var(--fs-14); overflow-wrap: anywhere; }
 .vp-ds .dang .vp-viec { color: var(--accent-ink); }
 @media (max-width: 860px) { .vp.phang { padding: var(--space-14) var(--space-12) 60px; } }
+.vp-chon { position: absolute; z-index: 2000; left: 50%; bottom: var(--space-16); width: min(380px, calc(100% - 32px)); transform: translateX(-50%); display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-12) var(--space-14); background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-14); box-shadow: var(--shadow-2); }
+.vp-chon strong { font-weight: var(--fw-600); overflow-wrap: anywhere; }
+.vp-chon .vp-viec { color: var(--text2); font-size: var(--fs-14); overflow-wrap: anywhere; }

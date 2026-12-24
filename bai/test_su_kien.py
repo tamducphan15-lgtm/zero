@@ -443,3 +443,18 @@ def test_canh_trang_trong_chat_co_bien_nhan_va_hoan_tac(tam, tr):
     tam.goi("POST", f"/api/su-kien/{c['ma']}/lay-lai")
     assert c["ma"] in {n["ma"] for n in tam.goi("GET", "/api/su-kien")}
     tam.goi("DELETE", f"/api/su-kien/{c['ma']}")
+
+
+def test_the_nguon_noi_tin_vua_toi_dang_o_dau(tam, nguon):
+    n = nguon(lam="viec", dich={"giao": 'goi mcp__thu__send_email {"to": "a@b.vn", "body": "x"}'})
+    ban(n, DON)
+
+    def cuoi() -> dict:
+        return next(x for x in tam.goi("GET", "/api/su-kien") if x["ma"] == n["ma"])["cuoi"] or {}
+    c = doi(lambda: (c := cuoi()).get("cho_bam") and c, 20)
+    viec = next(v for v in tam.goi("GET", "/api/bang-viec")["viec"] if v["ma"] == c["viec"])
+    assert viec["nguon"]["ma"] == n["ma"]
+    the = next(x for x in tam.goi("GET", "/api/bang-viec")["can"] if x["kieu"] == "the")["the"]["ma"]
+    tam.goi("POST", f"/api/the/{the}", dong_y=False)
+    doi(lambda: cuoi()["trang_thai"] == "xong" and not cuoi()["cho_bam"], 20)
+    assert tam.goi("GET", "/api/su-kien/telegram") == {"co": False}

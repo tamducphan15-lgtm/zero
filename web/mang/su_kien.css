@@ -30,3 +30,9 @@
   .sk-chon { display: flex; flex-direction: column; width: 100%; }
 }
 .sk-dia-chi .nut svg { margin: 0; color: inherit; }
+.sk-gan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-6); }
+.sk-gan strong { font-weight: var(--fw-600); }
+.sk-gan .sk-cho { color: var(--warn-ink); }
+.sk-gan .nut-chu { color: var(--accent-ink); }
+.sk-mo { opacity: 0.6; cursor: default; }
+@media (max-width: 860px) { .sk-chon span { min-height: 44px; display: flex; align-items: center; } .sk-tin summary { min-height: 44px; } .sk-gan .nut-chu { min-height: 44px; } }
