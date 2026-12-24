@@ -8,7 +8,7 @@ import time
 from collections import OrderedDict
 from datetime import datetime, timedelta
 
-from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, nhat_ky, quyen, soat, telegram, theo_lich, tien_bo, viec_dai
+from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, mang, nhat_ky, quyen, soat, telegram, theo_lich, tien_bo, viec_dai
 from .loi import Loi
 
 cong = 7801
@@ -73,7 +73,7 @@ async def gui(bo_nao: str, nguoi: dict, ma_ht: str, chu: str, tep: list[str], tg
         ten = hoi_thoai.ten_tu_cau(chu) or f"Tệp {tep[0].rsplit('/', 1)[-1]}"
         kho.sua(bo_nao, "hoi_thoai", ma_ht, ten=ten)
         l.phat("ten", ten=ten)
-    await _bat_dau(l, viec_dai.nhac(bo_nao, ma_ht) + _the_vua_tu_choi(bo_nao, nguoi, ma_ht, hoi["ma"]) + kem_tep(chu, tep))
+    await _bat_dau(l, mang.kem_cau(l) + viec_dai.nhac(bo_nao, ma_ht) + _the_vua_tu_choi(bo_nao, nguoi, ma_ht, hoi["ma"]) + kem_tep(chu, tep))
     return dict(zip(("tin_nguoi", "tin_zero"), hoi_thoai.tin_ra(bo_nao, hoi, dap)))
 
 
@@ -340,6 +340,7 @@ def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
             nhat_ky.log.exception("Không chốt được lần chạy %s", l.lan)
     if not l.thu:
         cach_lam.sau_luot(l, trang_thai)
+        mang.sau_luot(l, trang_thai)
 
 
 async def nghe(bo_nao: str, ma: str, tu: int):

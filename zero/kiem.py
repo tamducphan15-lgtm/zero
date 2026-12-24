@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import unquote
 
-from . import quyen, so_lieu
+from . import mang, quyen, so_lieu
 
 
 @dataclass
@@ -68,7 +68,7 @@ def viec_rieng(b: dict) -> bool:
 def la_ghi(b: dict) -> bool:
     """Bước làm đổi thứ gì đó: ghi tệp, gửi, tạo, xoá."""
     ten = b["ten"]
-    if ten in FILE_TOOL:
+    if ten in FILE_TOOL or ten in mang.ghi():
         return True
     if ten == "Bash":
         lenh = str(b["tham_so"].get("command", ""))

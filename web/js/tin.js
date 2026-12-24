@@ -2,6 +2,7 @@
 import { h, bieu, nut, khoiLoi, chepChu, baoLoi, lucNao, baoLau } from "./dom.js";
 import { goi, lay, laAnh } from "./goi.js";
 import { veVao, anhTep, nutTep } from "./markdown.js";
+import { gop } from "./mang.js";
 
 const TEN_O = { command: "Lệnh", file_path: "Tệp", path: "Đường dẫn", url: "Địa chỉ", query: "Tìm", pattern: "Mẫu tìm", content: "Nội dung",
   old_string: "Chữ cũ", new_string: "Chữ mới", prompt: "Lời giao", description: "Mô tả" };
@@ -181,7 +182,7 @@ export function taoTinZero(tin, the, viec) {
         if (!oKiem.firstChild) oKiem.append(veKiem(k));
         dauKiem.setAttribute("aria-expanded", String(!oKiem.hidden));
       } }, bieu(k.ket_qua === "dat" || k.ket_qua === "da_sua" ? "xong" : "canh_bao", 14), DAU_KIEM[k.ket_qua]);
-      con.push(h("div", { class: "tin-nut" }, tin.chu && chep, tin.trang_thai !== "loi" && sua, dauKiem, h("time", {}, [lucNao(tin.luc, true), baoLau(tin.ms)].filter(Boolean).join(" · "))), oKiem, ...(tin.hoi_luu ? [hoiLuu(tin.hoi_luu)] : []));
+      con.push(h("div", { class: "tin-nut" }, tin.chu && chep, tin.trang_thai !== "loi" && sua, gop.nutTin.map((f) => f(tin, viec)), dauKiem, h("time", {}, [lucNao(tin.luc, true), baoLau(tin.ms)].filter(Boolean).join(" · "))), oKiem, ...gop.duoiTin.map((f) => f(tin, viec)).filter(Boolean), ...(tin.hoi_luu ? [hoiLuu(tin.hoi_luu)] : []));
     }
     oDuoi.replaceChildren(...con);
   }

@@ -1,0 +1,77 @@
+"""Khung cắm: mỗi tính năng là một tệp zero/mang/<ten>.py, tự khai những gì nó góp vào Zero. Bỏ tệp đi là bỏ tính năng, không phải sửa chỗ khác.
+
+Một mảng khai được các tên sau, đều không bắt buộc:
+- BANG, BANG_CHUNG: danh sách lệnh SQL nâng cấp dần sổ của bộ não, sổ chung. Đã giao rồi thì chỉ thêm vào cuối, không sửa bước cũ.
+- router: APIRouter của FastAPI (đường bắt đầu bằng /api). Người, bộ não lấy bằng Depends ở `duong.py`.
+- CONG_CU: danh sách mt.Tool; `goi(l, ten, tham_so)` chạy công cụ, trả chữ (hàm thường chạy ở luồng riêng, hàm async chạy thẳng).
+- NHAN: {tên công cụ: (câu người đọc, trường tham số hiện kèm)}. GHI: tập tên công cụ làm đổi thứ người dùng thấy, để bước kiểm lấy làm chứng.
+- loi_dan(bo_nao, nguoi): đoạn thêm vào lời dẫn hệ thống. Ít đổi giữa các câu, để bộ nhớ đệm dùng lại được.
+- kem_cau(l): đoạn đi kèm riêng câu này, đứng trước câu hỏi. Chỗ này mới đặt thứ tìm theo câu hỏi.
+- sau_luot(l, trang_thai): chạy ngay khi câu trả lời đã giao. Việc lâu thì tự mở việc nền.
+- chay_nen(): hàm async sống cùng máy chủ.
+Trang web của mảng nằm ở web/js/mang/<ten>.js, web/mang/<ten>.css, xem web/js/mang.js."""
+import importlib
+import inspect
+import pkgutil
+from functools import cache
+from types import ModuleType
+
+
+@cache
+def tat_ca() -> dict[str, ModuleType]:
+    return {m.name: importlib.import_module(f"{__name__}.{m.name}") for m in sorted(pkgutil.iter_modules(__path__), key=lambda m: m.name)}
+
+
+def gop(ten: str) -> list[tuple[str, object]]:
+    """Các mảng có khai tên này, kèm thứ nó khai."""
+    return [(m, getattr(mo, ten)) for m, mo in tat_ca().items() if hasattr(mo, ten)]
+
+
+@cache
+def cong_cu() -> dict[str, ModuleType]:
+    ra = {}
+    for m, ds in gop("CONG_CU"):
+        for c in ds:
+            assert c.name not in ra, f"hai mảng cùng khai công cụ {c.name}"
+            ra[c.name] = tat_ca()[m]
+    return ra
+
+
+@cache
+def nhan() -> dict[str, tuple[str, str]]:
+    return {f"mcp__zero__{t}": n for _, d in gop("NHAN") for t, n in d.items()}
+
+
+@cache
+def ghi() -> frozenset[str]:
+    return frozenset(f"mcp__zero__{t}" for _, d in gop("GHI") for t in d)
+
+
+async def goi(l, ten: str, a: dict) -> str:
+    import asyncio
+    ham = cong_cu()[ten].goi
+    return await ham(l, ten, a) if inspect.iscoroutinefunction(ham) else await asyncio.to_thread(ham, l, ten, a)
+
+
+def _chu(ten: str, *vao) -> str:
+    """Gộp chữ của mọi mảng. Một mảng hỏng thì ghi nhật ký rồi bỏ qua, câu hỏi vẫn được trả lời."""
+    from .. import nhat_ky
+    ra = []
+    for m, ham in gop(ten):
+        try:
+            ra.append(ham(*vao) or "")
+        except Exception:
+            nhat_ky.log.exception("Mảng %s hỏng ở %s", m, ten)
+    return "".join(ra)
+
+
+def loi_dan(bo_nao: str, nguoi: dict) -> str:
+    return _chu("loi_dan", bo_nao, nguoi)
+
+
+def kem_cau(l) -> str:
+    return _chu("kem_cau", l)
+
+
+def sau_luot(l, trang_thai: str) -> None:
+    _chu("sau_luot", l, trang_thai)

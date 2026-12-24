@@ -1,6 +1,7 @@
 // Trang Cài đặt: tông màu, mật khẩu, người (chỉ Chủ), đăng xuất.
 import { h, nut, oMatKhau, oNhap, congTac, bieuMau, khoiLoi, hoiXoa, bao, baoLoi } from "./dom.js";
 import { goi, lay, phien } from "./goi.js";
+import { gop } from "./mang.js";
 
 const phan = (ten, ...than) => h("section", { class: "the-kinh khoi" }, h("h2", {}, ten), than);
 export async function dangXuat() { try { await goi("POST", "/dang-xuat"); location.reload(); } catch (e) { baoLoi(e); } }
@@ -11,7 +12,7 @@ export async function trangCaiDat(goc) {
     h("label", {}, h("input", { type: "radio", name: "tong", value: m, checked: (localStorage.getItem("zero.tong") || "toi") === m, onchange: () => window.datTong(m) }), h("span", {}, ten))));
   const doiMk = bieuMau([oNhap("Mật khẩu hiện tại", oMatKhau({ name: "cu", autocomplete: "current-password" })), oNhap("Mật khẩu mới", oMatKhau({ name: "moi", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự.")],
     "Đổi mật khẩu", async (f) => { await goi("POST", "/mat-khau", { cu: f.elements.cu.value, moi: f.elements.moi.value }); f.reset(); bao("Đã đổi mật khẩu."); });
-  goc.append(phan("Giao diện", tong), ...(nguoi.la_chu ? [phanKhoiDong(), phanNguoi()] : []), phan("Mật khẩu", doiMk),
+  goc.append(phan("Giao diện", tong), ...gop.caiDat.filter((c) => !c.chiChu || nguoi.la_chu).map((c) => phan(c.ten, c.ve())), ...(nguoi.la_chu ? [phanKhoiDong(), phanNguoi()] : []), phan("Mật khẩu", doiMk),
     phan("Tài khoản", h("p", { class: "nho" }, `Đang đăng nhập là ${nguoi.ten}.`), h("div", { class: "hang" }, nut("Đăng xuất", dangXuat, { bt: "ra" }))));
 }
 

@@ -15,42 +15,13 @@ from starlette.exceptions import HTTPException
 from starlette.routing import Route
 
 from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, luot, mcp_zero, nguoi, nhat_ky, telegram, tg_bot, theo_lich, tien_bo, viec_dai
+from . import mang
+from .duong import BANH, ai, bo, can, chi_chu, tuy
 from .loi import Loi
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 TRAN_TEP = 50 * 1024 * 1024
 MAY_NAY = {"127.0.0.1", "localhost", "[::1]"}
-BANH = "zero_phien"
-
-
-def can():
-    """Trường bắt buộc trong thân JSON. Mỗi trường một đối tượng riêng: FastAPI ghi tên trường vào chính nó."""
-    return Body(embed=True)
-
-
-def tuy():
-    return Body(None, embed=True)
-
-
-def ai(yc: Request) -> dict:
-    n = nguoi.theo_phien(yc.cookies.get(BANH, ""))
-    if not n:
-        raise Loi("Chưa đăng nhập.", ma=401)
-    return n
-
-
-def chi_chu(n: dict = Depends(ai)) -> dict:
-    if not n["la_chu"]:
-        raise Loi("Chỉ Chủ làm được việc này.", ma=403)
-    return n
-
-
-def bo(yc: Request, n: dict = Depends(ai)) -> str:
-    cua = [b["ma"] for b in nguoi.bo_nao_cua(n["ma"])]
-    xin = yc.headers.get("x-bo-nao") or yc.query_params.get("bo_nao")
-    if xin and xin not in cua:
-        raise Loi("Bộ não này không phải của bạn.", ma=403)
-    return xin or cua[0]
 
 
 _claude = {"luc": 0.0, "kq": None}
@@ -89,7 +60,7 @@ async def _sao_luu_moi_ngay() -> None:
 @asynccontextmanager
 async def _song(app: FastAPI):
     app.state.mcp = mcp_zero.quan_ly()
-    nen = [asyncio.create_task(v) for v in (_sao_luu_moi_ngay(), tinh_trang_claude(), theo_lich.canh_gio())]
+    nen = [asyncio.create_task(v) for v in (*(ham() for _, ham in mang.gop("chay_nen")), _sao_luu_moi_ngay(), tinh_trang_claude(), theo_lich.canh_gio())]
     async with app.state.mcp.run():
         await tg_bot.mo_het()
         await viec_dai.mo_lai()
@@ -484,6 +455,17 @@ def xoa_cach_lam(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 def lay_lai_cach_lam(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     cach_lam.dat_xoa(b, n["ma"], ma, False)
     return {}
+
+
+# ---------- mảng cắm thêm ----------
+for _, r in mang.gop("router"):
+    app.include_router(r)
+
+
+@app.get("/api/mang")
+def ds_mang():
+    """Tệp giao diện của từng mảng, để trang tự nạp."""
+    return {"js": sorted(f"/web/js/mang/{p.name}" for p in WEB.glob("js/mang/*.js")), "css": sorted(f"/web/mang/{p.name}" for p in WEB.glob("mang/*.css"))}
 
 
 # ---------- trang ----------

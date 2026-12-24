@@ -7,7 +7,7 @@ import mcp.types as mt
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
-from . import cach_lam, doc_vp, ghi_vp, hoc, hoi_thoai, luot, quyen, telegram, theo_lich, viec_dai
+from . import cach_lam, doc_vp, ghi_vp, hoc, hoi_thoai, luot, mang, quyen, telegram, theo_lich, viec_dai
 from .loi import Loi
 
 
@@ -145,6 +145,8 @@ async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
         return "Đã tắt bài học này."
     if ten == "tim_hoi_thoai_cu":
         return hoi_thoai.tim_cho_model(l.bo_nao, l.nguoi["ma"], a.get("tu_khoa", ""), a.get("ma_hoi_thoai", ""), tru=l.hoi_thoai)
+    if ten in mang.cong_cu():
+        return await mang.goi(l, ten, a)
     raise Loi(f"Không có công cụ {ten}.")
 
 
@@ -188,7 +190,7 @@ may = Server("zero")
 
 @may.list_tools()
 async def _danh_sach() -> list[mt.Tool]:
-    return CONG_CU
+    return [*CONG_CU, *(c for _, ds in mang.gop("CONG_CU") for c in ds)]
 
 
 @may.call_tool(validate_input=False)

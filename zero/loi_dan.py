@@ -1,7 +1,7 @@
 """Lời dẫn của mỗi lượt. Phần ít đổi (cách làm, ứng dụng, bài học) nằm ở lời dẫn hệ thống; ngày giờ đi kèm câu hỏi, để bộ nhớ đệm dùng lại được."""
 from datetime import datetime
 
-from . import cach_lam, hoc, ket_noi
+from . import cach_lam, hoc, ket_noi, mang
 from .lich import THU
 
 CHUNG = """\
@@ -63,7 +63,7 @@ def dung(bo_nao: str, nguoi: dict) -> tuple[str, list[str]]:
                 f"khớp với câu đang hỏi và làm đúng theo.\n{bai}\n")
     if cach := cach_lam.cho_loi_dan(bo_nao, nguoi["ma"]):
         chu += (f"\n## Cách làm sẵn\nViệc {ten} đã làm nhiều lần và đã chốt cách làm. Câu đang hỏi khớp dòng nào thì gọi `mo_cach_lam` với mã đó TRƯỚC khi bắt đầu, rồi làm theo.\n{cach}\n")
-    return chu, ma
+    return chu + mang.loi_dan(bo_nao, nguoi), ma
 
 
 TU_TELEGRAM = ("[Nhắn từ Telegram, đọc trên màn điện thoại: viết ngắn, bảng nhiều nhất ba cột. Tệp cần đưa thì dẫn liên kết như thường, hệ thống tự gửi kèm "

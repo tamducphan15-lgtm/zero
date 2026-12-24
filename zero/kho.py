@@ -9,6 +9,8 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from . import mang
+
 GIU_NGAY = 14
 goc = Path(".")
 _da_nang: dict[str, sqlite3.Connection] = {}  # sổ đã nâng cấp, kèm một kết nối để ngỏ: đóng kết nối cuối là SQLite dồn sổ WAL, ghi chậm gấp ba
@@ -166,6 +168,11 @@ def _nang(duong: Path, bo_nao: str) -> None:
             buoc = NANG_SO if bo_nao else NANG_HE_THONG
             for i in range(con.execute("PRAGMA user_version").fetchone()[0], len(buoc)):
                 con.executescript(f"BEGIN;{buoc[i]};PRAGMA user_version={i + 1};COMMIT;")
+            con.execute("CREATE TABLE IF NOT EXISTS mang(ten TEXT PRIMARY KEY, buoc INTEGER NOT NULL)")
+            da = dict(con.execute("SELECT ten, buoc FROM mang"))
+            for ten, ds in mang.gop("BANG" if bo_nao else "BANG_CHUNG"):  # mỗi mảng đếm bước riêng nên thêm mảng không đụng số thứ tự của nhau
+                for i in range(da.get(ten, 0), len(ds)):
+                    con.executescript(f"BEGIN;{ds[i]};INSERT INTO mang VALUES('{ten}',{i + 1}) ON CONFLICT(ten) DO UPDATE SET buoc=excluded.buoc;COMMIT;")
         except BaseException:
             con.close()
             raise

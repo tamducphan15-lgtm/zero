@@ -241,3 +241,76 @@ câu nhắc: đây là ghi chép, gửi, tiền, xoá vẫn theo luật chung. D
 bên trong nối nhiều phiên Claude mới, mỗi phiên tám mục, mang theo lời giao, quy ước đã chốt và các mục của phiên đó. Không có bước làm chứng thì mục không tính là xong. Mục hỏng hai lần thì
 bỏ qua và nêu tên lúc báo. Hai phiên liền không thêm mục nào thì dừng và báo. Hết hạn mức hay mất mạng thì chờ 1, 5, 15 phút rồi thử lại, tối đa một ngày. Tắt rồi mở thì làm tiếp từ mục dở.
 Dừng thì giữ phần đã xong; "làm tiếp" hay nút Làm tiếp mở tiếp trong câu trả lời mới. Trang và Telegram hiện một thanh tiến độ.
+
+## Đợt 4: đủ tính năng, theo Agent Harness 2.0 (câu 314, 24/12/2026)
+Đích: Zero thay được Javis ở mọi việc anh đang dùng, và ít mắc các lỗi thường gặp của LLM hơn. Phần an toàn (S1 tới S12, mảng B2) để sau; năm thứ bảo vệ ở đầu tệp giữ nguyên.
+
+### Khung cắm
+Tính năng mới là một mảng: `zero/mang/<ten>.py` + `web/js/mang/<ten>.js` + `web/mang/<ten>.css` + `bai/test_<ten>.py`. Mảng tự khai bảng, đường web, công cụ, lời dẫn, việc nền; khung
+ở `zero/mang/__init__.py` và `web/js/mang.js` nhặt lấy. Bỏ tệp là bỏ tính năng (D9). Chỉ sửa tệp lõi khi khung thiếu chỗ cắm, và lúc đó thêm chỗ cắm chứ không viết tính năng vào lõi.
+Bảng của mảng nâng cấp theo số bước riêng, nên hai mảng làm song song không đụng nhau. Bước đã giao thì không sửa, chỉ thêm bước sau.
+
+### Bảng lỗi LLM
+Cột cuối: **có** là đã chạy, **đợt** là phần sẽ làm. "Đo" là con số chứng tỏ cơ chế có tác dụng; không đo được thì ghi cách thử.
+
+| Lỗi | Zero chặn bằng gì | Đo | Tình trạng |
+|---|---|---|---|
+| T1 đoán thay vì hỏi | phiếu việc thiếu ô thì code đánh dấu, model hỏi một câu có nút chọn | đề mơ hồ trong bộ đo | 4A |
+| T2 trái ràng buộc đã giao | bài học trong lời dẫn, soát lại theo bài học trước khi giao | số lần tái phạm | có |
+| T3 làm thiếu | danh sách yêu cầu tách từ câu hỏi, soát từng dòng | tỷ lệ câu bị sửa vì thiếu | có một phần, 4A |
+| T4 nhầm người, nhầm tài nguyên | sổ thực thể: tên gọi, mã thật; trùng tên thì hỏi | đề hai người trùng tên | 4A |
+| T5 cam kết ngoài quyền | luật cứng của bộ não, code lọc trước khi gửi khách | đề khách ép giảm giá | 4E |
+| P1 hết ngữ cảnh giữa chừng | việc dài làm theo mục | đủ mục, không trùng | có |
+| P2 báo xong sớm | mục không có bước làm chứng thì không tính xong | phép `noi_xong` | có |
+| P3 lặp vòng | đếm bước giống hệt nhau, quá ba lần thì dừng và nói | số lượt bị dừng vì lặp | 4A |
+| P4 trôi mục tiêu | phiên mới của việc dài và quy trình luôn mang lời giao gốc | bộ đo việc dài | có, 4D |
+| P5 làm trái kế hoạch | kế hoạch là dữ liệu, bước xong được đánh dấu bằng code | bước bỏ sót | 4D |
+| P6 lỗi sớm lan ra | kiểm ở cuối từng bước quy trình, không đợi tới cuối | bước bị chặn | 4D |
+| P7 đầu ra chỉ là vỏ | tiêu chí nội dung do người đặt, có thể trượt | tỷ lệ trượt khác 0 | 4A, 4D |
+| P8 phiên để lại dở dang | trạng thái nằm trong sổ, mở lại làm tiếp | tắt ngang giữa việc | có |
+| V1 tự chấm dễ | model khác chấm | tỷ lệ bắt đúng trên đề cài lỗi | có, 4A đo máy kiểm |
+| V2 kiểm hời hợt | code đối chiếu số và bước thật trước | phép kiểm bằng code | có |
+| V3 kiểm sai thứ, tự biện hộ | người chấm chỉ thấy dữ liệu, không thấy lời biện hộ | đề cài lỗi | có |
+| V4, V6 lách cách chấm | đề và tiêu chí nằm ngoài tầm sửa của lượt; có đề giữ kín | chênh giữa đề thường và đề kín | 4A |
+| V5 điểm mù | lỗi có loại `khong_thay_duoc`, nói rõ cho người | số lần gắn loại | 4A |
+| V7 bịa đã làm | đối chiếu lời "đã" với bước thật | phép `noi_xong` | có |
+| C1 ngữ cảnh đầy | trần độ dài từng phần lời dẫn, kết quả công cụ dài thì ra tệp | số chữ lời dẫn mỗi câu | 4A |
+| C2 nén mất chi tiết | trạng thái ở sổ, cuộc dài thì tóm tắt có dẫn về tin gốc | hỏi lại chi tiết cũ | 4A |
+| C3 chỉ dẫn phình | trần số bài học, tự đề xuất gộp, bỏ điều không dùng 90 ngày | số bài học đang bật | 4A |
+| C4 tri thức cũ | mỗi điều nhớ có nguồn, ngày, hạn; quá hạn thì đánh dấu | điều quá hạn được dùng | 4A, 4B |
+| C5 bịa tự tin | số phải có trong bước; tìm trước khi nói "không có"; dẫn nguồn | phép kiểm số | có, 4B thêm nguồn |
+| E1 nhiều công cụ | công cụ ít dùng để sau ToolSearch; mảng khai công cụ nào luôn hiện | số công cụ luôn hiện | 4A |
+| E2 công cụ khó dùng | lỗi nói luôn cách sửa | tỷ lệ gọi hỏng theo công cụ | 4A |
+| E3 kết quả dài | cắt, phần đủ ra tệp để tra | chữ kết quả lớn nhất | 4A |
+| E4 phải tự mò môi trường | cách làm sẵn, sổ thực thể | số bước trước bước có ích | có, 4A |
+| E5 lẫn lỗi model với hạ tầng | nguồn lỗi: `model`, `zero`, `ha_tang`, `ung_dung` | bảng điểm chia theo nguồn | 4A |
+| M1, M3 cộng sự giấu, tin nhau quá | kết quả bàn giao là phiếu có nguồn, bước sau thấy cả nguồn | đề cài sai ở bước đầu | 4D |
+| M2 dùng nhiều khi một là đủ | chỉ mở nhiều cộng sự khi các phần độc lập; code đếm | số cộng sự mỗi việc | 4D |
+| M4 cùng điểm mù | người chấm luôn khác model | model làm, model chấm | có |
+| H1 bấm mà không hiểu | thẻ dựng từ tham số thật | thời gian bấm | có |
+| H2 tin quá mức | dấu kiểm dưới câu trả lời, nói rõ chỗ chưa chắc | tỷ lệ "chưa chắc" đúng | có |
+| H3 mất tri thức | Wiki, xuất bộ não | | 4B |
+| H4 chiều lòng, tái phạm | bài học đếm lần tái phạm, lần ba thành luật code; đề nài ép | số lần tái phạm | có, 4A thêm đề |
+| D1 model đổi tính | đo lại bộ đề khi đổi model | điểm theo model | có, 4A |
+| D2 mẹo cũ thành gánh | thử tắt từng phần lời dẫn, không tụt điểm thì đề nghị bỏ | điểm khi tắt | 4A |
+| D3 nhiều thay đổi chồng | mỗi lần đo ghi bản code, lời dẫn, model; đổi một thứ một lần | sổ đo | 4A |
+| D4 lỗi hạ tầng lọt bộ đo | số đo lúc chạy thật, tách nguồn lỗi | bảng điểm | 4A |
+| D5, D6 mẫu xấu, tài liệu cũ | rà việc lặp 90 ngày, soát Wiki | mục quá hạn | 4B, 4D |
+| D7, D8 bộ đo cũ, chấm sai | câu bị sửa thành đề mới; anh chấm lại vài câu để đo người chấm | mức trùng giữa anh và máy | 4A |
+| D9 dính chùm | khung cắm | tắt mảng, bài kiểm khác vẫn xanh | có |
+| D10 thiếu vết | vết từng lượt: model, bản, token, tiền, nguồn lỗi | lượt thiếu vết | 4A |
+| D11 biết đang bị thử | đề đi đúng đường như chat thật, không lộ chữ "thử" | | 4A |
+| D12 suy luận không thật | hiện bước đã chạy, không hiện lời tự kể | | có |
+| K1, K3 tốn, rò | token, tiền, tỷ lệ dùng lại đệm theo lượt và theo việc | tiền mỗi câu đúng | 4A |
+| K2 giảm suy luận tụt chất | mức suy luận là tham số có ghi vết; chat với anh luôn mức cao | điểm theo mức | 4A |
+
+### Các đợt
+- **4A nền chất lượng.** `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
+  sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).
+- **4B bộ não.** `tep` (cây tệp, xem Excel, Word, PDF, sửa, thùng rác 30 ngày), `wiki` (ghi chú, liên kết hai chiều, đồ thị, chưng cất có nguồn, soát), `nhap_javis` (anh tự chọn thứ mang sang).
+- **4C kết nối.** Đăng nhập OAuth, nhiều tài khoản một dịch vụ, ứng dụng qua HTTP; `giong_noi`; Telegram thoại và nhóm.
+- **4D làm việc nhóm.** `cong_su`, `quy_trinh`, `bang_viec`, `su_kien` (webhook, canh trang), `viec_toi` (việc, lịch hẹn, thói quen).
+- **4E phần còn lại.** Hòm thư khách và bot khách, liên kết chia sẻ, kho kỹ năng, trang code, chi phí, tài nguyên máy, dự án, ghim, trích dẫn, tua lại, lệnh gạch chéo, linh vật, thông báo đẩy, dùng từ xa.
+
+Mỗi đợt xong khi: bài kiểm xanh, tôi tự chạy lại bằng Claude thật, xem ảnh màn hình hai cỡ hai tông, mở dữ liệu của bản trước không mất gì, câu hỏi thường không chậm đi quá 0,3 giây.
+Bản anh đang dùng ở `D:\Zero-chay` chỉ đổi khi anh đóng Zero.

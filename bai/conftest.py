@@ -1,11 +1,14 @@
 """Zero thật chạy ở một cổng trống, thư mục dữ liệu tạm, Claude giả. Bài kiểm gọi như trang web gọi."""
 import json
+import msvcrt
 import os
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import httpx
@@ -20,6 +23,20 @@ os.environ["ZERO_TELEGRAM"] = "http://127.0.0.1:9"  # không có gì ở đó: b
 SONG_SONG = 6
 
 
+@contextmanager
+def _toi_luot():
+    """Cả máy một lúc chỉ chạy một bộ đủ. Hai bộ chồng nhau thì phần quét virus của Windows nghẽn, cả hai chậm gấp đôi và vài bài đo giờ trượt oan."""
+    with open(Path(tempfile.gettempdir()) / "zero-bai.khoa", "a+b") as tep:
+        while True:
+            try:
+                tep.seek(0)
+                msvcrt.locking(tep.fileno(), msvcrt.LK_NBLCK, 1)  # chương trình tắt ngang thì Windows tự nhả
+                break
+            except OSError:
+                time.sleep(0.3)
+        yield
+
+
 def pytest_cmdline_main(config):
     """Chạy cả bộ thì chia tệp cho sáu tiến trình, mỗi tiến trình một Zero và một thư mục dữ liệu riêng. Chạy một tệp hay chọn bài bằng cờ thì để nguyên."""
     if [Path(a).resolve() for a in config.args] != [GIA.parent] or config.option.keyword or config.option.collectonly or "ZERO_BAI_CON" in os.environ:
@@ -27,13 +44,14 @@ def pytest_cmdline_main(config):
     phan: list[list[Path]] = [[] for _ in range(SONG_SONG)]
     for tep in sorted(GIA.parent.glob("test_*.py"), key=lambda t: -t.stat().st_size):
         min(phan, key=lambda p: sum(t.stat().st_size for t in p)).append(tep)
-    chay = [subprocess.Popen([sys.executable, "-m", "pytest", "-q", "--color=no", *map(str, p)], cwd=GIA.parent.parent, env={**os.environ, "ZERO_BAI_CON": "1", "PYTHONIOENCODING": "utf-8"},
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace") for p in phan]
-    hong = 0
-    for c in chay:
-        ra = c.communicate()[0]
-        hong |= c.returncode != 0
-        sys.stdout.buffer.write((ra if c.returncode else ra.strip().splitlines()[-1] + "\n").encode("utf-8"))
+    with _toi_luot():
+        chay = [subprocess.Popen([sys.executable, "-m", "pytest", "-q", "--color=no", *map(str, p)], cwd=GIA.parent.parent, env={**os.environ, "ZERO_BAI_CON": "1", "PYTHONIOENCODING": "utf-8"},
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace") for p in phan]
+        hong = 0
+        for c in chay:
+            ra = c.communicate()[0]
+            hong |= c.returncode != 0
+            sys.stdout.buffer.write((ra if c.returncode else ra.strip().splitlines()[-1] + "\n").encode("utf-8"))
     return int(hong)
 
 

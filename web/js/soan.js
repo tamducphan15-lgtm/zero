@@ -1,6 +1,7 @@
 // Ô soạn tin: tự cao theo chữ, giữ bản nháp, đính tệp bằng nút, kéo thả, dán ảnh.
 import { h, bieu, nutHinh } from "./dom.js";
 import { dayTep, tenTep } from "./goi.js";
+import { gop } from "./mang.js";
 
 const chamTay = matchMedia("(hover: none) and (pointer: coarse)");
 let soAnhDan = 0;
@@ -12,7 +13,8 @@ export function taoSoan(viec) {
   const chon = h("input", { type: "file", multiple: true, class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhanTep(chon.files); chon.value = ""; } });
   const oTep = h("div", { class: "tep-cho" }), ghi = h("p", { class: "soan-ghi", role: "status" });
   const nutGui = nutHinh("len", "Gửi", () => gui(), { class: "nut-gui" }), nutDung = nutHinh("dung", "Dừng", () => { nutDung.disabled = true; ghi.textContent = "Đang dừng"; viec.dung(); }, { class: "nut-gui nut-dung" });
-  const the = h("div", { class: "soan-the" }, oTep, o, h("div", { class: "soan-nut" }, nutHinh("ghim", "Đính tệp", () => chon.click(), { class: "tron" }), ghi, nutDung, nutGui), chon);
+  const oThem = h("div", { class: "soan-them" });
+  const the = h("div", { class: "soan-the" }, oTep, o, h("div", { class: "soan-nut" }, nutHinh("ghim", "Đính tệp", () => chon.click(), { class: "tron" }), oThem, ghi, nutDung, nutGui), chon);
 
   const goiY = () => (chamTay.matches ? "" : "Enter để gửi, Shift + Enter để xuống dòng");
   const caoLen = () => { o.style.height = "auto"; o.style.height = o.scrollHeight + "px"; };
@@ -46,6 +48,8 @@ export function taoSoan(viec) {
   async function gui() {
     if (nutGui.disabled) return;
     const chu = o.value.trim(), gom = tep, khoaCu = khoa;
+    const lenh = /^\/([a-z-]+)(?:\s+([\s\S]*))?$/.exec(chu), co = lenh && gop.lenh.find((l) => l.ma === lenh[1]);
+    if (co) { o.value = ""; luu(); ve(); return co.chay(ra, lenh[2] || ""); }
     dangGui = true; o.value = ""; tep = []; ve();
     try {
       await viec.gui(chu, gom.filter((t) => t.duong_dan).map((t) => t.duong_dan));
@@ -70,8 +74,8 @@ export function taoSoan(viec) {
   });
   the.addEventListener("click", (e) => { if (e.target === the) o.focus(); });
 
-  return {
-    el: h("div", { class: "soan" }, the), nhanTep,
+  const ra = {
+    el: h("div", { class: "soan" }, the), nhanTep, viec, o,
     chay(c) { dangChay = c; nutDung.disabled = false; ve(); },
     doiKhoa(k) { khoa = "zero.nhap." + k; },
     moNhap(k) {
@@ -84,4 +88,6 @@ export function taoSoan(viec) {
     },
     dien(chu) { o.value = chu; luu(); ve(); o.focus(); o.setSelectionRange(chu.length, chu.length); },
   };
+  oThem.append(...gop.oSoan.map((f) => f(ra)).filter(Boolean));
+  return ra;
 }

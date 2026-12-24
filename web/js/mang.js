@@ -1,0 +1,22 @@
+// Khung cắm phía trang. Mỗi mảng là một tệp web/js/mang/<ten>.js, xuất những thứ nó góp, đều không bắt buộc:
+//   trang   = [{ ma, ten, bt, nhom, thu, ve(goc, con) }]  trang mới trên thanh bên; nhom: "lam" | "nao" | "noi" | "may"; thu: số nhỏ đứng trước
+//   caiDat  = [{ ten, thu, chiChu, ve() }]                 một khối ở trang Cài đặt, ve() trả về phần tử
+//   nutTin  = (tin, khung) => phần tử hoặc null            nút thêm dưới một câu trả lời
+//   duoiTin = (tin, khung) => phần tử hoặc null            khối hiện dưới chữ của câu trả lời
+//   oSoan   = (soan) => phần tử hoặc null                  nút thêm ở ô soạn
+//   lenh    = [{ ma, ten, chay(soan, chu) }]               lệnh gõ bằng dấu / ở ô soạn
+import { lay } from "./goi.js";
+
+export const gop = { trang: [], caiDat: [], nutTin: [], duoiTin: [], oSoan: [], lenh: [] };
+let dang;
+export const napMang = () => (dang ??= (async () => {
+  const { js, css } = await lay("/mang");
+  for (const d of css) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: d }));
+  const ds = await Promise.allSettled(js.map((d) => import(d)));
+  ds.forEach((r, i) => {
+    if (r.status === "rejected") return console.error("Không nạp được " + js[i], r.reason); // một mảng hỏng thì các mảng khác vẫn chạy
+    for (const k in gop) if (r.value[k]) gop[k].push(...[].concat(r.value[k]));
+  });
+  gop.trang.sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50));
+  gop.caiDat.sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50));
+})());

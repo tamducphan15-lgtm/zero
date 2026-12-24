@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import ket_noi, kho, luot, theo_lich
+from . import ket_noi, kho, luot, mang, theo_lich
 
 HOI_TRUOC = re.compile(r"\b(delete|remove|purge|destroy|pay|transfer|refund|charge|xoa|chi tien|chuyen tien|hoan tien)\b")
 CHI_DOC = re.compile(r"^(get|list|search|read|find|fetch|query|describe|count|lay|xem|tim|doc|liet ke|dem)\b")
@@ -111,8 +111,8 @@ def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
     if cong_cu == "mcp__zero__mo_cach_lam":
         c = kho.mot(bo_nao, "SELECT ten FROM cach_lam WHERE ma=?", str(tham_so.get("ma")))
         return f"Theo cách làm: {c['ten']}" if c else "Mở cách làm sẵn"
-    if cong_cu in _NHAN:
-        viec, truong = _NHAN[cong_cu]
+    if co := _NHAN.get(cong_cu) or mang.nhan().get(cong_cu):
+        viec, truong = co
         gi = str(tham_so.get(truong) or "")
         la_tep = truong == "tep" or truong.endswith("_path")
         if la_tep:
