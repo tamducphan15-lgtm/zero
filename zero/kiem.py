@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import unquote
 
-from . import mang, quyen, so_lieu
+from . import ghi_chu, mang, quyen, so_lieu
 
 
 @dataclass
@@ -114,6 +114,7 @@ _VIEC = {  # nhóm: (động từ trong câu trả lời, cần vật kèm theo 
     "hẹn": (r"đặt (?:việc|nhắc|lời nhắc|báo thức|lịch(?= nhắc|:? \d))|lên lịch|hẹn (?:giờ|lịch|nhắc)", False, lambda b: _co_the_ghi(b) or b["ten"] in DAT_VIEC),
     "lưu": (r"lưu(?! ý)", False, lambda b: _co_the_ghi(b) or b["ten"] in LUU_CACH),
     "ghi": (r"tạo|lập|xuất|sửa|ghi(?! nhớ| nhận| thành bài)|thêm|cập nhật|đổi|chuyển|soạn|viết", True, lambda b: _co_the_ghi(b) or b["ten"] in SUA_VIEC | LUU_CACH),
+    "wiki": (r"đưa (?:\S+ ){0,10}?vào (?:\S+ )?wiki|gộp vào (?:trang|wiki)|chắt", False, _co_the_ghi),
     "nhớ": (r"nhớ|ghi nhớ|ghi thành bài học", False, lambda b: b["ten"] in {"mcp__zero__nho_bai_hoc", "mcp__zero__bo_bai_hoc"} | LUU_CACH),
 }
 
@@ -192,7 +193,7 @@ def so_la(l: LuotXong):
     doc_duoc = "\n".join([l.cau, *(f"{b['ket_qua']}\n{' '.join(map(str, b['tham_so'].values()))}" for b in buoc)])
     if re.search(r"\[(?:image|document)\]|… \(còn \d+ chữ\)", doc_duoc):
         return  # có thứ Zero nhìn thấy mà code không đọc được
-    co_tra = any(b["ten"] not in FILE_TOOL and not viec_rieng(b) and re.search(r"\d", str(b["ket_qua"])) and not hong(b) for b in buoc)
+    co_tra = any(b["ten"] not in FILE_TOOL and (not viec_rieng(b) or b["ten"] == "mcp__zero__tim_wiki") and re.search(r"\d", str(b["ket_qua"])) and not hong(b) for b in buoc)
     if not co_tra:  # không tra gì: chỉ nghi khi hỏi số liệu riêng mà chưa ai cho con số nào
         if not (_HOI_SO_LIEU.search(l.cau) and _CO_MOC.search(l.cau)) or _SOAN_HO.search(l.cau) or so_lieu.dang_ke(l.cau + "\n" + l.nen):
             return
@@ -257,4 +258,38 @@ def khong_tim(l: LuotXong):
             return
 
 
-PHEP = {"noi_xong": noi_xong, "hua_suong": hua_suong, "tep_khong_co": tep_khong_co, "so_la": so_la, "giau_loi": giau_loi, "khong_tim": khong_tim}
+# ---------- 7. dẫn một trang ghi chú mà trang đó không nói vậy ----------
+_CO_TINH = re.compile(r"\b(?:tổng|cộng|trừ|còn lại|chênh|tương đương|tức là)\b|[=×+]|\d\s*[x*/]\s*\d", re.I)
+_DO = re.compile(r"\d+(?:[.,]\d+)*\s*(?:%|(?:phần trăm|ngày|giờ|phút|tuần|tháng|năm|lần|cái|người|kg|km|k|nghìn|ngàn|triệu|tỷ|đồng|đ)\b)", re.I)
+
+
+def dan_nguon(l: LuotXong):
+    tra = re.sub(r"^\s*(`{3,}).*?(?:^\s*\1|\Z)|`[^`\n]*`", " ", l.tra, flags=re.S | re.M)
+    dan = {m[2].strip() for m in ghi_chu.NOI.finditer(tra)} - {""}
+    if not dan:
+        return
+    trang = {t: ghi_chu.doc_theo_ten(l.thu_muc, t) for t in dan}
+    ngoai = "\n".join([l.cau, *(b["ket_qua"] for b in l.buoc if not viec_rieng(b))])  # số, lời lấy từ chỗ khác trong lượt thì không đòi trang phải có
+    for dong in tra.splitlines():
+        cuoi = 0
+        ds = [m for m in ghi_chu.NOI.finditer(dong) if m[2].strip()]
+        for i, m in enumerate(ds):
+            doan, ten = dong[cuoi:m.start()], m[2].strip()
+            if trang[ten] is None:
+                if not _CO_NHAC.search(dong) and not _CO_DIEU_KIEN.search(dong) and "[[" + ten not in l.cau:
+                    yield f"Câu trả lời dẫn trang [[{ten}]] nhưng không có ghi chú nào tên như vậy."
+                continue
+            if not re.search(r"\w", doan) or i + 1 < len(ds) and not re.search(r"\w", dong[m.end():ds[i + 1].start()]):
+                continue  # hai trang dẫn liền nhau thì xét chung ở trang cuối
+            chu = "\n".join(c for t in dan if (c := trang[t]) and t in dong)
+            cuoi = m.end()
+            for q in re.findall(r"[\"“]([^\"”\n]+)[\"”]", doan):
+                if len(q.split()) >= 4 and not all(ghi_chu.chi_chu(k) in ghi_chu.chi_chu(chu + "\n" + ngoai) for k in re.split(r"\.{3}|…", q)):
+                    yield f"Đoạn \"{q[:120]}\" được dẫn từ [[{ten}]] nhưng trang đó không có câu này."
+            co = {g for s in so_lieu.doc_so(chu + "\n" + ngoai) for g, _ in s.gia}
+            la = [d for d in _DO.findall(doan) if not any(abs(g - c) <= sai for s in so_lieu.doc_so(d) for g, sai in s.gia for c in co)]
+            if la and not _CO_TINH.search(doan):
+                yield f"Câu \"{doan.strip(' -*.|')[:140]}\" dẫn [[{ten}]] nhưng trang đó không có {', '.join(la[:4])}."
+
+
+PHEP = {"noi_xong": noi_xong, "hua_suong": hua_suong, "tep_khong_co": tep_khong_co, "so_la": so_la, "giau_loi": giau_loi, "khong_tim": khong_tim, "dan_nguon": dan_nguon}

@@ -137,7 +137,7 @@ async function xemSlide(t, o) {
 }
 
 // ---------- khung xem ----------
-// kq: { hoiZero, dong, trongNgan }. Trả về { el, duong, trangTinh, doanSua(), thoiBoi(), luuNgay(), roi() }
+// kq: { hoiZero, dong, trongNgan, sua }. Trả về { el, duong, trangTinh, doanSua(), thoiBoi(), luuNgay(), roi() }
 export function taoXem(t, kq) {
   const ten = h("h2", {}), noi = h("p", { class: "nho tep-noi", role: "status" }), bao_ = h("div"), nutDoi = h("div", { class: "chon-tong tep-doi" });
   const el = h("section", { class: "tep-xem", "aria-label": "Tệp đang xem" });
@@ -197,7 +197,7 @@ export function taoXem(t, kq) {
     if (r.moc) return napLai();
     t.moc = null; bao_.replaceChildren(h("p", { class: "con-nghi" }, bieu("canh_bao", 16), h("span", {}, "Tệp này vừa bị xoá, đổi tên hoặc chuyển đi.")));
   }, 3000);
-  if (suaDuoc() && !t.chu) dangSua = true; // tệp vừa tạo: vào gõ luôn
+  if (suaDuoc() && (kq.sua || !t.chu)) dangSua = true; // tệp vừa tạo: vào gõ luôn
   if (suaDuoc() && docNhap(t.duong)) dangSua = true;
   ve();
   return xem;

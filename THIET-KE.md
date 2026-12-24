@@ -332,8 +332,8 @@ Cột cuối: **có** là đã chạy, **đợt** là phần sẽ làm. "Đo" l�
 | C1 ngữ cảnh đầy | trần độ dài từng phần lời dẫn, kết quả công cụ dài thì ra tệp | số chữ lời dẫn mỗi câu | có, còn thiếu trần chung cho cả lời dẫn |
 | C2 nén mất chi tiết | trạng thái ở sổ, cuộc dài thì tóm tắt có dẫn về tin gốc | hỏi lại chi tiết cũ | 4A |
 | C3 chỉ dẫn phình | trần số bài học, tự đề xuất gộp, bỏ điều không dùng 90 ngày | số bài học đang bật | có |
-| C4 tri thức cũ | mỗi điều nhớ có nguồn, ngày, hạn; quá hạn thì đánh dấu | điều quá hạn được dùng | có, 4B |
-| C5 bịa tự tin | số phải có trong bước; tìm trước khi nói "không có"; dẫn nguồn | phép kiểm số | có, 4B thêm nguồn |
+| C4 tri thức cũ | mỗi điều nhớ, mỗi trang Wiki có nguồn, ngày, hạn; quá hạn thì đánh dấu | điều quá hạn được dùng | có |
+| C5 bịa tự tin | số phải có trong bước; tìm trước khi nói "không có"; dẫn trang có thật | phép kiểm số, `dan_nguon` | có |
 | E1 nhiều công cụ | công cụ ít dùng để sau ToolSearch; mảng khai công cụ nào luôn hiện | số công cụ luôn hiện | có: chỉ công cụ của Zero luôn hiện |
 | E2 công cụ khó dùng | lỗi nói luôn cách sửa | tỷ lệ gọi hỏng theo công cụ | có |
 | E3 kết quả dài | cắt, phần đủ ra tệp để tra | chữ kết quả lớn nhất | có |
@@ -344,13 +344,13 @@ Cột cuối: **có** là đã chạy, **đợt** là phần sẽ làm. "Đo" l�
 | M4 cùng điểm mù | người chấm luôn khác model | model làm, model chấm | có |
 | H1 bấm mà không hiểu | thẻ dựng từ tham số thật | thời gian bấm | có |
 | H2 tin quá mức | dấu kiểm dưới câu trả lời, nói rõ chỗ chưa chắc | tỷ lệ "chưa chắc" đúng | có |
-| H3 mất tri thức | Wiki, xuất bộ não | xuất rồi nhập lại, đếm đủ | có phần xuất, 4B phần Wiki |
+| H3 mất tri thức | tài liệu chắt thành Wiki, xuất bộ não | xuất rồi nhập lại, đếm đủ | có |
 | H4 chiều lòng, tái phạm | bài học đếm lần tái phạm, lần ba thành luật code; đề nài ép | số lần tái phạm | có |
 | D1 model đổi tính | đo lại bộ đề khi đổi model | điểm theo model | có |
 | D2 mẹo cũ thành gánh | thử tắt từng phần lời dẫn, không tụt điểm thì đề nghị bỏ | điểm khi tắt | chưa: chưa có nút tắt từng phần lời dẫn khi đo |
 | D3 nhiều thay đổi chồng | mỗi lần đo ghi bản code, lời dẫn, model; đổi một thứ một lần | sổ đo | có |
 | D4 lỗi hạ tầng lọt bộ đo | số đo lúc chạy thật, tách nguồn lỗi | bảng điểm | có |
-| D5, D6 mẫu xấu, tài liệu cũ | rà việc lặp 90 ngày, soát Wiki | mục quá hạn | 4B, 4D |
+| D5, D6 mẫu xấu, tài liệu cũ | rà việc lặp 90 ngày, soát Wiki | mục quá hạn | soát Wiki có, việc lặp ở 4D |
 | D7, D8 bộ đo cũ, chấm sai | câu bị sửa thành đề mới; anh chấm lại vài câu để đo người chấm | mức trùng giữa anh và máy | có một phần: chưa đo mức anh và máy chấm trùng nhau |
 | D9 dính chùm | khung cắm | tắt mảng, bài kiểm khác vẫn xanh | có |
 | D10 thiếu vết | vết từng lượt: model, bản, token, tiền, nguồn lỗi | lượt thiếu vết | có, việc nền chưa tính token |
@@ -382,6 +382,24 @@ Ba loại trí nhớ khác nhau: **bài học** là cách làm, cách trả lờ
 - Mỗi tệp có một mốc (giờ ghi và cỡ). Lưu thì gửi kèm mốc đã đọc, lệch thì máy chủ không ghi và trả bản kia để người chọn; bản không được chọn vẫn nằm trong các bản trước. Tự lưu lúc gõ thì mười phút giữ một bản.
 - Zero sửa tệp: chỗ cắm `truoc_buoc` chạy trước Write, Edit, Bash, `ghi_bang`, `ghi_van_ban` ở mọi máy (Claude Code báo qua móc `/api/truoc-buoc/<chìa của lượt>`). Lệnh máy không nói rõ sẽ ghi tệp nào, nên chỉ cất được tệp có tên trong lệnh, và tệp trong thư mục có tên khi lệnh là lệnh xoá.
 - Mảng khác dùng: `ghi_tep`, `vao_thung_rac` ở `tep.py`; `moTep` ở `tep.js`; `duoiTep` để góp một khối dưới tệp đang xem.
+
+### Mảng `wiki` và `do_thi`: ghi chú, chưng cất, đồ thị
+Ghi chú là tệp `.md` trong thư mục làm việc, mở bằng Obsidian được. `ghi_chu.py` giữ chỉ mục trong sổ (xoá bảng là dựng lại), soi thư mục theo giờ sửa và cỡ tệp nên theo kịp khi tệp bị sửa từ ngoài. `gui-len/` là nguồn, không phải ghi chú.
+- **Chưng cất.** Model chỉ chọn ý và đoạn chép nguyên văn; code tìm đoạn đó trong nguồn, không thấy thì bỏ ý. Code viết trang `Wiki/<tên>.md`: mỗi ý một dòng `- ý [^1]`, mỗi nguồn một dòng `[^1]: [tệp](<đường>), ngày: "đoạn trích"`, hạn xem lại 90 ngày cho giá và số liệu, 180 cho quy định, 365 cho kiến thức. Ảnh và PDF máy chưa đối chiếu được thì dòng nguồn nói rõ.
+- Hai đường vào: Zero gọi `ghi_wiki` khi được bảo, hoặc tự chắt ở nền sau câu trả lời khi có tệp Word, PowerPoint, chữ mới đính kèm. Trùng chủ đề thì ghi vào trang cũ. Nguồn mới trái nguồn cũ thì giữ cả hai và ghi vào mục "Mâu thuẫn", đoạn nào của trang đi ra cũng kèm mục đó. Mỗi lần đổi giữ bản cũ 30 ngày để hoàn tác.
+- **Hỏi.** `kem_cau` đưa đoạn khớp rõ (từ 0,62 trở lên, tối đa 1.600 chữ cái), không đủ thì Zero gọi `tim_wiki`. Trả lời dẫn `[[tên trang]]`; dùng ý của trang mà quên dẫn thì code thêm dòng nguồn. Phép kiểm `dan_nguon` xem trang có thật, đoạn trong ngoặc kép và số kèm đơn vị có trong trang.
+- **Soát** chỉ liệt kê, người bấm từng chỗ, chỗ nào cũng hoàn tác được: hai nguồn trái nhau, trang trùng, quá hạn, liên kết chết, không nguồn, đứng một mình.
+- **Đồ thị** (`do_thi.js`) vẽ bằng WebGL tự viết, xếp chỗ ở luồng riêng (`luc-do-thi.js`). Cứ 4 giây hỏi lại, không đổi thì máy chủ trả 304. Không nhìn thấy hay bật "giảm chuyển động" thì không vẽ liên tục.
+
+| Đường | Thân | Trả |
+|---|---|---|
+| GET `/api/wiki?q=` | | `{ds:[{duong,ten,sua,qua_han,doan}], tong}` |
+| GET `/api/wiki/trang?ten=` | tên, tên gọi khác hay đường dẫn | `{co, duong, ten, chu, nguon, nhac_toi, thieu, ...}` hoặc `{co:false, gan}` |
+| GET `/api/wiki/tep?ten=`, `/api/wiki/soat`, `/api/wiki/do-thi` | | `{duong}`, sáu danh sách, `{cham:[[đường, tên, thư mục, lúc tạo, dài]], soi:[[i, j]]}` |
+| GET `/api/wiki/cua-tin?tin=` | giữ lời gọi tới khi chắt xong | `{trang:[{duong,ten,moi}], dang}` |
+| POST `/api/wiki/hom-nay` `{chu?}`, `/xu-ly` `{viec, duong, den, so, giu}`, `/hoan-tac` `{ma}` | | `{duong}`, `{ma, duong}`, `{}` |
+
+Thử cả đường với model thật: `uv run python dung/thu_wiki.py <cổng> <thư mục tạm>`.
 
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,

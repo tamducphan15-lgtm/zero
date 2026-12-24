@@ -1,6 +1,6 @@
 // Markdown thành phần tử trang. Chỉ tạo nút chữ và các thẻ ghi ở đây, nên HTML trong câu trả lời luôn hiện ra thành chữ.
 import { h, bieu, nut, chepChu, hop, baoLoi } from "./dom.js";
-import { diaChiTep, moTep, tenTep, laAnh } from "./goi.js";
+import { diaChiTep, moTep, tenTep, laAnh, lay } from "./goi.js";
 import { gop } from "./mang.js";
 
 // `thay`: chỗ thử tiếp khi `duong` không có, vì liên kết trong ghi chú có khi tính từ gốc bộ não
@@ -19,6 +19,7 @@ const MAU = new RegExp([
   String.raw`\*(?=[^\s*])((?:[^*]|\*\*[^*]+\*\*)*?[^\s*])\*(?!\*)`,      // 11 nghiêng
   String.raw`(?<![\p{L}\p{N}_])_(?=\S)([^_]*?\S)_(?![\p{L}\p{N}_])`,     // 12 nghiêng
   String.raw`<?(https?:\/\/[^\s<>"'\x60]+)>?`,                           // 13 địa chỉ trần
+  String.raw`(!?)\[\[([^[\]\n|]+)(?:\|([^[\]\n]*))?\]\]`,                 // 14 15 16 [[ghi chú|chữ hiện]], ![[ảnh]]
   String.raw`<br\s*\/?>|\n`,
 ].join("|"), "gu");
 
@@ -39,10 +40,20 @@ function trongDong(chu) {
       ra.push(ngoai(dia, dia));
       cuoi -= m[0].length - m[0].indexOf(dia) - dia.length;
       if (m[0].startsWith("<") && chu[cuoi] === ">") cuoi++;
-    } else ra.push(h("br"));
+    } else if (m[15]) ra.push(m[14] && laAnh(m[15].trim()) ? anhTheoTen(m[15].trim()) : noiWiki(m[15].trim(), m[16]?.trim()));
+    else ra.push(h("br"));
   }
   if (cuoi < chu.length) ra.push(chu.slice(cuoi));
   return ra;
+}
+
+// Máy chủ tìm ghi chú theo tên, tên gọi khác hay đường dẫn; chưa có thì trang đó mời tạo.
+export const noiWiki = (ten, nhan) => h("a", { class: "noi-wiki", href: "#/wiki/" + encodeURIComponent(ten.replace(/#.*/, "") || ten), "data-ten": ten }, nhan || ten.replace(/#\^?/, ", "));
+
+function anhTheoTen(ten) { // chỉ ghi tên ảnh, không ghi nó nằm ở đâu
+  const o = h("span", {});
+  lay("/wiki/tep?ten=" + encodeURIComponent(ten)).then(({ duong }) => o.replaceWith(anhTep(duong)), () => { o.className = "nho"; o.textContent = `Không mở được ảnh ${tenTep(ten)}`; });
+  return o;
 }
 
 const ngoai = (dia, than) => h("a", { href: dia, target: "_blank", rel: "noopener noreferrer" }, than);
@@ -109,7 +120,7 @@ function tachKhoi(chu) {
   return ra;
 }
 
-const oBang = (dong) => dong.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).map((o) => o.trim().replace(/\\\|/g, "|"));
+const oBang = (dong) => dong.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|(?![^[\]]*\]\])/).map((o) => o.trim().replace(/\\\|/g, "|"));
 
 function veKhoi(k) {
   switch (k.loai) {

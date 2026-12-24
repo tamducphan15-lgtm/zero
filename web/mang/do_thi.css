@@ -1,0 +1,50 @@
+/* Bản tối của --brain-* nằm ở mau.css. Bản sáng chép từ Javis cũ. */
+:root[data-theme="light"] {
+  --brain-bg: radial-gradient(ellipse 58% 54% at 50% 43%, rgba(124, 58, 237, 0.13) 0%, rgba(124, 58, 237, 0.06) 30%, rgba(232, 93, 31, 0.05) 52%, rgba(255, 255, 255, 0) 72%), linear-gradient(176deg, #fffdfc 0%, #faf6f1 46%, #f2ebe2 100%);
+  --brain-vignette: radial-gradient(ellipse 74% 74% at 50% 43%, transparent 40%, rgba(226, 215, 201, 0.5) 100%);
+}
+.trang-cuon.do-thi-trang { overflow: hidden; }
+.do-thi-trang > .do-thi-cot { max-width: none; height: 100%; padding: 0; }
+.do-thi { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--brain-bg); isolation: isolate; }
+.dt-ve, .dt-man { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dt-chu { touch-action: none; cursor: grab; }
+.dt-chu:active { cursor: grabbing; }
+.dt-man { background: var(--brain-vignette); pointer-events: none; }
+.dt-tinh-van { position: absolute; left: 50%; top: 50%; width: max(130vmin, 900px); aspect-ratio: 1; margin: calc(max(130vmin, 900px) / -2); opacity: 0.9; animation: dt-quay 420s linear infinite; }
+@keyframes dt-quay { to { transform: rotate(1turn); } }
+/* Không làm mờ nền sau tấm kính: dưới nó là hình đang chạy, làm mờ lại mỗi khung thì máy yếu khựng ngay. */
+.dt-kinh, .dt-tren input, .dt-kq, .dt-the, .dt-vien { background: color-mix(in srgb, var(--bg) 84%, transparent) !important; border: 1px solid var(--brain-glass-brd) !important; box-shadow: var(--brain-glass-shadow); }
+.dt-tren { position: absolute; z-index: 2; top: var(--space-14); left: var(--space-14); right: var(--space-14); display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-10); pointer-events: none; }
+.dt-tren > * { pointer-events: auto; }
+.dt-tren .nut-hinh { width: var(--ctl-h); height: var(--ctl-h); }
+.dt-tim { position: relative; flex: 1; max-width: 300px; }
+.dt-kq { position: absolute; top: calc(100% + 6px); left: 0; right: 0; padding: var(--space-4); border-radius: var(--radius-10); }
+.dt-kq li.nho { padding: var(--space-8) var(--space-10); }
+.dt-kq button { display: flex; align-items: center; gap: var(--space-8); width: 100%; min-height: 38px; padding: var(--space-6) var(--space-10); background: none; border: 0; border-radius: var(--radius-8); text-align: left; font-size: var(--fs-14); }
+.dt-kq button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-kq button:hover, .dt-kq button:focus-visible { background: var(--surface-3); }
+.dt-the { position: absolute; z-index: 2; right: var(--space-14); bottom: 150px; width: min(320px, calc(100% - 28px)); display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-14); border-radius: var(--radius-14); overflow-wrap: anywhere; animation: dt-len 0.22s cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes dt-len { from { opacity: 0; transform: translateY(8px); } }
+.dt-duoi { position: absolute; z-index: 1; left: var(--space-14); right: var(--space-14); bottom: var(--space-14); display: flex; flex-direction: column; gap: var(--space-10); pointer-events: none; }
+.dt-loc { display: flex; flex-wrap: wrap; gap: var(--space-6); }
+.dt-vien { pointer-events: auto; flex: none; display: inline-flex; align-items: center; gap: var(--space-6); min-height: 32px; padding: 0 var(--space-12); border-radius: var(--radius-vien); color: var(--text); font-size: var(--fs-13); box-shadow: none; transition: opacity var(--nhanh), transform 0.12s ease-out; }
+.dt-vien:active { transform: scale(0.97); }
+.dt-vien span { color: var(--text3); }
+.dt-vien[aria-pressed="false"] { opacity: 0.5; text-decoration: line-through; }
+.dt-mau { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--t); }
+:root[data-theme="light"] .dt-mau { background: var(--s); }
+.dt-gio { pointer-events: auto; display: flex; align-items: center; gap: var(--space-10); padding: var(--space-4) var(--space-14) var(--space-4) var(--space-6); border-radius: var(--radius-12); }
+.dt-gio input { flex: 1; min-width: 60px; min-height: 0 !important; height: 28px; padding: 0 !important; appearance: none; background: none !important; border: 0 !important; cursor: pointer; }
+.dt-gio input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent2) var(--da, 0%), var(--surface-3) var(--da, 0%)); }
+.dt-gio input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--brain-ink); box-shadow: 0 0 10px var(--accent2); }
+.dt-gio input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent2) var(--da, 0%), var(--surface-3) var(--da, 0%)); }
+.dt-gio input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--brain-ink); }
+.dt-ngay { flex: none; min-width: 172px; text-align: right; font-size: var(--fs-13); color: var(--text2); font-variant-numeric: tabular-nums; }
+.dt-trong { position: absolute; z-index: 1; inset: 0; margin: auto; width: min(420px, 90%); height: fit-content; display: flex; flex-direction: column; align-items: center; gap: var(--space-10); text-align: center; color: var(--text2); }
+.dt-trong h2 { font-size: var(--fs-18); font-weight: var(--fw-600); color: var(--text-hi); }
+@media (max-width: 860px) {
+  .dt-loc { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; pointer-events: auto; margin: 0 calc(-1 * var(--space-14)); padding: 0 var(--space-14); }
+  .dt-ngay { min-width: 0; }
+  .dt-the { left: var(--space-14); right: var(--space-14); width: auto; }
+  .dt-vien { min-height: 36px; }
+}

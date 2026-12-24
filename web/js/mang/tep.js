@@ -35,7 +35,7 @@ function duongDi(duong) {
 }
 
 async function trangTep(goc) {
-  let duong = location.hash.slice("#/tep/".length);
+  let [duong, kem] = location.hash.slice("#/tep/".length).split("?"); // `?sua`: mở ra là gõ luôn. Dấu ? trong tên tệp thì đã mã hoá
   try { duong = decodeURIComponent(duong); } catch { /* người gõ tay một dấu % */ }
   if (duong === RAC) return veRac(goc);
   let t;
@@ -43,7 +43,7 @@ async function trangTep(goc) {
     return goc.append(duongDi(duong), khoiLoi(e, () => { goc.replaceChildren(); trangTep(goc); }));
   }
   if (!goc.isConnected) return;
-  if (t.kieu !== "thu_muc") return goc.append(duongDi(t.duong.slice(0, Math.max(0, t.duong.lastIndexOf("/")))), taoXem(t, { hoiZero: () => { location.hash = "#/tro-chuyen"; moCanhChat(t, true); } }).el);
+  if (t.kieu !== "thu_muc") return goc.append(duongDi(t.duong.slice(0, Math.max(0, t.duong.lastIndexOf("/")))), taoXem(t, { hoiZero: () => { location.hash = "#/tro-chuyen"; moCanhChat(t, true); }, sua: kem === "sua" }).el);
   veThuMuc(goc, t);
 }
 
