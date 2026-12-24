@@ -120,8 +120,9 @@ def _dung_lenh(yc: YeuCau) -> list[str]:
         co += ["--resume", yc.phien]
     if "zero" in yc.mcp and not yc.them:  # lúc đo, hộp không có hoi_quyen: Claude Code thấy thiếu là dừng
         co += ["--permission-prompt-tool", "mcp__zero__hoi_quyen"]
-        moc = [{"hooks": [{"type": "http", "url": yc.mcp["zero"]["url"].replace("/mcp/", "/api/moc/"), "timeout": 20}]}]
-        (yc.tam / "cai_dat.json").write_text(json.dumps({"hooks": {"PostToolUse": moc, "PostToolUseFailure": moc}}), "utf-8")
+        moc, truoc = ([{"hooks": [{"type": "http", "url": yc.mcp["zero"]["url"].replace("/mcp/", d), "timeout": 20}]}] for d in ("/api/moc/", "/api/truoc-buoc/"))
+        truoc[0]["matcher"] = "Write|Edit|NotebookEdit|Bash"
+        (yc.tam / "cai_dat.json").write_text(json.dumps({"hooks": {"PreToolUse": truoc, "PostToolUse": moc, "PostToolUseFailure": moc}}), "utf-8")
         co += ["--settings", str(yc.tam / "cai_dat.json")]
     if yc.cho_kq:
         yc.cho_kq.mkdir(parents=True, exist_ok=True)

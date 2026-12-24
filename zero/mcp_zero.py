@@ -157,6 +157,7 @@ def _tep(l: "luot.Luot", ten: str, a: dict) -> str:
         raise Loi("Tệp này nằm ngoài thư mục làm việc nên không mở được.", "Nói rõ điều đó. Người dùng gửi tệp vào chat thì đọc được.")
     if ten == "doc_tep":
         return doc_vp.doc(goc, duong, a.get("trang") or "", int(a.get("tu_dong") or 1), a.get("tinh"))
+    mang.truoc_buoc(l, ten, a)
     with _khoa_ghi:  # hai lời gọi song song cùng sửa một tệp thì làm lần lượt, không đè mất nhau
         return ghi_vp.ghi_bang(goc, duong, a["viec"]) if ten == "ghi_bang" else ghi_vp.ghi_van_ban(goc, duong, a["noi_dung"], a.get("che_do") or "moi")
 

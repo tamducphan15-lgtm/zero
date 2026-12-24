@@ -90,10 +90,10 @@ def xong(chu="", **loi):
     sys.exit(1 if loi else 0)
 
 
-def goi_zero(ten, tham_so):
-    """Gọi công cụ của Zero bằng ổ cắm trần: nạp urllib mất lâu hơn cả một lượt."""
-    may_, _, duong = may["zero"]["url"].removeprefix("http://").partition("/")
-    than = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": ten, "arguments": tham_so}}).encode()
+def gui_http(url, than):
+    """Gửi bằng ổ cắm trần: nạp urllib mất lâu hơn cả một lượt."""
+    may_, _, duong = url.removeprefix("http://").partition("/")
+    than = json.dumps(than).encode()
     o = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)
     o.connect((may_.split(":")[0], int(may_.split(":")[1])))
     o.sendall(f"POST /{duong} HTTP/1.0\r\nHost: {may_}\r\nContent-Type: application/json\r\nAccept: application/json, text/event-stream\r\n"
@@ -101,6 +101,11 @@ def goi_zero(ten, tham_so):
     tra = b""
     while khuc := o.recv(65536):
         tra += khuc
+    return tra
+
+
+def goi_zero(ten, tham_so):
+    tra = gui_http(may["zero"]["url"], {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": ten, "arguments": tham_so}})
     for dong in tra.decode().splitlines():
         if dong.startswith("data: {"):
             kq = json.loads(dong[6:])["result"]
@@ -112,6 +117,9 @@ def goi_may(ten, ts):
     """Một bước dùng công cụ, qua cửa xin phép của Zero như Claude thật."""
     ma = "toolu_" + os.urandom(4).hex()
     ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": ten, "input": ts}]})
+    for m in json.loads(Path(lay("--settings")).read_text("utf-8"))["hooks"]["PreToolUse"]:
+        if ten in m["matcher"].split("|"):
+            gui_http(m["hooks"][0]["url"], {"hook_event_name": "PreToolUse", "tool_name": ten, "tool_input": ts, "tool_use_id": ma})
     quyet = json.loads(goi_zero("hoi_quyen", {"tool_name": ten, "input": ts, "tool_use_id": ma})[0])
     hong = quyet["behavior"] != "allow"
     if not hong:

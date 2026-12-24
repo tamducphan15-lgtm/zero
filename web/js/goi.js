@@ -20,7 +20,7 @@ async function gui(phuong, duong, than, tinHieu) {
   if (tra.ok) return tra;
   const l = await tra.json().catch(() => ({}));
   if (tra.status === 401 && phien.toi) phien.hetPhien();
-  throw new LoiGoi(l.loi || "Zero gặp lỗi khi làm việc này.", l.cach_sua || (l.loi ? null : "Thử lại. Nếu vẫn lỗi, tắt Zero rồi mở lại."), tra.status);
+  throw Object.assign(new LoiGoi(l.loi || "Zero gặp lỗi khi làm việc này.", l.cach_sua || (l.loi ? null : "Thử lại. Nếu vẫn lỗi, tắt Zero rồi mở lại."), tra.status), { du: l });
 }
 
 export const goi = async (phuong, duong, than) => (await gui(phuong, duong, than)).json();

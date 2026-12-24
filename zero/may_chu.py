@@ -196,8 +196,8 @@ def lay_lai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 @app.post("/api/hoi-thoai/{ma}/tin")
-async def gui_tin(ma: str, chu: str | None = tuy(), tep: list[str] | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
-    return await luot.gui(b, n, ma, chu or "", tep or [])
+async def gui_tin(ma: str, chu: str | None = tuy(), tep: list[str] | None = tuy(), trang: dict | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+    return await luot.gui(b, n, ma, chu or "", tep or [], trang=trang)
 
 
 @app.get("/api/tin/{ma}/dong")
@@ -348,9 +348,10 @@ def lay_tep(duong_dan: str, b: str = Depends(bo)):
     tep = luot.duong_tep(b, duong_dan)
     if not tep.is_file():
         raise Loi(f"Không thấy tệp {duong_dan}.", ma=404)
-    # Trang HTML do Zero làm ra chạy trong hộp riêng, không dùng được phiên đăng nhập
+    # Trang HTML do Zero làm ra chạy trong hộp riêng, không dùng được phiên đăng nhập. Trình xem PDF của trình duyệt thì không chạy trong hộp
+    hop = {} if tep.suffix.lower() == ".pdf" else {"Content-Security-Policy": "sandbox allow-scripts"}
     return FileResponse(tep, media_type=mimetypes.guess_type(tep.name)[0] or "application/octet-stream", filename=tep.name,
-                        content_disposition_type="inline", headers={"Content-Security-Policy": "sandbox allow-scripts", "Cache-Control": "no-cache"})
+                        content_disposition_type="inline", headers={**hop, "Cache-Control": "no-cache"})
 
 
 # ---------- ứng dụng ----------
@@ -461,6 +462,14 @@ def lay_lai_cach_lam(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 # ---------- mảng cắm thêm ----------
 for _, r in mang.gop("router"):
     app.include_router(r)
+
+
+@app.post("/api/truoc-buoc/{chia}")
+def truoc_buoc(chia: str, d: dict = Body()):
+    """Claude Code gọi vào đây ngay trước khi ghi tệp hay chạy lệnh máy, và đợi trả lời rồi mới làm."""
+    if l := luot.theo_chia(chia):
+        mang.truoc_buoc(l, d.get("tool_name", ""), d.get("tool_input") or {})
+    return {}
 
 
 @app.get("/api/mang")

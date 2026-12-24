@@ -8,6 +8,7 @@ Một mảng khai được các tên sau, đều không bắt buộc:
 - loi_dan(bo_nao, nguoi): đoạn thêm vào lời dẫn hệ thống. Ít đổi giữa các câu, để bộ nhớ đệm dùng lại được.
 - kem_cau(l): đoạn đi kèm riêng câu này, đứng trước câu hỏi. Chỗ này mới đặt thứ tìm theo câu hỏi.
 - truoc_giao(l): hàm async, chạy khi Claude đã viết xong, trước khi soát. Sửa được `l.chu`.
+- truoc_buoc(l, ten, tham_so): ngay trước khi một công cụ ghi tệp hay lệnh máy chạy, dù máy nào đang trả lời. Tên là Write, Edit, NotebookEdit, Bash, ghi_bang, ghi_van_ban.
 - sau_luot(l, trang_thai): chạy ngay khi câu trả lời đã giao. Việc lâu thì tự mở việc nền.
 - chay_nen(): hàm async sống cùng máy chủ.
 Trang web của mảng nằm ở web/js/mang/<ten>.js, web/mang/<ten>.css, xem web/js/mang.js."""
@@ -81,6 +82,10 @@ async def truoc_giao(l) -> None:
             await ham(l)
         except Exception:
             nhat_ky.log.exception("Mảng %s hỏng ở truoc_giao", m)
+
+
+def truoc_buoc(l, ten: str, a: dict) -> None:
+    _chu("truoc_buoc", l, ten, a)
 
 
 def sau_luot(l, trang_thai: str) -> None:
