@@ -99,6 +99,7 @@ class CayTienTrinh:
 
 
 def _dung_lenh(yc: YeuCau) -> list[str]:
+    from . import quyen
     yc.tam.mkdir(parents=True, exist_ok=True)
     (yc.tam / "loi_dan.txt").write_text(yc.loi_dan, "utf-8")
     (yc.tam / "mcp.json").write_text(json.dumps({"mcpServers": yc.mcp}, ensure_ascii=False), "utf-8")
@@ -106,9 +107,9 @@ def _dung_lenh(yc: YeuCau) -> list[str]:
     if yc.chi_doc:
         co = ["--tools", CONG_CU_DOC] + ([] if yc.la_chu else ["--restricted"])
         cho = CONG_CU_DOC.split(",") if yc.la_chu else []
-    elif yc.la_chu:  # Bash để ngoài: từng lệnh máy đi qua hoi_quyen để chặn xoá hẳn ngoài thư mục làm việc
+    elif yc.la_chu:  # Bash để ngoài: từng lệnh máy đi qua hoi_quyen để chặn xoá hẳn ngoài thư mục làm việc. Việc chỉ đọc thì ghi tệp cũng đi qua đó để bị chặn
         co = ["--tools", CONG_CU_CHU]
-        cho += [c for c in CONG_CU_CHU.split(",") if c != "Bash"]
+        cho += [c for c in CONG_CU_CHU.split(",") if c != "Bash" and not (quyen.muc(yc.l) == "doc" and c in ("Write", "Edit", "NotebookEdit"))]
     else:
         co = ["--restricted", "--tools", CONG_CU_NGUOI_NHA]
         cho += ["WebSearch", "ToolSearch"]

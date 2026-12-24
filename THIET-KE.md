@@ -431,6 +431,37 @@ Thử cả đường với model thật: `uv run python dung/thu_wiki.py <cổng
 - **Việc theo sự kiện.** Lịch `{"kieu": "su_kien", "khi": "có đơn mới"}`. Có chuyện thật thì `await theo_lich.chay_vi_su_kien(bo_nao, mã việc, chữ kể kèm dữ liệu)`, trả mã lần chạy, trống là việc đang tắt hoặc đang bận: nơi gọi giữ sự kiện rồi gọi lại.
 - `viec.chuyen_gia`, `viec.quy_trinh`: ai làm, theo quy trình nào.
 
+### Đợt 4D: quy trình, trang Việc, Zero chủ động (`quy_trinh.py`, `bang_viec.py`, `chu_dong.py`)
+- **Quy trình.** Kế hoạch là dữ liệu: `quy_trinh.buoc` là danh sách bước, mỗi lần chạy chép thành dòng `qt_buoc`. Mỗi bước là một lượt riêng mang `lan` của lần chạy, xong thì `theo_lich.xong_luot` gọi vào,
+  code xem sổ rồi mở bước kế. Không có vòng lặp sống trong bộ nhớ, nên tắt máy rồi mở lại là làm tiếp. Bước đã gửi hay ghi ra ngoài thì không tự chạy lại mà hỏi. Bước kiểm trượt thì bước làm ngay trước làm lại kèm lý do, hai lần, rồi hỏi.
+- **Công tắc AI tự vận hành** (`bv_dat.che_do`, mỗi bộ não một cái): Tắt thì `theo_lich.ngo` bỏ qua việc `lam`, `lan_toi` ở lại quá khứ nên bật lại là chạy; sự kiện trả về trống để nơi gọi giữ lại. Quan sát thì việc tới giờ thành gợi ý,
+  trừ việc chỉ đọc và việc người vừa bấm. Lời nhắc và trò chuyện không theo công tắc.
+- **Ba mức quyền** thi hành ở `quyen.hoi_quyen` và `mcp_zero.goi`, theo mức chặt nhất giữa lượt này và lượt đứng đầu. Ở mức Chỉ đọc, công cụ của Zero phải có tên trong `quyen.DOC_DUOC` hay tên bắt đầu bằng chữ chỉ việc đọc thì mới chạy:
+  mảng mới thêm công cụ chỉ đọc mà tên không nói lên điều đó thì thêm vào đấy.
+- **Gợi ý.** Mọi nơi đưa vào bằng `bang_viec.goi_y(bo_nao, nguoi, ten, loi_giao, vi_sao, nguon, chuyen_gia="", khoa="")`. `khoa` là dấu của chuyện: đã có dòng nào cùng dấu, kể cả đã bấm Không, thì trả về trống.
+- **Mục tiêu theo dõi** là một `viec` chỉ đọc có thêm dòng `muc_tieu`. Có điều đáng nói thì gọi `neu_goi_y`, không có thì trả lời "Không có gì mới" và chuông im.
+- **Gửi dồn dập**: `bang_viec.GUI_NHIEU` lần trong `GUI_TRONG` giây. **Rà việc lặp**: `chu_dong.RA_SAU`. **Model nhẹ**: `chu_dong.TOT_LIEN` lần tốt liền, tính thẳng từ sổ lần chạy nên không có cờ nào phải giữ khớp.
+- **Quy trình Zero tự soạn** từ một cách làm đã dùng năm lần: nằm ở `nhap`, mỗi ca thử ba lần trên bản chép của thư mục làm việc, đúng hết mới tự bật, trượt thì người xem rồi bấm Bật.
+
+### Mảng `su_kien`: chuyện bên ngoài (`zero/mang/su_kien.py`, `zero/doc_trang.py`)
+Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi `POST /su-kien/<mã kín>`), `trang` (canh một trang web, từ 15 phút một lần), `ung_dung` (gọi một việc chỉ xem của ứng dụng, từ 5 phút một lần, dòng mới thành sự kiện).
+- `sk_nguon` là nguồn của một người, `su_kien` là từng chuyện (`cho | dang | xong | hong | bo_qua`), giữ 30 ngày. Mã trong địa chỉ chỉ hiện một lần, sổ giữ bản băm. Đường nhận tin là chỗ duy nhất không xét trang gốc, vì chìa nằm trong địa chỉ.
+- Ghi sổ rồi mới trả 200. Trùng: mã bên gửi (đầu thư hoặc `event_id`), không có mã thì y hệt nội dung trong 10 phút. Mốc của trang và chuyện mới vào sổ cùng một lần ghi.
+- Rồi làm: giao Zero (một dòng `viec` lịch `su_kien`, đang bận thì đợi, gom được 20 tin), gọi thẳng việc của ứng dụng (thử lại sau 30 giây, 2 phút, 10 phút, 1 giờ; đứt giữa chừng thì không gọi lại), hoặc chỉ báo. Hỏng 5 lần liền thì tạm dừng nguồn và báo, tin tới thêm vẫn giữ.
+- Mở lại sau khi tắt ngang: tin chưa giao thì làm lại, đã giao thì theo tiếp nhờ `(mã ...)` trong `lan_chay.su_kien`, đang gọi ứng dụng dở thì nói chưa chắc chứ không gọi lại.
+- Đọc trang: `httpx`, trang dựng bằng JavaScript thì Edge ẩn. Theo robots.txt, không đăng nhập, không vượt CAPTCHA. So từng dòng của phần chữ chính, bỏ giờ, ngày, lượt xem. Giá: gần tên món, không có tên thì giá trang tự khai, rồi mới tới giá đầu tiên.
+- Đường web: `GET/POST /api/su-kien`, `PATCH/DELETE /api/su-kien/{ma}`, `POST /api/su-kien/{ma}/lay-lai | doi-ma | thu | xem`, `GET /api/su-kien/{ma}/tin`, `POST /api/su-kien/tin/{ma}/chay-lai`, `GET /api/su-kien/ung-dung`. Trong chat: `canh_trang`, `xem_canh_trang`, `bo_canh_trang`.
+
+### Mảng `viec_toi`: việc của người, lịch hẹn, thói quen (`zero/mang/viec_toi.py`)
+- Khác `viec`: ở đây người tự làm, Zero chỉ ghi và nhắc. Mỗi mục một dòng `vt_muc` của đúng một người; mọi câu truy vấn lọc theo người, Chủ cũng không xem được, nhật ký không ghi tên mục, bản xuất bộ não chỉ mang sổ của người bấm xuất.
+- `loai`: `viec` (hạn, sao, lặp, bước nhỏ), `hen` (luôn có giờ, mặc định nhắc trước 30 phút), `thoi_quen` (thứ nào phải làm, mỗi tháng nghỉ được mấy ngày; chỉ ở trang, không nhắn nhắc).
+- Nhắc: vòng nền so `nhac_luc` với đồng hồ, không qua AI, không theo công tắc nào của AI. Mã dòng chuông là `nhac-<mã>/<lần sửa>-<hạn>` nên tắt máy lúc nào cũng chỉ một lời nhắc. Mở lại mà giờ hẹn chưa qua thì nhắc ngay, qua rồi thì nói đã lỡ.
+- Mọi thay đổi qua `_ghi`, bản trước nằm ở `vt_doi` 30 ngày. Hoàn tác chỉ khi mục chưa bị sửa tiếp, và hoàn tác rồi làm lại được.
+- Ngày sạch, chuỗi, huy hiệu tính từ `vt_xong`, `vt_sach`. Chúc mừng tắt được ở cuối trang, theo cài đặt giảm chuyển động của máy.
+- Giao cho Zero: thành một dòng `viec` một lần, chạy trong một phút; lấy về thì cất việc đó và dừng lượt đang chạy.
+- Lịch ứng dụng khác: chỉ đọc, từng người tự bật, tìm việc "liệt kê sự kiện" của ứng dụng đang nối theo tên. Ứng dụng chỉ mở việc qua một cửa chung (kiểu tìm rồi chạy công cụ) thì chưa nhận ra được.
+- Đường web: `GET/POST /api/cua-toi`, `PATCH/DELETE /api/cua-toi/{ma}`, `POST /api/cua-toi/{ma}/xong | giao | lay-ve`, `POST /api/cua-toi/hoan-tac/{doi}`, `POST /api/cua-toi/nhac {khoa}`, `PATCH /api/cua-toi/cai`, `GET /api/cua-toi/cac-lich | lich-ngoai`. Trong chat: một công cụ `viec_cua_toi`. Telegram: nút Xong dưới lời nhắc (`x:<khoá>`).
+
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
   sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).

@@ -1,6 +1,6 @@
 """Claude giả cho bài kiểm: nhận đúng cờ, đúng đầu vào, phát đúng dạng luồng của claude 2.1.353, nhưng trả lời theo khuôn có sẵn.
 
-Câu hỏi quyết định việc làm:  goi <công cụ> <json> | zero <công cụ> <json> | noi <lời đáp> | ngu | nhac lai | loi dan | model nao | nhieu <json các câu goi, zero> | het luot | mat mang | hong lan dau | lam roi hong |
+Câu hỏi quyết định việc làm:  goi <công cụ> <json> | zero <công cụ> <json> | noi <lời đáp> | ngu | nhac lai | sua <A> | <B> | loi dan | model nao | nhieu <json các câu goi, zero> | het luot | mat mang | hong lan dau | lam roi hong |
 (còn lại: lặp lại câu). Việc công cụ thật sự làm ghi mỗi lần một dòng vào tệp `da-lam`. Người soát giả: lời đáp có "Đã gửi" là sai, trừ khi có bước gửi.
 """
 import json
@@ -128,7 +128,7 @@ def goi_may(ten, ts):
     for m in json.loads(Path(lay("--settings")).read_text("utf-8"))["hooks"]["PreToolUse"]:
         if ten in m["matcher"].split("|"):
             gui_http(m["hooks"][0]["url"], {"hook_event_name": "PreToolUse", "tool_name": ten, "tool_input": ts, "tool_use_id": ma})
-    quyet = json.loads(goi_zero("hoi_quyen", {"tool_name": ten, "input": ts, "tool_use_id": ma})[0])
+    quyet = {"behavior": "allow", "updatedInput": ts} if ten in lay("--allowedTools").split(",") and ten != "WebFetch" else json.loads(goi_zero("hoi_quyen", {"tool_name": ten, "input": ts, "tool_use_id": ma})[0])
     hong = quyet["behavior"] != "allow"
     if not hong:
         (so_phien / "da-lam").open("a", encoding="utf-8").write(ten + "\n")
@@ -208,6 +208,10 @@ if "# Các mục của phiên này\n" in vao:
 if "# Kết quả từng mục\n" in vao:
     noi("Báo cáo cuối. " + vao.split("# Kết quả từng mục\n")[1])
     xong()
+if "# Tiêu chí phải kiểm\n" in vao:  # bước kiểm của quy trình: tiêu chí "có chữ X" đạt khi X nằm trong phiếu, "bỏ chấm" thì người kiểm bỏ sót
+    phieu, tieu_chi = vao.split("# Cách chấm")[0].split("# Kết quả các bước trước")[-1], vao.split("# Tiêu chí phải kiểm\n")[1].splitlines()
+    noi("\n".join(f"{t.split('.')[0]}. " + ("ĐẠT: thấy trong phiếu" if t.split("có chữ ")[-1] in phieu else "CHƯA ĐẠT: không thấy " + t.split("có chữ ")[-1]) for t in tieu_chi if "bỏ chấm" not in t))
+    xong()
 cau = vao.strip().splitlines()[-1]
 if "Công cụ: " in vao and "cho thẻ chờ từ" in vao:  # bấm Đồng ý muộn: gọi đúng công cụ, nhưng chép tham số hơi lệch như model thật có thể làm
     if "hỏng lúc nối tiếp" in cau and vao.count("hỏng lúc nối tiếp") + cu.count("cho thẻ chờ từ") == 1:
@@ -227,6 +231,8 @@ elif cau == "ngu":
     time.sleep(30)
 elif viec == "noi":
     noi(con)
+elif viec == "sua":  # "sua A | B": lần đầu nói A, bị bảo làm lại thì nói B
+    noi(con.split(" | ")["# Vì sao phải làm lại" in vao])
 elif cau == "nhac lai":
     noi(cu or vao)
 elif cau == "loi dan":
@@ -234,7 +240,7 @@ elif cau == "loi dan":
 elif cau == "model nao":
     noi(f"model {lay('--model')} mức {lay('--effort')}")
 elif cau == "hong lan dau":
-    if "hong lan dau" not in cu:
+    if "hong lan dau" not in cu and "# Vì sao phải làm lại" not in vao:
         xong("Overloaded", api_error_status=529)
     noi("Lần này được. " + vao)
 elif cau == "lam roi hong":

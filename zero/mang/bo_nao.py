@@ -23,6 +23,7 @@ from .. import doc_vp, hoi_thoai, kho, khoa, luot, nguoi, nhat_ky, tg_bot
 from .. import mang
 from ..duong import ai, can, chi_chu, tuy
 from ..loi import Loi
+from . import viec_toi
 
 GIU_XOA = 30  # ngày
 CHU = {".md", ".txt", ".csv", ".json", ".html", ".htm", ".xml", ".yml", ".yaml", ".ini", ".cfg", ".conf", ".toml", ".env", ".log", ".sql", ".py", ".js", ".ts", ".ps1", ".bat", ".sh", ".rtf", ".url"}
@@ -286,7 +287,7 @@ def _bo_khoa(con) -> None:
     con.execute("VACUUM")
 
 
-def xuat(b: dict) -> Iterator[bytes]:
+def xuat(b: dict, nguoi_: str) -> Iterator[bytes]:
     tam = kho.goc / "tam" / f"xuat-{kho.ma_moi()}.db"
     tam.parent.mkdir(exist_ok=True)
     goc, bo_lai, ong = kho.thu_muc_tep(b["ma"]), [], _Ong()
@@ -295,6 +296,7 @@ def xuat(b: dict) -> Iterator[bytes]:
             den = sqlite3.connect(tam)
             try:
                 tu.backup(den)
+                viec_toi.chi_giu(den, nguoi_)
                 _bo_khoa(den)
             finally:
                 den.close()
@@ -366,7 +368,8 @@ def _nhan_so(duong: Path, co_san: set[str], chu: str) -> None:
             con.execute(f"UPDATE OR IGNORE \"{b}\" SET nguoi=? WHERE nguoi<>'' AND nguoi NOT IN ({','.join('?' * len(co_san))})", (chu, *co_san))
         for b, lenh in {"ket_noi": "bat=0, trang_thai='loi', loi='Khoá không đi theo tệp xuất.', cach_sua='Nhập lại khoá hoặc đăng nhập lại rồi bật lên.'", "viec": "bat=0", "hoi_thoai": "phien=NULL",
                         "tin": "trang_thai='dung' WHERE trang_thai='dang'", "the": "trang_thai='het_han' WHERE trang_thai LIKE 'cho%'", "viec_dai": "trang_thai='dung' WHERE trang_thai='dang'",
-                        "lan_chay": "trang_thai='dung' WHERE trang_thai IN ('dang', 'cho_lai')"}.items():
+                        "lan_chay": "trang_thai='dung' WHERE trang_thai IN ('dang', 'cho_lai')", "qt_buoc": "trang_thai='dung' WHERE trang_thai='dang'",
+                        "sk_nguon": "bat=0, khoa_bam=ma, dung_vi='Bộ não vừa nhập từ tệp. Bật lại để nghe tiếp, địa chỉ nhận tin thì phải bấm Đổi mã.'"}.items():
             if b in bang:
                 con.execute(f"UPDATE {b} SET {lenh}")
         for b in bang & {"tep_rac", "tep_ban"}:  # thùng rác và các bản trước nằm ngoài thư mục tệp, không đi theo
@@ -515,10 +518,10 @@ def co_bo_nao(ma: str, n: dict = Depends(ai)):
 
 
 @router.get("/api/bo-nao/{ma}/xuat")
-def xuat_bo_nao(ma: str, b: dict = Depends(quan)):
+def xuat_bo_nao(ma: str, b: dict = Depends(quan), n: dict = Depends(ai)):
     kho.thu_muc_tep(ma)
     ten = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", b["ten"]) + datetime.now().strftime(" %Y-%m-%d.zip")
-    return StreamingResponse(xuat(b), media_type="application/zip", headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(ten)}"})
+    return StreamingResponse(xuat(b, n["ma"]), media_type="application/zip", headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(ten)}"})
 
 
 @router.get("/api/thu-muc")

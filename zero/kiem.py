@@ -150,9 +150,10 @@ _CO_DIEU_KIEN = re.compile(r"\bnếu\b|\bkhi nào\b|khi (?:bạn|anh|chị)|\bmu
 def hua_suong(l: LuotXong):
     if _SOAN_HO.search(l.cau):
         return
-    co_lich = l.theo_lich or any(b["ten"] in DAT_VIEC | {"mcp__zero__xem_viec"} and not hong(b) and "Chưa có việc nào" not in b["ket_qua"] for b in [*l.truoc, *l.buoc])
+    co_lich = l.theo_lich or any(b["ten"] in DAT_VIEC | mang.hen() | {"mcp__zero__xem_viec"} and not hong(b) and "Chưa có việc nào" not in b["ket_qua"] for b in [*l.truoc, *l.buoc])
+    nen = any(b["ten"] in DAT_VIEC and not hong(b) and "chạy ở phía sau" in b["ket_qua"] for b in l.buoc)  # vừa giao thật cho phía sau: bảo đợi là đúng
     for c in _cau(_van(l.tra)):
-        if (_HUA_NGAY.search(c) or not co_lich and _HUA_SAU.search(c)) and not _CO_DIEU_KIEN.search(c):
+        if (_HUA_NGAY.search(c) and not nen or not co_lich and _HUA_SAU.search(c)) and not _CO_DIEU_KIEN.search(c):
             yield f"Câu trả lời hẹn \"{c[:160]}\" nhưng lượt đã hết, không có gì chạy tiếp ở nền."
             return
 
