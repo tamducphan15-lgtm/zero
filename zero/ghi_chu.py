@@ -229,7 +229,7 @@ def doc_theo_ten(goc: Path, ten: str) -> str | None:
 
 def tep_trang(bo_nao: str, duong: str) -> Path:
     goc = goc_tep(bo_nao)
-    p = (goc / duong).resolve()
+    p = kho.that(goc / duong)
     if not p.is_relative_to(goc) or p.suffix.lower() != ".md":
         raise Loi("Ghi chú này nằm ngoài bộ não đang mở.", ma=403)
     if not p.is_file():
@@ -251,7 +251,7 @@ def ghi_tep(bo_nao: str, duong: str, chu: str | None, ma: str) -> None:
         p.parent.mkdir(parents=True, exist_ok=True)
         tam = p.with_name(f".{p.name}.{kho.ma_moi()}")
         tam.write_text(chu, "utf-8", newline="\n")
-        os.replace(tam, p)
+        kho.doi_cho(tam, p)
     kho.ghi(bo_nao, "DELETE FROM wiki_ban WHERE luc<?", (datetime.now().astimezone() - timedelta(days=GIU_BAN)).isoformat())
     kho.them(bo_nao, "wiki_ban", ma=ma, duong=duong, truoc=truoc, sau=bam_chu(chu or ""), luc=kho.bay_gio())
 

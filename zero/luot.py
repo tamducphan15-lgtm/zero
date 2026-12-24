@@ -213,7 +213,7 @@ def _chep_de_thu(nguon: kho.Path, dich: kho.Path) -> None:
 
 def duong_tep(bo_nao: str, duong: str):
     goc = kho.thu_muc_tep(bo_nao).resolve()
-    tep = (goc / duong).resolve()
+    tep = kho.that(goc / duong)
     if not tep.is_relative_to(goc):
         raise Loi("Tệp này nằm ngoài bộ não đang mở.", ma=403)
     return tep

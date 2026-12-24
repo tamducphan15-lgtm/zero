@@ -2,6 +2,7 @@
 import io
 import json
 import re
+import threading
 import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -202,6 +203,25 @@ def test_tai_ve_thu_muc_la_zip(tam, o):
 # ---------- tìm ----------
 def _tim(k, q: str, trong: str) -> list[str]:
     return [t["duong"] for t in goi(k, "GET", f"/api/tep/tim?q={quote(q)}&trong={trong}")["thay"]]
+
+
+def test_duong_that_dung_ca_khi_thu_muc_dang_duoc_tao(tmp_path):
+    def mot(i: int) -> bool:
+        p = kho.that(tmp_path / f"Cũ/{i // 5}/ghi {i}.md")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        return p.is_relative_to(tmp_path)
+    with ThreadPoolExecutor(6) as nhom:
+        assert all(nhom.map(mot, range(1500)))
+
+
+def test_tep_bi_giu_mot_lat_thi_doi_roi_ghi_bi_giu_han_thi_bao(tam, o):
+    (o / "a.txt").write_text("cũ", "utf-8")
+    giu = open(o / "a.txt", "rb")  # như trình quét virus đang đọc
+    threading.Timer(0.3, giu.close).start()
+    assert tam.http.put("/api/tep/len", params={"duong": f"{o.name}/a.txt", "thay": 1}, content=b"moi").status_code == 200 and (o / "a.txt").read_bytes() == b"moi"
+    with open(o / "a.txt", "rb"):
+        assert "đang mở ở chương trình khác" in tam.http.put("/api/tep/len", params={"duong": f"{o.name}/a.txt", "thay": 1}, content=b"nua").json()["loi"]
+    assert (o / "a.txt").read_bytes() == b"moi"
 
 
 def test_tai_ca_thu_muc_vao_bo_nao_moi_giu_gio_sua_va_doc_duoc_ngay(tam):

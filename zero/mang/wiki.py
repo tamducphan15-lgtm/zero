@@ -95,7 +95,7 @@ def _tim_nguon(l, nguon: str) -> tuple[str, object]:
         kq = ket_qua()
         return f"[{re.sub(r'^https?://(?:www[.])?', '', nguon).split('/')[0]}]({nguon})", lambda t: chi_chu(t) in kq
     goc = goc_tep(l.bo_nao)
-    p = (goc / nguon).resolve()
+    p = kho.that(goc / nguon)
     if not p.is_relative_to(goc) or not p.is_file():
         raise Loi(f"CHƯA ghi: không có tệp nguồn {nguon} trong thư mục làm việc.", "Đưa đúng đường dẫn của tài liệu, hoặc `người dùng` khi điều này do chính họ nói trong hội thoại.")
     chu, duong = _chu_tai_lieu(p, p.stat().st_mtime_ns), p.relative_to(goc).as_posix()

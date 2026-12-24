@@ -18,7 +18,7 @@ from openpyxl.utils import range_boundaries
 from openpyxl.utils.cell import coordinate_from_string, column_index_from_string
 from openpyxl.utils.datetime import to_excel
 
-from . import doc_vp
+from . import doc_vp, kho
 from .cong_thuc import KhongTinh, LoiO, So
 from .loi import Loi
 
@@ -69,7 +69,7 @@ def _thay_tep(duong: Path, tho: bytes) -> None:
     try:
         with os.fdopen(so, "wb") as f:
             f.write(tho)
-        os.replace(tam, duong)
+        kho.doi_cho(tam, duong)
     except PermissionError:
         raise Loi(f"Không ghi được {duong.name} vì đang mở ở chương trình khác.", "Đóng tệp đó trong Excel hay Word rồi làm lại, hoặc ghi ra tên khác.") from None
     finally:

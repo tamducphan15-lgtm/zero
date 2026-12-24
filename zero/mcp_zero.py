@@ -8,7 +8,7 @@ import mcp.types as mt
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
-from . import cach_lam, doc_vp, ghi_vp, hoc, hoi_thoai, luot, mang, quyen, telegram, theo_lich, viec_dai
+from . import cach_lam, doc_vp, ghi_vp, hoc, hoi_thoai, kho, luot, mang, quyen, telegram, theo_lich, viec_dai
 from .loi import Loi
 
 
@@ -153,7 +153,7 @@ async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
 
 def _tep(l: "luot.Luot", ten: str, a: dict) -> str | list:
     goc = l.cwd.resolve()
-    duong = (goc / a["tep"]).resolve()
+    duong = kho.that(goc / a["tep"])
     if not duong.is_relative_to(goc):
         raise Loi("Tệp này nằm ngoài thư mục làm việc nên không mở được.", "Nói rõ điều đó. Người dùng gửi tệp vào chat thì đọc được.")
     if ten == "doc_tep":

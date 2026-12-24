@@ -5,6 +5,7 @@ import secrets
 import shutil
 import sqlite3
 import threading
+import time
 import unicodedata
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -176,6 +177,24 @@ def bo_dau(chu: str) -> str:
     """Chữ thường, không dấu, để tìm và so từ."""
     chu = unicodedata.normalize("NFD", (chu or "").lower().replace("đ", "d"))
     return "".join(k for k in chu if not unicodedata.combining(k))
+
+
+def that(p: Path) -> Path:
+    """Đường dẫn thật, để so xem có nằm trong thư mục khác không. Windows trả về dạng `\\\\?\\C:` khi đúng lúc đó thư mục đang được tạo: bỏ phần đầu ấy, kẻo tệp hợp lệ bị coi là ở nơi khác."""
+    p = p.resolve()
+    return Path(str(p)[4:]) if str(p).startswith("\\\\?\\") and str(p)[5:6] == ":" else p
+
+
+def doi_cho(tu: Path | str, den: Path, cho: float = 1.0) -> None:
+    """Dời tệp hay thư mục, đè tệp đang có. Trình quét virus hay giữ thứ vừa ghi một lát: đợi nó nhả rồi mới coi là đang mở ở chương trình khác."""
+    han = time.monotonic() + cho
+    while True:
+        try:
+            return os.replace(tu, den)
+        except PermissionError:
+            if time.monotonic() > han:
+                raise
+            time.sleep(0.02)
 
 
 def thu_muc_tep(bo_nao: str) -> Path:

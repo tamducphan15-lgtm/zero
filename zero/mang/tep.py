@@ -159,7 +159,7 @@ def _la_chu(tho: bytes) -> bool:
 def _dua(tu: Path, den: Path) -> bool:
     """Dời một tệp hay thư mục, đè tệp đang có. Trả về đúng khi chỉ là đổi tên. Bộ não mở từ thư mục có sẵn có thể nằm ở ổ khác: chép sang cạnh chỗ đến rồi mới đổi chỗ một nhát."""
     try:
-        os.replace(tu, den)
+        kho.doi_cho(tu, den)
         return True
     except OSError as e:
         if e.winerror != 17:
@@ -168,7 +168,7 @@ def _dua(tu: Path, den: Path) -> bool:
     os.rename(tu, cat)  # có chương trình đang giữ thì hỏng ở đây, chưa đụng gì
     try:
         (shutil.copytree if cat.is_dir() else shutil.copy2)(cat, ben)
-        os.replace(ben, den)
+        kho.doi_cho(ben, den)
     except BaseException:
         os.rename(cat, tu)
         shutil.rmtree(ben, ignore_errors=True) if ben.is_dir() else ben.unlink(missing_ok=True)
@@ -667,7 +667,7 @@ def truoc_buoc(l: "luot.Luot", ten: str, a: dict) -> None:
                 if ma := _giu(l.bo_nao, p, "zero", l.ma):
                     _lenh_dung.setdefault(l.ma, {}).setdefault(_ten(l.bo_nao, p), ma)
     elif ten in ("Write", "Edit", "NotebookEdit", "ghi_bang", "ghi_van_ban") and (duong := a.get("file_path") or a.get("notebook_path") or a.get("tep")):
-        p = (l.cwd / str(duong)).resolve()
+        p = kho.that(l.cwd / str(duong))
         if p.is_file() and p.is_relative_to(_goc(l.bo_nao)):
             with _sua():
                 if ma := _giu(l.bo_nao, p, "zero", l.ma):

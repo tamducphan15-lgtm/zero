@@ -66,7 +66,7 @@ def lenh_lam_that(lenh: str, cwd: Path) -> bool:
 def _ket_qua_cua(l: "luot.Luot", duong: str) -> bool:
     """Bản đủ của kết quả dài mà chính lượt này vừa nhận."""
     from . import vong
-    tep = (l.cwd / duong).resolve()
+    tep = kho.that(l.cwd / duong)
     return tep.parent == vong.cho_kq(l.bo_nao).resolve() and tep.name.startswith(f"{l.ma}-")
 
 
@@ -83,7 +83,7 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
         nhan = "Zero muốn xoá thứ nằm ngoài thư mục làm việc" if luon_hoi else f"Zero muốn chạy lệnh gửi đi hoặc điều khiển cửa sổ: {tham_so.get('description') or 'không ghi rõ'}"
     else:
         duong = tham_so.get("file_path") or tham_so.get("path") or tham_so.get("notebook_path")
-        if cong_cu in ("Read", "Write", "Edit", "Glob", "Grep") and duong and (l.cwd / duong).resolve().is_relative_to(l.cwd):
+        if cong_cu in ("Read", "Write", "Edit", "Glob", "Grep") and duong and kho.that(l.cwd / duong).is_relative_to(l.cwd):
             return "", tham_so
         if cong_cu in ("Read", "Grep") and duong and _ket_qua_cua(l, duong):
             return "", tham_so

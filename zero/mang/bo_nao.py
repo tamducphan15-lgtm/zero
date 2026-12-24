@@ -196,22 +196,12 @@ def bo_han() -> None:
         kho.dong(b["ma"])
         rac = kho.goc / "tam" / f"bo-{b['ma']}"  # dời ra rồi mới xoá: tệp đang bị giữ thì không để lại bộ não xoá dở
         rac.parent.mkdir(exist_ok=True)
-        _doi_cho(kho.goc / "bo_nao" / b["ma"], rac)
+        kho.doi_cho(kho.goc / "bo_nao" / b["ma"], rac, cho=3)
         shutil.rmtree(rac, ignore_errors=True)
         with kho.mo() as con:
             con.execute("DELETE FROM vai WHERE bo_nao=?", (b["ma"],))
             con.execute("DELETE FROM bo_nao WHERE ma=?", (b["ma"],))
         nhat_ky.ghi("", "Bỏ hẳn bộ não", b["ten"])
-
-
-def _doi_cho(tu: Path, den: Path) -> None:
-    """Trình quét virus hay giữ tệp vừa ghi một lát: đợi nó nhả."""
-    for _ in range(30):
-        try:
-            return os.rename(tu, den)
-        except PermissionError:
-            time.sleep(0.1)
-    os.rename(tu, den)
 
 
 async def chay_nen() -> None:
@@ -353,7 +343,7 @@ def nhap(tep, n: dict) -> dict:
         dang = {kho.bo_dau(h["ten"]) for h in kho.doc("", "SELECT ten FROM bo_nao WHERE xoa_luc=''")}
         while kho.bo_dau(moi or ten) in dang:
             moi, so = f"{ten} {so}", so + 1
-        _doi_cho(cho, kho.goc / "bo_nao" / ma)
+        kho.doi_cho(cho, kho.goc / "bo_nao" / ma, cho=3)
         _vao_so(ma, moi or ten, "", [(n["ma"], "quan_ly"), *((h["ma"], h["vai"]) for h in tt.get("nguoi", []) if h["ma"] in co_san and h["ma"] != n["ma"])])
     except (zipfile.BadZipFile, KeyError, ValueError, sqlite3.DatabaseError) as e:
         nhat_ky.log.warning("Không nhập được bộ não: %r", e)
