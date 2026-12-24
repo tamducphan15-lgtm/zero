@@ -78,6 +78,23 @@ def test_dan_dai_thanh_the_trich_doan_ghim_va_goi_y(p):
     expect(p.locator(".tin-trich")).to_be_visible()
 
 
+def test_go_gach_cheo_hien_lenh_goal_thieu_tieu_chi_thi_hoi(p):
+    o = p.locator(".soan textarea")
+    o.fill("/")
+    expect(p.locator(".bang-lenh li").first).to_contain_text("/plan")
+    o.fill("/goa")
+    o.press("Enter")
+    expect(o).to_have_value("/goal ")
+    o.press_sequentially("noi Có chữ mèo.")
+    o.press("Enter")
+    p.get_by_label("Đạt khi").fill("có chữ mèo")
+    p.get_by_role("button", name="Bắt đầu").click()
+    expect(p.locator(".dich")).to_contain_text("Đã tới đích")
+    o.fill("/giup")
+    o.press("Enter")
+    expect(p.get_by_role("dialog")).to_contain_text("Nén cuộc dài")
+
+
 def test_ctrl_k_go_khong_dau_la_toi_trang(p):
     p.keyboard.press("Control+k")
     p.get_by_role("combobox", name="Tìm nhanh").fill("bai hoc")

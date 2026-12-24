@@ -6,7 +6,7 @@
 //   dauTin  = (tin, khung) => phần tử hoặc null            khối hiện trên các bước, cả lúc đang làm; thứ `l.ke` gửi ra nằm ở tin.mang
 //   duoiTin = (tin, khung) => phần tử hoặc null            khối hiện dưới chữ của câu trả lời
 //   oSoan   = (soan) => phần tử hoặc null                  nút thêm ở ô soạn
-//   lenh    = [{ ma, ten, chay(soan, chu) }]               lệnh gõ bằng dấu / ở ô soạn
+//   lenh    = [{ ma, ten, goi, chay(soan, chu, tep) }]     lệnh gõ bằng dấu / ở ô soạn; `goi` là lời gợi phần gõ sau, không có thì chọn là chạy luôn. tep: tệp đang đính, chỉ khi có nhanTep
 //   moTep   = (duong) => hứa                             mở một tệp của bộ não ngay trên trang; không mảng nào khai thì tệp mở ở thẻ mới
 //   kemGui  = () => ({ ten: du }) hoặc hứa của nó         gửi kèm mỗi câu hỏi; phía máy chủ nằm ở json.loads(l.hoi["vet"])["trang"]
 //   viecTep = (tep) => [hình, tên, việc] hoặc null       dòng thêm trong bảng "Việc với tệp này" của tệp đang xem
@@ -26,5 +26,5 @@ export const napMang = () => (dang ??= (async () => {
     for (const k in gop) if (r.value[k]) gop[k].push(...[].concat(r.value[k]));
   });
   gop.trang.sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50));
-  gop.caiDat.sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50));
+  for (const k of ["caiDat", "lenh"]) gop[k].sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50));
 })());

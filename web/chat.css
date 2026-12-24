@@ -73,6 +73,11 @@ body:not(.o-chat) .cot-ht { display: none; }
 .nut-trich:hover:enabled { background: var(--bg3); }
 .ds-tep-tua li { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-4) 0; overflow-wrap: anywhere; }
 .canh-tren { height: 1px; }
+.vach-gon { border-block: 1px dashed var(--border); padding: var(--space-4) 0; }
+.vach-gon summary { display: flex; align-items: center; justify-content: center; gap: var(--space-8); min-height: 36px; font-size: var(--fs-14); color: var(--text2); }
+.vach-gon summary svg:last-child { transition: transform var(--nhanh); }
+.vach-gon[open] summary svg:last-child { transform: rotate(90deg); }
+.vach-gon .van-ban { padding: var(--space-10) var(--space-14); background: var(--surface-1); border-radius: var(--radius-10); font-size: var(--fs-15); }
 .dang-gui { opacity: 0.6; }
 .tin-nut { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 30px; }
 .tin-nut time { white-space: nowrap; font-size: var(--fs-12); color: var(--text3); padding: 0 var(--space-8); }
@@ -211,6 +216,8 @@ body:not(.o-chat) .cot-ht { display: none; }
 .nut-xuong:hover:enabled { background: var(--bg3); }
 .soan { flex: none; padding: 0 var(--space-18) max(14px, env(safe-area-inset-bottom)); }
 .soan-the { max-width: 900px; margin: 0 auto; padding: var(--space-8); background: var(--bg2); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-1); cursor: text; }
+.bang-lenh li { display: flex; gap: var(--space-10); align-items: baseline; }
+.bang-lenh strong { flex: none; min-width: 64px; font: var(--fw-600) var(--fs-14) var(--mono); color: var(--accent-ink); }
 .soan-trich { display: flex; align-items: center; gap: var(--space-8); margin-bottom: var(--space-6); padding: 2px 2px 2px var(--space-10); background: var(--surface-2); border-radius: var(--radius-10); font-size: var(--fs-14); color: var(--text2); cursor: default; }
 .soan-trich span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .soan-trich svg { flex: none; }

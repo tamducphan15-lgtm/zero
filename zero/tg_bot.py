@@ -322,6 +322,7 @@ class Bot:
                                                 if ":" in chat else f"Hỏi bằng chữ hay tin thoại, gửi ảnh, tệp, video đều được.\n\n{lenh}"))
 
     async def _lenh(self, chat: str, d: dict, n: dict, lenh: str, con: str, nhom: list[dict]) -> None:
+        from .mang import lenh as lenh_
         bo = self.bo_nao
         if ":" in chat and lenh not in (*telegram.LENH_NHOM, "start", "help"):
             await self.noi(chat, f"Lệnh /{escape(lenh)} dùng trong chat riêng với Zero.")
@@ -350,6 +351,8 @@ class Bot:
             luon = giong_noi.dat(bo, n["ma"])["telegram"] != "luon"
             giong_noi.dat_lai(bo, n["ma"], telegram="luon" if luon else "khong")
             await self.noi(chat, "Từ giờ câu trả lời nào cũng kèm tin thoại. Gõ /thoai lần nữa để thôi." if luon else "Thôi gửi tin thoại, chỉ trả lời bằng chữ. Gõ /thoai để bật lại.")
+        elif lenh in lenh_.TREN_TG:
+            await lenh_.tren_telegram(self, chat, d, n, lenh, con, nhom)
         elif lenh == "huy":
             kho.sua(bo, "tg_nguoi", chat, sua_tin="")
             await self.noi(chat, "Thôi, không sửa nữa." if d["sua_tin"] else "Không có gì đang sửa.")
@@ -395,7 +398,8 @@ class Bot:
         elif chu or tep:
             await self._hoi(chat, n, chu, tep, nhom, " ".join(nghe))
 
-    async def _hoi(self, chat: str, n: dict, chu: str, tep: list[str], nhom: list[dict], nghe: str = "") -> None:
+    async def _hoi(self, chat: str, n: dict, chu: str, tep: list[str], nhom: list[dict], nghe: str = "", trang: dict | None = None) -> None:
+        from .mang import lenh
         bo, tg, ten = self.bo_nao, {"chat": chat, "so": [h["so"] for h in nhom], "nghe": nghe, "kem": TIN_THOAI if nghe else ""}, ""
         if ":" in chat:
             ten = nhom[0]["goi"]["chat"].get("title") or "không tên"
@@ -407,7 +411,9 @@ class Bot:
             self._vao_cuoc(chat, ma)
             if ten:
                 kho.sua(bo, "hoi_thoai", ma, ten=f"Nhóm {ten}"[:60])
-        await luot.gui(bo, n, ma, chu, tep, tg)
+        if may := lenh.model_cua(bo, ma):
+            trang = {**(trang or {}), "cong_su": may}
+        await luot.gui(bo, n, ma, chu, tep, tg, trang=trang)
 
     async def _nghe_thoai(self, vat: dict) -> str:
         tep = kho.thu_muc_tep(self.bo_nao) / await self._tai(vat, "tin-thoai.ogg")

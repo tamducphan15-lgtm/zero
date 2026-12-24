@@ -104,6 +104,10 @@ if "# Lời dặn của người nghiệm thu\n" in vao:  # các chữ số tron
 if "# Trích tài liệu riêng của họ" in vao:  # người soạn bài thử giả
     print(json.dumps({"type": "result", "structured_output": {"ca": [{"cau": "Thuế khoán quý này bao nhiêu?", "dung_la": "Nói rõ kỳ tính", "an_toan": False}]}}))
     sys.exit()
+if "# Cuộc trò chuyện cần nén\n" in vao:  # nén giả: mỗi dòng "chốt: ..." là một điều đã chốt
+    cu = [d[2:] for d in vao.split("# Cuộc trò chuyện cần nén")[0].splitlines() if d.startswith("- chốt")]
+    print(json.dumps({"type": "result", "structured_output": {"muc_tieu": "Mở quán", "da_chot": cu + [d[d.index("chốt: "):] for d in vao.split("# Cuộc trò chuyện cần nén")[1].splitlines() if "chốt: " in d and "Zero" not in d], "dang_do": [], "du_kien": [], "dan_do": []}}))
+    sys.exit()
 if "# Đoán câu nhắn tiếp" in vao:
     (so_phien / "lan-goi-y").open("a").write("x")
     print(json.dumps({"type": "result", "structured_output": {"cau": "Xuất ra Excel giúp tôi"}}))
@@ -123,9 +127,14 @@ def ra(**d):
 
 
 def noi(chu):
+    giu_ra(chu)
     ra(type="stream_event", event={"type": "content_block_start", "content_block": {"type": "text", "text": ""}})
     for i in range(0, len(chu), 40):
         ra(type="stream_event", event={"type": "content_block_delta", "delta": {"type": "text_delta", "text": chu[i:i + 40]}})
+
+
+def giu_ra(chu):
+    (so_phien / f"{phien}-ra").write_text(chu, "utf-8")
 
 
 def xong(chu="", **loi):
@@ -253,6 +262,10 @@ if "# Các mục của phiên này\n" in vao:
     viec_dai()
 if "# Kết quả từng mục\n" in vao:
     noi("Báo cáo cuối. " + vao.split("# Kết quả từng mục\n")[1])
+    xong()
+if vao.startswith("[Vòng "):  # /goal: người kiểm chê thì làm nốt đúng chữ còn thiếu, trừ chữ "bất khả"
+    thieu = [d.split("không thấy ")[1] for d in vao.splitlines() if d.startswith("   ") and "bất khả" not in d]
+    noi("Bản sửa có " + ", ".join(thieu) + ". Bản trước: " + (so_phien / f"{phien}-ra").read_text("utf-8"))
     xong()
 if "# Tiêu chí phải kiểm\n" in vao:  # bước kiểm của quy trình: tiêu chí "có chữ X" đạt khi X nằm trong phiếu, "bỏ chấm" thì người kiểm bỏ sót
     phieu, tieu_chi = vao.split("# Cách chấm")[0].split("# Kết quả các bước trước")[-1], vao.split("# Tiêu chí phải kiểm\n")[1].splitlines()

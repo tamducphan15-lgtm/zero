@@ -134,14 +134,14 @@ def ten_tu_cau(chu: str) -> str:
 _THAY = re.compile(r"\A\*[^*\n]+ nên (?:câu|việc) này [^*\n]+\.\*\n\n|\n\n\*[^*\n]+ nên việc này [^*\n]+\.\*\Z")  # dòng báo model dự phòng: model đọc lại thì bắt chước
 
 
-def ke_lai(bo_nao: str, hoi_thoai: str, truoc: str = "", bo: str = "", het: bool = False) -> str:
-    """Chép hội thoại (tới trước một tin, nếu có) thành chữ, bỏ tin `bo`. Quá 40.000 chữ thì giữ phần gần nhất. Cuộc đã nén bằng /gon thì phần cũ là bản tóm tắt, trừ khi xin `het`."""
+def ke_lai(bo_nao: str, hoi_thoai: str, truoc: str = "", bo: str = "", het: bool = False, tran: int = 40_000) -> str:
+    """Chép hội thoại (tới trước một tin, nếu có) thành chữ, bỏ tin `bo`. Quá `tran` chữ thì giữ phần gần nhất. Cuộc đã nén bằng /gon thì phần cũ là bản tóm tắt, trừ khi xin `het`."""
     ra, dai = [], 0
     g = None if het else kho.mot(bo_nao, "SELECT gon, gon_so FROM cuoc WHERE ma=? AND gon<>'' AND gon_so<ifnull((SELECT so FROM tin WHERE ma=?), 1e18)", hoi_thoai, truoc)
     for t in kho.doc(bo_nao, """SELECT vai, chu, vet ->> '$.ai' ai, vet ->> '$.nguoi' nguoi, tra_loi_cho FROM tin WHERE hoi_thoai=? AND chu<>'' AND trang_thai<>'dang' AND ma<>?
             AND so<ifnull((SELECT so FROM tin WHERE ma=?), 1e18) AND so>? ORDER BY so DESC""", hoi_thoai, bo, truoc, g["gon_so"] if g else 0):
         dai += len(t["chu"])
-        if dai > 40_000:
+        if dai > tran:
             break
         ai = (t["nguoi"] and (kho.mot("", "SELECT ten FROM nguoi WHERE ma=?", t["nguoi"]) or {}).get("ten") or "Người dùng") if t["vai"] == "nguoi" else cong_su.ten(bo_nao, t["ai"]) or "Zero"
         ra.append(ai + (" (vừa trả lời chính câu đang hỏi)" if bo and t["tra_loi_cho"] == bo else "") + ": " + _THAY.sub("", t["chu"]))

@@ -561,6 +561,15 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - **Gợi ý câu tiếp theo**: trang chỉ xin khi đang mở và ô soạn trống, mỗi câu trả lời gọi model nhỏ một lần, tắt ở Cài đặt.
 - **Cuộc dài**: trang chỉ vẽ 24 tin cuối, cuộn lên tới đâu vẽ tới đó. Đo 24/12/2026, 500 tin có bảng và bước: mở dưới 0,25 giây.
 
+### Lệnh gạch chéo và mục tiêu (`zero/mang/lenh.py`, `zero/mang/lo_trinh.py`, đợt 4E)
+- Câu gõ bằng lệnh đi như một câu thường, kèm `vet.trang.lenh = {ma, ...}`; `kem_cau` của mảng đọc nó, nên thử lại hay sửa câu đó vẫn đúng lệnh. Trang và Telegram dùng chung phần chạy.
+- **/plan** đặt `l.quyen = "doc"`: mọi việc ghi bị `quyen.py` chặn, không dựa vào lời dặn. Nút "Làm theo kế hoạch này" là câu hỏi có nút của `lam_ro`, nên có cả trên Telegram.
+- **/goal** nằm trong một câu trả lời. Claude viết xong thì `truoc_giao` mở một phiên riêng, chỉ đọc, chấm từng tiêu chí người đặt; trượt thì làm tiếp trong cùng phiên kèm lời chê, trượt hai vòng liền thì phải đổi cách.
+  Dừng khi đạt, hết vòng, hay quá ngân sách (`vet.tien` cộng tiền người kiểm; máy không báo tiền thì chỉ có số vòng). Trạng thái ở `vet.mang.dich`, code ghi, thẻ "Zero đang hướng tới" vẽ từ đó. Việc dài làm theo mục cũng qua chỗ này sau mục cuối.
+- **/gon** nén mọi tin trừ hai lượt cuối thành mục tiêu, đã chốt, còn dở, số liệu, lời dặn; `hoi_thoai.ke_lai` dùng bản nén thay phần cũ và bỏ phiên Claude cũ. Tin cũ còn nguyên trên trang, bỏ bản nén được.
+- **/model** trên Telegram lưu ở `cuoc.may`; trên trang vẫn theo từng trình duyệt như trước.
+- Đo 24/12/2026 bằng Claude thật: xem lời ghi của commit.
+
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
   sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).

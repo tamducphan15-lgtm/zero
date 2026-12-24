@@ -1,5 +1,5 @@
 // Ô soạn tin: tự cao theo chữ, giữ bản nháp, đính tệp bằng nút, kéo thả, dán ảnh; đoạn dán dài thành thẻ; đoạn đang trích; câu gợi ý chữ mờ.
-import { h, bieu, nut, nutHinh, hop } from "./dom.js";
+import { h, bieu, nut, nutHinh, hop, baoLoi, thuong } from "./dom.js";
 import { dayTep, tenTep } from "./goi.js";
 import { gop } from "./mang.js";
 
@@ -68,7 +68,11 @@ export function taoSoan(viec) {
     if (nutGui.disabled) return;
     const chu = o.value.trim(), gom = tep, khoaCu = khoa, danCu = dan, trichCu = trich, noi = !cach.hidden && cach.querySelector(":checked").value === "noi";
     const lenh = /^\/([a-z-]+)(?:\s+([\s\S]*))?$/.exec(chu), co = lenh && gop.lenh.find((l) => l.ma === lenh[1]);
-    if (co) { o.value = ""; luu(); ve(); return co.chay(ra, lenh[2] || ""); }
+    if (co) {
+      o.value = ""; if (co.nhanTep) { tep = []; dan = []; } dong(); luu(); ve();
+      try { await co.chay(ra, co.nhanTep ? kemDan(lenh[2] || "", danCu) : lenh[2] || "", co.nhanTep ? gom.filter((t) => t.duong_dan).map((t) => t.duong_dan) : []); } catch (e) { if (!o.value) { ra.dien(chu); tep = gom; dan = danCu; luu(); ve(); } baoLoi(e); }
+      return;
+    }
     dangGui = true; o.value = ""; tep = []; dan = []; trich = ""; boGoiY(); ve();
     try {
       await viec.gui(kemDan(chu, danCu), gom.filter((t) => t.duong_dan).map((t) => t.duong_dan), { trich: trichCu, noi });
@@ -78,6 +82,24 @@ export function taoSoan(viec) {
     localStorage.removeItem(khoaCu);
     dangGui = false; luu(); ve();
   }
+
+  // ---------- bảng lệnh khi gõ / ----------
+  const bang = h("ul", { class: "cg-goi bang-lenh", role: "listbox", "aria-label": "Lệnh", hidden: true });
+  let khop = [], viTri = 0;
+  const dong = () => { bang.hidden = true; khop = []; };
+  const lay_ = (l) => { dong(); if (l.goi) ra.dien(`/${l.ma} `); else { o.value = "/" + l.ma; gui(); } };
+  const veBang = () => { bang.hidden = !khop.length; bang.replaceChildren(...khop.map((l, i) => h("li", { role: "option", "aria-selected": String(i === viTri), onpointerdown: (e) => { e.preventDefault(); lay_(l); } }, h("strong", {}, "/" + l.ma), h("span", {}, l.ten, l.goi && h("span", { class: "nho" }, " " + l.goi))))); bang.children[viTri]?.scrollIntoView({ block: "nearest" }); };
+  o.addEventListener("input", () => {
+    const m = /^\/([^\s/]{0,20})$/.exec(o.value), q = m && thuong(m[1]);
+    viTri = 0; khop = m ? gop.lenh.filter((l) => l.ma.startsWith(q) || q.length > 1 && thuong(l.ten).includes(q)) : [];
+    veBang();
+  });
+  o.addEventListener("keydown", (e) => {
+    if (bang.hidden || e.isComposing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { viTri = (viTri + (e.key === "ArrowDown" ? 1 : khop.length - 1)) % khop.length; veBang(); } else if (e.key === "Enter" || e.key === "Tab") lay_(khop[viTri]); else if (e.key === "Escape") dong(); else return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
+  o.addEventListener("blur", dong);
 
   o.addEventListener("input", () => { ve(); luu(); });
   o.addEventListener("keydown", (e) => { if (e.key === "Tab" && !e.shiftKey && goiYCau && !o.value) { e.preventDefault(); nhanGoiY(); } });
@@ -97,14 +119,14 @@ export function taoSoan(viec) {
   the.addEventListener("click", (e) => { if (e.target === the) o.focus(); });
 
   const ra = {
-    el: h("div", { class: "soan" }, the), nhanTep, viec, o,
+    el: h("div", { class: "soan" }, bang, the), nhanTep, viec, o,
     chay(c) { dangChay = c; if (c) boGoiY(); nutDung.disabled = false; ve(); },
     doiKhoa(k, mo = false) { const cu = khoa; khoa = "zero.nhap." + k; o.dispatchEvent(new CustomEvent("doi-cuoc", { detail: { cu, moi: khoa, mo } })); }, // mo: mở cuộc khác; không thì là cuộc mới vừa có mã
     moNhap(k) {
       this.doiKhoa(k, true);
       let n = {};
       try { n = JSON.parse(localStorage.getItem(khoa)) || {}; } catch { /* nháp hỏng thì bỏ */ }
-      o.value = n.chu || ""; tep = (n.tep || []).map((d) => ({ ten: tenTep(d), duong_dan: d })); dan = n.dan || []; trich = n.trich || ""; boGoiY();
+      o.value = n.chu || ""; tep = (n.tep || []).map((d) => ({ ten: tenTep(d), duong_dan: d })); dan = n.dan || []; trich = n.trich || ""; boGoiY(); dong();
       ve();
       if (!chamTay.matches) o.focus();
     },
