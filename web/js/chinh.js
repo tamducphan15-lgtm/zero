@@ -28,7 +28,7 @@ async function vao(toi) {
   xepTrang();
   const cu = localStorage.getItem("zero.bo_nao");
   phien.boNao = String((toi.bo_nao.find((b) => String(b.ma) === cu) || toi.bo_nao[0])?.ma ?? "");
-  phien.hetPhien = () => { phien.toi = null; hienCua(false); };
+  phien.hetPhien = () => { boNghe.abort(); phien.toi = null; hienCua(false); };
   dungKhung();
 }
 

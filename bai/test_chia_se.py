@@ -145,7 +145,7 @@ def test_chat_chi_co_hoi_dap_va_tep(tam, la, nao, o):
     assert len(nd["tin"]) == 6 and nd["kem"] == [] and ma(la, f"/s/{het['dia_chi']}/mo/tep/chung/gia.xlsx") == 404
 
 
-def test_tao_va_thu_hoi_bang_loi(tam, la, o):
+def test_tao_va_thu_hoi_bang_loi(tam, nhi, la, o):
     ht = tam.goi("POST", "/api/hoi-thoai")["ma"]
     tham = json.dumps({"tep": "chung/gia.xlsx", "so_ngay": 7, "dia_chi": "gia-moi"})
     khong = tam.hoi(f"zero tao_lien_ket {tham}", ht, bam=False)
@@ -155,7 +155,10 @@ def test_tao_va_thu_hoi_bang_loi(tam, la, o):
     the = next(s["the"] for s in sk if s["kieu"] == "the")
     assert the["nhan"] == "Cho người có liên kết xem tệp gia.xlsx. Hạn 7 ngày, không mật khẩu"
     kq = json.dumps(sk[-1]["tin"]["buoc"], ensure_ascii=False)
-    assert "/s/gia-moi" in kq and "chỉ mở được trên chính máy đang chạy Zero" in kq and ma(la, "/s/gia-moi") == 200
+    assert "/s/gia-moi" in kq and "chỉ mở được trên chính máy đang chạy Zero" in kq and "thì người dùng vào trang Dùng từ xa" in kq and ma(la, "/s/gia-moi") == 200
+    (kho.thu_muc_tep(nhi.goi("GET", "/api/toi")["bo_nao"][0]["ma"]) / "cua-nhi.txt").write_text("x", "utf-8")
+    sk = nhi.nghe(nhi.gui('zero tao_lien_ket {"tep": "cua-nhi.txt"}')[1], bam=True)
+    assert "nhờ Chủ vào trang Dùng từ xa" in json.dumps(sk[-1]["tin"]["buoc"], ensure_ascii=False)  # trang đó chỉ Chủ có
     tam.hoi('zero thu_hoi_lien_ket {"dia_chi": "http://127.0.0.1/s/gia-moi"}', ht)
     assert ma(la, "/s/gia-moi") == 410
 

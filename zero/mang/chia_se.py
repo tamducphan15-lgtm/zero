@@ -386,9 +386,9 @@ CONG_CU = [
 ]
 NHAN = {"tao_lien_ket": ("Tạo liên kết chia sẻ", "tep"), "xem_lien_ket": ("Xem các liên kết đang chia sẻ", ""), "thu_hoi_lien_ket": ("Thu hồi liên kết", "dia_chi")}
 GHI = {"tao_lien_ket", "thu_hoi_lien_ket"}
-CHO_NAO = {"may": "Zero chưa mở ra ngoài, nên liên kết này hiện chỉ mở được trên chính máy đang chạy Zero. Muốn người khác mở được thì người dùng vào trang Dùng từ xa để bật. Nói rõ điều này.",
-           "nha": "Liên kết này chỉ mở được trong cùng mạng nhà. Muốn người ở xa mở được thì bật tên miền ở trang Dùng từ xa. Nói rõ điều này.",
-           "tailscale": "Liên kết này chỉ mở được trên thiết bị đã vào cùng mạng Tailscale. Muốn ai cũng mở được thì bật tên miền ở trang Dùng từ xa. Nói rõ điều này.", "mien": ""}
+CHO_NAO = {"may": "Zero chưa mở ra ngoài, nên liên kết này hiện chỉ mở được trên chính máy đang chạy Zero. Muốn người khác mở được thì {ai} vào trang Dùng từ xa để bật. Nói rõ điều này.",
+           "nha": "Liên kết này chỉ mở được trong cùng mạng nhà. Muốn người ở xa mở được thì {ai} bật tên miền ở trang Dùng từ xa. Nói rõ điều này.",
+           "tailscale": "Liên kết này chỉ mở được trên thiết bị đã vào cùng mạng Tailscale. Muốn ai cũng mở được thì {ai} bật tên miền ở trang Dùng từ xa. Nói rõ điều này.", "mien": ""}
 
 
 async def goi(l: "luot.Luot", ten: str, a: dict) -> str:
@@ -415,4 +415,4 @@ async def goi(l: "luot.Luot", ten: str, a: dict) -> str:
         if not cho:
             return ly_do
     c = await asyncio.to_thread(lambda: tao(b, n, ten=a.get("ten") or "", so_ngay=ngay, mat_khau=a.get("mat_khau") or "", dia_chi=a.get("dia_chi") or "", song=not a.get("ban_chup"), **cai_gi))
-    return f"Đã tạo: {c['url']}\nHạn {ngay} ngày. {CHO_NAO[dia_chi_gui()[0]]}\nĐưa nguyên địa chỉ này cho người dùng. Xem lượt xem, gia hạn, thu hồi ở trang Chia sẻ."
+    return f"Đã tạo: {c['url']}\nHạn {ngay} ngày. {CHO_NAO[dia_chi_gui()[0]].format(ai='người dùng' if l.nguoi['la_chu'] else 'nhờ Chủ')}\nĐưa nguyên địa chỉ này cho người dùng. Xem lượt xem, gia hạn, thu hồi ở trang Chia sẻ."
