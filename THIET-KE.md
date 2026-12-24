@@ -292,6 +292,19 @@ Bảng của mảng nâng cấp theo số bước riêng, nên hai mảng làm s
 | GET `/api/bo-nao/{ma}/co`, `/xuat`; POST `/api/bo-nao/nhap` | tệp `tep` | |
 | GET `/api/thu-muc?duong=` | | duyệt thư mục trên máy, chỉ Chủ |
 
+### Nhập từ Javis (`zero/mang/nhap_javis.py`, chỉ Chủ)
+- `Quet(goc)` đi một lượt qua thư mục Javis. Chỉ mở tệp trí nhớ, bài học, kỹ năng, chuyên gia, quy trình, việc, hội thoại; ghi chú và tệp chỉ xem tên, cỡ, giờ sửa. Tệp OneDrive chưa tải về thì không mở cho tới khi người dùng tích.
+- Sổ `nhap_muc(nguon, khoa, lan, nhom, ten, dau, dich)`: `dau` là dấu bản gốc, `dich` là `[[loại, mã, dấu ở Zero]]`. Nhờ nó nhập lại không nhân đôi (kể cả khi thư mục Javis dời chỗ), thứ đã sửa ở Zero thì không đè và không bị hoàn tác xoá. Hoàn tác bỏ những mục **lần đó** tạo ra.
+- Chép vào tệp tạm, đổi tên cùng lúc với ghi sổ; đứt giữa chừng thì `nhap_lan.trang_thai='dut'`, nhập lại là làm tiếp.
+- Có vẻ chứa khoá, mật khẩu (`bo_nao.ten_kin`, `co_kin`) thì không mang, chỉ ghi đường dẫn vào kết quả. Hội thoại thì che riêng đoạn đó.
+- Câu trả lời cũ của Javis lưu `tin.trang_thai='cu'` để bảng chất lượng không tính cho Zero.
+- **Cho đợt 4D**: chuyên gia, quy trình chép nguyên ở `Từ Javis/Chuyên gia/`, `Từ Javis/Quy trình/`; lấy ra bằng `SELECT ten, dich FROM nhap_muc WHERE nhom IN ('chuyen_gia','quy_trinh')`.
+
+| Đường | Thân | Ghi chú |
+|---|---|---|
+| POST `/api/nhap-javis/quet`, `/xem` | `{thu_muc}`; `{thu_muc, khoa}` | quét ra `{nhom, khong}`; xem trước một mục |
+| POST, GET `/api/nhap-javis`; DELETE `/{ma}` | `{thu_muc, chon: [khoá]}` | chạy nền, GET có tiến độ và kết quả; DELETE là hoàn tác |
+
 ### Bảng lỗi LLM
 Cột cuối: **có** là đã chạy, **đợt** là phần sẽ làm. "Đo" là con số chứng tỏ cơ chế có tác dụng; không đo được thì ghi cách thử.
 
