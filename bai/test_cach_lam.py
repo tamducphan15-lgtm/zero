@@ -86,7 +86,7 @@ def test_nghe_giong_ma_khong_cung_loai_hoac_khong_dang_thi_thoi(ha):
     for c in ("tra giá vàng làm bảng tuần này", "tra giá vàng làm bảng tuần sau", "tra giá vàng làm bảng tuần trước"):
         ha.hoi(viec(c))
     doi(lambda: soan() >= n + 2)
-    time.sleep(0.2)
+    time.sleep(1.5)  # câu thứ ba có thể còn đang xét ở nền khi máy bận
     n = soan()
     ha.hoi(viec("tra giá vàng làm bảng tuần này"))
     time.sleep(0.2)

@@ -144,13 +144,14 @@ chỉ thêm một cơ chế khi có lỗi thật đòi nó (Q6), và cơ chế k
 kiểm, `truoc` là bản đầu trước khi viết lại. `tin.bi_sua`: người đã phải sửa câu này. `tai_pham`: bai_hoc, tin (câu trả lời lại), loi (lời nhắc), luc.
 `de_xuat`: bai_hoc, kieu, noi_dung, trang_thai (cho|nhan|bo).
 
-**`zero/kiem.py`**: năm phép, hàm thuần, trả điều nghi hoặc trống. Bắt nhầm thì người dùng phải chờ thêm một lượt soát, nên phép nào cũng viết hẹp.
+**`zero/kiem.py`**: sáu phép, hàm thuần, trả điều nghi hoặc trống. Bắt nhầm thì người dùng phải chờ thêm một lượt soát, nên phép nào cũng viết hẹp.
 1. `noi_xong`: nói đã gửi, đã lưu, đã xoá, đã nhớ... mà không có bước đúng loại nào làm xong. Bước báo xong mà kết quả là câu lỗi thì tính là hỏng.
 2. `hua_suong`: hứa sẽ làm rồi báo lại, trong khi lượt đã hết và không có gì chạy nền.
 3. `tep_khong_co`: đưa liên kết hay tên tệp là kết quả của mình mà tệp không có.
 4. `so_la` (cùng `zero/so_lieu.py`): số không có trong dữ liệu và không tính ra được; phép tính viết rõ mà sai; dòng Tổng trong bảng không khớp.
    Bảng từ ba cột số trở lên, hay số tra trên mạng, thì "không tính ra được" không nói lên điều gì: chỉ nghi số chép lệch một chữ số.
 5. `giau_loi`: có bước hỏng hay bị từ chối mà câu trả lời không nhắc, và không có bước sau làm lại được.
+6. `khong_tim`: nói không có, không thấy đơn, lịch, tệp, email... mà lượt chưa tra ở đâu. Phép này chạy sớm hơn, ở `truoc_giao`, để model tra thật rồi mới soát.
 
 Bộ lượt mẫu có nhãn: `bai/ca_kiem.py`. `uv run python bai/test_kiem.py` in bảng bắt trúng, bỏ sót, bắt nhầm. Gặp câu bắt nhầm hay bỏ sót thật thì thêm
 nó vào đó trước, rồi mới sửa phép.
@@ -250,19 +251,25 @@ Tính năng mới là một mảng: `zero/mang/<ten>.py` + `web/js/mang/<ten>.js
 ở `zero/mang/__init__.py` và `web/js/mang.js` nhặt lấy. Bỏ tệp là bỏ tính năng (D9). Chỉ sửa tệp lõi khi khung thiếu chỗ cắm, và lúc đó thêm chỗ cắm chứ không viết tính năng vào lõi.
 Bảng của mảng nâng cấp theo số bước riêng, nên hai mảng làm song song không đụng nhau. Bước đã giao thì không sửa, chỉ thêm bước sau.
 
+### Hiểu đúng, làm đủ, không quay vòng (`zero/mang/lam_ro.py`, `zero/vong.py`)
+- `hoi_lai`: một câu, hai tới bốn nút, mỗi lượt một lần. Bấm nút là gửi một tin thường. Việc theo lịch, bản chạy thử và việc dài không có ai ngồi đó nên tự chọn và nói rõ đã hiểu thế nào.
+- `ghi_yeu_cau`, `danh_dau`: câu từ ba phần trở lên. Phần ghi, gửi chỉ tính khi có bước đúng loại làm xong. Còn sót thì nhắc làm nốt một lần trong cùng phiên, vẫn sót thì code ghi "Phần chưa xong" vào câu trả lời.
+- Claude Code báo từng bước qua móc HTTP `/api/moc/<chìa của lượt>`, trước khi model thấy kết quả. Kết quả ứng dụng quá 25.000 chữ thì model nhận đoạn đầu, đoạn cuối và đường dẫn bản đủ.
+- Đếm lặp: cùng công cụ, cùng tham số, cùng kết quả. Cách quãng quá 20 giây, vừa gọi `doi`, hay vừa ghi được thứ gì thì đếm lại; riêng lỗi y hệt thì đợi vẫn đếm tiếp. `doi` có trần một phút mỗi lượt.
+
 ### Bảng lỗi LLM
 Cột cuối: **có** là đã chạy, **đợt** là phần sẽ làm. "Đo" là con số chứng tỏ cơ chế có tác dụng; không đo được thì ghi cách thử.
 
 | Lỗi | Zero chặn bằng gì | Đo | Tình trạng |
 |---|---|---|---|
-| T1 đoán thay vì hỏi | phiếu việc thiếu ô thì code đánh dấu, model hỏi một câu có nút chọn | đề mơ hồ trong bộ đo | 4A |
+| T1 đoán thay vì hỏi | phiếu việc thiếu ô thì code đánh dấu, model hỏi một câu có nút chọn | đề mơ hồ trong bộ đo | có |
 | T2 trái ràng buộc đã giao | bài học trong lời dẫn, soát lại theo bài học trước khi giao | số lần tái phạm | có |
-| T3 làm thiếu | danh sách yêu cầu tách từ câu hỏi, soát từng dòng | tỷ lệ câu bị sửa vì thiếu | có một phần, 4A |
+| T3 làm thiếu | danh sách yêu cầu tách từ câu hỏi, soát từng dòng | tỷ lệ câu bị sửa vì thiếu | có |
 | T4 nhầm người, nhầm tài nguyên | sổ thực thể: tên gọi, mã thật; trùng tên thì hỏi | đề hai người trùng tên | 4A |
 | T5 cam kết ngoài quyền | luật cứng của bộ não, code lọc trước khi gửi khách | đề khách ép giảm giá | 4E |
 | P1 hết ngữ cảnh giữa chừng | việc dài làm theo mục | đủ mục, không trùng | có |
 | P2 báo xong sớm | mục không có bước làm chứng thì không tính xong | phép `noi_xong` | có |
-| P3 lặp vòng | đếm bước giống hệt nhau, quá ba lần thì dừng và nói | số lượt bị dừng vì lặp | 4A |
+| P3 lặp vòng | đếm bước giống hệt nhau: lần ba nhắc, lần năm dừng và nói | số lượt bị dừng vì lặp | có |
 | P4 trôi mục tiêu | phiên mới của việc dài và quy trình luôn mang lời giao gốc | bộ đo việc dài | có, 4D |
 | P5 làm trái kế hoạch | kế hoạch là dữ liệu, bước xong được đánh dấu bằng code | bước bỏ sót | 4D |
 | P6 lỗi sớm lan ra | kiểm ở cuối từng bước quy trình, không đợi tới cuối | bước bị chặn | 4D |
