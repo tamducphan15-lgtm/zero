@@ -176,7 +176,7 @@ async function trangPhien(goc, ma) {
     const canh = new ResizeObserver(co); canh.observe(o);
     o_.onopen = () => { co(); x.focus(); };
     o_.onmessage = (e) => x.write(e.data);
-    o_.onclose = (e) => { if (cuaSo === roi) o.append(h("div", { class: "mn-lenh-het" }, h("p", {}, e.code === 4000 ? "Cửa sổ lệnh đã đóng." : "Mất kết nối với cửa sổ lệnh."), nut("Mở lại", veTab))); };
+    o_.onclose = (e) => { if (cuaSo === roi) o.append(h("div", { class: "mn-lenh-het" }, h("p", {}, e.code === 4000 ? "Cửa sổ lệnh đã đóng." : "Chưa nối được cửa sổ lệnh. Nó chỉ mở được trên chính máy đang chạy Zero."), nut("Mở lại", veTab))); };
     x.onData((go) => o_.readyState === 1 && o_.send(JSON.stringify({ go })));
     const roi = () => { canh.disconnect(); o_.close(); x.dispose(); };
     cuaSo = roi;

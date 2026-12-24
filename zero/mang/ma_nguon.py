@@ -7,6 +7,7 @@ import shutil
 import threading
 from collections import defaultdict
 from pathlib import Path
+from urllib.parse import urlparse
 
 import mcp.types as mt
 from fastapi import APIRouter, Depends, WebSocket
@@ -445,7 +446,8 @@ def luu_tep(ten: str = can(), chu: str = can(), moc: str | None = tuy(), p: dict
 async def _lenh(o: WebSocket, ma: str):
     """Chỉ Chủ, và chỉ khi mở Zero từ chính máy này (câu 83)."""
     try:
-        if not tu_may_nay(o):
+        goc = o.headers.get("origin")
+        if not tu_may_nay(o) or goc and urlparse(goc).netloc != o.headers.get("host"):  # trang web lạ mở trong cùng trình duyệt cũng không vào được
             raise Loi("Cửa sổ lệnh chỉ mở được trên chính máy này.", ma=403)
         n = chi_chu(ai(o))
         p = lay(bo(o, n), n["ma"], ma)
