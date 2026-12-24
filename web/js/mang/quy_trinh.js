@@ -10,14 +10,12 @@ async function ve(goc, maTim) {
   let nguoiLam = [];
   const cau = h("textarea", { rows: "3", required: true, maxlength: "4000", placeholder: VI_DU[0] });
   const loi = bieuMau([oNhap("Quy trình gồm những bước nào?", cau, "Kể như nói với người mới vào làm. Zero xếp thành bước rồi kể lại để anh chị xem.")], "Nhờ Zero lập", async () => {
-    const ht = (await goi("POST", "/hoi-thoai")).ma;
-    await goi("POST", `/hoi-thoai/${ht}/tin`, { chu: "Lập quy trình: " + cau.value.trim(), tep: [] });
-    location.hash = "#/tro-chuyen/" + ht;
+    await noiVoiZero("Lập quy trình: " + cau.value.trim());
   });
   const tep = h("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: nhapTep });
   const oMoi = h("div", { hidden: true }), ds = h("div", { class: "ds-the" });
   goc.append(h("p", { class: "dan" }, "Chuỗi bước làm đi làm lại. Bước sau nhận kết quả bước trước, bước kiểm chưa đạt thì làm lại, bước duyệt thì đợi anh chị."),
-    h("div", { class: "the-kinh khoi" }, loi, h("div", { class: "hang" }, nut("Tự xếp từng bước", () => moSoan(), { bt: "them" }), nut("Nhập tệp", () => tep.click(), { bt: "tep" }), tep)), oMoi, ds);
+    h("div", { class: "the-kinh khoi" }, loi, h("div", { class: "hang" }, nut("Tự xếp từng bước", () => moSoan(), { bt: "them" }), nut("Từ cách làm đã lưu", chonCach, { bt: "bai_hoc" }), nut("Nhập tệp", () => tep.click(), { bt: "tep" }), tep)), oMoi, ds);
 
   async function nap() {
     if (!goc.isConnected) return;
@@ -28,6 +26,24 @@ async function ve(goc, maTim) {
         h("div", { class: "hang" }, VI_DU.map((c) => nut(c, () => { cau.value = c; cau.focus(); }, { kieu: "nut-vi-du" }))))]));
     } catch (e) { ds.replaceChildren(khoiLoi(e, nap)); }
     if (maTim) { const e = document.getElementById("qt-" + maTim); maTim = null; e?.scrollIntoView({ block: "start" }); e?.classList.add("chi-vao"); }
+  }
+  const noiVoiZero = async (chu) => {
+    const ht = (await goi("POST", "/hoi-thoai")).ma;
+    await goi("POST", `/hoi-thoai/${ht}/tin`, { chu, tep: [] });
+    location.hash = "#/tro-chuyen/" + ht;
+  };
+  async function chonCach(e) {
+    const b = e.currentTarget; b.disabled = true;
+    try {
+      const cac = (await lay("/cach-lam")).filter((c) => c.bat);
+      oMoi.hidden = false;
+      if (!cac.length) oMoi.replaceChildren(h("div", { class: "the-kinh khoi" }, h("p", {}, "Chưa có cách làm nào được lưu. Việc nhờ tới lần thứ ba thì Zero hỏi có lưu không."), h("div", { class: "hang" }, nut("Đóng", () => { oMoi.hidden = true; }))));
+      else {
+        const chon = h("select", {}, cac.map((c) => h("option", { value: c.ma }, c.ten)));
+        oMoi.replaceChildren(h("div", { class: "the-kinh" }, bieuMau([oNhap("Lấy từ cách làm nào?", chon)], "Nhờ Zero lập", () => noiVoiZero(`Lập quy trình từ cách làm đã lưu "${cac.find((c) => c.ma === chon.value).ten}": mở cách làm đó ra rồi xếp thành các bước.`), nut("Thôi", () => { oMoi.hidden = true; }))));
+      }
+    } catch (x) { baoLoi(x); }
+    b.disabled = false;
   }
   function moSoan() { oMoi.hidden = false; oMoi.replaceChildren(h("div", { class: "the-kinh" }, soan(null, () => { oMoi.hidden = true; }))); oMoi.querySelector("input").focus(); oMoi.scrollIntoView({ block: "nearest" }); }
 
@@ -53,7 +69,7 @@ async function ve(goc, maTim) {
       h("div", { class: "ud-ten" }, h("h2", {}, q.ten), q.trang_thai === "nhap" && h("span", { class: "huy cho" }, "Zero đề xuất, chưa bật")), q.mo_ta && h("p", { class: "nho" }, q.mo_ta),
       h("ol", { class: "ds-buoc" }, q.buoc.map((b, i) => h("li", { class: "buoc-chay" }, h("span", { class: "so-buoc" }, String(i + 1)), h("div", { class: "bc-than" }, h("p", {}, h("strong", {}, b.ten)),
         h("p", { class: "nho" }, [LOAI[b.loai], b.loai !== "duyet" && b.nguoi_lam, b.cung && "cùng lúc với bước trên"].filter(Boolean).join(", "), noi(b) && ": " + noi(b)))))),
-      q.ket_ca.length > 0 && h("p", { class: "nho nhieu-dong" }, "Chạy thử: " + q.ket_ca.join("\n")), oChay,
+      q.ket_ca.length > 0 && h("p", { class: "nho nhieu-dong" }, `Zero đã chạy thử ${q.ket_ca.length} lần: ` + (q.ket_ca.every((k) => k.dat) ? "lần nào cũng đúng." : "chưa đạt. " + q.ket_ca.find((k) => !k.dat).vi_sao)), oChay,
       h("div", { class: "hang" }, q.trang_thai === "nhap" ? nut("Bật", bam(async () => { await goi("POST", `/quy-trinh/${q.ma}/bat`); await nap(); }), { bt: "xong", kieu: "nut-xac-nhan" }) : nut("Chạy", chayMot, { bt: "chay", kieu: "nut-xac-nhan" }),
         nut("Sửa", () => el.replaceChildren(soan(q, xem)), { bt: "sua" }), nut("Mang đi", bam(() => mangDi(q)), { bt: "ra" }), nut("Xoá", bam(() => xoa(q)), { bt: "xoa", kieu: "nut-nguy" })),
       h("details", { class: "viec-xong", ontoggle: (e) => { if (e.target === e.currentTarget && e.currentTarget.open) napLan(); } }, h("summary", {}, bieu("mui_ten", 16), q.so_lan ? `Đã chạy ${q.so_lan} lần, gần nhất ${lucNao(q.gan_nhat, true)}` : "Chưa chạy lần nào"), oLan),

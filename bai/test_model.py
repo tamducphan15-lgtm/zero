@@ -168,6 +168,20 @@ def test_viec_nhe_sang_du_phong_va_khong_tu_cham_bai_minh(so, tam):
     assert [c.model for c in asyncio.run(ds("gpt-gia"))] == ["gpt-nhe"]
 
 
+@pytest.mark.parametrize("lenh", ['Write {"file_path": "cam-gpt.txt", "content": "x"}', 'Bash {"command": "echo x > cam-gpt.txt", "description": "x"}', 'ghi_van_ban {"tep": "cam-gpt.docx", "noi_dung": "x"}'])
+def test_viec_chi_doc_thi_chatgpt_cung_khong_ghi_duoc(so, tam, lenh):
+    tam.goi("PATCH", "/api/model", thu_tu=["chatgpt", "claude", "claude_api", "openrouter"])
+    v = tam.goi("POST", "/api/viec", ten="Ghi", kieu="lam", loi_giao="goi " + lenh, lich={"kieu": "lam_ngay"}, quyen="doc")
+    for _ in range(1500):
+        g = next(x for x in tam.goi("GET", "/api/viec") if x["ma"] == v["ma"])["gan_nhat"]
+        if g and g["trang_thai"] not in ("dang", "cho_lai"):
+            break
+        time.sleep(0.02)
+    tam.goi("DELETE", f"/api/viec/{v['ma']}")
+    assert "Chỉ đọc" in g["chu"], g
+    assert not list(kho.thu_muc_tep(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]).glob("cam-gpt*"))
+
+
 # ---------- chọn trên trang Cài đặt ----------
 def test_dat_chatgpt_lam_model_chinh_va_muc_suy_luan(so, tam, nhi):
     d = tam.goi("PATCH", "/api/model", thu_tu=["chatgpt", "claude", "claude_api", "openrouter"], muc="max")

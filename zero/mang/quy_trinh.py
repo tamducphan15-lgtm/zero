@@ -8,7 +8,6 @@ Một bước: {ten, loai, chuyen_gia, giao, can_co, cung}.
 - kiem: một phiên chỉ đọc chấm từng dòng `can_co`. Trượt thì chặng làm ngay trước làm lại kèm lý do, tối đa LAM_LAI lần, rồi hỏi người.
 - duyet: dừng cho người bấm Nhận, Sửa lại kèm lời, hay Dừng.
 `cung`: làm cùng lúc với bước ngay trên. Các bước cùng lúc là một chặng, chặng sau đợi cả chặng trước."""
-import asyncio
 import json
 import re
 import unicodedata
@@ -16,7 +15,7 @@ import unicodedata
 import mcp.types as mt
 from fastapi import APIRouter, Body, Depends
 
-from .. import bao, dong_co, hoc, hoi_thoai, kho, kiem, luot, nguoi, nhat_ky, quyen, theo_lich
+from .. import bao, hoi_thoai, kho, kiem, luot, nguoi, nhat_ky, quyen, theo_lich
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
 from . import bang_viec, cong_su
@@ -39,7 +38,6 @@ CUNG_LUC = 3
 NHIEU_NHAT = 20
 THU_LAI, MO_LAI = 1, 3  # lần tự chạy lại một bước vì mạng hay model trục trặc, vì Zero bị tắt ngang
 DUT = "Chưa xong thì lượt dừng"  # chữ `luot._chot` ghi vào bước đang chạy dở
-LAN_CA = 3  # câu 228: mỗi ca phải đúng cả ba lần
 router = APIRouter()
 
 VAO = """\

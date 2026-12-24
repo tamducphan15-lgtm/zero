@@ -441,6 +441,18 @@ Thử cả đường với model thật: `uv run python dung/thu_wiki.py <cổng
 - **Việc theo sự kiện.** Lịch `{"kieu": "su_kien", "khi": "có đơn mới"}`. Có chuyện thật thì `await theo_lich.chay_vi_su_kien(bo_nao, mã việc, chữ kể kèm dữ liệu)`, trả mã lần chạy, trống là việc đang tắt hoặc đang bận: nơi gọi giữ sự kiện rồi gọi lại.
 - `viec.chuyen_gia`, `viec.quy_trinh`: ai làm, theo quy trình nào.
 
+### Đợt 4D: quy trình, trang Việc, Zero chủ động (`quy_trinh.py`, `bang_viec.py`, `chu_dong.py`)
+- **Quy trình.** Kế hoạch là dữ liệu: `quy_trinh.buoc` là danh sách bước, mỗi lần chạy chép thành dòng `qt_buoc`. Mỗi bước là một lượt riêng mang `lan` của lần chạy, xong thì `theo_lich.xong_luot` gọi vào,
+  code xem sổ rồi mở bước kế. Không có vòng lặp sống trong bộ nhớ, nên tắt máy rồi mở lại là làm tiếp. Bước đã gửi hay ghi ra ngoài thì không tự chạy lại mà hỏi. Bước kiểm trượt thì bước làm ngay trước làm lại kèm lý do, hai lần, rồi hỏi.
+- **Công tắc AI tự vận hành** (`bv_dat.che_do`, mỗi bộ não một cái): Tắt thì `theo_lich.ngo` bỏ qua việc `lam`, `lan_toi` ở lại quá khứ nên bật lại là chạy; sự kiện trả về trống để nơi gọi giữ lại. Quan sát thì việc tới giờ thành gợi ý,
+  trừ việc chỉ đọc và việc người vừa bấm. Lời nhắc và trò chuyện không theo công tắc.
+- **Ba mức quyền** thi hành ở `quyen.hoi_quyen` và `mcp_zero.goi`, theo mức chặt nhất giữa lượt này và lượt đứng đầu. Ở mức Chỉ đọc, công cụ của Zero phải có tên trong `quyen.DOC_DUOC` hay tên bắt đầu bằng chữ chỉ việc đọc thì mới chạy:
+  mảng mới thêm công cụ chỉ đọc mà tên không nói lên điều đó thì thêm vào đấy.
+- **Gợi ý.** Mọi nơi đưa vào bằng `bang_viec.goi_y(bo_nao, nguoi, ten, loi_giao, vi_sao, nguon, chuyen_gia="", khoa="")`. `khoa` là dấu của chuyện: đã có dòng nào cùng dấu, kể cả đã bấm Không, thì trả về trống.
+- **Mục tiêu theo dõi** là một `viec` chỉ đọc có thêm dòng `muc_tieu`. Có điều đáng nói thì gọi `neu_goi_y`, không có thì trả lời "Không có gì mới" và chuông im.
+- **Gửi dồn dập**: `bang_viec.GUI_NHIEU` lần trong `GUI_TRONG` giây. **Rà việc lặp**: `chu_dong.RA_SAU`. **Model nhẹ**: `chu_dong.TOT_LIEN` lần tốt liền, tính thẳng từ sổ lần chạy nên không có cờ nào phải giữ khớp.
+- **Quy trình Zero tự soạn** từ một cách làm đã dùng năm lần: nằm ở `nhap`, mỗi ca thử ba lần trên bản chép của thư mục làm việc, đúng hết mới tự bật, trượt thì người xem rồi bấm Bật.
+
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
   sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).

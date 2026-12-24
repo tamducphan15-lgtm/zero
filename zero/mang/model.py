@@ -18,6 +18,7 @@ from ..dong_co import Chon
 from ..duong import bo, chi_chu, tuy
 from ..hop_cong_cu import duong_mcp
 from ..loi import Loi
+from . import chu_dong
 
 BANG = ["""
     CREATE TABLE model_may(may TEXT PRIMARY KEY, thu_tu INTEGER NOT NULL, bat INTEGER NOT NULL, model TEXT NOT NULL DEFAULT '', bi_mat BLOB);
@@ -149,6 +150,8 @@ async def _du_suc(chon: Chon, viec: str) -> bool:
 async def lan_luot(l):
     ds, muc = cac_may(l.bo_nao), l.muc or _dat(l.bo_nao, "muc")
     chinh = ds[0]
+    if (nhe := chu_dong.model_nhe(l, chinh)) and await _du_suc(_chon({**chinh, "model": nhe}), "goi"):
+        chinh = {**chinh, "model": nhe}  # việc nền đã chạy tốt nhiều lần liền
     nang = (l.goc.nen or l.dai) and not l.kiem  # đang soát câu trả lời là việc nhẹ
     nghi, da_phat = _dang_nghi(l.bo_nao, chinh["may"]), False
     if l.thoai and l.chuyen != "roi" and not nghi:

@@ -5,7 +5,7 @@ import { veBuoc, quyet } from "./chay-buoc.js";
 import { veThe } from "./tin.js";
 
 const THU = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
-const VI_DU = ["Tóm tắt các tệp mới trong thư mục làm việc", "15 phút nữa nhắc tôi gọi lại cho kho", "7 giờ sáng mỗi ngày báo doanh thu hôm qua"];
+const VI_DU = ["Tóm tắt các tệp mới trong thư mục làm việc", "15 phút nữa nhắc tôi gọi lại cho kho", "7 giờ sáng mỗi ngày báo doanh thu hôm qua", "Mỗi sáng xem tệp đơn hàng, có đơn trễ thì gợi ý việc nên làm"];
 const RA_SAO = { dang: ["Đang làm", ""], xong: ["Xong", "tot"], hong: ["Không làm được", "loi"], dung: ["Đã dừng", ""], cho_lai: ["Chưa được, sẽ thử lại", "cho"], cho_nguoi: ["Đợi anh chị", "cho"] };
 const CHE_DO = { tat: ["Tắt", "Việc nền và việc theo lịch nằm đợi. Trò chuyện, lời nhắc vẫn chạy."], quan_sat: ["Quan sát", "Tới giờ thì Zero chỉ xem và gợi ý, không tự làm."], chay: ["Tự chạy", "Tới giờ là làm. Thứ gửi ra ngoài vẫn hỏi theo từng việc."] };
 const QUYEN = { doc: ["Chỉ đọc", "Không ghi tệp, không gửi, không sửa gì."], de_xuat: ["Đề xuất", "Làm được, nhưng gửi hay đổi gì ở ngoài cũng luôn hỏi trước."], toan_quyen: ["Toàn quyền", "Bấm Đồng ý 5 lần liền thì hỏi có cho tự gửi không."] };
@@ -68,7 +68,7 @@ export async function trangViec(goc, maTim) {
   }
   function bay() {
     veCong();
-    const chay = r.viec.filter(dangChay), toi = r.viec.filter((v) => !dangChay(v) && !xongHan(v) && !(r.can.some((c) => c.viec === v.ma && c.kieu !== "tu_gui") && !v.bat));
+    const chay = r.viec.filter(dangChay), toi = r.viec.filter((v) => !dangChay(v) && !xongHan(v) && !(r.can.some((c) => c.viec === v.ma && !["tu_gui", "ra"].includes(c.kieu)) && !v.bat));
     xep(P.can, r.can.map((c) => o("c" + c.kieu + (c.the?.ma || c.lan || c.viec), c, (d) => CAN[d.kieu](d, nap))));
     xep(P.chay, [...chay.map(viecO), ...r.dai.map((d) => o("d" + d.ma, d, veDai))]);
     xep(P.goi_y, r.goi_y.map((g) => o("g" + g.ma, g, (d) => veGoiY(d, nap))));
@@ -110,6 +110,8 @@ const CAN = {
       h("div", { class: "hang" }, nut("Dùng kết quả", lam(nap, () => goi("POST", `/bang-viec/lan/${d.lan}/xem`)), { kieu: "nut-xac-nhan" }),
         nut("Làm lại phần đã tích", lam(nap, () => goi("POST", `/bang-viec/lan/${d.lan}/lam-lai`, { cho: [...o.map((x) => x.firstChild).filter((x) => x.checked).map((x) => x.value), them.value] })), { bt: "thu_lai" })))));
   },
+  ra: (d, nap) => canThe(d, d.ten, h("p", {}, h("strong", {}, "Còn cần việc này không? "), `Từ ${lucNao(d.tu, true)}: chạy ${d.chay} lần, ${d.co_ich} lần có ích${d.tien ? `, tốn khoảng ${d.tien} đô` : ""}. Chưa trả lời thì việc vẫn chạy.`), h("div", { class: "hang" },
+    nut("Vẫn cần", lam(nap, () => goi("POST", `/bang-viec/viec/${d.viec}/ra`, { con_can: true })), { kieu: "nut-xac-nhan" }), nut("Tắt việc này", lam(nap, () => goi("POST", `/bang-viec/viec/${d.viec}/ra`, { con_can: false }), "Đã tắt. Bật lại được ở phần Sắp tới.")))),
   tu_gui: (d, nap) => canThe(d, d.ten, h("p", {}, h("strong", {}, "Cho việc này tự gửi từ lần sau? "), "Anh chị đã bấm Đồng ý 5 lần liền."), h("div", { class: "hang" },
     nut("Cho tự gửi", lam(nap, () => goi("PATCH", "/viec/" + d.viec, { tu_chay: true }), "Từ lần sau việc này tự gửi."), { kieu: "nut-xac-nhan" }), nut("Vẫn hỏi trước", lam(nap, () => goi("PATCH", "/viec/" + d.viec, { tu_chay: false }))))),
 };
@@ -136,7 +138,7 @@ function cacLan(ma, nap) {
       const ds = await lay("/bang-viec/viec/" + ma);
       o.replaceChildren(...(ds.length ? ds.map((c) => h("div", { class: "ket-qua" }, h("p", {}, huy(c.trang_thai), " ", h("span", { class: "nho" }, [lucNao(c.luc, true), c.ms && baoLau(c.ms)].filter(Boolean).join(", "))), h("p", { class: "nho" }, "Vì sao chạy: ", c.vi_sao),
         c.loi && h("p", { class: "nhieu-dong" }, c.loi), c.cac_buoc.length ? veBuoc(c.cac_buoc, async () => { await tai(); await nap(); }) : c.chu && h("p", {}, c.chu),
-        c.buoc.length > 0 && h("details", {}, h("summary", {}, bieu("mui_ten", 16), `${c.buoc.length} thao tác đã chạy`), h("ul", { class: "bv-buoc" }, c.buoc.map((b) => h("li", { class: "nho" }, bieu(b.xong ? "xong" : "dong", 14), b.nhan)))),
+        c.buoc.length > 0 && h("details", {}, h("summary", {}, bieu("mui_ten", 16), `${c.buoc.length} thao tác`), h("ul", { class: "bv-buoc" }, c.buoc.map((b) => h("li", { class: "nho" }, bieu(b.xong ? "xong" : "dong", 14), b.nhan)))),
         !c.cac_buoc.length && mo(c.hoi_thoai, c.tin, "Mở câu trả lời"))) : [h("p", { class: "nho" }, "Chưa chạy lần nào.")]));
     } catch (e) { o.replaceChildren(khoiLoi(e, tai)); }
   };
@@ -176,12 +178,12 @@ function the(v, nap) {
   function ve() {
     dangSua = false;
     el.classList.toggle("tat", !v.bat && !dangChay(v));
-    dau.replaceChildren(h("span", { class: "bv-ten" }, h("strong", {}, v.ten), h("span", { class: "nho bv-mot" }, v.kieu === "nhac" ? "Nhắc anh chị" : [v.nguoi_lam + " làm", v.ten_quy_trinh && "theo quy trình " + v.ten_quy_trinh].filter(Boolean).join(" "))),
+    dau.replaceChildren(h("span", { class: "bv-ten" }, h("strong", {}, v.ten), h("span", { class: "nho bv-mot" }, v.kieu === "nhac" ? "Nhắc anh chị" : [v.nguoi_lam + (v.theo_doi ? " theo dõi, có gì mới thì gợi ý" : " làm"), v.ten_quy_trinh && "theo quy trình " + v.ten_quy_trinh].filter(Boolean).join(" "))),
       h("span", { class: "bv-phai" }, trangThai()), bieu("mui_ten", 16));
     than.replaceChildren(...[
       h("p", { class: "viec-lich" }, bieu(v.kieu === "nhac" ? "chuong" : "viec", 15), v.lich_chu, v.bat && v.lan_toi_chu && !v.dang_doi && `. Lần tới: ${v.lan_toi_chu}`),
       h("p", { class: "nho nhieu-dong" }, v.kieu === "nhac" ? "Câu nhắc: " : "Việc giao: ", v.loi_giao),
-      v.kieu === "lam" && h("p", { class: "nho" }, [`Quyền: ${QUYEN[v.quyen][0]}`, v.qua_telegram && "báo kết quả qua Telegram", v.tu_chay && (v.gui_cho === "khach" ? "đang tự gửi khi đúng câu mẫu" : "đang tự gửi, không hỏi trước")].filter(Boolean).join(", ")),
+      v.kieu === "lam" && h("p", { class: "nho" }, [`Quyền: ${QUYEN[v.quyen][0]}`, v.qua_telegram && "báo kết quả qua Telegram", v.tu_chay && (v.gui_cho === "khach" ? "đang tự gửi khi đúng câu mẫu" : "đang tự gửi, không hỏi trước"), v.model_nhe && `chạy tốt 10 lần liền nên đang dùng model nhẹ hơn (${v.model_nhe})`].filter(Boolean).join(", ")),
       v.gui_cho === "khach" && !v.mau && v.bam_lien >= 5 && h("p", { class: "nho" }, "Muốn việc này tự gửi cho khách thì bấm Sửa rồi thêm câu mẫu."),
       lanGanNhat(),
       h("div", { class: "hang" }, v.kieu === "lam" && !dangChay(v) && nut("Chạy ngay", bam(() => goi("POST", duong + "/chay")), { bt: "chay" }), nut("Sửa", sua, { bt: "sua" }),

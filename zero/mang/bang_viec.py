@@ -3,13 +3,14 @@
 Sổ gốc vẫn là `viec`, `lan_chay`, `the`, `qt_buoc`; ở đây chỉ giữ thêm công tắc, gợi ý, và vì sao một lần chạy bắt đầu."""
 import json
 from collections import defaultdict, deque
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends
 
-from .. import bao, hoi_thoai, kho, luot, nguoi, nhat_ky, theo_lich, viec_dai
+from .. import bao, hoi_thoai, kho, luot, nhat_ky, theo_lich, viec_dai
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
-from . import cong_su, quy_trinh
+from . import chu_dong, cong_su, quy_trinh
 
 BANG = ["""
     CREATE TABLE bv_dat(ten TEXT PRIMARY KEY, gia TEXT NOT NULL);
@@ -177,7 +178,7 @@ def _can(bo_nao: str, nguoi_: str, gan: list[dict]) -> list[dict]:
             ra.append({"kieu": "hong", **o, "loi": c["loi"] or ""})
         elif c["trang_thai"] == "xong" and not c["xem"] and not c["quy_trinh"] and c["kiem"] and (k := json.loads(c["kiem"]))["ket_qua"] == "con_nghi":
             ra.append({"kieu": "nghi", **o, "dieu": [d if isinstance(d, str) else d.get("chi_tiet") or "" for d in k["dieu"]]})
-    return ra + [{"kieu": "tu_gui", "viec": v["ma"], "ten": v["ten"]} for v in kho.doc(bo_nao, "SELECT * FROM viec WHERE nguoi=? AND xoa=0 AND kieu='lam'", nguoi_) if theo_lich.hoi_tu_chay(v)]
+    return ra + [{"kieu": "tu_gui", "viec": v["ma"], "ten": v["ten"]} for v in kho.doc(bo_nao, "SELECT * FROM viec WHERE nguoi=? AND xoa=0 AND kieu='lam'", nguoi_) if theo_lich.hoi_tu_chay(v)] + chu_dong.can_ra(bo_nao, nguoi_)
 
 
 def _vi_sao(bo_nao: str, c: dict, v: dict) -> str:
@@ -200,6 +201,17 @@ def bang(n: dict = Depends(ai), b: str = Depends(bo)):
                        "lich_chu": theo_lich.lich.bang_loi(json.loads(g["lich"])) if g["lich"] else ""} for g in kho.doc(b, "SELECT * FROM goi_y WHERE nguoi=? AND trang_thai='cho' ORDER BY rowid DESC LIMIT 20", n["ma"])],
             "xong": [{"lan": c["ma"], "viec": c["viec"], "ten": c["ten"], "luc": c["luc"], "trang_thai": c["trang_thai"], "chu": theo_lich.tron(c["chu"] or "") or c["loi"] or ""}
                      for c in gan if c["trang_thai"] in ("xong", "hong", "dung") and c["ma"] not in o_can][:NHIEU_DONG]}
+
+
+@router.get("/api/bang-viec/dem")
+def dem(n: dict = Depends(ai), b: str = Depends(bo)):
+    """Dòng trạng thái ở thanh trên: mấy việc đang chạy ngầm, mấy việc cần người, lịch gần nhất trong một ngày tới."""
+    nay = theo_lich.dong_ho()
+    toi = kho.mot(b, "SELECT ma, ten, lan_toi FROM viec WHERE nguoi=? AND xoa=0 AND bat=1 AND lan_toi>? AND lan_toi<? ORDER BY lan_toi LIMIT 1",
+                  n["ma"], nay.isoformat(timespec="seconds"), (nay + timedelta(days=1)).isoformat(timespec="seconds"))
+    chay = kho.mot(b, "SELECT count(*) n FROM lan_chay c JOIN viec v ON v.ma=c.viec WHERE v.nguoi=? AND v.xoa=0 AND c.trang_thai='dang'", n["ma"])["n"]
+    return {"chay": chay + kho.mot(b, "SELECT count(*) n FROM viec_dai WHERE nguoi=? AND trang_thai='dang'", n["ma"])["n"], "can": len(_can(b, n["ma"], kho.doc(b, _GAN, n["ma"]))),
+            "toi": toi and {"ten": toi["ten"], "con": round((datetime.fromisoformat(toi["lan_toi"]) - nay).total_seconds())}}
 
 
 @router.get("/api/bang-viec/viec/{ma}")

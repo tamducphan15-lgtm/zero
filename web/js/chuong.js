@@ -4,18 +4,34 @@ import { goi, lay } from "./goi.js";
 
 const HINH = { ket_qua: "xong", nhac: "chuong", can_quyet: "hoi", hong: "canh_bao" };
 const RA_SAO = { ket_qua: "Xong", nhac: "Lời nhắc", can_quyet: "Cần bấm", hong: "Hỏng" };
-const diaChi = (b) => (b.hoi_thoai ? `#/tro-chuyen/${b.hoi_thoai}${b.tin ? "/" + b.tin : ""}` : `#/viec/${b.viec}`);
+const diaChi = (b) => (b.hoi_thoai ? `#/tro-chuyen/${b.hoi_thoai}${b.tin ? "/" + b.tin : ""}` : b.viec.includes(" ") ? "#/" + b.viec.replace(" ", "/") : `#/viec/${b.viec}`); // "quy-trinh <mã>" là mở trang khác trang Việc
 
 // chat: khung trò chuyện, để cuộc đang mở tự có tin mới; lamMoiDs: danh sách cuộc có gì đổi ở nơi khác, như Telegram; tinHieu: tắt khi dựng lại khung
 export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
-  let ds = [], daThay = null, hen, lanHoi = 0, dauDs;
+  let ds = [], daThay = null, hen, lanHoi = 0, dauDs, henDem;
   const noi = new Map(); // thông báo nổi đang hiện, theo mã
   const so = h("span", { class: "chuong-so", hidden: true, "aria-hidden": "true" });
   const nutChuong = nutHinh("chuong", "Thông báo", () => mo(bang.hidden), { class: "nut-chuong", "aria-expanded": "false", "aria-controls": "bang-chuong" });
   nutChuong.append(so);
   const nutHet = nut("Đã đọc hết", () => doc(null), { kieu: "nut-chu" }), khung = h("ul", { class: "chuong-ds" });
   const bang = h("section", { class: "bang-chuong", id: "bang-chuong", hidden: true, "aria-label": "Thông báo" }, h("div", { class: "chuong-dau" }, h("h2", {}, "Thông báo"), nutHet), khung);
-  const el = h("div", { class: "chuong" }, nutChuong, bang);
+  const el = h("div", { class: "chuong" }, nutChuong, bang), dong = h("a", { class: "dong-tt", href: "#/viec", hidden: true });
+
+  // Dòng trạng thái: đang chạy ngầm mấy việc, mấy việc cần bấm, bao lâu nữa tới lịch kế. Không có gì thì ẩn.
+  const bao_lau = (s) => (s < 90 ? "1 phút" : s < 5400 ? `${Math.round(s / 60)} phút` : `${Math.round(s / 3600)} giờ`);
+  async function dem() {
+    clearTimeout(henDem);
+    if (!document.hidden) {
+      try {
+        const r = await lay("/bang-viec/dem");
+        const co = [r.chay && ["l-chay", h("span", { class: "xoay" }), r.chay, " đang chạy"], r.can && ["l-can", bieu("hoi", 14), r.can, " cần anh chị"], r.toi && ["l-toi", bieu("viec", 14), bao_lau(r.toi.con), " nữa"]].filter(Boolean);
+        const chu = co.map(([, , so, duoi]) => so + duoi).join(", ") + (r.toi ? `: ${r.toi.ten}` : "");
+        dong.hidden = !co.length;
+        if (dong.title !== chu) { dong.title = chu; dong.setAttribute("aria-label", "Việc phía sau: " + chu); dong.replaceChildren(...co.map(([l, hinh, so, duoi]) => h("span", { class: l }, hinh, String(so), h("span", { class: "dt-chu" }, duoi)))); }
+      } catch (e) { if (e.ma === 401) return; }
+    }
+    if (!tinHieu.aborted) henDem = setTimeout(dem, 8000);
+  }
 
   function mo(co) {
     bang.hidden = !co;
@@ -69,8 +85,8 @@ export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
 
   document.addEventListener("click", (e) => { if (!bang.hidden && !el.contains(e.target)) mo(false); }, { signal: tinHieu });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !bang.hidden) { mo(false); nutChuong.focus(); } }, { signal: tinHieu });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) hoi(); }, { signal: tinHieu });
-  tinHieu.addEventListener("abort", () => clearTimeout(hen));
-  hoi();
-  return el;
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { hoi(); dem(); } }, { signal: tinHieu });
+  tinHieu.addEventListener("abort", () => { clearTimeout(hen); clearTimeout(henDem); });
+  hoi(); dem();
+  return [dong, el];
 }
