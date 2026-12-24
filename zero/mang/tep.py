@@ -23,6 +23,7 @@ from urllib.parse import quote
 import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from starlette.requests import ClientDisconnect
 
 from .. import doc_vp, kho, luot, nhat_ky, quyen, xem_vp
 from ..duong import bo, can
@@ -489,8 +490,8 @@ def _cho_len(bo_nao: str, duong: str) -> Path:
 
 
 @router.put("/api/tep/len")
-async def tai_len(yc: Request, duong: str, thay: bool = False, b: str = Depends(bo)):
-    """Thân là chính tệp, ghi dần ra đĩa nên tệp lớn không chiếm bộ nhớ. Trùng tên thì `thay` (bản cũ được giữ), không thì thêm số vào tên."""
+async def tai_len(yc: Request, duong: str, thay: bool = False, luc: float = 0, b: str = Depends(bo)):
+    """Thân là chính tệp, ghi dần ra đĩa nên tệp lớn không chiếm bộ nhớ. Trùng tên thì `thay` (bản cũ được giữ), không thì thêm số vào tên. `luc` là giờ sửa của tệp ở máy gửi, giữ nguyên để ghi chú cũ không thành mới."""
     dich, tam, gom = _cho_len(b, duong), _rieng(b, "tam") / kho.ma_moi(), bytearray()
 
     def xong() -> str:
@@ -501,6 +502,8 @@ async def tai_len(yc: Request, duong: str, thay: bool = False, b: str = Depends(
             else:
                 p = _khong_trung(p)
             p.parent.mkdir(parents=True, exist_ok=True)
+            if 0 < luc < time.time():
+                os.utime(tam, (luc, luc))
             _dua(tam, p)
             return _ten(b, p)
     try:
@@ -512,6 +515,8 @@ async def tai_len(yc: Request, duong: str, thay: bool = False, b: str = Depends(
                     gom.clear()
             f.write(gom)
         return {"duong": await asyncio.to_thread(xong)}
+    except ClientDisconnect:  # người dùng bấm Dừng hoặc đóng trang
+        raise Loi("Đã dừng tải lên.") from None
     finally:
         tam.unlink(missing_ok=True)
 

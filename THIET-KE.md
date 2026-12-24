@@ -303,18 +303,8 @@ Bảng của mảng nâng cấp theo số bước riêng, nên hai mảng làm s
 | GET `/api/bo-nao/{ma}/co`, `/xuat`; POST `/api/bo-nao/nhap` | tệp `tep` | |
 | GET `/api/thu-muc?duong=` | | duyệt thư mục trên máy, chỉ Chủ |
 
-### Nhập từ Javis (`zero/mang/nhap_javis.py`, chỉ Chủ)
-- `Quet(goc)` đi một lượt qua thư mục Javis. Chỉ mở tệp trí nhớ, bài học, kỹ năng, chuyên gia, quy trình, việc, hội thoại; ghi chú và tệp chỉ xem tên, cỡ, giờ sửa. Tệp OneDrive chưa tải về thì không mở cho tới khi người dùng tích.
-- Sổ `nhap_muc(nguon, khoa, lan, nhom, ten, dau, dich)`: `dau` là dấu bản gốc, `dich` là `[[loại, mã, dấu ở Zero]]`. Nhờ nó nhập lại không nhân đôi (kể cả khi thư mục Javis dời chỗ), thứ đã sửa ở Zero thì không đè và không bị hoàn tác xoá. Hoàn tác bỏ những mục **lần đó** tạo ra.
-- Chép vào tệp tạm, đổi tên cùng lúc với ghi sổ; đứt giữa chừng thì `nhap_lan.trang_thai='dut'`, nhập lại là làm tiếp.
-- Có vẻ chứa khoá, mật khẩu (`bo_nao.ten_kin`, `co_kin`) thì không mang, chỉ ghi đường dẫn vào kết quả. Hội thoại thì che riêng đoạn đó.
-- Câu trả lời cũ của Javis lưu `tin.trang_thai='cu'` để bảng chất lượng không tính cho Zero.
-- **Cho đợt 4D**: chuyên gia, quy trình chép nguyên ở `Từ Javis/Chuyên gia/`, `Từ Javis/Quy trình/`; lấy ra bằng `SELECT ten, dich FROM nhap_muc WHERE nhom IN ('chuyen_gia','quy_trinh')`.
-
-| Đường | Thân | Ghi chú |
-|---|---|---|
-| POST `/api/nhap-javis/quet`, `/xem` | `{thu_muc}`; `{thu_muc, khoa}` | quét ra `{nhom, khong}`; xem trước một mục |
-| POST, GET `/api/nhap-javis`; DELETE `/{ma}` | `{thu_muc, chon: [khoá]}` | chạy nền, GET có tiến độ và kết quả; DELETE là hoàn tác |
+### Tải thư mục lên (câu 315)
+Zero là ứng dụng độc lập, không có trang nhập từ Javis. Trang Các bộ não có nút **Tải thư mục lên**: trình duyệt đưa cả thư mục, người dùng chọn thành bộ não mới hay vào bộ não đang mở. Đường gửi là `PUT /api/tep/len` như trang Tệp, `luc` giữ giờ sửa gốc. Ghi chú `.md` vào Wiki ngay vì chỉ mục đọc thẳng từ thư mục.
 
 ### Bảng lỗi LLM
 Cột cuối: **có** là đã chạy, **đợt** là phần sẽ làm. "Đo" là con số chứng tỏ cơ chế có tác dụng; không đo được thì ghi cách thử.
@@ -445,7 +435,7 @@ Thử cả đường với model thật: `uv run python dung/thu_wiki.py <cổng
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
   sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).
 - **4B bộ não** (xong 24/12/2026). `tep` (cây tệp, xem Excel, Word, PDF, sửa, thùng rác 30 ngày), `wiki` (ghi chú, liên kết hai chiều, đồ thị, chưng cất có nguồn, soát, ghi chú ngày),
-  `bo_nao` (tạo, đổi tên, xếp, xoá, xuất, nhập bộ não, và mang đồ từ Javis sang theo lựa chọn của anh). Ghi chú là tệp `.md` thật trong thư mục làm việc của bộ não; sổ chỉ giữ chỉ mục dựng lại được.
+  `bo_nao` (tạo, đổi tên, xếp, xoá, xuất, nhập bộ não, tải cả thư mục lên). Ghi chú là tệp `.md` thật trong thư mục làm việc của bộ não; sổ chỉ giữ chỉ mục dựng lại được.
 - **4C kết nối** (xong 24/12/2026, mốc `dot-4c`). `ket_noi.py`: đăng nhập OAuth, nhiều tài khoản một dịch vụ, ứng dụng qua HTTP, kho ứng dụng; `giong_noi`: gọi thoại, đọc to, tin thoại; Telegram thoại và nhóm.
 - **4D làm việc nhóm.** `cong_su`, `quy_trinh`, `bang_viec`, `su_kien` (webhook, canh trang), `viec_toi` (việc, lịch hẹn, thói quen).
 - **4E phần còn lại.** Hòm thư khách và bot khách, liên kết chia sẻ, kho kỹ năng, trang code, chi phí, tài nguyên máy, dự án, ghim, trích dẫn, tua lại, lệnh gạch chéo, linh vật, thông báo đẩy, dùng từ xa.

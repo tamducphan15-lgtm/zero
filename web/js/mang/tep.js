@@ -165,10 +165,10 @@ async function gomTha(dt) { // phải đọc hết các mục trước khi chờ
   return ra;
 }
 
-const guiTep = (v, thay, tien) => new Promise((duoc, hong) => {
+const guiTep = (v, bo, thay, tien) => new Promise((duoc, hong) => {
   const x = v.x = new XMLHttpRequest();
-  x.open("PUT", `/api/tep/len?duong=${encodeURIComponent(v.duong)}&thay=${thay}`);
-  x.setRequestHeader("X-Bo-Nao", phien.boNao);
+  x.open("PUT", `/api/tep/len?duong=${encodeURIComponent(v.duong)}&thay=${thay}&luc=${v.f.lastModified / 1000}`);
+  x.setRequestHeader("X-Bo-Nao", bo);
   x.upload.onprogress = (e) => tien(e.loaded);
   x.onload = () => { let d = {}; try { d = JSON.parse(x.response); } catch { /* máy chủ tắt giữa chừng */ } x.status === 200 ? duoc(d) : hong(new LoiGoi(d.loi || "Không tải lên được.", d.cach_sua, x.status)); };
   x.onerror = () => hong(new LoiGoi("Đứt kết nối khi đang tải lên.", "Thử lại."));
@@ -184,10 +184,16 @@ const hoiTrung = (trung) => new Promise((tra) => {
   d.addEventListener("close", () => tra(y));
 });
 
-async function taiLen(ds, xong) {
-  if (!ds.length) return;
-  let trung, thay = false;
-  try { trung = await goi("POST", "/tep/co-chua", { duong: ds.map((v) => v.duong) }); } catch (e) { return baoLoi(e); }
+const rac = /(^|\/)(\.git|node_modules|__pycache__|\.venv)\/|(^|\/)(~\$[^/]*|desktop\.ini|thumbs\.db|\.DS_Store)$/i; // máy tự sinh, không phải của người dùng
+export const tepThat = (duong) => !rac.test(duong);
+
+// `xong(số tệp)` trả về đúng khi đã tự báo cho người dùng. `boMoi`: mã một bộ não còn trống để nhận, bỏ trống là bộ não đang mở. Đổi bộ não giữa chừng thì tệp vẫn vào đúng chỗ ban đầu.
+export async function taiLen(ds, xong, boMoi = "") {
+  const bo = boMoi || phien.boNao;
+  ds = ds.filter((v) => tepThat(v.duong));
+  if (!ds.length) return bao("Không có tệp nào để tải lên.");
+  let trung = [], thay = false;
+  if (!boMoi) try { trung = await goi("POST", "/tep/co-chua", { duong: ds.map((v) => v.duong) }); } catch (e) { return baoLoi(e); }
   if (trung.length && (thay = await hoiTrung(trung)) === null) return;
   const tong = ds.reduce((s, v) => s + v.f.size, 0) || 1, hang = [...ds], hong = [];
   let xongRoi = 0, dung = false;
@@ -200,15 +206,16 @@ async function taiLen(ds, xong) {
   addEventListener("beforeunload", giuTrang); ve();
   await Promise.all([1, 2, 3].map(async () => {
     for (let v; !dung && (v = hang.shift());) {
-      try { await guiTep(v, thay, (n) => { v.da = n; ve(); }); v.da = v.f.size; xongRoi++; } catch (e) { v.da = 0; if (e) hong.push([v, e]); }
+      try { await guiTep(v, bo, thay, (n) => { v.da = n; ve(); }); v.da = v.f.size; xongRoi++; } catch (e) { v.da = 0; if (e) hong.push([v, e]); }
       ve();
     }
   }));
   removeEventListener("beforeunload", giuTrang);
-  the.remove(); xong();
+  the.remove(); dispatchEvent(new Event("tep-len"));
+  const daBao = xong(xongRoi);
   if (hong.length) hop(`${hong.length} tệp chưa tải lên được`, h("ul", { class: "khoi" }, hong.slice(0, 20).map(([v, e]) => h("li", {}, h("strong", {}, tenTep(v.duong)), h("p", { class: "nho" }, e.loi, " ", e.cach_sua)))),
-    h("div", { class: "hang cuoi" }, nut("Thử lại các tệp này", (e) => { e.target.closest("dialog").close(); taiLen(hong.map(([v]) => ({ f: v.f, duong: v.duong })), xong); }, { kieu: "nut-xac-nhan" })));
-  else bao(dung ? `Đã dừng. ${xongRoi} tệp đã lên.` : ds.length === 1 ? `Đã tải lên ${tenTep(ds[0].duong)}.` : `Đã tải lên ${xongRoi} tệp.`);
+    h("div", { class: "hang cuoi" }, nut("Thử lại các tệp này", (e) => { e.target.closest("dialog").close(); taiLen(hong.map(([v]) => ({ f: v.f, duong: v.duong })), xong, boMoi); }, { kieu: "nut-xac-nhan" })));
+  else if (!daBao) bao(dung ? `Đã dừng. ${xongRoi} tệp đã lên.` : ds.length === 1 ? `Đã tải lên ${tenTep(ds[0].duong)}.` : `Đã tải lên ${xongRoi.toLocaleString("vi-VN")} tệp.`);
 }
 
 // ---------- ngăn xem cạnh khung chat ----------

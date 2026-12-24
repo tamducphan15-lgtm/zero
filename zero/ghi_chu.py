@@ -16,7 +16,7 @@ from .loi import Loi
 
 MOI_TRANG, TRAN_DOC, GIU_BAN = 1000, 1_000_000, 30
 WIKI, NGAY = "Wiki", "Ghi chú ngày"
-KHONG_PHAI = ("gui-len/", "Từ Javis/Chuyên gia/", "Từ Javis/Quy trình/", "Từ Javis/Kỹ năng/", "Từ Javis/Chỉ dẫn/")  # tài liệu gốc người dùng gửi lên, và lời dặn cho trợ lý: không phải ghi chú
+KHONG_PHAI = ("gui-len/",)  # tài liệu gốc người dùng gửi lên trong chat: không phải ghi chú
 NHIP = 2.0  # giây: hai lần đối chiếu thư mục liền nhau thì thôi
 khoa_ghi: dict[str, threading.RLock] = defaultdict(threading.RLock)
 _soat_luc: dict[str, float] = {}

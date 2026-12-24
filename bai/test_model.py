@@ -131,7 +131,8 @@ def test_chan_lap_va_ket_qua_dai_o_moi_may(so, nhi):
 
 
 # ---------- việc nặng ----------
-def test_viec_dai_doi_roi_nguoi_bam_dong_y_thi_chatgpt_lam_tiep(so, nhi):
+def test_viec_dai_doi_roi_nguoi_bam_dong_y_thi_chatgpt_lam_tiep(so, nhi, monkeypatch):
+    monkeypatch.setattr(viec_dai, "NGHI", (60, 60))  # máy chậm thì Claude cũng không kịp thử lại trước khi người bấm
     ten = [f"sang {i}" for i in range(1, 9)] + ["sang hết lượt 9", "sang 10"]
     tin = nhi.nghe(nhi.gui(cau(ten))[1], bam=True)[-1]["tin"]
     assert tin["trang_thai"] == "xong" and "Xong 10 trên 10 mục" in tin["chu"] and "ChatGPT làm" in tin["chu"]

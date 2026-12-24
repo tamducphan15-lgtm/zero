@@ -6,3 +6,4 @@
 .tm-dong svg { flex: none; color: var(--text2); }
 .bn h2 { font-size: var(--fs-18); }
 .bn .ds-nguoi { margin-top: var(--space-6); color: var(--text); }
+.bn-vao { flex-direction: column; }

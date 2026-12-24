@@ -575,6 +575,10 @@ def _dong_the(l: Luot, ma: str, kq: str) -> None:
 
 async def bam(bo_nao: str, nguoi: dict, ma: str, dong_y: bool, tg: dict | None = None) -> dict:
     """Bấm thẻ, từ trang web hay từ nơi khác. Lượt còn đợi thì chạy tiếp ngay. Lượt đã hết thì mở lượt nối tiếp và trả về `tin_zero` của nó."""
+    for _ in range(100):  # thẻ vừa hết mười phút đúng lúc này: đợi lượt kia ghi nó thành thẻ bấm muộn đã, kẻo báo nhầm là đã bấm rồi
+        if not ((doi := _the_cho.get(ma)) and doi.done()):
+            break
+        await asyncio.sleep(0)
     t = kho.mot(bo_nao, "SELECT t.* FROM the t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.ma=? AND h.nguoi=?", ma, nguoi["ma"])
     if not t:
         raise Loi("Không có thẻ này.", ma=404)

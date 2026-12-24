@@ -1,11 +1,12 @@
-// Trang Các bộ não: tạo, xếp, cho người vào, xuất, nhập, thùng rác. Hộp chọn thư mục trên máy dùng chung với trang Nhập từ Javis.
+// Trang Các bộ não: tạo, xếp, cho người vào, xuất, nhập, thùng rác. Tải cả một thư mục lên thành bộ não mới.
 import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, congTac, hop, hoiXoa, bao, baoLoi } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
+import { taiLen, tepThat } from "./tep.js";
 
-export const coDoc = (n) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1).replace(".", ",")} MB` : `${(n / 1e9).toFixed(1).replace(".", ",")} GB`);
+const coDoc = (n) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1).replace(".", ",")} MB` : `${(n / 1e9).toFixed(1).replace(".", ",")} GB`);
 
 // Đi từng thư mục bằng cách bấm, hoặc dán đường dẫn. xong(đường dẫn) ném lỗi thì hộp còn mở để chọn lại.
-export function chonThuMuc(tieuDe, nhan, xong) {
+function chonThuMuc(tieuDe, nhan, xong) {
   const o = h("input", { type: "text", "aria-label": "Đường dẫn", placeholder: "Dán đường dẫn, hoặc bấm chọn ở dưới", spellcheck: "false", onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); xem(o.value); } } });
   const ds = h("div", { class: "tm-ds" }), loi = h("div");
   const chon = nut(nhan, async () => {
@@ -33,7 +34,9 @@ async function ve(goc) {
   const chonZip = h("input", { type: "file", accept: ".zip", class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhapZip(chonZip.files[0]); chonZip.value = ""; } });
   const nutZip = nut("Nhập từ tệp zip", () => chonZip.click(), { bt: "nhap_vao" });
   goc.append(h("p", { class: "dan" }, "Mỗi bộ não là một kho riêng: hội thoại, trí nhớ, ghi chú, tệp và ứng dụng không lẫn sang nhau. ", laChu ? "Chỉ anh chị hỏi được chéo: đang ở bộ não này, nhắc tên bộ não kia trong câu hỏi." : "Đổi bộ não ở góc trên."));
-  if (laChu) goc.append(h("div", { class: "hang" }, nut("Tạo bộ não", hopTao, { bt: "them" }), nut("Mở thư mục có sẵn", () => chonThuMuc("Mở thư mục có sẵn", "Dùng thư mục này", moThuMuc), { bt: "thu_muc" }), nutZip, chonZip));
+  const cThuMuc = h("input", { type: "file", webkitdirectory: "", class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { const ds = [...cThuMuc.files].filter((f) => tepThat(f.webkitRelativePath)); cThuMuc.value = ""; ds.length ? hopTaiLen(ds) : bao("Thư mục này không có tệp nào."); } });
+  const nutTai = nut("Tải thư mục lên", () => cThuMuc.click(), { bt: "nhap_vao" });
+  goc.append(h("div", { class: "hang" }, laChu && nut("Tạo bộ não", hopTao, { bt: "them" }), nutTai, cThuMuc, laChu && [nut("Mở thư mục có sẵn", () => chonThuMuc("Mở thư mục có sẵn", "Dùng thư mục này", moThuMuc), { bt: "thu_muc" }), nutZip, chonZip]));
   goc.append(ds, oRac);
 
   async function nap() {
@@ -81,6 +84,22 @@ async function ve(goc) {
     const r = await goi("POST", "/bo-nao", { thu_muc: duong });
     moi(r, duong.split(/[\\/]/).filter(Boolean).pop()); await nap();
   }
+  // Trình duyệt đưa cả thư mục: hỏi vào đâu rồi tải. Vào bộ não mới thì bỏ lớp thư mục ngoài cùng, vì tên nó đã là tên bộ não.
+  function hopTaiLen(tep) {
+    const ten = tep[0].webkitRelativePath.split("/")[0], dang = phien.toi.bo_nao.find((b) => b.ma === phien.boNao)?.ten;
+    const oTen = h("input", { type: "text", maxlength: "60", value: ten, autocomplete: "off" }), oNhanTen = oNhap("Tên bộ não mới", oTen);
+    const oNao = (v, chu, chon) => h("label", { class: "o-chon" }, h("input", { type: "radio", name: "vao", value: v, checked: chon, onchange: () => { oNhanTen.hidden = v !== "moi"; } }), h("span", {}, chu));
+    const d = hop("Tải lên " + ten, h("p", {}, `${tep.length.toLocaleString("vi-VN")} tệp, ${coDoc(tep.reduce((t, f) => t + f.size, 0))}. Zero chép vào kho của mình, thư mục gốc không đổi.`),
+      bieuMau(laChu ? [h("fieldset", { class: "cac-thu bn-vao" }, h("legend", {}, "Tải vào đâu"), oNao("moi", "Thành một bộ não mới", true), oNao("dang", `Vào ${dang}, bộ não đang mở`, false)), oNhanTen] : [h("p", {}, `Tệp sẽ nằm trong thư mục ${ten} của ${dang}.`)], "Tải lên", async (f) => {
+        if (!laChu || f.elements.vao.value === "dang") taiLen(tep.map((t) => ({ f: t, duong: t.webkitRelativePath })), () => false);
+        else {
+          const tenMoi = oTen.value.trim() || ten, r = await goi("POST", "/bo-nao", { ten: tenMoi });
+          await nap();
+          taiLen(tep.map((t) => ({ f: t, duong: t.webkitRelativePath.slice(ten.length + 1) })), (n) => { bao(`Đã tải ${n.toLocaleString("vi-VN")} tệp vào bộ não ${tenMoi}.`, { nutThem: phien.boNao !== r.ma && ["Mở", () => phien.doiNao(r.ma)], lau: 9000 }); return true; }, r.ma);
+        }
+        d.close();
+      }, nut("Thôi", () => d.close())));
+  }
   async function nhapZip(tep) {
     if (!tep) return;
     nutZip.disabled = true; nutZip.lastChild.data = "Đang nhập";
@@ -95,6 +114,8 @@ async function ve(goc) {
     nutZip.disabled = false; nutZip.lastChild.data = "Nhập từ tệp zip";
   }
   await nap();
+  const tepLen = () => (goc.isConnected ? nap() : removeEventListener("tep-len", tepLen)); // cỡ và số tệp đổi sau mỗi lần tải lên
+  addEventListener("tep-len", tepLen);
 }
 
 export const trang = [{ ma: "bo-nao", ten: "Các bộ não", bt: "bo_nao", nhom: "nao", thu: 80, ve }];
