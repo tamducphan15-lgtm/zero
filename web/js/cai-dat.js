@@ -10,12 +10,16 @@ export async function dangXuat() { try { await goi("POST", "/dang-xuat"); locati
 // Khối của mảng nằm ở thẻ nào. Khối không có tên ở đây thì nằm ở thẻ Chung
 const THE = { "Đăng nhập và thiết bị": "nguoi", "Model": "model", "Giọng nói": "model" };
 const cua = (the) => gop.caiDat.filter((c) => (THE[c.ten] || "cai-dat") === the && (!c.chiChu || phien.toi.nguoi.la_chu));
-const xemNgay = (goc, con) => con && goc.querySelector(`[data-muc="${CSS.escape(con)}"]`)?.scrollIntoView({ block: "start" });
+const xemNgay = (goc, con) => {
+  const e = con && goc.querySelector(`[data-muc="${CSS.escape(con)}"]`);
+  e?.scrollIntoView({ block: "start" });
+  if (e && !e.matches("section")) (e.querySelector("input:checked") || e.querySelector("input, select, button"))?.focus({ preventScroll: true }); // tới tận một ô thì đổi được ngay bằng phím
+};
 // Mọi khối tìm được ở Ctrl K. `tu`: những từ khác người ta hay gõ
 export function mucCaiDat() {
   const chu = phien.toi.nguoi.la_chu, m = (ten, den, tu = "") => ({ ten, den, tu });
   return [...(chu ? [m("Thêm người", "nguoi/them", "người thân người dùng tài khoản thành viên mật khẩu"), m("Mở cùng Windows", "cai-dat/mo-cung-windows", "khởi động tự mở")] : []), m("Đổi mật khẩu", "nguoi/mat-khau", "tài khoản đăng nhập"), m("Tạo bộ não", "bo-nao", "thêm bộ não mới"),
-    ...["cai-dat", "nguoi", "model"].flatMap((the) => cua(the).map((c) => m(c.ten, `${the}/${maMuc(c.ten)}`, c.tu)))];
+    ...["cai-dat", "nguoi", "model"].flatMap((the) => cua(the).flatMap((c) => [m(c.ten, `${the}/${maMuc(c.ten)}`, c.tu), ...(c.o || []).map(([ten, tu]) => m(ten, `${the}/${maMuc(ten)}`, tu))]))];
 }
 
 // con: mã khối muốn xem ngay, như #/cai-dat/linh-vat

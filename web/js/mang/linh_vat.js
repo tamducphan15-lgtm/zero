@@ -27,12 +27,17 @@ function menu() {
   ].filter(Boolean);
 }
 
-function theoNhip(n, { xong, gui }) {
+let batDau = 0; // lúc Zero bắt đầu bận, để biết người ta đã đợi bao lâu
+function theoNhip(n, { xong, gui, canMoi }) {
+  const doi = batDau ? performance.now() - batDau : 0;
+  batDau = n.dang ? batDau || performance.now() : 0;
   than.datSo(n.can); than.datLoi(tenZero(), loi());
   than.datTam(n.trang_thai === "ranh" ? (khuya() ? "khuya" : "ranh") : n.trang_thai);
-  if (gui) than.nay(1.4);
-  if (xong === "xong") { than.thoangQua("xong", 2600); than.nay(4.6); }
-  else if (xong === "loi") than.thoangQua("loi", 6000);
+  if (gui) than.nay(3.6);
+  if (canMoi) than.noiChu("Cần bấm");
+  if (xong === "xong") { than.thoangQua("xong", 2600); than.nay(6.5); if (doi > 10000) than.noiChu("Xong rồi"); } // đợi ngắn thì người ta đang nhìn, khỏi nói
+  else if (xong === "loi") { than.thoangQua("loi", 6000); than.lac(); than.noiChu("Bị lỗi"); }
+  else if (xong) than.gat(); // người ta bấm Dừng
 }
 
 // Hiện khi đã đăng nhập, đang bật, và không ở trong Văn phòng (lúc đó nó ngồi ở bàn của mình)
@@ -64,12 +69,12 @@ addEventListener("tong", () => { if (!than) return bat() && phien.toi && ranhTay
 const DANG = [["trung", "Quả trứng"], ["tron", "Tròn"], ["dau", "Hạt đậu"], ["giot", "Giọt nước"]], DA = [["long_do", "Lòng đỏ"], ["dat_nan", "Đất nặn"], ["man_kinh", "Màn kính"]];
 const MAU = [["theo", "Theo màu nhấn"], ["cam", "Cam"], ["hong", "Hồng"], ["la", "Xanh lá"], ["bien", "Xanh biển"], ["nang", "Vàng nắng"], ["muc", "Mực"]];
 
-export const caiDat = [{ ten: "Linh vật", thu: 1, ve() {
+export const caiDat = [{ ten: "Linh vật", thu: 1, tu: "hình dáng khuôn mặt quả trứng thú cưng", ve() {
   const goc = h("div", { class: "khoi", id: "linh-vat" });
   const nhom = (muc, ten, ds, hinh) => h("fieldset", { class: "lv-chon" }, h("legend", {}, ten), ds.map(([m, chu]) => h("label", {}, h("input", { type: "radio", name: muc, value: m, checked: (gd.dat[muc] || ds[0][0]) === m, onchange: () => { gd.doi({ [muc]: m }); than?.nay(3); } }), h("span", {}, hinh(m), chu))));
   const ve = () => {
     const a = ao(), dang = document.activeElement?.closest?.("#linh-vat") && [document.activeElement.name, document.activeElement.value];
-    goc.replaceChildren(...[h("div", { class: "ud-dau" }, h("p", { class: "nho" }, "Nét mặt đổi theo việc Zero đang làm, bấm vào để mở menu nhanh. Trên máy tính nó nép ở mép màn, kéo lên xuống hay sang mép kia đều được. Trên điện thoại nó ngồi ở thanh trên."), congTac(bat(), "Hiện linh vật", (co) => gd.doi({ lv: co ? "bat" : "tat" }))),
+    goc.replaceChildren(...[h("div", { class: "ud-dau" }, h("p", { class: "nho" }, "Nét mặt đổi theo việc Zero đang làm, bấm vào để mở menu nhanh. Trên máy tính nó đứng ở mép màn, kéo lên xuống hay sang mép kia đều được. Trên điện thoại nó ngồi ở thanh trên."), congTac(bat(), "Hiện linh vật", (co) => gd.doi({ lv: co ? "bat" : "tat" }))),
       ...(bat() ? [nhom("lv_dang", "Dáng", DANG, (m) => trungPhang({ ...a, anh: "", dang: m })), nhom("lv_da", "Kiểu", DA, (m) => trungPhang({ ...a, anh: "", da: m })),
         nhom("lv_mau", "Màu", MAU, (m) => trungPhang({ ...a, anh: "", long: m === "theo" ? MAU_LONG[gd.dat.mau || "cam"] : MAU_LONG[m], co: 40 })),
         h("div", { class: "o" }, h("span", { class: "gd-nhan" }, "Khuôn mặt"), chonAnh("linh_vat", "Dùng ảnh của anh chị", true), a.anh && a.da === "dat_nan" && h("p", { class: "nho" }, "Kiểu Đất nặn không có chỗ cho ảnh. Chọn Lòng đỏ hay Màn kính để thấy ảnh.")),

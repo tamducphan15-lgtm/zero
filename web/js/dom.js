@@ -162,11 +162,21 @@ export function bieuMau(than, nhanNut, gui, phu) {
 // ---------- thông báo nổi ----------
 const khay = h("div", { class: "khay-bao", role: "status", "aria-live": "polite" });
 document.body.append(khay);
-// Giữa đáy màn. Ở Trò chuyện thì đứng trên ô soạn, ô soạn cao lên thì dời theo
-const oSoan = () => document.querySelector(".o-chat .soan"), datKhay = () => { const s = oSoan(), t = document.querySelector(".than")?.getBoundingClientRect(); khay.style.left = t && innerWidth > 860 ? t.left + t.width / 2 + "px" : ""; khay.style.bottom = (s ? innerHeight - s.getBoundingClientRect().top + 12 : 24) + "px"; }, theoSoan = new ResizeObserver(datKhay);
-const neoKhay = () => { theoSoan.disconnect(); theoSoan.observe(oSoan() || document.body); };
+// Ở Trò chuyện thì đứng trên cùng của khung chat: đáy có câu trả lời mới nhất với hàng nút của nó, bảng gợi ý và ô soạn. Trang khác thì giữa đáy màn, ngay trên thanh soạn ở đáy (data-o-day) nếu có
+function datKhay() {
+  const cuon = document.querySelector(".o-chat .cuon")?.getBoundingClientRect(), t = document.querySelector(".than")?.getBoundingClientRect(), day = [...document.querySelectorAll("[data-o-day]")].map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight);
+  khay.style.left = t && innerWidth > 860 ? (cuon ? cuon.left + cuon.width / 2 : t.left + t.width / 2) + "px" : "";
+  khay.style.top = cuon ? cuon.top + 10 + "px" : "auto"; khay.style.bottom = cuon ? "auto" : Math.max(24, innerHeight - Math.min(innerHeight, ...day.map((r) => r.top)) + 12) + "px";
+}
+// Chỉ theo dõi khi có lời báo: trang tới muộn, thanh soạn cao lên thì dời theo
+let hanDat = 0;
+const datSau = () => { hanDat ||= requestAnimationFrame(() => { hanDat = 0; datKhay(); }); }, theoTrang = new MutationObserver(datSau), theoCo = new ResizeObserver(datSau);
+new MutationObserver(() => {
+  theoTrang.disconnect(); theoCo.disconnect(); datKhay();
+  if (khay.children.length) { theoTrang.observe(document.getElementById("goc"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style"] }); theoCo.observe(document.body); }
+}).observe(khay, { childList: true });
 // Sang trang khác thì lời báo cũ đi theo trang cũ, trừ lỗi và lời có nút. Lời vừa ra cùng lúc đổi trang là nói về trang mới
-addEventListener("hashchange", () => setTimeout(() => { neoKhay(); for (const o of [...khay.children]) if (o.bo && performance.now() - o.luc > 700) o.bo(); }));
+addEventListener("hashchange", () => setTimeout(() => { for (const o of [...khay.children]) if (o.bo && performance.now() - o.luc > 700) o.bo(); }));
 
 // nutThem: [chữ, việc], cho thông báo có chỗ để mở. Lỗi ở lại tới khi đóng, thứ khác tự tắt; trang đang ẩn thì chờ người quay lại mới đếm giờ. Trả về hàm đóng.
 export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac], loi, lau = nutThem ? 8000 : 5000 } = {}) {
@@ -179,7 +189,7 @@ export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac]
     nutHinh("dong", "Đóng thông báo", bo));
   o.luc = performance.now(); if (!loi && !nutThem) o.bo = bo;
   for (const c of [...khay.children]) if (c.firstChild.textContent === String(chu)) c.remove(); // báo lại đúng câu đó thì thay, không chồng
-  khay.append(o); neoKhay();
+  khay.append(o);
   while (khay.children.length > 3) (khay.querySelector(".bao-noi:not(.loi)") || khay.firstChild).remove();
   dem();
   return bo;
@@ -222,6 +232,9 @@ export async function chepChu(chu, nutBam) {
   nutBam.replaceChildren(bieu("xong", 15), "Đã chép");
   setTimeout(() => { nutBam.replaceChildren(...cu); delete nutBam.dataset.chep; }, 1600);
 }
+
+// Cắt tên dài để đưa vào một câu: dừng ở hết một chữ, có ba chấm
+export const gonTen = (ten, dai = 40) => (ten.length <= dai ? ten : ten.slice(0, dai + 1).replace(/\s+\S*$/, "").slice(0, dai) + "...");
 
 export const thuong = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 
