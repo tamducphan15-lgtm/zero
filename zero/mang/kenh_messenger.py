@@ -21,7 +21,7 @@ DANG_KY = "messages,messaging_postbacks,message_echoes"
 CUA_ZERO = "zero"  # dấu gắn vào tin Zero gửi, để tin dội lại không bị coi là nhân viên gõ
 BL = "bl:"  # đầu mã cuộc chat của một bình luận
 _LOI = {190: ("Mã truy cập của Trang đã hết hạn hoặc sai.", "Lấy mã mới trong trang nhà phát triển của Meta rồi nối lại."), 10: ("Meta chưa cho ứng dụng này gửi.", "Thường vì quá 24 giờ kể từ tin cuối của khách, hoặc ứng dụng chưa được duyệt quyền nhắn tin."),
-        200: ("Ứng dụng Meta chưa có quyền này.", "Chuyển ứng dụng sang chế độ Live và xin quyền pages_messaging."), 551: ("Khách này hiện không nhận được tin.", "Khách đã chặn Trang hoặc tài khoản không còn."), 613: ("Meta báo gửi quá nhanh.", "Đợi vài phút rồi gửi lại."),
+        200: ("Ứng dụng Meta chưa có quyền này.", "Trong ứng dụng Meta: xin quyền \"pages_messaging\" ở \"App Review\", rồi bấm \"Publish\"."), 551: ("Khách này hiện không nhận được tin.", "Khách đã chặn Trang hoặc tài khoản không còn."), 613: ("Meta báo gửi quá nhanh.", "Đợi vài phút rồi gửi lại."),
         10900: ("Bình luận này đã được nhắn riêng một lần rồi.", "Meta chỉ cho một lần mỗi bình luận."), 10903: ("Bình luận này không nhắn riêng được nữa.", "Đã quá 7 ngày, hoặc bình luận đã bị xoá.")}
 
 
@@ -47,10 +47,20 @@ async def goi(n, cach: str, duong: str, **kw) -> dict:
 
 class Messenger(Kenh):
     ma, ten, nhan, tran, het_han = "messenger", "Messenger và bình luận", "goi", 1900, 24
-    o = [("trang", "Mã số của Trang", "Dãy số, ở phần Giới thiệu của Trang."), ("token", "Mã truy cập của Trang", "Page access token, bắt đầu bằng EAA..."), ("bi_mat_app", "App secret", "Ở App settings, mục Basic.")]
-    cac_buoc = ["Mở developers.facebook.com, tạo một ứng dụng loại Business, thêm sản phẩm Messenger.", "Trong phần Messenger, chọn Trang rồi tạo mã truy cập của Trang.", "Điền ba ô dưới đây. Nối xong, chép địa chỉ nhận tin vào mục Webhooks của ứng dụng, ô Verify token gõ gì cũng được.",
-                "Ở Webhooks chọn nhận messages, message_echoes. Muốn có bình luận thì chọn thêm feed.", "Khi ứng dụng còn ở chế độ thử, Meta chỉ chuyển tin của người có tên trong ứng dụng. Khách thật thì phải chuyển sang Live và xin quyền pages_messaging."]
-    dan_dia_chi = "Dán vào Callback URL ở mục Webhooks của ứng dụng Meta."
+    nang = "Việc này mất chừng 30 phút và cần tài khoản nhà phát triển của Meta, không mất tiền. Nhờ được người làm web thì bấm Chép hướng dẫn gửi họ, họ lấy giúp các mã để điền."
+    hien = {"trang"}
+    o = [("trang", "Mã số của Trang", "Dãy số, lấy ở bước 6."), ("token", "Mã truy cập của Trang", "Bắt đầu bằng EAA, lấy ở bước 5."), ("bi_mat_app", "App secret", "Lấy ở bước 7.")]
+    cac_buoc = ["Mở developers.facebook.com/apps và đăng nhập bằng nick Facebook đang quản lý Trang. Lần đầu, bấm \"Get Started\" rồi làm theo để có tài khoản nhà phát triển.",
+                "Bấm \"Create App\", đặt tên tuỳ ý. Tới chỗ chọn mục đích, chọn \"Engage with customers on Messenger from Meta\".",
+                "Trong ứng dụng vừa tạo, bấm \"Use cases\" ở cột trái, bấm \"Customize\", rồi mở \"Messenger API Setup\".",
+                "Ở phần \"Generate access tokens\", bấm \"Connect\", chọn Trang của tiệm, bấm \"Continue\" rồi \"Save\".",
+                "Cạnh tên Trang, bấm \"Generate\". Chép dãy chữ bắt đầu bằng EAA, dán vào ô Mã truy cập của Trang ở dưới.",
+                "Chép dãy số nằm dưới tên Trang, dán vào ô Mã số của Trang.",
+                "Ở cột trái mở \"App settings\", rồi \"Basic\". Bấm \"Show\" ở dòng \"App secret\", chép vào ô App secret."]
+    buoc_sau = ["Quay lại \"Messenger API Setup\", phần \"Configure webhooks\". Dán địa chỉ nhận tin của Zero vào \"Callback URL\".", "Ô \"Verify token\" gõ chữ gì cũng được, ví dụ zero. Bấm \"Verify and save\".",
+                "Trong danh sách hiện ra, bật \"messages\" và \"message_echoes\". Muốn nhận cả bình luận dưới bài đăng thì bật thêm \"feed\".", "Thử: dùng nick đang quản lý ứng dụng nhắn vào Trang, tin phải hiện ở Hộp thư.",
+                "Để khách thật nhắn được: vào \"App Review\" xin quyền \"pages_messaging\", Meta duyệt trong vài ngày. Duyệt xong, bấm \"Publish\" ở cột trái."]
+    dan_dia_chi = "Dán vào ô \"Callback URL\" trong ứng dụng Meta."
 
     async def kiem(self, bi_mat: dict) -> dict:
         ky = hmac.new(bi_mat["bi_mat_app"].encode(), bi_mat["token"].encode(), hashlib.sha256).hexdigest()

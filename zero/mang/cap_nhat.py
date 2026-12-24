@@ -50,10 +50,9 @@ def dich(ma: Path) -> str:
 def tinh_hinh(ma: Path = GOC_MA) -> dict:
     """{nay, den, moi: [tên từng thay đổi], ly_do}. Có `ly_do` là chưa chuyển được."""
     if not kho_git.la_kho(ma):
-        return {"nay": "", "den": "", "moi": [], "ly_do": "Zero trên máy này không cài từ kho mã nên không tự cập nhật được."}
-    ten = lambda m: kho_git.git(ma, "log", "-1", "--format=%h, %cd", "--date=format:%d/%m/%Y %H:%M", m)  # noqa: E731
+        return {"nay": "", "ma": "", "den": "", "moi": [], "ly_do": "Zero trên máy này không cài từ kho mã nên không tự cập nhật được."}
     nay, den = kho_git.git(ma, "rev-parse", "HEAD"), dich(ma)
-    ra = {"nay": ten("HEAD"), "den": den, "moi": [], "ly_do": ""}
+    ra = {"nay": kho_git.git(ma, "log", "-1", "--format=%cd", "--date=format:%d/%m/%Y, %H:%M", "HEAD"), "ma": nay[:7], "den": den, "moi": [], "ly_do": ""}
     if not den or den == nay or kho_git.git(ma, "merge-base", nay, den, bo_loi=True) == den:
         return ra | {"den": ""}
     if kho_git.git(ma, "merge-base", nay, den, bo_loi=True) != nay:

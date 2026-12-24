@@ -1,6 +1,7 @@
 """Trang Code: sửa trong thư mục mã, thấy từng dòng đổi, trả về được từng byte, cây riêng không đụng thư mục gốc, đẩy và gộp, đưa phiên Claude Code sang, cửa sổ lệnh thật."""
 import asyncio
 import json
+import os
 import shutil
 import sys
 import time
@@ -242,3 +243,11 @@ def test_vao_tu_xa_thi_chi_xem_va_lap_ke_hoach(tam, kho_ma, monkeypatch):
     for cach, duong, than in (("POST", f"/api/ma-nguon/{ma}/day", {"loi": "x"}), ("POST", f"/api/ma-nguon/{ma}/gop", {}), ("PUT", f"/api/ma-nguon/{ma}/tep", {"ten": "a.py", "chu": "x"}), ("POST", "/api/ma-nguon", {"thu_muc": str(kho_ma)})):
         r = tam.http.request(cach, duong, json=than, headers=xa)
         assert r.status_code == 403 and "ngồi ở máy" in r.json()["loi"], (duong, r.text)
+
+
+def test_chon_thu_muc_khong_hop_thi_biet_ngay_va_biet_vi_sao(tam):
+    xem = lambda d: tam.http.get("/api/ma-nguon/thu-muc-git", params={"duong": str(d)}).json()  # noqa: E731
+    assert "Zero giữ dữ liệu" in xem(kho.goc)["loi"] and "của Windows" in xem(os.environ["SYSTEMROOT"])["loi"]
+    r = xem(Path.home())
+    assert "rộng quá" in r["loi"] and "Documents" in r["cach_sua"]
+    assert "Zero giữ dữ liệu" in tam.goi("POST", "/api/ma-nguon", 400, thu_muc=str(kho.goc))["loi"]

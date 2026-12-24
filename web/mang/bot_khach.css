@@ -3,6 +3,13 @@
 .bk-ten:hover { text-decoration: underline; text-underline-offset: 3px; }
 .bk-che { max-width: 100%; flex-wrap: wrap; }
 .bk-gio .o { flex: 1 1 120px; }
+.bk-buoc li { display: flex; gap: var(--space-12); padding: var(--space-6) 0; color: var(--text2); }
+.bk-buoc li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); }
+.bk-buoc .toi { color: var(--text); font-weight: var(--fw-600); }
+.bk-buoc .toi .so-buoc { background: var(--accent-wash-2); color: var(--accent-ink); }
+.bk-buoc .da .so-buoc { background: var(--ok-wash); color: var(--green); }
+.bk-buoc select { width: auto; max-width: 100%; }
+.bk-che :disabled + span { opacity: 0.5; }
 .bk-hai { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-14); align-items: start; }
 .bk-thu { display: flex; flex-direction: column; gap: var(--space-10); max-height: 420px; overflow-y: auto; }
 .bk-thu:empty { display: none; }

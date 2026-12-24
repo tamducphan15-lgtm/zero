@@ -3,10 +3,12 @@ import json
 import time
 
 import pytest
+from playwright.sync_api import expect
 
 from test_quy_trinh import cho, gio, lam  # noqa: F401
 from test_theo_lich import GUI_THU, SANG
-from zero import kho, luot, theo_lich
+from test_trang import p, trinh_duyet  # noqa: F401
+from zero import kho, luot, quyen, theo_lich
 from zero.mang import bang_viec, cong_su
 
 
@@ -95,6 +97,68 @@ def test_may_kiem_chua_dat_thi_lam_lai_dung_phan_da_tich(tam, gio):  # noqa: F81
     vao = (kho.goc / "phien-gia" / kho.mot(gio.bo_nao(), "SELECT phien FROM hoi_thoai WHERE ma=(SELECT hoi_thoai FROM viec WHERE ma=?)", ma)["phien"]).read_text("utf-8")
     assert vao.count("Sai ngày") and "# Chỗ phải làm lại\n- Sai ngày" in vao and "Bản đầu" in vao
     assert not can(tam, "nghi")
+
+
+def test_dong_tom_tat_la_cau_dau_khong_co_manh_bang_mo_ra_co_du_va_co_tep(tam, gio):  # noqa: F811
+    kho.thu_muc_tep(gio.bo_nao()).joinpath("tong.txt").write_text("x", "utf-8")
+    ma = giao(gio, 'goi Write {"file_path": "tong.txt", "content": "x"}')
+    lan, = tam.goi("GET", f"/api/bang-viec/viec/{ma}")
+    assert lan["tep"] == ["tong.txt"]
+    chu = "Tổng chưa giao **1.650.000 đồng**, đã ghi vào `tong.txt`.\n\n| Đơn | Tiền |\n| --- | --- |\n| Chị Lan | 450.000 |\n\n" + "Đơn cô Mai trễ hai ngày nên cần gọi lại sớm. " * 6
+    kho.sua(gio.bo_nao(), "tin", kho.mot(gio.bo_nao(), "SELECT tin FROM lan_chay WHERE viec=?", ma)["tin"], chu=chu)
+    x, = [x for x in bang(tam)["xong"] if x["viec"] == ma]
+    assert x["chu"].startswith("Tổng chưa giao 1.650.000 đồng, đã ghi vào tong.txt. Đơn cô Mai") and x["chu"].endswith("sớm.") and "|" not in x["chu"] and "--" not in x["chu"]
+    assert tam.goi("GET", f"/api/bang-viec/viec/{ma}")[0]["chu"] == chu
+    assert bang_viec.tom_tat("chữ " * 100).endswith("chữ…")
+
+
+# ---------- đặt theo giờ ngay tại trang ----------
+def test_dat_theo_gio_hoi_gio_tai_cho_mac_dinh_mot_lan(tam, p):  # noqa: F811
+    truoc = {v["ma"] for v in tam.goi("GET", "/api/viec")}
+    p.goto("/#/viec")
+    p.get_by_label("Giao việc gì?").fill("noi Ghi nhịp")
+    p.get_by_role("button", name="Đặt theo giờ").click()
+    expect(p.get_by_label("Khi nào chạy")).to_have_value("mot_lan")
+    assert p.url.endswith("#/viec") and "Khi có sự kiện" not in p.get_by_label("Khi nào chạy").inner_text()
+    p.get_by_label("Ngày giờ").fill("")
+    p.get_by_role("button", name="Đặt lịch").click()
+    assert {v["ma"] for v in tam.goi("GET", "/api/viec")} == truoc  # chưa có giờ thì chưa đặt gì
+    p.get_by_label("Ngày giờ").fill("2050-03-04T09:30")
+    p.get_by_role("button", name="Đặt lịch").click()
+    expect(p.locator(".bao-noi")).to_contain_text("Lần tới: 09:30")
+    v, = [v for v in tam.goi("GET", "/api/viec") if v["ma"] not in truoc]
+    assert v["lich"] == {"kieu": "mot_lan", "luc": "2050-03-04T09:30:00"} and v["loi_giao"] == "noi Ghi nhịp" and p.url.endswith("#/viec")
+    tam.goi("DELETE", f"/api/viec/{v['ma']}")
+
+
+def test_dat_viec_trong_chat_thi_kem_ma_viec_de_hien_the_nho(tam, gio):  # noqa: F811
+    t = tam.hoi('zero dat_viec {"ten": "Báo cáo", "loi_giao": "noi 5", "lich": {"kieu": "ngay", "gio": "07:00"}}')
+    v, = [v for v in tam.goi("GET", "/api/viec") if v["ten"] == "Báo cáo"]
+    assert t["mang"]["viec"] == [v["ma"]] and "viec" not in tam.hoi("noi chào").get("mang", {})
+
+
+# ---------- lệnh máy nào phải hỏi ----------
+@pytest.mark.parametrize("lenh,viec", [
+    ('cd "C:/bo_nao/tep" && ls -la thu/ 2>&1; if [ -f thu/su-kien.txt ]; then echo "--- content:"; cat -A thu/su-kien.txt | tail -n 20; fi', ""),
+    ("[ -d thu ] && cut -d , -f 2 don.csv | sort", ""), ("cat gui.py", ""), ("grep start nhat-ky.txt", ""), ("for f in *.txt; do head -n 2 $f; done", ""), ("python tinh.py", ""), ("test -f a.txt && python tinh.py", ""),
+    ("python gui.py", "điều khiển"), ("cat a.txt; python gui.py", "điều khiển"), ("ls\npython gui.py", "điều khiển"), ("echo $(python gui.py)", "điều khiển"), ("ls | python gui.py", "điều khiển"), ("start zalo.exe", "mở một chương trình"),
+    ('curl -s "http://x.vn/a?b=1&c=2" -d "{}" ', "gửi dữ liệu"), ("curl -F tep=@a.txt http://x.vn", "gửi dữ liệu"), ("curl -X POST http://x.vn", "gửi dữ liệu"), ("curl.exe --data-binary @a.txt http://x.vn", "gửi dữ liệu"),
+    ("gh api repos/a/b/issues -f title=x", "gửi dữ liệu"), ("git push", "gửi dữ liệu"), ('echo "import pyautogui" > x.py', "điều khiển")])
+def test_lenh_chi_xem_thi_khong_hoi_lenh_gui_hay_dieu_khien_thi_hoi(tmp_path, lenh, viec):
+    (tmp_path / "gui.py").write_text("import pyautogui\n", "utf-8")
+    (tmp_path / "tinh.py").write_text("print(1)\n", "utf-8")
+    ra = quyen.lenh_lam_that(lenh, tmp_path)
+    assert ra.startswith(viec) and bool(ra) is bool(viec)
+
+
+def test_viec_nen_xem_thu_muc_thi_chay_luon_con_hoi_thi_noi_bang_loi_thuong(tam, gio):  # noqa: F811
+    lenh = "goi Bash " + json.dumps({"command": "ls -la thu; [ -f a.txt ] && cat a.txt", "description": "Xem thư mục thu"}, ensure_ascii=False)
+    assert "đã chạy Bash" in tra_loi(gio, giao(gio, lenh)) and not can(tam, "the")
+    v = gio.dat("goi Bash " + json.dumps({"command": "python -c 'import uiautomation'", "description": "Nhắn Lan qua Zalo"}, ensure_ascii=False), {"kieu": "lam_ngay"})
+    t = gio.cho_the(v["ma"])
+    assert t["nhan"] == "Zero muốn điều khiển một cửa sổ trên máy: Nhắn Lan qua Zalo"
+    tam.goi("POST", f"/api/the/{t['ma']}", dong_y=False)
+    gio.cho(v["ma"], 1, "xong")
 
 
 # ---------- công tắc ----------

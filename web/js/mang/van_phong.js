@@ -1,5 +1,5 @@
 // Trang Văn phòng: Zero và các chuyên gia đang làm gì, bằng phòng 3D hoặc danh sách. Điện thoại, máy yếu và ai thích thì dùng danh sách.
-import { h, NET, nut, khoiLoi, lucNao } from "../dom.js";
+import { h, NET, nut, nutHinh, khoiLoi, lucNao } from "../dom.js";
 import { lay, phien } from "../goi.js";
 import { MAU_LONG, trungPhang } from "../linh-vat/phang.js";
 
@@ -20,7 +20,7 @@ function dongPhu(c) {
 }
 
 async function ve(goc) {
-  let ds = [], phong = null, hen = 0, kieu = nho.matches ? "phang" : localStorage.getItem(KHOA) || "3d", song = true;
+  let ds = [], phong = null, hen = 0, kieu = nho.matches ? "phang" : localStorage.getItem(KHOA) || "3d", song = true, khong3d = false;
   const vua = new Map(), cu = new Map(), nhan = new Map(), khung = h("div", { class: "vp" }), noi = h("div", { class: "vp-dong", role: "status" });
   const canvas = () => khung.querySelector("canvas");
   const doiKieu = nut("", () => { kieu = kieu === "3d" ? "phang" : "3d"; localStorage.setItem(KHOA, kieu); dung(); }, { kieu: "vp-kieu" });
@@ -37,16 +37,25 @@ async function ve(goc) {
   }
   async function dung3d() {
     const cv = h("canvas", { "aria-hidden": "true" }), lop = h("div", { class: "vp-nhan" });
-    khung.replaceChildren(cv, lop, noi, h("div", { class: "vp-goc" }, nho.matches ? null : doiKieu));
+    khung.replaceChildren(cv, lop, noi, h("div", { class: "vp-goc" }, nho.matches ? null : doiKieu), oChon);
     let mo;
     try { mo = await import("../linh-vat/phong.js"); } catch { mo = null; }
     if (!song || canvas() !== cv) return;
-    phong = mo?.taoPhong(khung, cv, { nhan: (ma) => nhan.get(ma)?.el, mo: (ma) => { location.hash = PHONG(ma); }, tinh: () => itDong.matches });
-    if (!phong) { kieu = "phang"; dung(); return; } // máy không vẽ được 3D
+    phong = mo?.taoPhong(khung, cv, { nhan: (ma) => nhan.get(ma)?.el, mo: chon, tinh: () => itDong.matches });
+    if (!phong) { khong3d = true; kieu = "phang"; dung(); return; }
     phong.tong(sang(), nhanMau()); cv.classList.add("hien"); veLai();
   }
-  function dungPhang() { khung.replaceChildren(h("div", { class: "vp-dau" }, noi, nho.matches ? null : doiKieu), h("ul", { class: "vp-ds" })); veLai(); }
+  function dungPhang() { khung.replaceChildren(h("div", { class: "vp-dau" }, noi, khong3d ? h("p", { class: "nho" }, "Máy này không vẽ được phòng 3D.") : nho.matches ? null : doiKieu), h("ul", { class: "vp-ds" })); veLai(); }
 
+  // Bấm một người trong phòng 3D: hiện người đó đang làm gì, như một dòng của danh sách.
+  let dangChon = null;
+  const oChon = h("section", { class: "vp-chon", hidden: true, "aria-live": "polite" });
+  function chon(ma) { dangChon = ma; veChon(); }
+  function veChon() {
+    const c = ds.find((x) => x.ma === dangChon), d = c?.dang[0];
+    oChon.hidden = !c;
+    if (c) oChon.replaceChildren(h("div", { class: "hang" }, h("strong", {}, c.ten), nutHinh("dong", "Đóng", () => chon(null), { class: "day" })), h("p", { class: "vp-viec" }, dongPhu(c)), h("div", { class: "hang" }, d?.hoi_thoai && h("a", { class: "nut nut-xac-nhan", href: `#/tro-chuyen/${d.hoi_thoai}/${d.tin}` }, "Xem việc đang làm"), h("a", { class: "nut", href: PHONG(c.ma) }, "Trò chuyện")));
+  }
   function veLai() {
     if (!ds.length) return;
     const lam = ds.filter((c) => c.dang.length).length;
@@ -59,6 +68,7 @@ async function ve(goc) {
       return;
     }
     if (!phong) return;
+    if (dangChon !== null) veChon();
     const lop = khung.querySelector(".vp-nhan"), con = new Set(ds.map((c) => c.ma));
     for (const [ma, n] of nhan) if (!con.has(ma)) { n.el.remove(); nhan.delete(ma); }
     for (const c of ds) {
@@ -96,4 +106,4 @@ async function ve(goc) {
   dung(); await nap();
 }
 
-export const trang = [{ ma: "van-phong", ten: "Văn phòng", bt: "van_phong", trong: "chuyen-gia", thu: 7, rong: true, ve }];
+export const trang = [{ ma: "van-phong", ten: "Văn phòng", bt: "van_phong", trong: "chuyen-gia", thu: 7, rong: true, tu: "3d ai đang làm gì", ta: "Nhìn một cái biết Zero và từng chuyên gia đang làm gì.", ve }];

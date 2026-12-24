@@ -1,15 +1,15 @@
 // Trang Sao lưu: tình trạng, sao lưu ngay, bản mã hoá ra thư mục khác, khôi phục một bộ não hay cả máy.
 import { h, bieu, nut, NET, khoiLoi, bao, hop, oNhap, bieuMau, oMatKhau, hoiXoa, lucNao } from "../dom.js";
-import { goi, lay } from "../goi.js";
+import { goi, lay, tenTep } from "../goi.js";
 import { co } from "../tep/xem.js";
 import { chonThuMuc } from "./bo_nao.js";
 
 NET.sao_luu = "M12 13v8M8 17l4 4 4-4M4.4 15.3A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.4 8.3";
-const VI = { dem: "Hằng đêm", tay: "Anh chị bấm", truoc_khoi_phuc: "Trước khi khôi phục", truoc_cap_nhat: "Trước khi cập nhật", mo: "Lúc mở bản mới" };
+const VI = { dem: "Tự động", tay: "Bấm tay", truoc_khoi_phuc: "Trước khi khôi phục", truoc_cap_nhat: "Trước khi cập nhật", mo: "Lúc mở bản mới" };
 
 async function ve(goc) {
   const than = h("div", { class: "khoi" });
-  goc.append(h("p", { class: "dan" }, "Mỗi đêm Zero tự chụp mọi thứ: trò chuyện, trí nhớ, ghi chú, tệp, việc, khoá ứng dụng. Giữ bảy ngày gần nhất, rồi mỗi tuần một bản trong 30 ngày."), than);
+  goc.append(h("p", { class: "dan" }, "Gồm trò chuyện, trí nhớ, ghi chú, tệp, việc, khoá ứng dụng. Giữ bảy ngày gần nhất, rồi mỗi tuần một bản trong 30 ngày."), than);
   let hen;
   async function nap() {
     clearTimeout(hen);
@@ -43,7 +43,7 @@ async function ve(goc) {
     const d = hop("Đặt mật khẩu cho bản sao lưu", h("p", { class: "con-nghi" }, bieu("canh_bao", 16), h("span", {}, "Ghi mật khẩu này ra chỗ khác ngoài máy. Quên thì không ai mở được bản sao lưu, kể cả Zero.")), bieuMau([oNhap("Mật khẩu", a, "Ít nhất 8 ký tự. Thư mục đã có bản sao lưu cũ thì nhập đúng mật khẩu cũ."), oNhap("Nhập lại", b)], "Bật", async (f) => {
       if (f.elements.a.value !== f.elements.b.value) throw { loi: "Hai lần nhập không giống nhau." };
       const r = await goi("PUT", "/sao-luu/ngoai", { thu_muc: duong, mat_khau: f.elements.a.value });
-      d.close(); bao(`Đã bật. Bản đầu tiên chép ngay khi bấm Sao lưu ngay, hoặc đêm nay. Nằm ở ${r.thu_muc}.`, { lau: 9000 }); await nap();
+      d.close(); bao(`Đã bật, chép vào thư mục ${tenTep(r.thu_muc)}. Bấm Sao lưu ngay để có bản đầu tiên, không thì đêm nay Zero tự chép.`, { lau: 9000 }); await nap();
     }, nut("Thôi", () => d.close())));
   }
 
@@ -73,4 +73,4 @@ async function ve(goc) {
   await nap();
 }
 
-export const trang = [{ ma: "sao-luu", ten: "Sao lưu", bt: "sao_luu", trong: "cai-dat", thu: 80, chiChu: true, ve }];
+export const trang = [{ ta: "Mỗi đêm Zero tự chụp lại mọi thứ, để máy hỏng hay lỡ xoá thì lấy lại được.", ma: "sao-luu", ten: "Sao lưu", bt: "sao_luu", trong: "cai-dat", thu: 80, chiChu: true, ve }];

@@ -43,7 +43,10 @@ class Kenh:
     nhan = "hoi"  # hoi: Zero tự hỏi máy chủ của kênh. goi: kênh gọi vào địa chỉ nhận tin, nên Zero phải mở ra ngoài
     o: list[tuple[str, str, str]] = []  # (tên ô, nhãn, lời chỉ), các ô phải điền lúc nối
     tuy_o: set[str] = set()  # ô được để trống
-    cac_buoc: list[str] = []  # cách lấy các thứ phải điền
+    hien: set[str] = set()  # ô không phải bí mật: hiện chữ lúc gõ, và điền sẵn khi sửa
+    cac_buoc: list[str] = []  # cách lấy các thứ phải điền, mỗi dòng một việc
+    buoc_sau: list[str] = []  # việc phải làm ở trang của hãng sau khi nối, mỗi dòng một việc
+    nang = ""  # nói trước khi nối mất công, để chủ tiệm biết nên tự làm hay nhờ người
     rui_ro = ""  # điều phải nói trước khi nối
     dan_dia_chi = ""  # dán địa chỉ nhận tin vào đâu
     tran = 2000  # số chữ nhiều nhất của một tin

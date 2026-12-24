@@ -38,7 +38,7 @@ export const caiDat = [{ ten: "Model", thu: 10, chiChu: true, ve() {
   function ve(moi) {
     d = moi;
     goc.replaceChildren(
-      h("p", { class: "nho" }, "Zero trả lời bằng model đứng đầu. Model đó hết lượt hay hỏng thì câu đang hỏi chuyển ngay sang model kế tiếp đang bật, và câu trả lời ghi rõ model nào đã trả lời."),
+      h("p", { class: "nho" }, "Thứ tự từ trên xuống là thứ tự Zero thử. Model đứng đầu hết lượt hay hỏng thì câu đang hỏi chuyển ngay sang model kế tiếp đang bật, và câu trả lời ghi rõ model nào đã trả lời."),
       h("ol", { class: "ds-model" }, d.may.map(dong)),
       h("p", { class: "nho", role: "status" }),
       oNhap("Mức suy luận", chon(MUC, d.muc, (muc) => doi("", { muc })), "Càng cao càng kỹ, nhưng chậm hơn và tốn lượt hơn."),
@@ -65,7 +65,7 @@ export const caiDat = [{ ten: "Model", thu: 10, chiChu: true, ve() {
     const doiModel = (model) => doi("/" + m.may, { model }, i ? "" : "Đang thử model mới");
     return h("li", { class: tat ? "tat" : "", "aria-label": m.ten },
       h("div", { class: "ud-dau" },
-        h("div", { class: "ud-ten" }, h("h3", {}, m.ten), i === 0 && h("span", { class: "huy chinh" }, "Model chính"), h("span", { class: "huy " + kieu }, chu)),
+        h("div", { class: "ud-ten" }, h("h3", {}, `${i + 1}. ${m.ten}`), h("span", { class: "huy" + (i ? "" : " chinh") }, i ? (tat || canKhoa ? "Không dùng" : "Dự phòng") : "Model chính"), h("span", { class: "huy " + kieu }, chu)),
         h("div", { class: "hang thu-tu" },
           nutHinh("len", `Đưa ${m.ten} lên`, () => dich(-1), { disabled: i === 0 }), nutHinh("xuong", `Đưa ${m.ten} xuống`, () => dich(1), { disabled: i === d.may.length - 1 }),
           i > 0 && !canKhoa && congTac(m.bat, `Dùng ${m.ten} làm dự phòng`, (bat) => doi("/" + m.may, { bat })))),
@@ -99,3 +99,20 @@ export const caiDat = [{ ten: "Model", thu: 10, chiChu: true, ve() {
   nap();
   return goc;
 } }];
+
+// Dưới mỗi câu trả lời: model nào đã viết. Cả trang cùng vẽ một lúc nên gom lại hỏi một lần.
+let doi = new Map(), hen;
+const daBiet = new Map();
+export function nutTin(tin) {
+  if (tin.vai !== "zero" || tin.trang_thai === "dang") return null;
+  const o = h("span", { class: "tin-model", title: "Model đã viết câu này" }, daBiet.get(tin.ma) || "");
+  if (!daBiet.has(tin.ma)) { doi.set(tin.ma, [...(doi.get(tin.ma) || []), o]); clearTimeout(hen); hen = setTimeout(hoiTen, 60); }
+  return o;
+}
+async function hoiTen() {
+  const cho = doi; doi = new Map();
+  for (let ds = [...cho.keys()]; ds.length; ds = ds.slice(80)) try {
+    const ten = await lay("/model/tin?ma=" + ds.slice(0, 80).map(encodeURIComponent).join(","));
+    for (const ma of ds.slice(0, 80)) { daBiet.set(ma, ten[ma] || ""); cho.get(ma).forEach((o) => { o.textContent = ten[ma] || ""; }); }
+  } catch { return; } // thiếu tên model thì câu trả lời vẫn đọc được
+}

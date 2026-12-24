@@ -63,12 +63,20 @@ async def _goi(n: Noi, cach: str, duong: str, **kw) -> dict:
 
 class ZaloOA(Kenh):
     ma, ten, nhan, tran, het_han = "zalo_oa", "Zalo OA", "goi", 1900, 48
-    o = [("app", "App ID", "Dãy số, ở trang Thông tin ứng dụng."), ("bi_mat_app", "App secret key", "Khoá bí mật của ứng dụng."), ("bi_mat_oa", "OA secret key", "Ở mục Webhook của ứng dụng, dùng để kiểm chữ ký."), ("lam_moi", "Refresh token", "Ở Công cụ, API Explorer, chọn OA rồi Lấy Access Token."),
-         ("xac_thuc", "Mã xác thực tên miền", "Zalo đưa ở mục Xác thực domain, dạng zalo_verifier....html. Chưa có thì để trống.")]
+    nang = "Việc này mất chừng 30 phút, cần một Zalo OA của tiệm và một tên miền riêng. Nhờ được người làm web thì bấm Chép hướng dẫn gửi họ, họ lấy giúp các mã để điền."
+    hien = {"app", "xac_thuc"}
+    o = [("app", "App ID", "Dãy số, lấy ở bước 2."), ("bi_mat_app", "App secret key", "Lấy ở bước 2."), ("bi_mat_oa", "OA secret key", "Lấy ở bước 4. Zero dùng mã này để biết tin đúng là do Zalo gửi."), ("lam_moi", "Refresh token", "Lấy ở bước 5, chỉ dùng được một lần."),
+         ("xac_thuc", "Mã xác thực tên miền", "Lấy ở bước 6, dạng zalo_verifier....html. Chưa có thì để trống, điền sau bằng nút Thay khoá.")]
     tuy_o = {"xac_thuc"}
-    cac_buoc = ["Mở developers.zalo.me, tạo một ứng dụng rồi liên kết với OA của tiệm.", "Zero phải mở ra ngoài bằng tên miền thì Zalo mới gọi vào được, bật ở trang Dùng từ xa.", "Điền các ô dưới đây. Nối xong, vào Xác thực domain bấm Xác thực, rồi chép địa chỉ nhận tin vào mục Webhook.",
-                "Ở Webhook bật các sự kiện người dùng gửi tin và OA gửi tin."]
-    dan_dia_chi = "Dán vào ô Webhook URL của ứng dụng Zalo."
+    cac_buoc = ["Mở developers.zalo.me và đăng nhập bằng nick Zalo đang quản trị OA của tiệm. Bấm \"Thêm ứng dụng mới\", đặt tên tuỳ ý, rồi bật ứng dụng sang trạng thái hoạt động.",
+                "Mở ứng dụng, vào \"Cài đặt\". Chép \"ID ứng dụng\" vào ô App ID, chép \"Khoá bí mật của ứng dụng\" vào ô App secret key.",
+                "Vào mục \"Official Account\" của ứng dụng, chọn liên kết với OA của tiệm.",
+                "Vào mục \"Webhook\", chép \"OA Secret Key\" vào ô OA secret key.",
+                "Vào \"Công cụ\", mở \"API Explorer\". Chọn ứng dụng và OA của tiệm, bấm \"Lấy Access Token\", đồng ý, rồi chép dòng \"Refresh Token\" vào ô Refresh token.",
+                "Vào mục \"Xác thực domain\", gõ tên miền của Zero, chép tên tệp zalo_verifier Zalo đưa vào ô cuối. Khoan bấm Xác thực, để sau khi nối."]
+    buoc_sau = ["Quay lại \"Xác thực domain\" và bấm \"Xác thực\".", "Vào \"Webhook\", dán địa chỉ nhận tin của Zero vào \"Webhook URL\" rồi bấm lưu.",
+                "Cũng ở \"Webhook\", bật các sự kiện người dùng gửi tin và OA gửi tin.", "Thử: dùng một nick Zalo khác nhắn vào OA, tin phải hiện ở Hộp thư."]
+    dan_dia_chi = "Dán vào ô \"Webhook URL\" của ứng dụng Zalo."
 
     async def kiem(self, bi_mat: dict) -> dict:
         m = re.search(r"zalo_verifier([\w-]+)\.html|content\s*=\s*[\"']([\w-]+)|^([\w-]{6,80})$", bi_mat["xac_thuc"])

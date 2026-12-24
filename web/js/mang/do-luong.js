@@ -114,7 +114,7 @@ async function trangChatLuong(goc) {
   await nap();
 }
 
-export const trang = [{ ma: "chat-luong", ten: "Chất lượng", bt: "do_luong", trong: "cai-dat", thu: 20, ve: trangChatLuong }];
+export const trang = [{ ta: "Zero trả lời đúng tới đâu, sai vì đâu. Tiền thì xem ở thẻ Chi phí.", ma: "chat-luong", ten: "Chất lượng", bt: "do_luong", trong: "cai-dat", thu: 20, ve: trangChatLuong }];
 
 // Chỉ hiện dưới câu trả lời lại sau khi bị sửa.
 export const nutTin = (tin) => {

@@ -129,6 +129,25 @@ def test_chia_phan_nguoi_sau_co_ket_qua_nguoi_truoc_roi_nghiem_thu(tam, phong):
     assert doi(tam, phong, v["ma"], "xong") and tam.http.post(f"{D}/viec/{v['ma']}/nhan").status_code == 409
 
 
+def test_viec_giao_team_hien_o_trang_viec_va_duoc_dem_o_thanh_tren(tam, phong, nhi):
+    def bang():
+        return tam.goi("GET", "/api/bang-viec")
+    dem = tam.goi("GET", "/api/bang-viec/dem")
+    ngu = giao(tam, phong, phan("Kế toán", "ngu"))
+    v, = [x for x in bang()["team"] if x["ma"] == ngu]
+    assert v["ten_team"] == "Ra mắt" and v["phong"] == phong and tam.goi("GET", "/api/bang-viec/dem")["chay"] == dem["chay"] + 1
+    assert not nhi.goi("GET", "/api/bang-viec")["team"]
+    tam.goi("POST", f"{D}/viec/{ngu}/bo")
+    ma = giao(tam, phong, phan("Kế toán", "noi Lãi 5 đồng"))
+    doi(tam, phong, ma, "nghiem_thu")
+    c, = [x for x in bang()["can"] if x["viec"] == ma]
+    assert c["kieu"] == "team" and c["ket"] == "Lãi 5 đồng" and tam.goi("GET", "/api/bang-viec/dem")["can"] >= dem["can"] + 1
+    assert next(b for b in tam.goi("GET", "/api/bao")["ds"] if b["viec"] == ma)["tieu_de"].startswith("Team Ra mắt: ")
+    tam.goi("POST", f"{D}/viec/{ma}/nhan")
+    b = bang()
+    assert not [x for x in b["can"] if x["viec"] == ma] and [x["chu"] for x in b["xong"] if x["viec"] == ma] == ["Lãi 5 đồng"]
+
+
 def test_chua_dat_thi_lam_lai_kem_loi_nguoi_kiem(tam, phong):
     v = doi(tam, phong, giao(tam, phong, phan("Kế toán", "kiem roi moi dung")), "nghiem_thu")
     assert v["phan"][0]["lan"] == 1 and v["ket"] == "Bản đúng"
@@ -226,4 +245,4 @@ def test_muc_tieu_cua_phong_nhan_goi_y_thi_ca_phong_lam(tam, nao, phong):  # noq
     assert v["phan"] is not None
     tam.goi("POST", f"{D}/viec/{v['ma']}/bo")
     tam.goi("DELETE", f"/api/viec/{viec}")
-    assert "Không có phòng Vườn" in tam.hoi("zero dat_muc_tieu " + json.dumps({"ten": "x", "nguon": "y", "dang_noi": "z", "lich": {"kieu": "ngay", "gio": "07:00"}, "phong": "Vườn"}))["chu"]
+    assert "Không có team Vườn" in tam.hoi("zero dat_muc_tieu " + json.dumps({"ten": "x", "nguon": "y", "dang_noi": "z", "lich": {"kieu": "ngay", "gio": "07:00"}, "phong": "Vườn"}))["chu"]

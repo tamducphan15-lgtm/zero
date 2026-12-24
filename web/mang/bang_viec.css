@@ -36,3 +36,12 @@
 .dong-tt > span { display: inline-flex; align-items: center; gap: var(--space-4); font-variant-numeric: tabular-nums; }
 .dong-tt .l-can { color: var(--warn-ink); }
 @media (max-width: 860px) { .dong-tt { padding: 0 var(--space-4); gap: var(--space-8); } .dong-tt .dt-chu, .dong-tt .l-toi { display: none; } }
+.bv-gio { padding-top: var(--space-14); border-top: 1px solid var(--hairline); }
+.bv-tat > .ds-the { margin-top: var(--space-6); }
+.bv-chu { width: 100%; font-size: var(--fs-15); }
+.bv-bat { min-height: 34px; }
+.bv-mo .o-chon { opacity: 0.6; cursor: default; }
+.bv-the { flex-direction: column; align-items: stretch; }
+.bv-the > .hang > svg { flex: none; color: var(--green); }
+.bv-the > .hang > span { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 860px) { .bv-cong .chon-tong span, .bv-bat { min-height: 44px; } .bv-cong .chon-tong span { display: flex; align-items: center; } }

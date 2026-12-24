@@ -88,3 +88,5 @@
 .cg-theo, .cg-theo a { display: inline-flex; align-items: center; gap: var(--space-6); }
 .cg-theo { flex-wrap: wrap; }
 .cg-theo a { color: var(--text2); text-decoration: none; }
+.cg-ho-so { min-height: 34px; padding-inline: var(--space-10); font-size: var(--fs-14); }
+@media (max-width: 860px) { .cg-ho-so { min-height: 44px; } }

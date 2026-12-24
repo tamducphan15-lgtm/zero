@@ -321,3 +321,13 @@ def test_may_goi_bang_khoa_doc_tep_that_roi_tra_loi(api, tam, may, ma_model, dau
 
 def test_tim_model_openrouter_chi_hien_model_lam_duoc_viec(api, tam):
     assert [(m["ma"], m["vao"], m["ra"]) for m in tam.goi("GET", "/api/model/openrouter/ds?tim=grok")] == [("x-ai/grok-gia", 2.0, 10.0)]
+
+
+def test_biet_model_nao_dang_dung_va_model_nao_da_viet_cau_nay(so, tam):
+    may = lambda: tam.goi("GET", "/api/model/cuoc")[0]  # noqa: E731
+    t = tam.hoi("noi xong")
+    assert tam.goi("GET", "/api/model/tin?ma=" + t["ma"])[t["ma"]] and may()["dang"]
+    cu = tam.goi("GET", "/api/model")["may"][0]["model"]
+    tam.goi("PATCH", "/api/model/claude", model="claude-sonnet-5-6")
+    assert may()["dang"] == "Sonnet 5.6"
+    tam.goi("PATCH", "/api/model/claude", model=cu)

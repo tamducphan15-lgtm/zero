@@ -20,11 +20,11 @@ async function ve(goc) {
   }
 
   const oSo = (ten, so, giai) => h("li", {}, h("h3", {}, ten), h("p", { class: "cl-so" }, so), giai && h("p", { class: "nho" }, giai));
-  const tong = () => h("section", { class: "the-kinh khoi chat-luong", "aria-label": "Tổng" }, h("ul", { class: "cl-cac-so" },
-    oSo("Bộ não này", tien(r.tong), `${r.lan.toLocaleString("vi-VN")} lần gọi model, kể cả việc nền.`), oSo("Cả máy", tien(r.ca_may), `Hôm nay ${tien(r.hom_nay)}, tháng này ${tien(r.thang_nay)}.`),
-    oSo("Chữ đã đọc", chu(r.vao), r.vao ? `${Math.round((r.dem / r.vao) * 100)}% là phần dùng lại, rẻ hơn nhiều. Viết ra ${chu(r.ra)}.` : null)),
+  const tong = () => { const khach = r.nguon.find((x) => x.ten === "Trả lời khách"); return h("section", { class: "the-kinh khoi chat-luong", "aria-label": "Tổng" }, h("ul", { class: "cl-cac-so" },
+    oSo("Bộ não này", tien(r.tong), `${r.lan.toLocaleString("vi-VN")} lần gọi model, kể cả việc nền.${khach ? ` Trong đó trả lời khách ${tien(khach.tien)}.` : ""}`), oSo("Cả máy", tien(r.ca_may), `Hôm nay ${tien(r.hom_nay)}, tháng này ${tien(r.thang_nay)}.`),
+    oSo("Lượng chữ model đã đọc", chu(r.vao), r.vao ? `Gồm câu hỏi, tệp và phần dặn dò, chưa tính bot trả lời khách. ${Math.round((r.dem / r.vao) * 100)}% là phần dùng lại, rẻ hơn nhiều. Viết ra ${chu(r.ra)}.` : null)),
     h("p", { class: "nho" }, "Tiền tính theo giá bán lẻ của Claude. Đang dùng gói tháng thì không phải trả thêm khoản này, nó cho biết gói đang được dùng nhiều hay ít.",
-      r.khong_tien.lan > 0 && ` ${r.khong_tien.lan} lần gọi không kèm giá (ChatGPT, hay máy gọi bằng khoá), ${chu(r.khong_tien.chu)} chữ, chưa cộng vào đây.`));
+      r.khong_tien.lan > 0 && ` ${r.khong_tien.lan} lần gọi không kèm giá (ChatGPT, hay máy gọi bằng khoá), ${chu(r.khong_tien.chu)} chữ, chưa cộng vào đây.`)); };
 
   const goiThang = () => h("section", { class: "the-kinh khoi", "aria-label": "Gói Claude" }, h("h2", {}, "Gói Claude"), r.goi.length ? h("ul", { class: "cp-goi" }, r.goi.map((g) => {
     const phan = g.da_qua ? 0 : Math.round(g.dung * 100);
@@ -62,4 +62,4 @@ async function ve(goc) {
   await nap();
 }
 
-export const trang = [{ ma: "chi-phi", ten: "Chi phí", bt: "chi_phi", trong: "cai-dat", thu: 60, chiChu: true, ve }];
+export const trang = [{ ta: "Tốn bao nhiêu tiền AI, vì việc gì, và đặt mức trần cho cả máy.", ma: "chi-phi", ten: "Chi phí", bt: "chi_phi", trong: "cai-dat", thu: 60, chiChu: true, ve }];

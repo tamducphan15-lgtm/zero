@@ -157,11 +157,12 @@ def _lay(bo_nao: str, nguoi_: str, ma: str) -> dict:
 
 def ra(bo_nao: str, n: dict) -> dict:
     dich = json.loads(n["dich"])
-    cuoi = kho.mot(bo_nao, "SELECT ma, trang_thai, loi, luc FROM su_kien WHERE nguon=? ORDER BY so DESC LIMIT 1", n["ma"])
+    cuoi = kho.mot(bo_nao, """SELECT s.ma, s.trang_thai, s.loi, s.luc, ifnull(c.viec, '') viec, s.trang_thai='dang' AND (ifnull(c.trang_thai, '')='cho_nguoi'
+        OR EXISTS(SELECT 1 FROM the t WHERE t.lan=c.ma AND t.trang_thai='cho')) cho_bam FROM su_kien s LEFT JOIN lan_chay c ON c.ma=s.lan AND s.lan<>'' WHERE s.nguon=? ORDER BY s.so DESC LIMIT 1""", n["ma"])
     dem = {h["trang_thai"]: h["n"] for h in kho.doc(bo_nao, "SELECT trang_thai, count(*) n FROM su_kien WHERE nguon=? GROUP BY trang_thai", n["ma"])}
     return {**{k: n[k] for k in ("ma", "loai", "ten", "dung_vi", "tu_choi", "lam", "xem_luc", "loi", "luc")}, "bat": bool(n["bat"]), "gom": bool(n["gom"]), "telegram": bool(n["telegram"]),
             "co_ky": bool(n["ky"]), "loc": [{**d, "ten": ten_o(d["o"])} for d in json.loads(n["loc"])], "chon": [{"o": o, "ten": ten_o(o)} for o in json.loads(n["chon"])],
-            "dich": dich, "canh": json.loads(n["canh"]), "thay": _dang_thay(n), "cuoi": cuoi, "dem": dem}
+            "dich": dich, "canh": json.loads(n["canh"]), "thay": _dang_thay(n), "cuoi": cuoi, "dem": dem, "co_telegram": bool(telegram.chat_cua(bo_nao, n["nguoi"]))}
 
 
 def _dang_thay(n: dict) -> str:
@@ -460,7 +461,7 @@ async def _canh(bo_nao: str, n: dict) -> None:
     except Exception as e:
         if not isinstance(e, Loi):
             nhat_ky.log.exception("Canh %s hỏng", n["ma"])
-        loi, hong = e.loi if isinstance(e, Loi) else f"Zero đọc không được: {type(e).__name__}", hong_cu + 1
+        loi, hong = e.loi if isinstance(e, Loi) else "Zero đọc trang này không được.", hong_cu + 1
         kho.sua(bo_nao, "sk_nguon", n["ma"], moc=json.dumps({**moc, "hong": hong}, ensure_ascii=False), loi=loi, xem_luc=kho.bay_gio(), toi=time.time() + min(c["phut"] * 60 * 2 ** hong, 86400))
         if hong >= HONG_LIEN:
             _tam_dung(bo_nao, n, f"Xem {hong} lần liền không được. Lần cuối: {loi}")
@@ -666,6 +667,12 @@ async def _nhan(ma_kin: str, yc: Request):
 @router.get("/api/su-kien")
 def _ds(n: dict = Depends(ai), b: str = Depends(bo)):
     return [ra(b, x) for x in kho.doc(b, "SELECT * FROM sk_nguon WHERE nguoi=? AND xoa=0 ORDER BY rowid DESC", n["ma"])]
+
+
+@router.get("/api/su-kien/telegram")
+def _co_telegram(n: dict = Depends(ai), b: str = Depends(bo)):
+    """Người này đã gắn Telegram chưa, để trang không hứa điều chưa có."""
+    return {"co": bool(telegram.chat_cua(b, n["ma"]))}
 
 
 @router.get("/api/su-kien/ung-dung")

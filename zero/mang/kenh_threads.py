@@ -31,10 +31,16 @@ async def _token(n: Noi) -> str:
 
 class Threads(Kenh):
     ma, ten, nhan, tran, anh = "threads", "Threads", "goi", 490, False
-    o = [("token", "Mã truy cập Threads", "Loại sống lâu, 60 ngày. Zero tự gia hạn."), ("bi_mat_app", "App secret", "Của ứng dụng Threads, ở App settings.")]
-    cac_buoc = ["Mở developers.facebook.com, tạo ứng dụng có trường hợp sử dụng Threads API, xin quyền threads_manage_replies và threads_read_replies.", "Thêm tài khoản Threads của tiệm làm người thử, đồng ý trong ứng dụng Threads, rồi tạo mã truy cập.",
-                "Điền hai ô dưới. Nối xong, chép địa chỉ nhận tin vào mục Webhooks, chọn nhận replies."]
-    dan_dia_chi = "Dán vào Callback URL ở mục Webhooks của ứng dụng Threads. Verify token gõ gì cũng được."
+    nang = "Việc này mất chừng 30 phút và cần tài khoản nhà phát triển của Meta, không mất tiền. Nhờ được người làm web thì bấm Chép hướng dẫn gửi họ, họ lấy giúp các mã để điền."
+    o = [("token", "Mã truy cập Threads", "Lấy ở bước 5. Mã sống 60 ngày, Zero tự gia hạn."), ("bi_mat_app", "Threads app secret", "Lấy ở bước 6. Đây là mã riêng của Threads, khác với App secret ở mục Basic.")]
+    cac_buoc = ["Mở developers.facebook.com/apps và đăng nhập. Lần đầu, bấm \"Get Started\" rồi làm theo để có tài khoản nhà phát triển.",
+                "Bấm \"Create App\", đặt tên tuỳ ý. Tới chỗ chọn mục đích, chọn \"Access the Threads API\".",
+                "Bấm \"Use cases\" ở cột trái, bấm \"Customize\". Bấm \"Add\" cạnh hai quyền \"threads_read_replies\" và \"threads_manage_replies\".",
+                "Mở \"Settings\", bấm \"Add or Remove Threads Test Users\", thêm tài khoản Threads của tiệm vào nhóm \"Threads Testers\". Rồi mở Threads bằng tài khoản đó, vào Cài đặt, mục quyền của trang web, nhận lời mời.",
+                "Quay lại \"Settings\", ở phần tạo mã cho người thử, bấm nút tạo mã cạnh tài khoản của tiệm, đồng ý, rồi chép mã vào ô Mã truy cập Threads.", "Cũng ở \"Settings\", chép \"Threads app secret\" vào ô Threads app secret."]
+    buoc_sau = ["Trong \"Use cases\", \"Customize\", \"Settings\", thêm mục \"Get real-time notifications with Threads Webhooks\".", "Dán địa chỉ nhận tin của Zero vào \"Callback URL\". Ô \"Verify token\" gõ chữ gì cũng được, ví dụ zero.",
+                "Bật dòng \"replies\".", "Bấm \"Publish\" ở cột trái. Meta chỉ báo bình luận mới sau khi ứng dụng đã công bố.", "Thử: dùng một nick khác bình luận dưới bài Threads của tiệm, bình luận phải hiện ở Hộp thư."]
+    dan_dia_chi = "Dán vào ô \"Callback URL\" trong ứng dụng Threads."
 
     async def kiem(self, bi_mat: dict) -> dict:
         d = await _goi(bi_mat["token"], "GET", "v1.0/me", fields="id,username")

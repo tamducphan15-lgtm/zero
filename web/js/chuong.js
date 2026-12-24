@@ -5,7 +5,8 @@ import { gop } from "./mang.js";
 
 const HINH = { ket_qua: "xong", nhac: "chuong", can_quyet: "hoi", hong: "canh_bao" };
 const RA_SAO = { ket_qua: "Xong", nhac: "Lời nhắc", can_quyet: "Cần bấm", hong: "Hỏng" };
-const diaChi = (b) => (b.hoi_thoai ? `#/tro-chuyen/${b.hoi_thoai}${b.tin ? "/" + b.tin : ""}` : b.viec.includes("/") ? "#/" + b.viec.split("/", 2).join("/") : `#/viec/${b.viec}`); // "quy-trinh/<mã>", "cua-toi/<mã>/<lần nhắc>" là mở trang khác trang Việc
+const diaChi = (b) => (b.hoi_thoai && (b.tin || !b.viec || b.loai === "nhac") ? `#/tro-chuyen/${b.hoi_thoai}${b.tin ? "/" + b.tin : ""}` : b.viec.includes("/") ? "#/" + b.viec.split("/", 2).join("/") : `#/viec/${b.viec}`);
+const dangThay = (b) => !document.hidden && location.hash.startsWith("#/viec") && b.viec && !b.viec.includes("/"); // đang đứng ở trang Việc thì việc đó đã hiện ngay trước mắt // "quy-trinh/<mã>", "cua-toi/<mã>/<lần nhắc>" là mở trang khác trang Việc
 
 // chat: khung trò chuyện, để cuộc đang mở tự có tin mới; lamMoiDs: danh sách cuộc có gì đổi ở nơi khác, như Telegram; tinHieu: tắt khi dựng lại khung
 export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
@@ -25,7 +26,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
     if (!document.hidden) {
       try {
         const r = await lay("/bang-viec/dem");
-        const co = [r.chay && ["l-chay", h("span", { class: "xoay" }), r.chay, " đang chạy"], r.can && ["l-can", bieu("hoi", 14), r.can, " cần anh chị"], r.toi && ["l-toi", bieu("viec", 14), bao_lau(r.toi.con), " nữa"]].filter(Boolean);
+        const co = [r.chay && ["l-chay", h("span", { class: "xoay" }), r.chay, " đang chạy"], r.can && ["l-can", bieu("hoi", 14), r.can, " cần anh chị"], r.toi && ["l-toi", bieu("viec", 14), "Việc kế: " + bao_lau(r.toi.con), " nữa"]].filter(Boolean);
         const chu = co.map(([, , so, duoi]) => so + duoi).join(", ") + (r.toi ? `: ${r.toi.ten}` : "");
         dong.hidden = !co.length;
         if (dong.title !== chu) { dong.title = chu; dong.setAttribute("aria-label", "Việc phía sau: " + chu); dong.replaceChildren(...co.map(([l, hinh, so, duoi]) => h("span", { class: l }, hinh, String(so), h("span", { class: "dt-chu" }, duoi)))); }
@@ -47,7 +48,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
   const veDong = (b) => h("li", {}, h("a", { href: diaChi(b), class: b.da_doc ? "" : "chua-doc", onclick: () => { mo(false); daXem(b); } },
     h("span", { class: "chuong-hinh l-" + b.loai }, bieu(HINH[b.loai], 16)),
     h("span", { class: "chuong-than" }, h("strong", {}, b.tieu_de), b.chu && h("span", { class: "chuong-chu" }, b.chu),
-      h("span", { class: "chuong-luc" }, `${RA_SAO[b.loai]} · ${lucNao(b.luc, true)}`)), !b.da_doc && h("span", { class: "an-mat" }, "Chưa đọc")), gop.nutChuong.map((f) => f(b)));
+      h("span", { class: "chuong-luc" }, `${b.loai === "ket_qua" && String(b.viec || "").startsWith("khach/") ? "Khách nhắn" : RA_SAO[b.loai]} · ${lucNao(b.luc, true)}`)), !b.da_doc && h("span", { class: "an-mat" }, "Chưa đọc")), gop.nutChuong.map((f) => f(b)));
   function ve() {
     nutHet.hidden = !ds.some((b) => !b.da_doc);
     khung.replaceChildren(...(ds.length ? ds.map(veDong) : [h("li", { class: "nho giua" }, "Chưa có gì. Lời nhắc, kết quả việc theo lịch và thẻ cần bấm sẽ hiện ở đây.")]));
@@ -79,7 +80,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
     for (const b of moi.reverse()) {
       // Kết quả vừa hiện ngay trong cuộc đang mở thì coi như đã đọc
       if (!document.hidden && dangOChat() && chat.ma === b.hoi_thoai && ["ket_qua", "hong"].includes(b.loai)) doc(b.ma);
-      else noi.set(b.ma, bao([h("strong", {}, b.tieu_de), b.chu && h("span", { class: "chuong-chu" }, b.chu), gop.nutChuong.map((f) => f(b))],
+      else if (!dangThay(b)) noi.set(b.ma, bao([h("strong", {}, b.tieu_de), b.chu && h("span", { class: "chuong-chu" }, b.chu), gop.nutChuong.map((f) => f(b))],
         { lau: ["nhac", "can_quyet"].includes(b.loai) ? 30000 : 9000, nutThem: ["Xem", () => { location.hash = diaChi(b); daXem(b); }] }));
     }
   }
@@ -87,6 +88,8 @@ export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
   document.addEventListener("click", (e) => { if (!bang.hidden && !el.contains(e.target)) mo(false); }, { signal: tinHieu });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !bang.hidden) { mo(false); nutChuong.focus(); } }, { signal: tinHieu });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { hoi(); dem(); } }, { signal: tinHieu });
+  addEventListener("viec-doi", dem, { signal: tinHieu });
+  addEventListener("hashchange", () => { for (const b of ds) if (noi.has(b.ma) && dangThay(b)) { noi.get(b.ma)(); noi.delete(b.ma); } }, { signal: tinHieu });
   tinHieu.addEventListener("abort", () => { clearTimeout(hen); clearTimeout(henDem); });
   hoi(); dem();
   return [dong, el];

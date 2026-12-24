@@ -69,6 +69,7 @@ Nạp bằng công cụ Skill khi tới phần cần, không nạp hết một l
 - Khi nhờ Zero bằng model thật: không câu nào nhờ gửi, nhắn, đăng, gọi, trả tiền, điều khiển ứng dụng trên máy, hay tìm tệp ngoài thư mục dữ liệu của bạn. Zalo, Telegram và tài khoản thật của anh đang mở trên máy này.
 - Không đăng nhập dịch vụ thật nào, không dán khoá hay token, không bấm "Hiện mã QR" của Zalo cá nhân, không tải mô hình giọng nói, không mở đường hầm ra internet.
 - Trang Code: chỉ tạo phiên mới trong thư mục dữ liệu của bạn, lệnh vô hại. Không dùng "mang phiên Claude Code vào". Trang Cập nhật: không bấm chuyển bản. Trang Sao lưu: chỉ lưu vào thư mục của bạn.
+- Không tạo thư mục hay tệp nào ngoài thư mục được giao, nhất là ở gốc ổ D. Xong việc thì xoá dữ liệu thử của Zero bạn đã mở và các tệp mẫu; chỉ giữ lại phiếu và các ảnh phiếu dẫn tới.
 - Tài khoản thử tạo trong Zero của bạn thì được; mật khẩu thử ghi vào một tệp trong thư mục của bạn, không in ra.
 
 ## Phiếu

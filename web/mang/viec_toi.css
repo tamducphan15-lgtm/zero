@@ -62,3 +62,17 @@
 @media (min-width: 700px) { .vt-bn > span:first-of-type { flex-basis: 0; } }
 @media (max-width: 860px) { .vt-hai-cot { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .vt-luc { width: 100%; } .vt-luc > input { flex: 1; } }
+/* Bảy ngày tới */
+.vt-ngay { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-6); max-width: 520px; }
+.vt-ngay button { display: flex; flex-direction: column; align-items: center; min-height: 58px; padding: var(--space-6) 0 var(--space-4); background: none; border: 1px solid var(--hairline); border-radius: var(--radius-10); line-height: 1.25; }
+.vt-ngay button:hover { background: var(--surface-2); }
+.vt-ngay [aria-pressed="true"] { background: var(--accent-wash-2); border-color: var(--accent-line); color: var(--accent-ink); }
+.vt-ngay strong { font-weight: var(--fw-600); }
+.vt-cham { min-height: 16px; font-size: var(--fs-12); color: var(--accent-ink); }
+.vt-tat-ca { align-self: flex-start; min-height: 40px; }
+/* Vùng bấm rộng 44px, hình vẫn 22px */
+.vt-tich { position: relative; }
+.vt-tich::before { content: ""; position: absolute; inset: -13px; }
+.vt-tuan .vt-tich::before { inset: -13px -7px; }
+.vt-buoc .vt-tich::before { inset: -7px -13px; }
+@media (max-width: 860px) { .vt-o-them .chon-tong span { display: flex; align-items: center; min-height: 44px; } .vt-mo { width: 44px; height: 44px; margin: -9px -8px -9px 0; } }

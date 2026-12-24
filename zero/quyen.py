@@ -13,9 +13,15 @@ HOI_TRUOC = re.compile(r"\b(delete|remove|purge|destroy|pay|transfer|refund|char
 CHI_DOC = re.compile(r"^(get|list|search|read|find|fetch|query|describe|count|lay|xem|tim|doc|liet ke|dem)\b")
 LAM_THAT = re.compile(r"\b(send|create|update|post|publish|write|reply|forward|add|insert|edit|book|cancel|invite|"
                       r"gui|dang|tao|sua|them|dat|huy|tra loi|moi)\b")
-# Lệnh máy điều khiển cửa sổ hoặc gửi đi: lượt chạy thử không được làm, việc theo lịch thì hiện thẻ, vì lúc đó không ai đang ra lệnh
-LENH_LAM_THAT = re.compile(r"uiautomation|pyautogui|pywinauto|sendkeys|win32gui|smtplib|playwright|websocket|\bgit push\b|\bstart\b|"
-                           r"(?:-X|--request|-Method)\s*\W?(?:POST|PUT|PATCH|DELETE)|\.(?:post|put|patch|delete)\(|\s(?:-d|--data\S*|-F)\s", re.I)
+# Lệnh máy điều khiển cửa sổ hoặc gửi đi: lượt chạy thử không được làm, việc theo lịch thì hiện thẻ, vì lúc đó không ai đang ra lệnh.
+# Cờ -d, -F chỉ là gửi đi khi đứng sau curl hay gh: `[ -f tệp ]`, `cut -d ,` là lệnh xem
+_LOAI_LENH = (("điều khiển một cửa sổ trên máy", r"uiautomation|pyautogui|pywinauto|sendkeys|win32gui|playwright"), ("mở một chương trình trên máy", r"\bstart\b"),
+              ("gửi dữ liệu ra ngoài máy", r"smtplib|websocket|\bgit push\b|(?:-X|--request|-Method)\s*\W?(?:POST|PUT|PATCH|DELETE)|\.(?:post|put|patch|delete)\(|"
+                                          r"\s--data\S*\s|curl\b[\s\S]*\s(?-i:-d|-F)\s|\bgh\b[\s\S]*\s(?:-d|-F)\s"))
+LENH_LAM_THAT = re.compile("|".join(m for _, m in _LOAI_LENH), re.I)
+# Chỉ xem: mọi đoạn của lệnh đều bắt đầu bằng một tên ở đây, không cái nào tự chạy được chương trình khác
+_CHI_XEM = re.compile(r"(?:(?:if|then|else|elif|do|while|until|!)\s+)*(?:(?:cd|ls|dir|cat|head|tail|wc|grep|pwd|echo|printf|stat|du|df|date|basename|dirname|test|\[\[?|cut|tr|uniq|sort|diff|cmp|true|false)(?:\s.*)?|"
+                      r"for \w+ in\s.*|then|else|do|fi|done)")
 CHAY_THU = "Đang chạy thử để chấm bài học nên không làm thật. Cứ trả lời như thể việc này sẽ được làm."
 # Việc ở mức Chỉ đọc: công cụ của Zero chỉ được dùng những cái không ghi gì, và những cái nói chuyện với người hay với chính lượt này. Công cụ mới không có tên ở đây thì bị chặn, trừ khi tên nói rõ là đọc
 DOC_DUOC = {"tra_tri_nho", "mo_cach_lam", "mo_ky_nang", "hoi_quyen", "xin_phep", "hoi_lai", "ghi_yeu_cau", "danh_dau", "doi", "nho_chuyen_gia", "theo_chuyen_gia", "chia_muc", "xong_muc", "lam_tiep", "hoi_bo_nao_khac", "neu_goi_y", "doc_youtube"}
@@ -58,21 +64,29 @@ def lam_that(ten: str, mo_ta: str = "") -> bool:
     return not CHI_DOC.match(tu) and bool(LAM_THAT.search(tu) or HOI_TRUOC.search(tu) or LAM_THAT.match(kho.bo_dau(mo_ta).strip()))
 
 
-def lenh_lam_that(lenh: str, cwd: Path) -> bool:
-    """Lệnh máy gửi đi hay điều khiển cửa sổ, kể cả khi phần đó nằm trong kịch bản mà lệnh gọi."""
+def chi_xem(lenh: str) -> bool:
+    """Lệnh máy chỉ xem thư mục, đọc tệp. Có ghi ra tệp, có lệnh lồng trong lệnh hay có tên lạ thì không chắc, coi như không phải."""
+    lenh = re.sub(r"\d?>\s*(?:&\d|/dev/null)", " ", lenh)
+    return bool(lenh.strip()) and not re.search(r"[<>`]|\$\(", lenh) and all(_CHI_XEM.fullmatch(d.strip()) for d in re.split(r"[;|&\n]+", lenh) if d.strip())
+
+
+def lenh_lam_that(lenh: str, cwd: Path) -> str:
+    """Lệnh máy gửi đi hay điều khiển cửa sổ thì trả về nó định làm gì, bằng lời thường, kể cả khi phần đó nằm trong kịch bản mà lệnh gọi. Trống là không."""
+    if chi_xem(lenh):
+        return ""  # xem một kịch bản không phải là chạy nó
     chu = [lenh]
     for ten in re.findall(r"[^\s\"'=;|&]+\.(?:py|ps1|js|mjs|sh|bat|cmd)\b", lenh, re.I)[:5]:
         try:
             chu.append((cwd / ten).read_text("utf-8", "replace")[:200_000])
         except OSError:
             pass  # kịch bản không có, hay đường dẫn viết theo kiểu khác: chỉ xét chính câu lệnh
-    return any(LENH_LAM_THAT.search(c) for c in chu)
+    return next((viec for viec, mau in _LOAI_LENH if any(re.search(mau, c, re.I) for c in chu)), "")
 
 
 def ra_ngoai(bo_nao: str, b: dict) -> bool:
     """Bước đã ghi trong sổ này có gửi hay đổi thứ gì ở ngoài thư mục làm việc không."""
     if b["ten"] == "Bash":
-        return lenh_lam_that(str(b["tham_so"].get("command", "")), kho.thu_muc_tep(bo_nao))
+        return bool(lenh_lam_that(str(b["tham_so"].get("command", "")), kho.thu_muc_tep(bo_nao)))
     if not b["ten"].startswith("mcp__") or b["ten"].startswith("mcp__zero__"):
         return False
     _, ten, luon_hoi, mo_ta = ket_noi.tra_cong_cu(bo_nao, b["ten"])
@@ -110,7 +124,7 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
         lenh = tham_so.get("command", "") if cong_cu == "Bash" else ""
         gop = kho_git.vao_ban_chinh(lenh, l.cwd)
         that, luon_hoi = lenh_lam_that(lenh, l.cwd), gop or xoa_ngoai(lenh, l.cwd)
-        nhan = "Zero muốn gộp hay đẩy thẳng vào bản chính của kho mã" if gop else "Zero muốn xoá thứ nằm ngoài thư mục làm việc" if luon_hoi else f"Zero muốn chạy lệnh gửi đi hoặc điều khiển cửa sổ: {tham_so.get('description') or 'không ghi rõ'}"
+        nhan = "Zero muốn gộp hay đẩy thẳng vào bản chính của kho mã" if gop else "Zero muốn xoá thứ nằm ngoài thư mục làm việc" if luon_hoi else f"Zero muốn {that}: {tham_so.get('description') or 'lần này Zero không ghi rõ để làm gì, mở lệnh máy ra xem trước khi bấm'}"
     else:
         duong = tham_so.get("file_path") or tham_so.get("path") or tham_so.get("notebook_path")
         if cong_cu in ("Read", "Write", "Edit", "Glob", "Grep") and duong and kho.that(l.cwd / duong).is_relative_to(l.cwd):
