@@ -37,5 +37,5 @@ function phanNguoi() {
   const them = bieuMau([oNhap("Tên", h("input", { type: "text", name: "ten", required: true, maxlength: "60", autocomplete: "off" }), "Cũng là tên để đăng nhập."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự. Đưa cho người đó, họ tự đổi sau."),
     oNhap("Tên bộ não", h("input", { type: "text", name: "ten_bo_nao", maxlength: "60", placeholder: "Bộ não của người này" }))], "Thêm",
   async (f) => { const g = (k) => f.elements[k].value.trim(); await goi("POST", "/nguoi", { ten: g("ten"), mat_khau: f.elements.mat_khau.value, ten_bo_nao: g("ten_bo_nao") || "Bộ não của " + g("ten") }); bao(`Đã thêm ${g("ten")}.`); f.reset(); f.closest("details").open = false; taiLai(); });
-  return phan("Người dùng", h("p", { class: "nho" }, "Mỗi người một bộ não riêng, không thấy chat và bài học của nhau."), ds, h("details", { class: "them-nguoi" }, h("summary", { class: "nut" }, "Thêm người"), them));
+  return phan("Người dùng", h("p", { class: "nho" }, "Mỗi người một bộ não riêng, không thấy chat và bài học của nhau. Muốn nhiều người dùng chung một bộ não thì vào trang ", h("a", { href: "#/bo-nao" }, "Các bộ não"), "."), ds, h("details", { class: "them-nguoi" }, h("summary", { class: "nut" }, "Thêm người"), them));
 }

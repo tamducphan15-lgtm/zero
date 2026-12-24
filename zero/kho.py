@@ -1,17 +1,21 @@
 """Kho SQLite: mở cho mỗi lần dùng, nâng cấp bằng danh sách lệnh theo thứ tự, sao lưu mỗi ngày."""
+import os
 import re
 import secrets
 import shutil
 import sqlite3
 import threading
 import unicodedata
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import mang
+from .loi import Loi
 
 GIU_NGAY = 14
+BO_QUA = {".git", "node_modules", "__pycache__", ".venv"}
 goc = Path(".")
 _da_nang: dict[str, list[sqlite3.Connection]] = {}  # sổ đã nâng cấp, kèm các kết nối đang rảnh. Mở kết nối mới tốn gấp mấy lần một câu đọc
 _khoa_nang = threading.Lock()
@@ -24,6 +28,12 @@ NANG_HE_THONG = [
     CREATE TABLE bo_nao(ma TEXT PRIMARY KEY, ten TEXT NOT NULL, luc TEXT NOT NULL);
     CREATE TABLE vai(nguoi TEXT NOT NULL REFERENCES nguoi(ma) ON DELETE CASCADE, bo_nao TEXT NOT NULL REFERENCES bo_nao(ma),
         vai TEXT NOT NULL, PRIMARY KEY(nguoi, bo_nao));
+    """,
+    # 24/12/2026, đợt 4: nhiều bộ não. thu: thứ tự của riêng từng người, số nhỏ đứng trước, đứng đầu là mặc định. xoa_luc: đang ở thùng rác
+    """
+    ALTER TABLE bo_nao ADD COLUMN thu_muc TEXT NOT NULL DEFAULT '';
+    ALTER TABLE bo_nao ADD COLUMN xoa_luc TEXT NOT NULL DEFAULT '';
+    ALTER TABLE vai ADD COLUMN thu INTEGER NOT NULL DEFAULT 0;
     """,
 ]
 NANG_SO = [
@@ -114,9 +124,10 @@ NANG_SO = [
 ]
 
 
-def dong() -> None:
-    while _da_nang:
-        for con in _da_nang.popitem()[1]:
+def dong(bo_nao: str = "") -> None:
+    """Trống là đóng hết."""
+    for duong in [str(_duong(bo_nao))] if bo_nao else list(_da_nang):
+        for con in _da_nang.pop(duong, []):
             con.close()
 
 
@@ -143,13 +154,41 @@ def bo_dau(chu: str) -> str:
 
 
 def thu_muc_tep(bo_nao: str) -> Path:
+    ngoai = mot("", "SELECT thu_muc FROM bo_nao WHERE ma=?", bo_nao)
+    if ngoai and ngoai["thu_muc"]:
+        if not Path(ngoai["thu_muc"]).is_dir():
+            raise Loi(f"Không thấy thư mục {ngoai['thu_muc']} của bộ não này.", "Cắm lại ổ đĩa, hoặc trả thư mục về chỗ cũ rồi thử lại.", 409)
+        return Path(ngoai["thu_muc"])
     duong = goc / "bo_nao" / bo_nao / "tep"
     duong.mkdir(parents=True, exist_ok=True)
     return duong
 
 
+def cac_tep(goc_: Path) -> Iterator[os.DirEntry]:
+    """Mọi tệp trong một thư mục, không theo đường tắt, bỏ thư mục máy tự sinh. Cỡ và giờ sửa có sẵn trong `stat()` của từng mục, không phải mở tệp."""
+    cho = [str(goc_)]
+    while cho:
+        try:
+            with os.scandir(cho.pop()) as muc:
+                for m in muc:
+                    if m.is_symlink() or m.is_junction():
+                        continue
+                    if not m.is_dir(follow_symlinks=False):
+                        yield m
+                    elif m.name not in BO_QUA:
+                        cho.append(m.path)
+        except OSError:  # thư mục vừa bị xoá, hay không được phép xem
+            continue
+
+
+def chua_tai_ve(m: os.stat_result) -> bool:
+    """Tệp OneDrive còn nằm trên mạng: mở ra là máy tải về."""
+    return bool(m.st_file_attributes & 0x441000)
+
+
 def moi_bo_nao() -> list[str]:
-    return sorted(p.parent.name for p in goc.glob("bo_nao/*/so.db"))
+    rac = {h["ma"] for h in doc("", "SELECT ma FROM bo_nao WHERE xoa_luc<>''")}
+    return sorted(ma for p in goc.glob("bo_nao/*/so.db") if (ma := p.parent.name) not in rac)
 
 
 def _duong(bo_nao: str) -> Path:

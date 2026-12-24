@@ -71,7 +71,7 @@ class Hop:
         if self.l and not self.yc.chi_doc:
             if self.yc.la_chu:
                 self.cong_cu["Bash"] = LENH
-            for t in [*mcp_zero.CONG_CU, *(c for _, ds in mang.gop("CONG_CU") for c in ds)]:
+            for t in [*mcp_zero.CONG_CU, *mang.cong_cu_cho(self.yc.la_chu)]:
                 if t.name != "hoi_quyen":
                     self.cong_cu["mcp__zero__" + t.name] = t
             await self._mo_ung_dung()

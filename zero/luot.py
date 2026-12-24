@@ -148,13 +148,27 @@ async def chay_thu(bo_nao: str, nguoi: dict, cau: str) -> tuple[str, list[dict],
     """Một lượt sạch, không vào sổ, làm trên bản chép của thư mục làm việc. Trả về câu trả lời, các bước, và vết (model, bản Claude Code)."""
     l = Luot(bo_nao, nguoi, thu=True)
     nguon, l.cwd = l.cwd, l.tam / "tep"
-    await asyncio.to_thread(shutil.copytree, nguon, l.cwd, ignore=lambda d, ten: [t for t in ten if (kho.Path(d) / t).stat().st_size > 20_000_000])
+    await asyncio.to_thread(_chep_de_thu, nguon, l.cwd)
     await _bat_dau(l, loi_dan.KHI_THU + cau)
     await l.viec
     cuoi = l.su_kien[-1]["tin"]
     if cuoi["trang_thai"] != "xong":
         raise Loi(cuoi["loi"] or "Lượt thử bị dừng.", ma=503)
     return cuoi["chu"], cuoi["buoc"], l.vet
+
+
+def _chep_de_thu(nguon: kho.Path, dich: kho.Path) -> None:
+    """Thư mục làm việc có thể là cả một ổ tài liệu: chép tới 300 MB thì thôi, bỏ tệp quá 20 MB và tệp OneDrive chưa tải về."""
+    dich.mkdir(parents=True)
+    con = 300_000_000
+    for t in kho.cac_tep(nguon):
+        co = t.stat()
+        if co.st_size > min(con, 20_000_000) or kho.chua_tai_ve(co):
+            continue
+        con -= co.st_size
+        ban = dich / kho.Path(t.path).relative_to(nguon)
+        ban.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(t.path, ban)
 
 
 def duong_tep(bo_nao: str, duong: str):

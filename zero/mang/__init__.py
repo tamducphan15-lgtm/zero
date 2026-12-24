@@ -4,6 +4,7 @@ Một mảng khai được các tên sau, đều không bắt buộc:
 - BANG, BANG_CHUNG: danh sách lệnh SQL nâng cấp dần sổ của bộ não, sổ chung. Đã giao rồi thì chỉ thêm vào cuối, không sửa bước cũ.
 - router: APIRouter của FastAPI (đường bắt đầu bằng /api). Người, bộ não lấy bằng Depends ở `duong.py`.
 - CONG_CU: danh sách mt.Tool; `goi(l, ten, tham_so)` chạy công cụ, trả chữ (hàm thường chạy ở luồng riêng, hàm async chạy thẳng).
+- CHI_CHU: tập tên công cụ chỉ lượt của Chủ mới có.
 - NHAN: {tên công cụ: (câu người đọc, trường tham số hiện kèm)}. GHI: tập tên công cụ làm đổi thứ người dùng thấy, để bước kiểm lấy làm chứng.
 - loi_dan(bo_nao, nguoi): đoạn thêm vào lời dẫn hệ thống. Ít đổi giữa các câu, để bộ nhớ đệm dùng lại được.
 - kem_cau(l): đoạn đi kèm riêng câu này, đứng trước câu hỏi. Chỗ này mới đặt thứ tìm theo câu hỏi.
@@ -48,8 +49,20 @@ def ghi() -> frozenset[str]:
     return frozenset(f"mcp__zero__{t}" for _, d in gop("GHI") for t in d)
 
 
+@cache
+def _chi_chu() -> frozenset[str]:
+    return frozenset(t for _, d in gop("CHI_CHU") for t in d)
+
+
+def cong_cu_cho(la_chu: bool) -> list:
+    return [c for _, ds in gop("CONG_CU") for c in ds if la_chu or c.name not in _chi_chu()]
+
+
 async def goi(l, ten: str, a: dict) -> str:
     import asyncio
+    from ..loi import Loi
+    if ten in _chi_chu() and not l.nguoi["la_chu"]:
+        raise Loi(f"Không có công cụ {ten}.")
     ham = cong_cu()[ten].goi
     return await ham(l, ten, a) if inspect.iscoroutinefunction(ham) else await asyncio.to_thread(ham, l, ten, a)
 

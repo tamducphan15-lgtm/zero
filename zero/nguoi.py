@@ -44,8 +44,8 @@ def tao(ten: str, mat_khau: str, ten_bo_nao: str, la_chu: bool) -> dict:
             if la_chu and con.execute("SELECT 1 FROM nguoi LIMIT 1").fetchone():
                 raise Loi("Máy này đã có Chủ rồi, hãy đăng nhập.", ma=409)
             con.execute("INSERT INTO nguoi VALUES(?,?,?,?,?)", (ma, ten, bam, int(la_chu), luc))
-            con.execute("INSERT INTO bo_nao VALUES(?,?,?)", (bo_nao, (ten_bo_nao or "").strip() or f"Bộ não của {ten}", luc))
-            con.execute("INSERT INTO vai VALUES(?,?,'quan_ly')", (ma, bo_nao))
+            con.execute("INSERT INTO bo_nao(ma, ten, luc) VALUES(?,?,?)", (bo_nao, (ten_bo_nao or "").strip() or f"Bộ não của {ten}", luc))
+            con.execute("INSERT INTO vai(nguoi, bo_nao, vai) VALUES(?,?,'quan_ly')", (ma, bo_nao))
     except sqlite3.IntegrityError:
         raise Loi(f"Đã có người tên {ten}.", "Chọn tên khác.", 409) from None
     kho.thu_muc_tep(bo_nao)
@@ -81,7 +81,8 @@ def dong_phien(chia: str) -> None:
 
 
 def bo_nao_cua(nguoi: str) -> list[dict]:
-    return kho.doc("", "SELECT b.ma, b.ten FROM vai v JOIN bo_nao b ON b.ma=v.bo_nao WHERE v.nguoi=? ORDER BY b.luc, b.rowid", nguoi)
+    """Bộ não người này vào được, theo thứ tự họ xếp. Đứng đầu là mặc định."""
+    return kho.doc("", "SELECT b.ma, b.ten FROM vai v JOIN bo_nao b ON b.ma=v.bo_nao WHERE v.nguoi=? AND b.xoa_luc='' ORDER BY v.thu, b.luc, b.rowid", nguoi)
 
 
 def doi_mat_khau(nguoi: str, cu: str, moi: str) -> None:
