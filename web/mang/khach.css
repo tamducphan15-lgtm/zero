@@ -39,7 +39,7 @@
 .kh-ai { flex: 1; min-width: 0; }
 .kh-ai h2 { font-size: var(--fs-16); font-weight: var(--fw-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kh-duoi-ten { display: flex; align-items: center; gap: var(--space-6); }
-.kh-duoi-ten .huy { overflow: hidden; text-overflow: ellipsis; }
+.kh-duoi-ten .huy { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .kh-ai .nho { font-size: var(--fs-13); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kh-dau select { flex: 0 1 auto; width: auto; max-width: 168px; min-width: 0; min-height: 34px; padding: 0 var(--space-8); font-size: var(--fs-14); }
 .kh-ve, .kh-mo-hs { display: none; }
@@ -60,7 +60,7 @@
 .kh-anh img { display: block; max-width: min(220px, 100%); max-height: 220px; border-radius: var(--radius-8); }
 .kh-soan { flex: none; display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-10) var(--space-12); border-top: 1px solid var(--hairline); max-height: 62%; overflow-y: auto; }
 .kh-soan > div:first-child:not(:empty) { display: flex; flex-direction: column; gap: var(--space-8); }
-.kh-soan textarea { max-height: 180px; field-sizing: content; }
+.kh-soan textarea { flex: none; max-height: 180px; field-sizing: content; }
 .kh-can { display: block; padding: 0; }
 .kh-can summary { display: flex; align-items: flex-start; gap: var(--space-8); padding: var(--space-6) var(--space-12); }
 .kh-can span { flex: 1; min-width: 0; }
@@ -116,6 +116,7 @@
 @media (max-width: 860px) {
   .trang-cot:has(> .kh-day) { padding: var(--space-6) 0 0; }
   .kh-tab { padding: 0 var(--space-6); }
+  .kh-tab a { display: flex; align-items: center; min-height: 44px; }
   .kh { grid-template-columns: minmax(0, 1fr); border-radius: 0; box-shadow: none; background: none; }
   .kh-trai, .kh-giua { border-right: 0; }
   .kh-giua, .kh.co-cuoc .kh-trai { display: none; }

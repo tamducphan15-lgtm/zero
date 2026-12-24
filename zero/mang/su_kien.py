@@ -158,7 +158,7 @@ def _lay(bo_nao: str, nguoi_: str, ma: str) -> dict:
 def ra(bo_nao: str, n: dict) -> dict:
     dich = json.loads(n["dich"])
     cuoi = kho.mot(bo_nao, """SELECT s.ma, s.trang_thai, s.loi, s.luc, ifnull(c.viec, '') viec, s.trang_thai='dang' AND (ifnull(c.trang_thai, '')='cho_nguoi'
-        OR EXISTS(SELECT 1 FROM the t WHERE t.lan=c.ma AND t.trang_thai='cho')) cho_bam FROM su_kien s LEFT JOIN lan_chay c ON c.ma=s.lan AND s.lan<>'' WHERE s.nguon=? ORDER BY s.so DESC LIMIT 1""", n["ma"])
+        OR EXISTS(SELECT 1 FROM the t WHERE t.lan=c.ma AND t.trang_thai IN ('cho', 'cho_muon') AND t.luc>=?)) cho_bam FROM su_kien s LEFT JOIN lan_chay c ON c.ma=s.lan AND s.lan<>'' WHERE s.nguon=? ORDER BY s.so DESC LIMIT 1""", luot.moc_the(), n["ma"])
     dem = {h["trang_thai"]: h["n"] for h in kho.doc(bo_nao, "SELECT trang_thai, count(*) n FROM su_kien WHERE nguon=? GROUP BY trang_thai", n["ma"])}
     return {**{k: n[k] for k in ("ma", "loai", "ten", "dung_vi", "tu_choi", "lam", "xem_luc", "loi", "luc")}, "bat": bool(n["bat"]), "gom": bool(n["gom"]), "telegram": bool(n["telegram"]),
             "co_ky": bool(n["ky"]), "loc": [{**d, "ten": ten_o(d["o"])} for d in json.loads(n["loc"])], "chon": [{"o": o, "ten": ten_o(o)} for o in json.loads(n["chon"])],
@@ -573,7 +573,12 @@ def _xem_lan(bo_nao: str) -> None:
     """Việc đã giao thì theo tới lúc xong. Việc hỏng vì mạng hay model đã được `theo_lich` tự thử lại một lần."""
     for h in kho.doc(bo_nao, """SELECT DISTINCT s.nguon, s.lan, c.trang_thai, c.loi FROM su_kien s JOIN lan_chay c ON c.ma=s.lan
             WHERE s.trang_thai='dang' AND c.trang_thai IN ('xong', 'hong', 'dung')"""):
-        n = kho.mot(bo_nao, "SELECT * FROM sk_nguon WHERE ma=?", h["nguon"])
+        if h["trang_thai"] == "xong" and theo_lich.dang_doi_bam(bo_nao, h["lan"]):
+            continue  # thẻ hỏi còn bấm được: chưa biết việc có làm hay không
+        n, vi = kho.mot(bo_nao, "SELECT * FROM sk_nguon WHERE ma=?", h["nguon"]), h["trang_thai"] == "xong" and theo_lich.chua_dong_y(bo_nao, h["lan"])
+        if vi:
+            kho.ghi(bo_nao, "UPDATE su_kien SET trang_thai='chua_lam', loi=? WHERE nguon=? AND lan=? AND trang_thai='dang'", vi, h["nguon"], h["lan"])
+            continue
         kho.ghi(bo_nao, "UPDATE su_kien SET trang_thai=?, loi=? WHERE nguon=? AND lan=? AND trang_thai='dang'", "xong" if h["trang_thai"] == "xong" else "hong",
                 {"xong": "", "dung": "Đã bấm Dừng lúc đang làm."}.get(h["trang_thai"], h["loi"] or ""), h["nguon"], h["lan"])
         if h["trang_thai"] != "dung":

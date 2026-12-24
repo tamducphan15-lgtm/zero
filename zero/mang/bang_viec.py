@@ -1,4 +1,4 @@
-"""Một trang cho mọi thứ chạy phía sau: cần người, đang chạy, sắp tới, gợi ý, đã xong. Kèm công tắc AI tự vận hành của từng bộ não.
+"""Một trang cho mọi thứ chạy phía sau: cần người, đang chạy, sắp tới, gợi ý, đã xong. Kèm công tắc "Zero tự làm việc nền" của từng bộ não.
 
 Sổ gốc vẫn là `viec`, `lan_chay`, `the`, `qt_buoc`; ở đây chỉ giữ thêm công tắc, gợi ý, và vì sao một lần chạy bắt đầu."""
 import json
@@ -22,13 +22,13 @@ BANG = ["""
     """]
 # bv_lan.vi_sao: người bấm hay gợi ý được nhận, trống là theo lịch hoặc sự kiện. bv_lan.xem: người đã xem rồi, không đưa lên "Cần anh chị" nữa.
 # goi_y.trang_thai: cho | nhan | khong. khoa: dấu của chuyện, đã bấm Không thì không nêu lại. viec: việc đang có mà gợi ý này chạy khi được nhận, trống là đặt việc mới theo `lich`. tu_viec: việc theo dõi đã nêu gợi ý này.
-CHE_DO = {"tat": "Tắt", "quan_sat": "Quan sát", "chay": "Tự chạy"}
+CHE_DO = {"tat": "Tắt", "quan_sat": "Chỉ xem", "chay": "Tự làm"}
 GUI_NHIEU, GUI_TRONG = 10, 600  # một việc gửi hay đổi thứ ở ngoài quá chừng này lần trong chừng này giây thì dừng lại hỏi (câu 307)
 NHIEU_DONG = 30
 router = APIRouter()
 
 
-# ---------- công tắc AI tự vận hành ----------
+# ---------- công tắc Zero tự làm việc nền ----------
 def che_do(bo_nao: str) -> str:
     r = kho.mot(bo_nao, "SELECT gia FROM bv_dat WHERE ten='che_do'")
     return r["gia"] if r else "chay"
@@ -39,7 +39,7 @@ def dang_tat(bo_nao: str) -> bool:
 
 
 def chi_goi_y(bo_nao: str, v: dict) -> bool:
-    """Đang Quan sát thì việc tới giờ hay có sự kiện chỉ thành gợi ý. Việc chỉ đọc vẫn chạy, việc người vừa bảo làm ngay cũng vậy."""
+    """Đang Chỉ xem thì việc tới giờ hay có sự kiện chỉ thành gợi ý. Việc chỉ đọc vẫn chạy, việc người vừa bảo làm ngay cũng vậy."""
     return che_do(bo_nao) == "quan_sat" and v["quyen"] != "doc" and json.loads(v["lich"])["kieu"] != "lam_ngay"
 
 
@@ -48,17 +48,17 @@ def loi_cong_tac(bo_nao: str, v: dict) -> str:
     if v["kieu"] != "lam":
         return ""
     if dang_tat(bo_nao):
-        return " Việc này CHƯA chạy và sẽ nằm đợi, vì công tắc AI tự vận hành của bộ não này đang Tắt. Nói rõ điều đó, và chỉ chỗ bật lại ở đầu [trang Việc](#/viec)."
+        return " Việc này CHƯA chạy và sẽ nằm đợi, vì công tắc \"Zero tự làm việc nền\" của bộ não này đang Tắt. Nói rõ điều đó, và chỉ chỗ bật lại ở đầu [trang Việc](#/viec)."
     if chi_goi_y(bo_nao, v):
-        return " Công tắc AI tự vận hành đang ở Quan sát, nên tới giờ việc này chỉ thành một gợi ý để bấm chứ không tự làm. Nói rõ điều đó."
+        return " Công tắc \"Zero tự làm việc nền\" đang ở Chỉ xem, nên tới giờ việc này chỉ thành một gợi ý để bấm chứ không tự làm. Nói rõ điều đó."
     return ""
 
 
 def goi_y_thay_vi_chay(bo_nao: str, v: dict, lan: str) -> None:
     sk = kho.mot(bo_nao, "SELECT su_kien FROM lan_chay WHERE ma=?", lan)["su_kien"]
     if not kho.mot(bo_nao, "SELECT 1 FROM goi_y WHERE viec=? AND trang_thai='cho'", v["ma"]):
-        goi_y(bo_nao, v["nguoi"], v["ten"], v["loi_giao"], f"Có chuyện mới: {sk[:300]}" if sk else "Việc này tới giờ nhưng công tắc đang ở Quan sát.", "Việc đã đặt", v["chuyen_gia"], lan, v["ma"])
-    ghi_vi_sao(bo_nao, lan, "Đang Quan sát nên chỉ gợi ý, chưa làm")
+        goi_y(bo_nao, v["nguoi"], v["ten"], v["loi_giao"], f"Có chuyện mới: {sk[:300]}" if sk else "Việc này tới giờ nhưng công tắc đang ở Chỉ xem.", "Việc đã đặt", v["chuyen_gia"], lan, v["ma"])
+    ghi_vi_sao(bo_nao, lan, "Đang Chỉ xem nên chỉ gợi ý, chưa làm")
     kho.sua(bo_nao, "lan_chay", lan, trang_thai="xong")
 
 
@@ -126,7 +126,7 @@ async def quyet_goi_y(bo_nao: str, nguoi_: str, ma: str, nhan: bool, loi_giao: s
         raise
 
 
-TAT = ("Công tắc AI tự vận hành đang Tắt nên việc chưa chạy.", "Bật lại ở đầu trang Việc rồi bấm lần nữa.", 409)
+TAT = ("Công tắc \"Zero tự làm việc nền\" đang Tắt nên việc chưa chạy.", "Bật lại ở đầu trang Việc rồi bấm lần nữa.", 409)
 
 
 # ---------- làm lại đúng chỗ chưa đạt ----------
@@ -175,7 +175,7 @@ def _lan(bo_nao: str, nguoi_: str, lan: str) -> dict:
     return c
 
 
-_GAN = """SELECT c.*, v.ten, v.quy_trinh, v.kieu, v.chuyen_gia, ifnull(x.xem, 0) xem, t.chu, t.kiem, t.hoi_thoai ht FROM viec v JOIN lan_chay c ON c.rowid=(SELECT max(rowid) FROM lan_chay WHERE viec=v.ma)
+_GAN = """SELECT c.*, v.ten, v.loi_giao, v.quy_trinh, v.kieu, v.chuyen_gia, ifnull(x.xem, 0) xem, t.chu, t.kiem, t.hoi_thoai ht FROM viec v JOIN lan_chay c ON c.rowid=(SELECT max(rowid) FROM lan_chay WHERE viec=v.ma)
     LEFT JOIN bv_lan x ON x.lan=c.ma LEFT JOIN tin t ON t.ma=c.tin WHERE v.nguoi=? AND v.xoa=0 AND v.kieu='lam' ORDER BY c.rowid DESC"""
 
 
@@ -189,12 +189,17 @@ def _can(bo_nao: str, nguoi_: str, gan: list[dict]) -> list[dict]:
         if c["trang_thai"] == "cho_nguoi":
             buoc = quy_trinh.cac_buoc(bo_nao, c["ma"])
             if any(b["trang_thai"] in ("hoi", "hong") and not b["loi"].startswith(quy_trinh.DOI_THE) for b in buoc):
-                ra.append({"kieu": "buoc", **o, "cac_buoc": buoc})
+                ra.append({"kieu": "buoc", **o, "cac_buoc": buoc, "doc": quy_trinh.can_doc(bo_nao, c["ma"])})
         elif c["trang_thai"] == "hong" and not c["xem"]:
-            ra.append({"kieu": "hong", **o, "loi": c["loi"] or ""})
+            ra.append({"kieu": "hong", **o, "loi": c["loi"] or "", "loi_giao": c["loi_giao"]})
         elif c["trang_thai"] == "xong" and not c["xem"] and not c["quy_trinh"] and c["kiem"] and (k := json.loads(c["kiem"]))["ket_qua"] == "con_nghi":
-            ra.append({"kieu": "nghi", **o, "dieu": [d if isinstance(d, str) else d.get("chi_tiet") or "" for d in k["dieu"]]})
+            ra.append({"kieu": "nghi", **o, "chu": c["chu"][:20_000], "dieu": [d if isinstance(d, str) else d.get("chi_tiet") or "" for d in k["dieu"]]})
     return ra + [{"kieu": "tu_gui", "viec": v["ma"], "ten": v["ten"]} for v in kho.doc(bo_nao, "SELECT * FROM viec WHERE nguoi=? AND xoa=0 AND kieu='lam'", nguoi_) if theo_lich.hoi_tu_chay(v)] + chu_dong.can_ra(bo_nao, nguoi_) + [{"kieu": "team", "viec": v["ma"], **v} for v in team.viec_cua(bo_nao, nguoi_, *team.DUNG_LAI)]
+
+
+def _sao(bo_nao: str, c: dict) -> str:
+    """Trạng thái cho người đọc: lượt hết êm mà thẻ hỏi không được Đồng ý thì là chưa làm, không phải đã xong."""
+    return "chua_lam" if c["trang_thai"] == "xong" and theo_lich.chua_dong_y(bo_nao, c["ma"]) else c["trang_thai"]
 
 
 def _vi_sao(bo_nao: str, c: dict, v: dict) -> str:
@@ -216,8 +221,9 @@ def bang(n: dict = Depends(ai), b: str = Depends(bo)):
         if v["gan_nhat"] and v["kieu"] == "lam":
             v["gan_nhat"]["chu"] = gon.get(v["ma"], "")
         v["nguon"] = nguon.get(v["ma"])  # nguồn sự kiện gọi việc này chạy
-    xong = [{"lan": c["ma"], "viec": c["viec"], "ten": c["ten"], "luc": c["luc"], "trang_thai": c["trang_thai"], "chu": tom_tat(c["chu"] or "") or c["loi"] or ""}
-            for c in gan if c["trang_thai"] in ("xong", "hong", "dung") and c["ma"] not in o_can][:NHIEU_DONG]
+    doi_the = {x["viec"] for x in can_ if x["kieu"] == "the"}
+    xong = [{"lan": c["ma"], "viec": c["viec"], "ten": c["ten"], "luc": c["luc"], "trang_thai": _sao(b, c), "chu": tom_tat(c["chu"] or "") or c["loi"] or ""}
+            for c in gan if c["trang_thai"] in ("xong", "hong", "dung") and c["ma"] not in o_can and c["viec"] not in doi_the][:NHIEU_DONG]
     xong += [{"lan": v["ma"], "viec": v["ma"], "ten": v["ten"], "luc": v["xong_luc"], "trang_thai": "xong", "chu": tom_tat(v["ket"]), "phong": v["phong"], "ten_team": v["ten_team"]} for v in team.viec_cua(b, n["ma"], "xong")[:NHIEU_DONG]]
     return {"che_do": che_do(b), "doi_duoc": quy_trinh.quan_ly(b, n), "co_telegram": bool(telegram.chat_cua(b, n["ma"])), "can": can_, "viec": viec, "team": team.viec_cua(b, n["ma"], *team.DANG),
             "dai": [{**viec_dai._xem(b, d), "hoi_thoai": d["hoi_thoai"], "tin": d["tin"]} for d in kho.doc(b, "SELECT * FROM viec_dai WHERE nguoi=? AND trang_thai='dang' ORDER BY rowid DESC", n["ma"])],
@@ -245,13 +251,13 @@ def cac_lan(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     v, ra = theo_lich._lay(b, n["ma"], ma), []
     for c in kho.doc(b, "SELECT * FROM lan_chay WHERE viec=? ORDER BY rowid DESC LIMIT 10", ma):
         t = kho.mot(b, "SELECT * FROM tin WHERE ma=?", c["tin"]) if c["tin"] else None
-        ra.append({"lan": c["ma"], "luc": c["luc"], "trang_thai": c["trang_thai"], "loi": c["loi"] or "", "vi_sao": _vi_sao(b, c, v), "cac_buoc": quy_trinh.cac_buoc(b, c["ma"]) if v["quy_trinh"] else [],
+        ra.append({"lan": c["ma"], "luc": c["luc"], "trang_thai": _sao(b, c), "loi": c["loi"] or "", "vi_sao": _vi_sao(b, c, v), "cac_buoc": quy_trinh.cac_buoc(b, c["ma"]) if v["quy_trinh"] else [],
                    "buoc": [{"nhan": x["nhan"], "xong": x["trang_thai"] == "xong"} for x in json.loads(t["cac_buoc"])][-30:] if t and not v["quy_trinh"] else [],
-                   "chu": t["chu"] if t else "", "tep": _tep_ghi(b, t) if t else [], "ms": t and t["ms"], "hoi_thoai": t["hoi_thoai"] if t else "", "tin": c["tin"]})
+                   "chu": t["chu"] if t else "", "tep": tep_ghi(b, t) if t else [], "ms": t and t["ms"], "hoi_thoai": t["hoi_thoai"] if t else "", "tin": c["tin"]})
     return ra
 
 
-def _tep_ghi(bo_nao: str, t: dict) -> list[str]:
+def tep_ghi(bo_nao: str, t: dict) -> list[str]:
     """Các tệp trong bộ não mà lần chạy này đã ghi và nay còn đó."""
     goc, ra = kho.thu_muc_tep(bo_nao).resolve(), {}
     for x in json.loads(t["cac_buoc"]):
@@ -280,11 +286,11 @@ async def truoc_giao(l) -> None:
 @router.put("/api/bang-viec/che-do")
 async def doi_che_do(che: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
     if che not in CHE_DO:
-        raise Loi("Công tắc chỉ có Tắt, Quan sát hoặc Tự chạy.")
+        raise Loi("Công tắc chỉ có Tắt, Chỉ xem hoặc Tự làm.")
     if not quy_trinh.quan_ly(b, n):
         raise Loi("Chỉ Quản lý của bộ não này đổi được công tắc.", ma=403)
     kho.ghi(b, "INSERT INTO bv_dat(ten, gia) VALUES('che_do', ?) ON CONFLICT(ten) DO UPDATE SET gia=excluded.gia", che)
-    nhat_ky.ghi(b, "Đổi AI tự vận hành", CHE_DO[che])
+    nhat_ky.ghi(b, "Đổi công tắc việc nền", CHE_DO[che])
     if che != "tat":
         team.chay_het(b)  # việc của team nằm đợi thì làm tiếp
     return {"che_do": che}
@@ -317,6 +323,6 @@ def lay_lai_goi_y(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 def loi_dan(bo_nao: str, nguoi_: dict) -> str:
-    """Chỉ nói khi công tắc không ở Tự chạy, để Zero không hứa thứ sẽ không chạy."""
-    return {"tat": "\n## AI tự vận hành đang Tắt\nViệc nền, việc theo lịch, việc theo sự kiện đều nằm đợi, trừ lời nhắc. Nhận việc loại đó thì nói rõ là chưa chạy và vì sao.\n",
-            "quan_sat": "\n## AI tự vận hành đang Quan sát\nViệc tới giờ hay có sự kiện chỉ thành gợi ý để bấm, trừ lời nhắc và việc chỉ đọc. Nhận việc loại đó thì nói rõ.\n"}.get(che_do(bo_nao), "")
+    """Chỉ nói khi công tắc không ở Tự làm, để Zero không hứa thứ sẽ không chạy."""
+    return {"tat": "\n## Công tắc \"Zero tự làm việc nền\" đang Tắt\nViệc nền, việc theo lịch, việc theo sự kiện đều nằm đợi, trừ lời nhắc. Nhận việc loại đó thì nói rõ là chưa chạy và vì sao.\n",
+            "quan_sat": "\n## Công tắc \"Zero tự làm việc nền\" đang ở Chỉ xem\nViệc tới giờ hay có sự kiện chỉ thành gợi ý để bấm, trừ lời nhắc và việc chỉ đọc. Nhận việc loại đó thì nói rõ.\n"}.get(che_do(bo_nao), "")

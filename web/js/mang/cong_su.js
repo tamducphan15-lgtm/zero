@@ -69,7 +69,7 @@ async function mau(c, gui, thoi, nhanNut) {
 
 // ---------- trang ----------
 const di = (con) => { location.hash = "#/chuyen-gia" + (con ? "/" + con : ""); };
-const tab = (chon) => h("nav", { class: "cg-tab", "aria-label": "Phần của trang" }, [["", "Mọi người"], ["nhip", "Nhịp"]].map(([m, t]) => h("a", { href: "#/chuyen-gia" + (m && "/" + m), "aria-current": m === chon ? "page" : null }, t)));
+const tab = (chon) => h("nav", { class: "cg-tab", "aria-label": "Phần của trang" }, [["", "Mọi người"], ["nhip", "Ai đang làm gì"]].map(([m, t]) => h("a", { href: "#/chuyen-gia" + (m && "/" + m), "aria-current": m === chon ? "page" : null }, t)));
 
 async function ve(goc, con) {
   try {
@@ -121,7 +121,7 @@ async function veHoSo(goc, ma) {
 }
 
 async function veNhip(goc) {
-  goc.append(tab("nhip"), h("p", { class: "dan" }, "Ai đang làm gì, vừa làm gì, sắp làm gì. Số lượt tính trong 30 ngày qua."));
+  goc.append(tab("nhip"), h("p", { class: "dan" }, "Việc từng người đang làm, vừa làm, sắp làm. Số lượt tính trong 30 ngày qua."));
   const khung = h("div"), KQ = { xong: "", loi: "Hỏng", dung: "Đã dừng" };
   goc.append(khung);
   const viec = (v) => [v.hoi_thoai ? h("a", { href: `#/tro-chuyen/${v.hoi_thoai}/${v.tin}` }, v.ten || "Cuộc chưa đặt tên") : v.ten, h("span", { class: "nho" }, [lucNao(v.luc, true), v.vi, KQ[v.trang_thai]].filter(Boolean).join(" · "))];
@@ -135,7 +135,7 @@ async function veNhip(goc) {
   const hen = setInterval(() => { if (!khung.isConnected) return clearInterval(hen); if (!document.hidden) nap().catch(() => {}); }, 5000);
 }
 
-export const trang = [{ ma: "chuyen-gia", ten: "Chuyên gia", bt: "chuyen_gia", nhom: "lam", thu: 5, rong: true, tenThe: "Mọi chuyên gia", tu: "nhân viên trợ lý nhịp", ta: "Mỗi người giỏi một nghề. Bấm để nói chuyện riêng, hoặc cứ hỏi Zero, Zero tự nhờ.", ve }];
+export const trang = [{ ma: "chuyen-gia", ten: "Chuyên gia", bt: "chuyen_gia", nhom: "lam", thu: 5, rong: true, tenThe: "Mọi chuyên gia", tu: "nhân viên trợ lý nhịp", ta: "Mỗi người giỏi một nghề. Bấm để nói chuyện riêng, hoặc cứ hỏi Zero, Zero tự nhờ. Trong trò chuyện gõ @ rồi tên để gọi đúng người.", ve }];
 
 // ---------- phần việc của chuyên gia, trên câu trả lời ----------
 const TT = { cho: "đợi tới lượt", dang: "đang làm", xong: "xong", loi: "chưa xong", dung: "đã dừng" }, hang = new Map();

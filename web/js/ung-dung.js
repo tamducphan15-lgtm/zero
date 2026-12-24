@@ -55,6 +55,8 @@ export async function trangUngDung(goc) {
     nutNoi.disabled = o.disabled = false; tt.replaceChildren();
   }
 
+  // Việc dọn bớt nằm ở Cài đặt, ở đây chỉ nhắc khi thật sự có chỗ nên tắt
+  if (phien.toi.nguoi.la_chu) lay("/bo-cong-cu").then(({ dong, con }) => dong.length && ds.after(h("p", { class: "da-nho" }, bieu("hoi", 16), h("span", {}, `Có ${dong.length + con} chỗ nên tắt bớt để Zero chọn đúng hơn.`), h("a", { class: "nut-chu", href: "#/ra-cong-cu" }, "Xem"))), () => {});
   try { ds.append(...(await lay("/ket-noi")).map((k) => theUngDung(k, { them: moiNoi }))); } catch (e) { ds.append(khoiLoi(e)); }
   try {
     const cac = await lay("/ung-dung/kho"), coRoi = ds.children.length > 0;

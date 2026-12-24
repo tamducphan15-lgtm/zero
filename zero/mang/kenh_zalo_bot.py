@@ -19,7 +19,7 @@ async def _goi(token: str, phuong: str, cho: float = 30, **ts) -> dict:
     if phuong == "getUpdates" and "timeout" in vi_sao.lower() or so in (408, 504):
         return {}  # hết giờ chờ mà không ai nhắn: Zalo trả như lỗi, thật ra là không có gì
     if so in (401, 404):
-        raise Loi("Zalo không nhận token của bot này.", "Mở Zalo Bot Manager trong ứng dụng Zalo để lấy token mới.")
+        raise Loi("Zalo không nhận mã của bot này.", "Mở Zalo Bot Manager trong ứng dụng Zalo để lấy mã mới (token).")
     raise Loi(f"Zalo Bot không nhận: {vi_sao or f'mã {so}'}.", "Bản miễn phí có giới hạn số tin mỗi tháng." if so == 429 else None, 503, "mang" if so == 429 or so >= 500 else "zero")
 
 
@@ -35,8 +35,8 @@ def _den(sk: dict) -> Den | None:
 
 class ZaloBot(Kenh):
     ma, ten, tran, anh = "zalo_bot", "Zalo Bot", 1900, False
-    o = [("token", "Token của bot", "Zalo Bot Manager gửi qua tin nhắn Zalo, dạng 123456:abc...")]
-    cac_buoc = ["Trong ứng dụng Zalo, tìm OA tên Zalo Bot Manager, chọn Tạo bot. Tên bot phải bắt đầu bằng chữ Bot.", "Chép token được gửi về rồi dán vào ô dưới.", "Bot chỉ trả lời chữ. Gói miễn phí của Zalo có giới hạn số người và số tin mỗi tháng."]
+    o = [("token", "Mã của bot", "Zalo Bot Manager gửi qua tin nhắn Zalo, gọi là token, dạng 123456:abc...")]
+    cac_buoc = ["Trong ứng dụng Zalo, tìm OA tên Zalo Bot Manager, chọn Tạo bot. Tên bot phải bắt đầu bằng chữ Bot.", "Chép mã của bot (token) được gửi về rồi dán vào ô dưới.", "Bot chỉ trả lời chữ. Gói miễn phí của Zalo có giới hạn số người và số tin mỗi tháng."]
 
     async def kiem(self, bi_mat: dict) -> dict:
         toi = await _goi(bi_mat["token"], "getMe")

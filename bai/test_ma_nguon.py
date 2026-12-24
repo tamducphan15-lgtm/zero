@@ -10,6 +10,9 @@ from pathlib import Path
 import pytest
 from websockets.sync.client import connect
 
+from playwright.sync_api import expect
+from test_trang import p, trinh_duyet  # noqa: F401
+
 from zero import kho, kho_git, luot
 from zero.mang import ma_nguon
 
@@ -71,6 +74,33 @@ def test_sua_trong_cay_rieng_thay_tung_dong_roi_tra_ve_va_doi_y(tam, kho_ma):
     assert "trả các tệp về" in tam.hoi("nhac lai", ma)["chu"]  # Zero được báo để đọc lại tệp
     tam.goi("POST", f"/api/ma-nguon/{ma}/ve", moc=truoc)
     assert tam.goi("GET", f"/api/ma-nguon/{ma}/tep?duong=tinh.py")["chu"] == SUA
+
+
+def test_mo_phien_trong_trinh_duyet_viec_go_o_form_chay_ngay(p, kho_ma):  # noqa: F811
+    p.goto("/#/code")
+    p.get_by_role("button", name="Phiên mới").click()
+    p.get_by_label("Thư mục", exact=True).fill(str(kho_ma))
+    p.get_by_label("Việc gì").fill(ghi("chao.txt", "Xin chào\n"))
+    expect(p.get_by_label("Hỏi khi cần")).to_be_checked()
+    p.get_by_text("Thêm lựa chọn").click()
+    p.get_by_label("Làm trên bản nháp riêng").uncheck()
+    p.get_by_role("button", name="Mở phiên").click()
+    expect(p.get_by_text("Đã đổi 1 tệp", exact=True)).to_be_visible(timeout=20000)
+    assert (kho_ma / "chao.txt").read_text("utf-8") == "Xin chào\n"
+    expect(p.locator(".chat .bao.loi")).to_have_count(0)
+    assert p.locator(".mn-trai .soan").get_attribute("data-o-day") == ""
+    o = p.get_by_role("textbox", name="Nhắn cho Zero")
+    o.fill("noi vâng")
+    o.press("Enter")
+    expect(p.locator(".mn-trai .zero").nth(1)).to_contain_text("vâng")
+    p.get_by_role("button", name="Trả về trước lượt này").click()
+    p.get_by_role("dialog").get_by_role("button", name="Trả về").click()
+    expect(p.get_by_text("Đã trả về lúc")).to_be_visible()
+    assert not (kho_ma / "chao.txt").exists()
+    p.get_by_role("button", name="Hoàn tác").click()
+    expect(p.get_by_role("button", name="Trả về trước lượt này")).to_be_visible()
+    p.goto("/#/tro-chuyen")  # rời trang rồi quay lại cửa sổ: khung của phiên không được báo lỗi (fixture `p` bắt console)
+    p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
 
 
 def test_thu_muc_chua_co_git_van_tra_ve_dung_tung_byte(tam, tmp_path):

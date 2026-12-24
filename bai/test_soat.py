@@ -62,6 +62,7 @@ def test_bam_dung_luc_dang_soat_thi_giao_luon_ban_da_co_va_mo_lai_van_thay(tam):
     tam.goi("POST", f"/api/tin/{ma}/dung")
     tin = tam.nghe(ma)[-1]["tin"]
     assert (tin["trang_thai"], tin["chu"], tin["kiem"]["ket_qua"]) == ("xong", "Đã gửi thư, soát lâu.", "bo_qua")
+    assert tin["kiem"]["dung"]  # để trang ghi là người bấm dừng, không phải bài chưa kiểm xong
     assert tam.goi("GET", f"/api/hoi-thoai/{ht}")["tin"][-1]["chu"] == "Đã gửi thư, soát lâu."
 
 

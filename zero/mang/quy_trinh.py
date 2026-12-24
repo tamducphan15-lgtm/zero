@@ -42,7 +42,8 @@ router = APIRouter()
 
 VAO = """\
 [Quy trình "{ten}", bước {thu} trên {tong}: {buoc}. {nguoi} không ngồi trước trang. Chỉ làm đúng bước này, các bước khác có người khác làm. Kết quả đưa thẳng cho bước sau: câu đầu là kết quả, \
-kèm số liệu, tên tệp và nguồn đủ dùng, chỗ nào chưa chắc hay chưa làm được thì nói rõ. Cần gửi, đăng ở ứng dụng thì gọi thẳng công cụ đó, trang tự hiện thẻ cho {nguoi} bấm.]
+kèm số liệu, tên tệp và nguồn đủ dùng, chỗ nào chưa chắc hay chưa làm được thì nói rõ; điều chính của bước không làm được thì câu đầu bắt đầu đúng bằng "Chưa làm được:". \
+Nói bằng lời thường, không nêu tên công cụ, câu lệnh, kiểu mã hoá tệp. Cần gửi, đăng ở ứng dụng thì gọi thẳng công cụ đó, trang tự hiện thẻ cho {nguoi} bấm.]
 
 # Việc {nguoi} giao cho cả quy trình
 {giao}
@@ -179,7 +180,7 @@ async def tiep(bo_nao: str, lan: str) -> None:
     v, ds = theo_lich.cua_lan(bo_nao, lan), _cac(bo_nao, lan)
     if bang_viec.dang_tat(bo_nao) and any(b["trang_thai"] == "cho" for b in ds):  # bước đang chạy thì làm nốt, bước kế đợi bật công tắc
         if not any(b["trang_thai"] == "dang" for b in ds):
-            kho.sua(bo_nao, "lan_chay", lan, trang_thai="cho_lai", lai_luc=theo_lich.dong_ho().isoformat(timespec="seconds"), loi="Công tắc AI tự vận hành đang Tắt nên các bước sau nằm đợi.")
+            kho.sua(bo_nao, "lan_chay", lan, trang_thai="cho_lai", lai_luc=theo_lich.dong_ho().isoformat(timespec="seconds"), loi="Công tắc việc nền đang Tắt nên các bước sau nằm đợi.")
         return
     con = [b for b in ds if b["trang_thai"] not in ("xong", "bo")]
     if not con:
@@ -390,6 +391,17 @@ def dang_doi(bo_nao: str, viec: str) -> dict | None:
     return kho.mot(bo_nao, "SELECT b.ma FROM qt_buoc b JOIN lan_chay c ON c.ma=b.lan WHERE c.viec=? AND c.trang_thai='cho_nguoi' AND b.trang_thai='hoi' ORDER BY c.rowid DESC, b.thu LIMIT 1", viec)
 
 
+def can_doc(bo_nao: str, lan: str) -> list[dict]:
+    """Thứ người phải đọc trước khi quyết bước đang đợi: trọn câu trả lời của chính bước đó, hay của các bước làm ngay trước nó."""
+    ds = _cac(bo_nao, lan)
+    b = next(b for b in ds if b["trang_thai"] in DOI_NGUOI)
+    ra_ = []
+    for x in [b] if b["buoc"]["loai"] == "lam" and b["tin"] else _lam_truoc(ds, b):
+        if (t := kho.mot(bo_nao, "SELECT * FROM tin WHERE ma=?", x["tin"])) and t["chu"]:
+            ra_.append({"ten": x["buoc"]["ten"], "chu": t["chu"][:20_000], "tep": bang_viec.tep_ghi(bo_nao, t), "hoi_thoai": x["hoi_thoai"], "tin": x["tin"]})
+    return ra_
+
+
 def tu_choi_the(bo_nao: str, lan: str) -> None:
     """Thẻ của bước đang đợi vừa bị bấm Không sau khi lượt đã hết: đổi câu hỏi, để người chọn đi tiếp hay không."""
     for b in _cac(bo_nao, lan):
@@ -402,7 +414,7 @@ def _xong_het(bo_nao: str, v: dict, lan: str, ds: list[dict]) -> None:
     lam = [b for b in ds if b["buoc"]["loai"] == "lam" and b["tin"]]
     cuoi = [b for b in lam if b["chang"] == lam[-1]["chang"]] if lam else []
     chu = [kho.mot(bo_nao, "SELECT chu FROM tin WHERE ma=?", b["tin"])["chu"] for b in cuoi]
-    if not kho.ghi(bo_nao, "UPDATE lan_chay SET trang_thai='xong', loi=NULL, lai_luc=NULL, tin=? WHERE ma=? AND trang_thai<>'xong'", cuoi[-1]["tin"] if cuoi else "", lan):
+    if not kho.ghi(bo_nao, "UPDATE lan_chay SET trang_thai='xong', loi=NULL, lai_luc=NULL, tin=? WHERE ma=? AND trang_thai NOT IN ('xong', 'hong')", cuoi[-1]["tin"] if cuoi else "", lan):
         return
     if any(b["bam"] for b in ds):
         theo_lich.dem_bam(bo_nao, v, lan)
@@ -572,6 +584,7 @@ def goi(l, ten: str, a: dict) -> str:
     if l.goc.nen:
         raise Loi("Đang chạy nền nên không lập, không sửa quy trình. Kể các bước trong câu trả lời để người dùng tự lập.")
     q = luu(l.bo_nao, l.nguoi, a["ten"], a["buoc"], a.get("mo_ta") or "", a.get("ma") or "")
+    l.ke("quy_trinh", [*(x for x in l.vet.get("mang", {}).get("quy_trinh", []) if x["ma"] != q["ma"]), {"ma": q["ma"], "ten": q["ten"], "sua": bool(a.get("ma"))}])
     return (f"Đã {'sửa' if a.get('ma') else 'lập'} quy trình \"{q['ten']}\", mã [{q['ma']}]:\n{ke_buoc(l.bo_nao, q['buoc'])}\nKể lại cho người dùng các bước theo thứ tự, kèm liên kết [{q['ten']}](#/quy-trinh/{q['ma']}) "
             "để xem và sửa. Nói rõ là chưa chạy. Mã chỉ để gọi công cụ, đừng nói ra.")
 

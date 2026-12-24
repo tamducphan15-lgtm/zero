@@ -25,7 +25,7 @@ BANG = ["""
         lan_sua INTEGER NOT NULL DEFAULT 0, tu_sua TEXT NOT NULL DEFAULT '');
     CREATE TABLE ma_moc(so INTEGER PRIMARY KEY AUTOINCREMENT, hoi_thoai TEXT NOT NULL, tin TEXT NOT NULL DEFAULT '', vi TEXT NOT NULL, cay TEXT NOT NULL, luc TEXT NOT NULL);
     CREATE INDEX ma_moc_theo_phien ON ma_moc(hoi_thoai, so);
-    """]
+    """, "ALTER TABLE ma_moc ADD COLUMN ve_so INTEGER"]  # ve_so: mốc cất ngay trước khi trả về, và đã trả về mốc nào
 MUC = {"doc": "chỉ xem và lập kế hoạch, không đổi tệp nào, không chạy lệnh", "de_xuat": "làm trong thư mục này, gửi hay đẩy gì ra ngoài thì hỏi trước", "toan_quyen": "tự làm hết trong thư mục này"}
 SUA_NHIEU_NHAT, NHIP = 3, 60
 GIU_MOC = 30 * 86400  # giây: phiên đã xoá mà cây riêng còn tệp chưa lưu thì mốc của nó nằm lại chừng này
@@ -196,8 +196,19 @@ def ve(bo_nao: str, p: dict, so: int) -> dict:
     with _khoa[p["hoi_thoai"]]:
         m, truoc = _moc(bo_nao, p["hoi_thoai"], so), chup(bo_nao, p, "truoc_khi_ve")
         kho_git.ve(_bong(bo_nao, p["hoi_thoai"]), Path(p["thu_muc"]), truoc["cay"], m["cay"])
+        kho.ghi(bo_nao, "UPDATE ma_moc SET ve_so=? WHERE so=?", m["so"], truoc["so"])
     kho.ghi(bo_nao, "UPDATE ma_phien SET nhac=? WHERE hoi_thoai=?", f"Người dùng vừa trả các tệp về như lúc {m['luc'][:16].replace('T', ' ')}: đọc lại tệp trước khi sửa tiếp.", p["hoi_thoai"])
     return {"truoc": truoc["so"]}
+
+
+def da_ve(bo_nao: str, ma: str) -> dict[str, str]:
+    """Câu trả lời nào có thay đổi đang bị trả lại, từ lúc nào. Trả về rồi đổi ý thì thôi không tính nữa."""
+    ds, bo_, luc_do = kho.doc(bo_nao, "SELECT so, tin, vi, luc, ve_so FROM ma_moc WHERE hoi_thoai=? ORDER BY so", ma), {}, {}
+    for m in ds:
+        luc_do[m["so"]] = bo_
+        if m["ve_so"] in luc_do:
+            bo_ = luc_do[m["ve_so"]] | {x["tin"]: m["luc"] for x in ds if x["tin"] and m["ve_so"] <= x["so"] <= m["so"]}
+    return bo_
 
 
 # ---------- GitHub ----------
@@ -361,7 +372,7 @@ def nhan_claude(phien: str = can(), n: dict = Depends(chi_chu), b: str = Depends
 def mo_phien(p: dict = Depends(_p), b: str = Depends(bo)):
     moc = kho.doc(b, "SELECT m.so, m.vi, m.luc, m.tin, ifnull(n.chu, '') cau FROM ma_moc m LEFT JOIN tin t ON t.ma=m.tin LEFT JOIN tin n ON n.ma=t.tra_loi_cho WHERE m.hoi_thoai=? ORDER BY m.so DESC LIMIT 100", p["hoi_thoai"])
     return {**{k: p[k] for k in ("goc", "thu_muc", "muc", "ten", "pr", "pr_url", "ci", "lan_sua")}, "ma": p["hoi_thoai"], "cay": bool(p["nhanh"]), "cho_nhan": bool(p["mang_sang"]),
-            **kho_git.tinh_trang(Path(p["thu_muc"])), "gh": bool(kho_git.lenh_gh()), "moc": [{**m, "cau": m["cau"][:120]} for m in moc]}
+            **kho_git.tinh_trang(Path(p["thu_muc"])), "gh": bool(kho_git.lenh_gh()), "moc": [{**m, "cau": m["cau"][:120]} for m in moc], "da_ve": da_ve(b, p["hoi_thoai"])}
 
 
 @router.patch("/{ma}", dependencies=[Depends(_o_may)])

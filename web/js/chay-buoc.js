@@ -37,6 +37,6 @@ export const veBuoc = (ds, xong) => h("ol", { class: "ds-buoc" }, ds.map((b, i) 
     b.loi && b.trang_thai !== "xong" && h("p", { class: "nhieu-dong" }, b.loi),
     b.nghi && h("p", { class: "nho" }, "Máy tự kiểm thấy chỗ chưa chắc, mở ra xem."),
     b.chu && b.trang_thai !== "cho" && h("p", { class: "nho ba-dong" }, b.chu),
-    b.tin && h("a", { class: "nut-chu", href: `#/tro-chuyen/${b.hoi_thoai}/${b.tin}` }, b.trang_thai === "dang" ? "Xem đang làm" : "Xem đủ", bieu("mui_ten", 14)),
+    b.tin && h("a", { class: "nut-chu", href: `#/tro-chuyen/${b.hoi_thoai}/${b.tin}` }, b.trang_thai === "dang" ? "Xem đang làm" : "Mở trong Trò chuyện", bieu("mui_ten", 14)),
     doi && quyet(b, xong)));
 }));

@@ -22,7 +22,7 @@ async def _goi(token: str, phuong: str, tep=None, **ts):
         raise Loi(f"Không tới được Telegram ({e}).", "Kiểm tra mạng của máy.", 503, "mang") from None
     except telegram.TuChoi as e:
         if e.ma in (401, 404):
-            raise Loi("Telegram không nhận token của bot này.", "Vào BotFather lấy token mới rồi dán lại.") from None
+            raise Loi("Telegram không nhận mã của bot này.", "Vào BotFather lấy mã mới (token) rồi dán lại.") from None
         if e.ma == 409:
             raise Loi("Bot này đang bị chương trình khác dùng nên Zero không nhận được tin khách.", "Tắt chương trình kia rồi bật lại kênh, hoặc tạo bot mới riêng cho khách.", 409) from None
         if e.ma == 403:
@@ -45,8 +45,8 @@ def _den(m: dict) -> Den | None:
 
 class Telegram(Kenh):
     ma, ten, tran = "telegram", "Telegram", 4000
-    o = [("token", "Token của bot", "Dạng 1234567890:AAF...")]
-    cac_buoc = ["Mở Telegram, tìm BotFather, gõ /newbot rồi đặt tên bot theo tên tiệm.", "Chép token BotFather vừa gửi, dán vào ô dưới.", "Dùng bot mới, đừng dùng bot đang nói chuyện với người trong nhà."]
+    o = [("token", "Mã của bot", "BotFather gọi là token, dạng 1234567890:AAF...")]
+    cac_buoc = ["Mở Telegram, tìm BotFather, gõ /newbot rồi đặt tên bot theo tên tiệm.", "Chép mã của bot (token) BotFather vừa gửi, dán vào ô dưới.", "Dùng bot mới, đừng dùng bot đang nói chuyện với người trong nhà."]
 
     async def kiem(self, bi_mat: dict) -> dict:
         toi = await _goi(bi_mat["token"], "getMe")

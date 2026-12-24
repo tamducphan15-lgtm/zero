@@ -277,3 +277,54 @@ def test_bo_nao_khac_khong_thay_ghi_chu_cua_nhau(co_trang, nhi):
     assert "[[Đổi trả]]" not in tim(nhi, "phí đổi hàng") and not trang(nhi, "Đổi trả")["co"] and nhi.goi("GET", "/api/wiki?q=doi tra")["ds"] == []
     assert nhi.http.get(f"/api/wiki/trang?ten=Đổi trả&bo_nao={co_trang.bo}").status_code == 403
     assert nhi.http.post("/api/wiki/xu-ly", json={"viec": "van_dung", "duong": f"../../{co_trang.bo}/tep/Wiki/Đổi trả.md"}).status_code == 403
+
+
+# ---------- đổi tên ghi chú ----------
+def doi_ten(k, duong: str, ten: str) -> dict:
+    r = k.http.post("/api/tep/doi-ten", json={"duong": duong, "ten": ten})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_doi_ten_ghi_chu_thi_moi_lien_ket_toi_no_doi_theo_va_doi_lai_duoc(ba):
+    viet(ba, "Wiki/Trà đào.md", "---\ntags: [món]\n---\n# Trà đào\n\nPha 5 phút. Xem [[Trà đào#Giá]].")
+    thuc_don = "Bán [[Trà đào]], ![[trà đào|món mới]], [[Wiki/Trà đào.md#Giá|giá]], [[tra dao]] và [cách pha](<Wiki/Trà đào.md>).\n\n`[[Trà đào]]` là cách viết.\n\n[^1]: Sổ tay: \"theo [[Trà đào]]\"\n"
+    viet(ba, "Thực đơn Tết.md", thuc_don)
+    viet(ba, "Sổ/Khác.md", "[[Trà đào cũ]] và [pha](../Wiki/Tr%C3%A0%20%C4%91%C3%A0o.md#Giá)")
+    r = doi_ten(ba, "Wiki/Trà đào.md", "Trà đào cam sả")  # bôi cả ô rồi gõ lại nên mất đuôi
+    assert r == {"duong": "Wiki/Trà đào cam sả.md", "lien_ket": 7, "o": ["Trà đào cam sả", "Khác", "Thực đơn Tết"], "sot": []}
+    assert (ba.goc / r["duong"]).read_text("utf-8") == "---\ntags: [món]\n---\n# Trà đào cam sả\n\nPha 5 phút. Xem [[Trà đào cam sả#Giá]]."
+    assert (ba.goc / "Thực đơn Tết.md").read_text("utf-8") == ("Bán [[Trà đào cam sả]], ![[Trà đào cam sả|món mới]], [[Trà đào cam sả#Giá|giá]], [[Trà đào cam sả]] và [cách pha](<Wiki/Trà đào cam sả.md>).\n\n"
+                                                               "`[[Trà đào]]` là cách viết.\n\n[^1]: Sổ tay: \"theo [[Trà đào]]\"\n")
+    assert (ba.goc / "Sổ/Khác.md").read_text("utf-8") == "[[Trà đào cũ]] và [pha](<../Wiki/Trà đào cam sả.md#Giá>)"
+    t = trang(ba, "Trà đào cam sả")
+    assert t["co"] and {n["ten"] for n in t["nhac_toi"]} == {"Thực đơn Tết", "Khác"} and trang(ba, "Thực đơn Tết")["thieu"] == []
+    assert doi_ten(ba, r["duong"], "Trà đào")["lien_ket"] == 7
+    assert (ba.goc / "Wiki/Trà đào.md").read_text("utf-8").count("Trà đào") == 2 and trang(ba, "Thực đơn Tết")["thieu"] == []
+
+
+def test_doi_ten_khi_co_ghi_chu_trung_ten_thi_khong_noi_nham(ba):
+    viet(ba, "Wiki/Giá.md", "giá chính")
+    viet(ba, "Quán 2/Giá.md", "giá quán hai")
+    viet(ba, "Sổ.md", "[[Giá]] và [[Quán 2/Giá]]")
+    assert doi_ten(ba, "Quán 2/Giá.md", "Giá mới")["lien_ket"] == 1
+    assert (ba.goc / "Sổ.md").read_text("utf-8") == "[[Giá]] và [[Giá mới]]"
+    assert doi_ten(ba, "Quán 2/Giá mới.md", "Giá")["lien_ket"] == 1  # tên ngắn là của ghi chú kia
+    assert (ba.goc / "Sổ.md").read_text("utf-8") == "[[Giá]] và [[Quán 2/Giá]]"
+
+
+def test_doi_ten_quen_duoi_thi_tep_nao_cung_giu_duoi(ba):
+    viet(ba, "a.txt", "x")
+    assert doi_ten(ba, "a.txt", "b")["duong"] == "b.txt" and doi_ten(ba, "b.txt", "b.csv")["duong"] == "b.csv"
+    viet(ba, "Kỳ 1.md", "x")
+    assert doi_ten(ba, "Kỳ 1.md", "Kỳ 1.2")["duong"] == "Kỳ 1.2.md"
+
+
+def test_lien_ket_chet_noi_sang_duoc_ghi_chu_ten_gan_giong(ba):
+    viet(ba, "Wiki/Trà đào cam sả.md", "Pha 5 phút.")
+    viet(ba, "Thực đơn.md", "Bán [[Trà đào|trà]].")
+    chet, = ba.goi("GET", "/api/wiki/soat")["lien_ket_chet"]
+    assert chet["gan"] == [{"duong": "Wiki/Trà đào cam sả.md", "ten": "Trà đào cam sả"}]
+    r = bam(ba, viec="noi_sang", duong=chet["gan"][0]["duong"], den=chet["ten"])
+    assert (ba.goc / "Thực đơn.md").read_text("utf-8") == "Bán [[Trà đào cam sả|trà]]." and ba.goi("GET", "/api/wiki/soat")["lien_ket_chet"] == []
+    assert hoan_tac(ba, r["ma"]) == 200 and "[[Trà đào|trà]]" in (ba.goc / "Thực đơn.md").read_text("utf-8")

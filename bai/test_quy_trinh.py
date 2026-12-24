@@ -58,6 +58,7 @@ def test_lap_bang_loi_trong_chat_roi_xem_lai(tam, gio):
     assert "1. [Làm] Tìm ý" in t["chu"] and "3. [Kiểm] Kiểm (cần có: đúng chính tả)" in t["chu"] and "4. [Duyệt] Anh duyệt" in t["chu"] and t["buoc"][0]["nhan"] == "Lập quy trình: Ra bài mới"
     q, = tam.goi("GET", "/api/quy-trinh")
     assert [b["loai"] for b in q["buoc"]] == ["lam", "lam", "kiem", "duyet"] and q["trang_thai"] == "dung" and q["so_lan"] == 0
+    assert t["mang"]["quy_trinh"] == [{"ma": q["ma"], "ten": "Ra bài mới", "sua": False}]  # dưới câu trả lời có lối mở và chạy
     assert "Ra bài mới" in tam.hoi("loi dan")["chu"] and q["ma"] in tam.hoi("zero xem_quy_trinh {}")["chu"]
     assert "Đã có quy trình tên" in tam.goi("POST", "/api/quy-trinh", ma=409, ten="ra bai moi", buoc=[lam("x")])["loi"]
 

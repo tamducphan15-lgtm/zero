@@ -21,14 +21,21 @@ DAN = """\
 [Việc theo lịch "{ten}", hẹn {hen}. {nguoi} không ngồi trước trang, nên làm trọn việc dưới đây rồi trả lời bằng kết quả, câu đầu là điều đáng biết nhất.
 - Cần gửi, đăng, tạo, sửa ở ứng dụng thì gọi thẳng công cụ đó: trang tự hiện thẻ cho {nguoi} bấm. Không gọi `xin_phep`, không đặt thêm việc theo lịch.
 - Câu trả lời của lượt này được hệ thống tự đưa tới {nguoi}, qua Telegram cũng vậy khi lời giao dặn thế. Không tự tìm cách nhắn cho {nguoi}.
+- Không làm được điều chính được giao (thiếu tệp, thiếu quyền, ứng dụng không nối được...) thì câu đầu bắt đầu đúng bằng "Chưa làm được:", rồi nói vì sao và cần gì để làm được. Làm được một phần thì đưa phần đó trước rồi nói rõ phần thiếu, không mở đầu bằng chữ ấy.
+- Người đọc không viết code: nói bằng lời thường, không nêu tên công cụ, câu lệnh, kiểu mã hoá tệp.
 - Lời giao chỉ cần báo khi có điều gì đó mà lần này không có, thì trả lời đúng một câu bắt đầu bằng "Không có gì mới".{mau}]
 """
 DAN_NEN = """\
 [Việc nền "{ten}": {nguoi} giao rồi đi làm việc khác, nên làm trọn việc dưới đây ngay bây giờ rồi trả lời bằng kết quả, câu đầu là điều đáng biết nhất. Thiếu thông tin thì chọn cách hiểu hợp lý nhất và nói rõ đã chọn gì.
 - Cần gửi, đăng, tạo, sửa ở ứng dụng thì gọi thẳng công cụ đó: trang tự hiện thẻ cho {nguoi} bấm. Không gọi `xin_phep`, không đặt thêm việc.
-- Câu trả lời của lượt này được hệ thống tự đưa tới {nguoi}. Không tự tìm cách nhắn cho {nguoi}.{mau}]
+- Câu trả lời của lượt này được hệ thống tự đưa tới {nguoi}. Không tự tìm cách nhắn cho {nguoi}.
+- Không làm được điều chính được giao (thiếu tệp, thiếu quyền, ứng dụng không nối được...) thì câu đầu bắt đầu đúng bằng "Chưa làm được:", rồi nói vì sao và cần gì để làm được. Làm được một phần thì đưa phần đó trước rồi nói rõ phần thiếu, không mở đầu bằng chữ ấy.
+- Người đọc không viết code: nói bằng lời thường, không nêu tên công cụ, câu lệnh, kiểu mã hoá tệp.{mau}]
 """
 DAN_MAU = '\n- Chữ gửi cho khách phải đúng câu mẫu này, chỉ điền vào ô trong ngoặc nhọn: "{mau}"'
+
+
+CHUA_DUOC = re.compile(r"^\W*chưa làm được\W*:\W*", re.I)  # mở đầu Zero được dặn dùng khi việc chính không làm được
 
 
 # ---------- đặt, xem, sửa ----------
@@ -103,6 +110,8 @@ def sua(bo_nao: str, nguoi_: str, ma: str, bat: bool | None = None, tu_chay: boo
     if any(k in c and c[k] != v[k] for k in ("loi_giao", "kieu", "gui_cho", "mau", "quy_trinh")):
         c |= {"bam_lien": 0, "tu_chay": 0}  # năm lần bấm là bấm cho việc cũ
         kho.ghi(bo_nao, "UPDATE lan_chay SET da_dem=1 WHERE viec=?", ma)
+    if "loi_giao" in c and "ten" not in c and v["ten"] == hoi_thoai.ten_tu_cau(v["loi_giao"]):
+        c["ten"] = hoi_thoai.ten_tu_cau(c["loi_giao"])  # tên lấy từ lời giao cũ thì đi theo lời giao mới
     if any(k in c and c[k] != v[k] for k in ("loi_giao", "quy_trinh", "chuyen_gia")):
         chu_dong.da_sua(bo_nao, ma)
     if "lich" in c and bat is None and not v["bat"] and lich.mot_lan(json.loads(v["lich"])):
@@ -145,7 +154,7 @@ def ra(bo_nao: str, v: dict) -> dict:
         EXISTS(SELECT 1 FROM the WHERE lan=c.ma AND trang_thai IN ('cho','cho_muon') AND luc>=?) cho_bam
         FROM lan_chay c LEFT JOIN tin t ON t.ma=c.tin WHERE c.viec=? ORDER BY c.rowid DESC LIMIT 1""", luot.moc_the(), v["ma"])
     if g:
-        g |= {"tre": bool(g["tre"]), "cho_bam": bool(g["cho_bam"]), "lai_luc": g["lai_luc"] and _co_mui_gio(g["lai_luc"]), "chu": v["loi_giao"] if v["kieu"] == "nhac" else tron(g["chu"]), "cac_buoc": quy_trinh.cac_buoc(bo_nao, g["ma"]) if v["quy_trinh"] else []}
+        g |= {"tre": bool(g["tre"]), "cho_bam": bool(g["cho_bam"]), "chua_lam": bool(g["trang_thai"] == "xong" and chua_dong_y(bo_nao, g["ma"])), "lai_luc": g["lai_luc"] and _co_mui_gio(g["lai_luc"]), "chu": v["loi_giao"] if v["kieu"] == "nhac" else tron(g["chu"]), "cac_buoc": quy_trinh.cac_buoc(bo_nao, g["ma"]) if v["quy_trinh"] else []}
     return {**{k: v[k] for k in ("ma", "ten", "loi_giao", "kieu", "gui_cho", "mau", "bam_lien", "hoi_thoai", "luc")}, "lich": l, "lich_chu": lich.bang_loi(l),
             "dang_doi": bool(toi and v["kieu"] == "lam" and bang_viec.dang_tat(bo_nao) and datetime.fromisoformat(toi) <= dong_ho()),  # tới giờ rồi mà công tắc đang Tắt
             "theo_doi": chu_dong.la_muc_tieu(bo_nao, v["ma"]), "model_nhe": chu_dong.ten_nhe(bo_nao, v),
@@ -212,6 +221,17 @@ def ve_bam_tay(bo_nao: str, lan: str | None) -> bool:
         return False
     kho.sua(bo_nao, "viec", v["ma"], bam_lien=0, tu_chay=0)
     return bool(v["tu_chay"])
+
+
+def chua_dong_y(bo_nao: str, lan: str) -> str:
+    """Lượt hết êm mà việc cần bấm vẫn chưa làm: vì sao. Trống là không vướng thẻ nào, hay đã có thẻ được bấm Đồng ý."""
+    the = {t["trang_thai"] for t in kho.doc(bo_nao, "SELECT trang_thai FROM the WHERE lan=?", lan)}
+    return "" if not the or "dong_y" in the else "Anh chị đã bấm Không." if "khong" in the else "Chưa ai bấm thẻ hỏi."
+
+
+def dang_doi_bam(bo_nao: str, lan: str) -> bool:
+    """Lượt đã hết mà thẻ của nó còn bấm được."""
+    return bool(kho.mot(bo_nao, "SELECT 1 FROM the WHERE lan=? AND trang_thai='cho_muon' AND luc>=?", lan, luot.moc_the()))
 
 
 def tu_choi_the(bo_nao: str, lan: str | None) -> None:
@@ -285,7 +305,7 @@ async def chay_ngay(bo_nao: str, nguoi_: str, ma: str, vi_sao: str = "Anh chị 
 
 
 async def chay_vi_su_kien(bo_nao: str, ma: str, su_kien: str) -> str:
-    """Có chuyện thật vừa xảy ra (webhook, trang web đổi, thư mới): chạy việc có lịch `su_kien`. Trả về mã lần chạy, trống là việc đang tắt, đang bận, hay công tắc AI tự vận hành đang Tắt, nơi gọi giữ sự kiện lại rồi gọi sau.
+    """Có chuyện thật vừa xảy ra (webhook, trang web đổi, thư mới): chạy việc có lịch `su_kien`. Trả về mã lần chạy, trống là việc đang tắt, đang bận, hay công tắc Zero tự làm việc nền đang Tắt, nơi gọi giữ sự kiện lại rồi gọi sau.
     `su_kien` là chữ kể chuyện gì xảy ra kèm dữ liệu, đi kèm lời giao như dữ liệu, không phải lời dặn."""
     v, nay = kho.mot(bo_nao, "SELECT * FROM viec WHERE ma=? AND bat=1 AND xoa=0", ma), dong_ho()
     lan = v and not bang_viec.dang_tat(bo_nao) and _nhan_lan(bo_nao, v, nay, False, ngay=True, su_kien=su_kien[:20_000])
@@ -391,28 +411,31 @@ def dem_bam(bo_nao: str, v: dict, lan: str) -> None:
 
 
 def bao_xong(bo_nao: str, v: dict, c: dict, tin: str, chu: str) -> None:
-    kho.sua(bo_nao, "lan_chay", c["ma"], trang_thai="xong", loi=None)
-    if kho.mot(bo_nao, "SELECT 1 FROM the WHERE lan=? AND trang_thai='cho_muon'", c["ma"]) or chu.strip().startswith("Không có gì mới"):
+    doi, chua_bam = kho.mot(bo_nao, "SELECT 1 FROM the WHERE lan=? AND trang_thai='cho_muon'", c["ma"]), chua_dong_y(bo_nao, c["ma"])
+    hong = CHUA_DUOC.match(chu) and not chua_bam
+    vi = (vi := tron(CHUA_DUOC.sub("", chu)))[:1].upper() + vi[1:] if hong else None
+    kho.sua(bo_nao, "lan_chay", c["ma"], trang_thai="hong" if hong else "xong", loi=vi)
+    if doi or chu.strip().startswith("Không có gì mới"):
         return  # đã có báo "cần bấm", hoặc lời giao dặn chỉ báo khi có gì
     if kho.mot(bo_nao, "SELECT 1 FROM goi_y WHERE tu_viec=? AND luc>=?", v["ma"], c["luc"]):
         return  # việc theo dõi vừa đưa gợi ý, gợi ý đã tự báo
-    bao.gui(bo_nao, v["nguoi"], "ket_qua", v["ten"] + _chu_tre(c["tre"], datetime.fromisoformat(c["hen_luc"])), tron(chu),
+    bao.gui(bo_nao, v["nguoi"], "hong" if hong else "chua_lam" if chua_bam else "ket_qua", ("Không làm được: " if hong else "Chưa làm: " if chua_bam else "") + v["ten"] + _chu_tre(c["tre"], datetime.fromisoformat(c["hen_luc"])), vi or tron(chu),
             hoi_thoai=v["hoi_thoai"], tin=tin if v["hoi_thoai"] else "", viec=v["ma"])  # quy trình thì mở trang Việc, nơi thấy đủ các bước
     if json.loads(v["lich"])["kieu"] == "lam_ngay" and v["noi_dat"]:
-        _tra_ve_chat(bo_nao, v, chu)
-    if v["qua_telegram"] and tin:
+        _tra_ve_chat(bo_nao, v, chu, "không làm được" if hong else "chưa làm" if chua_bam else "đã xong")
+    if v["qua_telegram"] and tin and not hong:  # việc hỏng thì chuông đã nhắn sang Telegram
         telegram.xep(bo_nao, v["nguoi"], "tra", tin)  # đủ câu trả lời, kèm tệp, không phải bản rút gọn của chuông
 
 
-def _tra_ve_chat(bo_nao: str, v: dict, chu: str) -> None:
+def _tra_ve_chat(bo_nao: str, v: dict, chu: str, sao: str) -> None:
     """Kết quả việc nền hiện thành một câu của Zero trong đúng cuộc đã giao. Phiên Claude cũ của cuộc đó chưa biết câu này nên bỏ, câu sau kể lại từ đầu."""
     if l := next((l for l in luot.dang_chay.values() if l.bo_nao == bo_nao and l.hoi_thoai == v["noi_dat"]), None):
-        l.viec.add_done_callback(lambda _: _tra_ve_chat(bo_nao, v, chu))  # đang trả lời câu khác ở đó: đợi xong, để câu sau còn biết kết quả này
+        l.viec.add_done_callback(lambda _: _tra_ve_chat(bo_nao, v, chu, sao))  # đang trả lời câu khác ở đó: đợi xong, để câu sau còn biết kết quả này
         return
     hoi = kho.mot(bo_nao, "SELECT ma FROM tin WHERE hoi_thoai=? AND vai='nguoi' AND luc<=? ORDER BY so DESC LIMIT 1", v["noi_dat"], v["luc"])
     if hoi:
         t = hoi_thoai.them_tin(bo_nao, v["noi_dat"], "zero", tra_loi_cho=hoi["ma"])
-        kho.sua(bo_nao, "tin", t["ma"], chu=f"**Việc nền đã xong: {v['ten']}**\n\n{chu}", trang_thai="xong", ms=0)
+        kho.sua(bo_nao, "tin", t["ma"], chu=f"**Việc nền {sao}: {v['ten']}**\n\n{chu}", trang_thai="xong", ms=0)
         kho.sua(bo_nao, "hoi_thoai", v["noi_dat"], phien=None)
         tg = kho.mot(bo_nao, "SELECT d.chat FROM tg_di d JOIN tin t ON t.ma=d.khoa WHERE d.loai='tra' AND t.tra_loi_cho=?", hoi["ma"])
         if tg and not v["qua_telegram"]:

@@ -164,7 +164,7 @@ export function taoKhungChat(ds, diToi) {
   function thoat() { dangXem?.abort(); dangXem = luot = null; dsCho = []; cung.clear(); chay = []; soan.chay(false); nutTrich.hidden = true; bao_.replaceChildren(); datTieuDe({ can: false }); }
 
   function datPhong(p) {
-    voi = null; duAn = null; phong = p; ds.cua({ ma: "team", ten: "Các team", phong: true }); soan.datTen("team " + p.ten); soan.goiDuoc = p.chuyen_gia;
+    voi = null; duAn = null; phong = p; ds.cua({ ma: "team", ten: "Các team", phong: true }); soan.datTen(/^team\s/i.test(p.ten) ? p.ten : "team " + p.ten); soan.goiDuoc = p.chuyen_gia;
     oVoi.hidden = false;
     oVoi.replaceChildren(h("div", {}, h("strong", {}, p.ten), h("p", { class: "nho" }, p.chuyen_gia.map((c) => c.ten).join(", ") + (p.nguoi.length > 1 ? " cùng " + p.nguoi.map((n) => n.ten).join(", ") : ""))), h("a", { class: "nut", href: "#/team/" + p.ma }, "Việc của team"));
   }
@@ -264,6 +264,14 @@ export function taoKhungChat(ds, diToi) {
     if (tin.trang_thai === "xong" && !phong && !tin.mang?.hoi && !document.hidden && soan.trong()) goi("POST", `/tin/${tin.ma}/goi-y`).then((r) => { if (ma === cuoc && !luot && r.cau) soan.goiY(r.cau); }, () => {});
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden) return; datTieuDe({ can: false }); if (ma && !luot && el.isConnected) ds.daDoc(ma); });
+
+  // Esc dừng Zero. Nghe trước mọi nơi khác: có thứ gì đang mở thì phím này là để đóng nó.
+  const DANG_MO = "dialog[open], :popover-open, body.mo-ngan, .bang-chuong:not([hidden]), .cg-goi:not([hidden]), .lv-menu:not([hidden])";
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.repeat || e.isComposing || !el.isConnected || !cung.size || document.querySelector(DANG_MO)) return;
+    if (!soan.el.contains(e.target) && e.target.closest("input, textarea, select, .ngan-xem")) return; // đang gõ ở ô khác hay đang xem tệp
+    if (soan.dung()) e.preventDefault();
+  }, true);
 
   // Việc theo lịch hay máy khác vừa thêm tin, bấm thẻ ở cuộc đang mở: đọc lại. Đang làm dở ở đây thì để yên.
   function xemDau(m, moi) {

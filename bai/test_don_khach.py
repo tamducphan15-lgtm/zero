@@ -15,12 +15,15 @@ def test_bot_len_don_nhap_gia_do_code_tra_nguoi_xac_nhan_moi_bao_khach(tam, bot,
     k.tra()  # model xin người xác nhận đơn thì không phải là gọi người: bot còn phải hỏi cho đủ số, địa chỉ
     c = yen(k, lambda c: c["don"])
     d, = c["don"]
-    assert (d["trang_thai"], d["mon"][0]["ten"], d["mon"][0]["gia"], d["tong"], d["thieu"]) == ("nhap", "Áo thun polo", 250_000, 500_000, [])
+    assert (d["trang_thai"], d["mon"][0]["ten"], d["mon"][0]["gia"], d["tong"], d["thieu"]) == ("nhap", "Áo thun polo", 250_000, 500_000, ["phí giao"])
     assert (c["ho_so"]["dien_thoai"], c["ho_so"]["dia_chi"], c["ho_so"]["ghi"]) == ("0912000111", "5 Hàng Bông", "mặc size L")
     k.nhan("à giao cho mẹ mình ở 9 Hàng Gai đáp: " + DON.replace("5 Hàng Bông", "9 Hàng Gai").replace('"ten": "Hoa"', '"ten": ""'))
     c = yen(k, lambda c: c["don"][0]["dia_chi"] == "9 Hàng Gai")
     assert len(c["don"]) == 1 and c["ho_so"]["dia_chi"] == "5 Hàng Bông"  # sửa đúng bản nháp đang có, hồ sơ giữ địa chỉ cũ
     k.tra(2)
+    assert "phí giao" in tam.goi("POST", f"/api/don-khach/{d['ma']}/chot", 400, bao=True)["loi"] and len(k.tra(2)) == 2  # có địa chỉ mà chưa biết phí giao thì chưa có tổng để báo khách
+    tam.goi("PATCH", f"/api/don-khach/{d['ma']}", phi=0)
+    assert not kho.mot(k.nao, "SELECT sua FROM dk_don WHERE ma=?", d["ma"])["sua"]  # điền chỗ bot chưa biết không phải là bot lên sai
     r = tam.goi("POST", f"/api/don-khach/{d['ma']}/chot", bao=True)
     assert r["trang_thai"] == "chot" and "2 Áo thun polo: 500.000đ" in k.tra(3)[2]
     tam.goi("POST", f"/api/don-khach/{d['ma']}/chot", 409, bao=False)
@@ -37,7 +40,7 @@ def test_du_50_don_dung_lien_moi_duoc_tu_chot_sua_mot_don_la_ve_bam_tay(tam, bot
     tam.goi("PUT", "/api/don-khach/tu-chot/don", bat=True)
     bot["bat"]()
     k = khach_moi()
-    k.nhan("Lấy 2 áo thun polo, mình Hoa 0912000111, 5 Hàng Bông, mặc size L đáp: " + DON)
+    k.nhan("Lấy 2 áo thun polo, mình Hoa 0912000111, 5 Hàng Bông, mặc size L đáp: " + DON.replace("Dạ em ghi lại rồi ạ", "Dạ em ghi lại rồi ạ, phí giao 25.000đ"))
     assert any("xác nhận đơn" in t for t in k.tra(2))
     d = yen(k, lambda c: c["don"])["don"][0]
     assert d["trang_thai"] == "chot" and d["tu_chot"]
@@ -72,6 +75,38 @@ def test_sua_don_sai_dang_thi_giu_nguyen_mon_va_noi_sai_o_dau(tam, khach_moi):  
     assert ma in ds("giao") and ma not in ds("chot")
     tam.goi("POST", f"/api/don-khach/{ma}/giao", roi=False)
     assert ma in ds("chot")
+
+
+def test_don_chua_du_de_tinh_tong_thi_khong_xac_nhan_duoc(tam, khach_moi):  # noqa: F811
+    k = khach_moi()
+    k.nhan("đặt bánh")
+    c = yen(k, lambda c: c["tin"])
+    ma = don_khach._them(k.nao, "don", kho.mot(k.nao, "SELECT * FROM kh_cuoc WHERE ma=?", c["ma"]), {"mon": [{"ten": "Bông lan", "sl": 2, "gia": 85000, "ghi": ""}, {"ten": "Bánh tart", "sl": 1, "gia": None, "ghi": ""}], **TRONG, "phi": 20000})
+    chot = lambda ma_tra, bao: tam.goi("POST", f"/api/don-khach/{ma}/chot", ma_tra, bao=bao)  # noqa: E731
+    assert "giá cho Bánh tart" in chot(400, True)["loi"] and "giá cho Bánh tart" in chot(400, False)["loi"]
+    sua = lambda ma_tra=200, **t: tam.goi("PATCH", f"/api/don-khach/{ma}", ma_tra, **t)  # noqa: E731
+    mon = lambda gia: [{"sl": 2, "ten": "Bông lan", "gia": 85000}, {"sl": 1, "ten": "Bánh tart", "gia": gia}]  # noqa: E731
+    assert "Bánh tart chưa có giá" in sua(400, mon=mon(None))["loi"]
+    assert not k.hang.gui or not [g for g in k.hang.gui if g["toi"] == k.ma]
+    assert sua(mon=mon(0))["chan"] == ""  # tặng kèm: giá 0 là đã biết giá
+    chot(200, True)
+    assert "- 1 Bánh tart: tặng" in k.tra()[-1] and "Tổng: 190.000đ" in k.tra()[-1]
+
+
+def test_sua_don_da_xac_nhan_thi_gui_khach_ban_moi_bang_mot_lan_bam(tam, khach_moi):  # noqa: F811
+    k = khach_moi()
+    k.nhan("đặt bánh")
+    c = yen(k, lambda c: c["tin"])
+    ma = don_khach._them(k.nao, "don", kho.mot(k.nao, "SELECT * FROM kh_cuoc WHERE ma=?", c["ma"]), {"mon": [{"ten": "Bông lan", "sl": 2, "gia": 85000, "ghi": ""}], **TRONG, "phi": 20000})
+    goi = lambda duong, ma_tra=200, **t: tam.goi("POST", f"/api/don-khach/{ma}/{duong}", ma_tra, **t)  # noqa: E731
+    goi("bao", 409)
+    assert goi("chot", bao=True)["bao"] == ""
+    sua = lambda sl: tam.goi("PATCH", f"/api/don-khach/{ma}", mon=[{"sl": sl, "ten": "Bông lan", "gia": 85000}])  # noqa: E731
+    assert sua(2)["bao"] == "" and goi("bao", 409)  # lưu mà không đổi gì
+    assert sua(3)["bao"] == "moi"
+    assert goi("bao")["bao"] == ""
+    assert k.tra(2)[-1].startswith("Dạ bên em cập nhật đơn") and "Tổng: 275.000đ" in k.tra(2)[-1]
+    goi("bao", 409)
 
 
 def test_phi_giao_lay_dung_con_so_tiem_vua_noi():

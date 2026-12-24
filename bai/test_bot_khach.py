@@ -383,6 +383,22 @@ def test_zero_soan_ho_vao_o_go(tam, bot, khach_moi):
     assert not [g for g in k.hang.gui if g["toi"] == k.ma]
 
 
+def test_zero_soan_ho_nhan_vien_thi_khong_day_viec_lai_cho_nhan_vien(tam, bot, khach_moi):
+    bot["bat"]()
+    k = khach_moi()
+    k.nhan('Cho mình đổi giờ giao sang 6 giờ chiều được không đáp: {"tra_loi": "Dạ được ạ, em đổi giờ giao sang 6 giờ chiều cho mình ạ", "loai": "huy_doi_hoan", "goi_nguoi": ""}')
+    assert "nhân viên" in k.tra()[0]
+    c = yen(k, lambda c: c["can"])
+    r = tam.goi("POST", f"{B}/soan/{c['ma']}")  # bot vừa hẹn nhân viên, và chính nhân viên đang bấm
+    assert r["chu"] == "Dạ được ạ, em đổi giờ giao sang 6 giờ chiều cho mình ạ" and "nhận lời" in r["luu_y"]
+    k2 = khach_moi()
+    k2.nhan('Có bánh trung thu không đáp: {"tra_loi": "Dạ em chưa rõ, em nhờ nhân viên trả lời ạ", "loai": "hoi", "goi_nguoi": "giá bánh trung thu"}')
+    c = yen(k2, lambda c: c["can"])
+    r = tam.goi("POST", f"{B}/soan/{c['ma']}")
+    assert r["chu"] == "" and "chưa có giá bánh trung thu" in r["luu_y"]
+    assert len(k.tra()) == len(k2.tra()) == 1
+
+
 def test_nguoi_khong_quan_ly_va_bo_nao_khac_khong_dung_toi_bot(nhi, bot):
     nhi.goi("PATCH", f"{B}/{bot['ma']}", 404, che_do="tat")
     nhi.goi("GET", f"{B}/{bot['ma']}/bo-de", 404)

@@ -102,7 +102,7 @@ function veBoDe(d, nap) {
 
 async function trangChatLuong(goc) {
   const than = h("div", { class: "ds-the chat-luong" });
-  goc.append(h("p", { class: "dan" }, "Zero làm đúng bao nhiêu, sai vì đâu, tốn bao nhiêu."), than);
+  goc.append(than);
   let hen;
   async function nap() {
     clearTimeout(hen);

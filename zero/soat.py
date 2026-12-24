@@ -44,6 +44,7 @@ async def truoc_khi_giao(l: "luot.Luot") -> None:
         await _soat(l)
     except asyncio.CancelledError:
         asyncio.current_task().uncancel()  # người bấm Dừng lúc đang soát: câu trả lời đã đủ, giao luôn
+        l.kiem["dung"] = l.ly_do_dung[0] == "dung"  # Zero đang tắt thì không phải người bấm
     except (Loi, TimeoutError) as e:
         nhat_ky.ghi(l.bo_nao, "Soát câu trả lời hỏng", f"{l.ma}: {e or 'quá lâu'}", loi=True)
     except Exception:

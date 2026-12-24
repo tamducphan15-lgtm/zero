@@ -140,7 +140,7 @@ async function veDanhSach(goc, xemTruoc) {
       ["trung", "Hai ghi chú nói gần như cùng một chuyện", "Gộp thì ý và nguồn dồn về một ghi chú, tên kia thành tên gọi khác.", (d) => [h("p", {}, trang(d), " và ", trang({ duong: d.vao, ten: d.ten_vao })), h("div", { class: "hang" }, lam(`Gộp vào ${d.ten_vao}`, { viec: "gop", duong: d.duong, den: d.vao }), lam(`Gộp vào ${d.ten}`, { viec: "gop", duong: d.vao, den: d.duong }))]],
       ["qua_han", "Tới hạn xem lại", "Zero vẫn dùng nhưng nói rõ là ghi từ lâu.", (d) => [h("p", {}, trang(d), h("span", { class: "nho" }, ` hạn ${ngay(d.tu)}`)), h("div", { class: "hang" }, lam("Vẫn đúng", { viec: "van_dung", duong: d.duong }, "xong"))]],
       ["lien_ket_chet", "Liên kết tới ghi chú chưa có", "", (d) => [h("p", {}, h("strong", {}, d.ten), h("span", { class: "nho" }, " nhắc ở "), d.o.map((o, i) => [i ? ", " : "", trang(o)]), d.so > d.o.length && h("span", { class: "nho" }, ` và ${d.so - d.o.length} chỗ nữa`)),
-        h("div", { class: "hang" }, lam("Tạo ghi chú", { viec: "tao", den: d.ten }, "them"), d.so === 1 && lam("Bỏ liên kết", { viec: "bo_lien_ket", duong: d.o[0].duong, den: d.ten }))]],
+        h("div", { class: "hang" }, d.gan.map((g) => lam(`Nối sang ${g.ten}`, { viec: "noi_sang", duong: g.duong, den: d.ten }, "wiki")), lam("Tạo ghi chú", { viec: "tao", den: d.ten }, "them"), d.so === 1 && lam("Bỏ liên kết", { viec: "bo_lien_ket", duong: d.o[0].duong, den: d.ten }))]],
       ["khong_nguon", "Ghi chú Zero viết mà không ghi nguồn", "Chưa rõ điều này lấy từ đâu. Anh chị đọc lại, đúng thì xác nhận là hết báo.", (d) => [h("p", {}, trang(d)), h("div", { class: "hang" }, lam("Đúng rồi", { viec: "xac_nhan", duong: d.duong }, "xong"), nut("Nhờ Zero tìm nguồn", () => {
         localStorage.setItem(`zero.nhap.${phien.boNao}.moi`, JSON.stringify({ chu: `Tìm trong các tệp của tôi xem ghi chú [[${d.ten}]] lấy từ đâu, rồi ghi nguồn vào ghi chú đó.`, tep: [] })); location.hash = "#/tro-chuyen"; }, { bt: "chat" }))]],
       ["mo_coi", "Ghi chú đứng một mình", "Chưa nối với ghi chú nào nên khó gặp lại.", (d) => [h("p", {}, trang(d)), d.gan && h("div", { class: "hang" }, lam(`Nối với ${d.gan.ten}`, { viec: "noi", duong: d.duong, den: d.gan.duong }))]]];
@@ -157,5 +157,5 @@ async function veDanhSach(goc, xemTruoc) {
 }
 
 const ve = (goc, con) => { const [d, kem] = (con || "").split("?"), ten = decodeURIComponent(d); return !ten || ten === "can-xem" ? veDanhSach(goc, ten === "can-xem") : kem === "sua" ? veSua(goc, ten) : veMot(goc, ten); };
-export const trang = [{ ma: "wiki", ten: "Wiki", tenThe: "Mọi ghi chú", bt: "wiki", nhom: "nao", thu: 3, ta: "Ghi chú viết ra để dùng lại, nối được với nhau. Mỗi ghi chú cũng là một tệp ở trang Tệp.", ve }];
+export const trang = [{ ma: "wiki", ten: "Wiki", tenThe: "Mọi ghi chú", bt: "wiki", nhom: "nao", thu: 3, ta: "Sổ ghi chú của anh chị: công thức, quy định, kinh nghiệm. Ghi chú này nhắc tới ghi chú kia thì bấm qua lại được. Mỗi ghi chú cũng là một tệp ở trang Tệp.", ve }];
 export const lenh = [{ ma: "hom-nay", ten: "Mở ghi chú hôm nay", chay: () => moHomNay().catch(baoLoi) }];

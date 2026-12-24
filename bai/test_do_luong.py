@@ -79,6 +79,11 @@ def test_chua_du_cau_thi_noi_chua_du_khong_ve_so_0(hoa):
     assert t[-1] == {"tu": t[-1]["tu"], "cau": 5, "dung_ngay": None, "sua": None, "chan": None, "dem": None, "tien": None} and t[0]["cau"] == 0
 
 
+def test_tuan_moi_co_dung_mot_cau_thi_ghi_so_1(hoa):
+    them_cau(hoa, 0, 1)
+    assert json.dumps(hoa.goi("GET", "/api/chat-luong")["tuan"][-1]["cau"]) == "1"  # từng hiện "true câu"
+
+
 def test_bang_diem_theo_tuan(hoa):
     them_cau(hoa, 1, 32)
     them_cau(hoa, 1, 4, bi_sua=1)

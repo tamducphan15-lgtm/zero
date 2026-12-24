@@ -64,8 +64,8 @@ async function ve(goc) {
 
   function hopKhoiPhuc(b, them) {
     const chon = (v, chu, giai, c) => h("label", { class: "o-chon" }, h("input", { type: "radio", name: "gi", value: v, checked: c }), h("span", {}, h("strong", {}, chu), h("span", { class: "nho sl-giai" }, giai)));
-    const d = hop("Khôi phục về " + lucNao(b.luc, true), bieuMau([h("fieldset", { class: "mn-muc" }, h("legend", {}, "Khôi phục phần nào"), b.bo_nao.map((n, i) => chon(n.ma, "Bộ não " + n.ten, "Các bộ não khác giữ nguyên.", i === 0)), chon("", "Cả máy", "Mọi bộ não, người dùng, khoá ứng dụng. Có thể phải đăng nhập lại.", !b.bo_nao.length)),
-      h("p", {}, "Những gì có sau lúc đó sẽ không còn. Zero chụp lại lúc này trước, nên đổi ý thì khôi phục về bản \"Trước khi khôi phục\"."), h("p", { class: "nho" }, "Xong thì công tắc AI tự vận hành ở trạng thái Tắt, để việc theo lịch khỏi chạy lại việc đã làm. Xem qua rồi bật lại ở trang Việc.")], "Khôi phục", async (f) => {
+    const d = hop("Khôi phục về " + lucNao(b.luc, true), bieuMau([h("fieldset", { class: "mn-muc" }, h("legend", {}, "Khôi phục phần nào"), b.bo_nao.map((n, i) => chon(n.ma, /^bộ não/i.test(n.ten) ? n.ten : "Bộ não " + n.ten, "Các bộ não khác giữ nguyên.", i === 0)), chon("", "Cả máy", "Mọi bộ não, người dùng, khoá ứng dụng. Có thể phải đăng nhập lại.", !b.bo_nao.length)),
+      h("p", {}, "Những gì có sau lúc đó sẽ không còn. Zero chụp lại lúc này trước, nên đổi ý thì khôi phục về bản \"Trước khi khôi phục\"."), h("p", { class: "nho" }, "Xong thì công tắc Zero tự làm việc nền ở trạng thái Tắt, để việc theo lịch khỏi chạy lại việc đã làm. Xem qua rồi bật lại ở trang Việc.")], "Khôi phục", async (f) => {
       const r = await goi("POST", "/sao-luu/khoi-phuc", { ban: b.ten, bo_nao: f.elements.gi.value || null, ...them });
       d.close(); hop("Đã khôi phục", h("p", {}, `Đã đưa về ${lucNao(b.luc, true)}: ghi lại ${r.ghi.toLocaleString("vi-VN")} tệp, bỏ ${r.bo.toLocaleString("vi-VN")} tệp có sau đó.`), h("div", { class: "hang cuoi" }, nut("Tải lại trang", () => location.reload(), { kieu: "nut-xac-nhan" })));
     }, nut("Thôi", () => d.close())));

@@ -149,7 +149,7 @@ def ra(bo_nao: str, r: dict) -> dict:
     if r["giao"]:
         v = kho.mot(bo_nao, "SELECT * FROM viec WHERE ma=?", r["giao"])
         lan = v and kho.mot(bo_nao, "SELECT * FROM lan_chay WHERE viec=? ORDER BY rowid DESC LIMIT 1", r["giao"])
-        d["zero"] = {"trang_thai": lan["trang_thai"] if lan else "doi", "hoi_thoai": (v or {}).get("hoi_thoai") or "", "tin": (lan or {}).get("tin") or ""}
+        d["zero"] = {"trang_thai": ("chua_lam" if lan["trang_thai"] == "xong" and theo_lich.chua_dong_y(bo_nao, lan["ma"]) else lan["trang_thai"]) if lan else "doi", "hoi_thoai": (v or {}).get("hoi_thoai") or "", "tin": (lan or {}).get("tin") or ""}
     return d
 
 

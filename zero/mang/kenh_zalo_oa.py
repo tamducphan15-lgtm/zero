@@ -66,7 +66,7 @@ class ZaloOA(Kenh):
     nang = "Việc này mất chừng 30 phút, cần một Zalo OA của tiệm và một tên miền riêng. Nhờ được người làm web thì bấm Chép hướng dẫn gửi họ, họ lấy giúp các mã để điền."
     hien = {"app", "xac_thuc"}
     o = [("app", "App ID", "Dãy số, lấy ở bước 2."), ("bi_mat_app", "App secret key", "Lấy ở bước 2."), ("bi_mat_oa", "OA secret key", "Lấy ở bước 4. Zero dùng mã này để biết tin đúng là do Zalo gửi."), ("lam_moi", "Refresh token", "Lấy ở bước 5, chỉ dùng được một lần."),
-         ("xac_thuc", "Mã xác thực tên miền", "Lấy ở bước 6, dạng zalo_verifier....html. Chưa có thì để trống, điền sau bằng nút Thay khoá.")]
+         ("xac_thuc", "Mã xác thực tên miền", "Lấy ở bước 6, dạng zalo_verifier....html. Chưa có thì để trống, điền sau bằng nút Thay mã trên thẻ của kênh.")]
     tuy_o = {"xac_thuc"}
     cac_buoc = ["Mở developers.zalo.me và đăng nhập bằng nick Zalo đang quản trị OA của tiệm. Bấm \"Thêm ứng dụng mới\", đặt tên tuỳ ý, rồi bật ứng dụng sang trạng thái hoạt động.",
                 "Mở ứng dụng, vào \"Cài đặt\". Chép \"ID ứng dụng\" vào ô App ID, chép \"Khoá bí mật của ứng dụng\" vào ô App secret key.",

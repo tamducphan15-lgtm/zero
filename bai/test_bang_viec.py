@@ -1,5 +1,6 @@
-"""Trang Việc: cái gì cần người, cái gì đang chạy; công tắc AI tự vận hành; ba mức quyền; gửi dồn dập thì dừng lại hỏi; gợi ý."""
+"""Trang Việc: cái gì cần người, cái gì đang chạy; công tắc Zero tự làm việc nền; ba mức quyền; gửi dồn dập thì dừng lại hỏi; gợi ý."""
 import json
+import re
 import time
 
 import pytest
@@ -112,6 +113,54 @@ def test_dong_tom_tat_la_cau_dau_khong_co_manh_bang_mo_ra_co_du_va_co_tep(tam, g
     assert bang_viec.tom_tat("chữ " * 100).endswith("chữ…")
 
 
+def test_viec_zero_noi_chua_lam_duoc_thi_nam_o_can_anh_chi_sua_loi_giao_roi_chay_lai(tam, gio, p):  # noqa: F811
+    ma = giao(gio, "noi **Chưa làm được:** không có tệp sổ quỹ tháng 13.", ten="")
+    c, = can(tam, "hong")
+    assert c["viec"] == ma and c["loi"] == "Không có tệp sổ quỹ tháng 13." and not any(x["viec"] == ma for x in bang(tam)["xong"])
+    b = next(b for b in tam.goi("GET", "/api/bao")["ds"] if b["viec"] == ma)
+    assert b["loai"] == "hong" and b["tieu_de"].startswith("Không làm được: ") and b["chu"] == "Không có tệp sổ quỹ tháng 13."
+    p.goto("/#/viec")
+    the = p.locator(".bv-can")
+    expect(the).to_contain_text("Không có tệp sổ quỹ tháng 13.")
+    the.get_by_role("button", name="Sửa lời giao").click()
+    the.get_by_label("Việc cần làm").fill("noi Tổng thu 12 triệu")
+    the.get_by_role("button", name="Giao lại").click()
+    xong = p.locator(".bv-phan", has=p.get_by_role("heading", name="Đã xong"))
+    expect(xong).to_contain_text("Tổng thu 12 triệu", timeout=15000)
+    expect(p.locator(".bv-can")).to_have_count(0)
+    x, = [x for x in bang(tam)["xong"] if x["viec"] == ma]
+    assert x["trang_thai"] == "xong" and x["ten"].startswith("Noi Tổng thu")  # tên tự đặt đi theo lời giao mới
+
+
+def test_bam_khong_cho_the_thi_viec_ghi_la_chua_lam(tam, gio):  # noqa: F811
+    v = gio.dat(GUI_THU % "thư không gửi", SANG)
+    tam.goi("POST", f"/api/viec/{v['ma']}/chay")
+    tam.goi("POST", f"/api/the/{gio.cho_the(v['ma'])['ma']}", dong_y=False)
+    gio.cho(v["ma"], 1, "xong")
+    x, = [x for x in bang(tam)["xong"] if x["viec"] == v["ma"]]
+    assert x["trang_thai"] == "chua_lam" and not bang(tam)["can"]
+    b = next(b for b in tam.goi("GET", "/api/bao")["ds"] if b["viec"] == v["ma"] and not b["the"])
+    assert b["loai"] == "chua_lam" and b["tieu_de"] == "Chưa làm: Việc thử"
+
+
+def test_the_duyet_cho_doc_du_thu_can_duyet_ngay_tai_cho(tam, gio, p):  # noqa: F811
+    q = tam.goi("POST", "/api/quy-trinh", ten="Soạn rồi duyệt", buoc=[lam("Viết"), {"ten": "Xem", "loai": "duyet", "giao": "Ghi vào tệp chứ?"}])
+    ma = tam.goi("POST", f"/api/quy-trinh/{q['ma']}/chay")["viec"]
+    cho(gio, ma, "cho_nguoi")
+    dong = "\n".join(f"Dòng thứ {i}." for i in range(1, 41))
+    kho.sua(gio.bo_nao(), "tin", can(tam, "buoc")[0]["doc"][0]["tin"], chu=f"Bản tóm tắt:\n\n```\n{dong}\n```\n\nCần lưu ý gì thêm thì nói.")
+    p.goto("/#/viec")
+    the = p.locator(".bv-can")
+    doc = the.get_by_role("region", name="Viết")
+    expect(doc).to_contain_text("Dòng thứ 40.")
+    assert doc.evaluate("(e) => e.scrollHeight > e.clientHeight && e.clientHeight < 320")
+    the.get_by_role("button", name="Mở hết").click()
+    assert doc.evaluate("(e) => e.scrollHeight <= e.clientHeight + 2")
+    the.get_by_role("button", name="Nhận").click()
+    expect(p.locator(".bv-can")).to_have_count(0)
+    expect(p).to_have_url(re.compile("#/viec$"))
+
+
 # ---------- đặt theo giờ ngay tại trang ----------
 def test_dat_theo_gio_hoi_gio_tai_cho_mac_dinh_mot_lan(tam, p):  # noqa: F811
     truoc = {v["ma"] for v in tam.goi("GET", "/api/viec")}
@@ -166,13 +215,13 @@ def test_cong_tac_tat_thi_viec_nam_doi_loi_nhac_van_toi_bat_lai_thi_chay(tam, nh
     nhi_bo = nhi.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     tam.goi("PUT", "/api/bang-viec/che-do", che="tat")
     t = tam.hoi('zero dat_viec {"ten": "Đếm", "loi_giao": "noi 5", "lich": {"kieu": "lam_ngay"}}')["chu"]
-    assert "CHƯA chạy" in t and "công tắc AI tự vận hành" in t
+    assert "CHƯA chạy" in t and "công tắc \"Zero tự làm việc nền\"" in t
     v, n = gio.viec(next(x["ma"] for x in tam.goi("GET", "/api/viec") if x["ten"] == "Đếm")), gio.dat("Uống nước", {"kieu": "mot_lan", "sau_phut": 5}, kieu="nhac")
     gio.toi("2031-03-03T06:06:00")
     gio.cho(n["ma"], 1, "xong")
     assert gio.viec(v["ma"])["gan_nhat"] is None and gio.viec(v["ma"])["dang_doi"]
     assert "đang Tắt" in tam.goi("POST", f"/api/viec/{v['ma']}/chay", ma=409)["loi"]
-    assert "AI tự vận hành đang Tắt" in tam.hoi("loi dan")["chu"] and bang_viec.che_do(nhi_bo) == "chay"  # mỗi bộ não một công tắc
+    assert "\"Zero tự làm việc nền\" đang Tắt" in tam.hoi("loi dan")["chu"] and bang_viec.che_do(nhi_bo) == "chay"  # mỗi bộ não một công tắc
     tam.goi("PUT", "/api/bang-viec/che-do", che="chay")
     gio.cho(v["ma"], 1, "xong")
 

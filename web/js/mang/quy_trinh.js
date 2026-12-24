@@ -6,7 +6,8 @@ import { veBuoc, LOAI } from "../chay-buoc.js";
 const VI_DU = ["Ra bài mới: tìm ý, viết, kiểm chính tả, chờ tôi duyệt, rồi soạn bản đăng", "Báo cáo tuần: gom số liệu, viết tóm tắt, kiểm số khớp nguồn, chờ tôi xem"];
 const RA_SAO = { dang: "Đang chạy", xong: "Xong", hong: "Không làm được", dung: "Đã dừng", cho_lai: "Sẽ thử lại", cho_nguoi: "Đợi anh chị" };
 
-async function ve(goc, maTim) {
+async function ve(goc, con) {
+  let [maTim, viec] = (con || "").split("?");
   let nguoiLam = [];
   const cau = h("textarea", { rows: "3", required: true, maxlength: "4000", placeholder: VI_DU[0] });
   const loi = bieuMau([oNhap("Quy trình gồm những bước nào?", cau, "Kể như nói với người mới vào làm. Zero xếp thành bước rồi kể lại để anh chị xem.")], "Nhờ Zero lập", async () => {
@@ -24,7 +25,7 @@ async function ve(goc, maTim) {
       ds.replaceChildren(...(q.length ? q.map(the) : [h("div", { class: "trong" }, bieu("quy_trinh", 28), h("h2", {}, "Chưa có quy trình nào"), h("p", {}, "Bấm một câu để thử, rồi sửa theo ý mình."),
         h("div", { class: "hang" }, VI_DU.map((c) => nut(c, () => { cau.value = c; cau.focus(); }, { kieu: "nut-vi-du" }))))]));
     } catch (e) { ds.replaceChildren(khoiLoi(e, nap)); }
-    if (maTim) { const e = document.getElementById("qt-" + maTim); maTim = null; e?.scrollIntoView({ block: "start" }); e?.classList.add("chi-vao"); }
+    if (maTim) { const e = document.getElementById("qt-" + maTim); maTim = null; e?.scrollIntoView({ block: "start" }); e?.classList.add("chi-vao"); if (viec === "chay") e?.chay(); viec = ""; }
   }
   const noiVoiZero = async (chu) => {
     const ht = (await goi("POST", "/hoi-thoai")).ma;
@@ -64,7 +65,7 @@ async function ve(goc, maTim) {
       } catch (e) { oLan.replaceChildren(khoiLoi(e, napLan)); }
     };
     const bam = (viec) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await viec(); } catch (x) { baoLoi(x); } b.disabled = false; };
-    const noi = (b) => (b.loai === "kiem" ? b.can_co.join("; ") : b.giao);
+    const noi = (b) => (b.loai === "kiem" ? b.can_co.join("; ") : b.giao).replaceAll("`", "");
     const xem = () => el.replaceChildren(...[
       h("div", { class: "ud-ten" }, h("h2", {}, q.ten), q.trang_thai === "nhap" && h("span", { class: "huy cho" }, "Zero đề xuất, chưa bật")), q.mo_ta && h("p", { class: "nho" }, q.mo_ta),
       h("ol", { class: "ds-buoc" }, q.buoc.map((b, i) => h("li", { class: "buoc-chay" }, h("span", { class: "so-buoc" }, String(i + 1)), h("div", { class: "bc-than" }, h("p", {}, h("strong", {}, b.ten)),
@@ -75,6 +76,7 @@ async function ve(goc, maTim) {
       h("details", { class: "viec-xong", ontoggle: (e) => { if (e.target === e.currentTarget && e.currentTarget.open) napLan(); } }, h("summary", {}, bieu("mui_ten", 16), q.so_lan ? `Xem các lần đã chạy: ${q.so_lan} lần, gần nhất ${lucNao(q.gan_nhat, true)}` : "Chưa chạy lần nào"), oLan),
     ].filter(Boolean));
     xem();
+    el.chay = chayMot;
     return el;
   }
   async function xoa(q) {
@@ -128,4 +130,11 @@ async function ve(goc, maTim) {
   await nap();
 }
 
-export const trang = [{ ma: "quy-trinh", ten: "Quy trình", bt: "quy_trinh", trong: "viec", thu: 20, tu: "các bước duyệt workflow", ta: "Nhiều bước làm đi làm lại, bước sau dùng kết quả bước trước, có bước đợi anh chị duyệt.", ve }];
+// ---------- dưới câu trả lời vừa lập quy trình ----------
+export function duoiTin(tin) {
+  const cac = tin.trang_thai !== "dang" && tin.mang?.quy_trinh;
+  return cac?.length ? h("div", {}, cac.map((q) => h("div", { class: "da-nho" }, bieu("quy_trinh", 16), h("span", {}, q.sua ? "Đã sửa quy trình " : "Đã lập quy trình ", h("strong", {}, q.ten), "."),
+    h("a", { class: "nut-chu", href: "#/quy-trinh/" + q.ma }, "Xem"), h("a", { class: "nut-chu", href: `#/quy-trinh/${q.ma}?chay` }, "Chạy")))) : null;
+}
+
+export const trang = [{ ma: "quy-trinh", ten: "Quy trình", bt: "quy_trinh", trong: "viec", thu: 20, tu: "các bước duyệt workflow", ta: "Việc gồm nhiều bước, lần nào cũng làm theo một trình tự. Zero làm từng bước, tới bước cần duyệt thì dừng chờ anh chị.", ve }];

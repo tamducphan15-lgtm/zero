@@ -32,7 +32,7 @@ def p(trinh_duyet, dia_chi):
 
 def test_thanh_ben_vua_mot_man_va_dia_chi_cu_mo_dung_the(p):
     assert p.evaluate("(() => { const e = document.querySelector('.cac-muc'); return [e.children.length > 0, e.scrollHeight - e.clientHeight]; })()") == [True, 0]
-    for cu, muc, the in (("kho-zero", "Kỹ năng", "Kho Zero"), ("ra-cong-cu", "Ứng dụng", "Rà công cụ"), ("bai-hoc", "Trí nhớ", "Bài học"), ("bo-nao", "Cài đặt", "Các bộ não"), ("cai-dat/model", "Cài đặt", "Model, giọng nói"), ("su-kien", "Việc", "Sự kiện")):
+    for cu, muc, the in (("kho-zero", "Kỹ năng", "Kho Zero"), ("ra-cong-cu", "Cài đặt", "Dọn bớt công cụ"), ("bai-hoc", "Trí nhớ", "Bài học"), ("bo-nao", "Cài đặt", "Các bộ não"), ("cai-dat/model", "Cài đặt", "Model, giọng nói"), ("su-kien", "Việc", "Sự kiện")):
         p.goto("/#/" + cu)
         expect(p.locator(".the-trang [aria-current]")).to_have_text(the)
         expect(p.locator(".ben [aria-current]")).to_have_text(muc)
@@ -253,6 +253,71 @@ def test_cho_cau_tra_loi_thi_thay_dang_nghi_hay_dang_lam_gi(p, tmp_path):
     expect(p.locator(".dang-chay")).to_contain_text("Zero đang viết")
     p.get_by_role("button", name="Dừng", exact=True).click()
     expect(p.locator(".dang-chay")).to_have_count(0)
+
+
+def test_esc_dung_zero_va_tra_con_tro_ve_o_soan(p):
+    o, dang = p.locator(".soan textarea"), p.locator(".dang-chay")
+    o.fill("ngu")
+    o.press("Enter")
+    expect(dang).to_contain_text("Zero đang viết")
+    expect(p.locator(".soan-ghi")).to_have_text("Esc để dừng")
+    o.press_sequentially("/")
+    expect(p.locator(".bang-lenh")).to_be_visible()
+    p.keyboard.press("Escape")  # bảng lệnh đang mở: phím này chỉ đóng bảng
+    expect(p.locator(".bang-lenh")).to_be_hidden()
+    p.keyboard.press("Control+k")
+    expect(p.locator("dialog[open]")).to_be_visible()
+    p.keyboard.press("Escape")
+    expect(p.locator("dialog[open]")).to_have_count(0)
+    p.get_by_role("button", name="Thông báo").click()
+    p.keyboard.press("Escape")
+    expect(p.locator(".bang-chuong")).to_be_hidden()
+    expect(dang).to_have_count(1)
+    o.fill("")
+    p.locator(".cuon").focus()
+    p.keyboard.press("Escape")
+    expect(p.locator(".zero .tin-duoi")).to_contain_text("Đã dừng theo yêu cầu.")
+    expect(o).to_be_focused()
+    o.fill("ngu")
+    o.press("Enter")
+    expect(dang).to_contain_text("Zero đang viết")
+    p.get_by_role("button", name="Dừng", exact=True).press("Enter")
+    expect(dang).to_have_count(0)
+    expect(o).to_be_focused()
+
+
+def test_tu_bam_dung_luc_dang_kiem_thi_ghi_la_nguoi_dung(p):
+    o = p.locator(".soan textarea")
+    o.fill("noi Đã gửi thư, soát lâu.")
+    o.press("Enter")
+    expect(p.locator(".dang-chay")).to_contain_text("Đang kiểm lại")
+    p.keyboard.press("Escape")
+    nut = p.get_by_role("button", name="Anh chị đã dừng kiểm")
+    nut.click()
+    expect(p.locator(".kiem-than")).to_contain_text("Câu trả lời đã viết xong và giữ nguyên")
+
+
+def test_mo_lai_zero_thay_ngay_cuoc_vua_lam_du_da_doc(p, tam):
+    cu, tin = tam.gui("câu cũ được ghim")
+    tam.nghe(tin)
+    tam.goi("PATCH", f"/api/cuoc/{cu}", ghim=True)
+    kho.sua(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], "hoi_thoai", cu, luc="2026-01-01T08:00:00+07:00")  # ghim nên đứng đầu danh sách, nhưng không phải cuộc mới nhất
+    o = p.locator(".soan textarea")
+    o.fill("Bài đang làm dở")
+    o.press("Enter")
+    expect(p.locator(".zero .tin-nut")).to_be_visible()
+    p.goto("about:blank")
+    p.goto("/")
+    p.get_by_role("link", name="Tiếp cuộc gần nhất: Bài đang làm dở").click()
+    expect(p.locator(".bong-nguoi")).to_have_text("Bài đang làm dở")
+    tam.goi("PATCH", f"/api/cuoc/{cu}", ghim=False)
+
+
+def test_khoi_chu_de_chep_khong_mang_nhan_ma(p):
+    o = p.locator(".soan textarea")
+    o.fill("khoi " + json.dumps("```\nCÀ PHÊ MUỐI\n```\n\n```text\n32.000đ\n```\n\n```python\nx = 1\n```"))
+    p.keyboard.press("Enter")
+    expect(p.locator(".zero .khoi-ma-dau")).to_have_text(["Sao chép", "Sao chép", "pythonSao chép"])
 
 
 def test_cuoc_cua_viec_tu_chay_nam_rieng_mot_nhom_khong_cham_chua_doc(p, tam):

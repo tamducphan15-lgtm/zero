@@ -176,7 +176,7 @@ a.nut-chu { text-decoration: none; }
   .tep-dong > li:has(.tep-o) { grid-template-columns: 44px minmax(0, 1fr) 44px; }
   .trang-cuon:has(.tep-xem) .trang-cot { padding: var(--space-8); }
   .tep-xem-dau { flex-wrap: nowrap; padding-left: var(--space-12); gap: var(--space-2); }
-  .tep-xem-dau .tep-hoi { font-size: 0; gap: 0; width: 36px; padding: 0; border: 0; background: none; color: var(--text2); }
+  .tep-xem-dau .tep-hoi { font-size: 0; gap: 0; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text2); }
   .tep-noi { padding-inline: var(--space-12); }
   .tep-than { padding: var(--space-14) var(--space-12); }
   .tep-sua textarea { padding: var(--space-12); font-size: var(--fs-16) !important; }

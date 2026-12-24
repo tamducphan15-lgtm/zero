@@ -182,6 +182,8 @@ def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
             gi = Path(gi).name
         elif truong == "url":
             gi = urlparse(gi).netloc
+        if cong_cu == "Glob" and set(gi) <= set("*/."):
+            return "Xem danh sách tệp"  # "**/*" không nói gì với người đọc
         if cong_cu == "Bash" and gi:
             return gi[:1].upper() + gi[1:160]
         return f"{viec} {gi[:120]}".strip() if la_tep else f"{viec}: {gi[:120]}" if gi else viec
