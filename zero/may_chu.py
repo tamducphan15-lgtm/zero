@@ -151,8 +151,8 @@ def mat_khau(cu: str = can(), moi: str = can(), n: dict = Depends(ai)):
 
 # ---------- hội thoại ----------
 @app.get("/api/hoi-thoai")
-def ds_hoi_thoai(tim: str = "", n: dict = Depends(ai), b: str = Depends(bo)):
-    return hoi_thoai.danh_sach(b, n["ma"], tim)
+def ds_hoi_thoai(tim: str = "", kho: str = "", n: dict = Depends(ai), b: str = Depends(bo)):
+    return hoi_thoai.danh_sach(b, n["ma"], tim, kho_=kho)
 
 
 @app.post("/api/hoi-thoai")

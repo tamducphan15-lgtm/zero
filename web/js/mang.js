@@ -1,11 +1,12 @@
 // Khung cắm phía trang. Mỗi mảng là một tệp web/js/mang/<ten>.js, xuất những thứ nó góp, đều không bắt buộc:
-//   trang   = [{ ma, ten, bt, nhom, thu, ve(goc, con) }]  trang mới trên thanh bên; nhom: "lam" | "nao" | "noi" | "may"; thu: số nhỏ đứng trước
+//   trang   = [{ ma, ten, bt, nhom, thu, ve(goc, con) }]  trang mới trên thanh bên; nhom: "lam" | "nao" | "noi" | "may"; thu: số nhỏ đứng trước.
+//             `trong`: mã trang khác thay cho nhom, khi đó trang này là một thẻ ở đầu trang kia, thanh bên không dài thêm. `an`: chỉ mở bằng địa chỉ, không hiện ở đâu
 //   caiDat  = [{ ten, thu, chiChu, ve() }]                 một khối ở trang Cài đặt, ve() trả về phần tử
 //   nutTin  = (tin, khung) => phần tử hoặc null            nút thêm dưới một câu trả lời
 //   dauTin  = (tin, khung) => phần tử hoặc null            khối hiện trên các bước, cả lúc đang làm; thứ `l.ke` gửi ra nằm ở tin.mang
 //   duoiTin = (tin, khung) => phần tử hoặc null            khối hiện dưới chữ của câu trả lời
 //   oSoan   = (soan) => phần tử hoặc null                  nút thêm ở ô soạn
-//   lenh    = [{ ma, ten, chay(soan, chu) }]               lệnh gõ bằng dấu / ở ô soạn
+//   lenh    = [{ ma, ten, goi, chay(soan, chu, tep) }]     lệnh gõ bằng dấu / ở ô soạn; `goi` là lời gợi phần gõ sau, không có thì chọn là chạy luôn. tep: tệp đang đính, chỉ khi có nhanTep
 //   moTep   = (duong) => hứa                             mở một tệp của bộ não ngay trên trang; không mảng nào khai thì tệp mở ở thẻ mới
 //   kemGui  = () => ({ ten: du }) hoặc hứa của nó         gửi kèm mỗi câu hỏi; phía máy chủ nằm ở json.loads(l.hoi["vet"])["trang"]
 //   viecTep = (tep) => [hình, tên, việc] hoặc null       dòng thêm trong bảng "Việc với tệp này" của tệp đang xem
@@ -25,5 +26,5 @@ export const napMang = () => (dang ??= (async () => {
     for (const k in gop) if (r.value[k]) gop[k].push(...[].concat(r.value[k]));
   });
   gop.trang.sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50));
-  gop.caiDat.sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50));
+  for (const k of ["caiDat", "lenh"]) gop[k].sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50));
 })());

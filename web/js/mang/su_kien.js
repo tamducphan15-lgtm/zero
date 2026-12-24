@@ -243,4 +243,4 @@ export function duoiTin(tin) {
   })) : null;
 }
 
-export const trang = [{ ma: "su-kien", ten: "Sự kiện", bt: "nhap_vao", nhom: "noi", thu: 20, ve }];
+export const trang = [{ ma: "su-kien", ten: "Sự kiện", bt: "nhap_vao", trong: "viec", thu: 20, ve }];

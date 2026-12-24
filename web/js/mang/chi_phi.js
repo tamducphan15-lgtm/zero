@@ -62,4 +62,4 @@ async function ve(goc) {
   await nap();
 }
 
-export const trang = [{ ma: "chi-phi", ten: "Chi phí", bt: "chi_phi", nhom: "may", thu: 60, chiChu: true, ve }];
+export const trang = [{ ma: "chi-phi", ten: "Chi phí", bt: "chi_phi", trong: "cai-dat", thu: 60, chiChu: true, ve }];

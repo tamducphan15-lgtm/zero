@@ -562,6 +562,43 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - Đo 24/12/2026 (`dung/thu_linh_vat.py`, Intel UHD 770, màn 144 Hz): giờ mở trang chat không khác lúc chưa có, chênh trong sai số đo (hai lần: thêm 19 ms, bớt 25 ms); linh vật đứng yên tốn thêm 1,7 tới 3,9% một nhân; kéo và xoay phòng 72 hình một giây.
 - Đường web: GET, PATCH `/api/giao-dien`; GET, POST, DELETE `/api/giao-dien/anh/{logo|linh_vat}`; GET `/api/linh-vat`; GET `/api/van-phong`.
 
+### Thanh bên, thẻ trang, tìm nhanh (đợt 4E)
+- Thanh bên chỉ có việc người dùng làm hằng ngày, khoảng mười mục. Trang phụ khai `trong: "<mã trang mẹ>"` thay cho `nhom` thì thành một thẻ ở đầu trang mẹ; địa chỉ của nó giữ nguyên. Trang mẹ không có thì nó về lại thanh bên.
+  Việc: Quy trình, Sự kiện (câu 23). Chuyên gia: Team. Wiki: Đồ thị. Tệp: Chia sẻ. Trí nhớ: Bài học. Kỹ năng: Kho Zero. Ứng dụng: Rà công cụ. Cài đặt: Chất lượng, Dùng từ xa, Các bộ não.
+- Ctrl K (`web/js/tim-nhanh.js`): trang, lệnh, cuộc trò chuyện theo cả nội dung, tệp theo tên. Gõ không dấu được.
+
+### Khung trò chuyện (`zero/mang/tro_chuyen.py`, `web/js/khung-chat.js`, đợt 4E)
+- **Một cuộc.** `cuoc` giữ phần chung (vào thùng rác lúc nào, bản nén, model riêng), `cuoc_cua` giữ phần của từng người (ghim, cất, đã đọc tới tin số mấy), vì cuộc trong dự án có vài người xem. Thùng rác 30 ngày rồi xoá hẳn cả tin.
+- **Tìm** đi vào nội dung mọi cuộc, kể cả cuộc đã cất, trả luôn mã tin khớp để mở đúng chỗ. Câu đầu dài hơn 40 chữ thì một model nhỏ đặt tên cuộc ở nền.
+- **Nhắn thêm khi Zero đang làm.** `POST /api/hoi-thoai/{ma}/noi`. Lời đó tới model ngay sau bước đang chạy (`nhac_buoc`, cả móc của Claude Code lẫn hộp công cụ của máy khác); tới sau bước cuối thì làm nốt trong cùng phiên trước khi giao.
+  `l.hoi` được nối thêm lời đó để người soát, trí nhớ cùng thấy. Lượt bị dừng trước khi đọc thì câu sau kể lại. Không còn câu nào đang làm thì thành câu mới như thường.
+- **Tua lại** chép các tin trước câu đó sang một cuộc mới, cuộc cũ không đổi. Tệp Zero đã sửa từ câu đó trở đi (`vet.mang.tep`, kể cả của chuyên gia được nhờ) thì hỏi có trả về bản trước không. Tệp Zero mới tạo thì để nguyên.
+- **Đoạn trích** nằm ở `vet.trang.trich` của tin người, đoạn dán dài đi ngay trong `chu` như một khối có rào nên tìm, xuất, kể lại đều thấy.
+- **Gợi ý câu tiếp theo**: trang chỉ xin khi đang mở và ô soạn trống, mỗi câu trả lời gọi model nhỏ một lần, tắt ở Cài đặt.
+- **Cuộc dài**: trang chỉ vẽ 24 tin cuối, cuộn lên tới đâu vẽ tới đó. Đo 24/12/2026, 500 tin có bảng và bước: mở dưới 0,25 giây.
+
+### Lệnh gạch chéo và mục tiêu (`zero/mang/lenh.py`, `zero/mang/lo_trinh.py`, đợt 4E)
+- Câu gõ bằng lệnh đi như một câu thường, kèm `vet.trang.lenh = {ma, ...}`; `kem_cau` của mảng đọc nó, nên thử lại hay sửa câu đó vẫn đúng lệnh. Trang và Telegram dùng chung phần chạy.
+- **/plan** đặt `l.quyen = "doc"`: mọi việc ghi bị `quyen.py` chặn, không dựa vào lời dặn. Nút "Làm theo kế hoạch này" là câu hỏi có nút của `lam_ro`, nên có cả trên Telegram.
+- **/goal** nằm trong một câu trả lời. Claude viết xong thì `truoc_giao` mở một phiên riêng, chỉ đọc, chấm từng tiêu chí người đặt; trượt thì làm tiếp trong cùng phiên kèm lời chê, trượt hai vòng liền thì phải đổi cách.
+  Dừng khi đạt, hết vòng, hay quá ngân sách (`vet.tien` cộng tiền người kiểm; máy không báo tiền thì chỉ có số vòng). Trạng thái ở `vet.mang.dich`, code ghi, thẻ "Zero đang hướng tới" vẽ từ đó. Việc dài làm theo mục cũng qua chỗ này sau mục cuối.
+- **/gon** nén mọi tin trừ hai lượt cuối thành mục tiêu, đã chốt, còn dở, số liệu, lời dặn; `hoi_thoai.ke_lai` dùng bản nén thay phần cũ và bỏ phiên Claude cũ. Tin cũ còn nguyên trên trang, bỏ bản nén được.
+- **/model** trên Telegram lưu ở `cuoc.may`; trên trang vẫn theo từng trình duyệt như trước.
+- Đo 24/12/2026 bằng Claude thật: xem lời ghi của commit.
+
+### Dự án (`zero/mang/du_an.py`, đợt 4E)
+- Dự án là một không gian chung nhẹ hơn phòng Team, nên dùng lại đúng các bảng của nó: `phong_nguoi` (ai được vào), `phong_con` (cuộc nào thuộc về), sổ riêng theo mã. Nhờ vậy `Luot.phong` là mã dự án và tài liệu tìm theo câu hỏi, bài học, trí nhớ riêng, quyền xem đi chung một đường.
+  Khác phòng Team: không có trưởng nhóm, không giới hạn chuyên gia, cuộc vẫn nối phiên Claude như thường. Muốn biết mã nào là dự án thì hỏi `du_an.cua`.
+- Mặc định riêng người lập; mời ai thì người đó thấy mọi cuộc, tài liệu (câu 70). Từ hai người trở lên thì như phòng nhiều người: không mang trí nhớ riêng của ai vào. Đổi tên, xoá, chuyển một cuộc thì chỉ người mở cuộc đó làm được.
+- Thư mục của dự án tự thành tài liệu riêng. Bỏ dự án thì các cuộc về lại danh sách của từng người, lấy lại được (`du_an.cat`).
+- Cuộc mới trong dự án: `#/tro-chuyen/da.<mã>`. Trang dự án `#/du-an/<mã>` khai `an` nên không chiếm chỗ ở thanh bên.
+
+### Khối tương tác trong câu trả lời (`web/js/the-hien.js`, đợt 4E)
+- Model viết khối có rào: `bieu-do` (cột, đường, tối đa bốn chuỗi), `bieu-mau` (điền rồi gửi thành một câu). JSON hỏng thì hiện như khối mã thường. Telegram nhận bản chữ (`chu_tg._khoi_rieng`), giọng đọc bỏ qua như khối mã, trang chia sẻ thì vẽ nhưng khoá biểu mẫu.
+- Mọi bảng từ ba dòng bấm đầu cột là xếp, hiểu số kiểu Việt. Trang HTML: tệp `.html` hay khối `html` mở ở ngăn cạnh khung chat, trong hộp riêng.
+- Màu bốn chuỗi của biểu đồ đã kiểm cho người mù màu ở cả hai tông; biểu đồ nào cũng có mục Xem số.
+- Model dừng vì chạm giới hạn một lần viết thì `vet.cat_cut`: trang nói rõ câu còn dở, có nút Viết tiếp.
+
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
   sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).

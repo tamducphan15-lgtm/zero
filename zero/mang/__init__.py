@@ -11,6 +11,7 @@ Một mảng khai được các tên sau, đều không bắt buộc:
 - dung_luot(l): lượt vừa dựng xong, trước khi chạy. Đổi được `l.cwd` (thư mục làm), `l.quyen`, `l.bien` (biến môi trường của Claude Code).
 - kem_cau(l): đoạn đi kèm riêng câu này, đứng trước câu hỏi. Chỗ này mới đặt thứ tìm theo câu hỏi.
 - truoc_giao(l): hàm async, chạy khi Claude đã viết xong, trước khi soát. Sửa được `l.chu`.
+- nhac_buoc(l): đoạn kèm ngay sau kết quả một bước, model đọc trước khi đi tiếp. Thường là trống.
 - truoc_buoc(l, ten, tham_so): ngay trước khi một công cụ ghi tệp hay lệnh máy chạy, dù máy nào đang trả lời. Tên là Write, Edit, NotebookEdit, Bash, ghi_bang, ghi_van_ban.
 - sau_luot(l, trang_thai): chạy ngay khi câu trả lời đã giao. Việc lâu thì tự mở việc nền.
 - doi_tep(bo_nao, cu, moi): một tệp hay thư mục vừa đổi tên hoặc chuyển chỗ trên trang.
@@ -109,6 +110,10 @@ async def truoc_giao(l) -> None:
             await ham(l)
         except Exception:
             nhat_ky.log.exception("Mảng %s hỏng ở truoc_giao", m)
+
+
+def nhac_buoc(l) -> str:
+    return _chu("nhac_buoc", l)
 
 
 def truoc_buoc(l, ten: str, a: dict) -> None:

@@ -200,6 +200,7 @@ function nutModel(soan) {
       ds.filter((x) => x.model.length).map((x) => [h("p", { class: "nho" }, x.ten), h("div", { class: "hang" }, x.model.map((m) => dong(m.ten, { may: x.may, model: m.ma, ten: m.ten }, nay?.may === x.may && nay.model === m.ma)))]));
   }), { class: "tron" });
   const veLai = () => { const m = docModel(); b.classList.toggle("co-model", !!m); b.title = m ? "Cuộc này dùng " + m.ten : "Model cho cuộc này"; b.setAttribute("aria-label", b.title); };
+  soan.chonModel = () => b.click();
   soan.o.addEventListener("doi-cuoc", ({ detail: { moi, mo } }) => {
     const cu = docModel(), khoaCu = khoaModel;
     khoaModel = moi.replace("zero.nhap.", "zero.model.");

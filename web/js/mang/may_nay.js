@@ -46,4 +46,4 @@ async function ve(goc) {
   await Promise.all([nap(), napTam()]);
 }
 
-export const trang = [{ ma: "may-nay", ten: "Máy này", bt: "may_nay", nhom: "may", thu: 70, chiChu: true, ve }];
+export const trang = [{ ma: "may-nay", ten: "Máy này", bt: "may_nay", trong: "cai-dat", thu: 70, chiChu: true, ve }];

@@ -118,4 +118,4 @@ async function ve(goc) {
   addEventListener("tep-len", tepLen);
 }
 
-export const trang = [{ ma: "bo-nao", ten: "Các bộ não", bt: "bo_nao", nhom: "nao", thu: 80, ve }];
+export const trang = [{ ma: "bo-nao", ten: "Các bộ não", bt: "bo_nao", trong: "cai-dat", thu: 80, ve }];

@@ -86,6 +86,6 @@ function suaLienKet(c, xong) {
   }));
 }
 
-export const trang = [{ ma: "chia-se", ten: "Chia sẻ", bt: "chia_se", nhom: "noi", thu: 30, ve: trangChiaSe }];
+export const trang = [{ ma: "chia-se", ten: "Chia sẻ", bt: "chia_se", trong: "tep", thu: 30, ve: trangChiaSe }];
 export const viecTep = (t) => ["chia_se", "Chia sẻ bằng liên kết", () => moChiaSe({ duong: t.duong })];
 export const nutTin = (tin) => tin.chu && tin.trang_thai !== "loi" ? nut("Chia sẻ", () => moChiaSe({ tin: tin.ma, het_cuoc: false }), { bt: "chia_se", kieu: "nut-chu" }) : null;

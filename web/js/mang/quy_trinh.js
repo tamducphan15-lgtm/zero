@@ -128,4 +128,4 @@ async function ve(goc, maTim) {
   await nap();
 }
 
-export const trang = [{ ma: "quy-trinh", ten: "Quy trình", bt: "quy_trinh", nhom: "lam", thu: 20, ve }];
+export const trang = [{ ma: "quy-trinh", ten: "Quy trình", bt: "quy_trinh", trong: "viec", thu: 20, ve }];

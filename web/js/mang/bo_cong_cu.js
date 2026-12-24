@@ -33,7 +33,7 @@ async function ve(goc) {
   }
   await nap();
 }
-export const trang = [{ ma: "ra-cong-cu", ten: "Rà công cụ", bt: "ra_soat", nhom: "noi", thu: 20, chiChu: true, ve }];
+export const trang = [{ ma: "ra-cong-cu", ten: "Rà công cụ", bt: "ra_soat", trong: "ung-dung", thu: 20, chiChu: true, ve }];
 
 // ---------- ca mẫu của công cụ Zero vừa viết ----------
 export function duoiTin(tin) {

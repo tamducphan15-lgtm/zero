@@ -1,5 +1,5 @@
 // Một tin trong cuộc trò chuyện: bước đã làm, thẻ hỏi, chữ chạy dần, dòng "Đã nhớ", nút Sao chép và Sửa.
-import { h, bieu, nut, khoiLoi, chepChu, baoLoi, lucNao, baoLau } from "./dom.js";
+import { h, bieu, nut, nutHinh, khoiLoi, chepChu, baoLoi, lucNao, baoLau } from "./dom.js";
 import { goi, lay, laAnh } from "./goi.js";
 import { veVao, anhTep, nutTep } from "./markdown.js";
 import { gop } from "./mang.js";
@@ -55,13 +55,61 @@ export function veThe(t, traLoi) {
     h("p", { class: "nho" }, "Bấm Đồng ý thì Zero chạy đúng những dòng này:"), veThamSo(t.tham_so), h("div", { class: "hang" }, nutCo, nutKhong));
 }
 
-export function veTinNguoi(tin) {
+// Đoạn dán dài đi trong câu như một khối có rào: hiện gọn thành thẻ, bấm mới mở ra
+const RAO_DAI = /(^|\n\n)(`{3,})\n([\s\S]*?)\n\2(?=\n\n|$)/g;
+function veChuNguoi(chu) {
+  const ra = [];
+  let cuoi = 0;
+  for (const m of chu.matchAll(RAO_DAI)) {
+    if (m[3].length < 600 && m[3].split("\n").length < 12) continue;
+    ra.push(chu.slice(cuoi, m.index).trim(), h("details", { class: "doan-dan" }, h("summary", {}, bieu("chep", 15), h("span", {}, m[3].trim().split("\n")[0]), h("small", {}, `${m[3].length.toLocaleString("vi-VN")} chữ`)), h("pre", { tabindex: "0" }, m[3])));
+    cuoi = m.index + m[0].length;
+  }
+  return [...ra, chu.slice(cuoi).trim()].filter(Boolean);
+}
+
+// khung: {tuaLai(tin)}, trống ở trang chỉ xem
+export function veTinNguoi(tin, khung) {
   const ai = tin.nguoi && h("p", { class: "tin-ai" }, tin.nguoi);
-  const chu = h("div", { class: "bong-nguoi" }, h("div", { class: "van-tho" }, tin.chu));
+  const chu = h("div", { class: "bong-nguoi" }, tin.lenh && h("span", { class: "tin-lenh" }, "/" + tin.lenh), h("div", { class: "van-tho" }, veChuNguoi(tin.chu || "")));
   const chep = nut("Sao chép", () => chepChu(tin.chu, chep), { bt: "chep", kieu: "nut-chu" });
   return h("article", { class: "tin nguoi", "aria-label": "Tin của " + (tin.nguoi || "anh chị") }, ai,
-  tin.theo_lich && h("p", { class: "tin-lich" }, bieu("viec", 14), `Việc theo lịch, hẹn ${lucNao(tin.theo_lich.hen, true)}${tin.theo_lich.tre ? ", chạy trễ" : ""}`), tin.tep?.length ? h("div", { class: "tep-gui" }, tin.tep.map((d) => (laAnh(d) ? anhTep(d) : nutTep(d)))) : null,
-  tin.chu && chu, h("div", { class: "tin-nut" }, tin.chu && chep, h("time", {}, lucNao(tin.luc, true))));
+    tin.theo_lich && h("p", { class: "tin-lich" }, bieu("viec", 14), `Việc theo lịch, hẹn ${lucNao(tin.theo_lich.hen, true)}${tin.theo_lich.tre ? ", chạy trễ" : ""}`),
+    tin.trich && h("blockquote", { class: "tin-trich", title: tin.trich }, tin.trich.replace(/\s+/g, " ")), tin.tep?.length ? h("div", { class: "tep-gui" }, tin.tep.map((d) => (laAnh(d) ? anhTep(d) : nutTep(d)))) : null,
+    tin.chu && chu, h("div", { class: "tin-nut" }, tin.noi && h("span", { class: "nho" }, "Nối vào câu đang làm"), tin.chu && chep, khung?.tuaLai && tin.ma && !tin.noi && !tin.theo_lich && nut("Tua lại", () => khung.tuaLai(tin), { bt: "tua", kieu: "nut-chu", title: "Mở nhánh mới từ câu này, cuộc cũ còn nguyên" }), h("time", {}, lucNao(tin.luc, true))));
+}
+
+// ---------- cảm xúc: "Chưa tốt" và "Sai" thì mở luôn ô sửa để Zero học ----------
+export const CAM_XUC = { dung_y: ["\u{1F44D}", "Đúng ý"], thich: ["\u2764\uFE0F", "Thích"], vui: ["\u{1F604}", "Vui"], bat_ngo: ["\u{1F62E}", "Bất ngờ"], chua_tot: ["\u{1F615}", "Chưa tốt"], sai: ["\u{1F44E}", "Sai"] };
+function nutCamXuc(tin, canSua) {
+  const n = h("button", { type: "button", class: "nut-chu cam-xuc", "aria-haspopup": "menu", onclick: mo });
+  const ve = () => { const c = CAM_XUC[tin.cam_xuc], ten = c ? "Đã thả: " + c[1] : "Thả cảm xúc"; n.replaceChildren(c ? h("span", {}, c[0]) : bieu("mat_cuoi", 16)); n.title = ten; n.setAttribute("aria-label", ten); };
+  async function chon(k) {
+    const cu = tin.cam_xuc;
+    tin.cam_xuc = cu === k ? "" : k; ve();
+    try { await goi("POST", `/tin/${tin.ma}/cam-xuc`, { ten: tin.cam_xuc }); } catch (e) { tin.cam_xuc = cu; ve(); return baoLoi(e); }
+    if (["chua_tot", "sai"].includes(tin.cam_xuc)) canSua();
+  }
+  function mo() {
+    const m = h("div", { class: "cam-xuc-bang", popover: "auto", role: "menu" }, Object.entries(CAM_XUC).map(([k, [hinh, ten]]) => h("button", { type: "button", role: "menuitemradio", "aria-checked": String(tin.cam_xuc === k), title: ten, "aria-label": ten, onclick: () => { m.hidePopover(); chon(k); } }, hinh)));
+    m.addEventListener("toggle", (e) => { if (e.newState === "closed") m.remove(); });
+    document.body.append(m); m.showPopover();
+    const b = n.getBoundingClientRect(), r = m.getBoundingClientRect();
+    m.style.left = Math.max(8, Math.min(b.left, innerWidth - r.width - 8)) + "px"; m.style.top = Math.max(8, b.top - r.height - 6) + "px";
+    m.firstChild.focus({ focusVisible: false });
+  }
+  ve();
+  return n;
+}
+
+function nutGhim(tin, khung) {
+  const n = nutHinh("cam", "Ghim câu trả lời này", async () => {
+    try { await goi("POST", `/tin/${tin.ma}/ghim`, { bat: !tin.ghim }); } catch (e) { return baoLoi(e); }
+    tin.ghim = !tin.ghim; ve(); khung.doiGhim?.(tin);
+  }, { class: "nho-hinh" });
+  const ve = () => { n.setAttribute("aria-pressed", String(!!tin.ghim)); n.title = tin.ghim ? "Bỏ ghim" : "Ghim câu trả lời này"; n.setAttribute("aria-label", n.title); };
+  ve();
+  return n;
 }
 
 // Zero tự kiểm trước khi giao: dấu nhỏ ở chân tin, bấm vào xem đã nghi gì, sửa gì.
@@ -178,6 +226,7 @@ export function taoTinZero(tin, the, viec) {
     } else {
       if (tin.trang_thai === "loi") con.push(khoiLoi({ loi: tin.loi || "Lượt này bị lỗi, Zero chưa làm xong.", cach_sua: tin.cach_sua }, tin.da_lai || viec.chiXem ? null : () => viec.thuLai(tin), tin.dai ? "Làm tiếp" : "Thử lại"));
       if (tin.trang_thai === "dung") con.push(h("div", { class: "hang" }, h("p", { class: "nho" }, "Đã dừng theo yêu cầu."), tin.dai?.trang_thai === "dung" && nut("Làm tiếp", () => viec.thuLai(tin), { bt: "thu_lai" })));
+      if (tin.cat_cut && tin.trang_thai === "xong") con.push(h("div", { class: "hang" }, h("p", { class: "nho" }, "Câu trả lời dài quá mức một lần viết nên đứt ở cuối."), viec.gui && !viec.chiXem && nut("Viết tiếp", () => viec.gui("Viết tiếp đúng từ chỗ đang dở, không lặp lại phần đã viết.").catch(() => {}), { bt: "xuong" })));
       con.push(...nho.map(dongNho));
       if (tin.sua_cach) con.push(h("div", { class: "da-nho" }, bieu("bai_hoc", 16), h("span", { class: "ba-dong" }, h("strong", {}, `Đã ghi vào cách làm "${tin.sua_cach.ten}": `), tin.sua_cach.dung_la), h("a", { class: "nut-chu", href: "#/ky-nang/cach-lam:" + tin.sua_cach.ma }, "Xem")));
       const chep = nut("Sao chép", () => chepChu(tin.chu, chep), { bt: "chep", kieu: "nut-chu" });
@@ -187,7 +236,7 @@ export function taoTinZero(tin, the, viec) {
         if (!oKiem.firstChild) oKiem.append(veKiem(k));
         dauKiem.setAttribute("aria-expanded", String(!oKiem.hidden));
       } }, bieu(k.ket_qua === "dat" || k.ket_qua === "da_sua" ? "xong" : "canh_bao", 14), DAU_KIEM[k.ket_qua]);
-      con.push(h("div", { class: "tin-nut" }, tin.chu && chep, !viec.chiXem && [tin.trang_thai !== "loi" && sua, gop.nutTin.map((f) => f(tin, viec))], dauKiem, h("time", {}, [lucNao(tin.luc, true), baoLau(tin.ms)].filter(Boolean).join(" · "))), oKiem, ...(viec.chiXem ? [] : gop.duoiTin.map((f) => f(tin, viec)).filter(Boolean)), ...(tin.hoi_luu ? [hoiLuu(tin.hoi_luu)] : []));
+      con.push(h("div", { class: "tin-nut" }, tin.chu && chep, !viec.chiXem && [tin.trang_thai !== "loi" && sua, tin.chu && [nutCamXuc(tin, () => { if (!el.querySelector(".o-sua")) moSua(sua); }), nutGhim(tin, viec)], gop.nutTin.map((f) => f(tin, viec))], dauKiem, h("time", {}, [lucNao(tin.luc, true), baoLau(tin.ms)].filter(Boolean).join(" · "))), oKiem, ...(viec.chiXem ? [] : gop.duoiTin.map((f) => f(tin, viec)).filter(Boolean)), ...(tin.hoi_luu ? [hoiLuu(tin.hoi_luu)] : []));
     }
     oDuoi.replaceChildren(...con);
   }

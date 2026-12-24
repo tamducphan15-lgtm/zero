@@ -76,7 +76,7 @@ async function trangTuXa(goc) {
   }
   await nap();
 }
-export const trang = [{ ma: "tu-xa", ten: "Dùng từ xa", bt: "tu_xa", nhom: "may", thu: 60, chiChu: true, ve: trangTuXa }];
+export const trang = [{ ma: "tu-xa", ten: "Dùng từ xa", bt: "tu_xa", trong: "cai-dat", thu: 60, chiChu: true, ve: trangTuXa }];
 
 // ---------- khối Đăng nhập ở Cài đặt ----------
 function moHaiLop(xong) {

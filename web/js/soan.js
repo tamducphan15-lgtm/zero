@@ -1,38 +1,57 @@
-// Ô soạn tin: tự cao theo chữ, giữ bản nháp, đính tệp bằng nút, kéo thả, dán ảnh.
-import { h, bieu, nutHinh } from "./dom.js";
+// Ô soạn tin: tự cao theo chữ, giữ bản nháp, đính tệp bằng nút, kéo thả, dán ảnh; đoạn dán dài thành thẻ; đoạn đang trích; câu gợi ý chữ mờ.
+import { h, bieu, nut, nutHinh, hop, baoLoi, thuong } from "./dom.js";
 import { dayTep, tenTep } from "./goi.js";
 import { gop } from "./mang.js";
 
-const chamTay = matchMedia("(hover: none) and (pointer: coarse)");
+const chamTay = matchMedia("(hover: none) and (pointer: coarse)"), hep = matchMedia("(max-width: 860px)");
+const DAN_DAI = 1500, DAN_DONG = 25; // dán quá chừng này chữ, chừng này dòng thì thành thẻ
 let soAnhDan = 0;
 
-// viec: {gui(chu, tep) -> hứa, dung()}
+// Đoạn dán đi trong câu như một khối chữ, rào dài hơn mọi rào có sẵn trong đoạn để không vỡ
+const kemDan = (chu, dan) => [chu, ...dan.map((d) => { const rao = "`".repeat(Math.max(3, ...[...d.matchAll(/`{3,}/g)].map((m) => m[0].length + 1))); return `${rao}\n${d}\n${rao}`; })].filter(Boolean).join("\n\n");
+
+// viec: {gui(chu, tep, {trich, noi}) -> hứa, dung(), noiDuoc() -> có nhắn thêm vào câu đang làm được không}
 export function taoSoan(viec) {
-  let khoa = "", tep = [], dangChay = false, dangGui = false, choGhep = false;
+  let khoa = "", tep = [], dan = [], trich = "", goiYCau = "", ten = "Zero", dangChay = false, dangGui = false, choGhep = false;
   const o = h("textarea", { rows: "1", placeholder: "Nhắn cho Zero", "aria-label": "Nhắn cho Zero", enterkeyhint: chamTay.matches ? "enter" : "send" });
   const chon = h("input", { type: "file", multiple: true, class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhanTep(chon.files); chon.value = ""; } });
-  const oTep = h("div", { class: "tep-cho" }), ghi = h("p", { class: "soan-ghi", role: "status" });
+  const oTep = h("div", { class: "tep-cho" }), ghi = h("p", { class: "soan-ghi", role: "status" }), oTrich = h("div", { class: "soan-trich", hidden: true });
+  const cach = h("div", { class: "soan-cach", role: "radiogroup", "aria-label": "Zero đang làm, câu này thì", hidden: true }, [["noi", "Nối vào câu đang làm"], ["sau", "Làm sau"]].map(([m, chu]) =>
+    h("label", {}, h("input", { type: "radio", name: "soan-cach", value: m, checked: (localStorage.getItem("zero.nhan_them") || "noi") === m, onchange: () => localStorage.setItem("zero.nhan_them", m) }), h("span", {}, chu))));
   const nutGui = nutHinh("len", "Gửi", () => gui(), { class: "nut-gui" }), nutDung = nutHinh("dung", "Dừng", () => { nutDung.disabled = true; ghi.textContent = "Đang dừng"; viec.dung(); }, { class: "nut-gui nut-dung" });
   const oThem = h("div", { class: "soan-them" });
-  const the = h("div", { class: "soan-the" }, oTep, o, h("div", { class: "soan-nut" }, nutHinh("ghim", "Đính tệp", () => chon.click(), { class: "tron" }), oThem, ghi, nutDung, nutGui), chon);
+  const the = h("div", { class: "soan-the" }, oTrich, cach, oTep, o, h("div", { class: "soan-nut" }, nutHinh("ghim", "Đính tệp", () => chon.click(), { class: "tron" }), oThem, ghi, nutDung, nutGui), chon);
 
-  const goiY = () => (chamTay.matches ? "" : "Enter để gửi, Shift + Enter để xuống dòng");
+  const goiY = () => (chamTay.matches || hep.matches ? "" : "Enter để gửi, Shift + Enter để xuống dòng");
+  const datCho = () => { o.placeholder = goiYCau || `Nhắn cho ${ten}`; o.classList.toggle("co-goi-y", !!goiYCau); };
+  const boGoiY = () => { if (goiYCau) { goiYCau = ""; datCho(); } };
+  const nhanGoiY = () => { const c = goiYCau; boGoiY(); ra.dien(c); };
   const caoLen = () => { o.style.height = "auto"; o.style.height = o.scrollHeight + "px"; };
   function ve() {
     caoLen();
     const tai = tep.some((t) => t.dangTai);
-    const co = o.value.trim() || tep.some((t) => t.duong_dan);
+    const co = o.value.trim() || dan.length || tep.some((t) => t.duong_dan);
+    cach.hidden = !(dangChay && co && viec.noiDuoc?.());
+    oTrich.hidden = !trich;
+    if (trich) oTrich.replaceChildren(bieu("trich_doan", 15), h("span", {}, trich.replace(/\s+/g, " ")), nutHinh("dong", "Thôi trích đoạn này", () => { trich = ""; luu(); ve(); o.focus(); }));
     nutDung.hidden = !dangChay; nutGui.hidden = dangChay && !co && !tai;
     nutGui.disabled = dangGui || tai || !co;
-    ghi.textContent = tai ? "Đang tải tệp lên" : dangChay ? (co ? "Gửi thì Zero làm ngay sau câu này" : "") : goiY();
-    oTep.replaceChildren(...tep.map((t) => h("div", { class: "tep-the" + (t.loi ? " loi" : "") }, t.dangTai ? h("span", { class: "xoay" }) : t.anh ? h("img", { src: t.anh, alt: "" }) : bieu(t.loi ? "canh_bao" : "tep", 16),
+    const mo = goiYCau && !co && !dangChay;
+    ghi.replaceChildren(...(mo ? (hep.matches || chamTay.matches ? [nut("Dùng câu gợi ý", nhanGoiY, { kieu: "nut-chu" })] : ["Tab để dùng câu gợi ý"]) : [tai ? "Đang tải tệp lên" : dangChay ? "" : goiY()]));
+    oTep.replaceChildren(...dan.map((d) => h("div", { class: "tep-the dan-the" }, h("button", { type: "button", class: "dan-xem", title: "Xem và sửa đoạn dán", onclick: () => xemDan(d) }, bieu("chep", 16), h("span", { class: "tep-ten" }, d.trim().split("\n")[0], h("small", {}, `Đoạn dán, ${d.length.toLocaleString("vi-VN")} chữ`))), nutHinh("dong", "Bỏ đoạn dán", () => { dan = dan.filter((x) => x !== d); luu(); ve(); o.focus(); }))),
+      ...tep.map((t) => h("div", { class: "tep-the" + (t.loi ? " loi" : "") }, t.dangTai ? h("span", { class: "xoay" }) : t.anh ? h("img", { src: t.anh, alt: "" }) : bieu(t.loi ? "canh_bao" : "tep", 16),
       h("span", { class: "tep-ten" }, t.ten, t.loi && h("small", {}, t.loi)), nutHinh("dong", "Bỏ " + t.ten, () => { tep = tep.filter((x) => x !== t); luu(); ve(); o.focus(); }))));
   }
   const luu = () => {
     const co = tep.filter((t) => t.duong_dan).map((t) => t.duong_dan);
-    if (o.value || co.length) localStorage.setItem(khoa, JSON.stringify({ chu: o.value, tep: co }));
+    if (o.value || co.length || dan.length || trich) localStorage.setItem(khoa, JSON.stringify({ chu: o.value, tep: co, dan, trich }));
     else localStorage.removeItem(khoa);
   };
+
+  function xemDan(d) {
+    const chu = h("textarea", { rows: "14", value: d, "aria-label": "Đoạn dán" }), thay = (moi) => { dan = dan.flatMap((x) => (x === d ? moi : [x])); x.close(); luu(); ve(); };
+    const x = hop(`Đoạn dán, ${d.length.toLocaleString("vi-VN")} chữ`, chu, h("div", { class: "hang cuoi" }, nut("Đưa vào ô soạn", () => { o.value = [o.value, chu.value].filter(Boolean).join("\n"); thay([]); }), nut("Xong", () => thay(chu.value.trim() ? [chu.value] : []), { kieu: "nut-xac-nhan" })));
+  }
 
   async function nhanTep(ds) {
     await Promise.all([...ds].map(async (f) => {
@@ -47,20 +66,43 @@ export function taoSoan(viec) {
 
   async function gui() {
     if (nutGui.disabled) return;
-    const chu = o.value.trim(), gom = tep, khoaCu = khoa;
+    const chu = o.value.trim(), gom = tep, khoaCu = khoa, danCu = dan, trichCu = trich, noi = !cach.hidden && cach.querySelector(":checked").value === "noi";
     const lenh = /^\/([a-z-]+)(?:\s+([\s\S]*))?$/.exec(chu), co = lenh && gop.lenh.find((l) => l.ma === lenh[1]);
-    if (co) { o.value = ""; luu(); ve(); return co.chay(ra, lenh[2] || ""); }
-    dangGui = true; o.value = ""; tep = []; ve();
+    if (co) {
+      o.value = ""; if (co.nhanTep) { tep = []; dan = []; } dong(); luu(); ve();
+      try { await co.chay(ra, co.nhanTep ? kemDan(lenh[2] || "", danCu) : lenh[2] || "", co.nhanTep ? gom.filter((t) => t.duong_dan).map((t) => t.duong_dan) : []); } catch (e) { if (!o.value) { ra.dien(chu); tep = gom; dan = danCu; luu(); ve(); } baoLoi(e); }
+      return;
+    }
+    dangGui = true; o.value = ""; tep = []; dan = []; trich = ""; boGoiY(); ve();
     try {
-      await viec.gui(chu, gom.filter((t) => t.duong_dan).map((t) => t.duong_dan));
+      await viec.gui(kemDan(chu, danCu), gom.filter((t) => t.duong_dan).map((t) => t.duong_dan), { trich: trichCu, noi });
     } catch {
-      o.value = o.value ? chu + "\n" + o.value : chu; tep = [...gom, ...tep]; // khung chat đã hiện lý do, ở đây chỉ trả lại chữ
+      o.value = o.value ? chu + "\n" + o.value : chu; tep = [...gom, ...tep]; dan = [...danCu, ...dan]; trich ||= trichCu; // khung chat đã hiện lý do, ở đây chỉ trả lại chữ
     }
     localStorage.removeItem(khoaCu);
     dangGui = false; luu(); ve();
   }
 
+  // ---------- bảng lệnh khi gõ / ----------
+  const bang = h("ul", { class: "cg-goi bang-lenh", role: "listbox", "aria-label": "Lệnh", hidden: true });
+  let khop = [], viTri = 0;
+  const dong = () => { bang.hidden = true; khop = []; };
+  const lay_ = (l) => { dong(); if (l.goi) ra.dien(`/${l.ma} `); else { o.value = "/" + l.ma; gui(); } };
+  const veBang = () => { bang.hidden = !khop.length; bang.replaceChildren(...khop.map((l, i) => h("li", { role: "option", "aria-selected": String(i === viTri), onpointerdown: (e) => { e.preventDefault(); lay_(l); } }, h("strong", {}, "/" + l.ma), h("span", {}, l.ten, l.goi && h("span", { class: "nho" }, " " + l.goi))))); bang.children[viTri]?.scrollIntoView({ block: "nearest" }); };
+  o.addEventListener("input", () => {
+    const m = /^\/([^\s/]{0,20})$/.exec(o.value), q = m && thuong(m[1]);
+    viTri = 0; khop = m ? gop.lenh.filter((l) => l.ma.startsWith(q) || q.length > 1 && thuong(l.ten).includes(q)) : [];
+    veBang();
+  });
+  o.addEventListener("keydown", (e) => {
+    if (bang.hidden || e.isComposing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { viTri = (viTri + (e.key === "ArrowDown" ? 1 : khop.length - 1)) % khop.length; veBang(); } else if (e.key === "Enter" || e.key === "Tab") lay_(khop[viTri]); else if (e.key === "Escape") dong(); else return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
+  o.addEventListener("blur", dong);
+
   o.addEventListener("input", () => { ve(); luu(); });
+  o.addEventListener("keydown", (e) => { if (e.key === "Tab" && !e.shiftKey && goiYCau && !o.value) { e.preventDefault(); nhanGoiY(); } });
   // Bộ gõ đang ghép chữ thì chưa gửi: đợi ghép xong từ cuối rồi mới gửi, không mất dấu, không sót chữ.
   o.addEventListener("keydown", (e) => {
     const enter = e.key === "Enter" || e.code === "Enter";
@@ -70,25 +112,31 @@ export function taoSoan(viec) {
   });
   o.addEventListener("compositionend", () => { if (choGhep) { choGhep = false; setTimeout(gui); } });
   o.addEventListener("paste", (e) => { // chép từ Excel, Word có cả chữ lẫn ảnh: lấy chữ
-    if (e.clipboardData.files.length && !e.clipboardData.getData("text/plain")) { e.preventDefault(); nhanTep(e.clipboardData.files); }
+    if (e.clipboardData.files.length && !e.clipboardData.getData("text/plain")) { e.preventDefault(); nhanTep(e.clipboardData.files); return; }
+    const chu = e.clipboardData.getData("text/plain");
+    if (chu.length > DAN_DAI || chu.split("\n").length > DAN_DONG) { e.preventDefault(); dan.push(chu.replace(/\r\n/g, "\n")); luu(); ve(); }
   });
   the.addEventListener("click", (e) => { if (e.target === the) o.focus(); });
 
   const ra = {
-    el: h("div", { class: "soan" }, the), nhanTep, viec, o,
-    chay(c) { dangChay = c; nutDung.disabled = false; ve(); },
+    el: h("div", { class: "soan" }, bang, the), nhanTep, viec, o,
+    chay(c) { dangChay = c; if (c) boGoiY(); nutDung.disabled = false; ve(); },
     doiKhoa(k, mo = false) { const cu = khoa; khoa = "zero.nhap." + k; o.dispatchEvent(new CustomEvent("doi-cuoc", { detail: { cu, moi: khoa, mo } })); }, // mo: mở cuộc khác; không thì là cuộc mới vừa có mã
     moNhap(k) {
       this.doiKhoa(k, true);
       let n = {};
       try { n = JSON.parse(localStorage.getItem(khoa)) || {}; } catch { /* nháp hỏng thì bỏ */ }
-      o.value = n.chu || ""; tep = (n.tep || []).map((d) => ({ ten: tenTep(d), duong_dan: d }));
+      o.value = n.chu || ""; tep = (n.tep || []).map((d) => ({ ten: tenTep(d), duong_dan: d })); dan = n.dan || []; trich = n.trich || ""; boGoiY(); dong();
       ve();
       if (!chamTay.matches) o.focus();
     },
     dien(chu) { o.value = chu; luu(); ve(); o.focus(); o.setSelectionRange(chu.length, chu.length); },
   };
-  ra.datTen = (ten) => { o.placeholder = `Nhắn cho ${ten}`; o.setAttribute("aria-label", o.placeholder); };
+  ra.datTen = (t) => { ten = t; o.setAttribute("aria-label", `Nhắn cho ${ten}`); datCho(); };
+  ra.trich = (chu) => { trich = chu; luu(); ve(); o.focus(); };
+  ra.trong = () => !o.value && !tep.length && !dan.length;
+  ra.goiY = (cau) => { if (ra.trong() && !dangChay) { goiYCau = cau; datCho(); ve(); } };
+  hep.addEventListener("change", ve);
   oThem.append(...gop.oSoan.map((f) => f(ra)).filter(Boolean));
   return ra;
 }

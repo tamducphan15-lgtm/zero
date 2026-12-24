@@ -1,0 +1,20 @@
+/* Thẻ mục tiêu trên câu trả lời, và hộp danh sách lệnh. */
+.dich { display: flex; flex-direction: column; gap: var(--space-8); margin-bottom: var(--space-10); padding: var(--space-12) var(--space-14); background: var(--glass); border: 1px solid var(--accent-line); border-radius: var(--radius-12); overflow-wrap: anywhere; }
+.dich.dat { border-color: var(--ok-line); }
+.dich.chua { border-color: var(--warn-line); }
+.dich-dau { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); }
+.dich-dau svg { color: var(--accent-ink); }
+.dich.dat .dich-dau svg, .dich li.dat > svg { color: var(--green); }
+.dich li.chua > svg { color: var(--danger-ink); }
+.dich ol { display: flex; flex-direction: column; gap: var(--space-6); }
+.dich ol li { display: flex; gap: var(--space-8); }
+.dich ol li > svg { flex: none; margin-top: 4px; }
+.dich ol li > i { flex: none; width: 15px; height: 15px; margin-top: 5px; border: 2px solid var(--text3); border-radius: 50%; }
+.dich ol li > span { min-width: 0; }
+.dich ol .an-mat { display: block; }
+.dich summary { width: fit-content; padding-left: 0; }
+.dich [open] > summary svg { transform: rotate(90deg); }
+.dich-vong { display: flex; flex-direction: column; gap: var(--space-8); font-size: var(--fs-14); }
+.ds-lenh { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-6) var(--space-16); margin: 0; }
+.ds-lenh dt { font-family: var(--mono); font-size: var(--fs-14); color: var(--accent-ink); }
+.ds-lenh dd { margin: 0; }

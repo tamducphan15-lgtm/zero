@@ -104,6 +104,17 @@ if "# Lời dặn của người nghiệm thu\n" in vao:  # các chữ số tron
 if "# Trích tài liệu riêng của họ" in vao:  # người soạn bài thử giả
     print(json.dumps({"type": "result", "structured_output": {"ca": [{"cau": "Thuế khoán quý này bao nhiêu?", "dung_la": "Nói rõ kỳ tính", "an_toan": False}]}}))
     sys.exit()
+if "# Cuộc trò chuyện cần nén\n" in vao:  # nén giả: mỗi dòng "chốt: ..." là một điều đã chốt
+    cu = [d[2:] for d in vao.split("# Cuộc trò chuyện cần nén")[0].splitlines() if d.startswith("- chốt")]
+    print(json.dumps({"type": "result", "structured_output": {"muc_tieu": "Mở quán", "da_chot": cu + [d[d.index("chốt: "):] for d in vao.split("# Cuộc trò chuyện cần nén")[1].splitlines() if "chốt: " in d and "Zero" not in d], "dang_do": [], "du_kien": [], "dan_do": []}}))
+    sys.exit()
+if "# Đoán câu nhắn tiếp" in vao:
+    (so_phien / "lan-goi-y").open("a").write("x")
+    print(json.dumps({"type": "result", "structured_output": {"cau": "Xuất ra Excel giúp tôi"}}))
+    sys.exit()
+if "# Đặt tên cuộc trò chuyện" in vao:
+    print(json.dumps({"type": "result", "structured_output": {"ten": "Doanh thu ba quán"}}))
+    sys.exit()
 if lay("--json-schema"):
     dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
     tra = vao.split("# Câu trả lời cần chấm\n")[1]
@@ -116,9 +127,14 @@ def ra(**d):
 
 
 def noi(chu):
+    giu_ra(chu)
     ra(type="stream_event", event={"type": "content_block_start", "content_block": {"type": "text", "text": ""}})
     for i in range(0, len(chu), 40):
         ra(type="stream_event", event={"type": "content_block_delta", "delta": {"type": "text_delta", "text": chu[i:i + 40]}})
+
+
+def giu_ra(chu):
+    (so_phien / f"{phien}-ra").write_text(chu, "utf-8")
 
 
 def xong(chu="", **loi):
@@ -154,11 +170,15 @@ def goi_zero(ten, tham_so, qua="zero"):
     sys.exit("Zero không trả lời công cụ: " + tra.decode()[:500])
 
 
+nhac = []  # điều Zero kèm sau từng bước
+
+
 def goi_may(ten, ts):
     """Một bước dùng công cụ, qua cửa xin phép của Zero như Claude thật."""
     ma = "toolu_" + os.urandom(4).hex()
     ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": ten, "input": ts}]})
-    for m in json.loads(Path(lay("--settings")).read_text("utf-8"))["hooks"]["PreToolUse"]:
+    moc = json.loads(Path(lay("--settings")).read_text("utf-8"))["hooks"]
+    for m in moc["PreToolUse"]:
         if ten in m["matcher"].split("|"):
             gui_http(m["hooks"][0]["url"], {"hook_event_name": "PreToolUse", "tool_name": ten, "tool_input": ts, "tool_use_id": ma})
     quyet = {"behavior": "allow", "updatedInput": ts} if ten in lay("--allowedTools").split(",") and ten != "WebFetch" else json.loads(goi_zero("hoi_quyen", {"tool_name": ten, "input": ts, "tool_use_id": ma})[0])
@@ -171,6 +191,8 @@ def goi_may(ten, ts):
     if not hong and ten.startswith("mcp__") and (app := ten.split("__")[1]) in may:  # ứng dụng thật sự đã nối thì gọi thật
         chu, hong = goi_zero(ten.split("__", 2)[2], quyet["updatedInput"], app)
         kq += " => " + chu
+    tra = gui_http(moc["PostToolUse"][0]["hooks"][0]["url"], {"hook_event_name": "PostToolUse", "tool_name": ten, "tool_input": ts, "tool_use_id": ma, "tool_response": kq})
+    nhac.append((json.loads(tra.split(b"\r\n\r\n", 1)[1]).get("hookSpecificOutput") or {}).get("additionalContext", ""))
     ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": ma, "content": kq, "is_error": hong}]})
     return kq, hong
 
@@ -243,6 +265,10 @@ if "# Các mục của phiên này\n" in vao:
 if "# Kết quả từng mục\n" in vao:
     noi("Báo cáo cuối. " + vao.split("# Kết quả từng mục\n")[1])
     xong()
+if vao.startswith("[Vòng "):  # /goal: người kiểm chê thì làm nốt đúng chữ còn thiếu, trừ chữ "bất khả"
+    thieu = [d.split("không thấy ")[1] for d in vao.splitlines() if d.startswith("   ") and "bất khả" not in d]
+    noi("Bản sửa có " + ", ".join(thieu) + ". Bản trước: " + (so_phien / f"{phien}-ra").read_text("utf-8"))
+    xong()
 if "# Tiêu chí phải kiểm\n" in vao:  # bước kiểm của quy trình: tiêu chí "có chữ X" đạt khi X nằm trong phiếu, "bỏ chấm" thì người kiểm bỏ sót
     phieu, tieu_chi = vao.split("# Cách chấm")[0].split("# Kết quả các bước trước")[-1], vao.split("# Tiêu chí phải kiểm\n")[1].splitlines()
     noi("\n".join(f"{t.split('.')[0]}. " + ("ĐẠT: thấy trong phiếu" if t.split("có chữ ")[-1] in phieu else "CHƯA ĐẠT: không thấy " + t.split("có chữ ")[-1]) for t in tieu_chi if "bỏ chấm" not in t))
@@ -260,10 +286,19 @@ elif viec == "nhieu":
     for lenh in json.loads(con):
         kq = goi_mot(lenh)
     noi("Kết quả: " + kq)
+elif cau.startswith("doi tep "):  # đứng ở bước đầu tới khi có tệp này, rồi làm một bước và đọc lại lời kèm sau bước đó
+    ra(type="stream_event", event={"type": "content_block_start", "content_block": {"type": "text", "text": ""}})
+    while not Path(con.split()[1]).exists():
+        time.sleep(0.02)
+    if "không bước" not in cau:
+        goi_may("Read", {"file_path": con.split()[1]})
+    noi("Xong. Lời kèm: " + "".join(nhac))
 elif cau == "ngu":
     noi("Đang làm dở")
     (so_phien / "pid").write_text(str(os.getpid()))
     time.sleep(30)
+elif viec == "khoi":  # câu trả lời nhiều dòng, viết bằng chuỗi JSON
+    noi(json.loads(con))
 elif viec == "noi":
     noi(con)
 elif viec == "goi-thang":  # Claude Code báo gói tháng đã dùng tới đâu

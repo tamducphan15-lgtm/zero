@@ -56,13 +56,28 @@ def _bang(dong: list[str]) -> str:
     return "\n\n".join(f"<b>{_dong(h[0]) or '•'}</b>\n" + "\n".join(f"{_dong(t)}: {_dong(o)}" if t else _dong(o) for t, o in zip(dau[1:], h[1:]) if o) for h in hang)
 
 
+def _khoi_rieng(loai: str, chu: str) -> str:
+    """Biểu đồ, biểu mẫu của trang (web/js/the-hien.js) thành chữ đọc được. Trống là khối mã thường."""
+    if loai not in ("bieu-do", "bieu-mau"):
+        return ""
+    try:
+        d = json.loads(chu)
+        dau = f"<b>{escape(str(d.get('tieu_de') or ''), quote=False)}</b>\n" if d.get("tieu_de") else ""
+        if loai == "bieu-mau":
+            return dau + "\n".join(f"• {escape(str(o['ten']), quote=False)}" + (f" ({escape(', '.join(map(str, o['chon'])), quote=False)})" if o.get("chon") else "") for o in d["o"]) + "\n<i>Nhắn lại các mục trên trong một tin.</i>"
+        dv = str(d.get("don_vi") or "")
+        return dau + "\n".join(f"• {escape(str(n), quote=False)}: " + ", ".join(escape((f"{c.get('ten')} " if len(d["chuoi"]) > 1 else "") + (f"{c['so'][i]:,}".replace(",", ".") if isinstance(c["so"][i], int) else str(c["so"][i])) + (f" {dv}" if dv else ""), quote=False) for c in d["chuoi"]) for i, n in enumerate(d["nhan"]))
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+        return ""
+
+
 def html(chu: str) -> str:
     """Cả câu trả lời thành HTML, các khối cách nhau một dòng trống."""
     d, ra, i = (chu or "").replace("\r\n", "\n").split("\n"), [], 0
     while i < len(d):
         if m := _RAO.match(d[i]):
             j = next((k for k in range(i + 1, len(d)) if re.fullmatch(rf" {{0,3}}{m[1][0]}{{{len(m[1])},}}\s*", d[k])), len(d))
-            ra.append(f"<pre>{escape(chr(10).join(d[i + 1:j]), quote=False)}</pre>")
+            ra.append(_khoi_rieng(m[2], chr(10).join(d[i + 1:j])) or f"<pre>{escape(chr(10).join(d[i + 1:j]), quote=False)}</pre>")
             i = j + 1
         elif not d[i].strip() or _KE.match(d[i]):
             i += 1

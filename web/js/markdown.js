@@ -2,6 +2,7 @@
 import { h, bieu, nut, chepChu, hop, baoLoi } from "./dom.js";
 import { diaChiTep, moTep, tenTep, laAnh, lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
+import { xepDuoc, veKhoiRieng, nutXemHtml } from "./the-hien.js";
 
 // `thay`: chỗ thử tiếp khi `duong` không có, vì liên kết trong ghi chú có khi tính từ gốc bộ não
 const mo = (duong, thay) => (gop.moTep[0] || moTep)(duong, thay).catch(baoLoi);
@@ -98,7 +99,8 @@ function tachKhoi(chu) {
     else if ((m = RAO.exec(d[i]))) {
       const dong = new RegExp(`^ {0,3}${m[1][0]}{${m[1].length},}\\s*$`);
       for (i++; i < d.length && !dong.test(d[i]); i++);
-      day("ma", tu, ++i, { ngon: m[2], ma: d.slice(tu + 1, i - 1).join("\n") });
+      const xong = i < d.length;
+      day("ma", tu, ++i, { ngon: m[2], ma: d.slice(tu + 1, i - 1).join("\n"), xong });
     } else if ((m = DE.exec(d[i]))) { i++; day("de", tu, i, { bac: m[1].length, chu: m[2] }); }
     else if (KE.test(d[i])) { i++; day("ke", tu, i); }
     else if (/^ {0,3}>/.test(d[i])) { while (i < d.length && /^ {0,3}>/.test(d[i])) i++; day("trich", tu, i, { chu: d.slice(tu, i).map((x) => x.replace(/^ {0,3}> ?/, "")).join("\n") }); }
@@ -129,14 +131,17 @@ function veKhoi(k) {
     case "ke": return h("hr");
     case "trich": return h("blockquote", {}, tachKhoi(k.chu).map(veKhoi));
     case "ma": {
+      const rieng = veKhoiRieng(k.ngon, k.ma, k.xong);
+      if (rieng) return rieng;
       const chep = h("button", { type: "button", class: "nut-chu", onclick: () => chepChu(k.ma, chep) }, bieu("chep", 15), "Sao chép");
-      return h("div", { class: "khoi-ma" }, h("div", { class: "khoi-ma-dau" }, h("span", {}, k.ngon || "mã"), chep), h("pre", { tabindex: "0" }, h("code", {}, k.ma)));
+      return h("div", { class: "khoi-ma" }, h("div", { class: "khoi-ma-dau" }, h("span", {}, k.ngon || "mã"), h("span", { class: "hang" }, k.ngon === "html" && k.xong && nutXemHtml(k.ma), chep)), h("pre", { tabindex: "0" }, h("code", {}, k.ma)));
     }
     case "bang": {
       const canh = oBang(k.dong[1]).map((o) => (/^:-+:$/.test(o) ? "giua" : /-:$/.test(o) ? "phai" : "")), dau = oBang(k.dong[0]);
       const hang = (d, the) => h("tr", {}, dau.map((_, i) => h(the, { class: canh[i] }, trongDong(d[i] || ""))));
-      return h("div", { class: "khung-bang", tabindex: "0", role: "region", "aria-label": "Bảng, cuộn ngang được" },
-        h("table", {}, h("thead", {}, hang(dau, "th")), h("tbody", {}, k.dong.slice(2).map((d) => hang(oBang(d), "td")))));
+      const bang = h("table", {}, h("thead", {}, hang(dau, "th")), h("tbody", {}, k.dong.slice(2).map((d) => hang(oBang(d), "td"))));
+      xepDuoc(bang);
+      return h("div", { class: "khung-bang", tabindex: "0", role: "region", "aria-label": "Bảng, cuộn ngang được" }, bang);
     }
     case "ds": {
       const muc = [];
