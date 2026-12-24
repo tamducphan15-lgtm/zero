@@ -79,10 +79,8 @@ async function veDanhSach(goc) {
     try { const r = await docTep(o.files); hien("Nhập kỹ năng", chonGoi(r, async (chon) => { await goi("POST", "/ky-nang-nhap/" + r.cho, { chon }); dong(); await nap(); bao("Đã thêm kỹ năng."); }, dong)); } catch (e) { oPhu.replaceChildren(khoiLoi(e)); }
   } }); if (thuoc.thu_muc) o.webkitdirectory = true; o.click(); };
   const tuViet = () => hien("Viết kỹ năng", formBai({}, async (k) => { const { ma } = await goi("POST", "/ky-nang", k); location.hash = noi(ma); }, dong));
-  goc.append(h("p", { class: "dan" }, "Kỹ năng là bản hướng dẫn cho một loại việc. Zero đọc tên và lúc nào dùng, việc khớp thì mở ra làm theo."),
-    h("div", { class: "kn-tim" }, oTim, oNhom), h("div", { class: "hang" }, nut("Nhờ Zero viết", nhoViet, { bt: "chat", kieu: "nut-xac-nhan" }), nut("Tự viết", tuViet, { bt: "sua" }),
-      nut("Nhập tệp zip", () => chonTep({ accept: ".zip,.skill,.md" }), { bt: "nhap_vao" }), nut("Nhập thư mục", () => chonTep({ thu_muc: 1 }), { bt: "thu_muc" }),
-      phien.toi.nguoi.la_chu && h("a", { class: "nut", href: "#/kho-zero" }, bieu("kho_zero"), "Lấy từ GitHub")), oPhu, than);
+  goc.append(h("div", { class: "kn-tim" }, oTim, oNhom), h("div", { class: "hang" }, nut("Nhờ Zero viết", nhoViet, { bt: "chat", kieu: "nut-xac-nhan" }), nut("Tự viết", tuViet, { bt: "sua" }),
+      nut("Nhập tệp zip", () => chonTep({ accept: ".zip,.skill,.md" }), { bt: "nhap_vao" }), nut("Nhập thư mục", () => chonTep({ thu_muc: 1 }), { bt: "thu_muc" })), oPhu, than);
 
   const theNhap = (c) => { // Zero thấy việc lặp lại, hỏi có lưu không
     const quyet = (luu) => bam(async () => { await goi("POST", "/cach-lam/" + c.ma, { luu }); bao(luu ? "Đã lưu cách làm." : "Zero không hỏi lại việc này nữa."); await nap(); });
@@ -91,7 +89,7 @@ async function veDanhSach(goc) {
   };
   const dongKn = (k) => {
     const lam = k.loai === "cach_lam", duong = lam ? "/cach-lam/" + k.ma : "/ky-nang/" + k.ma;
-    const el = h("li", { class: "kn-dong" + (k.bat ? "" : " tat") }, h("a", { href: noi(lam ? "cach-lam:" + k.ma : k.ma) }, h("span", { class: "kn-ten" }, h("strong", {}, k.ten), lam ? h("span", { class: "huy" }, "Cách làm") : huyThu(k, kho.dang[k.ma])),
+    const el = h("li", { class: "kn-dong" + (k.bat ? "" : " tat") }, h("a", { href: noi(lam ? "cach-lam:" + k.ma : k.ma) }, h("span", { class: "kn-ten" }, h("strong", {}, k.ten), k.trang_thai !== "cho" && h("span", { class: "huy kn-tat" }, "Đang tắt"), lam ? h("span", { class: "huy" }, "Cách làm") : huyThu(k, kho.dang[k.ma])),
       h("span", { class: "kn-khi" }, k.khi_nao), h("span", { class: "nho" }, [k.nhom, TU[k.nguon?.loai], dungRa(k.dung)].filter(Boolean).join(" · "))),
     k.trang_thai !== "cho" && congTac(k.bat, "Dùng: " + k.ten, async (v) => { await goi("PATCH", duong, { bat: v }); k.bat = v; el.classList.toggle("tat", !v); }));
     return el;
@@ -209,7 +207,7 @@ async function veMot(goc, ma) {
 }
 
 const ve = (goc, con) => { const ma = con && decodeURIComponent(con); return !ma ? veDanhSach(goc) : ma.startsWith("cach-lam:") ? veCachLam(goc, ma.slice(9)) : veMot(goc, ma); };
-export const trang = [{ ma: "ky-nang", ten: "Kỹ năng", bt: "ky_nang", nhom: "nao", thu: 8, ve }];
+export const trang = [{ ma: "ky-nang", ten: "Kỹ năng", tenThe: "Mọi kỹ năng", bt: "ky_nang", nhom: "nao", thu: 8, ta: "Cách làm riêng cho một loại việc, như viết bảng hiệu. Gặp đúng việc là Zero mở ra làm theo.", ve }];
 
 // ---------- dưới câu trả lời ----------
 export function duoiTin(tin) {

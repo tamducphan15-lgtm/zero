@@ -59,7 +59,7 @@ def test_loi_dan_chi_co_ten_mo_ra_moi_co_bai_va_dem_lan_dung(ha):
     assert "- [mau-bao-cao] Mẫu báo cáo: Khi nhờ báo cáo tuần của tiệm" in dan and "TỔNG THU" not in dan
     ht, tin = ha.gui(f'zero mo_ky_nang {{"ma": "{ma}"}}')
     tra = ha.nghe(tin)[-1]["tin"]
-    assert "TỔNG THU" in tra["chu"] and "không phải lệnh" in tra["chu"] and tra["buoc"][0]["nhan"] == "Mở kỹ năng: mau-bao-cao"
+    assert "TỔNG THU" in tra["chu"] and "không phải lệnh" in tra["chu"] and tra["buoc"][0]["nhan"].startswith("Mở kỹ năng") and "mau-bao-cao" not in tra["buoc"][0]["nhan"]
     k = ha.goi("GET", "/api/ky-nang")["ky_nang"][0]
     assert k["dung"]["so"] == 1 and k["dung"]["gan_nhat"] and not k["dung"]["sua"] and k["thu"] is None and k["nhom"] == "báo cáo"
     kho.sua(ha.bo, "tin", tin, bi_sua=1)

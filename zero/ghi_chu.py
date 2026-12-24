@@ -204,6 +204,11 @@ def dong_bo(bo_nao: str, ngay: bool = False) -> None:
         _soat_luc[bo_nao] = time.monotonic()
 
 
+def can_soat(bo_nao: str) -> None:
+    """Zero vừa tự đổi tệp: lần xem Wiki tới phải đối chiếu lại ngay, không đợi hết nhịp."""
+    _soat_luc.pop(bo_nao, None)
+
+
 def nen_dong_bo(bo_nao: str) -> None:
     """Câu hỏi không đợi: tìm trên chỉ mục đang có, đối chiếu thư mục ở luồng khác."""
     if time.monotonic() - _soat_luc.get(bo_nao, -1e9) > NHIP:

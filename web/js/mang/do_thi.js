@@ -83,7 +83,7 @@ async function ve(goc, con) {
   const loc = h("div", { class: "dt-loc", role: "group", "aria-label": "Lọc theo thư mục" }), the = h("div", { class: "dt-the", hidden: true, "aria-live": "polite" });
   const thanh = h("input", { type: "range", min: "0", step: "any", "aria-label": "Thời điểm" }), ngay = h("output", { class: "dt-ngay" });
   const nutChay = nutHinh("chay", "Xem bộ não lớn lên", () => (dien ? dungDien() : batDien()));
-  const khung = h("div", { class: "do-thi" }, tinhVan, canvas, chuTren, h("div", { class: "dt-man" }), h("div", { class: "dt-tren" }, h("div", { class: "dt-tim" }, oTim, dsTim), nutHinh("do_thi", "Về giữa, thấy cả đồ thị", () => { chon = -1; dongThe(); vua(); }, { class: "dt-kinh" })), the,
+  const khung = h("div", { class: "do-thi" }, tinhVan, canvas, chuTren, h("div", { class: "dt-man" }), h("div", { class: "dt-tren" }, h("div", { class: "dt-tim" }, oTim, dsTim), nut("Về giữa", () => { chon = -1; dongThe(); vua(); }, { bt: "dich", kieu: "dt-kinh", title: "Thấy cả đồ thị" })), the,
     h("div", { class: "dt-duoi" }, loc, h("div", { class: "dt-gio dt-kinh" }, nutChay, thanh, ngay)));
   goc.append(khung);
 
@@ -139,7 +139,7 @@ async function ve(goc, con) {
     trong.hidden = n > 0;
     ve1();
   }
-  const trong = h("div", { class: "dt-trong", hidden: true }, bieu("do_thi", 28), h("h2", {}, "Đồ thị còn trống"), h("p", {}, "Mỗi ghi chú là một chấm sáng, mỗi [[liên kết]] là một sợi nối. Đưa một tài liệu vào Wiki là có chấm đầu tiên."), h("a", { class: "nut", href: "#/wiki" }, "Mở Wiki"));
+  const trong = h("div", { class: "dt-trong", hidden: true }, bieu("do_thi", 28), h("h2", {}, "Đồ thị còn trống"), h("p", {}, "Mỗi ghi chú trong Wiki là một chấm sáng, hai ghi chú nhắc tới nhau thì có sợi nối. Viết ghi chú đầu tiên là có chấm đầu tiên."), h("a", { class: "nut", href: "#/wiki" }, "Mở Wiki"));
   khung.append(trong);
 
   // ---------- đưa lên card hình ----------
@@ -352,4 +352,4 @@ async function ve(goc, con) {
   if (muon >= 0 && con) { moc = mocDich; setTimeout(() => song && chieuVao(muon, true), 900); }
 }
 
-export const trang = [{ ma: "do-thi", ten: "Đồ thị", bt: "do_thi", trong: "wiki", thu: 4, ve }];
+export const trang = [{ ma: "do-thi", ten: "Đồ thị", bt: "do_thi", trong: "wiki", thu: 4, ta: "Các ghi chú trong Wiki và chỗ chúng nối nhau, vẽ thành hình. Bấm một chấm để đọc.", ve }];

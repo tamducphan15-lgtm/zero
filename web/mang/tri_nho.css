@@ -15,3 +15,8 @@
 .nho-hoi { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; padding: var(--space-4) 0; overflow-wrap: anywhere; }
 .nho-hoi .hang { margin-top: var(--space-4); }
 .da-nho .nho-hoi .nut { min-height: 36px; font-size: var(--fs-14); }
+.nho-chi-tiet > summary { display: flex; align-items: center; gap: var(--space-4); width: fit-content; min-height: 40px; color: var(--text2); font-size: var(--fs-15); cursor: pointer; }
+.nho-chi-tiet > summary svg { transition: transform var(--nhanh); }
+.nho-chi-tiet[open] > summary svg { transform: rotate(90deg); }
+.nho-chi-tiet > form { margin-top: var(--space-8); }
+@media (max-width: 860px) { .nho-than p a { display: inline-block; padding: 13px 0; margin: -13px 0; } }

@@ -7,6 +7,7 @@ import pytest
 from ca_tri_nho import BEN, THUONG
 
 from zero import hoc, kho
+from zero.loi import Loi
 from zero.mang import tri_nho
 
 
@@ -207,6 +208,22 @@ def test_sua_tay_them_tay_xoa_lay_lai_trong_ba_muoi_ngay(ba):
     ba.goi("DELETE", f"/api/tri-nho/{d['ma']}")
     kho.sua(ba.bo, "dieu", d["ma"], xoa_luc=(datetime.now().astimezone() - timedelta(days=31)).isoformat())
     assert ba.goi("GET", "/api/tri-nho")["da_xoa"] == []
+
+
+@pytest.mark.parametrize("cau,xep,ra", [
+    ("Tiệm nghỉ mùng 1 Tết", {"loai": "quyet_dinh", "chu": ""}, ("quyet_dinh", "", "Tiệm nghỉ mùng 1 Tết", False)),
+    ("Hạt Rang giao cà phê hạt thứ Hai", {"loai": "nha_cung_cap", "ten": "Hạt Rang", "chu": "Giao cà phê hạt thứ Hai"}, ("nha_cung_cap", "Hạt Rang", "Giao cà phê hạt thứ Hai", False)),
+    ("Tiệm mở 7 giờ", {"loai": "cua_hang", "ten": "Quán Mây", "chu": "Mở 7 giờ"}, ("kinh_doanh", "", "Tiệm mở 7 giờ", False)),  # tên model tự nghĩ ra thì không vào sổ
+    ("Tiệm mở 7 giờ", None, ("kinh_doanh", "", "Tiệm mở 7 giờ", True))])
+def test_viet_mot_cau_thi_zero_tu_xep_loai_model_nghi_van_nho(ba, monkeypatch, cau, xep, ra):
+    async def gia(*a, **k):
+        if xep is None:
+            raise Loi("Model nghỉ")
+        return xep
+    monkeypatch.setattr(tri_nho.dong_co, "hoi_json", gia)
+    d = ba.goi("POST", "/api/tri-nho/tu-xep", chu=cau)
+    assert (d["loai"], d["ten"], d["chu"], d["xep_tam"]) == ra and [x["ma"] for x in so(ba)] == [d["ma"]]
+    ba.goi("POST", "/api/tri-nho/tu-xep", ma=400, chu="  ")
 
 
 # ---------- bài học: trần và dọn ----------

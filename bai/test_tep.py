@@ -250,6 +250,20 @@ def test_tim_theo_ten_va_noi_dung_khong_can_dau(tam, o):
     assert not _tim(tam, "thue kho", "chu")
 
 
+def test_doan_trich_khong_cat_giua_chu_bang_thi_noi_dung_trang_dong(tam, o):
+    (o / "Ghi.md").write_text("Nguyên liệu gồm một ly cà phê phin thật thơm và pha đậm rồi thêm kem muối đánh bông, rắc bột ca cao lên trên mặt ly trước khi mang ra cho khách ngồi ngoài hiên, ngày nắng thì bớt kem một chút cho đỡ ngán", "utf-8")
+    (o / "Khách.csv").write_text("Tên,Món\nChị Thu,Bạc xỉu\nAnh Dũng,Cà phê muối\n", "utf-8")
+    wb = openpyxl.Workbook()
+    wb.active.title = "Doanh thu"
+    for hang in (["Ngày", "Món", "Số ly"], [datetime(2026, 12, 1), "Bạc xỉu", 20], [datetime(2026, 12, 1), "Cà phê muối", 19]):
+        wb.active.append(hang)
+    wb.save(o / "thu.xlsx")
+    doan = {x["duong"].rsplit("/", 1)[-1]: x["doan"] for x in tam.goi("GET", "/api/tep/tim?trong=chu&q=muoi")["thay"] if x["duong"].startswith(o.name)}
+    assert doan["thu.xlsx"] == "Trang Doanh thu, dòng 3: 01/12/2026, Cà phê muối, 19" and doan["Khách.csv"] == "Dòng 3: Anh Dũng, Cà phê muối"
+    chu = (o / "Ghi.md").read_text("utf-8")
+    assert doan["Ghi.md"].startswith("… ") and doan["Ghi.md"].endswith(" …") and set(doan["Ghi.md"].strip("… ").split()) <= set(chu.split())
+
+
 def _pdf(*trang: str | None) -> bytes:
     """PDF nhỏ nhất đọc được: mỗi trang một dòng chữ không dấu, None là trang chỉ có một tấm ảnh."""
     vat = ["<</Type/Catalog/Pages 2 0 R>>", f"<</Type/Pages/Count {len(trang)}/Kids[{' '.join(f'{5 + 2 * i} 0 R' for i in range(len(trang)))}]>>", "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",

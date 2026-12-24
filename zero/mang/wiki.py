@@ -6,6 +6,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
+from difflib import get_close_matches
 from functools import lru_cache
 from pathlib import Path
 
@@ -427,7 +428,7 @@ def soat(bo_nao: str) -> dict[str, list[dict]]:
             for i, m in enumerate(m for m in map(MAU_THUAN.match, doc_tep(goc_tep(bo_nao) / d["duong"]).split("\n")) if m):
                 ra["mau_thuan"].append({"duong": d["duong"], "ten": d["ten"], "so": i, "cu": m[1], "moi": m[3]})
     ra["qua_han"] = [{"duong": d["duong"], "ten": d["ten"], "tu": d["xem_lai"]} for d in sorted(wiki, key=lambda d: d["xem_lai"]) if d["xem_lai"] and d["xem_lai"] < nay]
-    ra["khong_nguon"] = [{"duong": d["duong"], "ten": d["ten"]} for d in wiki if not d["nguon"]]
+    ra["khong_nguon"] = [{"duong": d["duong"], "ten": d["ten"]} for d in wiki if not d["nguon"] and d["xem_lai"]]  # có hạn xem lại là ghi chú Zero viết; người tự gõ thì chính họ là nguồn
     ra["lien_ket_chet"] = [{"ten": t, "o": [{"duong": x["duong"], "ten": x["ten"]} for x in o[:5]], "so": len(o)} for t, o in sorted(chet.items(), key=lambda x: -len(x[1]))]
     ra["mo_coi"] = [{"duong": d["duong"], "ten": d["ten"], "gan": _trang_nen_noi(d, theo_so, tui)} for d in wiki if d["so"] not in co_nhac and not ten_cua[d["so"]] & duoc_nhac]
     return ra
@@ -466,7 +467,10 @@ def xu_ly(bo_nao: str, viec: str, duong: str = "", den: str = "", so: int = 0, g
             ghi_tep(bo_nao, duong, "", ma)
         else:
             chu = doc_tep(tep_trang(bo_nao, duong))
-            if viec == "van_dung":
+            if viec == "xac_nhan":
+                so = max((n["so"] for n in nguon_cua(chu)), default=0) + 1
+                ghi_tep(bo_nao, duong, f"{chu.rstrip()}\n\n[^{so}]: Người dùng xác nhận, ngày {ngay_viet(nay.isoformat())}\n", ma)
+            elif viec == "van_dung":
                 ghi_tep(bo_nao, duong, dat_dau(chu, xem_lai=(nay + timedelta(days=180)).isoformat()), ma)
             elif viec == "bo_lien_ket":
                 khoa = khoa_ten(den)
@@ -524,6 +528,18 @@ def _chon(bo_nao: str, duong: str, so: int, giu: str, chu: str, ma: str) -> None
 router = APIRouter()
 
 
+def _gan_ten(b: str, ten: str) -> list[dict]:
+    """Ghi chú có tên gần giống: sai vài chữ, hoặc tên này nằm trọn trong tên kia."""
+    ds = {h["duong"]: (h, kho.bo_dau(h["ten"])) for h in kho.doc(b, "SELECT duong, ten FROM ghi_chu ORDER BY sua DESC")}
+    can, tu = kho.bo_dau(ten), set(kho.bo_dau(ten).split())
+    giong = set(get_close_matches(can, {t for _, t in ds.values()}, 4, 0.7))
+    return [{"duong": d, "ten": h["ten"]} for d, (h, t) in ds.items() if t in giong or tu and (tu <= set(t.split()) or len(t.split()) > 1 and set(t.split()) <= tu)][:4]
+
+
+def _dau_ngay(nay: datetime) -> str:
+    return f"# {('Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật')[nay.weekday()]}, {nay:%d/%m/%Y}\n"
+
+
 def _bay(bo_nao: str, h: dict, **kem) -> dict:
     return {"duong": h["duong"], "ten": h["ten"], "sua": datetime.fromtimestamp(h["sua"]).astimezone().isoformat(timespec="seconds"), "qua_han": qua_han(h), **kem}
 
@@ -549,8 +565,12 @@ def danh_sach(q: str = "", b: str = Depends(bo)):
 def xem_trang(ten: str, b: str = Depends(bo)):
     dong_bo(b)
     t = kho.mot(b, "SELECT * FROM ghi_chu WHERE duong=?", ten) or tim_trang(b, ten)
+    if not t and ten == f"{NGAY}/{(nay := datetime.now()):%Y-%m-%d}.md":  # ghi chú hôm nay chưa có chữ nào: cho viết luôn, có dòng đầu tiên mới thành tệp
+        return {"co": True, "chua_co_tep": True, "duong": ten, "ten": f"{nay:%Y-%m-%d}", "sua": "", "qua_han": False, "chu": _dau_ngay(nay), "nguon": [], "ten_khac": [], "xem_lai": "", "nhac_toi": [], "thieu": []}
     if not t:
-        return {"co": False, "ten": ten.rsplit("/", 1)[-1].removesuffix(".md"), "gan": [{"duong": d["duong"], "ten": d["ten"]} for d in {d["duong"]: d for d in tim(b, ten, 8) if d["diem"] >= 0.5}.values()][:4]}
+        ngan = ten.rsplit("/", 1)[-1].removesuffix(".md")
+        nhac = kho.doc(b, "SELECT DISTINCT g.duong, g.ten FROM ghi_chu_noi n JOIN ghi_chu g ON g.so=n.tu WHERE n.den=? ORDER BY g.ten LIMIT 5", khoa_ten(ten))
+        return {"co": False, "ten": ngan, "gan": _gan_ten(b, ngan), "nhac_o": nhac}
     chu = doc_tep(tep_trang(b, t["duong"]))
     dau, than = tach_dau(chu)
     with kho.mo(b) as con:
@@ -562,6 +582,13 @@ def xem_trang(ten: str, b: str = Depends(bo)):
             n["doan"] = next((cat_ngan(re.sub(r"\s*\[\^\d+\]|(?:^|(?<=: ))- ", "", d), 160) for d in dong if any(khoa_ten(m[2]) in khoa for m in NOI.finditer(d))), "")
     return {"co": True, **_bay(b, t), "chu": CHAN.sub("", than).strip(), "nguon": [{**n, "con": bool(re.match("https?:", n["tep"])) or not n["tep"] or (goc_tep(b) / n["tep"]).is_file()} for n in nguon_cua(chu)],
             "ten_khac": bi_danh(dau), "xem_lai": t["xem_lai"], "nhac_toi": [{k: n.get(k, "") for k in ("duong", "ten", "doan")} for n in nhac], "thieu": [c for d, c in noi if not tim_trang(b, d)]}
+
+
+@router.get("/api/wiki/ten")
+def cac_ten(b: str = Depends(bo)):
+    """Tên mọi ghi chú, mới sửa trước, để gợi ý khi gõ `[[`."""
+    dong_bo(b)
+    return list(dict.fromkeys(h["ten"] for h in kho.doc(b, "SELECT ten FROM ghi_chu ORDER BY sua DESC")))
 
 
 @router.get("/api/wiki/tep")
@@ -576,14 +603,14 @@ def tim_tep(ten: str, b: str = Depends(bo)):
 
 @router.post("/api/wiki/hom-nay")
 def hom_nay(chu: str = Body("", embed=True), b: str = Depends(bo)):
-    """Mở ghi chú hôm nay, chưa có thì tạo. Có `chu` thì thêm một dòng kèm giờ."""
+    """Đường dẫn ghi chú hôm nay. Có `chu` thì thêm một dòng kèm giờ, chưa có tệp thì lúc đó mới tạo."""
     nay = datetime.now()
     duong = f"{NGAY}/{nay:%Y-%m-%d}.md"
     with khoa_ghi[b]:
         p = goc_tep(b) / duong
-        cu = doc_tep(p) if p.is_file() else f"# {('Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật')[nay.weekday()]}, {nay:%d/%m/%Y}\n"
-        moi = f"{cu.rstrip()}\n{'' if re.match(r'- ', cu.rstrip().splitlines()[-1]) else chr(10)}- {nay:%H:%M} {' '.join(chu.split())}\n" if chu.strip() else cu
-        if moi != cu or not p.is_file():
+        if chu.strip():
+            cu = (doc_tep(p).rstrip() if p.is_file() else "") or _dau_ngay(nay).rstrip()
+            moi = f"{cu}\n{'' if re.match(r'- ', cu.splitlines()[-1]) else chr(10)}- {nay:%H:%M} {' '.join(chu.split())}\n"
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(moi, "utf-8", newline="\n")
         dong_bo(b, True)

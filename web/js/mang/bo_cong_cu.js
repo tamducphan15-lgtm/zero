@@ -8,7 +8,7 @@ const so = (n) => n.toLocaleString("vi-VN"), LOAI = { lau: "Lâu không dùng", 
 
 async function ve(goc) {
   const than = h("div", { class: "ds-the" });
-  goc.append(h("p", { class: "dan" }, "Càng nhiều công cụ và kỹ năng, Zero càng dễ chọn nhầm. Trang này chỉ ra chỗ nên gọn lại. Giấu hay tắt đều bật lại được."), than);
+  goc.append(than);
   const giau = async (d, v) => { await goi("POST", "/bo-cong-cu/giau", { ung_dung: d.ung_dung, ten: d.ten, giau: v }); await nap(); };
   const xongGiau = (d) => bao(d.ten.length > 1 ? `Đã giấu ${d.ten.length} công cụ.` : "Đã giấu.", { hoanTac: () => giau(d, false) });
   async function moTa(d) {
@@ -25,15 +25,15 @@ async function ve(goc) {
   async function nap() {
     let r;
     try { r = await lay("/bo-cong-cu"); } catch (e) { than.replaceChildren(khoiLoi(e, nap)); return; }
-    than.replaceChildren(h("section", { class: "the-kinh khoi" }, h("h2", {}, r.dong.length ? `${r.dong.length + r.con} chỗ nên xem` : "Đang gọn, chưa có gì phải làm"), r.dong.length > 0 && h("ul", { class: "bc-ds" }, r.dong.map((d) => h("li", {}, h("div", {}, h("span", { class: "huy" }, LOAI[d.loai]), h("p", {}, d.chu)), h("div", { class: "hang" }, nutCho(d))))),
+    than.replaceChildren(h("section", { class: "the-kinh khoi" }, h("h2", {}, r.dong.length ? `${r.dong.length + r.con} chỗ nên xem` : "Đang gọn, chưa có gì phải làm"), !r.dong.length && h("p", {}, "Khi có ứng dụng hay kỹ năng lâu không dùng, trùng nhau, hoặc dễ bị chọn nhầm, Zero kê ở đây để anh chị tắt bớt."), r.dong.length > 0 && h("ul", { class: "bc-ds" }, r.dong.map((d) => h("li", {}, h("div", {}, h("span", { class: "huy" }, LOAI[d.loai]), h("p", {}, d.chu)), h("div", { class: "hang" }, nutCho(d))))),
       r.con > 0 && h("p", { class: "nho" }, `Còn ${r.con} chỗ nữa, xử lý xong mấy cái trên thì hiện tiếp.`)),
-    h("section", { class: "the-kinh khoi" }, h("h2", {}, `Zero đọc tới ${so(r.tong)} chữ cái trước mỗi câu`), h("p", { class: "nho" }, "Đây là mức cao nhất. Claude chỉ đọc kỹ công cụ của ứng dụng khi cần tới, các model khác thì đọc hết."),
-      h("ul", { class: "bc-chu" }, r.chu.map((c) => h("li", {}, h("span", {}, c.ten), h("span", { class: "nho" }, so(c.chu)), h("i", { style: `width:${Math.max(1, c.chu / r.tong * 100)}%` }))))),
+    h("section", { class: "the-kinh" }, mo("Số liệu cho người rành kỹ thuật", h("p", { class: "nho" }, `Trước mỗi câu, model đọc nhiều nhất ${so(r.tong)} chữ cái lời dẫn và mô tả công cụ. Claude chỉ đọc kỹ công cụ của ứng dụng khi cần tới, các model khác thì đọc hết.`),
+      h("ul", { class: "bc-chu" }, r.chu.map((c) => h("li", {}, h("span", {}, c.ten), h("span", { class: "nho" }, so(c.chu)), h("i", { style: `width:${Math.max(1, c.chu / r.tong * 100)}%` })))))),
     ...(r.giau.length ? [h("section", { class: "the-kinh" }, mo(`Đang giấu (${r.giau.reduce((t, g) => t + g.ten.length, 0)})`, h("ul", { class: "kn-rac" }, r.giau.map((g) => h("li", {}, h("span", {}, h("strong", {}, g.ten_ung_dung), ": ", g.ten.join(", ")), nut("Hiện lại", bam(() => giau(g, false)), { kieu: "nut-chu" }))))))] : []));
   }
   await nap();
 }
-export const trang = [{ ma: "ra-cong-cu", ten: "Rà công cụ", bt: "ra_soat", trong: "ung-dung", thu: 20, chiChu: true, ve }];
+export const trang = [{ ma: "ra-cong-cu", ten: "Rà công cụ", bt: "ra_soat", trong: "ung-dung", thu: 20, chiChu: true, ta: "Chỗ nên tắt bớt để Zero khỏi chọn nhầm. Tắt hay giấu đều bật lại được.", ve }];
 
 // ---------- ca mẫu của công cụ Zero vừa viết ----------
 export function duoiTin(tin) {

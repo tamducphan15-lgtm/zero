@@ -103,7 +103,8 @@ def _tu_lenh(chu: str) -> dict:
         k, _, v = tu.pop(0).partition("=")
         bien[k] = v
     if not tu or not (shutil.which(tu[0]) or Path(tu[0]).exists() or tu[0] in _CAI):
-        raise Loi("Zero không hiểu đoạn vừa dán" + (f", và máy này không có lệnh {tu[0]}." if len(tu) > 1 else "."), CACH_DAN)
+        giong_lenh = len(tu) > 1 and chu.isascii() and re.search(r"[-./@]", chu)
+        raise Loi("Zero không hiểu đoạn vừa dán" + (f", và máy này không có lệnh {tu[0]}." if giong_lenh else "."), CACH_DAN)
     return _muc("", {"command": tu[0], "args": tu[1:], "env": bien})
 
 
@@ -457,7 +458,7 @@ async def thu(bo_nao: str, ma: str) -> dict:
         loi = e
     except Exception as e:
         nhat_ky.log.exception("Nối thử %s hỏng", h["ten"])
-        loi = Loi(f"{type(e).__name__}: {e}", "Bấm Thử lại. Nếu vẫn lỗi, kiểm lại đoạn đã dán.")
+        loi = Loi(f"Không nối được {h['ten']}.", "Bấm Thử lại. Nếu vẫn lỗi, kiểm lại đoạn đã dán.")
     ghi_trang_thai(bo_nao, ma, loi)
     return ra(bo_nao, ma)
 
@@ -611,7 +612,8 @@ async def _vi_sao_http(bo_nao: str, h: dict, loi: BaseException) -> Loi:
     except Loi as e:
         return e
     except httpx.HTTPError as e:
-        return Loi(f"Không nối được tới {may}: {e or type(e).__name__}.", "Kiểm tra địa chỉ, và ứng dụng đó có đang chạy không.")
+        nhat_ky.log.warning("Gõ cửa %s hỏng: %s", may, e or type(e).__name__)
+        return Loi(f"Không nối được tới {may}.", "Kiểm tra địa chỉ, và ứng dụng đó có đang chạy không.")
     if t.status_code in (401, 403):
         if da_vao:
             return dang_nhap.CanDangNhap(f"{h['ten']} không nhận đăng nhập này nữa (mã {t.status_code}).", "Bấm Đăng nhập lại, chọn đúng tài khoản có quyền.")
@@ -626,7 +628,8 @@ async def _vi_sao_http(bo_nao: str, h: dict, loi: BaseException) -> Loi:
     if "html" in t.headers.get("content-type", ""):
         return Loi("Địa chỉ này là trang web thường, không phải máy chủ MCP.", "Tìm chữ MCP trong tài liệu của ứng dụng để lấy đúng địa chỉ.")
     if t.is_success:
-        return Loi(f"{may} có trả lời nhưng không theo chuẩn MCP: {loi}", "Kiểm lại địa chỉ rồi bấm Thử lại.")
+        nhat_ky.log.warning("%s trả lời không theo chuẩn MCP: %s", may, loi)
+        return Loi(f"{may} có trả lời nhưng không theo chuẩn MCP.", "Kiểm lại địa chỉ rồi bấm Thử lại.")
     return Loi(f"{may} báo lỗi {t.status_code}: {t.text[:300]}", "Đợi một lát rồi bấm Thử lại.")
 
 

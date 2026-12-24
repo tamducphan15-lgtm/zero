@@ -31,7 +31,7 @@ function bieuDo(tuan) {
 
 export async function trangBaiHoc(goc) {
   const ds = h("div", { class: "ds-the" }), tienBo = h("section", { class: "the-kinh khoi", "aria-label": "Zero đang giỏi lên tới đâu" }), deXuat = h("div", { class: "ds-the" }), cac = new Map();
-  goc.append(h("p", { class: "dan" }, "Những điều Zero đã nhớ từ lời sửa. Cách làm sẵn cho việc lặp lại nằm ở trang ", h("a", { href: "#/ky-nang" }, "Kỹ năng"), "."), tienBo, deXuat, ds);
+  goc.append(h("p", { class: "nho" }, "Cách làm sẵn cho việc lặp lại nằm ở trang ", h("a", { href: "#/ky-nang" }, "Kỹ năng"), "."), tienBo, deXuat, ds);
   tienBo.hidden = true;
   const trong = () => ds.replaceChildren(h("div", { class: "trong" }, bieu("bai_hoc", 28), h("h2", {}, "Chưa có bài học nào"),
     h("ol", {}, h("li", {}, "Khi Zero trả lời chưa đúng, bấm ", h("strong", {}, "Sửa"), " ngay dưới câu đó."), h("li", {}, "Viết thế nào mới đúng, ví dụ: Giá phải viết 1.250.000đ."), h("li", {}, "Zero trả lời lại và nhớ cho lần sau.")),
