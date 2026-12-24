@@ -1,5 +1,6 @@
 """Động cơ của một lượt: chọn máy nào chạy, và Claude Code (dựng lệnh, đọc luồng sự kiện, giết cả cây tiến trình, dịch lỗi ra lời). ChatGPT ở `dc_codex`, hai máy gọi bằng khoá ở `dc_api`."""
 import asyncio
+import ctypes
 import json
 import os
 import shutil
@@ -7,6 +8,7 @@ import subprocess
 import tempfile
 from collections.abc import AsyncIterator, Callable
 from contextlib import contextmanager
+from ctypes import wintypes
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -76,6 +78,10 @@ def bien_moi_truong(them: dict | None = None) -> dict:
     return bien
 
 
+class _DsTienTrinh(ctypes.Structure):
+    _fields_ = [("gan", wintypes.DWORD), ("co", wintypes.DWORD), ("pid", ctypes.c_size_t * 1024)]
+
+
 class CayTienTrinh:
     """Nhóm tiến trình của Windows: giết một lần là cả cây, Zero tắt ngang thì cây cũng tắt."""
 
@@ -93,10 +99,16 @@ class CayTienTrinh:
     def giet(self) -> None:
         win32job.TerminateJobObject(self.nhom, 1)
 
+    def con(self) -> list[int]:
+        """Số hiệu các chương trình còn trong nhóm. Hỏi thẳng Windows với vùng nhớ của mình: hàm cùng việc của pywin32 trả về danh sách hỏng khi nhóm đổi giữa hai lần nó hỏi, đọc tới là sập cả Zero."""
+        ds = _DsTienTrinh()
+        ctypes.windll.kernel32.QueryInformationJobObject(wintypes.HANDLE(int(self.nhom)), 3, ctypes.byref(ds), ctypes.sizeof(ds), None)  # 3: JobObjectBasicProcessIdList. Nhóm quá 1024 thì nhận 1024 cái đầu
+        return list(ds.pid[:min(ds.co, len(ds.pid))])
+
     def tha(self, l=None) -> None:
         """Lượt xong bình thường: chương trình Zero mở giúp người dùng (Excel, trình duyệt) được sống tiếp, và có tên trong sổ để dọn được ở trang Máy này."""
-        if con := win32job.QueryInformationJobObject(self.nhom, win32job.JobObjectBasicProcessIdList):
-            _bao_so("may_nay", "ghi_so", list(con), l)
+        if con := self.con():
+            _bao_so("may_nay", "ghi_so", con, l)
         self._dat(0)
 
 

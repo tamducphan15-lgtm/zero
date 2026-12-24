@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import psutil
 import pytest
@@ -61,3 +62,11 @@ def test_don_tep_tam_xem_truoc_va_chi_don_thu_qua_han(tam):
     assert [x["duong"] for x in ds] == ["tam/kq/aa/cu.txt"] and ds[0]["co"] == 1000
     r = tam.goi("POST", "/api/may-nay/tam", tep=["tam/kq/aa/cu.txt", "tam/kq/aa/moi.txt", "bo_nao/aa/tep/cua-toi.txt", "../x"])
     assert r == {"so": 1, "co": 1000} and not cu.exists() and moi.exists() and nguoi.exists()
+
+
+def test_hoi_nhom_luc_con_sinh_va_tat_lien_tuc_thi_khong_sap():
+    """Cuối mỗi lượt Zero hỏi nhóm còn chương trình nào. Hỏi qua pywin32 thì thỉnh thoảng nhận danh sách hỏng và cả Zero sập ngang (24/12/2026)."""
+    goc = Path(__file__).parents[1]
+    p = subprocess.run([sys.executable, str(goc / "bai" / "sap_nhom.py"), "40"], capture_output=True, text=True, env=os.environ | {"PYTHONPATH": str(goc)}, timeout=120)
+    assert p.returncode == 0, p.stderr[-400:]
+    assert int(p.stdout.split()[1]) > 1
