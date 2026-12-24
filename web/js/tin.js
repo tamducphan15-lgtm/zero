@@ -121,8 +121,8 @@ const DAU_KIEM = { dat: "Đã kiểm", da_sua: "Đã kiểm và sửa", con_nghi
 const LOI_KIEM = {
   dat: (k) => (k.dieu.length ? "Zero nghi mấy chỗ dưới đây, một model khác đối chiếu lại với các bước đã chạy thì thấy đúng." : "Một model khác đã đối chiếu câu trả lời với các bước đã chạy, không thấy chỗ sai."),
   da_sua: () => "Bản đầu có chỗ sai. Zero đã viết lại một lần, không làm lại việc nào.",
-  con_nghi: () => "Zero đã xem lại mà vẫn thấy chỗ chưa chắc.",
-  bo_qua: () => "Lượt kiểm bị dừng hoặc quá lâu nên chưa xong. Câu trả lời giữ nguyên như lúc đầu.",
+  con_nghi: (k) => (k.dung ? "Anh chị bấm Dừng lúc Zero đang sửa chỗ chưa chắc này." : "Zero đã xem lại mà vẫn thấy chỗ chưa chắc."),
+  bo_qua: (k) => (k.dung ? "Anh chị bấm Dừng lúc Zero đang kiểm lại. Câu trả lời đã viết xong và giữ nguyên." : "Lượt kiểm bị dừng hoặc quá lâu nên chưa xong. Câu trả lời giữ nguyên như lúc đầu."),
 };
 const canNoi = (k) => k.ket_qua === "con_nghi" || (k.ket_qua === "bo_qua" && k.dieu.length > 0); // code đã nghi mà chưa ai soát lại thì cũng phải nói
 const loiNghi = (k) => (k.dieu.findLast((d) => d.loai === "model") || k.dieu.at(-1))?.chi_tiet;
@@ -245,11 +245,11 @@ export function taoTinZero(tin, the, viec) {
       if (tin.sua_cach) con.push(h("div", { class: "da-nho" }, bieu("bai_hoc", 16), h("span", { class: "ba-dong" }, h("strong", {}, `Đã ghi vào cách làm "${tin.sua_cach.ten}": `), tin.sua_cach.dung_la), h("a", { class: "nut-chu", href: "#/ky-nang/cach-lam:" + tin.sua_cach.ma }, "Xem")));
       const chep = nut("Sao chép", () => chepChu(tin.chu, chep), { bt: "chep", kieu: "nut-chu" });
       const sua = nut("Chưa đúng", () => moSua(sua), { bt: "bai_hoc", kieu: "nut-chu", title: "Dạy Zero làm đúng, lần sau nhớ" });
-      const oKiem = h("div", { hidden: true }), dauKiem = k?.model && h("button", { type: "button", class: "nut-chu dau-kiem " + k.ket_qua, "aria-expanded": "false", onclick: () => {
+      const tuDung = k?.dung && k.ket_qua === "bo_qua", oKiem = h("div", { hidden: true }), dauKiem = k?.model && h("button", { type: "button", class: "nut-chu dau-kiem " + (tuDung ? "da-dung" : k.ket_qua), "aria-expanded": "false", onclick: () => {
         oKiem.hidden = !oKiem.hidden;
         if (!oKiem.firstChild) oKiem.append(veKiem(k));
         dauKiem.setAttribute("aria-expanded", String(!oKiem.hidden));
-      } }, bieu(k.ket_qua === "dat" || k.ket_qua === "da_sua" ? "xong" : "canh_bao", 14), DAU_KIEM[k.ket_qua]);
+      } }, bieu(k.ket_qua === "dat" || k.ket_qua === "da_sua" ? "xong" : tuDung ? "dung" : "canh_bao", 14), tuDung ? "Anh chị đã dừng kiểm" : DAU_KIEM[k.ket_qua]);
       con.push(h("div", { class: "tin-nut" }, tin.chu && chep, !viec.chiXem && [tin.trang_thai !== "loi" && sua, tin.chu && [nutCamXuc(tin, () => { if (!el.querySelector(".o-sua")) moSua(sua); }), nutGhim(tin, viec)], gop.nutTin.map((f) => f(tin, viec))], dauKiem, h("time", {}, [lucNao(tin.luc, true), baoLau(tin.ms)].filter(Boolean).join(" · "))), oKiem, ...(viec.chiXem ? [] : gop.duoiTin.map((f) => f(tin, viec)).filter(Boolean)), ...(tin.hoi_luu ? [hoiLuu(tin.hoi_luu)] : []));
     }
     oDuoi.replaceChildren(...con);

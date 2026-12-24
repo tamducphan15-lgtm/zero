@@ -265,6 +265,14 @@ export function taoKhungChat(ds, diToi) {
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden) return; datTieuDe({ can: false }); if (ma && !luot && el.isConnected) ds.daDoc(ma); });
 
+  // Esc dừng Zero. Nghe trước mọi nơi khác: có thứ gì đang mở thì phím này là để đóng nó.
+  const DANG_MO = "dialog[open], :popover-open, body.mo-ngan, .bang-chuong:not([hidden]), .cg-goi:not([hidden]), .lv-menu:not([hidden])";
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.repeat || e.isComposing || !el.isConnected || !cung.size || document.querySelector(DANG_MO)) return;
+    if (!soan.el.contains(e.target) && e.target.closest("input, textarea, select, .ngan-xem")) return; // đang gõ ở ô khác hay đang xem tệp
+    if (soan.dung()) e.preventDefault();
+  }, true);
+
   // Việc theo lịch hay máy khác vừa thêm tin, bấm thẻ ở cuộc đang mở: đọc lại. Đang làm dở ở đây thì để yên.
   function xemDau(m, moi) {
     if (m !== ma || luot || !moi || trong.querySelector(".dang-gui, .o-sua")) return;

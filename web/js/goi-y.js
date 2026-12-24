@@ -19,8 +19,6 @@ const CHUNG = [
   "Xếp giúp tôi việc ngày mai từ những điều tôi kể.",
 ];
 
-const VUA_XONG = 12 * 36e5; // câu trả lời chưa đọc trong chừng này mili giây thì còn đáng nhắc
-
 // Thẻ chào của lần đầu: Zero dùng được chưa, bắt đầu ở đâu. Đóng lại, hay đã có cuộc nào, là thôi hiện.
 function theChao(nguoi, dong) {
   const batDau = "Gõ việc cần nhờ ở ô dưới, hoặc bấm một câu mẫu.", dau = h("p", {}, "Zero đã sẵn sàng. " + batDau);
@@ -43,7 +41,7 @@ export async function goiYDau(phien, dien) {
   const khoaChao = "zero.da_chao." + nguoi.ma, dong = () => localStorage.setItem(khoaChao, "1");
   if (cuoc?.length) dong();
   const chao = cuoc && claude?.san_sang && !localStorage.getItem(khoaChao) && theChao(nguoi, dong);
-  const cua = cuoc?.filter((c) => !c.viec) || [], doDang = cua.find((c) => c.dang_chay) || cua.find((c) => c.chua_doc && Date.now() - new Date(c.luc) < VUA_XONG);
+  const cua = cuoc?.filter((c) => !c.viec) || [], gan = cua.reduce((a, c) => (!a || c.luc > a.luc ? c : a), null), tiep = cua.find((c) => c.dang_chay) || gan; // cuộc ghim đứng đầu danh sách chưa chắc là cuộc mới nhất
   const chay = (coNoi || []).filter((k) => k.bat && k.trang_thai === "tot");
   const rieng = [...new Set(chay.map((k) => {
     const chu = thuong(k.ten + " " + k.cong_cu.map((c) => c.ten.replaceAll("_", " ")).join(" "));
@@ -51,7 +49,7 @@ export async function goiYDau(phien, dien) {
   }))].slice(0, 3);
   return h("div", { class: "mo-dau" }, h("h1", {}, `Chào ${nguoi.ten}, làm gì trước?`),
     claude && !claude.san_sang && h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"), h("div", { class: "bao-than" }, h("p", {}, "Zero chưa trả lời được: " + (claude.loi || "Claude Code chưa sẵn sàng.")))),
-    doDang && h("a", { class: "tiep-cuoc", href: "#/tro-chuyen/" + doDang.ma, title: doDang.ten }, bieu("chat"), h("span", {}, doDang.dang_chay ? "Tiếp cuộc đang dở: " : "Có câu trả lời chưa đọc: ", h("strong", {}, doDang.ten))), chao,
+    tiep && h("a", { class: "tiep-cuoc", href: "#/tro-chuyen/" + tiep.ma, title: tiep.ten }, bieu("chat"), h("span", {}, tiep.dang_chay ? "Tiếp cuộc đang dở: " : tiep.chua_doc ? "Có câu trả lời chưa đọc: " : "Tiếp cuộc gần nhất: ", h("strong", {}, tiep.ten))), chao,
     h("ul", { class: "goi-y" }, [...rieng, ...CHUNG].slice(0, 4).map((c) => h("li", {}, h("button", { type: "button", onclick: () => dien(c) }, c)))),
     coNoi && !chay.length && !chao && h("p", { class: "nho" }, "Chưa nối ứng dụng nào. ", h("a", { href: "#/ung-dung" }, "Nối một ứng dụng"), " để Zero làm việc ngay trong lịch, email, phần mềm bán hàng."));
 }
