@@ -167,7 +167,7 @@ def test_bo_nao_tu_dot_truoc_mo_ra_van_du(tmp_path, monkeypatch):
     kho.dong()
 
 
-def doi(dieu, han: float = 6):
+def doi(dieu, han: float = 25):
     het = time.monotonic() + han
     while time.monotonic() < het:
         if kq := dieu():

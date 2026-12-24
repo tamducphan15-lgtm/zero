@@ -7,6 +7,7 @@ Một mảng khai được các tên sau, đều không bắt buộc:
 - NHAN: {tên công cụ: (câu người đọc, trường tham số hiện kèm)}. GHI: tập tên công cụ làm đổi thứ người dùng thấy, để bước kiểm lấy làm chứng.
 - loi_dan(bo_nao, nguoi): đoạn thêm vào lời dẫn hệ thống. Ít đổi giữa các câu, để bộ nhớ đệm dùng lại được.
 - kem_cau(l): đoạn đi kèm riêng câu này, đứng trước câu hỏi. Chỗ này mới đặt thứ tìm theo câu hỏi.
+- truoc_giao(l): hàm async, chạy khi Claude đã viết xong, trước khi soát. Sửa được `l.chu`.
 - sau_luot(l, trang_thai): chạy ngay khi câu trả lời đã giao. Việc lâu thì tự mở việc nền.
 - chay_nen(): hàm async sống cùng máy chủ.
 Trang web của mảng nằm ở web/js/mang/<ten>.js, web/mang/<ten>.css, xem web/js/mang.js."""
@@ -71,6 +72,15 @@ def loi_dan(bo_nao: str, nguoi: dict) -> str:
 
 def kem_cau(l) -> str:
     return _chu("kem_cau", l)
+
+
+async def truoc_giao(l) -> None:
+    from .. import nhat_ky
+    for m, ham in gop("truoc_giao"):
+        try:
+            await ham(l)
+        except Exception:
+            nhat_ky.log.exception("Mảng %s hỏng ở truoc_giao", m)
 
 
 def sau_luot(l, trang_thai: str) -> None:

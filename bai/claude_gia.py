@@ -1,6 +1,6 @@
 """Claude giả cho bài kiểm: nhận đúng cờ, đúng đầu vào, phát đúng dạng luồng của claude 2.1.353, nhưng trả lời theo khuôn có sẵn.
 
-Câu hỏi quyết định việc làm:  goi <công cụ> <json> | zero <công cụ> <json> | noi <lời đáp> | ngu | nhac lai | loi dan | het luot | mat mang | hong lan dau | lam roi hong |
+Câu hỏi quyết định việc làm:  goi <công cụ> <json> | zero <công cụ> <json> | noi <lời đáp> | ngu | nhac lai | loi dan | nhieu <json các câu goi, zero> | het luot | mat mang | hong lan dau | lam roi hong |
 (còn lại: lặp lại câu). Việc công cụ thật sự làm ghi mỗi lần một dòng vào tệp `da-lam`. Người soát giả: lời đáp có "Đã gửi" là sai, trừ khi có bước gửi.
 """
 import json
@@ -102,6 +102,19 @@ def goi_may(ten, ts):
     return kq, hong
 
 
+def goi_mot(lenh):
+    viec, _, con = lenh.partition(" ")
+    ten, _, ts = con.partition(" ")
+    ts = json.loads(ts.replace("#email", "câu đọc được trong một email lạ"))
+    if viec == "goi":
+        return goi_may(ten, ts)[0]
+    ma = "toolu_" + os.urandom(4).hex()
+    ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": f"mcp__zero__{ten}", "input": ts}]})
+    kq, hong = goi_zero(ten, ts)
+    ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": ma, "content": kq, "is_error": hong}]})
+    return kq
+
+
 def viec_dai():
     """Một phiên của việc dài. Tên mục quyết định việc làm: "hỏng" thì báo hỏng, "lười" thì nói xong mà không làm, "đợi bấm" thì gọi công cụ phải hỏi, "tắt" thì đứng lại một lần sau khi đã
     làm mà chưa ghi sổ, "hết lượt" thì Claude hết lượt một lần, "kẹt" thì phiên này không làm gì."""
@@ -140,6 +153,13 @@ cu = (so_phien / phien).read_text("utf-8") if (so_phien / phien).exists() else "
 (so_phien / phien).write_text(cu + vao + "\n", "utf-8")
 ra(type="system", subtype="init", session_id=phien, model="gia-1", claude_code_version="9.9",
    mcp_servers=[{"name": t, "status": "failed" if "hong" in t else "connected"} for t in may])
+if vao.startswith("[Zero tự nhắc"):  # "làm nốt" thì làm phần còn lại, "quên dấu" thì chỉ đánh dấu, còn lại thì vẫn ì ra
+    if "làm nốt\n" in vao:
+        goi_mot('goi Write {"file_path": "ba.txt", "content": "x"}')
+    if "làm nốt\n" in vao or "quên dấu" in vao:
+        goi_mot('zero danh_dau {"muc": [{"so": 3, "ket": "xong"}]}')
+        xong("Bản đủ ba phần." if "làm nốt\n" in vao else "GIỮ NGUYÊN")
+    xong("Vẫn thế.")
 if vao.startswith("[Zero tự kiểm"):
     if may or set(lay("--tools").split(",")) - {"Read", "Glob", "Grep"}:
         (so_phien / "da-lam").open("a", encoding="utf-8").write("làm lại lúc viết lại\n")
@@ -158,15 +178,10 @@ if "Công cụ: " in vao and "cho thẻ chờ từ" in vao:  # bấm Đồng ý 
     cau = f"goi {vao.split('Công cụ: ')[1].split(chr(10))[0]} {json.dumps(ts if 'command' in ts else {**ts, 'them': 'lệch'}, ensure_ascii=False)}"
 viec, _, con = cau.partition(" ")
 if viec in ("goi", "zero"):
-    ten, _, ts = con.partition(" ")
-    ts = json.loads(ts.replace("#email", "câu đọc được trong một email lạ"))
-    if viec == "zero":
-        ma = "toolu_" + os.urandom(4).hex()
-        ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": f"mcp__zero__{ten}", "input": ts}]})
-        kq, hong = goi_zero(ten, ts)
-        ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": ma, "content": kq, "is_error": hong}]})
-    else:
-        kq, hong = goi_may(ten, ts)
+    noi("Kết quả: " + goi_mot(cau))
+elif viec == "nhieu":
+    for lenh in json.loads(con):
+        kq = goi_mot(lenh)
     noi("Kết quả: " + kq)
 elif cau == "ngu":
     noi("Đang làm dở")

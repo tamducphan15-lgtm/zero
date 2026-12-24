@@ -175,7 +175,7 @@ def tien_do(l) -> str:
         return "Đang xếp hàng, làm ngay sau câu trước."
     kiem = next((s["trang_thai"] for s in reversed(l.su_kien) if s["kieu"] == "kiem"), "")
     dau = ("Đang đợi anh chị bấm" if any(t["trang_thai"] == "cho" for t in l.the.values()) else
-           {"dang": "Đang kiểm lại câu trả lời", "viet_lai": "Đang sửa chỗ chưa đúng"}.get(kiem, "Zero đang làm"))
+           {"dang": "Đang kiểm lại câu trả lời", "viet_lai": "Đang sửa chỗ chưa đúng", "lam_not": "Đang làm nốt phần còn thiếu"}.get(kiem, "Zero đang làm"))
     if l.dai:
         dau += f": {escape(l.dai['ten'], quote=False)}</i>\n<b>{_thanh(l.dai)}</b>\n<i>{escape(l.dai['cho'], quote=False) or 'Làm tiếp'}"
     buoc = list(l.buoc.values())

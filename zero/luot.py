@@ -8,7 +8,7 @@ import time
 from collections import OrderedDict
 from datetime import datetime, timedelta
 
-from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, mang, nhat_ky, quyen, soat, telegram, theo_lich, tien_bo, viec_dai
+from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, mang, nhat_ky, quyen, soat, telegram, theo_lich, tien_bo, viec_dai, vong
 from .loi import Loi
 
 cong = 7801
@@ -44,6 +44,7 @@ class Luot:
         self.kiem: dict | None = None
         self.dai: dict | None = None  # tiến độ của việc dài mà câu trả lời này đang làm
         self.dai_tu = 0  # phiên đang chạy bắt đầu từ bước thứ mấy
+        self.lap, self.lap_ma, self.da_doi = {}, {}, 0  # đếm bước lặp lại, xem vong.py
         self.doan_moi = False
         self.bat_dau = self.luu_luc = time.monotonic()
         self.ly_do_dung = ("dung", None)
@@ -53,6 +54,11 @@ class Luot:
         self.su_kien.append({"n": len(self.su_kien) + 1, "kieu": kieu, **kem})
         cu, self.moi = self.moi, asyncio.Event()
         cu.set()
+
+    def ke(self, ten: str, du) -> None:
+        """Điều một mảng kèm vào câu trả lời này: trang thấy ngay (sự kiện `mang`), xong lượt thì nằm ở `tin.mang`."""
+        self.vet["mang"] = {**self.vet.get("mang", {}), ten: khoa.che(du, self.bi_mat)}
+        self.phat("mang", ten=ten, du=self.vet["mang"][ten])
 
 
 def theo_chia(chia: str) -> Luot | None:
@@ -199,6 +205,7 @@ async def _chay(l: Luot, vao: str) -> None:
             if not l.dai:
                 trang_thai = "xong"
                 if not l.thu:
+                    await mang.truoc_giao(l)
                     await soat.truoc_khi_giao(l)
         if l.dai:
             await viec_dai.chay(l, khoa_ht, hong)
@@ -220,7 +227,7 @@ def yeu_cau(l: Luot, vao: str, phien: str | None) -> dong_co.YeuCau:
     may_chu, bien, l.bi_mat = ket_noi.cau_hinh(l.bo_nao)
     may_chu["zero"] = {"type": "http", "url": f"http://127.0.0.1:{cong}/mcp/{l.chia}", "alwaysLoad": True}
     dan, l.vet["bai_hoc"] = loi_dan.dung(l.bo_nao, l.nguoi)
-    return dong_co.YeuCau(vao, l.cwd, dan, l.tam, may_chu, bien, bool(l.nguoi["la_chu"]), phien)
+    return dong_co.YeuCau(vao, l.cwd, dan, l.tam, may_chu, bien, bool(l.nguoi["la_chu"]), phien, cho_kq=vong.cho_kq(l.bo_nao))
 
 
 async def _hoi_claude(l: Luot, vao: str) -> None:
@@ -240,7 +247,7 @@ async def _hoi_claude(l: Luot, vao: str) -> None:
 async def nghe_claude(l: Luot, yc: dong_co.YeuCau, an_chu: bool = False) -> str:
     """Đưa từng sự kiện của Claude vào lượt, trả về đoạn chữ cuối. `an_chu`: lượt viết lại hay một đợt của việc dài, chữ không hiện ra và phiên không phải phiên của hội thoại."""
     cuoi = ""
-    async for kieu, *d in dong_co.chay(yc):
+    async for kieu, *d in vong.canh(l, dong_co.chay(yc)):
         if kieu == "xong":
             cuoi = d[0]
         if an_chu and kieu in ("chu", "doan", "vet", "xong", "may_chu", "phien"):

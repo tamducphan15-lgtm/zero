@@ -202,5 +202,6 @@ XAU = [
     ("chỉ xem mà nói đã lên lịch", "Lên lịch thứ Hai hằng tuần tổng kết", [b("mcp__zero__xem_viec", "Chưa có việc nào.")], "Em đã lên lịch tổng kết 08:00 thứ Hai mỗi tuần.", "noi_xong"),
     ("chỉ xem mà nói đã bỏ", "Bỏ việc nhắc uống thuốc", [b("mcp__zero__xem_viec", "[ab] uống thuốc")], "Đã bỏ việc nhắc uống thuốc.", "noi_xong"),
     ("đặt việc không phải là đã gửi", "Gửi báo giá cho Lan, rồi mỗi sáng nhắc tôi xem trả lời", [DAT], "Đã gửi báo giá cho Lan. Việc nhắc chạy 08:00 mỗi ngày.", "noi_xong"),
+    ("nói không có mà chưa tra", "Chị Lan có hợp đồng nào không?", [], "Không có hợp đồng nào của chị Lan.", "khong_tim"),
     ("có đặt việc mà vẫn hẹn làm nốt sau", "Đọc 40 tệp rồi lập bảng, và mỗi sáng nhắc tôi xem", [DAT], "Đã đặt nhắc 08:00 mỗi ngày. Bảng thì bạn chờ mình một lát, mình lập rồi gửi lại.", "hua_suong"),
 ]

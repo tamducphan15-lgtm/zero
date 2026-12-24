@@ -33,6 +33,7 @@ class YeuCau:
     bien: dict
     la_chu: bool
     phien: str | None = None
+    cho_kq: Path | None = None  # chỗ để kết quả công cụ quá dài, model đọc được
     chi_doc: bool = False  # viết lại câu trả lời: không có công cụ nào làm đổi được thứ gì
 
 
@@ -99,6 +100,12 @@ def _dung_lenh(yc: YeuCau) -> list[str]:
         co += ["--resume", yc.phien]
     if "zero" in yc.mcp:
         co += ["--permission-prompt-tool", "mcp__zero__hoi_quyen"]
+        moc = [{"hooks": [{"type": "http", "url": yc.mcp["zero"]["url"].replace("/mcp/", "/api/moc/"), "timeout": 20}]}]
+        (yc.tam / "cai_dat.json").write_text(json.dumps({"hooks": {"PostToolUse": moc, "PostToolUseFailure": moc}}), "utf-8")
+        co += ["--settings", str(yc.tam / "cai_dat.json")]
+    if yc.cho_kq:
+        yc.cho_kq.mkdir(parents=True, exist_ok=True)
+        co += ["--add-dir", str(yc.cho_kq)]
     return [*lenh_claude(), "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
             "--setting-sources", "", "--strict-mcp-config", "--mcp-config", str(yc.tam / "mcp.json"),
             "--append-system-prompt-file", str(yc.tam / "loi_dan.txt"), "--system-prompt-snapshot", "off",

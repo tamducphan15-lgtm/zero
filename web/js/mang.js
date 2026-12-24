@@ -2,12 +2,13 @@
 //   trang   = [{ ma, ten, bt, nhom, thu, ve(goc, con) }]  trang mới trên thanh bên; nhom: "lam" | "nao" | "noi" | "may"; thu: số nhỏ đứng trước
 //   caiDat  = [{ ten, thu, chiChu, ve() }]                 một khối ở trang Cài đặt, ve() trả về phần tử
 //   nutTin  = (tin, khung) => phần tử hoặc null            nút thêm dưới một câu trả lời
+//   dauTin  = (tin, khung) => phần tử hoặc null            khối hiện trên các bước, cả lúc đang làm; thứ `l.ke` gửi ra nằm ở tin.mang
 //   duoiTin = (tin, khung) => phần tử hoặc null            khối hiện dưới chữ của câu trả lời
 //   oSoan   = (soan) => phần tử hoặc null                  nút thêm ở ô soạn
 //   lenh    = [{ ma, ten, chay(soan, chu) }]               lệnh gõ bằng dấu / ở ô soạn
 import { lay } from "./goi.js";
 
-export const gop = { trang: [], caiDat: [], nutTin: [], duoiTin: [], oSoan: [], lenh: [] };
+export const gop = { trang: [], caiDat: [], nutTin: [], dauTin: [], duoiTin: [], oSoan: [], lenh: [] };
 let dang;
 export const napMang = () => (dang ??= (async () => {
   const { js, css } = await lay("/mang");

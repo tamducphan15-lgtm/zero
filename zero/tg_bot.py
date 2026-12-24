@@ -217,6 +217,15 @@ class Bot:
             await luot.thu_lai(bo, n, ma, {"chat": chat})
             await self._bo_nut(chat, tin_tg)
             return "Zero làm lại."
+        elif viec == "h":
+            t = hoi_thoai.lay_tin(bo, n["ma"], ma)
+            await self._bo_nut(chat, tin_tg)
+            if kho.mot(bo, "SELECT 1 FROM tin WHERE hoi_thoai=? AND so>?", t["hoi_thoai"], t["so"]):
+                return "Câu này trả lời rồi."
+            chon = json.loads(t["vet"])["mang"]["hoi"]["chon"][int(con[0])]
+            kho.sua(bo, "tg_nguoi", chat, hoi_thoai=t["hoi_thoai"], sua_tin="")
+            await luot.gui(bo, n, t["hoi_thoai"], chon, [], {"chat": chat})
+            return f"Đã chọn: {chon}"
         elif viec == "d":
             hoi_thoai.lay_tin(bo, n["ma"], ma)
             await luot.dung(ma)
@@ -386,10 +395,11 @@ class Bot:
             return self._het(d)
         if t["trang_thai"] == "dang":
             return await self._gui_tien_do(d)
-        nut = []
+        hoi = json.loads(t["vet"]).get("mang", {}).get("hoi") if t["trang_thai"] == "xong" else None
+        nut = [[(c, f"h:{t['ma']}:{i}")] for i, c in enumerate(hoi["chon"])] if hoi else []
         if t["trang_thai"] in ("loi", "dung"):
             nut.append([("Làm tiếp" if viec_dai.cua_tin(self.bo_nao, [t["ma"]]) else "Thử lại", f"l:{t['ma']}")])
-        if t["chu"].strip() and t["trang_thai"] != "loi":
+        if t["chu"].strip() and t["trang_thai"] != "loi" and not hoi:
             nut.append([("Sửa", f"s:{t['ma']}")] + ([("Hỏi tiếp việc này", f"c:{t['hoi_thoai']}")] if t["lan"] else []))
         phan = self._chu(d, _cau_tra_loi(self.bo_nao, t), nut)
         if t["trang_thai"] == "xong":

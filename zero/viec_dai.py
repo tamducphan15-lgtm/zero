@@ -5,7 +5,7 @@ import re
 import time
 from datetime import datetime, timedelta
 
-from . import bao, dong_co, hoi_thoai, kho, khoa, kiem, loi_dan, luot, nguoi, nhat_ky, soat, telegram
+from . import bao, dong_co, hoi_thoai, kho, khoa, kiem, loi_dan, luot, mang, nguoi, nhat_ky, soat, telegram
 from .loi import Loi
 
 DOT = 8  # mục mỗi phiên
@@ -249,6 +249,7 @@ async def _bao_cao(l: "luot.Luot") -> None:
         muc="\n".join(f"[{m['so']}] {m['ten']} ({'xong' if m['trang_thai'] == 'xong' else 'BỎ QUA'}): {m['ket_qua'][:moi]}" for m in muc))))
     _dat(l, trang_thai="xong")
     l.chu = f"{_dem(l.dai)}\n\n{l.chu.strip()}"
+    await mang.truoc_giao(l)
     await soat.truoc_khi_giao(l)
     if not l.chu.startswith(_dem(l.dai)):  # bản viết lại không có dòng đếm
         l.chu = f"{_dem(l.dai)}\n\n{l.chu}"

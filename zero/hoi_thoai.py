@@ -54,6 +54,7 @@ def _mot_tin(t: dict) -> dict:
     dang = t["trang_thai"] == "dang"
     return {"ma": t["ma"], "vai": t["vai"], "chu": "" if dang else t["chu"], "buoc": [] if dang else json.loads(t["cac_buoc"]),
             "trang_thai": t["trang_thai"], "loi": t["loi"], "ms": t["ms"], "luc": t["luc"], "tep": json.loads(t["tep"]), "tra_loi_cho": t["tra_loi_cho"],
+            "mang": {} if dang else json.loads(t["vet"]).get("mang", {}),
             "kiem": json.loads(t["kiem"]) if t["kiem"] and not dang else None,
             "theo_lich": json.loads(t["vet"]) if t["lan"] and t["vai"] == "nguoi" else None}
 

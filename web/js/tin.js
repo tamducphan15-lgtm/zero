@@ -63,7 +63,7 @@ export function veTinNguoi(tin) {
 }
 
 // Zero tự kiểm trước khi giao: dấu nhỏ ở chân tin, bấm vào xem đã nghi gì, sửa gì.
-const DANG_KIEM = { dang: "Đang kiểm lại", viet_lai: "Đang sửa chỗ chưa đúng" };
+const DANG_KIEM = { dang: "Đang kiểm lại", viet_lai: "Đang sửa chỗ chưa đúng", lam_not: "Đang làm nốt phần còn thiếu" };
 const DAU_KIEM = { dat: "Đã kiểm", da_sua: "Đã kiểm và sửa", con_nghi: "Chưa chắc", bo_qua: "Chưa kiểm xong" };
 const LOI_KIEM = {
   dat: (k) => (k.dieu.length ? "Zero nghi mấy chỗ dưới đây, một model khác đối chiếu lại với các bước đã chạy thì thấy đúng." : "Một model khác đã đối chiếu câu trả lời với các bước đã chạy, không thấy chỗ sai."),
@@ -111,11 +111,13 @@ const itDong = matchMedia("(prefers-reduced-motion: reduce)");
 
 // viec: {sua(tin, dung_la), thuLai(tin), traLoiThe(the, dong_y) trả về việc làm tiếp nếu bấm muộn, boCho(tin), doi()}
 export function taoTinZero(tin, the, viec) {
-  const oBuoc = h("div", { class: "cac-buoc" }), oThe = h("div", { class: "cac-the" }), oDai = h("div"), oNghi = h("div"), oChu = h("div", { class: "van-ban" }), oDuoi = h("div", { class: "tin-duoi" });
-  const el = h("article", { class: "tin zero", "aria-label": "Tin của Zero" }, oDai, oBuoc, oThe, oNghi, oChu, oDuoi);
+  const oBuoc = h("div", { class: "cac-buoc" }), oThe = h("div", { class: "cac-the" }), oDai = h("div"), oDau = h("div"), oNghi = h("div"), oChu = h("div", { class: "van-ban" }), oDuoi = h("div", { class: "tin-duoi" });
+  const el = h("article", { class: "tin zero", "aria-label": "Tin của Zero" }, oDai, oDau, oBuoc, oThe, oNghi, oChu, oDuoi);
   const buocEl = new Map(), buocCo = new Map(), theCo = new Map(the.map((t) => [t.ma, t]));
   let dich = tin.chu || "", hien = dich.length, khung = 0, dongHo = 0, matNoi = false, doiLuot = false, tu = tin.luc, kip = 0, dangKiem = "", nho = tin.bai_hoc || [];
   const dang = () => tin.trang_thai === "dang";
+
+  const veDau = () => oDau.replaceChildren(...gop.dauTin.map((f) => f(tin, viec)).filter(Boolean));
 
   let dai = null;
   const veDai = (d) => { if (!d) return; if (!dai) { dai = taoDai(); oDai.append(dai.el); } dai.ve(d); };
@@ -161,7 +163,7 @@ export function taoTinZero(tin, the, viec) {
     clearInterval(dongHo);
     const k = !dang() && tin.kiem;
     oNghi.replaceChildren(...(k && canNoi(k) ? [h("p", { class: "con-nghi", role: "note" }, bieu("canh_bao", 16), h("span", {}, h("strong", {}, "Zero chưa chắc chỗ này: "), loiNghi(k)))] : []));
-    oChu.classList.toggle("dang-sua", dang() && dangKiem === "viet_lai");
+    oChu.classList.toggle("dang-sua", dang() && dangKiem !== "" && dangKiem !== "dang");
     const con = [];
     if (dang() && doiLuot) {
       con.push(h("div", { class: "dang-chay" }, "Làm ngay sau câu trên", nut("Bỏ câu này", () => viec.boCho(tin), { kieu: "nut-chu" })));
@@ -242,7 +244,7 @@ export function taoTinZero(tin, the, viec) {
   }
 
   (tin.buoc || []).forEach(themBuoc);
-  veDai(tin.dai); veCacThe(); veVao(oChu, dich); veDuoi();
+  veDai(tin.dai); veDau(); veCacThe(); veVao(oChu, dich); veDuoi();
 
   const ra = {
     el, get tin() { return tin; },
@@ -251,6 +253,7 @@ export function taoTinZero(tin, the, viec) {
     chu(them) { dich += them; if (dich.length > hien) hen(); },
     chuMoi() { dich = ""; hien = 0; veVao(oChu, ""); },
     dai(d) { veDai(d); viec.doi(); },
+    mang(ten, du) { tin.mang = { ...tin.mang, [ten]: du }; veDau(); viec.doi(); },
     buoc(b) { themBuoc(b); viec.doi(); },
     the(t) { theCo.set(t.ma, t); if (buocCo.has(t.buoc)) themBuoc(buocCo.get(t.buoc)); veCacThe(); veDuoi(); viec.doi(); },
     nho(bh) { nho = [...nho.filter((x) => x.ma !== bh.ma), bh]; veDuoi(); viec.doi(); },
@@ -262,7 +265,7 @@ export function taoTinZero(tin, the, viec) {
       cancelAnimationFrame(khung); clearTimeout(khung); khung = 0;
       dich = t.chu || ""; hien = dich.length;
       (t.buoc || []).forEach(themBuoc);
-      veDai(t.dai);
+      veDai(t.dai); veDau();
       veCacThe(); veVao(oChu, dich); veDuoi(); viec.doi();
     },
   };

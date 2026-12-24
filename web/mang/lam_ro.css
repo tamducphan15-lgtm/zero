@@ -1,0 +1,19 @@
+/* Nút trả lời câu Zero hỏi lại. Đã có câu mới bên dưới thì câu hỏi này qua rồi. */
+.hoi-chon { order: -1; display: flex; flex-wrap: wrap; gap: var(--space-8); margin-top: var(--space-8); }
+.hoi-chon .nut { max-width: 100%; text-align: left; overflow-wrap: anywhere; border-color: var(--accent-line); }
+.hoi-chon .nho { flex-basis: 100%; }
+.tin.zero:not(:last-child) .hoi-chon { display: none; }
+
+.yeu-cau { margin-bottom: var(--space-8); padding: var(--space-8) var(--space-14); background: var(--surface-2); border-radius: var(--radius-10); font-size: var(--fs-14); }
+.yeu-cau > summary { display: flex; align-items: center; gap: var(--space-6); width: fit-content; min-height: 28px; font-weight: var(--fw-500); }
+.yeu-cau > summary svg { transition: transform var(--nhanh); }
+.yeu-cau[open] > summary svg { transform: rotate(90deg); }
+.yeu-cau ol { list-style: none; padding: 0; margin: var(--space-2) 0 0; }
+.yeu-cau li { display: flex; gap: var(--space-8); padding: 3px 0; overflow-wrap: anywhere; }
+.yeu-cau li > :is(svg, i) { flex: none; width: 14px; height: 14px; margin-top: 4px; }
+.yeu-cau li > i { border: 2px solid var(--text3); border-radius: 50%; }
+.yeu-cau li > span { min-width: 0; }
+.yeu-cau .xong { color: var(--text2); }
+.yeu-cau .xong svg { color: var(--green); }
+.yeu-cau .khong_duoc svg { color: var(--warn-ink); }
+.yeu-cau li .nho { display: block; }

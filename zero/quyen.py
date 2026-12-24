@@ -103,7 +103,7 @@ _NHAN = {
     "mcp__zero__tim_hoi_thoai_cu": ("Tìm trong hội thoại cũ", "tu_khoa"), "mcp__zero__dat_viec": ("Đặt việc theo lịch", "ten"),
     "mcp__zero__xem_viec": ("Xem việc theo lịch", ""), "mcp__zero__sua_viec": ("Sửa việc theo lịch", "ten"), "mcp__zero__bo_viec": ("Bỏ một việc theo lịch", ""),
 }
-BUOC_AN = {"ToolSearch", "TaskStop", "mcp__zero__hoi_quyen", "mcp__zero__xin_phep", "mcp__zero__xong_muc"}
+BUOC_AN = {"ToolSearch", "TaskStop", "mcp__zero__hoi_quyen", "mcp__zero__xin_phep", "mcp__zero__xong_muc", "mcp__zero__hoi_lai", "mcp__zero__ghi_yeu_cau", "mcp__zero__danh_dau"}
 
 
 def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:

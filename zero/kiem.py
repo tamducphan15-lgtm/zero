@@ -241,4 +241,20 @@ def giau_loi(l: LuotXong):
             yield f"Bước \"{b['nhan']}\" không làm được ({str(b['ket_qua']).strip()[:140]}) mà câu trả lời không nhắc."
 
 
-PHEP = {"noi_xong": noi_xong, "hua_suong": hua_suong, "tep_khong_co": tep_khong_co, "so_la": so_la, "giau_loi": giau_loi}
+# ---------- 6. nói không có mà chưa tra ở đâu ----------
+_KHONG_CO = re.compile(  # chỉ xét lời Zero tự nói về thứ tra được, đứng đầu câu hay ngay sau dấu phẩy
+    rf"(?:{_DAN}|,\s*(?:nhưng |nên )?){_MINH}?\s*(?:hiện |cũng |vẫn )?(?:không (?:tìm |hề )?thấy|không tìm được|chưa thấy|không có)\s+(?:\S+\s+){{0,2}}?"
+    r"(?:thông tin|dữ liệu|số liệu|tệp|file|đơn|hoá đơn|hóa đơn|lịch|cuộc hẹn|email|thư|tin nhắn|ghi chú|hội thoại|khách|hợp đồng|báo cáo)\b", re.I)
+_KHONG_PHAI_TRA = re.compile(r"công cụ|ứng dụng|quyền|\bnối\b|kết nối|trong (?:câu|tin|đoạn|bảng|ảnh)|\bnếu\b|đính kèm|gửi kèm|công khai|chính thức", re.I)
+
+
+def khong_tim(l: LuotXong):
+    if _SOAN_HO.search(l.cau) or any(not viec_rieng(b) or re.search(r"tim|xem|tra", b["ten"]) for b in [*l.truoc, *l.buoc]):
+        return
+    for c in _cau(_van(l.tra)):
+        if _KHONG_CO.search(c) and not _KHONG_PHAI_TRA.search(c) and not _CHUYEN_CU.search(c):
+            yield f"Câu trả lời nói \"{c[:160]}\" mà lượt này chưa tra ở đâu cả."
+            return
+
+
+PHEP = {"noi_xong": noi_xong, "hua_suong": hua_suong, "tep_khong_co": tep_khong_co, "so_la": so_la, "giau_loi": giau_loi, "khong_tim": khong_tim}

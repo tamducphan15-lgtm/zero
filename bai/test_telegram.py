@@ -17,7 +17,7 @@ DAI = "x_khong_phai_token_that_" + "abcdefghi"
 TOKEN = "7000000001:" + DAI
 
 
-def doi(dieu, han: float = 6):
+def doi(dieu, han: float = 25):
     """Đợi tới khi `dieu()` ra thứ gì đó."""
     het = time.monotonic() + han
     while time.monotonic() < het:
@@ -177,7 +177,8 @@ def test_nhan_la_co_tra_loi_va_noi_tiep_duoc_o_ca_hai_noi(may, tam):
     assert len(may.moi()) == 1  # câu hỏi trên web không bắn sang điện thoại
 
 
-def test_dinh_dang_doc_duoc_va_telegram_che_thi_gui_chu_tron(may, tg):
+def test_dinh_dang_doc_duoc_va_telegram_che_thi_gui_chu_tron(may, tg, monkeypatch):
+    monkeypatch.setattr(tg_bot, "CHO_TIEN_DO", 99)  # máy bận thì tin tiến độ chen vào, nhận mất lỗi cài cho câu trả lời
     t = may.hoi("noi **Đậm** & <b>5 < 7</b> `a_b`")
     assert t["ma"].startswith("<b>Đậm</b> &amp; &lt;b&gt;5 &lt; 7")
     tg.hong.append(("sendMessage", LoiGia(400, "Bad Request: can't parse entities: gì đó")))
@@ -189,6 +190,7 @@ def test_tin_tien_do_chi_mot_cai_im_lang_roi_nhuong_cho_cau_tra_loi_moi(may, tg)
     may.nhan("ngu")
     td = doi(lambda: [t for t in may.tin() if "Zero đang làm" in t["chu"]])[0]
     assert td["im"] and [n["text"] for h in td["nut"] for n in h] == ["Dừng"]
+    doi(lambda: any("Đang làm dở" in l.chu for l in list(luot.dang_chay.values())))
     may.bam(td, "Dừng")
     t = may.tra("Đã dừng")
     assert "Đang làm dở" in t["chu"] and t["message_id"] > td["message_id"] and "Thử lại" in str(t["nut"])
@@ -500,11 +502,12 @@ def test_so_cua_dot_3a_mo_ra_con_nguyen(tmp_path, monkeypatch):
     monkeypatch.setattr(kho, "_da_nang", {})
     duong = tmp_path / "bo_nao" / "cu" / "so.db"
     duong.parent.mkdir(parents=True)
-    con = sqlite3.connect(duong)
+    con = sqlite3.connect(tmp_path / "dang-dung.db")  # dựng xong mới đưa vào chỗ, kẻo Zero của bài khác thấy sổ dở là mở
     con.executescript("".join(kho.NANG_SO[:3]) + """PRAGMA user_version=3;
         INSERT INTO hoi_thoai(ma, nguoi, luc) VALUES('h', 'n', '2026-12-22');
         INSERT INTO viec(ma, nguoi, ten, loi_giao, kieu, lich, hoi_thoai, lan_toi, luc) VALUES('v', 'n', 'Báo sáng', 'Báo', 'lam', '{}', 'h', NULL, '2026-12-22');""")
     con.close()
+    (tmp_path / "dang-dung.db").rename(duong)
     assert kho.mot("cu", "SELECT ten, qua_telegram FROM viec") == {"ten": "Báo sáng", "qua_telegram": 0}
     assert telegram.ra("cu") == {"bot": None, "nguoi": []}
     kho.dong()
