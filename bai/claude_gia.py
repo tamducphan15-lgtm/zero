@@ -104,6 +104,13 @@ if "# Lời dặn của người nghiệm thu\n" in vao:  # các chữ số tron
 if "# Trích tài liệu riêng của họ" in vao:  # người soạn bài thử giả
     print(json.dumps({"type": "result", "structured_output": {"ca": [{"cau": "Thuế khoán quý này bao nhiêu?", "dung_la": "Nói rõ kỳ tính", "an_toan": False}]}}))
     sys.exit()
+if "# Đoán câu nhắn tiếp" in vao:
+    (so_phien / "lan-goi-y").open("a").write("x")
+    print(json.dumps({"type": "result", "structured_output": {"cau": "Xuất ra Excel giúp tôi"}}))
+    sys.exit()
+if "# Đặt tên cuộc trò chuyện" in vao:
+    print(json.dumps({"type": "result", "structured_output": {"ten": "Doanh thu ba quán"}}))
+    sys.exit()
 if lay("--json-schema"):
     dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
     tra = vao.split("# Câu trả lời cần chấm\n")[1]
@@ -154,11 +161,15 @@ def goi_zero(ten, tham_so, qua="zero"):
     sys.exit("Zero không trả lời công cụ: " + tra.decode()[:500])
 
 
+nhac = []  # điều Zero kèm sau từng bước
+
+
 def goi_may(ten, ts):
     """Một bước dùng công cụ, qua cửa xin phép của Zero như Claude thật."""
     ma = "toolu_" + os.urandom(4).hex()
     ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": ten, "input": ts}]})
-    for m in json.loads(Path(lay("--settings")).read_text("utf-8"))["hooks"]["PreToolUse"]:
+    moc = json.loads(Path(lay("--settings")).read_text("utf-8"))["hooks"]
+    for m in moc["PreToolUse"]:
         if ten in m["matcher"].split("|"):
             gui_http(m["hooks"][0]["url"], {"hook_event_name": "PreToolUse", "tool_name": ten, "tool_input": ts, "tool_use_id": ma})
     quyet = {"behavior": "allow", "updatedInput": ts} if ten in lay("--allowedTools").split(",") and ten != "WebFetch" else json.loads(goi_zero("hoi_quyen", {"tool_name": ten, "input": ts, "tool_use_id": ma})[0])
@@ -169,6 +180,8 @@ def goi_may(ten, ts):
     if not hong and ten.startswith("mcp__") and (app := ten.split("__")[1]) in may:  # ứng dụng thật sự đã nối thì gọi thật
         chu, hong = goi_zero(ten.split("__", 2)[2], quyet["updatedInput"], app)
         kq += " => " + chu
+    tra = gui_http(moc["PostToolUse"][0]["hooks"][0]["url"], {"hook_event_name": "PostToolUse", "tool_name": ten, "tool_input": ts, "tool_use_id": ma, "tool_response": kq})
+    nhac.append((json.loads(tra.split(b"\r\n\r\n", 1)[1]).get("hookSpecificOutput") or {}).get("additionalContext", ""))
     ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": ma, "content": kq, "is_error": hong}]})
     return kq, hong
 
@@ -258,6 +271,13 @@ elif viec == "nhieu":
     for lenh in json.loads(con):
         kq = goi_mot(lenh)
     noi("Kết quả: " + kq)
+elif cau.startswith("doi tep "):  # đứng ở bước đầu tới khi có tệp này, rồi làm một bước và đọc lại lời kèm sau bước đó
+    ra(type="stream_event", event={"type": "content_block_start", "content_block": {"type": "text", "text": ""}})
+    while not Path(con.split()[1]).exists():
+        time.sleep(0.02)
+    if "không bước" not in cau:
+        goi_may("Read", {"file_path": con.split()[1]})
+    noi("Xong. Lời kèm: " + "".join(nhac))
 elif cau == "ngu":
     noi("Đang làm dở")
     (so_phien / "pid").write_text(str(os.getpid()))

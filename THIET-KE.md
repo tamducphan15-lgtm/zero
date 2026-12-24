@@ -551,6 +551,16 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
   Việc: Quy trình, Sự kiện (câu 23). Chuyên gia: Team. Wiki: Đồ thị. Tệp: Chia sẻ. Trí nhớ: Bài học. Kỹ năng: Kho Zero. Ứng dụng: Rà công cụ. Cài đặt: Chất lượng, Dùng từ xa, Các bộ não.
 - Ctrl K (`web/js/tim-nhanh.js`): trang, lệnh, cuộc trò chuyện theo cả nội dung, tệp theo tên. Gõ không dấu được.
 
+### Khung trò chuyện (`zero/mang/tro_chuyen.py`, `web/js/khung-chat.js`, đợt 4E)
+- **Một cuộc.** `cuoc` giữ phần chung (vào thùng rác lúc nào, bản nén, model riêng), `cuoc_cua` giữ phần của từng người (ghim, cất, đã đọc tới tin số mấy), vì cuộc trong dự án có vài người xem. Thùng rác 30 ngày rồi xoá hẳn cả tin.
+- **Tìm** đi vào nội dung mọi cuộc, kể cả cuộc đã cất, trả luôn mã tin khớp để mở đúng chỗ. Câu đầu dài hơn 40 chữ thì một model nhỏ đặt tên cuộc ở nền.
+- **Nhắn thêm khi Zero đang làm.** `POST /api/hoi-thoai/{ma}/noi`. Lời đó tới model ngay sau bước đang chạy (`nhac_buoc`, cả móc của Claude Code lẫn hộp công cụ của máy khác); tới sau bước cuối thì làm nốt trong cùng phiên trước khi giao.
+  `l.hoi` được nối thêm lời đó để người soát, trí nhớ cùng thấy. Lượt bị dừng trước khi đọc thì câu sau kể lại. Không còn câu nào đang làm thì thành câu mới như thường.
+- **Tua lại** chép các tin trước câu đó sang một cuộc mới, cuộc cũ không đổi. Tệp Zero đã sửa từ câu đó trở đi (`vet.mang.tep`, kể cả của chuyên gia được nhờ) thì hỏi có trả về bản trước không. Tệp Zero mới tạo thì để nguyên.
+- **Đoạn trích** nằm ở `vet.trang.trich` của tin người, đoạn dán dài đi ngay trong `chu` như một khối có rào nên tìm, xuất, kể lại đều thấy.
+- **Gợi ý câu tiếp theo**: trang chỉ xin khi đang mở và ô soạn trống, mỗi câu trả lời gọi model nhỏ một lần, tắt ở Cài đặt.
+- **Cuộc dài**: trang chỉ vẽ 24 tin cuối, cuộn lên tới đâu vẽ tới đó. Đo 24/12/2026, 500 tin có bảng và bước: mở dưới 0,25 giây.
+
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
   sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).

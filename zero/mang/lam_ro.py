@@ -5,7 +5,7 @@ import re
 import mcp.types as mt
 from fastapi import APIRouter, Body
 
-from .. import kho, kiem, luot, nhat_ky, soat, vong
+from .. import kho, kiem, luot, mang, nhat_ky, soat, vong
 from ..loi import Loi
 
 router = APIRouter()
@@ -167,6 +167,6 @@ def sau_buoc(chia: str, d: dict = Body()):
     lan = vong.dem(l, ma, ten, d.get("tool_input") or {}, chu, kieu != "PostToolUse", d.get("duration_ms") or 0)
     if ten.startswith("mcp__") and kieu == "PostToolUse" and isinstance(khoi, str) and (ngan := vong.rut_gon(l, ten, chu)):
         ra["updatedToolOutput"] = [{"type": "text", "text": ngan}]
-    if nhac := vong.loi_nhac(lan):
+    if nhac := vong.loi_nhac(lan) + mang.nhac_buoc(l):
         ra["additionalContext"] = nhac
     return {"hookSpecificOutput": {"hookEventName": kieu, **ra}} if ra else {}

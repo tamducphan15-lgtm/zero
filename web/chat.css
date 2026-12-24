@@ -16,7 +16,14 @@ body:not(.o-chat) .cot-ht { display: none; }
 .ht-luc, .ht-chay { font-size: var(--fs-12); color: var(--text3); }
 .ht-chay { color: var(--accent2-ink); }
 .ht-chay i { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--accent2); animation: nhap 1.2s ease-in-out infinite; }
-.ht-nut { position: absolute; right: var(--space-4); bottom: 3px; display: flex; opacity: 0; }
+.chua-doc .ht-ten { font-weight: var(--fw-700); }
+.chua-doc .ht-ten::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
+.ht-doan { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text2); }
+.ht-dong[draggable="true"] { cursor: grab; }
+.dang-keo { opacity: 0.5; }
+.ht-kho { flex: none; display: flex; gap: var(--space-4); }
+.ht-ve svg { transform: rotate(180deg); }
+.ht-nut { position: absolute; right: var(--space-4); bottom: 3px; display: flex; opacity: 0; background: var(--bg2); border-radius: var(--radius-6); }
 .ht-nut .nut-hinh { width: 28px; height: 26px; min-height: 0; }
 .ht-nut svg { width: 15px; height: 15px; }
 .ht-dong:hover .ht-nut, .ht-dong:focus-within .ht-nut, .dang-chon .ht-nut { opacity: 1; }
@@ -36,6 +43,36 @@ body:not(.o-chat) .cot-ht { display: none; }
 .tin.nguoi { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-4); }
 .bong-nguoi { max-width: min(80%, 70ch); padding: 9px 14px; background: var(--accent-wash-2); border: 1px solid var(--accent-line); border-radius: 12px 12px 3px 12px; }
 .van-tho { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40dvh; overflow-y: auto; }
+.tin-trich { max-width: min(80%, 70ch); padding: var(--space-6) var(--space-12); background: var(--surface-2); border-radius: var(--radius-8); color: var(--text2); font-size: var(--fs-14); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.tin-lenh { font: var(--fs-13) var(--mono); color: var(--accent-ink); }
+.doan-dan { white-space: normal; margin: var(--space-4) 0; }
+.doan-dan summary { display: flex; align-items: center; gap: var(--space-8); min-height: 34px; padding: var(--space-4) var(--space-10); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-8); font-size: var(--fs-14); }
+.doan-dan summary span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doan-dan summary :is(svg, small) { flex: none; color: var(--text2); }
+.doan-dan pre { margin-top: var(--space-6); max-height: 260px; overflow: auto; font: var(--fs-13)/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cam-xuc span { font-size: var(--fs-16); line-height: 1; }
+.cam-xuc-bang { margin: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-vien); background: var(--bg2); box-shadow: var(--shadow-2); }
+.cam-xuc-bang button { width: 42px; height: 42px; padding: 0; background: none; border: 0; border-radius: 50%; font-size: 22px; line-height: 1; transition: transform var(--nhanh); }
+.cam-xuc-bang button:hover { background: var(--surface-3); transform: scale(1.15); }
+.cam-xuc-bang [aria-checked="true"] { background: var(--accent-wash-2); }
+.nho-hinh { width: 30px; height: 30px; min-height: 0; }
+.nho-hinh svg { width: 15px; height: 15px; }
+.nho-hinh[aria-pressed="true"] { color: var(--accent-ink); }
+.nho-hinh[aria-pressed="true"] svg { fill: currentColor; }
+.dau-tin { flex: none; display: flex; align-items: center; gap: var(--space-8); min-height: 38px; padding: 2px var(--space-18); border-bottom: 1px solid var(--hairline); background: var(--surface-1); }
+.dau-tin .day { margin-left: auto; }
+.ghim-dong { min-width: 0; display: flex; align-items: center; gap: var(--space-8); min-height: 32px; padding: 0 var(--space-6); background: none; border: 0; border-radius: var(--radius-6); font-size: var(--fs-14); color: var(--text2); text-align: left; }
+.ghim-dong:hover { color: var(--text); background: var(--surface-2); }
+.ghim-dong svg { flex: none; color: var(--accent-ink); }
+.ghim-dong span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bang-muc { margin: 0; width: min(420px, calc(100vw - 16px)); max-height: 60dvh; overflow-y: auto; padding: var(--space-6); color: var(--text); background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-12); box-shadow: var(--shadow-3); }
+.bang-muc button { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: 100%; padding: var(--space-8) var(--space-10); background: none; border: 0; border-radius: var(--radius-8); text-align: left; font-size: var(--fs-14); }
+.bang-muc button:hover { background: var(--surface-3); }
+.bang-muc [aria-current] { background: var(--accent-wash-2); color: var(--accent-ink); }
+.nut-trich { position: absolute; z-index: 15; min-height: 36px; background: var(--panel-solid); box-shadow: var(--shadow-2); font-size: var(--fs-14); white-space: nowrap; }
+.nut-trich:hover:enabled { background: var(--bg3); }
+.ds-tep-tua li { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-4) 0; overflow-wrap: anywhere; }
+.canh-tren { height: 1px; }
 .dang-gui { opacity: 0.6; }
 .tin-nut { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 30px; }
 .tin-nut time { white-space: nowrap; font-size: var(--fs-12); color: var(--text3); padding: 0 var(--space-8); }
@@ -55,6 +92,7 @@ body:not(.o-chat) .cot-ht { display: none; }
 @keyframes nhap { 0%, 100% { opacity: 0.35; } 40% { opacity: 1; } }
 
 /* ---------- bước đã làm, thẻ hỏi ---------- */
+.zero > .cac-buoc { gap: 0; }
 .cac-buoc:not(:empty), .cac-the:not(:empty) { margin-bottom: var(--space-8); }
 .buoc > summary { display: flex; align-items: center; gap: var(--space-8); min-height: 28px; max-width: 100%; width: fit-content; padding-right: var(--space-8); font-size: var(--fs-14); color: var(--text2); border-radius: var(--radius-6); }
 .buoc > summary:hover { color: var(--text); }
@@ -173,6 +211,18 @@ body:not(.o-chat) .cot-ht { display: none; }
 .nut-xuong:hover:enabled { background: var(--bg3); }
 .soan { flex: none; padding: 0 var(--space-18) max(14px, env(safe-area-inset-bottom)); }
 .soan-the { max-width: 900px; margin: 0 auto; padding: var(--space-8); background: var(--bg2); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-1); cursor: text; }
+.soan-trich { display: flex; align-items: center; gap: var(--space-8); margin-bottom: var(--space-6); padding: 2px 2px 2px var(--space-10); background: var(--surface-2); border-radius: var(--radius-10); font-size: var(--fs-14); color: var(--text2); cursor: default; }
+.soan-trich span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.soan-trich svg { flex: none; }
+.soan-cach { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-4); cursor: default; }
+.soan-cach input { position: absolute; opacity: 0; }
+.soan-cach span { display: block; padding: 5px var(--space-12); border: 1px solid var(--btn-line); border-radius: var(--radius-vien); font-size: var(--fs-13); }
+.soan-cach :checked + span { background: var(--accent-wash-2); border-color: var(--accent-line); color: var(--accent-ink); font-weight: var(--fw-600); }
+.soan-cach :focus-visible + span { outline: 2px solid var(--accent); }
+.soan-ghi .nut-chu { color: var(--accent-ink); padding-left: 0; }
+.dan-xem { display: flex; align-items: center; gap: var(--space-8); min-width: 0; padding: 0; background: none; border: 0; text-align: left; }
+.dan-xem svg { flex: none; }
+.dan-xem small { color: var(--text2); }
 .soan-the:focus-within { border-color: var(--accent-line); }
 .soan-the textarea { min-height: 38px; max-height: 40dvh; padding: 7px var(--space-8); background: none; border: 0; resize: none; line-height: 1.5; overflow-y: auto; }
 .soan-the textarea:focus-visible { outline: none; }
@@ -214,7 +264,8 @@ body:not(.o-chat) .cot-ht { display: none; }
 @media (hover: none) {
   .tin.nguoi .nut-chu { opacity: 1; }
   .ht-nut .nut-hinh { width: 38px; height: 34px; }
-  .ht-dong:not(.dang-chon) .ht-nut { display: none; }
+  .ht-nut { opacity: 1; background: none; }
+  .ht-dong a { padding-right: 46px; }
 }
 @media (max-width: 600px) {
   .goi-y { grid-template-columns: 1fr; }

@@ -100,7 +100,7 @@ class Hop:
             khoi, loi = [_chu(f"{type(e).__name__}: {e}")], True
         chu, nhac = "\n".join(k.text if isinstance(k, mt.TextContent) else f"[{k.type}]" for k in khoi), ""
         if self.l:  # Claude Code làm hai việc này qua móc, xem mảng lam_ro
-            nhac = vong.loi_nhac(vong.dem(self.l, ma, ten, a, chu, loi))
+            nhac = vong.loi_nhac(vong.dem(self.l, ma, ten, a, chu, loi)) + await asyncio.to_thread(mang.nhac_buoc, self.l)
             if ten in self.app and not loi and all(isinstance(k, mt.TextContent) for k in khoi) and (ngan := vong.rut_gon(self.l, ten, chu)):
                 khoi, chu = [_chu(ngan)], ngan
         self.phat(("kq", ma, chu, loi))

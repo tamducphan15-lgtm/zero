@@ -123,6 +123,7 @@ def dia_chi(tmp_path_factory):
     for ten, gia in {"NHIP": 0.02, "GOM": 0.06, "CHO_TIEN_DO": 0.3, "CACH_SUA": 0.1, "CHO_BI_DA": 0.05}.items():
         moi.setattr(f"zero.tg_bot.{ten}", gia)
     moi.setattr("zero.telegram.DO_GIANH", 0.12)
+    moi.setattr("zero.mang.tro_chuyen.DAT_TEN", False)  # mỗi cuộc mới lại gọi thêm một model thì cả bộ chậm đi; bài nào kiểm tên thì tự bật
     moi.setattr("zero.may_tieng.tai", _khong_mang)  # không bài nào tải bộ giọng nói thật hay gọi giọng đọc của Microsoft
     moi.setattr("zero.may_tieng._doc_microsoft", _khong_mang)
     (goc / "startup").mkdir()
