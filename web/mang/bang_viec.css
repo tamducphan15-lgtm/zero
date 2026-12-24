@@ -49,3 +49,7 @@
 .bv-doc.het { max-height: none; }
 .bv-doc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chuong-hinh.l-chua_lam { color: var(--warn-ink); }
+.bv-hai { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-10); }
+/* Mở Lựa chọn khác dài hơn màn thì nút Đặt lịch vẫn đứng ở đáy màn */
+.bv-gio > form > .hang:last-child { position: sticky; bottom: 0; z-index: 1; padding: var(--space-8) 0; background: linear-gradient(var(--glass), var(--glass)), var(--bg); }
+.bv-gio > form { scroll-margin-bottom: var(--space-12); }

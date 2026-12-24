@@ -310,6 +310,7 @@ async def _chay(l: Luot, vao: str) -> None:
                 trang_thai = "xong"
                 if not l.thu:
                     await mang.truoc_giao(l)
+                    theo_lich.doc_cham(l)
                     await soat.truoc_khi_giao(l)
         if l.dai:
             await viec_dai.chay(l, khoa_ht, hong)
@@ -324,6 +325,7 @@ async def _chay(l: Luot, vao: str) -> None:
         nhat_ky.log.exception("Lượt %s hỏng", l.ma)
         l.vet["loai_loi"] = "zero"
         loi = f"Zero gặp lỗi lúc trả lời ({type(e).__name__}: {e}). Gửi lại câu này, nếu vẫn lỗi thì xem zero.log trong thư mục dữ liệu."
+    theo_lich.doc_cham(l)
     if trang_thai == "xong" and (thay := l.vet.get("thay")) and l.chu.strip():  # đặt sau khi soát, để người soát và model đời sau không thấy câu này
         l.chu = f"{l.chu.rstrip()}\n\n*{thay}*" if l.lan else f"*{thay}*\n\n{l.chu}"
     _chot(l, trang_thai, loi)

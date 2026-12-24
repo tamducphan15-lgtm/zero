@@ -60,7 +60,8 @@ export async function trangViec(goc, maTim) {
         r.che_do === "tat" && v.kieu === "lam" ? baoTat() : bao(`Đã đặt "${gonTen(v.ten)}". Lần tới: ${v.lan_toi_chu}.`);
       }, dongGio, true);
       oGio.replaceChildren(f); oGio.hidden = false; giao.lastChild.hidden = true; nutGio.setAttribute("aria-expanded", "true");
-      (cau.value ? f.querySelector("select") : cau).focus();
+      (cau.value ? f.querySelector("select") : cau).focus({ preventScroll: true });
+      f.scrollIntoView({ block: "nearest" });
     } catch (x) { baoLoi(x); }
     b.disabled = false;
   }
@@ -257,7 +258,7 @@ function the(v, nap, coTelegram) {
     dau.replaceChildren(h("span", { class: "bv-ten" }, h("strong", {}, v.ten), h("span", { class: "nho bv-mot" }, v.kieu === "nhac" ? "Nhắc anh chị" : [v.nguoi_lam + (v.theo_doi ? " theo dõi, có gì mới thì gợi ý" : " làm"), v.ten_quy_trinh && "theo quy trình " + v.ten_quy_trinh].filter(Boolean).join(" "))),
       h("span", { class: "bv-phai" }, trangThai()), bieu("mui_ten", 16));
     than.replaceChildren(...[
-      h("p", { class: "viec-lich" }, bieu(v.kieu === "nhac" ? "chuong" : "viec", 15), v.lich.kieu === "lam_ngay" ? "Giao làm ngay" : v.lich_chu, v.lich.kieu !== "lam_ngay" && v.bat && v.lan_toi_chu && !v.dang_doi && `. Lần tới: ${v.lan_toi_chu}`),
+      h("p", { class: "viec-lich" }, bieu(v.kieu === "nhac" ? "chuong" : "viec", 15), v.lich.kieu === "lam_ngay" ? "Giao làm ngay" : v.lich_chu, !MOT_LAN.includes(v.lich.kieu) && v.bat && v.lan_toi_chu && !v.dang_doi && `. Lần tới: ${v.lan_toi_chu}`),
       h("p", { class: "nho nhieu-dong" }, v.kieu === "nhac" ? "Câu nhắc: " : "Việc giao: ", v.loi_giao),
       v.kieu === "lam" && h("p", { class: "nho" }, [`Quyền: ${QUYEN[v.quyen][0]}`, v.qua_telegram && "báo kết quả qua Telegram", v.tu_chay && (v.gui_cho === "khach" ? "đang tự gửi khi đúng câu mẫu" : "đang tự gửi, không hỏi trước"), v.model_nhe && `chạy tốt 10 lần liền nên đang dùng model nhẹ hơn (${v.model_nhe})`].filter(Boolean).join(", ")),
       v.gui_cho === "khach" && !v.mau && v.bam_lien >= 5 && h("p", { class: "nho" }, "Muốn việc này tự gửi cho khách thì bấm Sửa rồi thêm câu mẫu."),
@@ -301,10 +302,10 @@ function the(v, nap, coTelegram) {
 
 // ---------- biểu mẫu của một việc: dùng khi đặt mới và khi sửa ----------
 const khoMau = async () => { const [nguoiLam, quyTrinh] = await Promise.all([lay("/quy-trinh/nguoi-lam"), lay("/quy-trinh")]); return { nguoiLam, quyTrinh }; };
-// moi: đặt mới, việc cần làm đã gõ ở ô ngoài nên giờ chạy đứng đầu, thứ ít dùng gập lại
+// moi: đặt mới, việc cần làm đã gõ ở ô ngoài nên chỉ hỏi giờ và làm hay nhắc, còn lại đã có mặc định và gập lại
 function mauViec(v, { nguoiLam, quyTrinh }, coTelegram, nhanNut, gui_, thoi, moi) {
   const chon = (co, cap) => h("select", {}, cap.map(([ma, ten]) => h("option", { value: ma, selected: ma === co }, ten)));
-  const ten = h("input", { type: "text", required: !moi, maxlength: "120", value: v.ten, placeholder: moi ? "Để trống thì Zero tự đặt" : null, "data-loi": "Chưa đặt tên việc." }), kieu = chon(v.kieu, [["lam", "Zero làm rồi báo kết quả"], ["nhac", "Chỉ nhắc tôi"]]);
+  const ten = h("input", { type: "text", required: !moi, maxlength: "120", value: v.ten, placeholder: moi ? "Để trống thì Zero tự đặt" : null, "data-loi": "Chưa đặt tên việc." }), kieu = chon(v.kieu, [["lam", moi ? "Zero làm" : "Zero làm rồi báo kết quả"], ["nhac", "Chỉ nhắc tôi"]]);
   const giao = !moi && h("textarea", { rows: "3", required: true, value: v.loi_giao, "data-loi": "Chưa viết việc cần làm." }), gui = chon(v.gui_cho, [["", "Không gửi cho ai"], ["nguoi_nha", "Người nhà, nhân viên"], ["khach", "Khách, người ngoài"]]);
   const mau = h("textarea", { rows: "2", value: v.mau, placeholder: "Chào {tên}, mai {giờ} mình có hẹn nhé." });
   const ai = chon(v.chuyen_gia, [["", "Zero"], ...nguoiLam.map((c) => [c.ma, c.ten])]), qt = chon(v.quy_trinh, [["", "Không theo quy trình"], ...quyTrinh.map((q) => [q.ma, q.ten])]), quyen = chon(v.quyen, Object.entries(QUYEN).map(([ma, [t]]) => [ma, t]));
@@ -312,13 +313,12 @@ function mauViec(v, { nguoiLam, quyTrinh }, coTelegram, nhanNut, gui_, thoi, moi
     h("p", { class: "nho" }, coTelegram ? "Không chọn thì kết quả chỉ hiện ở chuông." : ["Anh chị chưa nối Telegram nên kết quả báo ở chuông. ", h("a", { href: "#/ung-dung" }, "Nối ở trang Ứng dụng"), "."]));
   const oGui = oNhap("Có gửi chữ cho ai khác không", gui), oAi = oNhap("Ai làm", ai), oQt = oNhap("Quy trình", qt), oQuyen = oNhap("Quyền", quyen, " ");
   const oMau = oNhap("Câu mẫu gửi khách", mau, "Chỗ thay đổi để trong ngoặc { }. Bấm Đồng ý 5 lần liền thì Zero được tự gửi, chỉ khi đúng câu này.");
-  const oKhac = h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Lựa chọn khác"), h("div", { class: "khoi" }, moi && [oQt, oAi, oGui, oMau, oTg]));
-  const anHien = () => { const nhac = kieu.value === "nhac"; oKhac.hidden = nhac; [oGui, oTg, oQt, oQuyen].forEach((o) => { o.hidden = nhac; }); oAi.hidden = nhac || !!qt.value || !nguoiLam.length; oQt.hidden ||= !quyTrinh.length; oMau.hidden = oGui.hidden || gui.value !== "khach";
+  const anHien = () => { const nhac = kieu.value === "nhac"; [oGui, oTg, oQt, oQuyen].forEach((o) => { o.hidden = nhac; }); oAi.hidden = nhac || !!qt.value || !nguoiLam.length; oQt.hidden ||= !quyTrinh.length; oMau.hidden = oGui.hidden || gui.value !== "khach";
     oQuyen.lastChild.textContent = quyen.value === "toan_quyen" && gui.value ? GUI_RA : QUYEN[quyen.value][1]; };
   [kieu, gui, qt, quyen].forEach((x) => x.addEventListener("change", anHien)); anHien();
   const l = oLich(v.lich, v.nguon), oTen = oNhap("Tên việc", ten), oKieu = oNhap("Tới giờ thì", kieu);
-  return bieuMau(moi ? [l.el, oKieu, oTen, oQuyen, oKhac]
-    : [oTen, oKieu, oNhap("Việc cần làm, hoặc câu nhắc", giao), oQt, oAi, l.el, oQuyen, oTg, oGui, oMau], nhanNut, () =>
+  return bieuMau(moi ? [h("div", { class: "bv-hai" }, l.oKhi, oKieu), l.than, h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Lựa chọn khác"), h("div", { class: "khoi" }, oTen, oQuyen, oQt, oAi, oGui, oMau, oTg, l.ghi))]
+    : [oTen, oKieu, oNhap("Việc cần làm, hoặc câu nhắc", giao), oQt, oAi, l.oKhi, l.than, l.ghi, oQuyen, oTg, oGui, oMau], nhanNut, () =>
     gui_({ ten: ten.value, kieu: kieu.value, ...(moi ? {} : { loi_giao: giao.value }), gui_cho: kieu.value === "nhac" ? "khong" : gui.value || "khong", mau: mau.value, qua_telegram: tg.checked, quyen: quyen.value, quy_trinh: qt.value, chuyen_gia: qt.value ? "" : ai.value, lich: l.doc() }), nut("Thôi", thoi));
 }
 
@@ -350,5 +350,5 @@ export function oLich(l, nguon) {
   };
   const ve = () => than.replaceChildren(...O[kieu.value]);
   kieu.addEventListener("change", ve); ve();
-  return { el: h("div", { class: "khoi" }, oNhap("Khi nào chạy", kieu), than, l.kieu !== "su_kien" && h("p", { class: "nho" }, "Zero chạy theo giờ chọn ở đây, không theo giờ viết trong câu. Muốn chạy khi nơi khác có tin thì thêm ở ", h("a", { href: "#/su-kien" }, "thẻ Sự kiện"), ".")), doc: () => ({ kieu: kieu.value, ...DOC[kieu.value]() }) };
+  return { oKhi: oNhap("Khi nào chạy", kieu), than, ghi: l.kieu !== "su_kien" && h("p", { class: "nho" }, "Zero chạy theo giờ chọn ở đây, không theo giờ viết trong câu. Muốn chạy khi nơi khác có tin thì thêm ở ", h("a", { href: "#/su-kien" }, "thẻ Sự kiện"), "."), doc: () => ({ kieu: kieu.value, ...DOC[kieu.value]() }) };
 }

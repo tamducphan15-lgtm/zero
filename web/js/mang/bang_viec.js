@@ -22,7 +22,7 @@ function theNho(v) {
   }
   function sua() {
     const l = oLich(v.lich);
-    o.replaceChildren(bieuMau([h("strong", {}, v.ten), l.el], "Lưu", async () => { await doi({ lich: l.doc() }); bao(`Đã lưu. Lần tới: ${v.lan_toi_chu || "khi có tin"}.`); }, nut("Thôi", ve)));
+    o.replaceChildren(bieuMau([h("strong", {}, v.ten), l.oKhi, l.than, l.ghi], "Lưu", async () => { await doi({ lich: l.doc() }); bao(`Đã lưu. Lần tới: ${v.lan_toi_chu || "khi có tin"}.`); }, nut("Thôi", ve)));
   }
   ve();
   return o;

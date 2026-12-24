@@ -12,3 +12,7 @@
 .b-hong > .so-buoc { background: var(--danger-wash); color: var(--danger-ink); }
 .buoc-soan { padding-top: var(--space-12); border-top: 1px solid var(--hairline); }
 .buoc-dau { display: grid; grid-template-columns: 110px 1fr; gap: var(--space-8); }
+.qt-chay { display: flex; align-items: flex-end; gap: var(--space-8); }
+.qt-chay > .o { flex: 1; min-width: 0; }
+.qt-chay textarea { min-height: 0; max-height: 9em; field-sizing: content; resize: none; }
+.qt-chay > .nut { flex: none; }
