@@ -1,21 +1,23 @@
-"""Kho SQLite: mở cho mỗi lần dùng, nâng cấp bằng danh sách lệnh theo thứ tự, sao lưu mỗi ngày."""
+"""Kho SQLite: mở cho mỗi lần dùng, nâng cấp bằng danh sách lệnh theo thứ tự. Sao lưu ở `luu.py`."""
 import os
 import re
 import secrets
-import shutil
 import sqlite3
 import threading
 import time
 import unicodedata
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
+
+import pywintypes
+import win32con
+import win32file
 
 from . import mang
 from .loi import Loi
 
-GIU_NGAY = 14
 BO_QUA = {".git", "node_modules", "__pycache__", ".venv"}
 goc = Path(".")
 _da_nang: dict[str, list[sqlite3.Connection]] = {}  # sổ đã nâng cấp, kèm các kết nối đang rảnh. Mở kết nối mới tốn gấp mấy lần một câu đọc
@@ -316,28 +318,38 @@ def sua(bo_nao: str, bang: str, ma: str, **cot) -> int:
     return ghi(bo_nao, f"UPDATE {bang} SET {','.join(f'{c}=?' for c in cot)} WHERE ma=?", *cot.values(), ma)
 
 
-def sao_luu() -> Path | None:
-    """Chép mọi .db và khoa.bin vào sao_luu/<ngày>. Ngày nào đã có bản sao thì thôi. Giữ 14 ngày."""
-    nguon = [p for p in (goc / "he_thong.db", *goc.glob("bo_nao/*/so.db")) if p.exists()]
-    dich = goc / "sao_luu" / datetime.now().strftime("%Y-%m-%d")
-    if not nguon or dich.exists():
-        return None
-    tam = dich.with_suffix(".dang")
-    shutil.rmtree(tam, ignore_errors=True)
-    for p in nguon:
-        ban = tam / p.relative_to(goc)
-        ban.parent.mkdir(parents=True, exist_ok=True)
-        tu, den = sqlite3.connect(p, timeout=15), sqlite3.connect(ban)
-        try:
-            tu.backup(den)
-        finally:
-            tu.close()
-            den.close()
-    if (goc / "khoa.bin").exists():
-        shutil.copy2(goc / "khoa.bin", tam / "khoa.bin")
-    tam.rename(dich)
-    han = (datetime.now() - timedelta(days=GIU_NGAY)).strftime("%Y-%m-%d")
-    for cu in dich.parent.iterdir():
-        if re.fullmatch(r"\d{4}-\d\d-\d\d", cu.name) and cu.name < han:
-            shutil.rmtree(cu, ignore_errors=True)
-    return dich
+def thay_so(ds: dict[str, Path | None]) -> None:
+    """Thay sổ của từng bộ não (trống là sổ chung) bằng tệp khác lúc khôi phục, `None` là bỏ hẳn sổ đó. Trong lúc thay không nơi nào mở được sổ mới, nơi đang đọc dở thì đợi nó xong.
+    Có chương trình khác giữ một sổ thì chưa sổ nào bị thay."""
+    with _khoa_nang:
+        for bo_nao in ds:
+            for con in _da_nang.pop(str(_duong(bo_nao)), []):
+                con.close()
+        han = time.monotonic() + 15
+        for bo_nao in ds:
+            duong = _duong(bo_nao)
+            if duong.exists():
+                con = sqlite3.connect(duong, timeout=15)
+                con.execute("PRAGMA wal_checkpoint(TRUNCATE)")  # dồn phần còn trong sổ WAL, rồi đóng là SQLite tự bỏ tệp đó
+                con.close()
+            while duong.exists() and _dang_bi_giu(duong):
+                if time.monotonic() > han:
+                    raise Loi(f"Có chương trình khác đang mở sổ {duong.name} của Zero nên chưa khôi phục, dữ liệu giữ nguyên.", "Đóng chương trình đó rồi làm lại.", 409)
+                time.sleep(0.05)
+        for bo_nao, moi in ds.items():
+            duong = _duong(bo_nao)
+            for thua in (duong.with_name(duong.name + "-wal"), duong.with_name(duong.name + "-shm")):
+                thua.unlink(missing_ok=True)
+            if moi:
+                duong.parent.mkdir(parents=True, exist_ok=True)
+                doi_cho(moi, duong, cho=15)
+            else:
+                duong.unlink(missing_ok=True)
+
+
+def _dang_bi_giu(p: Path) -> bool:
+    try:
+        win32file.CreateFile(str(p), win32con.GENERIC_READ, 0, None, win32con.OPEN_EXISTING, 0, None).Close()
+        return False
+    except pywintypes.error:
+        return True

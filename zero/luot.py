@@ -68,6 +68,8 @@ class Luot:
         self.bat_dau = self.luu_luc = time.monotonic()
         self.ly_do_dung = ("dung", None)
         self.viec: asyncio.Task | None = None
+        self.bien: dict[str, str] = {}  # biến môi trường thêm cho Claude Code
+        mang.dung_luot(self)
 
     def phat(self, kieu: str, **kem) -> None:
         self.su_kien.append({"n": len(self.su_kien) + 1, "kieu": kieu, **kem})
@@ -334,7 +336,7 @@ def yeu_cau(l: Luot, vao: str, phien: str | None) -> dong_co.YeuCau:
     may_chu["zero"] = {"type": "http", "url": f"http://127.0.0.1:{cong}/mcp/{l.chia}", "alwaysLoad": True}
     dan, l.vet["bai_hoc"] = loi_dan.cua(l)
     l.vet["dan"] = vet.dau(dan)
-    return dong_co.YeuCau(vao, l.cwd, dan, l.tam, may_chu, {}, co_may(l.nguoi), phien, cho_kq=vong.cho_kq(l.bo_nao), l=l)
+    return dong_co.YeuCau(vao, l.cwd, dan, l.tam, may_chu, l.bien, co_may(l.nguoi), phien, cho_kq=vong.cho_kq(l.bo_nao), l=l)
 
 
 async def _hoi_claude(l: Luot, vao: str) -> None:

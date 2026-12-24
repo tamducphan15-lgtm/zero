@@ -8,6 +8,7 @@ Một mảng khai được các tên sau, đều không bắt buộc:
 - NHAN: {tên công cụ: (câu người đọc, trường tham số hiện kèm)}. GHI: tập tên công cụ làm đổi thứ người dùng thấy, để bước kiểm lấy làm chứng.
 - HEN: tập tên công cụ đặt một chuyện sẽ tự tới sau (nhắc hẹn, canh trang), để lời "sẽ báo" của Zero không bị coi là hứa suông.
 - loi_dan(bo_nao, nguoi): đoạn thêm vào lời dẫn hệ thống. Ít đổi giữa các câu, để bộ nhớ đệm dùng lại được.
+- dung_luot(l): lượt vừa dựng xong, trước khi chạy. Đổi được `l.cwd` (thư mục làm), `l.quyen`, `l.bien` (biến môi trường của Claude Code).
 - kem_cau(l): đoạn đi kèm riêng câu này, đứng trước câu hỏi. Chỗ này mới đặt thứ tìm theo câu hỏi.
 - truoc_giao(l): hàm async, chạy khi Claude đã viết xong, trước khi soát. Sửa được `l.chu`.
 - truoc_buoc(l, ten, tham_so): ngay trước khi một công cụ ghi tệp hay lệnh máy chạy, dù máy nào đang trả lời. Tên là Write, Edit, NotebookEdit, Bash, ghi_bang, ghi_van_ban.
@@ -95,6 +96,10 @@ def loi_dan(bo_nao: str, nguoi: dict) -> str:
 
 def kem_cau(l) -> str:
     return _chu("kem_cau", l)
+
+
+def dung_luot(l) -> None:
+    _chu("dung_luot", l)
 
 
 async def truoc_giao(l) -> None:

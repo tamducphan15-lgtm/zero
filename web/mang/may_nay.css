@@ -1,0 +1,7 @@
+/* Trang Máy này. Thanh đo dùng lại của trang Chi phí. */
+.mn2-ds { list-style: none; padding: 0; }
+.mn2-ds > li { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-8) 0; border-top: 1px solid var(--hairline); }
+.mn2-ds > li > :first-child { flex: 1; min-width: 0; }
+.mn2-lenh { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.mn2-ds .o-chon > span { min-width: 0; }
+.mn2-tam { list-style: none; padding: var(--space-6) 0; max-height: 40dvh; overflow: auto; overflow-wrap: anywhere; }

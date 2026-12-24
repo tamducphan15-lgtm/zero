@@ -19,7 +19,8 @@ không chống tài khoản Windows khác.
 <goc>/he_thong.db              nguoi, phien, bo_nao, vai, loi_moi
 <goc>/bo_nao/<ma>/so.db        hoi_thoai, tin, bai_hoc, lan_thu, ket_noi, cong_cu, the, nhat_ky
 <goc>/bo_nao/<ma>/tep/         thư mục làm việc của Zero
-<goc>/sao_luu/<ngày>/          bản sao mỗi ngày của mọi .db và khoa.bin, giữ 14 ngày
+<goc>/sao_luu/                 kho sao lưu: khoi/ là nội dung, ban/ là danh sách tệp của từng lần chụp
+<goc>/cay_code/<phiên>/        cây làm việc riêng của phiên code
 ```
 - `tin`: vai (nguoi|zero), chu, cac_buoc (JSON: công cụ đã gọi, tham số, kết quả rút gọn, lỗi), ms, trang_thai (dang|xong|loi|dung).
 - `bai_hoc`: khi_nao, dung_la, sai_gi, cau_hoi (câu đã hỏi lúc sai), tin_sai, nguoi (trống là cả bộ não), bat, luc.
@@ -379,7 +380,7 @@ Ba loại trí nhớ khác nhau: **bài học** là cách làm, cách trả lờ
 Đo bằng model thật: `uv run python dung/do_tri_nho.py`. Thử cả đường: `uv run python dung/thu_tri_nho.py <cổng> <thư mục tạm>`.
 
 ### Mảng `tep`: tệp của bộ não trên trang
-- Tệp thật ở `bo_nao/<mã>/tep`. Cạnh đó, ngoài thư mục làm việc của model: `ban_cu` (bản trước, 50 bản mỗi tệp, 500 MB cả bộ não), `thung_rac` (30 ngày), `tim.db` (chỉ mục tìm trong nội dung, mất thì tự dựng lại), `tam`. Sao lưu hằng ngày chỉ chép sổ, không chép các thư mục này.
+- Tệp thật ở `bo_nao/<mã>/tep`. Cạnh đó, ngoài thư mục làm việc của model: `ban_cu` (bản trước, 50 bản mỗi tệp, 500 MB cả bộ não), `thung_rac` (30 ngày), `tim.db` (chỉ mục tìm trong nội dung, mất thì tự dựng lại), `tam`. Sao lưu chụp cả `tep`, `ban_cu`, `thung_rac`, không chụp `tim.db` và `tam`.
 - Mỗi tệp có một mốc (giờ ghi và cỡ). Lưu thì gửi kèm mốc đã đọc, lệch thì máy chủ không ghi và trả bản kia để người chọn; bản không được chọn vẫn nằm trong các bản trước. Tự lưu lúc gõ thì mười phút giữ một bản.
 - Zero sửa tệp: chỗ cắm `truoc_buoc` chạy trước Write, Edit, Bash, `ghi_bang`, `ghi_van_ban` ở mọi máy (Claude Code báo qua móc `/api/truoc-buoc/<chìa của lượt>`). Lệnh máy không nói rõ sẽ ghi tệp nào, nên chỉ cất được tệp có tên trong lệnh, và tệp trong thư mục có tên khi lệnh là lệnh xoá.
 - Mảng khác dùng: `ghi_tep`, `vao_thung_rac` ở `tep.py`; `moTep` ở `tep.js`; `duoiTep` để góp một khối dưới tệp đang xem.
@@ -557,3 +558,34 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 
 Mỗi đợt xong khi: bài kiểm xanh, tôi tự chạy lại bằng Claude thật, xem ảnh màn hình hai cỡ hai tông, mở dữ liệu của bản trước không mất gì, câu hỏi thường không chậm đi quá 0,3 giây.
 Bản anh đang dùng ở `D:\Zero-chay` chỉ đổi khi anh đóng Zero.
+
+### Trang Code (`ma_nguon.py`, `kho_git.py`, `cua_so_lenh.py`, `phien_claude.py`, `web/js/to-mau.js`)
+Chỉ Chủ. Cửa sổ lệnh thêm một điều: chỉ khi mở Zero từ chính máy này (`tu_may_nay`, câu 83).
+- **Phiên** là một hội thoại `loai='code'` kèm một dòng `ma_phien`. Chỗ cắm `dung_luot(l)` đổi `l.cwd`, `l.quyen`, `l.bien`, nên trò chuyện, soát, thẻ, dừng, máy dự phòng chạy y như chat. `l.bien` bỏ python riêng của Zero khỏi PATH để lệnh dùng đúng python của máy.
+- **Mốc** nằm ở kho git riêng của Zero cho từng phiên (`bo_nao/<mã>/moc_code/<phiên>.git`), không đụng kho của người dùng, giữ đúng từng byte (bỏ qua `.gitattributes`, theo `.gitignore`). Cất ngay trước bước đầu tiên có thể đổi tệp, nên câu chỉ hỏi thì không tốn gì. Trả về mốc nào cũng cất lúc này trước.
+- **Cây riêng**: `cay_code/<phiên>`, nhánh `zero/<tên>-<mã>`. Xoá phiên mà còn tệp chưa lưu thì để nguyên cây.
+- **Ba mức** dùng lại `quyen.py`: Lập kế hoạch là `doc`, Hỏi khi cần là `de_xuat`, Toàn quyền là `toan_quyen`. Mức nào thì gộp hay đẩy vào bản chính, đẩy đè lịch sử cũng hiện thẻ (`kho_git.vao_ban_chinh`).
+- **GitHub** qua `gh`. Một phút xem kiểm tra tự động một lần; đỏ thì mở lượt sửa kèm nhật ký, xong tự đẩy lại, ba lần chưa được thì báo người. Máy chưa có `gh` thì vẫn đẩy nhánh bằng git và nói rõ phần chưa làm được.
+- **Phiên Claude Code sang Zero** (câu 78): code đọc tệp phiên, lấy lời đã nhờ, kế hoạch, các mục, tệp đã sửa, lời cuối; kể vào câu đầu của phiên mới. Không ghi gì vào `~/.claude`.
+
+### Chi phí và Máy này (`chi_phi.py`, `may_nay.py`)
+Chỉ Chủ.
+- Số của từng câu trả lời lấy thẳng từ `tin.vet`. Lời gọi model chạy nền không thuộc câu nào (nhặt điều nhớ, chắt Wiki, chấm bài học, chạy thử) vào sổ chung `cp_nen`, ghi ở `dong_co.hoi_json` và `vet.chot`. Vì vậy tổng của trang luôn bằng tổng vết cộng sổ nền. ChatGPT và máy gọi bằng khoá không báo giá: trang nói rõ bao nhiêu lần chưa có giá, không đoán.
+- Tổng tính cả máy, phần bóc tách (nguồn, việc, ai làm, model) chỉ của bộ não đang mở.
+- Gói tháng: Claude Code gửi `rate_limit_event` ở mỗi lượt, `cp_han` giữ cửa sổ 5 giờ và cả tuần. Tới 80 và 95% thì nhắc, mỗi mốc một lần cho mỗi cửa sổ.
+- Trần ngày, tháng: nhắc ở 50, 80, 100%, mỗi mốc một lần. Bật phanh thì chạm trần là đưa công tắc AI tự vận hành của mọi bộ não về Tắt; người bật lại thì trong kỳ đó không tắt nữa.
+- **Chương trình còn sót**: lúc một lượt hay một lệnh máy xong, `CayTienTrinh.tha` hỏi Windows trong nhóm tiến trình của nó còn ai sống và ghi vào `mn_ct` (số hiệu kèm giờ bắt đầu). Chỉ dừng được thứ có trong sổ này, không dò theo tên.
+- **Tệp tạm**: chỉ nhìn trong thư mục dữ liệu, xem trước rồi mới dọn, lúc dọn thì xét lại từng món.
+
+### Sao lưu và cập nhật (`luu.py`, `sao_luu.py`, `cap_nhat.py`)
+Chỉ Chủ.
+- **Kho sao lưu** (`luu.KhoLuu`): nội dung tệp nằm theo dấu sha256 nên tệp không đổi chỉ chiếm chỗ một lần; mỗi lần chụp là một danh sách tệp. Chụp mọi thứ trong thư mục dữ liệu và thư mục có sẵn của các bộ não, trừ thứ tạm, bộ giọng nói, chỉ mục tìm, cây và mốc của phiên code.
+- **Bản ở ngoài** là cùng khuôn đó, mã hoá AES-GCM, chìa lấy từ mật khẩu qua scrypt, tên khối là HMAC nên nhìn vào thư mục không biết có tệp gì. Muối nằm trong kho, vì vậy chỉ cần thư mục và mật khẩu là mở được ở máy mới. Zero giữ chìa đã mã hoá bằng `khoa.bin`, không giữ mật khẩu.
+- **Nhịp**: từ hai giờ sáng, hôm nay chưa có bản đầy đủ thì chụp; máy tắt đêm thì lúc mở chụp bù. Bảy ngày mỗi ngày một bản, rồi mỗi tuần một bản tới 30 ngày (câu 86). Mỗi tuần đọc lại trọn bản mới nhất, so dấu, mở thật từng sổ. Mã đổi thì lúc mở chụp các sổ trước khi nâng cấp.
+- **Khôi phục**: chụp lúc này trước, đọc ra và so dấu hết, rồi mới thay. `kho.thay_so` chặn mọi nơi mở sổ trong lúc thay; có chương trình khác giữ sổ thì không thay gì. Chỉ bỏ tệp đã có trong bản chụp trước khi khôi phục. Xong thì công tắc AI tự vận hành về Tắt và tin Telegram chưa gửi coi như đã gửi, để không làm lại việc đã làm.
+- **Cập nhật** bằng nút ở Cài đặt: lấy bản mới ra chỗ riêng, chạy trọn bài kiểm, cho nó mở một bản sao các sổ (`python -m zero kiem`), đạt mới có nút Chuyển. Trước khi chuyển, bản cũ viết sẵn `ve-ban-cu.cmd`. `Zero.cmd` mở lại khi mã thoát là 75; Zero tắt vì lỗi mà tệp đó còn thì về bản cũ, và bản cũ trả các sổ về như trước lúc chuyển. Bản mới trả lời được trong 90 giây thì tự bỏ tệp đó.
+  Muốn đi theo bản nào thì nhìn nhánh theo dõi, không có thì nhánh chính của `origin`, không có nữa thì nhánh chính của kho trên máy.
+- Thử thật: `uv run python dung/thu_may_tinh.py <cổng>` (một phút, Claude thật), `uv run python dung/thu_cap_nhat.py <cổng>` (ba phút, hai kho mẫu).
+
+### Đọc video YouTube (`youtube.py`)
+Công cụ `doc_youtube` lấy phụ đề công khai của video, ưu tiên phụ đề người viết theo tiếng gốc, mỗi đoạn chừng nửa phút kèm mốc thời gian. Không có phụ đề thì nói không có, không đoán.

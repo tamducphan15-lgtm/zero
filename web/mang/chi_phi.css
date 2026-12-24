@@ -1,0 +1,18 @@
+/* Trang Chi phí. Ô số và danh sách dùng lại của trang Chất lượng. */
+.cp-chon { flex-wrap: wrap; max-width: 100%; }
+.cp-chon span { padding: var(--space-6) var(--space-12); font-size: var(--fs-14); }
+.cp-goi { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--space-14); }
+.cp-goi progress { margin: var(--space-6) 0; }
+.cp-goi .nhieu progress::-webkit-progress-value { background: var(--yellow); }
+.cp-goi .nhieu progress::-moz-progress-bar { background: var(--yellow); }
+.cp-ton { list-style: none; padding: 0; }
+.cp-ton .nut-chu { margin-left: calc(-1 * var(--space-8)); color: var(--accent-ink); }
+.cp-ngay { list-style: none; padding: 0; display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid var(--border); }
+.cp-ngay li { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+.cp-ngay li:hover { background: var(--surface-2); }
+.cp-cot { width: 100%; max-width: 28px; margin: 0 auto; background: var(--accent2); border-radius: 4px 4px 0 0; }
+.cp-truc { display: flex; justify-content: space-between; font-size: var(--fs-12); color: var(--text3); }
+.cp-tach { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--space-10); }
+.cp-tach .cl-dong > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.cp-thanh { display: block; height: 6px; margin-top: var(--space-4); background: var(--accent2); border-radius: 0 var(--radius-vien) var(--radius-vien) 0; }
+.cp-tran { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-12); }

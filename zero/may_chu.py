@@ -44,20 +44,10 @@ async def _vao(yc: Request, n: dict) -> JSONResponse:
     return tra
 
 
-async def _sao_luu_moi_ngay() -> None:
-    while True:
-        try:
-            if ban := await asyncio.to_thread(kho.sao_luu):
-                nhat_ky.ghi("", "Sao lưu", str(ban))
-        except Exception as e:
-            nhat_ky.ghi("", "Sao lưu hỏng", f"{type(e).__name__}: {e}", loi=True)
-        await asyncio.sleep(3600)  # mỗi giờ ngó một lần, mỗi ngày chỉ có một bản
-
-
 @asynccontextmanager
 async def _song(app: FastAPI):
     app.state.mcp = mcp_zero.quan_ly()
-    nen = [asyncio.create_task(v) for v in (*(ham() for _, ham in mang.gop("chay_nen")), _sao_luu_moi_ngay(), tinh_trang_claude(), theo_lich.canh_gio())]
+    nen = [asyncio.create_task(v) for v in (*(ham() for _, ham in mang.gop("chay_nen")), tinh_trang_claude(), theo_lich.canh_gio())]
     async with app.state.mcp.run():
         await tg_bot.mo_het()
         await viec_dai.mo_lai()

@@ -73,6 +73,9 @@ def _ung_dung_hong(buoc: list[dict]) -> bool:
 
 def chot(l, trang_thai: str, tat_may: bool) -> None:
     l.vet["ban"] = ban()
+    if l.thu:  # lượt chạy thử không vào sổ tin, nhưng vẫn tốn tiền
+        from .mang import chi_phi
+        chi_phi.ghi_nen(l.bo_nao, "Chạy thử bài học, bộ đề", l.vet.get("dong_co", ""), l.vet)
     if trang_thai == "loi":
         l.vet.setdefault("nguon_loi", "ha_tang" if tat_may else "zero")
     if trang_thai == "xong" or l.vet.get("nguon_loi") == "model":

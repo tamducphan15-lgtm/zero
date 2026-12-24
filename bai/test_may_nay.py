@@ -1,0 +1,63 @@
+"""Máy này: chỉ dừng được chương trình do chính Zero mở và còn sót, chỉ dọn tệp Zero tự sinh ra và đã quá hạn."""
+import os
+import subprocess
+import sys
+import time
+
+import psutil
+import pytest
+
+from zero import dong_co, kho
+
+NGU = "import time; time.sleep(60)"
+
+
+@pytest.fixture
+def con_sot():
+    """Một lệnh máy của Zero đã xong mà chương trình nó mở vẫn chạy, và một chương trình y hệt do người khác mở."""
+    mo = f"import subprocess,sys; print(subprocess.Popen([sys.executable,'-S','-c','{NGU}'], creationflags=0x08000000).pid)"
+    p = subprocess.Popen([sys._base_executable, "-S", "-c", f"input(); {mo}"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    cay = dong_co.CayTienTrinh(p.pid)
+    con = int(p.communicate("\n")[0])
+    cay.tha()
+    ngoai = subprocess.Popen([sys._base_executable, "-S", "-c", NGU])
+    yield con, ngoai
+    ngoai.kill()
+    if psutil.pid_exists(con):
+        psutil.Process(con).kill()
+
+
+def test_chi_dung_chuong_trinh_do_zero_mo(tam, nhi, con_sot):
+    con, ngoai = con_sot
+    ds = {c["pid"]: c for c in tam.goi("GET", "/api/may-nay")["con_sot"]}
+    assert con in ds and ngoai.pid not in ds and "time.sleep" in ds[con]["lenh"] and not ds[con]["co_cua_so"]
+    nhi.goi("POST", "/api/may-nay/dung", ma=403, pid=[con])
+    assert tam.goi("POST", "/api/may-nay/dung", pid=[con, ngoai.pid, os.getpid()]) == {"so": 1}
+    assert not psutil.pid_exists(con) and ngoai.poll() is None
+    assert not tam.goi("GET", "/api/may-nay")["con_sot"]
+
+
+def test_so_hieu_cu_roi_vao_chuong_trinh_khac_thi_khong_dung(tam, con_sot):
+    _, ngoai = con_sot
+    kho.them("", "mn_ct", pid=ngoai.pid, tao=1.0, ten="cu.exe", nao="", tin="", luc=kho.bay_gio())
+    assert tam.goi("POST", "/api/may-nay/dung", pid=[ngoai.pid]) == {"so": 0}
+    assert ngoai.poll() is None and not kho.mot("", "SELECT 1 FROM mn_ct WHERE pid=?", ngoai.pid)
+
+
+def test_so_do_cua_may(tam):
+    r = tam.goi("GET", "/api/may-nay")
+    assert 0 < r["ram"]["dung"] < r["ram"]["tong"] and 0 <= r["cpu"] <= 100 and any(d["du_lieu"] and d["con"] > 0 for d in r["dia"])
+
+
+def test_don_tep_tam_xem_truoc_va_chi_don_thu_qua_han(tam):
+    cu, moi, nguoi = kho.goc / "tam/kq/aa/cu.txt", kho.goc / "tam/kq/aa/moi.txt", kho.goc / "bo_nao/aa/tep/cua-toi.txt"
+    for t in (cu, moi, nguoi):
+        t.parent.mkdir(parents=True, exist_ok=True)
+        t.write_text("x" * 1000)
+    lau = time.time() - 9 * 86400
+    os.utime(cu, (lau, lau))
+    os.utime(nguoi, (lau, lau))
+    ds = tam.goi("GET", "/api/may-nay/tam")
+    assert [x["duong"] for x in ds] == ["tam/kq/aa/cu.txt"] and ds[0]["co"] == 1000
+    r = tam.goi("POST", "/api/may-nay/tam", tep=["tam/kq/aa/cu.txt", "tam/kq/aa/moi.txt", "bo_nao/aa/tep/cua-toi.txt", "../x"])
+    assert r == {"so": 1, "co": 1000} and not cu.exists() and moi.exists() and nguoi.exists()

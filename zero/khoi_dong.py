@@ -1,4 +1,4 @@
-"""Mở cùng Windows: một lối tắt trong thư mục Startup của người dùng. Mở kiểu này thì cửa sổ thu nhỏ, không bật trình duyệt."""
+"""Mở lại sau khi cập nhật, và mở cùng Windows: một lối tắt trong thư mục Startup của người dùng. Mở kiểu này thì cửa sổ thu nhỏ, không bật trình duyệt."""
 import os
 from pathlib import Path
 
@@ -8,6 +8,19 @@ import win32com.client
 from . import kho, luot, nhat_ky
 
 THU_NHO = 7
+MA_MO_LAI = 75  # Zero.cmd thấy mã này thì mở lại Zero
+may = None  # máy chủ đang chạy, `__main__` đặt vào
+_xin_mo_lai = False
+
+
+def mo_lai() -> None:
+    """Tắt êm rồi để `Zero.cmd` mở lại."""
+    global _xin_mo_lai
+    _xin_mo_lai = may.should_exit = True
+
+
+def ma_thoat() -> int:
+    return MA_MO_LAI if _xin_mo_lai else 0
 
 
 def _tep() -> Path:
