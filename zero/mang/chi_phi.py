@@ -107,7 +107,7 @@ def _cac_luot(bo_nao: str, tu: str) -> list[dict]:
     """Mọi câu trả lời và lời gọi nền của một bộ não từ ngày đó, cùng một khuôn."""
     ds = kho.doc(bo_nao, """SELECT substr(t.luc, 1, 10) ngay, json_extract(t.vet, '$.tien') tien, ifnull(json_extract(t.vet, '$.token_vao'), 0) vao, ifnull(json_extract(t.vet, '$.token_dem'), 0) dem,
             ifnull(json_extract(t.vet, '$.token_ra'), 0) ra, ifnull(json_extract(t.vet, '$.model'), '') model, h.loai, h.chuyen_gia, h.ma hoi_thoai, h.ten cuoc, v.ma viec, v.ten ten_viec, t.chu LIKE ? im,
-            EXISTS(SELECT 1 FROM tg_di WHERE loai='tra' AND khoa=t.ma) tg
+            EXISTS(SELECT 1 FROM tg_di WHERE loai='tra' AND khoa=t.ma) tg, (SELECT count(*) FROM json_each(t.cac_buoc) WHERE value ->> '$.ten' IN ('Read', 'Grep', 'Glob', 'doc_tep')) mo_tep
         FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai LEFT JOIN lan_chay c ON c.ma=t.lan LEFT JOIN viec v ON v.ma=c.viec
         WHERE t.vai='zero' AND t.trang_thai<>'dang' AND t.luc>=? AND json_extract(t.vet, '$.token_vao')>0""", chu_dong.IM + "%", tu)
     for x in ds:
@@ -167,7 +167,7 @@ def ton_nhat(ds: list[dict], ngay: int) -> list[dict]:
             gom = ", ".join(f"{ten_viec.lower()} {so} {'lượt' if ten_viec == BO_DE else 'câu'}" + (f" ({de[-1]} mỗi lượt)" if ten_viec == BO_DE and (de := [x["de"] for x in cac if x["de"]]) else "") for ten_viec, so in Counter(x["ten_viec"] for x in cac).most_common())
             cach = "Phần lớn là chạy bộ đề. Chỉ chạy lại khi bảng giá hay cách làm đã đổi." if sum(x["tien"] for x in cac if x["ten_viec"] == BO_DE) * 2 > tien else "Khách hỏi nhiều thì phần này tăng. Đặt trần mỗi tháng ở trang Khách, thẻ Bot trả lời."
         elif loai == "code":
-            cach = "Tách mỗi việc một phiên. Phiên dài thì câu nào cũng phải đọc lại cả phiên." if n > 12 else "Nói rõ tệp nào cần sửa ngay từ đầu, để Zero khỏi đọc cả kho." if doc > 150_000 else "Phiên mới nào cũng phải đọc phần dặn dò từ đầu. Việc nhỏ cùng một chỗ thì nhắn tiếp trong phiên đang mở."
+            cach = "Tách mỗi việc một phiên. Phiên dài thì câu nào cũng phải đọc lại cả phiên." if n > 12 else "Nói rõ tệp nào cần sửa ngay từ đầu, để Zero khỏi đọc cả kho." if sum(x["mo_tep"] for x in cac) > 6 * n else "Phiên mới nào cũng phải đọc phần dặn dò từ đầu. Việc nhỏ cùng một chỗ thì nhắn tiếp trong phiên đang mở."
         else:
             cach = "Cuộc này dài nên câu nào cũng phải đọc lại từ đầu. Xong một chuyện thì mở cuộc mới." if n > 12 or doc > 200_000 else "Cuộc mới nào cũng phải đọc phần dặn dò từ đầu. Còn cùng một chuyện thì hỏi tiếp trong cuộc đang mở."
         ra.append({"ten": ten or "Cuộc chưa có tên", "loai": NGUON["lich" if loai == "viec" else loai] if loai in NGUON or loai == "viec" else loai, "tien": round(tien, 4), "phan": round(tien * 100 / tong) if tong else 0, "lan": n, "gom": gom[0].upper() + gom[1:], "cach": cach,

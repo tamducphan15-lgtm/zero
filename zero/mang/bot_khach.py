@@ -56,7 +56,7 @@ Bạn nhắn tin trả lời khách cho {shop}. Xưng "{xung}", gọi khách là
 # Các ô phải điền
 - tra_loi: đúng chữ khách sẽ đọc. goi_nguoi: trống, hoặc vài chữ vì sao cần nhân viên.
 - mon: tên các món mà tra_loi nói là tiệm có bán, chép đúng như tài liệu.
-- ho_so: chỉ điền khi tin vừa rồi khách nói về chính họ (tên, số điện thoại, địa chỉ, và ghi: cỡ, màu, sở thích). Không có thì bỏ qua cả ô này.
+- ho_so: chỉ điền khi tin vừa rồi khách nói về chính họ (tên, số điện thoại, địa chỉ, và ghi: cỡ, màu, sở thích). dia_chi là nơi giao khách vừa nói, kể cả khác nơi cũ. Không có thì bỏ qua cả ô này.
 - don: khách muốn mua thì kieu "don", muốn đặt lịch thì "lich". Khách chỉ hỏi thì bỏ qua cả ô này. mon là món khách chọn, tên chép như tài liệu. luc là giờ hẹn đúng lời khách. tu_lay: khách nói tự tới tiệm lấy. chot: khách đã nói rõ là lấy, là đặt, và đã cho số điện thoại.
 {cong_khai}"""
 CONG_KHAI = "- Đây là bình luận công khai dưới bài đăng{bai}: ai cũng đọc được. Trả lời một câu, không nêu số điện thoại, địa chỉ, tên đầy đủ của khách; cần nói riêng thì mời khách nhắn tin cho trang.\n"
@@ -64,7 +64,7 @@ HO = """
 # Lần này nhân viên của tiệm nhờ viết hộ
 Người đọc bản này là chính nhân viên, họ xem lại rồi tự gửi cho khách. Phần này thay cho mọi luật ở trên về việc gọi nhân viên.
 - tra_loi: viết thẳng câu trả lời khách như nhân viên nhắn. Không viết "nhờ nhân viên", "báo nhân viên", "nhân viên sẽ", "em hỏi lại", "em kiểm tra lại".
-- Khách xin đổi giờ, đổi món, huỷ, hoàn tiền hay đang phàn nàn: xem các tin trước đó và Tài liệu rồi viết câu nhận lời, nhắc lại đúng điều khách xin. Có phần Đơn đang mở mà cần kể lại đơn thì kể theo phần đó, thêm món tiệm vừa nhận ở các tin sau, đừng sót món nào. Tài liệu ghi là không được thì từ chối nhẹ và nói đúng lý do trong Tài liệu.
+- Khách xin đổi giờ, đổi món, huỷ, hoàn tiền hay đang phàn nàn: xem các tin trước đó và Tài liệu rồi viết câu nhận lời, nhắc lại đúng điều khách xin. Có phần Đơn đang mở mà cần kể lại đơn thì kể theo phần đó, thêm món tiệm vừa nhận ở các tin sau, đừng sót món nào. Đơn lúc này chưa ai sửa, nên nói "em đổi", "em ghi nhận", không nói là đã sửa xong hay đã ghi lại rồi. Tài liệu ghi là không được thì từ chối nhẹ và nói đúng lý do trong Tài liệu.
 - goi_nguoi: chỉ ghi khi Tài liệu và các tin trước đó thiếu hẳn một thông tin để trả lời, ghi gọn đúng thông tin đó, ví dụ "giá bánh trung thu". Khi đó tra_loi chỉ nói phần đã biết, không biết gì thì để trống.
 """
 NGUOI_QUYET = ("gio", "hua", "lam_thay")  # viết hộ nhân viên thì giờ giao, lời hứa là việc họ quyết: nhắc họ xem lại, không bắt viết lại
@@ -200,7 +200,7 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
     quen, dan = f"{bot['dat']['shop']} {bot['ten']} {ho_so.get('ten') or ''} {bot['dat']['xung']}", _loi_dan(b, bot, kieu, bai) + (HO if ho else "")
     ke = "\n".join(f"{'Khách' if t['vai'] == 'khach' else 'Tiệm'}: {t['chu'] or '(ảnh)'}" for t in tin[:len(tin) - len(cum)][-NHO_LAI:])
     cau = (f"# Các tin trước đó\n{ke or '(chưa có)'}\n\n" + (f"# Đã biết về khách\n{biet}\n\n" if (biet := ', '.join(f'{k}: {ho_so[k]}' for k in ("ten", "dien_thoai", "dia_chi", "ghi") if ho_so.get(k))) else "")
-           + (f"# Đơn đang mở\n{don_mo}\n\n" if don_mo else "") + f"# Tin của khách, cần trả lời\n{hoi}")
+           + (f"# Đơn đang mở\n{don_mo}\n" + ("" if ho else "Nhân viên đang giữ đơn này. Khách chỉ xin đổi nó thì bỏ qua ô don, nói đã ghi nhận, nhân viên sẽ xác nhận lại.\n") + "\n" if don_mo else "") + f"# Tin của khách, cần trả lời\n{hoi}")
     sai: list[dict] = []
     for model in (NHE, CHINH):  # câu khó thì model chính đọc nhiều tài liệu hơn
         chu_nguon, du = await asyncio.to_thread(nguon, b, bot, f"{hoi}\n{loi_khach[-600:]}", TRAN_TAI_LIEU if model == NHE else TRAN_KY)
@@ -230,7 +230,7 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
             return goi_nguoi("don_lon", f"Đơn chừng {tien_viet(lon)}, từ mức {tien_viet(bot['dat']['muc_tien'])} phải có người", nhap=chu)
         if not ho and not vi_sao and loai != "lac_de" and chua_ro:
             vi_sao = f"Bot chưa rõ: {hoi[:200]}"
-        sai = kiem_khach.kiem(chu, loi_khach, n, quen=quen, mon=[str(m) for m in kq.get("mon") or []], loi_dan=dan, cong_khai=kieu == "binh_luan") if chu else [{"loai": "trong", "chi_tiet": "không viết gì"}]
+        sai = kiem_khach.kiem(_bo_ngay_gan(chu) if ho else chu, loi_khach, n, quen=quen, mon=[str(m) for m in kq.get("mon") or []], loi_dan=dan, cong_khai=kieu == "binh_luan") if chu else [{"loai": "trong", "chi_tiet": "không viết gì"}]
         if day_viec := ho and bool(_DAY_VIEC.search(kiem_khach.gon(chu))):
             sai = [{"loai": "day_viec", "chi_tiet": "hẹn nhân viên trả lời, mà người gửi câu này chính là nhân viên"}]
         ra["kiem"] = sai
@@ -249,18 +249,37 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
     return xong(chu=chu, nhap="")
 
 
+_PHI = re.compile(r"\b(?:(?:phí|tiền|cước) (?:giao|ship|vận chuyển)|ship)\b|\bgiao\b(?=[^.,;!?\n\d]*(?:\d{1,3}\b[^.,;!?\n\d]*)?\bphí\b)", re.I)
+_HET_CAU = re.compile(r"[;!?\n]|\.(?!\d)")
+_NOI_KHAC = re.compile(r"\s*(?:,|còn|và)[^\d]*\b(?:quận|huyện|phường|khu vực|nội|ngoại|ngoài|các|xa|tỉnh)\b", re.I)
+
+
 def phi_giao(loi_tiem: list[str]) -> float | None:
-    """Phí giao tiệm vừa nói với khách, để đơn xác nhận ra đúng con số đó. Nói một khoảng, hay kèm điều kiện, thì để người điền."""
+    """Phí giao tiệm vừa nói với khách, để đơn xác nhận ra đúng con số đó. Nói một khoảng, nhiều nơi nhiều giá, hay kèm điều kiện, thì để người điền."""
     for chu in reversed(loi_tiem):
-        for m in re.finditer(r"\bphí (?:giao|ship|vận chuyển)([^\d.,;\n]{0,45}?)(?=\d)", chu, re.I):  # "phí giao trong Đà Lạt là 20.000đ"
-            co = kiem_khach.tien(chu[m.end():])
-            if not re.search(r"\bmiễn\s*$", chu[:m.start()], re.I) and not re.search(r"\b(?:từ|trên|dưới|đơn|miễn|tới|đến)\b", m[1], re.I) and co and co[0][2] == 0 and not re.match(r"\s*(?:-|–|đến|tới|hoặc|/)", chu[m.end() + co[0][3]:]):
-                return co[0][0]
+        for m in _PHI.finditer(chu):  # "phí giao quận 1 là 20.000đ", "giao tới 5 Pasteur, quận 3 phí 20k"
+            cau = chu[m.end():]
+            cau = cau[:het.start()] if (het := _HET_CAU.search(cau)) else cau
+            co = kiem_khach.tien(cau)
+            if not co or re.search(r"\bmiễn\s*$", chu[:m.start()], re.I):
+                continue
+            giua, sau = cau[:co[0][2]], cau[co[0][3]:]
+            if re.search(r"\b(?:từ|trên|dưới|đơn|miễn|bánh|món|tổng)\b|\b(?:tới|đến|khoảng)\s*$", giua, re.I) or "," in giua and not re.search(r"\b(?:là|phí)\s*:?\s*$", giua, re.I):
+                continue
+            if re.match(r"\s*(?:-|–|đến|tới|hoặc|/)", sau) or _NOI_KHAC.match(sau) and kiem_khach.tien(sau):
+                continue
+            return co[0][0]
     return None
 
 
 def tien_viet(so: float) -> str:
     return f"{so:,.0f}đ".replace(",", ".")
+
+
+def _bo_ngay_gan(chu: str) -> str:
+    """Ngày kèm sau chữ "mai" ở câu viết hộ là do Zero tính ra, tài liệu không có là đúng rồi."""
+    gan = {f"{d.day}/{d.month}" for d in (datetime.now() + timedelta(days=i) for i in range(3))}
+    return re.sub(r"\s*\((\d+/\d+)\)", lambda m: "" if m[1] in gan else m[0], chu)
 
 
 def _ho_so_that(h: dict, hoi: str) -> dict:
@@ -350,7 +369,7 @@ async def _lo(b: str, cuoc: str) -> None:
             if che == "tu":
                 khach.chay(_hien_soan(b, c))
             async with _cung_luc:
-                kq = await soan(b, bot, [{**t, "tep": json.loads(t["tep"])} for t in tin], kho.mot(b, "SELECT * FROM kh_khach WHERE ma=?", c["khach"]), c["kieu"], c["bai"])
+                kq = await soan(b, bot, [{**t, "tep": json.loads(t["tep"])} for t in tin], kho.mot(b, "SELECT * FROM kh_khach WHERE ma=?", c["khach"]), c["kieu"], c["bai"], don_mo=don.don_mo(b, cuoc, cua_nguoi=True) if (don := mang.tat_ca().get("don_khach")) else "")
             moi = _cuoc(b, cuoc)
             if not moi or moi["lo"] == "nguoi" or not moi["cho_luc"]:
                 return _ghi_luot(b, bot, cuoc, "bo", "Người đã vào trả lời", kq)
@@ -393,7 +412,8 @@ async def _giao(b: str, bot: dict, c: dict, tin: list[dict], kq: dict, che: str,
         don_khach.tu_bot(b, bot, cuoc, {**{k: kq["ho_so"].get(k, "") for k in ("ten", "dien_thoai", "dia_chi")}, **kq["don"], "phi": phi_giao([*(t["chu"] for t in tin if t["vai"] != "khach"), kq["chu"]])})
     if kq["goi"]:
         kho.sua(b, "kh_cuoc", cuoc, can=kq["goi"][:500])
-        khach.bao_nguoi(b, cuoc, f"{c['ten'] or 'Một khách'} cần người trả lời", f"{NHOM[kq['nhom']]}. {kq['goi']}\nKhách nhắn: {tin[-1]['chu'][:300]}", c["cho_luc"])
+        nhom, hoi = NHOM[kq["nhom"]], tin[-1]["chu"][:300]  # "Khách đòi gặp người: Cho mình gặp nhân viên" đã nói đủ thì thôi nhắc lại
+        khach.bao_nguoi(b, cuoc, f"{c['ten'] or 'Một khách'} cần người trả lời", ("" if kq["goi"].startswith(nhom) else f"{nhom}. ") + kq["goi"] + ("" if hoi[:200] in kq["goi"] else f"\nKhách nhắn: {hoi}"), c["cho_luc"])
     chu = _noi_ai(bot, c, tin, nay) + kq["chu"]
     if che == "soan":
         dat_nhap(b, cuoc, kq["nhap"] or chu, kq["goi"], den, bot["ma"])

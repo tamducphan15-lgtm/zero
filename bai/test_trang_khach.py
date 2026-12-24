@@ -122,6 +122,30 @@ def test_vua_hua_doi_gio_thi_don_moi_sua_mot_lan_bam(p, lan, tam):  # noqa: F811
     lan.nhan("Cảm ơn tiệm nhé")
 
 
+def test_vua_gui_cau_hua_thi_nut_xac_nhan_khoa_ngay_va_tin_cuoi_con_thay(p, lan, tam):  # noqa: F811
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    c = kho.mot(nao, "SELECT * FROM kh_cuoc WHERE kenh=?", lan.k["ma"])
+    ma = don_khach._them(nao, "don", c, {"mon": [{"ten": "Trà đào", "sl": 1, "gia": 45000, "ghi": ""}], "luc": "5 giờ chiều 1/1", "ten": "Lan", "dien_thoai": "0900000001", "dia_chi": "", "ghi": "", "lay": True})
+    p.set_viewport_size({"width": 1280, "height": 640})
+    p.goto("/#/khach/" + c["ma"])
+    the, o, xac_nhan = p.locator(f'.kh-don[data-ma="{ma}"]'), p.get_by_role("textbox", name="Trả lời khách"), "Xác nhận, báo khách"
+    expect(the.get_by_role("button", name=xac_nhan)).to_be_enabled()
+    con_thay = "() => { const t = document.querySelector('.kh-tin'); return t.scrollHeight - t.scrollTop - t.clientHeight < 2; }"
+    o.fill("Dạ soát chậm, em dời\ngiờ lấy\nsang 6 giờ chiều 1/1 ạ\nEm cảm ơn chị")
+    p.wait_for_function(con_thay)
+    o.press("Enter")
+    expect(the.get_by_role("button", name=xac_nhan)).to_be_disabled(timeout=1000)
+    expect(the).to_contain_text("Đang so câu vừa gửi")
+    p.wait_for_function(con_thay)
+    expect(the).to_contain_text("Vừa hứa với khách", timeout=15000)
+    the.get_by_role("button", name="Giữ như cũ").click()
+    expect(o).to_have_value(re.compile("vẫn giữ lấy lúc 5 giờ chiều 1/1"))
+    expect(the.get_by_role("button", name=xac_nhan)).to_be_enabled()
+    o.fill("")
+    tam.goi("POST", f"/api/don-khach/{ma}/bo")
+    lan.nhan("Cảm ơn tiệm nhé")
+
+
 def test_dan_tai_lieu_phai_tu_dat_ten_nam_o_thu_muc_tai_lieu_trung_ten_thi_hoi(p, tam):  # noqa: F811
     nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     p.goto("/#/khach/bot/moi")
