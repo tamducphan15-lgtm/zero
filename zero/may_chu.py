@@ -75,7 +75,7 @@ app = FastAPI(title="Zero", lifespan=_song, docs_url=None, redoc_url=None, opena
 @app.middleware("http")
 async def chi_nhan_tu_may_nay(yc: Request, tiep):
     """Trang web lạ mở trong cùng trình duyệt không gọi được vào Zero."""
-    if not tu_may_nay(yc):
+    if not yc.url.path.startswith("/su-kien/") and not tu_may_nay(yc):  # /su-kien là chỗ dịch vụ ngoài gọi vào, chìa là mã dài trong địa chỉ
         return JSONResponse({"loi": "Zero chỉ nhận lời gọi từ chính trang của nó trên máy này.", "cach_sua": None}, 403)
     tra = await tiep(yc)
     tra.headers.setdefault("X-Content-Type-Options", "nosniff")

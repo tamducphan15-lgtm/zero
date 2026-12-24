@@ -376,7 +376,8 @@ def _nhan_so(duong: Path, co_san: set[str], chu: str) -> None:
             con.execute(f"UPDATE OR IGNORE \"{b}\" SET nguoi=? WHERE nguoi<>'' AND nguoi NOT IN ({','.join('?' * len(co_san))})", (chu, *co_san))
         for b, lenh in {"ket_noi": "bat=0, trang_thai='loi', loi='Khoá không đi theo tệp xuất.', cach_sua='Nhập lại khoá hoặc đăng nhập lại rồi bật lên.'", "viec": "bat=0", "hoi_thoai": "phien=NULL",
                         "tin": "trang_thai='dung' WHERE trang_thai='dang'", "the": "trang_thai='het_han' WHERE trang_thai LIKE 'cho%'", "viec_dai": "trang_thai='dung' WHERE trang_thai='dang'",
-                        "lan_chay": "trang_thai='dung' WHERE trang_thai IN ('dang', 'cho_lai')"}.items():
+                        "lan_chay": "trang_thai='dung' WHERE trang_thai IN ('dang', 'cho_lai')",
+                        "sk_nguon": "bat=0, khoa_bam=ma, dung_vi='Bộ não vừa nhập từ tệp. Bật lại để nghe tiếp, địa chỉ nhận tin thì phải bấm Đổi mã.'"}.items():
             if b in bang:
                 con.execute(f"UPDATE {b} SET {lenh}")
         for b in bang & {"tep_rac", "tep_ban"}:  # thùng rác và các bản trước nằm ngoài thư mục tệp, không đi theo
