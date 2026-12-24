@@ -379,7 +379,7 @@ def test_zero_soan_ho_vao_o_go(tam, bot, khach_moi):
     k = khach_moi()
     k.nhan("polo sao đáp: Dạ áo thun polo 250.000đ ạ")
     c = yen(k, lambda c: c["tin"])
-    assert tam.goi("POST", f"{B}/soan/{c['ma']}") == {"chu": "Dạ áo thun polo 250.000đ ạ", "luu_y": ""}
+    assert tam.goi("POST", f"{B}/soan/{c['ma']}") == {"chu": "Dạ áo thun polo 250.000đ ạ", "thieu": False, "luu_y": ""}
     assert not [g for g in k.hang.gui if g["toi"] == k.ma]
 
 
@@ -403,3 +403,20 @@ def test_nguoi_khong_quan_ly_va_bo_nao_khac_khong_dung_toi_bot(nhi, bot):
     nhi.goi("PATCH", f"{B}/{bot['ma']}", 404, che_do="tat")
     nhi.goi("GET", f"{B}/{bot['ma']}/bo-de", 404)
     assert not nhi.goi("GET", B)["ds"] and khach
+
+
+def test_khach_cho_nguoi_ma_nhan_them_thi_bao_lai_mot_lan(tam, bot, khach_moi, monkeypatch):
+    bot["bat"]()
+    k = khach_moi()
+    chuong = lambda c: [x["tieu_de"] for x in tam.goi("GET", "/api/bao")["ds"] if x["viec"] == f"khach/{c['ma']}" and not x["da_doc"]]  # noqa: E731
+    k.nhan("Cho mình gặp nhân viên với")
+    k.tra()
+    c = yen(k, lambda c: c["can"])  # mở cuộc ra xem là chuông tắt
+    assert not chuong(c)
+    monkeypatch.setattr(khach, "_dang_mo", {})
+    kho.sua(k.nao, "kh_cuoc", c["ma"], cho_luc=(datetime.now().astimezone() - timedelta(minutes=2)).isoformat(timespec="seconds"))
+    k.nhan("Shop ơi còn đó không")
+    assert "vẫn đang đợi, vừa nhắn thêm" in doi(lambda: chuong(c))[0]
+    k.nhan("Alo")
+    doi(lambda: kho.mot(k.nao, "SELECT 1 FROM kh_tin WHERE cuoc=? AND chu='Alo'", c["ma"]))
+    assert len(chuong(c)) == 1

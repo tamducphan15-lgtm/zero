@@ -35,6 +35,7 @@ BANG = ["""
     CREATE INDEX wiki_ban_theo_ma ON wiki_ban(ma);
 """]
 # ghi_chu_doan.rowid = ghi_chu.so * MOI_TRANG + thứ tự đoạn. Đọc, ghi chỉ mục nằm ở `zero/ghi_chu.py`. wiki_ban: chữ trước mỗi lần Zero hay nút bấm đổi một trang, để hoàn tác; ma là câu trả lời hoặc lần bấm
+KHO_TL = "Tài liệu"  # tài liệu thêm cho bot, chuyên gia nằm ở thư mục này (KHO_TL trong web/js/rieng.js). Không phải ghi chú: xem, sửa ở trang Tệp
 HAN = {"gia_so_lieu": 90, "quy_dinh": 180, "kien_thuc": 365}
 NGUONG_KEM, TRAN_KEM = 0.62, 1600
 
@@ -564,16 +565,16 @@ def danh_sach(q: str = "", b: str = Depends(bo)):
     dong_bo(b)
     q = q.strip()
     with kho.mo(b) as con:
-        tong = con.execute("SELECT count(*) FROM ghi_chu").fetchone()[0]
+        tong, tai_lieu = con.execute("SELECT count(*) FILTER(WHERE duong NOT LIKE ?1), count(*) FILTER(WHERE duong LIKE ?1) FROM ghi_chu", (KHO_TL + "/%",)).fetchone()
         if q:
-            ten = [dict(h) for h in con.execute("SELECT * FROM ghi_chu WHERE bo_dau(ten) LIKE '%' || ? || '%' ORDER BY length(ten) LIMIT 20", (kho.bo_dau(q),))]
+            ten = [dict(h) for h in con.execute("SELECT * FROM ghi_chu WHERE bo_dau(ten) LIKE '%' || ? || '%' AND duong NOT LIKE ? ORDER BY length(ten) LIMIT 20", (kho.bo_dau(q), KHO_TL + "/%"))]
         else:
-            ten = [dict(h) for h in con.execute("SELECT * FROM ghi_chu ORDER BY sua DESC LIMIT 60")]
+            ten = [dict(h) for h in con.execute("SELECT * FROM ghi_chu WHERE duong NOT LIKE ? ORDER BY sua DESC LIMIT 60", (KHO_TL + "/%",))]
     ra = {h["duong"]: _bay(b, h) for h in ten}
     for d in tim(b, q, 40) if q else ():
-        if d["diem"] >= 0.4:
+        if d["diem"] >= 0.4 and not d["duong"].startswith(KHO_TL + "/"):
             ra[d["duong"]] = {**_bay(b, d), **ra.get(d["duong"], {}), "doan": cat_ngan(re.sub(r"\s*\[\^\d+\]|[*_`~]{2,}|(?:^|(?<=: ))- ", "", d["goc"], flags=re.M).replace("\n", " "), 180)}
-    return {"tong": tong, "ds": list(ra.values())[:60]}
+    return {"tong": tong, "tai_lieu": tai_lieu, "ds": list(ra.values())[:60]}
 
 
 @router.get("/api/wiki/trang")

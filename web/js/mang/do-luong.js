@@ -1,6 +1,6 @@
 // Trang Chất lượng: Zero đúng bao nhiêu, sai vì đâu, tốn bao nhiêu; và nút đưa câu đã sửa vào bộ đề của bộ não.
 import { h, bieu, nut, khoiLoi, bao, baoLoi, lucNao } from "../dom.js";
-import { goi, lay } from "../goi.js";
+import { goi, lay, phien } from "../goi.js";
 
 const ngayThang = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
 const tien = (n) => n.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: n < 0.1 ? 3 : 2 }) + " đô";
@@ -114,7 +114,7 @@ async function trangChatLuong(goc) {
   await nap();
 }
 
-export const trang = [{ ta: "Zero trả lời đúng tới đâu, sai vì đâu. Tiền thì xem ở thẻ Chi phí.", ma: "chat-luong", ten: "Chất lượng", bt: "do_luong", trong: "cai-dat", thu: 20, ve: trangChatLuong }];
+export const trang = [{ get ta() { return "Zero trả lời đúng tới đâu, sai vì đâu." + (phien.toi?.nguoi.la_chu ? " Tiền thì xem ở thẻ Chi phí." : ""); }, ma: "chat-luong", ten: "Chất lượng", bt: "do_luong", trong: "cai-dat", thu: 20, ve: trangChatLuong }];
 
 // Chỉ hiện dưới câu trả lời lại sau khi bị sửa.
 export const nutTin = (tin) => {

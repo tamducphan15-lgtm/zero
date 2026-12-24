@@ -25,7 +25,7 @@ BANG = ["""
         lan_sua INTEGER NOT NULL DEFAULT 0, tu_sua TEXT NOT NULL DEFAULT '');
     CREATE TABLE ma_moc(so INTEGER PRIMARY KEY AUTOINCREMENT, hoi_thoai TEXT NOT NULL, tin TEXT NOT NULL DEFAULT '', vi TEXT NOT NULL, cay TEXT NOT NULL, luc TEXT NOT NULL);
     CREATE INDEX ma_moc_theo_phien ON ma_moc(hoi_thoai, so);
-    """, "ALTER TABLE ma_moc ADD COLUMN ve_so INTEGER"]  # ve_so: mốc cất ngay trước khi trả về, và đã trả về mốc nào
+    """, "ALTER TABLE ma_moc ADD COLUMN ve_so INTEGER", "ALTER TABLE ma_moc ADD COLUMN ten TEXT NOT NULL DEFAULT ''"]  # ve_so: mốc cất ngay trước khi trả về, và đã trả về mốc nào
 MUC = {"doc": "chỉ xem và lập kế hoạch, không đổi tệp nào, không chạy lệnh", "de_xuat": "làm trong thư mục này, gửi hay đẩy gì ra ngoài thì hỏi trước", "toan_quyen": "tự làm hết trong thư mục này"}
 SUA_NHIEU_NHAT, NHIP = 3, 60
 GIU_MOC = 30 * 86400  # giây: phiên đã xoá mà cây riêng còn tệp chưa lưu thì mốc của nó nằm lại chừng này
@@ -370,7 +370,7 @@ def nhan_claude(phien: str = can(), n: dict = Depends(chi_chu), b: str = Depends
 
 @router.get("/{ma}")
 def mo_phien(p: dict = Depends(_p), b: str = Depends(bo)):
-    moc = kho.doc(b, "SELECT m.so, m.vi, m.luc, m.tin, ifnull(n.chu, '') cau FROM ma_moc m LEFT JOIN tin t ON t.ma=m.tin LEFT JOIN tin n ON n.ma=t.tra_loi_cho WHERE m.hoi_thoai=? ORDER BY m.so DESC LIMIT 100", p["hoi_thoai"])
+    moc = kho.doc(b, "SELECT m.so, m.vi, m.ten, m.luc, m.tin, ifnull(n.chu, '') cau FROM ma_moc m LEFT JOIN tin t ON t.ma=m.tin LEFT JOIN tin n ON n.ma=t.tra_loi_cho WHERE m.hoi_thoai=? ORDER BY m.so DESC LIMIT 100", p["hoi_thoai"])
     return {**{k: p[k] for k in ("goc", "thu_muc", "muc", "ten", "pr", "pr_url", "ci", "lan_sua")}, "ma": p["hoi_thoai"], "cay": bool(p["nhanh"]), "cho_nhan": bool(p["mang_sang"]),
             **kho_git.tinh_trang(Path(p["thu_muc"])), "gh": bool(kho_git.lenh_gh()), "moc": [{**m, "cau": m["cau"][:120]} for m in moc], "da_ve": da_ve(b, p["hoi_thoai"])}
 
@@ -408,6 +408,12 @@ def xem_khac(tu: int, nay: str, tep: str, p: dict = Depends(_p), b: str = Depend
 @router.post("/{ma}/moc", dependencies=[Depends(_o_may)])
 def dat_moc(p: dict = Depends(_p), b: str = Depends(bo)):
     return {"so": chup(b, p, "nguoi")["so"]}
+
+
+@router.patch("/{ma}/moc", dependencies=[Depends(_o_may)])
+def ten_moc(so: int = can(), ten: str = can(), p: dict = Depends(_p), b: str = Depends(bo)):
+    kho.ghi(b, "UPDATE ma_moc SET ten=? WHERE hoi_thoai=? AND so=?", ten.strip()[:80], p["hoi_thoai"], so)
+    return {}
 
 
 @router.post("/{ma}/ve", dependencies=[Depends(_o_may)])

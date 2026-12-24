@@ -14,7 +14,7 @@ const lay = async (cach, duong, than) => {
   return d;
 };
 
-const ds = h("ol", { class: "kh-tin", "aria-live": "polite" }), dangSoan = h("li", { class: "nho kh-dang", hidden: true }, h("span", { class: "xoay" }), h("span", {})), daGui = h("li", { class: "nho kh-dang", hidden: true }, "Đã gửi. Tiệm sẽ trả lời ngay ở đây."), loi = h("p", { class: "kk-loi", role: "alert" });
+const ds = h("ol", { class: "kh-tin", "aria-live": "polite" }), dangSoan = h("li", { class: "nho kh-dang", hidden: true }, h("span", { class: "xoay" }), h("span", {})), daGui = h("li", { class: "nho kh-dang", hidden: true }, "Đã gửi. Tiệm sẽ trả lời ở đây."), loi = h("p", { class: "kk-loi", role: "alert" });
 const o = h("textarea", { rows: "1", maxlength: "2000", placeholder: "Nhắn cho " + T.ten, "aria-label": "Tin nhắn", onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); gui(); } } });
 const bong = (vai, chu, anh, dau) => h("li", { class: "kh-bong " + (vai === "khach" ? "ra" : "vao"), "data-ma": dau }, h("div", { class: "kh-than-bong" }, chu && h("p", { class: "kh-chu" }, chu), anh));
 goc.replaceChildren(h("header", { class: "kk-dau" }, h("h1", {}, T.ten), window.parent !== window && nutHinh("dong", "Đóng khung chat", () => parent.postMessage("zero-dong", "*"))), ds, loi, h("div", { class: "kk-go" }, o, h("button", { type: "button", class: "nut nut-xac-nhan", "aria-label": "Gửi", onclick: () => gui() }, "Gửi")));

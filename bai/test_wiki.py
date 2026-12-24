@@ -328,3 +328,13 @@ def test_lien_ket_chet_noi_sang_duoc_ghi_chu_ten_gan_giong(ba):
     r = bam(ba, viec="noi_sang", duong=chet["gan"][0]["duong"], den=chet["ten"])
     assert (ba.goc / "Thực đơn.md").read_text("utf-8") == "Bán [[Trà đào cam sả|trà]]." and ba.goi("GET", "/api/wiki/soat")["lien_ket_chet"] == []
     assert hoan_tac(ba, r["ma"]) == 200 and "[[Trà đào|trà]]" in (ba.goc / "Thực đơn.md").read_text("utf-8")
+
+
+def test_tai_lieu_cua_bot_khong_lan_vao_ghi_chu(ba):
+    viet(ba, "Wiki/Công thức.md", "Bột, bơ, trứng.")
+    truoc = ba.goi("GET", "/api/wiki")
+    viet(ba, "Tài liệu/Bảng giá tháng 12.md", "Bánh sừng bò 30.000đ")
+    r = ba.goi("GET", "/api/wiki")
+    assert (r["tong"], r["ds"], r["tai_lieu"]) == (truoc["tong"], truoc["ds"], truoc["tai_lieu"] + 1)
+    assert ba.goi("GET", "/api/wiki?q=bảng giá tháng 12")["ds"] == [] == ba.goi("GET", "/api/wiki?q=bánh sừng bò")["ds"]
+    assert "30.000" in tim(ba, "bánh sừng bò giá bao nhiêu")  # Zero vẫn tra được

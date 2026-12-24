@@ -12,6 +12,7 @@
 .mn-claude { max-height: 50dvh; overflow-y: auto; }
 .mn-claude li, .mn-moc li { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) 0; border-bottom: 1px solid var(--hairline); }
 .mn-claude li > div, .mn-moc li > div { flex: 1; min-width: 0; }
+.mn-ten-moc { min-height: 34px; padding: 0 var(--space-8); font-weight: var(--fw-600); }
 .mn-moc p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .trang-cuon:has(.mn) { overflow: hidden; }
@@ -69,6 +70,7 @@
 .mn-duoi li { display: flex; gap: var(--space-8); }
 
 @media (max-width: 860px) {
+  .mn .buoc > summary { min-height: 44px; }
   .mn-khung[data-tab="chat"] .mn-phai, .mn-khung:not([data-tab="chat"]) .mn-trai { display: none; }
   .mn-phai { border-left: 0; }
   .mn-dau select, .mn-dau .nut { font-size: var(--fs-14); padding: 0 var(--space-10); }

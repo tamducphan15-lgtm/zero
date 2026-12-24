@@ -197,10 +197,11 @@ export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac]
 export const baoLoi = (e) => bao([e.loi || String(e), e.cach_sua].filter(Boolean).join(" "), { loi: true });
 
 // ---------- tiêu đề của thẻ trình duyệt: số chưa đọc, đang cần bấm ----------
-const td = { so: 0, can: false };
+const td = { so: 0, cho: 0, can: false }; // so: chuông chưa đọc; cho: khách đang chờ người, còn nguyên khi chuông đã xem
 export function datTieuDe(moi) {
   Object.assign(td, moi);
-  document.title = (td.so ? `(${td.so}) ` : "") + (td.can ? "Cần bấm · " : "") + (window.giaoDien?.dat.ten || "Zero");
+  const so = Math.max(td.so, td.cho), ten = (so ? `(${so}) ` : "") + (td.can ? "Cần bấm · " : "") + (window.giaoDien?.dat.ten || "Zero");
+  if (document.title !== ten) document.title = ten;
 }
 
 // ---------- hộp hỏi ----------

@@ -77,6 +77,51 @@ def test_don_con_thieu_gia_thi_khong_xac_nhan_duoc_va_noi_ro_thieu_gi(p, lan, ta
     lan.nhan("Cảm ơn tiệm, còn bánh kem không?")
 
 
+def test_don_moi_tu_hien_form_dang_go_khong_mat_va_so_cho_nguoi_o_moi_noi(p, lan, tam):  # noqa: F811
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    c = kho.mot(nao, "SELECT * FROM kh_cuoc WHERE kenh=?", lan.k["ma"])
+    p.goto("/#/khach/don")
+    the, so = p.locator(".ung-dung", has_text="Bông lan"), p.locator(".kh-so-don")
+    the.get_by_role("button", name="Sửa").click()
+    p.get_by_label("Ghi chú").fill("Gói quà")
+    cu = int(so.inner_text())
+    ma = don_khach._them(nao, "don", c, {"mon": [{"ten": "Trà đào", "sl": 1, "gia": 45000, "ghi": ""}], "luc": "9 giờ, lấy tại tiệm", "ten": "Lan", "dien_thoai": "0900000001", "dia_chi": "", "ghi": ""})
+    moi = p.locator(f'.ung-dung[data-ma="{ma}"]')
+    expect(moi).to_be_visible(timeout=10000)
+    expect(p.get_by_label("Ghi chú")).to_have_value("Gói quà")
+    expect(so).to_have_text(str(cu + 1), timeout=10000)
+    expect(p).to_have_title(re.compile(r"^\(\d+\)"))
+    expect(moi).not_to_contain_text("Còn thiếu")
+    moi.get_by_role("button", name="Sửa").click()
+    expect(moi.get_by_label("Địa chỉ")).to_be_hidden()
+    moi.get_by_label("Khách tới lấy tại tiệm").uncheck()
+    expect(moi.get_by_label("Địa chỉ")).to_be_visible()
+    moi.get_by_role("button", name="Thôi").click()
+    moi.get_by_role("button", name="Bỏ").click()
+    expect(moi).to_have_count(0)
+    expect(so).to_have_text(str(cu), timeout=10000)
+
+
+def test_vua_hua_doi_gio_thi_don_moi_sua_mot_lan_bam(p, lan, tam):  # noqa: F811
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    c = kho.mot(nao, "SELECT * FROM kh_cuoc WHERE kenh=?", lan.k["ma"])
+    ma = don_khach._them(nao, "don", c, {"mon": [{"ten": "Trà đào", "sl": 1, "gia": 45000, "ghi": ""}], "luc": "5 giờ chiều 1/1", "ten": "Lan", "dien_thoai": "0900000001", "dia_chi": "", "ghi": "", "lay": True})
+    p.set_viewport_size({"width": 390, "height": 844})
+    p.goto("/#/khach/" + c["ma"])
+    p.get_by_role("textbox", name="Trả lời khách").fill("Dạ em dời sang 6 giờ chiều 1/1 ạ")
+    p.get_by_role("button", name="Gửi", exact=True).click()
+    dai = p.locator(".kh-don-cho")
+    expect(dai).to_contain_text("chưa sửa theo lời hứa", timeout=15000)
+    dai.click()
+    the = p.locator(f'dialog .kh-don[data-ma="{ma}"]')
+    expect(the.get_by_role("button", name="Xác nhận, báo khách")).to_be_disabled()
+    the.get_by_role("button", name="Sửa đơn theo lời hứa").click()
+    expect(the).to_contain_text("6 giờ chiều 1/1")
+    expect(the.get_by_role("button", name="Xác nhận, báo khách")).to_be_enabled()
+    tam.goi("POST", f"/api/don-khach/{ma}/bo")
+    lan.nhan("Cảm ơn tiệm nhé")
+
+
 def test_dan_tai_lieu_phai_tu_dat_ten_nam_o_thu_muc_tai_lieu_trung_ten_thi_hoi(p, tam):  # noqa: F811
     nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     p.goto("/#/khach/bot/moi")
@@ -107,10 +152,11 @@ def test_dan_tai_lieu_phai_tu_dat_ten_nam_o_thu_muc_tai_lieu_trung_ten_thi_hoi(p
     tam.goi("DELETE", "/api/bot-khach/" + p.url.split("/")[-1])
 
 
-def test_dang_mo_dung_cuoc_thi_loi_bao_ve_cuoc_do_tu_tat(p, lan, tam):  # noqa: F811
+def test_dang_mo_dung_cuoc_thi_loi_bao_ve_cuoc_do_tu_tat(p, lan, tam, monkeypatch):  # noqa: F811
     nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     c = kho.mot(nao, "SELECT ma FROM kh_cuoc WHERE kenh=?", lan.k["ma"])["ma"]
     p.goto("/#/viec")
+    monkeypatch.setattr(khach, "_dang_mo", {})  # bài trước vừa mở đúng cuộc này
     khach.bao_nguoi(nao, c, "Lan cần người trả lời", "Hỏi bánh trung thu", "thu1")
     loi = p.locator(".bao-noi", has_text="Lan cần người trả lời")
     expect(loi).to_be_visible(timeout=10000)
@@ -121,7 +167,7 @@ def test_dang_mo_dung_cuoc_thi_loi_bao_ve_cuoc_do_tu_tat(p, lan, tam):  # noqa: 
     assert not kho.mot(nao, "SELECT 1 FROM bao WHERE viec=? AND da_doc=0", f"khach/{c}")
 
 
-def test_mo_cuoc_la_go_duoc_ngay_lui_mot_lan_ve_danh_sach(p, lan):  # noqa: F811
+def test_mo_cuoc_la_go_duoc_ngay_lui_mot_lan_ve_danh_sach(p, lan, tam):  # noqa: F811
     p.goto("/#/viec")
     expect(p.locator('.muc[href="#/khach"]')).to_have_attribute("data-moi", "1")
     p.locator('.muc[href="#/khach"]').click()
@@ -139,6 +185,9 @@ def test_mo_cuoc_la_go_duoc_ngay_lui_mot_lan_ve_danh_sach(p, lan):  # noqa: F811
     p.keyboard.press("Enter")
     o.fill("Dạ có ạ")
     o.press("Enter")
+    expect(p.locator(".kh-dau")).to_contain_text("Đơn đợi xác nhận")  # trả lời rồi mà đơn chưa ai xác nhận thì vẫn là đang chờ người
+    for d in tam.goi("GET", "/api/don-khach")["ds"]:
+        tam.goi("POST", f"/api/don-khach/{d['ma']}/bo")
     expect(p.locator('.muc[href="#/khach"]')).not_to_have_attribute("data-moi", re.compile("."))
 
 

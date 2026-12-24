@@ -1,5 +1,5 @@
 /* Bot khách: thử nhắn, bộ đề, điều đã học. Bong bóng dùng chung với khach.css. */
-.bk-ten { color: inherit; text-decoration: none; }
+.bk-ten { display: inline-block; padding-block: 12px; margin-block: -12px; color: inherit; text-decoration: none; }
 .bk-ten:hover { text-decoration: underline; text-underline-offset: 3px; }
 .bk-che { max-width: 100%; flex-wrap: wrap; }
 .bk-gio .o { flex: 1 1 120px; }
