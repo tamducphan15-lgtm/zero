@@ -6,6 +6,7 @@ Một mảng khai được các tên sau, đều không bắt buộc:
 - CONG_CU: danh sách mt.Tool; `goi(l, ten, tham_so)` chạy công cụ, trả chữ (hàm thường chạy ở luồng riêng, hàm async chạy thẳng).
 - CHI_CHU: tập tên công cụ chỉ lượt của Chủ mới có.
 - NHAN: {tên công cụ: (câu người đọc, trường tham số hiện kèm)}. GHI: tập tên công cụ làm đổi thứ người dùng thấy, để bước kiểm lấy làm chứng.
+- HEN: tập tên công cụ đặt một chuyện sẽ tự tới sau (nhắc hẹn, canh trang), để lời "sẽ báo" của Zero không bị coi là hứa suông.
 - loi_dan(bo_nao, nguoi): đoạn thêm vào lời dẫn hệ thống. Ít đổi giữa các câu, để bộ nhớ đệm dùng lại được.
 - kem_cau(l): đoạn đi kèm riêng câu này, đứng trước câu hỏi. Chỗ này mới đặt thứ tìm theo câu hỏi.
 - truoc_giao(l): hàm async, chạy khi Claude đã viết xong, trước khi soát. Sửa được `l.chu`.
@@ -48,6 +49,11 @@ def nhan() -> dict[str, tuple[str, str]]:
 @cache
 def ghi() -> frozenset[str]:
     return frozenset(f"mcp__zero__{t}" for _, d in gop("GHI") for t in d)
+
+
+@cache
+def hen() -> frozenset[str]:
+    return frozenset(f"mcp__zero__{t}" for _, d in gop("HEN") for t in d)
 
 
 @cache

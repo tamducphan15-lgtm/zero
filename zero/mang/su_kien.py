@@ -11,11 +11,12 @@ import re
 import secrets
 import time
 from datetime import datetime, timedelta
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, urlsplit
 
+import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Request
 
-from .. import bao, cong_ung_dung, ket_noi, kho, khoa, luot, nguoi, nhat_ky, quyen, so_lieu, theo_lich
+from .. import bao, cong_ung_dung, doc_trang, ket_noi, kho, khoa, luot, nguoi, nhat_ky, quyen, so_lieu, theo_lich
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
 
@@ -40,6 +41,8 @@ GOM_CHO, GOM_TOI_DA = 10, 20  # giây đợi thêm cho đủ chuyện giống nh
 GIAN = (30, 120, 600, 3600)  # giây giữa các lần thử lại
 HONG_LIEN = 5
 TRUNG_CHU = timedelta(minutes=10)  # không có mã sự kiện thì hai lời gọi y hệt nhau trong chừng này là một: bên gửi gọi lại vì tưởng chưa tới
+IT_NHAT = {"trang": 15, "ung_dung": 5}  # phút giữa hai lần tự đi xem
+TRAN_NHO = 5000  # số dòng cũ của ứng dụng còn nhớ để biết dòng nào mới
 LAM = ("viec", "cong_cu", "bao")
 PHEP = {"bang": "bằng", "chua": "có chữ", "lon_hon": "lớn hơn", "nho_hon": "nhỏ hơn"}
 MOI, NOI = "mỗi mục", " › "
@@ -96,10 +99,15 @@ def _o_chon(n: dict, du) -> list[dict]:
     return [{"o": o, "ten": ten_o(o), "gia": ", ".join(str(v) for v in co)[:2000]} for o in chon if (co := lay(du, o))]
 
 
+def _kin(gia: str) -> str:
+    """Chữ của người ngoài không được giả làm dòng đóng khung dữ liệu hay làm một dòng riêng của Zero."""
+    return re.sub(r"(h[êế]t\s+d[ữư]\s*li[ệê]u[\s.]*)\]", r"\1)", gia, flags=re.I).replace("\n", "\n  ")
+
+
 def _ke(n: dict, ds: list[dict], dau: str) -> str:
     """Chuyện vừa xảy ra, cho lượt của Zero. `dau` đứng đầu để lúc mở lại tìm ra lần chạy này."""
     moi = 18_000 // len(ds)
-    phan = [f"Lúc {s['luc'][11:19]} ngày {s['luc'][8:10]}/{s['luc'][5:7]}:\n" + "\n".join(f"- {t['ten']}: {t['gia']}" for t in _o_chon(n, json.loads(s["du"])))[:moi] for s in ds]
+    phan = [f"Lúc {s['luc'][11:19]} ngày {s['luc'][8:10]}/{s['luc'][5:7]}:\n" + "\n".join(f"- {t['ten']}: {_kin(t['gia'])}" for t in _o_chon(n, json.loads(s["du"])))[:moi] for s in ds]
     return f"(mã {dau}) Từ \"{n['ten']}\"" + (f", {len(ds)} sự kiện" if len(ds) > 1 else "") + ".\n" + "\n".join(phan)
 
 
@@ -153,7 +161,19 @@ def ra(bo_nao: str, n: dict) -> dict:
     dem = {h["trang_thai"]: h["n"] for h in kho.doc(bo_nao, "SELECT trang_thai, count(*) n FROM su_kien WHERE nguon=? GROUP BY trang_thai", n["ma"])}
     return {**{k: n[k] for k in ("ma", "loai", "ten", "dung_vi", "tu_choi", "lam", "xem_luc", "loi", "luc")}, "bat": bool(n["bat"]), "gom": bool(n["gom"]), "telegram": bool(n["telegram"]),
             "co_ky": bool(n["ky"]), "loc": [{**d, "ten": ten_o(d["o"])} for d in json.loads(n["loc"])], "chon": [{"o": o, "ten": ten_o(o)} for o in json.loads(n["chon"])],
-            "dich": dich, "canh": json.loads(n["canh"]), "cuoi": cuoi, "dem": dem}
+            "dich": dich, "canh": json.loads(n["canh"]), "thay": _dang_thay(n), "cuoi": cuoi, "dem": dem}
+
+
+def _dang_thay(n: dict) -> str:
+    """Lần xem gần nhất thấy gì, để người biết Zero đang canh đúng chỗ."""
+    c, m = json.loads(n["canh"]), json.loads(n["moc"])
+    if n["loai"] == "webhook" or not m:
+        return ""
+    if n["loai"] == "ung_dung":
+        return f"Đang nhớ {len(m.get('da', []))} dòng cũ, chỉ báo dòng mới."
+    if c["xem"] == "gia":
+        return f"Giá đang là {m['chu']}." if m.get("chu") else ""
+    return (f"Đang có chữ này: {m['chu']}" if m.get("chu") else "Chưa thấy chữ này.") if c["xem"] == "chu" else f"Đang nhớ {len(m.get('dong', []))} dòng chữ của trang."
 
 
 def _cot(bo_nao: str, nguoi_: str, n: dict, t: dict) -> dict:
@@ -217,6 +237,24 @@ def _dia_chi(ma: str) -> str:
 
 def _bam(ma: str) -> str:
     return hashlib.sha256(ma.encode()).hexdigest()
+
+
+async def tao_canh(bo_nao: str, nguoi_: str, t: dict) -> dict:
+    """Canh trang hay canh ứng dụng. Xem ngay một lần: hỏng thì nói luôn chứ không tạo, được thì lần đó là mốc, chưa báo gì."""
+    c = _chuan_canh(bo_nao, t["loai"], t.get("canh") or {})
+    _, moc = await _xem(bo_nao, t["loai"], c, {})
+    cot = await asyncio.to_thread(_cot, bo_nao, nguoi_, {"ten": ""}, {"lam": "bao", "telegram": True, **t, "ten": (t.get("ten") or "").strip() or _ten_canh(bo_nao, t["loai"], c)})
+    ma = kho.ma_moi()
+    kho.them(bo_nao, "sk_nguon", ma=ma, nguoi=nguoi_, loai=t["loai"], canh=json.dumps(c, ensure_ascii=False), moc=json.dumps(moc, ensure_ascii=False), toi=time.time() + c["phut"] * 60,
+             xem_luc=kho.bay_gio(), luc=kho.bay_gio(), **cot)
+    nhat_ky.ghi(bo_nao, "Bắt đầu canh", cot["ten"])
+    return ra(bo_nao, _lay(bo_nao, nguoi_, ma))
+
+
+def _ten_canh(bo_nao: str, loai: str, c: dict) -> str:
+    if loai == "ung_dung":
+        return f"Dòng mới ở {kho.mot(bo_nao, 'SELECT ten FROM ket_noi WHERE ma=?', c['ung_dung'])['ten']}"
+    return {"doi": "Canh đổi ở ", "chu": f"Canh chữ {c['chu'][:30]} ở ", "gia": f"Canh giá {c['mon'][:30]} ở ".replace("  ", " ")}[c["xem"]] + urlsplit(c["url"]).netloc.removeprefix("www.")
 
 
 def tao_webhook(bo_nao: str, nguoi_: str, t: dict) -> dict:
@@ -319,6 +357,121 @@ def nhan(ma_kin: str, dau, tho: bytes) -> dict:
     return {"nhan": True, "trung": not moi}
 
 
+# ---------- tự đi xem ----------
+def _chuan_canh(bo_nao: str, loai: str, c: dict) -> dict:
+    if loai not in IT_NHAT:
+        raise Loi("Chưa chọn loại nguồn.")
+    try:
+        phut = max(IT_NHAT[loai], min(int(c.get("phut") or 60), 60 * 24 * 7))
+    except (TypeError, ValueError):
+        raise Loi("Số phút giữa hai lần xem phải là một con số.") from None
+    if loai == "ung_dung":
+        h = kho.mot(bo_nao, "SELECT ma FROM ket_noi WHERE ma=?", str(c.get("ung_dung") or ""))
+        cc = h and kho.mot(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? AND ten=?", h["ma"], str(c.get("cong_cu") or ""))
+        if not cc or not _doc_duoc(cc):
+            raise Loi("Chọn một việc chỉ xem của ứng dụng, như xem danh sách đơn.")
+        return {"ung_dung": h["ma"], "cong_cu": cc["ten"], "tham_so": {k: str(v) for k, v in (c.get("tham_so") or {}).items() if str(v).strip()}, "phut": phut}
+    url, xem = str(c.get("url") or "").strip(), c.get("xem") or "doi"
+    if xem not in ("doi", "chu", "gia"):
+        raise Loi("Chọn canh có gì đổi, có chữ, hay giá.")
+    chu, mon, muc = (str(c.get(k) or "").strip() for k in ("chu", "mon", "muc"))
+    if xem == "chu" and not chu:
+        raise Loi("Chưa ghi chữ cần canh.")
+    so_muc = doc_trang.tien(muc) if muc else None
+    if muc and not so_muc:
+        raise Loi("Chưa hiểu mức giá.", "Viết như 900.000đ hay 1,2 triệu.")
+    return {"url": url if "://" in url or not url else "https://" + url, "xem": xem, "chu": chu, "mon": mon, "muc": so_muc, "phut": phut}
+
+
+async def _xem(bo_nao: str, loai: str, c: dict, moc: dict) -> tuple[list[tuple[str, object]], dict]:
+    """Đi xem một lần: (chuyện mới [(khoá, nội dung)], mốc mới). Mốc trống là lần đầu, chỉ ghi nhớ."""
+    return await (_xem_trang(c, moc) if loai == "trang" else _xem_ung_dung(bo_nao, c, moc))
+
+
+async def _doc(c: dict, js: bool) -> tuple[str, list[str], bool]:
+    html = await doc_trang.tai(c["url"], js)
+    dong = await asyncio.to_thread(doc_trang.cac_dong, html)
+    it = sum(map(len, dong)) < doc_trang.IT_CHU
+    if not js and "<script" in html and (it or c["xem"] == "gia" and not doc_trang.tim_gia(html, dong, c["mon"])):
+        return await _doc(c, True)
+    if sum(map(len, dong)) < 20:
+        raise Loi("Trang này gần như không có chữ nào để canh.", "Mở thử trong trình duyệt xem có đúng trang cần canh không.")
+    return html, dong, js
+
+
+async def _xem_trang(c: dict, moc: dict) -> tuple[list, dict]:
+    html, dong, js = await _doc(c, bool(moc.get("js")))
+    if c["xem"] == "doi":
+        mat, them = doc_trang.so_sanh(moc.get("dong", dong), dong)
+        return [("", {"trước": "\n".join(mat)[:1500] or "(chưa có)", "sau": "\n".join(them)[:1500] or "(đã bỏ)", "trang": c["url"]})] if mat or them else [], {"dong": dong, "js": js}
+    if c["xem"] == "chu":
+        thay = doc_trang.co_chu(dong, c["chu"])
+        return [("", {"vừa có chữ": c["chu"], "ở dòng": thay[:500], "trang": c["url"]})] if thay and moc and not moc.get("chu") else [], {"chu": thay[:300], "js": js}
+    g = doc_trang.tim_gia(html, dong, c["mon"])
+    if not g:
+        raise Loi(f"Không thấy giá nào gần chữ \"{c['mon']}\" trên trang." if c["mon"] else "Không thấy giá nào trên trang này.", "Ghi tên món đúng như trên trang.")
+    cu = moc.get("gia")
+    bao_ = cu is not None and (g[0] <= c["muc"] < cu if c["muc"] else g[0] != cu)
+    return [("", {**({"món": c["mon"]} if c["mon"] else {}), "trước": moc["chu"], "sau": g[1], "trang": c["url"]})] if bao_ else [], {"gia": g[0], "chu": g[1], "js": js}
+
+
+def _cac_hang(kq: mt.CallToolResult) -> list[dict]:
+    """Các dòng trong câu trả lời của ứng dụng: danh sách nhiều mục nhất, không có thì từng dòng chữ."""
+    du, chu = kq.structuredContent, "\n".join(getattr(k, "text", "") for k in kq.content)
+    if isinstance(du, dict) and len(du) == 1 and isinstance(du.get("result"), str):
+        du, chu = None, du["result"]
+    if du is None:
+        try:
+            du = json.loads(chu)
+        except ValueError:
+            return [{"nội dung": d.strip()} for d in chu.splitlines() if d.strip()]
+    cac, hang = [du], []
+    while cac:
+        v = cac.pop(0)
+        if isinstance(v, list) and len(v) > len(hang):
+            hang = v
+        cac += v.values() if isinstance(v, dict) else [x for x in v if isinstance(x, dict)][:3] if isinstance(v, list) else []
+    return [h if isinstance(h, dict) else {"nội dung": h} for h in hang]
+
+
+def _khoa_hang(hang: list[dict]) -> list[str]:
+    for k in ("id", "ma", "code", "order_id", "uuid", "key", "ma_don", "number", "message_id"):
+        if hang and all(isinstance(h.get(k), (str, int)) for h in hang) and len({str(h[k]) for h in hang}) == len(hang):
+            return [f"{h[k]}" for h in hang]
+    return [hashlib.sha256(json.dumps(h, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:24] for h in hang]
+
+
+async def _xem_ung_dung(bo_nao: str, c: dict, moc: dict) -> tuple[list, dict]:
+    kq = await _goi_ung_dung(bo_nao, c, {}, True)
+    if kq.isError:
+        raise Loi("Ứng dụng báo lỗi: " + " ".join(getattr(k, "text", "") for k in kq.content)[:300])
+    hang = _cac_hang(kq)
+    khoa_, da = _khoa_hang(hang), moc.get("da", [])
+    cu = set(da)
+    moi = [(k, h) for k, h in zip(khoa_, hang) if k not in cu] if moc else []
+    return moi, {"da": [*dict.fromkeys([*khoa_, *da])][:TRAN_NHO]}
+
+
+async def _canh(bo_nao: str, n: dict) -> None:
+    c, moc = json.loads(n["canh"]), json.loads(n["moc"])
+    hong_cu = moc.pop("hong", 0)
+    try:
+        moi, moc = await _xem(bo_nao, n["loai"], c, moc)
+    except Exception as e:
+        if not isinstance(e, Loi):
+            nhat_ky.log.exception("Canh %s hỏng", n["ma"])
+        loi, hong = e.loi if isinstance(e, Loi) else f"Zero đọc không được: {type(e).__name__}", hong_cu + 1
+        kho.sua(bo_nao, "sk_nguon", n["ma"], moc=json.dumps({**moc, "hong": hong}, ensure_ascii=False), loi=loi, xem_luc=kho.bay_gio(), toi=time.time() + min(c["phut"] * 60 * 2 ** hong, 86400))
+        if hong >= HONG_LIEN:
+            _tam_dung(bo_nao, n, f"Xem {hong} lần liền không được. Lần cuối: {loi}")
+        return
+    with kho.mo(bo_nao) as con:  # mốc và chuyện mới vào sổ cùng lúc: tắt máy ở đâu cũng không mất, không báo lại
+        con.execute("BEGIN IMMEDIATE")
+        if con.execute("UPDATE sk_nguon SET moc=?, loi='', xem_luc=?, toi=? WHERE ma=? AND canh=?", (json.dumps(moc, ensure_ascii=False), kho.bay_gio(), time.time() + c["phut"] * 60, n["ma"], n["canh"])).rowcount:
+            for khoa_, du in moi:
+                _ghi_vao(con, n, khoa_, du)
+
+
 # ---------- làm ----------
 async def chay_nen() -> None:
     don = 0.0
@@ -362,6 +515,8 @@ def ngo() -> None:
         _xem_lan(b)
         for n in kho.doc(b, "SELECT * FROM sk_nguon WHERE bat=1 AND xoa=0 AND ma IN (SELECT nguon FROM su_kien WHERE trang_thai='cho' AND sau<=?)", nay):
             _mo_nen(b, n["ma"], _lam(b, n))
+        for n in kho.doc(b, "SELECT * FROM sk_nguon WHERE bat=1 AND xoa=0 AND loai<>'webhook' AND toi<=?", nay):
+            _mo_nen(b, "canh " + n["ma"], _canh(b, n))
 
 
 def _mo_nen(bo_nao: str, khoa_: str, viec) -> None:
@@ -438,24 +593,37 @@ def _tam_dung(bo_nao: str, n: dict, vi: str) -> None:
     bao.gui(bo_nao, n["nguoi"], "hong", f"Đã tạm dừng: {n['ten']}", f"{vi} Sự kiện tới thêm vẫn được giữ, bật lại là làm tiếp.", viec=f"su-kien/{n['ma']}")
 
 
+async def _goi_ung_dung(bo_nao: str, d: dict, du, xem: bool = False) -> mt.CallToolResult:
+    h = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", d["ung_dung"])
+    if not h or not h["bat"]:
+        raise Loi("Ứng dụng này đã bị gỡ hoặc đang tắt.", "Bật lại ở trang Ứng dụng.")
+    c = kho.mot(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? AND ten=?", h["ma"], d["cong_cu"])
+    if xem and c and not _doc_duoc(c):
+        raise Loi("Việc này của ứng dụng không còn là việc chỉ xem, nên Zero không tự gọi.")
+    app = cong_ung_dung.UngDung(bo_nao, ket_noi.slug_cua(h["ten"]), kho.thu_muc_tep(bo_nao))
+    try:
+        mau = {k: v.replace("{hôm nay}", f"{datetime.now():%Y-%m-%d}") for k, v in d["tham_so"].items()}
+        return await app.goi(ket_noi.lam_sach(d["cong_cu"]), _tham_so(json.loads((c or {}).get("khuon") or "{}").get("inputSchema") or {}, mau, du))
+    finally:
+        await app.dong()
+
+
 async def _goi_thang(bo_nao: str, n: dict, ds: list[dict]) -> None:
     s, d = ds[0], json.loads(n["dich"])
     h = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", d["ung_dung"])
     if not h or not h["bat"]:
         return _tam_dung(bo_nao, n, "Ứng dụng cần gọi đã bị gỡ hoặc đang tắt.")
-    c = kho.mot(bo_nao, "SELECT khuon, hoi_truoc FROM cong_cu WHERE ket_noi=? AND ten=?", h["ma"], d["cong_cu"])
+    c = kho.mot(bo_nao, "SELECT hoi_truoc FROM cong_cu WHERE ket_noi=? AND ten=?", h["ma"], d["cong_cu"])
     if c and c["hoi_truoc"]:
         return _tam_dung(bo_nao, n, "Việc cần gọi giờ phải có người bấm Đồng ý, nên Zero không tự gọi nữa.")
     _doi(bo_nao, ds, trang_thai="dang", lan_thu=s["lan_thu"] + 1, loi="")
-    app, loi, chac = cong_ung_dung.UngDung(bo_nao, ket_noi.slug_cua(h["ten"]), kho.thu_muc_tep(bo_nao)), "", True
+    loi, chac = "", True
     try:
-        kq = await app.goi(ket_noi.lam_sach(d["cong_cu"]), _tham_so(json.loads((c or {}).get("khuon") or "{}").get("inputSchema") or {}, d["tham_so"], json.loads(s["du"])))
+        kq = await _goi_ung_dung(bo_nao, d, json.loads(s["du"]))
         chu = " ".join(getattr(k, "text", "") for k in kq.content)[:500]
         loi = kq.isError and (chu or "Ứng dụng báo lỗi.")
     except Loi as e:
         loi, chac = e.loi, "chưa chắc" not in e.loi  # đứt giữa chừng: có thể đã làm rồi, gọi lại là làm hai lần
-    finally:
-        await app.dong()
     if not loi:
         _doi(bo_nao, ds, trang_thai="xong", ra=chu)
         _dem(bo_nao, n, "")
@@ -508,12 +676,18 @@ def _doc_duoc(c: dict) -> bool:
 
 @router.post("/api/su-kien")
 async def _tao(t: dict = Body(), n: dict = Depends(ai), b: str = Depends(bo)):
-    return await asyncio.to_thread(tao_webhook, b, n["ma"], t)
+    return await asyncio.to_thread(tao_webhook, b, n["ma"], t) if t.get("loai") == "webhook" else await tao_canh(b, n["ma"], t)
 
 
 @router.patch("/api/su-kien/{ma}")
-def _sua(ma: str, t: dict = Body(), n: dict = Depends(ai), b: str = Depends(bo)):
-    return sua(b, n["ma"], ma, t)
+async def _sua(ma: str, t: dict = Body(), n: dict = Depends(ai), b: str = Depends(bo)):
+    if t.get("canh") is not None:  # đổi chỗ canh thì xem lại từ đầu, lấy mốc mới
+        x = _lay(b, n["ma"], ma)
+        c = _chuan_canh(b, x["loai"], t["canh"])
+        if json.dumps(c, ensure_ascii=False) != x["canh"]:
+            _, moc = await _xem(b, x["loai"], c, {})
+            kho.sua(b, "sk_nguon", ma, canh=json.dumps(c, ensure_ascii=False), moc=json.dumps(moc, ensure_ascii=False), loi="", toi=time.time() + c["phut"] * 60, xem_luc=kho.bay_gio())
+    return await asyncio.to_thread(sua, b, n["ma"], ma, t)
 
 
 @router.delete("/api/su-kien/{ma}")
@@ -531,6 +705,15 @@ def _lay_lai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 @router.post("/api/su-kien/{ma}/doi-ma")
 def _doi_ma(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     return doi_ma(b, n["ma"], ma)
+
+
+@router.post("/api/su-kien/{ma}/xem")
+async def _xem_ngay(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    x = _lay(b, n["ma"], ma)
+    if x["loai"] == "webhook":
+        raise Loi("Nguồn này đợi dịch vụ kia gọi vào, không có gì để đi xem.")
+    await _canh(b, x)
+    return ra(b, _lay(b, n["ma"], ma))
 
 
 @router.post("/api/su-kien/{ma}/thu")
@@ -563,3 +746,49 @@ def _chay_lai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
         raise Loi("Sự kiện này đang làm rồi.", ma=409)
     kho.sua(b, "su_kien", ma, trang_thai="cho", loi="", lan_thu=0, sau=0, dau=kho.ma_moi(), lan="", ra="")
     return {}
+
+
+# ---------- công cụ trong chat ----------
+def _chu(mo_ta: str, **them) -> dict:
+    return {"type": "string", "description": mo_ta, **them}
+
+
+CONG_CU = [
+    mt.Tool(name="canh_trang", description=(
+        "Canh một TRANG WEB có địa chỉ cụ thể và báo khi trang đổi, khi có chữ cần tìm, hay khi giá giảm. Rẻ và đúng hơn đặt việc lặp để tự mở trang xem. "
+        "Công cụ này tự mở trang ngay lần đầu và trả về đang thấy gì, nên không cần mở trang trước. Chưa có địa chỉ trang thì tìm hoặc hỏi trước."),
+        inputSchema={"type": "object", "required": ["dia_chi", "xem"], "properties": {
+            "dia_chi": _chu("Địa chỉ đầy đủ của trang."), "xem": _chu("doi: báo khi nội dung chính đổi. chu: báo khi xuất hiện một đoạn chữ. gia: báo khi giá đổi hoặc xuống dưới một mức.", enum=["doi", "chu", "gia"]),
+            "chu": _chu("Khi xem là chu: đoạn chữ cần đợi, như Còn hàng."), "mon": _chu("Khi xem là gia và trang có nhiều giá: tên món đúng như trên trang."),
+            "muc": _chu("Khi xem là gia: báo khi giá bằng hoặc dưới mức này, viết như 900.000đ. Trống thì giá đổi là báo."),
+            "phut": {"type": "integer", "description": "Bao nhiêu phút xem một lần, ít nhất 15. Người dùng không nói thì để 60."}, "ten": _chu("Tên ngắn để người dùng nhận ra."),
+            "giao": _chu("Chỉ khi người dùng muốn Zero làm thêm việc gì lúc trang đổi: lời giao đủ ý. Trống thì chỉ báo.")}}),
+    mt.Tool(name="xem_canh_trang", description="Những trang web và nguồn sự kiện đang được canh: mã, đang thấy gì, tin gần nhất.", inputSchema={"type": "object", "properties": {}}),
+    mt.Tool(name="bo_canh_trang", description="Thôi canh một trang. Mã lấy từ xem_canh_trang. Lấy lại được.", inputSchema={"type": "object", "required": ["ma"], "properties": {"ma": _chu("Mã nguồn.")}}),
+]
+NHAN = {"canh_trang": ("Canh trang", "dia_chi"), "xem_canh_trang": ("Xem các trang đang canh", ""), "bo_canh_trang": ("Thôi canh một trang", "")}
+GHI, HEN = {"canh_trang", "bo_canh_trang"}, {"canh_trang", "xem_canh_trang"}
+
+
+def loi_dan(bo_nao: str, nguoi_: dict) -> str:
+    return "\n## Canh trang web\n- Theo dõi một trang web cụ thể (đổi, có hàng lại, giảm giá): `canh_trang`, không dùng `dat_viec`. Theo dõi thứ khác (doanh thu, tin tức chung) thì vẫn là `dat_viec`.\n"
+
+
+async def goi(l, ten: str, a: dict) -> str:
+    b, ai_ = l.bo_nao, l.nguoi["ma"]
+    if ten == "xem_canh_trang":
+        ds = [ra(b, n) for n in kho.doc(b, "SELECT * FROM sk_nguon WHERE nguoi=? AND xoa=0 ORDER BY rowid DESC", ai_)]
+        return "\n".join(f"[{n['ma']}] {n['ten']}: {n['canh'].get('url') or 'nguồn khác'}. {'Đang canh' if n['bat'] else 'Đang tắt'}, {n['thay'] or n['loi']} Tin gần nhất: {n['cuoi']['luc'][:16].replace('T', ' ') if n['cuoi'] else 'chưa có'}." for n in ds) or "Chưa canh trang nào."
+    if l.thu:
+        return quyen.CHAY_THU
+    if ten == "bo_canh_trang":
+        n = _lay(b, ai_, a["ma"])
+        dat_xoa(b, ai_, n["ma"], True)
+        l.ke("su_kien", [*(l.vet.get("mang", {}).get("su_kien") or []), {"ma": n["ma"], "ten": n["ten"], "bo": True}])
+        return "Đã thôi canh. Người dùng lấy lại được ngay dưới câu trả lời hoặc ở trang Sự kiện."
+    n = await tao_canh(b, ai_, {"loai": "trang", "ten": a.get("ten"), "canh": {"url": a["dia_chi"], **{k: a.get(k) for k in ("xem", "chu", "mon", "muc", "phut")}},
+                                **({"lam": "viec", "dich": {"giao": a["giao"]}} if (a.get("giao") or "").strip() else {})})
+    l.ke("su_kien", [*(l.vet.get("mang", {}).get("su_kien") or []), {"ma": n["ma"], "ten": n["ten"], "thay": n["thay"], "phut": n["canh"]["phut"]}])
+    c = n["canh"]
+    ngay = " Điều cần đợi ĐÃ ĐÚNG ngay lúc này: nói ngay cho người dùng, lần báo sau là khi nó hết đúng rồi đúng lại." if c["xem"] == "chu" and "Đang có" in n["thay"] or c["xem"] == "gia" and c["muc"] and (g := doc_trang.tien(n["thay"])) and g <= c["muc"] else ""
+    return f"Đã bắt đầu canh \"{n['ten']}\", {c['phut']} phút xem một lần. {n['thay']}{ngay} Có chuyện thì Zero báo ở chuông và Telegram, kèm trước và sau. Xem và sửa ở trang Sự kiện."

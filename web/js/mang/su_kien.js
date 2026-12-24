@@ -2,7 +2,9 @@
 import { h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, chepChu, lucNao } from "../dom.js";
 import { goi, lay } from "../goi.js";
 
-const LOAI = { webhook: ["nhap_vao", "Dịch vụ khác gọi vào"] };
+const LOAI = { webhook: ["nhap_vao", "Dịch vụ khác gọi vào"], trang: ["hoi", "Canh một trang web"], ung_dung: ["ung_dung", "Canh dòng mới trong ứng dụng"] };
+const XEM = [["doi", "Có gì đổi"], ["chu", "Có chữ này"], ["gia", "Giá"]];
+const PHUT = [[5, "5 phút"], [15, "15 phút"], [30, "30 phút"], [60, "1 giờ"], [180, "3 giờ"], [1440, "1 ngày"]];
 const LAM = [["viec", "Giao cho Zero làm"], ["cong_cu", "Gọi thẳng một việc của ứng dụng"], ["bao", "Chỉ báo cho tôi"]];
 const PHEP = [["bang", "bằng"], ["chua", "có chữ"], ["lon_hon", "lớn hơn"], ["nho_hon", "nhỏ hơn"]];
 const RA_SAO = { cho: ["Đang đợi", "cho"], dang: ["Đang làm", ""], xong: ["Xong", "tot"], hong: ["Hỏng", "loi"], bo_qua: ["Bỏ qua", ""] };
@@ -15,47 +17,74 @@ const chonMot = (ten, cap, co, doi) => h("div", { class: "chon-tong sk-chon", ro
   h("label", {}, h("input", { type: "radio", name: ten, value: ma, checked: ma === co, onchange: () => doi(ma) }), h("span", {}, chu))));
 const danhDau = (co, chu, doi) => h("label", { class: "o-chon" }, h("input", { type: "checkbox", checked: co, onchange: (e) => doi?.(e.target.checked) }), chu);
 
-// ---------- khi có sự kiện thì làm gì ----------
+// ---------- chọn một việc của ứng dụng, điền các ô của nó ----------
 let khoUngDung;
-function phanLam(n) {
-  let lam = n?.lam || "viec", oVao = null;
-  const giao = h("textarea", { rows: "3", required: true, maxlength: "4000", value: n?.dich.giao || "", placeholder: "Ví dụ: Xem đơn này còn đủ hàng không, thiếu thì nói rõ mã nào." });
-  const gom = danhDau(n?.gom, "Nhiều tin tới gần nhau thì gom làm một lần"), telegram = danhDau(n ? n.telegram : true, "Nhắn cả qua Telegram");
-  const app = h("select", { required: true, onchange: () => veViec() }), viec = h("select", { required: true, onchange: () => veTham() }), oTham = h("div", { class: "khoi" }), than = h("div", { class: "khoi" });
-  const cc = () => khoUngDung.find((u) => u.ma === app.value)?.cong_cu.find((c) => c.ten === viec.value);
-  const dangCo = () => n?.lam === "cong_cu" && n.dich.ung_dung === app.value && n.dich.cong_cu === viec.value ? n.dich.tham_so : {};
+function chonViec(duoc, co, ghi) {
+  let oVao = null;
+  const app = h("select", { required: true, onchange: () => veViec() }), viec = h("select", { required: true, onchange: () => veTham() }), oTham = h("div", { class: "khoi" }), el = h("div", { class: "khoi" });
+  const cacViec = () => khoUngDung.find((u) => u.ma === app.value)?.cong_cu.filter(duoc) || [];
   function veViec() {
-    const ds = khoUngDung.find((u) => u.ma === app.value)?.cong_cu.filter((c) => !c.hoi_truoc) || [];
-    viec.replaceChildren(...ds.map((c) => h("option", { value: c.ten, selected: c.ten === n?.dich.cong_cu }, c.mo_ta ? `${c.ten}: ${c.mo_ta.slice(0, 60)}` : c.ten)));
+    viec.replaceChildren(...cacViec().map((c) => h("option", { value: c.ten, selected: c.ten === co?.cong_cu }, c.mo_ta ? `${c.ten}: ${c.mo_ta.slice(0, 60)}` : c.ten)));
     veTham();
   }
   function veTham() {
-    const k = cc()?.khuon || {}, co = dangCo(), can = k.required || [];
+    const k = cacViec().find((c) => c.ten === viec.value)?.khuon || {}, cu = co?.ung_dung === app.value && co.cong_cu === viec.value ? co.tham_so : {}, can = k.required || [];
     const ds = Object.entries(k.properties || {}).sort(([a], [b]) => can.includes(b) - can.includes(a));
-    oTham.replaceChildren(...(ds.length ? ds.map(([ten, p]) => oNhap(ten + (can.includes(ten) ? "" : " (không bắt buộc)"), h("input", { type: "text", name: ten, value: co[ten] || "", required: can.includes(ten), onfocus: (e) => { oVao = e.target; } }), p.description?.slice(0, 160)))
+    oTham.replaceChildren(...(ds.length ? ds.map(([ten, p]) => oNhap(ten + (can.includes(ten) ? "" : " (không bắt buộc)"), h("input", { type: "text", name: ten, value: cu[ten] || "", required: can.includes(ten), onfocus: (e) => { oVao = e.target; } }), p.description?.slice(0, 160)))
       : [h("p", { class: "nho" }, "Việc này không cần điền gì thêm.")]));
     oVao = oTham.querySelector("input");
   }
   async function ve() {
+    el.replaceChildren(h("p", { class: "nho" }, "Đang xem các ứng dụng đã nối"));
+    khoUngDung = await lay("/su-kien/ung-dung");
+    const ds = khoUngDung.filter((u) => u.cong_cu.some(duoc));
+    if (!ds.length) return el.replaceChildren(h("p", {}, "Chưa có ứng dụng nào dùng được ở đây. ", h("a", { href: "#/ung-dung" }, "Nối ứng dụng")));
+    app.replaceChildren(...ds.map((u) => h("option", { value: u.ma, selected: u.ma === co?.ung_dung }, u.ten)));
+    el.replaceChildren(oNhap("Ứng dụng", app), oNhap("Việc cần gọi", viec, ghi), oTham);
+    veViec();
+  }
+  return {
+    el, ve, doc: () => ({ ung_dung: app.value, cong_cu: viec.value, tham_so: Object.fromEntries([...oTham.querySelectorAll("input")].map((o) => [o.name, o.value])) }),
+    dien: (ten) => { if (!oVao?.isConnected) return false; oVao.setRangeText(`{${ten}}`, oVao.selectionStart ?? oVao.value.length, oVao.selectionEnd ?? oVao.value.length, "end"); oVao.focus(); return true; },
+  };
+}
+
+// ---------- canh gì ----------
+function phanCanh(loai, c) {
+  const phut = h("select", {}, (PHUT.some(([p]) => p === c?.phut) || !c ? PHUT : [[c.phut, c.phut + " phút"], ...PHUT]).filter(([p]) => p >= (loai === "trang" ? 15 : 5)).map(([p, t]) => h("option", { value: String(p), selected: p === (c?.phut || 60) }, t))), oPhut = oNhap("Bao lâu xem một lần", phut);
+  if (loai === "ung_dung") {
+    const v = chonViec((x) => x.chi_doc, c, "Chỉ những việc xem, không làm đổi gì.");
+    v.ve().catch(baoLoi);
+    return { el: h("div", { class: "khoi" }, v.el, h("p", { class: "nho" }, "Lần đầu Zero chỉ ghi nhớ các dòng đang có, sau đó có dòng mới mới báo. Ô ngày thì gõ {hôm nay}."), oPhut), doc: () => ({ ...v.doc(), phut: Number(phut.value) }) };
+  }
+  let xem = c?.xem || "doi";
+  const url = h("input", { type: "text", inputmode: "url", required: true, value: c?.url || "", placeholder: "https://vidu.vn/ao-khoac" }), chu = h("input", { type: "text", required: true, value: c?.chu || "", placeholder: "Còn hàng" });
+  const mon = h("input", { type: "text", value: c?.mon || "" }), muc = h("input", { type: "text", value: c?.muc ? c.muc.toLocaleString("vi-VN") + "đ" : "", placeholder: "900.000đ" }), them = h("div", { class: "khoi" });
+  const oChu = oNhap("Chữ cần đợi", chu), oMuc = oNhap("Báo khi giá bằng hoặc dưới", muc, "Để trống thì giá đổi là báo."), oMon = oNhap("Tên món", mon, "Chỉ cần khi trang có nhiều giá. Ghi đúng như trên trang.");
+  const ve = () => them.replaceChildren(...{ doi: [], chu: [oChu], gia: [oMuc, oMon] }[xem]);
+  ve();
+  return {
+    el: h("div", { class: "khoi" }, oNhap("Địa chỉ trang", url), h("p", { class: "sk-nhan" }, "Báo khi"), chonMot("xem" + Math.random(), XEM, xem, (m) => { xem = m; ve(); }), them, oPhut),
+    doc: () => ({ url: url.value.trim(), xem, chu: xem === "chu" ? chu.value : "", mon: xem === "gia" ? mon.value : "", muc: xem === "gia" ? muc.value : "", phut: Number(phut.value) }),
+  };
+}
+
+// ---------- khi có sự kiện thì làm gì ----------
+function phanLam(n, san = "viec") {
+  let lam = n?.lam || san;
+  const giao = h("textarea", { rows: "3", required: true, maxlength: "4000", value: n?.dich.giao || "", placeholder: "Ví dụ: Xem đơn này còn đủ hàng không, thiếu thì nói rõ mã nào." });
+  const gom = danhDau(n?.gom, "Nhiều tin tới gần nhau thì gom làm một lần"), telegram = danhDau(n ? n.telegram : true, "Nhắn cả qua Telegram");
+  const than = h("div", { class: "khoi" }), v = chonViec((c) => !c.hoi_truoc, n?.lam === "cong_cu" ? n.dich : null, "Chạy ngay, không qua AI. Việc tiêu tiền hoặc xoá hẳn thì không có ở đây.");
+  async function ve() {
     if (lam === "viec") than.replaceChildren(oNhap("Zero làm gì với sự kiện đó?", giao, "Kết quả hiện ở chuông. Việc này cũng nằm ở trang Việc."), gom);
     else if (lam === "bao") than.replaceChildren(telegram, gom);
-    else {
-      than.replaceChildren(h("p", { class: "nho" }, "Đang xem các ứng dụng đã nối"));
-      khoUngDung = await lay("/su-kien/ung-dung");
-      if (lam !== "cong_cu") return;
-      const co = khoUngDung.filter((u) => u.cong_cu.some((c) => !c.hoi_truoc));
-      if (!co.length) return than.replaceChildren(h("p", {}, "Chưa nối ứng dụng nào. ", h("a", { href: "#/ung-dung" }, "Nối ứng dụng")));
-      app.replaceChildren(...co.map((u) => h("option", { value: u.ma, selected: u.ma === n?.dich.ung_dung }, u.ten)));
-      than.replaceChildren(oNhap("Ứng dụng", app), oNhap("Việc cần gọi", viec, "Chạy ngay, không qua AI. Việc tiêu tiền hoặc xoá hẳn thì không có ở đây."), oTham);
-      veViec();
-    }
+    else { than.replaceChildren(v.el); await v.ve(); }
   }
   ve().catch(baoLoi);
   return {
     el: h("div", { class: "khoi" }, h("p", { class: "sk-nhan" }, "Khi có tin mới thì"), chonMot("lam" + (n?.ma || ""), LAM, lam, (m) => { lam = m; ve().catch(baoLoi); }), than),
-    doc: () => ({ lam, gom: gom.firstChild.checked, telegram: telegram.firstChild.checked, dich: lam === "viec" ? { giao: giao.value } : lam === "cong_cu" ? { ung_dung: app.value, cong_cu: viec.value,
-      tham_so: Object.fromEntries([...oTham.querySelectorAll("input")].map((o) => [o.name, o.value])) } : {} }),
-    dien: (ten) => { if (lam !== "cong_cu" || !oVao?.isConnected) return false; oVao.setRangeText(`{${ten}}`, oVao.selectionStart ?? oVao.value.length, oVao.selectionEnd ?? oVao.value.length, "end"); oVao.focus(); return true; },
+    doc: () => ({ lam, gom: gom.firstChild.checked, telegram: telegram.firstChild.checked, dich: lam === "viec" ? { giao: giao.value } : lam === "cong_cu" ? v.doc() : {} }),
+    dien: (ten) => lam === "cong_cu" && v.dien(ten),
     dangGoi: () => lam === "cong_cu",
   };
 }
@@ -118,9 +147,11 @@ function the(n, napHet) {
       h("div", { class: "ud-dau" }, h("div", {}, h("h2", {}, n.ten), h("p", { class: "viec-lich" }, bieu(LOAI[n.loai][0], 15), LOAI[n.loai][1])), congTac(n.bat, "Bật: " + n.ten, async (bat) => { n = await goi("PATCH", duong(n), { bat }); ve(); })),
       n.dung_vi && h("div", { class: "con-nghi" }, bieu("canh_bao", 18), h("p", {}, h("strong", {}, "Đã tạm dừng. "), n.dung_vi)),
       n.tu_choi && h("p", { class: "nho" }, `Có lời gọi sai chữ ký lúc ${lucNao(n.tu_choi, true)}, Zero không nhận.`),
+      n.loai === "trang" && h("p", { class: "nho" }, h("a", { href: n.canh.url, target: "_blank", rel: "noopener noreferrer" }, n.canh.url)),
+      n.thay && h("p", {}, n.thay), n.loai !== "webhook" && n.bat && h("p", { class: "nho" }, `${n.canh.phut} phút xem một lần, lần gần nhất ${lucNao(n.xem_luc, true)}.`, n.loi && ` Chưa xem được: ${n.loi}`),
       h("p", { class: "ba-dong" }, tomTat(n)), n.loc.length > 0 && h("p", { class: "nho" }, "Chỉ khi: ", n.loc.map((d) => `${d.ten} ${Object.fromEntries(PHEP)[d.phep]} ${d.gia}`).join(", ")),
       oDiaChi, oTin, oThu,
-      h("div", { class: "hang" }, nut("Gửi thử", thu, { bt: "chay" }), nut("Sửa", lam(sua), { bt: "sua" }), nut("Đổi mã", doiMa, { bt: "thu_lai" }), nut("Xoá", lam(xoa), { bt: "xoa", kieu: "nut-nguy" })),
+      h("div", { class: "hang" }, n.loai === "webhook" ? nut("Gửi thử", thu, { bt: "chay" }) : nut("Xem ngay", lam(async () => { n = await goi("POST", duong(n) + "/xem"); ve(); if (!n.loi) bao(n.thay); }), { bt: "chay" }), nut("Sửa", lam(sua), { bt: "sua" }), n.loai === "webhook" && nut("Đổi mã", doiMa, { bt: "thu_lai" }), nut("Xoá", lam(xoa), { bt: "xoa", kieu: "nut-nguy" })),
     ].filter(Boolean));
   }
   function thu() {
@@ -144,11 +175,11 @@ function the(n, napHet) {
   async function sua() {
     const [mau] = await lay(duong(n) + "/tin");
     dangSua = true;
-    const ten = h("input", { type: "text", required: true, maxlength: "80", value: n.ten }), lamGi = phanLam(n), o = phanO(n, mau, lamGi);
+    const ten = h("input", { type: "text", required: true, maxlength: "80", value: n.ten }), lamGi = phanLam(n), o = n.loai === "trang" ? null : phanO(n, mau, lamGi), canh = n.loai === "webhook" ? null : phanCanh(n.loai, n.canh);
     const ky = h("input", { type: "password", autocomplete: "off", placeholder: n.co_ky ? "Đang kiểm chữ ký. Gõ khoá mới để thay" : "" }), boKy = danhDau(false, "Thôi kiểm chữ ký");
-    el.replaceChildren(bieuMau([oNhap("Tên", ten), lamGi.el, o.el, h("details", { class: "cong-cu" }, h("summary", {}, bieu("mui_ten", 16), "Kiểm chữ ký (không bắt buộc)"),
+    el.replaceChildren(bieuMau([oNhap("Tên", ten), canh?.el, lamGi.el, o?.el, n.loai === "webhook" && h("details", { class: "cong-cu" }, h("summary", {}, bieu("mui_ten", 16), "Kiểm chữ ký (không bắt buộc)"),
       oNhap("Khoá ký của dịch vụ kia", ky, "Dịch vụ có cho khoá ký (secret) thì dán vào đây, Zero chỉ nhận tin ký đúng."), n.co_ky && boKy)], "Lưu", async () => {
-      n = await goi("PATCH", duong(n), { ten: ten.value, ...lamGi.doc(), ...o.doc(), ...(ky.value ? { ky: ky.value } : boKy.firstChild.checked ? { ky: "" } : {}) });
+      n = await goi("PATCH", duong(n), { ten: ten.value, ...lamGi.doc(), ...o?.doc(), ...(canh ? { canh: canh.doc() } : {}), ...(ky.value ? { ky: ky.value } : boKy.firstChild.checked ? { ky: "" } : {}) });
       ve(); bao("Đã lưu.");
     }, nut("Thôi", ve)));
     ten.focus();
@@ -169,12 +200,19 @@ async function ve(goc, maTim) {
   oThem.append(nutThem);
 
   function moThem() {
-    const ten = h("input", { type: "text", required: true, maxlength: "80", placeholder: "Ví dụ: Đơn mới từ trang bán hàng" }), lam = phanLam(null), dong = () => oThem.replaceChildren(nutThem);
-    oThem.replaceChildren(h("div", { class: "the-kinh" }, bieuMau([oNhap("Tên", ten), lam.el], "Tạo địa chỉ", async () => {
-      const n = await goi("POST", "/su-kien", { loai: "webhook", ten: ten.value, ...lam.doc() });
-      dong(); await nap(); cac.get(n.ma).diaChi(n.dia_chi); cac.get(n.ma).el.scrollIntoView({ block: "center" });
-    }, nut("Thôi", dong))));
-    ten.focus();
+    let loai = "webhook";
+    const khung = h("div"), dong = () => oThem.replaceChildren(nutThem);
+    function ve() {
+      const web = loai === "webhook", ten = h("input", { type: "text", required: web, maxlength: "80", placeholder: web ? "Ví dụ: Đơn mới từ trang bán hàng" : "Để trống thì Zero tự đặt" }), lam = phanLam(null, web ? "viec" : "bao"), canh = web ? null : phanCanh(loai);
+      khung.replaceChildren(bieuMau([canh?.el, oNhap("Tên", ten), lam.el], web ? "Tạo địa chỉ" : "Bắt đầu canh", async () => {
+        const n = await goi("POST", "/su-kien", { loai, ten: ten.value, ...lam.doc(), ...(canh ? { canh: canh.doc() } : {}) });
+        dong(); await nap();
+        if (web) cac.get(n.ma).diaChi(n.dia_chi); else bao(n.thay);
+        cac.get(n.ma).el.scrollIntoView({ block: "center" });
+      }, nut("Thôi", dong)));
+    }
+    oThem.replaceChildren(h("div", { class: "the-kinh khoi" }, h("p", { class: "sk-nhan" }, "Tin tới từ đâu?"), chonMot("loai", Object.entries(LOAI).map(([m, [, t]]) => [m, t]), loai, (m) => { loai = m; ve(); }), khung));
+    ve();
   }
 
   let hen;
@@ -194,6 +232,18 @@ async function ve(goc, maTim) {
     hen = setTimeout(nap, 3000);
   }
   await nap();
+}
+
+// ---------- dưới câu trả lời ----------
+export function duoiTin(tin) {
+  const cac = tin.trang_thai !== "dang" && tin.mang?.su_kien;
+  return cac?.length ? h("div", {}, cac.map((c) => {
+    const o = h("div", { class: "da-nho" });
+    const doi = (bo) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await (bo ? goi("DELETE", duong(c)) : goi("POST", duong(c) + "/lay-lai")); c.bo = bo; ve(); } catch (x) { b.disabled = false; baoLoi(x); } };
+    const ve = () => o.replaceChildren(bieu(c.bo ? "dong" : "xong", 16), h("span", {}, c.bo ? "Đã thôi canh." : [h("strong", {}, "Đang canh: "), c.ten, ". ", c.thay]), nut(c.bo ? "Canh lại" : "Hoàn tác", doi(!c.bo), { kieu: "nut-chu" }), h("a", { class: "nut-chu", href: "#/su-kien/" + c.ma }, "Xem"));
+    ve();
+    return o;
+  })) : null;
 }
 
 export const trang = [{ ma: "su-kien", ten: "Sự kiện", bt: "nhap_vao", nhom: "noi", thu: 20, ve }];

@@ -441,6 +441,15 @@ Thử cả đường với model thật: `uv run python dung/thu_wiki.py <cổng
 - **Việc theo sự kiện.** Lịch `{"kieu": "su_kien", "khi": "có đơn mới"}`. Có chuyện thật thì `await theo_lich.chay_vi_su_kien(bo_nao, mã việc, chữ kể kèm dữ liệu)`, trả mã lần chạy, trống là việc đang tắt hoặc đang bận: nơi gọi giữ sự kiện rồi gọi lại.
 - `viec.chuyen_gia`, `viec.quy_trinh`: ai làm, theo quy trình nào.
 
+### Mảng `su_kien`: chuyện bên ngoài (`zero/mang/su_kien.py`, `zero/doc_trang.py`)
+Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi `POST /su-kien/<mã kín>`), `trang` (canh một trang web, từ 15 phút một lần), `ung_dung` (gọi một việc chỉ xem của ứng dụng, từ 5 phút một lần, dòng mới thành sự kiện).
+- `sk_nguon` là nguồn của một người, `su_kien` là từng chuyện (`cho | dang | xong | hong | bo_qua`), giữ 30 ngày. Mã trong địa chỉ chỉ hiện một lần, sổ giữ bản băm. Đường nhận tin là chỗ duy nhất không xét trang gốc, vì chìa nằm trong địa chỉ.
+- Ghi sổ rồi mới trả 200. Trùng: mã bên gửi (đầu thư hoặc `event_id`), không có mã thì y hệt nội dung trong 10 phút. Mốc của trang và chuyện mới vào sổ cùng một lần ghi.
+- Rồi làm: giao Zero (một dòng `viec` lịch `su_kien`, đang bận thì đợi, gom được 20 tin), gọi thẳng việc của ứng dụng (thử lại sau 30 giây, 2 phút, 10 phút, 1 giờ; đứt giữa chừng thì không gọi lại), hoặc chỉ báo. Hỏng 5 lần liền thì tạm dừng nguồn và báo, tin tới thêm vẫn giữ.
+- Mở lại sau khi tắt ngang: tin chưa giao thì làm lại, đã giao thì theo tiếp nhờ `(mã ...)` trong `lan_chay.su_kien`, đang gọi ứng dụng dở thì nói chưa chắc chứ không gọi lại.
+- Đọc trang: `httpx`, trang dựng bằng JavaScript thì Edge ẩn. Theo robots.txt, không đăng nhập, không vượt CAPTCHA. So từng dòng của phần chữ chính, bỏ giờ, ngày, lượt xem. Giá: gần tên món, không có tên thì giá trang tự khai, rồi mới tới giá đầu tiên.
+- Đường web: `GET/POST /api/su-kien`, `PATCH/DELETE /api/su-kien/{ma}`, `POST /api/su-kien/{ma}/lay-lai | doi-ma | thu | xem`, `GET /api/su-kien/{ma}/tin`, `POST /api/su-kien/tin/{ma}/chay-lai`, `GET /api/su-kien/ung-dung`. Trong chat: `canh_trang`, `xem_canh_trang`, `bo_canh_trang`.
+
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
   sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).
