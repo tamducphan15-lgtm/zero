@@ -12,8 +12,8 @@ import { trangCaiDat, dangXuat } from "./cai-dat.js";
 import { gop, napMang } from "./mang.js";
 import { timNhanh } from "./tim-nhanh.js";
 
-const CO_SAN = [{ ma: "viec", ten: "Việc", bt: "viec", nhom: "lam", thu: 10, ve: trangViec }, { ma: "ung-dung", ten: "Ứng dụng", bt: "ung_dung", nhom: "may", thu: 10, ve: trangUngDung },
-  { ma: "bai-hoc", ten: "Bài học", bt: "bai_hoc", trong: "tri-nho", thu: 10, ve: trangBaiHoc }, { ma: "cai-dat", ten: "Cài đặt", bt: "cai_dat", nhom: "may", thu: 99, ve: trangCaiDat }];
+const CO_SAN = [{ ma: "viec", ten: "Việc", tenThe: "Mọi việc", ta: "Việc Zero làm thay anh chị: làm ngay, tới giờ, lặp lại, hay khi có chuyện xảy ra.", bt: "viec", nhom: "lam", thu: 10, ve: trangViec }, { ma: "ung-dung", ten: "Ứng dụng", tenThe: "Mọi ứng dụng", ta: "Nối lịch, email, phần mềm bán hàng, bảng tính. Nối xong là dùng được ngay ở câu chat sau.", bt: "ung_dung", nhom: "may", thu: 10, ve: trangUngDung },
+  { ma: "bai-hoc", ten: "Bài học", ta: "Điều Zero rút ra khi anh chị sửa câu trả lời. Điều về anh chị thì nằm ở Trí nhớ.", bt: "bai_hoc", trong: "tri-nho", thu: 10, ve: trangBaiHoc }, { ma: "cai-dat", ten: "Cài đặt", tenThe: "Chung", ta: "Màu sắc, cỡ chữ, linh vật và cách Zero báo tin. Thứ khác nằm ở các thẻ bên trên.", bt: "cai_dat", nhom: "may", thu: 99, ve: trangCaiDat }];
 const NHOM = [["lam", "Làm việc"], ["nao", "Bộ não"], ["may", "Hệ thống"]];
 let TRANG = [], MUC = []; // TRANG: mọi trang mở được. MUC: các mục trên thanh bên, trang có `trong` thì nằm ở thẻ đầu trang mẹ
 const xepTrang = () => { // các nhóm theo thứ tự cố định, trong nhóm theo số thứ tự của từng trang
@@ -93,7 +93,7 @@ function dungKhung() {
     if (o) o.checked = true;
   };
   addEventListener("tong", veTong, { signal: boNghe.signal }); veTong();
-  const dau = h("header", { class: "dau" }, nutNgan, tieuDe, h("div", { class: "dau-phai" }, oNao, nutHinh("them", "Cuộc mới", () => di(null), { class: "chi-nho" }), taoChuong(chat, () => document.body.classList.contains("o-chat"), ds.lamMoi, boNghe.signal), tong, h("span", { class: "dau-ten" }, nguoi.ten), nutHinh("ra", "Đăng xuất", dangXuat, { class: "chi-to" })));
+  const dau = h("header", { class: "dau" }, nutNgan, tieuDe, h("div", { class: "dau-phai" }, oNao, nutHinh("them", "Cuộc mới", () => di(null), { class: "chi-nho" }), taoChuong(chat, () => document.body.classList.contains("o-chat"), ds.lamMoi, boNghe.signal), tong, h("span", { class: "dau-ten" }, nguoi.ten), nutHinh("ra", "Đăng xuất", dangXuat, { class: "chi-to" }), h("span", { class: "cho-lv" })));
   goc.replaceChildren(h("a", { class: "bo-qua", href: "#trang", onclick: (e) => { e.preventDefault(); trang.querySelector("textarea,input,button,a")?.focus(); } }, "Tới nội dung chính"), ngan, h("div", { class: "man-che", onclick: () => dongNgan() }), h("div", { class: "than" }, dau, trang));
 
   function doiTrang() {
@@ -107,8 +107,8 @@ function dungKhung() {
       trang.replaceChildren(chat.el); chat.mo(ht, { tin });
       if (tin) history.replaceState(null, "", "#/tro-chuyen/" + con); // bấm lại đúng dòng đó ở chuông vẫn mở được
     } } else {
-      const khung = h("div", { class: "trang-cuon" }, h("div", { class: "trang-cot" }));
-      trang.replaceChildren(...(the.length > 1 && !me.tuThe ? [h("nav", { class: "the-trang", "aria-label": "Các phần của " + me.ten }, the.map((x) => h("a", { href: "#/" + x.ma, "aria-current": x === t ? "page" : null }, x.ten)))] : []), khung); trang.querySelector(".the-trang [aria-current]")?.scrollIntoView({ inline: "nearest" }); if (t.rong) khung.classList.add("rong"); t.ve(khung.firstChild, con);
+      const khung = h("div", { class: "trang-cuon" }, t.ta && !con && !t.tuThe && h("p", { class: "trang-ta" }, t.ta), h("div", { class: "trang-cot" }));
+      trang.replaceChildren(...(the.length > 1 && !me.tuThe ? [h("nav", { class: "the-trang", "aria-label": "Các phần của " + me.ten }, the.map((x) => h("a", { href: "#/" + x.ma, "aria-current": x === t ? "page" : null }, x === me && x.tenThe || x.ten)))] : []), khung); trang.querySelector(".the-trang [aria-current]")?.scrollIntoView({ inline: "nearest" }); if (t.rong) khung.classList.add("rong"); t.ve(khung.lastChild, con);
     }
   }
   addEventListener("hashchange", doiTrang, { signal: boNghe.signal });

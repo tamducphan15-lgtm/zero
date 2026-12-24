@@ -139,3 +139,61 @@ def test_ctrl_k_go_khong_dau_la_toi_trang(p):
     expect(p.locator(".tn-ds [aria-selected=true]")).to_contain_text("Bài học")
     p.keyboard.press("Enter")
     expect(p).to_have_url(re.compile("#/bai-hoc$"))
+
+
+def test_o_dien_sai_thi_bao_tieng_viet_ngay_duoi_o_va_go_la_het(p):
+    p.goto("/#/cai-dat/mat-khau")
+    f = p.locator("form", has=p.get_by_label("Mật khẩu hiện tại"))
+    f.get_by_label("Mật khẩu mới").press_sequentially("ab")
+    f.get_by_role("button", name="Đổi mật khẩu").click()
+    expect(f.locator(".loi-o")).to_have_text(["Ô này chưa điền.", "Cần ít nhất 4 ký tự, đang có 2."])
+    expect(f.get_by_label("Mật khẩu hiện tại")).to_be_focused()
+    f.get_by_label("Mật khẩu hiện tại").fill("x")
+    expect(f.locator(".loi-o")).to_have_count(1)
+
+
+def test_loi_bao_noi_o_day_man_khong_de_o_soan_va_loi_thi_o_lai(p):
+    p.evaluate("import('/web/js/dom.js').then((d) => { d.bao('Đã lưu.', { lau: 300 }); d.baoLoi({ loi: 'Không gửi được.' }); d.baoLoi({ loi: 'Không gửi được.' }); })")
+    expect(p.locator(".bao-noi")).to_have_text(["Không gửi được."])  # câu thường tự tắt, câu lỗi báo hai lần chỉ hiện một
+    p.locator(".soan textarea").fill("\n" * 6)
+    p.wait_for_function("document.querySelector('.khay-bao').getBoundingClientRect().bottom <= document.querySelector('.soan').getBoundingClientRect().top")
+    p.goto("/#/viec")
+    expect(p.locator(".bao-noi")).to_be_visible()
+    assert p.evaluate("innerHeight - document.querySelector('.khay-bao').getBoundingClientRect().bottom") < 40
+
+
+# Mọi điểm trong phần quả trứng thấy được (phần khuất sau thanh bên thì không tính): thứ nằm ngay dưới nó có phải nút, ô nhập hay chữ không
+DE = """() => { const lv = document.querySelector(".lv"), r = lv.querySelector(".lv-nut").getBoundingClientRect(), mep = document.querySelector(".than").getBoundingClientRect().left, ra = [];
+  for (let x = Math.max(r.left, mep) + 3; x < Math.min(r.right, innerWidth); x += 5) for (let y = r.top + 3; y < r.bottom; y += 5) {
+    const e = document.elementsFromPoint(x, y).find((e) => !lv.contains(e)); if (!e) continue;
+    const chu = [...e.childNodes].some((n) => { if (n.nodeType !== 3 || !n.data.trim()) return false; const g = document.createRange(); g.selectNodeContents(n); return [...g.getClientRects()].some((c) => x >= c.left && x <= c.right && y >= c.top && y <= c.bottom); });
+    if (chu || e.closest("button, a, input, select, textarea, summary, label")) ra.push(e.outerHTML.slice(0, 90)); }
+  return [...new Set(ra)]; }"""
+
+
+@pytest.mark.parametrize("rong, cao", [(1280, 720), (390, 844)])
+def test_linh_vat_khong_de_len_nut_hay_chu(p, tam, rong, cao):
+    p.set_viewport_size({"width": rong, "height": cao})
+    p.reload()
+    p.wait_for_selector(".lv-nut", state="attached")
+    tin = tam.hoi("noi " + "Một câu trả lời dài. " * 200)
+    ht = tam.goi("GET", "/api/hoi-thoai")[0]["ma"]
+    for ben, tu in (("phai", 0), ("phai", 1), ("trai", 0.5)) if rong > 860 else (("phai", 1),):  # nép bên nào, cao hay thấp; điện thoại chỉ có một chỗ
+        p.evaluate("([ben, cao]) => localStorage.setItem('zero.linh_vat', JSON.stringify({ ben, cao }))", [ben, tu])
+        for trang in (f"tro-chuyen/{ht}/{tin['ma']}", "viec", "cai-dat", "tep", "wiki", "khach", "chuyen-gia"):
+            p.goto("/#/" + trang)
+            if trang.startswith("tro"):
+                p.reload()  # chỗ đứng đọc lúc mở trang
+                p.wait_for_selector(".lv-nut", state="attached")
+                p.wait_for_selector(".zero .van-ban")
+            p.wait_for_timeout(120)
+            p.wait_for_function("() => new Promise((xong) => { const e = document.querySelector('.lv-nut'), o = () => e.getBoundingClientRect().x + ',' + e.getBoundingClientRect().y, cu = o(); setTimeout(() => xong(cu === o()), 120); })")  # đứng yên rồi mới đo
+            assert p.evaluate(DE) == [], (ben, tu, trang)
+
+
+def test_trang_co_mot_cau_ta_va_the_dau_khong_lap_ten(p):
+    p.goto("/#/viec")
+    expect(p.locator(".trang-ta")).to_contain_text("Việc Zero làm thay anh chị")
+    expect(p.locator(".the-trang [aria-current]")).to_have_text("Mọi việc")
+    p.locator('.muc[href="#/viec"]').evaluate("e => e.dataset.moi = '3'")
+    assert "3" in p.locator('.muc[href="#/viec"]').evaluate("e => getComputedStyle(e, '::after').content")
