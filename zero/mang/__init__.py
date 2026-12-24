@@ -15,6 +15,8 @@ Một mảng khai được các tên sau, đều không bắt buộc:
 - doi_tep(bo_nao, cu, moi): một tệp hay thư mục vừa đổi tên hoặc chuyển chỗ trên trang.
 - vao_cua(yc, nguoi, ma_so): mật khẩu vừa đúng, trước khi cho vào. Ném Loi là không cho.
 - bao_moi(bo_nao, dong): chuông vừa có dòng mới. the_moi(l, the): thẻ vừa hiện. co_loi_goi(yc, nguoi): mỗi lời gọi đã đăng nhập, phải thật nhanh.
+- nhan_ngoai(ma_kin, yc, tho): hàm async, dịch vụ ngoài vừa gọi vào /su-kien/<mã kín>. Trả None là mã đó không phải của mảng này.
+- KENH: một kênh khách nhắn tới, xem zero/kenh.py. khach_kem(b, cuoc), khach_thong_ke(b, tu), khach_xoa(b, khach, cuoc): góp vào hộp thư khách, xem khach.py.
 - chay_nen(): hàm async sống cùng máy chủ.
 Trang web của mảng nằm ở web/js/mang/<ten>.js, web/mang/<ten>.css, xem web/js/mang.js."""
 import importlib
