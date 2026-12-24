@@ -68,6 +68,7 @@ def dung(bo_nao: str, nguoi: dict) -> tuple[str, list[str]]:
 
 TU_TELEGRAM = ("[Nhắn từ Telegram, đọc trên màn điện thoại: viết ngắn, bảng nhiều nhất ba cột. Tệp cần đưa thì dẫn liên kết như thường, hệ thống tự gửi kèm "
                "ngay dưới câu trả lời, đừng nói là đã gửi hay không gửi được.]\n")
+VUA_CHUYEN = "[Phần trả lời nhanh trong cuộc gọi vừa giao câu này cho bạn, model chính. Làm thật cho xong rồi trả lời, đừng giao lại nữa.]\n"
 
 
 def kem_gio(cau: str) -> str:

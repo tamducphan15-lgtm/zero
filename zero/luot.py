@@ -24,11 +24,12 @@ BI_TAT = "Zero bị tắt lúc đang trả lời câu này. Xem lại các bư�
 
 class Luot:
     def __init__(self, bo_nao: str, nguoi: dict, hoi_thoai: str = "", ma: str = "", thu: bool = False, hoi: dict | None = None,
-                 lan: str | None = None, tg: dict | None = None):
+                 lan: str | None = None, tg: dict | None = None, thoai: bool = False):
         self.bo_nao, self.nguoi, self.hoi_thoai, self.thu = bo_nao, nguoi, hoi_thoai, thu
         self.hoi = hoi  # tin của người mà lượt này trả lời
         self.lan = lan  # lần chạy của việc theo lịch, trống là người đang nói chuyện
         self.tg = tg  # {chat} khi câu này nhắn từ Telegram, câu trả lời gửi về đó
+        self.thoai, self.chuyen = thoai, ""  # đang gọi thoại: model nhanh đáp trước. chuyen: "xin" khi nó giao lại câu này cho model chính, "roi" khi model chính đã nhận
         self.phien_moi = False
         self.vao_viec = False  # còn xếp hàng sau câu trước
         self.kem = ""  # điều tìm được trong trí nhớ, đi kèm câu này
@@ -67,7 +68,7 @@ def theo_chia(chia: str) -> Luot | None:
     return next((l for l in dang_chay.values() if secrets.compare_digest(l.chia, chia)), None)
 
 
-async def gui(bo_nao: str, nguoi: dict, ma_ht: str, chu: str, tep: list[str], tg: dict | None = None) -> dict:
+async def gui(bo_nao: str, nguoi: dict, ma_ht: str, chu: str, tep: list[str], tg: dict | None = None, thoai: bool = False) -> dict:
     h = hoi_thoai.lay(bo_nao, nguoi["ma"], ma_ht)
     if not chu.strip() and not tep:
         raise Loi("Chưa có chữ nào để gửi.")
@@ -76,7 +77,7 @@ async def gui(bo_nao: str, nguoi: dict, ma_ht: str, chu: str, tep: list[str], tg
             raise Loi(f"Không thấy tệp {t}.", "Gửi lại tệp rồi thử lại.", 404)
     hoi = hoi_thoai.them_tin(bo_nao, ma_ht, "nguoi", chu, tep)
     dap = hoi_thoai.them_tin(bo_nao, ma_ht, "zero", tra_loi_cho=hoi["ma"], tg=tg)
-    l = Luot(bo_nao, nguoi, ma_ht, dap["ma"], hoi=hoi, tg=tg)
+    l = Luot(bo_nao, nguoi, ma_ht, dap["ma"], hoi=hoi, tg=tg, thoai=thoai)
     if not h["ten"]:
         ten = hoi_thoai.ten_tu_cau(chu) or f"Tệp {tep[0].rsplit('/', 1)[-1]}"
         kho.sua(bo_nao, "hoi_thoai", ma_ht, ten=ten)
@@ -240,7 +241,7 @@ def yeu_cau(l: Luot, vao: str, phien: str | None) -> dong_co.YeuCau:
 
 async def _hoi_claude(l: Luot, vao: str) -> None:
     phien = None if l.thu or l.phien_moi else kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
-    yc = yeu_cau(l, loi_dan.kem_gio((loi_dan.TU_TELEGRAM if l.tg else "") + vao), phien)
+    yc = yeu_cau(l, loi_dan.kem_gio((loi_dan.TU_TELEGRAM + l.tg.get("kem", "") if l.tg else "") + vao), phien)
     if not (l.thu or l.phien_moi):
         yc.ke = lambda: hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma, bo="" if l.the_duyet else l.hoi["ma"])
     await nghe_claude(l, yc)
@@ -253,7 +254,7 @@ async def nghe_claude(l: Luot, yc: dong_co.YeuCau, an_chu: bool = False) -> str:
     loi = None
     async for chon in dong_co.lan_luot(l):
         if not an_chu:
-            if l.chu:  # máy trước đứt giữa câu: bỏ phần dở
+            if l.chu or l.chuyen:  # máy trước đứt giữa câu hay vừa giao lại: bỏ phần dở
                 l.chu = ""
                 l.phat("chu_moi")
             if chon.thay:
@@ -264,9 +265,12 @@ async def nghe_claude(l: Luot, yc: dong_co.YeuCau, an_chu: bool = False) -> str:
             l.vet["thay"] = chon.thay
         try:
             try:
-                return await _nghe(l, _cho_may(l, yc, chon, bool(loi)), an_chu)
+                ra = await _nghe(l, _cho_may(l, yc, chon, bool(loi)), an_chu)
             except dong_co.MatPhien:
-                return await _nghe(l, _cho_may(l, replace(yc, phien=None), chon, bool(loi)), an_chu)
+                ra = await _nghe(l, _cho_may(l, replace(yc, phien=None), chon, bool(loi)), an_chu)
+            if l.chuyen != "xin":
+                return ra
+            l.chuyen, yc = "roi", replace(yc, chu=loi_dan.VUA_CHUYEN + yc.chu)
         except (dong_co.TamNghi, dong_co.ChuaDung) as e:
             loi = loi or e
             dong_co.bao_nghi(l.bo_nao, chon, e)

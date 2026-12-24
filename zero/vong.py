@@ -52,6 +52,8 @@ async def canh(l, luong):
             yield sk
             if sk[0] == "goi":
                 goi[sk[1]] = sk[2], sk[3]
+            elif sk[0] == "kq" and l.chuyen == "xin":
+                return  # model nhanh vừa giao lại việc: thôi nghe nó, để model chính làm
             elif sk[0] == "kq" and sk[1] in goi and (lan := dem(l, sk[1], *goi[sk[1]], sk[2], sk[3])) >= DUNG:
                 nhan = l.buoc.get(sk[1], {}).get("nhan") or goi[sk[1]][0]
                 l.vet["lap"] = lan  # bị cắt ngang nên không có dòng kết quả của Claude, để vet.py biết đây không phải lỗi mạng

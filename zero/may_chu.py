@@ -2,11 +2,9 @@
 import asyncio
 import json
 import mimetypes
-import re
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
-from urllib.parse import urlparse
 
 from fastapi import Body, Depends, FastAPI, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -16,12 +14,11 @@ from starlette.routing import Route
 
 from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, luot, mcp_zero, nguoi, nhat_ky, telegram, tg_bot, theo_lich, tien_bo, viec_dai
 from . import mang
-from .duong import BANH, ai, bo, can, chi_chu, tuy
+from .duong import BANH, ai, bo, can, chi_chu, tu_may_nay, tuy
 from .loi import Loi
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 TRAN_TEP = 50 * 1024 * 1024
-MAY_NAY = {"127.0.0.1", "localhost", "[::1]"}
 
 
 _claude = {"luc": 0.0, "kq": None}
@@ -78,8 +75,7 @@ app = FastAPI(title="Zero", lifespan=_song, docs_url=None, redoc_url=None, opena
 @app.middleware("http")
 async def chi_nhan_tu_may_nay(yc: Request, tiep):
     """Trang web lạ mở trong cùng trình duyệt không gọi được vào Zero."""
-    may, goc = yc.headers.get("host", ""), yc.headers.get("origin")
-    if re.sub(r":\d+$", "", may) not in MAY_NAY or (goc and urlparse(goc).netloc != may):
+    if not tu_may_nay(yc):
         return JSONResponse({"loi": "Zero chỉ nhận lời gọi từ chính trang của nó trên máy này.", "cach_sua": None}, 403)
     tra = await tiep(yc)
     tra.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -196,8 +192,8 @@ def lay_lai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 @app.post("/api/hoi-thoai/{ma}/tin")
-async def gui_tin(ma: str, chu: str | None = tuy(), tep: list[str] | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
-    return await luot.gui(b, n, ma, chu or "", tep or [])
+async def gui_tin(ma: str, chu: str | None = tuy(), tep: list[str] | None = tuy(), thoai: bool | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+    return await luot.gui(b, n, ma, chu or "", tep or [], thoai=bool(thoai))
 
 
 @app.get("/api/tin/{ma}/dong")

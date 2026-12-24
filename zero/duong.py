@@ -1,10 +1,20 @@
 """Phần dùng chung của mọi đường web: ai đang gọi, bộ não nào, trường nào bắt buộc."""
+import re
+from urllib.parse import urlparse
+
 from fastapi import Body, Depends, Request
 
 from . import nguoi
 from .loi import Loi
 
 BANH = "zero_phien"
+MAY_NAY = {"127.0.0.1", "localhost", "[::1]"}
+
+
+def tu_may_nay(yc) -> bool:
+    """Lời gọi (web hay ổ cắm tiếng nói) tới từ chính trang của Zero trên máy này."""
+    may, goc = yc.headers.get("host", ""), yc.headers.get("origin")
+    return re.sub(r":\d+$", "", may) in MAY_NAY and (not goc or urlparse(goc).netloc == may)
 
 
 def can():

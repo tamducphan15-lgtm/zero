@@ -1,6 +1,6 @@
 """Claude giả cho bài kiểm: nhận đúng cờ, đúng đầu vào, phát đúng dạng luồng của claude 2.1.353, nhưng trả lời theo khuôn có sẵn.
 
-Câu hỏi quyết định việc làm:  goi <công cụ> <json> | zero <công cụ> <json> | noi <lời đáp> | ngu | nhac lai | loi dan | nhieu <json các câu goi, zero> | het luot | mat mang | hong lan dau | lam roi hong |
+Câu hỏi quyết định việc làm:  goi <công cụ> <json> | zero <công cụ> <json> | noi <lời đáp> | ngu | nhac lai | loi dan | model nao | nhieu <json các câu goi, zero> | het luot | mat mang | hong lan dau | lam roi hong |
 (còn lại: lặp lại câu). Việc công cụ thật sự làm ghi mỗi lần một dòng vào tệp `da-lam`. Người soát giả: lời đáp có "Đã gửi" là sai, trừ khi có bước gửi.
 """
 import json
@@ -212,6 +212,8 @@ elif cau == "nhac lai":
     noi(cu or vao)
 elif cau == "loi dan":
     noi(loi_dan)
+elif cau == "model nao":
+    noi(f"model {lay('--model')} mức {lay('--effort')}")
 elif cau == "hong lan dau":
     if "hong lan dau" not in cu:
         xong("Overloaded", api_error_status=529)
