@@ -72,8 +72,9 @@ def _ket_qua_cua(l: "luot.Luot", duong: str) -> bool:
 
 async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None = None) -> tuple[str, dict]:
     """Trả về (lý do không cho chạy, trống là cho; tham số được chạy)."""
+    ten_that, ts_that = ket_noi.mo_goi(cong_cu, tham_so)
     if cong_cu.startswith("mcp__"):
-        ten_ung_dung, ten, luon_hoi, mo_ta = ket_noi.tra_cong_cu(l.bo_nao, cong_cu)
+        ten_ung_dung, ten, luon_hoi, mo_ta = ket_noi.tra_cong_cu(l.bo_nao, ten_that)
         that = lam_that(ten, mo_ta)
         nhan = f"{ten_ung_dung}: {tach_tu(ten)}" + (f" ({re.split(r'[.\n]', mo_ta)[0][:120]})" if mo_ta else "")
     elif l.nguoi["la_chu"]:
@@ -89,7 +90,7 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
         return "Lượt này không được chạy lệnh máy và không đọc, ghi ra ngoài thư mục làm việc. Nói rõ điều đó với người dùng.", tham_so
     if l.thu and (that or cong_cu.startswith("mcp__") and luon_hoi):
         return CHAY_THU, tham_so
-    can_the = luon_hoi or bool(l.lan) and that and theo_lich.phai_bam(l.bo_nao, l.lan, None if cong_cu == "Bash" else tham_so)
+    can_the = luon_hoi or bool(l.lan) and that and theo_lich.phai_bam(l.bo_nao, l.lan, None if cong_cu == "Bash" else ts_that)
     if (can_the or cong_cu.startswith("mcp__")) and (duyet := luot.dung_the(l, cong_cu, buoc)) is not None:
         cho, ly_do, tham_so = True, "", duyet
     elif can_the:
@@ -133,5 +134,5 @@ def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
         return f"{viec} {gi[:120]}".strip() if la_tep else f"{viec}: {gi[:120]}" if gi else viec
     if cong_cu.startswith("mcp__"):
         ten_ung_dung, ten, *_ = ket_noi.tra_cong_cu(bo_nao, cong_cu)
-        return f"{ten_ung_dung}: {tach_tu(ten)}"
+        return f"{ten_ung_dung}: {'tìm việc' if ten == ket_noi.TIM else tach_tu(ten)}"
     return cong_cu

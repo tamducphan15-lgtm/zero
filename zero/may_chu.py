@@ -365,8 +365,8 @@ async def them_ket_noi(dan_vao: str = can(), ten: str | None = tuy(), bi_mat: di
 
 
 @app.patch("/api/ket-noi/{ma}")
-async def sua_ket_noi(ma: str, bat: bool | None = tuy(), bi_mat: dict[str, str] | None = tuy(), b: str = Depends(bo)):
-    return await ket_noi.sua(b, ma, bat, bi_mat)
+async def sua_ket_noi(ma: str, bat: bool | None = tuy(), bi_mat: dict[str, str] | None = tuy(), ten: str | None = tuy(), b: str = Depends(bo)):
+    return await ket_noi.sua(b, ma, bat, bi_mat, ten)
 
 
 @app.delete("/api/ket-noi/{ma}")

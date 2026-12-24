@@ -1,4 +1,4 @@
-"""Ứng dụng nối qua MCP: hiểu đoạn dán vào, cất khoá, nối thử, liệt kê công cụ, dựng cấu hình cho Claude."""
+"""Ứng dụng: hiểu đoạn dán vào, cất khoá, nối thử, liệt kê công cụ, mở phiên. Lúc chạy trong một lượt thì đi qua `cong_ung_dung`, đăng nhập ở `dang_nhap`, API tự khai ở `api_khai`."""
 import asyncio
 import json
 import os
@@ -7,22 +7,29 @@ import shlex
 import shutil
 import tempfile
 import time
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 
 import anyio
 import httpx
+import mcp.types as mt
 from mcp import ClientSession, StdioServerParameters, stdio_client
 from mcp.client.sse import sse_client
 from mcp.client.streamable_http import streamable_http_client
 
-from . import dong_co, kho, khoa, nhat_ky, quyen
+from . import api_khai, dang_nhap, dong_co, goi_web, kho, kho_ung_dung, khoa, nhat_ky, quyen
 from .loi import Loi
 
 CHO_LENH, CHO_HTTP, NGHI_THU_LAI = 180, 30, 300
-CACH_DAN = "Dán một trong ba: địa chỉ MCP (https://...), câu lệnh (npx ..., uvx ..., python ...), hoặc đoạn JSON có mcpServers."
+NHIEU, TRAN_TONG, IT = 40, 120, 10  # số công cụ: quá mức đầu thì gộp ứng dụng đó, mọi ứng dụng cộng lại quá mức sau thì gộp dần từ ứng dụng nhiều nhất
+TIM, LAM = "tim_viec", "lam_viec"  # hai công cụ thay cho cả ứng dụng đã gộp, xem cong_ung_dung
+CHUA_DIEN = "<chưa điền>"  # ô khoá đang đợi người điền, dù tên ô không giống tên một khoá
+LAM_MOI_SAU = timedelta(days=1)  # danh sách công cụ cũ hơn chừng này thì lần mở tới lấy lại
+CACH_DAN = "Dán một trong bốn: địa chỉ (https://...), câu lệnh (npx ..., uvx ..., python ...), đoạn JSON có mcpServers, hoặc lệnh mẫu bắt đầu bằng curl."
 _TEN_KHOA = r"[\w-]*(?:key|token|secret|password|passwd|auth)[\w-]*"
-_GIU_CHO = re.compile(r"^\s*$|\$\{[^}]*\}|<[^<>]+>|\byour[-_ ]|\bmy[-_](?:api|token|key|secret)|x{4,}|\.\.\.|^\*+$|[-_ ]here\b|\bchange[-_ ]?me\b", re.I)
+GIU_CHO = re.compile(r"^\s*$|\$\{[^}]*\}|<[^<>]+>|\byour[-_ ]|\bmy[-_](?:api|token|key|secret)|x{4,}|\.\.\.|^\*+$|[-_ ]here\b|\bchange[-_ ]?me\b", re.I)
 _BIEN_THIEU = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_?(?:KEY|TOKEN|SECRET|PASSWORD|PASS|ID|URL|HOST|EMAIL|DOMAIN)\b")
 _CAI = {"npx": "Cài Node.js ở nodejs.org", "node": "Cài Node.js ở nodejs.org", "uvx": "Cài uv ở docs.astral.sh/uv",
         "uv": "Cài uv ở docs.astral.sh/uv", "docker": "Cài Docker Desktop", "bunx": "Cài Bun ở bun.sh", "python": "Cài Python ở python.org"}
@@ -35,6 +42,8 @@ def hieu(chu: str) -> list[dict]:
     chu = re.sub(r"^```\w*\s*|\s*```$", "", (chu or "").strip()).strip()
     if not chu:
         raise Loi("Chưa dán gì.", CACH_DAN)
+    if api_khai.la_mau(chu):
+        return [api_khai.tu_chu(chu)]
     if re.fullmatch(r"https?://\S+", chu):
         muc = [_muc("", {"url": chu})]
     elif re.match(r'\{|"[^"]+"\s*:', chu):  # "D:\\x\\may.exe" trong nháy là câu lệnh, "ten": {...} mới là JSON
@@ -67,7 +76,7 @@ def _muc(ten: str, s: dict) -> dict:
     url = s.get("url") or s.get("serverUrl") or s.get("httpUrl")
     if url:
         sse = s.get("type") == "sse" or re.search(r"/sse/?($|\?)", url)
-        return {"ten": ten or _ten_tu_url(url), "truyen": "sse" if sse else "http", "url": url, "bi_mat": dict(s.get("headers") or {})}
+        return {"ten": ten or ten_tu_url(url), "truyen": "sse" if sse else "http", "url": url, "bi_mat": dict(s.get("headers") or {})}
     lenh, doi = s.get("command"), [str(a) for a in s.get("args") or []]
     if not isinstance(lenh, str) or not lenh.strip():
         raise Loi(f"Mục {ten or 'này'} không có địa chỉ (url) cũng không có câu lệnh (command).", CACH_DAN)
@@ -123,7 +132,7 @@ def _tu_mcp_add(tu: list[str]) -> dict:
     return _muc(con[0], {"command": con[1], "args": con[2:], "env": bi_mat})
 
 
-def _ten_tu_url(url: str) -> str:
+def ten_tu_url(url: str) -> str:
     u = urlparse(url)
     phan = [p for p in (u.hostname or "").split(".") if p not in ("mcp", "www", "api", "com", "net", "org", "io", "app", "dev", "ai", "vn", "co")]
     return f"{u.hostname}-{u.port}" if u.hostname in ("localhost", "127.0.0.1") else (phan[-1] if phan else u.hostname or "ung-dung")
@@ -170,11 +179,11 @@ def _tach_khoa(m: dict) -> dict:
 
 
 # ---------- cất và lấy ----------
-def _slug(ten: str) -> str:
+def slug_cua(ten: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", kho.bo_dau(ten)).strip("-") or "ung-dung"
 
 
-def _lam_sach(ten: str) -> str:
+def lam_sach(ten: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]", "_", ten)
 
 
@@ -183,9 +192,10 @@ def ra(bo_nao: str, ma: str) -> dict:
     if not h:
         raise Loi("Không có ứng dụng này.", ma=404)
     cc = kho.doc(bo_nao, "SELECT ten, mo_ta, hoi_truoc FROM cong_cu WHERE ket_noi=? ORDER BY rowid", ma)
-    return {**{k: h[k] for k in ("ma", "ten", "kieu", "trang_thai", "loi", "cach_sua")}, "bat": bool(h["bat"]),
-            "dia_chi": re.sub(r"\$\{\w+\}", "•••", h["dia_chi"]), "can_khoa": json.loads(h["can_khoa"]),
-            "cong_cu": [{**c, "hoi_truoc": bool(c["hoi_truoc"])} for c in cc]}
+    o_khoa = list(khoa.giai(h["bi_mat"]))
+    return {**{k: h[k] for k in ("ma", "ten", "kieu", "trang_thai", "loi", "cach_sua", "dich_vu", "goi_luc", "goi_loi")}, "bat": bool(h["bat"]),
+            "dia_chi": re.sub(r"\$\{\w+\}", "•••", h["dia_chi"]), "can_khoa": json.loads(h["can_khoa"]), "o_khoa": o_khoa, "nhan": {k: kho_ung_dung.nhan(h["dich_vu"], k) for k in {*o_khoa, *json.loads(h["can_khoa"]), "Authorization"}},
+            "dang_nhap": dang_nhap.ra(h) if h["dang_nhap"] else None, "cong_cu": [{**c, "hoi_truoc": bool(c["hoi_truoc"])} for c in cc]}
 
 
 def danh_sach(bo_nao: str) -> list[dict]:
@@ -196,39 +206,86 @@ async def them(bo_nao: str, dan_vao: str, ten: str = "", bi_mat: dict | None = N
     muc = hieu(dan_vao)
     if ten and len(muc) == 1:
         muc[0]["ten"] = ten.strip()
-    ma = [_cat(bo_nao, m, bi_mat or {}) for m in muc]
-    await asyncio.gather(*(thu(bo_nao, m) for m in ma))
-    kq = [ra(bo_nao, m) for m in ma]
+    kq = await asyncio.gather(*(them_muc(bo_nao, m, bi_mat or {}, tu_dat=not ten and dan_vao.lstrip()[:1] not in ("{", '"')) for m in muc))
     return kq[0] if len(kq) == 1 else kq
 
 
-def _cat(bo_nao: str, m: dict, bi_mat: dict) -> str:
-    """Dán lại đúng ứng dụng cũ thì cập nhật nó, không đẻ thêm bản trùng."""
+async def them_muc(bo_nao: str, muc: dict, bi_mat: dict, dich_vu: str = "", tu_dat: bool = False) -> dict:
+    ma = cat(bo_nao, muc, bi_mat, dich_vu, tu_dat)
+    await _thu_hoac_doc(bo_nao, ma)
+    return ra(bo_nao, ma)
+
+
+async def them_tai_khoan(bo_nao: str, ma: str, ten: str) -> dict:
+    """Thêm một tài khoản của đúng dịch vụ này: cùng địa chỉ, khoá và đăng nhập riêng."""
+    h = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", ma)
+    if not h:
+        raise Loi("Không có ứng dụng này.", ma=404)
+    if not ten.strip():
+        raise Loi("Chưa đặt tên cho tài khoản.", "Đặt tên dễ phân biệt, ví dụ Shop quận 1.")
+    if ten_trong(bo_nao, ten.strip()) != ten.strip()[:60]:
+        raise Loi("Đã có ứng dụng tên này.", "Đặt tên khác để Zero không nhầm hai tài khoản.", 409)
+    moi = kho.ma_moi()
+    kho.them(bo_nao, "ket_noi", ma=moi, ten=ten.strip()[:60], **{k: h[k] for k in ("kieu", "dia_chi", "dong_lenh", "dich_vu")}, bi_mat=khoa.ma_hoa({k: CHUA_DIEN for k in khoa.giai(h["bi_mat"])}), luc=kho.bay_gio())
+    return await thu(bo_nao, moi)
+
+
+async def _thu_hoac_doc(bo_nao: str, ma: str) -> None:
+    """Địa chỉ dán vào không phải máy chủ MCP thì xem nó có phải tài liệu API không."""
+    if (await thu(bo_nao, ma))["trang_thai"] != "loi":
+        return
+    h = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", ma)
+    m = json.loads(h["dong_lenh"])
+    if m["truyen"] != "http" or not (ban := await api_khai.tim(cach_noi(h)["url"])):
+        return
+    bm, ten = {**ban.pop("bi_mat"), **khoa.giai(h["bi_mat"])}, ban.pop("ten")
+    kho.sua(bo_nao, "ket_noi", ma, kieu="api", dong_lenh=json.dumps(ban, ensure_ascii=False), bi_mat=khoa.ma_hoa(bm),
+            **({"ten": ten_trong(bo_nao, ten)} if ten and h["ten"] == ten_tu_url(m["url"]) else {}))
+    await thu(bo_nao, ma)
+
+
+def cat(bo_nao: str, m: dict, bi_mat: dict, dich_vu: str = "", tu_dat: bool = False) -> str:
+    """Dán lại đúng ứng dụng cũ thì cập nhật nó, không đẻ thêm bản trùng. Người dùng đặt tên khác kèm khoá khác thì đó là một tài khoản nữa. `tu_dat`: tên do Zero đoán ra."""
     bm = {**m.pop("bi_mat"), **bi_mat}
     ten = m.pop("ten")
-    dia_chi = m.get("url") or " ".join([m["command"], *m["args"]])
-    cu = kho.mot(bo_nao, "SELECT ma FROM ket_noi WHERE dia_chi=?", dia_chi)
-    cot = {"kieu": "lenh" if m["truyen"] == "stdio" else "http", "dia_chi": dia_chi, "dong_lenh": json.dumps(m, ensure_ascii=False),
-           "bi_mat": khoa.ma_hoa(bm)}
+    dia_chi = m.get("url") or m.get("goc") or " ".join([m["command"], *m["args"]])
+    cung = kho.doc(bo_nao, "SELECT ma, ten, bi_mat FROM ket_noi WHERE dia_chi=? ORDER BY rowid", dia_chi)
+    cu = next((h for h in cung if slug_cua(h["ten"]) == slug_cua(ten)), None) or next((h for h in cung if tu_dat or not any(bm.values()) or khoa.giai(h["bi_mat"]) == bm), None)
+    cot = {"kieu": {"stdio": "lenh", "api": "api"}.get(m["truyen"], "http"), "dia_chi": dia_chi, "dong_lenh": json.dumps(m, ensure_ascii=False), "bi_mat": khoa.ma_hoa(bm)}
     if cu:
-        kho.sua(bo_nao, "ket_noi", cu["ma"], **cot)
+        cot["bi_mat"] = khoa.ma_hoa({**khoa.giai(cu["bi_mat"]), **{k: v for k, v in bm.items() if v}})
+        if any(bm.values()) and cot["kieu"] == "http":
+            dang_nhap.quen(bo_nao, cu["ma"])
+        kho.sua(bo_nao, "ket_noi", cu["ma"], **cot, **({"dich_vu": dich_vu} if dich_vu else {}))
         return cu["ma"]
-    da_co = {_slug(h["ten"]) for h in kho.doc(bo_nao, "SELECT ten FROM ket_noi")} | {"zero"}
-    so, goc = 2, ten
-    while _slug(ten) in da_co:
-        ten, so = f"{goc} {so}", so + 1
     ma = kho.ma_moi()
-    kho.them(bo_nao, "ket_noi", ma=ma, ten=ten, **cot, luc=kho.bay_gio())
+    kho.them(bo_nao, "ket_noi", ma=ma, ten=ten_trong(bo_nao, ten), **cot, dich_vu=dich_vu, luc=kho.bay_gio())
     return ma
 
 
-async def sua(bo_nao: str, ma: str, bat: bool | None, bi_mat: dict | None) -> dict:
-    ra(bo_nao, ma)
+def ten_trong(bo_nao: str, ten: str, tru: str = "") -> str:
+    da_co = {slug_cua(h["ten"]) for h in kho.doc(bo_nao, "SELECT ten FROM ket_noi WHERE ma<>?", tru)} | {"zero"}
+    ten = goc = ten[:60]
+    so = 2
+    while slug_cua(ten) in da_co:
+        ten, so = f"{goc} {so}", so + 1
+    return ten
+
+
+async def sua(bo_nao: str, ma: str, bat: bool | None = None, bi_mat: dict | None = None, ten: str | None = None) -> dict:
+    h = ra(bo_nao, ma)
+    if ten is not None and ten.strip() and ten.strip() != h["ten"]:
+        if ten_trong(bo_nao, ten.strip(), ma) != ten.strip()[:60]:
+            raise Loi("Đã có ứng dụng tên này.", "Đặt tên khác để Zero không nhầm hai tài khoản.", 409)
+        kho.sua(bo_nao, "ket_noi", ma, ten=ten.strip()[:60])
     if bat is not None:
         kho.sua(bo_nao, "ket_noi", ma, bat=int(bat))
     if bi_mat:
         cu = khoa.giai(kho.mot(bo_nao, "SELECT bi_mat FROM ket_noi WHERE ma=?", ma)["bi_mat"])
-        kho.sua(bo_nao, "ket_noi", ma, bi_mat=khoa.ma_hoa({**cu, **{k: str(v).strip() for k, v in bi_mat.items()}}))
+        moi = {k: kho_ung_dung.boc(h["dich_vu"], k, str(v).strip()) for k, v in bi_mat.items()}
+        if h["kieu"] == "http":
+            dang_nhap.quen(bo_nao, ma)
+        kho.sua(bo_nao, "ket_noi", ma, bi_mat=khoa.ma_hoa({**cu, **moi}))
         await thu(bo_nao, ma)
     return ra(bo_nao, ma)
 
@@ -248,27 +305,51 @@ def tra_cong_cu(bo_nao: str, ten_day_du: str) -> tuple[str, str, bool, str]:
     """mcp__<ứng dụng>__<công cụ> thành (tên ứng dụng, tên công cụ, có hỏi trước không, mô tả)."""
     _, slug, ten = ten_day_du.split("__", 2)
     for h in kho.doc(bo_nao, "SELECT k.ten kn, c.ten, c.hoi_truoc, c.mo_ta FROM cong_cu c JOIN ket_noi k ON k.ma=c.ket_noi"):
-        if _slug(h["kn"]) == slug and _lam_sach(h["ten"]) == ten:
+        if slug_cua(h["kn"]) == slug and lam_sach(h["ten"]) == ten:
             return h["kn"], h["ten"], bool(h["hoi_truoc"]), h["mo_ta"]
-    return slug, ten, quyen.nen_hoi_truoc(ten, "", None, None), ""
+    h = theo_slug(bo_nao, slug)
+    return h["ten"] if h else slug, ten, quyen.nen_hoi_truoc(ten, "", None, None), ""
 
 
-def cau_hinh(bo_nao: str) -> tuple[dict, dict, list[str]]:
-    """Cấu hình MCP cho Claude. Khoá không nằm trong tệp cấu hình mà đi bằng biến môi trường của riêng lượt đó."""
-    ra_, bien, bi_mat = {}, {}, []
+def mo_goi(cong_cu: str, tham_so: dict) -> tuple[str, dict]:
+    """Ứng dụng đã gộp chạy mọi việc qua `lam_viec`: trả về tên và tham số của việc thật, để nhãn, quyền và bước kiểm nhìn đúng thứ đang làm."""
+    if cong_cu.startswith("mcp__") and not cong_cu.startswith("mcp__zero__") and cong_cu.endswith("__" + LAM) and isinstance(tham_so.get("viec"), str):
+        ts = tham_so.get("tham_so")
+        return f"{cong_cu.removesuffix(LAM)}{lam_sach(tham_so['viec'])}", ts if isinstance(ts, dict) else {}
+    return cong_cu, tham_so
+
+
+def cau_hinh(bo_nao: str, cong: str) -> tuple[dict, list[str]]:
+    """Cấu hình MCP cho máy trả lời: ứng dụng nào cũng là một đường qua cổng của Zero, nên khoá không rời khỏi Zero. Kèm danh sách khoá để che."""
+    ra_, bi_mat = {}, []
     for h in kho.doc(bo_nao, "SELECT * FROM ket_noi WHERE bat=1 ORDER BY rowid"):
         if h["trang_thai"] != "tot":
             if h["trang_thai"] == "loi" and time.monotonic() - _lan_thu.get(h["ma"], -1e9) > NGHI_THU_LAI:
                 _thu_nen(bo_nao, h["ma"])
             continue
-        gia = {}
-        bm = _khoa_that(h)
-        for i, (k, v) in enumerate(bm.items()):
-            bien[f"ZK_{h['ma']}_{i}"] = v
-            gia[k] = f"${{ZK_{h['ma']}_{i}}}"
-        ra_[_slug(h["ten"])] = _cho_claude(json.loads(h["dong_lenh"]), gia)
-        bi_mat += [v for v in bm.values() if len(v) >= 8]
-    return ra_, bien, sorted(bi_mat, key=len, reverse=True)
+        ra_[slug_cua(h["ten"])] = {"type": "http", "url": f"{cong}/{slug_cua(h['ten'])}"}
+        bi_mat += bi_mat_cua(h)
+    return ra_, sorted(set(bi_mat), key=len, reverse=True)
+
+
+def bi_mat_cua(h: dict) -> list[str]:
+    return [v for v in (*khoa_that(h).values(), *khoa.giai(h["bi_mat"]).values(), *dang_nhap.bi_mat(h)) if len(v) >= 8]
+
+
+def theo_slug(bo_nao: str, slug: str) -> dict | None:
+    return next((h for h in kho.doc(bo_nao, "SELECT * FROM ket_noi") if slug_cua(h["ten"]) == slug), None)
+
+
+def cac_app_gop(bo_nao: str) -> set[str]:
+    """Mã các ứng dụng nhiều công cụ: model chỉ thấy hai công cụ tìm và làm, để lời dẫn không phình."""
+    dem = sorted(((h["n"], h["ma"]) for h in kho.doc(bo_nao, "SELECT k.ma, count(*) n FROM cong_cu c JOIN ket_noi k ON k.ma=c.ket_noi WHERE k.bat=1 AND k.trang_thai='tot' GROUP BY k.ma")), reverse=True)
+    gop = {ma for n, ma in dem if n > NHIEU}
+    con = sum(n for n, ma in dem if ma not in gop)
+    for n, ma in dem:
+        if con > TRAN_TONG and ma not in gop and n > IT:
+            gop.add(ma)
+            con -= n
+    return gop
 
 
 def _thu_nen(bo_nao: str, ma: str) -> None:
@@ -284,24 +365,41 @@ _viec_nen: set = set()
 def hong_luc_chay(bo_nao: str, slug: str) -> str:
     """Claude báo không nối được ứng dụng này: nối thử lại ở nền để trang Ứng dụng có lý do thật."""
     for h in kho.doc(bo_nao, "SELECT ma, ten FROM ket_noi"):
-        if _slug(h["ten"]) == slug:
+        if slug_cua(h["ten"]) == slug:
             _thu_nen(bo_nao, h["ma"])
             return h["ten"]
     return slug
 
 
 def dong_loi_dan(bo_nao: str) -> str:
-    dong = []
+    dong, nhom, gop = [], {}, cac_app_gop(bo_nao)
     for h in kho.doc(bo_nao, "SELECT * FROM ket_noi WHERE bat=1 ORDER BY rowid"):
         if h["trang_thai"] == "tot":
-            ten = [c["ten"] for c in kho.doc(bo_nao, "SELECT ten FROM cong_cu WHERE ket_noi=? LIMIT 40", h["ma"])]
-            dong.append(f"- {h['ten']} (công cụ mcp__{_slug(h['ten'])}__*): {', '.join(ten)}")
+            nhom.setdefault(h["dich_vu"] or h["dia_chi"], []).append(h["ten"])
+            ten, dau = [c["ten"] for c in kho.doc(bo_nao, "SELECT ten FROM cong_cu WHERE ket_noi=?", h["ma"])], f"mcp__{slug_cua(h['ten'])}__"
+            dong.append(f"- {h['ten']} ({len(ten)} việc, tìm bằng {dau}{TIM} rồi chạy bằng {dau}{LAM}): {_nhom_viec(ten)}" if h["ma"] in gop else f"- {h['ten']} (công cụ {dau}*): {', '.join(ten)}")
         else:
-            dong.append(f"- {h['ten']}: đang không dùng được ({h['loi']}). Cần tới nó thì nói rõ lý do này.")
+            dong.append(f"- {h['ten']}: đang không dùng được ({h['loi']}). Cần tới nó thì nói rõ lý do này" + (", và gọi `noi_ung_dung` để hiện nút Đăng nhập." if h["trang_thai"] == "dang_nhap" else "."))
+    for ds in nhom.values():
+        if len(ds) > 1:
+            dong.append(f"- {', '.join(ds)} là {len(ds)} tài khoản riêng của cùng một dịch vụ. Dùng đúng tài khoản người dùng nêu và nói rõ đã dùng tài khoản nào. Câu hỏi không nói tài khoản nào: "
+                        "việc chỉ xem thì xem cả hai rồi trả lời riêng từng tài khoản, việc gửi hay sửa thì gọi `hoi_lai` cho họ chọn, không đoán.")
     return "\n".join(dong)
 
 
-def _khoa_that(h: dict) -> dict:
+_TU_CHUNG = {"api", "id", "by", "v1", "v2", "all", "and", "for", "with", "from", "the", "one", "many", "bulk", "batch", "new"}
+
+
+def _nhom_viec(ten: list[str]) -> str:
+    """Các từ hay gặp trong tên việc, để model biết ứng dụng có gì mà không phải đọc cả danh sách."""
+    dem: dict[str, int] = {}
+    for t in ten:
+        for tu in {w for w in quyen.tach_tu(t).split() if len(w) > 2 and w not in _TU_CHUNG and not (quyen.CHI_DOC.match(w) or quyen.LAM_THAT.search(w) or quyen.HOI_TRUOC.search(w))}:
+            dem[tu] = dem.get(tu, 0) + 1
+    return ", ".join(sorted(dem, key=lambda w: (-dem[w], w))[:25])
+
+
+def khoa_that(h: dict) -> dict:
     """Khoá đã điền, kể cả ${TÊN} lấy từ biến môi trường của máy và mã trần thêm chữ Bearer."""
     kq = {}
     for k, v in khoa.giai(h["bi_mat"]).items():
@@ -316,8 +414,9 @@ def _thay(chu: str, gia: dict) -> str:
     return re.sub(r"\$\{(\w+)\}", lambda m: gia.get(m[1], m[0]), chu)
 
 
-def _cho_claude(m: dict, gia: dict) -> dict:
-    """gia: tên khoá thành giá trị (khi nối thử) hoặc thành tham chiếu biến môi trường (khi giao cho Claude)."""
+def cach_noi(h: dict) -> dict:
+    """Địa chỉ hay câu lệnh thật của một ứng dụng, khoá đã điền."""
+    m, gia = json.loads(h["dong_lenh"]), khoa_that(h)
     goc = m.get("url") or " ".join(m["args"])
     rieng = {k: v for k, v in gia.items() if "${" + k + "}" not in goc}
     if "url" in m:
@@ -343,25 +442,34 @@ async def thu(bo_nao: str, ma: str) -> dict:
     if not h:
         raise Loi("Không có ứng dụng này.", ma=404)
     _lan_thu[ma] = time.monotonic()
-    bm, m = _khoa_that(h), json.loads(h["dong_lenh"])
-    kq = {"trang_thai": "tot", "loi": None, "cach_sua": None, "can_khoa": []}
-    thieu = [k for k, v in bm.items() if _GIU_CHO.search(v) and (v.strip() or re.search(_TEN_KHOA, k, re.I))]
+    bm, loi = khoa_that(h), None
+    thieu = [k for k, v in bm.items() if GIU_CHO.search(v) and (v.strip() or re.search(_TEN_KHOA, k, re.I) or h["kieu"] == "api")]
     try:
         if thieu:
             raise CanKhoa(thieu)
-        cong_cu = await _noi(_cho_claude(m, bm), kho.thu_muc_tep(bo_nao))
-        _luu_cong_cu(bo_nao, ma, cong_cu)
-    except CanKhoa as e:
-        kq = {"trang_thai": "can_khoa", "loi": e.loi, "cach_sua": e.cach_sua, "can_khoa": e.ten}
+        if h["kieu"] == "api":
+            m = json.loads(h["dong_lenh"])
+            await api_khai.thu(m, bm)
+            luu_cong_cu(bo_nao, ma, api_khai.cong_cu(m))
+        else:
+            luu_cong_cu(bo_nao, ma, await (_noi_lenh if h["kieu"] == "lenh" else _noi_http)(bo_nao, h))
     except Loi as e:
-        kq = {"trang_thai": "loi", "loi": e.loi, "cach_sua": e.cach_sua, "can_khoa": []}
+        loi = e
     except Exception as e:
         nhat_ky.log.exception("Nối thử %s hỏng", h["ten"])
-        kq = {"trang_thai": "loi", "loi": f"{type(e).__name__}: {e}", "cach_sua": "Bấm Thử lại. Nếu vẫn lỗi, kiểm lại đoạn đã dán.", "can_khoa": []}
-    kq = khoa.che(kq, sorted((v for v in bm.values() if len(v) >= 8), key=len, reverse=True))
-    kho.sua(bo_nao, "ket_noi", ma, **{**kq, "can_khoa": json.dumps(kq["can_khoa"])})
-    nhat_ky.ghi(bo_nao, f"Nối {h['ten']}: {kq['trang_thai']}", kq["loi"] or "", loi=kq["trang_thai"] == "loi")
+        loi = Loi(f"{type(e).__name__}: {e}", "Bấm Thử lại. Nếu vẫn lỗi, kiểm lại đoạn đã dán.")
+    ghi_trang_thai(bo_nao, ma, loi)
     return ra(bo_nao, ma)
+
+
+def ghi_trang_thai(bo_nao: str, ma: str, loi: Loi | None) -> None:
+    h = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", ma)
+    if not h:
+        return
+    tt = "tot" if not loi else "dang_nhap" if isinstance(loi, dang_nhap.CanDangNhap) else "can_khoa" if isinstance(loi, CanKhoa) else "loi"
+    kq = khoa.che({"loi": loi and loi.loi, "cach_sua": loi and loi.cach_sua}, sorted(bi_mat_cua(h), key=len, reverse=True))
+    kho.sua(bo_nao, "ket_noi", ma, trang_thai=tt, **kq, can_khoa=json.dumps(loi.ten if isinstance(loi, CanKhoa) else []))
+    nhat_ky.ghi(bo_nao, f"Nối {h['ten']}: {tt}", kq["loi"] or "", loi=tt == "loi")
 
 
 class CanKhoa(Loi):
@@ -370,46 +478,102 @@ class CanKhoa(Loi):
         self.ten = ten
 
 
-def _luu_cong_cu(bo_nao: str, ma: str, cong_cu: list) -> None:
+def luu_cong_cu(bo_nao: str, ma: str, cong_cu: list[mt.Tool]) -> None:
     with kho.mo(bo_nao) as con:
         tay = {h["ten"]: h["hoi_truoc"] for h in con.execute("SELECT ten, hoi_truoc FROM cong_cu WHERE ket_noi=? AND nguoi_dat=1", (ma,))}
         con.execute("DELETE FROM cong_cu WHERE ket_noi=?", (ma,))
         for c in cong_cu:
             chu_thich, mo_ta = c.annotations, (c.description or "").strip()
             hoi = quyen.nen_hoi_truoc(c.name, mo_ta, chu_thich and chu_thich.readOnlyHint, chu_thich and chu_thich.destructiveHint)
-            con.execute("INSERT OR REPLACE INTO cong_cu VALUES(?,?,?,?,?)", (ma, c.name, mo_ta[:600], tay.get(c.name, int(hoi)), int(c.name in tay)))
+            con.execute("INSERT OR REPLACE INTO cong_cu(ket_noi, ten, mo_ta, hoi_truoc, nguoi_dat, khuon) VALUES(?,?,?,?,?,?)",
+                        (ma, c.name, mo_ta[:600], tay.get(c.name, int(hoi)), int(c.name in tay), c.model_dump_json(exclude_none=True, by_alias=True, exclude={"icons", "outputSchema", "execution"})))
+        con.execute("UPDATE ket_noi SET liet_ke_luc=? WHERE ma=?", (kho.bay_gio(), ma))
 
 
-async def _noi(c: dict, cwd: Path) -> list:
-    return await (_noi_lenh(c, cwd) if c["type"] == "stdio" else _noi_http(c))
+def cong_cu_da_luu(bo_nao: str, ma: str) -> list[mt.Tool]:
+    """Trống là sổ cũ chưa giữ khuôn tham số, hoặc chưa nối lần nào."""
+    ds = [h["khuon"] for h in kho.doc(bo_nao, "SELECT khuon FROM cong_cu WHERE ket_noi=? ORDER BY rowid", ma)]
+    return [mt.Tool.model_validate_json(k) for k in ds] if all(ds) else []
 
 
-async def _liet_ke(doc, viet) -> list:
-    async with ClientSession(doc, viet) as s:
+def danh_sach_cu(h: dict) -> bool:
+    return not h["liet_ke_luc"] or datetime.now().astimezone() - datetime.fromisoformat(h["liet_ke_luc"]) > LAM_MOI_SAU
+
+
+# ---------- mở phiên ----------
+@asynccontextmanager
+async def phien(bo_nao: str, h: dict, cwd: Path, nk, dut=None):
+    """Một phiên MCP tới ứng dụng. `nk` là tệp nhận lời báo lỗi của câu lệnh, `dut()` được gọi khi máy chủ cắt ngang câu trả lời."""
+    c = cach_noi(h)
+    auth = dang_nhap.KemToken(bo_nao, h["ma"]) if h["dang_nhap"] and khoa.giai(h["dang_nhap"]).get("token") else None
+
+    async def canh(tra: httpx.Response) -> None:
+        if dut and "event-stream" in tra.headers.get("content-type", "") and tra.request.method == "POST" and b'"tools/call"' in tra.request.content:
+            tra.stream = _CanhDut(tra.stream, dut)
+    if c["type"] == "stdio":
+        mo = stdio_client(StdioServerParameters(command=c["command"], args=c["args"], cwd=cwd, env={**dong_co.bien_moi_truong(), **c["env"]}), errlog=nk)
+    elif c["type"] == "sse":
+        mo = sse_client(c["url"], headers=c["headers"], timeout=CHO_HTTP, sse_read_timeout=1800, auth=auth)
+    else:
+        mo = _http(c, auth, canh)
+    async with mo as (doc, viet, *_), ClientSession(doc, viet) as s:
         await s.initialize()
-        ds, tiep = [], None
-        while True:
-            trang = await s.list_tools(cursor=tiep)
-            ds += trang.tools
-            tiep = trang.nextCursor
-            if not tiep:
-                return ds
+        yield s
 
 
-async def _noi_lenh(c: dict, cwd: Path) -> list:
+@asynccontextmanager
+async def _http(c: dict, auth, canh):
+    async with goi_web.khach(headers=c["headers"], timeout=httpx.Timeout(CHO_HTTP, read=1800), auth=auth, event_hooks={"response": [canh]}) as k, streamable_http_client(c["url"], http_client=k) as kenh:
+        yield kenh
+
+
+class _CanhDut(httpx.AsyncByteStream):
+    """Thư viện MCP nuốt mất chuyện máy chủ tắt giữa câu trả lời rồi đợi mãi. Máy chủ có đánh số sự kiện (`id:`) thì để thư viện tự nối tiếp."""
+
+    def __init__(self, goc, dut):
+        self.goc, self.dut = goc, dut
+
+    async def __aiter__(self):
+        co_so = False
+        try:
+            async for khuc in self.goc:
+                co_so = co_so or bool(re.search(rb"(?:^|\n)id:", khuc))
+                yield khuc
+        except httpx.HTTPError:
+            if not co_so:
+                self.dut()
+            raise
+        if not co_so:
+            self.dut()
+
+    async def aclose(self) -> None:
+        await self.goc.aclose()
+
+
+async def liet_ke(s: ClientSession) -> list[mt.Tool]:
+    ds, tiep = [], None
+    while True:
+        trang = await s.list_tools(cursor=tiep)
+        ds += trang.tools
+        tiep = trang.nextCursor
+        if not tiep:
+            return ds
+
+
+async def _noi_lenh(bo_nao: str, h: dict) -> list:
+    c = cach_noi(h)
     if not (shutil.which(c["command"]) or Path(c["command"]).exists()):
         cai = _CAI.get(c["command"], "Cài chương trình đó, hoặc dán đường dẫn đầy đủ tới nó")
         raise Loi(f"Máy này chưa có lệnh {c['command']}.", f"{cai}, mở lại Zero rồi bấm Thử lại.")
     with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as nk:
         try:
             with anyio.fail_after(CHO_LENH):
-                async with stdio_client(StdioServerParameters(command=c["command"], args=c["args"], cwd=cwd,
-                                                              env={**dong_co.bien_moi_truong(), **c["env"]}), errlog=nk) as (doc, viet):
-                    return await _liet_ke(doc, viet)
+                async with phien(bo_nao, h, kho.thu_muc_tep(bo_nao), nk) as s:
+                    return await liet_ke(s)
         except Exception as e:
             nk.seek(0)
             noi = nk.read()[-3000:].strip()
-            loi = _goc_loi(e)
+            loi = goc_loi(e)
             can = [b for b in dict.fromkeys(_BIEN_THIEU.findall(noi)) if b not in c["env"]]
             if can and re.search(r"requir|missing|not set|must|provide|undefined|need|thiếu|cần", noi, re.I):
                 raise CanKhoa(can[:4], f"Ứng dụng báo thiếu {', '.join(can[:4])}.") from e
@@ -418,42 +582,43 @@ async def _noi_lenh(c: dict, cwd: Path) -> list:
             raise Loi(f"Chương trình tắt ngay khi mở. Nó báo: {noi[-600:] or loi}", "Đọc dòng báo ở trên, sửa câu lệnh rồi dán lại.") from e
 
 
-async def _noi_http(c: dict) -> list:
-    async def bang(kieu: str) -> list:
+async def _noi_http(bo_nao: str, h: dict) -> list:
+    try:
         with anyio.fail_after(CHO_HTTP):
-            if kieu == "sse":
-                async with sse_client(c["url"], headers=c["headers"]) as (doc, viet):
-                    return await _liet_ke(doc, viet)
-            async with httpx.AsyncClient(headers=c["headers"], timeout=CHO_HTTP) as k, streamable_http_client(c["url"], http_client=k) as (doc, viet, _):
-                return await _liet_ke(doc, viet)
-    try:
-        return await bang(c["type"])
+            async with phien(bo_nao, h, kho.thu_muc_tep(bo_nao), None) as s:
+                return await liet_ke(s)
     except Exception as e:
-        raise await _vi_sao_http(c, _goc_loi(e)) from e
+        loi = goc_loi(e)
+        raise loi if isinstance(loi, Loi) else await _vi_sao_http(bo_nao, h, loi) from e
 
 
-async def _vi_sao_http(c: dict, loi: BaseException) -> Loi:
+async def _vi_sao_http(bo_nao: str, h: dict, loi: BaseException) -> Loi:
     """Gõ cửa một lần bằng HTTP trần để biết lý do thật."""
-    may = urlparse(c["url"]).netloc
+    c = cach_noi(h)
+    may, da_vao = urlparse(c["url"]).netloc, bool(h["dang_nhap"] and khoa.giai(h["dang_nhap"]).get("token"))
     try:
+        if da_vao:
+            c["headers"] = {**c["headers"], "Authorization": f"Bearer {await dang_nhap.token(bo_nao, h['ma'])}"}
         than = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
             "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "zero", "version": "1"}}}
-        async with httpx.AsyncClient(timeout=15) as k, k.stream(
+        async with goi_web.khach(timeout=15) as k, k.stream(
                 "GET" if c["type"] == "sse" else "POST", c["url"], json=None if c["type"] == "sse" else than,
                 headers={**c["headers"], "Accept": "application/json, text/event-stream"}) as t:
             if not t.is_success:
                 await t.aread()
+    except Loi as e:
+        return e
     except httpx.HTTPError as e:
         return Loi(f"Không nối được tới {may}: {e or type(e).__name__}.", "Kiểm tra địa chỉ, và ứng dụng đó có đang chạy không.")
     if t.status_code in (401, 403):
-        ten = next((k for k in c["headers"]), "Authorization")
+        if da_vao:
+            return dang_nhap.CanDangNhap(f"{h['ten']} không nhận đăng nhập này nữa (mã {t.status_code}).", "Bấm Đăng nhập lại, chọn đúng tài khoản có quyền.")
         if c["headers"]:
-            return CanKhoa([ten], f"{may} không nhận khoá này (mã {t.status_code}).", "Kiểm lại khoá còn hạn và đủ quyền, rồi dán lại.")
-        if "resource_metadata" in t.headers.get("www-authenticate", ""):
-            return CanKhoa([ten], f"{may} đòi đăng nhập qua trình duyệt (OAuth), Zero chưa đăng nhập kiểu này được.",
-                           f"Nếu ứng dụng cho tạo mã truy cập (API key, token) thì dán mã đó vào đây. Không có thì dán câu lệnh này thay cho địa chỉ, "
-                           f"trình duyệt sẽ mở ra để đăng nhập: npx -y mcp-remote {c['url']}")
-        return CanKhoa([ten], f"{may} đòi mã đăng nhập.", "Lấy mã truy cập (API key, token) trong trang cài đặt của ứng dụng rồi dán vào đây.")
+            return CanKhoa([next(iter(c["headers"]))], f"{may} không nhận khoá này (mã {t.status_code}).", "Kiểm lại khoá còn hạn và đủ quyền, rồi dán lại.")
+        if hang := await dang_nhap.do(c["url"], t):
+            dang_nhap.nho_hang(bo_nao, h["ma"], hang)
+            return dang_nhap.CanDangNhap(f"{h['ten']} cần anh chị đăng nhập.", "Bấm Đăng nhập, trang của hãng mở ra, bấm cho phép là xong.")
+        return CanKhoa(["Authorization"], f"{may} đòi mã đăng nhập.", "Lấy mã truy cập (API key, token) trong trang cài đặt của ứng dụng rồi dán vào đây.")
     if t.status_code == 404:
         return Loi(f"{may} không có máy chủ MCP ở địa chỉ này (mã 404).", "Xem lại đuôi địa chỉ, thường là /mcp hoặc /sse.")
     if "html" in t.headers.get("content-type", ""):
@@ -463,7 +628,7 @@ async def _vi_sao_http(c: dict, loi: BaseException) -> Loi:
     return Loi(f"{may} báo lỗi {t.status_code}: {t.text[:300]}", "Đợi một lát rồi bấm Thử lại.")
 
 
-def _goc_loi(e: BaseException) -> BaseException:
+def goc_loi(e: BaseException) -> BaseException:
     while isinstance(e, BaseExceptionGroup):
         e = e.exceptions[0]
     return e

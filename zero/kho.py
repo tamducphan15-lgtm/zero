@@ -111,6 +111,15 @@ NANG_SO = [
     """,
     # 24/12/2026, đợt 4A: bài học được đề nghị gộp hay tắt mà người bấm để nguyên thì ba tháng sau mới nhắc lại
     "ALTER TABLE bai_hoc ADD COLUMN giu_luc TEXT NOT NULL DEFAULT ''",
+    # 24/12/2026, đợt 4C: nhiều tài khoản một dịch vụ, đăng nhập qua hãng, sức khoẻ ứng dụng. khuon là trọn công cụ như ứng dụng khai
+    """
+    ALTER TABLE ket_noi ADD COLUMN dich_vu TEXT NOT NULL DEFAULT '';
+    ALTER TABLE ket_noi ADD COLUMN dang_nhap BLOB;
+    ALTER TABLE ket_noi ADD COLUMN goi_luc TEXT;
+    ALTER TABLE ket_noi ADD COLUMN goi_loi TEXT;
+    ALTER TABLE ket_noi ADD COLUMN liet_ke_luc TEXT NOT NULL DEFAULT '';
+    ALTER TABLE cong_cu ADD COLUMN khuon TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 

@@ -90,9 +90,9 @@ def xong(chu="", **loi):
     sys.exit(1 if loi else 0)
 
 
-def goi_zero(ten, tham_so):
-    """Gọi công cụ của Zero bằng ổ cắm trần: nạp urllib mất lâu hơn cả một lượt."""
-    may_, _, duong = may["zero"]["url"].removeprefix("http://").partition("/")
+def goi_zero(ten, tham_so, qua="zero"):
+    """Gọi công cụ của Zero, hay của một ứng dụng qua cổng của Zero, bằng ổ cắm trần: nạp urllib mất lâu hơn cả một lượt."""
+    may_, _, duong = may[qua]["url"].removeprefix("http://").partition("/")
     than = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": ten, "arguments": tham_so}}).encode()
     o = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)
     o.connect((may_.split(":")[0], int(may_.split(":")[1])))
@@ -116,7 +116,10 @@ def goi_may(ten, ts):
     hong = quyet["behavior"] != "allow"
     if not hong:
         (so_phien / "da-lam").open("a", encoding="utf-8").write(ten + "\n")
-    kq = quyet["message"] if hong else f"đã chạy {ten} {json.dumps(quyet['updatedInput'], ensure_ascii=False)} {' '.join(v for k, v in os.environ.items() if k.startswith('ZK_'))}"
+    kq = quyet["message"] if hong else f"đã chạy {ten} {json.dumps(quyet['updatedInput'], ensure_ascii=False)}"
+    if not hong and ten.startswith("mcp__") and (app := ten.split("__")[1]) in may:  # ứng dụng thật sự đã nối thì gọi thật
+        chu, hong = goi_zero(ten.split("__", 2)[2], quyet["updatedInput"], app)
+        kq += " => " + chu
     ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": ma, "content": kq, "is_error": hong}]})
     return kq, hong
 

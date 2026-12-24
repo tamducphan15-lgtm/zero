@@ -1,21 +1,44 @@
-// Trang Ứng dụng: một ô dán, nối ngay, xem công cụ, chọn việc nào phải hỏi trước.
-import { h, bieu, nut, congTac, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, thuong } from "./dom.js";
+// Trang Ứng dụng: ứng dụng đã nối, kho có sẵn, và ô dán cho thứ ngoài kho.
+import { h, bieu, nut, oNhap, khoiLoi, hop, bao, thuong } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { theTelegram } from "./telegram.js";
+import { theUngDung, formNoi } from "./the-ung-dung.js";
 
-const TT = { tot: ["Đang chạy", "tot"], loi: ["Chưa nối được", "loi"], can_khoa: ["Cần khoá", "cho"] };
+const CACH = { dang_nhap: "Đăng nhập", khoa: "Dán khoá", lenh: "Chạy trên máy này", ma_rieng: "Đăng nhập, cần tạo mã" };
 
 export async function trangUngDung(goc) {
-  const ds = h("div", { class: "ds-the" }), loi = h("div");
-  const o = h("textarea", { rows: "3", required: true, spellcheck: "false", autocapitalize: "off", placeholder: "https://mcp.vidu.com/mcp", class: "o-dan" });
+  const ds = h("div", { class: "ds-the" }), kho = h("div", { class: "kho" }), khung = h("section", { class: "khoi", "aria-label": "Thêm ứng dụng" });
+  goc.append(h("p", { class: "dan" }, "Nối lịch, email, phần mềm bán hàng, bảng tính. Nối xong là dùng được ngay ở câu chat sau."), khung, ds, theTelegram());
+  const moiNoi = (k) => {
+    ds.querySelector(`[data-ma="${k.ma}"]`)?.remove();
+    ds.prepend(theUngDung(k, { vuaNoi: true, them: moiNoi }));
+    if (k.trang_thai === "tot") bao(`Đã nối ${k.ten}. Dùng được ngay trong chat.`);
+    ds.firstChild.scrollIntoView({ block: "nearest" });
+    ds.firstChild.querySelector("form input")?.focus();
+  };
+
+  // ---------- kho ----------
+  const mo = (m) => { const d = hop("Nối " + m.ten, formNoi(m, (k) => { d.close(); moiNoi(k); })); };
+  const tim = h("input", { type: "search", placeholder: "Tìm ứng dụng, ví dụ Gmail, KiotViet", oninput: () => loc() });
+  function loc() {
+    const t = thuong(tim.value.trim());
+    for (const n of kho.children) {
+      for (const b of n.querySelectorAll("button")) b.hidden = !b.dataset.tim.includes(t);
+      n.hidden = !n.querySelector("button:not([hidden])");
+    }
+    khongCo.hidden = [...kho.children].some((n) => !n.hidden);
+    if (!khongCo.hidden) dan.open = true;
+  }
+  const khongCo = h("p", { class: "nho", hidden: true }, "Kho chưa có ứng dụng này. Dán địa chỉ hay lệnh mẫu của hãng vào ô dưới, hoặc vào chat nhờ Zero tìm giúp.");
+
+  // ---------- ô dán ----------
+  const loi = h("div"), o = h("textarea", { rows: "3", required: true, spellcheck: "false", autocapitalize: "off", placeholder: "https://mcp.vidu.com/mcp", class: "o-dan" });
   const nutNoi = h("button", { type: "submit", class: "nut nut-xac-nhan" }, "Nối");
-  const f = h("form", { class: "the-kinh khoi", onsubmit: noi }, oNhap("Dán địa chỉ MCP, câu lệnh, hoặc đoạn JSON", o), loi,
-    h("div", { class: "hang" }, nutNoi, h("span", { class: "nho", role: "status" })),
-    h("details", { class: "nho" }, h("summary", {}, "Lấy những thứ này ở đâu?"),
-      h("p", {}, "Mở trang của ứng dụng, tìm mục MCP, chép nguyên phần họ đưa rồi dán vào đây. Một trong ba dạng đều được:"),
-      h("pre", { tabindex: "0" }, "https://mcp.vidu.com/mcp\n\nnpx -y ten-goi-mcp\n\n{\"mcpServers\": {\"ten\": {\"command\": \"npx\", \"args\": [\"-y\", \"ten-goi-mcp\"]}}}")));
-  goc.append(h("p", { class: "dan" }, "Nối lịch, email, phần mềm bán hàng, bảng tính. Nối xong là dùng được ngay ở câu chat sau."), f, ds, theTelegram());
-  o.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !o.value.trim().startsWith("{")) { e.preventDefault(); f.requestSubmit(); } });
+  const f = h("form", { class: "khoi", onsubmit: noi }, oNhap("Dán địa chỉ, câu lệnh, đoạn JSON, hoặc lệnh curl mẫu", o), loi, h("div", { class: "hang" }, nutNoi, h("span", { class: "nho", role: "status" })),
+    h("div", { class: "nho khoi" }, h("p", {}, "Mở tài liệu của ứng dụng, chép nguyên phần họ đưa. Dạng nào dưới đây cũng được:"),
+      h("ul", { class: "cac-dang" }, h("li", {}, "Địa chỉ MCP, hoặc địa chỉ tài liệu API (OpenAPI, Swagger)"), h("li", {}, "Câu lệnh bắt đầu bằng npx, uvx"), h("li", {}, "Đoạn JSON có chữ mcpServers"), h("li", {}, "Vài lệnh curl mẫu trong tài liệu API, kèm khoá của anh chị"))));
+  const dan = h("details", { class: "the-kinh dan-rieng" }, h("summary", {}, bieu("mui_ten", 16), "Ứng dụng không có trong kho"), f);
+  o.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && /^(https?:\/\/\S+|\S+ [^\n]*)$/.test(o.value.trim()) && !/^(\{|curl)/.test(o.value.trim())) { e.preventDefault(); f.requestSubmit(); } });
 
   async function noi(e) {
     e.preventDefault();
@@ -26,56 +49,18 @@ export async function trangUngDung(goc) {
     try {
       const moi = [].concat(await goi("POST", "/ket-noi", { dan_vao: o.value.trim() }));
       o.value = "";
-      ds.querySelector(".trong")?.remove();
-      ds.prepend(...moi.map((k) => the(k, true)));
-      const tot = moi.filter((k) => k.trang_thai === "tot");
-      if (tot.length) bao(`Đã nối ${tot.map((k) => k.ten).join(", ")}. Dùng được ngay trong chat.`);
-      ds.querySelector("input[type=password]")?.focus();
+      moi.forEach(moiNoi);
     } catch (x) { loi.replaceChildren(khoiLoi(x)); }
     nutNoi.disabled = o.disabled = false; tt.replaceChildren();
   }
 
-  function the(k, vuaNoi) {
-    const el = h("article", { class: "the-kinh ung-dung", "aria-label": k.ten });
-    const ve = (moi) => { k = moi; el.classList.toggle("tat", !k.bat); el.replaceChildren(...than()); };
-    const doi = async (than) => ve(await goi("PATCH", "/ket-noi/" + k.ma, than));
-    const thu = async (e) => {
-      const b = e.currentTarget; b.disabled = true; b.replaceChildren(h("span", { class: "xoay" }), "Đang thử");
-      try { ve(await goi("POST", `/ket-noi/${k.ma}/thu`)); if (k.trang_thai === "tot") bao(`${k.ten} chạy tốt.`); } catch (x) { baoLoi(x); ve(k); }
-    };
-    function than() {
-      const [chu, kieu] = k.bat ? TT[k.trang_thai] : ["Đang tắt", ""];
-      return [
-        h("div", { class: "ud-dau" }, h("div", { class: "ud-ten" }, h("h2", {}, k.ten), h("span", { class: "huy " + kieu }, chu)),
-          congTac(k.bat, `Bật ${k.ten}`, (b) => doi({ bat: b }))),
-        h("p", { class: "nho dia-chi" }, k.dia_chi || (k.dong_lenh && [].concat(k.dong_lenh).join(" "))),
-        k.trang_thai === "loi" && k.bat && khoiLoi({ loi: k.loi || "Không nối được ứng dụng này.", cach_sua: k.cach_sua }),
-        k.trang_thai === "can_khoa" && k.bat && khoa(),
-        k.cong_cu?.length > 0 && congCu(),
-        h("div", { class: "hang" }, k.bat && nut("Thử lại", thu, { bt: "thu_lai" }),
-          nut("Gỡ", () => hoiXoa(`Gỡ ${k.ten}?`, "Zero không dùng được ứng dụng này nữa và quên khoá đã nhập. Dữ liệu bên trong ứng dụng không đổi.", "Gỡ", async () => {
-            await goi("DELETE", "/ket-noi/" + k.ma); el.remove(); if (!ds.children.length) trong();
-          }), { kieu: "nut-nguy" })),
-      ].filter(Boolean);
-    }
-    const khoa = () => bieuMau([h("p", {}, k.loi || "Ứng dụng này cần khoá để vào. Lấy khoá ở phần cài đặt của ứng dụng rồi dán vào đây."), k.cach_sua && h("p", { class: "nho" }, k.cach_sua),
-      k.can_khoa.map((t) => oNhap(t, oMatKhau({ name: t, autocomplete: "off", spellcheck: "false" })))], "Lưu khoá và nối",
-    async (f) => { await doi({ bi_mat: Object.fromEntries(k.can_khoa.map((t) => [t, f.elements[t].value.trim()])) }); if (k.trang_thai === "tot") bao(`Đã nối ${k.ten}.`); });
-
-    function congCu() {
-      const hoi = () => k.cong_cu.filter((c) => c.hoi_truoc).length, dem = h("span"), demLai = () => { dem.textContent = `${k.cong_cu.length} việc làm được` + (hoi() ? `, ${hoi()} việc hỏi trước` : ""); };
-      demLai();
-      const ul = h("ul", { class: "ds-cong-cu" }, k.cong_cu.map((c) => h("li", { "data-tim": thuong(`${c.ten.replaceAll("_", " ")} ${c.mo_ta || ""}`) },
-        h("div", { class: "cc-chu" }, h("strong", {}, c.ten.replaceAll("_", " ")), c.mo_ta && h("p", { class: "nho", title: c.mo_ta }, c.mo_ta)),
-        congTac(c.hoi_truoc, `Hỏi trước khi chạy ${c.ten.replaceAll("_", " ")}`, async (b) => { await goi("PATCH", `/ket-noi/${k.ma}/cong-cu/${encodeURIComponent(c.ten)}`, { hoi_truoc: b }); c.hoi_truoc = b; demLai(); }))));
-      const tim = k.cong_cu.length > 8 && h("input", { type: "search", placeholder: "Tìm việc", "aria-label": "Tìm việc trong " + k.ten, oninput: (e) => { const t = thuong(e.target.value.trim()); for (const li of ul.children) li.hidden = !li.dataset.tim.includes(t); } });
-      return h("details", { class: "cong-cu", open: vuaNoi && k.cong_cu.length <= 8 }, h("summary", {}, bieu("mui_ten", 16), dem),
-        h("div", { class: "cc-dau" }, tim, h("span", { class: "nho" }, "Hỏi trước khi chạy")), ul);
-    }
-    ve(k);
-    return el;
-  }
-  const trong = () => ds.replaceChildren(h("p", { class: "trong" }, "Chưa có ứng dụng nào. Dán thử một địa chỉ vào ô trên."));
-
-  try { const co = await lay("/ket-noi"); co.length ? ds.append(...co.map((k) => the(k))) : trong(); } catch (e) { ds.append(khoiLoi(e)); }
+  try { ds.append(...(await lay("/ket-noi")).map((k) => theUngDung(k, { them: moiNoi }))); } catch (e) { ds.append(khoiLoi(e)); }
+  try {
+    const cac = await lay("/ung-dung/kho"), coRoi = ds.children.length > 0;
+    for (const nhom of new Set(cac.map((m) => m.nhom))) kho.append(h("section", {}, h("h3", {}, nhom), h("div", { class: "kho-luoi" }, cac.filter((m) => m.nhom === nhom).map((m) =>
+      h("button", { type: "button", class: "kho-muc", onclick: () => mo(m), "data-tim": thuong(`${m.ten} ${m.mo_ta} ${m.ten_khac} ${m.nhom}`) }, h("strong", {}, m.ten), h("span", { class: "nho" }, m.mo_ta), h("span", { class: "kho-cach" }, CACH[m.cach]))))));
+    const than = h("div", { class: "khoi" }, oNhap("Tìm trong kho", tim), khongCo, kho, dan);
+    if (coRoi) { than.hidden = true; const b = nut("Thêm ứng dụng", () => { than.hidden = false; b.remove(); tim.focus(); }, { bt: "them", kieu: "nut-xac-nhan nut-them" }); khung.append(b); }
+    khung.append(than);
+  } catch (e) { khung.append(khoiLoi(e), dan); }
 }
