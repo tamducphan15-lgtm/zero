@@ -564,10 +564,11 @@ def _lan_do(bo_nao: str, kieu: str, ma: str = "") -> dict[str, dict]:
 
 @router.get("/api/ky-nang")
 def ds_ky_nang(n: dict = Depends(ai), b: str = Depends(bo)):
+    dang = {ma: {**t} for (bo_, ma), t in _dang.items() if bo_ == b}  # đọc trước kết quả: thử xong giữa chừng thì trang còn hỏi lại
     dung, lan = da_dung(b), _lan_do(b, "lam")
     return {"ky_nang": [_ra(k, dung, lan.get(k["ma"])) for k in cac(b)], "cach_lam": [{**c, "dung": dung.get(c["ma"])} for c in cach_lam.danh_sach(b, n["ma"])],
             "da_xoa": [{"ma": k["ma"], "ten": k["ten"], "luc": k["xoa_luc"], "loai": "ky_nang"} for k in cac(b, "k.xoa_luc<>''")] + cach_lam.da_xoa(b, n["ma"]),
-            "dang": {ma: t for (bo_, ma), t in _dang.items() if bo_ == b}}
+            "dang": dang}
 
 
 @router.post("/api/ky-nang")
@@ -578,8 +579,8 @@ def tao_ky_nang(ten: str = can(), khi_nao: str = can(), chu: str = can(), nhom: 
 
 @router.get("/api/ky-nang/{ma}")
 def xem_ky_nang(ma: str, _: dict = Depends(ai), b: str = Depends(bo)):
-    k = lay(b, ma)
-    return {**_ra(k, da_dung(b), _lan_do(b, "lam", ma).get(ma)), "chu": k["chu"], "ca": json.loads(k["ca"]), "lan_thu": _lan_do(b, "lam", ma).get(ma), "lan_chon": _lan_do(b, "chon", ma).get(ma), "dang": _dang.get((b, ma)),
+    k, dang = lay(b, ma), {**_dang[b, ma]} if (b, ma) in _dang else None  # đọc trước kết quả, như trên
+    return {**_ra(k, da_dung(b), _lan_do(b, "lam", ma).get(ma)), "chu": k["chu"], "ca": json.loads(k["ca"]), "lan_thu": _lan_do(b, "lam", ma).get(ma), "lan_chon": _lan_do(b, "chon", ma).get(ma), "dang": dang,
             **soi(tep_cua(k), k["chu"]), "cac_ban": kho.doc(b, "SELECT so, luc, vi, ten FROM ky_nang_ban WHERE ky_nang=? ORDER BY so DESC", ma)}
 
 

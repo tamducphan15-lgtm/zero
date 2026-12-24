@@ -5,9 +5,11 @@ import time
 import zipfile
 
 import pytest
+from test_model import so  # noqa: F401
 
-from zero import cach_lam, kho
+from zero import cach_lam, dong_co, kho
 from zero.mang import ky_nang as kn
+from zero.mang import model
 
 BAI = "Dòng đầu ghi TỔNG THU.\nBảng ba cột: ngày, thu, chi."
 
@@ -207,3 +209,28 @@ def test_thung_rac_qua_ba_muoi_ngay_thi_don(ha):
         t.cancel()
     asyncio.run(mot_vong())
     assert [d["ten"] for d in ha.goi("GET", "/api/ky-nang")["da_xoa"]] == ["Vừa xoá"] and not kho.doc(ha.bo, "SELECT 1 FROM ky_nang_ban WHERE ky_nang=?", ma)
+
+
+def test_thu_xong_dung_luc_trang_dang_doc_thi_khong_mat_ket_qua(ha, monkeypatch):
+    """Trạng thái phải đọc trước kết quả: ngược lại thì trang thấy "xong" mà không có kết quả, rồi thôi hỏi lại."""
+    ma, b = viet(ha), ha.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    t = kn._dang[b, ma] = {"dang": True, "viec": "thu", "buoc": "", "xong": 5, "tong": 6, "loi": None}
+    doc = kn._lan_do
+
+    def doc_roi_xong(*a):
+        ra = doc(*a)
+        t["dang"] = False
+        return ra
+    monkeypatch.setattr(kn, "_lan_do", doc_roi_xong)
+    assert ha.goi("GET", f"/api/ky-nang/{ma}")["dang"]["dang"]
+    t["dang"] = True
+    assert ha.goi("GET", "/api/ky-nang")["dang"][ma]["dang"]
+
+
+def test_chatgpt_tra_loi_van_luu_va_mo_duoc_ky_nang(so, tam, nhi):  # noqa: F811
+    model.bao_nghi("", dong_co.Chon(), dong_co.TamNghi("hết lượt"))
+    lam = lambda k, cc, **a: k.hoi(f"goi mcp__zero__{cc} {json.dumps(a, ensure_ascii=False)}")["chu"]  # noqa: E731
+    assert "Đã lưu kỹ năng" in lam(tam, "luu_ky_nang", ten="Giá áo mưa", khi_nao="Khi nhờ báo giá áo mưa cho khách", noi_dung="Dòng đầu luôn là Mã AM.")
+    chu = lam(tam, "mo_ky_nang", ma="gia-ao-mua")
+    assert "ChatGPT" in chu and "Dòng đầu luôn là Mã AM" in chu
+    assert "Không có kỹ năng này" in lam(nhi, "mo_ky_nang", ma="gia-ao-mua")
