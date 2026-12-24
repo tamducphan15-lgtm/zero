@@ -1,11 +1,13 @@
-"""Gọi Claude Code cho một lượt: dựng lệnh, đọc luồng sự kiện, giết cả cây tiến trình, dịch lỗi ra lời."""
+"""Động cơ của một lượt: chọn máy nào chạy, và Claude Code (dựng lệnh, đọc luồng sự kiện, giết cả cây tiến trình, dịch lỗi ra lời). ChatGPT ở `dc_codex`, hai máy gọi bằng khoá ở `dc_api`."""
 import asyncio
 import json
 import os
 import shutil
 import subprocess
-from collections.abc import AsyncIterator
-from dataclasses import dataclass
+import tempfile
+from collections.abc import AsyncIterator, Callable
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import win32api
@@ -19,9 +21,20 @@ CONG_CU_CHU = "Bash,Read,Write,Edit,NotebookEdit,Glob,Grep,WebFetch,WebSearch,Ta
 CONG_CU_NGUOI_NHA = "Read,Write,Edit,Glob,Grep,WebSearch,ToolSearch"
 CONG_CU_DOC = "Read,Glob,Grep"
 MODEL_CHAM = "sonnet"
+THE_DOI_MODEL = "doi_model"  # thẻ xin cho việc nặng sang máy dự phòng
 DOI_NGUOI_BAM = float(os.environ.get("ZERO_DOI_BAM", 600))
 _GIU_BIEN = {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_GIT_BASH_PATH"}
 _VENV = Path(__file__).resolve().parent.parent / ".venv" / "Scripts"
+
+
+@dataclass(frozen=True)
+class Chon:
+    """Máy và model cho một lần hỏi. Để trống `model`, `muc` là theo mặc định của máy đó."""
+    may: str = "claude"  # claude | chatgpt | claude_api | openrouter
+    model: str = ""
+    muc: str = ""  # mức suy luận: low, medium, high, xhigh, max
+    khoa: str = field(default="", repr=False)
+    thay: str = ""  # câu nói cho người dùng khi đây là máy dự phòng
 
 
 @dataclass
@@ -36,6 +49,10 @@ class YeuCau:
     phien: str | None = None
     cho_kq: Path | None = None  # chỗ để kết quả công cụ quá dài, model đọc được
     chi_doc: bool = False  # viết lại câu trả lời: không có công cụ nào làm đổi được thứ gì
+    chon: Chon = Chon()
+    ke: Callable[[], str] | None = None  # kể lại hội thoại, cho máy không còn giữ phiên. Trống là cố ý bắt đầu mới
+    l: "object | None" = None  # lượt đang chạy, để hộp công cụ biết hỏi quyền ai
+    them: list = field(default_factory=list)  # [(mt.Tool, hàm)] thêm vào hộp công cụ, dùng khi đo khả năng của máy
 
 
 def lenh_claude() -> list[str]:
@@ -43,8 +60,8 @@ def lenh_claude() -> list[str]:
         return json.loads(os.environ["ZERO_CLAUDE"])
     duong = shutil.which("claude") or shutil.which("claude", path=str(Path.home() / ".local" / "bin"))
     if not duong:
-        raise Loi("Máy này chưa cài Claude Code nên Zero chưa trả lời được.",
-                  "Mở PowerShell, chạy: irm https://claude.ai/install.ps1 | iex, rồi gõ claude để đăng nhập.", 503)
+        raise ChuaDung("Máy này chưa cài Claude Code nên Zero chưa trả lời được.",
+                       "Mở PowerShell, chạy: irm https://claude.ai/install.ps1 | iex, rồi gõ claude để đăng nhập.", 503)
     return [duong]
 
 
@@ -95,11 +112,13 @@ def _dung_lenh(yc: YeuCau) -> list[str]:
     else:
         co = ["--restricted", "--tools", CONG_CU_NGUOI_NHA]
         cho += ["WebSearch", "ToolSearch"]
-    if os.environ.get("ZERO_MODEL"):
-        co += ["--model", os.environ["ZERO_MODEL"]]
+    if model := yc.chon.model or os.environ.get("ZERO_MODEL"):
+        co += ["--model", model]
+    if yc.chon.muc:
+        co += ["--effort", yc.chon.muc]
     if yc.phien:
         co += ["--resume", yc.phien]
-    if "zero" in yc.mcp:
+    if "zero" in yc.mcp and not yc.them:  # lúc đo, hộp không có hoi_quyen: Claude Code thấy thiếu là dừng
         co += ["--permission-prompt-tool", "mcp__zero__hoi_quyen"]
         moc = [{"hooks": [{"type": "http", "url": yc.mcp["zero"]["url"].replace("/mcp/", "/api/moc/"), "timeout": 20}]}]
         (yc.tam / "cai_dat.json").write_text(json.dumps({"hooks": {"PostToolUse": moc, "PostToolUseFailure": moc}}), "utf-8")
@@ -131,9 +150,14 @@ async def _mo(lenh: list[str], cwd: Path, bien: dict, vao: str):
     return p, cay, asyncio.create_task(dua_vao()), asyncio.create_task(p.stderr.read())
 
 
-async def chay(yc: YeuCau) -> AsyncIterator[tuple]:
+def chay(yc: YeuCau) -> AsyncIterator[tuple]:
     """Phát lần lượt: ("phien", mã), ("may_chu", [..]), ("doan",), ("chu", thêm), ("goi", mã, tên, tham số), ("kq", mã, chữ, lỗi?),
-    ("vet", {model, bản, token}), ("xong", chữ cuối). Hỏng thì ném Loi. Huỷ giữa chừng thì giết cả cây."""
+    ("vet", {model, bản, token}), ("xong", chữ cuối). Hỏng thì ném Loi. Huỷ giữa chừng thì giết cả cây. Máy nào cũng phát đúng các sự kiện này, trừ "phien" chỉ Claude Code có."""
+    from . import dc_api, dc_codex
+    return {"claude": _chay_claude, "chatgpt": dc_codex.chay}.get(yc.chon.may, dc_api.chay)(yc)
+
+
+async def _chay_claude(yc: YeuCau) -> AsyncIterator[tuple]:
     p, cay, dua, doc_loi = await _mo(_dung_lenh(yc), yc.cwd, bien_moi_truong(yc.bien), yc.chu)
     ket = None
     try:
@@ -211,14 +235,18 @@ class TamNghi(Loi):
     """Hết lượt, máy chủ Claude trục trặc, mất mạng: đợi rồi chạy lại là được, không phải do việc đang làm."""
 
 
+class ChuaDung(Loi):
+    """Máy này chưa dùng được: chưa cài, chưa đăng nhập, khoá sai. Đợi không khỏi, phải sang máy khác hoặc người sửa."""
+
+
 def dich_loi(ket: dict, stderr: str) -> Loi:
     goc = (ket.get("result") or "; ".join(ket.get("errors") or []) or stderr).strip()[-800:]
     ma, thap = ket.get("api_error_status"), goc.lower()
     if ket.get("startup_failure_reason") == "resume_target_not_found" or "no conversation found" in thap:
         return MatPhien(goc)
     if ket.get("api_error") == "no_credential" or ma == 401 or "/login" in thap:
-        return Loi("Claude Code trên máy này chưa đăng nhập, hoặc đăng nhập đã hết hạn.",
-                   "Mở PowerShell, gõ claude, rồi gõ /login và đăng nhập. Xong thì gửi lại câu này.", 503)
+        return ChuaDung("Claude Code trên máy này chưa đăng nhập, hoặc đăng nhập đã hết hạn.",
+                        "Mở PowerShell, gõ claude, rồi gõ /login và đăng nhập. Xong thì gửi lại câu này.", 503)
     if ma == 429 or "hit your" in thap or "usage limit" in thap:
         return TamNghi(f"Gói Claude đã hết lượt lúc này. Claude báo: {goc}", "Đợi tới giờ có lượt lại rồi gửi lại câu này.", 503, "model")
     if ma and ma >= 500:
@@ -235,10 +263,105 @@ def model_khac(model_chinh: str | None) -> str:
     return "opus" if MODEL_CHAM in (model_chinh or "") else MODEL_CHAM
 
 
-async def hoi_json(cau: str, loi_dan: str, khuon: dict, cwd: Path, model: str = MODEL_CHAM, vao_vet: dict | None = None) -> dict:
-    """Một câu hỏi không công cụ, trả về đúng khuôn JSON. Dùng model khác model trả lời. `vao_vet`: cộng token, tiền vào vết này."""
+# ---------- phần chung của các máy khác ----------
+async def chay_voi_hop(yc: YeuCau, than) -> AsyncIterator[tuple]:
+    """Mở hộp công cụ rồi chạy `than(yc, hop, phat)`. Sự kiện của máy và của hộp ra chung một luồng, đúng thứ tự xảy ra."""
+    from .hop_cong_cu import Hop
+    hang: asyncio.Queue = asyncio.Queue()
+
+    async def ca() -> None:
+        async with Hop(yc, hang.put_nowait) as hop:
+            await than(yc, hop, hang.put_nowait)
+    viec = asyncio.create_task(ca())
+    viec.add_done_callback(lambda _: hang.put_nowait(None))
+    try:
+        while (sk := await hang.get()) is not None:
+            yield sk
+        viec.result()
+    finally:
+        viec.cancel()
+        await asyncio.wait([viec], timeout=10)
+
+
+@contextmanager
+def thu_muc_tam():
+    duong = Path(tempfile.mkdtemp(prefix="zero-"))
+    try:
+        yield duong
+    finally:
+        shutil.rmtree(duong, ignore_errors=True)
+
+
+def khuon_chat(khuon):
+    """Khuôn JSON theo luật chung của các hãng: trường nào cũng phải có, không có trường lạ."""
+    if isinstance(khuon, list):
+        return [khuon_chat(k) for k in khuon]
+    if not isinstance(khuon, dict):
+        return khuon
+    ra = {k: khuon_chat(v) for k, v in khuon.items()}
+    if khuon.get("type") == "object" and isinstance(khuon.get("properties"), dict):
+        ra |= {"required": list(khuon["properties"]), "additionalProperties": False}
+    return ra
+
+
+# ---------- chọn máy ----------
+# Mảng `model` quyết máy nào chạy. Bỏ mảng đó đi thì mọi việc về Claude Code như trước.
+def _mang(ten: str):
+    from . import mang
+    return getattr(mang.tat_ca().get("model"), ten, None)
+
+
+async def lan_luot(l) -> AsyncIterator[Chon]:
+    """Các máy cho một lượt, máy sau chỉ dùng khi máy trước báo TamNghi hay ChuaDung."""
+    if not (ham := _mang("lan_luot")):
+        yield Chon()
+        return
+    async for c in ham(l):
+        yield c
+
+
+async def _lan_luot_nhe(bo_nao: str, model: str, tru: str) -> AsyncIterator[Chon]:
+    if not bo_nao or not (ham := _mang("lan_luot_nhe")):
+        yield Chon(model=model)
+        return
+    async for c in ham(bo_nao, model, tru):
+        yield c
+
+
+def bao_nghi(bo_nao: str, chon: Chon, loi: Loi) -> None:
+    if ham := _mang("bao_nghi"):
+        ham(bo_nao, chon, loi)
+
+
+async def cho_lai(l, loi: Loi, giay: float) -> None:
+    """Việc nặng đợi máy chính có lại, xong sớm hơn nếu người dùng cho sang máy dự phòng."""
+    await (ham(l, loi, giay) if (ham := _mang("cho_lai")) else asyncio.sleep(giay))
+
+
+async def hoi_json(cau: str, loi_dan: str, khuon: dict, cwd: Path, model: str = MODEL_CHAM, vao_vet: dict | None = None, bo_nao: str = "", vet: dict | None = None, tru: str = "") -> dict:
+    """Việc nhẹ: một câu hỏi không công cụ, trả về đúng khuôn JSON. `model` là model Claude theo loại việc, Claude nghỉ thì sang máy dự phòng của bộ não.
+    `vet["model"]` nhận model đã làm thật. `tru`: model vừa trả lời, việc chấm không được dùng lại nó. `vao_vet`: cộng token, tiền vào vết này."""
+    loi = None
+    async for chon in _lan_luot_nhe(bo_nao, model, tru):
+        try:
+            ra = await hoi_json_may(chon, cau, loi_dan, khuon, cwd, vao_vet)
+            if vet is not None:
+                vet["model"] = chon.model
+            return ra
+        except (TamNghi, ChuaDung) as e:
+            loi = loi or e
+            bao_nghi(bo_nao, chon, e)
+    raise loi or Loi("Không có model nào làm được việc này lúc này.", ma=503)
+
+
+async def hoi_json_may(chon: Chon, cau: str, loi_dan: str, khuon: dict, cwd: Path, vao_vet: dict | None = None) -> dict:
+    from . import dc_api, dc_codex
+    return await {"claude": _json_claude, "chatgpt": dc_codex.hoi_json}.get(chon.may, dc_api.hoi_json)(chon, cau, loi_dan, khuon, cwd, vao_vet)
+
+
+async def _json_claude(chon: Chon, cau: str, loi_dan: str, khuon: dict, cwd: Path, vao_vet: dict | None = None) -> dict:
     lenh = [*lenh_claude(), "-p", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config", "--tools", "",
-            "--model", model, "--system-prompt", loi_dan, "--json-schema", json.dumps(khuon)]
+            "--model", chon.model or MODEL_CHAM, "--system-prompt", loi_dan, "--json-schema", json.dumps(khuon)]
     p, cay, dua, doc_loi = await _mo(lenh, cwd, bien_moi_truong(), cau)
     try:
         ra = await asyncio.wait_for(p.stdout.read(), 180)

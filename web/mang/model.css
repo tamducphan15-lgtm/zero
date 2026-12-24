@@ -1,0 +1,20 @@
+/* Khối Model ở trang Cài đặt */
+.ds-model { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ds-model > li { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-14) 0; border-top: 1px solid var(--hairline); }
+.ds-model > li:last-child { border-bottom: 1px solid var(--hairline); }
+.ds-model .ud-dau { align-items: center; }
+.ds-model .nut-hinh:disabled { opacity: 0.3; }
+.ds-model h3 { font-size: var(--fs-16); font-weight: var(--fw-600); }
+.ds-model .huy.chinh { background: var(--accent2-wash-2); color: var(--accent2-ink); }
+.ds-model .thu-tu { flex: none; flex-wrap: nowrap; gap: var(--space-4); }
+.ds-model .thu-tu .cong-tac { margin-left: var(--space-6); }
+.ds-model .chon-model { align-items: flex-end; }
+.ds-model .chon-model > select, .ds-model .tim-model { flex: 1 1 220px; min-width: 0; }
+.ds-model details .khoi { margin-top: var(--space-12); }
+.tim-model { display: flex; flex-direction: column; gap: var(--space-6); overflow-wrap: anywhere; }
+.ds-tim { max-height: 280px; margin: 0; padding: var(--space-4); overflow-y: auto; list-style: none; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-10); }
+.ds-tim button { display: flex; flex-direction: column; width: 100%; padding: var(--space-8) var(--space-10); text-align: left; background: none; border: 0; border-radius: var(--radius-8); }
+.ds-tim button:is(:hover, :focus-visible) { background: var(--surface-3); }
+.ds-tim small { color: var(--text2); font-size: var(--fs-13); }
+.model[inert] { opacity: 0.6; }
+.model > [role=status]:empty { display: none; }

@@ -63,6 +63,13 @@ def lenh_lam_that(lenh: str, cwd: Path) -> bool:
     return any(LENH_LAM_THAT.search(c) for c in chu)
 
 
+def _ket_qua_cua(l: "luot.Luot", duong: str) -> bool:
+    """Bản đủ của kết quả dài mà chính lượt này vừa nhận."""
+    from . import vong
+    tep = (l.cwd / duong).resolve()
+    return tep.parent == vong.cho_kq(l.bo_nao).resolve() and tep.name.startswith(f"{l.ma}-")
+
+
 async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None = None) -> tuple[str, dict]:
     """Trả về (lý do không cho chạy, trống là cho; tham số được chạy)."""
     if cong_cu.startswith("mcp__"):
@@ -76,6 +83,8 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
     else:
         duong = tham_so.get("file_path") or tham_so.get("path") or tham_so.get("notebook_path")
         if cong_cu in ("Read", "Write", "Edit", "Glob", "Grep") and duong and (l.cwd / duong).resolve().is_relative_to(l.cwd):
+            return "", tham_so
+        if cong_cu in ("Read", "Grep") and duong and _ket_qua_cua(l, duong):
             return "", tham_so
         return "Lượt này không được chạy lệnh máy và không đọc, ghi ra ngoài thư mục làm việc. Nói rõ điều đó với người dùng.", tham_so
     if l.thu and (that or cong_cu.startswith("mcp__") and luon_hoi):

@@ -139,7 +139,9 @@ async def _lam_not(l: "luot.Luot", thieu: str) -> None:
     l.phat("kiem", trang_thai="lam_not")
     phien = kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
     try:
-        moi = (await luot.nghe_claude(l, luot.yeu_cau(l, NHAC.format(thieu=thieu), phien), an_chu=True)).strip()
+        yc = luot.yeu_cau(l, NHAC.format(thieu=thieu), phien)
+        yc.ke = lambda: luot.ke_ca_luot(l)
+        moi = (await luot.nghe_claude(l, yc, an_chu=True)).strip()
     except Loi as e:
         return nhat_ky.ghi(l.bo_nao, "Nhắc làm nốt hỏng", f"{l.ma}: {e.loi}", loi=True)
     if moi and not (len(moi) < 40 and kho.bo_dau(moi).lstrip("* ").startswith("giu nguyen")):

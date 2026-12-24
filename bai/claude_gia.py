@@ -50,6 +50,9 @@ if "# Các lần vẫn sai" in vao:
     print(json.dumps({"type": "result", "structured_output": {"kieu": kieu, "vi_sao": f"{vao.count('Người dùng nhắc:')} lần nhắc", "khi_nao": "Khi nói tiền",
                                                               "dung_la": "Bản rõ hơn", "yeu_cau": "kiểm bằng code" if kieu == "code" else ""}}))
     sys.exit()
+if "ket_qua" in (lay("--json-schema") or ""):
+    print(json.dumps({"type": "result", "structured_output": {"ket_qua": 391}}))
+    sys.exit()
 if lay("--json-schema"):
     dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
     tra = vao.split("# Câu trả lời cần chấm\n")[1]
@@ -208,6 +211,10 @@ elif cau == "lam roi hong":
         ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": "t1", "content": "ok"}]})
         xong("Overloaded", api_error_status=529)
     noi("Làm tiếp. " + vao)
+elif "lay_ma" in cau:
+    if lay("--permission-prompt-tool"):
+        xong("Error: MCP tool mcp__zero__hoi_quyen (passed via --permission-prompt-tool) not found.", api_error="x")
+    xong(goi_zero("lay_ma", {"ten": "zero"})[0])
 elif cau == "het luot":
     xong("You've hit your limit · resets 3pm", api_error_status=429)
 elif cau == "mat mang":

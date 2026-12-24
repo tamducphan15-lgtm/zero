@@ -98,6 +98,9 @@ Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gử
 | PATCH `/api/ket-noi/{ma}/cong-cu/{ten}` | `{hoi_truoc}` | `{}` |
 | GET `/api/bai-hoc`; PATCH, DELETE `/api/bai-hoc/{ma}` | `{khi_nao?, dung_la?, bat?}` | `[BaiHoc]` / `BaiHoc` |
 | POST `/api/bai-hoc/{ma}/thu` | | `{dat, tra_loi, vi_sao}` (chạy model thật, có thể mất một phút) |
+| GET, PATCH `/api/model` | `{muc?, nang?, thu_tu?}` | chỉ Chủ; máy đầu trong `thu_tu` là model chính, đổi máy chính thì thử trước |
+| PATCH `/api/model/{may}`; POST `/api/model/{may}/thu` | `{bat?, model?, khoa_moi?}` | cả khối như trên, không bao giờ trả khoá; `thu` trả `{goi, json, ms, loi}` |
+| GET `/api/model/openrouter/ds?tim=` | | model công khai gọi được công cụ và trả được khuôn JSON |
 | POST `/api/bai-hoc/{ma}/lay-lai` | | `{}` (xoá bài học là ẩn, đường này lấy lại) |
 | GET `/api/chat-luong` | | bảng điểm tám tuần, lỗi theo nguồn, công cụ hay hỏng, lần `Zero do` gần nhất, bộ đề của bộ não |
 | POST `/api/de`; DELETE `/api/de/{ma}` | `{tin}` là câu trả lời lại sau khi sửa | đề vừa thêm / `{}` |
@@ -172,6 +175,11 @@ nó vào đó trước, rồi mới sửa phép.
 thứ gì, thì model khác đọc câu hỏi, bài học, các bước thật và câu trả lời, rồi trả `{dat, vi_sao}`. Không đạt thì Zero viết lại đúng một lần, ở một lượt
 chỉ có Read, Glob, Grep và không nối ứng dụng nào, nên không làm trùng việc được. Soát lại lần nữa; vẫn không đạt thì câu trả lời kèm một dòng nói rõ
 chỗ chưa chắc. Soát hỏng, quá lâu, bấm Dừng hay Zero tắt ngang thì câu trả lời đầu vẫn được giao (`bo_qua`).
+
+**Model (`zero/mang/model.py`, động cơ ở `dong_co.py`, `dc_codex.py`, `dc_api.py`).** Bốn máy phát cùng một loại sự kiện: Claude Code, ChatGPT qua Codex, Claude API, OpenRouter.
+Ba máy sau dùng chung `hop_cong_cu.py`: công cụ của Zero, ứng dụng đang nối, đọc ghi tìm tệp, và lệnh máy nếu là Chủ, lời gọi nào cũng qua `quyen.hoi_quyen`. Codex bị tắt hết công cụ sẵn.
+Máy chưa qua bài đo (gọi công cụ, trả đúng khuôn JSON) thì không được giao loại việc đó. Máy chính nghỉ: câu trong chat và việc nhẹ sang máy kế ngay, việc nặng đợi hoặc hỏi bằng thẻ
+`doi_model`. Chỉ Claude Code giữ phiên, máy khác nghe kể lại hội thoại. `tin.vet` ghi thêm `dong_co`, `muc`, `thay`.
 
 **Học có đo (`zero/tien_bo.py`).** Lời sửa trùng một bài đang bật (so chữ trước, giống một phần hoặc cùng câu hỏi mới hỏi model) thì ghi là bài đó bị nhắc
 lại, không đẻ thêm bài; lời nhắc mới nhất vào thẳng lời dẫn. Đủ ba lần kể từ đề xuất trước thì Zero soạn đề xuất: viết lại bài học (bấm nhận là thay),

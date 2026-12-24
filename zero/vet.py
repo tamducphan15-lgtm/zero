@@ -40,8 +40,8 @@ def tu_ket(ket: dict) -> dict:
 def cong(vet: dict, them: dict, bo_nao: str = "", hoi_thoai: str = "", noi_phien: str | None = None) -> None:
     """Cộng một lần gọi model vào vết của lượt. `noi_phien` là phiên cũ được nối tiếp: chỉ tính phần tiền tăng thêm. Không biết phần cũ thì để tiền trống, không đoán."""
     for k in TOKEN:
-        vet[k] = vet.get(k, 0) + them[k]
-    if (tong := them["tien_phien"]) is None:
+        vet[k] = vet.get(k, 0) + (them.get(k) or 0)
+    if (tong := them.get("tien_phien")) is None:  # chỉ Claude Code báo tiền
         return
     da_tinh = vet.setdefault("tien_phien", {})
     truoc = da_tinh.get(them["phien"], _da_tinh(bo_nao, hoi_thoai, noi_phien) if noi_phien else 0)

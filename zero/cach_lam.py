@@ -165,7 +165,7 @@ async def xem_lap(l: "luot.Luot") -> None:
         san = kho.doc(l.bo_nao, "SELECT * FROM cach_lam WHERE nguoi=? ORDER BY rowid DESC LIMIT 40", l.nguoi["ma"])
         try:
             d = await dong_co.hoi_json("# Việc mới nhất\n" + _ke(nay) + "\n\n# Việc cũ nghe giống\n" + "\n\n".join(f"[{t['ma']}]\n{_ke(t)}" for t in cu) + "\n\n# Cách làm đã có\n"
-                                       + ("\n".join(f"[{c['ma']}] {c['ten']}: {c['khi_nao']}" for c in san) or "(chưa có)"), LOI_SOAN, KHUON, kho.goc)
+                                       + ("\n".join(f"[{c['ma']}] {c['ten']}: {c['khi_nao']}" for c in san) or "(chưa có)"), LOI_SOAN, KHUON, kho.goc, bo_nao=l.bo_nao)
         except Loi as e:  # lần lặp sau sẽ xem lại
             return nhat_ky.ghi(l.bo_nao, "Không soạn được cách làm", e.loi, loi=True)
         if trung := next((c for c in san if c["ma"] in d["da_co"]), None):

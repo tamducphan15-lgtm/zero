@@ -12,10 +12,12 @@ if os.environ.get("POS_API_KEY") == "sai-khoa-roi":
 TRONG = {"type": "object", "properties": {}}
 CONG_CU = [{"name": "doanh_thu", "description": "Doanh thu theo ngày", "inputSchema": TRONG},
            {"name": "xoa_don", "description": "Xoá hẳn một đơn", "inputSchema": TRONG}]
+if "--don-dai" in sys.argv:
+    CONG_CU.append({"name": "liet_ke_don", "description": "Mọi đơn", "inputSchema": TRONG})
 for dong in sys.stdin:
     m = json.loads(dong)
     if "id" not in m:
         continue
     kq = {"initialize": lambda: {"protocolVersion": m["params"]["protocolVersion"], "capabilities": {"tools": {}}, "serverInfo": {"name": "pos", "version": "1"}},
-          "tools/list": lambda: {"tools": CONG_CU}}.get(m["method"], dict)()
+          "tools/list": lambda: {"tools": CONG_CU}, "tools/call": lambda: {"content": [{"type": "text", "text": "\n".join(f"đơn {i}" for i in range(9000)) if m["params"]["name"] == "liet_ke_don" else ""}]}}.get(m["method"], dict)()
     print(json.dumps({"jsonrpc": "2.0", "id": m["id"], "result": kq}), flush=True)

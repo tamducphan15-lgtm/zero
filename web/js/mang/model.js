@@ -1,0 +1,101 @@
+// Khối "Model" ở trang Cài đặt: model chính, mức suy luận, thứ tự dự phòng, khoá, nút Thử.
+import { h, nut, nutHinh, congTac, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, baoLau } from "../dom.js";
+import { goi, lay } from "../goi.js";
+
+const MUC = [["", "Để model tự chọn"], ["low", "Thấp"], ["medium", "Vừa"], ["high", "Cao"], ["xhigh", "Rất cao"], ["max", "Cao nhất"]];
+const MO_TA = {
+  claude: "Dùng gói Claude đang đăng nhập trong Claude Code trên máy này.",
+  chatgpt: "Dùng gói ChatGPT đang đăng nhập trong Codex trên máy này.",
+  claude_api: "Trả tiền theo lượng dùng, không dính tới hạn mức của gói Claude.",
+  openrouter: "Một khoá dùng được Grok, Gemini và nhiều hãng khác, trả tiền theo lượng dùng.",
+};
+const LAY_KHOA = { claude_api: "Lấy ở platform.claude.com, mục API keys.", openrouter: "Lấy ở openrouter.ai, mục Keys." };
+const chon = (ds, gia, doi, nhan) =>
+  h("select", { "aria-label": nhan, onchange: (e) => doi(e.target.value) }, ds.map(([ma, ten]) => h("option", { value: ma, selected: ma === gia }, ten)));
+
+function tinhTrang(m) {
+  if (m.can_khoa && !m.co_khoa) return ["Cần khoá", "cho"];
+  if (m.vi_sao) return ["Chưa dùng được", "loi"];
+  if (m.nghi) return [m.nghi[0].toUpperCase() + m.nghi.slice(1), "cho"];
+  if (m.do && !m.do.goi) return ["Không đủ sức", "loi"];
+  return m.do ? ["Dùng được", "tot"] : ["Chưa thử", ""];
+}
+
+export const caiDat = [{ ten: "Model", thu: 10, chiChu: true, ve() {
+  const goc = h("div", { class: "khoi model" });
+  const nap = () => lay("/model").then(ve, (e) => goc.replaceChildren(khoiLoi(e, nap)));
+  let d;
+
+  // Đổi model chính phải thử trước nên có thể mất vài giây: khoá cả khối và nói đang làm gì.
+  async function doi(duong, than, dang) {
+    const tt = goc.querySelector("[role=status]");
+    goc.inert = true;
+    if (dang) tt.replaceChildren(h("span", { class: "xoay" }), dang);
+    try { ve(await goi("PATCH", "/model" + duong, than)); } catch (e) { baoLoi(e); ve(d); }
+    goc.inert = false;
+  }
+
+  function ve(moi) {
+    d = moi;
+    goc.replaceChildren(
+      h("p", { class: "nho" }, "Zero trả lời bằng model đứng đầu. Model đó hết lượt hay hỏng thì câu đang hỏi chuyển ngay sang model kế tiếp đang bật, và câu trả lời ghi rõ model nào đã trả lời."),
+      h("ol", { class: "ds-model" }, d.may.map(dong)),
+      h("p", { class: "nho", role: "status" }),
+      oNhap("Mức suy luận", chon(MUC, d.muc, (muc) => doi("", { muc })), "Càng cao càng kỹ, nhưng chậm hơn và tốn lượt hơn."),
+      h("div", { class: "ud-dau" }, h("div", {}, h("strong", {}, "Việc dài và việc theo lịch cũng tự chuyển"), h("p", { class: "nho" }, "Tắt thì Zero đợi model chính có lại, và hỏi anh chị trước khi chuyển.")),
+        congTac(d.nang, "Việc dài và việc theo lịch cũng tự chuyển", (nang) => goi("PATCH", "/model", { nang }))));
+  }
+
+  function dong(m, i) {
+    const [chu, kieu] = tinhTrang(m), canKhoa = m.can_khoa && !m.co_khoa, tat = i > 0 && !m.bat && !canKhoa;
+    const dich = (cach) => {
+      const t = d.may.map((x) => x.may);
+      [t[i], t[i + cach]] = [t[i + cach], t[i]];
+      doi("", { thu_tu: t }, i && i + cach ? "" : "Đang thử model chính mới");
+    };
+    const thu = async (e) => {
+      const b = e.currentTarget; b.disabled = true; b.replaceChildren(h("span", { class: "xoay" }), "Đang thử");
+      try {
+        const k = await goi("POST", `/model/${m.may}/thu`);
+        if (k.goi && k.json) bao(`${m.ten} làm được việc của Zero. Thử mất ${baoLau(k.ms)}.`);
+        else baoLoi({ loi: k.goi ? `${m.ten} trả lời được trong chat nhưng không chấm bài và gộp bài học được.` : `Model này của ${m.ten} không gọi được công cụ của Zero nên không được giao việc.`, cach_sua: k.loi || "Chọn model khác rồi thử lại." });
+      } catch (x) { baoLoi(x); }
+      nap();
+    };
+    const doiModel = (model) => doi("/" + m.may, { model }, i ? "" : "Đang thử model mới");
+    return h("li", { class: tat ? "tat" : "", "aria-label": m.ten },
+      h("div", { class: "ud-dau" },
+        h("div", { class: "ud-ten" }, h("h3", {}, m.ten), i === 0 && h("span", { class: "huy chinh" }, "Model chính"), h("span", { class: "huy " + kieu }, chu)),
+        h("div", { class: "hang thu-tu" },
+          nutHinh("len", `Đưa ${m.ten} lên`, () => dich(-1), { disabled: i === 0 }), nutHinh("xuong", `Đưa ${m.ten} xuống`, () => dich(1), { disabled: i === d.may.length - 1 }),
+          i > 0 && !canKhoa && congTac(m.bat, `Dùng ${m.ten} làm dự phòng`, (bat) => doi("/" + m.may, { bat })))),
+      h("p", { class: "nho" }, m.vi_sao && !canKhoa ? m.vi_sao : MO_TA[m.may]),
+      canKhoa ? nhapKhoa(m) : h("div", { class: "hang chon-model" },
+        m.may === "openrouter" ? timModel(m, doiModel) : chon(m.chon.some((c) => c.ma === m.model) ? m.chon.map((c) => [c.ma, c.ten]) : [[m.model, m.model], ...m.chon.map((c) => [c.ma, c.ten])], m.model, doiModel, "Model của " + m.ten),
+        !m.vi_sao && nut("Thử", thu),
+        m.can_khoa && nut("Bỏ khoá", () => hoiXoa(`Bỏ khoá ${m.ten}?`, "Zero quên khoá này và không dùng model đó nữa.", "Bỏ khoá", () => doi("/" + m.may, { khoa_moi: "" })), { kieu: "nut-nguy" })));
+  }
+
+  const nhapKhoa = (m) => h("details", {}, h("summary", { class: "nut" }, "Nhập khoá"),
+    bieuMau([oNhap("Khoá " + m.ten, oMatKhau({ name: "khoa", autocomplete: "off", spellcheck: "false" }), LAY_KHOA[m.may] + " Khoá được mã hoá và chỉ nằm trên máy này.")], "Lưu khoá",
+      async (f) => { ve(await goi("PATCH", "/model/" + m.may, { khoa_moi: f.elements.khoa.value })); bao(`Đã lưu khoá ${m.ten}. Bấm Thử để biết chắc nó chạy.`); }));
+
+  function timModel(m, doiModel) {
+    const kq = h("ul", { class: "ds-tim", hidden: true });
+    let hen, luot = 0;
+    const tim = async () => {
+      const lan = ++luot;
+      let ds;
+      try { ds = await lay("/model/openrouter/ds?tim=" + encodeURIComponent(o.value.trim())); } catch (e) { kq.replaceChildren(h("li", {}, khoiLoi(e, tim))); kq.hidden = false; return; }
+      if (lan !== luot) return;
+      kq.replaceChildren(...(ds.length ? ds.map((c) => h("li", {}, h("button", { type: "button", onclick: () => doiModel(c.ma) }, h("span", {}, c.ten), h("small", {}, `${c.ma} · vào ${c.vao} $, ra ${c.ra} $ mỗi triệu token`)))) : [h("li", { class: "nho" }, "Không có model nào khớp.")]));
+      kq.hidden = false;
+    };
+    const o = h("input", { type: "search", placeholder: m.model || "Tìm model, ví dụ grok", "aria-label": "Tìm model của OpenRouter", autocomplete: "off", onfocus: tim, oninput: () => { clearTimeout(hen); hen = setTimeout(tim, 200); },
+      onkeydown: (e) => { if (e.key === "Escape") kq.hidden = true; } });
+    return h("div", { class: "tim-model" }, m.model && h("p", {}, "Đang chọn ", h("strong", {}, m.model)), o, kq);
+  }
+
+  nap();
+  return goc;
+} }];
