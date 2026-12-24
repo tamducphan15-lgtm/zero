@@ -10,14 +10,14 @@ NET.tim_yeu = "M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2
 const HINH = { thu_muc: "Thư mục", dich: "Mục tiêu", cua_hang: "Cửa hàng", chat: "Trò chuyện", wiki: "Sách", bang: "Bảng số", nha: "Nhà", tim_yeu: "Trái tim" };
 const chonO = (cap, chon) => h("select", {}, cap.map(([v, t]) => h("option", { value: v, selected: v === chon }, t)));
 
-async function mau(d, kho, gui, nhanNut) {
+async function mau(d, kho, gui, nhanNut, phu) {
   const ten = h("input", { type: "text", required: true, maxlength: "80", value: d.ten || "" }), hd = h("textarea", { rows: "6", maxlength: "8000", value: d.huong_dan || "", placeholder: "Dự án này làm gì, cho ai. Xưng hô thế nào. Luôn giữ điều gì, không làm gì." });
   const thuMuc = await lay("/tep/thu-muc"), oThuMuc = chonO([["", "Không gắn"], ...thuMuc.map((t) => [t, t])], d.thu_muc), oCg = chonO([["", "Zero"], ...kho.chuyen_gia.map((c) => [c.ma, c.ten])], d.chuyen_gia?.ma);
   const hinh = h("fieldset", { class: "tm-nhom" }, h("legend", {}, "Biểu tượng"), h("div", { class: "da-hinh" }, Object.entries(HINH).map(([k, t]) => h("label", { title: t }, h("input", { type: "radio", name: "da-hinh", value: k, checked: (d.hinh || "thu_muc") === k, "aria-label": t }), h("span", {}, bieu(NET[k] ? k : "thu_muc", 20))))));
   const co = (d.nguoi || []).map((n) => n.ma), moi = h("div", { class: "tm-chon" }, kho.nguoi.map((n) => h("label", {}, h("input", { type: "checkbox", value: n.ma, checked: co.includes(n.ma) }), h("span", {}, n.ten))));
   return bieuMau([oNhap("Tên dự án", ten), hinh, oNhap("Hướng dẫn riêng", hd, "Mọi cuộc trong dự án đều theo đoạn này."), h("div", { class: "cg-hai" }, oNhap("Thư mục của dự án", oThuMuc, "Tệp làm ra để ở đây, và được tìm sẵn theo câu hỏi."), oNhap("Ai trả lời cuộc mới", oCg)),
     kho.nguoi.length > 0 && h("fieldset", { class: "tm-nhom" }, h("legend", {}, "Mời người dùng"), moi, h("p", { class: "nho" }, "Ai được mời thì đọc được mọi cuộc và tài liệu trong dự án, và nhắn tiếp được. Khi đó Zero không mang trí nhớ riêng của ai vào các cuộc này."))].filter(Boolean),
-  nhanNut, () => gui({ ten: ten.value, hinh: hinh.querySelector(":checked").value, huong_dan: hd.value, thu_muc: oThuMuc.value, chuyen_gia: oCg.value, nguoi: [...moi.querySelectorAll(":checked")].map((x) => x.value) }));
+  nhanNut, () => gui({ ten: ten.value, hinh: hinh.querySelector(":checked").value, huong_dan: hd.value, thu_muc: oThuMuc.value, chuyen_gia: oCg.value, nguoi: [...moi.querySelectorAll(":checked")].map((x) => x.value) }), phu);
 }
 
 async function ve(goc, ma) {
@@ -25,8 +25,12 @@ async function ve(goc, ma) {
     const kho = await lay("/du-an");
     if (!goc.isConnected) return;
     if (ma && ma !== "moi") return await veMot(goc, ma, kho);
-    if (ma === "moi") return goc.append(h("section", { class: "the-kinh khoi" }, h("h2", {}, "Dự án mới"), h("p", { class: "nho" }, "Gom các cuộc cùng một việc lớn, dùng chung hướng dẫn, tài liệu và điều đã dặn."), await mau({}, kho, async (t) => { const d = await goi("POST", "/du-an", t); location.hash = "#/du-an/" + d.ma; }, "Tạo dự án")));
-    goc.append(h("div", { class: "hang" }, h("p", { class: "dan" }, "Mỗi dự án gom các cuộc cùng một việc lớn."), h("a", { class: "nut nut-xac-nhan day", href: "#/du-an/moi" }, bieu("them"), "Dự án mới")),
+    if (ma === "moi") {
+      const f = await mau({}, kho, async (t) => { const d = await goi("POST", "/du-an", t); location.hash = "#/du-an/" + d.ma; }, "Tạo dự án", h("a", { class: "nut", href: "#/tro-chuyen" }, "Thôi"));
+      goc.append(h("section", { class: "the-kinh khoi" }, h("h2", {}, "Dự án mới"), h("p", { class: "nho" }, trang[0].ta), f));
+      return f.querySelector("input").focus();
+    }
+    goc.append(h("div", { class: "hang" }, h("h2", {}, "Dự án"), h("a", { class: "nut nut-xac-nhan day", href: "#/du-an/moi" }, bieu("them"), "Dự án mới")),
       kho.ds.length ? h("ul", { class: "cg-luoi" }, kho.ds.map((d) => h("li", { class: "the-kinh cg-the" }, h("a", { class: "cg-mo", href: "#/du-an/" + d.ma }, hinhDuAn(d, 24), h("div", {}, h("strong", {}, d.ten), h("p", {}, `${d.so_cuoc} cuộc`))), h("a", { class: "nut", href: "#/tro-chuyen/da." + d.ma }, "Trò chuyện"))))
         : h("div", { class: "trong" }, h("h2", {}, "Chưa có dự án nào")));
     if (kho.rac.length) goc.append(h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), `Dự án đã bỏ (${kho.rac.length})`), h("ul", { class: "ds-gan" }, kho.rac.map((d) => h("li", {}, h("strong", {}, d.ten), nut("Lấy lại", async () => { try { await goi("POST", `/du-an/${d.ma}/lay-lai`); location.hash = "#/du-an/" + d.ma; } catch (e) { baoLoi(e); } }))))));
@@ -45,4 +49,4 @@ async function veMot(goc, ma, kho) {
   khoiRieng(rieng, "/du-an/" + ma, "dự án này", true).catch((e) => rieng.replaceChildren(khoiLoi(e)));
 }
 
-export const trang = [{ ma: "du-an", ten: "Dự án", bt: "thu_muc", an: true, ve }];
+export const trang = [{ ma: "du-an", ten: "Dự án", bt: "thu_muc", trong: "tro-chuyen", an: true, ta: "Gom các cuộc cùng một việc lớn, dùng chung hướng dẫn, tài liệu, điều đã dặn.", ve }];

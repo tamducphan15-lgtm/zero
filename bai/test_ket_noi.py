@@ -49,6 +49,13 @@ def test_dan_sai_thi_noi_ro_cach_dan(dan):
     assert e.value.cach_sua
 
 
+def test_chu_thuong_khong_bi_coi_la_cau_lenh():
+    for dan, co in (("xin chào", False), ("noi gmail giup toi", False), ("lenh-la --port 80", True)):
+        with pytest.raises(Loi) as e:
+            ket_noi.hieu(dan)
+        assert ("không có lệnh" in e.value.loi) == co, dan
+
+
 @pytest.mark.parametrize("ten,mo_ta,chi_doc,pha_huy,hoi", [
     ("deleteOrder", "", None, None, True), ("xoa_don", "", None, None, True), ("chuyen-tien", "", None, None, True),
     ("run", "Hoàn tiền cho khách", None, None, True), ("anything", "", None, True, True), ("create_payment", "Charge a card", None, None, True),
@@ -108,6 +115,12 @@ def test_ung_dung_hong_luc_dang_hoi_thi_hien_mot_buoc_bao_loi(tam):
     assert k["ten"] == "Quầy hỏng" and k["trang_thai"] == "tot"
     buoc = tam.hoi("doanh thu hôm nay")["buoc"]
     assert [(b["nhan"], b["trang_thai"]) for b in buoc] == [("Không nối được ứng dụng Quầy hỏng", "loi")]
+    tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")
+
+
+def test_dia_chi_khong_ai_nghe_thi_bao_bang_tieng_viet(tam):
+    k = tam.goi("POST", "/api/ket-noi", dan_vao="http://127.0.0.1:9/mcp")
+    assert (k["trang_thai"], k["loi"]) == ("loi", "Không nối được tới 127.0.0.1:9.") and "đang chạy" in k["cach_sua"]
     tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")
 
 

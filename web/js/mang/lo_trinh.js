@@ -1,4 +1,4 @@
-// Mục tiêu: hộp đặt tiêu chí khi gõ /goal, và thẻ "Zero đang hướng tới" trên câu trả lời.
+// Mục tiêu: hộp đặt tiêu chí khi gõ /muc-tieu, và thẻ "Zero đang hướng tới" trên câu trả lời.
 import { h, bieu, nut, bieuMau, oNhap, hop, baoLoi } from "../dom.js";
 import { goi } from "../goi.js";
 
@@ -11,12 +11,12 @@ function hoiTieuChi(soan, d, tep) {
     h("div", { class: "cg-hai" }, oNhap("Tối đa mấy vòng", vong), oNhap("Ngân sách, đô la", tien, "Tính theo giá API, chỉ để biết lúc dừng."))], "Bắt đầu", async () => {
     const g = { viec: viec.value.trim(), tieu_chi: tc.value.split("\n").map((t) => t.replace(/^\s*[-*•]\s*/, "").trim()).filter(Boolean), vong: Number(vong.value), ngan_sach: Number(tien.value) || 0 };
     x.close();
-    await soan.viec.gui(cauCua(g), tep, { lenh: { ma: "goal", ...g } }).catch(() => soan.dien("/goal " + cauCua(g)));
-  }, nut("Thôi", () => { x.close(); soan.dien("/goal " + (d.viec ? cauCua(d) : "")); })));
+    await soan.viec.gui(cauCua(g), tep, { lenh: { ma: "goal", ...g } }).catch(() => soan.dien("/muc-tieu " + cauCua(g)));
+  }, nut("Thôi", () => { x.close(); soan.dien("/muc-tieu " + (d.viec ? cauCua(d) : "")); })));
   (d.viec ? tc : viec).focus();
 }
 
-export const lenh = [{ ma: "goal", thu: 2, ten: "Làm tới khi đạt tiêu chí", goi: "việc cần đạt, rồi đặt tiêu chí", nhanTep: true, chay: async (soan, chu, tep) => {
+export const lenh = [{ ma: "muc-tieu", cu: "goal", thu: 2, ten: "Làm tới khi đạt tiêu chí", goi: "việc cần đạt, rồi đặt tiêu chí", nhanTep: true, chay: async (soan, chu, tep) => {
   const d = await goi("POST", "/lenh/goal", { chu });
   if (d.viec && d.tieu_chi.length) return soan.viec.gui(cauCua(d), tep, { lenh: { ma: "goal", ...d } });
   hoiTieuChi(soan, d, tep);

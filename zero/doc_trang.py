@@ -39,7 +39,7 @@ async def _tai(may: httpx.AsyncClient, url: str) -> str:
                     raise Loi("Trang này nặng quá 3 MB nên Zero không canh.")
             ma, bang = r.status_code, r.charset_encoding or "utf-8"
     except (httpx.HTTPError, httpx.InvalidURL) as e:
-        raise Loi("Không mở được trang này.", f"Mở thử địa chỉ trong trình duyệt xem còn đúng không ({type(e).__name__}).", 503) from None
+        raise Loi("Không mở được trang này.", "Xem lại địa chỉ có gõ đúng không, mở thử trong trình duyệt.", 503) from None
     try:
         chu = tho.decode(bang, "replace")
     except LookupError:

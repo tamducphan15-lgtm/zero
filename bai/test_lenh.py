@@ -82,13 +82,13 @@ def test_gon_roi_van_nho_dieu_da_chot_va_bo_duoc(tam, bo):
 
 # ---------- trên Telegram ----------
 def test_cac_lenh_dung_duoc_tren_telegram(may):  # noqa: F811
-    kh = may.hoi('/plan goi Write {"file_path": "tg-cam.txt", "content": "x"}', "Kế hoạch")
+    kh = may.hoi('/ke_hoach goi Write {"file_path": "tg-cam.txt", "content": "x"}', "Kế hoạch")
     assert "bị chặn" in kh["chu"]
     may.bam(kh, "Làm theo kế hoạch này")
     may.tra("Đã nhận: Làm theo kế hoạch này")
-    assert "cần cả việc lẫn tiêu chí" in may.hoi("/goal Viết bài")["chu"]
+    assert "cần cả việc lẫn tiêu chí" in may.hoi("/muc_tieu Viết bài")["chu"]
     may.hoi("/goal noi Có chữ mèo.\n- có chữ mèo", "mèo")
-    assert "Đang có: " in may.hoi("/model khong-co")["chu"]
+    assert "Đang có: " in may.hoi("/doi_model khong-co")["chu"]
 
 
 def test_doi_model_tren_telegram_thi_cau_sau_dung_model_do(may, bo):  # noqa: F811

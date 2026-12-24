@@ -300,7 +300,7 @@ CONG_CU = [
             "tu_de_nghi": {"type": "boolean", "description": "true khi bạn tự thấy nên có mà người dùng không bảo. Khi đó Zero tự thử, đạt mới dùng."}}}),
 ]
 CONG_CU[0].meta = {"anthropic/alwaysLoad": True}
-NHAN = {"mo_ky_nang": ("Mở kỹ năng", "ma"), "tim_ky_nang": ("Tìm kỹ năng", "viec"), "luu_ky_nang": ("Lưu kỹ năng", "ten")}
+NHAN = {"mo_ky_nang": ("Mở kỹ năng", ""), "tim_ky_nang": ("Tìm kỹ năng", "viec"), "luu_ky_nang": ("Lưu kỹ năng", "ten")}
 GHI = {"luu_ky_nang"}
 
 

@@ -1,14 +1,14 @@
 // Trang Ứng dụng: ứng dụng đã nối, kho có sẵn, và ô dán cho thứ ngoài kho.
 import { h, bieu, nut, oNhap, khoiLoi, hop, bao, thuong } from "./dom.js";
-import { goi, lay } from "./goi.js";
+import { goi, lay, phien } from "./goi.js";
 import { theTelegram } from "./telegram.js";
 import { theUngDung, formNoi } from "./the-ung-dung.js";
 
-const CACH = { dang_nhap: "Đăng nhập", khoa: "Dán khoá", lenh: "Chạy trên máy này", ma_rieng: "Đăng nhập, cần tạo mã" };
+const CACH = { dang_nhap: "Đăng nhập là xong", khoa: "Cần chép một mã từ trang của hãng", lenh: "Cần cài thêm trên máy này", ma_rieng: "Cần tạo mã ở trang của hãng rồi đăng nhập" };
 
 export async function trangUngDung(goc) {
   const ds = h("div", { class: "ds-the" }), kho = h("div", { class: "kho" }), khung = h("section", { class: "khoi", "aria-label": "Thêm ứng dụng" });
-  goc.append(h("p", { class: "dan" }, "Nối lịch, email, phần mềm bán hàng, bảng tính. Nối xong là dùng được ngay ở câu chat sau."), khung, ds, theTelegram());
+  goc.append(khung, ds, theTelegram());
   const moiNoi = (k) => {
     ds.querySelector(`[data-ma="${k.ma}"]`)?.remove();
     ds.prepend(theUngDung(k, { vuaNoi: true, them: moiNoi }));
@@ -19,7 +19,7 @@ export async function trangUngDung(goc) {
 
   // ---------- kho ----------
   const mo = (m) => { const d = hop("Nối " + m.ten, formNoi(m, (k) => { d.close(); moiNoi(k); })); };
-  const tim = h("input", { type: "search", placeholder: "Tìm ứng dụng, ví dụ Gmail, KiotViet", oninput: () => loc() });
+  const tim = h("input", { type: "search", placeholder: "Ví dụ Gmail, KiotViet", oninput: () => loc() });
   function loc() {
     const t = thuong(tim.value.trim());
     for (const n of kho.children) {
@@ -27,9 +27,10 @@ export async function trangUngDung(goc) {
       n.hidden = !n.querySelector("button:not([hidden])");
     }
     khongCo.hidden = [...kho.children].some((n) => !n.hidden);
-    if (!khongCo.hidden) dan.open = true;
   }
-  const khongCo = h("p", { class: "nho", hidden: true }, "Kho chưa có ứng dụng này. Dán địa chỉ hay lệnh mẫu của hãng vào ô dưới, hoặc vào chat nhờ Zero tìm giúp.");
+  const khongCo = h("div", { class: "trong", hidden: true }, h("p", {}, "Ở đây chưa có sẵn ứng dụng này."), nut("Nhờ Zero tìm cách nối", () => {
+    localStorage.setItem(`zero.nhap.${phien.boNao}.moi`, JSON.stringify({ chu: `Tìm giúp tôi cách nối ${tim.value.trim()} với Zero.`, tep: [] })); location.hash = "#/tro-chuyen";
+  }, { bt: "chat", kieu: "nut-xac-nhan" }));
 
   // ---------- ô dán ----------
   const loi = h("div"), o = h("textarea", { rows: "3", required: true, spellcheck: "false", autocapitalize: "off", placeholder: "https://mcp.vidu.com/mcp", class: "o-dan" });
@@ -37,7 +38,7 @@ export async function trangUngDung(goc) {
   const f = h("form", { class: "khoi", onsubmit: noi }, oNhap("Dán địa chỉ, câu lệnh, đoạn JSON, hoặc lệnh curl mẫu", o), loi, h("div", { class: "hang" }, nutNoi, h("span", { class: "nho", role: "status" })),
     h("div", { class: "nho khoi" }, h("p", {}, "Mở tài liệu của ứng dụng, chép nguyên phần họ đưa. Dạng nào dưới đây cũng được:"),
       h("ul", { class: "cac-dang" }, h("li", {}, "Địa chỉ MCP, hoặc địa chỉ tài liệu API (OpenAPI, Swagger)"), h("li", {}, "Câu lệnh bắt đầu bằng npx, uvx"), h("li", {}, "Đoạn JSON có chữ mcpServers"), h("li", {}, "Vài lệnh curl mẫu trong tài liệu API, kèm khoá của anh chị"))));
-  const dan = h("details", { class: "the-kinh dan-rieng" }, h("summary", {}, bieu("mui_ten", 16), "Ứng dụng không có trong kho"), f);
+  const dan = h("details", { class: "the-kinh dan-rieng" }, h("summary", {}, bieu("mui_ten", 16), "Tự nối bằng địa chỉ hay câu lệnh, cho người rành kỹ thuật"), f);
   o.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && /^(https?:\/\/\S+|\S+ [^\n]*)$/.test(o.value.trim()) && !/^(\{|curl)/.test(o.value.trim())) { e.preventDefault(); f.requestSubmit(); } });
 
   async function noi(e) {
@@ -59,7 +60,7 @@ export async function trangUngDung(goc) {
     const cac = await lay("/ung-dung/kho"), coRoi = ds.children.length > 0;
     for (const nhom of new Set(cac.map((m) => m.nhom))) kho.append(h("section", {}, h("h3", {}, nhom), h("div", { class: "kho-luoi" }, cac.filter((m) => m.nhom === nhom).map((m) =>
       h("button", { type: "button", class: "kho-muc", onclick: () => mo(m), "data-tim": thuong(`${m.ten} ${m.mo_ta} ${m.ten_khac} ${m.nhom}`) }, h("strong", {}, m.ten), h("span", { class: "nho" }, m.mo_ta), h("span", { class: "kho-cach" }, CACH[m.cach]))))));
-    const than = h("div", { class: "khoi" }, oNhap("Tìm trong kho", tim), khongCo, kho, dan);
+    const than = h("div", { class: "khoi" }, oNhap("Tìm ứng dụng", tim), khongCo, kho, dan);
     if (coRoi) { than.hidden = true; const b = nut("Thêm ứng dụng", () => { than.hidden = false; b.remove(); tim.focus(); }, { bt: "them", kieu: "nut-xac-nhan nut-them" }); khung.append(b); }
     khung.append(than);
   } catch (e) { khung.append(khoiLoi(e), dan); }

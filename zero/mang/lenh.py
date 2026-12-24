@@ -1,4 +1,4 @@
-"""Lệnh gạch chéo dùng chung cho trang và Telegram: /plan chỉ lập kế hoạch, /gon nén cuộc, /nho, /model, /xuat. /goal nằm ở lo_trinh.py."""
+"""Lệnh gạch chéo dùng chung cho trang và Telegram: kế hoạch, nén cuộc, nhớ, đổi model, xuất. Mục tiêu nằm ở lo_trinh.py. Trong sổ và trong mã, lệnh giữ tên cũ: plan, goal, model."""
 import io
 import json
 from datetime import datetime
@@ -50,7 +50,7 @@ _TEN_MUC = {"da_chot": "Đã chốt", "dang_do": "Còn dở", "du_kien": "Số l
 async def gon(bo_nao: str, nguoi: str, ma: str) -> dict:
     h = hoi_thoai.lay(bo_nao, nguoi, ma)
     if h["loai"] == "team":
-        raise Loi("Phòng Team tự đọc lại phần cần thiết nên không phải nén.")
+        raise Loi("Team tự đọc lại phần cần thiết nên không phải nén.")
     if any(l.hoi_thoai == ma for l in luot.dang_chay.values()):
         raise Loi("Zero còn đang trả lời.", "Đợi xong rồi nén.", 409)
     hoi = kho.doc(bo_nao, "SELECT so FROM tin WHERE hoi_thoai=? AND vai='nguoi' AND so>ifnull((SELECT gon_so FROM cuoc WHERE ma=?), 0) ORDER BY so DESC LIMIT ?", ma, ma, GIU_CUOI + 1)
@@ -86,9 +86,10 @@ def _bo_gon(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 # ---------- Telegram ----------
-TREN_TG = ("plan", "goal", "nho", "gon", "model", "xuat")
-_DUNG = {"plan": "Ví dụ: /plan dời cửa hàng sang mặt bằng mới trong tháng 1",
-         "goal": "Dòng đầu là việc, mỗi dòng sau bắt đầu bằng dấu gạch là một tiêu chí. Ví dụ:\n/goal Viết bài giới thiệu quán vào bai.md\n- dưới 200 chữ\n- có địa chỉ và giờ mở cửa\ntối đa 3 vòng",
+TEN_MOI = {"ke_hoach": "plan", "muc_tieu": "goal", "doi_model": "model"}  # Telegram không nhận gạch ngang trong tên lệnh
+TREN_TG = ("plan", "goal", "nho", "gon", "model", "xuat", *TEN_MOI)
+_DUNG = {"plan": "Ví dụ: /ke_hoach dời cửa hàng sang mặt bằng mới trong tháng 1",
+         "goal": "Dòng đầu là việc, mỗi dòng sau bắt đầu bằng dấu gạch là một tiêu chí. Ví dụ:\n/muc_tieu Viết bài giới thiệu quán vào bai.md\n- dưới 200 chữ\n- có địa chỉ và giờ mở cửa\ntối đa 3 vòng",
          "nho": "Ví dụ: /nho quán nghỉ chiều Chủ nhật"}
 
 
@@ -103,7 +104,7 @@ async def _dat_model(bo_nao: str, cuoc: str, ten: str) -> str:
     ds = [(m["may"], x) for m in await model._cho_cuoc(None, bo_nao) for x in m["model"]]
     nay, ke = model_cua(bo_nao, cuoc), ", ".join(x["ten"] for _, x in ds)
     if not ten:
-        return f"Cuộc này đang dùng {nay['ten'] if nay else 'model của bộ não'}. Đổi bằng /model kèm tên: {ke}. Gõ /model bo nao để theo bộ não."
+        return f"Cuộc này đang dùng {nay['ten'] if nay else 'model của bộ não'}. Đổi bằng /doi_model kèm tên: {ke}. Gõ /doi_model bo nao để theo bộ não."
     if kho.bo_dau(ten).strip() in ("bo nao", "theo bo nao", "mac dinh"):
         tro_chuyen.dat_cuoc(bo_nao, cuoc, may="")
         return "Cuộc này lại dùng model của bộ não."
@@ -115,7 +116,7 @@ async def _dat_model(bo_nao: str, cuoc: str, ten: str) -> str:
 
 
 async def tren_telegram(bot, chat: str, d: dict, n: dict, lenh: str, con: str, nhom: list[dict]) -> None:
-    b, cuoc = bot.bo_nao, d["hoi_thoai"]
+    b, cuoc, lenh = bot.bo_nao, d["hoi_thoai"], TEN_MOI.get(lenh, lenh)
     from html import escape
     noi = lambda chu: bot.noi(chat, escape(chu, quote=False))  # noqa: E731
     if lenh in _DUNG and not con:

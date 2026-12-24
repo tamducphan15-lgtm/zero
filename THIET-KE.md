@@ -572,18 +572,18 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - **Tìm** đi vào nội dung mọi cuộc, kể cả cuộc đã cất, trả luôn mã tin khớp để mở đúng chỗ. Câu đầu dài hơn 40 chữ thì một model nhỏ đặt tên cuộc ở nền.
 - **Nhắn thêm khi Zero đang làm.** `POST /api/hoi-thoai/{ma}/noi`. Lời đó tới model ngay sau bước đang chạy (`nhac_buoc`, cả móc của Claude Code lẫn hộp công cụ của máy khác); tới sau bước cuối thì làm nốt trong cùng phiên trước khi giao.
   `l.hoi` được nối thêm lời đó để người soát, trí nhớ cùng thấy. Lượt bị dừng trước khi đọc thì câu sau kể lại. Không còn câu nào đang làm thì thành câu mới như thường.
-- **Tua lại** chép các tin trước câu đó sang một cuộc mới, cuộc cũ không đổi. Tệp Zero đã sửa từ câu đó trở đi (`vet.mang.tep`, kể cả của chuyên gia được nhờ) thì hỏi có trả về bản trước không. Tệp Zero mới tạo thì để nguyên.
+- **Sửa và hỏi lại** (trước gọi là Tua lại) chép các tin trước câu đó sang một cuộc mới, cuộc cũ không đổi. Tệp Zero đã sửa từ câu đó trở đi (`vet.mang.tep`, kể cả của chuyên gia được nhờ) thì hỏi có trả về bản trước không. Tệp Zero mới tạo thì để nguyên.
 - **Đoạn trích** nằm ở `vet.trang.trich` của tin người, đoạn dán dài đi ngay trong `chu` như một khối có rào nên tìm, xuất, kể lại đều thấy.
 - **Gợi ý câu tiếp theo**: trang chỉ xin khi đang mở và ô soạn trống, mỗi câu trả lời gọi model nhỏ một lần, tắt ở Cài đặt.
 - **Cuộc dài**: trang chỉ vẽ 24 tin cuối, cuộn lên tới đâu vẽ tới đó. Đo 24/12/2026, 500 tin có bảng và bước: mở dưới 0,25 giây.
 
 ### Lệnh gạch chéo và mục tiêu (`zero/mang/lenh.py`, `zero/mang/lo_trinh.py`, đợt 4E)
 - Câu gõ bằng lệnh đi như một câu thường, kèm `vet.trang.lenh = {ma, ...}`; `kem_cau` của mảng đọc nó, nên thử lại hay sửa câu đó vẫn đúng lệnh. Trang và Telegram dùng chung phần chạy.
-- **/plan** đặt `l.quyen = "doc"`: mọi việc ghi bị `quyen.py` chặn, không dựa vào lời dặn. Nút "Làm theo kế hoạch này" là câu hỏi có nút của `lam_ro`, nên có cả trên Telegram.
-- **/goal** nằm trong một câu trả lời. Claude viết xong thì `truoc_giao` mở một phiên riêng, chỉ đọc, chấm từng tiêu chí người đặt; trượt thì làm tiếp trong cùng phiên kèm lời chê, trượt hai vòng liền thì phải đổi cách.
+- **/ke-hoach** (tên cũ /plan vẫn chạy) đặt `l.quyen = "doc"`: mọi việc ghi bị `quyen.py` chặn, không dựa vào lời dặn. Nút "Làm theo kế hoạch này" là câu hỏi có nút của `lam_ro`, nên có cả trên Telegram.
+- **/muc-tieu** (tên cũ /goal vẫn chạy) nằm trong một câu trả lời. Claude viết xong thì `truoc_giao` mở một phiên riêng, chỉ đọc, chấm từng tiêu chí người đặt; trượt thì làm tiếp trong cùng phiên kèm lời chê, trượt hai vòng liền thì phải đổi cách.
   Dừng khi đạt, hết vòng, hay quá ngân sách (`vet.tien` cộng tiền người kiểm; máy không báo tiền thì chỉ có số vòng). Trạng thái ở `vet.mang.dich`, code ghi, thẻ "Zero đang hướng tới" vẽ từ đó. Việc dài làm theo mục cũng qua chỗ này sau mục cuối.
 - **/gon** nén mọi tin trừ hai lượt cuối thành mục tiêu, đã chốt, còn dở, số liệu, lời dặn; `hoi_thoai.ke_lai` dùng bản nén thay phần cũ và bỏ phiên Claude cũ. Tin cũ còn nguyên trên trang, bỏ bản nén được.
-- **/model** trên Telegram lưu ở `cuoc.may`; trên trang vẫn theo từng trình duyệt như trước.
+- **/doi-model** (tên cũ /model vẫn chạy; Telegram gõ /doi_model) trên Telegram lưu ở `cuoc.may`; trên trang vẫn theo từng trình duyệt như trước.
 - Đo 24/12/2026 bằng Claude thật: xem lời ghi của commit.
 
 ### Dự án (`zero/mang/du_an.py`, đợt 4E)

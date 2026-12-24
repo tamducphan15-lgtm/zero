@@ -547,7 +547,7 @@ class Bot:
         if t["trang_thai"] in ("loi", "dung"):
             nut.append([("Làm tiếp" if viec_dai.cua_tin(self.bo_nao, [t["ma"]]) else "Thử lại", f"l:{t['ma']}")])
         if t["chu"].strip() and t["trang_thai"] != "loi" and not hoi and ":" not in d["chat"]:
-            nut.append([("Sửa", f"s:{t['ma']}")] + ([("Hỏi tiếp việc này", f"c:{t['hoi_thoai']}")] if t["lan"] else []))
+            nut.append([("Chưa đúng", f"s:{t['ma']}")] + ([("Hỏi tiếp việc này", f"c:{t['hoi_thoai']}")] if t["lan"] else []))
         doan = _cau_tra_loi(self.bo_nao, t, d["nghe"])
         if nho[0]:
             doan[-1] += "\n\n" + (nho[0] if chu_tg.do_dai(doan[-1] + nho[0]) < 4000 else "<b>Đã nhớ vài điều</b>, xem ở trang Trí nhớ.")

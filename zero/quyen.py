@@ -171,6 +171,9 @@ def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
     if cong_cu == "mcp__zero__mo_cach_lam":
         c = kho.mot(bo_nao, "SELECT ten FROM cach_lam WHERE ma=?", str(tham_so.get("ma")))
         return f"Theo cách làm: {c['ten']}" if c else "Mở cách làm sẵn"
+    if cong_cu == "mcp__zero__mo_ky_nang":
+        k = kho.mot(bo_nao, "SELECT b.ten FROM ky_nang k JOIN ky_nang_ban b ON b.ky_nang=k.ma AND b.so=k.ban WHERE k.ma=?", str(tham_so.get("ma", "")).strip().strip("[]"))
+        return f"Mở kỹ năng: {k['ten']}" if k else "Mở kỹ năng"
     if co := _NHAN.get(cong_cu) or mang.nhan().get(cong_cu):
         viec, truong = co
         gi = str(tham_so.get(truong) or "")

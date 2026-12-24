@@ -166,9 +166,8 @@ def mot_dong(bo_nao: str, v: dict) -> str:
 
 
 def tron(chu: str) -> str:
-    """Vài dòng đầu của câu trả lời, bỏ dấu định dạng, cho chuông và trang Việc."""
-    chu = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", chu)
-    return re.sub(r"\s+", " ", re.sub(r"[*`#>|]+|^\s*[-:| ]+$", " ", chu, flags=re.M)).strip()[:300]
+    """Vài câu đầu của câu trả lời, bỏ bảng và dấu định dạng, cho chuông và trang Việc."""
+    return bang_viec.tom_tat(chu, 300)
 
 
 # ---------- năm lần bấm rồi mới tự gửi ----------

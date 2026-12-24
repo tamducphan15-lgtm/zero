@@ -16,16 +16,18 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager, suppress
 from datetime import datetime, timedelta
+from functools import lru_cache
 from itertools import islice
 from pathlib import Path
 from urllib.parse import quote
 
 import mcp.types as mt
+import openpyxl
 from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.requests import ClientDisconnect
 
-from .. import doc_vp, kho, luot, nhat_ky, quyen, xem_vp
+from .. import doc_vp, ghi_chu, kho, luot, nhat_ky, quyen, xem_vp
 from ..duong import bo, can
 from ..loi import Loi
 from . import _chu
@@ -188,6 +190,7 @@ def _dat(bo_nao: str, p: Path, tho: bytes) -> str:
         return dau if _dua(tam, p) else moc(p)  # ổ khác có thể ghi giờ thô hơn
     finally:
         tam.unlink(missing_ok=True)
+        ghi_chu.can_soat(bo_nao)
 
 
 def ghi_tep(bo_nao: str, duong: str, chu: str, moc_cu: str | None = None, vi: str = "zero") -> str:
@@ -262,6 +265,7 @@ def vao_thung_rac(bo_nao: str, duong: str) -> str:
             cho.rmdir()
             raise
         kho.them(bo_nao, "tep_rac", ma=ma, duong=ten, thu_muc=int(thu_muc), co=co, luc=kho.bay_gio())
+        ghi_chu.can_soat(bo_nao)
         return ma
 
 
@@ -276,6 +280,7 @@ def lay_lai(bo_nao: str, ma: str) -> str:
         _dua(con, dich)
         cho.rmdir()
         kho.ghi(bo_nao, "DELETE FROM tep_rac WHERE ma=?", ma)
+        ghi_chu.can_soat(bo_nao)
         return _ten(bo_nao, dich)
 
 
@@ -289,6 +294,7 @@ def _doi(bo_nao: str, p: Path, dich: Path) -> str:
     os.rename(p, dich)
     moi = dich.relative_to(_goc(bo_nao)).as_posix()
     kho.ghi(bo_nao, "UPDATE tep_ban SET duong=?||substr(duong, ?) WHERE duong=? OR substr(duong, 1, ?)=?", moi, len(cu) + 1, cu, len(cu) + 1, cu + "/")
+    ghi_chu.can_soat(bo_nao)
     _chu("doi_tep", bo_nao, cu, moi)
     return moi
 
@@ -592,7 +598,45 @@ def _chi_muc(bo_nao: str) -> Iterator[sqlite3.Connection]:
 def _tim_chu(bo_nao: str, tu: list[str]) -> list[dict]:
     with _chi_muc(bo_nao) as con:
         dong = con.execute(f"SELECT duong, luc, chu, instr(tim, ?) FROM chu WHERE {' AND '.join(['instr(tim, ?)>0'] * len(tu)) or '0'} ORDER BY luc DESC", (tu[0] if tu else "", *tu)).fetchall()
-    return [{"duong": d, "thu_muc": False, "luc": luc, "doan": " ".join(chu[max(o - 60, 0):o + 140].split())} for d, luc, chu, o in dong]
+    goc, bang = _goc(bo_nao), [d for d, *_ in dong if d.lower().endswith((".xlsx", ".xlsm"))][:12]  # đọc tới dòng thì chậm hơn, nên chỉ làm cho các tệp hiện đầu
+    with ThreadPoolExecutor(4) as nhom:
+        theo_dong = dict(zip(bang, nhom.map(lambda d: _dong_bang(goc / d, tu), bang)))
+    return [{"duong": d, "thu_muc": False, "luc": luc, "doan": theo_dong.get(d) or _trich(chu, o - 1, d.lower().endswith((".csv", ".tsv")))} for d, luc, chu, o in dong]
+
+
+def _trich(chu: str, o: int, ca_dong: bool) -> str:
+    """Đoạn quanh chỗ khớp, không cắt giữa chữ. Bảng dạng chữ thì đúng dòng có chỗ khớp."""
+    if ca_dong:
+        a, so = chu.rfind("\n", 0, o) + 1, chu.count("\n", 0, o) + 1
+        return f"Dòng {so}: " + ", ".join(x.strip() for x in re.split(r"[,;\t]", chu[a:a + 300].split("\n")[0]) if x.strip())
+    a, z = max(o - 40, 0), min(o + 120, len(chu))
+    while a > 0 and not chu[a - 1].isspace() and o - a < 80:
+        a -= 1
+    while z < len(chu) and not chu[z].isspace() and z - o < 160:
+        z += 1
+    return ("… " if a else "") + " ".join(chu[a:z].split()) + (" …" if z < len(chu) else "")
+
+
+def _dong_bang(p: Path, tu: list[str]) -> str:
+    """Excel: trang tính và dòng đầu tiên có đủ các chữ đang tìm. Trống là không dòng nào có đủ, hoặc tệp lớn nên không mở: khi đó dùng đoạn trích thường."""
+    try:
+        st = p.stat()
+        cac = _cac_dong(p, st.st_mtime_ns) if st.st_size <= 200_000 else ()
+    except Exception:  # tệp hỏng kiểu nào openpyxl cũng ném một thứ khác nhau
+        nhat_ky.log.debug("Không đọc được các dòng trong %s", p.name, exc_info=True)
+        return ""
+    return next((f"Trang {trang}, dòng {so}: {chu[:300]}" for trang, so, chu, gon in cac if all(t in gon for t in tu)), "")
+
+
+@lru_cache(64)  # gõ thêm một chữ là tìm lại, không mở lại từng tệp
+def _cac_dong(p: Path, _moc: int) -> list[tuple[str, int, str, str]]:
+    ra = []
+    with closing(openpyxl.load_workbook(p, read_only=True, data_only=True)) as wb:
+        for ws in wb.worksheets:
+            for so, hang in enumerate(ws.iter_rows(max_row=5000), 1):
+                if chu := ", ".join(c for o in hang if o.value is not None and (c := doc_vp.chu_gia(o.value, o.number_format).strip())):
+                    ra.append((ws.title, so, chu, kho.bo_dau(chu)))
+    return ra
 
 
 def tim_doan(bo_nao: str, tu: list[str], so: int = 12) -> tuple[list[dict], int]:

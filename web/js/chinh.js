@@ -111,8 +111,12 @@ function dungKhung() {
   const dau = h("header", { class: "dau" }, nutNgan, tieuDe, h("div", { class: "dau-phai" }, oNao, nutHinh("them", "Cuộc mới", () => di(null), { class: "chi-nho" }), taoChuong(chat, () => document.body.classList.contains("o-chat"), ds.lamMoi, boNghe.signal), tong, h("span", { class: "dau-ten" }, nguoi.ten), nutHinh("ra", "Đăng xuất", dangXuat, { class: "chi-to" }), h("span", { class: "cho-lv" })));
   goc.replaceChildren(h("a", { class: "bo-qua", href: "#trang", onclick: (e) => { e.preventDefault(); trang.querySelector("textarea,input,button,a")?.focus(); } }, "Tới nội dung chính"), ngan, h("div", { class: "man-che", onclick: () => dongNgan() }), h("div", { class: "than" }, dau, trang));
 
+  let maTruoc;
   function doiTrang() {
-    const [, ma = "tro-chuyen", con, tin] = location.hash.split("/"), t = TRANG.find((x) => x.ma === ma) || khongVao(ma), laChat = t === TRANG[0], me = meCua(t), the = TRANG.filter((x) => !x.an && meCua(x) === me);
+    const [, ma = "tro-chuyen", con, tin] = location.hash.split("/");
+    if (ma !== maTruoc) document.querySelectorAll("dialog[open]").forEach((d) => d.close()); // sang trang khác thì hộp thoại của trang cũ không được che trang mới
+    maTruoc = ma;
+    const t = TRANG.find((x) => x.ma === ma) || khongVao(ma), laChat = t === TRANG[0], me = meCua(t), the = TRANG.filter((x) => !x.an && meCua(x) === me);
     muc.forEach((m, i) => (MUC[i] === me ? m.setAttribute("aria-current", "page") : m.removeAttribute("aria-current")));
     document.body.classList.toggle("o-chat", laChat);
     tieuDe.textContent = me.ten;

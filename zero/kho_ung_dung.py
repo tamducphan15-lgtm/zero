@@ -38,7 +38,8 @@ KIOTVIET = {"truyen": "api", "goc": "https://public.kiotapi.com", "nguon": "", "
     _kv("list_branches", "Danh sách chi nhánh.", "/branches", *_TRANG[:2]),
     _kv("list_cashflow", "Sổ quỹ: phiếu thu, phiếu chi.", "/cashflow", ("startDate", "s", "Từ ngày."), ("endDate", "s", "Đến ngày."), ("isReceipt", "b", "true là phiếu thu, false là phiếu chi."), ("branchIds", "ds", "Mã chi nhánh."), *_TRANG[:2]),
 ]}
-_GG = "Đi qua Composio: đăng nhập Composio một lần, rồi lần đầu dùng {} thì Composio đưa đường dẫn để anh chị cho phép tài khoản Google."
+_GG = ("Zero nối {0} qua Composio, một dịch vụ trung gian. Composio giữ phép đăng nhập Google thay anh chị, và dữ liệu {0} đi qua máy chủ của họ. Gói miễn phí được 10.000 lần gọi mỗi tháng. "
+       "Lần này anh chị đăng nhập Composio. Lần đầu dùng {0} thì Composio đưa đường dẫn để cho phép tài khoản Google.")
 _COMPOSIO = "https://docs.composio.dev/docs/composio-connect.md"
 
 KHO = [

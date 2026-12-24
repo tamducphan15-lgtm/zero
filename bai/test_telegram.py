@@ -495,7 +495,7 @@ def test_the_cua_luot_tren_web_sang_telegram_sau_mot_phut(may, tam):
 # ---------- sửa ----------
 def test_nut_sua_thanh_bai_hoc(may, tam):
     t = may.hoi("noi Giá là 5tr.")
-    may.bam(t, "Sửa")
+    may.bam(t, "Chưa đúng")
     may.tra("Thế nào mới đúng")
     t = may.hoi("Tiền viết đủ số 5.000.000đ", co="Đã nhớ")
     assert "Tiền viết đủ số 5.000.000đ" in t["chu"]
@@ -504,7 +504,7 @@ def test_nut_sua_thanh_bai_hoc(may, tam):
 
 
 def test_huy_thi_thoi_sua(may, tam):
-    may.bam(may.hoi("noi Xin chào."), "Sửa")
+    may.bam(may.hoi("noi Xin chào."), "Chưa đúng")
     may.tra("Thế nào mới đúng")
     assert "không sửa nữa" in may.hoi("/huy")["chu"]
     may.hoi("đây là câu hỏi", co="Đã nhận")

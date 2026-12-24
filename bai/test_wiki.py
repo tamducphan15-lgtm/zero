@@ -220,6 +220,7 @@ def test_do_thi_khong_doi_thi_khong_gui_lai(co_trang):
 def test_ghi_chu_hom_nay_va_anh_theo_ten(ba):
     duong = ba.goi("POST", "/api/wiki/hom-nay")["duong"]
     assert duong == f"Ghi chú ngày/{time.strftime('%Y-%m-%d')}.md"
+    assert trang(ba, duong)["chua_co_tep"] and not (ba.goc / duong).exists() and ba.goi("GET", "/api/wiki/do-thi")["cham"] == []  # mở ra xem thì chưa thành ghi chú
     ba.goi("POST", "/api/wiki/hom-nay", chu="Gọi thợ điện")
     ba.goi("POST", "/api/wiki/hom-nay", chu="Đặt thêm túi")
     dong = trang(ba, duong)["chu"].splitlines()
@@ -251,6 +252,24 @@ def test_soat_liet_ke_va_nut_xu_ly_tung_cho(ba):
     assert trang(ba, "Cuối ca")["ten"] == "Cuối ca" and "[^2]" not in trang(ba, "Đóng cửa")["chu"]
     lam(viec="tao", den="Kết sổ")
     assert trang(ba, "Kết sổ")["co"]
+
+
+def test_ghi_chu_tu_go_khong_bi_bao_thieu_nguon_con_cua_zero_thi_xac_nhan_la_het(ba):
+    viet(ba, "Wiki/Thực đơn mùa đông.md", "Ca cao nóng 35.000đ")
+    viet(ba, "Wiki/Giá thuê.md", "---\nxem_lai: 2099-01-01\n---\n- Giá thuê 12 triệu\n")
+    assert [d["ten"] for d in ba.goi("GET", "/api/wiki/soat")["khong_nguon"]] == ["Giá thuê"]
+    ma = bam(ba, viec="xac_nhan", duong="Wiki/Giá thuê.md")["ma"]
+    assert ba.goi("GET", "/api/wiki/soat")["khong_nguon"] == [] and "xác nhận" in trang(ba, "Giá thuê")["nguon"][0]["ten"]
+    assert hoan_tac(ba, ma) == 200 and ba.goi("GET", "/api/wiki/soat")["khong_nguon"]
+
+
+def test_ghi_chu_chua_co_thi_goi_y_ten_gan_giong_va_noi_duoc_nhac_o_dau(ba):
+    viet(ba, "Wiki/Thực đơn mùa đông.md", "Thêm [[Ca cao nóng]] vào tháng 12")
+    viet(ba, "Công thức/Ca cao đá.md", "x")
+    viet(ba, "Công thức/Cà phê muối.md", "x")
+    t = trang(ba, "Ca cao nóng")
+    assert not t["co"] and [g["ten"] for g in t["nhac_o"]] == ["Thực đơn mùa đông"] and [g["ten"] for g in t["gan"]] == ["Ca cao đá"]
+    assert set(ba.goi("GET", "/api/wiki/ten")) == {"Thực đơn mùa đông", "Ca cao đá", "Cà phê muối"}
 
 
 # ---------- bộ não kín ----------
