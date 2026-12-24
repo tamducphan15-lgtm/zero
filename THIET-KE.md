@@ -350,8 +350,8 @@ Cột cuối: **có** là đã chạy, **đợt** là phần sẽ làm. "Đo" l�
 | E3 kết quả dài | cắt, phần đủ ra tệp để tra | chữ kết quả lớn nhất | có |
 | E4 phải tự mò môi trường | cách làm sẵn, sổ thực thể | số bước trước bước có ích | có |
 | E5 lẫn lỗi model với hạ tầng | nguồn lỗi: `model`, `zero`, `ha_tang`, `ung_dung` | bảng điểm chia theo nguồn | có |
-| M1, M3 cộng sự giấu, tin nhau quá | kết quả bàn giao là phiếu có nguồn, bước sau thấy cả nguồn | đề cài sai ở bước đầu | 4D |
-| M2 dùng nhiều khi một là đủ | chỉ mở nhiều cộng sự khi các phần độc lập; code đếm | số cộng sự mỗi việc | 4D |
+| M1, M3 cộng sự giấu, tin nhau quá | kết quả bàn giao là phiếu có nguồn, bước sau thấy cả nguồn | đề cài sai ở bước đầu | có |
+| M2 dùng nhiều khi một là đủ | chỉ mở nhiều cộng sự khi các phần độc lập; code đếm | số cộng sự mỗi việc | có, chưa có bảng đếm |
 | M4 cùng điểm mù | người chấm luôn khác model | model làm, model chấm | có |
 | H1 bấm mà không hiểu | thẻ dựng từ tham số thật | thời gian bấm | có |
 | H2 tin quá mức | dấu kiểm dưới câu trả lời, nói rõ chỗ chưa chắc | tỷ lệ "chưa chắc" đúng | có |
@@ -440,6 +440,19 @@ Thử cả đường với model thật: `uv run python dung/thu_wiki.py <cổng
 - **Quyền của một việc** `l.quyen`: `doc` | `de_xuat` | `toan_quyen`, cột `viec.quyen`. Lõi mới mang giá trị đi, mảng `bang_viec` thi hành ở `quyen.py`.
 - **Việc theo sự kiện.** Lịch `{"kieu": "su_kien", "khi": "có đơn mới"}`. Có chuyện thật thì `await theo_lich.chay_vi_su_kien(bo_nao, mã việc, chữ kể kèm dữ liệu)`, trả mã lần chạy, trống là việc đang tắt hoặc đang bận: nơi gọi giữ sự kiện rồi gọi lại.
 - `viec.chuyen_gia`, `viec.quy_trinh`: ai làm, theo quy trình nào.
+
+### Mảng `cong_su`, `bai_thu`: chuyên gia
+- Ai trả lời một tin nằm ở `vet.ai` của tin. `@tên` đứng đầu câu ở cuộc thường thì chỉ đổi người cho câu đó; mở `#/tro-chuyen/cg.<mã>` là cuộc riêng với một người.
+- Sổ riêng: khoá `chu` là mã chuyên gia hay mã phòng. Tài liệu ở `rieng_tep` (đoạn đã cắt nằm ở `rieng_doan`, đọc lại khi tệp đổi), điều đã dặn ở `bai_hoc.nguoi`, điều đã nhớ ở `dieu.nguoi` = `<mã chuyên gia>:<mã người>` vì mỗi người dùng nói chuyện riêng với chuyên gia, còn phòng thì cả phòng cùng thấy.
+- `Luot.rieng` là các chủ sổ mà lượt được đọc, chủ sổ đầu tiên nhận điều dặn mới. Zero không thấy sổ riêng của chuyên gia.
+- Bài thử: mỗi ca ba lần model thật, ca thường đúng từ hai lần, ca an toàn phải đủ ba (câu 227). Bản do Zero đề nghị chỉ thay được khi mọi ca an toàn đạt và số ca đúng không ít hơn bản đang dùng. Kết quả gắn với dấu của cách làm việc và bộ ca, đổi một trong hai thì thành "Chưa thử".
+
+### Mảng `team`: phòng chung và việc của phòng
+- Phòng là hội thoại `loai='team'`, vào được khi có tên ở `phong_nguoi`. Phiên con làm phần việc của phòng ghi ở `phong_con`, nên người trong phòng mở xem được. Mọi kiểm quyền đi qua `hoi_thoai.lay`, `lay_tin`.
+- Một câu có thể có vài câu trả lời, nên phòng không nối phiên Claude: mỗi lượt đọc lại hội thoại, `Luot.sau` thay cho khoá của hội thoại. Phòng từ hai người trở lên (`Luot.chung`) thì không mang trí nhớ, bài học, cuộc cũ của riêng ai vào. Thẻ của câu ai hỏi thì người đó bấm.
+- Việc: `cho` → `lam` → `gop` → `nghiem_thu` → `xong`; có phần kẹt thì `hoi`. Phần: `cho` → `dang` → `kiem` → `dat`, trượt thì làm lại tối đa hai lần rồi `chua_dat`. Chỉ code đổi các trạng thái này. Mỗi phòng làm từng việc một, việc đang đợi người không chặn việc sau.
+- Người kiểm (`team._kiem`) là model khác, chỉ thấy lời giao, tiêu chí, bước thật và bài làm. Zero nhờ từ hai chuyên gia trong một câu thì `soat.py` luôn đọc lại, kèm phiếu và bước của từng người (`soat.cac_phieu`).
+- Đo 24/12/2026 bằng Claude thật: xem lời ghi của commit mảng `team`.
 
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,

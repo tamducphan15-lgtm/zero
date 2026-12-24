@@ -10,8 +10,9 @@ export function taoDsHoiThoai(moCuoc, baoTen) {
      tenChon = null, hen = 0, lanTai = 0, dangSua = null;
   const oTim = h("input", { type: "search", placeholder: "Tìm cuộc trò chuyện", "aria-label": "Tìm cuộc trò chuyện", oninput: () => { clearTimeout(hen); hen = setTimeout(lamMoi, 200); } });
   const khung = h("div", { class: "ht-ds" });
+  const nutMoi = nut("Cuộc mới", () => moCuoc(cua ? "cg." + cua.ma : null), { bt: "them", kieu: "nut-moi" });
   const oCua = h("div", { class: "ht-cua", hidden: true });
-  const el = h("aside", { class: "cot-ht", "aria-label": "Các cuộc trò chuyện" }, oCua, nut("Cuộc mới", () => moCuoc(cua ? "cg." + cua.ma : null), { bt: "them", kieu: "nut-moi" }), oTim, khung);
+  const el = h("aside", { class: "cot-ht", "aria-label": "Các cuộc trò chuyện" }, oCua, nutMoi, oTim, khung);
 
   const tim = (ma) => ds.find((c) => c.ma === ma);
   // Thay bằng bản mới chứ không sửa vào `c`: dòng đang đổi tên còn cần tên cũ để trả lại khi lỗi.
@@ -43,7 +44,7 @@ export function taoDsHoiThoai(moCuoc, baoTen) {
     return h("li", { class: "ht-dong" + (c.ma === chon ? " dang-chon" : "") },
       h("a", { href: "#/tro-chuyen/" + encodeURIComponent(c.ma), title: ten, "aria-current": c.ma === chon ? "page" : null },
         h("span", { class: "ht-ten" }, ten), c.dang_chay ? h("span", { class: "ht-chay" }, h("i"), "Đang làm") : h("span", { class: "ht-luc" }, [!cua && c.chuyen_gia, lucNao(c.luc)].filter(Boolean).join(" · "))),
-      h("span", { class: "ht-nut" }, nutHinh("sua", "Đổi tên " + ten, () => { dangSua = c.ma; ve(); }), nutHinh("xoa", "Xoá " + ten, () => xoa(c))));
+      !cua?.phong && h("span", { class: "ht-nut" }, nutHinh("sua", "Đổi tên " + ten, () => { dangSua = c.ma; ve(); }), nutHinh("xoa", "Xoá " + ten, () => xoa(c))));
   }
 
   function ve() {
@@ -70,7 +71,7 @@ export function taoDsHoiThoai(moCuoc, baoTen) {
   async function lamMoi() {
     const lan = ++lanTai;
     try {
-      const r = await lay((cua ? `/chuyen-gia/${cua.ma}/cuoc` : "/hoi-thoai") + "?tim=" + encodeURIComponent(oTim.value.trim()));
+      const r = cua?.phong ? (await lay("/team")).ds.map((p) => ({ ma: p.ma, ten: p.ten, luc: p.luc, dang_chay: p.dang })) : await lay((cua ? `/chuyen-gia/${cua.ma}/cuoc` : "/hoi-thoai") + "?tim=" + encodeURIComponent(oTim.value.trim()));
       if (lan !== lanTai) return;
       ds = r.map((c) => ({ ...c, ma: String(c.ma) })); if (dangSua === null) ve();
     } catch (e) { if (lan === lanTai && !ds.length && e.ma !== 401) khung.replaceChildren(h("p", { class: "nho giua" }, e.loi), nut("Thử lại", lamMoi)); }
@@ -83,7 +84,7 @@ export function taoDsHoiThoai(moCuoc, baoTen) {
     cua(c) {
       if (c?.ma === cua?.ma) return;
       cua = c; ds = []; oTim.value = "";
-      oCua.hidden = !c;
+      oCua.hidden = !c; nutMoi.hidden = oTim.hidden = !!c?.phong;
       oCua.replaceChildren(...(c ? [h("a", { class: "nut-chu", href: "#/tro-chuyen" }, bieu("mui_ten", 14), "Về Zero"), h("strong", {}, c.ten)] : []));
       khung.replaceChildren(); lamMoi();
     },

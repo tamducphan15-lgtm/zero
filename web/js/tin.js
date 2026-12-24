@@ -56,9 +56,10 @@ function veThe(t, traLoi) {
 }
 
 export function veTinNguoi(tin) {
+  const ai = tin.nguoi && h("p", { class: "tin-ai" }, tin.nguoi);
   const chu = h("div", { class: "bong-nguoi" }, h("div", { class: "van-tho" }, tin.chu));
   const chep = nut("Sao chép", () => chepChu(tin.chu, chep), { bt: "chep", kieu: "nut-chu" });
-  return h("article", { class: "tin nguoi", "aria-label": "Tin của anh chị" },
+  return h("article", { class: "tin nguoi", "aria-label": "Tin của " + (tin.nguoi || "anh chị") }, ai,
   tin.theo_lich && h("p", { class: "tin-lich" }, bieu("viec", 14), `Việc theo lịch, hẹn ${lucNao(tin.theo_lich.hen, true)}${tin.theo_lich.tre ? ", chạy trễ" : ""}`), tin.tep?.length ? h("div", { class: "tep-gui" }, tin.tep.map((d) => (laAnh(d) ? anhTep(d) : nutTep(d)))) : null,
   tin.chu && chu, h("div", { class: "tin-nut" }, tin.chu && chep, h("time", {}, lucNao(tin.luc, true))));
 }

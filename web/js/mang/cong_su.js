@@ -233,7 +233,7 @@ export const oSoan = (soan) => { goiTen(soan); return nutModel(soan); };
 
 // ---------- nhờ một chuyên gia khác góp ý câu trả lời này ----------
 export const nutTin = (tin, khung) => tin.trang_thai === "xong" && tin.chu && khung.gui && nut("Góp ý", bam(async () => {
-  const ds = (await lay(D)).ds.filter((c) => c.ma !== (tin.ai?.ma || ""));
+  const ds = (khung.phong?.() || (await lay(D)).ds).filter((c) => c.ma !== (tin.ai?.ma || ""));
   if (!ds.length) return bao("Chưa có chuyên gia nào để hỏi ý.", { nutThem: ["Thêm", () => di("moi")] });
-  const d = hop("Nhờ ai góp ý?", h("div", { class: "ds-gan" }, ds.map((c) => h("button", { type: "button", class: "cg-mo cg-chon", onclick: () => { d.close(); khung.gui(`@${c.ten} đọc câu trả lời ngay trên rồi góp ý: chỗ nào chưa đúng, còn thiếu gì, nên sửa ra sao.`).catch(() => {}); } }, anhCg(c), h("span", {}, h("strong", {}, c.ten), h("span", { class: "nho" }, c.mo_ta))))));
+  const d = hop("Nhờ ai góp ý?", h("div", { class: "ds-gan" }, ds.map((c) => h("button", { type: "button", class: "cg-mo cg-chon", onclick: () => { d.close(); khung.gui(`@${c.ten} đọc câu trả lời ngay trên rồi góp ý: chỗ nào chưa đúng, còn thiếu gì, nên sửa ra sao.`).catch(() => {}); } }, anhCg(c), h("span", {}, h("strong", {}, c.ten), c.mo_ta && h("span", { class: "nho" }, c.mo_ta))))));
 }), { bt: "chuyen_gia", kieu: "nut-chu", title: "Nhờ một chuyên gia đọc lại câu này" });

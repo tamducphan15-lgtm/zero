@@ -3,6 +3,7 @@ import json
 import re
 
 from . import cach_lam, hoc, kho, luot, telegram, viec_dai
+from . import nguoi as nguoi_
 from .loi import Loi
 from .mang import cong_su
 
@@ -30,21 +31,26 @@ def tao(bo_nao: str, nguoi: str, chuyen_gia: str = "", loai: str = "", ten: str 
     return ma
 
 
+# Cuộc của mình, phòng Team mình ở, và phiên riêng làm phần việc của phòng đó. Ba dấu hỏi là cùng một người.
+_DUOC = "(h.nguoi=? AND h.loai<>'team' OR h.ma IN (SELECT phong FROM phong_nguoi WHERE nguoi=?) OR h.ma IN (SELECT c.con FROM phong_con c JOIN phong_nguoi n ON n.phong=c.phong WHERE n.nguoi=?))"
+
+
 def lay(bo_nao: str, nguoi: str, ma: str) -> dict:
-    h = kho.mot(bo_nao, "SELECT * FROM hoi_thoai WHERE ma=? AND nguoi=?", ma, nguoi)
+    h = kho.mot(bo_nao, f"SELECT * FROM hoi_thoai h WHERE ma=? AND {_DUOC}", ma, nguoi, nguoi, nguoi)
     if not h:
         raise Loi("Không có hội thoại này.", ma=404)
     return h
 
 
 def doi(bo_nao: str, nguoi: str, ma: str, **cot) -> None:
-    lay(bo_nao, nguoi, ma)
+    if lay(bo_nao, nguoi, ma)["loai"] == "team":
+        raise Loi("Đổi tên hay bỏ phòng thì làm ở trang Team.", ma=409)
     kho.sua(bo_nao, "hoi_thoai", ma, **cot)
 
 
 def mo(bo_nao: str, nguoi: str, ma: str) -> dict:
     h = lay(bo_nao, nguoi, ma)
-    return {"ma": ma, "ten": h["ten"] or TEN_TRONG, "chuyen_gia": cong_su.gon(bo_nao, h["chuyen_gia"]), "dau": luot.dau(bo_nao, ma), "tin": tin_ra(bo_nao, *kho.doc(bo_nao, "SELECT * FROM tin WHERE hoi_thoai=? ORDER BY so", ma)),
+    return {"ma": ma, "ten": h["ten"] or TEN_TRONG, "chuyen_gia": cong_su.gon(bo_nao, h["chuyen_gia"]), "loai": h["loai"], "dau": luot.dau(bo_nao, ma), "tin": tin_ra(bo_nao, *kho.doc(bo_nao, "SELECT * FROM tin WHERE hoi_thoai=? ORDER BY so", ma)),
             "the": [the_ra(t) for t in kho.doc(bo_nao, "SELECT * FROM the WHERE hoi_thoai=? ORDER BY rowid", ma)]}
 
 
@@ -52,7 +58,8 @@ def tin_ra(bo_nao: str, *tin: dict) -> list[dict]:
     ma = [t["ma"] for t in tin]
     bai, dai, cach = hoc.cua_tin(bo_nao, ma), viec_dai.cua_tin(bo_nao, ma), cach_lam.cua_tin(bo_nao, ma)
     ai = {m: cong_su.gon(bo_nao, m) for t in tin if (m := json.loads(t["vet"]).get("ai"))}
-    return [{**_mot_tin(t), "ai": ai.get(json.loads(t["vet"]).get("ai")), "bai_hoc": bai.get(t["ma"], []), "dai": dai.get(t["ma"]), "hoi_luu": cach.get(t["ma"]), "sua_cach": json.loads(t["vet"]).get("sua_cach")} for t in tin]
+    ten = {n["ma"]: n["ten"] for n in nguoi_.danh_sach()} if any("nguoi" in json.loads(t["vet"]) for t in tin) else {}
+    return [{**_mot_tin(t), "nguoi": ten.get(json.loads(t["vet"]).get("nguoi"), ""), "ai": ai.get(json.loads(t["vet"]).get("ai")), "bai_hoc": bai.get(t["ma"], []), "dai": dai.get(t["ma"]), "hoi_luu": cach.get(t["ma"]), "sua_cach": json.loads(t["vet"]).get("sua_cach")} for t in tin]
 
 
 def _mot_tin(t: dict) -> dict:
@@ -71,7 +78,7 @@ def the_ra(t: dict) -> dict:
 
 
 def lay_tin(bo_nao: str, nguoi: str, ma: str) -> dict:
-    t = kho.mot(bo_nao, "SELECT t.* FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.ma=? AND h.nguoi=?", ma, nguoi)
+    t = kho.mot(bo_nao, "SELECT t.* FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.ma=? AND " + _DUOC, ma, nguoi, nguoi, nguoi)
     if not t:
         raise Loi("Không có tin này.", ma=404)
     return t
@@ -104,12 +111,13 @@ _THAY = re.compile(r"\A\*[^*\n]+ nên (?:câu|việc) này [^*\n]+\.\*\n\n|\n\n\
 def ke_lai(bo_nao: str, hoi_thoai: str, truoc: str = "", bo: str = "") -> str:
     """Chép hội thoại (tới trước một tin, nếu có) thành chữ, bỏ tin `bo`. Quá 40.000 chữ thì giữ phần gần nhất."""
     ra, dai = [], 0
-    for t in kho.doc(bo_nao, """SELECT vai, chu, vet ->> '$.ai' ai FROM tin WHERE hoi_thoai=? AND chu<>'' AND trang_thai<>'dang' AND ma<>?
+    for t in kho.doc(bo_nao, """SELECT vai, chu, vet ->> '$.ai' ai, vet ->> '$.nguoi' nguoi, tra_loi_cho FROM tin WHERE hoi_thoai=? AND chu<>'' AND trang_thai<>'dang' AND ma<>?
             AND so<ifnull((SELECT so FROM tin WHERE ma=?), 1e18) ORDER BY so DESC""", hoi_thoai, bo, truoc):
         dai += len(t["chu"])
         if dai > 40_000:
             break
-        ra.append(("Người dùng" if t["vai"] == "nguoi" else cong_su.ten(bo_nao, t["ai"]) or "Zero") + ": " + _THAY.sub("", t["chu"]))
+        ai = (t["nguoi"] and (kho.mot("", "SELECT ten FROM nguoi WHERE ma=?", t["nguoi"]) or {}).get("ten") or "Người dùng") if t["vai"] == "nguoi" else cong_su.ten(bo_nao, t["ai"]) or "Zero"
+        ra.append(ai + (" (vừa trả lời chính câu đang hỏi)" if bo and t["tra_loi_cho"] == bo else "") + ": " + _THAY.sub("", t["chu"]))
     return "\n\n".join(reversed(ra))
 
 

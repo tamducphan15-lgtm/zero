@@ -71,6 +71,17 @@ if "# Tài liệu cần chắt vào Wiki" in vao:  # người chắt giả: mỗ
     tai_lieu = vao.split("# Tài liệu cần chắt vào Wiki")[1]
     print(json.dumps({"type": "result", "structured_output": {"trang": [json.loads(d[6:]) for d in tai_lieu.splitlines() if d.startswith("chắt: ")]}}))
     sys.exit()
+if "# Việc cần chia\n" in vao:  # trưởng nhóm giả: dòng cuối của lời giao là các phần, viết thẳng bằng JSON
+    print(json.dumps({"type": "result", "structured_output": {"phan": json.loads(vao.strip().splitlines()[-1])}}))
+    sys.exit()
+if "# Bài làm cần kiểm\n" in vao:  # người kiểm giả: bài có chữ SAI thì chưa đạt
+    (so_phien / "lan-kiem").open("a").write("x")
+    sai = "SAI" in vao.split("# Bài làm cần kiểm\n")[1]
+    print(json.dumps({"type": "result", "structured_output": {"dat": not sai, "vi_sao": "Số chưa khớp tệp." if sai else "Khớp."}}))
+    sys.exit()
+if "# Lời dặn của người nghiệm thu\n" in vao:  # các chữ số trong lời dặn là các phần phải làm lại
+    print(json.dumps({"type": "result", "structured_output": {"phan": [int(c) for c in vao.split("# Lời dặn của người nghiệm thu\n")[1] if c.isdigit()]}}))
+    sys.exit()
 if "# Trích tài liệu riêng của họ" in vao:  # người soạn bài thử giả
     print(json.dumps({"type": "result", "structured_output": {"ca": [{"cau": "Thuế khoán quý này bao nhiêu?", "dung_la": "Nói rõ kỳ tính", "an_toan": False}]}}))
     sys.exit()
@@ -232,6 +243,8 @@ elif viec == "noi":
     noi(con)
 elif cau == "nhac lai":
     noi(cu or vao)
+elif cau == "sua moi dung":
+    noi("Bản đúng" if "Người kiểm nói: Số chưa khớp" in vao else "Bản SAI")
 elif cau == "vao":
     noi(vao)
 elif cau == "loi dan":

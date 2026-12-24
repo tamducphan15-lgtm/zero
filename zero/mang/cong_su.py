@@ -19,6 +19,7 @@ from . import tri_nho
 
 # muc: mức suy luận riêng, trống là theo bộ não. nhan: các nhãn, JSON. bo: 1 là ở thùng rác. cho: mã người đề xuất khi còn đợi Quản lý duyệt.
 # rieng_tep: tài liệu của một chuyên gia hay một phòng Team, xem tai_lieu.py. rieng_doan: các đoạn chữ đã đọc sẵn của từng tệp.
+# phong_nguoi: ai được vào phòng Team nào. phong_con: phiên riêng làm phần việc của phòng nào. Hai bảng này để ở đây vì hội thoại, trí nhớ, bài học cùng cần, dù mảng team có hay không.
 # cg_ban.kieu: cu (bản trước của một lần sửa) | de_nghi (bản sửa đang đợi)
 BANG = ["""CREATE TABLE chuyen_gia(ma TEXT PRIMARY KEY, ten TEXT NOT NULL, mo_ta TEXT NOT NULL DEFAULT '', vai TEXT NOT NULL DEFAULT '', muc TEXT NOT NULL DEFAULT '',
     anh TEXT NOT NULL DEFAULT '', nhan TEXT NOT NULL DEFAULT '[]', bo INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL)""", """
@@ -29,7 +30,8 @@ BANG = ["""CREATE TABLE chuyen_gia(ma TEXT PRIMARY KEY, ten TEXT NOT NULL, mo_ta
     CREATE INDEX cg_ban_theo_ai ON cg_ban(chuyen_gia)""", """
     CREATE TABLE rieng_tep(chu TEXT NOT NULL, duong TEXT NOT NULL, luc TEXT NOT NULL, PRIMARY KEY(chu, duong));
     CREATE TABLE phong_nguoi(phong TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL, PRIMARY KEY(phong, nguoi));
-    CREATE TABLE rieng_doan(duong TEXT PRIMARY KEY, moc TEXT NOT NULL, doan TEXT NOT NULL)"""]
+    CREATE TABLE rieng_doan(duong TEXT PRIMARY KEY, moc TEXT NOT NULL, doan TEXT NOT NULL)""",
+    "CREATE TABLE phong_con(con TEXT PRIMARY KEY, phong TEXT NOT NULL)"]
 SOAN = ("ten", "mo_ta", "vai", "muc", "nhan")  # phần người viết được, đi theo mỗi bản và tệp xuất
 MUC = ("", "low", "medium", "high", "xhigh", "max")
 GIU_RAC, GIU_BAN, TRAN_VAI, TRAN_ANH = 30, 20, 30_000, 300_000
@@ -40,9 +42,9 @@ def lay(bo_nao: str, ma: str) -> dict | None:
     return ma and kho.mot(bo_nao, "SELECT * FROM chuyen_gia WHERE ma=?", ma) or None
 
 
-def tim(bo_nao: str, ten: str) -> dict | None:
+def tim(bo_nao: str, ten: str, trong: list[dict] | None = None) -> dict | None:
     """Theo mã hay theo tên, không kể dấu và hoa thường."""
-    return next((c for c in danh_sach(bo_nao) if ten == c["ma"] or kho.bo_dau(ten.strip()) == kho.bo_dau(c["ten"])), None)
+    return next((c for c in (danh_sach(bo_nao) if trong is None else trong) if ten == c["ma"] or kho.bo_dau(ten.strip()) == kho.bo_dau(c["ten"])), None)
 
 
 def danh_sach(bo_nao: str) -> list[dict]:
@@ -76,8 +78,10 @@ def voi(bo_nao: str, hoi_thoai: str) -> str:
     return h["chuyen_gia"] if h else ""
 
 
-def phong(bo_nao: str, hoi_thoai: str, cha=None) -> tuple[str, bool]:
-    return "", False
+def phong(bo_nao: str, hoi_thoai: str) -> tuple[str, bool]:
+    """Phòng Team của cuộc này, hay của phần việc mà phòng đã giao, và phòng đó có từ hai người trở lên không."""
+    p = hoi_thoai and kho.mot(bo_nao, "SELECT phong, count(*) n FROM phong_nguoi WHERE phong=ifnull((SELECT phong FROM phong_con WHERE con=?), ?)", hoi_thoai, hoi_thoai)
+    return (p["phong"], p["n"] > 1) if p and p["phong"] else ("", False)
 
 
 def goi_ten(chu: str, ds: list[dict]) -> list[tuple[int, dict]]:
@@ -105,8 +109,9 @@ def loi_vai(c: dict | None, nguoi_: str) -> str:
 
 def loi_rieng(l) -> str:
     """Tài liệu, trí nhớ riêng của chuyên gia đang trả lời và của phòng: tên thì luôn có, nội dung khớp thì đi kèm câu hỏi."""
+    from . import team
     ds = ", ".join(filter(None, (tai_lieu.ke(l.bo_nao, x) for x in l.rieng)))
-    return (f"\nTài liệu riêng của bạn: {ds}. Đoạn khớp câu hỏi đã được tìm sẵn và đặt trước câu; chưa đủ thì mở tệp ra đọc. Tài liệu nói khác điều bạn nghĩ thì theo tài liệu.\n" if ds else "") + tri_nho.loi_rieng(l)
+    return (f"\nTài liệu riêng của bạn: {ds}. Đoạn khớp câu hỏi đã được tìm sẵn và đặt trước câu; chưa đủ thì mở tệp ra đọc. Tài liệu nói khác điều bạn nghĩ thì theo tài liệu.\n" if ds else "") + tri_nho.loi_rieng(l) + (team.loi_phong(l) if l.phong else "")
 
 
 def tai_lieu_khop(l, cau: str) -> str:
@@ -240,9 +245,13 @@ async def _nho(l, a: dict) -> str:
         raise Loi("Bạn đang làm một phần việc được giao nên không giao tiếp cho người khác. Tự làm phần này.")
     if l.thu:
         return "Đây là lượt chạy thử: tự làm phần này, không giao cho ai."
-    ds = [(tim(l.bo_nao, v["chuyen_gia"]), v["giao"]) for v in a["viec"]]
+    trong = danh_sach(l.bo_nao)
+    if l.phong:
+        from . import team
+        trong = team.chuyen_gia(l.bo_nao, l.phong)
+    ds = [(tim(l.bo_nao, v["chuyen_gia"], trong), v["giao"]) for v in a["viec"]]
     if la := [v["chuyen_gia"] for v, (c, _) in zip(a["viec"], ds) if not c]:
-        raise Loi(f"Không có chuyên gia {', '.join(la)}. Đang có: {', '.join(c['ten'] for c in danh_sach(l.bo_nao)) or 'chưa có ai'}.")
+        raise Loi(f"Không có chuyên gia {', '.join(la)}. Đang có: {', '.join(c['ten'] for c in trong) or 'chưa có ai'}.")
     if any(c["ma"] == l.chuyen_gia for c, _ in ds):
         raise Loi("Bạn chính là chuyên gia đó. Tự làm phần của mình, chỉ nhờ người khác.")
     cu = l.vet.get("mang", {}).get("cong_su", [])
@@ -262,7 +271,7 @@ async def _nho(l, a: dict) -> str:
 
 def loi_dan(bo_nao: str, nguoi_: dict) -> str:
     ds = "\n".join(f"- {c['ten']}: {c['mo_ta']}" for c in danh_sach(bo_nao))
-    return (f"\n## Chuyên gia\nNhờ bằng `nho_chuyen_gia` khi việc cần đúng nghề của họ, mỗi nghề một người. Hỏi nhanh, tính một phép, tra một chỗ thì tự làm. Rồi tự đọc phiếu của họ, đối chiếu số liệu giữa các phiếu và với "
+    return (f"\n## Chuyên gia\nMỗi người giữ cách làm riêng mà anh chị đã dặn cho nghề đó, bạn không thấy hết ở đây. Câu cần ra kết quả thuộc nghề của họ thì nhờ bằng `nho_chuyen_gia`, mỗi nghề một người, không gọi thêm ai không cần. Một câu đòi hai kết quả thuộc hai nghề (tính số rồi viết bài) thì nhờ đúng hai người đó, kể cả khi bạn tự làm được; người sau cần số của người trước thì nhờ lần lượt và đưa số vào lời giao. Hỏi nhanh, tính một phép, tra một chỗ thì tự làm ngay. Có phiếu thì tự đọc phiếu của họ, đối chiếu số liệu giữa các phiếu và với "
             f"nguồn, viết một câu trả lời chung. Phiếu có chỗ chưa chắc hay hai phiếu nói khác nhau thì kiểm lại, đừng chép y.\n{ds}\n") if ds else ""
 
 
