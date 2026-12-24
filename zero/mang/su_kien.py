@@ -368,7 +368,7 @@ def _chuan_canh(bo_nao: str, loai: str, c: dict) -> dict:
     if loai == "ung_dung":
         h = kho.mot(bo_nao, "SELECT ma FROM ket_noi WHERE ma=?", str(c.get("ung_dung") or ""))
         cc = h and kho.mot(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? AND ten=?", h["ma"], str(c.get("cong_cu") or ""))
-        if not cc or not _doc_duoc(cc):
+        if not cc or not doc_duoc(cc):
             raise Loi("Chọn một việc chỉ xem của ứng dụng, như xem danh sách đơn.")
         return {"ung_dung": h["ma"], "cong_cu": cc["ten"], "tham_so": {k: str(v) for k, v in (c.get("tham_so") or {}).items() if str(v).strip()}, "phut": phut}
     url, xem = str(c.get("url") or "").strip(), c.get("xem") or "doi"
@@ -415,7 +415,7 @@ async def _xem_trang(c: dict, moc: dict) -> tuple[list, dict]:
     return [("", {**({"món": c["mon"]} if c["mon"] else {}), "trước": moc["chu"], "sau": g[1], "trang": c["url"]})] if bao_ else [], {"gia": g[0], "chu": g[1], "js": js}
 
 
-def _cac_hang(kq: mt.CallToolResult) -> list[dict]:
+def cac_hang(kq: mt.CallToolResult) -> list[dict]:
     """Các dòng trong câu trả lời của ứng dụng: danh sách nhiều mục nhất, không có thì từng dòng chữ."""
     du, chu = kq.structuredContent, "\n".join(getattr(k, "text", "") for k in kq.content)
     if isinstance(du, dict) and len(du) == 1 and isinstance(du.get("result"), str):
@@ -442,10 +442,10 @@ def _khoa_hang(hang: list[dict]) -> list[str]:
 
 
 async def _xem_ung_dung(bo_nao: str, c: dict, moc: dict) -> tuple[list, dict]:
-    kq = await _goi_ung_dung(bo_nao, c, {}, True)
+    kq = await goi_ung_dung(bo_nao, c, {}, True)
     if kq.isError:
         raise Loi("Ứng dụng báo lỗi: " + " ".join(getattr(k, "text", "") for k in kq.content)[:300])
-    hang = _cac_hang(kq)
+    hang = cac_hang(kq)
     khoa_, da = _khoa_hang(hang), moc.get("da", [])
     cu = set(da)
     moi = [(k, h) for k, h in zip(khoa_, hang) if k not in cu] if moc else []
@@ -593,17 +593,18 @@ def _tam_dung(bo_nao: str, n: dict, vi: str) -> None:
     bao.gui(bo_nao, n["nguoi"], "hong", f"Đã tạm dừng: {n['ten']}", f"{vi} Sự kiện tới thêm vẫn được giữ, bật lại là làm tiếp.", viec=f"su-kien/{n['ma']}")
 
 
-async def _goi_ung_dung(bo_nao: str, d: dict, du, xem: bool = False) -> mt.CallToolResult:
+async def goi_ung_dung(bo_nao: str, d: dict, du, xem: bool = False, tham_so: dict | None = None) -> mt.CallToolResult:
+    """Gọi thẳng một việc của ứng dụng, không qua AI. `tham_so` đã đủ thì dùng luôn, không thì điền mẫu trong `d` bằng dữ liệu của sự kiện."""
     h = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", d["ung_dung"])
     if not h or not h["bat"]:
         raise Loi("Ứng dụng này đã bị gỡ hoặc đang tắt.", "Bật lại ở trang Ứng dụng.")
     c = kho.mot(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? AND ten=?", h["ma"], d["cong_cu"])
-    if xem and c and not _doc_duoc(c):
+    if xem and c and not doc_duoc(c):
         raise Loi("Việc này của ứng dụng không còn là việc chỉ xem, nên Zero không tự gọi.")
     app = cong_ung_dung.UngDung(bo_nao, ket_noi.slug_cua(h["ten"]), kho.thu_muc_tep(bo_nao))
     try:
         mau = {k: v.replace("{hôm nay}", f"{datetime.now():%Y-%m-%d}") for k, v in d["tham_so"].items()}
-        return await app.goi(ket_noi.lam_sach(d["cong_cu"]), _tham_so(json.loads((c or {}).get("khuon") or "{}").get("inputSchema") or {}, mau, du))
+        return await app.goi(ket_noi.lam_sach(d["cong_cu"]), tham_so if tham_so is not None else _tham_so(json.loads((c or {}).get("khuon") or "{}").get("inputSchema") or {}, mau, du))
     finally:
         await app.dong()
 
@@ -619,7 +620,7 @@ async def _goi_thang(bo_nao: str, n: dict, ds: list[dict]) -> None:
     _doi(bo_nao, ds, trang_thai="dang", lan_thu=s["lan_thu"] + 1, loi="")
     loi, chac = "", True
     try:
-        kq = await _goi_ung_dung(bo_nao, d, json.loads(s["du"]))
+        kq = await goi_ung_dung(bo_nao, d, json.loads(s["du"]))
         chu = " ".join(getattr(k, "text", "") for k in kq.content)[:500]
         loi = kq.isError and (chu or "Ứng dụng báo lỗi.")
     except Loi as e:
@@ -665,11 +666,11 @@ def _ds(n: dict = Depends(ai), b: str = Depends(bo)):
 @router.get("/api/su-kien/ung-dung")
 def _ung_dung(n: dict = Depends(ai), b: str = Depends(bo)):
     """Ứng dụng và việc gọi được, để chọn trong biểu mẫu."""
-    return [{"ma": h["ma"], "ten": h["ten"], "cong_cu": [{"ten": c["ten"], "mo_ta": c["mo_ta"], "hoi_truoc": bool(c["hoi_truoc"]), "chi_doc": _doc_duoc(c), "khuon": json.loads(c["khuon"] or "{}").get("inputSchema") or {}}
+    return [{"ma": h["ma"], "ten": h["ten"], "cong_cu": [{"ten": c["ten"], "mo_ta": c["mo_ta"], "hoi_truoc": bool(c["hoi_truoc"]), "chi_doc": doc_duoc(c), "khuon": json.loads(c["khuon"] or "{}").get("inputSchema") or {}}
              for c in kho.doc(b, "SELECT * FROM cong_cu WHERE ket_noi=? ORDER BY rowid", h["ma"])]} for h in kho.doc(b, "SELECT ma, ten FROM ket_noi WHERE bat=1 AND trang_thai='tot' ORDER BY rowid")]
 
 
-def _doc_duoc(c: dict) -> bool:
+def doc_duoc(c: dict) -> bool:
     ghi_chu = (json.loads(c["khuon"] or "{}").get("annotations") or {}).get("readOnlyHint")
     return not c["hoi_truoc"] and (bool(ghi_chu) or _chi_doc(c["ten"]))
 

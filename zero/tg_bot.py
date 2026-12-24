@@ -210,7 +210,7 @@ class Bot:
             await self._thu("answerCallbackQuery", callback_query_id=nut["id"], text=noi[:190], show_alert=hien)
 
     async def _bam(self, chat: str, d: dict, n: dict, nut: dict) -> str:
-        from .mang import tri_nho
+        from .mang import tri_nho, viec_toi
         viec, ma, *con = nut["data"].split(":")
         bo, tin_tg, co = self.bo_nao, nut["message"]["message_id"], con == ["1"]
         if viec == "t":
@@ -253,6 +253,9 @@ class Bot:
             theo_lich.sua(bo, n["ma"], ma, tu_chay=co)
             await self._bo_nut(chat, tin_tg)
             return "Từ lần sau việc này tự gửi." if co else "Zero vẫn hỏi trước khi gửi."
+        elif viec == "x":
+            await self._bo_nut(chat, tin_tg)
+            return viec_toi.xong_tu_nhac(bo, n["ma"], ma)
         elif viec == "g":
             self.dang_tai = asyncio.create_task(self._tai_bo_nghe(chat, tin_tg, int(ma), int(con[0])))
             return "Đang tải. Xong thì Zero nghe và trả lời luôn."
@@ -598,6 +601,8 @@ class Bot:
         if not b:
             return self._het(d)
         nut = [[("Hỏi tiếp việc này", f"c:{b['hoi_thoai']}")]] if b["hoi_thoai"] else []
+        if b["viec"].startswith("cua-toi/"):
+            nut = [[("Xong", f"x:{b['viec'][8:]}")]]
         if b["loai"] == "can_quyet" and b["viec"]:
             nut = [[("Cho tự gửi", f"v:{b['viec']}:1"), ("Vẫn hỏi trước", f"v:{b['viec']}:0")]]
         await self._gui_phan(d, self._chu(d, chu_tg.cat(f"<b>{escape(b['tieu_de'], quote=False)}</b>\n{escape(b['chu'], quote=False)}"), nut))

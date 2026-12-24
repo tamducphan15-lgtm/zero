@@ -450,6 +450,16 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - Đọc trang: `httpx`, trang dựng bằng JavaScript thì Edge ẩn. Theo robots.txt, không đăng nhập, không vượt CAPTCHA. So từng dòng của phần chữ chính, bỏ giờ, ngày, lượt xem. Giá: gần tên món, không có tên thì giá trang tự khai, rồi mới tới giá đầu tiên.
 - Đường web: `GET/POST /api/su-kien`, `PATCH/DELETE /api/su-kien/{ma}`, `POST /api/su-kien/{ma}/lay-lai | doi-ma | thu | xem`, `GET /api/su-kien/{ma}/tin`, `POST /api/su-kien/tin/{ma}/chay-lai`, `GET /api/su-kien/ung-dung`. Trong chat: `canh_trang`, `xem_canh_trang`, `bo_canh_trang`.
 
+### Mảng `viec_toi`: việc của người, lịch hẹn, thói quen (`zero/mang/viec_toi.py`)
+- Khác `viec`: ở đây người tự làm, Zero chỉ ghi và nhắc. Mỗi mục một dòng `vt_muc` của đúng một người; mọi câu truy vấn lọc theo người, Chủ cũng không xem được, nhật ký không ghi tên mục, bản xuất bộ não chỉ mang sổ của người bấm xuất.
+- `loai`: `viec` (hạn, sao, lặp, bước nhỏ), `hen` (luôn có giờ, mặc định nhắc trước 30 phút), `thoi_quen` (thứ nào phải làm, mỗi tháng nghỉ được mấy ngày; chỉ ở trang, không nhắn nhắc).
+- Nhắc: vòng nền so `nhac_luc` với đồng hồ, không qua AI, không theo công tắc nào của AI. Mã dòng chuông là `nhac-<mã>/<lần sửa>-<hạn>` nên tắt máy lúc nào cũng chỉ một lời nhắc. Mở lại mà giờ hẹn chưa qua thì nhắc ngay, qua rồi thì nói đã lỡ.
+- Mọi thay đổi qua `_ghi`, bản trước nằm ở `vt_doi` 30 ngày. Hoàn tác chỉ khi mục chưa bị sửa tiếp, và hoàn tác rồi làm lại được.
+- Ngày sạch, chuỗi, huy hiệu tính từ `vt_xong`, `vt_sach`. Chúc mừng tắt được ở cuối trang, theo cài đặt giảm chuyển động của máy.
+- Giao cho Zero: thành một dòng `viec` một lần, chạy trong một phút; lấy về thì cất việc đó và dừng lượt đang chạy.
+- Lịch ứng dụng khác: chỉ đọc, từng người tự bật, tìm việc "liệt kê sự kiện" của ứng dụng đang nối theo tên. Ứng dụng chỉ mở việc qua một cửa chung (kiểu tìm rồi chạy công cụ) thì chưa nhận ra được.
+- Đường web: `GET/POST /api/cua-toi`, `PATCH/DELETE /api/cua-toi/{ma}`, `POST /api/cua-toi/{ma}/xong | giao | lay-ve`, `POST /api/cua-toi/hoan-tac/{doi}`, `POST /api/cua-toi/nhac {khoa}`, `PATCH /api/cua-toi/cai`, `GET /api/cua-toi/cac-lich | lich-ngoai`. Trong chat: một công cụ `viec_cua_toi`. Telegram: nút Xong dưới lời nhắc (`x:<khoá>`).
+
 ### Các đợt
 - **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
   sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).

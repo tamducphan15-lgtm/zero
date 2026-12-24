@@ -238,7 +238,7 @@ async function ve(goc, maTim) {
 export function duoiTin(tin) {
   const cac = tin.trang_thai !== "dang" && tin.mang?.su_kien;
   return cac?.length ? h("div", {}, cac.map((c) => {
-    const o = h("div", { class: "da-nho" });
+    const o = h("div", { class: "da-nho vt-bn" });
     const doi = (bo) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await (bo ? goi("DELETE", duong(c)) : goi("POST", duong(c) + "/lay-lai")); c.bo = bo; ve(); } catch (x) { b.disabled = false; baoLoi(x); } };
     const ve = () => o.replaceChildren(bieu(c.bo ? "dong" : "xong", 16), h("span", {}, c.bo ? "Đã thôi canh." : [h("strong", {}, "Đang canh: "), c.ten, ". ", c.thay]), nut(c.bo ? "Canh lại" : "Hoàn tác", doi(!c.bo), { kieu: "nut-chu" }), h("a", { class: "nut-chu", href: "#/su-kien/" + c.ma }, "Xem"));
     ve();
