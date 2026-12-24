@@ -132,6 +132,15 @@ def test_viec_zero_noi_chua_lam_duoc_thi_nam_o_can_anh_chi_sua_loi_giao_roi_chay
     assert x["trang_thai"] == "xong" and x["ten"].startswith("Noi Tổng thu")  # tên tự đặt đi theo lời giao mới
 
 
+@pytest.mark.parametrize("cuoi,hong", [("[Kết quả: không làm được]", True), ("**[Kết quả: Không làm được].**", True), ("[Kết quả: làm được]", False)])
+def test_viec_nen_dat_hay_khong_theo_dong_cuoi_zero_tu_cham_va_dong_do_khong_hien_ra(tam, gio, cuoi, hong):  # noqa: F811
+    chu = "Trong thư mục không có sổ quỹ tháng 13."  # câu mở đầu không theo mẫu nào
+    ma = giao(gio, "khoi " + json.dumps(f"{chu}\n\n{cuoi}", ensure_ascii=False), ten="Sổ quỹ")
+    assert tra_loi(gio, ma) == chu
+    assert [c["loi"] for c in can(tam, "hong") if c["viec"] == ma] == ([chu] if hong else [])
+    assert [x["trang_thai"] for x in bang(tam)["xong"] if x["viec"] == ma] == ([] if hong else ["xong"])
+
+
 def test_bam_khong_cho_the_thi_viec_ghi_la_chua_lam(tam, gio):  # noqa: F811
     v = gio.dat(GUI_THU % "thư không gửi", SANG)
     tam.goi("POST", f"/api/viec/{v['ma']}/chay")
@@ -161,6 +170,20 @@ def test_the_duyet_cho_doc_du_thu_can_duyet_ngay_tai_cho(tam, gio, p):  # noqa: 
     expect(p).to_have_url(re.compile("#/viec$"))
 
 
+def test_bam_chay_quy_trinh_la_chay_luon_dieu_dan_cho_lan_nay_go_ngay_canh_nut(tam, gio, p):  # noqa: F811
+    q = tam.goi("POST", "/api/quy-trinh", ten="Tóm tắt giá", buoc=[lam("Viết")])
+    for dan in ("", "áo thun"):
+        p.goto(f"/#/quy-trinh/{q['ma']}?chay")
+        o = p.get_by_label("Lần này làm về gì?")
+        expect(o).to_be_focused()
+        o.fill(dan)
+        o.press("Enter") if dan else p.get_by_role("button", name="Chạy", exact=True).click()
+        expect(p).to_have_url(re.compile("#/viec/"))
+        ma = p.url.rsplit("/", 1)[1]
+        cho(gio, ma)
+        assert gio.viec(ma)["loi_giao"] == (dan or "Chạy trọn quy trình.")
+
+
 # ---------- đặt theo giờ ngay tại trang ----------
 def test_dat_theo_gio_hoi_gio_tai_cho_mac_dinh_mot_lan(tam, p):  # noqa: F811
     truoc = {v["ma"] for v in tam.goi("GET", "/api/viec")}
@@ -169,6 +192,12 @@ def test_dat_theo_gio_hoi_gio_tai_cho_mac_dinh_mot_lan(tam, p):  # noqa: F811
     p.get_by_role("button", name="Đặt theo giờ").click()
     expect(p.get_by_label("Khi nào chạy")).to_have_value("mot_lan")
     assert p.url.endswith("#/viec") and "Khi có sự kiện" not in p.get_by_label("Khi nào chạy").inner_text()
+    dat = p.get_by_role("button", name="Đặt lịch")
+    for co in ({"width": 390, "height": 844}, {"width": 1280, "height": 800}):
+        p.set_viewport_size(co)
+        for mo in (False, True):  # mở phần gập ra dài hơn màn thì nút vẫn còn đó
+            p.locator(".bv-gio details").evaluate("(e, mo) => { e.open = mo; }", mo)
+            expect(dat).to_be_in_viewport(ratio=1)
     p.get_by_label("Ngày giờ").fill("")
     p.get_by_role("button", name="Đặt lịch").click()
     assert {v["ma"] for v in tam.goi("GET", "/api/viec")} == truoc  # chưa có giờ thì chưa đặt gì

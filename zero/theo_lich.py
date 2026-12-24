@@ -21,21 +21,27 @@ DAN = """\
 [Việc theo lịch "{ten}", hẹn {hen}. {nguoi} không ngồi trước trang, nên làm trọn việc dưới đây rồi trả lời bằng kết quả, câu đầu là điều đáng biết nhất.
 - Cần gửi, đăng, tạo, sửa ở ứng dụng thì gọi thẳng công cụ đó: trang tự hiện thẻ cho {nguoi} bấm. Không gọi `xin_phep`, không đặt thêm việc theo lịch.
 - Câu trả lời của lượt này được hệ thống tự đưa tới {nguoi}, qua Telegram cũng vậy khi lời giao dặn thế. Không tự tìm cách nhắn cho {nguoi}.
-- Không làm được điều chính được giao (thiếu tệp, thiếu quyền, ứng dụng không nối được...) thì câu đầu bắt đầu đúng bằng "Chưa làm được:", rồi nói vì sao và cần gì để làm được. Làm được một phần thì đưa phần đó trước rồi nói rõ phần thiếu, không mở đầu bằng chữ ấy.
+- Không làm được điều chính được giao (thiếu tệp, thiếu quyền, ứng dụng không nối được...) thì câu đầu nói vì sao và cần gì để làm được. Làm được một phần thì đưa phần đó trước rồi nói rõ phần thiếu.
 - Người đọc không viết code: nói bằng lời thường, không nêu tên công cụ, câu lệnh, kiểu mã hoá tệp.
-- Lời giao chỉ cần báo khi có điều gì đó mà lần này không có, thì trả lời đúng một câu bắt đầu bằng "Không có gì mới".{mau}]
+- Lời giao chỉ cần báo khi có điều gì đó mà lần này không có, thì trả lời đúng một câu bắt đầu bằng "Không có gì mới".{mau}
+{cham}]
 """
 DAN_NEN = """\
 [Việc nền "{ten}": {nguoi} giao rồi đi làm việc khác, nên làm trọn việc dưới đây ngay bây giờ rồi trả lời bằng kết quả, câu đầu là điều đáng biết nhất. Thiếu thông tin thì chọn cách hiểu hợp lý nhất và nói rõ đã chọn gì.
 - Cần gửi, đăng, tạo, sửa ở ứng dụng thì gọi thẳng công cụ đó: trang tự hiện thẻ cho {nguoi} bấm. Không gọi `xin_phep`, không đặt thêm việc.
 - Câu trả lời của lượt này được hệ thống tự đưa tới {nguoi}. Không tự tìm cách nhắn cho {nguoi}.
-- Không làm được điều chính được giao (thiếu tệp, thiếu quyền, ứng dụng không nối được...) thì câu đầu bắt đầu đúng bằng "Chưa làm được:", rồi nói vì sao và cần gì để làm được. Làm được một phần thì đưa phần đó trước rồi nói rõ phần thiếu, không mở đầu bằng chữ ấy.
-- Người đọc không viết code: nói bằng lời thường, không nêu tên công cụ, câu lệnh, kiểu mã hoá tệp.{mau}]
+- Không làm được điều chính được giao (thiếu tệp, thiếu quyền, ứng dụng không nối được...) thì câu đầu nói vì sao và cần gì để làm được. Làm được một phần thì đưa phần đó trước rồi nói rõ phần thiếu.
+- Người đọc không viết code: nói bằng lời thường, không nêu tên công cụ, câu lệnh, kiểu mã hoá tệp.{mau}
+{cham}]
 """
 DAN_MAU = '\n- Chữ gửi cho khách phải đúng câu mẫu này, chỉ điền vào ô trong ngoặc nhọn: "{mau}"'
 
 
-CHUA_DUOC = re.compile(r"^\W*chưa làm được\W*:\W*", re.I)  # mở đầu Zero được dặn dùng khi việc chính không làm được
+CHAM = """- Dòng cuối cùng luôn là một trong hai dòng sau, chép y nguyên. Máy đọc dòng này để báo đúng cho người giao, rồi bỏ đi:
+[Kết quả: làm được] khi xong điều chính hay xong được một phần, kể cả khi đã xem mà không có gì mới, hay chỉ còn đợi bấm thẻ
+[Kết quả: không làm được] khi chưa ra được phần nào của điều được giao"""
+_CHAM = re.compile(r"(?:\A|\n)[ \t*`>_\[]*kết quả:[ \t*]*(không |chưa )?làm được[ \t*`_\].]*\Z", re.I)
+CHUA_DUOC = re.compile(r"^\W*chưa làm được\W*:\W*", re.I)  # mở đầu Zero vẫn hay dùng khi việc chính không làm được, đủ rõ kể cả khi quên dòng cuối
 
 
 # ---------- đặt, xem, sửa ----------
@@ -333,7 +339,7 @@ async def _chay(bo_nao: str, v: dict, lan: str, hen: datetime, tre: bool, tay: b
             ht = hoi_thoai.tao(bo_nao, v["nguoi"], v["chuyen_gia"], ten=v["ten"])
             kho.sua(bo_nao, "viec", v["ma"], hoi_thoai=ht)
         cu = kho.mot(bo_nao, "SELECT t.chu, t.luc FROM lan_chay c JOIN tin t ON t.ma=c.tin WHERE c.viec=? AND c.trang_thai='xong' ORDER BY c.rowid DESC LIMIT 1", v["ma"])
-        dan = (DAN_NEN if json.loads(v["lich"])["kieu"] == "lam_ngay" else DAN).format(ten=v["ten"], hen=lich.noi_luc(hen) + (", đang chạy trễ" if tre else ""), nguoi=n["ten"],
+        dan = (DAN_NEN if json.loads(v["lich"])["kieu"] == "lam_ngay" else DAN).format(ten=v["ten"], cham=CHAM, hen=lich.noi_luc(hen) + (", đang chạy trễ" if tre else ""), nguoi=n["ten"],
                          mau=DAN_MAU.format(mau=v["mau"]) if v["gui_cho"] == "khach" and v["mau"] else "")
         dan += chu_dong.dan(bo_nao, v)
         if cu:
@@ -377,6 +383,13 @@ def vao_luot(l: "luot.Luot") -> None:
         quy_trinh.vao_luot(l)
 
 
+def doc_cham(l: "luot.Luot") -> None:
+    """Dòng cuối Zero tự chấm việc nền: cất vào vết của tin rồi bỏ khỏi câu trả lời. Viết lại rồi chấm lại thì lần sau thay lần trước."""
+    chu = l.chu.rstrip()
+    if l.lan and (m := _CHAM.search(chu)):
+        l.vet["khong_duoc"], l.chu = bool(m[1]), chu[:m.start()].rstrip()
+
+
 def xong_luot(l: "luot.Luot", trang_thai: str, loi: str | None) -> None:
     c, v = kho.mot(l.bo_nao, "SELECT * FROM lan_chay WHERE ma=?", l.lan), cua_lan(l.bo_nao, l.lan)
     if v["quy_trinh"]:
@@ -412,7 +425,8 @@ def dem_bam(bo_nao: str, v: dict, lan: str) -> None:
 
 def bao_xong(bo_nao: str, v: dict, c: dict, tin: str, chu: str) -> None:
     doi, chua_bam = kho.mot(bo_nao, "SELECT 1 FROM the WHERE lan=? AND trang_thai='cho_muon'", c["ma"]), chua_dong_y(bo_nao, c["ma"])
-    hong = CHUA_DUOC.match(chu) and not chua_bam
+    vet = json.loads((kho.mot(bo_nao, "SELECT vet FROM tin WHERE ma=?", tin) or {"vet": "{}"})["vet"])
+    hong = (vet.get("khong_duoc") or CHUA_DUOC.match(chu)) and not chua_bam
     vi = (vi := tron(CHUA_DUOC.sub("", chu)))[:1].upper() + vi[1:] if hong else None
     kho.sua(bo_nao, "lan_chay", c["ma"], trang_thai="hong" if hong else "xong", loi=vi)
     if doi or chu.strip().startswith("Không có gì mới"):

@@ -74,7 +74,7 @@ const tab = (chon) => h("nav", { class: "cg-tab", "aria-label": "Phần của tr
 async function ve(goc, con) {
   try {
     if (con === "nhip") return await veNhip(goc);
-    if (con === "moi") return goc.append(h("section", { class: "the-kinh" }, h("h2", {}, "Thêm chuyên gia"), await mau({}, (t) => goi("POST", D, t), (kq) => { di(kq?.ma && !kq.cho ? kq.ma : ""); if (kq?.cho) bao("Đã gửi Quản lý duyệt."); else if (kq?.ma) bao(`Đã có ${kq.ten}. Thêm bảng giá, quy định hay mẫu ở phần Tài liệu riêng để ${kq.ten} làm đúng.`, { lau: 9000 }); }, "Tạo")));
+    if (con === "moi") { goc.append(h("section", { class: "the-kinh" }, h("h2", {}, "Thêm chuyên gia"), await mau({}, (t) => goi("POST", D, t), (kq) => { di(kq?.ma && !kq.cho ? kq.ma : ""); if (kq?.cho) bao("Đã gửi Quản lý duyệt."); else if (kq?.ma) bao(`Đã có ${kq.ten}. Thêm bảng giá, quy định hay mẫu ở phần Tài liệu riêng để ${kq.ten} làm đúng.`, { lau: 9000 }); }, "Tạo"))); goc.querySelector("input[required]").focus(); return; }
     if (con) return await veHoSo(goc, con);
     await veDs(goc);
   } catch (e) { goc.replaceChildren(khoiLoi(e, () => { goc.replaceChildren(); ve(goc, con); })); }

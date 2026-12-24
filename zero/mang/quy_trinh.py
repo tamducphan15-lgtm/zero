@@ -42,8 +42,9 @@ router = APIRouter()
 
 VAO = """\
 [Quy trình "{ten}", bước {thu} trên {tong}: {buoc}. {nguoi} không ngồi trước trang. Chỉ làm đúng bước này, các bước khác có người khác làm. Kết quả đưa thẳng cho bước sau: câu đầu là kết quả, \
-kèm số liệu, tên tệp và nguồn đủ dùng, chỗ nào chưa chắc hay chưa làm được thì nói rõ; điều chính của bước không làm được thì câu đầu bắt đầu đúng bằng "Chưa làm được:". \
-Nói bằng lời thường, không nêu tên công cụ, câu lệnh, kiểu mã hoá tệp. Cần gửi, đăng ở ứng dụng thì gọi thẳng công cụ đó, trang tự hiện thẻ cho {nguoi} bấm.]
+kèm số liệu, tên tệp và nguồn đủ dùng, chỗ nào chưa chắc hay chưa làm được thì nói rõ; điều chính của bước không làm được thì câu đầu nói vì sao. \
+Nói bằng lời thường, không nêu tên công cụ, câu lệnh, kiểu mã hoá tệp. Cần gửi, đăng ở ứng dụng thì gọi thẳng công cụ đó, trang tự hiện thẻ cho {nguoi} bấm.
+{cham}]
 
 # Việc {nguoi} giao cho cả quy trình
 {giao}
@@ -215,7 +216,7 @@ async def _mo_buoc(bo_nao: str, n: dict, v: dict, lan: str, ds: list[dict], b: d
         if d["loai"] == "kiem":
             vao = KIEM.format(**chung, phieu=phieu, can_co="\n".join(f"{i}. {t}" for i, t in enumerate(d["can_co"], 1)))
         else:
-            vao = VAO.format(**chung) + (f"\n{phieu}\n" if phieu else "")
+            vao = VAO.format(**chung, cham=theo_lich.CHAM) + (f"\n{phieu}\n" if phieu else "")
             if b["lam_lai"]:
                 cu = b["tin"] and kho.mot(bo_nao, "SELECT * FROM tin WHERE ma=?", b["tin"])
                 vao += (f"\n# Lần trước của chính bước này\n{luot.phieu(hoi_thoai.tin_ra(bo_nao, cu)[0], d['ten'])}\n" if cu else "") + (
