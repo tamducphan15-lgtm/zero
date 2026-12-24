@@ -12,11 +12,11 @@ export function taoDsHoiThoai(moCuoc, baoTen) {
   let ds = [], cua = null, kho = "", chon = null, // cua: đang xem các cuộc với chuyên gia này, trống là với Zero; kho: "" | "cat" | "rac"
     tenChon = null, hen = 0, lanTai = 0, dangSua = null, keo = null, moViec = false; // moViec: nhóm việc Zero tự làm đang mở
   const moiCua = () => (cua ? (cua.duAn ? "da." : "cg.") + cua.ma : null); // cuộc mới ở chỗ đang xem
-  const oTim = h("input", { type: "search", placeholder: "Lọc danh sách cuộc", "aria-label": "Lọc danh sách cuộc, tìm cả trong nội dung", oninput: () => { clearTimeout(hen); hen = setTimeout(lamMoi, 200); } });
+  const oTim = h("input", { type: "search", placeholder: "Lọc các cuộc", "aria-label": "Lọc danh sách cuộc, tìm cả trong nội dung", oninput: () => { clearTimeout(hen); hen = setTimeout(lamMoi, 200); } });
   const khung = h("div", { class: "ht-ds" });
   const nutMoi = nut("Cuộc mới", () => moCuoc(moiCua()), { bt: "them", kieu: "nut-moi" });
   const oCua = h("div", { class: "ht-cua", hidden: true }), oKho = h("div", { class: "ht-kho" }), duAn = oDuAn();
-  const el = h("aside", { class: "cot-ht", "aria-label": "Các cuộc trò chuyện" }, oCua, nutMoi, oTim, duAn.el, khung, oKho);
+  const el = h("aside", { class: "cot-ht", "aria-label": "Các cuộc trò chuyện" }, oCua, h("div", { class: "ht-dau" }, nutMoi, oTim), h("div", { class: "ht-cuon" }, duAn.el, khung, oKho)); // hai hộp này chỉ thành hộp thật ở điện thoại: nút mới và ô lọc chung một hàng, phần còn lại cuộn chung
 
   const tim = (ma) => ds.find((c) => c.ma === ma);
   // Thay bằng bản mới chứ không sửa vào `c`: dòng đang đổi tên còn cần tên cũ để trả lại khi lỗi.

@@ -35,10 +35,14 @@
   :root { --dai-lv: 42px; }
   .lv-phai :is(.trang-cuon, .ngan-xem, .cuon, .soan, .chat > .cot) { padding-right: var(--dai-lv); }
   .lv-trai :is(.trang-cuon, .cuon, .soan, .chat > .cot) { padding-left: var(--dai-lv); }
-  :is(.lv-phai, .lv-trai) .do-thi-trang { padding-inline: 0; } /* đồ thị vẫn tràn hết khung, chỉ các bảng nổi lùi vào */
+  .lv-phai .the-trang { width: calc(100% - 36px - var(--dai-lv)); } /* hàng thẻ hết đúng mép phải của cột bên dưới */
+  .lv-trai .the-trang { width: calc(100% - 36px - var(--dai-lv)); margin-left: calc(var(--dai-lv) + var(--space-18)); }
+  :is(.lv-phai, .lv-trai) .trang-cuon.do-thi-trang { padding-inline: 0; } /* đồ thị vẫn tràn hết khung, chỉ các bảng nổi lùi vào */
   .lv-phai :is(.dt-tren, .dt-duoi, .dt-the) { right: calc(var(--dai-lv) + 6px); }
   .lv-trai :is(.dt-tren, .dt-duoi) { left: calc(var(--dai-lv) + 6px); }
 }
+/* Màn rộng thì cột giữa trang (nen.css): chừa đều hai bên cho cột nằm đúng giữa, thẳng với hàng thẻ */
+@media (min-width: 1600px) { :is(.lv-phai, .lv-trai) .trang-cuon:not(.do-thi-trang) { padding-inline: var(--dai-lv); } .lv-trai .the-trang { margin-left: auto; } }
 @media (min-width: 1280px) { :root { --dai-lv: 60px; } .lv-bong { display: block; } }
 @media (max-width: 860px) {
   .lv { --lv: 38px; }
@@ -46,8 +50,8 @@
   .lv-noi { display: none; }
   /* Đang làm thì có vòng chấm chạy quanh, liếc qua là biết */
   .lv:is([data-tam=nghi], [data-tam=lam]) .lv-vong { display: block; position: absolute; inset: 7px; border: 2px dotted var(--accent); border-radius: 50%; animation: xoay 6s linear infinite; }
-  .lv-co .cho-lv { display: block; flex: none; width: 44px; height: 44px; }
-  .lv-so { top: 0; left: 8px; }
+  .lv-co .cho-lv { display: block; flex: none; width: 44px; height: 44px; margin-left: var(--space-8); }
+  .lv-so { display: none; } /* số việc cần bấm đã có ngay cạnh chuông */
   .lv-menu button { min-height: 44px; }
 }
 
