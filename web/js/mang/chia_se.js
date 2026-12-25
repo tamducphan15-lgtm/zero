@@ -3,8 +3,10 @@ import { h, bieu, nut, NET, khoiLoi, bao, baoLoi, hop, oNhap, oMatKhau, bieuMau,
 import { goi, lay, phien } from "../goi.js";
 import { veQr } from "../qr.js";
 import { dsChonTep, nutTaiTep } from "../rieng.js";
+import { thucDon } from "../tep/xem.js";
 
 NET.chia_se = "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13";
+NET.mo_ra = "M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6";
 NET.qr = "M4 3h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM16 3h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM4 15h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1ZM21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1";
 
 const HAN = [[1, "1 ngày"], [7, "7 ngày"], [30, "30 ngày"], [90, "90 ngày"], [365, "1 năm"]];
@@ -16,10 +18,8 @@ const chon2 = (ten, ds, doi) => h("div", { class: "chon-tong", role: "radiogroup
 function hienQr(c) {
   hop("Mã QR", h("div", { class: "chia-qr" }, veQr(c.url, "Mã QR mở " + c.ten), h("p", { class: "dia-chi" }, c.url)));
 }
-const cacNut = (c) => {
-  const chep = nut("Sao chép", () => chepChu(c.url, chep), { bt: "chep" });
-  return [chep, navigator.share && nut("Gửi", () => navigator.share({ title: c.ten, url: c.url }).catch(() => {}), { bt: "chia_se" }), nut("Mã QR", () => hienQr(c), { bt: "qr" }), h("a", { class: "nut", href: "/s/" + c.dia_chi, target: "_blank", rel: "noopener" }, "Mở thử")];
-};
+const nutChep = (c, kieu) => { const chep = nut("Sao chép", () => chepChu(c.url, chep), { bt: "chep", kieu }); return chep; };
+const viecPhu = (c) => [navigator.share && ["chia_se", "Gửi", () => navigator.share({ title: c.ten, url: c.url }).catch(() => {})], ["qr", "Mã QR", () => hienQr(c)], ["mo_ra", "Mở thử", () => open("/s/" + c.dia_chi, "_blank", "noopener")]];
 
 async function moChiaSe(cai_gi) {
   let x;
@@ -45,7 +45,7 @@ async function moChiaSe(cai_gi) {
     const g = (k) => fm.elements[k]?.value || undefined, song = fm.elements["Bản chia sẻ"]?.value;
     const c = await goi("POST", "/chia-se", { ...cai_gi, ten: g("ten"), mat_khau: g("mat_khau"), dia_chi: g("dia_chi"), so_ngay: +g("so_ngay"), song: !!song, kem_tep: oKem.checked });
     d.querySelector("h2").textContent = "Đã có liên kết";
-    than.replaceChildren(...[noiCho(x.cach), h("input", { type: "text", readonly: true, value: c.url, class: "dia-chi", "aria-label": "Liên kết", onfocus: (e) => e.target.select() }), h("div", { class: "hang" }, cacNut(c)),
+    than.replaceChildren(...[noiCho(x.cach), h("input", { type: "text", readonly: true, value: c.url, class: "dia-chi", "aria-label": "Liên kết", onfocus: (e) => e.target.select() }), h("div", { class: "hang" }, nutChep(c), viecPhu(c).filter(Boolean).map(([bt, chu, viec]) => nut(chu, viec, { bt }))),
       h("p", { class: "nho" }, `Hết hạn ${new Date(c.het_han * 1000).toLocaleDateString("vi-VN")}. Xem lượt xem, gia hạn hay thu hồi ở trang `, h("a", { href: "#/chia-se", onclick: () => d.close() }, "Chia sẻ"), ".")].filter(Boolean));
     dispatchEvent(new Event("chia-se"));
   });
@@ -77,11 +77,11 @@ async function trangChiaSe(goc) {
   const lam = (viec) => async () => { try { await viec(); } catch (e) { baoLoi(e); } napLai(); };
   const the = (c) => {
     const con = Math.ceil((c.het_han * 1000 - Date.now()) / 864e5), dang = c.trang_thai === "dang", sua = (t) => goi("PATCH", "/chia-se/" + c.ma, t);
-    return h("li", { class: "the-kinh khoi chia-the" }, h("div", {}, h("div", { class: "ud-ten" }, h("h2", {}, c.ten), c.co_mat_khau && h("span", { class: "huy" }, "Có mật khẩu"), !dang && h("span", { class: "huy loi" }, c.trang_thai === "tat" ? "Đã tắt" : "Hết hạn")),
+    return h("li", { class: "the-kinh chia-the" }, h("div", {}, h("div", { class: "ud-ten" }, h("h2", {}, c.ten), c.co_mat_khau && h("span", { class: "huy" }, "Có mật khẩu"), !dang && h("span", { class: "huy loi" }, c.trang_thai === "tat" ? "Đã tắt" : "Hết hạn")),
       h("p", { class: "dia-chi" }, c.url),
       h("p", { class: "nho" }, [c.luot_xem ? `${c.luot_xem} lượt xem, lần cuối ${lucNao(c.xem_cuoi, true)}` : "Chưa ai xem", dang && (con > 1 ? `còn ${con} ngày` : "hết hạn trong hôm nay"), c.loai === "chat" ? "cuộc chat" : c.song ? "luôn là bản mới nhất" : "bản lúc " + lucNao(c.luc, true), c.nguoi && `${c.nguoi} tạo`].filter(Boolean).join(" · ")),
       c.mat_tep && h("p", { class: "nhac" }, bieu("canh_bao", 16), "Tệp gốc đã bị xoá hoặc chuyển đi, người xem không mở được.")),
-    h("div", { class: "hang" }, dang ? [cacNut(c), nut("Sửa", () => suaLienKet(c, napLai), { bt: "sua" }), nut("Thu hồi", lam(async () => { await sua({ bat: false }); bao(`Đã thu hồi ${c.ten}, không ai mở được nữa.`, { hoanTac: lam(() => sua({ bat: true })) }); }), { kieu: "nut-nguy" })]
+    h("div", { class: "hang" }, dang ? [nutChep(c, "hep-hinh"), thucDon("Việc với " + c.ten, "ba_cham", () => [...viecPhu(c), ["sua", "Sửa", () => suaLienKet(c, napLai)], ["dung", "Thu hồi", lam(async () => { await sua({ bat: false }); bao(`Đã thu hồi ${c.ten}, không ai mở được nữa.`, { hoanTac: lam(() => sua({ bat: true })) }); }), true]])]
       : c.trang_thai === "tat" && con > 0 ? nut("Mở lại", lam(() => sua({ bat: true })), { bt: "thu_lai" }) : nut("Mở lại 30 ngày", lam(() => sua({ bat: true, so_ngay: 30 })), { bt: "thu_lai" })));
   };
   const nghe = () => (goc.isConnected ? napLai() : removeEventListener("chia-se", nghe));

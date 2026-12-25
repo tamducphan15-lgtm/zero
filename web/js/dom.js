@@ -245,19 +245,53 @@ export const conTrong = (chu, ...nut) => h("div", { class: "trong gon" }, h("p",
 
 // ---------- khung chung cho trang danh sách: cột lọc bên trái, ô tìm, nút chính và danh sách bên phải ----------
 // nhan: tên cột lọc; trang không có gì để lọc thì bỏ trống, còn lại một hàng đầu và danh sách. tim: ô nhập. nut: nút chính đứng ngoài cùng bên phải, một hay vài; nút phụ mang lớp hep-hinh thì ở điện thoại chỉ còn hình. doi(ma): đổi dòng lọc. Trả về { el, ds, chon(ma), sang(ma), datLoc([{ ma, ten, bt, so, nhom }]) }: ds là chỗ đặt danh sách, dòng có `nhom` thì tên nhóm đứng trên nó; sang(ma) chỉ làm sáng dòng đó, không gọi doi
+// Dòng lọc có số 0 thì ẩn, trừ dòng đầu (ma "") và dòng đang chọn; không còn gì để chọn thì ẩn cả cột. Số chưa có thì truyền CHUA_BIET: khung bày như lần trước, về dữ liệu thì không xô
+// Dòng đang chọn nằm ở địa chỉ (?loc=...), khung tự ghi và tự chọn lại khi tải lại hay bấm lùi. Dòng trang tự chọn lúc mới dựng là mặc định, không ghi
+export const CHUA_BIET = "\u2007";
 export function khungDs({ nhan, tim, nut: cacNut, doi }) {
-  let dang = "";
+  const trang = location.hash.split(/[/?]/)[1], KHOA = "zero.loc_0." + trang; // KHOA: lần trước dòng nào có số 0, cột có hiện không
+  let dang = "", macDinh = "", cac = [], san = false, muon = /[?&]loc=([^&]*)/.exec(location.hash)?.[1];
+  try { muon &&= decodeURIComponent(muon); } catch { muon = null; }
   const loc = h("div", { class: "kd-dong", role: "group", "aria-label": nhan }), ds = h("div", { class: "kd-ds" });
   const thu = (co) => { el.classList.toggle("thu", co); nutThu.setAttribute("aria-expanded", String(!co)); localStorage.setItem("zero.thu_loc", co ? "1" : ""); };
   const nutThu = nutHinh("thu_cot", "Thu gọn hoặc mở cột lọc", () => thu(!el.classList.contains("thu")), { class: "kd-thu" });
-  const el = h("div", { class: "kd" + (nhan ? "" : " mot") }, nhan && h("div", { class: "kd-loc" }, loc, nutThu), h("div", { class: "kd-chinh" }, h("div", { class: "kd-dau" }, tim, cacNut && h("div", { class: "kd-nut" }, cacNut)), ds));
+  const cot = nhan && h("div", { class: "kd-loc" }, loc, nutThu);
+  const el = h("div", { class: "kd" + (nhan ? "" : " mot") }, cot, h("div", { class: "kd-chinh" }, h("div", { class: "kd-dau" }, tim, cacNut && h("div", { class: "kd-nut" }, cacNut)), ds));
   if (nhan) thu(!!localStorage.getItem("zero.thu_loc"));
-  const sang = () => { for (const b of loc.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.ma === dang)); };
-  const chon = (ma) => { dang = ma; sang(); doi(ma); };
-  return { el, ds, chon, sang: (ma) => { dang = ma; sang(); }, datLoc(cac) {
+  tim?.addEventListener("input", () => { muon = null; }); // đã gõ tìm thì thôi chọn lại dòng trong địa chỉ
+  const sang = () => {
+    const cho = !cac.length || cac.some((x) => x.so === CHUA_BIET), nho = JSON.parse(localStorage.getItem(KHOA)), khong = cho ? nho?.khong || [] : cac.filter((x) => x.so === 0).map((x) => x.ma);
+    const thay = (ma) => ma === "" || ma === dang || !khong.includes(ma), co = cac.length ? cac.some((x) => x.ma !== "" && thay(x.ma) && !(x.ma === macDinh && khong.includes(x.ma))) : nho?.co ?? true;
+    const mot = cho && nho ? nho.mot : !co && cot.children.length === 2; // trang đặt thêm thứ khác vào cột thì cột ở lại
+    if (!cho) localStorage.setItem(KHOA, JSON.stringify({ khong, co, mot }));
+    let nhom;
+    for (const b of loc.children) {
+      if (b.matches("h3")) { nhom = b; b.hidden = true; continue; }
+      b.hidden = !thay(b.dataset.ma); b.setAttribute("aria-pressed", String(b.dataset.ma === dang));
+      if (nhom && !b.hidden) nhom.hidden = false;
+    }
+    loc.hidden = !co; el.classList.toggle("mot", mot);
+    el.classList.toggle("cho", cho && !nho); // lần đầu mở trang: đợi biết có cột hay không rồi mới hiện
+  };
+  if (nhan) sang();
+  function ghi() {
+    if (!san || !el.isConnected || location.hash.split(/[/?]/)[1] !== trang) return;
+    const [duong, q = ""] = location.hash.split("?"), ma = encodeURIComponent(dang), kem = q.split("&").filter((x) => x && !x.startsWith("loc="));
+    if (dang !== macDinh && !duong.endsWith("/" + ma)) kem.push("loc=" + ma); // trang tự có địa chỉ cho dòng này thì thôi, như /chuyen-gia/nhip
+    const moi = duong + (kem.length ? "?" + kem.join("&") : "");
+    if (moi !== location.hash) history.replaceState(history.state, "", moi);
+  }
+  const chon = (ma) => {
+    if (!san) macDinh = location.hash.split("?")[0].endsWith("/" + encodeURIComponent(ma)) ? "" : ma;
+    dang = ma; sang(); doi(ma); ghi();
+  };
+  const chonLai = () => { san = true; if (muon == null || !cac.some((x) => x.ma === muon)) return; const ma = muon; muon = null; if (ma !== dang) chon(ma); };
+  return { el, ds, chon, sang: (ma) => { dang = ma; sang(); }, datLoc(moi) {
     const giu = loc.contains(document.activeElement) && document.activeElement.dataset.ma;
-    loc.replaceChildren(...cac.flatMap(({ ma, ten, bt, so, nhom }) => [nhom && h("h3", {}, nhom), h("button", { type: "button", title: ten, "data-ma": ma, onclick: () => chon(ma) }, bieu(NET[bt] ? bt : "cham", 17), h("span", {}, ten), so != null && h("small", {}, so))].filter(Boolean)));
+    cac = moi;
+    loc.replaceChildren(...cac.flatMap(({ ma, ten, bt, so, nhom }) => [nhom && h("h3", {}, nhom), h("button", { type: "button", title: ten, "data-ma": ma, onclick: () => { muon = null; chon(ma); } }, bieu(NET[bt] ? bt : "cham", 17), h("span", {}, ten), so != null && h("small", {}, so))].filter(Boolean)));
     sang(); if (giu != null && giu !== false) loc.querySelector(`[data-ma="${CSS.escape(giu)}"]`)?.focus();
+    queueMicrotask(chonLai); // sau khi trang dựng xong lượt này
   } };
 }
 

@@ -47,6 +47,9 @@ GOP_LUU = 600  # giây: tự lưu liên tục của một người thì mỗi m�
 KIEU = {d: k for k, ds in {
     "md": ".md .markdown", "html": ".html .htm", "bang": ".xlsx .xlsm .csv .tsv", "word": ".docx", "slide": ".pptx", "pdf": ".pdf",
     "anh": ".png .jpg .jpeg .gif .webp .bmp .svg .avif .ico", "video": ".mp4 .webm .mov .m4v .ogv", "am_thanh": ".mp3 .wav .m4a .ogg .oga .opus .aac .flac"}.items() for d in ds.split()}
+LOAI = {d: k for k, ds in {  # các dòng Loại ở cột lọc của trang, tên và hình của chúng nằm ở web/js/mang/tep.js
+    "ghi": ".md", "van": ".doc .docx .pdf .txt .ppt .pptx .rtf .odt .htm .html", "bang": ".xls .xlsx .xlsm .csv .tsv",
+    "anh": ".png .jpg .jpeg .gif .webp .bmp .svg .avif .ico", "phim": ".mp4 .webm .mov .m4v .mp3 .wav .m4a .ogg"}.items() for d in ds.split()}
 CO_CHU = {"md", "html", "", "bang"}  # các loại mà bản chất có thể là chữ, sửa thô được
 _AN = re.compile(r"~\$|(?:desktop\.ini|thumbs\.db)$", re.I)
 _CAM = re.compile(r'[<>:"/\\|?*\x00-\x1f]|[. ]$|^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)', re.I)
@@ -350,7 +353,7 @@ def mo(duong: str = "", b: str = Depends(bo)):
     if p.is_dir():
         with os.scandir(p) as ds:
             muc = [[e.name, e.is_dir(follow_symlinks=False), (s := e.stat(follow_symlinks=False)).st_size, s.st_mtime] for e in ds if not _AN.match(e.name)]
-        return JSONResponse(ra | {"kieu": "thu_muc", "muc": muc, "rac": kho.mot(b, "SELECT count(*) n FROM tep_rac")["n"]})  # trả thẳng: FastAPI soi lại từng dòng của 5.000 tệp mất 80 ms
+        return JSONResponse(ra | {"kieu": "thu_muc", "muc": muc})  # trả thẳng: FastAPI soi lại từng dòng của 5.000 tệp mất 80 ms
     return mo_tep(p, ra["duong"]) | {"ban": kho.mot(b, "SELECT count(*) n FROM tep_ban WHERE duong=?", ra["duong"])["n"]}
 
 
@@ -561,6 +564,7 @@ async def tai_len(yc: Request, duong: str, thay: bool = False, luc: float = 0, b
             if 0 < luc < time.time():
                 os.utime(tam, (luc, luc))
             _dua(tam, p)
+            ghi_chu.can_soat(b)
             return _ten(b, p)
     try:
         with open(tam, "wb") as f:
@@ -618,6 +622,20 @@ def tim(q: str, trong: str = "ten", b: str = Depends(bo)):
         ds = [(0 if all(x in kho.bo_dau(e.name) for x in tu) else 1, ten, e) for thu_muc in (True, False) for ten, e in _moi_tep(_goc(b), thu_muc=thu_muc) if all(x in kho.bo_dau(ten) for x in tu)]
         ds = [{"duong": ten, "thu_muc": e.is_dir(), "co": e.stat().st_size, "luc": e.stat().st_mtime} for _, ten, e in sorted(ds, key=lambda x: (x[0], len(x[1])))]
     return {"thay": ds[:200], "con": max(len(ds) - 200, 0)}
+
+
+@router.get("/api/tep/loai")
+def theo_loai(loai: str = "", b: str = Depends(bo)):
+    """Số tệp mỗi loại trong mọi thư mục. Có `loai` thì kèm mọi thứ thuộc loại đó, mỗi dòng như `mo` trả về và thêm đường dẫn; `thu_muc` là các thư mục."""
+    dem, muc = dict.fromkeys((*LOAI.values(), "khac", "thu_muc"), 0), []
+    for thu_muc in (False, True):
+        for ten, e in _moi_tep(_goc(b), thu_muc=thu_muc):
+            k = "thu_muc" if thu_muc else LOAI.get(Path(ten).suffix.lower(), "khac")
+            dem[k] += 1
+            if k == loai:
+                with suppress(OSError):  # tệp vừa bị xoá
+                    muc.append([e.name, thu_muc, (s := e.stat()).st_size, s.st_mtime, ten])
+    return JSONResponse({"dem": dem, "tong": sum(dem.values()) - dem["thu_muc"], "rac": kho.mot(b, "SELECT count(*) n FROM tep_rac")["n"], "muc": muc})
 
 
 _khoa_tim = threading.Lock()

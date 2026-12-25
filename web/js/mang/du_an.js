@@ -1,5 +1,5 @@
 // Trang một dự án: tên, hình, hướng dẫn riêng, thư mục, chuyên gia mặc định, người được mời, tài liệu và điều đã học riêng.
-import { h, bieu, nut, NET, khoiLoi, bieuMau, oNhap, bao, baoLoi } from "../dom.js";
+import { h, bieu, nut, NET, khoiLoi, bieuMau, oNhap, bao, baoLoi, thuong, khungDs, conTrong } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { khoiRieng } from "../rieng.js";
 import { hinhDuAn } from "../du-an.js";
@@ -30,10 +30,15 @@ async function ve(goc, ma) {
       goc.append(h("section", { class: "the-kinh khoi" }, h("h2", {}, "Dự án mới"), h("p", { class: "nho" }, trang[0].ta), f));
       return f.querySelector("input").focus();
     }
-    goc.append(h("div", { class: "hang" }, h("h2", {}, "Dự án"), h("a", { class: "nut nut-xac-nhan day", href: "#/du-an/moi" }, bieu("them"), "Dự án mới")),
-      kho.ds.length ? h("ul", { class: "cg-luoi" }, kho.ds.map((d) => h("li", { class: "the-kinh cg-the" }, h("a", { class: "cg-mo", href: "#/du-an/" + d.ma }, hinhDuAn(d, 24), h("div", {}, h("strong", {}, d.ten), h("p", {}, `${d.so_cuoc} cuộc`))), h("a", { class: "nut", href: "#/tro-chuyen/da." + d.ma }, "Trò chuyện"))))
-        : h("div", { class: "trong" }, h("h2", {}, "Chưa có dự án nào")));
-    if (kho.rac.length) goc.append(h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), `Dự án đã bỏ (${kho.rac.length})`), h("ul", { class: "ds-gan" }, kho.rac.map((d) => h("li", {}, h("strong", {}, d.ten), nut("Lấy lại", async () => { try { await goi("POST", `/du-an/${d.ma}/lay-lai`); location.hash = "#/du-an/" + d.ma; } catch (e) { baoLoi(e); } }))))));
+    const moi = () => { location.hash = "#/du-an/moi"; }, tim = h("input", { type: "search", placeholder: "Tìm dự án", "aria-label": "Tìm dự án", oninput: () => bay() }), o = h("div");
+    const khung = khungDs({ tim, nut: nut("Dự án mới", moi, { bt: "them", kieu: "nut-xac-nhan" }) });
+    const the = (d) => h("li", { class: "the-kinh da-the" }, h("a", { class: "cg-mo", href: "#/du-an/" + d.ma }, hinhDuAn(d, 24), h("div", {}, h("strong", {}, d.ten), h("p", {}, d.so_cuoc ? `${d.so_cuoc} cuộc` : "Chưa có cuộc nào"))), h("a", { class: "nut-chu", href: "#/tro-chuyen/da." + d.ma, "aria-label": "Trò chuyện trong " + d.ten }, "Trò chuyện"));
+    function bay() {
+      const t = thuong(tim.value.trim()), ds = kho.ds.filter((d) => thuong(d.ten).includes(t));
+      o.replaceChildren(ds.length ? h("ul", { class: "cg-luoi" }, ds.map(the)) : conTrong(t ? "Không có dự án nào khớp." : "Chưa có dự án nào. Bấm Dự án mới để gom các cuộc cùng một việc lớn."));
+    }
+    bay(); khung.ds.append(o); goc.append(khung.el);
+    if (kho.rac.length) khung.ds.append(h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), `Dự án đã bỏ (${kho.rac.length})`), h("ul", { class: "ds-gan" }, kho.rac.map((d) => h("li", {}, h("strong", {}, d.ten), nut("Lấy lại", async () => { try { await goi("POST", `/du-an/${d.ma}/lay-lai`); location.hash = "#/du-an/" + d.ma; } catch (e) { baoLoi(e); } }))))));
   } catch (e) { goc.replaceChildren(khoiLoi(e, () => { goc.replaceChildren(); ve(goc, ma); })); }
 }
 

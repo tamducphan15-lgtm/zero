@@ -81,7 +81,7 @@ async function veDanhSach(goc) {
   } }); if (thuoc.thu_muc) o.webkitdirectory = true; o.click(); };
   const tuViet = () => hien("Viết kỹ năng", formBai({}, async (k) => { const { ma } = await goi("POST", "/ky-nang", k); location.hash = noi(ma); }, dong));
   const khung = khungDs({ nhan: "Lọc kỹ năng", tim: oTim, doi: (ma) => { loc = ma; if (ma) oTim.value = ""; tim = thuong(oTim.value.trim()); if (kho) ve(); },
-    nut: [nut("Tự viết", tuViet, { bt: "sua", kieu: "hep-hinh" }), nut("Nhờ Zero viết", nhoViet, { bt: "chat", kieu: "nut-xac-nhan" }), thucDon("Cách thêm khác", "ba_cham", () => [["nhap_vao", "Nhập tệp zip", () => chonTep({ accept: ".zip,.skill,.md" })], ["thu_muc", "Nhập thư mục", () => chonTep({ thu_muc: 1 })]])] });
+    nut: [nut("Tự viết", tuViet, { bt: "sua", kieu: "chi-may" }), nut(h("span", {}, "Nhờ ", h("span", { class: "chi-may" }, "Zero "), "viết"), nhoViet, { bt: "chat", kieu: "nut-xac-nhan" }), thucDon("Cách thêm khác", "ba_cham", () => [innerWidth <= 860 && ["sua", "Tự viết", tuViet], ["nhap_vao", "Nhập tệp zip", () => chonTep({ accept: ".zip,.skill,.md" })], ["thu_muc", "Nhập thư mục", () => chonTep({ thu_muc: 1 })]])] });
   goc.append(khung.el); khung.ds.append(oPhu, than);
 
   const theNhap = (c) => { // Zero thấy việc lặp lại, hỏi có lưu không

@@ -87,7 +87,7 @@ function dungKhung() {
   // Điện thoại: thanh trên không đủ chỗ nên ai đang dùng, ô đổi bộ não, tông và Đăng xuất nằm ở chân ngăn kéo; tên bộ não đang mở thì luôn hiện dưới tên trang
   const { nguoi } = phien.toi, tenNao = h("p", { class: "ten-nao" }), oNao = h("div", { class: "o-nao" }), tongNho = nutHinh("sang", "Đổi tông sáng, tối", () => tong.click());
   const chan = h("div", { class: "chan-ngan" }, h("div", { class: "chan-ai" }, h("strong", {}, nguoi.ten), oNao), tongNho, nut("Đăng xuất", dangXuat, { bt: "ra", kieu: "nut-chu", title: "Đăng xuất" }));
-  const ngan = h("div", { class: "ngan", id: "ngan", onclick: (e) => { if (e.target.closest("a")) dongNgan(); } }, h("nav", { class: "ben", "aria-label": "Các trang" }, h("div", { class: "hieu" }, "ZERO"),
+  const ngan = h("div", { class: "ngan", id: "ngan", onclick: (e) => { if (e.target.closest("a")?.hash === location.hash) dongNgan(); } }, h("nav", { class: "ben", "aria-label": "Các trang" }, h("div", { class: "hieu" }, "ZERO"),
     h("button", { type: "button", class: "muc muc-tim", title: "Tìm trang, cuộc trò chuyện, tệp, lệnh (Ctrl K)", onclick: () => { dongNgan(); moTim(); } }, bieu("tim", 19), h("span", {}, "Tìm"), h("kbd", {}, "Ctrl K")), cacMuc, nutHinh("thu_cot", "Thu gọn hoặc mở thanh bên", thu, { class: "nut-thu" })), ds.el, chan);
   const nutNgan = nutHinh("thuc_don", "Mở danh sách", () => dongNgan(false), { class: "chi-nho", "aria-expanded": "false", "aria-controls": "ngan" });
   const nho = matchMedia("(max-width: 860px)");
@@ -97,9 +97,12 @@ function dungKhung() {
     const ds = muc.filter((m) => m.dataset.moi != null).map((m) => m.title), nhan = ["Mở danh sách", ...ds].join(", "); nutNgan.classList.toggle("co-moi", ds.length > 0); if (nutNgan.title !== nhan) { nutNgan.title = nhan; nutNgan.setAttribute("aria-label", nhan); }
   };
   new MutationObserver(coMoi).observe(cacMuc, { subtree: true, attributes: true, attributeFilter: ["data-moi", "title"] });
+  // Ngăn kéo mở ra là thêm một bước vào lịch sử ({ ngan }): bấm lùi thì chỉ đóng nó. Đóng cách khác, hay lùi từ trang sau về trúng bước đó, thì tự bỏ qua. Bấm một trang trong ngăn kéo thì để lúc đổi trang mới đóng, lùi ngay ở đây là lùi mất trang vừa bấm
+  let dangLui = false;
   function dongNgan(dong = true) {
     if (!nho.matches && !dong) return;
     document.body.classList.toggle("mo-ngan", !dong);
+    if (!dong && !history.state?.ngan) history.pushState({ ngan: 1 }, ""); else if (dong && history.state?.ngan && !dangLui) { dangLui = true; history.back(); }
     nutNgan.setAttribute("aria-expanded", String(!dong));
     ngan.inert = nho.matches && dong;
     if (!dong) bungMuc(false);
@@ -152,9 +155,9 @@ function dungKhung() {
 
   let maTruoc, meTruoc;
   function doiTrang() {
-    const [, ma_, con, tin] = location.hash.split("/"), ma = ma_ || "tro-chuyen"; // "#/" trơ cũng là Trò chuyện
+    const [, ma_, con, tin] = location.hash.replace(/[?&]loc=[^&]*$/, "").split("/"), ma = ma_?.split("?")[0] || "tro-chuyen"; // "#/" trơ cũng là Trò chuyện
     if (ma !== maTruoc) document.querySelectorAll("dialog[open]:not(.tim-nhanh)").forEach((d) => d.close()); // sang trang khác thì hộp thoại của trang cũ không được che trang mới. Trừ ô tìm nhanh: Ctrl K bấm ngay sau một cú đổi trang thì ô tìm mở trước khi tới dòng này, đóng nó là chữ đang gõ rơi vào ô soạn
-    maTruoc = ma;
+    maTruoc = ma; dongNgan(); // tới bằng đường nào ngăn kéo cũng không che trang mới
     const t = TRANG.find((x) => x.ma === ma) || khongVao(ma), laChat = t === TRANG[0], me = meCua(t), the = TRANG.filter((x) => !x.an && meCua(x) === me);
     muc.forEach((m, i) => (MUC[i] === me ? m.setAttribute("aria-current", "page") : m.removeAttribute("aria-current")));
     const nha = MUC.indexOf(me) > 0 && nhomCua(me);
@@ -184,6 +187,7 @@ function dungKhung() {
     }
   }
   addEventListener("hashchange", doiTrang, { signal: boNghe.signal });
+  addEventListener("popstate", () => { dangLui = false; if (!history.state?.ngan) dongNgan(); }, { signal: boNghe.signal });
   dongNgan(); doiTrang(); ds.lamMoi();
 }
 

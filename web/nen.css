@@ -103,7 +103,10 @@ summary::-webkit-details-marker { display: none; }
 /* Khung chung cho trang danh sách (khungDs ở dom.js): cột lọc dính khi cuộn, phần chính là một hàng đầu rồi danh sách. Dưới 860px cột lọc thành một hàng viên vuốt ngang */
 .kd { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: var(--space-18); align-items: start; }
 .kd.mot { grid-template-columns: minmax(0, 1fr); }
-.kd-dong:empty + .kd-thu { visibility: hidden; } /* chưa có dữ liệu thì chưa có cột để gập */
+.kd.mot > .kd-loc, .kd-dong:empty ~ .kd-thu { display: none; } /* không có dòng nào thì không có gì để gập */
+.kd.cho { animation: hien-kd 0s 1s both; } /* máy chủ chậm quá thì thôi đợi */
+@keyframes hien-kd { from { visibility: hidden; } to { visibility: visible; } }
+.kd-dong[hidden] + * { margin-top: 0; border-top: 0; } /* thứ trang đặt dưới các dòng lọc nay đứng đầu cột */
 .kd-loc { position: sticky; top: var(--space-18); display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); max-height: calc(100dvh - 160px); }
 .kd-dong { width: 100%; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: var(--space-2); }
 .kd-dong h3 { padding: var(--space-12) var(--space-12) var(--space-4); font-size: var(--fs-12); font-weight: var(--fw-600); color: var(--text3); }
@@ -126,6 +129,9 @@ summary::-webkit-details-marker { display: none; }
   .kd.thu { grid-template-columns: 42px minmax(0, 1fr); }
   .thu .kd-dong :is(span, small, h3) { display: none; }
   .thu .kd-dong button { justify-content: center; padding-inline: 0; }
+  .kd-loc > .kd-thu { position: absolute; top: 0; right: 0; width: 38px; min-height: 38px; backdrop-filter: blur(8px); } /* cùng hàng với dòng đầu; mờ phía sau để dòng cuộn qua không lẫn */
+  .kd:not(.thu) .kd-dong > :first-child { width: calc(100% - 42px); }
+  .thu .kd-loc > .kd-thu { position: static; order: -1; width: 100%; }
 }
 .man-che, .nut-hinh.chi-nho, .cho-lv, .muc-het { display: none; }
 /* Trang có thứ mới chưa xem: mảng đặt data-moi="<số>" lên mục của trang đó (mang.js, giao kèo data-moi), nhóm đang gập thì tên nhóm mang tổng. Có con số nên không chỉ dựa vào màu */
@@ -358,7 +364,7 @@ progress::-moz-progress-bar { background: var(--accent2); }
 @media (min-width: 861px) { .the-trang > nav { flex-wrap: wrap; overflow: visible; } } /* màn rộng thì mọi thẻ đều thấy; điện thoại thì vuốt ngang, còn thẻ thì mờ ở mép */
 @media (max-width: 860px) {
   .nut-hinh.chi-nho { display: inline-flex; }
-  .nut-hinh.chi-to, .dau-ten, .nut-thu, .o-nao > svg { display: none; }
+  .nut-hinh.chi-to, .chi-may, .dau-ten, .nut-thu, .o-nao > svg { display: none; }
   .dau { display: flex; padding: 0 var(--space-8); gap: var(--space-4); }
   .ten-trang { flex: 1; min-width: 0; }
   .dau > .dong-tt > span.l-toi, .dau > .dong-tt:not(:has(.l-chay, .l-can)) { display: none; } /* việc còn lâu mới tới thì nhường chỗ cho tên trang */
@@ -408,6 +414,8 @@ progress::-moz-progress-bar { background: var(--accent2); }
   .cot-ht { min-height: 40dvh; }
   .nut-chu { font-size: var(--fs-14); }
   .trang-cot { padding: var(--space-14) var(--space-12) 84px; }
+  .muc-luc { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--space-12)); padding-inline: var(--space-4) 44px; mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+  .muc-luc a { flex: none; }
   .the-trang { width: 100%; margin: 0; padding: 0 0 0 var(--space-6); }
   .kd { grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
   .kd-loc { position: static; min-height: 44px; max-height: none; min-width: 0; margin-inline: calc(-1 * var(--space-12)); }
