@@ -194,6 +194,7 @@ def test_bam_chay_quy_trinh_la_chay_luon_dieu_dan_cho_lan_nay_go_ngay_canh_nut(t
 def test_dat_theo_gio_hoi_gio_tai_cho_mac_dinh_mot_lan(tam, p):  # noqa: F811
     truoc = {v["ma"] for v in tam.goi("GET", "/api/viec")}
     p.goto("/#/viec")
+    p.get_by_role("button", name="Giao việc", exact=True).click()
     p.get_by_label("Giao việc gì?").fill("noi Ghi nhịp")
     p.get_by_role("button", name="Đặt theo giờ").click()
     expect(p.get_by_label("Khi nào chạy")).to_have_value("mot_lan")
@@ -369,6 +370,7 @@ def test_nhieu_viec_toi_gio_mot_luc_thi_chay_tung_dot(tam, gio, monkeypatch):  #
 def test_dat_theo_gio_va_sua_bang_ban_phim_esc_dong_duoc_con_tro_khong_roi(tam, gio, p):  # noqa: F811
     p.goto("/#/viec")
     nut_gio, giao_viec = p.get_by_role("button", name="Đặt theo giờ"), p.get_by_label("Giao việc gì?")
+    p.get_by_role("button", name="Giao việc", exact=True).press("Enter")
     giao_viec.fill("Báo doanh thu hôm qua")
     nut_gio.press("Enter")
     expect(p.get_by_label("Khi nào chạy")).to_be_focused()
@@ -380,7 +382,7 @@ def test_dat_theo_gio_va_sua_bang_ban_phim_esc_dong_duoc_con_tro_khong_roi(tam, 
     p.get_by_label("Khi nào chạy").select_option("ngay")
     p.get_by_role("button", name="Đặt lịch").press("Enter")
     expect(p.locator(".bao-noi")).to_contain_text("Đã đặt")
-    expect(giao_viec).to_be_focused()
+    expect(nut_gio).to_be_focused()  # đặt xong thì ô giao việc đóng lại
     the = p.locator(".bv-dong", has_text="Báo doanh thu hôm qua")
     if the.get_attribute("open") is None:
         the.locator("summary").first.press("Enter")

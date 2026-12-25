@@ -1,9 +1,9 @@
 // Bot khách: lập bot, chọn chuyên gia, giờ trực, trả lời ai; chạy bộ đề và xem kết quả rồi mới bật tự trả lời; thử nhắn như khách; điều bot đã học.
-import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, lucNao, NET } from "../dom.js";
+import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, lucNao, conTrong, NET } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { khoiRieng } from "../rieng.js";
 import { chonO, bam } from "./cong_su.js";
-import { TEN_KENH, tien, viet, oTien, soTien } from "./khach.js";
+import { TEN_KENH, tien, viet, oTien, soTien, dauDs } from "./khach.js";
 
 NET.bot = "M12 8V4H8M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2ZM2 14h2M20 14h2M15 13v2M9 13v2";
 const D = "/bot-khach", CHE = [["tat", "Tắt"], ["soan", "Soạn chờ duyệt"], ["tu", "Tự trả lời"]], THU = ["Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "CN"];
@@ -12,7 +12,6 @@ const di = (con) => { location.hash = "#/khach/bot" + (con ? "/" + con : ""); };
 
 // Thẻ Bot trả lời của trang Khách
 export async function veBotKhach(goc, con) {
-  goc.classList.add("kh-hep");
   try {
     const r = await lay(D), lai = () => { goc.replaceChildren(); return veBotKhach(goc, con); };
     if (con === "moi") return goc.append(veQuay(), h("section", { class: "the-kinh khoi" }, h("h2", {}, "Lập bot"), mau(r, null, async (t) => di((await goi("POST", D, t)).ma), () => di(""))));
@@ -25,12 +24,12 @@ const huyChe = (c) => h("span", { class: "huy " + { tat: "", soan: "cho", tu: "t
 const veThu = (t) => (!t ? "Chưa chạy bộ đề" : t.trang_thai === "dang" ? `Đang chạy bộ đề, ${t.xong} trên ${t.tong} câu` : t.trang_thai === "hong" ? "Lần chạy bộ đề gần nhất bị dừng" : `Bộ đề đúng ${t.dat} trên ${t.tong} câu` + (t.cu ? ", nhưng tài liệu hay cách làm đã đổi từ lần đó" : ""));
 
 function veDs(goc, r, lai) {
-  goc.append(h("p", { class: "dan" }, "Bot trả lời khách bằng bảng giá của tiệm. Tài liệu không có thì gọi người."), r.quan_ly ? h("div", {}, nut("Lập bot", () => di("moi"), { bt: "them", kieu: "nut-xac-nhan" })) : "");
-  goc.append(r.ds.length ? h("ul", { class: "ds-the" }, r.ds.map((x) => h("li", { class: "the-kinh ung-dung" }, h("div", { class: "ud-ten" }, h("h2", {}, h("a", { class: "bk-ten", href: "#/khach/bot/" + x.ma }, x.ten)), huyChe(x.che_do)),
-    h("p", {}, `${x.dat.shop}. Theo cách làm của ${x.chuyen_gia?.ten || "một chuyên gia đã bỏ"}, đọc được ${x.mon} món có giá.`), h("p", { class: "nho" }, x.kenh.length ? "Trực ở " + x.kenh.map((k) => `${TEN_KENH[k.loai]} ${k.ten}`).join(", ") : "Chưa trực kênh nào"), h("p", { class: "nho" }, veThu(x.bai_thu)))))
-    : h("div", { class: "trong" }, bieu("bot", 28), h("h2", {}, "Chưa có bot nào"), h("p", {}, "Cần một chuyên gia có bảng giá trong Tài liệu riêng. Chưa có thì lúc lập bot tạo luôn được.")));
+  const nutLap = r.quan_ly && nut("Lập bot", () => di("moi"), { bt: "them", kieu: "nut-xac-nhan" });
+  if (!r.ds.length) return goc.append(conTrong("Chưa có bot nào.", nutLap));
+  goc.append(dauDs(`${r.ds.length} bot`, nutLap), h("ul", { class: "ds-the kh-luoi" }, r.ds.map((x) => h("li", { class: "the-kinh ung-dung" }, h("div", { class: "ud-ten" }, h("h2", {}, h("a", { class: "bk-ten", href: "#/khach/bot/" + x.ma }, x.ten)), huyChe(x.che_do)),
+    h("p", {}, `${x.dat.shop}. Theo cách làm của ${x.chuyen_gia?.ten || "một chuyên gia đã bỏ"}, đọc được ${x.mon} món có giá.`), h("p", { class: "nho" }, x.kenh.length ? "Trực ở " + x.kenh.map((k) => `${TEN_KENH[k.loai]} ${k.ten}`).join(", ") : "Chưa trực kênh nào"), h("p", { class: "nho" }, veThu(x.bai_thu))))));
   const t = r.tien, o = h("input", { type: "number", min: "1", step: "1", value: String(t.tran), disabled: !r.quan_ly, onchange: async () => { try { await goi("PATCH", D + "/tien/tran", { tran: Number(o.value) }); bao("Đã lưu."); await lai(); } catch (e) { baoLoi(e); } } });
-  if (r.ds.length) goc.append(h("section", { class: "the-kinh khoi" }, h("h2", {}, "Tiền AI cho khách tháng này"), h("p", {}, `Đã dùng ${t.thang.toLocaleString("vi-VN")} đô trên ${t.tran.toLocaleString("vi-VN")} đô. Tới 80% thì báo, chạm trần thì bot thôi trả lời và khách được báo có nhân viên.`), h("progress", { max: String(t.tran), value: String(t.thang), "aria-label": "Đã dùng" }), h("div", { class: "kh-hen" }, oNhap("Trần mỗi tháng, đô", o))));
+  goc.append(h("section", { class: "the-kinh khoi" }, h("h2", {}, "Tiền AI cho khách tháng này"), h("p", {}, `Đã dùng ${t.thang.toLocaleString("vi-VN")} đô trên ${t.tran.toLocaleString("vi-VN")} đô. Tới 80% thì báo, chạm trần thì bot thôi trả lời và khách được báo có nhân viên.`), h("progress", { max: String(t.tran), value: String(t.thang), "aria-label": "Đã dùng" }), h("div", { class: "kh-hen" }, oNhap("Trần mỗi tháng, đô", o))));
 }
 
 function mau(r, x, gui, thoi) {

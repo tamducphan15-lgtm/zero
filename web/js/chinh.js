@@ -13,7 +13,7 @@ import { gop, napMang } from "./mang.js";
 import { timNhanh } from "./tim-nhanh.js";
 
 const CO_SAN = [
-  { ma: "viec", ten: "Việc", tenThe: "Mọi việc", ta: "Việc Zero làm thay anh chị: làm ngay, tới giờ, lặp lại, hay khi có chuyện xảy ra.", cach: ["Gõ việc cần giao rồi bấm Giao Zero làm ngay. Zero làm nền, xong báo ở chuông.", "Muốn có giờ thì bấm Đặt theo giờ: một lần, mỗi ngày, mỗi tuần.", "Nhắc một câu cũng được, như \"15 phút nữa nhắc tôi gọi lại cho kho\"."], bt: "viec", nhom: "lam", thu: 1, taCaCon: true, ve: trangViec },
+  { ma: "viec", ten: "Việc", tenThe: "Mọi việc", ta: "Việc Zero làm thay anh chị: làm ngay, tới giờ, lặp lại, hay khi có chuyện xảy ra.", cach: ["Bấm Giao việc, gõ việc cần làm. Zero làm nền, xong báo ở chuông. Câu có giờ như \"7 giờ tối mỗi ngày\" thì Zero mời đặt lịch.", "Muốn có giờ thì bấm Đặt theo giờ: một lần, mỗi ngày, mỗi tuần.", "Nhắc một câu cũng được, như \"15 phút nữa nhắc tôi gọi lại cho kho\"."], bt: "viec", nhom: "lam", thu: 1, taCaCon: true, ve: trangViec },
   { ma: "ung-dung", ten: "Ứng dụng", tenThe: "Mọi ứng dụng", ta: "Nối lịch, email, phần mềm bán hàng, bảng tính. Nối xong, hỏi câu sau là Zero dùng được.", tu: "kết nối tài khoản ngoài liên kết", taCaCon: true, bt: "ung_dung", nhom: "nang", thu: 2, ve: trangUngDung },
   { ma: "bai-hoc", ten: "Bài học", ta: "Điều Zero rút ra khi anh chị sửa câu trả lời. Điều về anh chị thì ở Trí nhớ, cách làm sẵn cho việc lặp lại thì ở Kỹ năng.", cach: ["Khi Zero trả lời chưa đúng, bấm Chưa đúng ngay dưới câu đó.", "Viết thế nào mới đúng, ví dụ: Giá phải viết 1.250.000đ.", "Zero trả lời lại và nhớ cho lần sau. Nói thẳng trong chat cũng được."], bt: "bai_hoc", trong: "tri-nho", thu: 10, ve: trangBaiHoc },
   { ma: "model", ten: "Model, chi phí", tenThe: "Chọn model", tu: "tiền tốn claude chatgpt trí tuệ", ta: "Bộ máy Zero dùng để nghĩ. Đổi lúc nào cũng được, trí nhớ và tệp giữ nguyên.", bt: "model", nhom: "may", thu: 1, taCaCon: true, chiChu: true, ve: trangKhoi("model") },
@@ -144,7 +144,7 @@ function dungKhung() {
   };
   addEventListener("tong", veTong, { signal: boNghe.signal }); veTong();
   const [dongViec, chuong] = taoChuong(chat, () => document.body.classList.contains("o-chat"), ds.lamMoi, boNghe.signal);
-  const choI = h("span"), dauPhai = h("div", { class: "dau-phai" }, choI, nutHinh("them", "Cuộc mới", () => di(null), { class: "chi-nho" }), chuong, tong, h("span", { class: "dau-ten" }, nguoi.ten), nutHinh("ra", "Đăng xuất", dangXuat, { class: "chi-to" }), h("span", { class: "cho-lv" }));
+  const choI = h("span", { class: "cho-i" }), dauPhai = h("div", { class: "dau-phai" }, choI, nutHinh("them", "Cuộc mới", () => di(null), { class: "chi-nho" }), chuong, tong, h("span", { class: "dau-ten" }, nguoi.ten), nutHinh("ra", "Đăng xuất", dangXuat, { class: "chi-to" }), h("span", { class: "cho-lv" }));
   const dau = h("header", { class: "dau" }, nutNgan, h("div", { class: "ten-trang" }, tieuDe, tenNao), dongViec, dauPhai);
   const datNao = () => { nho.matches ? chan.firstChild.append(oNao) : nutNgan.after(oNao); for (const n of nhom) n.nutNhom.disabled = nho.matches; }; // một ô chọn, hai chỗ đứng. Ở điện thoại các nhóm bung hết, tên nhóm chỉ là chữ
   nho.addEventListener("change", datNao, { signal: boNghe.signal }); datNao();

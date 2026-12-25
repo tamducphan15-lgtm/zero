@@ -149,7 +149,7 @@
   --radius-vien: 999px; /* viên thuốc: nhãn, huy hiệu */
 
   /* Bố cục (câu 41: giữ bố cục Javis cũ) */
-  --rail-w: 160px;
+  --rail-w: 176px;
   --rail-w-collapsed: 60px;
   --topbar-h: 52px;
   --ctl-h: 40px;       /* một chiều cao chung cho nút và ô nhập đứng cạnh nhau */
@@ -257,5 +257,5 @@
 
 /* ---------- Cỡ chữ ---------- */
 :root[data-co="nho"] { --co: 0.92; }
-:root[data-co="lon"] { --co: 1.12; --rail-w: 174px; }
-:root[data-co="rat_lon"] { --co: 1.25; --rail-w: 190px; }
+:root[data-co="lon"] { --co: 1.12; --rail-w: 190px; }
+:root[data-co="rat_lon"] { --co: 1.25; --rail-w: 206px; }

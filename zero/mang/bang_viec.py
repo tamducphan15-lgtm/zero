@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends
 
-from .. import bao, hoi_thoai, kho, luot, nhat_ky, telegram, theo_lich, viec_dai
+from .. import bao, cau_lich, hoi_thoai, kho, luot, nhat_ky, telegram, theo_lich, viec_dai
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
 from . import chu_dong, cong_su, quy_trinh, team
@@ -126,7 +126,7 @@ async def quyet_goi_y(bo_nao: str, nguoi_: str, ma: str, nhan: bool, loi_giao: s
         raise
 
 
-TAT = ("Công tắc \"Zero tự làm việc nền\" đang Tắt nên việc chưa chạy.", "Bật lại ở đầu trang Việc rồi bấm lần nữa.", 409)
+TAT = ("Công tắc \"Zero tự làm việc nền\" đang Tắt nên việc chưa chạy.", "Bật lại ở trang Việc rồi bấm lần nữa.", 409)
 
 
 # ---------- làm lại đúng chỗ chưa đạt ----------
@@ -281,6 +281,12 @@ async def truoc_giao(l) -> None:
     """Câu trả lời vừa đặt việc thì kèm thẻ nhỏ của việc đó, để sửa giờ hay tắt ngay tại chỗ."""
     if not l.nen and l.hoi and (ds := [v["ma"] for v in kho.doc(l.bo_nao, "SELECT ma FROM viec WHERE nguoi=? AND noi_dat=? AND noi_dat<>'' AND xoa=0 AND luc>=? ORDER BY rowid", l.nguoi["ma"], l.hoi_thoai, l.hoi["luc"])]):
         l.ke("viec", ds)
+
+
+@router.post("/api/bang-viec/doc-cau")
+def _doc_cau(cau: str = can()):
+    """Câu đang gõ ở ô giao việc có hẹn giờ không: trang hỏi để đổi nút và điền sẵn biểu mẫu."""
+    return cau_lich.doc(cau[:4000], theo_lich.dong_ho())
 
 
 @router.put("/api/bang-viec/che-do")

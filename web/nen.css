@@ -1,5 +1,5 @@
 /* Khung trang và các mảnh dùng chung. Màu, cỡ chữ, khoảng cách, góc bo lấy từ mau.css; bố cục theo DESIGN.md:
-   thanh bên 160px (thu còn 60px) có bốn nhóm gập, thanh trên 52px, từ 860px trở xuống thanh bên thành ngăn kéo. */
+   thanh bên 176px (thu còn 60px) có bốn nhóm gập, thanh trên 52px, từ 860px trở xuống thanh bên thành ngăn kéo. */
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; }

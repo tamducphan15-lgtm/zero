@@ -67,7 +67,7 @@ def test_don_con_thieu_gia_thi_khong_xac_nhan_duoc_va_noi_ro_thieu_gi(p, lan, ta
     the.get_by_role("button", name="Xác nhận, báo khách").click()
     expect(p.get_by_text("Đã xác nhận đơn của Lan và nhắn khách.")).to_be_visible()
     expect(p.locator(".bao-noi", has_text="Đã lưu.")).to_have_count(0)  # hai lần bấm liền nhau không để lại hai lời báo chồng nhau
-    p.get_by_label("Lọc đơn").select_option("chot")
+    p.get_by_role("group", name="Lọc đơn").get_by_role("button", name="Đã xác nhận").click()
     the.get_by_role("button", name="Sửa").click()
     gia.fill("30k")
     p.get_by_role("button", name="Lưu").click()

@@ -1,3 +1,4 @@
+.qt-luoi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: var(--space-14); align-items: start; }
 .ds-buoc { display: flex; flex-direction: column; gap: var(--space-12); }
 .buoc-chay { display: flex; gap: var(--space-10); min-width: 0; }
 .buoc-chay > :last-child { flex: 1; min-width: 0; }

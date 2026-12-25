@@ -1,6 +1,7 @@
 // Trang Sự kiện: nơi chuyện bên ngoài đi vào Zero. Người chỉ bấm chọn ô của sự kiện mẫu, không phải viết đường dẫn.
-import { h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, chepChu, lucNao, gonTen } from "../dom.js";
+import { h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, chepChu, lucNao, gonTen, thuong, escDong, khungDs, conTrong } from "../dom.js";
 import { goi, lay } from "../goi.js";
+import { chuGon } from "./cong_su.js";
 
 const LOAI = { webhook: ["nhap_vao", "Dịch vụ khác gọi vào"], trang: ["hoi", "Canh một trang web"], ung_dung: ["ung_dung", "Canh dòng mới trong ứng dụng"] };
 const XEM = [["doi", "Có gì đổi"], ["chu", "Có chữ này"], ["gia", "Giá"]];
@@ -202,40 +203,51 @@ function the(n, napHet) {
 
 // ---------- trang ----------
 async function ve(goc, maTim) {
-  const cac = new Map(), ds = h("div", { class: "ds-the" }), oThem = h("div");
-  goc.append(oThem, ds);
-  const nutThem = nut("Thêm nơi báo tin", moThem, { bt: "them", kieu: "nut-xac-nhan nut-them" });
-  oThem.append(nutThem);
+  const cac = new Map(), ds = h("div", { class: "ds-the" }), oThem = h("div", { hidden: true });
+  let co = null, loc = "";
+  const tim = h("input", { type: "search", placeholder: "Tìm nơi báo tin", "aria-label": "Tìm nơi báo tin", oninput: () => khung.chon("") });
+  const nutThem = nut(chuGon("Thêm", "nơi báo tin"), () => (oThem.hidden ? moThem() : dong()), { bt: "them", kieu: "nut-xac-nhan", "aria-expanded": "false" });
+  const khung = khungDs({ nhan: "Lọc nơi báo tin", tim, nut: nutThem, doi: (ma) => { loc = ma; if (ma) tim.value = ""; if (co) bay(); } });
+  const HOP = { "": () => true, bat: (n) => n.bat, tat: (n) => !n.bat, ...Object.fromEntries(Object.keys(LOAI).map((l) => [l, (n) => n.loai === l])) };
+  const dem = () => khung.datLoc([["", "Tất cả", "luoi"], ["bat", "Đang bật", "xong"], ["tat", "Đang tắt", "dung"], ...Object.entries(LOAI).map(([l, [bt, ten]], i) => [l, ten, bt, !i && "Tin tới từ đâu"])].map(([ma, ten, bt, nhom]) => ({ ma, ten, bt, nhom, so: co ? co.filter(HOP[ma]).length : "\u2007" })));
+  khung.el.classList.add("kd-gon"); khung.ds.append(oThem, ds); dem(); goc.append(khung.el);
+  escDong(oThem, () => dong());
+  function dong() { const trongO = oThem.contains(document.activeElement); oThem.hidden = true; oThem.replaceChildren(); nutThem.setAttribute("aria-expanded", "false"); if (trongO) nutThem.focus({ preventScroll: true }); }
 
-  async function moThem() {
+  async function moThem(loai = "webhook") {
     let coTelegram;
     try { coTelegram = (await lay("/su-kien/telegram")).co; } catch (e) { return baoLoi(e); }
-    let loai = "webhook";
-    const khung = h("div"), dong = () => oThem.replaceChildren(nutThem);
+    const khungO = h("div");
     function ve() {
       const web = loai === "webhook", ten = h("input", { type: "text", required: web, maxlength: "80", placeholder: web ? "Ví dụ: Đơn mới từ trang bán hàng" : "Để trống thì Zero tự đặt" }), lam = phanLam(null, coTelegram, web ? "viec" : "bao"), canh = web ? null : phanCanh(loai);
-      khung.replaceChildren(bieuMau([canh?.el, oNhap("Tên", ten), lam.el], web ? "Tạo địa chỉ" : "Bắt đầu canh", async () => {
+      khungO.replaceChildren(bieuMau([canh?.el, oNhap("Tên", ten), lam.el], web ? "Tạo địa chỉ" : "Bắt đầu canh", async () => {
         const n = await goi("POST", "/su-kien", { loai, ten: ten.value, ...lam.doc(), ...(canh ? { canh: canh.doc() } : {}) });
-        dong(); await nap();
+        dong(); khung.chon(""); tim.value = ""; await nap();
         if (web) cac.get(n.ma).diaChi(n.dia_chi); else bao(n.thay);
         cac.get(n.ma).el.scrollIntoView({ block: "center" });
       }, nut("Thôi", dong)));
     }
-    oThem.replaceChildren(h("div", { class: "the-kinh khoi" }, h("p", { class: "sk-nhan" }, "Tin tới từ đâu?"), chonMot("loai", Object.entries(LOAI).map(([m, [, t]]) => [m, t]), loai, (m) => { loai = m; ve(); }), khung));
-    ve();
+    oThem.replaceChildren(h("div", { class: "the-kinh khoi" }, h("p", { class: "sk-nhan" }, "Tin tới từ đâu?"), chonMot("loai", Object.entries(LOAI).map(([m, [, t]]) => [m, t]), loai, (m) => { loai = m; ve(); }), khungO));
+    oThem.hidden = false; nutThem.setAttribute("aria-expanded", "true");
+    ve(); khungO.querySelector("input")?.focus({ preventScroll: true });
   }
 
+  const trong = conTrong("Chưa có nơi báo tin nào. Bấm thử:", nut("Báo khi một trang web đổi giá", () => moThem("trang"))), khongCo = conTrong("");
+  function bay() {
+    const t = thuong(tim.value.trim()), els = co.filter((n) => HOP[loc](n) && thuong([n.ten, n.dich.giao, n.canh?.url].filter(Boolean).join(" ")).includes(t)).map((n) => cac.get(n.ma).el);
+    khongCo.firstChild.textContent = t ? "Không có nơi báo tin nào khớp." : "Mục này chưa có gì.";
+    if (!els.length) els.push(co.length ? khongCo : trong);
+    if (els.length !== ds.children.length || els.some((e, i) => ds.children[i] !== e)) ds.replaceChildren(...els);
+  }
   let hen;
   async function nap() {
     clearTimeout(hen);
     if (!goc.isConnected) return;
     if (!document.hidden) try {
-      const co = await lay("/su-kien");
+      co = await lay("/su-kien");
       for (const n of co) cac.has(n.ma) ? cac.get(n.ma).moi(n) : cac.set(n.ma, the(n, nap));
       for (const ma of cac.keys()) if (!co.some((n) => n.ma === ma)) cac.delete(ma);
-      const els = co.map((n) => cac.get(n.ma).el);
-      if (!els.length) ds.replaceChildren(h("div", { class: "trong" }, bieu("nhap_vao", 28), h("h2", {}, "Chưa có nơi báo tin nào"), h("p", {}, "Ví dụ: trang bán hàng có đơn mới thì gọi vào đây, Zero xem kho rồi báo mã nào thiếu.")));
-      else if (els.length !== ds.children.length || els.some((e, i) => ds.children[i] !== e)) ds.replaceChildren(...els);
+      dem(); bay();
       if (maTim && cac.has(maTim)) { const t = cac.get(maTim); maTim = null; t.moTin(); t.el.scrollIntoView({ block: "start" }); t.el.classList.add("chi-vao"); }
     } catch (e) { if (!cac.size) ds.replaceChildren(khoiLoi(e, nap)); }
     clearTimeout(hen);
@@ -256,4 +268,4 @@ export function duoiTin(tin) {
   })) : null;
 }
 
-export const trang = [{ ma: "su-kien", ten: "Sự kiện", bt: "nhap_vao", trong: "viec", thu: 20, tu: "webhook canh trang web đơn mới báo giá đổi", ta: "Khi nơi khác có tin mới, như có đơn mới hay một trang web đổi nội dung, Zero tự làm việc anh chị dặn sẵn.", ve }];
+export const trang = [{ ma: "su-kien", ten: "Sự kiện", bt: "nhap_vao", trong: "viec", thu: 20, tu: "webhook canh trang web đơn mới báo giá đổi", ta: "Khi nơi khác có tin mới, như có đơn mới hay một trang web đổi nội dung, Zero tự làm việc anh chị dặn sẵn.", cach: ["Bấm Thêm nơi báo tin, chọn tin tới từ đâu.", "Dặn Zero làm gì khi có tin, ví dụ: có đơn mới thì xem kho rồi báo mã nào thiếu.", "Dịch vụ khác gọi vào thì chép địa chỉ Zero đưa, dán vào chỗ họ hỏi webhook."], ve }];

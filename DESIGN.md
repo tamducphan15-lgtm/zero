@@ -173,7 +173,7 @@ Bảng màu là nền tối ngả tím với một điểm cam ấm; mọi màu 
 
 ## Layout
 
-Bố cục giữ như Javis cũ (câu 41): thanh bên trái rộng 160px, thu lại còn 60px; thanh trên cao 52px có ở mọi trang; phần còn lại là trang đang mở. Trên thanh bên, mục Trò chuyện đứng riêng trên cùng, rồi bốn nhóm gập, nhóm Hệ thống ghim xuống đáy. Danh sách trang của Javis ở `web/trang-cu.md`.
+Bố cục giữ như Javis cũ (câu 41): thanh bên trái rộng 176px, thu lại còn 60px; thanh trên cao 52px có ở mọi trang; phần còn lại là trang đang mở. Trên thanh bên, mục Trò chuyện đứng riêng trên cùng, rồi bốn nhóm gập, nhóm Hệ thống ghim xuống đáy. Danh sách trang của Javis ở `web/trang-cu.md`.
 
 - **Thanh bên** (25/12/2026): Làm việc (Việc, Của tôi, Chuyên gia, Team, Khách), Bộ não (Wiki, Tệp, Trí nhớ, Chia sẻ), Năng lực (Kỹ năng, Ứng dụng, Code), Hệ thống (Model, chi phí; Máy này, Cài đặt, Tài khoản). Mỗi lúc một nhóm mở và được nhớ. Nhóm gập có trang đang mở thì tên nhóm màu `accent-ink`, có thứ mới thì mang số. Trang phụ là thẻ trong trang mẹ.
 - **Thanh trên**: trái là ô đổi bộ não, giữa là việc nền đang có, phải là nút (i), chuông, tông, tên người, đăng xuất. Không ghi tên trang; riêng điện thoại thì có vì thanh bên nằm khuất.
@@ -236,7 +236,7 @@ Nút cao ít nhất 40px khi đứng cạnh ô nhập, chữ 16px, bo 8px.
 ### Do:
 - **Do** lấy mọi màu, cỡ chữ, khoảng cách, góc bo từ biến trong `web/mau.css`.
 - **Do** làm đủ cả hai tông cho mỗi màn, thử ở 390px và ở 1280px bề ngang.
-- **Do** giữ thanh bên 160px, thanh trên 52px và bốn nhóm như mục Layout.
+- **Do** giữ thanh bên 176px, thanh trên 52px và bốn nhóm như mục Layout.
 - **Do** dùng cam cho đúng một việc chính trên mỗi vùng: mục đang chọn hoặc nút xác nhận.
 - **Do** giữ chữ thân trang 16px trên điện thoại.
 
