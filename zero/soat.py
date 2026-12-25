@@ -1,6 +1,7 @@
 """Soát một câu trả lời trước khi giao: code trước, có điều nghi hay lượt đã ghi gì thì model khác đọc, sai thì viết lại đúng một lần."""
 import asyncio
 import json
+import re
 import time
 
 from . import dong_co, hoc, hoi_thoai, kho, khoa, kiem, loi_dan, luot, nhat_ky
@@ -66,25 +67,44 @@ async def _soat(l: "luot.Luot") -> None:
         return
     l.kiem["model"] = dong_co.model_khac(l.vet.get("model"))
     luot.luu(l)  # Zero tắt ngang lúc này thì câu trả lời đã nằm đủ trong sổ
-    l.phat("kiem", trang_thai="dang")
+    l.phat("kiem", trang_thai="dang", chu=dang_soat(ban, nghi))
     cham = await _cham(l, ban, nghi)
     if cham["dat"]:
         l.kiem["ket_qua"] = "dat"
         return
     l.kiem |= {"ket_qua": "con_nghi", "dieu": [*nghi, {"loai": "model", "chi_tiet": cham["vi_sao"]}]}
     luot.luu(l)
-    l.phat("kiem", trang_thai="viet_lai")
+    l.phat("kiem", trang_thai="viet_lai", chu=f"Đang sửa lại {', '.join(so)}" if (so := _so_ngo(nghi)) else "Đang sửa lại chỗ chưa khớp")
     moi = await _viet_lai(l)
     if not moi:
         return
     l.kiem["truoc"], l.chu = l.chu, moi
     ban = _luot_xong(l)
     nghi = await asyncio.to_thread(kiem.soat, ban)
+    l.phat("kiem", trang_thai="viet_lai", chu="Đang soát lại bản vừa sửa")
     try:
         cham = await _cham(l, ban, nghi)
     except (Loi, TimeoutError):
         cham = {"dat": not nghi, "vi_sao": nghi[0]["chi_tiet"] if nghi else ""}
     l.kiem |= {"ket_qua": "da_sua"} if cham["dat"] else {"dieu": [*nghi, {"loai": "model", "chi_tiet": cham["vi_sao"]}]}
+
+
+def _so_ngo(nghi: list[dict]) -> list[str]:
+    return next((m[1].split(", ")[:3] for d in nghi if (m := re.match(r"Không thấy (.+?) trong dữ liệu", d["chi_tiet"]))), [])
+
+
+_NGO = {"noi_xong": "Đang đối chiếu việc đã nói với các bước đã chạy", "hua_suong": "Đang xem điều đã hẹn có được đặt lịch chưa", "tep_khong_co": "Đang tìm lại tệp được nhắc tới", "so_la": "Đang tính lại các con số",
+        "giau_loi": "Đang xem lại bước chưa làm được", "khong_tim": "Đang xem đã tra đủ chỗ chưa", "dan_nguon": "Đang đối chiếu với trang Wiki được dẫn"}
+
+
+def dang_soat(ban: "kiem.LuotXong", nghi: list[dict]) -> str:
+    """Một câu cho người đợi: đang soát đúng thứ gì của câu trả lời vừa viết xong."""
+    if so := _so_ngo(nghi):
+        return f"Đang đối chiếu {', '.join(so)} với dữ liệu đã đọc"
+    if nghi:
+        return _NGO.get(nghi[0]["loai"], "Đang đối chiếu với các bước đã chạy")
+    tep = next((b["tep"]["duong"].rsplit("/", 1)[-1] for b in reversed(ban.buoc) if b.get("tep")), "")
+    return f"Đang đối chiếu với tệp {tep}" if tep else f"Đang đối chiếu với {len(ban.buoc)} bước đã chạy" if ban.buoc else "Đang đọc lại câu trả lời"
 
 
 def cac_phieu(l: "luot.Luot") -> str:

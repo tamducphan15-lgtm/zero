@@ -147,6 +147,14 @@ def test_dong_y_va_danh_dau_xong_ngay_tren_ban(p, tam, the_muon):  # noqa: F811
     expect(viec).to_be_visible()
 
 
+def test_re_vao_mot_dong_tren_ban_thi_chu_van_doc_duoc(p, tam):  # noqa: F811
+    tam.goi("POST", "/api/cua-toi", loai="viec", ten="Rê thử", luc=f"{datetime.now():%Y-%m-%d}")
+    p.reload()
+    dong = p.locator(".ban li", has_text="Rê thử").locator(".ban-chu")
+    dong.hover()
+    assert dong.evaluate("e => [getComputedStyle(e, '::after').backgroundColor, getComputedStyle(e.closest('li'), '::before').zIndex]") == ["rgba(0, 0, 0, 0)", "-1"]  # nền rê nằm dưới chữ
+
+
 def test_tich_viec_bang_phim_thi_con_tro_sang_dong_ke(p, tam):  # noqa: F811
     for ten in ("Lau bàn", "Gọi thợ"):
         tam.goi("POST", "/api/cua-toi", loai="viec", ten=ten, luc=f"{datetime.now():%Y-%m-%d}")

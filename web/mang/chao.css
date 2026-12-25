@@ -41,7 +41,7 @@
 .ban-so:empty { display: none; }
 .t-can li:hover .ban-luc { color: var(--nhan-chu); }
 
-.ban li { position: relative; display: flex; align-items: center; gap: var(--space-10); min-height: calc(44px * var(--co) + 16px); }
+.ban li { position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--space-10); min-height: calc(44px * var(--co) + 16px); }
 .ban li + li { border-top: 1px solid var(--ke); }
 .ban-chu { flex: 1; min-width: 0; display: block; max-height: calc(44px * var(--co)); overflow: hidden; padding: 0; background: none; border: 0; border-radius: var(--radius-6); color: var(--text); text-align: left; text-decoration: none; line-height: calc(22px * var(--co)); }
 .ban-chu::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--space-8)); border-radius: var(--radius-8); } /* cả dòng bấm được, nút nằm trên */
@@ -64,7 +64,7 @@
 .ban-the.cho li::before { content: ""; width: 70%; height: 12px; border-radius: var(--radius-6); background: var(--mat-re); animation: ban-hien var(--t-nho) ease-out var(--t-nho) backwards; }
 
 .ban-vua { padding: var(--space-4) var(--space-16) var(--space-10); background: var(--mat); border: 1px solid var(--ke); border-radius: var(--bo-12); animation: ban-len var(--t-vua) var(--ease-out); }
-.ban-vua li { position: relative; display: flex; align-items: center; gap: var(--space-10); min-height: calc(44px * var(--co) + 16px); }
+.ban-vua li { position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--space-10); min-height: calc(44px * var(--co) + 16px); }
 .ban-vua li + li { border-top: 1px solid var(--ke); }
 
 /* Đủ rộng thì ba cột một hàng, cột cần bấm rộng hơn vì có nút */
@@ -76,7 +76,8 @@
   .t-can { flex-grow: 1.35; }
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.ban, .ban-vua) .ban-chu:hover::after { background: var(--mat-re); }
+  /* nền rê nằm dưới chữ: lớp phủ của .ban-chu đứng trên cả dòng để bấm được, tô nền cho nó là che mất chữ */
+  :is(.ban, .ban-vua) li:has(> .ban-chu:hover)::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--space-8)); z-index: -1; border-radius: var(--bo-8); background: var(--mat-re); }
   .ban-dau:hover { color: var(--chu); }
   :is(.ban-dau:hover, .ban-dau:focus-visible) svg { opacity: 1; }
   .ban-phu > button:hover { background: var(--mat-re); color: var(--chu); }

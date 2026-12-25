@@ -4,7 +4,7 @@ import { matTrung } from "./linh-vat/mat.js";
 
 const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
 const DUA = { nghi: (v, sk) => v.nghi(sk.chu), ghi: (v, sk) => v.ghi(sk), chu: (v, sk) => v.chu(sk.them), chu_moi: (v) => v.chuMoi(), dai: (v, sk) => v.dai(sk.dai), mang: (v, sk) => v.mang(sk.ten, sk.du), buoc: (v, sk) => v.buoc(sk.buoc),
-  the: (v, sk) => v.the(sk.the), nho: (v, sk) => v.nho(sk.bai_hoc), kiem: (v, sk) => v.kiem(sk.trang_thai) };
+  the: (v, sk) => v.the(sk.the), nho: (v, sk) => v.nho(sk.bai_hoc), kiem: (v, sk) => v.kiem(sk.trang_thai, sk.chu) };
 
 // v: thứ taoTinZero trả về. Đứt mạng thì nối lại từ sự kiện cuối; máy chủ mất luồng thì đọc lại tin đã lưu. Trả về tin đã xong, trống là bị bỏ ngang.
 export async function theoLuong(cuoc, v, tinHieu, nghe = () => {}) {

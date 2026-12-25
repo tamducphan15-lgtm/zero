@@ -1,0 +1,166 @@
+[
+ {
+  "ten": "giá",
+  "cau": "Tôi muốn tăng giá bạc xỉu thêm 2.000 đ. Lãi thêm một tháng khoảng bao nhiêu nếu mất 5% khách, và có nên làm không?",
+  "nghi": [
+   "Mình cần tra số liệu bạc xỉu gồm giá bán, giá vốn và số ly bán mỗi tháng. Mình sẽ mở kỹ năng tính giá vốn một ly, đồng thời tìm trong trí nhớ, wiki và tệp.",
+   "Mình đang gọi song song các công cụ để tra giá bạc xỉu, tìm trên wiki và trong tệp. Mình cũng cân nhắc có nên hỏi ý kiến trưởng pha chế hay không, và quyết định sẽ giữ câu trả lời gọn.",
+   "I need the actual cost of a standard iced latte and the prices on the ingredient sheet. Next I'll check the November and December revenue, then look at the price table, which has medium and large sizes.",
+   "I'm checking the iced coffee count: the file records 437 cups, bringing in 13,984,000 đ at 32,000 each. The November and December \"by item\" pages match exactly, which looks suspicious. Summing the per-item figures gives 2,870 cups, and I still need to total the November daily breakdown.",
+   "I'm comparing the wiki's 14% share for iced coffee against the file's 15.2%, and the milk coffee figure looks inconsistent too. From memory I estimate about 800 cups a month, which doesn't match the 437 in the file. Next I need the daily totals for November and December, and then the iced coffee cost price before I can work out the lost profit from the 5% of customers who would leave.",
+   "I'm checking the 2027 price appendix in the image, and I'm noting that some raw material prices might be listed there too.",
+   "Giá vốn của bạc xỉu không có sẵn ở đâu cả, nên mình sẽ không đoán mà tính theo công thức phụ thuộc vào giá vốn, rồi nêu ngưỡng hoà vốn. Phần chắc chắn trước: tệp doanh thu ghi 437 ly bạc xỉu, và bảng \"Theo món\" của tháng 11 và tháng 12 giống hệt nhau, nên mình đang kiểm tra xem tổng theo món có khớp không.",
+   "Mình đang kiểm tra lại con số: 437 ly trong tệp và tổng theo món 2.870 không khớp với tổng theo ngày, nên dữ liệu này có vẻ không đáng tin. Mình thử thêm một cách ước khác dựa trên tỷ lệ 14% rồi so sánh hai kết quả.",
+   "Mình sẽ đưa công thức cùng một ví dụ với giá vốn tối thiểu 1.900 đ (ly, nắp, ống hút), thay vì đoán giá vốn thật. Thay vào công thức, lãi thêm là 437 × 395, khoảng 172.000 đ.",
+   "Mình đang thử ước lãi thêm theo hai mốc giá vốn: cà phê sữa đá 8.900 đ cho ra khoảng 325.565 đ mỗi tháng, còn Muối Mây 11.400 đ cho ra khoảng 380.190 đ. Bạc xỉu có lẽ nằm giữa hai mức này, nhưng đó chỉ là suy đoán, nên mình sẽ tính bằng công cụ cho chắc.",
+   "Mình đang thử ước số ly bạc xỉu theo cách khác: lấy 14% trên 5.135 ly của 28 ngày, ra khoảng 719 ly, rồi so với con số 437 trong tệp. Hai nguồn này lệch nhau nên phải nêu rõ cả hai trong câu trả lời, có thể kèm một bảng nhỏ nếu vẫn giữ được ngắn gọn.",
+   "Ngưỡng hoà vốn thì mình tính được: x = 2.000/(34.000 − c), ra khoảng 8% với c = 8.900 và khoảng 8,85% với c = 11.400, nên mất dưới khoảng 8% số khách là vẫn còn lãi. Biên an toàn này khá hẹp, chỉ khoảng 5% so với ngưỡng 8%. Cần xem thêm rủi ro là 25 khách quen đều gọi bạc xỉu trong danh sách.",
+   "Mình đang cân nhắc khách quen: tệp ghi toàn bạc xỉu, nên dữ liệu này có vẻ lạ và mình không đi sâu vào đó. Bạc xỉu 34.000 đ cách cà phê sữa đá 5.000 đ, nên khách có thể chuyển sang cà phê sữa đá (lãi khoảng 20.100 đ mỗi ly) thay vì bỏ tiệm, và mức \"mất 5%\" khi ấy không phải mất hẳn. Kết luận: lãi thêm nhỏ, biên an toàn hẹp, hoà vốn ở khoảng 8% khách mất.",
+   "Mình đang cân nhắc xem có nên làm hay không: nếu mục tiêu chỉ là tiền thì lãi thêm không đáng kể, và việc làm thế có thể làm mất khách quen. Mình nghiêng về chưa nên tăng giá bạc xỉu, trừ khi giá sữa sắp tăng, còn nếu vẫn muốn thử thì nên theo dõi trong hai tuần.",
+   "Mình đang cân nhắc khuyến nghị: lãi thêm tối đa chỉ khoảng 874.000 đ mỗi tháng, nên việc này không đáng lắm, và mình nghiêng về chưa tăng giá bạc xỉu.",
+   "Mình đang tự hỏi liệu giá bán 32.000 đ hiện tại có khớp với quy tắc giá vốn chia 0,3 không: nếu vậy thì 34.000 đ chỉ hợp khi giá vốn trên khoảng 9.900 đ, còn 32.000 đ tương ứng giá vốn khoảng 9.300–9.600 đ. Đây chỉ là suy luận ngược, chưa chắc chắn, nên có lẽ chỉ nên nêu một dòng nếu cần.",
+   "Mình sẽ chọn khoảng 325.000–380.000 đ mỗi tháng với các mốc giá vốn đã biết, và dùng công cụ để kiểm tra lại các con số này."
+  ]
+ },
+ {
+  "ten": "xếp ca",
+  "cau": "Xếp ca tuần tới cho bốn người: Khoa, Lan, Minh, Vy. Mỗi ngày hai ca, mỗi ca hai người, không ai làm quá năm ca. Lan không làm sáng thứ Hai. Trả lời trong chat.",
+  "nghi": [
+   "I need to open the shift-scheduling and HR specialist skills first, so I'll call both at once. The constraint doesn't add up: 7 days × 2 shifts × 2 people is 28 slots, but four people at up to 5 shifts each only cover 20. I'll check whether the week really has 7 days before going further.",
+   "Still checking the skills before I go on.",
+   "Con số không khớp: 7 ngày × 2 ca × 2 người là 28 lượt, mà 4 người × 5 ca chỉ có 20, thiếu 8. Tiệm mở cả tuần nên không thể xếp cho vừa, phải báo ngay và tìm phương án gần nhất.",
+   "Phương án A lấp được 20 trong 28 lượt, còn thiếu 8, và xếp các ca theo cách này sẽ có ngày bỏ trống hoặc ca chỉ một người. Phương án B giữ được hai người mỗi ca nếu cho mỗi người nghỉ một ngày và có một ngày làm cả hai ca, nên khả thi. Phương án C cần thêm người, tối thiểu là 6 người. Giờ mình cân nhắc có nên đưa một lịch cụ thể không.",
+   "Mình đang cân nhắc có nên đưa một lịch cụ thể không. Vì không xếp được, mình sẽ nói thẳng và đưa lịch gần nhất, giữ các ràng buộc cứng khả thi nhất. Còn chưa rõ anh Tâm ưu tiên điều gì, nên mình đang nghiêng về hướng giữ trần 5 ca mỗi người.",
+   "Mình đang cân nhắc đưa một lịch chính giữ trần 5 ca mỗi người, và ghi rõ các ca thiếu người để anh Tâm hoặc Nhi lấp; ca sáng có Nhi phụ trách nên có thể chọn chỗ thiếu ở đó.",
+   "Mình đang tính số lượt ca cho từng nhóm: ca chiều 7 ngày nhân 2 người là 14 lượt, ca sáng 7 lượt, tổng 21, vượt quá 20 lượt mà 4 người làm được. Vậy thiếu một lượt, phải để một ca trống hoặc chỉ có một người.",
+   "Mình đang chọn giữa các lịch, và chưa biết anh Tâm ưu tiên gì. Có lẽ nên nói thẳng là không xếp được, đưa hai hướng, rồi kèm một lịch đề xuất. Nhưng mình chưa quyết được lịch nào.",
+   "Mình đang chọn lịch chính: giữ trần 5 ca mỗi người và ưu tiên hai người mỗi ca ở những ca còn xếp được, để phần thiếu lộ ra rõ ràng.",
+   "Mình đang cân nhắc giữ trần 5 ca mỗi người, để mỗi ca có ít nhất một người, và ghi rõ 8 chỗ còn thiếu cần người bù. Việc đặt chỗ thiếu vào ca sáng, nơi Nhi phụ trách, có vẻ hợp lý hơn.",
+   "Em đang cân nhắc có nên giữ trần 5 ca cho mỗi người thay vì phá trần để đủ người mọi ca. Phá trần nghĩa là bắt nhân viên làm thêm, nên em nghiêng về giữ trần 5 ca và để phần thiếu lộ ra rõ ràng.",
+   "Mình đang dựng lịch tuần tới, từ thứ Hai 28/12 đến Chủ nhật 03/01, và kiểm tra lại ngày tháng cho khớp. Mình đang đặt các ràng buộc: mỗi người đúng 5 ca, Lan không làm sáng thứ Hai, và Vy không làm sáng thứ Tư.",
+   "Mình đang xét các ca còn lại: ca sáng một người, ca chiều hai người, và cần chọn một ngày thường chỉ có một người ở ca chiều để đủ tổng 20 lượt.",
+   "Chọn thứ Hai làm ngày ca chiều chỉ có một người, vì đầu tuần thường ít khách hơn. Ca sáng mỗi ngày một người, và tổng cộng vẫn đủ 20 lượt.",
+   "Mình đang xếp ca chiều: thứ Hai chỉ cần một người, nên chọn Vy; thứ Ba thì Khoa và Minh, thứ Tư để Lan cùng người khác.",
+   "Mình đang xếp ca chiều: Vy vào thứ Hai, Khoa và Minh thứ Ba, Lan cùng Vy thứ Tư, rồi tiếp tục phân cho thứ Năm đến Chủ nhật.",
+   "Mình đang đối chiếu lại tổng số ca: Khoa, Lan, Minh và Vy mỗi người đúng 5 ca, tức 20 lượt, khớp với phương án đã chọn.",
+   "Mình đang thử xếp lại để người sáng hôm sau không phải làm chiều ngày trước đó, vì ca đóng muộn rồi mở sớm là không lý tưởng. Mục tiêu là mỗi người không vừa làm chiều ngày d-1 vừa làm sáng ngày d, nhưng mình sẽ giữ ràng buộc này ở mức ưu tiên, không bắt buộc.",
+   "Mình đang thử xếp ca theo kiểu khối: Khoa sáng thứ Hai và thứ Ba, Lan sáng thứ Tư và thứ Năm, Minh sáng thứ Sáu và thứ Bảy, Vy sáng Chủ nhật. Sau đó sẽ kiểm tra xem ca chiều có trùng với ca sáng hôm sau không.",
+   "Mình đang lần lượt loại các ca không được xếp: ca sáng T3 không có Khoa và Lan, ca chiều T2 không có Khoa, và mỗi ngày đều phải khớp với ca sáng hôm trước.",
+   "Mình đang đếm lại số lượt ca còn thiếu cho từng ngày, kiểm tra xem người nào còn cần thêm ca chiều.",
+   "Mình đang thử xếp ca chiều: T2 một người là Vy, Vy cần thêm một ca ở T4 hoặc T6. Lan và Minh đều phải làm hai ca nữa, nên cả hai sẽ vào ca chiều Chủ nhật, T4 thì Minh cùng một người khác, T6 thì Lan cùng một người khác.",
+   "Mình đang thử đổi vị trí Vy và Khoa ở ca chiều T4 và T6 để xem phương án nào ít ca đóng-mở liền nhau hơn. Mình đang so hai cách xếp và sẽ chọn cách có chuỗi ngày làm việc gọn hơn.",
+   "Mình đã đối chiếu lịch đã xếp: mỗi người đúng 5 ca, mỗi ca có đủ số người cần thiết theo cách đã chọn, và ô nào thiếu thì đánh dấu để anh Tâm bù. Mình sẽ trình bày lịch này cùng ghi chú rõ chỗ thiếu.",
+   "Mình đang đối chiếu lại lịch: mỗi người đúng 5 ca, tổng 20 lượt, và các ràng buộc về ca đóng-mở đều được giữ.",
+   "Mình đang kiểm tra lại các ô: mỗi người đúng 5 ca, và ca sáng hôm sau không đi liền sau ca chiều của ngày trước.",
+   "Mình đang kiểm tra lại số ca: 8 chỗ thiếu, đúng bằng 7 ca sáng mỗi ca thiếu một người cộng một ca chiều thứ Hai. Mình cân nhắc có nên kiểm bằng script, nhưng thấy đếm tay đã đủ chắc và việc này khá nhanh.",
+   "Mình đang chọn phương án C: thêm người để đủ 8 lượt ca còn thiếu, tức ít nhất hai người nữa nếu vẫn giữ trần năm ca mỗi người.",
+   "Mình đang cân nhắc có nên thêm ghi chú về ngày lễ 1/1, nhưng thấy không được hỏi nên bỏ qua. Giờ chạy script kiểm tra lại lịch."
+  ]
+ },
+ {
+  "ten": "excel",
+  "cau": "Lập tệp Excel chi tiêu gia đình một tháng gồm 8 khoản, có cột dự tính, thực chi, chênh lệch và dòng tổng bằng công thức.",
+  "nghi": [
+   "I need to build an Excel file, but the user gave no figures, so I shouldn't invent any. I'm weighing whether to leave the number cells blank for them to fill in or put in example values, with columns for projected, actual, and difference across eight expense items.",
+   "I'm settling on eight expense categories (food, housing, utilities, internet and phone, transport, education, health, and gifts and leisure), and I'm deciding to leave the amount cells empty with formulas ready, since the user gave no figures. The difference will be actual minus projected, so a positive value means overspending. I still need to pick a month and finish the column headings.",
+   "I'm setting the columns to Dự tính, Thực chi, and Chênh lệch, and I'll leave the difference formula as actual minus projected. With blank amount cells that gives zero, which is fine. I'm also planning the batch write: one step to write the header row, then separate steps to bold and shade the header, format the number cells, and bold the total row, since the new sheet's first row would serve as the column headers.",
+   "I'm using the \"A1\" cell reference for the write step. For the blank amount columns, I'll pass null so those cells stay empty."
+  ]
+ },
+ {
+  "ten": "tin nhắn",
+  "cau": "Soạn giúp anh tin nhắn xin dời lịch hẹn với khách sang thứ Năm, giọng lịch sự, chừng 60 chữ. Chỉ viết trong chat, đừng gửi.",
+  "nghi": [
+   "I'm drafting a polite message of about 60 words to reschedule the customer's appointment to Thursday, and it will stay in the chat rather than being sent. I'll use placeholders since the customer's name and original time aren't known, so there's no need to check the task list. The next Thursday after today, Friday 25/12/2026, is 31/12.",
+   "I'm weighing whether to look up the appointment first, but the task is simple enough to just draft now. I'll write a polite reschedule message to Thursday 31/12 in the chat, using \"anh/chị\" for the customer.",
+   "I'm finishing the message: the customer is asked to reply with a different time if Thursday doesn't suit them, and it closes with an apology and thanks for their understanding.",
+   "I'm checking the wording of the reschedule message and counting it at about 61 words. I'm debating whether to say \"em\" or \"tôi\" for myself, since the customer isn't known, and I'm leaning toward \"em\" as the more common polite choice.",
+   "I'm keeping the message unsent and leaving the greeting as \"anh/chị,\" since the customer's name isn't known, so I'll flag that it can be changed to match them."
+  ]
+ },
+ {
+  "ten": "giải thích",
+  "cau": "Giải thích cho con gái tôi 8 tuổi vì sao trời có cầu vồng.",
+  "nghi": [
+   "Đây là câu hỏi kiến thức thông thường, mình sẽ trả lời ngay. Mình trả lời cho bé 8 tuổi bằng tiếng Việt, xưng em và gọi anh, và giữ câu trả lời thật ngắn gọn."
+  ]
+ },
+ {
+  "ten": "doanh thu",
+  "cau": "Doanh thu tháng 12 của quán ngày nào cao nhất, tuần nào thấp nhất? Vì sao có thể như vậy?",
+  "nghi": [
+   "I need to find the December revenue file, so I'll check the working directory first.",
+   "Tôi đang xác định các tuần trong tháng 12. Ngày 01/12 là thứ Ba, nên tuần đầu tiên kéo dài từ 01 đến 06/12, và tôi đang chuyển sang tuần thứ hai.",
+   "Tôi đang xếp các tuần còn lại: tuần thứ hai là 07–13, tuần thứ ba là 14–20, và tuần cuối chỉ có 21–24, tức 4 ngày, chưa đủ một tuần.",
+   "Tôi đang so sánh lượng ly bán ra theo từng thứ trong tuần, với ghi nhận rằng cuối tuần trong tháng 12 không cao hơn ngày thường như trí nhớ gợi ý. Tôi sẽ tính tổng tuần, trung bình theo ngày và kiểm tra tổng doanh thu theo món so với theo ngày.",
+   "Tôi sẽ đọc Lịch đăng bài.csv, Sổ thu chi và Thực đơn theo mùa để tìm sự kiện giải thích cho biến động ly bán ra, đặc biệt là ngày 22/12.",
+   "Mình đang xem lại con số: ngày bán cao nhất là 22/12, thứ Ba, đạt 8.847.300 đ với 231 ly. Còn tuần thấp nhất thì tùy cách tính, nên mình đang so hai kiểu.",
+   "Mình đang so tổng doanh thu theo tuần đủ 7 ngày: 07–13/12 thấp hơn 14–20/12 một chút, và trung bình ngày của tuần 07–13 cũng thấp nhất. Doanh thu mỗi ly luôn là 38.300 đ, nên chênh lệch chỉ đến từ số ly bán ra.",
+   "Mình thấy cuối tuần không cao hơn ngày thường: trung bình thứ Bảy 6.804.633 và Chủ nhật 7.008.900, thấp hơn thứ Sáu 7.813.200, trái với ghi nhớ rằng cuối tuần khoảng 260 ly. Không ngày nào đạt 260 ly, cao nhất chỉ 231. Số ly còn lên xuống rất đều, và các ngày cao nhất cách nhau đúng 5 ngày.",
+   "Mình đang dò lại chuỗi số ly theo từng ngày để tìm quy luật: mỗi ngày số ly hoặc tăng 37 hoặc giảm 58, và các ngày cao nhất cách nhau khá đều. Mình đang đối chiếu vài cặp ngày để kiểm tra lại mẫu này.",
+   "Mình đang kiểm tra lại hai phép tính đối chiếu số ly với doanh thu tiền mặt và chuyển khoản, và cả hai đều khớp. Mình cũng đang xem trang theo món, tổng 120.691.000 đ với 2.870 ly, để đối chiếu thêm.",
+   "Mình đang đối chiếu lại hai trang báo cáo, trang theo món và trang theo ngày, vì tổng số ly và doanh thu không khớp nhau. Điều này ảnh hưởng đến độ tin cậy của các con số và mình sẽ ghi chú một dòng về chuyện này trong câu trả lời.",
+   "Mình đang soạn phần cuối: chốt giả thuyết về ngày 22/12 gần Noel và thứ Ba, đối chiếu với trung bình 202 ly mỗi ngày của tuần 21–24, và thấy khớp. Đồng thời mình đang tính trung bình ngày của bốn tuần để đưa vào bảng, giữ nguyên số tới hàng nghìn.",
+   "Mình đang chốt phần lý do: ngày 22/12 sát Giáng sinh và là thứ Ba, nên có thể khách đi chơi dịp này, dù đây chỉ là phỏng đoán. Tuần 07–13 thì giữa tháng không có dịp nào, và có ba ngày dưới 170 ly, trong đó thứ Bảy 12/12 chỉ 146 ly; sổ không ghi lý do. Quan trọng hơn, nhịp số ly quá đều nên khó gắn nó với thứ trong tuần hay lễ tết. Chênh giữa tuần thấp nhất và tuần 14–20 chỉ 306.400 đ, tương đương khoảng 8 ly, nên rất nhỏ.",
+   "Mình sẽ viết phần tóm tắt ngắn gọn cho câu trả lời."
+  ]
+ },
+ {
+  "ten": "du lịch",
+  "cau": "Gợi ý lịch trình 3 ngày ở Đà Lạt cho gia đình có hai con nhỏ, chi khoảng 8 triệu. Không cần tra mạng.",
+  "nghi": [
+   "I'm planning a three-day Da Lat itinerary for a family with two small kids on a budget of about 8 million, without searching the web. I'll give the answer directly, write money out in full with dots, and lead with the numbers. Since I'm relying on general knowledge, I need to make clear the costs are estimates and not checked prices.",
+   "I'm checking the budget split for the Da Lat trip: lodging, food, transport, tickets and a reserve, which adds up to exactly 8.000.000 đ. I'm also working out whether transport to Đà Lạt itself should be counted, since I don't know where the family is starting from, and I'll state that as an assumption.",
+   "I'm settling the rest of the plan: the afternoon and evening on day two, then day three with the farm visit and shopping before heading home. I'm also noting that late December means cold nights, so the family should bring warm clothes, and that holiday prices will likely run higher.",
+   "I'm settling on a table for the budget breakdown, with five rows in the same format, and I'll keep the wording short and leave out em-dashes."
+  ]
+ },
+ {
+  "ten": "câu đố",
+  "cau": "Có 12 đồng xu, một đồng giả khác cân nặng. Dùng cân đĩa ba lần tìm ra đồng giả và biết nặng hay nhẹ thế nào?",
+  "nghi": [
+   "I'm working through the classic 12-coin puzzle and want a concise, correct answer in Vietnamese. I'm numbering the coins 1 to 12 and planning the first weighing as 1-4 against 5-8. If that balances, the odd coin is among 9-12, and I'd weigh 9, 10, 11 against known genuine coins 1, 2, 3 next.",
+   "Tôi đang xét các trường hợp còn lại: nếu 1-4 nặng hơn 5-8, tôi sẽ cân 1, 2, 5 với 3, 6, 9 để thu hẹp giả, rồi dùng lần cân thứ ba để xác định chính xác đồng tiền đó. Tôi cũng sẽ xử lý trường hợp ngược lại bằng cách đối xứng.",
+   "Tôi kiểm tra lại các trường hợp và thấy lời giải đã đủ: 24 khả năng, 3 lần cân cho 27 kết quả."
+  ]
+ },
+ {
+  "ten": "hợp đồng",
+  "cau": "Thuê mặt bằng 3 năm hay 5 năm thì hơn, nếu tiền thuê 18 triệu một tháng và hợp đồng 5 năm được giảm 8% nhưng phải cọc 6 tháng?",
+  "nghi": [
+   "Tôi đang cân nhắc câu hỏi về quyết định thuê mặt bằng, có thể cần chuyên gia Luật đọc hợp đồng và Kế toán Mây. Đây có vẻ là câu hỏi tính toán nhanh, nên có thể làm luôn. Tuy nhiên, wiki có thể đã có thông tin về hợp đồng thuê, nên tôi nghĩ nên tra wiki trước.",
+   "Tôi đang tính thử: giảm 8% trên 18 triệu là 1.440.000 mỗi tháng, tức 86.400.000 tiết kiệm trong 5 năm. Tiền cọc 6 tháng khoảng 99.360.000, và lãi mất đi khoảng 4.968.000 mỗi năm, vẫn thấp hơn mức tiết kiệm 17.280.000 mỗi năm, nên 5 năm vẫn có lợi về tiền trừ khi phải dời đi sớm và mất cọc.",
+   "Tôi đang kiểm tra lại điểm hoà vốn: nếu phải dời đi giữa chừng và mất cọc 99.360.000, thì ngay cả khi ở đủ 5 năm, số tiết kiệm 86.400.000 cũng không bù nổi khoản cọc đó. Lãi suất chỉ là giả định nên tôi sẽ nói rõ điều đó. Phép tính này đơn giản nên tôi có thể chạy Python để kiểm tra lại, và tôi sẽ tra wiki về \"thuê mặt bằng hợp đồng cọc\" song song.",
+   "Có một tệp Thuê mặt bằng.docx trong thư mục Hợp đồng, và đoạn trích có vẻ giống hợp đồng cung cấp nên mình cần đọc kỹ để xem có khớp không. Mình sẽ đọc tệp đó cùng với tệp Việc cần hỏi luật sư.",
+   "Tệp thuê mặt bằng không có điều khoản thuê thật, chỉ là mẫu hợp đồng cung cấp hàng 12 tháng, nên không có giá thuê hay tiền cọc nào để dựa vào. Tôi cần ghi lại điều này trước khi đi tiếp.",
+   "Tôi sẽ trả lời bằng cách đưa kết luận lên đầu. Khuyến nghị là thuê 5 năm sẽ có lợi về tiền, nhưng chỉ khi chắc chắn ở được đủ 5 năm và hợp đồng có điều khoản bảo vệ tiền cọc.",
+   "Tôi đang cân nhắc khuyến nghị 5 năm, nhưng tiền cọc 99.360.000 lớn hơn toàn bộ khoản tiết kiệm 86.400.000 trong 5 năm, nên nếu mất cọc thì sẽ lỗ. Tôi cũng chưa biết cọc của hợp đồng 3 năm là bao nhiêu, nên phần cần so sánh là phần chênh lệch cọc, và tôi sẽ nói rõ điều này.",
+   "Tôi đang xem lại điều khoản về pháp lý: nên tránh những khẳng định chưa chắc chắn. Câu hỏi đầu tiên trong tệp, về việc chủ nhà lấy lại mặt bằng trước hạn, mới là điểm quyết định, nên tôi sẽ đề cập đến nó."
+  ]
+ },
+ {
+  "ten": "truyện",
+  "cau": "Viết truyện ngắn khoảng 400 chữ về mùa mưa ở một tiệm cà phê, có một chi tiết bất ngờ ở cuối.",
+  "nghi": [
+   "I'm weighing whether the story request fits the \"Viết bài\" tool, which is meant for Facebook posts, dish descriptions, and thank-you letters. Creative writing like a short story doesn't obviously belong there, so I'm considering whether to call the expert tool first instead.",
+   "Calling the \"Viết bài\" expert still feels borderline, since a short story isn't quite a Facebook post, dish description, or thank-you letter. Still, writing is their craft and they might have style preferences, and the story isn't stated to be for the shop's page, so I'll go ahead and call it.",
+   "I'm going to give two versions rather than one, since that's what the expert guidance calls for, each around 400 words. I'm also pulling in the concrete shop details like the opening time, the price of the salted cream drink, and the paper straws.",
+   "I'm writing two versions of the story, each around 400 words, with the shop's real details: the 6:30 opening, the Muối Mây drink, and the paper straws.",
+   "I'm now building the second story around a narrator who is a stray cat taken in from the rain, with the reveal that the name Muối comes from its white fur and how soaked it looked that day.",
+   "I'm drafting the first version now, a story about an old woman who comes in from the rain every morning, and I'm keeping the shop details in it.",
+   "I'm adding the next beat: the old woman finishes her cup, pays the 39,000 đ, and leaves her umbrella standing by the table leg. Nhi runs after her but she's already gone into the rain, so Nhi puts the umbrella in the bamboo basket by the register to give back when she returns.",
+   "I'm adding the last beat now: the umbrellas pile up in the basket by the register, the old woman keeps coming whenever it rains, and Khoa jokes that she must have a whole house full of them while Nhi starts to worry.",
+   "I'm working through the rest of the story now: the old woman leaves another umbrella, the basket keeps filling, and the barista decides to brew her cup a little stronger. Then the last rainy afternoon brings a note folded under the empty cup, and Nhi starts to read it.",
+   "Now I'm sorting out the last part of the first version, where the old woman's note explains the umbrellas and Nhi reads it and finds the rain has stopped. Next comes a small sign by the register, and then a girl about six years old borrowing the yellow umbrella.",
+   "Now I'm checking the word count on the first version, adding up each section's tally to land near 415 words, and I'm judging the ending as it stands.",
+   "Now I'm writing the second version, a first-person story narrated by a stray cat who wanders into the shop out of the rain and gets taken in.",
+   "I'm describing the cat-narrator's chair by the window, the shop's smells of roasted coffee and damp wood, and the hum of the grinder mixed with rain on the tin roof. Then I'm introducing the other regulars, starting with Nhi, who works the morning shift and counts under her breath while she writes orders.",
+   "I'm reading through the narrator's chapter, where Khoa talks about wanting to become shift lead and the narrator just listens, then the kids and the parents by the window, the mother pulling the child back from the cat's chair.",
+   "I'm noting that the narrator never paid, and the regular's quiet kindness of leaving food out for the cat. Then I'm picturing the end-of-season photo, with the owner in the middle, Nhi on the left, Khoa on the right, and the cat set up at the front.",
+   "I'm adding the closing lines of the second version, where Nhi writes my name in the photo caption, and I'm keeping its tone light.",
+   "I'm tightening the second version so the cat's narration stays hidden until the end, and adding a power-cut evening where the shop lights candles and the barista switches to the slow phin drip.",
+   "I'm checking the last draft against the style rules: no exclamation marks, no dash-style dialogue, and the \"Đừng chọc, con\" line in place of the one that gave too much away. I'm also confirming that the photo detail works as a fair clue before the reveal, and that the opening line states the two versions at about 400 words each.",
+   "I'm adding a short note at the end to say the story uses the real shop details, like the opening time and the 39,000 đ cà phê muối, with Nhi and Khoa as characters, and that the names can be swapped if they'd prefer."
+  ]
+ }
+]

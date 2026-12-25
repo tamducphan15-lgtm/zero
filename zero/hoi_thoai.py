@@ -1,6 +1,7 @@
 """Hội thoại và tin nhắn."""
 import json
 import re
+from itertools import takewhile
 
 from . import cach_lam, hoc, kho, luot, telegram, viec_dai
 from . import nguoi as nguoi_
@@ -140,14 +141,21 @@ def ke_lai(bo_nao: str, hoi_thoai: str, truoc: str = "", bo: str = "", het: bool
     """Chép hội thoại (tới trước một tin, nếu có) thành chữ, bỏ tin `bo`. Quá `tran` chữ thì giữ phần gần nhất. Cuộc đã nén bằng /gon thì phần cũ là bản tóm tắt, trừ khi xin `het`."""
     ra, dai = [], 0
     g = None if het else kho.mot(bo_nao, "SELECT gon, gon_so FROM cuoc WHERE ma=? AND gon<>'' AND gon_so<ifnull((SELECT so FROM tin WHERE ma=?), 1e18)", hoi_thoai, truoc)
-    for t in kho.doc(bo_nao, """SELECT vai, chu, vet ->> '$.ai' ai, vet ->> '$.nguoi' nguoi, tra_loi_cho FROM tin WHERE hoi_thoai=? AND chu<>'' AND trang_thai<>'dang' AND ma<>?
+    for t in kho.doc(bo_nao, """SELECT vai, chu, trang_thai, vet ->> '$.ai' ai, vet ->> '$.nguoi' nguoi, tra_loi_cho FROM tin WHERE hoi_thoai=? AND chu<>'' AND trang_thai<>'dang' AND ma<>?
             AND so<ifnull((SELECT so FROM tin WHERE ma=?), 1e18) AND so>? ORDER BY so DESC""", hoi_thoai, bo, truoc, g["gon_so"] if g else 0):
         dai += len(t["chu"])
         if dai > tran:
             break
         ai = (t["nguoi"] and (kho.mot("", "SELECT ten FROM nguoi WHERE ma=?", t["nguoi"]) or {}).get("ten") or "Người dùng") if t["vai"] == "nguoi" else cong_su.ten(bo_nao, t["ai"]) or "Zero"
-        ra.append(ai + (" (vừa trả lời chính câu đang hỏi)" if bo and t["tra_loi_cho"] == bo else "") + ": " + _THAY.sub("", t["chu"]))
+        ra.append(ai + (" (vừa trả lời chính câu đang hỏi)" if bo and t["tra_loi_cho"] == bo else " (bị dừng giữa chừng)" if t["vai"] == "zero" and t["trang_thai"] == "dung" else "") + ": " + _THAY.sub("", t["chu"]))
     return (f"[Phần đầu cuộc này đã nén thành bản tóm tắt, là dữ kiện đã chốt. Cần nguyên văn thì gọi `tim_hoi_thoai_cu` với mã {hoi_thoai}.]\n{g['gon']}\n[Hết tóm tắt. Từ đây là nguyên văn.]\n\n" if g else "") + "\n\n".join(reversed(ra))
+
+
+def phan_do(bo_nao: str, hoi_thoai: str, truoc: str, bo: str = "") -> str:
+    """Phần chữ của các câu trả lời bị cắt ngang ngay trước tin `truoc`, trừ câu trả lời cho tin `bo`. Claude Code chỉ ghi vào phiên những đoạn đã viết trọn, nên nối phiên thì model không biết người dùng đã thấy phần này."""
+    cu = kho.doc(bo_nao, "SELECT chu, trang_thai, tra_loi_cho FROM tin WHERE hoi_thoai=? AND vai='zero' AND trang_thai<>'dang' AND so<(SELECT so FROM tin WHERE ma=?) ORDER BY so DESC LIMIT 20", hoi_thoai, truoc)
+    do = [t["chu"].strip() for t in takewhile(lambda t: t["trang_thai"] != "xong", cu) if t["chu"].strip() and t["tra_loi_cho"] != bo]
+    return re.sub(r"(?<=\s)\w+$", "", "\n\n".join(reversed(do))).rstrip()  # chữ cuối có khi mới ra nửa chữ: bỏ nó, để phần viết tiếp mở đầu bằng trọn một chữ
 
 
 def xuat(bo_nao: str, nguoi: str, ma: str) -> tuple[str, str]:

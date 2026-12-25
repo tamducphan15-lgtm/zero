@@ -87,6 +87,20 @@ def test_dung_giua_chung_giet_dung_luot_do_va_hoi_tiep_duoc(tam):
     assert "ngu" in tam.hoi("nhac lai", ht)["chu"]
 
 
+def test_viet_tiep_sau_khi_dung_thi_model_biet_nguoi_dung_da_thay_toi_dau(tam):
+    """Phiên của Claude Code không giữ đoạn đang viết dở, nên câu sau phải kèm đúng đoạn đó, và chỉ câu ngay sau."""
+    tep_pid = kho.goc / "phien-gia" / "pid"
+    tep_pid.unlink(missing_ok=True)
+    ht, tin = tam.gui("ngu")
+    while not tep_pid.exists():
+        time.sleep(0.02)
+    tam.goi("POST", f"/api/tin/{tin}/dung")
+    assert tam.nghe(tin)[-1]["tin"]["chu"] == "Đang làm dở"
+    sau = tam.hoi("Viết tiếp đúng từ chỗ đang dở\nvao", ht)["chu"]
+    assert "<phan_da_viet>\nĐang làm\n</phan_da_viet>" in sau and "Hội thoại trước đó" not in sau
+    assert "phan_da_viet" not in tam.hoi("câu khác\nvao", ht)["chu"]
+
+
 def test_gui_hai_cau_lien_thi_tra_loi_theo_thu_tu(tam):
     ht, a = tam.gui("câu một")
     _, b = tam.gui("nhac lai", ht)

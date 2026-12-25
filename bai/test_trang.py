@@ -757,7 +757,7 @@ def test_tu_bam_dung_luc_dang_kiem_thi_ghi_la_nguoi_dung(p):
     o = p.locator(".soan textarea")
     o.fill("noi Đã gửi thư, soát lâu.")
     o.press("Enter")
-    expect(p.locator(".dang-chay")).to_contain_text("Đang kiểm lại")
+    expect(p.locator(".dang-chay")).to_contain_text("Đang đối chiếu việc đã nói với các bước đã chạy")  # nói đang soát gì, không chỉ "đang kiểm"
     p.keyboard.press("Escape")
     nut = p.get_by_role("button", name="Anh chị đã dừng kiểm")
     nut.click()
@@ -855,14 +855,14 @@ def test_luc_doi_thay_y_zero_dang_nghi_co_chu_thi_het(p, tam, tmp_path):
     o.fill(f"nghi {tep.as_posix()}")
     o.press("Enter")
     y = p.locator(".y-nghi")
-    expect(y).to_have_text(re.compile("^(Anh chị cần bảng giá ba món|Tôi sẽ cộng từng món rồi mới viết|Đếm lại ba món trong bảng giá)"))  # câu còn dở thì chưa hiện
+    expect(y).to_have_text("Cộng từng món rồi mới viết.")  # câu còn dở thì chưa hiện
     expect(p.locator(".dang-chay")).to_contain_text("Zero đang nghĩ")
     tep.write_text("x")
     expect(p.locator(".zero .van-ban")).to_have_text("Xong bảng giá.")
     expect(y).to_have_count(0)
     expect(p.get_by_role("button", name="Sao chép").last).to_be_visible()  # xong hẳn rồi máy chủ mới ghi các ý đã nghĩ
     tin = tam.goi("GET", "/api/hoi-thoai/" + p.url.rsplit("/", 1)[1])["tin"][-1]
-    assert "cộng từng món" in " ".join(tin["nghi"]["y"]) and "cộng từng món" not in tin["chu"]
+    assert "Cộng từng món" in " ".join(tin["nghi"]["y"]) and "cộng từng món" not in tin["chu"]
 
 
 @pytest.mark.parametrize("tu_trang", ["viec", "tro-chuyen"])

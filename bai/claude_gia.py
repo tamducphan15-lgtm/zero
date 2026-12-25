@@ -28,7 +28,7 @@ so_phien = Path(os.environ["GIA_SO"])
 if lay("--input-format") == "stream-json":  # người dịch dòng nghĩ giả: một phiên giữ mở, mỗi tin một câu, đoạn nói về lời dẫn thì bỏ
     for dong in sys.stdin.buffer:
         chu = json.loads(dong)["message"]["content"]
-        print(json.dumps({"type": "result", "result": "BO QUA" if "how to address" in chu else "Đếm lại ba món trong bảng giá", "total_cost_usd": 0.001, "usage": {"input_tokens": 9, "output_tokens": 9}}), flush=True)
+        print(json.dumps({"type": "result", "result": "BO QUA" if "how to address" in chu or "counting" not in chu else "Đếm lại ba món trong bảng giá", "total_cost_usd": 0.001, "usage": {"input_tokens": 9, "output_tokens": 9}}), flush=True)
     sys.exit()
 vao = sys.stdin.buffer.read().decode("utf-8")
 if "# Câu trả lời cần soát" in vao:
@@ -340,6 +340,19 @@ elif viec == "nghi":  # "nghi <tệp>": nghĩ hai câu tới khi có tệp đó 
     while not Path(con).exists():
         time.sleep(0.02)
     noi("Xong bảng giá.")
+elif viec == "soan":  # "soan <tệp chờ>": viết dần một lệnh máy dài, đứng lại trước dòng mô tả tới khi có tệp chờ. Trước đó có câu báo trước như model thật hay viết
+    noi("Em đang kiểm lại giá vốn rồi tính lãi.")
+    ma, lenh = "toolu_" + os.urandom(4).hex(), json.dumps({"command": "cat > dem.py\n" + "\n".join(f"x{i} = 'Kế toán/Bảng lương.xlsx'" for i in range(40)), "description": "Đếm lại bảng lương"}, ensure_ascii=False)
+    ra(type="stream_event", event={"type": "content_block_start", "content_block": {"type": "tool_use", "id": ma, "name": "Bash", "input": {}}})
+    giua = lenh.index('"description"')
+    for khuc in (lenh[:giua // 2], lenh[giua // 2:giua], lenh[giua:]):
+        ra(type="stream_event", event={"type": "content_block_delta", "delta": {"type": "input_json_delta", "partial_json": khuc}})
+        time.sleep(0.05)
+        while khuc == lenh[giua // 2:giua] and not Path(con).exists():
+            time.sleep(0.02)
+    ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": "Bash", "input": json.loads(lenh)}]})
+    ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": ma, "content": "ok", "is_error": False}]})
+    noi("Lãi 19.720 đ mỗi ly.")
 elif viec == "sinh":  # "sinh <tệp chờ> <công cụ> {json}": viết dần tham số như Claude thật, đứng lại giữa chừng tới khi có tệp chờ
     cho, ten, ts = con.split(" ", 2)
     ma = "toolu_" + os.urandom(4).hex()
