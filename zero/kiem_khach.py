@@ -59,6 +59,23 @@ def gon(chu: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", kho.bo_dau(chu)))
 
 
+# Lời khép chuyện. _KET: nói ra là xong. _UNG: ừ, ok; chỉ là khép chuyện khi tiệm không vừa hỏi gì
+_KET = r"cam on|thanks?|thank you|tks|the thoi|thoi|(?:de )?(?:khi|luc|hom|dip) khac|lan sau|hen gap lai|tam biet|bye|khong can(?: nua| dau)?|nghi lai(?: da| sau)?|de (?:minh |em |anh |chi )?(?:xem|suy nghi|tinh)(?: lai| them)?(?: da)?"
+_UNG = r"ok(?:e|ie|ay|la)?|oki|vang|uh?m?|duoc(?: roi)?|(?:hieu|biet|ro|nhan|xong)(?: duoc)? roi|tot(?: qua)?|hay qua|ngon(?: qua| lam)?"
+_DEM = r"da|em|anh|chi|chau|co|chu|bac|ban|minh|shop|tiem|quan|ad|nha|nhe|nghe|a|ah|ha|nhieu|lam|roi|nua|vay|cac|oi|luon|di|y"
+
+
+def ket_chuyen(khach: str, tiem: str) -> bool:
+    """Các tin khách nhắn sau câu cuối của tiệm chỉ là cảm ơn, ừ, hay để khi khác: không ai phải trả lời nữa. Còn chữ nào khác thì coi như khách vẫn đợi."""
+    ket = False
+    for d in khach.split("\n"):
+        g = gon(d)
+        if "?" in d or not d.strip() or g and not re.fullmatch(rf"(?:(?:{_KET}|{_UNG}|{_DEM})(?: |$))+", g):
+            return False
+        ket |= bool(re.search(rf"\b(?:{_KET})\b", g))
+    return ket or "?" not in tiem
+
+
 def tien(chu: str) -> list[tuple[float, float, int, int, bool]]:
     """Các số tiền trong chữ: (giá trị, sai số do làm tròn, chỗ bắt đầu, chỗ hết, có đơn vị không). Số điện thoại, ngày giờ, phần trăm thì không phải."""
     che = lambda m: "¤" * len(m[0])  # noqa: E731

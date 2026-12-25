@@ -130,10 +130,16 @@ def lap(k, tam, **them) -> tuple[dict, str]:  # noqa: F811
     return c, don_khach._them(k.nao, "don", kho.mot(k.nao, "SELECT * FROM kh_cuoc WHERE ma=?", c["ma"]), {"mon": [{"ten": "Bông lan", "sl": 2, "gia": 85000, "ghi": ""}], **TRONG, "phi": 20000, **them})
 
 
+def test_tin_xac_nhan_co_ghi_chu_cua_don(tam, bot, khach_moi):  # noqa: F811
+    c, ma = lap(khach_moi(), tam, ghi="Xuất hoá đơn công ty")
+    tam.goi("POST", f"/api/don-khach/{ma}/chot", bao=True)
+    assert "Ghi chú: Xuất hoá đơn công ty" in tam.goi("GET", f"/api/khach/cuoc/{c['ma']}")["tin"][-1]["chu"]
+
+
 def test_don_doi_xac_nhan_la_viec_dang_cho_nguoi_o_moi_cho_dem(tam, bot, khach_moi):  # noqa: F811
     bot["bat"]()
     k = khach_moi()
-    dem = lambda: tam.goi("GET", "/api/khach/dem")  # noqa: E731
+    dem = lambda: {k: v for k, v in tam.goi("GET", "/api/khach/dem").items() if k != "doi"}  # noqa: E731
     k.nhan("chào shop")
     k.tra()
     c = yen(k, lambda c: c["ai"] == "bot")

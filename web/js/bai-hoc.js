@@ -12,11 +12,12 @@ function loiTomTat(tuan) {
   const nay = tuan.at(-1), truoc = tuan.at(-2);
   if (!tuan.some((t) => t.tra_loi)) return "Chưa có câu trả lời nào để đo.";
   if (!nay.tra_loi) return "Tuần này chưa có câu trả lời nào.";
+  if (!nay.sua && nay.tra_loi) return `Tuần này chưa phải sửa câu nào, trên ${nay.tra_loi} câu trả lời.`;
   const dem = `Tuần này anh chị phải sửa ${nay.sua} trong ${nay.tra_loi} câu trả lời.`;
   if (nay.tra_loi < DU_CAU) return dem + " Còn ít câu quá, chưa đủ để nói Zero khá lên hay kém đi.";
-  if (truoc.tra_loi < DU_CAU) return `${dem} Tức ${tyLe(nay)} trên 100 câu.`;
+  if (truoc.tra_loi < DU_CAU) return `${dem} Tính ra ${tyLe(nay)} trên 100 câu.`;
   const lech = tyLe(nay) - tyLe(truoc);
-  return `${dem} Tức ${tyLe(nay)} trên 100 câu, ` + (lech < 0 ? `ít hơn tuần trước (${tyLe(truoc)}).` : lech > 0 ? `nhiều hơn tuần trước (${tyLe(truoc)}).` : "bằng tuần trước.");
+  return `${dem} Tính ra ${tyLe(nay)} trên 100 câu, ` + (lech < 0 ? `ít hơn tuần trước (${tyLe(truoc)}).` : lech > 0 ? `nhiều hơn tuần trước (${tyLe(truoc)}).` : "bằng tuần trước.");
 }
 
 function bieuDo(tuan) {

@@ -1,9 +1,10 @@
 // Trang Chi phí: tốn bao nhiêu, vì đâu, gói Claude còn bao nhiêu, đặt trần, ba chỗ tốn nhất kèm cách bớt.
 import { h, bieu, nut, NET, khoiLoi, bao, bieuMau, oNhap, lucNao } from "../dom.js";
 import { goi, lay } from "../goi.js";
+import { cacSo } from "../o-so.js";
 
 NET.chi_phi = "M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6";
-const tien = (n) => n.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: n && n < 0.1 ? 3 : 2 }) + " đô";
+const so = (n) => (n > 0 && n < 0.01 ? "dưới 0,01" : n.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })), tien = (n) => so(n) + " đô";
 const chu = (n) => (n >= 1e6 ? (n / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + " triệu" : n >= 1e3 ? Math.round(n / 1e3).toLocaleString("vi-VN") + " nghìn" : String(n));
 const ngayThang = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
 const KY = [[1, "Hôm nay"], [7, "7 ngày"], [30, "30 ngày"], [90, "90 ngày"]];
@@ -19,11 +20,12 @@ async function ve(goc) {
     than.replaceChildren(...[tong(), goiThang(), r.ton.length > 0 && tonNhat(), r.ngay.length > 1 && r.lan > 0 && theoNgay(), r.lan > 0 && bocTach(), tran()].filter(Boolean));
   }
 
-  const oSo = (ten, so, giai) => h("li", {}, h("h3", {}, ten), h("p", { class: "cl-so" }, so), giai && h("p", { class: "nho" }, giai));
-  const tong = () => { const khach = r.nguon.find((x) => x.ten === "Bot khách"); return h("section", { class: "the-kinh khoi chat-luong", "aria-label": "Tổng" }, h("ul", { class: "cl-cac-so" },
-    oSo("Bộ não này", tien(r.tong), `${r.lan.toLocaleString("vi-VN")} lượt dùng AI, kể cả việc nền. Một câu trả lời hay một lần chạy bộ đề là một lượt.${khach ? ` Trong đó bot khách ${tien(khach.tien)}.` : ""}`), oSo("Cả máy", tien(r.ca_may), `Hôm nay ${tien(r.hom_nay)}, tháng này ${tien(r.thang_nay)}.`),
-    oSo("Lượng chữ model đã đọc", chu(r.vao), r.vao ? `Gồm câu hỏi, tệp và phần dặn dò, chưa tính bot trả lời khách. ${Math.round((r.dem / r.vao) * 100)}% là phần dùng lại, rẻ hơn nhiều. Viết ra ${chu(r.ra)}.` : null)),
-    h("p", { class: "nho" }, "Tiền tính theo giá bán lẻ của Claude. Đang dùng gói tháng thì không phải trả thêm khoản này, nó cho biết gói đang được dùng nhiều hay ít.",
+  const tong = () => { const khach = r.nguon.find((x) => x.ten === "Bot khách"); return h("section", { class: "the-kinh khoi chat-luong", "aria-label": "Tổng" }, cacSo([
+    { ten: "Bộ não này", so: so(r.tong), dv: "đô", giai: `${r.lan.toLocaleString("vi-VN")} lượt dùng AI, kể cả việc nền.${khach ? ` Bot khách ${tien(khach.tien)}.` : ""}` },
+    { ten: "Hôm nay, cả máy", so: so(r.hom_nay), dv: "đô", giai: `Tháng này ${tien(r.thang_nay)}.` },
+    r.ca_may !== r.tong && { ten: `Cả máy, ${KY.find(([m]) => m === ky)[1].toLowerCase()}`, so: so(r.ca_may), dv: "đô", giai: "Cộng mọi bộ não." },
+    { ten: "Chữ AI đã đọc", so: chu(r.vao), giai: r.vao ? `${Math.round((r.dem / r.vao) * 100)}% là phần nhớ sẵn, rẻ hơn nhiều.` : null }]),
+    h("p", { class: "nho" }, "Tính theo giá bán lẻ của Claude. Dùng gói tháng thì không phải trả thêm: con số này cho biết gói đang được dùng nhiều hay ít.",
       r.khong_tien.lan > 0 && ` ${r.khong_tien.lan} lượt không kèm giá (ChatGPT, hay máy gọi bằng khoá), ${chu(r.khong_tien.chu)} chữ, chưa cộng vào đây.`)); };
 
   const goiThang = () => h("section", { class: "the-kinh khoi", "aria-label": "Gói Claude" }, h("h2", {}, "Gói Claude"), r.goi.length ? h("ul", { class: "cp-goi" }, r.goi.map((g) => {
@@ -33,7 +35,7 @@ async function ve(goc) {
   })) : h("p", {}, "Chưa có số. Claude báo số này ở mỗi câu trả lời, hỏi Zero một câu là có."));
 
   const tonNhat = () => h("section", { class: "the-kinh khoi", "aria-label": "Ba chỗ tốn nhất" }, h("h2", {}, r.ton.length > 1 ? `${r.ton.length} chỗ tốn nhất` : "Chỗ tốn nhất"), h("ol", { class: "cl-ds cp-ton" }, r.ton.map((t) => h("li", {},
-    h("div", { class: "cl-dong" }, h("strong", {}, t.ten), h("span", { class: "cl-dem" }, `${tien(t.tien)}, ${t.phan}%`)), h("p", { class: "nho" }, `${t.loai} · ${t.gom}`), h("p", {}, t.cach), t.mo && h("a", { class: "nut-chu", href: t.mo }, "Mở", bieu("mui_ten", 14))))));
+    h("div", { class: "cl-dong" }, h("strong", {}, t.ten), h("span", { class: "cl-dem" }, `${tien(t.tien)}, ${t.phan}%`)), h("p", { class: "nho" }, `${t.loai} · ${t.gom}`), h("p", {}, t.cach), t.doi && h("a", { class: "nut cp-doi", href: "#/model" }, bieu("model", 16), `Đổi sang ${t.doi}`), t.mo && h("a", { class: "nut-chu", href: t.mo }, "Mở", bieu("mui_ten", 14))))));
 
   const theoNgay = () => {
     const co = r.tong > 0, gia = (n) => (co ? n.tien : n.chu), cao = Math.max(...r.ngay.map(gia)) || 1, viet = (n) => (co ? tien(n.tien) : chu(n.chu) + " chữ"), dinh = r.ngay.reduce((a, b) => (gia(b) > gia(a) ? b : a));

@@ -471,6 +471,8 @@ async def _bao_khach(b: str, ma: str, vai: str, nguoi: str) -> dict:
     gio = _TOI_LAY.sub("", nd["luc"]) if lay_ else nd["luc"]
     chu = ("\n".join([f"Dạ bên em {viec} đơn của {goi} ạ:", mon, *tien, *([f"Lấy tại tiệm: {gio}" if gio else "Lấy tại tiệm"] if lay_ else [f"Giao lúc: {gio}"] if gio else []), *([f"Giao tới: {nd['dia_chi']}"] if nd["dia_chi"] and not lay_ else [])]) if d["kieu"] == "don"
            else f"Dạ bên em {viec} lịch của {goi} ạ: {nd['luc']}" + (f"\n{mon}" if mon else ""))
+    if nd["ghi"]:
+        chu += f"\nGhi chú: {nd['ghi']}"
     if nghi:  # khách đang tin điều khác: nói rõ ngay đầu tin, không để hai tin trái nhau mà không ai giải thích
         chu = f"Dạ em xin lỗi {goi}, {TEN[d['kieu']]} của mình {ke(nd)}, không phải {ke(nghi)} như đã nhắn lúc trước ạ.\nBên em" + chu.removeprefix("Dạ bên em")
     tin = await khach.gui(b, d["cuoc"], chu + f"\nCần đổi gì {goi} nhắn em nhé.", vai=vai, nguoi=nguoi, vet={"don": ma})
@@ -584,7 +586,7 @@ def _dem_lai(b: str, d: dict) -> None:
     if tu_chot(b, d["kieu"]):
         khach.ghi_dat(b, f"tu_chot_{d['kieu']}", False)
         for n in khach.quan_ly(b):
-            khach.bao.gui(b, n, "can_quyet", f"Đã thôi tự chốt {TEN[d['kieu']]}", f"Vừa có {TEN[d['kieu']]} tự chốt phải sửa hoặc bỏ, nên từ giờ {TEN[d['kieu']]} nào cũng đợi người xác nhận.", viec="khach/don")
+            khach.bao.gui(b, n, "can_quyet", f"Đã thôi tự xác nhận {TEN[d['kieu']]}", f"Vừa có {TEN[d['kieu']]} bot tự xác nhận mà phải sửa hoặc bỏ, nên từ giờ {TEN[d['kieu']]} nào cũng đợi người xác nhận.", viec="khach/don")
 
 
 @router.post("/doi-theo-cau")

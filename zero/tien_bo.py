@@ -95,7 +95,7 @@ def quyet_de_xuat(bo_nao: str, nguoi: str, ma: str, nhan: bool) -> None:
 # ---------- chạy cả bộ ca ----------
 def thu_het(bo_nao: str, nguoi: dict) -> dict:
     if (_dang_thu.get(bo_nao) or {}).get("dang"):
-        raise Loi("Bộ ca đang chạy rồi.", ma=409)
+        raise Loi("Bộ đề đang chạy rồi.", ma=409)
     bai = [b for b in hoc.danh_sach(bo_nao, nguoi["ma"]) if b["bat"]]
     if not bai:
         raise Loi("Chưa có bài học nào đang bật để chạy.", ma=409)

@@ -276,6 +276,10 @@ Nút cao ít nhất 40px khi đứng cạnh ô nhập, chữ 14px đậm 500, bo
 - Ô nhập, ô chọn: nền `--field-bg`, cao bằng nút đứng cạnh (40px, `--ctl-h`), chữ 16px; ô chìm dùng `--sunken`. Viền `--field-line` đủ 3:1; rê thì `text3`; đang gõ thì viền và vòng `accent`; sai thì `red` kèm một câu ngay dưới ô. Ô mật khẩu có nút Hiện.
 - Dòng lọc và nút chọn nhóm: thứ đang xem thì xám sáng (`--surface-3`), chữ đậm 600. Cam chỉ còn ở mục thanh bên, gạch dưới hàng thẻ, một nút chính và số đếm.
 
+### Ô số và hình ứng dụng
+- **Ô số** (`web/js/o-so.js`): mọi trang có số dùng chung một ô: tên 14px, con số 28px đậm 600, một dòng so kỳ trước có mũi tên xanh hay đỏ, một ý giải thích. Số dài trong ô hẹp thì tự nhỏ lại, không gãy dòng. Trang nào có điều phải lo thì mở đầu bằng một câu kết luận.
+- **Hình ứng dụng** (`web/js/hinh-ung-dung.js`): nét trắng tự vẽ trên nền màu riêng của từng ứng dụng, không chép logo của hãng. Màu nền này không đổi theo tông nên là chỗ được gõ thẳng mã màu.
+
 ### Navigation
 - **Thanh bên**: nền `--rail-bg`, tầng thấp nhất, viền phải mảnh. Tên nhóm và mục: biểu tượng 19px và nhãn, chữ `text2`, bo 8px, đệm 7px 8px 7px 16px, mục trong nhóm lùi vào 20px; rê chuột nền `--surface-2`; đang chọn thì chữ cam trên nền `--accent-wash-2`, kèm một vạch cam 3px phát sáng ở mép trái. Chấm tròn báo có tin chưa đọc. Thu, mở trong 0,28 giây.
 

@@ -56,8 +56,8 @@ export function formNoi(m, xong) {
 export const formTaiKhoan = (k, xong) => bieuMau([h("p", { class: "nho" }, `Tài khoản mới của ${k.ten} có đăng nhập và khoá riêng. Tên này để anh chị nói với Zero dùng tài khoản nào.`),
   oNhap("Tên tài khoản", h("input", { name: "ten", required: true, maxlength: "60", placeholder: "Ví dụ: Shop quận 1", autocomplete: "off" }))], "Thêm tài khoản", async (f) => xong(await goi("POST", `/ket-noi/${k.ma}/tai-khoan`, { ten: f.elements.ten.value.trim() })));
 
-// vuaNoi: mở sẵn danh sách việc. them(k): chỗ đặt thẻ của tài khoản mới. go(): sau khi gỡ.
-export function theUngDung(k, { vuaNoi, them, go } = {}) {
+// hinh: hàm vẽ hình của ứng dụng, đứng trước tên. vuaNoi: mở sẵn danh sách việc. them(k): chỗ đặt thẻ của tài khoản mới. go(): sau khi gỡ.
+export function theUngDung(k, { vuaNoi, them, go, hinh } = {}) {
   const el = h("article", { class: "the-kinh ung-dung", "aria-label": k.ten, "data-ma": k.ma });
   let doi = Boolean(k.dang_doi), hen = 0, mo = "";
   const ve = (moi) => { k = { ...moi, url: moi.url ?? (doi ? k.url : null) }; el.classList.toggle("tat", !k.bat); el.setAttribute("aria-label", k.ten); el.replaceChildren(...than()); };
@@ -117,7 +117,7 @@ export function theUngDung(k, { vuaNoi, them, go } = {}) {
   function than() {
     const [chu, kieu] = k.bat ? TT[k.trang_thai] || ["Đang nối", ""] : ["Đang tắt", ""];
     return [
-      h("div", { class: "ud-dau" }, h("div", { class: "ud-ten" }, h("h2", {}, k.ten), h("span", { class: "huy " + kieu }, chu)), congTac(k.bat, `Bật ${k.ten}`, (b) => sua({ bat: b }))),
+      h("div", { class: "ud-dau" }, h("div", { class: "ud-ten" }, hinh?.(), h("h2", {}, k.ten), h("span", { class: "huy " + kieu }, chu)), congTac(k.bat, `Bật ${k.ten}`, (b) => sua({ bat: b }))),
       k.dia_chi && h("p", { class: "nho dia-chi" }, k.dia_chi),
       k.trang_thai === "loi" && khoiLoi({ loi: k.loi || "Không nối được ứng dụng này.", cach_sua: k.cach_sua }),
       k.trang_thai === "dang_nhap" && oDangNhap(),

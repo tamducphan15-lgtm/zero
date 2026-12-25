@@ -14,7 +14,7 @@ const di = (con) => { location.hash = "#/khach/bot" + (con ? "/" + con : ""); };
 export async function veBotKhach(goc, con) {
   try {
     const r = await lay(D), lai = () => { goc.replaceChildren(); return veBotKhach(goc, con); };
-    if (con === "moi") return goc.append(veQuay(), h("section", { class: "the-kinh khoi" }, h("h2", {}, "Lập bot"), mau(r, null, async (t) => di((await goi("POST", D, t)).ma), () => di(""))));
+    if (con === "moi") return goc.append(veQuay(), h("section", { class: "the-kinh khoi" }, h("h2", {}, "Lập bot"), mau(r, null, async (t) => di((await goi("POST", D, t)).ma), () => di("")))), goc.querySelector("form input").focus();
     const x = r.ds.find((b) => b.ma === con);
     x ? await veBot(goc, x, r, lai) : veDs(goc, r, lai);
   } catch (e) { goc.replaceChildren(khoiLoi(e, () => { goc.replaceChildren(); veBotKhach(goc, con); })); }

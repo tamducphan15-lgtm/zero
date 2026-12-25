@@ -96,7 +96,7 @@ if "# Việc cần chia\n" in vao:  # trưởng nhóm giả: dòng cuối của 
     print(json.dumps({"type": "result", "structured_output": {"phan": json.loads(vao.strip().splitlines()[-1])}}))
     sys.exit()
 if "# Bài làm cần kiểm\n" in vao:  # người kiểm giả: bài có chữ SAI thì chưa đạt
-    (so_phien / "lan-kiem").open("a").write("x")
+    (so_phien / f"lan-kiem-{os.urandom(6).hex()}").touch()  # mỗi lần một tệp: hai lượt cùng ghi nối vào một tệp trên Windows thì có khi mất một
     sai = "SAI" in vao.split("# Bài làm cần kiểm\n")[1]
     print(json.dumps({"type": "result", "structured_output": {"dat": not sai, "vi_sao": "Số chưa khớp tệp." if sai else "Khớp."}}))
     sys.exit()
@@ -134,7 +134,7 @@ if "# Tin của khách, cần trả lời\n" in vao:  # người trực giả: k
     so_ = os.open(so_phien / "vao-khach", os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0))  # một lần ghi cho cả dòng: hai lượt giả ghi cùng lúc thì dòng không bị xé đôi
     os.write(so_, (json.dumps({"dan": lay("--system-prompt"), "vao": vao, "model": lay("--model"), "co": co}, ensure_ascii=False) + "\n").encode())
     os.close(so_)
-    tin = vao.split("# Tin của khách, cần trả lời\n")[1].split("\n\n# Bản nháp vừa rồi")[0]
+    tin = vao.split("# Tin của khách, cần trả lời\n")[1].split("\n\n# Bản nháp vừa rồi")[0].split("\n\n# Lưu ý")[0]
     if "model chết" in tin:
         sys.exit("hỏng")
     if "model treo" in tin and (lay("--model") == "haiku" or "treo cả hai" in tin):
@@ -145,7 +145,7 @@ if "# Tin của khách, cần trả lời\n" in vao:  # người trực giả: k
     dap = dap.split(" | ")[-1 if lay("--model") != "haiku" else 0]
     ra_ = json.loads(dap) if dap.startswith("{") else {"tra_loi": dap}
     print(json.dumps({"type": "result", "session_id": os.urandom(4).hex(), "total_cost_usd": 0.001 if lay("--model") == "haiku" else 0.01, "usage": {"input_tokens": 9, "output_tokens": 9},
-                      "structured_output": {"loai": "hoi", "goi_nguoi": "", "mon": [], "ho_so": {}, "don": {"kieu": ""}, **ra_}}))
+                      "structured_output": {"cau_hoi": [{"hoi": tin, "dap": ra_["tra_loi"]}], "loai": "hoi", "goi_nguoi": "", "mon": [], "ho_so": {}, "don": {"kieu": ""}, **ra_}}))
     sys.exit()
 if lay("--json-schema"):
     dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]

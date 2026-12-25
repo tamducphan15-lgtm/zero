@@ -13,7 +13,7 @@ export const bam = (viec) => async (e) => { const b = e.currentTarget; b.disable
 
 function huyThu(k, dang) {
   if (dang?.dang) return h("span", { class: "huy cho" }, "Đang thử");
-  if (!k.thu) return h("span", { class: "huy" }, "Chưa thử");
+  if (!k.thu) return null; // gần như cái nào cũng chưa thử: thứ ai cũng có thì thôi nói
   if (k.thu.cu) return h("span", { class: "huy" }, "Đã sửa từ lần thử trước");
   return h("span", { class: "huy " + (k.thu.dat ? "tot" : "cho") }, k.thu.dat ? "Thử đạt" : "Thử chưa đạt");
 }

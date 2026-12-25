@@ -30,7 +30,8 @@ router.routes.append(Route("/mcp-hop/{chia}", duong_mcp, methods=["GET", "POST",
 chay_nen = duong_mcp.chay
 
 TEN = {"claude": "Claude", "chatgpt": "ChatGPT", "claude_api": "Claude API", "openrouter": "OpenRouter"}
-CLAUDE = [{"ma": "claude-opus-5-6", "ten": "Opus 5.6"}, {"ma": "claude-sonnet-5-6", "ten": "Sonnet 5.6"}, {"ma": "claude-haiku-5-5", "ten": "Haiku 5.5"}, {"ma": "claude-fable-5-2", "ten": "Fable 5.2"}]
+CLAUDE = [{"ma": "claude-opus-5-6", "ten": "Opus 5.6", "nghia": "nghĩ sâu, cho việc khó"}, {"ma": "claude-sonnet-5-6", "ten": "Sonnet 5.6", "nghia": "đủ giỏi cho việc hằng ngày"}, {"ma": "claude-haiku-5-5", "ten": "Haiku 5.5", "nghia": "nhanh và rẻ nhất"},
+          {"ma": "claude-fable-5-2", "ten": "Fable 5.2", "nghia": "giỏi nhất, chậm và tốn nhất"}]
 SAN = {"claude": (1, ""), "chatgpt": (1, ""), "claude_api": (0, CLAUDE[0]["ma"]), "openrouter": (0, "")}  # bật sẵn không, model đầu tiên
 MUC = ("", "low", "medium", "high", "xhigh", "max")
 MAC_DINH = {"muc": "high", "nang": ""}  # đo 24/12/2026: mức cao không chậm hơn mức sẵn có, cả Claude lẫn ChatGPT
@@ -193,25 +194,40 @@ async def _cac_model(h: dict) -> list[dict]:
     return await dc_codex.cac_model() if h["may"] == "chatgpt" else CLAUDE
 
 
-def _ten_ngan(model: str) -> str:
+def ten_ngan(model: str) -> str:
     return next((m["ten"] for m in CLAUDE if model.startswith(m["ma"])), model)
 
 
+def _vua_dung(bo_nao: str, may: str) -> str:
+    """Model đã trả lời câu gần nhất trong Trò chuyện khi người hỏi không chọn riêng: đó là mặc định của máy này lúc này. Trống là chưa có câu nào."""
+    t = kho.mot(bo_nao, """SELECT t.vet ->> '$.model' m FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.vai='zero' AND h.loai='' AND m LIKE ?
+        AND NOT EXISTS (SELECT 1 FROM tin q WHERE q.so=(SELECT max(so) FROM tin WHERE hoi_thoai=t.hoi_thoai AND so<t.so AND vai='nguoi') AND q.vet ->> '$.trang.cong_su' IS NOT NULL) ORDER BY t.so DESC LIMIT 1""", may.split("_")[0] + "%")
+    return t["m"] if t else ""
+
+
 async def _ten_dang(bo_nao: str, h: dict) -> str:
-    """Model đang dùng thật. Để máy tự chọn thì lấy tên ở câu trả lời gần nhất của đúng máy đó, chưa có câu nào thì chỉ có tên máy."""
+    """Model đang dùng thật. Để máy tự chọn thì lấy tên ở câu trả lời gần nhất theo mặc định của đúng máy đó, chưa có câu nào thì chỉ có tên máy."""
     if h["model"]:
-        return _ten_ngan(h["model"])
+        return ten_ngan(h["model"])
     if h["may"] == "chatgpt" and (ds := await dc_codex.cac_model()):
         return ds[0]["ten"]
-    t = kho.mot(bo_nao, "SELECT vet ->> '$.model' m FROM tin WHERE vai='zero' AND m LIKE ? ORDER BY so DESC LIMIT 1", h["may"].split("_")[0] + "%")
-    return _ten_ngan(t["m"]) if t else TEN[h["may"]]
+    return ten_ngan(m) if (m := _vua_dung(bo_nao, h["may"])) else TEN[h["may"]]
+
+
+def _moi_cau(bo_nao: str) -> dict[str, dict]:
+    """Mỗi model: một câu trong Trò chuyện thường tốn bao nhiêu tiền, bao nhiêu giây, lấy số giữa của các câu gần đây. Ít hơn ba câu thì chưa nói được."""
+    cac: dict[str, list] = {}
+    for t in kho.doc(bo_nao, "SELECT t.vet ->> '$.model' m, t.vet ->> '$.tien' tien, t.ms ms FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.vai='zero' AND t.trang_thai='xong' AND h.loai='' AND m<>'' ORDER BY t.so DESC LIMIT 300"):
+        cac.setdefault(ten_ngan(t["m"]), []).append(t)
+    giua = lambda ds: sorted(ds)[len(ds) // 2] if ds else None  # noqa: E731
+    return {m: {"so": len(ds), "tien": giua([float(t["tien"]) for t in ds if t["tien"]]), "giay": giua([float(t["ms"]) / 1000 for t in ds if t["ms"]])} for m, ds in cac.items() if len(ds) >= 3}
 
 
 @router.get("/api/model/tin")
 def _cua_tin(ma: str, _: dict = Depends(ai), b: str = Depends(bo)) -> dict:
     """Model đã viết từng câu trả lời, để hiện dưới câu đó."""
     ds = [m for m in ma.split(",") if m][:200]
-    return {t["ma"]: _ten_ngan(t["m"]) for t in kho.doc(b, f"SELECT ma, vet ->> '$.model' m FROM tin WHERE vai='zero' AND ma IN ({','.join('?' * len(ds))})", *ds) if t["m"]}
+    return {t["ma"]: ten_ngan(t["m"]) for t in kho.doc(b, f"SELECT ma, vet ->> '$.model' m FROM tin WHERE vai='zero' AND ma IN ({','.join('?' * len(ds))})", *ds) if t["m"]}
 
 
 @router.get("/api/model/cuoc")
@@ -301,7 +317,8 @@ async def xem(_: dict = Depends(chi_chu), b: str = Depends(bo)) -> dict:
     chon = {"claude": [{"ma": "", "ten": "Theo Claude Code"}, *CLAUDE], "chatgpt": [{"ma": "", "ten": "Theo gói ChatGPT"}, *chatgpt], "claude_api": CLAUDE, "openrouter": []}
     may = [{"may": h["may"], "ten": TEN[h["may"]], "bat": bool(h["bat"]), "model": h["model"], "can_khoa": h["may"] in CAN_KHOA, "co_khoa": bool(h["bi_mat"]), "vi_sao": v,
             "nghi": _dang_nghi(b, h["may"]), "do": do_.get((h["may"], h["model"])), "chon": chon[h["may"]]} for h, v in zip(ds, vi_sao)]
-    return {"muc": _dat(b, "muc"), "nang": _dat(b, "nang") == "1", "may": may}
+    dang = await _ten_dang(b, ds[0])
+    return {"muc": _dat(b, "muc"), "nang": _dat(b, "nang") == "1", "may": may, "moi_cau": _moi_cau(b), "dang": {"ten": dang, "nghia": next((m["nghia"] for m in CLAUDE if m["ten"] == dang), ""), "biet": dang != TEN[ds[0]["may"]]}}
 
 
 @router.patch("/api/model")

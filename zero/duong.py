@@ -64,5 +64,5 @@ def bo(yc: Request, n: dict = Depends(ai)) -> str:
     cua = [b["ma"] for b in nguoi.bo_nao_cua(n["ma"])]
     xin = yc.headers.get("x-bo-nao") or yc.query_params.get("bo_nao")
     if xin and xin not in cua:
-        raise Loi("Bộ não này không phải của bạn.", ma=403)
+        raise Loi("Anh chị không ở trong bộ não này.", ma=403)
     return xin or cua[0]

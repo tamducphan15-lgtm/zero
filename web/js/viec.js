@@ -38,7 +38,8 @@ const lam = (nap, viec, noi) => async (e) => {
 };
 
 export async function trangViec(goc, maTim) {
-  let r, hen, dem, demCu = "", loc = "";
+  let r, hen, dem, demCu = "", loc = "", vaoCan = maTim === "can"; // #/viec/can: tới từ dòng "5 cần anh chị" ở thanh trên
+  if (vaoCan) maTim = null;
   const tim = h("input", { type: "search", placeholder: "Tìm việc", "aria-label": "Tìm việc", oninput: () => khung.chon("") }); // gõ là tìm trong mọi việc
   const cau = h("textarea", { rows: "2", required: true, maxlength: "4000", "data-loi": "Chưa gõ việc cần giao.", placeholder: "Ví dụ: đọc các tệp trong thư mục Báo giá rồi lập bảng so sánh" });
   const batLai = async () => { await goi("PUT", "/bang-viec/che-do", { che: "chay" }); oCong.dataset.k = ""; await nap(); };
@@ -134,6 +135,7 @@ export async function trangViec(goc, maTim) {
   }
   function bay() {
     veCong();
+    if (vaoCan) { vaoCan = false; if (r.can.length) return khung.chon("can"); }
     if (maTim) { // mở thẳng một việc: bỏ lọc đang chọn; việc đã xong nằm sau nút Xem tất cả thì mở mục Đã xong
       const noi = r.xong.slice(GON).some((x) => x.viec === maTim) && !r.viec.some((v) => v.ma === maTim && !xongHan(v)) ? "xong" : "", m = maTim;
       if (loc !== noi || tim.value) { tim.value = ""; khung.chon(noi); maTim = m; }
@@ -197,7 +199,7 @@ const CAN = {
     return canThe(d, d.ten, h("p", { class: "nho" }, `${tenTeam(d.ten_team)} làm`),
       d.trang_thai === "nghiem_thu" && [h("div", { class: "ket-qua" }, veChu(d.ket)), d.nghi && h("p", { class: "nhac" }, "Người kiểm còn ngờ: " + d.nghi), h("div", { class: "hang" }, nut("Nhận", lam_("/nhan"), { kieu: "nut-xac-nhan" }), hoi("Làm lại", "Chỗ nào chưa được?", (loi) => lam_("/lam-lai", { loi })))],
       d.trang_thai === "hoi" && d.phan.filter((p) => p.trang_thai === "chua_dat").map((p) => h("div", { class: "khoi" }, h("p", { class: "nhieu-dong" }, h("strong", {}, `Phần của ${p.ten} chưa đạt: `), p.nhan_xet),
-        h("div", { class: "hang" }, nut("Nhận phần này", lam_("/phan/" + p.so, { nhan: true }), { kieu: "nut-xac-nhan" }), hoi("Cho làm lại", "Dặn thêm điều gì?", (loi) => lam_("/phan/" + p.so, { nhan: false, loi }))))),
+        h("div", { class: "hang" }, nut("Nhận", lam_("/phan/" + p.so, { nhan: true }), { kieu: "nut-xac-nhan" }), hoi("Cho làm lại", "Dặn thêm điều gì?", (loi) => lam_("/phan/" + p.so, { nhan: false, loi }))))),
       d.trang_thai === "loi" && [h("p", { class: "nhieu-dong" }, d.loi), h("div", { class: "hang" }, nut("Thử lại", lam_("/lam-lai"), { bt: "thu_lai", kieu: "nut-xac-nhan" }), nut("Bỏ việc", lam_("/bo")))], moTeam(d));
   },
   hong(d, nap) {
@@ -213,7 +215,7 @@ const CAN = {
   nghi(d, nap) {
     const o = d.dieu.map((x) => h("label", { class: "o-chon" }, h("input", { type: "checkbox", value: x, checked: true }), h("span", {}, x))), them = h("textarea", { rows: "1", maxlength: "1000", placeholder: "Chỗ khác cần sửa", "aria-label": "Chỗ khác cần sửa" });
     return canThe(d, d.ten, docTaiCho({ chu: d.chu, hoi_thoai: d.hoi_thoai, tin: d.tin }), h("div", { class: "con-nghi" }, bieu("hoi", 18), h("div", { class: "khoi" }, h("strong", {}, "Máy kiểm chưa đạt. Tích chỗ cần làm lại:"), o, them,
-      h("div", { class: "hang" }, nut("Dùng kết quả", lam(nap, () => goi("POST", `/bang-viec/lan/${d.lan}/xem`)), { kieu: "nut-xac-nhan" }),
+      h("div", { class: "hang" }, nut("Nhận", lam(nap, () => goi("POST", `/bang-viec/lan/${d.lan}/xem`)), { kieu: "nut-xac-nhan" }),
         nut("Làm lại phần đã tích", lam(nap, () => goi("POST", `/bang-viec/lan/${d.lan}/lam-lai`, { cho: [...o.map((x) => x.firstChild).filter((x) => x.checked).map((x) => x.value), them.value] })), { bt: "thu_lai" })))));
   },
   ra: (d, nap) => canThe(d, d.ten, h("p", {}, h("strong", {}, "Còn cần việc này không? "), `Từ ${lucNao(d.tu, true)}: chạy ${d.chay} lần, ${d.co_ich} lần có ích${d.tien ? `, tốn khoảng ${d.tien} đô` : ""}. Chưa trả lời thì việc vẫn chạy.`), h("div", { class: "hang" },
@@ -269,7 +271,7 @@ async function ketTeam(than, x) {
 function veXong(x, nap) {
   const than = h("div", { class: "khoi" });
   return h("details", { class: "the-kinh bv-dong", "data-viec": x.viec, ontoggle: (e) => { if (e.target === e.currentTarget && e.target.open && !than.children.length) x.phong ? ketTeam(than, x) : than.append(cacLan(x.viec, nap)); } },
-    h("summary", {}, h("span", { class: "bv-ten" }, h("strong", {}, x.ten), h("span", { class: "nho bv-mot" }, x.chu)), h("span", { class: "bv-phai" }, x.trang_thai !== "xong" && huy(x.trang_thai), h("span", { class: "nho" }, lucNao(x.luc))), bieu("mui_ten", 16)), than);
+    h("summary", {}, h("span", { class: "bv-ten" }, h("strong", {}, x.ten), h("span", { class: "nho bv-ket" }, x.chu)), h("span", { class: "bv-phai" }, x.trang_thai !== "xong" && huy(x.trang_thai), h("span", { class: "nho" }, lucNao(x.luc))), bieu("mui_ten", 16)), than);
 }
 
 // ---------- một việc: đang chạy hay sắp tới ----------
@@ -295,7 +297,7 @@ function the(v, nap, coTelegram) {
     if (!g) return null;
     return h("div", { class: "ket-qua" },
       h("p", {}, huy(g.chua_lam ? "chua_lam" : g.trang_thai), " ", h("span", { class: "nho" }, `${lucNao(g.luc, true)}${g.tre ? ", chạy trễ" : ""}`)),
-      g.cac_buoc.length ? veBuoc(g.cac_buoc, nap) : v.kieu === "lam" && h("p", { class: "ba-dong" }, ["hong", "cho_lai"].includes(g.trang_thai) ? g.loi : g.chu),
+      g.cac_buoc.length ? veBuoc(g.cac_buoc, nap) : v.kieu === "lam" && h("p", { class: "bv-ket" }, ["hong", "cho_lai"].includes(g.trang_thai) ? g.loi : g.chu),
       !g.cac_buoc.length && mo(g.hoi_thoai, g.tin, g.trang_thai === "dang" ? "Xem đang làm" : XEM_DU));
   }
   function ve() {

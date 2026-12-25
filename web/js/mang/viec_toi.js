@@ -112,7 +112,7 @@ function dongMuc(m, k) {
   const xoa = lam(async () => { const r = await goi("DELETE", duong(m)); await k.nap(); lui(r.doi, `Đã xoá "${gonTen(m.ten)}".`); });
   const xongBuoc = m.buoc.filter((b) => b.xong).length, zero = m.zero;
   const phu = [m.han && h("span", { class: m.qua && m.loai === "viec" ? "vt-qua" : "" }, (m.qua && m.loai === "viec" ? "Quá hạn, " : "") + noiHan(m.han, k.nay)), m.lap_chu && h("span", {}, "Lặp ", m.lap_chu), m.buoc.length > 0 && h("span", {}, `${xongBuoc}/${m.buoc.length} bước`),
-    zero && h("span", { class: "vt-zero" }, { doi: "Zero sắp làm", dang: "Zero đang làm", cho_lai: "Zero đang làm", xong: "Zero đã làm, xem kết quả", hong: "Zero làm không được", chua_lam: "Chưa làm, thẻ hỏi chưa được Đồng ý", dung: "Đã dừng" }[zero.trang_thai] || "Đã giao Zero")];
+    zero && h("span", { class: "vt-zero" }, { doi: "Zero sắp làm", dang: "Zero đang làm", cho_lai: "Zero đang làm", xong: "Zero đã làm, xem kết quả", hong: "Zero chưa làm được", chua_lam: "Chưa làm, thẻ hỏi chưa được Đồng ý", dung: "Đã dừng" }[zero.trang_thai] || "Đã giao Zero")];
   if (m.loai === "thoi_quen") phu.push(h("span", {}, m.chuoi ? `${m.chuoi} ngày liền` : "Chưa có chuỗi"), m.chuoi > 0 && m.toi_moc && h("span", {}, `còn ${m.toi_moc - m.chuoi} tới mốc ${m.toi_moc}`), m.nghi > 0 && h("span", {}, `còn được nghỉ ${m.con_nghi} ngày`));
   const hom = k.nay.slice(0, 10), xongHom = m.loai === "thoi_quen" && m.tuan.at(-1).xong;
   chiTiet.append(...[m.ghi_chu && h("p", { class: "vt-ghi" }, m.ghi_chu),
@@ -130,7 +130,7 @@ function dongMuc(m, k) {
   return el;
 }
 
-const khoiMuc = (ten, ds, k, them) => ds.length > 0 && h("section", { class: "vt-nhom" }, h("h3", {}, ten, h("span", { class: "nho" }, String(ds.length))), h("ul", { class: "vt-ds" }, ds.map((m) => dongMuc(m, k))), them);
+const khoiMuc = (ten, ds, k, them) => ds.length > 0 && h("section", { class: "vt-nhom" }, h("h3", {}, ten, h("span", { class: "an-mat" }, ", "), h("span", { class: "nho" }, String(ds.length))), h("ul", { class: "vt-ds" }, ds.map((m) => dongMuc(m, k))), them);
 
 // ---------- thêm nhanh ----------
 // Nút "Thêm mới" ở hàng đầu mở ô này, thêm xong thì ô còn đó để thêm tiếp. mo(loại, chữ, giờ) mở sẵn đúng loại
@@ -198,7 +198,7 @@ async function ve(goc, maTim) {
     const v = d.viec, qua = v.filter((m) => m.qua), homNay = v.filter((m) => !m.qua && m.han?.slice(0, 10) === hom), sau = v.filter((m) => m.han?.slice(0, 10) > hom), khong = v.filter((m) => !m.han);
     const henNay = d.hen.filter((m) => m.han.slice(0, 10) === hom && !m.qua), conQuen = d.thoi_quen.filter((m) => m.tuan.at(-1).can && !m.tuan.at(-1).xong);
     const con = [qua.length + homNay.length && `${qua.length + homNay.length} việc`, henNay.length && `${henNay.length} lịch hẹn`, conQuen.length && `${conQuen.length} thói quen`].filter(Boolean);
-    dau.replaceChildren(h("p", { class: "vt-hom" }, t.hom_nay_sach ? "Hôm nay sạch việc." : con.length ? `Hôm nay còn ${con.join(", ")}.` : "Hôm nay không có gì phải làm."),
+    dau.replaceChildren(h("p", { class: "vt-hom" }, t.hom_nay_sach ? "Hôm nay xong hết rồi. Nghỉ tay thôi." : con.length ? `Hôm nay còn ${con.join(", ")}.` : "Hôm nay trống. Cứ thong thả."),
       ...(d.cai.mung && (t.huy_hieu.length || t.sach_lien > 1) ? [h("div", { class: "vt-huy" }, t.sach_lien > 1 && h("span", { class: "huy tot" }, `${t.sach_lien} ngày sạch liền`), t.huy_hieu.map((x) => h("span", { class: "huy" }, bieu("huy_hieu", 14), x)), t.ke && h("span", { class: "nho" }, t.ke))] : []));
     datLoc({ "": v.length + soHen(d) + d.thoi_quen.length, viec: v.length, hen: soHen(d), thoi_quen: d.thoi_quen.length, qua: qua.length, hom: homNay.length, sau: sau.length, khong: khong.length, xong: d.xong.length + d.lap_xong.length });
     const loc_ = (ds) => ds.filter((m) => khop(m.ten, m.ghi_chu || "")), xong = loc_(d.xong), lapXong = loc_(d.lap_xong), nhom = { qua: ["Quá hạn", loc_(qua)], hom: ["Hôm nay", loc_(homNay)], sau: ["Sắp tới", loc_(sau)], khong: ["Không hạn", loc_(khong)] };
@@ -206,7 +206,7 @@ async function ve(goc, maTim) {
     trai.hidden = ["hen", "thoi_quen"].includes(loc); phai.hidden = !["", "hen", "thoi_quen"].includes(loc); oTuan.hidden = !["", "viec", "hen"].includes(loc);
     hai.classList.toggle("mot", trai.hidden || phai.hidden);
     const theoNgay = loc_(v.filter(trongNgay)), khong_ = (chu) => h("p", { class: "nho" }, tim.value.trim() ? "Không có việc nào khớp." : chu);
-    trai.replaceChildren(...(loc === "xong" ? [coXong ? h("section", { class: "vt-nhom" }, h("h3", {}, "Đã xong", h("span", { class: "nho" }, String(coXong))), oXong()) : khong_("Chưa có việc nào xong.")]
+    trai.replaceChildren(...(loc === "xong" ? [coXong ? h("section", { class: "vt-nhom" }, h("h3", {}, "Đã xong", h("span", { class: "an-mat" }, ", "), h("span", { class: "nho" }, String(coXong))), oXong()) : khong_("Chưa có việc nào xong.")]
       : nhom[loc] ? [khoiMuc(...nhom[loc], k) || khong_("Không có việc nào ở mục này.")]
       : [...(k.ngay ? [khoiMuc(noiHan(k.ngay, nay), theoNgay, k), !theoNgay.length && khong_("Ngày này chưa có việc nào."), nut("Xem tất cả", () => { k.ngay = ""; dung(d); }, { kieu: "nut-chu vt-tat-ca" })]
         : Object.values(nhom).map(([ten, ds]) => khoiMuc(ten, ds, k))),

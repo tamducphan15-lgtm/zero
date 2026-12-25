@@ -12,7 +12,7 @@
 .kh-luoi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
 .kh-than { display: flex; flex-direction: column; gap: var(--space-14); }
 .kh-day { flex: 1; min-height: 0; }
-.kh { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) 272px; background: var(--glass); border-radius: var(--radius-16); box-shadow: 0 0 0 1px var(--glass-brd), var(--shadow-1); overflow: hidden; }
+.kh { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) 272px; background: var(--glass); border-radius: var(--radius-16); box-shadow: var(--the-bong); overflow: hidden; }
 .kh > * { min-width: 0; min-height: 0; }
 .kh-trai { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-10) 0 0; border-right: 1px solid var(--hairline); }
 .kh-trai > input, .kh-chon, .kh-loc { margin: 0 var(--space-10); }
@@ -66,7 +66,14 @@
 .kh-anh { padding: 0; background: none; border: 0; }
 .kh-anh img { display: block; max-width: min(220px, 100%); max-height: 220px; border-radius: var(--radius-8); }
 .kh-soan { flex: none; display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-10) var(--space-12); border-top: 1px solid var(--hairline); max-height: 62%; overflow-y: auto; }
-.kh-soan > div:first-child:not(:empty) { display: flex; flex-direction: column; gap: var(--space-8); }
+.kh-ke { display: flex; align-items: center; gap: var(--space-10); min-height: 40px; color: var(--text2); }
+.kh-ke[hidden] { display: none; }
+.kh-ke > svg { flex: none; color: var(--green); }
+.kh-ke .nut { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kh-ke kbd { margin-left: auto; padding: 1px 7px; background: var(--surface-3); border-radius: var(--radius-6); font: var(--fs-12) var(--font); color: var(--text2); }
+.kh-ghi.nhac { align-items: flex-start; }
+.kh-ghi.nhac svg { margin-top: 3px; }
+.kh-soan > .kh-ke + div:not(:empty) { display: flex; flex-direction: column; gap: var(--space-8); }
 .kh-soan textarea { flex: none; max-height: 180px; field-sizing: content; }
 .kh-can { display: block; padding: 0; }
 .kh-can summary { display: flex; align-items: flex-start; gap: var(--space-8); padding: var(--space-6) var(--space-12); }
@@ -118,12 +125,14 @@ article:has(> .ud-ten > .kh-luc) > .hang { margin-top: var(--space-6); }
 .o-chon input { flex: none; }
 .kh-qr { width: 220px; max-width: 100%; background: white; border-radius: var(--radius-8); }
 .kh-hen input { max-width: 140px; }
-.kh-cac-so { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-10); margin: 0; }
-.kh-o-so { padding: var(--space-12) var(--space-14); background: var(--glass); border-radius: var(--radius-12); box-shadow: 0 0 0 1px var(--glass-brd); }
-.kh-o-so dt { font-size: var(--fs-14); color: var(--text2); }
-.kh-o-so dd { margin: 0; font-size: var(--fs-20); font-weight: var(--fw-600); overflow-wrap: anywhere; }
-.kh-o-so dd.nho { font-size: var(--fs-13); font-weight: var(--fw-400); }
+/* Hôm nay đậm, các ngày trước nhạt hơn một bậc: mắt tới hôm nay trước */
 .kh-bd ol { min-height: 160px; }
+.kh-bd li { max-width: none; }
+.kh-bd .bd-cot { max-width: none; background: color-mix(in srgb, var(--accent2) 45%, transparent); border-radius: 6px 6px 2px 2px; transform-origin: bottom; animation: kh-moc var(--t-lon, 320ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) calc(min(var(--i), 12) * 25ms) backwards; }
+.kh-bd .nay .bd-cot { background: var(--accent2); }
+.kh-bd .nay .bd-ngay { color: var(--text); white-space: nowrap; }
+@keyframes kh-moc { from { transform: scaleY(0.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .kh-bd .bd-cot { animation: none; } }
 .kh-bd.day ol { gap: 1px; }
 .kh-bd.day .bd-ngay { width: 0; overflow: visible; white-space: nowrap; }
 @media (max-width: 1180px) {
@@ -135,6 +144,7 @@ article:has(> .ud-ten > .kh-luc) > .hang { margin-top: var(--space-6); }
 @media (max-width: 860px) {
   .trang-cot:has(> .kh-day) { padding: var(--space-6) 0 0; }
   .trang-cot > .the-trang.kh-the { padding-left: var(--space-6); }
+  .kh-ke .nut { min-height: 44px; }
   .kh { grid-template-columns: minmax(0, 1fr); border-radius: 0; box-shadow: none; background: none; }
   .kh-trai, .kh-giua { border-right: 0; }
   .kh-giua, .kh.co-cuoc .kh-trai { display: none; }

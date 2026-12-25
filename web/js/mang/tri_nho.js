@@ -1,5 +1,5 @@
 // Trí nhớ: dòng "Đã nhớ" dưới câu trả lời, và trang xem, tìm, sửa, xoá điều Zero đang biết cùng sổ người, cửa hàng.
-import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, lucNao, thuong, khungDs, conTrong } from "../dom.js";
+import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, lucNao, thuong, escDong, khungDs, conTrong } from "../dom.js";
 import { goi, lay } from "../goi.js";
 
 const noi = (d) => (d.ten ? [h("strong", {}, d.ten), d.chu && ", " + d.chu] : d.chu);
@@ -63,6 +63,7 @@ async function ve(goc) {
   const khung = khungDs({ nhan: "Lọc trí nhớ", tim: oTim, nut: nutThem, doi: (ma) => { loc = ma; if (ma) oTim.value = ""; tim = thuong(oTim.value.trim()); if (kho) veHet(); } });
   goc.append(khung.el); khung.ds.append(oThem, than);
 
+  escDong(oThem, dongThem);
   // Thêm: viết một câu là đủ, Zero tự xếp loại như khi nghe trong trò chuyện. Ai muốn tự chọn thì mở phần chi tiết.
   function oViet() {
     const chu = h("textarea", { rows: "2", maxlength: "600", required: true }), cho = h("span", { class: "nho", role: "status" });
@@ -129,7 +130,7 @@ async function ve(goc) {
     // Đang xem tất cả thì mỗi loại hiện vài điều đầu, phần còn lại nằm ở dòng lọc của loại đó
     const nhom = (o) => Object.entries(o).map(([k, ten]) => [k, ten, ds.filter((d) => d.loai === k)]).filter(([, , x]) => x.length).map(([k, ten, x]) => { const gon = !loc && !tim && x.length > MOI_NHOM; return the(ten, h("ul", {}, (gon ? x.slice(0, MOI_NHOM) : x).map(dong)), gon && nut(`Xem tất cả ${x.length}`, () => khung.chon(k), { kieu: "nut-chu" })); });
     than.replaceChildren(...[xem.length > 0 && the("Cần anh chị xem", h("ul", {}, xem.map(canXem))), ...nhom(kho.loai), ...nhom(kho.loai_so),
-      !ds.length && !xem.length && (tim ? h("p", { class: "nho giua" }, "Không có điều nào khớp.") : loc === CAN_XEM ? conTrong("Không có điều nào cần xem.") : conTrong("Zero chưa nhớ điều gì. Nói một điều như \"Shop mình nghỉ Chủ nhật\" là Zero ghi lại.", h("a", { class: "nut", href: "#/tro-chuyen" }, "Mở trò chuyện")))].filter(Boolean));
+      !ds.length && !xem.length && (tim ? h("p", { class: "nho giua" }, "Không có điều nào khớp.") : loc === CAN_XEM ? conTrong("Không có gì phải xem lại. Zero đang nhớ đúng.") : conTrong("Zero chưa nhớ điều gì. Nói một điều như \"Shop mình nghỉ Chủ nhật\" là Zero ghi lại.", h("a", { class: "nut", href: "#/tro-chuyen" }, "Mở trò chuyện")))].filter(Boolean));
   }
   async function napLai() {
     try { kho = await lay("/tri-nho"); } catch (e) { than.replaceChildren(khoiLoi(e, napLai)); return; }

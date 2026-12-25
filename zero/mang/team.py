@@ -313,7 +313,8 @@ def _nguoi_trong(b: str) -> list[dict]:
 def _ra(b: str, p: dict, n: dict) -> dict:
     cg, tv = chuyen_gia(b, p["ma"]), thanh_vien(b, p["ma"])
     can = kho.mot(b, f"SELECT count(*) n FROM phong_viec WHERE phong=? AND trang_thai IN ({','.join('?' * len(DUNG_LAI))})", p["ma"], *DUNG_LAI)["n"]
-    return {**{k: p[k] for k in ("ma", "ten", "muc_dich", "cach", "bo_luc")}, "truong": truong(b, p), "chuyen_gia": [cong_su.gon(b, c["ma"]) for c in cg], "nguoi": tv, "cua_toi": p["nguoi"] == n["ma"], "can": can, "dang": (b, p["ma"]) in _chay, "tat": bang_viec.dang_tat(b)}
+    gan = kho.mot(b, "SELECT de, trang_thai, luc, xong_luc FROM phong_viec WHERE phong=? AND trang_thai<>'bo' ORDER BY rowid DESC LIMIT 1", p["ma"])
+    return {"gan": gan and {"ten": _ten_viec(gan["de"]), "trang_thai": gan["trang_thai"], "luc": gan["xong_luc"] or gan["luc"]}, **{k: p[k] for k in ("ma", "ten", "muc_dich", "cach", "bo_luc")}, "truong": truong(b, p), "chuyen_gia": [cong_su.gon(b, c["ma"]) for c in cg], "nguoi": tv, "cua_toi": p["nguoi"] == n["ma"], "can": can, "dang": (b, p["ma"]) in _chay, "tat": bang_viec.dang_tat(b)}
 
 
 def _ghi(b: str, n: dict, d: dict, p: dict | None) -> str:

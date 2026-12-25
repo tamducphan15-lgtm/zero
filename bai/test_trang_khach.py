@@ -36,7 +36,7 @@ def test_sua_don_go_sai_thi_bao_ngay_tai_o_mon_cu_con_nguyen(p, lan):  # noqa: F
     expect(p.locator(".kh-mot-mon")).to_contain_text("Số lượng viết bằng số")
     expect(p.get_by_label("Số lượng")).to_be_focused()
     p.reload()
-    expect(p.locator(".kh-mon")).to_have_text("2 Bông lan x 85.000đ")
+    expect(p.locator(".kh-mon")).to_have_text("2 Bông lan x 85.000 đ")
     p.get_by_role("button", name="Sửa").click()
     p.get_by_role("button", name="Bỏ món này").click()
     p.get_by_role("button", name="Lưu").click()
@@ -46,7 +46,7 @@ def test_sua_don_go_sai_thi_bao_ngay_tai_o_mon_cu_con_nguyen(p, lan):  # noqa: F
     p.get_by_label("Đơn giá").fill("85k")
     p.get_by_label("Phí giao").fill("20.000")
     p.get_by_role("button", name="Lưu").click()
-    expect(p.get_by_text("Tổng: 275.000đ")).to_be_visible()
+    expect(p.get_by_text("Tổng: 275.000 đ")).to_be_visible()
 
 
 def test_don_con_thieu_gia_thi_khong_xac_nhan_duoc_va_noi_ro_thieu_gi(p, lan, tam):  # noqa: F811
@@ -164,6 +164,7 @@ def test_dan_tai_lieu_phai_tu_dat_ten_nam_o_thu_muc_tai_lieu_trung_ten_thi_hoi(p
     p.get_by_role("button", name="Lập bot").click()
 
     def dan(chu: str) -> None:
+        expect(p.get_by_role("dialog")).to_have_count(0)  # hộp lần trước còn mờ đi chừng một phần năm giây
         p.get_by_role("button", name="Thêm tài liệu").last.click()
         expect(p.get_by_role("dialog")).to_contain_text("thư mục Tài liệu")
         p.get_by_text("Dán chữ vào đây").click()
@@ -236,7 +237,7 @@ def test_don_gon_ba_dong_loc_co_so_va_nut_noi_kenh_sat_mep_phai(p, lan, tam):  #
     p.set_viewport_size({"width": 1280, "height": 800})
     p.goto("/#/khach/don")
     the = p.locator(f'[data-ma="{ma}"].ung-dung')
-    for chu in ("1 Bánh kem dâu", "Tổng: 270.000đ, gồm giao 20.000đ", "Giao 9 giờ sáng mai, Minh, 0900000017, Số 5 đường Hoa Mai"):
+    for chu in ("1 Bánh kem dâu", "Tổng: 270.000 đ, gồm giao 20.000 đ", "Giao 9 giờ sáng mai, Minh, 0900000017, Số 5 đường Hoa Mai"):
         expect(the).to_contain_text(chu)
     expect(the.get_by_text(ghi)).to_be_hidden()
     the.get_by_text("Ghi chú của đơn").click()
@@ -333,3 +334,28 @@ def test_xac_nhan_luon_sau_giu_nhu_cu_thi_cau_soan_san_tu_don_va_chuong_het_doi_
     expect(o).to_have_value("")
     p.get_by_role("button", name=re.compile("^Thông báo")).click()
     expect(p.locator(".chuong-ds li", has_text=re.compile("của Lan: đã xác nhận"))).to_contain_text("Đã xong")
+
+
+def test_tra_loi_xong_thi_moi_sang_khach_dang_doi_ke_tiep(p, lan, dia_chi, tam):  # noqa: F811
+    """Người chỉ nhắn cảm ơn thì bị bỏ qua. Enter ở ô trống là sang người kế, đang có chữ thì vẫn là gửi."""
+    import httpx
+    for ten, noi in (("Bác Sáu", "Dạ cảm ơn cháu"), ("Chị Ngọc", "Trà đào bao nhiêu em")):
+        with httpx.Client(base_url=f"{dia_chi}/s/khung/{lan.k['ngoai']}") as web:
+            web.headers["X-Phien"] = web.post("/vao").json()["phien"]
+            web.post("/tin", json={"chu": noi, "ma_tin": uuid.uuid4().hex}).raise_for_status()
+            c = max(tam.goi("GET", "/api/khach/cuoc")["ds"], key=lambda c: c["cuoi"]["chu"] == noi)
+            tam.goi("PATCH", f"/api/khach/ho-so/{c['khach']}", ten=ten)
+    lan.nhan("Bánh còn không em")
+    p.set_viewport_size({"width": 1280, "height": 800})
+    p.goto("/#/khach")
+    p.locator(".kh-dong", has_text="Lan").click()
+    o = p.get_by_role("textbox", name="Trả lời khách")
+    o.fill("Dạ còn ạ")
+    o.press("Enter")
+    expect(p.locator(".kh-ke")).to_contain_text("Tiếp: Chị Ngọc")
+    expect(o).to_have_value("")
+    o.press("Enter")
+    expect(p.locator(".kh-ai h2")).to_have_text("Chị Ngọc")
+    o.fill("Dạ 45.000 đ ạ")
+    o.press("Enter")
+    expect(p.locator(".kh-ke")).to_contain_text("Đã trả lời hết khách đang chờ")

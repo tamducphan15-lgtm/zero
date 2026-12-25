@@ -71,7 +71,7 @@ def test_dich_vu_ngoai_goi_vao_la_bao_ngay_dia_chi_chi_hien_mot_lan(tam, nguon):
     assert ban(n, DON) == {"nhan": True, "trung": False}
     xong(tam, n)
     b, = chuong(tam, n)
-    assert (b["tieu_de"], b["chu"], b["loai"]) == ("Đơn mới", "khach › ten: Lan\nmon › mỗi mục › ma: AO01, QU02", "ket_qua")
+    assert (b["tieu_de"], b["chu"], b["loai"]) == ("Đơn mới", "Lan · AO01, QU02", "ket_qua")
     ds = tam.goi("GET", "/api/su-kien")
     khoa_ = n["dia_chi"].rsplit("/", 1)[1]
     assert len(khoa_) > 40 and khoa_ not in json.dumps(ds) and "dia_chi" not in ds[0]
@@ -119,7 +119,7 @@ def test_qua_mot_mb_khong_nhan_than_khong_phai_json_van_giu(tam, nguon):
     ban(n, b"x" * (1024 * 1024 + 1), 413)
     ban(n, "Có khách gọi".encode())
     ban(n, b"ten=Lan&so=3", **{"Content-Type": "application/x-www-form-urlencoded"})
-    assert [s["gon"] for s in xong(tam, n, 2)] == ["ten: Lan\nso: 3", "nội dung: Có khách gọi"]
+    assert [s["gon"] for s in xong(tam, n, 2)] == ["Lan · Số: 3", "Có khách gọi"]
 
 
 # ---------- lọc ----------
@@ -331,6 +331,12 @@ def xem(k, n: dict) -> dict:
     return k.goi("POST", f"/api/su-kien/{n['ma']}/xem")
 
 
+def test_chuong_doc_tin_cua_phan_mem_khac_nhu_nguoi_ke():
+    n = {"chon": "[]"}
+    assert su_kien._gon(n, {"ma_don": "MB-1043", "khach": {"ten": "Anh Dũng"}, "tong_tien": 1250000, "mon": "25 cà phê sữa đá"}) == "MB-1043 · Anh Dũng · Tổng 1.250.000 · 25 cà phê sữa đá"
+    assert su_kien._gon(n, {"orderCode": "A7", "loai_hang_moi": "Trà", "created_at": "2026-12-25T09:05:00+07:00"}) == "A7 · Loai hang moi: Trà · Lúc 09:05 25/12"
+
+
 def test_canh_doi_bo_qua_gio_va_luot_xem_doi_chu_thi_bao_truoc_sau(tam, nguon, tr):
     n = nguon("", loai="trang", canh={"url": tr.url, "xem": "doi", "phut": 1})
     assert n["ten"].startswith("Canh đổi ở 127.0.0.1") and n["canh"]["phut"] == 15 and not tin(tam, n)
@@ -342,7 +348,7 @@ def test_canh_doi_bo_qua_gio_va_luot_xem_doi_chu_thi_bao_truoc_sau(tam, nguon, t
     xem(tam, n)  # xem lần nữa không báo lại
     s, = xong(tam, n)
     b, = chuong(tam, n)
-    assert "trước: " in b["chu"] and "1.250.000đ" in b["chu"] and "990.000đ" in b["chu"] and "màu rêu" in b["chu"] and "lượt xem" not in b["chu"]
+    assert "Trước: " in b["chu"] and "1.250.000đ" in b["chu"] and "990.000đ" in b["chu"] and "màu rêu" in b["chu"] and "lượt xem" not in b["chu"]
 
 
 def test_canh_gia_xuong_duoi_muc_bao_mot_lan_va_chon_dung_mon(tam, nguon, tr):

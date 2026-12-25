@@ -1,17 +1,18 @@
 // Trang Chất lượng: Zero đúng bao nhiêu, sai vì đâu, tốn bao nhiêu; và nút đưa câu đã sửa vào bộ đề của bộ não.
 import { h, bieu, nut, khoiLoi, bao, baoLoi, lucNao } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
+import { oSo, voiTruoc } from "../o-so.js";
 
 const ngayThang = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
-const tien = (n) => n.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: n < 0.1 ? 3 : 2 }) + " đô";
+const tien = (n) => (n > 0 && n < 0.01 ? "dưới 0,01" : n.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + " đô";
 const so = (n) => String(n);
 
-const SO = [ // khoá, tên, cách viết, tăng là tốt hay xấu, lệch bao nhiêu mới đáng nói, câu nói nghĩa
-  ["dung_ngay", "Đúng ngay", so, 1, 5, "Trên 100 câu, số câu không bị sửa và không bị bộ kiểm chặn."],
-  ["sua", "Phải sửa", so, -1, 3, "Trên 100 câu, số câu anh chị phải sửa."],
-  ["chan", "Bộ kiểm chặn", so, 0, 3, "Trên 100 câu, số câu Zero tự thấy sai trước khi giao."],
-  ["tien", "Tiền mỗi câu đúng", tien, -1, 0.02, "Quy theo giá bán lẻ của Claude, tính cả câu hỏng và lượt tự kiểm. Gói tháng không phải trả thêm khoản này."],
-  ["dem", "Dùng lại chữ đã đọc", (n) => n + "%", 1, 5, "Phần chữ Claude còn nhớ từ lần gọi trước, khỏi đọc lại từ đầu. Tụt mạnh thì trả lời vừa chậm vừa tốn hơn."],
+const SO = [ // khoá, tên, cách viết, tăng là tốt hay xấu, lệch bao nhiêu mới đáng nói, một ý giải thích, đơn vị
+  ["dung_ngay", "Đúng ngay", so, true, 5, "Dùng được luôn, không phải sửa.", "trên 100 câu"],
+  ["sua", "Phải sửa", so, false, 3, "Câu anh chị bảo chưa đúng.", "trên 100 câu"],
+  ["chan", "Tự bắt lỗi", so, null, 3, "Zero thấy sai và sửa trước khi giao.", "trên 100 câu"],
+  ["tien", "Tiền một câu đúng", (n) => tien(n).replace(" đô", ""), false, 0.02, "Theo giá bán lẻ. Gói tháng không phải trả thêm.", "đô"],
+  ["dem", "Nhớ sẵn, khỏi đọc lại", (n) => n + "%", true, 5, "Tụt mạnh là trả lời chậm và tốn hơn."],
 ];
 const NGUON = {
   model: ["Claude", "Claude dừng giữa chừng hoặc không viết được câu trả lời."], zero: ["Zero", "Lỗi trong chính Zero, cần sửa code."],
@@ -20,18 +21,8 @@ const NGUON = {
 };
 const BAT = { noi_xong: "nói đã làm mà chưa làm", hua_suong: "hứa làm sau", tep_khong_co: "đưa tệp không có", so_la: "số không thấy trong dữ liệu", giau_loi: "không nhắc bước hỏng", khong_tim: "nói không có mà chưa tra" };
 
-function soVoi([khoa, , viet, , lech], nay, truoc) {
-  if (truoc?.[khoa] == null) return null;
-  const d = nay[khoa] - truoc[khoa];
-  return Math.abs(d) < lech ? `Gần như tuần trước (${viet(truoc[khoa])}).` : `${d > 0 ? "Tăng" : "Giảm"} so với tuần trước (${viet(truoc[khoa])}).`;
-}
-
-function oSo(m, nay, truoc) {
-  const [khoa, ten, viet, tot] = m, co = nay[khoa] != null, lech = soVoi(m, nay, truoc);
-  const xau = !!lech && !lech.startsWith("Gần") && (nay[khoa] - truoc[khoa]) * tot < 0;
-  return h("li", {}, h("h3", {}, ten), h("p", { class: "cl-so" + (co ? "" : " chua") }, co ? viet(nay[khoa]) : "Chưa đủ số liệu"), h("p", { class: "nho" }, m[5]),
-    co && lech && h("p", { class: "nho cl-lech" + (xau ? " xau" : "") }, xau && bieu("canh_bao", 14), lech));
-}
+const oDiem = ([khoa, ten, viet, cao, lech, giai, dv], nay, truoc) => oSo(nay[khoa] == null ? { ten, so: "Chưa đủ", giai: "Cần thêm vài câu trả lời nữa." }
+  : { ten, so: viet(nay[khoa]), dv, giai, voi: truoc?.[khoa] == null ? null : Math.abs(nay[khoa] - truoc[khoa]) < lech ? { chu: "Như tuần trước" } : voiTruoc(nay[khoa], truoc[khoa], { viet, cao, ky: "tuần trước" }) });
 
 function cot([khoa, ten, viet], tuan) {
   const ds = tuan.slice(tuan.findIndex((t) => t[khoa] != null));
@@ -54,8 +45,8 @@ function veDiem(d) {
   const laNay = nay === hienTai;
   goc.append(h("h2", {}, laNay ? `Tuần này, ${nay.cau} câu trả lời` : `Tuần từ ${ngayThang(nay.tu)}, ${nay.cau} câu trả lời`),
     ...(laNay ? [] : [h("p", { class: "nho" }, `Tuần này mới có ${hienTai.cau} câu, chưa đủ để tính nên đang hiện tuần gần nhất đủ ${d.du_cau} câu.`)]),
-    h("ul", { class: "cl-cac-so" }, SO.map((m) => oSo(m, nay, d.tuan[cuoi - 1]))));
-  const bd = [cot(SO[0], d.tuan), cot([SO[3][0], "Tiền mỗi câu đúng (đô)", tien], d.tuan)].filter(Boolean);
+    h("dl", { class: "cac-so nam" }, SO.map((m) => oDiem(m, nay, d.tuan[cuoi - 1]))));
+  const bd = [cot(SO[0], d.tuan), cot([SO[3][0], "Tiền một câu đúng (đô)", tien], d.tuan)].filter(Boolean);
   if (bd.length) goc.append(h("div", { class: "cl-bieu" }, bd));
   return goc;
 }
@@ -70,8 +61,8 @@ function veViDau(d) {
 }
 
 function veChung(c) {
-  return h("section", { class: "the-kinh khoi", "aria-label": "Bộ đề chuẩn" }, h("h2", {}, `Bộ đề chuẩn: ${c.thuong.dat + c.kin.dat} trong ${c.thuong.tong + c.kin.tong} đề đạt`),
-    h("p", {}, `Đề thường ${c.thuong.dat} trong ${c.thuong.tong}, đề giữ kín ${c.kin.dat} trong ${c.kin.tong}. Đề giữ kín không ai xem khi sửa Zero, nên điểm nhóm này thấp hơn hẳn là Zero chỉ học thuộc đề.`),
+  return h("section", { class: "the-kinh khoi", "aria-label": "Bộ đề chuẩn" }, h("h2", {}, `Bộ đề chuẩn: đúng ${c.thuong.dat + c.kin.dat} trong ${c.thuong.tong + c.kin.tong} câu`),
+    h("p", {}, `Câu thường đúng ${c.thuong.dat} trong ${c.thuong.tong}, câu giữ kín đúng ${c.kin.dat} trong ${c.kin.tong}. Câu giữ kín không ai xem khi sửa Zero: nhóm này thấp hơn hẳn thì Zero mới chỉ thuộc đề.`),
     h("p", { class: "nho" }, c.so_sanh), c.truot.length > 0 && h("p", { class: "nho" }, "Trượt: ", c.truot.join("; "), "."),
     h("p", { class: "nho" }, `Đo ${lucNao(c.luc, true)}, bản code ${c.ban}, lời dẫn ${c.dan}, ${c.model}, hết ${tien(c.tien)}.`));
 }
@@ -85,7 +76,7 @@ function veDe(d, nap) {
   const doi = l && d.truoc && l.dat !== d.truoc.dat ? (l.dat ? " Lần trước chưa đạt." : " Lần trước đạt.") : "";
   return h("li", {}, h("p", { class: "ba-dong", title: d.cau }, h("strong", {}, d.cau)), h("p", { class: "nho nhieu-dong" }, "Phải đạt: ", d.dat_la),
     h("div", { class: "hang" }, l ? h("span", { class: "huy " + (l.dat ? "tot" : "loi") }, l.dat ? "Đạt" : "Chưa đạt") : h("span", { class: "huy" }, "Chưa chạy"), l && h("span", { class: "nho cl-vi" }, l.vi_sao, doi, " ", lucNao(l.luc, true)),
-      nut("Bỏ đề", xoa, { bt: "xoa", kieu: "nut-chu day" })));
+      nut("Bỏ câu này", xoa, { bt: "xoa", kieu: "nut-chu day" })));
 }
 
 function veBoDe(d, nap) {
@@ -95,8 +86,8 @@ function veBoDe(d, nap) {
     nap();
   }, { bt: "thu_lai", disabled: !!t?.dang, title: "Hỏi lại từng câu ở lượt sạch, model khác chấm" });
   return h("section", { class: "the-kinh khoi", "aria-label": "Bộ đề của bộ não này" }, h("h2", {}, "Bộ đề của bộ não này"),
-    d.de.length ? h("div", { class: "hang" }, chay, h("span", { class: "nho", role: "status" }, t?.dang ? `Xong ${t.xong} trong ${t.tong} đề, đạt ${t.dat}.` : t ? `Lần vừa chạy: ${t.dat} trong ${t.tong} đề đạt.` : `${d.de.length} câu đã từng sai. Chạy lại sau mỗi lần Zero thay đổi.`))
-      : h("p", {}, "Chưa có đề nào. Sửa một câu trả lời, rồi bấm ", h("strong", {}, "Thêm vào bộ đề"), " dưới câu trả lời mới. Từ đó Zero có thể hỏi lại câu này để xem còn sai không."),
+    d.de.length ? h("div", { class: "hang" }, chay, h("span", { class: "nho", role: "status" }, t?.dang ? `Xong ${t.xong} trong ${t.tong} câu, đúng ${t.dat}.` : t ? `Lần vừa chạy: đúng ${t.dat} trong ${t.tong} câu.` : `${d.de.length} câu đã từng sai. Chạy lại sau mỗi lần Zero thay đổi.`))
+      : h("p", {}, "Chưa có câu nào. Sửa một câu trả lời, rồi bấm ", h("strong", {}, "Thêm vào bộ đề"), " dưới câu trả lời mới. Từ đó Zero có thể hỏi lại câu này để xem còn sai không."),
     t?.dang && h("progress", { max: t.tong, value: t.xong, "aria-label": "Tiến độ chạy bộ đề" }), t?.loi && !t.dang && khoiLoi({ loi: t.loi }), d.de.length > 0 && h("ul", { class: "cl-ds" }, d.de.map((x) => veDe(x, nap))));
 }
 

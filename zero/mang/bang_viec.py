@@ -156,11 +156,16 @@ async def lam_lai(bo_nao: str, n: dict, lan: str, cho: list[str]) -> None:
 
 
 # ---------- cho trang xem ----------
+NGAN = 400  # chữ cái: kết quả ngắn hơn chừng này thì hiện trọn, giữ xuống dòng
+
+
 def tom_tat(chu: str, tran: int = 180) -> str:
-    """Câu đầu của kết quả cho một dòng: bỏ bảng, khối mã, dấu định dạng. Cắt thì cắt ở hết câu hay hết từ, có dấu ba chấm."""
+    """Kết quả cho thẻ việc và chuông: bỏ bảng, khối mã, dấu định dạng. Ngắn thì đủ mọi dòng, khỏi phải bấm mới đọc hết. Dài thì vài câu đầu, cắt ở hết câu hay hết từ, có dấu ba chấm."""
     chu = re.sub(r"^\s*(```|~~~).*?(?:^\s*\1.*?$|\Z)", "", chu, flags=re.S | re.M)
     chu = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", chu)
     doan = [re.sub(r"[*`]+|^\s*(?:#+|>|[-+])\s+", "", d).strip() for d in chu.splitlines() if not re.match(r"\s*\|", d) and re.search(r"\w", d)]
+    if len(ca := "\n".join(re.sub(r"\s+", " ", d) for d in doan)) <= NGAN:
+        return ca
     chu = re.sub(r"\s+", " ", " ".join(doan))
     if len(chu) <= tran:
         return chu

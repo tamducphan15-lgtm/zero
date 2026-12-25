@@ -6,6 +6,8 @@ import { chuGon } from "./cong_su.js";
 
 const LOAI = { webhook: ["nhap_vao", "Dịch vụ khác gọi vào"], trang: ["hoi", "Canh một trang web"], ung_dung: ["ung_dung", "Canh dòng mới trong ứng dụng"] };
 const XEM = [["doi", "Có gì đổi"], ["chu", "Có chữ này"], ["gia", "Giá"]];
+// 45 là "45 phút", 720 là "12 giờ", 2880 là "2 ngày"
+const phutChu = (p) => (p % 1440 === 0 ? `${p / 1440} ngày` : p % 60 === 0 ? `${p / 60} giờ` : p > 60 ? `${Math.floor(p / 60)} giờ ${p % 60} phút` : `${p} phút`);
 const PHUT = [[5, "5 phút"], [15, "15 phút"], [30, "30 phút"], [60, "1 giờ"], [180, "3 giờ"], [1440, "1 ngày"]];
 const LAM = [["viec", "Giao cho Zero làm"], ["cong_cu", "Gọi thẳng một việc của ứng dụng"], ["bao", "Chỉ báo cho tôi"]];
 const PHEP = [["bang", "bằng"], ["chua", "có chữ"], ["lon_hon", "lớn hơn"], ["nho_hon", "nhỏ hơn"]];
@@ -52,7 +54,7 @@ function chonViec(duoc, co, ghi) {
 
 // ---------- canh gì ----------
 function phanCanh(loai, c) {
-  const phut = h("select", {}, (PHUT.some(([p]) => p === c?.phut) || !c ? PHUT : [[c.phut, c.phut + " phút"], ...PHUT]).filter(([p]) => p >= (loai === "trang" ? 15 : 5)).map(([p, t]) => h("option", { value: String(p), selected: p === (c?.phut || 60) }, t))), oPhut = oNhap("Bao lâu xem một lần", phut);
+  const phut = h("select", {}, (PHUT.some(([p]) => p === c?.phut) || !c ? PHUT : [[c.phut, phutChu(c.phut)], ...PHUT]).filter(([p]) => p >= (loai === "trang" ? 15 : 5)).map(([p, t]) => h("option", { value: String(p), selected: p === (c?.phut || 60) }, t))), oPhut = oNhap("Bao lâu xem một lần", phut);
   if (loai === "ung_dung") {
     const v = chonViec((x) => x.chi_doc, c, "Chỉ những việc xem, không làm đổi gì.");
     v.ve().catch(baoLoi);
@@ -131,7 +133,7 @@ function tinGan(n, moTin) {
 function veTin(s, nap) {
   const [ten, mau] = RA_SAO[s.trang_thai];
   const lai = nut("Chạy lại", async (e) => { e.currentTarget.disabled = true; try { await goi("POST", `/su-kien/tin/${s.ma}/chay-lai`); await nap(); } catch (x) { baoLoi(x); } }, { bt: "thu_lai", kieu: "nut-chu" });
-  return h("li", {}, h("details", { "data-ma": s.ma }, h("summary", {}, bieu("mui_ten", 14), h("span", { class: "huy " + mau }, ten), h("span", { class: "nho" }, lucNao(s.luc, true)), h("span", { class: "sk-gon" }, s.gon.replaceAll("\n", ", "))),
+  return h("li", {}, h("details", { "data-ma": s.ma }, h("summary", {}, bieu("mui_ten", 14), h("span", { class: "huy " + mau }, ten), h("span", { class: "nho" }, lucNao(s.luc, true)), h("span", { class: "sk-gon" }, s.gon.replaceAll("\n", " · "))),
     h("div", { class: "khoi sk-chi-tiet" }, s.loi && h("p", {}, s.loi, s.lai_luc ? ` Thử lại lúc ${lucNao(s.lai_luc)}.` : ""), s.ra && h("p", { class: "nho" }, "Ứng dụng trả lời: ", s.ra),
       h("dl", { class: "sk-du" }, s.o.slice(0, 40).map((t) => [h("dt", {}, t.ten), h("dd", {}, t.gia)])),
       h("div", { class: "hang" }, s.hoi_thoai && h("a", { class: "nut-chu", href: `#/tro-chuyen/${s.hoi_thoai}/${s.tin}` }, "Mở câu trả lời", bieu("mui_ten", 14)), s.trang_thai !== "dang" && s.trang_thai !== "cho" && lai))));
@@ -159,7 +161,7 @@ function the(n, napHet) {
       n.dung_vi && h("div", { class: "con-nghi" }, bieu("canh_bao", 18), h("p", {}, h("strong", {}, "Đã tạm dừng. "), n.dung_vi)),
       n.tu_choi && h("p", { class: "nho" }, `Có lời gọi sai chữ ký lúc ${lucNao(n.tu_choi, true)}, Zero không nhận.`),
       n.loai === "trang" && h("p", { class: "nho" }, h("a", { href: n.canh.url, target: "_blank", rel: "noopener noreferrer" }, n.canh.url)),
-      n.thay && h("p", {}, n.thay), n.loai !== "webhook" && n.bat && h("p", { class: "nho" }, `${n.canh.phut} phút xem một lần, lần gần nhất ${lucNao(n.xem_luc, true)}.`, n.loi && ` Chưa xem được: ${n.loi}`),
+      n.thay && h("p", {}, n.thay), n.loai !== "webhook" && n.bat && h("p", { class: "nho" }, `Cứ ${phutChu(n.canh.phut)} xem một lần, gần nhất ${lucNao(n.xem_luc, true)}.`, n.loi && ` Chưa xem được: ${n.loi}`),
       h("p", { class: "ba-dong" }, tomTat(n)), n.loc.length > 0 && h("p", { class: "nho" }, "Chỉ khi: ", n.loc.map((d) => `${d.ten} ${Object.fromEntries(PHEP)[d.phep]} ${d.gia}`).join(", ")),
       tinGan(n, () => { oTin.open = true; }), oDiaChi, (tong > 0 || oTin.open) && oTin, oThu,
     ].filter(Boolean));

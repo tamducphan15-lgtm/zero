@@ -18,7 +18,7 @@ import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import FileResponse, Response
 
-from .. import bao, duong, khoa, kho, luot, mang, nhat_ky, quyen
+from .. import bao, duong, khoa, kho, kiem_khach, luot, mang, nhat_ky, quyen
 from ..duong import ai, bo, can, tuy
 from ..kenh import Den, Kenh, Noi, chia, tron
 from ..loi import Loi
@@ -307,7 +307,7 @@ def nhan(b: str, h: dict, t: Den) -> dict | None:
         if ham := _bot("nguoi_tra"):
             ham(b, c["ma"], t_)
         _da_tra(b, c["ma"], t_)
-        _da_lo(b, c["ma"])
+        _da_lo(b, dict(c), chu)
     return {"ma": ma, "cuoc": c["ma"]}
 
 
@@ -358,11 +358,15 @@ def lay_cuoc(b: str, ma: str) -> dict:
     return c
 
 
-def _da_lo(b: str, cuoc: str) -> None:
-    """Đã có người vào: chuông của cuộc này coi như xong, bản nháp của bot bỏ đi."""
-    kho.ghi(b, "UPDATE bao SET da_doc=1 WHERE viec=? AND da_doc=0", f"khach/{cuoc}")
+def _da_lo(b: str, c: dict, tra: str = "") -> None:
+    """Đã có người vào: chuông của cuộc này coi như xong, bản nháp của bot bỏ đi. `tra`: câu vừa trả lời khách, để dòng "đợi 72 phút chưa ai trả lời" thôi nói điều đã cũ. `c`: cuộc chat như lúc khách còn đợi."""
+    kho.ghi(b, "UPDATE bao SET da_doc=1 WHERE viec=? AND da_doc=0", f"khach/{c['ma']}")
+    if tra and c["cho_luc"]:
+        ten = kho.mot(b, "SELECT ten FROM kh_khach WHERE ma=?", c["khach"])["ten"] or "một khách"
+        for k in ("cho1", "cho2", "them", ""):
+            sua_bao(b, c["ma"], k + c["cho_luc"], f"Đã trả lời {ten}", f"Lúc {datetime.now():%H:%M}: {tra[:300]}", True)
     if ham := _bot("nguoi_vao"):
-        ham(b, cuoc)
+        ham(b, c["ma"])
 
 
 def _da_tra(b: str, cuoc: str, tin: dict) -> None:
@@ -389,7 +393,7 @@ async def gui(b: str, cuoc: str, chu: str, tep: list[tuple[str, bytes]] = (), va
         if t["trang_thai"] == "xong":
             if ham := _bot("nguoi_tra"):
                 ham(b, cuoc, t)
-        _da_lo(b, cuoc)
+        _da_lo(b, c, chu if t["trang_thai"] == "xong" else "")
     return tin_ra(b, t)
 
 
@@ -427,12 +431,26 @@ def _ten_nguoi(ma: str) -> str:
 # ---------- xem ----------
 def trang_thai(c: dict, che: str) -> str:
     """Ai đang lo: cho (đang đợi một người), bot, nguoi, trống là không ai phải làm gì."""
-    if c["can"] or c["cho_luc"] and (che != "tu" or c["lo"] == "nguoi"):
+    if c["can"] or c["cho_luc"] and (che != "tu" or c["lo"] == "nguoi") and not xong_chuyen(c):
         return "cho"
     return "nguoi" if c["lo"] == "nguoi" else "bot" if che == "tu" else ""
 
 
-_COT = """SELECT c.*, k.loai loai_kenh, k.ten ten_kenh, k.bot, h.ten, h.dien_thoai, h.email, h.dia_chi, h.ghi FROM kh_cuoc c JOIN kh_kenh k ON k.ma=c.kenh JOIN kh_khach h ON h.ma=c.khach"""
+def xong_chuyen(c: dict) -> bool:
+    """Khách chỉ vừa cảm ơn, ừ, hay để khi khác: không tính là đang đợi."""
+    return bool(c["cho_luc"]) and not c["can"] and kiem_khach.ket_chuyen(c["khach_noi"] or "", c["tiem_noi"] or "")
+
+
+def lau(phut: float) -> str:
+    """Bao lâu, nói như người: "14 phút", "1 giờ 14 phút", "2 ngày"."""
+    p = int(phut)
+    return f"{p} phút" if p < 60 else f"{p // 1440} ngày" if p >= 2880 else f"{p // 60} giờ" + (f" {p % 60} phút" if p % 60 and p < 600 else "")
+
+
+# khach_noi: các tin khách nhắn mà tiệm chưa đáp. tiem_noi: câu cuối tiệm đã nói
+_COT = """SELECT c.*, k.loai loai_kenh, k.ten ten_kenh, k.bot, h.ten, h.dien_thoai, h.email, h.dia_chi, h.ghi,
+    CASE WHEN c.cho_luc<>'' THEN (SELECT group_concat(CASE WHEN t.tep<>'[]' THEN '[ảnh]' ELSE t.chu END, char(10)) FROM kh_tin t WHERE t.cuoc=c.ma AND t.vai='khach' AND t.so>ifnull((SELECT max(so) FROM kh_tin WHERE cuoc=c.ma AND vai<>'khach' AND trang_thai='xong'), 0)) END khach_noi,
+    CASE WHEN c.cho_luc<>'' THEN (SELECT chu FROM kh_tin t WHERE t.cuoc=c.ma AND t.vai<>'khach' AND t.trang_thai='xong' ORDER BY so DESC LIMIT 1) END tiem_noi FROM kh_cuoc c JOIN kh_kenh k ON k.ma=c.kenh JOIN kh_khach h ON h.ma=c.khach"""
 
 
 def don_cho(b: str) -> Counter:
@@ -444,9 +462,10 @@ def cuoc_ra(b: str, c: dict, che: str, don: Counter) -> dict:
     cuoi = kho.mot(b, "SELECT vai, chu, tep, trang_thai FROM kh_tin WHERE cuoc=? ORDER BY so DESC LIMIT 1", c["ma"])
     moi = kho.mot(b, "SELECT count(*) n FROM kh_tin WHERE cuoc=? AND vai='khach' AND so>?", c["ma"], c["doc_so"])["n"]
     phut = dat(b, "cho_phut")
-    qua = bool(c["cho_luc"]) and datetime.now().astimezone() - datetime.fromisoformat(c["cho_luc"]) > timedelta(minutes=phut)
+    xong = xong_chuyen(c)
+    qua = bool(c["cho_luc"]) and not xong and datetime.now().astimezone() - datetime.fromisoformat(c["cho_luc"]) > timedelta(minutes=phut)
     return {**{x: c[x] for x in ("ma", "kenh", "kieu", "khach", "bai", "loai_kenh", "ten_kenh", "ten", "can", "cho_luc", "che_do", "luc", "bot")}, "nhan": json.loads(c["nhan"]), "ghim": bool(c["ghim"]), "ai": trang_thai(c, che), "don_cho": don[c["ma"]], "che": che,
-            "nguoi": _ten_nguoi(c["nguoi"]), "chua_doc": moi, "qua_gio": qua, "cuoi": cuoi and {"vai": cuoi["vai"], "chu": cuoi["chu"][:160] or ("Đã gửi ảnh" if cuoi["tep"] != "[]" else ""), "hong": cuoi["trang_thai"] == "hong"}}
+            "nguoi": _ten_nguoi(c["nguoi"]), "chua_doc": moi, "qua_gio": qua, "xong_chuyen": xong, "cuoi": cuoi and {"vai": cuoi["vai"], "chu": cuoi["chu"][:160] or ("Đã gửi ảnh" if cuoi["tep"] != "[]" else ""), "hong": cuoi["trang_thai"] == "hong"}}
 
 
 def _che(b: str):
@@ -454,7 +473,7 @@ def _che(b: str):
 
 
 def danh_sach(b: str, tim: str = "", loc: str = "", kenh: str = "", nhan: str = "", so: int = 80) -> dict:
-    """Các cuộc mới nhất trước, ghim đứng đầu. loc: cho | qua_gio | bot | nguoi | chua_doc. lau_nhat: cuộc đang đợi người lâu nhất."""
+    """Các cuộc mới nhất trước, ghim đứng đầu. loc: cho | qua_gio | bot | nguoi | chua_doc."""
     dk, ts = ["1=1"], []
     if tim := kho.bo_dau(tim.strip()):
         so_dt = re.sub(r"\D", "", tim)
@@ -469,14 +488,19 @@ def danh_sach(b: str, tim: str = "", loc: str = "", kenh: str = "", nhan: str = 
     che, don = _che(b), don_cho(b)
     ds = [cuoc_ra(b, c, che(c), don) for c in kho.doc(b, f"{_COT} WHERE k.xoa=0 AND {' AND '.join(dk)} ORDER BY c.ghim DESC, c.luc DESC LIMIT 500", *ts)]
     hop = {"cho": lambda c: c["ai"] == "cho" or c["don_cho"], "qua_gio": lambda c: c["qua_gio"], "bot": lambda c: c["ai"] == "bot" and not c["don_cho"], "nguoi": lambda c: c["ai"] == "nguoi" and not c["don_cho"], "chua_doc": lambda c: c["chua_doc"] > 0}
-    lau = min((c for c in ds if c["ai"] == "cho" and c["cho_luc"]), key=lambda c: c["cho_luc"], default=None)
-    return {"dem": {k: sum(bool(f(c)) for c in ds) for k, f in hop.items()}, "lau_nhat": lau and lau["ma"], "ds": [c for c in ds if not loc or hop[loc](c)][:so]}
+    return {"dem": {k: sum(bool(f(c)) for c in ds) for k, f in hop.items()}, "ds": [c for c in ds if not loc or hop[loc](c)][:so]}
+
+
+def dang_doi(b: str) -> list[dict]:
+    """Khách đang đợi một người trả lời, lâu nhất đứng trước: [{ma, ten, cho_luc, chu}]. Người chỉ cảm ơn hay để khi khác thì không tính."""
+    che = _che(b)
+    ds = [c for c in kho.doc(b, f"{_COT} WHERE k.xoa=0 AND (c.can<>'' OR c.cho_luc<>'')") if trang_thai(c, che(c)) == "cho"]
+    return [{"ma": c["ma"], "ten": c["ten"], "cho_luc": c["cho_luc"], "chu": (c["khach_noi"] or c["can"]).split("\n")[-1][:160]} for c in sorted(ds, key=lambda c: c["cho_luc"] or c["luc"])]
 
 
 def dem_cho(b: str) -> int:
-    """Bao nhiêu cuộc đang chờ một người, đúng bằng số ở lọc Chờ người. Trang nào cũng hỏi vài giây một lần nên chỉ đọc các cuộc còn nợ khách."""
-    che, don = _che(b), don_cho(b)
-    return sum(bool(don[c["ma"]]) or trang_thai(c, che(c)) == "cho" for c in kho.doc(b, f"{_COT} WHERE k.xoa=0 AND (c.can<>'' OR c.cho_luc<>'' OR c.ma IN (SELECT value FROM json_each(?)))", json.dumps(list(don))))
+    """Bao nhiêu cuộc đang chờ một người, đúng bằng số ở lọc Chờ người: khách đợi trả lời, hay có đơn đợi xác nhận. Trang nào cũng hỏi vài giây một lần nên chỉ đọc các cuộc còn nợ khách."""
+    return len({c["ma"] for c in dang_doi(b)} | {h["ma"] for h in kho.doc(b, "SELECT c.ma FROM kh_cuoc c JOIN kh_kenh k ON k.ma=c.kenh WHERE k.xoa=0 AND c.ma IN (SELECT value FROM json_each(?))", json.dumps(list(don_cho(b))))})
 
 
 def ho_so(b: str, khach: str) -> dict:
@@ -530,7 +554,7 @@ def sua_cuoc(b: str, ma: str, nguoi: str, t: dict) -> dict:
     if cot:
         kho.sua(b, "kh_cuoc", ma, **cot)
     if t.get("lo") == "nguoi" or t.get("xong"):
-        _da_lo(b, ma)
+        _da_lo(b, c)
     elif t.get("lo") == "bot" and c["cho_luc"] and (ham := _bot("khach_toi")):
         ham(b, ma, True)
     c = kho.mot(b, f"{_COT} WHERE c.ma=?", ma)
@@ -621,12 +645,14 @@ def _soat_cho(b: str) -> None:
     """Khách đợi quá giờ: báo một lần, quá hai giờ thì báo lần nữa và xin lỗi khách (câu 203)."""
     nay = datetime.now().astimezone()
     for c in kho.doc(b, f"{_COT} WHERE c.cho_luc<>'' AND c.nhac<2 AND k.xoa=0"):
+        if xong_chuyen(c):
+            continue
         doi = (nay - datetime.fromisoformat(c["cho_luc"])).total_seconds() / 60
         muc = 2 if doi >= QUA_LAU else 1 if doi >= dat(b, "cho_phut") else 0
         if muc > c["nhac"]:
             kho.sua(b, "kh_cuoc", c["ma"], nhac=muc)
             cuoi = kho.mot(b, "SELECT chu FROM kh_tin WHERE cuoc=? AND vai='khach' ORDER BY so DESC LIMIT 1", c["ma"])
-            bao_nguoi(b, c["ma"], f"{c['ten'] or 'Một khách'} đợi {'hơn hai giờ' if muc == 2 else f'{int(doi)} phút'} chưa ai trả lời", f"{c['ten_kenh']}: {cuoi['chu'][:300] if cuoi else ''}", f"cho{muc}{c['cho_luc']}")
+            bao_nguoi(b, c["ma"], f"{c['ten'] or 'Một khách'} đợi {'hơn hai giờ' if muc == 2 else lau(doi)} chưa ai trả lời", f"{c['ten_kenh']}: {cuoi['chu'][:300] if cuoi else ''}", f"cho{muc}{c['cho_luc']}")
             if muc == 2 and (ham := _bot("xin_loi")):
                 ham(b, c)
 
@@ -688,12 +714,12 @@ def _ds(tim: str = "", loc: str = "", kenh: str = "", nhan: str = "", n: dict = 
 
 @router.get("/dem")
 def _dem(b: str = Depends(bo)):
-    return {"cho": dem_cho(b), "don": don_cho(b).total()}
+    return {"cho": dem_cho(b), "don": don_cho(b).total(), "doi": dang_doi(b)}
 
 
 @router.get("/cuoc/{ma}")
 def _mo(ma: str, truoc: int = 0, xem_truoc: bool = False, n: dict = Depends(ai), b: str = Depends(bo)):
-    """xem_truoc: trang tự mở sẵn cuộc đợi lâu nhất, người chưa bấm gì nên chưa tính là đã đọc."""
+    """xem_truoc: trang tự mở sẵn khách đang đợi đứng đầu danh sách, người chưa bấm gì nên chưa tính là đã đọc."""
     ra = mo_cuoc(b, ma, truoc, doc_=not xem_truoc)
     if xem_truoc:
         return ra

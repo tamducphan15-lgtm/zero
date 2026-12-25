@@ -32,3 +32,4 @@ button.so-nguon:hover { background: var(--accent2-wash-2); }
 .wiki-hai { display: grid; gap: var(--space-6); }
 .wiki-soat .wiki-hai li { padding: var(--space-8) var(--space-10); border: 0; border-left: 2px solid var(--accent2-line); background: var(--surface-2); }
 @media (max-width: 600px) { .wiki-ds .phu { margin-left: 0; flex-basis: 100%; } }
+.wiki-san { justify-content: space-between; margin-top: var(--space-14); padding-top: var(--space-14); border-top: 1px solid var(--hairline); }

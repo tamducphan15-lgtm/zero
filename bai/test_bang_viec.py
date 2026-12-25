@@ -108,9 +108,10 @@ def test_dong_tom_tat_la_cau_dau_khong_co_manh_bang_mo_ra_co_du_va_co_tep(tam, g
     chu = "Tổng chưa giao **1.650.000 đồng**, đã ghi vào `tong.txt`.\n\n| Đơn | Tiền |\n| --- | --- |\n| Chị Lan | 450.000 |\n\n" + "Đơn cô Mai trễ hai ngày nên cần gọi lại sớm. " * 6
     kho.sua(gio.bo_nao(), "tin", kho.mot(gio.bo_nao(), "SELECT tin FROM lan_chay WHERE viec=?", ma)["tin"], chu=chu)
     x, = [x for x in bang(tam)["xong"] if x["viec"] == ma]
-    assert x["chu"].startswith("Tổng chưa giao 1.650.000 đồng, đã ghi vào tong.txt. Đơn cô Mai") and x["chu"].endswith("sớm.") and "|" not in x["chu"] and "--" not in x["chu"]
+    assert x["chu"].startswith("Tổng chưa giao 1.650.000 đồng, đã ghi vào tong.txt.\nĐơn cô Mai") and x["chu"].endswith("sớm.") and "|" not in x["chu"] and "--" not in x["chu"]
     assert tam.goi("GET", f"/api/bang-viec/viec/{ma}")[0]["chu"] == chu
-    assert bang_viec.tom_tat("chữ " * 100).endswith("chữ…")
+    assert bang_viec.tom_tat("chữ " * 200).endswith("chữ…") and "\n" not in bang_viec.tom_tat("Dòng một.\n" * 60)
+    assert bang_viec.tom_tat("**Muối Mây** 204 ly\n\n- Trà đào 138 ly\n- Bạc xỉu 90 ly") == "Muối Mây 204 ly\nTrà đào 138 ly\nBạc xỉu 90 ly"  # bản tin ngắn hiện đủ mọi dòng, khỏi bấm
 
 
 def test_viec_zero_noi_chua_lam_duoc_thi_nam_o_can_anh_chi_sua_loi_giao_roi_chay_lai(tam, gio, p):  # noqa: F811

@@ -265,6 +265,26 @@ def test_doi_qua_gio_bao_quan_ly_mot_lan(tam, fb, hang, nao):
     assert c["ma"] in [x["ma"] for x in ds(tam, loc="qua_gio")]
     gui(tam, c, "Dạ còn ạ")
     assert all(b["da_doc"] for b in tam.goi("GET", "/api/bao")["ds"] if b["viec"] == f"khach/{c['ma']}")
+    kho.sua(nao, "kh_cuoc", c["ma"], cho_luc=(datetime.now().astimezone() - timedelta(minutes=74)).isoformat(timespec="seconds"), nhac=0)
+    khach._soat_cho(nao)
+    assert any("đợi 1 giờ 14 phút chưa ai trả lời" in x for x in chuong())
+    gui(tam, c, "Dạ còn hai cái ạ")
+    assert not any("1 giờ 14 phút" in x for x in chuong()) and any(x.startswith("Đã trả lời") for x in chuong())  # trả lời rồi thì chuông thôi nói là chưa
+
+
+@pytest.mark.parametrize("tiem, noi, doi_", [
+    ("Dạ 6 giờ 30 bác ạ", "Ừ cảm ơn cháu", False), ("Dạ mình đặt món gì ạ?", "thôi để khi khác", False), ("Dạ 11 giờ em giao nha anh.", "Ok em", False), ("Dạ em giữ rồi ạ", "👍", False), ("Dạ có ạ", "Dạ vâng ạ. Cảm ơn shop nhiều nha", False),
+    ("Dạ em lên đơn 10 ly luôn nhé?", "ok em", True), ("Dạ còn 12 cái ạ", "Ok giữ chị 6 cái nha", True), ("Dạ có ạ", "Cảm ơn em, mấy giờ đóng cửa?", True), ("Dạ có ạ", "?", True), ("Dạ có ạ", "Nhanh giúp", True)])
+def test_khach_cam_on_hay_thoi_thi_khong_tinh_la_dang_doi(tam, fb, hang, tiem, noi, doi_):
+    ma = f"kc{abs(hash((tiem, noi)))}"
+    ban(fb, hang.tin_messenger(ma, f"Hỏi {ma}"))
+    c = cuoc(tam, f"Hỏi {ma}")
+    gui(tam, c, tiem)
+    truoc = tam.goi("GET", "/api/khach/dem")["cho"]
+    ban(fb, hang.tin_messenger(ma, noi))
+    c = doi(lambda: (x := tam.goi("GET", f"/api/khach/cuoc/{c['ma']}")) and len(x["tin"]) == 3 and x)
+    d = tam.goi("GET", "/api/khach/dem")
+    assert (c["ai"] == "cho", c["xong_chuyen"], c["ma"] in [x["ma"] for x in d["doi"]], d["cho"] - truoc) == (doi_, not doi_, doi_, int(doi_))
 
 
 # ---------- trong chat, giữa các bộ não ----------

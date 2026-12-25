@@ -53,7 +53,7 @@ def doi(k, phong: str, viec: str, *trang_thai: str) -> dict:
 
 
 def so_lan_kiem(so) -> int:
-    return len((so / "lan-kiem").read_text()) if (so / "lan-kiem").exists() else 0
+    return len(list(so.glob("lan-kiem-*")))
 
 
 # ---------- trò chuyện trong phòng ----------

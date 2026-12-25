@@ -3,6 +3,7 @@
 Số của từng câu trả lời nằm sẵn trong `tin.vet`. Lời gọi model chạy nền không thuộc câu nào thì ghi vào sổ `cp_nen`. Bot trả lời khách có sổ riêng `bk_luot`, ở đây chỉ cộng vào. Tiền là giá bán lẻ do Claude Code báo; máy khác chỉ báo số chữ, không báo tiền thì không đoán."""
 import asyncio
 import json
+import re
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 
@@ -11,7 +12,7 @@ from fastapi import APIRouter, Depends
 from .. import bao, cach_lam, do, hoc, kho, nguoi, nhat_ky, soat, tien_bo
 from ..duong import bo, chi_chu, tuy
 from ..loi import Loi
-from . import bang_viec, chu_dong, cong_su, don_khach, tri_nho, wiki
+from . import bang_viec, chu_dong, cong_su, don_khach, model, tri_nho, wiki
 
 BANG_CHUNG = ["""
     CREATE TABLE cp_nen(so INTEGER PRIMARY KEY AUTOINCREMENT, nao TEXT NOT NULL, viec TEXT NOT NULL, may TEXT NOT NULL, model TEXT NOT NULL, token_vao INTEGER NOT NULL, token_dem INTEGER NOT NULL,
@@ -25,7 +26,7 @@ HAN = {"five_hour": "Cửa sổ 5 giờ", "seven_day": "Cả tuần", "seven_day
 MOC, MOC_GOI = (50, 80, 100), (80, 95)
 VIEC = {cach_lam.LOI_SOAN: "Tìm việc lặp để lưu cách làm", do.LOI_CHAM: "Chấm bộ đề", hoc.LOI_TRUNG: "So lời sửa với bài học cũ", hoc.LOI_CHAM: "Chấm bài học", soat.LOI_SOAT: "Soát câu trả lời",
         tien_bo.LOI_DE_XUAT: "Soạn đề xuất sửa bài học", chu_dong.LOI_QT: "Soạn quy trình", tri_nho.LOI_NHAT: "Nhặt điều cần nhớ", wiki.LOI_CHAT: "Chắt tài liệu vào Wiki", don_khach.LOI_DOI: "Xem câu trả lời khách có đổi đơn không"}
-NGUON = {"chat": "Trò chuyện", "telegram": "Telegram", "lich": "Việc theo lịch", "giao": "Phần việc giao", "team": "Phòng Team", "code": "Trang Code", "khach": "Bot khách", "nen": "Việc nền"}
+NGUON = {"chat": "Trò chuyện", "telegram": "Telegram", "lich": "Việc theo lịch", "giao": "Phần việc giao", "team": "Team", "code": "Trang Code", "khach": "Bot khách", "nen": "Việc nền"}
 BO_DE = "Chạy bộ đề của bot khách"
 router = APIRouter()
 
@@ -145,6 +146,19 @@ def tong_hop(bo_nao: str, ngay: int) -> dict:
             "viec": _nhom(ds, lambda x: x["ten_viec"])[:12], "model": _nhom(ds, lambda x: x["model"] or "không rõ"), "bo_nao": sorted(cac_nao + ngoai, key=lambda x: -x["tien"]), "ton": ton_nhat(ds, ngay)}
 
 
+def _doi_model(cac: list[dict]) -> dict:
+    """Quá nửa tiền của chỗ này nằm ở một model Claude đắt hơn model dùng hằng ngày thì nói ra: đó là cách bớt nhanh nhất."""
+    gia: Counter = Counter()
+    for x in cac:
+        gia[x["model"]] += x["tien"] or 0
+    nang, tien = gia.most_common(1)[0]
+    if not re.search(r"fable|opus", nang) or tien * 2 < sum(gia.values()):
+        return {}
+    re_hon = model.CLAUDE[1]["ten"]
+    moi_cau = f"{tien / sum(x['model'] == nang for x in cac):.2f}".replace(".", ",")
+    return {"doi": re_hon, "cach": f"Phần lớn chạy {model.ten_ngan(nang)}, khoảng {moi_cau} đô một câu. Việc hằng ngày thì {re_hon} đủ giỏi và rẻ hơn nhiều."}
+
+
 def ton_nhat(ds: list[dict], ngay: int) -> list[dict]:
     """Ba chỗ tốn nhất: một việc theo lịch, một cuộc trò chuyện, hay một loại việc nền. Mỗi chỗ một cách bớt, chọn theo số đo của chính nó."""
     cum: dict = defaultdict(list)
@@ -170,7 +184,7 @@ def ton_nhat(ds: list[dict], ngay: int) -> list[dict]:
             cach = "Tách mỗi việc một phiên. Phiên dài thì câu nào cũng phải đọc lại cả phiên." if n > 12 else "Nói rõ tệp nào cần sửa ngay từ đầu, để Zero khỏi đọc cả kho." if sum(x["mo_tep"] for x in cac) > 6 * n else "Phiên mới nào cũng phải đọc phần dặn dò từ đầu. Việc nhỏ cùng một chỗ thì nhắn tiếp trong phiên đang mở."
         else:
             cach = "Cuộc này dài nên câu nào cũng phải đọc lại từ đầu. Xong một chuyện thì mở cuộc mới." if n > 12 or doc > 200_000 else "Cuộc mới nào cũng phải đọc phần dặn dò từ đầu. Còn cùng một chuyện thì hỏi tiếp trong cuộc đang mở."
-        ra.append({"ten": ten or "Cuộc chưa có tên", "loai": NGUON["lich" if loai == "viec" else loai] if loai in NGUON or loai == "viec" else loai, "tien": round(tien, 4), "phan": round(tien * 100 / tong) if tong else 0, "lan": n, "gom": gom[0].upper() + gom[1:], "cach": cach,
+        ra.append({"ten": ten or "Cuộc chưa có tên", "loai": NGUON["lich" if loai == "viec" else loai] if loai in NGUON or loai == "viec" else loai, "tien": round(tien, 4), "phan": round(tien * 100 / tong) if tong else 0, "lan": n, "gom": gom[0].upper() + gom[1:], "cach": cach, **(_doi_model(cac) if loai not in ("nen", "khach") else {}),
                    "mo": f"#/viec/{ma}" if loai == "viec" else f"#/code/{ma}" if loai == "code" else "#/khach/bot" if loai == "khach" else f"#/tro-chuyen/{ma}" if ma else ""})
     return ra
 

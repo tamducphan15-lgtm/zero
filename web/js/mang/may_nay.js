@@ -2,16 +2,23 @@
 import { h, nut, NET, khoiLoi, bao, baoLoi, hoiXoa, lucNao } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { co } from "../tep/xem.js";
+import { cacSo } from "../o-so.js";
 
 NET.may_nay = "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 21h8M12 17v4";
 const bn = (p) => Math.round(p) + "%", lau = (s) => (s < 3600 ? `${Math.max(1, Math.round(s / 60))} phút` : s < 172800 ? `${Math.round(s / 3600)} giờ` : `${Math.round(s / 86400)} ngày`);
-const thanh = (ten, phan, giai) => h("li", { class: phan >= 90 ? "nhieu" : null }, h("div", { class: "cl-dong" }, h("strong", {}, ten), h("span", { class: "cl-dem" }, bn(phan))), h("progress", { max: "100", value: phan, "aria-label": ten }), h("p", { class: "nho" }, giai));
+const thanh = (ten, phan) => h("progress", { max: "100", value: phan, "aria-label": ten });
+const SAP_DAY = 20 * 1024 ** 3; // ổ còn ít hơn chừng này chỗ trống mới đáng nhắc, ổ vài TB thì 5% vẫn còn rất nhiều
 
-const SAP_DAY = 20 * 1024 ** 3; // ổ nhỏ hơn chừng này chỗ trống mới đáng nhắc, ổ vài TB thì 5% vẫn còn rất nhiều
+const sapDay = (d) => d.con < SAP_DAY && d.con / d.tong < 0.1;
+// Một câu kết luận trước, số sau: máy có gì phải lo không
+function ketLuan(r) {
+  const lo = [...r.dia.filter(sapDay).map((d) => `Ổ ${d.o.replace(":", "")} sắp đầy, còn ${co(d.con)}.`), r.ram.dung / r.ram.tong >= 0.9 && "Bộ nhớ gần hết, Zero có thể chậm.", r.cpu >= 90 && "Máy đang bận hết sức nên Zero trả lời chậm hơn."].filter(Boolean);
+  return lo.length ? lo.join(" ") : "Máy đang khoẻ, không có gì phải lo.";
+}
 
 async function ve(goc) {
   const than = h("div", { class: "khoi" }), oTam = h("section", { class: "the-kinh khoi", "aria-label": "Tệp tạm" });
-  goc.append(than, oTam);
+  goc.append(than);
   let hen;
   async function nap() {
     clearTimeout(hen);
@@ -19,8 +26,10 @@ async function ve(goc) {
     let r;
     try { r = await lay("/may-nay"); } catch (e) { return than.replaceChildren(khoiLoi(e, nap)); }
     if (than.querySelector("input:checked")) { hen = setTimeout(nap, 8000); return; } // đang chọn để dừng: đừng vẽ lại dưới tay người ta
-    than.replaceChildren(h("section", { class: "the-kinh khoi", "aria-label": "Sức khoẻ" }, h("h2", {}, "Sức khoẻ"), h("ul", { class: "cp-goi" }, thanh("Bộ nhớ", (r.ram.dung / r.ram.tong) * 100, `Đang dùng ${co(r.ram.dung)} trên ${co(r.ram.tong)}. Riêng Zero và chương trình của nó dùng ${co(r.zero.ram)}.`),
-      thanh("Bộ xử lý", r.cpu, r.cpu >= 90 ? "Máy đang bận hết sức nên Zero có thể trả lời chậm." : "Cao một lúc là thường. Trên 90% kéo dài thì Zero trả lời chậm."), r.dia.map((d) => thanh(`Ổ ${d.o}`, (1 - d.con / d.tong) * 100, `Còn trống ${co(d.con)} trên ${co(d.tong)}.${d.con < SAP_DAY && d.con / d.tong < 0.1 ? " Sắp đầy, nên dọn bớt." + (d.du_lieu ? " Hết chỗ thì Zero không lưu và không sao lưu được." : "") : ""}${d.du_lieu ? " Dữ liệu của Zero nằm ở ổ này." : ""}`))), h("p", { class: "nho" }, `Máy mở đã ${lau(Date.now() / 1000 - r.bat_may)}, Zero mở đã ${lau(Date.now() / 1000 - r.zero.tu)}.`)),
+    const oDia = (d) => ({ ten: `Ổ ${d.o}`, so: co(d.con), dv: "trống", canh: sapDay(d), them: thanh(`Ổ ${d.o} đã dùng`, (1 - d.con / d.tong) * 100), giai: `Trên ${co(d.tong)}.${d.du_lieu ? " Dữ liệu của Zero nằm ở đây" + (sapDay(d) ? ", hết chỗ là không lưu được." : ".") : ""}` });
+    than.replaceChildren(h("section", { class: "the-kinh khoi", "aria-label": "Sức khoẻ" }, h("h2", { class: "mn2-ket" }, ketLuan(r)), cacSo([...[...r.dia].sort((a, b) => sapDay(b) - sapDay(a)).map(oDia),
+      { ten: "Bộ nhớ", so: bn((r.ram.dung / r.ram.tong) * 100), dv: "đang dùng", canh: r.ram.dung / r.ram.tong >= 0.9, them: thanh("Bộ nhớ", (r.ram.dung / r.ram.tong) * 100), giai: `${co(r.ram.dung)} trên ${co(r.ram.tong)}, riêng Zero ${co(r.zero.ram)}.` },
+      { ten: "Bộ xử lý", so: bn(r.cpu), dv: "đang dùng", canh: r.cpu >= 90, them: thanh("Bộ xử lý", r.cpu), giai: "Cao một lúc là thường." }]), h("p", { class: "nho" }, `Máy mở đã ${lau(Date.now() / 1000 - r.bat_may)}, Zero mở đã ${lau(Date.now() / 1000 - r.zero.tu)}.`)),
     h("section", { class: "the-kinh khoi", "aria-label": "Chương trình" }, h("h2", {}, "Zero đang mở"), r.zero.con.length ? h("ul", { class: "mn2-ds" }, r.zero.con.map((c) => h("li", {}, h("div", {}, h("strong", {}, c.ten), h("p", { class: "nho" }, [c.viec, `mở đã ${lau(c.lau)}`].filter(Boolean).join(" · "))), h("span", { class: "cl-dem" }, co(c.ram)))))
       : h("p", {}, "Không có chương trình nào ngoài chính Zero.")), conSot(r.con_sot));
     hen = setTimeout(nap, document.hidden ? 30000 : 8000);
@@ -45,7 +54,8 @@ async function ve(goc) {
         h("div", { class: "hang" }, nut("Dọn hết", async (e) => { const b = e.currentTarget; b.disabled = true; try { const r = await goi("POST", "/may-nay/tam", { tep: ds.map((x) => x.duong) }); bao(`Đã dọn ${r.so} món, thêm ${co(r.co)} trống.`); } catch (x) { baoLoi(x); } await napTam(); }, { bt: "xoa" }))] : [h("p", {}, "Không có gì để dọn.")]));
     } catch (e) { oTam.replaceChildren(...dau, khoiLoi(e, napTam)); }
   }
-  await Promise.all([nap(), napTam()]);
+  const tam = napTam();
+  await nap(); await tam; goc.append(oTam); // khối trên vẽ xong mới đặt khối dưới, khỏi bị đẩy xuống
 }
 
 export const trang = [{ ta: "Máy chạy Zero còn khoẻ không: ổ đĩa, bộ nhớ, chương trình đang mở, tệp tạm.", ma: "may-nay", ten: "Máy này", bt: "may_nay", nhom: "may", thu: 2, chiChu: true, ve }];

@@ -409,7 +409,7 @@ async def _soan_ca(bo_nao: str, k: dict) -> dict:
         ca = {"lam": ca.get("lam") or moi["lam"][:3], "mo": ca.get("mo") or moi["mo"][:6], "khong": ca.get("khong") or moi["khong"][:6]}
         kho.sua(bo_nao, "ky_nang", k["ma"], ca=json.dumps(ca, ensure_ascii=False))
     if not ca["lam"]:
-        raise Loi("Chưa soạn được ca thử nào cho kỹ năng này.", "Tự thêm một ca ở phần Ca thử.")
+        raise Loi("Chưa soạn được câu thử nào cho kỹ năng này.", "Tự thêm một câu ở phần Câu thử.")
     return ca
 
 

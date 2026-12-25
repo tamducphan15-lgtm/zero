@@ -4,7 +4,7 @@ import { goi } from "./goi.js";
 
 export const LOAI = { lam: "Làm", kiem: "Kiểm", duyet: "Duyệt" };
 const RA_SAO = { cho: ["Chưa tới", ""], dang: ["Đang làm", ""], xong: ["Xong", "tot"], bo: ["Bỏ qua", ""], hoi: ["Đợi anh chị", "cho"], hong: ["Không làm được", "loi"], dung: ["Đã dừng", ""] };
-const NUT = { duyet: { nhan: "Nhận", sua: "Sửa lại" }, kiem: { nhan: "Dùng kết quả", sua: "Làm lại" }, lam: { sua: "Làm lại bước này", nhan: "Đi tiếp, khỏi làm lại" } };
+const NUT = { duyet: { nhan: "Nhận", sua: "Sửa lại" }, kiem: { nhan: "Nhận", sua: "Làm lại" }, lam: { sua: "Làm lại bước này", nhan: "Đi tiếp, khỏi làm lại" } };
 
 export function quyet(b, xong) {
   const o = h("div", { class: "hang" }), gui = async (viec, chu = "") => {

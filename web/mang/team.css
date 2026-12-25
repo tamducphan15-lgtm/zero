@@ -1,8 +1,17 @@
 /* Team: thẻ phòng, biểu mẫu, việc của phòng. */
 .tm-anh { display: flex; align-items: center; }
-.tm-anh .anh-cg { width: 32px; height: 32px; font-size: var(--fs-14); box-shadow: 0 0 0 2px var(--bg2); }
-.tm-anh .anh-cg + .anh-cg { margin-left: -8px; }
 .tm-anh .nho { margin-left: var(--space-6); }
+.tm-dai { display: grid; grid-template-columns: minmax(150px, 0.9fr) minmax(0, 1.5fr) minmax(0, 1.3fr) auto; align-items: center; gap: var(--space-12) var(--space-18); min-height: 120px; }
+.tm-ai { min-width: 0; display: flex; flex-direction: column; gap: var(--space-6); }
+.tm-ai > .nho { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.the-kinh.tm-dai h2 { font-size: var(--fs-20); }
+.tm-lo, .tm-gan { min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); overflow-wrap: anywhere; }
+.tm-lo .nho, .tm-gan > p:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.tm-nut { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+.tm-nut > * { justify-content: center; text-align: center; }
+.tm-them button { display: flex; align-items: center; justify-content: center; gap: var(--space-8); width: 100%; min-height: 72px; background: none; border: 1px dashed var(--btn-line); border-radius: var(--radius-16); color: var(--text2); font: inherit; cursor: pointer; }
+.tm-them button:is(:hover, :focus-visible) { background: var(--surface-2); color: var(--text); }
+@media (max-width: 1000px) { .tm-dai { grid-template-columns: minmax(0, 1fr); align-items: start; min-height: 0; } .tm-nut { flex-direction: row; } .tm-nut > .nut { flex: 1; } }
 .tm-nhom { border: 0; padding: 0; margin: 0; min-width: 0; }
 .tm-nhom legend { padding: 0; margin-bottom: var(--space-6); font-weight: var(--fw-600); font-size: var(--fs-15); }
 .tm-chon { display: flex; flex-wrap: wrap; gap: var(--space-8); }
@@ -10,7 +19,7 @@
 .tm-chon label:has(:checked) { background: var(--accent-wash-2); border-color: var(--accent-line); }
 .tm-chon input { accent-color: var(--accent); }
 .tm-nguoi { display: flex; flex-wrap: wrap; gap: var(--space-8) var(--space-16); }
-.tm-nguoi .cg-mo { align-items: center; gap: var(--space-6); }
+.tm-nguoi .cg-mo { min-height: 32px; align-items: center; gap: var(--space-6); }
 .tm-phan-ds { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .tm-phan { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); padding: var(--space-10) 0; border-top: 1px solid var(--hairline); overflow-wrap: anywhere; }
 .tm-phan > * { max-width: 100%; }

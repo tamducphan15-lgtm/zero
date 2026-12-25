@@ -11,28 +11,32 @@ import { chonO, bam, taiTep, chonTepJson, hangDau } from "./cong_su.js";
 NET.team = "M3 21V8l9-5 9 5v13M8 21v-5h8v5M9 11h.01M15 11h.01";
 const D = "/team", di = (con) => { location.hash = "#/team" + (con ? "/" + con : ""); };
 
+let sapGiao = ""; // vừa bấm Giao việc ở danh sách: mở team ra là gõ được luôn
 let san = {}; // câu mẫu ở trang trống: mở biểu mẫu với chữ điền sẵn
 async function ve(goc, con) {
   try {
-    if (con === "moi") return goc.append(veQuay(), h("section", { class: "the-kinh" }, h("h2", {}, "Lập team"), mau(await lay(D), san, (t) => goi("POST", D, t), (kq) => di(kq?.ma || ""), "Lập team")));
+    if (con === "moi") return goc.append(veQuay(), h("section", { class: "the-kinh" }, h("h2", {}, "Lập team"), mau(await lay(D), san, (t) => goi("POST", D, t), (kq) => di(kq?.ma || ""), "Lập team"))), goc.querySelector("form input").focus();
     await (con ? vePhong(goc, con) : veDs(goc));
   } catch (e) { goc.replaceChildren(khoiLoi(e, () => { goc.replaceChildren(); ve(goc, con); })); }
 }
 const veQuay = () => h("a", { class: "nut-chu cg-ve", href: "#/team" }, bieu("mui_ten", 14), "Mọi team");
-const cacAnh = (ds) => h("span", { class: "tm-anh" }, ds.slice(0, 5).map((c) => anhCg(c)), ds.length > 5 && h("span", { class: "nho" }, `+${ds.length - 5}`));
+const cacAnh = (ds) => h("span", { class: "tm-anh hang-mat" }, ds.slice(0, 5).map((c) => anhCg(c)), ds.length > 5 && h("span", { class: "nho" }, `+${ds.length - 5}`));
 
 async function veDs(goc) {
   let kho;
   const lai = async () => { kho = await lay(D); nutLap.disabled = !kho.chuyen_gia.length; nutKhac.hidden = !kho.quan_ly; bay(); };
   const tim = h("input", { type: "search", placeholder: "Tìm team", "aria-label": "Tìm team", oninput: () => kho && bay() }), o = h("div", { class: "khoi" }), nutLap = nut("Lập team", () => { san = {}; di("moi"); }, { bt: "them", kieu: "nut-xac-nhan" });
   const nutKhac = thucDon("Việc khác", "ba_cham", () => [["nhap_vao", "Nhập từ tệp", () => chonTepJson(async (tep) => { const p = await goi("POST", D + "/nhap", { tep }); bao(`Đã nhập ${tenTeam(p.ten, "team")}.`); await lai(); })]]);
-  const the = (p) => h("li", { class: "the-kinh cg-the" }, h("a", { class: "cg-mo", href: "#/team/" + p.ma }, h("div", {}, h("strong", {}, p.ten), h("p", {}, p.muc_dich))), cacAnh(p.chuyen_gia),
-    h("div", { class: "hang" }, p.can > 0 && h("span", { class: "huy cho" }, `${p.can} việc đợi anh chị`), p.dang && h("span", { class: "huy" }, "Đang làm"), h("span", { class: "nho" }, p.nguoi.length > 1 ? p.nguoi.map((n) => n.ten).join(", ") : "Riêng anh chị"), h("a", { class: "nut-chu day", href: "#/tro-chuyen/" + p.ma, "aria-label": "Trò chuyện trong " + tenTeam(p.ten, "team") }, "Trò chuyện")));
+  // Mỗi team một dải ngang: ai trong đó, lo việc gì, việc gần nhất tới đâu, và nút giao việc
+  const the = (p) => h("li", { class: "the-kinh tm-dai bam-duoc" }, h("div", { class: "tm-ai" }, cacAnh(p.chuyen_gia), h("span", { class: "nho" }, p.chuyen_gia.map((c) => c.ten).join(", "))),
+    h("div", { class: "tm-lo" }, h("a", { class: "cg-mo", href: "#/team/" + p.ma }, h("h2", {}, p.ten)), p.muc_dich && h("p", { class: "nho" }, p.muc_dich)),
+    h("div", { class: "tm-gan" }, p.gan ? [h("p", {}, p.gan.ten), h("p", { class: "hang" }, h("span", { class: "huy" + (["hoi", "nghiem_thu", "loi"].includes(p.gan.trang_thai) ? " cho" : p.gan.trang_thai === "xong" ? " tot" : "") }, TT[p.gan.trang_thai]), h("span", { class: "nho" }, lucNao(p.gan.luc, true)))] : h("p", { class: "nho" }, "Chưa giao việc nào.")),
+    h("div", { class: "hang tm-nut" }, h("a", { class: "nut", href: "#/team/" + p.ma, onclick: () => { sapGiao = p.ma; } }, "Giao việc"), h("a", { class: "nut-chu", href: "#/tro-chuyen/" + p.ma, "aria-label": "Trò chuyện trong " + tenTeam(p.ten, "team") }, "Trò chuyện")));
   const trong = () => (!kho.chuyen_gia.length ? conTrong("Team cần ít nhất một chuyên gia.", h("a", { class: "nut", href: "#/chuyen-gia/moi" }, "Thêm chuyên gia"))
     : conTrong("Chưa có team nào. Bấm thử:", nut("Ra mắt sản phẩm: một người tính giá, một người viết bài", () => { san = { ten: "Ra mắt sản phẩm", muc_dich: "Một người tính giá, một người viết bài." }; di("moi"); })));
   function bay() {
     const t = thuong(tim.value.trim()), ds = kho.ds.filter((p) => thuong([p.ten, p.muc_dich, ...p.chuyen_gia.map((c) => c.ten)].join(" ")).includes(t));
-    o.replaceChildren(ds.length ? h("ul", { class: "cg-luoi" }, ds.map(the)) : t ? conTrong("Không có team nào khớp.") : trong(),
+    o.replaceChildren(ds.length ? h("ul", { class: "ds-the" }, ds.map(the), !t && h("li", { class: "tm-them" }, h("button", { type: "button", onclick: () => nutLap.click() }, bieu("them", 18), "Lập team cho một việc lớn"))) : t ? conTrong("Không có team nào khớp.") : trong(),
       kho.rac.length ? h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), `Team đã bỏ (${kho.rac.length})`), h("ul", { class: "ds-gan" }, kho.rac.map((p) => h("li", {}, h("strong", {}, p.ten), nut("Lấy lại", bam(async () => { await goi("POST", `${D}/${p.ma}/lay-lai`); await lai(); })))))) : "");
   }
   goc.append(hangDau(tim, nutLap, nutKhac), o); // vẽ trước khi hỏi máy chủ để nút (i) có chỗ đứng ở hàng này
@@ -69,8 +73,8 @@ async function vePhong(goc, ma) {
   dau();
   const oDe = h("textarea", { rows: "3", "aria-label": "Việc giao cho cả team", placeholder: "Việc cần làm, tệp nào, kết quả phải có gì" });
   const oViec = h("ul", { class: "ds-the" }), rieng = h("section", { class: "the-kinh ung-dung" });
-  goc.append(veQuay(), tren, h("section", { class: "the-kinh ung-dung" }, h("h2", {}, "Giao việc cho cả team"), p.tat && h("p", { class: "nhac" }, "Công tắc \"Zero tự làm việc nền\" đang Tắt nên việc giao ở đây nằm đợi. Bật lại ở ", h("a", { href: "#/viec" }, "trang Việc"), "."), oDe, h("div", { class: "hang" }, nut("Giao việc", bam(async () => { await goi("POST", `${D}/${ma}/viec`, { de: oDe.value }); oDe.value = ""; await nap(); }), { kieu: "nut-xac-nhan" }), h("span", { class: "nho" }, "Team làm nền. Theo dõi ở đây hay ở trang Việc, xong thì báo ở chuông."))), oViec, rieng);
-  khoiRieng(rieng, `${D}/${ma}`, tenTeam(p.ten, "team"), true).catch((e) => rieng.replaceChildren(khoiLoi(e)));
+  goc.append(veQuay(), tren, h("section", { class: "the-kinh ung-dung" }, h("h2", {}, "Giao việc cho cả team"), p.tat && h("p", { class: "nhac" }, "Công tắc \"Zero tự làm việc nền\" đang Tắt nên việc giao ở đây nằm đợi. Bật lại ở ", h("a", { href: "#/viec" }, "trang Việc"), "."), oDe, h("div", { class: "hang" }, nut("Giao việc", bam(async () => { await goi("POST", `${D}/${ma}/viec`, { de: oDe.value }); oDe.value = ""; await nap(); }), { kieu: "nut-xac-nhan" }), h("span", { class: "nho" }, "Team làm nền. Theo dõi ở đây hay ở trang Việc, xong thì báo ở chuông."))));
+  const coRieng = khoiRieng(rieng, `${D}/${ma}`, tenTeam(p.ten, "team"), true).catch((e) => rieng.replaceChildren(khoiLoi(e)));
 
   const the = new Map(); // giữ nguyên thẻ của việc chưa đổi: đang gõ lời dặn, đang mở xem thì không mất
   async function nap() {
@@ -79,7 +83,8 @@ async function vePhong(goc, ma) {
     const moi = ds.map((v) => the.get(v.ma).el);
     if (moi.length !== oViec.children.length || moi.some((e, i) => e !== oViec.children[i])) oViec.replaceChildren(...moi);
   }
-  await nap();
+  await Promise.all([nap(), coRieng]); goc.append(oViec, rieng); // đủ chữ rồi mới đặt vào trang, khỏi khối trên đẩy khối dưới
+  if (sapGiao === ma) { sapGiao = ""; oDe.focus({ preventScroll: true }); oDe.scrollIntoView({ block: "center" }); }
   const hen = setInterval(() => { if (!oViec.isConnected) return clearInterval(hen); if (!document.hidden) nap().catch(() => {}); }, 2500);
 }
 
@@ -95,7 +100,7 @@ function veViec(v, nap, cu) {
       p.lan > 0 && h("span", { class: "nho" }, `đã làm lại ${p.lan} lần`), (p.trang_thai === "dang" || p.trang_thai === "kiem") && h("span", { class: "xoay" })),
     h("details", { "data-mo": "p" + p.so, open: !!cu?.querySelector(`[data-mo="p${p.so}"][open]`) }, h("summary", { class: "nut-chu" }, p.giao.split("\n")[0]), h("p", { class: "van-tho" }, p.giao), h("p", { class: "nho" }, "Đạt khi:"), h("p", { class: "van-tho" }, p.tieu_chi), p.can.length > 0 && h("p", { class: "nho" }, `Dùng kết quả của phần ${p.can.join(", ")}.`)),
     p.nhan_xet && (p.trang_thai === "chua_dat" || p.lan > 0) && h("p", { class: "nho" }, "Người kiểm: " + p.nhan_xet), p.hoi_thoai && h("a", { class: "nut-chu", href: `#/tro-chuyen/${p.hoi_thoai}/${p.tin}` }, "Xem phần làm"),
-    p.trang_thai === "chua_dat" && h("div", { class: "hang" }, nut("Nhận phần này", viec(`/phan/${p.so}`, { nhan: true })), nut("Cho làm lại", () => hoiLoi("Làm lại phần của " + p.ten, "Dặn thêm điều gì?", async (loi) => { await goi("POST", `${V}/phan/${p.so}`, { nhan: false, loi }); await nap(); }))));
+    p.trang_thai === "chua_dat" && h("div", { class: "hang" }, nut("Nhận", viec(`/phan/${p.so}`, { nhan: true })), nut("Cho làm lại", () => hoiLoi("Làm lại phần của " + p.ten, "Dặn thêm điều gì?", async (loi) => { await goi("POST", `${V}/phan/${p.so}`, { nhan: false, loi }); await nap(); }))));
   const ket = v.ket && h("div", { class: "van-ban" });
   if (ket) veVao(ket, v.ket);
   return h("li", { class: "the-kinh ung-dung tm-viec" }, h("div", { class: "ud-ten" }, h("h3", {}, v.ten), h("span", { class: "huy" + (["hoi", "nghiem_thu", "loi"].includes(v.trang_thai) ? " cho" : "") }, TT[v.trang_thai])), h("p", { class: "nho" }, [v.ai, lucNao(v.luc, true)].filter(Boolean).join(" · ")),

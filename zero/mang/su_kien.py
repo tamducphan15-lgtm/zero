@@ -111,9 +111,31 @@ def _ke(n: dict, ds: list[dict], dau: str) -> str:
     return f"(mã {dau}) Từ \"{n['ten']}\"" + (f", {len(ds)} sự kiện" if len(ds) > 1 else "") + ".\n" + "\n".join(phan)
 
 
+# Khoá hay gặp trong tin của phần mềm bán hàng, biểu mẫu, đặt lịch. Trống là giá trị tự nói lên nó là gì: tên người, mã đơn, trạng thái
+_KHOA_VIET = {"ma_don": "", "ma": "", "order_id": "", "order_code": "", "code": "", "id": "Mã", "ten": "", "name": "", "customer": "", "customer_name": "", "khach_hang": "", "title": "", "tieu_de": "", "mon": "", "items": "", "san_pham": "", "product": "", "trang_thai": "", "status": "", "email": "",
+              "tong_tien": "Tổng", "tong": "Tổng", "total": "Tổng", "amount": "Số tiền", "so_tien": "Số tiền", "gia": "Giá", "price": "Giá", "so_luong": "Số lượng", "quantity": "Số lượng", "sdt": "", "dien_thoai": "", "phone": "", "dia_chi": "Giao tới", "address": "Giao tới",
+              "ghi_chu": "Ghi chú", "note": "Ghi chú", "message": "", "noi_dung": "", "nội_dung": "", "content": "", "ngay": "Ngày", "date": "Ngày", "gio": "Giờ", "time": "Giờ", "thoi_gian": "Lúc", "created_at": "Lúc", "luc": "Lúc", "so": "Số", "loai": "Loại", "type": "Loại", "kenh": "Kênh", "source": "Từ", "nguon": "Từ"}
+_LA_TIEN = {"Tổng", "Số tiền", "Giá"}
+
+
+def _doc_o(o: list, gia: str) -> str:
+    """Một ô của sự kiện nói như người: `tong_tien: 1250000` thành "Tổng 1.250.000"."""
+    khoa_ = next((str(k) for k in reversed(o) if k != "*"), "")
+    nhan = _KHOA_VIET.get(re.sub(r"(?<=[a-z])(?=[A-Z])", "_", khoa_).lower().replace("-", "_").replace(" ", "_"))
+    if nhan is None:
+        nhan = re.sub(r"[_\-]+", " ", khoa_).strip()
+        nhan = nhan[:1].upper() + nhan[1:]
+    if nhan in _LA_TIEN and re.fullmatch(r"\d{4,15}(?:\.0+)?", gia):
+        gia = f"{int(float(gia)):,}".replace(",", ".")
+    elif re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d.*", gia):
+        gia = f"{gia[11:16]} {int(gia[8:10])}/{int(gia[5:7])}"
+    return f"{nhan} {gia}".strip() if nhan in _LA_TIEN or nhan in ("Mã", "Giao tới", "Từ", "Lúc") else f"{nhan}: {gia}" if nhan else gia
+
+
 def _gon(n: dict, du) -> str:
-    """Một hai dòng cho chuông và Telegram."""
-    return "\n".join(f"{t['ten']}: {t['gia'][:200]}" for t in _o_chon(n, du)[:6])
+    """Một hai dòng cho chuông và Telegram: đọc như người kể, không để lộ khoá của phần mềm bên kia."""
+    ds = [_doc_o(t["o"], t["gia"][:200]) for t in _o_chon(n, du)[:6]]
+    return ("\n" if any("\n" in x or len(x) > 80 for x in ds) else " · ").join(ds)
 
 
 def dien(mau: str, du):

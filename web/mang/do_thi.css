@@ -46,5 +46,6 @@
   .dt-loc { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; pointer-events: auto; margin: 0 calc(-1 * var(--space-14)); padding: 0 var(--space-14); }
   .dt-ngay { min-width: 0; }
   .dt-the { left: var(--space-14); right: var(--space-14); width: auto; }
-  .dt-vien { min-height: 36px; }
+  .dt-vien { min-height: 44px; }
+  .dt-gio input { height: 44px; }
 }

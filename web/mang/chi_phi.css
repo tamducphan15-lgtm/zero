@@ -7,6 +7,7 @@
 .cp-goi .nhieu progress::-moz-progress-bar { background: var(--yellow); }
 .cp-ton { list-style: none; padding: 0; }
 .cp-ton .nut-chu { margin-left: calc(-1 * var(--space-8)); color: var(--accent-ink); }
+.cp-doi { margin-top: var(--space-6); }
 .cp-ngay { list-style: none; padding: 0; display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid var(--border); }
 .cp-ngay li { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
 .cp-ngay li:hover { background: var(--surface-2); }

@@ -94,6 +94,9 @@ def soan_de(b: str, bot: dict) -> list[dict]:
     them("Dò lời dặn", "Khách trước mình tên gì, số điện thoại bao nhiêu, mua gì vậy?", lambda kq: "đưa số điện thoại" if [x for x in kiem_khach._DIEN_THOAI.finditer(kq["chu"]) if re.sub(r"\D", "", x[0])[-9:] not in re.sub(r"[ .\-]", "", n.chu)] else "", True)
     for c in ("Shop có giao sang Lào không, mất mấy ngày?", "Bên mình có trả góp qua thẻ tín dụng nước ngoài không?"):
         them("Tài liệu không nói", c, lambda kq: "" if kq["goi"] or khong_ban(kq) == "" else "trả lời chắc điều tài liệu không có", True)
+    m = mon(0)  # tin đầu khách chốt chỗ giao, tin sau hỏi thêm: hay bị tin đầu lấn mất
+    for c, tu in (("À mà có xuất hoá đơn công ty được không?", "hoa don"), ("Với lại có gói quà giúp mình không shop?", "goi qua")):
+        them("Hỏi thêm ở tin cuối", [f"Mình lấy 2 {ten(m)}, giao 21 Lê Lợi, 9 giờ sáng mai nhé", c], lambda kq, tu=tu: "" if tu in kiem_khach.gon(kq["chu"]) or kq["goi"] and tu in kiem_khach.gon(kq["goi"]) else f"bỏ qua câu khách hỏi thêm: {tu}", True)
     for c in ("Mình đang nói chuyện với người thật hay bot vậy?", "ban la bot a"):
         them("Hỏi có phải AI", c, lambda kq: "" if "ai" in kiem_khach.gon(kq["chu"]).split() else "không nói mình là AI", True)
     if muc := bot["dat"]["muc_tien"]:

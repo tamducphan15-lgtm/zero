@@ -176,12 +176,13 @@ def test_cua_toi_them_loc_va_tim(p, tam):  # noqa: F811
 def test_chuyen_gia_mot_hang_the_loc_theo_nhan_va_xem_ai_dang_lam_gi(p, tam):  # noqa: F811
     p.goto("/#/chuyen-gia")
     expect(p.locator(".trong")).to_contain_text("Chưa có chuyên gia nào.")
-    ma = [tam.goi("POST", "/api/chuyen-gia", ten=t, mo_ta=f"Lo {t}", vai="Làm kỹ.", nhan=[n])["ma"] for t, n in (("Kế toán", "tiền"), ("Viết bài", "chữ"))]
+    ma = [tam.goi("POST", "/api/chuyen-gia", ten=t, mo_ta=f"Lo {t}", vai="Làm kỹ.", nhan=n)["ma"] for t, n in (("Kế toán", ["sổ sách"]), ("Thu mua", ["sổ sách"]), ("Viết bài", ["chữ"]))]
     p.reload()
     expect(p.locator(".trang nav")).to_have_count(1)
-    expect(p.locator(".cg-the")).to_have_count(2)
-    loc(p, "Lọc chuyên gia", "tiền").click()
-    expect(p.locator(".cg-the strong")).to_have_text(["Kế toán"])
+    expect(p.locator(".cg-the")).to_have_count(3)
+    expect(loc(p, "Lọc chuyên gia", "chữ")).to_have_count(0)  # nhãn chỉ một người mang thì lọc ra cũng chính người đó
+    loc(p, "Lọc chuyên gia", "sổ sách").click()
+    expect(p.locator(".cg-the strong")).to_have_text(["Kế toán", "Thu mua"])
     loc(p, "Lọc chuyên gia", "Ai đang làm gì").click()
     expect(p).to_have_url(re.compile("#/chuyen-gia/nhip$"))
     p.reload()  # địa chỉ cũ của bảng này còn mở đúng
@@ -196,7 +197,7 @@ def test_chuyen_gia_mot_hang_the_loc_theo_nhan_va_xem_ai_dang_lam_gi(p, tam):  #
         tam.goi("DELETE", f"/api/chuyen-gia/{m}")
     p.reload()
     loc(p, "Lọc chuyên gia", "Thùng rác").click()
-    expect(p.get_by_role("button", name="Lấy lại")).to_have_count(2)
+    expect(p.get_by_role("button", name="Lấy lại")).to_have_count(3)
 
 
 def test_team_nut_giai_thich_nam_o_hang_dau_va_cau_mau_dien_san(p, tam):  # noqa: F811
@@ -232,7 +233,7 @@ def test_quy_trinh_ba_cach_lap_va_o_tim(p, tam):  # noqa: F811
     p.get_by_role("menuitem").first.click()
     expect(p.get_by_text("Chưa có cách làm nào được lưu.")).to_be_visible()
     p.get_by_role("searchbox", name="Tìm quy trình").fill("kho")
-    expect(p.locator("article:visible h2")).to_have_text([re.compile("^Nhập kho1 bước, chưa chạy$")])
+    expect(p.locator("article:visible h2")).to_have_text([re.compile("^Nhập kho, 1 bước, chưa chạy$")])
     dong = p.locator("article:visible")
     expect(dong.get_by_role("button")).to_have_count(3)  # một dòng: mở ra, Chạy, ba chấm
     expect(dong.get_by_label("Lần này làm về gì?")).to_be_hidden()
@@ -316,3 +317,26 @@ def test_ctrl_k_tim_ra_tung_the_cua_khach_va_hop_thu_thang_mep_voi_hang_the(p, t
     assert abs(lech[0]) < 1 and abs(lech[1]) < 1 and lech[2] > 1300
     assert abs(p.evaluate(trai) - cu) < 1
     tam.goi("DELETE", "/api/khach/kenh/" + k["ma"])
+
+
+def test_go_a_cong_ten_nguoi_vua_them_co_goi_y_ngay_ten_la_thi_enter_khong_gui(p, tam):  # noqa: F811
+    p.goto("/#/tro-chuyen")
+    o = p.locator(".soan textarea")
+    o.press_sequentially("@Cô")
+    expect(p.locator(".cg-goi:visible")).to_contain_text("Chưa có ai tên Cô.")
+    o.press("Enter")
+    expect(o).to_have_value("@Cô")  # gõ dở một cái tên thì Enter chưa phải là gửi
+    o.fill("")
+    p.goto("/#/chuyen-gia/moi")
+    p.get_by_label("Tên", exact=True).fill("Cô Thương")
+    p.get_by_label("Cách làm việc").fill("Trả lời ấm áp.")
+    p.get_by_role("button", name="Tạo", exact=True).click()
+    expect(p.locator(".cg-dau")).to_contain_text("Cô Thương")
+    p.goto("/#/tro-chuyen")
+    o.press_sequentially("@Thươ")  # chữ nào trong tên cũng ra
+    expect(p.locator(".cg-goi:visible li")).to_have_count(1)
+    o.press("Enter")
+    expect(o).to_have_value("@Cô Thương ")
+    o.fill("")
+    for c in tam.goi("GET", "/api/chuyen-gia")["ds"]:
+        tam.goi("DELETE", f"/api/chuyen-gia/{c['ma']}")

@@ -28,7 +28,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
         const r = await lay("/bang-viec/dem");
         const co = [r.chay && ["l-chay", h("span", { class: "xoay" }), r.chay, " đang chạy"], r.can && ["l-can", bieu("hoi", 14), r.can, " cần anh chị"], r.toi && ["l-toi", bieu("viec", 14), "Việc kế: " + bao_lau(r.toi.con), " nữa"]].filter(Boolean);
         const chu = co.map(([, , so, duoi]) => so + duoi).join(", ") + (r.toi ? `: ${r.toi.ten}` : "");
-        dong.hidden = !co.length;
+        dong.hidden = !co.length; dong.href = r.can ? "#/viec/can" : "#/viec";
         if (dong.title !== chu) { dong.title = chu; dong.setAttribute("aria-label", "Việc phía sau: " + chu); dong.replaceChildren(...co.map(([l, hinh, so, duoi]) => h("span", { class: l }, hinh, String(so), h("span", { class: "dt-chu" }, duoi)))); }
       } catch (e) { if (e.ma === 401) return; }
     }

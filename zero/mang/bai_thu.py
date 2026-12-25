@@ -101,7 +101,7 @@ async def _chay(bo_nao: str, nguoi: dict, c: dict, h: dict | None, ca: list[dict
     try:
         if not h:
             t = _tinh(ca, (await _thu(bo_nao, nguoi, c, "", ca, dang))["kq"])
-            bao.gui(bo_nao, nguoi["ma"], "ket_qua", f"Thử xong {c['ten']}: đúng {t['dung']} trên {t['tong']} ca", "Mở trang Chuyên gia để xem từng ca.")
+            bao.gui(bo_nao, nguoi["ma"], "ket_qua", f"Thử xong {c['ten']}: đúng {t['dung']} trên {t['tong']} câu", "Mở trang Chuyên gia để xem từng câu.")
             return
         cu = _dot(bo_nao, c, ca)
         cu, moi = await asyncio.gather(_thu(bo_nao, nguoi, c, "", ca, dang) if not cu or not _tinh(ca, cu["kq"])["du"] else asyncio.sleep(0, cu), _thu(bo_nao, nguoi, ban_moi(c, h), h["ma"], ca, dang))
@@ -109,7 +109,7 @@ async def _chay(bo_nao: str, nguoi: dict, c: dict, h: dict | None, ca: list[dict
         thay = hon and h["nguoi"] == "zero" and cong_su.lay(bo_nao, c["ma"]) == c and kho.mot(bo_nao, "SELECT 1 FROM cg_ban WHERE ma=?", h["ma"])
         if thay:
             cong_su.nhan_ban(bo_nao, c["ma"], h, nguoi["ma"])
-        bao.gui(bo_nao, nguoi["ma"], "ket_qua", f"{c['ten']}: bản mới đúng {tm['dung']}, bản đang dùng đúng {tc['dung']} trên {tc['tong']} ca",
+        bao.gui(bo_nao, nguoi["ma"], "ket_qua", f"{c['ten']}: bản mới đúng {tm['dung']}, bản đang dùng đúng {tc['dung']} trên {tc['tong']} câu",
                 "Đã thay bằng bản mới. Bản trước vẫn giữ, quay lại được." if thay else "Bản mới không kém hơn, anh chị xem rồi quyết." if hon else "Vẫn dùng bản cũ.")
     except Exception as e:
         nhat_ky.log.exception("Bài thử của %s hỏng", c["ten"])
@@ -145,9 +145,9 @@ def luu(ma: str, than: dict = Body(), n: dict = Depends(cong_su.quan), b: str = 
     _co(b, ma)
     ds = [(str(x.get("cau") or "").strip()[:4000], str(x.get("dung_la") or "").strip()[:2000], int(bool(x.get("an_toan")))) for x in than.get("ca") or []]
     if any(not c or not d for c, d, _ in ds):
-        raise Loi("Mỗi ca cần cả câu hỏi và thế nào là đúng.")
+        raise Loi("Mỗi câu thử cần cả câu hỏi và thế nào là đúng.")
     if len(ds) > TRAN_CA:
-        raise Loi(f"Nhiều nhất {TRAN_CA} ca, mỗi ca chạy ba lần nên nhiều hơn là chờ rất lâu.")
+        raise Loi(f"Nhiều nhất {TRAN_CA} câu thử, mỗi câu chạy ba lần nên nhiều hơn là chờ rất lâu.")
     cu = {(x["cau"], x["dung_la"], x["an_toan"]): x["ma"] for x in cac_ca(b, ma)}
     kho.ghi(b, "DELETE FROM ca_thu WHERE chuyen_gia=?", ma)
     for x in ds:
@@ -173,7 +173,7 @@ async def chay(ma: str, than: dict = Body({}), n: dict = Depends(cong_su.quan), 
     if than.get("ban") and not h:
         raise Loi("Bản này không còn.", ma=404)
     if not ca:
-        raise Loi("Chưa có ca thử nào.", "Bấm Zero soạn nháp, sửa lại cho đúng rồi lưu.", 409)
+        raise Loi("Chưa có câu thử nào.", "Bấm Zero soạn nháp, sửa lại cho đúng rồi lưu.", 409)
     if (b, ma) in _dang:
         raise Loi("Đang thử rồi.", ma=409)
     cu = _dot(b, c, ca)

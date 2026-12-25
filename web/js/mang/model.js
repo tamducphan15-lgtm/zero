@@ -35,14 +35,23 @@ export const caiDat = [{ ten: "Model", thu: 10, chiChu: true, ve() {
     goc.inert = false;
   }
 
+  // Một câu thường tốn gì, theo chính các câu gần đây: "khoảng 0,44 đô, 45 giây một câu"
+  const tonCau = (ten) => { const x = d.moi_cau[ten]; return x ? ("khoảng " + [x.tien != null && (x.tien < 0.01 ? "dưới 0,01 đô" : x.tien.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " đô"), x.giay != null && Math.round(x.giay) + " giây"].filter(Boolean).join(", ") + " một câu").replace("khoảng dưới", "dưới") : ""; };
+  const tenKem = (c) => (c.ma ? [c.ten, c.nghia] : [`${c.ten} (${d.dang.biet ? d.dang.ten : "chưa rõ model nào, xem dưới câu trả lời đầu"})`, d.dang.nghia]).filter(Boolean).join(": ");
+  function dangDung() {
+    const muc = MUC.find(([m]) => m === d.muc)?.[1] || "", ton = tonCau(d.dang.ten);
+    return h("div", { class: "md-dang" }, h("p", { class: "nho" }, "Đang trả lời bằng"), h("p", { class: "md-ten" }, d.dang.ten, d.muc && h("span", {}, `suy luận ${muc.toLowerCase()}`)),
+      h("p", {}, [d.dang.nghia && d.dang.nghia[0].toUpperCase() + d.dang.nghia.slice(1), ton && ton[0].toUpperCase() + ton.slice(1)].filter(Boolean).map((x) => x + ".").join(" ") || (d.dang.biet ? "Hỏi Zero vài câu là biết một câu tốn bao nhiêu." : "Chưa rõ là model nào. Hỏi Zero một câu, tên model hiện dưới câu trả lời.")));
+  }
+
   function ve(moi) {
     d = moi;
-    goc.replaceChildren(
+    goc.replaceChildren(dangDung(),
       h("p", { class: "nho" }, "Thứ tự từ trên xuống là thứ tự Zero thử. Model đứng đầu hết lượt hay hỏng thì câu đang hỏi chuyển ngay sang model kế tiếp đang bật, và câu trả lời ghi rõ model nào đã trả lời."),
       h("ol", { class: "ds-model" }, d.may.map(dong)),
       h("p", { class: "nho", role: "status" }),
       oNhap("Mức suy luận", chon(MUC, d.muc, (muc) => doi("", { muc })), "Càng cao càng kỹ, nhưng chậm hơn và tốn lượt hơn."),
-      h("div", { class: "ud-dau" }, h("div", {}, h("strong", {}, "Việc dài và việc theo lịch cũng tự chuyển"), h("p", { class: "nho" }, "Tắt thì Zero đợi model chính có lại, và hỏi anh chị trước khi chuyển.")),
+      h("div", { class: "ud-dau" }, h("div", {}, h("strong", {}, "Việc dài và việc theo lịch cũng tự chuyển"), h("p", { class: "nho" }, "Tắt thì Zero đợi model chính có lại, và hỏi trước khi chuyển.")),
         congTac(d.nang, "Việc dài và việc theo lịch cũng tự chuyển", (nang) => goi("PATCH", "/model", { nang }))));
   }
 
@@ -71,7 +80,7 @@ export const caiDat = [{ ten: "Model", thu: 10, chiChu: true, ve() {
           i > 0 && !canKhoa && congTac(m.bat, `Dùng ${m.ten} làm dự phòng`, (bat) => doi("/" + m.may, { bat })))),
       h("p", { class: "nho" }, m.vi_sao && !canKhoa ? m.vi_sao : MO_TA[m.may]),
       canKhoa ? nhapKhoa(m) : h("div", { class: "hang chon-model" },
-        m.may === "openrouter" ? timModel(m, doiModel) : chon(m.chon.some((c) => c.ma === m.model) ? m.chon.map((c) => [c.ma, c.ten]) : [[m.model, m.model], ...m.chon.map((c) => [c.ma, c.ten])], m.model, doiModel, "Model của " + m.ten),
+        m.may === "openrouter" ? timModel(m, doiModel) : chon(m.chon.some((c) => c.ma === m.model) ? m.chon.map((c) => [c.ma, i && !c.ma ? c.ten : tenKem(c)]) : [[m.model, m.model], ...m.chon.map((c) => [c.ma, tenKem(c)])], m.model, doiModel, "Model của " + m.ten),
         !m.vi_sao && nut("Thử", thu),
         m.can_khoa && nut("Bỏ khoá", () => hoiXoa(`Bỏ khoá ${m.ten}?`, "Zero quên khoá này và không dùng model đó nữa.", "Bỏ khoá", () => doi("/" + m.may, { khoa_moi: "" })), { kieu: "nut-nguy" })));
   }

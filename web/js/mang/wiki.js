@@ -1,6 +1,6 @@
 // Wiki: xem, tìm ghi chú; chỗ cần người xem; dòng "Đã ghi vào Wiki" dưới câu trả lời.
 import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, lucNao, khungDs, conTrong, CHUA_BIET } from "../dom.js";
-import { goi, lay, phien } from "../goi.js";
+import { goi, lay, phien, dayTep } from "../goi.js";
 import { veVao, nutTep, noiWiki } from "../markdown.js";
 import { thucDon, taoXem, doiTen, chuyenCho, boTep, diaTrang } from "../tep/xem.js";
 
@@ -113,7 +113,12 @@ async function veDanhSach(goc, xemTruoc) {
 
   function moi() {
     const ten = h("input", { type: "text", required: true, maxlength: "90" });
-    const d = hop("Ghi chú mới", bieuMau([oNhap("Tên ghi chú", ten, "Lưu trong thư mục Wiki của trang Tệp.")], "Tạo", async () => { const { duong } = await goi("POST", "/wiki/xu-ly", { viec: "tao", den: ten.value }); d.close(); location.hash = dia(duong) + "?sua"; }));
+    // Tài liệu đi qua Trò chuyện: mở cuộc mới, tệp kèm sẵn, câu nhờ gõ sẵn, chỉ còn bấm Gửi
+    const chonTep = h("input", { type: "file", multiple: true, class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: async () => {
+      try { const tep = []; for (const f of chonTep.files) tep.push((await dayTep(f)).duong_dan); localStorage.setItem(`zero.nhap.${phien.boNao}.moi`, JSON.stringify({ chu: tep.length > 1 ? "Đưa các tài liệu này vào Wiki" : "Đưa tài liệu này vào Wiki", tep })); d.close(); location.hash = "#/tro-chuyen"; } catch (e) { baoLoi(e); }
+    } });
+    const d = hop("Ghi chú mới", bieuMau([oNhap("Tên ghi chú", ten, "Lưu trong thư mục Wiki của trang Tệp.")], "Tạo", async () => { const { duong } = await goi("POST", "/wiki/xu-ly", { viec: "tao", den: ten.value }); d.close(); location.hash = dia(duong) + "?sua"; }),
+      h("div", { class: "hang wiki-san" }, h("span", { class: "nho" }, "Có sẵn tài liệu? Zero đọc rồi viết thành ghi chú."), chonTep, nut("Đưa tài liệu vào", () => chonTep.click(), { bt: "ghim" })));
     ten.focus();
   }
 
@@ -165,7 +170,7 @@ async function veDanhSach(goc, xemTruoc) {
       const con = nut("Xem thêm", () => them(ul.children.length), { kieu: "nut-chu" });
       them(0);
       return h("section", { class: "the-kinh wiki-soat", "aria-label": ten }, h("h2", {}, ten, " ", h("span", { class: "huy" }, s[k].length)), giai && h("p", { class: "nho" }, giai), ul, con);
-    }) : [conTrong("Wiki đang gọn gàng, không có chỗ nào cần xem.")]));
+    }) : [conTrong("Wiki gọn gàng cả rồi, không có gì phải dọn.")]));
   }
   const datDem = (s) => { can = Object.values(s).reduce((a, x) => a + x.length, 0); datCot(); };
   datCot();

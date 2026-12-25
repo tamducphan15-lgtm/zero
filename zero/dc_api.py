@@ -181,7 +181,7 @@ class _ClaudeAPI(_Hoi):
         if dung == "refusal":
             raise Loi("Claude từ chối trả lời câu này.", "Viết lại câu hỏi cho rõ việc cần làm rồi gửi lại.", 503, "model")
         if dung in ("max_tokens", "model_context_window_exceeded"):
-            raise Loi("Hội thoại hoặc câu trả lời quá dài, Claude không viết hết được.", "Mở hội thoại mới, hoặc chia nhỏ việc.", 503, "model")
+            raise Loi("Cuộc trò chuyện hoặc câu trả lời quá dài, Claude không viết hết được.", "Bấm Cuộc mới, hoặc chia nhỏ việc.", 503, "model")
         if dung is None:
             raise dong_co.TamNghi("Claude API ngắt giữa chừng.", "Gửi lại câu này.", 503, "mang")
         for b in khoi.values():  # tham số hỏng vẫn phải gửi lại ở dạng đối tượng
@@ -247,7 +247,7 @@ class _OpenRouter(_Hoi):
         if dung is None:
             raise dong_co.TamNghi("OpenRouter ngắt giữa chừng.", "Gửi lại câu này.", 503, "mang")
         if dung == "length":
-            raise Loi("Câu trả lời quá dài, model không viết hết được.", "Chia nhỏ việc, hoặc mở hội thoại mới.", 503, "model")
+            raise Loi("Câu trả lời quá dài, model không viết hết được.", "Chia nhỏ việc, hoặc bấm Cuộc mới.", 503, "model")
         if dung == "content_filter":
             raise Loi("Model từ chối trả lời câu này.", "Viết lại câu hỏi, hoặc chọn model khác ở trang Model.", 503, "model")
         self.chu = chu or self.chu

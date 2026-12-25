@@ -47,7 +47,7 @@ _DUOC = "(h.nguoi=? AND h.loai<>'team' OR h.ma IN (SELECT phong FROM phong_nguoi
 def lay(bo_nao: str, nguoi: str, ma: str) -> dict:
     h = kho.mot(bo_nao, f"SELECT * FROM hoi_thoai h WHERE ma=? AND {_DUOC}", ma, nguoi, nguoi, nguoi)
     if not h:
-        raise Loi("Không có hội thoại này.", ma=404)
+        raise Loi("Không có cuộc trò chuyện này.", ma=404)
     return h
 
 

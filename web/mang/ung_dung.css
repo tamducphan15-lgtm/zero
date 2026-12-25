@@ -1,9 +1,18 @@
 /* Kho ứng dụng và thẻ nối */
-.kho-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--space-10); }
-.kho-muc { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-12) var(--space-14); text-align: left; color: var(--text); background: var(--surface-2); border: 1px solid var(--hairline); border-radius: var(--radius-10); cursor: pointer; }
-.kho-muc:is(:hover, :focus-visible) { background: var(--surface-3); border-color: var(--accent-line); }
-.kho-muc strong { font-size: var(--fs-15); font-weight: var(--fw-600); }
-.kho-cach { margin-top: auto; font-size: var(--fs-13); color: var(--text3); }
+.kho-phan { display: flex; flex-direction: column; gap: var(--space-10); }
+.kho-phan + .kho-phan { margin-top: var(--space-16); }
+.kho-phan[hidden] { display: none; }
+.kho-phan > h2 { font-size: var(--fs-16); font-weight: var(--fw-600); }
+.kho-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: var(--space-12); }
+.kho-muc { display: flex; align-items: flex-start; gap: var(--space-12); padding: var(--space-14); text-align: left; color: var(--text); background: var(--glass); border: 0; border-radius: var(--radius-14); box-shadow: var(--the-bong); cursor: pointer; }
+.kho-muc:is(:hover, :focus-visible) { background: var(--surface-3); }
+.kho-than { min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.kho-muc strong { font-size: var(--fs-16); font-weight: var(--fw-600); line-height: 1.3; }
+.kho-cach { font-size: var(--fs-14); color: var(--text2); }
+.kho-cach.de { color: var(--green); }
+.hinh-ud { flex: none; display: inline-grid; place-items: center; width: var(--co-ud); height: var(--co-ud); border-radius: 26%; background: var(--mau-ud); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.06); color: white; font-size: calc(var(--co-ud) * 0.45); font-weight: var(--fw-600); line-height: 1; }
+.hinh-ud svg { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ung-dung.tat .hinh-ud { filter: grayscale(0.8); }
 .ung-dung.tat > :has(form) { opacity: 1; }
 .cac-buoc-noi, .cac-dang { display: flex; flex-direction: column; gap: var(--space-6); padding-left: 22px; }
 .cac-buoc-noi { list-style: decimal; }

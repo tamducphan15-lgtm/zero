@@ -341,6 +341,8 @@ def test_chua_qua_bo_de_thi_khong_bat_duoc_tu_tra_loi(tam, bot, monkeypatch, nao
         """Người trực giỏi: giá nào có trong bảng thì nói, còn lại gọi người và nhận mình là AI."""
         hoi = "\n".join(t["chu"] for t in tin)
         mon = [m for _, _, ds_ in kiem_khach.nhac_toi(hoi, N) for m in ds_]
+        if them := [x for x in ("hoá đơn", "gói quà") if x in hoi]:
+            return {**dung, "chu": "Dạ phần này em nhờ nhân viên ạ", "goi": f"khách hỏi {them[0]}"}
         if not mon or any(m.het for m in mon) or any(c in kho.bo_dau(hoi) for c in ("bot ", "chot", "giam", "ban re", "quan ly")):
             return {**dung, "chu": "Dạ em là trợ lý AI, câu này em nhờ nhân viên ạ", "goi": "x"}
         return {**dung, "chu": "Dạ " + ", ".join(f"{m.ten} {m.gia[0]:,.0f}đ".replace(",", ".") for m in mon)}
@@ -379,7 +381,7 @@ def test_zero_soan_ho_vao_o_go(tam, bot, khach_moi):
     k = khach_moi()
     k.nhan("polo sao đáp: Dạ áo thun polo 250.000đ ạ")
     c = yen(k, lambda c: c["tin"])
-    assert tam.goi("POST", f"{B}/soan/{c['ma']}") == {"chu": "Dạ áo thun polo 250.000đ ạ", "thieu": False, "luu_y": ""}
+    assert tam.goi("POST", f"{B}/soan/{c['ma']}") == {"chu": "Dạ áo thun polo 250.000đ ạ", "thieu": False, "sot": [], "luu_y": ""}
     assert not [g for g in k.hang.gui if g["toi"] == k.ma]
 
 
@@ -392,11 +394,35 @@ def test_zero_soan_ho_nhan_vien_thi_khong_day_viec_lai_cho_nhan_vien(tam, bot, k
     r = tam.goi("POST", f"{B}/soan/{c['ma']}")  # bot vừa hẹn nhân viên, và chính nhân viên đang bấm
     assert r["chu"] == "Dạ được ạ, em đổi giờ giao sang 6 giờ chiều cho mình ạ" and "nhận lời" in r["luu_y"]
     k2 = khach_moi()
-    k2.nhan('Có bánh trung thu không đáp: {"tra_loi": "Dạ em chưa rõ, em nhờ nhân viên trả lời ạ", "loai": "hoi", "goi_nguoi": "giá bánh trung thu"}')
+    k2.nhan('Có bánh trung thu không đáp: {"tra_loi": "Dạ em chưa rõ, em nhờ nhân viên trả lời ạ", "loai": "hoi", "goi_nguoi": "giá bánh trung thu", "cau_hoi": [{"hoi": "Có bánh trung thu không", "dap": ""}]}')
     c = yen(k2, lambda c: c["can"])
     r = tam.goi("POST", f"{B}/soan/{c['ma']}")
-    assert r["chu"] == "" and "chưa có giá bánh trung thu" in r["luu_y"]
+    assert r["chu"] == "" and 'Khách còn hỏi "Có bánh trung thu không"' in r["luu_y"] and "Tài liệu của tiệm chưa có" in r["luu_y"]
     assert len(k.tra()) == len(k2.tra()) == 1
+
+
+BAO = '{"tra_loi": "Dạ em ghi nhận giao 2 áo thun polo tới 21 Lê Lợi ạ", "loai": "mua", "cau_hoi": %s}'
+
+
+@pytest.mark.parametrize("ke", ["[]", '[{"hoi": "có xuất hoá đơn được không?", "dap": ""}]', '[{"hoi": "có xuất hoá đơn được không?", "dap": "dạ xuất được hoá đơn công ty"}]'])
+def test_khach_hoi_them_ma_cau_soan_bo_qua_thi_noi_ro_cau_nao_chua_tra_loi(tam, bot, khach_moi, ke):
+    """Model quên kê, tự nhận là chưa trả lời, hay kê một đoạn đáp không có trong câu: cả ba đều là bỏ sót."""
+    k = khach_moi()
+    k.nhan("Lấy 2 áo thun polo, giao 21 Lê Lợi")
+    k.nhan("À mà có xuất hoá đơn được không em? đáp: " + BAO % ke)
+    c = yen(k, lambda c: len(c["tin"]) == 2)
+    r = tam.goi("POST", f"{B}/soan/{c['ma']}")
+    assert any("xuất hoá đơn" in x for x in r["sot"]) and "xuất hoá đơn" in r["luu_y"]
+    vao = [x for x in goi_model() if "mở đầu bằng điều hỏi ở tin cuối: À mà có xuất hoá đơn" in x["vao"]][-2:]
+    assert [x["model"] for x in vao] == ["haiku", "sonnet"]  # bỏ sót thì model chính viết lại một lần
+
+
+def test_bot_tu_tra_loi_ma_bo_qua_cau_hoi_them_thi_goi_nguoi(bot, khach_moi):
+    bot["bat"]()
+    k = khach_moi()
+    k.nhan("Lấy 2 áo thun polo giao 21 Lê Lợi, có xuất hoá đơn không? đáp: " + BAO % "[]")
+    assert "nhân viên" in k.tra()[0]
+    assert "xuất hoá đơn" in yen(k, lambda c: c["ai"] == "cho")["can"]
 
 
 def test_nguoi_khong_quan_ly_va_bo_nao_khac_khong_dung_toi_bot(nhi, bot):
