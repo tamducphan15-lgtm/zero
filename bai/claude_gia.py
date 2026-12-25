@@ -24,8 +24,13 @@ def lay(ten):
     return co[co.index(ten) + 1] if ten in co else None
 
 
-vao = sys.stdin.buffer.read().decode("utf-8")
 so_phien = Path(os.environ["GIA_SO"])
+if lay("--input-format") == "stream-json":  # người dịch dòng nghĩ giả: một phiên giữ mở, mỗi tin một câu, đoạn nói về lời dẫn thì bỏ
+    for dong in sys.stdin.buffer:
+        chu = json.loads(dong)["message"]["content"]
+        print(json.dumps({"type": "result", "result": "BO QUA" if "how to address" in chu else "Đếm lại ba món trong bảng giá", "total_cost_usd": 0.001, "usage": {"input_tokens": 9, "output_tokens": 9}}), flush=True)
+    sys.exit()
+vao = sys.stdin.buffer.read().decode("utf-8")
 if "# Câu trả lời cần soát" in vao:
     (so_phien / "vao-soat").write_text(vao, "utf-8")
     if "soát hỏng" in vao:
@@ -332,6 +337,22 @@ elif viec == "nghi":  # "nghi <tệp>": nghĩ hai câu tới khi có tệp đó 
     while not Path(con).exists():
         time.sleep(0.02)
     noi("Xong bảng giá.")
+elif viec == "sinh":  # "sinh <tệp chờ> <công cụ> {json}": viết dần tham số như Claude thật, đứng lại giữa chừng tới khi có tệp chờ
+    cho, ten, ts = con.split(" ", 2)
+    ma = "toolu_" + os.urandom(4).hex()
+    ra(type="stream_event", event={"type": "content_block_start", "content_block": {"type": "tool_use", "id": ma, "name": f"mcp__zero__{ten}", "input": {}}})
+    for i, khuc in enumerate((ts[:len(ts) * 3 // 4], ts[len(ts) * 3 // 4:])):
+        for j in range(0, len(khuc), 20):
+            ra(type="stream_event", event={"type": "content_block_delta", "delta": {"type": "input_json_delta", "partial_json": khuc[j:j + 20]}})
+            time.sleep(0.03)
+        while not i and not Path(cho).exists():
+            time.sleep(0.02)
+    ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": f"mcp__zero__{ten}", "input": json.loads(ts)}]})
+    kq, hong = goi_zero(ten, json.loads(ts))
+    ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": ma, "content": kq, "is_error": hong}]})
+    while not Path(cho + "2").exists():
+        time.sleep(0.02)
+    noi("Đã lập xong bảng.")
 elif cau == "ngu":
     noi("Đang làm dở")
     (so_phien / "pid").write_text(str(os.getpid()))

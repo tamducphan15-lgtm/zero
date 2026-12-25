@@ -1,8 +1,9 @@
 // Xem và sửa một tệp: dùng chung cho trang Tệp và ngăn cạnh khung chat. Kèm các hộp đổi tên, chuyển chỗ, xoá, bản trước.
-import { h, bieu, nut, nutHinh, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, thuong, lucNao } from "../dom.js";
+import { h, boSau, bieu, nut, nutHinh, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, thuong, lucNao } from "../dom.js";
 import { goi, lay, phien, diaChiTep, tenTep, laAnh } from "../goi.js";
 import { veVao } from "../markdown.js";
 import { gop } from "../mang.js";
+import { bieuDo } from "../the-hien.js";
 
 export const diaTrang = (duong) => "#/tep" + (duong ? "/" + encodeURIComponent(duong) : "");
 export const diaTai = (ds) => phien.chung ? diaChiTep(ds[0]) + "tai=1" : "/api/tep/tai?" + ds.map((d) => "duong=" + encodeURIComponent(d)).join("&") + "&bo_nao=" + encodeURIComponent(phien.boNao);
@@ -16,7 +17,7 @@ export function thucDon(ten, hinh, ds, { chu } = {}) {
   function mo() {
     const m = h("div", { class: "tep-don", popover: "auto", role: "menu" }, ds().filter(Boolean).map(([bt, chu_, viec, nguy]) => typeof viec === "string"
       ? h("a", { role: "menuitem", href: viec, download: "", onclick: () => m.hidePopover() }, bieu(bt), chu_) : h("button", { type: "button", role: "menuitem", class: nguy && "nguy", onclick: () => { m.hidePopover(); viec(); } }, bieu(bt), chu_)));
-    m.addEventListener("toggle", (e) => { if (e.newState === "closed") m.remove(); });
+    m.addEventListener("toggle", (e) => { if (e.newState === "closed") boSau(m); });
     m.addEventListener("keydown", (e) => {
       const muc = [...m.children], i = muc.indexOf(document.activeElement), d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
       if (d) { e.preventDefault(); muc[(i + d + muc.length) % muc.length].focus(); }
@@ -109,8 +110,9 @@ async function xemBang(t, o, xem) {
     else {
       const chu = (c) => (c > 26 ? String.fromCharCode(64 + Math.floor((c - 1) / 26)) : "") + String.fromCharCode(65 + (c - 1) % 26);
       than = h("tbody", {}, hang);
-      o.replaceChildren(h("div", { class: "tep-bang", tabindex: "0", role: "region", "aria-label": "Trang tính " + b.ten }, hang.length ? h("table", {}, h("thead", {}, h("tr", {}, h("th"), b.rong.map((w, i) => h("th", { scope: "col", style: w ? `min-width:${Math.min(w, 60)}ch` : null }, chu(i + 1))))), than) : h("p", { class: "nho giua" }, "Trang tính này trống.")),
-        (b.cot_thieu > 0 || b.hinh > 0) && h("p", { class: "nho" }, b.cot_thieu > 0 && `Còn ${b.cot_thieu} cột bên phải chưa hiện. `, b.hinh > 0 && `Có ${b.hinh} biểu đồ hoặc ảnh, xem trong Excel.`) || "",
+      o.replaceChildren(h("div", { class: "tep-bang", tabindex: "0", role: "region", "aria-label": "Trang tính " + b.ten }, hang.length ? h("table", {}, h("thead", {}, h("tr", {}, h("th"), b.rong.map((w, i) => h("th", { scope: "col", style: w ? `min-width:min(${Math.min(w, 60)}ch, var(--o-tran, 60ch))` : null }, chu(i + 1))))), than) : h("p", { class: "nho giua" }, "Trang tính này trống.")),
+        (b.cot_thieu > 0 || b.hinh > 0) && h("p", { class: "nho" }, b.cot_thieu > 0 && `Còn ${b.cot_thieu} cột bên phải chưa hiện. `, b.hinh > 0 && `Có ${b.hinh} hình chỉ xem được trong Excel.`) || "",
+        ...(b.bieu_do?.length ? [h("div", { class: "tep-bieu-do", tabindex: "0", role: "region", "aria-label": "Biểu đồ trong trang tính" }, b.bieu_do.map(bieuDo).filter(Boolean))] : []),
         ...(b.trang.length > 1 ? [h("div", { class: "tep-the-trang", role: "group", "aria-label": "Các trang tính" }, b.trang.map((s) => nut(s.ten + (s.an ? " (đang ẩn)" : ""), () => ve(s.ten).catch(baoLoi), { kieu: "nut-chu", "aria-pressed": String(s.ten === b.ten) })))] : []));
       o.querySelectorAll(":scope > :empty").forEach((x) => x.remove());
     }

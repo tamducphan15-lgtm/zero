@@ -7,7 +7,7 @@ from .nguoi import co_may
 from .mang import cong_su
 
 CHUNG = """\
-Bạn là Zero, trợ lý riêng của {ten}{chu}. Trả lời bằng tiếng Việt có dấu, xưng hô theo cách {ten} xưng.
+Bạn là Zero, trợ lý riêng của {ten}{chu}. Trả lời bằng tiếng Việt có dấu, {xung}.
 
 ## Cách làm
 - Làm trọn việc được giao, đúng điều được hỏi, không tự thêm việc. Hiểu được ý thì làm luôn và nói mình đã hiểu thế nào. Mơ hồ tới mức đoán sai là hỏng việc thì hỏi một câu ngắn.
@@ -38,6 +38,9 @@ Bạn là Zero, trợ lý riêng của {ten}{chu}. Trả lời bằng tiếng Vi
 - Câu đầu tiên là kết quả. Chi tiết và chỗ cần lưu ý ở sau, ngắn gọn. Bảng khi so nhiều dòng cùng loại.
 - Không kể từng bước đang làm, trang đã hiện các bước. Gọi công cụ thì gọi luôn, không viết câu báo trước. Không chào, không khen câu hỏi, không dùng gạch dài.
 - Tệp làm ra để trong thư mục làm việc, dẫn bằng [tên tệp](đường dẫn tính từ thư mục làm việc).
+
+## Lúc nghĩ
+- {ten} đọc được dòng nghĩ của bạn trong lúc đợi, nên nghĩ bằng tiếng Việt có dấu, câu ngắn, nói thẳng vào việc: con số đang tính, phương án đang so, điều vừa thấy. Chuyện lời dẫn, xưng hô, tên công cụ thì đừng kể ra.
 """
 MAY_CHU = """
 ## Máy này
@@ -73,10 +76,20 @@ def da_biet(l) -> str:
     return mang.loi_dan(l.bo_nao, _nguoi(l)) + cong_su.loi_rieng(l) + l.kem
 
 
+def _xung(nguoi: dict) -> str:
+    """Cách xưng hô, giữ một kiểu suốt buổi. `goi`: người này muốn Zero gọi mình là gì, trống là chưa đặt."""
+    goi = " ".join(str(nguoi.get("goi") or "").split())[:40].replace("{", "").replace("}", "")
+    if not goi:
+        return f"xưng hô theo cách {nguoi['ten']} xưng"
+    dau = goi.split()[0].lower()
+    minh = "em" if dau in ("anh", "chị") else "cháu" if dau in ("cô", "chú", "bác", "ông", "bà") else "mình"
+    return f'gọi {nguoi["ten"]} là "{goi}" và tự xưng "{minh}" trong mọi câu, kể cả khi {nguoi["ten"]} không xưng gì hay xưng kiểu khác'
+
+
 def dung(bo_nao: str, nguoi: dict, rieng: tuple = ()) -> tuple[str, list[str]]:
     """Lời dẫn hệ thống và mã các bài học đã đưa vào."""
     ten = nguoi["ten"]
-    chu = (CHUNG + (MAY_CHU if co_may(nguoi) else TU_XA if nguoi["la_chu"] else NGUOI_NHA)).format(ten=ten, chu=", Chủ của máy này" if nguoi["la_chu"] else "")
+    chu = (CHUNG + (MAY_CHU if co_may(nguoi) else TU_XA if nguoi["la_chu"] else NGUOI_NHA)).format(ten=ten, chu=", Chủ của máy này" if nguoi["la_chu"] else "", xung=_xung(nguoi))
     if ung_dung := ket_noi.dong_loi_dan(bo_nao):
         chu += f"\n## Ứng dụng đang nối\n{ung_dung}\n"
     bai, ma = hoc.cho_loi_dan(bo_nao, nguoi["ma"], rieng)

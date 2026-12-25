@@ -176,7 +176,7 @@ async def _dong(p, cay, dua, doc_loi) -> None:
 
 
 def chay(yc: YeuCau) -> AsyncIterator[tuple]:
-    """Phát lần lượt: ("phien", mã), ("may_chu", [..]), ("doan",), ("nghi", thêm) khi model đang nghĩ, ("chu", thêm), ("goi", mã, tên, tham số), ("kq", mã, chữ, lỗi?),
+    """Phát lần lượt: ("phien", mã), ("may_chu", [..]), ("doan",), ("nghi", thêm) khi model đang nghĩ, ("chu", thêm), ("goi", mã, tên, tham số), ("dan", thêm) khi tham số của lời gọi vừa rồi còn đang viết, ("kq", mã, chữ, lỗi?),
     ("vet", {model, bản, token}), ("xong", chữ cuối). Hỏng thì ném Loi. Huỷ giữa chừng thì giết cả cây. Máy nào cũng phát đúng các sự kiện này, trừ "phien" chỉ Claude Code có."""
     from . import dc_api, dc_codex
     return {"claude": _chay_claude, "chatgpt": dc_codex.chay}.get(yc.chon.may, dc_api.chay)(yc)
@@ -242,6 +242,8 @@ def _doc_su_kien(kieu: str, d: dict):
             yield ("chu", them["text"])
         elif them.get("type") == "thinking_delta" and them.get("thinking"):
             yield ("nghi", them["thinking"])
+        elif them.get("type") == "input_json_delta" and them.get("partial_json"):
+            yield ("dan", them["partial_json"])
     elif kieu == "assistant" and not d.get("is_api_error_message"):
         for k in d["message"]["content"]:
             if k["type"] == "tool_use":

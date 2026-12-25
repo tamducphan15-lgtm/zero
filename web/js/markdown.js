@@ -24,11 +24,12 @@ const MAU = new RegExp([
   String.raw`<br\s*\/?>|\n`,
 ].join("|"), "gu");
 
+const lienTien = (c) => c.replace(/(\d) (?=đ(?![\p{L}]))/gu, "$1\u00a0"); // số tiền không bị ngắt khỏi chữ đ
 function trongDong(chu) {
   const ra = [];
   let cuoi = 0;
   for (const m of chu.matchAll(MAU)) {
-    if (m.index > cuoi) ra.push(chu.slice(cuoi, m.index));
+    if (m.index > cuoi) ra.push(lienTien(chu.slice(cuoi, m.index)));
     cuoi = m.index + m[0].length;
     if (m[1]) ra.push(m[1]);
     else if (m[2]) ra.push(h("code", {}, m[3].replace(/^ (.*) $/s, "$1")));
@@ -44,7 +45,7 @@ function trongDong(chu) {
     } else if (m[15]) ra.push(m[14] && laAnh(m[15].trim()) ? anhTheoTen(m[15].trim()) : noiWiki(m[15].trim(), m[16]?.trim()));
     else ra.push(h("br"));
   }
-  if (cuoi < chu.length) ra.push(chu.slice(cuoi));
+  if (cuoi < chu.length) ra.push(lienTien(chu.slice(cuoi)));
   return ra;
 }
 
