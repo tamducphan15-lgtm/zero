@@ -1,11 +1,15 @@
-"""Cập nhật Zero bằng nút. Bản mới được tải ra chỗ riêng, chạy trọn bài kiểm, mở thử trên bản sao dữ liệu; đạt mới chuyển. Chuyển xong mà không mở được thì tự về bản cũ.
+"""Cập nhật Zero bằng nút. Bản mới phải qua trọn bài kiểm rồi mở thử được trên bản sao dữ liệu của máy này mới được chuyển. Chuyển xong mà không mở được thì tự về bản cũ.
+
+Bài kiểm chỉ chạy một lần cho mỗi cây mã: `.githooks/pre-commit` chạy lúc ghi và để lại dấu trong thư mục git chung của kho. Có dấu thì một lần bấm là đủ, chừng nửa phút. Không có dấu thì chạy ở đây, vài phút, và người dùng bấm chuyển lúc nào tiện.
 
 Đường về không dựa vào code mới: trước khi chuyển, bản cũ viết sẵn `ve-ban-cu.cmd` ở gốc kho mã. `Zero.cmd` thấy Zero tắt vì lỗi mà tệp đó còn thì chạy nó, bỏ nó, rồi mở lại. Bản mới mở được thì tự xoá tệp đó."""
 import asyncio
 import json
 import os
+import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -14,13 +18,16 @@ import httpx
 from fastapi import APIRouter, Depends
 
 from .. import bao, kho, kho_git, khoi_dong, luot, luu, nguoi, nhat_ky, tien_bo
-from ..duong import can, chi_chu
+from ..duong import can, chi_chu, tuy
 from ..loi import Loi
 
 GOC_MA = Path(__file__).resolve().parents[2]
 CHO_MO = 90  # giây: bản mới phải trả lời được trong chừng này
 router = APIRouter(prefix="/api/cap-nhat")
-_viec: dict = {"dang": False, "buoc": "", "loi": "", "cach_sua": "", "san": ""}  # san: mã bản đã kiểm đạt, đang đợi người bấm chuyển
+# san: mã bản đã kiểm đạt, đang đợi người bấm chuyển. sang: lần này kiểm đạt thì chuyển luôn. da_chuyen: mã đã là bản mới, đợi người tự mở lại Zero.
+_viec: dict = {"dang": False, "buoc": "", "thu": 0, "tong": 0, "loi": "", "cach_sua": "", "san": "", "sang": False, "da_chuyen": False}
+_khoa_so = threading.Lock()  # trang hỏi mỗi giây: Windows không cho mở tệp đúng lúc nó đang được thay
+_luc_bam: dict = {"moc": 0.0, "tinh_hinh": {}}
 
 
 def _so() -> Path:
@@ -28,13 +35,15 @@ def _so() -> Path:
 
 
 def _doc() -> dict:
-    return json.loads(_so().read_text("utf-8")) if _so().exists() else {}
+    with _khoa_so:
+        return json.loads(_so().read_text("utf-8")) if _so().exists() else {}
 
 
 def _ghi(d: dict) -> None:
     tam = _so().with_suffix(".dang")
     tam.write_text(json.dumps(d, ensure_ascii=False), "utf-8")
-    kho.doi_cho(tam, _so())
+    with _khoa_so:
+        kho.doi_cho(tam, _so())
 
 
 # ---------- có bản mới không ----------
@@ -47,8 +56,18 @@ def dich(ma: Path) -> str:
     return git("rev-parse", "--verify", "-q", "@{u}") or git("rev-parse", "--verify", "-q", f"refs/remotes/origin/{chinh}") or git("rev-parse", "--verify", "-q", f"refs/heads/{chinh}")
 
 
+def da_kiem(den: str, ma: Path = GOC_MA) -> dict | None:
+    """{luc, so}: bản này đã qua cả bộ bài kiểm trên máy này lúc nào, bao nhiêu bài. Hook `pre-commit` để dấu theo mã cây, nên dấu chỉ đúng cho bản có nội dung y hệt."""
+    cay = kho_git.git(ma, "rev-parse", f"{den}^{{tree}}")
+    try:
+        luc, so = (Path(kho_git.git(ma, "rev-parse", "--path-format=absolute", "--git-common-dir")) / "zero-da-kiem" / cay).read_text("utf-8").split()
+        return {"luc": int(luc), "so": int(so)}
+    except (OSError, ValueError):
+        return None
+
+
 def tinh_hinh(ma: Path = GOC_MA) -> dict:
-    """{nay, den, moi: [tên từng thay đổi], ly_do}. Có `ly_do` là chưa chuyển được."""
+    """{nay, den, moi: [tên từng thay đổi], ly_do, da_kiem}. Có `ly_do` là chưa chuyển được."""
     if not kho_git.la_kho(ma):
         return {"nay": "", "ma": "", "den": "", "moi": [], "ly_do": "Zero trên máy này không cài từ kho mã nên không tự cập nhật được."}
     nay, den = kho_git.git(ma, "rev-parse", "HEAD"), dich(ma)
@@ -59,27 +78,37 @@ def tinh_hinh(ma: Path = GOC_MA) -> dict:
         return ra | {"ly_do": "Bản đang chạy có thay đổi riêng, không nối thẳng sang bản mới được. Nhờ người viết code gộp trước."}
     if n := len(kho_git.git(ma, "status", "--porcelain", "--untracked-files=no").splitlines()):
         ra["ly_do"] = f"Thư mục {ma} có {n} tệp mã đang sửa dở. Lưu hoặc bỏ phần đó trước."
-    return ra | {"moi": kho_git.git(ma, "log", "--format=%s", "--no-merges", f"{nay}..{den}").splitlines()[:30]}
+    return ra | {"moi": kho_git.git(ma, "log", "--format=%s", "--no-merges", f"{nay}..{den}").splitlines()[:30], "da_kiem": da_kiem(den, ma)}
 
 
 # ---------- kiểm ----------
-def _lenh_kiem() -> list[list[str]]:
-    return json.loads(os.environ["ZERO_KIEM_BAN"]) if os.environ.get("ZERO_KIEM_BAN") else [["uv", "run", "--locked", "pytest", "-q", "bai"], ["uv", "run", "--locked", "python", "-m", "zero", "kiem"]]
+def _lenh_bai() -> list[str]:
+    return json.loads(os.environ["ZERO_KIEM_BAN"]) if os.environ.get("ZERO_KIEM_BAN") else ["uv", "run", "--locked", "pytest", "-q", "bai"]
+
+
+def _python(den: str, ma: Path) -> list[str]:
+    """Python để mở thử bản mới: danh sách thư viện không đổi thì dùng luôn bộ đang chạy, khỏi dựng bộ mới."""
+    return ["uv", "run", "--locked", "python"] if kho_git.git(ma, "diff", "--name-only", "HEAD", den, "--", "uv.lock", "pyproject.toml") else [sys.executable]
 
 
 def kiem(den: str, ma: Path = GOC_MA, buoc=lambda chu: None) -> None:
-    """Tải bản mới ra chỗ riêng, chạy bài kiểm, rồi cho nó mở một bản sao của các sổ. Hỏng ở đâu thì ném lỗi ở đó, bản đang chạy không bị đụng."""
+    """Tải bản mới ra chỗ riêng, chạy bài kiểm nếu nó chưa có dấu, rồi cho nó mở một bản sao của các sổ. Hỏng ở đâu thì ném lỗi ở đó, bản đang chạy không bị đụng."""
     cho = kho.goc / "tam" / f"cap-nhat-{kho.ma_moi()}"
     try:
         buoc("Đang lấy bản mới")
         kho_git.git(ma, "worktree", "add", "-q", "--detach", str(cho / "ma"), den, cho=300)
         luu.trai_so(luu.chup("truoc_cap_nhat", chi_so=True)["ten"], cho / "du_lieu")
-        for lenh, ten in zip(_lenh_kiem(), ("Đang chạy bài kiểm, mất vài phút", "Đang mở thử trên bản sao dữ liệu")):
+        viec = {"Đang mở thử trên bản sao dữ liệu": [*_python(den, ma), "-m", "zero", "kiem", "--goc", str(cho / "du_lieu")]}
+        if dau := da_kiem(den, ma):
+            nhat_ky.ghi("", "Cập nhật", f"Bản {den[:7]} đã qua {dau['so']} bài kiểm lúc {time.strftime('%H:%M %d/%m/%Y', time.localtime(dau['luc']))}, không chạy lại")
+        else:
+            viec = {"Đang chạy bài kiểm, mất vài phút": _lenh_bai()} | viec
+        for ten, lenh in viec.items():
             buoc(ten)
-            p = subprocess.run([*lenh, *(["--goc", str(cho / "du_lieu")] if ten.startswith("Đang mở") else [])], cwd=cho / "ma", env=kho_git.bien_sach() | {"PYTHONUTF8": "1", "UV_CACHE_DIR": str(ma / ".uv-cache")}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            p = subprocess.run(lenh, cwd=cho / "ma", env=kho_git.bien_sach() | {"PYTHONUTF8": "1", "UV_CACHE_DIR": str(ma / ".uv-cache")}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, timeout=3600, creationflags=subprocess.CREATE_NO_WINDOW)
             if p.returncode:
-                chu = p.stdout.decode("utf-8", "replace").strip()
+                chu = re.sub(r"(?m)^test_\w+: \d+ passed.*\n?", "", p.stdout.decode("utf-8", "replace")).strip()  # bỏ các tệp bài kiểm đã qua, kẻo che mất bài trượt
                 nhat_ky.ghi("", "Bản mới không đạt", chu[-4000:], loi=True)
                 raise Loi(f"Bản mới chưa đạt nên Zero giữ bản đang chạy. {ten.removeprefix('Đang ').split(',')[0].capitalize()} thì hỏng: {chu[-600:]}", "Báo người viết code. Toàn bộ chữ nằm trong zero.log.", 409)
     except subprocess.TimeoutExpired:
@@ -152,7 +181,7 @@ async def chay_nen() -> None:
             chu_ = kho.mot("", "SELECT ma FROM nguoi WHERE la_chu=1")
             if chu_ and (nao := nguoi.bo_nao_cua(chu_["ma"])):
                 xong = d["trang_thai"] == "xong"
-                bao.gui(nao[0]["ma"], chu_["ma"], "ket_qua" if xong else "hong", "Đã sang bản mới" if xong else "Đã về bản cũ", "Zero mở được và đang chạy bản mới." if xong else "Bản mới không mở được trên máy này. Dữ liệu và chương trình đã trở lại như trước khi cập nhật.", viec="cai-dat/")
+                bao.gui(nao[0]["ma"], chu_["ma"], "ket_qua" if xong else "hong", "Đã sang bản mới" if xong else "Đã về bản cũ", "Zero mở được và đang chạy bản mới." if xong else "Bản mới không mở được trên máy này. Dữ liệu và chương trình đã trở lại như trước khi cập nhật.", viec="cap-nhat/")
             _ghi(d | {"da_bao": True})
             return
         if d.get("trang_thai") != "chuyen":
@@ -163,42 +192,64 @@ async def chay_nen() -> None:
 # ---------- đường web ----------
 @router.get("")
 def xem(n: dict = Depends(chi_chu)):
-    return {**tinh_hinh(), "viec": _viec, "tu_mo_lai": bool(os.environ.get("ZERO_CMD")), "truoc": {k: v for k, v in _doc().items() if k in ("trang_thai", "luc")} or None}
+    dang = _viec["dang"]  # trang hỏi mỗi giây: lúc đang làm thì không gọi git, kẻo giữ khoá của kho đúng lúc chuyển
+    return {**(_luc_bam["tinh_hinh"] if dang else tinh_hinh(GOC_MA)), "viec": _viec, "giay": round(time.monotonic() - _luc_bam["moc"]) if dang else 0, "tu_mo_lai": bool(os.environ.get("ZERO_CMD")), "truoc": {k: v for k, v in _doc().items() if k in ("trang_thai", "luc")} or None}
+
+
+def _khong_ban_tra_loi() -> None:
+    if luot.dang_chay:
+        raise Loi("Đang có câu trả lời chạy dở.", "Đợi xong hoặc bấm Dừng rồi chuyển.", 409)
+
+
+def _lam(den: str, can_kiem: bool, sang: bool) -> None:
+    """Chạy ở luồng riêng. Từng bước ghi vào zero.log để biết bước nào lâu."""
+    def buoc(chu: str) -> None:
+        _viec.update(buoc=chu, thu=_viec["thu"] + 1)
+        nhat_ky.ghi("", "Cập nhật", chu)
+    try:
+        if can_kiem:
+            kiem(den, GOC_MA, buoc)
+            _viec["san"] = den
+        if sang:
+            _khong_ban_tra_loi()
+            buoc("Đang sao lưu và chuyển sang bản mới")
+            chuyen(den, GOC_MA)
+            _viec["san"] = ""
+            if os.environ.get("ZERO_CMD"):
+                buoc("Đang mở lại Zero")
+                return khoi_dong.mo_lai()  # `dang` ở nguyên tới khi Zero tắt: trang thấy hết `dang` là bản mới đã trả lời
+            _viec["da_chuyen"] = True
+    except Loi as e:
+        _viec.update(loi=e.loi, cach_sua=e.cach_sua or "")
+    except Exception as e:
+        nhat_ky.log.exception("Cập nhật hỏng")
+        _viec.update(loi=f"Chưa cập nhật được: {type(e).__name__}: {e}")
+    _viec.update(dang=False, buoc="")
+
+
+def _bat_dau(t: dict, can_kiem: bool, sang: bool) -> dict:
+    if _viec["dang"]:
+        raise Loi("Đang cập nhật rồi.", ma=409)
+    _luc_bam.update(moc=time.monotonic(), tinh_hinh=t)
+    _viec.update(dang=True, buoc="", thu=0, tong=(2 if t.get("da_kiem") else 3) * can_kiem + (1 + bool(os.environ.get("ZERO_CMD"))) * sang, loi="", cach_sua="", san="" if can_kiem else t["den"], sang=sang, da_chuyen=False)
+    tien_bo.chay_nen(asyncio.to_thread(_lam, t["den"], can_kiem, sang))
+    return _viec
 
 
 @router.post("/kiem")
-async def bat_dau_kiem(n: dict = Depends(chi_chu)):
-    if _viec["dang"]:
-        raise Loi("Đang kiểm bản mới rồi.", ma=409)
-    t = await asyncio.to_thread(tinh_hinh)
+async def bam_kiem(chuyen: bool | None = tuy(), n: dict = Depends(chi_chu)):
+    """`chuyen`: người dùng đã đồng ý cho Zero mở lại. Chỉ theo khi bản mới có dấu: chạy cả bộ bài kiểm mất vài phút, Zero không được tự tắt lúc người ta đã sang việc khác."""
+    t = await asyncio.to_thread(tinh_hinh, GOC_MA)
     if t["ly_do"] or not t["den"]:
         raise Loi(t["ly_do"] or "Đang là bản mới nhất.", ma=409)
-    _viec.update(dang=True, buoc="", loi="", cach_sua="", san="")
-
-    async def lam() -> None:
-        try:
-            await asyncio.to_thread(kiem, t["den"], GOC_MA, lambda chu: _viec.update(buoc=chu))
-            _viec["san"] = t["den"]
-        except Loi as e:
-            _viec.update(loi=e.loi, cach_sua=e.cach_sua or "")
-        except Exception as e:
-            nhat_ky.log.exception("Kiểm bản mới hỏng")
-            _viec.update(loi=f"Chưa kiểm được bản mới: {type(e).__name__}: {e}")
-        finally:
-            _viec.update(dang=False, buoc="")
-    tien_bo.chay_nen(lam())
-    return _viec
+    if sang := bool(chuyen and t["da_kiem"]):
+        _khong_ban_tra_loi()
+    return _bat_dau(t, True, sang)
 
 
 @router.post("/chuyen")
 async def bam_chuyen(den: str = can(), n: dict = Depends(chi_chu)):
     if not den or den != _viec["san"]:
         raise Loi("Bản này chưa qua bài kiểm.", "Bấm Kiểm bản mới trước.", 409)
-    if luot.dang_chay:
-        raise Loi("Đang có câu trả lời chạy dở.", "Đợi xong hoặc bấm Dừng rồi chuyển.", 409)
-    await asyncio.to_thread(chuyen, den)
-    _viec["san"] = ""
-    tu_mo = bool(os.environ.get("ZERO_CMD"))
-    if tu_mo:
-        khoi_dong.mo_lai()
-    return {"tu_mo_lai": tu_mo}
+    _khong_ban_tra_loi()
+    return _bat_dau(await asyncio.to_thread(tinh_hinh, GOC_MA) | {"den": den}, False, True)
