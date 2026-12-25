@@ -2,6 +2,7 @@
 // Nghe có hai cách. Trình duyệt nghe: tiếng nói gửi tới hãng làm trình duyệt. Nghe trên máy: tiếng đi qua ổ cắm tới Zero trên chính máy này, không ra ngoài.
 import { h, bieu, nut, nutHinh, hop, bao, baoLoi, khoiLoi, oNhap, thuong } from "../dom.js";
 import { goi, lay, phien, LoiGoi } from "../goi.js";
+import { anh } from "../xung-ho.js";
 
 const Nghe = window.SpeechRecognition || window.webkitSpeechRecognition;
 const HANG = /Edg\//.test(navigator.userAgent) ? "Microsoft" : /^((?!chrome|android).)*safari/i.test(navigator.userAgent) ? "Apple" : "Google";
@@ -212,7 +213,7 @@ async function moLoa() {
 const tu = (chu) => thuong(chu).match(/[\p{L}\d]+/gu) || [];
 const conDau = (chu) => (chu.normalize("NFC").toLowerCase().match(/[\p{L}\d]+/gu) || []).join(" "); // còn dấu, vì "đúng rồi" không phải là "dừng rồi"
 const BAO_DUNG = /^(dừng|ngừng|thôi|khoan|im)( \S+){0,2}$/, CUP = /^(cúp máy|tắt máy|kết thúc cuộc gọi|tạm biệt)( |$)/;
-export async function goiThoai(soan, nutBam) {
+export async function goiThoai(soan) {
   if (dangMo) return dangMo.dong();
   if (!(await sanSang())) return;
   let may, o, loa, tatMic = false, khoaMan;
@@ -270,10 +271,9 @@ export async function goiThoai(soan, nutBam) {
     t.nutMic.title = tatMic ? "Bật mic" : "Tắt mic"; t.nutMic.setAttribute("aria-label", t.nutMic.title);
     t.chu(""); veTt();
   });
-  nutBam.setAttribute("aria-pressed", "true");
   const cuoc = dangMo = { dong() {
     if (dangMo === cuoc) dangMo = null;
-    may?.dong(); o?.dong(); loa?.dong(); khoaMan?.release(); t.el.remove(); nutBam.setAttribute("aria-pressed", "false");
+    may?.dong(); o?.dong(); loa?.dong(); khoaMan?.release(); t.el.remove();
   } };
   t.noi("cho", "Đang nối");
   try {
@@ -291,8 +291,8 @@ export async function goiThoai(soan, nutBam) {
 
 export const oSoan = (soan) => {
   const go = nutHinh("mic", "Nói để gõ", () => noiDeGo(soan, go).catch(baoLoi), { "aria-pressed": "false", class: "tron" });
-  const g = nutHinh("goi", "Gọi thoại với Zero", () => goiThoai(soan, g).catch(baoLoi), { "aria-pressed": "false", class: "tron" });
-  return h("span", { class: "nut-tieng" }, go, g);
+  soan.mucThem.push(["goi", "Gọi thoại với Zero", () => goiThoai(soan).catch(baoLoi)]);
+  return h("span", { class: "nut-tieng" }, go);
 };
 
 // ---------- đọc to một câu trả lời ----------
@@ -322,7 +322,7 @@ export function nutTin(tin) {
 
 // ---------- cài đặt ----------
 const TOC = [[0.85, "Chậm"], [1, "Vừa"], [1.2, "Nhanh"], [1.4, "Rất nhanh"]];
-const TELE = [["khi_thoai", "Khi anh chị nhắn bằng tin thoại"], ["luon", "Luôn luôn"], ["khong", "Không, chỉ trả lời bằng chữ"]];
+const tele = () => [["khi_thoai", `Khi ${anh()} nhắn bằng tin thoại`], ["luon", "Luôn luôn"], ["khong", "Không, chỉ trả lời bằng chữ"]];
 const oChon = (ds, gia, doi) => h("select", { onchange: (e) => doi(e.target.value) }, ds.map(([ma, ten]) => h("option", { value: ma, selected: String(ma) === String(gia) }, ten)));
 export const caiDat = [{ ten: "Giọng nói", thu: 20, ve() {
   const goc = h("div", { class: "khoi giong" });
@@ -356,7 +356,7 @@ export const caiDat = [{ ten: "Giọng nói", thu: 20, ve() {
       h("div", { class: "hang giong-doc" }, oNhap("Giọng đọc", oChon(cd.giong.map((x) => [x.ma, x.ten + (x.tren_may && !cd.goi.doc.co ? `, tải ${cd.goi.doc.mb} MB` : "")]), cd.dat.giong, (v) => (cd.giong.find((x) => x.ma === v).tren_may ? taiRoi("doc", { giong: v }) : lam(() => doiCd({ giong: v }))))),
         oNhap("Tốc độ", oChon(TOC, cd.dat.toc, (v) => lam(() => doiCd({ toc: +v })))), oThu),
       h("p", { class: "nho" }, g.tren_may ? "Giọng này đọc ngay trên máy, chữ không gửi đi đâu. Chậm hơn giọng Microsoft." : "Giọng của Microsoft: chữ cần đọc được gửi tới Microsoft để thành tiếng."),
-      ...tb, oNhap("Trả lời bằng tin thoại trên Telegram", oChon(TELE, cd.dat.telegram, (v) => lam(() => doiCd({ telegram: v })))),
+      ...tb, oNhap("Trả lời bằng tin thoại trên Telegram", oChon(tele(), cd.dat.telegram, (v) => lam(() => doiCd({ telegram: v })))),
       h("p", { class: "nho", role: "status", "data-tai": "" }));
   }
   const nap = () => napCd().then(ve, (e) => goc.replaceChildren(khoiLoi(e, nap)));

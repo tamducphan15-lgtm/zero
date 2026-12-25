@@ -1,0 +1,7 @@
+// Gọi người đang dùng đúng cách họ đã chọn ở màn chào: "anh", "chị", "cô". Chưa chọn, hay người ngoài xem liên kết chia sẻ, thì "anh chị". Chỉ gọi lúc vẽ: lúc nạp tệp chưa biết ai đăng nhập.
+import { phien } from "./goi.js";
+import { hoaDau } from "./ngay-gio.js";
+
+export const anh = () => phien.toi?.nguoi?.goi || "anh chị";
+export const Anh = () => hoaDau(anh());
+export const goiDung = (chu) => chu.replace(/anh chị/g, anh()).replace(/Anh chị/g, Anh()); // cho lời đã viết sẵn trong hằng số

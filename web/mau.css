@@ -1,144 +1,159 @@
-/* Biến màu, chữ, khoảng cách, chuyển động của Zero. Màu gốc và họ chữ từ giao diện Javis cũ (câu 41); tầng nền, thang chữ và bảng chuyển động đặt lại ngày 25/12/2026. DESIGN.md ở gốc kho giải thích từng nhóm.
-   Luật: màu nào đổi theo tông thì đi qua biến ở đây; trang không gõ thẳng mã màu. Tệp này chỉ khai biến, không vẽ gì.
-   Tên biến màu giữ đúng tên của Javis cũ để lát dựng màn chép luật cũ sang mà không phải đổi tên. */
+/* Biến màu, chữ, khoảng cách, chuyển động của Zero. Dáng giấy ấm, gần như phẳng, đặt ngày 25/12/2026. DESIGN.md ở gốc kho giải thích từng nhóm.
+   Luật: màu nào đổi theo tông thì đi qua biến ở đây; trang không gõ thẳng mã màu. Tệp này chỉ khai biến, không vẽ gì. */
 
-/* ---------- Tông TỐI (mặc định) ---------- */
+/* ---------- Tông SÁNG, giấy ấm: tông mẫu ---------- */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Bốn tầng, càng gần người càng sáng: thanh bên (--rail-bg), nền trang (bg), thẻ (--glass), hộp thoại và thực đơn (bg2) */
-  --bg: #0e0e16;
-  --bg2: #20202e;
-  --bg3: #2a2a3a;
-  --border: #3c3c54;
-  --text: #f3f3fb;
-  --text2: #c0c0da;
-  --text3: #9a9ab6;
-  --text-hi: #ffffff;
+  /* Bốn mặt: thanh bên, nền trang, mặt nổi (thẻ, ô soạn, hộp thoại, thực đơn), và hai nấc khi rê, khi chọn */
+  --nen: #FAF9F5;
+  --nen-ben: #F5F4ED;
+  --mat: #FFFFFF;
+  --mat-re: #F0EEE6;
+  --mat-chon: #E8E6DC;
 
-  /* Màu nhấn: cam là chính, tím là phụ. Biến "ink" dùng cho CHỮ, biến "solid" để tô đặc nút có chữ đè lên. */
-  --accent: #ff7a3c;
-  --accent-ink: #ffab81;
-  --accent-solid: #ff7a3c;
-  --on-accent: #1a1400;
-  --accent2: #8b5cf6;
-  --accent2-ink: #d5b5ff;
-  --accent2-solid: #7c3aed;
-  --on-accent2: #ffffff;
+  /* Chữ. Mỗi màu đủ 4,5:1 trên nền trang, thanh bên, mặt nổi và nền rê */
+  --chu: #141413;
+  --chu-than: #3D3D3A;
+  --chu-phu: #5E5D59;
+  --chu-mo: #686760;
 
-  /* Trạng thái */
-  --green: #34d36b;
-  --red: #f4565a;
-  --yellow: #f0c020;
-  --warn-ink: #e0a04a;
-  --warn-wash: rgba(210, 160, 60, 0.14);
-  --warn-line: rgba(210, 160, 60, 0.5);
-  --danger-ink: #ff8a8a;
-  --danger-bg: rgba(244, 86, 90, 0.18);
-  --danger-wash: rgba(210, 70, 70, 0.14);
-  --danger-line: rgba(210, 70, 70, 0.5);
-  --ok-wash: rgba(44, 122, 75, 0.16);
-  --ok-line: rgba(44, 122, 75, 0.5);
-  --info-ink: #cfe0ff;
-  --info-wash: rgba(15, 22, 40, 0.85);
-  --info-line: rgba(120, 180, 255, 0.35);
-  --link-ink: #7fb0ff;
+  --ke: rgba(31, 30, 29, 0.12);
+  --ke-nut: rgba(31, 30, 29, 0.24);
+  --ke-dam: rgba(31, 30, 29, 0.52);            /* viền ô nhập, công tắc tắt: đủ 3:1 trên mọi mặt */
 
-  /* Mặt phẳng nổi trên nền, viền mảnh, ô chìm */
-  --surface-1: rgba(255, 255, 255, 0.025);
-  --surface-2: rgba(255, 255, 255, 0.052);
-  --surface-3: rgba(255, 255, 255, 0.085);
-  --hairline: rgba(255, 255, 255, 0.08);
-  --sunken: rgba(0, 0, 0, 0.25);
-  --field-bg: rgba(16, 16, 25, 0.8);
-  --field-line: #6c6c8a;  /* viền ô nhập và công tắc đang tắt: đủ 3:1 trên mọi tầng nền */
-  --panel-bg: rgba(15, 16, 25, 0.78);
-  --panel-solid: rgba(10, 14, 26, 0.97);
-  --scrim: rgba(3, 3, 8, 0.8);
-  --rail-bg: #0a0a11;
-  --glass: #1b1b27;
-  --glass-brd: var(--hairline);
+  /* Cam đất nung. nhan: chấm, biểu tượng, viền đang chọn. nhan-chu: cam dùng cho chữ. nut: nền nút chính, chữ trắng đủ 4,5:1 */
+  --nhan: #D97757;
+  --nhan-chu: #A34A26;
+  --nut: #B5552F;
+  --nut-re: #9C4522;
+  --tren-nut: #FFFFFF;
+  --vong: #C6613F;
+  --nhan-nhat: color-mix(in srgb, var(--nhan) 12%, transparent);
+  --nhan-ke: color-mix(in srgb, var(--nhan) 45%, transparent);
 
-  /* Vùng nhuộm màu nhấn */
-  --accent-wash: rgba(255, 101, 45, 0.07);
-  --accent-wash-2: rgba(255, 105, 45, 0.12);
-  --accent-line: rgba(255, 130, 67, 0.30);
-  --accent-ring: 0 0 18px rgba(255, 107, 43, 0.20);
-  --accent2-wash: rgba(159, 104, 255, 0.12);
-  --accent2-wash-2: rgba(124, 58, 237, 0.22);
-  --accent2-line: rgba(124, 58, 237, 0.4);
+  /* Trạng thái, chỉ dùng khi có nghĩa */
+  --do: #B53333;
+  --do-nhat: #F9ECEA;
+  --do-ke: rgba(181, 51, 51, 0.3);
+  --vang: #7A5518;
+  --vang-nhat: #F6EEDF;
+  --vang-ke: rgba(138, 98, 32, 0.3);
+  --la: #356A43;
+  --la-nhat: #EAF1E9;
+  --la-ke: rgba(63, 122, 79, 0.3);
+  --lien-ket: #2F608B;
 
-  /* Nút */
-  --btn-line: rgba(255, 255, 255, 0.28);
-  --btn-fill: rgba(255, 255, 255, 0.07);
-  --btn-fill-hover: rgba(255, 255, 255, 0.12);
-
-  /* Bóng theo ba độ cao */
-  --shadow-1: 0 4px 14px rgba(0, 0, 0, 0.28);
-  --shadow-2: 0 8px 30px rgba(0, 0, 0, 0.45);
-  --shadow-3: 0 24px 70px rgba(0, 0, 0, 0.62);
-  --shadow-veil: rgba(0, 0, 0, 0.5);
-  --glow: 0 0 0 1px var(--glass-brd), var(--shadow-2);
-  /* Thẻ: nét sáng ở mép trên, viền mảnh, bóng dưới chân. Thẻ cần chú ý thì viền cam */
-  --the-bong: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px var(--hairline), 0 8px 24px -8px rgba(0, 0, 0, 0.5);
-  --the-bong-nhan: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px var(--accent-line), 0 8px 24px -8px rgba(0, 0, 0, 0.5);
-  --the-bong-re: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px var(--accent-line), 0 14px 32px -10px rgba(0, 0, 0, 0.62);
+  --bong-noi: 0 4px 20px rgba(0, 0, 0, 0.04);
+  --bong-chan: rgba(31, 30, 29, 0.14);   /* bóng dưới chân quả trứng */
+  --man-che: rgba(31, 30, 29, 0.32);
 
   /* Khối code */
-  --code-bg: #0c0c16;
-  --code-ink: #d6c9ff;
-  --tok-c: #6b7a8f;
-  --tok-s: #7ee787;
-  --tok-n: #f0883e;
-  --tok-k: #c792ea;
-  --tok-t: #79c0ff;
-  --tok-a: #ffa657;
+  --code-bg: #F0EEE6;
+  --code-ink: #3D3D3A;
+  --tok-c: #686760;
+  --tok-s: #356A43;
+  --tok-n: #A34A26;
+  --tok-k: #7E3F66;
+  --tok-t: #2F608B;
+  --tok-a: #7A5518;
 
-  /* Đồ thị tri thức kiểu galaxy (câu 79, 135): giữ nguyên như Javis cũ */
-  --brain-bg: radial-gradient(ellipse 55% 55% at 50% 48%,
-    rgba(124, 58, 237, 0.20) 0%, rgba(70, 40, 140, 0.10) 32%,
-    rgba(20, 12, 40, 0.04) 55%, #03030a 78%);
-  --brain-vignette: radial-gradient(ellipse 70% 70% at 50% 46%,
-    transparent 45%, rgba(3, 3, 10, 0.55) 100%);
-  --brain-glass: rgba(16, 14, 28, 0.55);
-  --brain-glass-brd: rgba(185, 140, 255, 0.36);
-  --brain-glass-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
-  --brain-halo: 0 0 12px rgba(0, 0, 0, 0.9);
-  --brain-ink: #d9c9ff;
-  --brain-ink2: #8a7ab8;
-  --brain-ink-hot: #ff9d6b;
+  /* Đồ thị tri thức: chấm sao trên giấy */
+  --brain-bg: radial-gradient(ellipse 60% 56% at 50% 45%, rgba(217, 119, 87, 0.07), transparent 72%), var(--nen);
+  --brain-vignette: radial-gradient(ellipse 76% 76% at 50% 45%, transparent 50%, rgba(232, 230, 220, 0.55) 100%);
+  --brain-glass: var(--mat);
+  --brain-glass-brd: var(--ke);
+  --brain-glass-shadow: var(--bong-noi);
+  --brain-halo: 0 0 6px var(--nen), 0 0 2px var(--nen);
+  --brain-ink: #3D3D3A;
+  --brain-ink2: #5E5D59;
+  --brain-ink-hot: #A34A26;
+}
 
-  /* ---------- Không đổi theo tông ---------- */
+/* ---------- Tông TỐI, than ấm ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --nen: #262624;
+  --nen-ben: #1F1E1D;
+  --mat: #30302E;
+  --mat-re: #3A3A37;
+  --mat-chon: #454540;
+  --chu: #FAF9F5;
+  --chu-than: #E5E3DA;
+  --chu-phu: #C2C0B6;
+  --chu-mo: #B5B3AA;
+  --ke: rgba(222, 220, 209, 0.15);
+  --ke-nut: rgba(222, 220, 209, 0.28);
+  --ke-dam: rgba(222, 220, 209, 0.5);
+  --nhan-chu: #E89273;
+  --vong: var(--nhan);
+  --nhan-nhat: color-mix(in srgb, var(--nhan) 16%, transparent);
+  --do: #F08A84;
+  --do-nhat: rgba(240, 120, 120, 0.13);
+  --do-ke: rgba(240, 120, 120, 0.36);
+  --vang: #D9A44A;
+  --vang-nhat: rgba(224, 176, 96, 0.13);
+  --vang-ke: rgba(224, 176, 96, 0.34);
+  --la: #7FB98C;
+  --la-nhat: rgba(127, 192, 143, 0.13);
+  --la-ke: rgba(127, 192, 143, 0.34);
+  --lien-ket: #A3C4E0;
+  --bong-noi: 0 4px 20px rgba(0, 0, 0, 0.3);
+  --bong-chan: rgba(0, 0, 0, 0.35);
+  --man-che: rgba(0, 0, 0, 0.5);
+  --code-bg: #1F1E1D;
+  --code-ink: #E5E3DA;
+  --tok-c: #B5B3AA;
+  --tok-s: #9CCBA8;
+  --tok-n: #E89273;
+  --tok-k: #D7A6C6;
+  --tok-t: #A3C4E0;
+  --tok-a: #E0B060;
+  --brain-bg: radial-gradient(ellipse 58% 56% at 50% 47%, rgba(217, 119, 87, 0.1), transparent 74%), #1F1E1D;
+  --brain-vignette: radial-gradient(ellipse 72% 72% at 50% 46%, transparent 48%, rgba(20, 20, 19, 0.5) 100%);
+  --brain-halo: 0 0 8px #1F1E1D, 0 0 3px #1F1E1D;
+  --brain-ink: #E5E3DA;
+  --brain-ink2: #C2C0B6;
+  --brain-ink-hot: #E89273;
+}
 
-  /* Chữ */
+/* ---------- Màu nhấn người dùng tự chọn, mặc định là cam đất nung ở trên ---------- */
+:root[data-mau="hong"] { --nhan: #D66A8C; --nhan-chu: #A0365A; --nut: #B0466A; --nut-re: #9C3A5B; --vong: #B0466A; }
+:root[data-mau="la"] { --nhan: #5E9C6E; --nhan-chu: #356A43; --nut: #3F7A4F; --nut-re: #356A43; --vong: #3F7A4F; }
+:root[data-mau="bien"] { --nhan: #5B8DB8; --nhan-chu: #2F608B; --nut: #3C6E9A; --nut-re: #2F608B; --vong: #3C6E9A; }
+:root[data-mau="nang"] { --nhan: #D9A441; --nhan-chu: #7A5518; --nut: #8A6220; --nut-re: #7A5518; --vong: #8A6220; }
+:root[data-mau="muc"] { --nhan: #7D7C75; --nhan-chu: #4A4945; --nut: #5E5D59; --nut-re: #4A4945; --vong: #5E5D59; }
+:root[data-theme="dark"][data-mau="hong"] { --vong: var(--nhan); --nhan-chu: #EFA9BF; }
+:root[data-theme="dark"][data-mau="la"] { --vong: var(--nhan); --nhan-chu: #9CCBA8; }
+:root[data-theme="dark"][data-mau="bien"] { --vong: var(--nhan); --nhan-chu: #A3C4E0; }
+:root[data-theme="dark"][data-mau="nang"] { --vong: var(--nhan); --nhan-chu: #E6C27A; }
+:root[data-theme="dark"][data-mau="muc"] { --vong: var(--nhan); --nhan: #A3A199; --nhan-chu: #CFCDC3; }
+
+/* ---------- Không đổi theo tông ---------- */
+:root {
+  /* Chữ có chân: lời chào, tiêu đề, thân câu trả lời của Zero. Chữ không chân: mọi thứ còn lại */
+  --font-chu-chan: 'Source Serif 4', "Sitka Text", Cambria, serif; /* Georgia, Charter, Iowan thiếu dấu tiếng Việt: đừng thêm vào đây */
   --font: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif;
-  --font-chat: var(--font);
-  --font-ui: var(--font);
   --mono: 'SF Mono', 'Fira Code', 'Consolas', ui-monospace, monospace;
   --co: 1;         /* cỡ chữ người dùng chọn, nhân vào mọi bậc ở dưới */
-  /* Sáu bậc, cách nhau đủ xa để thấy ngay là khác */
   --fs-12: calc(12px * var(--co));   /* giờ, số đếm, huy hiệu */
-  --fs-14: calc(14px * var(--co));   /* chữ phụ, nhãn, nút phụ */
+  --fs-14: calc(14px * var(--co));   /* thanh bên, chữ phụ, nhãn, nút */
   --fs-16: calc(16px * var(--co));   /* chữ thân trang, tên trong danh sách */
-  --fs-20: calc(20px * var(--co));   /* tiêu đề nhóm, thẻ, hộp thoại */
-  --fs-28: calc(28px * var(--co));   /* con số dẫn đầu, tên của thứ đang mở */
-  --fs-34: calc(34px * var(--co));   /* lời chào */
-  /* Tên cũ, trỏ về bậc gần nhất. Chỗ mới đừng dùng */
-  --fs-11: var(--fs-12);
-  --fs-13: var(--fs-14);
-  --fs-15: var(--fs-14);
-  --fs-18: var(--fs-20);
-  --fs-22: var(--fs-28);
-  --ls-lon: -0.02em;                 /* chữ từ 20px trở lên khít lại */
+  --fs-doc: calc(16.5px * var(--co)); /* thân câu trả lời, chữ có chân */
+  --fs-20: calc(20px * var(--co));   /* tiêu đề nhóm, hộp thoại */
+  --fs-28: calc(28px * var(--co));   /* tiêu đề trang, con số dẫn đầu */
+  --fs-34: calc(34px * var(--co));
+  --fs-40: calc(40px * var(--co));   /* lời chào trên màn rộng */
+  --ls-lon: -0.01em;                 /* chữ có chân từ 20px trở lên khít lại một chút */
   --lh-lon: 1.2;
-  --fw-400: 400;
-  --fw-500: 500;
-  --fw-600: 600;   /* độ đậm dùng nhiều nhất cho nhãn và tiêu đề */
-  --fw-700: 600;   /* phông chỉ có tới 600 */
+  --lh-doc: 1.65;
   --lh-than: 1.5;
   --lh-nut: 1.25;
+  --fw-400: 400;
+  --fw-500: 500;   /* tiêu đề có chân, tên trong danh sách */
+  --fw-600: 600;   /* nhãn cần nhấn, dùng ít */
 
-  /* Khoảng cách: Javis cũ dùng bậc 2 px, nhiều nhất là 6, 8, 10 */
+  /* Khoảng cách */
   --space-2: 2px;
   --space-4: 4px;
   --space-6: 6px;
@@ -149,136 +164,120 @@
   --space-16: 16px;
   --space-18: 18px;
   --space-24: 24px;
-  --space-32: 32px;    /* giữa hai nhóm lớn; giữa hai thẻ cùng nhóm là 14 */
+  --space-32: 32px;    /* giữa hai nhóm lớn */
 
   /* Góc bo */
-  --radius-6: 6px;
-  --radius-8: 8px;     /* nút, ô nhập */
-  --radius-10: 10px;   /* nút trong thẻ, dòng danh sách */
-  --radius-12: 12px;
-  --radius-14: 14px;   /* hộp thoại */
-  --radius-16: 16px;   /* thẻ kính */
-  --radius-vien: 999px; /* viên thuốc: nhãn, huy hiệu */
+  --bo-6: 6px;
+  --bo-8: 8px;     /* dòng */
+  --bo-10: 10px;   /* nút, ô nhập, khối mã */
+  --bo-12: 12px;   /* thẻ */
+  --bo-16: 16px;   /* hộp thoại, bong bóng câu người dùng */
+  --bo-20: 20px;   /* ô soạn */
+  --bo-vien: 999px;
 
-  /* Bố cục (câu 41: giữ bố cục Javis cũ) */
-  --rail-w: 176px;
-  --rail-w-collapsed: 60px;
-  --topbar-h: 52px;
-  --ctl-h: 40px;       /* một chiều cao chung cho nút và ô nhập đứng cạnh nhau */
+  /* Bố cục */
+  --cot-doc: 46rem;    /* cột Trò chuyện */
+  --cot-ds: 56rem;     /* cột trang danh sách */
+  --rail-w: 288px;
+  --rail-w-collapsed: 52px;
+  --topbar-h: 52px;    /* chỉ điện thoại */
+  --ctl-h: 36px;       /* một chiều cao chung cho nút và ô nhập đứng cạnh nhau */
   --modal-w: 560px;
 
-  /* Chuyển động */
+  /* Chuyển động: thứ gì cũng có mặt ngay, chỉ mờ vào rất ngắn, đi quãng rất ngắn, mỗi lúc một thứ động */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);        /* hiện ra, mất đi, đáp lại tay người */
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* thứ đang có trên màn dời chỗ hay co lại */
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);     /* ngăn kéo, ô soạn, thứ đi quãng xa */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);     /* ngăn kéo, thanh bên, ô soạn, ngăn xem tệp */
+  --t-ra: 80ms;        /* thực đơn, bảng nhỏ đi ra */
   --t-nhan: 120ms;     /* nhấn, rê */
-  --t-nho: 150ms;      /* thực đơn, bảng nhỏ, và mọi lúc đi ra */
-  --t-vua: 220ms;      /* hộp thoại, lời báo, dòng mới */
-  --t-lon: 320ms;      /* ngăn kéo, ô soạn, thứ đi quãng xa */
+  --t-nho: 120ms;      /* thực đơn, bảng nhỏ đi vào; hộp thoại, lời báo đi ra */
+  --t-vua: 180ms;      /* hộp thoại, lời báo, dòng mới đi vào */
+  --t-lon: 280ms;      /* ngăn kéo, ô soạn, ngăn xem tệp */
   --nhanh: var(--t-nho) ease;   /* đổi màu */
-  --rail-anim: 0.28s var(--ease-drawer);
-}
+  --rail-anim: 220ms var(--ease-drawer);
 
-/* ---------- Tông SÁNG: giấy ngà ấm, mực gần đen, nhấn cam đậm. Các màu mực đủ 4,5:1 cả khi nằm trên vùng nhuộm và dòng đang chọn ---------- */
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f4efe8;
-  --bg2: #ffffff;
-  --bg3: #f7f2ea;
-  --border: #ddd5ca;
-  --text: #1c1a24;
-  --text2: #55505f;
-  --text3: #625c6b;
-  --text-hi: #08060e;
-  --accent: #e85d1f;
-  --accent-ink: #9a3a0b;
-  --accent-solid: #c2410c;
-  --on-accent: #ffffff;
-  --accent2: #7c3aed;
-  --accent2-ink: #6d28d9;
-  --green: #10602d;
-  --red: #d11f1f;
-  --yellow: #7f4b08;
-  --warn-ink: #7f4b08;
-  --warn-wash: rgba(180, 120, 20, 0.10);
-  --warn-line: rgba(161, 98, 7, 0.38);
-  --danger-ink: #a11e14;
-  --danger-bg: #f5dcdc;
-  --danger-wash: rgba(220, 38, 38, 0.08);
-  --danger-line: rgba(220, 38, 38, 0.34);
-  --ok-wash: rgba(21, 128, 61, 0.09);
-  --ok-line: rgba(21, 128, 61, 0.34);
-  --info-ink: #1e40af;
-  --info-wash: rgba(59, 130, 246, 0.09);
-  --info-line: rgba(59, 130, 246, 0.36);
-  --link-ink: #1d4ed8;
-  --surface-1: rgba(60, 42, 24, 0.035);
-  --surface-2: rgba(60, 42, 24, 0.062);
-  --surface-3: rgba(60, 42, 24, 0.095);
-  --hairline: rgba(60, 42, 24, 0.11);
-  --sunken: rgba(60, 42, 24, 0.045);
-  --field-bg: #ffffff;
-  --field-line: #8c8174;
-  --panel-bg: rgba(255, 255, 255, 0.9);
-  --panel-solid: #ffffff;
-  --scrim: rgba(46, 34, 22, 0.34);
-  --rail-bg: #ebe4da;
-  --glass: #ffffff;
-  --accent-wash: rgba(232, 93, 31, 0.075);
-  --accent-wash-2: rgba(232, 93, 31, 0.14);
-  --accent-line: rgba(232, 93, 31, 0.34);
-  --accent-ring: 0 0 0 3px rgba(232, 93, 31, 0.13);
-  --accent2-wash: rgba(124, 58, 237, 0.10);
-  --accent2-wash-2: rgba(124, 58, 237, 0.17);
-  --accent2-line: rgba(124, 58, 237, 0.34);
-  --btn-line: rgba(60, 42, 24, 0.42);
-  --btn-fill: rgba(60, 42, 24, 0.045);
-  --btn-fill-hover: rgba(60, 42, 24, 0.09);
-  --shadow-1: 0 2px 8px rgba(76, 58, 38, 0.07);
-  --shadow-2: 0 8px 24px rgba(76, 58, 38, 0.10);
-  --shadow-3: 0 22px 58px rgba(76, 58, 38, 0.16);
-  --shadow-veil: rgba(76, 58, 38, 0.16);
-  --the-bong: 0 0 0 1px rgba(60, 42, 24, 0.08), 0 1px 2px rgba(76, 58, 38, 0.06), 0 10px 24px -10px rgba(76, 58, 38, 0.16);
-  --the-bong-nhan: 0 0 0 1px var(--accent-line), 0 1px 2px rgba(76, 58, 38, 0.06), 0 10px 24px -10px rgba(76, 58, 38, 0.16);
-  --the-bong-re: 0 0 0 1px var(--accent-line), 0 2px 4px rgba(76, 58, 38, 0.06), 0 18px 34px -12px rgba(76, 58, 38, 0.24);
-  --code-bg: #f6f2ec;
-  --code-ink: #2c2438;
-  --tok-c: #6f6880;
-  --tok-s: #08692f;
-  --tok-n: #a13a08;
-  --tok-k: #7c3aed;
-  --tok-t: #0b5fa5;
-  --tok-a: #9a5b00;
-  /* Hai biến nền của đồ thị ở tông sáng (--brain-bg, --brain-vignette) là hai dải màu dài: lát dựng đồ thị chép từ
-     dashboard/style.css của Javis cũ, khối tông sáng. */
-  --brain-glass: rgba(255, 255, 255, 0.86);
-  --brain-glass-brd: rgba(60, 42, 24, 0.13);
-  --brain-glass-shadow: 0 6px 20px rgba(76, 58, 38, 0.11);
-  --brain-halo: 0 1px 2px rgba(255, 255, 255, 0.95), 0 0 9px rgba(255, 255, 255, 0.92);
-  --brain-ink: #4a3568;
-  --brain-ink2: #6f6486;
-  --brain-ink-hot: #c2410c;
-}
-
-/* ---------- Màu nhấn khác cam. Mỗi màu bốn biến cho mỗi tông, các vùng nhuộm pha từ --accent. Chữ đủ tương phản 4,5:1 trên nền trang ---------- */
-:root[data-mau="hong"] { --accent: #ff6b98; --accent-ink: #ffa3bf; --accent-solid: #ff7ba4; --on-accent: #2a0612; }
-:root[data-mau="la"] { --accent: #34c274; --accent-ink: #7fe0a8; --accent-solid: #3fcb7c; --on-accent: #04210f; }
-:root[data-mau="bien"] { --accent: #3d9bff; --accent-ink: #94c6ff; --accent-solid: #5aabff; --on-accent: #041a33; }
-:root[data-mau="nang"] { --accent: #f5b21f; --accent-ink: #ffd277; --accent-solid: #ffbe2e; --on-accent: #241800; }
-:root[data-mau="muc"] { --accent: #a3a9bf; --accent-ink: #d3d7e6; --accent-solid: #c3c8da; --on-accent: #12131b; }
-:root[data-theme="light"][data-mau="hong"] { --accent: #dd3a6d; --accent-ink: #a61d4b; --accent-solid: #c22a5c; --on-accent: #ffffff; }
-:root[data-theme="light"][data-mau="la"] { --accent: #1f9a55; --accent-ink: #136638; --accent-solid: #177a43; --on-accent: #ffffff; }
-:root[data-theme="light"][data-mau="bien"] { --accent: #2478e0; --accent-ink: #1657a8; --accent-solid: #1b66c4; --on-accent: #ffffff; }
-:root[data-theme="light"][data-mau="nang"] { --accent: #d08a00; --accent-ink: #7d5000; --accent-solid: #8f5c00; --on-accent: #ffffff; }
-:root[data-theme="light"][data-mau="muc"] { --accent: #5d6378; --accent-ink: #3f4457; --accent-solid: #474c60; --on-accent: #ffffff; }
-:root[data-mau] {
-  --accent-wash: color-mix(in srgb, var(--accent) 8%, transparent);
-  --accent-wash-2: color-mix(in srgb, var(--accent) 14%, transparent);
-  --accent-line: color-mix(in srgb, var(--accent) 34%, transparent);
-  --accent-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+  /* ---------- Tên cũ, trỏ sang giá trị mới. Chỗ mới đừng dùng ---------- */
+  --bg: var(--nen);
+  --bg2: var(--mat);
+  --bg3: var(--mat-re);
+  --border: var(--ke);
+  --text: var(--chu);
+  --text2: var(--chu-phu);
+  --text3: var(--chu-mo);
+  --text-hi: var(--chu);
+  --accent: var(--nhan);
+  --accent-ink: var(--nhan-chu);
+  --accent-solid: var(--nut);
+  --on-accent: var(--tren-nut);
+  --accent2: var(--nhan);
+  --accent2-ink: var(--nhan-chu);
+  --accent2-solid: var(--nut);
+  --on-accent2: var(--tren-nut);
+  --green: var(--la);
+  --red: var(--do);
+  --yellow: var(--vang);
+  --warn-ink: var(--vang);
+  --warn-wash: var(--vang-nhat);
+  --warn-line: var(--vang-ke);
+  --danger-ink: var(--do);
+  --danger-bg: var(--do-nhat);
+  --danger-wash: var(--do-nhat);
+  --danger-line: var(--do-ke);
+  --ok-wash: var(--la-nhat);
+  --ok-line: var(--la-ke);
+  --info-ink: var(--chu-phu);
+  --info-wash: var(--mat-re);
+  --info-line: var(--ke);
+  --link-ink: var(--lien-ket);
+  --surface-1: color-mix(in srgb, var(--mat-re) 55%, transparent);
+  --surface-2: var(--mat-re);
+  --surface-3: var(--mat-chon);
+  --hairline: var(--ke);
+  --sunken: var(--mat-re);
+  --field-bg: var(--mat);
+  --field-line: var(--ke-dam);
+  --panel-bg: var(--mat);
+  --panel-solid: var(--mat);
+  --scrim: var(--man-che);
+  --rail-bg: var(--nen-ben);
+  --glass: var(--mat);
+  --glass-brd: var(--ke);
+  --accent-wash: var(--nhan-nhat);
+  --accent-wash-2: var(--nhan-nhat);
+  --accent-line: var(--nhan-ke);
+  --accent-ring: 0 0 0 2px var(--vong);
+  --accent2-wash: var(--nhan-nhat);
+  --accent2-wash-2: var(--nhan-nhat);
+  --accent2-line: var(--nhan-ke);
+  --btn-line: var(--ke-nut);
+  --btn-fill: transparent;
+  --btn-fill-hover: var(--mat-re);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-2: var(--bong-noi);
+  --shadow-3: var(--bong-noi);
+  --shadow-veil: var(--bong-chan);
+  --glow: 0 0 0 1px var(--ke);
+  --the-bong: 0 0 0 1px var(--ke);
+  --the-bong-nhan: 0 0 0 1px var(--nhan-ke);
+  --the-bong-re: 0 0 0 1px var(--ke-nut);
+  --font-chat: var(--font);
+  --font-ui: var(--font);
+  --fs-11: var(--fs-12);
+  --fs-13: var(--fs-14);
+  --fs-15: var(--fs-14);
+  --fs-18: var(--fs-20);
+  --fs-22: var(--fs-28);
+  --fw-700: 600;
+  --radius-6: var(--bo-6);
+  --radius-8: var(--bo-8);
+  --radius-10: var(--bo-10);
+  --radius-12: var(--bo-12);
+  --radius-14: var(--bo-12);
+  --radius-16: var(--bo-12);
+  --radius-vien: var(--bo-vien);
 }
 
 /* ---------- Cỡ chữ ---------- */
 :root[data-co="nho"] { --co: 0.92; }
-:root[data-co="lon"] { --co: 1.12; --rail-w: 190px; }
-:root[data-co="rat_lon"] { --co: 1.25; --rail-w: 206px; }
+:root[data-co="lon"] { --co: 1.12; --rail-w: 304px; }
+:root[data-co="rat_lon"] { --co: 1.25; --rail-w: 328px; }

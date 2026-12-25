@@ -1,9 +1,11 @@
 // Tệp của bộ não: trang duyệt, thùng rác, ngăn xem cạnh chat, nút hoàn tác dưới câu trả lời. Phần xem và sửa một tệp ở tep/xem.js.
-import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, lucNao, thuong, khungDs, conTrong, CHUA_BIET } from "../dom.js";
+import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, thuong, khungDs, conTrong, CHUA_BIET } from "../dom.js";
 import { goi, lay, phien, tenTep, LoiGoi } from "../goi.js";
 import { nutTep } from "../markdown.js";
 import { gop } from "../mang.js";
 import { diaTrang, diaTai, co, thucDon, taoXem, boTep, doiTen, chuyenCho, layLai, luuHet } from "../tep/xem.js";
+import { anh } from "../xung-ho.js";
+import { ngayGio } from "../ngay-gio.js";
 
 Object.assign(NET, { // nét của Lucide như các hình ở dom.js
   thu_muc: "M4 20a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2Z",
@@ -89,7 +91,7 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen } = {}) {
     const kemCha = tim || (loc && duong.includes("/")), o = !tim && h("input", { type: "checkbox", "aria-label": "Chọn " + ten, checked: chon.has(duong), onchange: () => { chon[o.checked ? "add" : "delete"](duong); li.classList.toggle("dang-chon", o.checked); veThanh(); } });
     const li = h("li", { class: [chon.has(duong) && "dang-chon", !tim && !loc && vuaLen?.has(ten) && "vua-len"].filter(Boolean).join(" ") }, o && h("label", { class: "tep-o" }, o),
       h("a", { href: diaTrang(duong) }, bieu(hinhCua(ten, thuMuc), 20), h("span", { class: "tep-chinh" }, h("span", { class: "tep-ten-dong" }, ten), kemCha && h("small", {}, duong.includes("/") ? duong.slice(0, duong.lastIndexOf("/")) : "Tệp"), doan && h("small", { class: "tep-doan" }, toChu(doan, oTim.value))),
-        !doan && h("span", { class: "tep-co" }, thuMuc ? "" : co(kb)), h("time", {}, lucNao(luc))),
+        !doan && h("span", { class: "tep-co" }, thuMuc ? "" : co(kb)), h("time", {}, ngayGio(luc, { gon: true }))),
       thucDon("Việc với " + ten, "ba_cham", () => [["sua", "Đổi tên", () => doiTen(duong, napLai)], ["thu_muc", "Chuyển chỗ", () => chuyenCho([duong], napLai)], ["tai_ve", thuMuc ? "Tải về dạng zip" : "Tải về", diaTai([duong])], ...(thuMuc ? [] : gop.viecTep.map((f) => f({ duong, ten }))), ["xoa", "Xoá", () => boTep([duong], napLai)]]));
     return li;
   };
@@ -209,7 +211,7 @@ async function veRac(goc) {
   } catch (e) { khung.ds.append(khoiLoi(e)); }
 }
 
-export const trang = [{ ma: "tep", ten: "Tệp", bt: "tep", nhom: "nao", thu: 2, rong: true, ta: "Mọi tài liệu: Excel, Word, PDF, ảnh, ghi chú. Bỏ vào đây, hỏi trong trò chuyện là Zero mở ra đọc.",
+export const trang = [{ taCaCon: true, ma: "tep", ten: "Tệp", bt: "tep", nhom: "nao", thu: 2, rong: true, ta: "Mọi tài liệu: Excel, Word, PDF, ảnh, ghi chú. Bỏ vào đây, hỏi trong trò chuyện là Zero mở ra đọc.",
   cach: ["Kéo tệp thả vào trang, hoặc bấm Tải lên. Tệp Zero làm trong trò chuyện cũng nằm ở đây.", "Điều muốn viết ra để dùng lại thì viết ở Wiki.", "Điều về anh chị thì cứ nói trong trò chuyện, Zero tự nhớ."], ve: trangTep }];
 
 // ---------- tải lên: một ngăn nhỏ ở góc, đổi trang vẫn chạy tiếp ----------
@@ -298,9 +300,10 @@ function moCanhChat(t, chiGan = false) {
   const o = ngan();
   if (!o) return setTimeout(() => moCanhChat(t, chiGan)); // trang chat còn đang dựng
   canhChat?.xem.roi();
-  const xem = taoXem(t, { dong, trongNgan: true, hoiZero: () => { an(); document.querySelector(".soan textarea")?.focus(); } });
+  const xem = taoXem(t, { dong: dongDep, trongNgan: true, hoiZero: () => { an(); document.querySelector(".soan textarea")?.focus(); } });
   canhChat = { xem, doan: "" };
   o.replaceChildren(xem.el);
+  if (o.hidden && !chiGan && !document.body.classList.contains("dang-no")) vaoNgan(o);
   if (!(chiGan && hep.matches)) {
     if (o.hidden && hep.matches) history.pushState({ xem: 1 }, ""); // nút Quay lại của điện thoại đóng ngăn này trước
     o.hidden = false;
@@ -311,12 +314,24 @@ function moCanhChat(t, chiGan = false) {
 export function moCanh(ten, than, them) {
   if (canhChat) dong();
   const o = ngan();
-  o.replaceChildren(h("div", { class: "tep-xem canh-tam" }, h("div", { class: "hang canh-dau" }, h("strong", {}, ten), h("span", { class: "day" }), them, nutHinh("dong", "Đóng", dong)), than));
+  o.replaceChildren(h("div", { class: "tep-xem canh-tam" }, h("div", { class: "hang canh-dau" }, h("strong", {}, ten), h("span", { class: "day" }), them, nutHinh("dong", "Đóng", dongDep)), than));
+  if (o.hidden) vaoNgan(o);
   if (o.hidden && hep.matches) history.pushState({ xem: 1 }, "");
   o.hidden = false;
 }
 function an() { const o = ngan(); if (o && !o.hidden && hep.matches) { o.hidden = true; if (history.state?.xem) history.back(); } }
 function dong() { an(); const o = ngan(); canhChat?.xem.roi(); canhChat = null; if (o) { o.hidden = true; o.replaceChildren(); } veChip(); }
+// Ngăn vào từ mép phải và ra lại đúng đường đó. Mở từ thẻ tệp thì đóng là thu về thẻ
+const itDong = matchMedia("(prefers-reduced-motion: reduce)");
+const vaoNgan = (o) => { if (!itDong.matches) o.animate([{ opacity: 0, transform: "translateX(32px)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }); };
+function dongDep() {
+  const o = ngan();
+  if (!o || o.hidden || itDong.matches || !document.startViewTransition) return dong();
+  const the = canhChat && [...document.querySelectorAll(".the-tep")].findLast((x) => x.dataset.duong === canhChat.xem.duong), r = the?.getBoundingClientRect(), ten = r && r.bottom > 60 && r.top < innerHeight - 60 ? "the-tep" : "ngan-xem";
+  o.style.viewTransitionName = ten;
+  const v = document.startViewTransition(() => { o.style.viewTransitionName = ""; dong(); if (ten === "the-tep") the.style.viewTransitionName = ten; });
+  v.finished.catch(() => {}).then(() => { if (the) the.style.viewTransitionName = ""; });
+}
 export const roiNao = async () => { await luuHet(); if (canhChat) dong(); };
 addEventListener("popstate", () => { const o = ngan(); if (o && !o.hidden && hep.matches && !history.state?.xem) dong(); });
 

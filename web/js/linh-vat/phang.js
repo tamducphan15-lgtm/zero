@@ -1,5 +1,5 @@
 // Bản vẽ phẳng của quả trứng (SVG), không cần 3D: máy yếu, văn phòng trên điện thoại, ô chọn ở Cài đặt. Kèm màu và tâm trạng dùng chung với bản 3D.
-export const MAU_LONG = { cam: "#ff7a3c", hong: "#ff6b98", la: "#3fcb7c", bien: "#45a5ff", nang: "#ffbe2e", muc: "#8a90a6" };
+export const MAU_LONG = { cam: "#D97757", hong: "#DE7A98", la: "#6FAE7F", bien: "#6B9FCB", nang: "#E3B04B", muc: "#8F8E86" };
 
 // Mỗi tâm trạng là một bộ số; đổi tâm trạng thì lò xo kéo từng số sang chỗ mới. mo: mắt mở, cuoi: mắt nhắm cong lên, mieng: [cong, rộng, há], may: [đậm, nghiêng, nâng], ma: má hồng, sang: lòng sáng lên
 export const TAM = {

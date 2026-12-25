@@ -1,8 +1,10 @@
 // Trang Máy này: sức khoẻ máy, chương trình Zero đang mở, dọn chương trình còn sót và tệp tạm.
-import { h, nut, NET, khoiLoi, bao, baoLoi, hoiXoa, hop, lucNao } from "../dom.js";
+import { h, nut, NET, khoiLoi, bao, baoLoi, hoiXoa, hop } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { co } from "../tep/xem.js";
 import { cacSo } from "../o-so.js";
+import { anh } from "../xung-ho.js";
+import { ngayGio } from "../ngay-gio.js";
 
 NET.may_nay = "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 21h8M12 17v4";
 const bn = (p) => Math.round(p) + "%", lau = (s) => (s < 3600 ? `${Math.max(1, Math.round(s / 60))} phút` : s < 172800 ? `${Math.round(s / 3600)} giờ` : `${Math.round(s / 86400)} ngày`);
@@ -32,7 +34,7 @@ async function ve(goc) {
       { ten: "Bộ xử lý", so: bn(r.cpu), dv: "đang dùng", canh: r.cpu >= 90, them: thanh("Bộ xử lý", r.cpu), giai: "Cao một lúc là thường." }]), h("p", { class: "nho" }, `Máy mở đã ${lau(Date.now() / 1000 - r.bat_may)}, Zero mở đã ${lau(Date.now() / 1000 - r.zero.tu)}.`)),
     h("section", { class: "the-kinh khoi", "aria-label": "Chương trình" }, h("h2", {}, "Zero đang mở"), r.zero.con.length ? h("ul", { class: "mn2-ds" }, r.zero.con.map((c) => h("li", {}, h("div", {}, h("strong", {}, c.ten), h("p", { class: "nho" }, [c.viec, `mở đã ${lau(c.lau)}`].filter(Boolean).join(" · "))), h("span", { class: "cl-dem" }, co(c.ram)))))
       : h("p", {}, "Không có chương trình nào ngoài chính Zero.")), conSot(r.con_sot));
-    if (!oTat.firstChild) oTat.append(h("h2", {}, "Tắt Zero"), h("p", {}, `Zero chạy ngầm từ ${lucNao(r.zero.tu, true)}. Đóng trình duyệt thì Zero vẫn chạy${r.tu_mo_lai ? ", bị tắt ngang thì tự mở lại" : ""}.`), h("div", { class: "hang" }, nut("Tắt Zero", hoiTat, { kieu: "nut-nguy" })));
+    if (!oTat.firstChild) oTat.append(h("h2", {}, "Tắt Zero"), h("p", {}, `Zero chạy ngầm từ ${ngayGio(r.zero.tu)}. Đóng trình duyệt thì Zero vẫn chạy${r.tu_mo_lai ? ", bị tắt ngang thì tự mở lại" : ""}.`), h("div", { class: "hang" }, nut("Tắt Zero", hoiTat, { kieu: "nut-nguy" })));
     hen = setTimeout(nap, document.hidden ? 30000 : 8000);
   }
   function hoiTat() {
@@ -52,15 +54,15 @@ async function ve(goc) {
       if (!chon.length) return bao("Chưa chọn chương trình nào.");
       hoiXoa(`Dừng ${chon.length} chương trình?`, "Dừng ngay, không lưu giúp. Cửa sổ nào còn việc dở thì mở ra lưu trước.", "Dừng", async () => { const { so } = await goi("POST", "/may-nay/dung", { pid: chon }); o.forEach((x) => { x.checked = false; }); bao(`Đã dừng ${so} chương trình.`); await nap(); });
     });
-    return h("section", { class: "the-kinh khoi", "aria-label": "Còn sót" }, h("h2", {}, "Còn sót lại"), h("p", { class: "nho" }, "Zero mở những chương trình này trong một lượt và chúng vẫn chạy. Có cửa sổ thì có thể anh chị đang dùng."),
-      h("ul", { class: "mn2-ds" }, ds.map((c, i) => h("li", {}, h("label", { class: "o-chon" }, o[i], h("span", {}, h("strong", {}, c.ten), h("span", { class: "nho mn2-lenh", title: c.lenh }, `${c.co_cua_so ? "Có cửa sổ · " : ""}từ ${lucNao(c.luc, true)} · ${c.lenh}`))), h("span", { class: "cl-dem" }, co(c.ram))))), h("div", { class: "hang" }, dung,
+    return h("section", { class: "the-kinh khoi", "aria-label": "Còn sót" }, h("h2", {}, "Còn sót lại"), h("p", { class: "nho" }, `Zero mở những chương trình này trong một lượt và chúng vẫn chạy. Có cửa sổ thì có thể ${anh()} đang dùng.`),
+      h("ul", { class: "mn2-ds" }, ds.map((c, i) => h("li", {}, h("label", { class: "o-chon" }, o[i], h("span", {}, h("strong", {}, c.ten), h("span", { class: "nho mn2-lenh", title: c.lenh }, `${c.co_cua_so ? "Có cửa sổ · " : ""}từ ${ngayGio(c.luc)} · ${c.lenh}`))), h("span", { class: "cl-dem" }, co(c.ram))))), h("div", { class: "hang" }, dung,
         nut("Chọn mục không có cửa sổ", () => o.forEach((x, i) => { x.checked = !ds[i].co_cua_so; }), { kieu: "nut-chu" })));
   }
   async function napTam() {
     const dau = [h("h2", {}, "Tệp tạm quá hạn")];
     try {
       const ds = await lay("/may-nay/tam"), nhom = Object.entries(Object.groupBy(ds, (x) => x.loai)), tong = ds.reduce((t, x) => t + x.co, 0);
-      oTam.replaceChildren(...dau, ...(ds.length ? [h("p", {}, `${ds.length} món, ${co(tong)}. Đều do Zero tự sinh ra, không có tệp của anh chị.`), h("ul", { class: "cl-ds" }, nhom.map(([ten, x]) => h("li", {}, h("details", { class: "nho" }, h("summary", {}, `${ten}: ${x.length} món, ${co(x.reduce((t, y) => t + y.co, 0))}`), h("ul", { class: "mn2-tam" }, x.slice(0, 100).map((y) => h("li", {}, `${y.duong}, ${co(y.co)}, ${lucNao(y.luc, true)}`))))))),
+      oTam.replaceChildren(...dau, ...(ds.length ? [h("p", {}, `${ds.length} món, ${co(tong)}. Đều do Zero tự sinh ra, không có tệp của ${anh()}.`), h("ul", { class: "cl-ds" }, nhom.map(([ten, x]) => h("li", {}, h("details", { class: "nho" }, h("summary", {}, `${ten}: ${x.length} món, ${co(x.reduce((t, y) => t + y.co, 0))}`), h("ul", { class: "mn2-tam" }, x.slice(0, 100).map((y) => h("li", {}, `${y.duong}, ${co(y.co)}, ${ngayGio(y.luc)}`))))))),
         h("div", { class: "hang" }, nut("Dọn hết", async (e) => { const b = e.currentTarget; b.disabled = true; try { const r = await goi("POST", "/may-nay/tam", { tep: ds.map((x) => x.duong) }); bao(`Đã dọn ${r.so} món, thêm ${co(r.co)} trống.`); } catch (x) { baoLoi(x); } await napTam(); }, { bt: "xoa" }))] : [h("p", {}, "Không có gì để dọn.")]));
     } catch (e) { oTam.replaceChildren(...dau, khoiLoi(e, napTam)); }
   }

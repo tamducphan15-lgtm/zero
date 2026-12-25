@@ -1,8 +1,9 @@
 // Trang Văn phòng: Zero và các chuyên gia đang làm gì, bằng phòng 3D hoặc danh sách. Điện thoại, máy yếu và ai thích thì dùng danh sách.
-import { h, NET, nut, nutHinh, khoiLoi, lucNao } from "../dom.js";
+import { h, NET, nut, nutHinh, khoiLoi } from "../dom.js";
 import { lay, phien } from "../goi.js";
 import { trungPhang } from "../linh-vat/phang.js";
 import { mauTrung, nhanNguoi } from "../linh-vat/mat.js";
+import { ngayGio } from "../ngay-gio.js";
 
 NET.van_phong = "M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M9 11h.01M15 11h.01";
 export const PHONG = (ma) => (ma ? "#/tro-chuyen/cg." + ma : "#/tro-chuyen"); // phòng chat riêng của một chuyên gia, trống là Zero
@@ -15,8 +16,8 @@ const tam = (c, vua) => c.dang[0]?.trang_thai || (vua.has(c.ma) ? vua.get(c.ma) 
 const dangLam = (c) => c.dang[0] && (c.dang[0].buoc || c.dang[0].viec);
 function dongPhu(c) {
   if (c.dang[0]) return dangLam(c) + (c.dang.length > 1 ? `, và ${c.dang.length - 1} việc nữa` : "");
-  if (c.toi) return `Sắp tới: ${c.toi.ten}, ${lucNao(c.toi.luc, true)}`;
-  return c.gan ? `Vừa làm: ${c.gan.ten || "một phần việc"}, ${lucNao(c.gan.luc, true)}` : c.mo_ta || "Đang rảnh";
+  if (c.toi) return `Sắp tới: ${c.toi.ten}, ${ngayGio(c.toi.luc)}`;
+  return c.gan ? `Vừa làm: ${c.gan.ten || "một phần việc"}, ${ngayGio(c.gan.luc)}` : c.mo_ta || "Đang rảnh";
 }
 
 async function ve(goc) {

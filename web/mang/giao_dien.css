@@ -1,6 +1,5 @@
 /* Giao diện riêng: tên và logo, thanh kéo cột, khối ở Cài đặt */
 .hieu > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hieu.rieng { letter-spacing: normal; font-size: var(--fs-15); }
 .hieu.co-logo::before { display: none; }
 .hieu img { flex: none; height: 26px; max-width: 48px; margin-right: var(--space-8); object-fit: contain; border-radius: var(--radius-6); }
 .thu-ben .hieu img { margin: 0; }
@@ -9,12 +8,11 @@
 .keo-cot::before { content: ""; position: absolute; inset: 0 -5px; }
 .keo-cot::after { content: ""; position: absolute; inset: 0 auto 0 -1px; width: 2px; background: var(--accent); opacity: 0; transition: opacity 0.15s ease-out; }
 .keo-cot:is(:hover, :active, :focus-visible)::after { opacity: 1; }
-.thu-ben .k-ben, body:not(.o-chat) .k-ds, .k-xem:has(+ .ngan-xem[hidden]) { display: none; }
+.thu-ben .k-ben, .k-xem:has(+ .ngan-xem[hidden]) { display: none; }
 .dang-keo-cot, .dang-keo-cot * { cursor: col-resize !important; user-select: none; }
 .dang-keo-cot .ben { transition: none; }
 @media (min-width: 861px) {
   body:not(.thu-ben) .ben { width: var(--cot-ben, var(--rail-w)); }
-  .cot-ht { width: var(--cot-ds, 264px); }
   .ngan-xem { flex-basis: var(--cot-xem, 50%); }
 }
 @media (max-width: 860px) { .keo-cot { display: none; } }

@@ -1,7 +1,9 @@
 // Trang Bài học: Zero đang giỏi lên tới đâu, đề xuất sửa hẳn, và những điều đã nhớ: sửa được, tắt được, thử lại được.
-import { h, conTrong, khungDs, thuong, bieu, nut, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, chepChu, lucNao } from "./dom.js";
+import { h, conTrong, khungDs, thuong, bieu, nut, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, chepChu } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { veVao } from "./markdown.js";
+import { anh } from "./xung-ho.js";
+import { ngayGio } from "./ngay-gio.js";
 
 const TAT_CA = "", CAN_XEM = "can-xem";
 const DU_CAU = 20; // tuần có ít câu hơn thì tỷ lệ chưa nói lên điều gì
@@ -13,7 +15,7 @@ function loiTomTat(tuan) {
   if (!tuan.some((t) => t.tra_loi)) return "Chưa có câu trả lời nào để đo.";
   if (!nay.tra_loi) return "Tuần này chưa có câu trả lời nào.";
   if (!nay.sua && nay.tra_loi) return `Tuần này chưa phải sửa câu nào, trên ${nay.tra_loi} câu trả lời.`;
-  const dem = `Tuần này anh chị phải sửa ${nay.sua} trong ${nay.tra_loi} câu trả lời.`;
+  const dem = `Tuần này ${anh()} phải sửa ${nay.sua} trong ${nay.tra_loi} câu trả lời.`;
   if (nay.tra_loi < DU_CAU) return dem + " Còn ít câu quá, chưa đủ để nói Zero khá lên hay kém đi.";
   if (truoc.tra_loi < DU_CAU) return `${dem} Tính ra ${tyLe(nay)} trên 100 câu.`;
   const lech = tyLe(nay) - tyLe(truoc);
@@ -110,7 +112,7 @@ export async function trangBaiHoc(goc) {
       if (!k) return null;
       const chiTiet = thu?.tra_loi && h("div", { class: "van-ban" });
       if (chiTiet) veVao(chiTiet, thu.tra_loi);
-      return h("div", { class: "ket-qua" }, h("p", { role: "status" }, h("span", { class: "huy " + (k.dat ? "tot" : "loi") }, k.dat ? "Đạt" : "Chưa đạt"), " ", k.vi_sao, k.luc && h("span", { class: "nho" }, " " + lucNao(k.luc, true))),
+      return h("div", { class: "ket-qua" }, h("p", { role: "status" }, h("span", { class: "huy " + (k.dat ? "tot" : "loi") }, k.dat ? "Đạt" : "Chưa đạt"), " ", k.vi_sao, k.luc && h("span", { class: "nho" }, " " + ngayGio(k.luc))),
         chiTiet && h("details", {}, h("summary", {}, bieu("mui_ten", 16), "Xem câu trả lời lúc thử"), chiTiet));
     };
     const xoa = async () => {
@@ -141,7 +143,7 @@ export async function trangBaiHoc(goc) {
         ve(); capNhat();
       }, { bt: "thu_lai", disabled: !!thu?.dang || !b.bat, title: "Hỏi lại câu cũ xem Zero đã làm đúng chưa" }), nut("Sửa", sua, { bt: "sua" }),
       nut("Xoá", () => xoa().catch(baoLoi), { bt: "xoa", kieu: "nut-nguy" }),
-      h("span", { class: "nho day" }, lucNao(b.luc))),
+      h("span", { class: "nho day" }, ngayGio(b.luc, { gon: true }))),
     ].filter(Boolean);
     function sua() {
       dangSua = true;

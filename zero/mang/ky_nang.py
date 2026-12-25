@@ -484,7 +484,7 @@ def _mo_viec(bo_nao: str, ma: str, viec: str, buoc: str) -> dict:
 
 def bat_dau_thu(bo_nao: str, n: dict, ma: str, tu_quyet: bool = False) -> dict:
     lay(bo_nao, ma)
-    t = _mo_viec(bo_nao, ma, "thu", "Đang soạn ca thử")
+    t = _mo_viec(bo_nao, ma, "thu", "Đang soạn câu thử")
     nen(_thu(bo_nao, {k: n.get(k) for k in ("ma", "ten", "la_chu", "tu_xa")}, ma, tu_quyet))
     return t
 

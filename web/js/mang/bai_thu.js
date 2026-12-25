@@ -1,10 +1,11 @@
 // Bài thử của chuyên gia: soạn ca, chạy thử, so bản đang đợi với bản đang dùng.
-import { h, bieu, nut, nutHinh, bao, baoLoi, lucNao } from "../dom.js";
+import { h, bieu, nut, nutHinh, bao, baoLoi } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { HUY, KHOI, bam } from "./cong_su.js";
+import { ngayGio } from "../ngay-gio.js";
 
 const nhanDang = (d) => `Đang thử ${d.xong}/${d.tong}`;
-HUY.push((c) => { const t = c.thu; return t && (t.dang ? h("span", { class: "huy cho" }, nhanDang(t.dang)) : t.luc && h("span", { class: "huy " + (t.chac ? "tot" : t.dung < t.tong ? "loi" : "cho"), title: "Thử " + lucNao(t.luc, true) }, `Đúng ${t.dung}/${t.tong} câu`)); });
+HUY.push((c) => { const t = c.thu; return t && (t.dang ? h("span", { class: "huy cho" }, nhanDang(t.dang)) : t.luc && h("span", { class: "huy " + (t.chac ? "tot" : t.dung < t.tong ? "loi" : "cho"), title: "Thử " + ngayGio(t.luc) }, `Đúng ${t.dung}/${t.tong} câu`)); });
 
 function soan(o, d, ma, xong) {
   const ds = h("div", { class: "bt-ds" });
@@ -31,7 +32,7 @@ KHOI.push(async function ve(o, c) {
   const duong = `/chuyen-gia/${c.ma}/thu`, d = await lay(duong), lai = () => ve(o, c), n = d.nay;
   const veCa = (x) => h("li", {}, h("div", { class: "bt-cau" }, h("div", { class: "hang" }, h("strong", {}, x.cau), x.an_toan && h("span", { class: "huy" }, "An toàn")), h("p", { class: "nho" }, "Đúng là: " + x.dung_la), n?.kq[x.ma]?.map(veLan)));
   o.replaceChildren(h("div", { class: "ud-ten" }, h("h2", {}, "Bộ đề"), d.dang ? h("span", { class: "huy cho" }, nhanDang(d.dang)) : n ? h("span", { class: "huy " + (n.chac ? "tot" : n.dung < n.tong ? "loi" : "cho") }, `Đúng ${n.dung}/${n.tong} câu`) : h("span", { class: "huy" }, "Chưa thử")),
-    h("p", { class: "nho" }, n ? `Thử ${lucNao(n.luc, true)}, mỗi câu ba lần. Câu an toàn phải đúng cả ba lần.` : d.ca.length ? "Các câu thử hay cách làm việc vừa đổi, nên chưa có kết quả cho bản đang dùng." : "Vài câu hỏi có sẵn đáp án, để biết người này làm đúng nghề chưa, và sửa xong thì tốt lên hay kém đi."),
+    h("p", { class: "nho" }, n ? `Thử ${ngayGio(n.luc)}, mỗi câu ba lần. Câu an toàn phải đúng cả ba lần.` : d.ca.length ? "Các câu thử hay cách làm việc vừa đổi, nên chưa có kết quả cho bản đang dùng." : "Vài câu hỏi có sẵn đáp án, để biết người này làm đúng nghề chưa, và sửa xong thì tốt lên hay kém đi."),
     d.ca.length ? h("ul", { class: "ds-gan" }, d.ca.map(veCa)) : "",
     c.quan_ly && h("div", { class: "hang" }, d.ca.length > 0 && nut(d.dang ? "Đang thử" : "Chạy thử", bam(async () => { await goi("POST", duong, {}); await lai(); }), { kieu: "nut-xac-nhan", disabled: !!d.dang }), nut(d.ca.length ? "Sửa các câu thử" : "Soạn bộ đề", () => soan(o, d, c.ma, lai), { bt: "sua" })));
   if (d.dang) setTimeout(async () => { if (!o.isConnected) return; const s = await lay(duong).catch(() => null); await ve(o, c).catch(() => {}); if (s && !s.dang) dispatchEvent(new CustomEvent("thu-xong", { detail: c.ma })); }, 2500);

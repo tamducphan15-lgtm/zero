@@ -161,9 +161,9 @@ def test_cong_cu_tu_viet_phai_noi_ro_luc_nao_dung_va_dung_ca_mau(tam):
     ma = MA.replace("xem_ty_gia", "tinh_ship").replace("xoa_ty_gia", "tinh_nhanh")
     ca = [{"viec": v, "tham_so": t, "phai_co": c} for v, t, c in (("tinh_ship", {"loai": "HN"}, ["hn  25.000"]), ("tinh_nhanh", {}, ["xong"]))]
     assert "chưa nói rõ lúc nào dùng" in viet(ma_nguon=ma.replace("Không dùng khi hỏi giá vàng", ""), ca_thu=ca)
-    assert "Chưa có ca mẫu cho tinh_nhanh" in viet(ma_nguon=ma, ca_thu=ca[:1])
+    assert "Chưa có câu thử cho tinh_nhanh" in viet(ma_nguon=ma, ca_thu=ca[:1])
     assert "phải có ['30.000']" in viet(ma_nguon=ma, ca_thu=[{**ca[0], "phai_co": ["30.000"]}, ca[1]])
-    assert "Sai ca mẫu" in viet(ma_nguon=ma, ca_thu=[{**ca[0], "phai_co": []}, ca[1]])  # không ghi phải thấy gì thì chưa kiểm được gì
+    assert "Sai câu thử" in viet(ma_nguon=ma, ca_thu=[{**ca[0], "phai_co": []}, ca[1]])  # không ghi phải thấy gì thì chưa kiểm được gì
     assert all(not k["bat"] for k in tam.goi("GET", "/api/ket-noi")) and "mcp__tinh-ship" not in tam.hoi("loi dan")["chu"]
     assert "Ca mẫu đúng 2 trên 2" in viet(ma_nguon=ma, ca_thu=ca)
 

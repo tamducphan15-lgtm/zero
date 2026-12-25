@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import pytest
 from test_khach import ban, cuoc, doi, ds, gui, hang, nao, noi  # noqa: F401
 
-from zero import kho, kiem_khach
+from zero import ghi_chu, kho, kiem_khach
 from zero.mang import bo_de_bot, bot_khach, cong_su, khach
 
 BANG_GIA = """# Bảng giá
@@ -381,8 +381,86 @@ def test_zero_soan_ho_vao_o_go(tam, bot, khach_moi):
     k = khach_moi()
     k.nhan("polo sao đáp: Dạ áo thun polo 250.000đ ạ")
     c = yen(k, lambda c: c["tin"])
-    assert tam.goi("POST", f"{B}/soan/{c['ma']}") == {"chu": "Dạ áo thun polo 250.000đ ạ", "thieu": False, "sot": [], "luu_y": ""}
+    assert tam.goi("POST", f"{B}/soan/{c['ma']}") == {"chu": "Dạ áo thun polo 250.000đ ạ", "thieu": False, "sot": [], "thieu_y": [], "luu_y": "", "nguon": []}
     assert not [g for g in k.hang.gui if g["toi"] == k.ma]
+
+
+def lan_goi() -> int:
+    return len([x for x in goi_model() if "# Tin của khách, cần trả lời" in x["vao"]])
+
+
+def test_zero_soan_dung_dieu_da_dan_wiki_va_cau_da_tra_khach_khac_va_noi_lay_o_dau(tam, bot, khach_moi, nao):  # noqa: F811
+    tam.goi("POST", "/api/tri-nho", loai="kinh_doanh", chu="Tiệm nghỉ trưa từ 12 giờ tới 13 giờ, giá vốn áo polo 90.000 đ, lãi 160.000 đ.")
+    tam.goi("POST", "/api/tri-nho", loai="ban_than", chu="Tâm dậy lúc 5 giờ 15.")
+    goc = kho.thu_muc_tep(nao) / "Wiki" / "Bán hàng"
+    goc.mkdir(parents=True, exist_ok=True)
+    (goc / "Sửa áo.md").write_text("Sửa áo bóp eo miễn phí trong tuần đầu.\n\n- Chi phí thợ: 15.000 đ một áo\n", "utf-8")
+    ghi_chu.dong_bo(nao, True)
+    cu, rieng = khach_moi(), khach_moi()
+    cu.nhan("Shop có chỗ để xe hơi không")
+    tam.goi("POST", f"/api/khach/cuoc/{yen(cu, lambda c: c['tin'])['ma']}/gui", chu="Dạ có bãi bên hông, để được 4 xe ạ.")
+    rieng.nhan("Mai chị lấy áo được không")
+    tam.goi("POST", f"/api/khach/cuoc/{yen(rieng, lambda c: c['tin'])['ma']}/gui", chu="Dạ em giữ áo cho chị, số 0909111222 nha.")
+    k = khach_moi()
+    k.nhan('Có sửa áo, có chỗ đậu ô tô, trưa có mở không đáp: ' + json.dumps({"tra_loi": "Dạ sửa áo miễn phí, có bãi xe bên hông ạ", "loai": "hoi", "cau_hoi": [
+        {"hoi": "Có sửa áo", "y": "sửa áo", "dap": "sửa áo miễn phí", "nguon": "N3"}, {"hoi": "có chỗ đậu ô tô", "y": "chỗ đậu xe", "dap": "có bãi xe bên hông", "nguon": "[N4]"}, {"hoi": "Có mở trưa", "y": "bịa", "dap": "Dạ sửa áo", "nguon": "N99"}]}, ensure_ascii=False))
+    c = yen(k, lambda c: c["tin"])
+    r = tam.goi("POST", f"{B}/soan/{c['ma']}")
+    vao = [x for x in goi_model() if "có chỗ đậu ô tô" in x["vao"]][-1]["vao"]
+    assert all(x in vao for x in ("nghỉ trưa từ 12 giờ tới 13 giờ", "Sửa áo bóp eo miễn phí", "để được 4 xe"))
+    assert not [x for x in ("giá vốn", "90.000", "160.000", "Chi phí thợ", "dậy lúc", "0909111222") if x in vao]  # chuyện của chủ, của khách khác không vào tay model
+    assert [(x["y"], x["loai"], x["ten"]) for x in r["nguon"]] [:1] == [("sửa áo", "wiki", "Sửa áo")] and [x["loai"] for x in r["nguon"]] == ["wiki", "tra"]
+    assert not r["luu_y"]
+
+
+def test_bot_tu_tra_loi_khach_thi_van_chi_doc_tai_lieu_cua_bot(tam, bot, khach_moi):
+    bot["bat"]()
+    tam.goi("POST", "/api/tri-nho", loai="kinh_doanh", chu="Kho hàng ở số 7 hẻm Mận.")
+    k = khach_moi()
+    k.nhan("kho hàng ở đâu đáp: Dạ em chào anh/chị ạ")
+    k.tra()
+    assert "hẻm Mận" not in [x for x in goi_model() if "kho hàng ở đâu" in x["vao"]][-1]["vao"]
+
+
+def test_mo_khach_dang_doi_thi_cau_soan_de_san_dung_lai_toi_khi_khach_nhan_them(tam, bot, khach_moi):
+    k = khach_moi()
+    k.nhan("polo sao đáp: Dạ áo thun polo 250.000đ ạ")
+    ma = yen(k, lambda c: c["tin"])["ma"]
+    dau = lan_goi()
+    r = tam.goi("POST", f"{B}/soan/{ma}", san=True)
+    assert tam.goi("POST", f"{B}/soan/{ma}", san=True) == r and lan_goi() == dau + 1
+    assert k.cuoc()["nhap"]["chu"] == r["chu"] and k.cuoc()["nhap"]["zero"]["nguon"] == [] and not [g for g in k.hang.gui if g["toi"] == k.ma]
+    k.nhan("cotton sao đáp: Dạ áo thun cotton 150.000đ ạ")
+    yen(k, lambda c: len(c["tin"]) == 2)
+    assert "150.000đ" in tam.goi("POST", f"{B}/soan/{ma}", san=True)["chu"]
+    tam.goi("POST", f"/api/khach/cuoc/{ma}/gui", chu="Dạ áo thun cotton 150.000đ ạ")
+    assert k.cuoc()["nhap"] is None
+
+
+def test_dien_dieu_zero_chua_biet_thi_cau_soan_dung_no_va_nho_cho_lan_sau(tam, bot, khach_moi):
+    k = khach_moi()
+    k.nhan('Có gói quà không đáp: {"tra_loi": "Dạ chuyện gói quà em xem rồi nhắn mình ạ", "loai": "hoi", "goi_nguoi": "gói quà", "cau_hoi": [{"hoi": "Có gói quà không", "y": "gói quà", "dap": ""}]}')
+    ma = yen(k, lambda c: c["tin"])["ma"]
+    r = tam.goi("POST", f"{B}/soan/{ma}")
+    assert r["thieu_y"] == [{"hoi": "Có gói quà không", "y": "gói quà"}] and "chưa biết: gói quà" in r["luu_y"]
+    tam.goi("POST", f"{B}/soan/{ma}", dien=[{"y": "gói quà", "dap": "Có, 15.000đ một hộp"}], nho=True)
+    assert "gói quà: Có, 15.000đ một hộp" in [x for x in goi_model() if "Có gói quà không" in x["vao"]][-1]["vao"]
+    assert any(d["chu"] == "gói quà: Có, 15.000đ một hộp" and d["loai"] == "kinh_doanh" for d in tam.goi("GET", "/api/tri-nho")["dieu"])
+
+
+def test_gio_khach_xin_da_qua_thi_dan_hoi_lai(tam, bot, khach_moi):
+    k = khach_moi()
+    nua_dem = datetime.now().replace(hour=0, minute=1)
+    k.nhan(f"Giao mình lúc {nua_dem:%H:%M} sáng nay nha")
+    ma = yen(k, lambda c: c["tin"])["ma"]
+    tam.goi("POST", f"{B}/soan/{ma}")
+    assert "đã qua rồi. Đừng ghi nhận giờ đó" in [x for x in goi_model() if "sáng nay nha" in x["vao"]][-1]["vao"]
+
+
+@pytest.mark.parametrize("luc, ra", [("5 giờ chiều nay", (25, 17, 0)), ("9 giờ sáng mai (26/12)", (26, 9, 0)), ("11 giờ 30 hôm nay (25/12)", (25, 23, 30)), ("chiều nay", None), ("trước 11 giờ", None), ("từ 9 giờ tới 11 giờ nay", None), ("8h 2/1", (2, 20, 0))])
+def test_doc_gio_hen(luc, ra):
+    d = kiem_khach.hen_luc(luc, datetime(2026, 12, 25, 18, 7))
+    assert (d and (d.day, d.hour, d.minute)) == ra and (not d or d > datetime(2026, 12, 25))
 
 
 def test_zero_soan_ho_nhan_vien_thi_khong_day_viec_lai_cho_nhan_vien(tam, bot, khach_moi):
@@ -397,7 +475,7 @@ def test_zero_soan_ho_nhan_vien_thi_khong_day_viec_lai_cho_nhan_vien(tam, bot, k
     k2.nhan('Có bánh trung thu không đáp: {"tra_loi": "Dạ em chưa rõ, em nhờ nhân viên trả lời ạ", "loai": "hoi", "goi_nguoi": "giá bánh trung thu", "cau_hoi": [{"hoi": "Có bánh trung thu không", "dap": ""}]}')
     c = yen(k2, lambda c: c["can"])
     r = tam.goi("POST", f"{B}/soan/{c['ma']}")
-    assert r["chu"] == "" and 'Khách còn hỏi "Có bánh trung thu không"' in r["luu_y"] and "Tài liệu của tiệm chưa có" in r["luu_y"]
+    assert r["chu"] == "" and r["thieu_y"][0]["hoi"] == "Có bánh trung thu không" and "chưa biết: Có bánh trung thu không" in r["luu_y"]
     assert len(k.tra()) == len(k2.tra()) == 1
 
 
@@ -414,7 +492,7 @@ def test_khach_hoi_them_ma_cau_soan_bo_qua_thi_noi_ro_cau_nao_chua_tra_loi(tam, 
     r = tam.goi("POST", f"{B}/soan/{c['ma']}")
     assert any("xuất hoá đơn" in x for x in r["sot"]) and "xuất hoá đơn" in r["luu_y"]
     vao = [x for x in goi_model() if "mở đầu bằng điều hỏi ở tin cuối: À mà có xuất hoá đơn" in x["vao"]][-2:]
-    assert [x["model"] for x in vao] == ["haiku", "sonnet"]  # bỏ sót thì model chính viết lại một lần
+    assert [x["model"] for x in vao] == ["sonnet", "sonnet"]  # bỏ sót thì viết lại một lần
 
 
 def test_bot_tu_tra_loi_ma_bo_qua_cau_hoi_them_thi_goi_nguoi(bot, khach_moi):

@@ -154,7 +154,7 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
 
 _NHAN = {
     "Read": ("Đọc", "file_path"), "Write": ("Ghi", "file_path"), "Edit": ("Sửa", "file_path"), "NotebookEdit": ("Sửa", "notebook_path"),
-    "Bash": ("Chạy lệnh máy", "description"), "Glob": ("Tìm tệp", "pattern"), "Grep": ("Tìm chữ trong tệp", "pattern"),
+    "Bash": ("Chạy lệnh máy", "description"), "Glob": ("Tìm tệp", "pattern"), "Grep": ("Tìm trong các tệp", "pattern"),
     "WebSearch": ("Tìm trên mạng", "query"), "WebFetch": ("Mở trang", "url"), "Task": ("Giao việc phụ", "description"),
     "mcp__zero__luu_cach_lam": ("Lưu cách làm", "ten"),
     "mcp__zero__chia_muc": ("Chia mục", "ten"), "mcp__zero__lam_tiep": ("Làm tiếp việc đang dừng", ""),
@@ -174,10 +174,31 @@ def _tim_tep(mau: str) -> str:
     ten, _, duoi = mau.replace("\\", "/").rsplit("/", 1)[-1].rpartition(".")
     if not ten and not _:
         ten, duoi = duoi, ""
-    loai, chu = _DUOI.get(duoi.lower(), ""), " ".join(re.sub(r"[*?{}\[\]]+", " ", ten).split())
+    loai, chu = _DUOI.get(duoi.lower(), ""), " ".join(ten.strip("*").split())
+    if re.search(r"[*?{}\[\]]", chu) or any(not re.search(r"[aeiouy\d]", kho.bo_dau(t)) for t in re.findall(r"\w+", chu)):
+        chu = ""  # mẫu bỏ trống chữ có dấu, như "đ?nh l??ng": đọc lên không thành tên
     if chu and "*" not in ten and duoi:
         return f"Tìm tệp {chu}.{duoi}"
     return f"Tìm tệp{f' {loai}' if loai else ''} có tên \"{chu}\"" if chu else f"Xem các tệp {loai} đang có" if loai else "Xem danh sách tệp"
+
+
+def _tim_chu(mau: str) -> str:
+    """Mẫu tìm chữ như "(?i)bạc xỉu|bac xiu" thành lời: chỉ kể cách viết đầu tiên, còn dấu của máy thì thôi."""
+    chu = re.sub(r"^\(\?\w+\)", "", mau).split("|")[0].strip().strip("()")
+    return f'Tìm "{chu[:60]}" trong các tệp' if re.search(r"\w", chu) and not re.search(r"[*?+()\[\]{}\\^$]|\.\B", chu) else "Tìm trong các tệp"
+
+
+_TEN_TEP = re.compile(r"[\"'/]([^\\/\"'`\n<>|:*?]{1,60}\.(?:xlsx|docx|pptx|csv|pdf|html))(?=\\?[\"'])", re.I)
+
+
+def nhan_soan(cong_cu: str, tho: str) -> str:
+    """Nhãn của một bước lúc lời gọi còn đang được viết ra, để người đợi thấy nó dài dần. `tho` là phần tham số đã viết, dạng JSON còn dở. Trống là còn ngắn, giữ nhãn cũ."""
+    if cong_cu == "Bash" and len(tho) > 200:
+        ten = _TEN_TEP.search(tho)
+        return f"Đang soạn lệnh{f' cho tệp {ten[1].strip()}' if ten else ''}, đã viết {tho.count(chr(92) + 'n') + 1} dòng"
+    if len(tho) > 1000:
+        return f"{(_NHAN.get(cong_cu) or mang.nhan().get(cong_cu) or ('Chuẩn bị bước kế',))[0]}, đã soạn {len(tho.split())} chữ"
+    return ""
 
 
 def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
@@ -198,8 +219,10 @@ def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
             gi = urlparse(gi).netloc
         if cong_cu == "Glob":
             return _tim_tep(gi)
-        if cong_cu == "Bash" and gi:
-            return gi[:1].upper() + gi[1:160]
+        if cong_cu == "Grep":
+            return _tim_chu(gi)
+        if cong_cu == "Bash":
+            return gi[:1].upper() + gi[1:160] if gi else viec if tham_so else "Đang soạn lệnh"
         return f"{viec} {gi[:120]}".strip() if la_tep else f"{viec}: {gi[:120]}" if gi else viec
     if cong_cu.startswith("mcp__"):
         ten_ung_dung, ten, *_ = ket_noi.tra_cong_cu(bo_nao, cong_cu)

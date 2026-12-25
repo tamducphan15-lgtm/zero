@@ -1,9 +1,11 @@
 // Chia sẻ bằng liên kết: hộp tạo (từ một tệp hay một câu trả lời) và trang Chia sẻ.
-import { h, bieu, nut, NET, khoiLoi, bao, baoLoi, hop, oNhap, oMatKhau, bieuMau, chepChu, lucNao, thuong, khungDs, conTrong } from "../dom.js";
+import { h, bieu, nut, NET, khoiLoi, bao, baoLoi, hop, oNhap, oMatKhau, bieuMau, chepChu, thuong, khungDs, conTrong } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { veQr } from "../qr.js";
 import { dsChonTep, nutTaiTep } from "../rieng.js";
 import { thucDon } from "../tep/xem.js";
+import { anh } from "../xung-ho.js";
+import { ngayGio } from "../ngay-gio.js";
 
 NET.chia_se = "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13";
 NET.mo_ra = "M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6";
@@ -11,7 +13,7 @@ NET.qr = "M4 3h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM
 
 const HAN = [[1, "1 ngày"], [7, "7 ngày"], [30, "30 ngày"], [90, "90 ngày"], [365, "1 năm"]];
 const chonHan = (sau = "") => h("select", { name: "so_ngay" }, sau && h("option", { value: "" }, sau), HAN.map(([n, ten]) => h("option", { value: n, selected: !sau && n === 30 }, ten)));
-const CHO = { may: "Zero chưa mở ra ngoài, nên liên kết chỉ mở được trên chính máy đang chạy Zero.", nha: "Liên kết chỉ mở được trong cùng mạng nhà.", tailscale: "Liên kết chỉ mở được trên thiết bị đã vào mạng Tailscale của anh chị." };
+const CHO = { may: "Zero chưa mở ra ngoài, nên liên kết chỉ mở được trên chính máy đang chạy Zero.", nha: "Liên kết chỉ mở được trong cùng mạng nhà.", get tailscale() { return `Liên kết chỉ mở được trên thiết bị đã vào mạng Tailscale của ${anh()}.`; } };
 const noiCho = (cach) => CHO[cach] && h("p", { class: "con-nghi" }, bieu("canh_bao", 16), h("span", {}, CHO[cach], phien.toi.nguoi.la_chu ? [" Muốn người ở xa mở được thì vào ", h("a", { href: "#/tu-xa", onclick: (e) => e.target.closest("dialog")?.close() }, "Dùng từ xa"), "."] : " Muốn người ở xa mở được thì nhờ Chủ bật Dùng từ xa."));
 const chon2 = (ten, ds, doi) => h("div", { class: "chon-tong", role: "radiogroup", "aria-label": ten }, ds.map(([v, chu], i) => h("label", {}, h("input", { type: "radio", name: ten, value: v, checked: !i, onchange: doi }), h("span", {}, chu))));
 
@@ -79,7 +81,7 @@ async function trangChiaSe(goc) {
     const con = Math.ceil((c.het_han * 1000 - Date.now()) / 864e5), dang = c.trang_thai === "dang", sua = (t) => goi("PATCH", "/chia-se/" + c.ma, t);
     return h("li", { class: "the-kinh chia-the" }, h("div", {}, h("div", { class: "ud-ten" }, h("h2", {}, c.ten), c.co_mat_khau && h("span", { class: "huy" }, "Có mật khẩu"), !dang && h("span", { class: "huy loi" }, c.trang_thai === "tat" ? "Đã tắt" : "Hết hạn")),
       h("p", { class: "dia-chi" }, c.url),
-      h("p", { class: "nho" }, [c.luot_xem ? `${c.luot_xem} lượt xem, lần cuối ${lucNao(c.xem_cuoi, true).replace(/^Hôm/, "hôm")}` : "Chưa ai xem", dang && (con > 1 ? `còn ${con} ngày` : "hết hạn trong hôm nay"), c.loai === "chat" ? "cuộc trò chuyện" : c.song ? "luôn là bản mới nhất" : "bản lúc " + lucNao(c.luc, true).replace(/^Hôm/, "hôm"), c.nguoi && `${c.nguoi} tạo`].filter(Boolean).join(" · ")),
+      h("p", { class: "nho" }, [c.luot_xem ? `${c.luot_xem} lượt xem, lần cuối ${ngayGio(c.xem_cuoi)}` : "Chưa ai xem", dang && (con > 1 ? `còn ${con} ngày` : "hết hạn trong hôm nay"), c.loai === "chat" ? "cuộc trò chuyện" : c.song ? "luôn là bản mới nhất" : "bản lúc " + ngayGio(c.luc), c.nguoi && `${c.nguoi} tạo`].filter(Boolean).join(" · ")),
       c.mat_tep && h("p", { class: "nhac" }, bieu("canh_bao", 16), "Tệp gốc đã bị xoá hoặc chuyển đi, người xem không mở được.")),
     h("div", { class: "hang" }, dang ? [nutChep(c, "hep-hinh"), thucDon("Việc với " + c.ten, "ba_cham", () => [...viecPhu(c), ["sua", "Sửa", () => suaLienKet(c, napLai)], ["dung", "Thu hồi", lam(async () => { await sua({ bat: false }); bao(`Đã thu hồi ${c.ten}, không ai mở được nữa.`, { hoanTac: lam(() => sua({ bat: true })) }); }), true]])]
       : c.trang_thai === "tat" && con > 0 ? nut("Mở lại", lam(() => sua({ bat: true })), { bt: "thu_lai" }) : nut("Mở lại 30 ngày", lam(() => sua({ bat: true, so_ngay: 30 })), { bt: "thu_lai" })));

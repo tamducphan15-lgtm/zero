@@ -12,7 +12,7 @@
 .qt-mo[aria-expanded="true"] > svg { transform: rotate(90deg); }
 .qt-than { padding: 0 var(--space-16) var(--space-16) 42px; }
 /* Cả trang một nút cam đặc là "Lập quy trình". Nút của từng dòng thì viền cam */
-.qt-dong .qt-dau > .nut-xac-nhan, .qt-dong .qt-chay > .nut-xac-nhan { background: var(--accent-wash-2); border-color: var(--accent-line); color: var(--accent-ink); }
+.qt-dong .qt-dau > .nut-xac-nhan, .qt-dong .qt-chay > .nut-xac-nhan { background: transparent; border-color: var(--ke-nut); color: var(--chu); }
 .qt-dong .nut-xac-nhan:hover:enabled { border-color: var(--accent); opacity: 1; }
 @media (max-width: 860px) { .qt-mo { padding-left: var(--space-12); } .qt-than { padding-inline: var(--space-14); } .qt-dau { padding-right: var(--space-4); } .qt-dau > .nut { padding-inline: var(--space-10); } }
 .ds-buoc { display: flex; flex-direction: column; gap: var(--space-12); }

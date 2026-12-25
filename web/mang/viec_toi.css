@@ -31,6 +31,8 @@
 .vt-mo svg { transition: transform var(--nhanh); }
 .vt-mo[aria-expanded="true"] svg { transform: rotate(90deg); }
 .vt-xong .vt-ten { color: var(--text3); text-decoration: line-through; text-decoration-thickness: 1px; }
+.vt-ds > li { transition: opacity 150ms ease-out; }
+.vt-ds > li.vt-di { opacity: 0; }
 .vt-chi-tiet { padding: 0 0 var(--space-14) 32px; }
 .vt-chi-tiet[hidden] { display: none; }
 .vt-ghi { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text2); }
@@ -71,7 +73,7 @@
 .vt-ngay { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-6); max-width: 520px; }
 .vt-ngay button { display: flex; flex-direction: column; align-items: center; min-height: 54px; padding: var(--space-4) 0 var(--space-2); background: none; border: 1px solid var(--hairline); border-radius: var(--radius-10); line-height: 1.25; }
 .vt-ngay button:hover { background: var(--surface-2); }
-.vt-ngay [aria-pressed="true"] { background: var(--accent-wash-2); border-color: var(--accent-line); color: var(--accent-ink); }
+.vt-ngay [aria-pressed="true"] { background: var(--chu); border-color: transparent; color: var(--nen); }
 .vt-ngay strong { font-weight: var(--fw-600); }
 .vt-cham { min-height: 16px; font-size: var(--fs-12); color: var(--accent-ink); }
 .vt-tat-ca { align-self: flex-start; min-height: 40px; }

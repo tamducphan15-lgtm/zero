@@ -1,15 +1,15 @@
-"""Các trang nhóm Làm việc trong trình duyệt thật: cột lọc và ô tìm chạy đúng, nút chính mở đúng ô, trang trống chỉ có một câu và một nút."""
+"""Các trang nhóm Làm việc trong trình duyệt thật: hàng lọc và ô tìm chạy đúng, nút chính mở đúng ô, trang trống chỉ có một câu và một nút."""
 import re
 
 import pytest
 from playwright.sync_api import expect
-from test_trang import p, trinh_duyet  # noqa: F401
+from test_trang import p, trinh_duyet, vien  # noqa: F401
 
 from zero import kho
 
 
 def loc(p, ten: str, dong: str):  # noqa: F811
-    return p.get_by_role("group", name=ten).get_by_role("button", name=re.compile(rf"^{dong}( \d+)?$"))
+    return vien(p.get_by_role("group", name=ten), dong)
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -204,10 +204,10 @@ def test_team_nut_giai_thich_nam_o_hang_dau_va_cau_mau_dien_san(p, tam):  # noqa
     p.goto("/#/team")
     expect(p.locator(".trong")).to_contain_text("Team cần ít nhất một chuyên gia.")
     expect(p.get_by_role("button", name="Lập team")).to_be_disabled()
-    expect(p.locator(".dau .nut-i")).to_be_visible()  # nút (i) của mọi trang đứng trên thanh trên
+    expect(p.locator(".dau-trang .nut-i")).to_be_visible()  # nút (i) của mọi trang đứng cạnh tên trang
     p.goto("/#/khach/don")
-    expect(p.locator(".dau .nut-i")).to_have_count(1)
-    expect(p.locator(".trang .nut-i")).to_have_count(0)
+    expect(p.locator(".dau-trang .nut-i")).to_have_count(1)
+    expect(p.locator(".trang-cot .nut-i")).to_have_count(0)
     p.goto("/#/team")
     ma = tam.goi("POST", "/api/chuyen-gia", ten="Tính giá", mo_ta="Tính giá", vai="Làm kỹ.", nhan=[])["ma"]
     p.reload()
@@ -340,3 +340,16 @@ def test_go_a_cong_ten_nguoi_vua_them_co_goi_y_ngay_ten_la_thi_enter_khong_gui(p
     o.fill("")
     for c in tam.goi("GET", "/api/chuyen-gia")["ds"]:
         tam.goi("DELETE", f"/api/chuyen-gia/{c['ma']}")
+
+
+def test_cua_toi_tich_xong_thi_dong_do_dung_yen_mot_nhip_roi_dong_duoi_moi_troi_len(p, tam):  # noqa: F811
+    for ten in ("Gọi thợ điện", "Mua hoa tươi"):
+        tam.goi("POST", "/api/cua-toi", loai="viec", ten=ten)
+    p.goto("/#/cua-toi")
+    tren, duoi = (p.locator(".vt-cot").first.locator("li[data-ma]:visible").nth(i) for i in (0, 1))
+    y, ma = duoi.bounding_box()["y"], duoi.get_attribute("data-ma")
+    duoi = p.locator(f'.vt-cot li[data-ma="{ma}"]')
+    tren.locator("input").first.click()
+    expect(tren).to_have_class(re.compile("vt-xong"))
+    assert abs(duoi.bounding_box()["y"] - y) < 2  # chưa nhảy vào chỗ vừa bấm
+    p.wait_for_function("([m, y]) => document.querySelector(`.vt-cot li[data-ma=\"${m}\"]`).getBoundingClientRect().top < y - 20", arg=[ma, y])

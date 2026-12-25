@@ -233,7 +233,7 @@ def test_trang_noi_ban_da_kiem_luc_nao_hoi_mot_lan_va_ke_tung_buoc(p, nut, hook)
     viet("Bản 2: sửa nút")
     p.set_default_timeout(LAU)
     p.goto("/#/cap-nhat")
-    expect(p.get_by_text(re.compile(r"^Bản này đã qua 1\.158 bài kiểm lúc \d\d:\d\d (hôm nay|hôm qua) trên máy này\.$"))).to_be_visible(timeout=LAU)
+    expect(p.get_by_text(re.compile(r"^Bản này đã qua 1\.158 bài kiểm lúc \d{1,2}:\d\d( hôm qua)? trên máy này\.$"))).to_be_visible(timeout=LAU)
     p.get_by_role("button", name="Cập nhật", exact=True).click()
     assert ban(may) == "bản 1" and not mo_lai
     p.get_by_role("dialog").get_by_role("button", name="Cập nhật", exact=True).click()

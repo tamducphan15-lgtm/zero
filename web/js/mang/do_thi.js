@@ -2,8 +2,8 @@
 import { h, bieu, nut, nutHinh, khoiLoi, thuong } from "../dom.js";
 import { phien } from "../goi.js";
 
-const MAU = { dark: ["#8b93ff", "#3fdc9a", "#f0a24a", "#ff7a9c", "#4aa8ff", "#b98cff", "#f0c853", "#5ad1c4", "#e07ad1", "#7ed957", "#ff9f6b", "#9fb0cf"],
-  light: ["#4a52c9", "#0f8f63", "#b46a10", "#c93b62", "#1668c4", "#7340c9", "#96760a", "#0e8b81", "#a83c95", "#3e8f22", "#c9551f", "#5a688a"] };
+const MAU = { dark: ["#D9A98F", "#9CCBA8", "#E3B04B", "#EFA9BF", "#A3C4E0", "#C7AEDB", "#E6D29A", "#8FCFC5", "#D7A6C6", "#B4C97A", "#E89273", "#B9B6AA"],
+  light: ["#A34A26", "#356A43", "#8A6220", "#A0365A", "#2F608B", "#6B4F8F", "#7A6A10", "#1F6F66", "#8A3F78", "#4F6B1E", "#B5552F", "#5E5D59"] };
 const mauGl = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 const cham_ = (m) => h("i", { class: "dt-mau", style: `--t:${MAU.dark[m]};--s:${MAU.light[m]}` });
 const itDong = matchMedia("(prefers-reduced-motion: reduce)");
@@ -62,7 +62,7 @@ function veTinhVan(c, sang) {
   c.width = c.height = R * 2;
   k.clearRect(0, 0, R * 2, R * 2);
   k.globalCompositeOperation = sang ? "source-over" : "lighter";
-  const mau = sang ? ["124,58,237", "232,93,31", "74,82,201"] : ["150,110,255", "255,140,90", "110,150,255"];
+  const mau = sang ? ["181,85,47", "217,119,87", "138,98,32"] : ["217,119,87", "232,176,120", "150,140,125"];
   for (let i = 0; i < 90; i++) {
     const t = Math.pow(nn(), 0.7), g = t * 5.2 + (i % 2) * Math.PI + (nn() - 0.5) * 0.5, r = 40 + t * 380, px = R + Math.cos(g) * r, py = R + Math.sin(g) * r, b = 50 + nn() * 90, m = k.createRadialGradient(px, py, 0, px, py, b);
     m.addColorStop(0, `rgba(${mau[i % 5 === 0 ? 1 : i % 3 ? 0 : 2]},${(sang ? 0.035 : 0.05) * (1.15 - t)})`); m.addColorStop(1, `rgba(${mau[0]},0)`);
@@ -70,7 +70,7 @@ function veTinhVan(c, sang) {
   }
   for (let i = 0; i < 2600; i++) {
     const t = Math.pow(nn(), 0.6), g = t * 5.2 + (i % 2) * Math.PI + (nn() + nn() - 1) * (0.9 - t * 0.3), r = 14 + t * 480 + (nn() - 0.5) * 30, co = nn() < 0.04 ? 1.5 : 0.7;
-    k.fillStyle = `rgba(${sang ? "90,70,140" : i % 7 ? "205,200,255" : "255,205,175"},${(0.1 + nn() * 0.4) * (1.1 - t) * (sang ? 0.45 : 1)})`;
+    k.fillStyle = `rgba(${sang ? "94,93,89" : i % 7 ? "229,227,218" : "232,146,115"},${(0.1 + nn() * 0.4) * (1.1 - t) * (sang ? 0.45 : 1)})`;
     k.beginPath(); k.arc(R + Math.cos(g) * r, R + Math.sin(g) * r, co, 0, 7); k.fill();
   }
 }
@@ -253,8 +253,8 @@ async function ve(goc, con) {
       const r = k2.measureText(chu).width / 2 + 5, y0 = py + 4 + co[i] * Math.pow(Math.max(may.k, 0.12), 0.62) * 1.1;
       if (!lon && chiem.some((o) => Math.abs(o[0] - px) < o[2] + r && Math.abs(o[1] - y0) < 17)) continue;
       chiem.push([px, y0, r]); so++;
-      k2.lineWidth = 4; k2.strokeStyle = sang ? "rgba(251,249,247,0.92)" : "rgba(4,6,12,0.85)"; k2.strokeText(chu, px, y0);
-      k2.fillStyle = sang ? "rgba(32,28,44,0.97)" : "rgba(233,235,246,0.96)"; k2.fillText(chu, px, y0);
+      k2.lineWidth = 4; k2.strokeStyle = sang ? "rgba(250,249,245,0.92)" : "rgba(31,30,29,0.88)"; k2.strokeText(chu, px, y0);
+      k2.fillStyle = sang ? "rgba(20,20,19,0.97)" : "rgba(250,249,245,0.96)"; k2.fillText(chu, px, y0);
     }
   }
 

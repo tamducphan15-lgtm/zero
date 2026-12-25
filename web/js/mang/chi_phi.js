@@ -1,7 +1,8 @@
 // Trang Chi phí: tốn bao nhiêu, vì đâu, gói Claude còn bao nhiêu, đặt trần, ba chỗ tốn nhất kèm cách bớt.
-import { h, bieu, nut, NET, khoiLoi, bao, bieuMau, oNhap, lucNao } from "../dom.js";
+import { h, bieu, nut, NET, khoiLoi, bao, bieuMau, oNhap } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { cacSo } from "../o-so.js";
+import { ngayGio } from "../ngay-gio.js";
 
 NET.chi_phi = "M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6";
 const so = (n) => (n > 0 && n < 0.01 ? "dưới 0,01" : n.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })), tien = (n) => so(n) + " đô";
@@ -31,11 +32,11 @@ async function ve(goc) {
   const goiThang = () => h("section", { class: "the-kinh khoi", "aria-label": "Gói Claude" }, h("h2", {}, "Gói Claude"), r.goi.length ? h("ul", { class: "cp-goi" }, r.goi.map((g) => {
     const phan = g.da_qua ? 0 : Math.round(g.dung * 100);
     return h("li", { class: phan >= 80 ? "nhieu" : null }, h("div", { class: "cl-dong" }, h("strong", {}, g.ten), h("span", { class: "cl-dem" }, g.da_qua ? "Đã có lượt mới" : `Đã dùng ${phan}%`)), h("progress", { max: "100", value: phan, "aria-label": g.ten }),
-      h("p", { class: "nho" }, g.da_qua ? "Số mới sẽ có ở câu trả lời tới." : `Có lượt lại lúc ${lucNao(g.het_han, true)}. Claude báo lúc ${lucNao(g.luc, true)}.`));
+      h("p", { class: "nho" }, g.da_qua ? "Số mới sẽ có ở câu trả lời tới." : `Có lượt lại lúc ${ngayGio(g.het_han)}. Claude báo lúc ${ngayGio(g.luc)}.`));
   })) : h("p", {}, "Chưa có số. Claude báo số này ở mỗi câu trả lời, hỏi Zero một câu là có."));
 
   const tonNhat = () => h("section", { class: "the-kinh khoi", "aria-label": "Ba chỗ tốn nhất" }, h("h2", {}, r.ton.length > 1 ? `${r.ton.length} chỗ tốn nhất` : "Chỗ tốn nhất"), h("ol", { class: "cl-ds cp-ton" }, r.ton.map((t) => h("li", {},
-    h("div", { class: "cl-dong" }, h("strong", {}, t.ten), h("span", { class: "cl-dem" }, `${tien(t.tien)}, ${t.phan}%`)), h("p", { class: "nho" }, `${t.loai} · ${t.gom}`), h("p", {}, t.cach), t.doi && h("a", { class: "nut cp-doi", href: "#/model" }, bieu("model", 16), `Đổi sang ${t.doi}`), t.mo && h("a", { class: "nut-chu", href: t.mo }, "Mở", bieu("mui_ten", 14))))));
+    h("div", { class: "cl-dong" }, h("strong", {}, t.ten), h("span", { class: "cl-dem" }, `${tien(t.tien)}, ${t.phan}%`)), h("p", { class: "nho" }, `${t.loai} · ${t.gom}`), h("p", {}, t.cach), h("div", { class: "hang" }, t.doi && h("a", { class: "nut", href: "#/model" }, bieu("model", 16), `Đổi sang ${t.doi}`), t.mo && h("a", { class: "nut-chu", href: t.mo }, "Mở", bieu("mui_ten", 14)))))));
 
   const theoNgay = () => {
     const co = r.tong > 0, gia = (n) => (co ? n.tien : n.chu), cao = Math.max(...r.ngay.map(gia)) || 1, viet = (n) => (co ? tien(n.tien) : chu(n.chu) + " chữ"), dinh = r.ngay.reduce((a, b) => (gia(b) > gia(a) ? b : a));

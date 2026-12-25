@@ -1,5 +1,5 @@
-/* Linh vật: máy tính thì đứng ở mép màn, điện thoại thì ngồi ở ô .cho-lv cuối thanh trên. Khung vuông gấp rưỡi chiều cao quả trứng để có chỗ nhảy; chỉ đúng quả trứng là bấm được. Nằm dưới ngăn kéo, dưới hộp thoại. */
-.lv { --lv: 78px; position: fixed; z-index: 39; top: 0; left: 0; width: calc(var(--lv) * 1.5); height: calc(var(--lv) * 1.5); pointer-events: none; }
+/* Linh vật: máy tính thì đứng trọn trong lề trang, điện thoại thì ngồi ở ô .cho-lv cuối thanh trên. Khung vuông gấp rưỡi chiều cao quả trứng để có chỗ nhảy; chỉ đúng quả trứng là bấm được. Nằm dưới ngăn kéo, dưới hộp thoại. */
+.lv { --lv: 40px; position: fixed; z-index: 39; top: 0; left: 0; width: calc(var(--lv) * 1.5); height: calc(var(--lv) * 1.5); pointer-events: none; }
 .lv-hinh { display: block; width: 100%; height: 100%; }
 .lv-phang { display: grid; place-items: center; width: 100%; height: 100%; }
 .lv-hinh, .lv-phang { position: relative; }
@@ -7,8 +7,6 @@
 .lv-nut { position: absolute; inset: 15% 21%; padding: 0; background: none; border: 0; border-radius: 50% 50% 48% 48% / 58% 58% 42% 42%; pointer-events: auto; cursor: grab; touch-action: none; }
 .lv-nut:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .keo .lv-nut { cursor: grabbing; }
-.lv-so { position: absolute; top: 14%; left: 29%; min-width: 19px; height: 19px; padding: 0 5px; border-radius: var(--radius-vien); background: var(--accent-solid); color: var(--on-accent); font-size: var(--fs-12); font-weight: var(--fw-600); line-height: 19px; text-align: center; }
-.lv[data-ben=trai] .lv-so { left: auto; right: 29%; }
 /* Lời hiện khi rê chuột hay chọn bằng bàn phím: ngay trên đầu nó, cao hơn ô soạn. --khuat: phần khung vẽ nằm ngoài mép màn (than.js) */
 .lv-noi, .lv-bong { position: absolute; bottom: calc(100% - 12px); right: calc(var(--khuat, 0px) + 8px); background: var(--bg2); border: 1px solid var(--border); box-shadow: var(--shadow-1); color: var(--text); opacity: 0; transform: translateY(4px) scale(0.97); transform-origin: right bottom; transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
 .lv.tren :is(.lv-noi, .lv-bong) { bottom: auto; top: calc(100% - 12px); transform-origin: right top; }
@@ -20,41 +18,21 @@
 .lv[data-ben=trai] .lv-bong { right: auto; left: calc(var(--khuat, 0px) + 3px); }
 .lv-bong.hien { opacity: 1; transform: none; }
 .lv:has(.lv-nut:is(:hover, :focus-visible)) .lv-bong { opacity: 0; }
-.lv-vong { display: none; }
 .lv-menu { --goc: 50%; position: fixed; z-index: 58; width: 232px; padding: var(--space-6); background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-14); box-shadow: var(--shadow-3); opacity: 0; transform: scale(0.95); transform-origin: right var(--goc);
   transition: opacity 0.14s ease-out, transform 0.14s ease-out; }
 .lv-menu[data-ben=trai] { transform-origin: left var(--goc); }
 .lv-menu.mo { opacity: 1; transform: none; transition: opacity 0.18s ease-out, transform 0.22s cubic-bezier(0.23, 1, 0.32, 1); }
 .lv-menu button { display: flex; align-items: center; gap: var(--space-10); width: 100%; min-height: 40px; padding: var(--space-6) var(--space-10); background: none; border: 0; border-radius: var(--radius-8); color: var(--text); font-size: var(--fs-15); text-align: left; }
 .lv-menu button:is(:hover, :focus-visible) { background: var(--surface-3); outline-offset: -2px; }
-.lv-menu button:active { background: var(--accent-wash-2); }
+.lv-menu button:active { background: var(--mat-chon); }
 .lv-menu svg { flex: none; color: var(--text2); }
 .lv-loi { padding: var(--space-6) var(--space-10) var(--space-8); color: var(--text2); font-size: var(--fs-13); overflow-wrap: anywhere; }
-/* Chỗ của linh vật: trang chừa một dải ở mép nó đang nép, không nút hay chữ nào nằm trong đó */
-@media (min-width: 861px) {
-  :root { --dai-lv: 42px; }
-  .lv-phai :is(.trang-cuon, .ngan-xem, .cuon, .soan, .duoi-soan, .chat > .cot) { padding-right: var(--dai-lv); }
-  .lv-trai :is(.trang-cuon, .cuon, .soan, .duoi-soan, .chat > .cot) { padding-left: var(--dai-lv); }
-  :is(.lv-phai, .lv-trai) .trang-cuon.do-thi-trang { padding-inline: 0; } /* đồ thị vẫn tràn hết khung, chỉ các bảng nổi lùi vào */
-  .lv-phai :is(.dt-tren, .dt-duoi, .dt-the) { right: calc(var(--dai-lv) + 6px); }
-  .lv-trai :is(.dt-tren, .dt-duoi) { left: calc(var(--dai-lv) + 6px); }
-}
-/* Cột nằm giữa trang (nen.css): chừa đều hai bên, thẳng với hàng thẻ */
-@media (min-width: 1100px) { :is(.lv-phai, .lv-trai) :is(.trang-cuon:not(.do-thi-trang, :has(> .trang-cot > .ba-chieu)), .trang > .the-trang) { padding-inline: var(--dai-lv); }
-  :is(.lv-phai, .lv-trai) .trang-cuon:has(> .trang-cot > .ba-chieu) { padding-inline: 0; } /* phòng 3D tràn hết khung */ }
-@media (min-width: 861px) and (max-width: 1099px) {
-  :is(.lv-phai, .lv-trai) .the-trang { width: calc(100% - 36px - var(--dai-lv)); } /* hàng thẻ hết đúng mép phải của cột bên dưới */
-  .lv-trai .the-trang { margin-left: calc(var(--dai-lv) + var(--space-18)); }
-}
-@media (min-width: 1600px) { :root { --dai-lv: 60px; } .lv-bong { display: block; } }
+@media (min-width: 1600px) { .lv-bong { display: block; } }
 @media (max-width: 860px) {
   .lv { --lv: 38px; }
   .lv-nut { inset: 6px; }
   .lv-noi { display: none; }
-  /* Đang làm thì có vòng chấm chạy quanh, liếc qua là biết */
-  .lv:is([data-tam=nghi], [data-tam=lam]) .lv-vong { display: block; position: absolute; inset: 7px; border: 2px dotted var(--accent); border-radius: 50%; animation: xoay 6s linear infinite; }
-  .lv-co .cho-lv { display: block; flex: none; width: 44px; height: 44px; margin-left: var(--space-8); }
-  .lv-so { display: none; } /* số việc cần bấm đã có ngay cạnh chuông */
+  .lv-co .cho-lv { display: block; flex: none; width: 44px; height: 44px; margin-left: auto; }
   .lv-menu button { min-height: 44px; }
 }
 

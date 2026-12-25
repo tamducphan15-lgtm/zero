@@ -1,8 +1,10 @@
 // Trang Sự kiện: nơi chuyện bên ngoài đi vào Zero. Người chỉ bấm chọn ô của sự kiện mẫu, không phải viết đường dẫn.
-import { h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, chepChu, lucNao, gonTen, thuong, escDong, khungDs, conTrong } from "../dom.js";
+import { h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, chepChu, gonTen, thuong, escDong, khungDs, conTrong } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { thucDon } from "../tep/xem.js";
 import { chuGon } from "./cong_su.js";
+import { anh } from "../xung-ho.js";
+import { ngayGio } from "../ngay-gio.js";
 
 const LOAI = { webhook: ["nhap_vao", "Dịch vụ khác gọi vào"], trang: ["hoi", "Canh một trang web"], ung_dung: ["ung_dung", "Canh dòng mới trong ứng dụng"] };
 const XEM = [["doi", "Có gì đổi"], ["chu", "Có chữ này"], ["gia", "Giá"]];
@@ -125,16 +127,16 @@ function tomTat(n) {
 function tinGan(n, moTin) {
   const c = n.cuoi;
   if (!c) return null;
-  const chu = c.cho_bam ? "đang chờ anh chị duyệt" : n.lam !== "viec" && c.trang_thai === "xong" ? (n.lam === "bao" ? "đã báo ở chuông" : "đã gọi ứng dụng") : c.trang_thai === "chua_lam" ? "chưa làm, " + c.loi[0].toLowerCase() + c.loi.slice(1).replace(/\.$/, "") : GAN[c.trang_thai];
-  return h("p", { class: "sk-gan" }, h("span", {}, `Tin gần nhất ${lucNao(c.luc, true)}: `, h("strong", { class: c.cho_bam ? "sk-cho" : "" }, chu), "."),
+  const chu = c.cho_bam ? `đang chờ ${anh()} duyệt` : n.lam !== "viec" && c.trang_thai === "xong" ? (n.lam === "bao" ? "đã báo ở chuông" : "đã gọi ứng dụng") : c.trang_thai === "chua_lam" ? "chưa làm, " + c.loi[0].toLowerCase() + c.loi.slice(1).replace(/\.$/, "") : GAN[c.trang_thai];
+  return h("p", { class: "sk-gan" }, h("span", {}, `Tin gần nhất ${ngayGio(c.luc)}: `, h("strong", { class: c.cho_bam ? "sk-cho" : "" }, chu), "."),
     c.viec ? h("a", { class: "nut-chu", href: "#/viec/" + c.viec }, c.cho_bam ? "Mở để duyệt" : c.trang_thai === "xong" ? "Xem kết quả" : "Xem việc", bieu("mui_ten", 14)) : nut("Xem tin", moTin, { kieu: "nut-chu" }));
 }
 
 function veTin(s, nap) {
   const [ten, mau] = RA_SAO[s.trang_thai];
   const lai = nut("Chạy lại", async (e) => { e.currentTarget.disabled = true; try { await goi("POST", `/su-kien/tin/${s.ma}/chay-lai`); await nap(); } catch (x) { baoLoi(x); } }, { bt: "thu_lai", kieu: "nut-chu" });
-  return h("li", {}, h("details", { "data-ma": s.ma }, h("summary", {}, bieu("mui_ten", 14), h("span", { class: "huy " + mau }, ten), h("span", { class: "nho" }, lucNao(s.luc, true)), h("span", { class: "sk-gon" }, s.gon.replaceAll("\n", " · "))),
-    h("div", { class: "khoi sk-chi-tiet" }, s.loi && h("p", {}, s.loi, s.lai_luc ? ` Thử lại lúc ${lucNao(s.lai_luc)}.` : ""), s.ra && h("p", { class: "nho" }, "Ứng dụng trả lời: ", s.ra),
+  return h("li", {}, h("details", { "data-ma": s.ma }, h("summary", {}, bieu("mui_ten", 14), h("span", { class: "huy " + mau }, ten), h("span", { class: "nho" }, ngayGio(s.luc)), h("span", { class: "sk-gon" }, s.gon.replaceAll("\n", " · "))),
+    h("div", { class: "khoi sk-chi-tiet" }, s.loi && h("p", {}, s.loi, s.lai_luc ? ` Thử lại lúc ${ngayGio(s.lai_luc, { gon: true })}.` : ""), s.ra && h("p", { class: "nho" }, "Ứng dụng trả lời: ", s.ra),
       h("dl", { class: "sk-du" }, s.o.slice(0, 40).map((t) => [h("dt", {}, t.ten), h("dd", {}, t.gia)])),
       h("div", { class: "hang" }, s.hoi_thoai && h("a", { class: "nut-chu", href: `#/tro-chuyen/${s.hoi_thoai}/${s.tin}` }, "Mở câu trả lời", bieu("mui_ten", 14)), s.trang_thai !== "dang" && s.trang_thai !== "cho" && lai))));
 }
@@ -159,9 +161,9 @@ function the(n, napHet) {
       h("div", { class: "ud-dau" }, h("div", {}, h("h2", {}, n.ten), h("p", { class: "viec-lich" }, bieu(LOAI[n.loai][0], 15), LOAI[n.loai][1] + (tong ? "" : ", chưa có tin"))), h("div", { class: "sk-phai" }, nut("Sửa", lam(sua), { bt: "sua", title: "Sửa" }),
         thucDon("Việc với " + n.ten, "ba_cham", () => [n.loai === "webhook" ? ["chay", "Gửi thử", thu] : ["chay", "Xem ngay", () => xemNgay().catch(baoLoi)], n.loai === "webhook" && ["thu_lai", "Đổi mã", doiMa], ["xoa", "Xoá", () => xoa().catch(baoLoi)]]), congTac(n.bat, "Bật: " + n.ten, async (bat) => { n = await goi("PATCH", duong(n), { bat }); ve(); }))),
       n.dung_vi && h("div", { class: "con-nghi" }, bieu("canh_bao", 18), h("p", {}, h("strong", {}, "Đã tạm dừng. "), n.dung_vi)),
-      n.tu_choi && h("p", { class: "nho" }, `Có lời gọi sai chữ ký lúc ${lucNao(n.tu_choi, true)}, Zero không nhận.`),
+      n.tu_choi && h("p", { class: "nho" }, `Có lời gọi sai chữ ký lúc ${ngayGio(n.tu_choi)}, Zero không nhận.`),
       n.loai === "trang" && h("p", { class: "nho" }, h("a", { href: n.canh.url, target: "_blank", rel: "noopener noreferrer" }, n.canh.url)),
-      n.thay && h("p", {}, n.thay), n.loai !== "webhook" && n.bat && h("p", { class: "nho" }, `Cứ ${phutChu(n.canh.phut)} xem một lần, gần nhất ${lucNao(n.xem_luc, true)}.`, n.loi && ` Chưa xem được: ${n.loi}`),
+      n.thay && h("p", {}, n.thay), n.loai !== "webhook" && n.bat && h("p", { class: "nho" }, `Cứ ${phutChu(n.canh.phut)} xem một lần, gần nhất ${ngayGio(n.xem_luc)}.`, n.loi && ` Chưa xem được: ${n.loi}`),
       h("p", { class: "ba-dong" }, tomTat(n)), n.loc.length > 0 && h("p", { class: "nho" }, "Chỉ khi: ", n.loc.map((d) => `${d.ten} ${Object.fromEntries(PHEP)[d.phep]} ${d.gia}`).join(", ")),
       tinGan(n, () => { oTin.open = true; }), oDiaChi, (tong > 0 || oTin.open) && oTin, oThu,
     ].filter(Boolean));

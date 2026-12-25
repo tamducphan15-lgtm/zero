@@ -53,7 +53,7 @@ function khoiKhoiDong() {
   const nap = () => lay("/khoi-dong").then((r) => o.replaceChildren(congTac(r.bat, "Mở cùng Windows", (bat) => goi("POST", "/khoi-dong", { bat }))), (e) => o.replaceChildren(khoiLoi(e, nap)));
   nap();
   return h("div", { class: "ud-dau" }, h("p", { class: "nho" },
-    "Zero tắt thì không việc theo lịch nào chạy. Bật lên thì mỗi lần đăng nhập Windows, Zero tự mở ở cửa sổ thu nhỏ, không bật trình duyệt."), o);
+    "Zero tắt thì không việc theo lịch nào chạy. Bật lên thì mỗi lần đăng nhập Windows, Zero tự mở và chạy ngầm, không bật trình duyệt."), o);
 }
 
 function phanNguoi(moThem) {
@@ -64,8 +64,9 @@ function phanNguoi(moThem) {
       !n.la_chu && nut("Gỡ", () => hoiXoa(`Gỡ ${n.ten}?`, `${n.ten} sẽ không đăng nhập được nữa. Chat và tệp của ${n.ten} vẫn còn trên máy.`, "Gỡ", async () => { await goi("DELETE", "/nguoi/" + n.ma); li.remove(); }), { kieu: "nut-nguy", "aria-label": "Gỡ " + n.ten }));
     return li;
   };
-  ds.append(dong({ ten: phien.toi.nguoi.ten, la_chu: true, bo_nao: "\u00a0" })); // giữ sẵn một dòng, danh sách về không đẩy ô mật khẩu xuống
-  const taiLai = () => lay("/nguoi").then((r) => ds.replaceChildren(...r.map(dong)), (e) => ds.replaceChildren(h("li", {}, khoiLoi(e, taiLai))));
+  const NHO = "zero.so_nguoi"; // giữ sẵn đủ số dòng như lần trước, danh sách về không đẩy ô mật khẩu xuống
+  for (let i = Math.min(8, +localStorage.getItem(NHO) || 2); i > 0; i--) ds.append(i === 1 ? dong({ ten: phien.toi.nguoi.ten, la_chu: true, bo_nao: "\u00a0" }) : h("li", { style: "visibility:hidden" }, h("div", {}, h("strong", {}, "\u00a0"), h("p", { class: "nho" }, "\u00a0")), nut("\u00a0")));
+  const taiLai = () => lay("/nguoi").then((r) => { localStorage.setItem(NHO, r.length); ds.replaceChildren(...r.map(dong)); }, (e) => ds.replaceChildren(h("li", {}, khoiLoi(e, taiLai))));
   taiLai();
   const mau = () => bieuMau([oNhap("Tên", h("input", { type: "text", name: "ten", required: true, maxlength: "60", autocomplete: "off" }), "Cũng là tên để đăng nhập."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự. Đưa cho người đó, họ tự đổi sau."),
     oNhap("Tên bộ não", h("input", { type: "text", name: "ten_bo_nao", maxlength: "60", placeholder: "Bộ não của người này" }))], "Thêm",

@@ -12,7 +12,7 @@ const goc = document.getElementById("goc"), tin = JSON.parse(document.getElement
 const cat = "zero.chia-se." + tin.dia_chi, chuan = (d) => d.normalize("NFC").toLowerCase();
 let nd, dauCu = "";
 
-const khung = (...than) => goc.replaceChildren(h("main", { class: "cua" }, h("div", { class: "hop-cua" }, h("div", { class: "hieu" }, "ZERO"), than)));
+const khung = (...than) => goc.replaceChildren(h("main", { class: "cua" }, h("div", { class: "hop-cua" }, h("div", { class: "hieu" }, "Zero"), than)));
 const hong = (e) => { nd = null; khung(h("h1", {}, e.loi || "Không mở được trang này"), h("p", { class: "nho giua" }, e.cach_sua || "Thử tải lại trang.")); };
 
 function hoiKhoa() {

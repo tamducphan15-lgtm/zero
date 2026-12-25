@@ -1,5 +1,6 @@
 """Đơn và lịch từ cuộc chat: bot chỉ lên nháp, giá do code tra, người xác nhận; đủ 50 đơn liền đúng mới được tự chốt."""
 import time
+from datetime import datetime, timedelta
 
 from test_bot_khach import bot, cg, kenh_bot, khach_moi, yen  # noqa: F401
 from test_khach import hang, nao  # noqa: F401
@@ -50,6 +51,20 @@ def test_du_50_don_dung_lien_moi_duoc_tu_chot_sua_mot_don_la_ve_bam_tay(tam, bot
     tam.goi("PATCH", f"/api/don-khach/{d['ma']}", mon=[{"ten": "Áo thun polo", "sl": 1, "gia": 250000}])
     r = tam.goi("GET", "/api/don-khach?loc=")
     assert r["tu_chot"]["don"] == {"bat": False, "chuoi": 0}
+
+
+def test_gio_hen_da_qua_thi_hoi_lai_truoc_khi_nhan(tam, bot, khach_moi, nao):  # noqa: F811
+    k = khach_moi()
+    k.nhan("đặt trà")
+    c = kho.mot(nao, "SELECT * FROM kh_cuoc WHERE ngoai=?", k.ma)
+    qua = (datetime.now() - timedelta(minutes=2)) if datetime.now().hour or datetime.now().minute > 2 else datetime.now() - timedelta(days=1)
+    nd = {"mon": [{"ten": "Trà", "sl": 1, "gia": 30000, "ghi": ""}], "ten": "Lan", "dien_thoai": "0900000001", "dia_chi": "", "ghi": "", "lay": True}
+    cu, moi = (don_khach._them(nao, "don", c, {**nd, "luc": luc}) for luc in (f"{qua:%H:%M} ngày {qua:%d/%m}", "9 giờ sáng mai"))
+    ds = {d["ma"]: d for d in tam.goi("GET", "/api/don-khach")["ds"]}
+    assert ds[cu]["qua_gio"].startswith(f"{qua:%H:%M}") and not ds[moi]["qua_gio"]
+    assert "đã qua" in tam.goi("POST", f"/api/don-khach/{cu}/chot", 409, bao=False)["loi"]
+    assert tam.goi("POST", f"/api/don-khach/{cu}/chot", bao=False, van_nhan=True)["trang_thai"] == "chot"
+    tam.goi("POST", f"/api/don-khach/{moi}/chot", bao=False)
 
 
 TRONG = {"luc": "", "ten": "Lan", "dien_thoai": "0900000001", "dia_chi": "5 Trần Phú", "ghi": ""}

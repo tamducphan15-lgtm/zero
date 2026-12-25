@@ -17,7 +17,7 @@ router = APIRouter()
 # nghe: trống là chưa chọn, trinh_duyet, may. telegram: khi nào trả lời bằng tin thoại. rieng: {mã chuyên gia: giọng}, trống là theo giọng chung
 MAC_DINH = {"nghe": "", "giong": "hoai_my", "toc": 1.0, "telegram": "khi_thoai", "rieng": {}}
 CHON = {"nghe": ("", "trinh_duyet", "may"), "giong": tuple(g["ma"] for g in may_tieng.GIONG), "telegram": ("khi_thoai", "luon", "khong")}
-THU = "Chào anh chị. Hôm nay bán được 12.500.000đ, tăng 8% so với hôm qua."
+THU = "Chào anh chị. Hôm nay bán được 12.500.000 đ, tăng 8% so với hôm qua."
 TRAN_THOAI, TRAN_TIN_THOAI = 700, 1500  # số chữ đọc ra trong một câu trả lời lúc gọi, trong một tin thoại Telegram
 CON_NUA = "Phần còn lại anh chị xem trên màn hình."
 

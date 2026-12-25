@@ -215,7 +215,8 @@ def _tep_sau(bo_nao: str, tin: dict) -> dict[str, dict]:
         m = json.loads(t["vet"]).get("mang", {})
         con = [json.loads(c["vet"]).get("mang", {}) for v in m.get("cong_su", []) if v["tin"] and (c := kho.mot(bo_nao, "SELECT vet FROM tin WHERE ma=?", v["tin"]))]
         for x in [x for y in (m, *con) for x in y.get("tep", [])]:
-            ra.setdefault(x["duong"], x)
+            if not x.get("moi"):  # tệp mới tinh thì không có bản trước để trả về
+                ra.setdefault(x["duong"], x)
     return ra
 
 
@@ -251,14 +252,43 @@ def tua_lai(ma: str, tra_tep: bool = can(), n: dict = Depends(ai), b: str = Depe
     if g:
         dat_cuoc(b, moi, may=g["may"], **({"gon": g["gon"], "gon_so": g["moi"], "gon_luc": g["gon_luc"]} if "moi" in g else {}))
     doc_toi(b, n["ma"], moi)
+    tra, hong = _tra_tep(b, t) if tra_tep else ([], [])
+    return {"ma": moi, "chu": t["chu"], "tep": json.loads(t["tep"]), "da_tra": tra, "khong_tra": hong}
+
+
+def _tra_tep(bo_nao: str, tin: dict) -> tuple[list[str], list[str]]:
+    """Đưa các tệp Zero đã đổi từ câu này về bản trước đó. (đã về, không về được)"""
     tra, hong = [], []
-    for duong, x in _tep_sau(b, t).items() if tra_tep else ():
+    for duong, x in _tep_sau(bo_nao, tin).items():
         try:
-            tep._ve_ban(b, x["ban"]) if x.get("ban") else tep.lay_lai(b, x["rac"])
+            tep._ve_ban(bo_nao, x["ban"]) if x.get("ban") else tep.lay_lai(bo_nao, x["rac"])
             tra.append(duong)
         except (Loi, OSError):
             hong.append(duong)
-    return {"ma": moi, "chu": t["chu"], "tep": json.loads(t["tep"]), "da_tra": tra, "khong_tra": hong}
+    return tra, hong
+
+
+@router.post("/api/tin/{ma}/hoi-lai")
+async def hoi_lai(ma: str, chu: str = can(), tra_tep: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
+    """Sửa một câu ngay tại chỗ: câu đó và mọi tin sau nó sang một cuộc riêng trong Đã cất, câu mới chạy trong chính cuộc này."""
+    t = _cau_hoi(b, n["ma"], ma)
+    h = hoi_thoai.cua_minh(b, n["ma"], t["hoi_thoai"])
+    if not chu.strip():
+        raise Loi("Chưa có chữ nào để gửi.")
+    if t["lan"]:
+        raise Loi("Câu này do việc theo lịch gửi.", "Muốn đổi thì sửa việc đó ở trang Việc.", 409)
+    for x in kho.doc(b, "SELECT ma FROM tin WHERE hoi_thoai=? AND trang_thai='dang'", h["ma"]):
+        await luot.dung(x["ma"])
+    tra, hong = await asyncio.to_thread(_tra_tep, b, t) if tra_tep else ([], [])
+    cu = hoi_thoai.tao(b, n["ma"], h["chuyen_gia"], ten=f"{h['ten'] or hoi_thoai.TEN_TRONG}, bản trước")
+    with kho.mo(b) as con:
+        con.execute("UPDATE the SET hoi_thoai=? WHERE hoi_thoai=? AND tin IN (SELECT ma FROM tin WHERE hoi_thoai=? AND so>=?)", (cu, h["ma"], h["ma"], t["so"]))
+        con.execute("UPDATE tin SET hoi_thoai=? WHERE hoi_thoai=? AND so>=?", (cu, h["ma"], t["so"]))
+        con.execute("UPDATE hoi_thoai SET phien=NULL WHERE ma=?", (h["ma"],))  # phiên Claude cũ còn nhớ các tin vừa cất
+        con.execute("UPDATE cuoc SET gon='', gon_so=0, gon_luc='' WHERE ma=? AND gon_so>=?", (h["ma"], t["so"]))
+    dat_cua(b, n["ma"], cu, cat_luc=kho.bay_gio())
+    doc_toi(b, n["ma"], cu)
+    return {**await luot.gui(b, n, h["ma"], chu, json.loads(t["tep"]), trang=json.loads(t["vet"]).get("trang")), "ban_truoc": cu, "da_tra": tra, "khong_tra": hong}
 
 
 # ---------- gợi ý câu tiếp theo, tên tự đặt ----------

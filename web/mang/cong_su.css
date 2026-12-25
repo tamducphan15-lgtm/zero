@@ -6,7 +6,7 @@
 .hop input[type="range"], .cg-khung + input { accent-color: var(--accent); }
 .cg-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--space-14); }
 .cg-the { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-12); padding: var(--space-14); }
-.cg-the.ghim { box-shadow: 0 0 0 1px var(--accent-line), var(--shadow-1); }
+.cg-the.ghim { box-shadow: 0 0 0 1px var(--ke-nut); }
 .cg-mo { display: flex; align-items: flex-start; gap: var(--space-12); min-width: 0; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
 .cg-mo > :last-child { min-width: 0; }
 .cg-mo strong { font-weight: var(--fw-600); }
@@ -20,12 +20,11 @@
 .cg-the .cg-mo:hover strong { color: var(--accent-ink); }
 .cg-ghim { display: inline-flex; color: var(--accent-ink); }
 .cg-ghim svg { fill: currentColor; }
-.cg-model[aria-pressed="true"] { background: var(--accent-wash-2); border-color: var(--accent-line); color: var(--accent-ink); }
 .cg-dau { display: flex; gap: var(--space-16); align-items: flex-start; }
 .cg-dau > div { min-width: 0; display: flex; flex-direction: column; gap: var(--space-6); }
 .cg-vai { max-height: 320px; overflow-y: auto; }
 .cg-ve { width: fit-content; }
-.cg-ve svg, .ht-cua svg { transform: rotate(180deg); }
+.cg-ve svg { transform: rotate(180deg); }
 .cg-hai { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-12); }
 .cg-khung { width: 256px; height: 256px; margin: 0 auto; border-radius: 50%; background: var(--sunken); cursor: grab; touch-action: none; }
 .cg-nhip > li { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: var(--space-14); padding: var(--space-12) 0; border-top: 1px solid var(--hairline); }
@@ -37,18 +36,12 @@
 .cg-nhip .dang > a { color: var(--accent2-ink); }
 
 /* trên trang Trò chuyện */
-.dau-cuoc { flex: none; display: flex; align-items: center; gap: var(--space-12); padding: var(--space-8) var(--space-18); border-bottom: 1px solid var(--hairline); background: var(--surface-1); }
-.dau-cuoc > div { flex: 1; min-width: 0; }
-.dau-cuoc strong { font-weight: var(--fw-600); }
-.dau-cuoc p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ht-cua { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
-.ht-cua strong { padding: 0 var(--space-8); font-weight: var(--fw-600); overflow-wrap: anywhere; }
 .tin-ai { display: flex; align-items: center; gap: var(--space-6); margin-bottom: var(--space-6); font-size: var(--fs-14); font-weight: var(--fw-600); }
 .cg-cac-phan { display: flex; flex-direction: column; margin-bottom: var(--space-8); }
 .buoc.cg-viec > summary { min-height: 32px; }
 .cg-viec > summary > .xoay { margin: 0; }
 .cg-viec > summary strong { font-weight: var(--fw-600); }
-.cg-phan { margin: var(--space-4) 0 var(--space-10) 11px; padding: var(--space-4) 0 var(--space-4) var(--space-14); border-left: 2px solid var(--accent2-line); display: flex; flex-direction: column; gap: var(--space-8); }
+.cg-phan { margin: var(--space-4) 0 var(--space-10) 11px; padding: var(--space-4) 0 var(--space-4) var(--space-14); border-left: 1px solid var(--ke-nut); display: flex; flex-direction: column; gap: var(--space-8); }
 .cg-phan .van-tho { margin-top: var(--space-4); }
 .cg-duoi { width: 100%; margin-top: var(--space-6); }
 .cg-hen { font-size: var(--fs-15); }
@@ -60,13 +53,11 @@
 .cg-goi [aria-selected="true"], .cg-goi li:hover { background: var(--surface-3); }
 .cg-goi .cg-khong-ai { justify-content: space-between; cursor: default; }
 .cg-khong-ai strong { flex: none; color: var(--accent-ink); font-weight: var(--fw-600); cursor: pointer; }
-.co-model { color: var(--accent-ink); background: var(--accent-wash-2); }
 .cg-chon { width: 100%; padding: var(--space-10) var(--space-4); background: none; border: 0; border-top: 1px solid var(--hairline); text-align: left; cursor: pointer; font: inherit; }
 .cg-chon:hover { background: var(--surface-2); }
 .cg-chon .nho { display: block; }
 
 @media (max-width: 860px) {
-  .dau-cuoc { padding: var(--space-6) var(--space-12); }
   .cg-goi { margin: 0 var(--space-8) var(--space-6); }
 }
 @media (max-width: 600px) {

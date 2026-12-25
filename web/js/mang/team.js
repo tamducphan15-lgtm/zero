@@ -1,5 +1,6 @@
 // Team ("phong" trong mã): nhóm làm việc chung của vài chuyên gia và người được mời. Trang phòng là chỗ giao việc cho cả nhóm, xem từng phần, nghiệm thu; chat của phòng nằm ở trang Trò chuyện.
-import { h, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, lucNao, thuong, conTrong, NET } from "../dom.js";
+import { h, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, thuong, conTrong, NET } from "../dom.js";
+import { escForm } from "../esc-form.js";
 import { goi, lay } from "../goi.js";
 import { anhCg } from "../luong.js";
 import { khoiRieng } from "../rieng.js";
@@ -7,6 +8,8 @@ import { veVao } from "../markdown.js";
 import { tenTeam } from "../viec.js";
 import { thucDon } from "../tep/xem.js";
 import { chonO, bam, taiTep, chonTepJson, hangDau } from "./cong_su.js";
+import { anh } from "../xung-ho.js";
+import { ngayGio } from "../ngay-gio.js";
 
 NET.team = "M3 21V8l9-5 9 5v13M8 21v-5h8v5M9 11h.01M15 11h.01";
 const D = "/team", di = (con) => { location.hash = "#/team" + (con ? "/" + con : ""); };
@@ -15,7 +18,7 @@ let sapGiao = ""; // vừa bấm Giao việc ở danh sách: mở team ra là g�
 let san = {}; // câu mẫu ở trang trống: mở biểu mẫu với chữ điền sẵn
 async function ve(goc, con) {
   try {
-    if (con === "moi") return goc.append(veQuay(), h("section", { class: "the-kinh" }, h("h2", {}, "Lập team"), mau(await lay(D), san, (t) => goi("POST", D, t), (kq) => di(kq?.ma || ""), "Lập team"))), goc.querySelector("form input").focus();
+    if (con === "moi") return goc.append(veQuay(), h("section", { class: "the-kinh" }, h("h2", {}, "Lập team"), escForm(mau(await lay(D), san, (t) => goi("POST", D, t), (kq) => di(kq?.ma || ""), "Lập team"), () => di("")))), goc.querySelector("form input").focus();
     await (con ? vePhong(goc, con) : veDs(goc));
   } catch (e) { goc.replaceChildren(khoiLoi(e, () => { goc.replaceChildren(); ve(goc, con); })); }
 }
@@ -30,7 +33,7 @@ async function veDs(goc) {
   // Mỗi team một dải ngang: ai trong đó, lo việc gì, việc gần nhất tới đâu, và nút giao việc
   const the = (p) => h("li", { class: "the-kinh tm-dai bam-duoc" }, h("div", { class: "tm-ai" }, cacAnh(p.chuyen_gia), h("span", { class: "nho" }, p.chuyen_gia.map((c) => c.ten).join(", "))),
     h("div", { class: "tm-lo" }, h("a", { class: "cg-mo", href: "#/team/" + p.ma }, h("h2", {}, p.ten)), p.muc_dich && h("p", { class: "nho" }, p.muc_dich)),
-    h("div", { class: "tm-gan" }, p.gan ? [h("p", {}, p.gan.ten), h("p", { class: "hang" }, h("span", { class: "huy" + (["hoi", "nghiem_thu", "loi"].includes(p.gan.trang_thai) ? " cho" : p.gan.trang_thai === "xong" ? " tot" : "") }, TT[p.gan.trang_thai]), h("span", { class: "nho" }, lucNao(p.gan.luc, true)))] : h("p", { class: "nho" }, "Chưa giao việc nào.")),
+    h("div", { class: "tm-gan" }, p.gan ? [h("p", {}, p.gan.ten), h("p", { class: "hang" }, h("span", { class: "huy" + (["hoi", "nghiem_thu", "loi"].includes(p.gan.trang_thai) ? " cho" : p.gan.trang_thai === "xong" ? " tot" : "") }, TT[p.gan.trang_thai]), h("span", { class: "nho" }, ngayGio(p.gan.luc)))] : h("p", { class: "nho" }, "Chưa giao việc nào.")),
     h("div", { class: "hang tm-nut" }, h("a", { class: "nut", href: "#/team/" + p.ma, onclick: () => { sapGiao = p.ma; } }, "Giao việc"), h("a", { class: "nut-chu", href: "#/tro-chuyen/" + p.ma, "aria-label": "Trò chuyện trong " + tenTeam(p.ten, "team") }, "Trò chuyện")));
   const trong = () => (!kho.chuyen_gia.length ? conTrong("Team cần ít nhất một chuyên gia.", h("a", { class: "nut", href: "#/chuyen-gia/moi" }, "Thêm chuyên gia"))
     : conTrong("Chưa có team nào. Bấm thử:", nut("Ra mắt sản phẩm: một người tính giá, một người viết bài", () => { san = { ten: "Ra mắt sản phẩm", muc_dich: "Một người tính giá, một người viết bài." }; di("moi"); })));
@@ -60,14 +63,14 @@ function mau(kho, p, gui, thoi, nhanNut) {
 }
 
 // ---------- một phòng ----------
-const TT = { cho: "Đợi tới lượt", lam: "Đang làm", gop: "Đang ghép lại", hoi: "Cần anh chị quyết", nghiem_thu: "Đợi nghiệm thu", xong: "Đã nhận", loi: "Chưa làm được" };
+const TT = { cho: "Đợi tới lượt", lam: "Đang làm", gop: "Đang ghép lại", get hoi() { return `Cần ${anh()} quyết`; }, nghiem_thu: "Đợi nghiệm thu", xong: "Đã nhận", loi: "Chưa làm được" };
 const TP = { cho: "Đợi", dang: "Đang làm", kiem: "Đang kiểm", dat: "Đạt", chua_dat: "Chưa đạt" };
 
 async function vePhong(goc, ma) {
   const p = await lay(`${D}/${ma}`), lai = () => { goc.replaceChildren(); return ve(goc, ma); };
   const tren = h("section", { class: "the-kinh ung-dung" });
   const dau = () => tren.replaceChildren(h("h2", {}, p.ten), p.muc_dich && h("p", { class: "van-tho" }, p.muc_dich), h("ul", { class: "tm-nguoi" }, p.chuyen_gia.map((c) => h("li", {}, h("a", { class: "cg-mo", href: "#/chuyen-gia/" + c.ma }, anhCg(c, "nho"), h("span", {}, c.ten, c.ma === p.truong && h("span", { class: "nho" }, " trưởng nhóm")))))),
-    h("p", { class: "nho" }, p.nguoi.length > 1 ? "Người trong team: " + p.nguoi.map((n) => n.ten).join(", ") + "." : "Team này chỉ anh chị thấy."),
+    h("p", { class: "nho" }, p.nguoi.length > 1 ? "Người trong team: " + p.nguoi.map((n) => n.ten).join(", ") + "." : `Team này chỉ ${anh()} thấy.`),
     h("div", { class: "hang" }, h("a", { class: "nut", href: "#/tro-chuyen/" + ma }, "Trò chuyện trong team"), p.cua_toi && nut("Sửa team", bam(async () => { const kho = await lay(D); tren.replaceChildren(h("h2", {}, "Sửa team"), mau(kho, p, (t) => goi("PATCH", `${D}/${ma}`, t), lai, "Lưu")); }), { bt: "sua" }),
       nut("Xuất ra tệp", bam(async () => taiTep(`${p.ten}.json`, await lay(`${D}/${ma}/xuat`)))), p.cua_toi && nut("Bỏ team", bam(async () => { await goi("DELETE", `${D}/${ma}`); di(""); bao(`Đã bỏ ${tenTeam(p.ten, "team")}.`, { hoanTac: async () => { await goi("POST", `${D}/${ma}/lay-lai`); di(ma); } }); }), { bt: "xoa" })));
   dau();
@@ -103,7 +106,7 @@ function veViec(v, nap, cu) {
     p.trang_thai === "chua_dat" && h("div", { class: "hang" }, nut("Nhận", viec(`/phan/${p.so}`, { nhan: true })), nut("Cho làm lại", () => hoiLoi("Làm lại phần của " + p.ten, "Dặn thêm điều gì?", async (loi) => { await goi("POST", `${V}/phan/${p.so}`, { nhan: false, loi }); await nap(); }))));
   const ket = v.ket && h("div", { class: "van-ban" });
   if (ket) veVao(ket, v.ket);
-  return h("li", { class: "the-kinh ung-dung tm-viec" }, h("div", { class: "ud-ten" }, h("h3", {}, v.ten), h("span", { class: "huy" + (["hoi", "nghiem_thu", "loi"].includes(v.trang_thai) ? " cho" : "") }, TT[v.trang_thai])), h("p", { class: "nho" }, [v.ai, lucNao(v.luc, true)].filter(Boolean).join(" · ")),
+  return h("li", { class: "the-kinh ung-dung tm-viec" }, h("div", { class: "ud-ten" }, h("h3", {}, v.ten), h("span", { class: "huy" + (["hoi", "nghiem_thu", "loi"].includes(v.trang_thai) ? " cho" : "") }, TT[v.trang_thai])), h("p", { class: "nho" }, [v.ai, ngayGio(v.luc)].filter(Boolean).join(" · ")),
     v.de.length > v.ten.length + 1 && h("details", {}, h("summary", { class: "nut-chu" }, "Xem lời giao"), h("p", { class: "van-tho" }, v.de)), v.loi && h("p", { class: "nhac" }, v.loi),
     v.phan.length ? h("ol", { class: "tm-phan-ds" }, v.phan.map(phan)) : ["cho", "lam"].includes(v.trang_thai) && h("p", { class: "nho" }, "Trưởng nhóm sẽ chia phần khi tới lượt."),
     ket && (v.trang_thai === "nghiem_thu" ? ket : v.trang_thai === "xong" && h("details", {}, h("summary", { class: "nut-chu" }, "Xem kết quả"), ket)), v.nghi && v.trang_thai === "nghiem_thu" && h("p", { class: "nhac" }, "Người kiểm còn ngờ: " + v.nghi),

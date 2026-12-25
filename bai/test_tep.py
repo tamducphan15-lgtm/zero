@@ -438,6 +438,7 @@ class _Luot:
 
     def __init__(self, bo_nao, ma):
         self.bo_nao, self.ma, self.cwd, self.vet = bo_nao, ma, kho.thu_muc_tep(bo_nao), {}
+        self.buoc, self.chu = {}, ""
 
     def ke(self, ten, du):
         self.vet.setdefault("mang", {})[ten] = du
@@ -500,6 +501,16 @@ def test_lenh_may_doi_hay_xoa_tep_cung_quay_lai_duoc(tam, nao, o):
     goi(tam, "POST", f"/api/tep/ban/{ke['sửa.txt']['ban']}/lay-lai")
     goi(tam, "POST", "/api/tep/lay-lai", ma=[ke["xoá.txt"]["rac"], ke["con/trong.txt"]["rac"]])
     assert [(o / t).read_text("utf-8") for t in ("sửa.txt", "xoá.txt", "con/trong.txt")] == ["cũ sửa.txt", "cũ xoá.txt", "cũ con/trong.txt"]
+
+
+def test_tep_moi_do_lenh_may_lam_ra_thi_ke_la_moi(nao, o):
+    l = _Luot(nao, "t3")
+    l.chu, l.buoc = "", {"1": {"tham_so": {"content": "wb.save('Lương tháng 12.xlsx')"}}, "2": {"tham_so": {}, "tep": {"duong": f"{o.name}/đã kể.txt"}}}
+    mang_tep.truoc_buoc(l, "Bash", {"command": "python lap.py"})
+    for t in ("Lương tháng 12.xlsx", "đã kể.txt", "của người khác.txt"):
+        (o / t).write_text("x", "utf-8")
+    mang_tep.sau_luot(l, "xong")
+    assert l.vet["mang"]["tep"] == [{"duong": f"{o.name}/Lương tháng 12.xlsx", "moi": True}]
 
 
 # ---------- hỏi về tệp đang mở ----------

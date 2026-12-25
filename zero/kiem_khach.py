@@ -3,6 +3,7 @@
 Luật nghiêng về phía chặn: chặn nhầm thì khách đợi người trả lời, còn lọt thì tiệm phải bán theo giá sai."""
 import re
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from functools import lru_cache
 from itertools import combinations
 
@@ -151,7 +152,7 @@ def _so_luong(chu: str) -> set[int]:
     return {1} | {int(x) for x in re.findall(r"(?<![\d.,])(\d{1,4})(?![\d.,]*\d)", chu)} | {s for t, s in chu_so.items() if re.search(rf"\b{t}\b", kho.bo_dau(chu))}
 
 
-def _gia_la(tra: str, khach: str, n: Nguon) -> list[str]:
+def _gia_la(tra: str, khach: str, n: Nguon, dan_gia: list[float] = ()) -> list[str]:
     nhac, nhac_khach = nhac_toi(tra, n), nhac_toi(khach, n)
     sl = {q for q in _so_luong(tra) | _so_luong(khach) if q < 10_000}
     giam = {float(x.replace(",", ".")) for x in _PHAN_TRAM.findall(n.chu)}
@@ -177,9 +178,10 @@ def _gia_la(tra: str, khach: str, n: Nguon) -> list[str]:
             le = [g for m in phi for g in m.gia]
             tong = {sum(c) for r in range(1, 5) for c in combinations(thu, r)} if thu else set()
             tong |= {t + g for t in tong for g in le} | {t * (1 - p / 100) for t in tong for p in giam} | {t * p / 100 for t in tong for p in giam}
-            duoc = bool(re.search(r"\b(?:tong|het|cong|thanh tien|tat ca|bot|giam|coc|la|=)\b", doan)) and _gan(v, sai, tong)
+            duoc = bool(re.search(r"\b(?:tong|het|cong|thanh tien|tat ca|bot|giam|coc|la|=)\b", gon(tra[dau:cuoi]))) and _gan(v, sai, tong)
         if not duoc and not co_vi and re.search(rf"(?<!\d){re.escape(tra[a:b].strip())}(?!\d)", khach):
             duoc = True  # số lượng khách vừa nói, không phải tiền
+        duoc = duoc or _gan(v, sai, dan_gia)
         (xong if duoc else loi).append(v if duoc else tra[a:b].strip())
     return loi
 
@@ -194,13 +196,29 @@ def _phut(m) -> set[int]:
     return {g * 60 + p} if buoi or g > 12 else {g * 60 + p, (g + 12) * 60 + p}
 
 
-def _gio_la(tra: str, khach: str, n: Nguon) -> list[str]:
+def hen_luc(luc: str, nay: datetime) -> datetime | None:
+    """Giờ hẹn viết bằng lời ra một lúc thật: "5 giờ chiều nay", "9 giờ sáng mai (26/12)". Không rõ đúng một giờ hay không rõ ngày nào thì trả trống. Không nói sáng hay chiều thì lấy lúc muộn hơn."""
+    gio = [p for m in _GIO.finditer(luc) if (p := _phut(m))]
+    ngay = re.search(r"\b(\d{1,2})/(\d{1,2})\b", luc)
+    noi = re.search(r"\b(nay|mai)\b", luc)
+    if len(gio) != 1 or not (ngay or noi):
+        return None
+    try:
+        d = datetime(nay.year, int(ngay[2]), int(ngay[1])) if ngay else datetime(nay.year, nay.month, nay.day) + timedelta(days=noi[1] == "mai")
+    except ValueError:
+        return None
+    if ngay and abs((d - nay.replace(tzinfo=None)).days) > 180:  # hẹn 2/1 ghi từ cuối tháng 12
+        d = d.replace(year=d.year + (1 if d < nay.replace(tzinfo=None) else -1))
+    return d + timedelta(minutes=max(gio[0]))
+
+
+def _gio_la(tra: str, khach: str, n: Nguon, ho: bool = False) -> list[str]:
     cua_tiem, cua_khach = ({p for m in _GIO.finditer(c) for p in _phut(m)} for c in (n.chu, khach))
     loi = []
     khoang = lambda c: {(x, y, kho.bo_dau(d)) for x, y, d in _KHOANG.findall(c)}  # noqa: E731
     for d in re.split(r"[\n.!?;](?=\s|$)|\n", tra):
         g = gon(d)
-        khach_duoc = bool(_HEN.search(g) or _PHU.search(g))  # giờ khách tự nói chỉ được nhắc lại để hẹn, hay để nói là không được
+        khach_duoc = ho or bool(_HEN.search(g) or _PHU.search(g))  # giờ khách tự nói chỉ được nhắc lại để hẹn, hay để nói là không được
         for m in _GIO.finditer(d):
             p = _phut(m)
             if p and not p & cua_tiem and not (khach_duoc and p & cua_khach):
@@ -212,7 +230,7 @@ def _gio_la(tra: str, khach: str, n: Nguon) -> list[str]:
             if not any(m[0] in c for c in (n.chu, khach)) and f"{int(m[1])}/{int(m[2])}" not in {f"{int(a)}/{int(b)}" for c in (n.chu, khach) for a, b in _NGAY.findall(c)}:
                 loi.append(m[0])
         for m in _THU.finditer(g):
-            if m[0] not in n.gon and not (khach_duoc and m[0] in gon(khach)):
+            if m[0] not in n.gon and not (khach_duoc and (m[0] in gon(khach) or m[0] in ("thu bay", "thu 7", "chu nhat") and "cuoi tuan" in gon(khach))):
                 loi.append(m[0])
     return loi
 
@@ -270,10 +288,10 @@ def _hua_la(tra: str, n: Nguon) -> list[str]:
     return loi
 
 
-def kiem(tra: str, khach: str, n: Nguon, *, quen: str = "", mon: list[str] = (), loi_dan: str = "", cong_khai: bool = False) -> list[dict]:
-    """Các chỗ không được gửi: [{loai, chi_tiet}], trống là gửi được. `khach`: lời khách trong cuộc này. `quen`: tên tiệm, tên khách. `mon`: các món model khai là tiệm có. `cong_khai`: câu hiện dưới bài đăng, ai cũng đọc được."""
+def kiem(tra: str, khach: str, n: Nguon, *, quen: str = "", mon: list[str] = (), loi_dan: str = "", cong_khai: bool = False, ho: bool = False, dan_gia: list[float] = ()) -> list[dict]:
+    """Các chỗ không được gửi: [{loai, chi_tiet}], trống là gửi được. `khach`: lời khách trong cuộc này. `quen`: tên tiệm, tên khách. `mon`: các món model khai là tiệm có. `cong_khai`: câu hiện dưới bài đăng, ai cũng đọc được. `ho`: người của tiệm sẽ đọc rồi tự gửi, nên nhắc lại giờ khách xin là được. `dan_gia`: giá đọc thẳng từ nguồn mà câu này dẫn."""
     g = gon(tra)
-    phan = {"gia": ("giá không có trong tài liệu", _gia_la(tra, khach, n)), "gio": ("giờ, ngày, thời hạn không có trong tài liệu", _gio_la(tra, khach, n)),
+    phan = {"gia": ("giá không có trong tài liệu", _gia_la(tra, khach, n, dan_gia)), "gio": ("giờ, ngày, thời hạn không có trong tài liệu", _gio_la(tra, khach, n, ho)),
             "lien_lac": ("số điện thoại, địa chỉ mạng không có trong tài liệu", _lien_lac_la(tra, khach, n)), "ten": ("tên không có trong tài liệu", [*_ten_la(tra, khach, n, quen), *_mon_la(mon, khach, n)]),
             "ton": ("nói còn hàng", _ton_la(tra, n, khach)), "hua": ("hứa điều tài liệu không nói", _hua_la(tra, n)),
             "phan_tram": ("phần trăm không có trong tài liệu", [m[0] for m in _PHAN_TRAM.finditer(tra) if m[1].replace(",", ".") not in {x.replace(",", ".") for x in _PHAN_TRAM.findall(n.chu)}]),

@@ -1,7 +1,7 @@
 /* Văn phòng: phòng 3D phủ kín trang, chữ là HTML nằm trên; hoặc danh sách */
-.trang-cot:has(> .vp) { max-width: none; height: 100%; padding: 0; }
+.trang-cot:has(> .vp) { max-width: none; padding: 0; }
 .vp { position: relative; flex: 1; min-height: 0; }
-.vp.ba-chieu { min-height: 420px; overflow: hidden; background: radial-gradient(62% 58% at 50% 52%, var(--accent2-wash-2), transparent 72%); } /* phòng đứng trong một quầng tím tan vào nền trang */
+.vp.ba-chieu { min-height: 420px; overflow: hidden; background: radial-gradient(62% 58% at 50% 52%, var(--mat-re), transparent 74%); } /* phòng đứng trong một quầng ấm tan vào nền trang */
 .vp canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.35s ease-out; touch-action: pan-y; }
 .vp canvas.hien { opacity: 1; }
 .vp-nhan { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

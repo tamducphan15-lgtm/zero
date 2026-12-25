@@ -1,7 +1,9 @@
 // Trang Dùng từ xa (chỉ Chủ): ba cách mở Zero ra ngoài máy này. Khối Đăng nhập ở Cài đặt (mọi người): thiết bị đang vào, mã sáu số.
-import { h, bieu, nut, NET, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, chepChu, lucNao, congTac } from "../dom.js";
+import { h, bieu, nut, NET, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, chepChu, congTac } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { veQr } from "../qr.js";
+import { anh } from "../xung-ho.js";
+import { ngayGio } from "../ngay-gio.js";
 
 NET.tu_xa = "M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.86a10 10 0 0 1 14 0M8.5 16.43a5 5 0 0 1 7 0";
 const ra = (url, chu) => h("a", { href: url, target: "_blank", rel: "noopener" }, chu);
@@ -10,7 +12,7 @@ const buoc = (ds) => h("ol", { class: "cac-buoc-cai" }, ds.map((b) => h("li", {}
 
 const CACH = {
   nha: { ten: "Trong mạng nhà", hop: "Dùng điện thoại, máy tính khác khi đang ở nhà, chung Wi-Fi với máy này.", duoc: "Không phải cài gì. Ra khỏi nhà thì không vào được. Địa chỉ không có https nên không cài được như ứng dụng, không có thông báo đẩy và không nói bằng mic." },
-  tailscale: { ten: "Tailscale", hop: "Dùng ở bất cứ đâu, chỉ những thiết bị của anh chị vào được.", duoc: "Miễn phí cho cá nhân, có https nên đủ mọi tính năng. Mỗi thiết bị phải cài ứng dụng Tailscale, nên liên kết chia sẻ gửi cho khách thì khách không mở được." },
+  tailscale: { ten: "Tailscale", get hop() { return `Dùng ở bất cứ đâu, chỉ những thiết bị của ${anh()} vào được.`; }, duoc: "Miễn phí cho cá nhân, có https nên đủ mọi tính năng. Mỗi thiết bị phải cài ứng dụng Tailscale, nên liên kết chia sẻ gửi cho khách thì khách không mở được." },
   mien: { ten: "Tên miền riêng", hop: "Dùng ở bất cứ đâu, không phải cài gì trên điện thoại, gửi được liên kết cho khách.", duoc: "Cần một tên miền đã đưa vào Cloudflare (miễn phí, trừ tiền mua tên miền). Ai có địa chỉ cũng tới được trang đăng nhập, nên đặt mật khẩu dài và bật mã sáu số ở Cài đặt." },
 };
 const TT = { dang: ["Đang mở", ""], thong: ["Đã thông", "tot"], loi: ["Chưa được", "loi"] };
@@ -50,7 +52,7 @@ async function trangTuXa(goc) {
       h("div", { class: "ud-dau" }, h("div", {}, h("p", {}, dangMo.length ? `Đang mở: ${dangMo.map((c) => CACH[c.ma].ten).join(", ")}.` : "Zero đang chỉ mở được trên chính máy này."),
         h("p", { class: "nho" }, "Vào từ ngoài vẫn phải đăng nhập, và Zero không chạy lệnh máy. Lệnh máy chỉ chạy khi ngồi ở máy này.")),
         dangMo.length > 0 && nut("Tắt hết", lam(() => goi("DELETE", "/tu-xa")), { kieu: "nut-nguy" })),
-      h("div", { class: "the-kinh khoi" }, h("h2", {}, "Nên chọn cách nào"), h("ul", { class: "chon-cach" }, h("li", {}, h("strong", {}, "Chỉ dùng ở nhà: "), "trong mạng nhà."), h("li", {}, h("strong", {}, "Một mình anh chị, đi đâu cũng dùng: "), "Tailscale."),
+      h("div", { class: "the-kinh khoi" }, h("h2", {}, "Nên chọn cách nào"), h("ul", { class: "chon-cach" }, h("li", {}, h("strong", {}, "Chỉ dùng ở nhà: "), "trong mạng nhà."), h("li", {}, h("strong", {}, `Một mình ${anh()}, đi đâu cũng dùng: `), "Tailscale."),
         h("li", {}, h("strong", {}, "Nhiều người cùng dùng, hay cần gửi liên kết cho khách: "), "tên miền riêng."))),
       ...r.ds.map((c) => theCach(c, r.cong)));
   }
@@ -62,7 +64,7 @@ async function trangTuXa(goc) {
       h("p", {}, hop_), h("p", { class: "nho" }, duoc),
       c.bat && c.loi && h("div", { class: "con-nghi" }, bieu("canh_bao", 16), h("div", {}, h("p", {}, c.loi), c.cach_sua && h("p", { class: "nho" }, c.cach_sua), c.bam && h("a", { class: "nut", href: c.bam[1], target: "_blank", rel: "noopener" }, c.bam[0]))),
       c.bat && c.url && h("div", { class: "tu-xa-dia-chi" }, veQr(c.url, "Mã QR mở " + c.url), h("div", { class: "khoi" }, h("p", { class: "dia-chi" }, c.url), chepNut(c.url),
-        h("p", { class: "nho" }, c.khach ? `Máy khác vào bằng địa chỉ này lần cuối: ${lucNao(c.khach, true)}.` : "Chưa có máy nào khác vào bằng địa chỉ này. Quét mã bằng điện thoại để thử."))),
+        h("p", { class: "nho" }, c.khach ? `Máy khác vào bằng địa chỉ này lần cuối: ${ngayGio(c.khach)}.` : "Chưa có máy nào khác vào bằng địa chỉ này. Quét mã bằng điện thoại để thử."))),
       h("div", { class: "hang" }, c.bat ? [nut("Tắt", lam(tat), { kieu: "nut-nguy" }), c.url ? nut("Kiểm tra lại", lam(() => goi("POST", `/tu-xa/${c.ma}/kiem`)), { bt: "thu_lai" }) : c.trang_thai === "loi" && nut("Mở lại", lam(() => goi("POST", "/tu-xa/" + c.ma)), { bt: "thu_lai" })]
         : c.ma === "mien" ? c.co_khoa && nut("Mở " + c.ten_mien, lam(() => goi("POST", "/tu-xa/mien")), { kieu: "nut-xac-nhan" }) : nut(c.ma === "nha" ? "Mở cho mạng nhà" : "Mở qua Tailscale", lam(() => goi("POST", "/tu-xa/" + c.ma)), { kieu: "nut-xac-nhan" })), !c.bat && (c.ma !== "mien" || c.co_khoa) && h("p", { class: "nho" }, "Bấm là mở ngay. Muốn thôi thì bấm Tắt."), xemBuoc].filter(Boolean));
   }
@@ -92,7 +94,7 @@ function khoiDangNhap() {
   const veHai = (bat) => o.replaceChildren(congTac(bat, "Hỏi mã sáu số khi vào từ ngoài", async (moi) => {
     if (moi) { moHaiLop(veHai); veHai(false); } else { await goi("DELETE", "/hai-lop"); bao("Đã tắt mã sáu số."); }
   }));
-  const vePhien = (r) => ds.replaceChildren(...r.map((p) => h("li", {}, h("div", {}, h("strong", {}, p.ten), h("p", { class: "nho" }, [p.may_nay ? "Thiết bị này" : p.dung ? "Dùng lần cuối " + lucNao(p.dung, true) : "", p.tu].filter(Boolean).join(" · "))),
+  const vePhien = (r) => ds.replaceChildren(...r.map((p) => h("li", {}, h("div", {}, h("strong", {}, p.ten), h("p", { class: "nho" }, [p.may_nay ? "Thiết bị này" : p.dung ? "Dùng lần cuối " + ngayGio(p.dung) : "", p.tu].filter(Boolean).join(" · "))),
     !p.may_nay && nut("Đăng xuất", async (e) => { e.currentTarget.disabled = true; try { vePhien(await goi("DELETE", "/phien/" + p.ma)); } catch (x) { baoLoi(x); nap(); } }, { "aria-label": "Đăng xuất " + p.ten }))),
     ...(r.length > 2 ? [h("li", {}, nut("Đăng xuất mọi thiết bị khác", async () => { try { vePhien(await goi("DELETE", "/phien")); } catch (x) { baoLoi(x); } }, { kieu: "nut-nguy" }))] : []));
   const nap = () => lay("/phien").then(vePhien, (e) => ds.replaceChildren(h("li", {}, khoiLoi(e, nap))));

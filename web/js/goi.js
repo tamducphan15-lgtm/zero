@@ -62,3 +62,4 @@ export function dayTep(tep, ten) {
   f.append("tep", tep, ten || tep.name);
   return goi("POST", "/tep", f);
 }
+

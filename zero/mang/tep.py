@@ -766,6 +766,7 @@ def _chu_de_tim(duong: str) -> str:
 
 
 # ---------- Zero sửa tệp trong lượt: giữ bản trước ----------
+_truoc_lenh: dict[str, set[str]] = {}  # lượt → các tệp đã có trước lệnh máy đầu tiên của nó
 _lenh_dung: dict[str, dict[str, str]] = {}  # lượt → {tệp có tên trong lệnh máy: bản cất trước lúc lệnh chạy}
 
 
@@ -774,6 +775,8 @@ def truoc_buoc(l: "luot.Luot", ten: str, a: dict) -> None:
     if l.thu:
         return
     if ten == "Bash":
+        if l.ma not in _truoc_lenh:
+            _truoc_lenh[l.ma] = {t for t, _ in _moi_tep(_goc(l.bo_nao))}
         for p in _nhac_toi(l, str(a.get("command") or "")):
             with _sua():
                 if ma := _giu(l.bo_nao, p, "zero", l.ma):
@@ -804,7 +807,11 @@ def _ke(l: "luot.Luot", duong: str, **kem) -> None:
 
 
 def _xet_lenh(l: "luot.Luot") -> None:
-    """Lệnh máy đã đổi tệp nào thì kể, đã xoá tệp nào thì đưa vào thùng rác."""
+    """Lệnh máy đã đổi tệp nào thì kể, đã xoá tệp nào thì đưa vào thùng rác, đã làm ra tệp mới nào mà chính lượt này gọi tên thì kể là mới."""
+    if (cu := _truoc_lenh.pop(l.ma, None)) is not None:
+        noi = json.dumps([b["tham_so"] for b in l.buoc.values()], ensure_ascii=False) + l.chu  # tên tệp có khi nằm trong kịch bản chứ không trong câu lệnh
+        for duong in [t for t, e in _moi_tep(_goc(l.bo_nao)) if t not in cu and e.name in noi and not any(b.get("tep", {}).get("duong") == t for b in l.buoc.values())][:10]:
+            _ke(l, duong, moi=True)
     for duong, ma in _lenh_dung.pop(l.ma, {}).items():
         p = luot.duong_tep(l.bo_nao, duong)
         if p.is_file():

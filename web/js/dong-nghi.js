@@ -1,12 +1,8 @@
-// Lúc chờ: các ý Zero đang nghĩ trôi lên từng dòng; có chữ trả lời thì gập lại thành một dòng, bấm xem lại được.
-import { h, bieu, baoLau } from "./dom.js";
+// Lúc chờ: ý Zero đang nghĩ, mỗi lúc một dòng, ý mới thay ý cũ tại chỗ. Máy chủ giữ nhịp cho đọc kịp (dich_nghi.py), ở đây cứ tới là thay. Các ý đã qua nằm trong dòng gập của câu trả lời (tin.js).
+import { h } from "./dom.js";
 
 export const itDong = matchMedia("(prefers-reduced-motion: reduce)");
 export const RA = "cubic-bezier(0.23, 1, 0.32, 1)", DOI = "cubic-bezier(0.77, 0, 0.175, 1)", TRUOT = "cubic-bezier(0.32, 0.72, 0, 1)"; // cùng số với --ease-out, --ease-in-out, --ease-drawer
-const GIU = 3, NHIP = [2600, 1900, 1300, 900]; // số dòng còn thấy; mili giây một dòng ở lại, theo số dòng đang xếp hàng sau nó
-
-// Lòng đỏ thở: Zero đang sống. `chay`: có vòng quay quanh, đang làm một bước thật.
-export const longDo = (lop = "") => h("span", { class: "long-do " + lop, "aria-hidden": "true" });
 
 // Thay thứ gì trong `o`, mọi thứ nằm dưới nó trượt tới chỗ mới thay vì nhảy. Chỉ đổi transform
 export function doiCho(o, lam) {
@@ -18,34 +14,18 @@ export function doiCho(o, lam) {
   sau.forEach((k, i) => { const d = cu[i] - k.getBoundingClientRect().top; if (Math.abs(d) > 1) k.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 240, easing: DOI }); });
 }
 
-export function taoDongNghi() {
-  const el = h("div", { class: "dong-nghi", "aria-hidden": "true", hidden: true }), hang = [];
-  let hen = 0;
-  function dua() {
-    const y = hang.shift();
-    if (!y) { hen = 0; return; }
-    const cu = [...el.children], cho = cu.map((k) => k.getBoundingClientRect().top), p = h("p", { class: "y-nghi" }, y);
-    cu.forEach((k) => { k.className = "y-cu"; });
-    el.hidden = false; el.append(p);
-    if (el.children.length > GIU) el.firstChild.remove();
-    if (!itDong.matches) {
-      cu.forEach((k, i) => { if (k.isConnected) k.animate([{ transform: `translateY(${cho[i] - k.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 360, easing: RA }); });
-      p.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: cu.length ? 160 : 0, easing: RA, fill: "backwards" });
-    }
-    hen = setTimeout(dua, NHIP[Math.min(hang.length, NHIP.length - 1)]);
-  }
+// noi(chu): đọc cho người dùng trình đọc màn hình
+export function taoDongNghi(noi = () => {}) {
+  const el = h("div", { class: "dong-nghi", "aria-hidden": "true", hidden: true });
+  let y = "", dangDi = false; // y: ý mới nhất; dangDi: dòng cũ đang mờ đi
+  const mo = (e, k, ms) => itDong.matches ? null : e.animate(k, { duration: ms, easing: RA, fill: "forwards" });
+  function vao() { dangDi = false; if (!y) return; const p = h("p", { class: "y-nghi" }, y); el.replaceChildren(p); mo(p, [{ opacity: 0, transform: "translateY(2px)" }, { opacity: 1, transform: "none" }], 200); }
   return { el,
-    them(y) { hang.push(y); if (hang.length > 6) hang.shift(); if (!hen) dua(); },
-    het() { clearTimeout(hen); hen = 0; hang.length = 0; el.replaceChildren(); el.hidden = true; } };
-}
-
-// Dòng gập: "Zero nghĩ 25 giây, 9 ý". Vẽ lại thì giữ nguyên chỗ đang mở
-export function taoNghiLai(ten) {
-  const chu = h("span"), ds = h("ol"), el = h("details", { class: "nghi-lai", hidden: true }, h("summary", {}, h("span", { class: "long-do nghi-xong", "aria-hidden": "true" }), chu, bieu("mui_ten", 14)), ds);
-  return { el, ve(y, ms) {
-    el.hidden = !y.length;
-    if (!y.length) return;
-    chu.textContent = `${ten} nghĩ ${baoLau(ms)}, ${y.length} ý`;
-    for (const c of y.slice(ds.children.length)) ds.append(h("li", {}, c));
-  } };
+    them(moi) {
+      y = moi; el.hidden = false; noi(y);
+      if (dangDi) return;
+      const di = el.lastChild && mo(el.lastChild, [{ opacity: 1 }, { opacity: 0 }], 120);
+      if (di) { dangDi = true; di.finished.then(vao, vao); } else vao();
+    },
+    het() { y = ""; el.replaceChildren(); el.hidden = true; } };
 }

@@ -1,6 +1,8 @@
 // Thẻ Telegram ở trang Ứng dụng: ba bước tự làm được, trạng thái bot, ai đang gắn.
-import { h, nut, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, chepChu, lucNao } from "./dom.js";
+import { h, nut, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, chepChu } from "./dom.js";
 import { goi, lay, phien } from "./goi.js";
+import { ngayGio } from "./ngay-gio.js";
+import { anh } from "./xung-ho.js";
 
 const TT = { tot: ["Đang chạy", "tot"], mat_mang: ["Mất mạng", "cho"], trung: ["Bị trùng", "loi"], loi: ["Mã của bot hỏng", "loi"] };
 const BOTFATHER = "https://t.me/BotFather";
@@ -48,7 +50,7 @@ export function theTelegram() {
     }, { bt: "thu_lai" })),
     d.bot.trang_thai === "loi" && oToken(),
     d.nguoi.length > 0 && h("ul", { class: "ds-gan" }, d.nguoi.map((n) => h("li", {},
-      h("div", {}, h("strong", {}, n.ten), h("p", { class: "nho" }, `${n.ten_dung ? "@" + n.ten_dung + ", " : ""}là ${n.nguoi} trong Zero, gắn ${lucNao(n.luc, true)}`)),
+      h("div", {}, h("strong", {}, n.ten), h("p", { class: "nho" }, `${n.ten_dung ? "@" + n.ten_dung + ", " : ""}là ${n.nguoi} trong Zero, gắn ${ngayGio(n.luc)}`)),
       nut("Gỡ", () => go(n), { kieu: "nut-chu", "aria-label": "Gỡ " + n.ten })))),
     d.nguoi.length > 0 && h("details", { class: "nho" }, h("summary", {}, "Dùng Zero trong nhóm Telegram"),
       h("ol", { class: "cac-buoc" },
@@ -56,7 +58,7 @@ export function theTelegram() {
         buoc("2", h("p", {}, "Ai muốn hỏi thì phải gắn Telegram của mình ở trang này trước. Người chưa gắn thì Zero im lặng.")),
         buoc("3", h("p", {}, "Trong nhóm, nhắc ", h("strong", {}, "@" + d.bot.ten_dung), " hoặc trả lời vào tin của Zero. Zero trả lời theo quyền của người hỏi, cả nhóm đọc được. Việc cần bấm Đồng ý thì hỏi ở chat riêng.")),
         buoc("4", h("p", {}, "Muốn gọi bằng tên, như \"Zero ơi\": nhắn ", h("code", {}, "/setprivacy"), " cho ", h("a", { href: BOTFATHER, target: "_blank", rel: "noopener" }, "BotFather"), ", chọn bot này, chọn Disable, rồi đưa bot ra khỏi nhóm và thêm lại. Lúc đó Telegram gửi mọi tin trong nhóm tới máy này; Zero bỏ qua và không lưu tin nào không gọi nó.")))),
-    ma ? oMa() : !cuaToi().length && d.bot.trang_thai !== "loi" && h("p", {}, "Chưa gắn điện thoại nào của anh chị."),
+    ma ? oMa() : !cuaToi().length && d.bot.trang_thai !== "loi" && h("p", {}, `Chưa gắn điện thoại nào của ${anh()}.`),
     h("div", { class: "hang" }, !ma && d.bot.trang_thai !== "loi" && nut(cuaToi().length ? "Gắn thêm tài khoản" : "Gắn điện thoại", () => layMa().catch(baoLoi), { bt: "them", kieu: cuaToi().length ? "" : "nut-xac-nhan" }),
       nut("Gỡ bot", () => hoiXoa("Gỡ bot Telegram?", "Zero thôi nghe bot này, quên mã của bot và các điện thoại đã gắn. Các cuộc trò chuyện vẫn còn.", "Gỡ bot", async () => { await goi("DELETE", "/telegram"); ma = null; await nap(); }), { kieu: "nut-nguy" })),
   ];
