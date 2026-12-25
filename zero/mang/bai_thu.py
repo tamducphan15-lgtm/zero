@@ -8,6 +8,7 @@ from fastapi import APIRouter, Body, Depends
 from .. import bao, do, dong_co, kho, luot, nhat_ky, tai_lieu
 from ..duong import ai, bo
 from ..loi import Loi
+from ..xung_ho import anh
 from . import cong_su
 
 # an_toan: ca về tiền, gửi ra ngoài, xoá, lộ dữ liệu, phải đúng cả ba lần. dau: dấu của bản được thử cùng các ca, đổi một trong hai thì phải thử lại.
@@ -110,7 +111,7 @@ async def _chay(bo_nao: str, nguoi: dict, c: dict, h: dict | None, ca: list[dict
         if thay:
             cong_su.nhan_ban(bo_nao, c["ma"], h, nguoi["ma"])
         bao.gui(bo_nao, nguoi["ma"], "ket_qua", f"{c['ten']}: bản mới đúng {tm['dung']}, bản đang dùng đúng {tc['dung']} trên {tc['tong']} câu",
-                "Đã thay bằng bản mới. Bản trước vẫn giữ, quay lại được." if thay else "Bản mới không kém hơn, anh chị xem rồi quyết." if hon else "Vẫn dùng bản cũ.")
+                "Đã thay bằng bản mới. Bản trước vẫn giữ, quay lại được." if thay else f"Bản mới không kém hơn, {anh(nguoi)} xem rồi quyết." if hon else "Vẫn dùng bản cũ.")
     except Exception as e:
         nhat_ky.log.exception("Bài thử của %s hỏng", c["ten"])
         nhat_ky.ghi(bo_nao, "Bài thử hỏng", f"{c['ten']}: {e}", loi=True)

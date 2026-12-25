@@ -18,6 +18,7 @@ from fastapi import APIRouter, Body, Depends
 from .. import bao, hoi_thoai, kho, kiem, luot, nguoi, nhat_ky, quyen, theo_lich
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
+from ..xung_ho import anh
 from . import bang_viec, cong_su
 
 BANG = ["""
@@ -357,7 +358,7 @@ def _nhac_dut(t: dict) -> str:
 def _hoi_nguoi(bo_nao: str, v: dict, b: dict, vi_sao: str, tu: tuple[str, ...], trang_thai: str = "hoi") -> None:
     if not _doi(bo_nao, b, tu, trang_thai=trang_thai, loi=vi_sao):
         return
-    dau = {"duyet": "Cần duyệt", "kiem": "Chưa đạt, cần anh chị xem"}.get(b["buoc"]["loai"], "Chưa làm được")
+    dau = {"duyet": "Cần duyệt", "kiem": f"Chưa đạt, cần {anh(v['nguoi'])} xem"}.get(b["buoc"]["loai"], "Chưa làm được")
     bao.gui(bo_nao, v["nguoi"], "hong" if trang_thai == "hong" else "can_quyet", f"{dau}: {v['ten']}, bước {b['buoc']['ten']}", vi_sao, viec=v["ma"])
 
 
@@ -407,7 +408,7 @@ def tu_choi_the(bo_nao: str, lan: str) -> None:
     """Thẻ của bước đang đợi vừa bị bấm Không sau khi lượt đã hết: đổi câu hỏi, để người chọn đi tiếp hay không."""
     for b in _cac(bo_nao, lan):
         if b["trang_thai"] == "hoi" and b["loi"].startswith(DOI_THE) and not kho.mot(bo_nao, "SELECT 1 FROM the WHERE hoi_thoai=? AND trang_thai='cho_muon' AND luc>=?", b["hoi_thoai"], luot.moc_the()):
-            _doi(bo_nao, b, ("hoi",), loi="Anh chị đã bấm Không nên thao tác đó chưa làm. Nhận là đi tiếp với kết quả đang có.")
+            _doi(bo_nao, b, ("hoi",), loi="Đã bấm Không nên thao tác đó chưa làm. Nhận là đi tiếp với kết quả đang có.")
 
 
 # ---------- xong, mở lại ----------

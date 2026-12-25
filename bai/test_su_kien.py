@@ -463,5 +463,5 @@ def test_the_nguon_noi_tin_vua_toi_dang_o_dau(tam, nguon):
     the = next(x for x in tam.goi("GET", "/api/bang-viec")["can"] if x["kieu"] == "the")["the"]["ma"]
     tam.goi("POST", f"/api/the/{the}", dong_y=False)
     doi(lambda: cuoi()["trang_thai"] == "chua_lam" and not cuoi()["cho_bam"], 20)  # bấm Không thì không phải là đã xong
-    assert cuoi()["loi"] == "Anh chị đã bấm Không."
+    assert cuoi()["loi"] == "Đã bấm Không."
     assert tam.goi("GET", "/api/su-kien/telegram") == {"co": False}

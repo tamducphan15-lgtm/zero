@@ -14,8 +14,9 @@ import httpx
 from fastapi import APIRouter, Body, Depends
 
 from .. import bao, dong_co, goi_web, ket_noi, kho, nhat_ky
-from ..duong import bo, can, chi_chu
+from ..duong import ai, bo, can, chi_chu
 from ..loi import Loi
+from ..xung_ho import anh
 from . import ky_nang as kn
 
 BANG = ["""CREATE TABLE kho_nguon(ma TEXT PRIMARY KEY, repo TEXT NOT NULL, nhanh TEXT NOT NULL, nguoi TEXT NOT NULL, da_xem TEXT NOT NULL DEFAULT '', moi TEXT NOT NULL DEFAULT '', xem_luc TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL, UNIQUE(repo, nhanh));
@@ -227,7 +228,7 @@ async def kiem_moi(bo_nao: str, g: dict) -> str:
         moi = ban if any(d["doi"] or d["mat"] for d in khac(bo_nao, g["ma"], await _tai(g["repo"], ban))) else ""
         kho.sua(bo_nao, "kho_nguon", g["ma"], da_xem=ban, moi=moi)
         if moi and not g["moi"]:
-            bao.gui(bo_nao, g["nguoi"], "ket_qua", f"Kho {g['repo']} có bản mới", "Kỹ năng hay ứng dụng anh chị lấy từ đó vừa được tác giả sửa. Vào Kho Zero để xem khác gì rồi mới cập nhật.")
+            bao.gui(bo_nao, g["nguoi"], "ket_qua", f"Kho {g['repo']} có bản mới", f"Kỹ năng hay ứng dụng {anh(g['nguoi'])} lấy từ đó vừa được tác giả sửa. Vào Kho Zero để xem khác gì rồi mới cập nhật.")
         g["moi"] = moi
     kho.sua(bo_nao, "kho_nguon", g["ma"], xem_luc=kho.bay_gio())
     return g["moi"]
@@ -378,11 +379,11 @@ async def xem_khac(ma: str, b: str = Depends(bo)):
 
 
 @router.post("/api/kho-zero/{ma}/cap-nhat")
-async def cap_nhat(ma: str, ban: str = can(), muc: list[str] = Body(), b: str = Depends(bo)):
+async def cap_nhat(ma: str, ban: str = can(), muc: list[str] = Body(), n: dict = Depends(ai), b: str = Depends(bo)):
     """Chỉ nhận đúng bản người vừa xem."""
     g = _nguon(b, ma)
     if ban != g["moi"]:
-        raise Loi("Kho lại vừa có bản mới hơn bản anh chị đang xem.", "Mở lại phần khác biệt rồi bấm lần nữa.", 409)
+        raise Loi(f"Kho lại vừa có bản mới hơn bản {anh(n)} đang xem.", "Mở lại phần khác biệt rồi bấm lần nữa.", 409)
     ds = await asyncio.to_thread(khac, b, ma, await _tai(g["repo"], ban))
     lay = [d for d in ds if d["ma"] in muc and d["doi"]]
     await tom(b, [d["_k"] for d in lay if d["loai"] == "ky_nang"])

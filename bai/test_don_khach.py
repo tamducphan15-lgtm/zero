@@ -57,7 +57,7 @@ def test_gio_hen_da_qua_thi_hoi_lai_truoc_khi_nhan(tam, bot, khach_moi, nao):  #
     k = khach_moi()
     k.nhan("đặt trà")
     c = kho.mot(nao, "SELECT * FROM kh_cuoc WHERE ngoai=?", k.ma)
-    qua = (datetime.now() - timedelta(minutes=2)) if datetime.now().hour or datetime.now().minute > 2 else datetime.now() - timedelta(days=1)
+    qua = (datetime.now() - timedelta(days=1)).replace(hour=23, minute=0)  # giờ trước 12 không nói sáng hay chiều thì hiểu là tối, nên bài chạy buổi sáng phải tránh
     nd = {"mon": [{"ten": "Trà", "sl": 1, "gia": 30000, "ghi": ""}], "ten": "Lan", "dien_thoai": "0900000001", "dia_chi": "", "ghi": "", "lay": True}
     cu, moi = (don_khach._them(nao, "don", c, {**nd, "luc": luc}) for luc in (f"{qua:%H:%M} ngày {qua:%d/%m}", "9 giờ sáng mai"))
     ds = {d["ma"]: d for d in tam.goi("GET", "/api/don-khach")["ds"]}

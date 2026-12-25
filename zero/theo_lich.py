@@ -232,7 +232,7 @@ def ve_bam_tay(bo_nao: str, lan: str | None) -> bool:
 def chua_dong_y(bo_nao: str, lan: str) -> str:
     """Lượt hết êm mà việc cần bấm vẫn chưa làm: vì sao. Trống là không vướng thẻ nào, hay đã có thẻ được bấm Đồng ý."""
     the = {t["trang_thai"] for t in kho.doc(bo_nao, "SELECT trang_thai FROM the WHERE lan=?", lan)}
-    return "" if not the or "dong_y" in the else "Anh chị đã bấm Không." if "khong" in the else "Chưa ai bấm thẻ hỏi."
+    return "" if not the or "dong_y" in the else "Đã bấm Không." if "khong" in the else "Chưa ai bấm thẻ hỏi."
 
 
 def dang_doi_bam(bo_nao: str, lan: str) -> bool:
@@ -299,7 +299,7 @@ def _nhan_lan(bo_nao: str, v: dict, hen: datetime, tre: bool, toi: datetime | No
     return ma
 
 
-async def chay_ngay(bo_nao: str, nguoi_: str, ma: str, vi_sao: str = "Anh chị bấm Chạy ngay") -> None:
+async def chay_ngay(bo_nao: str, nguoi_: str, ma: str, vi_sao: str = "Bấm Chạy ngay") -> None:
     v, nay = _lay(bo_nao, nguoi_, ma), dong_ho()
     if v["kieu"] == "lam" and bang_viec.dang_tat(bo_nao):
         raise Loi(*bang_viec.TAT)

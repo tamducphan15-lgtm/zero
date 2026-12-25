@@ -11,6 +11,7 @@ import httpx
 
 from . import bao, cach_lam, chu_tg, hoi_thoai, kho, kiem, luot, may_tieng, nguoi, nhat_ky, telegram, theo_lich, viec_dai
 from .loi import Loi
+from .xung_ho import anh
 
 NHIP = 0.4  # giây giữa hai lần ngó sổ
 GOM = 1.5  # im chừng này giây thì coi như đã nhắn hết ý
@@ -272,7 +273,7 @@ class Bot:
                 if not x["hoi"]:
                     tri_nho.hoan_tac(bo, n["ma"], x["ma"], tin)
             kho.ghi(bo, "UPDATE tg_di SET con_nut=? WHERE chat=? AND loai='tra' AND khoa=?", VE_LAI, chat, tin)
-            return "Đã bỏ, Zero không nhớ điều này." if viec == "n" else "Đã ghi theo lời anh chị."
+            return "Đã bỏ, Zero không nhớ điều này." if viec == "n" else f"Đã ghi theo lời {anh(n)}."
         return ""
 
     def _tg(self, chat: str, tin: str) -> dict:
@@ -363,7 +364,7 @@ class Bot:
         """Nhiều tin liền nhau thành một câu: lời của người trước, tin chuyển tiếp sau."""
         loi_minh, chuyen, tep, che, nghe = [], [], [], [], []
         if any("voice" in t for h in nhom for t in (h["goi"], h["goi"].get("reply_to_message") or {})) and not may_tieng.GOI["nghe"].co():
-            await self.noi(chat, "Zero cần tải bộ nghe tiếng Việt một lần, 60 MB, rồi mới nghe được tin thoại. Tin thoại được nghe ngay trên máy của anh chị, không gửi đi đâu. "
+            await self.noi(chat, f"Zero cần tải bộ nghe tiếng Việt một lần, 60 MB, rồi mới nghe được tin thoại. Tin thoại được nghe ngay trên máy của {anh(n)}, không gửi đi đâu. "
                                  "Khi trả lời bằng tin thoại, Zero dùng giọng đọc của Microsoft: chữ của câu trả lời được gửi tới đó. Đổi ở Cài đặt, mục Giọng nói.",
                            [[("Tải bộ nghe, 60 MB", f"g:{nhom[0]['so']}:{nhom[-1]['so']}")]], tra_loi=_tin_nhom(chat, nhom))
             return

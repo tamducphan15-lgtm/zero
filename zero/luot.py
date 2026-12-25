@@ -13,6 +13,7 @@ from . import bao, cach_lam, cong_ung_dung, dich_nghi, dong_co, hoc, hoi_thoai, 
 from .loi import Loi
 from .mang import cong_su
 from .nguoi import co_may
+from .xung_ho import anh
 
 cong = 7801
 dang_chay: dict[str, "Luot"] = {}
@@ -327,7 +328,7 @@ async def _chay(l: Luot, vao: str) -> None:
                         raise
                     hong = e  # đã chia mục rồi mới hỏng: phiên sau làm tiếp
             if l.the_duyet and l.the_duyet["cong_cu"] != "xin_phep" and not l.the_duyet["da_chay"]:
-                raise Loi("Zero chưa chạy được việc anh chị vừa đồng ý.", "Bấm Thử lại, không cần bấm Đồng ý lần nữa.", loai="zero")
+                raise Loi(f"Zero chưa chạy được việc {anh(l.nguoi)} vừa đồng ý.", "Bấm Thử lại, không cần bấm Đồng ý lần nữa.", loai="zero")
             if not l.dai:
                 trang_thai = "xong"
                 if not l.thu:

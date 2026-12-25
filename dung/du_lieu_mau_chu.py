@@ -38,7 +38,7 @@ _DAI = [
     "N:Ai quản quán đó khi tôi ở đây?", "Z:Nên có một ca trưởng đã làm ở tiệm hiện tại ít nhất sáu tháng. Khoa hợp nhất: đã quen công thức và từng nhận hàng, đối chiếu tiền cuối ngày.",
     "N:Khoa thì được, nhưng lên đó phải lo chỗ ở.", "Z:Phòng trọ gần Hồ Tùng Mậu khoảng 2,5 tới 3 triệu một tháng. Nếu tiệm trả một nửa thì mỗi năm thêm chừng 17 triệu.",
     "N:Tính giúp số ly phải bán để hoà vốn mỗi ngày.", "Z:Mỗi ly lãi gộp khoảng 21.000 đ. Chi cố định một tháng là 74 triệu: thuê 26, lương 22, điện nước 9, trả góp máy 12, khác 5.\n\n```\n74.000.000 / 21.000 / 30 = 117,5\n```\n\nCần bán **118 ly một ngày** là hoà vốn.",
-    "N:Có rủi ro nào tôi chưa nghĩ tới?", "Z:Bốn điều hay bị quên:\n\n1. Mùa mưa từ tháng 5 tới tháng 10, khách ngồi ngoài gần như không có.\n2. Hạt rang ở độ cao khác thì phải chỉnh lại độ xay.\n3. Hợp đồng thuê dưới ba năm thì chưa kịp lấy lại tiền sửa sang.\n4. Anh chị đi lại mỗi tuần, tốn cả sức lẫn khoảng 3 triệu một tháng.",
+    "N:Có rủi ro nào tôi chưa nghĩ tới?", "Z:Bốn điều hay bị quên:\n\n1. Mùa mưa từ tháng 5 tới tháng 10, khách ngồi ngoài gần như không có.\n2. Hạt rang ở độ cao khác thì phải chỉnh lại độ xay.\n3. Hợp đồng thuê dưới ba năm thì chưa kịp lấy lại tiền sửa sang.\n4. Đi lại mỗi tuần, tốn cả sức lẫn khoảng 3 triệu một tháng.",
     "N:Tóm lại nên làm không?", "Z:Nên làm nếu đủ ba điều: có sẵn **400 triệu** không phải vay, thuê được ít nhất ba năm, và Khoa đồng ý lên quản. Thiếu một điều thì đợi thêm, tiệm hiện tại vẫn còn chỗ để bán thêm buổi chiều.",
 ]
 
@@ -46,13 +46,13 @@ CUOC = [
     {"ten": "Kế hoạch mở quán thứ hai ở Đà Lạt", "gio": 3, "ghim": True, "du_an": "Quán thứ hai ở Đà Lạt", "tin": _DAI},
     {"ten": "Soát hợp đồng thuê nhà bà Hạnh, điều khoản tăng giá và lấy lại mặt bằng trước hạn", "gio": 21, "du_an": "Quán thứ hai ở Đà Lạt", "tin": ["N:Hợp đồng thuê có chỗ nào bất lợi không?", "Z:Có hai chỗ. Giá thuê tăng 10% mỗi năm mà không cần báo trước, và tiền cọc không nói rõ ngày trả lại."]},
     {"ten": "Thiệp cảm ơn khách quen", "gio": 30, "du_an": "Tết", "tin": ["N:Viết câu ghi thiệp, dưới 20 chữ", "Z@Viết bài:Cảm ơn anh chị đã ghé Mây suốt một năm. Tết ấm, và hẹn gặp lại bên ly cà phê đầu xuân."]},
-    {"ten": "Bảng giá Tết", "gio": 0.4, "moi": True, "ghim": True, "tin": ["N:Làm bảng giá Tết, mỗi món cộng thêm 5.000 đ", "Z:Bảng giá Tết đã soạn xong, còn đợi anh chị đồng ý rồi mới ghi vào tệp.\n\n| Món | Giá thường | Giá Tết |\n|---|---:|---:|\n| Cà phê sữa đá | 29.000 đ | 34.000 đ |\n| Bạc xỉu | 32.000 đ | 37.000 đ |\n| Muối Mây | 39.000 đ | 44.000 đ |\n| Trà đào cam sả | 45.000 đ | 50.000 đ |"]},
+    {"ten": "Bảng giá Tết", "gio": 0.4, "moi": True, "ghim": True, "tin": ["N:Làm bảng giá Tết, mỗi món cộng thêm 5.000 đ", "Z:Bảng giá Tết đã soạn xong, bấm Đồng ý thì Zero ghi vào tệp.\n\n| Món | Giá thường | Giá Tết |\n|---|---:|---:|\n| Cà phê sữa đá | 29.000 đ | 34.000 đ |\n| Bạc xỉu | 32.000 đ | 37.000 đ |\n| Muối Mây | 39.000 đ | 44.000 đ |\n| Trà đào cam sả | 45.000 đ | 50.000 đ |"]},
     {"ten": "Doanh thu tuần này", "gio": 1.5, "moi": True, "tin": ["N:Tuần này bán được bao nhiêu?", "Z:Tuần này được **48.735.000 đ**, tăng 6,2% so với tuần trước. Thứ Bảy cao nhất, 9.120.000 đ. Buổi chiều các ngày trong tuần còn thấp.", "N:Chiều thấp vì sao?", "Z:Từ 14 tới 17 giờ chỉ bán được 21% số ly, trong khi giờ này thuê hai người. Có thể thử combo trà và bánh 59.000 đ trong hai tuần rồi so lại."]},
     {"ten": "Công thức Muối Mây", "gio": 6, "tin": ["N:Muối Mây pha thế nào nhỉ?", "Z:Cho một ly:\n\n1. 25 ml cà phê phin đậm, 20 ml sữa đặc, đá đầy ly.\n2. Đánh 40 ml kem béo với 1 gam muối tới khi vừa sánh.\n3. Rót kem lên mặt, rắc chút ca cao.\n\nGiá vốn 11.400 đ, bán 39.000 đ."]},
     {"ten": "Mã giảm giá trong Excel", "gio": 9, "tin": ["N:Viết công thức Excel: hoá đơn trên 200 nghìn giảm 10%, trên 500 nghìn giảm 15%", "Z:Hoá đơn ở ô B2 thì dùng:\n\n```excel\n=B2*(1-IF(B2>500000;15%;IF(B2>200000;10%;0)))\n```\n\nMáy để kiểu tiếng Anh thì thay dấu chấm phẩy bằng dấu phẩy."]},
     {"ten": "Trả lời đánh giá một sao", "gio": 23, "cg": "Viết bài", "tin": ["N:Khách chê đợi 25 phút, viết câu trả lời giúp", "Z@Viết bài:Dạ Mây xin lỗi anh vì đã để anh đợi lâu hôm đó. Chiều thứ Bảy tiệm thiếu một người đứng quầy, và đó là lỗi của tiệm. Lần tới anh ghé, cho Mây mời anh một ly ạ."]},
     {"ten": "Xếp ca khi Vy nghỉ", "gio": 26, "cg": "Nhân sự", "tin": ["N:Vy nghỉ thứ Năm và thứ Bảy, ai thay?", "Z@Nhân sự:Thứ Năm Khoa nhận ca chiều, thứ Bảy Nhi làm cả ngày. Tuần đó Khoa làm 44 giờ, chưa quá mức."]},
-    {"ten": "Mấy giờ tiệm mở cửa mùng 2", "gio": 28, "tin": ["N:mùng 2 mình mở mấy giờ ta", "Z:Năm ngoái mở 8 giờ. Năm nay chưa thấy ghi, anh chị muốn giữ như cũ không?"]},
+    {"ten": "Mấy giờ tiệm mở cửa mùng 2", "gio": 28, "tin": ["N:mùng 2 mình mở mấy giờ ta", "Z:Năm ngoái mở 8 giờ. Năm nay chưa thấy ghi, có muốn giữ như cũ không?"]},
     {"ten": "Đổi nhà cung cấp sữa", "gio": 33, "tin": ["N:So sữa Bảo Lộc với chỗ mới giúp tôi", "Z:Chỗ mới rẻ hơn 1.500 đ một lít nhưng giao hai ngày một lần, còn Bảo Lộc giao mỗi sáng. Tiệm dùng 18 lít một ngày nên tiết kiệm được khoảng 810.000 đ một tháng, đổi lại phải có thêm một tủ mát."]},
     {"ten": "Đọc hoá đơn điện", "gio": 47, "hong": "Mất kết nối với Claude giữa chừng. Kiểm tra mạng rồi bấm Thử lại.", "tin": ["N:Hoá đơn điện tháng này sao cao vậy?", "Z:Đang mở hoá đơn tháng 12"]},
     {"ten": "Tính lương tháng 12", "gio": 50, "cg": "Kế toán Mây", "tin": ["N:Lương Khoa tháng này bao nhiêu?", "Z@Kế toán Mây:Khoa làm 168 giờ, 27.000 đ một giờ, thưởng 500.000 đ. Thực nhận **5.036.000 đ**."]},
@@ -108,7 +108,7 @@ QUY_TRINH = [
 
 SU_KIEN = [
     {"ten": "Đơn mới từ phần mềm bán hàng", "lam": "bao", "tin": [{"ma_don": "MB-1042", "khach": {"ten": "Chị Hoà"}, "tong_tien": 186_000, "mon": "2 Muối Mây, 2 Bạc xỉu"}, {"ma_don": "MB-1043", "khach": {"ten": "Anh Dũng"}, "tong_tien": 1_250_000, "mon": "25 cà phê sữa đá, giao văn phòng tầng 6"}]},
-    {"ten": "Có đánh giá mới trên bản đồ, dưới ba sao thì soạn sẵn câu trả lời", "lam": "viec", "dich": {"giao": "Đọc đánh giá vừa tới, soạn một câu trả lời lịch sự dưới 60 chữ để anh chị xem."}, "loc": [{"o": ["sao"], "phep": "nho_hon", "gia": "3"}]},
+    {"ten": "Có đánh giá mới trên bản đồ, dưới ba sao thì soạn sẵn câu trả lời", "lam": "viec", "dich": {"giao": "Đọc đánh giá vừa tới, soạn một câu trả lời lịch sự dưới 60 chữ để tôi xem."}, "loc": [{"o": ["sao"], "phep": "nho_hon", "gia": "3"}]},
     {"ten": "Camera báo cửa sau mở", "lam": "bao", "tat": True, "tin": [{"cua": "Cửa sau", "luc": "23:41"}]},
 ]
 

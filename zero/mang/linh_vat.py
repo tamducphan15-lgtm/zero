@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 
 from .. import kho, luot, theo_lich
 from ..duong import ai, bo
+from ..xung_ho import anh
 from . import bang_viec, cong_su, giao_dien
 
 router = APIRouter()
@@ -14,7 +15,7 @@ router = APIRouter()
 def _dang(l: "luot.Luot") -> dict:
     """Một lượt đang chạy: đang nghĩ, đang làm bước nào, hay đang đợi người bấm."""
     if any(t["trang_thai"] == "cho" for t in list(l.the.values())):
-        return {"trang_thai": "can", "buoc": "Đợi anh chị bấm"}
+        return {"trang_thai": "can", "buoc": f"Đợi {anh(l.nguoi)} bấm"}
     if not l.vao_viec:
         return {"trang_thai": "nghi", "buoc": "Đợi tới lượt"}
     buoc = next((b["nhan"] for b in reversed(list(l.buoc.values())) if b["trang_thai"] == "dang"), "")
@@ -60,4 +61,4 @@ def van_phong(n: dict = Depends(ai), b: str = Depends(bo)):
         lam.sort(key=lambda x: (not x["tin"], ("can", "lam", "nghi").index(x["trang_thai"])))
         g, v = gan.get(c["ma"]), toi.get(c["ma"])
         return {"ma": c["ma"], "ten": c["ten"], "mo_ta": c["mo_ta"], "anh": hashlib.md5(c["anh"].encode()).hexdigest()[:8] if c.get("anh") else "", "dang": lam, "gan": g and {k: g[k] for k in ("ten", "hoi_thoai", "tin", "luc", "trang_thai")}, "toi": v and {"ten": v["ten"], "luc": v["luc"]}}
-    return [mot(c) for c in [{"ma": "", "ten": giao_dien.cua(n["ma"]).get("ten", "Zero"), "mo_ta": "Trợ lý của anh chị"}, *cong_su.danh_sach(b)]]
+    return [mot(c) for c in [{"ma": "", "ten": giao_dien.cua(n["ma"]).get("ten", "Zero"), "mo_ta": f"Trợ lý của {anh(n)}"}, *cong_su.danh_sach(b)]]

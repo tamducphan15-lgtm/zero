@@ -58,7 +58,7 @@ web
 
 ## Brand Commitments
 
-- Tên sản phẩm là Zero (câu 199). Cách xưng hô trên trang: theo ô "Zero gọi tôi là" của từng người (hỏi một lần ở màn chào, đổi ở trang Tài khoản); chưa chọn thì "anh chị".
+- Tên sản phẩm là Zero (câu 199). Cách xưng hô trên trang: theo ô "Zero gọi tôi là" của từng người (hỏi một lần ở màn chào, đổi ở trang Tài khoản); chưa chọn thì "anh chị". Chữ mới lấy cách gọi từ `web/js/xung-ho.js` hay `zero/xung_ho.py`, không viết sẵn.
 - Dáng vẻ: tờ giấy ấm, yên, chữ có chân, một màu cam đất nung; lấy cảm giác của Claude, không lấy tên, hình, phông hay lời của họ. Phần nhìn nằm ở `DESIGN.md`, không lặp ở đây.
 - Linh vật là gia đình trứng: Zero và mỗi chuyên gia một quả trứng, lòng đỏ là số 0 và là dấu của Zero. Logo thì chưa quyết.
 - Giọng chữ trên trang: tiếng Việt có dấu, câu ngắn, nói thẳng điều đã xong và chưa xong (câu 18).

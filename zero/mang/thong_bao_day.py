@@ -24,6 +24,7 @@ from fastapi.responses import FileResponse
 from .. import kho, khoa, nhat_ky
 from ..duong import BANH, ai, can, tuy
 from ..loi import Loi
+from ..xung_ho import anh
 
 WEB = Path(__file__).resolve().parents[2] / "web"
 BANG_CHUNG = [
@@ -33,7 +34,7 @@ BANG_CHUNG = [
 ]
 LOAI = {"viec": "Việc Zero làm xong hoặc bị hỏng", "bam": "Zero đang chờ bấm Đồng ý", "nhac": "Lời nhắc tới giờ", "tra_loi": "Zero trả lời xong lúc đã rời trang"}
 CUA_CHUONG = {"ket_qua": "viec", "hong": "viec", "can_quyet": "bam", "nhac": "nhac"}  # loại ở chuông (bao.LOAI) → loại ở đây
-KIN = {"viec": "Có việc vừa xong", "bam": "Có việc đang chờ anh chị bấm", "nhac": "Tới giờ một lời nhắc", "tra_loi": "Zero đã trả lời"}
+KIN = {"viec": "Có việc vừa xong", "bam": "Có việc đang chờ {} bấm", "nhac": "Tới giờ một lời nhắc", "tra_loi": "Zero đã trả lời"}
 DOI_XEM = 9.0  # giây chờ xem người dùng còn ở trang không; trang đang mở trước mặt hỏi máy chủ 4 giây một lần
 THU_LAI = (0, 5, 60)  # mạng chập chờn hay hãng đẩy bận: đợi chừng này giây rồi gửi lại
 router = APIRouter()
@@ -119,7 +120,7 @@ def _thiet_bi(nguoi: str, loai: str = "") -> list[dict]:
 
 def _tin(t: dict, loai: str, tieu_de: str, chu: str, di: str, bo_nao: str, nhan: str) -> dict:
     """`nhan` giống nhau thì tin sau thay tin trước trên màn khoá, không xếp chồng."""
-    kin = {"tieu_de": "Zero", "chu": KIN[loai]} if t["kin"] else {"tieu_de": tieu_de[:120], "chu": " ".join(re.sub(r"[*_`#>|]+|\[([^\]]*)\]\([^)]*\)", r"\1", chu).split())[:220]}
+    kin = {"tieu_de": "Zero", "chu": KIN[loai].format(anh(t["nguoi"]))} if t["kin"] else {"tieu_de": tieu_de[:120], "chu": " ".join(re.sub(r"[*_`#>|]+|\[([^\]]*)\]\([^)]*\)", r"\1", chu).split())[:220]}
     return {**kin, "di": di, "nao": bo_nao, "nhan": nhan, "giu": loai in ("bam", "nhac")}
 
 

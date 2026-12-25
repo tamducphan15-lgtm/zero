@@ -177,7 +177,7 @@ async def _doi_ma(bo_nao: str, ma: str, h: dict, dn: dict, cho: dict, code: str,
     if iss and iss != hang["cap"] or not iss and hang["co_iss"]:
         return "Câu trả lời không phải từ đúng nơi vừa đăng nhập nên Zero không nhận. Quay lại Zero, bấm Đăng nhập lần nữa.", False
     if loi or not code:
-        chu = f"Anh chị đã bấm từ chối nên {h['ten']} {'vẫn dùng tài khoản cũ' if dn.get('token') else 'chưa được nối'}." if loi == "access_denied" else f"{h['ten']} không cho đăng nhập: {(chi_tiet or loi or 'không nói lý do')[:200]}."
+        chu = f"Đã bấm từ chối ở trang của hãng nên {h['ten']} {'vẫn dùng tài khoản cũ' if dn.get('token') else 'chưa được nối'}." if loi == "access_denied" else f"{h['ten']} không cho đăng nhập: {(chi_tiet or loi or 'không nói lý do')[:200]}."
         if not dn.get("token"):
             kho.sua(bo_nao, "ket_noi", ma, trang_thai="dang_nhap", loi=chu, cach_sua="Muốn nối thì bấm Đăng nhập lại rồi bấm cho phép.")
         return chu, False

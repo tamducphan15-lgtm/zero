@@ -15,6 +15,7 @@ from .. import dong_co, ghi_chu, hoc, kho, kiem_khach, mang, nhat_ky, tai_lieu
 from ..duong import ai, bo, can, tuy
 from ..kenh import Noi, tron
 from ..loi import Loi
+from ..xung_ho import Anh
 from . import cong_su, khach, tri_nho
 
 # bk_bot.dat: các lựa chọn của bot, xem MAC_DINH. bk_nhap: mỗi cuộc một câu đang đợi người bấm gửi; kem có chữ là câu Zero soạn hộ người, kèm nguồn từng ý và điều còn thiếu. bk_hoc: câu trả lời của nhân viên dùng lại được; bat 1 đang dùng, 0 đang đợi người cho phép.
@@ -291,7 +292,7 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
 
     def goi_nguoi(nhom: str, vi_sao: str, chu: str = "", **them) -> dict:
         if ho:
-            raise Loi(vi_sao.rstrip(".") + ".", "Anh chị trả lời giúp khách.", 409)
+            raise Loi(vi_sao.rstrip(".") + ".", f"{Anh(nguoi)} trả lời giúp khách.", 409)
         return xong(goi=vi_sao, nhom=nhom, chu=chu or CHO_NGUOI.get(nhom, CHO_NGUOI[""]), **them)
     if not ho and (nhom := next((k for k, m in _BAO_NGAY.items() if re.search(m, g) and not (k == "gap_nguoi" and _HOI_AI.search(g))), "")):
         return goi_nguoi(nhom, f"{NHOM[nhom]}: {hoi[:200]}", CHO_NGUOI["gap_nguoi"] if nhom == "xoa" else "", loai=nhom)

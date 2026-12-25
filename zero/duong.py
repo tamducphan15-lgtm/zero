@@ -6,6 +6,7 @@ from fastapi import Body, Depends, Request
 
 from . import mang, nguoi
 from .loi import Loi
+from .xung_ho import Anh
 
 BANH = "zero_phien"
 MAY_NAY = {"127.0.0.1", "localhost", "[::1]"}
@@ -64,5 +65,5 @@ def bo(yc: Request, n: dict = Depends(ai)) -> str:
     cua = [b["ma"] for b in nguoi.bo_nao_cua(n["ma"])]
     xin = yc.headers.get("x-bo-nao") or yc.query_params.get("bo_nao")
     if xin and xin not in cua:
-        raise Loi("Anh chị không ở trong bộ não này.", ma=403)
+        raise Loi(f"{Anh(n)} không ở trong bộ não này.", ma=403)
     return xin or cua[0]
