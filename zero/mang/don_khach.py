@@ -509,7 +509,7 @@ def _ds(loc: str = "nhap", n: dict = Depends(ai), b: str = Depends(bo)):
     if loc in ("", "nhap"):
         _xem_don[(b, n["ma"])] = time.monotonic()
     ds = kho.doc(b, "SELECT d.*, k.ten ten_khach FROM dk_don d LEFT JOIN kh_khach k ON k.ma=d.khach WHERE ?='' OR CASE WHEN d.giao_luc<>'' THEN 'giao' ELSE d.trang_thai END=? ORDER BY d.rowid DESC LIMIT 200", loc, loc)
-    return {"ds": [{**ra(b, d), "ten_khach": d["ten_khach"] or ""} for d in ds], "cho": kho.mot(b, "SELECT count(*) n FROM dk_don WHERE trang_thai='nhap'")["n"], "du": DU_DON, "quan_ly": la_quan_ly(b, n),
+    return {"ds": [{**ra(b, d), "ten_khach": d["ten_khach"] or ""} for d in ds], "dem": {**(dem := dict.fromkeys(("nhap", "chot", "giao", "bo"), 0) | {x["tt"]: x["n"] for x in kho.doc(b, "SELECT CASE WHEN giao_luc<>'' THEN 'giao' ELSE trang_thai END tt, count(*) n FROM dk_don GROUP BY tt")}), "": sum(dem.values())}, "du": DU_DON, "quan_ly": la_quan_ly(b, n),
             "tu_chot": {k: {"bat": tu_chot(b, k), "chuoi": chuoi(b, k)} for k in TEN}}
 
 

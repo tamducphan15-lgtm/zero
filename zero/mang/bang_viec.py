@@ -285,8 +285,8 @@ async def truoc_giao(l) -> None:
 
 @router.post("/api/bang-viec/doc-cau")
 def _doc_cau(cau: str = can()):
-    """Câu đang gõ ở ô giao việc có hẹn giờ không: trang hỏi để đổi nút và điền sẵn biểu mẫu."""
-    return cau_lich.doc(cau[:4000], theo_lich.dong_ho())
+    """Câu đang gõ ở ô giao việc có hẹn giờ không: trang hỏi để đổi nút và điền sẵn biểu mẫu. Có nhắc tới giờ mà không chắc là hẹn thì chỉ trả `co_gio`, trang mách nút Đặt theo giờ."""
+    return cau_lich.doc(cau[:4000], theo_lich.dong_ho()) or ({"co_gio": True} if cau_lich.co_gio(cau[:4000]) else None)
 
 
 @router.put("/api/bang-viec/che-do")

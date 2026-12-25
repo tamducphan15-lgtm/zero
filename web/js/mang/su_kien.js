@@ -1,6 +1,7 @@
 // Trang Sự kiện: nơi chuyện bên ngoài đi vào Zero. Người chỉ bấm chọn ô của sự kiện mẫu, không phải viết đường dẫn.
 import { h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, chepChu, lucNao, gonTen, thuong, escDong, khungDs, conTrong } from "../dom.js";
 import { goi, lay } from "../goi.js";
+import { thucDon } from "../tep/xem.js";
 import { chuGon } from "./cong_su.js";
 
 const LOAI = { webhook: ["nhap_vao", "Dịch vụ khác gọi vào"], trang: ["hoi", "Canh một trang web"], ung_dung: ["ung_dung", "Canh dòng mới trong ứng dụng"] };
@@ -153,16 +154,17 @@ function the(n, napHet) {
     oTin.querySelector("summary span").textContent = `${tong} tin trong 30 ngày` + (cho ? `, ${cho} đang đợi` : "");
     el.classList.toggle("tat", !n.bat && !n.dung_vi);
     el.replaceChildren(...[
-      h("div", { class: "ud-dau" }, h("div", {}, h("h2", {}, n.ten), h("p", { class: "viec-lich" }, bieu(LOAI[n.loai][0], 15), LOAI[n.loai][1])), congTac(n.bat, "Bật: " + n.ten, async (bat) => { n = await goi("PATCH", duong(n), { bat }); ve(); })),
+      h("div", { class: "ud-dau" }, h("div", {}, h("h2", {}, n.ten), h("p", { class: "viec-lich" }, bieu(LOAI[n.loai][0], 15), LOAI[n.loai][1] + (tong ? "" : ", chưa có tin"))), h("div", { class: "sk-phai" }, nut("Sửa", lam(sua), { bt: "sua", title: "Sửa" }),
+        thucDon("Việc với " + n.ten, "ba_cham", () => [n.loai === "webhook" ? ["chay", "Gửi thử", thu] : ["chay", "Xem ngay", () => xemNgay().catch(baoLoi)], n.loai === "webhook" && ["thu_lai", "Đổi mã", doiMa], ["xoa", "Xoá", () => xoa().catch(baoLoi)]]), congTac(n.bat, "Bật: " + n.ten, async (bat) => { n = await goi("PATCH", duong(n), { bat }); ve(); }))),
       n.dung_vi && h("div", { class: "con-nghi" }, bieu("canh_bao", 18), h("p", {}, h("strong", {}, "Đã tạm dừng. "), n.dung_vi)),
       n.tu_choi && h("p", { class: "nho" }, `Có lời gọi sai chữ ký lúc ${lucNao(n.tu_choi, true)}, Zero không nhận.`),
       n.loai === "trang" && h("p", { class: "nho" }, h("a", { href: n.canh.url, target: "_blank", rel: "noopener noreferrer" }, n.canh.url)),
       n.thay && h("p", {}, n.thay), n.loai !== "webhook" && n.bat && h("p", { class: "nho" }, `${n.canh.phut} phút xem một lần, lần gần nhất ${lucNao(n.xem_luc, true)}.`, n.loi && ` Chưa xem được: ${n.loi}`),
       h("p", { class: "ba-dong" }, tomTat(n)), n.loc.length > 0 && h("p", { class: "nho" }, "Chỉ khi: ", n.loc.map((d) => `${d.ten} ${Object.fromEntries(PHEP)[d.phep]} ${d.gia}`).join(", ")),
-      tinGan(n, () => { oTin.open = true; }), oDiaChi, oTin, oThu,
-      h("div", { class: "hang" }, n.loai === "webhook" ? nut("Gửi thử", thu, { bt: "chay" }) : nut("Xem ngay", lam(async () => { n = await goi("POST", duong(n) + "/xem"); ve(); if (!n.loi) bao(n.thay); }), { bt: "chay" }), nut("Sửa", lam(sua), { bt: "sua" }), n.loai === "webhook" && nut("Đổi mã", doiMa, { bt: "thu_lai" }), nut("Xoá", lam(xoa), { bt: "xoa", kieu: "nut-nguy" })),
+      tinGan(n, () => { oTin.open = true; }), oDiaChi, (tong > 0 || oTin.open) && oTin, oThu,
     ].filter(Boolean));
   }
+  const xemNgay = async () => { n = await goi("POST", duong(n) + "/xem"); ve(); if (!n.loi) bao(n.thay); };
   function thu() {
     if (oThu.firstChild) return oThu.replaceChildren();
     const mau = h("textarea", { rows: "4", spellcheck: "false", placeholder: '{"khach": "Lan", "tong": 1250000}' });

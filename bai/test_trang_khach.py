@@ -201,6 +201,61 @@ def test_dang_mo_dung_cuoc_thi_loi_bao_ve_cuoc_do_tu_tat(p, lan, tam, monkeypatc
     assert not kho.mot(nao, "SELECT 1 FROM bao WHERE viec=? AND da_doc=0", f"khach/{c}")
 
 
+def test_may_tinh_mo_san_cuoc_doi_lau_nhat_ma_chua_tinh_la_da_doc(p, lan, tam):  # noqa: F811
+    lan.nhan("Bánh còn không ạ")
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    c = kho.mot(nao, "SELECT ma FROM kh_cuoc WHERE kenh=?", lan.k["ma"])["ma"]
+    chua_doc = lambda: next(x for x in tam.goi("GET", "/api/khach/cuoc")["ds"] if x["ma"] == c)["chua_doc"]  # noqa: E731
+    p.set_viewport_size({"width": 1280, "height": 800})
+    p.goto("/#/khach")
+    expect(p.locator(".kh-tin")).to_contain_text("Bánh còn không ạ")
+    o = p.get_by_role("textbox", name="Trả lời khách")
+    expect(o).not_to_be_focused()
+    p.wait_for_timeout(3000)  # qua một nhịp tự hỏi lại
+    assert chua_doc() > 0 and p.url.endswith("#/khach")
+    o.click()
+    expect(p).to_have_url(re.compile(f"#/khach/{c}$"))
+    p.wait_for_timeout(500)
+    assert chua_doc() == 0
+    o.press_sequentially("Dạ")
+    expect(o).to_have_value("Dạ")
+    o.fill("")
+    p.go_back()
+    expect(o).to_have_count(0)
+    expect(p.locator(".kh-phai")).to_be_hidden()  # chưa mở cuộc nào thì cột hồ sơ không chiếm chỗ
+    p.set_viewport_size({"width": 390, "height": 844})
+    p.reload()
+    expect(p.locator(".kh-dong")).to_be_visible()
+    expect(p.locator(".kh-tin")).to_have_count(0)  # điện thoại thì vào danh sách
+
+
+def test_don_gon_ba_dong_loc_co_so_va_nut_noi_kenh_sat_mep_phai(p, lan, tam):  # noqa: F811
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    ghi = "Viết chữ Chúc mừng sinh nhật mẹ, chữ màu đỏ, thêm nến số 6 và số 0, gọi trước khi giao mười lăm phút"
+    ma = don_khach._them(nao, "don", kho.mot(nao, "SELECT * FROM kh_cuoc WHERE kenh=?", lan.k["ma"]), {"mon": [{"ten": "Bánh kem dâu", "sl": 1, "gia": 250000, "ghi": ""}], "luc": "9 giờ sáng mai", "ten": "Minh", "dien_thoai": "0900000017", "dia_chi": "Số 5 đường Hoa Mai", "ghi": ghi, "phi": 20000})
+    p.set_viewport_size({"width": 1280, "height": 800})
+    p.goto("/#/khach/don")
+    the = p.locator(f'[data-ma="{ma}"].ung-dung')
+    for chu in ("1 Bánh kem dâu", "Tổng: 270.000đ, gồm giao 20.000đ", "Giao 9 giờ sáng mai, Minh, 0900000017, Số 5 đường Hoa Mai"):
+        expect(the).to_contain_text(chu)
+    expect(the.get_by_text(ghi)).to_be_hidden()
+    the.get_by_text("Ghi chú của đơn").click()
+    expect(the.get_by_text(ghi)).to_be_visible()
+    the.get_by_text("Ghi chú của đơn").click()
+    assert the.bounding_box()["height"] < 260
+    dong = p.get_by_role("group", name="Lọc đơn").get_by_role("button")
+    expect(dong.first).to_have_text(re.compile(r"^Tất cả\d+$"))
+    r = tam.goi("GET", "/api/don-khach?loc=")
+    assert r["dem"][""] == len(r["ds"]) and r["dem"]["nhap"] == sum(d["trang_thai"] == "nhap" for d in r["ds"])
+    expect(p.get_by_role("button", name="Đợi xác nhận")).to_have_attribute("aria-pressed", "true")
+    tam.goi("POST", f"/api/don-khach/{ma}/bo")
+    p.goto("/#/khach/kenh")
+    for rong in (1280, 1920):
+        p.set_viewport_size({"width": rong, "height": 900})
+        nut, the = p.get_by_role("link", name="Nối kênh").bounding_box(), p.locator(".kh-luoi").bounding_box()
+        assert abs(nut["x"] + nut["width"] - the["x"] - the["width"]) < 2
+
+
 def test_mo_cuoc_la_go_duoc_ngay_lui_mot_lan_ve_danh_sach(p, lan, tam):  # noqa: F811
     p.goto("/#/viec")
     expect(p.locator('.muc[href="#/khach"]')).to_have_attribute("data-moi", "1")

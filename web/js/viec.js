@@ -25,6 +25,9 @@ function docTaiCho(d) {
   return h("div", { class: "ket-qua" }, d.ten && h("p", { class: "nho" }, "Kết quả bước ", d.ten), khung, d.tep?.length > 0 && h("div", { class: "hang" }, h("span", { class: "nho" }, "Tệp đã ghi:"), d.tep.map((t) => nutTep(t))),
     h("div", { class: "hang" }, het, mo(d.hoi_thoai, d.tin, "Mở trong Trò chuyện")));
 }
+// Đọc lại lịch thành một câu nói, để hiểu sai thì thấy ngay: "Mỗi tuần thứ Hai, thứ Tư, thứ Sáu lúc 06:30"
+const thuCua = (l) => (l.thu.length > 2 && l.thu.at(-1) - l.thu[0] === l.thu.length - 1 ? [l.thu[0], l.thu.at(-1)] : l.thu).map((t) => THU[t].replace("Thứ", "thứ"));
+const noiLich = (l, chu) => l.kieu === "ngay" ? `Mỗi ngày lúc ${l.gio}` : l.kieu === "tuan" ? `Mỗi tuần ${thuCua(l).join(l.thu.length > 2 && thuCua(l).length === 2 ? " tới " : ", ")} lúc ${l.gio}` : l.kieu === "thang" ? `Mỗi tháng ngày ${l.ngay} lúc ${l.gio}` : chu;
 export const tenTeam = (t, dau = "Team") => (/^team\s/i.test(t) ? t : `${dau} ${t}`); // tên đã mở đầu bằng "Team" thì không gọi "Team Team"
 const huy = (tt) => h("span", { class: "huy " + RA_SAO[tt][1] }, RA_SAO[tt][0]);
 // Bấm là khoá nút tới khi xong, rồi nạp lại trang.
@@ -42,9 +45,10 @@ export async function trangViec(goc, maTim) {
   const baoTat = () => bao("Đã nhận, nhưng công tắc đang Tắt nên việc nằm đợi.", { lau: 9000, ...(r.doi_duoc ? { nutThem: ["Bật lại", batLai] } : {}) });
   const nutGio = nut("Đặt theo giờ", (e) => (oGio.hidden ? moGio({}, e.currentTarget) : dongGiao()), { bt: "viec", kieu: "bv-nut-gio", title: "Đặt theo giờ", "aria-expanded": "false" }), oGio = h("div", { class: "bv-gio", hidden: true });
   // Câu có giờ hay lặp lại ("7 giờ tối mỗi ngày...") thì nút chính thành Đặt lịch, mở biểu mẫu giờ điền sẵn theo câu. Lúc bấm hỏi lại máy chủ một lần nên gõ xong bấm ngay cũng không chạy nhầm
+  // Có giờ mà không chắc là lời hẹn ("tiệm mở cửa từ 7 giờ sáng") thì vẫn làm ngay, chỉ mách thêm một dòng
   let hoi, hen_ = null; // hen_: lịch đọc được trong câu đang gõ
   const docCau = async () => { const chu = cau.value.trim(); if (!chu) return null; try { return await goi("POST", "/bang-viec/doc-cau", { cau: chu }); } catch { return null; } };
-  const doiNut = (r_) => { hen_ = r_; giao.querySelector("[type=submit]").textContent = r_ ? "Đặt lịch" : "Giao Zero làm ngay"; nutNgay.hidden = !r_; oHen.textContent = r_ ? `Câu này hẹn giờ: ${r_.chu}.` : ""; };
+  const doiNut = (r_) => { hen_ = r_?.lich ? r_ : null; giao.querySelector("[type=submit]").textContent = hen_ ? "Đặt lịch" : "Giao Zero làm ngay"; nutNgay.hidden = !hen_; oHen.textContent = hen_ ? `Câu này hẹn giờ: ${noiLich(hen_.lich, hen_.chu)}.` : r_?.co_gio ? "Muốn hẹn giờ thì bấm Đặt theo giờ." : ""; };
   cau.addEventListener("input", () => { clearTimeout(hoi); hoi = setTimeout(async () => { const chu = cau.value, r_ = await docCau(); if (cau.value === chu) doiNut(r_); }, 250); });
   let ngay = false;
   const nutNgay = nut("Làm ngay một lần", () => { ngay = true; giao.requestSubmit(); }, { hidden: true }), oHen = h("p", { class: "nho", "aria-live": "polite" });
@@ -64,12 +68,12 @@ export async function trangViec(goc, maTim) {
     b.disabled = true;
     try {
       if (!r) await nap();
-      if (!san.lich) { const r_ = await docCau(); if (r_) { san = { ...san, lich: r_.lich, kieu: r_.kieu }; if (r_.loi_giao) { cau.value = r_.loi_giao; doiNut(null); } } }
+      if (!san.lich) { const r_ = await docCau(); if (r_?.lich) { san = { ...san, lich: r_.lich, kieu: r_.kieu }; if (r_.loi_giao) { cau.value = r_.loi_giao; doiNut(null); } } }
       const f = mauViec({ ten: "", kieu: "lam", gui_cho: "", mau: "", chuyen_gia: "", quy_trinh: "", quyen: "toan_quyen", qua_telegram: false, lich: { kieu: "mot_lan" }, ...san }, await khoMau(), r.co_telegram, "Đặt lịch", async (t) => {
         if (!cau.reportValidity()) return;
         const v = await goi("POST", "/viec", { ...t, loi_giao: cau.value.trim() });
         cau.value = ""; doiNut(null); dongGiao(true); maTim = v.ma; await nap();
-        r.che_do === "tat" && v.kieu === "lam" ? baoTat() : bao(`Đã đặt "${gonTen(v.ten)}". Lần tới: ${v.lan_toi_chu}.`);
+        r.che_do === "tat" && v.kieu === "lam" ? baoTat() : bao(`Đã đặt "${gonTen(v.ten)}". ${noiLich(v.lich, v.lich_chu)}.` + (MOT_LAN.includes(v.lich.kieu) ? "" : ` Lần tới: ${v.lan_toi_chu}.`), { lau: 9000 });
       }, dongGiao, true);
       dongGiao(); moGiao(nutGio); oGio.replaceChildren(f); oGio.hidden = false; giao.lastChild.hidden = true;
       (cau.value ? f.querySelector(san.lich ? "[type=submit]" : "select") : cau).focus({ preventScroll: true });

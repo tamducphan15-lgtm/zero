@@ -109,6 +109,25 @@ def test_giao_viec_co_gio_thi_thanh_dat_lich_dien_san_mot_lan_bam_la_xong(p, tam
     tam.goi("DELETE", f"/api/viec/{v['ma']}")
 
 
+def test_hen_nhieu_thu_thi_doc_lai_du_va_cau_con_ngo_thi_lam_ngay(p, tam):  # noqa: F811
+    p.goto("/#/viec")
+    p.get_by_role("button", name="Giao việc", exact=True).click()
+    o = p.get_by_role("textbox", name="Giao việc gì?")
+    o.fill("Viết lời chào cho tiệm mở cửa từ 7 giờ sáng đến 9 giờ tối")
+    expect(p.get_by_text("Muốn hẹn giờ thì bấm Đặt theo giờ.")).to_be_visible()
+    expect(p.get_by_role("button", name="Giao Zero làm ngay")).to_be_visible()
+    expect(p.get_by_role("button", name="Làm ngay một lần")).to_be_hidden()
+    o.fill("thứ 2, 4, 6 lúc 6h30 nhắc tôi đi bơi")
+    expect(p.get_by_text("Câu này hẹn giờ: Mỗi tuần thứ Hai, thứ Tư, thứ Sáu lúc 06:30.")).to_be_visible()
+    p.get_by_role("button", name="Đặt lịch").click()
+    expect(p.get_by_label("Khi nào chạy")).to_have_value("tuan")
+    p.get_by_role("button", name="Đặt lịch").click()
+    expect(p.locator(".bao-noi")).to_contain_text("Mỗi tuần thứ Hai, thứ Tư, thứ Sáu lúc 06:30. Lần tới:")
+    v = next(v for v in tam.goi("GET", "/api/viec") if v["loi_giao"] == "Đi bơi")
+    assert v["lich"] == {"kieu": "tuan", "thu": [0, 2, 4], "gio": "06:30"}
+    tam.goi("DELETE", f"/api/viec/{v['ma']}")
+
+
 def test_cong_tac_viec_nen_dung_duoc_o_may_tinh_va_dien_thoai(p):  # noqa: F811
     p.goto("/#/viec")
     for rong in (1280, 390):
@@ -213,7 +232,18 @@ def test_quy_trinh_ba_cach_lap_va_o_tim(p, tam):  # noqa: F811
     p.get_by_role("menuitem").first.click()
     expect(p.get_by_text("Chưa có cách làm nào được lưu.")).to_be_visible()
     p.get_by_role("searchbox", name="Tìm quy trình").fill("kho")
-    expect(p.locator("article:visible h2")).to_have_text(["Nhập kho"])
+    expect(p.locator("article:visible h2")).to_have_text([re.compile("^Nhập kho1 bước, chưa chạy$")])
+    dong = p.locator("article:visible")
+    expect(dong.get_by_role("button")).to_have_count(3)  # một dòng: mở ra, Chạy, ba chấm
+    expect(dong.get_by_label("Lần này làm về gì?")).to_be_hidden()
+    dong.get_by_role("button", name=re.compile("^Nhập kho")).click()
+    expect(dong.locator(".ds-buoc")).to_contain_text("Một")
+    expect(dong.get_by_label("Lần này làm về gì?")).to_be_visible()
+    dong.get_by_role("button", name="Việc với quy trình Nhập kho").click()
+    expect(p.get_by_role("menuitem")).to_have_text(["Sửa", "Xuất ra tệp", "Xoá"])
+    p.get_by_role("menuitem", name="Sửa").click()
+    expect(dong.get_by_label("Tên quy trình")).to_be_focused()
+    p.get_by_role("button", name="Thôi").click()
     p.get_by_role("searchbox", name="Tìm quy trình").fill("khong co")
     expect(p.locator(".trong:visible")).to_have_text("Không có quy trình nào khớp.")
     for m in ma:
@@ -231,6 +261,13 @@ def test_su_kien_cau_mau_mo_dung_loai_va_loc_theo_bat_tat(p, tam):  # noqa: F811
     loc(p, "Lọc nơi báo tin", "Đang tắt").click()
     p.get_by_role("button", name="Tạo địa chỉ").click()
     expect(p.get_by_text("Chép địa chỉ này ngay.")).to_be_visible()  # vừa tạo thì về Tất cả để thấy địa chỉ, dù đang lọc
+    the = p.locator("article", has_text="Đơn mới")
+    expect(the.locator(".ud-dau").get_by_role("button")).to_have_count(2)  # Sửa và ba chấm, cạnh công tắc
+    the.get_by_role("button", name="Việc với Đơn mới").click()
+    expect(p.get_by_role("menuitem")).to_have_text(["Gửi thử", "Đổi mã", "Xoá"])
+    p.get_by_role("menuitem", name="Gửi thử").click()
+    expect(the.get_by_label("Mẫu dữ liệu")).to_be_focused()
+    the.get_by_role("button", name="Thôi").click()
     p.get_by_role("switch", name="Bật: Đơn mới").click()
     loc(p, "Lọc nơi báo tin", "Đang bật").click()
     expect(p.locator(".trong:visible")).to_have_text("Mục này chưa có gì.")
@@ -238,6 +275,13 @@ def test_su_kien_cau_mau_mo_dung_loai_va_loc_theo_bat_tat(p, tam):  # noqa: F811
     expect(p.locator("article h2")).to_have_text(["Đơn mới"])
     for n in tam.goi("GET", "/api/su-kien"):
         tam.goi("DELETE", f"/api/su-kien/{n['ma']}")
+
+
+def test_khach_chua_noi_kenh_thi_hop_thu_chi_mot_dong_mot_nut(p):  # noqa: F811
+    p.goto("/#/khach")
+    expect(p.locator(".trong:visible")).to_contain_text("Chưa nối kênh nào")
+    expect(p.locator(".trong:visible :is(a, button)")).to_have_text(["Nối kênh đầu tiên"])
+    expect(p.locator(".kh")).to_be_hidden()
 
 
 def test_khach_moi_the_co_nut_giai_thich_rieng_va_trang_trong_mot_nut(p):  # noqa: F811
@@ -254,7 +298,7 @@ def test_khach_moi_the_co_nut_giai_thich_rieng_va_trang_trong_mot_nut(p):  # noq
             expect(p.locator(".trang .nut-xac-nhan")).to_have_count(0 if the == "don" else 1)
 
 
-def test_ctrl_k_tim_ra_tung_the_cua_khach_va_hop_thu_rong_het_man(p):  # noqa: F811
+def test_ctrl_k_tim_ra_tung_the_cua_khach_va_hop_thu_thang_mep_voi_hang_the(p, tam):  # noqa: F811
     for go, dia_chi in (("Kênh", "khach/kenh"), ("Hộp thư", "khach/"), ("Đơn và lịch", "khach/don"), ("Số liệu", "khach/so-lieu")):
         p.goto("/#/viec")
         p.keyboard.press("Control+k")
@@ -267,7 +311,10 @@ def test_ctrl_k_tim_ra_tung_the_cua_khach_va_hop_thu_rong_het_man(p):  # noqa: F
     p.set_viewport_size({"width": 1920, "height": 1080})
     trai = "document.querySelector('.kh-tab').getBoundingClientRect().left"
     cu = p.evaluate(trai)
+    k = tam.goi("POST", "/api/khach/kenh", loai="web", o={"ten_mien": "tiembanh.vn", "loi_chao": "Dạ em chào"})
     p.goto("/#/khach")
     expect(p.locator(".kh")).to_be_visible()
-    assert p.evaluate("document.querySelector('.kh').offsetWidth") > 1500
+    lech = p.evaluate("(() => { const a = document.querySelector('.kh').getBoundingClientRect(), b = document.querySelector('.kh-the').getBoundingClientRect(); return [a.left - b.left, a.right - b.right, a.width]; })()")
+    assert abs(lech[0]) < 1 and abs(lech[1]) < 1 and lech[2] > 1300
     assert abs(p.evaluate(trai) - cu) < 1
+    tam.goi("DELETE", "/api/khach/kenh/" + k["ma"])

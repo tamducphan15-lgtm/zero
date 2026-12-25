@@ -210,7 +210,7 @@ def test_dat_theo_gio_hoi_gio_tai_cho_mac_dinh_mot_lan(tam, p):  # noqa: F811
     assert {v["ma"] for v in tam.goi("GET", "/api/viec")} == truoc  # chưa có giờ thì chưa đặt gì
     p.get_by_label("Ngày giờ").fill("2050-03-04T09:30")
     p.get_by_role("button", name="Đặt lịch").click()
-    expect(p.locator(".bao-noi")).to_contain_text("Lần tới: 09:30")
+    expect(p.locator(".bao-noi")).to_contain_text("Một lần, 09:30 thứ Sáu, 04/03/2050")
     v, = [v for v in tam.goi("GET", "/api/viec") if v["ma"] not in truoc]
     assert v["lich"] == {"kieu": "mot_lan", "luc": "2050-03-04T09:30:00"} and v["loi_giao"] == "noi Ghi nhịp" and p.url.endswith("#/viec")
     tam.goi("DELETE", f"/api/viec/{v['ma']}")

@@ -1,4 +1,20 @@
-.qt-luoi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: var(--space-14); align-items: start; }
+.qt-ds { gap: var(--space-10); }
+.qt-dong { padding: 0; }
+.qt-dong > form { padding: var(--space-16); }
+.qt-dau { display: flex; align-items: center; gap: var(--space-4); padding-right: var(--space-10); }
+.qt-dau > .nut { flex: none; }
+@media (min-width: 861px) { .qt-dau > .nut { min-height: 36px; } }
+.qt-dau > .nut + .nut-hinh { margin-left: var(--space-4); }
+.qt-dau > h2 { flex: 1; min-width: 0; font-weight: var(--fw-400); }
+.qt-mo { width: 100%; display: flex; align-items: center; gap: var(--space-10); min-height: 58px; padding: var(--space-8) var(--space-16); background: none; border: 0; border-radius: var(--radius-16); color: var(--text); font: inherit; text-align: left; }
+.qt-mo:focus-visible { outline-offset: -2px; }
+.qt-mo > svg { flex: none; color: var(--text2); transition: transform var(--nhanh); }
+.qt-mo[aria-expanded="true"] > svg { transform: rotate(90deg); }
+.qt-than { padding: 0 var(--space-16) var(--space-16) 42px; }
+/* Cả trang một nút cam đặc là "Lập quy trình". Nút của từng dòng thì viền cam */
+.qt-dong .qt-dau > .nut-xac-nhan, .qt-dong .qt-chay > .nut-xac-nhan { background: var(--accent-wash-2); border-color: var(--accent-line); color: var(--accent-ink); }
+.qt-dong .nut-xac-nhan:hover:enabled { border-color: var(--accent); opacity: 1; }
+@media (max-width: 860px) { .qt-mo { padding-left: var(--space-12); } .qt-than { padding-inline: var(--space-14); } .qt-dau { padding-right: var(--space-4); } .qt-dau > .nut { padding-inline: var(--space-10); } }
 .ds-buoc { display: flex; flex-direction: column; gap: var(--space-12); }
 .buoc-chay { display: flex; gap: var(--space-10); min-width: 0; }
 .buoc-chay > :last-child { flex: 1; min-width: 0; }

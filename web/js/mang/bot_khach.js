@@ -26,8 +26,9 @@ const veThu = (t) => (!t ? "Chưa chạy bộ đề" : t.trang_thai === "dang" ?
 function veDs(goc, r, lai) {
   const nutLap = r.quan_ly && nut("Lập bot", () => di("moi"), { bt: "them", kieu: "nut-xac-nhan" });
   if (!r.ds.length) return goc.append(conTrong("Chưa có bot nào.", nutLap));
-  goc.append(dauDs(`${r.ds.length} bot`, nutLap), h("ul", { class: "ds-the kh-luoi" }, r.ds.map((x) => h("li", { class: "the-kinh ung-dung" }, h("div", { class: "ud-ten" }, h("h2", {}, h("a", { class: "bk-ten", href: "#/khach/bot/" + x.ma }, x.ten)), huyChe(x.che_do)),
-    h("p", {}, `${x.dat.shop}. Theo cách làm của ${x.chuyen_gia?.ten || "một chuyên gia đã bỏ"}, đọc được ${x.mon} món có giá.`), h("p", { class: "nho" }, x.kenh.length ? "Trực ở " + x.kenh.map((k) => `${TEN_KENH[k.loai]} ${k.ten}`).join(", ") : "Chưa trực kênh nào"), h("p", { class: "nho" }, veThu(x.bai_thu))))));
+  const ds = h("ul", { class: "ds-the kh-luoi" }, r.ds.map((x) => h("li", { class: "the-kinh ung-dung" }, h("div", { class: "ud-ten" }, h("h2", {}, h("a", { class: "bk-ten", href: "#/khach/bot/" + x.ma }, x.ten)), huyChe(x.che_do)),
+    h("p", {}, `${x.dat.shop}. Theo cách làm của ${x.chuyen_gia?.ten || "một chuyên gia đã bỏ"}, đọc được ${x.mon} món có giá.`), h("p", { class: "nho" }, x.kenh.length ? "Trực ở " + x.kenh.map((k) => `${TEN_KENH[k.loai]} ${k.ten}`).join(", ") : "Chưa trực kênh nào"), h("p", { class: "nho" }, veThu(x.bai_thu)))));
+  goc.append(dauDs(`${r.ds.length} bot`, ds, "Tìm bot", nutLap), ds);
   const t = r.tien, o = h("input", { type: "number", min: "1", step: "1", value: String(t.tran), disabled: !r.quan_ly, onchange: async () => { try { await goi("PATCH", D + "/tien/tran", { tran: Number(o.value) }); bao("Đã lưu."); await lai(); } catch (e) { baoLoi(e); } } });
   goc.append(h("section", { class: "the-kinh khoi" }, h("h2", {}, "Tiền AI cho khách tháng này"), h("p", {}, `Đã dùng ${t.thang.toLocaleString("vi-VN")} đô trên ${t.tran.toLocaleString("vi-VN")} đô. Tới 80% thì báo, chạm trần thì bot thôi trả lời và khách được báo có nhân viên.`), h("progress", { max: String(t.tran), value: String(t.thang), "aria-label": "Đã dùng" }), h("div", { class: "kh-hen" }, oNhap("Trần mỗi tháng, đô", o))));
 }

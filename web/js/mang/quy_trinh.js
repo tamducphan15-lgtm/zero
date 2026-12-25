@@ -16,7 +16,7 @@ async function ve(goc, con) {
     await noiVoiZero("Lập quy trình: " + cau.value.trim());
   }, nut("Thôi", () => dongLoi()));
   const tep = h("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: nhapTep });
-  const oMoi = h("div", { hidden: true }), ds = h("div", { class: "qt-luoi" }), oLoi = h("div", { class: "the-kinh", hidden: true }, loi);
+  const oMoi = h("div", { hidden: true }), ds = h("div", { class: "ds-the qt-ds" }), dangMo = new Set(), oLoi = h("div", { class: "the-kinh", hidden: true }, loi);
   const tim = h("input", { type: "search", placeholder: "Tìm quy trình", "aria-label": "Tìm quy trình", oninput: () => loc() });
   const nutLap = nut(chuGon("Lập", "quy trình"), () => (oLoi.hidden ? moLoi() : dongLoi()), { bt: "them", kieu: "nut-xac-nhan", "aria-expanded": "false" });
   const moLoi = (chu) => { if (chu) cau.value = chu; oMoi.hidden = true; oLoi.hidden = false; nutLap.setAttribute("aria-expanded", "true"); cau.focus(); }, dongLoi = () => { oLoi.hidden = true; nutLap.setAttribute("aria-expanded", "false"); nutLap.focus(); };
@@ -37,7 +37,7 @@ async function ve(goc, con) {
       ds.replaceChildren(...(q.length ? q.map(the) : [conTrong("Chưa có quy trình nào. Bấm thử:", nut("Báo cáo tuần: gom số, viết tóm tắt, chờ tôi xem", () => moLoi(VI_DU[1])))]));
       loc();
     } catch (e) { ds.replaceChildren(khoiLoi(e, nap)); }
-    if (maTim) { const e = document.getElementById("qt-" + maTim); maTim = null; e?.scrollIntoView({ block: "start" }); e?.classList.add("chi-vao"); if (viec === "chay") e?.chay(); viec = ""; }
+    if (maTim) { const e = document.getElementById("qt-" + maTim); maTim = null; e?.scrollIntoView({ block: "start" }); e?.classList.add("chi-vao"); e?.mo(true); if (viec === "chay") e?.chay(); viec = ""; }
   }
   const noiVoiZero = async (chu) => {
     const ht = (await goi("POST", "/hoi-thoai")).ma;
@@ -57,8 +57,9 @@ async function ve(goc, con) {
   }
   function moSoan() { oLoi.hidden = true; nutLap.setAttribute("aria-expanded", "false"); oMoi.hidden = false; oMoi.replaceChildren(h("div", { class: "the-kinh" }, soan(null, () => { oMoi.hidden = true; }))); oMoi.querySelector("input").focus(); oMoi.scrollIntoView({ block: "nearest" }); }
 
+  // Một quy trình là một dòng: tên, mấy bước, chạy lần gần nhất, nút Chạy. Bấm vào tên mới mở các bước, ô dặn riêng và các lần đã chạy
   function the(q) {
-    const el = h("article", { class: "the-kinh viec", id: "qt-" + q.ma, "data-tim": q.ten + " " + q.mo_ta }), oLan = h("div", { class: "khoi" });
+    const el = h("article", { class: "the-kinh qt-dong", id: "qt-" + q.ma, "data-tim": q.ten + " " + q.mo_ta }), oLan = h("div", { class: "khoi" });
     // Bấm Chạy là chạy luôn. Điều muốn dặn riêng cho lần này nằm sẵn ngay cạnh nút, Enter cũng là chạy.
     const vao = h("textarea", { rows: "1", maxlength: "20000", placeholder: "Ví dụ: áo thun mùa hè. Không cần thì để trống", onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); nutChay.click(); } } });
     const nutChay = nut("Chạy", async () => {
@@ -79,17 +80,20 @@ async function ve(goc, con) {
     };
     const bam = (viec) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await viec(); } catch (x) { baoLoi(x); } b.disabled = false; };
     const noi = (b) => (b.loai === "kiem" ? b.can_co.join("; ") : b.giao).replaceAll("`", "");
-    const xem = () => el.replaceChildren(...[
-      h("div", { class: "ud-ten" }, h("h2", {}, q.ten), q.trang_thai === "nhap" && h("span", { class: "huy cho" }, "Zero đề xuất, chưa bật")), q.mo_ta && h("p", { class: "nho" }, q.mo_ta.replaceAll("`", "")),
+    const mo = (co) => { co ? dangMo.add(q.ma) : dangMo.delete(q.ma); than.hidden = !co; nutMo.setAttribute("aria-expanded", String(co)); if (q.trang_thai !== "nhap") (co ? oChay : dau).insertBefore(nutChay, co ? null : nutKhac); };
+    const nutMo = h("button", { type: "button", class: "qt-mo", onclick: () => mo(than.hidden) }, bieu("mui_ten", 16), h("span", { class: "bv-ten" }, h("strong", {}, q.ten), h("span", { class: "nho" }, `${q.buoc.length} bước, ` + (q.trang_thai === "nhap" ? "Zero đề xuất, chưa bật" : q.so_lan ? `chạy gần nhất ${lucNao(q.gan_nhat, true).replace("Hôm", "hôm")}` : "chưa chạy"))));
+    const nutKhac = thucDon("Việc với quy trình " + q.ten, "ba_cham", () => [["sua", "Sửa", () => { el.replaceChildren(soan(q, xem)); el.querySelector("input").focus(); }], ["ra", "Xuất ra tệp", () => xuat(q).catch(baoLoi)], ["xoa", "Xoá", () => xoa(q).catch(baoLoi)]]);
+    const dau = h("div", { class: "qt-dau" }, h("h2", {}, nutMo), q.trang_thai === "nhap" ? nut("Bật", bam(async () => { await goi("POST", `/quy-trinh/${q.ma}/bat`); await nap(); }), { bt: "xong", kieu: "nut-xac-nhan" }) : nutChay, nutKhac), than = h("div", { class: "khoi qt-than", hidden: true });
+    const xem = () => { el.replaceChildren(dau, than); mo(dangMo.has(q.ma)); };
+    than.append(...[
+      q.mo_ta && h("p", { class: "nho" }, q.mo_ta.replaceAll("`", "")),
       h("ol", { class: "ds-buoc" }, q.buoc.map((b, i) => h("li", { class: "buoc-chay" }, h("span", { class: "so-buoc" }, String(i + 1)), h("div", { class: "bc-than" }, h("p", {}, h("strong", {}, b.ten)),
         h("p", { class: "nho" }, [LOAI[b.loai], b.loai !== "duyet" && b.nguoi_lam, b.cung && "cùng lúc với bước trên"].filter(Boolean).join(", "), noi(b) && ": " + noi(b)))))),
       q.ket_ca.length > 0 && h("p", { class: "nho nhieu-dong" }, `Zero đã chạy thử ${q.ket_ca.length} lần: ` + (q.ket_ca.every((k) => k.dat) ? "lần nào cũng đúng." : "chưa đạt. " + q.ket_ca.find((k) => !k.dat).vi_sao)), q.trang_thai !== "nhap" && oChay,
-      h("div", { class: "hang" }, q.trang_thai === "nhap" && nut("Bật", bam(async () => { await goi("POST", `/quy-trinh/${q.ma}/bat`); await nap(); }), { bt: "xong", kieu: "nut-xac-nhan" }),
-        nut("Sửa", () => el.replaceChildren(soan(q, xem)), { bt: "sua" }), nut("Xuất ra tệp", bam(() => xuat(q)), { bt: "ra" }), nut("Xoá", bam(() => xoa(q)), { bt: "xoa", kieu: "nut-nguy" })),
-      h("details", { class: "viec-xong", ontoggle: (e) => { if (e.target === e.currentTarget && e.currentTarget.open) napLan(); } }, h("summary", {}, bieu("mui_ten", 16), q.so_lan ? `Xem các lần đã chạy: ${q.so_lan} lần, gần nhất ${lucNao(q.gan_nhat, true)}` : "Chưa chạy lần nào"), oLan),
+      q.so_lan > 0 && h("details", { class: "viec-xong", ontoggle: (e) => { if (e.target === e.currentTarget && e.currentTarget.open) napLan(); } }, h("summary", {}, bieu("mui_ten", 16), `Các lần đã chạy: ${q.so_lan}`), oLan),
     ].filter(Boolean));
     xem();
-    el.chay = () => vao.focus();
+    el.mo = mo; el.chay = () => vao.focus();
     return el;
   }
   async function xoa(q) {

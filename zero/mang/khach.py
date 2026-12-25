@@ -454,7 +454,7 @@ def _che(b: str):
 
 
 def danh_sach(b: str, tim: str = "", loc: str = "", kenh: str = "", nhan: str = "", so: int = 80) -> dict:
-    """Các cuộc mới nhất trước, ghim đứng đầu. loc: cho | qua_gio | bot | nguoi | chua_doc."""
+    """Các cuộc mới nhất trước, ghim đứng đầu. loc: cho | qua_gio | bot | nguoi | chua_doc. lau_nhat: cuộc đang đợi người lâu nhất."""
     dk, ts = ["1=1"], []
     if tim := kho.bo_dau(tim.strip()):
         so_dt = re.sub(r"\D", "", tim)
@@ -469,7 +469,8 @@ def danh_sach(b: str, tim: str = "", loc: str = "", kenh: str = "", nhan: str = 
     che, don = _che(b), don_cho(b)
     ds = [cuoc_ra(b, c, che(c), don) for c in kho.doc(b, f"{_COT} WHERE k.xoa=0 AND {' AND '.join(dk)} ORDER BY c.ghim DESC, c.luc DESC LIMIT 500", *ts)]
     hop = {"cho": lambda c: c["ai"] == "cho" or c["don_cho"], "qua_gio": lambda c: c["qua_gio"], "bot": lambda c: c["ai"] == "bot" and not c["don_cho"], "nguoi": lambda c: c["ai"] == "nguoi" and not c["don_cho"], "chua_doc": lambda c: c["chua_doc"] > 0}
-    return {"dem": {k: sum(bool(f(c)) for c in ds) for k, f in hop.items()}, "ds": [c for c in ds if not loc or hop[loc](c)][:so]}
+    lau = min((c for c in ds if c["ai"] == "cho" and c["cho_luc"]), key=lambda c: c["cho_luc"], default=None)
+    return {"dem": {k: sum(bool(f(c)) for c in ds) for k, f in hop.items()}, "lau_nhat": lau and lau["ma"], "ds": [c for c in ds if not loc or hop[loc](c)][:so]}
 
 
 def dem_cho(b: str) -> int:
@@ -691,8 +692,11 @@ def _dem(b: str = Depends(bo)):
 
 
 @router.get("/cuoc/{ma}")
-def _mo(ma: str, truoc: int = 0, n: dict = Depends(ai), b: str = Depends(bo)):
-    ra = mo_cuoc(b, ma, truoc)
+def _mo(ma: str, truoc: int = 0, xem_truoc: bool = False, n: dict = Depends(ai), b: str = Depends(bo)):
+    """xem_truoc: trang tự mở sẵn cuộc đợi lâu nhất, người chưa bấm gì nên chưa tính là đã đọc."""
+    ra = mo_cuoc(b, ma, truoc, doc_=not xem_truoc)
+    if xem_truoc:
+        return ra
     _dang_mo[(b, n["ma"], ma)] = time.monotonic()
     _chuong_xong(b, n["ma"], ma)
     return ra
