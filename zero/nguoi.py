@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import hmac
+import re
 import secrets
 import sqlite3
 import time
@@ -44,13 +45,13 @@ def tao(ten: str, mat_khau: str, ten_bo_nao: str, la_chu: bool) -> dict:
             con.execute("BEGIN IMMEDIATE")
             if la_chu and con.execute("SELECT 1 FROM nguoi LIMIT 1").fetchone():
                 raise Loi("Máy này đã có Chủ rồi, hãy đăng nhập.", ma=409)
-            con.execute("INSERT INTO nguoi VALUES(?,?,?,?,?)", (ma, ten, bam, int(la_chu), luc))
+            con.execute("INSERT INTO nguoi(ma, ten, mat_khau, la_chu, luc) VALUES(?,?,?,?,?)", (ma, ten, bam, int(la_chu), luc))
             con.execute("INSERT INTO bo_nao(ma, ten, luc) VALUES(?,?,?)", (bo_nao, (ten_bo_nao or "").strip() or f"Bộ não của {ten}", luc))
             con.execute("INSERT INTO vai(nguoi, bo_nao, vai) VALUES(?,?,'quan_ly')", (ma, bo_nao))
     except sqlite3.IntegrityError:
         raise Loi(f"Đã có người tên {ten}.", "Chọn tên khác.", 409) from None
     kho.thu_muc_tep(bo_nao)
-    return {"ma": ma, "ten": ten, "la_chu": la_chu}
+    return {"ma": ma, "ten": ten, "la_chu": la_chu, "goi": ""}
 
 
 def _theo_ten(ten: str) -> list[dict]:
@@ -78,12 +79,12 @@ def mo_phien(nguoi: str) -> str:
 
 
 def theo_phien(chia: str) -> dict | None:
-    return kho.mot("", "SELECT n.ma, n.ten, n.la_chu FROM phien p JOIN nguoi n ON n.ma=p.nguoi WHERE p.bam=? AND p.het_han>?",
+    return kho.mot("", "SELECT n.ma, n.ten, n.la_chu, n.goi FROM phien p JOIN nguoi n ON n.ma=p.nguoi WHERE p.bam=? AND p.het_han>?",
                    hashlib.sha256((chia or "").encode()).hexdigest(), time.time())
 
 
 def theo_ma(ma: str) -> dict | None:
-    return kho.mot("", "SELECT ma, ten, la_chu FROM nguoi WHERE ma=?", ma)
+    return kho.mot("", "SELECT ma, ten, la_chu, goi FROM nguoi WHERE ma=?", ma)
 
 
 def co_may(n: dict) -> bool:
@@ -105,6 +106,15 @@ def doi_mat_khau(nguoi: str, cu: str, moi: str) -> None:
         time.sleep(CHO_KHI_SAI)
         raise Loi("Mật khẩu cũ không đúng.", ma=403)
     kho.sua("", "nguoi", nguoi, mat_khau=bam_mat_khau(moi))
+
+
+def doi_goi(nguoi: str, goi: str) -> str:
+    """Zero gọi người này là gì. Trống là về mặc định."""
+    goi = " ".join(unicodedata.normalize("NFC", goi).split())
+    if len(goi) > 20 or not re.fullmatch(r"[^\W\d_]*( [^\W\d_]+)*", goi):
+        raise Loi("Tên gọi chỉ gồm chữ, nhiều nhất 20 ký tự.", "Ví dụ: anh, chị, cô, sếp.")
+    kho.sua("", "nguoi", nguoi, goi=goi)
+    return goi
 
 
 def danh_sach() -> list[dict]:

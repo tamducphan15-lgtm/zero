@@ -18,7 +18,7 @@ const xemNgay = (goc, con) => {
 // Mọi khối tìm được ở Ctrl K. `tu`: những từ khác người ta hay gõ
 export function mucCaiDat() {
   const chu = phien.toi.nguoi.la_chu, m = (ten, den, tu = "") => ({ ten, den, tu });
-  return [...(chu ? [m("Thêm người", "nguoi/them", "người thân người dùng tài khoản thành viên mật khẩu"), m("Mở cùng Windows", "cai-dat/mo-cung-windows", "khởi động tự mở")] : []), m("Đổi mật khẩu", "nguoi/mat-khau", "tài khoản đăng nhập"), m("Tạo bộ não", "bo-nao", "thêm bộ não mới"),
+  return [...(chu ? [m("Thêm người", "nguoi/them", "người thân người dùng tài khoản thành viên mật khẩu"), m("Mở cùng Windows", "cai-dat/mo-cung-windows", "khởi động tự mở")] : []), m("Zero gọi tôi là", "nguoi/xung-ho", "xưng hô anh chị cô bạn tên gọi"), m("Đổi mật khẩu", "nguoi/mat-khau", "tài khoản đăng nhập"), m("Tạo bộ não", "bo-nao", "thêm bộ não mới"),
     ...["cai-dat", ...Object.values(THE)].flatMap((the) => cua(the).flatMap((c) => [m(c.ten, `${the}/${maMuc(c.ten)}`, c.tu), ...(c.o || []).map(([ten, tu]) => m(ten, `${the}/${maMuc(ten)}`, tu))]))];
 }
 
@@ -42,7 +42,9 @@ export function trangNguoi(goc, con) {
   const { nguoi } = phien.toi;
   const doiMk = bieuMau([oNhap("Mật khẩu hiện tại", oMatKhau({ name: "cu", autocomplete: "current-password" })), oNhap("Mật khẩu mới", oMatKhau({ name: "moi", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự.")],
     "Đổi mật khẩu", async (f) => { await goi("POST", "/mat-khau", { cu: f.elements.cu.value, moi: f.elements.moi.value }); f.reset(); bao("Đã đổi mật khẩu."); });
-  goc.append(...[nguoi.la_chu && phanNguoi(con === "them"), phan("Mật khẩu", h("p", { class: "nho" }, `Đang đăng nhập là ${nguoi.ten}.`), doiMk, h("div", { class: "hang" }, nut("Đăng xuất máy này", dangXuat, { bt: "ra" }))), ...cua("nguoi").map((c) => phan(c.ten, c.ve()))].filter(Boolean));
+  const oGoi = h("input", { type: "text", name: "goi", maxlength: "20", autocomplete: "off", placeholder: "anh chị", value: nguoi.goi || "" });
+  const xungHo = bieuMau([oNhap("Zero gọi tôi là", oGoi, "Ví dụ: anh, chị, cô, sếp. Để trống thì Zero gọi là anh chị.")], "Lưu", async () => { const { goi: moi } = await goi("PUT", "/toi", { goi: oGoi.value }); nguoi.goi = oGoi.value = moi; bao(moi ? `Từ giờ Zero gọi là ${moi}.` : "Zero gọi là anh chị như cũ."); });
+  goc.append(...[nguoi.la_chu && phanNguoi(con === "them"), phan("Xưng hô", xungHo), phan("Mật khẩu", h("p", { class: "nho" }, `Đang đăng nhập là ${nguoi.ten}.`), doiMk, h("div", { class: "hang" }, nut("Đăng xuất máy này", dangXuat, { bt: "ra" }))), ...cua("nguoi").map((c) => phan(c.ten, c.ve()))].filter(Boolean));
   if (con !== "them") xemNgay(goc, con);
 }
 
