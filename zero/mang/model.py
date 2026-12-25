@@ -5,6 +5,7 @@ Ai được sang máy dự phòng khi máy chính nghỉ:
 - Việc nặng (việc dài, việc theo lịch): đợi. Chỉ sang khi người dùng bấm Đồng ý ở thẻ, hoặc đã bật sẵn ở trang Model."""
 import asyncio
 import json
+import os
 import secrets
 import time
 
@@ -205,10 +206,47 @@ def _vua_dung(bo_nao: str, may: str) -> str:
     return t["m"] if t else ""
 
 
+_san: tuple[float, str] = (0.0, "")  # (giờ hỏi, model) Claude Code đang để mặc định
+
+
+async def _claude_mac_dinh() -> str:
+    """Model mà Claude Code sẽ dùng cho câu kế tiếp khi không ai chọn: hỏi chính nó. Dòng đầu nó in ra đã có tên model, trước khi gọi model, nên đọc xong là tắt, chừng nửa giây, không tốn lượt. Hỏi lại sau mỗi phút."""
+    global _san
+    if model := os.environ.get("ZERO_MODEL"):
+        return model
+    if time.monotonic() - _san[0] < 60 and _san[1]:
+        return _san[1]
+    p, cay, dua, doc_loi = await dong_co._mo([*dong_co.lenh_claude(), "-p", "--output-format", "stream-json", "--verbose", "--setting-sources", "", "--strict-mcp-config", "--tools", ""], kho.goc, dong_co.bien_moi_truong(), ".")
+    try:
+        async with asyncio.timeout(8):
+            async for dong in p.stdout:
+                d = json.loads(dong)
+                if d.get("subtype") == "init":
+                    _san = (time.monotonic(), d.get("model") or "")
+                    return _san[1]
+    finally:
+        await dong_co._dong(p, cay, dua, doc_loi)
+    return ""
+
+
+async def _may_ke(bo_nao: str, ds: list[dict]) -> dict:
+    """Máy sẽ trả lời câu kế tiếp: máy chính, trừ khi nó đang nghỉ và có máy dự phòng."""
+    if _dang_nghi(bo_nao, ds[0]["may"]):
+        async for h in _du_phong(bo_nao, ds[1:]):
+            return h
+    return ds[0]
+
+
 async def _ten_dang(bo_nao: str, h: dict) -> str:
-    """Model đang dùng thật. Để máy tự chọn thì lấy tên ở câu trả lời gần nhất theo mặc định của đúng máy đó, chưa có câu nào thì chỉ có tên máy."""
+    """Model sẽ trả lời câu kế tiếp ở máy này. Để Claude Code tự chọn thì hỏi nó; hỏi không được thì lấy tên ở câu trả lời gần nhất, chưa có câu nào thì chỉ có tên máy."""
     if h["model"]:
         return ten_ngan(h["model"])
+    if h["may"] == "claude":
+        try:
+            if m := await _claude_mac_dinh():
+                return ten_ngan(m)
+        except (Loi, OSError, ValueError, TimeoutError) as e:
+            nhat_ky.log.warning("Không hỏi được model mặc định của Claude Code: %s", e)
     if h["may"] == "chatgpt" and (ds := await dc_codex.cac_model()):
         return ds[0]["ten"]
     return ten_ngan(m) if (m := _vua_dung(bo_nao, h["may"])) else TEN[h["may"]]
@@ -317,8 +355,9 @@ async def xem(_: dict = Depends(chi_chu), b: str = Depends(bo)) -> dict:
     chon = {"claude": [{"ma": "", "ten": "Theo Claude Code"}, *CLAUDE], "chatgpt": [{"ma": "", "ten": "Theo gói ChatGPT"}, *chatgpt], "claude_api": CLAUDE, "openrouter": []}
     may = [{"may": h["may"], "ten": TEN[h["may"]], "bat": bool(h["bat"]), "model": h["model"], "can_khoa": h["may"] in CAN_KHOA, "co_khoa": bool(h["bi_mat"]), "vi_sao": v,
             "nghi": _dang_nghi(b, h["may"]), "do": do_.get((h["may"], h["model"])), "chon": chon[h["may"]]} for h, v in zip(ds, vi_sao)]
-    dang = await _ten_dang(b, ds[0])
-    return {"muc": _dat(b, "muc"), "nang": _dat(b, "nang") == "1", "may": may, "moi_cau": _moi_cau(b), "dang": {"ten": dang, "nghia": next((m["nghia"] for m in CLAUDE if m["ten"] == dang), ""), "biet": dang != TEN[ds[0]["may"]]}}
+    ke = await _may_ke(b, ds)
+    dang = await _ten_dang(b, ke)
+    return {"muc": _dat(b, "muc"), "nang": _dat(b, "nang") == "1", "may": may, "moi_cau": _moi_cau(b), "dang": {"ten": dang, "nghia": next((m["nghia"] for m in CLAUDE if m["ten"] == dang), ""), "biet": dang != TEN[ke["may"]], "thay": f"{TEN[ds[0]['may']]} {_dang_nghi(b, ds[0]['may'])}" if ke is not ds[0] else ""}}
 
 
 @router.patch("/api/model")
@@ -343,7 +382,7 @@ async def _nhan_viec_chinh(h: dict) -> None:
     if ly_do := await _vi_sao_khong(h):
         raise Loi(f"{TEN[h['may']]} chưa dùng được. {ly_do}", ma=409)
     if h["may"] != "claude" and not await _du_suc(_chon(h), "goi"):
-        raise Loi(f"{_ten(h['may'], h['model'])} chưa qua bài thử nên chưa làm model chính được.", "Bấm Thử ở máy đó để xem lý do, hoặc chọn model khác.", 409)
+        raise Loi(f"{_ten(h['may'], h['model'])} chưa qua lần thử nên chưa làm model chính được.", "Bấm Thử ở máy đó để xem lý do, hoặc chọn model khác.", 409)
 
 
 @router.patch("/api/model/{may}")

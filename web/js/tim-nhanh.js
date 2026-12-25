@@ -1,8 +1,9 @@
 // Tìm nhanh bằng Ctrl K: mọi trang, từng mục trong Cài đặt, lệnh, khách, chuyên gia, việc, cuộc trò chuyện, ghi chú, tệp, ở một ô.
-import { h, bieu, thuong, lucNao } from "./dom.js";
+import { h, bieu, thuong } from "./dom.js";
 import { lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
 import { mucCaiDat } from "./cai-dat.js";
+import { ngayGio } from "./ngay-gio.js";
 
 // Khớp tới đâu: số nhỏ đứng trước, -1 là không khớp. Tên có trọn cụm vừa gõ thắng tên chỉ có đủ chữ, rồi mới tới từ khác hay gõ và câu giới thiệu
 const LONG = 5; // chỉ khớp rời từng chữ trong câu giới thiệu
@@ -60,7 +61,7 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
   const o = h("input", { type: "text", placeholder: "Tìm trang, khách, việc, cuộc trò chuyện, tệp", "aria-label": "Tìm nhanh", role: "combobox", "aria-expanded": "true", "aria-controls": "tn-ds", autocomplete: "off", spellcheck: "false" });
   const khung = h("div", { class: "tn-ds", id: "tn-ds", role: "listbox", "aria-label": "Kết quả" }), dem = h("p", { class: "an-mat", role: "status" });
   const phim = (ten, viec) => h("span", {}, h("kbd", {}, ten), viec), hoiZero = phim("Tab", "hỏi Zero câu này"), chan = h("div", { class: "tn-chan chi-may", "aria-hidden": "true" }, phim("Enter", "mở"), phim("↑ ↓", "chọn"), hoiZero);
-  const tiepTuc = ganDay().map((c) => ({ hinh: "chat", ten: c.ten || "Cuộc trò chuyện mới", phu: lucNao(c.luc), lam: di("#/tro-chuyen/" + encodeURIComponent(c.ma)) }));
+  const tiepTuc = ganDay().map((c) => ({ hinh: "chat", ten: c.ten || "Cuộc trò chuyện mới", phu: ngayGio(c.luc, { gon: true }), lam: di("#/tro-chuyen/" + encodeURIComponent(c.ma)) }));
   const d = dangMo = h("dialog", { class: "tim-nhanh", "aria-label": "Tìm nhanh", onclose: () => d.remove(), onclick: (e) => { if (e.target === d) d.close(); } }, o, khung, chan, dem);
   const KHONG = "Không thấy gì khớp";
   let muc = [], dong = [], i = 0, lan = 0, hen, bamSom = 0; // bamSom: Enter lúc máy chủ chưa tìm xong, có dòng đầu tiên là chọn
@@ -85,7 +86,7 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
     const [ungDung, nguoi, viecLam, khach, cuoc, tep] = await Promise.all([cacUngDung, cacNguoi, cacViec, co("khach") ? lay("/khach/cuoc?tim=" + encodeURIComponent(q)).then((r) => r.ds, () => []) : [], lay("/hoi-thoai?tim=" + encodeURIComponent(q)).catch(() => []), lay("/tep/tim?trong=ten&q=" + encodeURIComponent(q)).then((r) => r.thay, () => [])]);
     if (nay !== lan) return;
     const tuMay = (x) => { const k = hang({ ten: x.ten }, q); return { ...x, hang: k < 0 ? LONG - 1 : k + 0.5 }; }; // máy chủ đã tìm cả trong lời nhắn; tên khớp ngang nhau thì trang đứng trước
-    ve(xep([...san, ["Khách", khach.slice(0, 6).map((k) => tuMay({ hinh: "khach", ten: k.ten || "Khách chưa có tên", phu: k.ai === "cho" ? "Đang đợi" : k.ten_kenh, lam: di("#/khach/" + k.ma) }))], ["Chuyên gia", nguoi], ["Việc", viecLam], ["Ứng dụng nối được", ungDung], ["Cuộc trò chuyện", cuoc.slice(0, 8).map((c) => tuMay({ hinh: "chat", ten: c.ten, phu: lucNao(c.luc), lam: di(`#/tro-chuyen/${c.ma}` + (c.tin ? "/" + c.tin : "")) }))],
+    ve(xep([...san, ["Khách", khach.slice(0, 6).map((k) => tuMay({ hinh: "khach", ten: k.ten || "Khách chưa có tên", phu: k.ai === "cho" ? "Đang đợi" : k.ten_kenh, lam: di("#/khach/" + k.ma) }))], ["Chuyên gia", nguoi], ["Việc", viecLam], ["Ứng dụng nối được", ungDung], ["Cuộc trò chuyện", cuoc.slice(0, 8).map((c) => tuMay({ hinh: "chat", ten: c.ten, phu: ngayGio(c.luc, { gon: true }), lam: di(`#/tro-chuyen/${c.ma}` + (c.tin ? "/" + c.tin : "")) }))],
       ["Ghi chú", tep.filter(laGhiChu).slice(0, 8).map((t) => tuMay({ hinh: "wiki", ten: t.duong.split("/").pop().slice(0, -3), phu: t.duong.split("/").slice(1, -1).join("/"), lam: di("#/wiki/" + encodeURIComponent(t.duong)) }))],
       ["Tệp", tep.filter((t) => !laGhiChu(t)).slice(0, 8).map((t) => tuMay({ hinh: t.thu_muc ? "thu_muc" : "tep", ten: t.duong.split("/").pop(), phu: t.duong.split("/").slice(0, -1).join("/"), lam: di("#/tep/" + encodeURIComponent(t.duong)) }))]], q));
   }

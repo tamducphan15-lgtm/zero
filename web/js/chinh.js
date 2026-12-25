@@ -12,6 +12,7 @@ import { trangBaiHoc } from "./bai-hoc.js";
 import { trangCaiDat, trangNguoi, trangKhoi, dangXuat } from "./cai-dat.js";
 import { gop, napMang } from "./mang.js";
 import { timNhanh } from "./tim-nhanh.js";
+import { goiDung } from "./xung-ho.js";
 
 const CO_SAN = [
   { ma: "viec", ten: "Việc", tenThe: "Mọi việc", ta: "Việc Zero làm thay anh chị: làm ngay, tới giờ, lặp lại, hay khi có chuyện xảy ra.", cach: ["Bấm Giao việc, gõ việc cần làm. Zero làm nền, xong báo ở chuông. Câu có giờ như \"7 giờ tối mỗi ngày\" thì Zero mời đặt lịch.", "Muốn có giờ thì bấm Đặt theo giờ: một lần, mỗi ngày, mỗi tuần.", "Nhắc một câu cũng được, như \"15 phút nữa nhắc tôi gọi lại cho kho\"."], bt: "viec", nhom: "lam", thu: 1, taCaCon: true, ve: trangViec },
@@ -36,7 +37,7 @@ const xepTrang = () => { // các nhóm theo thứ tự cố định, trong nhóm
 const khongVao = (ma) => {
   const co = khai(ma);
   return { ma, ten: co?.ten || "Không có trang này", ve: (goc) => goc.append(h("div", { class: "trong" }, h("h2", {}, co ? `Trang ${co.ten} chỉ Chủ mở được` : "Không có trang này"),
-    h("p", {}, co ? "Tài khoản của anh chị vẫn dùng đủ phần Trò chuyện, tệp và việc của mình. Cần xem trang này thì nhờ Chủ." : "Địa chỉ có thể đã đổi hoặc gõ thiếu."), h("a", { class: "nut", href: "#/tro-chuyen" }, "Về Trò chuyện"))) };
+    h("p", {}, co ? goiDung("Tài khoản của anh chị vẫn dùng đủ phần Trò chuyện, tệp và việc của mình. Cần xem trang này thì nhờ Chủ.") : "Địa chỉ có thể đã đổi hoặc gõ thiếu."), h("a", { class: "nut", href: "#/tro-chuyen" }, "Về Trò chuyện"))) };
 };
 const meCua = (t) => MUC.find((m) => m.ma === t.trong) || t;
 const goc = document.getElementById("goc");

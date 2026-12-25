@@ -1,6 +1,8 @@
 // Tài liệu, bài học, trí nhớ riêng của một chuyên gia hay một phòng Team. Cả hai trang dùng chung khối này.
-import { h, bieu, nut, nutHinh, bao, baoLoi, hop, lucNao, khoiLoi, bieuMau, oNhap } from "./dom.js";
+import { h, bieu, nut, nutHinh, bao, baoLoi, hop, khoiLoi, bieuMau, oNhap } from "./dom.js";
 import { goi, lay, phien, dayTep, tenTep } from "./goi.js";
+import { ngayGio } from "./ngay-gio.js";
+import { anh } from "./xung-ho.js";
 
 const HINH = { tep: "tep", thu_muc: "thu_muc", web: "lien_ket" };
 
@@ -76,6 +78,6 @@ export async function khoiRieng(o, duong, ten, quan, dau) {
       quan && bo("Bỏ tài liệu " + (tenTep(t.duong) || t.duong), () => boTep(t.duong), () => them(t.duong)))), `Chưa có. Thêm bảng giá, quy định, mẫu: câu hỏi khớp đoạn nào thì ${ten} được đưa sẵn đoạn đó.`),
     h("h3", {}, "Điều đã dặn"), ds(r.bai_hoc.map((b) => h("li", { class: b.bat ? "" : "tat" }, h("div", {}, h("strong", {}, b.dung_la), h("p", { class: "nho" }, b.khi_nao + (b.bat ? "" : " · Bản nháp, chưa dùng"))),
       quan && bo("Bỏ điều đã dặn", () => goi("DELETE", "/bai-hoc/" + b.ma), () => goi("POST", `/bai-hoc/${b.ma}/lay-lai`)))), `Chưa có. Sửa một câu trả lời của ${ten}, hay dặn ngay trong cuộc trò chuyện.`),
-    h("h3", {}, "Điều đã nhớ"), ds(r.dieu.map((d) => h("li", {}, h("div", {}, d.ten && h("strong", {}, d.ten + ": "), d.chu, h("p", { class: "nho" }, d.hoi ? "Đang chờ anh chị trả lời: " + d.hoi : lucNao(d.luc, true))),
+    h("h3", {}, "Điều đã nhớ"), ds(r.dieu.map((d) => h("li", {}, h("div", {}, d.ten && h("strong", {}, d.ten + ": "), d.chu, h("p", { class: "nho" }, d.hoi ? `Đang chờ ${anh()} trả lời: ` + d.hoi : ngayGio(d.luc))),
       bo("Quên điều này", () => goi("DELETE", "/tri-nho/" + d.ma), () => goi("POST", `/tri-nho/${d.ma}/lay-lai`)))), "Chưa có."));
 }

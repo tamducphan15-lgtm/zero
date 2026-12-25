@@ -1,9 +1,10 @@
 // Các bước của một lần chạy quy trình: tới đâu, ai làm, ra gì, và chỗ đang đợi người quyết. Dùng ở trang Việc và trang Quy trình.
 import { h, bieu, nut, baoLoi, baoLau } from "./dom.js";
 import { goi } from "./goi.js";
+import { goiDung } from "./xung-ho.js";
 
 export const LOAI = { lam: "Làm", kiem: "Kiểm", duyet: "Duyệt" };
-const RA_SAO = { cho: ["Chưa tới", ""], dang: ["Đang làm", ""], xong: ["Xong", "tot"], bo: ["Bỏ qua", ""], hoi: ["Đợi anh chị", "cho"], hong: ["Không làm được", "loi"], dung: ["Đã dừng", ""] };
+const RA_SAO = { cho: ["Chưa tới", ""], dang: ["Đang làm", ""], xong: ["Xong", "tot"], bo: ["Bỏ qua", ""], hoi: ["Đợi anh chị", "cho"], hong: ["Chưa làm được", "loi"], dung: ["Đã dừng", ""] };
 const NUT = { duyet: { nhan: "Nhận", sua: "Sửa lại" }, kiem: { nhan: "Nhận", sua: "Làm lại" }, lam: { sua: "Làm lại bước này", nhan: "Đi tiếp, khỏi làm lại" } };
 
 export function quyet(b, xong) {
@@ -32,7 +33,7 @@ export function quyet(b, xong) {
 export const veBuoc = (ds, xong) => h("ol", { class: "ds-buoc" }, ds.map((b, i) => {
   const [chu, mau] = RA_SAO[b.trang_thai], doi = ["hoi", "hong", "dung"].includes(b.trang_thai);
   return h("li", { class: "buoc-chay b-" + b.trang_thai }, h("span", { class: "so-buoc" }, b.trang_thai === "xong" ? bieu("xong", 14) : String(b.thu)), h("div", { class: "bc-than" },
-    h("p", {}, h("strong", {}, b.ten), " ", h("span", { class: "huy " + mau }, chu)),
+    h("p", {}, h("strong", {}, b.ten), " ", h("span", { class: "huy " + mau }, goiDung(chu))),
     h("p", { class: "nho" }, [LOAI[b.loai], b.loai !== "duyet" && b.nguoi_lam, i && ds[i - 1].chang === b.chang && "cùng lúc với bước trên", b.ms && baoLau(b.ms), b.so_lan > 0 && `đã làm lại ${b.so_lan} lần`].filter(Boolean).join(", ")),
     b.loi && b.trang_thai !== "xong" && h("p", { class: "nhieu-dong" }, b.loi),
     b.nghi && h("p", { class: "nho" }, "Máy tự kiểm thấy chỗ chưa chắc, mở ra xem."),

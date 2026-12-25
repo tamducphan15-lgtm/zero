@@ -340,3 +340,16 @@ def test_go_a_cong_ten_nguoi_vua_them_co_goi_y_ngay_ten_la_thi_enter_khong_gui(p
     o.fill("")
     for c in tam.goi("GET", "/api/chuyen-gia")["ds"]:
         tam.goi("DELETE", f"/api/chuyen-gia/{c['ma']}")
+
+
+def test_cua_toi_tich_xong_thi_dong_do_dung_yen_mot_nhip_roi_dong_duoi_moi_troi_len(p, tam):  # noqa: F811
+    for ten in ("Gọi thợ điện", "Mua hoa tươi"):
+        tam.goi("POST", "/api/cua-toi", loai="viec", ten=ten)
+    p.goto("/#/cua-toi")
+    tren, duoi = (p.locator(".vt-cot").first.locator("li[data-ma]:visible").nth(i) for i in (0, 1))
+    y, ma = duoi.bounding_box()["y"], duoi.get_attribute("data-ma")
+    duoi = p.locator(f'.vt-cot li[data-ma="{ma}"]')
+    tren.locator("input").first.click()
+    expect(tren).to_have_class(re.compile("vt-xong"))
+    assert abs(duoi.bounding_box()["y"] - y) < 2  # chưa nhảy vào chỗ vừa bấm
+    p.wait_for_function("([m, y]) => document.querySelector(`.vt-cot li[data-ma=\"${m}\"]`).getBoundingClientRect().top < y - 20", arg=[ma, y])

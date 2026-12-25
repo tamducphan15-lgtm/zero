@@ -36,6 +36,15 @@ def test_chu_doc_duoc_tren_moi_mat_o_nhap_thay_ro_vien(p, tong, mau):  # noqa: F
         assert tuong_phan(p, "--tren-nut", nut) >= 4.5, nut
 
 
+def test_doi_tong_ngay_luc_vao_thi_cau_tra_loi_cu_cua_may_chu_khong_lat_lai(p):  # noqa: F811
+    p.evaluate("window.datTong('sang')")
+    p.wait_for_load_state("networkidle")
+    p.add_init_script("const cu = window.fetch; window.fetch = async (u, k) => { const r = await cu(u, k); if (String(u).endsWith('/giao-dien') && (k?.method || 'GET') === 'GET') await new Promise((x) => setTimeout(x, 700)); return r; };")
+    p.reload()
+    p.wait_for_selector(".soan textarea")
+    assert p.evaluate("async () => { datTong('toi'); const ra = new Set(); for (let i = 0; i < 24; i++) { await new Promise((x) => setTimeout(x, 50)); ra.add(document.documentElement.dataset.theme); } return [...ra]; }") == ["dark"]
+
+
 CAU = "Chào buổi chiều, nếu chắc, ưỡn, ngữ, đường, hưởng, Nguyễn, 1.250.000 đ"
 
 
@@ -95,7 +104,7 @@ def test_hop_va_thuc_don_no_tu_cho_bam_con_ctrl_k_hien_ngay(p):  # noqa: F811
     goc = p.evaluate("() => { const o = document.querySelector('.o-i:popover-open'), n = document.querySelector('.nut-i').getBoundingClientRect(); return [parseFloat(o.style.getPropertyValue('--goc-x')) + o.offsetLeft - n.left - n.width / 2, parseFloat(o.style.getPropertyValue('--goc-y'))]; }")
     assert abs(goc[0]) <= 1 and goc[1] == 0  # nở từ mép trên, thẳng dưới nút
     p.keyboard.press("Escape")
-    expect(p.locator(".kho-muc").first).to_be_visible()
+    p.locator(".kho-muc").first.wait_for()  # danh sách về muộn khi máy bận
     p.evaluate("""() => new Promise((xong) => { document.querySelector('.kho-muc').click(); requestAnimationFrame(() => requestAnimationFrame(xong)); })""")
     assert {"opacity", "scale"} <= set(p.evaluate(DANG, ".hop"))
     p.keyboard.press("Escape")

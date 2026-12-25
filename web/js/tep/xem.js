@@ -1,9 +1,11 @@
 // Xem và sửa một tệp: dùng chung cho trang Tệp và ngăn cạnh khung chat. Kèm các hộp đổi tên, chuyển chỗ, xoá, bản trước.
-import { h, boSau, bieu, nut, nutHinh, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, thuong, lucNao } from "../dom.js";
+import { h, boSau, bieu, nut, nutHinh, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, thuong } from "../dom.js";
 import { goi, lay, phien, diaChiTep, tenTep, laAnh } from "../goi.js";
 import { veVao } from "../markdown.js";
 import { gop } from "../mang.js";
 import { bieuDo } from "../the-hien.js";
+import { ngayGio } from "../ngay-gio.js";
+import { anh, goiDung } from "../xung-ho.js";
 
 export const diaTrang = (duong) => "#/tep" + (duong ? "/" + encodeURIComponent(duong) : "");
 export const diaTai = (ds) => phien.chung ? diaChiTep(ds[0]) + "tai=1" : "/api/tep/tai?" + ds.map((d) => "duong=" + encodeURIComponent(d)).join("&") + "&bo_nao=" + encodeURIComponent(phien.boNao);
@@ -75,9 +77,9 @@ async function cacBan(duong, xong) {
   let ds;
   try { ds = await lay("/tep/ban?" + q(duong)); } catch (e) { return baoLoi(e); }
   const d = hop("Các bản trước", h("p", { class: "nho" }, "Lấy lại một bản cũ thì bản đang dùng cũng được giữ, nên đổi ý vẫn quay lại được."), ds.length ? h("ul", { class: "tep-ban" }, ds.map((b) => h("li", {},
-    h("div", {}, h("strong", {}, lucNao(b.luc, true)), h("p", { class: "nho" }, `${VI[b.vi] || ""} · ${co(b.co)}`)),
+    h("div", {}, h("strong", {}, ngayGio(b.luc)), h("p", { class: "nho" }, `${goiDung(VI[b.vi] || "")} · ${co(b.co)}`)),
     nut("Xem", async () => {
-      try { const { chu } = await lay("/tep/ban/" + b.ma); hop(`${tenTep(duong)}, ${lucNao(b.luc, true)}`, chu == null ? h("p", {}, "Tệp loại này chỉ xem được sau khi lấy lại.") : h("pre", { class: "tep-tho" }, chu || "(trống)")); } catch (e) { baoLoi(e); }
+      try { const { chu } = await lay("/tep/ban/" + b.ma); hop(`${tenTep(duong)}, ${ngayGio(b.luc)}`, chu == null ? h("p", {}, "Tệp loại này chỉ xem được sau khi lấy lại.") : h("pre", { class: "tep-tho" }, chu || "(trống)")); } catch (e) { baoLoi(e); }
     }, { kieu: "nut-chu" }),
     nut("Lấy lại", async () => { try { await goi("POST", `/tep/ban/${b.ma}/lay-lai`); d.close(); bao("Đã quay về bản đã chọn."); xong(); } catch (e) { baoLoi(e); } }))))
     : h("p", {}, "Chưa có bản nào. Từ lần sửa tới, bản trước sẽ nằm ở đây."));
@@ -179,7 +181,7 @@ export function taoXem(t, kq) {
       sua ??= taoSua(t, { noi, bao_, xoaMat: roiDi, doi: (chu, moc) => { Object.assign(t, { chu, moc, co: new Blob([chu]).size, luc: Date.now() / 1000 }); } });
       moi.classList.add("kin"); moi.append(sua.el); thayThan(moi); return sua.hien(vaoGo);
     }
-    noi.textContent = `${co(t.co)} · sửa ${lucNao(t.luc, true)}` + (t.cat ? " · tệp dài, chỉ hiện phần đầu" : "");
+    noi.textContent = `${co(t.co)} · sửa ${ngayGio(t.luc)}` + (t.cat ? " · tệp dài, chỉ hiện phần đầu" : "");
     try {
       const cho = setTimeout(() => { if (l === luot) moi.append(h("p", { class: "nho giua" }, "Đang mở")); if (l === luot) thayThan(moi); }, 250);
       try { await veTep(t, moi, xem); } finally { clearTimeout(cho); }
@@ -239,7 +241,7 @@ function taoSua(t, { noi, bao_, xoaMat, doi }) {
     const chu = o.value;
     noiRa("Đang lưu");
     dang = goi("PUT", "/tep/chu", { duong: t.duong, chu, moc: ep ? null : moc }).then((r) => {
-      moc = r.moc; daLuu = chu; lech = false; bao_.replaceChildren(); doi(chu, moc); ghiNhap(); noiRa("Đã lưu " + lucNao(Date.now()));
+      moc = r.moc; daLuu = chu; lech = false; bao_.replaceChildren(); doi(chu, moc); ghiNhap(); noiRa("Đã lưu " + ngayGio(Date.now()));
     }, (e) => {
       if (e.du?.kia) return hienLech(e.du.kia);
       noiRa("Chưa lưu được. Chữ vẫn giữ ở máy này."); bao_.replaceChildren(khoiLoi(e, () => luu()));
@@ -256,7 +258,7 @@ function taoSua(t, { noi, bao_, xoaMat, doi }) {
       try {
         await goi("POST", "/tep/ban", { duong: t.duong, chu: o.value });
         o.value = daLuu = kia.chu; moc = kia.moc; lech = false; bao_.replaceChildren(); doi(kia.chu, kia.moc); ghiNhap();
-        noiRa("Đang dùng bản kia"); bao("Phần của anh chị nằm trong Các bản trước.");
+        noiRa("Đang dùng bản kia"); bao(`Phần của ${anh()} nằm trong Các bản trước.`);
       } catch (e) { baoLoi(e); }
     };
     bao_.replaceChildren(h("div", { class: "con-nghi tep-lech", role: "alert" }, bieu("canh_bao", 16), h("div", {}, h("p", {}, con ? "Tệp này vừa được sửa ở nơi khác. Chọn bản nào thì bản còn lại vẫn nằm trong Các bản trước." : "Tệp này vừa bị xoá, đổi tên hoặc chuyển đi."),

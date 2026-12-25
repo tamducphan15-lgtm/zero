@@ -1,14 +1,16 @@
 // Trang Code: mỗi phiên làm trong một thư mục mã. Bên trái là khung trò chuyện thường ngày, bên phải là thay đổi, tệp, mốc, cửa sổ lệnh.
-import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, hoiXoa, oNhap, bieuMau, lucNao, thuong, khungDs, conTrong } from "../dom.js";
+import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, hoiXoa, oNhap, bieuMau, thuong, khungDs, conTrong } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { taoKhungChat } from "../khung-chat.js";
 import { oSua, veKhac } from "../to-mau.js";
 import { chonThuMuc } from "./bo_nao.js";
+import { anh } from "../xung-ho.js";
+import { ngayGio } from "../ngay-gio.js";
 
 Object.assign(NET, { ma_nguon: "m16 18 6-6-6-6M8 6l-6 6 6 6", nhanh: "M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 9a9 9 0 0 1-9 9" });
 const MUC = [["doc", "Lập kế hoạch", "Chỉ đọc và lên kế hoạch, không đổi tệp nào."], ["de_xuat", "Hỏi khi cần", "Tự sửa trong thư mục, gửi hay đẩy ra ngoài thì hỏi."], ["toan_quyen", "Toàn quyền", "Tự làm hết. Gộp vào bản chính vẫn hỏi."]];
 const CI = { dang: ["Đang kiểm tra", "cho"], do: ["Kiểm tra đỏ", "loi"], xanh: ["Kiểm tra xanh", "tot"], khong: ["Kho không có kiểm tra tự động", ""], gop: ["Đã gộp", "tot"], bo: ["Đề xuất đã đóng", ""] };
-const VI = { dau: "Lúc mở phiên", luot: "Trước lượt", truoc_khi_ve: "Trước khi trả về", nguoi: "Mốc anh chị đặt" };
+const VI = { dau: "Lúc mở phiên", luot: "Trước lượt", truoc_khi_ve: "Trước khi trả về", get nguoi() { return `Mốc ${anh()} đặt`; } };
 const huy = ([chu, lop]) => h("span", { class: "huy " + lop }, chu);
 const khoaNut = (viec) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await viec(); } catch (x) { baoLoi(x); } b.disabled = false; };
 const thu = (duong) => duong.split(/[\\/]/).filter(Boolean).pop() || duong;
@@ -27,7 +29,7 @@ async function trangCode(goc, ma) {
   function bay() {
     const q = thuong(oTim.value.trim()), ds = r.phien.filter((p) => thuong(p.ten + " " + p.goc).includes(q));
     oDs.replaceChildren(ds.length ? h("div", { class: "mn-luoi" }, ds.map((p) => h("div", { class: "the-kinh mn-phien" },
-      h("a", { href: "#/code/" + p.ma }, h("h2", {}, p.ten), h("p", { class: "nho" }, p.goc), h("p", { class: "nho" }, [MUC.find(([m]) => m === p.muc)[1], p.nhanh && "bản nháp riêng", lucNao(p.luc, true)].filter(Boolean).join(" · "))),
+      h("a", { href: "#/code/" + p.ma }, h("h2", {}, p.ten), h("p", { class: "nho" }, p.goc), h("p", { class: "nho" }, [MUC.find(([m]) => m === p.muc)[1], p.nhanh && "bản nháp riêng", ngayGio(p.luc)].filter(Boolean).join(" · "))),
       h("div", { class: "hang" }, p.dang_chay && huy(["Đang làm", "cho"]), p.pr && p.ci && huy(CI[p.ci]), nutHinh("xoa", "Xoá phiên " + p.ten, () => hoiXoa(`Xoá phiên ${p.ten}?`, p.nhanh ? "Bản nháp riêng cũng được dọn. Còn tệp chưa lưu thì Zero để nguyên và báo lại." : "Tệp trong thư mục giữ nguyên, chỉ bỏ cuộc trò chuyện và các mốc.", "Xoá", async () => {
         const { con } = await goi("DELETE", "/ma-nguon/" + p.ma); if (con) bao(con, { lau: 12000 }); await nap(); }))))))
       : conTrong(q ? "Không có phiên nào khớp." : "Chưa có phiên nào. Bấm Phiên mới rồi chọn thư mục của một dự án."));
@@ -47,7 +49,7 @@ function hopMoi(goc) {
       if (lan !== lanXem) return !t.loi; // đã dò lại thư mục khác: kết quả cũ không được đổi ô người dùng vừa chọn
       saiThuMuc.textContent = t.loi ? `${t.loi} ${t.cach_sua}` : ""; oDuong.setAttribute("aria-invalid", String(!!t.loi));
       oCay.disabled = !t.git; oCay.checked = t.git && (giuChon === true ? dangChon : true);
-      nhanCay.textContent = t.loi ? "" : t.git ? `Zero làm trên một bản chép, thư mục của anh chị giữ nguyên tới khi bấm gộp.${t.sua ? ` ${t.sua} tệp đang sửa dở không theo sang bản chép.` : ""}` : "Thư mục này không theo dõi thay đổi bằng git nên Zero sửa thẳng vào đó, vẫn có mốc để quay lại.";
+      nhanCay.textContent = t.loi ? "" : t.git ? `Zero làm trên một bản chép, thư mục của ${anh()} giữ nguyên tới khi bấm gộp.${t.sua ? ` ${t.sua} tệp đang sửa dở không theo sang bản chép.` : ""}` : "Thư mục này không theo dõi thay đổi bằng git nên Zero sửa thẳng vào đó, vẫn có mốc để quay lại.";
       return !t.loi;
     } catch (e) { nhanCay.textContent = e.loi; }
   }
@@ -69,7 +71,7 @@ async function hopClaude() {
   try {
     const ds = await lay("/ma-nguon/claude");
     than.replaceChildren(h("p", {}, "Zero nhận lời đã nhờ, kế hoạch và chỗ đang làm dở, rồi làm tiếp ngay trong thư mục đó. Phiên cũ không bị đổi."),
-      ds.length ? h("ul", { class: "mn-claude" }, ds.map((x) => h("li", {}, h("div", {}, h("strong", {}, x.ten), h("p", { class: "nho" }, `${x.thu_muc} · ${lucNao(x.luc, true)}`)), nut("Đưa sang", khoaNut(async () => {
+      ds.length ? h("ul", { class: "mn-claude" }, ds.map((x) => h("li", {}, h("div", {}, h("strong", {}, x.ten), h("p", { class: "nho" }, `${x.thu_muc} · ${ngayGio(x.luc)}`)), nut("Đưa sang", khoaNut(async () => {
         const r = await goi("POST", "/ma-nguon/claude", { phien: x.ma });
         d.close(); location.hash = "#/code/" + r.ma;
       }))))) : h("p", {}, "Máy này chưa có phiên Claude Code nào."));
@@ -141,7 +143,7 @@ async function trangPhien(goc, ma) {
   async function veDoi(dat) {
     const r = await lay(`/ma-nguon/${ma}/doi${tu ? "?tu=" + tu : ""}`), moc = p.moc.find((m) => m.so === r.tu);
     const cong = r.tep.reduce((t, x) => t + (x.cong || 0), 0), tru = r.tep.reduce((t, x) => t + (x.tru || 0), 0);
-    const dau = h("div", { class: "hang mn-doi-dau" }, h("strong", {}, r.tep.length ? `${r.tep.length} tệp` : "Chưa có gì đổi"), r.tep.length > 0 && soDong({ cong, tru }), h("span", { class: "nho" }, tu ? `so với ${moc?.ten || VI[moc?.vi]?.toLowerCase() || "mốc"} ${lucNao(moc?.luc, true)}` : "từ lúc mở phiên"), tu && nut("Xem cả phiên", () => { tu = null; veTab(); }, { kieu: "nut-chu" }),
+    const dau = h("div", { class: "hang mn-doi-dau" }, h("strong", {}, r.tep.length ? `${r.tep.length} tệp` : "Chưa có gì đổi"), r.tep.length > 0 && soDong({ cong, tru }), h("span", { class: "nho" }, tu ? `so với ${moc?.ten || VI[moc?.vi]?.toLowerCase() || "mốc"} ${ngayGio(moc?.luc)}` : "từ lúc mở phiên"), tu && nut("Xem cả phiên", () => { tu = null; veTab(); }, { kieu: "nut-chu" }),
       nut("Xem lại", veTab, { bt: "thu_lai", kieu: "nut-chu day" }));
     dat(dau, h("div", { class: "mn-ds" }, r.tep.map((t) => {
       const than = h("div"), dt = h("details", { ontoggle: async () => { if (!dt.open || than.firstChild) return; than.append(h("p", { class: "nho" }, "Đang mở")); try { than.replaceChildren(veKhac((await lay(`/ma-nguon/${ma}/khac?tu=${r.tu}&nay=${r.nay}&tep=${encodeURIComponent(t.tep)}`)).khac, t.tep)); } catch (e) { than.replaceChildren(khoiLoi(e)); } } },
@@ -154,7 +156,7 @@ async function trangPhien(goc, ma) {
   async function veMoc(dat) {
     await nap();
     dat(h("div", { class: "hang mn-doi-dau" }, h("strong", {}, "Các mốc"), h("span", { class: "nho" }, "Trả về mốc nào thì lúc này cũng được giữ lại."), nut("Đặt mốc", khoaNut(async () => { const { so } = await goi("POST", `/ma-nguon/${ma}/moc`); await veTab(); const oTen = oPhai.querySelector(`[data-moc="${so}"]`); oTen ? oTen.focus() : bao("Chưa có gì đổi từ mốc gần nhất, dùng luôn mốc đó."); }), { bt: "them", kieu: "nut-chu day" })),
-      h("ul", { class: "mn-moc" }, p.moc.map((m) => h("li", {}, h("div", {}, m.vi === "nguoi" ? h("input", { type: "text", class: "mn-ten-moc", "data-moc": m.so, value: m.ten, maxlength: "80", placeholder: `Mốc ${lucNao(m.luc)}, gõ tên cho dễ nhớ`, "aria-label": "Tên mốc", onkeydown: (e) => { if (e.key === "Enter") e.target.blur(); }, onchange: async (e) => { try { await goi("PATCH", `/ma-nguon/${ma}/moc`, { so: m.so, ten: e.target.value }); m.ten = e.target.value.trim(); bao("Đã đặt tên mốc."); } catch (x) { baoLoi(x); } } }) : h("strong", {}, VI[m.vi] || "Mốc"), h("p", { class: "nho" }, [lucNao(m.luc, true), m.cau].filter(Boolean).join(" · "))),
+      h("ul", { class: "mn-moc" }, p.moc.map((m) => h("li", {}, h("div", {}, m.vi === "nguoi" ? h("input", { type: "text", class: "mn-ten-moc", "data-moc": m.so, value: m.ten, maxlength: "80", placeholder: `Mốc ${ngayGio(m.luc, { gon: true })}, gõ tên cho dễ nhớ`, "aria-label": "Tên mốc", onkeydown: (e) => { if (e.key === "Enter") e.target.blur(); }, onchange: async (e) => { try { await goi("PATCH", `/ma-nguon/${ma}/moc`, { so: m.so, ten: e.target.value }); m.ten = e.target.value.trim(); bao("Đã đặt tên mốc."); } catch (x) { baoLoi(x); } } }) : h("strong", {}, VI[m.vi] || "Mốc"), h("p", { class: "nho" }, [ngayGio(m.luc), m.cau].filter(Boolean).join(" · "))),
         nut("Xem khác", () => { tu = m.so; chuyen("doi"); }, { kieu: "nut-chu" }), nut("Trả về", () => hoiVe(m.so), { kieu: "nut-chu" })))));
   }
   function hoiVe(so) {
@@ -218,7 +220,7 @@ export const duoiTin = (tin) => {
   const d = tin.mang?.ma_nguon;
   if (!d) return null;
   const daVe = dang?.daVe(tin.ma);
-  return h("div", { class: "mn-duoi" + (daVe ? " da-ve" : "") }, h("div", { class: "hang" }, h("strong", {}, `Đã đổi ${d.tong} tệp`), daVe && h("span", { class: "nho" }, `Đã trả về lúc ${lucNao(daVe, true)}`), dang && !daVe && [nut("Xem từng dòng", () => dang?.xemMoc(d.moc), { kieu: "nut-chu" }), nut("Trả về trước lượt này", () => dang?.hoiVe(d.moc), { kieu: "nut-chu" })]),
+  return h("div", { class: "mn-duoi" + (daVe ? " da-ve" : "") }, h("div", { class: "hang" }, h("strong", {}, `Đã đổi ${d.tong} tệp`), daVe && h("span", { class: "nho" }, `Đã trả về lúc ${ngayGio(daVe)}`), dang && !daVe && [nut("Xem từng dòng", () => dang?.xemMoc(d.moc), { kieu: "nut-chu" }), nut("Trả về trước lượt này", () => dang?.hoiVe(d.moc), { kieu: "nut-chu" })]),
     h("ul", {}, d.tep.slice(0, 6).map((t) => h("li", {}, h("span", { class: "mn-duong" }, t.tep), soDong(t))), d.tong > 6 && h("li", { class: "nho" }, `và ${d.tong - 6} tệp nữa`)));
 };
 

@@ -4,6 +4,7 @@ import { goi, lay, phien } from "./goi.js";
 import { theTelegram } from "./telegram.js";
 import { theUngDung, formNoi } from "./the-ung-dung.js";
 import { hinhUngDung } from "./hinh-ung-dung.js";
+import { anh } from "./xung-ho.js";
 
 const CACH = { dang_nhap: "Đăng nhập là xong", khoa: "Cần chép một mã", lenh: "Cần cài thêm trên máy", ma_rieng: "Tạo mã rồi đăng nhập" };
 const HAY = ["gmail", "google-lich", "kiotviet", "pancake-pos"]; // hàng đầu: thứ người bán hàng hay nối trước
@@ -55,7 +56,7 @@ export async function trangUngDung(goc, con) {
     const nutNoi = h("button", { type: "submit", class: "nut nut-xac-nhan" }, "Nối"), tt = h("span", { class: "nho", role: "status" });
     const f = h("form", { class: "khoi", onsubmit: noiDan }, oNhap("Dán địa chỉ, câu lệnh, đoạn JSON, hoặc lệnh curl mẫu", o), loi, h("div", { class: "hang" }, nutNoi, tt),
       h("div", { class: "nho khoi" }, h("p", {}, "Mở tài liệu của ứng dụng, chép nguyên phần họ đưa. Dạng nào dưới đây cũng được:"),
-        h("ul", { class: "cac-dang" }, h("li", {}, "Địa chỉ MCP, hoặc địa chỉ tài liệu API (OpenAPI, Swagger)"), h("li", {}, "Câu lệnh bắt đầu bằng npx, uvx"), h("li", {}, "Đoạn JSON có chữ mcpServers"), h("li", {}, "Vài lệnh curl mẫu trong tài liệu API, kèm khoá của anh chị"))));
+        h("ul", { class: "cac-dang" }, h("li", {}, "Địa chỉ MCP, hoặc địa chỉ tài liệu API (OpenAPI, Swagger)"), h("li", {}, "Câu lệnh bắt đầu bằng npx, uvx"), h("li", {}, "Đoạn JSON có chữ mcpServers"), h("li", {}, `Vài lệnh curl mẫu trong tài liệu API, kèm khoá của ${anh()}`))));
     o.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && /^(https?:\/\/\S+|\S+ [^\n]*)$/.test(o.value.trim()) && !/^(\{|curl)/.test(o.value.trim())) { e.preventDefault(); f.requestSubmit(); } });
     async function noiDan(e) {
       e.preventDefault();

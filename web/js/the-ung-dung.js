@@ -1,6 +1,8 @@
 // Thẻ của một ứng dụng và biểu mẫu nối mới. Trang Ứng dụng và khối dưới câu trả lời cùng dùng.
-import { h, bieu, nut, congTac, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, thuong, lucNao } from "./dom.js";
+import { h, bieu, nut, congTac, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, thuong } from "./dom.js";
 import { goi, lay } from "./goi.js";
+import { ngayGio } from "./ngay-gio.js";
+import { anh } from "./xung-ho.js";
 
 const TT = { tot: ["Đang chạy", "tot"], loi: ["Chưa nối được", "loi"], can_khoa: ["Cần khoá", "cho"], dang_nhap: ["Cần đăng nhập", "cho"] };
 const xoay = (chu) => [h("span", { class: "xoay" }), chu];
@@ -53,7 +55,7 @@ export function formNoi(m, xong) {
     m.khoa.length > 0 && h("details", { class: "nho" }, h("summary", {}, "Nối bằng khoá thay cho đăng nhập"), oDan()));
 }
 
-export const formTaiKhoan = (k, xong) => bieuMau([h("p", { class: "nho" }, `Tài khoản mới của ${k.ten} có đăng nhập và khoá riêng. Tên này để anh chị nói với Zero dùng tài khoản nào.`),
+export const formTaiKhoan = (k, xong) => bieuMau([h("p", { class: "nho" }, `Tài khoản mới của ${k.ten} có đăng nhập và khoá riêng. Tên này để ${anh()} nói với Zero dùng tài khoản nào.`),
   oNhap("Tên tài khoản", h("input", { name: "ten", required: true, maxlength: "60", placeholder: "Ví dụ: Shop quận 1", autocomplete: "off" }))], "Thêm tài khoản", async (f) => xong(await goi("POST", `/ket-noi/${k.ma}/tai-khoan`, { ten: f.elements.ten.value.trim() })));
 
 // hinh: hàm vẽ hình của ứng dụng, đứng trước tên. vuaNoi: mở sẵn danh sách việc. them(k): chỗ đặt thẻ của tài khoản mới. go(): sau khi gỡ.
@@ -98,8 +100,8 @@ export function theUngDung(k, { vuaNoi, them, go, hinh } = {}) {
   };
 
   const oDangNhap = () => h("div", { class: "khoi" },
-    h("p", {}, k.loi || `${k.ten} cần anh chị đăng nhập.`), k.cach_sua && !doi && !k.dang_nhap?.can_ma && h("p", { class: "nho" }, k.cach_sua),
-    doi ? h("div", { class: "khoi" }, h("p", { class: "nho", role: "status" }, xoay("Đang đợi anh chị cho phép ở cửa sổ vừa mở")), k.url && h("a", { class: "nut", href: k.url, target: "_blank", rel: "noopener" }, bieu("ra"), "Mở trang đăng nhập"), xaMay(),
+    h("p", {}, k.loi || `${k.ten} cần ${anh()} đăng nhập.`), k.cach_sua && !doi && !k.dang_nhap?.can_ma && h("p", { class: "nho" }, k.cach_sua),
+    doi ? h("div", { class: "khoi" }, h("p", { class: "nho", role: "status" }, xoay(`Đang đợi ${anh()} cho phép ở cửa sổ vừa mở`)), k.url && h("a", { class: "nut", href: k.url, target: "_blank", rel: "noopener" }, bieu("ra"), "Mở trang đăng nhập"), xaMay(),
       h("div", { class: "hang" }, nut("Mở lại trang đăng nhập", (e) => dangNhap({}, e.currentTarget))))
       : k.dang_nhap?.can_ma ? bieuMau([h("p", { class: "nho" }, `${k.ten} bắt mỗi người tạo một ứng dụng riêng ở trang nhà phát triển của họ, chỉ làm một lần.`), oMaRieng(k.dang_nhap.ve)], "Đăng nhập", (f) => dangNhap(chuTrong(f)))
         : h("div", { class: "hang" }, nut("Đăng nhập", (e) => dangNhap({}, e.currentTarget), { bt: "ra", kieu: "nut-xac-nhan" })),
@@ -125,7 +127,7 @@ export function theUngDung(k, { vuaNoi, them, go, hinh } = {}) {
       k.cong_cu?.length > 0 && congCu(),
       k.trang_thai === "tot" && k.goi_loi && h("div", { class: "con-nghi" }, bieu("canh_bao", 16), h("p", {}, `Lần gọi gần nhất báo lỗi: ${k.goi_loi}`)),
       !k.bat && k.trang_thai === "tot" && h("p", {}, "Đang tắt nên Zero chưa dùng. Gạt công tắc ở góc trên để bật."),
-      (k.goi_luc || k.trang_thai === "tot") && h("p", { class: "nho" }, k.goi_luc ? `Dùng gần nhất: ${lucNao(k.goi_luc, true)}` : "Chưa dùng lần nào"),
+      (k.goi_luc || k.trang_thai === "tot") && h("p", { class: "nho" }, k.goi_luc ? `Dùng gần nhất: ${ngayGio(k.goi_luc)}` : "Chưa dùng lần nào"),
       h("div", { class: "hang" }, k.bat && ["tot", "loi"].includes(k.trang_thai) && nut("Thử", thu, { bt: "thu_lai" }), nut("Thêm tài khoản", () => batKhung("tai_khoan")), nut("Đổi tên, khoá", () => batKhung("sua")),
         nut("Gỡ", () => hoiXoa(`Gỡ ${k.ten}?`, "Zero không dùng được ứng dụng này nữa và quên khoá đã nhập. Dữ liệu bên trong ứng dụng không đổi.", "Gỡ", async () => { await goi("DELETE", "/ket-noi/" + k.ma); doi = false; el.remove(); go?.(); }), { kieu: "nut-nguy" })),
       mo === "tai_khoan" && h("div", { class: "khung-sua" }, formTaiKhoan(k, (moi) => { mo = ""; ve(k); them ? them(moi) : el.after(theUngDung(moi)); })),

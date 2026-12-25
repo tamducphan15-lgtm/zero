@@ -1,4 +1,5 @@
 // Dựng phần tử, biểu tượng, thông báo và hộp hỏi. Chữ luôn đi qua textContent, không chỗ nào ghép HTML.
+import { goiDung } from "./xung-ho.js";
 import { matTrung } from "./linh-vat/mat.js"; // tệp đó cũng gọi h() ở đây, chỉ lúc vẽ nên nạp vòng không sao
 
 export function h(the, thuoc, ...con) {
@@ -274,7 +275,7 @@ export function datTieuDe(moi) {
 // chu: một câu; cach: các bước bắt đầu, thành danh sách có số
 let soI = 0;
 export function nutI(chu, cach) {
-  const o = h("div", { class: "o-i", popover: "manual", id: "o-i" + ++soI, role: "note", tabindex: "-1" }, h("p", {}, chu), cach && h("ol", {}, cach.map((c) => h("li", {}, c))));
+  const o = h("div", { class: "o-i", popover: "manual", id: "o-i" + ++soI, role: "note", tabindex: "-1" }, h("p", {}, goiDung(chu)), cach && h("ol", {}, cach.map((c) => h("li", {}, goiDung(c)))));
   let ghim = false, hen, nghe; // ghim: đã bấm, chuột rời đi vẫn để đó
   const dong = () => { clearTimeout(hen); ghim = false; nghe?.abort(); if (o.isConnected) o.hidePopover(); nut.setAttribute("aria-expanded", "false"); };
   const mo = () => {
@@ -393,17 +394,4 @@ export const gonTen = (ten, dai = 40) => (ten.length <= dai ? ten : ten.slice(0,
 
 export const thuong = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 
-// Giờ treo tường ở múi giờ người dùng chọn trong Cài đặt, chưa chọn thì là giờ máy
-const gioTuong = (d) => (window.giaoDien?.dat.mui_gio ? new Date(d.toLocaleString("en-US", { timeZone: window.giaoDien.dat.mui_gio })) : d);
-
-export function lucNao(luc, daNgay) {
-  let d = new Date(typeof luc === "number" && luc < 1e12 ? luc * 1000 : luc);
-  if (isNaN(d)) return "";
-  d = gioTuong(d); const nay = gioTuong(new Date());
-  const gio = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-  const cach = Math.round((new Date(nay).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
-  if (cach === 0) return gio;
-  const ngay = cach === 1 ? "Hôm qua" : d.toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", year: d.getFullYear() === nay.getFullYear() ? undefined : "numeric" });
-  return daNgay ? `${ngay} ${gio}` : ngay;
-}
 export const baoLau = (ms) => ms == null ? "" : ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))} giây` : `${Math.floor(ms / 60000)} phút ${Math.round((ms % 60000) / 1000)} giây`;

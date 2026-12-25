@@ -1,7 +1,9 @@
 // Chuông: việc theo lịch xong, lời nhắc tới giờ, thẻ cần bấm. Hỏi máy chủ vài giây một lần, trang ẩn thì thưa hơn.
-import { h, bieu, nutHinh, nut, bao, baoLoi, lucNao, datTieuDe } from "./dom.js";
-import { goi, lay, phien, xung } from "./goi.js";
+import { h, bieu, nutHinh, nut, bao, baoLoi, datTieuDe } from "./dom.js";
+import { goi, lay } from "./goi.js";
 import { gop } from "./mang.js";
+import { anh } from "./xung-ho.js";
+import { ngayGio } from "./ngay-gio.js";
 
 const HINH = { ket_qua: "xong", chua_lam: "dong", nhac: "chuong", can_quyet: "hoi", hong: "canh_bao", da_xong: "xong" };
 const RA_SAO = { ket_qua: "Xong", chua_lam: "Chưa làm", nhac: "Lời nhắc", can_quyet: "Cần bấm", hong: "Cần xem", da_xong: "Đã xong" }; // da_xong: từng cần bấm, nay có người bấm rồi
@@ -27,7 +29,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
     if (!document.hidden) {
       try {
         const r = await lay("/bang-viec/dem");
-        const co = [r.can && ["l-can", bieu("hoi", 16), `${r.can} việc cần ${xung(phien.toi.nguoi)}`], r.chay && ["l-chay", h("span", { class: "xoay" }), `${r.chay} đang chạy`]].filter(Boolean);
+        const co = [r.can && ["l-can", bieu("hoi", 16), `${r.can} việc cần ${anh()}`], r.chay && ["l-chay", h("span", { class: "xoay" }), `${r.chay} đang chạy`]].filter(Boolean);
         const chu = [...co.map((c) => c[2]), r.toi && `Việc kế: ${bao_lau(r.toi.con)} nữa: ${r.toi.ten}`].filter(Boolean).join(", ");
         dong.hidden = !co.length; dong.href = r.can ? "#/viec/can" : "#/viec";
         if (dong.title !== chu) { dong.title = chu; dong.setAttribute("aria-label", "Việc phía sau: " + chu); dong.replaceChildren(...co.map(([l, hinh, chu_]) => h("span", { class: l }, hinh, h("span", { class: "dt-chu" }, chu_)))); }
@@ -49,7 +51,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
   const veDong = (b) => h("li", {}, h("a", { href: diaChi(b), class: b.da_doc ? "" : "chua-doc", onclick: () => { mo(false); daXem(b); } },
     h("span", { class: "chuong-hinh l-" + b.loai }, bieu(HINH[b.loai], 16)),
     h("span", { class: "chuong-than" }, h("strong", {}, b.tieu_de), b.chu && h("span", { class: "chuong-chu" }, b.chu),
-      h("span", { class: "chuong-luc" }, `${b.loai === "ket_qua" && String(b.viec || "").startsWith("khach/") ? "Khách nhắn" : RA_SAO[b.loai]} · ${lucNao(b.luc, true)}`)), !b.da_doc && h("span", { class: "an-mat" }, "Chưa đọc")), gop.nutChuong.map((f) => f(b)));
+      h("span", { class: "chuong-luc" }, `${b.loai === "ket_qua" && String(b.viec || "").startsWith("khach/") ? "Khách nhắn" : RA_SAO[b.loai]} · ${ngayGio(b.luc)}`)), !b.da_doc && h("span", { class: "an-mat" }, "Chưa đọc")), gop.nutChuong.map((f) => f(b)));
   function ve() {
     nutHet.hidden = !ds.some((b) => !b.da_doc);
     khung.replaceChildren(...(ds.length ? ds.map(veDong) : [h("li", { class: "nho giua" }, "Chưa có gì. Lời nhắc, kết quả việc theo lịch và thẻ cần bấm sẽ hiện ở đây.")]));

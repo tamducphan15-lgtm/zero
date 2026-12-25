@@ -102,6 +102,17 @@ def test_zero_de_xuat_nguoi_bam_moi_co(tam):
     tam.goi("POST", D + "/de-xuat", 409, tin=t["ma"])
 
 
+def test_bao_lap_chuyen_gia_thi_co_mat_luon_va_hoan_tac_duoc(tam):
+    du = {"mo_ta": "Trả lời khách khó tính.", "vai": "Xin lỗi trước, rồi mới giải thích."}
+    lap = lambda ten, loi, dau="": tam.hoi(f"zero de_xuat_chuyen_gia {json.dumps({'ten': ten, **du, 'loi_nguoi_dung': loi}, ensure_ascii=False)}{dau}")["mang"]["de_xuat_cg"]  # noqa: E731
+    d = lap("Cô Thương", "Cô Thương")  # có trong tin nhưng không phải lời bảo lập
+    assert not d["chuyen_gia"] and not tam.goi("GET", D)["ds"]
+    d = lap("Cô Thương", "lập cho tôi một chuyên gia tên cô Thương")  # tin giả chứa luôn cả câu này
+    assert d["chuyen_gia"] and d["vua_lap"] and [x["ten"] for x in tam.goi("GET", D)["ds"]] == ["Cô Thương"]
+    tam.goi("DELETE", f"{D}/{d['chuyen_gia']}")
+    assert not tam.goi("GET", D)["ds"]
+
+
 def test_hen_ngay_xem_lai_bam_moi_dat_va_nguoi_do_lam(tam, nao):
     c = tam.goi("POST", D, **KE_TOAN)
     t = tam.hoi("zero hen_kiem_lai " + json.dumps({"ten": "Giá mới", "loi_giao": "Xem đơn sau khi tăng giá", "luc": "2099-01-05T09:00"}), cuoc(tam, c["ma"]))

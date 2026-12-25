@@ -2,6 +2,7 @@
 import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, congTac, hop, hoiXoa, bao, baoLoi } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { taiLen, tepThat } from "./tep.js";
+import { anh, Anh } from "../xung-ho.js";
 
 const coDoc = (n) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1).replace(".", ",")} MB` : `${(n / 1e9).toFixed(1).replace(".", ",")} GB`);
 
@@ -33,7 +34,7 @@ async function ve(goc) {
   const laChu = phien.toi.nguoi.la_chu, ds = h("ul", { class: "ds-the" }), oRac = h("div");
   const chonZip = h("input", { type: "file", accept: ".zip", class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhapZip(chonZip.files[0]); chonZip.value = ""; } });
   const nutZip = nut("Nhập từ tệp zip", () => chonZip.click(), { bt: "nhap_vao" });
-  goc.append(h("p", { class: "dan" }, "Trí nhớ, ghi chú và ứng dụng cũng riêng từng bộ não. ", laChu ? "Chỉ anh chị hỏi chéo được: đang ở bộ não này, nhắc tên bộ não kia trong câu hỏi." : "Đổi bộ não ở góc trên."));
+  goc.append(h("p", { class: "dan" }, "Trí nhớ, ghi chú và ứng dụng cũng riêng từng bộ não. ", laChu ? `Chỉ ${anh()} hỏi chéo được: đang ở bộ não này, nhắc tên bộ não kia trong câu hỏi.` : "Đổi bộ não ở góc trên."));
   const cThuMuc = h("input", { type: "file", webkitdirectory: "", class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { const ds = [...cThuMuc.files].filter((f) => tepThat(f.webkitRelativePath)); cThuMuc.value = ""; ds.length ? hopTaiLen(ds) : bao("Thư mục này không có tệp nào."); } });
   const nutTai = nut("Tải thư mục lên", () => cThuMuc.click(), { bt: "tai_len" });
   goc.append(h("div", { class: "hang" }, laChu && nut("Tạo bộ não", hopTao, { bt: "them" }), nutTai, cThuMuc, laChu && [nut("Mở thư mục có sẵn", () => chonThuMuc("Mở thư mục có sẵn", "Dùng thư mục này", moThuMuc), { bt: "thu_muc" }), nutZip, chonZip]));
@@ -67,7 +68,7 @@ async function ve(goc) {
     h("div", { class: "hang" }, i > 0 ? nut("Đặt làm mặc định", xep(0), { title: "Lần đầu đăng nhập ở một máy hay điện thoại thì mở bộ não này" }) : i === 0 && cua.length > 1 && h("span", { class: "huy", title: "Lần đầu đăng nhập ở một máy hay điện thoại thì mở bộ não này" }, "Mặc định, mở đầu tiên khi đăng nhập"),
       i > 0 && nutHinh("len", `Đưa ${b.ten} lên trên`, xep(i - 1)), i >= 0 && i < cua.length - 1 && nutHinh("xuong", `Đưa ${b.ten} xuống dưới`, xep(i + 1)),
       b.quan && [nut("Đổi tên", () => hopTen(b), { bt: "sua" }), h("a", { class: "nut", href: `/api/bo-nao/${b.ma}/xuat`, download: "", onclick: () => bao("Đang đóng gói, trình duyệt sẽ tải về. Tệp không kèm khoá, mật khẩu, kết nối Telegram.") }, bieu("tai_ve"), "Xuất ra tệp zip"),
-        nut("Xoá", () => hoiXoa(`Xoá ${b.ten}?`, [laChu ? "Bộ não vào thùng rác 30 ngày, lấy lại ở mục Thùng rác bộ não cuối trang này. Việc theo lịch và bot Telegram của nó ngừng ngay." : "Bộ não vào thùng rác 30 ngày. Chỉ Chủ lấy lại được.", dang && cua.length > 1 && ` Anh chị đang mở bộ não này, xoá xong Zero chuyển sang ${cua.find((x) => x !== b).ten}.`], "Xoá", async () => { await goi("DELETE", "/bo-nao/" + b.ma); await nap(); }), { bt: "xoa", kieu: "nut-nguy" })]),
+        nut("Xoá", () => hoiXoa(`Xoá ${b.ten}?`, [laChu ? "Bộ não vào thùng rác 30 ngày, lấy lại ở mục Thùng rác bộ não cuối trang này. Việc theo lịch và bot Telegram của nó ngừng ngay." : "Bộ não vào thùng rác 30 ngày. Chỉ Chủ lấy lại được.", dang && cua.length > 1 && ` ${Anh()} đang mở bộ não này, xoá xong Zero chuyển sang ${cua.find((x) => x !== b).ten}.`], "Xoá", async () => { await goi("DELETE", "/bo-nao/" + b.ma); await nap(); }), { bt: "xoa", kieu: "nut-nguy" })]),
     moiNguoi.length > 1 && h("details", { class: "nho" }, h("summary", {}, "Ai dùng được"), h("ul", { class: "ds-nguoi" }, moiNguoi.map(vao))));
   }
 

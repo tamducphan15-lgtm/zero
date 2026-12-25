@@ -2,6 +2,7 @@
 import { h, bieu, NET, nut, khoiLoi, bao, hop } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { bam, mo } from "./ky_nang.js";
+import { anh } from "../xung-ho.js";
 
 NET.ra_soat = "M3 6h11M3 12h7M3 18h7M14 15a3 3 0 1 0 6 0 3 3 0 0 0-6 0ZM19.2 17.2 22 20";
 const so = (n) => n.toLocaleString("vi-VN"), LOAI = { lau: "Lâu không dùng", trung: "Trùng nhau", mo_ho: "Mô tả mơ hồ" };
@@ -25,7 +26,7 @@ async function ve(goc) {
   async function nap() {
     let r;
     try { r = await lay("/bo-cong-cu"); } catch (e) { than.replaceChildren(khoiLoi(e, nap)); return; }
-    than.replaceChildren(h("section", { class: "the-kinh khoi" }, h("h2", {}, r.dong.length ? `${r.dong.length + r.con} chỗ nên xem` : "Đang gọn, chưa có gì phải làm"), !r.dong.length && h("p", {}, "Khi có ứng dụng hay kỹ năng lâu không dùng, trùng nhau, hoặc dễ bị chọn nhầm, Zero kê ở đây để anh chị tắt bớt."), r.dong.length > 0 && h("ul", { class: "bc-ds" }, r.dong.map((d) => h("li", {}, h("div", {}, h("span", { class: "huy" }, LOAI[d.loai]), h("p", {}, d.chu)), h("div", { class: "hang" }, nutCho(d))))),
+    than.replaceChildren(h("section", { class: "the-kinh khoi" }, h("h2", {}, r.dong.length ? `${r.dong.length + r.con} chỗ nên xem` : "Đang gọn, chưa có gì phải làm"), !r.dong.length && h("p", {}, `Khi có ứng dụng hay kỹ năng lâu không dùng, trùng nhau, hoặc dễ bị chọn nhầm, Zero kê ở đây để ${anh()} tắt bớt.`), r.dong.length > 0 && h("ul", { class: "bc-ds" }, r.dong.map((d) => h("li", {}, h("div", {}, h("span", { class: "huy" }, LOAI[d.loai]), h("p", {}, d.chu)), h("div", { class: "hang" }, nutCho(d))))),
       r.con > 0 && h("p", { class: "nho" }, `Còn ${r.con} chỗ nữa, xử lý xong mấy cái trên thì hiện tiếp.`)),
     h("section", { class: "the-kinh" }, mo("Số liệu cho người rành kỹ thuật", h("p", { class: "nho" }, `Trước mỗi câu, model đọc nhiều nhất ${so(r.tong)} chữ cái lời dẫn và mô tả công cụ. Claude chỉ đọc kỹ công cụ của ứng dụng khi cần tới, các model khác thì đọc hết.`),
       h("ul", { class: "bc-chu" }, r.chu.map((c) => h("li", {}, h("span", {}, c.ten), h("span", { class: "nho" }, so(c.chu)), h("i", { style: `width:${Math.max(1, c.chu / r.tong * 100)}%` })))))),
@@ -40,6 +41,6 @@ export function duoiTin(tin) {
   const cac = tin.trang_thai !== "dang" && tin.mang?.ca_thu;
   if (!cac?.length) return null;
   return h("div", {}, cac.map((c) => { const chay = c.ca.filter((x) => x.dat != null), dung = chay.filter((x) => x.dat).length;
-    return h("div", { class: "bc-ca" }, mo(`${c.ten}: ca mẫu đúng ${dung} trên ${chay.length}`, h("ul", { class: "kn-tep-ds" }, c.ca.map((x) => h("li", {}, h("span", { class: "huy " + (x.dat ? "tot" : x.dat == null ? "" : "loi") }, x.dat ? "Đúng" : x.dat == null ? "Không chạy" : "Sai"), " ", Object.entries(x.vao).map(([a, b]) => `${a.replaceAll("_", " ")}: ${b === true ? "có" : b === false ? "không" : b}`).join(", ") || x.viec, h("div", { class: "nho nhieu-dong" }, x.ra))))));
+    return h("div", { class: "bc-ca" }, mo(`${c.ten}: câu thử đúng ${dung} trên ${chay.length}`, h("ul", { class: "kn-tep-ds" }, c.ca.map((x) => h("li", {}, h("span", { class: "huy " + (x.dat ? "tot" : x.dat == null ? "" : "loi") }, x.dat ? "Đúng" : x.dat == null ? "Không chạy" : "Sai"), " ", Object.entries(x.vao).map(([a, b]) => `${a.replaceAll("_", " ")}: ${b === true ? "có" : b === false ? "không" : b}`).join(", ") || x.viec, h("div", { class: "nho nhieu-dong" }, x.ra))))));
   }));
 }

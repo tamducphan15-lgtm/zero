@@ -2,6 +2,7 @@
 // Nghe có hai cách. Trình duyệt nghe: tiếng nói gửi tới hãng làm trình duyệt. Nghe trên máy: tiếng đi qua ổ cắm tới Zero trên chính máy này, không ra ngoài.
 import { h, bieu, nut, nutHinh, hop, bao, baoLoi, khoiLoi, oNhap, thuong } from "../dom.js";
 import { goi, lay, phien, LoiGoi } from "../goi.js";
+import { anh } from "../xung-ho.js";
 
 const Nghe = window.SpeechRecognition || window.webkitSpeechRecognition;
 const HANG = /Edg\//.test(navigator.userAgent) ? "Microsoft" : /^((?!chrome|android).)*safari/i.test(navigator.userAgent) ? "Apple" : "Google";
@@ -321,7 +322,7 @@ export function nutTin(tin) {
 
 // ---------- cài đặt ----------
 const TOC = [[0.85, "Chậm"], [1, "Vừa"], [1.2, "Nhanh"], [1.4, "Rất nhanh"]];
-const TELE = [["khi_thoai", "Khi anh chị nhắn bằng tin thoại"], ["luon", "Luôn luôn"], ["khong", "Không, chỉ trả lời bằng chữ"]];
+const tele = () => [["khi_thoai", `Khi ${anh()} nhắn bằng tin thoại`], ["luon", "Luôn luôn"], ["khong", "Không, chỉ trả lời bằng chữ"]];
 const oChon = (ds, gia, doi) => h("select", { onchange: (e) => doi(e.target.value) }, ds.map(([ma, ten]) => h("option", { value: ma, selected: String(ma) === String(gia) }, ten)));
 export const caiDat = [{ ten: "Giọng nói", thu: 20, ve() {
   const goc = h("div", { class: "khoi giong" });
@@ -355,7 +356,7 @@ export const caiDat = [{ ten: "Giọng nói", thu: 20, ve() {
       h("div", { class: "hang giong-doc" }, oNhap("Giọng đọc", oChon(cd.giong.map((x) => [x.ma, x.ten + (x.tren_may && !cd.goi.doc.co ? `, tải ${cd.goi.doc.mb} MB` : "")]), cd.dat.giong, (v) => (cd.giong.find((x) => x.ma === v).tren_may ? taiRoi("doc", { giong: v }) : lam(() => doiCd({ giong: v }))))),
         oNhap("Tốc độ", oChon(TOC, cd.dat.toc, (v) => lam(() => doiCd({ toc: +v })))), oThu),
       h("p", { class: "nho" }, g.tren_may ? "Giọng này đọc ngay trên máy, chữ không gửi đi đâu. Chậm hơn giọng Microsoft." : "Giọng của Microsoft: chữ cần đọc được gửi tới Microsoft để thành tiếng."),
-      ...tb, oNhap("Trả lời bằng tin thoại trên Telegram", oChon(TELE, cd.dat.telegram, (v) => lam(() => doiCd({ telegram: v })))),
+      ...tb, oNhap("Trả lời bằng tin thoại trên Telegram", oChon(tele(), cd.dat.telegram, (v) => lam(() => doiCd({ telegram: v })))),
       h("p", { class: "nho", role: "status", "data-tai": "" }));
   }
   const nap = () => napCd().then(ve, (e) => goc.replaceChildren(khoiLoi(e, nap)));

@@ -1,18 +1,21 @@
 // Trang Quy trình: lập bằng lời hoặc tự xếp từng bước, chạy, xem các lần đã chạy, xuất ra và nhập về bằng một tệp.
-import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, lucNao, gonTen, escDong, conTrong, thuong } from "../dom.js";
+import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, gonTen, escDong, conTrong, thuong } from "../dom.js";
+import { escForm } from "../esc-form.js";
 import { goi, lay } from "../goi.js";
 import { veBuoc, LOAI } from "../chay-buoc.js";
 import { thucDon } from "../tep/xem.js";
 import { hangDau, chuGon } from "./cong_su.js";
+import { anh, Anh } from "../xung-ho.js";
+import { ngayGio } from "../ngay-gio.js";
 
 const VI_DU = ["Ra bài mới: tìm ý, viết, kiểm chính tả, chờ tôi duyệt, rồi soạn bản đăng", "Báo cáo tuần: gom số liệu, viết tóm tắt, kiểm số khớp nguồn, chờ tôi xem"];
-const RA_SAO = { dang: "Đang chạy", xong: "Xong", hong: "Không làm được", dung: "Đã dừng", cho_lai: "Sẽ thử lại", cho_nguoi: "Đợi anh chị" };
+const RA_SAO = { dang: "Đang chạy", xong: "Xong", hong: "Chưa làm được", dung: "Đã dừng", cho_lai: "Sẽ thử lại", get cho_nguoi() { return `Đợi ${anh()}`; } };
 
 async function ve(goc, con) {
   let [maTim, viec] = (con || "").split("?");
   let nguoiLam = [];
   const cau = h("textarea", { rows: "3", required: true, maxlength: "4000", placeholder: VI_DU[0] });
-  const loi = bieuMau([oNhap("Quy trình gồm những bước nào?", cau, "Kể như nói với người mới vào làm. Zero xếp thành bước rồi kể lại để anh chị xem.")], "Nhờ Zero lập", async () => {
+  const loi = bieuMau([oNhap("Quy trình gồm những bước nào?", cau, `Kể như nói với người mới vào làm. Zero xếp thành bước rồi kể lại để ${anh()} xem.`)], "Nhờ Zero lập", async () => {
     await noiVoiZero("Lập quy trình: " + cau.value.trim());
   }, nut("Thôi", () => dongLoi()));
   const tep = h("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: nhapTep });
@@ -55,7 +58,8 @@ async function ve(goc, con) {
       }
     } catch (x) { baoLoi(x); }
   }
-  function moSoan() { oLoi.hidden = true; nutLap.setAttribute("aria-expanded", "false"); oMoi.hidden = false; oMoi.replaceChildren(h("div", { class: "the-kinh" }, soan(null, () => { oMoi.hidden = true; }))); oMoi.querySelector("input").focus(); oMoi.scrollIntoView({ block: "nearest" }); }
+  const thoi = () => { oMoi.hidden = true; goc.querySelector(".bv-nut-gio")?.focus({ preventScroll: true }); };
+  function moSoan() { oLoi.hidden = true; nutLap.setAttribute("aria-expanded", "false"); oMoi.hidden = false; oMoi.replaceChildren(h("div", { class: "the-kinh" }, escForm(soan(null, thoi), thoi))); oMoi.querySelector("input").focus(); oMoi.scrollIntoView({ block: "nearest" }); }
 
   // Một quy trình là một dòng: tên, mấy bước, chạy lần gần nhất, nút Chạy. Bấm vào tên mới mở các bước, ô dặn riêng và các lần đã chạy
   function the(q) {
@@ -68,20 +72,20 @@ async function ve(goc, con) {
       try {
         const r = await goi("POST", `/quy-trinh/${q.ma}/chay`, { dau_vao: vao.value });
         location.hash = "#/viec/" + r.viec;
-        bao("Đã bắt đầu chạy. Theo dõi từng bước ngay ở đây, tới bước duyệt thì việc đứng lại đợi anh chị.", { lau: 7000 });
+        bao(`Đã bắt đầu chạy. Theo dõi từng bước ngay ở đây, tới bước duyệt thì việc đứng lại đợi ${anh()}.`, { lau: 7000 });
       } catch (x) { baoLoi(x); }
       nutChay.disabled = false;
     }, { bt: "chay", kieu: "nut-xac-nhan" }), oChay = h("div", { class: "qt-chay" }, oNhap("Lần này làm về gì?", vao), nutChay);
     const napLan = async () => {
       try {
         const lan = await lay(`/quy-trinh/${q.ma}/lan`);
-        oLan.replaceChildren(...(lan.length ? lan.map((c) => h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), `${lucNao(c.luc, true)}: ${RA_SAO[c.trang_thai]}`), h("div", {}, h("a", { class: "nut-chu", href: "#/viec/" + c.viec }, "Mở ở trang Việc", bieu("mui_ten", 14))), veBuoc(c.buoc, napLan))) : [h("p", { class: "nho" }, "Anh chị chưa chạy lần nào.")]));
+        oLan.replaceChildren(...(lan.length ? lan.map((c) => h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), `${ngayGio(c.luc)}: ${RA_SAO[c.trang_thai]}`), h("div", {}, h("a", { class: "nut-chu", href: "#/viec/" + c.viec }, "Mở ở trang Việc", bieu("mui_ten", 14))), veBuoc(c.buoc, napLan))) : [h("p", { class: "nho" }, `${Anh()} chưa chạy lần nào.`)]));
       } catch (e) { oLan.replaceChildren(khoiLoi(e, napLan)); }
     };
     const bam = (viec) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await viec(); } catch (x) { baoLoi(x); } b.disabled = false; };
     const noi = (b) => (b.loai === "kiem" ? b.can_co.join("; ") : b.giao).replaceAll("`", "");
     const mo = (co) => { co ? dangMo.add(q.ma) : dangMo.delete(q.ma); than.hidden = !co; nutMo.setAttribute("aria-expanded", String(co)); if (q.trang_thai !== "nhap") (co ? oChay : dau).insertBefore(nutChay, co ? null : nutKhac); };
-    const nutMo = h("button", { type: "button", class: "qt-mo", onclick: () => mo(than.hidden) }, bieu("mui_ten", 16), h("span", { class: "bv-ten" }, h("strong", {}, q.ten), h("span", { class: "an-mat" }, ", "), h("span", { class: "nho" }, `${q.buoc.length} bước, ` + (q.trang_thai === "nhap" ? "Zero đề xuất, chưa bật" : q.so_lan ? `chạy gần nhất ${lucNao(q.gan_nhat, true).replace("Hôm", "hôm")}` : "chưa chạy"))));
+    const nutMo = h("button", { type: "button", class: "qt-mo", onclick: () => mo(than.hidden) }, bieu("mui_ten", 16), h("span", { class: "bv-ten" }, h("strong", {}, q.ten), h("span", { class: "an-mat" }, ", "), h("span", { class: "nho" }, `${q.buoc.length} bước, ` + (q.trang_thai === "nhap" ? "Zero đề xuất, chưa bật" : q.so_lan ? `chạy gần nhất ${ngayGio(q.gan_nhat).replace("Hôm", "hôm")}` : "chưa chạy"))));
     const nutKhac = thucDon("Việc với quy trình " + q.ten, "ba_cham", () => [["sua", "Sửa", () => { el.replaceChildren(soan(q, xem)); el.querySelector("input").focus(); }], ["ra", "Xuất ra tệp", () => xuat(q).catch(baoLoi)], ["xoa", "Xoá", () => xoa(q).catch(baoLoi)]]);
     const dau = h("div", { class: "qt-dau" }, h("h2", {}, nutMo), q.trang_thai === "nhap" ? nut("Bật", bam(async () => { await goi("POST", `/quy-trinh/${q.ma}/bat`); await nap(); }), { bt: "xong", kieu: "nut-xac-nhan" }) : nutChay, nutKhac), than = h("div", { class: "khoi qt-than", hidden: true });
     const xem = () => { el.replaceChildren(dau, than); mo(dangMo.has(q.ma)); };
@@ -129,7 +133,7 @@ async function ve(goc, con) {
       const go = (k, the = "input", them = {}) => h(the, { ...(the === "input" ? { type: "text" } : { rows: "2" }), value: k === "can_co" ? b.can_co.join("\n") : b[k], oninput: (e) => { b[k] = k === "can_co" ? e.target.value.split("\n") : e.target.value; }, ...them });
       return h("li", { class: "buoc-chay buoc-soan" }, h("span", { class: "so-buoc" }, String(i + 1)), h("div", { class: "khoi" },
         h("div", { class: "buoc-dau" }, chon(b.loai, Object.entries(LOAI), (v) => { b.loai = v; veSoan(); }, "Loại bước"), go("ten", "input", { maxlength: "80", placeholder: "Tên bước", "aria-label": "Tên bước", required: true })),
-        b.loai !== "kiem" && oNhap(b.loai === "lam" ? "Bước này làm gì" : "Hỏi anh chị câu gì", go("giao", "textarea", { required: b.loai === "lam", maxlength: "8000" })),
+        b.loai !== "kiem" && oNhap(b.loai === "lam" ? "Bước này làm gì" : `Hỏi ${anh()} câu gì`, go("giao", "textarea", { required: b.loai === "lam", maxlength: "8000" })),
         b.loai !== "duyet" && oNhap(b.loai === "kiem" ? "Tiêu chí phải đạt" : "Kết quả phải có, nếu cần", go("can_co", "textarea", { required: b.loai === "kiem" }), "Mỗi dòng một điều."),
         b.loai !== "duyet" && nguoiLam.length > 0 && oNhap("Ai làm", chon(b.chuyen_gia, [["", "Zero"], ...nguoiLam.map((c) => [c.ma, c.ten])], (v) => { b.chuyen_gia = v; }, "Ai làm")),
         b.loai !== "duyet" && i > 0 && buoc[i - 1].loai === b.loai && h("label", { class: "o-chon" }, h("input", { type: "checkbox", checked: b.cung, onchange: (e) => { b.cung = e.target.checked; } }), "Làm cùng lúc với bước trên"),

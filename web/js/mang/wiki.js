@@ -1,8 +1,10 @@
 // Wiki: xem, tìm ghi chú; chỗ cần người xem; dòng "Đã ghi vào Wiki" dưới câu trả lời.
-import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, lucNao, khungDs, conTrong, CHUA_BIET } from "../dom.js";
+import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, khungDs, conTrong, CHUA_BIET } from "../dom.js";
 import { goi, lay, phien, dayTep } from "../goi.js";
 import { veVao, nutTep, noiWiki } from "../markdown.js";
 import { thucDon, taoXem, doiTen, chuyenCho, boTep, diaTrang } from "../tep/xem.js";
+import { Anh } from "../xung-ho.js";
+import { ngayGio } from "../ngay-gio.js";
 
 const ngay = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4);
 const dia = (duong) => "#/wiki/" + encodeURIComponent(duong);
@@ -65,7 +67,7 @@ async function veMot(goc, ten) {
     const laNgay = /^Ghi chú ngày\//.test(t.duong), dauTrang = /^# (.+)\n?/.exec(t.chu);
     if (dauTrang) than.firstChild?.remove();
     return [h("header", { class: "wiki-dau-trang" }, h("h2", { class: "wiki-ten" }, dauTrang ? dauTrang[1] : t.ten),
-      h("p", { class: "nho" }, [thuMuc(t.duong), t.sua ? `sửa ${lucNao(t.sua, true)}` : "chưa có chữ nào", t.ten_khac.length && "còn gọi: " + t.ten_khac.join(", ")].filter(Boolean).join(" · "), t.xem_lai && [" · ", h("span", { class: t.qua_han ? "huy cho" : "" }, (t.qua_han ? "Quá hạn xem lại từ " : "xem lại ") + ngay(t.xem_lai))]),
+      h("p", { class: "nho" }, [thuMuc(t.duong), t.sua ? `sửa ${ngayGio(t.sua)}` : "chưa có chữ nào", t.ten_khac.length && "còn gọi: " + t.ten_khac.join(", ")].filter(Boolean).join(" · "), t.xem_lai && [" · ", h("span", { class: t.qua_han ? "huy cho" : "" }, (t.qua_han ? "Quá hạn xem lại từ " : "xem lại ") + ngay(t.xem_lai))]),
       h("div", { class: "hang" }, !t.chua_co_tep && nut("Sửa", () => sangSua(t.duong), { bt: "sua" }),
         t.qua_han && nut("Vẫn đúng", lamNut(async () => { await goi("POST", "/wiki/xu-ly", { viec: "van_dung", duong: t.duong }); nap(); }), { bt: "xong" }), !t.chua_co_tep && [h("a", { class: "nut", href: "#/do-thi/" + encodeURIComponent(t.duong) }, bieu("do_thi"), "Xem trong đồ thị"),
           thucDon("Việc với ghi chú này", "ba_cham", () => [["sua", "Đổi tên", () => doiTen(t.duong, (d) => location.replace(dia(d)))], ["thu_muc", "Chuyển chỗ", () => chuyenCho(dc, (d) => location.replace(dia(d)))],
@@ -122,7 +124,7 @@ async function veDanhSach(goc, xemTruoc) {
     ten.focus();
   }
 
-  const dong = (t) => h("li", {}, h("a", { href: dia(t.duong) }, h("strong", {}, t.ten), t.qua_han && h("span", { class: "huy cho" }, "Quá hạn"), h("span", { class: "nho phu" }, [thuMuc(t.duong), lucNao(t.sua)].filter(Boolean).join(" · ")), t.doan && h("span", { class: "nho" }, doanVan(t.doan))));
+  const dong = (t) => h("li", {}, h("a", { href: dia(t.duong) }, h("strong", {}, t.ten), t.qua_han && h("span", { class: "huy cho" }, "Quá hạn"), h("span", { class: "nho phu" }, [thuMuc(t.duong), ngayGio(t.sua, { gon: true })].filter(Boolean).join(" · ")), t.doan && h("span", { class: "nho" }, doanVan(t.doan))));
   // con(): lấy phần chưa hiện, chỉ gọi khi bấm Xem tất cả
   function bayDs(ds, so, con) {
     const ul = h("ul", { class: "wiki-ds" }, ds.map(dong)), xem = nut(`Xem tất cả ${so.toLocaleString("vi-VN")} ghi chú`, lamNut(async () => { ul.append(...(await con()).map(dong)); xem.remove(); }), { kieu: "nut-chu xem-het" });
@@ -161,7 +163,7 @@ async function veDanhSach(goc, xemTruoc) {
       ["qua_han", "Tới hạn xem lại", "Zero vẫn dùng nhưng nói rõ là ghi từ lâu.", (d) => [h("p", {}, trang(d), h("span", { class: "nho" }, ` hạn ${ngay(d.tu)}`)), h("div", { class: "hang" }, lam("Vẫn đúng", { viec: "van_dung", duong: d.duong }, "xong"))]],
       ["lien_ket_chet", "Liên kết tới ghi chú chưa có", "", (d) => [h("p", {}, h("strong", {}, d.ten), h("span", { class: "nho" }, " nhắc ở "), d.o.map((o, i) => [i ? ", " : "", trang(o)]), d.so > d.o.length && h("span", { class: "nho" }, ` và ${d.so - d.o.length} chỗ nữa`)),
         h("div", { class: "hang" }, d.gan.map((g) => lam(`Nối sang ${g.ten}`, { viec: "noi_sang", duong: g.duong, den: d.ten }, "wiki")), lam("Tạo ghi chú", { viec: "tao", den: d.ten }, "them"), d.so === 1 && lam("Bỏ liên kết", { viec: "bo_lien_ket", duong: d.o[0].duong, den: d.ten }))]],
-      ["khong_nguon", "Ghi chú Zero viết mà không ghi nguồn", "Chưa rõ điều này lấy từ đâu. Anh chị đọc lại, đúng thì xác nhận là hết báo.", (d) => [h("p", {}, trang(d)), h("div", { class: "hang" }, lam("Đúng rồi", { viec: "xac_nhan", duong: d.duong }, "xong"), nut("Nhờ Zero tìm nguồn", () => {
+      ["khong_nguon", "Ghi chú Zero viết mà không ghi nguồn", `Chưa rõ điều này lấy từ đâu. ${Anh()} đọc lại, đúng thì xác nhận là hết báo.`, (d) => [h("p", {}, trang(d)), h("div", { class: "hang" }, lam("Đúng rồi", { viec: "xac_nhan", duong: d.duong }, "xong"), nut("Nhờ Zero tìm nguồn", () => {
         localStorage.setItem(`zero.nhap.${phien.boNao}.moi`, JSON.stringify({ chu: `Tìm trong các tệp của tôi xem ghi chú [[${d.ten}]] lấy từ đâu, rồi ghi nguồn vào ghi chú đó.`, tep: [] })); location.hash = "#/tro-chuyen"; }, { bt: "chat" }))]],
       ["mo_coi", "Ghi chú đứng một mình", "Chưa nối với ghi chú nào nên khó gặp lại.", (d) => [h("p", {}, trang(d)), d.gan && h("div", { class: "hang" }, lam(`Nối với ${d.gan.ten}`, { viec: "noi", duong: d.duong, den: d.gan.duong }))]]];
     const co = LOAI.filter(([k]) => s[k].length);

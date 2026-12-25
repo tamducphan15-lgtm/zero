@@ -1,8 +1,9 @@
 // Trang Sao lưu: tình trạng, sao lưu ngay, bản mã hoá ra thư mục khác, khôi phục một bộ não hay cả máy.
-import { h, bieu, nut, NET, khoiLoi, bao, hop, oNhap, bieuMau, oMatKhau, hoiXoa, lucNao } from "../dom.js";
+import { h, bieu, nut, NET, khoiLoi, bao, hop, oNhap, bieuMau, oMatKhau, hoiXoa } from "../dom.js";
 import { goi, lay, tenTep } from "../goi.js";
 import { co } from "../tep/xem.js";
 import { chonThuMuc } from "./bo_nao.js";
+import { ngayGio } from "../ngay-gio.js";
 
 NET.sao_luu = "M12 13v8M8 17l4 4 4-4M4.4 15.3A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.4 8.3";
 const VI = { dem: "Tự động", tay: "Bấm tay", truoc_khoi_phuc: "Trước khi khôi phục", truoc_cap_nhat: "Trước khi cập nhật", mo: "Lúc mở bản mới" };
@@ -20,7 +21,7 @@ async function ve(goc) {
     if (r.dang.length) hen = setTimeout(nap, 2000);
   }
 
-  const dong = (ten, l, tot) => h("li", {}, bieu(!l ? "hoi" : l.loi ? "canh_bao" : "xong", 18), h("div", {}, h("strong", {}, ten), h("p", { class: l?.loi ? "sl-loi" : "nho" }, !l ? "Chưa có lần nào." : l.loi ? `${lucNao(l.luc, true)}: ${l.loi}` : `${lucNao(l.luc, true)}. ${tot(l)}`)));
+  const dong = (ten, l, tot) => h("li", {}, bieu(!l ? "hoi" : l.loi ? "canh_bao" : "xong", 18), h("div", {}, h("strong", {}, ten), h("p", { class: l?.loi ? "sl-loi" : "nho" }, !l ? "Chưa có lần nào." : l.loi ? `${ngayGio(l.luc)}: ${l.loi}` : `${ngayGio(l.luc)}. ${tot(l)}`)));
   function tinhTrang(r) {
     const l = r.lan, lam = (duong, xong) => async (e) => { const b = e.currentTarget; b.disabled = true; setTimeout(nap, 400); try { const k = await goi("POST", duong); bao(Object.values(k).some((x) => x.loi) ? "Có phần chưa được, xem ở trên." : xong); } catch (x) { bao(x.loi, { loi: true }); } nap(); };
     return h("section", { class: "the-kinh khoi", "aria-label": "Tình trạng" }, h("h2", {}, "Tình trạng"), h("ul", { class: "sl-tt" },
@@ -47,7 +48,7 @@ async function ve(goc) {
     }, nut("Thôi", () => d.close())));
   }
 
-  const dsBan = (ds, them) => h("ul", { class: "cl-ds" }, ds.map((b) => h("li", { class: "sl-ban" }, h("div", {}, h("strong", {}, lucNao(b.luc, true)), h("p", { class: "nho" }, [VI[b.vi] || b.vi, `${b.so_tep.toLocaleString("vi-VN")} tệp, ${co(b.co)}`, b.chi_so && "chỉ có sổ, không kèm tệp"].filter(Boolean).join(" · "))), nut("Khôi phục", () => hopKhoiPhuc(b, them), { kieu: "nut-chu" }))));
+  const dsBan = (ds, them) => h("ul", { class: "cl-ds" }, ds.map((b) => h("li", { class: "sl-ban" }, h("div", {}, h("strong", {}, ngayGio(b.luc)), h("p", { class: "nho" }, [VI[b.vi] || b.vi, `${b.so_tep.toLocaleString("vi-VN")} tệp, ${co(b.co)}`, b.chi_so && "chỉ có sổ, không kèm tệp"].filter(Boolean).join(" · "))), nut("Khôi phục", () => hopKhoiPhuc(b, them), { kieu: "nut-chu" }))));
   function cacBan(r) {
     return h("section", { class: "the-kinh khoi", "aria-label": "Khôi phục" }, h("h2", {}, "Khôi phục"), r.ban.length ? dsBan(r.ban, {}) : h("p", {}, "Chưa có bản nào."),
       h("div", { class: "hang" }, r.ngoai && nut("Từ bản ở ngoài", () => hopTuNgoai("ngoai", ""), { bt: "nhap_vao" }), nut("Từ một thư mục khác", () => chonThuMuc("Thư mục có bản sao lưu", "Mở", async (d) => hoiMatKhau(d)), { bt: "thu_muc" })),
@@ -64,10 +65,10 @@ async function ve(goc) {
 
   function hopKhoiPhuc(b, them) {
     const chon = (v, chu, giai, c) => h("label", { class: "o-chon" }, h("input", { type: "radio", name: "gi", value: v, checked: c }), h("span", {}, h("strong", {}, chu), h("span", { class: "nho sl-giai" }, giai)));
-    const d = hop("Khôi phục về " + lucNao(b.luc, true), bieuMau([h("fieldset", { class: "mn-muc" }, h("legend", {}, "Khôi phục phần nào"), b.bo_nao.map((n, i) => chon(n.ma, /^bộ não/i.test(n.ten) ? n.ten : "Bộ não " + n.ten, "Các bộ não khác giữ nguyên.", i === 0)), chon("", "Cả máy", "Mọi bộ não, người dùng, khoá ứng dụng. Có thể phải đăng nhập lại.", !b.bo_nao.length)),
+    const d = hop("Khôi phục về " + ngayGio(b.luc), bieuMau([h("fieldset", { class: "mn-muc" }, h("legend", {}, "Khôi phục phần nào"), b.bo_nao.map((n, i) => chon(n.ma, /^bộ não/i.test(n.ten) ? n.ten : "Bộ não " + n.ten, "Các bộ não khác giữ nguyên.", i === 0)), chon("", "Cả máy", "Mọi bộ não, người dùng, khoá ứng dụng. Có thể phải đăng nhập lại.", !b.bo_nao.length)),
       h("p", {}, "Những gì có sau lúc đó sẽ không còn. Zero chụp lại lúc này trước, nên đổi ý thì khôi phục về bản \"Trước khi khôi phục\"."), h("p", { class: "nho" }, "Xong thì công tắc Zero tự làm việc nền ở trạng thái Tắt, để việc theo lịch khỏi chạy lại việc đã làm. Xem qua rồi bật lại ở trang Việc.")], "Khôi phục", async (f) => {
       const r = await goi("POST", "/sao-luu/khoi-phuc", { ban: b.ten, bo_nao: f.elements.gi.value || null, ...them });
-      d.close(); hop("Đã khôi phục", h("p", {}, `Đã đưa về ${lucNao(b.luc, true)}: ghi lại ${r.ghi.toLocaleString("vi-VN")} tệp, bỏ ${r.bo.toLocaleString("vi-VN")} tệp có sau đó.`), h("div", { class: "hang cuoi" }, nut("Tải lại trang", () => location.reload(), { kieu: "nut-xac-nhan" })));
+      d.close(); hop("Đã khôi phục", h("p", {}, `Đã đưa về ${ngayGio(b.luc)}: ghi lại ${r.ghi.toLocaleString("vi-VN")} tệp, bỏ ${r.bo.toLocaleString("vi-VN")} tệp có sau đó.`), h("div", { class: "hang cuoi" }, nut("Tải lại trang", () => location.reload(), { kieu: "nut-xac-nhan" })));
     }, nut("Thôi", () => d.close())));
   }
   await nap();

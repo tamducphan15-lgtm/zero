@@ -66,7 +66,15 @@
 .kh-loi { display: flex; align-items: center; gap: var(--space-6); font-size: var(--fs-13); color: var(--danger-ink); }
 .kh-anh { padding: 0; background: none; border: 0; }
 .kh-anh img { display: block; max-width: min(220px, 100%); max-height: 220px; border-radius: var(--radius-8); }
-.kh-soan { flex: none; display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-10) var(--space-12); border-top: 1px solid var(--hairline); max-height: 62%; overflow-y: auto; }
+.kh-soan { flex: none; display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-10) var(--space-12); border-top: 1px solid var(--hairline); max-height: 55%; overflow-y: auto; }
+.kh-nut-gui { flex: none; }
+.kh-nguon { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.kh-nguon:empty, .kh-dien:empty { display: none; }
+.kh-nguon span { font-weight: var(--fw-600); }
+.kh-dien form { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-10) var(--space-12); background: var(--sunken); border-radius: var(--radius-10); }
+.kh-giua.troi > .kh-tin, .kh-giua.troi > .kh-dau { animation: kh-troi 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes kh-troi { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .kh-giua.troi > * { animation: none !important; } }
 .kh-ke { display: flex; align-items: center; gap: var(--space-10); min-height: 40px; color: var(--text2); }
 .kh-ke[hidden] { display: none; }
 .kh-ke > svg { flex: none; color: var(--green); }
@@ -76,6 +84,7 @@
 .kh-ghi.nhac svg { margin-top: 3px; }
 .kh-soan > .kh-ke + div:not(:empty) { display: flex; flex-direction: column; gap: var(--space-8); }
 .kh-soan textarea { flex: none; max-height: 180px; field-sizing: content; }
+@media (min-height: 760px) { .kh-soan textarea { max-height: 232px; } }
 .kh-can { display: block; padding: 0; }
 .kh-can summary { display: flex; align-items: flex-start; gap: var(--space-8); padding: var(--space-6) var(--space-12); }
 .kh-can span { flex: 1; min-width: 0; }
@@ -86,7 +95,6 @@
 .kh-hua { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-8) var(--space-10); background: var(--warn-wash); border: 1px solid var(--warn-line); border-radius: var(--radius-8); }
 .kh-don-cho { display: none; flex: none; align-items: center; justify-content: space-between; gap: var(--space-10); min-height: 44px; padding: var(--space-6) var(--space-12); background: var(--warn-wash); border: 0; border-bottom: 1px solid var(--warn-line); color: var(--text); font: inherit; font-size: var(--fs-15); text-align: left; }
 .kh-don-cho strong { flex: none; color: var(--accent-ink); font-weight: var(--fw-600); }
-.kh-nhap { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-10) var(--space-12); background: var(--sunken); border-radius: var(--radius-10); }
 .kh-phai { display: flex; flex-direction: column; gap: var(--space-16); padding: var(--space-12); overflow-y: auto; }
 .kh-phai.trong-hop { padding: 0; overflow: visible; }
 .kh-phai .o > label { font-size: var(--fs-13); }

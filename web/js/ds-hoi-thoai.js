@@ -1,8 +1,9 @@
 // Các cuộc trò chuyện. Hai dáng của cùng một danh sách: "Gần đây" trên thanh bên (chỉ tên), và trang Mọi cuộc (tìm, Đã cất, thùng rác 30 ngày). Cả hai mở, đổi tên tại chỗ, ghim và kéo xếp được.
-import { h, bieu, nut, nutHinh, bao, baoLoi, lucNao, hoiXoa, gonTen, khungDs } from "./dom.js";
+import { h, bieu, nut, nutHinh, bao, baoLoi, hoiXoa, gonTen, khungDs } from "./dom.js";
 import { goi, lay, phien } from "./goi.js";
 import { thucDon } from "./tep/xem.js";
 import { oDuAn, chuyenDuAn } from "./du-an.js";
+import { ngayGio } from "./ngay-gio.js";
 
 const CHUA_TEN = "Cuộc trò chuyện mới", TEN_KHO = { cat: "Đã cất", rac: "Thùng rác" };
 const duong = (ma) => "/hoi-thoai/" + encodeURIComponent(ma), CUOC = (ma) => "/cuoc/" + encodeURIComponent(ma);
@@ -75,7 +76,7 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
       return h("li", { class: "ht-dong" }, o);
     }
     const chuaDoc = c.chua_doc && !c.viec && c.ma !== chon && !c.dang_chay;
-    const phu = day && (c.doan || [c.nguoi, c.ten_du_an, c.chuyen_gia, oTim.value && c.cat_luc && "Đã cất", kho === "rac" ? `còn ${Math.max(1, Math.ceil(30 - (Date.now() - new Date(c.rac_luc)) / 864e5))} ngày` : lucNao(c.luc)].filter(Boolean).join(" · "));
+    const phu = day && (c.doan || [c.nguoi, c.ten_du_an, c.chuyen_gia, oTim.value && c.cat_luc && "Đã cất", kho === "rac" ? `còn ${Math.max(1, Math.ceil(30 - (Date.now() - new Date(c.rac_luc)) / 864e5))} ngày` : ngayGio(c.luc, { gon: true })].filter(Boolean).join(" · "));
     const li = h("li", { class: "ht-dong" + (c.ma === chon ? " dang-chon" : "") + (chuaDoc ? " chua-doc" : ""), "data-ma": c.ma },
       h("a", { href: "#/tro-chuyen/" + encodeURIComponent(c.ma) + (c.tin ? "/" + c.tin : ""), title: ten, "aria-current": c.ma === chon ? "page" : null },
         h("span", { class: "ht-ten" }, ten, chuaDoc && h("span", { class: "an-mat" }, ", chưa đọc")), c.dang_chay ? h("span", { class: "ht-chay" }, h("i"), h("span", { class: day ? "" : "an-mat" }, "Đang làm")) : phu && h("span", { class: "ht-luc" + (c.doan ? " ht-doan" : "") }, phu)),

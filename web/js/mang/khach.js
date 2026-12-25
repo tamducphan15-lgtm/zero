@@ -1,9 +1,11 @@
 // Khách: hộp thư mọi kênh, đơn và lịch, nối kênh, số liệu. Danh sách bên trái, cuộc chat ở giữa, hồ sơ bên phải; màn hẹp thì mỗi lúc một phần.
-import { h, bieu, nut, nutHinh, congTac, khoiLoi, oMatKhau, bieuMau, oNhap, bao, baoLoi, hop, hoiXoa, chepChu, lucNao, datTieuDe, nutI, khungDs, conTrong, thuong, NET } from "../dom.js";
+import { h, bieu, nut, nutHinh, congTac, khoiLoi, oMatKhau, bieuMau, oNhap, bao, baoLoi, hop, hoiXoa, chepChu, datTieuDe, nutI, khungDs, conTrong, thuong, NET } from "../dom.js";
 import { goi, lay, phien, dayTep } from "../goi.js";
 import { thucDon } from "../tep/xem.js";
 import { chonO, bam, hangDau } from "./cong_su.js";
 import { cacSo, voiTruoc } from "../o-so.js";
+import { ngayGio } from "../ngay-gio.js";
+import { anh } from "../xung-ho.js";
 import { veBotKhach } from "./bot_khach.js";
 
 NET.khach = "M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z";
@@ -17,7 +19,7 @@ const TAB = [["", "Hộp thư"], ["don", "Đơn và lịch"], ["bot", "Bot trả
 // Lời sau nút (i) của từng thẻ: thẻ này để làm gì, rồi cách bắt đầu
 const TA = {
   "": ["Tin khách nhắn từ mọi kênh về đây. Bot hay người trả lời đều thấy đủ.", ["Nối một kênh ở thẻ Kênh.", "Khách nhắn thì cuộc chat hiện ở cột trái. Bấm vào để đọc và trả lời.", "Muốn bot trả lời giúp thì lập ở thẻ Bot trả lời."]],
-  don: ["Bot lên bản nháp từ cuộc chat, giá lấy ở bảng giá. Anh chị xem rồi xác nhận."],
+  don: ["Bot lên bản nháp từ cuộc chat, giá lấy ở bảng giá. Xem rồi xác nhận."],
   bot: ["Bot trả lời khách bằng bảng giá của tiệm. Tài liệu không có thì gọi người.", ["Bấm Lập bot, chọn một chuyên gia có bảng giá trong Tài liệu riêng. Chưa có ai thì tạo luôn lúc đó.", "Chạy bộ đề, xem bot trả lời ra sao.", "Chọn kênh cho bot trực rồi bật Tự trả lời."]],
   kenh: ["Nối nơi khách hay nhắn, tin sẽ về chung một hộp thư. Máy tắt thì không nhận được tin.", ["Dễ nhất là Telegram hoặc Zalo Bot: tạo bot, dán mã của bot là xong, không cần tên miền.", "Messenger, Zalo OA và khung chat website cần tên miền riêng."]],
   "so-lieu": ["Khách nhắn nhiều hay ít, đợi bao lâu, vì sao bot phải gọi người."],
@@ -47,6 +49,7 @@ function theKhach(dang) {
   const nhin = () => el.classList.toggle("con-nua", el.scrollLeft + el.clientWidth < el.scrollWidth - 12); // còn thẻ khuất bên phải thì mép mờ dần
   el.addEventListener("scroll", nhin, { passive: true });
   new ResizeObserver(nhin).observe(el);
+  if (dang) datTieuDe({ muc: `${TAB.find(([m]) => m === dang)[1]} · Khách` });
   requestAnimationFrame(() => el.querySelector("[aria-current]")?.scrollIntoView({ inline: "center", block: "nearest" }));
   document.getElementById("cho-i")?.replaceChildren(nutI(...TA[dang])); // nút (i) đứng cạnh tiêu đề như mọi trang; trang này tự vẽ hàng thẻ nên tự đặt lời của từng thẻ
   return h("div", { class: "the-trang kh-the" }, el);
@@ -99,7 +102,7 @@ async function veHop(than, con) {
   let hen, henTim, dauDs = "", mo = null, cacCuoc = [], veDong = "", moSan = !con && innerWidth > 860 && laChuot(), xemTruoc = false; // moSan: máy tính vào trang mà chưa chọn cuộc nào thì mở sẵn khách đang đợi đứng đầu danh sách. xemTruoc: đang mở sẵn như vậy, chưa ai bấm hay gõ nên cuộc đó chưa tính là đã đọc
   const HIEN = "zero.kh.hien", hien = JSON.parse(localStorage.getItem(HIEN) || "{}"); // hàng lọc lần trước rộng chừng nào, để giữ sẵn chỗ cho danh sách khỏi tụt
   const chonKenh = h("select", { "aria-label": "Kênh", hidden: !hien.kenh, onchange: (e) => { st.kenh = e.target.value; nap(); } }), chonNhan = h("select", { "aria-label": "Nhãn", hidden: !hien.nhan, onchange: (e) => { st.nhan = e.target.value; nap(); } });
-  const khung = h("div", { class: "kh" }, h("section", { class: "kh-trai", "aria-label": "Các cuộc chat" }, h("input", { type: "search", placeholder: "Tên, số điện thoại, chữ trong tin", "aria-label": "Tìm khách", oninput: (e) => { st.tim = e.target.value; clearTimeout(henTim); henTim = setTimeout(nap, 250); } }), oLoc, h("div", { class: "kh-chon" }, chonKenh, chonNhan), oDs), oGiua, oPhai);
+  const khung = h("div", { class: "kh" }, h("section", { class: "kh-trai", "aria-label": "Các cuộc chat" }, h("input", { type: "search", placeholder: "Tên, số, chữ trong tin", "aria-label": "Tìm khách", oninput: (e) => { st.tim = e.target.value; clearTimeout(henTim); henTim = setTimeout(nap, 250); } }), oLoc, h("div", { class: "kh-chon" }, chonKenh, chonNhan), oDs), oGiua, oPhai);
   const veLoc = (dem, cu) => oLoc.replaceChildren(...LOC.map(([m, t]) => h("button", { type: "button", "aria-pressed": String(st.loc === m), onclick: () => { st.loc = m; nap(); } }, t, m && dem[m] > 0 && h("span", { class: "kh-so", style: cu ? "visibility:hidden" : null }, dem[m]))));
   veLoc(hien.dem || {}, true);
   const chuaKenh = conTrong("Chưa nối kênh nào nên chưa có tin khách.", h("a", { class: "nut nut-xac-nhan", href: "#/khach/kenh/moi" }, bieu("them"), "Nối kênh đầu tiên"));
@@ -107,7 +110,7 @@ async function veHop(than, con) {
   than.append(chuaKenh, khung);
 
   const dong = (c) => h("li", {}, h("a", { class: "kh-dong" + (c.chua_doc ? " moi" : ""), "data-ma": c.ma, href: "#/khach/" + c.ma, "aria-current": c.ma === st.ma ? "true" : null, onclick: (e) => { e.preventDefault(); moCuoc(c.ma); } },
-    h("span", { class: "kh-dong-dau" }, c.ghim && bieu("dinh", 13), h("strong", {}, c.ten || "Khách chưa rõ tên"), h("span", { class: "nho" }, lucNao(c.luc))),
+    h("span", { class: "kh-dong-dau" }, c.ghim && bieu("dinh", 13), h("strong", {}, c.ten || "Khách chưa rõ tên"), h("span", { class: "nho" }, ngayGio(c.luc, { gon: true }))),
     h("span", { class: "kh-cuoi" }, c.cuoi && (c.cuoi.vai === "khach" ? "" : c.cuoi.vai === "bot" ? "Bot: " : "Tiệm: ") + c.cuoi.chu),
     h("span", { class: "kh-dong-cuoi" }, h("span", { class: "nho" }, TEN_KENH[c.loai_kenh] + (c.kieu === "binh_luan" ? ", bình luận" : "")), huyAi(c, c.ai === "cho" && c.cho_luc && (doiLau(c.cho_luc) === "vừa xong" ? "Vừa nhắn, chờ người" : `Chờ ${doiLau(c.cho_luc)}`)), c.cuoi?.hong && h("span", { class: "huy loi" }, "Chưa gửi được"), c.nhan.map((x) => h("span", { class: "huy" }, x)))));
 
@@ -145,11 +148,13 @@ async function veHop(than, con) {
     st.ma = ma; mo?.thoi();
     khung.classList.toggle("co-cuoc", !!ma);
     oPhai.replaceChildren();
-    if (!ma) { mo = null; oGiua.replaceChildren(h("div", { class: "kh-rong" }, bieu("khach", 28), h("p", {}, "Chọn một cuộc chat ở bên trái."))); } else mo = cuocChat(ma, oGiua, oPhai, nap, veDs, xemTruoc, { tim: keTiep, mo: (m) => moCuoc(m) });
+    if (!ma) datTieuDe({ muc: "" });
+    if (!ma) { mo = null; oGiua.replaceChildren(h("div", { class: "kh-rong" }, bieu("khach", 28), h("p", {}, "Chọn một cuộc chat ở bên trái."))); } else mo = cuocChat(ma, oGiua, oPhai, nap, veDs, xemTruoc, { tim: keTiep, da: (m, co) => { if (co) daTra.set(m, cacCuoc.find((c) => c.ma === m)?.cho_luc); else daTra.delete(m); }, mo: (m, troi) => { oGiua.classList.toggle("troi", !!troi); return moCuoc(m); } });
     dauDs = ""; return nap();
   }
-  // Khách đang đợi kế tiếp trong danh sách, hết thì vòng lên đầu
-  const keTiep = () => { const i = cacCuoc.findIndex((c) => c.ma === st.ma); return [...cacCuoc.slice(i + 1), ...cacCuoc.slice(0, Math.max(i, 0))].find((c) => c.ai === "cho"); };
+  // Khách đang đợi kế tiếp trong danh sách, hết thì vòng lên đầu. daTra: người vừa trả lời mà danh sách chưa kịp nạp lại, kèm lúc họ bắt đầu đợi
+  const daTra = new Map();
+  const keTiep = () => { const i = cacCuoc.findIndex((c) => c.ma === st.ma); return [...cacCuoc.slice(i + 1), ...cacCuoc.slice(0, Math.max(i, 0))].find((c) => c.ai === "cho" && daTra.get(c.ma) !== c.cho_luc); };
   // Bấm hay gõ vào cuộc đang mở sẵn là đã mở nó
   const cham = (e) => { if (xemTruoc && !(e.type === "keydown" && ["Tab", "Shift", "Escape", "Control", "Alt", "Meta"].includes(e.key))) moCuoc(st.ma); };
   for (const x of [oGiua, oPhai]) for (const k of ["pointerdown", "keydown"]) x.addEventListener(k, cham, true);
@@ -179,12 +184,22 @@ function anhTin(t, i) {
   return h("button", { type: "button", class: "kh-anh", "aria-label": "Xem ảnh lớn", onclick: () => hop("Ảnh", h("img", { class: "anh-lon", src: dc, alt: "Ảnh trong cuộc chat" })) }, h("img", { src: dc, alt: "Ảnh trong cuộc chat", loading: "lazy" }));
 }
 
+// Dưới câu Zero soạn: ý nào lấy ở đâu, gom theo nguồn, để người đọc tin rồi mới gửi
+const TU_DAU = { dien: () => ["Điều vừa điền"], tep: (x) => [x.ten], wiki: (x) => ["Wiki ", h("a", { href: "#/wiki/" + encodeURIComponent(x.duong) }, x.ten)], tra: (x) => [`Đã trả lời ${x.ten || "một khách"} ${ngayGio(x.luc, { gio: false })}`],
+  nho: (x) => [x.nguoi === phien.toi?.nguoi.ma ? `Điều ${anh()} đã dặn` : `Điều ${x.ten_nguoi} đã dặn`] };
+function nguonCau(ds) {
+  const gom = new Map();
+  for (const x of ds) { const k = [x.loai, x.loai === "nho" ? x.nguoi : x.ten + x.duong].join(); gom.set(k, [...(gom.get(k) || []), x]); }
+  return [...gom.values()].map((n) => h("li", {}, h("span", {}, TU_DAU[n[0].loai](n[0])), ": " + n.map((x) => x.y).join(", ")));
+}
+const daSoanTruoc = new Set(); // khách kế đã nhờ Zero soạn trước rồi: mỗi tin mới của họ một lần
+
 // Một cuộc chat: vẽ khung một lần, sau đó chỉ thêm tin mới, để chữ đang gõ và chỗ đang đọc không nhảy
 function cuocChat(ma, oGiua, oPhai, napDs, dong, xemTruoc, ke) {
-  let song = true, hen, c, dauPhai = "", dauTren = "", dauTin = "", anh = [], cauBao = ""; // cauBao: câu báo lại khách soạn sẵn sau khi bấm Giữ như cũ
+  let song = true, hen, c, dauPhai = "", dauTren = "", dauTin = "", anh = [], cauBao = "", cauSan = null, thuSoan = 0, khoaEnter = 0; // cauBao: câu báo lại khách soạn sẵn sau khi bấm Giữ như cũ. cauSan: câu Zero hay bot để sẵn trong ô, chưa ai sửa. thuSoan: số của tin cuối đã có câu để sẵn
   const oDau = h("header", { class: "kh-dau" }), oDonCho = h("button", { type: "button", class: "kh-don-cho", hidden: true, onclick: () => moHoSo() }), oDoi = h("div", { class: "kh-doi", role: "status" }), oTin = h("ol", { class: "kh-tin", "aria-live": "polite" }), oNhap_ = h("div"), oAnh = h("div", { class: "tep-cho" }), oGhi = h("p", { class: "nho kh-ghi", role: "status" }), oKe = h("div", { class: "kh-ke", role: "status", hidden: true });
-  const o = h("textarea", { rows: "1", placeholder: "Trả lời khách", "aria-label": "Trả lời khách", value: localStorage.getItem("zero.kh." + ma) || "", oninput: () => { cao(); oDoi.replaceChildren(); if (o.value) oKe.hidden = true; o.value ? localStorage.setItem("zero.kh." + ma, o.value) : localStorage.removeItem("zero.kh." + ma); },
-    onkeydown: (e) => { if (e.key === "Escape" && !o.value.trim() && !anh.length) { e.preventDefault(); dong(); } else if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !matchMedia("(hover: none)").matches) { e.preventDefault(); const sang = !o.value.trim() && !anh.length && !oKe.hidden && oKe.querySelector("button"); (sang || nutGui).click(); } } });
+  const o = h("textarea", { rows: "1", placeholder: "Trả lời khách", "aria-label": "Trả lời khách", value: localStorage.getItem("zero.kh." + ma) || "", oninput: () => { cauSan = null; khoaEnter = 0; cao(); oDoi.replaceChildren(); if (o.value) oKe.hidden = true; o.value ? localStorage.setItem("zero.kh." + ma, o.value) : localStorage.removeItem("zero.kh." + ma); },
+    onkeydown: (e) => { if (e.key === "Escape" && (!o.value.trim() || o.value === cauSan) && !anh.length) { e.preventDefault(); dong(); } else if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !matchMedia("(hover: none)").matches) { e.preventDefault(); if (performance.now() < khoaEnter) return; const sang = !o.value.trim() && !anh.length && !oKe.hidden && oKe.querySelector("button"); (sang || nutGui).click(); } } });
   // Trả lời xong thì mời sang người kế ngay lúc bấm, không đợi máy chủ
   const moiKe = () => { const c = ke.tim(); oKe.hidden = false; oKe.replaceChildren(...(c ? [nut(`Tiếp: ${c.ten || "khách chưa rõ tên"}`, () => ke.mo(c.ma), { bt: "mui_ten" }), c.cho_luc && h("span", { class: "nho" }, `Chờ ${doiLau(c.cho_luc)}`), laChuot() && h("kbd", {}, "Enter")].filter(Boolean) : [bieu("xong", 16), h("span", {}, "Đã trả lời hết khách đang chờ.")])); };
   const ghiChu = (chu, vang) => { oGhi.className = vang ? "nhac kh-ghi" : "nho kh-ghi"; oGhi.replaceChildren(...(chu && vang ? [bieu("canh_bao", 16), h("span", {}, chu)] : chu ? [chu] : [])); };
@@ -193,18 +208,75 @@ function cuocChat(ma, oGiua, oPhai, napDs, dong, xemTruoc, ke) {
   const veAnh = () => oAnh.replaceChildren(...anh.map((a) => h("div", { class: "tep-the" }, bieu("tep", 16), h("span", { class: "tep-ten" }, a.ten), nutHinh("dong", "Bỏ " + a.ten, () => { anh = anh.filter((x) => x !== a); veAnh(); }))));
   // Bấm Gửi là khoá luôn nút xác nhận đơn, không đợi máy chủ: người làm nhanh bấm xác nhận liền tay thì khách nhận hai tin trái nhau
   const gui = async (chu, tep = []) => {
-    c.don?.forEach((d) => { if (["nhap", "chot"].includes(d.trang_thai) && !d.giao_luc) { d.soat = "dang"; d.soat_khach = false; } }); veLaiDon(); demHan(); oCuoi = true; moiKe();
-    try { const t = await goi("POST", `${D}/cuoc/${ma}/gui`, { chu, tep }); if (t.trang_thai === "hong") { oKe.hidden = true; baoLoi({ loi: "Chưa gửi được.", cach_sua: t.loi }); } } catch (e) { oKe.hidden = true; throw e; } finally { await nap(); napDs(); }
+    c.don?.forEach((d) => { if (["nhap", "chot"].includes(d.trang_thai) && !d.giao_luc) { d.soat = "dang"; d.soat_khach = false; } }); veLaiDon(); demHan(); oCuoi = true; ke.da(ma, true); moiKe();
+    let t;
+    try { t = await goi("POST", `${D}/cuoc/${ma}/gui`, { chu, tep }); if (t.trang_thai === "hong") { oKe.hidden = true; ke.da(ma, false); baoLoi({ loi: "Chưa gửi được.", cach_sua: t.loi }); } } catch (e) { oKe.hidden = true; ke.da(ma, false); throw e; } finally { await nap(); napDs(); dem(); }
+    return t.trang_thai !== "hong";
   };
-  const nutGui = nut("Gửi", bam(async () => { if (!o.value.trim() && !anh.length) return o.focus(); await gui(o.value, anh.map((a) => a.duong_dan)); o.value = ""; ghiChu(""); oDoi.replaceChildren(); anh = []; cao(); localStorage.removeItem("zero.kh." + ma); veAnh(); o.focus(); }), { kieu: "nut-xac-nhan" });
+  const nutGui = nut("Gửi", bam(async () => { if (!o.value.trim() && !anh.length) return o.focus(); const chu = o.value, cuaZero = tuZero;
+    datO(""); xoaSan(); // trống ngay để Enter lần nữa là sang khách kế, không gửi lại
+    if (dangSoan) { dangSoan = null; nutSoan.disabled = false; nutSoan.lastChild.textContent = "Zero soạn"; ghiChu(""); } thuSoan = c.tin.at(-1)?.so; // tin này trả lời rồi: câu Zero đang soạn dở về muộn thì bỏ, không hiện vào ô để người ta gửi lần nữa
+    let xong; try { xong = await gui(chu, anh.map((a) => a.duong_dan)); } catch (e) { datO(chu); throw e; }
+    if (!xong) { o.focus(); return; }
+    ghiChu(""); oDoi.replaceChildren(); anh = []; localStorage.removeItem("zero.kh." + ma); veAnh(); o.focus();
+    // Gửi câu soạn sẵn thì khách kế tự trồi lên. Còn đơn đang mở thì ở lại xem đơn
+    const sau = ke.tim();
+    if (cuaZero && sau && laChuot() && !c.don?.some((d) => ["nhap", "chot"].includes(d.trang_thai) && !d.giao_luc)) setTimeout(() => { if (song && !o.value && !oKe.hidden) ke.mo(sau.ma, true); }, 700); }), { kieu: "nut-xac-nhan" });
   const dien = (chu) => { oCuoi = true; o.value = chu; o.dispatchEvent(new Event("input")); o.focus(); }; // soạn sẵn cho người đọc lại: câu khách hỏi phải còn thấy để so
-  const baoKhach = (chu) => { if (!chu || o.value.trim()) return false; dien(cauBao = chu); return true; };
+  const baoKhach = (chu, deLen) => { if (!chu || o.value.trim() && !(deLen && o.value === cauSan)) return false; xoaSan(); dien(cauBao = chu); return true; }; // deLen: được thay câu Zero để sẵn mà chưa ai sửa
+  // ---------- câu soạn sẵn ----------
+  const oNguon = h("ul", { class: "kh-nguon nho", "aria-label": "Zero lấy ở đâu" }), oDien = h("div", { class: "kh-dien" }), nutChep = nutHinh("chep", "Chép câu trả lời", () => chepChu(o.value, nutChep));
+  const datO = (chu) => { o.value = chu; cao(); };
+  let tuZero = false; // chữ trong ô khởi đầu từ câu để sẵn, dù người đã sửa
+  const xoaSan = () => { cauSan = null; tuZero = false; oNguon.replaceChildren(); oDien.replaceChildren(); };
+  function datSan(chu, z, ghi) {
+    oCuoi = true; datO(chu); requestAnimationFrame(() => { o.scrollTop = 0; }); cauSan = chu; tuZero = !!chu; khoaEnter = performance.now() + 500; // câu vừa hiện dưới ngón tay đang bấm Enter thì chưa gửi
+    oNguon.replaceChildren(...nguonCau(z?.nguon || [])); veDien(z?.thieu_y || []); ghiChu(z?.thieu_y.length ? "" : ghi ?? z?.luu_y, !!z?.luu_y);
+    if (chu) xemDoi(chu, !!z?.sot.length).catch(() => {});
+  }
+  // Điều Zero chưa biết: điền ngay tại đây, Zero viết lại cả câu, và nhớ thì khách sau hỏi là có sẵn
+  function veDien(ds) {
+    if (!ds.length) return oDien.replaceChildren();
+    const nho = h("input", { type: "checkbox", checked: true }), cac = ds.map((x) => [x, h("input", { type: "text", maxlength: "400", placeholder: "Trả lời sao với khách?" })]);
+    oDien.replaceChildren(h("form", { onsubmit: (e) => { e.preventDefault(); const dien = cac.filter(([, i]) => i.value.trim()).map(([x, i]) => ({ y: x.y, dap: i.value })); if (!dien.length) return cac[0][1].focus(); soan({ dien, nho: nho.checked }); } },
+      h("p", {}, h("strong", {}, "Zero chưa biết. "), "Điền một lần, Zero viết lại câu trả lời."), cac.map(([x, i]) => oNhap(x.y.charAt(0).toUpperCase() + x.y.slice(1), i)),
+      h("div", { class: "hang" }, h("label", { class: "o-chon" }, nho, "Nhớ cho lần sau"), h("span", { class: "day" }), h("button", { class: "nut" }, "Viết lại"))));
+  }
+  let dangSoan = null;
+  async function soan(than) {
+    const luc = dangSoan = {}, truoc = o.value;
+    nutSoan.disabled = true; nutSoan.lastChild.textContent = "Đang soạn"; oDien.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+    ghiChu(""); oGhi.replaceChildren(h("span", { class: "xoay" }), " Zero đang soạn sẵn câu trả lời");
+    try {
+      const r = await goi("POST", `/bot-khach/soan/${ma}`, than);
+      if (!song || dangSoan !== luc) return;
+      if (o.value !== truoc) return ghiChu(""); // người đã tự gõ trong lúc đợi thì không đè lên
+      datSan(r.chu, r); localStorage.removeItem("zero.kh." + ma);
+      if (!than.san && laChuot()) { o.focus(); o.scrollTop = 0; } // câu dài thì đọc từ đầu
+      soanTruoc();
+    } catch (e) { if (song) { ghiChu([e.loi || String(e), e.cach_sua].filter(Boolean).join(" ")); oDien.querySelectorAll("button").forEach((x) => { x.disabled = false; }); } } finally { if (dangSoan === luc) { dangSoan = null; nutSoan.disabled = false; nutSoan.lastChild.textContent = o.value ? "Soạn lại" : "Zero soạn"; } }
+  }
+  // Khách kế được soạn trước trong lúc người đọc cuộc này, để gửi xong sang là có sẵn
+  function soanTruoc() {
+    const k = ke.tim(), khoa = k && k.ma + k.luc;
+    if (!k || daSoanTruoc.has(khoa) || k.cuoi?.vai !== "khach" && !k.can) return;
+    daSoanTruoc.add(khoa); goi("POST", `/bot-khach/soan/${k.ma}`, { san: true }).catch(() => {});
+  }
+  // Mở một khách đang đợi: có câu để sẵn thì đặt vào ô, chưa có thì Zero soạn. Không gửi gì khi chưa ai bấm
+  function deSan() {
+    const n = c.nhap, cuoi = c.tin.at(-1), dung = n && !n.cu && (n.zero || !n.cua_bot || !n.vi_sao);
+    if (cauSan != null && (!n || n.cu) && o.value === cauSan && !dangSoan) { datO(""); xoaSan(); ghiChu(""); } // khách nhắn thêm hay ai đó đã trả lời: câu cũ hết dùng được
+    if (o.value.trim() || dangSoan || anh.length) return;
+    if (thuSoan === cuoi?.so) return; // tin này đã có câu để sẵn, hay đã thử soạn: người xoá đi thì thôi
+    if (dung) { thuSoan = cuoi.so; datSan(n.gui, n.zero, n.zero ? undefined : n.vi_sao ? n.vi_sao + ". Đọc lại rồi hãy gửi." : "Bot soạn sẵn từ tài liệu của tiệm."); nutSoan.lastChild.textContent = "Soạn lại"; soanTruoc(); return; }
+    if (c.ai !== "cho" || !c.co_bot || c.soan || !c.cho_luc && !c.can || cuoi?.vai !== "khach" && !c.can) return;
+    thuSoan = cuoi?.so; soan({ san: true });
+  }
   const nutAnh = nutHinh("ghim", "Gửi ảnh", () => chonAnh.click());
   const nutSoan = nut("Zero soạn", bam(async () => {
     const cuoi = c.tin.at(-1);
     if (cuoi && cuoi.vai !== "khach" && !(c.can && cuoi.vai === "bot")) { ghiChu("Khách chưa hỏi gì mới, Zero chưa có gì để soạn."); return; }
-    nutSoan.lastChild.textContent = "Đang soạn"; ghiChu("");
-    try { const r = await goi("POST", `/bot-khach/soan/${ma}`); if (r.chu) { dien(r.chu); xemDoi(r.chu, r.thieu || r.sot.length > 0).catch(() => {}); } ghiChu(r.luu_y, r.sot.length > 0); } catch (e) { ghiChu([e.loi || String(e), e.cach_sua].filter(Boolean).join(" ")); } finally { nutSoan.lastChild.textContent = "Zero soạn"; }
+    await soan({});
   }), { bt: "sua" });
   const nutRieng = nut("Nhắn riêng", bam(async () => { if (!o.value.trim()) return bao("Viết tin riêng vào ô trước đã."); const r = await goi("POST", `${D}/cuoc/${ma}/nhan-rieng`, { chu: o.value }); dien(""); bao("Đã nhắn riêng cho khách.", { nutThem: ["Mở cuộc đó", () => { location.hash = "#/khach/" + r.cuoc; }] }); }));
   const sua = (t) => bam(async () => { await goi("PATCH", `${D}/cuoc/${ma}`, t); await nap(); napDs(); });
@@ -228,7 +300,7 @@ function cuocChat(ma, oGiua, oPhai, napDs, dong, xemTruoc, ke) {
   }
 
   function veTren() {
-    const dau = JSON.stringify([c.ten, c.ai, c.don_cho, c.che_do, c.ghim, c.can, c.nhap, c.het_han, c.bot, c.cho_luc, c.bai]);
+    const dau = JSON.stringify([c.ten, c.ai, c.don_cho, c.che_do, c.ghim, c.can, !!c.nhap?.zero, c.het_han, c.bot, c.cho_luc, c.bai]);
     if (dau === dauTren) return; dauTren = dau;
     const che = chonO([["", c.bot ? "Theo tiệm" : "Chưa có bot"], ["tu", "Bot tự trả lời"], ["soan", "Bot soạn, đợi duyệt"], ["tat", "Tắt bot"]], c.che_do);
     if (c.bot) che.title = "Theo tiệm là theo chế độ đã đặt cho bot " + c.bot_ten;
@@ -238,14 +310,11 @@ function cuocChat(ma, oGiua, oPhai, napDs, dong, xemTruoc, ke) {
       che, nutHinh("nguoi_dung", "Hồ sơ khách", moHoSo, { class: "kh-mo-hs" }),
       thucDon("Việc khác với cuộc này", "ba_cham", () => [c.ai === "cho" && ["xong", "Không cần trả lời", () => { moiKe(); lam({ xong: true })(); }], c.bot && c.che !== "tat" && (c.ai === "nguoi" || c.can || c.nguoi) && ["bot", "Giao lại bot", lam({ lo: "bot" })], c.ai === "bot" && ["nguoi_dung", "Để tôi lo", lam({ lo: "nguoi" })],
         ["dinh", c.ghim ? "Bỏ ghim" : "Ghim lên đầu", lam({ ghim: !c.ghim })]]));
-    const n = c.nhap;
-    oNhap_.replaceChildren(...[c.bai && h("p", { class: "kh-bai nho" }, "Bình luận dưới bài: ", c.bai), c.can && h("details", { class: "con-nghi kh-can" }, h("summary", {}, bieu("canh_bao", 17), h("span", {}, h("strong", {}, "Cần người trả lời. "), c.can))), c.het_han && h("p", { class: "nhac" }, bieu("canh_bao", 16), c.het_han),
-      n && h("div", { class: "kh-nhap" }, h("p", { class: "nho" }, h("strong", {}, "Bot soạn sẵn"), n.cu ? ". Khách đã nhắn thêm sau câu này." : n.vi_sao ? ". Chưa gửi vì có chỗ chưa chắc, xem lại trước." : ". Bấm Gửi luôn là khách nhận được."), h("p", { class: "kh-chu" }, n.chu),
-        h("div", { class: "hang" }, !n.vi_sao && nut("Gửi luôn", bam(() => gui(n.chu)), { kieu: "nut-xac-nhan" }), nut("Sửa rồi gửi", () => dien(n.chu))))].filter(Boolean));
+    oNhap_.replaceChildren(...[c.bai && h("p", { class: "kh-bai nho" }, "Bình luận dưới bài: ", c.bai), c.can && !c.nhap?.zero && h("details", { class: "con-nghi kh-can" }, h("summary", {}, bieu("canh_bao", 17), h("span", {}, h("strong", {}, "Cần người trả lời. "), c.can))), c.het_han && h("p", { class: "nhac" }, bieu("canh_bao", 16), c.het_han)].filter(Boolean));
     nutRieng.hidden = c.kieu !== "binh_luan" || c.loai_kenh !== "messenger"; nutAnh.hidden = !c.gui_anh; nutSoan.hidden = !c.co_bot;
   }
   const veTin = (t) => h("li", { class: "kh-bong " + (t.vai === "khach" ? "vao" : "ra") + (t.vai === "bot" ? " bot" : "") + (t.trang_thai === "hong" ? " hong" : "") }, h("div", { class: "kh-than-bong" }, t.chu && h("p", { class: "kh-chu" }, t.chu), t.tep.map((x) => anhTin(t, x.i))),
-    h("p", { class: "nho" }, t.vai === "bot" && bieu("bot", 13), [t.vai === "bot" ? "Bot" : t.vai === "nguoi" ? t.nguoi || "Trong ứng dụng của kênh" : "", lucNao(t.luc, true), t.trang_thai === "dang" ? "đang gửi" : ""].filter(Boolean).join(" · ")), t.loi && h("div", { class: "kh-loi" }, h("span", {}, t.loi), t.trang_thai === "hong" && nut("Gửi lại", bam(async () => { await goi("POST", `${D}/tin/${t.ma}/gui-lai`); await nap(); }), { kieu: "nut-chu" })));
+    h("p", { class: "nho" }, t.vai === "bot" && bieu("bot", 13), [t.vai === "bot" ? "Bot" : t.vai === "nguoi" ? t.nguoi || "Trong ứng dụng của kênh" : "", ngayGio(t.luc), t.trang_thai === "dang" ? "đang gửi" : ""].filter(Boolean).join(" · ")), t.loi && h("div", { class: "kh-loi" }, h("span", {}, t.loi), t.trang_thai === "hong" && nut("Gửi lại", bam(async () => { await goi("POST", `${D}/tin/${t.ma}/gui-lai`); await nap(); }), { kieu: "nut-chu" })));
   let cu = [], oCuoi = true, caoTin = 0;
   // Ô soạn cao lên thì khung tin ngắn lại: đang đọc tin cuối thì tin cuối vẫn phải thấy đủ. Khung vừa đổi cỡ thì chỗ cuộn chưa kịp canh, không phải người kéo lên
   oTin.addEventListener("scroll", () => { if (oTin.clientHeight === caoTin) oCuoi = oTin.scrollHeight - oTin.scrollTop - oTin.clientHeight < 80; }, { passive: true });
@@ -267,9 +336,10 @@ function cuocChat(ma, oGiua, oPhai, napDs, dong, xemTruoc, ke) {
       if (!song) return;
       demHan();
       if (cauBao && !c.don?.some((d) => d.giu)) { if (o.value === cauBao) { o.value = ""; o.dispatchEvent(new Event("input")); } cauBao = ""; } // tin xác nhận đã nói rõ với khách rồi thì câu soạn sẵn thành thừa
-      if (lanDau) oGiua.replaceChildren(oDau, oDonCho, oTin, h("footer", { class: "kh-soan", "data-o-day": "" }, oKe, oNhap_, oAnh, o, oGhi, oDoi, h("div", { class: "hang" }, nutAnh, chonAnh, nutSoan, nutRieng, h("span", { class: "day" }), nutGui)));
+      if (lanDau) oGiua.replaceChildren(oDau, oDonCho, oTin, h("footer", { class: "kh-soan", "data-o-day": "" }, oKe, oNhap_, oAnh, o, h("div", { class: "hang kh-nut-gui" }, nutAnh, chonAnh, nutSoan, nutRieng, h("span", { class: "day" }), nutChep, nutGui), oGhi, oNguon, oDien, oDoi));
       if (lanDau) cao();
-      veTren(); veDonCho(); veCac(lanDau);
+      if (lanDau) datTieuDe({ muc: `${c.ten || "Khách chưa rõ tên"} · Khách` });
+      veTren(); veDonCho(); veCac(lanDau); deSan();
       if (lanDau) giuDay.observe(oTin);
       if (lanDau && !xemTruoc && laChuot() && (document.activeElement === document.body || document.activeElement.closest(".kh-ds"))) o.focus({ preventScroll: true });
       const dau = JSON.stringify([c.ho_so, c.don, c.nhan]);
@@ -292,8 +362,8 @@ function veHoSo(o, c, lai, baoKhach) {
     h("div", { class: "kh-nhom" }, h("h3", {}, "Nhãn"), c.nhan.length > 0 && h("div", { class: "hang" }, c.nhan.map((x) => h("span", { class: "huy kh-nhan" }, x, h("button", { type: "button", "aria-label": "Bỏ nhãn " + x, onclick: () => xong(() => goi("PATCH", `${D}/cuoc/${c.ma}`, { nhan: c.nhan.filter((y) => y !== x) })) }, bieu("dong", 12))))), oNhan),
     !canXem && don,
     s.giong.length > 0 && h("div", { class: "kh-nhom" }, h("h3", {}, "Có thể là một người"), s.giong.map((g) => h("div", { class: "hang" }, h("span", {}, `${g.ten || "Chưa rõ tên"} ${g.dien_thoai}`), nut("Gộp lại", () => xong(() => goi("POST", D_ + "/gop", { voi: g.ma })))))),
-    h("div", { class: "kh-nhom" }, h("h3", {}, "Ghi chú nội bộ"), s.ghi_chu.map((g) => h("div", { class: "kh-gc" }, h("p", { class: "kh-chu" }, g.chu), h("p", { class: "nho" }, `${g.nguoi} · ${lucNao(g.luc, true)}`), nutHinh("dong", "Bỏ ghi chú", () => xong(() => goi("DELETE", `${D}/ghi-chu/${g.ma}`))))), ghi, nut("Lưu ghi chú", () => ghi.value.trim() ? xong(async () => { await goi("POST", D_ + "/ghi-chu", { chu: ghi.value }); ghi.value = ""; }) : ghi.focus())),
-    s.cuoc.length > 1 && h("div", { class: "kh-nhom" }, h("h3", {}, "Các cuộc chat"), s.cuoc.map((x) => h("a", { href: "#/khach/" + x.ma }, `${TEN_KENH[x.loai]}, ${lucNao(x.luc)}`))),
+    h("div", { class: "kh-nhom" }, h("h3", {}, "Ghi chú nội bộ"), s.ghi_chu.map((g) => h("div", { class: "kh-gc" }, h("p", { class: "kh-chu" }, g.chu), h("p", { class: "nho" }, `${g.nguoi} · ${ngayGio(g.luc)}`), nutHinh("dong", "Bỏ ghi chú", () => xong(() => goi("DELETE", `${D}/ghi-chu/${g.ma}`))))), ghi, nut("Lưu ghi chú", () => ghi.value.trim() ? xong(async () => { await goi("POST", D_ + "/ghi-chu", { chu: ghi.value }); ghi.value = ""; }) : ghi.focus())),
+    s.cuoc.length > 1 && h("div", { class: "kh-nhom" }, h("h3", {}, "Các cuộc chat"), s.cuoc.map((x) => h("a", { href: "#/khach/" + x.ma }, `${TEN_KENH[x.loai]}, ${ngayGio(x.luc, { gon: true })}`))),
     h("div", { class: "kh-nhom" }, h("div", { class: "hang" }, nut("Gộp với khách khác", () => hopGop(s, D_, xong), { kieu: "nut-chu" }), s.da_gop && nut(`Tách ${s.da_gop.ten || "hồ sơ vừa gộp"} ra`, () => xong(() => goi("POST", `${D}/tach/${s.da_gop.ma}`)), { kieu: "nut-chu" }),
       nut("Xoá dữ liệu khách này", () => hoiXoa("Xoá dữ liệu của " + (s.ten || "khách này"), "Mọi tin nhắn, ảnh, ghi chú và hồ sơ mất hẳn, không lấy lại được. Đơn đã xác nhận ở lại nhưng bỏ tên, số và địa chỉ.", "Xoá hẳn", async () => { await goi("DELETE", D_); document.querySelectorAll("dialog").forEach((d) => d.close()); location.hash = "#/khach"; bao("Đã xoá dữ liệu khách."); }), { kieu: "nut-chu" })))].filter(Boolean));
 }
@@ -315,14 +385,19 @@ const conTro = (chon) => { if (laChuot() && document.activeElement === document.
 let tatLuu; // lời báo "Đã lưu", "giữ như cũ" còn đang hiện thì nhường chỗ cho lời báo của bước sau. Để ngoài thẻ vì lưu xong thẻ được vẽ lại
 export function theDon(d, lai, gon, baoKhach) {
   const D_ = "/don-khach/" + d.ma, laDon = d.kieu === "don", loai = laDon ? "đơn" : "lịch", el = h("article", { class: gon ? "kh-don" : "the-kinh ung-dung", "data-ma": d.ma });
-  const chot = (bao_) => bam(async () => {
+  const chot = (bao_, vanNhan) => bam(async () => {
+    if (d.qua_gio && !vanNhan) return hoiGio(bao_);
     tatLuu?.();
     let r;
-    try { r = await goi("POST", D_ + "/chot", { bao: bao_ }); } catch (e) { await lai(); throw e; } // máy khác vừa gửi khách một câu: vẽ lại cho thấy vì sao chưa bấm được
+    try { r = await goi("POST", D_ + "/chot", { bao: bao_, van_nhan: !!vanNhan }); } catch (e) { await lai(); throw e; } // máy khác vừa gửi khách một câu: vẽ lại cho thấy vì sao chưa bấm được
     const cua = `Đã xác nhận ${loai} của ${d.ten || d.ten_khach || "khách"}`;
     if (r.tin?.trang_thai === "hong") baoLoi({ loi: cua + ", nhưng chưa báo được cho khách.", cach_sua: r.tin.loi }); else bao(cua + (r.tin ? " và nhắn khách." : ". Khách chưa được báo."));
     dem(); await lai(); conTro(".kh-soan textarea");
   });
+  // Giờ hẹn đã trôi qua: hỏi lại trước khi nhận, kẻo hứa một giờ không ai làm kịp
+  const cauHoiGio = `Dạ ${d.qua_gio} qua mất rồi ạ, mình muốn ${laDon ? (d.lay ? "lấy" : "em giao") : "hẹn"} tối nay hay ngày mai, lúc mấy giờ ạ?`;
+  const hoiGio = (bao_) => { const dong = (viec) => (e) => { x.close(); return viec?.(e); }, x = hop(`Giờ khách hẹn đã qua: ${d.qua_gio}`, h("p", {}, "Nên hỏi lại khách giờ mới rồi hãy xác nhận."),
+    h("div", { class: "hang" }, baoKhach && nut("Hỏi lại khách", dong(() => { document.querySelectorAll("dialog").forEach((y) => y.close()); if (!baoKhach(cauHoiGio, true)) bao("Ô trả lời đang có chữ. Gửi hay xoá câu đó trước đã."); }), { kieu: "nut-xac-nhan" }), nut("Sửa giờ", dong(() => sua())), nut("Vẫn xác nhận", dong(() => chot(bao_, true)({ currentTarget: {} })), { kieu: "nut-chu" }))); };
   const guiBan = async () => { tatLuu?.(); const r = await goi("POST", D_ + "/bao"); if (r.tin.trang_thai === "hong") baoLoi({ loi: "Chưa gửi được cho khách.", cach_sua: r.tin.loi }); else bao(`Đã gửi ${loai} cho khách.`); Object.assign(d, r); xem(); await lai(); };
   const giao = (roi) => bam(async () => { await goi("POST", D_ + "/giao", { roi }); if (roi) bao(laDon ? `Đơn ${d.so} đã giao.` : `Lịch ${d.so}: khách đã tới.`, { hoanTac: async () => { await goi("POST", D_ + "/giao", { roi: false }); await lai(); } }); await lai(); });
   const tt = { nhap: ["Đợi xác nhận", "cho"], chot: [d.giao_luc ? (laDon ? "Đã giao" : "Khách đã tới") : d.tu_chot ? "Bot tự xác nhận" : "Đã xác nhận", "tot"], bo: ["Đã bỏ", ""] };
@@ -330,10 +405,10 @@ export function theDon(d, lai, gon, baoKhach) {
     const [chu, mau] = tt[d.trang_thai], nhap = d.trang_thai === "nhap", choBao = d.bao && !d.giao_luc && !d.hua, soat = d.soat === "dang", khoa = !!d.chan || !!d.hua || soat;
     // Ba dòng: mấy món, bao nhiêu tiền, giao khi nào cho ai ở đâu. Ghi chú dài thì gập lại
     const chuaPhi = laDon && !d.lay && !!d.dia_chi && d.phi == null, dai = (d.ghi || "").length > 80, hen = d.hen ? (!laDon ? "Hẹn " : d.lay ? "Khách tới lấy " : "Giao ") + d.hen : laDon && d.lay ? "Khách tới lấy tại tiệm" : "", nguoi = [d.ten || d.ten_khach, d.dien_thoai, d.dia_chi, !dai && d.ghi].filter(Boolean).join(", ");
-    el.replaceChildren(...[h("div", { class: "ud-ten" }, h("strong", {}, `${laDon ? "Đơn" : "Lịch"} ${d.so}`), h("span", { class: "huy " + mau }, chu), !gon && d.cuoc && h("a", { class: "nut-chu", href: "#/khach/" + d.cuoc }, "Mở cuộc chat"), h("span", { class: "nho kh-luc" }, lucNao(d.luc, true) + (d.nguoi ? ` · ${d.nguoi} xử lý` : ""))),
+    el.replaceChildren(...[h("div", { class: "ud-ten" }, h("strong", {}, `${laDon ? "Đơn" : "Lịch"} ${d.so}`), h("span", { class: "huy " + mau }, chu), !gon && d.cuoc && h("a", { class: "nut-chu", href: "#/khach/" + d.cuoc }, "Mở cuộc chat"), h("span", { class: "nho kh-luc" }, ngayGio(d.luc) + (d.nguoi ? ` · ${d.nguoi} xử lý` : ""))),
       d.mon.length > 0 && h("ul", { class: "kh-mon" }, d.mon.map((m) => h("li", {}, `${m.sl} ${m.ten}${m.gia && (m.sl > 1 || d.mon.length > 1) ? " x " + tien(m.gia) : m.gia === 0 ? " (tặng)" : ""}`))),
       (d.tong > 0 || d.phi != null) && h("p", { class: "kh-dong-tien" }, d.tong > 0 && [chuaPhi ? "Tiền hàng: " : "Tổng: ", h("strong", {}, tien(chuaPhi ? d.tong : d.phai_tra))], d.phi != null ? (d.tong > 0 ? ", " : "") + (d.phi ? (d.tong > 0 ? "gồm giao " : "Phí giao: ") + tien(d.phi) : "miễn phí giao") : chuaPhi && ", chưa có phí giao"), d.phi_lech && !d.giao_luc && h("div", { class: "kh-hua" }, h("p", {}, "Phí giao khác số đã báo khách: ", h("strong", {}, tien(d.phi_bao)), "."), h("div", { class: "hang" }, nut("Dùng " + tien(d.phi_bao), bam(async () => { await goi("PATCH", D_, { phi: d.phi_bao }); await lai(); })))),
-      (hen || nguoi) && h("p", {}, hen && [h("strong", {}, hen), nguoi && ", "], nguoi), dai && h("details", { class: "viec-xong kh-ghi-don" }, h("summary", {}, bieu("mui_ten", 16), "Ghi chú của đơn"), h("p", { class: "nho nhieu-dong" }, d.ghi)),
+      d.qua_gio && h("p", { class: "nhac" }, bieu("canh_bao", 16), h("span", {}, `${d.qua_gio} đã qua. Hỏi lại khách giờ mới.`)), (hen || nguoi) && h("p", {}, hen && [h("strong", {}, hen), nguoi && ", "], nguoi), dai && h("details", { class: "viec-xong kh-ghi-don" }, h("summary", {}, bieu("mui_ten", 16), "Ghi chú của đơn"), h("p", { class: "nho nhieu-dong" }, d.ghi)),
       d.hua && h("div", { class: "kh-hua" }, h("p", {}, d.hua.xin ? "Khách xin đổi: " : "Vừa hứa với khách: ", h("strong", {}, d.hua.moi), `. ${laDon ? "Đơn" : "Lịch"} còn ghi ${d.hua.cu}.`), h("div", { class: "hang" }, nut(`Sửa ${loai} theo lời ${d.hua.xin ? "khách" : "hứa"}`, bam(async () => { if (!await suaTheoHua(d)) return sua(d.hua.doi); bao(`Đã sửa ${loai} ${d.so}: ${d.hua.moi}.` + (d.hua.doi.dia_chi && laDon ? " Xem lại phí giao." : "")); await lai(); }), { kieu: "nut-xac-nhan" }), nut("Giữ như cũ", bam(async () => { const r = await goi("POST", D_ + "/bo-hua"); tatLuu = bao(`${laDon ? "Đơn" : "Lịch"} ${d.so} giữ như cũ. ` + (baoKhach?.(r.cau_bao) ? "Đã soạn sẵn câu báo lại khách. Bấm xác nhận luôn thì tin xác nhận cũng nói rõ." : "Nhớ báo lại khách.")); await lai(); }), { kieu: "nut-chu" }))),
       nhap && d.thieu.length > 0 && h("p", { class: "nhac" }, "Còn thiếu: " + d.thieu.join(", ") + (d.chan ? `. Bấm Sửa, điền ${d.chan} rồi mới xác nhận được.` : "")), choBao && h("p", { class: "nhac" }, (d.giu ? `Khách còn nghĩ là ${d.giu.nghi}.` : d.bao === "moi" ? "Đã sửa, khách chưa có bản mới." : "Khách chưa được báo.") + (d.chan ? ` Bấm Sửa, điền ${d.chan} rồi mới gửi được.` : "")),
       nhap && d.giu && !d.hua && h("p", { class: "nhac" }, `Khách còn nghĩ là ${d.giu.nghi}. Tin xác nhận sẽ xin lỗi và nói rõ là ${d.giu.that}.`),
@@ -402,7 +477,7 @@ async function veDon(than) {
   }
   function ve_(r) {
     const dauTren = JSON.stringify([r.tu_chot, r.quan_ly]);
-    if (dauTren !== truocTren) oTren.replaceChildren(...["don", "lich"].filter((k) => r.tu_chot[k].chuoi || r.tu_chot[k].bat).map((k) => { const t = r.tu_chot[k], ten = k === "don" ? "đơn" : "lịch"; return h("div", { class: "the-kinh hang" }, h("p", { class: "kh-dai" }, t.bat ? `Bot đang tự xác nhận ${ten}. Sửa hay bỏ một bản là về lại bấm tay.` : t.chuoi >= r.du ? `${r.du} ${ten} liền đúng, không phải sửa. Cho bot tự xác nhận không?` : `Bot đã lên đúng ${t.chuoi} ${ten} liền nhau. Đủ ${r.du} ${ten}, Zero sẽ hỏi có cho bot tự xác nhận không.`),
+    if (dauTren !== truocTren) oTren.replaceChildren(...["don", "lich"].filter((k) => r.tu_chot[k].chuoi || r.tu_chot[k].bat).map((k) => { const t = r.tu_chot[k], ten = k === "don" ? "đơn" : "lịch"; return h("div", { class: "the-kinh hang" }, h("p", { class: "kh-dai" }, t.bat ? `Bot đang tự xác nhận ${ten}. Sửa hay bỏ một bản là về lại bấm tay.` : t.chuoi >= r.du ? `${r.du} ${ten} liền đúng, không phải sửa. Cho bot tự xác nhận không?` : `Bot ${t.chuoi < 2 ? `vừa lên đúng ${ten} đầu tiên` : `đã lên đúng ${t.chuoi} ${ten} liền nhau`}. Đủ ${r.du} ${ten}, Zero sẽ hỏi có cho bot tự xác nhận không.`),
       (t.bat || t.chuoi >= r.du) && r.quan_ly && congTac(t.bat, `Bot tự xác nhận ${ten}`, async (bat) => { await goi("PUT", "/don-khach/tu-chot/" + k, { bat }); await nap(); })); }));
     truocTren = dauTren;
     dem(r.dem);
@@ -438,11 +513,12 @@ async function veKenh(than, mo) {
   function veForm(l, k) {
     const o = l.o.map((x) => [x, x.kin ? oMatKhau({ autocomplete: "off", required: !x.tuy }) : h("input", { type: "text", autocomplete: "off", required: !x.tuy, value: k?.dien[x.ten] || "", readonly: !!k && l.ma === "web" && x.ten === "ten_mien" })]);
     const chep = nut("Chép hướng dẫn", () => chepChu([`Nối ${l.ten} với Zero`, "", "Lấy các mã:", ...l.cac_buoc.map((x, i) => `${i + 1}. ${x}`), "", "Các mã cần gửi lại: " + l.o.map((x) => x.nhan).join(", ") + ".", "", "Sau khi nối:", ...l.buoc_sau.map((x, i) => `${i + 1}. ${x}`)].join("\n"), chep), { bt: "chep" });
-    oMoi.replaceChildren(h("section", { class: "the-kinh khoi" }, h("h2", {}, k ? (l.ma === "web" ? "Sửa câu chào: " : "Thay mã: ") + k.ten : "Nối " + l.ten), l.rui_ro && h("div", { class: "bao" }, bieu("canh_bao"), h("p", {}, h("strong", {}, "Đọc trước khi nối. "), l.rui_ro)),
+    oMoi.replaceChildren(h("section", { class: "the-kinh khoi" }, h("h2", { tabindex: "-1" }, k ? (l.ma === "web" ? "Sửa câu chào: " : "Thay mã: ") + k.ten : "Nối " + l.ten), l.rui_ro && h("div", { class: "bao" }, bieu("canh_bao"), h("p", {}, h("strong", {}, "Đọc trước khi nối. "), l.rui_ro)),
       l.nang && [h("p", {}, l.nang), h("div", {}, chep)], l.nhan !== "hoi" && !r.mo_ra && h("p", { class: "con-nghi" }, bieu("canh_bao", 16), h("span", {}, "Kênh này cần tên miền riêng thì khách mới tới được. Nối trước cũng được, rồi bật ở trang ", h("a", { href: "#/tu-xa" }, "Dùng từ xa"), ".")),
       cacBuoc(l.cac_buoc), l.qr ? khoiQr(lai, dong) : bieuMau(o.map(([x, i]) => oNhap(x.nhan, i, x.chi)), k ? "Lưu" : "Nối", async () => { const m = await goi("POST", D + "/kenh", { loai: l.ma, o: Object.fromEntries(o.map(([x, i]) => [x.ten, (i.matches("input") ? i : i.querySelector("input")).value])), ma: k?.ma || "" }); bao(k ? "Đã lưu." : choBot ? `Đã nối ${m.ten} và giao cho bot.` : `Đã nối ${m.ten}.`); await (k ? lai() : noiXong(m)); }, nut("Thôi", dong)),
       !k && l.buoc_sau.length > 0 && h("div", { class: "kh-nhom" }, h("h3", {}, "Sau khi bấm Nối còn phải làm"), cacBuoc(l.buoc_sau))));
     oMoi.scrollIntoView({ block: "nearest" });
+    if (laChuot()) oMoi.querySelector("h2").focus({ preventScroll: true }); // đọc từ lời hướng dẫn, không nhảy vào ô mã
   }
   if (r.quan_ly && loai[mo]) veForm(loai[mo]); else if (r.quan_ly && mo) veChon(); else { mo = ""; dong(); }
   if (!r.ds.length && !mo) than.append(conTrong("Chưa nối kênh nào.", r.quan_ly && h("a", { class: "nut nut-xac-nhan", href: "#/khach/kenh/moi" }, bieu("them"), "Nối kênh")));
@@ -475,7 +551,7 @@ function theKenh(k, l, r, lai, moForm) {
   const chep = (chu, nhan) => { const b = nut(nhan, () => chepChu(chu, b), { bt: "chep" }); return b; };
   const bot = r.bot.find((b) => b.ma === k.bot), chonBot = chonO([["", "Chưa có"], ...r.bot.map((b) => [b.ma, b.ten])], k.bot);
   chonBot.disabled = !r.quan_ly; chonBot.onchange = async () => { try { await goi("PATCH", D_, { bot: chonBot.value }); bao("Đã lưu."); await lai(); } catch (e) { baoLoi(e); } };
-  return h("article", { class: "the-kinh ung-dung" + (k.bat ? "" : " tat") }, h("div", { class: "ud-dau" }, h("div", {}, h("div", { class: "ud-ten" }, h("h2", {}, k.ten), h("span", { class: "huy " + mau }, tt)), h("p", { class: "nho" }, l.ten + (k.tin_luc ? `, tin gần nhất ${lucNao(k.tin_luc, true)}` : ", chưa có tin nào"))),
+  return h("article", { class: "the-kinh ung-dung" + (k.bat ? "" : " tat") }, h("div", { class: "ud-dau" }, h("div", {}, h("div", { class: "ud-ten" }, h("h2", {}, k.ten), h("span", { class: "huy " + mau }, tt)), h("p", { class: "nho" }, l.ten + (k.tin_luc ? `, tin gần nhất ${ngayGio(k.tin_luc)}` : ", chưa có tin nào"))),
     r.quan_ly && congTac(k.bat, "Nhận tin từ " + k.ten, async (bat) => { await goi("PATCH", D_, { bat }); await lai(); })), k.loi && h("div", { class: "con-nghi" }, bieu("canh_bao", 17), h("p", {}, k.loi, " ", k.cach_sua)),
     !k.ngoai_duoc && h("p", { class: "con-nghi" }, bieu("canh_bao", 16), h("span", {}, k.loai === "web" ? "Khách chưa thấy khung chat vì Zero chưa có tên miền riêng. Đoạn mã để dán lên website sẽ hiện ở đây sau khi bật tên miền ở trang " : "Zero chưa có tên miền riêng nên chưa nhận được tin. Địa chỉ nhận tin sẽ hiện ở đây sau khi bật tên miền ở trang ", tuXa(), ".")),
     k.ngoai_duoc && k.dia_chi && h("div", { class: "khoi" }, h("p", { class: "nho" }, "Địa chỉ nhận tin. " + l.dan_dia_chi), h("p", { class: "dia-chi" }, k.dia_chi), h("div", {}, chep(k.dia_chi, "Chép địa chỉ"))),
@@ -497,7 +573,7 @@ async function veSoLieu(than) {
       r.don && { ten: "Đơn đã xác nhận", so: r.don.chot, dv: "đơn" }, r.don?.tien > 0 && { ten: "Tiền đơn", so: tien(r.don.tien) }, { ten: "Tin của khách", so: r.tin.khach, voi: voiTruoc(r.tin.khach, r.truoc.tin.khach, { cao: true }) },
       { ten: "Bot trả lời", so: r.tin.bot, dv: "tin", voi: voiTruoc(r.tin.bot, r.truoc.tin.bot) }, { ten: "Người trả lời", so: r.tin.nguoi, dv: "tin", voi: voiTruoc(r.tin.nguoi, r.truoc.tin.nguoi) }]),
       h("section", { class: "the-kinh" }, h("h2", {}, "Tin của khách mỗi ngày"), h("figure", { class: "bieu-do kh-bd" + (r.ngay.length > 31 ? " day" : "") }, h("ol", {}, r.ngay.map((x, i) => h("li", { class: i === r.ngay.length - 1 ? "nay" : null, title: `${x.ngay.slice(8)}/${x.ngay.slice(5, 7)}: ${x.n} tin` }, r.ngay.length <= 10 && h("span", { class: "bd-so" }, x.n), h("span", { class: "bd-cot", style: `height:${Math.max(2, (x.n / max) * 120)}px;--i:${i}` }), h("span", { class: "bd-ngay" }, i === r.ngay.length - 1 && r.ngay.length <= 10 ? "Hôm nay" : i % buoc === 0 ? `${x.ngay.slice(8)}/${x.ngay.slice(5, 7)}` : "\u00a0")))))),
-      bang("Vì sao bot gọi người", Object.entries(r.goi)), bang("Khách theo kênh", Object.entries(r.kenh).map(([k, v]) => [TEN_KENH[k], v])), r.bot?.giay && h("p", { class: "nho" }, `Bot soạn một câu mất chừng ${viet(r.bot.giay)} giây. Tiền AI trong kỳ: ${viet(r.bot.tien, 3)} đô.`)].filter(Boolean));
+      bang("Vì sao bot gọi người", Object.entries(r.goi)), bang("Khách theo kênh", Object.entries(r.kenh).map(([k, v]) => [TEN_KENH[k], v])), r.bot?.giay && h("p", { class: "nho" }, `Bot soạn một câu mất chừng ${viet(r.bot.giay)} giây. Tiền AI trong kỳ: ${r.bot.tien > 0 && r.bot.tien < 0.01 ? "dưới 0,01" : viet(r.bot.tien, 2)} đô.`)].filter(Boolean));
   }
   await nap(7);
 }

@@ -28,3 +28,4 @@
 .tm-dau strong { font-weight: var(--fw-600); }
 .tm-phan .xoay { margin: 0; }
 .tm-viec .van-ban { padding: var(--space-12); background: var(--sunken); border-radius: var(--radius-8); }
+@media (max-width: 860px) { .tm-nguoi .cg-mo { min-height: 44px; } }

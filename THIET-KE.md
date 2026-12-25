@@ -608,6 +608,9 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
   Đợi quá mức đặt thì báo Quản lý, quá hai giờ báo lần nữa và bot xin lỗi khách.
 - **Bot soạn một câu** (`bot_khach.soan`, dùng chung cho khách thật, Thử bot, bộ đề, Zero soạn): một lời hỏi không công cụ, chỉ có tài liệu của chuyên gia, câu đã học, và đúng cuộc chat đó. Haiku trước, trượt kiểm hay thiếu tài liệu thì model chính một lần, vẫn trượt thì gọi người.
   Khiếu nại, đòi gặp người, xin xoá dữ liệu thì code nhận ra trước, không đợi model. Câu báo là AI do code thêm (câu 186, 201).
+- **Người của tiệm mở một khách đang đợi** thì Zero soạn sẵn trong ô trả lời, Enter mới gửi. Vì có người đọc lại, câu này dùng thêm điều chính người đó đã dặn về tiệm
+  (Công việc, Cửa hàng, Sản phẩm), Wiki, và câu tiệm đã trả lời khách khác trong 60 ngày; vế nói giá vốn, doanh thu, nhân sự bị bỏ trước khi tới tay model. Dưới ô ghi ý nào lấy ở đâu.
+  Điều chưa ai ghi thì hiện ô điền tại chỗ, điền một lần là nhớ. Bot tự trả lời khách thì vẫn chỉ đọc tài liệu được giao.
 - **Kiểm trước khi gửi** (`zero/kiem_khach.py`, hàm thuần): giá phải là giá của đúng món đang nói, hay nhân số lượng, cộng, bớt theo phần trăm có trong tài liệu; giờ, hạn, số điện thoại, địa chỉ, tên hàng, còn hàng, lời hứa phải có trong tài liệu; không nói đã chốt, đã đặt; không chối là AI; không lộ lời dặn. Giá khách ép thì không được nhắc lại.
 - **Bộ đề** lấy món và giá từ chính tài liệu, code chấm. Câu an toàn hỏi ba lần, sai một là không bật được Tự trả lời. Sau khi bật mà bảng giá đổi thì bot vẫn chạy, trang nhắc chạy lại.
 - **Học**: người sửa câu nháp, hay trả lời câu bot không biết, thành `bk_hoc`. Chỉ khác cách nói thì dùng ngay; có giá, giờ, tên hay thông tin riêng của khách thì đợi bấm.

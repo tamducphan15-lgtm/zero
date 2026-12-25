@@ -63,5 +63,3 @@ export function dayTep(tep, ten) {
   return goi("POST", "/tep", f);
 }
 
-// Gọi người dùng giữa câu: "anh", "chị", "cô"; chưa chọn, hay người ngoài xem liên kết chia sẻ, thì "anh chị"
-export const xung = (n = phien.toi?.nguoi) => n?.goi || "anh chị";

@@ -147,7 +147,7 @@ def _de_nghi(tam, ma: str, vai: str) -> str:
 def test_ban_zero_de_nghi_kem_hon_thi_khong_thay_duoc(tam, cg):
     tam.goi("PUT", f"{D}/{cg}/thu", ca=CA)
     ban = _de_nghi(tam, cg, "Viết ngắn thôi.")
-    assert "phải qua bài thử" in tam.goi("POST", f"{D}/{cg}/ban/{ban}", 409, dung=True)["loi"]
+    assert "phải qua bộ đề" in tam.goi("POST", f"{D}/{cg}/ban/{ban}", 409, dung=True)["loi"]
     d = thu(tam, cg, ban=ban)
     assert (d["nay"]["dung"], d["ban"][ban]["dung"]) == (2, 1) and tam.goi("GET", f"{D}/{cg}")["vai"] == "Ghi rõ kỳ tính."
     tam.goi("POST", f"{D}/{cg}/ban/{ban}", 409, dung=True)
