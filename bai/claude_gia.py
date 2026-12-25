@@ -59,7 +59,7 @@ if "# Tin người dùng vừa nhắn" in vao:  # người giữ sổ giả: m�
     (so_phien / "lan-nhat").open("a").write("x")
     tin = vao.split("# Tin người dùng vừa nhắn")[1]
     if "nhớ chậm" in tin or "nhớ treo" in tin:
-        time.sleep(0.7 if "nhớ chậm" in tin else 60)
+        time.sleep(2.5 if "nhớ chậm" in tin else 60)  # đủ lâu để bài kiểm kịp hỏi lúc sổ còn đang xem, kể cả khi máy bận
     da_nho = [d for d in vao.split("# Trợ lý nói ngay")[0].splitlines() if d.startswith("- [")]
     ds = [{"loai": "kinh_doanh", "trich": json.loads(d[5:])["chu"], "thay": "", "hoi": "", **json.loads(d[5:])} for d in tin.splitlines() if d.startswith("nhớ: ")]
     for d in ds:

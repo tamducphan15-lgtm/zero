@@ -31,5 +31,4 @@ button.so-nguon:hover { background: var(--accent2-wash-2); }
 .wiki-soat .nut { min-height: 36px; font-size: var(--fs-14); }
 .wiki-hai { display: grid; gap: var(--space-6); }
 .wiki-soat .wiki-hai li { padding: var(--space-8) var(--space-10); border: 0; border-left: 2px solid var(--accent2-line); background: var(--surface-2); }
-.chon-tong .huy { display: inline; padding: 1px 7px; font-size: var(--fs-12); }
 @media (max-width: 600px) { .wiki-ds .phu { margin-left: 0; flex-basis: 100%; } }

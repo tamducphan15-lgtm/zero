@@ -54,7 +54,7 @@ def test_thanh_ben_vua_mot_man_va_dia_chi_cu_mo_dung_the(p):
         if p.get_by_role("button", name=ten, exact=True).get_attribute("aria-expanded") == "false":
             p.get_by_role("button", name=ten, exact=True).click()
         assert p.evaluate("(() => { const e = document.querySelector('.cac-muc'); return [e.children.length > 0, e.scrollHeight - e.clientHeight]; })()") == [True, 0], ten
-    for cu, muc, the in (("kho-zero", "Kỹ năng", "Kho Zero"), ("ra-cong-cu", "Ứng dụng", "Dọn bớt công cụ"), ("bai-hoc", "Trí nhớ", "Bài học"), ("bo-nao", "Tài khoản", "Các bộ não"), ("cai-dat/model", "Model", "Model"), ("su-kien", "Việc", "Sự kiện"), ("van-phong", "Chuyên gia", "Văn phòng"), ("chi-phi", "Model", "Chi phí"), ("chat-luong", "Model", "Chất lượng"),
+    for cu, muc, the in (("kho-zero", "Kỹ năng", "Kho Zero"), ("ra-cong-cu", "Ứng dụng", "Dọn bớt công cụ"), ("bai-hoc", "Trí nhớ", "Bài học"), ("bo-nao", "Tài khoản", "Các bộ não"), ("cai-dat/model", "Model, chi phí", "Chọn model"), ("su-kien", "Việc", "Sự kiện"), ("van-phong", "Chuyên gia", "Văn phòng"), ("chi-phi", "Model, chi phí", "Chi phí"), ("chat-luong", "Model, chi phí", "Chất lượng"),
                          ("model/giong-noi", "Cài đặt", "Giọng nói"), ("cai-dat/giong-noi", "Cài đặt", "Giọng nói"), ("cai-dat/cap-nhat-zero", "Cài đặt", "Cập nhật"), ("sao-luu", "Cài đặt", "Sao lưu"), ("tu-xa", "Cài đặt", "Dùng từ xa"), ("cai-dat/dang-nhap-va-thiet-bi", "Tài khoản", "Người dùng")):
         p.goto("/#/" + cu)
         expect(p.locator(".the-trang [aria-current]")).to_have_text(the)
@@ -869,3 +869,72 @@ def test_thanh_tren_cho_thay_viec_can_nguoi_va_viec_ke_ma_khong_chong_nhau(p):
     expect(dong).to_have_attribute("title", re.compile("Việc kế: 3 giờ nữa: Báo doanh thu"))
     p.set_viewport_size({"width": 900, "height": 720})  # màn hẹp nhất còn thanh bên: ba phần của thanh trên không chồng nhau
     assert p.evaluate("(() => { const o = (q) => document.querySelector(q).getBoundingClientRect(); return o('.o-nao').right <= o('.dong-tt').left && o('.dong-tt').right <= o('.dau-phai').left && document.querySelector('.dau').scrollWidth <= document.querySelector('.dau').clientWidth; })()")
+
+
+def test_nut_i_dung_mot_cho_o_moi_trang_va_khong_de_len_gi(p):
+    for rong in (1280, 390):
+        p.set_viewport_size({"width": rong, "height": 800})
+        cho = set()
+        for trang in ("viec", "team", "tep", "chia-se", "may-nay", "code", "model"):
+            p.goto("/#/" + trang)
+            expect(p.locator(".trang-cot > *").first).to_be_visible()
+            expect(p.locator(".nut-i")).to_have_count(1)
+            cho.add(p.evaluate("(() => { const r = document.querySelector('.nut-i').getBoundingClientRect(), d = document.querySelector('.dau').getBoundingClientRect(); return r.top >= d.top && r.bottom <= d.bottom ? Math.round(r.left) : 'ngoài thanh trên'; })()"))
+        assert len(cho) == 1 and "ngoài thanh trên" not in cho, (rong, cho)
+
+
+def test_ctrl_k_go_ten_ung_dung_thi_mo_hop_noi_va_ra_trang_du_an_trang_ung_dung(p):
+    for go, ra in (("dự án", "Dự án"), ("kết nối", "Ứng dụng"), ("tài khoản ngoài", "Ứng dụng"), ("tiền", "Chi phí"), ("gmail", "Gmail")):
+        p.keyboard.press("Control+k")
+        p.get_by_role("combobox", name="Tìm nhanh").fill(go)
+        expect(p.locator(".tn-ds").get_by_role("option", name=ra).first).to_be_visible()
+        if go != "gmail":
+            p.keyboard.press("Escape")
+    expect(p.locator(".tn-ds").get_by_role("option").first).to_contain_text("Gmail")
+    p.keyboard.press("Enter")
+    expect(p.get_by_role("dialog", name="Nối Gmail")).to_be_visible()
+    expect(p).to_have_url(re.compile("#/ung-dung$"))
+
+
+def test_thanh_ben_ghi_model_chi_phi_vua_mot_dong_va_dau_trang_khong_lap_ten(p):
+    p.goto("/#/model")
+    chu = p.locator('.muc[href="#/model"] span')
+    expect(chu).to_have_text("Model, chi phí")
+    for co in ("vua", "rat_lon"):
+        p.evaluate("(c) => document.documentElement.dataset.co = c", co)
+        p.wait_for_timeout(400)  # thanh bên đổi bề rộng trong 0,28 giây
+        assert p.locator('.muc[href="#/model"]').evaluate("e => e.scrollWidth <= e.clientWidth"), co
+    expect(p.get_by_role("heading", name="Model", exact=True)).to_have_count(0)
+
+
+def test_so_dem_trong_cong_tac_khong_cao_theo_nhan(p):
+    p.set_viewport_size({"width": 390, "height": 844})
+    p.goto("/#/cai-dat")
+    nhan = p.locator(".chon-tong label > span").first
+    truoc = nhan.bounding_box()["height"]
+    nhan.evaluate("e => e.append(Object.assign(document.createElement('span'), { className: 'huy', textContent: '1' }))")
+    assert nhan.bounding_box()["height"] == truoc and nhan.locator(".huy").bounding_box()["height"] < 30
+
+
+def test_dien_thoai_viec_con_lau_nhuong_cho_cho_ten_trang(p):
+    dem = {"chay": 0, "can": 0, "toi": {"con": 72000, "ten": "Báo doanh thu"}}
+    p.route("**/api/bang-viec/dem", lambda r: r.fulfill(json=dem))
+    p.set_viewport_size({"width": 390, "height": 844})
+    p.reload()
+    p.wait_for_function("document.querySelector('.dong-tt')?.title.includes('20 giờ')")
+    expect(p.locator(".dong-tt")).to_be_hidden()
+    assert p.locator(".tieu-de").evaluate("e => e.scrollWidth <= e.clientWidth")
+    dem["can"] = 2
+    p.reload()
+    expect(p.locator(".dong-tt .l-can")).to_be_visible()
+    expect(p.locator(".dong-tt .l-toi")).to_be_hidden()
+
+
+def test_nguoi_it_quyen_thay_chat_luong_o_the_cua_tri_nho(trinh_duyet, dia_chi, nhi):
+    x = trinh_duyet.new_context(viewport={"width": 1280, "height": 800}, base_url=dia_chi)
+    x.request.post("/api/dang-nhap", data={"ten": "Nhi", "mat_khau": "mat khau"})
+    p = x.new_page()
+    p.goto("/#/chat-luong")
+    expect(p.locator(".the-trang a")).to_have_text(["Điều đã nhớ", "Bài học", "Chất lượng"])
+    expect(p.locator('.muc[href="#/chat-luong"]')).to_have_count(0)
+    x.close()

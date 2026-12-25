@@ -55,7 +55,11 @@ def _toi_luot():
                 except OSError:
                     pass  # chủ của nó vừa xong và tự dọn
             return True
+        doi = False
         while not (toi_minh() and _giu_duoc(chinh)):  # khoá chính: các cây chưa có đoạn này vẫn xếp hàng chung
+            if not doi:
+                doi = True
+                sys.stderr.write("Đang đợi một lượt bài kiểm khác trên máy này chạy xong.\n")
             time.sleep(0.3)
         yield
     phieu.unlink(missing_ok=True)
@@ -84,6 +88,21 @@ def pytest_cmdline_main(config):
             hong |= ma != 0
             sys.stdout.buffer.write((ra if ma else f"{tep.stem}: {[d for d in ra.splitlines() if ' passed' in d][-1]}\n").encode("utf-8"))
     return int(hong)
+
+
+def pytest_sessionstart(session):
+    """Chạy một tệp hay chọn vài bài cũng xếp hàng như chạy cả bộ: một lượt lẻ chen vào giữa lúc cả bộ đang chạy là các bài canh giờ của cả hai bên trượt oan.
+    Cả bộ thì `pytest_cmdline_main` đã xếp hàng, các tệp con của nó mang `ZERO_BAI_CON` nên không xếp lần nữa."""
+    if "ZERO_BAI_CON" in os.environ or session.config.option.collectonly:
+        return
+    session.config._zero_hang = hang = _toi_luot()
+    hang.__enter__()
+    os.environ["ZERO_BAI_CON"] = "1"  # bài nào tự gọi pytest thì lượt con không đứng đợi chính lượt mẹ
+
+
+def pytest_sessionfinish(session):
+    if hang := getattr(session.config, "_zero_hang", None):
+        hang.__exit__(None, None, None)
 
 
 def _khong_mang(*a):

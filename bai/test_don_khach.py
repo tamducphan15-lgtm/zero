@@ -1,4 +1,6 @@
 """Đơn và lịch từ cuộc chat: bot chỉ lên nháp, giá do code tra, người xác nhận; đủ 50 đơn liền đúng mới được tự chốt."""
+import time
+
 from test_bot_khach import bot, cg, kenh_bot, khach_moi, yen  # noqa: F401
 from test_khach import hang, nao  # noqa: F401
 
@@ -219,7 +221,11 @@ def test_khach_xin_doi_don_da_xac_nhan_thi_nhac_o_don_do_khong_de_them_don(tam, 
     bot["bat"]()
     k = khach_moi()
     c, ma = lap(k, tam, luc="5 giờ chiều 1/1")
-    tam.goi("POST", f"/api/don-khach/{ma}/chot", bao=False)
+    han = time.monotonic() + 20
+    while tam.http.post(f"/api/don-khach/{ma}/chot", json={"bao": False}).status_code == 409:  # bot còn đang đọc câu "đặt bánh": làm như người dùng, đợi vài giây rồi bấm lại
+        assert time.monotonic() < han
+        time.sleep(0.2)
+    assert k.cuoc()["don"][0]["trang_thai"] != "nhap"
     k.nhan('Đổi sang 6 giờ chiều 1/1 nhé đáp: {"tra_loi": "Dạ em ghi nhận đổi sang 6 giờ chiều 1/1 ạ, nhân viên sẽ xác nhận lại ạ", "don": {"kieu": "don", "mon": [{"ten": "Bông lan", "so_luong": 2}], "luc": "6 giờ chiều 1/1", "chot": true}}')
     c = yen(k, lambda c: c["don"][0]["hua"])
     assert len(c["don"]) == 1 and c["don"][0]["hua"]["xin"]

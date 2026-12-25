@@ -1,5 +1,20 @@
 #!/bin/sh
-# Chạy bài kiểm nhanh trước mỗi lần ghi git. Không gọi model.
+# Chạy cả bộ bài kiểm trước mỗi lần ghi git, trượt thì không ghi. Không gọi model.
+# Qua thì để lại dấu cho đúng cây mã vừa kiểm (giờ, số bài): nút Cập nhật thấy dấu thì không chạy lại, xem zero/mang/cap_nhat.py.
 cd "$(git rev-parse --show-toplevel)" || exit 1
 [ -d bai ] || exit 0
-exec uv run --locked pytest -q bai
+
+# Bài kiểm chạy trên tệp trong thư mục, dấu ghi cho cây sắp commit: hai bên phải y hệt, kể cả tệp mới quên đưa vào.
+cay() { git diff --quiet && [ -z "$(git ls-files --others --exclude-standard)" ] && git write-tree; }
+truoc=$(cay)
+ra=$(mktemp) || exit 1
+trap 'rm -f "$ra"' EXIT
+{ uv run --locked pytest -q bai && printf '\nĐạt cả bộ bài kiểm.\n'; } | tee "$ra"
+tail -n 1 "$ra" | grep -qxF 'Đạt cả bộ bài kiểm.' || exit 1
+
+so=$(awk '{ for (i = 2; i <= NF; i++) if ($i ~ /^passed,?$/) n += $(i - 1) } END { print n + 0 }' "$ra")
+if [ -n "$truoc" ] && [ "$so" -gt 0 ] && [ "$(cay)" = "$truoc" ]; then
+  cho=$(git rev-parse --git-common-dir)/zero-da-kiem
+  mkdir -p "$cho" && echo "$(date +%s) $so" > "$cho/$truoc"
+fi
+exit 0

@@ -1,5 +1,5 @@
 // Trang Kho Zero: lấy kỹ năng, ứng dụng từ GitHub (xem trước, chọn, ghim), xem bản mới khác gì, gỡ, và mấy kho nên dùng. Chỉ Chủ.
-import { h, bieu, nut, khoiLoi, bao, hop, lucNao } from "../dom.js";
+import { h, bieu, nut, khoiLoi, bieuMau, oNhap, bao, hop, lucNao, thuong, khungDs, conTrong } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { bam, chonGoi, mo } from "./ky_nang.js";
 
@@ -14,15 +14,22 @@ function khoiKhac(dong) { // từng dòng thêm, bớt
   return h("pre", { class: "kz-khac" }, dong.map((d) => h("span", { class: d[0] === "+" ? "them" : d[0] === "-" ? "bot" : d.startsWith("@@") ? "moc" : "" }, d.startsWith("@@") ? "..." : d || " ", "\n")));
 }
 
+const TAT_CA = "", DANG_DUNG = "dang-dung", CO_SAN = "co-san", HINH = { "Văn phòng": "tep", "Số liệu": "do_luong", "Bán hàng": "cua_hang", "Viết": "sua" }; // các dòng lọc còn lại mang tên nhóm
+
 async function ve(goc) {
+  let r, loc = TAT_CA;
   const oPhu = h("div"), than = h("div", { class: "ds-the" });
-  const o = h("input", { type: "text", placeholder: "https://github.com/ten/kho", "aria-label": "Địa chỉ GitHub", autocapitalize: "off", spellcheck: "false" }), nutXem = h("button", { type: "submit", class: "nut" }, "Xem");
-  const f = h("form", { class: "kn-tim", onsubmit: (e) => { e.preventDefault(); if (o.value.trim()) xem(o.value.trim()); } }, o, nutXem);
-  goc.append(oPhu, than, mo("Có địa chỉ GitHub của một bộ kỹ năng", h("p", { class: "nho" }, "Dán địa chỉ vào đây. Zero tải về cho anh chị xem, chọn xong mới thêm, và giữ đúng bản đó cho tới khi anh chị bấm cập nhật."), f));
+  const oTim = h("input", { type: "search", placeholder: "Tìm trong kho", "aria-label": "Tìm trong kho", oninput: () => khung.chon(TAT_CA) });
+  const khung = khungDs({ nhan: "Lọc kho", tim: oTim, nut: nut("Thêm từ GitHub", moDan, { bt: "them" }), doi: (ma) => { loc = ma; if (ma) oTim.value = ""; if (r) bay(); } });
+  goc.append(khung.el); khung.ds.append(oPhu, than);
+  function moDan() {
+    const o = h("input", { type: "text", required: true, placeholder: "https://github.com/ten/kho", autocapitalize: "off", spellcheck: "false" });
+    const d = hop("Thêm từ GitHub", bieuMau([oNhap("Địa chỉ GitHub của một bộ kỹ năng", o, "Zero tải về cho anh chị xem, chọn xong mới thêm.")], "Xem", async () => { d.close(); xem(o.value.trim()); }));
+    o.focus();
+  }
   const dong = () => oPhu.replaceChildren();
 
   async function xem(diaChi) {
-    o.value = diaChi; nutXem.disabled = true;
     oPhu.replaceChildren(h("p", { class: "nho", role: "status" }, h("span", { class: "xoay" }), "Đang tải và đọc"));
     oPhu.scrollIntoView({ block: "nearest" });
     try {
@@ -32,11 +39,10 @@ async function ve(goc) {
       oPhu.replaceChildren(h("section", { class: "the-kinh khoi", "aria-label": "Xem trước" }, h("div", {}, h("h2", {}, r.repo), h("p", { class: "nho" }, `Bản ${ngan(r.ban)}. ` + giayPhep(r.giay_phep))), r.ky_nang.length > 0 && doi,
         chonGoi(r, async (ky, ung) => {
           const d = await goi("POST", "/kho-zero/xem/" + r.cho, { ky_nang: ky, ung_dung: ung });
-          dong(); o.value = ""; await nap();
+          dong(); await nap();
           bao("Đã thêm." + (d.ung_dung ? " Ứng dụng đang tắt, xem rồi bật ở trang Ứng dụng." : "") + (d.co_san.length ? ` ${d.co_san.join(", ")} đã nối từ trước nên giữ nguyên.` : ""));
         }, dong)));
     } catch (e) { oPhu.replaceChildren(khoiLoi(e)); }
-    nutXem.disabled = false;
   }
 
   async function xemMoi(g) {
@@ -69,14 +75,21 @@ async function ve(goc) {
     nut("Gỡ", bam(() => xemGo(g)), { bt: "xoa", kieu: "nut-nguy" })));
 
   async function nap() {
-    let r;
     try { r = await lay("/kho-zero"); } catch (e) { than.replaceChildren(khoiLoi(e, nap)); return; }
-    const the = (ten, nhom, moTa, chan, nutBam) => h("article", { class: "the-kinh khoi kz-goi" }, h("div", {}, h("h3", {}, ten), h("p", { class: "nho" }, nhom)), h("p", {}, moTa), h("div", { class: "hang" }, nutBam, chan && h("span", { class: "nho" }, chan)));
-    than.replaceChildren(...[r.nguon.length > 0 && h("h2", { class: "kz-dau" }, "Đang dùng"), ...r.nguon.map(theNguon), h("h2", { class: "kz-dau" }, "Nên có"),
-      h("div", { class: "kz-luoi" }, r.san.map((k) => the(k.ten, "Có sẵn trong Zero", k.khi_nao, "", k.da_co ? h("span", { class: "huy tot" }, "Đã thêm") : nut("Thêm", bam(async () => { await goi("POST", "/kho-zero/san/" + k.duong); await nap(); bao("Đã thêm."); }), { bt: "them" }))),
-        r.goi_y.map((g) => the(g.ten, g.nhom, g.mo_ta, "Của " + (CUA[g.dia_chi.split("/")[3]] || g.dia_chi.split("/")[3]), nut("Xem rồi thêm", () => xem(g.dia_chi)))))].filter(Boolean));
+    if (loc === DANG_DUNG && !r.nguon.length) khung.sang(loc = TAT_CA);
+    bay();
+  }
+  const the = (ten, nhom, moTa, chan, nutBam) => h("article", { class: "the-kinh khoi kz-goi" }, h("div", {}, h("h3", {}, ten), h("p", { class: "nho" }, nhom)), h("p", {}, moTa), h("div", { class: "hang" }, nutBam, chan && h("span", { class: "nho" }, chan)));
+  const theSan = (k) => the(k.ten, "Có sẵn trong Zero", k.khi_nao, "", k.da_co ? h("span", { class: "huy tot" }, "Đã thêm") : nut("Thêm", bam(async () => { await goi("POST", "/kho-zero/san/" + k.duong); await nap(); bao("Đã thêm."); }), { bt: "them" }));
+  const theGoi = (g) => the(g.ten, g.nhom, g.mo_ta, "Của " + (CUA[g.dia_chi.split("/")[3]] || g.dia_chi.split("/")[3]), nut("Xem rồi thêm", () => xem(g.dia_chi)));
+  function bay() {
+    const cacNhom = [...new Set(r.goi_y.map((g) => g.nhom))], q = thuong(oTim.value.trim()), khop = (...chu) => thuong(chu.join(" ")).includes(q);
+    khung.datLoc([{ ma: TAT_CA, ten: "Tất cả", bt: "luoi", so: r.nguon.length + r.san.length + r.goi_y.length }, { ma: DANG_DUNG, ten: "Đang dùng", bt: "xong", so: r.nguon.length }, { ma: CO_SAN, ten: "Có sẵn trong Zero", bt: "kho_zero", so: r.san.length }, ...cacNhom.map((n, i) => ({ ma: n, ten: n, bt: HINH[n], so: r.goi_y.filter((g) => g.nhom === n).length, nhom: !i && "Bộ nên có" }))]);
+    const hop_ = (ma) => [TAT_CA, ma].includes(loc), nguon = hop_(DANG_DUNG) ? r.nguon.filter((g) => khop(g.repo, ...g.muc.map((m) => m.ten))) : [];
+    const luoi = [...(hop_(CO_SAN) ? r.san.filter((k) => khop(k.ten, k.khi_nao)).map(theSan) : []), ...r.goi_y.filter((g) => hop_(g.nhom) && khop(g.ten, g.nhom, g.mo_ta)).map(theGoi)];
+    than.replaceChildren(...[...nguon.map(theNguon), luoi.length > 0 && h("div", { class: "kz-luoi" }, luoi), !nguon.length && !luoi.length && conTrong(loc === DANG_DUNG ? "Chưa lấy bộ nào từ GitHub." : "Không có bộ nào khớp.")].filter(Boolean));
   }
   await nap();
 }
 
-export const trang = [{ ma: "kho-zero", ten: "Kho Zero", bt: "kho_zero", trong: "ky-nang", thu: 9, chiChu: true, ta: "Kỹ năng người khác viết sẵn. Xem trước, chọn cái cần rồi thêm, dùng được ngay.", ve }];
+export const trang = [{ ma: "kho-zero", ten: "Kho Zero", bt: "kho_zero", trong: "ky-nang", thu: 9, chiChu: true, cach: ["Bấm Xem rồi thêm ở một bộ, Zero tải về và tóm tắt bằng tiếng Việt.", "Chọn cái cần, bấm Thêm. Zero giữ đúng bản đó cho tới khi anh chị bấm cập nhật."], ta: "Kỹ năng người khác viết sẵn. Xem trước, chọn cái cần rồi thêm, dùng được ngay.", ve }];

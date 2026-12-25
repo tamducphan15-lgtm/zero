@@ -1,10 +1,9 @@
 /* Liên kết chia sẻ: hộp tạo, trang danh sách, và trang người ngoài xem (.chung) */
 .chia-kem { display: flex; align-items: flex-start; gap: var(--space-8); font-size: var(--fs-14); color: var(--text2); overflow-wrap: anywhere; }
 .chia-kem input { flex: none; margin-top: 4px; accent-color: var(--accent2-solid); }
-:is(.chia-them, .chia-tat) > summary { width: fit-content; }
-:is(.chia-them, .chia-tat)[open] > summary { margin-bottom: var(--space-10); }
-:is(.chia-them, .chia-tat)[open] > summary svg { transform: rotate(90deg); }
-.chia-tat .ds-the { margin-top: var(--space-10); }
+.chia-them > summary { width: fit-content; }
+.chia-them[open] > summary { margin-bottom: var(--space-10); }
+.chia-them[open] > summary svg { transform: rotate(90deg); }
 .chia-the .dia-chi { color: var(--text2); }
 input.dia-chi { font-size: var(--fs-15); }
 .chia-qr { display: flex; flex-direction: column; align-items: center; gap: var(--space-12); text-align: center; }

@@ -1,7 +1,8 @@
 // Trang Kỹ năng: một danh sách gồm kỹ năng đầy đủ và cách làm sẵn, trang riêng của từng cái (bài, thử có và không, bản trước), nhập xuất; và dòng "Đã lưu kỹ năng" dưới câu trả lời.
-import { h, bieu, NET, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, lucNao, thuong } from "../dom.js";
+import { h, bieu, NET, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, lucNao, thuong, khungDs, conTrong } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { veVao } from "../markdown.js";
+import { thucDon } from "../tep/xem.js";
 
 NET.kho_zero = "m7.5 4.27 9 5.15M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7l8.7 5 8.7-5M12 22V12";
 NET.ky_nang = "M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0ZM22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5";
@@ -67,11 +68,11 @@ const nhoViet = () => {
 };
 
 // ---------- danh sách ----------
+const TAT_CA = "", DA_XOA = "da-xoa"; // các dòng lọc còn lại: bat, tat, cach_lam, "/" rồi tới tên nhóm
 async function veDanhSach(goc) {
-  let kho, tim = "", nhom = "";
+  let kho, tim = "", loc = TAT_CA;
   const than = h("div", { class: "ds-the" }), oPhu = h("div");
-  const oTim = h("input", { type: "search", placeholder: "Tìm kỹ năng", "aria-label": "Tìm kỹ năng", oninput: () => { tim = thuong(oTim.value.trim()); ve(); } });
-  const oNhom = h("select", { "aria-label": "Nhóm", hidden: true, onchange: () => { nhom = oNhom.value; ve(); } });
+  const oTim = h("input", { type: "search", placeholder: "Tìm kỹ năng", "aria-label": "Tìm kỹ năng", oninput: () => khung.chon(TAT_CA) }); // gõ là tìm trong mọi kỹ năng
   const dong = () => oPhu.replaceChildren(), hien = (tieuDe, ...con) => { oPhu.replaceChildren(h("section", { class: "the-kinh khoi", "aria-label": tieuDe }, h("h2", {}, tieuDe), con)); oPhu.querySelector("input,textarea")?.focus(); };
   const chonTep = (thuoc) => { const o = h("input", { type: "file", ...thuoc, onchange: async () => {
     if (!o.files.length) return;
@@ -79,8 +80,9 @@ async function veDanhSach(goc) {
     try { const r = await docTep(o.files); hien("Nhập kỹ năng", chonGoi(r, async (chon) => { await goi("POST", "/ky-nang-nhap/" + r.cho, { chon }); dong(); await nap(); bao("Đã thêm kỹ năng."); }, dong)); } catch (e) { oPhu.replaceChildren(khoiLoi(e)); }
   } }); if (thuoc.thu_muc) o.webkitdirectory = true; o.click(); };
   const tuViet = () => hien("Viết kỹ năng", formBai({}, async (k) => { const { ma } = await goi("POST", "/ky-nang", k); location.hash = noi(ma); }, dong));
-  goc.append(h("div", { class: "kn-tim" }, oTim, oNhom), h("div", { class: "hang" }, nut("Nhờ Zero viết", nhoViet, { bt: "chat", kieu: "nut-xac-nhan" }), nut("Tự viết", tuViet, { bt: "sua" }),
-      nut("Nhập tệp zip", () => chonTep({ accept: ".zip,.skill,.md" }), { bt: "nhap_vao" }), nut("Nhập thư mục", () => chonTep({ thu_muc: 1 }), { bt: "thu_muc" })), oPhu, than);
+  const khung = khungDs({ nhan: "Lọc kỹ năng", tim: oTim, doi: (ma) => { loc = ma; if (ma) oTim.value = ""; tim = thuong(oTim.value.trim()); if (kho) ve(); },
+    nut: [nut("Tự viết", tuViet, { bt: "sua", kieu: "hep-hinh" }), nut("Nhờ Zero viết", nhoViet, { bt: "chat", kieu: "nut-xac-nhan" }), thucDon("Cách thêm khác", "ba_cham", () => [["nhap_vao", "Nhập tệp zip", () => chonTep({ accept: ".zip,.skill,.md" })], ["thu_muc", "Nhập thư mục", () => chonTep({ thu_muc: 1 })]])] });
+  goc.append(khung.el); khung.ds.append(oPhu, than);
 
   const theNhap = (c) => { // Zero thấy việc lặp lại, hỏi có lưu không
     const quyet = (luu) => bam(async () => { await goi("POST", "/cach-lam/" + c.ma, { luu }); bao(luu ? "Đã lưu cách làm." : "Zero không hỏi lại việc này nữa."); await nap(); });
@@ -91,21 +93,25 @@ async function veDanhSach(goc) {
     const lam = k.loai === "cach_lam", duong = lam ? "/cach-lam/" + k.ma : "/ky-nang/" + k.ma;
     const el = h("li", { class: "kn-dong" + (k.bat ? "" : " tat") }, h("a", { href: noi(lam ? "cach-lam:" + k.ma : k.ma) }, h("span", { class: "kn-ten" }, h("strong", {}, k.ten), k.trang_thai !== "cho" && h("span", { class: "huy kn-tat" }, "Đang tắt"), lam ? h("span", { class: "huy" }, "Cách làm") : huyThu(k, kho.dang[k.ma])),
       h("span", { class: "kn-khi" }, k.khi_nao), h("span", { class: "nho" }, [k.nhom, TU[k.nguon?.loai], dungRa(k.dung)].filter(Boolean).join(" · "))),
-    k.trang_thai !== "cho" && congTac(k.bat, "Dùng: " + k.ten, async (v) => { await goi("PATCH", duong, { bat: v }); k.bat = v; el.classList.toggle("tat", !v); }));
+    k.trang_thai !== "cho" && congTac(k.bat, "Dùng: " + k.ten, async (v) => { await goi("PATCH", duong, { bat: v }); k.bat = v; const goc_ = (lam ? kho.cach_lam : kho.ky_nang).find((x) => x.ma === k.ma); if (goc_) goc_.bat = v; el.classList.toggle("tat", !v); datCot(); }));
     return el;
   };
+  const THUOC = { [TAT_CA]: () => true, bat: (k) => k.bat, tat: (k) => !k.bat, cach_lam: (k) => k.loai === "cach_lam" }, thuoc = (ma) => THUOC[ma] || ((k) => "/" + k.nhom === ma);
+  const layHet = () => [...kho.ky_nang, ...kho.cach_lam.filter((c) => !c.nhap).map((c) => ({ ...c, loai: "cach_lam" }))];
+  function datCot() {
+    const het = layHet(), dong = (ma, ten, bt, nhom) => ({ ma, ten, bt, nhom, so: het.filter(thuoc(ma)).length }), cacNhom = [...new Set(het.map((k) => k.nhom).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"));
+    const cac = [dong(TAT_CA, "Tất cả", "luoi"), dong("bat", "Đang dùng", "xong"), dong("tat", "Đang tắt", "dung"), dong("cach_lam", "Cách làm", "bai_hoc"), ...(kho.da_xoa.length ? [{ ma: DA_XOA, ten: "Đã xoá", bt: "xoa", so: kho.da_xoa.length }] : []), ...cacNhom.map((n, i) => dong("/" + n, n, "ky_nang", !i && "Nhóm"))];
+    if (!cac.some((c) => c.ma === loc)) loc = TAT_CA; // vừa lấy lại hay xoá cái cuối cùng của mục đang xem
+    khung.datLoc(cac); khung.sang(loc);
+  }
   function ve() {
-    const het = [...kho.ky_nang, ...kho.cach_lam.filter((c) => !c.nhap).map((c) => ({ ...c, loai: "cach_lam" }))];
-    const cacNhom = [...new Set(het.map((k) => k.nhom).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"));
-    oNhom.hidden = !cacNhom.length;
-    oNhom.replaceChildren(...[["", "Mọi nhóm"], ...cacNhom.map((n) => [n, n]), ["cach_lam", "Cách làm Zero rút ra"]].map(([v, t]) => h("option", { value: v, selected: v === nhom }, t)));
-    const khop = (k) => (!nhom || k.nhom === nhom || k.loai === nhom) && (!tim || tim.split(/\s+/).every((t) => thuong(`${k.ten} ${k.khi_nao} ${k.nhom || ""} ${k.ma}`).includes(t)));
-    const ds = het.filter(khop).sort((a, b) => (b.dung?.gan_nhat || b.luc).localeCompare(a.dung?.gan_nhat || a.luc)), nhap = kho.cach_lam.filter((c) => c.nhap);
+    datCot();
+    const het = layHet(), khop = (k) => !tim || tim.split(/\s+/).every((t) => thuong(`${k.ten} ${k.khi_nao} ${k.nhom || ""} ${k.ma}`).includes(t));
+    const ds = loc === DA_XOA ? [] : het.filter((k) => thuoc(loc)(k) && khop(k)).sort((a, b) => (b.dung?.gan_nhat || b.luc).localeCompare(a.dung?.gan_nhat || a.luc)), nhap = !tim && [TAT_CA, "cach_lam"].includes(loc) ? kho.cach_lam.filter((c) => c.nhap) : [];
     than.replaceChildren(...[...nhap.map(theNhap), ds.length > 0 && h("ul", { class: "the-kinh kn-ds" }, ds.map(dongKn)),
-      het.length > 0 && !ds.length && h("p", { class: "nho" }, "Không có kỹ năng nào khớp."),
-      !het.length && !nhap.length && h("div", { class: "trong" }, bieu("ky_nang", 28), h("h2", {}, "Chưa có kỹ năng nào"), h("ol", {}, h("li", {}, "Bấm Nhờ Zero viết rồi kể việc cần làm, kèm một bản mẫu anh chị ưng ý."), h("li", {}, "Zero viết xong thì dùng được từ câu sau."), h("li", {}, "Bấm Thử để biết có nó thì kết quả có khá hơn thật không."))),
-      kho.da_xoa.length > 0 && mo(`Đã xoá trong 30 ngày qua (${kho.da_xoa.length})`, h("ul", { class: "kn-rac" }, kho.da_xoa.map((d) => h("li", {}, h("span", {}, d.ten, d.luc && h("span", { class: "nho" }, " " + lucNao(d.luc))),
-        nut("Lấy lại", bam(async () => { await goi("POST", `/${d.loai === "ky_nang" ? "ky-nang" : "cach-lam"}/${d.ma}/lay-lai`); await nap(); }), { kieu: "nut-chu" })))))].filter(Boolean));
+      loc === DA_XOA ? h("section", { class: "the-kinh", "aria-label": "Đã xoá" }, h("p", { class: "nho" }, "Giữ 30 ngày kể từ lúc xoá."), h("ul", { class: "kn-rac" }, kho.da_xoa.map((d) => h("li", {}, h("span", {}, d.ten, d.luc && h("span", { class: "nho" }, " " + lucNao(d.luc))),
+        nut("Lấy lại", bam(async () => { await goi("POST", `/${d.loai === "ky_nang" ? "ky-nang" : "cach-lam"}/${d.ma}/lay-lai`); await nap(); }), { kieu: "nut-chu" })))))
+        : !ds.length && !nhap.length && conTrong(tim ? "Không có kỹ năng nào khớp." : het.length ? "Mục này chưa có kỹ năng nào." : "Chưa có kỹ năng nào.", !het.length && phien.toi.nguoi.la_chu ? h("a", { class: "nut", href: "#/kho-zero" }, "Xem cái có sẵn ở Kho Zero") : "")].filter(Boolean));
     if (Object.values(kho.dang).some((t) => t.dang)) setTimeout(() => goc.isConnected && nap(), 3000);
   }
   async function nap() {
@@ -207,7 +213,8 @@ async function veMot(goc, ma) {
 }
 
 const ve = (goc, con) => { const ma = con && decodeURIComponent(con); return !ma ? veDanhSach(goc) : ma.startsWith("cach-lam:") ? veCachLam(goc, ma.slice(9)) : veMot(goc, ma); };
-export const trang = [{ ma: "ky-nang", ten: "Kỹ năng", tenThe: "Mọi kỹ năng", bt: "ky_nang", nhom: "nang", thu: 1, ta: "Cách làm riêng cho một loại việc, như viết bảng hiệu. Gặp đúng việc là Zero mở ra làm theo.", ve }];
+export const trang = [{ ma: "ky-nang", ten: "Kỹ năng", tenThe: "Mọi kỹ năng", bt: "ky_nang", nhom: "nang", thu: 1, ta: "Cách làm riêng cho một loại việc, như viết bảng hiệu. Gặp đúng việc là Zero mở ra làm theo.",
+  cach: ["Bấm Nhờ Zero viết rồi kể việc cần làm, kèm một bản mẫu anh chị ưng ý.", "Zero viết xong thì dùng được từ câu sau.", "Mở kỹ năng, bấm Thử để biết có nó thì kết quả có khá hơn thật không."], ve }];
 
 // ---------- dưới câu trả lời ----------
 export function duoiTin(tin) {

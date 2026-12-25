@@ -114,7 +114,7 @@ async function trangChatLuong(goc) {
   await nap();
 }
 
-export const trang = [{ get ta() { return "Zero trả lời đúng tới đâu, sai vì đâu." + (phien.toi?.nguoi.la_chu ? " Tiền thì xem ở thẻ Chi phí." : ""); }, ma: "chat-luong", ten: "Chất lượng", bt: "do_luong", trong: "model", thu: 20, ve: trangChatLuong }];
+export const trang = [{ get ta() { return "Zero trả lời đúng tới đâu, sai vì đâu." + (phien.toi?.nguoi.la_chu ? " Tiền thì xem ở thẻ Chi phí." : ""); }, ma: "chat-luong", ten: "Chất lượng", bt: "do_luong", get trong() { return phien.toi?.nguoi.la_chu ? "model" : "tri-nho"; }, thu: 20, ve: trangChatLuong }];
 
 // Chỉ hiện dưới câu trả lời lại sau khi bị sửa.
 export const nutTin = (tin) => {

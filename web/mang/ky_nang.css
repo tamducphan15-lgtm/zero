@@ -1,6 +1,3 @@
-.kn-tim { display: flex; gap: var(--space-8); }
-.kn-tim input { flex: 1; min-width: 0; }
-.kn-tim select { width: auto; max-width: 45%; }
 .kn-ds { padding-block: var(--space-6); }
 .kn-dong { display: flex; align-items: center; gap: var(--space-12); border-top: 1px solid var(--hairline); }
 .kn-dong:first-child { border-top: 0; }

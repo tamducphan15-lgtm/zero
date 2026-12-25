@@ -4,7 +4,7 @@ import { goi, lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
 
 const maMuc = (ten) => thuong(ten).replace(/[^a-z0-9]+/g, "-");
-const phan = (ten, ...than) => h("section", { class: "the-kinh khoi", "data-muc": maMuc(ten) }, h("h2", {}, ten), than);
+const phan = (ten, ...than) => h("section", { class: "the-kinh khoi", "data-muc": maMuc(ten) }, ten === "Model" ? null : h("h2", {}, ten), than); // khối Model đứng một mình dưới thẻ "Chọn model", khỏi nói lại
 export async function dangXuat() { try { await goi("POST", "/dang-xuat"); location.reload(); } catch (e) { baoLoi(e); } }
 
 // Khối của mảng nằm ở trang nào. Khối không có tên ở đây thì nằm ở thẻ Chung

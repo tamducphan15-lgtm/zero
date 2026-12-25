@@ -22,7 +22,7 @@ function tinhTrang(m) {
 }
 
 export const caiDat = [{ ten: "Model", thu: 10, chiChu: true, ve() {
-  const goc = h("div", { class: "khoi model" });
+  const goc = h("div", { class: "khoi model" }, h("p", { class: "nho" }, "Đang xem các model dùng được"));
   const nap = () => lay("/model").then(ve, (e) => goc.replaceChildren(khoiLoi(e, nap)));
   let d;
 
