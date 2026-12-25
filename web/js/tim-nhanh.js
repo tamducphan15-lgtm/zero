@@ -28,7 +28,7 @@ function vaoTrang() {
 }
 
 let dangMo = null;
-export function timNhanh(trang, soan, { cuocMoi, doiTong, dangXuat, doiNao }) {
+export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiNao }) {
   if (dangMo?.open) return dangMo.firstChild.select(); // bấm lại, hay giữ phím lâu, thì vẫn ở ô tìm: đóng ở đây là chữ gõ tiếp rơi xuống trang dưới
   const di = (d) => () => { if (location.hash === d) return vaoTrang(); addEventListener("hashchange", () => setTimeout(vaoTrang), { once: true }); location.hash = d; };
   const viec = [
@@ -53,25 +53,28 @@ export function timNhanh(trang, soan, { cuocMoi, doiTong, dangXuat, doiNao }) {
   }
 
   const o = h("input", { type: "text", placeholder: "Tìm trang, cuộc trò chuyện, tệp, lệnh", "aria-label": "Tìm nhanh", role: "combobox", "aria-expanded": "true", "aria-controls": "tn-ds", autocomplete: "off", spellcheck: "false" });
-  const khung = h("div", { class: "tn-ds", id: "tn-ds", role: "listbox" });
-  const d = dangMo = h("dialog", { class: "tim-nhanh", "aria-label": "Tìm nhanh", onclose: () => d.remove(), onclick: (e) => { if (e.target === d) d.close(); } }, o, khung);
+  const khung = h("div", { class: "tn-ds", id: "tn-ds", role: "listbox", "aria-label": "Kết quả" }), dem = h("p", { class: "an-mat", role: "status" });
+  const phim = (ten, viec) => h("span", {}, h("kbd", {}, ten), viec), hoiZero = phim("Tab", "hỏi Zero câu này"), chan = h("div", { class: "tn-chan chi-may", "aria-hidden": "true" }, phim("Enter", "mở"), phim("↑ ↓", "chọn"), hoiZero);
+  const tiepTuc = ganDay().map((c) => ({ hinh: "chat", ten: c.ten || "Cuộc trò chuyện mới", phu: lucNao(c.luc), lam: di("#/tro-chuyen/" + encodeURIComponent(c.ma)) }));
+  const d = dangMo = h("dialog", { class: "tim-nhanh", "aria-label": "Tìm nhanh", onclose: () => d.remove(), onclick: (e) => { if (e.target === d) d.close(); } }, o, khung, chan, dem);
   let muc = [], dong = [], i = 0, lan = 0, hen, bamSom = 0; // bamSom: Enter lúc máy chủ chưa tìm xong, có dòng đầu tiên là chọn
   const chon = (x) => { d.close(); x.lam(); };
-  const danhDau = () => muc.forEach((b, j) => { b.setAttribute("aria-selected", String(i === j)); if (i === j) b.scrollIntoView({ block: "nearest" }); });
+  const danhDau = () => { muc[i] ? o.setAttribute("aria-activedescendant", muc[i].id) : o.removeAttribute("aria-activedescendant"); muc.forEach((b, j) => { b.setAttribute("aria-selected", String(i === j)); if (i === j) b.scrollIntoView({ block: "nearest" }); }); };
   function ve(nhom, xong = true) {
     const chu = o.value.trim();
     if (xong && chu && !nhom.some(([, ds]) => ds.length)) nhom = [["Không thấy gì khớp", [{ hinh: "chat", ten: `Hỏi Zero: ${chu}`, lam: () => vaoSoan(chu) }]]];
     const giu = i && dong[i]; // đã bấm mũi tên tới dòng nào thì kết quả tới sau không làm nhảy dòng đó
     dong = nhom.flatMap(([, ds]) => ds); i = Math.max(0, dong.indexOf(giu));
-    khung.replaceChildren(...nhom.filter(([, ds]) => ds.length).flatMap(([ten, ds]) => [h("h3", {}, ten), ...ds.map((x) => h("button", { type: "button", role: "option", tabindex: "-1", onclick: () => chon(x) }, bieu(x.hinh, 17), h("span", {}, x.ten), x.phu && h("small", {}, x.phu)))]));
+    khung.replaceChildren(...nhom.filter(([, ds]) => ds.length).flatMap(([ten, ds]) => [h("h3", {}, ten), ...ds.map((x) => h("button", { type: "button", role: "option", id: "tn-" + dong.indexOf(x), tabindex: "-1", onclick: () => chon(x) }, bieu(x.hinh, 17), h("span", {}, x.ten), x.phu && h("small", {}, x.phu)))]));
     muc = [...khung.querySelectorAll("button")];
     if (!muc.length) khung.append(h("p", { class: "nho giua" }, "Đang tìm…"));
-    danhDau();
+    danhDau(); hoiZero.hidden = !chu;
+    if (xong) dem.textContent = muc.length ? `${muc.length} kết quả` : "";
     if (bamSom === lan && muc.length) muc[0].click();
   }
   async function tim() {
     const q = thuong(o.value.trim()), nay = ++lan, san = [["Trang", cacTrang], ["Trong Cài đặt", caiDat], ["Lệnh", viec]];
-    clearTimeout(hen); hen = 0; i = 0; ve(q ? xep(san, q) : [["Trang", cacTrang.filter((t) => !t.phu)], ["Lệnh", viec]], q.length < 2);
+    clearTimeout(hen); hen = 0; i = 0; ve(q ? xep(san, q) : [["Tiếp tục", tiepTuc], ["Lệnh", viec], ["Trang", cacTrang.filter((t) => !t.phu)]], q.length < 2);
     if (q.length < 2) return;
     const [ungDung, cuoc, tep] = await Promise.all([cacUngDung, lay("/hoi-thoai?tim=" + encodeURIComponent(q)).catch(() => []), lay("/tep/tim?trong=ten&q=" + encodeURIComponent(q)).then((r) => r.thay, () => [])]);
     if (nay !== lan) return;
@@ -82,7 +85,7 @@ export function timNhanh(trang, soan, { cuocMoi, doiTong, dangXuat, doiNao }) {
   o.addEventListener("input", () => { clearTimeout(hen); hen = setTimeout(tim, 90); });
   o.addEventListener("keydown", (e) => {
     if (e.isComposing) return;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { i = (i + (e.key === "ArrowDown" ? 1 : muc.length - 1)) % (muc.length || 1); danhDau(); } else if (e.key === "Enter") { if (hen) tim(); muc[i] ? muc[i].click() : bamSom = lan; } else return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { i = (i + (e.key === "ArrowDown" ? 1 : muc.length - 1)) % (muc.length || 1); danhDau(); } else if (e.key === "Enter") { if (hen) tim(); muc[i] ? muc[i].click() : bamSom = lan; } else if (e.key === "Tab" && !e.shiftKey && o.value.trim()) { d.close(); vaoSoan(o.value.trim()); } else return;
     e.preventDefault();
   });
   document.body.append(d); d.showModal(); tim(); o.focus();

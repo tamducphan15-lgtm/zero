@@ -1,6 +1,7 @@
 // Cửa vào: lần đầu đặt tên và mật khẩu, những lần sau đăng nhập.
 import { h, oMatKhau, oNhap, bieuMau } from "./dom.js";
 import { goi } from "./goi.js";
+import { matTrung } from "./linh-vat/mat.js";
 
 export function moCua(lanDau, vao) {
   const o = (t) => h("input", { type: "text", required: true, maxlength: "60", ...t });
@@ -16,11 +17,17 @@ export function moCua(lanDau, vao) {
     if (lanDau) gui.ten_bo_nao = f.elements.ten_bo_nao.value.trim() || "Bộ não chính";
     if (!oMa.hidden) gui.ma_so = f.elements.ma_so.value;
     try { vao(await goi("POST", lanDau ? "/lan-dau" : "/dang-nhap", gui)); } catch (e) {
-      if (e.ma !== 428) throw e;
+      if (e.ma !== 428) { theo("loi"); throw e; }
       oMa.hidden = false; oMa.querySelector("input").focus(); // mật khẩu đúng rồi, còn thiếu mã
     }
   });
-  const el = h("main", { class: "cua" }, h("div", { class: "hop-cua" }, h("div", { class: "hieu" }, "ZERO"), h("h1", {}, lanDau ? "Chào anh chị, đặt tên và mật khẩu là xong" : "Đăng nhập"), form));
+  // Quả trứng nhìn người ta gõ: tới ô mật khẩu thì nhắm mắt, sai thì mếu
+  const trung = h("div", { class: "cua-trung" }), doiMat = (tam) => { const m = matTrung(null, { co: 96, tam }); m.classList.add("moi"); trung.replaceChildren(m); };
+  let tam = "ranh"; const theo = (moi) => { if (moi !== tam) doiMat(tam = moi); };
+  form.addEventListener("focusin", (e) => theo(e.target.name === "mat_khau" && e.target.type === "password" ? "khuya" : "ranh"));
+  form.addEventListener("input", (e) => { if (e.target.name !== "mat_khau") theo("ranh"); });
+  trung.append(matTrung(null, { co: 96, tam }));
+  const el = h("main", { class: "cua" }, h("div", { class: "hop-cua" }, h("h1", {}, lanDau ? "Chào anh chị, đặt tên và mật khẩu là xong" : "Chào anh chị, vào nhà thôi"), h("div", {}, trung, form)));
   requestAnimationFrame(() => el.querySelector("input")?.focus());
   return el;
 }

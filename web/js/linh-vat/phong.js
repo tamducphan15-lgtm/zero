@@ -25,12 +25,12 @@ function quang() { // đốm sáng tròn mờ dần, để hắt sáng màn hìn
 
 // khung: phần tử chứa; nhanNguoi(ma): phần tử nhãn đặt trên đầu người đó; mo(ma): bấm vào một người
 export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
-  const nguon = canvas.getContext("webgl2", { antialias: true, failIfMajorPerformanceCaveat: true });
+  const nguon = canvas.getContext("webgl2", { alpha: true, antialias: true, failIfMajorPerformanceCaveat: true });
   if (!nguon) return null;
-  const ve = new WebGLRenderer({ canvas, context: nguon });
+  const ve = new WebGLRenderer({ canvas, context: nguon, alpha: true });
   ve.shadowMap.enabled = true; ve.shadowMap.type = PCFShadowMap; ve.shadowMap.autoUpdate = false;
   const canh = new Scene(), may = new PerspectiveCamera(26, 1, 1, 120), phong = new Group(), nangLen = new HemisphereLight(), nang = new DirectionalLight();
-  canh.add(phong, nangLen, nang, nang.target); canh.background = new Color();
+  canh.add(phong, nangLen, nang, nang.target);
   nang.castShadow = true; nang.shadow.mapSize.set(2048, 2048); nang.shadow.radius = 4; nang.shadow.bias = -0.0006; nang.shadow.normalBias = 0.03;
   const vat = Object.fromEntries(["nen", "tuong", "go", "ghe", "kim", "la", "chau", "tham", "sach1", "sach2", "sach3", "trang"].map((k) => [k, new MeshStandardMaterial({ roughness: 0.85 })]));
   const troi = new MeshBasicMaterial(), dom = quang(), nho = {}, HINH = (ten, tao) => (nho[ten] ??= tao());
@@ -134,8 +134,7 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
   function tong(sang, mauNhan) {
     toi = !sang; const t = TONG[sang ? "light" : "dark"]; nhanCam.set(mauNhan);
     for (const k of ["nen", "tuong", "go", "ghe", "kim"]) vat[k].color.set(t[k]);
-    vat.tham.color.set(t.nen).lerp(nhanCam, t.tham); troi.color.set(t.troi); canh.background.set(t.nen).multiplyScalar(sang ? 1 : 0.55);
-    if (sang) canh.background.lerp(new Color("#ffffff"), 0.35);
+    vat.tham.color.set(t.nen).lerp(nhanCam, t.tham); troi.color.set(t.troi);
     nangLen.color.set(sang ? "#ffffff" : "#b9b4ff"); nangLen.groundColor.set(t.dat); nangLen.intensity = t.tren; nang.color.set(t.nang); nang.intensity = t.manh;
   }
 

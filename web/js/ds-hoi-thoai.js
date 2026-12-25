@@ -130,7 +130,8 @@ export function taoDsHoiThoai(moCuoc, baoTen) {
   setInterval(() => { if (!document.hidden && ds.some((c) => c.dang_chay && c.ma !== chon)) lamMoi(); }, 4000);
 
   return {
-    el, lamMoi, datTen, viec: () => (tim(chon) ? viec(tim(chon)) : []),
+    el, lamMoi, datTen, ganDay: () => (cua || kho || oTim.value ? [] : ds.filter((c) => !c.viec && c.ma !== chon).sort((a, b) => (a.luc < b.luc ? 1 : -1)).slice(0, 3)), // cho Ctrl K
+    viec: () => (tim(chon) ? viec(tim(chon)) : []),
     daDoc(ma) { goi("PATCH", CUOC(ma), { da_doc: true }).catch(() => {}); if (tim(ma)?.chua_doc) doi(ma, { chua_doc: false }); },
     cua(c) {
       if (c?.ma === cua?.ma) return;

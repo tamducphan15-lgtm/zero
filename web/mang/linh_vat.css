@@ -35,15 +35,18 @@
   :root { --dai-lv: 42px; }
   .lv-phai :is(.trang-cuon, .ngan-xem, .cuon, .soan, .duoi-soan, .chat > .cot) { padding-right: var(--dai-lv); }
   .lv-trai :is(.trang-cuon, .cuon, .soan, .duoi-soan, .chat > .cot) { padding-left: var(--dai-lv); }
-  .lv-phai .the-trang { width: calc(100% - 36px - var(--dai-lv)); } /* hàng thẻ hết đúng mép phải của cột bên dưới */
-  .lv-trai .the-trang { width: calc(100% - 36px - var(--dai-lv)); margin-left: calc(var(--dai-lv) + var(--space-18)); }
   :is(.lv-phai, .lv-trai) .trang-cuon.do-thi-trang { padding-inline: 0; } /* đồ thị vẫn tràn hết khung, chỉ các bảng nổi lùi vào */
   .lv-phai :is(.dt-tren, .dt-duoi, .dt-the) { right: calc(var(--dai-lv) + 6px); }
   .lv-trai :is(.dt-tren, .dt-duoi) { left: calc(var(--dai-lv) + 6px); }
 }
-/* Màn rộng thì cột giữa trang (nen.css): chừa đều hai bên cho cột nằm đúng giữa, thẳng với hàng thẻ */
-@media (min-width: 1600px) { :is(.lv-phai, .lv-trai) .trang-cuon:not(.do-thi-trang) { padding-inline: var(--dai-lv); } .lv-trai .the-trang { margin-left: auto; } }
-@media (min-width: 1280px) { :root { --dai-lv: 60px; } .lv-bong { display: block; } }
+/* Cột nằm giữa trang (nen.css): chừa đều hai bên, thẳng với hàng thẻ */
+@media (min-width: 1100px) { :is(.lv-phai, .lv-trai) :is(.trang-cuon:not(.do-thi-trang, :has(> .trang-cot > .ba-chieu)), .trang > .the-trang) { padding-inline: var(--dai-lv); }
+  :is(.lv-phai, .lv-trai) .trang-cuon:has(> .trang-cot > .ba-chieu) { padding-inline: 0; } /* phòng 3D tràn hết khung */ }
+@media (min-width: 861px) and (max-width: 1099px) {
+  :is(.lv-phai, .lv-trai) .the-trang { width: calc(100% - 36px - var(--dai-lv)); } /* hàng thẻ hết đúng mép phải của cột bên dưới */
+  .lv-trai .the-trang { margin-left: calc(var(--dai-lv) + var(--space-18)); }
+}
+@media (min-width: 1600px) { :root { --dai-lv: 60px; } .lv-bong { display: block; } }
 @media (max-width: 860px) {
   .lv { --lv: 38px; }
   .lv-nut { inset: 6px; }

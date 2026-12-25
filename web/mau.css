@@ -1,5 +1,4 @@
-/* Biến màu, chữ, khoảng cách của Zero. Chép từ giao diện Javis cũ (commit 7abbf0f58: dashboard/style.css,
-   dashboard/console.css), không chọn lại màu hay kiểu chữ (câu 41). DESIGN.md ở gốc kho giải thích từng nhóm.
+/* Biến màu, chữ, khoảng cách, chuyển động của Zero. Màu gốc và họ chữ từ giao diện Javis cũ (câu 41); tầng nền, thang chữ và bảng chuyển động đặt lại ngày 25/12/2026. DESIGN.md ở gốc kho giải thích từng nhóm.
    Luật: màu nào đổi theo tông thì đi qua biến ở đây; trang không gõ thẳng mã màu. Tệp này chỉ khai biến, không vẽ gì.
    Tên biến màu giữ đúng tên của Javis cũ để lát dựng màn chép luật cũ sang mà không phải đổi tên. */
 
@@ -7,11 +6,11 @@
 :root {
   color-scheme: dark;
 
-  /* Nền, viền, chữ */
+  /* Bốn tầng, càng gần người càng sáng: thanh bên (--rail-bg), nền trang (bg), thẻ (--glass), hộp thoại và thực đơn (bg2) */
   --bg: #0e0e16;
-  --bg2: #181822;
-  --bg3: #22222e;
-  --border: #36364c;
+  --bg2: #20202e;
+  --bg3: #2a2a3a;
+  --border: #3c3c54;
   --text: #f3f3fb;
   --text2: #c0c0da;
   --text3: #9a9ab6;
@@ -51,12 +50,13 @@
   --surface-3: rgba(255, 255, 255, 0.085);
   --hairline: rgba(255, 255, 255, 0.08);
   --sunken: rgba(0, 0, 0, 0.25);
-  --field-bg: rgba(20, 20, 30, 0.8);
+  --field-bg: rgba(16, 16, 25, 0.8);
+  --field-line: #6c6c8a;  /* viền ô nhập và công tắc đang tắt: đủ 3:1 trên mọi tầng nền */
   --panel-bg: rgba(15, 16, 25, 0.78);
   --panel-solid: rgba(10, 14, 26, 0.97);
   --scrim: rgba(3, 3, 8, 0.8);
-  --rail-bg: rgba(14, 14, 22, 0.72);
-  --glass: rgba(22, 22, 31, 0.55);
+  --rail-bg: #0a0a11;
+  --glass: #1b1b27;
   --glass-brd: var(--hairline);
 
   /* Vùng nhuộm màu nhấn */
@@ -79,6 +79,10 @@
   --shadow-3: 0 24px 70px rgba(0, 0, 0, 0.62);
   --shadow-veil: rgba(0, 0, 0, 0.5);
   --glow: 0 0 0 1px var(--glass-brd), var(--shadow-2);
+  /* Thẻ: nét sáng ở mép trên, viền mảnh, bóng dưới chân. Thẻ cần chú ý thì viền cam */
+  --the-bong: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px var(--hairline), 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+  --the-bong-nhan: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px var(--accent-line), 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+  --the-bong-re: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px var(--accent-line), 0 14px 32px -10px rgba(0, 0, 0, 0.62);
 
   /* Khối code */
   --code-bg: #0c0c16;
@@ -112,19 +116,25 @@
   --font-ui: var(--font);
   --mono: 'SF Mono', 'Fira Code', 'Consolas', ui-monospace, monospace;
   --co: 1;         /* cỡ chữ người dùng chọn, nhân vào mọi bậc ở dưới */
-  --fs-11: calc(11px * var(--co));
-  --fs-12: calc(12px * var(--co));
-  --fs-13: calc(13px * var(--co));
-  --fs-14: calc(14px * var(--co));
-  --fs-15: calc(15px * var(--co));
-  --fs-16: calc(16px * var(--co));   /* chữ thân trang và chữ trên nút */
-  --fs-18: calc(18px * var(--co));
-  --fs-20: calc(20px * var(--co));
-  --fs-22: calc(22px * var(--co));
+  /* Sáu bậc, cách nhau đủ xa để thấy ngay là khác */
+  --fs-12: calc(12px * var(--co));   /* giờ, số đếm, huy hiệu */
+  --fs-14: calc(14px * var(--co));   /* chữ phụ, nhãn, nút phụ */
+  --fs-16: calc(16px * var(--co));   /* chữ thân trang, tên trong danh sách */
+  --fs-20: calc(20px * var(--co));   /* tiêu đề nhóm, thẻ, hộp thoại */
+  --fs-28: calc(28px * var(--co));   /* con số dẫn đầu, tên của thứ đang mở */
+  --fs-34: calc(34px * var(--co));   /* lời chào */
+  /* Tên cũ, trỏ về bậc gần nhất. Chỗ mới đừng dùng */
+  --fs-11: var(--fs-12);
+  --fs-13: var(--fs-14);
+  --fs-15: var(--fs-14);
+  --fs-18: var(--fs-20);
+  --fs-22: var(--fs-28);
+  --ls-lon: -0.02em;                 /* chữ từ 20px trở lên khít lại */
+  --lh-lon: 1.2;
   --fw-400: 400;
   --fw-500: 500;
   --fw-600: 600;   /* độ đậm dùng nhiều nhất cho nhãn và tiêu đề */
-  --fw-700: 700;
+  --fw-700: 600;   /* phông chỉ có tới 600 */
   --lh-than: 1.5;
   --lh-nut: 1.25;
 
@@ -138,6 +148,8 @@
   --space-14: 14px;
   --space-16: 16px;
   --space-18: 18px;
+  --space-24: 24px;
+  --space-32: 32px;    /* giữa hai nhóm lớn; giữa hai thẻ cùng nhóm là 14 */
 
   /* Góc bo */
   --radius-6: 6px;
@@ -156,17 +168,24 @@
   --modal-w: 560px;
 
   /* Chuyển động */
-  --rail-anim: 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-  --nhanh: 0.18s;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);        /* hiện ra, mất đi, đáp lại tay người */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* thứ đang có trên màn dời chỗ hay co lại */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);     /* ngăn kéo, ô soạn, thứ đi quãng xa */
+  --t-nhan: 120ms;     /* nhấn, rê */
+  --t-nho: 150ms;      /* thực đơn, bảng nhỏ, và mọi lúc đi ra */
+  --t-vua: 220ms;      /* hộp thoại, lời báo, dòng mới */
+  --t-lon: 320ms;      /* ngăn kéo, ô soạn, thứ đi quãng xa */
+  --nhanh: var(--t-nho) ease;   /* đổi màu */
+  --rail-anim: 0.28s var(--ease-drawer);
 }
 
 /* ---------- Tông SÁNG: giấy ngà ấm, mực gần đen, nhấn cam đậm. Các màu mực đủ 4,5:1 cả khi nằm trên vùng nhuộm và dòng đang chọn ---------- */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #fbf9f7;
+  --bg: #f4efe8;
   --bg2: #ffffff;
-  --bg3: #f7f4ef;
-  --border: #e7e1da;
+  --bg3: #f7f2ea;
+  --border: #ddd5ca;
   --text: #1c1a24;
   --text2: #55505f;
   --text3: #625c6b;
@@ -199,11 +218,12 @@
   --hairline: rgba(60, 42, 24, 0.11);
   --sunken: rgba(60, 42, 24, 0.045);
   --field-bg: #ffffff;
+  --field-line: #8c8174;
   --panel-bg: rgba(255, 255, 255, 0.9);
   --panel-solid: #ffffff;
   --scrim: rgba(46, 34, 22, 0.34);
-  --rail-bg: rgba(255, 255, 255, 0.82);
-  --glass: rgba(255, 255, 255, 0.72);
+  --rail-bg: #ebe4da;
+  --glass: #ffffff;
   --accent-wash: rgba(232, 93, 31, 0.075);
   --accent-wash-2: rgba(232, 93, 31, 0.14);
   --accent-line: rgba(232, 93, 31, 0.34);
@@ -218,11 +238,14 @@
   --shadow-2: 0 8px 24px rgba(76, 58, 38, 0.10);
   --shadow-3: 0 22px 58px rgba(76, 58, 38, 0.16);
   --shadow-veil: rgba(76, 58, 38, 0.16);
+  --the-bong: 0 0 0 1px rgba(60, 42, 24, 0.08), 0 1px 2px rgba(76, 58, 38, 0.06), 0 10px 24px -10px rgba(76, 58, 38, 0.16);
+  --the-bong-nhan: 0 0 0 1px var(--accent-line), 0 1px 2px rgba(76, 58, 38, 0.06), 0 10px 24px -10px rgba(76, 58, 38, 0.16);
+  --the-bong-re: 0 0 0 1px var(--accent-line), 0 2px 4px rgba(76, 58, 38, 0.06), 0 18px 34px -12px rgba(76, 58, 38, 0.24);
   --code-bg: #f6f2ec;
   --code-ink: #2c2438;
   --tok-c: #6f6880;
-  --tok-s: #0a7d3f;
-  --tok-n: #b4430d;
+  --tok-s: #08692f;
+  --tok-n: #a13a08;
   --tok-k: #7c3aed;
   --tok-t: #0b5fa5;
   --tok-a: #9a5b00;

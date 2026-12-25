@@ -10,7 +10,7 @@
     ve() {
       const chon = localStorage.getItem("zero.tong") || goc.dataset.tong || "toi", { mau, co } = g.dat;
       goc.dataset.theme = chon === "sang" || (chon === "may" && may.matches) ? "light" : "dark";
-      document.querySelector("meta[name=theme-color]")?.setAttribute("content", goc.dataset.theme === "light" ? "#fbf9f7" : "#0e0e16");
+      document.querySelector("meta[name=theme-color]")?.setAttribute("content", goc.dataset.theme === "light" ? "#f4efe8" : "#0e0e16");
       mau && mau !== "cam" ? (goc.dataset.mau = mau) : delete goc.dataset.mau;
       co && co !== "vua" ? (goc.dataset.co = co) : delete goc.dataset.co;
       dispatchEvent(new Event("tong"));

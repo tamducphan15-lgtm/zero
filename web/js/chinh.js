@@ -1,5 +1,5 @@
 // Khởi động: hỏi máy chủ mình là ai, dựng khung, đổi trang theo địa chỉ.
-import { h, bieu, nut, nutHinh, nutI, khoiLoi, bao } from "./dom.js";
+import { h, bieu, nut, nutHinh, nutI, khoiLoi, bao, datTieuDe } from "./dom.js";
 import { lay, phien } from "./goi.js";
 import { moCua } from "./cua.js";
 import { taoDsHoiThoai } from "./ds-hoi-thoai.js";
@@ -60,7 +60,7 @@ function dungKhung() {
   boNghe.abort(); boNghe = new AbortController(); // đăng nhập lại thì khung cũ thôi nghe địa chỉ
   const tieuDe = h("h1", { class: "tieu-de" }), trang = h("main", { class: "trang", id: "trang" });
   const di = (ma) => { const d = "#/tro-chuyen" + (ma ? "/" + encodeURIComponent(ma) : ""); if (location.hash === d) doiTrang(); else location.hash = d; dongNgan(); };
-  const ds = taoDsHoiThoai(di, (ten) => { tieuDe.textContent = ten; });
+  const ds = taoDsHoiThoai(di, (ten) => { tieuDe.textContent = ten; datTieuDe({ muc: ten }); });
   const chat = taoKhungChat(ds, (ma) => { history.replaceState(null, "", "#/tro-chuyen/" + encodeURIComponent(ma)); ds.chon(ma); });
 
   const muc = MUC.map(({ ma, ten, bt }) => h("a", { class: "muc", href: "#/" + ma, title: ten }, bieu(bt, 19), h("span", {}, ten)));
@@ -111,7 +111,7 @@ function dungKhung() {
   nho.addEventListener("change", () => dongNgan(), { signal: boNghe.signal });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("mo-ngan")) { dongNgan(); nutNgan.focus(); } }, { signal: boNghe.signal });
 
-  const moTim = () => timNhanh(TRANG.filter((t) => !t.an || t.timRa), chat.soan, { cuocMoi: () => di(null), doiTong: () => tong.click(), dangXuat, doiNao: (b) => phien.doiNao(b) });
+  const moTim = () => timNhanh(TRANG.filter((t) => !t.an || t.timRa), chat.soan, { ganDay: ds.ganDay, cuocMoi: () => di(null), doiTong: () => tong.click(), dangXuat, doiNao: (b) => phien.doiNao(b) });
   document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyK") { e.preventDefault(); moTim(); } }, { signal: boNghe.signal });
 
   const veNao = () => {
@@ -151,7 +151,8 @@ function dungKhung() {
   const dau = h("header", { class: "dau" }, nutNgan, h("div", { class: "ten-trang" }, tieuDe, tenNao), dongViec, dauPhai);
   const datNao = () => { nho.matches ? chan.firstChild.append(oNao) : nutNgan.after(oNao); for (const n of nhom) n.nutNhom.disabled = nho.matches; }; // một ô chọn, hai chỗ đứng. Ở điện thoại các nhóm bung hết, tên nhóm chỉ là chữ
   nho.addEventListener("change", datNao, { signal: boNghe.signal }); datNao();
-  goc.replaceChildren(h("a", { class: "bo-qua", href: "#trang", onclick: (e) => { e.preventDefault(); trang.querySelector("textarea,input,button,a")?.focus(); } }, "Tới nội dung chính"), ngan, h("div", { class: "man-che", onclick: () => dongNgan() }), h("div", { class: "than" }, dau, trang));
+  const docTrang = h("p", { class: "an-mat", role: "status" }); // đọc tên trang vừa mở cho người dùng trình đọc màn hình
+  goc.replaceChildren(docTrang, h("a", { class: "bo-qua", href: "#trang", onclick: (e) => { e.preventDefault(); trang.querySelector("textarea,input,button,a")?.focus(); } }, "Tới nội dung chính"), ngan, h("div", { class: "man-che", onclick: () => dongNgan() }), h("div", { class: "than" }, dau, trang));
 
   let maTruoc, meTruoc;
   function doiTrang() {
@@ -169,6 +170,8 @@ function dungKhung() {
     document.body.classList.toggle("o-chat", laChat);
     choI.replaceChildren(...(t.ta && (!con || t.taCaCon) && !t.tuThe && !laChat ? [nutI(t.ta, t.cach)] : [])); // một chỗ cho mọi trang, không trang nào phải chừa chỗ
     tieuDe.textContent = me.ten;
+    if (docTrang.textContent !== t.ten) docTrang.textContent = t.ten;
+    datTieuDe({ trang: t.ten, muc: "" });
     const ht = laChat && con ? decodeURIComponent(con) : null;
     ds.chon(laChat ? ht : null);
     if (laChat) { if (chat.el.parentNode !== trang || ht === null || chat.ma !== ht || tin) {

@@ -1,15 +1,15 @@
 // Trang Văn phòng: Zero và các chuyên gia đang làm gì, bằng phòng 3D hoặc danh sách. Điện thoại, máy yếu và ai thích thì dùng danh sách.
 import { h, NET, nut, nutHinh, khoiLoi, lucNao } from "../dom.js";
 import { lay, phien } from "../goi.js";
-import { MAU_LONG, trungPhang } from "../linh-vat/phang.js";
+import { trungPhang } from "../linh-vat/phang.js";
+import { mauTrung, nhanNguoi } from "../linh-vat/mat.js";
 
 NET.van_phong = "M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M9 11h.01M15 11h.01";
 export const PHONG = (ma) => (ma ? "#/tro-chuyen/cg." + ma : "#/tro-chuyen"); // phòng chat riêng của một chuyên gia, trống là Zero
 
 const gd = window.giaoDien, KHOA = "zero.van_phong", nho = matchMedia("(max-width: 860px)"), itDong = matchMedia("(prefers-reduced-motion: reduce)");
-const DAY = ["bien", "hong", "la", "nang", "muc", "cam"].map((m) => MAU_LONG[m]).concat("#a78bfa", "#2dd4bf");
 const so = (ma) => [...ma].reduce((t, k) => (t * 31 + k.charCodeAt(0)) >>> 0, 7);
-const sang = () => document.documentElement.dataset.theme === "light", nhanMau = () => MAU_LONG[gd.dat.mau || "cam"];
+const sang = () => document.documentElement.dataset.theme === "light", nhanMau = () => mauTrung("");
 
 const tam = (c, vua) => c.dang[0]?.trang_thai || (vua.has(c.ma) ? vua.get(c.ma) : new Date().getHours() >= 23 || new Date().getHours() < 5 ? "khuya" : "ranh");
 const dangLam = (c) => c.dang[0] && (c.dang[0].buoc || c.dang[0].viec);
@@ -26,7 +26,7 @@ async function ve(goc) {
   const doiKieu = nut("", () => { kieu = kieu === "3d" ? "phang" : "3d"; localStorage.setItem(KHOA, kieu); dung(); }, { kieu: "vp-kieu" });
   goc.append(khung);
 
-  const mauCua = (c, i) => (i ? DAY[so(c.ma) % DAY.length] : nhanMau());
+  const mauCua = (c) => mauTrung(c.ma);
   const anhCua = (c) => (c.anh ? `/api/chuyen-gia/${c.ma}/anh?bo_nao=${encodeURIComponent(phien.boNao)}&v=${c.anh}` : "");
 
   function dung() {
@@ -87,7 +87,7 @@ async function ve(goc) {
     try {
       const r = await lay("/van-phong");
       if (!song) return;
-      ds = r;
+      ds = r; nhanNguoi(r);
       for (const c of ds) { // vừa làm xong thì vui một lúc
         const nay = c.dang[0]?.tin || "";
         if (cu.get(c.ma) && !nay) { vua.set(c.ma, c.gan?.trang_thai === "loi" ? "loi" : "xong"); setTimeout(() => { vua.delete(c.ma); veLai(); }, 5000); }

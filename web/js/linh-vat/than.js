@@ -4,7 +4,7 @@ import { h, bieu } from "../dom.js";
 import { LoXo, da, day } from "./lo-xo.js";
 import { TAM, trungPhang } from "./phang.js";
 
-const itDong = matchMedia("(prefers-reduced-motion: reduce)"), nho = matchMedia("(max-width: 860px)"), rong = matchMedia("(min-width: 1280px)");
+const itDong = matchMedia("(prefers-reduced-motion: reduce)"), nho = matchMedia("(max-width: 860px)"), rong = matchMedia("(min-width: 1600px)");
 const KHOA = "zero.linh_vat", THO = 260, VUA = 32, NHANH = 11; // số mili giây ít nhất giữa hai khung lúc chỉ thở, lúc mắt với đầu khẽ động, lúc đang động (màn 144 Hz cũng chỉ vẽ 72)
 const kep = (x, a, b) => Math.min(b, Math.max(a, x)), ngau = (a, b) => a + Math.random() * (b - a);
 
@@ -36,7 +36,13 @@ export async function taoThan({ menu, loi }) {
   const tran = () => [caoTrung() * 0.5 + Math.max(100, document.querySelector(".the-trang")?.getBoundingClientRect().bottom || 0), innerHeight - 60]; // dưới hàng thẻ, trên mép đáy
   const lo = { x: new LoXo(0, 1, 0.38), y: new LoXo(0, 1, 0.38), nghieng: new LoXo(0, 0.8, 0.4), quay: new LoXo(0, 1, 0.45), cui: new LoXo(0, 1, 0.45), bep: new LoXo(0, 0.38, 0.32), nhay: new LoXo(0, 0.5, 0.42), nx: new LoXo(0, 1, 0.22), ny: new LoXo(0, 1, 0.22) };
   const LO_MAT = Object.fromEntries(["mo", "cuoi", "ma", "sang", "m0", "m1", "m2", "y0", "y1", "y2"].map((k) => [k, new LoXo(0, 1, 0.24)]));
-  const lo_ra = () => (rong.matches ? 52 : 34); // phần thấy được: nhỏ hơn dải trang chừa ở mép đó (--dai-lv ở linh_vat.css)
+  // Phần thấy được: rảnh thì chỉ ló ra trong dải trang chừa ở mép đó (--dai-lv ở linh_vat.css); đang nghĩ, làm, xong hay cần bấm thì bước hẳn vào, tới sát mép nội dung là dừng
+  const lo_ra = () => {
+    const ngo = rong.matches ? 52 : 34;
+    if (["ranh", "khuya"].includes(thoang || tam)) return ngo;
+    const o = document.querySelector(".o-chat .soan-the") || document.querySelector(".trang-cot"), r = o?.getBoundingClientRect(), le = o?.matches(".trang-cot") ? 18 : 0;
+    return r ? kep((ben === "phai" ? innerWidth - r.right : r.left - mepTrai()) + le - 6, ngo, 66) : ngo;
+  };
   const danhDau = () => { for (const b of ["phai", "trai"]) document.documentElement.classList.toggle("lv-" + b, ben === b && !el.hidden); document.documentElement.classList.toggle("lv-co", !el.hidden); localStorage.setItem("zero.lv_mep", el.hidden ? "" : ben); }; // tong.js đọc lại lúc mở trang, để trang chừa dải ngay từ khung hình đầu
   function datDich(ngay) {
     danhDau();
@@ -59,6 +65,7 @@ export async function taoThan({ menu, loi }) {
   function datMat(ngay) {
     const t = TAM[thoang || tam], v = { mo: t.mo, cuoi: t.cuoi, ma: t.ma, sang: t.sang, m0: t.mieng[0], m1: t.mieng[1], m2: t.mieng[2], y0: t.may[0], y1: t.may[1], y2: t.may[2] };
     for (const k in v) ngay ? LO_MAT[k].ve(v[k]) : (LO_MAT[k].dich = v[k]);
+    if (!ngay && !keo && !nho.matches) datDich();
   }
   // Nét mặt thoáng qua rồi về lại tâm trạng đang có
   function thoangQua(t, lau) {

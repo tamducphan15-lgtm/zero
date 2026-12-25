@@ -170,6 +170,26 @@ export function bieuMau(than, nhanNut, gui, phu) {
   } }, than, loi, h("div", { class: "hang" }, nutGui, phu));
 }
 
+// ---------- hiện ra và mất đi (đường cong, thời lượng ở mau.css, luật ở nen.css) ----------
+const itDong = matchMedia("(prefers-reduced-motion: reduce)");
+// Gỡ một phần tử sau khi nó mờ hết, thay cho remove(). Không có gì đang chuyển động thì gỡ ngay; tab đang ẩn thì không đợi quá nửa giây
+export function boSau(el) {
+  el.inert = true; el.setAttribute("aria-hidden", "true"); // với tay người và trình đọc màn hình thì nó đã đi rồi
+  const dang = el.getAnimations?.({ subtree: true }).filter((a) => a instanceof CSSTransition) || [];
+  return Promise.race([Promise.allSettled(dang.map((a) => a.finished)), new Promise((r) => setTimeout(r, 500))]).then(() => el.remove());
+}
+// Bảng nhỏ nào (popover) cũng nở ra từ nút vừa bấm: nơi gọi đặt chỗ cho nó ngay sau showPopover(), nên đợi hết lượt đó rồi mới đo
+let nutVuaBam = null;
+addEventListener("click", (e) => { nutVuaBam = e.target.closest?.("button, a, [role=button]"); }, true);
+document.addEventListener("beforetoggle", (e) => {
+  const m = e.target, n = nutVuaBam?.isConnected ? nutVuaBam : document.activeElement;
+  if (e.newState !== "open" || !m.popover) return;
+  queueMicrotask(() => {
+    const b = n?.getBoundingClientRect(), x = b && b.left + b.width / 2 - m.offsetLeft, y = b && b.top + b.height / 2 - m.offsetTop;
+    m.style.setProperty("--goc-x", b ? Math.max(0, Math.min(m.offsetWidth, x)) + "px" : "50%"); m.style.setProperty("--goc-y", b ? Math.max(0, Math.min(m.offsetHeight, y)) + "px" : "0");
+  });
+}, true);
+
 // ---------- thông báo nổi ----------
 const khay = h("div", { class: "khay-bao", role: "status", "aria-live": "polite" });
 document.body.append(khay);
@@ -181,6 +201,7 @@ function datKhay() {
   const to = innerWidth > 860, sanDay = !cuon && day ? day.top : innerHeight, che = luiBam < sanDay && luiBam > sanDay - khay.offsetHeight - 36;
   khay.style.left = t && to ? (cuon ? cuon.left + cuon.width / 2 : day ? day.left + day.width / 2 : t.left + t.width / 2) + "px" : "";
   khay.style.maxWidth = !cuon && day && to ? Math.min(520, day.width - 24) + "px" : ""; // Hộp thư ba cột: không lấn sang cột bên
+  khay.style.setProperty("--tu", cuon ? "-12px" : "12px"); // vào ra ở phía mép gần nhất
   khay.style.top = cuon ? cuon.top + 10 + "px" : "auto"; khay.style.bottom = cuon ? "auto" : Math.max(24, innerHeight - (che ? luiBam - 22 : sanDay) + 12) + "px";
 }
 // Chỉ theo dõi khi có lời báo: trang tới muộn, thanh soạn cao lên thì dời theo
@@ -193,29 +214,41 @@ new MutationObserver(() => {
 // Sang trang khác thì lời báo cũ đi theo trang cũ, trừ lỗi và lời có nút. Lời vừa ra cùng lúc đổi trang là nói về trang mới
 addEventListener("hashchange", () => setTimeout(() => { for (const o of [...khay.children]) if (o.bo && performance.now() - o.luc > 700) o.bo(); }));
 
+// Thêm hay bỏ một lời thì các lời còn lại lướt sang chỗ mới. Lời đang tắt đứng yên tại chỗ rồi mờ đi
+function xepKhay(lam, bo) {
+  const con = () => [...khay.children].filter((o) => !o.classList.contains("di")), cho = bo?.getBoundingClientRect(), cu = new Map(con().map((o) => [o, o.getBoundingClientRect().top]));
+  lam();
+  if (!khay.childElementCount) return;
+  datKhay();
+  if (bo) { const k = khay.getBoundingClientRect(); Object.assign(bo.style, { position: "absolute", left: cho.left - k.left + "px", top: cho.top - k.top + "px", width: cho.width + "px" }); }
+  if (!itDong.matches) for (const o of con()) if (cu.has(o)) { const d = cu.get(o) - o.getBoundingClientRect().top; if (d) o.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }); }
+}
 // nutThem: [chữ, việc], cho thông báo có chỗ để mở. Lỗi ở lại tới khi đóng, thứ khác tự tắt; trang đang ẩn thì chờ người quay lại mới đếm giờ. Trả về hàm đóng.
 export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac], loi, lau = nutThem ? 8000 : 5000 } = {}) {
   let hen;
-  const bo = () => { clearTimeout(hen); o.remove(); };
+  const bo = () => { clearTimeout(hen); if (!o.isConnected || o.classList.contains("di")) return; xepKhay(() => o.classList.add("di"), o); boSau(o); };
   const dem = () => { clearTimeout(hen); if (loi) return; if (document.hidden) document.addEventListener("visibilitychange", dem, { once: true }); else hen = setTimeout(bo, lau); };
   const o = h("div", { class: "bao-noi" + (loi ? " loi" : ""), onmouseenter: () => clearTimeout(hen), onmouseleave: dem, onfocusin: () => clearTimeout(hen), onfocusout: dem },
     h("span", {}, chu),
     nutThem && h("button", { type: "button", class: "nut-chu", onclick: async () => { bo(); try { await nutThem[1](); } catch (e) { baoLoi(e); } } }, nutThem[0]),
     nutHinh("dong", "Đóng thông báo", bo));
   o.luc = performance.now(); if (!loi && !nutThem) o.bo = bo;
-  for (const c of [...khay.children]) if (c.firstChild.textContent === String(chu)) c.remove(); // báo lại đúng câu đó thì thay, không chồng
-  luiBam = bamO; khay.append(o);
-  while (khay.children.length > 3) (khay.querySelector(".bao-noi:not(.loi)") || khay.firstChild).remove();
+  luiBam = bamO;
+  xepKhay(() => {
+    for (const c of [...khay.children]) if (c.firstChild.textContent === String(chu)) c.remove(); // báo lại đúng câu đó thì thay, không chồng
+    khay.append(o);
+    while (khay.querySelectorAll(".bao-noi:not(.di)").length > 3) (khay.querySelector(".bao-noi:not(.loi, .di)") || khay.querySelector(".bao-noi:not(.di)")).remove();
+  });
   dem();
   return bo;
 }
 export const baoLoi = (e) => bao([e.loi || String(e), e.cach_sua].filter(Boolean).join(" "), { loi: true });
 
-// ---------- tiêu đề của thẻ trình duyệt: số chưa đọc, đang cần bấm ----------
-const td = { so: 0, cho: 0, can: false }; // so: chuông chưa đọc; cho: khách đang chờ người, còn nguyên khi chuông đã xem
+// ---------- tiêu đề của thẻ trình duyệt: số chưa đọc, đang cần bấm, đang ở đâu ----------
+const td = { so: 0, cho: 0, can: false, trang: "", muc: "" }; // so: chuông chưa đọc; cho: khách đang chờ người, còn nguyên khi chuông đã xem; trang: tên trang; muc: tên thứ đang mở trong trang, đổi trang thì khung tự xoá
 export function datTieuDe(moi) {
   Object.assign(td, moi);
-  const so = Math.max(td.so, td.cho), ten = (so ? `(${so}) ` : "") + (td.can ? "Cần bấm · " : "") + (window.giaoDien?.dat.ten || "Zero");
+  const so = Math.max(td.so, td.cho), ten = (so ? `(${so}) ` : "") + (td.can ? "Cần bấm · " : "") + (td.muc || td.trang ? `${td.muc || td.trang} · ` : "") + (window.giaoDien?.dat.ten || "Zero");
   if (document.title !== ten) document.title = ten;
 }
 
@@ -297,7 +330,7 @@ export function khungDs({ nhan, tim, nut: cacNut, doi }) {
 
 // ---------- hộp hỏi ----------
 export function hop(tieuDe, ...than) {
-  const d = h("dialog", { class: "hop", "aria-label": tieuDe, onclose: () => d.remove(), onclick: (e) => { if (e.target === d) d.close(); } },
+  const d = h("dialog", { class: "hop", "aria-label": tieuDe, onclose: () => boSau(d), onclick: (e) => { if (e.target === d) d.close(); } },
     h("div", { class: "hop-dau" }, h("h2", {}, tieuDe), nutHinh("dong", "Đóng", () => d.close())), h("div", { class: "hop-than" }, than));
   document.body.append(d);
   d.showModal();

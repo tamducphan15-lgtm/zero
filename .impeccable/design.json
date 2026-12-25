@@ -11,9 +11,9 @@
       "accent2-solid": { "role": "secondary", "displayName": "Tím đặc", "canonical": "#7c3aed" },
       "accent2-ink": { "role": "secondary", "displayName": "Tím mực", "canonical": "#d5b5ff" },
       "bg": { "role": "neutral", "displayName": "Nền trang", "canonical": "#0e0e16" },
-      "bg2": { "role": "neutral", "displayName": "Nền thẻ và hộp thoại", "canonical": "#181822" },
-      "bg3": { "role": "neutral", "displayName": "Nền đầu bảng", "canonical": "#22222e" },
-      "border": { "role": "neutral", "displayName": "Viền", "canonical": "#36364c" },
+      "bg2": { "role": "neutral", "displayName": "Nền hộp thoại, thực đơn", "canonical": "#20202e" },
+      "bg3": { "role": "neutral", "displayName": "Nền đầu bảng", "canonical": "#2a2a3a" },
+      "border": { "role": "neutral", "displayName": "Viền", "canonical": "#3c3c54" },
       "text": { "role": "neutral", "displayName": "Chữ chính", "canonical": "#f3f3fb" },
       "text2": { "role": "neutral", "displayName": "Chữ phụ", "canonical": "#c0c0da" },
       "text3": { "role": "neutral", "displayName": "Chữ mờ", "canonical": "#9a9ab6" },
@@ -22,20 +22,29 @@
       "yellow": { "role": "tertiary", "displayName": "Cảnh báo", "canonical": "#f0c020" }
     },
     "typographyMeta": {
-      "title": { "displayName": "Title", "purpose": "Tiêu đề trang và tiêu đề hộp thoại." },
-      "body": { "displayName": "Body", "purpose": "Chữ thân trang và chữ trên nút." },
-      "label": { "displayName": "Label", "purpose": "Nhãn, dòng phụ, chữ trong bảng dày." },
+      "display": { "displayName": "Display", "purpose": "Lời chào." },
+      "number": { "displayName": "Number", "purpose": "Con số dẫn đầu, tên của thứ đang mở." },
+      "title": { "displayName": "Title", "purpose": "Tiêu đề nhóm, thẻ, hộp thoại." },
+      "body": { "displayName": "Body", "purpose": "Chữ thân trang, tên trong danh sách." },
+      "label": { "displayName": "Label", "purpose": "Chữ trên nút, nhãn, dòng phụ." },
+      "meta": { "displayName": "Meta", "purpose": "Giờ, số đếm, huy hiệu." },
       "mono": { "displayName": "Mono", "purpose": "Khối code, đường dẫn, cửa sổ lệnh." }
     },
     "shadows": [
       { "name": "shadow-1", "value": "0 4px 14px rgba(0, 0, 0, 0.28)", "purpose": "Độ cao thấp nhất, ví dụ thực đơn nhỏ nổi trên trang." },
-      { "name": "shadow-2", "value": "0 8px 30px rgba(0, 0, 0, 0.45)", "purpose": "Độ cao giữa, nằm trong bóng của thẻ kính." },
+      { "name": "shadow-2", "value": "0 8px 30px rgba(0, 0, 0, 0.45)", "purpose": "Độ cao giữa." },
+      { "name": "the-bong", "value": "inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 24px -8px rgba(0, 0, 0, 0.5)", "purpose": "Thẻ nổi trên nền trang." },
       { "name": "shadow-3", "value": "0 24px 70px rgba(0, 0, 0, 0.62)", "purpose": "Hộp thoại." },
       { "name": "accent-ring", "value": "0 0 18px rgba(255, 107, 43, 0.20)", "purpose": "Quầng cam quanh thứ đang chọn." }
     ],
     "motion": [
-      { "name": "rail-anim", "value": "0.28s cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Thu, mở thanh bên." },
-      { "name": "nhanh", "value": "0.18s", "purpose": "Đổi màu, nhấc thẻ khi rê chuột." }
+      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Hiện ra, mất đi, đáp lại tay người." },
+      { "name": "ease-in-out", "value": "cubic-bezier(0.77, 0, 0.175, 1)", "purpose": "Thứ đang có trên màn dời chỗ hay co lại." },
+      { "name": "ease-drawer", "value": "cubic-bezier(0.32, 0.72, 0, 1)", "purpose": "Ngăn kéo, ô soạn, thứ đi quãng xa." },
+      { "name": "t-nhan", "value": "120ms", "purpose": "Nhấn, rê." },
+      { "name": "t-nho", "value": "150ms", "purpose": "Thực đơn, bảng nhỏ, mọi lúc đi ra." },
+      { "name": "t-vua", "value": "220ms", "purpose": "Hộp thoại, lời báo, dòng mới." },
+      { "name": "t-lon", "value": "320ms", "purpose": "Ngăn kéo, ô soạn, thứ đi quãng xa." }
     ],
     "breakpoints": [
       { "name": "hep", "value": "600px" },
@@ -73,7 +82,7 @@
       "refersTo": "card-glass",
       "description": "Thẻ nổi trên nền trang.",
       "html": "<div class=\"ds-card\">Nội dung thẻ</div>",
-      "css": ".ds-card { background: rgba(22, 22, 31, 0.55); color: #f3f3fb; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 18px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 30px rgba(0, 0, 0, 0.45); transition: transform 0.18s, border-color 0.18s; } .ds-card:hover { transform: translateY(-2px); border-color: rgba(255, 130, 67, 0.30); }"
+      "css": ".ds-card { background: #1b1b27; color: #f3f3fb; border-radius: 16px; padding: 18px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 24px -8px rgba(0, 0, 0, 0.5); transition: translate 150ms ease, box-shadow 150ms ease; } .ds-card:hover { translate: 0 -2px; box-shadow: 0 0 0 1px rgba(255, 130, 67, 0.30), 0 14px 32px -10px rgba(0, 0, 0, 0.62); }"
     },
     {
       "name": "Mục thanh bên đang chọn",
@@ -86,12 +95,12 @@
   ],
   "narrative": {
     "northStar": "Buồng lái kính quanh khoang não",
-    "overview": "Giao diện cũ là một buồng lái: nền tối gần đen ngả tím, các mặt kính mờ chồng lên nhau, đồ thị tri thức phát sáng ở giữa, và một màu cam ấm để chỉ chỗ đang chọn hay việc cần bấm. Tím là màu phụ, dùng cho nút chính và cho khoang não.",
+    "overview": "Giao diện cũ là một buồng lái: nền tối gần đen ngả tím, bốn tầng sáng dần về phía người, đồ thị tri thức phát sáng ở giữa, và một màu cam ấm để chỉ chỗ đang chọn hay việc cần bấm. Tím là màu phụ, dùng cho nút chính và cho khoang não.",
     "keyCharacteristics": [
       "Nền tối ngả tím, chữ gần trắng; tông sáng là giấy ngà, không phải trắng tinh.",
       "Cam là màu nhấn duy nhất cho trạng thái đang chọn và việc xác nhận; tím cho nút chính.",
-      "Mặt kính mờ có viền mảnh, tách lớp bằng bóng ba độ cao.",
-      "Chữ thân trang 16px, một họ chữ cho cả trang.",
+      "Bốn tầng nền sáng dần: thanh bên, trang, thẻ, hộp thoại.",
+      "Chữ thân trang 16px, một họ chữ, sáu bậc cách nhau rõ.",
       "Thanh bên trái gom trang theo nhóm; thanh trên cao 52px có ở mọi trang."
     ],
     "rules": [

@@ -97,8 +97,8 @@ def test_moi_trang_chung_hai_mep_voi_hang_the(p, rong):
         p.goto("/#/" + trang)
         expect(p.locator(".trang-cot > *").first).to_be_visible()
         mep[trang] = tuple(p.evaluate(MEP, ".trang-cot"))
-        if p.locator(".the-trang, .kh-tab").count():
-            assert tuple(p.evaluate(MEP, ".the-trang, .kh-tab")) == mep[trang], trang
+        if p.locator(".the-trang > nav").count():
+            assert tuple(p.evaluate(MEP, ".the-trang > nav")) == mep[trang], trang
     assert len(set(mep.values())) == 1, mep
     if rong == 1920:  # cột nằm giữa vùng bên phải thanh bên
         trai, phai = mep["viec"]
@@ -620,7 +620,7 @@ def test_nguoi_it_quyen_mo_trang_cua_chu_thi_duoc_noi_ro(trinh_duyet, dia_chi, n
     p.get_by_role("button", name="Mở danh sách").click()
     expect(p.locator(".chan-ngan")).to_contain_text("NhiCửa hàng")
     p.locator(".chan-ngan").get_by_role("button", name="Đăng xuất").click()
-    expect(p.get_by_role("heading", name="Đăng nhập")).to_be_visible()
+    expect(p.get_by_role("button", name="Đăng nhập")).to_be_visible()
 
 
 def test_cho_cau_tra_loi_thi_thay_dang_nghi_hay_dang_lam_gi(p, tmp_path):
