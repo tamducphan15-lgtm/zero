@@ -726,6 +726,19 @@ def test_cho_cau_tra_loi_thi_thay_dang_nghi_hay_dang_lam_gi(p, tmp_path):
     expect(p.locator(".dang-chay")).to_have_count(0)
 
 
+def test_bam_chua_dung_roi_gui_thi_ban_cu_gap_lai_va_ban_moi_hien_ngay(p):
+    o = p.locator(".soan textarea")
+    o.fill("noi Giá là 30k.")
+    o.press("Enter")
+    expect(p.locator(".zero .van-ban")).to_contain_text("Giá là 30k.")
+    p.get_by_role("button", name="Chưa đúng").click()
+    p.get_by_label("Thế nào mới đúng?").fill("Giá phải viết 30.000 đ")
+    p.locator("form.o-sua").get_by_role("button", name="Gửi").click()
+    expect(p.locator(".ban-truoc")).to_have_count(1)  # bản sai gập lại thành một dòng, không biến mất
+    expect(p.locator(".ban-truoc")).to_contain_text("Bản trước")
+    expect(p.locator(".tin.zero").last.locator(".van-ban")).to_be_visible()  # bản mới hiện ngay, không phải tải lại trang
+
+
 def test_esc_dung_zero_va_tra_con_tro_ve_o_soan(p):
     o, dang = p.locator(".soan textarea"), p.locator(".dang-chay")
     o.fill("ngu")

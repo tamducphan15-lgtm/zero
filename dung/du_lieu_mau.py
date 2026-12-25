@@ -357,7 +357,7 @@ def khach(z: Zero, tu_van: str) -> None:
             nd = {"mon": [{"ten": t, "sl": sl, "gia": g, "ghi": ""} for t, sl, g in d["mon"]], "luc": don_khach._ngay(d["luc"]), "ten": k["ten"], "dien_thoai": k.get("ho_so", {}).get("dien_thoai", ""), "dia_chi": d.get("toi", ""), "ghi": d.get("ghi", ""), "phi": d.get("phi"), "lay": not d.get("toi")}
             ma_don = don_khach._them(z.bo, d.get("kieu", "don"), kho.mot(z.bo, "SELECT * FROM kh_cuoc WHERE ma=?", ma), nd)
             if d["sao"] in ("chot", "giao"):
-                z.goi("POST", f"/api/don-khach/{ma_don}/chot", bao=False)
+                z.goi("POST", f"/api/don-khach/{ma_don}/chot", bao=False, van_nhan=True)  # dựng lúc khuya thì giờ hẹn trong dữ liệu mẫu đã qua: vẫn xác nhận, kẻo công cụ chỉ chạy được ban ngày
             if d["sao"] in ("giao", "bo"):
                 z.goi("POST", f"/api/don-khach/{ma_don}/{d['sao']}", **({"roi": True} if d["sao"] == "giao" else {}))
             if d["sao"] == "chot":

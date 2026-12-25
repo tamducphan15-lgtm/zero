@@ -199,7 +199,7 @@ export function taoKhungChat(ds, diToi) {
       const luc = ma, r = await goi("POST", `/tin/${tin.ma}/sua`, { dung_la });
       if (ma !== luc) return;
       const cu = [...trong.children].find((x) => x.dataset.ma === tin.ma); // bản sai thôi chiếm chỗ của bản đúng
-      if (cu) { tin.da_lai = true; cu.replaceWith(banTruoc(cu, tin)); }
+      if (cu) { tin.da_lai = true; const cho = document.createComment(""); cu.replaceWith(cho); cho.replaceWith(banTruoc(cu, tin)); } // banTruoc ôm `cu` vào trong nó, nên phải giữ chỗ trước rồi mới ôm
       const v = themZero(r.tin_zero, []); ghimVao(v.el); theoDoi(v);
     },
   };
