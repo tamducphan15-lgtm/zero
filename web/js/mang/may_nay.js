@@ -1,5 +1,5 @@
 // Trang Máy này: sức khoẻ máy, chương trình Zero đang mở, dọn chương trình còn sót và tệp tạm.
-import { h, nut, NET, khoiLoi, bao, baoLoi, hoiXoa, lucNao } from "../dom.js";
+import { h, nut, NET, khoiLoi, bao, baoLoi, hoiXoa, hop, lucNao } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { co } from "../tep/xem.js";
 import { cacSo } from "../o-so.js";
@@ -17,7 +17,7 @@ function ketLuan(r) {
 }
 
 async function ve(goc) {
-  const than = h("div", { class: "khoi" }), oTam = h("section", { class: "the-kinh khoi", "aria-label": "Tệp tạm" });
+  const than = h("div", { class: "khoi" }), oTat = h("section", { class: "the-kinh khoi", "aria-label": "Tắt Zero" }), oTam = h("section", { class: "the-kinh khoi", "aria-label": "Tệp tạm" });
   goc.append(than);
   let hen;
   async function nap() {
@@ -32,7 +32,17 @@ async function ve(goc) {
       { ten: "Bộ xử lý", so: bn(r.cpu), dv: "đang dùng", canh: r.cpu >= 90, them: thanh("Bộ xử lý", r.cpu), giai: "Cao một lúc là thường." }]), h("p", { class: "nho" }, `Máy mở đã ${lau(Date.now() / 1000 - r.bat_may)}, Zero mở đã ${lau(Date.now() / 1000 - r.zero.tu)}.`)),
     h("section", { class: "the-kinh khoi", "aria-label": "Chương trình" }, h("h2", {}, "Zero đang mở"), r.zero.con.length ? h("ul", { class: "mn2-ds" }, r.zero.con.map((c) => h("li", {}, h("div", {}, h("strong", {}, c.ten), h("p", { class: "nho" }, [c.viec, `mở đã ${lau(c.lau)}`].filter(Boolean).join(" · "))), h("span", { class: "cl-dem" }, co(c.ram)))))
       : h("p", {}, "Không có chương trình nào ngoài chính Zero.")), conSot(r.con_sot));
+    if (!oTat.firstChild) oTat.append(h("h2", {}, "Tắt Zero"), h("p", {}, `Zero chạy ngầm từ ${lucNao(r.zero.tu, true)}. Đóng trình duyệt thì Zero vẫn chạy${r.tu_mo_lai ? ", bị tắt ngang thì tự mở lại" : ""}.`), h("div", { class: "hang" }, nut("Tắt Zero", hoiTat, { kieu: "nut-nguy" })));
     hen = setTimeout(nap, document.hidden ? 30000 : 8000);
+  }
+  function hoiTat() {
+    const d = hop("Tắt Zero?", h("p", {}, "Việc theo lịch, bot và câu trả lời đang chạy đều ngừng cho tới khi anh chị mở lại bằng Zero.cmd."), h("div", { class: "hang cuoi" }, nut("Để sau", () => d.close()),
+      nut("Tắt Zero", async (e) => {
+        e.currentTarget.disabled = true;
+        try { await goi("POST", "/may-nay/tat"); } catch (x) { baoLoi(x); return d.close(); }
+        clearTimeout(hen);
+        document.body.replaceChildren(h("main", { class: "the-kinh khoi mn2-tat" }, h("h2", {}, "Zero đã tắt"), h("p", {}, "Muốn dùng lại thì bấm đúp Zero.cmd trên máy chạy Zero."), nut("Tải lại trang", () => location.reload())));
+      }, { kieu: "nut-nguy" })));
   }
   function conSot(ds) {
     if (!ds.length) return h("section", { class: "the-kinh khoi", "aria-label": "Còn sót" }, h("h2", {}, "Còn sót lại"), h("p", {}, "Không có gì. Chương trình Zero mở trong một lượt mà còn chạy sau khi lượt xong sẽ hiện ở đây."));
@@ -55,7 +65,7 @@ async function ve(goc) {
     } catch (e) { oTam.replaceChildren(...dau, khoiLoi(e, napTam)); }
   }
   const tam = napTam();
-  await nap(); await tam; goc.append(oTam); // khối trên vẽ xong mới đặt khối dưới, khỏi bị đẩy xuống
+  await nap(); await tam; goc.append(oTam, oTat); // khối trên vẽ xong mới đặt khối dưới, khỏi bị đẩy xuống
 }
 
 export const trang = [{ ta: "Máy chạy Zero còn khoẻ không: ổ đĩa, bộ nhớ, chương trình đang mở, tệp tạm.", ma: "may-nay", ten: "Máy này", bt: "may_nay", nhom: "may", thu: 2, chiChu: true, ve }];

@@ -2,7 +2,7 @@
 
 Bài kiểm chỉ chạy một lần cho mỗi cây mã: `.githooks/pre-commit` chạy lúc ghi và để lại dấu trong thư mục git chung của kho. Có dấu thì một lần bấm là đủ, chừng nửa phút. Không có dấu thì chạy ở đây, vài phút, và người dùng bấm chuyển lúc nào tiện.
 
-Đường về không dựa vào code mới: trước khi chuyển, bản cũ viết sẵn `ve-ban-cu.cmd` ở gốc kho mã. `Zero.cmd` thấy Zero tắt vì lỗi mà tệp đó còn thì chạy nó, bỏ nó, rồi mở lại. Bản mới mở được thì tự xoá tệp đó."""
+Đường về không dựa vào code mới: trước khi chuyển, bản cũ viết sẵn `ve-ban-cu.cmd` ở gốc kho mã. Người canh (`zero/canh.py`) thấy Zero tắt ngoài ý muốn mà tệp đó còn thì chạy nó, bỏ nó, rồi mở lại. Bản mới mở được thì tự xoá tệp đó."""
 import asyncio
 import json
 import os
@@ -155,7 +155,7 @@ def luc_mo(ma: Path = GOC_MA) -> str:
 
 
 def canh_ban_moi(dia_chi: str, ma: Path = GOC_MA) -> None:
-    """Bản mới trả lời được thì bỏ đường về. Quá hạn thì tắt ngang, `Zero.cmd` đưa về bản cũ."""
+    """Bản mới trả lời được thì bỏ đường về. Quá hạn thì tắt ngang, người canh đưa về bản cũ."""
     def canh() -> None:
         han = time.monotonic() + CHO_MO
         while time.monotonic() < han:
@@ -168,6 +168,7 @@ def canh_ban_moi(dia_chi: str, ma: Path = GOC_MA) -> None:
                 pass
             time.sleep(0.5)
         nhat_ky.log.error("Bản mới không trả lời trong %s giây, về bản cũ", CHO_MO)
+        khoi_dong.ghi_ly_do(f"bản mới không trả lời trong {CHO_MO} giây")
         os._exit(3)
     threading.Thread(target=canh, daemon=True).start()
 

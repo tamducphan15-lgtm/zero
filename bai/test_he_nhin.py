@@ -69,6 +69,7 @@ def test_hop_va_thuc_don_no_tu_cho_bam_con_ctrl_k_hien_ngay(p):  # noqa: F811
     goc = p.evaluate("() => { const o = document.querySelector('.o-i:popover-open'), n = document.querySelector('.nut-i').getBoundingClientRect(); return [parseFloat(o.style.getPropertyValue('--goc-x')) + o.offsetLeft - n.left - n.width / 2, parseFloat(o.style.getPropertyValue('--goc-y'))]; }")
     assert abs(goc[0]) <= 1 and goc[1] == 0  # nở từ mép trên, thẳng dưới nút
     p.keyboard.press("Escape")
+    expect(p.locator(".kho-muc").first).to_be_visible()
     p.evaluate("""() => new Promise((xong) => { document.querySelector('.kho-muc').click(); requestAnimationFrame(() => requestAnimationFrame(xong)); })""")
     assert {"opacity", "scale"} <= set(p.evaluate(DANG, ".hop"))
     p.keyboard.press("Escape")

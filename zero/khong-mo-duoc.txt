@@ -1,0 +1,3 @@
+Zero không mở được. Dòng lỗi vừa hiện trong cửa sổ Notepad.
+
+Gửi dòng đó cho người viết code. Dữ liệu vẫn còn nguyên.

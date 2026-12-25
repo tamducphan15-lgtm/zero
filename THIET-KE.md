@@ -69,7 +69,16 @@ Lỗi nối hiện nguyên văn kèm cách sửa.
 - Trang Chất lượng cần ít nhất 20 câu một tuần mới ra số. Chủ thấy cả bộ não, người khác thấy câu của mình.
 
 ## Trình tự người dùng
-Bấm đúp `Zero.cmd`, trình duyệt mở, đặt tên và mật khẩu, vào thẳng ô chat. Không cửa sổ lệnh thứ hai, không đăng nhập lại.
+Bấm đúp `Zero.cmd`, trình duyệt mở, đặt tên và mật khẩu, vào thẳng ô chat. Không đăng nhập lại. Zero chạy ngầm, không cửa sổ lệnh nào ở lại; tắt bằng nút **Tắt Zero** ở trang Máy này.
+
+## Zero chạy và tắt thế nào (`zero/canh.py`, `khoi_dong.py`)
+- `Zero.cmd` thả **người canh** (`python -m zero.canh`) ra chạy ẩn rồi tự đóng. Người canh mở Zero, mở trình duyệt qua Explorer, và đứng đợi Zero tắt. Mỗi thư mục dữ liệu một người canh (khoá tên của Windows). Bấm `Zero.cmd` lúc Zero đang chạy thì chỉ mở trình duyệt.
+- Zero tắt thì làm gì nằm trong một hàm, `canh.quyet`: mã 75 là mở lại bằng `Zero.cmd` trên đĩa; Chủ bấm Tắt Zero là nghỉ; còn `ve-ban-cu.cmd` là về bản cũ; vừa bấm mở mà lỗi ngay là hiện hộp lỗi; còn lại là mở lại sau 1, 2, 5, 10, 20 giây. Quá 5 lần trong 10 phút thì dừng và hiện hộp lỗi.
+- Tắt êm mà không ai xin (Ctrl+C, cửa sổ bị đóng) vẫn là tắt ngoài ý muốn: mã thoát 0 không nói lên điều gì, `co_y` trong `lan_chay.json` mới nói.
+- Lần tắt nào cũng có lý do trong `zero.log`. Tắt ngoài ý muốn thì lần mở sau có một dòng chuông. Tắt theo Windows (đăng xuất, tắt máy) thì chỉ ghi nhật ký. `man-hinh.log` giữ chữ Zero in ra ở lần chạy gần nhất.
+- Người canh chạy bằng Python gốc của máy và chỉ dùng thư viện có sẵn, nên cập nhật thay mã và `.venv` lúc nào cũng được. Đổi bản thì người canh nghỉ, `Zero.cmd` của bản trên đĩa mở người canh mới.
+- `Zero.cmd` trước 25/12/2026 là vòng lặp chờ ở byte 294. Tệp mới đặt một dòng lệnh đúng ở byte đó, vì cập nhật thay tệp ngay dưới vòng lặp đang chạy. Đừng đổi phần đầu tệp khi còn máy chạy bản cũ.
+- Chạy tay để viết code: `uv run python -m zero --goc <thư mục> --cong <cổng>`, không có người canh. Thử thật: `uv run python dung/thu_canh.py <cổng>` (chừng sáu phút).
 
 ## Để sau
 Gọi thoại trên trang web từ điện thoại cần https: vào bằng Tailscale hay tên miền ở trang Dùng từ xa, địa chỉ mạng nhà thì không được.
@@ -226,7 +235,7 @@ chưa đọc, bấm một dòng thì mở đúng câu đó. Hàm `bao.gui(...)` 
 `/api/khoi-dong` `{bat}`. `The.trang_thai` thêm `cho_muon`.
 
 **Lúc làm chốt thêm.**
-- Code: `lich.py` (tính giờ, thuần), `theo_lich.py` (đặt, canh giờ, năm lần bấm), `bao.py` (chuông), `khoi_dong.py` (lối tắt trong thư mục Startup, cửa sổ thu nhỏ).
+- Code: `lich.py` (tính giờ, thuần), `theo_lich.py` (đặt, canh giờ, năm lần bấm), `bao.py` (chuông), `khoi_dong.py` (lối tắt trong thư mục Startup).
   Canh giờ ngó đồng hồ 2 giây một lần. Nhận một lần chạy là một giao dịch: ghi `lan_chay` và dời `lan_toi` cùng lúc, nên tắt máy lúc nào cũng không chạy hai lần.
 - Thẻ giữ nguyên tham số đã duyệt (mã hoá, cột `du`) và cờ `da_chay`. Lượt nối tiếp gọi đúng công cụ đó thì code thay tham số bằng bản đã duyệt, dùng được một lần. Lượt
   nối tiếp hỏng trước khi kịp dùng thì Thử lại chạy tiếp, không phải bấm Đồng ý nữa. POST `/api/the/{ma}` trả `tin_zero` khi bấm muộn, bấm lần hai nhận 409.
@@ -670,12 +679,12 @@ Chỉ Chủ.
 - **Bản ở ngoài** là cùng khuôn đó, mã hoá AES-GCM, chìa lấy từ mật khẩu qua scrypt, tên khối là HMAC nên nhìn vào thư mục không biết có tệp gì. Muối nằm trong kho, vì vậy chỉ cần thư mục và mật khẩu là mở được ở máy mới. Zero giữ chìa đã mã hoá bằng `khoa.bin`, không giữ mật khẩu.
 - **Nhịp**: từ hai giờ sáng, hôm nay chưa có bản đầy đủ thì chụp; máy tắt đêm thì lúc mở chụp bù. Bảy ngày mỗi ngày một bản, rồi mỗi tuần một bản tới 30 ngày (câu 86). Mỗi tuần đọc lại trọn bản mới nhất, so dấu, mở thật từng sổ. Mã đổi thì lúc mở chụp các sổ trước khi nâng cấp.
 - **Khôi phục**: chụp lúc này trước, đọc ra và so dấu hết, rồi mới thay. `kho.thay_so` chặn mọi nơi mở sổ trong lúc thay; có chương trình khác giữ sổ thì không thay gì. Chỉ bỏ tệp đã có trong bản chụp trước khi khôi phục. Xong thì công tắc AI tự vận hành về Tắt và tin Telegram chưa gửi coi như đã gửi, để không làm lại việc đã làm.
-- **Cập nhật** bằng nút ở Cài đặt: lấy bản mới ra chỗ riêng, cho nó mở một bản sao các sổ (`python -m zero kiem`), đạt mới chuyển. Trước khi chuyển, bản cũ viết sẵn `ve-ban-cu.cmd`. `Zero.cmd` mở lại khi mã thoát là 75; Zero tắt vì lỗi mà tệp đó còn thì về bản cũ, và bản cũ trả các sổ về như trước lúc chuyển. Bản mới trả lời được trong 90 giây thì tự bỏ tệp đó.
+- **Cập nhật** bằng nút ở Cài đặt: lấy bản mới ra chỗ riêng, cho nó mở một bản sao các sổ (`python -m zero kiem`), đạt mới chuyển. Trước khi chuyển, bản cũ viết sẵn `ve-ban-cu.cmd`. Người canh mở lại khi mã thoát là 75; Zero tắt ngoài ý muốn mà tệp đó còn thì về bản cũ, và bản cũ trả các sổ về như trước lúc chuyển. Bản mới trả lời được trong 90 giây thì tự bỏ tệp đó.
   Bài kiểm chỉ chạy một lần cho mỗi cây mã. Hook `pre-commit` chạy cả bộ lúc ghi, qua thì để dấu `zero-da-kiem/<mã cây>` (giờ, số bài) trong thư mục git chung, mọi cây làm việc của kho cùng thấy. Thư mục có tệp chưa đưa vào bản ghi thì không để dấu, vì bài kiểm đã chạy trên thứ khác. Bản có dấu: bấm "Cập nhật", đồng ý một lần, Zero mở thử rồi chuyển và mở lại luôn. Bản không có dấu: chạy cả bộ ở chỗ riêng, vài phút, đạt mới có nút chuyển. Bước mở thử không bao giờ bỏ.
   `git merge` tự tạo bản gộp thì git không gọi `pre-commit`, nên bản gộp chưa có dấu: gộp xong chạy `sh .githooks/pre-commit` một lần.
   `uv.lock` và `pyproject.toml` không đổi thì mở thử bằng python đang chạy, đổi thì `uv` dựng bộ thư viện mới.
   Muốn đi theo bản nào thì nhìn nhánh theo dõi, không có thì nhánh chính của `origin`, không có nữa thì nhánh chính của kho trên máy.
-- Thử thật: `uv run python dung/thu_may_tinh.py <cổng>` (một phút, Claude thật), `uv run python dung/thu_cap_nhat.py <cổng>` (ba phút, kho mẫu; thêm `do` để đo giờ hai đường với bộ bài kiểm thật).
+- Thử thật: `uv run python dung/thu_may_tinh.py <cổng>` (một phút, Claude thật), `uv run python dung/thu_cap_nhat.py <cổng>` (chừng sáu phút, kho mẫu, bắt đầu từ `Zero.cmd` kiểu cũ; thêm `do` để đo giờ hai đường với bộ bài kiểm thật).
 
 ### Đọc video YouTube (`youtube.py`)
 Công cụ `doc_youtube` lấy phụ đề công khai của video, ưu tiên phụ đề người viết theo tiếng gốc, mỗi đoạn chừng nửa phút kèm mốc thời gian. Không có phụ đề thì nói không có, không đoán.

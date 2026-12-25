@@ -1,23 +1,24 @@
 @echo off
 title Zero
-chcp 65001 >nul
 cd /d "%~dp0"
-set ZERO_CMD=1
-rem 75: Zero xin mo lai sau khi cap nhat. Tat vi loi ma con ve-ban-cu.cmd: ban moi khong mo duoc, ve ban cu roi mo lai. Tep nay chi viet chu khong dau, va xuong dong kieu Windows.
-:chay
-uv run --locked python -m zero %*
-if %errorlevel%==75 goto lai
-rem Sap ngang (ma am, vi du loi bo nho) cung la loi: "if errorlevel 1" bo sot ma am nen cua so tung tu dong ma khong noi gi.
-if not %errorlevel%==0 if exist ve-ban-cu.cmd goto ve
-if not %errorlevel%==0 (
-  echo.
-  echo Zero vua tat vi loi, ma %errorlevel%. Chi tiet nam trong zero.log o thu muc du lieu.
-  pause
-)
-exit /b
-:ve
-call "%~dp0ve-ban-cu.cmd"
-del ve-ban-cu.cmd
-:lai
+goto mo
+rem Zero.cmd truoc 25/12/2026 la mot vong lap. Cap nhat thay tep nay luc vong lap do dang doi, roi cmd doc tiep o byte 294:
+rem ....................................................................................................................
 set ZERO_MO_LAI=1
-goto chay
+:mo
+rem Tep nay chi viet chu khong dau, xuong dong kieu Windows. Lenh duoi tha nguoi canh (zero/canh.py) chay an roi thoat ngay.
+echo Dang mo Zero...
+where uv >nul 2>nul || goto thieu
+uv run --locked python -m zero.canh %*
+if %errorlevel%==0 exit /b 0
+rem Ban vua cap nhat khong tha duoc nguoi canh: ve ban cu roi chay Zero.cmd cua ban do. Nam tren mot dong vi tep nay bi thay ngay trong luc chay.
+if exist ve-ban-cu.cmd set ZERO_MO_LAI=1& call "%~dp0ve-ban-cu.cmd" & del "%~dp0ve-ban-cu.cmd" & "%~f0" %*
+uv run --locked python -m zero.canh %* >"%TEMP%\zero-khong-mo-duoc.txt" 2>&1
+start "" notepad "%TEMP%\zero-khong-mo-duoc.txt"
+set LOI=zero\khong-mo-duoc.txt
+goto bao
+:thieu
+set LOI=zero\thieu-uv.txt
+:bao
+powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms; [void][Windows.Forms.MessageBox]::Show((New-Object Windows.Forms.Form -Property @{TopMost=$true}), [IO.File]::ReadAllText('%LOI%'), 'Zero', 'OK', 'Error')"
+exit /b 1

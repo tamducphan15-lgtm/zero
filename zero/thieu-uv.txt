@@ -1,0 +1,3 @@
+Zero không mở được vì máy này thiếu chương trình uv.
+
+Cài uv ở https://docs.astral.sh/uv rồi bấm đúp Zero.cmd. Dữ liệu vẫn còn nguyên.

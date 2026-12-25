@@ -1,5 +1,6 @@
 """Thử thật nút cập nhật trên một kho mẫu trong thư mục tạm (đặt `ZERO_THU` để chọn chỗ khác): uv run python dung/thu_cap_nhat.py <cổng trống> [do]. Không đụng kho nào khác.
-`xa` là nơi viết code, `may` là một cây làm việc của `xa` và là Zero đang chạy bằng chính `Zero.cmd`, như trên máy anh Tâm. Bản 2 tốt thì chuyển được; bản 3 qua bài kiểm mà mở không lên thì tự về bản 2; bản 4 trượt bài kiểm thì không chuyển; bản 5 có dấu đã kiểm mà không đọc được dữ liệu thì không chuyển.
+`xa` là nơi viết code, `may` là một cây làm việc của `xa` và là Zero đang chạy, như trên máy anh Tâm. Bản 1 là đúng cây mã `4d7ef65`, chạy bằng `Zero.cmd` kiểu vòng lặp trong một cửa sổ thật.
+Từ bản 1: lên bản mới hỏng thì tự về bản 1, rồi lên bản mới tốt thì cửa sổ cũ tự đóng và người canh ẩn thay chỗ. Từ bản mới: bản tốt có đổi cả `canh.py` thì chuyển được; bản qua bài kiểm mà mở không lên, và bản có người canh hỏng, thì tự về; bản trượt bài kiểm, và bản có dấu mà không đọc được dữ liệu, thì không chuyển.
 Thêm `do` thì chỉ đo giờ, với bộ bài kiểm thật của kho: từ lúc bấm tới lúc Zero mới trả lời, bản có dấu rồi bản chưa có dấu (chừng mười phút)."""
 import json
 import os
@@ -18,7 +19,8 @@ from zero import kho_git  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 GOC, CONG, DO, THU = Path(__file__).resolve().parents[1], sys.argv[1], "do" in sys.argv[2:], Path(tempfile.mkdtemp(prefix="zero-thu-cn-", dir=os.environ.get("ZERO_THU")))
-XA, MAY, U = THU / "xa", THU / "may", f"http://127.0.0.1:{CONG}"
+XA, MAY, DU_LIEU, U = THU / "xa", THU / "may", THU / "du-lieu", f"http://127.0.0.1:{CONG}"
+BAN_CU, MA_NAY = "4d7ef65", kho_git.git(GOC, "rev-parse", "HEAD")
 k = httpx.Client(base_url=U, timeout=120)
 dau = time.monotonic()
 
@@ -44,7 +46,7 @@ def danh_dau() -> None:
     (cho / git(XA, "rev-parse", "HEAD^{tree}")).write_text(f"{int(time.time())} 1158\n")
 
 
-def doi(dung, giay=240):
+def doi(dung, giay=240, bo_qua=False):
     han = time.monotonic() + giay
     while time.monotonic() < han:
         try:
@@ -53,12 +55,14 @@ def doi(dung, giay=240):
         except (httpx.HTTPError, KeyError, ValueError):
             pass
         time.sleep(1)
+    if bo_qua:
+        return None
     raise SystemExit("HỎNG: đợi quá lâu")
 
 
 def kiem(chuyen: bool = False) -> dict:
     k.post("/api/cap-nhat/kiem", json={"chuyen": chuyen}).raise_for_status()
-    return doi(lambda: (r := k.get("/api/cap-nhat").json()) and not r["viec"]["dang"] and r)
+    return doi(lambda: (r := k.get("/api/cap-nhat").json()) and not r["viec"]["dang"] and r, 900)
 
 
 def do_gio(ten: str) -> float:
@@ -100,67 +104,147 @@ def dang_chay() -> str:
     return k.get("/web/ban.txt").text
 
 
+def cua_minh() -> dict[str, list[psutil.Process]]:
+    """Các tiến trình có đúng thư mục thử trong dòng lệnh, theo loại."""
+    ra = {"canh": [], "lenh": [], "khac": []}
+    for p in psutil.process_iter():
+        try:
+            c = " ".join(p.cmdline())
+            if str(DU_LIEU) in c and p.pid != os.getpid():
+                ra["canh" if "zero.canh" in c else "lenh" if p.name().lower() == "cmd.exe" else "khac"].append(p)
+        except psutil.Error:
+            pass
+    return ra
+
+
+def ghi_ban(so: str) -> None:
+    (XA / "web/ban.txt").write_text(so)
+
+
+def sua(tep: str, cu: str, moi: str) -> None:
+    t = XA / tep
+    chu = t.read_text("utf-8")
+    assert cu in chu, (tep, cu)
+    t.write_text(chu.replace(cu, moi), "utf-8")
+
+
+def pha(so: str) -> None:
+    ghi_ban(so)
+    sua("zero/__main__.py", "    kho.dat_goc(v.goc)\n    nhat_ky.mo_tep()\n", "    kho.dat_goc(v.goc)\n    nhat_ky.mo_tep()\n    raise RuntimeError('hỏng lúc mở thật')\n")
+
+
+def ca_ban_dang_viet() -> None:
+    """Đưa trọn mã ở đây, cả phần chưa commit, sang `xa`."""
+    git(XA, "read-tree", "-u", "--reset", MA_NAY)
+    for t in (git(GOC, "diff", "--name-only", "HEAD") + "\n" + git(GOC, "ls-files", "-o", "--exclude-standard")).split():
+        if (GOC / t).is_file():
+            (XA / t).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(GOC / t, XA / t)
+
+
+def chuyen_hong(ten: str, ve: str) -> None:
+    """Bản mới qua bài kiểm, chuyển xong thì mở không lên: phải về bản `ve`, đủ dữ liệu, chuông kể một lần."""
+    r = kiem()
+    noi(f"Kiểm {ten}: {'đạt' if r['viec']['san'] else r['viec']['loi']}")
+    k.post("/api/cap-nhat/chuyen", json={"den": r["den"]}).raise_for_status()
+    doi(lambda: (MAY / "ve-ban-cu.cmd").exists())
+    doi(lambda: not (MAY / "ve-ban-cu.cmd").exists())
+    doi(lambda: dang_chay() == ve and con_du())
+    t = doi(lambda: (x := k.get("/api/cap-nhat").json()["truoc"]) and x["trang_thai"] == "ve_cu" and x)
+    chuong = doi(lambda: [b["tieu_de"] for b in k.get("/api/bao").json()["ds"] if "Zero" in b["tieu_de"] or "bản" in b["tieu_de"]])
+    noi(f"{ten} không mở được: đã về bản {dang_chay()}, còn đủ dữ liệu, trạng thái {t['trang_thai']}, chuông {chuong}")
+    git(XA, "revert", "--no-edit", "HEAD")
+
+
+def chuyen_tot(so: str) -> None:
+    r = kiem()
+    noi(f"Kiểm bản {so}: {'đạt' if r['viec']['san'] else r['viec']['loi']}, {len(r['moi'])} thay đổi")
+    t = time.monotonic()
+    k.post("/api/cap-nhat/chuyen", json={"den": r["den"]}).raise_for_status()
+    doi(lambda: dang_chay() == so and con_du())
+    noi(f"Đang chạy bản {so}, còn đủ dữ liệu, {time.monotonic() - t:.0f} giây sau khi bấm")
+    doi(lambda: k.get("/api/cap-nhat").json()["truoc"]["trang_thai"] == "xong" and not (MAY / "ve-ban-cu.cmd").exists())
+
+
+def dung_kieu_moi(ban: str) -> None:
+    """Trạng thái cuối phải là: một người canh ẩn, không cửa sổ lệnh nào của `Zero.cmd` còn lại."""
+    ok = doi(lambda: len((c := cua_minh())["canh"]) == 1 and not c["lenh"] and c, 20, bo_qua=True)
+    noi(f"Bản {ban}: một người canh, không còn cửa sổ lệnh: {'đạt' if ok else 'HỎNG ' + str(cua_minh())}")
+    hong.extend([] if ok else [f"kiểu chạy ở bản {ban}"])
+
+
+def con_du() -> bool:
+    return any(h["ma"] == ht for h in k.get("/api/hoi-thoai").json())
+
+
 noi("Dựng kho mẫu")
 git(GOC, "clone", "-q", "--no-hardlinks", str(GOC), str(XA))
-git(XA, "checkout", "-q", "-B", "main")
-for t in (git(GOC, "diff", "--name-only", "HEAD") + "\n" + git(GOC, "ls-files", "-o", "--exclude-standard")).split():  # cả phần chưa commit
-    if (GOC / t).is_file():
-        (XA / t).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(GOC / t, XA / t)
-ban_moi("Bản 1", lambda: (XA / "web/ban.txt").write_text("1"))
+git(XA, "checkout", "-q", "-B", "main", MA_NAY if DO else BAN_CU)
+if DO:
+    ca_ban_dang_viet()
+ban_moi("Bản 1", lambda: ghi_ban("1"))
 git(XA, "remote", "remove", "origin")
 git(XA, "worktree", "add", "-q", "--detach", str(MAY))
+if (kho_tv := Path(git(GOC, "rev-parse", "--path-format=absolute", "--git-common-dir")).parent / ".uv-cache").is_dir():
+    shutil.copytree(kho_tv, MAY / ".uv-cache")  # thư viện đã tải về máy này rồi thì khỏi tải lại
 bien = {**kho_git.bien_sach(), "PYTHONUTF8": "1", "ZERO_TELEGRAM": "http://127.0.0.1:9", "ZERO_KHOI_DONG": str(THU), "UV_CACHE_DIR": str(MAY / ".uv-cache"),
-        **({} if DO else {"ZERO_KIEM_BAN": json.dumps(["uv", "run", "--locked", "pytest", "-q", "bai/test_lich.py"])})}
-may = subprocess.Popen(["cmd", "/c", str(MAY / "Zero.cmd"), "--khong-mo", "--cong", CONG, "--goc", str(THU / "du-lieu")], env=bien, stdin=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+        **({} if DO else {"ZERO_KIEM_BAN": json.dumps(["uv", "run", "--locked", "python", "-c", "import runpy; runpy.run_path('bai/test_lich.py')"])})}
+may = subprocess.Popen(["cmd", "/c", str(MAY / "Zero.cmd"), "--khong-mo", "--cong", CONG, "--goc", str(DU_LIEU)], env=bien, creationflags=subprocess.CREATE_NEW_CONSOLE, startupinfo=subprocess.STARTUPINFO(dwFlags=1, wShowWindow=7))
 hong = []
 try:
     doi(lambda: k.get("/api/toi").json().get("lan_dau"), 600)
-    noi("Zero mẫu đã mở bằng Zero.cmd")
+    noi(f"Zero mẫu đã mở bằng Zero.cmd {'mới' if DO else 'của ' + BAN_CU}")
     k.post("/api/lan-dau", json={"ten": "Thử", "mat_khau": os.urandom(8).hex(), "ten_bo_nao": "Nhà"}).raise_for_status()
     ht = k.post("/api/hoi-thoai").json()["ma"]
-
-    def con_du() -> bool:
-        return any(h["ma"] == ht for h in k.get("/api/hoi-thoai").json())
 
     if DO:
         lan = []
         for i in (2, 3, 4):
-            ban_moi(f"Bản {i}", lambda: (XA / "web/ban.txt").write_text(str(i)))
+            ban_moi(f"Bản {i}", lambda: ghi_ban(str(i)))
             danh_dau()
             lan.append(do_gio(f"Bản có dấu, lần {i - 1}"))
         noi(f"Đường nhanh: {', '.join(f'{x:.1f}' for x in lan)} giây")
-        ban_moi("Bản 5: chưa có dấu", lambda: (XA / "web/ban.txt").write_text("5"))
+        ban_moi("Bản 5: chưa có dấu", lambda: ghi_ban("5"))
         noi(f"Đường chậm: {do_gio('Bản chưa có dấu'):.0f} giây")
         raise SystemExit
-    ban_moi("Bản 2: thêm một dòng", lambda: (XA / "web/ban.txt").write_text("2"))
-    r = kiem()
-    noi(f"Kiểm bản 2: {'đạt' if r['viec']['san'] else r['viec']['loi']}, thay đổi {r['moi']}")
-    assert dang_chay() == "1"
-    print(k.post("/api/cap-nhat/chuyen", json={"den": r["den"]}).json())
-    doi(lambda: dang_chay() == "2" and con_du())
-    doi(lambda: k.get("/api/cap-nhat").json()["truoc"]["trang_thai"] == "xong")
-    noi(f"Đang chạy bản 2, còn đủ dữ liệu, đường về đã bỏ: {not (MAY / 've-ban-cu.cmd').exists()}")
+    assert len(cua_minh()["lenh"]) == 1 and not cua_minh()["canh"]
 
-    def pha():
-        (XA / "web/ban.txt").write_text("3")
-        t = XA / "zero/__main__.py"
-        t.write_text(t.read_text("utf-8").replace("    kho.dat_goc(v.goc)\n    nhat_ky.mo_tep()\n", "    kho.dat_goc(v.goc)\n    nhat_ky.mo_tep()\n    raise RuntimeError('hỏng lúc mở thật')\n"), "utf-8")
-    ban_moi("Bản 3: qua bài kiểm mà không mở được", pha)
-    r = kiem()
-    noi(f"Kiểm bản 3: {'đạt' if r['viec']['san'] else r['viec']['loi']}")
-    k.post("/api/cap-nhat/chuyen", json={"den": r["den"]}).raise_for_status()
-    time.sleep(5)
-    doi(lambda: dang_chay() == "2" and con_du())
-    t = doi(lambda: k.get("/api/cap-nhat").json()["truoc"])
-    chuong = doi(lambda: [b["tieu_de"] for b in k.get("/api/bao").json()["ds"] if "bản cũ" in b["tieu_de"]])
-    noi(f"Bản 3 không mở được: đã về bản {dang_chay()}, còn đủ dữ liệu, trạng thái {t['trang_thai']}, chuông {chuong}")
+    def moi_ma_hong() -> None:
+        ca_ban_dang_viet()
+        pha("2x")
+    ban_moi("Bản 2x: từ Zero.cmd cũ lên bản mới mở không được", moi_ma_hong)
+    chuyen_hong("bản 2x", "1")
+    noi(f"Zero.cmd trên đĩa lại là bản cũ: {'goto chay' in (MAY / 'Zero.cmd').read_text()}")
 
-    git(XA, "revert", "--no-edit", "HEAD")
-    ban_moi("Bản 4: trượt bài kiểm", lambda: (XA / "bai/test_lich.py").write_text("def test_x():\n    assert 0, 'cố ý trượt'\n", "utf-8"))
+    def moi() -> None:
+        ca_ban_dang_viet()
+        ghi_ban("2")
+    ban_moi("Bản 2: từ Zero.cmd cũ lên bản mới", moi)
+    chuyen_tot("2")
+    dung_kieu_moi("2")
+
+    def doi_canh() -> None:
+        ghi_ban("3")
+        sua("zero/canh.py", "Người canh: {chu}", "Người canh bản 3: {chu}")
+    ban_moi("Bản 3: đổi cả người canh", doi_canh)
+    chuyen_tot("3")
+    dung_kieu_moi("3")
+
+    ban_moi("Bản 3x: qua bài kiểm mà không mở được", lambda: pha("3x"))
+    chuyen_hong("bản 3x", "3")
+    noi(f"Người canh đang dùng là của bản 3: {'Người canh bản 3' in (DU_LIEU / 'zero.log').read_text('utf-8')}")
+
+    def pha_canh() -> None:
+        ghi_ban("3y")
+        sua("zero/canh.py", 'if __name__ == "__main__":\n', 'if __name__ == "__main__":\n    raise SystemExit(9)\n')
+    ban_moi("Bản 3y: người canh không mở được", pha_canh)
+    chuyen_hong("bản 3y", "3")
+    dung_kieu_moi("3")
+
+    ban_moi("Bản 4: trượt bài kiểm", lambda: (XA / "bai/test_lich.py").write_text("assert 0, 'cố ý trượt'\n", "utf-8"))
     r = kiem()
     noi(f"Kiểm bản 4: {r['viec']['loi'][:90]}")
-    hong += [] if not r["viec"]["san"] and dang_chay() == "2" else ["bản 4"]
+    hong += [] if not r["viec"]["san"] and dang_chay() == "3" else ["bản 4"]
     assert k.post("/api/cap-nhat/chuyen", json={"den": r["den"]}).status_code == 409
 
     git(XA, "revert", "--no-edit", "HEAD")
@@ -173,12 +257,16 @@ try:
     assert k.get("/api/cap-nhat").json()["da_kiem"]["so"] == 1158
     r = kiem(chuyen=True)
     noi(f"Kiểm bản 5, có dấu: {r['viec']['loi'][:90]} ... {r['viec']['loi'][-60:]}")
-    hong += [] if "khong doc duoc so" in r["viec"]["loi"] and not r["viec"]["san"] and dang_chay() == "2" and con_du() else ["bản 5"]
+    hong += [] if "khong doc duoc so" in r["viec"]["loi"] and not r["viec"]["san"] and dang_chay() == "3" and con_du() else ["bản 5"]
+except BaseException as e:
+    if not isinstance(e, SystemExit) or e.code:  # `do` xong cũng thoát bằng SystemExit
+        print((DU_LIEU / "zero.log").read_text("utf-8")[-5000:] if (DU_LIEU / "zero.log").exists() else "chưa có zero.log", cua_minh(), flush=True)
+    raise
 finally:
-    for p in [*psutil.Process(may.pid).children(recursive=True), psutil.Process(may.pid)] if psutil.pid_exists(may.pid) else []:
+    for p in sum(cua_minh().values(), []):
         try:
             p.kill()
-        except psutil.NoSuchProcess:
+        except psutil.Error:
             pass
     time.sleep(1)
     kho_git.chay(["cmd", "/c", "rmdir", "/s", "/q", str(THU)], GOC, bo_loi=True)

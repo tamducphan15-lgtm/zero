@@ -13,7 +13,7 @@ import win32gui
 import win32process
 from fastapi import APIRouter, Depends
 
-from .. import bao, cua_so_lenh, kho, luot, nguoi, nhat_ky
+from .. import bao, cua_so_lenh, kho, khoi_dong, luot, nguoi, nhat_ky
 from ..duong import can, chi_chu
 from . import ma_nguon
 
@@ -162,6 +162,7 @@ def suc_khoe() -> dict:
 
 
 async def chay_nen() -> None:
+    khoi_dong.bao_lan_tat()
     while True:
         await asyncio.sleep(1800)
         con = shutil.disk_usage(kho.goc).free
@@ -172,12 +173,18 @@ async def chay_nen() -> None:
 
 @router.get("/api/may-nay")
 def xem(n: dict = Depends(chi_chu)):
-    return {**suc_khoe(), "con_sot": con_sot()}
+    return {**suc_khoe(), "con_sot": con_sot(), "tu_mo_lai": bool(os.environ.get("ZERO_CMD"))}
 
 
 @router.post("/api/may-nay/dung")
 def dung_ct(pid: list[int] = can(), n: dict = Depends(chi_chu)):
     return {"so": dung(pid)}
+
+
+@router.post("/api/may-nay/tat")
+def tat_zero(n: dict = Depends(chi_chu)):
+    khoi_dong.tat()
+    return {}
 
 
 @router.get("/api/may-nay/tam")
