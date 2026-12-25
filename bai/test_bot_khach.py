@@ -420,3 +420,8 @@ def test_khach_cho_nguoi_ma_nhan_them_thi_bao_lai_mot_lan(tam, bot, khach_moi, m
     k.nhan("Alo")
     doi(lambda: kho.mot(k.nao, "SELECT 1 FROM kh_tin WHERE cuoc=? AND chu='Alo'", c["ma"]))
     assert len(chuong(c)) == 1
+
+
+def test_da_biet_ten_ma_chua_ro_anh_hay_chi_thi_goi_ten():
+    assert bot_khach._goi_ten("Dạ em ghi nhận anh/chị Bình muốn đổi giờ, nhân viên xác nhận với anh/chị ạ", "Bình") == "Dạ em ghi nhận Bình muốn đổi giờ, nhân viên xác nhận với anh/chị ạ"
+    assert bot_khach._goi_ten("Dạ anh/chị ạ", "") == "Dạ anh/chị ạ"

@@ -65,6 +65,7 @@ HO = """
 Người đọc bản này là chính nhân viên, họ xem lại rồi tự gửi cho khách. Phần này thay cho mọi luật ở trên về việc gọi nhân viên.
 - tra_loi: viết thẳng câu trả lời khách như nhân viên nhắn. Không viết "nhờ nhân viên", "báo nhân viên", "nhân viên sẽ", "em hỏi lại", "em kiểm tra lại".
 - Khách xin đổi giờ, đổi món, huỷ, hoàn tiền hay đang phàn nàn: xem các tin trước đó và Tài liệu rồi viết câu nhận lời, nhắc lại đúng điều khách xin. Có phần Đơn đang mở mà cần kể lại đơn thì kể theo phần đó, thêm món tiệm vừa nhận ở các tin sau, đừng sót món nào. Đơn lúc này chưa ai sửa, nên nói "em đổi", "em ghi nhận", không nói là đã sửa xong hay đã ghi lại rồi. Tài liệu ghi là không được thì từ chối nhẹ và nói đúng lý do trong Tài liệu.
+- Khách tự xưng, hay tiệm đã gọi họ, là anh hay chị thì gọi như vậy. Chưa rõ thì gọi bằng tên, đừng đoán theo tên.
 - goi_nguoi: chỉ ghi khi Tài liệu và các tin trước đó thiếu hẳn một thông tin để trả lời, ghi gọn đúng thông tin đó, ví dụ "giá bánh trung thu". Khi đó tra_loi chỉ nói phần đã biết, không biết gì thì để trống.
 """
 NGUOI_QUYET = ("gio", "hua", "lam_thay")  # viết hộ nhân viên thì giờ giao, lời hứa là việc họ quyết: nhắc họ xem lại, không bắt viết lại
@@ -276,6 +277,11 @@ def tien_viet(so: float) -> str:
     return f"{so:,.0f}đ".replace(",", ".")
 
 
+def _goi_ten(chu: str, ten: str) -> str:
+    """Chưa rõ khách là anh hay chị mà đã biết tên thì gọi tên: "anh/chị Bình" thành "Bình"."""
+    return re.sub(rf"\banh\s*/\s*chị\s+(?={re.escape(ten)}\b)", "", chu, flags=re.I) if ten else chu
+
+
 def _bo_ngay_gan(chu: str) -> str:
     """Ngày kèm sau chữ "mai" ở câu viết hộ là do Zero tính ra, tài liệu không có là đúng rồi."""
     gan = {f"{d.day}/{d.month}" for d in (datetime.now() + timedelta(days=i) for i in range(3))}
@@ -400,7 +406,7 @@ def _het_nhuong(b: str, bot: dict, c: dict) -> bool:
 
 async def _giao(b: str, bot: dict, c: dict, tin: list[dict], kq: dict, che: str, den: int) -> None:
     """Gửi, để nháp, hay gọi người, tuỳ chế độ."""
-    cuoc, nay = c["ma"], datetime.now().astimezone()
+    cuoc, nay, ghi_don = c["ma"], datetime.now().astimezone(), ""
     if kq["ho_so"]:
         hs = kho.mot(b, "SELECT * FROM kh_khach WHERE ma=?", c["khach"])
         moi = {k: v for k, v in kq["ho_so"].items() if k != "ghi" and not hs[k]}
@@ -409,11 +415,12 @@ async def _giao(b: str, bot: dict, c: dict, tin: list[dict], kq: dict, che: str,
         if moi:
             khach.sua_ho_so(b, c["khach"], moi)
     if kq["don"] and (don_khach := mang.tat_ca().get("don_khach")):
-        don_khach.tu_bot(b, bot, cuoc, {**{k: kq["ho_so"].get(k, "") for k in ("ten", "dien_thoai", "dia_chi")}, **kq["don"], "phi": phi_giao([*(t["chu"] for t in tin if t["vai"] != "khach"), kq["chu"]])})
+        ghi_don = don_khach.tu_bot(b, bot, cuoc, {**{k: kq["ho_so"].get(k, "") for k in ("ten", "dien_thoai", "dia_chi")}, **kq["don"], "phi": phi_giao([*(t["chu"] for t in tin if t["vai"] != "khach"), kq["chu"]])})
     if kq["goi"]:
         kho.sua(b, "kh_cuoc", cuoc, can=kq["goi"][:500])
         nhom, hoi = NHOM[kq["nhom"]], tin[-1]["chu"][:300]  # "Khách đòi gặp người: Cho mình gặp nhân viên" đã nói đủ thì thôi nhắc lại
         khach.bao_nguoi(b, cuoc, f"{c['ten'] or 'Một khách'} cần người trả lời", ("" if kq["goi"].startswith(nhom) else f"{nhom}. ") + kq["goi"] + ("" if hoi[:200] in kq["goi"] else f"\nKhách nhắn: {hoi}"), c["cho_luc"])
+    kq["chu"] = _goi_ten(kq["chu"], kho.mot(b, "SELECT ten FROM kh_khach WHERE ma=?", c["khach"])["ten"])
     chu = _noi_ai(bot, c, tin, nay) + kq["chu"]
     if che == "soan":
         dat_nhap(b, cuoc, kq["nhap"] or chu, kq["goi"], den, bot["ma"])
@@ -422,7 +429,7 @@ async def _giao(b: str, bot: dict, c: dict, tin: list[dict], kq: dict, che: str,
     elif che == "tu":
         if kq["goi"] and kq["nhap"]:
             dat_nhap(b, cuoc, kq["nhap"], kq["goi"], den, bot["ma"])
-        t = await khach.gui(b, cuoc, chu, vai="bot", vet={"bot": bot["ten"], "model": kq["model"], "ms": kq["ms"], **({"goi": kq["goi"], "nhom": NHOM[kq["nhom"]]} if kq["goi"] else {})})
+        t = await khach.gui(b, cuoc, chu, vai="bot", vet={"bot": bot["ten"], "model": kq["model"], "ms": kq["ms"], **({"ghi_don": 1} if ghi_don else {}), **({"goi": kq["goi"], "nhom": NHOM[kq["nhom"]]} if kq["goi"] else {})})
         if t["trang_thai"] == "xong":
             kho.sua(b, "kh_cuoc", cuoc, ai_luc=kho.bay_gio())
         elif not kq["goi"]:
@@ -644,6 +651,7 @@ async def _soan_ho(cuoc: str, b: str = Depends(bo)):
     if not tin or tin[-1]["vai"] != "khach":
         raise Loi("Khách chưa hỏi gì mới, Zero chưa có gì để soạn.")
     kq = await soan(b, _mo(x), tin, kho.mot(b, "SELECT * FROM kh_khach WHERE ma=?", c["khach"]), c["kieu"], c["bai"], ho=True, don_mo=don.don_mo(b, cuoc) if (don := mang.tat_ca().get("don_khach")) else "")
+    kq["chu"] = _goi_ten(kq["chu"], c["ten"])
     _ghi_luot(b, x, cuoc, "ho", "", kq)
     luu_y = [kq["goi"] and f"Tài liệu của tiệm chưa có {kq['goi'].rstrip('.')}. Thêm vào tài liệu của bot thì lần sau Zero trả lời được.", kq["chu"] and not kq["goi"] and kq["loai"] == "huy_doi_hoan" and "Zero viết theo hướng nhận lời. Tiệm không làm được như vậy thì sửa lại trước khi gửi.",
              kq["chu"] and not kq["goi"] and kq["loai"] == "khieu_nai" and "Khách đang phàn nàn, đọc kỹ trước khi gửi.", kq["kiem"] and "Xem lại trước khi gửi: " + "; ".join(x["chi_tiet"] for x in kq["kiem"]) + "."]
