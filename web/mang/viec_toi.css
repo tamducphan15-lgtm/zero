@@ -1,8 +1,13 @@
 .vt-trang.vt-trang { max-width: 1080px; }
 .vt-dau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8) var(--space-16); }
-.vt-hom { font-size: var(--fs-18); font-weight: var(--fw-600); }
+.vt-hom { font-size: var(--fs-16); font-weight: var(--fw-600); }
 .vt-huy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); }
 .vt-huy .huy svg { vertical-align: -2px; margin-right: 4px; color: var(--accent-ink); }
+/* Câu hôm nay còn gì và bảy ngày tới chung một hàng */
+.vt-tren { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-10) var(--space-16); }
+.vt-tren > .vt-dau { flex: 1 1 260px; flex-direction: column; align-items: flex-start; justify-content: center; }
+.vt-tren > .vt-ngay { flex: 1 1 340px; max-width: 420px; }
+.vt-hai-cot.mot { grid-template-columns: minmax(0, 1fr); }
 .vt-o-them .khoi { gap: var(--space-10); }
 .vt-them { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 .vt-them > input { flex: 1 1 280px; min-width: 0; }
@@ -64,7 +69,7 @@
 @media (max-width: 600px) { .vt-luc { width: 100%; } .vt-luc > input { flex: 1; } }
 /* Bảy ngày tới */
 .vt-ngay { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-6); max-width: 520px; }
-.vt-ngay button { display: flex; flex-direction: column; align-items: center; min-height: 58px; padding: var(--space-6) 0 var(--space-4); background: none; border: 1px solid var(--hairline); border-radius: var(--radius-10); line-height: 1.25; }
+.vt-ngay button { display: flex; flex-direction: column; align-items: center; min-height: 54px; padding: var(--space-4) 0 var(--space-2); background: none; border: 1px solid var(--hairline); border-radius: var(--radius-10); line-height: 1.25; }
 .vt-ngay button:hover { background: var(--surface-2); }
 .vt-ngay [aria-pressed="true"] { background: var(--accent-wash-2); border-color: var(--accent-line); color: var(--accent-ink); }
 .vt-ngay strong { font-weight: var(--fw-600); }

@@ -21,9 +21,9 @@
 .vp-goc { position: absolute; right: var(--space-18); bottom: var(--space-16); }
 .vp-kieu { font-size: var(--fs-14); }
 .ba-chieu .vp-kieu { background: color-mix(in srgb, var(--bg2) 88%, transparent); }
-.vp.phang { width: 100%; max-width: 820px; margin: 0 auto; padding: var(--space-18) var(--space-18) 60px; }
+.vp.phang { width: 100%; max-width: var(--trang-w); margin: 0 auto; padding: var(--space-18) var(--space-18) 60px; }
 .vp-dau { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); min-height: 40px; margin-bottom: var(--space-12); }
-.vp-ds { display: flex; flex-direction: column; gap: var(--space-10); }
+.vp-ds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: var(--space-10); }
 .vp-ds li { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-10) var(--space-14); background: var(--glass); border-radius: var(--radius-16); box-shadow: 0 0 0 1px var(--glass-brd), var(--shadow-1); }
 .vp-ds li.dang { box-shadow: 0 0 0 1px var(--accent-line), var(--shadow-1); }
 .vp-ds li > a:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-14); color: var(--text); text-decoration: none; }

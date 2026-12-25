@@ -1,13 +1,28 @@
-.bv-cong { display: flex; flex-direction: column; gap: var(--space-6); }
-.bv-cong-dau { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6) var(--space-14); }
-.bv-cong-dau strong { font-weight: var(--fw-600); }
-.bv-cong .chon-tong { padding: 2px; }
-.bv-cong .chon-tong span { padding: var(--space-6) var(--space-12); font-size: var(--fs-14); }
-/* Ba câu giải thích nằm chồng một chỗ nên khối này cao bằng nhau từ lúc chưa có dữ liệu tới lúc đổi nấc: ô giao việc bên dưới không tụt */
+/* Công tắc việc nền: nằm dưới cột lọc; điện thoại thì xuống cuối trang */
+.bv-cong { width: 100%; display: flex; flex-direction: column; gap: var(--space-6); margin-top: var(--space-8); padding: var(--space-12) var(--space-12) var(--space-4); border-top: 1px solid var(--hairline); }
+.bv-cong-dau { display: flex; flex-direction: column; gap: var(--space-6); }
+.bv-cong-dau strong { font-size: var(--fs-13); font-weight: var(--fw-600); }
+.bv-cong .chon-tong { padding: 2px; width: 100%; }
+.bv-cong .chon-tong label { flex: 1; }
+.bv-cong .chon-tong span { padding: var(--space-6) var(--space-4); font-size: var(--fs-13); text-align: center; white-space: nowrap; }
+.thu .bv-cong { display: none; }
+/* Ba câu giải thích nằm chồng một chỗ nên khối này cao bằng nhau từ lúc chưa có dữ liệu tới lúc đổi nấc */
 .bv-giai { display: grid; }
-.bv-giai > p { grid-area: 1 / 1; visibility: hidden; }
+.bv-giai > p { grid-area: 1 / 1; visibility: hidden; font-size: var(--fs-13); }
 .bv-giai > .xem { visibility: visible; }
 .bv-cong :disabled + span { cursor: default; }
+.bv-het { align-self: flex-start; }
+.kd-dau > p { flex: 1; }
+/* Hàng đầu của các trang nhóm Làm việc trên điện thoại: ô tìm và nút cùng một hàng, nút phụ chỉ còn hình */
+@media (max-width: 860px) {
+  .kd-gon.kd-dau, .kd-gon .kd-dau { flex-wrap: nowrap; }
+  .kd-gon.kd-dau > input, .kd-gon .kd-dau > input { flex: 1 1 100px; min-width: 0; }
+  .bv-nut-gio { width: 44px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+  .kd:has(.bv-cong) .kd-loc { display: contents; }
+  .kd:has(.bv-cong) .kd-dong { margin-inline: calc(-1 * var(--space-12)); width: auto; }
+  .kd .bv-cong { order: 1; margin-top: 0; }
+  .bv-cong.cho, .chi-rong { display: none; } /* cuối trang: đợi có danh sách rồi mới hiện, khỏi bị đẩy xuống */
+}
 .bv-phan { display: flex; flex-direction: column; gap: var(--space-10); margin-top: var(--space-6); }
 .bv-phan > h2 { font-size: var(--fs-18); font-weight: var(--fw-600); }
 .bv-phan > .ds-the { gap: var(--space-10); }

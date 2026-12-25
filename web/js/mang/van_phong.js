@@ -59,7 +59,7 @@ async function ve(goc) {
   function veLai() {
     if (!ds.length) return;
     const lam = ds.filter((c) => c.dang.length).length;
-    const chu = ds.length === 1 ? "Chưa có chuyên gia nào. Thêm người ở trang Chuyên gia, hoặc nói với Zero nghề anh chị cần." : lam ? `${lam} người đang làm việc` : "Mọi người đang rảnh";
+    const chu = ds.length === 1 ? "Mới có Zero. Thêm người ở thẻ Mọi chuyên gia." : lam ? `${lam} người đang làm việc` : "Mọi người đang rảnh";
     if (noi.textContent !== chu) noi.textContent = chu;
     if (kieu !== "3d") {
       khung.querySelector(".vp-ds").replaceChildren(...ds.map((c, i) => h("li", { class: c.dang.length ? "dang" : "" }, h("a", { href: PHONG(c.ma) },
