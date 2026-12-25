@@ -14,12 +14,13 @@
       dispatchEvent(new Event("tong"));
     },
     veCot() { if (g.cot.ben) g.cot.ben = Math.min(360, Math.max(240, g.cot.ben)); for (const k of ["ben", "xem"]) g.cot[k] ? goc.style.setProperty(`--cot-${k}`, g.cot[k] + "px") : goc.style.removeProperty(`--cot-${k}`); },
-    // d: trọn bộ lựa chọn máy chủ vừa trả
+    // d: trọn bộ lựa chọn máy chủ vừa trả. Y như đang dùng thì không vẽ lại: khối Giao diện đang mở mà thay hết nút dưới tay người ta là bấm hụt
     nhan(d) {
+      const gon = (x) => JSON.stringify(Object.entries(x).filter(([, v]) => v).sort()), nhuCu = gon(d) === gon(g.dat) && (!d.tong || d.tong === localStorage.getItem("zero.tong"));
       g.dat = d;
       localStorage.setItem("zero.giao_dien", JSON.stringify(d));
       if (d.tong) localStorage.setItem("zero.tong", d.tong);
-      g.ve();
+      if (!nhuCu) g.ve();
     },
     // Đổi thấy ngay rồi mới gửi đi. Giá trị trống là về như ban đầu
     doi(moi) {

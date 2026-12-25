@@ -183,15 +183,17 @@ function dungKhung() {
 
   // Làm bằng phím mà thứ vừa bấm biến mất (tích xong một việc, sang thẻ khác) thì con trỏ về thứ đứng thay chỗ nó, không rơi về đầu trang
   const BAM = "a[href], button, input, textarea, select, summary", bamDuoc = () => [...trang.querySelectorAll(BAM)].filter((e) => !e.disabled && e.checkVisibility());
-  let bangPhim = false, choPhim = null;
-  document.addEventListener("pointerdown", () => { bangPhim = false; choPhim = null; }, { capture: true, signal: boNghe.signal });
-  document.addEventListener("keydown", (e) => { bangPhim = true; if (["Enter", " "].includes(e.key) && trang.contains(e.target)) choPhim = { e: e.target, i: bamDuoc().indexOf(e.target), het: performance.now() + 4000 }; }, { capture: true, signal: boNghe.signal });
-  new MutationObserver(() => {
-    if (!choPhim || document.activeElement !== document.body || document.querySelector("dialog[open]")) return;
+  let bangPhim = false, choPhim = null, dangNhan = false; // dangNhan: phím còn đang đè. Đưa con trỏ sang nút khác ngay lúc này thì chính cú Enter đó bấm luôn nút mới
+  document.addEventListener("pointerdown", () => { bangPhim = dangNhan = false; choPhim = null; }, { capture: true, signal: boNghe.signal });
+  document.addEventListener("keydown", (e) => { bangPhim = dangNhan = true; if (["Enter", " "].includes(e.key) && trang.contains(e.target)) choPhim = { e: e.target, i: bamDuoc().indexOf(e.target), het: performance.now() + 4000 }; }, { capture: true, signal: boNghe.signal });
+  const veCho = () => {
+    if (!choPhim || dangNhan || document.activeElement !== document.body || document.querySelector("dialog[open]")) return;
     const { e, i, het } = choPhim; if (performance.now() > het) return void (choPhim = null);
     if (i < 0 || e.isConnected && !e.disabled && e.checkVisibility()) return;
     const ds = bamDuoc(); choPhim = null; ds[Math.min(i, ds.length - 1)]?.focus({ preventScroll: true });
-  }).observe(trang, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "disabled", "open"] });
+  };
+  document.addEventListener("keyup", () => { dangNhan = false; veCho(); }, { capture: true, signal: boNghe.signal });
+  new MutationObserver(veCho).observe(trang, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "disabled", "open"] });
 
   let maTruoc, meTruoc;
   function doiTrang() {

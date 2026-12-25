@@ -212,7 +212,7 @@ async function moLoa() {
 const tu = (chu) => thuong(chu).match(/[\p{L}\d]+/gu) || [];
 const conDau = (chu) => (chu.normalize("NFC").toLowerCase().match(/[\p{L}\d]+/gu) || []).join(" "); // còn dấu, vì "đúng rồi" không phải là "dừng rồi"
 const BAO_DUNG = /^(dừng|ngừng|thôi|khoan|im)( \S+){0,2}$/, CUP = /^(cúp máy|tắt máy|kết thúc cuộc gọi|tạm biệt)( |$)/;
-export async function goiThoai(soan, nutBam) {
+export async function goiThoai(soan) {
   if (dangMo) return dangMo.dong();
   if (!(await sanSang())) return;
   let may, o, loa, tatMic = false, khoaMan;
@@ -270,10 +270,9 @@ export async function goiThoai(soan, nutBam) {
     t.nutMic.title = tatMic ? "Bật mic" : "Tắt mic"; t.nutMic.setAttribute("aria-label", t.nutMic.title);
     t.chu(""); veTt();
   });
-  nutBam.setAttribute("aria-pressed", "true");
   const cuoc = dangMo = { dong() {
     if (dangMo === cuoc) dangMo = null;
-    may?.dong(); o?.dong(); loa?.dong(); khoaMan?.release(); t.el.remove(); nutBam.setAttribute("aria-pressed", "false");
+    may?.dong(); o?.dong(); loa?.dong(); khoaMan?.release(); t.el.remove();
   } };
   t.noi("cho", "Đang nối");
   try {
@@ -291,8 +290,8 @@ export async function goiThoai(soan, nutBam) {
 
 export const oSoan = (soan) => {
   const go = nutHinh("mic", "Nói để gõ", () => noiDeGo(soan, go).catch(baoLoi), { "aria-pressed": "false", class: "tron" });
-  const g = nutHinh("goi", "Gọi thoại với Zero", () => goiThoai(soan, g).catch(baoLoi), { "aria-pressed": "false", class: "tron" });
-  return h("span", { class: "nut-tieng" }, go, g);
+  soan.mucThem.push(["goi", "Gọi thoại với Zero", () => goiThoai(soan).catch(baoLoi)]);
+  return h("span", { class: "nut-tieng" }, go);
 };
 
 // ---------- đọc to một câu trả lời ----------

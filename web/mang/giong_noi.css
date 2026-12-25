@@ -1,7 +1,7 @@
 /* Giọng nói: hai nút ở ô soạn, thanh cuộc gọi trên ô soạn, hộp chọn cách nghe */
 .nut-tieng { display: inline-flex; gap: var(--space-4); }
 .nut-tieng [aria-pressed=true] { background: var(--accent-wash-2); color: var(--accent-ink); }
-.thoai { display: flex; align-items: center; gap: var(--space-10); max-width: 900px; margin: 0 auto var(--space-8); padding: var(--space-8) var(--space-8) var(--space-8) var(--space-14); background: var(--bg2); border: 1px solid var(--ke); border-radius: var(--radius-14); }
+.thoai { display: flex; align-items: center; gap: var(--space-10); max-width: var(--cot-doc); margin: 0 auto var(--space-8); padding: var(--space-8) var(--space-8) var(--space-8) var(--space-14); background: var(--mat); border: 1px solid var(--ke); border-radius: var(--bo-16); }
 .thoai-than { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .thoai strong { font-size: var(--fs-15); font-weight: var(--fw-600); }
 .thoai-chu { overflow: hidden; font-size: var(--fs-14); color: var(--text2); white-space: nowrap; text-overflow: ellipsis; direction: rtl; text-align: left; unicode-bidi: plaintext; }

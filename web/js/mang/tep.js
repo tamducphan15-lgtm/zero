@@ -298,9 +298,10 @@ function moCanhChat(t, chiGan = false) {
   const o = ngan();
   if (!o) return setTimeout(() => moCanhChat(t, chiGan)); // trang chat còn đang dựng
   canhChat?.xem.roi();
-  const xem = taoXem(t, { dong, trongNgan: true, hoiZero: () => { an(); document.querySelector(".soan textarea")?.focus(); } });
+  const xem = taoXem(t, { dong: dongDep, trongNgan: true, hoiZero: () => { an(); document.querySelector(".soan textarea")?.focus(); } });
   canhChat = { xem, doan: "" };
   o.replaceChildren(xem.el);
+  if (o.hidden && !chiGan && !document.body.classList.contains("dang-no")) vaoNgan(o);
   if (!(chiGan && hep.matches)) {
     if (o.hidden && hep.matches) history.pushState({ xem: 1 }, ""); // nút Quay lại của điện thoại đóng ngăn này trước
     o.hidden = false;
@@ -311,12 +312,24 @@ function moCanhChat(t, chiGan = false) {
 export function moCanh(ten, than, them) {
   if (canhChat) dong();
   const o = ngan();
-  o.replaceChildren(h("div", { class: "tep-xem canh-tam" }, h("div", { class: "hang canh-dau" }, h("strong", {}, ten), h("span", { class: "day" }), them, nutHinh("dong", "Đóng", dong)), than));
+  o.replaceChildren(h("div", { class: "tep-xem canh-tam" }, h("div", { class: "hang canh-dau" }, h("strong", {}, ten), h("span", { class: "day" }), them, nutHinh("dong", "Đóng", dongDep)), than));
+  if (o.hidden) vaoNgan(o);
   if (o.hidden && hep.matches) history.pushState({ xem: 1 }, "");
   o.hidden = false;
 }
 function an() { const o = ngan(); if (o && !o.hidden && hep.matches) { o.hidden = true; if (history.state?.xem) history.back(); } }
 function dong() { an(); const o = ngan(); canhChat?.xem.roi(); canhChat = null; if (o) { o.hidden = true; o.replaceChildren(); } veChip(); }
+// Ngăn vào từ mép phải và ra lại đúng đường đó. Mở từ thẻ tệp thì đóng là thu về thẻ
+const itDong = matchMedia("(prefers-reduced-motion: reduce)");
+const vaoNgan = (o) => { if (!itDong.matches) o.animate([{ opacity: 0, transform: "translateX(32px)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }); };
+function dongDep() {
+  const o = ngan();
+  if (!o || o.hidden || itDong.matches || !document.startViewTransition) return dong();
+  const the = canhChat && [...document.querySelectorAll(".the-tep")].findLast((x) => x.dataset.duong === canhChat.xem.duong), r = the?.getBoundingClientRect(), ten = r && r.bottom > 60 && r.top < innerHeight - 60 ? "the-tep" : "ngan-xem";
+  o.style.viewTransitionName = ten;
+  const v = document.startViewTransition(() => { o.style.viewTransitionName = ""; dong(); if (ten === "the-tep") the.style.viewTransitionName = ten; });
+  v.finished.catch(() => {}).then(() => { if (the) the.style.viewTransitionName = ""; });
+}
 export const roiNao = async () => { await luuHet(); if (canhChat) dong(); };
 addEventListener("popstate", () => { const o = ngan(); if (o && !o.hidden && hep.matches && !history.state?.xem) dong(); });
 

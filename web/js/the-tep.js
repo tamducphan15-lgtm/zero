@@ -18,18 +18,19 @@ function hinhTep(kieu) { // tờ giấy có ô kẻ cho bảng, có dòng chữ 
 async function noRa(the, duong) {
   const mo = () => (gop.moTep[0] || moTep)(duong).catch(baoLoi);
   if (!document.startViewTransition || itDong.matches) return mo();
-  the.style.viewTransitionName = "the-tep";
+  the.style.viewTransitionName = "the-tep"; document.body.classList.add("dang-no");
   let ngan;
   const v = document.startViewTransition(async () => { the.style.viewTransitionName = ""; await mo(); ngan = document.querySelector(".ngan-xem:not([hidden])"); if (ngan) ngan.style.viewTransitionName = "the-tep"; });
   await v.finished.catch(() => {});
   if (ngan) ngan.style.viewTransitionName = "";
+  document.body.classList.remove("dang-no");
 }
 
 export function taoTheTep(duong, moi) {
   const ten = tenTep(duong), [, kieu, tenLoai, donVi] = loaiCua(ten);
   const phu = h("span", { class: "tt-phu" }), xem = h("div", { class: "tt-xem", "aria-hidden": "true", hidden: true }), trong = h("div", { class: "tt-trong" }), nutCho = h("div", { class: "hang" });
   xem.append(trong);
-  const el = h("section", { class: "the-tep dang", "aria-label": "Tệp " + ten }, h("div", { class: "tt-dau" }, hinhTep(kieu), h("div", { class: "tt-chu" }, h("strong", { title: duong }, ten), phu), nutCho), xem);
+  const el = h("section", { class: "the-tep dang", "aria-label": "Tệp " + ten, "data-duong": duong }, h("div", { class: "tt-dau" }, hinhTep(kieu), h("div", { class: "tt-chu" }, h("strong", { title: duong }, ten), phu), nutCho), xem);
   let chu = "", soDong = 0, xong = false, soCuoi = 0;
   const vietO = (c) => c.startsWith("=") ? h("i", {}, "tự tính") : /^-?\d{4,}$/.test(c) ? (+c).toLocaleString("vi-VN") : c;
   const dongBang = (o) => h("div", { class: "tt-dong" }, o.map((c) => h("span", {}, vietO(c))));

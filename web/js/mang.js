@@ -8,7 +8,7 @@
 //   nutTin  = (tin, khung) => phần tử hoặc null            nút thêm dưới một câu trả lời
 //   dauTin  = (tin, khung) => phần tử hoặc null            khối hiện trên các bước, cả lúc đang làm; thứ `l.ke` gửi ra nằm ở tin.mang
 //   duoiTin = (tin, khung) => phần tử hoặc null            khối hiện dưới chữ của câu trả lời
-//   oSoan   = (soan) => phần tử hoặc null                  nút thêm ở ô soạn
+//   oSoan   = (soan) => phần tử hoặc null                  nút thêm ở ô soạn, đứng cạnh nút gửi; việc ít dùng thì soan.mucThem.push([hình, tên, việc]) để nằm trong thực đơn dấu cộng
 //   lenh    = [{ ma, ten, goi, chay(soan, chu, tep) }]     lệnh gõ bằng dấu / ở ô soạn; `goi` là lời gợi phần gõ sau, không có thì chọn là chạy luôn. tep: tệp đang đính, chỉ khi có nhanTep
 //   moTep   = (duong) => hứa                             mở một tệp của bộ não ngay trên trang; không mảng nào khai thì tệp mở ở thẻ mới
 //   kemGui  = () => ({ ten: du }) hoặc hứa của nó         gửi kèm mỗi câu hỏi; phía máy chủ nằm ở json.loads(l.hoi["vet"])["trang"]

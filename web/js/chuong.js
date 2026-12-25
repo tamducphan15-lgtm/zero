@@ -1,8 +1,7 @@
 // Chuông: việc theo lịch xong, lời nhắc tới giờ, thẻ cần bấm. Hỏi máy chủ vài giây một lần, trang ẩn thì thưa hơn.
 import { h, bieu, nutHinh, nut, bao, baoLoi, lucNao, datTieuDe } from "./dom.js";
-import { goi, lay, phien } from "./goi.js";
+import { goi, lay, phien, xung } from "./goi.js";
 import { gop } from "./mang.js";
-import { xung } from "./goi-y.js";
 
 const HINH = { ket_qua: "xong", chua_lam: "dong", nhac: "chuong", can_quyet: "hoi", hong: "canh_bao", da_xong: "xong" };
 const RA_SAO = { ket_qua: "Xong", chua_lam: "Chưa làm", nhac: "Lời nhắc", can_quyet: "Cần bấm", hong: "Cần xem", da_xong: "Đã xong" }; // da_xong: từng cần bấm, nay có người bấm rồi

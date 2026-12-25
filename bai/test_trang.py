@@ -540,8 +540,12 @@ def test_hop_thu_loi_bao_dai_khong_che_tin_khach(p, cuoc_khach, rong):
 
 def test_loi_nhac_phim_hien_tron_hoac_an_han(p):
     o = p.locator(".soan-phim")
+    expect(o).to_have_count(0)  # ô trống không dạy phím
+    p.locator(".soan textarea").fill("noi Xin chào.")
+    p.keyboard.press("Enter")
+    expect(o).to_have_text("Tab để dùng câu gợi ý")
     expect(o).to_be_visible()
-    p.locator(".soan-the").evaluate("e => { e.style.width = '400px'; }")
+    p.locator(".soan-the").evaluate("e => { e.style.width = '340px'; }")
     expect(o).to_be_hidden()
 
 
@@ -851,7 +855,7 @@ def test_luc_doi_thay_y_zero_dang_nghi_co_chu_thi_het(p, tam, tmp_path):
     o.fill(f"nghi {tep.as_posix()}")
     o.press("Enter")
     y = p.locator(".y-nghi")
-    expect(y).to_have_text("Tôi sẽ cộng từng món rồi mới viết.")  # câu còn dở thì chưa hiện
+    expect(y).to_have_text(re.compile("^(Anh chị cần bảng giá ba món|Tôi sẽ cộng từng món rồi mới viết|Đếm lại ba món trong bảng giá)"))  # câu còn dở thì chưa hiện
     expect(p.locator(".dang-chay")).to_contain_text("Zero đang nghĩ")
     tep.write_text("x")
     expect(p.locator(".zero .van-ban")).to_have_text("Xong bảng giá.")
