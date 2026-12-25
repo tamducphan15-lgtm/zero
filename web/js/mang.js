@@ -21,11 +21,11 @@
 //   data-moi    đặt data-moi="<số>" lên liên kết thanh bên của trang (.muc[href="#/<ma>"]) khi có thứ mới chưa xem, bỏ thuộc tính khi hết: khung vẽ số đó cạnh tên trang, nhóm đang gập thì tên nhóm mang tổng
 //   bao()       nằm giữa đáy màn, ở Trò chuyện thì trên cùng khung chat; tự tắt, riêng lỗi ở lại tới khi đóng
 //   data-o-day  trang nào có thanh soạn ở đáy thì đặt thuộc tính này lên chính thanh đó: lời báo nổi đứng ngay trên nó, không che ô gõ và nút gửi
-// Trang danh sách thì dùng khung chung khungDs ở dom.js, đừng tự vẽ cột lọc và ô tìm (mẫu: ung-dung.js; không có gì để lọc thì bỏ `nhan`, mẫu: mang/ma_nguon.js):
+// Trang danh sách thì dùng khung chung khungDs ở dom.js, đừng tự vẽ cột lọc và ô tìm (mẫu: ung-dung.js; không có gì để lọc thì bỏ `nhan`, mẫu: mang/ma_nguon.js). Dòng số 0 tự ẩn, cột không còn gì để chọn tự ẩn, dòng đang chọn tự ghi vào địa chỉ:
 //   const khung = khungDs({ nhan: "Lọc ứng dụng", tim, nut: nut("Thêm", ...), doi: (ma) => bay(ma) });   tim: ô nhập của trang, trang tự nghe `input`; nut: một nút hay một mảng; doi: người ta vừa chọn dòng lọc nào
 //   goc.append(khung.el); khung.ds.append(danhSach);                                                       ds: chỗ đặt danh sách
 //   khung.datLoc([{ ma: "", ten: "Tất cả", bt: "luoi", so: 12 }, { ma: "a", ten: "Loại A", bt: "tep", so: 3, nhom: "Loại" }]);   gọi lại mỗi khi số đổi; `nhom` là tên nhóm đứng trên dòng đó
-//   khung.chon("");                                                                                        chọn một dòng, có gọi doi(). Không nhớ dòng đã chọn; việc gập cột thì khung nhớ, chung cho mọi trang
+//   khung.chon("");                                                                                        chọn một dòng, có gọi doi(). Lúc chưa có số thì để so: CHUA_BIET. Việc gập cột khung nhớ, chung cho mọi trang
 import { lay } from "./goi.js";
 
 export const gop = { trang: [], caiDat: [], nutTin: [], dauTin: [], duoiTin: [], oSoan: [], lenh: [], moTep: [], kemGui: [], viecTep: [], duoiTep: [], nutChuong: [], roiNao: [] };

@@ -36,8 +36,7 @@ def test_viec_loc_theo_cot_tim_va_xem_tat_ca(p, tam, bay_viec_xong):  # noqa: F8
     expect(p.get_by_role("heading", name="Sắp tới")).to_be_hidden()
     loc(p, "Lọc việc", "Sắp tới").click()
     expect(p.locator(".bv-dong:visible")).to_have_text([re.compile("Báo doanh thu")])
-    loc(p, "Lọc việc", "Đang chạy").click()
-    expect(p.locator(".trong:visible")).to_have_text("Không có việc nào ở mục này.")
+    expect(loc(p, "Lọc việc", "Đang chạy")).to_be_hidden()  # không có việc nào đang chạy thì không có dòng số 0
     p.get_by_role("searchbox", name="Tìm việc").fill("xong 3")  # gõ là tìm trong mọi việc
     expect(p.locator(".bv-dong:visible")).to_have_text([re.compile("Việc xong 3")])
     expect(loc(p, "Lọc việc", "Tất cả")).to_have_attribute("aria-pressed", "true")
@@ -141,9 +140,10 @@ def test_cua_toi_them_loc_va_tim(p, tam):  # noqa: F811
     expect(p.locator(".vt-ten:visible")).to_have_text(["Đi bộ"])
     loc(p, "Lọc Của tôi", "Không hạn").click()
     expect(p.locator(".vt-ten:visible")).to_have_text(["Mua bột mì"])
-    loc(p, "Lọc Của tôi", "Lịch hẹn").click()
+    expect(loc(p, "Lọc Của tôi", "Lịch hẹn")).to_be_hidden()  # chưa có hẹn nào thì không có dòng số 0
+    loc(p, "Lọc Của tôi", "Thói quen").click()
     p.get_by_role("button", name="Thêm mới").click()
-    expect(p.locator(".vt-o-them").get_by_role("radio", name="Lịch hẹn")).to_be_checked()  # đang lọc loại nào thì ô thêm mở đúng loại đó
+    expect(p.locator(".vt-o-them").get_by_role("radio", name="Thói quen")).to_be_checked()  # đang lọc loại nào thì ô thêm mở đúng loại đó
     p.locator(".vt-o-them").get_by_text("Việc cần làm", exact=True).click()
     ten.fill("Gọi thợ")
     ten.press("Enter")
@@ -228,12 +228,10 @@ def test_su_kien_cau_mau_mo_dung_loai_va_loc_theo_bat_tat(p, tam):  # noqa: F811
     p.get_by_role("button", name="Thêm nơi báo tin").click()
     p.get_by_label("Tên", exact=True).fill("Đơn mới")
     p.get_by_text("Chỉ báo cho tôi").click()
-    loc(p, "Lọc nơi báo tin", "Đang tắt").click()
     p.get_by_role("button", name="Tạo địa chỉ").click()
-    expect(p.get_by_text("Chép địa chỉ này ngay.")).to_be_visible()  # vừa tạo thì về Tất cả để thấy địa chỉ, dù đang lọc
+    expect(p.get_by_text("Chép địa chỉ này ngay.")).to_be_visible()
     p.get_by_role("switch", name="Bật: Đơn mới").click()
-    loc(p, "Lọc nơi báo tin", "Đang bật").click()
-    expect(p.locator(".trong:visible")).to_have_text("Mục này chưa có gì.")
+    expect(loc(p, "Lọc nơi báo tin", "Đang bật")).to_be_hidden()  # không còn cái nào bật thì không có dòng số 0
     loc(p, "Lọc nơi báo tin", "Đang tắt").click()
     expect(p.locator("article h2")).to_have_text(["Đơn mới"])
     for n in tam.goi("GET", "/api/su-kien"):

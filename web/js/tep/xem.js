@@ -14,8 +14,8 @@ const q = (duong) => "duong=" + encodeURIComponent(duong);
 export function thucDon(ten, hinh, ds, { chu } = {}) {
   const n = chu ? nut(ten, mo, { bt: hinh, "aria-haspopup": "menu" }) : nutHinh(hinh, ten, mo, { "aria-haspopup": "menu" });
   function mo() {
-    const m = h("div", { class: "tep-don", popover: "auto", role: "menu" }, ds().filter(Boolean).map(([bt, chu_, viec]) => typeof viec === "string"
-      ? h("a", { role: "menuitem", href: viec, download: "", onclick: () => m.hidePopover() }, bieu(bt), chu_) : h("button", { type: "button", role: "menuitem", onclick: () => { m.hidePopover(); viec(); } }, bieu(bt), chu_)));
+    const m = h("div", { class: "tep-don", popover: "auto", role: "menu" }, ds().filter(Boolean).map(([bt, chu_, viec, nguy]) => typeof viec === "string"
+      ? h("a", { role: "menuitem", href: viec, download: "", onclick: () => m.hidePopover() }, bieu(bt), chu_) : h("button", { type: "button", role: "menuitem", class: nguy && "nguy", onclick: () => { m.hidePopover(); viec(); } }, bieu(bt), chu_)));
     m.addEventListener("toggle", (e) => { if (e.newState === "closed") m.remove(); });
     m.addEventListener("keydown", (e) => {
       const muc = [...m.children], i = muc.indexOf(document.activeElement), d = { ArrowDown: 1, ArrowUp: -1 }[e.key];

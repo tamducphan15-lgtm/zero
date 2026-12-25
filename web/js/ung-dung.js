@@ -1,5 +1,5 @@
 // Trang Ứng dụng, trang mẫu của khungDs: cột lọc bên trái, bên phải là ô tìm, ứng dụng đã nối rồi tới lưới ứng dụng nối được. Thứ ngoài kho thì dán địa chỉ ở nút "Thêm ứng dụng khác".
-import { h, nut, bieu, oNhap, khoiLoi, hop, bao, thuong, khungDs, conTrong } from "./dom.js";
+import { h, nut, bieu, oNhap, khoiLoi, hop, bao, thuong, khungDs, conTrong, CHUA_BIET } from "./dom.js";
 import { goi, lay, phien } from "./goi.js";
 import { theTelegram } from "./telegram.js";
 import { theUngDung, formNoi } from "./the-ung-dung.js";
@@ -10,8 +10,8 @@ const TAT_CA = "", DA_NOI = "da-noi", CHUA_NOI = "chua-noi", TELEGRAM = "telegra
 
 // con: mã một ứng dụng trong kho, từ Ctrl K: mở sẵn hộp nối, đã nối thì đưa tới thẻ của nó
 export async function trangUngDung(goc, con) {
-  const tim = h("input", { type: "search", placeholder: "Tìm ứng dụng, ví dụ Gmail, KiotViet", "aria-label": "Tìm ứng dụng", oninput: () => khung.chon(TAT_CA) }); // gõ là tìm trong mọi ứng dụng
-  const khung = khungDs({ nhan: "Lọc ứng dụng", tim, nut: nut("Thêm ứng dụng khác", moDan, { bt: "them" }), doi: (ma) => { loc = ma; if (ma) tim.value = ""; bay(); } });
+  const tim = h("input", { type: "search", placeholder: innerWidth > 860 ? "Tìm ứng dụng, ví dụ Gmail, KiotViet" : "Tìm ứng dụng", "aria-label": "Tìm ứng dụng", oninput: () => khung.chon(TAT_CA) }); // gõ là tìm trong mọi ứng dụng
+  const khung = khungDs({ nhan: "Lọc ứng dụng", tim, nut: nut(h("span", {}, "Thêm", h("span", { class: "chi-may" }, " ứng dụng khác")), moDan, { bt: "them" }), doi: (ma) => { loc = ma; if (ma) tim.value = ""; bay(); } });
   const oNoi = h("div", { class: "ds-the" }), luoi = h("div", { class: "kho-luoi" }), oTrong = h("div"), telegram = theTelegram();
   let loc = TAT_CA, kho = [], noi = []; // noi: ứng dụng đã nối, mới nhất đứng đầu, kèm thẻ của nó
   goc.append(khung.el);
@@ -28,9 +28,9 @@ export async function trangUngDung(goc, con) {
 
   const moNoi = (m) => { const d = hop("Nối " + m.ten, formNoi(m, (k) => { d.close(); moiNoi(k); })); return d; };
   const muc = (m) => h("button", { type: "button", class: "kho-muc", onclick: () => moNoi(m) }, h("strong", {}, m.ten), h("span", { class: "nho" }, m.mo_ta), h("span", { class: "kho-cach" }, CACH[m.cach]));
-  function dem() {
+  function dem(biet = true) {
     const chua = kho.filter((m) => !daNoi(m)), cua = (n) => chua.filter((m) => m.nhom === n).length + noi.filter(({ k }) => nhomCua(k) === n).length;
-    khung.datLoc([{ ma: TAT_CA, ten: "Tất cả", bt: "luoi", so: chua.length + noi.length }, { ma: DA_NOI, ten: "Đã nối", bt: "xong", so: noi.length }, { ma: CHUA_NOI, ten: "Chưa nối", bt: "ung_dung", so: chua.length },
+    khung.datLoc([{ ma: TAT_CA, ten: "Tất cả", bt: "luoi", so: biet ? chua.length + noi.length : CHUA_BIET }, { ma: DA_NOI, ten: "Đã nối", bt: "xong", so: biet ? noi.length : CHUA_BIET }, { ma: CHUA_NOI, ten: "Chưa nối", bt: "ung_dung", so: biet ? chua.length : CHUA_BIET },
       ...[...new Set(kho.map((m) => m.nhom))].map((n, i) => ({ ma: n, ten: n, bt: HINH[n], so: cua(n), nhom: !i && "Loại" })), { ma: TELEGRAM, ten: "Telegram", bt: "chat" }]);
   }
   // Bày đúng những gì dòng lọc và ô tìm đang chọn
@@ -66,9 +66,9 @@ export async function trangUngDung(goc, con) {
   }
 
   const nap = async (d) => { try { return await lay(d); } catch (e) { khung.ds.append(khoiLoi(e)); return []; } };
-  dem(); // cột lọc có sẵn chỗ, dữ liệu về mới bày danh sách: không gì bị đẩy đi
+  dem(false); // cột lọc có sẵn chỗ, dữ liệu về mới bày danh sách: không gì bị đẩy đi
   const [co, cac] = await Promise.all([nap("/ket-noi"), nap("/ung-dung/kho")]);
-  kho = cac; co.forEach((k) => them(k)); dem(); khung.chon(TAT_CA); khung.ds.append(oNoi, luoi, oTrong, telegram);
+  kho = cac; co.forEach((k) => them(k)); dem(); bay(); khung.ds.append(oNoi, luoi, oTrong, telegram);
   const can = con && goc.isConnected && kho.find((m) => m.ma === con);
   if (can) {
     history.replaceState(null, "", "#/ung-dung"); // lần sau tìm lại đúng ứng dụng này vẫn mở

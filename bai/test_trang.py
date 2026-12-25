@@ -556,8 +556,7 @@ def test_trang_ung_dung_loc_theo_cot_ben_trai_va_nho_cot_da_gap(p):
     p.get_by_role("searchbox", name="Tìm ứng dụng").fill("kiot")  # gõ là tìm trong mọi ứng dụng
     expect(p.locator(".kho-muc strong")).to_have_text(["KiotViet"])
     expect(loc.get_by_role("button", name="Tất cả")).to_have_attribute("aria-pressed", "true")
-    loc.get_by_role("button", name="Đã nối").click()
-    expect(p.locator(".trong")).to_contain_text("Chưa nối ứng dụng nào.")
+    expect(loc.get_by_role("button", name="Đã nối")).to_be_hidden()  # chưa nối gì thì dòng số 0 không hiện
     p.get_by_role("button", name="Thêm ứng dụng khác").click()
     expect(p.get_by_role("dialog").get_by_role("textbox")).to_be_focused()
     p.get_by_role("dialog").get_by_role("textbox").fill(json.dumps({"mcpServers": {"Sổ quán": {"command": sys.executable, "args": [str(Path(__file__).with_name("may_mcp.py"))]}}}))

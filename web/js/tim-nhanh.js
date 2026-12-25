@@ -21,10 +21,10 @@ function vaoTrang() {
   const goc = document.getElementById("trang"), het = Date.now() + 4000, giu = document.activeElement;
   const thu = () => {
     if (!goc.isConnected || Date.now() > het || document.querySelector("dialog[open]") || goc.contains(document.activeElement) || ![document.body, giu].includes(document.activeElement)) return theo.disconnect(); // trang đã tự đặt con trỏ, hay người ta đã bấm chỗ khác
-    const o = goc.querySelector(".soan textarea") || [...goc.querySelectorAll(":is(.trang-cot, .trong) :is(a[href], button, input, textarea, select, summary):not([type=radio], [type=checkbox], [type=file], :disabled)")].find((e) => e.checkVisibility());
+    const o = goc.querySelector(".soan textarea") || [...goc.querySelectorAll(":is(.trang-cot, .trong) :is(a[href], button, input, textarea, select, summary):not([type=radio], [type=checkbox], [type=file], :disabled)")].find((e) => e.checkVisibility({ visibilityProperty: true }));
     if (o) { theo.disconnect(); o.focus({ preventScroll: true }); }
   }, theo = new MutationObserver(thu);
-  theo.observe(goc, { childList: true, subtree: true }); thu();
+  theo.observe(goc, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"] }); thu();
 }
 
 let dangMo = null;

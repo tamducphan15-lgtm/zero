@@ -1,5 +1,5 @@
 // Wiki: xem, tìm ghi chú; chỗ cần người xem; dòng "Đã ghi vào Wiki" dưới câu trả lời.
-import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, lucNao, khungDs, conTrong } from "../dom.js";
+import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, lucNao, khungDs, conTrong, CHUA_BIET } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { veVao, nutTep, noiWiki } from "../markdown.js";
 import { thucDon, taoXem, doiTen, chuyenCho, boTep, diaTrang } from "../tep/xem.js";
@@ -7,7 +7,9 @@ import { thucDon, taoXem, doiTen, chuyenCho, boTep, diaTrang } from "../tep/xem.
 const ngay = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4);
 const dia = (duong) => "#/wiki/" + encodeURIComponent(duong);
 const sangSua = (duong) => location.replace(dia(duong) + "?sua"); // thay địa chỉ chứ không thêm, để nút lùi về thẳng chỗ trước đó
-const thuMuc = (duong) => duong.split("/").slice(0, -1).join(" / ");
+const TRONG_WIKI = /^Wiki\//; // Zero để ghi chú mới ở đây, nên tầng này không nói thêm điều gì
+const thuMuc = (duong) => duong.replace(TRONG_WIKI, "").split("/").slice(0, -1).join(" / ");
+const nhomCua = (duong) => thuMuc(duong).split(" / ")[0];
 const lamNut = (viec) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await viec(); } catch (x) { baoLoi(x); b.disabled = false; } };
 const moHomNay = async () => { location.hash = dia((await goi("POST", "/wiki/hom-nay")).duong); };
 
@@ -99,15 +101,15 @@ function ghiNhanh(xong) {
 const TAT_CA = "", CAN_XEM = "can-xem", MOI_LAN = 60; // các dòng lọc còn lại là "/" rồi tới tên thư mục
 
 async function veDanhSach(goc, xemTruoc) {
-  let hen, lan = 0, tong, can, cacNhom = [], het; // tong, can: số ghi chú, số chỗ cần xem
+  let hen, lan = 0, tong = CHUA_BIET, can = CHUA_BIET, cacNhom = [], het; // tong, can: số ghi chú, số chỗ cần xem
   const than = h("div", { class: "ds-the" });
   const oTim = h("input", { type: "search", placeholder: "Tìm trong ghi chú", "aria-label": "Tìm trong ghi chú", oninput: () => { clearTimeout(hen); hen = setTimeout(() => khung.chon(TAT_CA), 160); } }); // gõ là tìm trong mọi ghi chú
   const khung = khungDs({ nhan: "Lọc ghi chú", tim: oTim, nut: [nut("Hôm nay", lamNut(moHomNay), { bt: "viec", kieu: "hep-hinh", title: "Mở ghi chú hôm nay" }), nut("Thêm", moi, { bt: "them", kieu: "nut-xac-nhan", title: "Tạo một ghi chú mới" })],
-    doi: (ma) => { clearTimeout(hen); if (ma) oTim.value = ""; ma === CAN_XEM ? napSoat() : ma ? napNhom(ma.slice(1)) : napDs(); } });
+    doi: (ma) => { clearTimeout(hen); if (ma) oTim.value = ""; if (xemTruoc && ma !== CAN_XEM) history.replaceState(history.state, "", "#/wiki"); ma === CAN_XEM ? napSoat() : ma ? napNhom(ma.slice(1)) : napDs(); } });
   goc.append(khung.el); khung.ds.append(than);
-  const datCot = () => khung.datLoc([{ ma: TAT_CA, ten: "Tất cả", bt: "luoi", so: tong }, { ma: CAN_XEM, ten: "Cần xem", bt: "hoi", so: can }, ...cacNhom.map(([t, n], i) => ({ ma: "/" + t, ten: t || "Ngoài thư mục", bt: "thu_muc", so: n, nhom: !i && "Thư mục" }))]);
+  const datCot = () => khung.datLoc([{ ma: TAT_CA, ten: "Tất cả", bt: "luoi", so: tong }, { ma: CAN_XEM, ten: "Cần xem", bt: "hoi", so: can }, ...cacNhom.map(([t, n], i) => ({ ma: "/" + t, ten: t || "Chưa xếp", bt: "thu_muc", so: n, nhom: !i && "Thư mục" }))]);
   // Mọi ghi chú, chỉ tên và ngày tạo, mới trước. Tài liệu của bot nằm ở trang Tệp, không phải ghi chú
-  const layHet = () => (het ??= lay("/wiki/do-thi").then((d) => d.cham.filter((x) => x[2] !== "Tài liệu").map(([duong, ten, nhom, tao]) => ({ duong, ten, nhom, sua: tao })).reverse()).catch((e) => { het = null; throw e; }));
+  const layHet = () => (het ??= lay("/wiki/do-thi").then((d) => d.cham.filter((x) => x[2] !== "Tài liệu").map(([duong, ten, , tao]) => ({ duong, ten, nhom: nhomCua(duong), sua: tao })).reverse()).catch((e) => { het = null; throw e; }));
 
   function moi() {
     const ten = h("input", { type: "text", required: true, maxlength: "90" });
@@ -168,7 +170,7 @@ async function veDanhSach(goc, xemTruoc) {
   const datDem = (s) => { can = Object.values(s).reduce((a, x) => a + x.length, 0); datCot(); };
   datCot();
   if (xemTruoc) khung.chon(CAN_XEM); else { await napDs(); lay("/wiki/soat").then(datDem, () => {}); }
-  layHet().then((ds) => { if (!goc.isConnected) return; const dem = new Map(); for (const t of ds) dem.set(t.nhom, (dem.get(t.nhom) || 0) + 1); cacNhom = [...dem].sort((a, b) => b[1] - a[1]); tong ??= ds.length; datCot(); }, () => {});
+  layHet().then((ds) => { if (!goc.isConnected) return; const dem = new Map(); for (const t of ds) dem.set(t.nhom, (dem.get(t.nhom) || 0) + 1); cacNhom = dem.size > 1 ? [...dem].sort((a, b) => !a[0] - !b[0] || b[1] - a[1]) : []; if (tong === CHUA_BIET) tong = ds.length; datCot(); }, () => {});
 }
 
 const ve = (goc, con) => { const [d, kem] = (con || "").split("?"), ten = decodeURIComponent(d); return !ten || ten === "can-xem" ? veDanhSach(goc, ten === "can-xem") : kem === "sua" ? veSua(goc, ten) : veMot(goc, ten); };

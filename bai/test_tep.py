@@ -381,6 +381,16 @@ def test_html_chay_trong_hop_con_pdf_thi_khong(tam, o):
     assert dau == ["sandbox allow-scripts", None]
 
 
+def test_dem_va_loc_theo_loai_o_moi_thu_muc(tam, o):
+    truoc = goi(tam, "GET", "/api/tep/loai")
+    (o / "Ảnh cũ").mkdir()
+    for ten in ("a.png", "Ảnh cũ/b.JPG", "gia.csv", "la.xyz"):
+        (o / ten).write_bytes(b"x")
+    sau = goi(tam, "GET", "/api/tep/loai?loai=anh")
+    assert sau["tong"] - truoc["tong"] == 4 and {k: n - truoc["dem"][k] for k, n in sau["dem"].items() if n != truoc["dem"][k]} == {"anh": 2, "bang": 1, "khac": 1, "thu_muc": 1}
+    assert {m[4] for m in sau["muc"] if m[4].startswith(o.name)} == {f"{o.name}/a.png", f"{o.name}/Ảnh cũ/b.JPG"} and len(sau["muc"]) == sau["dem"]["anh"]
+
+
 # ---------- kín giữa các bộ não ----------
 def test_nguoi_khac_khong_dung_toi_duoc(tam, nhi, nao, o):
     (o / "kín.txt").write_text("bí mật kín đáo", "utf-8")
