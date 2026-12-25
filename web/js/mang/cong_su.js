@@ -135,7 +135,7 @@ async function veNhip(goc) {
   const hen = setInterval(() => { if (!khung.isConnected) return clearInterval(hen); if (!document.hidden) nap().catch(() => {}); }, 5000);
 }
 
-export const trang = [{ ma: "chuyen-gia", ten: "Chuyên gia", bt: "chuyen_gia", nhom: "lam", thu: 5, rong: true, tenThe: "Mọi chuyên gia", tu: "nhân viên trợ lý nhịp", ta: "Mỗi người giỏi một nghề. Bấm để nói chuyện riêng, hoặc cứ hỏi Zero, Zero tự nhờ. Trong trò chuyện gõ @ rồi tên để gọi đúng người.", ve }];
+export const trang = [{ ma: "chuyen-gia", ten: "Chuyên gia", bt: "chuyen_gia", nhom: "lam", thu: 3, rong: true, tenThe: "Mọi chuyên gia", tu: "nhân viên trợ lý nhịp", ta: "Mỗi người giỏi một nghề. Bấm để nói chuyện riêng, hoặc cứ hỏi Zero, Zero tự nhờ. Trong trò chuyện gõ @ rồi tên để gọi đúng người.", ve }];
 
 // ---------- phần việc của chuyên gia, trên câu trả lời ----------
 const TT = { cho: "đợi tới lượt", dang: "đang làm", xong: "xong", loi: "chưa xong", dung: "đã dừng" }, hang = new Map();

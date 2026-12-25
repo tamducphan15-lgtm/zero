@@ -4,7 +4,6 @@
   --brain-vignette: radial-gradient(ellipse 74% 74% at 50% 43%, transparent 40%, rgba(226, 215, 201, 0.5) 100%);
 }
 .trang-cuon.do-thi-trang { overflow: hidden; display: flex; flex-direction: column; }
-.do-thi-trang > .trang-ta { max-width: none; margin: 0; padding-bottom: var(--space-12); }
 .do-thi-trang > .do-thi-cot { flex: 1; min-height: 0; width: 100%; max-width: none; padding: 0; }
 .do-thi { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--brain-bg); isolation: isolate; }
 .dt-ve, .dt-man { position: absolute; inset: 0; width: 100%; height: 100%; }

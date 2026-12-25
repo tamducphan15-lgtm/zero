@@ -50,7 +50,7 @@ def ghi_han(tin: dict) -> None:
         moc = max((m for m in MOC_GOI if dung * 100 >= m > da), default=0)
         kho.ghi("", "INSERT OR REPLACE INTO cp_han(loai, dung, het_han, luc, da_nhac) VALUES(?,?,?,?,?)", loai, dung, het, kho.bay_gio(), moc or da)
         if moc:
-            _nhac(f"Gói Claude đã dùng {dung:.0%} {HAN[loai].lower()}", f"Có lượt lại lúc {datetime.fromtimestamp(het):%H:%M ngày %d/%m}. Việc nặng thì để sau giờ đó, hoặc bật máy dự phòng ở Cài đặt.")
+            _nhac(f"Gói Claude đã dùng {dung:.0%} {HAN[loai].lower()}", f"Có lượt lại lúc {datetime.fromtimestamp(het):%H:%M ngày %d/%m}. Việc nặng thì để sau giờ đó, hoặc bật máy dự phòng ở trang Model.")
 
 
 def _nhac(tieu_de: str, chu: str) -> None:

@@ -33,7 +33,7 @@ async function ve(goc) {
   }
   await nap();
 }
-export const trang = [{ ma: "ra-cong-cu", ten: "Dọn bớt công cụ", bt: "ra_soat", trong: "cai-dat", thu: 98, chiChu: true, tu: "rà công cụ tắt ứng dụng kỹ năng ít dùng", ta: "Ứng dụng, kỹ năng ít dùng hay trùng nhau: tắt bớt thì Zero chọn đúng hơn. Lúc nào cũng bật lại được.", ve }];
+export const trang = [{ ma: "ra-cong-cu", ten: "Dọn bớt công cụ", bt: "ra_soat", trong: "ung-dung", thu: 98, chiChu: true, tu: "rà công cụ tắt ứng dụng kỹ năng ít dùng", ta: "Ứng dụng, kỹ năng ít dùng hay trùng nhau: tắt bớt thì Zero chọn đúng hơn. Lúc nào cũng bật lại được.", ve }];
 
 // ---------- ca mẫu của công cụ Zero vừa viết ----------
 export function duoiTin(tin) {

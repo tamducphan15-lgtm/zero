@@ -146,6 +146,16 @@ def test_vua_gui_cau_hua_thi_nut_xac_nhan_khoa_ngay_va_tin_cuoi_con_thay(p, lan,
     lan.nhan("Cảm ơn tiệm nhé")
 
 
+def test_bam_them_tai_lieu_o_dai_cac_buoc_luc_khoi_tai_lieu_chua_nap_thi_hop_van_mo(p):  # noqa: F811
+    p.route("**/api/chuyen-gia/*/rieng", lambda r: (p.wait_for_timeout(1500), r.continue_()))
+    p.goto("/#/khach/bot/moi")
+    p.get_by_label("Tên bot").fill("Bot sớm")
+    p.get_by_label("Tên tiệm").fill("Tiệm Sớm")
+    p.get_by_role("button", name="Lập bot").click()
+    p.get_by_role("region", name="Các bước để bot tự trả lời").get_by_role("button", name="Thêm tài liệu").click()
+    expect(p.get_by_role("dialog")).to_contain_text("thư mục Tài liệu")
+
+
 def test_dan_tai_lieu_phai_tu_dat_ten_nam_o_thu_muc_tai_lieu_trung_ten_thi_hoi(p, tam):  # noqa: F811
     nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     p.goto("/#/khach/bot/moi")

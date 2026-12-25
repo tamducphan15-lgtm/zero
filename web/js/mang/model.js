@@ -1,4 +1,4 @@
-// Khối "Model" ở trang Cài đặt: model chính, mức suy luận, thứ tự dự phòng, khoá, nút Thử.
+// Trang Model: model chính, mức suy luận, thứ tự dự phòng, khoá, nút Thử.
 import { h, nut, nutHinh, congTac, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, baoLau } from "../dom.js";
 import { goi, lay } from "../goi.js";
 

@@ -2,7 +2,7 @@
 
 Ai được sang máy dự phòng khi máy chính nghỉ:
 - Câu đang hỏi trong chat và việc nhẹ (chấm, gộp bài học): sang luôn, câu trả lời ghi một dòng là model nào trả lời.
-- Việc nặng (việc dài, việc theo lịch): đợi. Chỉ sang khi người dùng bấm Đồng ý ở thẻ, hoặc đã bật sẵn ở trang Cài đặt."""
+- Việc nặng (việc dài, việc theo lịch): đợi. Chỉ sang khi người dùng bấm Đồng ý ở thẻ, hoặc đã bật sẵn ở trang Model."""
 import asyncio
 import json
 import secrets
@@ -291,7 +291,7 @@ async def cho_lai(l, loi: Loi, giay: float) -> None:
 _giu: set = set()
 
 
-# ---------- trang Cài đặt ----------
+# ---------- trang Model ----------
 @router.get("/api/model")
 async def xem(_: dict = Depends(chi_chu), b: str = Depends(bo)) -> dict:
     ds = cac_may(b)

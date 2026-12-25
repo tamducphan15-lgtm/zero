@@ -48,4 +48,4 @@ async function ve(goc) {
   await Promise.all([nap(), napTam()]);
 }
 
-export const trang = [{ ta: "Máy chạy Zero còn khoẻ không: ổ đĩa, bộ nhớ, chương trình đang mở, tệp tạm.", ma: "may-nay", ten: "Máy này", bt: "may_nay", trong: "cai-dat", thu: 70, chiChu: true, ve }];
+export const trang = [{ ta: "Máy chạy Zero còn khoẻ không: ổ đĩa, bộ nhớ, chương trình đang mở, tệp tạm.", ma: "may-nay", ten: "Máy này", bt: "may_nay", nhom: "may", thu: 2, chiChu: true, ve }];

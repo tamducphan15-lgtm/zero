@@ -59,7 +59,7 @@ async function veBot(goc, x, r, lai) {
     const ganKenh = chonO([["", "Chọn kênh"], ...con.map((k) => [k.ma, `${TEN_KENH[k.loai]}: ${k.ten}`])], "");
     ganKenh.setAttribute("aria-label", "Kênh bot sẽ trực"); ganKenh.onchange = async () => { try { x = await goi("PATCH", D_, { kenh: [...x.kenh.map((k) => k.ma), ganKenh.value] }); bao("Đã giao kênh cho bot."); veTren(); } catch (e) { baoLoi(e); } };
     const ds = [
-      ["Thêm bảng giá", x.mon > 1, () => nut("Thêm tài liệu", () => oTl.querySelector(".rieng-them")?.click(), { bt: "them", kieu: "nut-xac-nhan" }), x.mon === 1 ? "Mới đọc được 1 món có giá, cần ít nhất 2." : ""],
+      ["Thêm bảng giá", x.mon > 1, () => nut("Thêm tài liệu", async () => { await sanTl; oTl.querySelector(".rieng-them")?.click(); }, { bt: "them", kieu: "nut-xac-nhan" }), x.mon === 1 ? "Mới đọc được 1 món có giá, cần ít nhất 2." : ""],
       ["Chạy bộ đề, xem kết quả rồi bấm Tôi đã xem", !x.chua_tu || x.che_do === "tu", () => dangChay ? h("p", { class: "nho" }, h("span", { class: "xoay" }), `Đang chạy, ${t.xong} trên ${t.tong} câu`) : t?.trang_thai === "xong" && !t.cu ? nut("Xem kết quả", () => { const k = oDe.querySelector(".bk-ket"); if (k) k.open = true; oDe.scrollIntoView({ block: "start" }); }, { kieu: "nut-xac-nhan" }) : nut("Chạy bộ đề", bam(async () => { await goi("POST", D_ + "/bo-de"); await naplai(); await deLai(); }), { bt: "chay", kieu: "nut-xac-nhan" }), ""],
       ["Chọn kênh bot trực", x.kenh.length > 0, () => con.length ? ganKenh : h("a", { class: "nut", href: "#/khach/kenh/moi/" + x.ma }, "Nối kênh"), ""],
       ["Bật Tự trả lời", x.che_do === "tu", () => nut("Bật", bam(async () => { x = await goi("PATCH", D_, { che_do: "tu" }); bao("Bot bắt đầu tự trả lời khách."); veTren(); }), { kieu: "nut-xac-nhan" }), ""]], toi = ds.findIndex(([, da]) => !da);
@@ -76,9 +76,10 @@ async function veBot(goc, x, r, lai) {
   const oThu = h("section", { class: "the-kinh ung-dung bk-thu-khung" });
   goc.append(veQuay(), oBuoc, tren, h("div", { class: "bk-hai" }, oThu, oDe), oTl, oHoc);
   khungThu(oThu, D_, x);
+  let sanTl = null; // khối tài liệu nạp xong chưa: nút Thêm tài liệu ở dải các bước hiện trước khối đó, bấm sớm thì đợi
   const deLai = () => veDe(oDe, D_, quan, naplai, () => x.kenh.length > 0);
   veTren(); deLai();
-  if (x.chuyen_gia) khoiRieng(oTl, "/chuyen-gia/" + x.chuyen_gia.ma, x.chuyen_gia.ten, quan, async (co) => {
+  if (x.chuyen_gia) sanTl = khoiRieng(oTl, "/chuyen-gia/" + x.chuyen_gia.ma, x.chuyen_gia.ten, quan, async (co) => {
     await naplai();
     return h("div", {}, h("p", {}, h("strong", {}, `Bot đọc được ${x.mon} món có giá.`), co && !x.mon && " Viết mỗi dòng một món kèm giá, ví dụ: Bánh sừng bò 30.000đ."), h("p", { class: "nho" }, "Sửa cách làm việc ở trang ", h("a", { href: "#/chuyen-gia/" + x.chuyen_gia.ma }, x.chuyen_gia.ten), "."));
   }).catch((e) => oTl.replaceChildren(khoiLoi(e)));

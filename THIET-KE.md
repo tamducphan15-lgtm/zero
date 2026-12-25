@@ -562,9 +562,11 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - Đo 24/12/2026 (`dung/thu_linh_vat.py`, Intel UHD 770, màn 144 Hz): giờ mở trang chat không khác lúc chưa có, chênh trong sai số đo (hai lần: thêm 19 ms, bớt 25 ms); linh vật đứng yên tốn thêm 1,7 tới 3,9% một nhân; kéo và xoay phòng 72 hình một giây.
 - Đường web: GET, PATCH `/api/giao-dien`; GET, POST, DELETE `/api/giao-dien/anh/{logo|linh_vat}`; GET `/api/linh-vat`; GET `/api/van-phong`.
 
-### Thanh bên, thẻ trang, tìm nhanh (đợt 4E)
-- Thanh bên chỉ có việc người dùng làm hằng ngày, khoảng mười mục. Trang phụ khai `trong: "<mã trang mẹ>"` thay cho `nhom` thì thành một thẻ ở đầu trang mẹ; địa chỉ của nó giữ nguyên. Trang mẹ không có thì nó về lại thanh bên.
-  Việc: Quy trình, Sự kiện (câu 23). Chuyên gia: Team. Wiki: Đồ thị. Tệp: Chia sẻ. Trí nhớ: Bài học. Kỹ năng: Kho Zero. Ứng dụng: Rà công cụ. Cài đặt: Chất lượng, Dùng từ xa, Các bộ não.
+### Thanh bên, thẻ trang, tìm nhanh (đợt 4E, xếp lại 25/12/2026)
+- Thanh bên: Trò chuyện, rồi bốn nhóm gập (`NHOM` ở `chinh.js`), mỗi lúc một nhóm mở. Trang khai `nhom` thì là một mục. Trang phụ khai `trong: "<mã trang mẹ>"` thay cho `nhom` thì thành một thẻ ở đầu trang mẹ; địa chỉ của nó giữ nguyên. Trang mẹ không có thì nó về lại thanh bên, đúng nhóm của mẹ.
+  Việc: Quy trình, Sự kiện (câu 23). Chuyên gia: Văn phòng. Wiki: Đồ thị. Trí nhớ: Bài học. Kỹ năng: Kho Zero. Ứng dụng: Dọn bớt công cụ. Model: Chi phí, Chất lượng. Cài đặt: Giọng nói, Sao lưu, Dùng từ xa, Cập nhật. Tài khoản: Các bộ não.
+- Khối `caiDat` của mảng nằm ở trang nào là do bảng `THE` ở `cai-dat.js`; địa chỉ cũ của khối (`#/cai-dat/model`, `#/model/giong-noi`) tự đưa tới chỗ mới.
+- Khung lo cho mọi trang: nút (i) giữ câu `ta` và các bước `cach`; `conTrong` cho trang trống; `khungDs` cho trang danh sách (cách dùng ở đầu `mang.js`).
 - Ctrl K (`web/js/tim-nhanh.js`): trang, lệnh, cuộc trò chuyện theo cả nội dung, tệp theo tên. Gõ không dấu được.
 
 ### Khung trò chuyện (`zero/mang/tro_chuyen.py`, `web/js/khung-chat.js`, đợt 4E)
@@ -634,7 +636,7 @@ Thử thật bằng Claude, mọi kênh là máy chủ giả: `uv run python dun
 - **4D làm việc nhóm** (xong 24/12/2026, mốc `dot-4d`). `cong_su`, `team`, `quy_trinh`, `bang_viec`, `chu_dong`, `su_kien` (webhook, canh trang), `viec_toi` (việc, lịch hẹn, thói quen), `ky_nang`, `kho_zero`, `chia_se`, `thong_bao_day`, `tu_xa`.
 - **4E phần còn lại** (xong 24/12/2026, mốc `dot-4e`, 1.001 bài kiểm). `ma_nguon`, `chi_phi`, `may_nay`, `sao_luu`, `cap_nhat`, `youtube`; `linh_vat`, `van_phong`, `giao_dien`; `tro_chuyen`, `lenh`, `lo_trinh`, `du_an`; `khach`, `bot_khach`, `don_khach` và bảy kênh. Đo trên bản cuối: chữ đầu câu thường 1,80 giây (mốc `dot-4d` 1,86), bộ đề 22/22 hai lần mỗi đề.
 - **Đợt 5 dễ dùng** (đêm 24 rạng 25/12/2026, mốc `dot-5a` tới `dot-5d`). Bốn lượt người dùng thử độc lập (vai ở `.claude/agents/nguoi-dung-thu.md`: mở Zero bằng trình duyệt thật, tự xem ảnh, chỉ ghi phiếu) xen bốn đợt sửa. Người dùng thử không bao giờ là người sửa.
-  - Giao kèo của khung, ghi ở đầu `web/js/mang.js`: trang khai `ta` (một câu đầu trang), `tenThe` (tên thẻ đầu), `tu` (từ khác để tìm ở Ctrl K); mảng đặt `data-moi` lên mục thanh bên khi có thứ mới; thanh soạn ở đáy mang `data-o-day` để lời báo nổi tránh nó. Lỗi ô nhập bằng tiếng Việt và vùng chạm 44px do khung lo cho mọi trang.
+  - Giao kèo của khung, ghi ở đầu `web/js/mang.js`: trang khai `ta` (một câu nói trang để làm gì, nay nằm sau nút (i)), `tenThe` (tên thẻ đầu), `tu` (từ khác để tìm ở Ctrl K); mảng đặt `data-moi` lên mục thanh bên khi có thứ mới; thanh soạn ở đáy mang `data-o-day` để lời báo nổi tránh nó. Lỗi ô nhập bằng tiếng Việt và vùng chạm 44px do khung lo cho mọi trang.
   - Linh vật có dải riêng ở mép (`--dai-lv`); `tong.js` chừa dải đó trước khi vẽ để trang không xô ngang.
   - Lời tiệm nói với khách và đơn: từ lúc gửi một câu tới khi so xong câu đó với đơn thì không xác nhận được, ở cả trang lẫn máy chủ; đơn thiếu giá hay phí giao cũng vậy.
   - Việc nền tự chấm ở dòng cuối `[Kết quả: làm được | không làm được]`, máy đọc rồi bỏ; không làm được thì vào "Cần anh chị".

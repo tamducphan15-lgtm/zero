@@ -207,7 +207,7 @@ async function veMot(goc, ma) {
 }
 
 const ve = (goc, con) => { const ma = con && decodeURIComponent(con); return !ma ? veDanhSach(goc) : ma.startsWith("cach-lam:") ? veCachLam(goc, ma.slice(9)) : veMot(goc, ma); };
-export const trang = [{ ma: "ky-nang", ten: "Kỹ năng", tenThe: "Mọi kỹ năng", bt: "ky_nang", nhom: "nao", thu: 8, ta: "Cách làm riêng cho một loại việc, như viết bảng hiệu. Gặp đúng việc là Zero mở ra làm theo.", ve }];
+export const trang = [{ ma: "ky-nang", ten: "Kỹ năng", tenThe: "Mọi kỹ năng", bt: "ky_nang", nhom: "nang", thu: 1, ta: "Cách làm riêng cho một loại việc, như viết bảng hiệu. Gặp đúng việc là Zero mở ra làm theo.", ve }];
 
 // ---------- dưới câu trả lời ----------
 export function duoiTin(tin) {

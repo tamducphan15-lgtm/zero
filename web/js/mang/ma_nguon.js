@@ -218,4 +218,4 @@ export const duoiTin = (tin) => {
     h("ul", {}, d.tep.slice(0, 6).map((t) => h("li", {}, h("span", { class: "mn-duong" }, t.tep), soDong(t))), d.tong > 6 && h("li", { class: "nho" }, `và ${d.tong - 6} tệp nữa`)));
 };
 
-export const trang = [{ ta: "Nhờ Zero viết và sửa mã trong thư mục của một dự án. Việc hằng ngày thì dùng Trò chuyện.", ma: "code", ten: "Code", bt: "ma_nguon", nhom: "lam", thu: 60, rong: true, chiChu: true, ve: trangCode }];
+export const trang = [{ ta: "Nhờ Zero viết và sửa mã trong thư mục của một dự án. Việc hằng ngày thì dùng Trò chuyện.", ma: "code", ten: "Code", bt: "ma_nguon", nhom: "nang", thu: 3, rong: true, chiChu: true, ve: trangCode }];

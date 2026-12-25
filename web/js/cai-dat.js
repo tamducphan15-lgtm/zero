@@ -1,4 +1,4 @@
-// Trang Cài đặt, chia ba thẻ: người dùng và đăng nhập, model và giọng nói, mọi khối còn lại ở thẻ Chung. Các mảng góp khối qua `caiDat`.
+// Trang Cài đặt (thẻ Chung, Giọng nói, Cập nhật), trang Model, trang Tài khoản. Các mảng góp khối qua `caiDat`.
 import { h, nut, thuong, oMatKhau, oNhap, congTac, bieuMau, khoiLoi, hoiXoa, hop, bao, baoLoi } from "./dom.js";
 import { goi, lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
@@ -7,8 +7,8 @@ const maMuc = (ten) => thuong(ten).replace(/[^a-z0-9]+/g, "-");
 const phan = (ten, ...than) => h("section", { class: "the-kinh khoi", "data-muc": maMuc(ten) }, h("h2", {}, ten), than);
 export async function dangXuat() { try { await goi("POST", "/dang-xuat"); location.reload(); } catch (e) { baoLoi(e); } }
 
-// Khối của mảng nằm ở thẻ nào. Khối không có tên ở đây thì nằm ở thẻ Chung
-const THE = { "Đăng nhập và thiết bị": "nguoi", "Model": "model", "Giọng nói": "model" };
+// Khối của mảng nằm ở trang nào. Khối không có tên ở đây thì nằm ở thẻ Chung
+const THE = { "Đăng nhập và thiết bị": "nguoi", "Model": "model", "Giọng nói": "giong-noi", "Cập nhật Zero": "cap-nhat" };
 const cua = (the) => gop.caiDat.filter((c) => (THE[c.ten] || "cai-dat") === the && (!c.chiChu || phien.toi.nguoi.la_chu));
 const xemNgay = (goc, con) => {
   const e = con && goc.querySelector(`[data-muc="${CSS.escape(con)}"]`);
@@ -19,18 +19,24 @@ const xemNgay = (goc, con) => {
 export function mucCaiDat() {
   const chu = phien.toi.nguoi.la_chu, m = (ten, den, tu = "") => ({ ten, den, tu });
   return [...(chu ? [m("Thêm người", "nguoi/them", "người thân người dùng tài khoản thành viên mật khẩu"), m("Mở cùng Windows", "cai-dat/mo-cung-windows", "khởi động tự mở")] : []), m("Đổi mật khẩu", "nguoi/mat-khau", "tài khoản đăng nhập"), m("Tạo bộ não", "bo-nao", "thêm bộ não mới"),
-    ...["cai-dat", "nguoi", "model"].flatMap((the) => cua(the).flatMap((c) => [m(c.ten, `${the}/${maMuc(c.ten)}`, c.tu), ...(c.o || []).map(([ten, tu]) => m(ten, `${the}/${maMuc(ten)}`, tu))]))];
+    ...["cai-dat", ...Object.values(THE)].flatMap((the) => cua(the).flatMap((c) => [m(c.ten, `${the}/${maMuc(c.ten)}`, c.tu), ...(c.o || []).map(([ten, tu]) => m(ten, `${the}/${maMuc(ten)}`, tu))]))];
 }
 
+// Địa chỉ cũ của khối đã sang trang khác, như #/cai-dat/model, #/model/giong-noi: đưa tới chỗ mới
+function sangNha(day, con) {
+  const nha = con && Object.values(THE).find((t) => t !== day && cua(t).some((c) => maMuc(c.ten) === con));
+  if (nha) location.replace(`#/${nha}/${con}`);
+  return nha;
+}
 // con: mã khối muốn xem ngay, như #/cai-dat/linh-vat
 export function trangCaiDat(goc, con) {
-  const nha = ["nguoi", "model"].find((t) => cua(t).some((c) => maMuc(c.ten) === con)); // địa chỉ cũ của khối đã sang thẻ khác
-  if (nha) return location.replace(`#/${nha}/${con}`);
+  if (sangNha("cai-dat", con)) return;
   const ds = [...cua("cai-dat").map((c) => [c.ten, c.ve]), ...(phien.toi.nguoi.la_chu ? [["Mở cùng Windows", khoiKhoiDong]] : [])];
   goc.append(h("nav", { class: "muc-luc", "aria-label": "Các mục trong trang này" }, ds.map(([ten]) => h("a", { class: "nut-chu", href: "#/cai-dat/" + maMuc(ten) }, ten))), ...ds.map(([ten, ve]) => phan(ten, ve())));
   xemNgay(goc, con);
 }
-export function trangModel(goc, con) { goc.append(...cua("model").map((c) => phan(c.ten, c.ve()))); xemNgay(goc, con); }
+// Trang chỉ gồm các khối của một nhà trong THE
+export const trangKhoi = (the) => (goc, con) => { if (sangNha(the, con)) return; goc.append(...cua(the).map((c) => phan(c.ten, c.ve()))); xemNgay(goc, con); };
 
 export function trangNguoi(goc, con) {
   const { nguoi } = phien.toi;
@@ -56,6 +62,7 @@ function phanNguoi(moThem) {
       !n.la_chu && nut("Gỡ", () => hoiXoa(`Gỡ ${n.ten}?`, `${n.ten} sẽ không đăng nhập được nữa. Chat và tệp của ${n.ten} vẫn còn trên máy.`, "Gỡ", async () => { await goi("DELETE", "/nguoi/" + n.ma); li.remove(); }), { kieu: "nut-nguy", "aria-label": "Gỡ " + n.ten }));
     return li;
   };
+  ds.append(dong({ ten: phien.toi.nguoi.ten, la_chu: true, bo_nao: "\u00a0" })); // giữ sẵn một dòng, danh sách về không đẩy ô mật khẩu xuống
   const taiLai = () => lay("/nguoi").then((r) => ds.replaceChildren(...r.map(dong)), (e) => ds.replaceChildren(h("li", {}, khoiLoi(e, taiLai))));
   taiLai();
   const mau = () => bieuMau([oNhap("Tên", h("input", { type: "text", name: "ten", required: true, maxlength: "60", autocomplete: "off" }), "Cũng là tên để đăng nhập."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự. Đưa cho người đó, họ tự đổi sau."),

@@ -111,14 +111,14 @@ class _Hoi:
         goc = khoa.che(goc.strip()[:600], [self.chon.khoa] if self.chon.khoa else [])
         thap = goc.lower()
         if ma == 401 or ma == "authentication_error":
-            return dong_co.ChuaDung(f"{ten} không nhận khoá đang dùng.", "Mở trang Cài đặt, dán lại khoá ở phần Model.", 503)
+            return dong_co.ChuaDung(f"{ten} không nhận khoá đang dùng.", "Mở trang Model, dán lại khoá.", 503)
         if ma in (402, "billing_error") or ma == 400 and any(c in thap for c in ("credit balance", "usage limits", "spend limit")):
-            return dong_co.TamNghi(f"Tài khoản {ten} đã hết tiền hoặc chạm mức chi. {ten} báo: {goc}", "Nạp thêm, hoặc đổi sang model khác ở trang Cài đặt.", 503, "model")
+            return dong_co.TamNghi(f"Tài khoản {ten} đã hết tiền hoặc chạm mức chi. {ten} báo: {goc}", "Nạp thêm, hoặc đổi sang model khác ở trang Model.", 503, "model")
         if ma in (429, "rate_limit_error"):
             return dong_co.TamNghi(f"{ten} đã hết lượt lúc này. {ten} báo: {goc}", "Đợi một lát rồi gửi lại.", 503, "model")
         if ma in ("overloaded_error", "api_error", "timeout_error") or isinstance(ma, int) and ma >= 500:
             return dong_co.TamNghi(f"Máy chủ {ten} đang trục trặc. {ten} báo: {goc}", "Đợi vài phút rồi gửi lại.", 503, "model")
-        return Loi(f"{ten} không nhận câu này: {goc}", "Nếu lặp lại, chọn model khác ở trang Cài đặt.", 503, "model")
+        return Loi(f"{ten} không nhận câu này: {goc}", "Nếu lặp lại, chọn model khác ở trang Model.", 503, "model")
 
 
 def _doc_tham_so(chu: str):
@@ -249,7 +249,7 @@ class _OpenRouter(_Hoi):
         if dung == "length":
             raise Loi("Câu trả lời quá dài, model không viết hết được.", "Chia nhỏ việc, hoặc mở hội thoại mới.", 503, "model")
         if dung == "content_filter":
-            raise Loi("Model từ chối trả lời câu này.", "Viết lại câu hỏi, hoặc chọn model khác ở trang Cài đặt.", 503, "model")
+            raise Loi("Model từ chối trả lời câu này.", "Viết lại câu hỏi, hoặc chọn model khác ở trang Model.", 503, "model")
         self.chu = chu or self.chu
         if not goi:
             return None
