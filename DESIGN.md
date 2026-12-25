@@ -214,6 +214,8 @@ Bố cục giữ như Javis cũ (câu 41): thanh bên trái rộng 176px, thu l�
 - **Nhịp dọc**: 14px giữa hai thẻ cùng nhóm, 32px giữa hai nhóm lớn (`--space-32`), để mắt thấy nhóm trước khi đọc.
 - **Trang trống**: một dòng nói rõ còn trống và một nút hay một câu mẫu (`conTrong`). Các bước hướng dẫn nằm sau nút (i).
 - **Màn chào Trò chuyện** ("Bàn sáng nay"): lời chào lớn theo buổi, ô soạn (rộng tối đa 760px), một hàng tối đa bốn viên, rồi các thẻ sống: việc cần bấm, khách đang đợi, hôm nay của người đó. Thẻ nào không có gì thì không hiện; không thẻ nào thì màn chào chỉ còn phần trên. Gửi câu đầu thì ô soạn lướt về đáy.
+- **Đọc trong Trò chuyện**: cột chữ 780px, chỉ câu của người có bong bóng, câu trả lời nằm thẳng trên trang; bảng rộng quá cột thì tràn tới 960px. Gửi xong thì câu hỏi trượt lên đầu màn và màn đứng yên, chữ dài thêm phía dưới. Dưới câu trả lời còn Sao chép, Chưa đúng, ba chấm và dấu Đã kiểm; câu cũ thì rê tới mới hiện.
+- **Lúc chờ**: lòng đỏ thở ngay chỗ câu trả lời sẽ hiện, có vòng quay khi đang chạy một bước; ba ý nghĩ mới nhất trôi lên, ý cũ mờ dần; có chữ thì gập thành một dòng "Zero nghĩ 25 giây, 9 ý". Tệp đang làm ra là một thẻ có từng dòng chạy vào, xong thì viền cam sáng lên một nhịp.
 
 Điện thoại ngang máy tính (câu 13): mốc chính là 860px (CSS cũ dùng 20 lần), từ đó trở xuống thanh bên rút về 0 và thành ngăn kéo; mốc 600px (13 lần) cho màn hẹp. CSS cũ còn dùng lẻ các mốc 900px, 760px, 700px, 640px, 480px cho từng trang; mỗi trang làm gì ở mỗi mốc thì lát dựng màn đọc trong CSS cũ của trang đó. Chữ thân trang giữ 16px ở mọi cỡ màn. Nút và ô nhập đứng cạnh nhau cùng cao 40px (`--ctl-h`), đủ lớn cho ngón tay.
 

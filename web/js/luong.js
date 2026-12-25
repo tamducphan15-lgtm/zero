@@ -1,9 +1,9 @@
 // Theo luồng của một câu trả lời, và vẽ người trả lời: Zero hay một chuyên gia.
-import { h } from "./dom.js";
-import { lay, dongSuKien, phien } from "./goi.js";
+import { lay, dongSuKien } from "./goi.js";
+import { matTrung } from "./linh-vat/mat.js";
 
 const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
-const DUA = { nghi: (v, sk) => v.nghi(sk.chu), chu: (v, sk) => v.chu(sk.them), chu_moi: (v) => v.chuMoi(), dai: (v, sk) => v.dai(sk.dai), mang: (v, sk) => v.mang(sk.ten, sk.du), buoc: (v, sk) => v.buoc(sk.buoc),
+const DUA = { nghi: (v, sk) => v.nghi(sk.chu), ghi: (v, sk) => v.ghi(sk), chu: (v, sk) => v.chu(sk.them), chu_moi: (v) => v.chuMoi(), dai: (v, sk) => v.dai(sk.dai), mang: (v, sk) => v.mang(sk.ten, sk.du), buoc: (v, sk) => v.buoc(sk.buoc),
   the: (v, sk) => v.the(sk.the), nho: (v, sk) => v.nho(sk.bai_hoc), kiem: (v, sk) => v.kiem(sk.trang_thai) };
 
 // v: thứ taoTinZero trả về. Đứt mạng thì nối lại từ sự kiện cuối; máy chủ mất luồng thì đọc lại tin đã lưu. Trả về tin đã xong, trống là bị bỏ ngang.
@@ -33,6 +33,5 @@ export async function theoLuong(cuoc, v, tinHieu, nghe = () => {}) {
   return null;
 }
 
-// c: {ma, ten, anh}. Chưa có ảnh thì chữ cái đầu của tên. kieu: "" | "nho" | "to"
-export const anhCg = (c, kieu = "") => h("span", { class: "anh-cg " + kieu, "aria-hidden": "true" },
-  c.anh ? h("img", { src: `/api/chuyen-gia/${c.ma}/anh?v=${c.anh}&bo_nao=${phien.boNao}`, alt: "" }) : (c.ten.trim()[0] || "?").toUpperCase());
+// c: {ma, ten, anh}. kieu: "" | "nho" | "to"
+export const anhCg = (c, kieu = "") => matTrung(c, { co: { to: 72, nho: 22 }[kieu] || 48 });

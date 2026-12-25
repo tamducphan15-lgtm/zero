@@ -44,7 +44,36 @@ def bang(p: Path, moc: str, trang: str = "", tu: int = 1) -> dict:
         hang = [[r, [0 if (r, c) in che else _o(t, ws, ten, r, c, gop.get((r, c))) for c in range(1, cot + 1)]] for r in range(tu, den + 1) if not (ws and ws.row_dimensions[r].hidden)]
         rong = [round(ws.column_dimensions[doc_vp.cot_chu(c)].width) if ws and doc_vp.cot_chu(c) in ws.column_dimensions else 0 for c in range(1, cot + 1)]
         return {"trang": ds, "ten": ten, "hang": hang, "rong": rong, "tiep": den + 1 if den < cuoi else 0, "cot_thieu": tong - cot,
-                "hinh": len(ws._charts) + len(ws._images) if ws else 0}
+                **_hinh_bang(t, ws, ten)}
+
+
+def _hinh_bang(t: doc_vp.Tep, ws, trang: str) -> dict:
+    """Biểu đồ trong trang tính, lấy số của chính nó để trang vẽ lại. `hinh`: số hình chưa vẽ được, chỉ xem trong Excel."""
+    if not ws:
+        return {"bieu_do": [], "hinh": 0}
+    ve = [b for c in ws._charts if (b := _bieu_do(t, c, trang))]
+    return {"bieu_do": ve, "hinh": len(ws._charts) - len(ve) + len(ws._images)}
+
+
+def _bieu_do(t: doc_vp.Tep, c, trang: str) -> dict | None:
+    def o(ref: str) -> list:
+        tr, (r1, c1, r2, c2) = t.so.vung(ref, trang)
+        return [t.so.gia(tr, r, k) for r in range(r1, min(r2, r1 + 200) + 1) for k in range(c1, min(c2, c1 + 200) + 1)]
+
+    def nguon(x) -> str:
+        return next((n.f for n in (getattr(x, "strRef", None), getattr(x, "numRef", None)) if n), "") if x else ""
+    try:
+        chuoi, nhan = [], []
+        for s in c.ser:
+            so = o(s.val.numRef.f)
+            chuoi.append({"ten": str(o(nguon(s.tx))[0] or "") if nguon(s.tx) else str(s.tx.v or "") if s.tx else "", "so": [v if la_so(v) and not isinstance(v, bool) else None for v in so]})
+            if not nhan and nguon(s.cat):
+                nhan = [doc_vp.chu_gia(v, "") for v in o(nguon(s.cat))]
+        tieu_de = "".join(r.t for d in c.title.tx.rich.p for r in d.r or []) if c.title and c.title.tx and c.title.tx.rich else ""
+    except (KhongTinh, LoiO, AttributeError, IndexError, TypeError, ValueError):
+        return None  # biểu đồ kiểu lạ, hay lấy số ở tệp khác
+    dai = max((len(x["so"]) for x in chuoi), default=0)
+    return {"loai": "duong" if "Line" in type(c).__name__ or "Area" in type(c).__name__ else "cot", "tieu_de": tieu_de, "nhan": nhan or [str(i + 1) for i in range(dai)], "chuoi": chuoi} if dai > 1 else None
 
 
 def _o(t: doc_vp.Tep, ws, trang: str, r: int, c: int, gop: tuple | None):

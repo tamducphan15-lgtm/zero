@@ -95,7 +95,7 @@ def _mot_tin(t: dict, vet: dict) -> dict:
     dang = t["trang_thai"] == "dang"
     return {"ma": t["ma"], "vai": t["vai"], "chu": "" if dang else t["chu"], "buoc": [] if dang else json.loads(t["cac_buoc"]),
             "trang_thai": t["trang_thai"], "loi": t["loi"], "ms": t["ms"], "luc": t["luc"], "tep": json.loads(t["tep"]), "tra_loi_cho": t["tra_loi_cho"],
-            "mang": {} if dang else vet.get("mang", {}),
+            "mang": {} if dang else vet.get("mang", {}), "nghi": None if dang else vet.get("nghi"),
             "kiem": json.loads(t["kiem"]) if t["kiem"] and not dang else None,
             "theo_lich": vet if t["lan"] and t["vai"] == "nguoi" else None}
 

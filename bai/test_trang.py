@@ -123,7 +123,7 @@ def test_cuoc_500_tin_mo_nhanh_vi_chi_ve_khuc_cuoi_va_nhay_toi_dung_tin(p, tam):
     expect(p.get_by_text("Tin số 11", exact=True)).to_be_in_viewport()
     p.get_by_role("button", name="Mục lục, 250 câu").click()
     p.locator(".bang-muc button").last.click()
-    expect(p.get_by_text("Tin số 498")).to_be_in_viewport()
+    expect(p.locator(".cuon").get_by_text("Tin số 498")).to_be_in_viewport()
 
 
 def test_dan_dai_thanh_the_trich_doan_ghim_va_goi_y(p):
@@ -137,7 +137,8 @@ def test_dan_dai_thanh_the_trich_doan_ghim_va_goi_y(p):
     expect(o).to_have_attribute("placeholder", "Xuất ra Excel giúp tôi")
     o.press("Tab")
     expect(o).to_have_value("Xuất ra Excel giúp tôi")
-    p.get_by_role("button", name="Ghim câu trả lời này").click()
+    p.get_by_role("button", name="Việc khác với câu này").click()
+    p.get_by_role("menuitem", name="Ghim câu trả lời này").click()
     expect(p.locator(".ghim-dong")).to_be_visible()
     p.evaluate("getSelection().selectAllChildren(document.querySelector('.zero .van-ban'))")
     p.get_by_role("button", name="Hỏi về đoạn này").click()
@@ -775,14 +776,13 @@ def test_luc_doi_thay_y_zero_dang_nghi_co_chu_thi_het(p, tam, tmp_path):
     o.fill(f"nghi {tep.as_posix()}")
     o.press("Enter")
     y = p.locator(".y-nghi")
-    expect(y).to_have_text("Tôi sẽ cộng từng món rồi mới viết.")  # câu đã trọn mới nhất, câu còn dở thì chưa hiện
-    assert y.evaluate("(e) => e.getBoundingClientRect().height") < 30
+    expect(y).to_have_text("Tôi sẽ cộng từng món rồi mới viết.")  # câu còn dở thì chưa hiện
     expect(p.locator(".dang-chay")).to_contain_text("Zero đang nghĩ")
     tep.write_text("x")
     expect(p.locator(".zero .van-ban")).to_have_text("Xong bảng giá.")
     expect(y).to_have_count(0)
-    ht = p.url.rsplit("/", 1)[1]
-    assert "cộng từng món" not in json.dumps(tam.goi("GET", f"/api/hoi-thoai/{ht}"), ensure_ascii=False)
+    tin = tam.goi("GET", "/api/hoi-thoai/" + p.url.rsplit("/", 1)[1])["tin"][-1]
+    assert "cộng từng món" in " ".join(tin["nghi"]["y"]) and "cộng từng món" not in tin["chu"]
 
 
 @pytest.mark.parametrize("tu_trang", ["viec", "tro-chuyen"])

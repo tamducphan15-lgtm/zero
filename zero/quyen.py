@@ -166,6 +166,20 @@ _NHAN = {
 BUOC_AN = {"ToolSearch", "TaskStop", "mcp__zero__hoi_quyen", "mcp__zero__xin_phep", "mcp__zero__xong_muc", "mcp__zero__hoi_lai", "mcp__zero__ghi_yeu_cau", "mcp__zero__danh_dau", "mcp__zero__giao_lai"}
 
 
+_DUOI = {"xlsx": "Excel", "xls": "Excel", "docx": "Word", "pptx": "PowerPoint", "csv": "csv", "md": "ghi chú", "pdf": "PDF", "png": "ảnh", "jpg": "ảnh", "txt": "văn bản"}
+
+
+def _tim_tep(mau: str) -> str:
+    """Mẫu tìm như "**/*khai tr*.xlsx" thành lời: người đọc không biết dấu sao nghĩa là gì."""
+    ten, _, duoi = mau.replace("\\", "/").rsplit("/", 1)[-1].rpartition(".")
+    if not ten and not _:
+        ten, duoi = duoi, ""
+    loai, chu = _DUOI.get(duoi.lower(), ""), " ".join(re.sub(r"[*?{}\[\]]+", " ", ten).split())
+    if chu and "*" not in ten and duoi:
+        return f"Tìm tệp {chu}.{duoi}"
+    return f"Tìm tệp{f' {loai}' if loai else ''} có tên \"{chu}\"" if chu else f"Xem các tệp {loai} đang có" if loai else "Xem danh sách tệp"
+
+
 def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
     """Một câu người đọc được cho một bước."""
     if cong_cu == "mcp__zero__mo_cach_lam":
@@ -182,8 +196,8 @@ def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
             gi = Path(gi).name
         elif truong == "url":
             gi = urlparse(gi).netloc
-        if cong_cu == "Glob" and set(gi) <= set("*/."):
-            return "Xem danh sách tệp"  # "**/*" không nói gì với người đọc
+        if cong_cu == "Glob":
+            return _tim_tep(gi)
         if cong_cu == "Bash" and gi:
             return gi[:1].upper() + gi[1:160]
         return f"{viec} {gi[:120]}".strip() if la_tep else f"{viec}: {gi[:120]}" if gi else viec
