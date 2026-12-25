@@ -119,4 +119,4 @@ async function ve(goc) {
   addEventListener("tep-len", tepLen);
 }
 
-export const trang = [{ ma: "bo-nao", ten: "Các bộ não", bt: "bo_nao", trong: "cai-dat", thu: 80, ta: "Mỗi bộ não là một kho riêng: tệp, trí nhớ, trò chuyện không lẫn sang nhau.", ve }];
+export const trang = [{ ma: "bo-nao", ten: "Các bộ não", bt: "bo_nao", trong: "nguoi", thu: 80, ta: "Mỗi bộ não là một kho riêng: tệp, trí nhớ, trò chuyện không lẫn sang nhau.", ve }];

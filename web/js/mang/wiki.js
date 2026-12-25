@@ -158,5 +158,5 @@ async function veDanhSach(goc, xemTruoc) {
 }
 
 const ve = (goc, con) => { const [d, kem] = (con || "").split("?"), ten = decodeURIComponent(d); return !ten || ten === "can-xem" ? veDanhSach(goc, ten === "can-xem") : kem === "sua" ? veSua(goc, ten) : veMot(goc, ten); };
-export const trang = [{ ma: "wiki", ten: "Wiki", tenThe: "Mọi ghi chú", bt: "wiki", nhom: "nao", thu: 3, ta: "Sổ ghi chú của anh chị: công thức, quy định, kinh nghiệm. Ghi chú này nhắc tới ghi chú kia thì bấm qua lại được. Mỗi ghi chú cũng là một tệp ở trang Tệp.", ve }];
+export const trang = [{ ma: "wiki", ten: "Wiki", tenThe: "Mọi ghi chú", bt: "wiki", nhom: "nao", thu: 1, ta: "Sổ ghi chú của anh chị: công thức, quy định, kinh nghiệm. Ghi chú này nhắc tới ghi chú kia thì bấm qua lại được. Mỗi ghi chú cũng là một tệp ở trang Tệp.", ve }];
 export const lenh = [{ ma: "hom-nay", ten: "Mở ghi chú hôm nay", chay: () => moHomNay().catch(baoLoi) }];

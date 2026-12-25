@@ -4,7 +4,7 @@ import { goi, lay, phien, LoiGoi, tenTep } from "./goi.js";
 import { theoLuong, anhCg } from "./luong.js";
 import { veTinNguoi, taoTinZero } from "./tin.js";
 import { taoSoan } from "./soan.js";
-import { goiYDau } from "./goi-y.js";
+import { goiYDau, loiChao } from "./goi-y.js";
 import { veVao } from "./markdown.js";
 import { gop } from "./mang.js";
 
@@ -13,6 +13,7 @@ const KHUC = 24, MUC_LUC_TU = 4; // vẽ sẵn chừng này tin cuối, cuộn l
 // ds: {lamMoi(), datTen(ma, ten), dangChay(ma, bool), cua(chuyen gia)}; diToi(ma): đổi địa chỉ khi vừa tạo cuộc mới
 export function taoKhungChat(ds, diToi) {
   let ma = null, dangXem = null, bam = true, cuoi = 0, luot = null, dsCho = [], dau = null, tuMinh = false, voi = null, phong = null, duAn = null; // duAn: dự án của cuộc này; phong: team đang mở, vài người có thể trả lời cùng lúc; voi: chuyên gia của cuộc này, trống là Zero; dau: dấu của cuộc lúc vừa đọc; tuMinh: chính trang này vừa làm nó đổi; luot: đang chạy; dsCho: đã gửi, đợi tới lượt
+  let sapMo = null, lanMo = 0; // sapMo: cuộc mới của chuyên gia hay dự án đang hỏi máy chủ là của ai; câu gửi sớm phải đợi, không thì rơi ra ngoài dự án
   let ds_ = [], gon = null, dauVe = 0, theTheo = new Map(), cauCuoi = new Map(); // ds_: mọi tin của cuộc; dauVe: tin đầu tiên đã vẽ ra trang
   const cung = new Set(); // các câu đang chạy ở đây, ngoài team thì chỉ một
   const trong = h("div", { class: "cot" }), bao_ = h("div", { class: "cot" });
@@ -22,7 +23,9 @@ export function taoKhungChat(ds, diToi) {
   const soan = taoSoan({ gui, noiDuoc: () => !phong && cung.size > 0, dung: () => cung.forEach((v) => goi("POST", `/tin/${v.tin.ma}/dung`).catch((e) => { baoLoi(e); soan.chay(true); })) });
   const oVoi = h("div", { class: "dau-cuoc", hidden: true }), oDau = h("div", { class: "dau-tin", hidden: true }), canh = h("div", { class: "canh-tren" });
   const nutTrich = nut("Hỏi về đoạn này", () => { const c = getSelection().toString().trim(); getSelection().removeAllRanges(); nutTrich.hidden = true; if (c) soan.trich(c.slice(0, 6000)); }, { bt: "trich_doan", kieu: "nut-trich", hidden: true, onpointerdown: (e) => e.preventDefault() });
-  const el = h("section", { class: "chat", "aria-label": "Trò chuyện" }, oVoi, oDau, cuon, nutTrich, h("div", { class: "neo-xuong" }, nutXuong), bao_, soan.el, phu, noi);
+  const duoi = h("div", { class: "duoi-soan" });
+  const el = h("section", { class: "chat", "aria-label": "Trò chuyện" }, oVoi, oDau, cuon, nutTrich, h("div", { class: "neo-xuong" }, nutXuong), bao_, soan.el, duoi, phu, noi);
+  const manChao = (co) => { el.classList.toggle("man-chao", co); duoi.replaceChildren(); }; // cuộc mới với Zero: lời chào và ô soạn nằm giữa màn, câu mẫu ngay dưới; gửi câu đầu là ô soạn về đáy
 
   const vo = h("div", { class: "chat-vo" }, el, h("aside", { class: "ngan-xem", "aria-label": "Tệp đang xem", hidden: true })); // mảng tệp vẽ vào ngăn bên cạnh
 
@@ -181,19 +184,25 @@ export function taoKhungChat(ds, diToi) {
   async function mo(m, { tin, giu } = {}) {
     const choCu = giu && !bam ? cuon.scrollTop : null, daVe = giu ? ds_.length - dauVe + 2 : 0;
     thoat();
+    const lan = ++lanMo; sapMo = null;
     const moiVoi = m?.startsWith("cg.") ? m.slice(3) : null, moiDuAn = m?.startsWith("da.") ? m.slice(3) : null;
     ma = moiVoi || moiDuAn ? null : m; bam = choCu === null; dau = null; tuMinh = false;
     const nhap = `${phien.boNao}.${m || "moi"}`;
-    if (!giu) { ds_ = []; gon = null; dauVe = 0; veDau(); trong.replaceChildren(); nutXuong.hidden = true; soan.moNhap(nhap); }
+    if (!giu) { ds_ = []; gon = null; dauVe = 0; veDau(); trong.replaceChildren(); nutXuong.hidden = true; soan.moNhap(nhap); manChao(!m); }
     if (moiVoi) {
-      try { const c = await lay("/chuyen-gia/" + encodeURIComponent(moiVoi)); if (ma === null && !trong.children.length) { datVoi(c); trong.append(h("div", { class: "mo-dau" }, h("h1", {}, `Nhắn cho ${c.ten}`), h("p", {}, "Cuộc này chỉ có anh chị và " + c.ten + ". Dặn điều gì ở đây thì chỉ " + c.ten + " nhớ."))); } } catch (e) { trong.replaceChildren(khoiLoi(e)); }
+      sapMo = lay("/chuyen-gia/" + encodeURIComponent(moiVoi));
+      try { const c = await sapMo; if (lan !== lanMo) return; if (ma === null) datVoi(c); if (ma === null && !trong.children.length) { trong.append(h("div", { class: "mo-dau" }, h("h1", {}, `Nhắn cho ${c.ten}`), h("p", {}, "Cuộc này chỉ có anh chị và " + c.ten + ". Dặn điều gì ở đây thì chỉ " + c.ten + " nhớ."))); } } catch (e) { trong.replaceChildren(khoiLoi(e)); }
       return;
     }
     if (moiDuAn) {
-      try { const d = await lay("/du-an/" + encodeURIComponent(moiDuAn)); if (ma === null && !trong.children.length) { datVoi(d.chuyen_gia, d); trong.append(h("div", { class: "mo-dau" }, h("h1", {}, d.ten), h("p", {}, d.huong_dan ? "Zero đã có hướng dẫn, tài liệu và điều đã dặn của dự án này." : "Dự án chưa có hướng dẫn. Viết vài dòng để cuộc nào ở đây cũng theo."), !d.huong_dan && d.cua_toi && h("a", { class: "nut", href: "#/du-an/" + d.ma }, "Viết hướng dẫn"))); } } catch (e) { trong.replaceChildren(khoiLoi(e)); }
+      sapMo = lay("/du-an/" + encodeURIComponent(moiDuAn));
+      try { const d = await sapMo; if (lan !== lanMo) return; if (ma === null) datVoi(d.chuyen_gia, d); if (ma === null && !trong.children.length) { trong.append(h("div", { class: "mo-dau" }, h("h1", {}, d.ten), h("p", {}, d.huong_dan ? "Zero đã có hướng dẫn, tài liệu và điều đã dặn của dự án này." : "Dự án chưa có hướng dẫn. Viết vài dòng để cuộc nào ở đây cũng theo."), !d.huong_dan && d.cua_toi && h("a", { class: "nut", href: "#/du-an/" + d.ma }, "Viết hướng dẫn"))); } } catch (e) { trong.replaceChildren(khoiLoi(e)); }
       return;
     }
-    if (!m) { datVoi(null); goiYDau(phien, (chu) => soan.dien(chu)).then((e) => { if (ma === null && !trong.children.length) { bam = false; trong.append(e); } }); return; } // màn chào dài hơn màn hình thì đọc từ trên xuống
+    if (!m) { // lời chào vẽ ngay, phần phải hỏi máy chủ đều nằm dưới ô soạn nên về muộn cũng không đẩy ô soạn đi
+      datVoi(null); if (giu) return;
+      trong.append(loiChao(phien.toi.nguoi)); goiYDau(phien, (chu) => soan.dien(chu)).then((e) => { if (el.classList.contains("man-chao")) duoi.replaceChildren(...e); }); return;
+    }
     const cho = setTimeout(() => { if (ma === m) trong.append(h("p", { class: "nho giua" }, "Đang mở")); }, 250);
     try {
       const ht = await lay("/hoi-thoai/" + encodeURIComponent(m)), p = ht.loai === "team" && await lay("/team/" + encodeURIComponent(m));
@@ -215,7 +224,7 @@ export function taoKhungChat(ds, diToi) {
   async function gui(chu, tep, { trich, noi, lenh, ...them } = {}) {
     bao_.replaceChildren(); bam = true;
     const luc = ma;
-    if (!luc) trong.replaceChildren();
+    if (!luc) { trong.replaceChildren(); manChao(false); }
     trong.querySelector(":scope > .nho.giua")?.remove();
     const tam = themNguoi({ chu, tep, trich, noi, lenh: lenh?.ma, luc: Date.now() });
     tam.classList.add("dang-gui");
@@ -223,6 +232,7 @@ export function taoKhungChat(ds, diToi) {
     try {
       const trang = Object.assign({}, ...await Promise.all(gop.kemGui.map((f) => f())), trich && { trich }, lenh && { lenh });
       if (!luc) {
+        await sapMo;
         const moi = String((await goi("POST", duAn ? `/du-an/${duAn.ma}/cuoc` : voi ? `/chuyen-gia/${voi.ma}/cuoc` : "/hoi-thoai")).ma);
         if (ma !== null) return;
         ma = moi; soan.doiKhoa(`${phien.boNao}.${ma}`); diToi(ma);

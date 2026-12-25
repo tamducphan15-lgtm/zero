@@ -33,8 +33,8 @@
 /* Chỗ của linh vật: trang chừa một dải ở mép nó đang nép, không nút hay chữ nào nằm trong đó */
 @media (min-width: 861px) {
   :root { --dai-lv: 42px; }
-  .lv-phai :is(.trang-cuon, .ngan-xem, .cuon, .soan, .chat > .cot) { padding-right: var(--dai-lv); }
-  .lv-trai :is(.trang-cuon, .cuon, .soan, .chat > .cot) { padding-left: var(--dai-lv); }
+  .lv-phai :is(.trang-cuon, .ngan-xem, .cuon, .soan, .duoi-soan, .chat > .cot) { padding-right: var(--dai-lv); }
+  .lv-trai :is(.trang-cuon, .cuon, .soan, .duoi-soan, .chat > .cot) { padding-left: var(--dai-lv); }
   .lv-phai .the-trang { width: calc(100% - 36px - var(--dai-lv)); } /* hàng thẻ hết đúng mép phải của cột bên dưới */
   .lv-trai .the-trang { width: calc(100% - 36px - var(--dai-lv)); margin-left: calc(var(--dai-lv) + var(--space-18)); }
   :is(.lv-phai, .lv-trai) .trang-cuon.do-thi-trang { padding-inline: 0; } /* đồ thị vẫn tràn hết khung, chỉ các bảng nổi lùi vào */

@@ -18,6 +18,12 @@ export const NET = {
   ba_cham: "M11 5a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 19a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
   luoi: "M4 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM15 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM15 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1ZM4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1Z",
   mui_len: "m18 15-6-6-6 6",
+  thong_tin: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 16v-4M12 8h.01",
+  lam_viec: "M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z",
+  nang_luc: "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z",
+  he_thong: "M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2ZM6 6h.01M6 18h.01",
+  tai_khoan: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
+  email: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM22 7l-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7",
   tai_ve: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
   cam: "M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1Z",
   cham: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
@@ -167,14 +173,15 @@ export function bieuMau(than, nhanNut, gui, phu) {
 // ---------- thông báo nổi ----------
 const khay = h("div", { class: "khay-bao", role: "status", "aria-live": "polite" });
 document.body.append(khay);
-// Ở Trò chuyện thì đứng trên cùng của khung chat: đáy có câu trả lời mới nhất với hàng nút của nó, bảng gợi ý và ô soạn. Trang khác thì đè lên câu đầu trang, sát mép phải của cột: chỗ đó chỉ có lời dẫn, còn đáy là hàng người ta vừa bấm. Trang không có câu đó (đang xem một tệp, một cuộc khách) thì giữa đáy màn, trên thanh soạn ở đáy (data-o-day) nếu có
+// Ở Trò chuyện thì đứng trên cùng của khung chat: đáy có câu trả lời mới nhất với hàng nút của nó, bảng gợi ý và ô soạn. Trang khác thì giữa đáy màn, trên thanh soạn ở đáy (data-o-day) nếu có; hàng vừa bấm nằm đúng chỗ đó thì đứng ngay trên hàng ấy
+let bamO = 0, luiBam = 0; // chỗ vừa bấm, và chỗ vừa bấm lúc lời báo ra
+addEventListener("pointerdown", (e) => { if (!khay.contains(e.target)) bamO = e.clientY; }, true);
 function datKhay() {
-  const cuon = document.querySelector(".o-chat .cuon")?.getBoundingClientRect(), t = document.querySelector(".than")?.getBoundingClientRect(), day = [...document.querySelectorAll("[data-o-day]")].map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight).sort((a, b) => a.top - b.top)[0];
-  const ta = !cuon && !day && document.querySelector(".trang-ta, .kh-than > .dan"), cot = ta && document.querySelector(".trang-cot").getBoundingClientRect(), dinh = cuon ? cuon.top + 10 : ta ? Math.max(...[...document.querySelectorAll(".dau, .the-trang, .kh-tab")].map((e) => e.getBoundingClientRect().bottom)) + 4 : 0, to = innerWidth > 860;
-  khay.classList.toggle("phai", !!ta && to);
-  khay.style.left = t && to ? (cuon ? cuon.left + cuon.width / 2 : ta ? cot.right - 18 : day ? day.left + day.width / 2 : t.left + t.width / 2) + "px" : "";
+  const cuon = document.querySelector(".o-chat .man-chao, .o-chat .cuon")?.getBoundingClientRect(), t = document.querySelector(".than")?.getBoundingClientRect(), day = [...document.querySelectorAll("[data-o-day]")].map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight).sort((a, b) => a.top - b.top)[0];
+  const to = innerWidth > 860, sanDay = !cuon && day ? day.top : innerHeight, che = luiBam < sanDay && luiBam > sanDay - khay.offsetHeight - 36;
+  khay.style.left = t && to ? (cuon ? cuon.left + cuon.width / 2 : day ? day.left + day.width / 2 : t.left + t.width / 2) + "px" : "";
   khay.style.maxWidth = !cuon && day && to ? Math.min(520, day.width - 24) + "px" : ""; // Hộp thư ba cột: không lấn sang cột bên
-  khay.style.top = dinh ? dinh + "px" : "auto"; khay.style.bottom = dinh ? "auto" : Math.max(24, innerHeight - (!cuon && day ? day.top : innerHeight) + 12) + "px";
+  khay.style.top = cuon ? cuon.top + 10 + "px" : "auto"; khay.style.bottom = cuon ? "auto" : Math.max(24, innerHeight - (che ? luiBam - 22 : sanDay) + 12) + "px";
 }
 // Chỉ theo dõi khi có lời báo: trang tới muộn, thanh soạn cao lên thì dời theo
 let hanDat = 0;
@@ -197,7 +204,7 @@ export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac]
     nutHinh("dong", "Đóng thông báo", bo));
   o.luc = performance.now(); if (!loi && !nutThem) o.bo = bo;
   for (const c of [...khay.children]) if (c.firstChild.textContent === String(chu)) c.remove(); // báo lại đúng câu đó thì thay, không chồng
-  khay.append(o);
+  luiBam = bamO; khay.append(o);
   while (khay.children.length > 3) (khay.querySelector(".bao-noi:not(.loi)") || khay.firstChild).remove();
   dem();
   return bo;
@@ -210,6 +217,48 @@ export function datTieuDe(moi) {
   Object.assign(td, moi);
   const so = Math.max(td.so, td.cho), ten = (so ? `(${so}) ` : "") + (td.can ? "Cần bấm · " : "") + (window.giaoDien?.dat.ten || "Zero");
   if (document.title !== ten) document.title = ten;
+}
+
+// ---------- nút (i): lời giải thích của một trang, rê hay bấm mới hiện ----------
+// chu: một câu; cach: các bước bắt đầu, thành danh sách có số
+let soI = 0;
+export function nutI(chu, cach) {
+  const o = h("div", { class: "o-i", popover: "manual", id: "o-i" + ++soI, role: "note", tabindex: "-1" }, h("p", {}, chu), cach && h("ol", {}, cach.map((c) => h("li", {}, c))));
+  let ghim = false, hen, nghe; // ghim: đã bấm, chuột rời đi vẫn để đó
+  const dong = () => { clearTimeout(hen); ghim = false; nghe?.abort(); if (o.isConnected) o.hidePopover(); nut.setAttribute("aria-expanded", "false"); };
+  const mo = () => {
+    if (!nut.isConnected || o.matches(":popover-open")) return;
+    o.showPopover(); nut.setAttribute("aria-expanded", "true");
+    const r = nut.getBoundingClientRect(); o.style.top = r.bottom + 6 + "px"; o.style.left = Math.max(8, Math.min(r.right, innerWidth - 8) - o.offsetWidth) + "px";
+    nghe = new AbortController();
+    document.addEventListener("pointerdown", (e) => { if (!goc.contains(e.target)) dong(); }, { signal: nghe.signal, capture: true });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); dong(); } }, { signal: nghe.signal });
+  };
+  const nut = nutHinh("thong_tin", "Trang này để làm gì", () => { if (ghim) return dong(); mo(); ghim = true; }, { class: "nut-i", "aria-expanded": "false", "aria-describedby": o.id });
+  const chuot = (viec, cho) => (e) => { if (e.pointerType !== "mouse" || ghim) return; clearTimeout(hen); hen = setTimeout(viec, cho); };
+  const goc = h("span", { class: "cho-i", onpointerenter: chuot(mo, 120), onpointerleave: chuot(dong, 160), onfocusout: (e) => { if (!goc.contains(e.relatedTarget)) dong(); } }, nut, o);
+  return goc;
+}
+
+// Trang còn trống: một dòng nói rõ, kèm một nút hay một câu mẫu để bắt đầu. Cách làm từng bước thì khai ở `cach` của trang, nằm sau nút (i)
+export const conTrong = (chu, ...nut) => h("div", { class: "trong gon" }, h("p", {}, chu), nut);
+
+// ---------- khung chung cho trang danh sách: cột lọc bên trái, ô tìm, nút chính và danh sách bên phải ----------
+// nhan: tên cột lọc. tim: ô nhập. nut: nút chính, một hay vài. doi(ma): đổi dòng lọc. Trả về { el, ds, chon(ma), datLoc([{ ma, ten, bt, so, nhom }]) }: ds là chỗ đặt danh sách, dòng có `nhom` thì tên nhóm đứng trên nó
+export function khungDs({ nhan, tim, nut: cacNut, doi }) {
+  let dang = "";
+  const loc = h("div", { class: "kd-dong", role: "group", "aria-label": nhan }), ds = h("div", { class: "kd-ds" });
+  const thu = (co) => { el.classList.toggle("thu", co); nutThu.setAttribute("aria-expanded", String(!co)); localStorage.setItem("zero.thu_loc", co ? "1" : ""); };
+  const nutThu = nutHinh("thu_cot", "Thu gọn hoặc mở cột lọc", () => thu(!el.classList.contains("thu")), { class: "kd-thu" });
+  const el = h("div", { class: "kd" }, h("div", { class: "kd-loc" }, loc, nutThu), h("div", { class: "kd-chinh" }, h("div", { class: "kd-dau", "data-cho-i": true }, tim, cacNut), ds));
+  thu(!!localStorage.getItem("zero.thu_loc"));
+  const sang = () => { for (const b of loc.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.ma === dang)); };
+  const chon = (ma) => { dang = ma; sang(); doi(ma); };
+  return { el, ds, chon, datLoc(cac) {
+    const giu = loc.contains(document.activeElement) && document.activeElement.dataset.ma;
+    loc.replaceChildren(...cac.flatMap(({ ma, ten, bt, so, nhom }) => [nhom && h("h3", {}, nhom), h("button", { type: "button", title: ten, "data-ma": ma, onclick: () => chon(ma) }, bieu(NET[bt] ? bt : "cham", 17), h("span", {}, ten), so != null && h("small", {}, so))].filter(Boolean)));
+    sang(); if (giu != null && giu !== false) loc.querySelector(`[data-ma="${CSS.escape(giu)}"]`)?.focus();
+  } };
 }
 
 // ---------- hộp hỏi ----------

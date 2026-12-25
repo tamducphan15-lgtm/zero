@@ -1,5 +1,5 @@
 // Trang Bài học: Zero đang giỏi lên tới đâu, đề xuất sửa hẳn, và những điều đã nhớ: sửa được, tắt được, thử lại được.
-import { h, bieu, nut, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, chepChu, lucNao } from "./dom.js";
+import { h, conTrong, bieu, nut, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, chepChu, lucNao } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { veVao } from "./markdown.js";
 
@@ -31,11 +31,9 @@ function bieuDo(tuan) {
 
 export async function trangBaiHoc(goc) {
   const ds = h("div", { class: "ds-the" }), tienBo = h("section", { class: "the-kinh khoi", "aria-label": "Zero đang giỏi lên tới đâu" }), deXuat = h("div", { class: "ds-the" }), cac = new Map();
-  goc.append(h("p", { class: "nho" }, "Cách làm sẵn cho việc lặp lại nằm ở trang ", h("a", { href: "#/ky-nang" }, "Kỹ năng"), "."), tienBo, deXuat, ds);
+  goc.append(tienBo, deXuat, ds);
   tienBo.hidden = true;
-  const trong = () => ds.replaceChildren(h("div", { class: "trong" }, bieu("bai_hoc", 28), h("h2", {}, "Chưa có bài học nào"),
-    h("ol", {}, h("li", {}, "Khi Zero trả lời chưa đúng, bấm ", h("strong", {}, "Chưa đúng"), " ngay dưới câu đó."), h("li", {}, "Viết thế nào mới đúng, ví dụ: Giá phải viết 1.250.000đ."), h("li", {}, "Zero trả lời lại và nhớ cho lần sau.")),
-    h("p", { class: "nho" }, "Nói thẳng trong chat cũng được: Lần sau nhớ xưng em với khách."), h("a", { class: "nut", href: "#/tro-chuyen" }, "Mở trò chuyện")));
+  const trong = () => ds.replaceChildren(conTrong("Chưa có bài học nào. Zero trả lời sai thì bấm Chưa đúng dưới câu đó.", h("a", { class: "nut", href: "#/tro-chuyen" }, "Mở trò chuyện")));
 
   // ---------- đo và chạy cả bộ ca ----------
   function veTienBo(t) {

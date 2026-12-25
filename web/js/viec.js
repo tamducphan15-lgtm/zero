@@ -1,14 +1,11 @@
 // Trang Việc: mọi thứ chạy phía sau ở một chỗ. Cần anh chị quyết gì, đang chạy gì, sắp tới gì, nên làm gì, đã xong gì.
-import { h, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, baoLau, lucNao, gonTen, escDong } from "./dom.js";
+import { h, conTrong, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, baoLau, lucNao, gonTen, escDong } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { veBuoc, quyet } from "./chay-buoc.js";
 import { veThe } from "./tin.js";
 import { veVao, nutTep } from "./markdown.js";
 
 const THU = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
-// [chữ trên nút, việc điền vào ô, phần đặt giờ điền sẵn]
-const VI_DU = [["Tóm tắt các tệp mới trong thư mục làm việc", "Tóm tắt các tệp mới trong thư mục làm việc"], ["15 phút nữa nhắc tôi gọi lại cho kho", "Gọi lại cho kho", () => ({ kieu: "nhac", lich: { kieu: "mot_lan", luc: gioMay(Date.now() + 9e5) } })],
-  ["7 giờ sáng mỗi ngày báo doanh thu hôm qua", "Báo doanh thu hôm qua", () => ({ lich: { kieu: "ngay", gio: "07:00" } })], ["Mỗi sáng xem tệp đơn hàng, có đơn trễ thì gợi ý việc nên làm", "Xem tệp đơn hàng, có đơn trễ thì gợi ý việc nên làm", () => ({ lich: { kieu: "ngay", gio: "07:00" } })]];
 const RA_SAO = { dang: ["Đang làm", ""], xong: ["Xong", "tot"], hong: ["Không làm được", "loi"], chua_lam: ["Chưa làm", "cho"], dung: ["Đã dừng", ""], cho_lai: ["Chưa được, sẽ thử lại", "cho"], cho_nguoi: ["Đợi anh chị", "cho"] };
 const CHE_DO = { tat: ["Tắt", "Việc nền và việc theo lịch nằm đợi. Trò chuyện, lời nhắc vẫn chạy."], quan_sat: ["Chỉ xem", "Tới giờ thì Zero chỉ xem và gợi ý, không tự làm."], chay: ["Tự làm", "Tới giờ là làm. Thứ gửi ra ngoài vẫn hỏi theo từng việc."] };
 const QUYEN = { doc: ["Chỉ đọc", "Không ghi tệp, không gửi, không sửa gì."], de_xuat: ["Đề xuất", "Làm được, nhưng gửi hay đổi gì ở ngoài cũng luôn hỏi trước."], toan_quyen: ["Toàn quyền", "Làm trọn việc được giao. Lỡ cần gửi ra ngoài thì vẫn hiện thẻ hỏi trước."] };
@@ -75,8 +72,8 @@ export async function trangViec(goc, maTim) {
   function phanTat() { const so = h("span", { class: "bv-so" }), ds = h("div", { class: "ds-the" }); return { ds, so, el: h("details", { class: "viec-xong bv-tat", hidden: true }, h("summary", {}, bieu("mui_ten", 16), "Đang tạm tắt ", so), ds) }; }
   const oDoi = h("p", { class: "hang", hidden: true }, h("span", {}, "Công tắc đang Tắt nên việc tới giờ vẫn nằm đợi."), nut("Bật lại", (e) => lam(nap, batLai)(e), { kieu: "bv-bat" }));
   P.toi.ds.before(oDoi);
-  const trong = h("div", { class: "trong", hidden: true }, bieu("viec", 28), h("h2", {}, "Chưa có việc nào"), h("p", {}, "Bấm một câu dưới đây để thử, rồi sửa lại theo ý mình."),
-    h("div", { class: "hang" }, VI_DU.map(([c, viec, san]) => nut(c, (e) => { cau.value = viec; san ? moGio(san(), e.currentTarget) : (dongGio(), cau.focus()); cau.scrollIntoView({ block: "center" }); }, { kieu: "nut-vi-du" }))));
+  const trong = conTrong("Chưa có việc nào. Bấm thử:", nut("7 giờ sáng mỗi ngày báo doanh thu hôm qua", (e) => { cau.value = "Báo doanh thu hôm qua"; moGio({ lich: { kieu: "ngay", gio: "07:00" } }, e.currentTarget); cau.scrollIntoView({ block: "center" }); }));
+  trong.hidden = true;
   veCong();
   goc.append(oCong, oGiao, P.can.el, P.chay.el, P.goi_y.el, P.toi.el, P.tat.el, P.xong.el, trong);
 

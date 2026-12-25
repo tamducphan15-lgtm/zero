@@ -154,6 +154,7 @@ def test_dan_tai_lieu_phai_tu_dat_ten_nam_o_thu_muc_tai_lieu_trung_ten_thi_hoi(p
     p.get_by_role("button", name="Lập bot").click()
 
     def dan(chu: str) -> None:
+        expect(p.locator(".rieng-them")).to_be_visible()
         p.get_by_role("button", name="Thêm tài liệu").last.click()
         expect(p.get_by_role("dialog")).to_contain_text("thư mục Tài liệu")
         p.get_by_text("Dán chữ vào đây").click()

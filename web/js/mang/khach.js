@@ -461,4 +461,4 @@ async function veSoLieu(than) {
   await nap(7);
 }
 
-export const trang = [{ ma: "khach", ten: "Khách", bt: "khach", nhom: "lam", thu: 2, rong: true, tuThe: true, ve }];
+export const trang = [{ ma: "khach", ten: "Khách", bt: "khach", nhom: "lam", thu: 5, rong: true, tuThe: true, ve }];

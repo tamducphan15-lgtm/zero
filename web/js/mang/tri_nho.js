@@ -129,4 +129,4 @@ async function ve(goc) {
   await napLai();
 }
 
-export const trang = [{ ma: "tri-nho", ten: "Trí nhớ", tenThe: "Điều đã nhớ", bt: "tri_nho", nhom: "nao", thu: 5, ta: "Điều Zero tự nhớ khi anh chị nói ra, như giờ mở cửa, tên người quen. Không nhớ chữ trong tệp.", ve }];
+export const trang = [{ ma: "tri-nho", ten: "Trí nhớ", tenThe: "Điều đã nhớ", bt: "tri_nho", nhom: "nao", thu: 3, ta: "Điều Zero tự nhớ khi anh chị nói ra, như giờ mở cửa, tên người quen. Không nhớ chữ trong tệp.", ve }];

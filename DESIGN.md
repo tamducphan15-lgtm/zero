@@ -127,7 +127,8 @@ Có hai tông đầy đủ. Tông tối là mặc định. Tông sáng không ph
 - Cam là màu nhấn duy nhất cho trạng thái đang chọn và việc xác nhận; tím cho nút chính.
 - Mặt kính mờ có viền mảnh, tách lớp bằng bóng ba độ cao.
 - Chữ thân trang 16px, một họ chữ cho cả trang.
-- Thanh bên trái gom trang theo nhóm; thanh trên cao 52px có ở mọi trang.
+- Thanh bên trái gom trang vào bốn nhóm gập, mỗi lúc một nhóm mở; thanh trên cao 52px có ở mọi trang.
+- Trang mở ra là nội dung: không tiêu đề, không câu giới thiệu. Lời giải thích nằm sau nút (i).
 
 ## Colors
 
@@ -172,7 +173,14 @@ Bảng màu là nền tối ngả tím với một điểm cam ấm; mọi màu 
 
 ## Layout
 
-Bố cục giữ như Javis cũ (câu 41): thanh bên trái rộng 160px, thu lại còn 60px; thanh trên cao 52px có ở mọi trang; phần còn lại là trang đang mở. Trên thanh bên, mục Trò chuyện đứng riêng trên cùng, rồi các nhóm, nhóm Hệ thống ghim xuống đáy. Danh sách trang ở `web/trang-cu.md`.
+Bố cục giữ như Javis cũ (câu 41): thanh bên trái rộng 160px, thu lại còn 60px; thanh trên cao 52px có ở mọi trang; phần còn lại là trang đang mở. Trên thanh bên, mục Trò chuyện đứng riêng trên cùng, rồi bốn nhóm gập, nhóm Hệ thống ghim xuống đáy. Danh sách trang của Javis ở `web/trang-cu.md`.
+
+- **Thanh bên** (25/12/2026): Làm việc (Việc, Của tôi, Chuyên gia, Team, Khách), Bộ não (Wiki, Tệp, Trí nhớ, Chia sẻ), Năng lực (Kỹ năng, Ứng dụng, Code), Hệ thống (Model, Máy này, Cài đặt, Tài khoản). Mỗi lúc một nhóm mở và được nhớ. Nhóm gập có trang đang mở thì tên nhóm màu `accent-ink`, có thứ mới thì mang số. Trang phụ là thẻ trong trang mẹ.
+- **Thanh trên**: trái là ô đổi bộ não, giữa là việc nền đang có, phải là chuông, tông, tên người, đăng xuất. Không ghi tên trang; riêng điện thoại thì có vì thanh bên nằm khuất.
+- **Đầu trang**: hàng thẻ (nếu có) rồi tới nội dung. Nút (i) ở cuối hàng thẻ, không có hàng thẻ thì ở góc phải trên; rê, bấm hay dùng phím đều mở.
+- **Trang danh sách**: khung chung `khungDs`: cột lọc 230px bên trái (hình, nhãn, số đếm, gập được, dính khi cuộn), bên phải một hàng gồm ô tìm và nút chính, rồi danh sách. Từ 860px trở xuống cột lọc thành một hàng viên vuốt ngang. Trang mẫu là Ứng dụng.
+- **Trang trống**: một dòng nói rõ còn trống và một nút hay một câu mẫu (`conTrong`). Các bước hướng dẫn nằm sau nút (i).
+- **Màn chào Trò chuyện**: lời chào và ô soạn (rộng tối đa 760px) ở giữa màn, một hàng tối đa bốn viên ngay dưới. Gửi câu đầu thì ô soạn về đáy.
 
 Điện thoại ngang máy tính (câu 13): mốc chính là 860px (CSS cũ dùng 20 lần), từ đó trở xuống thanh bên rút về 0 và thành ngăn kéo; mốc 600px (13 lần) cho màn hẹp. CSS cũ còn dùng lẻ các mốc 900px, 760px, 700px, 640px, 480px cho từng trang; mỗi trang làm gì ở mỗi mốc thì lát dựng màn đọc trong CSS cũ của trang đó. Chữ thân trang giữ 16px ở mọi cỡ màn. Nút và ô nhập đứng cạnh nhau cùng cao 40px (`--ctl-h`), đủ lớn cho ngón tay.
 
@@ -211,7 +219,7 @@ Nút cao ít nhất 40px khi đứng cạnh ô nhập, chữ 16px, bo 8px.
 - Ô nhập, ô chọn: nền `--field-bg`, cao bằng nút đứng cạnh (40px, `--ctl-h`), chữ 16px; ô chìm dùng `--sunken`. Ô mật khẩu có nút con mắt. Lát 1.12 chưa đọc luật viền và trạng thái đang gõ của ô nhập trong CSS cũ: lát dựng màn đầu tiên có ô nhập đọc rồi báo điều phối bổ sung vào đây.
 
 ### Navigation
-- **Thanh bên**: nền `--rail-bg` mờ 18px, viền phải mảnh. Mục: biểu tượng 19px và nhãn, chữ `text3`, bo 9px, đệm 7px 8px 7px 16px; rê chuột nền `--surface-2`; đang chọn thì chữ cam trên nền `--accent-wash-2`, kèm một vạch cam 3px phát sáng ở mép trái. Chấm tròn báo có tin chưa đọc. Thu, mở trong 0,28 giây.
+- **Thanh bên**: nền `--rail-bg` mờ 18px, viền phải mảnh. Tên nhóm và mục: biểu tượng 19px và nhãn, chữ `text2`, bo 8px, đệm 7px 8px 7px 16px, mục trong nhóm lùi vào 26px; rê chuột nền `--surface-2`; đang chọn thì chữ cam trên nền `--accent-wash-2`, kèm một vạch cam 3px phát sáng ở mép trái. Chấm tròn báo có tin chưa đọc. Thu, mở trong 0,28 giây.
 
 ### Dialog
 - Màn che `--scrim` mờ 6px; hộp rộng 560px, nền `bg2`, viền `border`, bo 14px, bóng `--shadow-3`. Đầu hộp: đệm 14px 16px, chữ 16px đậm 600, kẻ dưới. Nút xác nhận cam ở cuối. Riêng màn đăng nhập là cổng: nền đặc `bg`, không cho thấy trang phía sau.
@@ -227,7 +235,7 @@ Nút cao ít nhất 40px khi đứng cạnh ô nhập, chữ 16px, bo 8px.
 ### Do:
 - **Do** lấy mọi màu, cỡ chữ, khoảng cách, góc bo từ biến trong `web/mau.css`.
 - **Do** làm đủ cả hai tông cho mỗi màn, thử ở 390px và ở 1280px bề ngang.
-- **Do** giữ thanh bên 160px, thanh trên 52px và thứ tự nhóm như `web/trang-cu.md`.
+- **Do** giữ thanh bên 160px, thanh trên 52px và bốn nhóm như mục Layout.
 - **Do** dùng cam cho đúng một việc chính trên mỗi vùng: mục đang chọn hoặc nút xác nhận.
 - **Do** giữ chữ thân trang 16px trên điện thoại.
 

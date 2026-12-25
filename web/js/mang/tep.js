@@ -168,7 +168,7 @@ async function veRac(goc) {
   } catch (e) { than.append(khoiLoi(e)); }
 }
 
-export const trang = [{ ma: "tep", ten: "Tệp", tenThe: "Mọi tệp", bt: "tep", nhom: "nao", thu: 5, rong: true, ta: "Mọi tài liệu: Excel, Word, PDF, ảnh, ghi chú. Bỏ vào đây, hỏi trong trò chuyện là Zero mở ra đọc.", ve: trangTep }];
+export const trang = [{ ma: "tep", ten: "Tệp", bt: "tep", nhom: "nao", thu: 2, rong: true, ta: "Mọi tài liệu: Excel, Word, PDF, ảnh, ghi chú. Bỏ vào đây, hỏi trong trò chuyện là Zero mở ra đọc.", ve: trangTep }];
 
 // ---------- tải lên: một ngăn nhỏ ở góc, đổi trang vẫn chạy tiếp ----------
 async function gomTha(dt) { // phải đọc hết các mục trước khi chờ gì, sau đó trình duyệt dọn chúng

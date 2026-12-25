@@ -76,7 +76,7 @@ async function trangTuXa(goc) {
   }
   await nap();
 }
-export const trang = [{ ta: "Mở Zero cho điện thoại và máy khác vào được. Chưa bật thì chỉ dùng được trên máy này.", ma: "tu-xa", ten: "Dùng từ xa", bt: "tu_xa", trong: "cai-dat", thu: 60, chiChu: true, ve: trangTuXa }];
+export const trang = [{ ta: "Mở Zero cho điện thoại và máy khác vào được. Chưa bật thì chỉ dùng được trên máy này.", ma: "tu-xa", ten: "Dùng từ xa", bt: "tu_xa", trong: "cai-dat", thu: 30, chiChu: true, ve: trangTuXa }];
 
 // ---------- khối Đăng nhập ở Cài đặt ----------
 function moHaiLop(xong) {
