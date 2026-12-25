@@ -633,6 +633,13 @@ Thử thật bằng Claude, mọi kênh là máy chủ giả: `uv run python dun
 - **4C kết nối** (xong 24/12/2026, mốc `dot-4c`). `ket_noi.py`: đăng nhập OAuth, nhiều tài khoản một dịch vụ, ứng dụng qua HTTP, kho ứng dụng; `giong_noi`: gọi thoại, đọc to, tin thoại; Telegram thoại và nhóm.
 - **4D làm việc nhóm** (xong 24/12/2026, mốc `dot-4d`). `cong_su`, `team`, `quy_trinh`, `bang_viec`, `chu_dong`, `su_kien` (webhook, canh trang), `viec_toi` (việc, lịch hẹn, thói quen), `ky_nang`, `kho_zero`, `chia_se`, `thong_bao_day`, `tu_xa`.
 - **4E phần còn lại** (xong 24/12/2026, mốc `dot-4e`, 1.001 bài kiểm). `ma_nguon`, `chi_phi`, `may_nay`, `sao_luu`, `cap_nhat`, `youtube`; `linh_vat`, `van_phong`, `giao_dien`; `tro_chuyen`, `lenh`, `lo_trinh`, `du_an`; `khach`, `bot_khach`, `don_khach` và bảy kênh. Đo trên bản cuối: chữ đầu câu thường 1,80 giây (mốc `dot-4d` 1,86), bộ đề 22/22 hai lần mỗi đề.
+- **Đợt 5 dễ dùng** (đêm 24 rạng 25/12/2026, mốc `dot-5a` tới `dot-5d`). Bốn lượt người dùng thử độc lập (vai ở `.claude/agents/nguoi-dung-thu.md`: mở Zero bằng trình duyệt thật, tự xem ảnh, chỉ ghi phiếu) xen bốn đợt sửa. Người dùng thử không bao giờ là người sửa.
+  - Giao kèo của khung, ghi ở đầu `web/js/mang.js`: trang khai `ta` (một câu đầu trang), `tenThe` (tên thẻ đầu), `tu` (từ khác để tìm ở Ctrl K); mảng đặt `data-moi` lên mục thanh bên khi có thứ mới; thanh soạn ở đáy mang `data-o-day` để lời báo nổi tránh nó. Lỗi ô nhập bằng tiếng Việt và vùng chạm 44px do khung lo cho mọi trang.
+  - Linh vật có dải riêng ở mép (`--dai-lv`); `tong.js` chừa dải đó trước khi vẽ để trang không xô ngang.
+  - Lời tiệm nói với khách và đơn: từ lúc gửi một câu tới khi so xong câu đó với đơn thì không xác nhận được, ở cả trang lẫn máy chủ; đơn thiếu giá hay phí giao cũng vậy.
+  - Việc nền tự chấm ở dòng cuối `[Kết quả: làm được | không làm được]`, máy đọc rồi bỏ; không làm được thì vào "Cần anh chị".
+  - Đăng nhập và mở trang không đợi `claude auth status` (hỏi ở nền). Bộ kiểm: mỗi tệp một Zero riêng; trình lái Playwright chạy ở nhân nhanh.
+  - Số đo trên `dot-5d`: 1.147 bài kiểm, bộ đề 22/22, chữ đầu câu thường 1,60 giây (trước đợt này 1,62). Mức suy luận vẫn là cao theo lời anh; ở mức vừa bộ đề cũng 22/22 và bài 600 chữ ra chữ đầu sau 1,7 giây thay vì 46 giây.
 
 Mỗi đợt xong khi: bài kiểm xanh, tôi tự chạy lại bằng Claude thật, xem ảnh màn hình hai cỡ hai tông, mở dữ liệu của bản trước không mất gì, câu hỏi thường không chậm đi quá 0,3 giây.
 Bản anh đang dùng ở `D:\Zero-chay` chỉ đổi khi anh đóng Zero.

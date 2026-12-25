@@ -1,7 +1,7 @@
 """Hộp thư khách: tin từ mọi kênh về một chỗ, ai đang lo cuộc nào, trả lời, hồ sơ khách. Kênh ở `kenh_*.py` theo khuôn `zero/kenh.py`, bot ở `bot_khach.py`; bỏ bot đi thì hộp thư vẫn chạy.
 
 Hộp thư là của cả bộ não: ai vào được bộ não thì đọc và trả lời khách được. Nối kênh, xoá khách thì chỉ Quản lý.
-Mảng khác góp vào bằng cách khai: khach_kem(b, cuoc), khach_thong_ke(b, tu), khach_xoa(b, khach, cuoc); khach_cho(b) trả {cuộc: mấy thứ đang đợi người xác nhận}; khach_da_tra(b, cuoc, tin) chạy sau mỗi câu tiệm gửi được cho khách."""
+Mảng khác góp vào bằng cách khai: khach_kem(b, cuoc), khach_thong_ke(b, tu), khach_xoa(b, khach, cuoc); khach_cho(b) trả {cuộc: mấy thứ đang đợi người xác nhận}; khach_da_tra(b, cuoc, tin) chạy sau mỗi câu tiệm gửi được cho khách, khach_nhan(b, cuoc, tin) sau mỗi tin khách nhắn tới."""
 import asyncio
 import hashlib
 import json
@@ -97,11 +97,21 @@ def bao_nguoi(b: str, cuoc: str, tieu_de: str, chu: str, khoa_: str, tru=(), tha
     for n in quan_ly(b):
         if n in tru:
             continue
-        dong = bao.gui(b, n, "can_quyet", tieu_de, chu, viec=f"khach/{cuoc}", ma=f"kh-{hashlib.md5(f'{cuoc}{khoa_}{n}'.encode()).hexdigest()[:16]}")
+        dong = bao.gui(b, n, "can_quyet", tieu_de, chu, viec=f"khach/{cuoc}", ma=_ma_bao(cuoc, khoa_, n))
         if n in thay:
             bao.da_doc(b, n, dong["ma"])
         if _dang_nhin(b, n, cuoc):
             _chuong_xong(b, n, cuoc)
+
+
+def _ma_bao(cuoc: str, khoa_: str, nguoi: str) -> str:
+    return f"kh-{hashlib.md5(f'{cuoc}{khoa_}{nguoi}'.encode()).hexdigest()[:16]}"
+
+
+def sua_bao(b: str, cuoc: str, khoa_: str, tieu_de: str, chu: str, xong: bool) -> None:
+    """Chuyện đã báo bằng `bao_nguoi` vừa đổi: sửa đúng dòng đó, không báo lại. `tieu_de` trống là giữ nguyên. `xong`: không còn gì phải bấm."""
+    ma = json.dumps([_ma_bao(cuoc, khoa_, n) for n in quan_ly(b)])
+    kho.ghi(b, "UPDATE bao SET chu=?, tieu_de=CASE WHEN ?='' THEN tieu_de ELSE ? END, loai=CASE WHEN ? THEN 'da_xong' ELSE loai END, da_doc=max(da_doc, ?) WHERE ma IN (SELECT value FROM json_each(?))", chu[:600], tieu_de, tieu_de, xong, xong, ma)
 
 
 def _dang_nhin(b: str, nguoi: str, cuoc: str) -> bool:
@@ -243,6 +253,8 @@ async def co_tin(b: str, h: dict, t: Den) -> None:
         await _tai_anh(b, h, tin, t.anh)
     if t.vai == "khach":
         _reo(b, tin["cuoc"], t.chu)
+        for _, ham in mang.gop("khach_nhan"):
+            ham(b, tin["cuoc"], kho.mot(b, "SELECT * FROM kh_tin WHERE ma=?", tin["ma"]))
         if ham := _bot("khach_toi"):
             ham(b, tin["cuoc"])
     if t.kieu == "rieng" and not t.ten and not (k := kho.mot(b, "SELECT ma, ten FROM kh_khach WHERE ma=(SELECT khach FROM kh_cuoc WHERE ma=?)", tin["cuoc"]))["ten"]:

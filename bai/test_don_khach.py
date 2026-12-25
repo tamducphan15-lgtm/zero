@@ -282,3 +282,105 @@ def test_gio_noi_theo_hom_nay_thi_kem_ngay():
         assert don_khach._ngay(vao, nay) == ra
     assert don_khach._cung_ngay("3 giờ chiều", "2 giờ chiều mai (26/12)") == "3 giờ chiều (26/12)"
     assert don_khach._cung_ngay("3 giờ chiều nay (25/12)", "2 giờ chiều mai (26/12)") == "3 giờ chiều nay (25/12)" and don_khach._cung_ngay("3 giờ chiều", "") == "3 giờ chiều"
+
+
+def test_giu_nhu_cu_roi_xac_nhan_luon_thi_tin_xac_nhan_noi_ro_tiem_giu_gio_cu(tam, khach_moi):  # noqa: F811
+    k = khach_moi()
+    c, ma = lap(k, tam, luc="10 giờ sáng 1/1")
+    goi = lambda duong, ma_tra=200, **t: tam.goi("POST", f"/api/don-khach/{ma}/{duong}", ma_tra, **t)  # noqa: E731
+    gui(tam, c, "Dạ em dời giờ giao sang 2 giờ chiều 1/1 ạ")
+    yen(k, lambda c: c["don"][0]["hua"])
+    d = goi("bo-hua")
+    assert d["giu"] == {"nghi": "giao lúc 2 giờ chiều 1/1", "that": "giao lúc 10 giờ sáng 1/1"}
+    gui(tam, c, "Dạ em cảm ơn ạ")  # câu khác xen vào thì khách vẫn chưa biết
+    goi("chot", bao=True)
+    tin = k.tra(3)[-1]
+    assert tin.startswith("Dạ em xin lỗi ") and "giao lúc 10 giờ sáng 1/1, không phải giao lúc 2 giờ chiều 1/1" in tin.split("\n")[0]
+    assert "Giao lúc: 10 giờ sáng 1/1" in tin and k.cuoc()["don"][0]["giu"] is None
+    # Đơn đã xác nhận rồi mà lại hứa rồi giữ như cũ: khách chưa có bản đúng, và bản gửi lại cũng nói rõ
+    gui(tam, c, "Dạ em dời giờ giao sang 3 giờ chiều 1/1 ạ")
+    yen(k, lambda c: c["don"][0]["hua"])
+    assert goi("bo-hua")["bao"] == "moi"
+    goi("bao")
+    assert "không phải giao lúc 3 giờ chiều 1/1" in k.tra(5)[-1] and goi("bao", 409)
+
+
+def test_da_gui_cau_bao_lai_thi_tin_xac_nhan_khoi_xin_loi_lan_nua_sua_gio_khac_thi_van_noi_ro(tam, khach_moi):  # noqa: F811
+    k = khach_moi()
+    c, ma = lap(k, tam, luc="10 giờ sáng 1/1")
+    gui(tam, c, "Dạ em dời giờ giao sang 2 giờ chiều 1/1 ạ")
+    yen(k, lambda c: c["don"][0]["hua"])
+    gui(tam, c, tam.goi("POST", f"/api/don-khach/{ma}/bo-hua")["cau_bao"])
+    assert yen(k, lambda c: not c["don"][0]["soat"])["don"][0]["giu"] is None
+    gui(tam, c, "Dạ em dời giờ giao sang 3 giờ chiều 1/1 ạ")
+    yen(k, lambda c: c["don"][0]["hua"])
+    assert tam.goi("PATCH", f"/api/don-khach/{ma}", luc="4 giờ chiều 1/1")["giu"]["nghi"] == "giao lúc 3 giờ chiều 1/1"
+    tam.goi("POST", f"/api/don-khach/{ma}/chot", bao=True)
+    assert "giao lúc 4 giờ chiều 1/1, không phải giao lúc 3 giờ chiều 1/1" in k.tra(4)[-1]
+
+
+def test_hua_noi_vong_thi_tinh_ra_gio_moi_tu_gio_cua_don(tam, khach_moi):  # noqa: F811
+    k = khach_moi()
+    c, ma = lap(k, tam, luc="9 giờ sáng 1/1")
+    gui(tam, c, "Dạ vậy em giao trễ 60 phút so với giờ mình đặt nha")
+    d = yen(k, lambda c: c["don"][0]["hua"])["don"][0]
+    assert d["hua"]["moi"] == "giao lúc 10 giờ sáng 1/1" and d["hen"] == "9 giờ sáng 1/1"
+
+
+def test_doi_gio_theo_so_phut():
+    from datetime import datetime
+    nay = datetime(2026, 12, 31, 8)
+    for (luc, lech), ra in {("9 giờ sáng mai (1/1)", 60): "10 giờ sáng mai (1/1)", ("9 giờ sáng mai (1/1)", -30): "8 giờ rưỡi sáng mai (1/1)", ("11 giờ trưa nay (31/12)", 120): "1 giờ chiều nay (31/12)", ("5 giờ chiều 1/1", 90): "6 giờ rưỡi chiều 1/1", ("5 giờ chiều 1/1", 120): "7 giờ tối 1/1", ("14h30 1/1", 45): "15h15 1/1",
+                          ("9:30 mai (1/1)", 30): "10:00 mai (1/1)", ("9 giờ sáng mai (1/1)", 1440): "9 giờ sáng 2/1", ("chiều mai (1/1)", 60): "chiều mai (1/1), trễ hơn 1 tiếng", ("", -30): "chưa có giờ, sớm hơn 30 phút", ("3 giờ tới 4 giờ chiều", 60): "3 giờ tới 4 giờ chiều, trễ hơn 1 tiếng"}.items():
+        assert don_khach._cong_gio(luc, lech, nay) == ra, luc
+
+
+def test_khach_xin_doi_luc_nguoi_dang_lo_cuoc_thi_don_van_nhac(tam, khach_moi):  # noqa: F811
+    k = khach_moi()
+    c, ma = lap(k, tam, luc="3 giờ chiều 1/1")
+    gui(tam, c, "Dạ em chào Lan ạ")
+    assert not k.cuoc()["don"][0]["soat"]
+    k.nhan("soát chậm, cho mình đổi sang 4 giờ chiều 1/1 ạ")
+    d = yen(k, lambda c: c["don"][0]["soat"] == "dang")["don"][0]
+    assert d["soat_khach"] and "Khách vừa nhắn" in tam.goi("POST", f"/api/don-khach/{ma}/chot", 409, bao=True)["loi"]
+    d = yen(k, lambda c: c["don"][0]["hua"])["don"][0]
+    assert d["hua"]["xin"] and d["hua"]["moi"] == "giao lúc 4 giờ chiều 1/1"
+    tam.goi("POST", f"/api/don-khach/{ma}/chot", 409, bao=True)
+
+
+def test_cau_xa_giao_thi_khong_khoa_nut_xac_nhan(tam, khach_moi):  # noqa: F811
+    k = khach_moi()
+    c, ma = lap(k, tam, luc="3 giờ chiều 1/1")
+    d, doc = don_khach.lay(k.nao, ma), lambda chu: don_khach._can_doc(k.nao, d, chu, "nguoi")
+    for chu in ("Dạ em chào chị Lan ạ.", "Em cảm ơn chị đã đặt bánh bên em ạ.", "Chị đợi em một chút nha.", "Chúc chị buổi sáng vui vẻ ạ.", "Dạ vâng ạ."):
+        assert not doc(chu), chu
+    for chu in ("Dạ chiều nha chị", "Dạ em đổi một chút nha", "Dạ em giao một bánh nha", "Dạ trễ xíu nha chị", "Dạ em bớt cho chị một cái ạ", "Dạ em đến buổi sáng nha"):
+        assert doc(chu), chu
+    k.nhan("đổi sang 6 giờ được không")
+    yen(k, lambda c: any("6 giờ" in t["chu"] for t in c["tin"]))
+    assert doc("Dạ vâng ạ.") and not doc("Dạ em chào chị ạ")  # nhận lời trơn thì điều nhận nằm ở tin khách vừa nhắn
+
+
+def test_don_bot_vua_len_thi_xac_nhan_duoc_ngay_khong_ai_gui_gi_thi_khong_hien_dang_so(tam, bot, khach_moi):  # noqa: F811
+    bot["bat"]()
+    k = khach_moi()
+    k.nhan("Lấy 2 áo thun polo, mình Hoa 0912000111, 5 Hàng Bông đáp: " + DON.replace("Dạ em ghi lại rồi ạ", "Dạ soát chậm, em ghi lại rồi ạ, phí giao 25.000đ"))
+    k.tra()
+    assert yen(k, lambda c: c["don"])["don"][0]["soat"] == ""
+
+
+def test_chuong_ghi_dung_tong_cua_don_va_thoi_doi_bam_khi_don_da_xong(tam, bot, khach_moi):  # noqa: F811
+    bot["bat"]()
+    k = khach_moi()
+    k.nhan("Lấy 2 áo thun polo, mình Hoa 0912000111, 5 Hàng Bông đáp: " + DON.replace("Dạ em ghi lại rồi ạ", "Dạ em ghi lại rồi ạ, phí giao 25.000đ"))
+    k.tra()
+    ma_cuoc = kho.mot(k.nao, "SELECT ma FROM kh_cuoc WHERE ngoai=?", k.ma)["ma"]
+    dong = lambda: next(b for b in tam.goi("GET", "/api/bao")["ds"] if b["viec"] == f"khach/{ma_cuoc}" and "2 Áo thun polo" in b["chu"])  # noqa: E731
+    d = kho.mot(k.nao, "SELECT ma, so FROM dk_don WHERE cuoc=?", ma_cuoc)
+    assert dong()["loai"] == "can_quyet" and "Tổng 525.000đ, gồm phí giao 25.000đ" in dong()["chu"]
+    assert tam.goi("PATCH", f"/api/don-khach/{d['ma']}", luc="8 giờ sáng 1/1", phi=30_000)["phai_tra"] == 530_000
+    assert "Tổng 530.000đ" in dong()["chu"] and "8 giờ sáng 1/1" in dong()["chu"]
+    yen(k, lambda c: not c["don"][0]["soat"])
+    tam.goi("POST", f"/api/don-khach/{d['ma']}/chot", bao=False)
+    b = dong()
+    assert b["loai"] == "da_xong" and b["da_doc"] and b["tieu_de"].startswith(f"Đơn {d['so']} của ") and b["tieu_de"].endswith("đã xác nhận")

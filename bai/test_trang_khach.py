@@ -226,3 +226,45 @@ def test_dia_chi_cu_cua_bot_con_mo_duoc_va_form_kenh_co_dia_chi_rieng(p, lan):  
     p.goto("/#/khach/kenh")
     expect(p.get_by_text("Chưa nhận được tin")).to_be_visible()
     expect(p.get_by_role("button", name="Chép đoạn mã")).to_have_count(0)
+
+
+def test_rot_mang_luc_dang_soat_thi_nut_tu_mo_lai_kem_loi_nhac(p, lan, tam):  # noqa: F811
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    c = kho.mot(nao, "SELECT * FROM kh_cuoc WHERE kenh=?", lan.k["ma"])
+    ma = don_khach._them(nao, "don", c, {"mon": [{"ten": "Trà đào", "sl": 1, "gia": 45000, "ghi": ""}], "luc": "5 giờ chiều 1/1", "ten": "Lan", "dien_thoai": "0900000001", "dia_chi": "", "ghi": "", "lay": True})
+    p.set_viewport_size({"width": 1280, "height": 800})
+    p.goto("/#/khach/" + c["ma"])
+    the = p.locator(f'.kh-don[data-ma="{ma}"]')
+    xac_nhan = the.get_by_role("button", name="Xác nhận, báo khách")
+    expect(xac_nhan).to_be_enabled()
+    treo = []  # máy chủ không trả lời
+    p.route("**/api/khach/cuoc/" + c["ma"], treo.append)
+    p.get_by_role("textbox", name="Trả lời khách").fill("Dạ soát chậm, em giao đúng giờ ạ")
+    p.get_by_role("button", name="Gửi", exact=True).click()
+    expect(xac_nhan).to_be_disabled()
+    expect(the).to_contain_text("Zero chưa soát được câu vừa gửi", timeout=15000)
+    expect(xac_nhan).to_be_enabled()
+    p.unroute("**/api/khach/cuoc/" + c["ma"])  # mạng có lại
+    expect(the).not_to_contain_text("Zero chưa soát được", timeout=10000)
+    p.p_loi = []
+    tam.goi("POST", f"/api/don-khach/{ma}/bo")
+
+
+def test_xac_nhan_luon_sau_giu_nhu_cu_thi_cau_soan_san_tu_don_va_chuong_het_doi_bam(p, lan, tam):  # noqa: F811
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    c = kho.mot(nao, "SELECT * FROM kh_cuoc WHERE kenh=?", lan.k["ma"])
+    ma = don_khach._them(nao, "don", c, {"mon": [{"ten": "Trà đào", "sl": 1, "gia": 45000, "ghi": ""}], "luc": "10 giờ sáng 1/1", "ten": "Lan", "dien_thoai": "0900000001", "dia_chi": "", "ghi": "", "lay": True})
+    khach.bao_nguoi(nao, c["ma"], "Lan muốn đặt hàng", "1 Trà đào", don_khach._dau_chuong(ma))
+    p.set_viewport_size({"width": 1280, "height": 800})
+    p.goto("/#/khach/" + c["ma"])
+    o, the = p.get_by_role("textbox", name="Trả lời khách"), p.locator(f'.kh-don[data-ma="{ma}"]')
+    o.fill("Dạ em dời sang 2 giờ chiều 1/1 ạ")
+    o.press("Enter")
+    the.get_by_role("button", name="Giữ như cũ").click(timeout=15000)
+    expect(the).to_contain_text("Khách còn nghĩ là lấy lúc 2 giờ chiều 1/1")
+    expect(o).to_have_value(re.compile("vẫn giữ lấy lúc 10 giờ sáng 1/1"))
+    the.get_by_role("button", name="Xác nhận, báo khách").click()
+    expect(p.locator(".kh-bong").last).to_contain_text("lấy lúc 10 giờ sáng 1/1, không phải lấy lúc 2 giờ chiều 1/1")
+    expect(o).to_have_value("")
+    p.get_by_role("button", name=re.compile("^Thông báo")).click()
+    expect(p.locator(".chuong-ds li", has_text=re.compile("của Lan: đã xác nhận"))).to_contain_text("Đã xong")

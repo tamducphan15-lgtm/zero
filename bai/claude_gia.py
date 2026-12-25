@@ -119,15 +119,15 @@ if "# Đặt tên cuộc trò chuyện" in vao:
         time.sleep(30)
     print(json.dumps({"type": "result", "structured_output": {"ten": "Doanh thu ba quán"}}))
     sys.exit()
-if "# Câu tiệm nhắn, cần đọc\n" in vao:  # người đọc lời hứa giả: "sang 6 giờ chiều mai" là đổi giờ, "thêm 2 Bánh su kem" là thêm món
+if ", cần đọc\n" in vao:  # người đọc lời hứa giả: "sang 6 giờ chiều mai" là đổi giờ, "trễ 60 phút" là nói vòng, "thêm 2 Bánh su kem" là thêm món
     import re
-    cau, mon = vao.split("# Câu tiệm nhắn, cần đọc\n")[1], [{"ten": t, "so_luong": int(n)} for n, t in re.findall(r"^- (\d+) ([^,\n]+)", vao, re.M)]
-    luc, them = re.search(r"sang ([^.,]*?) ạ", cau), re.search(r"thêm (\d+) ([^.,]*?) ạ", cau)
+    cau, mon = vao.split(", cần đọc\n")[1], [{"ten": t, "so_luong": int(n)} for n, t in re.findall(r"^- (\d+) ([^,\n]+)", vao, re.M)]
+    lech, luc, them = re.search(r"trễ (\d+) phút", cau), re.search(r"sang ([^.,]*?) ạ", cau), re.search(r"thêm (\d+) ([^.,]*?) ạ", cau)
     if "soát chậm" in cau:
         time.sleep(2)
     if "soát hỏng" in cau:
         sys.exit("hỏng")
-    doi = {**({"luc": luc[1]} if luc else {}), **({"mon": [*mon, {"ten": them[2], "so_luong": int(them[1])}]} if them else {})}
+    doi = {**({"luc": luc[1]} if luc else {}), **({"lech_phut": int(lech[1])} if lech else {}), **({"mon": [*mon, {"ten": them[2], "so_luong": int(them[1])}]} if them else {})}
     print(json.dumps({"type": "result", "structured_output": {"ket": "khong" if not doi else "xin" if "ghi nhận" in cau else "hua", **doi}}))
     sys.exit()
 if "# Tin của khách, cần trả lời\n" in vao:  # người trực giả: khách viết luôn câu đáp sau "đáp: ", câu có " | " thì model nhẹ nói vế đầu, model chính nói vế sau; {…} là cả khối JSON

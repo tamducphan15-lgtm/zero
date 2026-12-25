@@ -3,8 +3,8 @@ import { h, bieu, nutHinh, nut, bao, baoLoi, lucNao, datTieuDe } from "./dom.js"
 import { goi, lay } from "./goi.js";
 import { gop } from "./mang.js";
 
-const HINH = { ket_qua: "xong", chua_lam: "dong", nhac: "chuong", can_quyet: "hoi", hong: "canh_bao" };
-const RA_SAO = { ket_qua: "Xong", chua_lam: "Chưa làm", nhac: "Lời nhắc", can_quyet: "Cần bấm", hong: "Cần xem" };
+const HINH = { ket_qua: "xong", chua_lam: "dong", nhac: "chuong", can_quyet: "hoi", hong: "canh_bao", da_xong: "xong" };
+const RA_SAO = { ket_qua: "Xong", chua_lam: "Chưa làm", nhac: "Lời nhắc", can_quyet: "Cần bấm", hong: "Cần xem", da_xong: "Đã xong" }; // da_xong: từng cần bấm, nay có người bấm rồi
 const diaChi = (b) => (b.hoi_thoai && (b.tin || !b.viec || b.loai === "nhac") ? `#/tro-chuyen/${b.hoi_thoai}${b.tin ? "/" + b.tin : ""}` : b.viec.includes("/") ? "#/" + b.viec.split("/", 2).join("/") : `#/viec/${b.viec}`);
 const dangThay = (b) => !document.hidden && location.hash.startsWith("#/viec") && b.viec && !b.viec.includes("/"); // đang đứng ở trang Việc thì việc đó đã hiện ngay trước mắt // "quy-trinh/<mã>", "cua-toi/<mã>/<lần nhắc>" là mở trang khác trang Việc
 
@@ -38,7 +38,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
   function mo(co) {
     bang.hidden = !co;
     nutChuong.setAttribute("aria-expanded", String(co));
-    if (co) { noi.forEach((dong) => dong()); noi.clear(); ve(); (khung.querySelector("a") || nutChuong).focus({ preventScroll: true }); }
+    if (co) { noi.forEach((dong) => dong()); noi.clear(); ve(); (khung.querySelector("a") || nutChuong).focus({ preventScroll: true }); hoi(); } // vừa bấm xong một đơn rồi mở chuông liền: hỏi lại ngay, khỏi thấy nhãn cũ
   }
   async function doc(ma) {
     try { await goi("POST", "/bao/doc", { ma }); } catch (e) { return baoLoi(e); }
