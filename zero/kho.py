@@ -38,6 +38,8 @@ NANG_HE_THONG = [
     ALTER TABLE bo_nao ADD COLUMN xoa_luc TEXT NOT NULL DEFAULT '';
     ALTER TABLE vai ADD COLUMN thu INTEGER NOT NULL DEFAULT 0;
     """,
+    # 25/12/2026, vòng 8: Zero gọi người này là gì, như "anh", "chị", "cô". Trống là chưa chọn
+    "ALTER TABLE nguoi ADD COLUMN goi TEXT NOT NULL DEFAULT '';",
 ]
 NANG_SO = [
     """

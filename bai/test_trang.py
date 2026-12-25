@@ -533,7 +533,7 @@ def test_man_chao_o_soan_giua_man_gui_cau_dau_thi_ve_day(p, rong, cao):
     o = p.locator(".soan-the")
     expect(p.locator(".goi-y")).to_be_visible()
     r = o.bounding_box()
-    assert cao * 0.25 < r["y"] and r["y"] + r["height"] < cao * 0.65 and r["width"] <= 760
+    assert cao * 0.2 < r["y"] and r["y"] + r["height"] < cao * 0.65 and r["width"] <= 760
     assert p.locator(".goi-y li").count() == 4
     assert p.evaluate("new Set([...document.querySelectorAll('.goi-y li')].map((e) => e.offsetTop)).size") == 1  # một hàng
     expect(p.locator(".chat")).not_to_contain_text("Chưa nối ứng dụng nào")

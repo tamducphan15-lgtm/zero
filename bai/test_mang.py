@@ -45,3 +45,9 @@ def test_mot_mang_hong_khong_chan_mang_khac(monkeypatch):
         raise RuntimeError
     _cai(monkeypatch, loi_dan=hong)
     assert mang.loi_dan("", {}) == ""
+
+
+def test_khong_hai_mang_khai_cung_mot_duong():
+    """Trùng thì đường khai trước che mất đường sau, trang kia hỏng mà không ai báo."""
+    duong = [(c, r.path) for _, m in mang.gop("router") for r in m.routes for c in getattr(r, "methods", None) or ()]
+    assert len(duong) > 50 and [d for d in set(duong) if duong.count(d) > 1] == []

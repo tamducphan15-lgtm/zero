@@ -41,7 +41,7 @@ async def tinh_trang_claude() -> dict | None:
 
 
 async def _toi(n: dict) -> dict:
-    return {"nguoi": {"ma": n["ma"], "ten": n["ten"], "la_chu": bool(n["la_chu"])}, "bo_nao": nguoi.bo_nao_cua(n["ma"]),
+    return {"nguoi": {"ma": n["ma"], "ten": n["ten"], "la_chu": bool(n["la_chu"]), "goi": n["goi"]}, "bo_nao": nguoi.bo_nao_cua(n["ma"]),
             "claude": await tinh_trang_claude()}
 
 
@@ -111,6 +111,11 @@ async def _loi_la(yc: Request, e: Exception):
 @app.get("/api/toi")
 async def toi(yc: Request):
     return {"lan_dau": True} if nguoi.chua_co_ai() else await _toi(ai(yc))
+
+
+@app.put("/api/toi")
+def doi_goi(goi: str = can(), n: dict = Depends(ai)):
+    return {"goi": nguoi.doi_goi(n["ma"], goi)}
 
 
 @app.post("/api/lan-dau")

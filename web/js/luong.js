@@ -1,6 +1,6 @@
 // Theo luồng của một câu trả lời, và vẽ người trả lời: Zero hay một chuyên gia.
-import { h } from "./dom.js";
-import { lay, dongSuKien, phien } from "./goi.js";
+import { lay, dongSuKien } from "./goi.js";
+import { matTrung } from "./linh-vat/mat.js";
 
 const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
 const DUA = { nghi: (v, sk) => v.nghi(sk.chu), chu: (v, sk) => v.chu(sk.them), chu_moi: (v) => v.chuMoi(), dai: (v, sk) => v.dai(sk.dai), mang: (v, sk) => v.mang(sk.ten, sk.du), buoc: (v, sk) => v.buoc(sk.buoc),
@@ -34,5 +34,4 @@ export async function theoLuong(cuoc, v, tinHieu, nghe = () => {}) {
 }
 
 // c: {ma, ten, anh}. Chưa có ảnh thì chữ cái đầu của tên. kieu: "" | "nho" | "to"
-export const anhCg = (c, kieu = "") => h("span", { class: "anh-cg " + kieu, "aria-hidden": "true" },
-  c.anh ? h("img", { src: `/api/chuyen-gia/${c.ma}/anh?v=${c.anh}&bo_nao=${phien.boNao}`, alt: "" }) : (c.ten.trim()[0] || "?").toUpperCase());
+export const anhCg = (c, kieu = "") => matTrung(c, { co: { to: 72, nho: 22 }[kieu] || 48 }); // mỗi chuyên gia một mặt trứng, cùng một mặt ở mọi trang
