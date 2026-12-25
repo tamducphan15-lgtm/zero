@@ -21,12 +21,12 @@ def hoi(p, cau: str) -> None:  # noqa: F811
 def test_y_nghi_hien_luc_cho_doan_tieng_anh_duoc_dich_roi_gap_lai_xem_duoc_ca_sau_khi_tai_lai(p, tmp_path):  # noqa: F811
     tep = tmp_path / "xong.txt"
     hoi(p, f"nghi {tep.as_posix()}")
-    expect(p.locator(".dong-nghi")).to_contain_text("Tôi sẽ cộng từng món rồi mới viết.")
+    expect(p.locator(".y-nghi")).to_have_count(1)  # mỗi lúc một ý, ý mới thay ý cũ tại chỗ
     expect(p.locator(".y-nghi")).to_have_text("Đếm lại ba món trong bảng giá", timeout=15_000)  # câu tiếng Anh tới tay người xem bằng tiếng Việt
     expect(p.locator(".dong-nghi")).not_to_contain_text("counting")
     tep.write_text("x")
-    gap = p.locator(".nghi-lai")
-    expect(gap.locator("summary")).to_have_text(re.compile(r"^Zero nghĩ \d+ giây, 3 ý$"))
+    gap = p.locator(".gom")
+    expect(gap.locator("summary")).to_have_text(re.compile(r"^Zero nghĩ \d+ giây$"))
     expect(p.locator(".y-nghi")).to_have_count(0)
     expect(gap.locator("ol")).to_be_hidden()
     p.reload()
@@ -229,3 +229,62 @@ def test_trong_luc_chua_co_y_nao_thi_ke_dieu_vua_nho_lai():
 def test_buoc_tim_tep_noi_bang_loi_thuong(mau, loi):
     from zero import quyen
     assert quyen.nhan_buoc("", "Glob", {"pattern": mau}) == loi
+
+
+def test_moi_y_nghi_dung_du_lau_y_moi_nhat_thay_vao_tai_cho(p):  # noqa: F811
+    r = p.evaluate("""async () => {
+      const { taoDongNghi } = await import("/web/js/dong-nghi.js"), d = taoDongNghi(), ra = [], tu = performance.now(); document.body.append(d.el);
+      d.them("Ý một"); d.them("Ý hai"); d.them("Ý ba"); let cu = "";
+      while (performance.now() - tu < 3600) { const c = d.el.textContent; if (c && c !== cu) ra.push([cu = c, performance.now() - tu, d.el.children.length]); await new Promise((x) => setTimeout(x, 30)); }
+      d.them("Một ý rất dài, " + "nối thêm nhiều chữ nữa ".repeat(12)); d.boCho(); d.het(); return ra; }""")
+    assert [x[0] for x in r] == ["Ý một", "Ý ba"] and r[1][1] >= 2700 and {x[2] for x in r} == {1}
+
+
+def test_ca_duong_di_gap_thanh_mot_dong_mo_ra_thay_tung_phan(p):  # noqa: F811
+    hoi(p, "nhieu " + json.dumps(['goi Bash {"command": "echo 1", "description": "Đếm món"}', 'goi Bash {"command": "echo 2", "description": "Cộng tiền"}']))
+    expect(p.locator(".zero .tin-nut")).to_be_visible(timeout=15_000)
+    gom = p.locator(".zero .gom")
+    expect(gom.locator(":scope > summary")).to_have_text("Zero đã làm 2 bước")
+    expect(p.locator(".zero .buoc").first).to_be_hidden()
+    gom.locator(":scope > summary").click()
+    expect(p.locator(".zero .buoc")).to_have_count(2)
+    expect(p.locator(".zero .buoc").last).to_be_visible()
+
+
+def test_sua_cau_ngay_tai_cho_man_khong_trong(p, tam):  # noqa: F811
+    hoi(p, "noi một")
+    expect(p.locator(".zero .tin-nut")).to_be_visible()
+    p.locator(".tin.nguoi").hover()
+    p.get_by_role("button", name="Sửa và hỏi lại").click()
+    o = p.get_by_role("textbox", name="Sửa câu này")
+    expect(o).to_have_value("noi một")
+    expect(p.locator(".zero .van-ban")).to_be_visible()  # câu trả lời cũ còn đó, chỉ mờ đi
+    o.press("Escape")
+    expect(p.locator(".bong-nguoi")).to_be_visible()
+    p.locator(".tin.nguoi").hover()
+    p.get_by_role("button", name="Sửa và hỏi lại").click()
+    ma = p.url.rsplit("/", 1)[1]
+    p.route("**/hoi-lai", lambda r: r.fulfill(json=tam.goi("POST", f"/api/hoi-thoai/{ma}/tin", chu=r.request.post_data_json["chu"])))
+    o.fill("noi hai")
+    o.press("Enter")
+    expect(p.locator(".zero .van-ban")).to_have_text("hai", timeout=15_000)
+    expect(p.locator(".tin.nguoi")).to_have_count(1)
+
+
+def test_trinh_doc_man_hinh_nghe_viec_dang_lam_va_cau_tra_loi(p, tmp_path):  # noqa: F811
+    tep, noi = tmp_path / "xong.txt", p.locator(".chat > .an-mat[role=status]")
+    hoi(p, f"nghi {tep.as_posix()}")
+    expect(noi).to_have_text(re.compile("Anh chị cần bảng giá ba món|đang nghĩ|Đếm lại ba món"))
+    tep.write_text("x")
+    expect(noi).to_have_text(re.compile(r"^Zero đã trả lời\. \S"), timeout=15_000)
+
+
+def test_dong_ngan_xem_tep_thu_ve_the_va_con_the(p):  # noqa: F811
+    hoi(p, "zero ghi_bang " + json.dumps({"tep": "Thu gọn.xlsx", "viec": [{"trang": "A", "dong": [["Món", "Giá"], ["Trà", 5]]}]}, ensure_ascii=False))
+    the = p.locator(".the-tep")
+    the.get_by_role("button", name="Mở").click()
+    ngan = p.locator(".ngan-xem")
+    expect(ngan.locator(".tep-bang")).to_be_visible()
+    ngan.get_by_role("button", name="Đóng", exact=True).click()
+    expect(ngan).to_be_hidden()
+    p.wait_for_function("!document.querySelector('.the-tep').style.viewTransitionName")

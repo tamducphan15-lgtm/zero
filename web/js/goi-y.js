@@ -1,26 +1,26 @@
 // Màn chào của một cuộc mới, "Bàn sáng nay". Trên ô soạn là lời chào theo buổi và một dòng kể Zero đã làm gì lúc người ta vắng.
 // Dưới ô soạn là hàng viên bấm là có sẵn chữ, rồi ba thẻ sống: cần bấm, khách đang đợi, hôm nay của mình. Số lấy ở /api/ban-sang (zero/mang/ban_sang.py).
 import { h, bieu, nut, nutHinh, thuong, bieuMau, oNhap, oMatKhau, hop, bao, baoLoi, lucNao, gonTen } from "./dom.js";
-import { goi, lay, phien } from "./goi.js";
+import { goi, lay, phien, xung } from "./goi.js";
 import { veThe } from "./tin.js";
 import { matTrung } from "./linh-vat/mat.js";
 
-// [chữ trên viên, câu vào ô soạn]
+// [chữ trên viên, câu vào ô soạn, hình]
 const THEO_UNG_DUNG = [
-  [/\b(lich|calendar|event)/, () => ["Lịch tuần này", "Tuần này tôi có lịch gì? Chỉ ra chỗ trùng giờ."]],
-  [/\b(g?mail|outlook|email)/, () => ["Email cần trả lời", "Hôm nay có email nào cần trả lời? Soạn sẵn câu trả lời cho tôi xem."]],
-  [/\b(pos|ban hang|don hang|orders?|shop|sale|kiot|sapo|haravan)/, (t) => ["Doanh thu tuần này", `Doanh thu tuần này trong ${t} so với tuần trước thế nào, vì sao?`]],
-  [/\b(ads?|quang cao)\b/, () => ["Quảng cáo tuần này", "Quảng cáo tuần này tốn bao nhiêu, mẫu nào nên tắt?"]],
-  [/\b(sheets?|excel|bang tinh)/, (t) => ["Bảng tính mới nhất", `Đọc bảng mới nhất trong ${t} rồi tóm tắt số đáng chú ý.`]],
-  [/\b(zalo|telegram|slack|chat|messages?)/, (t) => ["Tin nhắn hôm nay", `Tóm tắt tin nhắn hôm nay trong ${t}, việc nào cần trả lời trước?`]],
-  [/\b(drive|notion|docs?|tai lieu)/, (t) => ["Tài liệu vừa sửa", `Tìm trong ${t} tài liệu sửa gần đây nhất và tóm tắt.`]],
-  [/\b(tasks?|todo|viec|jira|trello|asana|linear)/, (t) => ["Việc sắp tới hạn", `Việc nào trong ${t} sắp tới hạn? Xếp theo thứ tự nên làm.`]],
+  [/\b(lich|calendar|event)/, () => ["Lịch tuần này", "Tuần này tôi có lịch gì? Chỉ ra chỗ trùng giờ.", "viec"]],
+  [/\b(g?mail|outlook|email)/, () => ["Email cần trả lời", "Hôm nay có email nào cần trả lời? Soạn sẵn câu trả lời cho tôi xem.", "email"]],
+  [/\b(pos|ban hang|don hang|orders?|shop|sale|kiot|sapo|haravan)/, (t) => ["Doanh thu tuần này", `Doanh thu tuần này trong ${t} so với tuần trước thế nào, vì sao?`, "do_luong"]],
+  [/\b(ads?|quang cao)\b/, () => ["Quảng cáo tuần này", "Quảng cáo tuần này tốn bao nhiêu, mẫu nào nên tắt?", "do_luong"]],
+  [/\b(sheets?|excel|bang tinh)/, (t) => ["Bảng tính mới nhất", `Đọc bảng mới nhất trong ${t} rồi tóm tắt số đáng chú ý.`, "do_luong"]],
+  [/\b(zalo|telegram|slack|chat|messages?)/, (t) => ["Tin nhắn hôm nay", `Tóm tắt tin nhắn hôm nay trong ${t}, việc nào cần trả lời trước?`, "chat"]],
+  [/\b(drive|notion|docs?|tai lieu)/, (t) => ["Tài liệu vừa sửa", `Tìm trong ${t} tài liệu sửa gần đây nhất và tóm tắt.`, "tep"]],
+  [/\b(tasks?|todo|viec|jira|trello|asana|linear)/, (t) => ["Việc sắp tới hạn", `Việc nào trong ${t} sắp tới hạn? Xếp theo thứ tự nên làm.`, "viec"]],
 ];
 const CHUNG = [
-  ["Tóm tắt một tệp", "Đọc tệp tôi gửi, tóm tắt và chỉ ra chỗ cần chú ý."],
-  ["Lập bảng chi tiêu", "Lập bảng Excel theo dõi chi tiêu tháng này, có sẵn công thức cộng."],
-  ["Soạn tin dời hẹn", "Soạn tin nhắn ngắn, lịch sự để dời lịch hẹn sang ngày khác."],
-  ["Xếp việc ngày mai", "Xếp giúp tôi việc ngày mai từ những điều tôi kể."],
+  ["Tóm tắt một tệp", "Đọc tệp tôi gửi, tóm tắt và chỉ ra chỗ cần chú ý.", "tep"],
+  ["Lập bảng chi tiêu", "Lập bảng Excel theo dõi chi tiêu tháng này, có sẵn công thức cộng.", "do_luong"],
+  ["Soạn tin dời hẹn", "Soạn tin nhắn ngắn, lịch sự để dời lịch hẹn sang ngày khác.", "sua"],
+  ["Xếp việc ngày mai", "Xếp giúp tôi việc ngày mai từ những điều tôi kể.", "viec"],
 ];
 
 // Thẻ chào của lần đầu: Zero dùng được chưa, bắt đầu ở đâu. Đóng lại, hay đã có cuộc nào, là thôi hiện.
@@ -40,8 +40,7 @@ function hopMatKhau() {
 }
 
 // ---------- xưng hô ----------
-// Giữa câu: "anh", "chị", "cô"; chưa chọn thì "anh chị"
-export const xung = (n) => n.goi || "anh chị";
+export { xung };
 // Gọi kèm tên: "anh Tâm". Chưa chọn, chọn "bạn", hay chọn chính tên mình thì chỉ còn tên
 const xungTen = (n) => (!n.goi || thuong(n.goi) === "ban" ? n.ten : ` ${thuong(n.goi)} `.includes(` ${thuong(n.ten)} `) ? n.goi : `${n.goi} ${n.ten}`);
 
@@ -50,12 +49,14 @@ const BUOI = [[5, "khuya"], [11, "sang", "Chào buổi sáng"], [13, "trua", "Ch
 const buoiNay = () => { const gio = +new Date().toLocaleString("en-US", { hour: "2-digit", hourCycle: "h23", timeZone: window.giaoDien?.dat.mui_gio || undefined }); return BUOI.find(([den]) => gio < den); };
 const matZero = (tam, co) => matTrung(null, { co, tam });
 const KHOA_HOI = "zero.hoi_goi.";
-let dau; // lời chào đang hiện: { nguoi, phu: chỗ của dòng kể, chao(): viết lại theo giờ và cách gọi, doi: gọi khi vừa đổi cách gọi }
+let dau; // lời chào đang hiện: { nguoi, mat(tam): đổi nét mặt, phu: chỗ của dòng kể, chao(): viết lại theo giờ và cách gọi, doi: gọi khi vừa đổi cách gọi }
 
-export function loiChao(nguoi) {
-  const ten = h("h1", {}), phu = h("div", { class: "ban-phu" }), el = h("div", { class: "mo-dau chao-ban" }, ten, phu);
-  const chao = () => { const [, buoi, cau = "Khuya rồi"] = buoiNay(); el.dataset.buoi = buoi; ten.textContent = `${cau}, ${xungTen(nguoi)}`; };
-  dau = { nguoi, phu, chao, doi: () => {} };
+export function loiChao(nguoi, doiGoi = () => {}) { // doiGoi: vừa đổi cách gọi thì chữ mờ trong ô soạn cũng đổi
+  const ten = h("h1", {}), phu = h("div", { class: "ban-phu" });
+  let mat = matZero(buoiNay()[1] === "khuya" ? "khuya" : "ranh", 36);
+  const el = h("div", { class: "mo-dau chao-ban" }, h("div", { class: "chao-hang" }, mat, ten), phu);
+  const chao = () => { const [, buoi, cau = "Khuya rồi"] = buoiNay(); el.dataset.buoi = buoi; ten.textContent = `${cau}, ${xungTen(nguoi)}`; doiGoi(); };
+  dau = { nguoi, phu, chao, doi: () => {}, mat: (tam) => { if (mat.dataset.tam !== tam) mat.replaceWith((mat = matZero(tam, 36))); } };
   chao();
   if (!nguoi.goi && !localStorage.getItem(KHOA_HOI + nguoi.ma)) phu.append(hoiGoi(dau));
   return el;
@@ -106,7 +107,7 @@ function taoBan(d, nguoi, boNao) {
 
   for (const k in THE) {
     const so = h("span", { class: "ban-so" }), ten = h("span", {}), ds = h("ul", {}), dau_ = h("a", { class: "ban-dau", href: THE[k].den }, so, ten, bieu("mui_ten", 16));
-    cac[k] = { so, ten, ds, el: h("section", { class: "the-kinh ban-the t-" + k, hidden: true }, h("h2", {}, dau_), ds) };
+    cac[k] = { so, ten, ds, el: h("section", { class: "ban-the t-" + k, hidden: true }, h("h2", {}, dau_), ds) };
     el.append(cac[k].el);
   }
   // Chưa có số: bày khung đúng dáng lần trước, số về chỉ điền vào
@@ -116,8 +117,8 @@ function taoBan(d, nguoi, boNao) {
   }
   const dongCua = (k) => { const v = r[k]; return v.ds.length + (k === "hom" && v.ke ? 1 : 0); };
 
-  function ve() {
-    d.chao();
+  function ve(coTro) { // coTro: [thẻ, dòng thứ mấy] vừa bấm bằng phím ở đó
+    d.chao(); d.mat(r.can.so ? "can" : buoiNay()[1] === "khuya" ? "khuya" : "ranh"); // có việc đợi bấm thì mặt trứng tỉnh ra
     const x = xung(nguoi);
     for (const k in THE) {
       const c = cac[k], v = r[k], dau_ = JSON.stringify([v, x, k === "khach" && v.ds.map((m) => m.tu && cho(m.tu))]);
@@ -137,11 +138,13 @@ function taoBan(d, nguoi, boNao) {
     }
     localStorage.setItem(khoa, JSON.stringify(Object.fromEntries(Object.keys(THE).filter((k) => coGi[k](r)).map((k) => [k, dongCua(k)]))));
     vePhu(); veVua();
+    if (coTro && [document.body, null].includes(document.activeElement)) { const [k, i] = coTro, ds = cac[k].ds.children; (ds[Math.min(i, ds.length - 1)]?.querySelector("button, a") || el.querySelector(".ban-the:not([hidden]) a") || document.querySelector(".soan textarea"))?.focus({ preventScroll: true }); }
   }
 
   // Bấm một nút trên bàn: làm xong thì dòng đó lùi đi, số giảm, dòng kế tới. noi: [câu, tuỳ chọn] của lời báo, hay hàm trả về nó
   const lam = (k, ma) => (viec, noi) => async () => {
-    const dong = cac[k].ds.querySelector(`[data-ma="${CSS.escape(ma)}"]`), nutBam = dong ? [...dong.querySelectorAll("button")] : [];
+    const dong = cac[k].ds.querySelector(`[data-ma="${CSS.escape(ma)}"]`), nutBam = dong ? [...dong.querySelectorAll("button")] : [], coTro = dong?.contains(document.activeElement) ? [k, [...cac[k].ds.children].indexOf(dong)] : null; // khoá nút là trình duyệt bỏ con trỏ, nên nhớ trước
+   
     nutBam.forEach((b) => { b.disabled = true; });
     try {
       const kq = await viec(), [cau, them] = typeof noi === "function" ? noi(kq) : noi, lui = them?.hoanTac;
@@ -149,7 +152,7 @@ function taoBan(d, nguoi, boNao) {
       if (dong) { dong.classList.add("di"); dong.querySelector("[role=checkbox]")?.setAttribute("aria-checked", "true"); await new Promise((s) => setTimeout(s, dong.querySelector(".ban-tich") ? 320 : 160)); }
       daBam.add(ma); delete dang[k];
     } catch (e) { nutBam.forEach((b) => { b.disabled = false; }); baoLoi(e); }
-    await nap(); dispatchEvent(new Event("viec-doi"));
+    await nap(0, coTro); dispatchEvent(new Event("viec-doi"));
   };
 
   // ---------- dòng kể dưới lời chào ----------
@@ -173,17 +176,17 @@ function taoBan(d, nguoi, boNao) {
     const { ds, so, khach } = r.vua;
     if (!moVua || !(so || khach)) { moVua = false; keo.replaceChildren(); return; }
     if (keo.children.length) return;
-    keo.append(h("section", { class: "the-kinh ban-vua", id: "ban-vua", "aria-label": "Zero đã làm" }, h("ul", {}, ds.map((v) => h("li", {}, h("a", { class: "ban-chu", href: "#/" + v.den }, chuDong(v.ten, v.chu)), h("span", { class: "ban-luc" }, lucNao(v.luc)))),
+    keo.append(h("section", { class: "ban-vua", id: "ban-vua", "aria-label": "Zero đã làm" }, h("ul", {}, ds.map((v) => h("li", {}, h("a", { class: "ban-chu", href: "#/" + v.den }, chuDong(v.ten, v.chu)), h("span", { class: "ban-luc" }, lucNao(v.luc)))),
       khach > 0 && h("li", {}, h("a", { class: "ban-chu", href: "#/khach" }, chuDong(`Trả lời ${khach} khách`, "Đọc lại từng cuộc ở trang Khách")))),
       so > ds.length && h("a", { class: "nut-chu", href: "#/viec" }, `Xem cả ${so} việc`, bieu("mui_ten", 14))));
   }
 
   let lanNap = 0;
   const daBam = new Set();
-  async function nap(thu = 0) { // thu: thẻ vừa bấm mà sổ chưa kịp ghi thì hỏi lại ngay, khỏi thấy nó quay về
+  async function nap(thu = 0, coTro) { // thu: thẻ vừa bấm mà sổ chưa kịp ghi thì hỏi lại ngay, khỏi thấy nó quay về
     const lan = ++lanNap;
     clearTimeout(hen);
-    try { const moi = await lay("/ban-sang"); if (lan !== lanNap) return; if (thu < 3 && moi.can.ds.some((m) => daBam.has(m.ma))) { hen = setTimeout(() => nap(thu + 1), 300); return; } r = moi; nho = { khoa, r }; ve(); }
+    try { const moi = await lay("/ban-sang"); if (lan !== lanNap) return; if (thu < 3 && moi.can.ds.some((m) => daBam.has(m.ma))) { hen = setTimeout(() => nap(thu + 1, coTro), 300); return; } r = moi; nho = { khoa, r }; ve(coTro); }
     catch { if (lan === lanNap && !r) for (const k in cac) cac[k].el.hidden = true; } // bàn không đọc được thì màn chào vẫn dùng như thường, vài giây sau hỏi lại
     if (lan === lanNap) hen = setTimeout(function doi() { if (!el.isConnected) return document.removeEventListener("visibilitychange", hien); if (document.hidden) hen = setTimeout(doi, 15000); else nap(); }, 15000);
   }
@@ -213,10 +216,10 @@ function veVien(vien, coNoi, cuoc, dien) {
   const cua = cuoc?.filter((c) => !c.viec) || [], gan = cua.reduce((a, c) => (!a || c.luc > a.luc ? c : a), null), tiep = cua.find((c) => c.dang_chay) || gan; // cuộc ghim đứng đầu danh sách chưa chắc là cuộc mới nhất
   const rieng = (coNoi || []).filter((k) => k.bat && k.trang_thai === "tot").map((k) => {
     const chu = thuong(k.ten + " " + k.cong_cu.map((c) => c.ten.replaceAll("_", " ")).join(" "));
-    return (THEO_UNG_DUNG.find(([mau]) => mau.test(chu))?.[1] || ((t) => [`Có gì mới ở ${t}`, `Trong ${t} hôm nay có gì cần chú ý?`]))(k.ten);
+    return (THEO_UNG_DUNG.find(([mau]) => mau.test(chu))?.[1] || ((t) => [`Có gì mới ở ${t}`, `Trong ${t} hôm nay có gì cần chú ý?`, "ung_dung"]))(k.ten);
   });
   const cau = [...new Map([...rieng, ...CHUNG].map((c) => [c[0], c])).values()].slice(0, tiep ? 3 : 4);
   const [ngan, du] = tiep ? (tiep.dang_chay ? ["Đang dở: ", "Tiếp cuộc đang dở: "] : tiep.chua_doc ? ["Chưa đọc: ", "Có câu trả lời chưa đọc: "] : ["Tiếp: ", "Tiếp cuộc gần nhất: "]) : [];
   vien.classList.remove("cho");
-  vien.append(...[tiep && h("li", {}, h("a", { class: "tiep-cuoc", href: "#/tro-chuyen/" + tiep.ma, title: du + tiep.ten, "aria-label": du + tiep.ten }, bieu("chat", 16), h("span", {}, ngan, h("strong", {}, tiep.ten)))), ...cau.map(([ten, c]) => h("li", {}, h("button", { type: "button", title: c, onclick: () => dien(c) }, ten)))].filter(Boolean));
+  vien.append(...[tiep && h("li", {}, h("a", { class: "tiep-cuoc", href: "#/tro-chuyen/" + tiep.ma, title: du + tiep.ten, "aria-label": du + tiep.ten }, bieu("chat", 16), h("span", {}, ngan, h("strong", {}, tiep.ten)))), ...cau.map(([ten, c, bt]) => h("li", {}, h("button", { type: "button", title: c, onclick: () => dien(c) }, bieu(bt, 16), ten)))].filter(Boolean));
 }

@@ -6,6 +6,7 @@ import { xepDuoc, veKhoiRieng, nutXemHtml } from "./the-hien.js";
 
 // `thay`: chỗ thử tiếp khi `duong` không có, vì liên kết trong ghi chú có khi tính từ gốc bộ não
 const mo = (duong, thay) => (gop.moTep[0] || moTep)(duong, thay).catch(baoLoi);
+let nguon_ = false; // đang vẽ câu trả lời trong chat: tên ghi chú là nguồn, vẽ thành viên nhỏ có hình quyển sách, không lẫn vào lời
 let nen = ""; // thư mục của ghi chú đang vẽ; trống là chữ trong chat, đường dẫn tính từ gốc bộ não
 const tuNen = (dia) => dia.split(/[\\/]/).reduce((ra, p) => (p === ".." ? ra.slice(0, -1) : p && p !== "." ? [...ra, p] : ra), nen.split("/").filter(Boolean)).join("/");
 
@@ -50,7 +51,7 @@ function trongDong(chu) {
 }
 
 // Máy chủ tìm ghi chú theo tên, tên gọi khác hay đường dẫn; chưa có thì trang đó mời tạo.
-export const noiWiki = (ten, nhan) => phien.chung ? h("span", {}, nhan || ten) : h("a", { class: "noi-wiki", href: "#/wiki/" + encodeURIComponent(ten.replace(/#.*/, "") || ten), "data-ten": ten }, nhan || ten.replace(/#\^?/, ", "));
+export const noiWiki = (ten, nhan) => phien.chung ? h("span", {}, nhan || ten) : h("a", { class: "noi-wiki", href: "#/wiki/" + encodeURIComponent(ten.replace(/#.*/, "") || ten), "data-ten": ten }, nguon_ && bieu("wiki", 12), nhan || ten.replace(/#\^?/, ", "));
 
 function anhTheoTen(ten) { // chỉ ghi tên ảnh, không ghi nó nằm ở đâu
   const o = h("span", {});
@@ -123,6 +124,13 @@ function tachKhoi(chu) {
   return ra;
 }
 
+// Cột toàn số (đ, %, ly, kg) mà model quên canh thì canh phải để so được bằng mắt. Ngày tháng, số điện thoại thì không phải số để so
+const LA_SO = /^[+\-\u2212~]?\s*(\d{1,3}([.,]\d{3})+|\d+)([.,]\d+)?\s*(%|\p{L}{1,5})?$/u;
+const cotSo = (o) => { const co = o.map((x) => x.replace(/[*_`]/g, "").trim()).filter((x) => x && x !== "-"); return co.length > 0 && !co.some((x) => /^0\d{6,}$/.test(x)) && co.filter((x) => LA_SO.test(x)).length >= co.length * 0.7; };
+// Bảng rộng hơn khung thì cuộn ngang, mép còn khuất mờ dần cho biết là còn nữa
+const theoMep = new ResizeObserver((ds) => { for (const { target } of ds) mepBang(target.closest(".khung-bang")); });
+const mepBang = (k) => { k?.classList.toggle("con", k.scrollLeft + k.clientWidth < k.scrollWidth - 4); k?.classList.toggle("cuon-ngang", k.scrollWidth > k.clientWidth + 4); };
+
 const VAN_THUONG = /^(text|txt|plain|plaintext|md|markdown)$/i; // khối để chép, không phải mã: đầu khối chỉ có nút Sao chép
 
 const oBang = (dong) => dong.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|(?![^[\]]*\]\])/).map((o) => o.trim().replace(/\\\|/g, "|"));
@@ -140,11 +148,13 @@ function veKhoi(k) {
       return h("div", { class: "khoi-ma" }, h("div", { class: "khoi-ma-dau" }, h("span", {}, VAN_THUONG.test(k.ngon) ? "" : k.ngon), h("span", { class: "hang" }, k.ngon === "html" && k.xong && nutXemHtml(k.ma), chep)), h("pre", { tabindex: "0" }, h("code", {}, k.ma)));
     }
     case "bang": {
-      const canh = oBang(k.dong[1]).map((o) => (/^:-+:$/.test(o) ? "giua" : /-:$/.test(o) ? "phai" : "")), dau = oBang(k.dong[0]);
+      const dau = oBang(k.dong[0]), than = k.dong.slice(2).map(oBang), canh = oBang(k.dong[1]).map((o, i) => (/^:-+:$/.test(o) ? "giua" : /-:$/.test(o) || !o.startsWith(":") && cotSo(than.map((d) => d[i] || "")) ? "phai" : ""));
       const hang = (d, the) => h("tr", {}, dau.map((_, i) => h(the, { class: canh[i] }, trongDong(d[i] || ""))));
-      const bang = h("table", {}, h("thead", {}, hang(dau, "th")), h("tbody", {}, k.dong.slice(2).map((d) => hang(oBang(d), "td"))));
+      const bang = h("table", {}, h("thead", {}, hang(dau, "th")), h("tbody", {}, than.map((d) => hang(d, "td"))));
       xepDuoc(bang);
-      return h("div", { class: "khung-bang", tabindex: "0", role: "region", "aria-label": "Bảng, cuộn ngang được" }, bang);
+      const khung = h("div", { class: "khung-bang", tabindex: "0", role: "region", "aria-label": "Bảng, cuộn ngang được", onscroll: () => mepBang(khung) }, bang);
+      theoMep.observe(khung); theoMep.observe(bang);
+      return khung;
     }
     case "ds": {
       const muc = [];
@@ -166,7 +176,7 @@ function veKhoi(k) {
 // Vẽ vào `el`, giữ nguyên các khối đã vẽ mà nguồn không đổi: chữ chạy dần không vẽ lại cả câu, chữ đang bôi không mất.
 // `thuMuc`: thư mục của ghi chú, để liên kết và ảnh trong đó tính từ chỗ nó nằm.
 export function veVao(el, chu, thuMuc = "") {
-  nen = thuMuc;
+  nen = thuMuc; nguon_ = !!el.closest(".tin.zero");
   const cu = el._khoi || [], moi = tachKhoi(chu);
   let i = 0;
   while (i < cu.length && i < moi.length && cu[i] === moi[i].nguon) i++;

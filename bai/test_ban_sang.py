@@ -147,6 +147,19 @@ def test_dong_y_va_danh_dau_xong_ngay_tren_ban(p, tam, the_muon):  # noqa: F811
     expect(viec).to_be_visible()
 
 
+def test_tich_viec_bang_phim_thi_con_tro_sang_dong_ke(p, tam):  # noqa: F811
+    for ten in ("Lau bàn", "Gọi thợ"):
+        tam.goi("POST", "/api/cua-toi", loai="viec", ten=ten, luc=f"{datetime.now():%Y-%m-%d}")
+    p.reload()
+    o = p.locator(".t-hom [role=checkbox]")
+    expect(o.nth(1)).to_be_visible()
+    truoc_ = o.first.get_attribute("aria-label")
+    o.first.focus()
+    p.keyboard.press("Space")
+    expect(p.get_by_role("checkbox", name=truoc_)).to_have_count(0)
+    expect(o.first).to_be_focused()
+
+
 @pytest.mark.parametrize("rong, cao", [(1280, 800), (390, 844)])
 def test_ban_ve_muon_thi_o_soan_va_the_dung_yen(trinh_duyet, dia_chi, tam, khach_cho, rong, cao):  # noqa: F811
     khach_cho("Chị Hà", "Giữ chị 6 cái nha", truoc(minutes=9))

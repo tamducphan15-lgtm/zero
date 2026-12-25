@@ -2,6 +2,7 @@
 import { h, bieu, nut, nutHinh, hop, baoLoi, thuong } from "./dom.js";
 import { dayTep, tenTep } from "./goi.js";
 import { gop } from "./mang.js";
+import { thucDon } from "./tep/xem.js";
 
 const chamTay = matchMedia("(hover: none) and (pointer: coarse)"), hep = matchMedia("(max-width: 860px)");
 const DAN_DAI = 1500, DAN_DONG = 25; // dán quá chừng này chữ, chừng này dòng thì thành thẻ
@@ -10,7 +11,7 @@ let soAnhDan = 0;
 // Đoạn dán đi trong câu như một khối chữ, rào dài hơn mọi rào có sẵn trong đoạn để không vỡ
 const kemDan = (chu, dan) => [chu, ...dan.map((d) => { const rao = "`".repeat(Math.max(3, ...[...d.matchAll(/`{3,}/g)].map((m) => m[0].length + 1))); return `${rao}\n${d}\n${rao}`; })].filter(Boolean).join("\n\n");
 
-// viec: {gui(chu, tep, {trich, noi}) -> hứa, dung(), noiDuoc() -> có nhắn thêm vào câu đang làm được không}
+// viec: {gui(chu, tep, {trich, noi}) -> hứa, dung(), noiDuoc() -> có nhắn thêm vào câu đang làm được không, loiMoi() -> chữ mờ riêng ở màn chào, trống là "Nhắn cho ..."}
 export function taoSoan(viec) {
   let khoa = "", tep = [], dan = [], trich = "", goiYCau = "", ten = "Zero", dangChay = false, dangGui = false, choGhep = false;
   const o = h("textarea", { rows: "1", placeholder: "Nhắn cho Zero", "aria-label": "Nhắn cho Zero", enterkeyhint: chamTay.matches ? "enter" : "send" });
@@ -19,12 +20,14 @@ export function taoSoan(viec) {
   const cach = h("div", { class: "soan-cach", role: "radiogroup", "aria-label": "Zero đang làm, câu này thì", hidden: true }, [["noi", "Nối vào câu đang làm"], ["sau", "Làm sau"]].map(([m, chu]) =>
     h("label", {}, h("input", { type: "radio", name: "soan-cach", value: m, checked: (localStorage.getItem("zero.nhan_them") || "noi") === m, onchange: () => localStorage.setItem("zero.nhan_them", m) }), h("span", {}, chu))));
   const nutGui = nutHinh("len", "Gửi", () => gui(), { class: "nut-gui" }), nutDung = nutHinh("dung", "Dừng", () => { nutDung.disabled = true; ghi.textContent = "Đang dừng"; if (!chamTay.matches) o.focus(); viec.dung(); }, { class: "nut-gui nut-dung" });
-  const phim = (chu) => h("span", { class: "soan-phim" + (chu.length > 24 ? " dai" : "") }, chu); // lời nhắc phím: khung soạn hẹp quá thì ẩn, không cắt giữa chữ
-  const oThem = h("div", { class: "soan-them" });
-  const the = h("div", { class: "soan-the" }, oTrich, cach, oTep, o, h("div", { class: "soan-nut" }, nutHinh("ghim", "Đính tệp", () => chon.click(), { class: "tron" }), oThem, ghi, nutDung, nutGui), chon);
+  const phim = (chu) => h("span", { class: "soan-phim" }, chu); // lời nhắc phím: khung soạn hẹp quá thì ẩn, không cắt giữa chữ
+  const oThem = h("div", { class: "soan-them" }), oPhai = h("div", { class: "soan-them" }), mucThem = []; // mucThem: dòng các mảng góp vào thực đơn dấu cộng, [hình, tên, việc, hàm nói lúc này có hiện không]
+  const go = (chu) => { ra.dien(chu); o.dispatchEvent(new Event("input")); }; // như người vừa gõ: bảng gợi ý của dấu đó mở ra
+  const nutCong = thucDon("Thêm tệp, gọi thoại, lệnh", "them", () => [["ghim", "Đính tệp hoặc ảnh", () => chon.click()], ...mucThem.filter((m) => !m[3] || m[3]()).map((m) => m.slice(0, 3)), !o.value && ["chay", "Dùng lệnh", () => go("/")], ["ung_dung", "Nối thêm ứng dụng", () => { location.hash = "#/ung-dung"; }]]);
+  nutCong.classList.add("tron");
+  const the = h("div", { class: "soan-the" }, oTrich, cach, oTep, o, h("div", { class: "soan-nut" }, nutCong, oThem, ghi, oPhai, nutDung, nutGui), chon);
 
-  const goiY = () => (chamTay.matches || hep.matches ? "" : "Enter để gửi, Shift + Enter để xuống dòng");
-  const datCho = () => { o.placeholder = goiYCau || `Nhắn cho ${ten}`; o.classList.toggle("co-goi-y", !!goiYCau); };
+  const datCho = () => { o.placeholder = goiYCau || viec.loiMoi?.() || `Nhắn cho ${ten}`; o.classList.toggle("co-goi-y", !!goiYCau); };
   const boGoiY = () => { if (goiYCau) { goiYCau = ""; datCho(); } };
   const nhanGoiY = () => { const c = goiYCau; boGoiY(); ra.dien(c); };
   const caoLen = () => { o.style.height = "auto"; o.style.height = o.scrollHeight + "px"; };
@@ -38,7 +41,7 @@ export function taoSoan(viec) {
     nutDung.hidden = !dangChay; nutGui.hidden = dangChay && !co && !tai;
     nutGui.disabled = dangGui || tai || !co;
     const mo = goiYCau && !co && !dangChay;
-    ghi.replaceChildren(...(mo ? (hep.matches || chamTay.matches ? [nut("Dùng câu gợi ý", nhanGoiY, { kieu: "nut-chu" })] : [phim("Tab để dùng câu gợi ý")]) : [tai ? "Đang tải tệp lên" : goiY() && phim(dangChay ? "Esc để dừng" : goiY())]));
+    ghi.replaceChildren(...(mo ? (hep.matches || chamTay.matches ? [nut("Dùng câu gợi ý", nhanGoiY, { kieu: "nut-chu" })] : [phim("Tab để dùng câu gợi ý")]) : [tai ? "Đang tải tệp lên" : dangChay && !chamTay.matches && !hep.matches ? phim("Esc để dừng") : ""]));
     oTep.replaceChildren(...dan.map((d) => h("div", { class: "tep-the dan-the" }, h("button", { type: "button", class: "dan-xem", title: "Xem và sửa đoạn dán", onclick: () => xemDan(d) }, bieu("chep", 16), h("span", { class: "tep-ten" }, d.trim().split("\n")[0], h("small", {}, `Đoạn dán, ${d.length.toLocaleString("vi-VN")} chữ`))), nutHinh("dong", "Bỏ đoạn dán", () => { dan = dan.filter((x) => x !== d); luu(); ve(); o.focus(); }))),
       ...tep.map((t) => h("div", { class: "tep-the" + (t.loi ? " loi" : "") }, t.dangTai ? h("span", { class: "xoay" }) : t.anh ? h("img", { src: t.anh, alt: "" }) : bieu(t.loi ? "canh_bao" : "tep", 16),
       h("span", { class: "tep-ten" }, t.ten, t.loi && h("small", {}, t.loi)), nutHinh("dong", "Bỏ " + t.ten, () => { tep = tep.filter((x) => x !== t); luu(); ve(); o.focus(); }))));
@@ -120,7 +123,7 @@ export function taoSoan(viec) {
   the.addEventListener("click", (e) => { if (e.target === the) o.focus(); });
 
   const ra = {
-    el: h("div", { class: "soan" }, bang, the), nhanTep, viec, o,
+    el: h("div", { class: "soan" }, bang, the), nhanTep, viec, o, go, mucThem, veLoiMoi: datCho,
     chay(c) { dangChay = c; if (c) boGoiY(); nutDung.disabled = false; ve(); },
     doiKhoa(k, mo = false) { const cu = khoa; khoa = "zero.nhap." + k; o.dispatchEvent(new CustomEvent("doi-cuoc", { detail: { cu, moi: khoa, mo } })); }, // mo: mở cuộc khác; không thì là cuộc mới vừa có mã
     moNhap(k) {
@@ -139,6 +142,6 @@ export function taoSoan(viec) {
   ra.trong = () => !o.value && !tep.length && !dan.length;
   ra.goiY = (cau) => { if (ra.trong() && !dangChay) { goiYCau = cau; datCho(); ve(); } };
   hep.addEventListener("change", ve);
-  oThem.append(...gop.oSoan.map((f) => f(ra)).filter(Boolean));
+  for (const e of gop.oSoan.map((f) => f(ra)).filter(Boolean)) (e.matches(".tep-dang-mo") ? oThem : oPhai).append(e); // tệp đang mở đứng cạnh dấu cộng vì nó là thứ đi kèm câu; model và mic đứng cạnh nút gửi
   return ra;
 }
