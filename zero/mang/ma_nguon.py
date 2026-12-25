@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, WebSocket
 from .. import bao, cua_so_lenh, hoi_thoai, kho, kho_git, luot, nguoi, nhat_ky, phien_claude, tien_bo
 from ..duong import ai, bo, can, chi_chu, tu_may_nay, tuy
 from ..loi import Loi
+from ..xung_ho import anh
 from . import tep
 
 # thu_muc: nơi làm thật. goc: thư mục người chọn, khác thu_muc khi có cây làm việc riêng. nhanh: nhánh của cây riêng. mang_sang: chuyện của phiên Claude Code vừa nhận, kể ở câu đầu rồi xoá.
@@ -332,7 +333,7 @@ def goi(l, ten: str, a: dict) -> str:
 def _o_may(n: dict = Depends(chi_chu)) -> None:
     """Sửa mã, đẩy, gộp chỉ khi ngồi ở máy chạy Zero (câu 83). Từ xa thì xem và nhờ lập kế hoạch."""
     if not nguoi.co_may(n):
-        raise Loi("Việc này chỉ làm được khi ngồi ở máy chạy Zero.", "Từ xa anh chị vẫn xem mã, xem thay đổi và nhờ Zero lập kế hoạch được.", 403)
+        raise Loi("Việc này chỉ làm được khi ngồi ở máy chạy Zero.", f"Từ xa {anh(n)} vẫn xem mã, xem thay đổi và nhờ Zero lập kế hoạch được.", 403)
 
 
 def _p(ma: str, n: dict = Depends(chi_chu), b: str = Depends(bo)) -> dict:

@@ -621,7 +621,7 @@ async def _vi_sao_http(bo_nao: str, h: dict, loi: BaseException) -> Loi:
             return CanKhoa([next(iter(c["headers"]))], f"{may} không nhận khoá này (mã {t.status_code}).", "Kiểm lại khoá còn hạn và đủ quyền, rồi dán lại.")
         if hang := await dang_nhap.do(c["url"], t):
             dang_nhap.nho_hang(bo_nao, h["ma"], hang)
-            return dang_nhap.CanDangNhap(f"{h['ten']} cần anh chị đăng nhập.", "Bấm Đăng nhập, trang của hãng mở ra, bấm cho phép là xong.")
+            return dang_nhap.CanDangNhap(f"{h['ten']} cần đăng nhập.", "Bấm Đăng nhập, trang của hãng mở ra, bấm cho phép là xong.")
         return CanKhoa(["Authorization"], f"{may} đòi mã đăng nhập.", "Lấy mã truy cập (API key, token) trong trang cài đặt của ứng dụng rồi dán vào đây.")
     if t.status_code == 404:
         return Loi(f"{may} không có máy chủ MCP ở địa chỉ này (mã 404).", "Xem lại đuôi địa chỉ, thường là /mcp hoặc /sse.")

@@ -53,7 +53,7 @@ def test_viec_nen_xong_thi_vao_da_xong_mo_ra_thay_vi_sao_chay(tam, nhi, gio):  #
     assert lan["vi_sao"] == "Làm ngay, chạy phía sau" and lan["trang_thai"] == "xong"
     tam.goi("POST", f"/api/viec/{ma}/chay")
     gio.cho(ma, 2, "xong")
-    assert tam.goi("GET", f"/api/bang-viec/viec/{ma}")[0]["vi_sao"] == "Anh chị bấm Chạy ngay"
+    assert tam.goi("GET", f"/api/bang-viec/viec/{ma}")[0]["vi_sao"] == "Bấm Chạy ngay"
     assert bang(nhi)["viec"] == [] and bang(nhi)["xong"] == []
     nhi.goi("GET", f"/api/bang-viec/viec/{ma}", ma=404)
     nhi.goi("POST", f"/api/bang-viec/lan/{lan['lan']}/xem", ma=404)

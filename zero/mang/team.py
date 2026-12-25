@@ -11,6 +11,7 @@ from fastapi import APIRouter, Body, Depends
 from .. import bao, dong_co, hoi_thoai, kho, luot, nguoi, nhat_ky, soat, tai_lieu
 from ..duong import ai, bo, can
 from ..loi import Loi
+from ..xung_ho import anh
 from . import bang_viec, cong_su
 
 # phong.truong: chuyên gia hợp nhất câu không gọi ai, chia và ghép việc; trống là Zero. cach: gọi vài người thì cung_luc hay lan_luot. phong_nguoi, phong_con nằm ở cong_su.py.
@@ -51,7 +52,7 @@ class _Tat(Exception):
 def lay(bo_nao: str, nguoi_: str, ma: str) -> dict:
     p = kho.mot(bo_nao, "SELECT p.*, h.ten FROM phong p JOIN hoi_thoai h ON h.ma=p.ma JOIN phong_nguoi n ON n.phong=p.ma WHERE p.ma=? AND n.nguoi=? AND (p.bo_luc='' OR p.nguoi=n.nguoi)", ma, nguoi_)
     if not p:
-        raise Loi("Không có team này, hoặc anh chị chưa được mời.", ma=404)
+        raise Loi(f"Không có team này, hoặc {anh(nguoi_)} chưa được mời.", ma=404)
     return p
 
 
@@ -180,7 +181,7 @@ async def _lam(bo_nao: str, v: dict) -> None:
             raise hong
     if ket := [p for p in ps if p["trang_thai"] == "chua_dat"]:
         _dat(bo_nao, v, "hoi")
-        _bao(bo_nao, v, "can_quyet", "có phần cần anh chị quyết", f"{_ten_nguoi(bo_nao, ket[0]['chuyen_gia'])}: {ket[0]['nhan_xet']}")
+        _bao(bo_nao, v, "can_quyet", f"có phần cần {anh(v['nguoi'])} quyết", f"{_ten_nguoi(bo_nao, ket[0]['chuyen_gia'])}: {ket[0]['nhan_xet']}")
     else:
         _dat(bo_nao, v, "gop")
 
@@ -263,7 +264,7 @@ async def _gop(bo_nao: str, v: dict) -> None:
     if not ket.strip():
         raise Loi("Chưa ghép được kết quả.", "Bấm Thử lại.")
     _dat(bo_nao, v, "nghiem_thu", ket=ket, ket_tin=tin, nghi=nghi)
-    _bao(bo_nao, v, "can_quyet", "xong, đợi anh chị nghiệm thu", ket)
+    _bao(bo_nao, v, "can_quyet", f"xong, đợi {anh(v['nguoi'])} nghiệm thu", ket)
 
 
 def _doc_lai(bo_nao: str, p: dict) -> None:
@@ -344,7 +345,7 @@ def _ghi(b: str, n: dict, d: dict, p: dict | None) -> str:
             kho.ghi(b, "DELETE FROM phong_nguoi WHERE phong=? AND nguoi=?", ma, x)
         for x in moi - cu:
             kho.them(b, "phong_nguoi", phong=ma, nguoi=x, luc=kho.bay_gio())
-            bao.gui(b, x, "ket_qua", f"{n['ten']} mời anh chị vào {ten if ten.lower().startswith('team ') else 'team ' + ten}", cot["muc_dich"] or "Mở trang Team để vào.", hoi_thoai=ma)
+            bao.gui(b, x, "ket_qua", f"{n['ten']} mời {anh(x)} vào {ten if ten.lower().startswith('team ') else 'team ' + ten}", cot["muc_dich"] or "Mở trang Team để vào.", hoi_thoai=ma)
     return ma
 
 

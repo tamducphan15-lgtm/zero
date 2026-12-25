@@ -7,6 +7,7 @@ from . import cach_lam, hoc, kho, luot, telegram, viec_dai
 from . import nguoi as nguoi_
 from .loi import Loi
 from .mang import cong_su
+from .xung_ho import anh
 
 TEN_TRONG = "Hội thoại mới"
 
@@ -58,7 +59,7 @@ def cua_minh(bo_nao: str, nguoi: str, ma: str) -> dict:
     if h["loai"] == "team":
         raise Loi("Đổi tên hay bỏ team thì làm ở trang Team.", ma=409)
     if h["nguoi"] != nguoi:
-        raise Loi("Cuộc này của người khác trong dự án nên anh chị chỉ xem và nhắn được.", ma=403)
+        raise Loi(f"Cuộc này của người khác trong dự án nên {anh(nguoi)} chỉ xem và nhắn được.", ma=403)
     return h
 
 

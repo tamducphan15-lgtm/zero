@@ -42,8 +42,8 @@ function hopMatKhau() {
 }
 
 // ---------- xưng hô ----------
-// Gọi kèm tên: "anh Tâm". Chưa chọn, chọn "bạn", hay chọn chính tên mình thì chỉ còn tên
-const xungTen = (n) => (!n.goi || thuong(n.goi) === "ban" ? n.ten : ` ${thuong(n.goi)} `.includes(` ${thuong(n.ten)} `) ? n.goi : `${n.goi} ${n.ten}`);
+// Gọi kèm tên: "anh Tâm". Chưa chọn, chọn "bạn", hay chọn chính tên mình thì chỉ còn tên. Chọn biệt danh ("Bống") thì gọi đúng biệt danh, không ghép thêm tên
+const xungTen = (n) => (!n.goi || thuong(n.goi) === "ban" ? n.ten : ` ${thuong(n.goi)} `.includes(` ${thuong(n.ten)} `) || (/^\p{Lu}/u.test(n.goi) && !/^(anh|chi|em|co|chu|bac|ong|ba|sep)\b/.test(thuong(n.goi))) ? n.goi : `${n.goi} ${n.ten}`);
 
 // ---------- lời chào ----------
 const BUOI = [[5, "khuya"], [11, "sang", "Chào buổi sáng"], [13, "trua", "Chào buổi trưa"], [18, "chieu", "Chào buổi chiều"], [22, "toi", "Chào buổi tối"], [24, "khuya"]];

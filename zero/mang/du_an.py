@@ -8,6 +8,7 @@ from fastapi import APIRouter, Body, Depends
 from .. import bao, hoi_thoai, kho, luot, nguoi, tai_lieu
 from ..duong import ai, bo, can
 from ..loi import Loi
+from ..xung_ho import anh
 from . import cong_su
 
 # nguoi: người lập. chuyen_gia: ai trả lời cuộc mới, trống là Zero. thu_muc: thư mục trong bộ não để tệp làm ra. cat: người và cuộc của dự án lúc bỏ, JSON, để lấy lại được
@@ -21,7 +22,7 @@ router = APIRouter(prefix="/api/du-an")
 def lay(bo_nao: str, nguoi_: str, ma: str) -> dict:
     d = kho.mot(bo_nao, "SELECT d.* FROM du_an d JOIN phong_nguoi n ON n.phong=d.ma WHERE d.ma=? AND n.nguoi=? AND d.bo_luc=''", ma, nguoi_)
     if not d:
-        raise Loi("Không có dự án này, hoặc anh chị chưa được mời.", ma=404)
+        raise Loi(f"Không có dự án này, hoặc {anh(nguoi_)} chưa được mời.", ma=404)
     return d
 
 
@@ -89,7 +90,7 @@ def _ghi(b: str, n: dict, d: dict, cu: dict | None) -> str:
             kho.ghi(b, "DELETE FROM phong_nguoi WHERE phong=? AND nguoi=?", ma, x)
         for x in moi - co:
             kho.them(b, "phong_nguoi", phong=ma, nguoi=x, luc=kho.bay_gio())
-            bao.gui(b, x, "ket_qua", f"{n['ten']} mời anh chị vào dự án {cot['ten']}", "Mở trang Trò chuyện, dự án nằm ở cột bên trái.", viec="du-an/" + ma)
+            bao.gui(b, x, "ket_qua", f"{n['ten']} mời {anh(x)} vào dự án {cot['ten']}", "Mở trang Trò chuyện, dự án nằm ở cột bên trái.", viec="du-an/" + ma)
     return ma
 
 

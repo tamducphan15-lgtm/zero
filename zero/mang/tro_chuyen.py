@@ -9,6 +9,7 @@ from fastapi.responses import Response
 from .. import dong_co, hoi_thoai, kho, luot, nhat_ky, viec_dai
 from ..duong import ai, bo, can
 from ..loi import Loi
+from ..xung_ho import anh
 from . import tep
 
 # cuoc: phần của chính cuộc đó. rac_luc: vào thùng rác lúc nào (hoi_thoai.an=1). may: model riêng của cuộc khi chọn bằng lệnh, JSON. gon: bản tóm tắt thay cho mọi tin tới gon_so.
@@ -228,7 +229,7 @@ def _xem_tua(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 def _cau_hoi(bo_nao: str, nguoi: str, ma: str) -> dict:
     t = hoi_thoai.lay_tin(bo_nao, nguoi, ma)
     if t["vai"] != "nguoi" or hoi_thoai.lay(bo_nao, nguoi, t["hoi_thoai"])["loai"] == "team":
-        raise Loi("Chỉ sửa và hỏi lại được một câu của anh chị trong cuộc riêng.")
+        raise Loi(f"Chỉ sửa và hỏi lại được một câu của {anh(nguoi)} trong cuộc riêng.")
     return t
 
 

@@ -23,6 +23,7 @@ from .. import doc_vp, hoi_thoai, kho, khoa, luot, nguoi, nhat_ky, tg_bot
 from .. import mang
 from ..duong import ai, can, chi_chu, tuy
 from ..loi import Loi
+from ..xung_ho import anh
 from . import viec_toi
 
 GIU_XOA = 30  # ngày
@@ -518,7 +519,7 @@ async def nguoi_bo_nao(ma: str, nguoi: str = can(), vao: bool = can(), n: dict =
 @router.get("/api/bo-nao/{ma}/co")
 def co_bo_nao(ma: str, n: dict = Depends(ai)):
     if not n["la_chu"] and ma not in {b["ma"] for b in nguoi.bo_nao_cua(n["ma"])}:
-        raise Loi("Bộ não này không phải của anh chị.", ma=403)
+        raise Loi(f"Bộ não này không phải của {anh(n)}.", ma=403)
     return co(_lay(ma))
 
 

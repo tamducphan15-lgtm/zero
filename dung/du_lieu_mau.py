@@ -224,7 +224,7 @@ def tro_chuyen(z: Zero, cg: dict, nhi: str) -> dict[str, tuple[str, str]]:
     ht, tin = ra["Bảng giá Tết"]  # thẻ đang chờ bấm: bấm Đồng ý thì Zero chỉ ghi một tệp trong thư mục làm việc
     lam = {"noi_dung": "Tạo tệp Thực đơn/Bảng giá Tết.csv gồm ba cột Món, Giá thường, Giá Tết. Giá Tết bằng giá thường cộng 5.000 đ, lấy giá thường ở Thực đơn/Bảng giá.csv."}
     kho.them(z.bo, "the", ma=(the := kho.ma_moi()), tin=tin, hoi_thoai=ht, nhan="Ghi bảng giá Tết vào thư mục Thực đơn", cong_cu="xin_phep", tham_so=chu_so(lam), trang_thai="cho_muon", luc=luc(0.4), du=khoa.ma_hoa(lam))
-    kho.them(z.bo, "bao", ma=kho.ma_moi(), nguoi=z.toi, loai="can_quyet", tieu_de="Cần anh chị bấm: Ghi bảng giá Tết", chu="Zero soạn xong bảng giá Tết, đợi anh chị đồng ý rồi mới ghi tệp.", hoi_thoai=ht, tin=tin, the=the, luc=luc(0.4))
+    kho.them(z.bo, "bao", ma=kho.ma_moi(), nguoi=z.toi, loai="can_quyet", tieu_de="Cần bấm: Ghi bảng giá Tết", chu="Zero soạn xong bảng giá Tết, bấm Đồng ý thì mới ghi tệp.", hoi_thoai=ht, tin=tin, the=the, luc=luc(0.4))
     return ra
 
 

@@ -2,7 +2,7 @@
 import { h, bieu, nut, congTac, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, thuong } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { ngayGio } from "./ngay-gio.js";
-import { anh } from "./xung-ho.js";
+import { anh, Anh } from "./xung-ho.js";
 
 const TT = { tot: ["Đang chạy", "tot"], loi: ["Chưa nối được", "loi"], can_khoa: ["Cần khoá", "cho"], dang_nhap: ["Cần đăng nhập", "cho"] };
 const xoay = (chu) => [h("span", { class: "xoay" }), chu];
@@ -108,7 +108,7 @@ export function theUngDung(k, { vuaNoi, them, go, hinh } = {}) {
     !doi && h("details", { class: "nho" }, h("summary", {}, "Nối bằng khoá thay cho đăng nhập"), oDien(khoaThay())));
   const khoaThay = () => (k.o_khoa.length ? k.o_khoa : ["Authorization"]);
   // Trang của hãng quay về localhost, tức là máy chạy Zero. Mở Zero từ điện thoại thì chép địa chỉ đó về đây.
-  const xaMay = () => !["localhost", "127.0.0.1"].includes(location.hostname) && bieuMau([h("p", { class: "nho" }, "Anh chị đang mở Zero từ máy khác. Bấm cho phép xong, trang cuối sẽ báo không mở được: chép trọn địa chỉ ở thanh trên cùng của trang đó rồi dán vào đây."),
+  const xaMay = () => !["localhost", "127.0.0.1"].includes(location.hostname) && bieuMau([h("p", { class: "nho" }, `${Anh()} đang mở Zero từ máy khác. Bấm cho phép xong, trang cuối sẽ báo không mở được: chép trọn địa chỉ ở thanh trên cùng của trang đó rồi dán vào đây.`),
     oNhap("Địa chỉ trang cuối", h("input", { name: "dc", required: true, autocomplete: "off" }))], "Xong", async (f) => {
     const q = URL.canParse(f.elements.dc.value.trim()) && new URL(f.elements.dc.value.trim()).search;
     if (!q || !q.includes("state=")) throw { loi: "Địa chỉ này không phải trang cuối của lần đăng nhập.", cach_sua: "Chép trọn địa chỉ, có cả phần sau dấu hỏi." };

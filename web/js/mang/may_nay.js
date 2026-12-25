@@ -38,7 +38,7 @@ async function ve(goc) {
     hen = setTimeout(nap, document.hidden ? 30000 : 8000);
   }
   function hoiTat() {
-    const d = hop("Tắt Zero?", h("p", {}, "Việc theo lịch, bot và câu trả lời đang chạy đều ngừng cho tới khi anh chị mở lại bằng Zero.cmd."), h("div", { class: "hang cuoi" }, nut("Để sau", () => d.close()),
+    const d = hop("Tắt Zero?", h("p", {}, `Việc theo lịch, bot và câu trả lời đang chạy đều ngừng cho tới khi ${anh()} mở lại bằng Zero.cmd.`), h("div", { class: "hang cuoi" }, nut("Để sau", () => d.close()),
       nut("Tắt Zero", async (e) => {
         e.currentTarget.disabled = true;
         try { await goi("POST", "/may-nay/tat"); } catch (x) { baoLoi(x); return d.close(); }

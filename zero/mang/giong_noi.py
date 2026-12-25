@@ -11,15 +11,16 @@ from fastapi.responses import StreamingResponse
 from .. import doc_loi, hoi_thoai, kho, luot, may_tieng, nhat_ky
 from ..duong import ai, bo, can, duoc_vao
 from ..loi import Loi
+from ..xung_ho import anh
 
 BANG = ["CREATE TABLE giong_dat(nguoi TEXT PRIMARY KEY, dat TEXT NOT NULL)"]
 router = APIRouter()
 # nghe: trống là chưa chọn, trinh_duyet, may. telegram: khi nào trả lời bằng tin thoại. rieng: {mã chuyên gia: giọng}, trống là theo giọng chung
 MAC_DINH = {"nghe": "", "giong": "hoai_my", "toc": 1.0, "telegram": "khi_thoai", "rieng": {}}
 CHON = {"nghe": ("", "trinh_duyet", "may"), "giong": tuple(g["ma"] for g in may_tieng.GIONG), "telegram": ("khi_thoai", "luon", "khong")}
-THU = "Chào anh chị. Hôm nay bán được 12.500.000 đ, tăng 8% so với hôm qua."
+THU = "Chào {}. Hôm nay bán được 12.500.000 đ, tăng 8% so với hôm qua."
 TRAN_THOAI, TRAN_TIN_THOAI = 700, 1500  # số chữ đọc ra trong một câu trả lời lúc gọi, trong một tin thoại Telegram
-CON_NUA = "Phần còn lại anh chị xem trên màn hình."
+CON_NUA = "Phần còn lại {} xem trên màn hình."
 
 CONG_CU = [mt.Tool(name="giao_lai", description="Chỉ dùng khi đang gọi thoại: giao câu này cho model chính làm. Gọi xong là hết phần của bạn.", inputSchema={"type": "object", "properties": {}})]
 
@@ -104,7 +105,7 @@ async def _lan_luot(cac_cau: list[str], giong: str, toc: float):
 
 @router.get("/api/giong/thu")
 def _thu(giong: str, toc: float = 1, n: dict = Depends(ai)):
-    return _tieng([THU], giong, toc)
+    return _tieng([THU.format(anh(n))], giong, toc)
 
 
 @router.get("/api/giong/doc/{ma}")
@@ -129,16 +130,16 @@ async def _doc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 async def tin_thoai(bo_nao: str, nguoi: str, chu: str, chuyen_gia: str = "") -> tuple[bytes, int] | None:
     """Cả câu trả lời thành một tin thoại Telegram. Dài quá thì đọc phần đầu."""
     giong, toc = giong_cua(bo_nao, nguoi, chuyen_gia)
-    tieng = [t async for t in _lan_luot(_vua_nghe(doc_loi.tach(chu)[0], TRAN_TIN_THOAI), giong, toc) if t]
+    tieng = [t async for t in _lan_luot(_vua_nghe(doc_loi.tach(chu)[0], TRAN_TIN_THOAI, CON_NUA.format(anh(nguoi))), giong, toc) if t]
     return await asyncio.to_thread(may_tieng.tin_thoai, tieng) if tieng else None
 
 
-def _vua_nghe(cau: list[str], tran: int) -> list[str]:
+def _vua_nghe(cau: list[str], tran: int, con_nua: str) -> list[str]:
     ra, dai = [], 0
     for c in cau:
         dai += len(c)
         if ra and dai > tran:
-            return [*ra, CON_NUA]
+            return [*ra, con_nua]
         ra.append(c)
     return ra
 
@@ -244,7 +245,7 @@ class _Cuoc:
                         con = ""
                         continue
                     elif sk["kieu"] == "the" and sk["the"]["trang_thai"] == "cho":
-                        xep(f"Việc này cần anh chị bấm Đồng ý trên màn hình: {sk['the']['nhan']}.")
+                        xep(f"Việc này cần {anh(self.n)} bấm Đồng ý trên màn hình: {sk['the']['nhan']}.")
                         continue
                     elif not het:
                         continue
@@ -259,7 +260,7 @@ class _Cuoc:
                     for c in cau:
                         if dai <= TRAN_THOAI:
                             dai += len(c)
-                            xep(c if dai <= TRAN_THOAI or dai == len(c) else CON_NUA)
+                            xep(c if dai <= TRAN_THOAI or dai == len(c) else CON_NUA.format(anh(self.n)))
                     if het and sk["tin"]["trang_thai"] == "loi":
                         xep(f"Chưa làm xong. {sk['tin']['loi']}")
             finally:

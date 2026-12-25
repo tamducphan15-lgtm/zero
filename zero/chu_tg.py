@@ -4,6 +4,8 @@ import re
 from html import escape, unescape
 from pathlib import Path
 
+from .xung_ho import anh
+
 DAI = 3900  # Telegram nhận 4096 chữ một tin, chừa chỗ cho dòng thêm vào thẻ sau khi bấm
 _RAO = re.compile(r"^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)")
 _DE = re.compile(r"^ {0,3}#{1,6}\s+(.*?)\s*#*\s*$")
@@ -189,7 +191,7 @@ def tien_do(l) -> str:
     if not l.vao_viec:
         return "Đang xếp hàng, làm ngay sau câu trước."
     kiem = next((s["trang_thai"] for s in reversed(l.su_kien) if s["kieu"] == "kiem"), "")
-    dau = ("Đang đợi anh chị bấm" if any(t["trang_thai"] == "cho" for t in l.the.values()) else
+    dau = (f"Đang đợi {anh(l.nguoi)} bấm" if any(t["trang_thai"] == "cho" for t in l.the.values()) else
            {"dang": "Đang kiểm lại câu trả lời", "viet_lai": "Đang sửa chỗ chưa đúng", "lam_not": "Đang làm nốt phần còn thiếu"}.get(kiem, "Zero đang làm"))
     if l.dai:
         dau += f": {escape(l.dai['ten'], quote=False)}</i>\n<b>{_thanh(l.dai)}</b>\n<i>{escape(l.dai['cho'], quote=False) or 'Làm tiếp'}"

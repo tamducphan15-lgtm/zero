@@ -205,7 +205,7 @@ async def _tailscale(d: dict) -> None:
                 _mo_cua("tailscale", url)
                 await _thong("tailscale", url)
             elif bam := re.search(r"https://login\.tailscale\.com/\S+", ra):
-                _dat("tailscale", "loi", "Mạng Tailscale của anh chị chưa bật địa chỉ https.", "Làm một lần: bấm nút dưới đây, chọn Enable trên trang của Tailscale. Xong thì Zero tự mở tiếp.", bam=["Bật https ở Tailscale", bam[0].rstrip(".,)")])
+                _dat("tailscale", "loi", "Mạng Tailscale này chưa bật địa chỉ https.", "Làm một lần: bấm nút dưới đây, chọn Enable trên trang của Tailscale. Xong thì Zero tự mở tiếp.", bam=["Bật https ở Tailscale", bam[0].rstrip(".,)")])
             else:
                 _dat("tailscale", "loi", f"Tailscale không mở được: {ra[-300:] or 'không nói lý do'}.")
         await asyncio.sleep(NGO * (3 if _tt["tailscale"]["trang_thai"] == "thong" else 1))
