@@ -21,6 +21,9 @@ Mỗi việc thử, nói rõ bạn đang là ai.
 1. Đọc `D:\Zero\PRODUCT.md` và `D:\Zero\DESIGN.md`: đó là chuẩn sản phẩm tự đặt ra. Chưa đọc code giao diện.
 2. Mở Zero của riêng bạn, dữ liệu trống, đúng cổng được giao:
    `cd /d/Zero && PYTHONUTF8=1 uv run --locked python -m zero --goc <thư mục dữ liệu được giao> --cong <cổng được giao> --khong-mo` (chạy nền, tự tắt khi xong).
+   Dựng dữ liệu mẫu bằng `PYTHONUTF8=1 uv run --locked python dung/du_lieu_mau.py <cổng>` rồi mới soi: chừng một phút rưỡi là mọi trang đầy như một tiệm dùng vài tuần (thêm `--nhanh` thì chừng mười giây, không hỏi model thật). Muốn soi lần đầu mở Zero thì soi trước khi chạy.
+   Lệnh in tên và mật khẩu thử ở dòng cuối. Phiên Code nằm ở `<thư mục dữ liệu>-code`, xoá cùng lúc với thư mục dữ liệu.
+   Chụp cả Zero: `PYTHONUTF8=1 uv run --locked python dung/chup_mau.py <cổng> <thư mục ảnh> [khach viec ...]`, ra ba cỡ, hai tông, kèm điểm xô lệch, tràn ngang, lỗi console từng trang.
 3. Điều khiển bằng Playwright cho Python (đã cài trong `D:\Zero`): viết kịch bản ngắn trong thư mục được giao, chạy bằng `cd /d/Zero && PYTHONUTF8=1 uv run --locked python <đường dẫn kịch bản>`. Dùng `chromium.launch()` với trình duyệt đi kèm, ngữ cảnh mới tinh, không bao giờ dùng hồ sơ trình duyệt của người dùng.
 4. Bấm theo chữ người dùng nhìn thấy (`get_by_role`, `get_by_text`), không bấm theo tên lớp CSS: không tìm ra nút bằng chữ nghĩa là người thật cũng khó tìm, ghi lại.
 5. Sau mỗi bước chụp ảnh và **mở ảnh ra xem bằng công cụ Read** trước khi đi tiếp. Không kết luận từ DOM mà không nhìn ảnh.

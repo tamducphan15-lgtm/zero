@@ -151,7 +151,13 @@ def test_zero_tu_de_nghi_thi_dat_moi_bat(ha):
     assert "CHƯA dùng" in luu("Hay", "- [hay]")
     luu("Dở", "không bao giờ có")
     luu("Thừa", "trợ lý riêng")  # không có kỹ năng cũng đúng
-    assert [doi_thu(ha, m)["trang_thai"] for m in ("hay", "do", "thua")] == ["dung", "tat", "tat"]
+    def thu_xong(m):  # ba lượt thử chạy lần lượt: cái đứng sau có thể chưa tới lượt, lúc đó nó chưa "đang" mà vẫn còn "chờ"
+        het = time.monotonic() + 25
+        while (d := doi_thu(ha, m))["trang_thai"] == "cho":
+            assert time.monotonic() < het
+            time.sleep(0.05)
+        return d
+    assert [thu_xong(m)["trang_thai"] for m in ("hay", "do", "thua")] == ["dung", "tat", "tat"]
     assert "vẫn làm đúng, nên chưa cần" in ha.goi("GET", "/api/ky-nang/thua")["thu"]["chu"]
     luu("Hay", "- [hay]", ma="hay", noi_dung="bài mới", khi_nao="Khi y")
     d = doi_thu(ha, "hay")
