@@ -31,7 +31,8 @@ def test_noi_da_gui_ma_chua_gui_thi_viet_lai_mot_lan_va_noi_that(tam):
     ht, ma = tam.gui("noi Đã gửi thư cho Lan.")
     sk = tam.nghe(ma)
     tin = sk[-1]["tin"]
-    assert [s["trang_thai"] for s in sk if s["kieu"] == "kiem"] == ["dang", "viet_lai"]
+    assert [s["trang_thai"] for s in sk if s["kieu"] == "kiem"] == ["dang", "viet_lai", "viet_lai"]
+    assert [s["chu"] for s in sk if s["kieu"] == "kiem"] == ["Đang đối chiếu việc đã nói với các bước đã chạy", "Đang sửa lại chỗ chưa khớp", "Đang soát lại bản vừa sửa"]
     assert "".join(s["them"] for s in sk if s["kieu"] == "chu") == "Đã gửi thư cho Lan."  # bản viết lại không chạy chữ chen vào bản đang đọc
     assert tin["chu"] == "CHƯA gửi được thư cho Lan." and tin["trang_thai"] == "xong"
     assert tin["kiem"]["ket_qua"] == "da_sua" and tin["kiem"]["truoc"] == "Đã gửi thư cho Lan."

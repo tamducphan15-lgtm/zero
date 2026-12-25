@@ -23,9 +23,6 @@ _khoa_hoi_thoai: dict[str, asyncio.Lock] = {}
 CAT_CHU = 6000
 HET_CAU = re.compile(r"(?<=[.!?])\s+|\n+")
 TRAN_Y = 120
-# Ý nghĩ về chính lời dẫn, cách xưng hô, tên công cụ: người đợi không cần biết
-Y_NOI_BO = re.compile(r"lời dẫn|xưng hô|xưng (?:là|em|tôi|mình|bằng)|cách (?:gọi|xưng)|gọi (?:\w+ )?là (?:anh|chị|bạn)|quy (?:tắc|định)|theo (?:luật|hướng dẫn)|bài học|gạch dài|dòng nghĩ|công cụ|câu báo trước|không chào|khen câu|"
-                      r"system|prompt|tool|markdown|người dùng|\b(?:Glob|Grep|Bash|Read|Write|Edit|skill)\b|\b\w+_\w+\b", re.I)
 HAN_THE = timedelta(hours=24)
 BI_TAT = "Zero bị tắt lúc đang trả lời câu này. Xem lại các bước đã chạy, rồi gửi lại nếu cần."
 
@@ -66,11 +63,13 @@ class Luot:
         self.tu_choi: set[str] = set()  # bước mà người không bấm Đồng ý
         self.kiem: dict | None = None
         self.y_nghi, self.nghi_xong = [], 0.0  # các ý Zero đã nghĩ, để xem lại; giây thứ mấy thì thôi nghĩ mà viết
+        self.nhip = dich_nghi.Nhip(self._phat_y)
         self.dai: dict | None = None  # tiến độ của việc dài mà câu trả lời này đang làm
         self.dai_tu = 0  # phiên đang chạy bắt đầu từ bước thứ mấy
         self.app: dict[str, "cong_ung_dung.UngDung"] = {}  # ứng dụng đã mở trong lượt này
         self.lap, self.lap_ma, self.da_doi = {}, {}, 0  # đếm bước lặp lại, xem vong.py
         self.doan_moi = False
+        self.bao_truoc = False  # chữ đang có chỉ là câu báo trước một bước: có câu trả lời thật thì bỏ
         self.bat_dau = self.luu_luc = time.monotonic()
         self.ly_do_dung = ("dung", None)
         self.viec: asyncio.Task | None = None
@@ -83,11 +82,21 @@ class Luot:
         cu.set()
 
     def nghi_ra(self, cau: str) -> None:
-        """Một ý Zero vừa nghĩ: trang thấy ngay (sự kiện `nghi`), xong lượt thì nằm ở `tin.nghi`."""
-        y = khoa.che(" ".join(re.sub(r"\bfile\b", "tệp", re.sub(r"[*`#]+", "", cau)).split())[:300], self.bi_mat)
-        if not self.nghi_xong and _nen_ke(y) and y not in self.y_nghi and len(self.y_nghi) < TRAN_Y:
-            self.y_nghi.append(y)
-            self.phat("nghi", chu=y)
+        """Một ý Zero vừa nghĩ: đáng kể thì trang thấy khi tới lượt nó (sự kiện `nghi`), xong lượt thì nằm ở `tin.nghi`."""
+        y = khoa.che(self._don(cau), self.bi_mat)
+        if not self.nghi_xong and dich_nghi.sach(y) and y not in self.y_nghi:
+            self.nhip.them(y)
+
+    def _don(self, cau: str) -> str:
+        goi = self.nguoi.get("goi") or ""
+        return dich_nghi.don(cau, loi_dan.tu_xung(goi), self.nguoi["ten"], goi)
+
+    def _phat_y(self, y: str) -> bool:
+        if self.nghi_xong or y in self.y_nghi or len(self.y_nghi) >= TRAN_Y:
+            return False
+        self.y_nghi.append(y)
+        self.phat("nghi", chu=y)
+        return True
 
     def ke(self, ten: str, du) -> None:
         """Điều một mảng kèm vào câu trả lời này: trang thấy ngay (sự kiện `mang`), xong lượt thì nằm ở `tin.mang`."""
@@ -356,6 +365,8 @@ def yeu_cau(l: Luot, vao: str, phien: str | None) -> dong_co.YeuCau:
 
 async def _hoi_claude(l: Luot, vao: str) -> None:
     phien = None if l.thu or l.phien_moi or l.trong_phong else kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
+    if phien and (do := hoi_thoai.phan_do(l.bo_nao, l.hoi_thoai, l.ma, l.hoi["ma"])):
+        vao = loi_dan.PHAN_DO.format(ten=l.nguoi["ten"], do=do) + vao
     yc = yeu_cau(l, loi_dan.kem_gio((loi_dan.TU_TELEGRAM + l.tg.get("kem", "") if l.tg else "") + vao), phien)
     if not (l.thu or l.phien_moi):
         yc.ke = lambda: hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma, bo="" if l.the_duyet else l.hoi["ma"])
@@ -418,10 +429,11 @@ def ke_ca_luot(l: Luot) -> str:
 
 async def _nghe(l: Luot, yc: dong_co.YeuCau, an_chu: bool) -> str:
     """Đưa từng sự kiện của một máy vào lượt, trả về đoạn chữ cuối. `an_chu`: lượt viết lại hay một đợt của việc dài, chữ không hiện ra và phiên không phải phiên của hội thoại."""
-    dich = None if an_chu or l.thu or l.goc.nen or l.lan or l.tg else dich_nghi.NguoiDich(l.bo_nao, l.nghi_ra)  # không ai ngồi xem thì khỏi dịch
+    dich = None if an_chu or l.thu or l.goc.nen or l.lan or l.tg else dich_nghi.NguoiDich(l.bo_nao, lambda chu: l.nghi_ra(dich_nghi.ngan(chu)), l.nhip.con, l.hoi["chu"] if l.hoi else "")  # không ai ngồi xem thì khỏi dịch
     try:
         return await _nghe_tiep(l, yc, an_chu, dich)
     finally:
+        l.nhip.bo_cho()
         if dich:
             dich.dong()
 
@@ -429,7 +441,7 @@ async def _nghe(l: Luot, yc: dong_co.YeuCau, an_chu: bool) -> str:
 async def _nghe_tiep(l: Luot, yc: dong_co.YeuCau, an_chu: bool, dich: "dich_nghi.NguoiDich | None") -> str:
     cuoi = nghi = ""
     ghi: dict[str, sinh_tep.DangGhi] = {}
-    dang = ""  # bước mà tham số đang được viết ra
+    dang, soan, soan_luc = "", "", 0.0  # bước mà tham số đang được viết ra, tham số đó tới lúc này, và lần cuối báo đã viết tới đâu
     async for kieu, *d in vong.canh(l, dong_co.chay(yc)):
         if kieu == "xong":
             cuoi = d[0]
@@ -439,12 +451,17 @@ async def _nghe_tiep(l: Luot, yc: dong_co.YeuCau, an_chu: bool, dich: "dich_nghi
         if an_chu and kieu in ("nghi", "chu", "doan", "vet", "xong", "may_chu", "phien"):
             continue
         if kieu == "chu":
+            if l.bao_truoc:
+                l.bao_truoc, l.chu = False, ""
+                l.phat("chu_moi")
             them = ("\n\n" if l.doan_moi and l.chu else "") + d[0]
             l.doan_moi = False
             if not l.nghi_xong:
-                l.nghi_xong = time.monotonic() - l.bat_dau
+                l.nhip.bo_cho()
                 if dich:
                     dich.bo_cho()
+                    await asyncio.sleep(l.nhip.non())  # dòng cuối vừa hiện mà mất ngay thì chỉ là một cái nháy
+                l.nghi_xong = time.monotonic() - l.bat_dau
             l.chu += them
             l.phat("chu", them=khoa.che(them, l.bi_mat))
         elif kieu == "doan":
@@ -452,26 +469,42 @@ async def _nghe_tiep(l: Luot, yc: dong_co.YeuCau, an_chu: bool, dich: "dich_nghi
         elif kieu == "nghi":  # phát từng câu đã trọn
             *cau, nghi = HET_CAU.split(nghi + d[0])
             l.nghi_xong = 0.0
-            if dich:
-                dich.mo()
-                for d in _dieu_nho(l) if not l.y_nghi else ():
-                    l.nghi_ra(d)
+            if dich and not dich.viec:
+                if nho := _dieu_nho(l):
+                    l.nghi_ra(dich_nghi.ngan(nho))
+                dich.bat_dau(l.hoi["chu"] if l.hoi else "")
             for c in cau:
-                if _tieng_viet(c):
+                if not (dich and (l.y_nghi or l.nhip.cho)) and dich_nghi.nen_dua_thang(l._don(c)):
                     l.nghi_ra(c)
                 elif dich and len(c) > 12:
                     dich.them(c)
-        elif kieu == "dan" and dang in ghi and (moi := ghi[dang].them(d[0])):
-            l.phat("ghi", **khoa.che({"buoc": dang, **moi}, l.bi_mat))
-        elif kieu == "goi" and d[1] not in quyen.BUOC_AN:
+        elif kieu == "dan" and dang in ghi:
+            if moi := ghi[dang].them(d[0]):
+                l.phat("ghi", **khoa.che({"buoc": dang, **moi}, l.bi_mat))
+        elif kieu == "dan" and dang:
+            soan += d[0]
+            if time.monotonic() - soan_luc > sinh_tep.NHIP_SOAN and (nhan := quyen.nhan_soan(l.buoc[dang]["ten"], soan)):  # tham số dài còn đang viết: nói đã tới đâu, kẻo màn đứng im cả chục giây
+                soan_luc = time.monotonic()
+                _doi_buoc(l, dang, nhan=nhan)
+        elif kieu == "goi" and d[1] in quyen.BUOC_AN:
+            dang = ""
+        elif kieu == "goi":
             ten, ts = ket_noi.mo_goi(d[1], d[2])
+            if dang != d[0]:
+                soan, soan_luc = "", time.monotonic()
             dang = d[0]
+            l.bao_truoc = l.bao_truoc or not an_chu and _la_bao_truoc(l.chu)
+            l.nhip.bo_cho()  # ý đang đợi nói về lúc trước bước này
             if ten in sinh_tep.GHI and dang not in ghi:
                 ghi[dang] = sinh_tep.DangGhi(l.cwd, ten)
             tep = ten in sinh_tep.GHI and ts and (ghi[dang].tep or sinh_tep.tep_cua(l.cwd, str(ts.get(sinh_tep.GHI[ten][0]) or "")))
             _doi_buoc(l, dang, ten=ten, nhan=quyen.nhan_buoc(l.bo_nao, ten, ts), tham_so=_cat(ts), ket_qua="", trang_thai="dang", **({"tep": tep} if tep else {}))
         elif kieu == "kq" and d[0] in l.buoc:
             l.du[d[0]], b = khoa.che(d[1], l.bi_mat), l.buoc[d[0]]
+            if "tep" in b:  # tệp đã ghi xong: ý nào còn đang viết về nó là chuyện cũ
+                l.nhip.bo_cho()
+                if dich:
+                    dich.bo_cho()
             _doi_buoc(l, d[0], **({"tep": {**b["tep"], "so": sinh_tep.so_dong(b["ten"], b["tham_so"], d[1])}} if "tep" in b else {}), ket_qua=_cat(d[1]), trang_thai="tu_choi" if d[0] in l.tu_choi else "loi" if d[2] else "xong")
         elif kieu == "vet":
             l.vet |= d[0]
@@ -494,23 +527,19 @@ async def _nghe_tiep(l: Luot, yc: dong_co.YeuCau, an_chu: bool, dich: "dich_nghi
     return cuoi
 
 
-def _dieu_nho(l: Luot) -> list[str]:
-    """Điều khớp nhất mà trí nhớ vừa đưa kèm câu này: model đọc nó trước tiên, nên kể ra trong mấy giây chưa có ý nào."""
-    khoi = re.search(r"^\[Từ trí nhớ[^\n]*\n(.*?)\]$", l.kem, re.S | re.M)
-    return [f"Nhớ lại: {chu}" for d in (khoi[1].splitlines() if khoi else []) if (m := re.match(r"- \[\w+\] (.+)", d)) and len(chu := re.sub(r"\s*\([^)]*\)(?=:|\s*$)|\s*(?:Còn gọi|Mã): .*$", "", m[1])) < 160][:1]
+_BAO_TRUOC = re.compile(r"(?:(?:dạ|vâng|được|rồi|giờ|bây giờ|trước hết|tiếp theo)[, ]+)*(?:(?:để )?(?:em|mình|tôi|cháu|zero) (?:(?:cũng|vẫn|đang|sẽ|cần|thử|xin|đi)\s+)*(?:xem|kiểm|tra|đọc|tìm|mở|tính|thử|đối chiếu|soát|lấy|gọi|chạy|làm|ghi|tạo|lập|dựng)|đang )", re.I)
 
 
-def _tieng_viet(cau: str) -> bool:
-    tu = re.findall(r"[^\W\d_]+", cau)
-    return sum(t.lower() in _TU_ANH for t in tu) < 2 and sum(not t.isascii() for t in tu) > 0.25 * len(tu)
+def _la_bao_truoc(chu: str) -> bool:
+    """Chữ viết ra trước một bước mà chỉ báo là sắp làm bước đó, như "Em đang kiểm lại giá vốn rồi tính lãi". Bước đã hiện ở dòng riêng của nó."""
+    chu = chu.strip()
+    return bool(chu) and len(chu) <= 240 and "\n" not in chu and bool(_BAO_TRUOC.match(chu))
 
 
-def _nen_ke(cau: str) -> bool:
-    """Câu nghĩ này đáng đưa cho người đang đợi: đủ ý, và nói về việc chứ không về lời dẫn."""
-    return len(cau.split()) > 3 and not Y_NOI_BO.search(cau)
-
-
-_TU_ANH = {"the", "i", "m", "is", "to", "and", "for", "of", "with", "that", "this", "should", "need", "will", "now", "user", "let", "it", "be", "are", "my"}
+def _dieu_nho(l: Luot) -> str:
+    """Mục trong sổ mà chính câu hỏi gọi tên: kể ra trong mấy giây chưa có ý nào. Điều trí nhớ đưa kèm chỉ vì chung vài chữ thì không kể, vì thường lạc đề."""
+    khoi, cau = re.search(r"^\[Từ trí nhớ[^\n]*\n(.*?)\]$", l.kem, re.S | re.M), " ".join(l.hoi["chu"].lower().split()) if l.hoi else ""
+    return next((f"Nhớ lại: {chu}" for d in (khoi[1].splitlines() if khoi else []) if (m := re.match(r"- \[\w+\] (.+)", d)) and len(chu := re.sub(r"\s*\([^)]*\)(?=:|\s*$)|\s*(?:Còn gọi|Mã): .*$", "", m[1])) < 160 and ": " in chu and re.search(rf"(?<!\w){re.escape(chu.split(': ')[0].lower())}(?!\w)", cau)), "")
 
 
 def _doi_buoc(l: Luot, ma: str, **doi) -> None:

@@ -11,6 +11,9 @@ NHIP, TRAN_DONG, TRAN_O, TRAN_CHU = 0.2, 60, 8, 6000  # giây giữa hai lần b
 _DONG = re.compile(r'\[(?:"(?:[^"\\]|\\.)*"|[^\[\]{}"])*\]')  # mảng trong cùng, chính là một dòng của bảng
 
 
+NHIP_SOAN = 1.0  # giây giữa hai lần báo một lời gọi dài đã viết tới đâu
+
+
 def tep_cua(cwd: Path, duong: str) -> dict | None:
     """Tệp này nằm ở đâu trong thư mục làm việc và đã có trước đó chưa. Tệp nháp ở ngoài không phải thứ người ta nhờ làm."""
     p, goc = kho.that(cwd / duong), kho.that(cwd)

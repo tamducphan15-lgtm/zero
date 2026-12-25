@@ -157,6 +157,35 @@ def test_tua_lai_thanh_nhanh_moi_cuoc_cu_con_nguyen_tep_ve_ban_truoc(tam, nhi):
     assert "Hội thoại trước đó" in nho and "bản hai" not in nho
 
 
+def test_sua_cau_tai_cho_thi_cuoc_khong_doi_ban_cu_vao_da_cat_va_zero_quen_phan_da_bo(tam, nhi):
+    ht, a = tam.gui("câu mở đầu riêng")
+    tam.nghe(a)
+    tam.hoi("câu viết nhầm", ht)
+    tam.hoi("câu sau nữa", ht)
+    ten, cau, so = cac(tam)[ht]["ten"], cuoi(tam, ht)[2]["ma"], len(cac(tam))
+    nhi.goi("POST", f"/api/tin/{cau}/hoi-lai", ma=404, tra_tep=False, chu="x")
+    tam.goi("POST", f"/api/tin/{cau}/hoi-lai", ma=400, tra_tep=False, chu="  ")
+    r = tam.goi("POST", f"/api/tin/{cau}/hoi-lai", tra_tep=False, chu="câu đã sửa\nvao")
+    dap = tam.nghe(r["tin_zero"]["ma"])[-1]["tin"]["chu"]
+    assert r["tin_nguoi"]["chu"] == "câu đã sửa\nvao" and "câu mở đầu riêng" in dap and "câu viết nhầm" not in dap
+    assert [t["ma"] for t in cuoi(tam, ht)][2:] == [r["tin_nguoi"]["ma"], r["tin_zero"]["ma"]]
+    assert len(cac(tam)) == so and cac(tam)[ht]["ten"] == ten
+    assert [t["chu"] for t in cuoi(tam, r["ban_truoc"])] == ["câu viết nhầm", "Đã nhận: câu viết nhầm", "câu sau nữa", "Đã nhận: câu sau nữa"]
+    assert cac(tam, kho="cat")[r["ban_truoc"]]["ten"] == ten + ", bản trước"
+
+
+def test_sua_cau_luc_zero_con_dang_tra_loi_thi_dung_cau_do_va_tep_ve_ban_truoc(tam):
+    goc = kho.thu_muc_tep(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]) / "sua-tai-cho.txt"
+    goc.write_text("bản đầu", "utf-8")
+    ht, a = tam.gui('goi Write {"file_path": "sua-tai-cho.txt", "content": "x"}')
+    tam.nghe(a)
+    goc.write_text("bản hai", "utf-8")
+    _, b = tam.gui("ngu", ht)
+    r = tam.goi("POST", f"/api/tin/{cuoi(tam, ht)[0]['ma']}/hoi-lai", tra_tep=True, chu="noi lại")
+    assert tam.nghe(b)[-1]["tin"]["trang_thai"] == "dung" and tam.nghe(r["tin_zero"]["ma"])[-1]["tin"]["chu"] == "lại"
+    assert r["da_tra"] == ["sua-tai-cho.txt"] and goc.read_text("utf-8") == "bản đầu" and len(cuoi(tam, ht)) == 2
+
+
 # ---------- gợi ý ----------
 def test_goi_y_chi_hoi_model_mot_lan_va_tat_duoc(tam):
     ht, tin = tam.gui("doanh thu tuần này")

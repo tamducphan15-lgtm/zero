@@ -776,13 +776,13 @@ def test_luc_doi_thay_y_zero_dang_nghi_co_chu_thi_het(p, tam, tmp_path):
     o.fill(f"nghi {tep.as_posix()}")
     o.press("Enter")
     y = p.locator(".y-nghi")
-    expect(y).to_have_text("Tôi sẽ cộng từng món rồi mới viết.")  # câu còn dở thì chưa hiện
+    expect(y).to_have_text("Cộng từng món rồi mới viết.")  # câu còn dở thì chưa hiện
     expect(p.locator(".dang-chay")).to_contain_text("Zero đang nghĩ")
     tep.write_text("x")
     expect(p.locator(".zero .van-ban")).to_have_text("Xong bảng giá.")
     expect(y).to_have_count(0)
     tin = tam.goi("GET", "/api/hoi-thoai/" + p.url.rsplit("/", 1)[1])["tin"][-1]
-    assert "cộng từng món" in " ".join(tin["nghi"]["y"]) and "cộng từng món" not in tin["chu"]
+    assert "Cộng từng món" in " ".join(tin["nghi"]["y"]) and "cộng từng món" not in tin["chu"]
 
 
 @pytest.mark.parametrize("tu_trang", ["viec", "tro-chuyen"])
