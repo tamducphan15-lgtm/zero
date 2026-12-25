@@ -21,7 +21,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 GOC, CONG, DO, THU = Path(__file__).resolve().parents[1], sys.argv[1], "do" in sys.argv[2:], Path(tempfile.mkdtemp(prefix="zero-thu-cn-", dir=os.environ.get("ZERO_THU")))
 XA, MAY, DU_LIEU, U = THU / "xa", THU / "may", THU / "du-lieu", f"http://127.0.0.1:{CONG}"
 BAN_CU, MA_NAY = "4d7ef65", kho_git.git(GOC, "rev-parse", "HEAD")
-k = httpx.Client(base_url=U, timeout=120)
+k = httpx.Client(base_url=U, timeout=120, limits=httpx.Limits(keepalive_expiry=2))  # uvicorn cũng đóng kết nối rảnh sau 5 giây như mức sẵn của httpx, để vậy thì thỉnh thoảng vấp nhau
 dau = time.monotonic()
 
 

@@ -23,7 +23,7 @@ MA, CONG = Path(__file__).resolve().parents[1], sys.argv[1]
 THU = Path(tempfile.mkdtemp(prefix="zero-thu-canh-", dir=os.environ.get("ZERO_THU")))
 GOC = THU / "dữ liệu"
 BIEN = {**kho_git.bien_sach(), "PYTHONUTF8": "1", "ZERO_TELEGRAM": "http://127.0.0.1:9", "ZERO_KHOI_DONG": str(THU)}
-k = httpx.Client(base_url=f"http://127.0.0.1:{CONG}", timeout=30)
+k = httpx.Client(base_url=f"http://127.0.0.1:{CONG}", timeout=30, limits=httpx.Limits(keepalive_expiry=2))
 dau, hong = time.monotonic(), []
 # Chạy ở tiến trình phụ, vì phải bám vào cửa sổ lệnh ẩn của tiến trình kia.
 PHU = """import ctypes, sys, time
