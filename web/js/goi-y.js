@@ -167,9 +167,8 @@ function taoBan(d, nguoi, boNao) {
     if (trong && coCuoc === null) return; // người mới hay người vừa sạch việc: đợi biết đã
     let o;
     if (so || khach) {
-      o = h("button", { type: "button", class: "ban-ke-lai", "aria-expanded": String(moVua), "aria-controls": "ban-vua", onclick: () => { moVua = !moVua; vePhu(); veVua(); d.phu.querySelector("button")?.focus({ preventScroll: true }); } }, matZero("xong", 24),
-        h("span", {}, dauVang(), " Zero đã ", so > 0 && ["xong ", h("strong", {}, so + " việc")], so > 0 && khach > 0 && " và ", khach > 0 && ["trả lời ", h("strong", {}, khach + " khách")], !khach && h("span", { class: "ban-ten-viec" }, ": " + ds.slice(0, 2).map((v) => gonTen(v.ten, 34)).join(", ") + (so > 2 ? "..." : ""))), bieu("mui_ten", 16));
-    } else o = h("p", {}, matZero(xong ? "xong" : "ranh", 24), h("span", {}, trong && !coCuoc ? "Kể việc đang bận nhất, Zero làm cùng." : xong ? `Sạch việc rồi, ${anh()} cứ thong thả.` : buoiNay()[1] === "khuya" ? "Việc nào để được tới sáng thì giao Zero làm đêm nay." : "Zero đang rảnh tay, giao việc lúc nào cũng được."));
+      o = h("button", { type: "button", class: "ban-ke-lai", "aria-expanded": String(moVua), "aria-controls": "ban-vua", onclick: () => { moVua = !moVua; vePhu(); veVua(); d.phu.querySelector("button")?.focus({ preventScroll: true }); } }, h("span", {}, dauVang(), " Zero đã ", so > 0 && ["xong ", h("strong", {}, so + " việc")], so > 0 && khach > 0 && " và ", khach > 0 && ["trả lời ", h("strong", {}, khach + " khách")], !khach && h("span", { class: "ban-ten-viec" }, ": " + ds.slice(0, 2).map((v) => gonTen(v.ten, 34)).join(", ") + (so > 2 ? "..." : ""))), bieu("mui_ten", 16));
+    } else o = h("p", {}, h("span", {}, trong && !coCuoc ? "Kể việc đang bận nhất, Zero làm cùng." : xong ? `Sạch việc rồi, ${anh()} cứ thong thả.` : buoiNay()[1] === "khuya" ? "Việc nào để được tới sáng thì giao Zero làm đêm nay." : "Zero đang rảnh tay, giao việc lúc nào cũng được."));
     const dem = o.textContent + moVua;
     if (demCu !== dem || !d.phu.children.length) { demCu = dem; d.phu.replaceChildren(o); }
   }

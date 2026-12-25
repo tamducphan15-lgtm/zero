@@ -36,7 +36,7 @@ async function ve(goc) {
   })) : h("p", {}, "Chưa có số. Claude báo số này ở mỗi câu trả lời, hỏi Zero một câu là có."));
 
   const tonNhat = () => h("section", { class: "the-kinh khoi", "aria-label": "Ba chỗ tốn nhất" }, h("h2", {}, r.ton.length > 1 ? `${r.ton.length} chỗ tốn nhất` : "Chỗ tốn nhất"), h("ol", { class: "cl-ds cp-ton" }, r.ton.map((t) => h("li", {},
-    h("div", { class: "cl-dong" }, h("strong", {}, t.ten), h("span", { class: "cl-dem" }, `${tien(t.tien)}, ${t.phan}%`)), h("p", { class: "nho" }, `${t.loai} · ${t.gom}`), h("p", {}, t.cach), t.doi && h("a", { class: "nut cp-doi", href: "#/model" }, bieu("model", 16), `Đổi sang ${t.doi}`), t.mo && h("a", { class: "nut-chu", href: t.mo }, "Mở", bieu("mui_ten", 14))))));
+    h("div", { class: "cl-dong" }, h("strong", {}, t.ten), h("span", { class: "cl-dem" }, `${tien(t.tien)}, ${t.phan}%`)), h("p", { class: "nho" }, `${t.loai} · ${t.gom}`), h("p", {}, t.cach), h("div", { class: "hang" }, t.doi && h("a", { class: "nut", href: "#/model" }, bieu("model", 16), `Đổi sang ${t.doi}`), t.mo && h("a", { class: "nut-chu", href: t.mo }, "Mở", bieu("mui_ten", 14)))))));
 
   const theoNgay = () => {
     const co = r.tong > 0, gia = (n) => (co ? n.tien : n.chu), cao = Math.max(...r.ngay.map(gia)) || 1, viet = (n) => (co ? tien(n.tien) : chu(n.chu) + " chữ"), dinh = r.ngay.reduce((a, b) => (gia(b) > gia(a) ? b : a));

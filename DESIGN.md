@@ -205,7 +205,7 @@ Chữ có chân không đậm quá 500 ở tiêu đề. Số luôn đứng thẳ
 **Thanh bên** rộng 288px (kéo được 240 tới 360, thu còn 52px chỉ hình), từ trên xuống:
 1. Chữ Zero kèm lòng đỏ, nút thu.
 2. **Cuộc mới** (dòng cam duy nhất), rồi Tìm (Ctrl K).
-3. Các trang: Trò chuyện (mở danh sách mọi cuộc), Việc, Của tôi, Chuyên gia, Team, Khách; rồi hai dòng gập Bộ não và Năng lực, mỗi lúc một nhóm mở.
+3. Các trang: Trò chuyện (mở danh sách mọi cuộc), Việc, Của tôi, Chuyên gia, Team, Khách; rồi hai dòng gập Bộ não và Năng lực, mỗi lúc một nhóm mở. Nhóm tự mở theo trang đang xem thì về Trò chuyện là gập lại, nhường chỗ cho Gần đây; nhóm người ta tự bấm mở thì nhớ.
 4. **Các cuộc**: Dự án, Đã ghim, Gần đây (chỉ tên), Xem tất cả. Có mặt ở mọi trang. Mục 3 và 4 cuộn chung.
 5. Đáy, ghim: dòng "N việc cần anh" khi có việc đợi, thẻ người dùng, chuông. Bấm thẻ mở thực đơn: bộ não, Model, Máy này, Cài đặt, Tài khoản, tông màu, Đăng xuất.
 

@@ -65,7 +65,7 @@ function phanNguoi(moThem) {
     return li;
   };
   const NHO = "zero.so_nguoi"; // giữ sẵn đủ số dòng như lần trước, danh sách về không đẩy ô mật khẩu xuống
-  for (let i = Math.min(8, +localStorage.getItem(NHO) || 1); i > 0; i--) ds.append(i === 1 ? dong({ ten: phien.toi.nguoi.ten, la_chu: true, bo_nao: "\u00a0" }) : h("li", { style: "visibility:hidden" }, h("div", {}, h("strong", {}, "\u00a0"), h("p", { class: "nho" }, "\u00a0")), nut("\u00a0")));
+  for (let i = Math.min(8, +localStorage.getItem(NHO) || 2); i > 0; i--) ds.append(i === 1 ? dong({ ten: phien.toi.nguoi.ten, la_chu: true, bo_nao: "\u00a0" }) : h("li", { style: "visibility:hidden" }, h("div", {}, h("strong", {}, "\u00a0"), h("p", { class: "nho" }, "\u00a0")), nut("\u00a0")));
   const taiLai = () => lay("/nguoi").then((r) => { localStorage.setItem(NHO, r.length); ds.replaceChildren(...r.map(dong)); }, (e) => ds.replaceChildren(h("li", {}, khoiLoi(e, taiLai))));
   taiLai();
   const mau = () => bieuMau([oNhap("Tên", h("input", { type: "text", name: "ten", required: true, maxlength: "60", autocomplete: "off" }), "Cũng là tên để đăng nhập."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự. Đưa cho người đó, họ tự đổi sau."),

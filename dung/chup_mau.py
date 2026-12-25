@@ -42,6 +42,7 @@ async def mot_co(b, goc: str, anh: Path, co: str, tong: str, chon: list[str], nh
     x = await b.new_context(viewport={"width": rong, "height": cao}, base_url=goc, is_mobile=co == "nho", has_touch=co == "nho")
     r = await x.request.post("/api/dang-nhap", data={"ten": CHU, "mat_khau": MAT_KHAU})
     assert r.ok, "Không đăng nhập được. Chạy dung/du_lieu_mau.py trước."
+    await x.request.patch("/api/giao-dien", data={"tong": ""})  # tông đã chọn trong Zero nằm ở máy chủ và thắng tông của lượt chụp
     await x.add_init_script(f"localStorage.setItem('zero.tong', '{tong}');" + DO)
     ra = {}
 

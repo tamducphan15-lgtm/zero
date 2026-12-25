@@ -278,6 +278,8 @@
 .khoi-ma code { padding: 0; background: none; color: var(--chu-than); font-size: calc(13.5px * var(--co)); overflow-wrap: normal; }
 .khung-bang { overflow-x: auto; max-width: 100%; scrollbar-width: thin; }
 .khung-bang.cuon-ngang :is(th, td):first-child { position: sticky; left: 0; min-width: 120px; padding-right: var(--space-10); background: var(--nen); }
+/* Khung hẹp thì cột đầu có sẵn bề rộng này, để lúc biết là phải cuộn ngang bảng không xếp lại dòng */
+@container cuon (max-width: 600px) { .khung-bang :is(th, td):first-child { min-width: 120px; padding-right: var(--space-10); } }
 .khung-bang.con { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
 .van-ban table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--fs-14); line-height: 1.5; font-variant-numeric: tabular-nums; }
 .van-ban :is(th, td) { padding: 9px var(--space-14) 9px 0; border-bottom: 1px solid var(--ke); text-align: left; vertical-align: top; min-width: 64px; max-width: 420px; overflow-wrap: break-word; }

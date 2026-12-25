@@ -32,7 +32,7 @@
 .mn-tab { display: flex; gap: var(--space-2); padding: 0 var(--space-12); border-bottom: 1px solid var(--hairline); overflow-x: auto; scrollbar-width: none; }
 .mn-tab button { flex: none; min-height: 40px; padding: 0 var(--space-12); background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text2); font: inherit; font-size: var(--fs-14); cursor: pointer; }
 .mn-tab button:hover { color: var(--text); }
-.mn-tab [aria-selected="true"] { color: var(--accent-ink); border-bottom-color: var(--accent); font-weight: var(--fw-600); }
+.mn-tab [aria-selected="true"] { color: var(--chu); border-bottom-color: var(--chu); font-weight: var(--fw-500); } /* cùng dáng với hàng thẻ của mọi trang */
 @media (min-width: 861px) { .mn-tab { justify-content: flex-end; } .mn-tab .chi-hep { display: none; } }
 
 .mn-doi-dau, .mn-tep-dau { flex: none; padding: var(--space-8) var(--space-12); }

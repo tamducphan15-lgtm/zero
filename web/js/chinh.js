@@ -73,12 +73,14 @@ function dungKhung() {
     const el = h("div", { class: "nhom-muc" }, nutNhom, h("div", { class: "nhom-ds", id: "nhom-" + ma }, ds));
     return { ma, el, nutNhom, ds };
   });
-  // bam: người ta vừa bấm tên nhóm, khi đó các dòng mới hiện dần ra; đổi trang thì mở ngay
+  // bam: người ta vừa bấm tên nhóm, khi đó các dòng mới hiện dần ra và lần sau nhớ. Nhóm tự mở vì trang đang xem nằm trong đó thì về Trò chuyện là gập lại, nhường chỗ cho các cuộc gần đây
+  let tuMo = false;
   function moNhom(ma, bam = false) {
-    localStorage.setItem("zero.nhom", ma);
+    tuMo = !bam && !!ma;
+    if (bam) localStorage.setItem("zero.nhom", ma);
     for (const n of nhom) { n.el.classList.toggle("mo", n.ma === ma); n.el.classList.toggle("vua-mo", bam && n.ma === ma); n.nutNhom.setAttribute("aria-expanded", String(n.ma === ma)); }
   }
-  moNhom(localStorage.getItem("zero.nhom") ?? "");
+  moNhom(localStorage.getItem("zero.nhom") ?? ""); tuMo = false;
   const cacMuc = h("nav", { class: "cac-muc", "aria-label": "Các trang" }, muc[0], cua("lam"), nhom.map((n) => n.el));
   // Người ta bấm thu thì nhớ. Trang ba cột trên màn vừa thì khung tự thu cho đủ chỗ, rời trang đó lại như cũ
   const thu = () => { const t = document.body.classList.toggle("thu-ben"); localStorage.setItem("zero.thu_ben", t ? "1" : ""); };
@@ -206,7 +208,7 @@ function dungKhung() {
     muc.forEach((m, i) => (MUC[i] === me && !laChat ? m.setAttribute("aria-current", "page") : m.removeAttribute("aria-current")));
     const nha = MUC.indexOf(me) > 0 && nhomCua(me);
     for (const n of nhom) n.nutNhom.classList.toggle("co-trang", n.ma === nha);
-    if (!nho.matches && nhom.some((n) => n.ma === nha) && me !== meTruoc) moNhom(nha); // trang đang mở luôn nằm trong nhóm mở; cùng một trang thì người ta gập lại được
+    if (!nho.matches && nhom.some((n) => n.ma === nha) && me !== meTruoc) { if (!nhom.find((n) => n.ma === nha).el.classList.contains("mo")) moNhom(nha); } else if (laChat && tuMo) moNhom(localStorage.getItem("zero.nhom") ?? ""), tuMo = false; // trang đang mở luôn nằm trong nhóm mở; cùng một trang thì người ta gập lại được
     meTruoc = me;
     document.body.classList.toggle("o-chat", laChat);
     const ten = t.an ? t.ten : me.ten, chiTiet = !!con && !laChat && !t.taCaCon && !t.tuThe && !t.dsCon?.includes(con); // chiTiet: đang mở riêng một mục, đầu trang chỉ còn đường về danh sách

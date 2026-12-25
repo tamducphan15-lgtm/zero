@@ -93,6 +93,10 @@ def test_viec_hang_ngay_luon_thay_moi_luc_mot_nhom_mo_va_nhom_gap_van_bao_co_gi(
     expect(p.get_by_role("link", name="Kỹ năng", exact=True)).to_be_visible()  # nhớ nhóm đang mở
     nut("Năng lực").press("Enter")
     expect(p.locator(".nhom-ds:visible")).to_have_count(0)
+    p.goto("/#/tep")
+    expect(p.locator(".nhom-ds:visible")).to_have_count(1)
+    p.goto("/#/tro-chuyen")
+    expect(p.locator(".nhom-ds:visible")).to_have_count(0)  # nhóm tự mở theo trang thì gập lại, các cuộc gần đây có chỗ
 
 
 def test_cuoc_gan_day_co_o_moi_trang_va_xem_tat_ca_tim_duoc_ca_cuoc_da_cat(p, tam):

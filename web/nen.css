@@ -181,7 +181,7 @@ summary::-webkit-details-marker { display: none; }
 .dau-trang.ve { min-height: 60px; padding-top: 18px; padding-bottom: 0; }
 .dau-trang.ve .nut-chu { margin-left: calc(-1 * var(--space-8)); }
 .dau-trang.ve svg { transform: rotate(180deg); }
-.dau-trang.ve ~ .trang-cot > :is(.cg-ve, .wiki-dau) { display: none; } /* đường về đã ở đầu trang */
+.dau-trang.ve ~ .trang-cot > :is(.cg-ve, .kn-ve, .wiki-dau) { display: none; } /* đường về đã ở đầu trang */
 .trang[data-ma="code"] .dau-trang.ve, .trang-cuon:has(.tep-xem) > .dau-trang { display: none; } /* hai chỗ này tự có đường về trên thanh của mình */
 /* Hàng thẻ con: chữ, thẻ đang mở gạch chân mảnh. Một kiểu cho mọi trang, kể cả hàng Khách tự vẽ */
 .the-trang > nav { display: flex; gap: var(--space-24); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--ke); }
