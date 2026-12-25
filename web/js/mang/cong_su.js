@@ -1,5 +1,5 @@
 // Chuyên gia: trang xem, tạo, sửa; bảng Nhịp; phần việc họ làm hiện trên câu trả lời; gọi bằng @tên; model riêng cho một cuộc.
-import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, lucNao, thuong, escDong, khungDs, conTrong, NET } from "../dom.js";
+import { datNutDau, h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, lucNao, thuong, escDong, khungDs, conTrong, NET } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { anhCg, theoLuong } from "../luong.js";
 import { khoiRieng } from "../rieng.js";
@@ -28,7 +28,7 @@ export function chonTepJson(xong) {
 }
 
 // Hàng đầu của trang chỉ có một danh sách ngắn: ô tìm bên trái, nút chính bên phải, như hàng đầu của khungDs
-export const hangDau = (...con) => h("div", { class: "kd-dau kd-gon", "data-cho-i": true }, con);
+export function hangDau(dau, ...nut) { const o = h("div", { class: "kd-dau kd-gon" }, dau); datNutDau(h("div", { class: "kd-nut" }, nut), o); return o; }
 
 // Chữ của nút chính: điện thoại chỉ hiện phần đầu để nhường chỗ cho ô tìm
 export const chuGon = (dau, con) => h("span", {}, dau, h("span", { class: "chi-rong" }, " " + con));
@@ -162,7 +162,7 @@ async function veNhip(cho) {
   const hen = setInterval(() => { if (!khung.isConnected) return clearInterval(hen); if (!document.hidden) nap().catch(() => {}); }, 5000);
 }
 
-export const trang = [{ ma: "chuyen-gia", ten: "Chuyên gia", bt: "chuyen_gia", nhom: "lam", thu: 3, rong: true, tenThe: "Mọi chuyên gia", tu: "nhân viên trợ lý nhịp", ta: "Mỗi người giỏi một nghề. Bấm để nói chuyện riêng, hoặc cứ hỏi Zero, Zero tự nhờ. Trong trò chuyện gõ @ rồi tên để gọi đúng người.", cach: ["Bấm Thêm chuyên gia, viết nghề và cách làm việc. Nói với Zero cũng được.", "Mở Hồ sơ, tài liệu để thêm bảng giá, quy định, mẫu.", "Xem ai đang bận ở dòng Ai đang làm gì."], ve }];
+export const trang = [{ dsCon: ["nhip"], ma: "chuyen-gia", ten: "Chuyên gia", bt: "chuyen_gia", nhom: "lam", thu: 3, rong: true, tenThe: "Mọi chuyên gia", tu: "nhân viên trợ lý nhịp", ta: "Mỗi người giỏi một nghề. Bấm để nói chuyện riêng, hoặc cứ hỏi Zero, Zero tự nhờ. Trong trò chuyện gõ @ rồi tên để gọi đúng người.", cach: ["Bấm Thêm chuyên gia, viết nghề và cách làm việc. Nói với Zero cũng được.", "Mở Hồ sơ, tài liệu để thêm bảng giá, quy định, mẫu.", "Xem ai đang bận ở dòng Ai đang làm gì."], ve }];
 
 // ---------- phần việc của chuyên gia, trên câu trả lời ----------
 const TT = { cho: "đợi tới lượt", dang: "đang làm", xong: "xong", loi: "chưa xong", dung: "đã dừng" }, hang = new Map();

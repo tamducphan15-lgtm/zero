@@ -38,7 +38,7 @@ export function oTien(v, them = {}) {
 // Danh sách vài dòng, không có gì để tìm: bên trái là đang có mấy, bên phải là nút chính. Từ sáu mục thì bên trái là ô tìm. ds: chỗ chứa các thẻ
 export function dauDs(chu, ds, ten, ...nut) {
   const loc = (e) => { for (const x of ds.children) x.hidden = !thuong(x.textContent).includes(thuong(e.target.value.trim())); };
-  const o = hangDau(ds.children.length < 6 ? h("p", { class: "nho" }, chu) : h("input", { type: "search", placeholder: ten, "aria-label": ten, oninput: loc }), ...nut); o.removeAttribute("data-cho-i"); return o;
+  const o = hangDau(ds.children.length < 6 ? h("p", { class: "nho" }, chu) : h("input", { type: "search", placeholder: ten, "aria-label": ten, oninput: loc }), ...nut); return o;
 }
 
 function theKhach(dang) {
@@ -48,7 +48,7 @@ function theKhach(dang) {
   el.addEventListener("scroll", nhin, { passive: true });
   new ResizeObserver(nhin).observe(el);
   requestAnimationFrame(() => el.querySelector("[aria-current]")?.scrollIntoView({ inline: "center", block: "nearest" }));
-  document.querySelector(".dau .cho-i")?.replaceChildren(nutI(...TA[dang])); // nút (i) đứng trên thanh trên như mọi trang; trang này tự vẽ hàng thẻ nên tự đặt lời của từng thẻ
+  document.getElementById("cho-i")?.replaceChildren(nutI(...TA[dang])); // nút (i) đứng cạnh tiêu đề như mọi trang; trang này tự vẽ hàng thẻ nên tự đặt lời của từng thẻ
   return h("div", { class: "the-trang kh-the" }, el);
 }
 

@@ -4,7 +4,6 @@
 .tm-dai { display: grid; grid-template-columns: minmax(150px, 0.9fr) minmax(0, 1.5fr) minmax(0, 1.3fr) auto; align-items: center; gap: var(--space-12) var(--space-18); min-height: 120px; }
 .tm-ai { min-width: 0; display: flex; flex-direction: column; gap: var(--space-6); }
 .tm-ai > .nho { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.the-kinh.tm-dai h2 { font-size: var(--fs-20); }
 .tm-lo, .tm-gan { min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); overflow-wrap: anywhere; }
 .tm-lo .nho, .tm-gan > p:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .tm-nut { flex-direction: column; align-items: stretch; gap: var(--space-4); }

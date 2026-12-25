@@ -1,18 +1,18 @@
-// Linh vật: trên máy tính đứng ở mép màn trong dải trang đã chừa sẵn, trên điện thoại ngồi ở ô cuối thanh trên. Mọi cử động diễn ra tại chỗ đó, kể cả lúc mở menu, nên không đè lên nút hay chữ.
+// Linh vật: trên máy tính đứng trọn trong lề trang, cách mép màn vài px; lề hẹp thì nó nhỏ lại. Trên điện thoại ngồi ở ô cuối thanh trên. Trang Trò chuyện và các trang tràn màn thì nó nghỉ (mang/linh_vat.js). Mọi cử động diễn ra tại chỗ đó, kể cả lúc mở menu, nên không đè lên nút hay chữ.
 // Đứng yên thì mỗi giây vẽ vài khung cho nhịp thở; có gì động mới vẽ theo màn hình. Tab ẩn thì ngừng hẳn, máy yếu hay giảm chuyển động thì chỉ vẽ khi đổi nét mặt.
 import { h, bieu } from "../dom.js";
 import { LoXo, da, day } from "./lo-xo.js";
 import { TAM, trungPhang } from "./phang.js";
 
-const itDong = matchMedia("(prefers-reduced-motion: reduce)"), nho = matchMedia("(max-width: 860px)"), rong = matchMedia("(min-width: 1600px)");
+const itDong = matchMedia("(prefers-reduced-motion: reduce)"), nho = matchMedia("(max-width: 860px)");
 const KHOA = "zero.linh_vat", THO = 260, VUA = 32, NHANH = 11; // số mili giây ít nhất giữa hai khung lúc chỉ thở, lúc mắt với đầu khẽ động, lúc đang động (màn 144 Hz cũng chỉ vẽ 72)
 const kep = (x, a, b) => Math.min(b, Math.max(a, x)), ngau = (a, b) => a + Math.random() * (b - a);
 
 // menu(): các mục của menu nhanh, [biểu tượng, chữ, việc]. loi(): câu nói tâm trạng hiện giờ
 export async function taoThan({ menu, loi }) {
-  const canvas = h("canvas", { class: "lv-hinh", "aria-hidden": "true" }), so = h("span", { class: "lv-so", hidden: true, "aria-hidden": "true" }), noi = h("span", { class: "lv-noi", "aria-hidden": "true" }), bong = h("span", { class: "lv-bong", "aria-hidden": "true" });
+  const canvas = h("canvas", { class: "lv-hinh", "aria-hidden": "true" }), noi = h("span", { class: "lv-noi", "aria-hidden": "true" }), bong = h("span", { class: "lv-bong", "aria-hidden": "true" });
   const nutLv = h("button", { type: "button", class: "lv-nut", "aria-haspopup": "menu", "aria-expanded": "false" }), bang = h("div", { class: "lv-menu", role: "menu", "aria-label": "Menu nhanh", hidden: true });
-  const el = h("div", { class: "lv", "data-ben": "phai" }, h("i", { class: "lv-vong" }), canvas, nutLv, so, noi, bong);
+  const el = h("div", { class: "lv", "data-ben": "phai" }, canvas, nutLv, noi, bong);
 
   // ---------- 3D ----------
   let ba = null, yeu = false, mac = {};
@@ -31,18 +31,14 @@ export async function taoThan({ menu, loi }) {
   // ---------- chỗ đứng ----------
   const cho = JSON.parse(localStorage.getItem(KHOA) || "{}"); // {ben, cao: tỉ lệ từ trên xuống}
   let ben = cho.ben || "phai", cao = cho.cao ?? 1, moMenu = false;
-  const caoTrung = () => (nho.matches ? 38 : 78), nua = () => caoTrung() * 0.4;
+  // Lề trống giữa nội dung và mép màn ở phía nó đứng
+  const le = () => { const o = document.querySelector(".trang-cot"); if (!o) return 40; const r = o.getBoundingClientRect(), s = getComputedStyle(o); return ben === "phai" ? innerWidth - r.right + parseFloat(s.paddingRight) : r.left + parseFloat(s.paddingLeft) - mepTrai(); };
+  const caoTrung = () => (nho.matches ? 38 : le() >= 84 ? 60 : 40), nua = () => caoTrung() * 0.4;
   const mepTrai = () => document.querySelector(".than")?.getBoundingClientRect().left ?? 0;
   const tran = () => [caoTrung() * 0.5 + Math.max(100, document.querySelector(".the-trang")?.getBoundingClientRect().bottom || 0), innerHeight - 60]; // dưới hàng thẻ, trên mép đáy
   const lo = { x: new LoXo(0, 1, 0.38), y: new LoXo(0, 1, 0.38), nghieng: new LoXo(0, 0.8, 0.4), quay: new LoXo(0, 1, 0.45), cui: new LoXo(0, 1, 0.45), bep: new LoXo(0, 0.38, 0.32), nhay: new LoXo(0, 0.5, 0.42), nx: new LoXo(0, 1, 0.22), ny: new LoXo(0, 1, 0.22) };
   const LO_MAT = Object.fromEntries(["mo", "cuoi", "ma", "sang", "m0", "m1", "m2", "y0", "y1", "y2"].map((k) => [k, new LoXo(0, 1, 0.24)]));
-  // Phần thấy được: rảnh thì chỉ ló ra trong dải trang chừa ở mép đó (--dai-lv ở linh_vat.css); đang nghĩ, làm, xong hay cần bấm thì bước hẳn vào, tới sát mép nội dung là dừng
-  const lo_ra = () => {
-    const ngo = rong.matches ? 52 : 34;
-    if (["ranh", "khuya"].includes(thoang || tam)) return ngo;
-    const o = document.querySelector(".o-chat .soan-the") || document.querySelector(".trang-cot"), r = o?.getBoundingClientRect(), le = o?.matches(".trang-cot") ? 18 : 0;
-    return r ? kep((ben === "phai" ? innerWidth - r.right : r.left - mepTrai()) + le - 6, ngo, 66) : ngo;
-  };
+  const lo_ra = () => nua() * 2 + (caoTrung() > 40 ? 14 : 6); // từ mép màn tới mép trong của nó
   const danhDau = () => { for (const b of ["phai", "trai"]) document.documentElement.classList.toggle("lv-" + b, ben === b && !el.hidden); document.documentElement.classList.toggle("lv-co", !el.hidden); localStorage.setItem("zero.lv_mep", el.hidden ? "" : ben); }; // tong.js đọc lại lúc mở trang, để trang chừa dải ngay từ khung hình đầu
   function datDich(ngay) {
     danhDau();
@@ -100,7 +96,7 @@ export async function taoThan({ menu, loi }) {
     else { qx = huong * 0.36 + (tinh ? 0 : liec.x * 0.5); cy = 0.02; nx = huong * 0.3 + (tinh ? 0 : liec.x); ny = tinh ? 0 : liec.y; }
     if (moMenu) { qx = huong * 0.55; cy = -0.05; nx = huong * 0.8; ny = 0.3; } // nhìn vào menu vừa mở
     lo.quay.dich = kep(qx, -0.95, 0.95); lo.cui.dich = cy; lo.nx.dich = kep(nx, -1, 1); lo.ny.dich = ny;
-    lo.nghieng.dich = keo ? kep(-lo.x.toc / 2600, -0.5, 0.5) : (nho.matches ? 0.05 : rong.matches ? 0.1 : 0.2) * -huong + (tt === "nghi" && !tinh ? Math.sin(t * 1.5) * 0.09 : 0) + (tt === "loi" ? 0.12 : 0);
+    lo.nghieng.dich = keo ? kep(-lo.x.toc / 2600, -0.5, 0.5) : 0.05 * -huong + (tt === "nghi" && !tinh ? Math.sin(t * 1.5) * 0.09 : 0) + (tt === "loi" ? 0.12 : 0);
     const pLac = song ? (bay - lacLuc) / 520 : 1, nghiengThem = pLac < 1 ? Math.sin(pLac * 6 * Math.PI) * (1 - pLac) * 0.2 : 0;
     if (tt === "can" && !tinh && bay - tu < 9000 && Math.abs(lo.nhay.gia) < 0.01 && Math.abs(lo.nhay.toc) < 0.05 && bay - (buoc.nhay || 0) > 1900) { buoc.nhay = bay; nay(5); }
     const moi = [...Object.values(lo), ...Object.values(LO_MAT)];
@@ -217,7 +213,7 @@ export async function taoThan({ menu, loi }) {
   khi(document, "pointerdown", (e) => { if (moMenu && !bang.contains(e.target) && !el.contains(e.target)) dongMenu(); });
   khi(document, "visibilitychange", () => { if (document.hidden) { cancelAnimationFrame(khung); clearTimeout(hen); khung = hen = 0; } else { truoc = performance.now(); lien = false; chopLuc = truoc + 800; thuc(); } });
   khi(window, "resize", () => { dongMenu(); xepLai(); });
-  khi(window, "hashchange", () => { dongMenu(); setTimeout(() => { datDich(); thuc(); }); }); // hàng thẻ của trang mới có thể cao khác
+  khi(window, "hashchange", () => { dongMenu(); setTimeout(() => xepLai()); }); // lề và hàng thẻ của trang mới có thể khác
   khi(itDong, "change", () => thuc());
   // Thanh bên thu mở thì chỗ nép bên trái đi theo
   const doi = new ResizeObserver(() => { if (Math.abs(mepTrai() - mepLeft) > 1) { mepLeft = mepTrai(); datDich(); thuc(); } });
@@ -230,7 +226,6 @@ export async function taoThan({ menu, loi }) {
   return {
     el, datTam, thoangQua, nay, lac, gat, noiChu,
     macAo(m) { mac = m; ba?.trung.mac({ ...m, ve: thuc }); if (!ba) vePhang(); thuc(); },
-    datSo(n) { so.hidden = !n; so.textContent = n > 9 ? "9+" : n; },
     datLoi(ten, chu) { noi.textContent = chu; nutLv.setAttribute("aria-label", `${ten}: ${chu}. Mở menu nhanh`); },
     theoThan: () => { doi.disconnect(); doi.observe(document.querySelector(".than") || document.body); xepLai(false); },
     // Nghỉ: cất khỏi màn và ngừng vẽ, còn nguyên để hiện lại ngay

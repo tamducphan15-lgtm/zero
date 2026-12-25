@@ -7,7 +7,7 @@ import { h } from "../dom.js";
 import { lay, phien } from "../goi.js";
 import { MAU_LONG, TAM, trungPhang } from "./phang.js";
 
-const DAY = ["bien", "hong", "la", "nang", "muc", "cam"].map((m) => MAU_LONG[m]).concat("#a78bfa", "#2dd4bf", "#b4d53f");
+const DAY = ["bien", "hong", "la", "nang", "muc", "cam"].map((m) => MAU_LONG[m]).concat("#A48BC4", "#5FB0A5", "#A9B85C");
 const gd = () => window.giaoDien?.dat || {};
 const mauZero = () => MAU_LONG[gd().lv_mau && gd().lv_mau !== "theo" ? gd().lv_mau : gd().mau || "cam"];
 const rai = (chu) => [...chu].reduce((t, k) => (t * 31 + k.charCodeAt(0)) >>> 0, 7);

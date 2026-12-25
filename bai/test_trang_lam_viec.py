@@ -1,15 +1,15 @@
-"""Các trang nhóm Làm việc trong trình duyệt thật: cột lọc và ô tìm chạy đúng, nút chính mở đúng ô, trang trống chỉ có một câu và một nút."""
+"""Các trang nhóm Làm việc trong trình duyệt thật: hàng lọc và ô tìm chạy đúng, nút chính mở đúng ô, trang trống chỉ có một câu và một nút."""
 import re
 
 import pytest
 from playwright.sync_api import expect
-from test_trang import p, trinh_duyet  # noqa: F401
+from test_trang import p, trinh_duyet, vien  # noqa: F401
 
 from zero import kho
 
 
 def loc(p, ten: str, dong: str):  # noqa: F811
-    return p.get_by_role("group", name=ten).get_by_role("button", name=re.compile(rf"^{dong}( \d+)?$"))
+    return vien(p.get_by_role("group", name=ten), dong)
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -204,10 +204,10 @@ def test_team_nut_giai_thich_nam_o_hang_dau_va_cau_mau_dien_san(p, tam):  # noqa
     p.goto("/#/team")
     expect(p.locator(".trong")).to_contain_text("Team cần ít nhất một chuyên gia.")
     expect(p.get_by_role("button", name="Lập team")).to_be_disabled()
-    expect(p.locator(".dau .nut-i")).to_be_visible()  # nút (i) của mọi trang đứng trên thanh trên
+    expect(p.locator(".dau-trang .nut-i")).to_be_visible()  # nút (i) của mọi trang đứng cạnh tên trang
     p.goto("/#/khach/don")
-    expect(p.locator(".dau .nut-i")).to_have_count(1)
-    expect(p.locator(".trang .nut-i")).to_have_count(0)
+    expect(p.locator(".dau-trang .nut-i")).to_have_count(1)
+    expect(p.locator(".trang-cot .nut-i")).to_have_count(0)
     p.goto("/#/team")
     ma = tam.goi("POST", "/api/chuyen-gia", ten="Tính giá", mo_ta="Tính giá", vai="Làm kỹ.", nhan=[])["ma"]
     p.reload()

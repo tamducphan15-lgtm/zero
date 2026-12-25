@@ -6,7 +6,7 @@ import { TAM } from "./phang.js";
 import { LoXo } from "./lo-xo.js";
 
 const TONG = {
-  dark: { nen: "#4b4468", tuong: "#574f7a", go: "#a8754c", ghe: "#5f587f", kim: "#837ca0", tham: 0.45, troi: "#1c2a66", dat: "#a58fd0", tren: 1.35, nang: "#ffc88f", manh: 2.1 },
+  dark: { nen: "#4d3f33", tuong: "#5f5044", go: "#a8754c", ghe: "#6e6156", kim: "#94897c", tham: 0.45, troi: "#27324a", dat: "#a08a70", tren: 1.35, nang: "#ffc88f", manh: 2.1 },
   light: { nen: "#efe0cb", tuong: "#fbf1e3", go: "#d9a878", ghe: "#b9c3d6", kim: "#a9aebd", tham: 0.42, troi: "#a8dcff", dat: "#f3d9bd", tren: 2.1, nang: "#fff0d6", manh: 2.3 },
 };
 const NGHE = 3.0, HANG = 3.1; // khoảng cách giữa hai bàn, giữa hai hàng
@@ -37,7 +37,7 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
   vat.la.color.set("#5fa777"); vat.chau.color.set("#e9dccb"); vat.trang.color.set("#f6efe6"); vat.sach1.color.set("#e2795a"); vat.sach2.color.set("#6f9bd1"); vat.sach3.color.set("#e6b44c");
   const khoi = (hinh, da, x, y, z, vao = phong, bong = true) => { const m = new Mesh(hinh, da); m.position.set(x, y, z); m.castShadow = bong; m.receiveShadow = true; vao.add(m); return m; };
 
-  let nguoi = new Map(), kichThuoc = { w: 9, d: 8 }, nhanCam = new Color("#ff7a3c"), toi = true, dau = "";
+  let nguoi = new Map(), kichThuoc = { w: 9, d: 8 }, nhanCam = new Color("#D97757"), toi = true, dau = "";
 
   function cay(x, z, to) {
     khoi(HINH("chau", () => new CylinderGeometry(0.27, 0.2, 0.42, 20)), vat.chau, x, 0.21, z).scale.setScalar(to);
@@ -68,7 +68,7 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
     khoi(HINH("deDen", () => new CylinderGeometry(0.2, 0.22, 0.05, 24)), vat.kim, dx, 0.025, lui + 0.62); khoi(HINH("canDen", () => new CylinderGeometry(0.022, 0.022, 1.75, 10)), vat.kim, dx, 0.9, lui + 0.62);
     khoi(HINH("chao", () => new CylinderGeometry(0.17, 0.27, 0.34, 28)), bong, dx, 1.85, lui + 0.62, phong, false);
     if (toi) for (const [x, y, z, r, ngua] of [[dx, 1.75, lui + 0.02, 3.6, 0], [dx, 0.035, lui + 0.9, 4.2, 1], [cs, 0.034, lui + 1.5, 3.4, 1]]) {
-      const v = khoi(new PlaneGeometry(r, r), new MeshBasicMaterial({ map: dom, color: x === cs ? "#6f86ff" : "#ffb066", transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: x === cs ? 0.16 : 0.42 }), x, y, z, phong, false); v.receiveShadow = false; if (ngua) v.rotation.x = -Math.PI / 2;
+      const v = khoi(new PlaneGeometry(r, r), new MeshBasicMaterial({ map: dom, color: x === cs ? "#8fa6d6" : "#ffb066", transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: x === cs ? 0.16 : 0.42 }), x, y, z, phong, false); v.receiveShadow = false; if (ngua) v.rotation.x = -Math.PI / 2;
     }
     nang.position.set(-w * 0.55, 9, d * 0.65); nang.target.position.set(0, 0, 0);
     Object.assign(nang.shadow.camera, { left: -w * 0.8, right: w * 0.8, top: d * 0.85, bottom: -d * 0.85, near: 1, far: 34 }); nang.shadow.camera.updateProjectionMatrix();
@@ -135,7 +135,7 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
     toi = !sang; const t = TONG[sang ? "light" : "dark"]; nhanCam.set(mauNhan);
     for (const k of ["nen", "tuong", "go", "ghe", "kim"]) vat[k].color.set(t[k]);
     vat.tham.color.set(t.nen).lerp(nhanCam, t.tham); troi.color.set(t.troi);
-    nangLen.color.set(sang ? "#ffffff" : "#b9b4ff"); nangLen.groundColor.set(t.dat); nangLen.intensity = t.tren; nang.color.set(t.nang); nang.intensity = t.manh;
+    nangLen.color.set(sang ? "#ffffff" : "#ffe6cc"); nangLen.groundColor.set(t.dat); nangLen.intensity = t.tren; nang.color.set(t.nang); nang.intensity = t.manh;
   }
 
   // ---------- máy quay: đi theo tay kéo ----------

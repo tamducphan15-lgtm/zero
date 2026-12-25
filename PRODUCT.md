@@ -42,7 +42,7 @@ web
 
 ## Capabilities and Constraints
 
-- Bố cục web giữ như Javis cũ, đủ các trang như hiện nay, chỉ sửa chỗ rối; trang Việc gộp theo câu 23 (câu 41). Danh sách trang cũ ở `web/trang-cu.md`.
+- Giao diện theo dáng ứng dụng Claude, không theo Javis cũ (lời anh ngày 25/12/2026: "Tôi muốn giao diện giống claude hơn là javis", thắng câu 41). Các trang và việc làm được thì giữ đủ như Javis cũ, trang Việc gộp theo câu 23; danh sách trang cũ ở `web/trang-cu.md`.
 - Danh sách "chỗ rối" được phép sửa: chưa quyết; lát dựng màn nêu từng chỗ để điều phối hỏi anh (câu 41 chỉ nói chung).
 - Giữ sơ đồ tri thức dạng Obsidian như Javis cũ, có hiệu ứng galaxy (câu 79).
 - Giữ đủ các món nhỏ như Javis cũ: gợi ý tin kế tiếp, thả cảm xúc, âm thanh giao diện (câu 79); chuỗi ngày, ngày sạch, huy hiệu, lời chúc (câu 135).
@@ -59,8 +59,8 @@ web
 ## Brand Commitments
 
 - Tên sản phẩm là Zero (câu 199). Cách xưng hô trên trang: theo ô "Zero gọi tôi là" của từng người (hỏi một lần ở màn chào, đổi ở trang Tài khoản); chưa chọn thì "anh chị".
-- Dáng vẻ kế thừa Javis cũ theo câu 41; phần nhìn nằm ở `DESIGN.md`, không lặp ở đây.
-- Logo, biểu tượng và linh vật riêng của Zero: chưa quyết.
+- Dáng vẻ: tờ giấy ấm, yên, chữ có chân, một màu cam đất nung; lấy cảm giác của Claude, không lấy tên, hình, phông hay lời của họ. Phần nhìn nằm ở `DESIGN.md`, không lặp ở đây.
+- Linh vật là gia đình trứng: Zero và mỗi chuyên gia một quả trứng, lòng đỏ là số 0 và là dấu của Zero. Logo thì chưa quyết.
 - Giọng chữ trên trang: tiếng Việt có dấu, câu ngắn, nói thẳng điều đã xong và chưa xong (câu 18).
 
 ## Evidence on Hand
@@ -74,11 +74,11 @@ web
 - Nói đúng việc đã làm: không báo xong khi chưa xong, số nào cũng có nguồn (câu 18).
 - Việc khó rút lại thì có người bấm: tiền chi ra, hoàn tiền, xoá hẳn (câu 267, câu 281).
 - Mỗi người một bộ não kín; quyền do anh cấp (câu 5, câu 11).
-- Quen tay với người đang dùng Javis: giữ bố cục và các trang, chỉ sửa chỗ rối (câu 41).
+- Quen tay với người đang dùng Claude: một thanh bên có luôn các cuộc gần đây, ô soạn là trung tâm. Các trang của Javis cũ vẫn đủ.
 - Điện thoại ngang máy tính: không trang nào chỉ dùng được trên màn hình lớn (câu 13).
 
 ## Accessibility & Inclusion
 
 - Trang dùng tốt trên điện thoại như trên máy tính (câu 13).
-- Chữ thân trang 16px và hai tông tối, sáng là điều giao diện cũ đang có, giữ theo câu 41; chi tiết ở `DESIGN.md`.
+- Chữ thân trang 16px, hai tông sáng, tối đủ như nhau, mặc định theo máy; chữ đủ 4,5:1, viền ô nhập đủ 3:1; chi tiết ở `DESIGN.md`.
 - Chuẩn tiếp cận phải đạt (ví dụ mức WCAG nào): chưa quyết.

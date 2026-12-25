@@ -17,7 +17,7 @@ function veHieu() {
   const { ten } = gd.dat, logo = phien.toi ? diaChiAnh("logo") : "";
   document.querySelectorAll(".hieu").forEach((e) => {
     e.classList.toggle("rieng", !!ten); e.classList.toggle("co-logo", !!logo);
-    e.replaceChildren(...[logo && h("img", { src: logo, alt: "" }), h("span", {}, ten || "ZERO")].filter(Boolean));
+    e.replaceChildren(...[logo && h("img", { src: logo, alt: "" }), h("span", {}, ten || "Zero")].filter(Boolean));
   });
   if (icon && icon.getAttribute("href") !== (logo || iconCu)) icon.href = logo || iconCu;
   datTieuDe({});
@@ -64,7 +64,7 @@ export function dauTin(tin) {
 export function duoiTin(tin) {
   const d = tin.mang?.giao_dien, con = d && tin.trang_thai !== "dang" && Object.keys(d.cu).every((k) => (d.moi[k] || "") === (gd.dat[k] || ""));
   if (!con) return null;
-  const o = h("div", { class: "hang" }, nut("Trả lại giao diện cũ", async () => { await gd.doi(d.cu); if (d.cu.tong === "") window.datTong("toi"); o.remove(); bao("Đã trả lại như trước."); }, { bt: "thu_lai", kieu: "nut-chu" }));
+  const o = h("div", { class: "hang" }, nut("Trả lại giao diện cũ", async () => { await gd.doi(d.cu); if (d.cu.tong === "") window.datTong("may"); o.remove(); bao("Đã trả lại như trước."); }, { bt: "thu_lai", kieu: "nut-chu" }));
   return o;
 }
 
@@ -86,7 +86,7 @@ export const caiDat = [{ ten: "Giao diện", thu: 0, o: [["Tông màu", "sáng t
     const nay = goc.contains(document.activeElement) && document.activeElement;
     const ten = h("input", { type: "text", maxlength: "24", value: gd.dat.ten || "", placeholder: "Zero", autocomplete: "off", onchange: () => gd.doi({ ten: ten.value.trim() }) });
     goc.replaceChildren(
-      hang("tong", "Tông màu", [["toi", "Tối"], ["sang", "Sáng"], ["may", "Tự động"]], localStorage.getItem("zero.tong") || "toi"),
+      hang("tong", "Tông màu", [["toi", "Tối"], ["sang", "Sáng"], ["may", "Tự động"]], localStorage.getItem("zero.tong") || "may"),
       h("div", { class: "o", "data-muc": "mau-nhan" }, h("span", { class: "gd-nhan", id: "gd-mau" }, "Màu nhấn"), h("div", { class: "gd-mau", role: "radiogroup", "aria-labelledby": "gd-mau" }, Object.entries(MAU).map(([m, chu]) => h("label", { title: chu },
         h("input", { type: "radio", name: "mau", value: m, "aria-label": chu, checked: (gd.dat.mau || "cam") === m, onchange: () => gd.doi({ mau: m }) }), h("span", { style: "--m:" + MAU_LONG[m] }, bieu("xong", 16)))))),
       hang("co", "Cỡ chữ", [["nho", "Nhỏ"], ["vua", "Vừa"], ["lon", "Lớn"], ["rat_lon", "Rất lớn"]], gd.dat.co || "vua"),

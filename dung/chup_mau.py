@@ -28,7 +28,7 @@ async def cac_trang(yc) -> list[tuple[str, str]]:
         return await r.json()
     dau = lambda ds, dk=lambda x: True: next(x["ma"] for x in ds if dk(x))  # noqa: E731
     cuoc, khach, team = await lay("/hoi-thoai"), (await lay("/khach/cuoc"))["ds"], (await lay("/team"))["ds"]
-    chinh = ["tro-chuyen", "viec", "quy-trinh", "su-kien", "cua-toi", "chuyen-gia", "van-phong", "team", "khach", "khach/don", "khach/bot", "khach/kenh", "khach/so-lieu", "wiki", "do-thi", "tep", "tri-nho", "bai-hoc", "chia-se",
+    chinh = ["tro-chuyen", "cac-cuoc", "viec", "quy-trinh", "su-kien", "cua-toi", "chuyen-gia", "van-phong", "team", "khach", "khach/don", "khach/bot", "khach/kenh", "khach/so-lieu", "wiki", "do-thi", "tep", "tri-nho", "bai-hoc", "chia-se",
              "ky-nang", "kho-zero", "ung-dung", "ra-cong-cu", "code", "model", "chi-phi", "chat-luong", "may-nay", "cai-dat", "giong-noi", "sao-luu", "tu-xa", "cap-nhat", "nguoi", "bo-nao"]
     return [(t.replace("/", "-"), t) for t in chinh] + [
         ("cuoc-dai", "tro-chuyen/" + dau(cuoc, lambda c: "Đà Lạt" in c["ten"])), ("cuoc-the", "tro-chuyen/" + dau(cuoc, lambda c: c["ten"] == "Bảng giá Tết")), ("du-an-mo", "du-an/" + dau((await lay("/du-an"))["ds"], lambda d: "Đà Lạt" in d["ten"])),

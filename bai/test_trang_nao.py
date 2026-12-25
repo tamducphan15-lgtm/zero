@@ -2,7 +2,7 @@
 import re
 
 from playwright.sync_api import expect
-from test_trang import p, trinh_duyet  # noqa: F401
+from test_trang import p, trinh_duyet, vien  # noqa: F401
 
 from zero.mang import tri_nho
 
@@ -69,12 +69,12 @@ def test_wiki_loc_theo_thu_muc_go_la_tim_trong_moi_ghi_chu_va_can_xem_nam_cung_c
         p.request.put(f"/api/tep/len?duong={d}", data="Ghi tạm, xem [[Kệ thất lạc]]")
     p.goto("/#/wiki")
     loc = p.get_by_role("group", name="Lọc ghi chú")
-    loc.get_by_role("button", name="Kho hàng").click()
+    vien(loc, "Kho hàng").click()
     expect(p.locator(".wiki-ds strong")).to_have_text([re.compile("Kệ"), re.compile("Kệ")])
     p.get_by_role("searchbox").fill("lich bao tri")
     expect(p.locator(".wiki-ds strong").first).to_have_text("Lịch bảo trì")
     expect(loc.get_by_role("button", name="Tất cả")).to_have_attribute("aria-pressed", "true")
-    loc.get_by_role("button", name="Cần xem").click()
+    vien(loc, "Cần xem").click()
     expect(p.get_by_role("region", name="Liên kết tới ghi chú chưa có")).to_contain_text("Kệ thất lạc")
     expect(p.get_by_role("searchbox")).to_have_value("")
 
@@ -85,9 +85,9 @@ def test_tep_loc_theo_loai_chon_tep_thi_hien_viec_lam_duoc_va_thung_rac_lay_lai(
     p.goto("/#/tep/" + "Lọc")
     loc, dong = p.get_by_role("group", name="Lọc tệp"), p.locator(".tep-dong > li")
     expect(dong).to_have_count(3)
-    loc.get_by_role("button", name="Bảng tính").click()  # lọc trong mọi thư mục
+    vien(loc, "Bảng tính").click()  # lọc trong mọi thư mục
     expect(p.get_by_label("Chọn chi.csv")).to_be_visible()
-    con = int(loc.get_by_role("button", name="Bảng tính").locator("small").inner_text())
+    con = int(loc.locator("button", has_text="Bảng tính").locator("small").text_content())
     expect(dong).to_have_count(con)
     p.reload()
     expect(loc.get_by_role("button", name="Bảng tính")).to_have_attribute("aria-pressed", "true")
@@ -98,19 +98,19 @@ def test_tep_loc_theo_loai_chon_tep_thi_hien_viec_lam_duoc_va_thung_rac_lay_lai(
     expect(dong).to_have_count(con)
     p.get_by_role("searchbox").fill("chi")  # tìm rồi lại lọc theo loại: địa chỉ chỉ còn loại
     expect(p).to_have_url(re.compile("tim=chi$"))
-    loc.get_by_role("button", name="Bảng tính").click()
+    vien(loc, "Bảng tính").click()
     expect(p).to_have_url(re.compile("#/tep\\?loc=bang$"))
     p.get_by_label("Chọn chi.csv").check()
     p.locator(".tep-thanh").get_by_role("button", name="Xoá").click()
     if p.get_by_role("dialog").count():
         p.get_by_role("dialog").get_by_role("button", name="Xoá").click()
     expect(dong).to_have_count(con - 1)
-    loc.get_by_role("button", name="Thùng rác").click()
-    expect(loc.get_by_role("button", name="Ghi chú")).to_be_visible()  # vào thùng rác các dòng Loại vẫn ở đó
+    vien(loc, "Thùng rác").click()
+    expect(loc.locator("button", has_text="Ghi chú")).to_be_attached()  # vào thùng rác các viên Loại vẫn ở đó
     li = p.locator(".tep-dong > li", has_text="chi.csv")
     li.get_by_role("button", name="Lấy lại").click()
     expect(li).to_have_count(0)
-    loc.get_by_role("button", name="Tất cả").click()
+    vien(loc, "Tất cả").click()
     expect(p.locator(".tep-dong > li", has_text="Lọc")).to_have_count(1)
 
 
@@ -121,18 +121,18 @@ def test_tri_nho_va_ky_nang_xem_rieng_mot_loai_va_thu_da_xoa(p, tam):  # noqa: F
     the, loc = p.get_by_role("region", name="Ưa thích"), p.get_by_role("group", name="Lọc trí nhớ")
     expect(the.locator("li")).to_have_count(8)
     the.get_by_role("button", name="Xem tất cả").click()
-    expect(p.locator(".nho-dong")).to_have_count(int(loc.get_by_role("button", name="Ưa thích").locator("small").inner_text()))
+    expect(p.locator(".nho-dong")).to_have_count(int(loc.locator("button", has_text="Ưa thích").locator("small").text_content()))
     the.get_by_role("button", name="Xoá").first.click()
-    loc.get_by_role("button", name="Đã xoá").click()
+    vien(loc, "Đã xoá").click()
     p.get_by_role("region", name="Đã xoá").get_by_role("button", name="Lấy lại").first.click()
     tam.goi("POST", "/api/ky-nang", ten="Gói quà", nhom="Bán hàng", khi_nao="Khi gói quà", chu="Bước một")
     tam.goi("POST", "/api/ky-nang", ten="Chốt sổ", nhom="Kế toán", khi_nao="Khi chốt sổ", chu="Bước một")
     p.goto("/#/ky-nang")
     loc = p.get_by_role("group", name="Lọc kỹ năng")
-    loc.get_by_role("button", name="Kế toán").click()
+    vien(loc, "Kế toán").click()
     expect(p.locator(".kn-dong strong")).to_have_text(["Chốt sổ"])
     p.get_by_role("switch", name="Dùng: Chốt sổ").click()
-    loc.get_by_role("button", name="Đang tắt").click()
+    vien(loc, "Đang tắt").click()
     expect(p.locator(".kn-dong strong")).to_have_text(["Chốt sổ"])
     p.get_by_role("button", name="Cách thêm khác").click()
     expect(p.get_by_role("menuitem")).to_have_text(["Nhập tệp zip", "Nhập thư mục"])
@@ -147,17 +147,17 @@ def test_cac_trang_khung_chung_khong_tran_ngang_o_dien_thoai(p):  # noqa: F811
         assert p.evaluate("(() => { const r = [...document.querySelectorAll('.kd-dau > *')].map((e) => e.getBoundingClientRect()); return trungHang(r[0], r.at(-1)); function trungHang(a, b) { return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < 4; } })()"), trang  # nút ngắn đứng cùng hàng với ô tìm
 
 
-def test_wiki_thu_muc_con_dung_thang_o_cot_loc_ghi_chu_le_la_chua_xep(p):  # noqa: F811
+def test_wiki_thu_muc_con_dung_thang_o_hang_loc_ghi_chu_le_la_chua_xep(p):  # noqa: F811
     for d in ("Wiki/Công thức/Kem muối.md", "Wiki/Quy định/Giờ mở cửa.md", "Wiki/Ý lẻ.md"):
         p.request.put(f"/api/tep/len?duong={d}", data="Ghi tạm")
     p.goto("/#/wiki")
     loc = p.get_by_role("group", name="Lọc ghi chú")
-    loc.get_by_role("button", name="Công thức").click()
+    vien(loc, "Công thức").click()
     expect(p.locator(".wiki-ds strong")).to_have_text(["Kem muối"])
     expect(loc.get_by_role("button", name=re.compile("^Wiki"))).to_have_count(0)
     p.reload()
     expect(p.locator(".wiki-ds strong")).to_have_text(["Kem muối"])  # tải lại vẫn đúng thư mục
-    loc.get_by_role("button", name="Chưa xếp").click()
+    vien(loc, "Chưa xếp").click()
     expect(p.locator(".wiki-ds strong", has_text="Ý lẻ")).to_be_visible()
     expect(p.locator(".wiki-ds strong", has_text="Kem muối")).to_have_count(0)
 
@@ -166,9 +166,9 @@ def test_dong_loc_nam_o_dia_chi_tai_lai_va_bam_lui_van_dung_cho(p, tam):  # noqa
     for ten, nhom in (("Đóng thùng", "Kho"), ("Tính lương", "Sổ sách")):
         tam.goi("POST", "/api/ky-nang", ten=ten, nhom=nhom, khi_nao="Khi cần", chu="Bước một")
     p.goto("/#/ky-nang")
-    kho_ = p.get_by_role("group", name="Lọc kỹ năng").get_by_role("button", name="Kho")
-    ten = p.locator(".kn-dong strong")
-    kho_.click()
+    loc = p.get_by_role("group", name="Lọc kỹ năng")
+    kho_, ten = loc.get_by_role("button", name=re.compile("^Kho")), p.locator(".kn-dong strong")
+    vien(loc, "Kho").click()
     expect(ten).to_have_text(["Đóng thùng"])
     p.reload()
     expect(ten).to_have_text(["Đóng thùng"])
@@ -182,7 +182,7 @@ def test_dong_loc_nam_o_dia_chi_tai_lai_va_bam_lui_van_dung_cho(p, tam):  # noqa
     expect(p).to_have_url(re.compile("#/ky-nang$"))
 
 
-def test_cot_loc_chi_hien_khi_co_ich(p):  # noqa: F811
+def test_hang_loc_chi_hien_khi_co_ich(p):  # noqa: F811
     p.evaluate("""async () => { const { khungDs } = await import('/web/js/dom.js'); const o = document.querySelector('.trang');
       window.k = khungDs({ nhan: 'Lọc thử', tim: document.createElement('input'), doi() {} }); o.replaceChildren(k.el); }""")
     cot, dat = p.locator(".kd-loc"), lambda a, b: p.evaluate("([a, b]) => k.datLoc([{ ma: '', ten: 'Tất cả', so: a + b }, { ma: 'a', ten: 'Loại A', so: a, nhom: 'Loại' }, { ma: 'b', ten: 'Loại B', so: b }])", [a, b])
@@ -194,8 +194,6 @@ def test_cot_loc_chi_hien_khi_co_ich(p):  # noqa: F811
     cot.get_by_role("button", name="Loại B").click()
     dat(2, 0)  # dòng đang chọn thì ở lại dù đã về 0, để thấy mình đang đứng đâu
     expect(cot.get_by_role("button", name="Loại B")).to_be_visible()
-    hang = p.evaluate("['.kd-dong button', '.kd-thu'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.top, r.left, r.right]; })")
-    assert abs(hang[0][0] - hang[1][0]) < 2 and hang[0][2] <= hang[1][1], hang  # nút gập cùng hàng với Tất cả, không đè lên nhau
 
 
 def test_chia_se_moi_lien_ket_mot_nut_viec_khac_nam_trong_ba_cham(p):  # noqa: F811
@@ -244,7 +242,7 @@ def test_du_an_dung_hang_dau_chung_va_tim_duoc(p, tam):  # noqa: F811
     for ten in ("Sơn lại quán", "Đổi thực đơn"):
         tam.goi("POST", "/api/du-an", ten=ten)
     p.goto("/#/du-an")
-    expect(p.locator(".kd-dau").get_by_role("button", name="Dự án mới")).to_be_visible()
+    expect(p.locator(".dau-trang").get_by_role("button", name="Dự án mới")).to_be_visible()
     p.get_by_role("searchbox", name="Tìm dự án").fill("son lai")
     expect(p.locator(".da-the strong")).to_have_text(["Sơn lại quán"])
     p.get_by_role("link", name="Trò chuyện trong Sơn lại quán").click()

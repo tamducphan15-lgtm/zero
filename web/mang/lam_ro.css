@@ -1,6 +1,6 @@
 /* Nút trả lời câu Zero hỏi lại. Đã có câu mới bên dưới thì câu hỏi này qua rồi. */
 .hoi-chon { order: -1; display: flex; flex-wrap: wrap; gap: var(--space-8); margin-top: var(--space-8); }
-.hoi-chon .nut { max-width: 100%; text-align: left; overflow-wrap: anywhere; border-color: var(--accent-line); }
+.hoi-chon .nut { max-width: 100%; text-align: left; overflow-wrap: anywhere; border-color: var(--ke-nut); }
 .hoi-chon .nho { flex-basis: 100%; }
 .tin.zero:not(:last-child) .hoi-chon { display: none; }
 

@@ -71,7 +71,7 @@
 .vt-ngay { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-6); max-width: 520px; }
 .vt-ngay button { display: flex; flex-direction: column; align-items: center; min-height: 54px; padding: var(--space-4) 0 var(--space-2); background: none; border: 1px solid var(--hairline); border-radius: var(--radius-10); line-height: 1.25; }
 .vt-ngay button:hover { background: var(--surface-2); }
-.vt-ngay [aria-pressed="true"] { background: var(--accent-wash-2); border-color: var(--accent-line); color: var(--accent-ink); }
+.vt-ngay [aria-pressed="true"] { background: var(--chu); border-color: transparent; color: var(--nen); }
 .vt-ngay strong { font-weight: var(--fw-600); }
 .vt-cham { min-height: 16px; font-size: var(--fs-12); color: var(--accent-ink); }
 .vt-tat-ca { align-self: flex-start; min-height: 40px; }

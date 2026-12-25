@@ -1,4 +1,4 @@
-"""Hệ nhìn và chuyển động chung: thẻ nổi khỏi nền, sáu bậc chữ, trang nằm giữa, hộp và thực đơn nở từ chỗ bấm, mặt trứng mỗi người một màu."""
+"""Hệ nhìn và chuyển động chung: màu đủ tương phản, chữ có chân đủ dấu, các bậc chữ, trang nằm giữa, hộp và thực đơn nở từ chỗ bấm, mặt trứng mỗi người một màu."""
 import re
 from pathlib import Path
 
@@ -7,41 +7,68 @@ from playwright.sync_api import expect
 from test_trang import p, trinh_duyet  # noqa: F401
 
 GOC = Path(__file__).parent.parent
-SANG = """(m) => { const x = document.createElement("canvas").getContext("2d"); x.fillStyle = m; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); }"""
-MAU = """(ten) => { const o = document.createElement("i"); o.style.color = `var(${ten})`; document.body.append(o); const m = getComputedStyle(o).color; o.remove(); return m; }"""
+MAU = """(ten) => { const o = document.createElement("i"); o.style.color = `var(${ten})`; document.body.append(o); const x = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); x.fillStyle = getComputedStyle(o).color; o.remove(); x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; }"""
 
 
 def tuong_phan(p, a: str, b: str) -> float:  # noqa: F811
-    def sang(bien: str) -> float:
-        kenh = [v / 255 for v in p.evaluate(SANG, p.evaluate(MAU, bien))]
-        return sum(h * (v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4) for h, v in zip((0.2126, 0.7152, 0.0722), kenh))
-    x, y = sorted((sang(a), sang(b)), reverse=True)
+    """Màu a (có thể trong suốt) đặt trên nền b"""
+    def kenh(bien: str, nen: list[float]) -> list[float]:
+        *mau, dam = p.evaluate(MAU, bien)
+        return [(m * dam + n * (255 - dam)) / 255 / 255 for m, n in zip(mau, nen)]
+    def sang(k: list[float]) -> float:
+        return sum(h * (v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4) for h, v in zip((0.2126, 0.7152, 0.0722), k))
+    nen = kenh(b, [0, 0, 0])
+    x, y = sorted((sang(kenh(a, [v * 255 for v in nen])), sang(nen)), reverse=True)
     return (x + 0.05) / (y + 0.05)
 
 
+@pytest.mark.parametrize("mau", ["cam", "hong", "la", "bien", "nang", "muc"])
 @pytest.mark.parametrize("tong", ["toi", "sang"])
-def test_the_noi_khoi_nen_o_nhap_thay_ro_vien_chu_mo_van_doc_duoc(p, tong):  # noqa: F811
-    p.evaluate("(t) => window.datTong(t)", tong)
-    assert tuong_phan(p, "--glass", "--bg") >= 1.12
-    for nen in ("--bg", "--glass", "--bg2"):
-        assert tuong_phan(p, "--field-line", nen) >= 3, nen
-        for chu in ("--text3", "--text2", "--accent-ink", "--green", "--danger-ink", "--warn-ink", "--link-ink"):
+def test_chu_doc_duoc_tren_moi_mat_o_nhap_thay_ro_vien(p, tong, mau):  # noqa: F811
+    p.evaluate("([t, m]) => { window.datTong(t); document.documentElement.dataset.mau = m; }", [tong, mau])
+    for nen in ("--nen", "--nen-ben", "--mat", "--mat-re"):
+        assert tuong_phan(p, "--ke-dam", nen) >= 3, nen
+        assert tuong_phan(p, "--vong", nen) >= 3, nen
+        for chu in ("--chu", "--chu-than", "--chu-phu", "--chu-mo", "--nhan-chu", "--do", "--vang", "--la", "--lien-ket"):
             assert tuong_phan(p, chu, nen) >= 4.5, (chu, nen)
+    assert tuong_phan(p, "--chu-mo", "--mat-chon") >= 4.5  # giờ trên dòng đang chọn
+    for nut in ("--nut", "--nut-re"):
+        assert tuong_phan(p, "--tren-nut", nut) >= 4.5, nut
+
+
+CAU = "Chào buổi chiều, nếu chắc, ưỡn, ngữ, đường, hưởng, Nguyễn, 1.250.000 đ"
+
+
+@pytest.mark.parametrize("kieu", ["400 40px", "500 28px", "400 16.5px", "600 16.5px", "italic 400 16.5px"])
+def test_chu_co_chan_du_dau_tieng_viet_bang_dung_mot_phong(p, kieu):  # noqa: F811
+    """Phông thiếu dấu thì trình duyệt mượn phông khác cho riêng chữ đó, nhìn như vỡ dấu."""
+    p.evaluate("([c, k]) => { const o = document.createElement('p'); o.id = 'thu-chu'; o.textContent = c; o.style.font = k + ' var(--font-chu-chan)'; document.body.append(o); return document.fonts.load(k + \" 'Source Serif 4'\", c); }", [CAU, kieu])
+    may = p.context.new_cdp_session(p)
+    may.send("DOM.enable")
+    may.send("CSS.enable")
+    nut = may.send("DOM.querySelector", {"nodeId": may.send("DOM.getDocument")["root"]["nodeId"], "selector": "#thu-chu"})["nodeId"]
+    assert {f["familyName"] for f in may.send("CSS.getPlatformFontsForNode", {"nodeId": nut})["fonts"]} == {"Source Serif 4"}
 
 
 def test_design_va_mau_css_noi_cung_mot_dieu():
     dau, css = (GOC / "DESIGN.md").read_text("utf-8").split("\n---\n")[0], (GOC / "web/mau.css").read_text("utf-8")
-    toi, sang = css.split(':root[data-theme="light"] {', 1)
-    bien = {"the": "glass", "thanh-ben": "rail-bg"}
+    sang, toi = css.split(':root[data-theme="dark"] {', 1)
     mau = re.findall(r'^  ([\w-]+): "(#\w{6})"$', dau, re.M)
     assert len(mau) > 30
     for ten, ma in mau:
-        khoi, goc = (sang, ten.removesuffix("-light")) if ten.endswith("-light") else (toi, ten)
-        assert re.search(rf"--{bien.get(goc, goc)}: {ma};", khoi), (ten, ma)
+        khoi, goc = (toi, ten.removesuffix("-dark")) if ten.endswith("-dark") else (sang, ten)
+        assert re.search(rf"--{goc}: {ma};", khoi), (ten, ma)
 
 
-def test_chu_chi_co_sau_bac(p):  # noqa: F811
-    thay = """() => [...new Set([...document.querySelectorAll('.ben *, .dau *, .trang-cot *')].filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => getComputedStyle(e).fontSize))]"""
+def test_khong_con_kinh_mo_va_trang_khong_go_thang_ma_mau():
+    for tep in [*(GOC / "web").glob("*.css"), *(GOC / "web/mang").glob("*.css")]:
+        chu = tep.read_text("utf-8")
+        assert "backdrop-filter" not in chu, tep.name
+        assert not re.search(r"#(?:7c3aed|8b5cf6|ff7a3c|0e0e16|e85d1f)|rgba\(124, 58, 237", chu, re.I), tep.name
+
+
+def test_chu_chi_co_cac_bac_da_dinh(p):  # noqa: F811
+    thay = """() => [...new Set([...document.querySelectorAll('.ben *, .dau *, .dau-trang *, .the-trang *, .trang-cot *')].filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => getComputedStyle(e).fontSize))]"""
     for trang in ("viec", "ung-dung", "cai-dat", "chi-phi", "tri-nho", "nguoi"):
         p.goto("/#/" + trang)
         expect(p.locator(".trang-cot > *").first).to_be_visible()
@@ -53,7 +80,6 @@ def test_chu_chi_co_sau_bac(p):  # noqa: F811
 def test_trang_nam_giua(p, rong):  # noqa: F811
     p.set_viewport_size({"width": rong, "height": 800})
     p.goto("/#/ung-dung")
-    expect(p.locator("html.lv-phai")).to_be_attached()
     expect(p.locator(".trang-cot > *").first).to_be_visible()
     trai, phai = p.evaluate("(() => { const t = document.querySelector('.than').getBoundingClientRect(), c = document.querySelector('.trang-cot').getBoundingClientRect(); return [c.left - t.left, t.right - c.right]; })()")
     assert abs(trai - phai) <= 1, (trai, phai)
@@ -69,6 +95,7 @@ def test_hop_va_thuc_don_no_tu_cho_bam_con_ctrl_k_hien_ngay(p):  # noqa: F811
     goc = p.evaluate("() => { const o = document.querySelector('.o-i:popover-open'), n = document.querySelector('.nut-i').getBoundingClientRect(); return [parseFloat(o.style.getPropertyValue('--goc-x')) + o.offsetLeft - n.left - n.width / 2, parseFloat(o.style.getPropertyValue('--goc-y'))]; }")
     assert abs(goc[0]) <= 1 and goc[1] == 0  # nở từ mép trên, thẳng dưới nút
     p.keyboard.press("Escape")
+    expect(p.locator(".kho-muc").first).to_be_visible()
     p.evaluate("""() => new Promise((xong) => { document.querySelector('.kho-muc').click(); requestAnimationFrame(() => requestAnimationFrame(xong)); })""")
     assert {"opacity", "scale"} <= set(p.evaluate(DANG, ".hop"))
     p.keyboard.press("Escape")
@@ -136,18 +163,14 @@ def test_mat_trung_o_man_dang_nhap_nham_mat_khi_go_mat_khau(trinh_duyet, dia_chi
     x.close()
 
 
-@pytest.mark.parametrize("rong", [1280, 1920])
-def test_linh_vat_buoc_vao_khi_zero_lam_ma_khong_de_len_noi_dung(p, rong):  # noqa: F811
+@pytest.mark.parametrize("rong", [900, 1280, 1920])
+def test_linh_vat_dung_tron_trong_le_trang(p, rong):  # noqa: F811
     p.set_viewport_size({"width": rong, "height": 800})
-    p.goto("/#/ung-dung")
-    p.wait_for_selector(".lv-nut", state="attached")
-    mep = "() => new Promise((xong) => { const e = document.querySelector('.lv-nut'); let cu = -1; const o = () => { const x = e.getBoundingClientRect().left; x === cu ? xong(x) : (cu = x, setTimeout(o, 250)); }; o(); })"
-    ranh = p.evaluate(mep)
-    p.route("**/api/linh-vat", lambda r: r.fulfill(json={"trang_thai": "lam", "buoc": "Đang tính", "dang": 1, "can": 0, "vua": None, "dau": ""}))
-    expect(p.locator('.lv[data-tam="lam"]')).to_be_attached(timeout=10_000)
-    lam = p.evaluate(mep)
-    assert lam < ranh - 5
-    assert lam >= p.evaluate("() => Math.max(...[...document.querySelectorAll('.trang-cot > *')].map((e) => e.getBoundingClientRect().right))") - 1
-    p.goto("/#/tro-chuyen")
-    expect(p.locator(".soan-the")).to_be_visible()
-    assert p.evaluate(mep) >= p.evaluate("() => document.querySelector('.soan-the').getBoundingClientRect().right") - 1
+    for trang in ("ung-dung", "khach", "tep"):
+        p.goto("/#/" + trang)
+        expect(p.locator(".trang-cot > *").first).to_be_visible()
+        p.wait_for_selector(".lv-nut")
+        p.wait_for_function("() => new Promise((xong) => { const e = document.querySelector('.lv-nut'), x = e.getBoundingClientRect().x; setTimeout(() => xong(x === e.getBoundingClientRect().x), 200); })")
+        trai, phai = p.evaluate("(() => { const r = document.querySelector('.lv-nut').getBoundingClientRect(); return [r.left, r.right]; })()")
+        noi_dung = p.evaluate("Math.max(...[...document.querySelectorAll('.trang-cot > *')].filter((e) => !e.matches('.the-trang')).map((e) => e.getBoundingClientRect().right))")
+        assert noi_dung - 1 <= trai and phai <= rong, (trang, noi_dung, trai, phai)

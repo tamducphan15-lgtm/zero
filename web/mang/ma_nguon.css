@@ -16,8 +16,7 @@
 .mn-ten-moc { min-height: 34px; padding: 0 var(--space-8); font-weight: var(--fw-600); }
 .mn-moc p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.trang-cuon:has(.mn) { overflow: hidden; }
-.trang-cuon:has(.mn) .trang-cot { max-width: none; height: 100%; padding: 0; }
+.trang-cuon:has(.mn) .trang-cot { max-width: none; padding: 0; }
 .mn { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .mn-dau { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-12); border-bottom: 1px solid var(--hairline); }
 .mn-dau > .nut-hinh svg { transform: rotate(-90deg); }

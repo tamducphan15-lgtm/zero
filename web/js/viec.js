@@ -101,7 +101,7 @@ export async function trangViec(goc, maTim) {
   const khongCo = conTrong("Không có việc nào ở mục này.");
   trong.hidden = khongCo.hidden = true;
   veCong();
-  khung.el.querySelector(".kd-thu").before(oCong);
+  khung.el.querySelector(".kd-loc").append(oCong);
   khung.ds.append(oGiao, P.can.el, P.chay.el, P.goi_y.el, P.toi.el, P.tat.el, P.xong.el, khongCo, trong);
   goc.append(khung.el);
 

@@ -9,13 +9,14 @@ function daQua({ luc, so }) {
   return `Bản này đã qua ${so.toLocaleString("vi-VN")} bài kiểm lúc ${gio} ${!ngay ? "hôm nay" : /\d/.test(ngay) ? `ngày ${ngay}` : "hôm qua"} trên máy này.`;
 }
 
+let nho = null; // câu trả lời lần trước: mở lại trang thì bày ngay, hỏi lại rồi thay tại chỗ
 function ve() {
   const o = h("div", { class: "khoi" }, h("p", { class: "nho" }, "Đang xem có bản mới không"));
   let hen, truoc, imTu, batDau;
-  async function nap() {
+  async function nap(cu) {
     clearTimeout(hen);
     let r;
-    try { r = await lay("/cap-nhat"); } catch (e) {
+    try { r = cu?.viec ? cu : nho = await lay("/cap-nhat"); } catch (e) {
       if (truoc && !o.isConnected) return;
       if (truoc?.sang && e.ma === 401) return location.reload();
       imTu ||= Date.now();
@@ -50,7 +51,7 @@ function ve() {
     return h("div", {}, h("p", { role: "status" }, h("span", { class: "xoay" }), ` Bước ${v.thu || 1} trên ${v.tong}: ${v.buoc || "Đang chuẩn bị"}`),
       h("p", { class: "nho" }, "Đã mất ", dem, v.sang ? ". Zero mở lại xong thì trang tự tải lại." : ". Trang khác vẫn dùng bình thường."));
   }
-  nap();
+  const cu = nho; nap(cu).then(() => cu && nap());
   return o;
 }
 
