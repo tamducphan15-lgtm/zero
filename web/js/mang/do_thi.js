@@ -138,10 +138,10 @@ async function ve(goc, con) {
     thanh.max = n;
     demSoi(); datMau(); datMo(true); veLoc(); veGio();
     if (!nCu || moi) { dangXep = true; luong.postMessage({ cho, soi, nong: nCu ? 0.25 : 1 }); }
-    trong.hidden = n > 0;
+    trong.hidden = n > 0; khung.classList.toggle("dt-rong", !n);
     ve1();
   }
-  const trong = h("div", { class: "dt-trong", hidden: true }, bieu("do_thi", 28), h("h2", {}, "Đồ thị còn trống"), h("p", {}, "Mỗi ghi chú trong Wiki là một chấm sáng, hai ghi chú nhắc tới nhau thì có sợi nối. Viết ghi chú đầu tiên là có chấm đầu tiên."), h("a", { class: "nut", href: "#/wiki" }, "Mở Wiki"));
+  const trong = h("div", { class: "dt-trong", hidden: true }, bieu("do_thi", 28), h("p", {}, "Chưa có ghi chú nào để vẽ."), h("a", { class: "nut", href: "#/wiki" }, "Mở Wiki"));
   khung.append(trong);
 
   // ---------- đưa lên card hình ----------
@@ -354,4 +354,5 @@ async function ve(goc, con) {
   if (muon >= 0 && con) { moc = mocDich; setTimeout(() => song && chieuVao(muon, true), 900); }
 }
 
-export const trang = [{ ma: "do-thi", ten: "Đồ thị", bt: "do_thi", trong: "wiki", thu: 4, ta: "Các ghi chú trong Wiki và chỗ chúng nối nhau, vẽ thành hình. Bấm một chấm để đọc.", ve }];
+export const trang = [{ ma: "do-thi", ten: "Đồ thị", bt: "do_thi", trong: "wiki", thu: 4, ta: "Các ghi chú trong Wiki và chỗ chúng nối nhau, vẽ thành hình. Bấm một chấm để đọc.",
+  cach: ["Viết ghi chú đầu tiên ở Wiki là có chấm đầu tiên.", "Hai ghi chú nhắc tới nhau thì có sợi nối.", "Bấm nút chạy ở góc dưới để xem bộ não lớn lên."], ve }];

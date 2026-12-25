@@ -49,4 +49,4 @@ async function veMot(goc, ma, kho) {
   khoiRieng(rieng, "/du-an/" + ma, "dự án này", true).catch((e) => rieng.replaceChildren(khoiLoi(e)));
 }
 
-export const trang = [{ ma: "du-an", ten: "Dự án", bt: "thu_muc", trong: "tro-chuyen", an: true, ta: "Gom các cuộc cùng một việc lớn, dùng chung hướng dẫn, tài liệu, điều đã dặn.", ve }];
+export const trang = [{ ma: "du-an", ten: "Dự án", bt: "thu_muc", trong: "tro-chuyen", an: true, timRa: true, ta: "Gom các cuộc cùng một việc lớn, dùng chung hướng dẫn, tài liệu, điều đã dặn.", ve }];

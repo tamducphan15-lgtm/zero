@@ -1,7 +1,7 @@
 // Khung cắm phía trang. Mỗi mảng là một tệp web/js/mang/<ten>.js, xuất những thứ nó góp, đều không bắt buộc:
 //   trang   = [{ ma, ten, bt, nhom, thu, ve(goc, con) }]  trang mới trên thanh bên; nhom: "lam" | "nao" | "nang" | "may" (Làm việc, Bộ não, Năng lực, Hệ thống); thu: số nhỏ đứng trước.
-//             `trong`: mã trang khác thay cho nhom, khi đó trang này là một thẻ ở đầu trang kia, thanh bên không dài thêm. `an`: chỉ mở bằng địa chỉ, không hiện ở đâu. `tuThe`: trang mẹ tự vẽ hàng thẻ của mình, kể cả cho các trang con
-//             `ta`: một câu, tối đa khoảng 90 chữ cái, nói trang để làm gì và khác trang hàng xóm ở đâu. Khung để nó sau nút (i) ở cuối hàng thẻ (không có hàng thẻ thì ở góc phải trên), chỉ ở đầu trang (không có `con`). Trang mẹ khai `tuThe` thì tự lo. `taCaCon`: `con` chỉ là chỗ cần xem ngay trong đúng trang đó nên nút này vẫn hiện
+//             `trong`: mã trang khác thay cho nhom, khi đó trang này là một thẻ ở đầu trang kia, thanh bên không dài thêm. `an`: chỉ mở bằng địa chỉ, không hiện ở đâu; kèm `timRa` thì Ctrl K vẫn tìm ra. `tuThe`: trang mẹ tự vẽ hàng thẻ của mình, kể cả cho các trang con
+//             `ta`: một câu, tối đa khoảng 90 chữ cái, nói trang để làm gì và khác trang hàng xóm ở đâu. Khung để nó sau nút (i) trên thanh trên, cạnh chuông, chỉ ở đầu trang (không có `con`). Trang mẹ khai `tuThe` thì tự lo. `taCaCon`: `con` chỉ là chỗ cần xem ngay trong đúng trang đó nên nút này vẫn hiện
 //             `cach`: ["bước 1", "bước 2"], cách bắt đầu, nằm cùng chỗ sau nút (i). Trang còn trống thì chỉ một dòng kèm một nút: conTrong(chu, nut) ở dom.js
 //             `tenThe`: tên ngắn trên hàng thẻ. Trang mẹ dùng nó để không lặp lại tên đã có ở thanh trên. `tu`: những từ khác người ta hay gõ để tìm trang này ở Ctrl K
 //   caiDat  = [{ ten, thu, chiChu, ve() }]                 một khối ở trang Cài đặt, ve() trả về phần tử; `tu`: từ khác hay gõ để tìm nó ở Ctrl K. `o`: [[tên, từ khác]] từng ô trong khối cũng tìm được, phần tử của ô mang data-muc="<tên không dấu, nối gạch>"
@@ -21,7 +21,7 @@
 //   data-moi    đặt data-moi="<số>" lên liên kết thanh bên của trang (.muc[href="#/<ma>"]) khi có thứ mới chưa xem, bỏ thuộc tính khi hết: khung vẽ số đó cạnh tên trang, nhóm đang gập thì tên nhóm mang tổng
 //   bao()       nằm giữa đáy màn, ở Trò chuyện thì trên cùng khung chat; tự tắt, riêng lỗi ở lại tới khi đóng
 //   data-o-day  trang nào có thanh soạn ở đáy thì đặt thuộc tính này lên chính thanh đó: lời báo nổi đứng ngay trên nó, không che ô gõ và nút gửi
-// Trang danh sách thì dùng khung chung khungDs ở dom.js, đừng tự vẽ cột lọc và ô tìm (mẫu: ung-dung.js):
+// Trang danh sách thì dùng khung chung khungDs ở dom.js, đừng tự vẽ cột lọc và ô tìm (mẫu: ung-dung.js; không có gì để lọc thì bỏ `nhan`, mẫu: mang/ma_nguon.js):
 //   const khung = khungDs({ nhan: "Lọc ứng dụng", tim, nut: nut("Thêm", ...), doi: (ma) => bay(ma) });   tim: ô nhập của trang, trang tự nghe `input`; nut: một nút hay một mảng; doi: người ta vừa chọn dòng lọc nào
 //   goc.append(khung.el); khung.ds.append(danhSach);                                                       ds: chỗ đặt danh sách
 //   khung.datLoc([{ ma: "", ten: "Tất cả", bt: "luoi", so: 12 }, { ma: "a", ten: "Loại A", bt: "tep", so: 3, nhom: "Loại" }]);   gọi lại mỗi khi số đổi; `nhom` là tên nhóm đứng trên dòng đó

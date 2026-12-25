@@ -8,7 +8,8 @@ const CACH = { dang_nhap: "Đăng nhập là xong", khoa: "Cần chép một mã
 const HINH = { "Bán hàng": "cua_hang", "Quảng cáo và khách hàng": "do_luong", "Google": "email", "Nối nhiều ứng dụng": "do_thi", "Công việc": "viec", "Trang web và kỹ thuật": "ma_nguon", "Vẽ ảnh": "sua" };
 const TAT_CA = "", DA_NOI = "da-noi", CHUA_NOI = "chua-noi", TELEGRAM = "telegram"; // các dòng lọc còn lại mang tên nhóm của kho
 
-export async function trangUngDung(goc) {
+// con: mã một ứng dụng trong kho, từ Ctrl K: mở sẵn hộp nối, đã nối thì đưa tới thẻ của nó
+export async function trangUngDung(goc, con) {
   const tim = h("input", { type: "search", placeholder: "Tìm ứng dụng, ví dụ Gmail, KiotViet", "aria-label": "Tìm ứng dụng", oninput: () => khung.chon(TAT_CA) }); // gõ là tìm trong mọi ứng dụng
   const khung = khungDs({ nhan: "Lọc ứng dụng", tim, nut: nut("Thêm ứng dụng khác", moDan, { bt: "them" }), doi: (ma) => { loc = ma; if (ma) tim.value = ""; bay(); } });
   const oNoi = h("div", { class: "ds-the" }), luoi = h("div", { class: "kho-luoi" }), oTrong = h("div"), telegram = theTelegram();
@@ -25,7 +26,8 @@ export async function trangUngDung(goc) {
     the.querySelector("form input")?.focus();
   }
 
-  const muc = (m) => h("button", { type: "button", class: "kho-muc", onclick: () => { const d = hop("Nối " + m.ten, formNoi(m, (k) => { d.close(); moiNoi(k); })); } }, h("strong", {}, m.ten), h("span", { class: "nho" }, m.mo_ta), h("span", { class: "kho-cach" }, CACH[m.cach]));
+  const moNoi = (m) => { const d = hop("Nối " + m.ten, formNoi(m, (k) => { d.close(); moiNoi(k); })); return d; };
+  const muc = (m) => h("button", { type: "button", class: "kho-muc", onclick: () => moNoi(m) }, h("strong", {}, m.ten), h("span", { class: "nho" }, m.mo_ta), h("span", { class: "kho-cach" }, CACH[m.cach]));
   function dem() {
     const chua = kho.filter((m) => !daNoi(m)), cua = (n) => chua.filter((m) => m.nhom === n).length + noi.filter(({ k }) => nhomCua(k) === n).length;
     khung.datLoc([{ ma: TAT_CA, ten: "Tất cả", bt: "luoi", so: chua.length + noi.length }, { ma: DA_NOI, ten: "Đã nối", bt: "xong", so: noi.length }, { ma: CHUA_NOI, ten: "Chưa nối", bt: "ung_dung", so: chua.length },
@@ -67,6 +69,12 @@ export async function trangUngDung(goc) {
   dem(); // cột lọc có sẵn chỗ, dữ liệu về mới bày danh sách: không gì bị đẩy đi
   const [co, cac] = await Promise.all([nap("/ket-noi"), nap("/ung-dung/kho")]);
   kho = cac; co.forEach((k) => them(k)); dem(); khung.chon(TAT_CA); khung.ds.append(oNoi, luoi, oTrong, telegram);
+  const can = con && goc.isConnected && kho.find((m) => m.ma === con);
+  if (can) {
+    history.replaceState(null, "", "#/ung-dung"); // lần sau tìm lại đúng ứng dụng này vẫn mở
+    const co_ = noi.find(({ k }) => k.dich_vu === can.dich_vu);
+    if (co_) { khung.chon(DA_NOI); co_.the.scrollIntoView({ block: "nearest" }); } else moNoi(can);
+  }
   // Trang Dọn bớt công cụ ở thẻ bên cạnh, ở đây chỉ nhắc khi thật sự có chỗ nên tắt
   if (phien.toi.nguoi.la_chu) lay("/bo-cong-cu").then(({ dong, con }) => dong.length && khung.ds.append(h("p", { class: "da-nho" }, bieu("hoi", 16), h("span", {}, `Có ${dong.length + con} chỗ nên tắt bớt để Zero chọn đúng hơn.`), h("a", { class: "nut-chu", href: "#/ra-cong-cu" }, "Xem"))), () => {});
 }

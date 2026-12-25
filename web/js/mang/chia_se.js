@@ -1,5 +1,5 @@
 // Chia sẻ bằng liên kết: hộp tạo (từ một tệp hay một câu trả lời) và trang Chia sẻ.
-import { h, bieu, nut, NET, khoiLoi, bao, baoLoi, hop, oNhap, oMatKhau, bieuMau, chepChu, lucNao } from "../dom.js";
+import { h, bieu, nut, NET, khoiLoi, bao, baoLoi, hop, oNhap, oMatKhau, bieuMau, chepChu, lucNao, thuong, khungDs, conTrong } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { veQr } from "../qr.js";
 import { dsChonTep, nutTaiTep } from "../rieng.js";
@@ -57,14 +57,22 @@ function chonTep() {
   const d = hop("Chia sẻ tệp nào?", nutTaiTep(xong, { kieu: "" }), dsChonTep(xong));
 }
 
+const TAT_CA = "";
 async function trangChiaSe(goc) {
+  let r, loc = TAT_CA;
+  const oTim = h("input", { type: "search", placeholder: "Tìm liên kết", "aria-label": "Tìm liên kết", oninput: () => khung.chon(TAT_CA) });
+  const khung = khungDs({ nhan: "Lọc liên kết", tim: oTim, nut: nut("Chia sẻ tệp", chonTep, { bt: "chia_se", kieu: "nut-xac-nhan" }), doi: (ma) => { loc = ma; if (ma) oTim.value = ""; if (r) bay(); } });
+  goc.append(khung.el);
+  const LOC = [[TAT_CA, "Tất cả", "luoi", () => true], ["dang", "Đang mở", "chia_se", (c) => c.trang_thai === "dang"], ["tat", "Đã tắt, hết hạn", "dung", (c) => c.trang_thai !== "dang"], ["tep", "Tệp", "tep", (c) => c.loai !== "chat"], ["chat", "Cuộc chat", "chat", (c) => c.loai === "chat"]];
+  function bay() {
+    khung.datLoc(LOC.map(([ma, ten, bt, hop_]) => ({ ma, ten, bt, so: r.ds.filter(hop_).length, nhom: ma === "tep" && "Loại" })));
+    const q = thuong(oTim.value.trim()), ds = r.ds.filter((c) => LOC.find(([ma]) => ma === loc)[3](c) && thuong(c.ten + " " + c.url).includes(q)).sort((a, b) => (b.trang_thai === "dang") - (a.trang_thai === "dang"));
+    khung.ds.replaceChildren(...[ds.length ? h("ul", { class: "ds-the" }, ds.map(the)) : conTrong(q ? "Không có liên kết nào khớp." : r.ds.length ? "Mục này chưa có liên kết nào." : "Chưa chia sẻ gì. Bấm Chia sẻ tệp để lấy liên kết gửi đi."),
+      ds.some((c) => c.trang_thai !== "dang") && h("p", { class: "nho" }, "Liên kết đã tắt hoặc hết hạn giữ 30 ngày rồi bỏ hẳn."), noiCho(r.cach)].filter(Boolean));
+  }
   const napLai = async () => {
-    let r;
-    try { r = await lay("/chia-se"); } catch (e) { return goc.replaceChildren(khoiLoi(e, napLai)); }
-    const dang = r.ds.filter((c) => c.trang_thai === "dang"), tat = r.ds.filter((c) => c.trang_thai !== "dang");
-    goc.replaceChildren(...[noiCho(r.cach), h("div", {}, nut("Chọn tệp để chia sẻ", chonTep, { bt: "chia_se", kieu: "nut-xac-nhan" })), dang.length ? h("ul", { class: "ds-the" }, dang.map(the))
-      : h("div", { class: "trong" }, h("h2", {}, "Chưa chia sẻ gì"), h("p", {}, "Chọn một tệp để lấy liên kết gửi đi. Muốn chia sẻ một câu trả lời thì bấm Chia sẻ ngay dưới câu đó.")),
-    tat.length > 0 && h("details", { class: "chia-tat" }, h("summary", { class: "nut-chu" }, bieu("mui_ten", 14), `Đã tắt hoặc hết hạn (${tat.length})`), h("p", { class: "nho" }, "Giữ 30 ngày rồi bỏ hẳn."), h("ul", { class: "ds-the" }, tat.map(the)))].filter(Boolean));
+    try { r = await lay("/chia-se"); } catch (e) { return khung.ds.replaceChildren(khoiLoi(e, napLai)); }
+    bay();
   };
   const lam = (viec) => async () => { try { await viec(); } catch (e) { baoLoi(e); } napLai(); };
   const the = (c) => {
@@ -92,6 +100,6 @@ function suaLienKet(c, xong) {
   }));
 }
 
-export const trang = [{ ta: "Các liên kết đã gửi cho người ngoài: ai xem, còn hạn bao lâu, thu hồi lúc nào cũng được.", ma: "chia-se", ten: "Chia sẻ", bt: "chia_se", nhom: "nao", thu: 4, ve: trangChiaSe }];
+export const trang = [{ ta: "Các liên kết đã gửi cho người ngoài: ai xem, còn hạn bao lâu, thu hồi lúc nào cũng được.", ma: "chia-se", ten: "Chia sẻ", bt: "chia_se", nhom: "nao", thu: 4, cach: ["Bấm Chia sẻ tệp, chọn một tệp là có liên kết gửi đi.", "Muốn chia sẻ một câu trả lời thì bấm Chia sẻ ngay dưới câu đó."], ve: trangChiaSe }];
 export const viecTep = (t) => ["chia_se", "Chia sẻ bằng liên kết", () => moChiaSe({ duong: t.duong })];
 export const nutTin = (tin) => tin.chu && tin.trang_thai !== "loi" ? nut("Chia sẻ", () => moChiaSe({ tin: tin.ma, het_cuoc: false }), { bt: "chia_se", kieu: "nut-chu" }) : null;

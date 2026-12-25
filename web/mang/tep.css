@@ -3,19 +3,17 @@
 /* ---------- trang duyệt ---------- */
 .tep-trang { display: flex; flex-direction: column; gap: var(--space-12); min-height: 60dvh; border-radius: var(--radius-12); }
 .tep-trang.tha { outline: 2px dashed var(--accent); outline-offset: 8px; }
-.tep-tren { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-10) var(--space-16); }
-.tep-tren > input { flex: 1 1 220px; max-width: 380px; margin-left: auto; }
 .tep-duong { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); min-width: 0; font-size: var(--fs-18); font-weight: var(--fw-600); line-height: 1.4; overflow-wrap: anywhere; }
 .tep-duong a { color: var(--text2); text-decoration: none; }
 .tep-duong a:hover { color: var(--text); text-decoration: underline; }
 .tep-duong > span[aria-hidden] { color: var(--text3); font-weight: var(--fw-400); }
-.tep-thanh { min-height: var(--ctl-h); }
+:is(.tep-dau, .tep-thanh) { min-height: calc(var(--ctl-h) + 5px); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border); }
 .tep-thanh .nut svg, .tep-xem-dau .nut svg { width: 17px; height: 17px; }
 a.nut-chu { text-decoration: none; }
 .tep-muc { font-size: var(--fs-15); font-weight: var(--fw-600); }
 .tep-ds > .khoi + .khoi { margin-top: var(--space-18); }
 .tep-dau, .tep-dong > li { display: grid; grid-template-columns: 44px minmax(0, 1fr) 40px; align-items: center; }
-.tep-dau { padding-bottom: var(--space-4); border-bottom: 1px solid var(--border); grid-template-columns: minmax(0, 1fr) 90px 100px; padding-left: 36px; padding-right: 40px; }
+.tep-dau { grid-template-columns: minmax(0, 1fr) 90px 100px; padding-left: 36px; padding-right: 40px; }
 .tep-dau button { justify-self: start; }
 .tep-dau button + button { justify-self: end; }
 .tep-dong > li { min-height: 44px; border-bottom: 1px solid var(--hairline); content-visibility: auto; contain-intrinsic-height: auto 44px; }
@@ -165,7 +163,6 @@ a.nut-chu { text-decoration: none; }
   .tep-cong-cu .nut-hinh { flex: 1 1 34px; min-width: 34px; max-width: 48px; }
 }
 @media (max-width: 600px) {
-  .tep-tren > input { flex-basis: 100%; max-width: none; }
   .tep-dau { padding-left: var(--space-8); grid-template-columns: 1fr auto; padding-right: 0; }
   .tep-dau button:nth-child(2) { display: none; }
   .tep-duong a { padding: 11px 0; margin: -11px 0; }

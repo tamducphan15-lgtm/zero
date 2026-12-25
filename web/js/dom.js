@@ -244,17 +244,17 @@ export function nutI(chu, cach) {
 export const conTrong = (chu, ...nut) => h("div", { class: "trong gon" }, h("p", {}, chu), nut);
 
 // ---------- khung chung cho trang danh sách: cột lọc bên trái, ô tìm, nút chính và danh sách bên phải ----------
-// nhan: tên cột lọc. tim: ô nhập. nut: nút chính, một hay vài. doi(ma): đổi dòng lọc. Trả về { el, ds, chon(ma), datLoc([{ ma, ten, bt, so, nhom }]) }: ds là chỗ đặt danh sách, dòng có `nhom` thì tên nhóm đứng trên nó
+// nhan: tên cột lọc; trang không có gì để lọc thì bỏ trống, còn lại một hàng đầu và danh sách. tim: ô nhập. nut: nút chính đứng ngoài cùng bên phải, một hay vài; nút phụ mang lớp hep-hinh thì ở điện thoại chỉ còn hình. doi(ma): đổi dòng lọc. Trả về { el, ds, chon(ma), sang(ma), datLoc([{ ma, ten, bt, so, nhom }]) }: ds là chỗ đặt danh sách, dòng có `nhom` thì tên nhóm đứng trên nó; sang(ma) chỉ làm sáng dòng đó, không gọi doi
 export function khungDs({ nhan, tim, nut: cacNut, doi }) {
   let dang = "";
   const loc = h("div", { class: "kd-dong", role: "group", "aria-label": nhan }), ds = h("div", { class: "kd-ds" });
   const thu = (co) => { el.classList.toggle("thu", co); nutThu.setAttribute("aria-expanded", String(!co)); localStorage.setItem("zero.thu_loc", co ? "1" : ""); };
   const nutThu = nutHinh("thu_cot", "Thu gọn hoặc mở cột lọc", () => thu(!el.classList.contains("thu")), { class: "kd-thu" });
-  const el = h("div", { class: "kd" }, h("div", { class: "kd-loc" }, loc, nutThu), h("div", { class: "kd-chinh" }, h("div", { class: "kd-dau", "data-cho-i": true }, tim, cacNut), ds));
-  thu(!!localStorage.getItem("zero.thu_loc"));
+  const el = h("div", { class: "kd" + (nhan ? "" : " mot") }, nhan && h("div", { class: "kd-loc" }, loc, nutThu), h("div", { class: "kd-chinh" }, h("div", { class: "kd-dau" }, tim, cacNut && h("div", { class: "kd-nut" }, cacNut)), ds));
+  if (nhan) thu(!!localStorage.getItem("zero.thu_loc"));
   const sang = () => { for (const b of loc.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.ma === dang)); };
   const chon = (ma) => { dang = ma; sang(); doi(ma); };
-  return { el, ds, chon, datLoc(cac) {
+  return { el, ds, chon, sang: (ma) => { dang = ma; sang(); }, datLoc(cac) {
     const giu = loc.contains(document.activeElement) && document.activeElement.dataset.ma;
     loc.replaceChildren(...cac.flatMap(({ ma, ten, bt, so, nhom }) => [nhom && h("h3", {}, nhom), h("button", { type: "button", title: ten, "data-ma": ma, onclick: () => chon(ma) }, bieu(NET[bt] ? bt : "cham", 17), h("span", {}, ten), so != null && h("small", {}, so))].filter(Boolean)));
     sang(); if (giu != null && giu !== false) loc.querySelector(`[data-ma="${CSS.escape(giu)}"]`)?.focus();

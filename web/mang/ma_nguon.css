@@ -1,6 +1,7 @@
 /* Trang Code. */
 .tok-c { color: var(--tok-c); } .tok-s { color: var(--tok-s); } .tok-n { color: var(--tok-n); } .tok-k { color: var(--tok-k); } .tok-t { color: var(--tok-t); } .tok-a { color: var(--tok-a); }
 
+.mn-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: var(--space-12); }
 .mn-phien { display: flex; align-items: center; gap: var(--space-12); }
 .mn-phien > a { flex: 1; min-width: 0; color: inherit; text-decoration: none; }
 .mn-phien p, .mn-claude p { overflow-wrap: anywhere; }

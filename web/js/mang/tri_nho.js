@@ -1,5 +1,5 @@
 // Trí nhớ: dòng "Đã nhớ" dưới câu trả lời, và trang xem, tìm, sửa, xoá điều Zero đang biết cùng sổ người, cửa hàng.
-import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, lucNao, thuong } from "../dom.js";
+import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, lucNao, thuong, khungDs, conTrong } from "../dom.js";
 import { goi, lay } from "../goi.js";
 
 const noi = (d) => (d.ten ? [h("strong", {}, d.ten), d.chu && ", " + d.chu] : d.chu);
@@ -52,13 +52,16 @@ export const duoiTin = (tin) => {
 };
 
 // ---------- trang ----------
+const TAT_CA = "", CAN_XEM = "can-xem", DA_XOA = "da-xoa", MOI_NHOM = 8; // các dòng lọc còn lại mang mã loại
+const HINH = { ban_than: "tai_khoan", ua_thich: "mat_cuoi", kinh_doanh: "lam_viec", quyet_dinh: "xong", nguoi: "tai_khoan", cua_hang: "cua_hang", nha_cung_cap: "kho_zero", san_pham: "luoi", tai_khoan: "do_luong" };
 async function ve(goc) {
-  let kho, tim = "";
+  let kho, tim = "", loc = TAT_CA;
   const than = h("div", { class: "ds-the" }), oThem = h("div", { hidden: true });
-  const oTim = h("input", { type: "search", placeholder: "Tìm trong trí nhớ", "aria-label": "Tìm trong trí nhớ", oninput: () => { tim = thuong(oTim.value.trim()); veHet(); } });
+  const oTim = h("input", { type: "search", placeholder: "Tìm trong trí nhớ", "aria-label": "Tìm trong trí nhớ", oninput: () => khung.chon(TAT_CA) }); // gõ là tìm trong mọi điều
   const dongThem = () => { oThem.hidden = true; oThem.replaceChildren(); };
-  const nutThem = nut("Thêm", () => { if (!oThem.hidden) return dongThem(); oThem.hidden = false; oThem.replaceChildren(oViet()); oThem.querySelector("textarea").focus(); }, { bt: "them" });
-  goc.append(h("div", { class: "nho-tim" }, oTim, nutThem), oThem, than);
+  const nutThem = nut("Thêm", () => { if (!oThem.hidden) return dongThem(); oThem.hidden = false; oThem.replaceChildren(oViet()); oThem.querySelector("textarea").focus(); }, { bt: "them", kieu: "nut-xac-nhan" });
+  const khung = khungDs({ nhan: "Lọc trí nhớ", tim: oTim, nut: nutThem, doi: (ma) => { loc = ma; if (ma) oTim.value = ""; tim = thuong(oTim.value.trim()); if (kho) veHet(); } });
+  goc.append(khung.el); khung.ds.append(oThem, than);
 
   // Thêm: viết một câu là đủ, Zero tự xếp loại như khi nghe trong trò chuyện. Ai muốn tự chọn thì mở phần chi tiết.
   function oViet() {
@@ -110,23 +113,32 @@ async function ve(goc) {
     return h("li", { class: "nho-hoi" }, h("p", {}, noi(d)), h("p", { class: "nho" }, `Ghi từ ${ngay(d.luc)}. Còn đúng không?`),
       h("div", { class: "hang" }, nut("Vẫn đúng", lam(() => goi("PATCH", "/tri-nho/" + d.ma, { van_dung: true })), { bt: "xong" }), nut("Hết đúng, xoá đi", lam(() => goi("DELETE", "/tri-nho/" + d.ma)))));
   }
+  const canXemDs = () => kho.dieu.filter((d) => d.hoi || d.qua_han);
+  function datCot() {
+    const so = (k) => kho.dieu.filter((d) => !d.hoi && d.loai === k).length;
+    const nhom = (o, ten) => Object.entries(o).filter(([k]) => so(k)).map(([k, t], i) => ({ ma: k, ten: t, bt: HINH[k], so: so(k), nhom: !i && ten }));
+    const cac = [{ ma: TAT_CA, ten: "Tất cả", bt: "luoi", so: kho.dieu.filter((d) => !d.hoi).length }, { ma: CAN_XEM, ten: "Cần xem", bt: "hoi", so: canXemDs().length }, ...(kho.da_xoa.length ? [{ ma: DA_XOA, ten: "Đã xoá", bt: "xoa", so: kho.da_xoa.length }] : []), ...nhom(kho.loai, "Điều nhớ"), ...nhom(kho.loai_so, "Người, cửa hàng")];
+    if (!cac.some((c) => c.ma === loc)) loc = TAT_CA; // vừa xoá điều cuối cùng của loại đang xem
+    khung.datLoc(cac); khung.sang(loc);
+  }
   function veHet() {
     const khop = (d) => !tim || tim.split(/\s+/).every((t) => thuong([d.ten, d.chu, ...d.goi_khac, ...Object.values(d.ma_ud)].join(" ")).includes(t));
-    const ds = kho.dieu.filter((d) => !d.hoi && khop(d)), xem = tim ? [] : kho.dieu.filter((d) => d.hoi || d.qua_han), xoa = kho.da_xoa.filter(khop);
-    const nhom = (o) => Object.entries(o).map(([k, ten]) => [ten, ds.filter((d) => d.loai === k)]).filter(([, x]) => x.length).map(([ten, x]) => the(ten, h("ul", {}, x.map(dong))));
+    if (loc === DA_XOA) return than.replaceChildren(the("Đã xoá", h("p", { class: "nho" }, "Giữ 30 ngày kể từ lúc xoá."), h("ul", {}, kho.da_xoa.map((d) => h("li", { class: "nho-dong" },
+      h("div", { class: "nho-than" }, h("p", {}, noi(d)), h("p", { class: "nho" }, `Xoá ${lucNao(d.xoa_luc, true)}`)), nut("Lấy lại", () => goi("POST", `/tri-nho/${d.ma}/lay-lai`).then(napLai, baoLoi), { kieu: "nut-chu" }))))));
+    const xem = tim || ![TAT_CA, CAN_XEM].includes(loc) ? [] : canXemDs(), ds = loc === CAN_XEM ? [] : kho.dieu.filter((d) => !d.hoi && khop(d) && (!loc || d.loai === loc));
+    // Đang xem tất cả thì mỗi loại hiện vài điều đầu, phần còn lại nằm ở dòng lọc của loại đó
+    const nhom = (o) => Object.entries(o).map(([k, ten]) => [k, ten, ds.filter((d) => d.loai === k)]).filter(([, , x]) => x.length).map(([k, ten, x]) => { const gon = !loc && !tim && x.length > MOI_NHOM; return the(ten, h("ul", {}, (gon ? x.slice(0, MOI_NHOM) : x).map(dong)), gon && nut(`Xem tất cả ${x.length}`, () => khung.chon(k), { kieu: "nut-chu" })); });
     than.replaceChildren(...[xem.length > 0 && the("Cần anh chị xem", h("ul", {}, xem.map(canXem))), ...nhom(kho.loai), ...nhom(kho.loai_so),
-      !ds.length && !xem.length && (tim ? h("p", { class: "nho giua" }, "Không có điều nào khớp.") : h("div", { class: "trong" }, bieu("tri_nho", 28), h("h2", {}, "Zero chưa nhớ điều gì"),
-        h("p", {}, "Cứ trò chuyện như thường. Khi anh chị nói một điều còn đúng lâu dài, như \"Shop mình nghỉ Chủ nhật\", Zero tự ghi lại và hiện một dòng ngay dưới câu trả lời."), h("a", { class: "nut", href: "#/tro-chuyen" }, "Mở trò chuyện"))),
-      xoa.length > 0 && h("details", { class: "nho-xoa" }, h("summary", {}, bieu("mui_ten", 16), `Đã xoá trong 30 ngày qua (${xoa.length})`), h("ul", {}, xoa.map((d) => h("li", { class: "nho-dong" },
-        h("div", { class: "nho-than" }, h("p", {}, noi(d)), h("p", { class: "nho" }, `Xoá ${lucNao(d.xoa_luc, true)}`)), nut("Lấy lại", () => goi("POST", `/tri-nho/${d.ma}/lay-lai`).then(napLai, baoLoi), { kieu: "nut-chu" })))))].filter(Boolean));
+      !ds.length && !xem.length && (tim ? h("p", { class: "nho giua" }, "Không có điều nào khớp.") : loc === CAN_XEM ? conTrong("Không có điều nào cần xem.") : conTrong("Zero chưa nhớ điều gì. Nói một điều như \"Shop mình nghỉ Chủ nhật\" là Zero ghi lại.", h("a", { class: "nut", href: "#/tro-chuyen" }, "Mở trò chuyện")))].filter(Boolean));
   }
   async function napLai() {
     try { kho = await lay("/tri-nho"); } catch (e) { than.replaceChildren(khoiLoi(e, napLai)); return; }
     nutThem.disabled = false;
-    veHet();
+    datCot(); veHet();
   }
   nutThem.disabled = true;
   await napLai();
 }
 
-export const trang = [{ ma: "tri-nho", ten: "Trí nhớ", tenThe: "Điều đã nhớ", bt: "tri_nho", nhom: "nao", thu: 3, ta: "Điều Zero tự nhớ khi anh chị nói ra, như giờ mở cửa, tên người quen. Không nhớ chữ trong tệp.", ve }];
+export const trang = [{ ma: "tri-nho", ten: "Trí nhớ", tenThe: "Điều đã nhớ", bt: "tri_nho", nhom: "nao", thu: 3, ta: "Điều Zero tự nhớ khi anh chị nói ra, như giờ mở cửa, tên người quen. Không nhớ chữ trong tệp.",
+  cach: ["Cứ trò chuyện như thường. Nói một điều còn đúng lâu dài là Zero tự ghi lại, hiện một dòng dưới câu trả lời.", "Muốn ghi tay thì bấm Thêm, viết một câu.", "Sai thì sửa hay xoá ở đây, lấy lại được trong 30 ngày."], ve }];

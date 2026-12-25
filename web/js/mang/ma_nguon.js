@@ -1,5 +1,5 @@
 // Trang Code: mỗi phiên làm trong một thư mục mã. Bên trái là khung trò chuyện thường ngày, bên phải là thay đổi, tệp, mốc, cửa sổ lệnh.
-import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, hoiXoa, oNhap, bieuMau, lucNao } from "../dom.js";
+import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, hoiXoa, oNhap, bieuMau, lucNao, thuong, khungDs, conTrong } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { taoKhungChat } from "../khung-chat.js";
 import { oSua, veKhac } from "../to-mau.js";
@@ -16,17 +16,21 @@ const thu = (duong) => duong.split(/[\\/]/).filter(Boolean).pop() || duong;
 // ---------- danh sách phiên ----------
 async function trangCode(goc, ma) {
   if (ma) return trangPhien(goc, decodeURIComponent(ma));
-  const oDs = h("div", { class: "ds-the" });
-  goc.append(h("p", { class: "dan" }, "Chọn một thư mục mã rồi nói việc cần làm. Zero sửa tệp ngay trong đó, và giữ mốc trước mỗi lượt để anh chị trả về được."),
-    h("div", { class: "hang" }, nut("Phiên mới", () => hopMoi(r?.goc || []), { bt: "them", kieu: "nut-xac-nhan" }), nut("Đưa phiên Claude Code sang", hopClaude, { bt: "nhap_vao" })), oDs);
   let r;
+  const oTim = h("input", { type: "search", placeholder: "Tìm phiên", "aria-label": "Tìm phiên", oninput: () => r && bay() });
+  const khung = khungDs({ tim: oTim, nut: [nut("Đưa phiên Claude Code sang", hopClaude, { bt: "nhap_vao", kieu: "hep-hinh" }), nut("Phiên mới", () => hopMoi(r?.goc || []), { bt: "them", kieu: "nut-xac-nhan" })] }), oDs = khung.ds;
+  goc.append(khung.el);
   async function nap() {
     try { r = await lay("/ma-nguon"); } catch (e) { return oDs.replaceChildren(khoiLoi(e, nap)); }
-    oDs.replaceChildren(...(r.phien.length ? r.phien.map((p) => h("div", { class: "the-kinh mn-phien" },
+    bay();
+  }
+  function bay() {
+    const q = thuong(oTim.value.trim()), ds = r.phien.filter((p) => thuong(p.ten + " " + p.goc).includes(q));
+    oDs.replaceChildren(ds.length ? h("div", { class: "mn-luoi" }, ds.map((p) => h("div", { class: "the-kinh mn-phien" },
       h("a", { href: "#/code/" + p.ma }, h("h2", {}, p.ten), h("p", { class: "nho" }, p.goc), h("p", { class: "nho" }, [MUC.find(([m]) => m === p.muc)[1], p.nhanh && "bản nháp riêng", lucNao(p.luc, true)].filter(Boolean).join(" · "))),
       h("div", { class: "hang" }, p.dang_chay && huy(["Đang làm", "cho"]), p.pr && p.ci && huy(CI[p.ci]), nutHinh("xoa", "Xoá phiên " + p.ten, () => hoiXoa(`Xoá phiên ${p.ten}?`, p.nhanh ? "Bản nháp riêng cũng được dọn. Còn tệp chưa lưu thì Zero để nguyên và báo lại." : "Tệp trong thư mục giữ nguyên, chỉ bỏ cuộc trò chuyện và các mốc.", "Xoá", async () => {
-        const { con } = await goi("DELETE", "/ma-nguon/" + p.ma); if (con) bao(con, { lau: 12000 }); await nap(); })))))
-      : [h("div", { class: "trong" }, bieu("ma_nguon", 28), h("h2", {}, "Chưa có phiên nào"), h("p", {}, "Bấm Phiên mới, chọn thư mục của một dự án."))]));
+        const { con } = await goi("DELETE", "/ma-nguon/" + p.ma); if (con) bao(con, { lau: 12000 }); await nap(); }))))))
+      : conTrong(q ? "Không có phiên nào khớp." : "Chưa có phiên nào. Bấm Phiên mới rồi chọn thư mục của một dự án."));
   }
   await nap();
 }
@@ -218,4 +222,4 @@ export const duoiTin = (tin) => {
     h("ul", {}, d.tep.slice(0, 6).map((t) => h("li", {}, h("span", { class: "mn-duong" }, t.tep), soDong(t))), d.tong > 6 && h("li", { class: "nho" }, `và ${d.tong - 6} tệp nữa`)));
 };
 
-export const trang = [{ ta: "Nhờ Zero viết và sửa mã trong thư mục của một dự án. Việc hằng ngày thì dùng Trò chuyện.", ma: "code", ten: "Code", bt: "ma_nguon", nhom: "nang", thu: 3, rong: true, chiChu: true, ve: trangCode }];
+export const trang = [{ ta: "Nhờ Zero viết và sửa mã trong thư mục của một dự án. Việc hằng ngày thì dùng Trò chuyện.", ma: "code", ten: "Code", bt: "ma_nguon", nhom: "nang", thu: 3, rong: true, chiChu: true, cach: ["Bấm Phiên mới, chọn một thư mục mã rồi nói việc cần làm.", "Zero sửa tệp ngay trong đó và giữ mốc trước mỗi lượt.", "Chưa ưng thì trả các tệp về mốc trước."], ve: trangCode }];

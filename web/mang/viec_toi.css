@@ -1,4 +1,4 @@
-.vt-trang.vt-trang { max-width: 1080px; }
+.vt-trang.vt-trang { max-width: var(--trang-w); }
 .vt-dau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8) var(--space-16); }
 .vt-hom { font-size: var(--fs-18); font-weight: var(--fw-600); }
 .vt-huy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); }
