@@ -1,6 +1,7 @@
 // Khối Cập nhật Zero ở trang Cài đặt. Bản đã qua bài kiểm trên máy này: bấm một lần là xong. Bản chưa qua: kiểm trước, đạt rồi bấm chuyển.
 import { h, bieu, nut, khoiLoi, baoLoi, hop, lucNao, baoLau } from "../dom.js";
 import { goi, lay } from "../goi.js";
+import { anh } from "../xung-ho.js";
 
 const CHO_MO_LAI = 180000; // Zero im lâu hơn chừng này thì thôi đợi, nói cho người ta biết
 
@@ -32,7 +33,7 @@ function ve() {
     batDau = v.dang ? batDau || Date.now() - r.giay * 1000 : 0;
     truoc = v;
     const bam = (duong, than) => async () => { await goi("POST", duong, than); await nap(); };
-    const xong = r.tu_mo_lai ? "Zero sao lưu, tắt rồi tự mở lại." : "Zero sao lưu rồi chuyển. Sau đó anh chị đóng cửa sổ Zero và mở lại.";
+    const xong = r.tu_mo_lai ? "Zero sao lưu, tắt rồi tự mở lại." : `Zero sao lưu rồi chuyển. Sau đó ${anh()} đóng cửa sổ Zero và mở lại.`;
     const hoi = (tieuDe, nhan, lam) => nut(nhan, () => {
       const d = hop(tieuDe, h("p", {}, `${xong} Bản mới không mở được thì Zero tự về bản cũ, dữ liệu giữ nguyên.`), h("div", { class: "hang cuoi" }, nut("Để sau", () => d.close()),
         nut(nhan, async (e) => { e.currentTarget.disabled = true; try { await lam(); } catch (x) { baoLoi(x); } d.close(); }, { kieu: "nut-xac-nhan" })));
@@ -41,7 +42,7 @@ function ve() {
       v.da_chuyen ? h("p", { role: "status" }, h("strong", {}, "Đã chuyển sang bản mới. Đóng cửa sổ Zero rồi mở lại để dùng.")) : r.ly_do ? h("p", {}, r.ly_do) : !r.den ? h("p", { class: "nho" }, "Đây là bản mới nhất.") : [h("p", {}, h("strong", {}, r.moi.length ? `Có bản mới, ${r.moi.length} thay đổi:` : "Có bản mới.")), h("ul", { class: "cn-moi" }, r.moi.map((t) => h("li", {}, t)))],
       v.dang && dangLam(v), v.loi && khoiLoi({ loi: v.loi, cach_sua: v.cach_sua }),
       r.den && !r.ly_do && !v.dang && !v.da_chuyen && [
-        h("p", { class: "nho" }, san ? "Bản mới đã qua hết bài kiểm và mở được bản sao dữ liệu của máy này." : nhanh ? daQua(nhanh) : "Bản này chưa qua bài kiểm trên máy này nên phải kiểm trước, mất vài phút. Trong lúc đó anh chị vẫn dùng Zero bình thường."),
+        h("p", { class: "nho" }, san ? "Bản mới đã qua hết bài kiểm và mở được bản sao dữ liệu của máy này." : nhanh ? daQua(nhanh) : `Bản này chưa qua bài kiểm trên máy này nên phải kiểm trước, mất vài phút. Trong lúc đó ${anh()} vẫn dùng Zero bình thường.`),
         h("div", { class: "hang" }, san ? hoi("Chuyển sang bản mới?", "Chuyển sang bản mới", bam("/cap-nhat/chuyen", { den: r.den })) : nhanh ? hoi("Cập nhật Zero?", "Cập nhật", bam("/cap-nhat/kiem", { chuyen: true }))
           : nut("Kiểm bản mới", async (e) => { const b = e.currentTarget; b.disabled = true; try { await bam("/cap-nhat/kiem")(); } catch (x) { o.append(khoiLoi(x)); } b.disabled = false; }, { kieu: "nut-xac-nhan" }))]].flat().filter(Boolean));
   }

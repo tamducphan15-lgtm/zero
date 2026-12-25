@@ -6,6 +6,7 @@ import { nghe, vuaGui } from "../linh-vat/nhip.js";
 import { keu, keuDuoc, chuanBi } from "../giao-dien/tieng.js";
 import { ganCot, doiCot, boCot } from "../giao-dien/cot.js";
 import { chonAnh, diaChiAnh } from "../giao-dien/anh.js";
+import { anh } from "../xung-ho.js";
 
 const gd = window.giaoDien;
 gd.luu = (moi) => (phien.toi ? goi("PATCH", "/giao-dien", moi) : Promise.resolve(gd.dat));
@@ -90,8 +91,8 @@ export const caiDat = [{ ten: "Giao diện", thu: 0, o: [["Tông màu", "sáng t
       h("div", { class: "o", "data-muc": "mau-nhan" }, h("span", { class: "gd-nhan", id: "gd-mau" }, "Màu nhấn"), h("div", { class: "gd-mau", role: "radiogroup", "aria-labelledby": "gd-mau" }, Object.entries(MAU).map(([m, chu]) => h("label", { title: chu },
         h("input", { type: "radio", name: "mau", value: m, "aria-label": chu, checked: (gd.dat.mau || "cam") === m, onchange: () => gd.doi({ mau: m }) }), h("span", { style: "--m:" + MAU_LONG[m] }, bieu("xong", 16)))))),
       hang("co", "Cỡ chữ", [["nho", "Nhỏ"], ["vua", "Vừa"], ["lon", "Lớn"], ["rat_lon", "Rất lớn"]], gd.dat.co || "vua"),
-      h("div", { class: "gd-hai" }, muc("ten-tro-ly", oNhap("Tên trợ lý", ten, "Hiện ở góc trái, và là tên anh chị gọi trong chat.")), h("div", { class: "o", "data-muc": "logo" }, h("span", { class: "gd-nhan" }, "Logo"), h("div", { class: "hang" }, diaChiAnh("logo") && h("img", { class: "gd-logo", src: diaChiAnh("logo"), alt: "Logo đang dùng" }), chonAnh("logo", "Chọn logo", false)))),
-      h("div", { class: "gd-hai" }, muc("mui-gio", oNhap("Múi giờ", oChon("mui_gio", MUI), "Đổi giờ hiện trên trang. Việc theo lịch vẫn chạy theo giờ máy.")), muc("tien-te", oNhap("Tiền tệ", oChon("tien", TIEN), "Zero hiểu theo loại tiền này khi anh chị không nói rõ."))),
+      h("div", { class: "gd-hai" }, muc("ten-tro-ly", oNhap("Tên trợ lý", ten, `Hiện ở góc trái, và là tên ${anh()} gọi trong chat.`)), h("div", { class: "o", "data-muc": "logo" }, h("span", { class: "gd-nhan" }, "Logo"), h("div", { class: "hang" }, diaChiAnh("logo") && h("img", { class: "gd-logo", src: diaChiAnh("logo"), alt: "Logo đang dùng" }), chonAnh("logo", "Chọn logo", false)))),
+      h("div", { class: "gd-hai" }, muc("mui-gio", oNhap("Múi giờ", oChon("mui_gio", MUI), "Đổi giờ hiện trên trang. Việc theo lịch vẫn chạy theo giờ máy.")), muc("tien-te", oNhap("Tiền tệ", oChon("tien", TIEN), `Zero hiểu theo loại tiền này khi ${anh()} không nói rõ.`))),
       h("div", { class: "ud-dau", "data-muc": "am-thanh" }, h("div", {}, h("p", {}, "Âm thanh"), h("p", { class: "nho" }, "Tiếng nhẹ khi gửi, khi xong, khi cần bấm và khi bị lỗi.")), h("div", { class: "hang" }, coTieng() && nut("Nghe thử", () => keu("xong"), { bt: "loa", kieu: "nut-chu" }), congTac(coTieng(), "Âm thanh", (co) => gd.doi({ tieng: co ? "bat" : "tat" })))),
       ...(doiCot() ? [h("div", {}, nut("Đặt lại bề rộng các cột", () => { boCot(); ve(); }))] : []));
     if (nay?.name && nay.value) goc.querySelector(`[name=${nay.name}][value="${nay.value}"]`)?.focus();

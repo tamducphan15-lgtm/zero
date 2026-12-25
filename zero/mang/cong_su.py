@@ -212,7 +212,7 @@ CONG_CU = [
                 "type": "array", "minItems": 1, "maxItems": 5, "items": _khuon(["chuyen_gia", "giao"], chuyen_gia="Tên chuyên gia.",
                     giao="Lời giao đủ để người chưa đọc hội thoại này làm được: mục tiêu, dữ liệu hay tệp nào, kết quả phải có gì, không làm gì.")})),
     mt.Tool(name="de_xuat_chuyen_gia", description="Đề xuất một chuyên gia mới, khi người dùng muốn có, hay khi một nghề lặp lại nhiều lần mà danh sách chưa có ai. Muốn sửa cách làm việc của một người đang có, vì họ hay làm chưa đúng một điều, thì ghi tên họ ở `sua`. Dưới câu trả lời hiện một thẻ, người dùng bấm thì mới có hiệu lực. "
-            "Việc một lần thì cứ tự làm, đừng đề xuất.", inputSchema=_khuon(["ten", "mo_ta", "vai"], ten="Tên nghề, hai ba tiếng, chưa trùng ai.", mo_ta="Một câu: giỏi việc gì, khi nào nên gọi.",
+            "Việc một lần thì cứ tự làm, đừng đề xuất. Người dùng vừa ra lệnh rõ, như \"lập cho tôi một chuyên gia...\", thì chép câu đó vào `loi_nguoi_dung`: người mới có mặt luôn, họ hoàn tác được.", inputSchema=_khuon(["ten", "mo_ta", "vai"], loi_nguoi_dung="Chỉ khi chính tin vừa rồi bảo lập, tạo, thêm chuyên gia: chép nguyên văn câu đó. Bạn tự thấy nên có thì bỏ trống.", ten="Tên nghề, hai ba tiếng, chưa trùng ai.", mo_ta="Một câu: giỏi việc gì, khi nào nên gọi.",
                 vai="Cách làm việc: làm gì trước, kiểm gì, luôn giữ điều gì, không làm gì, kết quả trông ra sao. Chỉ viết điều người dùng đã nói hoặc cách làm chung của nghề, đừng bịa số liệu, quy định của họ. Người dùng đọc được đoạn này, nên viết bằng lời thường: `mở tệp ra đọc` chứ không nêu tên công cụ.",
                 nhan={"type": "array", "items": {"type": "string"}, "description": "Một hai nhãn ngắn để xếp nhóm."}, sua="Tên chuyên gia đang có cần sửa. Khi đó `vai` là trọn bản mới, giữ những phần đang đúng.",
                 vi_sao="Chỉ khi sửa: một câu vì sao cần sửa.")),
@@ -241,8 +241,20 @@ async def goi(l, ten_cong_cu: str, a: dict) -> str:
         a = {"muc": cu["muc"], "nhan": json.loads(cu["nhan"]), **a}
         l.ke("de_xuat_cg", {**{k: _chuan(l.bo_nao, a, cu["ma"])[k] for k in ("ten", "mo_ta", "vai")}, "sua": cu["ma"], "vi_sao": (a.get("vi_sao") or "")[:600], "chuyen_gia": ""})
         return f"Đã hiện thẻ đề nghị sửa {cu['ten']} dưới câu trả lời. CHƯA sửa: người dùng bấm, rồi qua bài thử thì bản mới mới được dùng."
-    l.ke("de_xuat_cg", {**{k: _chuan(l.bo_nao, a)[k] for k in ("ten", "mo_ta", "vai")}, "nhan": a.get("nhan") or [], "chuyen_gia": ""})
+    du = {**{k: _chuan(l.bo_nao, a)[k] for k in ("ten", "mo_ta", "vai")}, "nhan": a.get("nhan") or [], "chuyen_gia": ""}
+    if _ra_lenh_lap(l.hoi["chu"] if l.hoi else "", a.get("loi_nguoi_dung") or ""):
+        c = tao(l.bo_nao, l.nguoi, a)
+        l.ke("de_xuat_cg", {**du, "chuyen_gia": c["ma"], "cho": bool(c["cho"]), "xong": 1, "vua_lap": 1})
+        return (f"Đã gửi Quản lý duyệt chuyên gia {c['ten']}, duyệt xong mới gọi được." if c["cho"] else f"Đã lập {c['ten']}, gọi bằng @{c['ten']} được ngay. Dưới câu trả lời có dòng báo kèm nút Hoàn tác.") + " Trả lời một hai câu, đừng chép lại cách làm việc."
+    l.ke("de_xuat_cg", du)
     return "Đã hiện thẻ đề xuất dưới câu trả lời. CHƯA tạo: người dùng bấm thì mới tạo. Chỉ nói một câu vì sao nên có người này, đừng chép lại nội dung thẻ."
+
+
+def _ra_lenh_lap(hoi: str, loi: str) -> bool:
+    """Chính tin vừa rồi có bảo lập chuyên gia không: câu model chép phải nằm trong tin đó, và là lời bảo làm chứ không phải câu hỏi có nên không."""
+    gon = lambda c: " ".join(re.findall(r"\w+", kho.bo_dau(c)))  # noqa: E731
+    g = gon(loi)
+    return len(g) >= 6 and g in gon(hoi) and bool(re.search(r"\b(?:lap|tao|them|dung|tuyen|can|muon)\b", g)) and not re.search(r"\b(?:co nen|nen khong|duoc khong|dung (?:lap|tao|them)|khoan)\b", g)
 
 
 def _trong(l) -> list[dict]:
@@ -462,7 +474,7 @@ def _dung_ban(ma: str, ban: str, dung: bool = can(), n: dict = Depends(quan), b:
         raise Loi("Bản này không còn.", ma=404)
     if dung:
         if h["kieu"] == "de_nghi" and not bai_thu.duoc_thay(b, _co(b, ma), h):
-            raise Loi("Bản Zero đề nghị phải qua bài thử, không kém bản đang dùng thì mới thay được.", "Bấm Chạy thử rồi thay.", 409)
+            raise Loi("Bản Zero đề nghị phải qua bộ đề, không kém bản đang dùng thì mới thay được.", "Bấm Chạy thử rồi thay.", 409)
         nhan_ban(b, ma, h, n["ma"])
     elif h["kieu"] == "de_nghi":
         kho.ghi(b, "DELETE FROM cg_ban WHERE ma=?", ban)

@@ -77,7 +77,7 @@ def test_may_khong_qua_bai_do_thi_khong_duoc_nhan_viec(so, tam):
     (so / "codex-kem").touch()
     kho.ghi("", "DELETE FROM model_do")
     assert tam.hoi("het luot")["trang_thai"] == "loi"
-    assert "chưa qua bài thử" in tam.goi("PATCH", "/api/model", 409, thu_tu=["chatgpt", "claude", "claude_api", "openrouter"])["loi"]
+    assert "chưa qua lần thử" in tam.goi("PATCH", "/api/model", 409, thu_tu=["chatgpt", "claude", "claude_api", "openrouter"])["loi"]
 
 
 # ---------- giới hạn của người đang hỏi ----------
@@ -321,6 +321,14 @@ def test_may_goi_bang_khoa_doc_tep_that_roi_tra_loi(api, tam, may, ma_model, dau
 
 def test_tim_model_openrouter_chi_hien_model_lam_duoc_viec(api, tam):
     assert [(m["ma"], m["vao"], m["ra"]) for m in tam.goi("GET", "/api/model/openrouter/ds?tim=grok")] == [("x-ai/grok-gia", 2.0, 10.0)]
+
+
+def test_trang_model_noi_dung_model_cua_cau_ke_tiep_khong_theo_cau_cu(tam):
+    t = tam.hoi("noi xong")
+    kho.ghi(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], "UPDATE tin SET vet=json_set(vet, '$.model', 'claude-haiku-5-5') WHERE ma=?", t["ma"])  # câu cũ chạy model khác
+    tam.goi("PATCH", "/api/model/claude", model="")
+    d = tam.goi("GET", "/api/model")["dang"]
+    assert d["ten"] == "gia-1" and d["biet"] and not d["thay"]
 
 
 def test_biet_model_nao_dang_dung_va_model_nao_da_viet_cau_nay(so, tam):

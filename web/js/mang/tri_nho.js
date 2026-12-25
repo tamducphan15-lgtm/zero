@@ -1,9 +1,11 @@
 // Trí nhớ: dòng "Đã nhớ" dưới câu trả lời, và trang xem, tìm, sửa, xoá điều Zero đang biết cùng sổ người, cửa hàng.
-import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, lucNao, thuong, escDong, khungDs, conTrong } from "../dom.js";
+import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, thuong, escDong, khungDs, conTrong } from "../dom.js";
 import { goi, lay } from "../goi.js";
+import { anh } from "../xung-ho.js";
+import { ngayGio } from "../ngay-gio.js";
 
 const noi = (d) => (d.ten ? [h("strong", {}, d.ten), d.chu && ", " + d.chu] : d.chu);
-const ngay = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4);
+const ngay = (iso) => ngayGio(iso, { gio: false });
 
 // Điều mới có vẻ trái điều cũ: người chọn, chưa chọn thì Zero chưa dùng.
 function hoi(d, xong) {
@@ -58,7 +60,7 @@ async function ve(goc) {
   let kho, tim = "", loc = TAT_CA;
   const than = h("div", { class: "ds-the" }), oThem = h("div", { hidden: true });
   const oTim = h("input", { type: "search", placeholder: "Tìm trong trí nhớ", "aria-label": "Tìm trong trí nhớ", oninput: () => khung.chon(TAT_CA) }); // gõ là tìm trong mọi điều
-  const dongThem = () => { oThem.hidden = true; oThem.replaceChildren(); };
+  const dongThem = () => { oThem.hidden = true; oThem.replaceChildren(); nutThem.focus({ preventScroll: true }); };
   const nutThem = nut("Thêm", () => { if (!oThem.hidden) return dongThem(); oThem.hidden = false; oThem.replaceChildren(oViet()); oThem.querySelector("textarea").focus(); }, { bt: "them", kieu: "nut-xac-nhan" });
   const khung = khungDs({ nhan: "Lọc trí nhớ", tim: oTim, nut: nutThem, doi: (ma) => { loc = ma; if (ma) oTim.value = ""; tim = thuong(oTim.value.trim()); if (kho) veHet(); } });
   goc.append(khung.el); khung.ds.append(oThem, than);
@@ -97,7 +99,7 @@ async function ve(goc) {
       const ma = Object.entries(d.ma_ud);
       el.replaceChildren(h("div", { class: "nho-than" }, h("p", {}, noi(d)),
         d.goi_khac.length > 0 && h("p", { class: "nho" }, "Còn gọi: " + d.goi_khac.join(", ")), ma.length > 0 && h("p", { class: "nho" }, "Mã: " + ma.map(([k, v]) => `${k} ${v}`).join(", ")),
-        h("p", { class: "nho" }, `Ghi ngày ${ngay(d.luc)}`, d.hoi_thoai && [" · ", h("a", { href: `#/tro-chuyen/${d.hoi_thoai}/${d.nguon}` }, "Xem lúc nói")]),
+        h("p", { class: "nho" }, `Ghi ${ngay(d.luc)}`, d.hoi_thoai && [" · ", h("a", { href: `#/tro-chuyen/${d.hoi_thoai}/${d.nguon}` }, "Xem lúc nói")]),
         d.cu.length > 0 && h("details", { class: "nho" }, h("summary", {}, bieu("mui_ten", 14), `Đã đổi ${d.cu.length} lần`), h("ul", {}, d.cu.map((c) => h("li", {}, `${ngay(c.tu)} tới ${ngay(c.den)}: `, noi(c)))))),
       h("div", { class: "nho-nut" }, nutHinh("sua", "Sửa", sua), nutHinh("xoa", "Xoá", () => xoa().catch(baoLoi))));
     };
@@ -125,11 +127,11 @@ async function ve(goc) {
   function veHet() {
     const khop = (d) => !tim || tim.split(/\s+/).every((t) => thuong([d.ten, d.chu, ...d.goi_khac, ...Object.values(d.ma_ud)].join(" ")).includes(t));
     if (loc === DA_XOA) return than.replaceChildren(the("Đã xoá", h("p", { class: "nho" }, "Giữ 30 ngày kể từ lúc xoá."), h("ul", {}, kho.da_xoa.map((d) => h("li", { class: "nho-dong" },
-      h("div", { class: "nho-than" }, h("p", {}, noi(d)), h("p", { class: "nho" }, `Xoá ${lucNao(d.xoa_luc, true)}`)), nut("Lấy lại", () => goi("POST", `/tri-nho/${d.ma}/lay-lai`).then(napLai, baoLoi), { kieu: "nut-chu" }))))));
+      h("div", { class: "nho-than" }, h("p", {}, noi(d)), h("p", { class: "nho" }, `Xoá ${ngayGio(d.xoa_luc)}`)), nut("Lấy lại", () => goi("POST", `/tri-nho/${d.ma}/lay-lai`).then(napLai, baoLoi), { kieu: "nut-chu" }))))));
     const xem = tim || ![TAT_CA, CAN_XEM].includes(loc) ? [] : canXemDs(), ds = loc === CAN_XEM ? [] : kho.dieu.filter((d) => !d.hoi && khop(d) && (!loc || d.loai === loc));
     // Đang xem tất cả thì mỗi loại hiện vài điều đầu, phần còn lại nằm ở dòng lọc của loại đó
     const nhom = (o) => Object.entries(o).map(([k, ten]) => [k, ten, ds.filter((d) => d.loai === k)]).filter(([, , x]) => x.length).map(([k, ten, x]) => { const gon = !loc && !tim && x.length > MOI_NHOM; return the(ten, h("ul", {}, (gon ? x.slice(0, MOI_NHOM) : x).map(dong)), gon && nut(`Xem tất cả ${x.length}`, () => khung.chon(k), { kieu: "nut-chu" })); });
-    than.replaceChildren(...[xem.length > 0 && the("Cần anh chị xem", h("ul", {}, xem.map(canXem))), ...nhom(kho.loai), ...nhom(kho.loai_so),
+    than.replaceChildren(...[xem.length > 0 && the(`Cần ${anh()} xem`, h("ul", {}, xem.map(canXem))), ...nhom(kho.loai), ...nhom(kho.loai_so),
       !ds.length && !xem.length && (tim ? h("p", { class: "nho giua" }, "Không có điều nào khớp.") : loc === CAN_XEM ? conTrong("Không có gì phải xem lại. Zero đang nhớ đúng.") : conTrong("Zero chưa nhớ điều gì. Nói một điều như \"Shop mình nghỉ Chủ nhật\" là Zero ghi lại.", h("a", { class: "nut", href: "#/tro-chuyen" }, "Mở trò chuyện")))].filter(Boolean));
   }
   async function napLai() {

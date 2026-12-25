@@ -274,6 +274,9 @@ def viec_dai():
     xong("Hết đợt.")
 
 
+if lay("--output-format") == "stream-json" and not lay("--mcp-config"):  # Zero chỉ hỏi model mặc định là gì rồi tắt
+    ra(type="system", subtype="init", session_id="", model="gia-1")
+    sys.exit()
 may = json.loads(Path(lay("--mcp-config")).read_text("utf-8"))["mcpServers"]
 loi_dan = Path(lay("--append-system-prompt-file")).read_text("utf-8")
 phien = lay("--resume")

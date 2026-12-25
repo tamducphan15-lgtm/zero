@@ -1,6 +1,8 @@
 // Trang Của tôi: việc mình tự làm, lịch hẹn, thói quen. Của riêng từng người, kể cả Chủ cũng không xem được của người khác.
 import { NET, h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, thuong, gonTen, escDong, khungDs, conTrong } from "../dom.js";
 import { goi, lay } from "../goi.js";
+import { troi } from "../troi.js";
+import { ngayGio, hoaDau } from "../ngay-gio.js";
 
 Object.assign(NET, {
   cua_toi: "M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4 12 14l-3-3",
@@ -33,10 +35,11 @@ let lamMoi; // trang đang mở thì nạp lại sau khi bấm ở chuông
 
 // ---------- chữ ngày giờ ----------
 function noiHan(han, nay) {
-  const ngay = han.slice(0, 10), gio = han.slice(11), cach = Math.round((new Date(ngay) - new Date(nay.slice(0, 10))) / 864e5), d = new Date(ngay + "T00:00");
-  const chu = cach === 0 ? "Hôm nay" : cach === 1 ? "Ngày mai" : cach === -1 ? "Hôm qua" : `${THU_DAI[(d.getDay() + 6) % 7]}, ${d.getDate()}/${d.getMonth() + 1}`;
-  return gio ? `${gio} ${cach >= -1 && cach <= 1 ? chu.toLowerCase() : chu}` : chu[0].toUpperCase() + chu.slice(1);
+  const chu = ngayGio(han, { nay: new Date(nay.slice(0, 10) + "T12:00") });
+  return han.length > 10 ? chu : hoaDau(chu);
 }
+// Việc đã quá hạn: "Trễ 6 ngày", trong hôm nay thì nói giờ đã qua
+function noiTre(han, nay) { const n = Math.round((new Date(nay.slice(0, 10)) - new Date(han.slice(0, 10))) / 864e5); return n > 0 ? `Trễ ${n} ngày` : `Trễ, hẹn ${noiHan(han, nay)}`; }
 
 // ---------- chúc mừng: nhẹ, một giây, không chắn gì ----------
 // Lời chúc và câu báo vừa xong là một lời báo, để "Hoàn tác" không bị lời chúc thay mất
@@ -106,12 +109,14 @@ function dongMuc(m, k) {
     const quen = m.loai === "thoi_quen", vua = `Xong: ${gonTen(m.ten)}. `;
     if (co) { o.classList.add("vua"); mung(o, r.mung, quen ? "" : vua, !quen && r.doi ? hoanTac(r.doi) : undefined); }
     if (!quen && !(co && r.mung.length)) lui(r.doi, co ? vua.trim() : "Đã bỏ dấu xong.");
-    await new Promise((x) => setTimeout(x, co ? 260 : 0));
+    // Việc vừa xong đứng yên cho mắt kịp thấy dấu tích, mờ đi, rồi dòng dưới mới trôi lên
+    const di = co && !quen && el.isConnected;
+    if (di) { k.giu = performance.now() + 700; el.classList.add("vt-xong"); await new Promise((x) => setTimeout(x, 450)); el.classList.add("vt-di"); await new Promise((x) => setTimeout(x, 150)); k.giu = 0; k.troi = true; } else await new Promise((x) => setTimeout(x, co ? 260 : 0));
     await k.nap();
   };
   const xoa = lam(async () => { const r = await goi("DELETE", duong(m)); await k.nap(); lui(r.doi, `Đã xoá "${gonTen(m.ten)}".`); });
   const xongBuoc = m.buoc.filter((b) => b.xong).length, zero = m.zero;
-  const phu = [m.han && h("span", { class: m.qua && m.loai === "viec" ? "vt-qua" : "" }, (m.qua && m.loai === "viec" ? "Quá hạn, " : "") + noiHan(m.han, k.nay)), m.lap_chu && h("span", {}, "Lặp ", m.lap_chu), m.buoc.length > 0 && h("span", {}, `${xongBuoc}/${m.buoc.length} bước`),
+  const phu = [m.han && h("span", { class: m.qua && m.loai === "viec" ? "vt-qua" : "" }, m.qua && m.loai === "viec" ? noiTre(m.han, k.nay) : noiHan(m.han, k.nay)), m.lap_chu && h("span", {}, "Lặp ", m.lap_chu), m.buoc.length > 0 && h("span", {}, `${xongBuoc}/${m.buoc.length} bước`),
     zero && h("span", { class: "vt-zero" }, { doi: "Zero sắp làm", dang: "Zero đang làm", cho_lai: "Zero đang làm", xong: "Zero đã làm, xem kết quả", hong: "Zero chưa làm được", chua_lam: "Chưa làm, thẻ hỏi chưa được Đồng ý", dung: "Đã dừng" }[zero.trang_thai] || "Đã giao Zero")];
   if (m.loai === "thoi_quen") phu.push(h("span", {}, m.chuoi ? `${m.chuoi} ngày liền` : "Chưa có chuỗi"), m.chuoi > 0 && m.toi_moc && h("span", {}, `còn ${m.toi_moc - m.chuoi} tới mốc ${m.toi_moc}`), m.nghi > 0 && h("span", {}, `còn được nghỉ ${m.con_nghi} ngày`));
   const hom = k.nay.slice(0, 10), xongHom = m.loai === "thoi_quen" && m.tuan.at(-1).xong;
@@ -249,7 +254,9 @@ async function ve(goc, maTim) {
     if (!goc.isConnected) return;
     if (!document.hidden) try {
       const d = await lay("/cua-toi"), moi = JSON.stringify({ ...d, nay: d.nay.slice(0, 15) });
-      if (moi !== cu && !goc.querySelector("select:focus")) { cu = moi; dung(d); }
+      if (k.giu > performance.now()) { hen = setTimeout(nap, 700); return; } // đang có một việc vừa tích đứng đợi mờ đi
+      if (moi !== cu && !goc.querySelector("select:focus")) { cu = moi; if (k.troi) troi(hai, () => [...hai.querySelectorAll("li[data-ma], .vt-nhom > h3")].filter((x) => x.checkVisibility()), () => dung(d), (x) => x.dataset.ma || x.firstChild.data); else dung(d); }
+      k.troi = false;
       napNgoai(d);
       if (maTim) { const t = goc.querySelector(`[data-ma="${CSS.escape(maTim)}"]`); maTim = null; if (t) { t.scrollIntoView({ block: "center" }); t.classList.add("chi-vao"); } }
     } catch (e) { if (!cu) trai.replaceChildren(khoiLoi(e, nap)); }

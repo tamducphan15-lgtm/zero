@@ -156,7 +156,15 @@ async def lam_lai(bo_nao: str, n: dict, lan: str, cho: list[str]) -> None:
 
 
 # ---------- cho trang xem ----------
-NGAN = 400  # chữ cái: kết quả ngắn hơn chừng này thì hiện trọn, giữ xuống dòng
+NGAN, DONG, DAI_DONG = 400, 6, 110  # kết quả ngắn hơn chừng này chữ cái thì hiện trọn, giữ xuống dòng. Dài hơn mà chỉ vài dòng, như bản tin sáng, thì dòng nào cũng còn mặt, mỗi dòng tối đa chừng này chữ cái
+
+
+def _cat(chu: str, tran: int) -> str:
+    """Cắt ở hết câu gần cuối, không có thì hết từ, kèm dấu ba chấm."""
+    if len(chu) <= tran:
+        return chu
+    cau = [m.end() for m in re.finditer(r"[^\d\s][.!?](?=\s)", chu[:tran + 1])]
+    return chu[:cau[-1]] if cau and cau[-1] >= tran * 0.4 else chu[:tran].rsplit(" ", 1)[0].rstrip(",;:") + "…"
 
 
 def tom_tat(chu: str, tran: int = 180) -> str:
@@ -164,13 +172,12 @@ def tom_tat(chu: str, tran: int = 180) -> str:
     chu = re.sub(r"^\s*(```|~~~).*?(?:^\s*\1.*?$|\Z)", "", chu, flags=re.S | re.M)
     chu = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", chu)
     doan = [re.sub(r"[*`]+|^\s*(?:#+|>|[-+])\s+", "", d).strip() for d in chu.splitlines() if not re.match(r"\s*\|", d) and re.search(r"\w", d)]
-    if len(ca := "\n".join(re.sub(r"\s+", " ", d) for d in doan)) <= NGAN:
+    dong = [re.sub(r"\s+", " ", d) for d in doan]
+    if len(ca := "\n".join(dong)) <= NGAN:
         return ca
-    chu = re.sub(r"\s+", " ", " ".join(doan))
-    if len(chu) <= tran:
-        return chu
-    cau = [m.end() for m in re.finditer(r"[^\d\s][.!?](?=\s)", chu[:tran + 1])]
-    return chu[:cau[-1]] if cau else chu[:tran].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+    if 1 < len(dong) <= DONG:
+        return "\n".join(_cat(d, DAI_DONG) for d in dong)
+    return _cat(" ".join(dong), tran)
 
 
 def _lan(bo_nao: str, nguoi_: str, lan: str) -> dict:
@@ -308,10 +315,10 @@ async def doi_che_do(che: str = can(), n: dict = Depends(ai), b: str = Depends(b
 
 
 @router.post("/api/bang-viec/lan/{lan}/xem")
-def xem_lan(lan: str, n: dict = Depends(ai), b: str = Depends(bo)):
-    """Dùng kết quả, hay bỏ qua lần hỏng: cất khỏi phần Cần anh chị."""
+def xem_lan(lan: str, bo_dau: bool | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+    """Dùng kết quả, hay bỏ qua lần hỏng: cất khỏi phần Cần anh chị. `bo_dau`: Hoàn tác, đưa lại lên đó."""
     _lan(b, n["ma"], lan)
-    kho.ghi(b, "INSERT INTO bv_lan(lan, xem) VALUES(?,1) ON CONFLICT(lan) DO UPDATE SET xem=1", lan)
+    kho.ghi(b, "INSERT INTO bv_lan(lan, xem) VALUES(?,?) ON CONFLICT(lan) DO UPDATE SET xem=excluded.xem", lan, int(not bo_dau))
     return {}
 
 

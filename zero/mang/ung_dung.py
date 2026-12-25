@@ -158,10 +158,10 @@ async def _chay_ca(bo_nao: str, ma: str, ca: list[dict], thieu_khoa: bool) -> tu
     if thieu := [c.name for c in cc if not all(x in kho.bo_dau(c.description or "") for x in ("dung khi", "khong dung"))]:
         raise Loi(f"Lời tả của {', '.join(thieu)} chưa nói rõ lúc nào dùng.", "Thêm \"Dùng khi ...\" và \"Không dùng khi ...\" vào lời tả của hàm.")
     if chua := [c.name for c in cc if c.name not in doi and c.name not in {k["viec"] for k in ket}]:
-        raise Loi(f"Chưa có ca mẫu cho {', '.join(chua)}.")
+        raise Loi(f"Chưa có câu thử cho {', '.join(chua)}.")
     sai = [k for k in ket if k["dat"] is False]
     if sai and not thieu_khoa:
-        raise Loi("Sai ca mẫu. " + " ".join(f"{k['viec']}({json.dumps(k['vao'], ensure_ascii=False)}) phải có {k['phai_co']} mà ra: {k['ra'][:400]}" for k in sai), "Xem công thức hay ca mẫu sai rồi sửa đúng chỗ sai.")
+        raise Loi("Sai câu thử. " + " ".join(f"{k['viec']}({json.dumps(k['vao'], ensure_ascii=False)}) phải có {k['phai_co']} mà ra: {k['ra'][:400]}" for k in sai), "Xem công thức hay ca mẫu sai rồi sửa đúng chỗ sai.")
     ket_noi.luu_cong_cu(bo_nao, ma, cc)
     dong = [f"- {k['viec']} {json.dumps(k['vao'], ensure_ascii=False)}: {k['ra'][:300]}" for k in ket]
     return f"Chạy được, có {len(cc)} việc: {', '.join(c.name for c in cc)}. Ca mẫu đúng {sum(bool(k['dat']) for k in ket)} trên {sum(k['dat'] is not None for k in ket)}{', phần sai có thể do chưa có khoá' if sai else ''}.\n" + "\n".join(dong), ket

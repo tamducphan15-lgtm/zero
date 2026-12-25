@@ -218,6 +218,7 @@ def test_may_tinh_mo_san_cuoc_doi_lau_nhat_ma_chua_tinh_la_da_doc(p, lan, tam): 
     expect(p).to_have_url(re.compile(f"#/khach/{c}$"))
     p.wait_for_timeout(500)
     assert chua_doc() == 0
+    o.fill("")  # bỏ câu Zero để sẵn, tự viết
     o.press_sequentially("Dạ")
     expect(o).to_have_value("Dạ")
     o.fill("")
@@ -278,7 +279,7 @@ def test_mo_cuoc_la_go_duoc_ngay_lui_mot_lan_ve_danh_sach(p, lan, tam):  # noqa:
     expect(p.locator(".kh-dau")).to_contain_text("Đơn đợi xác nhận")  # trả lời rồi mà đơn chưa ai xác nhận thì vẫn là đang chờ người
     for d in tam.goi("GET", "/api/don-khach")["ds"]:
         tam.goi("POST", f"/api/don-khach/{d['ma']}/bo")
-    expect(p.locator('.muc[href="#/khach"]')).not_to_have_attribute("data-moi", re.compile("."))
+    expect(p.locator('.muc[href="#/khach"]')).not_to_have_attribute("data-moi", re.compile("."), timeout=10000)
 
 
 def test_dia_chi_cu_cua_bot_con_mo_duoc_va_form_kenh_co_dia_chi_rieng(p, lan):  # noqa: F811
@@ -359,3 +360,39 @@ def test_tra_loi_xong_thi_moi_sang_khach_dang_doi_ke_tiep(p, lan, dia_chi, tam):
     o.fill("Dạ 45.000 đ ạ")
     o.press("Enter")
     expect(p.locator(".kh-ke")).to_contain_text("Đã trả lời hết khách đang chờ")
+
+
+def test_khach_dang_doi_thi_cau_soan_san_trong_o_enter_la_gui_roi_khach_ke_troi_len(p, lan, dia_chi, tam):  # noqa: F811
+    """Không ai phải bấm Zero soạn. Chưa bấm gì thì khách chưa nhận gì. Có câu dài thì nút Gửi vẫn nằm trong màn."""
+    import httpx
+    for d in tam.goi("GET", "/api/don-khach")["ds"]:
+        tam.goi("POST", f"/api/don-khach/{d['ma']}/bo")
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot sẵn", chuyen_gia="moi", dat={"shop": "Tiệm Sẵn"})["ma"]
+    nao, ma = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], {}
+    dai = "Dạ quán có chỗ ngồi ngoài hiên ạ. " * 12
+    for ten, hoi in (("Chị Ba", "Có bàn ngoài trời không đáp: Dạ có bàn ngoài hiên ạ"), ("Anh Tư", f"Ngồi đâu mát em đáp: {dai}")):
+        with httpx.Client(base_url=f"{dia_chi}/s/khung/{lan.k['ngoai']}") as web:
+            web.headers["X-Phien"] = web.post("/vao").json()["phien"]
+            web.post("/tin", json={"chu": hoi, "ma_tin": uuid.uuid4().hex}).raise_for_status()
+        c = kho.mot(nao, "SELECT ma, khach FROM kh_cuoc ORDER BY rowid DESC LIMIT 1")
+        tam.goi("PATCH", f"/api/khach/ho-so/{c['khach']}", ten=ten)
+        ma[ten] = c["ma"]
+    p.set_viewport_size({"width": 1280, "height": 800})
+    p.goto("/#/khach/" + ma["Anh Tư"])
+    o = p.get_by_role("textbox", name="Trả lời khách")
+    expect(o).to_have_value(re.compile("ngoài hiên"), timeout=15000)
+    nut = p.get_by_role("button", name="Gửi", exact=True).bounding_box()
+    assert nut["y"] + nut["height"] <= 800 and p.locator(".kh-tin").bounding_box()["height"] > 200
+    expect(p.get_by_role("button", name="Chép câu trả lời")).to_be_visible()
+    da_gui = lambda m: kho.mot(nao, "SELECT count(*) n FROM kh_tin WHERE cuoc=? AND vai<>'khach'", m)["n"]  # noqa: E731
+    p.wait_for_timeout(600)
+    assert da_gui(ma["Anh Tư"]) == da_gui(ma["Chị Ba"]) == 0
+    o.press("Enter")
+    expect(p.locator(".kh-ai h2")).not_to_have_text("Anh Tư", timeout=10000)
+    assert da_gui(ma["Anh Tư"]) == 1 and da_gui(ma["Chị Ba"]) == 0
+    p.goto("/#/khach/" + ma["Chị Ba"])
+    expect(o).to_have_value("Dạ có bàn ngoài hiên ạ", timeout=15000)
+    o.fill("Dạ có 5 bàn ngoài hiên ạ")  # người sửa thì không bị câu soạn đè lại
+    p.wait_for_timeout(3000)
+    expect(o).to_have_value("Dạ có 5 bàn ngoài hiên ạ")
+    tam.goi("DELETE", f"/api/bot-khach/{bot}")

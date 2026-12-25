@@ -1,7 +1,8 @@
 // Trang Chất lượng: Zero đúng bao nhiêu, sai vì đâu, tốn bao nhiêu; và nút đưa câu đã sửa vào bộ đề của bộ não.
-import { h, bieu, nut, khoiLoi, bao, baoLoi, lucNao } from "../dom.js";
+import { h, bieu, nut, khoiLoi, bao, baoLoi } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { oSo, voiTruoc } from "../o-so.js";
+import { ngayGio } from "../ngay-gio.js";
 
 const ngayThang = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
 const tien = (n) => (n > 0 && n < 0.01 ? "dưới 0,01" : n.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + " đô";
@@ -9,7 +10,7 @@ const so = (n) => String(n);
 
 const SO = [ // khoá, tên, cách viết, tăng là tốt hay xấu, lệch bao nhiêu mới đáng nói, một ý giải thích, đơn vị
   ["dung_ngay", "Đúng ngay", so, true, 5, "Dùng được luôn, không phải sửa.", "trên 100 câu"],
-  ["sua", "Phải sửa", so, false, 3, "Câu anh chị bảo chưa đúng.", "trên 100 câu"],
+  ["sua", "Phải sửa", so, false, 3, "Câu trả lời bị bảo là chưa đúng.", "trên 100 câu"],
   ["chan", "Tự bắt lỗi", so, null, 3, "Zero thấy sai và sửa trước khi giao.", "trên 100 câu"],
   ["tien", "Tiền một câu đúng", (n) => tien(n).replace(" đô", ""), false, 0.02, "Theo giá bán lẻ. Gói tháng không phải trả thêm.", "đô"],
   ["dem", "Nhớ sẵn, khỏi đọc lại", (n) => n + "%", true, 5, "Tụt mạnh là trả lời chậm và tốn hơn."],
@@ -64,7 +65,7 @@ function veChung(c) {
   return h("section", { class: "the-kinh khoi", "aria-label": "Bộ đề chuẩn" }, h("h2", {}, `Bộ đề chuẩn: đúng ${c.thuong.dat + c.kin.dat} trong ${c.thuong.tong + c.kin.tong} câu`),
     h("p", {}, `Câu thường đúng ${c.thuong.dat} trong ${c.thuong.tong}, câu giữ kín đúng ${c.kin.dat} trong ${c.kin.tong}. Câu giữ kín không ai xem khi sửa Zero: nhóm này thấp hơn hẳn thì Zero mới chỉ thuộc đề.`),
     h("p", { class: "nho" }, c.so_sanh), c.truot.length > 0 && h("p", { class: "nho" }, "Trượt: ", c.truot.join("; "), "."),
-    h("p", { class: "nho" }, `Đo ${lucNao(c.luc, true)}, bản code ${c.ban}, lời dẫn ${c.dan}, ${c.model}, hết ${tien(c.tien)}.`));
+    h("p", { class: "nho" }, `Đo ${ngayGio(c.luc)}, bản code ${c.ban}, lời dẫn ${c.dan}, ${c.model}, hết ${tien(c.tien)}.`));
 }
 
 function veDe(d, nap) {
@@ -75,7 +76,7 @@ function veDe(d, nap) {
   };
   const doi = l && d.truoc && l.dat !== d.truoc.dat ? (l.dat ? " Lần trước chưa đạt." : " Lần trước đạt.") : "";
   return h("li", {}, h("p", { class: "ba-dong", title: d.cau }, h("strong", {}, d.cau)), h("p", { class: "nho nhieu-dong" }, "Phải đạt: ", d.dat_la),
-    h("div", { class: "hang" }, l ? h("span", { class: "huy " + (l.dat ? "tot" : "loi") }, l.dat ? "Đạt" : "Chưa đạt") : h("span", { class: "huy" }, "Chưa chạy"), l && h("span", { class: "nho cl-vi" }, l.vi_sao, doi, " ", lucNao(l.luc, true)),
+    h("div", { class: "hang" }, l ? h("span", { class: "huy " + (l.dat ? "tot" : "loi") }, l.dat ? "Đạt" : "Chưa đạt") : h("span", { class: "huy" }, "Chưa chạy"), l && h("span", { class: "nho cl-vi" }, l.vi_sao, doi, " ", ngayGio(l.luc)),
       nut("Bỏ câu này", xoa, { bt: "xoa", kieu: "nut-chu day" })));
 }
 

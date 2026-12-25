@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, Body, Depends
 
 from .. import dong_co, kho, kiem_khach, nhat_ky
-from ..duong import ai, bo, can
+from ..duong import ai, bo, can, tuy
 from ..loi import Loi
 from . import khach
 from .cong_su import la_quan_ly, quan
@@ -63,7 +63,7 @@ def ra(b: str, d: dict) -> dict:
     nd = json.loads(d["nd"])
     hua = _con_hua(nd, json.loads(d["hua"] or "{}"))
     soat, nghi = _dang_soat(b, d), _khach_nghi(b, d)
-    return {**nd, "hen": nd["luc"], "lay": _lay(nd), "hua": {"doi": hua, "moi": _ke(d["kieu"], nd, hua), "cu": _ke(d["kieu"], nd, {k: nd[k] for k in hua}), "xin": bool(json.loads(d["hua"]).get("xin"))} if hua else None, **{k: d[k] for k in ("ma", "so", "kieu", "cuoc", "khach", "trang_thai", "luc", "chot_luc", "giao_luc")}, "phi": nd.get("phi"), "tu_chot": bool(d["tu_chot"]), "nguoi": khach._ten_nguoi(d["nguoi"]), "tong": _tong(nd), "phai_tra": _phai_tra(nd), "thieu": _thieu(d["kieu"], nd), "chan": _chan(d["kieu"], nd), "soat": "" if d["trang_thai"] == "bo" or d["giao_luc"] else "dang" if soat else "chua" if d["chua_soat"] else "", "soat_khach": soat == "khach" or not soat and d["chua_soat"] == 2,
+    return {**nd, "hen": nd["luc"], "lay": _lay(nd), "hua": {"doi": hua, "moi": _ke(d["kieu"], nd, hua), "cu": _ke(d["kieu"], nd, {k: nd[k] for k in hua}), "xin": bool(json.loads(d["hua"]).get("xin"))} if hua else None, **{k: d[k] for k in ("ma", "so", "kieu", "cuoc", "khach", "trang_thai", "luc", "chot_luc", "giao_luc")}, "phi": nd.get("phi"), "tu_chot": bool(d["tu_chot"]), "nguoi": khach._ten_nguoi(d["nguoi"]), "tong": _tong(nd), "phai_tra": _phai_tra(nd), "thieu": _thieu(d["kieu"], nd), "chan": _chan(d["kieu"], nd), "qua_gio": _qua_gio(nd) if d["trang_thai"] == "nhap" else "", "soat": "" if d["trang_thai"] == "bo" or d["giao_luc"] else "dang" if soat else "chua" if d["chua_soat"] else "", "soat_khach": soat == "khach" or not soat and d["chua_soat"] == 2,
             "giu": {"nghi": _ke(d["kieu"], nd, nghi), "that": _ke(d["kieu"], nd, {k: nd[k] for k in nghi})} if nghi and d["trang_thai"] != "bo" else None,
             "phi_bao": d["phi_bao"], "phi_lech": not _lay(nd) and None not in (d["phi_bao"], nd.get("phi")) and d["phi_bao"] != nd["phi"],
             "bao": "" if d["trang_thai"] != "chot" or not d["cuoc"] or _khach_co(b, d) else "moi" if d["bao_nd"] else "chua"}
@@ -81,6 +81,12 @@ def _phai_tra(nd: dict) -> float:
 def _khach_co(b: str, d: dict) -> bool:
     """Khách đã nhận đúng bản đang có trong sổ, và sau đó không nghe điều gì khác."""
     return bool(d["bao_nd"]) and not _khach_nghi(b, d) and _nhu_nhau(json.loads(d["bao_nd"]), json.loads(d["nd"]))
+
+
+def _qua_gio(nd: dict, nay: datetime | None = None) -> str:
+    """Giờ hẹn đã trôi qua thì trả giờ đó, trống là chưa hay không rõ."""
+    h = kiem_khach.hen_luc(nd["luc"], nay := nay or datetime.now()) if nd["luc"] else None
+    return f"{h:%H:%M}" + ("" if h.date() == nay.date() else f" ngày {h.day}/{h.month}") if h and h < nay else ""
 
 
 def _nhu_nhau(a: dict, b: dict) -> bool:
@@ -413,7 +419,7 @@ def tu_bot(b: str, bot: dict, cuoc: str, d: dict) -> str:
     if d.get("phi") is not None:
         kho.sua(b, "dk_don", ma, phi_bao=d["phi"])
     tay = kho.mot(b, "SELECT count(*) n FROM dk_don WHERE kenh=? AND kieu=? AND trang_thai='chot'", c["kenh"], d["kieu"])["n"] < DAU_TAY
-    if d["chot"] and tu_chot(b, d["kieu"]) and not ra(b, x := lay(b, ma))["hua"] and not _dang_soat(b, x) and not tay and not _thieu(d["kieu"], nd) and _tong(nd) < (bot["dat"]["muc_tien"] or float("inf")) and khach._bot("che_do_cua")(b)(khach._bot("_cuoc")(b, cuoc)) == "tu":
+    if d["chot"] and tu_chot(b, d["kieu"]) and not _qua_gio(nd) and not ra(b, x := lay(b, ma))["hua"] and not _dang_soat(b, x) and not tay and not _thieu(d["kieu"], nd) and _tong(nd) < (bot["dat"]["muc_tien"] or float("inf")) and khach._bot("che_do_cua")(b)(khach._bot("_cuoc")(b, cuoc)) == "tu":
         kho.sua(b, "dk_don", ma, trang_thai="chot", tu_chot=1, chot_luc=kho.bay_gio())
         khach.chay(_bao_khach(b, ma, "bot", ""))
     _doi_chuong(b, ma)
@@ -610,11 +616,13 @@ def _bo_hua(ma: str, b: str = Depends(bo)):
 
 
 @router.post("/{ma}/chot")
-async def _chot(ma: str, bao: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
+async def _chot(ma: str, bao: bool = can(), van_nhan: bool | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
     d = lay(b, ma)
     if d["trang_thai"] == "nhap":
         _doi_du(d)
         _doi_soat(b, d)
+        if (qua := _qua_gio(json.loads(d["nd"]))) and not van_nhan:
+            raise Loi(f"Giờ khách hẹn là {qua}, đã qua rồi.", "Hỏi lại khách giờ mới, hoặc bấm Vẫn xác nhận.", 409)
     if not kho.ghi(b, "UPDATE dk_don SET chua_soat=0, trang_thai='chot', dung=?, nguoi=?, chot_luc=? WHERE ma=? AND trang_thai='nhap'", int(not d["sua"]), n["ma"], kho.bay_gio(), ma):
         raise Loi("Đơn này đã xử lý rồi.", ma=409)
     _doi_chuong(b, ma)

@@ -31,6 +31,8 @@
 .vt-mo svg { transition: transform var(--nhanh); }
 .vt-mo[aria-expanded="true"] svg { transform: rotate(90deg); }
 .vt-xong .vt-ten { color: var(--text3); text-decoration: line-through; text-decoration-thickness: 1px; }
+.vt-ds > li { transition: opacity 150ms ease-out; }
+.vt-ds > li.vt-di { opacity: 0; }
 .vt-chi-tiet { padding: 0 0 var(--space-14) 32px; }
 .vt-chi-tiet[hidden] { display: none; }
 .vt-ghi { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text2); }

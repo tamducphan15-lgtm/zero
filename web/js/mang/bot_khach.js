@@ -1,9 +1,12 @@
 // Bot khách: lập bot, chọn chuyên gia, giờ trực, trả lời ai; chạy bộ đề và xem kết quả rồi mới bật tự trả lời; thử nhắn như khách; điều bot đã học.
-import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, lucNao, conTrong, NET } from "../dom.js";
+import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, conTrong, NET } from "../dom.js";
+import { escForm } from "../esc-form.js";
 import { goi, lay } from "../goi.js";
 import { khoiRieng } from "../rieng.js";
 import { chonO, bam } from "./cong_su.js";
 import { TEN_KENH, tien, viet, oTien, soTien, dauDs } from "./khach.js";
+import { anh } from "../xung-ho.js";
+import { ngayGio } from "../ngay-gio.js";
 
 NET.bot = "M12 8V4H8M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2ZM2 14h2M20 14h2M15 13v2M9 13v2";
 const D = "/bot-khach", CHE = [["tat", "Tắt"], ["soan", "Soạn chờ duyệt"], ["tu", "Tự trả lời"]], THU = ["Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "CN"];
@@ -14,7 +17,7 @@ const di = (con) => { location.hash = "#/khach/bot" + (con ? "/" + con : ""); };
 export async function veBotKhach(goc, con) {
   try {
     const r = await lay(D), lai = () => { goc.replaceChildren(); return veBotKhach(goc, con); };
-    if (con === "moi") return goc.append(veQuay(), h("section", { class: "the-kinh khoi" }, h("h2", {}, "Lập bot"), mau(r, null, async (t) => di((await goi("POST", D, t)).ma), () => di("")))), goc.querySelector("form input").focus();
+    if (con === "moi") return goc.append(veQuay(), h("section", { class: "the-kinh khoi" }, h("h2", {}, "Lập bot"), escForm(mau(r, null, async (t) => di((await goi("POST", D, t)).ma), () => di("")), () => di("")))), goc.querySelector("form input").focus();
     const x = r.ds.find((b) => b.ma === con);
     x ? await veBot(goc, x, r, lai) : veDs(goc, r, lai);
   } catch (e) { goc.replaceChildren(khoiLoi(e, () => { goc.replaceChildren(); veBotKhach(goc, con); })); }
@@ -125,11 +128,11 @@ function veHoc(o, x, quan) {
   const cho = x.hoc.filter((c) => !c.bat), roi = x.hoc.filter((c) => c.bat), lai = async () => { x = (await lay(D)).ds.find((b) => b.ma === x.ma); veHoc(o, x, quan); };
   const dong = (c) => {
     const el = h("li", {}), viec = (f) => bam(async () => { await f(); await lai(); });
-    const xem = () => el.replaceChildren(...[h("p", { class: "kh-chu" }, h("strong", {}, "Khách: "), c.hoi), h("p", { class: "kh-chu" }, h("strong", {}, "Trả lời: "), c.dap), !c.bat && c.vi_sao && h("p", { class: "nhac" }, "Đợi anh chị vì: " + c.vi_sao), h("div", { class: "hang" }, !c.bat && nut("Dùng cho mọi khách", viec(() => goi("PATCH", `${D}/hoc/${c.ma}`, { bat: true }))), nut("Sửa", sua, { kieu: "nut-chu" }), nut("Bỏ", viec(() => goi("DELETE", `${D}/hoc/${c.ma}`)), { kieu: "nut-chu" }), h("span", { class: "nho" }, lucNao(c.luc, true)))].filter(Boolean));
+    const xem = () => el.replaceChildren(...[h("p", { class: "kh-chu" }, h("strong", {}, "Khách: "), c.hoi), h("p", { class: "kh-chu" }, h("strong", {}, "Trả lời: "), c.dap), !c.bat && c.vi_sao && h("p", { class: "nhac" }, `Đợi ${anh()} vì: ` + c.vi_sao), h("div", { class: "hang" }, !c.bat && nut("Dùng cho mọi khách", viec(() => goi("PATCH", `${D}/hoc/${c.ma}`, { bat: true }))), nut("Sửa", sua, { kieu: "nut-chu" }), nut("Bỏ", viec(() => goi("DELETE", `${D}/hoc/${c.ma}`)), { kieu: "nut-chu" }), h("span", { class: "nho" }, ngayGio(c.luc)))].filter(Boolean));
     const sua = () => { const a = h("textarea", { rows: "2", value: c.hoi, required: true }), b = h("textarea", { rows: "3", value: c.dap, required: true }); el.replaceChildren(bieuMau([oNhap("Khách hỏi", a), oNhap("Trả lời", b)], c.bat ? "Lưu" : "Lưu và dùng cho mọi khách", async () => { await goi("PATCH", `${D}/hoc/${c.ma}`, { hoi: a.value, dap: b.value, bat: true }); await lai(); }, nut("Thôi", xem))); };
     xem(); return el;
   };
-  o.replaceChildren(...[h("h2", {}, "Học từ người trả lời"), h("p", { class: "nho" }, "Người sửa câu bot soạn, hay trả lời câu bot chưa biết, thì vào đây. Câu có giá, giờ mới hay thông tin riêng thì đợi anh chị cho phép."), cho.length > 0 && h("div", { class: "kh-nhom" }, h("h3", {}, `Đợi anh chị xem (${cho.length})`), h("ul", { class: "bk-hoc" }, cho.map(dong))), h("div", { class: "kh-nhom" }, h("h3", {}, `Đang dùng (${roi.length})`), roi.length ? h("ul", { class: "bk-hoc" }, roi.map(dong)) : h("p", { class: "nho" }, "Chưa có."))].filter(Boolean));
+  o.replaceChildren(...[h("h2", {}, "Học từ người trả lời"), h("p", { class: "nho" }, `Người sửa câu bot soạn, hay trả lời câu bot chưa biết, thì vào đây. Câu có giá, giờ mới hay thông tin riêng thì đợi ${anh()} cho phép.`), cho.length > 0 && h("div", { class: "kh-nhom" }, h("h3", {}, `Đợi ${anh()} xem (${cho.length})`), h("ul", { class: "bk-hoc" }, cho.map(dong))), h("div", { class: "kh-nhom" }, h("h3", {}, `Đang dùng (${roi.length})`), roi.length ? h("ul", { class: "bk-hoc" }, roi.map(dong)) : h("p", { class: "nho" }, "Chưa có."))].filter(Boolean));
 }
 
 // Địa chỉ cũ, còn trong chuông và trang đã đánh dấu

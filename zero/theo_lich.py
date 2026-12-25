@@ -433,7 +433,7 @@ def bao_xong(bo_nao: str, v: dict, c: dict, tin: str, chu: str) -> None:
         return  # đã có báo "cần bấm", hoặc lời giao dặn chỉ báo khi có gì
     if kho.mot(bo_nao, "SELECT 1 FROM goi_y WHERE tu_viec=? AND luc>=?", v["ma"], c["luc"]):
         return  # việc theo dõi vừa đưa gợi ý, gợi ý đã tự báo
-    bao.gui(bo_nao, v["nguoi"], "hong" if hong else "chua_lam" if chua_bam else "ket_qua", ("Không làm được: " if hong else "Chưa làm: " if chua_bam else "") + v["ten"] + _chu_tre(c["tre"], datetime.fromisoformat(c["hen_luc"])), vi or tron(chu),
+    bao.gui(bo_nao, v["nguoi"], "hong" if hong else "chua_lam" if chua_bam else "ket_qua", ("Chưa làm được: " if hong else "Chưa làm: " if chua_bam else "") + v["ten"] + _chu_tre(c["tre"], datetime.fromisoformat(c["hen_luc"])), vi or tron(chu),
             hoi_thoai=v["hoi_thoai"], tin=tin if v["hoi_thoai"] else "", viec=v["ma"])  # quy trình thì mở trang Việc, nơi thấy đủ các bước
     if json.loads(v["lich"])["kieu"] == "lam_ngay" and v["noi_dat"]:
         _tra_ve_chat(bo_nao, v, chu, "không làm được" if hong else "chưa làm" if chua_bam else "đã xong")
@@ -459,7 +459,7 @@ def _tra_ve_chat(bo_nao: str, v: dict, chu: str, sao: str) -> None:
 def _bao_hong(bo_nao: str, v: dict, lan: str, loi: str, tin: str = "") -> None:
     kho.sua(bo_nao, "lan_chay", lan, trang_thai="hong", loi=loi, lai_luc=None)
     them = " Việc này quay về bấm tay." if ve_bam_tay(bo_nao, lan) else ""
-    bao.gui(bo_nao, v["nguoi"], "hong", f"Không làm được: {v['ten']}", loi + them, hoi_thoai=v["hoi_thoai"] if tin else "", tin=tin, viec=v["ma"])
+    bao.gui(bo_nao, v["nguoi"], "hong", f"Chưa làm được: {v['ten']}", loi + them, hoi_thoai=v["hoi_thoai"] if tin else "", tin=tin, viec=v["ma"])
 
 
 def sau_khi_tat(bo_nao: str) -> None:

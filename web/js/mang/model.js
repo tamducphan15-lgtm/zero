@@ -40,7 +40,7 @@ export const caiDat = [{ ten: "Model", thu: 10, chiChu: true, ve() {
   const tenKem = (c) => (c.ma ? [c.ten, c.nghia] : [`${c.ten} (${d.dang.biet ? d.dang.ten : "chưa rõ model nào, xem dưới câu trả lời đầu"})`, d.dang.nghia]).filter(Boolean).join(": ");
   function dangDung() {
     const muc = MUC.find(([m]) => m === d.muc)?.[1] || "", ton = tonCau(d.dang.ten);
-    return h("div", { class: "md-dang" }, h("p", { class: "nho" }, "Đang trả lời bằng"), h("p", { class: "md-ten" }, d.dang.ten, d.muc && h("span", {}, `suy luận ${muc.toLowerCase()}`)),
+    return h("div", { class: "md-dang" }, h("p", { class: "nho" }, d.dang.thay ? `${d.dang.thay} nên câu kế tiếp trả lời bằng` : "Câu kế tiếp trả lời bằng"), h("p", { class: "md-ten" }, d.dang.ten, " ", d.muc && h("span", {}, `suy luận ${muc.toLowerCase()}`)),
       h("p", {}, [d.dang.nghia && d.dang.nghia[0].toUpperCase() + d.dang.nghia.slice(1), ton && ton[0].toUpperCase() + ton.slice(1)].filter(Boolean).map((x) => x + ".").join(" ") || (d.dang.biet ? "Hỏi Zero vài câu là biết một câu tốn bao nhiêu." : "Chưa rõ là model nào. Hỏi Zero một câu, tên model hiện dưới câu trả lời.")));
   }
 

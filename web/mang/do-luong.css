@@ -7,7 +7,7 @@
 .o-so dt { font-size: var(--fs-14); color: var(--text2); }
 .o-so dd { margin: 0; }
 .o-gia { font-size: clamp(var(--fs-20), 16cqi, var(--fs-28)); /* số tiền dài trong ô hẹp thì nhỏ lại, không gãy dòng, không tràn */ font-weight: var(--fw-600); line-height: 1.25; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.o-gia > span { margin-left: 0.3em; font-size: var(--fs-14); font-weight: var(--fw-400); letter-spacing: 0; color: var(--text2); }
+.o-gia > span { margin-left: 0.05em; font-size: var(--fs-14); font-weight: var(--fw-400); letter-spacing: 0; color: var(--text2); }
 .o-so progress { margin: var(--space-6) 0; }
 .o-so .nho, .o-voi { margin-top: var(--space-2); font-size: var(--fs-14); }
 .o-voi { display: flex; align-items: center; gap: var(--space-4); color: var(--text2); }

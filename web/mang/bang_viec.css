@@ -38,6 +38,11 @@
 .kd:has(.bv-phan:not([hidden]) .bv-can) .kd-dau .nut-xac-nhan:hover:enabled { background: var(--btn-fill-hover); border-color: var(--accent2); }
 .bv-can .the-hoi { padding: 0; background: none; border: 0; box-shadow: none; }
 .bv-can > .nut-chu, .bv-can .hang > .nut-chu { text-decoration: none; color: var(--accent-ink); }
+.bv-da { display: flex; align-items: center; gap: var(--space-10); min-height: 0; padding: 0 var(--space-16); overflow: hidden; outline: none; transition: height 200ms cubic-bezier(0.77, 0, 0.175, 1), opacity 200ms ease-out; }
+.bv-da > svg { flex: none; color: var(--green); }
+.bv-da > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bv-da.di { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .bv-da { transition: none; } }
 .bv-dong { padding: 0; display: block; }
 .bv-dong > summary { display: flex; align-items: center; gap: var(--space-10); min-height: 58px; padding: var(--space-10) var(--space-16); }
 .bv-dong > summary > svg { flex: none; color: var(--text2); transition: transform var(--nhanh); }
@@ -48,7 +53,7 @@
 .bv-ten strong { font-weight: var(--fw-600); overflow-wrap: anywhere; }
 .bv-mot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
 /* Bản tin vài dòng đọc hết ngay tại chỗ, ở thẻ việc cũng như ở chuông */
-.bv-ket, .chuong-chu { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
+.bv-ket, .chuong-chu { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 9; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
 .bv-phai { flex: none; max-width: 46%; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-6); text-align: right; }
 .bv-dong .ket-qua { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); }
 .bv-dong .ket-qua .nut-chu { margin-left: calc(-1 * var(--space-8)); text-decoration: none; color: var(--accent-ink); }

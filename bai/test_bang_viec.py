@@ -83,6 +83,9 @@ def test_viec_hong_nam_o_can_anh_chi_toi_khi_bo_qua(tam, gio):  # noqa: F811
     c, = can(tam, "hong")
     assert c["viec"] == ma and c["loi"]
     tam.goi("POST", f"/api/bang-viec/lan/{c['lan']}/xem")
+    tam.goi("POST", f"/api/bang-viec/lan/{c['lan']}/xem", bo_dau=True)  # Hoàn tác
+    assert any(x.get("lan") == c["lan"] for x in tam.goi("GET", "/api/bang-viec")["can"])
+    tam.goi("POST", f"/api/bang-viec/lan/{c['lan']}/xem")
     assert not can(tam, "hong") and any(x["viec"] == ma and x["trang_thai"] == "hong" for x in bang(tam)["xong"])
 
 
@@ -111,6 +114,9 @@ def test_dong_tom_tat_la_cau_dau_khong_co_manh_bang_mo_ra_co_du_va_co_tep(tam, g
     assert x["chu"].startswith("Tổng chưa giao 1.650.000 đồng, đã ghi vào tong.txt.\nĐơn cô Mai") and x["chu"].endswith("sớm.") and "|" not in x["chu"] and "--" not in x["chu"]
     assert tam.goi("GET", f"/api/bang-viec/viec/{ma}")[0]["chu"] == chu
     assert bang_viec.tom_tat("chữ " * 200).endswith("chữ…") and "\n" not in bang_viec.tom_tat("Dòng một.\n" * 60)
+    dai = [f"Dòng {i}: " + "bán được nhiều ly hơn hôm trước vì trời nắng, khách quen ghé đông, " * 4 for i in range(1, 4)]
+    r = bang_viec.tom_tat("\n\n".join(dai)).split("\n")
+    assert [d[:6] for d in r] == ["Dòng 1", "Dòng 2", "Dòng 3"] and all(len(d) <= 111 and d.endswith("…") for d in r)  # bản tin ba dòng dài vẫn thấy đủ ba dòng
     assert bang_viec.tom_tat("**Muối Mây** 204 ly\n\n- Trà đào 138 ly\n- Bạc xỉu 90 ly") == "Muối Mây 204 ly\nTrà đào 138 ly\nBạc xỉu 90 ly"  # bản tin ngắn hiện đủ mọi dòng, khỏi bấm
 
 
@@ -119,7 +125,7 @@ def test_viec_zero_noi_chua_lam_duoc_thi_nam_o_can_anh_chi_sua_loi_giao_roi_chay
     c, = can(tam, "hong")
     assert c["viec"] == ma and c["loi"] == "Không có tệp sổ quỹ tháng 13." and not any(x["viec"] == ma for x in bang(tam)["xong"])
     b = next(b for b in tam.goi("GET", "/api/bao")["ds"] if b["viec"] == ma)
-    assert b["loai"] == "hong" and b["tieu_de"].startswith("Không làm được: ") and b["chu"] == "Không có tệp sổ quỹ tháng 13."
+    assert b["loai"] == "hong" and b["tieu_de"].startswith("Chưa làm được: ") and b["chu"] == "Không có tệp sổ quỹ tháng 13."
     p.goto("/#/viec")
     the = p.locator(".bv-can")
     expect(the).to_contain_text("Không có tệp sổ quỹ tháng 13.")
@@ -211,7 +217,7 @@ def test_dat_theo_gio_hoi_gio_tai_cho_mac_dinh_mot_lan(tam, p):  # noqa: F811
     assert {v["ma"] for v in tam.goi("GET", "/api/viec")} == truoc  # chưa có giờ thì chưa đặt gì
     p.get_by_label("Ngày giờ").fill("2050-03-04T09:30")
     p.get_by_role("button", name="Đặt lịch").click()
-    expect(p.locator(".bao-noi")).to_contain_text("Một lần, 09:30 thứ Sáu, 04/03/2050")
+    expect(p.locator(".bao-noi")).to_contain_text("Một lần, 9:30 4/3/2050")
     v, = [v for v in tam.goi("GET", "/api/viec") if v["ma"] not in truoc]
     assert v["lich"] == {"kieu": "mot_lan", "luc": "2050-03-04T09:30:00"} and v["loi_giao"] == "noi Ghi nhịp" and p.url.endswith("#/viec")
     tam.goi("DELETE", f"/api/viec/{v['ma']}")
@@ -393,3 +399,22 @@ def test_dat_theo_gio_va_sua_bang_ban_phim_esc_dong_duoc_con_tro_khong_roi(tam, 
         dong()
         expect(the.get_by_label("Tên việc")).to_have_count(0)
         expect(the.get_by_role("button", name="Sửa", exact=True)).to_be_focused()
+
+
+def test_bam_xong_mot_the_thi_the_ke_chua_truot_toi_duoi_ngon_tay_va_hoan_tac_duoc(tam, gio, p):  # noqa: F811
+    for so in (31, 32):
+        giao(gio, f"noi **Chưa làm được:** thiếu tệp số {so}.", ten=f"Việc thiếu {so}")
+    p.goto("/#/viec")
+    the = p.locator(".bv-can")
+    expect(the).to_have_count(2)
+    ke, y = the.nth(1), the.nth(1).bounding_box()["y"]
+    ten = the.nth(0).locator("h2").inner_text()
+    the.nth(0).get_by_role("button", name="Bỏ qua").click()
+    da = p.locator(".bv-da")
+    expect(da).to_contain_text(f"Đã bỏ qua: {ten}")
+    assert abs(p.locator(".bv-can").first.bounding_box()["y"] - y) < 3 and ke
+    da.get_by_role("button", name="Hoàn tác").click()
+    expect(the).to_have_count(2)
+    expect(da).to_have_count(0)
+    for c in can(tam, "hong"):
+        tam.goi("POST", f"/api/bang-viec/lan/{c['lan']}/xem")
