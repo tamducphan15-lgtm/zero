@@ -10,6 +10,7 @@ import { matTrung } from "./linh-vat/mat.js";
 import { ghep } from "./viet-tiep.js";
 import { anh, Anh } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
+import { hinhTheoTen, ungDungCua } from "./hinh-ung-dung.js";
 
 NET.chua_dung = "M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"; // ngón tay chỉ xuống, bộ Lucide
 
@@ -51,7 +52,7 @@ function veBuoc(b, cu, the) {
   const ghi = loi ? "lỗi" : khong ? CHUA_CHAY[the?.trang_thai] || "đã từ chối" : the?.trang_thai === "dong_y" ? "đã đồng ý" : "";
   if (cu && b.trang_thai === "dang" && cu.classList.contains("dang") && !ghi) cu.querySelector(".buoc-nhan").textContent = b.nhan;
   else el.children[0].replaceChildren(b.trang_thai === "dang" ? h("span", { class: "xoay" }) : bieu(loi ? "canh_bao" : khong ? "dong" : "xong", 14),
-    h("span", { class: "buoc-nhan" }, b.nhan), ...(ghi ? [h("span", { class: "buoc-ghi" }, ghi)] : []), bieu("mui_ten", 14));
+    ...(ungDungCua(b.ten) ? [hinhTheoTen(ungDungCua(b.ten))] : []), h("span", { class: "buoc-nhan" }, b.nhan), ...(ghi ? [h("span", { class: "buoc-ghi" }, ghi)] : []), bieu("mui_ten", 14));
   el.className = "buoc " + b.trang_thai;
   const than = el.children[1], veThan = () => than.replaceChildren(h("h4", {}, "Đã gửi"), veThamSo(b.tham_so), ...(b.trang_thai === "dang" ? [] : [h("h4", {}, loi ? "Lỗi" : "Kết quả"), typeof b.ket_qua === "object" ? veThamSo(b.ket_qua) : h("pre", { tabindex: "0" }, b.ket_qua || "Không có gì trả về.")]));
   el.ontoggle = () => { if (el.open) veThan(); }; // việc dài có cả nghìn bước: ruột bước nào thì mở ra mới vẽ
@@ -243,6 +244,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
 
   // Có câu trả lời rồi thì mọi thứ đứng trước nó gập thành MỘT dòng: "Zero nghĩ 39 giây, 2 bước, xong cả 3 phần". Mở ra mới thấy từng phần. Phần nào chưa xong thì vẫn ở ngoài vì đó là điều phải thấy
   let daGom = false, nghiMs = null;
+  const oUd = h("span", { class: "gom-ud" }), udCo = new Set(); // logo các ứng dụng đã dùng, đứng ngay ở dòng gập
   function veGom() {
     const phan = tin.mang?.yeu_cau || [], theo = el.querySelector(".cg-theo"), xongHet = phan.length > 0 && phan.every((x) => x.ket === "xong"), yc = el.querySelector(".yeu-cau");
     if (yc) { const vao = daGom && xongHet; if (vao) yc.open = true; if (vao !== oYc.contains(yc)) (vao ? oYc : oDau).append(yc); }
@@ -253,7 +255,8 @@ export function taoTinZero(tin, the, viec, truoc = null) {
     if (oGom.hidden) return;
     for (const c of cacY.slice(oY.children.length)) oY.append(h("li", {}, c));
     const co = [nghi && `nghĩ ${baoLau(nghiMs)}`, buocEl.size && `${nghi ? "" : "đã làm "}${buocEl.size} bước`, oYc.querySelector(".yeu-cau") && `xong cả ${phan.length} phần`].filter(Boolean);
-    oGom.firstChild.firstChild.replaceChildren(`${ten} ${co.join(", ")}`, ...(loi ? [h("em", {}, `, ${loi} bước lỗi`)] : []), khong ? `, ${khong} bước không làm` : "");
+    oGom.firstChild.firstChild.replaceChildren(`${ten} ${co.join(", ")}`, ...(loi ? [h("em", {}, `, ${loi} bước lỗi`)] : []), khong ? `, ${khong} bước không làm` : "", oUd);
+    for (const b of buocCo.values()) { const u = ungDungCua(b.ten); if (u && !udCo.has(u) && udCo.size < 4) { udCo.add(u); oUd.append(hinhTheoTen(u)); } }
   }
   const gom = (co) => { if (daGom !== co) doiCho(oGom, () => { daGom = co; if (!co) oGom.open = false; veGom(); demBuoc(); }); };
 

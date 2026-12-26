@@ -2,6 +2,7 @@
 import { h, nut, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, chepChu } from "./dom.js";
 import { goi, lay, phien } from "./goi.js";
 import { ngayGio } from "./ngay-gio.js";
+import { hinhUngDung } from "./hinh-ung-dung.js";
 import { anh } from "./xung-ho.js";
 
 const TT = { tot: ["Đang chạy", "tot"], mat_mang: ["Mất mạng", "cho"], trung: ["Bị trùng", "loi"], loi: ["Mã của bot hỏng", "loi"] };
@@ -9,6 +10,7 @@ const BOTFATHER = "https://t.me/BotFather";
 
 export function theTelegram() {
   const el = h("article", { class: "the-kinh ung-dung telegram", "aria-label": "Telegram" });
+  const hinh = hinhUngDung({ ten: "Telegram", hinh: "/api/ung-dung/hinh/telegram" });
   let d = null, ma = null, hetMa = 0, hen; // ma: mã gắn đang hiện
 
   const buoc = (so, ...than) => h("li", {}, h("span", { class: "so-buoc", "aria-hidden": "true" }, so), h("div", { class: "khoi" }, than));
@@ -64,7 +66,7 @@ export function theTelegram() {
   ];
   function ve() {
     const b = d.bot, [chu, kieu] = b ? TT[b.trang_thai] : ["Chưa nối", ""];
-    el.replaceChildren(h("div", { class: "ud-ten" }, h("h2", {}, "Nhắn với Zero qua Telegram"), h("span", { class: "huy " + kieu, role: "status" }, chu)), ...(b ? daNoi() : chuaNoi()).filter(Boolean));
+    el.replaceChildren(h("div", { class: "ud-ten" }, hinh, h("h2", {}, "Nhắn với Zero qua Telegram"), h("span", { class: "huy " + kieu, role: "status" }, chu)), ...(b ? daNoi() : chuaNoi()).filter(Boolean));
   }
 
   async function nap() {

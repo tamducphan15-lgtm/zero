@@ -9,18 +9,18 @@ import tempfile
 
 import mcp.types as mt
 from fastapi import APIRouter, Body, Depends
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from starlette.routing import Route
 
-from .. import cong_ung_dung, dang_nhap, ket_noi, kho, kho_ung_dung, khoa, quyen
+from .. import cong_ung_dung, dang_nhap, hinh_ung_dung, ket_noi, kho, kho_ung_dung, khoa, quyen
 from ..cong_ung_dung import duong_mcp
-from ..duong import bo, can, tuy
+from ..duong import ai, bo, can, tuy
 from ..loi import Loi
 from ..nguoi import co_may
 
 router = APIRouter()
 router.routes.append(Route("/mcp-ung-dung/{chia}/{slug}", duong_mcp, methods=["GET", "POST", "DELETE"]))
-chay_nen = duong_mcp.chay
+BANG = hinh_ung_dung.BANG
 _MAU = '''import os
 import httpx
 from mcp.server.fastmcp import FastMCP
@@ -167,10 +167,38 @@ async def _chay_ca(bo_nao: str, ma: str, ca: list[dict], thieu_khoa: bool) -> tu
     return f"Chạy được, có {len(cc)} việc: {', '.join(c.name for c in cc)}. Ca mẫu đúng {sum(bool(k['dat']) for k in ket)} trên {sum(k['dat'] is not None for k in ket)}{', phần sai có thể do chưa có khoá' if sai else ''}.\n" + "\n".join(dong), ket
 
 
+async def chay_nen() -> None:
+    await asyncio.gather(duong_mcp.chay(), hinh_ung_dung.chay_nen())
+
+
 # ---------- đường web ----------
+def _hinh(ra: tuple[str, bytes] | None, giu: bool) -> Response:
+    """Chưa có logo thì trả trống, không phải lỗi: trang giữ ô chữ cái."""
+    dau = {**hinh_ung_dung.AN_TOAN, "Cache-Control": "private, max-age=31536000, immutable" if ra and giu else "private, max-age=300" if ra else "no-store"}
+    return Response(ra[1], media_type=ra[0], headers=dau) if ra else Response(status_code=204, headers=dau)
+
+
+@router.get("/api/ung-dung/hinh/{ma}")
+def hinh_kho(ma: str, v: str = "", _: dict = Depends(ai)):
+    if ma not in hinh_ung_dung.nguon():
+        raise Loi("Kho không có ứng dụng này.", ma=404)
+    return _hinh(hinh_ung_dung.cat_san(f"kho:{ma}"), bool(v))
+
+
+@router.get("/api/ung-dung/hinh-theo-ten/{slug}")
+def hinh_theo_ten(slug: str, b: str = Depends(bo)):
+    return _hinh(hinh_ung_dung.theo_slug(b, slug), False)
+
+
+@router.get("/api/ket-noi/{ma}/hinh")
+def hinh_ket_noi(ma: str, v: str = "", b: str = Depends(bo)):
+    return _hinh(hinh_ung_dung.cua(b, ma), bool(v))
+
+
 @router.get("/api/ung-dung/kho")
-def ds_kho(_: str = Depends(bo)) -> list[dict]:
-    return [{**kho_ung_dung.ra(m["ma"]), "ve": dang_nhap.dia_chi_ve()} for m in kho_ung_dung.KHO]
+async def ds_kho(b: str = Depends(bo)) -> list[dict]:
+    hinh_ung_dung.bu(b)
+    return [{**kho_ung_dung.ra(m["ma"]), "ve": dang_nhap.dia_chi_ve(), "hinh": hinh_ung_dung.dia_chi_kho(m["ma"])} for m in kho_ung_dung.KHO]
 
 
 @router.post("/api/ung-dung/kho/{ma}")

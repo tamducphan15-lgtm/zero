@@ -19,7 +19,7 @@ from mcp import ClientSession, StdioServerParameters, stdio_client
 from mcp.client.sse import sse_client
 from mcp.client.streamable_http import streamable_http_client
 
-from . import api_khai, dang_nhap, dong_co, goi_web, kho, kho_ung_dung, khoa, nhat_ky, quyen
+from . import api_khai, dang_nhap, dong_co, goi_web, hinh_ung_dung, kho, kho_ung_dung, khoa, nhat_ky, quyen
 from .loi import Loi
 
 CHO_LENH, CHO_HTTP, NGHI_THU_LAI = 180, 30, 300
@@ -82,7 +82,7 @@ def _muc(ten: str, s: dict) -> dict:
         raise Loi(f"Mục {ten or 'này'} không có địa chỉ (url) cũng không có câu lệnh (command).", CACH_DAN)
     if not doi and " " in lenh and not Path(lenh).exists():
         lenh, *doi = _cat_lenh(lenh)
-    return {"ten": ten or _ten_tu_lenh(lenh, doi), "truyen": "stdio", "command": lenh, "args": doi,
+    return {"ten": ten or ten_tu_lenh(lenh, doi), "truyen": "stdio", "command": lenh, "args": doi,
             "bi_mat": {k: str(v) for k, v in (s.get("env") or {}).items()}}
 
 
@@ -139,7 +139,7 @@ def ten_tu_url(url: str) -> str:
     return f"{u.hostname}-{u.port}" if u.hostname in ("localhost", "127.0.0.1") else (phan[-1] if phan else u.hostname or "ung-dung")
 
 
-def _ten_tu_lenh(lenh: str, doi: list[str]) -> str:
+def ten_tu_lenh(lenh: str, doi: list[str]) -> str:
     chu = [a for a in doi if not a.startswith("-") and a not in ("/c", "/k", "run", "dlx", "npx", "uvx", "tool")]
     goi = Path(lenh).stem.lower()
     if goi in ("npx", "uvx", "uv", "bunx", "bun", "node", "deno", "python", "python3", "py", "cmd", "docker") and chu:
@@ -196,7 +196,7 @@ def ra(bo_nao: str, ma: str) -> dict:
     o_khoa = list(khoa.giai(h["bi_mat"]))
     return {**{k: h[k] for k in ("ma", "ten", "kieu", "trang_thai", "loi", "cach_sua", "dich_vu", "goi_luc", "goi_loi")}, "bat": bool(h["bat"]),
             "dia_chi": re.sub(r"\$\{\w+\}", "•••", h["dia_chi"]), "can_khoa": json.loads(h["can_khoa"]), "o_khoa": o_khoa, "nhan": {k: kho_ung_dung.nhan(h["dich_vu"], k) for k in {*o_khoa, *json.loads(h["can_khoa"]), "Authorization"}},
-            "dang_nhap": dang_nhap.ra(h) if h["dang_nhap"] else None, "cong_cu": [{**c, "hoi_truoc": bool(c["hoi_truoc"])} for c in cc]}
+            "dang_nhap": dang_nhap.ra(h) if h["dang_nhap"] else None, **hinh_ung_dung.dia_chi(bo_nao, h), "cong_cu": [{**c, "hoi_truoc": bool(c["hoi_truoc"])} for c in cc]}
 
 
 def danh_sach(bo_nao: str) -> list[dict]:
@@ -460,6 +460,7 @@ async def thu(bo_nao: str, ma: str) -> dict:
         nhat_ky.log.exception("Nối thử %s hỏng", h["ten"])
         loi = Loi(f"Không nối được {h['ten']}.", "Bấm Thử lại. Nếu vẫn lỗi, kiểm lại đoạn đã dán.")
     ghi_trang_thai(bo_nao, ma, loi)
+    hinh_ung_dung.goi_tim(bo_nao, ma)
     return ra(bo_nao, ma)
 
 
@@ -520,7 +521,7 @@ async def phien(bo_nao: str, h: dict, cwd: Path, nk, dut=None):
     else:
         mo = _http(c, auth, canh)
     async with mo as (doc, viet, *_), ClientSession(doc, viet) as s:
-        await s.initialize()
+        hinh_ung_dung.nho(bo_nao, h["ma"], (await s.initialize()).serverInfo)
         yield s
 
 

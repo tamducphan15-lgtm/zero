@@ -20,7 +20,7 @@ export async function trangUngDung(goc, con) {
   goc.append(khung.el);
 
   const nhomCua = (k) => kho.find((m) => m.dich_vu === k.dich_vu)?.nhom, daNoi = (m) => noi.some(({ k }) => k.dich_vu && k.dich_vu === m.dich_vu);
-  const them = (k, moi) => { const co = noi.findIndex((x) => x.k.ma === k.ma); if (co >= 0) noi.splice(co, 1)[0].the.remove(); const the = theUngDung(k, { hinh: () => hinhUngDung(kho.find((m) => m.dich_vu === k.dich_vu)?.ma || k.dich_vu, k.ten), vuaNoi: moi, them: moiNoi, go: () => { noi = noi.filter((x) => x.the !== the); dem(); bay(); } }); noi[moi ? "unshift" : "push"]({ k, the }); oNoi[moi ? "prepend" : "append"](the); return the; };
+  const them = (k, moi) => { const co = noi.findIndex((x) => x.k.ma === k.ma); if (co >= 0) noi.splice(co, 1)[0].the.remove(); const the = theUngDung(k, { vuaNoi: moi, them: moiNoi, go: () => { noi = noi.filter((x) => x.the !== the); dem(); bay(); } }); noi[moi ? "unshift" : "push"]({ k, the }); oNoi[moi ? "prepend" : "append"](the); return the; };
   function moiNoi(k) {
     const the = them(k, true);
     dem(); khung.chon(DA_NOI);
@@ -30,7 +30,7 @@ export async function trangUngDung(goc, con) {
   }
 
   const moNoi = (m) => { const d = hop("Nối " + m.ten, formNoi(m, (k) => { d.close(); moiNoi(k); })); return d; };
-  const muc = (m) => h("button", { type: "button", class: "kho-muc bam-duoc", onclick: () => moNoi(m) }, hinhUngDung(m.ma, m.ten), h("span", { class: "kho-than" }, h("strong", {}, m.ten), h("span", { class: "nho" }, m.mo_ta), h("span", { class: "kho-cach" + (m.cach === "dang_nhap" ? " de" : "") }, CACH[m.cach])));
+  const muc = (m) => h("button", { type: "button", class: "kho-muc bam-duoc", onclick: () => moNoi(m) }, hinhUngDung(m), h("span", { class: "kho-than" }, h("strong", {}, m.ten), h("span", { class: "nho" }, m.mo_ta), h("span", { class: "kho-cach" + (m.cach === "dang_nhap" ? " de" : "") }, CACH[m.cach])));
   function dem(biet = true) {
     const chua = kho.filter((m) => !daNoi(m)), cua = (n) => chua.filter((m) => m.nhom === n).length + noi.filter(({ k }) => nhomCua(k) === n).length;
     khung.datLoc([{ ma: TAT_CA, ten: "Tất cả", bt: "luoi", so: biet ? chua.length + noi.length : CHUA_BIET }, { ma: DA_NOI, ten: "Đã nối", bt: "xong", so: biet ? noi.length : CHUA_BIET }, { ma: CHUA_NOI, ten: "Chưa nối", bt: "ung_dung", so: biet ? chua.length : CHUA_BIET },

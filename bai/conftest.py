@@ -114,6 +114,10 @@ def _khong_mang(*a):
     raise AssertionError("Bài kiểm không được ra mạng")
 
 
+async def _khong_co_mang(*a):
+    raise OSError("Bài kiểm không ra mạng")
+
+
 class Khach:
     def __init__(self, goc: str, ten: str = "", mat_khau: str = "mat khau"):
         self.http = httpx.Client(base_url=goc, timeout=30, verify=False, limits=httpx.Limits(keepalive_expiry=2))  # uvicorn đóng kết nối rảnh sau 5 giây, bằng đúng mức sẵn của httpx nên thỉnh thoảng vấp nhau
@@ -159,6 +163,8 @@ def dia_chi(tmp_path_factory):
     moi.setattr("zero.mang.tro_chuyen.DAT_TEN", False)  # mỗi cuộc mới lại gọi thêm một model thì cả bộ chậm đi; bài nào kiểm tên thì tự bật
     moi.setattr("zero.may_tieng.tai", _khong_mang)  # không bài nào tải bộ giọng nói thật hay gọi giọng đọc của Microsoft
     moi.setattr("zero.may_tieng._doc_microsoft", _khong_mang)
+    moi.setattr("zero.hinh_ung_dung._phan_giai", _khong_co_mang)  # logo của ứng dụng nối thử: không bài nào hỏi trang thật của hãng, hay mở thêm phiên để hỏi biểu tượng
+    moi.setattr("zero.hinh_ung_dung._hoi_may_chu", _khong_co_mang)
     (goc / "startup").mkdir()
     moi.setenv("ZERO_KHOI_DONG", str(goc / "startup"))
     kho.dat_goc(goc)

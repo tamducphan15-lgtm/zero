@@ -4,6 +4,7 @@ import { lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
 import { mucCaiDat } from "./cai-dat.js";
 import { ngayGio } from "./ngay-gio.js";
+import { hinhUngDung } from "./hinh-ung-dung.js";
 
 // Khớp tới đâu: số nhỏ đứng trước, -1 là không khớp. Tên có trọn cụm vừa gõ thắng tên chỉ có đủ chữ, rồi mới tới từ khác hay gõ và câu giới thiệu
 // Gõ có dấu mà tên chỉ khớp khi bỏ dấu ("giá" với "Chuyên gia") thì đứng sau mọi tên khớp đúng dấu: cộng thêm LECH_DAU
@@ -57,7 +58,7 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
   const THEM_TU = { khach: "khách đang đợi chưa trả lời tin nhắn hộp thư" }; // màn chào đã là lệnh "Cuộc trò chuyện mới" nên không đứng thêm ở đây dưới tên Trò chuyện
   const cacTrang = trang.filter((t) => t.ma !== "tro-chuyen").map((t) => { const phu = trang.find((m) => m.ma === t.trong)?.ten; return { hinh: t.bt, ten: t.ten, phu: phu === t.ten ? null : phu, lam: di("#/" + t.ma), tu: [t.tu, THEM_TU[t.ma]].filter(Boolean).join(" "), ta: t.ta }; }), caiDat = mucCaiDat().map((c) => ({ ...c, hinh: "cai_dat", lam: di("#/" + c.den) }));
   // Tên từng ứng dụng nối được: bấm là mở hộp nối của nó
-  const cacUngDung = trang.some((t) => t.ma === "ung-dung") ? lay("/ung-dung/kho").then((r) => r.map((m) => ({ hinh: "ung_dung", ten: m.ten, phu: "Ứng dụng", tu: m.ten_khac, lam: di("#/ung-dung/" + m.ma) })), () => []) : [];
+  const cacUngDung = trang.some((t) => t.ma === "ung-dung") ? lay("/ung-dung/kho").then((r) => r.map((m) => ({ ud: m, ten: m.ten, phu: "Ứng dụng", tu: m.ten_khac, lam: di("#/ung-dung/" + m.ma) })), () => []) : [];
   // Người và việc: hỏi máy chủ sau khi ô đã hiện, gõ thì lọc tại chỗ. Trang nào người này không mở được thì thôi
   const co = (ma) => trang.some((t) => t.ma === ma), nap = (ma, d, dung) => (co(ma) ? lay(d).then(dung, () => []) : []);
   const cacNguoi = nap("chuyen-gia", "/chuyen-gia", (r) => r.ds.map((c) => ({ hinh: "chuyen_gia", ten: c.ten, phu: "Trò chuyện", tu: c.mo_ta, lam: di("#/tro-chuyen/cg." + c.ma) })).concat(r.ds.map((c) => ({ hinh: "chuyen_gia", ten: "Hồ sơ " + c.ten, tu: c.ten, lam: di("#/chuyen-gia/" + c.ma) })))),
@@ -83,7 +84,7 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
     if (xong && chu && !nhom.some(([, ds]) => ds.length)) nhom = [[KHONG, [{ hinh: "chat", ten: `Hỏi Zero: ${chu}`, lam: () => vaoSoan(chu) }]]];
     const giu = i && dong[i]; // đã bấm mũi tên tới dòng nào thì kết quả tới sau không làm nhảy dòng đó
     dong = nhom.flatMap(([, ds]) => ds); i = Math.max(0, dong.indexOf(giu));
-    khung.replaceChildren(...nhom.filter(([, ds]) => ds.length).flatMap(([ten, ds]) => [h("h3", {}, ten), ...ds.map((x) => h("button", { type: "button", role: "option", id: "tn-" + dong.indexOf(x), tabindex: "-1", onclick: () => chon(x) }, bieu(x.hinh, 17), h("span", {}, x.ten), x.phu && h("small", {}, x.phu)))]));
+    khung.replaceChildren(...nhom.filter(([, ds]) => ds.length).flatMap(([ten, ds]) => [h("h3", {}, ten), ...ds.map((x) => h("button", { type: "button", role: "option", id: "tn-" + dong.indexOf(x), tabindex: "-1", onclick: () => chon(x) }, x.ud ? hinhUngDung(x.ud, 20) : bieu(x.hinh, 17), h("span", {}, x.ten), x.phu && h("small", {}, x.phu)))]));
     muc = [...khung.querySelectorAll("button")];
     if (!muc.length) khung.append(h("p", { class: "nho giua" }, "Đang tìm…"));
     danhDau(); hoiZero.hidden = !chu;

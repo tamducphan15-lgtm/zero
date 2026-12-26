@@ -19,6 +19,7 @@
   --chu-mo: #686760;
 
   --ke: rgba(31, 30, 29, 0.12);
+  --nen-logo: #fff; /* ô đứng sau logo ứng dụng, cả hai tông */
   --ke-nut: rgba(31, 30, 29, 0.24);
   --ke-dam: rgba(31, 30, 29, 0.52);            /* viền ô nhập, công tắc tắt: đủ 3:1 trên mọi mặt */
 

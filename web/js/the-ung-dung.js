@@ -2,6 +2,7 @@
 import { h, bieu, nut, congTac, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, thuong } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { ngayGio } from "./ngay-gio.js";
+import { hinhUngDung } from "./hinh-ung-dung.js";
 import { anh, Anh } from "./xung-ho.js";
 
 const TT = { tot: ["Đang chạy", "tot"], loi: ["Chưa nối được", "loi"], can_khoa: ["Cần khoá", "cho"], dang_nhap: ["Cần đăng nhập", "cho"] };
@@ -58,10 +59,11 @@ export function formNoi(m, xong) {
 export const formTaiKhoan = (k, xong) => bieuMau([h("p", { class: "nho" }, `Tài khoản mới của ${k.ten} có đăng nhập và khoá riêng. Tên này để ${anh()} nói với Zero dùng tài khoản nào.`),
   oNhap("Tên tài khoản", h("input", { name: "ten", required: true, maxlength: "60", placeholder: "Ví dụ: Shop quận 1", autocomplete: "off" }))], "Thêm tài khoản", async (f) => xong(await goi("POST", `/ket-noi/${k.ma}/tai-khoan`, { ten: f.elements.ten.value.trim() })));
 
-// hinh: hàm vẽ hình của ứng dụng, đứng trước tên. vuaNoi: mở sẵn danh sách việc. them(k): chỗ đặt thẻ của tài khoản mới. go(): sau khi gỡ.
-export function theUngDung(k, { vuaNoi, them, go, hinh } = {}) {
+// vuaNoi: mở sẵn danh sách việc. them(k): chỗ đặt thẻ của tài khoản mới. go(): sau khi gỡ.
+export function theUngDung(k, { vuaNoi, them, go } = {}) {
   const el = h("article", { class: "the-kinh ung-dung", "aria-label": k.ten, "data-ma": k.ma });
-  let doi = Boolean(k.dang_doi), hen = 0, mo = "";
+  let doi = Boolean(k.dang_doi), hen = 0, mo = "", hinh = null, hinhCua = "";
+  const veHinh = () => { const cua = `${k.hinh} ${k.ten}`; if (cua !== hinhCua) { hinhCua = cua; hinh = hinhUngDung(k); } return hinh; }; // thẻ vẽ lại sau mỗi cú bấm: hình cũ giữ nguyên, khỏi nháy
   const ve = (moi) => { k = { ...moi, url: moi.url ?? (doi ? k.url : null) }; el.classList.toggle("tat", !k.bat); el.setAttribute("aria-label", k.ten); el.replaceChildren(...than()); };
   const sua = async (than) => ve(await goi("PATCH", "/ket-noi/" + k.ma, than));
   const thu = async (e) => {
@@ -119,7 +121,7 @@ export function theUngDung(k, { vuaNoi, them, go, hinh } = {}) {
   function than() {
     const [chu, kieu] = k.bat ? TT[k.trang_thai] || ["Đang nối", ""] : ["Đang tắt", ""];
     return [
-      h("div", { class: "ud-dau" }, h("div", { class: "ud-ten" }, hinh?.(), h("h2", {}, k.ten), h("span", { class: "huy " + kieu }, chu)), congTac(k.bat, `Bật ${k.ten}`, (b) => sua({ bat: b }))),
+      h("div", { class: "ud-dau" }, h("div", { class: "ud-ten" }, veHinh(), h("h2", {}, k.ten), h("span", { class: "huy " + kieu }, chu)), congTac(k.bat, `Bật ${k.ten}`, (b) => sua({ bat: b }))),
       k.dia_chi && h("p", { class: "nho dia-chi" }, k.dia_chi),
       k.trang_thai === "loi" && khoiLoi({ loi: k.loi || "Không nối được ứng dụng này.", cach_sua: k.cach_sua }),
       k.trang_thai === "dang_nhap" && oDangNhap(),

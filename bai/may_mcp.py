@@ -1,4 +1,4 @@
-"""Máy chủ MCP mẫu chạy bằng câu lệnh. Có cờ --can-khoa thì thiếu POS_API_KEY là tắt."""
+"""Máy chủ MCP mẫu chạy bằng câu lệnh. Có cờ --can-khoa thì thiếu POS_API_KEY là tắt, có --co-hinh thì khai biểu tượng trong lời chào."""
 import json
 import os
 import sys
@@ -9,6 +9,7 @@ if "--can-khoa" in sys.argv and not os.environ.get("POS_API_KEY"):
     sys.exit("Error: POS_API_KEY environment variable is required")
 if os.environ.get("POS_API_KEY") == "sai-khoa-roi":
     sys.exit(f"Invalid key {os.environ['POS_API_KEY']}")
+HINH = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 8%22%3E%3Cpath d=%22M0 0h8v8z%22/%3E%3C/svg%3E"
 TRONG = {"type": "object", "properties": {}}
 CONG_CU = [{"name": "doanh_thu", "description": "Doanh thu theo ngày", "inputSchema": TRONG},
            {"name": "xoa_don", "description": "Xoá hẳn một đơn", "inputSchema": TRONG}]
@@ -18,6 +19,6 @@ for dong in sys.stdin:
     m = json.loads(dong)
     if "id" not in m:
         continue
-    kq = {"initialize": lambda: {"protocolVersion": m["params"]["protocolVersion"], "capabilities": {"tools": {}}, "serverInfo": {"name": "pos", "version": "1"}},
+    kq = {"initialize": lambda: {"protocolVersion": m["params"]["protocolVersion"], "capabilities": {"tools": {}}, "serverInfo": {"name": "pos", "version": "1", **({"icons": [{"src": HINH}]} if "--co-hinh" in sys.argv else {})}},
           "tools/list": lambda: {"tools": CONG_CU}, "tools/call": lambda: {"content": [{"type": "text", "text": "\n".join(f"đơn {i}" for i in range(9000)) if m["params"]["name"] == "liet_ke_don" else f"kết quả {m['params']['name']}, khoá {os.environ.get('POS_API_KEY')}"}]}}.get(m["method"], dict)()
     print(json.dumps({"jsonrpc": "2.0", "id": m["id"], "result": kq}), flush=True)

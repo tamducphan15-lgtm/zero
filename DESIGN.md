@@ -272,7 +272,7 @@ Cao 36px, chữ 14px đậm 500, bo 10px.
 ### Cards
 - **Thẻ** (`.the-kinh`): nền `mat`, bo 12px, đệm 18px, viền mảnh. Bấm được thì rê viền đậm hơn, không nhấc lên. Đang tắt thì chữ mờ, vẫn đọc được.
 - **Ô số** (`web/js/o-so.js`): nhãn 14px, con số có chân 28px, dòng so kỳ trước ("Thêm 19 so với 7 ngày trước"). Các ô là cột chữ ngăn bằng đường kẻ dọc như Bàn sáng nay, không nền; khối số dẫn đầu của trang số đứng thẳng trên giấy (`.tren-giay`), năm ô thì một hàng. Trang số mở đầu bằng một câu kết luận.
-- **Hình ứng dụng** (`web/js/hinh-ung-dung.js`): nét màu riêng của từng ứng dụng trên nền nhạt cùng màu, không chép logo của hãng.
+- **Logo ứng dụng** (`hinhUngDung(ud, cỡ)` ở `web/js/hinh-ung-dung.js`, dùng cho mọi chỗ vẽ ứng dụng): logo chính thức của hãng, đặt giữa ô bo góc, nền ô trắng (`--nen-logo`) ở cả hai tông với viền mảnh. Logo màu nhạt thì màu của hãng làm nền. Không tự vẽ, không đổi hình dạng. Chưa có logo chính thức thì chữ cái đầu trên nền nhạt. Cỡ 40px ở thẻ, 20px ở Ctrl K, 16px ở bước công cụ; ô giữ chỗ từ đầu.
 
 ### Navigation
 - Mục thanh bên: cao 32px (điện thoại 44px), hình 18px, chữ 14px. Rê `mat-re`, đang ở `mat-chon` với chữ chính. Số chưa xem là viên xám, riêng việc cần người bấm thì số cam; không tô cam cả dòng. Thu gọn thì chỉ một chấm ở góc hình.
