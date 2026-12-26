@@ -152,10 +152,13 @@
 }
 @keyframes ke-net { from { stroke-dashoffset: 90; } 70%, to { stroke-dashoffset: 0; } }
 ::view-transition-group(the-tep) { animation-duration: 0.28s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
-::view-transition-old(the-tep), ::view-transition-new(the-tep) { height: 100%; object-fit: cover; object-position: top; overflow: clip; border-radius: 14px; }
+/* Khung co giãn, chữ thì không: mỗi bản giữ đúng cỡ của nó và neo ở góc trên trái, khung cắt phần thừa */
+::view-transition-old(the-tep), ::view-transition-new(the-tep) { width: 100%; height: 100%; object-fit: none; object-position: 0 0; overflow: clip; border-radius: 14px; }
+::view-transition-old(the-tep) { animation-duration: 90ms; animation-timing-function: ease-out; }
+::view-transition-new(the-tep) { animation-duration: 160ms; animation-delay: 40ms; animation-fill-mode: both; }
 ::view-transition-old(ngan-xem) { animation: ngan-ra 0.2s cubic-bezier(0.32, 0.72, 0, 1) both; }
 @keyframes ngan-ra { to { opacity: 0; transform: translateX(32px); } }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.2s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.12s; }
 
 /* ---------- bước đã làm, thẻ hỏi ---------- */
 .zero > .cac-buoc { gap: 0; }
@@ -240,7 +243,15 @@
 .kiem-than summary { display: flex; align-items: center; gap: var(--space-4); width: fit-content; min-height: 28px; }
 .kiem-than [open] > summary svg { transform: rotate(90deg); }
 .kiem-than .van-ban { margin-top: var(--space-6); padding: var(--space-10) var(--space-12); border: 1px solid var(--ke); border-radius: var(--bo-8); }
-.van-ban.dang-sua { opacity: 0.55; transition: opacity var(--nhanh); }
+/* Bài viết xong, Zero đang soát: hàng này đứng đúng chỗ hàng nút sẽ hiện, xong thì chỉ đổi ruột */
+.hang-soat { display: flex; align-items: center; gap: var(--space-4); align-self: stretch; min-height: 32px; margin: var(--space-6) 0 0 calc(-1 * var(--space-8)); }
+.hang-soat .nut-chu { flex: none; min-height: 32px; font-size: var(--fs-14); color: var(--chu-mo); }
+.hang-soat .dang-chay { min-width: 0; }
+::highlight(dang-soat) { text-decoration: underline dotted 2px var(--vang); text-underline-offset: 4px; }
+.vua-sua { animation: vua-sua 1.4s ease-out; border-radius: var(--bo-8); }
+@keyframes vua-sua { from { opacity: 0; background: var(--nhan-nhat); box-shadow: 0 0 0 6px var(--nhan-nhat); } 15%, 40% { opacity: 1; background: var(--nhan-nhat); box-shadow: 0 0 0 6px var(--nhan-nhat); } to { background: transparent; box-shadow: 0 0 0 6px transparent; } }
+.cho-sua del { color: var(--chu-mo); }
+.cho-sua ins { text-decoration: none; font-weight: var(--fw-500); color: var(--chu); }
 
 /* ---------- chữ có định dạng ---------- */
 .van-ban { line-height: 1.7; overflow-wrap: anywhere; min-width: 0; }

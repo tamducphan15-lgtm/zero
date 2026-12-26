@@ -62,6 +62,12 @@ def test_mot_giong_va_mot_kieu_bo_dau(cau, goi, ra):
     assert dich_nghi.don(cau, loi_dan.tu_xung(goi), "Tâm", goi) == ra
 
 
+def test_ke_bai_dang_noi_gi_chu_khong_ke_dang_viet_ban_nao():
+    assert dich_nghi.don("Viết bản hai về cụ bà sáng nào cũng ghé") == "Viết về cụ bà sáng nào cũng ghé"
+    for y in ("Kiểm tra lại độ dài hai bản", "Viết thêm một đoạn cho đủ 500 chữ", "Đưa cả hai bản để chọn giọng"):
+        assert not dich_nghi.sach(dich_nghi.don(y)), y
+
+
 def test_dong_qua_dai_cat_o_dau_ngat_cau_va_ngoac_kep_khong_mat_mot_nua():
     y = dich_nghi.ngan("Đối chiếu tổng theo món với tổng theo ngày của cả hai tháng gần nhất, rồi tính lại số ly bạc xỉu bán được")
     assert y == "Đối chiếu tổng theo món với tổng theo ngày của cả hai tháng gần nhất"
@@ -121,6 +127,6 @@ def test_nhan_buoc_noi_bang_loi_thuong(cong_cu, tham_so, loi):
     assert quyen.nhan_buoc("", cong_cu, tham_so) == loi
 
 
-@pytest.mark.parametrize("chu, la", [("Em đang kiểm lại giá vốn từng ly rồi tính lãi cho 30 ly.", True), ("Để em xem bảng giá đã.", True), ("Em đã gửi thư cho Lan.", False), ("Lãi 19.720 đ mỗi ly.", False), ("Em sẽ nói thẳng: chưa nên.\n\nVì lãi quá mỏng.", False), ("", False)])
+@pytest.mark.parametrize("chu, la", [("Em đang kiểm lại giá vốn từng ly rồi tính lãi cho 30 ly.", True), ("Để em xem bảng giá đã.", True), ("Em đã tạo xong tệp và kiểm số khớp, giờ đang nhìn lại biểu đồ.", True), ("Em đã tạo xong tệp và ghi đủ 12 dòng.", False), ("Em đã xếp xong ca, còn 8 chỗ trống anh cần bù người.", False), ("Em đã gửi thư cho Lan.", False), ("Lãi 19.720 đ mỗi ly.", False), ("Em sẽ nói thẳng: chưa nên.\n\nVì lãi quá mỏng.", False), ("", False)])
 def test_cau_bao_truoc_mot_buoc(chu, la):
     assert luot._la_bao_truoc(chu) is la

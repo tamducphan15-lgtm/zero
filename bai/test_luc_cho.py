@@ -272,8 +272,104 @@ def test_luc_soat_lai_noi_dang_soat_gi(p):  # noqa: F811
     r = p.evaluate("""async () => {
       const { taoTinZero } = await import("/web/js/tin.js"), v = taoTinZero({ ma: "x", trang_thai: "dang", chu: "Lãi 19.720 đ.", luc: Date.now() }, [], { doi() {} }); document.body.append(v.el);
       const pha = () => v.el.querySelector(".pha").textContent, ra = [];
-      v.kiem("dang", "Đang đối chiếu 19.720 đ với dữ liệu đã đọc"); ra.push(pha()); v.kiem("viet_lai"); ra.push(pha()); return ra; }""")
-    assert r == ["Đang đối chiếu 19.720 đ với dữ liệu đã đọc", "Đang sửa chỗ chưa đúng"]
+      v.kiem("dang", "Đang đối chiếu 19.720 đ với dữ liệu đã đọc"); ra.push(pha()); v.kiem("viet_lai", "", ["19.720 đ"]); ra.push(pha(), [...CSS.highlights.get("dang-soat")].map(String).join()); return ra; }""")
+    assert r == ["Đang đối chiếu 19.720 đ với dữ liệu đã đọc", "Đang sửa chỗ chưa đúng", "19.720\u00a0đ"]  # đúng con số đang ngờ có gạch chân trong bài
+
+
+def test_dang_soat_thi_bai_da_doc_duoc_chep_duoc_va_o_soan_nhu_luc_ranh(p):  # noqa: F811
+    hoi(p, "noi Đã gửi thư, soát lâu.")
+    expect(p.locator(".hang-soat")).to_contain_text("Đang đối chiếu việc đã nói với các bước đã chạy")
+    expect(p.locator(".tin.zero").get_by_role("button", name="Sao chép")).to_be_visible()
+    assert p.locator(".zero .van-ban").evaluate("e => getComputedStyle(e).opacity") == "1"
+    expect(p.get_by_role("button", name="Dừng", exact=True)).to_be_hidden()
+    expect(p.get_by_role("button", name="Gửi", exact=True)).to_be_visible()
+    p.get_by_role("button", name="Thôi soát").click()
+    expect(p.locator(".hang-soat")).to_have_count(0)
+    expect(p.locator(".zero .tin-nut")).to_contain_text("đã dừng kiểm")
+
+
+def test_soat_ra_mot_cho_sai_thi_chi_doan_do_doi_doan_khac_dung_yen(p):  # noqa: F811
+    hoi(p, "khoi " + json.dumps("Đoạn mở đầu, sửa một chỗ.\n\nĐã gửi thư cho Lan.\n\nĐoạn cuối giữ nguyên.", ensure_ascii=False))
+    expect(p.locator(".hang-soat")).to_contain_text("Đang sửa lại")
+    expect(p.locator(".zero .van-ban")).to_contain_text("Đoạn cuối giữ nguyên.")
+    p.evaluate("document.querySelectorAll('.zero .van-ban > p').forEach((e, i) => { e.dau = i; })")
+    expect(p.locator(".zero .van-ban")).to_contain_text("Chưa gửi thư cho Lan.")
+    expect(p.locator(".zero .tin-nut")).to_be_visible()
+    assert p.evaluate("[...document.querySelectorAll('.zero .van-ban > p')].map((e) => e.dau ?? null)") == [0, None, 2]
+    p.get_by_role("button", name="Đã sửa 1 chỗ").click()
+    expect(p.locator(".cho-sua del")).to_have_text("Đã")
+    expect(p.locator(".cho-sua ins")).to_have_text("Chưa")
+
+
+def test_sua_toi_luc_chu_con_dang_chay_thi_chi_doan_sua_sang_len(p):  # noqa: F811
+    r = p.evaluate("""async () => {
+      const { taoTinZero } = await import("/web/js/tin.js"), dai = "Đoạn cuối dài. ".repeat(40).trim(), v = taoTinZero({ ma: "x", trang_thai: "dang", chu: "", luc: Date.now() }, [], { doi() {} }); document.body.append(v.el);
+      v.chu("Mở đầu.\\n\\nLãi 5 đ.\\n\\n" + dai); await new Promise((r) => setTimeout(r, 120)); v.kiem("viet_lai", "", []); v.chuSua("Mở đầu.\\n\\nLãi 6 đ.\\n\\n" + dai);
+      return [[...v.el.querySelectorAll(".vua-sua")].map((e) => e.textContent.replace(/\\u00a0/g, " ")), v.el.querySelector(".van-ban").lastChild.textContent === dai]; }""")
+    assert r == [["Lãi 6 đ."], True]
+
+
+def test_buoc_hong_ma_zero_da_vuot_qua_thi_khong_nam_tren_cau_tra_loi_dung(p):  # noqa: F811
+    r = p.evaluate("""async () => {
+      const { taoTinZero } = await import("/web/js/tin.js"), buoc = [{ ma: "a", nhan: "Đọc tệp", trang_thai: "loi", ket_qua: "hỏng" }, { ma: "b", nhan: "Đọc lại tệp", trang_thai: "xong", ket_qua: "ok" }];
+      const ve = (kiem, trang_thai = "xong") => { const v = taoTinZero({ ma: "x", trang_thai, chu: "Lãi 5 đ.", luc: Date.now(), ms: 1000, buoc, kiem }, [], { doi() {} }); return [v.el.querySelector(".gom > summary").textContent, v.el.querySelectorAll(".gom .buoc.loi").length]; };
+      return [ve({ ket_qua: "dat", dieu: [] }), ve({ ket_qua: "con_nghi", dieu: [{ loai: "model", chi_tiet: "x" }] }), ve(null, "dung")]; }""")
+    assert r == [["Zero đã làm 2 bước", 1], ["Zero đã làm 2 bước, 1 bước lỗi", 1], ["Zero đã làm 2 bước, 1 bước lỗi", 1]]
+
+
+def test_danh_sach_tiep_so_van_la_danh_sach_con_nam_dung_dau_dong_thi_khong(p):  # noqa: F811
+    r = p.evaluate("""async (cac) => { const { veVao } = await import("/web/js/markdown.js"); return cac.map((c) => { const o = document.createElement("div"); veVao(o, c); return [...o.children].map((e) => e.tagName + (e.start > 1 ? e.start : "") + (e.children.length > 1 ? "x" + e.children.length : "")); }); }""",
+                   ["**Dọn dẹp**\n6. Lau máy\n7. Rửa phin", "Nhóm hai\n6. Lau máy\n7. Rửa phin", "**Dọn dẹp**\n6. Lau máy", "Tiệm mở từ năm\n2005. Từ đó tới nay vẫn một chỗ.", "Ghi chú\n12. Một câu lẻ"])
+    assert r == [["P", "OL6x2"], ["P", "OL6x2"], ["P", "OL6"], ["P"], ["P"]]
+
+
+def test_viet_tiep_ma_man_con_cho_thi_man_dung_yen(p):  # noqa: F811
+    hoi(p, "ngu")
+    expect(p.locator(".zero .van-ban")).to_have_text("Đang làm dở")
+    p.keyboard.press("Escape")
+    nut = p.get_by_role("button", name="Viết tiếp")
+    expect(nut).to_be_visible()
+    p.wait_for_timeout(350)  # lúc gửi câu đầu còn đang trượt
+    cho = "document.querySelector('.zero .van-ban').getBoundingClientRect().top"
+    truoc = p.evaluate(cho)
+    nut.click()
+    expect(p.locator(".dang-chay")).to_be_visible()
+    assert "dở" in p.locator(".zero .van-ban").text_content()  # chữ đang dở ở nguyên tới khi chữ mới nối vào
+    expect(p.locator(".zero .van-ban")).to_contain_text("không lặp lại phần đã viết", timeout=15_000)
+    assert abs(p.evaluate(cho) - truoc) < 2
+
+
+def test_tep_dang_xem_khong_bam_sang_cuoc_moi(p, tam):  # noqa: F811
+    hoi(p, "zero ghi_bang " + json.dumps({"tep": "Bám theo.xlsx", "viec": [{"trang": "A", "dong": [["Món", "Giá"], ["Trà", 5]]}]}, ensure_ascii=False))
+    p.locator(".the-tep").get_by_role("button", name="Mở").click()
+    ngan, chip = p.locator(".ngan-xem"), p.locator(".tep-dang-mo button")
+    expect(ngan.locator(".tep-bang")).to_be_visible()
+    expect(chip.first).to_be_visible()
+    hoi(p, "noi câu cùng cuộc")
+    expect(p.locator(".zero .tin-nut")).to_have_count(2)
+    expect(ngan).to_be_visible()  # vẫn cuộc đó thì tệp ở lại
+    p.get_by_role("link", name="Cuộc mới").first.click()
+    expect(ngan).to_be_hidden()
+    expect(chip).to_have_count(0)
+    hoi(p, "nhac lai chuyện khác")
+    expect(p.locator(".zero .tin-nut")).to_have_count(1)
+    ht = p.url.rsplit("/", 1)[-1]
+    bo = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    assert "tep_mo" not in kho.mot(bo, "SELECT vet FROM tin WHERE hoi_thoai=? AND vai='nguoi'", ht)["vet"]
+
+
+def test_esc_luc_o_soan_trong_thi_dong_ngan_tep(p):  # noqa: F811
+    hoi(p, "zero ghi_bang " + json.dumps({"tep": "Đóng nhanh.xlsx", "viec": [{"trang": "A", "dong": [["Món", "Giá"], ["Trà", 5]]}]}, ensure_ascii=False))
+    p.locator(".the-tep").get_by_role("button", name="Mở").click()
+    ngan, o = p.locator(".ngan-xem"), p.locator(".soan textarea")
+    expect(ngan.locator(".tep-bang")).to_be_visible()
+    expect(p.locator(".zero .tin-nut")).to_be_visible()
+    o.fill("đang gõ")
+    o.press("Escape")
+    expect(ngan).to_be_visible()
+    o.fill("")
+    o.press("Escape")
+    expect(ngan).to_be_hidden()
 
 
 def test_trinh_doc_man_hinh_nghe_viec_dang_lam_va_cau_tra_loi(p, tmp_path):  # noqa: F811

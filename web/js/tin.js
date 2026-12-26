@@ -149,9 +149,24 @@ function nutBaCham(tin, khung, canSua, nutThem) {
 // Zero tự kiểm trước khi giao: dấu nhỏ ở chân tin, bấm vào xem đã nghi gì, sửa gì.
 const DANG_KIEM = { dang: "Đang kiểm lại", viet_lai: "Đang sửa chỗ chưa đúng", lam_not: "Đang làm nốt phần còn thiếu" };
 const DAU_KIEM = { dat: "Đã kiểm", da_sua: "Đã kiểm và sửa", con_nghi: "Chưa chắc", bo_qua: "Chưa kiểm xong" };
+// Gạch chân các cụm trong bài mà không đụng vào chữ, nên chữ đang bôi không mất. Trình duyệt chưa có CSS.highlights thì thôi
+function toCum(o, cum) {
+  const ds = [];
+  if (cum?.length) for (const w = document.createTreeWalker(o, NodeFilter.SHOW_TEXT); w.nextNode();) for (const c of cum) for (let chu = w.currentNode.data.replaceAll("\u00a0", " "), i = chu.indexOf(c); i >= 0; i = chu.indexOf(c, i + c.length)) { const r = new Range(); r.setStart(w.currentNode, i); r.setEnd(w.currentNode, i + c.length); ds.push(r); }
+  if (window.CSS?.highlights) ds.length ? CSS.highlights.set("dang-soat", new Highlight(...ds)) : CSS.highlights.delete("dang-soat");
+}
+// Một chỗ đã sửa: bỏ phần đầu, phần cuối giống nhau để thấy đúng chữ đã đổi
+function veSua({ cu, moi }) {
+  const a = cu.split(/\s+/), b = moi.split(/\s+/);
+  let d = 0, c = 0;
+  while (d < a.length && d < b.length && a[d] === b[d]) d++;
+  while (c < a.length - d && c < b.length - d && a.at(-1 - c) === b.at(-1 - c)) c++;
+  const quanh = (x) => x.join(" ").replace(/\*\*|\|/g, ""), giua = (x) => quanh(x.slice(d, x.length - c));
+  return h("li", {}, d > 0 && quanh((d > 6 ? ["…"] : []).concat(a.slice(Math.max(0, d - 6), d))) + " ", giua(a) && h("del", {}, giua(a)), " ", giua(b) && h("ins", {}, giua(b)), c > 0 && " " + quanh(a.slice(a.length - c, a.length - c + 6).concat(c > 6 ? ["…"] : [])));
+}
 const LOI_KIEM = {
   dat: (k) => (k.dieu.length ? "Zero nghi mấy chỗ dưới đây, một model khác đối chiếu lại với các bước đã chạy thì thấy đúng." : "Một model khác đã đối chiếu câu trả lời với các bước đã chạy, không thấy chỗ sai."),
-  da_sua: () => "Bản đầu có chỗ sai. Zero đã viết lại một lần, không làm lại việc nào.",
+  da_sua: (k) => (k.sua?.length ? "Zero soát lại thấy chưa khớp nên đã sửa đúng chỗ đó, phần còn lại giữ nguyên." : "Bản đầu có chỗ sai. Zero đã viết lại một lần, không làm lại việc nào."),
   con_nghi: (k) => (k.dung ? `${Anh()} bấm Dừng lúc Zero đang sửa chỗ chưa chắc này.` : "Zero đã xem lại mà vẫn thấy chỗ chưa chắc."),
   bo_qua: (k) => (k.dung ? `${Anh()} bấm Dừng lúc Zero đang kiểm lại. Câu trả lời đã viết xong và giữ nguyên.` : "Lượt kiểm bị dừng hoặc quá lâu nên chưa xong. Câu trả lời giữ nguyên như lúc đầu."),
 };
@@ -162,7 +177,7 @@ function veKiem(k) {
   const truoc = k.truoc && h("div", { class: "van-ban" });
   if (truoc) veVao(truoc, k.truoc);
   const dieu = canNoi(k) ? k.dieu.filter((d) => d.chi_tiet !== loiNghi(k)) : k.dieu; // điều chính đã hiện ngay trên câu trả lời
-  return h("div", { class: "kiem-than" }, h("p", {}, LOI_KIEM[k.ket_qua](k)), dieu.length > 0 && h("ul", {}, dieu.map((d) => h("li", {}, d.chi_tiet))),
+  return h("div", { class: "kiem-than" }, h("p", {}, LOI_KIEM[k.ket_qua](k)), k.sua?.length > 0 && h("ul", { class: "cho-sua" }, k.sua.map(veSua)), dieu.length > 0 && h("ul", {}, dieu.map((d) => h("li", {}, d.chi_tiet))),
     truoc && h("details", {}, h("summary", {}, bieu("mui_ten", 14), "Xem bản đầu"), truoc), k.ms > 1500 && h("p", { class: "nho" }, `Kiểm mất ${baoLau(k.ms)}.`));
 }
 
@@ -204,7 +219,8 @@ export function taoTinZero(tin, the, viec, truoc = null) {
   const el = h("article", { class: "tin zero", "aria-label": "Tin của " + ten }, oAi || mat, oGom, oDai, oDau, oBuoc, oThe, oTep, oNghi, oChu, oDuoi);
   const buocEl = new Map(), buocCo = new Map(), theCo = new Map(the.map((t) => [t.ma, t]));
   const noiVao = (chu) => (truoc ? ghep(truoc.chu, chu || "") : chu || "");
-  let tho = tin.chu || "", dich = noiVao(tho), hien = dich.length, khung = 0, dongHo = 0, matNoi = false, doiLuot = false, tu = tin.luc, kip = 0, dangKiem = "", chuKiem = "", henY = 0, nho = tin.bai_hoc || [], lucChu = 0, lucVe = 0, choKet = null, vePha = () => {}; // lucChu: chữ vừa tới lúc nào, 0 là sau đó đã sang việc khác; choKet: câu đã xong ở máy chủ, chữ còn đang chảy nốt
+  let tho = tin.chu || "", dich = noiVao(tho), hien = dich.length, khung = 0, dongHo = 0, matNoi = false, doiLuot = false, tu = tin.luc, kip = 0, dangKiem = "", chuKiem = "", cumNgo = [], soatRoi = false, henY = 0, nho = tin.bai_hoc || [], lucChu = 0, lucVe = 0, choKet = null, vePha = () => {}; // lucChu: chữ vừa tới lúc nào, 0 là sau đó đã sang việc khác; choKet: câu đã xong ở máy chủ, chữ còn đang chảy nốt
+  const soat = () => dang() && !!dich && (dangKiem === "dang" || dangKiem === "viet_lai"); // chữ đã đủ, Zero chỉ còn soát: bài đọc được, chép được như đã xong
   const dang = () => tin.trang_thai === "dang", boY = () => { clearTimeout(henY); dongNghi.het(); }, song = () => performance.now() > kip; // song: đang diễn ra trước mắt, không phải phát lại lúc mở cuộc
 
   const veDau = () => { oDau.replaceChildren(...gop.dauTin.map((f) => f(tin, viec)).filter(Boolean)); oYc.replaceChildren(); veGom(); };
@@ -216,7 +232,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
     if (yc) { const vao = daGom && xongHet; if (vao) yc.open = true; if (vao !== oYc.contains(yc)) (vao ? oYc : oDau).append(yc); }
     if (theo && daGom !== oYc.contains(theo)) (daGom ? oYc : oDau).prepend(theo);
     if (daGom !== oGom.contains(oBuoc)) daGom ? oY.before(oBuoc) : oThe.before(oBuoc);
-    const loi = [...buocCo.values()].filter((x) => x.trang_thai === "loi").length, khong = [...buocCo.values()].filter((x) => x.trang_thai === "tu_choi").length, nghi = cacY.length && nghiMs != null;
+    const loi = dang() || tin.trang_thai === "xong" && !(tin.kiem && canNoi(tin.kiem)) ? 0 : [...buocCo.values()].filter((x) => x.trang_thai === "loi").length, khong = [...buocCo.values()].filter((x) => x.trang_thai === "tu_choi").length, nghi = cacY.length && nghiMs != null;
     oGom.hidden = !daGom || !nghi && !buocEl.size && !oYc.firstChild;
     if (oGom.hidden) return;
     for (const c of cacY.slice(oY.children.length)) oY.append(h("li", {}, c));
@@ -288,7 +304,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
       veChu();
       viec.doi();
     }
-    if (hien < dich.length) hen(); else { lucVe = 0; if (choKet) ketThuc(choKet); }
+    if (hien < dich.length) hen(); else { lucVe = 0; if (soat()) toCum(oChu, cumNgo); if (choKet) ketThuc(choKet); }
   }
   const hen = () => { if (!khung) khung = document.hidden ? setTimeout(buoc, 60) : requestAnimationFrame(buoc); };
   oChu.addEventListener("pointerdown", () => { if (choKet) { hien = dich.length; veChu(); hen(); } }); // sốt ruột thì bấm vào chữ, phần còn lại hiện hết
@@ -302,9 +318,10 @@ export function taoTinZero(tin, the, viec, truoc = null) {
     return b ? `${ten} đang làm` : `${ten} đang ${choKet || lucChu && performance.now() - lucChu < NGHI_LAI ? "viết" : "nghĩ"}`;
   }
 
+  const nutChep = () => { const b = nutHinh("chep", "Sao chép", () => chepChu(dich, b), { class: "nho-hinh nut-chep" }); return b; };
   const nutVietTiep = () => { const b = nut("Viết tiếp", async () => { b.disabled = true; try { await viec.vietTiep(tin); } catch (e) { baoLoi(e); } b.disabled = false; }, { bt: "xuong" }); return b; };
   const veMat = () => { // chỉ vẽ lại khi nét mặt đổi
-    const song_ = dang() && !doiLuot, tam = !song_ ? "ranh" : [...theCo.values()].some((t) => t.trang_thai === "cho") ? "can" : [...buocCo.values()].some((x) => x.trang_thai === "dang") ? "lam" : "nghi";
+    const song_ = dang() && !doiLuot && !soat(), tam = !song_ ? "ranh" : [...theCo.values()].some((t) => t.trang_thai === "cho") ? "can" : [...buocCo.values()].some((x) => x.trang_thai === "dang") ? "lam" : "nghi";
     el.classList.toggle("song", song_);
     if (mat.dataset.tam !== tam) { mat.dataset.tam = tam; mat.replaceChildren(...matDau(tam, tin.ai).childNodes); }
   };
@@ -312,10 +329,13 @@ export function taoTinZero(tin, the, viec, truoc = null) {
     clearInterval(dongHo); vePha = () => {}; veMat();
     const k = !dang() && tin.kiem;
     oNghi.replaceChildren(...(k && canNoi(k) ? [h("p", { class: "con-nghi", role: "note" }, bieu("canh_bao", 16), h("span", {}, h("strong", {}, "Zero chưa chắc chỗ này: "), loiNghi(k)))] : []));
-    oChu.classList.toggle("dang-sua", dang() && dangKiem !== "" && dangKiem !== "dang");
     const con = [];
     if (dang() && doiLuot) {
       con.push(h("div", { class: "dang-chay" }, "Làm ngay sau câu trên", nut("Bỏ câu này", () => viec.boCho(tin), { kieu: "nut-chu" })));
+    } else if (soat()) {
+      const oPha = h("span", { class: "pha" }, pha()), thoi = nut("Thôi soát", async () => { thoi.disabled = true; try { await goi("POST", `/tin/${tin.ma}/dung`); } catch (e) { thoi.disabled = false; baoLoi(e); } }, { kieu: "nut-chu", title: "Giữ nguyên câu trả lời như đang có" });
+      vePha = () => { const p = pha(); if (oPha.textContent !== p) oPha.textContent = p; };
+      con.push(...nho.map(dongNho), h("div", { class: "hang-soat" }, nutChep(), h("div", { class: "dang-chay" }, oPha), !viec.chiXem && thoi));
     } else if (dang()) {
       const oPha = h("span", { class: "pha" }), lau = h("span", { class: "nho" }), cauLau = h("p", { class: "nho", hidden: true }, `Câu này cần nghĩ kỹ. Cứ làm việc khác, xong ${ten} báo ngay ở đây.`);
       vePha = () => { const p = pha(); if (oPha.textContent !== p) oPha.textContent = p; const b = [...buocCo.values()].findLast((x) => x.trang_thai === "dang"); veMat(); if (dich || cacY.length || buocCo.size) cauLau.hidden = true; };
@@ -328,14 +348,13 @@ export function taoTinZero(tin, the, viec, truoc = null) {
       if (tin.cat_cut && tin.trang_thai === "xong") con.push(h("div", { class: "hang" }, h("p", { class: "nho" }, "Câu trả lời dài quá mức một lần viết nên đứt ở cuối."), viec.vietTiep && !viec.chiXem && nutVietTiep()));
       con.push(...nho.map(dongNho));
       if (tin.sua_cach) con.push(h("div", { class: "da-nho" }, bieu("bai_hoc", 16), h("span", { class: "ba-dong" }, h("strong", {}, `Đã ghi vào cách làm "${tin.sua_cach.ten}": `), tin.sua_cach.dung_la), h("a", { class: "nut-chu", href: "#/ky-nang/cach-lam:" + tin.sua_cach.ma }, "Xem")));
-      const chep = nutHinh("chep", "Sao chép", () => chepChu(dich, chep), { class: "nho-hinh nut-chep" });
       const sua = nutHinh("chua_dung", "Chưa đúng", () => moSua(sua), { class: "nho-hinh", title: "Chưa đúng: dạy Zero làm đúng, lần sau nhớ" });
       const tuDung = k?.dung && k.ket_qua === "bo_qua", oKiem = h("div", { hidden: true }), dauKiem = k?.model && h("button", { type: "button", class: "nut-chu dau-kiem " + (tuDung ? "da-dung" : k.ket_qua), "aria-expanded": "false", onclick: () => {
         oKiem.hidden = !oKiem.hidden;
         if (!oKiem.firstChild) oKiem.append(veKiem(k));
         dauKiem.setAttribute("aria-expanded", String(!oKiem.hidden));
-      } }, bieu(k.ket_qua === "dat" || k.ket_qua === "da_sua" ? "xong" : tuDung ? "dung" : "canh_bao", 14), tuDung ? `${Anh()} đã dừng kiểm` : DAU_KIEM[k.ket_qua]);
-      con.push(h("div", { class: "tin-nut" }, dich && chep, !viec.chiXem && [tin.trang_thai !== "loi" && sua, tin.chu && nutBaCham(tin, viec, () => { if (!el.querySelector(".o-sua")) moSua(sua); }, gop.nutTin.map((f) => f(tin, viec)).filter(Boolean))], h("span", { class: "day" }), dauKiem, viec.chiXem && h("time", {}, ngayGio(tin.luc))), oKiem, ...(viec.chiXem ? [] : gop.duoiTin.map((f) => f(tin, viec)).filter(Boolean)), ...(tin.hoi_luu ? [hoiLuu(tin.hoi_luu)] : []));
+      } }, bieu(k.ket_qua === "dat" || k.ket_qua === "da_sua" ? "xong" : tuDung ? "dung" : "canh_bao", 14), tuDung ? `${Anh()} đã dừng kiểm` : k.ket_qua === "da_sua" && k.sua?.length ? `Đã sửa ${k.sua.length} chỗ` : DAU_KIEM[k.ket_qua]);
+      con.push(h("div", { class: "tin-nut" }, dich && nutChep(), !viec.chiXem && [tin.trang_thai !== "loi" && sua, tin.chu && nutBaCham(tin, viec, () => { if (!el.querySelector(".o-sua")) moSua(sua); }, gop.nutTin.map((f) => f(tin, viec)).filter(Boolean))], h("span", { class: "day" }), dauKiem, viec.chiXem && h("time", {}, ngayGio(tin.luc))), oKiem, ...(viec.chiXem ? [] : gop.duoiTin.map((f) => f(tin, viec)).filter(Boolean)), ...(tin.hoi_luu ? [hoiLuu(tin.hoi_luu)] : []));
     }
     oDuoi.replaceChildren(...con);
   }
@@ -402,10 +421,15 @@ export function taoTinZero(tin, the, viec, truoc = null) {
   (tin.buoc || []).forEach(themBuoc); cacY.push(...yTruoc);
   if (tin.nghi) { cacY.push(...tin.nghi.y); nghiMs = msTruoc + tin.nghi.ms; } else if (yTruoc.length) nghiMs = msTruoc;
   daGom = !!dich && (!dang() || !!truoc);
-  gopTep(); veDai(tin.dai); veDau(); veCacThe(); veVao(oChu, dich); veDuoi();
+  gopTep(); veDai(tin.dai); veDau(); veCacThe(); veBai(); veDuoi();
 
+  // Bài vừa được sửa sau khi soát: khối nào không đổi thì đứng yên, khối đổi thì mờ vào trên nền sáng rồi nền tan
+  function veBai(vuaSua = false) {
+    const doi = veVao(oChu, tin.trang_thai === "dung" ? va(dich) : dich); // dừng giữa một dấu định dạng thì dấu thô cũng không lộ
+    if (vuaSua && song()) doi.forEach((e) => { e.classList.add("vua-sua"); e.addEventListener("animationend", () => e.classList.remove("vua-sua"), { once: true }); });
+  }
   function ketThuc(t) {
-    choKet = null; tin = t; nho = t.bai_hoc || nho; boY();
+    choKet = null; tin = t; nho = t.bai_hoc || nho; boY(); if (soatRoi) toCum(oChu);
     for (const c of theCo.values()) if (c.trang_thai === "cho") c.trang_thai = "het_han";
     cancelAnimationFrame(khung); clearTimeout(khung); khung = 0;
     tho = t.chu || ""; dich = noiVao(tho); hien = dich.length;
@@ -414,11 +438,11 @@ export function taoTinZero(tin, the, viec, truoc = null) {
     gom(!!dich);
     for (const v of theTep.values()) if (v.el.classList.contains("dang")) v.el.remove(); // đứt giữa lúc ghi: tệp chưa có thật
     gopTep(); veDai(t.dai); veDau();
-    veCacThe(); veVao(oChu, dich); veDuoi(); viec.doi();
+    veCacThe(); veBai(soatRoi && !!t.kiem?.truoc); veDuoi(); viec.doi();
   }
 
   const ra = {
-    el, get tin() { return tin; },
+    el, get tin() { return tin; }, get dangSoat() { return soat(); },
     batKip() { kip = performance.now() + 500; }, // mở lại giữa lượt: phần đã trả lời hiện ngay, không gõ lại từ đầu
     xepHang(c) { if (doiLuot && !c) tu = Date.now(); doiLuot = c; veDuoi(); },
     nghi(y) { cacY.push(y); lucChu = 0; clearTimeout(henY); if (song()) dongNghi.them(y); else henY = setTimeout(() => dongNghi.them(cacY.at(-1)), 80); vePha(); viec.doi(); }, // phát lại lúc mở cuộc: chỉ hiện câu mới nhất
@@ -430,10 +454,15 @@ export function taoTinZero(tin, the, viec, truoc = null) {
     chuMoi() { lucChu = 0; boY(); tho = ""; dich = noiVao(""); hien = dich.length; veVao(oChu, dich); },
     dai(d) { veDai(d); viec.doi(); },
     mang(ten, du) { tin.mang = { ...tin.mang, [ten]: du }; veDau(); viec.doi(); },
-    buoc(b) { lucChu = 0; if (b.trang_thai === "dang") gom(false); themBuoc(b); vePha(); viec.doi(); },
+    buoc(b) { lucChu = 0; if (b.trang_thai === "dang") gom(false); if (b.tep && !buocCo.get(b.ma)?.tep) boY(); /* bắt đầu ghi tệp: ý trước đó là chuyện cũ */ themBuoc(b); vePha(); viec.doi(); },
     the(t) { const co = theCo.get(t.ma)?.trang_thai === t.trang_thai; theCo.set(t.ma, t); if (buocCo.has(t.buoc)) themBuoc(buocCo.get(t.buoc)); if (!co) doiCho(oThe, veCacThe); vePha(); viec.doi(); },
     nho(bh) { nho = [...nho.filter((x) => x.ma !== bh.ma), bh]; veDuoi(); viec.doi(); },
-    kiem(tt, chu = "") { dangKiem = tt; chuKiem = chu; veDuoi(); viec.doi(); },
+    kiem(tt, chu = "", ngo = []) { dangKiem = tt; chuKiem = chu; cumNgo = ngo; if (soat()) { soatRoi = true; if (hien >= dich.length) toCum(oChu, cumNgo); } veDuoi(); viec.doi(); },
+    chuSua(chu) { // Zero vừa sửa đúng chỗ sai trong bài đã viết xong
+      cancelAnimationFrame(khung); clearTimeout(khung); khung = 0; lucVe = 0;
+      if (hien < dich.length) veVao(oChu, dich); // chữ còn đang chảy: bày nốt bản cũ trước, kẻo đoạn cuối mới ra dở bị coi là vừa sửa
+      tho = chu; dich = noiVao(tho); hien = dich.length; toCum(oChu); veBai(true); viec.doi();
+    },
     mat(m) { if (m !== matNoi) { matNoi = m; veDuoi(); } },
     xong(t) { // câu đã xong mà chữ còn chảy dở thì cho chảy nốt rồi mới khép lại
       if (t.trang_thai === "xong" && song() && !document.hidden && !itDong.matches && noiVao(t.chu).length > hien && noiVao(t.chu).startsWith(dich.slice(0, hien))) {

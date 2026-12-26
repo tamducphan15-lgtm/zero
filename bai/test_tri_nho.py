@@ -191,6 +191,20 @@ def test_loi_dan_co_tran_phan_con_lai_di_theo_cau_hoi_va_nhanh(ba):
     assert (time.thread_time() - dau) / 20 < 0.04  # nghìn điều. Máy rảnh đo được khoảng 10 ms
 
 
+def test_dia_chi_tiem_va_so_nguoi_co_san_o_moi_cau_du_cau_hoi_khong_goi_ten(ba):
+    """Hỏi "địa chỉ tiệm" thì chẳng chữ nào trùng với mục "Tiệm Mây: Số 48 đường...": mục đó phải nằm sẵn trong lời dẫn, không đợi ai tra."""
+    co(ba, "Số 48 đường Nguyễn Văn Trỗi", loai="cua_hang", ten="Tiệm Mây")
+    co(ba, "Pha chế, có thể lên làm ca trưởng", loai="nguoi", ten="Khoa")
+    thay = dan(ba)
+    assert "Tiệm Mây (cửa hàng): Số 48 đường Nguyễn Văn Trỗi" in thay and "Khoa (người): Pha chế" in thay and "Đó là toàn bộ trí nhớ" in thay
+    assert "Tiệm Mây (cửa hàng)" in ba.hoi('zero tra_tri_nho {"tu_khoa": "hộp thư góp ý"}')["chu"]  # tra trượt thì được chỉ mục nào đang có, không kết luận là chưa ghi
+    with kho.mo(ba.bo) as con:  # nhớ cả nghìn điều thì mục cửa hàng vẫn còn chỗ
+        for i in range(300):
+            con.execute("INSERT INTO dieu(ma, nguoi, loai, chu, luc, soat) VALUES(?,?,?,?,?,?)", (f"k{i:011}", ba.ma, "kinh_doanh", f"Mặt hàng số {i} nhập từ xưởng loại {i % 37}", kho.bay_gio(), "2099-01-01"))
+    thay = dan(ba)
+    assert "Số 48 đường Nguyễn Văn Trỗi" in thay and "Pha chế, có thể" not in thay and "Đó là toàn bộ trí nhớ" not in thay
+
+
 def test_so_lay_tu_tri_nho_khong_bi_nghi_la_bia(ba):
     co(ba, "Tiền thuê mặt bằng là 27.350.000đ một tháng")
     assert not ba.hoi("Tiền thuê bao nhiêu?\nnoi Tiền thuê mặt bằng là 27.350.000đ một tháng.")["kiem"]["dieu"]

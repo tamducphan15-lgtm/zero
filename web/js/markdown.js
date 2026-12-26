@@ -88,6 +88,12 @@ export function anhTep(duong, nhan = "", thay = "") {
 // ---------- khối ----------
 const RAO = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/, DE = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/, KE = /^ {0,3}([-*_])(\s*\1){2,}\s*$/,
   MUC = /^(\s*)([-*+•]|\d{1,9}[.)])(\s+|$)/, NGAN = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+// Danh sách tiếp số từ nhóm trước ("6. ...", "7. ...") nằm ngay dưới một dòng chữ: có dòng số kế tiếp, hay dòng trên là một cái tên nhóm in đậm. Một dòng "2005. ..." lẻ loi thì vẫn là chữ
+const SO_DONG = /^ {0,3}(\d{1,3})[.)]\s+\S/;
+function moSo(d, i) {
+  const so = +SO_DONG.exec(d[i])?.[1], ke = d.slice(i + 1).find((x) => SO_DONG.test(x) || !x.trim());
+  return so > 0 && (/^\s*(\*\*|__).+\1:?\s*$|:\s*$/.test(d[i - 1]) || +SO_DONG.exec(ke || "")?.[1] === so + 1);
+}
 const moBang = (d, i) => d[i].includes("|") && i + 1 < d.length && d[i + 1].includes("-") && d[i + 1].includes("|") && NGAN.test(d[i + 1]);
 
 function tachKhoi(chu) {
@@ -117,7 +123,7 @@ function tachKhoi(chu) {
       }
       day("ds", tu, i, { dong: d.slice(tu, i), so: /\d/.test(m[2]) ? parseInt(m[2], 10) : null, lui });
     } else {
-      for (i++; i < d.length && d[i].trim() && !RAO.test(d[i]) && !DE.test(d[i]) && !/^ {0,3}>/.test(d[i]) && !(MUC.test(d[i]) && !/^\s*\d+[.)]/.test(d[i]) || /^\s*1[.)]\s/.test(d[i])) && !KE.test(d[i]) && !moBang(d, i); i++);
+      for (i++; i < d.length && d[i].trim() && !moSo(d, i) && !RAO.test(d[i]) && !DE.test(d[i]) && !/^ {0,3}>/.test(d[i]) && !(MUC.test(d[i]) && !/^\s*\d+[.)]/.test(d[i]) || /^\s*1[.)]\s/.test(d[i])) && !KE.test(d[i]) && !moBang(d, i); i++);
       day("doan", tu, i, { chu: d.slice(tu, i).map((x) => x.trim()).join("\n") });
     }
   }
@@ -175,13 +181,19 @@ function veKhoi(k) {
 
 // Vẽ vào `el`, giữ nguyên các khối đã vẽ mà nguồn không đổi: chữ chạy dần không vẽ lại cả câu, chữ đang bôi không mất.
 // `thuMuc`: thư mục của ghi chú, để liên kết và ảnh trong đó tính từ chỗ nó nằm.
+// Trả về các khối vừa vẽ mới.
 export function veVao(el, chu, thuMuc = "") {
   nen = thuMuc; nguon_ = !!el.closest(".tin.zero");
-  const cu = el._khoi || [], moi = tachKhoi(chu);
-  let i = 0;
-  while (i < cu.length && i < moi.length && cu[i] === moi[i].nguon) i++;
-  while (el.childNodes.length > i) el.lastChild.remove();
-  for (const k of moi.slice(i)) el.append(veKhoi(k));
+  const cu = el._khoi || [], moi = tachKhoi(chu), o = [...el.childNodes], ra = [];
+  let i = 0; // khối cũ đang xét: khối nào nguồn không đổi thì đứng yên, kể cả khi khối phía trên nó vừa sửa
+  for (const k of moi) {
+    const j = cu.indexOf(k.nguon, i);
+    if (j >= 0) { while (i < j) o[i++].remove(); i++; continue; }
+    const e = veKhoi(k);
+    el.insertBefore(e, o[i] || null); ra.push(e);
+  }
+  while (i < o.length) o[i++].remove();
   el._khoi = moi.map((k) => k.nguon);
   nen = "";
+  return ra;
 }

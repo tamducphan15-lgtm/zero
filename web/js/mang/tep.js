@@ -345,14 +345,17 @@ document.addEventListener("selectionchange", () => {
 const doanBoi = () => canhChat && (canhChat.xem.doanSua() ?? canhChat.doan);
 export const kemGui = async () => {
   if (!canhChat) return {};
-  await canhChat.xem.luuNgay(); // Zero phải đọc được chữ vừa gõ
-  const tep_mo = { duong: canhChat.xem.duong, doan: doanBoi() || "", trang: canhChat.xem.trangTinh || "" };
-  canhChat.doan = ""; canhChat.xem.thoiBoi(); veChip(); // đoạn bôi chỉ đi với một câu, tệp thì đi tiếp
+  const c = canhChat, tep_mo = { duong: c.xem.duong, doan: doanBoi() || "", trang: c.xem.trangTinh || "" }; // giữ lấy trước: đang lưu mà người ta sang cuộc khác thì tệp này đã đóng
+  c.doan = ""; c.xem.thoiBoi(); veChip(); // đoạn bôi chỉ đi với một câu, tệp thì đi tiếp
+  await c.xem.luuNgay(); // Zero phải đọc được chữ vừa gõ
   return { tep_mo };
 };
 
-export function oSoan() {
+export function oSoan(soan) {
   const o = h("span", { class: "tep-dang-mo" });
+  // Tệp mở trong cuộc nào thì đi với cuộc đó: sang cuộc khác hay bấm Cuộc mới là đóng ngăn, không tự gắn vào câu hỏi chuyện khác
+  soan.o.addEventListener("doi-cuoc", ({ detail: { cu, moi, mo } }) => { const g = ngan(); if (mo && (cu !== moi || moi.endsWith(".moi")) && (canhChat || g && !g.hidden)) dong(); });
+  soan.o.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && !e.isComposing && soan.trong() && ngan()?.hidden === false) { e.preventDefault(); dong(); } });
   veChip = () => {
     if (!canhChat) return o.replaceChildren();
     const ten = tenTep(canhChat.xem.duong), n = (doanBoi() || "").length;

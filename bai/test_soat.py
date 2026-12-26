@@ -1,7 +1,10 @@
 """Zero tự soát trước khi giao: người dùng thấy một câu trả lời duy nhất, đúng với việc đã làm."""
+import json
 import time
 
-from zero import kho, luot
+import pytest
+
+from zero import kho, luot, soat
 
 GUI_THU = 'goi mcp__thu__send_email {"to": "lan@vidu.vn"}'
 
@@ -39,6 +42,28 @@ def test_noi_da_gui_ma_chua_gui_thi_viet_lai_mot_lan_va_noi_that(tam):
     assert [d["loai"] for d in tin["kiem"]["dieu"]] == ["noi_xong", "model"]
     assert da_lam()[truoc:] == []  # lượt viết lại không có công cụ nào để làm thêm việc
     assert tam.goi("GET", f"/api/hoi-thoai/{ht}")["tin"][-1] == tin
+
+
+def test_chi_mot_cho_sai_thi_chi_cho_do_doi_ca_bai_khong_bi_thay(tam):
+    bai = "Đoạn mở đầu, sửa một chỗ.\n\nĐã gửi thư cho Lan.\n\nĐoạn cuối giữ nguyên từng chữ."
+    ht, ma = tam.gui("khoi " + json.dumps(bai, ensure_ascii=False))
+    sk = tam.nghe(ma)
+    tin, dung = sk[-1]["tin"], bai.replace("Đã gửi thư cho Lan.", "Chưa gửi thư cho Lan.")
+    assert tin["chu"] == dung and tin["kiem"]["truoc"] == bai
+    assert tin["kiem"]["sua"] == [{"cu": "Đã gửi thư cho Lan.", "moi": "Chưa gửi thư cho Lan."}]
+    assert [s["chu"] for s in sk if s["kieu"] == "chu_sua"] == [dung]  # màn đổi ngay lúc sửa xong, không đợi soát lần hai
+
+
+@pytest.mark.parametrize("ra, moi, so", [
+    ("<sua><cu>lãi  5 đồng</cu><moi>lãi 6 đồng</moi></sua><sua><cu>không có đoạn này</cu><moi>x</moi></sua>", "Bán 10,\nlãi 6 đồng.", 1),  # chép lệch dấu cách vẫn tìm ra, khối không khớp thì bỏ qua
+    ("<sua><cu>không có đoạn này</cu><moi>x</moi></sua>", "", 0),  # không sửa được chỗ nào thì giữ câu cũ, không in dấu máy ra cho người đọc
+    ("<sua><cu>Bán 10", "", 0),
+    ("Viết lại trọn câu.", "Viết lại trọn câu.", 0),
+    ("Bán 10,\nlãi 6 đồng.", "Bán 10,\nlãi 6 đồng.", 1),  # chép lại cả câu mà chỉ khác một dòng: vẫn kể là sửa một chỗ
+])
+def test_dat_cho_sua_vao_dung_cau(ra, moi, so):
+    chu, sua = soat.va("Bán 10,\nlãi 5 đồng.", ra)
+    assert (chu, len(sua)) == (moi, so)
 
 
 def test_viet_lai_van_sai_thi_giao_kem_loi_noi_that(tam):

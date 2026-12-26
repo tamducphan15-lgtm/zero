@@ -9,14 +9,15 @@ from .loi import Loi
 from .mang import cong_su
 from .xung_ho import anh
 
-TEN_TRONG = "Hội thoại mới"
+TEN_TRONG = "Cuộc trò chuyện mới"
 
 
 def danh_sach(bo_nao: str, nguoi: str, tim: str = "", chuyen_gia: str = "", kho_: str = "", du_an: str = "") -> list[dict]:
     """Các cuộc với Zero, hay với một chuyên gia, hay của mọi người trong một dự án. Tìm ở chỗ Zero thì thấy cả cuộc với chuyên gia và cuộc đã cất. `viec`: cuộc của một việc Zero tự chạy. `kho_`: cat (đã cất) | rac (thùng rác)."""
     lenh = """SELECT h.ma, h.ten, h.luc, ifnull(c.ten, '') chuyen_gia, ifnull(x.ghim, 0) ghim, ifnull(x.cat_luc, '') cat_luc, ifnull(r.rac_luc, '') rac_luc, ifnull(d.ma, '') du_an, ifnull(d.ten, '') ten_du_an, h.nguoi,
         EXISTS(SELECT 1 FROM tin WHERE hoi_thoai=h.ma AND trang_thai='dang') dang_chay, EXISTS(SELECT 1 FROM tin WHERE hoi_thoai=h.ma AND vai='zero' AND trang_thai<>'dang' AND so>ifnull(x.doc_so, 0)) chua_doc, EXISTS(SELECT 1 FROM viec WHERE hoi_thoai=h.ma) viec
-        FROM hoi_thoai h LEFT JOIN chuyen_gia c ON c.ma=h.chuyen_gia LEFT JOIN cuoc_cua x ON x.cuoc=h.ma AND x.nguoi=? LEFT JOIN cuoc r ON r.ma=h.ma LEFT JOIN phong_con pc ON pc.con=h.ma LEFT JOIN du_an d ON d.ma=pc.phong WHERE h.loai='' AND h.an=?"""
+        FROM hoi_thoai h LEFT JOIN chuyen_gia c ON c.ma=h.chuyen_gia LEFT JOIN cuoc_cua x ON x.cuoc=h.ma AND x.nguoi=? LEFT JOIN cuoc r ON r.ma=h.ma LEFT JOIN phong_con pc ON pc.con=h.ma LEFT JOIN du_an d ON d.ma=pc.phong WHERE h.loai='' AND h.an=?
+        AND (h.ten<>'' OR ifnull(x.ghim, 0) OR EXISTS(SELECT 1 FROM tin WHERE hoi_thoai=h.ma))"""  # mở ra mà câu đầu chưa gửi được thì chưa phải là một cuộc
     tham, tu = [nguoi, int(kho_ == "rac")], kho.bo_dau(tim.strip())
     lenh += " AND d.ma=?" if du_an else " AND h.nguoi=?"  # nơi gọi đã xem người này có trong dự án
     tham.append(du_an or nguoi)
