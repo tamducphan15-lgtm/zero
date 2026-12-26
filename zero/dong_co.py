@@ -3,6 +3,7 @@ import asyncio
 import ctypes
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -266,6 +267,7 @@ class MatPhien(Loi):
 
 class TamNghi(Loi):
     """Hết lượt, máy chủ Claude trục trặc, mất mạng: đợi rồi chạy lại là được, không phải do việc đang làm."""
+    rieng = False  # chỉ đúng model vừa gọi hết lượt, model khác của cùng máy vẫn dùng được
 
 
 class ChuaDung(Loi):
@@ -280,6 +282,10 @@ def dich_loi(ket: dict, stderr: str) -> Loi:
     if ket.get("api_error") == "no_credential" or ma == 401 or "/login" in thap:
         return ChuaDung("Claude Code trên máy này chưa đăng nhập, hoặc đăng nhập đã hết hạn.",
                         "Mở PowerShell, gõ claude, rồi gõ /login và đăng nhập. Xong thì gửi lại câu này.", 503)
+    if rieng := re.search(r"hit your (fable|opus|sonnet|haiku)\b", thap):  # chỉ một model hết phần của nó, các model Claude khác trong gói vẫn chạy
+        e = TamNghi(f"{rieng[1].capitalize()} đã hết lượt lúc này. Claude báo: {goc}", "Đợi tới giờ có lượt lại, hoặc chọn một model Claude khác ở trang Model rồi gửi lại câu này.", 503, "model")
+        e.rieng = True
+        return e
     if ma == 429 or "hit your" in thap or "usage limit" in thap:
         return TamNghi(f"Gói Claude đã hết lượt lúc này. Claude báo: {goc}", "Đợi tới giờ có lượt lại rồi gửi lại câu này.", 503, "model")
     if ma and ma >= 500:

@@ -41,7 +41,7 @@ NGHI = {"hết lượt": 300}  # giây bỏ qua một máy vừa nghỉ, để c
 NGHI_NGAN = 60
 NHANH = {"claude": CLAUDE[1]["ma"]}  # model đáp lời lúc gọi thoại, đo 24/12/2026: Sonnet mức thấp ra chữ đầu nhanh bằng Haiku. Máy khác thì vẫn model của nó, mức thấp
 DO_JSON = {"type": "object", "properties": {"ket_qua": {"type": "integer"}}, "required": ["ket_qua"]}
-_nghi: dict[tuple[str, str], tuple[float, str]] = {}
+_nghi: dict[tuple[str, str, str | None], tuple[float, str]] = {}  # (bộ não, máy, model). Model là None: cả máy nghỉ
 _khoa_do: dict[tuple[str, str], asyncio.Lock] = {}
 
 
@@ -82,15 +82,26 @@ async def _vi_sao_khong(h: dict) -> str:
     return "Chưa chọn model." if h["may"] == "openrouter" and not h["model"] else ""
 
 
-def _dang_nghi(bo_nao: str, may: str) -> str:
-    """Lý do máy này đang được cho nghỉ, trống là không nghỉ. Claude Code và ChatGPT là gói chung của cả máy tính."""
-    han, ly_do = _nghi.get((bo_nao if may in CAN_KHOA else "", may), (0, ""))
-    return ly_do if time.monotonic() < han else ""
+def _dang_nghi(bo_nao: str, may: str, model: str | None) -> str:
+    """Lý do máy này, hay riêng model này của nó, đang được cho nghỉ. Trống là không nghỉ. Claude Code và ChatGPT là gói chung của cả máy tính."""
+    cho = bo_nao if may in CAN_KHOA else ""
+    return next((ly_do for k in (None, model) for han, ly_do in [_nghi.get((cho, may, k), (0, ""))] if time.monotonic() < han), "")
+
+
+def _ten_nghi(bo_nao: str, h: dict) -> str:
+    """Gọi đúng thứ đang nghỉ: "Fable 5.2" khi chỉ model đó hết lượt, "Claude" khi cả máy."""
+    rieng = _dang_nghi(bo_nao, h["may"], h["model"]) and not _dang_nghi(bo_nao, h["may"], None)
+    return next((m["ten"] for m in CLAUDE if m["ma"] == h["model"]), TEN[h["may"]]) if rieng else TEN[h["may"]]
+
+
+def _thoi_nghi(bo_nao: str, may: str) -> None:
+    for k in [k for k in _nghi if k[:2] == (bo_nao if may in CAN_KHOA else "", may)]:
+        del _nghi[k]
 
 
 def bao_nghi(bo_nao: str, chon: Chon, loi: Loi) -> None:
     ly_do = ("không nhận khoá" if chon.may in CAN_KHOA else "chưa đăng nhập") if isinstance(loi, dong_co.ChuaDung) else "không nối được" if loi.loai == "mang" else "hết lượt" if "hết" in loi.loi else "đang trục trặc"
-    _nghi[(bo_nao if chon.may in CAN_KHOA else "", chon.may)] = (time.monotonic() + NGHI.get(ly_do, NGHI_NGAN), ly_do)
+    _nghi[(bo_nao if chon.may in CAN_KHOA else "", chon.may, chon.model if getattr(loi, "rieng", False) else None)] = (time.monotonic() + NGHI.get(ly_do, NGHI_NGAN), ly_do)
     nhat_ky.ghi(bo_nao, f"{TEN[chon.may]} {ly_do}", loi.loi, loi=True)
 
 
@@ -155,13 +166,13 @@ async def lan_luot(l):
     if (nhe := chu_dong.model_nhe(l, chinh)) and await _du_suc(_chon({**chinh, "model": nhe}), "goi"):
         chinh = {**chinh, "model": nhe}  # việc nền đã chạy tốt nhiều lần liền
     nang = (l.goc.nen or l.dai) and not l.kiem  # đang soát câu trả lời là việc nhẹ
-    nghi, da_phat = _dang_nghi(l.bo_nao, chinh["may"]), False
+    nghi, da_phat = _dang_nghi(l.bo_nao, chinh["may"], chinh["model"]), False
     if l.thoai and l.chuyen != "roi" and not nghi:
         yield _chon(chinh, "low", model=NHANH.get(chinh["may"], ""))
-        nghi = "" if l.chuyen else _dang_nghi(l.bo_nao, chinh["may"])
+        nghi = "" if l.chuyen else _dang_nghi(l.bo_nao, chinh["may"], chinh["model"])
     if not nghi or nang and not _duoc_doi(l):
         yield _chon(chinh, muc)
-        da_phat, nghi = True, _dang_nghi(l.bo_nao, chinh["may"])
+        da_phat, nghi = True, _dang_nghi(l.bo_nao, chinh["may"], chinh["model"])
     nang = (l.goc.nen or l.dai) and not l.kiem  # câu trong chat có thể vừa chia mục thành việc dài
     if nang and not _duoc_doi(l) and (l.dai or not await _xin_doi(l)):
         return
@@ -170,7 +181,7 @@ async def lan_luot(l):
         if await _du_suc(chon, "goi"):
             da_phat = True
             ten = _ten(h["may"], h["model"] or await _model_dau(h["may"]))
-            yield _chon(h, muc, f"{TEN[chinh['may']]} {nghi or 'chưa trả lời được'} nên {'việc' if nang else 'câu'} này {ten} {'làm' if nang else 'trả lời'}.")
+            yield _chon(h, muc, f"{_ten_nghi(l.bo_nao, chinh)} {nghi or 'chưa trả lời được'} nên {'việc' if nang else 'câu'} này {ten} {'làm' if nang else 'trả lời'}.")
             if l.dai:  # việc dài đứt giữa đợt thì mở đợt mới từ sổ, không nối tiếp ngang
                 return
     if not da_phat:
@@ -231,7 +242,7 @@ async def _claude_mac_dinh() -> str:
 
 async def _may_ke(bo_nao: str, ds: list[dict]) -> dict:
     """Máy sẽ trả lời câu kế tiếp: máy chính, trừ khi nó đang nghỉ và có máy dự phòng."""
-    if _dang_nghi(bo_nao, ds[0]["may"]):
+    if _dang_nghi(bo_nao, ds[0]["may"], ds[0]["model"]):
         async for h in _du_phong(bo_nao, ds[1:]):
             return h
     return ds[0]
@@ -276,7 +287,7 @@ async def _cho_cuoc(_: dict = Depends(ai), b: str = Depends(bo)) -> list[dict]:
 
 async def _du_phong(bo_nao: str, ds: list[dict]):
     for h in ds:
-        if h["bat"] and not _dang_nghi(bo_nao, h["may"]) and not await _vi_sao_khong(h):
+        if h["bat"] and not _dang_nghi(bo_nao, h["may"], h["model"]) and not await _vi_sao_khong(h):
             yield h
 
 
@@ -285,7 +296,7 @@ async def lan_luot_nhe(bo_nao: str, model: str, tru: str):
     ds = cac_may(bo_nao)
     ds, da_phat = sorted((h for i, h in enumerate(ds) if not i or h["bat"]), key=lambda h: h["may"] != "claude"), False
     for h in ds:
-        if _dang_nghi(bo_nao, h["may"]) or await _vi_sao_khong(h):
+        if _dang_nghi(bo_nao, h["may"], model if h["may"] == "claude" else h["model"]) or await _vi_sao_khong(h):
             continue
         if h["may"] == "claude":
             da_phat = True
@@ -321,8 +332,8 @@ async def _xin_doi(l) -> bool:
     ds = cac_may(l.bo_nao)
     async for h in _du_phong(l.bo_nao, ds[1:]):
         if _the(l) is None:
-            ten, ly_do = _ten(h["may"], h["model"] or await _model_dau(h["may"])), _dang_nghi(l.bo_nao, ds[0]["may"]) or "chưa trả lời được"
-            return (await luot.hien_the(l, f"{TEN[ds[0]['may']]} {ly_do}. Làm tiếp việc này bằng {ten}?", dong_co.THE_DOI_MODEL,
+            ten, ly_do = _ten(h["may"], h["model"] or await _model_dau(h["may"])), _dang_nghi(l.bo_nao, ds[0]["may"], ds[0]["model"]) or "chưa trả lời được"
+            return (await luot.hien_the(l, f"{_ten_nghi(l.bo_nao, ds[0])} {ly_do}. Làm tiếp việc này bằng {ten}?", dong_co.THE_DOI_MODEL,
                                         {"viec": l.dai["ten"] if l.dai else l.hoi["chu"][:300], "neu_khong": f"Zero đợi {TEN[ds[0]['may']]} có lại rồi tự làm tiếp."}))[0]
         break
     return False
@@ -354,7 +365,7 @@ async def xem(_: dict = Depends(chi_chu), b: str = Depends(bo)) -> dict:
     chatgpt = [] if vi_sao[[h["may"] for h in ds].index("chatgpt")] else await dc_codex.cac_model()
     chon = {"claude": [{"ma": "", "ten": "Theo Claude Code"}, *CLAUDE], "chatgpt": [{"ma": "", "ten": "Theo gói ChatGPT"}, *chatgpt], "claude_api": CLAUDE, "openrouter": []}
     may = [{"may": h["may"], "ten": TEN[h["may"]], "bat": bool(h["bat"]), "model": h["model"], "can_khoa": h["may"] in CAN_KHOA, "co_khoa": bool(h["bi_mat"]), "vi_sao": v,
-            "nghi": _dang_nghi(b, h["may"]), "do": do_.get((h["may"], h["model"])), "chon": chon[h["may"]]} for h, v in zip(ds, vi_sao)]
+            "nghi": _dang_nghi(b, h["may"], h["model"]), "do": do_.get((h["may"], h["model"])), "chon": chon[h["may"]]} for h, v in zip(ds, vi_sao)]
     ke = await _may_ke(b, ds)
     dang = await _ten_dang(b, ke)
     return {"muc": _dat(b, "muc"), "nang": _dat(b, "nang") == "1", "may": may, "moi_cau": _moi_cau(b), "dang": {"ten": dang, "nghia": next((m["nghia"] for m in CLAUDE if m["ten"] == dang), ""), "biet": dang != TEN[ke["may"]], "thay": f"{TEN[ds[0]['may']]} {_dang_nghi(b, ds[0]['may'])}" if ke is not ds[0] else ""}}
@@ -392,11 +403,13 @@ async def sua_may(may: str, bat: bool | None = tuy(), model: str | None = tuy(),
     if not h:
         raise Loi("Không có máy này.", ma=404)
     if model is not None:
+        if h["model"] != model.strip():
+            _thoi_nghi(b, may)  # người dùng vừa đổi sang model khác vì cái cũ hết lượt: thử nó ngay, đừng đợi hết giờ nghỉ
         h["model"] = model.strip()
     if khoa_moi is not None:
         h["bi_mat"] = khoa.ma_hoa({"khoa": khoa_moi.strip()}) if khoa_moi.strip() else None
         h["bat"] = int(bool(khoa_moi.strip()))
-        _nghi.pop((b, may), None)
+        _thoi_nghi(b, may)
     if bat is not None:
         h["bat"] = int(bat)
     if h is ds[0]:
@@ -413,7 +426,7 @@ async def thu(may: str, _: dict = Depends(chi_chu), b: str = Depends(bo)) -> dic
     if ly_do := await _vi_sao_khong(h):
         raise Loi(ly_do, ma=409)
     kq = await do(_chon(h))
-    _nghi.pop((b if may in CAN_KHOA else "", may), None)
+    _thoi_nghi(b, may)
     return kq
 
 
