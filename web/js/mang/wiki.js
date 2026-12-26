@@ -41,7 +41,7 @@ async function vePhieu(o, tin) {
   const r = await lay("/phieu-chot?tin=" + encodeURIComponent(tin)), P = "/phieu-chot";
   if (r.kin.length && r.ai.length) {
     const kin = h("div", { class: "con-nghi pc-kin" }, bieu("canh_bao", 17), h("p", {}, h("strong", {}, `${r.ai.join(", ")} đang xem được bộ não này. `), r.kin.map((t, i) => [i ? ", " : "", noiWiki(t.duong, t.ten)]), " có chuyện riêng."),
-      nut("Để ở bộ não riêng", lamNut(async () => { const x = await goi("POST", P + "/de-rieng", { tin, duong: r.kin.map((t) => t.duong) }); kin.replaceChildren(bieu("xong", 17), h("p", {}, `Đã để ${x.trang} ghi chú${x.tai_lieu ? ` và ${x.tai_lieu} tệp đi kèm` : ""}, cùng mọi bản trước, sang bộ não ${x.bo_nao.ten}, chỉ ${anh()} xem được.` + (x.ve_truoc.length ? ` ${x.ve_truoc.join(", ")} ở đây trở về như trước câu này.` : "") + (x.o_lai.length ? ` Còn ở lại vì chỗ khác đang dùng: ${x.o_lai.join(", ")}.` : ""))); })));
+      nut("Để ở bộ não riêng", lamNut(async () => { const x = await goi("POST", P + "/de-rieng", { tin, duong: r.kin.map((t) => t.duong) }); kin.replaceChildren(bieu("xong", 17), h("p", {}, `Đã để ${x.trang} ghi chú${x.tai_lieu ? ` và ${x.tai_lieu} tệp đi kèm` : ""}, cùng mọi bản trước, sang bộ não ${x.bo_nao.ten}, chỉ ${anh()} xem được.` + (x.ve_truoc.length ? ` ${x.ve_truoc.join(", ")} vẫn ở đây, chỉ bỏ phần vừa thêm.` : "") + (x.o_lai.length ? ` Còn ở lại vì chỗ khác đang dùng: ${x.o_lai.join(", ")}.` : ""))); })));
     o.append(kin);
   }
   if (!r.dong.length) return;

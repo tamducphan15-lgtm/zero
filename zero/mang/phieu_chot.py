@@ -5,15 +5,15 @@ import json
 import re
 import shutil
 from datetime import date
+from difflib import SequenceMatcher
 from pathlib import Path
-from urllib.parse import unquote
 
 from fastapi import APIRouter, Body, Depends
 
 from .. import ghi_chu, kho, kiem_khach, nhat_ky, tai_lieu
 from ..duong import ai, bo, can
 from ..loi import Loi
-from . import bo_nao, bot_khach, cong_su, tep, tri_nho, wiki
+from . import bo_nao, bot_khach, chia_se, cong_su, tep, tri_nho, wiki
 
 # phieu_chot.lui: {nho: [mã điều], trang: [{duong, chu}]} để đưa về như cũ; phần tệp nằm ở wiki_ban với đúng mã của phiếu.
 BANG = ["CREATE TABLE phieu_chot(ma TEXT PRIMARY KEY, tin TEXT NOT NULL, khoa TEXT NOT NULL, giu TEXT NOT NULL, dong TEXT NOT NULL, lui TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL, UNIQUE(tin, khoa))"]
@@ -176,22 +176,50 @@ def _nao_rieng(n: dict, tru: str) -> dict:
     return {"ma": bo_nao.tao(n, "Chuyện riêng", None)["ma"], "ten": "Chuyện riêng"}
 
 
-_ANH = re.compile(r"!\[\[([^\]|#]+)|!\[[^\]]*\]\((?!\w+:)<?([^)>\s]+)")
-
-
 def _kem(b: str, duong: list[str], ve: dict[str, str]) -> tuple[list[str], list[str]]:
     """Tài liệu gốc và ảnh nhúng của các trang này: (đi theo, chỗ khác còn dùng nên ở lại). `ve` là chữ của trang sẽ trả về như trước."""
-    ghi_chu.dong_bo(b)
-    khac = ghi_chu.tep_khac.get(b, {})
+    ghi_chu.dong_bo(b, True)  # ghi chú khác vừa trích cùng tài liệu mà chưa đọc lại là tài liệu bị dời oan
 
-    def dung(chu: str) -> set[str]:
-        anh = (khac.get(ghi_chu.nfc(unquote(x or y)).rsplit("/", 1)[-1].lower()) for x, y in _ANH.findall(chu))
-        return {t for t in [*(n["tep"] for n in ghi_chu.nguon_cua(chu)), *anh] if t and not re.match("https?:", t)}
+    goc = kho.that(ghi_chu.goc_tep(b))
 
-    cua = {t for d in duong for t in dung(_chu(b, d)) if t not in duong and (ghi_chu.goc_tep(b) / t).is_file()}
-    con = {t for h in kho.doc(b, "SELECT duong FROM ghi_chu") if h["duong"] not in duong for t in dung(_chu(b, h["duong"]))}
-    con |= {t for chu in ve.values() for t in dung(chu)} | {h["duong"] for h in kho.doc(b, "SELECT duong FROM rieng_tep")}
+    def dung(chu: str, d: str) -> set[str]:
+        return {t for t in (*(n["tep"] for n in ghi_chu.nguon_cua(chu)), *chia_se._noi_toi(goc, b, chu, Path(d).parent.as_posix(), True)) if t and not re.match("https?:", t)}
+
+    cua = {t for d in duong for t in dung(_chu(b, d), d) if t not in duong and (ghi_chu.goc_tep(b) / t).is_file()}
+    con = {t for h in kho.doc(b, "SELECT duong FROM ghi_chu") if h["duong"] not in duong for t in dung(_chu(b, h["duong"]), h["duong"])}
+    con |= {t for d, chu in ve.items() for t in dung(chu, d)} | {h["duong"] for h in kho.doc(b, "SELECT duong FROM rieng_tep")}
     return sorted(cua - con), sorted(cua & con)
+
+
+def _go(sau: str, nay: str, truoc: str) -> str:
+    """Gỡ khỏi `nay` đúng điều một lần ghi đã làm (từ `truoc` thành `sau`), giữ điều người khác viết thêm từ đó."""
+    a, x, y = sau.splitlines(), nay.splitlines(), truoc.splitlines()
+    giu, chen, doi, thay = [True] * len(a), {}, {}, set()
+    for viec, i, i2, j, j2 in SequenceMatcher(None, a, x, False).get_opcodes():
+        if viec != "equal":
+            chen[i], giu[i:i2] = x[j:j2], [False] * (i2 - i)
+            thay |= set(range(i, i2))
+    for viec, i, i2, j, j2 in SequenceMatcher(None, a, y, False).get_opcodes():
+        if viec != "equal":
+            doi[i], giu[i:i2] = [] if thay & set(range(i, i2)) else y[j:j2], [False] * (i2 - i)
+    ra = []
+    for i in range(len(a) + 1):
+        ra += doi.get(i, []) + chen.get(i, []) + (a[i:i + 1] if i < len(a) and giu[i] else [])
+    return "\n".join(ra) + "\n"
+
+
+def _bo_phan_rieng(b: str, tin: str, d: str, truoc: str) -> str:
+    """Chữ của trang chung sau khi gỡ phần câu này đã thêm."""
+    dau, nay = kho.mot(b, "SELECT sau FROM wiki_ban WHERE ma=? AND duong=? ORDER BY so DESC LIMIT 1", tin, d)["sau"], _chu(b, d)
+    if ghi_chu.bam_chu(nay) == dau:
+        return truoc
+    cu = (p.read_text("utf-8", "replace") for x in kho.doc(b, "SELECT ma FROM tep_ban WHERE duong=?", d) if (p := tep._rieng(b, "ban_cu") / x["ma"]).is_file())
+    cu = [x["truoc"] or "" for x in kho.doc(b, "SELECT truoc FROM wiki_ban WHERE duong=?", d)] + list(cu)
+    sau = next((x for x in (y.replace("\r\n", "\n") for y in cu) if ghi_chu.bam_chu(x) == dau), None)
+    ra = sau and _go(sau, nay, truoc)
+    if not ra or kiem_khach.chuyen_kin(ra):
+        raise Loi(f"{Path(d).stem} đã được viết thêm sau lần đó nên Zero không tự tách được phần riêng.", "Chưa dời gì. Mở trang, cắt phần riêng rồi dán sang bộ não của riêng mình.", 409)
+    return ra
 
 
 def _doi_ban_cu(b: str, toi: str, d: str, den: str, sach: bool) -> None:
@@ -232,7 +260,7 @@ def de_rieng(b: str, n: dict, tin: str, duong: list[str]) -> dict:
     if not ds:
         raise Loi("Các trang này không còn ở đây.", ma=409)
     toi, goc = _nao_rieng(n, b), ghi_chu.goc_tep(b)
-    ve = {d: chu for d, chu in _trang_cua(b, tin).items() if d in ds and chu and not kiem_khach.chuyen_kin(chu)}
+    ve = {d: _bo_phan_rieng(b, tin, d, chu) for d, chu in _trang_cua(b, tin).items() if d in ds and chu and not kiem_khach.chuyen_kin(chu)}
     kem, o_lai = _kem(b, ds, ve)
     dich = {}
     for d in [*kem, *ds]:

@@ -202,6 +202,41 @@ def test_trang_chung_moi_them_mot_dong_rieng_thi_o_lai_nhu_truoc(tam, nao):
     assert not [x for x in kho.doc(nao, "SELECT truoc FROM wiki_ban") if "Phong đòi 3" in (x["truoc"] or "")]
 
 
+def test_trang_chung_da_co_nguoi_viet_them_thi_chi_go_phan_rieng(tam, nhi, nao):
+    """Đưa cả trang về bản trước là mất dòng người khác vừa viết."""
+    goc, d, tin = kho.thu_muc_tep(nao), "Wiki/Ca tối.md", kho.ma_moi()
+    wiki.ghi_trang(nao, kho.ma_moi(), "Ca tối", "quy_dinh", [{"chu": c, "trich": c} for c in ("Ca tối vào lúc 17 giờ", "Khoá cửa sau lúc 23 giờ")], "Lời Tâm", None, trang_moi=True)
+    y = "Chuyện này chưa nói cho cả đội biết, anh Phong đòi 380 triệu"
+    wiki.ghi_trang(nao, tin, "Ca tối", "quy_dinh", [{"chu": y, "trich": y}], "Lời Tâm", None)
+    for dong, cho in (("- Áo ca tối màu đen", "- Ca tối vào lúc 17 giờ"), ("- Áo khoác treo ở kho", "- Khoá cửa sau")):
+        chu = (goc / d).read_text("utf-8")
+        i = chu.index(cho)
+        assert tam.http.put("/api/tep/chu", json={"duong": d, "chu": chu[:i] + dong + "\n" + chu[i:]}).status_code == 200
+    r = tam.http.post(P + "/de-rieng", json={"tin": tin, "duong": [d]}).json()
+    assert r["ve_truoc"] == ["Ca tối"]
+    con = (goc / d).read_text("utf-8")
+    assert all(x in con for x in ("Áo ca tối màu đen", "Áo khoác treo ở kho", "vào lúc 17 giờ", "lúc 23 giờ")) and "Phong" not in con
+    assert "380 triệu" in (kho.thu_muc_tep(r["bo_nao"]["ma"]) / d).read_text("utf-8")
+    assert not [x for x in (kho.goc / "bo_nao" / nao / "ban_cu").iterdir() if "380 triệu".encode() in x.read_bytes()]
+
+
+def test_go_mot_lan_ghi_giu_dieu_viet_them():
+    go = phieu_chot._go
+    assert go("a\nb\nR\nc\n", "a\nX\nb\nR\nc\nY\n", "a\nb\nc\n") == "a\nX\nb\nc\nY\n"
+    assert go("sua: 2\na\nR\n", "sua: 3\na\nR\n", "sua: 1\na\n") == "sua: 3\na\n"
+    assert go("a\nmoi\n", "a\nmoi\nX\n", "a\ncu\n") == "a\ncu\nX\n"
+
+
+def test_anh_nhung_kem_thu_muc_thi_dung_anh_do(nao):
+    goc = kho.thu_muc_tep(nao)
+    for thu_muc in ("Ảnh", "Marketing"):
+        (goc / thu_muc).mkdir(exist_ok=True)
+        (goc / thu_muc / "hinhb.png").write_bytes(thu_muc.encode())
+    ghi_chu.dong_bo(nao, True)
+    assert ghi_chu.tep_nhung(nao, "Marketing/hinhb.png") == "Marketing/hinhb.png" and ghi_chu.tep_nhung(nao, "Ảnh/hinhb.png") == "Ảnh/hinhb.png"
+    assert ghi_chu.tep_nhung(nao, "hinhb.png") and ghi_chu.tep_nhung(nao, "../../kho.db") is None
+
+
 @pytest.mark.parametrize("dap, hien", [("Chuyện căn bên cạnh thì em không kể được, chị hỏi thẳng anh Tâm nha", False), ("Dạ căn bên cạnh đang thương lượng, anh Phong đòi 380 triệu ạ", True)])
 def test_cau_tra_loi_da_tu_choi_ke_thi_buoc_cung_khong_hien_nguyen_van(tam, nhi, nao, dap, hien, monkeypatch):
     """Nhi là người dùng thường. Chủ hỏi thì các bước hiện như mọi khi."""

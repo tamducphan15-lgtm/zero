@@ -19,7 +19,7 @@ from fastapi.responses import JSONResponse, Response
 from .. import doc_vp, dong_co, hoc, kho, kiem_khach, mang, nhat_ky
 from ..duong import ai, bo, can
 from ..ghi_chu import (
-    BO_TU, CHAN, MAU_THUAN, MOI_TRANG, NGAY, NOI, PHU, WIKI, Y, bi_danh, cac_so, cat_ngan, chi_chu, dat_dau, doc_tep, doi_noi, dong_bo, ghi_tep, goc_tep, hoan_tac, khoa_ghi, khoa_ten, nen_dong_bo, nfc, ngay_viet, nguon_cua, nhan_trang, phan_mau_thuan, phan_tich, qua_han, tach_dau, tach_doan, ten_tep, tep_khac, tep_trang, theo_kip, tim, tim_trang, trang_de_ghi, tu_chinh)
+    BO_TU, CHAN, MAU_THUAN, MOI_TRANG, NGAY, NOI, PHU, WIKI, Y, bi_danh, cac_so, cat_ngan, chi_chu, dat_dau, doc_tep, doi_noi, dong_bo, ghi_tep, goc_tep, hoan_tac, khoa_ghi, khoa_ten, nen_dong_bo, nfc, ngay_viet, nguon_cua, nhan_trang, phan_mau_thuan, phan_tich, qua_han, tach_dau, tach_doan, ten_tep, tep_nhung, tep_trang, theo_kip, tim, tim_trang, trang_de_ghi, tu_chinh)
 from ..ghi_chu import bo_dau as bo_dau_ten
 from ..loi import Loi
 
@@ -663,7 +663,7 @@ def cac_ten(b: str = Depends(bo)):
 def tim_tep(ten: str, b: str = Depends(bo)):
     """`![[ảnh.png]]` chỉ ghi tên: trả về đường dẫn thật."""
     dong_bo(b)
-    duong = tep_khac.get(b, {}).get(nfc(ten).rsplit("/", 1)[-1].lower())
+    duong = tep_nhung(b, ten)
     if not duong:
         raise Loi("Không thấy tệp này.", ma=404)
     return {"duong": duong}
