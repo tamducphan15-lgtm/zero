@@ -24,7 +24,7 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
   const noi = h("p", { class: "an-mat", role: "status" }); // việc đổi ngay trên màn thì mắt đã thấy, chỉ trình đọc màn hình cần nghe
   const el = h("aside", { class: "cot-ht", "aria-label": "Các cuộc trò chuyện" }, oCua, khung, xemHet, noi);
   if (day) {
-    const k = khungDs({ nhan: "Lọc các cuộc", tim: oTim, nut: nut("Cuộc mới", () => moCuoc(null), { bt: "them", kieu: "nut-xac-nhan" }), doi: (ma) => { if (ma !== kho) { kho = ma; ds = []; oTim.value = ""; ve(); lamMoi(); } } });
+    const k = khungDs({ nhan: "Lọc các cuộc", tim: oTim, nut: nut("Cuộc mới", () => moCuoc(null), { bt: "them", kieu: "nut-xac-nhan" }), doi: (ma) => { if (ma !== kho) { kho = ma; ds = []; coDs = false; oTim.value = ""; khung.replaceChildren(); lamMoi(); } } });
     k.ds.append(khung); day.goc.append(k.el);
     k.datLoc([{ ma: "", ten: "Tất cả" }, { ma: "cat", ten: "Đã cất" }, { ma: "rac", ten: "Thùng rác" }]);
   }
@@ -135,7 +135,9 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
     li?.querySelector(c.ten ? "a" : ".ht-nut button")?.focus({ preventScroll: true }); cho = null;
   }
 
+  let coDs = false; // đã nhận được danh sách đang xem chưa. Chưa nhận được thì không nói là chưa có cuộc nào
   function ve() {
+    if (!coDs) return void (chon && baoTen((tenChon = tim(chon)?.ten || tenChon) || CHUA_TEN, chon));
     const con = [], giu = nhoCho(), nhomDong = new Map();
     const tuLam = kho || oTim.value ? [] : ds.filter((c) => c.viec && !c.ghim), // chuông đã báo kết quả, trang Mọi cuộc giữ để tìm lại
       thuong = ds.filter((c) => !tuLam.includes(c)), bay = day || cua ? thuong : thuong.slice(0, GAN + thuong.filter((c) => c.ghim).length);
@@ -168,12 +170,13 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
       const r = cua?.phong ? (await lay("/team")).ds.map((p) => ({ ma: p.ma, ten: p.ten, luc: p.luc, dang_chay: p.dang })) : await lay((cua ? `/${cua.duAn ? "du-an" : "chuyen-gia"}/${cua.ma}/cuoc?` : `/hoi-thoai?kho=${kho}&`) + "tim=" + encodeURIComponent(oTim.value.trim()));
       if (!daTai) await cungDuAn;
       if (lan !== lanTai || keo) return;
-      daTai = true; khung.style.visibility = "";
+      daTai = coDs = true; khung.style.visibility = "";
       ds = r.map((c) => ({ ...c, ma: String(c.ma) }));
       if (dangSua !== null) return;
       if (vuaGhim && !!tim(vuaGhim.ma)?.ghim === vuaGhim.co) { vuaGhim = null; troi(khung, cacDong, ve); } else ve();
     } catch (e) { if (lan === lanTai && !ds.length && e.ma !== 401) khung.style.visibility = "", khung.replaceChildren(h("p", { class: "nho" }, e.loi), nut("Thử lại", lamMoi)); }
   }
+  if (!day) addEventListener("noi-lai", () => { if (!coDs) lamMoi(); }); // danh sách lỡ mất vì Zero đang mở lại thì tự lấy, khỏi bấm Thử lại
   // Cuộc khác còn chạy nền thì lâu lâu xem lại để dấu "Đang làm" tắt đúng lúc.
   if (!day) setInterval(() => { if (!document.hidden && ds.some((c) => c.dang_chay && c.ma !== chon)) lamMoi(); }, 4000);
 
@@ -188,7 +191,7 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
     daDoc(ma) { goi("PATCH", CUOC(ma), { da_doc: true }).catch(() => {}); if (tim(ma)?.chua_doc) doi(ma, { chua_doc: false }); },
     cua(c) {
       if (c?.ma === cua?.ma) return;
-      cua = c; toDuAn(); ds = []; oTim.value = ""; kho = "";
+      cua = c; toDuAn(); ds = []; coDs = false; oTim.value = ""; kho = "";
       oCua.hidden = !c;
       oCua.replaceChildren(...(c ? [h("a", { class: "nut-chu", href: "#/tro-chuyen" }, bieu("mui_ten", 14), "Về Zero"), h("div", {}, h("strong", {}, c.ten), !c.phong && nutHinh("them", "Cuộc mới với " + c.ten, () => moCuoc(moiCua())))] : []));
       khung.replaceChildren(); cacO.clear(); lamMoi();

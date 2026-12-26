@@ -258,7 +258,7 @@ def test_doi_qua_gio_bao_quan_ly_mot_lan(tam, fb, hang, nao):
     chuong = lambda: [b["tieu_de"] for b in tam.goi("GET", "/api/bao")["ds"] if b["viec"] == f"khach/{c['ma']}"]  # noqa: E731
     khach._soat_cho(nao)
     assert not chuong()
-    for phut, bao_ in ((20, "20 phút"), (21, "20 phút"), (130, "hơn hai giờ"), (300, "hơn hai giờ")):  # một khách một dòng, đợi lâu hơn thì chính dòng đó nói lại
+    for phut, bao_ in ((20, "20 phút"), (21, "21 phút"), (130, "2 giờ 10 phút"), (300, "5 giờ")):  # một khách một dòng, đợi lâu hơn thì chính dòng đó nói lại
         kho.sua(nao, "kh_cuoc", c["ma"], cho_luc=(datetime.now().astimezone() - timedelta(minutes=phut)).isoformat(timespec="seconds"))
         khach._soat_cho(nao)
         assert chuong() == [f"{c['ten']} đợi {bao_} chưa ai trả lời"]
@@ -270,6 +270,26 @@ def test_doi_qua_gio_bao_quan_ly_mot_lan(tam, fb, hang, nao):
     assert any("đợi 1 giờ 14 phút chưa ai trả lời" in x for x in chuong())
     gui(tam, c, "Dạ còn hai cái ạ")
     assert not any("1 giờ 14 phút" in x for x in chuong()) and any(x.startswith("Đã trả lời") for x in chuong())  # trả lời rồi thì chuông thôi nói là chưa
+
+
+def test_chuong_cua_khach_noi_dung_luc_dang_xem(tam, fb, hang, nao):
+    """Số phút tính lúc mở chuông, kênh nằm ở nhãn chứ không đứng trước lời khách, bot tự đáp xong thì không còn "chưa ai trả lời". Sổ không bị sửa."""
+    ban(fb, hang.tin_messenger("psid10b", "Giữ chị 6 cái nha"))
+    c = cuoc(tam, "Giữ chị 6 cái")
+    lui = lambda phut: kho.sua(nao, "kh_cuoc", c["ma"], cho_luc=(datetime.now().astimezone() - timedelta(minutes=phut)).isoformat(timespec="seconds"))  # noqa: E731
+    dong = lambda: next(b for b in tam.goi("GET", "/api/bao")["ds"] if b["viec"] == f"khach/{c['ma']}")  # noqa: E731
+    lui(20)
+    khach._soat_cho(nao)
+    assert (dong()["tieu_de"], dong()["chu"], dong()["kenh"]) == (f"{c['ten']} đợi 20 phút chưa ai trả lời", "Giữ chị 6 cái nha", "Messenger")
+    kho.ghi(nao, "UPDATE bao SET chu=? WHERE ma=?", f"{c['ten_kenh']}: Giữ chị 6 cái nha", dong()["ma"])  # dòng ghi theo lối cũ
+    so = kho.doc(nao, "SELECT * FROM bao ORDER BY rowid")
+    lui(31)
+    assert (dong()["tieu_de"], dong()["chu"]) == (f"{c['ten']} đợi 31 phút chưa ai trả lời", "Giữ chị 6 cái nha")
+    kho.sua(nao, "kh_cuoc", c["ma"], cho_luc="", nhac=0)  # bot tự đáp
+    assert (dong()["tieu_de"], dong()["loai"], dong()["da_doc"]) == (f"{c['ten']} đã đợi 20 phút", "da_xong", True)
+    kho.sua(nao, "kh_cuoc", c["ma"], cho_luc=(datetime.now().astimezone() + timedelta(seconds=5)).isoformat(timespec="seconds"))  # khách nhắn câu khác sau đó: lần đợi mới, dòng cũ không sống lại
+    assert dong()["tieu_de"] == f"{c['ten']} đã đợi 20 phút"
+    assert kho.doc(nao, "SELECT * FROM bao ORDER BY rowid") == so
 
 
 @pytest.mark.parametrize("tiem, noi, doi_", [

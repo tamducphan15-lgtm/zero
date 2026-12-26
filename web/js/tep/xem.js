@@ -1,5 +1,5 @@
 // Xem và sửa một tệp: dùng chung cho trang Tệp và ngăn cạnh khung chat. Kèm các hộp đổi tên, chuyển chỗ, xoá, bản trước.
-import { h, boSau, bieu, nut, nutHinh, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, thuong } from "../dom.js";
+import { h, boSau, conTroVao, bieu, nut, nutHinh, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, thuong } from "../dom.js";
 import { goi, lay, phien, diaChiTep, tenTep, laAnh } from "../goi.js";
 import { veVao } from "../markdown.js";
 import { gop } from "../mang.js";
@@ -30,7 +30,7 @@ export function thucDon(ten, hinh, ds, { chu, tam } = {}) {
     const b = n.getBoundingClientRect(), r = m.getBoundingClientRect();
     m.style.left = Math.max(8, Math.min(b.left, innerWidth - r.width - 8)) + "px";
     m.style.top = (b.bottom + r.height + 8 > innerHeight ? Math.max(8, b.top - r.height - 4) : b.bottom + 4) + "px";
-    m.firstChild.focus();
+    conTroVao(m.firstChild);
   }
   return n;
 }

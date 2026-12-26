@@ -83,9 +83,31 @@ def test_qua_mot_phut_moi_chi_cach_mo_tay(t):
     loi = t.locator(".bao.loi")
     expect(loi).to_contain_text(DANG_MO)
     t.evaluate("{ const that = Date.now; Date.now = () => that() + 61000; }")
-    expect(loi).to_contain_text(re.compile("Zero vẫn chưa mở lại được.*bấm đúp Zero.cmd"))
+    expect(loi).to_contain_text(re.compile("Zero vẫn chưa mở lại được.*để yên.*Zero vẫn đang tự thử.*bấm đúp Zero.cmd"))  # tự mở lại trước, mở tay là cách cuối
     len_lai(t)
     expect(loi).to_have_count(0)
+
+
+def test_dang_tu_mo_lai_thi_trong_yen_qua_lau_moi_thanh_loi(t):
+    nen = "(o) => getComputedStyle(o).backgroundColor"
+    mau = lambda bien: t.evaluate("(b) => { const o = document.createElement('i'); o.style.background = `var(${b})`; document.body.append(o); const m = getComputedStyle(o).backgroundColor; o.remove(); return m; }", bien)  # noqa: E731
+    tat(t)
+    t.goto("/#/tep")
+    loi, noi = t.locator(".trang .bao.loi").first, t.locator(".bao-noi.loi")
+    t.evaluate("import('/web/js/goi.js').then((m) => m.lay('/viec')).catch((e) => import('/web/js/dom.js').then((d) => d.baoLoi(e)))")
+    expect(noi).to_be_visible()
+    expect(loi).to_have_attribute("role", "status")
+    assert loi.evaluate(nen) == mau("--mat-re")
+    expect(loi.locator("> svg")).to_have_count(0)  # tam giác cảnh báo
+    expect(noi.locator("> svg")).to_have_count(0)
+    t.evaluate("{ const that = Date.now; Date.now = () => that() + 61000; }")
+    expect(loi).to_have_attribute("role", "alert")
+    expect(loi).to_contain_text("bấm đúp Zero.cmd")  # lời trong trang cũng có cách làm, không chỉ lời nổi
+    assert loi.evaluate(nen) == mau("--danger-wash")
+    expect(loi.locator("> svg")).to_have_count(1)
+    expect(noi.locator("> svg")).to_have_count(1)
+    len_lai(t)
+    expect(t.locator("[role=alert].bao, .bao-noi.loi")).to_have_count(0)
 
 
 def test_duong_tu_xa_tra_loi_thay_zero_cung_la_mat_noi(t):
@@ -105,3 +127,20 @@ def test_mo_zero_luc_no_dang_tat_thi_van_ra_vo_trang_va_tu_vao(t):
     expect(t.locator("body")).to_contain_text(DANG_MO)
     t.context.unroute(re.compile(r".*"))
     expect(t.locator(".chao-ban h1")).to_contain_text("Tâm")
+
+
+def test_mo_trang_luc_zero_dang_mo_lai_thi_thanh_ben_khong_noi_la_chua_co_cuoc_nao(t):
+    """Anh Tâm gặp ngày 26/12/2026: bấm Cập nhật xong, thanh bên ghi "Chưa có cuộc nào." trong lúc Zero khởi động lại."""
+    t.request.post("/api/hoi-thoai").json()
+    ma = t.request.post("/api/hoi-thoai").json()["ma"]
+    t.request.patch(f"/api/hoi-thoai/{ma}", data={"ten": "Sổ quầy tuần này"})
+    t.route("**/api/hoi-thoai?**", lambda r: r.abort())
+    t.goto("/#/model")
+    t.reload()
+    expect(t.locator(".trang")).to_be_visible()
+    t.evaluate("location.hash = '#/viec'")
+    t.evaluate("location.hash = '#/tro-chuyen'")
+    t.wait_for_timeout(600)
+    expect(t.get_by_text("Chưa có cuộc nào.")).to_have_count(0)
+    t.unroute("**/api/hoi-thoai?**")
+    expect(t.locator(".ht-dong", has_text="Sổ quầy tuần này")).to_be_visible()

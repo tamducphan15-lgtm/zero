@@ -115,6 +115,28 @@ def sua_bao(b: str, cuoc: str, khoa_: str, tieu_de: str, chu: str, xong: bool) -
     kho.ghi(b, "UPDATE bao SET chu=?, tieu_de=CASE WHEN ?='' THEN tieu_de ELSE ? END, loai=CASE WHEN ? THEN 'da_xong' ELSE loai END, da_doc=max(da_doc, ?) WHERE ma IN (SELECT value FROM json_each(?))", chu[:600], tieu_de, tieu_de, xong, xong, ma)
 
 
+_CAU_DOI = re.compile(r"(.+) đợi (.+?) chưa ai trả lời", re.S)
+
+
+def chuong_hien(b: str, ds: list[dict]) -> None:
+    """Dòng chuông về một khách, lúc hiện ra: khách nhắn ở kênh nào, và đã đợi bao lâu tính tới bây giờ. Hết đợi mà không ai bấm gì, như bot tự đáp, thì dòng đó đã xong."""
+    if not (ma := [d["viec"][6:] for d in ds if d["viec"].startswith("khach/")]):
+        return
+    cuoc, nay = {f"khach/{c['ma']}": c for c in kho.doc(b, f"{_COT} WHERE c.ma IN (SELECT value FROM json_each(?))", json.dumps(ma))}, datetime.now().astimezone()
+    for d in ds:
+        if not (c := cuoc.get(d["viec"])):
+            continue
+        d["kenh"] = {"web": "Website", "messenger": "Messenger"}.get(c["loai_kenh"]) or cac_kenh()[c["loai_kenh"]].ten  # cùng chữ với hộp thư, TEN_KENH ở web/js/mang/khach.js
+        if not (m := _CAU_DOI.fullmatch(d["tieu_de"])):
+            continue
+        d["chu"] = d["chu"].removeprefix(f"{c['ten_kenh']}: ")  # dòng ghi theo lối cũ có tên kênh đứng trước lời khách
+        tu = c["cho_luc"] and datetime.fromisoformat(c["cho_luc"])
+        if tu and tu <= datetime.fromisoformat(d["luc"]) and not xong_chuyen(c):  # đợi từ sau lúc ghi dòng này là một lần đợi khác
+            d["tieu_de"] = f"{m[1]} đợi {lau((nay - tu).total_seconds() / 60)} chưa ai trả lời"
+        else:
+            d |= {"tieu_de": f"{m[1]} đã đợi {m[2]}", "loai": "da_xong", "da_doc": True}
+
+
 def _dang_nhin(b: str, nguoi: str, cuoc: str) -> bool:
     return time.monotonic() - _dang_mo.get((b, nguoi, cuoc), -DANG_MO) < DANG_MO
 
@@ -648,7 +670,7 @@ def _soat_cho(b: str) -> None:
         if muc > c["nhac"]:
             kho.sua(b, "kh_cuoc", c["ma"], nhac=muc)
             cuoi = kho.mot(b, "SELECT chu FROM kh_tin WHERE cuoc=? AND vai='khach' ORDER BY so DESC LIMIT 1", c["ma"])
-            bao_nguoi(b, c["ma"], f"{c['ten'] or 'Một khách'} đợi {'hơn hai giờ' if muc == 2 else lau(doi)} chưa ai trả lời", f"{c['ten_kenh']}: {cuoi['chu'][:300] if cuoi else ''}", f"cho{muc}{c['cho_luc']}")
+            bao_nguoi(b, c["ma"], f"{c['ten'] or 'Một khách'} đợi {'hơn hai giờ' if muc == 2 else lau(doi)} chưa ai trả lời", cuoi and cuoi["chu"][:300] or "Đã gửi ảnh", f"cho{muc}{c['cho_luc']}")
             if muc == 2 and (ham := _bot("xin_loi")):
                 ham(b, c)
 

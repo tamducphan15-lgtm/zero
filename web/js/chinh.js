@@ -1,5 +1,5 @@
 // Khởi động: hỏi máy chủ mình là ai, dựng khung, đổi trang theo địa chỉ.
-import { h, bieu, nut, nutHinh, nutI, khoiLoi, bao, datTieuDe } from "./dom.js";
+import { h, bieu, nut, nutHinh, nutI, khoiLoi, bao, datTieuDe, conTroVao } from "./dom.js";
 import { matTrung } from "./linh-vat/mat.js";
 import { lay, phien } from "./goi.js";
 import { moCua } from "./cua.js";
@@ -107,7 +107,7 @@ function dungKhung() {
     dsNao, cua("may").length > 0 && h("nav", { class: "mn-trang", "aria-label": "Hệ thống" }, cua("may")), chonTong, h("button", { type: "button", class: "muc mn-ra", onclick: dangXuat }, bieu("ra", 18), h("span", {}, "Đăng xuất")));
   const nutNguoi = h("button", { type: "button", class: "nut-nguoi", title: nguoi.ten + ": đổi bộ não, cài đặt, đăng xuất", popovertarget: "menu-nguoi" },
     matTrung(null, { co: 30, tam: "ranh", caAnh: true }), h("span", { class: "ng-chu" }, h("strong", {}, nguoi.ten), tenNao), bieu("mui_len", 16));
-  menu.addEventListener("toggle", (e) => { if (e.newState === "open") menu.querySelector("button, a")?.focus({ focusVisible: false }); });
+  menu.addEventListener("toggle", (e) => { const dau = e.newState === "open" && menu.querySelector("button, a"); if (dau) conTroVao(dau); });
   menu.addEventListener("beforetoggle", (e) => { if (e.newState !== "open") return; const b = nutNguoi.getBoundingClientRect(); menu.style.left = Math.max(8, b.left) + "px"; menu.style.bottom = innerHeight - b.top + 6 + "px"; });
 
   const dauBen = h("div", { class: "ben-dau" }, h("a", { class: "hieu", href: "#/tro-chuyen" }, "Zero"), nutHinh("thu_cot", "Thu gọn hoặc mở thanh bên", thu, { class: "nut-thu" }));
@@ -135,8 +135,8 @@ function dungKhung() {
     if (!dong && !history.state?.ngan) history.pushState({ ngan: 1 }, ""); else if (dong && history.state?.ngan && !dangLui) { dangLui = true; history.back(); }
     nutNgan.setAttribute("aria-expanded", String(!dong));
     ngan.inert = nho.matches && dong;
-    if (trongNgan) nutNgan.focus({ focusVisible: false });
-    if (!dong) ([...ngan.querySelectorAll("[aria-current]")].find((e) => e.checkVisibility()) || mucMoi).focus({ focusVisible: false });
+    if (trongNgan) conTroVao(nutNgan);
+    if (!dong) conTroVao([...ngan.querySelectorAll("[aria-current]")].find((e) => e.checkVisibility()) || mucMoi);
   }
   nho.addEventListener("change", () => dongNgan(), { signal: boNghe.signal });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("mo-ngan") && !menu.matches(":popover-open")) dongNgan(); }, { signal: boNghe.signal });

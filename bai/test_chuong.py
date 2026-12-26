@@ -3,6 +3,7 @@ import sqlite3
 
 import pytest
 from playwright.sync_api import expect
+from test_he_nhin import tuong_phan
 from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import bao, kho
@@ -44,6 +45,30 @@ def test_nhan_cua_loi_moi_va_cua_khach_doi(p, tam, cho):  # noqa: F811
     dong = p.locator(".chuong-ds li")
     expect(dong.filter(has_text="Nhi mời chị vào dự án Tết")).to_contain_text("Lời mời ·")
     expect(dong.filter(has_text="Ngọc đợi 32 phút")).to_contain_text("Khách đợi ·")
+
+
+def test_chu_o_chuong_khong_con_dau_markdown(tam, cho):
+    nao, ma = cho
+    for i, (ghi, ra) in enumerate((("Còn nợ **12.000.000 đ**, hạn thứ Tư", "Còn nợ 12.000.000 đ, hạn thứ Tư"), ("## Tuần này\nXem `so.xlsx` ở [Kế toán](tep/ke-toan)", "Tuần này\nXem so.xlsx ở Kế toán"),
+                                  ("Còn nợ **12.000", "Còn nợ 12.000"), ("Mật mã cửa abc**12, 3 * 4 = 12", "Mật mã cửa abc**12, 3 * 4 = 12"), ("Tệp ghi_chu__cu.md", "Tệp ghi_chu__cu.md"))):
+        bao.gui(nao, ma, "ket_qua", "Báo", ghi, ma=f"md{i}")
+        assert tam.goi("GET", "/api/bao")["ds"][0]["chu"] == ra
+        assert kho.mot(nao, "SELECT chu FROM bao WHERE ma=?", f"md{i}")["chu"] == ghi
+
+
+def test_cham_chua_doc_dung_cot_rieng_ngang_dong_dau_va_du_ro(p, cho):  # noqa: F811
+    nao, ma = cho
+    for x in ("Báo cáo", "Công ty Tổ chức Sự kiện và Truyền thông Hoa Nắng Phương Nam cần người trả lời gấp chiều nay"):
+        bao.gui(nao, ma, "ket_qua", x, "x")
+    p.evaluate("window.datTong('sang')")
+    p.locator(".nut-chuong").click()
+    expect(p.locator(".chuong-ds a.chua-doc")).to_have_count(2)
+    # Chữ của mọi dòng rộng như nhau và chừa cột cuối cho chấm, tên chỉ chiếm đúng số dòng chữ của nó
+    do = p.locator(".chuong-ds a.chua-doc").evaluate_all("""(ds) => ds.map((a) => { const s = a.querySelector("strong"), dong = new Range(); dong.selectNodeContents(s);
+        return { con: a.getBoundingClientRect().right - a.querySelector(".chuong-than").getBoundingClientRect().right, cao: Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight)), dong: new Set([...dong.getClientRects()].map((r) => Math.round(r.top))).size }; })""")
+    assert do[0]["con"] == do[1]["con"] >= 24 and all(d["cao"] == d["dong"] for d in do) and do[0]["dong"] > 1
+    p.evaluate("document.documentElement.style.setProperty('--thu-cham', getComputedStyle(document.querySelector('.chuong-so')).backgroundColor)")
+    assert tuong_phan(p, "--thu-cham", "--nen-ben") >= 3
 
 
 def test_so_cu_chuyen_mot_lan_khong_mat_dong_nao(tmp_path, monkeypatch):

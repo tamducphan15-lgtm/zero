@@ -10,32 +10,30 @@ export class LoiGoi extends Error {
 // ---------- mất nối ----------
 // Người canh mở lại Zero sau 10 tới 16 giây. Trong lúc đó trang tự thử lại, nối được thì tự gỡ mọi lời báo mất nối đang hiện và làm lại việc đang đợi ở nút Thử lại
 const QUA_LAU = 60000;
-const MAT = { mo: ["Zero đang tự mở lại, chừng mười giây."], lau: ["Zero vẫn chưa mở lại được.", "Trên máy chạy Zero, mở thư mục Zero rồi bấm đúp Zero.cmd."], mang: ["Máy này đang mất mạng.", "Có mạng lại là Zero tự nối."] };
+const MAT = { mo: ["Zero đang tự mở lại, chừng mười giây."], lau: ["Zero vẫn chưa mở lại được.", "Cứ để yên thêm vài phút, Zero vẫn đang tự thử. Nếu vẫn chưa được thì tới máy chạy Zero, mở thư mục Zero rồi bấm đúp Zero.cmd."], mang: ["Máy này đang mất mạng.", "Có mạng lại là Zero tự nối."] };
 let matTu = 0; // lúc bắt đầu mất nối, 0 là đang nối được
-const kieuMat = () => (!navigator.onLine && !/^(localhost|127\.)/.test(location.hostname) ? "mang" : Date.now() - matTu > QUA_LAU ? "lau" : "mo");
-const chuMat = () => { const [loi, ...cach] = MAT[kieuMat()]; if (document.querySelector(".soan textarea")) cach.push("Chữ đang gõ vẫn còn ở ô soạn."); return [loi, cach.join(" ")]; };
-const loiMat = () => [...document.querySelectorAll(".bao-noi.loi:not(.di), .bao.loi")].filter((o) => Object.values(MAT).some(([loi]) => o.querySelector("span, p")?.textContent.startsWith(loi)));
+// Lỗi mang `mat` (khoá của MAT) thì dom.js vẽ theo đúng chặng đó và đánh dấu [data-mat], để chỗ này tìm lại được
+function loiMat(them) {
+  const mat = !navigator.onLine && !/^(localhost|127\.)/.test(location.hostname) ? "mang" : Date.now() - matTu > QUA_LAU ? "lau" : "mo", [loi, cach] = MAT[mat];
+  return Object.assign(new LoiGoi(loi, [cach, document.querySelector(".soan textarea") && "Chữ đang gõ vẫn còn ở ô soạn.", them].filter(Boolean).join(" ") || null), { mat });
+}
+const dangBao = () => [...document.querySelectorAll("[data-mat]:not(.di)")];
 
 async function canhNoi() {
   for (;;) {
     await new Promise((r) => setTimeout(r, 1000));
     try { if ((await fetch(phien.chung || "/api/ban", { cache: "no-store" })).status < 502) break; } catch { /* chưa lên */ }
-    const [loi, cach] = chuMat();
-    for (const o of loiMat()) {
-      if (o.matches(".bao-noi")) { const chu = `${loi} ${cach}`.trim(), s = o.querySelector("span"); if (s.textContent !== chu) s.textContent = chu; continue; }
-      const [p, nho] = o.querySelectorAll("p"); if (p.textContent !== loi) p.textContent = loi; if (nho && nho.textContent !== cach) nho.textContent = cach;
-    }
+    const cu = dangBao(), e = loiMat();
+    if (cu.some((o) => o.dataset.mat !== e.mat)) { const { datMat } = await import("./dom.js"); cu.forEach((o) => datMat(o, e)); }
   }
   matTu = 0;
-  const ds = loiMat();
-  if (!ds.length) return;
+  const ds = dangBao();
   for (const o of ds) { const b = o.querySelector("button"); b ? b.click() : o.remove(); } // lời báo nổi: nút Đóng. Lời báo trong trang: nút Thử lại
-  if (dispatchEvent(new Event("noi-lai", { cancelable: true }))) (await import("./dom.js")).bao("Nối lại rồi.", { lau: 2000 }); // khung chat còn câu chưa gửi được thì tự nói
+  if (dispatchEvent(new Event("noi-lai", { cancelable: true })) && ds.length) (await import("./dom.js")).bao("Nối lại rồi.", { lau: 2000 }); // khung chat còn câu chưa gửi được thì tự nói
 }
 export function matNoi(them) {
   if (!matTu) { matTu = Date.now(); canhNoi(); }
-  const [loi, cach] = chuMat();
-  return new LoiGoi(loi, [cach, them].filter(Boolean).join(" ") || null);
+  return loiMat(them);
 }
 
 async function gui(phuong, duong, than, tinHieu) {

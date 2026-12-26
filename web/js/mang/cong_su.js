@@ -1,5 +1,5 @@
 // Chuyên gia: trang xem, tạo, sửa; bảng Nhịp; phần việc họ làm hiện trên câu trả lời; gọi bằng @tên; model riêng cho một cuộc.
-import { boSau, datNutDau, h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, thuong, escDong, khungDs, conTrong, NET } from "../dom.js";
+import { boSau, conTroVao, datNutDau, h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, thuong, escDong, khungDs, conTrong, NET } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { anhCg, theoLuong } from "../luong.js";
 import { khoiRieng } from "../rieng.js";
@@ -243,7 +243,7 @@ function nutModel(soan) {
     const r = b.getBoundingClientRect(), len = r.top > innerHeight - r.bottom; // phía nào rộng hơn thì mở về phía đó
     m.style.maxHeight = (len ? r.top : innerHeight - r.bottom) - 16 + "px";
     m.style.left = Math.max(8, Math.min(r.right, innerWidth - 8) - m.offsetWidth) + "px"; m.style.top = (len ? r.top - m.offsetHeight - 6 : r.bottom + 6) + "px";
-    (m.querySelector("[aria-checked=true]") || m.querySelector("button")).focus({ focusVisible: false });
+    conTroVao(m.querySelector("[aria-checked=true]") || m.querySelector("button"));
     veLai();
   }
   const veLai = () => { const m = docModel(); ten.textContent = m ? m.ten : tenDang(); b.classList.toggle("co-model", !!m); b.title = m ? `Cuộc này dùng ${m.ten}, bấm để đổi` : "Đổi model cho cuộc này"; b.setAttribute("aria-label", `Model: ${ten.textContent}. Đổi model cho cuộc này`); };

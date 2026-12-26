@@ -1,4 +1,6 @@
 """Chuông: điều người dùng cần biết khi không ngồi trước trang. `gui` là cửa duy nhất: ghi vào chuông, thứ cần để ý ngay thì gửi cả sang Telegram."""
+import re
+
 from . import kho, mang, telegram
 from .xung_ho import anh
 
@@ -27,16 +29,26 @@ def gui(bo_nao: str, nguoi: str, loai: str, tieu_de: str, chu: str, *, hoi_thoai
 
 
 def viet(dong: dict) -> dict:
-    """Câu của một dòng chuông, gọi người nhận đúng cách họ đang chọn. Nơi nào cho người xem dòng chuông cũng đi qua đây."""
+    """Câu của một dòng chuông, gọi người nhận đúng cách họ đang chọn, không còn dấu Markdown. Nơi nào cho người xem dòng chuông cũng đi qua đây."""
     goi = anh(dong["nguoi"])
-    return {**dong, **{k: dong[k].replace(NGUOI_XEM, goi) for k in ("tieu_de", "chu")}}
+    return {**dong, **{k: _bo_dau_md(dong[k]).replace(NGUOI_XEM, goi) for k in ("tieu_de", "chu")}}
+
+
+def _bo_dau_md(chu: str) -> str:
+    """Chuông, thông báo đẩy và lời báo Telegram là chữ trơn. Chỉ bỏ dấu đi thành cặp, và dấu mở đậm đứng đầu chữ mà nửa sau đã bị cắt: "abc**12" có thể là một mã."""
+    chu = re.sub(r"(\*\*|(?<!\w)__)(?=\S)(.+?)(?<=\S)\1", r"\2", chu, flags=re.S)
+    chu = re.sub(r"(?<!\S)\*\*(?=\S)|^#{1,6} +", "", chu, flags=re.M)
+    return re.sub(r"`([^`\n]+)`|\[([^\]\n]+)\]\([^)\s]+\)", lambda m: m[1] or m[2], chu)
 
 
 def danh_sach(bo_nao: str, nguoi: str) -> dict:
     ds = kho.doc(bo_nao, """SELECT ma, nguoi, loai, tieu_de, chu, hoi_thoai, tin, viec, the, da_doc, luc, gop FROM bao b WHERE nguoi=?
         AND (gop='' OR rowid=(SELECT max(rowid) FROM bao x WHERE x.nguoi=b.nguoi AND x.gop=b.gop)) ORDER BY rowid DESC LIMIT ?""", nguoi, GIU)
+    ds = [{**viet(d), "da_doc": bool(d["da_doc"])} for d in ds]
+    for _, ham in mang.gop("chuong_hien"):  # (bộ não, các dòng): mảng nào có dòng nói về thứ còn đang đổi thì sửa câu theo lúc này, sổ giữ nguyên
+        ham(bo_nao, ds)
     dem = kho.mot(bo_nao, f"SELECT count(*) n FROM bao WHERE nguoi=? AND da_doc=0 AND NOT ({CUA_KHACH})", nguoi)["n"]
-    return {"chua_doc": dem, "ds": [{**viet(d), "da_doc": bool(d["da_doc"])} for d in ds]}
+    return {"chua_doc": dem, "ds": ds}
 
 
 def da_doc(bo_nao: str, nguoi: str, ma: str | None = None) -> None:

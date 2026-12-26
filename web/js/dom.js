@@ -129,9 +129,27 @@ export function oNhap(nhan, o, ghi) {
 // Esc đóng một biểu mẫu mở ngay trong trang, như Esc đóng hộp thoại. Bộ gõ đang ghép chữ thì phím đó là của bộ gõ
 export const escDong = (el, dong) => el.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); dong(); } });
 
-export const khoiLoi = (e, thuLai, nhan = "Thử lại") => h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"),
-  h("div", { class: "bao-than" }, h("p", {}, e.loi || String(e)), e.cach_sua && h("p", { class: "nho" }, e.cach_sua),
-    thuLai && nut(nhan, thuLai, { bt: "thu_lai" })));
+export function khoiLoi(e, thuLai, nhan = "Thử lại") {
+  const o = h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"),
+    h("div", { class: "bao-than" }, h("p", {}, e.loi || String(e)), (e.cach_sua || e.mat) && h("p", { class: "nho" }, e.cach_sua),
+      thuLai && nut(nhan, thuLai, { bt: "thu_lai" })));
+  if (e.mat) datMat(o, e);
+  return o;
+}
+
+// Lời báo mất nối, vẽ theo chặng (`mat`, xem goi.js). Zero đang tự mở lại thì chưa ai phải làm gì: vòng xoay trên nền giấy. Quá lâu mới là lỗi: nền đỏ, tam giác, và cách tự mở
+export function datMat(o, { mat, loi, cach_sua }) {
+  if (o.dataset.mat === mat) return;
+  const loiThat = mat === "lau", noi = o.matches(".bao-noi"), hinh = loiThat ? bieu("canh_bao", noi ? 16 : 18) : h("i", { class: "xoay", "aria-hidden": "true" });
+  o.dataset.mat = mat;
+  o.firstElementChild.replaceWith(hinh);
+  if (noi) { o.querySelector("span").textContent = [loi, cach_sua].filter(Boolean).join(" "); return; }
+  if (!loiThat) hinh.style.margin = "4px 2px 0";
+  for (const [bien, yen] of [["--danger-wash", "var(--mat-re)"], ["--danger-line", "var(--ke)"]]) o.style.setProperty(bien, loiThat ? "" : yen);
+  o.setAttribute("role", loiThat ? "alert" : "status");
+  const [p, nho] = o.querySelectorAll("p");
+  p.textContent = loi; nho.textContent = cach_sua || ""; nho.hidden = !cach_sua;
+}
 
 // ---------- ô điền sai: báo bằng tiếng Việt ngay dưới ô, thay bong bóng của trình duyệt ----------
 function loiO(o) {
@@ -185,6 +203,11 @@ export function boSau(el) {
   const dang = el.getAnimations?.({ subtree: true }).filter((a) => a instanceof CSSTransition) || [];
   return Promise.race([Promise.allSettled(dang.map((a) => a.finished)), new Promise((r) => setTimeout(r, 500))]).then(() => el.remove());
 }
+// Đưa con trỏ vào một bảng vừa mở. Vòng nhìn hiện khi mở bằng phím, không hiện khi mở bằng chuột hay ngón tay. Để trình duyệt tự đoán thì sai một ca: đóng bằng Esc rồi bấm chuột mở lại, vòng vẫn hiện
+let bangPhim = false;
+addEventListener("keydown", () => { bangPhim = true; }, true);
+addEventListener("pointerdown", () => { bangPhim = false; }, true);
+export const conTroVao = (o, them) => o.focus({ ...them, focusVisible: bangPhim });
 // Bảng nhỏ nào (popover) cũng nở ra từ nút vừa bấm: nơi gọi đặt chỗ cho nó ngay sau showPopover(), nên đợi hết lượt đó rồi mới đo
 let nutVuaBam = null;
 addEventListener("click", (e) => { nutVuaBam = e.target.closest?.("button, a, [role=button]"); }, true);
@@ -265,7 +288,7 @@ function xepKhay(lam, bo) {
   if (!itDong.matches) for (const o of con()) if (cu.has(o)) { const d = cu.get(o) - o.getBoundingClientRect().top; if (d) o.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }); }
 }
 // nutThem: [chữ, việc], cho thông báo có chỗ để mở. Lỗi ở lại tới khi đóng, thứ khác tự tắt; trang đang ẩn thì chờ người quay lại mới đếm giờ. Trả về hàm đóng.
-export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac], loi, lau = nutThem ? 8000 : 5000 } = {}) {
+export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac], loi, mat, lau = nutThem ? 8000 : 5000 } = {}) {
   let hen;
   const bo = () => { clearTimeout(hen); if (!o.isConnected || o.classList.contains("di")) return; xepKhay(() => o.classList.add("di"), o); boSau(o); };
   const dem = () => { clearTimeout(hen); if (loi) return; if (document.hidden) document.addEventListener("visibilitychange", dem, { once: true }); else hen = setTimeout(bo, lau); };
@@ -273,6 +296,7 @@ export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac]
     loi && bieu("canh_bao", 16), h("span", {}, chu),
     nutThem && h("button", { type: "button", class: "nut-chu", onclick: async () => { bo(); try { await nutThem[1](); } catch (e) { baoLoi(e); } } }, nutThem[0]),
     nutHinh("dong", "Đóng thông báo", bo));
+  if (mat) datMat(o, mat);
   o.luc = performance.now(); if (!loi && !nutThem) o.bo = bo;
   luiBam = bamO;
   xepKhay(() => {
@@ -284,7 +308,7 @@ export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac]
   dem(); bo.dang = () => o.isConnected && !o.classList.contains("di");
   return bo;
 }
-export const baoLoi = (e) => bao([e.loi || String(e), e.cach_sua].filter(Boolean).join(" "), { loi: true });
+export const baoLoi = (e) => bao([e.loi || String(e), e.cach_sua].filter(Boolean).join(" "), { loi: true, mat: e.mat && e });
 
 // ---------- tiêu đề của thẻ trình duyệt: số chưa đọc, đang cần bấm, đang ở đâu ----------
 const td = { so: 0, cho: 0, can: false, trang: "", muc: "" }; // so: chuông chưa đọc; cho: khách đang chờ người, còn nguyên khi chuông đã xem; trang: tên trang; muc: tên thứ đang mở trong trang, đổi trang thì khung tự xoá

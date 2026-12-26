@@ -1,5 +1,5 @@
 // Chuông: việc theo lịch xong, lời nhắc tới giờ, thẻ cần bấm. Hỏi máy chủ vài giây một lần, trang ẩn thì thưa hơn.
-import { h, bieu, nutHinh, nut, bao, baoLoi, datTieuDe } from "./dom.js";
+import { h, conTroVao, bieu, nutHinh, nut, bao, baoLoi, datTieuDe } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { gop } from "./mang.js";
 import { anh } from "./xung-ho.js";
@@ -13,7 +13,7 @@ const dangThay = (b) => !document.hidden && (location.hash.startsWith("#/viec") 
 
 // chat: khung trò chuyện, để cuộc đang mở tự có tin mới; lamMoiDs: danh sách cuộc có gì đổi ở nơi khác, như Telegram; demViec(can, noi): mấy việc cần bấm, và câu kể việc phía sau; tinHieu: tắt khi dựng lại khung
 export function taoChuong(chat, dangOChat, lamMoiDs, demViec, tinHieu) {
-  let ds = [], daThay = null, hen, lanHoi = 0, dauDs, henDem;
+  let ds = [], daVe = [], daThay = null, hen, lanHoi = 0, dauDs, henDem;
   const noi = new Map(); // thông báo nổi đang hiện, theo mã
   const so = h("span", { class: "chuong-so", hidden: true, "aria-hidden": "true" });
   const nutChuong = nutHinh("chuong", "Thông báo", () => mo(bang.hidden), { class: "nut-chuong", "aria-expanded": "false", "aria-controls": "bang-chuong" });
@@ -38,7 +38,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, demViec, tinHieu) {
   function mo(co) {
     bang.hidden = !co;
     nutChuong.setAttribute("aria-expanded", String(co));
-    if (co) { noi.forEach((dong) => dong()); noi.clear(); ve(); (khung.querySelector("a") || nutChuong).focus({ preventScroll: true }); hoi(); } // vừa bấm xong một đơn rồi mở chuông liền: hỏi lại ngay, khỏi thấy nhãn cũ
+    if (co) { noi.forEach((dong) => dong()); noi.clear(); ve(); conTroVao(khung.querySelector("a") || nutChuong, { preventScroll: true }); hoi(); } // vừa bấm xong một đơn rồi mở chuông liền: hỏi lại ngay, khỏi thấy nhãn cũ
   }
   async function doc(ma) {
     try { await goi("POST", "/bao/doc", { ma }); } catch (e) { return baoLoi(e); }
@@ -48,10 +48,17 @@ export function taoChuong(chat, dangOChat, lamMoiDs, demViec, tinHieu) {
   const veDong = (b) => h("li", {}, h("a", { href: diaChi(b), class: b.da_doc ? "" : "chua-doc", onclick: () => { mo(false); daXem(b); } },
     h("span", { class: "chuong-hinh l-" + b.loai }, bieu(HINH[b.loai], 16)),
     h("span", { class: "chuong-than" }, h("strong", {}, b.tieu_de), b.chu && h("span", { class: "chuong-chu" }, b.chu),
-      h("span", { class: "chuong-luc" }, `${b.gop && { ket_qua: "Khách nhắn", can_quyet: "Khách đợi" }[b.loai] || RA_SAO[b.loai]} · ${ngayGio(b.luc)}`)), !b.da_doc && h("span", { class: "an-mat" }, "Chưa đọc")), gop.nutChuong.map((f) => f(b)));
+      h("span", { class: "chuong-luc" }, [b.gop && { ket_qua: "Khách nhắn", can_quyet: "Khách đợi" }[b.loai] || RA_SAO[b.loai], b.kenh, ngayGio(b.luc)].filter(Boolean).join(" · "))), !b.da_doc && h("span", { class: "an-mat" }, "Chưa đọc")), gop.nutChuong.map((f) => f(b)));
   function ve() {
     nutHet.hidden = !ds.some((b) => !b.da_doc);
+    daVe = ds;
     khung.replaceChildren(...(ds.length ? ds.map(veDong) : [h("li", { class: "nho giua" }, "Chưa có gì. Lời nhắc, kết quả việc theo lịch và thẻ cần bấm sẽ hiện ở đây.")]));
+  }
+  // Bảng đang mở mà vẫn các dòng đó, chỉ đổi chữ như khách đợi thêm một phút: chỉ thay dòng đổi, dòng khác giữ con trỏ và cú bấm dở
+  function veLai() {
+    if (!ds.length || ds.length !== daVe.length || ds.some((b, i) => b.ma !== daVe[i].ma)) return ve();
+    const cu = daVe; daVe = ds; nutHet.hidden = !ds.some((b) => !b.da_doc);
+    ds.forEach((b, i) => { if (JSON.stringify(b) !== JSON.stringify(cu[i])) khung.children[i].replaceWith(veDong(b)); });
   }
 
   async function hoi() {
@@ -74,7 +81,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, demViec, tinHieu) {
     const nhanNut = r.chua_doc ? `Thông báo, ${r.chua_doc} chưa đọc` : "Thông báo";
     nutChuong.setAttribute("aria-label", nhanNut); nutChuong.title = nhanNut; dispatchEvent(new CustomEvent("chuong-so", { detail: r.chua_doc }));
     datTieuDe({ so: r.chua_doc });
-    if (doi && !bang.hidden) { const o = [...khung.querySelectorAll("a")].indexOf(document.activeElement); ve(); if (o >= 0) khung.querySelectorAll("a")[o]?.focus(); }
+    if (doi && !bang.hidden) { const o = [...khung.querySelectorAll("a")].indexOf(document.activeElement); veLai(); if (o >= 0) khung.querySelectorAll("a")[o]?.focus(); }
     for (const b of ds) if (b.da_doc && noi.has(b.ma)) { noi.get(b.ma)(); noi.delete(b.ma); }
     if (!bang.hidden) return;
     // Nhiều khách cùng đợi thì chỉ một lời báo, bấm là mở hộp thư

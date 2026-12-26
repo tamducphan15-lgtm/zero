@@ -1,0 +1,8 @@
+/* Chuông: chấm chưa đọc và lưới của một dòng. Phần còn lại của chuông ở nen.css */
+/* --vong đủ 3:1 trên mọi mặt ở cả hai tông, mọi màu nhấn; --nhan ở tông sáng chỉ được 2,83 trên thanh bên */
+.chuong-so, .chuong-ds a.chua-doc::after { background: var(--vong); }
+/* Chấm có cột riêng, ngang dòng đầu: tên khách dài tới đâu nó cũng không rơi xuống dòng dưới */
+.chuong-ds a { display: grid; grid-template-columns: 16px minmax(0, 1fr) 8px; }
+.chuong-ds a.chua-doc::after { content: ""; grid-area: 1 / 3; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; }
+.chuong-ds a.chua-doc strong::after { content: none; }
+@media (forced-colors: active) { .chuong-so, .chuong-ds a.chua-doc::after { background: Highlight; forced-color-adjust: none; } }
