@@ -72,19 +72,19 @@ def test_dat_bang_loi_trong_chat_roi_nghe_lai_dung_gio(tam, gio):
     lich = {"kieu": "tuan", "thu": [0, 1, 2, 3, 4], "gio": "7:30"}
     dat = "zero dat_viec " + json.dumps({"ten": "Báo doanh thu", "kieu": "lam", "loi_giao": "Xem doanh thu hôm qua", "lich": lich, "gui_cho": "khong"})
     tin = tam.hoi(dat)
-    assert "07:30 thứ Hai tới thứ Sáu mỗi tuần. Lần tới: 07:30 thứ Hai, 03/03/2031" in tin["chu"] and tin["kiem"]["ket_qua"] == "dat"
+    assert "7:30 thứ Hai tới thứ Sáu mỗi tuần. Lần tới: 7:30 thứ Hai, 03/03/2031" in tin["chu"] and tin["kiem"]["ket_qua"] == "dat"
     assert tin["buoc"][0]["nhan"] == "Đặt việc theo lịch: Báo doanh thu"
     tam.hoi(dat)  # lượt chạy lại không đẻ việc thứ hai
     v, = tam.goi("GET", "/api/viec")
-    assert (v["ten"], v["lich_chu"], v["lan_toi"][:16]) == ("Báo doanh thu", "07:30 thứ Hai tới thứ Sáu mỗi tuần", "2031-03-03T07:30")
+    assert (v["ten"], v["lich_chu"], v["lan_toi"][:16]) == ("Báo doanh thu", "7:30 thứ Hai tới thứ Sáu mỗi tuần", "2031-03-03T07:30")
     assert v["ma"] in tam.hoi("zero xem_viec {}")["chu"]
-    assert "Lần tới: 09:00 thứ Ba, 04/03/2031" in tam.hoi("zero sua_viec " + json.dumps({"ma": v["ma"], "lich": {"kieu": "tuan", "thu": [1], "gio": "09:00"}}))["chu"]
+    assert "Lần tới: 9:00 thứ Ba, 04/03/2031" in tam.hoi("zero sua_viec " + json.dumps({"ma": v["ma"], "lich": {"kieu": "tuan", "thu": [1], "gio": "09:00"}}))["chu"]
     tam.hoi("zero bo_viec " + json.dumps({"ma": v["ma"]}))
     assert tam.goi("GET", "/api/viec") == []
 
 
 def test_gio_da_qua_hay_lich_sai_thi_noi_ro(tam, gio):
-    assert "đã qua rồi. Bây giờ là 06:00 thứ Hai" in tam.hoi('zero dat_viec {"ten": "x", "kieu": "nhac", "loi_giao": "x", "lich": {"kieu": "mot_lan", "luc": "2031-03-03T05:00"}}')["chu"]
+    assert "đã qua rồi. Bây giờ là 6:00 thứ Hai" in tam.hoi('zero dat_viec {"ten": "x", "kieu": "nhac", "loi_giao": "x", "lich": {"kieu": "mot_lan", "luc": "2031-03-03T05:00"}}')["chu"]
     assert "Chưa viết việc" in tam.goi("POST", "/api/viec", ma=400, loi_giao=" ", lich=SANG)["loi"]
 
 
@@ -116,7 +116,7 @@ def test_viec_lam_chay_trong_hoi_thoai_rieng_kem_ket_qua_lan_truoc(tam, gio):
     v = gio.dat("xem đơn hôm qua")
     gio.toi("2031-03-03T07:00:01")
     v = gio.cho(v["ma"])
-    assert v["gan_nhat"]["chu"] == "Đã nhận: xem đơn hôm qua" and v["lan_toi_chu"] == "07:00 thứ Ba, 04/03/2031"
+    assert v["gan_nhat"]["chu"] == "Đã nhận: xem đơn hôm qua" and v["lan_toi_chu"] == "7:00 thứ Ba, 04/03/2031"
     b, = chuong(tam, v["ma"])
     assert (b["loai"], b["tieu_de"], b["chu"], b["hoi_thoai"], b["tin"]) == ("ket_qua", "Việc thử", "Đã nhận: xem đơn hôm qua", v["hoi_thoai"], v["gan_nhat"]["tin"])
     hoi, dap = tam.goi("GET", f"/api/hoi-thoai/{v['hoi_thoai']}")["tin"]
@@ -139,7 +139,7 @@ def test_tat_qua_nhieu_lan_thi_chay_bu_dung_mot_lan_va_noi_la_tre(tam, gio):
     gio.toi("2031-03-06T09:10:00")
     v = gio.cho(v["ma"]); gio.yen()
     assert gio.so_lan(v["ma"]) == 1 and v["lan_toi"].startswith("2031-03-07T07:00") and v["gan_nhat"]["tre"]
-    assert chuong(tam, v["ma"])[0]["tieu_de"] == "Việc thử (chạy trễ, hẹn 07:00 thứ Hai, 03/03/2031)"
+    assert chuong(tam, v["ma"])[0]["tieu_de"] == "Việc thử (chạy trễ, hẹn 7:00 thứ Hai, 03/03/2031)"
     assert gio.so_lan(moi["ma"]) == 0 and gio.viec(moi["ma"])["lan_toi"][11:16] == "09:30"  # việc lặp theo phút thì chờ lần sau
 
 

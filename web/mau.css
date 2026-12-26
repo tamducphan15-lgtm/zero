@@ -133,9 +133,9 @@
 :root[data-mau="bien"] { --nhan: #5B8DB8; --nhan-chu: #2F608B; --nut: #3C6E9A; --nut-re: #2F608B; --vong: #3C6E9A; }
 :root[data-mau="nang"] { --nhan: #D9A441; --nhan-chu: #7A5518; --nut: #8A6220; --nut-re: #7A5518; --vong: #8A6220; }
 :root[data-mau="muc"] { --nhan: #7D7C75; --nhan-chu: #4A4945; --nut: #5E5D59; --nut-re: #4A4945; --vong: #5E5D59; }
-:root[data-theme="dark"][data-mau="hong"] { --vong: var(--nhan); --nhan-chu: #EFA9BF; }
-:root[data-theme="dark"][data-mau="la"] { --vong: var(--nhan); --nhan-chu: #9CCBA8; }
-:root[data-theme="dark"][data-mau="bien"] { --vong: var(--nhan); --nhan-chu: #A3C4E0; }
+:root[data-theme="dark"][data-mau="hong"] { --vong: color-mix(in srgb, var(--nhan) 70%, #fff); --nhan-chu: #EFA9BF; }
+:root[data-theme="dark"][data-mau="la"] { --vong: color-mix(in srgb, var(--nhan) 70%, #fff); --nhan-chu: #9CCBA8; }
+:root[data-theme="dark"][data-mau="bien"] { --vong: color-mix(in srgb, var(--nhan) 70%, #fff); --nhan-chu: #A3C4E0; }
 :root[data-theme="dark"][data-mau="nang"] { --vong: var(--nhan); --nhan-chu: #E6C27A; }
 :root[data-theme="dark"][data-mau="muc"] { --vong: var(--nhan); --nhan: #A3A199; --nhan-chu: #CFCDC3; }
 

@@ -159,7 +159,7 @@ function the(n, napHet) {
     el.classList.toggle("tat", !n.bat && !n.dung_vi);
     el.replaceChildren(...[
       h("div", { class: "ud-dau" }, h("div", {}, h("h2", {}, n.ten), h("p", { class: "viec-lich" }, bieu(LOAI[n.loai][0], 15), LOAI[n.loai][1] + (tong ? "" : ", chưa có tin"))), h("div", { class: "sk-phai" }, nut("Sửa", lam(sua), { bt: "sua", title: "Sửa" }),
-        thucDon("Việc với " + n.ten, "ba_cham", () => [n.loai === "webhook" ? ["chay", "Gửi thử", thu] : ["chay", "Xem ngay", () => xemNgay().catch(baoLoi)], n.loai === "webhook" && ["thu_lai", "Đổi mã", doiMa], ["xoa", "Xoá", () => xoa().catch(baoLoi)]]), congTac(n.bat, "Bật: " + n.ten, async (bat) => { n = await goi("PATCH", duong(n), { bat }); ve(); }))),
+        thucDon("Tuỳ chọn cho " + n.ten, "ba_cham", () => [n.loai === "webhook" ? ["chay", "Gửi thử", thu] : ["chay", "Xem ngay", () => xemNgay().catch(baoLoi)], n.loai === "webhook" && ["thu_lai", "Đổi mã", doiMa], ["xoa", "Xoá", () => xoa().catch(baoLoi)]]), congTac(n.bat, "Bật: " + n.ten, async (bat) => { n = await goi("PATCH", duong(n), { bat }); ve(); }))),
       n.dung_vi && h("div", { class: "con-nghi" }, bieu("canh_bao", 18), h("p", {}, h("strong", {}, "Đã tạm dừng. "), n.dung_vi)),
       n.tu_choi && h("p", { class: "nho" }, `Có lời gọi sai chữ ký lúc ${ngayGio(n.tu_choi)}, Zero không nhận.`),
       n.loai === "trang" && h("p", { class: "nho" }, h("a", { href: n.canh.url, target: "_blank", rel: "noopener noreferrer" }, n.canh.url)),

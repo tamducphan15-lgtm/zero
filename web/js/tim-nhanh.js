@@ -6,8 +6,17 @@ import { mucCaiDat } from "./cai-dat.js";
 import { ngayGio } from "./ngay-gio.js";
 
 // Khớp tới đâu: số nhỏ đứng trước, -1 là không khớp. Tên có trọn cụm vừa gõ thắng tên chỉ có đủ chữ, rồi mới tới từ khác hay gõ và câu giới thiệu
+// Gõ có dấu mà tên chỉ khớp khi bỏ dấu ("giá" với "Chuyên gia") thì đứng sau mọi tên khớp đúng dấu: cộng thêm LECH_DAU
+const LECH_DAU = 10, DAU = "\u0300\u0301\u0303\u0309\u0323", coDau = (chu) => chu.normalize("NFD").toLowerCase().replace(new RegExp(`(o)([${DAU}])([ae])(?![a-z])|(u)([${DAU}])(y)(?![a-z])`, "g"), "$1$3$2$4$6$5"); // "khóa" và "khoá" là một
+let goDau = ""; // chữ đang gõ còn nguyên dấu, trống nếu gõ không dấu
+const lech = (...chu) => goDau && !goDau.split(/\s+/).filter((c) => bot(thuong(c)) !== "" && !DEM_MOT.test(thuong(c))).every((c) => coDau(chu.join(" ")).includes(c)) ? LECH_DAU : 0;
+const DEM_MOT = /^(thang|tuan|hom|nay|dang|doi|xem|mo|duyet)$/; // chữ đệm thì không xét dấu
 const LONG = 5; // chỉ khớp rời từng chữ trong câu giới thiệu
-function hang({ ten, phu = "", tu = "", ta = "" }, q) {
+function hang(x, q) { const k = hangTho(x, q); return k < 0 ? k : k + lech(x.ten, ...(k > 2 ? [x.phu, x.tu, x.ta] : [])); }
+// Người ta gõ như nói: "chi phi thang nay", "khach dang doi". Không gì khớp trọn thì bỏ các chữ đệm rồi khớp lại, đứng dưới mọi thứ khớp trọn
+const DEM = /\b(thang nay|tuan nay|hom nay|dang|doi|xem|mo|duyet|giup toi|cho toi|o dau|bao nhieu)\b/g, bot = (q) => q.replace(DEM, " ").replace(/\s+/g, " ").trim() || q;
+function hangTho(x, q) { const k = hangTron(x, q), g = bot(q), n = g === q ? -1 : hangTron(x, g); return n < 0 ? k : Math.min(k < 0 ? LONG : k, n + 2.5); }
+function hangTron({ ten, phu = "", tu = "", ta = "" }, q) {
   const n = thuong(ten), chu = q.split(/\s+/), du = (...o) => { const s = " " + thuong(o.join(" ")).replace(/[^a-z0-9/]+/g, " "); return chu.every((c) => s.includes(" " + c)); };
   if (n === q) return 0;
   if ((" " + n).includes(" " + q)) return 1;
@@ -45,7 +54,8 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
     if (!dungCho) addEventListener("hashchange", () => setTimeout(dien), { once: true });
     cuocMoi(); if (dungCho) dien();
   }
-  const cacTrang = trang.map((t) => ({ hinh: t.bt, ten: t.ten, phu: trang.find((m) => m.ma === t.trong)?.ten, lam: di("#/" + t.ma), tu: t.tu, ta: t.ta })), caiDat = mucCaiDat().map((c) => ({ ...c, hinh: "cai_dat", lam: di("#/" + c.den) }));
+  const THEM_TU = { khach: "khách đang đợi chưa trả lời tin nhắn hộp thư" }; // màn chào đã là lệnh "Cuộc trò chuyện mới" nên không đứng thêm ở đây dưới tên Trò chuyện
+  const cacTrang = trang.filter((t) => t.ma !== "tro-chuyen").map((t) => { const phu = trang.find((m) => m.ma === t.trong)?.ten; return { hinh: t.bt, ten: t.ten, phu: phu === t.ten ? null : phu, lam: di("#/" + t.ma), tu: [t.tu, THEM_TU[t.ma]].filter(Boolean).join(" "), ta: t.ta }; }), caiDat = mucCaiDat().map((c) => ({ ...c, hinh: "cai_dat", lam: di("#/" + c.den) }));
   // Tên từng ứng dụng nối được: bấm là mở hộp nối của nó
   const cacUngDung = trang.some((t) => t.ma === "ung-dung") ? lay("/ung-dung/kho").then((r) => r.map((m) => ({ hinh: "ung_dung", ten: m.ten, phu: "Ứng dụng", tu: m.ten_khac, lam: di("#/ung-dung/" + m.ma) })), () => []) : [];
   // Người và việc: hỏi máy chủ sau khi ô đã hiện, gõ thì lọc tại chỗ. Trang nào người này không mở được thì thôi
@@ -54,8 +64,9 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
     cacViec = Promise.all([nap("viec", "/viec", (r) => r.map((v) => ({ hinh: "viec", ten: v.ten, phu: v.lich_chu, tu: v.loi_giao, lam: di("#/viec/" + v.ma) }))), nap("cua-toi", "/cua-toi", (r) => ["viec", "hen", "thoi_quen"].flatMap((k) => r[k] || []).filter((m) => !m.xong_luc).map((m) => ({ hinh: "cua_toi", ten: m.ten, phu: "Của tôi", tu: m.ghi_chu, lam: di("#/cua-toi/" + m.ma) })))]).then((x) => x.flat());
   // Xếp trong từng nhóm rồi xếp cả nhóm theo dòng khớp nhất, nên dòng sáng sẵn luôn là dòng đúng nhất. Đã có tên đúng cụm thì bỏ các dòng khớp rời
   function xep(nhom, q) {
-    const r = nhom.map(([ten, ds]) => [ten, ds.map((x) => [x.hang ?? hang(x, q), x]).filter(([k]) => k >= 0).sort((a, b) => a[0] - b[0])]), dau = ([, ds]) => ds[0]?.[0] ?? 9, nhat = Math.min(...r.map(dau));
-    return r.map(([ten, ds]) => [ten, ds.filter(([k]) => nhat > 1 || k < LONG)]).sort((a, b) => dau(a) - dau(b)).map(([ten, ds]) => [ten, ds.map(([, x]) => x)]);
+    const r = nhom.map(([ten, ds]) => [ten, ds.map((x) => [x.hang ?? hang(x, q), x]).filter(([k]) => k >= 0).sort((a, b) => a[0] - b[0])]), dau = ([, ds]) => ds[0]?.[0] ?? 99, nhat = Math.min(...r.map(dau));
+    const giu = r.map(([ten, ds]) => [ten, ds.filter(([k]) => nhat > 1 || k % LECH_DAU < LONG)]), dung = ([k]) => k < LECH_DAU, lechDau = nhat < LECH_DAU ? giu.flatMap(([, ds]) => ds.filter((x) => !dung(x))).sort((a, b) => a[0] - b[0]).slice(0, 8) : [];
+    return [...(nhat < LECH_DAU ? giu.map(([ten, ds]) => [ten, ds.filter(dung)]) : giu).sort((a, b) => dau(a) - dau(b)), ["Khác dấu", lechDau]].map(([ten, ds]) => [ten, ds.map(([, x]) => x)]);
   }
 
   const o = h("input", { type: "text", placeholder: "Tìm trang, khách, việc, cuộc trò chuyện, tệp", "aria-label": "Tìm nhanh", role: "combobox", "aria-expanded": "true", "aria-controls": "tn-ds", autocomplete: "off", spellcheck: "false" });
@@ -78,19 +89,29 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
     danhDau(); hoiZero.hidden = !chu;
     if (xong) dem.textContent = !muc.length ? "" : nhom[0][0] === KHONG ? `${KHONG}, bấm Enter để hỏi Zero` : `${muc.length} kết quả`;
     if (bamSom === lan && muc.length) muc[0].click();
+    clearTimeout(henCo); if (xong) henCo = setTimeout(coLai, 300);
+  }
+  // Đang gõ thì khung đứng yên một cỡ, ngừng gõ một nhịp mới co hay giãn về vừa kết quả
+  let henCo = 0;
+  const giuCo = () => { clearTimeout(henCo); d.getAnimations().forEach((a) => a.cancel()); if (d.open) d.style.height = d.offsetHeight + "px"; };
+  function coLai() {
+    if (!d.open) return;
+    const cu = d.offsetHeight; d.style.height = ""; const moi = d.offsetHeight;
+    if (moi !== cu && !matchMedia("(prefers-reduced-motion: reduce)").matches) d.animate({ height: [cu + "px", moi + "px"] }, { duration: 120, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
   }
   async function tim() {
-    const q = thuong(o.value.trim()), nay = ++lan, san = [["Trang", cacTrang], ["Trong Cài đặt", caiDat], ["Lệnh", viec]];
+    const q = thuong(o.value.trim()), nay = ++lan, tho = coDau(o.value.trim()); goDau = /[\u0300-\u036f]/.test(tho) || tho.includes("đ") ? tho : "";
+    const san = [["Trang", cacTrang], ["Trong Cài đặt", caiDat], ["Lệnh", viec]];
     clearTimeout(hen); hen = 0; i = 0; ve(q ? xep(san, q) : [["Tiếp tục", tiepTuc], ["Lệnh", viec], ["Trang", cacTrang.filter((t) => !t.phu)]], q.length < 2);
     if (q.length < 2) return;
-    const [ungDung, nguoi, viecLam, khach, cuoc, tep] = await Promise.all([cacUngDung, cacNguoi, cacViec, co("khach") ? lay("/khach/cuoc?tim=" + encodeURIComponent(q)).then((r) => r.ds, () => []) : [], lay("/hoi-thoai?tim=" + encodeURIComponent(q)).catch(() => []), lay("/tep/tim?trong=ten&q=" + encodeURIComponent(q)).then((r) => r.thay, () => [])]);
+    const [ungDung, nguoi, viecLam, khach, cuoc, tep] = await Promise.all([cacUngDung, cacNguoi, cacViec, co("khach") ? lay("/khach/cuoc?tim=" + encodeURIComponent(bot(q))).then((r) => r.ds, () => []) : [], lay("/hoi-thoai?tim=" + encodeURIComponent(bot(q))).catch(() => []), lay("/tep/tim?trong=ten&q=" + encodeURIComponent(bot(q))).then((r) => r.thay, () => [])]);
     if (nay !== lan) return;
     const tuMay = (x) => { const k = hang({ ten: x.ten }, q); return { ...x, hang: k < 0 ? LONG - 1 : k + 0.5 }; }; // máy chủ đã tìm cả trong lời nhắn; tên khớp ngang nhau thì trang đứng trước
     ve(xep([...san, ["Khách", khach.slice(0, 6).map((k) => tuMay({ hinh: "khach", ten: k.ten || "Khách chưa có tên", phu: k.ai === "cho" ? "Đang đợi" : k.ten_kenh, lam: di("#/khach/" + k.ma) }))], ["Chuyên gia", nguoi], ["Việc", viecLam], ["Ứng dụng nối được", ungDung], ["Cuộc trò chuyện", cuoc.slice(0, 8).map((c) => tuMay({ hinh: "chat", ten: c.ten, phu: ngayGio(c.luc, { gon: true }), lam: di(`#/tro-chuyen/${c.ma}` + (c.tin ? "/" + c.tin : "")) }))],
       ["Ghi chú", tep.filter(laGhiChu).slice(0, 8).map((t) => tuMay({ hinh: "wiki", ten: t.duong.split("/").pop().slice(0, -3), phu: t.duong.split("/").slice(1, -1).join("/"), lam: di("#/wiki/" + encodeURIComponent(t.duong)) }))],
       ["Tệp", tep.filter((t) => !laGhiChu(t)).slice(0, 8).map((t) => tuMay({ hinh: t.thu_muc ? "thu_muc" : "tep", ten: t.duong.split("/").pop(), phu: t.duong.split("/").slice(0, -1).join("/"), lam: di("#/tep/" + encodeURIComponent(t.duong)) }))]], q));
   }
-  o.addEventListener("input", () => { clearTimeout(hen); hen = setTimeout(tim, 90); });
+  o.addEventListener("input", () => { giuCo(); clearTimeout(hen); hen = setTimeout(tim, 90); });
   o.addEventListener("keydown", (e) => {
     if (e.isComposing) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { i = (i + (e.key === "ArrowDown" ? 1 : muc.length - 1)) % (muc.length || 1); danhDau(); } else if (e.key === "Enter") { if (hen) tim(); muc[i] ? muc[i].click() : bamSom = lan; } else if (e.key === "Tab" && !e.shiftKey && o.value.trim()) { d.close(); vaoSoan(o.value.trim()); } else return;

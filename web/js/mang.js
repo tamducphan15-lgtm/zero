@@ -12,7 +12,7 @@
 //   lenh    = [{ ma, ten, goi, chay(soan, chu, tep) }]     lệnh gõ bằng dấu / ở ô soạn; `goi` là lời gợi phần gõ sau, không có thì chọn là chạy luôn. tep: tệp đang đính, chỉ khi có nhanTep
 //   moTep   = (duong) => hứa                             mở một tệp của bộ não ngay trên trang; không mảng nào khai thì tệp mở ở thẻ mới
 //   kemGui  = () => ({ ten: du }) hoặc hứa của nó         gửi kèm mỗi câu hỏi; phía máy chủ nằm ở json.loads(l.hoi["vet"])["trang"]
-//   viecTep = (tep) => [hình, tên, việc] hoặc null       dòng thêm trong bảng "Việc với tệp này" của tệp đang xem
+//   viecTep = (tep) => [hình, tên, việc] hoặc null       dòng thêm trong bảng "Tuỳ chọn cho tệp này" của tệp đang xem
 //   duoiTep = (tep) => phần tử hoặc null                  khối hiện dưới một tệp đang xem, tep là thứ GET /api/tep/mo trả về
 //   nutChuong = (b) => phần tử hoặc null                 nút làm ngay tại chỗ ở một dòng của chuông và ở thông báo nổi của nó
 //   roiNao  = () => hứa                                   chạy xong mới đổi sang bộ não khác: lưu nốt phần đang gõ, buông thứ của bộ não cũ
@@ -32,7 +32,7 @@ export const gop = { trang: [], caiDat: [], nutTin: [], dauTin: [], duoiTin: [],
 let dang;
 export const napMang = () => (dang ??= (async () => {
   const { js, css } = await lay("/mang");
-  for (const d of css) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: d }));
+  for (const d of css) if (!document.querySelector(`link[href^="${d}"]`)) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: d }));
   const ds = await Promise.allSettled(js.map((d) => import(d)));
   ds.forEach((r, i) => {
     if (r.status === "rejected") return console.error("Không nạp được " + js[i], r.reason); // một mảng hỏng thì các mảng khác vẫn chạy
@@ -40,4 +40,4 @@ export const napMang = () => (dang ??= (async () => {
   });
   gop.trang.sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50));
   for (const k of ["caiDat", "lenh"]) gop[k].sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50));
-})());
+})().catch((e) => { dang = null; throw e; })); // Zero đang tắt lúc mở trang: lần thử sau hỏi lại

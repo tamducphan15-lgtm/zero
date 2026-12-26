@@ -177,7 +177,7 @@ async def main() -> None:
                 await p.screenshot(path=ANH / f"trang-chia-se-{rong}-{tong}.png")
                 tran = await p.evaluate("document.documentElement.scrollWidth")
                 await p.goto(GOC + "/#/tep/bao-gia.xlsx")
-                await p.click("button[aria-label='Việc với tệp này']")
+                await p.click("button[aria-label='Tuỳ chọn cho tệp này']")
                 await p.click("text=Chia sẻ bằng liên kết")
                 await p.click("dialog summary")
                 await p.wait_for_timeout(300)

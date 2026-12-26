@@ -86,7 +86,7 @@ async function ve(goc, con) {
     const noi = (b) => (b.loai === "kiem" ? b.can_co.join("; ") : b.giao).replaceAll("`", "");
     const mo = (co) => { co ? dangMo.add(q.ma) : dangMo.delete(q.ma); than.hidden = !co; nutMo.setAttribute("aria-expanded", String(co)); if (q.trang_thai !== "nhap") (co ? oChay : dau).insertBefore(nutChay, co ? null : nutKhac); };
     const nutMo = h("button", { type: "button", class: "qt-mo", onclick: () => mo(than.hidden) }, bieu("mui_ten", 16), h("span", { class: "bv-ten" }, h("strong", {}, q.ten), h("span", { class: "an-mat" }, ", "), h("span", { class: "nho" }, `${q.buoc.length} bước, ` + (q.trang_thai === "nhap" ? "Zero đề xuất, chưa bật" : q.so_lan ? `chạy gần nhất ${ngayGio(q.gan_nhat).replace("Hôm", "hôm")}` : "chưa chạy"))));
-    const nutKhac = thucDon("Việc với quy trình " + q.ten, "ba_cham", () => [["sua", "Sửa", () => { el.replaceChildren(soan(q, xem)); el.querySelector("input").focus(); }], ["ra", "Xuất ra tệp", () => xuat(q).catch(baoLoi)], ["xoa", "Xoá", () => xoa(q).catch(baoLoi)]]);
+    const nutKhac = thucDon("Tuỳ chọn cho quy trình " + q.ten, "ba_cham", () => [["sua", "Sửa", () => { el.replaceChildren(soan(q, xem)); el.querySelector("input").focus(); }], ["ra", "Xuất ra tệp", () => xuat(q).catch(baoLoi)], ["xoa", "Xoá", () => xoa(q).catch(baoLoi)]]);
     const dau = h("div", { class: "qt-dau" }, h("h2", {}, nutMo), q.trang_thai === "nhap" ? nut("Bật", bam(async () => { await goi("POST", `/quy-trinh/${q.ma}/bat`); await nap(); }), { bt: "xong", kieu: "nut-xac-nhan" }) : nutChay, nutKhac), than = h("div", { class: "khoi qt-than", hidden: true });
     const xem = () => { el.replaceChildren(dau, than); mo(dangMo.has(q.ma)); };
     than.append(...[

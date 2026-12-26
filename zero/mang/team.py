@@ -181,7 +181,7 @@ async def _lam(bo_nao: str, v: dict) -> None:
             raise hong
     if ket := [p for p in ps if p["trang_thai"] == "chua_dat"]:
         _dat(bo_nao, v, "hoi")
-        _bao(bo_nao, v, "can_quyet", f"có phần cần {anh(v['nguoi'])} quyết", f"{_ten_nguoi(bo_nao, ket[0]['chuyen_gia'])}: {ket[0]['nhan_xet']}")
+        _bao(bo_nao, v, "can_quyet", f"có phần cần {bao.NGUOI_XEM} quyết", f"{_ten_nguoi(bo_nao, ket[0]['chuyen_gia'])}: {ket[0]['nhan_xet']}")
     else:
         _dat(bo_nao, v, "gop")
 
@@ -264,7 +264,7 @@ async def _gop(bo_nao: str, v: dict) -> None:
     if not ket.strip():
         raise Loi("Chưa ghép được kết quả.", "Bấm Thử lại.")
     _dat(bo_nao, v, "nghiem_thu", ket=ket, ket_tin=tin, nghi=nghi)
-    _bao(bo_nao, v, "can_quyet", f"xong, đợi {anh(v['nguoi'])} nghiệm thu", ket)
+    _bao(bo_nao, v, "can_quyet", f"xong, đợi {bao.NGUOI_XEM} nghiệm thu", ket)
 
 
 def _doc_lai(bo_nao: str, p: dict) -> None:
@@ -345,7 +345,7 @@ def _ghi(b: str, n: dict, d: dict, p: dict | None) -> str:
             kho.ghi(b, "DELETE FROM phong_nguoi WHERE phong=? AND nguoi=?", ma, x)
         for x in moi - cu:
             kho.them(b, "phong_nguoi", phong=ma, nguoi=x, luc=kho.bay_gio())
-            bao.gui(b, x, "ket_qua", f"{n['ten']} mời {anh(x)} vào {ten if ten.lower().startswith('team ') else 'team ' + ten}", cot["muc_dich"] or "Mở trang Team để vào.", hoi_thoai=ma)
+            bao.gui(b, x, "moi", f"{n['ten']} mời {bao.NGUOI_XEM} vào {ten if ten.lower().startswith('team ') else 'team ' + ten}", cot["muc_dich"] or "Mở trang Team để vào.", hoi_thoai=ma)
     return ma
 
 

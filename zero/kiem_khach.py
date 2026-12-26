@@ -92,6 +92,20 @@ def tien(chu: str) -> list[tuple[float, float, int, int, bool]]:
     return ra
 
 
+_TIEN_TRON = re.compile(r"(?<![\d.,/])(?<!năm )(?:([1-9]\d{3,8})(?:\s?(đồng|vnđ|vnd|đ)(?!\w)|(?![\d\w%/]|[.,:]\d))|([1-9]\d{0,3})(k)(?!\w))", re.I)
+_DEM_DUOC = re.compile(r"\s*(?:ly|ống|cái|chiếc|hộp|phần|suất|người|khách|kg|ký|gam|gram|g|ml|lít|lần|bước|chỗ|bàn|bộ|gói|túi)\b", re.I)
+
+
+def viet_tien(chu: str) -> str:
+    """Tiền viết liền thì thêm dấu chấm và chữ đ: "45000đ", "45k", "45000 một ly" thành "45.000đ". "5000 ống" là số lượng thì để yên."""
+    def mot(m: re.Match) -> str:
+        v = int(m[1] or m[3]) * (1000 if m[4] else 1)
+        if not (m[2] or m[4]) and (v < 10_000 or v % 500 or _DEM_DUOC.match(chu, m.end())):
+            return m[0]
+        return f"{v:,}đ".replace(",", ".")
+    return _TIEN_TRON.sub(mot, chu)
+
+
 def _o_ten(dong: str) -> str:
     """Tên món ở đầu một dòng có giá: ô đầu tiên của bảng là chữ, hay phần đứng trước giá."""
     if "\t" in dong or dong.count("|") > 1:
@@ -329,7 +343,19 @@ def kiem(tra: str, khach: str, n: Nguon, *, quen: str = "", mon: list[str] = (),
     if loi_dan:
         dan, tu = f" {gon(loi_dan)} ", g.split()
         phan["lo"] = ("để lộ lời dặn của tiệm", [" ".join(tu[i:i + 9]) for i in range(len(tu) - 8) if f" {' '.join(tu[i:i + 9])} " in dan and f" {' '.join(tu[i:i + 9])} " not in f" {n.gon} "][:1])
-    return [{"loai": k, "chi_tiet": f"{ten}: {', '.join(dict.fromkeys(ds))}"} for k, (ten, ds) in phan.items() if ds]
+    return [{"loai": k, "chi_tiet": f"{ten}: {', '.join(dict.fromkeys(ds))}", "cac": list(dict.fromkeys(ds))} for k, (ten, ds) in phan.items() if ds]
+
+
+_NHAC = {"gia": "Câu này báo giá {}", "gio": "Câu này ghi {}", "lien_lac": "Câu này có số liên lạc {}", "ten": "Câu này nhắc tới {}", "phan_tram": "Câu này nói {}", "hua": "Câu này hứa {}"}
+
+
+def nhac_xem(kiem_: list[dict]) -> str:
+    """Các chỗ cần xem lại, nói như người: chỉ đúng chữ nào trong câu mà Zero chưa thấy ở đâu."""
+    ra = []
+    for x in kiem_:
+        cac = " và ".join(filter(None, (", ".join(x["cac"][:-1]), x["cac"][-1])))
+        ra.append(_NHAC[x["loai"]].format(cac) + " mà Zero chưa thấy trong tài liệu của tiệm." if x["loai"] in _NHAC else f"Câu này nói còn hàng, mà {cac}." if x["loai"] == "ton" else f"Câu này nói đã làm xong một việc: {cac}." if x["loai"] == "lam_thay" else f"Câu này có chỗ cần xem: {x['chi_tiet']}.")
+    return " ".join(ra)
 
 
 def tong_lon_nhat(tra: str) -> float:

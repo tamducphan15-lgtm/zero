@@ -119,7 +119,7 @@
 .ban-truoc > summary svg { opacity: 0.7; transition: transform var(--nhanh); }
 .ban-truoc[open] > summary svg { transform: rotate(90deg); }
 .ban-truoc[open] > .tin { margin-top: var(--space-8); }
-.bong-di { position: fixed; z-index: 1; margin: 0 !important; max-width: none !important; pointer-events: none; }
+.bong-di { position: fixed; z-index: 0; margin: 0 !important; max-width: none !important; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   .song > .tin-mat, .song > .tin-ai > .tin-mat { animation: tho 1.8s ease-in-out infinite alternate; }
   .tin-mat .mat-trung svg { animation: none; }
@@ -156,6 +156,11 @@
 ::view-transition-old(the-tep), ::view-transition-new(the-tep) { width: 100%; height: 100%; object-fit: none; object-position: 0 0; overflow: clip; border-radius: 14px; }
 ::view-transition-old(the-tep) { animation-duration: 90ms; animation-timing-function: ease-out; }
 ::view-transition-new(the-tep) { animation-duration: 160ms; animation-delay: 40ms; animation-fill-mode: both; }
+@media (max-width: 860px) { /* ngăn phủ kín màn: khung là một tờ đặc lớn dần che cuộc, bản cũ tắt trước rồi bản mới vào, không lúc nào hai lớp chữ chồng nhau */
+  ::view-transition-group(the-tep) { background: var(--mat); border-radius: 14px; }
+  ::view-transition-old(the-tep) { animation-duration: 60ms; }
+  ::view-transition-new(the-tep) { animation-delay: 60ms; }
+}
 ::view-transition-old(ngan-xem) { animation: ngan-ra 0.2s cubic-bezier(0.32, 0.72, 0, 1) both; }
 @keyframes ngan-ra { to { opacity: 0; transform: translateX(32px); } }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.12s; }
@@ -247,6 +252,8 @@
 .hang-soat { display: flex; align-items: center; gap: var(--space-4); align-self: stretch; min-height: 32px; margin: var(--space-6) 0 0 calc(-1 * var(--space-8)); }
 .hang-soat .nut-chu { flex: none; min-height: 32px; font-size: var(--fs-14); color: var(--chu-mo); }
 .hang-soat .dang-chay { min-width: 0; }
+@property --sang { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+::highlight(vua-sua) { background-color: color-mix(in srgb, var(--nhan-nhat) var(--sang), transparent); }
 ::highlight(dang-soat) { text-decoration: underline dotted 2px var(--vang); text-underline-offset: 4px; }
 .vua-sua { animation: vua-sua 1.4s ease-out; border-radius: var(--bo-8); }
 @keyframes vua-sua { from { opacity: 0; background: var(--nhan-nhat); box-shadow: 0 0 0 6px var(--nhan-nhat); } 15%, 40% { opacity: 1; background: var(--nhan-nhat); box-shadow: 0 0 0 6px var(--nhan-nhat); } to { background: transparent; box-shadow: 0 0 0 6px transparent; } }

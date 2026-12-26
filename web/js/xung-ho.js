@@ -5,3 +5,7 @@ import { hoaDau } from "./ngay-gio.js";
 export const anh = () => phien.toi?.nguoi?.goi || "anh chị";
 export const Anh = () => hoaDau(anh());
 export const goiDung = (chu) => chu.replace(/anh chị/g, anh()).replace(/Anh chị/g, Anh()); // cho lời đã viết sẵn trong hằng số
+
+// Gọi kèm tên ở lời chào: "anh Tâm", "sếp Tâm". Cách gọi có tên riêng ("cô Ba") hay biệt danh ("Bống") thì dùng nguyên. Chưa chọn, hay chọn "bạn", thì chỉ còn tên
+const TIENG = ["anh", "chị", "sếp", "thầy", "cô", "chú", "bác", "ông", "bà", "cậu", "dì", "dượng", "thím", "mợ", "em"];
+export const xungTen = ({ goi, ten }) => (!goi || goi === "bạn" ? ten : TIENG.includes(goi) ? `${goi} ${ten}` : goi);

@@ -151,6 +151,21 @@ NANG_SO = [
     ALTER TABLE viec ADD COLUMN quyen TEXT NOT NULL DEFAULT 'toan_quyen';
     ALTER TABLE lan_chay ADD COLUMN su_kien TEXT NOT NULL DEFAULT '';
     """,
+    # 26/12/2026: chuông gọi người nhận lúc hiện ra chứ không ghi sẵn cách gọi, và một khách đang đợi chỉ hiện một dòng (`gop`). Dòng đã ghi theo lối cũ chuyển một lần ở đây, không xoá dòng nào
+    """
+    ALTER TABLE bao ADD COLUMN gop TEXT NOT NULL DEFAULT '';
+    CREATE INDEX bao_gop ON bao(nguoi, gop) WHERE gop<>'';
+    """ + "".join(f"UPDATE bao SET {cot}=substr({cot}, 1, instr({cot}, '{truoc}')+{len(truoc) - 1})||'{{người xem}}'||substr({cot}, instr({cot}, '{sau}')){them} WHERE {loc} AND {cot} LIKE '%{truoc}%{sau}%';\n" for cot, truoc, sau, loc, them in (
+        ("tieu_de", " mời ", " vào dự án ", "loai='ket_qua' AND viec LIKE 'du-an/%'", ", loai='moi', chu='Dự án nằm ở thanh bên, mục Dự án.'"),
+        ("tieu_de", " mời ", " vào ", "loai='ket_qua' AND viec='' AND hoi_thoai<>'' AND tin=''", ", loai='moi'"),
+        ("tieu_de", " có phần cần ", " quyết", "loai='can_quyet' AND hoi_thoai<>''", ""),
+        ("tieu_de", " xong, đợi ", " nghiệm thu", "loai='can_quyet' AND hoi_thoai<>''", ""),
+        ("tieu_de", "Chưa đạt, cần ", " xem: ", "loai='can_quyet'", ""),
+        ("chu", "Kỹ năng hay ứng dụng ", " lấy từ đó vừa được tác giả sửa", "tieu_de LIKE 'Kho % có bản mới'", ""),
+    )) + """
+    UPDATE bao SET gop=viec WHERE viec LIKE 'khach/%' AND viec NOT IN ('khach/kenh', 'khach/don') AND tieu_de NOT LIKE '% muốn đặt hàng' AND tieu_de NOT LIKE '% muốn đặt lịch' AND tieu_de NOT LIKE 'Đơn %' AND tieu_de NOT LIKE 'Lịch %';
+    UPDATE bao SET da_doc=1 WHERE gop<>'' AND da_doc=0 AND rowid<(SELECT max(rowid) FROM bao x WHERE x.nguoi=bao.nguoi AND x.gop=bao.gop);
+    """,
 ]
 
 

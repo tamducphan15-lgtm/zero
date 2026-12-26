@@ -8,7 +8,7 @@ import sqlite3
 import time
 import unicodedata
 
-from . import kho
+from . import kho, xung_ho
 from .loi import Loi
 
 HAN_PHIEN = 90 * 86400
@@ -78,13 +78,17 @@ def mo_phien(nguoi: str) -> str:
     return chia
 
 
+def _goi_dung(n: dict | None) -> dict | None:
+    return n and {**n, "goi": xung_ho.chuan(n["goi"], n["ten"])}  # cách gọi đã lưu từ trước có thể còn viết hoa
+
+
 def theo_phien(chia: str) -> dict | None:
-    return kho.mot("", "SELECT n.ma, n.ten, n.la_chu, n.goi FROM phien p JOIN nguoi n ON n.ma=p.nguoi WHERE p.bam=? AND p.het_han>?",
-                   hashlib.sha256((chia or "").encode()).hexdigest(), time.time())
+    return _goi_dung(kho.mot("", "SELECT n.ma, n.ten, n.la_chu, n.goi FROM phien p JOIN nguoi n ON n.ma=p.nguoi WHERE p.bam=? AND p.het_han>?",
+                   hashlib.sha256((chia or "").encode()).hexdigest(), time.time()))
 
 
 def theo_ma(ma: str) -> dict | None:
-    return kho.mot("", "SELECT ma, ten, la_chu, goi FROM nguoi WHERE ma=?", ma)
+    return _goi_dung(kho.mot("", "SELECT ma, ten, la_chu, goi FROM nguoi WHERE ma=?", ma))
 
 
 def co_may(n: dict) -> bool:
@@ -97,8 +101,8 @@ def dong_phien(chia: str) -> None:
 
 
 def bo_nao_cua(nguoi: str) -> list[dict]:
-    """Bộ não người này vào được, theo thứ tự họ xếp. Đứng đầu là mặc định."""
-    return kho.doc("", "SELECT b.ma, b.ten FROM vai v JOIN bo_nao b ON b.ma=v.bo_nao WHERE v.nguoi=? AND b.xoa_luc='' ORDER BY v.thu, b.luc, b.rowid", nguoi)
+    """Bộ não người này vào được, theo thứ tự họ xếp. Đứng đầu là mặc định. rieng: trong đó chỉ có mình họ."""
+    return [{**b, "rieng": b["rieng"] == 1} for b in kho.doc("", "SELECT b.ma, b.ten, (SELECT COUNT(*) FROM vai k WHERE k.bo_nao=b.ma) rieng FROM vai v JOIN bo_nao b ON b.ma=v.bo_nao WHERE v.nguoi=? AND b.xoa_luc='' ORDER BY v.thu, b.luc, b.rowid", nguoi)]
 
 
 def doi_mat_khau(nguoi: str, cu: str, moi: str) -> None:
@@ -113,6 +117,7 @@ def doi_goi(nguoi: str, goi: str) -> str:
     goi = " ".join(unicodedata.normalize("NFC", goi).split())
     if len(goi) > 20 or not re.fullmatch(r"[^\W\d_]*( [^\W\d_]+)*", goi):
         raise Loi("Tên gọi chỉ gồm chữ, nhiều nhất 20 ký tự.", "Ví dụ: anh, chị, cô, sếp.")
+    goi = xung_ho.chuan(goi, theo_ma(nguoi)["ten"])
     kho.sua("", "nguoi", nguoi, goi=goi)
     return goi
 

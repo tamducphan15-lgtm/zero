@@ -328,7 +328,7 @@ def test_excel_nhieu_trang_o_gop_va_dang_so(tam, o):
     assert [s["ten"] for s in t["trang"]] == ["Đơn", "Phí"] and t["hang"][0] == [1, [["ĐƠN HÀNG", "d", 3, 1], 0, 0]]
     assert [x and x[0] for x in t["hang"][1][1]] == ["Lan", "03/11/2026", "1.234.567,5 đ"] and t["hang"][2][1][2][0] == "2469135"
     assert t["tiep"] == 201 and xem(tu=201)["hang"][-1][0] == 249 and xem(tu=201)["tiep"] == 0
-    assert xem(trang="Phí")["hang"][0][1][0] == ["2026", "p"]
+    assert xem(trang="Phí")["hang"][0][1][0] == ["2026", "pt"]
 
 
 def test_word_giu_tieu_de_danh_sach_bang_va_anh(tam, o):
@@ -536,3 +536,24 @@ def test_nam_nghin_tep_van_mo_nhanh(tam, o):
         assert len(mo(tam, o.name)["muc"]) == 5000
         nhanh_nhat = min(nhanh_nhat, time.perf_counter() - dau)
     assert nhanh_nhat < 0.5
+
+
+def test_mo_excel_vao_dung_trang_vua_ghi_va_trang_co_bieu_do(tam, o):
+    from openpyxl.chart import BarChart, Reference
+
+    from zero import ghi_vp
+    dau = lambda ten: goi(tam, "GET", f"/api/tep/bang?duong={quote(o.name + '/' + ten)}")["ten"]  # noqa: E731
+    ghi_vp.ghi_bang(o, o / "so.xlsx", [{"trang": "Dữ liệu", "dong": [["Món", "Ly"], ["Trà", 5]]}, {"trang": "Tổng", "dong": [["Cộng", 5]]}])
+    ghi_vp.ghi_bang(o, o / "so.xlsx", [{"trang": "Tổng", "dong": [["Thêm", 6]]}])
+    assert dau("so.xlsx") == "Tổng"
+    wb = openpyxl.load_workbook(o / "so.xlsx")  # người ta tự sửa bằng Excel: về trang đầu như trước
+    wb.save(o / "so.xlsx")
+    assert dau("so.xlsx") == "Dữ liệu"
+    b = wb.create_sheet("Theo món")
+    for d in (["Món", "Ly"], ["Trà", 5], ["Bạc xỉu", 7]):
+        b.append(d)
+    hinh = BarChart()
+    hinh.add_data(Reference(b, min_col=2, min_row=1, max_row=3), titles_from_data=True)
+    b.add_chart(hinh, "D2")
+    wb.save(o / "so.xlsx")
+    assert dau("so.xlsx") == "Theo món"

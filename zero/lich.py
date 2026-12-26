@@ -102,8 +102,13 @@ def mot_lan(l: dict) -> bool:
     return l["kieu"] in ("mot_lan", "lam_ngay")
 
 
+def noi_gio(gio: str) -> str:
+    """Giờ cho người đọc, cùng kiểu với `web/js/ngay-gio.js`: "07:00" trong sổ là "7:00"."""
+    return gio.removeprefix("0")
+
+
 def noi_luc(luc: datetime) -> str:
-    return f"{luc:%H:%M} {THU[luc.weekday()]}, {luc:%d/%m/%Y}"
+    return f"{noi_gio(f'{luc:%H:%M}')} {THU[luc.weekday()]}, {luc:%d/%m/%Y}"
 
 
 def bang_loi(l: dict) -> str:
@@ -119,9 +124,9 @@ def bang_loi(l: dict) -> str:
         return f"Cứ {gio} giờ một lần" if not le else f"Cứ {l['phut']} phút một lần"
     if kieu == "thang":
         cuoi = ", tháng không có ngày đó thì ngày cuối tháng" if l["ngay"] > 28 else ""
-        return f"{l['gio']} ngày {l['ngay']} mỗi tháng{cuoi}"
+        return f"{noi_gio(l['gio'])}, ngày {l['ngay']} mỗi tháng{cuoi}"
     thu = l["thu"] if kieu == "tuan" else list(range(7))
     if len(thu) == 7:
-        return f"{l['gio']} mỗi ngày"
+        return f"{noi_gio(l['gio'])} mỗi ngày"
     lien = len(thu) > 2 and thu[-1] - thu[0] == len(thu) - 1
-    return f"{l['gio']} " + (f"{THU[thu[0]]} tới {THU[thu[-1]]}" if lien else ", ".join(THU[t] for t in thu)) + " mỗi tuần"
+    return f"{noi_gio(l['gio'])} " + (f"{THU[thu[0]]} tới {THU[thu[-1]]}" if lien else ", ".join(THU[t] for t in thu)) + " mỗi tuần"

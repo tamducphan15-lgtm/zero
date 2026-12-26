@@ -4,7 +4,7 @@ import { h, bieu, nut, nutHinh, thuong, bieuMau, oNhap, oMatKhau, hop, bao, baoL
 import { goi, lay, phien } from "./goi.js";
 import { veThe } from "./tin.js";
 import { matTrung } from "./linh-vat/mat.js";
-import { anh } from "./xung-ho.js";
+import { anh, xungTen } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
 
 // [chữ trên viên, câu vào ô soạn, hình]
@@ -26,10 +26,10 @@ const CHUNG = [
 ];
 
 // Thẻ chào của lần đầu: Zero dùng được chưa, bắt đầu ở đâu. Đóng lại, hay đã có cuộc nào, là thôi hiện.
-function theChao(nguoi, dong) {
+function theChao(nguoi, nao, dong) {
   const batDau = "Gõ việc cần nhờ vào ô soạn, hoặc bấm một câu mẫu.", dau = h("p", {}, "Zero đã sẵn sàng. " + batDau);
   const than = nguoi.la_chu ? [dau, h("p", {}, "Muốn Zero đọc lịch, email, sổ bán hàng thì nối ở trang ", h("a", { href: "#/ung-dung" }, "Ứng dụng"), ".")]
-    : [dau, h("p", {}, `Đây là Zero của riêng ${nguoi.ten}. Người khác không thấy chat và trí nhớ ở đây, riêng Chủ xem được khi cần.`), h("div", { class: "hang" }, h("p", {}, "Mật khẩu đang dùng do Chủ đặt."), nut("Đổi mật khẩu", hopMatKhau))];
+    : [dau, h("p", {}, nao?.rieng ? `Đây là Zero của riêng ${nguoi.ten}. Người khác không thấy chat và trí nhớ ở đây, riêng Chủ xem được khi cần.` : `Đây là bộ não chung ${nao?.ten || ""}. Chat và trí nhớ của ${nguoi.ten} vẫn riêng; tệp, Wiki và khách thì mọi người trong đó cùng thấy.`), h("div", { class: "hang" }, h("p", {}, "Mật khẩu đang dùng do Chủ đặt."), nut("Đổi mật khẩu", hopMatKhau))];
   if (nguoi.la_chu) lay("/model").then(({ may: [m] }) => { dau.textContent = `Zero đã sẵn sàng, đang dùng ${m.chon.find((x) => x.ma && x.ma === m.model)?.ten || m.model || m.ten}. ${batDau}`; }, () => {});
   const o = h("section", { class: "chao-dau", "aria-label": "Bắt đầu" }, than, nutHinh("dong", "Đóng lời chào", () => { dong(); o.remove(); }));
   return o;
@@ -42,8 +42,6 @@ function hopMatKhau() {
 }
 
 // ---------- xưng hô ----------
-// Gọi kèm tên: "anh Tâm". Chưa chọn, chọn "bạn", hay chọn chính tên mình thì chỉ còn tên. Chọn biệt danh ("Bống") thì gọi đúng biệt danh, không ghép thêm tên
-const xungTen = (n) => (!n.goi || thuong(n.goi) === "ban" ? n.ten : ` ${thuong(n.goi)} `.includes(` ${thuong(n.ten)} `) || (/^\p{Lu}/u.test(n.goi) && !/^(anh|chi|em|co|chu|bac|ong|ba|sep)\b/.test(thuong(n.goi))) ? n.goi : `${n.goi} ${n.ten}`);
 
 // ---------- lời chào ----------
 const BUOI = [[5, "khuya"], [11, "sang", "Chào buổi sáng"], [13, "trua", "Chào buổi trưa"], [18, "chieu", "Chào buổi chiều"], [22, "toi", "Chào buổi tối"], [24, "khuya"]];
@@ -200,13 +198,13 @@ function taoBan(d, nguoi, boNao) {
 
 // Những thứ nằm dưới ô soạn, theo thứ tự hiện. Chỗ của từng thứ có ngay, chữ và số tới sau thì điền vào nên không xô nhau
 export async function goiYDau(phien_, dien) {
-  const { nguoi, claude } = phien_.toi; // lấy trước khi đợi: phiên hết giữa chừng thì phien.toi trống
+  const { nguoi, claude, bo_nao } = phien_.toi, nao = bo_nao.find((b) => b.ma === phien.boNao); // lấy trước khi đợi: phiên hết giữa chừng thì phien.toi trống, đổi bộ não thì phien.boNao đã khác
   const vien = h("ul", { class: "goi-y cho" }), choChao = h("div", { class: "ban-cho-chao" }), ban = taoBan(dau, nguoi, phien.boNao);
   Promise.all([lay("/ket-noi").catch(() => null), lay("/hoi-thoai").catch(() => null)]).then(([coNoi, cuoc]) => {
     const khoaChao = "zero.da_chao." + nguoi.ma, dong = () => localStorage.setItem(khoaChao, "1");
     if (cuoc?.length) dong();
     ban.cuoc(cuoc?.length !== 0);
-    if (cuoc && claude?.san_sang && !localStorage.getItem(khoaChao)) choChao.append(theChao(nguoi, dong));
+    if (cuoc && claude?.san_sang && !localStorage.getItem(khoaChao)) choChao.append(theChao(nguoi, nao, dong));
     veVien(vien, coNoi, cuoc, dien);
   });
   return [vien, claude && !claude.san_sang && h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"), h("div", { class: "bao-than" }, h("p", {}, "Zero chưa trả lời được: " + (claude.loi || "Claude Code chưa sẵn sàng.")))), choChao, ban.keo, ban.el].filter(Boolean);
@@ -222,4 +220,5 @@ function veVien(vien, coNoi, cuoc, dien) {
   const [ngan, du] = tiep ? (tiep.dang_chay ? ["Đang dở: ", "Tiếp cuộc đang dở: "] : tiep.chua_doc ? ["Chưa đọc: ", "Có câu trả lời chưa đọc: "] : ["Tiếp: ", "Tiếp cuộc gần nhất: "]) : [];
   vien.classList.remove("cho");
   vien.append(...[tiep && h("li", {}, h("a", { class: "tiep-cuoc", href: "#/tro-chuyen/" + tiep.ma, title: du + tiep.ten, "aria-label": du + tiep.ten }, bieu("chat", 16), h("span", {}, ngan, h("strong", {}, tiep.ten)))), ...cau.map(([ten, c, bt]) => h("li", {}, h("button", { type: "button", title: c, onclick: () => dien(c) }, bieu(bt, 16), ten)))].filter(Boolean));
+  while (vien.children.length > 2 && !matchMedia("(max-width: 860px)").matches && vien.scrollWidth > vien.clientWidth) vien.lastChild.remove(); // chữ lớn hay cửa sổ hẹp: thà bớt một viên còn hơn cắt ngang nó. Điện thoại thì vuốt ngang được
 }

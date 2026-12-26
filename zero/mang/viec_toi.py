@@ -88,7 +88,7 @@ def _lan_toi(lap: dict, sau: datetime) -> str:
 
 
 def _loi_lap(lap: dict) -> str:
-    return f"{lap['gio']} ngày {lap['ngay']}/{lap['thang']} mỗi năm" if lap["kieu"] == "nam" else lich.bang_loi(lap)
+    return f"{lich.noi_gio(lap['gio'])}, ngày {lap['ngay']}/{lap['thang']} mỗi năm" if lap["kieu"] == "nam" else lich.bang_loi(lap)
 
 
 def _nhac(r: dict, nay: datetime) -> str | None:
@@ -346,7 +346,7 @@ def thanh_tich(bo_nao: str, nguoi_: str) -> dict:
         dai = max(dai, chuoi({x["ngay"] for x in kho.doc(bo_nao, "SELECT ngay FROM vt_xong WHERE muc=?", r["ma"])}, json.loads(r["thu"]), r["nghi"], nay)[1])
     viec = _dem_viec(bo_nao, nguoi_)
     cac = [(viec, MOC_VIEC, "việc đã xong"), (len(sach), MOC_SACH, "ngày sạch việc"), (dai, MOC, "ngày liền một thói quen")]
-    ke = min(((moc - so) / moc, f"Còn {moc - so} {ten.split()[0]} là tròn {moc} {ten}") for so, cac_moc, ten in cac if so for moc in cac_moc if moc > so) if any(c[0] for c in cac) else (0, "")
+    ke = min(((moc - so) / moc, f"Còn {moc - so} {ten.split()[0]} là tròn {moc}") for so, cac_moc, ten in cac if so for moc in cac_moc if moc > so) if any(c[0] for c in cac) else (0, "")
     return {"viec": viec, "sach": len(sach), "sach_lien": chuoi(sach, [], 0, nay)[0], "hom_nay_sach": nay.isoformat() in sach,
             "huy_hieu": [f"{max(m for m in cac_moc if m <= so)} {ten}" for so, cac_moc, ten in cac if so >= cac_moc[0]], "ke": ke[1]}
 

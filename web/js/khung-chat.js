@@ -23,11 +23,12 @@ export function taoKhungChat(ds, diToi) {
   let sapMo = null, lanMo = 0; // sapMo: cuộc mới của chuyên gia hay dự án đang hỏi máy chủ là của ai; câu gửi sớm phải đợi, không thì rơi ra ngoài dự án
   let ds_ = [], gon = null, dauVe = 0, theTheo = new Map(), cauCuoi = new Map(); // ds_: mọi tin của cuộc; dauVe: tin đầu tiên đã vẽ ra trang
   const cung = new Set(); // các câu đang chạy ở đây, ngoài team thì chỉ một
+  const dangLam = () => [...cung].filter((v) => !v.dangSoat); // câu đã viết xong, chỉ còn soát, thì không giữ câu kế lại
   const trong = h("div", { class: "cot" }), bao_ = h("div", { class: "cot" });
   const dem = h("div", { class: "dem-doc", "aria-hidden": "true" }), cuon = h("div", { class: "cuon", tabindex: "-1" }, trong, dem), noi = h("p", { class: "an-mat", role: "status", "aria-live": "polite" });
   const nutXuong = nutHinh("xuong", "Xuống cuối", () => { ghim = null; yen = false; bam = true; theo(); }, { class: "nut-xuong", hidden: true });
   const phu = h("div", { class: "phu-tha", hidden: true }, bieu("ghim", 28), "Thả tệp vào đây để gửi cho Zero");
-  const soan = taoSoan({ gui, noiDuoc: () => !phong && cung.size > 0, loiMoi: () => (el.classList.contains("man-chao") ? `Hôm nay Zero giúp gì cho ${anh()}?` : ""), dung: () => cung.forEach((v) => goi("POST", `/tin/${v.tin.ma}/dung`).catch((e) => { baoLoi(e); soan.chay(true); })) });
+  const soan = taoSoan({ gui, noiDuoc: () => !phong && dangLam().length > 0, loiMoi: () => (el.classList.contains("man-chao") ? `Hôm nay Zero giúp gì cho ${anh()}?` : ""), dung: () => (dangLam().length ? dangLam() : [...cung]).forEach((v) => goi("POST", `/tin/${v.tin.ma}/dung`).catch((e) => { baoLoi(e); soan.chay(true); })) });
   const oVoi = h("div", { class: "dau-cuoc", hidden: true }), oTen = h("div", { class: "dau-ten-cuoc", hidden: true }), oDau = h("div", { class: "dau-tin", hidden: true }), dauCot = h("div", { class: "dau-cot" }, oVoi, oTen, oDau), canh = h("div", { class: "canh-tren" });
   const nutTrich = nut("Hỏi về đoạn này", () => { const c = getSelection().toString().trim(); getSelection().removeAllRanges(); nutTrich.hidden = true; if (c) soan.trich(c.slice(0, 6000)); }, { bt: "trich_doan", kieu: "nut-trich", hidden: true, onpointerdown: (e) => e.preventDefault() });
   const duoi = h("div", { class: "duoi-soan" });
@@ -356,21 +357,23 @@ export function taoKhungChat(ds, diToi) {
     bao_.replaceChildren();
     const luc = ma, soanCu = !luc && soan.el.getBoundingClientRect().top, lanGui = lanMo, noiLap0 = sapMo ? null : duAn ? `/du-an/${duAn.ma}/cuoc` : voi ? `/chuyen-gia/${voi.ma}/cuoc` : "/hoi-thoai";
     if (!luc) {
-      if (!itDong.matches) for (const x of el.querySelectorAll(".chao-ban, .duoi-soan > *")) { // lời chào và bàn mờ đi trong lúc ô soạn trượt xuống, không tắt phụt
-        const r = x.getBoundingClientRect(); if (!r.height || r.top > innerHeight) continue;
-        const b = x.cloneNode(true); b.inert = true; b.setAttribute("aria-hidden", "true"); b.className += " bong-di"; Object.assign(b.style, { top: r.top + "px", left: r.left + "px", width: r.width + "px", height: r.height + "px" });
-        el.append(b); b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, fill: "forwards" }).finished.finally(() => b.remove());
+      if (!itDong.matches) for (const x of [el.querySelector(".chao-ban"), duoi]) { // lời chào và bàn mờ đi trong lúc ô soạn trượt xuống, không tắt phụt. Chép cả khung dưới ô soạn: bàn đo bề rộng khung đó để biết xếp mấy cột
+        const r = x?.getBoundingClientRect(); if (!r?.height || r.top > innerHeight) continue;
+        const b = x.cloneNode(true), kieu = getComputedStyle(x); Object.assign(b.style, { display: kieu.display, flexDirection: kieu.flexDirection, gap: kieu.gap, padding: kieu.padding, overflow: "hidden" }); b.inert = true; b.setAttribute("aria-hidden", "true"); b.className += " bong-di"; Object.assign(b.style, { top: r.top + "px", left: r.left + "px", width: r.width + "px", height: r.height + "px" });
+        soan.el.before(b); b.scrollTop = x.scrollTop; b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 60, easing: "ease-out", fill: "forwards" }).finished.finally(() => b.remove());
       }
       trong.replaceChildren(); manChao(false);
     }
     trong.querySelector(":scope > .nho.giua")?.remove();
     const tam = themNguoi({ chu, tep, trich, noi, lenh: lenh?.ma, luc: Date.now() });
     tam.classList.add("dang-gui");
-    const tamCho = !(noi && luot) && !cung.size && h("article", { class: "tin zero song", "aria-hidden": "true" }, matDau("nghi", voi), h("div", { class: "dang-chay" }, h("span", { class: "pha" }, `${voi?.ten || "Zero"} đang nghĩ`))); // Zero nhận lời ngay khi bấm, không đợi máy chủ đáp
+    const tamCho = !(noi && luot) && !dangLam().length && h("article", { class: "tin zero song", "aria-hidden": "true" }, matDau("nghi", voi), h("div", { class: "dang-chay" }, h("span", { class: "pha" }, `${voi?.ten || "Zero"} đang nghĩ`))); // Zero nhận lời ngay khi bấm, không đợi máy chủ đáp
     if (tamCho && !phong) trong.append(tamCho);
     if (noi && luot) { bam = true; veCuoi(); } else ghimVao(tam, !!luc);
+    // Câu đầu: đợi lời chào tắt hẳn đã. Tin thật về thay tin tạm thì hiện tiếp từ đúng quãng của tin tạm
+    const vao = (e, cu) => { const a = !itDong.matches && e?.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], luc ? { duration: 160, easing: RA } : { duration: 140, delay: 60, fill: "backwards", easing: RA }); if (a && cu) a.currentTime = cu.currentTime; return a; };
+    const bongCua = (e) => (luc ? e.querySelector(".bong-nguoi") : e), hienCau = vao(bongCua(tam)), hienCho = tamCho && !luc && vao(tamCho);
     if (!itDong.matches) {
-      tam.lastElementChild.previousElementSibling?.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: RA });
       if (!luc) { const d = soanCu - soan.el.getBoundingClientRect().top; if (d) soan.el.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 280, easing: TRUOT }); } // từ giữa màn về đáy
     }
     try {
@@ -391,8 +394,8 @@ export function taoKhungChat(ds, diToi) {
       if (ma !== guiCho) return r;
       const that = themNguoi(r.tin_nguoi);
       if (ghim === tam) ghim = that;
-      tam.replaceWith(that); tamCho && tamCho.remove();
-      for (const t of [r.tin_zero, ...(r.tin_khac || [])].filter(Boolean)) theoDoi(themZero(t, []));
+      tam.replaceWith(that); tamCho && tamCho.remove(); hienCau && vao(bongCua(that), hienCau);
+      for (const t of [r.tin_zero, ...(r.tin_khac || [])].filter(Boolean)) { const v = themZero(t, []); if (hienCho) vao(v.el, hienCho); theoDoi(v); }
       theo();
       return r;
     } catch (e) {
@@ -402,23 +405,23 @@ export function taoKhungChat(ds, diToi) {
     }
   }
 
+  function lamTiep() { const sau = dsCho.shift(); sau.xepHang(false); theoDoi(sau); }
   async function theoDoi(v) {
-    if (luot && !phong) { v.xepHang(true); dsCho.push(v); return; }
+    if (dangLam().length && !phong) { v.xepHang(true); dsCho.push(v); return; }
     const huy = (cung.size && dangXem) || (dangXem = new AbortController()), cuoc = ma, ten = v.tin.ai?.ten || "Zero";
     tuMinh = true;
     luot = v; cung.add(v); soan.chay(true); ds.dangChay(cuoc, true); noi.textContent = ten + " đang trả lời";
     const tin = await theoLuong(cuoc, v, huy.signal, (sk) => {
       if (sk.kieu === "the" && sk.the.trang_thai === "cho") { noi.textContent = "Zero hỏi: " + sk.the.nhan; if (document.hidden) datTieuDe({ can: true }); }
-      else if (sk.kieu === "kiem") { noi.textContent = sk.chu || "Zero đang kiểm lại câu trả lời"; if (v.dangSoat && cung.size === 1) soan.soat(); }
+      else if (sk.kieu === "kiem") { if (!dangLam().length) { noi.textContent = sk.chu || "Zero đang soát lại câu trả lời"; soan.soat(); if (!phong && dsCho.length) lamTiep(); } } // câu đang đợi chạy luôn, không đợi soát xong
       else if (sk.kieu === "ten") { ds.datTen(cuoc, sk.ten); if (ma === cuoc) tenCuoc(sk.ten); }
       else if (sk.kieu === "mang" && sk.ten === "dich") { const t = ds_.find((x) => x.ma === v.tin.ma); if (t) { t.mang = { ...t.mang, dich: sk.du }; veDau(); } }
     });
     if (!tin) return;
     Object.assign(ds_.find((t) => t.ma === tin.ma) || {}, tin); veDau();
     cung.delete(v); luot = [...cung].at(-1) || null; ds.lamMoi();
-    if (luot) return;
-    const sau = dsCho.shift();
-    if (sau) { sau.xepHang(false); theoDoi(sau); return; }
+    if (luot) { if (!dangLam().length) soan.soat(); return; }
+    if (dsCho.length) return lamTiep();
     soan.chay(false); ds.dangChay(cuoc, false);
     noi.textContent = tin.trang_thai === "xong" ? `${ten} đã trả lời. ${gonChu(tin.chu || "").split(/(?<=[.!?])\s/)[0].slice(0, 240)}` : tin.trang_thai === "dung" ? "Đã dừng" : "Zero gặp lỗi";
     datTieuDe({ can: false });

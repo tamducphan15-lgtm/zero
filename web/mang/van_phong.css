@@ -4,6 +4,7 @@
 .vp.ba-chieu { min-height: 420px; overflow: hidden; background: radial-gradient(62% 58% at 50% 52%, var(--mat-re), transparent 74%); } /* phòng đứng trong một quầng ấm tan vào nền trang */
 .vp canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.35s ease-out; touch-action: pan-y; }
 .vp canvas.hien { opacity: 1; }
+.vp canvas:not(.hien) ~ .vp-nhan { visibility: hidden; } /* nhãn chờ phòng vẽ xong mới có chỗ đứng */
 .vp-nhan { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .vp-the { position: absolute; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; max-width: 200px; padding: 5px 11px 6px; border-radius: var(--radius-12); background: color-mix(in srgb, var(--bg2) 88%, transparent); box-shadow: var(--shadow-1); pointer-events: auto; will-change: transform; }
 .vp-the a { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }

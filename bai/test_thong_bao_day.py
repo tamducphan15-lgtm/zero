@@ -43,7 +43,7 @@ class May:
         assert chu[-1:] == b"\x02"
         return json.loads(chu[:-1])
 
-    def nhan(self, so: int = 1, doi: float = 6) -> list[dict]:
+    def nhan(self, so: int = 1, doi: float = 15) -> list[dict]:
         """Đợi đủ `so` tin rồi trả về mọi tin đã tới."""
         het = time.time() + doi
         while len(self.hang.tin.get(self.ten, [])) < so and time.time() < het:

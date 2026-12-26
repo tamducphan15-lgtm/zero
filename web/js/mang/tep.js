@@ -92,7 +92,7 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen } = {}) {
     const li = h("li", { class: [chon.has(duong) && "dang-chon", !tim && !loc && vuaLen?.has(ten) && "vua-len"].filter(Boolean).join(" ") }, o && h("label", { class: "tep-o" }, o),
       h("a", { href: diaTrang(duong) }, bieu(hinhCua(ten, thuMuc), 20), h("span", { class: "tep-chinh" }, h("span", { class: "tep-ten-dong" }, ten), kemCha && h("small", {}, duong.includes("/") ? duong.slice(0, duong.lastIndexOf("/")) : "Tệp"), doan && h("small", { class: "tep-doan" }, toChu(doan, oTim.value))),
         !doan && h("span", { class: "tep-co" }, thuMuc ? "" : co(kb)), h("time", {}, ngayGio(luc, { gon: true }))),
-      thucDon("Việc với " + ten, "ba_cham", () => [["sua", "Đổi tên", () => doiTen(duong, napLai)], ["thu_muc", "Chuyển chỗ", () => chuyenCho([duong], napLai)], ["tai_ve", thuMuc ? "Tải về dạng zip" : "Tải về", diaTai([duong])], ...(thuMuc ? [] : gop.viecTep.map((f) => f({ duong, ten }))), ["xoa", "Xoá", () => boTep([duong], napLai)]]));
+      thucDon("Tuỳ chọn cho " + ten, "ba_cham", () => [["sua", "Đổi tên", () => doiTen(duong, napLai)], ["thu_muc", "Chuyển chỗ", () => chuyenCho([duong], napLai)], ["tai_ve", thuMuc ? "Tải về dạng zip" : "Tải về", diaTai([duong])], ...(thuMuc ? [] : gop.viecTep.map((f) => f({ duong, ten }))), ["xoa", "Xoá", () => boTep([duong], napLai)]]));
     return li;
   };
 
@@ -305,22 +305,25 @@ function moCanhChat(t, chiGan = false) {
   o.replaceChildren(xem.el);
   if (o.hidden && !chiGan && !document.body.classList.contains("dang-no")) vaoNgan(o);
   if (!(chiGan && hep.matches)) {
-    if (o.hidden && hep.matches) history.pushState({ xem: 1 }, ""); // nút Quay lại của điện thoại đóng ngăn này trước
+    if (o.hidden) themNac();
     o.hidden = false;
   }
   veChip();
 }
 // Mở một thứ không phải tệp vào ngăn cạnh khung chat, như trang HTML nằm trong câu trả lời
 export function moCanh(ten, than, them) {
-  if (canhChat) dong();
+  if (canhChat) { canhChat.xem.roi(); canhChat = null; veChip(); }
   const o = ngan();
   o.replaceChildren(h("div", { class: "tep-xem canh-tam" }, h("div", { class: "hang canh-dau" }, h("strong", {}, ten), h("span", { class: "day" }), them, nutHinh("dong", "Đóng", dongDep)), than));
   if (o.hidden) vaoNgan(o);
-  if (o.hidden && hep.matches) history.pushState({ xem: 1 }, "");
+  if (o.hidden) themNac();
   o.hidden = false;
 }
-function an() { const o = ngan(); if (o && !o.hidden && hep.matches) { o.hidden = true; if (history.state?.xem) history.back(); } }
-function dong() { an(); const o = ngan(); canhChat?.xem.roi(); canhChat = null; if (o) { o.hidden = true; o.replaceChildren(); } veChip(); }
+// Mở ngăn là thêm một nấc vào lịch sử, nên nút lùi đóng ngăn trước, chưa rời cuộc. Đóng bằng cách khác thì rút nấc đó lại
+let diaMo = "", dangRut = false;
+const themNac = () => { if (!history.state?.xem) history.pushState({ xem: 1 }, ""); diaMo = location.hash; }, rutNac = () => { if (history.state?.xem) { dangRut = true; history.back(); } };
+function an() { const o = ngan(); if (o && !o.hidden && hep.matches) { o.hidden = true; rutNac(); } }
+function dong() { const o = ngan(), dangMo = o && !o.hidden; canhChat?.xem.roi(); canhChat = null; if (o) { o.hidden = true; o.replaceChildren(); } veChip(); if (dangMo) rutNac(); }
 // Ngăn vào từ mép phải và ra lại đúng đường đó. Mở từ thẻ tệp thì đóng là thu về thẻ
 const itDong = matchMedia("(prefers-reduced-motion: reduce)");
 const vaoNgan = (o) => { if (!itDong.matches) o.animate([{ opacity: 0, transform: "translateX(32px)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }); };
@@ -329,11 +332,16 @@ function dongDep() {
   if (!o || o.hidden || itDong.matches || !document.startViewTransition) return dong();
   const the = canhChat && [...document.querySelectorAll(".the-tep")].findLast((x) => x.dataset.duong === canhChat.xem.duong), r = the?.getBoundingClientRect(), ten = r && r.bottom > 60 && r.top < innerHeight - 60 ? "the-tep" : "ngan-xem";
   o.style.viewTransitionName = ten;
-  const v = document.startViewTransition(() => { o.style.viewTransitionName = ""; dong(); if (ten === "the-tep") the.style.viewTransitionName = ten; });
+  if (the && hep.matches) the.style.visibility = "hidden"; // ngăn phủ kín màn: thẻ nằm sẵn dưới nó mà hiện cùng lúc với thẻ đang thu về thì thành hai thẻ
+  const v = document.startViewTransition(() => { o.style.viewTransitionName = ""; dong(); if (the) the.style.visibility = ""; if (ten === "the-tep") the.style.viewTransitionName = ten; });
   v.finished.catch(() => {}).then(() => { if (the) the.style.viewTransitionName = ""; });
 }
 export const roiNao = async () => { await luuHet(); if (canhChat) dong(); };
-addEventListener("popstate", () => { const o = ngan(); if (o && !o.hidden && hep.matches && !history.state?.xem) dong(); });
+addEventListener("popstate", () => { const o = ngan(), rut = dangRut; dangRut = false; if (rut) { if (o?.hidden === false) themNac(); return; } /* vừa đóng đã mở tệp khác */ if (o && !o.hidden && !history.state?.xem && location.hash === diaMo) dong(); });
+addEventListener("keydown", (e) => { // Esc trong ô soạn thì ô soạn lo, trong ô đang sửa thì ô đó lo
+  if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || !(ngan()?.hidden === false) || document.querySelector("dialog[open], :popover-open") || e.target.closest?.("input, textarea, select, [contenteditable=true]")) return;
+  e.preventDefault(); dongDep();
+});
 
 // Chữ đang bôi trong ngăn xem được nhớ lại, vì bấm sang ô soạn là trình duyệt bỏ bôi.
 document.addEventListener("selectionchange", () => {
@@ -359,7 +367,7 @@ export function oSoan(soan) {
   veChip = () => {
     if (!canhChat) return o.replaceChildren();
     const ten = tenTep(canhChat.xem.duong), n = (doanBoi() || "").length;
-    o.replaceChildren(h("button", { type: "button", class: "nut-chu", title: `Câu hỏi sẽ kèm ${ten}` + (n ? ` và đoạn đang bôi, ${n} ký tự` : ""), onclick: () => { const g = ngan(); if (g?.hidden) { if (hep.matches) history.pushState({ xem: 1 }, ""); g.hidden = false; } } }, bieu("tep", 15), h("span", {}, ten), n > 0 && h("small", {}, "+ đoạn chọn")), nutHinh("dong", "Không hỏi về tệp này nữa", dong));
+    o.replaceChildren(h("button", { type: "button", class: "nut-chu", title: `Câu hỏi sẽ kèm ${ten}` + (n ? ` và đoạn đang bôi, ${n} ký tự` : ""), onclick: () => { const g = ngan(); if (g?.hidden) { themNac(); g.hidden = false; } } }, bieu("tep", 15), h("span", {}, ten), n > 0 && h("small", {}, "+ đoạn chọn")), nutHinh("dong", "Không hỏi về tệp này nữa", dong));
   };
   document.addEventListener("tep-boi", () => veChip());
   veChip();

@@ -96,7 +96,8 @@ async def _soat(l: "luot.Luot") -> None:
         return
     l.kiem |= {"ket_qua": "con_nghi", "dieu": [*nghi, {"loai": "model", "chi_tiet": cham["vi_sao"]}]}
     luot.luu(l)
-    l.phat("kiem", trang_thai="viet_lai", chu=f"Đang sửa lại {', '.join(so)}" if (so := _so_ngo(nghi)) else "Đang sửa lại chỗ chưa khớp", ngo=so)
+    so, trich = _so_ngo(nghi), khoa.che(cham["trich"], l.bi_mat)
+    l.phat("kiem", trang_thai="viet_lai", chu=f"Đang sửa lại {', '.join(so)}" if so else "Đang sửa lại chỗ gạch chân" if trich else "Đang sửa lại chỗ chưa khớp", ngo=trich or so)
     moi = await _viet_lai(l)
     if not moi:
         return
@@ -104,7 +105,7 @@ async def _soat(l: "luot.Luot") -> None:
     if not moi:
         return
     l.kiem["truoc"], l.chu = l.chu, moi
-    l.phat("chu_sua", chu=khoa.che(moi, l.bi_mat))  # chỗ sai đổi ngay trên màn, không đợi soát lần hai
+    l.phat("chu_sua", chu=khoa.che(moi, l.bi_mat), sua=khoa.che(l.kiem["sua"], l.bi_mat))  # chỗ sai đổi ngay trên màn, không đợi soát lần hai
     ban = _luot_xong(l)
     nghi = await asyncio.to_thread(kiem.soat, ban)
     l.phat("kiem", trang_thai="viet_lai", chu="Đang soát lại bản vừa sửa")
@@ -173,7 +174,8 @@ def cac_phieu(l: "luot.Luot") -> str:
 
 
 async def _viet_lai(l: "luot.Luot") -> str:
-    phien = kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
+    co_cau_ke = any(x is not l and x.hoi_thoai == l.hoi_thoai and x.vao_viec for x in luot.dang_chay.values())  # phiên lúc này nói chuyện khác rồi: nghe kể lại đúng câu cần sửa
+    phien = None if co_cau_ke else kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
     yc = dong_co.YeuCau(VIET_LAI.format(sai="\n".join("- " + d["chi_tiet"] for d in l.kiem["dieu"]), cau=l.hoi["chu"], tra=l.chu), l.cwd,
                         loi_dan.cua(l)[0], l.tam, {}, {}, co_may(l.nguoi), phien, chi_doc=True, l=l, ke=lambda: luot.ke_ca_luot(l))
     async with asyncio.timeout(CHO_VIET_LAI):

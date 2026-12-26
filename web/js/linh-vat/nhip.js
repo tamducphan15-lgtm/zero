@@ -16,8 +16,9 @@ async function hoi() {
     Object.assign(nhip, r);
     // Vừa xong: chỉ tính câu xong sau khi trang đã mở
     const xong = vuaCu !== undefined && r.vua && r.vua.ma !== vuaCu ? r.vua.trang_thai : "";
+    const moMan = vuaCu === undefined; // vừa mở trang: việc đợi sẵn từ trước thì thanh bên đã nói, không phải chuyện vừa xảy ra
     vuaCu = r.vua?.ma ?? null;
-    bao({ truoc, xong, canMoi: r.can > truoc.can || (r.trang_thai === "can" && truoc.trang_thai !== "can") });
+    bao({ truoc, xong, canMoi: !moMan && (r.can > truoc.can || (r.trang_thai === "can" && truoc.trang_thai !== "can")) });
   } catch (e) { if (e.ma === 401) return; }
   if (nay === lan) hen = setTimeout(hoi, document.hidden ? 15000 : nhip.dang ? 1200 : 4000);
 }

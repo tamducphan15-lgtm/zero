@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
-from test_trang import p, trinh_duyet  # noqa: F401
+from test_trang import linh_vat_dung_mai, p, trinh_duyet  # noqa: F401
 
 GOC = Path(__file__).parent.parent
 MAU = """(ten) => { const o = document.createElement("i"); o.style.color = `var(${ten})`; document.body.append(o); const x = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); x.fillStyle = getComputedStyle(o).color; o.remove(); x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; }"""
@@ -186,6 +186,8 @@ def test_mat_trung_o_man_dang_nhap_nham_mat_khi_go_mat_khau(trinh_duyet, dia_chi
 
 @pytest.mark.parametrize("rong", [900, 1280, 1920])
 def test_linh_vat_dung_tron_trong_le_trang(p, rong):  # noqa: F811
+    linh_vat_dung_mai(p)
+    p.reload()
     p.set_viewport_size({"width": rong, "height": 800})
     for trang in ("ung-dung", "khach", "tep"):
         p.goto("/#/" + trang)

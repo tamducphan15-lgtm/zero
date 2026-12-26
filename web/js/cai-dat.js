@@ -4,7 +4,7 @@ import { goi, lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
 
 const maMuc = (ten) => thuong(ten).replace(/[^a-z0-9]+/g, "-");
-const phan = (ten, ...than) => h("section", { class: "the-kinh khoi", "data-muc": maMuc(ten) }, ten === "Model" ? null : h("h2", {}, ten), than); // khối Model đứng một mình dưới thẻ "Chọn model", khỏi nói lại
+const phan = (ten, ...than) => h("section", { class: "the-kinh khoi" + (ten === "Model" ? " tren-giay" : ""), "data-muc": maMuc(ten) }, ten === "Model" ? null : h("h2", {}, ten), than); // khối Model đứng một mình dưới thẻ "Chọn model", khỏi nói lại
 export async function dangXuat() { try { await goi("POST", "/dang-xuat"); location.reload(); } catch (e) { baoLoi(e); } }
 
 // Khối của mảng nằm ở trang nào. Khối không có tên ở đây thì nằm ở thẻ Chung
@@ -18,7 +18,7 @@ const xemNgay = (goc, con) => {
 // Mọi khối tìm được ở Ctrl K. `tu`: những từ khác người ta hay gõ
 export function mucCaiDat() {
   const chu = phien.toi.nguoi.la_chu, m = (ten, den, tu = "") => ({ ten, den, tu });
-  return [...(chu ? [m("Thêm người", "nguoi/them", "người thân người dùng tài khoản thành viên mật khẩu"), m("Mở cùng Windows", "cai-dat/mo-cung-windows", "khởi động tự mở")] : []), m("Zero gọi tôi là", "nguoi/xung-ho", "xưng hô anh chị cô bạn tên gọi"), m("Đổi mật khẩu", "nguoi/mat-khau", "tài khoản đăng nhập"), m("Tạo bộ não", "bo-nao", "thêm bộ não mới"),
+  return [...(chu ? [m("Thêm người", "nguoi/them", "người thân người dùng tài khoản thành viên mật khẩu"), m("Mở cùng Windows", "cai-dat/mo-cung-windows", "khởi động tự mở")] : []), m("Zero gọi tôi là", "nguoi/xung-ho", "xưng hô anh chị cô bạn tên gọi"), m("Đổi mật khẩu", "nguoi/mat-khau", "tài khoản đăng nhập"), ...(chu ? [m("Tự soạn sẵn", "khach/bot", "soạn sẵn câu trả lời cho khách")] : []), m("Tạo bộ não", "bo-nao", "thêm bộ não mới"),
     ...["cai-dat", ...Object.values(THE)].flatMap((the) => cua(the).flatMap((c) => [m(c.ten, `${the}/${maMuc(c.ten)}`, c.tu), ...(c.o || []).map(([ten, tu]) => m(ten, `${the}/${maMuc(ten)}`, tu))]))];
 }
 

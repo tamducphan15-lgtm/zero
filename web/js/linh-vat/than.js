@@ -1,4 +1,4 @@
-// Linh vật: trên máy tính đứng trọn trong lề trang, cách mép màn vài px; lề hẹp thì nó nhỏ lại. Trên điện thoại ngồi ở ô cuối thanh trên. Trang Trò chuyện và các trang tràn màn thì nó nghỉ (mang/linh_vat.js). Mọi cử động diễn ra tại chỗ đó, kể cả lúc mở menu, nên không đè lên nút hay chữ.
+// Linh vật: trên máy tính đứng trọn trong lề trang, cách mép màn 16px; lề hẹp thì nó nhỏ lại. Trên điện thoại ngồi ở ô cuối thanh trên. Trang Trò chuyện và các trang tràn màn thì nó nghỉ (mang/linh_vat.js). Mọi cử động diễn ra tại chỗ đó, kể cả lúc mở menu, nên không đè lên nút hay chữ.
 // Đứng yên thì mỗi giây vẽ vài khung cho nhịp thở; có gì động mới vẽ theo màn hình. Tab ẩn thì ngừng hẳn, máy yếu hay giảm chuyển động thì chỉ vẽ khi đổi nét mặt.
 import { h, bieu } from "../dom.js";
 import { LoXo, da, day } from "./lo-xo.js";
@@ -33,12 +33,12 @@ export async function taoThan({ menu, loi }) {
   let ben = cho.ben || "phai", cao = cho.cao ?? 1, moMenu = false;
   // Lề trống giữa nội dung và mép màn ở phía nó đứng
   const le = () => { const o = document.querySelector(".trang-cot"); if (!o) return 40; const r = o.getBoundingClientRect(), s = getComputedStyle(o); return ben === "phai" ? innerWidth - r.right + parseFloat(s.paddingRight) : r.left + parseFloat(s.paddingLeft) - mepTrai(); };
-  const caoTrung = () => (nho.matches ? 38 : le() >= 84 ? 60 : 40), nua = () => caoTrung() * 0.4;
+  const caoTrung = () => (nho.matches ? 38 : le() >= 84 ? 60 : le() >= 52 ? 40 : 28), nua = () => caoTrung() * 0.4; // lề hẹp thì nhỏ lại để vừa đứng trọn trong lề vừa cách mép màn 16px
   const mepTrai = () => document.querySelector(".than")?.getBoundingClientRect().left ?? 0;
   const tran = () => [caoTrung() * 0.5 + Math.max(100, document.querySelector(".the-trang")?.getBoundingClientRect().bottom || 0), innerHeight - 60]; // dưới hàng thẻ, trên mép đáy
   const lo = { x: new LoXo(0, 1, 0.38), y: new LoXo(0, 1, 0.38), nghieng: new LoXo(0, 0.8, 0.4), quay: new LoXo(0, 1, 0.45), cui: new LoXo(0, 1, 0.45), bep: new LoXo(0, 0.38, 0.32), nhay: new LoXo(0, 0.5, 0.42), nx: new LoXo(0, 1, 0.22), ny: new LoXo(0, 1, 0.22) };
   const LO_MAT = Object.fromEntries(["mo", "cuoi", "ma", "sang", "m0", "m1", "m2", "y0", "y1", "y2"].map((k) => [k, new LoXo(0, 1, 0.24)]));
-  const lo_ra = () => nua() * 2 + (caoTrung() > 40 ? 14 : 6); // từ mép màn tới mép trong của nó
+  const lo_ra = () => nua() * 2 + (caoTrung() > 28 ? 18 : 16); // từ mép màn tới mép trong của nó
   const danhDau = () => { for (const b of ["phai", "trai"]) document.documentElement.classList.toggle("lv-" + b, ben === b && !el.hidden); document.documentElement.classList.toggle("lv-co", !el.hidden); localStorage.setItem("zero.lv_mep", el.hidden ? "" : ben); }; // tong.js đọc lại lúc mở trang, để trang chừa dải ngay từ khung hình đầu
   function datDich(ngay) {
     danhDau();
@@ -132,8 +132,8 @@ export async function taoThan({ menu, loi }) {
     choCu = moi + cat; el.style.transform = moi;
     el.style.clipPath = cat ? `inset(-200px -400px -200px ${cat.toFixed(1)}px)` : "";
   }
-  let mepLeft = 0;
-  function xepLai(ngay = true) { mepLeft = mepTrai(); const c = caoTrung() * 1.5; el.style.setProperty("--lv", caoTrung() + "px"); ba?.co(c); datDich(ngay); if (!ba) vePhang(); datCho(); thuc(); }
+  let mepLeft = 0, coDang = 0; // coDang: cỡ quả trứng đang vẽ
+  function xepLai(ngay = true) { mepLeft = mepTrai(); const c = (coDang = caoTrung()) * 1.5; el.style.setProperty("--lv", caoTrung() + "px"); ba?.co(c); datDich(ngay); if (!ba) vePhang(); datCho(); thuc(); }
 
   // ---------- kéo ----------
   nutLv.addEventListener("pointerdown", (e) => {
@@ -215,8 +215,8 @@ export async function taoThan({ menu, loi }) {
   khi(window, "resize", () => { dongMenu(); xepLai(); });
   khi(window, "hashchange", () => { dongMenu(); setTimeout(() => xepLai()); }); // lề và hàng thẻ của trang mới có thể khác
   khi(itDong, "change", () => thuc());
-  // Thanh bên thu mở thì chỗ nép bên trái đi theo
-  const doi = new ResizeObserver(() => { if (Math.abs(mepTrai() - mepLeft) > 1) { mepLeft = mepTrai(); datDich(); thuc(); } });
+  // Thanh bên thu mở thì chỗ nép bên trái đi theo, và lề hai bên rộng hẹp khác đi thì quả trứng đổi cỡ theo
+  const doi = new ResizeObserver(() => { if (Math.abs(mepTrai() - mepLeft) > 1) { if (caoTrung() !== coDang) return xepLai(false); mepLeft = mepTrai(); datDich(); thuc(); } });
 
   document.body.append(el, bang);
   doi.observe(document.querySelector(".than") || document.body);

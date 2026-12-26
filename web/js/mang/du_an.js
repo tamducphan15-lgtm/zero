@@ -35,7 +35,7 @@ async function ve(goc, ma) {
     const the = (d) => h("li", { class: "the-kinh da-the" }, h("a", { class: "cg-mo", href: "#/du-an/" + d.ma }, hinhDuAn(d, 24), h("div", {}, h("strong", {}, d.ten), h("p", {}, d.so_cuoc ? `${d.so_cuoc} cuộc` : "Chưa có cuộc nào"))), h("a", { class: "nut-chu", href: "#/tro-chuyen/da." + d.ma, "aria-label": "Trò chuyện trong " + d.ten }, "Trò chuyện"));
     function bay() {
       const t = thuong(tim.value.trim()), ds = kho.ds.filter((d) => thuong(d.ten).includes(t));
-      o.replaceChildren(ds.length ? h("ul", { class: "cg-luoi" }, ds.map(the)) : conTrong(t ? "Không có dự án nào khớp." : "Chưa có dự án nào. Bấm Dự án mới để gom các cuộc cùng một việc lớn."));
+      o.replaceChildren(ds.length ? h("ul", { class: "cg-luoi" }, ds.map(the)) : t ? conTrong("Không có dự án nào khớp.") : conTrong("Chưa có dự án nào. Dự án gom các cuộc cùng một việc lớn, dùng chung tài liệu và lời dặn.", nut("Dự án mới", moi)));
     }
     bay(); khung.ds.append(o); goc.append(khung.el);
     if (kho.rac.length) khung.ds.append(h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), `Dự án đã bỏ (${kho.rac.length})`), h("ul", { class: "ds-gan" }, kho.rac.map((d) => h("li", {}, h("strong", {}, d.ten), nut("Lấy lại", async () => { try { await goi("POST", `/du-an/${d.ma}/lay-lai`); location.hash = "#/du-an/" + d.ma; } catch (e) { baoLoi(e); } }))))));

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from openpyxl.styles.numbers import is_date_format
 
-from . import doc_vp
+from . import doc_vp, ghi_vp
 from .cong_thuc import KhongTinh, LoiO, la_so
 from .loi import Loi
 
@@ -33,7 +33,7 @@ def bang(p: Path, moc: str, trang: str = "", tu: int = 1) -> dict:
     with _khoa_bang:
         t = _mo_bang(_vua(p), moc)
         ds = [{"ten": k, "an": doc_vp._an(t, k), "dong": t.so.cuoi[k]} for k in t.so.o]
-        ten = trang if trang in t.so.o else next((d["ten"] for d in ds if not d["an"] and d["dong"]), ds[0]["ten"])
+        ten = trang if trang in t.so.o else _trang_dau(p, t, [d["ten"] for d in ds if not d["an"] and d["dong"]] or [ds[0]["ten"]])
         ws, cuoi, tong = t.wb and t.wb[ten], t.so.cuoi[ten], max((c for _, c in t.so.o[ten]), default=0)
         cot, den, gop, che = min(tong, COT), min(tu + DONG - 1, cuoi), {}, set()
         for v in ws.merged_cells.ranges if ws else ():
@@ -45,6 +45,13 @@ def bang(p: Path, moc: str, trang: str = "", tu: int = 1) -> dict:
         rong = [round(ws.column_dimensions[doc_vp.cot_chu(c)].width) if ws and doc_vp.cot_chu(c) in ws.column_dimensions else 0 for c in range(1, cot + 1)]
         return {"trang": ds, "ten": ten, "hang": hang, "rong": rong, "tiep": den + 1 if den < cuoi else 0, "cot_thieu": tong - cot,
                 **_hinh_bang(t, ws, ten)}
+
+
+def _trang_dau(p: Path, t: doc_vp.Tep, thay: list[str]) -> str:
+    """Mở tệp mà chưa chọn trang: vào trang Zero vừa ghi, trong đó hay cả tệp thì trang có biểu đồ đứng trước. Không có gì để chọn thì trang đầu."""
+    luc, ghi = ghi_vp.vua_ghi.get(str(p), (0, []))
+    vua = [x for x in thay if x in ghi] if luc == p.stat().st_mtime_ns else []
+    return next((x for x in vua or thay if t.wb and t.wb[x]._charts), vua[-1] if vua else thay[0])
 
 
 def _hinh_bang(t: doc_vp.Tep, ws, trang: str) -> dict:
@@ -77,7 +84,7 @@ def _bieu_do(t: doc_vp.Tep, c, trang: str) -> dict | None:
 
 
 def _o(t: doc_vp.Tep, ws, trang: str, r: int, c: int, gop: tuple | None):
-    """Trống là None, còn lại [chữ, "p" số căn phải "d" đậm, số cột gộp, số dòng gộp]."""
+    """Trống là None, còn lại [chữ, "p" số căn phải "t" số mà tệp không đặt dạng "d" đậm, số cột gộp, số dòng gộp]."""
     o = ws._cells.get((r, c)) if ws else None
     try:
         v = t.so.gia(trang, r, c)
@@ -89,7 +96,7 @@ def _o(t: doc_vp.Tep, ws, trang: str, r: int, c: int, gop: tuple | None):
         return None
     dang = o.number_format if o else ""
     chu = v[:4000] if isinstance(v, str) else so_dep(v, dang) if la_so(v) and not isinstance(v, bool) and not (dang and is_date_format(dang)) else doc_vp.chu_gia(v, dang)
-    kieu = ("p" if la_so(v) and not isinstance(v, bool) else "") + ("d" if o is not None and o.has_style and o.font.b else "")
+    kieu = ("" if isinstance(v, bool) or not la_so(v) else "pt" if dang in ("", "General") else "p") + ("d" if o is not None and o.has_style and o.font.b else "")
     return [chu, kieu, *(gop or ())]
 
 

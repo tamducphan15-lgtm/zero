@@ -13,7 +13,7 @@ const SO = [ // khoá, tên, cách viết, tăng là tốt hay xấu, lệch bao
   ["sua", "Phải sửa", so, false, 3, "Câu trả lời bị bảo là chưa đúng.", "trên 100 câu"],
   ["chan", "Tự bắt lỗi", so, null, 3, "Zero thấy sai và sửa trước khi giao.", "trên 100 câu"],
   ["tien", "Tiền một câu đúng", (n) => tien(n).replace(" đô", ""), false, 0.02, "Theo giá bán lẻ. Gói tháng không phải trả thêm.", "đô"],
-  ["dem", "Nhớ sẵn, khỏi đọc lại", (n) => n + "%", true, 5, "Tụt mạnh là trả lời chậm và tốn hơn."],
+  ["dem", "Nhớ sẵn", (n) => n + "%", true, 5, "Phần khỏi phải đọc lại. Tụt mạnh là chậm và tốn hơn."],
 ];
 const NGUON = {
   model: ["Claude", "Claude dừng giữa chừng hoặc không viết được câu trả lời."], zero: ["Zero", "Lỗi trong chính Zero, cần sửa code."],
@@ -38,7 +38,7 @@ function cot([khoa, ten, viet], tuan) {
 
 function veDiem(d) {
   const cuoi = d.tuan.findLastIndex((t) => t.cau >= d.du_cau), nay = d.tuan[cuoi], hienTai = d.tuan.at(-1);
-  const goc = h("section", { class: "the-kinh khoi", "aria-label": "Bảng điểm" });
+  const goc = h("section", { class: "the-kinh khoi tren-giay", "aria-label": "Bảng điểm" });
   if (!nay) {
     goc.append(h("h2", {}, "Chưa đủ câu trả lời để chấm điểm"), h("p", {}, hienTai.cau ? `Tuần này mới có ${hienTai.cau} câu. ` : "Tuần này chưa có câu nào. ", `Một tuần cần ít nhất ${d.du_cau} câu thì con số mới đáng tin.`));
     return goc;

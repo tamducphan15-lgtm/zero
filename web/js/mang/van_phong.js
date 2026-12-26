@@ -41,10 +41,11 @@ async function ve(goc) {
     khung.replaceChildren(cv, lop, noi, h("div", { class: "vp-goc" }, nho.matches ? null : doiKieu), oChon);
     let mo;
     try { mo = await import("../linh-vat/phong.js"); } catch { mo = null; }
-    if (!song || canvas() !== cv) return;
+    const nghi = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r))), con = () => song && canvas() === cv; // tải phần 3D, lập máy vẽ, dựng đồ đạc: mỗi việc một khung hình, màn không đứng
+    await nghi(); if (!con()) return;
     phong = mo?.taoPhong(khung, cv, { nhan: (ma) => nhan.get(ma)?.el, mo: chon, tinh: () => itDong.matches });
     if (!phong) { khong3d = true; kieu = "phang"; dung(); return; }
-    phong.tong(sang(), nhanMau()); cv.classList.add("hien"); veLai();
+    phong.tong(sang(), nhanMau()); await nghi(); if (con()) veLai();
   }
   function dungPhang() { khung.replaceChildren(h("div", { class: "vp-dau" }, noi, khong3d ? h("p", { class: "nho" }, "Máy này không vẽ được phòng 3D.") : nho.matches ? null : doiKieu), h("ul", { class: "vp-ds" })); veLai(); }
 

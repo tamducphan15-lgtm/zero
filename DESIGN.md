@@ -209,7 +209,7 @@ Chữ có chân không đậm quá 500 ở tiêu đề. Số luôn đứng thẳ
 3. Các trang: Trò chuyện (mở danh sách mọi cuộc), Việc, Của tôi, Khách, Chuyên gia (Team và Văn phòng là thẻ của trang này); rồi hai dòng gập Bộ não và Năng lực, mỗi lúc một nhóm mở. Nhóm tự mở theo trang đang xem thì về Trò chuyện là gập lại, nhường chỗ cho Gần đây; nhóm người ta tự bấm mở thì nhớ.
 4. **Dự án**: một dòng gập kèm số, mặc định gập, nhớ trạng thái; dấu cộng hiện khi rê.
 5. **Gần đây**: chỉ tên, cuộc ghim đứng đầu với hình ghim nhỏ, rồi Xem tất cả. Có mặt ở mọi trang. Mục 3 tới 5 cuộn chung một dòng. Lúc mọi nhóm đều gập phải thấy trọn ít nhất 8 cuộc ở 1536x776, 9 ở 1280x800, 7 ở 1366x768, 5 ở 1280x600 (có bài kiểm): thêm gì vào thanh bên thì phải bớt thứ khác. Cửa sổ thấp dưới 700px thì dòng khít lại còn 28px.
-6. Đáy, đứng yên: thẻ người dùng, chuông. Bấm thẻ mở thực đơn: bộ não, Model, Máy này, Cài đặt, Tài khoản, tông màu, Đăng xuất.
+6. Đáy, đứng yên: thẻ người dùng, chuông (có tin chưa đọc thì một chấm 8px ở góc hình, con số nằm trong lời rê và trong bảng). Bấm thẻ mở thực đơn: bộ não, Model, Máy này, Cài đặt, Tài khoản, tông màu, Đăng xuất.
 
 Con số "cần anh" là số cam ở mục Việc (bấm là tới đúng danh sách đó) và trên Bàn sáng nay. Lời báo nổi đứng giữa đáy phần trang, một dòng; trang có ô soạn ở đáy thì ngay trên ô soạn.
 
@@ -219,7 +219,7 @@ Con số "cần anh" là số cam ở mục Việc (bấm là tới đúng danh 
 
 **Trang trống**: mặt trứng 64px, một câu, một nút, đứng giữa cột (`conTrong`). Lọc không ra gì thì một dòng chữ.
 
-**Màn chào**: lời chào có chân cạnh mặt trứng, ô soạn 46rem, hàng gợi ý, rồi Bàn sáng nay (Cần bấm, Khách đang đợi, Hôm nay, mỗi phần một con số dẫn đầu và nhiều nhất ba dòng bấm được ngay). Thứ về muộn chỉ điền vào chỗ sẵn. Điện thoại: lời chào, gợi ý và Bàn cuộn chung, ô soạn đứng ở đáy.
+**Màn chào**: lời chào có chân cạnh mặt trứng, ô soạn 46rem, hàng gợi ý, rồi Bàn sáng nay (Cần bấm, Khách đang đợi, Hôm nay, mỗi phần một con số dẫn đầu và nhiều nhất ba dòng bấm được ngay; hai mép ngoài thẳng với ô soạn). Thứ về muộn chỉ điền vào chỗ sẵn. Điện thoại: lời chào, gợi ý và Bàn cuộn chung, ô soạn đứng ở đáy.
 
 **Trò chuyện**: câu của người có bong bóng `mat-re`; câu của Zero nằm thẳng trên trang, chữ có chân. Gửi xong thì câu hỏi lên đầu màn và màn đứng yên.
 
@@ -271,7 +271,7 @@ Cao 36px, chữ 14px đậm 500, bo 10px.
 
 ### Cards
 - **Thẻ** (`.the-kinh`): nền `mat`, bo 12px, đệm 18px, viền mảnh. Bấm được thì rê viền đậm hơn, không nhấc lên. Đang tắt thì chữ mờ, vẫn đọc được.
-- **Ô số** (`web/js/o-so.js`): nhãn 14px, con số có chân 28px, dòng so kỳ trước ("Thêm 19 so với 7 ngày trước"). Các ô là cột chữ ngăn bằng đường kẻ dọc như Bàn sáng nay, không nền. Trang số mở đầu bằng một câu kết luận.
+- **Ô số** (`web/js/o-so.js`): nhãn 14px, con số có chân 28px, dòng so kỳ trước ("Thêm 19 so với 7 ngày trước"). Các ô là cột chữ ngăn bằng đường kẻ dọc như Bàn sáng nay, không nền; khối số dẫn đầu của trang số đứng thẳng trên giấy (`.tren-giay`), năm ô thì một hàng. Trang số mở đầu bằng một câu kết luận.
 - **Hình ứng dụng** (`web/js/hinh-ung-dung.js`): nét màu riêng của từng ứng dụng trên nền nhạt cùng màu, không chép logo của hãng.
 
 ### Navigation
@@ -315,7 +315,7 @@ Cao 36px, chữ 14px đậm 500, bo 10px.
 Bộ màu, cỡ chữ ở trên là mặc định. Người dùng đổi được sáu màu nhấn (cam, hồng, xanh lá, xanh biển, vàng nắng, mực), bốn cỡ chữ, tên và logo; tất cả qua biến ở `web/mau.css` (`data-mau`, `data-co` trên thẻ html). Vì vậy:
 - **Do** viết màu nhấn bằng `--nhan`, `--nhan-chu`, `--nut`, cỡ chữ bằng `--fs-*`. Gõ `16px` hay mã cam trong trang là chỗ đó không đổi theo.
 - **Do** thử màn mới ở cỡ Rất lớn (hệ số 1,25) và một màu nhấn khác cam.
-- Linh vật và người trong văn phòng là một quả trứng có lòng đỏ, cũng là số 0 của Zero. Màu lòng theo màu nhấn; vỏ, mắt, miệng giữ nguyên.
+- Linh vật và người trong văn phòng là một quả trứng có lòng đỏ, cũng là số 0 của Zero. Màu lòng theo màu nhấn; vỏ, mắt, miệng giữ nguyên. Linh vật đứng suốt ở lề trang, cách mép màn 16px và không chạm viền thẻ, lề hẹp thì nhỏ lại; ở Trò chuyện, Văn phòng, đồ thị và phiên code thì nó nghỉ.
 
 ### Ba điều giữ
 Ba điều anh dặn giữ. Phần tử nào thuộc ba điều này mà bộ quét giao diện kêu thì KHÔNG sửa cho hết kêu; nó thành ngoại lệ hẹp nhất có thể, thêm bằng `impeccable hooks ignore-value`, lý do viết đúng khuôn `Chủ quyết (câu N): <vì sao>`. Mọi chỗ khác bộ quét kêu thì sửa.

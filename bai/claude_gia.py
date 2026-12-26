@@ -295,7 +295,8 @@ if phien and not (so_phien / phien).exists():
     sys.exit(1)
 phien = phien or os.urandom(8).hex()
 cu = (so_phien / phien).read_text("utf-8") if (so_phien / phien).exists() else ""
-(so_phien / phien).write_text(cu + vao + "\n", "utf-8")
+if "--no-session-persistence" not in co:
+    (so_phien / phien).write_text(cu + vao + "\n", "utf-8")
 ra(type="system", subtype="init", session_id=phien, model="gia-1", claude_code_version="9.9",
    mcp_servers=[{"name": t, "status": "failed" if "hong" in t else "connected"} for t in may])
 if vao.startswith("[Zero tự nhắc"):  # "làm nốt" thì làm phần còn lại, "quên dấu" thì chỉ đánh dấu, còn lại thì vẫn ì ra
@@ -305,7 +306,8 @@ if vao.startswith("[Zero tự nhắc"):  # "làm nốt" thì làm phần còn l�
         goi_mot('zero danh_dau {"muc": [{"so": 3, "ket": "xong"}]}')
         xong("Bản đủ ba phần." if "làm nốt\n" in vao else "GIỮ NGUYÊN")
     xong("Vẫn thế.")
-if vao.startswith("[Zero tự kiểm"):
+if "[Zero tự kiểm" in vao:
+    cu += vao  # câu kế đã chạy thì phiên không nối nữa, hội thoại được kể lại ngay trong lời
     if may or set(lay("--tools").split(",")) - {"Read", "Glob", "Grep"}:
         (so_phien / "da-lam").open("a", encoding="utf-8").write("làm lại lúc viết lại\n")
     if "sửa một chỗ" in cu:  # chỉ trả về đúng chỗ sai

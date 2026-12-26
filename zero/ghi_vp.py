@@ -33,6 +33,9 @@ def q(ten: str) -> str:
     return f"{{{M}}}{ten}"
 
 
+vua_ghi: dict[str, tuple[int, list[str]]] = {}  # tệp → (giờ sửa, các trang tính vừa ghi): mở xem thì vào đúng trang đó. Ai sửa tệp sau đó thì giờ lệch, coi như không có
+
+
 def ghi_bang(goc: Path, duong: Path, viec: list[dict]) -> str:
     """Mỗi việc: {trang, o, dong, dinh_dang}. Trả về đúng những dòng vừa ghi, đọc lại từ đĩa."""
     ten = duong.relative_to(goc).as_posix()
@@ -44,6 +47,7 @@ def ghi_bang(goc: Path, duong: Path, viec: list[dict]) -> str:
     b = _Ban(None if moi else duong)
     vung = [b.lam(v) for v in viec]
     _thay_tep(duong, b.dong_goi())
+    vua_ghi[str(duong)] = duong.stat().st_mtime_ns, list(dict.fromkeys(v[0] for v in vung))
     t = doc_vp.Tep(duong)
     ra = [f"Đã {'tạo' if moi else 'sửa'} {ten}. Đọc lại từ đĩa:", *doc_vp.so_luoc(t)[1:]]
     con = 8000

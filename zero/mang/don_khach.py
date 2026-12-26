@@ -417,7 +417,7 @@ def tu_bot(b: str, bot: dict, cuoc: str, d: dict) -> str:
         kho.sua(b, "dk_don", ma, nd=json.dumps(nd, ensure_ascii=False), hua=_hua_sau(cu, truoc, nd), giu=json.dumps(giu, ensure_ascii=False))
     else:
         ma = _them(b, d["kieu"], c, nd)
-        khach.bao_nguoi(b, cuoc, f"{hs['ten'] or 'Một khách'} muốn {'đặt hàng' if d['kieu'] == 'don' else 'đặt lịch'}", mot_dong(nd), _dau_chuong(ma), thay={n for (b_, n), luc_ in _xem_don.items() if b_ == b and time.monotonic() - luc_ < DANG_XEM})
+        khach.bao_nguoi(b, cuoc, f"{hs['ten'] or 'Một khách'} muốn {'đặt hàng' if d['kieu'] == 'don' else 'đặt lịch'}", mot_dong(nd), _dau_chuong(ma), rieng=True, thay={n for (b_, n), luc_ in _xem_don.items() if b_ == b and time.monotonic() - luc_ < DANG_XEM})
     if d.get("phi") is not None:
         kho.sua(b, "dk_don", ma, phi_bao=d["phi"])
     tay = kho.mot(b, "SELECT count(*) n FROM dk_don WHERE kenh=? AND kieu=? AND trang_thai='chot'", c["kenh"], d["kieu"])["n"] < DAU_TAY
@@ -529,7 +529,7 @@ def _ds(loc: str = "nhap", n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 @router.patch("/{ma}")
-def _sua(ma: str, t: dict = Body(), b: str = Depends(bo)):
+async def _sua(ma: str, t: dict = Body(), n: dict = Depends(ai), b: str = Depends(bo)):
     d = lay(b, ma)
     nd = json.loads(d["nd"])
     if d["trang_thai"] == "bo":
@@ -557,6 +557,8 @@ def _sua(ma: str, t: dict = Body(), b: str = Depends(bo)):
         kho.ghi(b, "UPDATE kh_khach SET dien_thoai=? WHERE ma=? AND dien_thoai=''", moi["dien_thoai"], d["khach"])
     if khac and d["tu_chot"]:
         _dem_lai(b, d)
+    if not _nhu_nhau(cu, moi):
+        _cau_theo_don(b, d, n["ma"])
     return ra(b, lay(b, ma))
 
 
@@ -612,8 +614,14 @@ async def _doi_theo_cau(cuoc: str = can(), chu: str = can(), b: str = Depends(bo
     return {"don": don if don and don["hua"] else None}
 
 
+def _cau_theo_don(b: str, d: dict, nguoi: str) -> None:
+    """Đơn vừa đổi: câu Zero để sẵn trong cuộc này viết theo đơn cũ thì viết lại."""
+    if d["cuoc"] and (ham := khach._bot("don_doi")):
+        ham(b, d["cuoc"], nguoi)
+
+
 @router.post("/{ma}/chon")
-def _chon(ma: str, mon: int = can(), chon: int = can(), b: str = Depends(bo)):
+async def _chon(ma: str, mon: int = can(), chon: int = can(), n: dict = Depends(ai), b: str = Depends(bo)):
     """Khách chưa nói cỡ: người bấm một cỡ là đơn có tên đủ và giá. Đây là điền chỗ khách chưa nói, không tính là bot lên sai."""
     d = lay(b, ma)
     nd = json.loads(d["nd"])
@@ -624,6 +632,7 @@ def _chon(ma: str, mon: int = can(), chon: int = can(), b: str = Depends(bo)):
     nd["mon"][mon] = {**m, "ten": c["ten"], "gia": c["gia"], "chon": None}
     kho.sua(b, "dk_don", ma, nd=json.dumps(nd, ensure_ascii=False))
     _doi_chuong(b, ma)
+    _cau_theo_don(b, d, n["ma"])
     return ra(b, lay(b, ma))
 
 

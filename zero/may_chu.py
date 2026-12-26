@@ -4,7 +4,6 @@ import json
 import mimetypes
 import time
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import Body, Depends, FastAPI, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -12,12 +11,12 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException
 from starlette.routing import Route
 
-from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, luot, mcp_zero, nguoi, nhat_ky, telegram, tg_bot, theo_lich, tien_bo, viec_dai
+from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, luot, mcp_zero, nguoi, nhat_ky, telegram, tg_bot, theo_lich, tien_bo, trang_tinh, viec_dai
 from . import mang
 from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, tuy
 from .loi import Loi
 
-WEB = Path(__file__).resolve().parent.parent / "web"
+WEB = trang_tinh.WEB
 TRAN_TEP = 50 * 1024 * 1024
 
 
@@ -76,8 +75,22 @@ async def chi_nhan_tu_may_nay(yc: Request, tiep):
         return JSONResponse({"loi": "Zero chỉ nhận lời gọi từ chính trang của nó, trên máy này hay ở địa chỉ đã bật trong trang Dùng từ xa.", "cach_sua": None}, 403)
     tra = await tiep(yc)
     tra.headers.setdefault("X-Content-Type-Options", "nosniff")
-    if yc.url.path == "/" or yc.url.path.startswith("/web/"):
-        tra.headers["Cache-Control"] = "no-cache"
+    return tra
+
+
+# ---------- trang ----------
+# Đứng trước mọi đường khác: mở Zero lần đầu là hơn trăm tệp, tệp nào cũng phải dò qua mấy trăm đường khai trước nó thì mất gấp ba
+@app.get("/")
+def trang():
+    if not (WEB / "index.html").exists():
+        return HTMLResponse("<meta charset=utf-8><p>Zero đang chạy nhưng thiếu web/index.html.</p>", 503, {"Cache-Control": "no-cache"})
+    return HTMLResponse(trang_tinh.trang_goc(), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/web/{duong:path}")
+async def tep_trang(duong: str, yc: Request):
+    if not (tra := trang_tinh.tra(duong, yc)):
+        raise Loi("Không có tệp này.", ma=404)
     return tra
 
 
@@ -476,21 +489,6 @@ def truoc_buoc(chia: str, d: dict = Body()):
 def ds_mang():
     """Tệp giao diện của từng mảng, để trang tự nạp."""
     return {"js": sorted(f"/web/js/mang/{p.name}" for p in WEB.glob("js/mang/*.js")), "css": sorted(f"/web/mang/{p.name}" for p in WEB.glob("mang/*.css"))}
-
-
-# ---------- trang ----------
-@app.get("/")
-def trang():
-    tep = WEB / "index.html"
-    return FileResponse(tep) if tep.exists() else HTMLResponse("<meta charset=utf-8><p>Zero đang chạy nhưng thiếu web/index.html.</p>", 503)
-
-
-@app.get("/web/{duong:path}")
-def tep_trang(duong: str):
-    tep = (WEB / duong).resolve()
-    if not tep.is_relative_to(WEB) or not tep.is_file():
-        raise Loi("Không có tệp này.", ma=404)
-    return FileResponse(tep, media_type={".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2"}.get(tep.suffix))
 
 
 class _MCP:

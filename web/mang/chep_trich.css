@@ -1,0 +1,6 @@
+/* Nút chép riêng một khối trích trong câu trả lời. Có chuột thì hiện khi rê hay khi bàn phím tới; điện thoại luôn hiện. */
+.van-ban blockquote:has(> .trich-chep) { position: relative; padding-right: 40px; }
+.trich-chep { position: absolute; top: -4px; right: 0; width: 32px; height: 32px; min-height: 0; font: var(--fs-12) var(--font); }
+.trich-chep[data-chep] { width: auto; gap: var(--space-4); padding: 0 var(--space-6); background: var(--nen); color: var(--la); }
+@media (hover: hover) { .van-ban blockquote:not(:hover) > .trich-chep:not([data-chep], :focus-visible) { opacity: 0; } }
+@media (hover: none) { .van-ban blockquote:has(> .trich-chep) { padding-right: 48px; } .trich-chep { width: 44px; height: 44px; } }

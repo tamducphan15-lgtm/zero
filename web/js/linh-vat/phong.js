@@ -122,7 +122,9 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
         i ? b.g.position.set((k % cot - (hang > 1 && trongHang === cot ? cot - 1 : trongHang - 1) / 2 + (hang > 1 && trongHang === cot ? (r % 2 ? 0.25 : -0.25) : 0)) * NGHE, 0, -d / 2 + 4.4 + r * HANG) : b.g.position.set(0, 0, -d / 2 + 1.55);
         b.trung.mac({ dang: c.dang, da: c.da, long: c.long, sang: !toi, anh: c.anh, ve: thuc }); nguoi.set(c.ma, b); datMat(b, c.tam, true);
       });
-      doiCo(); ve.shadowMap.needsUpdate = true;
+      ve.shadowMap.needsUpdate = true;
+      // Card hình soạn phần tô màu ở luồng riêng, xong mới vẽ khung đầu: vẽ ngay thì cả trang đứng gần nửa giây
+      const lan = ++soan; doiCo(); datMay(); Promise.race([ve.compileAsync(canh, may), new Promise((r) => setTimeout(r, 3000))]).catch(() => {}).then(() => { if (lan === soan) { soan = 0; thuc(); } });
     }
     for (const c of ds) { const b = nguoi.get(c.ma); if (b.tam !== c.tam) { if (c.tam === "xong" || c.tam === "can") b.lo.nhay.toc = 4; datMat(b, c.tam); } }
     thuc();
@@ -157,12 +159,13 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
     may.position.set(sa * cc * xa + ca * ox - sa * sc * oy, sc * xa + cc * oy, ca * cc * xa - sa * ox - ca * sc * oy); may.rotation.set(-c, a, 0, "YXZ");
   }
 
-  let khungVe = 0, hen = 0, truoc = 0, song = true, dem = [], lien = false, yeu = false;
+  let soan = 0, khungVe = 0, hen = 0, // soan: khác 0 là đang đợi card hình
+    truoc = 0, song = true, dem = [], lien = false, yeu = false;
   const diem = new Vector3();
-  function thuc() { if (song && !khungVe && !document.hidden) { clearTimeout(hen); khungVe = requestAnimationFrame(buoc); } }
+  function thuc() { if (song && !soan && !khungVe && !document.hidden) { clearTimeout(hen); khungVe = requestAnimationFrame(buoc); } }
   function buoc(bay) {
     khungVe = 0;
-    if (!song) return;
+    if (!song || soan) return;
     if (bay - truoc < 11) { khungVe = requestAnimationFrame(buoc); return; }
     const dt = Math.min(0.05, (bay - truoc) / 1000), cach = bay - truoc, dung = tinh() || yeu, t = bay / 1000; truoc = bay;
     let dong = !!keo, lamViec = false;
@@ -186,7 +189,7 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
       const o = nhan(b.ma); // nhãn chữ là HTML, đặt trước mặt bàn như bảng tên để không che ai; Zero ngồi sát tường nên nhãn ở trên đầu
       if (o) { b.g.localToWorld(b.ma ? diem.set(0, 0.58, 1.3) : diem.set(0, 0.36 + b.to * 2 + 0.36, 0)).project(may); const x = (diem.x * 0.5 + 0.5) * khung.clientWidth, y = (-diem.y * 0.5 + 0.5) * khung.clientHeight; o.style.transform = `translate(-50%, ${b.ma ? 0 : -100}%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; o.style.zIndex = Math.round(1000 - diem.z * 900); }
     }
-    ve.render(canh, may);
+    ve.render(canh, may); canvas.classList.add("hien");
     if (dung) return;
     if (lien && dong) { dem.push(cach); if (dem.length > 90) { dem.sort((a, b) => a - b); yeu = dem[45] > 48; dem = []; } }
     lien = dong;

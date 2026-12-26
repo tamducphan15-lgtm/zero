@@ -335,10 +335,13 @@ async def _chay(l: Luot, vao: str) -> None:
                 if not l.thu:
                     await mang.truoc_giao(l)
                     theo_lich.doc_cham(l)
-                    await soat.truoc_khi_giao(l)
+                    if l.tg:  # bên Telegram câu trả lời chỉ tới sau khi soát, câu kế mà xong trước thì hai câu đảo chỗ
+                        await soat.truoc_khi_giao(l)
         if l.dai:
             await viec_dai.chay(l, khoa_ht, hong)
             trang_thai = "xong"
+        elif not l.thu and not l.tg:  # người dùng đã đọc được bài: soát ngoài hàng, câu kế khỏi đợi
+            await soat.truoc_khi_giao(l)
     except asyncio.CancelledError:
         trang_thai, loi = l.ly_do_dung
         if trang_thai == "loi":
@@ -369,12 +372,22 @@ async def _hoi_claude(l: Luot, vao: str) -> None:
     phien = None if l.thu or l.phien_moi or l.trong_phong else kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
     if phien and (do := hoi_thoai.phan_do(l.bo_nao, l.hoi_thoai, l.ma, l.hoi["ma"])):
         vao = loi_dan.PHAN_DO.format(ten=l.nguoi["ten"], do=do) + vao
+    if phien:
+        vao = _da_sua_sau_do(l) + vao
     yc = yeu_cau(l, loi_dan.kem_gio((loi_dan.TU_TELEGRAM + l.tg.get("kem", "") if l.tg else "") + vao + ("" if l.nen or l.the_duyet else loi_dan.DAP_SOM)), phien)
     if not (l.thu or l.phien_moi):
         yc.ke = lambda: hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma, bo="" if l.the_duyet else l.hoi["ma"])
     await nghe_claude(l, yc)
     if not l.chu.strip():
         raise Loi("Model chạy xong nhưng không viết câu trả lời nào.", "Gửi lại câu này.", loai="model")
+
+
+def _da_sua_sau_do(l: Luot) -> str:
+    """Câu trả lời cũ được sửa lúc soát thì phiên của Claude vẫn giữ bản đầu: đưa lại bản người dùng đang thấy, mỗi câu một lần."""
+    cu = kho.doc(l.bo_nao, "SELECT ma, chu FROM tin WHERE hoi_thoai=? AND ma<>? AND trang_thai<>'dang' AND kiem ->> '$.truoc' IS NOT NULL AND kiem ->> '$.da_ke' IS NULL ORDER BY so", l.hoi_thoai, l.ma)
+    for t in cu:
+        kho.ghi(l.bo_nao, "UPDATE tin SET kiem=json_set(kiem, '$.da_ke', 1) WHERE ma=?", t["ma"])
+    return "".join(f"[Một câu trả lời trước của bạn đã được soát và thay bằng bản dưới đây. Người dùng chỉ thấy bản này, nên coi đây là điều bạn đã nói; bản khác với nó trong phiên này thì bỏ.\n<ban_dang_thay>\n{t['chu']}\n</ban_dang_thay>]\n" for t in cu)
 
 
 async def nghe_claude(l: Luot, yc: dong_co.YeuCau, an_chu: bool = False) -> str:
@@ -445,7 +458,7 @@ async def _nghe_tiep(l: Luot, yc: dong_co.YeuCau, an_chu: bool, dich: "dich_nghi
     ghi: dict[str, sinh_tep.DangGhi] = {}
     def mo_dau() -> None:
         if nho := _dieu_nho(l):
-            l.nghi_ra(dich_nghi.ngan(nho))
+            l.nghi_ra(dich_nghi.ngan(nho, 75))
         dich.bat_dau(l.hoi["chu"] if l.hoi else "")
     if dich and l.hoi and len(l.hoi["chu"].split()) >= CAU_DAI:
         mo_dau()
@@ -550,7 +563,7 @@ def _la_bao_truoc(chu: str) -> bool:
 def _dieu_nho(l: Luot) -> str:
     """Mục trong sổ mà chính câu hỏi gọi tên: kể ra trong mấy giây chưa có ý nào. Điều trí nhớ đưa kèm chỉ vì chung vài chữ thì không kể, vì thường lạc đề."""
     khoi, cau = re.search(r"^\[Từ trí nhớ[^\n]*\n(.*?)\]$", l.kem, re.S | re.M), " ".join(l.hoi["chu"].lower().split()) if l.hoi else ""
-    return next((f"Nhớ lại: {chu}" for d in (khoi[1].splitlines() if khoi else []) if (m := re.match(r"- \[\w+\] (.+)", d)) and len(chu := re.sub(r"\s*\([^)]*\)(?=:|\s*$)|\s*(?:Còn gọi|Mã): .*$", "", m[1])) < 160 and ": " in chu and re.search(rf"(?<!\w){re.escape(chu.split(': ')[0].lower())}(?!\w)", cau)), "")
+    return next((f"Nhớ lại {chu}" for d in (khoi[1].splitlines() if khoi else []) if (m := re.match(r"- \[\w+\] (.+)", d)) and len(chu := re.sub(r"\s*\([^)]*\)(?=:|\s*$)|\s*(?:Còn gọi|Mã): .*$", "", m[1])) < 160 and ": " in chu and re.search(rf"(?<!\w){re.escape(chu.split(': ')[0].lower())}(?!\w)", cau)), "")
 
 
 def _doi_buoc(l: Luot, ma: str, **doi) -> None:
@@ -594,6 +607,8 @@ def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
         except Exception:
             nhat_ky.log.exception("Không chốt được việc dài %s", l.ma)
     ms = int((time.monotonic() - l.bat_dau) * 1000)
+    if trang_thai == "dung":
+        l.chu = re.sub(r"(?<=\s)\w+$", "", l.chu)  # chữ cuối có khi mới ra một nửa: bỏ luôn lúc dừng, dấu cách còn lại nói cho phần viết tiếp biết chữ trước nó đã trọn
     if l.y_nghi:
         l.vet["nghi"] = {"y": l.y_nghi, "ms": int(l.nghi_xong * 1000) or ms}
     vet.chot(l, trang_thai, tat_may)

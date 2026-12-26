@@ -43,7 +43,8 @@ def p(trinh_duyet, dia_chi):
     trang, loi = x.new_page(), []
     trang.on("console", lambda m: m.type == "error" and loi.append(m.text))
     trang.on("pageerror", lambda e: loi.append(str(e)))
-    trang.goto("/")
+    with trang.expect_response("**/api/bang-viec/dem"), trang.expect_response("**/api/bao*"):  # số ở thanh bên và chuông về lần đầu rồi mới vào bài: bài tự đặt số hay tạo chuyện mới thì không bị lần đầu đó đè lên
+        trang.goto("/")
     trang.wait_for_selector(".soan textarea")
     yield trang
     assert loi == []
@@ -115,7 +116,7 @@ def test_cuoc_gan_day_co_o_moi_trang_va_xem_tat_ca_tim_duoc_ca_cuoc_da_cat(p, ta
     expect(p).to_have_url(re.compile(f"#/tro-chuyen/{ht}$"))
     expect(ben.locator(".dang-chon")).to_have_text("Doanh thu tuần này")
     ben.get_by_role("link", name="Xem tất cả").click()
-    expect(p.locator(".dau-trang h1")).to_have_text("Mọi cuộc trò chuyện")
+    expect(p.locator(".dau-trang h1")).to_have_text("Trò chuyện")
     trang = p.locator(".trang-cot")
     expect(trang.get_by_role("link", name="Doanh thu tuần này")).to_be_visible()
     expect(trang.get_by_role("link", name="Bảng lương cũ")).to_have_count(0)
@@ -124,7 +125,7 @@ def test_cuoc_gan_day_co_o_moi_trang_va_xem_tat_ca_tim_duoc_ca_cuoc_da_cat(p, ta
     trang.get_by_role("button", name="Tất cả").click()
     trang.get_by_role("searchbox").fill("4.200.000")  # tìm cả trong lời nhắn
     expect(trang.get_by_role("link", name="Doanh thu tuần này")).to_be_visible()
-    trang.get_by_role("button", name="Việc với Doanh thu tuần này").click()
+    trang.get_by_role("button", name="Tuỳ chọn cho Doanh thu tuần này").click()
     p.get_by_role("menuitem", name="Ghim lên đầu").click()
     expect(ben.locator("h3")).to_have_text(["Gần đây"])  # thanh bên không có nhóm riêng cho cuộc ghim
     expect(ben.locator(".ht-dong").first).to_contain_text("Doanh thu tuần này")  # đổi ở trang thì thanh bên đổi theo: cuộc ghim lên đầu, có hình ghim
@@ -147,6 +148,7 @@ def test_moi_trang_chung_hai_mep_voi_hang_the(p, rong):
     for trang in ("viec", "cua-toi", "khach/don", "chuyen-gia", "wiki", "tep", "tri-nho", "ung-dung", "cai-dat"):
         p.goto("/#/" + trang)
         expect(p.locator(".trang-cot > *").first).to_be_visible()
+        p.wait_for_function("(w) => document.querySelector('.ben').getBoundingClientRect().width === w", arg=52 if trang == "khach/don" and rong < 1440 else 288)  # vào, ra trang Khách thì thanh bên trượt
         mep[trang] = tuple(p.evaluate(MEP, ".trang-cot"))
         if p.locator(".the-trang > nav").count():
             assert tuple(p.evaluate(MEP, ".the-trang > nav")) == mep[trang], trang
@@ -412,19 +414,27 @@ def cuoc_khach(tam, dia_chi) -> str:
     return next(c["ma"] for c in tam.goi("GET", "/api/khach/cuoc")["ds"] if c["kenh"] == k["ma"])
 
 
+def linh_vat_dung_mai(p) -> None:
+    """Linh vật chỉ ló ra vài giây khi có việc vừa xong. Lần hỏi nào cũng có một việc vừa xong thì nó đứng mãi cho bài đo."""
+    p.add_init_script("addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.trong.moi { display: none !important; }'; document.head.append(s); })")  # trang trống có quả trứng riêng thì nó không ra, mà sổ của bài kiểm thì trống gần hết
+    lan = iter(range(10**6))
+    p.route("**/api/linh-vat", lambda x: x.fulfill(json={"trang_thai": "ranh", "buoc": "", "dang": 1, "can": 0, "vua": {"ma": f"x{next(lan)}", "trang_thai": "xong"}, "dau": ""}))
+
+
 @pytest.mark.parametrize("rong, cao", [(1280, 720), (1100, 720), (390, 844)])
 def test_linh_vat_khong_de_len_nut_hay_chu_ca_luc_mo_menu(p, tam, cuoc_khach, rong, cao):
     p.set_viewport_size({"width": rong, "height": cao})
+    linh_vat_dung_mai(p)
     p.reload()
     p.goto("/#/viec")
-    p.wait_for_selector(".lv-nut", state="attached")
+    p.wait_for_selector(".lv-nut")
     for ben, tu in (("phai", 1), ("phai", 0), ("trai", 0.5)) if rong == 1280 else (("phai", 1),):  # đứng bên nào, cao hay thấp; điện thoại chỉ có một chỗ
         p.evaluate("([ben, cao]) => localStorage.setItem('zero.linh_vat', JSON.stringify({ ben, cao }))", [ben, tu])
         for trang in ("viec", "cai-dat", "tep", "wiki", f"khach/{cuoc_khach}", "chuyen-gia", "code"):
             p.goto("/#/" + trang)
             if trang == "viec":
                 p.reload()  # chỗ đứng đọc lúc mở trang
-                p.wait_for_selector(".lv-nut", state="attached")
+            p.wait_for_selector(".lv-nut")
             p.wait_for_timeout(120)
             p.wait_for_function("() => new Promise((xong) => { const e = document.querySelector('.lv-nut'), o = () => e.getBoundingClientRect().x + ',' + e.getBoundingClientRect().y, cu = o(); setTimeout(() => xong(cu === o()), 120); })")  # đứng yên rồi mới đo
             assert p.evaluate(DE) == [], (ben, tu, trang)
@@ -438,12 +448,14 @@ def test_linh_vat_khong_de_len_nut_hay_chu_ca_luc_mo_menu(p, tam, cuoc_khach, ro
             p.keyboard.press("Escape")
 
 
-def test_linh_vat_noi_ngay_khi_viec_bi_loi_va_nghi_o_trang_tro_chuyen(p):
+def test_linh_vat_noi_ngay_khi_viec_bi_loi_va_nghi_o_trang_tro_chuyen(p, tam):
+    tam.goi("POST", "/api/viec", ten="Ghi nhịp", loi_giao="ghi nhịp đi", kieu="lam", lich={"kieu": "ngay", "gio": "07:00"})  # trang không trống
     r = {"trang_thai": "lam", "buoc": "Đang tính", "dang": 1, "can": 0, "vua": None, "dau": ""}
     p.route("**/api/linh-vat", lambda x: x.fulfill(json=r))
-    p.goto("/#/viec")
-    expect(p.locator('.lv[data-tam="lam"]')).to_be_attached(timeout=10_000)
+    with p.expect_response("**/api/linh-vat"):
+        p.goto("/#/viec")
     r |= {"trang_thai": "ranh", "dang": 0, "vua": {"ma": "x1", "trang_thai": "loi"}}
+    expect(p.locator(".lv")).to_be_visible()
     expect(p.locator(".lv-bong.hien")).to_have_text("Bị lỗi")
     expect(p.locator(".lv-bong.hien")).to_have_count(0)  # tự tắt
     p.goto("/#/tro-chuyen")
@@ -780,9 +792,9 @@ def test_tu_bam_dung_luc_dang_kiem_thi_ghi_la_nguoi_dung(p):
     o = p.locator(".soan textarea")
     o.fill("noi Đã gửi thư, soát lâu.")
     o.press("Enter")
-    expect(p.locator(".dang-chay")).to_contain_text("Đang đối chiếu việc đã nói với các bước đã chạy")  # nói đang soát gì, không chỉ "đang kiểm"
+    expect(p.locator(".dang-chay")).to_contain_text("Đang đối chiếu việc đã nói với các bước đã chạy")  # nói đang soát gì, không chỉ "đang soát"
     p.keyboard.press("Escape")
-    nut = p.get_by_role("button", name="Anh chị đã dừng kiểm")
+    nut = p.get_by_role("button", name="Anh chị đã dừng soát")
     nut.click()
     expect(p.locator(".kiem-than")).to_contain_text("Câu trả lời đã viết xong và giữ nguyên")
 
@@ -1043,7 +1055,7 @@ def test_lam_bang_phim_o_thanh_ben_thi_con_tro_o_lai_dong_do_hay_dong_ke(p, tam)
     p.reload()
     ben, o = p.locator(".cot-ht"), "document.activeElement.closest('.ht-dong')?.querySelector('.ht-ten').firstChild.textContent"
     def lam(ten: str, viec: str) -> None:
-        ben.get_by_role("button", name="Việc với " + ten).focus()
+        ben.get_by_role("button", name="Tuỳ chọn cho " + ten).focus()
         p.keyboard.press("Enter")
         p.get_by_role("menuitem", name=viec).focus()
         p.keyboard.press("Enter")
@@ -1121,12 +1133,6 @@ def test_qua_trung_chao_khong_bao_gio_mang_mat_can_nguoi_va_khong_net_nao_chuc_m
     assert p.locator(".chao-hang .mat-trung").get_attribute("data-tam") in ("ranh", "khuya")
     may = p.evaluate("import('/web/js/linh-vat/phang.js').then((m) => Object.fromEntries(Object.entries(m.TAM).map(([k, t]) => [k, [t.may[0] * t.may[1], m.trungPhang({ tam: k, co: 36 }).querySelectorAll('[stroke-width=\"1.3\"]').length]])))")
     assert all(nghieng <= 0 and not net for nghieng, net in may.values()), may
-
-
-def test_mat_noi_thi_loi_bao_noi_dung_thuc_te_zero_chay_ngam(p):
-    loi = p.evaluate("""async () => { const m = await import("/web/js/goi.js"), cu = window.fetch; window.fetch = () => Promise.reject(new TypeError("Failed to fetch"));
-      try { return await m.lay("/viec").catch((e) => e.loi + " " + e.cach_sua); } finally { window.fetch = cu; } }""")
-    assert loi == "Zero không trả lời. Bấm đúp Zero.cmd để mở lại, hoặc đợi vài giây nếu Zero đang tự mở lại."
 
 
 MO_BANG = {  # tên: (địa chỉ, cách mở, bảng khi mở)

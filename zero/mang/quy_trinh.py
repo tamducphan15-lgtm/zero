@@ -358,7 +358,7 @@ def _nhac_dut(t: dict) -> str:
 def _hoi_nguoi(bo_nao: str, v: dict, b: dict, vi_sao: str, tu: tuple[str, ...], trang_thai: str = "hoi") -> None:
     if not _doi(bo_nao, b, tu, trang_thai=trang_thai, loi=vi_sao):
         return
-    dau = {"duyet": "Cần duyệt", "kiem": f"Chưa đạt, cần {anh(v['nguoi'])} xem"}.get(b["buoc"]["loai"], "Chưa làm được")
+    dau = {"duyet": "Cần duyệt", "kiem": f"Chưa đạt, cần {bao.NGUOI_XEM} xem"}.get(b["buoc"]["loai"], "Chưa làm được")
     bao.gui(bo_nao, v["nguoi"], "hong" if trang_thai == "hong" else "can_quyet", f"{dau}: {v['ten']}, bước {b['buoc']['ten']}", vi_sao, viec=v["ma"])
 
 

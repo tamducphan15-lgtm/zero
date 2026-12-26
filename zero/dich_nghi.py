@@ -83,13 +83,13 @@ def nen_dua_thang(y: str) -> bool:
     return bool(tieng_viet(y) and _VIEC.match(y) and sach(y))
 
 
-def ngan(y: str) -> str:
+def ngan(y: str, dai: int = DAI) -> str:
     """Cắt ở dấu ngắt câu gần nhất, không cắt giữa chữ."""
-    if len(y) <= DAI:
+    if len(y) <= dai:
         return y
-    dau = y[:DAI + 1]
+    dau = y[:dai + 1]
     cho = max(dau.rfind(d) for d in (", ", "; ", ": ", ". "))
-    return dau[:cho] if cho > DAI // 3 else dau.rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+    return dau[:cho] if cho > dai // 3 else dau.rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
 
 
 class Nhip:

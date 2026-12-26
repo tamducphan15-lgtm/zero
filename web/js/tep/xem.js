@@ -103,11 +103,18 @@ const doc = {
 const moiNhat = (t) => diaChiTep(t.duong) + "&m=" + t.moc; // đổi địa chỉ khi tệp đổi, để trình duyệt không vẽ lại bản cũ
 const khongXem = (t, o, chu) => o.append(h("div", { class: "trong" }, h("p", {}, chu), h("a", { class: "nut", href: diaTai([t.duong]), download: "" }, bieu("tai_ve"), `Tải về, ${co(t.co)}`)));
 
+// Số mà tệp không đặt dạng ("t") thì từ 10.000 trở lên có dấu chấm cho dễ đọc, trừ cột mang mã: 20261201 là mã đơn, không phải hai mươi triệu. Chỉ là cách hiện, tệp không đổi
+const COT_MA = /^(mã|id\b|sku|sđt|điện thoại|mst|cccd|cmnd|stk|số (điện thoại|tài khoản|đơn|phiếu|hoá đơn|hóa đơn|hợp đồng|thẻ|lô)|phone|code)/i;
+const chamNghin = (x) => x.replace(/^-?\d{5,}(?=,|$)/, (n) => n.replace(/\B(?=(\d{3})+$)/g, "."));
+
 async function xemBang(t, o, xem) {
+  let cotMa = new Set();
   const ve = async (ten, tu = 1, than) => {
     const b = await lay(`/tep/bang?${q(t.duong)}&trang=${encodeURIComponent(ten)}&tu=${tu}`);
     xem.trangTinh = b.trang.length > 1 ? b.ten : "";
-    const hang = b.hang.map(([r, os]) => h("tr", {}, h("th", { scope: "row" }, r), os.map((x) => x === 0 ? null : x === null ? h("td") : h("td", { class: [x[1].includes("p") && "phai", x[1].includes("d") && "dam"].filter(Boolean).join(" "), colspan: x[2] > 1 ? x[2] : null, rowspan: x[3] > 1 ? x[3] : null }, x[0]))));
+    if (!than) cotMa = new Set(b.hang[0]?.[1].flatMap((_, c) => (COT_MA.test((b.hang.slice(0, 20).find(([, os]) => os[c] && !os[c][1].includes("p") && COT_MA.test(os[c][0])) || [, []])[1][c]?.[0] || "") ? [c] : [])));
+    const laSo = (x) => !!x && x[1].includes("p"), phai = (x, i, c) => laSo(x) || !(x[2] > 1) && laSo(b.hang[i + 1]?.[1][c]); // tên cột canh theo cột số bên dưới nó
+    const hang = b.hang.map(([r, os], i) => h("tr", {}, h("th", { scope: "row" }, r), os.map((x, c) => x === 0 ? null : x === null ? h("td") : h("td", { class: [phai(x, i, c) && "phai", x[1].includes("d") && "dam"].filter(Boolean).join(" "), colspan: x[2] > 1 ? x[2] : null, rowspan: x[3] > 1 ? x[3] : null }, x[1].includes("t") && !cotMa.has(c) ? chamNghin(x[0]) : x[0]))));
     if (than) than.append(...hang);
     else {
       const chu = (c) => (c > 26 ? String.fromCharCode(64 + Math.floor((c - 1) / 26)) : "") + String.fromCharCode(65 + (c - 1) % 26);
@@ -169,7 +176,7 @@ export function taoXem(t, kq) {
     ten.textContent = kq.xong ? t.ten.replace(/\.md$/i, "") : t.ten; ten.title = t.duong;
     nutDoi.hidden = !suaDuoc() || !!kq.xong;
     nutDoi.replaceChildren(...[["Đọc", false], ["Sửa", true]].map(([chu, v]) => h("label", {}, h("input", { type: "radio", name: "doi" + t.duong, checked: v === dangSua, onchange: async () => { dangSua = v; if (!v) await sua?.luu(); veThan(v); } }), h("span", {}, chu))));
-    el.replaceChildren(h("div", { class: "tep-xem-dau" }, ten, nutDoi, kq.xong && nut("Xong", async (e) => { e.currentTarget.disabled = true; await xem.luuNgay(); kq.xong(); }, { bt: "xong", kieu: "nut-xac-nhan" }), kq.hoiZero && nut("Hỏi Zero", () => kq.hoiZero(), { bt: "chat", kieu: "tep-hoi", title: "Hỏi Zero về tệp này" }), !kq.trongNgan && gop.viecTep.map((f) => f(t)).filter((v) => v?.[0] === "chia_se").map(([bt, , lam]) => nut("Chia sẻ", lam, { bt, kieu: "tep-hoi", title: "Chia sẻ tệp này bằng liên kết" })), thucDon("Việc với tệp này", "ba_cham", viec), kq.dong && nutHinh("dong", "Đóng", kq.dong)), noi, bao_, el.querySelector(":scope > .tep-than") || h("div", { class: "tep-than" }));
+    el.replaceChildren(h("div", { class: "tep-xem-dau" }, ten, nutDoi, kq.xong && nut("Xong", async (e) => { e.currentTarget.disabled = true; await xem.luuNgay(); kq.xong(); }, { bt: "xong", kieu: "nut-xac-nhan" }), kq.hoiZero && nut("Hỏi Zero", () => kq.hoiZero(), { bt: "chat", kieu: "tep-hoi", title: "Hỏi Zero về tệp này" }), !kq.trongNgan && gop.viecTep.map((f) => f(t)).filter((v) => v?.[0] === "chia_se").map(([bt, , lam]) => nut("Chia sẻ", lam, { bt, kieu: "tep-hoi", title: "Chia sẻ tệp này bằng liên kết" })), thucDon("Tuỳ chọn cho tệp này", "ba_cham", viec), kq.dong && nutHinh("dong", "Đóng", kq.dong)), noi, bao_, el.querySelector(":scope > .tep-than") || h("div", { class: "tep-than" }));
     veThan(vao);
     vao = false;
   }

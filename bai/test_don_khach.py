@@ -2,13 +2,13 @@
 import time
 from datetime import datetime, timedelta
 
-from test_bot_khach import bot, cg, kenh_bot, khach_moi, yen  # noqa: F401
+from test_bot_khach import bot, cg, goi_model, kenh_bot, khach_moi, yen  # noqa: F401
 from test_khach import hang, nao  # noqa: F401
 
 import pytest
 
 from zero import kho, kiem_khach
-from zero.mang import bot_khach, don_khach
+from zero.mang import bot_khach, don_khach, khach
 
 DON = '{"tra_loi": "Dạ em ghi lại rồi ạ, nhân viên sẽ xác nhận ạ", "loai": "mua", "ho_so": {"ten": "Hoa", "dien_thoai": "0912000111", "dia_chi": "5 Hàng Bông", "ghi": "mặc size L"}, "don": {"kieu": "don", "mon": [{"ten": "áo thun polo", "so_luong": 2}], "luc": "", "chot": true}}'
 
@@ -153,7 +153,8 @@ def test_tin_xac_nhan_co_ghi_chu_cua_don(tam, bot, khach_moi):  # noqa: F811
     assert "Ghi chú: Xuất hoá đơn công ty" in tam.goi("GET", f"/api/khach/cuoc/{c['ma']}")["tin"][-1]["chu"]
 
 
-def test_don_doi_xac_nhan_la_viec_dang_cho_nguoi_o_moi_cho_dem(tam, bot, khach_moi):  # noqa: F811
+def test_don_doi_xac_nhan_dem_rieng_khach_da_duoc_tra_loi_thi_khong_con_la_khach_dang_doi(tam, bot, khach_moi):  # noqa: F811
+    """Hộp thư, thanh bên, màn chào cùng một con số, chuông không đếm khách: trả lời hết là về 0, dù đơn chưa ai xác nhận."""
     bot["bat"]()
     k = khach_moi()
     dem = lambda: {k: v for k, v in tam.goi("GET", "/api/khach/dem").items() if k != "doi"}  # noqa: E731
@@ -162,10 +163,17 @@ def test_don_doi_xac_nhan_la_viec_dang_cho_nguoi_o_moi_cho_dem(tam, bot, khach_m
     c = yen(k, lambda c: c["ai"] == "bot")
     truoc = dem()
     ma = don_khach._them(k.nao, "don", kho.mot(k.nao, "SELECT * FROM kh_cuoc WHERE ma=?", c["ma"]), {"mon": [], **TRONG})
-    assert dem() == {"cho": truoc["cho"] + 1, "don": truoc["don"] + 1}
+    assert dem() == {"cho": truoc["cho"], "don": truoc["don"] + 1}
+    ban_ = tam.goi("GET", "/api/ban-sang")["khach"]
+    assert ban_["so"] == truoc["cho"] == tam.goi("GET", "/api/khach/cuoc?loc=cho")["dem"]["cho"] and c["ma"] not in [x["ma"] for x in ban_["ds"]]
+    so = tam.goi("GET", "/api/bao")["chua_doc"]
+    khach._dang_mo.clear()  # vừa mở cuộc này ở trên thì dòng báo tự tắt
+    khach.bao_nguoi(k.nao, c["ma"], "Khách muốn đặt hàng", "1 áo", "chuong-dem")
+    r = tam.goi("GET", "/api/bao")
+    assert r["chua_doc"] == so and [x for x in r["ds"] if x["viec"] == f"khach/{c['ma']}" and not x["da_doc"]]
     loc = lambda ten: [x["ma"] for x in tam.goi("GET", "/api/khach/cuoc?loc=" + ten)["ds"]]  # noqa: E731
-    assert c["ma"] in loc("cho") and c["ma"] not in loc("bot") and k.cuoc()["don_cho"] == 1
-    assert "đợi người xác nhận" in tam.hoi('zero xem_khach {"loc": "cho"}')["chu"]
+    assert c["ma"] not in loc("cho") and c["ma"] in loc("bot") and k.cuoc()["don_cho"] == 1
+    assert "đợi người xác nhận" in tam.hoi('zero xem_khach {"loc": "bot"}')["chu"]
     k.nhan("còn đó không shop")
     assert len(k.tra(2)) == 2  # bot vẫn trả lời khách như thường
     tam.goi("POST", f"/api/don-khach/{ma}/bo")
@@ -444,3 +452,23 @@ def test_khach_chua_noi_co_thi_bam_mot_co_la_xong_va_bot_khong_xoa_mat(tam, khac
     tam.goi("POST", f"/api/don-khach/{ma}/chon", 409, mon=0, chon=0)
     tam.goi("POST", f"/api/don-khach/{ma}/chot", bao=False)
     assert kho.mot(nao, "SELECT dung FROM dk_don WHERE ma=?", ma)["dung"] == 1  # điền chỗ khách chưa nói thì không phải bot lên sai
+
+
+def test_chon_co_xong_thi_cau_de_san_viet_lai_theo_don(tam, khach_moi, bot):  # noqa: F811
+    """Trước đây chọn cỡ rồi mà câu trong ô vẫn hỏi khách cỡ nào."""
+    k = khach_moi()
+    k.nhan("Lấy 2 áo thun đáp: Dạ mình lấy loại nào ạ")
+    c = yen(k, lambda c: c["tin"])
+    chon = [{"ten": f"Áo thun {t}", "co": t, "gia": g} for t, g in (("cotton", 150000), ("polo", 250000))]
+    ma = don_khach._them(k.nao, "don", kho.mot(k.nao, "SELECT * FROM kh_cuoc WHERE ma=?", c["ma"]), {"mon": [{"ten": "Áo thun", "sl": 2, "gia": None, "ghi": "", "chon": chon}], **TRONG})
+    tam.goi("POST", f"/api/bot-khach/soan/{c['ma']}", san=True)
+    luc = kho.mot(k.nao, "SELECT count(*) n FROM bk_luot WHERE cuoc=?", c["ma"])["n"]
+    tam.goi("POST", f"/api/don-khach/{ma}/chon", mon=0, chon=1)
+    assert k.cuoc()["nhap"]["dang_lai"] == "don"
+    yen(k, lambda c: not c["nhap"]["dang_lai"])
+    vao = [x for x in goi_model() if "Lấy 2 áo thun đáp" in x["vao"]][-1]["vao"]
+    assert "- 2 Áo thun polo, 250.000đ một cái" in vao.split("# Đơn đang mở")[1]
+    assert kho.mot(k.nao, "SELECT count(*) n FROM bk_luot WHERE cuoc=?", c["ma"])["n"] == luc + 1
+    tam.goi("PATCH", f"/api/don-khach/{ma}", ghi="")  # lưu mà không đổi gì thì câu để yên
+    assert not k.cuoc()["nhap"]["dang_lai"]
+    tam.goi("POST", f"/api/don-khach/{ma}/bo")

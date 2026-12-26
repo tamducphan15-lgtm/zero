@@ -26,10 +26,10 @@
 .bv-can .the-hoi { margin: 0; }
 .bv-can > .nut-chu { align-self: flex-start; margin-left: calc(-1 * var(--space-8)); }
 .bv-can .hang { align-items: center; }
-/* Việc đang đợi người bấm là thứ sáng nhất trang: thẻ đầu tiên tô cam đặc, các thẻ sau nhuộm nhạt, nút Giao việc lùi về nút phụ */
+/* Việc đang đợi người bấm là thứ sáng nhất trang: thẻ đầu tiên tô cam đặc, các thẻ sau nhuộm nhạt */
 .bv-can:not(:first-child) .nut-xac-nhan, .bv-can:not(:first-child) .nut-xac-nhan:hover:enabled { background: transparent; border-color: var(--ke-nut); color: var(--chu); }
 .bv-can:not(:first-child) .nut-xac-nhan:hover:enabled { background: var(--mat-re); }
-.trang:has(.bv-phan:not([hidden]) .bv-can) :is(#dau-nut, .kd-dau) .nut-xac-nhan { background: var(--btn-fill); border-color: var(--btn-line); color: var(--text); }
+.bv-giao { padding-inline: var(--space-16); } /* hai vai một bề rộng, đổi vai không xô nút bên cạnh. Vai nào thì viec.js quyết */
 .bv-can .the-hoi { padding: 0; background: none; border: 0; box-shadow: none; }
 .bv-can > .nut-chu, .bv-can .hang > .nut-chu { text-decoration: none; color: var(--accent-ink); }
 .bv-da { display: flex; align-items: center; gap: var(--space-10); min-height: 0; padding: 0 var(--space-16); overflow: hidden; outline: none; transition: height 200ms cubic-bezier(0.77, 0, 0.175, 1), opacity 200ms ease-out; }

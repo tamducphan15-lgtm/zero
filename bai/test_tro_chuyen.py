@@ -82,7 +82,7 @@ def test_dung_giua_chung_giet_dung_luot_do_va_hoi_tiep_duoc(tam):
     assert tam.goi("GET", "/api/hoi-thoai")[0]["dang_chay"]
     tam.goi("POST", f"/api/tin/{tin}/dung")
     cuoi = tam.nghe(tin)[-1]["tin"]
-    assert (cuoi["trang_thai"], cuoi["chu"]) == ("dung", "Đang làm dở")
+    assert (cuoi["trang_thai"], cuoi["chu"]) == ("dung", "Đang làm ")  # chữ cuối có khi mới ra một nửa nên bỏ ngay lúc dừng
     assert not _con_song(int(tep_pid.read_text()))
     assert "ngu" in tam.hoi("nhac lai", ht)["chu"]
 
@@ -95,7 +95,7 @@ def test_viet_tiep_sau_khi_dung_thi_model_biet_nguoi_dung_da_thay_toi_dau(tam):
     while not tep_pid.exists():
         time.sleep(0.02)
     tam.goi("POST", f"/api/tin/{tin}/dung")
-    assert tam.nghe(tin)[-1]["tin"]["chu"] == "Đang làm dở"
+    assert tam.nghe(tin)[-1]["tin"]["chu"] == "Đang làm "
     sau = tam.hoi("Viết tiếp đúng từ chỗ đang dở\nvao", ht)["chu"]
     assert "<phan_da_viet>\nĐang làm\n</phan_da_viet>" in sau and "Hội thoại trước đó" not in sau
     assert "phan_da_viet" not in tam.hoi("câu khác\nvao", ht)["chu"]

@@ -195,7 +195,7 @@ def nhan_soan(cong_cu: str, tho: str) -> str:
     """Nhãn của một bước lúc lời gọi còn đang được viết ra, để người đợi thấy nó dài dần. `tho` là phần tham số đã viết, dạng JSON còn dở. Trống là còn ngắn, giữ nhãn cũ."""
     if cong_cu == "Bash" and len(tho) > 200:
         ten = _TEN_TEP.search(tho)
-        return f"Đang soạn lệnh{f' cho tệp {ten[1].strip()}' if ten else ''}, đã viết {tho.count(chr(92) + 'n') + 1} dòng"
+        return f"Đang chuẩn bị{f' tệp {ten[1].strip()}' if ten else ''}, đã viết {tho.count(chr(92) + 'n') + 1} dòng"
     if len(tho) > 1000:
         return f"{(_NHAN.get(cong_cu) or mang.nhan().get(cong_cu) or ('Chuẩn bị bước kế',))[0]}, đã soạn {len(tho.split())} chữ"
     return ""
@@ -222,7 +222,7 @@ def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
         if cong_cu == "Grep":
             return _tim_chu(gi)
         if cong_cu == "Bash":
-            return gi[:1].upper() + gi[1:160] if gi else viec if tham_so else "Đang soạn lệnh"
+            return gi[:1].upper() + gi[1:160] if gi else viec if tham_so else "Đang chuẩn bị"
         return f"{viec} {gi[:120]}".strip() if la_tep else f"{viec}: {gi[:120]}" if gi else viec
     if cong_cu.startswith("mcp__"):
         ten_ung_dung, ten, *_ = ket_noi.tra_cong_cu(bo_nao, cong_cu)

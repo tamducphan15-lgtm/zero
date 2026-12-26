@@ -68,7 +68,7 @@ def bao_lan_tat() -> None:
     vao_may = canh.luc_dang_nhap()
     ke = [x for x in lan["chua_bao"] if x["thoi"] or x["luc"] > vao_may]
     if ke and chu_ and (nao := nguoi.bo_nao_cua(chu_["ma"])):
-        cuoi, gio = ke[-1], lambda t: time.strftime("%H:%M" if time.time() - t < 43200 else "%H:%M ngày %d/%m", time.localtime(t))
+        cuoi, gio = ke[-1], lambda t: time.strftime("%H:%M" if time.time() - t < 43200 else "%H:%M ngày %d/%m", time.localtime(t)).removeprefix("0")
         tu_mo = bool(os.environ.get("ZERO_TU_MO"))
         dau = "Zero đã tắt" if len(ke) == 1 else f"Zero đã tắt {len(ke)} lần, lần cuối"
         duoi = f"đã tự mở lại sau {max(1, round(time.time() - cuoi['luc']))} giây" if tu_mo else f"được mở lại lúc {gio(time.time())}"

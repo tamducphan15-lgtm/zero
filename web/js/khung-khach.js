@@ -1,5 +1,6 @@
 // Khung chat của khách trên website: gửi chữ, hỏi tin mới vài giây một lần. Mã phiên nằm trong kho riêng của khung này, website không đọc được.
 import { h, nutHinh } from "./dom.js";
+import { trungPhang } from "./linh-vat/phang.js";
 
 const T = JSON.parse(document.getElementById("tin").textContent), CHO = "zero.khach." + T.ma, goc = document.getElementById("goc");
 const GOC = "/s/khung/" + T.ma;
@@ -17,8 +18,8 @@ const lay = async (cach, duong, than) => {
 const ds = h("ol", { class: "kh-tin", "aria-live": "polite" }), dangSoan = h("li", { class: "nho kh-dang", hidden: true }, h("span", { class: "xoay" }), h("span", {})), daGui = h("li", { class: "nho kh-dang", hidden: true }, "Đã gửi. Tiệm sẽ trả lời ở đây."), loi = h("p", { class: "kk-loi", role: "alert" });
 const o = h("textarea", { rows: "1", maxlength: "2000", placeholder: "Nhắn cho " + T.ten, "aria-label": "Tin nhắn", onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); gui(); } } });
 const bong = (vai, chu, anh, dau) => h("li", { class: "kh-bong " + (vai === "khach" ? "ra" : "vao"), "data-ma": dau }, h("div", { class: "kh-than-bong" }, chu && h("p", { class: "kh-chu" }, chu), anh));
-goc.replaceChildren(h("header", { class: "kk-dau" }, h("h1", {}, T.ten), window.parent !== window && nutHinh("dong", "Đóng khung chat", () => parent.postMessage("zero-dong", "*"))), ds, loi, h("div", { class: "kk-go" }, o, h("button", { type: "button", class: "nut nut-xac-nhan", "aria-label": "Gửi", onclick: () => gui() }, "Gửi")));
-ds.append(bong("bot", T.chao), dangSoan, daGui);
+goc.replaceChildren(h("header", { class: "kk-dau" }, trungPhang({ co: 28 }), h("div", {}, h("h1", {}, T.ten), h("p", {}, T.bot ? "Trợ lý AI trả lời, có nhân viên khi cần" : "Nhắn ở đây, tiệm trả lời trong khung này")), window.parent !== window && nutHinh("dong", "Đóng khung chat", () => parent.postMessage("zero-dong", "*"))), ds, loi, h("div", { class: "kk-go" }, o, nutHinh("mui_ten", "Gửi", () => gui(), { class: "kk-gui" })));
+ds.append(...[T.chao && h("li", { class: "kk-chao" }, T.chao), dangSoan, daGui].filter(Boolean));
 const cuoi = () => { ds.append(dangSoan, daGui); ds.scrollTop = ds.scrollHeight; };
 
 // Bot đang trực thì gửi xong thấy ngay là có người soạn, không đợi máy chủ. Không có bot thì nói là tin đã tới tiệm.

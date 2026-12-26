@@ -66,7 +66,11 @@ def _nhung(ma: str):
 
 @router.get("/{ma}")
 def _trang(ma: str):
-    b, h = _kenh(ma)
+    try:
+        b, h = _kenh(ma)
+    except Loi as e:  # khách mở lại địa chỉ cũ: một trang nói rõ, không phải dòng mã của máy
+        tin = json.dumps({"loi": e.loi, "cach_sua": "Tiệm đã gỡ hoặc đang tắt khung này. Số điện thoại và địa chỉ của tiệm có trên website ạ."}, ensure_ascii=False)
+        return HTMLResponse((WEB / "xem-chung.html").read_text("utf-8").replace("{TEN}", "Khung chat không còn").replace("{TIN}", tin), e.ma, {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
     k = Noi(b, h).bi_mat
     tin = {"ma": ma, "chao": k["loi_chao"], "bot": khach._bot("che_do_cua")(b)({"bot": h["bot"], "che_do": "", "kieu": "rieng", "nhan": "[]", "nguoi_luc": ""}) == "tu" if khach._bot("che_do_cua") else False, "ten": khach._bot("ten_tiem")(b, h["bot"]) if khach._bot("ten_tiem") and h["bot"] else k["ten_mien"]}
     trang = (WEB / "khung-khach.html").read_text("utf-8").replace("{TEN}", html.escape(tin["ten"])).replace("{TIN}", json.dumps(tin, ensure_ascii=False).replace("<", "\\u003c"))

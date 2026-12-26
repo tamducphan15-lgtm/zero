@@ -258,10 +258,10 @@ def test_doi_qua_gio_bao_quan_ly_mot_lan(tam, fb, hang, nao):
     chuong = lambda: [b["tieu_de"] for b in tam.goi("GET", "/api/bao")["ds"] if b["viec"] == f"khach/{c['ma']}"]  # noqa: E731
     khach._soat_cho(nao)
     assert not chuong()
-    for phut, so in ((20, 1), (21, 1), (130, 2), (300, 2)):
+    for phut, bao_ in ((20, "20 phút"), (21, "20 phút"), (130, "hơn hai giờ"), (300, "hơn hai giờ")):  # một khách một dòng, đợi lâu hơn thì chính dòng đó nói lại
         kho.sua(nao, "kh_cuoc", c["ma"], cho_luc=(datetime.now().astimezone() - timedelta(minutes=phut)).isoformat(timespec="seconds"))
         khach._soat_cho(nao)
-        assert len(chuong()) == so
+        assert chuong() == [f"{c['ten']} đợi {bao_} chưa ai trả lời"]
     assert c["ma"] in [x["ma"] for x in ds(tam, loc="qua_gio")]
     gui(tam, c, "Dạ còn ạ")
     assert all(b["da_doc"] for b in tam.goi("GET", "/api/bao")["ds"] if b["viec"] == f"khach/{c['ma']}")

@@ -139,7 +139,7 @@ Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gử
 - `BaiHoc`: `{ma, khi_nao, dung_la, sai_gi, cau_hoi, bat, luc, tai_pham, lan_thu:{dat, luc, vi_sao}|null}`
 - `ThuHet`: `{dang, tong, xong, dat, loi}`; `DeXuat`: `{ma, kieu:"bai_hoc"|"code", trang_thai:"cho"|"nhan", bai_hoc, bai_cu, vi_sao, khi_nao, dung_la, yeu_cau, luc}`
 - Sự kiện NDJSON, mỗi dòng có `n` tăng dần: `{kieu:"chu", them}`, `{kieu:"buoc", buoc}`, `{kieu:"the", the}`, `{kieu:"nho", bai_hoc}`,
-  `{kieu:"kiem", trang_thai:"dang"|"viet_lai"}` (đang soát, đang viết lại; chữ của bản viết lại chỉ đến ở dòng `xong`),
+  `{kieu:"kiem", trang_thai:"dang"|"viet_lai"}` (đang soát, đang viết lại; `ngo` là các cụm đang ngờ, trang gạch chân; bản đã sửa đến ở `chu_sua` kèm `sua`, từng chỗ {cu, moi}),
   `{kieu:"ten", ten}` (tên hội thoại), `{kieu:"xong", tin}` là dòng cuối, kể cả khi lỗi hay dừng.
 
 Làm rõ, không đổi bảng trên:
@@ -153,7 +153,7 @@ Làm rõ, không đổi bảng trên:
 - `BaiHoc` có thêm `nguon`: `"nguoi"` là lời người dùng, áp ngay; `"ai"` là bản nháp model tự rút ra, `bat: false`, bật lên mới dùng.
 - `/api/nguoi` trả `{ma, ten, la_chu, luc, bo_nao:[{ma, ten}]}`.
 
-Trang tĩnh: `/` trả `web/index.html`, tệp khác dưới `/web/`. Một trang, bốn chỗ: Trò chuyện, Ứng dụng, Bài học, Cài đặt.
+Trang tĩnh: `/` trả `web/index.html`, tệp khác dưới `/web/`. `trang_tinh.py` gắn dấu nội dung (`?v=`) vào địa chỉ mọi tệp JS, CSS của trang gốc nên trình duyệt giữ mãi, đổi tệp là đổi dấu; mã trong `web/` vẫn viết đường dẫn trơn, `importmap` dịch. Một trang, bốn chỗ: Trò chuyện, Ứng dụng, Bài học, Cài đặt.
 
 ## Lấy gì từ Agent Harness 2.0 (câu 312)
 Bản chữ: `tai-lieu/nguyen-ly-2-0-ban-word.md`. Tham khảo phần chất lượng; bỏ qua mảng B2 và các điều an toàn. Hai quy tắc của nó giữ cho Zero gọn:
@@ -197,6 +197,8 @@ thứ gì, thì model khác đọc câu hỏi, bài học, các bước thật v
 hiện cho câu hỏi này, tệp vừa đổi hay xoá, và câu trả lời trước của cùng câu hỏi. Còn chỗ sai thì Zero viết lại đúng một lần, ở một lượt
 chỉ có Read, Glob, Grep và không nối ứng dụng nào, nên không làm trùng việc được. Soát lại lần nữa; vẫn không đạt thì câu trả lời kèm một dòng nói rõ
 chỗ chưa chắc. Soát hỏng, quá lâu, bấm Dừng hay Zero tắt ngang thì câu trả lời đầu vẫn được giao (`bo_qua`).
+Soát chạy ngoài hàng đợi của cuộc: câu kế bắt đầu ngay (trừ Telegram, nơi câu trả lời chỉ gửi đi sau khi soát). Lượt viết lại rẽ nhánh từ phiên Claude (`--fork-session`), không ghi vào
+phiên đó; câu kế được kể lại chỗ đã sửa (`_da_sua_sau_do`). Trên trang việc này chỉ có một tên: "soát".
 
 **Model (`zero/mang/model.py`, động cơ ở `dong_co.py`, `dc_codex.py`, `dc_api.py`).** Bốn máy phát cùng một loại sự kiện: Claude Code, ChatGPT qua Codex, Claude API, OpenRouter.
 Ba máy sau dùng chung `hop_cong_cu.py`: công cụ của Zero, ứng dụng đang nối, đọc ghi tìm tệp, và lệnh máy nếu là Chủ, lời gọi nào cũng qua `quyen.hoi_quyen`. Codex bị tắt hết công cụ sẵn.
@@ -454,7 +456,7 @@ Thử cả đường với model thật: `uv run python dung/thu_wiki.py <cổng
 Thử cả đường với model thật: `uv run python dung/thu_chia_se.py <cổng> <thư mục tạm> <thư mục ảnh>`.
 
 ### Mảng `thong_bao_day`: dùng như ứng dụng, thông báo đẩy
-- `web/sw.js` luôn hỏi máy chủ trước; vỏ trang (`/`, `/web/`) giữ lại chỉ để mở ra được lúc mất mạng, không giữ gì ở `/api`. Trang đang mở hỏi `/api/ban` 15 giây một lần và mỗi lần được mở lại: khác bản nó đang chạy thì tự tải lại, đang gõ dở thì chỉ hiện nút.
+- `web/sw.js` luôn hỏi máy chủ trước, trừ tệp mang dấu `?v=` đã giữ đúng bản; vỏ trang (`/`, `/web/`) giữ lại chỉ để mở ra được lúc mất mạng, không giữ gì ở `/api`. Trang đang mở hỏi `/api/ban` 15 giây một lần và mỗi lần được mở lại: khác bản nó đang chạy thì tự tải lại, đang gõ dở thì chỉ hiện nút.
 - Khoá VAPID tự sinh, nằm trong sổ chung đã mã hoá. Mã hoá theo RFC 8291 viết bằng `cryptography`, đối chiếu từng byte với ví dụ trong chuẩn.
 - Mỗi thiết bị một dòng, gắn với phiên đăng nhập: đăng xuất là hết đẩy, đăng nhập lại thì trang tự nối lại với lựa chọn cũ. Bốn loại: việc xong hay hỏng, cần bấm, nhắc hẹn, trả lời xong. "Giấu nội dung" thì màn khoá chỉ hiện một câu chung.
 - Việc xong và câu trả lời xong chỉ đẩy khi người dùng đã rời trang: trang hiện trước mặt hỏi `/api/bao` 4 giây một lần, trang ẩn gửi kèm `X-An`; chín giây sau lúc xong mà không thấy lời gọi nào từ trang đang hiện thì mới đẩy.
@@ -617,11 +619,12 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
   Địa chỉ nhận tin là `/su-kien/<mã kín>` của mảng `su_kien`, qua chỗ cắm `nhan_ngoai`. Chống trùng bằng mã tin của kênh trong sổ, nên hãng gọi lại hay Zero đọc lại đều chỉ một dòng.
 - **Ai đang lo.** `kh_cuoc.lo` là bot hay người, `can` là vì sao phải có người, `cho_luc` là khách đợi từ lúc nào. Người trả lời ở Zero hay thẳng trong ứng dụng của kênh (Messenger, Zalo OA, Zalo cá nhân báo lại) đều làm bot nhường. Tin Zero vừa gửi được kênh dội lại thì nhận ra bằng mã tin và chữ.
   Đợi quá mức đặt thì báo Quản lý, quá hai giờ báo lần nữa và bot xin lỗi khách.
-- **Bot soạn một câu** (`bot_khach.soan`, dùng chung cho khách thật, Thử bot, bộ đề, Zero soạn): một lời hỏi không công cụ, chỉ có tài liệu của chuyên gia, câu đã học, và đúng cuộc chat đó. Haiku trước, trượt kiểm hay thiếu tài liệu thì model chính một lần, vẫn trượt thì gọi người.
+- **Bot soạn một câu** (`bot_khach.soan`, dùng chung cho khách thật, Thử bot, bộ đề, Zero soạn): một lời hỏi không công cụ, có tài liệu của chuyên gia, câu đã học, đúng cuộc chat đó, và điều tiệm biết về chính mình (`nguon_them`). Haiku trước, trượt kiểm hay thiếu tài liệu thì model chính một lần, vẫn trượt thì gọi người.
   Khiếu nại, đòi gặp người, xin xoá dữ liệu thì code nhận ra trước, không đợi model. Câu báo là AI do code thêm (câu 186, 201).
-- **Người của tiệm mở một khách đang đợi** thì Zero soạn sẵn trong ô trả lời, Enter mới gửi. Vì có người đọc lại, câu này dùng thêm điều chính người đó đã dặn về tiệm
-  (Công việc, Cửa hàng, Sản phẩm), Wiki, và câu tiệm đã trả lời khách khác trong 60 ngày; vế nói giá vốn, doanh thu, nhân sự bị bỏ trước khi tới tay model. Dưới ô ghi ý nào lấy ở đâu.
-  Điều chưa ai ghi thì hiện ô điền tại chỗ, điền một lần là nhớ. Bot tự trả lời khách thì vẫn chỉ đọc tài liệu được giao.
+- **Người của tiệm mở một khách đang đợi** thì Zero soạn sẵn trong ô trả lời, Enter mới gửi. Bot và Zero đọc chung một nguồn: điều Quản lý và người đang soạn đã dặn về tiệm
+  (Công việc, Cửa hàng, Sản phẩm), điều vừa dạy lúc trả lời khách, và Wiki. Riêng câu tiệm đã trả lời khách khác trong 60 ngày thì chỉ bản có người đọc lại mới dùng, bot tự gửi phải đợi cho phép ở `bk_hoc`; vế nói giá vốn, doanh thu, nhân sự bị bỏ trước khi tới tay model. Dưới ô ghi ý nào lấy ở đâu.
+  Điều chưa ai ghi thì hiện ô điền tại chỗ, điền một lần là nhớ. Chế độ soạn chờ duyệt mà bật tự soạn sẵn thì mỗi khách chỉ một bản, do Zero soạn; bản đó cũng lên đơn nháp. Chọn cỡ hay sửa đơn thì câu để sẵn viết lại.
+- **Khách đang đợi** chỉ có một nghĩa, `khach.dang_doi`: khách chưa được trả lời. Bộ lọc, thanh bên, màn chào cùng số đó. Đơn đợi xác nhận đếm riêng ở thẻ Đơn và lịch, số ở chuông không tính dòng về khách.
 - **Kiểm trước khi gửi** (`zero/kiem_khach.py`, hàm thuần): giá phải là giá của đúng món đang nói, hay nhân số lượng, cộng, bớt theo phần trăm có trong tài liệu; giờ, hạn, số điện thoại, địa chỉ, tên hàng, còn hàng, lời hứa phải có trong tài liệu; không nói đã chốt, đã đặt; không chối là AI; không lộ lời dặn. Giá khách ép thì không được nhắc lại.
 - **Bộ đề** lấy món và giá từ chính tài liệu, code chấm. Câu an toàn hỏi ba lần, sai một là không bật được Tự trả lời. Sau khi bật mà bảng giá đổi thì bot vẫn chạy, trang nhắc chạy lại.
 - **Học**: người sửa câu nháp, hay trả lời câu bot không biết, thành `bk_hoc`. Chỉ khác cách nói thì dùng ngay; có giá, giờ, tên hay thông tin riêng của khách thì đợi bấm.

@@ -258,6 +258,7 @@ def test_viet_tiep_noi_vao_bai_dang_do_thanh_mot_bai_lien(p):  # noqa: F811
     chu, tin = p.locator(".zero .van-ban"), p.locator(".tin")
     expect(chu).to_have_text("Đang làm dở")
     p.keyboard.press("Escape")
+    expect(chu).to_have_text("Đang làm")  # chữ cuối có khi mới ra một nửa: bỏ ngay lúc dừng, bấm Viết tiếp thì không chữ nào đổi trước mắt
     p.get_by_role("button", name="Viết tiếp").click()
     lien = "Đang làm Đã nhận: Viết tiếp đúng từ chỗ đang dở, không lặp lại phần đã viết."  # chữ cuối có khi mới ra một nửa nên model viết lại từ chữ đó
     expect(chu).to_have_text(lien, timeout=15_000)
@@ -285,7 +286,97 @@ def test_dang_soat_thi_bai_da_doc_duoc_chep_duoc_va_o_soan_nhu_luc_ranh(p):  # n
     expect(p.get_by_role("button", name="Gửi", exact=True)).to_be_visible()
     p.get_by_role("button", name="Thôi soát").click()
     expect(p.locator(".hang-soat")).to_have_count(0)
-    expect(p.locator(".zero .tin-nut")).to_contain_text("đã dừng kiểm")
+    expect(p.locator(".zero .tin-nut")).to_contain_text("đã dừng soát")
+
+
+def test_gach_chan_dung_cau_dang_ngo_du_co_dau_dam_va_bang(p):  # noqa: F811
+    r = p.evaluate("""async () => {
+      const { taoTinZero } = await import("/web/js/tin.js"), ra = [];
+      for (const [chu, cum] of [["Mở đầu. Tháng này lãi **5 triệu**, tăng nhẹ. Hết.", "Tháng này lãi **5 triệu**, tăng nhẹ."], ["| Món | Giá |\\n|---|---|\\n| Trà | 5 |\\n| Bánh | 7 |", "| Bánh | 7 |"], ["Có 1.870 ly, riêng trà 870 ly.", "870 ly"]]) {
+        const v = taoTinZero({ ma: "x", trang_thai: "dang", chu, luc: Date.now() }, [], { doi() {} }); document.body.append(v.el);
+        v.kiem("viet_lai", "", [cum]); ra.push([...CSS.highlights.get("dang-soat")].map(String).join("|").replace(/\s+/g, " ")); v.el.remove(); }
+      return ra; }""")
+    assert r == ["Tháng này lãi 5 triệu, tăng nhẹ.", "Bánh7", "870 ly"]  # hai ô liền nhau của cùng một hàng
+
+
+def test_sua_mot_cau_thi_chi_cau_do_sang_khong_sang_ca_doan(p):  # noqa: F811
+    r = p.evaluate("""async () => {
+      const { taoTinZero } = await import("/web/js/tin.js"), v = taoTinZero({ ma: "x", trang_thai: "dang", chu: "Câu một đúng. Câu hai sai. Câu ba đúng.", luc: Date.now() }, [], { doi() {} }); document.body.append(v.el);
+      v.kiem("viet_lai", "", ["Câu hai sai."]); v.chuSua("Câu một đúng. Câu hai đã sửa. Câu ba đúng.", [{ cu: "Câu một đúng. Câu hai sai.", moi: "Câu một đúng. Câu hai đã sửa." }]);
+      const o = v.el.querySelector(".van-ban"), dau = [[...CSS.highlights.get("vua-sua")].map(String), v.el.querySelectorAll(".vua-sua").length, CSS.highlights.has("dang-soat"), getComputedStyle(o).getPropertyValue("--sang")];
+      o.getAnimations().forEach((a) => a.finish()); await new Promise((r) => setTimeout(r, 50));
+      return [...dau, CSS.highlights.has("vua-sua")]; }""")
+    assert r == [["Câu hai đã sửa."], 0, False, "100%", False]
+
+
+def test_chu_con_dang_chay_thi_chua_bay_hang_soat(p):  # noqa: F811
+    r = p.evaluate("""async () => {
+      const { taoTinZero } = await import("/web/js/tin.js"), v = taoTinZero({ ma: "x", trang_thai: "dang", chu: "", luc: Date.now() }, [], { doi() {} }), dai = "Một câu khá dài. ".repeat(30).trim(); document.body.append(v.el);
+      v.chu(dai); v.kiem("dang", "Đang đối chiếu", []);
+      let som = 0; const chua = () => v.el.querySelector(".van-ban").textContent.length < dai.length;
+      while (chua()) { if (v.el.querySelector(".hang-soat")) som++; await new Promise(requestAnimationFrame); }
+      return [som, !!v.el.querySelector(".hang-soat")]; }""")
+    assert r == [0, True]
+
+
+def test_go_cau_moi_luc_cau_truoc_dang_soat_thi_zero_lam_ngay(p):  # noqa: F811
+    hoi(p, "noi Đã gửi thư, soát lâu.")
+    expect(p.locator(".hang-soat")).to_be_visible()
+    hoi(p, "noi câu hai")
+    expect(p.locator(".tin.zero").nth(1).locator(".van-ban")).to_have_text("câu hai")
+    expect(p.locator(".hang-soat")).to_have_count(1)  # câu một vẫn còn đang soát
+    expect(p.get_by_text("Làm ngay sau câu trên")).to_have_count(0)
+    p.get_by_role("button", name="Thôi soát").click()
+    expect(p.locator(".zero .tin-nut")).to_have_count(2)
+
+
+@pytest.mark.parametrize("rong, thu", [(1280, False), (1040, True), (900, True), (820, True), (700, False)])
+def test_gui_cau_dau_thi_ban_mo_di_van_dung_dang_cu(p, tam, rong, thu):  # noqa: F811
+    """Bản chép của bàn đo suốt quãng nó còn trên màn: các cột phải đứng đúng chỗ như trước khi bấm."""
+    tam.goi("POST", "/api/cua-toi", loai="viec", ten="Gọi thợ sửa máy xay", luc="2026-12-26")
+    p.set_viewport_size({"width": rong, "height": 800})
+    p.evaluate("(thu) => localStorage.setItem('zero.thu_ben', thu ? '1' : '')", thu)
+    p.goto(p.url.split("#")[0] + "#/tro-chuyen")
+    p.reload()
+    expect(p.locator(".ban-the:visible").first).to_be_visible()
+    r = p.evaluate("""async () => {
+      const cot = (goc) => [...goc.querySelectorAll(".ban-the")].filter((e) => e.offsetWidth).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; });
+      let truoc; const lech = [], o = document.querySelector(".soan textarea"); o.value = "noi một"; o.dispatchEvent(new Event("input", { bubbles: true })); await new Promise((r) => setTimeout(r, 60));
+      const canh = new MutationObserver(() => { const b = document.querySelector(".bong-di:has(.ban-the)"); if (b && !lech.length) lech.push(JSON.stringify(cot(b)) === JSON.stringify(truoc) ? 0 : [truoc, cot(b)]); }); canh.observe(document.body, { childList: true, subtree: true });
+      document.querySelectorAll(".ban-the").forEach((e) => { e.hidden = false; }); truoc = cot(document.querySelector(".duoi-soan")); // đủ ba cột như một tiệm đang có việc và khách. Đo và bấm liền một nhịp, bàn tự cập nhật xen vào giữa thì hai bên khác nhau oan
+      document.querySelector(".nut-gui:not(.nut-dung)").click(); await new Promise((r) => setTimeout(r, 400)); canh.disconnect();
+      return [truoc.length, lech]; }""")
+    assert r == [3, [0]], r
+
+
+def test_cau_hoi_dau_doi_loi_chao_tat_roi_moi_hien(p):  # noqa: F811
+    r = p.evaluate("""async () => {
+      const o = document.querySelector(".soan textarea"); o.value = "noi một"; o.dispatchEvent(new Event("input", { bubbles: true }));
+      let chong = 0, khung = 0; document.querySelector(".nut-gui:not(.nut-dung)").click();
+      for (const het = performance.now() + 400; performance.now() < het;) { khung++; const chao = [...document.querySelectorAll(".bong-di")].some((e) => +getComputedStyle(e).opacity > 0.05), moi = [...document.querySelectorAll(".tin.nguoi, .tin.zero")].some((e) => +getComputedStyle(e).opacity > 0.05); if (chao && moi) chong++; await new Promise(requestAnimationFrame); }
+      return [khung > 3, chong]; }""")
+    assert r == [True, 0]
+
+
+@pytest.mark.parametrize("rong", [1280, 390])
+def test_nut_lui_dong_ngan_tep_truoc_chua_roi_cuoc(p, rong):  # noqa: F811
+    p.set_viewport_size({"width": rong, "height": 844})
+    hoi(p, "zero ghi_bang " + json.dumps({"tep": "Lùi.xlsx", "viec": [{"trang": "A", "dong": [["Món", "Giá"], ["Trà", 5]]}]}, ensure_ascii=False))
+    expect(p.locator(".zero .tin-nut")).to_be_visible()
+    cuoc, ngan, mo = p.url, p.locator(".ngan-xem"), p.locator(".the-tep").get_by_role("button", name="Mở")
+    mo.click()
+    expect(ngan.locator(".tep-bang")).to_be_visible()
+    p.go_back()
+    expect(ngan).to_be_hidden()
+    assert p.url == cuoc
+    p.wait_for_function("!document.querySelector('.the-tep').style.viewTransitionName && !document.body.classList.contains('dang-no')")
+    mo.click()
+    expect(ngan.locator(".tep-bang")).to_be_visible()
+    p.wait_for_function("!document.body.classList.contains('dang-no')")
+    p.evaluate("document.activeElement?.blur()")
+    p.keyboard.press("Escape")  # tiêu điểm không nằm trong ô nào: Esc đóng ngăn
+    expect(ngan).to_be_hidden()
+    assert p.url == cuoc and p.evaluate("history.state?.xem ?? null") is None  # nấc đã thêm lúc mở cũng được rút
 
 
 def test_soat_ra_mot_cho_sai_thi_chi_doan_do_doi_doan_khac_dung_yen(p):  # noqa: F811

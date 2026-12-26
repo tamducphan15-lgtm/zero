@@ -90,7 +90,7 @@ def _ghi(b: str, n: dict, d: dict, cu: dict | None) -> str:
             kho.ghi(b, "DELETE FROM phong_nguoi WHERE phong=? AND nguoi=?", ma, x)
         for x in moi - co:
             kho.them(b, "phong_nguoi", phong=ma, nguoi=x, luc=kho.bay_gio())
-            bao.gui(b, x, "ket_qua", f"{n['ten']} mời {anh(x)} vào dự án {cot['ten']}", "Mở trang Trò chuyện, dự án nằm ở cột bên trái.", viec="du-an/" + ma)
+            bao.gui(b, x, "moi", f"{n['ten']} mời {bao.NGUOI_XEM} vào dự án {cot['ten']}", "Dự án nằm ở thanh bên, mục Dự án.", viec="du-an/" + ma)
     return ma
 
 

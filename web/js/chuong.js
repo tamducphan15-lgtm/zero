@@ -5,8 +5,8 @@ import { gop } from "./mang.js";
 import { anh } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
 
-const HINH = { ket_qua: "xong", chua_lam: "dong", nhac: "chuong", can_quyet: "hoi", hong: "canh_bao", da_xong: "xong" };
-const RA_SAO = { ket_qua: "Xong", chua_lam: "Chưa làm", nhac: "Lời nhắc", can_quyet: "Cần bấm", hong: "Cần xem", da_xong: "Đã xong" }; // da_xong: từng cần bấm, nay có người bấm rồi
+const HINH = { ket_qua: "xong", moi: "them", chua_lam: "dong", nhac: "chuong", can_quyet: "hoi", hong: "canh_bao", da_xong: "xong" };
+const RA_SAO = { ket_qua: "Xong", moi: "Lời mời", chua_lam: "Chưa làm", nhac: "Lời nhắc", can_quyet: "Cần bấm", hong: "Cần xem", da_xong: "Đã xong" }; // da_xong: từng cần bấm, nay có người bấm rồi
 const diaChi = (b) => (b.hoi_thoai && (b.tin || !b.viec || b.loai === "nhac") ? `#/tro-chuyen/${b.hoi_thoai}${b.tin ? "/" + b.tin : ""}` : b.viec.includes("/") ? "#/" + b.viec.split("/", 2).join("/") : `#/viec/${b.viec}`);
 const GOP = "khach-gop", laKhach = (b) => /^khach\/(?!kenh)/.test(b.viec || "");
 const dangThay = (b) => !document.hidden && (location.hash.startsWith("#/viec") && b.viec && !b.viec.includes("/") || location.hash.startsWith("#/khach") && laKhach(b)); // đang đứng ở trang Việc hay trang Khách thì thứ đó đã hiện ngay trước mắt // "quy-trinh/<mã>", "cua-toi/<mã>/<lần nhắc>" là mở trang khác trang Việc
@@ -48,7 +48,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, demViec, tinHieu) {
   const veDong = (b) => h("li", {}, h("a", { href: diaChi(b), class: b.da_doc ? "" : "chua-doc", onclick: () => { mo(false); daXem(b); } },
     h("span", { class: "chuong-hinh l-" + b.loai }, bieu(HINH[b.loai], 16)),
     h("span", { class: "chuong-than" }, h("strong", {}, b.tieu_de), b.chu && h("span", { class: "chuong-chu" }, b.chu),
-      h("span", { class: "chuong-luc" }, `${b.loai === "ket_qua" && String(b.viec || "").startsWith("khach/") ? "Khách nhắn" : RA_SAO[b.loai]} · ${ngayGio(b.luc)}`)), !b.da_doc && h("span", { class: "an-mat" }, "Chưa đọc")), gop.nutChuong.map((f) => f(b)));
+      h("span", { class: "chuong-luc" }, `${b.gop && { ket_qua: "Khách nhắn", can_quyet: "Khách đợi" }[b.loai] || RA_SAO[b.loai]} · ${ngayGio(b.luc)}`)), !b.da_doc && h("span", { class: "an-mat" }, "Chưa đọc")), gop.nutChuong.map((f) => f(b)));
   function ve() {
     nutHet.hidden = !ds.some((b) => !b.da_doc);
     khung.replaceChildren(...(ds.length ? ds.map(veDong) : [h("li", { class: "nho giua" }, "Chưa có gì. Lời nhắc, kết quả việc theo lịch và thẻ cần bấm sẽ hiện ở đây.")]));
@@ -70,7 +70,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, demViec, tinHieu) {
   function nhan(r) {
     const doi = JSON.stringify(ds) !== JSON.stringify(r.ds); let moi = daThay ? r.ds.filter((b) => !daThay.has(b.ma) && !b.da_doc) : [];
     ds = r.ds; daThay = new Set(ds.map((b) => b.ma));
-    so.hidden = !r.chua_doc; so.textContent = r.chua_doc > 99 ? "99+" : r.chua_doc;
+    so.hidden = !r.chua_doc; // chỉ một chấm, con số nằm ở lời rê và tên cho trình đọc
     const nhanNut = r.chua_doc ? `Thông báo, ${r.chua_doc} chưa đọc` : "Thông báo";
     nutChuong.setAttribute("aria-label", nhanNut); nutChuong.title = nhanNut; dispatchEvent(new CustomEvent("chuong-so", { detail: r.chua_doc }));
     datTieuDe({ so: r.chua_doc });

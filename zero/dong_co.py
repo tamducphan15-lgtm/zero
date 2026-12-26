@@ -132,7 +132,7 @@ def _dung_lenh(yc: YeuCau) -> list[str]:
     if yc.chon.muc:
         co += ["--effort", yc.chon.muc]
     if yc.phien:
-        co += ["--resume", yc.phien]
+        co += ["--resume", yc.phien] + (["--fork-session", "--no-session-persistence"] if yc.chi_doc else [])  # viết lại là việc bên lề: câu kế có khi đang chạy trong chính phiên đó
     if "zero" in yc.mcp and not yc.them:  # lúc đo, hộp không có hoi_quyen: Claude Code thấy thiếu là dừng
         co += ["--permission-prompt-tool", "mcp__zero__hoi_quyen"]
         moc, truoc = ([{"hooks": [{"type": "http", "url": yc.mcp["zero"]["url"].replace("/mcp/", d), "timeout": 20}]}] for d in ("/api/moc/", "/api/truoc-buoc/"))
@@ -287,8 +287,8 @@ def dich_loi(ket: dict, stderr: str) -> Loi:
     if any(c in thap for c in ("unable to connect", "connection error", "enotfound", "econnrefused", "fetch failed")):
         return TamNghi(f"Không nối được tới Claude. Claude báo: {goc}", "Kiểm tra mạng của máy rồi gửi lại.", 503, "mang")
     if "prompt is too long" in thap:
-        return Loi("Hội thoại này đã quá dài, Claude không nhận thêm.", "Mở hội thoại mới rồi hỏi tiếp.", 503, "model")
-    return Loi(f"Claude Code dừng giữa chừng. Lý do: {goc or 'không báo lý do'}", "Gửi lại câu này. Nếu vẫn lỗi, mở hội thoại mới.", 503, "model")
+        return Loi("Cuộc này đã dài quá.", "Bấm Cuộc mới rồi hỏi tiếp.", 503, "model")
+    return Loi("Claude dừng giữa chừng." + (f" Lý do: {goc}" if goc else ""), "Gửi lại câu này. Vẫn lỗi thì mở cuộc mới.", 503, "model")
 
 
 def model_khac(model_chinh: str | None) -> str:

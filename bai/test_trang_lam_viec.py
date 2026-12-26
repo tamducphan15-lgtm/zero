@@ -240,7 +240,7 @@ def test_quy_trinh_ba_cach_lap_va_o_tim(p, tam):  # noqa: F811
     dong.get_by_role("button", name=re.compile("^Nhập kho")).click()
     expect(dong.locator(".ds-buoc")).to_contain_text("Một")
     expect(dong.get_by_label("Lần này làm về gì?")).to_be_visible()
-    dong.get_by_role("button", name="Việc với quy trình Nhập kho").click()
+    dong.get_by_role("button", name="Tuỳ chọn cho quy trình Nhập kho").click()
     expect(p.get_by_role("menuitem")).to_have_text(["Sửa", "Xuất ra tệp", "Xoá"])
     p.get_by_role("menuitem", name="Sửa").click()
     expect(dong.get_by_label("Tên quy trình")).to_be_focused()
@@ -263,7 +263,7 @@ def test_su_kien_cau_mau_mo_dung_loai_va_loc_theo_bat_tat(p, tam):  # noqa: F811
     expect(p.get_by_text("Chép địa chỉ này ngay.")).to_be_visible()  # vừa tạo thì về Tất cả để thấy địa chỉ, dù đang lọc
     the = p.locator("article", has_text="Đơn mới")
     expect(the.locator(".ud-dau").get_by_role("button")).to_have_count(2)  # Sửa và ba chấm, cạnh công tắc
-    the.get_by_role("button", name="Việc với Đơn mới").click()
+    the.get_by_role("button", name="Tuỳ chọn cho Đơn mới").click()
     expect(p.get_by_role("menuitem")).to_have_text(["Gửi thử", "Đổi mã", "Xoá"])
     p.get_by_role("menuitem", name="Gửi thử").click()
     expect(the.get_by_label("Mẫu dữ liệu")).to_be_focused()
@@ -309,6 +309,7 @@ def test_ctrl_k_tim_ra_tung_the_cua_khach_va_hop_thu_thang_mep_voi_hang_the(p, t
         expect(p.locator(".kh-tab [aria-current]")).to_have_text(go)
     p.set_viewport_size({"width": 1920, "height": 1080})
     trai = "document.querySelector('.kh-tab').getBoundingClientRect().left"
+    p.wait_for_function("document.querySelector('.ben').getBoundingClientRect().width === (document.body.classList.contains('thu-ben') ? 52 : 288)")  # thanh bên trượt xong
     cu = p.evaluate(trai)
     k = tam.goi("POST", "/api/khach/kenh", loai="web", o={"ten_mien": "tiembanh.vn", "loi_chao": "Dạ em chào"})
     p.goto("/#/khach")

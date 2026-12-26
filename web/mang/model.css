@@ -1,5 +1,5 @@
 /* Khối Model ở trang Cài đặt */
-.md-dang { padding: var(--space-14) var(--space-16); background: var(--surface-2); border-radius: var(--radius-12); }
+.md-dang { padding-bottom: var(--space-8); }
 .md-ten { font-family: var(--font-chu-chan); font-size: var(--fs-28); font-weight: var(--fw-500); line-height: 1.25; letter-spacing: var(--ls-lon); }
 .md-ten span { font-family: var(--font); margin-left: var(--space-2); font-size: var(--fs-14); font-weight: var(--fw-400); letter-spacing: 0; color: var(--text2); }
 .ds-model { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }

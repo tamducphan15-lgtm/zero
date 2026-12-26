@@ -8,6 +8,8 @@ import pytest
 from playwright.sync_api import expect
 from test_trang import p, trinh_duyet  # noqa: F401
 
+from zero import kho, xung_ho
+
 GOC = Path(__file__).resolve().parents[1]
 CUNG = re.compile(r"anh[ ]chị", re.I)
 # Chỗ được viết sẵn "anh chị": tệp → (mấy chỗ, vì sao)
@@ -72,7 +74,7 @@ NOI = [  # (trang, chữ phải thấy, có mở nút (i) không)
     ("ky-nang", "kèm một bản mẫu {x} ưng ý", True),
     ("tep", "Điều về {x} thì cứ nói trong trò chuyện", True),
     ("nguoi", "mật khẩu của {x}, và những máy", True),
-    ("cai-dat", "là tên {x} gọi trong chat", False),
+    ("cai-dat", "là tên {x} gọi khi trò chuyện", False),
 ]
 
 
@@ -128,3 +130,25 @@ def test_loi_moi_goi_theo_nguoi_duoc_moi_khong_theo_nguoi_moi(tam, nhi, dat_goi)
     finally:
         nhi.goi("PUT", "/api/toi", goi="")
         tam.goi("POST", f"/api/bo-nao/{bo}/nguoi", nguoi=n, vao=False)
+
+
+CACH_GOI = [  # (gõ vào, Zero gọi là, tự xưng, gọi kèm tên ở lời chào)
+    ("anh", "anh", "em", "anh Tâm"), ("chị", "chị", "em", "chị Tâm"), ("Chị", "chị", "em", "chị Tâm"), ("ANH", "anh", "em", "anh Tâm"), ("cô", "cô", "cháu", "cô Tâm"), ("sếp", "sếp", "em", "sếp Tâm"),
+    ("cô Ba", "cô Ba", "cháu", "cô Ba"), ("Cô Ba", "cô Ba", "cháu", "cô Ba"), ("Bống", "Bống", "mình", "Bống"), ("bạn", "bạn", "mình", "Tâm"), ("Tâm", "Tâm", "mình", "Tâm"), ("", "", "", "Tâm")]
+
+
+@pytest.mark.parametrize("go, goi, xung, chao", CACH_GOI, ids=[f"{i}-{c[0]}" for i, c in enumerate(CACH_GOI)])
+def test_biet_danh_viet_dung_va_xung_dung(tam, dat_goi, go, goi, xung, chao):
+    dat_goi(go)
+    assert tam.goi("GET", "/api/toi")["nguoi"]["goi"] == goi and xung_ho.tu_xung(goi) == xung
+
+
+def test_loi_chao_goi_kem_ten_dung(p):  # noqa: F811
+    ra = p.evaluate("(ds) => import('/web/js/xung-ho.js').then((m) => ds.map((goi) => m.xungTen({ goi, ten: 'Tâm' })))", [c[1] for c in CACH_GOI])
+    assert ra == [c[3] for c in CACH_GOI]
+
+
+def test_cach_goi_da_luu_viet_hoa_tu_truoc_cung_ra_dung(tam, dat_goi):
+    n = tam.goi("GET", "/api/toi")["nguoi"]["ma"]
+    kho.sua("", "nguoi", n, goi="Chị")
+    assert tam.goi("GET", "/api/toi")["nguoi"]["goi"] == "chị" and xung_ho.anh(n) == "chị"

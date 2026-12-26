@@ -1,6 +1,6 @@
 // Trang Việc: mọi thứ chạy phía sau ở một chỗ. Cần anh chị quyết gì, đang chạy gì, sắp tới gì, nên làm gì, đã xong gì.
 import { h, conTrong, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, baoLau, gonTen, escDong, khungDs, thuong } from "./dom.js";
-import { goi, lay } from "./goi.js";
+import { goi, lay, phien } from "./goi.js";
 import { veBuoc, quyet } from "./chay-buoc.js";
 import { veThe } from "./tin.js";
 import { veVao, nutTep } from "./markdown.js";
@@ -65,7 +65,16 @@ export async function trangViec(goc, maTim) {
     r.che_do === "tat" ? baoTat() : bao("Đã giao. Xong thì báo ở chuông.");
   }, [nutNgay, nut("Thôi", () => doiO(dongGiao))]);
   // Hai nút ở hàng đầu mở cùng một ô giao việc: làm ngay, hoặc hỏi thêm giờ bằng đúng biểu mẫu của chỗ Sửa. Đóng lại thì chữ đang gõ còn nguyên
-  const nutGiao = nut("Giao việc", () => { const mo = oGiao.hidden || !oGio.hidden; doiO(() => { dongGiao(); if (mo) moGiao(nutGiao); }); if (mo) cau.focus({ preventScroll: true }); }, { bt: "them", kieu: "nut-xac-nhan", "aria-expanded": "false" });
+  // Có việc đợi người bấm thì nút cam của trang là nút ở thẻ đó, Giao việc lùi về nút phụ. Vẽ đúng vai từ khung hình đầu theo lần xem trước; chưa xem lần nào thì là nút phụ
+  const KHOA_VAI = "zero.viec_can." + phien.boNao;
+  const datVai = (can) => {
+    localStorage.setItem(KHOA_VAI, can ? "1" : "0");
+    if (nutGiao.classList.contains("nut-xac-nhan") === !can) return;
+    if (!daCoSo) { nutGiao.style.transition = "none"; requestAnimationFrame(() => requestAnimationFrame(() => { nutGiao.style.transition = ""; })); } // số vừa về lần đầu: đổi vai trong một khung hình, không phai qua màu khác
+    nutGiao.classList.toggle("nut-xac-nhan", !can);
+  };
+  let daCoSo = false;
+  const nutGiao = nut("Giao việc", () => { const mo = oGiao.hidden || !oGio.hidden; doiO(() => { dongGiao(); if (mo) moGiao(nutGiao); }); if (mo) cau.focus({ preventScroll: true }); }, { bt: "them", kieu: "bv-giao" + (localStorage.getItem(KHOA_VAI) === "0" ? " nut-xac-nhan" : ""), "aria-expanded": "false" });
   // Ô giao việc mở ra hay đóng lại thì các mục bên dưới trôi theo, không rơi cái rụp
   const doiO = (lam_) => troi(khung.ds, () => [...khung.ds.children].filter((x) => !x.hidden), lam_);
   function moGiao(b) { oGiao.hidden = false; b.setAttribute("aria-expanded", "true"); }
@@ -191,7 +200,7 @@ export async function trangViec(goc, maTim) {
     if (!goc.isConnected) return;
     if (!document.hidden) {
       try {
-        r = await lay("/bang-viec");
+        r = await lay("/bang-viec"); datVai(r.can.length > 0); daCoSo = true;
         const moi = [r.can.length, r.viec.filter((v) => dangChay(v) || vuaGiao(v)).length, r.team.length, r.dai.length].join();
         if (demCu !== moi) { demCu = moi; dispatchEvent(new Event("viec-doi")); } // dòng đếm ở thanh trên đổi theo ngay, không đợi lần hỏi kế
         goc.querySelector(":scope > .bao")?.remove(); bay(); } catch (e) { if (!r) { goc.querySelector(":scope > .bao")?.remove(); goc.append(khoiLoi(e, nap)); } }

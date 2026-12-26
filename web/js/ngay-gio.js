@@ -11,7 +11,7 @@ export function ngayGio(luc, { gio = true, gon = false, nay: bayGio = new Date()
   const so = `${d.getDate()}/${d.getMonth() + 1}${d.getFullYear() === nay.getFullYear() ? "" : "/" + d.getFullYear()}`, coGio = gio && !chiNgay;
   const gioChu = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
   if (coGio && !cach && (gon || d <= nay)) return gioChu; // đã qua trong hôm nay thì chỉ giờ là đủ
-  if (coGio && !gon && (cach === 0 || cach === 1)) return `${gioChu} ${buoi(d.getHours())} ${cach ? "mai" : "nay"}`;
+  if (coGio && !gon && (cach === 0 || cach === 1)) return `${gioChu} ${cach && d.getHours() < 5 ? "sáng" : buoi(d.getHours())} ${cach ? "mai" : "nay"}`;
   const ngay = { 0: "hôm nay", 1: "ngày mai", "-1": "hôm qua" }[cach] || (cach > 1 && cach < 7 ? `${THU[d.getDay()]} ${so}` : so);
   return gon ? hoaDau(ngay) : coGio ? `${gioChu} ${ngay}` : ngay;
 }

@@ -356,7 +356,7 @@ def test_tin_tien_do_chi_mot_cai_im_lang_roi_nhuong_cho_cau_tra_loi_moi(may, tg)
     doi(lambda: any("Đang làm dở" in l.chu for l in list(luot.dang_chay.values())))
     may.bam(td, "Dừng")
     t = may.tra("Đã dừng")
-    assert "Đang làm dở" in t["chu"] and t["message_id"] > td["message_id"] and "Thử lại" in str(t["nut"])
+    assert "Đang làm\n" in t["chu"] and t["message_id"] > td["message_id"] and "Thử lại" in str(t["nut"])
     doi(lambda: not [x for x in may.tin() if x["message_id"] == td["message_id"]])
 
 

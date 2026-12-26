@@ -69,7 +69,7 @@ async function trangChiaSe(goc) {
   function bay() {
     khung.datLoc(LOC.map(([ma, ten, bt, hop_]) => ({ ma, ten, bt, so: r.ds.filter(hop_).length, nhom: ma === "tep" && "Loại" })));
     const q = thuong(oTim.value.trim()), ds = r.ds.filter((c) => LOC.find(([ma]) => ma === loc)[3](c) && thuong(c.ten + " " + c.url).includes(q)).sort((a, b) => (b.trang_thai === "dang") - (a.trang_thai === "dang"));
-    khung.ds.replaceChildren(...[ds.length ? h("ul", { class: "ds-the" }, ds.map(the)) : conTrong(q ? "Không có liên kết nào khớp." : r.ds.length ? "Mục này chưa có liên kết nào." : "Chưa chia sẻ gì. Bấm Chia sẻ tệp để lấy liên kết gửi đi."),
+    khung.ds.replaceChildren(...[ds.length ? h("ul", { class: "ds-the" }, ds.map(the)) : q || r.ds.length ? conTrong(q ? "Không có liên kết nào khớp." : "Mục này chưa có liên kết nào.") : conTrong("Chưa chia sẻ gì. Chọn một tệp là có ngay liên kết để gửi cho người khác.", nut("Chia sẻ một tệp", chonTep)),
       ds.some((c) => c.trang_thai !== "dang") && h("p", { class: "nho" }, "Liên kết đã tắt hoặc hết hạn giữ 30 ngày rồi bỏ hẳn."), noiCho(r.cach)].filter(Boolean));
   }
   const napLai = async () => {
@@ -83,7 +83,7 @@ async function trangChiaSe(goc) {
       h("p", { class: "dia-chi" }, c.url),
       h("p", { class: "nho" }, [c.luot_xem ? `${c.luot_xem} lượt xem, lần cuối ${ngayGio(c.xem_cuoi)}` : "Chưa ai xem", dang && (con > 1 ? `còn ${con} ngày` : "hết hạn trong hôm nay"), c.loai === "chat" ? "cuộc trò chuyện" : c.song ? "luôn là bản mới nhất" : "bản lúc " + ngayGio(c.luc), c.nguoi && `${c.nguoi} tạo`].filter(Boolean).join(" · ")),
       c.mat_tep && h("p", { class: "nhac" }, bieu("canh_bao", 16), "Tệp gốc đã bị xoá hoặc chuyển đi, người xem không mở được.")),
-    h("div", { class: "hang" }, dang ? [nutChep(c, "hep-hinh"), thucDon("Việc với " + c.ten, "ba_cham", () => [...viecPhu(c), ["sua", "Sửa", () => suaLienKet(c, napLai)], ["dung", "Thu hồi", lam(async () => { await sua({ bat: false }); bao(`Đã thu hồi ${c.ten}, không ai mở được nữa.`, { hoanTac: lam(() => sua({ bat: true })) }); }), true]])]
+    h("div", { class: "hang" }, dang ? [nutChep(c, "hep-hinh"), thucDon("Tuỳ chọn cho " + c.ten, "ba_cham", () => [...viecPhu(c), ["sua", "Sửa", () => suaLienKet(c, napLai)], ["dung", "Thu hồi", lam(async () => { await sua({ bat: false }); bao(`Đã thu hồi ${c.ten}, không ai mở được nữa.`, { hoanTac: lam(() => sua({ bat: true })) }); }), true]])]
       : c.trang_thai === "tat" && con > 0 ? nut("Mở lại", lam(() => sua({ bat: true })), { bt: "thu_lai" }) : nut("Mở lại 30 ngày", lam(() => sua({ bat: true, so_ngay: 30 })), { bt: "thu_lai" })));
   };
   const nghe = () => (goc.isConnected ? napLai() : removeEventListener("chia-se", nghe));

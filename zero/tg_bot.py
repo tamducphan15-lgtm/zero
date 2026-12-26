@@ -612,6 +612,7 @@ class Bot:
         b = kho.mot(self.bo_nao, "SELECT * FROM bao WHERE ma=?", d["khoa"])
         if not b:
             return self._het(d)
+        b = bao.viet(b)
         nut = [[("Hỏi tiếp việc này", f"c:{b['hoi_thoai']}")]] if b["hoi_thoai"] else []
         from .mang import quy_trinh
         if b["viec"].startswith("cua-toi/"):

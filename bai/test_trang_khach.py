@@ -357,9 +357,20 @@ def test_tra_loi_xong_thi_moi_sang_khach_dang_doi_ke_tiep(p, lan, dia_chi, tam):
     expect(o).to_have_value("")
     o.press("Enter")
     expect(p.locator(".kh-ai h2")).to_have_text("Chị Ngọc")
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    kho.ghi(nao, "UPDATE kh_cuoc SET cho_luc='', can='' WHERE ma<>?", p.url.split("/")[-1])
+    don = don_khach._them(nao, "don", kho.mot(nao, "SELECT * FROM kh_cuoc WHERE ma=?", p.url.split("/")[-1]), {"mon": [{"ten": "Trà đào", "sl": 1, "gia": 45000, "ghi": ""}], "luc": "", "ten": "Chị Ngọc", "dien_thoai": "", "dia_chi": "", "ghi": "", "lay": True})
+    so_don = p.locator(".kh-so-don")
+    expect(so_don).to_have_text(re.compile(r"\d"), timeout=10000)
     o.fill("Dạ 45.000 đ ạ")
     o.press("Enter")
     expect(p.locator(".kh-ke")).to_contain_text("Đã trả lời hết khách đang chờ")
+    # Còn đơn đợi xác nhận thì chỉ thẻ Đơn và lịch có số: khách đang đợi về 0 ở bộ lọc, thanh bên và màn chào
+    expect(p.locator(".kh-ke")).to_contain_text(f"Xem {so_don.inner_text()} đơn đợi xác nhận")
+    expect(p.locator('.muc[href="#/khach"]')).not_to_have_attribute("data-moi", re.compile("."), timeout=10000)
+    expect(p.locator(".kh-loc button", has_text="Chờ người").locator(".kh-so")).to_have_count(0, timeout=10000)
+    assert tam.goi("GET", "/api/ban-sang")["khach"]["so"] == 0
+    tam.goi("POST", f"/api/don-khach/{don}/bo")
 
 
 def test_gui_roi_thi_cau_zero_soan_ve_muon_khong_nhay_vao_o(p, lan, dia_chi, tam):  # noqa: F811
@@ -533,3 +544,59 @@ def test_dien_thoai_loi_moi_cai_nam_cuoi_man_chao_khong_che_trang_khach(trinh_du
     q.wait_for_timeout(2500)
     expect(moi).to_have_count(0)
     cx.close()
+
+
+def test_enter_gap_loi_nhac_xem_lai_thi_lan_dau_chi_dua_mat_toi_do_lan_sau_moi_gui(p, lan, dia_chi, tam):  # noqa: F811
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot nhắc", chuyen_gia="moi", dat={"shop": "Tiệm Nhắc"})["ma"]
+    ma = khach_hoi(dia_chi, lan, tam, "Cậu Tám", "Hộp quà sao đáp: Dạ hộp quà 260.000đ ạ")
+    p.set_viewport_size({"width": 1280, "height": 800})
+    p.goto("/#/khach/" + ma)
+    o, nhac = p.get_by_role("textbox", name="Trả lời khách"), p.locator(".kh-ghi")
+    expect(nhac).to_have_text(re.compile("Câu này báo giá 260.000đ mà Zero chưa thấy trong tài liệu của tiệm. .+ xem lại giúp."), timeout=15000)
+    da_gui = lambda: kho.mot(nao, "SELECT count(*) n FROM kh_tin WHERE cuoc=? AND vai<>'khach'", ma)["n"]  # noqa: E731
+    p.wait_for_timeout(600)
+    o.press("Enter")
+    o.press("Enter")  # lướt tay hai lần liền cũng chưa gửi
+    expect(nhac).to_have_class(re.compile("nhin"))
+    expect(p.get_by_role("button", name="Gửi dù vậy")).to_be_visible()
+    p.wait_for_timeout(500)
+    assert da_gui() == 0 and o.input_value() == "Dạ hộp quà 260.000đ ạ"
+    o.press("Enter")
+    expect(o).to_have_value("")
+    expect(p.get_by_role("button", name="Gửi", exact=True)).to_be_visible()
+    p.wait_for_timeout(500)
+    assert da_gui() == 1
+    tam.goi("DELETE", f"/api/bot-khach/{bot}")
+
+
+def test_hop_thu_mot_hang_loc_nhieu_nhat_ba_bac_cao_va_loc_them_nam_trong_bang(p, lan, tam):  # noqa: F811
+    c = tam.goi("GET", "/api/khach/cuoc")["ds"][0]["ma"]
+    tam.goi("PATCH", "/api/khach/cuoc/" + c, nhan=["Khách sỉ"])
+    p.set_viewport_size({"width": 1280, "height": 800})
+    p.goto("/#/khach/" + c)
+    expect(p.locator(".kh-soan")).to_be_visible()
+    do = p.evaluate("""() => { const cao = (s) => [...new Set([...document.querySelectorAll(s)].filter((e) => e.checkVisibility()).map((e) => Math.round(e.getBoundingClientRect().height)))], l = document.querySelector('.kh-trai > .kh-loc');
+        return { dau: document.querySelector('.kh-dong').getBoundingClientRect().top - document.querySelector('.kh').getBoundingClientRect().top, cao: cao('.kh :is(button:not(.kh-anh), a.nut, select, input:not([type=checkbox]))'), tran: l.scrollWidth - l.clientWidth, hang: new Set([...l.children].map((e) => e.offsetTop)).size }; }""")
+    assert do["dau"] < 100 and len(do["cao"]) <= 3 and do["tran"] <= 0 and do["hang"] == 1, do  # trước: khách đầu tiên cách mép khung 174px, bảy bậc cao
+    p.get_by_role("button", name="Lọc thêm").click()
+    p.get_by_label("Nhãn", exact=True).select_option("Khách sỉ")
+    expect(p.locator(".kh-dong")).to_have_count(1)
+    p.keyboard.press("Escape")
+    expect(p.get_by_role("button", name="Lọc thêm, đang lọc theo nhãn")).to_be_visible()
+    p.locator(".kh-trai").get_by_role("button", name="Tất cả").click()
+    expect(p.get_by_role("button", name="Lọc thêm", exact=True)).to_be_visible()
+    tam.goi("PATCH", "/api/khach/cuoc/" + c, nhan=[])
+
+
+def test_khung_chat_tren_website_cung_dang_giay_va_da_go_thi_ra_trang_tu_te(trinh_duyet, lan, dia_chi):  # noqa: F811
+    x = trinh_duyet.new_context(viewport={"width": 380, "height": 560}, base_url=dia_chi, color_scheme="light")
+    t = x.new_page()
+    t.goto("/s/khung/" + lan.k["ngoai"])
+    expect(t.locator(".kk-chao")).to_have_text("Dạ em chào anh chị")
+    do = t.evaluate("() => { const n = document.querySelector('.kk-gui').getBoundingClientRect(), g = getComputedStyle; return { nut: [n.width, n.height], nen: g(document.getElementById('goc')).backgroundColor, bo: g(document.querySelector('.kk-go')).borderTopLeftRadius, dau: document.querySelector('.kk-dau').offsetHeight }; }")
+    assert do["nut"][0] == do["nut"][1] and do["nen"] == "rgb(250, 249, 245)" and do["bo"] in ("20px", "28px") and do["dau"] >= 56, do
+    tra = t.goto("/s/khung/w-da-go")
+    assert tra.status == 404 and "text/html" in tra.headers["content-type"]
+    expect(t.get_by_role("heading", name="Khung chat này không còn.")).to_be_visible()
+    x.close()

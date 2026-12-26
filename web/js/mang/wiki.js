@@ -51,7 +51,7 @@ async function veMot(goc, ten) {
     try { t = await lay("/wiki/trang?ten=" + encodeURIComponent(ten)); } catch (e) { khung.replaceChildren(khoiLoi(e, nap)); return; }
     khung.replaceChildren(...(t.co ? co(t) : chua(t)));
   }
-  const chua = (t) => [h("h2", { class: "wiki-ten" }, t.ten), h("div", { class: "trong" }, bieu("wiki", 28), h("h2", {}, "Chưa có ghi chú này"),
+  const chua = (t) => [h("h1", { class: "wiki-ten" }, t.ten), h("div", { class: "trong" }, bieu("wiki", 28), h("h2", {}, "Chưa có ghi chú này"),
     t.gan.length > 0 && h("p", {}, "Tên gần giống: ", t.gan.map((g, i) => [i ? ", " : "", noiWiki(g.duong, g.ten)])),
     t.nhac_o.length > 0 && h("p", {}, "Được nhắc ở: ", t.nhac_o.map((g, i) => [i ? ", " : "", noiWiki(g.duong, g.ten)])),
     nut("Tạo ghi chú", lamNut(async () => { const { duong } = await goi("POST", "/wiki/xu-ly", { viec: "tao", den: t.ten }); sangSua(duong); }), { bt: "them", kieu: "nut-xac-nhan" }))];
@@ -66,11 +66,11 @@ async function veMot(goc, ten) {
     gan(than, t.nguon);
     const laNgay = /^Ghi chú ngày\//.test(t.duong), dauTrang = /^# (.+)\n?/.exec(t.chu);
     if (dauTrang) than.firstChild?.remove();
-    return [h("header", { class: "wiki-dau-trang" }, h("h2", { class: "wiki-ten" }, dauTrang ? dauTrang[1] : t.ten),
+    return [h("header", { class: "wiki-dau-trang" }, h("h1", { class: "wiki-ten" }, dauTrang ? dauTrang[1] : t.ten),
       h("p", { class: "nho" }, [thuMuc(t.duong), t.sua ? `sửa ${ngayGio(t.sua)}` : "chưa có chữ nào", t.ten_khac.length && "còn gọi: " + t.ten_khac.join(", ")].filter(Boolean).join(" · "), t.xem_lai && [" · ", h("span", { class: t.qua_han ? "huy cho" : "" }, (t.qua_han ? "Quá hạn xem lại từ " : "xem lại ") + ngay(t.xem_lai))]),
       h("div", { class: "hang" }, !t.chua_co_tep && nut("Sửa", () => sangSua(t.duong), { bt: "sua" }),
         t.qua_han && nut("Vẫn đúng", lamNut(async () => { await goi("POST", "/wiki/xu-ly", { viec: "van_dung", duong: t.duong }); nap(); }), { bt: "xong" }), !t.chua_co_tep && [h("a", { class: "nut", href: "#/do-thi/" + encodeURIComponent(t.duong) }, bieu("do_thi"), "Xem trong đồ thị"),
-          thucDon("Việc với ghi chú này", "ba_cham", () => [["sua", "Đổi tên", () => doiTen(t.duong, (d) => location.replace(dia(d)))], ["thu_muc", "Chuyển chỗ", () => chuyenCho(dc, (d) => location.replace(dia(d)))],
+          thucDon("Tuỳ chọn cho ghi chú này", "ba_cham", () => [["sua", "Đổi tên", () => doiTen(t.duong, (d) => location.replace(dia(d)))], ["thu_muc", "Chuyển chỗ", () => chuyenCho(dc, (d) => location.replace(dia(d)))],
             ["tep", "Mở ở trang Tệp", () => { location.hash = diaTrang(t.duong); }], ["xoa", "Xoá", () => boTep(dc, (coLai) => { location.hash = coLai ? dia(t.duong) : "#/wiki"; })]])])),
     t.chu.trim() ? than : h("p", { class: "nho" }, "Ghi chú còn trống. Bấm Sửa để viết."),
     laNgay && ghiNhanh(nap),

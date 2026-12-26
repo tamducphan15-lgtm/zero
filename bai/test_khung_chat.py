@@ -194,6 +194,14 @@ def test_sua_cau_luc_zero_con_dang_tra_loi_thi_dung_cau_do_va_tep_ve_ban_truoc(t
 
 
 # ---------- gợi ý ----------
+@pytest.mark.parametrize("cau, goi, zero_noi", [
+    ("Anh tả tiếp cái bàn ngoài hiên đi anh, lúc đó trời thế nào?", "anh", True), ("Anh thử đổi góc kể nhé anh", "anh", True), ("Chị cho em biết ngân sách", "chị", True),
+    ("Em tính lại giúp anh theo giá mới", "anh", False), ("Làm bảng so sánh cho anh", "anh", False), ("Anh muốn thêm đoạn kể về Muối Mây", "anh", False), ("Xuất ra Excel giúp tôi", "", False)])
+def test_cau_goi_y_viet_bang_giong_zero_thi_bo(cau, goi, zero_noi):
+    from zero.mang import tro_chuyen
+    assert tro_chuyen._giong_zero(cau, goi) is zero_noi
+
+
 def test_goi_y_chi_hoi_model_mot_lan_va_tat_duoc(tam):
     ht, tin = tam.gui("doanh thu tuần này")
     tam.nghe(tin)

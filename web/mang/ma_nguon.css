@@ -21,8 +21,8 @@
 .mn-dau { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-12); border-bottom: 1px solid var(--hairline); }
 .mn-dau > .nut-hinh svg { transform: rotate(-90deg); }
 .mn-ten { flex: 1; min-width: 180px; }
-.mn-ten h2 { font-size: var(--fs-16); font-weight: var(--fw-600); }
-.mn-ten :is(h2, p) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trang-con .mn-ten h1 { font-family: var(--font); font-size: var(--fs-16); font-weight: var(--fw-600); line-height: inherit; letter-spacing: 0; }
+.mn-ten :is(h1, p) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mn-ten p svg { vertical-align: -2px; margin-right: var(--space-4); }
 .mn-dau select { width: auto; }
 .mn-khung { flex: 1; min-height: 0; display: flex; }

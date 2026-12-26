@@ -7,6 +7,37 @@ export class LoiGoi extends Error {
   constructor(loi, cach_sua, ma = 0) { super(loi); Object.assign(this, { loi, cach_sua, ma }); }
 }
 
+// ---------- mất nối ----------
+// Người canh mở lại Zero sau 10 tới 16 giây. Trong lúc đó trang tự thử lại, nối được thì tự gỡ mọi lời báo mất nối đang hiện và làm lại việc đang đợi ở nút Thử lại
+const QUA_LAU = 60000;
+const MAT = { mo: ["Zero đang tự mở lại, chừng mười giây."], lau: ["Zero vẫn chưa mở lại được.", "Trên máy chạy Zero, mở thư mục Zero rồi bấm đúp Zero.cmd."], mang: ["Máy này đang mất mạng.", "Có mạng lại là Zero tự nối."] };
+let matTu = 0; // lúc bắt đầu mất nối, 0 là đang nối được
+const kieuMat = () => (!navigator.onLine && !/^(localhost|127\.)/.test(location.hostname) ? "mang" : Date.now() - matTu > QUA_LAU ? "lau" : "mo");
+const chuMat = () => { const [loi, ...cach] = MAT[kieuMat()]; if (document.querySelector(".soan textarea")) cach.push("Chữ đang gõ vẫn còn ở ô soạn."); return [loi, cach.join(" ")]; };
+const loiMat = () => [...document.querySelectorAll(".bao-noi.loi:not(.di), .bao.loi")].filter((o) => Object.values(MAT).some(([loi]) => o.querySelector("span, p")?.textContent.startsWith(loi)));
+
+async function canhNoi() {
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 1000));
+    try { if ((await fetch(phien.chung || "/api/ban", { cache: "no-store" })).status < 502) break; } catch { /* chưa lên */ }
+    const [loi, cach] = chuMat();
+    for (const o of loiMat()) {
+      if (o.matches(".bao-noi")) { const chu = `${loi} ${cach}`.trim(), s = o.querySelector("span"); if (s.textContent !== chu) s.textContent = chu; continue; }
+      const [p, nho] = o.querySelectorAll("p"); if (p.textContent !== loi) p.textContent = loi; if (nho && nho.textContent !== cach) nho.textContent = cach;
+    }
+  }
+  matTu = 0;
+  const ds = loiMat();
+  if (!ds.length) return;
+  for (const o of ds) { const b = o.querySelector("button"); b ? b.click() : o.remove(); } // lời báo nổi: nút Đóng. Lời báo trong trang: nút Thử lại
+  (await import("./dom.js")).bao("Nối lại rồi.", { lau: 2000 });
+}
+export function matNoi(them) {
+  if (!matTu) { matTu = Date.now(); canhNoi(); }
+  const [loi, cach] = chuMat();
+  return new LoiGoi(loi, [cach, them].filter(Boolean).join(" ") || null);
+}
+
 async function gui(phuong, duong, than, tinHieu) {
   const dau = {};
   if (phien.boNao) dau["X-Bo-Nao"] = phien.boNao;
@@ -17,10 +48,11 @@ async function gui(phuong, duong, than, tinHieu) {
     tra = await fetch(phien.goc + duong, { method: phuong, headers: dau, body: than, signal: tinHieu, credentials: "same-origin" });
   } catch (e) {
     if (e.name === "AbortError") throw e;
-    throw new LoiGoi("Zero không trả lời.", "Bấm đúp Zero.cmd để mở lại, hoặc đợi vài giây nếu Zero đang tự mở lại.");
+    throw matNoi();
   }
   if (tra.ok) return tra;
   const l = await tra.json().catch(() => ({}));
+  if (!l.loi && tra.status > 501) throw matNoi(); // đường từ xa trả lời thay vì Zero đang tắt
   if (tra.status === 401 && phien.toi) phien.hetPhien();
   throw Object.assign(new LoiGoi(l.loi || "Zero gặp lỗi khi làm việc này.", l.cach_sua || (l.loi ? null : "Thử lại. Nếu vẫn lỗi, tắt Zero rồi mở lại."), tra.status), { du: l });
 }

@@ -7,7 +7,7 @@ import { h } from "../dom.js";
 import { lay, phien } from "../goi.js";
 import { MAU_LONG, TAM, trungPhang } from "./phang.js";
 
-const DAY = ["bien", "hong", "la", "nang", "muc", "cam"].map((m) => MAU_LONG[m]).concat("#A48BC4", "#5FB0A5", "#A9B85C");
+const DAY = ["bien", "hong", "la", "nang", "muc", "cam"].map((m) => MAU_LONG[m]).concat("#A48BC4", "#5FB0A5", "#A9B85C"), XAM = MAU_LONG.muc; // xám trông như đang tắt nên chỉ tới lượt khi các màu kia đã hết. Nó giữ chỗ cũ trong dãy để không ai đang có màu bị đổi màu
 const gd = () => window.giaoDien?.dat || {};
 const mauZero = () => MAU_LONG[gd().lv_mau && gd().lv_mau !== "theo" ? gd().lv_mau : gd().mau || "cam"];
 const rai = (chu) => [...chu].reduce((t, k) => (t * 31 + k.charCodeAt(0)) >>> 0, 7);
@@ -22,14 +22,15 @@ function xepMau() {
     if (!ma) continue;
     if (daCo.size === co.length) daCo.clear();
     let i = rai(ma) % co.length;
-    while (daCo.has(co[i])) i = (i + 1) % co.length;
+    while (daCo.has(co[i]) || co[i] === XAM && daCo.size < co.length - 1) i = (i + 1) % co.length;
     daCo.add(co[i]); mau.set(ma, co[i]);
   }
 }
 export function mauTrung(ma) {
   if (!ma) return mauZero();
   const co = DAY.filter((m) => m !== mauZero());
-  return mau.get(ma) || co[rai(ma) % co.length];
+  const i = rai(ma) % co.length;
+  return mau.get(ma) || co[co[i] === XAM ? (i + 1) % co.length : i];
 }
 
 const khuya = () => { const g = new Date().getHours(); return g >= 23 || g < 5; };

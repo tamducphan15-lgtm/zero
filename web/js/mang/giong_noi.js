@@ -1,7 +1,7 @@
 // Giọng nói: nói để gõ, gọi thoại, đọc to một câu trả lời, và khối Giọng nói ở trang Cài đặt.
 // Nghe có hai cách. Trình duyệt nghe: tiếng nói gửi tới hãng làm trình duyệt. Nghe trên máy: tiếng đi qua ổ cắm tới Zero trên chính máy này, không ra ngoài.
 import { h, bieu, nut, nutHinh, hop, bao, baoLoi, khoiLoi, oNhap, thuong } from "../dom.js";
-import { goi, lay, phien, LoiGoi } from "../goi.js";
+import { goi, lay, phien, LoiGoi, matNoi } from "../goi.js";
 import { anh } from "../xung-ho.js";
 
 const Nghe = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -73,7 +73,7 @@ function moO(ra) {
     else if (m.kieu === "loi") ra.loi(new LoiGoi(m.loi, m.cach_sua));
     else ra[m.kieu]?.(m.kieu === "het" || m.kieu === "viec" ? m.tin : m.chu);
   };
-  o.onclose = () => { if (!dong) ra.loi(new LoiGoi("Mất nối với Zero.", "Đợi vài giây rồi bấm lại. Vẫn không được thì bấm đúp Zero.cmd để mở lại.")); };
+  o.onclose = () => { if (!dong) ra.loi(matNoi("Nối lại xong thì bấm mic để nói tiếp.")); };
   const san = new Promise((duoc) => { o.onopen = duoc; });
   return { san, gui: (x) => o.readyState === 1 && o.send(x instanceof ArrayBuffer ? x : JSON.stringify(x)), dong() { dong = true; o.close(); } };
 }

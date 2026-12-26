@@ -5,6 +5,7 @@ from . import cach_lam, hoc, ket_noi, mang
 from .lich import THU
 from .nguoi import co_may
 from .mang import cong_su
+from .xung_ho import tu_xung
 
 CHUNG = """\
 Bạn là Zero, trợ lý riêng của {ten}{chu}. Trả lời bằng tiếng Việt có dấu, {xung}.
@@ -85,12 +86,6 @@ def da_biet(l) -> str:
 def ve_trang(ten: str) -> str:
     """Các mục của lời dẫn chung có nói trang Zero làm được gì, để người soát biết đúng điều người viết được biết."""
     return "\n".join(muc.split("\n", 1)[1].strip() for muc in CHUNG.split("\n## ") if muc.startswith(("Gửi ra ngoài", "Việc theo giờ", "Nhớ\n"))).replace("{ten}", ten)
-
-
-def tu_xung(goi: str | None) -> str:
-    """Zero tự xưng là gì với người muốn được gọi là `goi`. Trống là người đó chưa chọn."""
-    dau = (goi or "").split()[:1]
-    return "" if not dau else "em" if dau[0].lower() in ("anh", "chị") else "cháu" if dau[0].lower() in ("cô", "chú", "bác", "ông", "bà") else "mình"
 
 
 def xung(nguoi: dict) -> str:

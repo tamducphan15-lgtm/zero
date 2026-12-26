@@ -1,9 +1,21 @@
-/* Khung chat trên website của tiệm: một trang riêng, chạy trong khung nhúng. */
-#goc { flex-direction: column; background: var(--bg); }
-.kk-dau { flex: none; display: flex; align-items: center; gap: var(--space-10); padding: var(--space-12) var(--space-14); border-bottom: 1px solid var(--hairline); }
-.kk-dau h1 { flex: 1; min-width: 0; font-size: var(--fs-16); font-weight: var(--fw-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kk-go { flex: none; display: flex; align-items: flex-end; gap: var(--space-8); padding: var(--space-10); border-top: 1px solid var(--hairline); }
-.kk-go textarea { flex: 1; min-width: 0; resize: none; max-height: 120px; field-sizing: content; }
-.kk-loi { padding: 0 var(--space-12) var(--space-8); color: var(--danger-ink); font-size: var(--fs-14); }
-.kk-loi:empty { display: none; }
+/* Khung chat trên website của tiệm: một trang riêng, chạy trong khung nhúng. Cùng dáng giấy ấm với Zero, ô nhắn là bản nhỏ của ô soạn ở Trò chuyện. */
+#goc { flex-direction: column; background: var(--nen); }
+.kk-dau { flex: none; display: flex; align-items: center; gap: var(--space-10); min-height: 56px; padding: var(--space-6) var(--space-8) var(--space-6) var(--space-16); border-bottom: 1px solid var(--ke); }
+.kk-dau > svg { flex: none; }
+.kk-dau > div { flex: 1; min-width: 0; }
+.kk-dau h1 { font-size: var(--fs-16); font-weight: var(--fw-600); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kk-dau p { color: var(--chu-mo); font-size: var(--fs-12); line-height: 1.35; }
+.kh-tin { padding: var(--space-16); }
+.kk-chao { padding-bottom: var(--space-8); font: 400 var(--fs-20)/1.4 var(--font-chu-chan); color: var(--chu); overflow-wrap: anywhere; white-space: pre-wrap; }
+.kh-than-bong { padding: var(--space-8) var(--space-14); border-radius: var(--bo-16); }
+.kh-bong.ra .kh-than-bong { background: var(--mat-re); }
 .kh-bong.cho .kh-than-bong { opacity: 0.6; }
+.kk-go { flex: none; display: flex; align-items: flex-end; gap: var(--space-8); margin: 0 var(--space-12) var(--space-12); padding: var(--space-6) var(--space-6) var(--space-6) var(--space-14); background: var(--mat); border: 1px solid var(--ke); border-radius: 20px; box-shadow: var(--bong-noi); }
+.kk-go:focus-within { border-color: var(--ke-dam); }
+.kk-go textarea { flex: 1; min-width: 0; min-height: 32px; max-height: 120px; padding: 4px 0; background: none; border: 0; outline: 0; resize: none; field-sizing: content; }
+.kk-go > .kk-gui { flex: none; width: 32px; height: 32px; min-width: 0; min-height: 0; border-radius: 50%; background: var(--nut); color: var(--tren-nut); }
+.kk-gui svg { rotate: -90deg; }
+.kk-gui:hover:enabled { background: var(--nut-re); color: var(--tren-nut); }
+.kk-loi { padding: 0 var(--space-16) var(--space-8); color: var(--do); font-size: var(--fs-14); }
+.kk-loi:empty { display: none; }
+@media (hover: none) { .kk-go > .kk-gui { width: 44px; height: 44px; } .kk-go { border-radius: 28px; } .kk-go textarea { min-height: 44px; padding-block: 10px; } }

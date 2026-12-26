@@ -147,7 +147,7 @@ def dich_loi(goc: str) -> Loi:
         return dong_co.TamNghi(f"Không nối được tới ChatGPT. Codex báo: {goc}", "Kiểm tra mạng của máy rồi gửi lại.", 503, "mang")
     if any(c in thap for c in ("500", "502", "503", "high demand", "overloaded", "at capacity")):
         return dong_co.TamNghi(f"Máy chủ ChatGPT đang trục trặc. Codex báo: {goc}", "Đợi vài phút rồi gửi lại.", 503, "model")
-    return Loi(f"ChatGPT dừng giữa chừng. Lý do: {goc or 'không báo lý do'}", "Gửi lại câu này. Nếu vẫn lỗi, chọn model khác ở trang Model.", 503, "model")
+    return Loi("ChatGPT dừng giữa chừng." + (f" Lý do: {goc}" if goc else ""), "Gửi lại câu này. Nếu vẫn lỗi, chọn model khác ở trang Model.", 503, "model")
 
 
 def _chu_ky(khuon: dict) -> str:

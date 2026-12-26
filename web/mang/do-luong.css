@@ -1,5 +1,8 @@
 /* Câu kết luận đứng đầu trang số */
 .so-ket { font-family: var(--font-chu-chan); font-size: var(--fs-20); line-height: 1.4; letter-spacing: var(--ls-lon); text-wrap: pretty; }
+/* Khối số dẫn đầu của trang số nào cũng đứng thẳng trên giấy, không thẻ trắng: Số liệu, Chi phí, Chất lượng, Máy này, Model */
+.the-kinh.tren-giay { padding: 0; background: none; border-radius: 0; box-shadow: none; }
+.tren-giay { margin-bottom: var(--space-14); }
 /* Trang Chất lượng */
 .chat-luong h3 { font-size: var(--fs-14); font-weight: var(--fw-600); color: var(--text2); }
 /* Ô số chung (web/js/o-so.js) */

@@ -20,9 +20,10 @@ async function noRa(the, duong) {
   if (!document.startViewTransition || itDong.matches) return mo();
   the.style.viewTransitionName = "the-tep"; document.body.classList.add("dang-no");
   let ngan;
-  const v = document.startViewTransition(async () => { the.style.viewTransitionName = ""; await mo(); ngan = document.querySelector(".ngan-xem:not([hidden])"); if (ngan) ngan.style.viewTransitionName = "the-tep"; });
+  const v = document.startViewTransition(async () => { the.style.viewTransitionName = ""; await mo(); if (matchMedia("(max-width: 860px)").matches) the.style.visibility = "hidden"; /* màn hẹp: ngăn phủ kín cuộc, thẻ thật mà còn hiện dưới nó thì thấy hai thẻ */ ngan = document.querySelector(".ngan-xem:not([hidden])"); if (ngan) ngan.style.viewTransitionName = "the-tep"; });
   await v.finished.catch(() => {});
   if (ngan) ngan.style.viewTransitionName = "";
+  the.style.visibility = "";
   document.body.classList.remove("dang-no");
 }
 

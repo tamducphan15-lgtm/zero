@@ -221,7 +221,7 @@ def test_noi_trong_chat_them_doi_xong_bo_deu_co_bien_nhan(tam):
     c, = t["mang"]["viec_toi"]
     assert c["chu"] == "Đã thêm" and c["dong"] == "Lịch hẹn: Thợ sửa máy lạnh, 15:00 thứ Sáu, 25/12/2026, nhắc trước 30 phút" and c["doi"]
     t = noi(tam, lam="sua", ten="tho may lanh", luc="2026-12-26T09:00")
-    assert "09:00 thứ Bảy, 26/12/2026" in t["mang"]["viec_toi"][0]["dong"]
+    assert "9:00 thứ Bảy, 26/12/2026" in t["mang"]["viec_toi"][0]["dong"]
     assert "Đã có sẵn" in noi(tam, lam="them", loai="hen", ten="thợ sửa máy lạnh", luc="2026-12-26T09:00")["chu"]
     noi(tam, lam="them", loai="viec", ten="Gọi ngân hàng")
     noi(tam, lam="them", loai="viec", ten="Gọi thợ điện")

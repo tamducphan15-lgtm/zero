@@ -67,7 +67,7 @@ export const caiDat = [{ ten: "Model", thu: 10, chiChu: true, ve() {
       try {
         const k = await goi("POST", `/model/${m.may}/thu`);
         if (k.goi && k.json) bao(`${m.ten} làm được việc của Zero. Thử mất ${baoLau(k.ms)}.`);
-        else baoLoi({ loi: k.goi ? `${m.ten} trả lời được trong chat nhưng không chấm bài và gộp bài học được.` : `Model này của ${m.ten} không gọi được công cụ của Zero nên không được giao việc.`, cach_sua: k.loi || "Chọn model khác rồi thử lại." });
+        else baoLoi({ loi: k.goi ? `${m.ten} trả lời được khi trò chuyện nhưng không chấm bài và gộp bài học được.` : `Model này của ${m.ten} không gọi được công cụ của Zero nên không được giao việc.`, cach_sua: k.loi || "Chọn model khác rồi thử lại." });
       } catch (x) { baoLoi(x); }
       nap();
     };

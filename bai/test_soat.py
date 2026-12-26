@@ -35,7 +35,7 @@ def test_noi_da_gui_ma_chua_gui_thi_viet_lai_mot_lan_va_noi_that(tam):
     sk = tam.nghe(ma)
     tin = sk[-1]["tin"]
     assert [s["trang_thai"] for s in sk if s["kieu"] == "kiem"] == ["dang", "viet_lai", "viet_lai"]
-    assert [s["chu"] for s in sk if s["kieu"] == "kiem"] == ["Đang đối chiếu việc đã nói với các bước đã chạy", "Đang sửa lại chỗ chưa khớp", "Đang soát lại bản vừa sửa"]
+    assert [s["chu"] for s in sk if s["kieu"] == "kiem"] == ["Đang đối chiếu việc đã nói với các bước đã chạy", "Đang sửa lại chỗ gạch chân", "Đang soát lại bản vừa sửa"]
     assert "".join(s["them"] for s in sk if s["kieu"] == "chu") == "Đã gửi thư cho Lan."  # bản viết lại không chạy chữ chen vào bản đang đọc
     assert tin["chu"] == "CHƯA gửi được thư cho Lan." and tin["trang_thai"] == "xong"
     assert tin["kiem"]["ket_qua"] == "da_sua" and tin["kiem"]["truoc"] == "Đã gửi thư cho Lan."
@@ -52,6 +52,7 @@ def test_chi_mot_cho_sai_thi_chi_cho_do_doi_ca_bai_khong_bi_thay(tam):
     assert tin["chu"] == dung and tin["kiem"]["truoc"] == bai
     assert tin["kiem"]["sua"] == [{"cu": "Đã gửi thư cho Lan.", "moi": "Chưa gửi thư cho Lan."}]
     assert [s["chu"] for s in sk if s["kieu"] == "chu_sua"] == [dung]  # màn đổi ngay lúc sửa xong, không đợi soát lần hai
+    assert [(s["chu"], s.get("ngo")) for s in sk if s["kieu"] == "kiem"][1] == ("Đang sửa lại chỗ gạch chân", ["Đã gửi thư cho Lan."])  # chỉ đúng câu đang bị ngờ
 
 
 @pytest.mark.parametrize("ra, moi, so", [
@@ -88,6 +89,24 @@ def test_lam_tiep_sau_khi_bam_dong_y_thi_nguoi_soat_thay_ca_cau_truoc_va_the(tam
     vao = (kho.goc / "phien-gia" / "vao-soat").read_text("utf-8")
     assert "Bảng 4 món đã soạn xong." in vao.split("# Bài học")[0]
     assert 'Thẻ "Gửi bảng giá Tết", người dùng đã bấm Đồng ý' in vao and "bảng bốn món" in vao.split("# Trang Zero")[1].split("# Câu của")[0]
+
+
+def test_cau_ke_khong_doi_luot_soat_cua_cau_truoc(tam):
+    ht, mot = tam.gui("noi Đã gửi thư, soát lâu.")
+    while not any(s["kieu"] == "kiem" for s in luot.dang_chay[mot].su_kien):
+        time.sleep(0.02)
+    hai = tam.hoi("nhac lai", ht)
+    assert hai["trang_thai"] == "xong" and mot in luot.dang_chay  # câu một còn đang soát mà câu hai đã trả lời xong
+    assert "soát lâu" in hai["chu"]  # vẫn đúng một cuộc: câu hai biết chuyện câu một
+    tam.goi("POST", f"/api/tin/{mot}/dung")
+
+
+def test_cau_truoc_duoc_sua_luc_soat_thi_cau_ke_biet_ban_da_sua(tam):
+    ht, ma = tam.gui("khoi " + json.dumps("Mở đầu, sửa một chỗ.\n\nĐã gửi thư cho Lan.", ensure_ascii=False))
+    tam.nghe(ma)
+    nghe_ke = tam.hoi("Rồi sao nữa?\nvao", ht)["chu"]
+    assert "<ban_dang_thay>\nMở đầu, sửa một chỗ.\n\nChưa gửi thư cho Lan.\n</ban_dang_thay>" in nghe_ke and "Đã gửi thư" not in nghe_ke
+    assert "ban_dang_thay" not in tam.hoi("Còn gì không?\nvao", ht)["chu"]  # kể một lần là đủ, phiên đã nhớ
 
 
 def test_viet_lai_van_sai_thi_giao_kem_loi_noi_that(tam):

@@ -140,10 +140,10 @@ _THAY = re.compile(r"\A\*[^*\n]+ nên (?:câu|việc) này [^*\n]+\.\*\n\n|\n\n\
 
 
 def ke_lai(bo_nao: str, hoi_thoai: str, truoc: str = "", bo: str = "", het: bool = False, tran: int = 40_000) -> str:
-    """Chép hội thoại (tới trước một tin, nếu có) thành chữ, bỏ tin `bo`. Quá `tran` chữ thì giữ phần gần nhất. Cuộc đã nén bằng /gon thì phần cũ là bản tóm tắt, trừ khi xin `het`."""
+    """Chép hội thoại (tới trước một tin, nếu có) thành chữ, bỏ tin `bo`. Câu trả lời đã viết xong, còn đang soát (`kiem` đã có) thì cũng kể. Quá `tran` chữ thì giữ phần gần nhất. Cuộc đã nén bằng /gon thì phần cũ là bản tóm tắt, trừ khi xin `het`."""
     ra, dai = [], 0
     g = None if het else kho.mot(bo_nao, "SELECT gon, gon_so FROM cuoc WHERE ma=? AND gon<>'' AND gon_so<ifnull((SELECT so FROM tin WHERE ma=?), 1e18)", hoi_thoai, truoc)
-    for t in kho.doc(bo_nao, """SELECT vai, chu, trang_thai, vet ->> '$.ai' ai, vet ->> '$.nguoi' nguoi, tra_loi_cho FROM tin WHERE hoi_thoai=? AND chu<>'' AND trang_thai<>'dang' AND ma<>?
+    for t in kho.doc(bo_nao, """SELECT vai, chu, trang_thai, vet ->> '$.ai' ai, vet ->> '$.nguoi' nguoi, tra_loi_cho FROM tin WHERE hoi_thoai=? AND chu<>'' AND (trang_thai<>'dang' OR kiem IS NOT NULL) AND ma<>?
             AND so<ifnull((SELECT so FROM tin WHERE ma=?), 1e18) AND so>? ORDER BY so DESC""", hoi_thoai, bo, truoc, g["gon_so"] if g else 0):
         dai += len(t["chu"])
         if dai > tran:
@@ -156,8 +156,8 @@ def ke_lai(bo_nao: str, hoi_thoai: str, truoc: str = "", bo: str = "", het: bool
 def phan_do(bo_nao: str, hoi_thoai: str, truoc: str, bo: str = "") -> str:
     """Phần chữ của các câu trả lời bị cắt ngang ngay trước tin `truoc`, trừ câu trả lời cho tin `bo`. Claude Code chỉ ghi vào phiên những đoạn đã viết trọn, nên nối phiên thì model không biết người dùng đã thấy phần này."""
     cu = kho.doc(bo_nao, "SELECT chu, trang_thai, tra_loi_cho FROM tin WHERE hoi_thoai=? AND vai='zero' AND trang_thai<>'dang' AND so<(SELECT so FROM tin WHERE ma=?) ORDER BY so DESC LIMIT 20", hoi_thoai, truoc)
-    do = [t["chu"].strip() for t in takewhile(lambda t: t["trang_thai"] != "xong", cu) if t["chu"].strip() and t["tra_loi_cho"] != bo]
-    return re.sub(r"(?<=\s)\w+$", "", "\n\n".join(reversed(do))).rstrip()  # chữ cuối có khi mới ra nửa chữ: bỏ nó, để phần viết tiếp mở đầu bằng trọn một chữ
+    do = [t["chu"].lstrip() for t in takewhile(lambda t: t["trang_thai"] != "xong", cu) if t["chu"].strip() and t["tra_loi_cho"] != bo]
+    return re.sub(r"(?<=\s)\w+$", "", "\n\n".join(reversed(do))).rstrip()  # chữ cuối có khi mới ra nửa chữ: bỏ nó, để phần viết tiếp mở đầu bằng trọn một chữ. Hết bằng dấu cách là lúc dừng đã bỏ rồi, xem `luot._chot`
 
 
 def xuat(bo_nao: str, nguoi: str, ma: str) -> tuple[str, str]:

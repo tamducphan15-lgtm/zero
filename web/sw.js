@@ -1,5 +1,6 @@
 // Thợ của ứng dụng: nhận thông báo đẩy, và giữ vỏ trang để lúc mất mạng còn mở ra được.
-// Luôn hỏi máy chủ trước, bản giữ lại chỉ dùng khi không hỏi được, nên không bao giờ kẹt bản cũ. Không giữ thứ gì ở /api: chat và tệp không nằm lại trên máy lạ.
+// Tệp có dấu của chính nội dung nó trong địa chỉ (`?v=`, máy chủ gắn) thì bản giữ lại dùng được ngay, khỏi hỏi. Mọi thứ khác luôn hỏi máy chủ trước, bản giữ lại chỉ dùng khi không hỏi được, nên không bao giờ kẹt bản cũ.
+// Mỗi tệp giữ một bản: tệp có dấu mới thì thay bản cũ. Không giữ thứ gì ở /api: chat và tệp không nằm lại trên máy lạ.
 const KHO = "vo";
 
 addEventListener("install", () => skipWaiting());
@@ -10,10 +11,12 @@ addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || u.origin !== location.origin || !(u.pathname === "/" || u.pathname.startsWith("/web/"))) return;
   e.respondWith((async () => {
     const kho = await caches.open(KHO), khoa = u.origin + u.pathname;
+    const cu = await kho.match(khoa);
+    if (cu && cu.url === u.href && cu.headers.get("Cache-Control")?.includes("immutable")) return cu;
     let tra;
     try { tra = await fetch(e.request); } catch { tra = null; }
     if (tra?.ok) e.waitUntil(kho.put(khoa, tra.clone()));
-    return tra && tra.status < 500 ? tra : await kho.match(khoa) || tra || Response.error();
+    return tra && tra.status < 500 ? tra : cu || tra || Response.error();
   })());
 });
 

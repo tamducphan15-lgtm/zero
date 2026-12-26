@@ -44,10 +44,10 @@ async function ve(goc) {
   async function nap() {
     let r;
     try { r = await lay("/bo-nao"); } catch (e) { return ds.replaceChildren(h("li", {}, khoiLoi(e, nap))); }
-    const cua = r.ds.filter((b) => b.cua_toi);
-    if (JSON.stringify(cua.map((b) => [b.ma, b.ten])) !== JSON.stringify(phien.toi.bo_nao.map((b) => [b.ma, b.ten]))) {
+    const cua = r.ds.filter((b) => b.cua_toi), nay = cua.map(({ ma, ten, nguoi }) => ({ ma, ten, rieng: nguoi.length === 1 })), dau = (ds) => JSON.stringify(ds.map((b) => [b.ma, b.ten, b.rieng]));
+    if (dau(nay) !== dau(phien.toi.bo_nao)) {
       const mat = !cua.some((b) => b.ma === phien.boNao);
-      phien.napNao(cua.map(({ ma, ten }) => ({ ma, ten })));
+      phien.napNao(nay);
       if (mat) return; // bộ não đang mở vừa mất: cả trang đã dựng lại
     }
     ds.replaceChildren(...r.ds.map((b) => the(b, cua, r.nguoi)));

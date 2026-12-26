@@ -1,6 +1,7 @@
 """Khung trò chuyện, phần ngoài lõi: ghim, cất, chưa đọc, thùng rác của một cuộc; ghim, cảm xúc, trích dẫn của một tin; nhắn thêm khi Zero đang làm; tua lại thành nhánh mới; gợi ý câu tiếp theo; tên tự đặt."""
 import asyncio
 import json
+import re
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Body, Depends
@@ -295,6 +296,7 @@ async def hoi_lai(ma: str, chu: str = can(), tra_tep: bool = can(), n: dict = De
 # ---------- gợi ý câu tiếp theo, tên tự đặt ----------
 KHUON_GOI_Y = {"type": "object", "required": ["cau"], "properties": {"cau": {"type": "string", "description": "Câu nhắn tiếp, tối đa 15 từ. Trống khi không có gì đáng nói tiếp."}}}
 LOI_GOI_Y = ("Đoán câu mà người dùng nhiều khả năng sẽ nhắn tiếp cho trợ lý, sau câu trả lời vừa rồi. Viết như chính người dùng gõ, gọn, giữ cách họ xưng hô trong câu vừa nhắn; họ không gọi trợ lý là gì thì bỏ trống chủ ngữ, đừng thêm \"bạn\". Một việc cụ thể làm được ngay, bám vào điều vừa nói. "
+             "Đừng viết lời trợ lý nói với họ: không mời, không hỏi ngược họ, không \"đi anh\", \"nhé anh\". Trợ lý vừa hỏi họ một câu thì viết câu họ đáp, hay để trống nếu chỉ họ mới biết. Tiếng Việt, \"tệp\" chứ không \"file\". "
              "Không cảm ơn, không hỏi lại điều đã trả lời, không bịa tên hay số chưa có. Câu chuyện đã trọn vẹn thì để trống.")
 KHUON_TEN = {"type": "object", "required": ["ten"], "properties": {"ten": {"type": "string", "description": "Ba tới bảy từ."}}}
 LOI_TEN = "Đặt tên ngắn cho cuộc trò chuyện để sau này nhìn là nhận ra: nói đúng việc, giữ tên riêng, chỉ viết hoa chữ cái đầu tiên và tên riêng, tiếng Việt có dấu, không dấu chấm, không ngoặc kép."
@@ -331,9 +333,17 @@ async def goi_y(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     except Loi as e:
         nhat_ky.ghi(b, "Không gợi ý được câu tiếp theo", e.loi)
         return {"cau": ""}
-    cau = " ".join(cau.split()).strip('"“”')
-    _dat_tin(b, ma, goi_y=cau if len(cau) <= 140 else "")
-    return {"cau": cau if len(cau) <= 140 else ""}
+    cau = re.sub(r"\b([Ff])iles?\b", lambda m: "Tệp" if m[1] == "F" else "tệp", " ".join(cau.split()).strip('"“”'))
+    if len(cau) > 140 or _giong_zero(cau, n.get("goi") or ""):
+        cau = ""
+    _dat_tin(b, ma, goi_y=cau)
+    return {"cau": cau}
+
+
+def _giong_zero(cau: str, goi: str) -> bool:
+    """Câu gợi ý lỡ viết bằng giọng Zero nói với người dùng ("Anh tả tiếp đi anh"): bấm Tab là gửi một câu họ không bao giờ nói."""
+    g = re.escape(goi or "bạn")
+    return bool(re.search(rf"\b(?:đi|nhé|nha|nhỉ|ạ|à|không|chưa|gì|nào) {g}\b\W*$|\b{g} (?:nhé|nha|nhỉ|ạ|à|ơi)\b|^{g} (?:có )?(?:thử|tả|kể|cho (?:em|mình|tôi)|gửi|đưa|xem|nói|chọn|bấm)\b|\bcho em (?:biết|xin)\b", cau, re.I))
 
 
 async def _dat_ten(l, ten_cu: str) -> None:

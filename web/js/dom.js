@@ -217,7 +217,7 @@ const manHep = matchMedia("(max-width: 860px)");
 const khay = h("div", { class: "khay-bao", role: "status", "aria-live": "polite", "aria-atomic": "false", "aria-relevant": "additions" }); // chỉ đọc lời vừa thêm, không đọc lại cả chồng
 document.body.append(khay);
 // Máy tính: giữa đáy phần trang. Trang có ô soạn ở đáy thì đứng ngay trên ô soạn, thẳng giữa nó, trên cả bảng lệnh và nút xuống cuối đang mở phía trên.
-// Điện thoại: trong một cuộc thì phủ lên thanh trên, chừa câu hỏi và câu trả lời; trang khác thì giữa đáy, trên thanh soạn ở đáy (data-o-day) nếu có, trên hàng vừa bấm nếu hàng đó sát đáy
+// Điện thoại: màn chào thì ngay dưới thanh trên, trong một cuộc thì nằm trên tên cuộc, giữa hai nút của thanh trên, chừa câu hỏi và câu trả lời; trang khác thì giữa đáy, trên thanh soạn ở đáy (data-o-day) nếu có, trên hàng vừa bấm nếu hàng đó sát đáy
 let bamO = 0, luiBam = 0; // chỗ vừa bấm, và chỗ vừa bấm lúc lời báo ra
 addEventListener("pointerdown", (e) => { if (!khay.contains(e.target)) bamO = e.clientY; }, true);
 function datKhay() {
@@ -230,7 +230,12 @@ function datKhay() {
     return;
   }
   s.left = s.maxWidth = "";
-  if (document.querySelector(".o-chat .cuon")) { s.top = "4px"; s.bottom = "auto"; s.setProperty("--tu", "-12px"); return; }
+  if (document.querySelector(".o-chat .cuon")) {
+    s.bottom = "auto"; s.setProperty("--tu", "-12px"); s.top = "4px";
+    if (document.querySelector(".man-chao")) s.top = "56px"; // dưới thanh trên
+    else { const n = [...document.querySelectorAll(".dau > .nut-hinh")].map((e) => e.getBoundingClientRect()), trai = n[0].right + 4, phai = n.at(-1).left - 4; s.left = (trai + phai) / 2 + "px"; s.maxWidth = phai - trai + "px"; } // giữa hai nút của thanh trên: không che nút nào, không che câu hỏi
+    return;
+  }
   const day = [...document.querySelectorAll("[data-o-day]")].map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight).sort((a, b) => a.top - b.top)[0];
   const sanDay = day ? day.top : innerHeight, che = luiBam < sanDay && luiBam > sanDay - khay.offsetHeight - 36;
   s.bottom = Math.max(24, innerHeight - (che ? luiBam - 22 : sanDay) + 12) + "px";
