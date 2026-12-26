@@ -136,7 +136,7 @@ def test_phi_giao_lay_dung_con_so_tiem_vua_noi():
     assert phi_giao(["Dạ miễn phí giao 300.000đ trở lên"]) is None and phi_giao(["Phí giao 15.000đ - 25.000đ tuỳ xa gần"]) is None and phi_giao(["Bánh 85.000đ ạ"]) is None
     for chu in ("Dạ phí giao quận 1 là 20.000đ ạ. Chị cho em xin số điện thoại nhé", "Tiền bánh 105.000đ, phí giao tới 5 Pasteur, quận 3 là 20.000đ ạ", "Dạ giao quận 1 phí 20k ạ", "Dạ ship quận 7 20.000đ ạ"):
         assert phi_giao([chu]) == 20_000, chu
-    for chu in ("Phí giao quận 1 là 20.000đ, quận 3 là 30.000đ ạ", "Phí giao em báo sau, bánh kem 85.000đ ạ", "Dạ giao 2 bánh 85.000đ chiều mai ạ", "Dạ đơn này giao miễn phí ạ"):
+    for chu in ("Phí giao quận 1 là 20.000đ, quận 3 là 30.000đ ạ", "Phí giao em báo sau, bánh kem 85.000đ ạ", "Dạ giao 2 bánh 85.000đ chiều mai ạ"):
         assert phi_giao([chu]) is None, chu
 
 

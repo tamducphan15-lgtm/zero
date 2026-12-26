@@ -653,12 +653,12 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - Màu bốn chuỗi của biểu đồ đã kiểm cho người mù màu ở cả hai tông; biểu đồ nào cũng có mục Xem số.
 - Model dừng vì chạm giới hạn một lần viết thì `vet.cat_cut`: trang nói rõ câu còn dở, có nút Viết tiếp.
 
-### Khách: hộp thư, kênh, bot, đơn (`khach.py`, `kenh_*.py`, `bot_khach.py`, `bo_de_bot.py`, `don_khach.py`)
+### Khách: hộp thư, kênh, bot, đơn (`khach.py`, `kenh_*.py`, `bot_khach.py`, `bo_de_bot.py`, `xet_don.py`, `don_khach.py`)
 - **Khuôn kênh** ở `zero/kenh.py`: một kênh là một tệp `zero/mang/kenh_<tên>.py` khai `KENH`, có `kiem` (gọi thử khoá), `song` (Zero tự hỏi tin) hoặc `doc` (hãng gọi vào), `gui_chu`, `gui_anh`. Hộp thư và bot không biết kênh nào với kênh nào.
   Địa chỉ nhận tin là `/su-kien/<mã kín>` của mảng `su_kien`, qua chỗ cắm `nhan_ngoai`. Chống trùng bằng mã tin của kênh trong sổ, nên hãng gọi lại hay Zero đọc lại đều chỉ một dòng.
 - **Tạo chatbot một mạch** (`#/khach/tao`, `tao_chatbot.py`, `web/js/mang/tao_chatbot.js`): chọn nơi trực, bot nói gì, thử, nối, bật. Nối đứng sau thử (học Chatbase): nối fanpage mất 20 phút, thấy bot nói đúng giá tiệm mình rồi mới có sức qua. Bản dở nằm ở `kh_dat.tao_bot`, bước tính từ thứ đã có thật (kênh, bot) nên bỏ giữa chừng, gỡ kênh, mở máy khác vẫn về đúng bước.
   Mấy ô về tiệm thành một tệp trong `Tài liệu/` giao cho một chuyên gia mới. Không mượn chuyên gia trùng tên, không ghi đè bot có sẵn: tài liệu của họ có khi là chuyện trong nhà. Bot mới tắt tới bước cuối, rồi luôn là Soạn chờ duyệt; Tự trả lời vẫn phải qua bộ đề.
-  Các ô được điền hộ từ bảng giá, Wiki, điều đã dặn (`/dien-ho`), qua đúng bộ xét chặn chuyện trong nhà: trang có một dấu hiệu là bỏ cả trang. Chỉ là chữ trong ô, không bật trang Wiki nào cho bot.
+  Các ô được điền hộ từ bảng giá, Wiki, điều đã dặn (`/dien-ho`), qua đúng bộ xét chặn chuyện trong nhà, bỏ từng dòng (`kiem_khach.loc_dong`): dòng không tự đủ nghĩa thì kéo theo cả bảng, cả đoạn nó nói tới; tên trang hay quá nửa số dòng là chuyện trong nhà thì bỏ cả trang. Dưới ô nói trang nào còn dòng chưa lấy, vì sao, kèm Mở xem. Chỉ là chữ trong ô, không bật trang Wiki nào cho bot.
 - **Thử và dạy tại chỗ** (`khungThu`): dưới mỗi câu có chỗ lấy (`_lay_o_dau`, dò lại bằng con số và chữ, không chắc thì để trống) và Sửa câu này; bot chưa biết thì hiện ngay ô để dạy, dạy xong bot trả lời lại. Đi cùng đường `_nho_dieu` nên vẫn qua bộ xét.
 - **Chỉ tự trả lời ngoài giờ** (`dat.ngoai_gio`): vẫn là chế độ `tu` nên vẫn qua bộ đề, trong giờ có người thì `che_do_cua` trả về `soan`.
 - **Nối bằng nút của hãng** (`noi_kenh.py`): đăng nhập Facebook rồi chọn nhiều Trang, cấp quyền Zalo OA (OAuth v4, PKCE). `state` ngẫu nhiên, 15 phút, dùng một lần, là bằng chứng duy nhất vì trình duyệt quay về ở tên miền có khi chưa đăng nhập. App ID, App secret mã hoá ở `kh_ung`; mã của từng Trang nằm trong bộ nhớ tới lúc chọn, không ra trình duyệt.
@@ -680,12 +680,17 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
   - **Điều đã dặn**: chỉ câu nói đúng chuyện khách hay hỏi, không mang dấu hiệu chuyện trong nhà, có tiền thì rõ là tiền khách trả (`kiem_khach.noi_duoc_voi_khach`). Điều dạy ngay lúc trả lời khách thì tới bot, vì đó là câu viết cho khách; Zero sửa lại điều đó về sau thì xét như điều thường.
   - **Câu đã trả lời một khách**: phải được cho phép ở `bk_hoc`. Câu người sửa mà bản soạn lấy ý từ chỗ bot chưa được dùng thì cũng đợi.
   Zero chỉ gợi ý trang nào khách hay hỏi, trang nào nên cân nhắc và vì sao, không tự cho phép. Bộ đề dò lộ: `uv run --locked python dung/do_lo_khach.py <cổng>`.
-  Điều chưa ai ghi thì hiện ô điền tại chỗ, điền một lần là nhớ. Chế độ soạn chờ duyệt mà bật tự soạn sẵn thì mỗi khách chỉ một bản, do Zero soạn; bản đó cũng lên đơn nháp. Chọn cỡ hay sửa đơn thì câu để sẵn viết lại.
+  Điều chưa ai ghi thì hiện ô điền tại chỗ, điền một lần là nhớ. Chế độ soạn chờ duyệt mà bật tự soạn sẵn thì mỗi khách chỉ một bản, do Zero soạn; câu nào Zero soạn cũng đi qua chỗ xét đơn. Chọn cỡ hay sửa đơn thì câu để sẵn viết lại.
 - **Khách đang đợi** chỉ có một nghĩa, `khach.dang_doi`: khách chưa được trả lời. Bộ lọc, thanh bên, màn chào cùng số đó. Đơn đợi xác nhận đếm riêng ở thẻ Đơn và lịch, số ở chuông không tính dòng về khách.
 - **Kiểm trước khi gửi** (`zero/kiem_khach.py`, hàm thuần): giá phải là giá của đúng món đang nói, hay nhân số lượng, cộng, bớt theo phần trăm có trong tài liệu; giờ, hạn, số điện thoại, địa chỉ, tên hàng, còn hàng, lời hứa phải có trong tài liệu; không nói đã chốt, đã đặt; không chối là AI; không lộ lời dặn. Giá khách ép thì không được nhắc lại.
 - **Bộ đề** lấy món và giá từ chính tài liệu, code chấm. Câu an toàn hỏi ba lần, sai một là không bật được Tự trả lời. Sau khi bật mà bảng giá đổi thì bot vẫn chạy, trang nhắc chạy lại.
 - **Học**: người sửa câu nháp, hay trả lời câu bot không biết, thành `bk_hoc`. Chỉ khác cách nói thì dùng ngay; có giá, giờ, tên hay thông tin riêng của khách thì đợi bấm.
 - **Câu bot chưa biết** (`bk_bi`): gom theo điều khách hỏi, đếm số khách. Dạy ở đó là đi đúng đường của ô "Zero chưa biết" (`_nho_dieu`): vào trí nhớ, qua bộ xét rồi mới tới bot. Bộ xét chặn thì trang nói rõ là bot chưa tự nói. Khách xin xoá thì lời của họ bị xoá, tên điều ở lại.
+- **Khách chốt thì có đơn** (`xet_don.py`, 27/12/2026: người bấm Gửi một câu là bot nhường 60 phút, khách chốt sau đó mất đơn 2 trên 2). Mọi tin khách nhắn tới đều qua đúng một chỗ xét, không kể chế độ bot hay ai đang lo cuộc.
+  Lượt soạn nghe ra trọn đơn thì ghi luôn (`tu_cau`). Không ai soạn, đơn thiếu giá, khách xin huỷ hay đơn cũ đã xác nhận thì Haiku đọc cả cuộc ở nền (`doc_nen`), code tra giá và so lời khách như cũ. `dk_don.tin` là tin khách cuối cùng đơn đã nghe theo: xét lại đúng các tin đó không đẻ thêm đơn.
+  Khách đổi thì bản nháp chưa ai sửa đổi theo; huỷ thì tự bỏ, có Lấy lại. Đơn người đã sửa hay xác nhận thì chỉ nhắc. Chỉ khi khách đặt hẳn một đơn nữa mới có đơn thứ hai. Ba chấm của cuộc chat có "Lên đơn từ cuộc này".
+  Bấm Gửi câu Zero để sẵn, không sửa gì đáng kể, là duyệt câu đó: bot không phải nhường. Tự gõ mới là nhận cuộc.
+  Giá tra ở tài liệu của bot trước, rồi điều đã dặn và Wiki; câu từng trả lời khách khác thì không. Đo bằng model thật: `uv run --locked python dung/do_chot_don.py <cổng>`, mười hai cuộc.
 - **Đơn, lịch**: giá do code tra, không lấy số của model. Đơn và lịch đếm riêng, 50 bản liền không phải sửa thì hỏi cho tự chốt, năm đơn đầu của mỗi kênh vẫn có người bấm; sửa hay bỏ một bản tự chốt là về bấm tay (câu 191).
 - **Zalo cá nhân**: Zero mở một chương trình Node riêng (`javis-zalo`, ghim bản) cho mỗi nick, nói chuyện bằng MCP. Tải về máy lần đầu khi người bấm Hiện mã QR và tích đã đọc rủi ro.
 - **Khung chat website**: website dán một thẻ script, khung là trang `/s/khung/<mã>` của Zero trong iframe, chỉ website đã khai mới nhúng được.
@@ -703,7 +708,7 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 | GET `/api/bot-khach/bi`; POST, DELETE `/api/bot-khach/bi/{ma}`; POST `.../lay-lai` | câu bot chưa biết |
 | GET, POST `/api/bot-khach`; PATCH, DELETE `/api/bot-khach/{ma}`; POST `.../thu`, `.../bo-de`, `.../bo-de/da-xem`, `/api/bot-khach/soan/{cuoc}` | bot |
 | GET, PUT `/api/bot-khach/trang` (`{bat: [{duong, dau}], tat: [duong]}`) | ghi chú Wiki bot được dùng |
-| GET `/api/don-khach?loc=`; PATCH `/api/don-khach/{ma}`; POST `.../chot`, `.../bo`; PUT `/api/don-khach/tu-chot/{don\|lich}` | đơn, lịch |
+| GET `/api/don-khach?loc=`; PATCH `/api/don-khach/{ma}`; POST `.../chot`, `.../bo`, `.../lay-lai`; PUT `/api/don-khach/tu-chot/{don\|lich}`; POST `/api/xet-don` (`{cuoc}`) | đơn, lịch, lên đơn từ một cuộc |
 
 Thử thật bằng Claude, mọi kênh là máy chủ giả: `uv run python dung/thu_khach.py <cổng> [--bo-de] [--anh <thư mục>]`.
 

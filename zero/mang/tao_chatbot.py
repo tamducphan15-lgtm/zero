@@ -46,7 +46,7 @@ def _dat_tao(t: dict = Body(), b: str = Depends(bo)):
 
 def _gach(chu: str) -> str:
     """Mỗi dòng một gạch đầu dòng: chỗ đọc bảng giá nhờ đó biết đâu là tên mục, đâu là món."""
-    return "\n".join("- " + re.sub(r"^[-*•]\s+", "", d.strip()) for d in chu.splitlines() if d.strip())
+    return "\n".join("- " + re.sub(r"^[-*•]\s+", "", d.strip()) for d in kiem_khach.SO_NGUON.sub("", chu).splitlines() if d.strip())
 
 
 def _giao_kenh(b: str) -> dict:
@@ -120,17 +120,23 @@ TRAN_O = {"gio": 2, "dia_chi": 2, "giao": 4, "khac": 8}
 @router.get("/dien-ho", dependencies=[Depends(cong_su.quan)])
 def _dien_ho(b: str = Depends(bo)):
     """Chữ để sẵn trong các ô, lấy từ điều Zero đã biết về tiệm, cho người soát rồi mới lưu. Không cho bot dùng thêm trang Wiki nào.
-    Qua đúng bộ xét đang chặn bot nói chuyện trong nhà: trang có một dấu hiệu là bỏ cả trang, từng dòng còn phải nói đúng chuyện khách hay hỏi."""
+    Qua đúng bộ xét đang chặn bot nói chuyện trong nhà: dòng nào có dấu hiệu thì bỏ dòng đó cùng chỗ nó nói tới (`kiem_khach.loc_dong`), dòng còn lại vẫn phải nói đúng chuyện khách hay hỏi. `bo`: mỗi ô, trang nào có dòng chưa lấy và vì sao."""
     ghi_chu.dong_bo(b)
-    trang = [(h["ten"], bot_khach._chu_trang(b, h["so"])) for h in kho.doc(b, "SELECT so, ten FROM ghi_chu WHERE duong LIKE ? ORDER BY duong", ghi_chu.WIKI + "/%")]
+    goc = ghi_chu.goc_tep(b)
+    trang = [(h["ten"], h["duong"], "\n".join(bot_khach._dong_trang(ghi_chu._thu_doc(goc / h["duong"]) or ""))) for h in kho.doc(b, "SELECT ten, duong FROM ghi_chu WHERE duong LIKE ? ORDER BY duong", ghi_chu.WIKI + "/%")]
     for x in kho.doc(b, "SELECT DISTINCT chuyen_gia FROM bk_bot WHERE xoa=0"):  # tài liệu đang giao cho bot khác
         tep: dict[str, str] = {}
         for d in tai_lieu._cac_doan(b, x["chuyen_gia"]):
             if not d["duong"].startswith(ghi_chu.WIKI + "/"):
                 tep[d["ten"]] = f"{tep.get(d['ten'], '')}\n{d['chu']}"
-        trang = [*tep.items(), *trang]
-    sach = [(ten, chu) for ten, chu in trang if not kiem_khach.chuyen_trong_nha(f"{ten}\n{chu}")]
-    o: dict[str, dict] = {}
+        trang = [*((ten, "", chu) for ten, chu in tep.items()), *trang]
+    sach, o, bo_ = [], {}, {}
+    for ten, duong, chu in trang:
+        giu, thoi = kiem_khach.loc_dong(ten, bot_khach.NOI_WIKI.sub(r"\1", chu))
+        sach.append((ten, "\n".join(giu)))
+        hoi = kiem_khach.khach_hay_hoi(ten)
+        if thoi and duong and not kiem_khach.chuyen_trong_nha(ten) and (cho := "ban" if "giá bán" in hoi else next((O_CUA[h] for h in hoi if h in O_CUA), "")):  # trang mang tên chuyện khách hay hỏi mà không lấy đủ: phải nói ra
+            bo_.setdefault(cho, []).append({"ten": ten, "duong": duong, "vi_sao": thoi[0][1], "so": len(thoi), "ca": not giu})
 
     def them(cho: str, dong: str, tu: str) -> None:
         x, chu = o.setdefault(cho, {"chu": [], "tu": []}), set(kiem_khach.gon(dong).split())
@@ -148,10 +154,10 @@ def _dien_ho(b: str = Depends(bo)):
     dan = [("điều đã dặn Zero", f"{d['ten']}: {d['chu']}" if d["ten"] else d["chu"]) for d in bot_khach._dieu_tiem(b, "") if d["loai"] in bot_khach.CHO_KHACH]
     for ten, chu in [*dan, *sach]:
         cua_trang = {O_CUA[h] for h in kiem_khach.khach_hay_hoi(ten) if h in O_CUA}
-        for dong in (re.sub(r"^[-*#>\s]+|(?<=: )[-*] ", "", d).strip() for d in chu.split("\n")):
+        for dong in (re.sub(r"^[-*>\s]+|(?<=: )[-*] ", "", d).strip() for d in chu.split("\n") if not d.startswith("#")):
             if len(dong) < 8 or "|" in dong or "\t" in dong or _DAN_NHAU.search(kho.bo_dau(dong).lower()) or not kiem_khach.noi_duoc_voi_khach(dong, mon):
                 continue
             if cho := next(iter(cua_trang)) if len(cua_trang) == 1 else next((O_CUA[h] for h in kiem_khach.khach_hay_hoi(dong) if h in O_CUA), ""):  # "Miễn phí trong 2 km" ở trang Giao hàng là chuyện giao hàng, không phải khuyến mãi
                 them(cho, dong[:200], ten)
     x = kho.mot(b, "SELECT dat ->> '$.shop' shop FROM bk_bot WHERE xoa=0 ORDER BY rowid LIMIT 1") or kho.mot("", "SELECT ten shop FROM bo_nao WHERE ma=?", b)
-    return {"shop": x["shop"], "o": {k: {"chu": ("\n" if k in ("ban", "khac") else ". ").join(v["chu"]), "tu": v["tu"][:2]} for k, v in o.items()}}
+    return {"shop": x["shop"], "o": {k: {"chu": ("\n" if k in ("ban", "khac") else ". ").join(v["chu"]), "tu": v["tu"][:2]} for k, v in o.items()}, "bo": bo_}

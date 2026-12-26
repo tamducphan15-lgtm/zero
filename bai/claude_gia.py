@@ -143,6 +143,21 @@ if "# Đặt tên cuộc trò chuyện" in vao:
         time.sleep(30)
     print(json.dumps({"type": "result", "structured_output": {"ten": "Doanh thu ba quán"}}))
     sys.exit()
+if "# Cuộc chat, đọc ra đơn\n" in vao:  # người đọc đơn giả: khách viết "đọc ra: {json}", hay lấy luôn đơn trong khối JSON của câu "đáp: " cuối cùng
+    (so_phien / "lan-doc-don").open("a").write("x")
+    (so_phien / "vao-doc-don").write_text(vao, "utf-8")
+    chat, ra_ = vao.split("# Cuộc chat, đọc ra đơn\n")[1].split("\n\n# Lưu ý")[0], {"ket": "khong"}
+    if "đọc hỏng" in chat:
+        sys.exit("hỏng")
+    if "đọc chậm" in chat:
+        time.sleep(1.2)
+    for d in chat.splitlines():
+        if "đọc ra: " in d:
+            ra_ = json.loads(d.split("đọc ra: ")[1])
+        elif d.startswith("Khách: ") and "đáp: {" in d and (x := json.loads(d.split("đáp: ")[1])).get("don", {}).get("mon"):
+            ra_ = {"ket": "dat", **x.get("ho_so", {}), **x["don"]}
+    print(json.dumps({"type": "result", "session_id": os.urandom(4).hex(), "total_cost_usd": 0.0004, "usage": {"input_tokens": 9, "output_tokens": 9}, "structured_output": ra_}))
+    sys.exit()
 if ", cần đọc\n" in vao:  # người đọc lời hứa giả: "sang 6 giờ chiều mai" là đổi giờ, "trễ 60 phút" là nói vòng, "thêm 2 Bánh su kem" là thêm món
     import re
     cau, mon = vao.split(", cần đọc\n")[1], [{"ten": t, "so_luong": int(n)} for n, t in re.findall(r"^- (\d+) ([^,\n]+)", vao, re.M)]

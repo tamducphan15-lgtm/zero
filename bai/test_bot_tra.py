@@ -49,7 +49,7 @@ def tai_lieu_cuoi() -> str:
 @pytest.mark.parametrize("tin,ra", [
     (["Đơn DH1024 của em tới đâu rồi shop, sđt 0903111222"], ("DH1024", "1222")), (["don 1024 giao chua, 4 so cuoi 5678"], ("1024", "5678")), (["tra giúp vận đơn GHN998877 đuôi 1222"], ("GHN998877", "1222")),
     (["đơn của em tới đâu rồi", "Dạ gửi em mã đơn và 4 số cuối điện thoại ạ", "DH-1024, 5678"], ("DH-1024", "5678")), (["đơn em tới đâu", "Dạ gửi em mã đơn ạ", "1024", "Dạ còn 4 số cuối điện thoại ạ", "5678"], ("1024", "5678")),
-    (["hàng của mình giao chưa shop"], ("", "")), (["kiểm tra giúp mình đơn hàng số 0903111222"], ("", "1222")),
+    (["hàng của mình giao chưa shop"], ("", "")), (["kiểm tra giúp mình đơn hàng số 0903111222"], ("", "1222")), (["mã DH9999 với mã DH2048 mã nào là đơn có thật vậy"], ("DH9999", "")), (["áo mã AB123 đơn giá sao shop"], None),
     (["đơn hàng từ bao nhiêu thì freeship ạ"], None), (["đơn 500.000đ có ship không"], None), (["Cho mình đặt đơn hàng 3 cái áo"], None), (["áo thun polo giá sao"], None)])
 def test_nhan_ra_khach_hoi_don_va_rut_ma_don(tin, ra):
     assert bot_tra.hoi_don([{"vai": "khach" if i % 2 == 0 else "bot", "chu": c} for i, c in enumerate(tin)]) == ra

@@ -499,7 +499,7 @@ def test_tat_tu_soan_san_thi_mo_khach_o_trong_den_khi_bam(p, lan, dia_chi, tam):
     expect(o).to_be_focused()
     p.wait_for_timeout(3000)
     expect(o).to_have_value("")
-    assert not kho.mot(nao, "SELECT 1 FROM bk_luot WHERE cuoc=?", ma)
+    assert not kho.mot(nao, "SELECT 1 FROM bk_luot WHERE cuoc=? AND ket<>'doc'", ma)  # không soạn câu nào; đọc xem khách có đặt hàng không thì vẫn đọc, kẻo mất đơn
     p.get_by_role("button", name="Zero soạn").click()
     expect(o).to_have_value("Dạ 9 giờ tối ạ", timeout=10000)
     tam.goi("PATCH", "/api/bot-khach/tien/soan-san", bat=True)

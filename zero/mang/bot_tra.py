@@ -33,7 +33,7 @@ XIN_MA = "Dạ anh/chị cho em xin mã đơn và 4 số cuối của số đi�
 _CAU_DON = re.compile(r"\b(?:don|ma|van don|shipper|dang giao|da giao|da gui|so cuoi|so dien thoai)\b")
 CHO_KIEM = "Dạ để em nhờ nhân viên kiểm lại cho chắc rồi trả lời anh/chị ngay ạ."
 _HOI_DON = re.compile(r"\b(?:(?:ma|kiem tra|tra cuu|tra|coi|xem|tinh trang|theo doi) (?:giup )?(?:\w+ )?(?:don|van don)\b(?! gia)|van don|don (?:\w+ ){0,5}?(?:toi dau|den dau|(?:giao|di|gui|ve|toi|den|xong) chua|sao roi|the nao roi|(?:bao gio|khi nao|chung nao) (?:toi|den|nhan|giao|co))|"
-                      r"(?:hang|do) (?:\w+ ){0,3}(?:(?:giao|gui|ve) chua|toi dau|den dau)|don (?:hang )?(?:so |ma )?[a-z]{0,6} ?\d{3,}\b(?! 000)|don (?:hang )?(?:so|ma) \w*\d)")
+                      r"(?:hang|do) (?:\w+ ){0,3}(?:(?:giao|gui|ve) chua|toi dau|den dau)|don (?:hang )?(?:so |ma )?[a-z]{0,6} ?\d{3,}\b(?! 000)|don (?:hang )?(?:so|ma) \w*\d|ma [a-z]{1,6}\d{3,}\b.*\bdon\b(?! gia))")
 _MA_DON = re.compile(r"(?<![\w@.])#?([A-Za-z]{0,6}[-_.]?\d[\w.-]{1,22})(?![\w@])")
 _NOI_DON = re.compile(r"\b(?:đang (?:giao|chuẩn bị|vận chuyển|trên đường|đóng gói)|đã (?:giao|gửi|nhận đơn|xuất kho|ship|xác nhận|h(?:uỷ|ủy))|(?:không|chưa) (?:tìm )?thấy (?:mã )?đơn|không có (?:mã )?đơn|đơn (?:\w+ )?không tồn tại|(?:mã đơn|số điện thoại|số cuối) (?:\w+ )?(?:sai|không đúng|không khớp))\b")  # đọc cả dấu: "dạ gửi" không phải "đã gửi"
 _HOI_MON = re.compile(r"\b(?:con|het|san|ton|gia|nhieu|nhiu|size|mau|co|khong|ko|hong|bao)\b|\?")
