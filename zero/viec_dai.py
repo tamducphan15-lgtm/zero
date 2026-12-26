@@ -11,6 +11,7 @@ from .loi import Loi
 DOT = 8  # mục mỗi phiên
 IT_NHAT, NHIEU_NHAT = 5, 1000
 NGHI = (60, 300, 900)  # giây đợi giữa các lần thử khi Claude hết lượt hay mất mạng
+DEM_CO_LAI = 5  # giây sau giờ Claude báo có lượt lại mới gọi, phòng đồng hồ hai bên lệch nhau
 HAN_NGHI = timedelta(hours=24)
 BAO_KHI_QUA = 120  # giây: lâu hơn thế thì người dùng đã đi làm việc khác, xong thì báo chuông
 CHI_KE_TEN = {"Glob", "Grep", "Bash", "WebSearch"}  # thấy tên mục trong kết quả của chúng chưa phải là đã làm mục đó
@@ -62,6 +63,7 @@ def chia(l: "luot.Luot", ten: str, muc: list[str], cach_lam: str) -> str:
     with kho.mo(l.bo_nao) as con:
         con.executemany("INSERT INTO muc(viec, so, ten) VALUES(?,?,?)", [(ma, len(co) + i, m[:300]) for i, m in enumerate(muc, 1)])
     _phat(l, ma)
+    l.dai_ten = _ten_muc(_dot(l.bo_nao, ma))
     return f"Đã chia thành {len(co) + len(muc)} mục, trang đang hiện tiến độ. {_dot_dau(l)}"
 
 
@@ -81,6 +83,9 @@ def lam_tiep(l: "luot.Luot", dan_them: str = "") -> str:
 def _chuyen_sang(l: "luot.Luot", d: dict) -> None:
     kho.sua(l.bo_nao, "viec_dai", d["ma"], tin=l.ma, tin_cu=json.dumps([*json.loads(d["tin_cu"]), d["tin"]]), trang_thai="dang")
     _phat(l, d["ma"])
+    l.dai_ten = _ten_muc(_dot(l.bo_nao, d["ma"]))
+    if not l.vet.get("doi_model") and (doi := json.loads(kho.mot(l.bo_nao, "SELECT vet FROM tin WHERE ma=?", d["tin"])["vet"]).get("doi_model")):  # đã đổi model cho cả việc thì câu làm tiếp vẫn theo
+        luot.dat_model(l, doi)
 
 
 def _dot_dau(l: "luot.Luot") -> str:
@@ -106,6 +111,8 @@ def ghi_muc(l: "luot.Luot", muc: list[dict], quy_uoc: str = "") -> str:
         else:
             _ghi(l.bo_nao, ma, m["so"], trang_thai="xong" if x["ket"] == "xong" else "bo", ket_qua=chu)
             ra.append(f"[{m['so']}] đã ghi: {'xong' if x['ket'] == 'xong' else 'bỏ qua'}.")
+    da_chot = {x.get("so") for x in muc}
+    l.dai_viet, l.dai_ghi = l.dai_viet - da_chot, l.dai_ghi - da_chot
     d = _lay(l.bo_nao, ma)
     if quy_uoc.strip() and quy_uoc.strip() not in d["quy_uoc"]:
         kho.sua(l.bo_nao, "viec_dai", ma, quy_uoc=f"{d['quy_uoc']}\n{quy_uoc.strip()}".strip()[-6000:])
@@ -130,6 +137,27 @@ def _co_buoc(l: "luot.Luot", ten: str) -> bool:
 
 def _tu(chu: str) -> set[str]:
     return {t for t in re.split(r"[\W_]+", kho.bo_dau(chu)) if t}
+
+
+def _ten_muc(dot: list[dict]) -> dict[int, set[str]]:
+    return {m["so"]: _tu(m["ten"]) for m in dot}
+
+
+def xem_buoc(l: "luot.Luot", b: dict) -> None:
+    """Model hay làm xong cả đợt rồi mới gọi `xong_muc` một lần, nên sổ đứng im rồi nhảy. Trang đếm thêm mục mà bước ghi nêu đích danh đã chạy xong và Zero đã sang mục khác. Sổ, báo cáo và phiên sau vẫn chỉ tin `xong_muc`."""
+    gui = _tu(" ".join(v for v in b["tham_so"].values() if isinstance(v, str) and len(v) <= 300)) if isinstance(b["tham_so"], dict) else set()  # đường dẫn, tên, nguồn; bài viết dài nhắc tới gì cũng có thể trùng
+    khop = sorted(((len(t), so) for so, t in l.dai_ten.items() if t and t <= gui), reverse=True)
+    if not khop or len(khop) > 1 and khop[0][0] == khop[1][0]:
+        return
+    so = khop[0][1]
+    if b["trang_thai"] == "dang":
+        l.dai_nay = so
+    elif b["trang_thai"] == "xong" and kiem.la_ghi(b):
+        l.dai_viet.add(so)
+    l.dai_ghi |= l.dai_viet - {l.dai_nay}
+    if l.dai and len(l.dai_ghi) != l.dai["ghi"]:
+        l.dai = {**l.dai, "ghi": len(l.dai_ghi)}
+        l.phat("dai", dai=l.dai)
 
 
 # ---------- sổ ----------
@@ -160,8 +188,9 @@ def cua_tin(bo_nao: str, tin: list[str]) -> dict[str, dict]:
 
 
 def _xem(bo_nao: str, d: dict) -> dict:
-    muc = _muc(bo_nao, d["ma"])
-    return {"ma": d["ma"], "ten": d["ten"], "trang_thai": d["trang_thai"], "cho": d["cho"], "tong": len(muc), "xong": sum(m["trang_thai"] == "xong" for m in muc),
+    """`cho`: câu nói đang đợi gì, `nghi`: chính điều đó theo từng phần để trang vẽ (khuôn của `dong_co.phieu_nghi` thêm `tiep`: giờ tự làm tiếp). `ghi`: mục đã ghi mà chưa chốt sổ, xem `xem_buoc`."""
+    muc, nghi = _muc(bo_nao, d["ma"]), json.loads(d["cho"]) if d["cho"].startswith("{") else None
+    return {"ma": d["ma"], "ten": d["ten"], "trang_thai": d["trang_thai"], "cho": nghi["chu"] if nghi else d["cho"], "nghi": nghi, "ghi": 0, "tong": len(muc), "xong": sum(m["trang_thai"] == "xong" for m in muc),
             "bo": [{"ten": m["ten"], "vi_sao": m["ket_qua"]} for m in muc if m["trang_thai"] == "bo"]}
 
 
@@ -172,7 +201,7 @@ def cac_muc(bo_nao: str, nguoi_: str, ma: str) -> list[dict]:
 
 
 def _phat(l: "luot.Luot", ma: str = "") -> None:
-    l.dai = _xem(l.bo_nao, _lay(l.bo_nao, ma or l.dai["ma"]))
+    l.dai = _xem(l.bo_nao, _lay(l.bo_nao, ma or l.dai["ma"])) | {"ghi": len(l.dai_ghi)}
     l.phat("dai", dai=l.dai)
 
 
@@ -212,6 +241,7 @@ async def chay(l: "luot.Luot", khoa_ht: asyncio.Lock, loi: Loi | None) -> None:
                     return
                 await _mot_phien(l, dot)
                 loi = None
+                luot.thoi_xin_doi(l)
             except Loi as e:
                 loi = e
         if not isinstance(loi, dong_co.TamNghi):
@@ -226,14 +256,20 @@ async def _doi(l: "luot.Luot", loi: Loi, lan: int) -> None:
     giay = NGHI[min(lan, len(NGHI)) - 1]
     if lan * NGHI[-1] > HAN_NGHI.total_seconds():
         raise loi
-    _dat(l, cho=f"{loi.loi.split('. ')[0]}. Zero tự thử lại lúc {datetime.now() + timedelta(seconds=giay):%H:%M}.")
+    con = (loi.co_lai - datetime.now().astimezone()).total_seconds() if loi.co_lai else 0
+    if con > 0:  # Claude đã nói giờ có lượt lại: hẹn đúng giờ đó, đừng gõ cửa mỗi mười lăm phút
+        giay = con + DEM_CO_LAI
+    tiep = datetime.now().astimezone() + timedelta(seconds=giay)
+    l.lam_ngay.clear()  # trước khi nút hiện ra, kẻo cú bấm sớm bị xoá mất
+    chu = f"{loi.loi.split('. ')[0].rstrip('.')}. Zero tự " + ("làm tiếp lúc đó." if con > 0 else f"thử lại lúc {tiep:%H:%M}.")
+    _dat(l, cho=json.dumps({"chu": chu, "tiep": tiep.isoformat(), **dong_co.phieu_nghi(l, loi)}, ensure_ascii=False))
     await dong_co.cho_lai(l, loi, giay)
     _dat(l, cho="")
 
 
 async def _mot_phien(l: "luot.Luot", dot: list[dict]) -> None:
     d = _lay(l.bo_nao, l.dai["ma"])
-    l.dai_tu = len(l.buoc)
+    l.dai_tu, l.dai_ten = len(l.buoc), _ten_muc(dot)
     da = await asyncio.to_thread(_da_chay, l, dot)  # đọc lại mọi bước đã chạy, việc càng dài càng lâu
     yc = _yeu_cau(l, PHIEN.format(
         ten=d["ten"], xong=l.dai["xong"], tong=l.dai["tong"], nguoi=l.nguoi["ten"], giao=d["giao"], cach_lam=d["cach_lam"], quy_uoc=_quy_uoc(d), da_chay=da,
@@ -244,7 +280,7 @@ async def _mot_phien(l: "luot.Luot", dot: list[dict]) -> None:
 
 async def _bao_cao(l: "luot.Luot") -> None:
     d = _lay(l.bo_nao, l.dai["ma"])
-    l.dai_tu = len(l.buoc)
+    l.dai_tu, l.dai_ten = len(l.buoc), {}
     _moi_chu(l)
     cu = hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.hoi["ma"])[-8000:]
     muc = _muc(l.bo_nao, d["ma"])
@@ -307,6 +343,7 @@ def chot(l: "luot.Luot", trang_thai: str) -> None:
     """Lượt hết mà việc chưa xong: sổ ghi là đang dừng, câu trả lời nói rõ đã tới đâu."""
     if l.dai["trang_thai"] == "xong":
         return
+    l.dai_ten, l.dai_viet, l.dai_ghi = {}, set(), set()  # đã dừng thì chỉ còn số trong sổ, đúng bằng số trong câu trả lời
     _dat(l, trang_thai="dung", cho="")
     con = l.dai["tong"] - l.dai["xong"] - len(l.dai["bo"])
     l.chu = f"{_dem(l.dai)}\n\n" + (f"Còn {con} mục chưa làm. Bấm Làm tiếp, hoặc nhắn \"làm tiếp\", thì Zero làm nốt, không làm lại mục đã xong." if con
@@ -331,5 +368,11 @@ async def mo_lai() -> None:
             l.buoc = {b["ma"]: b if b["trang_thai"] != "dang" else {**b, "trang_thai": "loi", "ket_qua": "Zero tắt lúc bước này đang chạy."} for b in json.loads(tin["cac_buoc"])}
             for b in l.buoc.values():
                 l.phat("buoc", buoc=b)
+            if doi := json.loads(tin["vet"]).get("doi_model"):
+                l.vet["doi_model"] = doi
+            kho.sua(bo, "viec_dai", d["ma"], cho="")  # lúc tắt đang đợi lượt thì giờ chạy lại ngay
             _phat(l, d["ma"])
+            l.dai_ten = _ten_muc(_dot(bo, d["ma"]))
+            for b in list(l.buoc.values())[-60:]:
+                xem_buoc(l, b)
             await luot.chay_tiep(l)

@@ -40,7 +40,7 @@ def test_chu_chay_dan_co_ten_hoi_thoai_va_nho_cau_truoc(tam):
     ht, tin = tam.gui("Giá phở bò là 55 nghìn, nhớ giúp tôi trong cuộc này")
     sk = tam.nghe(tin)
     cuoi = sk[-1]["tin"]
-    assert loai(sk) == "ten chu xong" and [s["n"] for s in sk] == list(range(1, len(sk) + 1))
+    assert loai(sk) == "ten mang chu xong" and [s["n"] for s in sk] == list(range(1, len(sk) + 1))
     assert "".join(s["them"] for s in sk if s["kieu"] == "chu") == cuoi["chu"] and cuoi["trang_thai"] == "xong"
     assert "55 nghìn" in tam.hoi("nhac lai", ht)["chu"]
     assert tam.goi("GET", "/api/hoi-thoai")[0]["ten"] == "Giá phở bò là 55 nghìn, nhớ giúp tôi trong cuộc này"
@@ -109,7 +109,7 @@ def test_gui_hai_cau_lien_thi_tra_loi_theo_thu_tu(tam):
 
 def test_claude_hong_thi_noi_dung_ly_do_va_cach_sua(tam):
     het = tam.hoi("het luot")
-    assert het["trang_thai"] == "loi" and "resets 3pm" in het["loi"] and "Đợi" in het["loi"]
+    assert het["trang_thai"] == "loi" and "có lại lúc 15:00" in het["loi"] and "resets" not in het["loi"] and "Đợi" in het["loi"]
     mang = tam.hoi("mat mang")
     assert "Kiểm tra mạng" in mang["loi"]
     assert "không viết câu trả lời" in tam.hoi("im lang")["loi"]

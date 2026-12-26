@@ -41,7 +41,7 @@ def test_bam_ten_cuoc_o_dau_cot_la_doi_duoc_ten_esc_thi_thoi(p, tam):  # noqa: F
 def test_dau_cong_gom_moi_thu_them_vao_cau(p, tmp_path):  # noqa: F811
     cong, o = p.get_by_role("button", name="Thêm tệp"), p.locator(".soan textarea")
     cong.click()
-    for ten in ("Đính tệp hoặc ảnh", "Gọi thoại với Zero", "Gọi một chuyên gia", "Nối thêm ứng dụng"):
+    for ten in ("Đính tệp hoặc ảnh", "Gọi thoại với Zero", "Gọi một chuyên gia", "Ứng dụng"):
         expect(p.get_by_role("menuitem", name=ten)).to_be_visible()
     p.get_by_role("menuitem", name="Dùng lệnh").click()
     expect(p.locator(".bang-lenh li").first).to_contain_text("/ke-hoach")

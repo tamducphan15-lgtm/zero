@@ -286,8 +286,9 @@ câu nhắc: đây là ghi chép, gửi, tiền, xoá vẫn theo luật chung. D
 
 **Việc dài.** Bảng `viec_dai`, `muc`. Việc nhiều mục phải mở riêng từng mục (khoảng tám trở lên) thì Zero gọi `chia_muc`, ghi từng mục bằng `xong_muc` kèm kết quả. Cả việc là một câu trả lời,
 bên trong nối nhiều phiên Claude mới, mỗi phiên tám mục, mang theo lời giao, quy ước đã chốt và các mục của phiên đó. Không có bước làm chứng thì mục không tính là xong. Mục hỏng hai lần thì
-bỏ qua và nêu tên lúc báo. Hai phiên liền không thêm mục nào thì dừng và báo. Hết hạn mức hay mất mạng thì chờ 1, 5, 15 phút rồi thử lại, tối đa một ngày. Tắt rồi mở thì làm tiếp từ mục dở.
+bỏ qua và nêu tên lúc báo. Hai phiên liền không thêm mục nào thì dừng và báo. Hết hạn mức mà Claude nói giờ có lại thì hẹn đúng giờ đó; không nói giờ, hay mất mạng, thì chờ 1, 5, 15 phút rồi thử lại, tối đa một ngày. Tắt rồi mở thì làm tiếp từ mục dở.
 Dừng thì giữ phần đã xong; "làm tiếp" hay nút Làm tiếp mở tiếp trong câu trả lời mới. Trang và Telegram hiện một thanh tiến độ.
+Số mục trên trang là `xong` trong sổ cộng `ghi`: mục mà một bước ghi nêu đích danh đã chạy xong và Zero đã sang mục khác (`viec_dai.xem_buoc`), vì model hay làm cả đợt rồi mới gọi `xong_muc` một lần. Báo cáo, phiên sau và lúc dừng chỉ tin `xong`.
 
 ## Đợt 4: đủ tính năng, theo Agent Harness 2.0 (câu 314, 24/12/2026)
 Đích: Zero thay được Javis ở mọi việc anh đang dùng, và ít mắc các lỗi thường gặp của LLM hơn. Phần an toàn (S1 tới S12, mảng B2) để sau; năm thứ bảo vệ ở đầu tệp giữ nguyên.
@@ -599,6 +600,13 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - **Đoạn trích** nằm ở `vet.trang.trich` của tin người, đoạn dán dài đi ngay trong `chu` như một khối có rào nên tìm, xuất, kể lại đều thấy.
 - **Gợi ý câu tiếp theo**: trang chỉ xin khi đang mở và ô soạn trống, mỗi câu trả lời gọi model nhỏ một lần, tắt ở Cài đặt.
 - **Cuộc dài**: trang chỉ vẽ 24 tin cuối, cuộn lên tới đâu vẽ tới đó. Đo 24/12/2026, 500 tin có bảng và bước: mở dưới 0,25 giây.
+
+### Hết lượt và đợi lâu (26/12/2026, `bai/test_het_luot.py`)
+- **Hết lượt.** `dong_co.dich_loi` đọc lời Claude báo ra ba điều: họ model nào hết (`rieng`), giờ có lại (`gio_co_lai`, đọc không ra thì trống, không đoán), nguyên văn (`goc`, chỉ hiện trong phần xem thêm). `model.phieu_nghi` thêm model cùng gói còn dùng được, gửi cho trang ở `tin.mang.nghi_may`; việc dài thì ở `dai.nghi` (cột `viec_dai.cho`, JSON).
+- **Zero không tự đổi model Claude này sang model Claude khác.** Người bấm mới đổi: `POST /api/model/tin/{ma}` ghi `vet.doi_model`, chỉ câu này hay cả việc dài này theo, kể cả sau khi tắt mở hay dừng rồi làm tiếp. Model của bộ não giữ nguyên. Dự phòng sang ChatGPT như cũ.
+- Việc dài đang đợi chạy tiếp sớm khi: bấm nút, đổi model ở trang Model, hay đồng ý thẻ ChatGPT. Claude chạy lại được thì thẻ ChatGPT tự đóng.
+- **Đợi lâu.** `Luot.dang_cho` gửi `tin.mang.cho` khi điều đang đợi đổi: `hang` (sau câu trước), `goi` (đã hỏi, chưa đáp gì), `nghi` (đang nghĩ), `thu_lai` (Claude Code báo `api_retry`). Im quá 60 giây thì trang nói đúng điều đó kèm nút Dừng. Xong lượt thì bỏ.
+- Cuộc đang chạy cũng được cất khi rời đi, quay lại thấy ngay khung cũ rồi thay một lần bằng khung mới từ máy chủ.
 
 ### Lệnh gạch chéo và mục tiêu (`zero/mang/lenh.py`, `zero/mang/lo_trinh.py`, đợt 4E)
 - Câu gõ bằng lệnh đi như một câu thường, kèm `vet.trang.lenh = {ma, ...}`; `kem_cau` của mảng đọc nó, nên thử lại hay sửa câu đó vẫn đúng lệnh. Trang và Telegram dùng chung phần chạy.

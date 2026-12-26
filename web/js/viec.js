@@ -295,7 +295,7 @@ function veTeam(d) {
   const dat = d.phan.filter((p) => p.trang_thai === "dat").length;
   return h("article", { class: "the-kinh viec", "data-viec": d.ma }, h("h2", {}, d.ten), h("p", {}, !d.tat && h("span", { class: "xoay" }), `${tenTeam(d.ten_team)} ${d.tat ? "đợi bật công tắc" : TEAM[d.trang_thai]}` + (d.phan.length ? `, xong ${dat} trên ${d.phan.length} phần` : "")), moTeam(d));
 }
-const veDai = (d) => h("article", { class: "the-kinh viec" }, h("h2", {}, d.ten), h("p", {}, h("span", { class: "xoay" }), `Việc dài, xong ${d.xong} trên ${d.tong} mục`), h("progress", { max: d.tong, value: d.xong }), mo(d.hoi_thoai, d.tin, "Mở cuộc trò chuyện"));
+const veDai = (d) => h("article", { class: "the-kinh viec" }, h("h2", {}, d.ten), h("p", {}, !d.nghi && h("span", { class: "xoay" }), `Việc dài, xong ${d.xong} trên ${d.tong} mục`), d.cho && h("p", { class: "nho" }, d.cho), h("progress", { max: d.tong, value: d.xong }), mo(d.hoi_thoai, d.tin, "Mở cuộc trò chuyện"));
 
 // Các lần đã chạy của một việc: vì sao chạy, làm những bước nào, ra gì.
 function cacLan(ma, nap) {

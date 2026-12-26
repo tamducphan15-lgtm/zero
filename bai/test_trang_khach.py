@@ -390,8 +390,8 @@ def test_gui_roi_thi_cau_zero_soan_ve_muon_khong_nhay_vao_o(p, lan, dia_chi, tam
         web.post("/tin", json={"chu": "Có chỗ đậu xe không đáp: Dạ có ạ", "ma_tin": uuid.uuid4().hex}).raise_for_status()
     ma = kho.mot(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], "SELECT ma FROM kh_cuoc ORDER BY rowid DESC LIMIT 1")["ma"]
     p.add_init_script("const cu = window.fetch; window.soan = 0; window.fetch = async (u, ...k) => { const r = await cu(u, ...k); if (String(u).includes('/bot-khach/soan/')) { await new Promise((x) => setTimeout(x, 1500)); window.soan++; } return r; };")
+    p.goto("about:blank")  # chỉ mở trang khách một lần: mở hai lần thì lần đầu có khi đã soạn xong, lần sau không còn gì để đợi
     p.goto("/#/khach/" + ma)
-    p.reload()
     o = p.get_by_role("textbox", name="Trả lời khách")
     expect(p.locator(".kh-ghi")).to_contain_text("đang soạn sẵn")
     o.fill("Dạ có chỗ đậu xe ạ")

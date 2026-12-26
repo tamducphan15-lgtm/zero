@@ -3,6 +3,7 @@ import { h, bieu, nut, nutHinh, hop, baoLoi, thuong } from "./dom.js";
 import { dayTep, tenTep } from "./goi.js";
 import { gop } from "./mang.js";
 import { thucDon } from "./tep/xem.js";
+import { bangUngDung, docUngDung } from "./soan-ung-dung.js";
 
 const chamTay = matchMedia("(hover: none) and (pointer: coarse)"), hep = matchMedia("(max-width: 860px)");
 const DAN_DAI = 1500, DAN_DONG = 25; // dán quá chừng này chữ, chừng này dòng thì thành thẻ
@@ -23,7 +24,9 @@ export function taoSoan(viec) {
   const phim = (chu) => h("span", { class: "soan-phim" }, chu); // lời nhắc phím: khung soạn hẹp quá thì ẩn, không cắt giữa chữ
   const oThem = h("div", { class: "soan-them" }), oPhai = h("div", { class: "soan-them" }), mucThem = []; // mucThem: dòng các mảng góp vào thực đơn dấu cộng, [hình, tên, việc, hàm nói lúc này có hiện không]
   const go = (chu) => { ra.dien(chu); o.dispatchEvent(new Event("input")); }; // như người vừa gõ: bảng gợi ý của dấu đó mở ra
-  const nutCong = thucDon("Thêm tệp, gọi thoại, lệnh", "them", () => [["ghim", "Đính tệp hoặc ảnh", () => chon.click()], ...mucThem.filter((m) => !m[3] || m[3]()).map((m) => m.slice(0, 3)), !o.value && ["chay", "Dùng lệnh", () => go("/")], ["ung_dung", "Nối thêm ứng dụng", () => { location.hash = "#/ung-dung"; }]]);
+  // Chèn một cái tên vào chỗ con trỏ, cách chữ hai bên đúng một dấu cách
+  const chen = (ten_) => { const a = o.selectionStart, dau = o.value.slice(0, a), sau = o.value.slice(o.selectionEnd), moi = (dau && !/\s$/.test(dau) ? " " : "") + ten_ + (/^\s/.test(sau) ? "" : " "); o.value = dau + moi + sau; o.focus(); o.setSelectionRange(a + moi.length, a + moi.length); o.dispatchEvent(new Event("input")); };
+  const nutCong = thucDon("Thêm tệp, ứng dụng, gọi thoại, lệnh", "them", () => (docUngDung().catch(() => {}), [["ghim", "Đính tệp hoặc ảnh", () => chon.click()], ...mucThem.filter((m) => !m[3] || m[3]()).map((m) => m.slice(0, 3)), !o.value && ["chay", "Dùng lệnh", () => go("/")], ["ung_dung", "Ứng dụng", () => bangUngDung(nutCong, chen)]]));
   nutCong.classList.add("tron");
   const the = h("div", { class: "soan-the" }, oTrich, cach, oTep, o, h("div", { class: "soan-nut" }, nutCong, oThem, ghi, oPhai, nutDung, nutGui), chon);
 

@@ -162,6 +162,27 @@ def test_wiki_thu_muc_con_dung_thang_o_hang_loc_ghi_chu_le_la_chua_xep(p):  # no
     expect(p.locator(".wiki-ds strong", has_text="Kem muối")).to_have_count(0)
 
 
+def test_so_dem_ve_dung_luc_dang_nhan_vien_loc_thi_khong_mat_cu_bam(p):  # noqa: F811
+    """Hàng viên từng bị tháo ra gắn lại mỗi khi có viên hiện thêm hay ẩn đi. Trúng lúc đang giữ chuột thì trình duyệt bỏ cú bấm, danh sách đứng nguyên."""
+    for d in ("Wiki/Công thức/Kem muối.md", "Wiki/Quy định/Giờ mở cửa.md"):
+        p.request.put(f"/api/tep/len?duong={d}", data="Ghi tạm")
+    p.goto("/#/wiki")
+    loc = p.get_by_role("group", name="Lọc ghi chú")
+    expect(vien(loc, "Công thức")).to_be_visible()
+    p.wait_for_load_state("networkidle")
+    giu = []
+    p.route("**/api/wiki/soat", lambda r: giu.append(r))  # số ở "Cần xem" lần trước là có, lần này về muộn và bằng 0: viên đó ẩn đi
+    p.reload()
+    v = vien(loc, "Công thức")
+    v.hover()
+    p.mouse.down()
+    giu[0].fulfill(json={k: [] for k in ("mau_thuan", "trung", "qua_han", "lien_ket_chet", "khong_nguon", "mo_coi")})
+    p.wait_for_timeout(400)
+    p.mouse.up()
+    expect(p.locator(".wiki-ds strong", has_text="Giờ mở cửa")).to_have_count(0)
+    expect(p.locator(".wiki-ds strong", has_text="Kem muối").first).to_be_visible()
+
+
 def test_dong_loc_nam_o_dia_chi_tai_lai_va_bam_lui_van_dung_cho(p, tam):  # noqa: F811
     for ten, nhom in (("Đóng thùng", "Kho"), ("Tính lương", "Sổ sách")):
         tam.goi("POST", "/api/ky-nang", ten=ten, nhom=nhom, khi_nao="Khi cần", chu="Bước một")

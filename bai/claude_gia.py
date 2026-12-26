@@ -259,7 +259,8 @@ def goi_mot(lenh):
 
 def viec_dai():
     """Một phiên của việc dài. Tên mục quyết định việc làm: "hỏng" thì báo hỏng, "lười" thì nói xong mà không làm, "đợi bấm" thì gọi công cụ phải hỏi, "tắt" thì đứng lại một lần sau khi đã
-    làm mà chưa ghi sổ, "hết lượt" thì Claude hết lượt một lần, "kẹt" thì phiên này không làm gì."""
+    làm mà chưa ghi sổ, "hết lượt" thì Claude hết lượt một lần, "hết fable" thì model Fable hết lượt mãi, "dồn" thì làm hết cả đợt rồi mới ghi sổ một lần, "kẹt" thì phiên này không làm gì."""
+    don = []
     for dong in vao.split("# Các mục của phiên này\n")[1].split("\n\n")[0].splitlines():
         so, ten = int(dong[1:].split("]")[0]), dong.split("] ")[1].split(" (lần trước")[0]
         moc = so_phien / f"mot-lan-{ten.replace(' ', '-')}"
@@ -269,6 +270,9 @@ def viec_dai():
             break
         if "hết lượt" in ten and lan_dau:
             xong("You've hit your limit", api_error_status=429)
+        if "hết fable" in ten and "fable" in (lay("--model") or ""):
+            xong("You've hit your Fable limit · resets 2am. Switch to another model to continue.", api_error_status=429)
+        (so_phien / "dai-model").open("a", encoding="utf-8").write(f"{ten}|{lay('--model')}\n")
         ket = "hong" if "hỏng" in ten else "xong"
         if "đợi bấm" in ten:
             if "KHÔNG gọi lại" in vao:
@@ -279,7 +283,13 @@ def viec_dai():
             goi_may(*("Read", {"file_path": f"{ten}.txt"}) if f"{ten}.txt: ĐÃ XONG" in vao else ("Write", {"file_path": f"{ten}.txt", "content": ten}))
         if "tắt" in ten and lan_dau:
             time.sleep(30)
+        if "dồn" in ten:
+            don.append({"so": so, "ket": ket, "ket_qua": f"kết quả {ten}"})
+            continue
         goi_zero("xong_muc", {"muc": [{"so": so, "ket": ket, "ket_qua": f"kết quả {ten}"}], "quy_uoc": "viết hoa tên" if so == 1 else ""})
+    if don:
+        time.sleep(0.5)  # như model thật: nghĩ một lúc rồi mới gọi xong_muc cho cả đợt
+        goi_zero("xong_muc", {"muc": don})
     noi("Hết đợt.")
     xong("Hết đợt.")
 
@@ -357,6 +367,16 @@ elif viec == "nghi":  # "nghi <tệp>": nghĩ hai câu tới khi có tệp đó 
     while not Path(con).exists():
         time.sleep(0.02)
     noi("Xong bảng giá.")
+elif viec == "im" and con != "lang":  # "im <tệp>": nhận câu rồi không gửi gì về tới khi có tệp đó
+    while not Path(con).exists():
+        time.sleep(0.02)
+    noi("Xong sau lúc im.")
+elif viec == "goi-lai":  # "goi-lai <tệp>": máy chủ của hãng bận, Claude Code tự gọi lại tới lần 3
+    for i in (1, 2, 3):
+        ra(type="system", subtype="api_retry", attempt=i, max_retries=10, retry_delay_ms=500, error_status=529, error="server_error", session_id=phien)
+    while not Path(con).exists():
+        time.sleep(0.02)
+    noi("Gọi lại được rồi.")
 elif viec == "soan":  # "soan <tệp chờ>": viết dần một lệnh máy dài, đứng lại trước dòng mô tả tới khi có tệp chờ. Trước đó có câu báo trước như model thật hay viết
     noi("Em đang kiểm lại giá vốn rồi tính lãi.")
     ma, lenh = "toolu_" + os.urandom(4).hex(), json.dumps({"command": "cat > dem.py\n" + "\n".join(f"x{i} = 'Kế toán/Bảng lương.xlsx'" for i in range(40)), "description": "Đếm lại bảng lương"}, ensure_ascii=False)

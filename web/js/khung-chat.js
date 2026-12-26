@@ -196,10 +196,10 @@ export function taoKhungChat(ds, diToi) {
         theoDoi(v);
       } : null;
     },
-    async thuLai(tin) { // câu ở giữa cuộc thì câu trả lời hiện ngay chỗ đó, không ở cuối
+    async thuLai(tin, model) { // model: đổi riêng câu này, hay riêng việc này. Câu ở giữa cuộc thì câu trả lời hiện ngay chỗ đó, không ở cuối
       const luc = ma, giua = ds_.at(-1)?.ma !== tin.ma;
       let r;
-      try { r = await goi("POST", `/tin/${tin.ma}/thu-lai`); } catch (e) { baoLoi(e); if ([404, 409].includes(e.ma) && ma === luc) mo(luc, { giu: true }); return; }
+      try { r = model ? await goi("POST", `/model/tin/${tin.ma}`, { model }) : await goi("POST", `/tin/${tin.ma}/thu-lai`); } catch (e) { baoLoi(e); if ([404, 409].includes(e.ma) && ma === luc) mo(luc, { giu: true }); return; }
       if (ma === luc) mo(luc, giua ? { giu: true, tin: r.tin_zero.ma } : {});
     },
     async boCho(tin) {
@@ -382,18 +382,19 @@ export function taoKhungChat(ds, diToi) {
     oVoi.hidden = true; oVoi.replaceChildren();
   }
 
-  // Rời một cuộc: cất nguyên các tin đã vẽ. Cuộc đang chạy thì không, vì số cũ của nó mà hiện ra trước là lùi lại
+  // Rời một cuộc: cất nguyên các tin đã vẽ. Cuộc đang chạy cũng cất: quay lại là thấy ngay khung lúc rời đi, máy chủ trả lời thì thay một lần bằng khung mới
   function catCuoc() {
     nhoCuoc.delete(ma);
-    if (!ma || !banGoc || cung.size || dsCho.length || trong.querySelector(".dang-gui, .o-sua")) return;
-    nhoCuoc.set(ma, { banGoc, ds_, gon, dauVe, theTheo, cauCuoi, voi, phong, duAn, cuaToi, chia: !!oChia.querySelector(".co-cham"), ten: tenNay, bam, cuoi, con: [...trong.children] });
+    const dang = ds_.some((t) => t.trang_thai === "dang");
+    if (!ma || !ds_.length || !banGoc && !dang || trong.querySelector(".dang-gui, .o-sua")) return;
+    nhoCuoc.set(ma, { banGoc, dang, chay: [...cung], ds_, gon, dauVe, theTheo, cauCuoi, voi, phong, duAn, cuaToi, chia: !!oChia.querySelector(".co-cham"), ten: tenNay, bam, cuoi, con: [...trong.children] });
     if (nhoCuoc.size > GIU_CUOC) nhoCuoc.delete(nhoCuoc.keys().next().value);
   }
   const veCho = () => { if (bam) veCuoi(); else { cuon.scrollTop = cuoi; hienXuong(); } };
 
   // m: mã cuộc, trống là cuộc mới với Zero, "cg.<mã>" là cuộc mới với chuyên gia đó. tin: mở đúng câu đó, chu: tới đúng chữ này trong câu. Câu nằm ở bản khác thì lật cuộc về bản đó. giu: đọc lại cuộc đang mở, đứng yên chỗ đang xem. keTu: câu này phải có trên trang.
   async function mo(m, { tin, chu, giu, keTu, daLat } = {}) {
-    if (m && m === ma && cung.size && !giu && !tin) { phong ? datPhong(phong) : datVoi(voi, duAn); return veCho(); } // từ trang khác về cuộc đang chạy: nó vẫn chạy tiếp ở đây từ nãy
+    if (m && m === ma && cung.size && !giu && !tin) { phong ? datPhong(phong) : datVoi(voi, duAn); cung.forEach((v) => v.nhip()); return veCho(); } // từ trang khác về cuộc đang chạy: nó vẫn chạy tiếp ở đây từ nãy
     let choCu = giu && !bam ? cuon.scrollTop : null, daVe = giu ? ds_.length - dauVe + 2 : 0;
     if (!giu) catCuoc();
     const san = !giu && !tin && nhoCuoc.get(m);
@@ -421,6 +422,7 @@ export function taoKhungChat(ds, diToi) {
       ({ ds_, gon, dauVe, theTheo, cauCuoi, bam, cuoi } = san); trong.replaceChildren(...san.con); banGoc = san.banGoc;
       cuaToi = san.cuaToi; if (san.phong) datPhong(san.phong); else datVoi(san.voi, san.duAn);
       ds.datTen(m, san.ten); tenCuoc(san.ten); veChia(san.chia); veDau(); veDem(); veCho();
+      if (san.dang) { soan.chay(true); san.chay.forEach((v) => v.nhip()); }
     } else if (!giu) el.classList.add("dang-mo"); // chưa đọc xong thì khung tin để ẩn: hàng dự án, mục lục và tin hiện ra cùng một lúc, không thứ nào đẩy thứ nào
     try {
       const [ht] = await Promise.all([lay("/hoi-thoai/" + encodeURIComponent(m)), phongLoi]), p = ht.loai === "team" && await lay("/team/" + encodeURIComponent(m));
@@ -429,7 +431,7 @@ export function taoKhungChat(ds, diToi) {
       if (tin && !daLat && !ht.tin.some((t) => t.ma === tin) && await goi("POST", `/tin/${tin}/xem-ban`).then(() => true, () => false)) return ma === m && await mo(m, { tin, chu, daLat: true });
       const goc = JSON.stringify([ht, p]);
       if (san) {
-        if (goc === san.banGoc) { tenCuoc(ht.ten); dau = ht.dau; if (!document.hidden) ds.daDoc(m); return; } // không có gì mới: màn đứng yên
+        if (goc === san.banGoc && !san.dang) { tenCuoc(ht.ten); dau = ht.dau; if (!document.hidden) ds.daDoc(m); return; } // không có gì mới: màn đứng yên
         choCu = bam ? null : cuon.scrollTop; daVe = ds_.length - dauVe + 2;
       }
       banGoc = goc; theTheo = Map.groupBy(ht.the, (t) => t.tin); const khoaLai = (t) => `${t.tra_loi_cho} ${t.ai?.ma || ""}`; cauCuoi = new Map(ht.tin.map((t) => [khoaLai(t), t.ma])); chay = []; // câu đã được trả lời lại thì tin lỗi cũ thôi mời thử lại
@@ -440,9 +442,10 @@ export function taoKhungChat(ds, diToi) {
       trong.replaceChildren(canh); veTu(Math.max(0, Math.min(ds_.length - Math.max(KHUC, daVe), dangO < 0 ? 1e9 : dangO - 1, keTu ? ds_.findIndex((t) => t.ma === keTu) - 4 : 1e9))); canh.hidden = dauVe === 0; veDau();
       if (!ht.tin.length) trong.append(h("p", { class: "nho giua" }, p ? "Gõ @ để gọi đúng người. Không gọi ai thì một người trả lời thay cả team." : soan.trong() ? "Cuộc này chưa có tin nào." : `Câu của ${anh()} nằm ở ô soạn, sửa rồi gửi.`));
       if (tin && toiTin(tin, true, chu)) { /* đã tới đúng câu */ } else if (choCu !== null) cuon.scrollTop = cuoi = choCu; else veCuoi();
+      if (san?.dang && !chay.length) { soan.chay(false); ds.dangChay(m, false); } // nó xong lúc mình đang ở cuộc khác
       chay.splice(0).forEach(theoDoi);
       if (!document.hidden) ds.daDoc(m);
-    } catch (e) { if (ma === m) san ? baoLoi(e) : trong.replaceChildren(khoiLoi(e, () => mo(m))); } finally { if (ma === m) el.classList.remove("dang-mo"); }
+    } catch (e) { if (ma !== m) return; if (san && !san.dang) baoLoi(e); else { soan.chay(false); trong.replaceChildren(khoiLoi(e, () => mo(m))); } } finally { if (ma === m) el.classList.remove("dang-mo"); }
   }
 
   let chuaGui = null; // câu vừa gửi mà không nghe được lời đáp, chữ đã trả về ô soạn. ma, cuoc: mã của tin và cuộc của nó, trống là chưa kịp gửi. khoa, nhap: bản nháp của ô soạn lúc trả chữ về
