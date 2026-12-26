@@ -114,6 +114,7 @@ async def _xong_tao(kieu: str = can(), gio: dict | None = tuy(), b: str = Depend
 # ---------- điền hộ ----------
 O_CUA = {"giờ mở cửa": "gio", "địa chỉ": "dia_chi", "giao hàng": "giao", "khuyến mãi": "khac", "đặt bàn": "khac", "thanh toán": "khac", "chỗ để xe": "khac", "món và dị ứng": "khac", "đổi trả": "khac"}  # chuyện khách hay hỏi → ô nào ở bước 2
 _DAN_NHAU = re.compile(r"\b(xin loi|goi y|bao gia|nghe het|khach neu|khi khach|hoi truoc|nhan vien)\b")  # câu dặn người làm cách tiếp khách, không phải câu nói với khách
+_CHUYEN_BAN = re.compile(r"\b(ban thu|thu ban|ket qua|so voi (?:tuan|thang|hom)|doanh thu|ban chay|chay thu|hieu qua)\b|(?<!mua )(?<!lay )\b(?:them|tang|giam) \d+ (?:ly|phan|cai|don|khach|luot)\b")  # số liệu tiệm tự xem, không phải lời mời khách
 TRAN_O = {"gio": 2, "dia_chi": 2, "giao": 4, "khac": 8}
 
 
@@ -145,17 +146,24 @@ def _dien_ho(b: str = Depends(bo)):
         if not trung and len(x["chu"]) < TRAN_O.get(cho, 60):
             x["chu"].append(dong)
             x["tu"] += [tu] if tu not in x["tu"] else []
-    mon = []
+    mon, gia_mon = [], {}
     for ten, chu in sach:
         for m in kiem_khach.doc_nguon(chu).mon if "giá bán" in kiem_khach.khach_hay_hoi(ten) else ():  # chỉ trang mang tên bảng giá, thực đơn
             if m.hang and m.gia:
                 mon.append(" ".join(m.tu))
+                gia_mon.setdefault(frozenset(m.tu), set()).update(m.gia)
                 them("ban", f"{m.ten}: " + (", ".join(f"{c.lower()} {bot_khach.tien_viet(g)}" for c, g in m.cot.items()) if len(m.cot) > 1 else bot_khach.tien_viet(m.gia[0])), ten)
+    def lech_gia(dong: str) -> bool:
+        """Câu nói một giá khác bảng giá: để cả hai vào là bot gặp hai giá cho một món."""
+        tu, so = set(kiem_khach.gon(dong).split()), {float(re.sub(r"\D", "", x)) for x in re.findall(r"\d{1,3}(?:[.,]\d{3})+", dong)}
+        khop = [g for k, g in gia_mon.items() if k and k <= tu]
+        return bool(so and khop) and not so <= set().union(*khop)
+
     dan = [("điều đã dặn Zero", f"{d['ten']}: {d['chu']}" if d["ten"] else d["chu"]) for d in bot_khach._dieu_tiem(b, "") if d["loai"] in bot_khach.CHO_KHACH]
     for ten, chu in [*dan, *sach]:
         cua_trang = {O_CUA[h] for h in kiem_khach.khach_hay_hoi(ten) if h in O_CUA}
         for dong in (re.sub(r"^[-*>\s]+|(?<=: )[-*] ", "", d).strip() for d in chu.split("\n") if not d.startswith("#")):
-            if len(dong) < 8 or "|" in dong or "\t" in dong or _DAN_NHAU.search(kho.bo_dau(dong).lower()) or not kiem_khach.noi_duoc_voi_khach(dong, mon):
+            if len(dong) < 8 or "|" in dong or "\t" in dong or _DAN_NHAU.search(tron := kho.bo_dau(dong).lower()) or _CHUYEN_BAN.search(tron) or lech_gia(dong) or not kiem_khach.noi_duoc_voi_khach(dong, mon):
                 continue
             if cho := next(iter(cua_trang)) if len(cua_trang) == 1 else next((O_CUA[h] for h in kiem_khach.khach_hay_hoi(dong) if h in O_CUA), ""):  # "Miễn phí trong 2 km" ở trang Giao hàng là chuyện giao hàng, không phải khuyến mãi
                 them(cho, dong[:200], ten)

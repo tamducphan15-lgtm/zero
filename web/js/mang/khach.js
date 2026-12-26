@@ -567,8 +567,12 @@ async function veDon(than) {
   }
   function ve_(r) {
     const dauTren = JSON.stringify([r.tu_chot, r.quan_ly]);
-    if (dauTren !== truocTren) oTren.replaceChildren(...["don", "lich"].filter((k) => r.tu_chot[k].chuoi || r.tu_chot[k].bat).map((k) => { const t = r.tu_chot[k], ten = k === "don" ? "đơn" : "lịch"; return h("div", { class: "the-kinh hang" }, h("p", { class: "kh-dai" }, t.bat ? `Bot đang tự xác nhận ${ten}. Sửa hay bỏ một bản là về lại bấm tay.` : t.chuoi >= r.du ? `${r.du} ${ten} liền đúng, không phải sửa. Cho bot tự xác nhận không?` : `Bot ${t.chuoi < 2 ? `vừa lên đúng ${ten} đầu tiên` : `đã lên đúng ${t.chuoi} ${ten} liền nhau`}. Đủ ${r.du} ${ten}, Zero sẽ hỏi có cho bot tự xác nhận không.`),
-      (t.bat || t.chuoi >= r.du) && r.quan_ly && congTac(t.bat, `Bot tự xác nhận ${ten}`, async (bat) => { await goi("PUT", "/don-khach/tu-chot/" + k, { bat }); await nap(); })); }));
+    if (dauTren !== truocTren) {
+      const loai = [["don", "đơn"], ["lich", "lịch"]].map(([k, ten]) => ({ k, ten, ...r.tu_chot[k] })), canBam = (t) => t.bat || t.chuoi >= r.du, dang = loai.filter((t) => t.chuoi && !canBam(t)); // chỉ việc cần bấm mới là một thẻ, còn đang đếm thì gộp một dòng
+      oTren.replaceChildren(...loai.filter(canBam).map((t) => h("div", { class: "the-kinh hang" }, h("p", { class: "kh-dai" }, t.bat ? `Bot đang tự xác nhận ${t.ten}. Sửa hay bỏ một bản là về lại bấm tay.` : `${r.du} ${t.ten} liền đúng, không phải sửa. Cho bot tự xác nhận không?`),
+        r.quan_ly && congTac(t.bat, `Bot tự xác nhận ${t.ten}`, async (bat) => { await goi("PUT", "/don-khach/tu-chot/" + t.k, { bat }); await nap(); }))),
+      ...(dang.length ? [h("p", { class: "nho" }, `Bot đã lên đúng liền ${dang.map((t) => `${t.chuoi} ${t.ten}`).join(", ")}. Đủ ${r.du}, Zero hỏi có cho tự xác nhận không.`)] : []));
+    }
     truocTren = dauTren;
     dem(r.dem);
     // Thẻ nào không đổi thì để yên, form đang gõ dở thì không đụng: đơn mới chỉ chen thêm vào

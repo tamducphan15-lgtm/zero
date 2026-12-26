@@ -498,3 +498,12 @@ def test_cau_mo_dau_o_ban_thu_la_dung_cau_khach_that_nhan(tam, hang, bot_lan, mo
     monkeypatch.setattr(bot_khach, "soan", soan)
     r = tam.goi("POST", f"{B}/{bot_lan}/thu", tin=[{"vai": "khach", "chu": "mấy giờ mở cửa"}])
     assert r["mo_dau"] == "Em là trợ lý AI của Tiệm May Lan, có nhân viên hỗ trợ khi cần ạ.\n" and r["chu"] == "Dạ 8 giờ ạ."
+
+
+def test_dien_ho_khong_lay_cau_noi_gia_khac_bang_gia_va_so_lieu_ban_hang(tam, hang, nao):  # noqa: F811
+    r = _dien_ho(tam, nao, {
+        "Bảng giá thử": "| Món | Giá |\n|---|---|\n| Kem trứng muối | 39.000 đ |",
+        "Khuyến mãi thử": "- Kem trứng muối giảm còn 42.000 đ dịp Tết\n- Tặng bánh nhỏ khi mua hai ly kem trứng muối: thêm 17 ly một tuần\n- Mua thêm 2 ly kem trứng muối được tặng một bánh nhỏ",
+    })["o"]
+    chu = "\n".join(x["chu"] for x in r.values())
+    assert "39.000" in chu and "42.000" not in chu and "17 ly" not in chu and "Mua thêm 2 ly" in chu
