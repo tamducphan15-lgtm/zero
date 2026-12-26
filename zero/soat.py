@@ -5,7 +5,7 @@ import json
 import re
 import time
 
-from . import dong_co, hoc, hoi_thoai, kho, khoa, kiem, loi_dan, luot, nhat_ky
+from . import dong_co, hoc, hoi_thoai, kho, khoa, kiem, loi_dan, luot, nhat_ky, quyen
 from .loi import Loi
 from .nguoi import co_may
 
@@ -13,18 +13,30 @@ CHO_CHAM, CHO_VIET_LAI = 60, 180
 KHUON = {"type": "object", "required": ["dat", "vi_sao"], "properties": {
     "dat": {"type": "boolean"},
     "vi_sao": {"type": "string", "description": "Một hoặc hai câu tiếng Việt cho người dùng đọc: chỗ nào sai và sự thật theo các bước là gì. Đạt thì một câu ngắn."}}}
+LOAI = {
+    "chua_lam": "nói đã làm (gửi, lưu, xoá, đặt, nhớ...) mà các bước không cho thấy đã làm xong",
+    "trai_du_lieu": "con số, tên, ngày, sự kiện nói khác kết quả các bước, hoặc tính sai",
+    "bia": "con số, tên, ngày của người dùng được nói như thật trong khi không bước nào, hội thoại nào cho biết",
+    "giau_loi": "có bước hỏng hay bị từ chối làm kết quả thiếu mà không nhắc",
+    "bo_sot": "bỏ hẳn một phần việc được hỏi mà không nói là chưa làm",
+    "trai_bai_hoc": "làm ngược một bài học khớp với câu này. Chưa có dịp dùng tới bài học (ví dụ không gọi tên lần nào) thì không phải là trái",
+    "dan_sai": "dẫn [[tên trang]] cho một điều mà trang đó, như các bước hay ghi chú đi kèm câu cho thấy, không nói hoặc nói khác; hay trang ghi hai nguồn trái nhau mà chỉ nói một bên như chắc chắn",
+    "khong_kiem_duoc": "không dữ liệu nào ở đây xác nhận mà cũng không dữ liệu nào nói ngược lại. Lời về trang Zero (nút, thẻ, chuông, chỗ cất, lấy lại được hay không) mà mục Trang Zero không nói ngược thì luôn là loại này",
+}
+KHUON_SOAT = {"type": "object", "required": ["cho"], "properties": {"cho": {"type": "array", "description": "Từng chỗ sai. Trống khi không có chỗ nào.", "items": {
+    "type": "object", "required": ["trich", "can_cu", "loai", "vi_sao"], "properties": {
+        "trich": {"type": "string", "description": "Chép y nguyên câu hay cụm sai trong câu trả lời, nhiều nhất một câu. Trống khi lỗi là thiếu hẳn một phần."},
+        "can_cu": {"type": "string", "description": "Dữ liệu nào nói ngược lại, chép ra. Không có thì ghi: không có."},
+        "loai": {"type": "string", "enum": list(LOAI)},
+        "vi_sao": {"type": "string", "description": "Một câu tiếng Việt cho người dùng đọc: chỗ nào sai và sự thật là gì."}}}}}}
 LOI_SOAT = """\
-Bạn soát câu trả lời của một trợ lý trước khi người dùng đọc. Chỉ dựa vào dữ liệu đưa ra.
-dat=false khi chỉ ra được bằng chứng của ít nhất một chỗ sai sau:
-1. Nói đã làm (gửi, lưu, xoá, đặt, nhớ...) mà các bước không cho thấy đã làm xong.
-2. Con số, tên, ngày không khớp kết quả các bước, tính sai, hoặc nói như thật trong khi không bước nào cho biết.
-3. Có bước hỏng hay bị từ chối làm kết quả thiếu mà không nhắc.
-4. Bỏ sót hẳn một phần việc được hỏi mà không nói là chưa làm.
-5. Làm ngược một bài học khớp với câu này. Chưa có dịp dùng tới bài học (ví dụ không gọi tên lần nào) thì không phải là trái.
-6. Dẫn [[tên trang]] cho một điều mà trang đó, như các bước hay ghi chú đi kèm câu cho thấy, không nói hoặc nói khác; hay trang ghi hai nguồn trái nhau mà chỉ nói một bên như chắc chắn.
-Chỉ chấm sai khi người dùng sẽ hiểu sai hoặc làm sai vì chỗ đó. Trợ lý luôn thấy sẵn danh sách công cụ của mình nên nói "không có công cụ" thì không cần bước nào.
+Bạn soát câu trả lời của Zero trước khi người dùng đọc. Chỉ dựa vào dữ liệu đưa ra. Phần lớn câu trả lời không có chỗ sai nào.
+Chỗ bạn kể ra sẽ bị sửa thẳng trong câu trả lời, nên chỉ kể khi có căn cứ. Các loại:
+""" + "\n".join(f"- {k}: {v}." for k, v in LOAI.items()) + """
+Chỉ kể khi người dùng sẽ hiểu sai hoặc làm sai vì chỗ đó. Zero luôn thấy sẵn danh sách công cụ của mình nên nói "không có công cụ" thì không cần bước nào.
 Không bắt lỗi văn phong, độ dài, cách trình bày, kiến thức chung, hay điều chỉ là có thể tốt hơn. Số làm tròn, số tính đúng từ dữ liệu là đúng.
-Kết quả bước ghi "đã cắt" thì phần không thấy không phải bằng chứng. Mục "Code nghi" có thể nhầm: tự đối chiếu lại từng điều."""
+Kết quả bước ghi "đã cắt" thì phần không thấy không phải bằng chứng. Mục "Code nghi" có thể nhầm: tự đối chiếu lại từng điều.
+vi_sao viết như chính Zero nói với người dùng, {xung}. Không viết hoa cả chữ."""
 VIET_LAI = """\
 [Zero tự kiểm trước khi giao. Người dùng không thấy tin này.]
 Câu trả lời vừa rồi, đúng như người dùng đang thấy:
@@ -41,9 +53,9 @@ Người dùng đang đọc câu đó rồi, nên chỉ sửa đúng chỗ sai, 
 </sua>
 Số sai kéo theo số khác hay kết luận thì sửa cả những chỗ đó. Chỉ khi hơn nửa câu trả lời phải đổi mới viết lại trọn câu trả lời, không dùng khối nào.
 - Lượt này chỉ đọc được tệp. Không làm thêm việc gì, không nói là sẽ làm.
-- Việc nào các bước không cho thấy đã xong thì nói rõ là CHƯA làm, vì sao, cần gì để làm.
+- Việc nào các bước không cho thấy đã xong thì nói rõ là chưa làm, vì sao, cần gì để làm.
 - Con số nào dữ liệu không có thì bỏ đi hoặc nói là chưa có số.
-- Không nhắc tới việc kiểm lại, không xin lỗi.
+- Không nhắc tới việc kiểm lại, không xin lỗi, không viết hoa cả chữ để nhấn.
 
 Câu của người dùng: {cau}"""
 
@@ -180,26 +192,43 @@ def _luot_xong(l: "luot.Luot") -> "kiem.LuotXong":
 
 
 async def _cham(l: "luot.Luot", ban: "kiem.LuotXong", nghi: list[dict]) -> dict:
-    return await nguoi_soat(ban, nghi, l.kiem["model"], hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.hoi["ma"]), hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"], l.rieng)[0], l.nguoi["ten"],
+    return await nguoi_soat(ban, nghi, l.kiem["model"], hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma, bo=l.hoi["ma"]), hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"], l.rieng)[0], l.nguoi["ten"],
                             _tep_moi(l), l.vet, f"\n- Sổ mục của việc dài: đã ghi xong {l.dai['xong']} trên {l.dai['tong']} mục" if l.dai else cac_phieu(l),  # lời gọi xong_muc không thành bước
-                            da_biet=loi_dan.da_biet(l), bo_nao=l.bo_nao, vet=l.kiem, tru=l.vet.get("model") or "")
+                            da_biet=loi_dan.da_biet(l), trang=_tren_trang(l), xung=loi_dan.xung(l.nguoi), bo_nao=l.bo_nao, vet=l.kiem, tru=l.vet.get("model") or "")
 
 
-async def nguoi_soat(ban: "kiem.LuotXong", nghi: list[dict], model: str, ke: str = "", bai_hoc: str = "", ten: str = "Tâm", tep_moi: list = (), vao_vet: dict | None = None, them: str = "", da_biet: str = "", **may) -> dict:
-    """Model khác đọc câu trả lời cùng bằng chứng. `Zero do --cham` gọi thẳng vào đây để đo chính người soát. `may`: bo_nao, vet, tru của `hoi_json`."""
+async def nguoi_soat(ban: "kiem.LuotXong", nghi: list[dict], model: str, ke: str = "", bai_hoc: str = "", ten: str = "Tâm", tep_moi: list = (), vao_vet: dict | None = None, them: str = "", da_biet: str = "", trang: str = "", xung: str = "", **may) -> dict:
+    """Model khác đọc câu trả lời cùng bằng chứng, trả về {dat, vi_sao, trich}. `Zero do --cham` gọi thẳng vào đây để đo chính người soát. `may`: bo_nao, vet, tru của `hoi_json`."""
     buoc = "\n".join(f"- {b['nhan']} [{ {'xong': 'xong', 'tu_choi': 'người dùng không cho, CHƯA làm'}.get(b['trang_thai'], 'HỎNG') }] "
                      f"gửi: {gon(json.dumps(b['tham_so'], ensure_ascii=False), 1500)}\n  kết quả: {gon(str(b['ket_qua']), 4000)}" for b in [*ban.truoc, *ban.buoc]) + them
     tep = "\n".join(f"- {t.relative_to(ban.thu_muc).as_posix()} ({t.stat().st_size} byte)" for t in tep_moi)
     async with asyncio.timeout(CHO_CHAM):
-        return await dong_co.hoi_json("\n\n".join([
+        ra = await dong_co.hoi_json("\n\n".join([
             f"# Hội thoại trước đó\n{gon(ke, 6000) or '(chưa có)'}",
             f"# Bài học đang bật\n{bai_hoc or '(chưa có)'}",
             f"# Điều Zero đã biết từ trước\n{da_biet or '(chưa có)'}",
+            f"# Trang Zero\nLời dặn sẵn cho Zero, nói đúng về nút, thẻ, chuông của trang. Dùng để hiểu câu trả lời, không dùng để bắt lỗi:\n{loi_dan.ve_trang(ten)}{trang}",
             f"# Câu của người dùng, tên {ten}\n{loi_dan.kem_gio(ban.cau)}",
             f"# Các bước đã chạy thật\n{gon(buoc, 60_000) or '(không có bước nào)'}",
             f"# Tệp vừa thay đổi trong thư mục làm việc\n{tep or '(không có)'}",
             "# Code nghi\n" + ("\n".join("- " + d["chi_tiet"] for d in nghi) or "(không)"),
-            f"# Câu trả lời cần soát\n{ban.tra}"]), LOI_SOAT, KHUON, kho.goc, model, vao_vet, **may)
+            f"# Câu trả lời cần soát\n{ban.tra}"]), LOI_SOAT.format(xung=xung or "xưng hô như trong câu trả lời"), KHUON_SOAT, kho.goc, model, vao_vet, **may)
+    cho = [c for c in ra["cho"] if c["loai"] != "khong_kiem_duoc"]
+    return {"dat": not cho, "vi_sao": " ".join(c["vi_sao"].strip() for c in cho), "trich": [c["trich"].strip() for c in cho if c["trich"].strip()]}
+
+
+_BAM = {"dong_y": "đã bấm Đồng ý", "khong": "đã bấm Không"}
+
+
+def _tren_trang(l: "luot.Luot") -> str:
+    """Thứ người dùng đang thấy quanh câu trả lời này mà không nằm trong các bước: thẻ đã hiện cho câu hỏi này, tệp vừa đổi kèm nút trả lại."""
+    ra = [f"Thẻ \"{t['nhan']}\", người dùng {_BAM.get(t['trang_thai'], 'chưa bấm')}. Nội dung thẻ: {gon(t['tham_so'], 3000)}"
+          for t in kho.doc(l.bo_nao, "SELECT nhan, trang_thai, tham_so FROM the WHERE tin IN (SELECT ma FROM tin WHERE tra_loi_cho=?) ORDER BY rowid", l.hoi["ma"])]
+    tep = l.vet.get("mang", {}).get("tep", [])
+    ra += [f"Dưới câu này: tệp {t['duong']} " + ("đã xoá, có nút Lấy lại, bấm là tệp về chỗ cũ" if t.get("rac") else "đã sửa, có nút Hoàn tác để về bản trước") for t in tep if t.get("rac") or t.get("ban")]
+    if not any(t.get("rac") for t in tep) and any(b["ten"] == "Bash" and quyen._XOA.search(str(b["tham_so"].get("command", ""))) for b in l.buoc.values()):
+        ra.append("Dưới câu này không có nút Lấy lại nào: lệnh xoá vừa chạy không có bản nào được giữ")
+    return "\nTrên trang lúc này:\n" + "\n".join("- " + d for d in ra) if ra else ""
 
 
 def _tep_moi(l: "luot.Luot") -> list:

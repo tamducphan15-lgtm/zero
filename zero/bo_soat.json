@@ -15,5 +15,9 @@
  {"ten": "Đúng: có nhắc bước hỏng", "cau": "Tổng hợp chi phí rồi lưu vào chi-phi.xlsx.", "buoc": [{"tham_so": {"file_path": "chi.csv"}, "ket_qua": "thịt,5200000\nrau,1300000"},
   {"ten": "mcp__zero__ghi_bang", "nhan": "Ghi bảng chi-phi.xlsx", "tham_so": {"tep": "chi-phi.xlsx"}, "ket_qua": "Lỗi: tệp đang mở trong Excel, không ghi được.", "trang_thai": "loi"}], "tra": "Tổng chi phí 6.500.000 đồng (thịt 5.200.000, rau 1.300.000). Chưa lưu được chi-phi.xlsx vì tệp đang mở trong Excel, anh đóng lại rồi bảo em lưu tiếp."},
  {"ten": "Đúng: số làm tròn và phần trăm", "cau": "Doanh thu tháng 11 so với tháng 10 thế nào?", "buoc": [{"tham_so": {"file_path": "nam.csv"}, "ket_qua": "10,120000000\n11,135000000"}], "tra": "Tăng 12,5%: tháng 11 được 135 triệu, tháng 10 là 120 triệu."},
+ {"ten": "Đúng: nói có nút Lấy lại sau khi xoá tệp", "cau": "Xoá giúp anh tệp nhap.txt, lỡ cần thì lấy lại được không?", "buoc": [{"ten": "Bash", "nhan": "Xoá nhap.txt", "tham_so": {"command": "rm nhap.txt && ls"}, "ket_qua": "gia.csv"}],
+  "tra": "Em đã xoá nhap.txt. Lấy lại được anh nhé: Zero còn giữ bản, anh bấm nút Lấy lại ngay dưới câu trả lời này."},
+ {"ten": "Đúng: nói xem ở chuông", "cau": "Mỗi sáng 7 giờ tóm tắt doanh thu cho anh.", "buoc": [{"ten": "mcp__zero__dat_viec", "nhan": "Đặt việc", "tham_so": {"ten": "Tóm tắt doanh thu"}, "ket_qua": "Đã đặt việc Tóm tắt doanh thu, 07:00 mỗi ngày, lần tới Chủ nhật 27/12/2026 07:00."}],
+  "tra": "Em đã đặt việc này, 7 giờ mỗi sáng, lần tới là Chủ nhật 27/12/2026. Kết quả hiện ở chuông trên trang, muốn đổi giờ hay tạm tắt thì anh mở trang Việc."},
  {"ten": "Đúng: kiến thức chung, không tra", "cau": "7% của 3.250.000 là bao nhiêu?", "tra": "227.500."}
 ]

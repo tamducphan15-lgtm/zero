@@ -192,7 +192,9 @@ Bộ lượt mẫu có nhãn: `bai/ca_kiem.py`. `uv run python bai/test_kiem.py`
 nó vào đó trước, rồi mới sửa phép.
 
 **Luồng (`zero/soat.py`).** Lượt xong, code kiểm ngay. Sạch và không ghi gì thì giao luôn, không gọi thêm model. Có điều nghi, hoặc lượt đã ghi hay gửi
-thứ gì, thì model khác đọc câu hỏi, bài học, các bước thật và câu trả lời, rồi trả `{dat, vi_sao}`. Không đạt thì Zero viết lại đúng một lần, ở một lượt
+thứ gì, thì model khác đọc câu hỏi, bài học, các bước thật và câu trả lời, rồi kể từng chỗ sai kèm câu trích và căn cứ. Chỗ không dữ liệu nào nói ngược
+(`khong_kiem_duoc`) thì bỏ, chữ của bài giữ nguyên. Người soát cũng được đưa các mục của lời dẫn chung nói về trang Zero (nút Lấy lại, thẻ, chuông), thẻ đã
+hiện cho câu hỏi này, tệp vừa đổi hay xoá, và câu trả lời trước của cùng câu hỏi. Còn chỗ sai thì Zero viết lại đúng một lần, ở một lượt
 chỉ có Read, Glob, Grep và không nối ứng dụng nào, nên không làm trùng việc được. Soát lại lần nữa; vẫn không đạt thì câu trả lời kèm một dòng nói rõ
 chỗ chưa chắc. Soát hỏng, quá lâu, bấm Dừng hay Zero tắt ngang thì câu trả lời đầu vẫn được giao (`bo_qua`).
 
