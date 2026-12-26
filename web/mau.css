@@ -28,6 +28,7 @@
   --nut: #B5552F;
   --nut-re: #9C4522;
   --tren-nut: #FFFFFF;
+  --vien-trung: rgba(122, 74, 48, 0.4);   /* viền vỏ trứng ở dấu của Zero */
   --vong: #C6613F;
   --nhan-nhat: color-mix(in srgb, var(--nhan) 12%, transparent);
   --nhan-ke: color-mix(in srgb, var(--nhan) 45%, transparent);
@@ -43,6 +44,11 @@
   --la-nhat: #EAF1E9;
   --la-ke: rgba(63, 122, 79, 0.3);
   --lien-ket: #2F608B;
+  /* Chữ trong huy hiệu, nằm trên nền nhạt cùng màu: tông tối cần sáng hơn chữ thường một nấc */
+  --huy-do: var(--do);
+  --huy-vang: var(--vang);
+  --huy-la: var(--la);
+  --huy-cam: var(--nhan-chu);
 
   --bong-noi: 0 4px 20px rgba(0, 0, 0, 0.04);
   --bong-chan: rgba(31, 30, 29, 0.14);   /* bóng dưới chân quả trứng */
@@ -85,19 +91,23 @@
   --ke: rgba(222, 220, 209, 0.15);
   --ke-nut: rgba(222, 220, 209, 0.28);
   --ke-dam: rgba(222, 220, 209, 0.5);
-  --nhan-chu: #E89273;
+  --nhan-chu: #EE9F82;
   --vong: var(--nhan);
   --nhan-nhat: color-mix(in srgb, var(--nhan) 16%, transparent);
-  --do: #F08A84;
+  --do: #F5A19B;
   --do-nhat: rgba(240, 120, 120, 0.13);
   --do-ke: rgba(240, 120, 120, 0.36);
-  --vang: #D9A44A;
+  --vang: #E6BC72;
   --vang-nhat: rgba(224, 176, 96, 0.13);
   --vang-ke: rgba(224, 176, 96, 0.34);
-  --la: #7FB98C;
+  --la: #9CCBA8;
   --la-nhat: rgba(127, 192, 143, 0.13);
   --la-ke: rgba(127, 192, 143, 0.34);
   --lien-ket: #A3C4E0;
+  --huy-do: #F9B8B3;
+  --huy-vang: #EBC584;
+  --huy-la: #A9D4B4;
+  --huy-cam: color-mix(in srgb, var(--nhan-chu) 55%, var(--chu));
   --bong-noi: 0 4px 20px rgba(0, 0, 0, 0.3);
   --bong-chan: rgba(0, 0, 0, 0.35);
   --man-che: rgba(0, 0, 0, 0.5);

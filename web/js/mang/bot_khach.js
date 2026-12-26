@@ -17,9 +17,10 @@ const di = (con) => { location.hash = "#/khach/bot" + (con ? "/" + con : ""); };
 export async function veBotKhach(goc, con) {
   try {
     const r = await lay(D), lai = () => { goc.replaceChildren(); return veBotKhach(goc, con); };
-    if (con === "moi") return goc.append(veQuay(), h("section", { class: "the-kinh khoi" }, h("h2", {}, "Lập bot"), escForm(mau(r, null, async (t) => di((await goi("POST", D, t)).ma), () => di("")), () => di("")))), goc.querySelector("form input").focus();
+    goc.classList.toggle("trang-con", con === "moi");
+    if (con === "moi") return goc.append(veQuay(), h("section", { class: "the-kinh khoi" }, h("h1", {}, "Lập bot"), escForm(mau(r, null, async (t) => di((await goi("POST", D, t)).ma), () => di("")), () => di("")))), goc.querySelector("form input").focus();
     const x = r.ds.find((b) => b.ma === con);
-    x ? await veBot(goc, x, r, lai) : veDs(goc, r, lai);
+    goc.classList.toggle("trang-con", !!x); x ? await veBot(goc, x, r, lai) : veDs(goc, r, lai);
   } catch (e) { goc.replaceChildren(khoiLoi(e, () => { goc.replaceChildren(); veBotKhach(goc, con); })); }
 }
 const veQuay = () => h("a", { class: "nut-chu cg-ve", href: "#/khach/bot" }, bieu("mui_ten", 14), "Mọi bot");
@@ -73,8 +74,8 @@ async function veBot(goc, x, r, lai) {
   const veTren = () => {
     veBuoc();
     const che = h("div", { class: "chon-tong bk-che", role: "radiogroup", "aria-label": "Chế độ" }, CHE.map(([m, t]) => h("label", {}, h("input", { type: "radio", name: "che", checked: x.che_do === m, disabled: !quan || m === "tu" && x.che_do !== "tu" && !!x.chua_tu, onchange: async () => { try { x = await goi("PATCH", D_, { che_do: m }); bao({ tat: "Đã tắt bot.", soan: "Bot sẽ soạn, người bấm gửi.", tu: "Bot bắt đầu tự trả lời khách." }[m]); } catch (e) { baoLoi(e); } veTren(); } }), h("span", {}, t))));
-    tren.replaceChildren(...[h("h2", {}, x.ten), che, h("p", {}, Y_CHE[x.che_do]), quan && x.che_do !== "tu" && x.chua_tu && h("p", { class: "nho" }, "Chưa bật Tự trả lời được. " + x.chua_tu), h("p", { class: "nho" }, `${x.dat.shop}. ${x.kenh.length ? "Trực ở " + x.kenh.map((k) => `${TEN_KENH[k.loai]} ${k.ten}`).join(", ") + "." : "Chưa trực kênh nào, bấm Sửa để chọn."} Đơn từ ${tien(x.dat.muc_tien)} thì gọi người.` + (x.dat.gio ? ` Trực từ ${x.dat.gio.tu} đến ${x.dat.gio.den}.` : " Trực cả ngày.")),
-      quan && h("div", { class: "hang" }, nut("Sửa", () => tren.replaceChildren(h("h2", {}, "Sửa " + x.ten), mau(r, x, async (t) => { await goi("PATCH", D_, t); bao("Đã lưu."); await lai(); }, veTren)), { bt: "sua" }), nut("Xoá bot", bam(async () => { await goi("DELETE", D_); di(""); bao(`Đã xoá ${x.ten}.`, { hoanTac: async () => { await goi("POST", D_ + "/lay-lai"); di(x.ma); } }); }), { kieu: "nut-chu" }))].filter(Boolean));
+    tren.replaceChildren(...[h("h1", {}, x.ten), che, h("p", {}, Y_CHE[x.che_do]), quan && x.che_do !== "tu" && x.chua_tu && h("p", { class: "nho" }, "Chưa bật Tự trả lời được. " + x.chua_tu), h("p", { class: "nho" }, `${x.dat.shop}. ${x.kenh.length ? "Trực ở " + x.kenh.map((k) => `${TEN_KENH[k.loai]} ${k.ten}`).join(", ") + "." : "Chưa trực kênh nào, bấm Sửa để chọn."} Đơn từ ${tien(x.dat.muc_tien)} thì gọi người.` + (x.dat.gio ? ` Trực từ ${x.dat.gio.tu} đến ${x.dat.gio.den}.` : " Trực cả ngày.")),
+      quan && h("div", { class: "hang" }, nut("Sửa", () => tren.replaceChildren(h("h1", {}, "Sửa " + x.ten), mau(r, x, async (t) => { await goi("PATCH", D_, t); bao("Đã lưu."); await lai(); }, veTren)), { bt: "sua" }), nut("Xoá bot", bam(async () => { await goi("DELETE", D_); di(""); bao(`Đã xoá ${x.ten}.`, { hoanTac: async () => { await goi("POST", D_ + "/lay-lai"); di(x.ma); } }); }), { kieu: "nut-chu" }))].filter(Boolean));
   };
   const oThu = h("section", { class: "the-kinh ung-dung bk-thu-khung" });
   goc.append(veQuay(), oBuoc, tren, h("div", { class: "bk-hai" }, oThu, oDe), oTl, oHoc);

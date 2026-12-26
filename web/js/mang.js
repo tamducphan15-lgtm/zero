@@ -19,8 +19,8 @@
 // Bốn điều khung lo sẵn cho mọi mảng:
 //   ô điền sai  báo bằng tiếng Việt ngay dưới ô, kể cả biểu mẫu tự gọi reportValidity(). Muốn lời riêng thì đặt data-loi="..." trên ô
 //   data-moi    đặt data-moi="<số>" lên liên kết thanh bên của trang (.muc[href="#/<ma>"]) khi có thứ mới chưa xem, bỏ thuộc tính khi hết: khung vẽ số đó cạnh tên trang, nhóm đang gập thì tên nhóm mang tổng
-//   bao()       nằm trên thẻ người dùng ở thanh bên, điện thoại thì giữa đáy màn (trong một cuộc thì phủ thanh trên); tự tắt, riêng lỗi ở lại tới khi đóng
-//   data-o-day  trên điện thoại, trang nào có thanh soạn ở đáy thì đặt thuộc tính này lên chính thanh đó: lời báo nổi đứng ngay trên nó, không che ô gõ và nút gửi
+//   bao()       giữa đáy phần trang, trang có ô soạn ở đáy thì ngay trên ô soạn; điện thoại trong một cuộc thì phủ thanh trên; tự tắt, riêng lỗi ở lại tới khi đóng
+//   data-o-day  trang nào có thanh soạn ở đáy thì đặt thuộc tính này lên chính thanh đó: lời báo nổi đứng ngay trên nó, không che ô gõ và nút gửi
 // Trang danh sách thì dùng khung chung khungDs ở dom.js, đừng tự vẽ hàng lọc và ô tìm (mẫu: ung-dung.js; không có gì để lọc thì bỏ `nhan`, mẫu: mang/ma_nguon.js). Viên số 0 tự ẩn, hàng không còn gì để chọn tự ẩn, quá năm viên thì phần sau vào viên Thêm, viên đang chọn tự ghi vào địa chỉ:
 //   const khung = khungDs({ nhan: "Lọc ứng dụng", tim, nut: nut("Thêm", ...), doi: (ma) => bay(ma) });   tim: ô nhập của trang, trang tự nghe `input`; nut: một nút hay một mảng, đứng cùng hàng với tên trang; doi: người ta vừa chọn viên nào
 //   goc.append(khung.el); khung.ds.append(danhSach);                                                       ds: chỗ đặt danh sách

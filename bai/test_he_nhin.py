@@ -22,6 +22,14 @@ def tuong_phan(p, a: str, b: str) -> float:  # noqa: F811
     return (x + 0.05) / (y + 0.05)
 
 
+def tuong_phan_chong(p, chu: str, nhat: str, mat: str) -> float:  # noqa: F811
+    """Chữ trên nền nhạt trong suốt, nền nhạt nằm trên mặt"""
+    *n, dam = p.evaluate(MAU, nhat)
+    *m, _ = p.evaluate(MAU, mat)
+    p.evaluate("(c) => document.documentElement.style.setProperty('--chong', c)", "rgb({}, {}, {})".format(*((a * dam + b * (255 - dam)) / 255 for a, b in zip(n, m))))
+    return tuong_phan(p, chu, "--chong")
+
+
 @pytest.mark.parametrize("mau", ["cam", "hong", "la", "bien", "nang", "muc"])
 @pytest.mark.parametrize("tong", ["toi", "sang"])
 def test_chu_doc_duoc_tren_moi_mat_o_nhap_thay_ro_vien(p, tong, mau):  # noqa: F811
@@ -31,7 +39,11 @@ def test_chu_doc_duoc_tren_moi_mat_o_nhap_thay_ro_vien(p, tong, mau):  # noqa: F
         assert tuong_phan(p, "--vong", nen) >= 3, nen
         for chu in ("--chu", "--chu-than", "--chu-phu", "--chu-mo", "--nhan-chu", "--do", "--vang", "--la", "--lien-ket"):
             assert tuong_phan(p, chu, nen) >= 4.5, (chu, nen)
-    assert tuong_phan(p, "--chu-mo", "--mat-chon") >= 4.5  # giờ trên dòng đang chọn
+    for chu in ("--chu-mo", "--do", "--vang", "--la", "--nhan-chu"):  # giờ và trạng thái trên dòng đang chọn
+        assert tuong_phan(p, chu, "--mat-chon") >= 4.5, chu
+    for chu, nhat in (("--huy-do", "--do-nhat"), ("--huy-vang", "--vang-nhat"), ("--huy-la", "--la-nhat"), ("--huy-cam", "--nhan-nhat")):  # huy hiệu: chữ trên nền nhạt, nền nhạt trên mặt
+        for mat in ("--nen", "--nen-ben", "--mat", "--mat-re", "--mat-chon"):
+            assert tuong_phan_chong(p, chu, nhat, mat) >= (4.5 if chu != "--huy-cam" or mat != "--mat-chon" else 4.2), (chu, mat)
     for nut in ("--nut", "--nut-re"):
         assert tuong_phan(p, "--tren-nut", nut) >= 4.5, nut
 

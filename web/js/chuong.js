@@ -11,8 +11,8 @@ const diaChi = (b) => (b.hoi_thoai && (b.tin || !b.viec || b.loai === "nhac") ? 
 const GOP = "khach-gop", laKhach = (b) => /^khach\/(?!kenh)/.test(b.viec || "");
 const dangThay = (b) => !document.hidden && (location.hash.startsWith("#/viec") && b.viec && !b.viec.includes("/") || location.hash.startsWith("#/khach") && laKhach(b)); // đang đứng ở trang Việc hay trang Khách thì thứ đó đã hiện ngay trước mắt // "quy-trinh/<mã>", "cua-toi/<mã>/<lần nhắc>" là mở trang khác trang Việc
 
-// chat: khung trò chuyện, để cuộc đang mở tự có tin mới; lamMoiDs: danh sách cuộc có gì đổi ở nơi khác, như Telegram; tinHieu: tắt khi dựng lại khung
-export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
+// chat: khung trò chuyện, để cuộc đang mở tự có tin mới; lamMoiDs: danh sách cuộc có gì đổi ở nơi khác, như Telegram; demViec(can, noi): mấy việc cần bấm, và câu kể việc phía sau; tinHieu: tắt khi dựng lại khung
+export function taoChuong(chat, dangOChat, lamMoiDs, demViec, tinHieu) {
   let ds = [], daThay = null, hen, lanHoi = 0, dauDs, henDem;
   const noi = new Map(); // thông báo nổi đang hiện, theo mã
   const so = h("span", { class: "chuong-so", hidden: true, "aria-hidden": "true" });
@@ -20,19 +20,16 @@ export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
   nutChuong.append(so);
   const nutHet = nut("Đã đọc hết", () => doc(null), { kieu: "nut-chu" }), khung = h("ul", { class: "chuong-ds" });
   const bang = h("section", { class: "bang-chuong", id: "bang-chuong", hidden: true, "aria-label": "Thông báo" }, h("div", { class: "chuong-dau" }, h("h2", {}, "Thông báo"), nutHet), khung);
-  const el = h("div", { class: "chuong" }, nutChuong, bang), dong = h("a", { class: "dong-tt", href: "#/viec", hidden: true });
+  const el = h("div", { class: "chuong" }, nutChuong, bang);
 
-  // Dòng trên thẻ người dùng ở thanh bên: mấy việc cần bấm, đang chạy ngầm mấy việc. Lịch kế nằm trong lời rê. Không có gì thì ẩn.
+  // Mục Việc trên thanh bên: mấy việc cần bấm. Đang chạy ngầm mấy việc và lịch kế nằm trong lời rê.
   const bao_lau = (s) => (s < 90 ? "1 phút" : s < 5400 ? `${Math.round(s / 60)} phút` : `${Math.round(s / 3600)} giờ`);
   async function dem() {
     clearTimeout(henDem);
     if (!document.hidden) {
       try {
         const r = await lay("/bang-viec/dem");
-        const co = [r.can && ["l-can", bieu("hoi", 16), `${r.can} việc cần ${anh()}`], r.chay && ["l-chay", h("span", { class: "xoay" }), `${r.chay} đang chạy`]].filter(Boolean);
-        const chu = [...co.map((c) => c[2]), r.toi && `Việc kế: ${bao_lau(r.toi.con)} nữa: ${r.toi.ten}`].filter(Boolean).join(", ");
-        dong.hidden = !co.length; dong.href = r.can ? "#/viec/can" : "#/viec";
-        if (dong.title !== chu) { dong.title = chu; dong.setAttribute("aria-label", "Việc phía sau: " + chu); dong.replaceChildren(...co.map(([l, hinh, chu_]) => h("span", { class: l }, hinh, h("span", { class: "dt-chu" }, chu_)))); }
+        demViec(r.can, [r.can && `${r.can} việc cần ${anh()}`, r.chay && `${r.chay} đang chạy`, r.toi && `việc kế ${bao_lau(r.toi.con)} nữa, ${r.toi.ten}`].filter(Boolean).join(", "));
       } catch (e) { if (e.ma === 401) return; }
     }
     if (!tinHieu.aborted) henDem = setTimeout(dem, 8000);
@@ -96,12 +93,12 @@ export function taoChuong(chat, dangOChat, lamMoiDs, tinHieu) {
     }
   }
 
-  document.addEventListener("click", (e) => { if (!bang.hidden && !el.contains(e.target)) mo(false); }, { signal: tinHieu });
+  document.addEventListener("pointerdown", (e) => { if (!bang.hidden && !el.contains(e.target)) mo(false); }, { capture: true, signal: tinHieu }); // từ lúc nhấn xuống: cú bấm ra ngoài thì dom.js nuốt
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !bang.hidden) { mo(false); nutChuong.focus(); } }, { signal: tinHieu });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { hoi(); dem(); } }, { signal: tinHieu });
   addEventListener("viec-doi", dem, { signal: tinHieu });
   addEventListener("hashchange", () => { for (const b of ds) if (noi.has(b.ma) && dangThay(b)) { noi.get(b.ma)(); noi.delete(b.ma); } }, { signal: tinHieu });
   tinHieu.addEventListener("abort", () => { clearTimeout(hen); clearTimeout(henDem); });
   hoi(); dem();
-  return [dong, el];
+  return el;
 }

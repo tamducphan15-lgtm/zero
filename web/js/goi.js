@@ -17,7 +17,7 @@ async function gui(phuong, duong, than, tinHieu) {
     tra = await fetch(phien.goc + duong, { method: phuong, headers: dau, body: than, signal: tinHieu, credentials: "same-origin" });
   } catch (e) {
     if (e.name === "AbortError") throw e;
-    throw new LoiGoi("Không nối được tới Zero.", "Kiểm tra Zero còn đang mở trên máy rồi thử lại.");
+    throw new LoiGoi("Zero không trả lời.", "Bấm đúp Zero.cmd để mở lại, hoặc đợi vài giây nếu Zero đang tự mở lại.");
   }
   if (tra.ok) return tra;
   const l = await tra.json().catch(() => ({}));

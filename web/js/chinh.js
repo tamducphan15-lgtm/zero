@@ -65,7 +65,7 @@ function dungKhung() {
   const chat = taoKhungChat(ds, (ma) => { history.replaceState(null, "", "#/tro-chuyen/" + encodeURIComponent(ma)); ds.chon(ma); });
   veCacCuoc = (goc) => taoDsHoiThoai(di, () => {}, { goc, doiXong: ds.lamMoi }).lamMoi();
 
-  const muc = MUC.map(({ ma, ten, bt, dia }) => h("a", { class: "muc", href: dia || "#/" + ma, title: ten }, bieu(bt, 18), h("span", {}, ten)));
+  const muc = MUC.map(({ ma, ten, bt, dia }) => h("a", { class: "muc", href: dia || "#/" + ma, title: ten, "data-trang": ma }, bieu(bt, 18), h("span", {}, ten)));
   const cua = (nhom) => muc.filter((_, i) => i && nhomCua(MUC[i]) === nhom);
   // Hai nhóm gập, mỗi lúc một nhóm mở. Nhóm đang gập mà có trang đang mở hay có thứ mới thì tên nhóm mang dấu đó
   const nhom = NHOM.filter(([ma, , bt]) => bt && cua(ma).length).map(([ma, ten, bt]) => {
@@ -81,12 +81,20 @@ function dungKhung() {
     for (const n of nhom) { n.el.classList.toggle("mo", n.ma === ma); n.el.classList.toggle("vua-mo", bam && n.ma === ma); n.nutNhom.setAttribute("aria-expanded", String(n.ma === ma)); }
   }
   moNhom(localStorage.getItem("zero.nhom") ?? ""); tuMo = false;
-  const cacMuc = h("nav", { class: "cac-muc", "aria-label": "Các trang" }, muc[0], cua("lam"), nhom.map((n) => n.el));
+  const cacMuc = h("nav", { class: "cac-muc", "aria-label": "Các trang" }, muc[0], cua("lam"), nhom.map((n) => n.el), ds.duAn);
   // Người ta bấm thu thì nhớ. Trang ba cột trên màn vừa thì khung tự thu cho đủ chỗ, rời trang đó lại như cũ
   const thu = () => { const t = document.body.classList.toggle("thu-ben"); localStorage.setItem("zero.thu_ben", t ? "1" : ""); };
   const datThu = (ma) => {
     const c = document.body.classList; c.add("thu-ngay"); // khung tự thu thì đổi ngay cùng lúc với trang, chỉ người bấm mới thấy nó trượt
     c.toggle("thu-ben", !!localStorage.getItem("zero.thu_ben") || ma === "khach" && innerWidth < 1440); ngan.offsetWidth; c.remove("thu-ngay");
+  };
+
+  // Việc cần người bấm: con số cam ở mục Việc, bấm là tới đúng danh sách đó. noi: câu đủ cho lời rê và trình đọc màn hình
+  const mucViec = muc[MUC.findIndex((m) => m.ma === "viec")], demViec = (can, noi) => {
+    const ten = ["Việc", noi].filter(Boolean).join(": ");
+    if (mucViec.title === ten) return;
+    mucViec.href = can ? "#/viec/can" : "#/viec"; mucViec.title = ten; mucViec.setAttribute("aria-label", ten);
+    can ? mucViec.setAttribute("data-moi", can) : mucViec.removeAttribute("data-moi");
   };
 
   // Thẻ người dùng ở đáy: bấm mở thực đơn đổi bộ não, các trang của máy, tông, đăng xuất
@@ -120,14 +128,16 @@ function dungKhung() {
   let dangLui = false;
   function dongNgan(dong = true) {
     if (!nho.matches && !dong) return;
-    document.body.classList.toggle("mo-ngan", !dong);
+    const trongNgan = dong && document.body.classList.contains("mo-ngan") && ngan.contains(document.activeElement);
+    document.body.classList.toggle("mo-ngan", !dong); document.querySelector(".than")?.toggleAttribute("inert", !dong); // ngăn mở thì phím không rơi xuống trang nằm dưới màn che
     if (!dong && !history.state?.ngan) history.pushState({ ngan: 1 }, ""); else if (dong && history.state?.ngan && !dangLui) { dangLui = true; history.back(); }
     nutNgan.setAttribute("aria-expanded", String(!dong));
     ngan.inert = nho.matches && dong;
+    if (trongNgan) nutNgan.focus({ focusVisible: false });
     if (!dong) ([...ngan.querySelectorAll("[aria-current]")].find((e) => e.checkVisibility()) || mucMoi).focus({ focusVisible: false });
   }
   nho.addEventListener("change", () => dongNgan(), { signal: boNghe.signal });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("mo-ngan") && !menu.matches(":popover-open")) { dongNgan(); nutNgan.focus(); } }, { signal: boNghe.signal });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("mo-ngan") && !menu.matches(":popover-open")) dongNgan(); }, { signal: boNghe.signal });
 
   // Ngăn kéo đi theo ngón tay: vuốt trái đủ nhanh hay quá bốn phần mười bề rộng thì đóng
   let keo = null;
@@ -175,8 +185,8 @@ function dungKhung() {
   const doiTong = () => window.datTong(document.documentElement.dataset.theme === "light" ? "toi" : "sang");
   const veTong = () => { for (const o of [...document.querySelectorAll("[name=tong]"), ...chonTong.querySelectorAll("input")]) o.checked = o.value === tongDang(); };
   addEventListener("tong", veTong, { signal: boNghe.signal }); veTong();
-  const [dongViec, chuong] = taoChuong(chat, () => document.body.classList.contains("o-chat"), ds.lamMoi, boNghe.signal);
-  chan.append(dongViec, h("div", { class: "chan-hang" }, nutNguoi, chuong), menu);
+  const chuong = taoChuong(chat, () => document.body.classList.contains("o-chat"), ds.lamMoi, demViec, boNghe.signal);
+  chan.append(h("div", { class: "chan-hang" }, nutNguoi, chuong), menu);
   // Chỉ điện thoại có thanh trên: mở ngăn kéo, tên trang hay tên cuộc, cuộc mới. Máy tính thì tên trang đứng đầu cột nội dung
   const choI = h("span", { id: "cho-i" }), dau = h("header", { class: "dau" }, nutNgan, tieuDe, h("span", { class: "cho-lv" }), nutHinh("them", "Cuộc mới", () => di(null), { class: "nut-moi-nho" }));
   const datI = () => { if (nho.matches) tieuDe.after(choI); else trang.querySelector(".dau-trang h1")?.after(choI); };
@@ -205,7 +215,7 @@ function dungKhung() {
     if (ma !== maTruoc) datThu(ma);
     maTruoc = ma; dongNgan(); // tới bằng đường nào ngăn kéo cũng không che trang mới
     const t = TRANG.find((x) => x.ma === ma) || khongVao(ma), laChat = t === TRANG[0], me = meCua(t), the = TRANG.filter((x) => !x.an && meCua(x) === me);
-    muc.forEach((m, i) => (MUC[i] === me && !laChat ? m.setAttribute("aria-current", "page") : m.removeAttribute("aria-current")));
+    muc.forEach((m, i) => (MUC[i] === me && !laChat && ma !== "du-an" ? m.setAttribute("aria-current", "page") : m.removeAttribute("aria-current")));
     const nha = MUC.indexOf(me) > 0 && nhomCua(me);
     for (const n of nhom) n.nutNhom.classList.toggle("co-trang", n.ma === nha);
     if (!nho.matches && nhom.some((n) => n.ma === nha) && me !== meTruoc) { if (!nhom.find((n) => n.ma === nha).el.classList.contains("mo")) moNhom(nha); } else if (laChat && tuMo) moNhom(localStorage.getItem("zero.nhom") ?? ""), tuMo = false; // trang đang mở luôn nằm trong nhóm mở; cùng một trang thì người ta gập lại được
@@ -217,13 +227,13 @@ function dungKhung() {
     if (docTrang.textContent !== t.ten) docTrang.textContent = t.ten;
     datTieuDe({ trang: t.ten, muc: "" });
     const ht = laChat && con ? decodeURIComponent(con) : null;
-    ds.chon(laChat ? ht : null);
+    ds.chon(laChat ? ht : null); ds.trangDuAn(ma === "du-an" ? con || "moi" : null);
     if (!laChat) { ds.cua(null); trang.dataset.ma = me.ma; } else delete trang.dataset.ma;
     if (laChat) { if (chat.el.parentNode !== trang || ht === null || chat.ma !== ht || tin) {
       trang.replaceChildren(chat.el); chat.mo(ht, { tin });
       if (tin) history.replaceState(null, "", "#/tro-chuyen/" + con); // bấm lại đúng dòng đó ở chuông vẫn mở được
     } } else {
-      const cot = h("div", { class: "trang-cot" }), dau = h("header", { class: "dau-trang" + (chiTiet ? " ve" : "") }, chiTiet ? h("a", { class: "nut-chu", href: "#/" + t.ma }, bieu("mui_ten", 15), t.tenVe || t.ten) : [h("h1", { tabindex: "-1" }, ten), h("div", { id: "dau-nut" })]);
+      const cot = h("div", { class: "trang-cot" + (chiTiet ? " trang-con" : "") }), dau = h("header", { class: "dau-trang" + (chiTiet ? " ve" : "") }, chiTiet ? h("a", { class: "nut-chu", href: "#/" + t.ma }, bieu("mui_ten", 15), t.tenVe || t.ten) : [h("h1", { tabindex: "-1" }, ten), h("div", { id: "dau-nut" })]);
       let theTrang = null, hang; const giuPhim = bangPhim && trang.contains(document.activeElement); choPhim = null;
       if (the.length > 1 && !me.tuThe && !chiTiet) {
         hang = h("nav", { "aria-label": "Các phần của " + me.ten }, the.map((x) => h("a", { href: "#/" + x.ma, "aria-current": x === t ? "page" : null }, x.tenThe || x.ten)));

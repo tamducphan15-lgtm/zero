@@ -27,7 +27,7 @@ async function ve(goc, ma) {
     if (ma && ma !== "moi") return await veMot(goc, ma, kho);
     if (ma === "moi") {
       const f = await mau({}, kho, async (t) => { const d = await goi("POST", "/du-an", t); location.hash = "#/du-an/" + d.ma; }, "Tạo dự án", h("a", { class: "nut", href: "#/tro-chuyen" }, "Thôi"));
-      goc.append(h("section", { class: "the-kinh khoi" }, h("h2", {}, "Dự án mới"), h("p", { class: "nho" }, trang[0].ta), f));
+      goc.append(h("section", { class: "the-kinh khoi" }, h("h1", {}, "Dự án mới"), h("p", { class: "nho" }, trang[0].ta), f));
       return f.querySelector("input").focus();
     }
     const moi = () => { location.hash = "#/du-an/moi"; }, tim = h("input", { type: "search", placeholder: "Tìm dự án", "aria-label": "Tìm dự án", oninput: () => bay() }), o = h("div");
@@ -48,7 +48,7 @@ async function veMot(goc, ma, kho) {
     try { await goi("DELETE", "/du-an/" + ma); } catch (e) { return baoLoi(e); }
     location.hash = "#/du-an"; bao(`Đã bỏ dự án ${d.ten}. Các cuộc về lại danh sách chung.`, { hoanTac: async () => { await goi("POST", `/du-an/${ma}/lay-lai`); location.hash = "#/du-an/" + ma; } });
   };
-  goc.append(h("section", { class: "the-kinh khoi" }, h("div", { class: "hang" }, hinhDuAn(d, 24), h("h2", {}, d.ten), h("a", { class: "nut nut-xac-nhan day", href: "#/tro-chuyen/da." + ma }, "Trò chuyện trong dự án")),
+  goc.append(h("section", { class: "the-kinh khoi" }, h("div", { class: "hang" }, hinhDuAn(d, 26), h("h1", {}, d.ten), h("a", { class: "nut nut-xac-nhan day", href: "#/tro-chuyen/da." + ma }, "Trò chuyện trong dự án")),
     d.cua_toi ? await mau(d, kho, async (t) => { await goi("PATCH", "/du-an/" + ma, t); bao("Đã lưu. Áp dụng từ câu sau."); }, "Lưu") : [d.huong_dan && h("p", { class: "van-tho" }, d.huong_dan), h("p", { class: "nho" }, "Người trong dự án: " + d.nguoi.map((n) => n.ten).join(", ") + ".")],
     d.cua_toi && h("div", { class: "hang" }, nut("Bỏ dự án", boDuAn, { bt: "xoa", kieu: "nut-nguy" }))), rieng);
   khoiRieng(rieng, "/du-an/" + ma, "dự án này", true).catch((e) => rieng.replaceChildren(khoiLoi(e)));

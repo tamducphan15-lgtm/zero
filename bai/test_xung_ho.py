@@ -61,7 +61,6 @@ def dat_goi(tam):
 
 I = "Trang này để làm gì"  # noqa: E741
 NOI = [  # (trang, chữ phải thấy, có mở nút (i) không)
-    ("tro-chuyen", "3 việc cần {x}", False),
     ("bo-nao", "Chỉ {x} hỏi chéo được", False),
     ("viec", "Việc Zero làm thay {x}: làm ngay", True),
     ("cua-toi", "Việc {x} tự làm, lịch hẹn", True),
@@ -86,6 +85,7 @@ def test_moi_trang_goi_dung_cach_da_chon(p, dat_goi, goi):  # noqa: F811
     expect(p.locator(".soan textarea")).to_have_attribute("placeholder", f"Hôm nay Zero giúp gì cho {x}?")
     ten = {"anh": "anh Tâm", "chị": "chị Tâm", "Nhiên": "Nhiên"}.get(goi, "Tâm")
     expect(p.locator(".chao-ban h1")).to_have_text(re.compile(f", {ten}$"))
+    expect(p.locator('.muc[data-trang="viec"]')).to_have_accessible_name(f"Việc: 3 việc cần {x}")
     for trang, chu, co_i in NOI:
         p.goto("/#/" + trang)
         cau = p.get_by_text(re.compile(re.escape(chu.format(x=x)))).locator("visible=true").first

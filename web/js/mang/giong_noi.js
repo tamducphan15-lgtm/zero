@@ -73,7 +73,7 @@ function moO(ra) {
     else if (m.kieu === "loi") ra.loi(new LoiGoi(m.loi, m.cach_sua));
     else ra[m.kieu]?.(m.kieu === "het" || m.kieu === "viec" ? m.tin : m.chu);
   };
-  o.onclose = () => { if (!dong) ra.loi(new LoiGoi("Mất nối với Zero.", "Kiểm tra Zero còn đang mở rồi bấm lại.")); };
+  o.onclose = () => { if (!dong) ra.loi(new LoiGoi("Mất nối với Zero.", "Đợi vài giây rồi bấm lại. Vẫn không được thì bấm đúp Zero.cmd để mở lại.")); };
   const san = new Promise((duoc) => { o.onopen = duoc; });
   return { san, gui: (x) => o.readyState === 1 && o.send(x instanceof ArrayBuffer ? x : JSON.stringify(x)), dong() { dong = true; o.close(); } };
 }

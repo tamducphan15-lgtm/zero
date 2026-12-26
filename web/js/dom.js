@@ -186,11 +186,23 @@ addEventListener("click", (e) => { nutVuaBam = e.target.closest?.("button, a, [r
 document.addEventListener("beforetoggle", (e) => {
   const m = e.target, n = nutVuaBam?.isConnected ? nutVuaBam : document.activeElement;
   if (e.newState !== "open" || !m.popover) return;
+  m.nutMo = n;
   queueMicrotask(() => {
     const b = n?.getBoundingClientRect(), x = b && b.left + b.width / 2 - m.offsetLeft, y = b && b.top + b.height / 2 - m.offsetTop;
     m.style.setProperty("--goc-x", b ? Math.max(0, Math.min(m.offsetWidth, x)) + "px" : "50%"); m.style.setProperty("--goc-y", b ? Math.max(0, Math.min(m.offsetHeight, y)) + "px" : "0");
   });
 }, true);
+
+// Bấm ra ngoài thì chỉ đóng bảng đang mở, cú bấm đó không tới thứ nằm dưới: đóng thực đơn mà tích nhầm một việc, hay bị đưa sang trang khác, là hỏng việc của người ta. Bấm sang nút của một thực đơn khác thì vẫn mở nó, bấm nút Hoàn tác ở lời báo thì vẫn chạy
+const BANG_MO = "[popover]:not([popover=manual]):popover-open, .chuong:has(> .bang-chuong:not([hidden])), .lv:has(> .lv-menu:not([hidden]))", NUT_BANG = "[popovertarget], [aria-haspopup], .nut-chuong, .khay-bao *";
+let nuot = false;
+addEventListener("pointerdown", (e) => {
+  const mo = [...document.querySelectorAll(BANG_MO)], b = e.target.closest(NUT_BANG);
+  nuot = mo.length > 0 && !mo.some((m) => m.contains(e.target)) && (!b || !b.hasAttribute("popovertarget") && mo.some((m) => m.nutMo === b)); // bấm lại đúng nút đã mở thì cũng chỉ là đóng
+}, true);
+addEventListener("pointercancel", () => { nuot = false; }, true); // ngón tay cuộn trang
+addEventListener("mousedown", (e) => { if (nuot) e.preventDefault(); }, true); // ô chọn mở ngay từ lúc nhấn xuống
+addEventListener("click", (e) => { if (!nuot || !e.detail) return; nuot = false; e.preventDefault(); e.stopImmediatePropagation(); }, true); // detail 0 là bấm bằng phím
 
 // Bảng chọn nào (thực đơn, thêm viên lọc, thẻ người dùng) cũng nghe Home, End và mũi tên lên xuống
 document.addEventListener("keydown", (e) => {
@@ -204,19 +216,20 @@ document.addEventListener("keydown", (e) => {
 const manHep = matchMedia("(max-width: 860px)");
 const khay = h("div", { class: "khay-bao", role: "status", "aria-live": "polite", "aria-atomic": "false", "aria-relevant": "additions" }); // chỉ đọc lời vừa thêm, không đọc lại cả chồng
 document.body.append(khay);
-// Máy tính: ở đáy thanh bên, trên thẻ người dùng, nên không bao giờ che nội dung. Thanh bên đang thu thì ở góc dưới trái của trang.
+// Máy tính: giữa đáy phần trang. Trang có ô soạn ở đáy thì đứng ngay trên ô soạn, thẳng giữa nó, trên cả bảng lệnh và nút xuống cuối đang mở phía trên.
 // Điện thoại: trong một cuộc thì phủ lên thanh trên, chừa câu hỏi và câu trả lời; trang khác thì giữa đáy, trên thanh soạn ở đáy (data-o-day) nếu có, trên hàng vừa bấm nếu hàng đó sát đáy
 let bamO = 0, luiBam = 0; // chỗ vừa bấm, và chỗ vừa bấm lúc lời báo ra
 addEventListener("pointerdown", (e) => { if (!khay.contains(e.target)) bamO = e.clientY; }, true);
 function datKhay() {
-  const ben = !manHep.matches && document.querySelector(".ben")?.getBoundingClientRect(), s = khay.style;
-  khay.classList.toggle("o-ben", !!ben); s.setProperty("--tu", "12px"); s.top = "auto";
-  if (ben) {
-    const thu = ben.width < 200;
-    s.left = (thu ? ben.right + 12 : 8) + "px"; s.width = (thu ? 320 : ben.width - 17) + "px"; s.maxWidth = ""; s.bottom = (thu ? 16 : innerHeight - document.querySelector(".chan-ben").getBoundingClientRect().top + 8) + "px";
+  const s = khay.style, than = !manHep.matches && document.querySelector(".than")?.getBoundingClientRect();
+  s.setProperty("--tu", "12px"); s.top = "auto";
+  if (than) {
+    const thay = (q) => [...document.querySelectorAll(q)].map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight), soan = thay("[data-o-day], .o-chat .chat:not(.man-chao) > .soan")[0];
+    const cho = soan || than, tren = soan ? Math.min(soan.top, ...thay(":is(.bang-lenh, .cg-goi), .nut-xuong").map((r) => r.top)) : innerHeight - 12;
+    s.left = cho.left + cho.width / 2 + "px"; s.maxWidth = Math.min(640, cho.width - 32) + "px"; s.bottom = innerHeight - tren + 12 + "px";
     return;
   }
-  s.left = s.width = s.maxWidth = "";
+  s.left = s.maxWidth = "";
   if (document.querySelector(".o-chat .cuon")) { s.top = "4px"; s.bottom = "auto"; s.setProperty("--tu", "-12px"); return; }
   const day = [...document.querySelectorAll("[data-o-day]")].map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight).sort((a, b) => a.top - b.top)[0];
   const sanDay = day ? day.top : innerHeight, che = luiBam < sanDay && luiBam > sanDay - khay.offsetHeight - 36;
@@ -227,7 +240,7 @@ let hanDat = 0;
 const datSau = () => { hanDat ||= requestAnimationFrame(() => { hanDat = 0; datKhay(); }); }, theoTrang = new MutationObserver(datSau), theoCo = new ResizeObserver(datSau);
 new MutationObserver(() => {
   theoTrang.disconnect(); theoCo.disconnect(); datKhay();
-  if (khay.children.length) { theoTrang.observe(document.getElementById("goc"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style"] }); theoTrang.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); theoCo.observe(document.body); for (const e of document.querySelectorAll("[data-o-day], .o-chat .cuon")) theoCo.observe(e); } // lớp ở <html> đổi (linh vật chừa dải) hay thanh soạn đổi cỡ thì canh lại
+  if (khay.children.length) { theoTrang.observe(document.getElementById("goc"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style"] }); theoTrang.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); theoCo.observe(document.body); for (const e of document.querySelectorAll(".than, [data-o-day], .o-chat :is(.cuon, .soan)")) theoCo.observe(e); } // lớp ở <html> đổi (linh vật chừa dải) hay thanh soạn đổi cỡ thì canh lại
 }).observe(khay, { childList: true });
 // Sang trang khác thì lời báo cũ đi theo trang cũ, trừ lỗi và lời có nút. Lời vừa ra cùng lúc đổi trang là nói về trang mới
 addEventListener("hashchange", () => setTimeout(() => { for (const o of [...khay.children]) if (o.bo && performance.now() - o.luc > 700) o.bo(); }));

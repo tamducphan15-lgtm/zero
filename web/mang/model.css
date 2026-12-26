@@ -8,7 +8,7 @@
 .ds-model .ud-dau { align-items: center; }
 .ds-model .nut-hinh:disabled { opacity: 0.3; }
 .ds-model h3 { font-size: var(--fs-16); font-weight: var(--fw-600); }
-.ds-model .huy.chinh { background: var(--nhan-nhat); color: var(--nhan-chu); }
+.ds-model .huy.chinh { background: var(--nhan-nhat); color: var(--huy-cam); }
 .ds-model .thu-tu { flex: none; flex-wrap: nowrap; gap: var(--space-4); }
 .ds-model .thu-tu .cong-tac { margin-left: var(--space-6); }
 .ds-model .chon-model { align-items: flex-end; }
