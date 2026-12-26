@@ -19,7 +19,6 @@ a.nut-chu { text-decoration: none; }
 .tep-dong > li { min-height: 44px; border-bottom: 1px solid var(--hairline); content-visibility: auto; contain-intrinsic-height: auto 44px; }
 .tep-dong > li:hover { background: var(--surface-2); }
 .tep-dong > li.vua-len { background: var(--ok-wash); }
-.tep-doan mark { background: var(--accent-wash-2); color: var(--accent-ink); font-weight: var(--fw-600); border-radius: 2px; }
 .tep-dong > li.dang-chon { background: var(--mat-chon); }
 .tep-dong > li:not(:has(> .tep-o)) { grid-template-columns: minmax(0, 1fr) auto; padding-left: var(--space-8); }
 .tep-o { display: grid; place-items: center; height: 100%; min-height: 44px; cursor: pointer; }

@@ -1,5 +1,5 @@
 // Tệp của bộ não: trang duyệt, thùng rác, ngăn xem cạnh chat, nút hoàn tác dưới câu trả lời. Phần xem và sửa một tệp ở tep/xem.js.
-import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, thuong, khungDs, conTrong, CHUA_BIET } from "../dom.js";
+import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, thuong, toChu, khungDs, conTrong, CHUA_BIET } from "../dom.js";
 import { goi, lay, phien, tenTep, LoiGoi } from "../goi.js";
 import { nutTep } from "../markdown.js";
 import { gop } from "../mang.js";
@@ -90,7 +90,7 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen } = {}) {
   const dong = ([ten, thuMuc, kb, luc, duong = ghep(t.duong, ten)], { doan, tim } = {}) => {
     const kemCha = tim || (loc && duong.includes("/")), o = !tim && h("input", { type: "checkbox", "aria-label": "Chọn " + ten, checked: chon.has(duong), onchange: () => { chon[o.checked ? "add" : "delete"](duong); li.classList.toggle("dang-chon", o.checked); veThanh(); } });
     const li = h("li", { class: [chon.has(duong) && "dang-chon", !tim && !loc && vuaLen?.has(ten) && "vua-len"].filter(Boolean).join(" ") }, o && h("label", { class: "tep-o" }, o),
-      h("a", { href: diaTrang(duong) }, bieu(hinhCua(ten, thuMuc), 20), h("span", { class: "tep-chinh" }, h("span", { class: "tep-ten-dong" }, ten), kemCha && h("small", {}, duong.includes("/") ? duong.slice(0, duong.lastIndexOf("/")) : "Tệp"), doan && h("small", { class: "tep-doan" }, toChu(doan, oTim.value))),
+      h("a", { href: diaTrang(duong) }, bieu(hinhCua(ten, thuMuc), 20), h("span", { class: "tep-chinh" }, h("span", { class: "tep-ten-dong" }, ten), kemCha && h("small", {}, duong.includes("/") ? duong.slice(0, duong.lastIndexOf("/")) : "Tệp"), doan && h("small", { class: "tep-doan" }, toChu(doan, oTim.value.trim().split(/\s+/)))),
         !doan && h("span", { class: "tep-co" }, thuMuc ? "" : co(kb)), h("time", {}, ngayGio(luc, { gon: true }))),
       thucDon("Tuỳ chọn cho " + ten, "ba_cham", () => [["sua", "Đổi tên", () => doiTen(duong, napLai)], ["thu_muc", "Chuyển chỗ", () => chuyenCho([duong], napLai)], ["tai_ve", thuMuc ? "Tải về dạng zip" : "Tải về", diaTai([duong])], ...(thuMuc ? [] : gop.viecTep.map((f) => f({ duong, ten }))), ["xoa", "Xoá", () => boTep([duong], napLai)]]));
     return li;
@@ -167,17 +167,6 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen } = {}) {
     if (tim) timNgay(); else ve();
   }
   goc.parentNode.addEventListener("scroll", () => { if (goc.contains(vung) && !oTim.value && !loc) choCuon.set(t.duong, goc.parentNode.scrollTop); }, { passive: true });
-}
-
-// Tô đậm chỗ khớp, không phân biệt dấu. Chữ đã gộp dấu thì bỏ dấu xong vẫn dài bằng nhau nên vị trí không lệch.
-function toChu(chu, tim) {
-  chu = chu.normalize("NFC");
-  const gon = thuong(chu), tu = thuong(tim).split(/\s+/).filter(Boolean).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  if (!tu.length || gon.length !== chu.length) return chu;
-  let cuoi = 0;
-  const ra = [];
-  for (const m of gon.matchAll(new RegExp(tu.join("|"), "g"))) { ra.push(chu.slice(cuoi, m.index), h("mark", {}, chu.slice(m.index, m.index + m[0].length))); cuoi = m.index + m[0].length; }
-  return [...ra, chu.slice(cuoi)];
 }
 
 function tao(cha, loai, duoi, xong) {

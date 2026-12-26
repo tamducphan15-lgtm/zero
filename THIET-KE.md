@@ -582,7 +582,7 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
   Việc: Quy trình, Sự kiện (câu 23). Chuyên gia: Văn phòng. Wiki: Đồ thị. Trí nhớ: Bài học. Kỹ năng: Kho Zero. Ứng dụng: Dọn bớt công cụ. Model: Chi phí, Chất lượng. Cài đặt: Giọng nói, Sao lưu, Dùng từ xa, Cập nhật. Tài khoản: Các bộ não.
 - Khối `caiDat` của mảng nằm ở trang nào là do bảng `THE` ở `cai-dat.js`; địa chỉ cũ của khối (`#/cai-dat/model`, `#/model/giong-noi`) tự đưa tới chỗ mới.
 - Khung lo cho mọi trang: nút (i) giữ câu `ta` và các bước `cach`; `conTrong` cho trang trống; `khungDs` cho trang danh sách (cách dùng ở đầu `mang.js`).
-- Ctrl K (`web/js/tim-nhanh.js`): trang, lệnh, cuộc trò chuyện theo cả nội dung, tệp theo tên. Gõ không dấu được.
+- Ctrl K (`web/js/tim-nhanh.js`): trang, lệnh, cuộc trò chuyện theo cả nội dung, tệp theo tên. Gõ không dấu được. Cuộc khớp trong lời nhắn thì có một dòng trích, chữ khớp in đậm; bấm là tới đúng câu đó (`web/js/toi-cau.js`). Trang Mọi cuộc cũng vậy, và tích được nhiều cuộc để xoá một lần. Phím của khung: Ctrl K, Alt N, Ctrl B, Ctrl / (`PHIM` ở `web/js/chinh.js`, bảng kê ở `web/js/mang/lenh.js`).
 
 ### Khung trò chuyện (`zero/mang/tro_chuyen.py`, `web/js/khung-chat.js`, đợt 4E)
 - **Một cuộc.** `cuoc` giữ phần chung (vào thùng rác lúc nào, bản nén, model riêng), `cuoc_cua` giữ phần của từng người (ghim, cất, đã đọc tới tin số mấy), vì cuộc trong dự án có vài người xem. Thùng rác 30 ngày rồi xoá hẳn cả tin.

@@ -449,4 +449,17 @@ export const gonTen = (ten, dai = 40) => (ten.length <= dai ? ten : ten.slice(0,
 
 export const thuong = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 
+// Mọi chỗ trong chu có một trong các cụm tu, [đầu, cuối]. Gõ không dấu vẫn khớp; gõ có dấu mà có chỗ đúng dấu thì chỉ lấy chỗ đó. Chữ đã gộp dấu thì bỏ dấu xong vẫn dài bằng nhau nên vị trí không lệch
+export function choKhop(chu, tu) {
+  const co = chu.toLowerCase(), khong = thuong(chu), go = tu.map((t) => t.normalize("NFC").toLowerCase()).filter(Boolean), dungDau = go.some((t) => t !== thuong(t)) && go.every((t) => co.includes(t));
+  if (!go.length || khong.length !== chu.length || co.length !== chu.length) return [];
+  return [...(dungDau ? co : khong).matchAll(new RegExp(go.map((t) => (dungDau ? t : thuong(t)).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g"))].map((m) => [m.index, m.index + m[0].length]);
+}
+// Tô đậm các chỗ đó
+export function toChu(chu, tu) {
+  chu = chu.normalize("NFC");
+  let cuoi = 0;
+  return [...choKhop(chu, tu).flatMap(([a, b]) => { const ra = [chu.slice(cuoi, a), h("mark", {}, chu.slice(a, b))]; cuoi = b; return ra; }), chu.slice(cuoi)];
+}
+
 export const baoLau = (ms) => ms == null ? "" : ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))} giây` : `${Math.floor(ms / 60000)} phút ${Math.round((ms % 60000) / 1000)} giây`;

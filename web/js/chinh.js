@@ -110,8 +110,8 @@ function dungKhung() {
   menu.addEventListener("toggle", (e) => { const dau = e.newState === "open" && menu.querySelector("button, a"); if (dau) conTroVao(dau); });
   menu.addEventListener("beforetoggle", (e) => { if (e.newState !== "open") return; const b = nutNguoi.getBoundingClientRect(); menu.style.left = Math.max(8, b.left) + "px"; menu.style.bottom = innerHeight - b.top + 6 + "px"; });
 
-  const dauBen = h("div", { class: "ben-dau" }, h("a", { class: "hieu", href: "#/tro-chuyen" }, "Zero"), nutHinh("thu_cot", "Thu gọn hoặc mở thanh bên", thu, { class: "nut-thu" }));
-  const mucMoi = h("a", { class: "muc muc-moi", href: "#/tro-chuyen", title: "Cuộc mới", onclick: (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); di(null); } }, h("i", {}, bieu("them", 15)), h("span", {}, "Cuộc mới"));
+  const dauBen = h("div", { class: "ben-dau" }, h("a", { class: "hieu", href: "#/tro-chuyen" }, "Zero"), nutHinh("thu_cot", "Thu gọn hoặc mở thanh bên", thu, { class: "nut-thu", title: "Thu gọn hoặc mở thanh bên (Ctrl B)", "aria-keyshortcuts": "Control+B" }));
+  const mucMoi = h("a", { class: "muc muc-moi", href: "#/tro-chuyen", title: "Cuộc mới (Alt N)", "aria-keyshortcuts": "Alt+N", onclick: (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); di(null); } }, h("i", {}, bieu("them", 15)), h("span", {}, "Cuộc mới"));
   const chan = h("div", { class: "chan-ben" });
   const ngan = h("div", { class: "ngan", id: "ngan", onclick: (e) => { if (e.target.closest("a")?.hash === location.hash) dongNgan(); } }, h("div", { class: "ben" }, dauBen, mucMoi,
     h("button", { type: "button", class: "muc muc-tim", title: "Tìm trang, cuộc trò chuyện, tệp, lệnh (Ctrl K)", onclick: () => { dongNgan(); moTim(); } }, bieu("tim", 18), h("span", {}, "Tìm"), h("kbd", {}, "Ctrl K")), h("div", { class: "ben-cuon" }, cacMuc, ds.el), chan));
@@ -158,7 +158,13 @@ function dungKhung() {
   ngan.addEventListener("touchend", buong); ngan.addEventListener("touchcancel", buong);
 
   const moTim = () => timNhanh(TRANG.filter((t) => !t.an || t.timRa).map((t) => ({ ...t, ma: cuaVao(t) })), chat.soan, { ganDay: ds.ganDay, cuocMoi: () => di(null), doiTong, dangXuat, doiNao: (b) => phien.doiNao(b) });
-  document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyK") { e.preventDefault(); moTim(); } }, { signal: boNghe.signal });
+  // Phím tắt của khung, bảng kê ở mang/lenh.js. Cuộc mới là Alt N: Ctrl N và Ctrl Shift O là phím của trình duyệt, còn Ctrl Shift là phím đổi kiểu gõ của bộ gõ tiếng Việt
+  const PHIM = { "ctrl KeyK": moTim, "ctrl KeyB": () => (nho.matches ? dongNgan(document.body.classList.contains("mo-ngan")) : thu()), "ctrl Slash": () => gop.lenh.find((l) => l.ma === "giup")?.chay(), "alt KeyN": () => di(null) };
+  document.addEventListener("keydown", (e) => {
+    const ctrl = e.ctrlKey || e.metaKey, phim = `${ctrl ? "ctrl" : "alt"} ${e.code}`, lam = ctrl !== e.altKey && !e.shiftKey && PHIM[phim];
+    if (!lam || lam !== moTim && (e.repeat || e.defaultPrevented || document.querySelector("dialog[open]") || e.target.closest?.(".xterm"))) return; // ô soạn ghi chú có Ctrl B riêng để in đậm, dòng lệnh thì phím nào cũng là của nó
+    e.preventDefault(); lam();
+  }, { signal: boNghe.signal });
 
   const veNao = () => {
     const ds = phien.toi.bo_nao, tenDang = ds.find((b) => String(b.ma) === phien.boNao)?.ten;
@@ -212,7 +218,7 @@ function dungKhung() {
 
   let maTruoc, meTruoc;
   function doiTrang() {
-    const [, ma_, con, tin] = location.hash.replace(/[?&]loc=[^&]*$/, "").split("/"), ma = ma_?.split("?")[0] || "tro-chuyen"; // "#/" trơ cũng là Trò chuyện
+    const [, ma_, con, tin_] = location.hash.replace(/[?&]loc=[^&]*$/, "").split("/"), [tin, chuTim] = tin_?.split("?tim=") || [], ma = ma_?.split("?")[0] || "tro-chuyen"; // "#/" trơ cũng là Trò chuyện
     if (ma !== maTruoc) document.querySelectorAll("dialog[open]:not(.tim-nhanh)").forEach((d) => d.close()); // sang trang khác thì hộp thoại của trang cũ không được che trang mới. Trừ ô tìm nhanh: Ctrl K bấm ngay sau một cú đổi trang thì ô tìm mở trước khi tới dòng này, đóng nó là chữ đang gõ rơi vào ô soạn
     if (ma !== maTruoc) datThu(ma);
     maTruoc = ma; dongNgan(); // tới bằng đường nào ngăn kéo cũng không che trang mới
@@ -232,7 +238,7 @@ function dungKhung() {
     h1Cuoc.hidden = ht === null; ds.chon(laChat ? ht : null); ds.trangDuAn(ma === "du-an" ? con || "moi" : null);
     if (!laChat) { ds.cua(null); trang.dataset.ma = me.ma; } else delete trang.dataset.ma;
     if (laChat) { if (chat.el.parentNode !== trang || ht === null || chat.ma !== ht || tin) {
-      trang.replaceChildren(h1Cuoc, chat.el); chat.mo(ht, { tin });
+      trang.replaceChildren(h1Cuoc, chat.el); chat.mo(ht, { tin, chu: chuTim && decodeURIComponent(chuTim) });
       if (tin) history.replaceState(null, "", "#/tro-chuyen/" + con); // bấm lại đúng dòng đó ở chuông vẫn mở được
     } } else {
       const cot = h("div", { class: "trang-cot" + (chiTiet ? " trang-con" : "") }), dau = h("header", { class: "dau-trang" + (chiTiet ? " ve" : "") }, chiTiet ? h("a", { class: "nut-chu", href: "#/" + t.ma }, bieu("mui_ten", 15), t.tenVe || t.ten) : [h("h1", { tabindex: "-1" }, ten), h("div", { id: "dau-nut" })]);
@@ -253,6 +259,9 @@ function dungKhung() {
   }
   addEventListener("hashchange", doiTrang, { signal: boNghe.signal });
   addEventListener("popstate", () => { dangLui = false; if (!history.state?.ngan) dongNgan(); }, { signal: boNghe.signal });
+  // Bề rộng rãnh thanh cuộn của máy này, cho trang tràn hết màn (nen.css). Phóng to trang thì rãnh cũng đổi
+  const doRanh = () => { const o = h("div", { style: "position:fixed;visibility:hidden;overflow:hidden;scrollbar-gutter:stable;width:60px" }, h("div")); document.body.append(o); document.documentElement.style.setProperty("--ranh", 60 - o.firstChild.offsetWidth + "px"); o.remove(); };
+  doRanh(); addEventListener("resize", doRanh, { signal: boNghe.signal });
   dongNgan(); doiTrang(); ds.lamMoi();
 }
 

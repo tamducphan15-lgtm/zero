@@ -2,6 +2,7 @@
 import json
 import re
 import time
+import unicodedata
 from itertools import takewhile
 
 from . import cach_lam, hoc, kho, luot, telegram, viec_dai
@@ -27,15 +28,55 @@ def danh_sach(bo_nao: str, nguoi: str, tim: str = "", chuyen_gia: str = "", kho_
         tham.append(chuyen_gia)
     if kho_ == "cat" or not tu and not kho_:
         lenh += f" AND ifnull(x.cat_luc, ''){'<>' if kho_ else '='}''"
+    khop = _tin_khop(bo_nao, tim) if tu else {}
     if tu:
-        lenh += " AND (instr(bo_dau(h.ten), ?)>0 OR h.ma IN (SELECT hoi_thoai FROM tin WHERE instr(bo_dau(chu), ?)>0))"
-        tham += [tu] * 2
+        lenh += " AND (instr(bo_dau(h.ten), ?)>0 OR h.ma IN (SELECT value FROM json_each(?)))"
+        tham += [tu, json.dumps([*khop])]
     ra = [{**h, "ten": h["ten"] or TEN_TRONG, **{k: bool(h[k]) for k in ("dang_chay", "chua_doc", "ghim", "viec")}, "nguoi": "" if h["nguoi"] == nguoi else (nguoi_.theo_ma(h["nguoi"]) or {"ten": "Người đã gỡ"})["ten"]} for h in kho.doc(bo_nao, lenh + " ORDER BY ifnull(x.ghim, 0) DESC, h.luc DESC, h.rowid DESC", *tham)]
-    for h in ra[:40] if tu else ():  # chỗ khớp trong nội dung, bấm là mở đúng tin đó
-        if tu not in kho.bo_dau(h["ten"]) and (t := kho.mot(bo_nao, "SELECT ma, chu FROM tin WHERE hoi_thoai=? AND instr(bo_dau(chu), ?)>0 ORDER BY so DESC LIMIT 1", h["ma"], tu)):
-            i = max(kho.bo_dau(t["chu"]).find(tu) - 30, 0)
-            h |= {"tin": t["ma"], "doan": ("…" if i else "") + " ".join(t["chu"][i:i + 140].split())}
+    khop_chu = [h for h in ra if h["ma"] in khop and tu not in kho.bo_dau(h["ten"])]
+    for i, h in enumerate(khop_chu):  # chỗ khớp trong nội dung, bấm là mở đúng tin đó. Chữ thường gặp ra hàng trăm cuộc: chỉ cắt đoạn cho 100 cuộc đầu
+        t = khop[h["ma"]]
+        h |= {"tin": t["ma"], **({"doan": _doan(t["chu"], tim)} if i < 100 else {})}
     return ra
+
+
+_TRINH_BAY = re.compile(r"```[\w-]*|\|(?:\s*:?-+:?\s*\|)+|\||^\s*(?:#+|>|[-+*]) |\*{2,}|`|(?<![\w)])[*_]+(?=\S)|(?<=\S)[*_]+(?![\w(])|\[(?=[^\]]*\]\()|\]\([^)]*\)", re.M)
+
+
+def _dung_dau(chu: str, tim: str) -> int:
+    """Chỗ khớp cả dấu, -1 là không có. Người gõ không dấu thì mọi chỗ đều như nhau."""
+    tim = unicodedata.normalize("NFC", tim.strip()).lower()
+    return -1 if tim == kho.bo_dau(tim) else unicodedata.normalize("NFC", chu).lower().find(tim)
+
+
+def _tin_khop(bo_nao: str, tim: str) -> dict[str, dict]:
+    """Mỗi cuộc một tin khớp: tin mới nhất khớp cả dấu ("sữa"), không có thì tin mới nhất khớp khi bỏ dấu ("sửa"). Chỉ xét cuộc thường: phòng Team, phiên Code, và bản đã cất của một câu hỏi thì không."""
+    ra, dung = {}, set()  # +hoi_thoai: đọc cả bảng một lượt, nhanh hơn nhảy theo chỉ mục rồi xếp lại
+    for t in kho.doc(bo_nao, "SELECT hoi_thoai, ma, chu FROM tin WHERE +hoi_thoai IN (SELECT ma FROM hoi_thoai WHERE loai='') AND instr(bo_dau(chu), ?)>0 ORDER BY so DESC", kho.bo_dau(tim.strip())):
+        d = _dung_dau(t["chu"], tim) >= 0
+        if t["hoi_thoai"] not in ra or d and t["hoi_thoai"] not in dung:
+            ra[t["hoi_thoai"]] = t
+        if d:
+            dung.add(t["hoi_thoai"])
+    return ra
+
+
+def _doan(chu: str, tim: str) -> str:
+    """Một dòng quanh chỗ khớp, cắt ở hết một chữ, bỏ ký hiệu trình bày như ** và |. Khớp ngay trong ký hiệu thì để nguyên."""
+    chu, tu = unicodedata.normalize("NFC", chu), kho.bo_dau(tim.strip())
+
+    def cho(c: str) -> int:
+        i = _dung_dau(c, tim)
+        return kho.bo_dau(c).find(tu) if i < 0 else i
+    i = cho(chu)
+    khuc = chu[max(i - 90, 0):i + len(tu) + 300]
+    sach = _TRINH_BAY.sub(lambda m: " " if m[0][0] in "|`" else "", khuc)
+    khuc = " ".join((sach if tu in kho.bo_dau(sach) else khuc).split())
+    k = max(cho(khuc), 0)
+    dau = khuc.find(" ", k - 30, k) + 1 or k if k > 30 else 0
+    ra = khuc[dau:k + len(tu) + 160]
+    con = len(khuc) > dau + len(ra) or len(chu) > i + len(tu) + 300
+    return ("…" if dau or i > 90 else "") + (ra.rsplit(" ", 1)[0] if con and " " in ra[k - dau + len(tu):] else ra) + ("…" if con else "")
 
 
 def tao(bo_nao: str, nguoi: str, chuyen_gia: str = "", loai: str = "", ten: str = "") -> str:
