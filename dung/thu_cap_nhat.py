@@ -196,6 +196,7 @@ try:
     noi(f"Zero mẫu đã mở bằng Zero.cmd {'mới' if DO else 'của ' + BAN_CU}")
     k.post("/api/lan-dau", json={"ten": "Thử", "mat_khau": os.urandom(8).hex(), "ten_bo_nao": "Nhà"}).raise_for_status()
     ht = k.post("/api/hoi-thoai").json()["ma"]
+    k.patch(f"/api/hoi-thoai/{ht}", json={"ten": "Cuộc thử cập nhật"}).raise_for_status()  # cuộc chưa có câu nào và chưa có tên thì bản mới không đưa lên danh sách: đặt tên để nó là dữ liệu thật phải còn sau khi sang bản
 
     if DO:
         lan = []

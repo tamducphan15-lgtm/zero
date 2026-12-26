@@ -37,8 +37,11 @@ if "# Câu trả lời cần soát" in vao:
         sys.exit("hỏng")
     if "soát lâu" in vao:
         time.sleep(30)
-    sai = "Đã gửi" in vao.split("# Câu trả lời cần soát\n")[1] and "send_email" not in vao and "thu: send" not in vao
-    print(json.dumps({"type": "result", "structured_output": {"dat": not sai, "vi_sao": "Chưa có bước gửi nào chạy." if sai else "Khớp."}, "session_id": os.urandom(4).hex(),
+    tra_ = vao.split("# Câu trả lời cần soát\n")[1]
+    cho = [{"trich": next(d for d in tra_.splitlines() if "Đã gửi" in d), "can_cu": "không có", "loai": "chua_lam", "vi_sao": "Chưa có bước gửi nào chạy."}] if "Đã gửi" in tra_ and "send_email" not in vao and "thu: send" not in vao else []
+    if "nút Lấy lại" in tra_:  # điều người soát không thấy bằng chứng nào: xưa nay vẫn bị kể là sai
+        cho.append({"trich": "nút Lấy lại", "can_cu": "không có", "loai": "khong_kiem_duoc", "vi_sao": "Không bước nào cho thấy có nút Lấy lại."})
+    print(json.dumps({"type": "result", "structured_output": {"cho": cho}, "session_id": os.urandom(4).hex(),
                       "total_cost_usd": 0.001, "usage": {"input_tokens": 50, "output_tokens": 3}}))
     sys.exit()
 if "# Lời sửa mới" in vao:

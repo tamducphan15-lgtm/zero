@@ -82,13 +82,18 @@ def da_biet(l) -> str:
     return mang.loi_dan(l.bo_nao, _nguoi(l)) + cong_su.loi_rieng(l) + l.kem
 
 
+def ve_trang(ten: str) -> str:
+    """Các mục của lời dẫn chung có nói trang Zero làm được gì, để người soát biết đúng điều người viết được biết."""
+    return "\n".join(muc.split("\n", 1)[1].strip() for muc in CHUNG.split("\n## ") if muc.startswith(("Gửi ra ngoài", "Việc theo giờ", "Nhớ\n"))).replace("{ten}", ten)
+
+
 def tu_xung(goi: str | None) -> str:
     """Zero tự xưng là gì với người muốn được gọi là `goi`. Trống là người đó chưa chọn."""
     dau = (goi or "").split()[:1]
     return "" if not dau else "em" if dau[0].lower() in ("anh", "chị") else "cháu" if dau[0].lower() in ("cô", "chú", "bác", "ông", "bà") else "mình"
 
 
-def _xung(nguoi: dict) -> str:
+def xung(nguoi: dict) -> str:
     """Cách xưng hô, giữ một kiểu suốt buổi. `goi`: người này muốn Zero gọi mình là gì, trống là chưa đặt."""
     goi = " ".join(str(nguoi.get("goi") or "").split())[:40].replace("{", "").replace("}", "")
     if not goi:
@@ -99,7 +104,7 @@ def _xung(nguoi: dict) -> str:
 def dung(bo_nao: str, nguoi: dict, rieng: tuple = ()) -> tuple[str, list[str]]:
     """Lời dẫn hệ thống và mã các bài học đã đưa vào."""
     ten = nguoi["ten"]
-    chu = (CHUNG + (MAY_CHU if co_may(nguoi) else TU_XA if nguoi["la_chu"] else NGUOI_NHA)).format(ten=ten, chu=", Chủ của máy này" if nguoi["la_chu"] else "", xung=_xung(nguoi))
+    chu = (CHUNG + (MAY_CHU if co_may(nguoi) else TU_XA if nguoi["la_chu"] else NGUOI_NHA)).format(ten=ten, chu=", Chủ của máy này" if nguoi["la_chu"] else "", xung=xung(nguoi))
     if ung_dung := ket_noi.dong_loi_dan(bo_nao):
         chu += f"\n## Ứng dụng đang nối\n{ung_dung}\n"
     bai, ma = hoc.cho_loi_dan(bo_nao, nguoi["ma"], rieng)

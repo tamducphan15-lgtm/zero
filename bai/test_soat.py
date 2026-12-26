@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from zero import kho, luot, soat
+from zero import hoi_thoai, kho, khoa, luot, soat
 
 GUI_THU = 'goi mcp__thu__send_email {"to": "lan@vidu.vn"}'
 
@@ -64,6 +64,30 @@ def test_chi_mot_cho_sai_thi_chi_cho_do_doi_ca_bai_khong_bi_thay(tam):
 def test_dat_cho_sua_vao_dung_cau(ra, moi, so):
     chu, sua = soat.va("Bán 10,\nlãi 5 đồng.", ra)
     assert (chu, len(sua)) == (moi, so)
+
+
+def test_xoa_tep_roi_noi_co_nut_lay_lai_thi_cau_do_con_nguyen(tam):
+    """Người soát không có bằng chứng ngược lại thì không được đụng vào chữ của bài."""
+    (kho.thu_muc_tep(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]) / "nháp.txt").write_text("x", "utf-8")
+    cau = 'goi Bash {"command": "rm nháp.txt # nút Lấy lại"}'
+    sk = tam.nghe(tam.gui(cau)[1])
+    tin, vao = sk[-1]["tin"], (kho.goc / "phien-gia" / "vao-soat").read_text("utf-8")
+    assert "nút Lấy lại" in tin["chu"] and tin["kiem"]["ket_qua"] == "dat" and "viet_lai" not in [s.get("trang_thai") for s in sk]
+    assert "có nút Lấy lại ngay dưới câu trả lời" in vao.split("# Trang Zero\n")[1]  # đúng điều người viết được dặn
+
+
+def test_lam_tiep_sau_khi_bam_dong_y_thi_nguoi_soat_thay_ca_cau_truoc_va_the(tam):
+    bo, ht = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], tam.goi("POST", "/api/hoi-thoai")["ma"]
+    hoi = hoi_thoai.them_tin(bo, ht, "nguoi", "Làm bảng giá Tết")
+    cu = hoi_thoai.them_tin(bo, ht, "zero", "Bảng 4 món đã soạn xong.", tra_loi_cho=hoi["ma"])
+    kho.sua(bo, "tin", cu["ma"], trang_thai="xong")
+    nd = {"to": "lan@vidu.vn", "body": "bảng bốn món"}
+    kho.them(bo, "the", ma="thetet", tin=cu["ma"], hoi_thoai=ht, nhan="Gửi bảng giá Tết", cong_cu="mcp__thu__send_email", tham_so=json.dumps(nd, ensure_ascii=False), trang_thai="cho_muon", luc=kho.bay_gio(), du=khoa.ma_hoa(nd))
+    (kho.goc / "phien-gia" / "vao-soat").unlink(missing_ok=True)
+    tam.nghe(tam.goi("POST", "/api/the/thetet", dong_y=True)["tin_zero"]["ma"])
+    vao = (kho.goc / "phien-gia" / "vao-soat").read_text("utf-8")
+    assert "Bảng 4 món đã soạn xong." in vao.split("# Bài học")[0]
+    assert 'Thẻ "Gửi bảng giá Tết", người dùng đã bấm Đồng ý' in vao and "bảng bốn món" in vao.split("# Trang Zero")[1].split("# Câu của")[0]
 
 
 def test_viet_lai_van_sai_thi_giao_kem_loi_noi_that(tam):
