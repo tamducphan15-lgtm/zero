@@ -1,8 +1,12 @@
 """Linh vật và văn phòng 3D: nét mặt theo việc thật, mỗi bộ não kín, việc của người khác không lộ nội dung."""
 import json
+import re
 import time
+from pathlib import Path
 
 import pytest
+from playwright.sync_api import expect
+from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import kho, luot
 from zero.mang import cong_su
@@ -96,3 +100,38 @@ def test_viec_cua_nguoi_khac_chi_thay_la_dang_ban(tam, nhi, nao, ke_toan):
         doi(tam, lambda ds: not any(x["dang"] for x in ds), "/api/van-phong")
     finally:
         kho.ghi("", "DELETE FROM vai WHERE nguoi=? AND bo_nao=?", ma_nhi["ma"], nao)
+
+
+def test_trung_o_the_tai_khoan_theo_linh_vat_da_chon(p, tam):  # noqa: F811
+    """Đổi dáng, kiểu, màu, ảnh ở Cài đặt thì quả trứng cạnh tên mình đổi ngay, không tải lại trang; tắt linh vật nó vẫn giữ hình đã chọn."""
+    trung = p.locator(".nut-nguoi .trung-phang")
+    vo, long, anh = trung.locator("path").first, trung.locator("circle").first, trung.locator("image")
+    try:
+        expect(long).to_have_attribute("fill", "#D97757")  # chưa chọn gì thì là màu của Zero
+        mac_dinh = vo.get_attribute("d")
+        p.goto("/#/cai-dat/linh-vat")
+        p.evaluate("window.chuaTaiLai = true")
+        chon = lambda ten: p.locator("#linh-vat").get_by_text(ten, exact=True).click()  # noqa: E731
+        chon("Giọt nước")
+        expect(vo).not_to_have_attribute("d", mac_dinh)
+        giot = vo.get_attribute("d")
+        chon("Xanh lá")
+        expect(long).to_have_attribute("fill", "#6FAE7F")
+        chon("Đất nặn")
+        expect(vo).to_have_attribute("fill", "#6FAE7F")  # cả quả một màu, không còn lòng đỏ
+        chon("Tròn")
+        expect(vo).not_to_have_attribute("d", giot)
+        chon("Lòng đỏ")
+        p.locator("#linh-vat input[type=file]").set_input_files(Path(__file__).parents[1] / "web/anh/bieu-tuong-192.png")
+        expect(anh).to_have_attribute("href", re.compile(r"^/api/giao-dien/anh/linh_vat\?\w+$"))
+        p.locator("#linh-vat .cong-tac").click()
+        expect(p.locator("#linh-vat .lv-chon")).to_have_count(0)
+        expect(anh).to_have_count(1)
+        expect(long).to_have_attribute("fill", "#6FAE7F")
+        p.locator("#linh-vat .cong-tac").click()
+        p.get_by_role("button", name="Bỏ ảnh").click()
+        expect(anh).to_have_count(0)
+        assert p.evaluate("window.chuaTaiLai")
+    finally:
+        tam.goi("DELETE", "/api/giao-dien/anh/linh_vat")
+        tam.goi("PATCH", "/api/giao-dien", **dict.fromkeys(("lv", "lv_dang", "lv_da", "lv_mau"), ""))

@@ -1,6 +1,7 @@
 """Mở Zero: `uv run python -m zero`. Thêm `do` là chạy bộ đề chất lượng, `kiem` là mở thử mọi sổ rồi thôi (dùng trước khi cập nhật)."""
 import argparse
 import asyncio
+import gc
 import os
 import sys
 import threading
@@ -77,6 +78,8 @@ def _chay(v: argparse.Namespace, dia_chi: str) -> int:
         cap_nhat.canh_ban_moi(dia_chi)
     khoi_dong.may = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=v.cong, log_level="warning", server_header=False, headers=[("Server", "zero")], timeout_graceful_shutdown=3))
     khoi_dong.nghe_lenh_tat()
+    gc.collect()
+    gc.freeze()  # mã và thư viện sống tới lúc tắt: đừng rà lại chúng mỗi lần Python dọn bộ nhớ, vì lúc dọn thì mọi lời gọi đứng đợi
     khoi_dong.may.run()
     return khoi_dong.ma_thoat() or int(not khoi_dong.may.started)
 

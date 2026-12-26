@@ -187,7 +187,7 @@ def tao_hoi_thoai(n: dict = Depends(ai), b: str = Depends(bo)):
 
 @app.get("/api/hoi-thoai/{ma}")
 def mo_hoi_thoai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
-    return hoi_thoai.mo(b, n["ma"], ma)
+    return JSONResponse(hoi_thoai.mo(b, n["ma"], ma))  # trả thẳng: để FastAPI soi lại từng bước của một việc dài thì vòng sự kiện đứng cả trăm mili giây
 
 
 @app.patch("/api/hoi-thoai/{ma}")

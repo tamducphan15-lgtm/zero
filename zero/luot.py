@@ -4,10 +4,12 @@ import json
 import re
 import secrets
 import shutil
+import threading
 import time
 from collections import OrderedDict
 from dataclasses import replace
 from datetime import datetime, timedelta
+from typing import NamedTuple
 
 from . import bao, cach_lam, cong_ung_dung, dich_nghi, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, mang, nhat_ky, quyen, sinh_tep, soat, telegram, theo_lich, tien_bo, vet, viec_dai, vong
 from .loi import Loi
@@ -27,6 +29,32 @@ TRAN_Y = 120
 CAU_DAI = 9  # câu hỏi từ chừng này chữ thì mở phiên viết dòng nghĩ ngay lúc câu tới, không đợi model phát ý đầu. Câu ngắn thường có chữ trả lời trước cả dòng đó
 HAN_THE = timedelta(hours=24)
 BI_TAT = "Zero bị tắt lúc đang trả lời câu này. Xem lại các bước đã chạy, rồi gửi lại nếu cần."
+
+
+class Hien(NamedTuple):
+    """Thứ đang hiện trên màn tới sự kiện số `den`, đủ để mở lại giữa chừng mà không kể lại từ đầu. Bước, ý nghĩ, tiến độ nằm sẵn trong lượt nên không chép ở đây."""
+    den: int = 0
+    chu: str = ""
+    gom: bool = False  # đang viết câu trả lời: phần nghĩ và các bước đã gập lại
+    y: str = ""  # ý nghĩ đang hiện
+    kiem: list | None = None  # [trạng thái, chữ, chỗ ngờ] của lần soát đang chạy
+
+    def sau(self, sk: dict) -> "Hien":
+        moi = self._replace(den=sk["n"])
+        match sk["kieu"]:
+            case "chu":
+                return moi._replace(chu=self.chu + sk["them"], gom=True, y="")
+            case "chu_moi":
+                return moi._replace(chu="", y="")
+            case "chu_sua":
+                return moi._replace(chu=sk["chu"])
+            case "nghi":
+                return moi._replace(y=sk["chu"])
+            case "buoc" if sk["buoc"]["trang_thai"] == "dang":
+                return moi._replace(gom=False, y="" if sk["buoc"].get("tep") else self.y)
+            case "kiem":
+                return moi._replace(kiem=[sk["trang_thai"], sk.get("chu", ""), sk.get("ngo", [])])
+        return moi
 
 
 class Luot:
@@ -59,7 +87,9 @@ class Luot:
         self.tam = kho.goc / "tam" / self.ma
         self.cwd = kho.thu_muc_tep(bo_nao)
         self.su_kien: list[dict] = []
+        self.hien, self.khoa_phat, self.vong = Hien(), threading.Lock(), asyncio.get_running_loop()
         self.moi = asyncio.Event()
+        self.khoa_luu, self.lan_luu, self.buoc_viet = threading.Lock(), 0, {}  # xem `luu`
         self.chu, self.buoc, self.the, self.vet, self.bi_mat = "", {}, {}, {"ai": self.chuyen_gia} if self.chuyen_gia else {}, []
         self.du: dict[str, str] = {}  # kết quả đủ chữ của từng bước, để kiểm; sổ chỉ giữ bản cắt
         self.tu_choi: set[str] = set()  # bước mà người không bấm Đồng ý
@@ -79,9 +109,13 @@ class Luot:
         mang.dung_luot(self)
 
     def phat(self, kieu: str, **kem) -> None:
-        self.su_kien.append({"n": len(self.su_kien) + 1, "kieu": kieu, **kem})
-        cu, self.moi = self.moi, asyncio.Event()
-        cu.set()
+        """Gọi được từ luồng khác: công cụ của các mảng chạy ngoài vòng sự kiện."""
+        with self.khoa_phat:
+            sk = {"n": len(self.su_kien) + 1, "kieu": kieu, **kem}
+            self.su_kien.append(sk)
+            self.hien = self.hien.sau(sk)
+            cu, self.moi = self.moi, asyncio.Event()
+        self.vong.call_soon_threadsafe(cu.set)
 
     def nghi_ra(self, cau: str) -> None:
         """Một ý Zero vừa nghĩ: đáng kể thì trang thấy khi tới lượt nó (sự kiện `nghi`), xong lượt thì nằm ở `tin.nghi`."""
@@ -542,7 +576,7 @@ async def _nghe_tiep(l: Luot, yc: dong_co.YeuCau, an_chu: bool, dich: "dich_nghi
             l.phat("chu", them=khoa.che(d[0], l.bi_mat))
         if not l.thu and (kieu in ("goi", "kq") or time.monotonic() - l.luu_luc > 2):
             l.luu_luc = time.monotonic()
-            luu(l)
+            await asyncio.to_thread(luu(l, chay=False))
     if yc.chon.may != "claude" and not an_chu and not l.thu:
         kho.sua(l.bo_nao, "hoi_thoai", l.hoi_thoai, phien=None)  # phiên Claude cũ không có câu này: lần sau kể lại từ đầu
     return cuoi
@@ -585,9 +619,19 @@ def thu_gon(l: Luot) -> None:
         l.buoc[ma] = {**b, "tham_so": _cat(b["tham_so"], 600), "ket_qua": _cat(b["ket_qua"], 600)}
 
 
-def luu(l: Luot, **cot) -> None:
-    kho.sua(l.bo_nao, "tin", l.ma, chu=khoa.che(l.chu, l.bi_mat), cac_buoc=json.dumps(list(l.buoc.values()), ensure_ascii=False),
-            kiem=json.dumps(khoa.che(l.kiem, l.bi_mat), ensure_ascii=False) if l.kiem else None, **cot)
+def luu(l: Luot, chay: bool = True, **cot):
+    """Ghi câu trả lời đang có vào sổ. `chay=False`: chưa ghi, trả về việc ghi để làm ở luồng khác, vì sổ có khi đang bận nơi khác ghi mà vòng sự kiện thì không được đợi. Bản cũ tới sau bản mới thì bỏ."""
+    for ma, b in l.buoc.items():  # bước nào vừa đổi mới viết lại: việc dài có cả nghìn bước mà ghi sổ ở mỗi bước
+        if (cu := l.buoc_viet.get(ma)) is None or cu[0] is not b:
+            l.buoc_viet[ma] = b, json.dumps(b, ensure_ascii=False)
+    l.lan_luu = lan = l.lan_luu + 1
+    cot = {"chu": khoa.che(l.chu, l.bi_mat), "cac_buoc": f"[{', '.join(l.buoc_viet[ma][1] for ma in l.buoc)}]", "kiem": json.dumps(khoa.che(l.kiem, l.bi_mat), ensure_ascii=False) if l.kiem else None, **cot}
+
+    def ghi() -> None:
+        with l.khoa_luu:
+            if lan == l.lan_luu:
+                kho.sua(l.bo_nao, "tin", l.ma, **cot)
+    return ghi() if chay else ghi
 
 
 def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
@@ -642,6 +686,17 @@ def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
         if not l.phong:
             cach_lam.sau_luot(l, trang_thai)
         mang.sau_luot(l, trang_thai)
+
+
+def hien_tai(ma: str) -> dict:
+    """Trạng thái lúc này của câu đang chạy, chồng lên khuôn của `hoi_thoai.tin_ra`. Trang bày trọn nó trong một lần vẽ rồi nghe tiếp từ sự kiện sau `den`.
+    Lấy `hien` trước: phần còn lại có mới hơn thì sự kiện kế chỉ đặt lại đúng giá trị đó."""
+    l = dang_chay.get(ma) or vua_xong.get(ma)
+    if not l:
+        return {}
+    h = l.hien
+    return {"chu": h.chu, "buoc": list(l.buoc.values()), "mang": l.vet.get("mang", {}), "dai": l.dai, "nghi": {"y": list(l.y_nghi), "ms": int(l.nghi_xong * 1000) or None},
+            "tiep": {"den": h.den, "gom": h.gom, "y": h.y, "kiem": h.kiem}}
 
 
 async def nghe(bo_nao: str, ma: str, tu: int):

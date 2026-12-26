@@ -106,7 +106,7 @@ function dungKhung() {
   const menu = h("div", { class: "menu-nguoi", id: "menu-nguoi", popover: "auto", "aria-label": "Bộ não, máy và tài khoản", onclick: (e) => { if (e.target.closest("a, .mn-ra, .mn-nao button")) menu.hidePopover(); } },
     dsNao, cua("may").length > 0 && h("nav", { class: "mn-trang", "aria-label": "Hệ thống" }, cua("may")), chonTong, h("button", { type: "button", class: "muc mn-ra", onclick: dangXuat }, bieu("ra", 18), h("span", {}, "Đăng xuất")));
   const nutNguoi = h("button", { type: "button", class: "nut-nguoi", title: nguoi.ten + ": đổi bộ não, cài đặt, đăng xuất", popovertarget: "menu-nguoi" },
-    matTrung({ ma: "", ten: nguoi.ten }, { co: 30 }), h("span", { class: "ng-chu" }, h("strong", {}, nguoi.ten), tenNao), bieu("mui_len", 16));
+    matTrung(null, { co: 30, tam: "ranh", caAnh: true }), h("span", { class: "ng-chu" }, h("strong", {}, nguoi.ten), tenNao), bieu("mui_len", 16));
   menu.addEventListener("toggle", (e) => { if (e.newState === "open") menu.querySelector("button, a")?.focus({ focusVisible: false }); });
   menu.addEventListener("beforetoggle", (e) => { if (e.newState !== "open") return; const b = nutNguoi.getBoundingClientRect(); menu.style.left = Math.max(8, b.left) + "px"; menu.style.bottom = innerHeight - b.top + 6 + "px"; });
 

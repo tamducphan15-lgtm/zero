@@ -73,7 +73,7 @@ def doi(bo_nao: str, nguoi: str, ma: str, **cot) -> None:
 
 def mo(bo_nao: str, nguoi: str, ma: str) -> dict:
     h, c = lay(bo_nao, nguoi, ma), kho.mot(bo_nao, "SELECT * FROM cuoc WHERE ma=?", ma)
-    return {"ma": ma, "ten": h["ten"] or TEN_TRONG, "gon": {"chu": c["gon"], "luc": c["gon_luc"], "sau": (kho.mot(bo_nao, "SELECT ma FROM tin WHERE so=?", c["gon_so"]) or {"ma": ""})["ma"]} if c and c["gon"] else None, "chuyen_gia": cong_su.gon(bo_nao, h["chuyen_gia"]), "loai": h["loai"], "du_an": kho.mot(bo_nao, "SELECT d.ma, d.ten, d.hinh FROM phong_con c JOIN du_an d ON d.ma=c.phong WHERE c.con=?", ma), "cua_toi": h["nguoi"] == nguoi, "dau": luot.dau(bo_nao, ma), "tin": tin_ra(bo_nao, *kho.doc(bo_nao, "SELECT * FROM tin WHERE hoi_thoai=? ORDER BY so", ma)),
+    return {"ma": ma, "ten": h["ten"] or TEN_TRONG, "gon": {"chu": c["gon"], "luc": c["gon_luc"], "sau": (kho.mot(bo_nao, "SELECT ma FROM tin WHERE so=?", c["gon_so"]) or {"ma": ""})["ma"]} if c and c["gon"] else None, "chuyen_gia": cong_su.gon(bo_nao, h["chuyen_gia"]), "loai": h["loai"], "du_an": kho.mot(bo_nao, "SELECT d.ma, d.ten, d.hinh FROM phong_con c JOIN du_an d ON d.ma=c.phong WHERE c.con=?", ma), "cua_toi": h["nguoi"] == nguoi, "dau": luot.dau(bo_nao, ma), "tin": [t | luot.hien_tai(t["ma"]) if t["trang_thai"] == "dang" else t for t in tin_ra(bo_nao, *kho.doc(bo_nao, "SELECT * FROM tin WHERE hoi_thoai=? ORDER BY so", ma))],
             "the": [the_ra(t) for t in kho.doc(bo_nao, "SELECT * FROM the WHERE hoi_thoai=? ORDER BY rowid", ma)]}
 
 
@@ -94,7 +94,7 @@ def tin_ra(bo_nao: str, *tin: dict) -> list[dict]:
 
 
 def _mot_tin(t: dict, vet: dict) -> dict:
-    """Tin đang chạy để trống chữ và bước: luồng sự kiện phát lại từ đầu sẽ dựng đủ."""
+    """Tin đang chạy để trống chữ và bước: vừa gửi thì luồng sự kiện kể từ đầu, mở lại giữa chừng thì `mo` chồng `luot.hien_tai` lên."""
     dang = t["trang_thai"] == "dang"
     return {"ma": t["ma"], "vai": t["vai"], "chu": "" if dang else t["chu"], "buoc": [] if dang else json.loads(t["cac_buoc"]),
             "trang_thai": t["trang_thai"], "loi": t["loi"], "ms": t["ms"], "luc": t["luc"], "tep": json.loads(t["tep"]), "tra_loi_cho": t["tra_loi_cho"],

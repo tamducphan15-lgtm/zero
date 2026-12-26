@@ -2,14 +2,14 @@
 import { h, congTac, bao } from "../dom.js";
 import { phien } from "../goi.js";
 import { MAU_LONG, trungPhang } from "../linh-vat/phang.js";
+import { aoLinhVat } from "../linh-vat/mat.js";
 import { nghe, nhip } from "../linh-vat/nhip.js";
-import { chonAnh, diaChiAnh } from "../giao-dien/anh.js";
+import { chonAnh } from "../giao-dien/anh.js";
 import { anh } from "../xung-ho.js";
 
 const gd = window.giaoDien, itDong = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tenZero = () => gd.dat.ten || "Zero", bat = () => gd.dat.lv !== "tat";
-const long = () => MAU_LONG[gd.dat.lv_mau && gd.dat.lv_mau !== "theo" ? gd.dat.lv_mau : gd.dat.mau || "cam"];
-const ao = () => ({ dang: gd.dat.lv_dang || "trung", da: gd.dat.lv_da || "long_do", long: long(), sang: document.documentElement.dataset.theme === "light", anh: diaChiAnh("linh_vat") });
+const ao = () => ({ ...aoLinhVat(), sang: document.documentElement.dataset.theme === "light" });
 
 let than = null, dangTai = null, thoi = null;
 const khuya = () => { const g = new Date().getHours(); return g >= 23 || g < 5; };

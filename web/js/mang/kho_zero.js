@@ -9,14 +9,14 @@ const ngan = (ban) => ban.slice(0, 7), giayPhep = (ds) => { // [""] là cả kho
   const co = ds.filter(Boolean), thieu = ds.includes("");
   return [co.length && `Giấy phép ${co.join(", ")}.`, thieu && `${co.length ? "Có mục" : "Kho"} không ghi giấy phép, đọc kỹ trước khi dùng cho việc kinh doanh.`].filter(Boolean).join(" ");
 };
-const CUA = { anthropics: "Anthropic, hãng làm ra Claude", coreyhaines31: "Corey Haines", trussary: "Trussary" };
+const CUA = { anthropics: "Anthropic, hãng làm ra Claude", coreyhaines31: "Corey Haines", trussary: "Trussary", obsidianmd: "Obsidian", mattpocock: "Matt Pocock", obra: "Jesse Vincent", addyosmani: "Addy Osmani" };
 const kyNang = (ma) => "#/ky-nang/" + encodeURIComponent(ma);
 
 function khoiKhac(dong) { // từng dòng thêm, bớt
   return h("pre", { class: "kz-khac" }, dong.map((d) => h("span", { class: d[0] === "+" ? "them" : d[0] === "-" ? "bot" : d.startsWith("@@") ? "moc" : "" }, d.startsWith("@@") ? "..." : d || " ", "\n")));
 }
 
-const TAT_CA = "", DANG_DUNG = "dang-dung", CO_SAN = "co-san", HINH = { "Văn phòng": "tep", "Số liệu": "do_luong", "Bán hàng": "cua_hang", "Viết": "sua" }; // các dòng lọc còn lại mang tên nhóm
+const TAT_CA = "", DANG_DUNG = "dang-dung", CO_SAN = "co-san", HINH = { "Văn phòng": "tep", "Số liệu": "do_luong", "Bán hàng": "cua_hang", "Viết": "sua", "Kinh doanh": "lam_viec", "Thiết kế": "sang", "Lập trình": "ma_nguon" }; // các dòng lọc còn lại mang tên nhóm
 
 async function ve(goc) {
   let r, loc = TAT_CA;

@@ -145,8 +145,9 @@ Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gử
 Làm rõ, không đổi bảng trên:
 - `luc` là ISO 8601 có múi giờ. `ms` là mili giây.
 - `n` bắt đầu từ 1. `tu=N` phát các sự kiện có `n >= N`, trống là phát từ đầu. Phát từ đầu dựng lại trọn câu trả lời:
-  tin đang chạy trong GET hội thoại có `chu` rỗng và `buoc` rỗng, chữ và bước đến từ luồng. `xong.tin.chu` là bản cuối, thắng chữ đã gom.
+  tin vừa gửi có `chu` rỗng và `buoc` rỗng, chữ và bước đến từ luồng. `xong.tin.chu` là bản cuối, thắng chữ đã gom.
 - Sự kiện `buoc` và `the` phát lại cùng `ma` khi đổi trạng thái: thay cái cũ.
+- Mở một cuộc đang có câu chạy: tin đó mang sẵn chữ, bước, tiến độ lúc này, và `tiep: {den, gom, y, kiem}`. Trang bày một lần rồi nghe `?tu=den+1`, không kể lại từ đầu dù việc dài bao nhiêu.
 - Gửi tin khi hội thoại đang có lượt chạy thì tin mới xếp hàng, chạy ngay sau.
 - `can_khoa` là tên ô phải điền, gửi lại nguyên tên đó trong `bi_mat`. Ứng dụng chỉ thiếu mã đăng nhập có `can_khoa: ["Authorization"]`, dán mã trần cũng được.
 - GET `/api/tep` nhận thêm `bo_nao=` trên địa chỉ, cho thẻ ảnh và liên kết không gửi được tiêu đề. `duong_dan` tính từ `tep/`.

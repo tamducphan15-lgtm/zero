@@ -53,9 +53,9 @@ function veBuoc(b, cu, the) {
   else el.children[0].replaceChildren(b.trang_thai === "dang" ? h("span", { class: "xoay" }) : bieu(loi ? "canh_bao" : khong ? "dong" : "xong", 14),
     h("span", { class: "buoc-nhan" }, b.nhan), ...(ghi ? [h("span", { class: "buoc-ghi" }, ghi)] : []), bieu("mui_ten", 14));
   el.className = "buoc " + b.trang_thai;
-  const than = el.children[1];
-  than.replaceChildren(h("h4", {}, "Đã gửi"), veThamSo(b.tham_so));
-  if (b.trang_thai !== "dang") than.append(h("h4", {}, loi ? "Lỗi" : "Kết quả"), typeof b.ket_qua === "object" ? veThamSo(b.ket_qua) : h("pre", { tabindex: "0" }, b.ket_qua || "Không có gì trả về."));
+  const than = el.children[1], veThan = () => than.replaceChildren(h("h4", {}, "Đã gửi"), veThamSo(b.tham_so), ...(b.trang_thai === "dang" ? [] : [h("h4", {}, loi ? "Lỗi" : "Kết quả"), typeof b.ket_qua === "object" ? veThamSo(b.ket_qua) : h("pre", { tabindex: "0" }, b.ket_qua || "Không có gì trả về.")]));
+  el.ontoggle = () => { if (el.open) veThan(); }; // việc dài có cả nghìn bước: ruột bước nào thì mở ra mới vẽ
+  if (el.open) veThan();
   return el;
 }
 
@@ -234,10 +234,10 @@ export function taoTinZero(tin, the, viec, truoc = null) {
   const el = h("article", { class: "tin zero", "aria-label": "Tin của " + ten }, oAi || mat, oGom, oDai, oDau, oBuoc, oThe, oTep, oNghi, oChu, oDuoi);
   const buocEl = new Map(), buocCo = new Map(), theCo = new Map(the.map((t) => [t.ma, t]));
   const noiVao = (chu) => (truoc ? ghep(truoc.chu, chu || "") : chu || "");
-  let tho = tin.chu || "", dich = noiVao(tho), hien = dich.length, khung = 0, dongHo = 0, matNoi = false, doiLuot = false, tu = tin.luc, kip = 0, dangKiem = "", chuKiem = "", cumNgo = [], soatRoi = false, henY = 0, nho = tin.bai_hoc || [], lucChu = 0, lucVe = 0, choKet = null, vePha = () => {}; // lucChu: chữ vừa tới lúc nào, 0 là sau đó đã sang việc khác; choKet: câu đã xong ở máy chủ, chữ còn đang chảy nốt
+  let tho = tin.chu || "", dich = noiVao(tho), hien = dich.length, khung = 0, dongHo = 0, matNoi = false, doiLuot = false, tu = tin.luc, kip = 0, dangKiem = "", chuKiem = "", cumNgo = [], soatRoi = false, nho = tin.bai_hoc || [], lucChu = 0, lucVe = 0, choKet = null, vePha = () => {}; // lucChu: chữ vừa tới lúc nào, 0 là sau đó đã sang việc khác; choKet: câu đã xong ở máy chủ, chữ còn đang chảy nốt
   const soat = () => dang() && !!dich && (dangKiem === "dang" || dangKiem === "viet_lai"); // chữ đã đủ, Zero chỉ còn soát: bài đọc được, chép được như đã xong
   const lucSoat = () => soat() && hien >= dich.length; // bày hàng soát thì đợi chữ chảy hết đã
-  const dang = () => tin.trang_thai === "dang", boY = () => { clearTimeout(henY); dongNghi.het(); }, song = () => performance.now() > kip; // song: đang diễn ra trước mắt, không phải phát lại lúc mở cuộc
+  const dang = () => tin.trang_thai === "dang", boY = () => dongNghi.het(), song = () => performance.now() > kip; // song: đang diễn ra trước mắt, không phải phát lại lúc mở cuộc
 
   const veDau = () => { oDau.replaceChildren(...gop.dauTin.map((f) => f(tin, viec)).filter(Boolean)); oYc.replaceChildren(); veGom(); };
 
@@ -434,10 +434,19 @@ export function taoTinZero(tin, the, viec, truoc = null) {
     kip = Infinity; (truoc.buoc || []).forEach(themBuoc); kip = 0;
     for (const x of truoc.tep_da_doi || truoc.mang?.tep || []) if (!x.rac) { const v = theTep.get(x.duong) || taoTheTep(x.duong, !!x.moi); if (!theTep.has(x.duong)) { theTep.set(x.duong, v); oTep.append(v.el); } v.xong({ ban: x.ban, chiXem: viec.chiXem }); }
   }
-  (tin.buoc || []).forEach(themBuoc); cacY.push(...yTruoc);
-  if (tin.nghi) { cacY.push(...tin.nghi.y); nghiMs = msTruoc + tin.nghi.ms; } else if (yTruoc.length) nghiMs = msTruoc;
-  daGom = !!dich && (!dang() || !!truoc);
-  gopTep(); veDai(tin.dai); veDau(); veCacThe(); veBai(); veDuoi();
+  // Bày trọn trạng thái của `tin` trong một lần vẽ. Câu đang chạy thì máy chủ gửi kèm `tiep`: trạng thái này đã gồm mọi sự kiện tới số `den`, luồng chỉ còn kể phần sau đó
+  function bay() {
+    const t = tin.tiep;
+    kip = Infinity; tho = tin.chu || ""; dich = noiVao(tho); hien = dich.length;
+    (tin.buoc || []).forEach(themBuoc);
+    cacY.splice(0, Infinity, ...yTruoc, ...(tin.nghi?.y || [])); oY.replaceChildren();
+    nghiMs = tin.nghi?.ms != null ? msTruoc + tin.nghi.ms : yTruoc.length ? msTruoc : null;
+    daGom = !!dich && (!dang() || !!truoc || !!t?.gom);
+    if (t) { [dangKiem, chuKiem, cumNgo] = t.kiem || ["", "", []]; soatRoi = soat(); lucChu = t.gom ? performance.now() - NGHI_LAI : 0; t.y ? dongNghi.them(t.y, true) : dongNghi.het(); }
+    gopTep(); veDai(tin.dai); veDau(); veCacThe(); veBai(); demBuoc(); if (soatRoi) toCum(oChu, cumNgo); veDuoi();
+    kip = 0;
+  }
+  bay();
 
   // Bài vừa được sửa sau khi soát: khối nào không đổi thì đứng yên, khối đổi thì mờ vào trên nền sáng rồi nền tan
   function veBai(vuaSua = false) {
@@ -459,10 +468,11 @@ export function taoTinZero(tin, the, viec, truoc = null) {
 
   const ra = {
     el, get tin() { return tin; }, get dangSoat() { return soat(); },
-    batKip() { kip = performance.now() + 500; }, // mở lại giữa lượt: phần đã trả lời hiện ngay, không gõ lại từ đầu
+    // Nối lại sau khi đứt luồng: tới thẳng chỗ hiện tại
+    nap(t, the) { cancelAnimationFrame(khung); clearTimeout(khung); khung = 0; lucVe = 0; tin = t; nho = t.bai_hoc || nho; for (const x of the) theCo.set(x.ma, x); bay(); viec.doi(); },
     xepHang(c) { if (doiLuot && !c) tu = Date.now(); doiLuot = c; veDuoi(); },
-    nghi(y) { cacY.push(y); lucChu = 0; clearTimeout(henY); if (song()) dongNghi.them(y); else henY = setTimeout(() => dongNghi.them(cacY.at(-1)), 80); vePha(); viec.doi(); }, // phát lại lúc mở cuộc: chỉ hiện câu mới nhất
-    ghi(sk) { if (song()) theCua(sk).ghi(sk); viec.doi(); },
+    nghi(y) { if (cacY.at(-1) !== y) cacY.push(y); lucChu = 0; dongNghi.them(y); vePha(); viec.doi(); },
+    ghi(sk) { theCua(sk).ghi(sk); viec.doi(); },
     chu(them) {
       if (!lucChu) { boY(); nghiMs = msTruoc + Date.now() - new Date(tu); gom(true); veGom(); }
       tho += them; dich = noiVao(tho); lucChu = performance.now(); vePha(); if (dich.length > hien) hen();

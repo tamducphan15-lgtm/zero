@@ -114,14 +114,16 @@ def ghi_muc(l: "luot.Luot", muc: list[dict], quy_uoc: str = "") -> str:
 
 
 def _co_buoc(l: "luot.Luot", ten: str) -> bool:
-    """Phiên này có bước chạy được nào nhắc tới mục đó không: trong điều gửi đi, hay trong nội dung đọc về."""
+    """Phiên này có bước chạy được nào nhắc tới mục đó không: trong điều gửi đi, hay trong nội dung đọc về.
+    Bước của mục thường là bước vừa chạy và nhắc tên mục ngay trong điều gửi đi, nên xem từ cuối lên và chỉ tách từ nội dung đọc về khi cần: hàm này chạy trên vòng sự kiện, nội dung có khi cả trăm nghìn chữ."""
     tu = _tu(ten)
     so = {t for t in tu if re.search(r"\d", t)}
-    for b in list(l.buoc.values())[l.dai_tu:]:
+    du = lambda chu: so <= chu and len(tu & chu) >= 0.6 * len(tu)
+    for b in reversed(list(l.buoc.values())[l.dai_tu:]):
         if b["trang_thai"] != "xong" or kiem.viec_rieng(b):
             continue
-        chu = _tu(json.dumps(b["tham_so"], ensure_ascii=False) + ("" if b["ten"] in CHI_KE_TEN else " " + l.du.get(b["ma"], str(b["ket_qua"]))))
-        if so <= chu and len(tu & chu) >= 0.6 * len(tu):
+        gui = _tu(json.dumps(b["tham_so"], ensure_ascii=False))
+        if du(gui) or b["ten"] not in CHI_KE_TEN and du(gui | _tu(l.du.get(b["ma"], str(b["ket_qua"])))):
             return True
     return False
 
@@ -232,8 +234,9 @@ async def _doi(l: "luot.Luot", loi: Loi, lan: int) -> None:
 async def _mot_phien(l: "luot.Luot", dot: list[dict]) -> None:
     d = _lay(l.bo_nao, l.dai["ma"])
     l.dai_tu = len(l.buoc)
+    da = await asyncio.to_thread(_da_chay, l, dot)  # đọc lại mọi bước đã chạy, việc càng dài càng lâu
     yc = _yeu_cau(l, PHIEN.format(
-        ten=d["ten"], xong=l.dai["xong"], tong=l.dai["tong"], nguoi=l.nguoi["ten"], giao=d["giao"], cach_lam=d["cach_lam"], quy_uoc=_quy_uoc(d), da_chay=_da_chay(l, dot),
+        ten=d["ten"], xong=l.dai["xong"], tong=l.dai["tong"], nguoi=l.nguoi["ten"], giao=d["giao"], cach_lam=d["cach_lam"], quy_uoc=_quy_uoc(d), da_chay=da,
         muc=_ke(dot), dan=DAN))
     luot.thu_gon(l)
     await luot.nghe_claude(l, yc, an_chu=True)
@@ -281,8 +284,9 @@ def _da_chay(l: "luot.Luot", dot: list[dict]) -> str:
     cu = json.loads(_lay(l.bo_nao, l.dai["ma"])["tin_cu"])
     cho = f"({','.join('?' * len(cu))})"
     buoc_cu = [b for t in kho.doc(l.bo_nao, f"SELECT cac_buoc FROM tin WHERE ma IN {cho}", *cu) for b in json.loads(t["cac_buoc"])]
+    ten = [_tu(m["ten"]) for m in dot]
     dong = [f"- {b['nhan']}: ĐÃ XONG" for b in [*buoc_cu, *l.buoc.values()] if b["trang_thai"] == "xong" and kiem.la_ghi(b)
-            and any(_tu(m["ten"]) <= _tu(json.dumps(b["tham_so"], ensure_ascii=False)) for m in dot)]
+            and (gui := _tu(json.dumps(b["tham_so"], ensure_ascii=False))) and any(t <= gui for t in ten)]
     dong += [f"- {t['nhan']} {t['tham_so'][:300]}: đang chờ {l.nguoi['ten']} bấm Đồng ý, KHÔNG gọi lại, ghi mục đó là khong_lam"
              for t in kho.doc(l.bo_nao, f"SELECT nhan, tham_so FROM the WHERE (tin=? OR tin IN {cho}) AND trang_thai='cho_muon'", l.ma, *cu)]
     return "\n\n# Đã chạy ở phiên trước, xem lại rồi ghi sổ, không làm lần nữa\n" + "\n".join(dong[-40:]) if dong else ""

@@ -37,6 +37,29 @@ GOI_Y = [
      "mo_ta": "Hơn 50 bài về quảng cáo, viết lời, giá bán. Viết cho phần mềm nước ngoài, nên chỉ lấy vài bài cần."},
     {"dia_chi": "https://github.com/trussary/vietnamese-language-skill/tree/main/skills", "ten": "Viết tiếng Việt cho tự nhiên", "nhom": "Viết", "giay_phep": "MIT", "chon": ["vietnamese-business-comms", "vietnamese-landing-copy"],
      "mo_ta": "Lời quảng cáo, thư từ, bài kỹ thuật không mang giọng dịch. Kho mới từ tháng 8/2026, nên đọc bài trước khi thêm."},
+    # Thêm ngày 26/12/2026: các kho nhiều sao trên GitHub, đã tải từng kho bằng chính hàm `doc` ở dưới, mục nào trong `chon` cũng đọc được và có giấy phép ghi ở đây.
+    {"dia_chi": "https://github.com/obsidianmd/obsidian-skills/tree/main/plugins/obsidian/skills", "ten": "Ghi chú kiểu Obsidian", "nhom": "Văn phòng", "giay_phep": "MIT", "chon": ["obsidian-markdown", "json-canvas", "obsidian-bases"],
+     "mo_ta": "Viết ghi chú Markdown có liên kết giữa các trang, bảng lọc ghi chú và sơ đồ canvas, mở được bằng Obsidian. Của chính hãng Obsidian."},
+    {"dia_chi": "https://github.com/blader/humanizer/tree/main", "ten": "Bỏ giọng máy trong bài viết", "nhom": "Viết", "giay_phep": "MIT", "chon": ["humanizer"],
+     "mo_ta": "Sửa bài cho hết dấu hiệu AI viết mà không đổi ý. Viết cho bài tiếng Anh, bài tiếng Việt thì dùng bộ Viết tiếng Việt cho tự nhiên."},
+    {"dia_chi": "https://github.com/anthropics/knowledge-work-plugins/tree/main/small-business", "ten": "Việc hằng ngày của chủ tiệm", "nhom": "Kinh doanh", "giay_phep": "Apache-2.0", "chon": ["inventory-planner", "invoice-chase", "review-reputation"],
+     "mo_ta": "44 bài: tính hàng cần nhập, nhắc khách trả nợ, đọc đánh giá của khách, tổng kết tháng. Nhiều bài gắn với phần mềm nước ngoài và thuế Mỹ, nên chỉ lấy bài hợp với tiệm mình."},
+    {"dia_chi": "https://github.com/anthropics/knowledge-work-plugins/tree/main/finance", "ten": "Kế toán và báo cáo tài chính", "nhom": "Kinh doanh", "giay_phep": "Apache-2.0", "chon": ["financial-statements", "variance-analysis", "reconciliation"],
+     "mo_ta": "Lập báo cáo tài chính, đối soát sổ với sao kê, giải thích chênh lệch so với kế hoạch. Viết theo cách làm của công ty Mỹ, số liệu nên để kế toán xem lại."},
+    {"dia_chi": "https://github.com/anthropics/knowledge-work-plugins/tree/main/human-resources", "ten": "Tuyển người và nhân sự", "nhom": "Kinh doanh", "giay_phep": "Apache-2.0", "chon": ["interview-prep", "onboarding", "performance-review"],
+     "mo_ta": "Soạn câu hỏi phỏng vấn kèm phiếu chấm, kế hoạch tuần đầu cho người mới, mẫu đánh giá cuối kỳ. Luật lao động Việt Nam thì tự đối chiếu."},
+    {"dia_chi": "https://github.com/anthropics/knowledge-work-plugins/tree/main/operations", "ten": "Quy trình và vận hành", "nhom": "Kinh doanh", "giay_phep": "Apache-2.0", "chon": ["process-doc", "status-report", "vendor-review"],
+     "mo_ta": "Viết quy trình đang nằm trong đầu thành văn bản, báo cáo tình hình hằng tuần, so sánh nhà cung cấp, liệt kê rủi ro."},
+    {"dia_chi": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/main/.claude/skills", "ten": "Banner, bộ nhận diện, slide", "nhom": "Thiết kế", "giay_phep": "MIT", "chon": ["banner-design", "brand", "slides"],
+     "mo_ta": "Làm banner quảng cáo, bộ nhận diện thương hiệu, slide dạng trang web. Cùng kho còn bài thiết kế giao diện ứng dụng, khá nặng và dành cho người làm phần mềm."},
+    {"dia_chi": "https://github.com/cathrynlavery/diagram-design/tree/main/skills", "ten": "Vẽ sơ đồ", "nhom": "Thiết kế", "giay_phep": "MIT", "chon": ["diagram-design"],
+     "mo_ta": "Vẽ lưu đồ, sơ đồ các bước, dòng thời gian, sơ đồ kiến trúc thành hình sắc nét. Kèm kịch bản chạy trên máy để xuất PNG, PDF; kho nặng nên tải hơi lâu."},
+    {"dia_chi": "https://github.com/mattpocock/skills/tree/main/skills", "ten": "Bộ kỹ năng của Matt Pocock", "nhom": "Lập trình", "giay_phep": "MIT", "chon": ["grilling", "teach", "tdd", "diagnosing-bugs"],
+     "mo_ta": "Chất vấn một kế hoạch cho tới khi chắc, dạy từng bước một điều mới, viết bài kiểm trước khi viết mã, lần lỗi khó. Hai bài đầu dùng được cả cho việc không phải lập trình."},
+    {"dia_chi": "https://github.com/obra/superpowers/tree/main/skills", "ten": "Làm phần mềm có phương pháp", "nhom": "Lập trình", "giay_phep": "MIT", "chon": ["brainstorming", "writing-plans", "systematic-debugging", "verification-before-completion"],
+     "mo_ta": "Bàn kỹ trước khi làm, viết kế hoạch, lần lỗi tận gốc, kiểm lại trước khi báo xong. Viết cho người lập trình cùng trợ lý AI."},
+    {"dia_chi": "https://github.com/addyosmani/agent-skills/tree/main/skills", "ten": "Quy trình kỹ sư phần mềm", "nhom": "Lập trình", "giay_phep": "MIT", "chon": ["spec-driven-development", "code-review-and-quality", "security-and-hardening"],
+     "mo_ta": "26 bài theo từng chặng làm phần mềm: viết đặc tả, soát mã, bảo mật, đưa lên chạy thật."},
 ]
 _da_tai: OrderedDict[tuple[str, str], dict[str, bytes]] = OrderedDict()
 
@@ -228,7 +251,7 @@ async def kiem_moi(bo_nao: str, g: dict) -> str:
         moi = ban if any(d["doi"] or d["mat"] for d in khac(bo_nao, g["ma"], await _tai(g["repo"], ban))) else ""
         kho.sua(bo_nao, "kho_nguon", g["ma"], da_xem=ban, moi=moi)
         if moi and not g["moi"]:
-            bao.gui(bo_nao, g["nguoi"], "ket_qua", f"Kho {g['repo']} có bản mới", f"Kỹ năng hay ứng dụng {anh(g['nguoi'])} lấy từ đó vừa được tác giả sửa. Vào Kho Zero để xem khác gì rồi mới cập nhật.")
+            bao.gui(bo_nao, g["nguoi"], "ket_qua", f"Kho {g['repo']} có bản mới", f"Kỹ năng hay ứng dụng {bao.NGUOI_XEM} lấy từ đó vừa được tác giả sửa. Vào Kho Zero để xem khác gì rồi mới cập nhật.")
         g["moi"] = moi
     kho.sua(bo_nao, "kho_nguon", g["ma"], xem_luc=kho.bay_gio())
     return g["moi"]

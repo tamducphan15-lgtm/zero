@@ -24,8 +24,10 @@ export function taoDongNghi(noi = () => {}) {
   function vao() { dangDi = false; if (!y) return; const p = h("p", { class: "y-nghi" }, y), tu = performance.now(), giay = document.createTextNode(""); el.replaceChildren(p); p.append(giay);
     clearInterval(dem); dem = setInterval(() => { const s = Math.round((performance.now() - tu) / 1000); if (!p.isConnected) return clearInterval(dem); if (s >= LAU) giay.data = ` · ${s}\u00a0giây`; }, 1000); mo(p, [{ opacity: 0, transform: "translateY(2px)" }, { opacity: 1, transform: "none" }], 200); }
   return { el,
-    them(moi) {
-      y = moi; el.hidden = false; noi(y);
+    them(moi, tinh = false) { // tinh: dòng đang có sẵn lúc mở lại cuộc, bày ra chứ không diễn
+      y = moi; el.hidden = false;
+      if (tinh) { vao(); el.firstChild.getAnimations().forEach((a) => a.finish()); return; }
+      noi(y);
       if (dangDi) return;
       const di = el.lastChild && mo(el.lastChild, [{ opacity: 1 }, { opacity: 0 }], 120);
       if (di) { dangDi = true; di.finished.then(vao, vao); } else vao();
