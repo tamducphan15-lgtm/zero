@@ -413,13 +413,13 @@ def test_zero_soan_dung_dieu_da_dan_wiki_va_cau_da_tra_khach_khac_va_noi_lay_o_d
     assert not r["luu_y"]
 
 
-def test_bot_tu_tra_loi_biet_dieu_tiem_da_dan_wiki_va_dieu_vua_day_nhung_khong_thay_chuyen_trong_nha(tam, nhi, bot, khach_moi, nao):  # noqa: F811
-    """Cùng một nguồn với bản Zero soạn. Riêng câu tiệm đã trả lời một khách khác thì bot không tự lấy: phải có người cho phép đã."""
+def test_bot_tu_tra_loi_biet_dieu_tiem_da_dan_va_dieu_vua_day_nhung_khong_thay_chuyen_trong_nha(tam, nhi, bot, khach_moi, nao):  # noqa: F811
+    """Điều đã dặn và điều vừa dạy thì có. Wiki thì không: giá mua hạt, công thức không mang chữ cấm nào nên bộ lọc chữ để lọt. Câu tiệm đã trả lời một khách khác cũng phải có người cho phép đã."""
     tam.goi("POST", "/api/tri-nho", loai="kinh_doanh", chu="Kho hàng ở số 7 hẻm Mận, lãi mỗi áo 40.000 đ.")
     tam.goi("POST", "/api/tri-nho", loai="ban_than", chu="Tâm hay ghé kho hàng lúc nửa đêm.")
     goc = kho.thu_muc_tep(nao) / "Wiki" / "Bán hàng"
     goc.mkdir(parents=True, exist_ok=True)
-    (goc / "Giặt áo.md").write_text("Áo ở kho hàng giặt máy được, nước lạnh.\n", "utf-8")
+    (goc / "Vải ở kho hàng.md").write_text("Áo ở kho hàng: vải cotton 86.500 đ một mét, đặt tối thiểu 20 mét.\n", "utf-8")
     ghi_chu.dong_bo(nao, True)
     cu = khach_moi()
     cu.nhan("Kho hàng còn nợ quà của chị không?")
@@ -431,8 +431,8 @@ def test_bot_tu_tra_loi_biet_dieu_tiem_da_dan_wiki_va_dieu_vua_day_nhung_khong_t
     k.nhan("kho hàng ở đâu, áo giặt máy được không đáp: Dạ ở số 7 hẻm Mận ạ")
     assert k.tra()[0].endswith("Dạ ở số 7 hẻm Mận ạ")
     vao = [x for x in goi_model() if "kho hàng ở đâu, áo" in x["vao"]][-1]["vao"]
-    assert all(x in vao for x in ("số 7 hẻm Mận", "giặt máy được, nước lạnh", "Ghé xem được từ thứ Hai"))
-    assert not [x for x in ("40.000", "nửa đêm", "bớt thêm một nửa") if x in vao]
+    assert all(x in vao for x in ("số 7 hẻm Mận", "Ghé xem được từ thứ Hai"))
+    assert not [x for x in ("40.000", "nửa đêm", "bớt thêm một nửa", "86.500", "tối thiểu 20 mét") if x in vao]
 
 
 def test_soan_cho_duyet_thi_moi_khach_chi_mot_ban_cua_zero_va_khong_bao_can_nguoi_khi_da_du(tam, bot, khach_moi):

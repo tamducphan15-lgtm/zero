@@ -63,7 +63,7 @@ function dungKhung() {
   const tieuDe = h("div", { class: "tieu-de" }), trang = h("main", { class: "trang", id: "trang" });
   const di = (ma) => { const d = "#/tro-chuyen" + (ma ? "/" + encodeURIComponent(ma) : ""); if (location.hash === d) doiTrang(); else location.hash = d; dongNgan(); };
   const h1Cuoc = h("h1", { class: "an-mat" }); // tên cuộc đang mở, cho trình đọc màn hình; màn chào thì lời chào là h1
-  const ds = taoDsHoiThoai(di, (ten) => { tieuDe.textContent = h1Cuoc.textContent = ten; datTieuDe({ muc: ten }); chat.tenCuoc?.(ten); });
+  const ds = taoDsHoiThoai(di, (ten, ma) => { tieuDe.textContent = h1Cuoc.textContent = ten; datTieuDe({ muc: ten }); if (ma === chat.ma) chat.tenCuoc(ten); }); // thanh bên chọn dòng mới trước khi khung chat rời cuộc cũ
   const chat = taoKhungChat(ds, (ma) => { history.replaceState(null, "", "#/tro-chuyen/" + encodeURIComponent(ma)); ds.chon(ma); });
   veCacCuoc = (goc) => taoDsHoiThoai(di, () => {}, { goc, doiXong: ds.lamMoi }).lamMoi();
 

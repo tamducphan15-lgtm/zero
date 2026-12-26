@@ -56,6 +56,28 @@ def test_het_luot_thi_chatgpt_tra_loi_va_noi_ro(so, tam):
     assert "Mã đơn là K7" in lai and "ChatGPT nhận: het luot" in lai and "nên câu này" not in lai  # Claude có lại, vẫn biết những gì ChatGPT đã nói
 
 
+def test_chi_mot_model_het_luot_thi_model_khac_cung_goi_van_chay_ngay_khi_doi_sang(so, tam):
+    """26/12/2026: riêng Fable hết phần, anh Tâm đổi sang Opus ở trang Model mà Zero vẫn coi cả gói Claude hết lượt trong 5 phút."""
+    fable, opus = "claude-fable-5-2", "claude-opus-5-6"
+    for m in (fable, opus):
+        kho.ghi("", "INSERT INTO model_do VALUES('claude', ?, 1, 1, 0, '')", m)
+    tam.goi("PATCH", "/api/model/claude", model=fable)
+    assert tam.hoi("het fable")["chu"].startswith("*Fable 5.2 hết lượt nên câu này ChatGPT (gpt-gia) trả lời.*")
+    b = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    assert model._dang_nghi(b, "claude", fable) == "hết lượt" and not model._dang_nghi(b, "claude", opus)
+    r = tam.goi("PATCH", "/api/model/claude", model=opus)
+    assert next(m for m in r["may"] if m["may"] == "claude")["nghi"] == ""
+    tin = tam.hoi("het fable")
+    assert "nên câu này" not in tin["chu"] and vet(tam, tin)["dong_co"] == "claude"
+
+
+def test_ca_goi_het_luot_ma_doi_model_thi_van_thu_lai_ngay(so, tam):
+    kho.ghi("", "INSERT INTO model_do VALUES('claude', 'claude-opus-5-6', 1, 1, 0, '')")
+    model.bao_nghi("", dong_co.Chon(), dong_co.TamNghi("hết lượt"))
+    tam.goi("PATCH", "/api/model/claude", model="claude-opus-5-6")
+    assert "nên câu này" not in tam.hoi("chào")["chu"]
+
+
 def test_dang_lam_do_thi_dut_may_sau_khong_lam_lai(so, tam):
     tin = tam.hoi("lam roi hong")
     assert "đang trục trặc nên câu này ChatGPT" in tin["chu"] and [b["nhan"] for b in tin["buoc"]] == ["Ghi a.txt"]

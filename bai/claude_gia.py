@@ -425,6 +425,8 @@ elif "lay_ma" in cau:
     xong(goi_zero("lay_ma", {"ten": "zero"})[0])
 elif cau == "het luot":
     xong("You've hit your limit · resets 3pm", api_error_status=429)
+elif cau == "het fable" and "fable" in (lay("--model") or ""):
+    xong("You've hit your Fable limit · resets 2am. Switch to another model to continue.", api_error_status=429)
 elif cau == "mat mang":
     xong("Unable to connect to API (ConnectionRefused)", api_error="x")
 elif cau != "im lang":

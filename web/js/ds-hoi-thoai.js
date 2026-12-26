@@ -149,7 +149,7 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
     traCho(giu);
     xemHet.hidden = !!cua || !ds.length;
     duAn?.nap();
-    if (chon) baoTen((tenChon = tim(chon)?.ten || tenChon) || CHUA_TEN);
+    if (chon) baoTen((tenChon = tim(chon)?.ten || tenChon) || CHUA_TEN, chon);
   }
 
   async function layLai(c) { try { await goi("POST", duong(c.ma) + "/lay-lai"); } catch (e) { return baoLoi(e); } bao(`Đã lấy lại "${gonTen(c.ten)}".`); doiXong(); }

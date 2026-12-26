@@ -203,14 +203,16 @@ def _dieu_tiem(b: str, nguoi: str) -> list[dict]:
 
 
 def nguon_them(b: str, nguoi: str, cau: str, cuoc: str = "", tra: bool = True) -> list[dict]:
-    """Điều tiệm biết mà tài liệu của bot chưa có: điều đã dặn, Wiki, và câu tiệm đã trả lời khách khác. Mỗi đoạn: {loai: nho | wiki | tra, ten, luc, chu}. `tra` sai là bot tự gửi: câu trả lời cho một khách chưa chắc đúng cho mọi khách, phải có người cho phép ở `bk_hoc`."""
+    """Điều tiệm biết mà tài liệu của bot chưa có: điều đã dặn, Wiki, và câu tiệm đã trả lời khách khác. Mỗi đoạn: {loai: nho | wiki | tra, ten, luc, chu}. `tra` sai là bot tự gửi: không có Wiki, và câu trả lời cho một khách chưa chắc đúng cho mọi khách, phải có người cho phép ở `bk_hoc`."""
     muc = lambda loai, ten, luc, chu: {"loai": loai, "ten": ten, "luc": luc, "goi_khac": [], "chu": chu, "duong": ""}  # noqa: E731
     nho = [muc("nho", d["ten"], d["luc"], (f"{d['ten']}: " if d["ten"] else "") + chu) | {"ma": d["ma"], "nguoi": d["nguoi"], "ten_nguoi": khach._ten_nguoi(d["nguoi"]), "quyet": d["loai"] == "quyet_dinh"} for d in _dieu_tiem(b, nguoi) if d["loai"] in (*CHO_KHACH, "quyet_dinh") and (chu := _cho_khach(d["chu"]))]
     hoi = tri_nho._tu(cau)
     nho = [d for d in nho if not d["quyet"] or len(tri_nho._tu(d["chu"]) & hoi) > 1]  # điều đã quyết là chuyện của chủ: chỉ đưa khi khách hỏi đúng chuyện đó, như ống hút nhựa
     ghi_chu.dong_bo(b)
     trang: dict[str, dict] = {}
-    for c in dict.fromkeys(x.strip() for x in [*re.split(r"[\n?,;.]", cau), cau] if x.strip()):  # từng câu khách hỏi một, kẻo câu dài lấn câu ngắn
+    # Bot tự gửi thì không đọc Wiki: trong đó có giá mua, công thức, tiền điện mà bộ lọc chữ không nhận ra hết (26/12/2026 bot đọc giá mua hạt cho khách). Bản Zero soạn có người đọc trước khi gửi nên vẫn dùng
+    cac_cau = [*re.split(r"[\n?,;.]", cau), cau] if tra else []
+    for c in dict.fromkeys(x.strip() for x in cac_cau if x.strip()):  # từng câu khách hỏi một, kẻo câu dài lấn câu ngắn
         for d in ghi_chu.tim(b, c, 5):
             if d["duong"].startswith(ghi_chu.WIKI + "/") and d["duong"] not in trang and not _NOI_BO.search(ghi_chu.nfc(d["duong"])) and (chu := _cho_khach(NOI_WIKI.sub(r"\1", d["goc"]))):
                 trang[d["duong"]] = muc("wiki", d["ten"], "", f"{d['ten']}: {chu}") | {"duong": d["duong"]}
