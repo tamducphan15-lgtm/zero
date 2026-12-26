@@ -29,7 +29,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from starlette.requests import ClientDisconnect
 
 from .. import doc_vp, ghi_chu, kho, luot, nhat_ky, quyen, xem_vp
-from ..duong import bo, can
+from ..duong import ai, bo, can
 from ..loi import Loi
 from . import _chu
 from .bo_nao import _Ong
@@ -422,10 +422,14 @@ def tao(duong: str = can(), thu_muc: bool = Body(False, embed=True), b: str = De
 
 
 @router.put("/api/tep/chu")
-def luu_chu(duong: str = can(), chu: str = can(), moc_cu: str | None = Body(None, embed=True, alias="moc"), b: str = Depends(bo)):
+def luu_chu(duong: str = can(), chu: str = can(), moc_cu: str | None = Body(None, embed=True, alias="moc"), n: dict = Depends(ai), b: str = Depends(bo)):
     """`moc` trống là cứ ghi: người đã chọn giữ bản của mình."""
     try:
-        return {"moc": ghi_tep(b, duong, chu, moc_cu, "nguoi")}
+        p = luot.duong_tep(b, duong)
+        truoc = _giai(p.read_bytes())[0].replace("\r\n", "\n") if p.is_file() else ""
+        dau = ghi_tep(b, duong, chu, moc_cu, "nguoi")
+        _chu("nguoi_luu", b, n, _ten(b, p), truoc)
+        return {"moc": dau}
     except Lech as e:
         p = luot.duong_tep(b, duong)
         kia = {"moc": moc(p), "chu": _giai(p.read_bytes())[0].replace("\r\n", "\n")} if p.is_file() else {"moc": None, "chu": None}

@@ -374,7 +374,7 @@ def ten_tep(ten: str) -> str:
 
 # ---------- tìm, không gọi model ----------
 def tim(bo_nao: str, cau: str, so: int = 6) -> list[dict]:
-    """Đoạn hợp câu hỏi nhất, tốt trước: {so, duong, ten, xem_lai, sua, goc, diem}. diem từ 0 tới 1 là phần của câu hỏi mà đoạn này có, từ càng hiếm càng nặng."""
+    """Đoạn hợp câu hỏi nhất, tốt trước: {so, duong, ten, xem_lai, sua, goc, diem}. Đoạn "Liên quan" chỉ là tên các trang khác nên không bao giờ được chọn. diem từ 0 tới 1 là phần của câu hỏi mà đoạn này có, từ càng hiếm càng nặng."""
     tu = tu_chinh(cau[:3000])
     if not tu:
         return []
@@ -393,7 +393,7 @@ def tim(bo_nao: str, cau: str, so: int = 6) -> list[dict]:
                 break
             hiem.append(t)
         lenh = " OR ".join(f'"{t}"' for t in hiem)
-        hang = con.execute("SELECT rowid, goc FROM ghi_chu_doan WHERE ghi_chu_doan MATCH ? ORDER BY bm25(ghi_chu_doan, 3, 1) LIMIT 24", (lenh,)).fetchall()
+        hang = con.execute("SELECT rowid, goc FROM ghi_chu_doan WHERE ghi_chu_doan MATCH ? AND goc NOT LIKE 'Liên quan: %' ORDER BY bm25(ghi_chu_doan, 3, 1) LIMIT 24", (lenh,)).fetchall()
         cac = ",".join({str(h["rowid"] // MOI_TRANG) for h in hang})
         trang = {h["so"]: dict(h) for h in con.execute(f"SELECT so, duong, ten, xem_lai, sua, dai, mau_thuan FROM ghi_chu WHERE so IN ({cac})")}
         goi_khac = defaultdict(list)

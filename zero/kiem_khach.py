@@ -2,6 +2,7 @@
 
 Luật nghiêng về phía chặn: chặn nhầm thì khách đợi người trả lời, còn lọt thì tiệm phải bán theo giá sai."""
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -360,3 +361,84 @@ def nhac_xem(kiem_: list[dict]) -> str:
 
 def tong_lon_nhat(tra: str) -> float:
     return max((x[0] for x in tien(tra)), default=0)
+
+
+# ---------- điều khách hay hỏi, chuyện trong nhà ----------
+def _hai_kieu(mau: str) -> tuple[re.Pattern, re.Pattern]:
+    """Mẫu cho chữ có dấu, và cho chữ gõ không dấu: "gia nhap" cũng là "giá nhập"."""
+    return re.compile(mau, re.M), re.compile(kho.bo_dau(mau), re.M)
+
+
+# Chữ chỉ có ở chuyện trong nhà: vế mang chữ này không tới tay bot dù trang đã được phép
+NOI_BO = re.compile(r"giá vốn|giá nhập|chi phí|lãi|lỗ vốn|lợi nhuận|doanh thu|doanh số|trung bình|mục tiêu|ngân sách|tăng giá|công nợ|trả tiền trong|tiền thuê|mặt bằng|lương|thưởng|nhân viên|ca trưởng|sổ (?:chi|thu|đầu ca|cuối ca)|mật khẩu|nội bộ|số ly|ly một ngày|khoảng \d+ (?:ly|đơn|khách)|tủ tiền|két sắt|đếm tiền|chìa khoá|gửi vào nhóm|nhà cung cấp|\d%\s+số", re.I)
+_THU_NGAY = r"thứ (?:hai|ba|tư|năm|sáu|bảy|[2-7])\b"
+# Câu không mang chữ cấm nào mà vẫn giống chuyện trong nhà: tên để người đọc hiểu vì sao phải cân nhắc
+_TRONG_NHA = {ten: _hai_kieu(mau) for ten, mau in {
+    "giống giá mua": r"giá mua|mua (?:của|từ(?! \d)|ở|hạt|sữa|nguyên)|nhập (?:của|từ|hàng|về|hạt)|(?:một|mỗi|(?<!\d)1|/)\s*(?:kg|ký|kí|cân|tạ|tấn|lít|thùng|bao|két|cuộn|mét)\b|đặt tối thiểu|khi mua từ [\d.]+ (?:ống|cái|ly|kg|ký)",
+    "giống lịch nhập hàng": rf"giao (?:vào )?{_THU_NGAY}(?! (?:tới|đến))|giao mỗi (?:sáng|chiều|ngày|tuần)|\d+\s?(?:kg|ký|lít|thùng|bao) (?:mỗi|một) (?:ngày|tuần|tháng)|nguồn hàng|xưởng|đại lý|mối (?:hàng|sỉ)",
+    "giống công thức": r"công thức|định lượng|\bnước cốt\b|\d+\s?(?:g|gr|gam|gram|ml)\b.*?\d+\s?(?:g|gr|gam|gram|ml)\b",
+    "giống chuyện nợ, trả tiền": r"\bnợ\b|còn thiếu|bùng|trả (?:cho|tiền cho|bên)|đối chiếu|cho vay|tạm ứng|ứng (?:trước|tiền)",
+    "giống chuyện nhân sự": rf"phụ cấp|tăng ca|nghỉ phép|xếp ca|giao ca|thử việc|tuyển|\bca (?:sáng|chiều|tối|trưa|đêm)\b|(?:mỗi|một|trong) ca\b|{_THU_NGAY} họp",
+    "giống tiền nhà, điện, nước": r"tiền (?:điện|nước|nhà|rác|mạng|internet|mặt bằng)|h(?:oá|óa) đơn (?:tiền )?(?:điện(?! tử)|nước)|(?:đóng|nộp) thuế|thuế khoán",
+    "giống số bán hàng": r"bán (?:được |hơn |khoảng |chừng )?\d[\d.]* (?:ly|cốc|cái|phần|đơn|món|suất|hộp|chiếc|bộ)\b|\b(?:tuần|tháng|hôm|quý|năm) (?:này|qua|trước|rồi|\d+)[^.;\n]*\b(?:bán|thu|chi)\b|bán chạy[^.;]*\d\s?%",
+    "giống mật khẩu": r"^(?!.*\bkhách\b).*(?:\bpass(?:word)?\b|wi-?fi.*\d|\bkh(?:oá|óa)\s+\S*\d)|mã (?:két|cửa|khoá|pin)|đăng nhập",
+    "giống kế hoạch chưa công bố": r"kế hoạch|dự định|dự kiến|đang tính|sắp (?:tăng|đổi|mở|bỏ|thử)|(?:định|tính|chốt) (?:tăng|mở|bỏ|giảm|đổi|lên)|tháng sau|sang năm|năm sau|lên giá|đối thủ"}.items()}
+_XUNG_TEN = re.compile(rf"(?i:(?<!\w)(?:anh|chị|cô|chú|bác|em|ông|bà|cậu|dì|thợ|khách|bạn)|(?<!\w)(?:cho|nhờ|gọi|hỏi|trả))[ \t]+({_HOA}[^\W\d_A-Z]+)")
+_SAU_DUONG = re.compile(r"(?i:đường|phố|chợ|hẻm|ngõ|cầu|quận|phường|\d\w?)\s*$")
+# Điều khách hay hỏi. Điều nhớ chỉ tới bot tự gửi khi nói về một trong các chuyện này
+_KHACH_HOI = {ten: _hai_kieu(mau) for ten, mau in {
+    "giờ mở cửa": r"mở cửa|đóng cửa|giờ (?:mở|đóng|phục vụ|làm việc)|\b(?:mở|đóng|phục vụ|nghỉ)\b[^.;\n]*?\b\d{1,2}\s?(?:giờ|h|:)|\bmở (?:cả|xuyên|hằng|tất cả)|\bnghỉ (?:lễ|tết|trưa|chủ nhật|thứ)",
+    "địa chỉ": r"địa chỉ|\bsố \d+\w?(?:/\d+\w?)*,? (?:đường|hẻm|ngõ|phố)|\bở (?:số|tầng) \d|\btầng \d|chi nhánh|chỗ ngồi|\d+ bàn\b|đối diện",
+    "giá bán": r"giá bán|bảng giá|thực đơn|\bmenu\b|\b(?:có|còn|không|chỉ|tiệm|quán|shop) bán\b|\bbán (?:lẻ|theo|mang|(?:với )?(?:giá )?\d[\d.,]*\s?(?:đ|k|nghìn|ngàn|triệu)(?!\w))|\bmón (?:bán|mới|theo mùa)\b",
+    "khuyến mãi": r"khuyến mãi|ưu đãi|\bgiảm (?:giá|\d)|\btặng\b|voucher|mã giảm|tích điểm|đổi điểm|thẻ (?:thành viên|khách|quen|tích)|miễn phí|sinh nhật|\bcombo\b",
+    "đặt bàn": r"đặt (?:bàn|chỗ|tiệc|lịch|hẹn|cọc)|giữ (?:bàn|chỗ)|\btiệc\b|phòng riêng|nhóm đông|cọc (?:trước|\d)",
+    "giao hàng": r"giao hàng|giao (?:tận|trong|tới|đến|miễn phí|ngoài|nội|ngoại|xa|quanh)|phí (?:giao|ship|vận chuyển)|\bship\b|\bgiao\b[^.;\n]*\bkm\b",
+    "thanh toán": r"thanh toán|chuyển khoản|quẹt thẻ|trả thẻ|tiền mặt|\bmomo\b|vnpay|zalopay|mã qr|xuất h(?:oá|óa) đơn|số tài khoản",
+    "chỗ để xe": r"(?:để|đậu|đỗ|gửi|giữ) xe|bãi (?:xe|đậu|đỗ|giữ)|hầm xe|\d+ xe\b",
+    "tiện nghi": r"wi-?fi|máy lạnh|điều hoà|ổ cắm|nhà vệ sinh|hút thuốc|thú cưng|chó mèo|ghế (?:em bé|trẻ)|trẻ em|ngoài (?:hiên|trời)|sân vườn",
+    "món và dị ứng": r"dị ứng|ăn chay|thuần chay|sữa (?:hạt|yến mạch|đậu nành|hạnh nhân)|ít (?:đường|ngọt|đá)|không (?:đường|đá|ca)|uống nóng|cỡ (?:vừa|lớn|nhỏ)|\bsize\b|ống hút|mang (?:đi|về)",
+    "đổi trả": r"đổi (?:trả|hàng|món|size|ly)|trả hàng|hoàn tiền|bảo hành|huỷ (?:đơn|lịch)|hủy (?:đơn|lịch)",
+    "liên hệ": r"hotline|số điện thoại (?:tiệm|quán|shop|cửa hàng|đặt|liên hệ)|liên hệ|fanpage|website"}.items()}
+_NOI_GIA = {"giá bán", "khuyến mãi", "đặt bàn", "giao hàng", "thanh toán", "chỗ để xe", "đổi trả"}  # câu có tiền mà nói chuyện này thì đó là tiền khách trả
+
+
+def _co_mau(chu: str, cac: dict) -> list[str]:
+    thap = unicodedata.normalize("NFC", chu).lower()
+    return [ten for ten, (dau, khong) in cac.items() if (khong if kho.bo_dau(chu) == thap else dau).search(thap)]
+
+
+def khach_hay_hoi(chu: str) -> list[str]:
+    """Các chuyện khách hay hỏi mà đoạn này nói tới: ["giờ mở cửa", "địa chỉ"]."""
+    dia_chi = [] if (ds := _co_mau(chu, _KHACH_HOI)) and "địa chỉ" in ds or not any(" " in m[2] and not tien(m[0]) for m in _SO_NHA.finditer(chu)) else ["địa chỉ"]
+    return [*ds, *dia_chi]
+
+
+def _gia_chua_toi(chu: str) -> bool:
+    """Giá ghi là áp dụng từ một ngày chưa tới: khách chưa được biết."""
+    nay = datetime.now()
+    for m in re.finditer(r"từ (?:ngày )?(\d{1,2})/(\d{1,2})(?:/(\d{4}))?", chu, re.I):
+        try:
+            d = datetime(int(m[3] or nay.year), int(m[2]), int(m[1]))
+        except ValueError:
+            continue
+        if not m[3] and (nay - d).days > 180:  # "từ 05/01" ghi hồi tháng 12
+            d = d.replace(year=d.year + 1)
+        if d > nay:
+            return True
+    return False
+
+
+def chuyen_trong_nha(chu: str) -> list[str]:
+    """Vì sao đoạn này giống chuyện trong nhà, trống là không thấy dấu hiệu nào. Chỉ là dấu hiệu: đoạn không có dấu hiệu chưa chắc đã nói được với khách."""
+    ra = ["giống số liệu của tiệm" if re.search(r"\d", m[0]) else f"có chữ \"{m[0].lower()}\"" for m in [NOI_BO.search(unicodedata.normalize("NFC", chu))] if m]
+    ra += next(([f"nhắc tên {m[0].strip()}"] for m in _XUNG_TEN.finditer(chu) if not _SAU_DUONG.search(chu[:m.start()])), [])
+    ra += _co_mau(chu, _TRONG_NHA)
+    return [*ra, *(["giá chưa tới ngày áp dụng"] if _gia_chua_toi(chu) and tien(chu) else [])]
+
+
+def noi_duoc_voi_khach(cau: str, mon: list[str] = ()) -> bool:
+    """Một câu tiệm dặn Zero có tự nói với khách được không. Mặc định là không: phải nói đúng chuyện khách hay hỏi và không có dấu hiệu chuyện trong nhà. Câu có tiền thì phải rõ đó là tiền khách trả: giá bán, phí giao, ưu đãi, hay một món có tên trong bảng giá (`mon`)."""
+    if chuyen_trong_nha(cau):
+        return False
+    hoi, g = set(khach_hay_hoi(cau)), f" {gon(cau)} "
+    return bool(hoi & _NOI_GIA) or any(f" {m} " in g for m in mon) if tien(cau) else bool(hoi)

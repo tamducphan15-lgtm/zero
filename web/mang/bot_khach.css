@@ -25,3 +25,21 @@
 .bk-hoc .kh-chu { font-size: var(--fs-15); }
 @media (max-width: 960px) { .bk-hai { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) { .bk-che span { padding-inline: var(--space-10); font-size: var(--fs-14); } }
+/* Chọn ghi chú cho bot */
+.bk-tr-nhom { display: flex; flex-direction: column; gap: var(--space-8); }
+.bk-tr > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: var(--space-10); border-top: 1px solid var(--hairline); }
+.bk-tr > li:first-child { border-top: 0; }
+.bk-tr-dong { display: flex; gap: var(--space-12); padding: var(--space-10) 0; cursor: pointer; }
+.bk-tr-dong input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent2-solid); }
+.bk-tr-than { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.bk-tr-ten { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); }
+.bk-tr-ten strong { font-weight: var(--fw-600); overflow-wrap: anywhere; }
+.bk-tr-doan { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.bk-tr .nhac, .wiki-bot .nhac { align-items: flex-start; }
+.bk-tr .nhac svg, .wiki-bot .nhac svg { margin-top: 3px; }
+.bk-tr .nut-chu { margin-top: var(--space-6); }
+.bk-tr-moi { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); margin: 0 0 var(--space-12) 32px; padding: var(--space-10) var(--space-12); background: var(--sunken); border-radius: var(--radius-8); font-size: var(--fs-14); }
+.bk-tr-moi ul, .bk-tr-dan, .wiki-bot-moi ul { padding-left: var(--space-18); list-style: disc; overflow-wrap: anywhere; }
+.bk-tr-dan li { padding: var(--space-4) 0; }
+.bk-tr-thanh { position: sticky; bottom: var(--space-12); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8) var(--space-14); padding: var(--space-10) var(--space-16); background: var(--mat); border: 1px solid var(--ke-dam); border-radius: var(--radius-12); font-weight: var(--fw-600); }
+.bk-tr-thanh[hidden] { display: none; }

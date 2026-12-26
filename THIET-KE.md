@@ -630,7 +630,13 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - **Bot soạn một câu** (`bot_khach.soan`, dùng chung cho khách thật, Thử bot, bộ đề, Zero soạn): một lời hỏi không công cụ, có tài liệu của chuyên gia, câu đã học, đúng cuộc chat đó, và điều tiệm biết về chính mình (`nguon_them`). Haiku trước, trượt kiểm hay thiếu tài liệu thì model chính một lần, vẫn trượt thì gọi người.
   Khiếu nại, đòi gặp người, xin xoá dữ liệu thì code nhận ra trước, không đợi model. Câu báo là AI do code thêm (câu 186, 201).
 - **Người của tiệm mở một khách đang đợi** thì Zero soạn sẵn trong ô trả lời, Enter mới gửi. Bot và Zero đọc chung một nguồn: điều Quản lý và người đang soạn đã dặn về tiệm
-  (Công việc, Cửa hàng, Sản phẩm), điều vừa dạy lúc trả lời khách, và Wiki. Riêng câu tiệm đã trả lời khách khác trong 60 ngày thì chỉ bản có người đọc lại mới dùng, bot tự gửi phải đợi cho phép ở `bk_hoc`; vế nói giá vốn, doanh thu, nhân sự bị bỏ trước khi tới tay model. Dưới ô ghi ý nào lấy ở đâu.
+  (Công việc, Cửa hàng, Sản phẩm), điều vừa dạy lúc trả lời khách, và Wiki. Vế nói giá vốn, doanh thu, nhân sự bị bỏ trước khi tới tay model. Bản có người đọc lại thì thấy hết, thêm câu tiệm đã trả lời khách khác trong 60 ngày. Dưới ô ghi ý nào lấy ở đâu; ý nào nằm ngoài phần bot được tự nói thì nhắc đọc kỹ, và Enter đầu tiên chưa gửi.
+- **Bot tự gửi thì mặc định là không** (26/12/2026 bot đọc cả Wiki, chỉ chặn theo chữ, nên nói giá mua hạt với khách). Ba nguồn, ba cửa:
+  - **Wiki**: người quản bot cho phép từng ghi chú, ở đầu ghi chú hay ở `#/khach/bot/trang` (`bk_trang`). Sổ giữ các dòng người đó đã thấy; bot chỉ dùng dòng vừa nằm trong đó vừa còn trên trang. Zero nạp thêm, gộp, sửa tệp từ ngoài thì dòng mới đợi, dòng cũ vẫn dùng, chuông báo một dòng.
+    Chọn cách này thay vì tắt cả trang: nguồn thứ hai nói lại một ý cũ không làm bot quên giờ mở cửa, và không phải đoán ai vừa sửa. Người quản bot tự sửa trên trang thì chữ họ viết dùng luôn (`nguoi_luu`). Hai nguồn trái nhau thì bot không nói bên nào. Đổi tên, chuyển chỗ, xoá rồi viết lại là trang mới, về tắt. Giao cả thư mục Wiki làm tài liệu của chuyên gia không vượt được cửa này; giao đúng một trang thì được, và cả trang đó tới bot kể cả phần thêm sau.
+  - **Điều đã dặn**: chỉ câu nói đúng chuyện khách hay hỏi, không mang dấu hiệu chuyện trong nhà, có tiền thì rõ là tiền khách trả (`kiem_khach.noi_duoc_voi_khach`). Điều dạy ngay lúc trả lời khách thì tới bot, vì đó là câu viết cho khách; Zero sửa lại điều đó về sau thì xét như điều thường.
+  - **Câu đã trả lời một khách**: phải được cho phép ở `bk_hoc`. Câu người sửa mà bản soạn lấy ý từ chỗ bot chưa được dùng thì cũng đợi.
+  Zero chỉ gợi ý trang nào khách hay hỏi, trang nào nên cân nhắc và vì sao, không tự cho phép. Bộ đề dò lộ: `uv run --locked python dung/do_lo_khach.py <cổng>`.
   Điều chưa ai ghi thì hiện ô điền tại chỗ, điền một lần là nhớ. Chế độ soạn chờ duyệt mà bật tự soạn sẵn thì mỗi khách chỉ một bản, do Zero soạn; bản đó cũng lên đơn nháp. Chọn cỡ hay sửa đơn thì câu để sẵn viết lại.
 - **Khách đang đợi** chỉ có một nghĩa, `khach.dang_doi`: khách chưa được trả lời. Bộ lọc, thanh bên, màn chào cùng số đó. Đơn đợi xác nhận đếm riêng ở thẻ Đơn và lịch, số ở chuông không tính dòng về khách.
 - **Kiểm trước khi gửi** (`zero/kiem_khach.py`, hàm thuần): giá phải là giá của đúng món đang nói, hay nhân số lượng, cộng, bớt theo phần trăm có trong tài liệu; giờ, hạn, số điện thoại, địa chỉ, tên hàng, còn hàng, lời hứa phải có trong tài liệu; không nói đã chốt, đã đặt; không chối là AI; không lộ lời dặn. Giá khách ép thì không được nhắc lại.
@@ -648,6 +654,7 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 | PATCH, DELETE `/api/khach/ho-so/{ma}`; POST `.../gop`, `.../ghi-chu`, `/api/khach/tach/{ma}` | hồ sơ |
 | GET, POST `/api/khach/kenh`; PATCH, DELETE `/api/khach/kenh/{ma}`; POST, GET, DELETE `/api/khach/zalo/qr`; GET `/api/khach/thong-ke?ngay=` | kênh, số liệu |
 | GET, POST `/api/bot-khach`; PATCH, DELETE `/api/bot-khach/{ma}`; POST `.../thu`, `.../bo-de`, `.../bo-de/da-xem`, `/api/bot-khach/soan/{cuoc}` | bot |
+| GET, PUT `/api/bot-khach/trang` (`{bat: [{duong, dau}], tat: [duong]}`) | ghi chú Wiki bot được dùng |
 | GET `/api/don-khach?loc=`; PATCH `/api/don-khach/{ma}`; POST `.../chot`, `.../bo`; PUT `/api/don-khach/tu-chot/{don\|lich}` | đơn, lịch |
 
 Thử thật bằng Claude, mọi kênh là máy chủ giả: `uv run python dung/thu_khach.py <cổng> [--bo-de] [--anh <thư mục>]`.

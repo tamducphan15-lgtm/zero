@@ -16,8 +16,8 @@ import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import JSONResponse, Response
 
-from .. import doc_vp, dong_co, hoc, kho, nhat_ky
-from ..duong import bo, can
+from .. import doc_vp, dong_co, hoc, kho, mang, nhat_ky
+from ..duong import ai, bo, can
 from ..ghi_chu import (
     BO_TU, CHAN, MAU_THUAN, MOI_TRANG, NGAY, NOI, PHU, WIKI, Y, bi_danh, cac_so, cat_ngan, chi_chu, dat_dau, doc_tep, doi_noi, dong_bo, ghi_tep, goc_tep, hoan_tac, khoa_ghi, khoa_ten, nen_dong_bo, nfc, ngay_viet, nguon_cua, nhan_trang, phan_mau_thuan, phan_tich, qua_han, tach_dau, tach_doan, ten_tep, tep_khac, tep_trang, theo_kip, tim, tim_trang, trang_de_ghi, tu_chinh)
 from ..ghi_chu import bo_dau as bo_dau_ten
@@ -627,7 +627,7 @@ def danh_sach(q: str = "", b: str = Depends(bo)):
 
 
 @router.get("/api/wiki/trang")
-def xem_trang(ten: str, b: str = Depends(bo)):
+def xem_trang(ten: str, nguoi: dict = Depends(ai), b: str = Depends(bo)):
     dong_bo(b)
     t = kho.mot(b, "SELECT * FROM ghi_chu WHERE duong=?", ten) or tim_trang(b, ten)
     if not t and ten == f"{NGAY}/{(nay := datetime.now()):%Y-%m-%d}.md":  # ghi chú hôm nay chưa có chữ nào: cho viết luôn, có dòng đầu tiên mới thành tệp
@@ -646,7 +646,8 @@ def xem_trang(ten: str, b: str = Depends(bo)):
             dong = (d for (g,) in con.execute("SELECT goc FROM ghi_chu_doan WHERE rowid>=? AND rowid<?", (n["so"] * MOI_TRANG, (n["so"] + 1) * MOI_TRANG)) for d in g.split("\n"))
             n["doan"] = next((cat_ngan(re.sub(r"\s*\[\^\d+\]|(?:^|(?<=: ))- ", "", d), 160) for d in dong if any(khoa_ten(m[2]) in khoa for m in NOI.finditer(d))), "")
     return {"co": True, **_bay(b, t), "chu": CHAN.sub("", than).strip(), "nguon": [{**n, "con": bool(re.match("https?:", n["tep"])) or not n["tep"] or (goc_tep(b) / n["tep"]).is_file()} for n in nguon_cua(chu)],
-            "ten_khac": bi_danh(dau), "xem_lai": t["xem_lai"], "nhac_toi": [{k: n.get(k, "") for k in ("duong", "ten", "doan")} for n in nhac], "thieu": [c for d, c in noi if not tim_trang(b, d)]}
+            "ten_khac": bi_danh(dau), "xem_lai": t["xem_lai"], "nhac_toi": [{k: x.get(k, "") for k in ("duong", "ten", "doan")} for x in nhac], "thieu": [c for d, c in noi if not tim_trang(b, d)],
+            "bot": bk.cua_trang(b, t, nguoi) if (bk := mang.tat_ca().get("bot_khach")) else None}
 
 
 @router.get("/api/wiki/ten")

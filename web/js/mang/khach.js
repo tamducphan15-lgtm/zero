@@ -4,7 +4,7 @@ import { goi, lay, phien, dayTep } from "../goi.js";
 import { thucDon } from "../tep/xem.js";
 import { chonO, bam, hangDau } from "./cong_su.js";
 import { cacSo, voiTruoc } from "../o-so.js";
-import { ngayGio } from "../ngay-gio.js";
+import { ngayGio, hoaDau } from "../ngay-gio.js";
 import { anh, Anh } from "../xung-ho.js";
 import { veBotKhach } from "./bot_khach.js";
 
@@ -222,10 +222,12 @@ function anhTin(t, i) {
 // Dưới câu Zero soạn: ý nào lấy ở đâu, gom theo nguồn, để người đọc tin rồi mới gửi
 const TU_DAU = { dien: () => ["Điều vừa điền"], tep: (x) => [x.ten], wiki: (x) => ["Wiki ", h("a", { href: "#/wiki/" + encodeURIComponent(x.duong) }, x.ten)], tra: (x) => [`Đã trả lời ${x.ten || "một khách"} ${ngayGio(x.luc, { gio: false })}`],
   nho: (x) => [x.nguoi === phien.toi?.nguoi.ma ? `Điều ${anh()} đã dặn` : `Điều ${x.ten_nguoi} đã dặn`] };
+// Ý lấy từ chỗ bot chưa được dùng: có khi là chuyện trong nhà, nên người gửi phải đọc lại
+const chuaPhep = (n) => h("li", { class: "nhac" }, bieu("canh_bao", 15), h("div", {}, h("span", {}, hoaDau(n.map((x) => x.y).join(", "))), ": ý này lấy từ ", n[0].loai === "wiki" ? ["trang ", h("a", { href: "#/wiki/" + encodeURIComponent(n[0].duong) }, n[0].ten), ", bot chưa được dùng."] : [TU_DAU.nho(n[0])[0].replace("Điều", "điều"), ", bot không tự nói với khách."], " Đọc kỹ trước khi gửi."));
 function nguonCau(ds) {
   const gom = new Map();
-  for (const x of ds) { const k = [x.loai, x.loai === "nho" ? x.nguoi : x.ten + x.duong].join(); gom.set(k, [...(gom.get(k) || []), x]); }
-  return [...gom.values()].map((n) => h("li", {}, h("span", {}, TU_DAU[n[0].loai](n[0])), ": " + n.map((x) => x.y).join(", ")));
+  for (const x of ds) { const k = [x.chua, x.loai, x.loai === "nho" ? x.nguoi : x.ten + x.duong].join(); gom.set(k, [...(gom.get(k) || []), x]); }
+  return [...gom.values()].sort((a, b) => !a[0].chua - !b[0].chua).map((n) => n[0].chua ? chuaPhep(n) : h("li", {}, h("span", {}, TU_DAU[n[0].loai](n[0])), ": " + n.map((x) => x.y).join(", ")));
 }
 const daSoanTruoc = new Set(); let soDay = 0; // khách kế đã nhờ Zero soạn trước rồi: mỗi tin mới của họ một lần, dạy thêm điều gì (soDay) thì hỏi lại
 
@@ -271,10 +273,10 @@ function cuocChat(ma, oGiua, oPhai, napDs, dong, xemTruoc, ke) {
   const datO = (chu) => { o.value = chu; thoiNhac(); cao(); };
   // Câu để sẵn có lời nhắc phải xem: Enter lần đầu chỉ đưa mắt tới lời nhắc và đổi chữ trên nút, Enter lần nữa mới gửi. Bấm chuột vào Gửi thì gửi luôn
   let daNhac = false;
-  const dangNhac = () => [oGhi.classList.contains("nhac") && oGhi, oDoi].filter((x) => x && x.childElementCount);
+  const dangNhac = () => [oGhi.classList.contains("nhac") && oGhi, oNguon.querySelector(".nhac") && oNguon, oDoi].filter((x) => x && x.childElementCount);
   const canXem = () => !daNhac && cauSan != null && o.value === cauSan && dangNhac().length > 0;
   const chiNhac = () => { daNhac = true; khoaEnter = performance.now() + 400; for (const x of dangNhac()) x.classList.add("nhin"); dangNhac()[0].scrollIntoView({ block: "nearest" }); nutGui.lastChild.textContent = "Gửi dù vậy"; };
-  const thoiNhac = () => { daNhac = false; for (const x of [oGhi, oDoi]) x.classList.remove("nhin"); nutGui.lastChild.textContent = "Gửi"; };
+  const thoiNhac = () => { daNhac = false; for (const x of [oGhi, oNguon, oDoi]) x.classList.remove("nhin"); nutGui.lastChild.textContent = "Gửi"; };
   const conThieu = () => oDien.querySelector("input[type=text]"); // ô đầu tiên của điều Zero chưa biết
   const vaoO = () => (conThieu() || o).focus({ preventScroll: true }); // còn điều Zero chưa biết thì con trỏ ở ngay ô phải điền
   let soThieu = 0; // câu đang để sẵn còn mấy điều chưa biết
