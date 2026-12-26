@@ -1,4 +1,5 @@
 """Trang Khách trong trình duyệt thật: sửa đơn không mất món, lùi về danh sách, dấu tin mới trên thanh bên, con trỏ sẵn ở ô trả lời."""
+import json
 import re
 import uuid
 from urllib.parse import quote
@@ -671,3 +672,25 @@ def test_khung_chat_tren_website_cung_dang_giay_va_da_go_thi_ra_trang_tu_te(trin
     assert tra.status == 404 and "text/html" in tra.headers["content-type"]
     expect(t.get_by_role("heading", name="Khung chat này không còn.")).to_be_visible()
     x.close()
+
+
+def test_khach_doi_don_luc_nguoi_dang_sua_tay_thi_khong_bi_de_mat(p, lan, tam):  # noqa: F811
+    """Ô sửa mở ra lúc 3 ly, khách nhắn đổi thành 5 ly, người chỉ đổi giờ rồi Lưu: gửi cả đơn là sổ về lại 3 ly."""
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    mon = lambda sl: [{"ten": "Muối Mây lớn", "sl": sl, "gia": 45000, "ghi": ""}]  # noqa: E731
+    ma = don_khach._them(nao, "don", kho.mot(nao, "SELECT * FROM kh_cuoc WHERE kenh=?", lan.k["ma"]), {"mon": mon(3), "luc": "2 giờ chiều mai", "ten": "Minh", "dien_thoai": "0900000017", "dia_chi": "6 Nguyễn Trãi", "phi": 20000, "ghi": ""})
+    khach_doi = lambda **x: kho.sua(nao, "dk_don", ma, nd=json.dumps(json.loads(don_khach.lay(nao, ma)["nd"]) | x, ensure_ascii=False))  # noqa: E731
+    nd = lambda: json.loads(don_khach.lay(nao, ma)["nd"])  # noqa: E731
+    p.goto("/#/khach/don")
+    the = p.locator(f'[data-ma="{ma}"].ung-dung')
+    the.get_by_role("button", name="Sửa", exact=True).click()
+    khach_doi(mon=mon(5), dia_chi="9 Lê Lai")
+    the.get_by_label("Giao lúc").fill("3 giờ chiều mai")
+    the.get_by_role("button", name="Lưu").click()
+    expect(p.get_by_text("Khách cũng vừa đổi đơn trong lúc này")).to_be_visible()
+    assert (nd()["mon"][0]["sl"], nd()["dia_chi"]) == (5, "9 Lê Lai") and nd()["luc"].startswith("3 giờ chiều")
+    khach_doi(mon=mon(7))
+    loi = tam.goi("PATCH", f"/api/don-khach/{ma}", 409, mon=mon(4), nen={"mon": mon(5)})["loi"]
+    assert loi == "Khách vừa đổi trong lúc đang sửa, giờ đơn là: 7 Muối Mây lớn."
+    assert nd()["mon"][0]["sl"] == 7
+    tam.goi("POST", f"/api/don-khach/{ma}/bo")

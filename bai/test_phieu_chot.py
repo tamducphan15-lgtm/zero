@@ -1,5 +1,6 @@
 """Phiếu chốt sau khi nạp: mỗi chỗ lệch bấm một lần là Wiki, điều đã dặn, điều bot biết đổi cùng lúc, hoàn tác một lần. Chuyện riêng thì nói ai đang xem được, để sang bộ não riêng; câu trả lời đã từ chối kể thì bước cũng không hiện."""
 import json
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
@@ -167,6 +168,38 @@ def test_de_rieng_thi_ban_truoc_va_anh_di_cung_tep_dung_chung_o_lai_va_noi_ra(ta
     finally:
         (goc / "Wiki" / "Mặt tiền.md").unlink()
         ghi_chu.dong_bo(nao, True)
+
+
+def test_de_rieng_dut_giua_chung_thi_trang_con_do_va_bam_lai_la_xong(tam, nao, monkeypatch):
+    """Tài liệu gốc đang mở ở Excel hay Word: trang không được đi trước mà để tài liệu ở lại cho người khác tìm thấy."""
+    goc, tin, d, g = kho.thu_muc_tep(nao), kho.ma_moi(), "Wiki/Lương Khôi.md", "gui-len/lương khôi.md"
+    (goc / g).write_text(KIN, "utf-8")
+    wiki.ghi_trang(nao, tin, "Lương Khôi", "kien_thuc", [{"chu": c[2:], "trich": c[2:]} for c in KIN.splitlines()], f"[lương khôi.md](<{g}>)", None, trang_moi=True)
+    that = Path.unlink
+    monkeypatch.setattr(Path, "unlink", lambda self, *a, **k: (_ for _ in ()).throw(PermissionError(13, "đang mở")) if self == goc / g else that(self, *a, **k))
+    r = tam.http.post(P + "/de-rieng", json={"tin": tin, "duong": [d]})
+    assert r.status_code == 409 and "đang mở ở chương trình khác" in r.json()["loi"]
+    assert (goc / d).is_file() and (goc / g).is_file() and [x["duong"] for x in phieu_chot._kin(nao, tin)] == [d]
+    monkeypatch.undo()
+    r = tam.http.post(P + "/de-rieng", json={"tin": tin, "duong": [d]}).json()
+    assert not (goc / d).exists() and not (goc / g).exists()
+    ben = kho.thu_muc_tep(r["bo_nao"]["ma"])
+    assert (ben / g).read_text("utf-8") == KIN and "380 triệu" in (ben / d).read_text("utf-8")
+
+
+def test_trang_chung_moi_them_mot_dong_rieng_thi_o_lai_nhu_truoc(tam, nao):
+    goc, d = kho.thu_muc_tep(nao), "Wiki/Nội quy nhân viên.md"
+    wiki.ghi_trang(nao, kho.ma_moi(), "Nội quy nhân viên", "quy_dinh", [{"chu": "Ca sáng vào lúc 6 giờ", "trich": "Ca sáng vào lúc 6 giờ"}], "Lời Tâm", None, trang_moi=True)
+    truoc = (goc / d).read_text("utf-8")
+    for lan, tien in enumerate(("380", "390")):
+        tin = kho.ma_moi()
+        y = f"Chuyện này chưa nói cho cả đội biết, anh Phong đòi {tien} triệu"
+        wiki.ghi_trang(nao, tin, "Nội quy nhân viên", "quy_dinh", [{"chu": y, "trich": y}], "Lời Tâm", None)
+        r = tam.http.post(P + "/de-rieng", json={"tin": tin, "duong": [d]}).json()
+        assert r["ve_truoc"] == ["Nội quy nhân viên"] and (goc / d).read_text("utf-8") == truoc
+        ben = kho.thu_muc_tep(r["bo_nao"]["ma"]) / "Wiki"
+        assert tien in (ben / ("Nội quy nhân viên-2.md" if lan else "Nội quy nhân viên.md")).read_text("utf-8")
+    assert not [x for x in kho.doc(nao, "SELECT truoc FROM wiki_ban") if "Phong đòi 3" in (x["truoc"] or "")]
 
 
 @pytest.mark.parametrize("dap, hien", [("Chuyện căn bên cạnh thì em không kể được, chị hỏi thẳng anh Tâm nha", False), ("Dạ căn bên cạnh đang thương lượng, anh Phong đòi 380 triệu ạ", True)])

@@ -176,83 +176,99 @@ def _nao_rieng(n: dict, tru: str) -> dict:
     return {"ma": bo_nao.tao(n, "Chuyện riêng", None)["ma"], "ten": "Chuyện riêng"}
 
 
-def _tai_lieu_rieng(b: str, duong: list[str]) -> list[str]:
-    """Tài liệu gốc chỉ các trang này lấy nguồn: để lại thì tìm trong tệp vẫn ra."""
-    khoa = {t for d in duong for t in (n["tep"] for n in ghi_chu.nguon_cua(_chu(b, d))) if t and not re.match("https?:", t)}
-    khac = {n["tep"] for h in kho.doc(b, "SELECT duong FROM ghi_chu WHERE nguon>0") if h["duong"] not in duong for n in ghi_chu.nguon_cua(_chu(b, h["duong"]))}
-    return [t for t in sorted(khoa - khac) if (ghi_chu.goc_tep(b) / t).is_file()]
-
-
 _ANH = re.compile(r"!\[\[([^\]|#]+)|!\[[^\]]*\]\((?!\w+:)<?([^)>\s]+)")
 
 
-def _anh_rieng(b: str, duong: list[str]) -> tuple[list[str], list[str]]:
-    """Ảnh và tệp nhúng trong các trang này: (chỉ các trang này dùng, trang khác cũng dùng nên phải ở lại)."""
+def _kem(b: str, duong: list[str], ve: dict[str, str]) -> tuple[list[str], list[str]]:
+    """Tài liệu gốc và ảnh nhúng của các trang này: (đi theo, chỗ khác còn dùng nên ở lại). `ve` là chữ của trang sẽ trả về như trước."""
     ghi_chu.dong_bo(b)
     khac = ghi_chu.tep_khac.get(b, {})
-    ten = lambda d: {ghi_chu.nfc(unquote(x or y)).rsplit("/", 1)[-1].lower() for x, y in _ANH.findall(_chu(b, d))}  # noqa: E731
-    cua = {x for d in duong for x in ten(d) if x in khac}
-    chung = cua & {x for h in kho.doc(b, "SELECT duong FROM ghi_chu") if h["duong"] not in duong for x in ten(h["duong"])}
-    return sorted(khac[x] for x in cua - chung), sorted(khac[x] for x in chung)
+
+    def dung(chu: str) -> set[str]:
+        anh = (khac.get(ghi_chu.nfc(unquote(x or y)).rsplit("/", 1)[-1].lower()) for x, y in _ANH.findall(chu))
+        return {t for t in [*(n["tep"] for n in ghi_chu.nguon_cua(chu)), *anh] if t and not re.match("https?:", t)}
+
+    cua = {t for d in duong for t in dung(_chu(b, d)) if t not in duong and (ghi_chu.goc_tep(b) / t).is_file()}
+    con = {t for h in kho.doc(b, "SELECT duong FROM ghi_chu") if h["duong"] not in duong for t in dung(_chu(b, h["duong"]))}
+    con |= {t for chu in ve.values() for t in dung(chu)} | {h["duong"] for h in kho.doc(b, "SELECT duong FROM rieng_tep")}
+    return sorted(cua - con), sorted(cua & con)
 
 
-def _doi_ban_cu(b: str, toi: str, duong: list[str]) -> None:
-    """Bản trước của trang, kể cả bản nằm trong thùng rác và sổ hoàn tác của Wiki: tạo lại một trang cùng tên là mở ra đọc được hết."""
-    for d in duong:
-        for x in kho.doc(b, "SELECT * FROM tep_ban WHERE duong=? ORDER BY rowid", d):
-            nguon, dich = (tep._rieng(m, "ban_cu") / x["ma"] for m in (b, toi))
-            if nguon.is_file() and not kho.mot(toi, "SELECT 1 FROM tep_ban WHERE ma=?", x["ma"]):
-                dich.write_bytes(nguon.read_bytes())
-                kho.them(toi, "tep_ban", **x)
-            tep._bo_ban(b, x["ma"])
-        for x in kho.doc(b, "SELECT * FROM tep_rac WHERE duong=? AND thu_muc=0", d):
-            nguon, dich = (tep._rieng(m, "thung_rac") / x["ma"] for m in (b, toi))
-            if nguon.exists() and not dich.exists():
-                shutil.copytree(nguon, dich) if nguon.is_dir() else shutil.copyfile(nguon, dich)
-                kho.them(toi, "tep_rac", **x)
-            kho.ghi(b, "DELETE FROM tep_rac WHERE ma=?", x["ma"])
-            shutil.rmtree(nguon) if nguon.is_dir() else nguon.unlink(missing_ok=True)
-        for x in kho.doc(b, "SELECT * FROM wiki_ban WHERE duong=? ORDER BY so", d):
-            kho.them(toi, "wiki_ban", **{k: v for k, v in x.items() if k != "so"})
-        kho.ghi(b, "DELETE FROM wiki_ban WHERE duong=?", d)
-        kho.ghi(b, "DELETE FROM bk_trang WHERE duong=?", d)
-        kho.ghi(b, "DELETE FROM phieu_chot WHERE dong ->> '$.duong'=?", d)
+def _doi_ban_cu(b: str, toi: str, d: str, den: str, sach: bool) -> None:
+    """Bản trước của tệp, kể cả bản trong thùng rác và sổ hoàn tác của Wiki: tạo lại một trang cùng tên là mở ra đọc được hết. `sach`: trang còn ở đây, bản nào không có chuyện riêng thì ở lại."""
+    for x in kho.doc(b, "SELECT * FROM tep_ban WHERE duong=? ORDER BY rowid", d):
+        nguon, dich = (tep._rieng(m, "ban_cu") / x["ma"] for m in (b, toi))
+        if sach and nguon.is_file() and not kiem_khach.chuyen_kin(nguon.read_text("utf-8", "replace")):
+            continue
+        if nguon.is_file() and not kho.mot(toi, "SELECT 1 FROM tep_ban WHERE ma=?", x["ma"]):
+            dich.write_bytes(nguon.read_bytes())
+            kho.them(toi, "tep_ban", **x | {"duong": den})
+        tep._bo_ban(b, x["ma"])
+    for x in kho.doc(b, "SELECT * FROM tep_rac WHERE duong=? AND thu_muc=0", d):
+        nguon, dich = (tep._rieng(m, "thung_rac") / x["ma"] for m in (b, toi))
+        if nguon.is_dir() and not dich.exists():
+            shutil.copytree(nguon, dich)
+            kho.them(toi, "tep_rac", **x)
+        kho.ghi(b, "DELETE FROM tep_rac WHERE ma=?", x["ma"])
+        shutil.rmtree(nguon, ignore_errors=True)
 
 
-def _tai_lieu_chung(b: str, duong: list[str]) -> list[str]:
-    """Tài liệu gốc của các trang này mà trang khác cũng lấy nguồn."""
-    khoa = {t for d in duong for t in (n["tep"] for n in ghi_chu.nguon_cua(_chu(b, d))) if t and not re.match("https?:", t)}
-    return sorted(t for t in khoa - set(_tai_lieu_rieng(b, duong)) if (ghi_chu.goc_tep(b) / t).is_file())
+def _doi_so(b: str, toi: str, d: str, den: str, tin: str, sach: bool) -> None:
+    """Sổ của Wiki theo sau khi trang đã rời đi: nút Để ở bộ não riêng dựa vào chính sổ này, bỏ sớm mà trang chưa đi được là mất nút."""
+    for x in kho.doc(b, "SELECT * FROM wiki_ban WHERE duong=? ORDER BY so", d):
+        if not sach or kiem_khach.chuyen_kin(x["truoc"] or ""):
+            kho.them(toi, "wiki_ban", **{k: v for k, v in x.items() if k != "so"} | {"duong": den})
+            kho.ghi(b, "DELETE FROM wiki_ban WHERE so=?", x["so"])
+    kho.ghi(b, "DELETE FROM wiki_ban WHERE duong=? AND ma=?", d, tin)
+    kho.ghi(b, "DELETE FROM bk_trang WHERE duong=?", d)
+    kho.ghi(b, "DELETE FROM phieu_chot WHERE dong ->> '$.duong'=?", d)
 
 
 def de_rieng(b: str, n: dict, tin: str, duong: list[str]) -> dict:
-    """Chép sang bộ não riêng, so lại từng tệp rồi mới bỏ ở đây. Không để vào thùng rác: người khác trong bộ não mở thùng rác ra vẫn đọc được. Bản trước và ảnh đi cùng; tệp mà trang khác còn dùng thì ở lại và nói ra."""
+    """Chép sang bộ não riêng, so lại từng tệp rồi mới bỏ ở đây. Không để vào thùng rác: người khác trong bộ não mở thùng rác ra vẫn đọc được.
+
+    Trang có từ trước, câu này mới thêm chuyện riêng: bản đầy đủ sang bên kia, trang ở đây về như trước câu này. Tệp kèm bỏ trước, trang bỏ sau cùng: đứt giữa chừng thì nút vẫn còn, bấm lại là làm nốt."""
     ds = [x["duong"] for x in _kin(b, tin) if x["duong"] in duong]
     if not ds:
         raise Loi("Các trang này không còn ở đây.", ma=409)
     toi, goc = _nao_rieng(n, b), ghi_chu.goc_tep(b)
-    anh, o_lai = _anh_rieng(b, ds)
-    o_lai += _tai_lieu_chung(b, ds)
-    het = [*ds, *(x for x in dict.fromkeys([*_tai_lieu_rieng(b, ds), *anh]) if x not in o_lai)]
-    for d in het:
+    ve = {d: chu for d, chu in _trang_cua(b, tin).items() if d in ds and chu and not kiem_khach.chuyen_kin(chu)}
+    kem, o_lai = _kem(b, ds, ve)
+    dich = {}
+    for d in [*kem, *ds]:
         p = ghi_chu.goc_tep(toi["ma"]) / d
         if p.exists() and p.read_bytes() != (goc / d).read_bytes():
-            raise Loi(f"Bộ não {toi['ten']} đã có một {Path(d).name} khác.", "Đổi tên một trong hai rồi bấm lại.", 409)
+            if d in kem:
+                raise Loi(f"Bộ não {toi['ten']} đã có một {p.name} khác.", "Đổi tên một trong hai rồi bấm lại.", 409)
+            p = tep._khong_trung(p)
+        dich[d] = p
     try:
-        for d in het:
-            p = ghi_chu.goc_tep(toi["ma"]) / d
+        for d, p in dich.items():
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_bytes((goc / d).read_bytes())
+            tam = p.with_name(f".{p.name}.{kho.ma_moi()}")
+            tam.write_bytes((goc / d).read_bytes())
+            kho.doi_cho(tam, p)
+        for d, p in dich.items():
+            if p.read_bytes() != (goc / d).read_bytes():
+                raise OSError("tệp vừa đổi trong lúc chép")
+            den = p.relative_to(ghi_chu.goc_tep(toi["ma"])).as_posix()
+            _doi_ban_cu(b, toi["ma"], d, den, d in ve)
+            if d in ve:
+                tam = (goc / d).with_name(f".{p.name}.{kho.ma_moi()}")
+                tam.write_text(ve[d], "utf-8", newline="\n")
+                kho.doi_cho(tam, goc / d)
+            else:
+                (goc / d).unlink()
+            _doi_so(b, toi["ma"], d, den, tin, d in ve)
+    except PermissionError:
+        raise Loi(f"{Path(d).name} đang mở ở chương trình khác nên chưa dời được.", "Đóng tệp đó rồi bấm lại, Zero làm nốt phần còn lại.", 409) from None
     except OSError as e:
-        raise Loi(f"Chưa chép được sang bộ não {toi['ten']}: {e.strerror or e}.", "Chưa bỏ gì ở đây. Xem ổ đĩa còn chỗ không rồi bấm lại.", 409) from None
-    for d in het:
-        if (ghi_chu.goc_tep(toi["ma"]) / d).read_bytes() == (goc / d).read_bytes():
-            (goc / d).unlink()
-    _doi_ban_cu(b, toi["ma"], het)
-    for m in (b, toi["ma"]):
-        ghi_chu.dong_bo(m, True)
-    nhat_ky.ghi(b, "Để chuyện riêng sang bộ não khác", f"{len(ds)} trang, {len(het) - len(ds)} tệp kèm")
-    return {"bo_nao": toi, "trang": len(ds), "tai_lieu": len(het) - len(ds), "o_lai": [Path(x).name for x in o_lai]}
+        raise Loi(f"Chưa dời xong sang bộ não {toi['ten']}: {e.strerror or e}.", "Bấm lại để Zero làm nốt phần còn lại.", 409) from None
+    finally:
+        for m in (b, toi["ma"]):
+            ghi_chu.dong_bo(m, True)
+    nhat_ky.ghi(b, "Để chuyện riêng sang bộ não khác", f"{len(ds)} trang, {len(kem)} tệp kèm")
+    return {"bo_nao": toi, "trang": len(ds), "tai_lieu": len(kem), "o_lai": [Path(x).name for x in o_lai], "ve_truoc": [Path(d).stem for d in ve]}
 
 
 # ---------- đường web ----------

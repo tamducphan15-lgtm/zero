@@ -598,6 +598,9 @@ async def _sua(ma: str, t: dict = Body(), n: dict = Depends(ai), b: str = Depend
     nd = json.loads(d["nd"])
     if d["trang_thai"] == "bo":
         raise Loi("Đơn này đã bỏ.", ma=409)
+    if lech := _doi_luc_dang_sua(ra(b, d), t.get("nen") or {}):  # `nen`: các ô đang sửa, như lúc người mở ô sửa ra
+        moi = _ke(d["kieu"], nd, {k: nd[k] for k in lech if k in nd})
+        raise Loi("Khách vừa đổi trong lúc đang sửa" + (f", giờ đơn là: {moi}." if moi else "."), "Chưa lưu. Bấm Thôi để xem bản mới rồi sửa lại.", 409)
     if t.get("mon") is not None:
         nd["mon"] = [_mon(m, i) for i, m in enumerate(t["mon"], 1)]
         if not nd["mon"] and d["kieu"] == "don":
@@ -624,6 +627,12 @@ async def _sua(ma: str, t: dict = Body(), n: dict = Depends(ai), b: str = Depend
     if not _nhu_nhau(cu, moi):
         _cau_theo_don(b, d, n["ma"])
     return ra(b, lay(b, ma))
+
+
+def _doi_luc_dang_sua(nay: dict, nen: dict) -> list[str]:
+    """Ô nào người đang sửa mà đơn đã khác lúc họ mở ra: lưu đè là mất lời khách vừa nhắn."""
+    mon = lambda ds: [(m["ten"], m["sl"], m["gia"]) for m in ds or []]  # noqa: E731
+    return [k for k, v in nen.items() if k in ("mon", "phi", "luc", "ten", "dien_thoai", "dia_chi", "ghi") and (mon(v) != mon(nay["mon"]) if k == "mon" else (nay["hen" if k == "luc" else k] or None) != (v or None))]
 
 
 def _hua_sau(d: dict, cu: dict, moi: dict) -> str:

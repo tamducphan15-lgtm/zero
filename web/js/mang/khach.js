@@ -503,6 +503,8 @@ export function theDon(d, lai, gon, baoKhach) {
       soat && !d.hua && h("p", { class: "nho kh-dang", role: "status" }, h("span", { class: "xoay" }), d.soat_khach ? "Khách vừa nhắn, đang xem có xin đổi gì không" : `Đang so câu vừa gửi với ${loai}`)].filter(Boolean)); // nằm dưới hàng nút: dòng này hiện rồi tắt mà nút không nhảy
   }
   function sua(theo) { // theo: điều vừa hứa với khách, điền sẵn vào form
+    // Đơn như lúc mở ô sửa. Lưu thì chỉ gửi ô đã đổi: khách nhắn đổi trong lúc này là bot đã ghi vào đơn, gửi cả đơn là đè mất
+    const monGon = (ds) => ds.map((m) => ({ ten: m.ten, sl: m.sl, gia: m.gia ?? null, ghi: m.ghi })), nen = { mon: monGon(d.mon), phi: d.phi ?? null, lay: !!d.lay, luc: d.hen || "", ...Object.fromEntries(["ten", "dien_thoai", "dia_chi", "ghi"].map((k) => [k, d[k] || ""])) }, bang = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const oDs = h("div", { class: "khoi" }), cac = [];
     function themMon(m = { sl: 1, ten: "", gia: null }) {
       const sl = h("input", { type: "text", inputmode: "numeric", value: String(m.sl) }), ten = h("input", { type: "text", maxlength: "120", value: m.ten }), gia = oTien(m.gia), sai = h("p", { class: "kh-sai", role: "alert" });
@@ -534,8 +536,11 @@ export function theDon(d, lai, gon, baoKhach) {
     veLay();
     const f = bieuMau([oDs, h("div", {}, nut("Thêm món", () => themMon().ten.focus(), { bt: "them" })), laDon && h("label", { class: "o-chon" }, oLay, "Khách tới lấy tại tiệm"), laDon && oPhi, ...Object.values(cacO)].filter(Boolean), "Lưu", async () => {
       const daChot = d.trang_thai === "chot";
-      Object.assign(d, await goi("PATCH", D_, { mon: doc(), ...(laDon ? { phi: oLay.checked ? null : soTien(phi.firstChild), lay: oLay.checked } : {}), ...Object.fromEntries(Object.entries(o).map(([k, x]) => [k, x.value])) }));
-      xem(); const doi = daChot && d.bao === "moi"; tatLuu = bao("Đã lưu.", doi && !d.chan ? { nutThem: ["Gửi khách bản mới", guiBan] } : {}); await lai(); conTro(`[data-ma="${d.ma}"] > .hang > button:not(:disabled)`);
+      const nay = { mon: monGon(doc()), ...(laDon ? { phi: oLay.checked ? null : soTien(phi.firstChild), lay: oLay.checked } : {}), ...Object.fromEntries(Object.entries(o).map(([k, x]) => [k, x.value])) }, khac = Object.keys(nay).filter((k) => !bang(nay[k], nen[k]));
+      const lay_ = (x) => Object.fromEntries(khac.map((k) => [k, x[k]]));
+      Object.assign(d, await goi("PATCH", D_, { ...lay_(nay), nen: lay_(nen) }));
+      const them = !khac.includes("lay") && [["mon", monGon(d.mon)], ["luc", d.hen || ""], ["dia_chi", d.dia_chi || ""], ["dien_thoai", d.dien_thoai || ""]].some(([k, v]) => !khac.includes(k) && !bang(v, nen[k])); // khách đổi ô khác trong lúc người đang sửa
+      xem(); const doi = daChot && d.bao === "moi"; tatLuu = bao(them ? "Đã lưu. Khách cũng vừa đổi đơn trong lúc này, xem lại rồi hãy xác nhận." : "Đã lưu.", doi && !d.chan ? { nutThem: ["Gửi khách bản mới", guiBan] } : {}); await lai(); conTro(`[data-ma="${d.ma}"] > .hang > button:not(:disabled)`);
     }, nut("Thôi", xem));
     f.classList.add("kh-sua-don"); el.replaceChildren(f);
     if (d.chan && laDon && d.mon.length) (cac.find((x) => !x.gia.value) || { gia: phi.firstChild }).gia.focus(); // tới thẳng ô còn thiếu
