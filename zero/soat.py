@@ -1,5 +1,6 @@
 """Soát một câu trả lời trước khi giao: code trước, có điều nghi hay lượt đã ghi gì thì model khác đọc, sai thì viết lại đúng một lần."""
 import asyncio
+import difflib
 import json
 import re
 import time
@@ -26,10 +27,19 @@ Không bắt lỗi văn phong, độ dài, cách trình bày, kiến thức chun
 Kết quả bước ghi "đã cắt" thì phần không thấy không phải bằng chứng. Mục "Code nghi" có thể nhầm: tự đối chiếu lại từng điều."""
 VIET_LAI = """\
 [Zero tự kiểm trước khi giao. Người dùng không thấy tin này.]
-Câu trả lời vừa rồi có chỗ sai:
+Câu trả lời vừa rồi, đúng như người dùng đang thấy:
+<dang_hien>
+{tra}
+</dang_hien>
+Có chỗ sai:
 {sai}
 
-Viết lại trọn câu trả lời cho câu dưới đây, sửa đúng chỗ đó, giữ phần đã đúng.
+Người dùng đang đọc câu đó rồi, nên chỉ sửa đúng chỗ sai, mọi chữ khác để nguyên. Mỗi chỗ một khối như sau, không viết gì ngoài các khối:
+<sua>
+<cu>chép y nguyên từng chữ, từng dấu của câu, dòng hay ô bảng sai trong <dang_hien>, vừa đủ dài để chỉ có một chỗ như vậy</cu>
+<moi>chữ thay vào đúng chỗ đó, để trống nếu bỏ hẳn</moi>
+</sua>
+Số sai kéo theo số khác hay kết luận thì sửa cả những chỗ đó. Chỉ khi hơn nửa câu trả lời phải đổi mới viết lại trọn câu trả lời, không dùng khối nào.
 - Lượt này chỉ đọc được tệp. Không làm thêm việc gì, không nói là sẽ làm.
 - Việc nào các bước không cho thấy đã xong thì nói rõ là CHƯA làm, vì sao, cần gì để làm.
 - Con số nào dữ liệu không có thì bỏ đi hoặc nói là chưa có số.
@@ -67,18 +77,22 @@ async def _soat(l: "luot.Luot") -> None:
         return
     l.kiem["model"] = dong_co.model_khac(l.vet.get("model"))
     luot.luu(l)  # Zero tắt ngang lúc này thì câu trả lời đã nằm đủ trong sổ
-    l.phat("kiem", trang_thai="dang", chu=dang_soat(ban, nghi))
+    l.phat("kiem", trang_thai="dang", chu=dang_soat(ban, nghi), ngo=_so_ngo(nghi))
     cham = await _cham(l, ban, nghi)
     if cham["dat"]:
         l.kiem["ket_qua"] = "dat"
         return
     l.kiem |= {"ket_qua": "con_nghi", "dieu": [*nghi, {"loai": "model", "chi_tiet": cham["vi_sao"]}]}
     luot.luu(l)
-    l.phat("kiem", trang_thai="viet_lai", chu=f"Đang sửa lại {', '.join(so)}" if (so := _so_ngo(nghi)) else "Đang sửa lại chỗ chưa khớp")
+    l.phat("kiem", trang_thai="viet_lai", chu=f"Đang sửa lại {', '.join(so)}" if (so := _so_ngo(nghi)) else "Đang sửa lại chỗ chưa khớp", ngo=so)
     moi = await _viet_lai(l)
     if not moi:
         return
+    moi, l.kiem["sua"] = va(l.chu, moi)
+    if not moi:
+        return
     l.kiem["truoc"], l.chu = l.chu, moi
+    l.phat("chu_sua", chu=khoa.che(moi, l.bi_mat))  # chỗ sai đổi ngay trên màn, không đợi soát lần hai
     ban = _luot_xong(l)
     nghi = await asyncio.to_thread(kiem.soat, ban)
     l.phat("kiem", trang_thai="viet_lai", chu="Đang soát lại bản vừa sửa")
@@ -87,6 +101,31 @@ async def _soat(l: "luot.Luot") -> None:
     except (Loi, TimeoutError):
         cham = {"dat": not nghi, "vi_sao": nghi[0]["chi_tiet"] if nghi else ""}
     l.kiem |= {"ket_qua": "da_sua"} if cham["dat"] else {"dieu": [*nghi, {"loai": "model", "chi_tiet": cham["vi_sao"]}]}
+
+
+_KHOI = re.compile(r"<sua>\s*<cu>(.*?)</cu>\s*<moi>(.*?)</moi>\s*</sua>", re.S)
+
+
+def _khac(cu: str, moi: str) -> list[dict]:
+    """Viết lại cả câu mà thật ra chỉ đổi vài dòng: kể đúng các dòng đó. Đổi quá nửa thì trống, coi như bài mới."""
+    a, b = ([d for d in x.splitlines() if d.strip()] for x in (cu, moi))
+    doi = [(a[i:j], b[m:n]) for kieu, i, j, m, n in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes() if kieu != "equal"]
+    return [] if sum(len(x) for x, _ in doi) * 2 > len(a) else [{"cu": "\n".join(x), "moi": "\n".join(y)} for x, y in doi]
+
+
+def va(cu: str, ra: str) -> tuple[str, list[dict]]:
+    """Đặt các chỗ sửa vào câu trả lời. Trả về bản mới và từng chỗ đã đổi. Không khối nào thì `ra` là cả câu viết lại; có khối mà không khối nào khớp thì trống: chưa sửa được gì."""
+    khoi = _KHOI.findall(ra)
+    if not khoi:
+        return ("", []) if "<cu>" in ra else (ra, _khac(cu, ra))
+    chu, da = cu, []
+    for a, b in khoi:
+        a, b = a.strip(), b.strip()
+        tim = re.compile(r"\s+".join(map(re.escape, a.split())))  # xuống dòng, dấu cách có khi chép lệch
+        if a and a != b and tim.search(chu):
+            chu = tim.sub(lambda _: b, chu, count=1)
+            da.append({"cu": a, "moi": b})
+    return (re.sub(r"\n{3,}", "\n\n", chu).strip() if da else ""), da
 
 
 def _so_ngo(nghi: list[dict]) -> list[str]:
@@ -123,7 +162,7 @@ def cac_phieu(l: "luot.Luot") -> str:
 
 async def _viet_lai(l: "luot.Luot") -> str:
     phien = kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
-    yc = dong_co.YeuCau(VIET_LAI.format(sai="\n".join("- " + d["chi_tiet"] for d in l.kiem["dieu"]), cau=l.hoi["chu"]), l.cwd,
+    yc = dong_co.YeuCau(VIET_LAI.format(sai="\n".join("- " + d["chi_tiet"] for d in l.kiem["dieu"]), cau=l.hoi["chu"], tra=l.chu), l.cwd,
                         loi_dan.cua(l)[0], l.tam, {}, {}, co_may(l.nguoi), phien, chi_doc=True, l=l, ke=lambda: luot.ke_ca_luot(l))
     async with asyncio.timeout(CHO_VIET_LAI):
         return (await luot.nghe_claude(l, yc, an_chu=True)).strip()

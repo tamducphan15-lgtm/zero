@@ -39,6 +39,7 @@ export function taoKhungChat(ds, diToi) {
   const vo = h("div", { class: "chat-vo" }, el, h("aside", { class: "ngan-xem", "aria-label": "Tệp đang xem", hidden: true })); // mảng tệp vẽ vào ngăn bên cạnh
 
   // ---------- cuộn: gửi xong thì câu hỏi lên đầu màn rồi màn đứng yên, chữ dài thêm phía dưới. Bấm "Xuống cuối" hay tự cuộn tới đáy thì mới theo chữ mới ----------
+  const CHO_VIET = 160; // "Viết tiếp": dưới chữ cuối còn chừng này thì khỏi cuộn
   const HO = 16; // khoảng trên câu đang ghim
   let lech = 0; // ghim một chỗ ở giữa câu trả lời dài thì đây là khoảng từ đầu câu tới chỗ đó
   let dem0 = 18; // đệm trên của khung cuộn
@@ -171,7 +172,10 @@ export function taoKhungChat(ds, diToi) {
       if (ma !== luc) return;
       const cu = [...trong.children].find((x) => x.dataset.ma === tin.ma); ds_.push(r.tin_nguoi);
       const v = themZero(r.tin_zero, []); cu?.replaceWith(v.el); veDau();
-      const cuoiBai = v.el.querySelector(".van-ban").lastElementChild; ghimVao(v.el, true, cuoiBai ? cuoiBai.getBoundingClientRect().top - v.el.getBoundingClientRect().top : 0); theoDoi(v);
+      const cuoiBai = v.el.querySelector(".van-ban").lastElementChild?.getBoundingClientRect(), k = cuon.getBoundingClientRect();
+      if (cuoiBai && cuoiBai.bottom > k.top && k.bottom - cuoiBai.bottom >= CHO_VIET) { bam = false; yen = false; theo(); } // dưới chữ cuối còn chỗ thì màn đứng yên
+      else ghimVao(v.el, true, cuoiBai ? cuoiBai.bottom - v.el.getBoundingClientRect().top - cuon.clientHeight * 0.4 : 0); // cuộn thì chừa lại phần cũ ở nửa trên màn
+      theoDoi(v);
     },
     async traLoiThe(t, dong_y) {
       const luc = ma;
@@ -181,6 +185,7 @@ export function taoKhungChat(ds, diToi) {
       return r.tin_zero && ma === luc ? (neo) => { // thẻ vừa bấm co lại tại chỗ, việc làm tiếp hiện ngay dưới; chỉ khi chỗ đó khuất dưới mép mới cuộn, và cuộn tới đúng dòng "Đã đồng ý"
         const v = themZero(r.tin_zero, []); bam = false; yen = false;
         if (v.el.getBoundingClientRect().bottom > cuon.getBoundingClientRect().bottom - 24) ghimVao(neo);
+        if (!itDong.matches) v.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 200, fill: "backwards", easing: RA }); // đợi thẻ co xong, kẻo dòng mới đè lên thẻ
         theoDoi(v);
       } : null;
     },
@@ -226,6 +231,7 @@ export function taoKhungChat(ds, diToi) {
       if (ma !== luc) return;
       ds_ = ds_.slice(0, ds_.findIndex((t) => t.ma === tin.ma)); sau().forEach((x) => x.remove()); e.remove();
       ghimVao(themNguoi(r.tin_nguoi)); theoDoi(themZero(r.tin_zero, [])); ds.lamMoi();
+      if (!matchMedia("(pointer: coarse)").matches) soan.o.focus({ preventScroll: true });
     };
     const gui_ = async () => {
       if (!o.value.trim()) return o.focus();
@@ -403,7 +409,7 @@ export function taoKhungChat(ds, diToi) {
     luot = v; cung.add(v); soan.chay(true); ds.dangChay(cuoc, true); noi.textContent = ten + " đang trả lời";
     const tin = await theoLuong(cuoc, v, huy.signal, (sk) => {
       if (sk.kieu === "the" && sk.the.trang_thai === "cho") { noi.textContent = "Zero hỏi: " + sk.the.nhan; if (document.hidden) datTieuDe({ can: true }); }
-      else if (sk.kieu === "kiem") noi.textContent = sk.chu || "Zero đang kiểm lại câu trả lời";
+      else if (sk.kieu === "kiem") { noi.textContent = sk.chu || "Zero đang kiểm lại câu trả lời"; if (v.dangSoat && cung.size === 1) soan.soat(); }
       else if (sk.kieu === "ten") { ds.datTen(cuoc, sk.ten); if (ma === cuoc) tenCuoc(sk.ten); }
       else if (sk.kieu === "mang" && sk.ten === "dich") { const t = ds_.find((x) => x.ma === v.tin.ma); if (t) { t.mang = { ...t.mang, dich: sk.du }; veDau(); } }
     });

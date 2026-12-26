@@ -18,8 +18,9 @@ Bạn viết dòng trạng thái cho một ứng dụng trợ lý. Trong lúc tr
 Chọn MỘT ý mới nhất và cụ thể nhất về việc đang làm (con số vừa ra, điều vừa thấy, phương án đang so) rồi viết thành một dòng tiếng Việt có dấu, 6 tới 14 chữ, nhiều nhất {DAI} ký tự.
 - Bắt đầu bằng động từ. Không chủ ngữ: không "tôi", "mình", "em", "đang", "sẽ". Không nhắc tới người hỏi, không gọi "người dùng", "bạn".
 - Lời thường ngày như nói với chủ quán. Số viết kiểu Việt Nam (7.220.000 đ), giữ đúng số và tên riêng. Không công thức, tên hàm, địa chỉ ô, đường dẫn, dấu gạch chéo ("một ngày", không "/ngày"), chữ viết tắt lạ, tiếng Anh, ngoặc kép, gạch dài.
-- Bỏ mọi chuyện nội bộ của trợ lý: cách xưng hô, luật viết và cách trình bày (độ dài, đếm chữ, emoji, dấu câu, câu mở đầu, kết luận để đâu, bảng hay bullet), lời dặn, trí nhớ, kỹ năng, chuyên gia, công cụ, tệp nháp, đoạn mã.
+- Bỏ mọi chuyện nội bộ của trợ lý: cách xưng hô, luật viết và cách trình bày (độ dài, đếm chữ, viết mấy bản, đang viết bản nào, emoji, dấu câu, câu mở đầu, kết luận để đâu, bảng hay bullet), lời dặn, trí nhớ, kỹ năng, chuyên gia, công cụ, tệp nháp, đoạn mã.
 - Đi tìm thông tin là việc thật, kể được: tìm gì, ở tệp nào hay trong ghi chú (ví dụ "Tìm xem đã ghi gì về tiền thuê mặt bằng"). Đừng kể tên công cụ hay kỹ năng dùng để tìm.
+- Đang viết một bài thì kể bài đó nói gì (chi tiết vừa chọn, cảnh vừa tả), không kể việc viết.
 - Cả đoạn chỉ có chuyện nội bộ thì trả về đúng hai chữ BO QUA.
 Ví dụ: "I'm checking the cost of goods, 32% of 7,220,000 is 2,310,400, so I'll use the tool" thành: Tính tiền nguyên liệu, 32% của 7.220.000 đ là 2.310.400 đ
 Ví dụ: "Mình cần giữ giọng ấm, không mở đầu bằng câu hỏi, và đếm lại cho đủ 600 chữ" thành: BO QUA"""
@@ -31,7 +32,7 @@ LAC = re.compile(r"\bbạn\b|xin lỗi|người dùng|\bý (?:mới|cụ thể|�
 NOI_BO = re.compile(
     r"lời dẫn|lời dặn|lời giao|yêu cầu của (?:hệ thống|lời)|xưng hô|xưng (?:là|em|tôi|mình|bằng)|tự xưng|đại từ|trung tính|phân vân giữa|cách (?:gọi|xưng)|gọi (?:\S+ ){0,2}(?:là|bằng) [\"“]?(?:anh|chị|bạn|em|cô|chú)\b|"
     r"quy (?:tắc|định) (?:viết|trả lời|trình bày|xưng)|theo (?:luật|hướng dẫn)|bài học|gạch (?:dài|ngang|đầu dòng)|em[- ]dash|emoji|dấu chấm than|in đậm|(?:có|dùng|viết) dấu (?:chấm|phẩy)|tiêu đề phụ|(?:không |tránh )?mở đầu bằng (?:câu|lời)|không chào|khen câu|câu báo trước|"
-    r"đếm (?:lại )?(?:số )?(?:chữ|từ|âm tiết)\b|bản nháp|dòng nghĩ|công cụ|song song|chạy (?:thử )?(?:lệnh|python|script)|đoạn (?:mã|script)|\bpython\b|"
+    r"đếm (?:lại )?(?:số )?(?:chữ|từ|âm tiết)\b|số chữ\b|\bđủ (?:\d+ )?(?:chữ|từ)\b|\d+ chữ\b|độ dài|(?:hai|cả|các|từng|mỗi) bản\b|\bbản (?:một|hai|đầu|cuối|này|kia|thứ (?:nhất|hai)|[12]|viết|nháp)\b|viết nháp|dòng nghĩ|công cụ|song song|chạy (?:thử )?(?:lệnh|python|script)|đoạn (?:mã|script)|\bpython\b|"
     r"(?:mở|dùng|theo|gọi|đọc|chọn|nhờ|hỏi) (?:\S+ )?(?:kỹ năng|chuyên gia)|(?:kỹ năng|chuyên gia) (?:này|và|đều|yêu cầu|[\"“])|(?:tóm tắt|phần cuối|viết|ghi chú) (?:\S+ ){0,3}(?:cho|trong|của) câu trả lời|(?:câu trả lời|phần trả lời|trình bày) (?:\S+ ){0,3}(?:ngắn gọn|gọn|ngắn)|(?:kết luận|kết quả) (?:lên|ở|để|đặt) (?:đầu|câu đầu)|"
     r"system|prompt|\btool|markdown|người dùng|\b(?:Glob|Grep|Bash|Read|Write|Edit|skill)\b|\b\w+_\w+\b|\b[a-z0-9]+(?:-[a-z0-9]+){2,}\b", re.I)
 # Chữ của thợ bảng tính, công thức
@@ -39,6 +40,7 @@ _THO = re.compile(r"\b(?:SUM|COUNT|AVERAGE|VLOOKUP|XLOOKUP|INDEX|MATCH|ROUND|IF)
 _CHU_NGU = re.compile(r"^(?:(?:tiếp theo|bây giờ|giờ|trước hết|đồng thời|sau đó|và|nhưng|nên|vậy)[, ]+)?(?:thì )?(?:tôi|mình|em|chúng ta|chúng tôi)\s+(?:(?:cũng|vẫn|đang|sẽ|cần|phải|nên|định|muốn|có thể|lại)\s+)*", re.I)
 _DANG = re.compile(r"^(?:đang|sẽ)\s+", re.I)
 _CON_XUNG = re.compile(r"\b(?:tôi|mình)\b", re.I)
+_BAN_NHAP = re.compile(r"\bbản (?:một|hai|đầu|thứ (?:nhất|hai)|[12]) (?=(?:về|kể|tả|nói)\b)", re.I)  # viết nháp tới bản nào thì không ai cần biết, bài nói gì thì đáng xem
 _MOT = re.compile(r"(?<=\w) ?/ ?(ngày|tuần|tháng|năm|giờ|tối|ca|ly|phần|người|món|suất)\b", re.I)
 # Zero bỏ dấu ở chữ sau: "hoà", "thuỷ", không phải "hòa", "thủy"
 _DAU = {f"{a}{sau}": f"{truoc}{b}" for truoc, sau, cu, moi in (("o", "a", "òóỏõọ", "àáảãạ"), ("o", "e", "òóỏõọ", "èéẻẽẹ"), ("u", "y", "ùúủũụ", "ỳýỷỹỵ")) for a, b in zip(cu, moi)}
@@ -59,7 +61,7 @@ def noi_bo(cau: str) -> bool:
 def don(cau: str, minh: str = "", ten: str = "", goi: str = "") -> str:
     """Một giọng cho mọi dòng: bỏ chủ ngữ và dấu định dạng, một kiểu bỏ dấu. `minh`: Zero tự xưng là gì với người này, `goi`: gọi người tên `ten` này là gì. Trống là họ chưa chọn."""
     y = " ".join(re.sub(r"\bfile\b", "tệp", re.sub(r"[*`#]+| bằng công cụ\b", "", cau)).split())
-    y = _DANG.sub("", _CHU_NGU.sub("", y))
+    y = _BAN_NHAP.sub("", _DANG.sub("", _CHU_NGU.sub("", y)))
     y = _BO_DAU.sub(lambda m: _DAU[m[1]], _MOT.sub(r" một \1", y)).replace("—", ",").replace("–", "-")
     if minh:
         y = _CON_XUNG.sub(minh, y)

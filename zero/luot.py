@@ -24,6 +24,7 @@ _khoa_hoi_thoai: dict[str, asyncio.Lock] = {}
 CAT_CHU = 6000
 HET_CAU = re.compile(r"(?<=[.!?])\s+|\n+")
 TRAN_Y = 120
+CAU_DAI = 9  # câu hỏi từ chừng này chữ thì mở phiên viết dòng nghĩ ngay lúc câu tới, không đợi model phát ý đầu. Câu ngắn thường có chữ trả lời trước cả dòng đó
 HAN_THE = timedelta(hours=24)
 BI_TAT = "Zero bị tắt lúc đang trả lời câu này. Xem lại các bước đã chạy, rồi gửi lại nếu cần."
 
@@ -368,7 +369,7 @@ async def _hoi_claude(l: Luot, vao: str) -> None:
     phien = None if l.thu or l.phien_moi or l.trong_phong else kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
     if phien and (do := hoi_thoai.phan_do(l.bo_nao, l.hoi_thoai, l.ma, l.hoi["ma"])):
         vao = loi_dan.PHAN_DO.format(ten=l.nguoi["ten"], do=do) + vao
-    yc = yeu_cau(l, loi_dan.kem_gio((loi_dan.TU_TELEGRAM + l.tg.get("kem", "") if l.tg else "") + vao), phien)
+    yc = yeu_cau(l, loi_dan.kem_gio((loi_dan.TU_TELEGRAM + l.tg.get("kem", "") if l.tg else "") + vao + ("" if l.nen or l.the_duyet else loi_dan.DAP_SOM)), phien)
     if not (l.thu or l.phien_moi):
         yc.ke = lambda: hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma, bo="" if l.the_duyet else l.hoi["ma"])
     await nghe_claude(l, yc)
@@ -442,6 +443,12 @@ async def _nghe(l: Luot, yc: dong_co.YeuCau, an_chu: bool) -> str:
 async def _nghe_tiep(l: Luot, yc: dong_co.YeuCau, an_chu: bool, dich: "dich_nghi.NguoiDich | None") -> str:
     cuoi = nghi = ""
     ghi: dict[str, sinh_tep.DangGhi] = {}
+    def mo_dau() -> None:
+        if nho := _dieu_nho(l):
+            l.nghi_ra(dich_nghi.ngan(nho))
+        dich.bat_dau(l.hoi["chu"] if l.hoi else "")
+    if dich and l.hoi and len(l.hoi["chu"].split()) >= CAU_DAI:
+        mo_dau()
     dang, soan, soan_luc = "", "", 0.0  # bước mà tham số đang được viết ra, tham số đó tới lúc này, và lần cuối báo đã viết tới đâu
     async for kieu, *d in vong.canh(l, dong_co.chay(yc)):
         if kieu == "xong":
@@ -471,9 +478,7 @@ async def _nghe_tiep(l: Luot, yc: dong_co.YeuCau, an_chu: bool, dich: "dich_nghi
             *cau, nghi = HET_CAU.split(nghi + d[0])
             l.nghi_xong = 0.0
             if dich and not dich.viec:
-                if nho := _dieu_nho(l):
-                    l.nghi_ra(dich_nghi.ngan(nho))
-                dich.bat_dau(l.hoi["chu"] if l.hoi else "")
+                mo_dau()
             for c in cau:
                 if not (dich and (l.y_nghi or l.nhip.cho)) and dich_nghi.nen_dua_thang(l._don(c)):
                     l.nghi_ra(c)
@@ -498,6 +503,8 @@ async def _nghe_tiep(l: Luot, yc: dong_co.YeuCau, an_chu: bool, dich: "dich_nghi
             l.nhip.bo_cho()  # ý đang đợi nói về lúc trước bước này
             if ten in sinh_tep.GHI and dang not in ghi:
                 ghi[dang] = sinh_tep.DangGhi(l.cwd, ten)
+                if dich:
+                    dich.bo_cho()  # ý nghĩ trước lúc ghi tệp mà tới sau thẻ tệp thì trông như làm rồi mới tính
             tep = ten in sinh_tep.GHI and ts and (ghi[dang].tep or sinh_tep.tep_cua(l.cwd, str(ts.get(sinh_tep.GHI[ten][0]) or "")))
             _doi_buoc(l, dang, ten=ten, nhan=quyen.nhan_buoc(l.bo_nao, ten, ts), tham_so=_cat(ts), ket_qua="", trang_thai="dang", **({"tep": tep} if tep else {}))
         elif kieu == "kq" and d[0] in l.buoc:
@@ -531,10 +538,13 @@ async def _nghe_tiep(l: Luot, yc: dong_co.YeuCau, an_chu: bool, dich: "dich_nghi
 _BAO_TRUOC = re.compile(r"(?:(?:dạ|vâng|được|rồi|giờ|bây giờ|trước hết|tiếp theo)[, ]+)*(?:(?:để )?(?:em|mình|tôi|cháu|zero) (?:(?:cũng|vẫn|đang|sẽ|cần|thử|xin|đi)\s+)*(?:xem|kiểm|tra|đọc|tìm|mở|tính|thử|đối chiếu|soát|lấy|gọi|chạy|làm|ghi|tạo|lập|dựng)|đang )", re.I)
 
 
+_DANG_DO = re.compile(r"(?:em|mình|tôi|cháu|zero) (?:đã|vừa) [^.!?]*(?:,|\brồi\b|\bvà\b) *(?:giờ|bây giờ|đang|còn|để) (?:(?:em|mình|tôi|cháu|zero) )?(?:đang |sẽ )?(?:nhìn|xem|kiểm|soát|đọc|đối chiếu|mở|làm)[^.!?]*[.!?:]?$", re.I)  # "Em đã tạo xong tệp, giờ đang nhìn lại biểu đồ"
+
+
 def _la_bao_truoc(chu: str) -> bool:
     """Chữ viết ra trước một bước mà chỉ báo là sắp làm bước đó, như "Em đang kiểm lại giá vốn rồi tính lãi". Bước đã hiện ở dòng riêng của nó."""
     chu = chu.strip()
-    return bool(chu) and len(chu) <= 240 and "\n" not in chu and bool(_BAO_TRUOC.match(chu))
+    return bool(chu) and len(chu) <= 240 and "\n" not in chu and bool(_BAO_TRUOC.match(chu) or _DANG_DO.match(chu))
 
 
 def _dieu_nho(l: Luot) -> str:

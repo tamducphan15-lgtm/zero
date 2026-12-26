@@ -35,7 +35,7 @@ def test_tim_ra_dung_tin_trong_moi_cuoc_ke_ca_cuoc_da_cat(tam):
 
 
 def test_ghim_len_dau_va_xep_lai_duoc(tam):
-    a, b, c = (tam.goi("POST", "/api/hoi-thoai")["ma"] for _ in "abc")
+    a, b, c = (tam.gui(f"cuộc {x}")[0] for x in "abc")
     for m in (a, b):
         tam.goi("PATCH", f"/api/cuoc/{m}", ghim=True)
     assert list(cac(tam))[:2] == [b, a]
@@ -43,6 +43,13 @@ def test_ghim_len_dau_va_xep_lai_duoc(tam):
     assert list(cac(tam))[:3] == [a, b, c]
     for m in (a, b):
         tam.goi("PATCH", f"/api/cuoc/{m}", ghim=False)
+
+
+def test_cuoc_mo_ra_ma_chua_gui_duoc_cau_nao_thi_khong_len_danh_sach(tam):
+    ht = tam.goi("POST", "/api/hoi-thoai")["ma"]  # câu đầu gửi đúng lúc rớt mạng
+    assert ht not in cac(tam)
+    tam.hoi("Giá bún hôm nay thế nào?", ht)
+    assert cac(tam)[ht]["ten"] == "Giá bún hôm nay thế nào?"  # có câu rồi thì mang mấy chữ đầu của câu đó
 
 
 def test_co_cau_tra_loi_moi_thi_chua_doc_toi_khi_mo(tam):

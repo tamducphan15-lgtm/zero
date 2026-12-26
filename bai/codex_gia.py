@@ -60,7 +60,7 @@ elif "# Các mục của phiên này\n" in vao:
 elif "# Kết quả từng mục\n" in vao:
     chu = "Báo cáo cuối. " + vao.split("# Kết quả từng mục\n")[1]
 else:
-    cau = vao.strip().splitlines()[-1]
+    cau = vao.rsplit("\n\n[Người hỏi đang ngồi đợi", 1)[0].strip().splitlines()[-1]  # bỏ lời nhắc gắn sau câu hỏi
     viec, _, con = cau.partition(" ")
     if viec == "nhieu":
         for lenh in json.loads(con):

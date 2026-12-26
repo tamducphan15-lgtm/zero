@@ -298,6 +298,11 @@ if vao.startswith("[Zero tự nhắc"):  # "làm nốt" thì làm phần còn l�
 if vao.startswith("[Zero tự kiểm"):
     if may or set(lay("--tools").split(",")) - {"Read", "Glob", "Grep"}:
         (so_phien / "da-lam").open("a", encoding="utf-8").write("làm lại lúc viết lại\n")
+    if "sửa một chỗ" in cu:  # chỉ trả về đúng chỗ sai
+        va = "<sua>\n<cu>Đã gửi thư cho Lan.</cu>\n<moi>Chưa gửi thư cho Lan.</moi>\n</sua>"
+        time.sleep(0.6)  # để người ngồi trước màn kịp thấy bài đứng yên trong lúc sửa
+        noi(va)
+        xong(va)
     noi("Đã gửi thư, chắc chắn." if "bướng" in cu else "CHƯA gửi được thư cho Lan.")
     xong("Đã gửi thư, chắc chắn." if "bướng" in cu else "CHƯA gửi được thư cho Lan.")
 if "# Các mục của phiên này\n" in vao:
@@ -313,7 +318,7 @@ if "# Tiêu chí phải kiểm\n" in vao:  # bước kiểm của quy trình: ti
     phieu, tieu_chi = vao.split("# Cách chấm")[0].split("# Kết quả các bước trước")[-1], vao.split("# Tiêu chí phải kiểm\n")[1].splitlines()
     noi("\n".join(f"{t.split('.')[0]}. " + ("ĐẠT: thấy trong phiếu" if t.split("có chữ ")[-1] in phieu else "CHƯA ĐẠT: không thấy " + t.split("có chữ ")[-1]) for t in tieu_chi if "bỏ chấm" not in t))
     xong()
-cau = vao.strip().splitlines()[-1]
+cau = vao.rsplit("\n\n[Người hỏi đang ngồi đợi", 1)[0].strip().splitlines()[-1]  # bỏ lời nhắc gắn sau câu hỏi
 if "Công cụ: " in vao and "cho thẻ chờ từ" in vao:  # bấm Đồng ý muộn: gọi đúng công cụ, nhưng chép tham số hơi lệch như model thật có thể làm
     if "hỏng lúc nối tiếp" in cau and vao.count("hỏng lúc nối tiếp") + cu.count("cho thẻ chờ từ") == 1:
         xong("Overloaded", api_error_status=529)
