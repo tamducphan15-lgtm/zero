@@ -4,7 +4,9 @@ Một trang trong `Wiki/` là các ý gạch đầu dòng, mỗi ý kèm số ng
 import asyncio
 import json
 import re
+import threading
 from collections import Counter, defaultdict
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from difflib import get_close_matches
 from functools import lru_cache
@@ -17,7 +19,8 @@ from fastapi.responses import JSONResponse, Response
 from .. import doc_vp, dong_co, hoc, kho, nhat_ky
 from ..duong import bo, can
 from ..ghi_chu import (
-    BO_TU, CHAN, MAU_THUAN, MOI_TRANG, NGAY, NOI, PHU, WIKI, Y, bi_danh, cac_so, cat_ngan, chi_chu, dat_dau, doc_tep, doi_noi, dong_bo, ghi_tep, goc_tep, hoan_tac, khoa_ghi, khoa_ten, nen_dong_bo, nfc, ngay_viet, nguon_cua, nhan_trang, phan_mau_thuan, phan_tich, qua_han, tach_dau, tach_doan, ten_tep, tep_khac, tep_trang, tim, tim_trang, tu_chinh)
+    BO_TU, CHAN, MAU_THUAN, MOI_TRANG, NGAY, NOI, PHU, WIKI, Y, bi_danh, cac_so, cat_ngan, chi_chu, dat_dau, doc_tep, doi_noi, dong_bo, ghi_tep, goc_tep, hoan_tac, khoa_ghi, khoa_ten, nen_dong_bo, nfc, ngay_viet, nguon_cua, nhan_trang, phan_mau_thuan, phan_tich, qua_han, tach_dau, tach_doan, ten_tep, tep_khac, tep_trang, theo_kip, tim, tim_trang, trang_de_ghi, tu_chinh)
+from ..ghi_chu import bo_dau as bo_dau_ten
 from ..loi import Loi
 
 BANG = ["""
@@ -176,18 +179,21 @@ def ghi_trang(bo_nao: str, ma: str, ten: str, loai: str, y: list[dict], nhan_ngu
     if not nhan_y:
         raise Loi("CHƯA ghi gì. " + "; ".join(bo_y))
     with khoa_ghi[bo_nao]:
-        dong_bo(bo_nao, True)
-        cu = tim_trang(bo_nao, ten)
+        dong_bo(bo_nao)
+        cu = trang_de_ghi(bo_nao, ten)
         if cu and not cu["duong"].startswith(WIKI + "/"):
-            cu, ten = None, f"{ten} (Wiki)"
-        if not cu and not trang_moi and (gan := _trang_gan(bo_nao, ten, nhan_y)):
+            ten = f"{ten} (Wiki)"
+            cu = trang_de_ghi(bo_nao, ten)
+        if not cu or not cu["duong"].startswith(WIKI + "/"):
+            cu = {"ten": ten_tep(ten), "duong": f"{WIKI}/{ten_tep(ten)}.md"}
+        co = (goc_tep(bo_nao) / cu["duong"]).is_file()  # hỏi thẳng đĩa: chỉ mục không có mọi tệp, như tệp OneDrive chưa tải về
+        if not co and not trang_moi and (gan := _trang_gan(bo_nao, ten, nhan_y)):
             if not tu_dong:
                 raise Loi("CHƯA ghi. Wiki đã có trang gần chủ đề này:\n" + "\n".join(f"[[{g['ten']}]]:\n" + "\n".join(f"- {x['chu']}" for x in cac_y(doc_tep(tep_trang(bo_nao, g["duong"])))[:12]) for g in gan)
                           + "\nCùng chủ đề thì gọi lại với `ten` là đúng tên trang đó để gộp vào. Khác hẳn chủ đề thì gọi lại với `trang_moi` là true.")
-            cu = gan[0]
-        ten = cu["ten"] if cu else ten_tep(ten)
-        duong = cu["duong"] if cu else f"{WIKI}/{ten}.md"
-        nay, chu = date.today().isoformat(), doc_tep(goc_tep(bo_nao) / duong) if cu else ""
+            cu, co = gan[0], True
+        ten, duong = cu["ten"], cu["duong"]
+        nay, chu = date.today().isoformat(), doc_tep(goc_tep(bo_nao) / duong) if co else ""
         dong = chu.split("\n")
         so = max((n["so"] for n in nguon_cua(chu)), default=0)
         cu_nguon = {n["so"]: n for n in nguon_cua(chu)}
@@ -235,10 +241,9 @@ def ghi_trang(bo_nao: str, ma: str, ten: str, loai: str, y: list[dict], nhan_ngu
         dong = [*_bo_trong(dong), *([""] if not cu_nguon else []), *(f"[^{n}]: {nhan_nguon}, ngày {ngay_viet(nay)}{ghi_chu}: \"{t}\"" for n, t in chan), ""]
         dau, _ = tach_dau(chu)
         khac = list(dict.fromkeys(t for t in (*bi_danh(dau), *(re.sub(r"[\[\],]", " ", t).strip() for t in goi_khac)) if t and khoa_ten(t) != khoa_ten(ten)))
-        chu = dat_dau("\n".join(dong), **({"aliases": f"[{', '.join(khac)}]"} if khac else {}), **({} if cu else {"ngay": nay}), cap_nhat=nay, xem_lai=(date.today() + timedelta(days=HAN.get(loai, 180))).isoformat())
+        chu = dat_dau("\n".join(dong), **({"aliases": f"[{', '.join(khac)}]"} if khac else {}), **({} if co else {"ngay": nay}), cap_nhat=nay, xem_lai=(date.today() + timedelta(days=HAN.get(loai, 180))).isoformat())
         ghi_tep(bo_nao, duong, chu, ma)
-        dong_bo(bo_nao, True)
-    return {"ten": ten, "duong": duong, "moi": not cu, "them": them, "trung": trung, "trai": trai, "bo": bo_y}
+    return {"ten": ten, "duong": duong, "moi": not co, "them": them, "trung": trung, "trai": trai, "bo": bo_y}
 
 
 # ---------- công cụ ----------
@@ -397,44 +402,82 @@ async def _chat_mot(bo_nao: str, ma: str, duong: str, chu: str) -> None:
 
 
 # ---------- soát ----------
+@dataclass
+class _NhoSoat:
+    """Phần giữ lại giữa các lần soát một bộ não, để lần sau chỉ tính cho trang vừa đổi. Mất thì tính lại từ chỉ mục."""
+    khoa: threading.Lock = field(default_factory=threading.Lock)
+    ban: tuple = ()
+    ra: dict = field(default_factory=dict)
+    tu: dict[tuple, tuple[set, set]] = field(default_factory=dict)  # (so, moc) của trang Wiki → (mọi từ, các từ đáng so). Hàng chỉ mục không bao giờ bị sửa, trang đổi là hàng mới
+    nen_noi: dict[tuple, tuple] = field(default_factory=dict)  # trang đứng một mình → (điểm, trang nên nối), so với đúng các trang ở `tu`
+
+
+_nho_soat: dict[str, _NhoSoat] = defaultdict(_NhoSoat)
+
+
+def _ban_chi_muc(con) -> str:
+    """Đổi khi có ghi chú thêm, bớt hay sửa: `so` chỉ tăng và mỗi lần sửa là một hàng mới. Kèm tổng giờ sửa phòng khi sổ được khôi phục từ bản sao lưu."""
+    return "%s-%s-%s" % tuple(con.execute("SELECT coalesce(max(so), 0), count(*), total(sua) FROM ghi_chu").fetchone())
+
+
+def _ca_bang(con, cot: str, con_lai: str) -> list[list]:
+    """Cả bảng trong một hàng JSON. Đọc từng hàng thì mỗi hàng sqlite nhả rồi xin lại khoá của Python, có luồng khác đang bận là mỗi lần xin đợi tới 5 mili giây."""
+    return json.loads(con.execute(f"SELECT json_group_array(json_array({cot})) FROM {con_lai}").fetchone()[0])
+
+
 def soat(bo_nao: str) -> dict[str, list[dict]]:
-    """Chỗ cần người xem trong Wiki. Chỉ liệt kê, không sửa gì."""
+    """Chỗ cần người xem trong Wiki. Chỉ liệt kê, không sửa gì. Chưa ghi chú nào đổi thì trả lại kết quả lần trước."""
     dong_bo(bo_nao)
+    nho = _nho_soat[bo_nao]
+    with nho.khoa:  # hai nơi cùng hỏi thì nơi sau đợi rồi lấy luôn kết quả
+        with kho.mo(bo_nao) as con:
+            ban = (_ban_chi_muc(con), date.today())
+        if ban != nho.ban:
+            nho.ra, nho.tu, nho.nen_noi = _soat(bo_nao, nho)
+            nho.ban = ban
+        return nho.ra
+
+
+def _doc_tu(con, so: int) -> tuple[set, set]:
+    tu = {t for h in con.execute("SELECT ten || ' ' || chu FROM ghi_chu_doan WHERE rowid>=? AND rowid<?", (so * MOI_TRANG, (so + 1) * MOI_TRANG)) for t in h[0].split()}
+    return tu, {t for t in tu if t not in BO_TU and not t.isdigit()}
+
+
+def _soat(bo_nao: str, nho: _NhoSoat) -> tuple[dict[str, list[dict]], dict, dict]:
     with kho.mo(bo_nao) as con:
-        ds = [dict(h) for h in con.execute("SELECT so, duong, ten, xem_lai, nguon, mau_thuan FROM ghi_chu")]
-        khoa = {k for k, in con.execute("SELECT DISTINCT khoa FROM ghi_chu_ten")}
-        ten_cua = defaultdict(set)
-        for k, so in con.execute("SELECT khoa, ghi_chu FROM ghi_chu_ten"):
+        cot = ("so", "moc", "duong", "ten", "xem_lai", "nguon", "mau_thuan")
+        ds = [dict(zip(cot, h)) for h in _ca_bang(con, ",".join(cot), "ghi_chu")]
+        wiki = [d for d in ds if d["duong"].startswith(WIKI + "/")]
+        ten_cua, khoa = defaultdict(set), set()
+        for k, so in _ca_bang(con, "khoa, ghi_chu", "ghi_chu_ten"):
             ten_cua[so].add(k)
-        noi = [tuple(h) for h in con.execute("SELECT tu, den, chu FROM ghi_chu_noi WHERE den NOT LIKE 'tep:%'")]
-        doan = con.execute("SELECT rowid / ?, ten || ' ' || chu FROM ghi_chu_doan", (MOI_TRANG,)).fetchall()
-    khong_dau = {kho.bo_dau(k) for k in khoa}
+            khoa.add(k)
+        noi = _ca_bang(con, "tu, den, chu", "ghi_chu_noi WHERE den NOT LIKE 'tep:%'")
+        tu_trang = {(d["so"], d["moc"]): nho.tu.get((d["so"], d["moc"])) or _doc_tu(con, d["so"]) for d in wiki}
+    khong_dau = {bo_dau_ten(k) for k in khoa}
     theo_so, nay = {d["so"]: d for d in ds}, date.today().isoformat()
-    wiki = [d for d in ds if d["duong"].startswith(WIKI + "/")]
     duoc_nhac, co_nhac, chet = set(), set(), defaultdict(list)
     for tu, den, chu in noi:
-        if den in khoa or kho.bo_dau(den) in khong_dau:
+        if den in khoa or bo_dau_ten(den) in khong_dau:
             if den not in ten_cua[tu]:
                 duoc_nhac.add(den)
                 co_nhac.add(tu)
         elif tu in theo_so:
             chet[chu].append(theo_so[tu])
-    tui = defaultdict(set)
-    for so, chu in doan:
-        if so in theo_so and theo_so[so]["duong"].startswith(WIKI + "/"):
-            tui[so] |= set(chu.split())
-    ra = {"mau_thuan": [], "trung": _cap_trung(theo_so, tui)}
+    ra = {"mau_thuan": [], "trung": _cap_trung(theo_so, {so: moi for (so, _), (moi, _) in tu_trang.items()})}
     for d in wiki:
         if d["mau_thuan"]:
             for i, m in enumerate(m for m in map(MAU_THUAN.match, doc_tep(goc_tep(bo_nao) / d["duong"]).split("\n")) if m):
                 ra["mau_thuan"].append({"duong": d["duong"], "ten": d["ten"], "so": i, "cu": m[1], "moi": m[3]})
     ra["qua_han"] = [{"duong": d["duong"], "ten": d["ten"], "tu": d["xem_lai"]} for d in sorted(wiki, key=lambda d: d["xem_lai"]) if d["xem_lai"] and d["xem_lai"] < nay]
     ra["khong_nguon"] = [{"duong": d["duong"], "ten": d["ten"]} for d in wiki if not d["nguon"] and d["xem_lai"]]  # có hạn xem lại là ghi chú Zero viết; người tự gõ thì chính họ là nguồn
-    tu_ten = [(d, set(kho.bo_dau(d["ten"]).split())) for d in ds]
+    tu_ten = [(d, set(bo_dau_ten(d["ten"]).split())) for d in ds] if chet else []
     ra["lien_ket_chet"] = [{"ten": t, "o": [{"duong": x["duong"], "ten": x["ten"]} for x in o[:5]], "so": len(o), "gan": _co_the_la(t, tu_ten) if i < 20 else []}
                            for i, (t, o) in enumerate(sorted(chet.items(), key=lambda x: -len(x[1])))]
-    ra["mo_coi"] = [{"duong": d["duong"], "ten": d["ten"], "gan": _trang_nen_noi(d, theo_so, tui)} for d in wiki if d["so"] not in co_nhac and not ten_cua[d["so"]] & duoc_nhac]
-    return ra
+    mo_coi = [d for d in wiki if d["so"] not in co_nhac and not ten_cua[d["so"]] & duoc_nhac]
+    nen_noi = _trang_nen_noi([(d["so"], d["moc"]) for d in mo_coi], tu_trang, nho)
+    ra["mo_coi"] = [{"duong": d["duong"], "ten": d["ten"], "gan": {"duong": theo_so[g[0]]["duong"], "ten": theo_so[g[0]]["ten"]} if (diem_g := nen_noi[d["so"], d["moc"]])[0] > 0.1 and (g := diem_g[1]) else None} for d in mo_coi]
+    return ra, tu_trang, nen_noi
 
 
 def _co_the_la(ten: str, tu_ten: list[tuple[dict, set]]) -> list[dict]:
@@ -445,10 +488,12 @@ def _co_the_la(ten: str, tu_ten: list[tuple[dict, set]]) -> list[dict]:
 
 def _cap_trung(theo_so: dict, tui: dict[int, set]) -> list[dict]:
     """Hai trang dùng chung phần lớn số từ. Chỉ so các trang có chung từ hiếm, nên vài nghìn trang vẫn nhanh."""
-    dem = Counter(t for tu in tui.values() for t in tu)
-    nha, chung = defaultdict(list), Counter()
+    dem, nha, chung = Counter(), defaultdict(list), Counter()
+    for tu in tui.values():
+        dem.update(tu)
+    hiem = {t for t, n in dem.items() if 1 < n <= 30 and not t.isdigit()}
     for so, tu in tui.items():
-        for t in sorted((t for t in tu if 1 < dem[t] <= 30 and not t.isdigit()), key=lambda t: (dem[t], t))[:12]:
+        for t in sorted(tu & hiem, key=lambda t: (dem[t], t))[:12]:
             nha[t].append(so)
     for ds in nha.values():
         chung.update((a, b) for i, a in enumerate(ds) for b in ds[i + 1:])
@@ -459,10 +504,15 @@ def _cap_trung(theo_so: dict, tui: dict[int, set]) -> list[dict]:
     return [d for _, d in sorted(ra, key=lambda x: -x[0])[:100]]
 
 
-def _trang_nen_noi(d: dict, theo_so: dict, tui: dict[int, set]) -> dict | None:
-    tu = {t for t in tui[d["so"]] if t not in BO_TU and not t.isdigit()}
-    diem, so = max(((len(tu & khac) / (8 + len(khac)), s) for s, khac in tui.items() if s != d["so"]), default=(0, 0))
-    return {"duong": theo_so[so]["duong"], "ten": theo_so[so]["ten"]} if diem > 0.1 else None
+def _trang_nen_noi(mo_coi: list[tuple], tu: dict[tuple, tuple[set, set]], nho: _NhoSoat) -> dict[tuple, tuple]:
+    """Trang có nhiều từ chung nhất với mỗi trang đứng một mình. Đã tính lần trước thì chỉ so thêm với trang mới, vì so lại mọi cặp thì vài trăm trang đã mất cả giây."""
+    them, bot, ra = [k for k in tu if k not in nho.tu], nho.tu.keys() - tu.keys(), {}
+    for k in mo_coi:
+        cu = nho.nen_noi.get(k)
+        if cu and cu[1] in bot:
+            cu = None
+        ra[k] = max([cu or (0, ()), *((len(tu[k][1] & tu[s][0]) / (8 + len(tu[s][0])), s) for s in (them if cu else tu) if s != k)])
+    return ra
 
 
 def xu_ly(bo_nao: str, viec: str, duong: str = "", den: str = "", so: int = 0, giu: str = "") -> dict:
@@ -470,9 +520,9 @@ def xu_ly(bo_nao: str, viec: str, duong: str = "", den: str = "", so: int = 0, g
     ma, nay = kho.ma_moi(), date.today()
     with khoa_ghi[bo_nao]:
         if viec == "tao":
-            if tim_trang(bo_nao, den):
-                raise Loi("Ghi chú này đã có rồi.", ma=409)
             duong = f"{WIKI}/{ten_tep(den.rsplit('/', 1)[-1])}.md"
+            if trang_de_ghi(bo_nao, den) or (goc_tep(bo_nao) / duong).is_file():
+                raise Loi("Ghi chú này đã có rồi.", ma=409)
             ghi_tep(bo_nao, duong, "", ma)
         elif viec == "noi_sang":  # mọi liên kết chết mang tên `den` trỏ sang ghi chú `duong`
             khoa, ten = khoa_ten(den), Path(tep_trang(bo_nao, duong)).stem
@@ -499,7 +549,6 @@ def xu_ly(bo_nao: str, viec: str, duong: str = "", den: str = "", so: int = 0, g
                 _chon(bo_nao, duong, so, giu, chu, ma)
             else:
                 raise Loi("Không có việc này.")
-        dong_bo(bo_nao, True)
     return {"ma": ma, "duong": duong}
 
 
@@ -629,13 +678,13 @@ def hom_nay(chu: str = Body("", embed=True), b: str = Depends(bo)):
             moi = f"{cu}\n{'' if re.match(r'- ', cu.splitlines()[-1]) else chr(10)}- {nay:%H:%M} {' '.join(chu.split())}\n"
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(moi, "utf-8", newline="\n")
-        dong_bo(b, True)
+            theo_kip(b, duong)
     return {"duong": duong}
 
 
 @router.get("/api/wiki/soat")
 def xem_soat(b: str = Depends(bo)):
-    return soat(b)
+    return JSONResponse(soat(b))
 
 
 @router.post("/api/wiki/xu-ly")
@@ -666,13 +715,13 @@ def do_thi(yc: Request, b: str = Depends(bo)):
     """Cả đồ thị trong một lần: chấm [đường, tên, thư mục, lúc tạo, dài], sợi [từ, tới]. Chưa đổi gì thì trả 304."""
     dong_bo(b)
     with kho.mo(b) as con:
-        ban = '"%s-%s"' % tuple(con.execute("SELECT coalesce(max(so), 0), count(*) FROM ghi_chu").fetchone())
+        ban = f'"{_ban_chi_muc(con)}"'
         if yc.headers.get("if-none-match") == ban:
             return Response(status_code=304)
-        ds = con.execute("SELECT so, duong, ten, tao, dai FROM ghi_chu ORDER BY tao, so").fetchall()
-        khoa = dict(con.execute("SELECT khoa, ghi_chu FROM ghi_chu_ten ORDER BY rowid DESC").fetchall())
-        noi = con.execute("SELECT tu, den FROM ghi_chu_noi WHERE den NOT LIKE 'tep:%'").fetchall()
-    khong_dau = {kho.bo_dau(k): s for k, s in khoa.items()}
-    vi = {h["so"]: i for i, h in enumerate(ds)}
-    soi = {tuple(sorted((vi[t], vi[d]))) for t, k in noi if t in vi and (d := khoa.get(k) or khong_dau.get(kho.bo_dau(k))) in vi and d != t}
-    return JSONResponse({"cham": [[h["duong"], h["ten"], h["duong"].split("/")[0] if "/" in h["duong"] else "", int(h["tao"]), h["dai"]] for h in ds], "soi": sorted(soi)}, headers={"ETag": ban})
+        ds = sorted(_ca_bang(con, "tao, so, duong, ten, dai", "ghi_chu"))
+        khoa = {k: so for _, k, so in sorted(_ca_bang(con, "rowid, khoa, ghi_chu", "ghi_chu_ten"), reverse=True)}  # hai ghi chú trùng tên thì liên kết tới ghi chú có trước
+        noi = _ca_bang(con, "tu, den", "ghi_chu_noi WHERE den NOT LIKE 'tep:%'")
+    khong_dau = {bo_dau_ten(k): s for k, s in khoa.items()}
+    vi = {so: i for i, (_, so, *_) in enumerate(ds)}
+    soi = {tuple(sorted((vi[t], vi[d]))) for t, k in noi if t in vi and (d := khoa.get(k) or khong_dau.get(bo_dau_ten(k))) in vi and d != t}
+    return JSONResponse({"cham": [[duong, ten, duong.split("/")[0] if "/" in duong else "", int(tao), dai] for tao, _, duong, ten, dai in ds], "soi": sorted(soi)}, headers={"ETag": ban})

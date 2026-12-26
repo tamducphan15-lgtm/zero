@@ -2,6 +2,7 @@
 import json
 import os
 import time
+import unicodedata
 
 import pytest
 
@@ -338,3 +339,166 @@ def test_tai_lieu_cua_bot_khong_lan_vao_ghi_chu(ba):
     assert (r["tong"], r["ds"], r["tai_lieu"]) == (truoc["tong"], truoc["ds"], truoc["tai_lieu"] + 1)
     assert ba.goi("GET", "/api/wiki?q=bảng giá tháng 12")["ds"] == [] == ba.goi("GET", "/api/wiki?q=bánh sừng bò")["ds"]
     assert "30.000" in tim(ba, "bánh sừng bò giá bao nhiêu")  # Zero vẫn tra được
+
+
+# ---------- mở trang lúc đang nạp hàng trăm nguồn ----------
+@pytest.fixture
+def dem_quet(monkeypatch):
+    """Số lần cả thư mục làm việc bị quét. Nhịp đặt thật dài: đã đối chiếu một lần thì chỉ còn chỗ nào cố ý quét mới quét."""
+    lan, that = [], ghi_chu._di
+    monkeypatch.setattr(ghi_chu, "NHIP", 600.0)
+    monkeypatch.setattr(ghi_chu, "_di", lambda goc: lan.append(1) or that(goc))
+    return lan
+
+
+def ghi_thang(k, ten: str, *cac_y: str, **d) -> dict:
+    return wiki.ghi_trang(k.bo, kho.ma_moi(), ten, "quy_dinh", [y(c) for c in cac_y], "[cs.txt](<cs.txt>)", lambda t: True, **d)
+
+
+def test_ghi_sua_hoan_tac_mot_trang_khong_quet_ca_thu_muc_ma_chi_muc_van_dung(ba, dem_quet):
+    viet(ba, "Kho hàng.md", "Xem [[Giờ mở cửa]].")
+    ghi_chu.dong_bo(ba.bo)
+    dem_quet.clear()
+    ghi_thang(ba, "Giờ mở cửa", "Quán mở cửa lúc sáu giờ sáng")
+    ghi_thang(ba, "Giờ mở cửa", "Chủ nhật quán nghỉ buổi chiều", lien_quan=["Ca làm"])
+    t = trang(ba, "Giờ mở cửa")
+    assert "sáu giờ sáng" in t["chu"] and "nghỉ buổi chiều" in t["chu"] and [n["ten"] for n in t["nhac_toi"]] == ["Kho hàng"] and t["thieu"] == ["Ca làm"]
+    assert "nghỉ buổi chiều" in wiki.tra_wiki(ba.bo, "chủ nhật có nghỉ không") and [d["ten"] for d in ba.goi("GET", "/api/wiki/soat")["lien_ket_chet"]] == ["Ca làm"]
+    ma = bam(ba, viec="tao", den="Ca làm")["ma"]
+    assert trang(ba, "Giờ mở cửa")["thieu"] == [] and ba.goi("GET", "/api/wiki/soat")["lien_ket_chet"] == []
+    assert hoan_tac(ba, ma) == 200 and trang(ba, "Giờ mở cửa")["thieu"] == ["Ca làm"]
+    assert ba.http.post("/api/wiki/hom-nay", json={"chu": "nhập thêm cà phê"}).status_code == 200 and "nhập thêm cà phê" in wiki.tra_wiki(ba.bo, "nhập thêm cà phê")
+    assert dem_quet == []
+
+
+def test_trang_vua_doi_tu_ngoai_chua_kip_quet_thi_zero_khong_ghi_de(ba, dem_quet):
+    ghi_chu.dong_bo(ba.bo)
+    (ba.goc / "Wiki").mkdir()
+    p = ba.goc / "Wiki" / "Bảo hành.md"
+    p.write_text("- Lời người vừa gõ ở Obsidian", "utf-8")  # chỉ mục chưa biết tệp này
+    assert ba.http.post("/api/wiki/xu-ly", json={"viec": "tao", "den": "Bảo hành"}).status_code == 409
+    assert not ghi_thang(ba, "Bảo hành", "Bảo hành mười hai tháng")["moi"]
+    p.write_text(p.read_text("utf-8").replace("mười hai tháng", "mười hai tháng, người sửa thêm"), "utf-8")
+    ghi_thang(ba, "Bảo hành", "Mang theo hoá đơn khi tới tiệm")
+    chu = p.read_text("utf-8")
+    assert "Lời người vừa gõ" in chu and "người sửa thêm" in chu and "Mang theo hoá đơn" in chu
+    p.unlink()
+    assert ghi_thang(ba, "Bảo hành", "Bảo hành hai năm cho máy pha")["moi"] and "Lời người" not in p.read_text("utf-8")
+
+
+def test_trung_ten_voi_ghi_chu_rieng_thi_lan_ghi_sau_van_gop_vao_trang_wiki(ba):
+    viet(ba, "Giá.md", "ghi chú riêng của người dùng")
+    for c in ("Bạc xỉu bán ba mươi nghìn", "Trà đào miễn phí thêm đá"):
+        assert ghi_thang(ba, "Giá", c, trang_moi=True)["ten"] == "Giá (Wiki)"
+    chu = (ba.goc / "Wiki" / "Giá (Wiki).md").read_text("utf-8")
+    assert "Bạc xỉu" in chu and "Trà đào" in chu and (ba.goc / "Giá.md").read_text("utf-8") == "ghi chú riêng của người dùng"
+
+
+def test_can_xem_chi_tinh_lai_khi_co_ghi_chu_doi_va_luon_dung_nhu_tinh_tu_dau(ba, monkeypatch):
+    lan, that = [], wiki._cap_trung
+    monkeypatch.setattr(wiki, "_cap_trung", lambda *a: lan.append(1) or that(*a))
+
+    def soat() -> dict:
+        """Kết quả lúc máy đang chạy phải bằng kết quả của máy vừa mở lại."""
+        nay = ba.goi("GET", "/api/wiki/soat")
+        lan.clear()
+        assert ba.goi("GET", "/api/wiki/soat") == nay and lan == []  # chưa gì đổi: không tính lại
+        wiki._nho_soat.clear()
+        assert ba.goi("GET", "/api/wiki/soat") == nay and lan == [1]
+        return nay
+    gan = lambda s: {d["ten"]: d["gan"] and d["gan"]["ten"] for d in s["mo_coi"]}
+    viet(ba, "Wiki/Pha phin.md", "cà phê phin robusta nước sôi ủ ba phút")
+    viet(ba, "Wiki/Pha máy.md", "cà phê máy arabica áp suất chín")
+    assert gan(soat()) == {"Pha phin": "Pha máy", "Pha máy": "Pha phin"}
+    viet(ba, "Wiki/Phin giấy.md", "cà phê phin robusta nước sôi ủ hai phút")
+    assert gan(soat())["Pha phin"] == "Phin giấy"  # trang mới giống hơn
+    (ba.goc / "Wiki/Phin giấy.md").rename(ba.goc / "Wiki/Phin lọc.md")
+    ghi_chu._soat_luc.pop(ba.bo)
+    assert gan(soat())["Pha phin"] == "Phin lọc"
+    viet(ba, "Wiki/Phin lọc.md", "bảng lương nhân viên")  # hết giống
+    assert gan(soat())["Pha phin"] == "Pha máy"
+    viet(ba, "Kho.md", "Xem [[Pha phin]] và [[Pha lạnh]]")
+    s = soat()
+    assert "Pha phin" not in gan(s) and [d["ten"] for d in s["lien_ket_chet"]] == ["Pha lạnh"]
+    (ba.goc / "Kho.md").unlink()
+    (ba.goc / "Wiki/Pha máy.md").unlink()
+    ghi_chu._soat_luc.pop(ba.bo)
+    s = soat()
+    assert gan(s) == {"Pha phin": None, "Phin lọc": None} and s["lien_ket_chet"] == []
+
+
+# ---------- tệp vừa đổi từ ngoài, chỉ mục chưa biết ----------
+NGUOI_GO = "- Lời người dùng gõ tay"
+O_NGOAI = {
+    "trang ra khỏi thư mục con": ({"Wiki/Cũ/Bảo hành.md": NGUOI_GO}, lambda w: (w / "Cũ/Bảo hành.md").rename(w / "Bảo hành.md"), "Wiki/Bảo hành.md"),
+    "trang vào thư mục con": ({"Wiki/Cũ/Khác.md": "", "Wiki/Bảo hành.md": NGUOI_GO}, lambda w: (w / "Bảo hành.md").rename(w / "Cũ/Bảo hành.md"), "Wiki/Cũ/Bảo hành.md"),
+    "xoá trang có tên gọi khác trùng tên một trang đang có": (
+        {"Wiki/Hậu mãi.md": "---\naliases: [Bảo hành]\n---\n- Gọi tổng đài", "Wiki/Bảo hành.md": NGUOI_GO}, lambda w: (w / "Hậu mãi.md").unlink(), "Wiki/Bảo hành.md"),
+    "chép vào tệp có tên dạng NFD": ({"Wiki/Khác.md": ""}, lambda w: (w / unicodedata.normalize("NFD", "Bảo hành.md")).write_text(NGUOI_GO, "utf-8"), unicodedata.normalize("NFD", "Wiki/Bảo hành.md")),
+    "chép vào thư mục con": ({"Wiki/Cũ/Khác.md": ""}, lambda w: (w / "Cũ/Bảo hành.md").write_text(NGUOI_GO, "utf-8"), "Wiki/Cũ/Bảo hành.md"),
+    "thêm tên gọi khác vào một trang": ({"Wiki/Hậu mãi.md": NGUOI_GO}, lambda w: (w / "Hậu mãi.md").write_text(f"---\naliases: [Bảo hành]\n---\n{NGUOI_GO}", "utf-8"), "Wiki/Hậu mãi.md"),
+}
+
+
+@pytest.mark.parametrize("ca", O_NGOAI)
+def test_tep_vua_doi_tu_ngoai_thi_ghi_ngay_van_gop_vao_dung_tep_do(ba, dem_quet, ca):
+    san, doi, dich = O_NGOAI[ca]
+    for d, chu in san.items():
+        viet(ba, d, chu)
+    ghi_chu.dong_bo(ba.bo)
+    doi(ba.goc / "Wiki")
+    truoc = {p.relative_to(ba.goc).as_posix() for p in ba.goc.rglob("*.md")}
+    kq = ghi_thang(ba, "Bảo hành", "Bảo hành mười hai tháng", trang_moi=True)
+    assert {p.relative_to(ba.goc).as_posix() for p in ba.goc.rglob("*.md")} == truoc
+    chu = (ba.goc / dich).read_text("utf-8")
+    assert NGUOI_GO in chu and "Bảo hành mười hai tháng" in chu and (kq["moi"], kq["duong"]) == (False, dich)
+
+
+def test_trang_vua_dua_ra_ngoai_wiki_thanh_ghi_chu_rieng_thi_zero_viet_trang_khac(ba, dem_quet):
+    viet(ba, "Wiki/Bảo hành.md", NGUOI_GO)
+    ghi_chu.dong_bo(ba.bo)
+    (ba.goc / "Wiki/Bảo hành.md").rename(ba.goc / "Bảo hành.md")
+    kq = ghi_thang(ba, "Bảo hành", "Bảo hành mười hai tháng", trang_moi=True)
+    assert (kq["moi"], kq["duong"]) == (True, "Wiki/Bảo hành (Wiki).md") and (ba.goc / "Bảo hành.md").read_text("utf-8") == NGUOI_GO
+
+
+def test_zero_chuyen_tep_bang_lenh_giua_hai_lan_ghi_thi_lan_sau_gop_vao_cho_moi(ba, dem_quet):
+    viet(ba, "cs.txt", DOI_TRA)
+    ghi(ba, "Đổi trả", y("Khách được đổi hàng trong 7 ngày", "đổi hàng trong vòng 7 ngày kể từ ngày nhận"))
+    (ba.goc / "Wiki/Quy định").mkdir()
+    (ba.goc / "Wiki/Đổi trả.md").rename(ba.goc / "Wiki/Quy định/Đổi trả.md")  # như `mv` trong Bash: Zero không được báo tệp nào đổi
+    assert "Đã gộp vào trang [[Đổi trả]]" in ghi(ba, "Đổi trả", y("Phí đổi 30.000 đồng một lần", "Phí đổi mỗi lần là 30.000 đồng"))["chu"]
+    chu = (ba.goc / "Wiki/Quy định/Đổi trả.md").read_text("utf-8")
+    assert "trong 7 ngày" in chu and "30.000 đồng một lần" in chu and not (ba.goc / "Wiki/Đổi trả.md").exists()
+
+
+def test_chi_quet_ca_thu_muc_khi_trang_can_ghi_khong_con_o_cho_cu(ba, dem_quet):
+    ghi_chu.dong_bo(ba.bo)
+    ghi_thang(ba, "Bảo hành", "Bảo hành mười hai tháng")
+    p = ba.goc / "Wiki/Đổi trả.md"
+    p.write_text(NGUOI_GO, "utf-8")
+    dem_quet.clear()
+    ghi_thang(ba, "Đổi trả", "Khách được đổi hàng trong bảy ngày")
+    ghi_thang(ba, "Giờ mở cửa", "Quán mở cửa lúc sáu giờ sáng")
+    assert dem_quet == []
+    (ba.goc / "Wiki/Bảo hành.md").rename(ba.goc / "Wiki/Bảo hành máy.md")
+    ghi_thang(ba, "Bảo hành", "Mang theo hoá đơn khi tới tiệm", trang_moi=True)
+    ghi_thang(ba, "Bảo hành", "Bảo hành hai năm cho máy pha")
+    assert dem_quet == [1]
+
+
+def test_tep_nam_ngoai_chi_muc_cung_khong_bi_ghi_de(ba, dem_quet):
+    p = ba.goc / "Wiki/~Nháp.md"  # tên này không vào chỉ mục, cũng như tệp OneDrive chưa tải về
+    p.parent.mkdir()
+    p.write_text(NGUOI_GO, "utf-8")
+    assert ba.http.post("/api/wiki/xu-ly", json={"viec": "tao", "den": "~Nháp"}).status_code == 409
+    assert not ghi_thang(ba, "~Nháp", "Bảo hành mười hai tháng")["moi"] and NGUOI_GO in p.read_text("utf-8")
+
+
+def test_trang_wiki_trung_ten_ghi_chu_rieng_vua_chuyen_cho_thi_van_gop(ba, dem_quet):
+    viet(ba, "Giá.md", "ghi chú riêng")
+    ghi_thang(ba, "Giá", "Bạc xỉu bán ba mươi nghìn", trang_moi=True)
+    (ba.goc / "Wiki/Món").mkdir()
+    (ba.goc / "Wiki/Giá (Wiki).md").rename(ba.goc / "Wiki/Món/Giá (Wiki).md")
+    assert ghi_thang(ba, "Giá", "Trà đào miễn phí thêm đá", trang_moi=True)["duong"] == "Wiki/Món/Giá (Wiki).md"
+    assert "Bạc xỉu" in (ba.goc / "Wiki/Món/Giá (Wiki).md").read_text("utf-8")

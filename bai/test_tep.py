@@ -1,12 +1,15 @@
 """Tệp của bộ não trên trang: duyệt, tìm, xem, sửa, tải lên, tải về; không lần xoá hay ghi đè nào làm mất thứ cũ."""
+import _winapi
 import io
 import json
+import os
 import re
 import threading
 import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
+from pathlib import Path
 from urllib.parse import quote
 
 import docx
@@ -384,11 +387,24 @@ def test_html_chay_trong_hop_con_pdf_thi_khong(tam, o):
 def test_dem_va_loc_theo_loai_o_moi_thu_muc(tam, o):
     truoc = goi(tam, "GET", "/api/tep/loai")
     (o / "Ảnh cũ").mkdir()
-    for ten in ("a.png", "Ảnh cũ/b.JPG", "gia.csv", "la.xyz"):
+    for ten in ("a.png", "Ảnh cũ/b.JPG", "..png", "gia.csv", "la.xyz"):
         (o / ten).write_bytes(b"x")
     sau = goi(tam, "GET", "/api/tep/loai?loai=anh")
-    assert sau["tong"] - truoc["tong"] == 4 and {k: n - truoc["dem"][k] for k, n in sau["dem"].items() if n != truoc["dem"][k]} == {"anh": 2, "bang": 1, "khac": 1, "thu_muc": 1}
-    assert {m[4] for m in sau["muc"] if m[4].startswith(o.name)} == {f"{o.name}/a.png", f"{o.name}/Ảnh cũ/b.JPG"} and len(sau["muc"]) == sau["dem"]["anh"]
+    assert sau["tong"] - truoc["tong"] == 5 and {k: n - truoc["dem"][k] for k, n in sau["dem"].items() if n != truoc["dem"][k]} == {"anh": 3, "bang": 1, "khac": 1, "thu_muc": 1}
+    assert {m[4] for m in sau["muc"] if m[4].startswith(o.name)} == {f"{o.name}/a.png", f"{o.name}/..png", f"{o.name}/Ảnh cũ/b.JPG"} and len(sau["muc"]) == sau["dem"]["anh"]
+
+
+def test_dem_loai_di_qua_moi_thu_muc_mot_lan_va_khong_theo_loi_tat(tam, nao, o, tmp_path, monkeypatch):
+    """Trang Tệp hỏi số đếm mỗi lần mở, kho lớn thì đi hai lượt là chậm gấp đôi."""
+    (tmp_path / "ngoai.png").write_bytes(b"x")
+    (o / "trong").mkdir()
+    (o / "trong" / "a.png").write_bytes(b"x")
+    _winapi.CreateJunction(str(tmp_path), str(o / "loi-tat"))
+    da_di, that = [], os.scandir
+    monkeypatch.setattr(mang_tep.os, "scandir", lambda p: da_di.append(str(p)) or that(p))
+    ra = goi(tam, "GET", "/api/tep/loai?loai=anh")
+    assert [m[4] for m in ra["muc"] if m[4].startswith(o.name)] == [f"{o.name}/trong/a.png"] and [Path(d).name for d in da_di if o.name in d] == [o.name, "trong"]
+    assert [Path(t.path).name for t in kho.cac_tep(o)] == ["a.png"]
 
 
 # ---------- kín giữa các bộ não ----------

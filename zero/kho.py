@@ -236,12 +236,11 @@ def cac_tep(goc_: Path) -> Iterator[os.DirEntry]:
         try:
             with os.scandir(cho.pop()) as muc:
                 for m in muc:
-                    if m.is_symlink() or m.is_junction():
-                        continue
-                    if not m.is_dir(follow_symlinks=False):
+                    if m.is_dir(follow_symlinks=False):
+                        if m.name not in BO_QUA and not m.is_junction():
+                            cho.append(m.path)
+                    elif not m.is_symlink():
                         yield m
-                    elif m.name not in BO_QUA:
-                        cho.append(m.path)
         except OSError:  # thư mục vừa bị xoá, hay không được phép xem
             continue
 

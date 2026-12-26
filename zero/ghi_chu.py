@@ -9,6 +9,7 @@ import unicodedata
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -21,6 +22,7 @@ KHONG_PHAI = ("gui-len/",)  # tài liệu gốc người dùng gửi lên trong 
 NHIP = 2.0  # giây: hai lần đối chiếu thư mục liền nhau thì thôi
 khoa_ghi: dict[str, threading.RLock] = defaultdict(threading.RLock)
 _soat_luc: dict[str, float] = {}
+bo_dau = lru_cache(50_000)(kho.bo_dau)  # cho tên và khoá liên kết: mỗi lần mở Wiki lại bỏ dấu đúng ngần ấy chữ
 tep_khac: dict[str, dict[str, str]] = {}  # tên ảnh, tệp đính trong ghi chú, để `![[ảnh.png]]` tìm ra chỗ
 
 
@@ -132,13 +134,28 @@ def goc_tep(bo_nao: str) -> Path:
     return kho.thu_muc_tep(bo_nao).resolve()
 
 
+_NGOAI = (".", "~", *KHONG_PHAI)
+
+
+def _an(duong: str) -> bool:
+    return duong.startswith(_NGOAI) or "/." in duong or "/~" in duong
+
+
 def _di(goc: Path):
     """Mọi tệp trong thư mục làm việc, trừ chỗ ẩn: (đường tương đối, mục)."""
+    return _di_trong(goc, goc)
+
+
+def _di_trong(goc: Path, cho: Path):
     dau = len(str(goc).rstrip("\\")) + 1
-    for m in kho.cac_tep(goc):
-        duong = m.path[dau:].replace("\\", "/")
-        if not duong.startswith((".", "~", *KHONG_PHAI)) and "/." not in duong and "/~" not in duong:
+    for m in kho.cac_tep(cho):
+        if not _an(duong := m.path[dau:].replace("\\", "/")):
             yield duong, m
+
+
+def _moc(st: os.stat_result) -> tuple[str, float, float]:
+    """(dấu của bản đang nằm trên đĩa, lúc sửa, lúc tạo)."""
+    return f"{st.st_mtime_ns}:{st.st_size}", st.st_mtime, min(getattr(st, "st_birthtime", st.st_mtime), st.st_mtime)
 
 
 def doc_tep(p: Path) -> str:
@@ -178,31 +195,58 @@ def dong_bo(bo_nao: str, ngay: bool = False) -> None:
         goc, thay, khac = goc_tep(bo_nao), {}, {}
         for duong, m in _di(goc):
             if duong.lower().endswith(".md"):
-                st = m.stat()
-                thay[duong] = (f"{st.st_mtime_ns}:{st.st_size}", st.st_mtime, min(getattr(st, "st_birthtime", st.st_mtime), st.st_mtime))
+                thay[duong] = _moc(m.stat())
             else:
                 khac.setdefault(nfc(m.name).lower(), duong)
         tep_khac[bo_nao] = khac
         cu = {h["duong"]: h for h in kho.doc(bo_nao, "SELECT duong, so, moc FROM ghi_chu")}
-        bo_ = [h["so"] for d, h in cu.items() if d not in thay]
-        moi = [d for d, t in thay.items() if d not in cu or cu[d]["moc"] != t[0]]
-        for i in range(0, max(len(moi), bool(bo_)), 200):  # từng mẻ, để nơi khác còn ghi được vào sổ
-            with ThreadPoolExecutor(8) as nhom:  # lần đầu mở mỗi tệp, Windows quét virus mất chừng 20 mili giây
-                me = [(d, phan_tich(d, chu, thay[d][2])) for d, chu in zip(moi[i:i + 200], nhom.map(lambda d: _thu_doc(goc / d), moi[i:i + 200])) if chu is not None]
-            with kho.mo(bo_nao) as con:
-                for so in [*(bo_ if i == 0 else []), *(cu[d]["so"] for d, _ in me if d in cu)]:
-                    con.execute("DELETE FROM ghi_chu WHERE so=?", (so,))
-                    con.execute("DELETE FROM ghi_chu_ten WHERE ghi_chu=?", (so,))
-                    con.execute("DELETE FROM ghi_chu_noi WHERE tu=?", (so,))
-                    con.execute("DELETE FROM ghi_chu_doan WHERE rowid>=? AND rowid<?", (so * MOI_TRANG, (so + 1) * MOI_TRANG))
-                for d, t in me:
-                    so = con.execute("INSERT INTO ghi_chu(duong, ten, moc, tao, sua, dai, xem_lai, nguon, mau_thuan) VALUES(?,?,?,?,?,?,?,?,?)",
-                                     (d, t["ten"], thay[d][0], t["tao"], thay[d][1], t["dai"], t["xem_lai"], t["nguon"], t["mau_thuan"])).lastrowid
-                    con.executemany("INSERT INTO ghi_chu_ten VALUES(?,?)", [(k, so) for k in t["khoa"]])
-                    con.executemany("INSERT INTO ghi_chu_noi VALUES(?,?,?)", [(so, *n) for n in t["noi"]])
-                    ten = kho.bo_dau(" ".join(sorted({k.rsplit("/", 1)[-1] for k in t["khoa"]})))
-                    con.executemany("INSERT INTO ghi_chu_doan(rowid, ten, chu, goc) VALUES(?,?,?,?)", [(so * MOI_TRANG + j, ten, kho.bo_dau(c), c) for j, c in enumerate(t["doan"])])
+        _vao_chi_muc(bo_nao, goc, cu, thay)
         _soat_luc[bo_nao] = time.monotonic()
+
+
+def _dong_bo_wiki(bo_nao: str) -> None:
+    """Như `dong_bo` nhưng chỉ đi trong `Wiki/`, nên không tốn thêm khi các thư mục khác có hàng nghìn tệp."""
+    with khoa_ghi[bo_nao]:
+        goc = goc_tep(bo_nao)
+        cho = kho.that(goc / WIKI)
+        thay = {d: _moc(m.stat()) for d, m in _di_trong(goc, cho) if d.lower().endswith(".md")} if cho.is_relative_to(goc) else {}
+        _vao_chi_muc(bo_nao, goc, {h["duong"]: h for h in kho.doc(bo_nao, "SELECT duong, so, moc FROM ghi_chu WHERE duong LIKE ?", WIKI + "/%")}, thay)
+
+
+def theo_kip(bo_nao: str, duong: str) -> dict | None:
+    """Như `dong_bo` nhưng chỉ xem đúng một tệp, nên không tốn thêm khi thư mục có hàng nghìn tệp. Trả về hàng chỉ mục của nó, None là tệp không còn."""
+    with khoa_ghi[bo_nao]:
+        goc = goc_tep(bo_nao)
+        try:
+            p = kho.that(goc / duong)  # tên đúng chữ hoa, chữ thường như đang nằm trên đĩa
+            that, thay = p.relative_to(goc).as_posix(), _moc(p.stat())
+        except (OSError, ValueError):
+            that, thay = duong, None
+        cu = {h["duong"]: h for h in kho.doc(bo_nao, "SELECT duong, so, moc FROM ghi_chu WHERE duong IN (?,?)", duong, that)}
+        _vao_chi_muc(bo_nao, goc, cu, {that: thay} if thay and that.lower().endswith(".md") and not _an(that) else {})
+        return kho.mot(bo_nao, "SELECT * FROM ghi_chu WHERE duong=?", that)
+
+
+def _vao_chi_muc(bo_nao: str, goc: Path, cu: dict[str, dict], thay: dict[str, tuple]) -> None:
+    """Đưa chỉ mục từ `cu` (hàng đang có) tới `thay` (tệp đang có, kèm `_moc`)."""
+    bo_ = [h["so"] for d, h in cu.items() if d not in thay]
+    moi = [d for d, t in thay.items() if d not in cu or cu[d]["moc"] != t[0]]
+    for i in range(0, max(len(moi), bool(bo_)), 200):  # từng mẻ, để nơi khác còn ghi được vào sổ
+        with ThreadPoolExecutor(8) as nhom:  # lần đầu mở mỗi tệp, Windows quét virus mất chừng 20 mili giây
+            me = [(d, phan_tich(d, chu, thay[d][2])) for d, chu in zip(moi[i:i + 200], nhom.map(lambda d: _thu_doc(goc / d), moi[i:i + 200])) if chu is not None]
+        with kho.mo(bo_nao) as con:
+            for so in [*(bo_ if i == 0 else []), *(cu[d]["so"] for d, _ in me if d in cu)]:
+                con.execute("DELETE FROM ghi_chu WHERE so=?", (so,))
+                con.execute("DELETE FROM ghi_chu_ten WHERE ghi_chu=?", (so,))
+                con.execute("DELETE FROM ghi_chu_noi WHERE tu=?", (so,))
+                con.execute("DELETE FROM ghi_chu_doan WHERE rowid>=? AND rowid<?", (so * MOI_TRANG, (so + 1) * MOI_TRANG))
+            for d, t in me:
+                so = con.execute("INSERT INTO ghi_chu(duong, ten, moc, tao, sua, dai, xem_lai, nguon, mau_thuan) VALUES(?,?,?,?,?,?,?,?,?)",
+                                 (d, t["ten"], thay[d][0], t["tao"], thay[d][1], t["dai"], t["xem_lai"], t["nguon"], t["mau_thuan"])).lastrowid
+                con.executemany("INSERT INTO ghi_chu_ten VALUES(?,?)", [(k, so) for k in t["khoa"]])
+                con.executemany("INSERT INTO ghi_chu_noi VALUES(?,?,?)", [(so, *n) for n in t["noi"]])
+                ten = kho.bo_dau(" ".join(sorted({k.rsplit("/", 1)[-1] for k in t["khoa"]})))
+                con.executemany("INSERT INTO ghi_chu_doan(rowid, ten, chu, goc) VALUES(?,?,?,?)", [(so * MOI_TRANG + j, ten, kho.bo_dau(c), c) for j, c in enumerate(t["doan"])])
 
 
 def can_soat(bo_nao: str) -> None:
@@ -224,6 +268,16 @@ def tim_trang(bo_nao: str, ten: str) -> dict | None:
         ds = kho.doc(bo_nao, "SELECT DISTINCT g.* FROM ghi_chu_ten t JOIN ghi_chu g ON g.so=t.ghi_chu WHERE bo_dau(t.khoa)=?", kho.bo_dau(khoa))
         ds = ds if len(ds) == 1 else []
     return ds[0] if ds else None
+
+
+def trang_de_ghi(bo_nao: str, ten: str) -> dict | None:
+    """Như `tim_trang`, dùng trước khi ghi: xem lại trên đĩa mọi trang Wiki có thể là đích, kẻo ghi đè hay viết trùng tệp vừa được chuyển, chép vào. Trang chỉ mục trỏ tới đã mất thì có thể nằm ở bất cứ đâu: quét cả thư mục."""
+    cu = tim_trang(bo_nao, ten)
+    if cu and not theo_kip(bo_nao, cu["duong"]):
+        dong_bo(bo_nao, True)
+    else:
+        _dong_bo_wiki(bo_nao)
+    return tim_trang(bo_nao, ten)
 
 
 def noi_toi(bo_nao: str, duong: str) -> tuple[set[str], list[str]]:
@@ -287,6 +341,7 @@ def ghi_tep(bo_nao: str, duong: str, chu: str | None, ma: str) -> None:
         kho.doi_cho(tam, p)
     kho.ghi(bo_nao, "DELETE FROM wiki_ban WHERE luc<?", (datetime.now().astimezone() - timedelta(days=GIU_BAN)).isoformat())
     kho.them(bo_nao, "wiki_ban", ma=ma, duong=duong, truoc=truoc, sau=bam_chu(chu or ""), luc=kho.bay_gio())
+    theo_kip(bo_nao, duong)
 
 
 def hoan_tac(bo_nao: str, ma: str) -> None:
@@ -305,7 +360,8 @@ def hoan_tac(bo_nao: str, ma: str) -> None:
             else:
                 p.write_text(b["truoc"], "utf-8", newline="\n")
         kho.ghi(bo_nao, "DELETE FROM wiki_ban WHERE ma=?", ma)
-        dong_bo(bo_nao, True)
+        for d in cuoi:
+            theo_kip(bo_nao, d)
 
 
 def ten_tep(ten: str) -> str:

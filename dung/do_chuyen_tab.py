@@ -182,7 +182,7 @@ GHI = """(dich) => {
 def bam(g, chon: str, dich: str, yen: float = 1.2) -> dict:
     """Bấm rồi đợi màn đứng yên. ms: lúc hình cuối cùng hiện ra; giua: số hình khác nhau thấy trước hình cuối."""
     g.evaluate(GHI, dich)
-    g.evaluate("(s) => { window.__ghi.luc = performance.now(); document.querySelector(s).click(); }", chon)
+    g.evaluate("(s) => { performance.clearResourceTimings(); window.__ghi.luc = performance.now(); document.querySelector(s).click(); }", chon)
     het = time.monotonic() + 40
     while time.monotonic() < het:
         g.wait_for_timeout(100)
@@ -191,12 +191,18 @@ def bam(g, chon: str, dich: str, yen: float = 1.2) -> dict:
             break
     hinh = g.evaluate("(window.__ghi.thoi = true, window.__ghi.hinh)")
     assert hinh, f"bấm {chon} mà không thấy gì"
-    return {"dau": hinh[0]["ms"], "ms": hinh[-1]["ms"], "giua": len(hinh) - 1, "hinh": [x["d"] for x in hinh]}
+    goi = g.evaluate("performance.getEntriesByType('resource').filter((r) => r.name.includes('/api/')).map((r) => [new URL(r.name).pathname.slice(5), r.startTime - window.__ghi.luc, r.responseEnd - window.__ghi.luc])")
+    return {"goi": goi, "dau": hinh[0]["ms"], "ms": hinh[-1]["ms"], "giua": len(hinh) - 1, "hinh": [x["d"] for x in hinh]}
 
 
 def ke(ten: str, ds: list[dict]) -> str:
     ms = [d["ms"] for d in ds]
-    return f"  {ten:<44} đứng yên sau {statistics.median(ms):6.0f} ms ({min(ms):.0f} tới {max(ms):.0f}), thấy chữ đầu {statistics.median(d['dau'] for d in ds):5.0f} ms, hình trung gian {max(d['giua'] for d in ds)}"
+    goi = collections.defaultdict(list)
+    for d in ds:
+        for t, a, z in d["goi"]:
+            goi[t].append((a, z))
+    them = "".join(f"\n      {t:<16} gọi lúc {statistics.median(a for a, _ in x):5.0f} ms, có lúc {statistics.median(z for _, z in x):5.0f} ms, mất {statistics.median(z - a for a, z in x):5.0f} ms" for t, x in goi.items() if len(x) * 2 > len(ds)) if ten.startswith("Trang ") else ""
+    return f"  {ten:<44} đứng yên sau {statistics.median(ms):6.0f} ms ({min(ms):.0f} tới {max(ms):.0f}), thấy chữ đầu {statistics.median(d['dau'] for d in ds):5.0f} ms, hình trung gian {max(d['giua'] for d in ds)}{them}"
 
 
 TRANG = ["viec", "do-thi", "khach", "tep"]  # bấm Wiki ở thanh bên là vào Đồ thị
@@ -212,13 +218,13 @@ def do_trang(b, dia_chi: str, banh: dict, cuoc: dict[str, str], dai: str, lap: i
         g.goto("/#/tro-chuyen")
         g.wait_for_selector(".ht-dong a")
         g.wait_for_timeout(800)
-        thu = {**cuoc, **({"Cuộc đang nạp nguồn": dai} if dai else {})}
+        thu = {**cuoc, **({"Cuộc đang nạp nguồn": dai} if dai and cuoc else {})}
         for kho_ in (lan_dau, da_mo):
             for ten, ma in thu.items():
                 k = bam(g, f'.ht-dong[data-ma="{ma}"] a', ma)
                 kho_[ten].append(k)
                 mau = k if ten == "Cuộc đang nạp nguồn" and kho_ is lan_dau else mau
-        if dai:
+        if dai and cuoc:
             bam(g, 'a[href="#/viec"]', "viec", 0.8)
             trang["(về cuộc đang nạp từ trang viec)"].append(bam(g, f'.ht-dong[data-ma="{dai}"] a', dai))
         for t in TRANG:
@@ -257,6 +263,7 @@ def main() -> None:
     d.add_argument("--tep-khac", type=int, default=6000, help="số tệp khác (ảnh, bảng) nằm trong thư mục làm việc")
     d.add_argument("--toi", type=int, default=41, help="dừng lại đo trang ở mục thứ mấy")
     d.add_argument("--lap", type=int, default=5)
+    d.add_argument("--chi-trang", action="store_true", help="chỉ đo bốn trang, bỏ các cuộc trò chuyện")
     d.add_argument("--khong-trang", action="store_true", help="chỉ đo máy chủ")
     d.add_argument("--may", action="store_true", help=argparse.SUPPRESS)
     v = d.parse_args()
@@ -311,7 +318,7 @@ def do(v, dia_chi: str, p, dat_toi) -> None:
                 c.cpu_affinity(nhan_manh())
         b = None if v.khong_trang else pw.chromium.launch(channel="chrome")
         if b:
-            do_trang(b, dia_chi, banh, cuoc, "", v.lap, "Lúc rảnh")
+            do_trang(b, dia_chi, banh, {} if v.chi_trang else cuoc, "", v.lap, "Lúc rảnh")
             truoc = json.loads((v.goc / "chan.json").read_text("utf-8"))
         dai = http.post("/api/hoi-thoai", json={}).json()["ma"]
         tin = http.post(f"/api/hoi-thoai/{dai}/tin", json={"chu": "nạp hết nguồn trong thư mục Nguon vào wiki", "tep": []}).json()["tin_zero"]["ma"]
@@ -343,10 +350,10 @@ def do(v, dia_chi: str, p, dat_toi) -> None:
                 pass
         print(f"  mở lại thì máy chủ gửi {so_sk} sự kiện, {co / 2**20:.1f} MB", flush=True)
         if b:
-            do_trang(b, dia_chi, banh, cuoc, dai, v.lap, f"Việc dài đứng ở mục {v.toi}")
+            do_trang(b, dia_chi, banh, {} if v.chi_trang else cuoc, dai, v.lap, f"Việc dài đứng ở mục {v.toi}")
             dat_toi(SO_NGUON)
             truoc = json.loads((v.goc / "chan.json").read_text("utf-8"))
-            do_trang(b, dia_chi, banh, cuoc, "", v.lap, "Việc dài đang chạy")
+            do_trang(b, dia_chi, banh, {} if v.chi_trang else cuoc, "", v.lap, "Việc dài đang chạy")
             in_chan(v.goc, truoc)
             b.close()
 

@@ -327,21 +327,19 @@ def don_rac() -> None:
 
 
 # ---------- duyệt, mở ----------
-def _moi_tep(goc: Path, het: bool = False, thu_muc: bool = False) -> Iterator[tuple[str, os.DirEntry]]:
-    """Mọi tệp (hoặc mọi thư mục) nằm dưới `goc`, kèm đường dẫn tính từ đó. `het`: kể cả thư mục của chương trình."""
+def _moi_tep(goc: Path, het: bool = False, thu_muc: bool | None = False) -> Iterator[tuple[str, os.DirEntry]]:
+    """Mọi tệp nằm dưới `goc`, kèm đường dẫn tính từ đó. `thu_muc`: True thì mọi thư mục, None thì cả hai. `het`: kể cả thư mục của chương trình."""
     cho = [("", goc)]
     while cho:
         truoc, p = cho.pop()
         with suppress(OSError), os.scandir(p) as ds:  # thư mục vừa bị xoá, hay không được phép vào
             for e in ds:
-                if e.is_symlink() or e.is_junction():  # lối tắt có thể dẫn ra ngoài bộ não
-                    continue
                 if e.is_dir(follow_symlinks=False):
-                    if het or e.name not in kho.BO_QUA:
+                    if (het or e.name not in kho.BO_QUA) and not e.is_junction():  # lối tắt có thể dẫn ra ngoài bộ não
                         cho.append((f"{truoc}{e.name}/", e.path))
-                        if thu_muc:
+                        if thu_muc is not False:
                             yield truoc + e.name, e
-                elif not thu_muc and (het or not _AN.match(e.name)):
+                elif not thu_muc and not e.is_symlink() and (het or not _AN.match(e.name)):
                     yield truoc + e.name, e
 
 
@@ -628,13 +626,13 @@ def tim(q: str, trong: str = "ten", b: str = Depends(bo)):
 def theo_loai(loai: str = "", b: str = Depends(bo)):
     """Số tệp mỗi loại trong mọi thư mục. Có `loai` thì kèm mọi thứ thuộc loại đó, mỗi dòng như `mo` trả về và thêm đường dẫn; `thu_muc` là các thư mục."""
     dem, muc = dict.fromkeys((*LOAI.values(), "khac", "thu_muc"), 0), []
-    for thu_muc in (False, True):
-        for ten, e in _moi_tep(_goc(b), thu_muc=thu_muc):
-            k = "thu_muc" if thu_muc else LOAI.get(Path(ten).suffix.lower(), "khac")
-            dem[k] += 1
-            if k == loai:
-                with suppress(OSError):  # tệp vừa bị xoá
-                    muc.append([e.name, thu_muc, (s := e.stat()).st_size, s.st_mtime, ten])
+    for ten, e in _moi_tep(_goc(b), thu_muc=None):
+        thu_muc = e.is_dir(follow_symlinks=False)
+        k = "thu_muc" if thu_muc else LOAI.get(Path(e.name).suffix.lower(), "khac")
+        dem[k] += 1
+        if k == loai:
+            with suppress(OSError):  # tệp vừa bị xoá
+                muc.append([e.name, thu_muc, (s := e.stat()).st_size, s.st_mtime, ten])
     return JSONResponse({"dem": dem, "tong": sum(dem.values()) - dem["thu_muc"], "rac": kho.mot(b, "SELECT count(*) n FROM tep_rac")["n"], "muc": muc})
 
 
