@@ -523,6 +523,10 @@ def _cum_cuoi(tin: list[dict]) -> list[dict]:
     return tin[i:]
 
 
+# Ô goi_nguoi để trống là không cần ai, mà model hay ghi hẳn chữ ra: "Không có", "Hỏi cũng trả lời được". Hiểu nhầm là khách nghe thêm câu "em nhờ nhân viên" vô cớ, và người của tiệm bị gọi
+_KHOI_GOI = re.compile(r"(?:(?:khong|chua)(?: (?:co|can|phai|gi|goi|ai|nguoi|nhan vien|ly do|them|thiet|het))*|trong|none|null|n a|(?:hoi |cau nay |bot |em )?(?:cung |da |tu )?tra loi duoc(?: roi| het)?)?")
+
+
 async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, kieu: str = "rieng", bai: str = "", ho: bool = False, don_mo: str = "", nguoi: str = "", cuoc: str = "", dien: list[dict] = (), don_nhap: bool = False) -> dict:
     """Soạn câu trả lời cho cụm tin cuối của khách, không gửi, không ghi gì. `tin`: [{vai, chu, tep?}] cũ trước. `ho`: nhân viên nhờ viết hộ, nên không có ai để gọi thêm: trả {chu, goi: tài liệu thiếu gì, kiem: chỗ không khớp tài liệu, nguon: ý nào lấy ở đâu}. `nguoi`: ai nhờ, để dùng thêm điều họ đã dặn. `dien`: [{y, dap}] điều họ vừa điền cho câu này.
     Trả {chu, goi, nhom, loai, kiem, sot, model, tien, ms, don, ho_so, nhap}. `sot` là các câu khách hỏi mà `chu` chưa trả lời. `goi` là vì sao phải có người, trống là trả lời được; `nhap` là câu model viết mà code không cho gửi."""
@@ -579,7 +583,7 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
             chu = bt.cau_ve_don(chu, tra)
         vi_sao = "; ".join(x.strip() for x in str(kq.get("goi_nguoi") or "").split(";") if x.strip() and not _gioi_thieu(x))
         ra |= {"loai": loai, "ho_so": _ho_so_that(kq.get("ho_so") or {}, hoi), "don": _don_that(kq.get("don") or {}, _tach_nguon(tai_lieu_, them), hoi, loi_khach, "\n".join(t["chu"] for t in tin if t["vai"] == "khach"))}
-        if kiem_khach.gon(vi_sao) in ("", "khong", "khong can", "trong", "none", "null", "n a"):
+        if _KHOI_GOI.fullmatch(kiem_khach.gon(vi_sao)):
             vi_sao = ""
         if loai == "lac_de":  # từ chối là xong, không phiền tới người. Câu có chỗ sai thì vẫn bị chặn ở dưới
             vi_sao = ""

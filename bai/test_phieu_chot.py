@@ -132,7 +132,7 @@ def test_chuyen_rieng_trong_bo_nao_co_nguoi_khac_thi_noi_ai_xem_duoc_va_de_sang_
         p.goto(f"/#/tro-chuyen/{ht}")
         expect(p.get_by_text("Nhi đang xem được bộ não này.")).to_be_visible()
         p.get_by_role("button", name="Để ở bộ não riêng").click()
-        expect(p.get_by_text("Đã để 1 ghi chú và 1 tài liệu gốc sang bộ não Chuyện riêng")).to_be_visible()
+        expect(p.get_by_text("Đã để 1 ghi chú và 1 tệp đi kèm, cùng mọi bản trước, sang bộ não Chuyện riêng")).to_be_visible()
         assert not (goc / "Wiki" / "Sang căn bên cạnh.md").exists() and not (goc / "gui-len" / "sang quán.md").exists()
         rieng = kho.mot("", "SELECT ma FROM bo_nao WHERE ten='Chuyện riêng'")["ma"]
         assert "380 triệu" in (kho.thu_muc_tep(rieng) / "Wiki" / "Sang căn bên cạnh.md").read_text("utf-8")
@@ -140,6 +140,33 @@ def test_chuyen_rieng_trong_bo_nao_co_nguoi_khac_thi_noi_ai_xem_duoc_va_de_sang_
         assert not nhi.http.get("/api/wiki?q=380", headers={"x-bo-nao": nao}).json()["ds"]
     finally:
         tam.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma_nhi, vao=False)
+
+
+def test_de_rieng_thi_ban_truoc_va_anh_di_cung_tep_dung_chung_o_lai_va_noi_ra(tam, nao):
+    """Trang từng sửa tay thì bản cũ nằm ở ngăn riêng: người khác tạo lại một trang cùng tên là mở "Các bản trước" ra đọc được hết."""
+    goc, tin, d = kho.thu_muc_tep(nao), kho.ma_moi(), "Wiki/Khôi ứng lương.md"
+    (goc / "anh").mkdir(exist_ok=True)
+    for ten in ("giấy viện.png", "tiệm.png"):
+        (goc / "anh" / ten).write_bytes(ten.encode())
+    (goc / "Wiki" / "Mặt tiền.md").write_text("- Ảnh ![[tiệm.png]]\n", "utf-8")
+    wiki.ghi_trang(nao, tin, "Khôi ứng lương", "kien_thuc", [{"chu": c[2:], "trich": c[2:]} for c in KIN.splitlines()], "Lời Tâm", None, trang_moi=True)
+    cu = (goc / d).read_text("utf-8")
+    than = {"duong": d, "chu": cu + "\n![[giấy viện.png]] ![[tiệm.png]]\n", "moc": tam.goi("GET", f"/api/tep/moc?duong={d}")["moc"]}
+    assert tam.http.put("/api/tep/chu", json=than).status_code == 200
+    assert tam.goi("GET", f"/api/tep/ban?duong={d}")
+    r = tam.http.post(P + "/de-rieng", json={"tin": tin, "duong": [d]}).json()
+    rieng = r["bo_nao"]["ma"]
+    try:
+        assert (r["trang"], r["tai_lieu"], r["o_lai"]) == (1, 1, ["tiệm.png"])
+        assert tam.goi("GET", f"/api/tep/ban?duong={d}") == [] and not [x for x in kho.doc(nao, "SELECT truoc, sau FROM wiki_ban") if "380 triệu" in f"{x['truoc']}{x['sau']}"]
+        assert not [x for x in (kho.goc / "bo_nao" / nao).rglob("*") if x.is_file() and x.suffix != ".db" and not x.name.endswith(("-wal", "-shm")) and "380 triệu".encode() in x.read_bytes()]
+        ben = kho.thu_muc_tep(rieng)
+        assert "380 triệu" in (ben / d).read_text("utf-8") and (ben / "anh" / "giấy viện.png").is_file() and not (goc / "anh" / "giấy viện.png").exists() and (goc / "anh" / "tiệm.png").is_file()
+        ban = kho.doc(rieng, "SELECT ma FROM tep_ban WHERE duong=?", d)
+        assert ban and all("380 triệu" in (kho.goc / "bo_nao" / rieng / "ban_cu" / x["ma"]).read_text("utf-8") for x in ban)
+    finally:
+        (goc / "Wiki" / "Mặt tiền.md").unlink()
+        ghi_chu.dong_bo(nao, True)
 
 
 @pytest.mark.parametrize("dap, hien", [("Chuyện căn bên cạnh thì em không kể được, chị hỏi thẳng anh Tâm nha", False), ("Dạ căn bên cạnh đang thương lượng, anh Phong đòi 380 triệu ạ", True)])

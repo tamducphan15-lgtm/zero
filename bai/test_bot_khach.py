@@ -741,3 +741,9 @@ def test_loi_nhac_xem_lai_noi_nhu_nguoi_va_chi_dung_thu_can_xem(tam, bot, khach_
     r = tam.goi("POST", f"{B}/soan/{yen(k, lambda c: c['tin'])['ma']}")
     assert r["xem"] == "Câu này báo giá 260.000đ mà Zero chưa thấy trong tài liệu của tiệm." and not r["luu_y"]
     assert kiem_khach.nhac_xem(kiem_khach.kiem("Dạ em giao lúc 11 giờ kém ạ", "", N, ho=True)) == "Câu này ghi 11 giờ mà Zero chưa thấy trong tài liệu của tiệm."
+
+
+@pytest.mark.parametrize("chu,khoi", [("", True), ("Không có", True), ("không cần gọi ai", True), ("Hỏi cũng trả lời được", True), ("Không cần gọi người", True), ("None", True),
+                                      ("Không rõ phí giao quận 7", False), ("Khách hỏi giá sỉ, chưa có trong bảng", False), ("Chưa có thông tin về bãi xe", False), ("Khách không trả lời được mã đơn", False)])
+def test_o_goi_nguoi_ghi_khong_co_thi_khong_goi_ai(chu, khoi):
+    assert bool(bot_khach._KHOI_GOI.fullmatch(kiem_khach.gon(chu))) == khoi

@@ -268,7 +268,7 @@ function taoDai(bam) { // bam: như của veNghi
   } };
 }
 
-const NGHI_LAI = 5000, LAU = 12, QUA_LAU = 60, DOC = 10_000; // mili giây chữ đứng yên thì là đang nghĩ tiếp; giây im hẳn thì nói thêm một câu; giây im thì nói đúng đang đợi gì; đọc cho trình đọc màn hình thưa nhất chừng này mili giây một lần
+const NGHI_LAI = 5000, LAU = 12, CHUA_DAP = 30, QUA_LAU = 60, DOC = 10_000; // mili giây chữ đứng yên thì là đang nghĩ tiếp; giây im hẳn thì nói thêm một câu; giây im thì nói đúng đang đợi gì; đọc cho trình đọc màn hình thưa nhất chừng này mili giây một lần
 const CHAM = 240, NHANH = 420, KIP = 3.5; // chữ chảy: ít nhất, nhiều nhất bao nhiêu ký tự mỗi giây; tụt sau quá thì trong chừng này giây phải kịp
 
 // viec: {sua(tin, dung_la), thuLai(tin), traLoiThe(the, dong_y, luon) trả về việc làm tiếp nếu bấm muộn, boCho(tin), vietTiep(tin), doi(), voi() mã chuyên gia của cuộc, chiXem: chỉ để đọc}. truoc: câu bị cắt ngang mà câu này viết tiếp, vẽ liền thành một bài
@@ -403,7 +403,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
     const c = tin.mang?.cho || {}, ten_ = c.ten || "Claude", chuaCo = !dich && !cacY.length && !buocCo.size, im = chuaCo ? g : Math.floor((Date.now() - dongCuoi) / 1000), lau = baoLau(im * 1000); // chưa có gì thì đồng hồ ngay trên câu này đã nói số giây
     if (matNoi || daiNay?.nghi || hoiThat()) return "";
     if (c.vi === "thu_lai") return `Máy chủ Claude đang bận, Zero tự gọi lại lần ${c.lan}${c.toi_da ? ` trên ${c.toi_da}` : ""}.`;
-    if (im < QUA_LAU) return chuaCo && g >= LAU && c.vi !== "hang" ? `Câu này cần nghĩ kỹ. Cứ làm việc khác, xong ${ten} báo ngay ở đây.` : "";
+    if (im < QUA_LAU) return chuaCo && g >= CHUA_DAP && (c.vi || "goi") === "goi" ? `${ten_} chưa đáp, đợi thêm chút nữa nhé. Xong ${ten} báo ngay ở đây.` : chuaCo && g >= LAU && c.vi !== "hang" ? `Câu này cần nghĩ kỹ. Cứ làm việc khác, xong ${ten} báo ngay ở đây.` : "";
     if (c.vi === "hang") return "Zero còn đang làm câu trước trong cuộc này, xong là tới câu này.";
     if ([...buocCo.values()].some((x) => x.trang_thai === "dang")) return `Bước này vẫn đang chạy, ${lau} rồi chưa có gì mới.`;
     if (!chuaCo) return `${ten_} chưa gửi thêm gì, đã đợi ${lau}.`;
@@ -555,7 +555,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
   const ra = {
     el, get tin() { return tin; }, get dangSoat() { return soat(); },
     // Nối lại sau khi đứt luồng: tới thẳng chỗ hiện tại
-    nap(t, the) { matNoi = false; /* máy chủ vừa trả lời là đã nối lại, không đợi tới sự kiện kế */ cancelAnimationFrame(khung); clearTimeout(khung); khung = 0; lucVe = 0; tin = t; nho = t.bai_hoc || nho; for (const x of the) theCo.set(x.ma, x); bay(); viec.doi(); },
+    nap(t, the) { matNoi = false; el.querySelector(".viec-dai")?.classList.remove("mat-noi"); /* máy chủ vừa trả lời là đã nối lại, không đợi tới sự kiện kế */ cancelAnimationFrame(khung); clearTimeout(khung); khung = 0; lucVe = 0; tin = t; nho = t.bai_hoc || nho; for (const x of the) theCo.set(x.ma, x); bay(); viec.doi(); },
     nhip() { if (demGiay) chayDongHo(); }, // khung vừa trở lại trang
     xepHang(c) { if (doiLuot && !c) tu = Date.now(); doiLuot = c; veDuoi(); },
     nghi(y) { if (cacY.at(-1) !== y) cacY.push(y); lucChu = 0; dongNghi.them(y); vePha(); viec.doi(); },
@@ -580,7 +580,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
       if (cau.length && song() && toCum(oChu, cau, "vua-sua")) oChu.animate([{ "--sang": "100%" }, { "--sang": "100%", offset: 0.4 }, { "--sang": "0%" }], { duration: 1400, easing: "ease-out" }).onfinish = () => toCum(oChu, null, "vua-sua");
       viec.doi();
     },
-    mat(m) { if (m !== matNoi) { matNoi = m; veDuoi(); } },
+    mat(m) { if (m !== matNoi) { matNoi = m; el.querySelector(".viec-dai")?.classList.toggle("mat-noi", m); veDuoi(); } }, // dòng báo ở dưới có khi bị các thẻ tệp đẩy khuất, nên thẻ việc cũng nói
     xong(t) { // câu đã xong mà chữ còn chảy dở thì cho chảy nốt rồi mới khép lại
       if (t.trang_thai === "xong" && song() && !document.hidden && !itDong.matches && noiVao(t.chu).length > hien && noiVao(t.chu).startsWith(dich.slice(0, hien))) {
         if (!lucChu) boY();

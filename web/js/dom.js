@@ -347,10 +347,12 @@ export function nutI(chu, cach) {
 export const conTrong = (chu, ...nut) => h("div", { class: "trong gon" + (nut.flat().some(Boolean) ? " moi" : "") }, nut.flat().some(Boolean) && matTrung(null, { co: 64, tam: "ranh" }), h("p", {}, chu), nut);
 
 // Nút chính của trang đứng cùng hàng với tiêu đề. Điện thoại không có hàng đó, và trang mở riêng một mục cũng vậy: nút nằm ở `cho`, cạnh ô tìm
+let slotDau, huyDau; // đầu trang đang đứng, và cách thôi nghe của nó: trang cũ còn nghe là cả trang đó ở lại trong bộ nhớ
 export function datNutDau(nut, cho) {
   const slot = document.getElementById("dau-nut");
+  if (slot !== slotDau) { huyDau?.abort(); huyDau = new AbortController(); slotDau = slot; }
   const dat = () => { if (slot?.isConnected && !manHep.matches) slot.replaceChildren(nut); else { cho.append(nut); if (slot && !slot.isConnected) manHep.removeEventListener("change", dat); } };
-  if (slot) manHep.addEventListener("change", dat);
+  if (slot) manHep.addEventListener("change", dat, { signal: huyDau.signal });
   dat();
 }
 

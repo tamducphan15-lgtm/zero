@@ -1008,7 +1008,8 @@ def dau(bo_nao: str, ma_ht: str) -> str:
     t = ma_ht and kho.mot(bo_nao, "SELECT t.ma, t.trang_thai, h.luc, t.vet ->> '$.mang.ky_nang_tat.tra' tat FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.hoi_thoai=? ORDER BY t.so DESC LIMIT 1", ma_ht)  # luc: câu thử lại đứng ở giữa cuộc thì tin cuối không đổi
     the = kho.doc(bo_nao, "SELECT trang_thai FROM the WHERE hoi_thoai=? ORDER BY rowid", ma_ht) if t else []
     goi_y = kho.mot(bo_nao, "SELECT count(*) n FROM cach_lam WHERE hoi_thoai=? AND trang_thai='nhap'", ma_ht)["n"] if t else 0
-    return f"{t['ma']} {t['trang_thai']} {t['luc']} {' '.join(x['trang_thai'] for x in the)}{' goi-y' * goi_y}{' hoi-tat' * (t['tat'] == '')}" if t else ""
+    hoi = kho.doc(bo_nao, "SELECT ma FROM tin WHERE hoi_thoai=? AND vai='nguoi' ORDER BY so DESC LIMIT 3", ma_ht) if t else []  # câu của nơi khác lọt vào cùng lúc trang tự gửi thì trang nhận ra nhờ mã
+    return f"{t['ma']} {t['trang_thai']} {t['luc']} @{','.join(h['ma'] for h in hoi)} {' '.join(x['trang_thai'] for x in the)}{' goi-y' * goi_y}{' hoi-tat' * (t['tat'] == '')}" if t else ""
 
 
 def dau_ds(bo_nao: str, nguoi: str) -> str:

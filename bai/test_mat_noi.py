@@ -144,3 +144,23 @@ def test_mo_trang_luc_zero_dang_mo_lai_thi_thanh_ben_khong_noi_la_chua_co_cuoc_n
     expect(t.get_by_text("Chưa có cuộc nào.")).to_have_count(0)
     t.unroute("**/api/hoi-thoai?**")
     expect(t.locator(".ht-dong", has_text="Sổ quầy tuần này")).to_be_visible()
+
+
+def test_hai_noi_gui_cung_luc_thi_noi_nao_cung_thay_cau_cua_noi_kia(trinh_duyet, dia_chi, tam):  # noqa: F811
+    """Trang vừa tự gửi thì coi lần đổi kế tiếp là của mình, nên câu của máy kia lọt vào đúng lúc đó là mất khỏi màn tới khi mở lại cuộc."""
+    ht, _ = tam.gui("noi mở đầu")
+    x = trinh_duyet.new_context(viewport={"width": 1280, "height": 720}, base_url=dia_chi)
+    x.request.post("/api/dang-nhap", data={"ten": "Tâm", "mat_khau": "mat khau"})
+    t = x.new_page()
+    giu, tha = [], []
+    t.route("**/api/bao*", lambda r: r.continue_() if tha else giu.append(r))
+    t.goto("/#/tro-chuyen/" + ht)
+    expect(t.locator(".tin.zero")).to_have_count(1)
+    t.locator(".soan textarea").fill("noi câu máy này")
+    t.keyboard.press("Enter")
+    expect(t.locator(".tin.zero")).to_have_count(2)
+    tam.hoi("noi câu máy kia", ht)
+    tha.append(1)
+    giu[-1].continue_()
+    expect(t.locator(".trong, .tin").filter(has_text="câu máy kia").first).to_be_visible()
+    x.close()

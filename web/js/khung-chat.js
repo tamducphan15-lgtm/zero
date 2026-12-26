@@ -570,6 +570,7 @@ export function taoKhungChat(ds, diToi) {
   function xemDau(m, moi) {
     if (m !== ma || luot || !moi || trong.querySelector(".dang-gui, .o-sua")) return;
     if (moi.endsWith(" hoi-tat") && !ds_.at(-1)?.mang?.ky_nang_tat) mo(m, { giu: true }); // câu trả lời ngắn quá nên xong trước, Zero mới xem ra có kỹ năng đang tắt
+    else if (tuMinh && / @(\S+)/.exec(moi)?.[1].split(",").some((x) => !ds_.some((t) => t.ma === x))) mo(m, { giu: true }); // vừa tự gửi mà nơi khác cũng gửi cùng lúc: còn câu trang chưa thấy
     else if (tuMinh || dau === null) { dau = moi; tuMinh = false; } else if (moi !== dau) mo(m, { giu: true });
   }
 

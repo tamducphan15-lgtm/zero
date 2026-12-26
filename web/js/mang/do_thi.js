@@ -451,9 +451,9 @@ async function ve(goc, con) {
   const doThay = new IntersectionObserver(([e]) => { thay = e.isIntersecting; ve1(); });
   const nghe = new AbortController(), tuy = { signal: nghe.signal };
   document.addEventListener("visibilitychange", ve1, tuy); itDong.addEventListener("change", ve1, tuy);
-  new MutationObserver((_, o) => (song ? ve1() : o.disconnect())).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  const doTong = new MutationObserver(ve1); doTong.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   addEventListener("hashchange", () => setTimeout(() => khung.isConnected || dong()), tuy);
-  function dong() { if (!song) return; song = false; clearInterval(hoi); cancelAnimationFrame(cho_); luong?.terminate(); doCo.disconnect(); doThay.disconnect(); nghe.abort(); gl.getExtension("WEBGL_lose_context")?.loseContext(); }
+  function dong() { if (!song) return; song = false; clearInterval(hoi); cancelAnimationFrame(cho_); luong?.terminate(); doCo.disconnect(); doThay.disconnect(); doTong.disconnect(); nghe.abort(); /* quên một người theo dõi là trình duyệt giữ lại cả tấm vẽ, 11 MB mỗi lần mở */ gl.getExtension("WEBGL_lose_context")?.loseContext(); }
   doCo.observe(khung); doThay.observe(khung);
   hoi = setInterval(() => { if (thay && !document.hidden && !xemLich) nap().catch(() => {}); }, NHIP_HOI); // mất mạng thì đồ thị đang có vẫn xem được, lần sau hỏi lại
   const cu = HINH.get(bo);

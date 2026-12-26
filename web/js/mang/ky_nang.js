@@ -161,7 +161,7 @@ function formBai(k, gui, thoi, lam) {
 const veLai = () => h("a", { class: "nut-chu kn-ve", href: "#/ky-nang" }, h("span", { class: "kn-lui" }, bieu("mui_ten", 16)), "Mọi kỹ năng");
 const xoaRoi = (duong) => async () => { try { await goi("DELETE", duong); } catch (e) { return baoLoi(e); } location.hash = "#/ky-nang"; bao("Đã xoá. Lấy lại được trong 30 ngày.", { hoanTac: async () => { await goi("POST", duong + "/lay-lai"); dispatchEvent(new HashChangeEvent("hashchange", { oldURL: location.href, newURL: location.href })); } }); };
 // Đầu trang của một kỹ năng hay một cách làm: tên, dùng khi nào, công tắc, Dùng ngay, Sửa, và thực đơn ba chấm. cau: hứa của câu mẫu đặt sẵn vào ô soạn, trống thì đặt câu theo tên
-const DOI_CAU = 4000; // mili giây: câu mẫu soạn từ lúc mở trang, bấm sớm quá thì đợi thêm chừng này rồi thôi
+const DOI_CAU = 1200; // mili giây: câu mẫu soạn từ lúc mở trang, bấm sớm quá thì đợi thêm chừng này rồi thôi
 function dauMot(k, { phu, doiBat, sua, viec, cau }) {
   const dai = k.khi_nao.length > 260, ta = h("p", { class: "kn-ta" + (dai ? " gon" : "") }, k.khi_nao), chuBat = h("span", { "aria-hidden": "true" });
   const dung = nut("", async () => {
