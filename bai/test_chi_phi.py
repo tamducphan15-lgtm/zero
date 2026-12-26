@@ -92,3 +92,15 @@ def test_goi_thang_da_dung_bao_nhieu_va_nhac_khi_gan_het(tam):
     cau(0.83)
     cau(0.85)
     assert [b["tieu_de"] for b in bao(tam, "Gói Claude")] == ["Gói Claude đã dùng 83% cửa sổ 5 giờ"]
+
+
+def test_tien_soan_san_cho_khach_dem_rieng_voi_bot(tam, nao):
+    for tien in (0.02, 0.04):
+        kho.them(nao, "bk_luot", bot="s", cuoc="c", ket="ho", model="sonnet", ms=1, tien=tien, luc=kho.bay_gio())
+    r = tam.goi("GET", "/api/chi-phi?ngay=1")
+    x = next(x for x in r["nguon"] if x["ten"] == "Soạn sẵn cho khách")
+    assert (x["tien"], x["lan"]) == (0.06, 2) and "Bot khách" not in {x["ten"] for x in r["nguon"]}
+    from zero.mang import chi_phi
+    t = next(t for t in chi_phi.ton_nhat([{"tien": 9.0, "vao": 0, "ra": 0, "dem": 0, "nguon": "soan", "viec": "", "ten_viec": "", "hoi_thoai": "", "cuoc": "Soạn sẵn cho khách", "model": "sonnet", "im": 0}] * 2, 7))
+    assert t["gom"] == "2 câu, chừng 9,00 đô một câu" and "Tự soạn sẵn" in t["cach"] and t["mo"] == "#/khach/bot"
+    kho.ghi(nao, "DELETE FROM bk_luot WHERE bot='s'")

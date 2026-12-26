@@ -198,7 +198,7 @@ def test_thoi_quen_dat_moc_ngay_sach_tat_duoc_khong_nhac(tam, nao, dh):
     assert xong(tam, m)["mung"] == ["Đi bộ: 3 ngày liền"]
     assert xong(tam, v)["mung"] == ["Hôm nay sạch việc"]
     t = xem(tam)["thanh_tich"]
-    assert t["hom_nay_sach"] and t["sach"] == 1 and "3 ngày liền một thói quen" in t["huy_hieu"] and "tới" in t["ke"]
+    assert t["hom_nay_sach"] and t["sach"] == 1 and "3 ngày liền một thói quen" in t["huy_hieu"] and "ngày là tròn" in t["ke"]
     them(tam, "viec", "Thêm việc hôm nay", luc="2026-12-24")
     assert not xem(tam)["thanh_tich"]["hom_nay_sach"]
     xong(tam, m, co=False)

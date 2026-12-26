@@ -416,3 +416,120 @@ def test_khach_dang_doi_thi_cau_soan_san_trong_o_enter_la_gui_roi_khach_ke_troi_
     p.wait_for_timeout(3000)
     expect(o).to_have_value("Dạ có 5 bàn ngoài hiên ạ")
     tam.goi("DELETE", f"/api/bot-khach/{bot}")
+
+
+def khach_hoi(dia_chi, lan, tam, ten: str, hoi: str) -> str:
+    import httpx
+    with httpx.Client(base_url=f"{dia_chi}/s/khung/{lan.k['ngoai']}") as web:
+        web.headers["X-Phien"] = web.post("/vao").json()["phien"]
+        web.post("/tin", json={"chu": hoi, "ma_tin": uuid.uuid4().hex}).raise_for_status()
+    c = kho.mot(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], "SELECT ma, khach FROM kh_cuoc ORDER BY rowid DESC LIMIT 1")
+    tam.goi("PATCH", f"/api/khach/ho-so/{c['khach']}", ten=ten)
+    return c["ma"]
+
+
+def test_day_mot_dieu_thi_khach_khac_co_cau_tra_loi_ngay_va_noi_ro_ai(p, lan, dia_chi, tam):  # noqa: F811
+    """Còn điều Zero chưa biết thì con trỏ ở ngay ô điền, Enter không gửi câu hẹn lại đi. Điền xong: thẻ kể đúng khách nào nhờ đó có câu trả lời."""
+    from test_bot_khach import THIEU
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    kho.ghi(nao, "UPDATE kh_cuoc SET cho_luc='', can=''")
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot dạy", chuyen_gia="moi", dat={"shop": "Tiệm Sẵn"})["ma"]
+    chua, hoi = THIEU % ("ghế em bé", "ghế em bé", "Có ghế em bé không", "ghế em bé"), "Có ghế em bé không đáp: "
+    roi = '{"tra_loi": "Dạ có 2 ghế em bé ạ", "loai": "hoi", "cau_hoi": [{"hoi": "Có ghế em bé không", "y": "ghế em bé", "dap": "Dạ có 2 ghế", "nguon": "{nguon}"}]}'
+    ma = {t: khach_hoi(dia_chi, lan, tam, t, hoi + chua + " biết rồi [ghế em bé: Có 2 ghế]: " + roi) for t in ("Cô Năm", "Chú Sáu")}
+    tam.goi("POST", f"/api/bot-khach/soan/{ma['Chú Sáu']}", san=True)
+    p.set_viewport_size({"width": 1280, "height": 800})
+    p.goto("/#/khach/" + ma["Cô Năm"])
+    o, dien = p.get_by_role("textbox", name="Trả lời khách"), p.get_by_label("Ghế em bé", exact=True)
+    expect(dien).to_be_focused(timeout=15000)
+    p.wait_for_timeout(600)
+    o.press("Enter")
+    expect(dien).to_be_focused()
+    da_gui = lambda: kho.mot(nao, "SELECT count(*) n FROM kh_tin WHERE cuoc IN (?,?) AND vai<>'khach'", *ma.values())["n"]  # noqa: E731
+    assert da_gui() == 0
+    dien.fill("Có 2 ghế")
+    dien.press("Enter")
+    the = p.locator(".kh-vua-day")
+    expect(the).to_contain_text("vừa dạy Zero 1 điều, 1 khách đang đợi được trả lời ngay nhờ đó. Chú Sáu", timeout=20000)
+    the.get_by_role("button", name="Chú Sáu").click()
+    expect(o).to_have_value("Dạ có 2 ghế em bé ạ", timeout=5000)
+    expect(the).to_contain_text("Trả lời được ngay nhờ điều")
+    assert da_gui() == 0
+    tam.goi("PATCH", "/api/khach/cuoc/" + ma["Cô Năm"], xong=True)
+    p.reload()
+    expect(o).to_have_value("Dạ có 2 ghế em bé ạ")
+    p.wait_for_timeout(600)
+    o.press("Enter")
+    expect(p.locator(".kh-ke")).to_contain_text("dạy Zero 1 điều, 1 khách được trả lời ngay nhờ đó", timeout=10000)
+    tam.goi("DELETE", f"/api/bot-khach/{bot}")
+
+
+def test_tat_tu_soan_san_thi_mo_khach_o_trong_den_khi_bam(p, lan, dia_chi, tam):  # noqa: F811
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot tắt soạn", chuyen_gia="moi", dat={"shop": "Tiệm Sẵn"})["ma"]
+    p.goto("/#/khach/bot")
+    nut = p.get_by_role("switch", name="Tự soạn sẵn khi mở một khách đang đợi")
+    expect(nut).to_be_checked()
+    nut.uncheck()
+    expect(nut).to_be_enabled()
+    ma = khach_hoi(dia_chi, lan, tam, "Dì Bảy", "Mấy giờ đóng cửa đáp: Dạ 9 giờ tối ạ")
+    p.goto("/#/khach/" + ma)
+    o = p.get_by_role("textbox", name="Trả lời khách")
+    expect(o).to_be_focused()
+    p.wait_for_timeout(3000)
+    expect(o).to_have_value("")
+    assert not kho.mot(nao, "SELECT 1 FROM bk_luot WHERE cuoc=?", ma)
+    p.get_by_role("button", name="Zero soạn").click()
+    expect(o).to_have_value("Dạ 9 giờ tối ạ", timeout=10000)
+    tam.goi("PATCH", "/api/bot-khach/tien/soan-san", bat=True)
+    tam.goi("DELETE", f"/api/bot-khach/{bot}")
+
+
+def test_khach_chua_noi_co_thi_bam_co_ngay_tren_don(p, lan, tam):  # noqa: F811
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    co = [{"ten": f"Bạc xỉu {c}", "co": c.capitalize(), "gia": g} for c, g in (("cỡ vừa", 32000), ("cỡ lớn", 39000))]
+    ma = don_khach._them(nao, "don", kho.mot(nao, "SELECT * FROM kh_cuoc WHERE kenh=?", lan.k["ma"]), {"mon": [{"ten": "Bạc xỉu", "sl": 2, "gia": None, "ghi": "ít đường", "chon": co}], "luc": "", "ten": "Lan", "dien_thoai": "0900000001", "dia_chi": "", "ghi": "", "lay": True})
+    p.goto("/#/khach/don")
+    the = p.locator(f'.ung-dung[data-ma="{ma}"]')
+    expect(the).to_contain_text("Bạc xỉu: khách chưa nói cỡ.")
+    expect(the).not_to_contain_text("Còn thiếu")
+    expect(the.get_by_role("button", name="Chỉ xác nhận")).to_be_disabled()
+    the.get_by_role("button", name=re.compile("Cỡ lớn 39.000")).click()
+    expect(the.locator(".kh-mon")).to_have_text(re.compile("2 Bạc xỉu cỡ lớn \\(ít đường\\) x 39.000"))
+    expect(the).to_contain_text(re.compile("Tổng: 78.000"))
+    expect(the.get_by_role("button", name="Chỉ xác nhận")).to_be_enabled()
+    tam.goi("POST", f"/api/don-khach/{ma}/bo")
+
+
+def test_nut_tiep_tren_dien_thoai_mot_dong_ten_dai_cat_o_cuoi(p, lan, dia_chi, tam):  # noqa: F811
+    tam.goi("GET", "/api/toi")
+    dau = khach_hoi(dia_chi, lan, tam, "Em Út", "Cho hỏi chút")
+    khach_hoi(dia_chi, lan, tam, "Công ty Tổ chức Sự kiện và Truyền thông Hoa Nắng Phương Nam", "Báo giá tiệc giúp mình?")
+    p.set_viewport_size({"width": 390, "height": 844})
+    p.goto("/#/khach")
+    p.locator(f'.kh-dong[data-ma="{dau}"]').click()
+    p.get_by_role("textbox", name="Trả lời khách").fill("Dạ em nghe ạ")
+    p.get_by_role("button", name="Gửi", exact=True).click()
+    ten = p.locator(".kh-ke-ten")
+    expect(ten).to_be_visible(timeout=10000)
+    do = ten.evaluate("(e) => { const n = e.closest('button').getBoundingClientRect(), t = e.getBoundingClientRect(), k = e.closest('.kh-ke'); return [t.left - n.left, n.right - t.right, k.scrollWidth - k.clientWidth, k.clientHeight]; }")
+    assert do[0] > 0 and do[1] > 0 and do[2] <= 0 and do[3] < 60
+
+
+def test_dien_thoai_loi_moi_cai_nam_cuoi_man_chao_khong_che_trang_khach(trinh_duyet, dia_chi, tam, lan):  # noqa: F811
+    cx = trinh_duyet.new_context(base_url=dia_chi, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, user_agent="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36")
+    cx.request.post("/api/dang-nhap", data={"ten": "Tâm", "mat_khau": "mat khau"})
+    q = cx.new_page()
+    q.goto("/#/tro-chuyen")
+    moi = q.locator(".nhac-cai")
+    expect(moi).to_have_count(1, timeout=15000)
+    assert moi.evaluate("(e) => getComputedStyle(e).position") == "static"
+    q.goto("/#/khach")
+    expect(q.locator(".kh-dong").first).to_be_visible()
+    expect(moi).to_have_count(0)
+    q.goto("/#/tro-chuyen")
+    moi.get_by_role("button", name="Đóng").click()
+    q.reload()
+    q.wait_for_timeout(2500)
+    expect(moi).to_have_count(0)
+    cx.close()

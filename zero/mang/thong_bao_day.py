@@ -33,7 +33,7 @@ BANG_CHUNG = [
         dich TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, loai TEXT NOT NULL, kin INTEGER NOT NULL DEFAULT 0, loi TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL)""",
 ]
 LOAI = {"viec": "Việc Zero làm xong hoặc bị hỏng", "bam": "Zero đang chờ bấm Đồng ý", "nhac": "Lời nhắc tới giờ", "tra_loi": "Zero trả lời xong lúc đã rời trang"}
-CUA_CHUONG = {"ket_qua": "viec", "hong": "viec", "can_quyet": "bam", "nhac": "nhac"}  # loại ở chuông (bao.LOAI) → loại ở đây
+CUA_CHUONG = {"ket_qua": "viec", "chua_lam": "viec", "hong": "viec", "can_quyet": "bam", "nhac": "nhac"}  # loại ở chuông (bao.LOAI) → loại ở đây
 KIN = {"viec": "Có việc vừa xong", "bam": "Có việc đang chờ {} bấm", "nhac": "Tới giờ một lời nhắc", "tra_loi": "Zero đã trả lời"}
 DOI_XEM = 9.0  # giây chờ xem người dùng còn ở trang không; trang đang mở trước mặt hỏi máy chủ 4 giây một lần
 THU_LAI = (0, 5, 60)  # mạng chập chờn hay hãng đẩy bận: đợi chừng này giây rồi gửi lại

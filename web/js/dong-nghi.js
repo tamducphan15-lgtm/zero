@@ -14,12 +14,15 @@ export function doiCho(o, lam) {
   sau.forEach((k, i) => { const d = cu[i] - k.getBoundingClientRect().top; if (Math.abs(d) > 1) k.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 240, easing: DOI }); });
 }
 
+const LAU = 6; // giây: một ý đứng yên quá chừng này thì cuối dòng đếm giây, để biết Zero vẫn đang nghĩ chỗ đó chứ không treo
+
 // noi(chu): đọc cho người dùng trình đọc màn hình
 export function taoDongNghi(noi = () => {}) {
   const el = h("div", { class: "dong-nghi", "aria-hidden": "true", hidden: true });
-  let y = "", dangDi = false; // y: ý mới nhất; dangDi: dòng cũ đang mờ đi
+  let dem = 0, y = "", dangDi = false; // y: ý mới nhất; dangDi: dòng cũ đang mờ đi
   const mo = (e, k, ms) => itDong.matches ? null : e.animate(k, { duration: ms, easing: RA, fill: "forwards" });
-  function vao() { dangDi = false; if (!y) return; const p = h("p", { class: "y-nghi" }, y); el.replaceChildren(p); mo(p, [{ opacity: 0, transform: "translateY(2px)" }, { opacity: 1, transform: "none" }], 200); }
+  function vao() { dangDi = false; if (!y) return; const p = h("p", { class: "y-nghi" }, y), tu = performance.now(), giay = document.createTextNode(""); el.replaceChildren(p); p.append(giay);
+    clearInterval(dem); dem = setInterval(() => { const s = Math.round((performance.now() - tu) / 1000); if (!p.isConnected) return clearInterval(dem); if (s >= LAU) giay.data = ` · ${s}\u00a0giây`; }, 1000); mo(p, [{ opacity: 0, transform: "translateY(2px)" }, { opacity: 1, transform: "none" }], 200); }
   return { el,
     them(moi) {
       y = moi; el.hidden = false; noi(y);
@@ -27,5 +30,5 @@ export function taoDongNghi(noi = () => {}) {
       const di = el.lastChild && mo(el.lastChild, [{ opacity: 1 }, { opacity: 0 }], 120);
       if (di) { dangDi = true; di.finished.then(vao, vao); } else vao();
     },
-    het() { y = ""; el.replaceChildren(); el.hidden = true; } };
+    het() { y = ""; clearInterval(dem); el.replaceChildren(); el.hidden = true; } };
 }

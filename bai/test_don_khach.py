@@ -5,8 +5,10 @@ from datetime import datetime, timedelta
 from test_bot_khach import bot, cg, kenh_bot, khach_moi, yen  # noqa: F401
 from test_khach import hang, nao  # noqa: F401
 
-from zero import kho
-from zero.mang import don_khach
+import pytest
+
+from zero import kho, kiem_khach
+from zero.mang import bot_khach, don_khach
 
 DON = '{"tra_loi": "Dạ em ghi lại rồi ạ, nhân viên sẽ xác nhận ạ", "loai": "mua", "ho_so": {"ten": "Hoa", "dien_thoai": "0912000111", "dia_chi": "5 Hàng Bông", "ghi": "mặc size L"}, "don": {"kieu": "don", "mon": [{"ten": "áo thun polo", "so_luong": 2}], "luc": "", "chot": true}}'
 
@@ -411,3 +413,34 @@ def test_chuong_ghi_dung_tong_cua_don_va_thoi_doi_bam_khi_don_da_xong(tam, bot, 
     tam.goi("POST", f"/api/don-khach/{d['ma']}/chot", bao=False)
     b = dong()
     assert b["loai"] == "da_xong" and b["da_doc"] and b["tieu_de"].startswith(f"Đơn {d['so']} của ") and b["tieu_de"].endswith("đã xác nhận")
+
+
+HAI_GIA = "1\tMón\tCỡ vừa\tCỡ lớn\n2\tTrà đào cam sả\t45000\t52000\n3\tBạc xỉu\t32000\t39000"
+
+
+@pytest.mark.parametrize("bang", [HAI_GIA, "| Món | Cỡ vừa | Cỡ lớn |\n|---|---|---|\n| Trà đào cam sả | 45.000đ | 52.000đ |\n\n| Bạc xỉu | 32.000đ | 39.000đ |", "- Trà đào cam sả: cỡ vừa 45.000đ, cỡ lớn 52.000đ\n- Bạc xỉu size M 32k, size L 39k"])
+def test_khach_noi_co_nao_thi_don_lay_dung_gia_co_do(bang):
+    n = kiem_khach.doc_nguon(bang)
+    don = lambda hoi, *mon: bot_khach._don_that({"kieu": "don", "mon": [{"ten": t, "so_luong": sl, "ghi": g} for t, sl, g in mon]}, n, hoi, hoi)  # noqa: E731
+    d = don("8 trà đào cam sả cỡ lớn ít đá với 5 bạc xỉu cỡ vừa", ("Trà đào cam sả", 8, "cỡ lớn, ít đá"), ("Bạc xỉu", 5, "cỡ vừa"))
+    assert d["tong"] == 576_000 and [(m["gia"], m["ghi"]) for m in d["mon"]] == [(52_000, "ít đá"), (32_000, "")] and "lớn" in d["mon"][0]["ten"]
+    assert don("lấy 2 ly to nha", ("trà đào", 2, ""))["tong"] == 104_000  # model quên ghi cỡ, cả cuộc khách chỉ nói một cỡ
+    m, = don("lấy 2 bạc xỉu, vừa nãy em hỏi đó", ("Bạc xỉu", 2, ""))["mon"]
+    assert m["gia"] is None and [c["gia"] for c in m["chon"]] == [32_000, 39_000]
+    assert don("lấy 2 bạc xỉu", ("Bạc xỉu", 2, "cỡ lớn"))["mon"][0]["gia"] is None  # cỡ do model tự nghĩ ra thì không nhận
+
+
+def test_khach_chua_noi_co_thi_bam_mot_co_la_xong_va_bot_khong_xoa_mat(tam, khach_moi, nao):  # noqa: F811
+    k = khach_moi()
+    k.nhan("Đặt 2 bạc xỉu, 0909")
+    c = kho.mot(nao, "SELECT * FROM kh_cuoc WHERE ngoai=?", k.ma)
+    mon = {"ten": "Bạc xỉu", "sl": 2, "gia": None, "ghi": "ít đường", "chon": [{"ten": "Bạc xỉu cỡ vừa", "co": "Cỡ vừa", "gia": 32_000}, {"ten": "Bạc xỉu cỡ lớn", "co": "Cỡ lớn", "gia": 39_000}]}
+    ma = don_khach._them(nao, "don", c, {"mon": [mon], "luc": "", "ten": "Lan", "dien_thoai": "0900000001", "dia_chi": "", "ghi": "", "lay": True})
+    assert "giá" in tam.goi("POST", f"/api/don-khach/{ma}/chot", 400, bao=False)["loi"]
+    r = tam.goi("POST", f"/api/don-khach/{ma}/chon", mon=0, chon=1)
+    assert (r["tong"], r["thieu"], r["chan"], r["mon"][0]["ten"], r["mon"][0]["ghi"]) == (78_000, [], "", "Bạc xỉu cỡ lớn", "ít đường")
+    don_khach.tu_bot(nao, {"dat": {"muc_tien": 0}}, c["ma"], {"kieu": "don", "mon": [mon], "luc": "", "chot": False, "lay": True})  # khách nhắn thêm, bot nghe lại đơn mà vẫn không rõ cỡ
+    assert don_khach.ra(nao, don_khach.lay(nao, ma))["tong"] == 78_000
+    tam.goi("POST", f"/api/don-khach/{ma}/chon", 409, mon=0, chon=0)
+    tam.goi("POST", f"/api/don-khach/{ma}/chot", bao=False)
+    assert kho.mot(nao, "SELECT dung FROM dk_don WHERE ma=?", ma)["dung"] == 1  # điền chỗ khách chưa nói thì không phải bot lên sai

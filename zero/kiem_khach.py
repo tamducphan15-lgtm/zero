@@ -43,6 +43,7 @@ class Mon:
     hang: bool  # hàng hay dịch vụ bán được; sai là dòng phí, quy định
     dong: str
     tu: list[str] = field(default_factory=list)
+    cot: dict[str, float] = field(default_factory=dict)  # món nhiều giá: tên cột hay cỡ → giá, "Cỡ lớn" → 52000
 
 
 @dataclass
@@ -101,21 +102,47 @@ def _o_ten(dong: str) -> str:
     return re.sub(r"(?:giá|gia|chỉ|còn|là|từ|[:\-\u2013=(,])\s*$", "", re.sub(r"^\s*(?:[-*•+]|\d+[.)])\s*", "", truoc).strip(), flags=re.I).strip(" *:-\u2013=(,")
 
 
+_CO = {"S": "nho|s|small", "M": "vua|m|medium|trung", "L": "lon|l|to|large|big", "XL": "xl|dai"}
+_CO_CUOI = re.compile(r"[\s:,(\-]+((?:(?:cỡ|size|sz|ly|loại)\s+)?(?:nhỏ|vừa|trung|lớn|S|M|L|XL))$", re.I)
+
+
+def cac_co(chu: str, ro: bool = False) -> set[str]:
+    """Cỡ nhắc tới trong chữ: {"M", "L"}. `ro`: chỉ khi nói rõ là cỡ, như "ly lớn", "size L", để "vừa nãy" không thành cỡ vừa."""
+    return {k for k, m in _CO.items() if re.search(rf"\b(?:{'(?:co|size|sz|ly|coc|loai|phan|hop) (?:' if ro else '(?:'}{m}))\b", gon(chu))}
+
+
+def _o_bang(dong: str) -> list[str]:
+    return [x.strip(" *") for x in re.split(r"\t|\|", dong.split(": |", 1)[-1].strip().strip("|"))] if "\t" in dong or dong.count("|") > 1 else []
+
+
+def _cot(than: str, t: list, dau: list[str]) -> dict[str, float]:
+    """Mỗi giá của một dòng tên là gì: tên cột của bảng, hay chữ đứng ngay trước giá. Có giá nào không rõ tên thì thôi cả dòng."""
+    if o := _o_bang(than):
+        co = [(dau[i], g[0][0]) for i, x in enumerate(o) if (g := tien(x))] if len(o) == len(dau) else []
+    else:
+        co = [(m[1], v) for i, (v, _, a, _, _) in enumerate(t) if (m := _CO_CUOI.search(" " + than[t[i - 1][3] if i else 0:a].rstrip(" :=(")))]
+    return dict(co) if len(co) == len(t) == len({gon(k) for k, _ in co}) and all(gon(k) for k, _ in co) else {}
+
+
 @lru_cache(maxsize=32)
 def doc_nguon(chu: str) -> Nguon:
-    mon, phi = [], False  # phi: đang ở mục nói về giao hàng, quy định, nên các dòng của nó không phải hàng
+    mon, phi, dau = [], False, []  # dau: hàng tên cột gần nhất. phi: đang ở mục nói về giao hàng, quy định, nên các dòng của nó không phải hàng
     for d in chu.splitlines():
         muc = re.match(r"[^|\t]{2,60}?: (?=[-*|])", d)
         if muc or not d.strip():
             phi = bool(muc and _KHONG_PHAI_HANG.search(gon(muc[0])))
         than = d[muc.end():] if muc and tien(d[muc.end():]) else d
         if not (t := tien(than)):
+            if (o := _o_bang(d)) and any(gon(x) for x in o):
+                dau = o
             if _HET.search(kho.bo_dau(d)) and (ten := re.split(r"[:|\t(]| - | đang | tạm | hết ", than.strip(" -*|"))[0].strip()) and len(ten) < 60:
                 mon.append(Mon(ten, [], True, True, d, gon(ten).split()))
             continue
         ten = _o_ten(than)
         if 1 < len(ten) < 90 and (tu := gon(ten).split()):
-            mon.append(Mon(ten, [x[0] for x in t], bool(_HET.search(kho.bo_dau(d))), not phi and not _KHONG_PHAI_HANG.search(" ".join(tu)) and len(tu) < 12, d, tu))
+            mon.append(Mon(ten, [x[0] for x in t], bool(_HET.search(kho.bo_dau(d))), not phi and not _KHONG_PHAI_HANG.search(" ".join(tu)) and len(tu) < 12, d, tu, cot := _cot(than, t, dau) if len(t) > 1 else {}))
+            if cot and not _o_bang(than):  # "Trà đào: cỡ vừa 45.000đ, cỡ lớn 52.000đ" thì tên món là Trà đào
+                mon[-1].ten = _CO_CUOI.sub("", ten).strip(" :,(-")
     g = gon(chu)
     return Nguon(chu, mon, g, set(g.split()), sorted({x[0] for x in tien(chu)}))
 
@@ -193,7 +220,7 @@ def _phut(m) -> set[int]:
         return set()
     if buoi in ("chieu", "toi", "dem", "trua") and g < 12 and not (buoi == "trua" and g > 9):
         return {(g + 12) * 60 + p}
-    return {g * 60 + p} if buoi or g > 12 else {g * 60 + p, (g + 12) * 60 + p}
+    return {g * 60 + p} if buoi or not 0 < g < 13 else {g * 60 + p, (g + 12) * 60 + p}
 
 
 def hen_luc(luc: str, nay: datetime) -> datetime | None:

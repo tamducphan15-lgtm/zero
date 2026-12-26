@@ -5,7 +5,6 @@
 .day-may .ud-dau .hang { flex: none; flex-wrap: nowrap; }
 .day-loai { display: flex; align-items: center; gap: var(--space-8); min-height: 32px; }
 .day-loai input { flex: none; width: 18px; height: 18px; accent-color: var(--accent2-solid); }
-.nhac-cai { position: fixed; z-index: 30; left: var(--space-8); right: var(--space-8); top: calc(var(--topbar-h) + var(--space-8)); display: flex; align-items: center; gap: var(--space-10); padding: var(--space-8) var(--space-12);
-  background: var(--panel-solid); border: 1px solid var(--border); border-radius: var(--radius-12); font-size: var(--fs-14); }
+.nhac-cai { display: flex; align-items: center; gap: var(--space-10); padding: var(--space-8) var(--space-12); border-top: 1px solid var(--hairline); color: var(--text2); font-size: var(--fs-14); }
 .nhac-cai > svg { flex: none; }
 .nhac-cai > span { flex: 1; }
