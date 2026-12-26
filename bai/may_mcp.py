@@ -15,7 +15,8 @@ CONG_CU = [{"name": "doanh_thu", "description": "Doanh thu theo ngày", "inputSc
            {"name": "xoa_don", "description": "Xoá hẳn một đơn", "inputSchema": TRONG}]
 if "--hop-thu" in sys.argv:
     CONG_CU += [{"name": "hop_thu_moi", "description": "Đọc các thư mới trong hộp thư", "inputSchema": TRONG}, {"name": "gui_email", "description": "Gửi một email", "inputSchema": TRONG},
-                {"name": "dang_bai", "description": "Đăng một bài lên trang", "inputSchema": TRONG}]
+                {"name": "dang_bai", "description": "Đăng một bài lên trang", "inputSchema": TRONG},
+                {"name": "xuat_hoa_don", "description": "Xuất hóa đơn", "inputSchema": {"type": "object", "properties": {"so_tien": {"type": "number", "description": "đơn vị nghìn đồng"}}}}]
 if "--don-dai" in sys.argv:
     CONG_CU.append({"name": "liet_ke_don", "description": "Mọi đơn", "inputSchema": TRONG})
 for dong in sys.stdin:

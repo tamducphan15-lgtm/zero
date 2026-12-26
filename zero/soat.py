@@ -5,7 +5,7 @@ import json
 import re
 import time
 
-from . import dong_co, hoc, hoi_thoai, kho, khoa, kiem, loi_dan, luot, nhat_ky, quyen
+from . import dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, kiem, loi_dan, luot, nhat_ky, quyen
 from .loi import Loi
 from .nguoi import co_may
 
@@ -199,6 +199,19 @@ async def _cham(l: "luot.Luot", ban: "kiem.LuotXong", nghi: list[dict]) -> dict:
                             da_biet=loi_dan.da_biet(l), trang=_tren_trang(l), xung=loi_dan.xung(l.nguoi), bo_nao=l.bo_nao, vet=l.kiem, tru=l.vet.get("model") or "")
 
 
+def _cong_cu_ung_dung(bo_nao: str, buoc: list[dict]) -> str:
+    """Mô tả và ý nghĩa từng tham số của công cụ ứng dụng đã gọi. Thiếu nó thì người soát thấy 7250 (nghìn đồng) lại tưởng là gửi sai 7.250.000."""
+    ra = {}
+    for b in buoc:
+        ten = ket_noi.mo_goi(b["ten"], b["tham_so"])[0]
+        if ten in ra or not ten.startswith("mcp__") or ten.startswith("mcp__zero__") or not (h := ket_noi.theo_slug(bo_nao, ten.split("__", 2)[1])):
+            continue
+        if t := next((t for t in ket_noi.cong_cu_da_luu(bo_nao, h["ma"]) if ket_noi.lam_sach(t.name) == ten.split("__", 2)[2]), None):
+            o = "; ".join(f"{k}: {v['description']}" for k, v in (t.inputSchema.get("properties") or {}).items() if isinstance(v, dict) and v.get("description"))
+            ra[ten] = f"- {t.name}: {gon(t.description or '', 600)}" + (f" Tham số: {gon(o, 900)}" if o else "")
+    return "\n".join(ra.values())
+
+
 async def nguoi_soat(ban: "kiem.LuotXong", nghi: list[dict], model: str, ke: str = "", bai_hoc: str = "", ten: str = "Tâm", tep_moi: list = (), vao_vet: dict | None = None, them: str = "", da_biet: str = "", trang: str = "", xung: str = "", **may) -> dict:
     """Model khác đọc câu trả lời cùng bằng chứng, trả về {dat, vi_sao, trich}. `Zero do --cham` gọi thẳng vào đây để đo chính người soát. `may`: bo_nao, vet, tru của `hoi_json`."""
     buoc = "\n".join(f"- {b['nhan']} [{ {'xong': 'xong', 'tu_choi': 'người dùng không cho, CHƯA làm'}.get(b['trang_thai'], 'HỎNG') }] "
@@ -212,6 +225,7 @@ async def nguoi_soat(ban: "kiem.LuotXong", nghi: list[dict], model: str, ke: str
             f"# Trang Zero\nLời dặn sẵn cho Zero, nói đúng về nút, thẻ, chuông của trang. Dùng để hiểu câu trả lời, không dùng để bắt lỗi:\n{loi_dan.ve_trang(ten)}{trang}",
             f"# Câu của người dùng, tên {ten}\n{loi_dan.kem_gio(ban.cau)}",
             f"# Các bước đã chạy thật\n{gon(buoc, 60_000) or '(không có bước nào)'}",
+            *([f"# Công cụ ứng dụng đã dùng\nĐơn vị và ý nghĩa tham số theo lời của ứng dụng, dùng để hiểu các bước ở trên:\n{cc}"] if may.get("bo_nao") and (cc := _cong_cu_ung_dung(may["bo_nao"], [*ban.truoc, *ban.buoc])) else []),
             f"# Tệp vừa thay đổi trong thư mục làm việc\n{tep or '(không có)'}",
             "# Code nghi\n" + ("\n".join("- " + d["chi_tiet"] for d in nghi) or "(không)"),
             f"# Câu trả lời cần soát\n{ban.tra}"]), LOI_SOAT.format(xung=xung or "xưng hô như trong câu trả lời"), KHUON_SOAT, kho.goc, model, vao_vet, **may)

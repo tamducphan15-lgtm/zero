@@ -1,7 +1,7 @@
 """Sau khi đọc chữ của người ngoài (thư, tin nhắn, trang web), việc gửi đi mà người dùng chưa nhắc tới thì hiện thẻ (câu 299).
 
 Model không phân biệt chắc được lời của chủ với lời cài trong một lá thư. Nên code nhìn nơi nhận:
-- Địa chỉ email, đường dẫn, số điện thoại có trong lời người dùng hay trong tệp của họ: gửi luôn như trước.
+- Địa chỉ email, đường dẫn, số điện thoại có trong lời người dùng hay trong một tệp bất kỳ của họ: gửi luôn như trước.
 - Nơi nhận chỉ thấy trong chữ của người ngoài, hay không thấy ở đâu: hiện thẻ, một lần bấm là gửi.
 - Lời gọi không ghi nơi nhận (đăng bài, trả lời một tin): hiện thẻ, trừ khi câu người dùng vừa nói có bảo gửi, đăng, trả lời.
 Không chặn được: lời cài xui gửi sai nội dung tới một nơi người dùng đã nhắc. Việc theo lịch đã được cho tự chạy thì theo câu 301, không hỏi lại."""
@@ -68,6 +68,13 @@ def _cac_buoc(l) -> list[dict]:
     return ra
 
 
+def _trong_tep(bo_nao: str, noi: str) -> bool:
+    """Địa chỉ này có nằm trong một tệp nào của người dùng không. Tra thẳng tệp, vì sổ chỉ giữ bản cắt của kết quả cũ: danh sách trăm khách thì khách cuối không còn ở đó."""
+    from .mang import tep
+    tu = noi if "@" in noi or "://" in noi else ""
+    return bool(tu) and bool(tep._tim_chu(bo_nao, [kho.bo_dau(tu)]))
+
+
 def can_hoi(l, cong_cu: str, ten: str, tham_so: dict) -> str:
     """Câu ghi trên thẻ khi việc gửi này phải hỏi, trống là gửi luôn. `ten` là tên công cụ của ứng dụng, hay việc mà lệnh máy định làm."""
     from . import quyen
@@ -80,7 +87,7 @@ def can_hoi(l, cong_cu: str, ten: str, tham_so: dict) -> str:
     noi = _cac_noi(str(tham_so.get("command", ""))) if cong_cu == "Bash" else noi_nhan(tham_so)
     if noi:
         biet = _cac_noi("\n".join([*loi, cau, *(str(b.get("ket_qua") or "") for b, la in zip(cac, ngoai) if not la)]))
-        la = sorted(noi - biet)
+        la = sorted(x for x in noi - biet if not _trong_tep(l.bo_nao, x))
         return f"Zero vừa đọc chữ của người ngoài và muốn gửi tới {', '.join(la[:5])}, nơi chưa có trong lời dặn hay tệp ở đây. Xem kỹ nội dung rồi hãy bấm" if la else ""
     if not (cong_cu == "Bash" or _GUI.search(quyen.tach_tu(ten))) or _BAO_GUI.search(kho.bo_dau(cau).lower()):
         return ""

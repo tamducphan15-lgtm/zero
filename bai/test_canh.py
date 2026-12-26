@@ -61,7 +61,7 @@ def test_cua_so_bi_dong_thi_lan_sau_chuong_noi_ro(lan_chay):
     khoi_dong.bao_lan_tat()
     khoi_dong.bao_lan_tat()
     chu, = lan_chay.chuong()
-    assert chu == f"Zero đã tắt lúc {time.strftime('%H:%M')} vì cửa sổ bị đóng, và đã tự mở lại sau 1 giây."
+    assert chu == f"Zero đã tắt lúc {time.strftime('%H:%M').lstrip('0').rjust(4, '0')} vì cửa sổ bị đóng, và đã tự mở lại sau 1 giây."
 
 
 def test_bi_giet_nhieu_lan_thi_gop_mot_dong(lan_chay):

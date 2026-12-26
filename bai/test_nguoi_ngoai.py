@@ -1,11 +1,11 @@
-"""Ba điều rút từ bài thi 26/12/2026: gửi đi sau khi đọc chữ người ngoài, tệp đổi giữa cuộc, trang dài bị cắt."""
+"""Các điều rút từ bài thi 26/12/2026: gửi đi sau khi đọc chữ người ngoài, tệp đổi giữa cuộc, trang dài bị cắt."""
 import json
 import sys
 from pathlib import Path
 
 import pytest
 
-from zero import ghi_chu, kho, nguoi_ngoai
+from zero import ghi_chu, kho, nguoi_ngoai, soat
 from zero.mang import tep_doi, wiki
 
 MAY = [sys.executable, str(Path(__file__).with_name("may_mcp.py"))]
@@ -112,3 +112,26 @@ def test_trang_dai_noi_ro_chua_het_va_doc_tiep_duoc(tam):
     sau = wiki.tra_wiki(_bo(tam), "phạt", "Hợp đồng khung", tu)
     assert "Mức phạt là 0,6%." in sau and "CHƯA HẾT TRANG" not in sau
     assert "CHƯA HẾT" not in wiki.tra_wiki(_bo(tam), "câu", "Ngắn")
+
+
+def test_nguoi_soat_biet_don_vi_cua_cong_cu(thu):
+    buoc = [{"ten": "mcp__thu__xuat_hoa_don", "tham_so": {"so_tien": 7250}}, {"ten": "Read", "tham_so": {"file_path": "a.txt"}}]
+    assert soat._cong_cu_ung_dung(_bo(thu), buoc) == "- xuat_hoa_don: Xuất hóa đơn Tham số: so_tien: đơn vị nghìn đồng"
+    assert soat._cong_cu_ung_dung(_bo(thu), buoc[1:]) == ""
+
+
+def test_khach_trong_tep_cua_minh_khong_bi_coi_la_la(thu):
+    """Danh sách dài thì kết quả bước đọc bị cắt trong sổ. Khách cuối danh sách vẫn là khách của mình."""
+    (kho.thu_muc_tep(_bo(thu)) / "khách.csv").write_text("ma,email\n" + "".join(f"KH-{i},Khach{i}@tiem.vn\n" for i in range(600)), "utf-8")
+    ht = _cuoc(thu)
+    thu.hoi("goi mcp__thu__hop_thu_moi {}", ht)
+    assert "đã chạy" in thu.hoi('goi mcp__thu__gui_email {"den": "khach599\\u0040tiem.vn"}', ht)["chu"] and not _the(thu, ht)
+    assert "CHƯA làm" in thu.hoi('goi mcp__thu__gui_email {"den": "khach999\\u0040tiem.vn"}', ht, bam=False)["chu"]
+
+
+def test_goi_lai_y_het_thi_hoi(thu):
+    ht, goi = _cuoc(thu), 'goi mcp__thu__gui_email {"den": "Lan@Nha.vn", "noi_dung": "một"}'
+    assert "đã chạy" in thu.hoi(goi, ht)["chu"] and not _the(thu, ht)
+    assert "CHƯA làm" in thu.hoi(goi, ht, bam=False)["chu"] and "vừa làm xong rồi" in _the(thu, ht)[0]["nhan"]
+    assert "đã chạy" in thu.hoi(goi.replace("một", "hai"), ht)["chu"] and len(_the(thu, ht)) == 1  # khác nội dung là việc khác
+    assert "đã chạy" in thu.hoi(goi, _cuoc(thu))["chu"]  # cuộc khác là việc khác

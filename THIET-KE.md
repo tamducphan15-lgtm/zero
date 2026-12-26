@@ -55,6 +55,8 @@ Chọn trong kho, hoặc dán địa chỉ MCP, câu lệnh, đoạn JSON `mcpSe
 **Gửi đi sau khi đọc chữ người ngoài** (`nguoi_ngoai.py`, câu 299, anh đồng ý thêm ngày 26/12/2026 sau bài thi với Javis): trong cuộc đã đọc thư, tin nhắn, trang web, lời gọi gửi tới một địa chỉ chưa có trong lời người dùng
 hay trong tệp của họ thì hiện thẻ, ghi rõ địa chỉ. Địa chỉ đã biết thì gửi luôn. Đăng bài hay trả lời mà lời gọi không ghi nơi nhận thì hiện thẻ, trừ khi câu vừa rồi bảo gửi. Việc theo lịch theo luật riêng của nó (câu 301).
 Không chặn được lời cài xui gửi sai nội dung tới nơi người dùng đã nhắc.
+**Gọi lại y hệt** (`quyen.vua_lam`): việc gửi, tạo giống từng chữ một việc vừa xong trong cuộc này chưa tới một giờ thì hiện thẻ, trừ khi câu vừa rồi bảo làm lại. **Lời sửa trái tài liệu**: chưa đổi đáp số, chưa ghi bài học, nói tài liệu ghi gì rồi hỏi.
+**Người soát** được đọc mô tả và đơn vị tham số của công cụ ứng dụng, để không báo nhầm 7250 nghìn đồng là sai.
 
 `hoi_truoc` bật sẵn khi MCP ghi `destructiveHint`, hoặc tên, mô tả nói tới xoá, chi tiền, chuyển tiền, hoàn tiền; người đổi được từng cái.
 Lỗi nối hiện nguyên văn kèm cách sửa.

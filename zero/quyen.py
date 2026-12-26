@@ -1,11 +1,14 @@
 """Một chỗ quyết công cụ nào chạy luôn, công cụ nào hỏi trước, công cụ nào không được."""
+import asyncio
+import json
 import os
 import re
 import tempfile
+from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import ket_noi, kho, kho_git, luot, mang, nguoi_ngoai, sinh_tep, theo_lich
+from . import ket_noi, kho, khoa, kho_git, luot, mang, nguoi_ngoai, sinh_tep, theo_lich
 from .mang import bang_viec
 from .nguoi import co_may
 
@@ -155,6 +158,21 @@ def zero_ghi(ten: str, a: dict) -> bool:
     return ten not in DOC_DUOC and not (ten == "viec_cua_toi" and a.get("lam") == "xem") and not CHI_DOC.match(tach_tu(ten))
 
 
+_LAM_LAI = re.compile(r"\b(?:gui|lam|xuat|dang|chuyen|goi|tao) lai\b|\blan nua\b|\bthem (?:mot )?(?:lan|ban|cai)\b")
+
+
+def vua_lam(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) -> bool:
+    """Lời gọi y hệt đã chạy trong lượt này, hay trong cuộc này chưa tới một giờ trước. Gửi hai lá thư, xuất hai hoá đơn giống nhau hầu như luôn là nhầm: model quên, hay máy tắt ngang rồi làm lại."""
+    if l.goc.hoi and _LAM_LAI.search(kho.bo_dau(l.goc.hoi.get("chu") or "").lower()):
+        return False
+    cu = [b for m in (l, l.goc) for ma, b in m.buoc.items() if ma != buoc]
+    if l.hoi_thoai and not l.goc.lan:
+        tu = (datetime.now().astimezone() - timedelta(hours=1)).isoformat(timespec="seconds")
+        cu += [b for h in kho.doc(l.bo_nao, "SELECT cac_buoc FROM tin WHERE hoi_thoai=? AND vai='zero' AND luc>=?", l.hoi_thoai, tu) for b in json.loads(h["cac_buoc"]) if b.get("ma") != buoc]
+    y_het = khoa.che(luot._cat(tham_so), l.bi_mat)
+    return any(b["ten"] == cong_cu and b["tham_so"] == y_het and b["trang_thai"] == "xong" for b in cu)
+
+
 async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None = None) -> tuple[str, dict]:
     """Trả về (lý do không cho chạy, trống là cho; tham số được chạy)."""
     ten_that, ts_that = ket_noi.mo_goi(cong_cu, tham_so)
@@ -186,8 +204,10 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
         gui_di = that and not nguoi_ngoai.la_doc(ten, mo_ta)
     else:
         ten, gui_di = that, that == _LOAI_LENH[-1][0]
-    if gui_di and not can_the and not l.goc.lan and (vi_sao := nguoi_ngoai.can_hoi(l, cong_cu, ten, ts_that)):
+    if gui_di and not can_the and not l.goc.lan and (vi_sao := await asyncio.to_thread(nguoi_ngoai.can_hoi, l, cong_cu, ten, ts_that)):
         can_the, nhan = True, f"{vi_sao}. {nhan}"
+    if that and not can_the and cong_cu.startswith("mcp__") and not nguoi_ngoai.la_doc(ten, mo_ta) and await asyncio.to_thread(vua_lam, l, cong_cu, tham_so, buoc):
+        can_the, nhan = True, f"Việc y hệt này vừa làm xong rồi. Có làm thêm một lần nữa không? {nhan}"
     if don := that and not can_the and bang_viec.don_dap(l):
         can_the, nhan = True, f"Việc này đã gửi hay sửa {bang_viec.GUI_NHIEU} lần trong {bang_viec.GUI_TRONG // 60} phút. Có cho làm tiếp không? Lần kế tiếp: {nhan}"
     if (can_the or cong_cu.startswith("mcp__")) and (duyet := luot.dung_the(l, cong_cu, buoc)) is not None:

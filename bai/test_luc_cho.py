@@ -1,4 +1,5 @@
 """Trò chuyện lúc chờ và lúc đọc, trong trình duyệt thật: ý nghĩ thành lời, màn đứng yên khi chữ chảy, tệp sinh ra trước mắt, hàng nút gọn, thẻ hỏi đọc được."""
+import time
 import json
 import re
 
@@ -336,7 +337,7 @@ def test_go_cau_moi_luc_cau_truoc_dang_soat_thi_zero_lam_ngay(p):  # noqa: F811
 @pytest.mark.parametrize("rong, thu", [(1280, False), (1040, True), (900, True), (820, True), (700, False)])
 def test_gui_cau_dau_thi_ban_mo_di_van_dung_dang_cu(p, tam, rong, thu):  # noqa: F811
     """Bản chép của bàn đo suốt quãng nó còn trên màn: các cột phải đứng đúng chỗ như trước khi bấm."""
-    tam.goi("POST", "/api/cua-toi", loai="viec", ten="Gọi thợ sửa máy xay", luc="2026-12-26")
+    tam.goi("POST", "/api/cua-toi", loai="viec", ten="Gọi thợ sửa máy xay", luc=time.strftime("%Y-%m-%d"))
     p.set_viewport_size({"width": rong, "height": 800})
     p.evaluate("(thu) => localStorage.setItem('zero.thu_ben', thu ? '1' : '')", thu)
     p.goto(p.url.split("#")[0] + "#/tro-chuyen")
