@@ -640,13 +640,15 @@ def test_trang_ung_dung_loc_bang_hang_vien_nhieu_qua_thi_vao_thuc_don_them(p):
     loc = p.get_by_role("group", name="Lọc ứng dụng")
     tat_ca = int(loc.get_by_role("button", name="Tất cả").locator("small").inner_text())
     expect(p.locator(".kho-muc")).to_have_count(tat_ca)
+    loc.get_by_role("button", name="Thêm", exact=True).click()  # việc của tiệm đứng trước, Google nằm trong thực đơn
     loc.get_by_role("button", name="Google").click()
     expect(p.locator(".kho-muc")).to_have_count(int(loc.get_by_role("button", name="Google").locator("small").inner_text()))
     expect(loc.get_by_role("button", name="Google")).to_have_attribute("aria-pressed", "true")
     p.get_by_role("searchbox", name="Tìm ứng dụng").fill("kiot")  # gõ là tìm trong mọi ứng dụng
     expect(p.locator(".kho-muc strong")).to_have_text(["KiotViet"])
     expect(loc.get_by_role("button", name="Tất cả")).to_have_attribute("aria-pressed", "true")
-    expect(loc.get_by_role("button", name="Đã nối")).to_be_hidden()  # chưa nối gì thì dòng số 0 không hiện
+    da = loc.get_by_role("button", name="Đã nối")
+    san = int(da.locator("small").inner_text()) if da.is_visible() else 0  # kênh của khách mà bài trước đã nối cũng tính là đã nối
     p.get_by_role("button", name="Thêm ứng dụng khác").click()
     expect(p.get_by_role("dialog").get_by_role("textbox")).to_be_focused()
     p.get_by_role("dialog").get_by_role("textbox").fill(json.dumps({"mcpServers": {"Sổ quán": {"command": sys.executable, "args": [str(Path(__file__).with_name("may_mcp.py"))]}}}))
@@ -654,11 +656,11 @@ def test_trang_ung_dung_loc_bang_hang_vien_nhieu_qua_thi_vao_thuc_don_them(p):
     the = p.locator(".ung-dung", has_text="Sổ quán")
     expect(the).to_be_visible(timeout=20_000)
     expect(p.get_by_role("dialog")).to_have_count(0)
-    expect(loc.get_by_role("button", name="Đã nối").locator("small")).to_have_text("1")
-    expect(p.locator(".kho-muc")).to_have_count(0)
+    expect(da.locator("small")).to_have_text(str(san + 1))
+    expect(p.locator(".kho-muc")).to_have_count(san)
     the.get_by_role("button", name="Gỡ").click()
     p.get_by_role("dialog").get_by_role("button", name="Gỡ", exact=True).click()
-    expect(loc.get_by_role("button", name="Đã nối").locator("small")).to_have_text("0")
+    expect(da.locator("small")).to_have_text(str(san))
     p.reload()
     assert loc.locator("> button:visible").count() <= 6  # năm viên và nút Thêm
     loc.get_by_role("button", name="Thêm", exact=True).click()

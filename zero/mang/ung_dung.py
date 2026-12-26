@@ -74,7 +74,8 @@ async def goi(l, ten: str, a: dict) -> str:
 def _noi(l, a: dict) -> str:
     ten, co = str(a["ten"]).strip(), kho.doc(l.bo_nao, "SELECT ma, ten, dich_vu, trang_thai, bat FROM ket_noi ORDER BY rowid")
     trong_kho = kho_ung_dung.tim(ten)[:1]
-    that = {kho_ung_dung.that(m["ma"])["ma"] for m in trong_kho}
+    that = {x for m in trong_kho for x in (m["ma"], kho_ung_dung.that(m["ma"])["ma"])}
+    ngoai = kho_ung_dung.tim_ngoai(ten)
     khoa_ten = kho.bo_dau(ten).lower()
     da = [k for k in co if k["dich_vu"] and k["dich_vu"] in that or khoa_ten in kho.bo_dau(k["ten"]).lower() or len(k["ten"]) > 3 and kho.bo_dau(k["ten"]).lower() in khoa_ten]
     if da and a.get("them_tai_khoan"):
@@ -85,10 +86,16 @@ def _noi(l, a: dict) -> str:
             cong_ung_dung.hien(l, {"ma": k["ma"]})
         return "\n".join(f"{k['ten']}: {'đang tắt, bấm Bật ở thẻ' if not k['bat'] else {'tot': 'đã nối và chạy tốt', 'dang_nhap': 'cần đăng nhập, bấm Đăng nhập ở thẻ', 'can_khoa': 'cần khoá, nhập ở thẻ'}.get(k['trang_thai'], 'đang lỗi, xem ở thẻ')}." for k in da) + (
             "\nThẻ đã hiện dưới câu trả lời. Muốn thêm tài khoản khác thì gọi lại với them_tai_khoan.")
+    if ngoai and ngoai.get("kenh"):
+        return "Kênh khách nhắn tới (Zalo OA, Zalo Bot, Zalo cá nhân, Messenger, Telegram của tiệm, Threads, khung chat website) nối ở trang Khách, thẻ Kênh, không nối ở đây. Nói người dùng mở trang đó rồi chọn kênh. Zalo OA cần gói Tăng trưởng, 2,5 triệu đồng mỗi năm; nối nick Zalo cá nhân thì Zalo có thể khoá nick. Còn tự nhắn với Zero qua Telegram thì nối ở cuối trang Ứng dụng."
+    if ngoai and not a.get("dia_chi"):
+        thay = ", ".join(kho_ung_dung.lay(x)["ten"] for x in ngoai["thay"])
+        return (f"Chưa nối thẳng được {ngoai['ten']}. {ngoai['vi_sao']}" + (f" Nối được: {thay}. Hỏi người dùng đang dùng cái nào, rồi gọi lại với tên đó." if thay else "")
+                + (f" Tài liệu của hãng: {ngoai['tai_lieu']}. Đọc nó, nói người dùng cách lấy khoá, rồi thử nối." if ngoai["tai_lieu"] else " Nói thẳng như vậy, đừng hứa."))
     if trong_kho:
         m = kho_ung_dung.ra(trong_kho[0]["ma"])
         cong_ung_dung.hien(l, {"kho": m["ma"]})
-        cach = {"dang_nhap": "bấm Đăng nhập rồi cho phép ở trang của hãng", "khoa": "làm theo các bước lấy khoá ghi trên thẻ rồi dán vào ô ở đó", "lenh": "làm theo các bước ghi trên thẻ", "ma_rieng": "làm theo các bước ghi trên thẻ để lấy Client ID"}[m["cach"]]
+        cach = {"dang_nhap": "bấm Đăng nhập rồi cho phép ở trang của hãng", "khoa": "làm theo các bước lấy khoá ghi trên thẻ rồi dán vào ô ở đó", "lenh": "làm theo các bước ghi trên thẻ", "ma_rieng": "làm theo các bước ghi trên thẻ để lấy Client ID", "khong_khoa": "bấm Nối, không cần khoá"}[m["cach"]]
         return f"Đã hiện thẻ nối {m['ten']} dưới câu trả lời" + (f" (đi qua {m['qua']})" if m["qua"] else "") + f". Nói người dùng {cach}. {m['luu_y']} Trả lời một, hai câu, đừng chép lại các bước."
     if dia_chi := str(a.get("dia_chi") or "").strip():
         if not re.fullmatch(r"https?://[^\s?#]+", dia_chi):
@@ -198,19 +205,28 @@ def hinh_ket_noi(ma: str, v: str = "", b: str = Depends(bo)):
 @router.get("/api/ung-dung/kho")
 async def ds_kho(b: str = Depends(bo)) -> list[dict]:
     hinh_ung_dung.bu(b)
-    return [{**kho_ung_dung.ra(m["ma"]), "ve": dang_nhap.dia_chi_ve(), "hinh": hinh_ung_dung.dia_chi_kho(m["ma"])} for m in kho_ung_dung.KHO]
+    co_ma = bool(dang_nhap.khach_chung(b, dang_nhap.GOOGLE))
+    return [{**kho_ung_dung.ra(m["ma"]), "ve": dang_nhap.dia_chi_ve(), "co_ma": co_ma, "hinh": hinh_ung_dung.dia_chi_kho(m["ma"])} for m in kho_ung_dung.KHO]
+
+
+@router.get("/api/ung-dung/ngoai-kho")
+def ngoai_kho(_: dict = Depends(ai)) -> dict:
+    """Kênh khách nhắn tới (nối ở trang Khách) và ứng dụng chưa nối thẳng được, để ô tìm nói thật thay vì trống."""
+    return {"kenh": {ma: {"mo_ta": mo_ta, "luu_y": luu_y, "ten_khac": ten_khac, "hinh": hinh_ung_dung.dia_chi_kho(ma) if ma in hinh_ung_dung.nguon() else ""} for ma, (mo_ta, luu_y, ten_khac) in kho_ung_dung.KENH.items()},
+            "chua": [{k: c[k] for k in ("ma", "ten", "vi_sao", "thay", "tai_lieu", "ten_khac")} | {"hinh": hinh_ung_dung.dia_chi_kho(c["ma"])} for c in kho_ung_dung.CHUA]}
 
 
 @router.post("/api/ung-dung/kho/{ma}")
-async def noi_tu_kho(ma: str, khoa_: dict[str, str] | None = Body(None, embed=True, alias="khoa"), ten: str | None = tuy(), b: str = Depends(bo)):
+async def noi_tu_kho(ma: str, khoa_: dict[str, str] | None = Body(None, embed=True, alias="khoa"), ten: str | None = tuy(), thang: bool | None = tuy(), ban: int | None = tuy(), b: str = Depends(bo)):
     if not kho_ung_dung.lay(ma):
         raise Loi("Kho không có ứng dụng này.", ma=404)
-    m = kho_ung_dung.that(ma)
+    m = kho_ung_dung.that(ma, bool(thang))
     bm = {k: kho_ung_dung.boc(m["ma"], k, v.strip()) for k, v in (khoa_ or {}).items() if v.strip()}
     if m.get("api"):
-        muc = {**copy.deepcopy(m["api"]), "bi_mat": {k: "" for k, _, _ in m["khoa"]}}
+        muc = {**copy.deepcopy(m["api"]), "bi_mat": {} if m["cach"] == "khong_khoa" else {k: "" for k, _, _ in m["khoa"]}}
     else:
-        muc = ket_noi.hieu(m.get("lenh") or m["url"])[0]
+        cac = m.get("ban") or ((m["ten"], m["url"]),)
+        muc = ket_noi.hieu(m.get("lenh") or cac[ban if ban and 0 < ban < len(cac) else 0][1])[0]
     return await ket_noi.them_muc(b, {**muc, "ten": (ten or m["ten"]).strip()}, bm, m["ma"])
 
 
@@ -220,8 +236,8 @@ async def them_tai_khoan(ma: str, ten: str = can(), b: str = Depends(bo)):
 
 
 @router.post("/api/ket-noi/{ma}/dang-nhap")
-async def mo_dang_nhap(ma: str, client_id: str | None = tuy(), client_secret: str | None = tuy(), b: str = Depends(bo)):
-    return {"url": await dang_nhap.bat_dau(b, ma, client_id or "", client_secret or "")}
+async def mo_dang_nhap(ma: str, client_id: str | None = tuy(), client_secret: str | None = tuy(), cho_sua: bool | None = tuy(), b: str = Depends(bo)):
+    return {"url": await dang_nhap.bat_dau(b, ma, client_id or "", client_secret or "", bool(cho_sua))}
 
 
 @router.get(dang_nhap.DUONG_VE)

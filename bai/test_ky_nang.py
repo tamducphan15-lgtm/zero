@@ -1,11 +1,14 @@
 """Kỹ năng: lời dẫn chỉ kể tên, mở ra mới có bài; nhiều quá thì chỉ kể cái khớp câu hỏi; thử có và không; nhập, xuất theo chuẩn; bộ não này không thấy của bộ não kia."""
 import io
 import json
+import re
 import time
 import zipfile
 
 import pytest
+from playwright.sync_api import expect
 from test_model import so  # noqa: F401
+from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import cach_lam, dong_co, kho
 from zero.mang import ky_nang as kn
@@ -240,3 +243,135 @@ def test_chatgpt_tra_loi_van_luu_va_mo_duoc_ky_nang(so, tam, nhi):  # noqa: F811
     chu = lam(tam, "mo_ky_nang", ma="gia-ao-mua")
     assert "ChatGPT" in chu and "Dòng đầu luôn là Mã AM" in chu
     assert "Không có kỹ năng này" in lam(nhi, "mo_ky_nang", ma="gia-ao-mua")
+
+
+# ---------- trên trang ----------
+@pytest.fixture
+def nha(tam, p):  # noqa: F811
+    """Chủ ở một bộ não trống, trình duyệt đang mở đúng bộ não đó."""
+    tam.http.headers["x-bo-nao"] = ma = tam.goi("POST", "/api/bo-nao", ten=f"Trang {time.monotonic_ns()}")["ma"]
+    p.evaluate("(m) => localStorage.setItem('zero.bo_nao', m)", ma)
+    yield tam
+    tam.http.headers.pop("x-bo-nao")
+
+
+def mo_trang(p, duong: str):  # noqa: F811
+    p.goto("about:blank")  # trang đang mở còn ở bộ não cũ, đổi địa chỉ không thôi thì nó hỏi nhầm chỗ
+    p.goto("/#/" + duong)
+
+
+TA_DAI = "Use this skill whenever the user wants a quarterly review. " + "It covers planning, drafting and checking the numbers with the team. " * 14
+
+
+def test_danh_sach_chia_nhom_moi_cai_mot_dong_cai_tat_nam_cuoi(p, nha):  # noqa: F811
+    for i in range(12):
+        viet(nha, f"Việc {i:02}", nhom=["Sổ sách", "Tiếp thị", "sổ sách"][i % 3])
+    viet(nha, "Mẫu tự nạp có cái tên dài tới mức một dòng của danh sách không thể nào chứa hết được", TA_DAI)
+    tat = viet(nha, "Aa tạm nghỉ")
+    nha.goi("PATCH", f"/api/ky-nang/{tat}", bat=False)
+    p.set_viewport_size({"width": 1280, "height": 800})
+    mo_trang(p, "ky-nang")
+    dong = p.locator(".kn-dong")
+    expect(dong).to_have_count(14)
+    expect(p.locator(".kn-nhom h2")).to_have_text(["Sổ sách", "Tiếp thị", "Chưa xếp nhóm", "Đang tắt"])
+    expect(dong.last).to_contain_text("Aa tạm nghỉ")
+    trong_man = dong.evaluate_all("(ds) => ds.filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).length")
+    assert trong_man >= 12, trong_man
+    assert len(set(dong.evaluate_all("(ds) => ds.map((e) => Math.round(e.getBoundingClientRect().height))"))) == 1  # tên hay mô tả dài mấy cũng một dòng
+    dai = dong.filter(has_text="Mẫu tự nạp")
+    assert "quarterly review" in dai.inner_text() and len(dai.inner_text()) < 240
+    expect(p.locator(".kn-ds")).not_to_contain_text("Chưa dùng")
+    p.get_by_role("switch", name="Dùng: Aa tạm nghỉ").click()  # vừa bật thì đứng yên tại chỗ, lần sau mở mới về nhóm
+    expect(p.get_by_role("button", name=re.compile("^Đang tắt"))).to_be_hidden()
+    expect(dong.last).to_contain_text("Aa tạm nghỉ")
+    p.get_by_role("searchbox").fill("drafting and checking")  # phần mô tả không hiện vẫn tìm ra
+    expect(dong).to_have_count(1)
+
+
+def test_dung_may_lan_chi_hien_khi_co_so_that(p, nha):  # noqa: F811
+    viet(nha, "Chưa đụng tới")
+    ma = viet(nha, "Hay dùng", "Khi nhờ báo cáo tuần")
+    nha.hoi(f'zero mo_ky_nang {{"ma": "{ma}"}}')
+    mo_trang(p, "ky-nang")
+    expect(p.locator(".kn-dong strong")).to_have_text(["Hay dùng", "Chưa đụng tới"])
+    expect(p.locator(".kn-dong small")).to_have_text(["1 lần"])
+
+
+def test_mo_mot_ky_nang_thay_bai_ngay_phan_do_gap_lai_viec_it_dung_o_ba_cham(p, nha):  # noqa: F811
+    ma = viet(nha, "Báo giá tiệc", "Khi khách hỏi giá tiệc")
+    mo_trang(p, "ky-nang/" + ma)
+    bai, kiem = p.get_by_role("region", name="Bài hướng dẫn"), p.locator("details", has_text="Kiểm xem có ích không")
+    expect(bai).to_contain_text("TỔNG THU")
+    assert bai.bounding_box()["y"] < kiem.bounding_box()["y"] < 720
+    expect(p.get_by_role("button", name="Thử", exact=True)).to_be_hidden()
+    expect(p.get_by_role("button", name="Xoá")).to_have_count(0)
+    p.get_by_role("button", name="Việc khác").click()
+    expect(p.get_by_role("menuitem")).to_have_text(["Xuất thành tệp zip", "Xoá"])
+    with p.expect_download() as tai:
+        p.get_by_role("menuitem", name="Xuất").click()
+    assert tai.value.suggested_filename == ma + ".zip"
+    p.get_by_role("switch", name="Dùng: Báo giá tiệc").click()
+    expect(p.locator(".kn-bat")).to_contain_text("Đang tắt")
+    p.get_by_role("button", name="Sửa").click()
+    p.get_by_label("Bài hướng dẫn").fill("Ghi rõ GIÁ MỘT NGƯỜI.")
+    p.get_by_role("button", name="Lưu").click()
+    expect(bai).to_contain_text("GIÁ MỘT NGƯỜI")
+    p.locator("summary", has_text="Bản trước").click()
+    p.get_by_role("button", name="Xem", exact=True).click()
+    p.get_by_role("button", name="Dùng lại bản này").click()
+    expect(bai).to_contain_text("TỔNG THU")
+    p.get_by_role("button", name="Việc khác").click()
+    p.get_by_role("menuitem", name="Xoá").click()
+    expect(p).to_have_url(re.compile("#/ky-nang$"))
+    p.get_by_role("button", name="Hoàn tác").click()
+    expect(p.locator(".kn-dong strong")).to_have_text(["Báo giá tiệc"])
+
+
+def test_thu_ngay_tren_trang_thi_bai_dang_doc_dung_yen(p, nha):  # noqa: F811
+    ma = viet(nha, "Đo thử")
+    mo_trang(p, "ky-nang/" + ma)
+    expect(p.locator(".kn-bai")).to_be_visible()
+    p.evaluate("document.querySelector('.kn-bai').dataset.nho = '1'")
+    p.locator("summary", has_text="Kiểm xem có ích không").click()
+    p.get_by_role("button", name="Thử", exact=True).click()
+    expect(p.locator("summary", has_text="Kiểm xem")).to_contain_text(re.compile("Đạt|đạt"), timeout=25_000)
+    expect(p.get_by_role("button", name="Thử lại")).to_be_visible()  # phần đang mở vẫn mở
+    assert p.evaluate("document.querySelector('.kn-bai').dataset.nho") == "1"
+
+
+def test_bai_dai_co_muc_luc_va_gap_mo_ta_dai_cat_gon(p, nha):  # noqa: F811
+    ma = viet(nha, "Quy trình dài", TA_DAI, "\n\n".join(f"## Phần {i}\n\n" + "Một dòng dặn.\n\n" * 6 for i in range(1, 7)))
+    mo_trang(p, "ky-nang/" + ma)
+    muc = p.get_by_role("navigation", name="Mục lục").get_by_role("button")
+    expect(muc).to_have_count(6)
+    expect(p.locator("summary", has_text="Kiểm xem có ích không")).to_be_visible()
+    cao = lambda: p.locator(".kn-bai").bounding_box()["height"]  # noqa: E731
+    gon = cao()
+    assert gon < 500
+    muc.last.click()
+    expect(p.get_by_role("heading", name="Phần 6")).to_be_in_viewport()
+    expect(p.get_by_role("button", name="Xem hết bài")).to_be_hidden()
+    assert cao() > 2 * gon
+    ta = p.locator(".kn-ta")
+    thap = ta.bounding_box()["height"]
+    p.get_by_role("button", name="Xem đủ").click()
+    assert ta.bounding_box()["height"] > 2 * thap
+
+
+def test_gat_cong_tac_bang_phim_con_tro_o_yen_bam_don_khong_gui_hai_lan(p, nha):  # noqa: F811
+    """Công tắc từng bị tắt đi trong lúc đợi máy chủ, nên người đi bằng phím bị ném về đầu trang sau mỗi lần gạt."""
+    viet(nha, "Báo giá tiệc")
+    mo_trang(p, "ky-nang")
+    o = p.get_by_role("switch", name="Dùng: Báo giá tiệc")
+    expect(o).to_be_checked()
+    giu = []
+    p.route("**/api/ky-nang/**", lambda r: giu.append(r) if r.request.method == "PATCH" else r.continue_())
+    o.focus()
+    p.keyboard.press("Space")
+    p.keyboard.press("Space")  # đang gửi thì cú thứ hai không tính
+    p.wait_for_timeout(200)
+    assert len(giu) == 1
+    expect(o).to_be_focused()
+    giu[0].continue_()
+    expect(o).not_to_be_checked()
+    expect(o).to_be_focused()

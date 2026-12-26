@@ -134,8 +134,8 @@ def test_tri_nho_va_ky_nang_xem_rieng_mot_loai_va_thu_da_xoa(p, tam):  # noqa: F
     p.get_by_role("switch", name="Dùng: Chốt sổ").click()
     vien(loc, "Đang tắt").click()
     expect(p.locator(".kn-dong strong")).to_have_text(["Chốt sổ"])
-    p.get_by_role("button", name="Cách thêm khác").click()
-    expect(p.get_by_role("menuitem")).to_have_text(["Nhập tệp zip", "Nhập thư mục"])
+    p.get_by_role("button", name="Thêm kỹ năng").click()
+    expect(p.get_by_role("menuitem")).to_have_text(["Nhờ Zero viết", "Chọn ở Kho Zero", "Tự viết", "Nhập tệp zip", "Nhập thư mục"])
 
 
 def test_cac_trang_khung_chung_khong_tran_ngang_o_dien_thoai(p):  # noqa: F811
@@ -288,8 +288,7 @@ def test_du_an_dung_hang_dau_chung_va_tim_duoc(p, tam):  # noqa: F811
 def test_dien_thoai_dau_trang_ky_nang_mot_hang_va_cai_dat_vuot_ngang(p):  # noqa: F811
     p.set_viewport_size({"width": 390, "height": 844})
     p.goto("/#/ky-nang")
-    expect(p.get_by_role("button", name="Nhờ viết")).to_be_visible()
-    p.get_by_role("button", name="Cách thêm khác").click()
+    p.get_by_role("button", name="Thêm kỹ năng").click()
     p.get_by_role("menuitem", name="Tự viết").click()
     expect(p.get_by_role("region", name="Viết kỹ năng")).to_be_visible()
     p.goto("/#/cai-dat")

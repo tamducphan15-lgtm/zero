@@ -7,7 +7,7 @@ import { anh, Anh } from "./xung-ho.js";
 
 const TT = { tot: ["Đang chạy", "tot"], loi: ["Chưa nối được", "loi"], can_khoa: ["Cần khoá", "cho"], dang_nhap: ["Cần đăng nhập", "cho"] };
 const xoay = (chu) => [h("span", { class: "xoay" }), chu];
-const oKhoa = (ten, nhan, an = true) => oNhap(nhan, an ? oMatKhau({ name: ten, autocomplete: "off", spellcheck: "false" }) : h("input", { name: ten, required: true, autocomplete: "off", spellcheck: "false", autocapitalize: "off" }));
+const oKhoa = (ten, nhan, an = true, tuy = false, san = "") => oNhap(nhan, an ? oMatKhau({ name: ten, autocomplete: "off", spellcheck: "false" }) : h("input", { name: ten, required: !tuy, value: san, autocomplete: "off", spellcheck: "false", autocapitalize: "off" }));
 const chuTrong = (f) => Object.fromEntries([...f.elements].filter((o) => o.name && o.value.trim()).map((o) => [o.name, o.value.trim()]));
 
 // Trình duyệt chỉ cho mở cửa sổ ngay lúc bấm, nên mở trống trước, có địa chỉ của hãng rồi mới chuyển tới.
@@ -29,11 +29,31 @@ const diaChiVe = (ve) => h("div", { class: "chep-ve" }, h("code", {}, ve), nut("
 const oMaRieng = (ve) => [h("div", { class: "o" }, h("span", { class: "nho" }, "Địa chỉ quay về, dán vào trang của hãng:"), diaChiVe(ve)), oKhoa("client_id", "Client ID", false),
   h("div", { class: "o" }, oNhap("Client secret (không có thì để trống)", oMatKhau({ name: "client_secret", required: false, autocomplete: "off", spellcheck: "false" })))];
 
+// Đầu hộp nối: nối xong thì hỏi được gì, Zero xem gì, làm thay đổi gì
+export const gioiThieu = (m) => h("div", { class: "ud-gioi" }, h("span", { class: "huy" + (m.goc === "Chính hãng" ? " tot" : "") }, m.goc),
+  h("ul", { "aria-label": "Câu hỏi mẫu" }, m.hoi.map((c) => h("li", {}, `“${c}”`))),
+  h("dl", {}, h("dt", {}, "Xem"), h("dd", {}, m.xem), h("dt", {}, "Làm thay đổi"), h("dd", {}, m.doi || "Không có. Zero chỉ xem.")));
+
+const oSua = (doi) => h("label", { class: "o-chon ud-sua" }, h("input", { type: "checkbox", name: "cho_sua" }), h("span", {}, `Cho Zero làm thay đổi nữa: ${doi}. Để trống thì Zero chỉ xem.`));
+const choSua = (f) => Boolean(f.elements.cho_sua?.checked);
+
+// Nối thẳng tới hãng, không qua bên trung gian (Google). Đã tạo mã cho một dịch vụ Google khác thì dùng lại, khỏi nhập
+function formThang(m, xong) {
+  const t = m.thang;
+  return bieuMau([h("p", {}, m.co_ma ? "Zero đã có mã Google từ lần trước nên chỉ cần đăng nhập. Dữ liệu đi thẳng giữa máy này và Google." : t.luu_y),
+    !m.co_ma && [h("ol", { class: "cac-buoc-noi" }, t.lay.map((b) => h("li", {}, b))), h("a", { href: t.trang, target: "_blank", rel: "noopener", class: "nut" }, bieu("ra"), "Mở trang của hãng"), oMaRieng(m.ve)], oSua(t.doi)], "Đăng nhập Google", async (f) => {
+    const w = moCua(), { client_id, client_secret } = chuTrong(f);
+    let k;
+    try { k = await goi("POST", "/ung-dung/kho/" + m.ma, { thang: true }); await sangTrangHang(w, k.ma, { client_id, client_secret, cho_sua: choSua(f) }); } catch (e) { w?.close(); throw e; }
+    xong({ ...k, dang_doi: true });
+  });
+}
+
 // Nối một mục trong kho. xong(k) nhận ứng dụng vừa nối.
 export function formNoi(m, xong) {
   const buoc = () => [m.lay.length > 0 && h("ol", { class: "cac-buoc-noi" }, m.lay.map((b) => h("li", {}, b))), m.trang && h("a", { href: m.trang, target: "_blank", rel: "noopener", class: "nut" }, bieu("ra"), "Mở trang của hãng")];
   const noi = (than) => goi("POST", "/ung-dung/kho/" + m.ma, than);
-  const oDan = () => bieuMau([buoc(), m.khoa.map((k) => oKhoa(k.ten, k.nhan, k.an))], "Nối", async (f) => xong(await noi({ khoa: chuTrong(f) })));
+  const oDan = () => bieuMau([!m.lay_vao && buoc(), m.khoa.map((k) => oKhoa(k.ten, k.nhan, k.an, k.tuy))], "Nối", async (f) => xong(await noi({ khoa: chuTrong(f) })));
   const dau = [m.cach !== "dang_nhap" || !m.luu_y ? null : h("p", {}, m.luu_y)];
   if (m.cach === "ma_rieng") return h("div", { class: "khoi" }, m.luu_y && h("p", {}, m.luu_y), bieuMau([buoc(), oMaRieng(m.ve)], "Đăng nhập", async (f) => {
     const w = moCua(), than = chuTrong(f);
@@ -42,18 +62,19 @@ export function formNoi(m, xong) {
     xong({ ...k, dang_doi: true });
   }));
   if (m.cach !== "dang_nhap") return h("div", { class: "khoi" }, m.luu_y && h("p", {}, m.luu_y), oDan());
-  const loi = h("div");
-  return h("div", { class: "khoi" }, dau, h("p", { class: "nho" }, `Trang đăng nhập của ${m.qua || m.ten} mở ra ở cửa sổ mới. Chọn đúng tài khoản rồi bấm cho phép.`), loi,
+  const loi = h("div"), sua = m.xin_sua && oSua(m.doi), ban = m.ban.length > 1 && h("select", {}, m.ban.map((t, i) => h("option", { value: String(i) }, t)));
+  return h("div", { class: "khoi" }, dau, m.lay_vao && h("ol", { class: "cac-buoc-noi" }, m.lay.map((b) => h("li", {}, b))), ban && oNhap("Đang dùng", ban), sua, !m.lay_vao && h("p", { class: "nho" }, `Trang đăng nhập của ${m.qua || m.ten} mở ra ở cửa sổ mới. Chọn đúng tài khoản rồi bấm cho phép.`), loi,
     h("div", { class: "hang" }, nut("Đăng nhập", async (e) => {
       const b = e.currentTarget, w = moCua();
       b.disabled = true; loi.replaceChildren();
       try {
-        const k = await noi({});
-        if (k.trang_thai === "dang_nhap") { const url = await sangTrangHang(w, k.ma); xong({ ...k, dang_doi: true, url: w ? null : url }); } else { w?.close(); xong(k); }
+        const k = await noi(ban ? { ban: Number(ban.value) } : {});
+        if (k.trang_thai === "dang_nhap") { const url = await sangTrangHang(w, k.ma, sua ? { cho_sua: sua.querySelector("input").checked } : {}); xong({ ...k, dang_doi: true, url: w ? null : url }); } else { w?.close(); xong(k); }
       } catch (x) { w?.close(); loi.replaceChildren(khoiLoi(x)); }
       b.disabled = false;
     }, { bt: "ra", kieu: "nut-xac-nhan" })),
-    m.khoa.length > 0 && h("details", { class: "nho" }, h("summary", {}, "Nối bằng khoá thay cho đăng nhập"), oDan()));
+    m.thang && h("details", { class: "nho ud-thang" }, h("summary", {}, "Nối thẳng với Google, không qua trung gian"), formThang(m, xong)),
+    m.khoa.length > 0 && !m.qua && h("details", { class: "nho" }, h("summary", {}, "Nối bằng khoá thay cho đăng nhập"), oDan()));
 }
 
 export const formTaiKhoan = (k, xong) => bieuMau([h("p", { class: "nho" }, `Tài khoản mới của ${k.ten} có đăng nhập và khoá riêng. Tên này để ${anh()} nói với Zero dùng tài khoản nào.`),
@@ -116,7 +137,7 @@ export function theUngDung(k, { vuaNoi, them, go } = {}) {
     if (!q || !q.includes("state=")) throw { loi: "Địa chỉ này không phải trang cuối của lần đăng nhập.", cach_sua: "Chép trọn địa chỉ, có cả phần sau dấu hỏi." };
     await fetch("/api/ket-noi/dang-nhap/ve" + q); await hoiLai();
   });
-  const oDien = (ten, nhanNut = "Lưu khoá và nối") => bieuMau(ten.map((t) => oKhoa(t, k.nhan[t] || t)), nhanNut, async (f) => { await sua({ bi_mat: chuTrong(f) }); if (k.trang_thai === "tot") bao(`Đã nối ${k.ten}.`); });
+  const oDien = (ten, nhanNut = "Lưu khoá và nối") => bieuMau(ten.map((t) => oKhoa(t, k.nhan[t] || t, !(t in k.o_hien), k.o_tuy.includes(t), k.o_hien[t])), nhanNut, async (f) => { await sua({ bi_mat: chuTrong(f) }); if (k.trang_thai === "tot") bao(`Đã nối ${k.ten}.`); });
 
   function than() {
     const [chu, kieu] = k.bat ? TT[k.trang_thai] || ["Đang nối", ""] : ["Đang tắt", ""];
@@ -129,6 +150,7 @@ export function theUngDung(k, { vuaNoi, them, go } = {}) {
       k.cong_cu?.length > 0 && congCu(),
       k.trang_thai === "tot" && k.goi_loi && h("div", { class: "con-nghi" }, bieu("canh_bao", 16), h("p", {}, `Lần gọi gần nhất báo lỗi: ${k.goi_loi}`)),
       !k.bat && k.trang_thai === "tot" && h("p", {}, "Đang tắt nên Zero chưa dùng. Gạt công tắc ở góc trên để bật."),
+      k.trang_thai === "tot" && k.dang_nhap?.xin_sua && h("p", { class: "nho" }, "Đang chỉ xem. ", nut("Cho Zero làm thay đổi nữa", (e) => { dangTot = true; dangNhap({ cho_sua: true }, e.currentTarget); }, { kieu: "nut-chu" })),
       (k.goi_luc || k.trang_thai === "tot") && h("p", { class: "nho" }, k.goi_luc ? `Dùng gần nhất: ${ngayGio(k.goi_luc)}` : "Chưa dùng lần nào"),
       h("div", { class: "hang" }, k.bat && ["tot", "loi"].includes(k.trang_thai) && nut("Thử", thu, { bt: "thu_lai" }), nut("Thêm tài khoản", () => batKhung("tai_khoan")), nut("Đổi tên, khoá", () => batKhung("sua")),
         nut("Gỡ", () => hoiXoa(`Gỡ ${k.ten}?`, "Zero không dùng được ứng dụng này nữa và quên khoá đã nhập. Dữ liệu bên trong ứng dụng không đổi.", "Gỡ", async () => { await goi("DELETE", "/ket-noi/" + k.ma); doi = false; el.remove(); go?.(); }), { kieu: "nut-nguy" })),

@@ -101,10 +101,12 @@ export const nutHinh = (ten, nhan, viec, them = {}) =>
 
 export function congTac(bat, nhan, doi) {
   const o = h("input", { type: "checkbox", role: "switch", class: "cong-tac", "aria-label": nhan, checked: bat });
+  let dang = false; // không tắt ô trong lúc đợi máy chủ: ô đang được chọn bằng phím mà tắt đi là con trỏ rơi về đầu trang
+  o.addEventListener("click", (e) => { if (dang) e.preventDefault(); });
   o.addEventListener("change", async () => {
-    o.disabled = true;
+    dang = true;
     try { await doi(o.checked); } catch (e) { o.checked = !o.checked; baoLoi(e); }
-    o.disabled = false;
+    dang = false;
   });
   return o;
 }

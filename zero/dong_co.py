@@ -72,7 +72,7 @@ def lenh_claude() -> list[str]:
 def bien_moi_truong(them: dict | None = None) -> dict:
     """Biến môi trường sạch: bỏ dấu vết phiên Claude Code khác, thêm python của Zero vào đầu PATH."""
     bien = {k: v for k, v in os.environ.items()
-            if k in _GIU_BIEN or not (k.startswith(("CLAUDE", "MCP_")) or k in ("ANTHROPIC_BASE_URL", "VIRTUAL_ENV"))}
+            if k in _GIU_BIEN or not (k.startswith(("CLAUDE", "MCP_")) or k in ("ANTHROPIC_BASE_URL", "VIRTUAL_ENV", "OPENBLAS_NUM_THREADS"))}
     doi = str(int(DOI_NGUOI_BAM + 300) * 1000)
     bien |= dict(PATH=f"{_VENV}{os.pathsep}{bien.get('PATH', '')}", PYTHONUTF8="1", PYTHONIOENCODING="utf-8", DISABLE_AUTOUPDATER="1",
                 CLAUDE_CODE_DISABLE_AUTO_MEMORY="1", CLAUDE_CODE_DISABLE_BACKGROUND_TASKS="1", BASH_MAX_TIMEOUT_MS="1800000",

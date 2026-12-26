@@ -149,7 +149,7 @@ class UngDung:
         h, loi = self.hang(), None
         try:
             if h["kieu"] == "api":
-                kq = await api_khai.goi(json.loads(h["dong_lenh"]), ket_noi.khoa_that(h), cc.name, a)
+                kq = await api_khai.goi(json.loads(h["dong_lenh"]), ket_noi.khoa_that(h), cc.name, a, self.cwd)
             else:
                 kq = await self._goi(h, cc, a)
             loi = " ".join(k.text for k in kq.content if isinstance(k, mt.TextContent))[:300] if kq.isError else None

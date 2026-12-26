@@ -86,8 +86,8 @@ def test_kho_noi_ro_cach_noi_va_nguon():
     assert len({m["ma"] for m in kho_ung_dung.KHO}) == len(kho_ung_dung.KHO)
     for m in kho_ung_dung.KHO:
         r = kho_ung_dung.ra(m["ma"])
-        assert r["cach"] in ("dang_nhap", "khoa", "lenh", "ma_rieng") and m["nguon"].startswith("https://"), m["ma"]
-        assert r["cach"] == "dang_nhap" or r["lay"], m["ma"]
+        assert r["cach"] in ("dang_nhap", "khoa", "lenh", "ma_rieng", "khong_khoa") and m["nguon"].startswith("https://"), m["ma"]
+        assert r["cach"] in ("dang_nhap", "khong_khoa") or r["lay"], m["ma"]
         assert r["cach"] not in ("khoa", "lenh") or r["khoa"], m["ma"]
         assert m.get("dung") or m["url"].startswith("https://") or m.get("lenh"), m["ma"]
     assert [kho_ung_dung.tim(t)[0]["ma"] for t in ("nối giúp tôi Notion", "google sheets", "Gmail", "facebook ads", "kiot viet", "bảng tính", "lark")] == ["notion", "google-trang-tinh", "gmail", "meta-ads", "kiotviet", "google-trang-tinh", "lark"]

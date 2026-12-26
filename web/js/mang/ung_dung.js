@@ -10,7 +10,7 @@ async function ve(goc, cac) {
   const [co, kho] = await Promise.all([lay("/ket-noi"), cac.some((t) => t.kho) ? lay("/ung-dung/kho") : []]);
   goc.replaceChildren(...cac.map((t) => {
     const cho = h("div"), doi = (k) => cho.replaceChildren(theUngDung(k, { vuaNoi: true })), m = t.kho && kho.find((x) => x.ma === t.kho);
-    const k = t.ma ? co.find((x) => x.ma === t.ma) : m ? co.find((x) => x.dich_vu === m.dich_vu) : t.dia_chi && co.find((x) => x.dia_chi === t.dia_chi);
+    const k = t.ma ? co.find((x) => x.ma === t.ma) : m ? co.find((x) => x.dich_vu && m.cac_dich_vu.includes(x.dich_vu)) : t.dia_chi && co.find((x) => x.dia_chi === t.dia_chi);
     if (k) doi(k);
     else if (m) cho.append(khung(m.ten, formNoi(m, doi), m));
     else if (t.them) { const goc = co.find((x) => x.ma === t.them); if (goc) cho.append(khung("thêm tài khoản " + goc.ten, formTaiKhoan(goc, doi), goc)); }

@@ -81,7 +81,13 @@ def _theo_ten() -> dict[str, str]:
 
 @cache
 def _kho_theo_mien() -> dict[str, str]:
-    return {mien_goc(urlsplit(m["url"]).hostname or ""): f"kho:{m['ma']}" for m in kho_ung_dung.KHO if m["url"]}
+    """Đúng tên máy thắng tên miền gốc: Pancake có ba ứng dụng chung một tên miền, tên miền gốc thuộc ứng dụng đứng trước trong kho."""
+    ra: dict[str, str] = {}
+    for m in kho_ung_dung.KHO:
+        if may := urlsplit(m["url"]).hostname:
+            for t in (may, mien_goc(may)):
+                ra.setdefault(t, f"kho:{m['ma']}")
+    return ra
 
 
 @cache
@@ -189,7 +195,7 @@ def khop(may: str, *ten: str) -> str:
     """Tên hình cất sẵn của một kết nối. Tên miền trước, rồi từng tên theo thứ tự đưa vào."""
     co, mien = _theo_ten(), mien_goc(may)
     if mien:
-        if ra := _kho_theo_mien().get(mien) or co.get(_gon(mien)):
+        if ra := _kho_theo_mien().get(may) or _kho_theo_mien().get(mien) or co.get(_gon(mien)):
             return ra
         ra = co.get(_gon(mien.split(".")[0]), "")
         cua = {mien_goc(urlsplit(d).hostname or "") for d in _noi_cua(ra)} if ra else set()

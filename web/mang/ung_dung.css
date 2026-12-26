@@ -5,11 +5,28 @@
 .kho-phan > h2 { font-size: var(--fs-16); font-weight: var(--fw-600); }
 .kho-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: var(--space-12); }
 .kho-muc { display: flex; align-items: flex-start; gap: var(--space-12); padding: var(--space-14); text-align: left; color: var(--text); background: var(--glass); border: 0; border-radius: var(--radius-14); box-shadow: var(--the-bong); cursor: pointer; }
+.kho-muc[hidden] { display: none; }
+.kho-muc .nho { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+a.kho-muc { text-decoration: none; }
 .kho-muc:is(:hover, :focus-visible) { background: var(--mat-re); }
 .kho-than { min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); }
 .kho-muc strong { font-size: var(--fs-16); font-weight: var(--fw-600); line-height: 1.3; }
 .kho-cach { font-size: var(--fs-14); color: var(--text2); }
 .kho-cach.de { color: var(--green); }
+.kho-cach.canh { color: var(--huy-vang); }
+.hinh-ud.kho-web { color: var(--text2); background: var(--mat-re); }
+.kho-ds-chua { display: flex; flex-direction: column; gap: var(--space-16); }
+.kho-chua { display: flex; align-items: flex-start; gap: var(--space-12); }
+.kho-chua p { max-width: 68ch; color: var(--text2); text-wrap: pretty; }
+.kho-chua .hang { margin-top: var(--space-6); }
+.kho-chua strong { font-size: var(--fs-16); font-weight: var(--fw-600); }
+/* Đầu hộp nối: hỏi được gì, xem gì, làm thay đổi gì */
+.ud-gioi { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-10); padding-bottom: var(--space-16); border-bottom: 1px solid var(--hairline); }
+.ud-gioi ul { display: flex; flex-direction: column; gap: var(--space-4); }
+.ud-gioi dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-4) var(--space-12); font-size: var(--fs-14); }
+.ud-gioi dt { color: var(--text2); }
+.o-chon.ud-sua { align-items: flex-start; font-weight: var(--fw-400); }
+.o-chon.ud-sua input { flex: none; margin-top: 3px; }
 .hinh-ud { position: relative; overflow: hidden; flex: none; display: inline-grid; place-items: center; width: var(--co-ud); height: var(--co-ud); border-radius: 26%; background: color-mix(in srgb, var(--mau-ud) 12%, var(--mat)); color: color-mix(in oklab, var(--mau-ud), var(--chu) var(--pha-ud, 0%)); font-size: calc(var(--co-ud) * 0.5); font-weight: var(--fw-600); line-height: 1; }
 .hinh-ud img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 /* Nền ô có logo luôn trắng ở cả hai tông: logo đen vẫn thấy trên giấy tối, và hãng nào cũng vẽ logo cho nền trắng. Viền mảnh tách ô khỏi giấy sáng */

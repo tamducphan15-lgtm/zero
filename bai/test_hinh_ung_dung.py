@@ -91,7 +91,7 @@ def _doi(viec, cho: float = 15):
 
 # ---------- cất sẵn ----------
 def test_moi_ung_dung_trong_kho_co_logo_cat_san_va_dong_nguon_goc(tam):
-    cac = {m["ma"] for m in kho_ung_dung.KHO} | {"telegram"}
+    cac = {m["ma"] for m in kho_ung_dung.KHO} | {"telegram"} | set(kho_ung_dung.KENH) - {"web"} | {c["ma"] for c in kho_ung_dung.CHUA}
     assert cac == set(hinh.nguon())  # thêm ứng dụng vào kho mà chưa có logo thì bài này trượt
     for ma, d in hinh.nguon().items():
         assert d["lay_o"].startswith("https://") and d["trang"].startswith("https://") and re.fullmatch(r"\d{4}-\d\d-\d\d", d["ngay"]) and len(d["ghi_chu"]) > 30, ma
@@ -110,7 +110,7 @@ def test_logo_vang_nhat_thi_mau_cua_hang_lam_nen():
 
 # ---------- khớp tên và tên miền ----------
 @pytest.mark.parametrize("may,ten,ra", [
-    ("mcp.notion.com", (), "kho:notion"), ("api.githubcopilot.com", (), "kho:github"), ("mcp.trello.com", (), "trello"), ("mcp.vercel.com", (), "vercel"), ("api.kiotviet.vn", (), "kho:kiotviet"),
+    ("mcp.notion.com", (), "kho:notion"), ("api.githubcopilot.com", (), "kho:github"), ("mcp.trello.com", (), "kho:trello"), ("mcp-pos.pancake.biz", (), "kho:pancake-pos"), ("mcp-crm.pancake.biz", (), "kho:pancake-crm"), ("pancake.biz", (), "kho:pancake"), ("mcp.canva.com", (), "kho:canva"), ("mcp.vercel.com", (), "vercel"), ("api.kiotviet.vn", (), "kho:kiotviet"),
     ("", ("github",), "kho:github"), ("", ("Notion MCP Server",), "kho:notion"), ("", ("Slack 2",), "kho:slack"), ("", ("postgres",), "postgresql"), ("", ("Google Trang tính",), "kho:google-trang-tinh"),
     # tên người ta tự đặt hay tên miền của ai khác thì không nhận bừa logo một hãng
     ("mcp.notion.xyz", ("notion",), ""), ("mcp.shop.com", ("shop",), ""), ("127.0.0.1", ("Shop",), ""), ("", ("Hộp",), ""), ("calendar.googleapis.com", (), ""), ("", ("Tính ship",), "")])
@@ -133,7 +133,7 @@ def test_thu_tu_may_chu_khai_roi_cat_san_roi_trang_cua_hang_roi_khong_co(so, man
     assert (a["nguon"], a["tu"], a["loai"]) == ("may_chu", "https://static.trello.com/to.png", "image/png")
     mang.hoi.clear()
     b = so.tim(so("https://mcp.trello.com/v2", "B", {}))
-    assert (b["nguon"], b["tu"]) == ("bo_san", "trello") and not mang.hoi  # có sẵn thì không gọi mạng
+    assert (b["nguon"], b["tu"]) == ("bo_san", "kho:trello") and not mang.hoi  # có sẵn thì không gọi mạng
     c = so.tim(so("https://mcp.hoasen.vn/mcp", "C", {}))
     assert (c["nguon"], c["tu"]) == ("trang", "https://hoasen.vn/to.png")
     d = so.tim(so("https://mcp.khongco.vn/mcp", "D", {}))
@@ -286,7 +286,7 @@ def test_trang_ung_dung_ve_logo_va_khong_xo_lech_luc_hinh_ve(p, so):
     _co_logo(p.locator(".kho-muc", has_text="KiotViet").locator(".hinh-ud"))
     _co_logo(p.locator(".ung-dung", has_text="Bảng việc").locator(".hinh-ud"))
     _co_logo(p.locator(".telegram .hinh-ud"))
-    assert p.locator(".kho-muc .hinh-ud").evaluate_all("(ds) => ds.every((e) => e.offsetWidth === 40 && e.offsetHeight === 40)") and p.evaluate("window.__xo") < 0.02
+    assert p.locator(".kho-muc .hinh-ud").evaluate_all("(ds) => ds.filter((e) => e.offsetParent).length > 10 && ds.every((e) => !e.offsetParent || e.offsetWidth === 40 && e.offsetHeight === 40)") and p.evaluate("window.__xo") < 0.02
     p.evaluate("document.documentElement.dataset.theme = 'dark'")
     assert p.locator(".kho-muc", has_text="GitHub").locator(".hinh-ud").evaluate("(e) => getComputedStyle(e).backgroundColor") == "rgb(255, 255, 255)"  # logo đen vẫn thấy trên giấy tối
 

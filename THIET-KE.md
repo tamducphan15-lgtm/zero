@@ -49,6 +49,12 @@ Chọn trong kho, hoặc dán địa chỉ MCP, câu lệnh, đoạn JSON `mcpSe
 - **Nhiều công cụ** (E1): ứng dụng quá 40 việc, hay cộng lại quá 120, thì model chỉ thấy `tim_viec` và `lam_viec`. `mo_goi` tháo vỏ để nhãn, quyền và bước kiểm nhìn đúng việc thật.
 - **Đứt nối**: tự nối lại một lần. Việc ghi đứt giữa chừng thì không làm lại, báo chưa chắc đã xong.
 - **Kho** (`kho_ung_dung.py`): địa chỉ và cách lấy khoá tra từ tài liệu hãng, có ghi nguồn. **Ứng dụng tự viết** (`viet_ung_dung`, chỉ Chủ): nằm ở `<goc>/bo_nao/<ma>/ung_dung/`, chạy thử xong để tắt, người bấm mới bật.
+  - **Quyền**: mục khai `quyen` thì lúc đăng nhập chỉ xin đúng các quyền đó, đều là quyền xem. `quyen_sua` xin thêm khi người dùng tích "Cho Zero làm thay đổi nữa"; chưa cho thì việc làm thay đổi bị giấu khỏi model. `hoi_ghi`: việc nào làm thay đổi cũng hỏi trước.
+  - **Tiền**: chỉ xem và tạo mã nhận. Mã QR của VietQR lấy tài khoản nhận từ ô chủ tiệm đã điền, không phải tham số, nên tin nhắn không đổi được nơi nhận tiền.
+  - **Địa chỉ theo cửa hàng** (Sapo, Getfly): khoá `o: "goc"`, chỉ nhận tên miền con của đúng hãng, chặn cả lúc điền lẫn lúc gọi vì khoá đi theo địa chỉ đó.
+  - **Google**: một thẻ, hai cách. Dễ là qua Composio; "Nối thẳng" dùng máy chủ MCP của Google, một cặp Client ID cho cả bảy dịch vụ. Dùng cửa `/mcp/v1self` vì cửa `/mcp/v1` đòi trình nối hiện được câu hỏi duyệt giữa chừng (form elicitation), Zero chưa làm; đổi lại chưa gửi thư, xoá lịch hẹn, chia sẻ tệp qua đường này.
+    Google cho người lạ xem danh sách công cụ nên `_noi_http` hỏi đăng nhập trước. Phải gửi `access_type=offline`, không thì mỗi giờ lại đăng nhập.
+  - **Trang Ứng dụng**: kênh khách nhắn (`KENH`) chỉ dẫn tới trang Khách, không chép phần nối. Ứng dụng chưa nối thẳng được (`CHUA`) chỉ hiện khi gõ tìm, kèm lý do và đường thay thế có trong kho. Nối được rồi thì chuyển mục từ `CHUA` sang `KHO`.
 
 `hoi_truoc` bật sẵn khi MCP ghi `destructiveHint`, hoặc tên, mô tả nói tới xoá, chi tiền, chuyển tiền, hoàn tiền; người đổi được từng cái.
 Lỗi nối hiện nguyên văn kèm cách sửa.
@@ -537,11 +543,12 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
   Đo với Claude: sáu mươi kỹ năng, lời dẫn dài thêm 418 chữ cái, mở đúng 7 trên 7, mở nhầm 0 trên 3.
 - Có ba đường vào: viết bằng lời trong chat, thêm ở trang, nhập thư mục hay tệp zip từ máy. Mỗi lần sửa là một bản mới, lấy lại bản cũ được. Người không phải Chủ không lưu được kịch bản, vì họ không có dòng lệnh.
 - **Thử có và không** (câu "có ích thật không"): cùng câu hỏi, cùng model, một bên có một bên không, chấm bằng tiêu chí người viết. Câu "khi nào dùng" cũng đo: câu cũ và câu viết lại cùng chọn trên một bộ câu hỏi, đặt hai điểm cạnh nhau, người bấm mới đổi.
+- Trang (sắp lại 26/12/2026, anh thấy khó nhìn và dài dòng): danh sách mỗi kỹ năng một dòng, tên nhóm đứng ở lề trái, cái đang tắt gom xuống cuối, mô tả chỉ hiện câu đầu. Mở ra là thấy bài ngay; phần đo nằm trong mục gập "Kiểm xem có ích không". Bài lấy từ kho gợi ý mà không ghi nhóm thì theo nhóm của bộ (`NHOM_KHO`), tính lúc đọc nên bài thêm từ trước cũng có nhóm.
 
 ### Mảng `kho_zero`: lấy kỹ năng và ứng dụng từ GitHub (chỉ Chủ)
 - `info/refs` cho biết nhánh đang ở commit nào, `codeload` cho tệp zip của đúng commit đó. Không cần tài khoản, không chạm giới hạn của API. Zero đọc bằng code, không chạy gì: có kịch bản nào, nói tới lệnh nào, gọi ra đâu, giấy phép gì.
 - Người chọn từng mục rồi bấm. Bản đã lấy đứng yên theo commit; mỗi ngày xem một lần, có bản mới thì báo ở chuông, xem khác gì, bấm mới đổi. Mục anh đã sửa thì không chọn sẵn. Ứng dụng lấy về luôn tắt.
-- `GOI_Y` là danh sách gợi ý đã kiểm giấy phép. Không chắc thì bỏ ra. `zero/ky_nang_san/` là kỹ năng đi kèm Zero; `ve-anh` vẽ nền không chữ rồi đặt chữ Việt bằng phông thật (`kich-ban/dat_chu.py`).
+- `GOI_Y` là danh sách gợi ý đã kiểm giấy phép. Không chắc thì bỏ ra. Thẻ chỉ có hình, tên, câu ngắn, số bài; hãng làm, giấy phép, điều cần dặn (`luu_y`) và danh sách bài nằm ở trang xem `#/kho-zero/<mã>`, địa chỉ GitHub vừa dán cũng mở ở đó. `tong` chỉ ghi khi đã đếm. `zero/ky_nang_san/` là kỹ năng đi kèm Zero; `ve-anh` vẽ nền không chữ rồi đặt chữ Việt bằng phông thật (`kich-ban/dat_chu.py`).
 - Chưa làm: ứng dụng mà mã nằm trong chính kho đó (cần cài gói từ kho). `ZERO_GITHUB` trỏ về kho mẫu ở máy khi chạy bài kiểm.
 
 ### Zero tự viết công cụ (`zero/mang/ung_dung.py`), và rà bộ công cụ (`zero/mang/bo_cong_cu.py`, chỉ Chủ)

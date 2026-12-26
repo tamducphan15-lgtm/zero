@@ -193,9 +193,11 @@ def ra(bo_nao: str, ma: str) -> dict:
     if not h:
         raise Loi("Không có ứng dụng này.", ma=404)
     cc = kho.doc(bo_nao, "SELECT ten, mo_ta, hoi_truoc FROM cong_cu WHERE ket_noi=? ORDER BY rowid", ma)
-    o_khoa = list(khoa.giai(h["bi_mat"]))
+    bm = khoa.giai(h["bi_mat"])
+    o_tuy = kho_ung_dung.o_tuy(h["dich_vu"])
+    o_khoa = list(dict.fromkeys([*bm, *o_tuy]))
     return {**{k: h[k] for k in ("ma", "ten", "kieu", "trang_thai", "loi", "cach_sua", "dich_vu", "goi_luc", "goi_loi")}, "bat": bool(h["bat"]),
-            "dia_chi": re.sub(r"\$\{\w+\}", "•••", h["dia_chi"]), "can_khoa": json.loads(h["can_khoa"]), "o_khoa": o_khoa, "nhan": {k: kho_ung_dung.nhan(h["dich_vu"], k) for k in {*o_khoa, *json.loads(h["can_khoa"]), "Authorization"}},
+            "dia_chi": re.sub(r"\$\{\w+\}", "•••", re.sub(r"\{(\w+)\}", lambda m: bm.get(m[1]) or m[0], h["dia_chi"]) if h["kieu"] == "api" else h["dia_chi"]), "can_khoa": json.loads(h["can_khoa"]), "o_khoa": o_khoa, "o_tuy": o_tuy, "o_hien": {k: bm.get(k, "") for k in o_khoa if k in kho_ung_dung.CONG_KHAI}, "nhan": {k: kho_ung_dung.nhan(h["dich_vu"], k) for k in {*o_khoa, *json.loads(h["can_khoa"]), "Authorization"}},
             "dang_nhap": dang_nhap.ra(h) if h["dang_nhap"] else None, **hinh_ung_dung.dia_chi(bo_nao, h), "cong_cu": [{**c, "hoi_truoc": bool(c["hoi_truoc"])} for c in cc]}
 
 
@@ -334,7 +336,7 @@ def cau_hinh(bo_nao: str, cong: str) -> tuple[dict, list[str]]:
 
 
 def bi_mat_cua(h: dict) -> list[str]:
-    return [v for v in (*khoa_that(h).values(), *khoa.giai(h["bi_mat"]).values(), *dang_nhap.bi_mat(h)) if len(v) >= 8]
+    return [v for v in (*(v for bm in (khoa_that(h), khoa.giai(h["bi_mat"])) for k, v in bm.items() if k not in kho_ung_dung.CONG_KHAI), *dang_nhap.bi_mat(h)) if len(v) >= 8]
 
 
 def theo_slug(bo_nao: str, slug: str) -> dict | None:
@@ -480,14 +482,29 @@ class CanKhoa(Loi):
         self.ten = ten
 
 
+_XEM = re.compile(r"\b(?:get|list|search|read|find|fetch|query|describe|count|view|suggest|download|lookup)\b")
+
+
+def chi_doc(c: mt.Tool) -> bool:
+    """Việc này chỉ xem: theo lời khai của máy chủ, không khai thì theo tên."""
+    if c.annotations and c.annotations.readOnlyHint is not None:
+        return c.annotations.readOnlyHint
+    tu = quyen.tach_tu(c.name)
+    return bool(_XEM.search(tu)) and not (quyen.LAM_THAT.search(tu) or quyen.HOI_TRUOC.search(tu))
+
+
 def luu_cong_cu(bo_nao: str, ma: str, cong_cu: list[mt.Tool]) -> None:
     with kho.mo(bo_nao) as con:
         cu = {h["ten"]: dict(h) for h in con.execute("SELECT ten, hoi_truoc, nguoi_dat, giau, mo_ta_rieng FROM cong_cu WHERE ket_noi=?", (ma,))}
         tay = {t: h["hoi_truoc"] for t, h in cu.items() if h["nguoi_dat"]}
+        h = dict(con.execute("SELECT dich_vu, dang_nhap FROM ket_noi WHERE ma=?", (ma,)).fetchone())
+        hoi_ghi = kho_ung_dung.khai(h["dich_vu"]).get("hoi_ghi")
+        if dang_nhap.chi_xem(h):
+            cong_cu = [c for c in cong_cu if chi_doc(c)] or cong_cu  # tên việc không cho biết gì thì để nguyên, hãng tự chặn
         con.execute("DELETE FROM cong_cu WHERE ket_noi=?", (ma,))
         for c in cong_cu:
             chu_thich, mo_ta = c.annotations, (c.description or "").strip()
-            hoi = quyen.nen_hoi_truoc(c.name, mo_ta, chu_thich and chu_thich.readOnlyHint, chu_thich and chu_thich.destructiveHint)
+            hoi = quyen.nen_hoi_truoc(c.name, mo_ta, chu_thich and chu_thich.readOnlyHint, chu_thich and chu_thich.destructiveHint) or bool(hoi_ghi) and not chi_doc(c)
             con.execute("INSERT OR REPLACE INTO cong_cu(ket_noi, ten, mo_ta, hoi_truoc, nguoi_dat, khuon, giau, mo_ta_rieng) VALUES(?,?,?,?,?,?,?,?)",
                         (ma, c.name, mo_ta[:600], tay.get(c.name, int(hoi)), int(c.name in tay), c.model_dump_json(exclude_none=True, by_alias=True, exclude={"icons", "outputSchema", "execution"}),
                          cu.get(c.name, {}).get("giau", 0), cu.get(c.name, {}).get("mo_ta_rieng", "")))
@@ -587,6 +604,11 @@ async def _noi_lenh(bo_nao: str, h: dict) -> list:
 
 
 async def _noi_http(bo_nao: str, h: dict) -> list:
+    if (urlparse(h["dia_chi"]).hostname or "").endswith("mcp.googleapis.com") and not khoa.giai(h["dang_nhap"]).get("token") and not khoa.giai(h["bi_mat"]):
+        # Google cho người lạ xem danh sách công cụ, tới lúc gọi mới từ chối: không hỏi trước thì thẻ báo đang chạy mà câu nào cũng hỏng
+        if hang := await dang_nhap.do(cach_noi(h)["url"]):
+            dang_nhap.nho_hang(bo_nao, h["ma"], hang)
+        raise dang_nhap.CanDangNhap(f"{h['ten']} cần đăng nhập.", "Bấm Đăng nhập, trang của Google mở ra, bấm cho phép là xong.")
     try:
         with anyio.fail_after(CHO_HTTP):
             async with phien(bo_nao, h, kho.thu_muc_tep(bo_nao), None) as s:

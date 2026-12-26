@@ -36,6 +36,7 @@ KICH_BAN = {".py", ".js", ".mjs", ".ts", ".sh", ".bash", ".ps1", ".bat", ".cmd",
 _dang: dict[tuple[str, str], dict] = {}  # lần thử đang chạy hay vừa chạy, theo bộ não và kỹ năng
 _cho_lay: OrderedDict[str, dict] = OrderedDict()  # gói vừa đưa lên, đang đợi người chọn lấy cái nào
 _nen: set[asyncio.Task] = set()
+NHOM_KHO: dict[str, str] = {}  # "kho/thư mục/" -> nhóm, kho_zero điền: bài lấy từ GitHub hầu như không ghi nhóm, thì theo nhóm của bộ nó thuộc về
 _COT = "k.ma, k.nguoi, k.nhom, k.trang_thai, k.ban, k.cho, k.nguon, k.ca, k.luc, k.xoa_luc, b.so, b.ten, b.khi_nao, b.tep"
 
 
@@ -552,9 +553,14 @@ async def chay_nen() -> None:
 
 
 # ---------- đường web ----------
+def _nhom(k: dict, nguon: dict) -> str:
+    cho = f"{nguon.get('repo', '')}/{nguon.get('duong', '')}/".lower()
+    return k["nhom"] or next((n for d, n in NHOM_KHO.items() if cho.startswith(d)), "")
+
+
 def _ra(k: dict, dung: dict, lan: dict | None) -> dict:
-    ca = json.loads(k["ca"])
-    return {**{c: k[c] for c in ("ma", "ten", "khi_nao", "nhom", "trang_thai", "ban", "luc", "xoa_luc")}, "bat": k["trang_thai"] == "dung", "nguon": json.loads(k["nguon"]), "tep": json.loads(k["tep"]), "dung": dung.get(k["ma"]), "co_ca": bool(ca.get("lam")),
+    ca, nguon = json.loads(k["ca"]), json.loads(k["nguon"])
+    return {**{c: k[c] for c in ("ma", "ten", "khi_nao", "trang_thai", "ban", "luc", "xoa_luc")}, "nhom": _nhom(k, nguon), "bat": k["trang_thai"] == "dung", "nguon": nguon, "tep": json.loads(k["tep"]), "dung": dung.get(k["ma"]), "co_ca": bool(ca.get("lam")),
             "thu": lan and {"dat": lan["dat"], "chu": lan["chu"], "cu": lan["ban"] != k["ban"], "luc": lan["luc"]}}
 
 
