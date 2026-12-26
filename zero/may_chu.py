@@ -226,7 +226,7 @@ async def dong_su_kien(ma: str, tu: int = 1, n: dict = Depends(ai), b: str = Dep
 @app.post("/api/tin/{ma}/dung")
 async def dung_tin(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     hoi_thoai.lay_tin(b, n["ma"], ma)
-    await luot.dung(ma)
+    await luot.dung(ma, b)
     return {}
 
 

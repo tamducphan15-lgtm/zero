@@ -247,7 +247,7 @@ class Bot:
             return f"Đã chọn: {chon}"
         elif viec == "d":
             hoi_thoai.lay_tin(bo, n["ma"], ma)
-            await luot.dung(ma)
+            await luot.dung(ma, bo)
         elif viec == "k":
             await self._bo_nut(chat, tin_tg)
             cach_lam.quyet(bo, n["ma"], ma, co)

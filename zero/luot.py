@@ -766,8 +766,10 @@ async def nghe(bo_nao: str, ma: str, tu: int):
         await moi.wait()
 
 
-async def dung(ma: str) -> None:
+async def dung(ma: str, bo_nao: str = "") -> None:
     l = dang_chay.get(ma)
+    if not l and bo_nao:  # câu đã vào sổ mà lượt hỏng ngay trước lúc chạy: không ai chốt nó, và cuộc bị khoá theo
+        kho.ghi(bo_nao, "UPDATE tin SET trang_thai='loi', loi='Câu này chưa chạy được.' WHERE ma=? AND trang_thai='dang'", ma)
     if l:
         l.viec.cancel()
         await asyncio.wait([l.viec], timeout=10)

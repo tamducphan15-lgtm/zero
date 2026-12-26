@@ -83,6 +83,28 @@ def lenh_lam_that(lenh: str, cwd: Path) -> str:
     return next((viec for viec, mau in _LOAI_LENH if any(re.search(mau, c, re.I) for c in chu)), "")
 
 
+# Hai luật dưới chỉ để trả lời "làm lại bước này có thành hai lần không", không dùng lúc xin phép
+_LENH_DOC = re.compile(r"git (?:status|log|diff|show|blame|remote -v|rev-parse)(?:\s.*)?|find\s(?!.*\s-(?:delete|exec|execdir|ok|okdir|fprint\w*|fls)\b).*|jq\s.*|rg\s.*|sed -n\s(?!.*(?:\s-\w*i|\bw\s)).*|"
+                       r"(?:get-content|get-childitem|select-string|get-item|gc|gci)\s.*|python3? -c [\"']print\([\d\s+*/().,%-]*\)[\"']", re.I)
+_LENH_GHI = re.compile(r"\bsort\b.*\s(?:-\w*o|--output)\b|\buniq\s+(?:-\S+\s+)*[^-\s|;&]\S*\s+[^-\s|;&]")
+_TU_DOC = frozenset("get list search read find fetch query describe count lookup view show retrieve lay xem tim doc dem".split())
+_TU_DOI = frozenset("""replace archive run execute exec submit share upload merge start stop pause resume confirm place make trash respond click set move copy approve reject assign close open enable disable mark apply import sync upsert
+    save checkout buy fill launch deploy trigger""".split())
+
+
+def _lenh_chi_doc(lenh: str) -> bool:
+    if _LENH_GHI.search(lenh):
+        return False
+    lenh = re.sub(r"\d?>\s*(?:&\d|/dev/null)", " ", lenh)
+    return chi_xem(lenh) or bool(lenh.strip()) and not re.search(r"[<>`]|\$\(", lenh) and all(_CHI_XEM.fullmatch(d.strip()) or _LENH_DOC.fullmatch(d.strip()) for d in re.split(r"[;|&\n]+", lenh) if d.strip())
+
+
+def _ten_chi_doc(ten: str) -> bool:
+    """`notion-search`, `GMAIL_FETCH_EMAILS` là đọc dù tên hãng đứng trước. Có thêm một chữ làm đổi thứ gì (`find_and_update`) hay chỉ trơ một chữ query thì không chắc."""
+    tu = tach_tu(ten).split()
+    return bool(_TU_DOC & set(tu[:3])) and tu != ["query"] and "sql" not in tu and not _TU_DOI & set(tu) and not LAM_THAT.search(" ".join(tu)) and not HOI_TRUOC.search(" ".join(tu))
+
+
 def ra_ngoai(bo_nao: str, b: dict) -> bool:
     """Bước đã ghi trong sổ này có gửi hay đổi thứ gì ở ngoài thư mục làm việc không."""
     if b["ten"] == "Bash":
@@ -100,14 +122,15 @@ def co_hau_qua(bo_nao: str, b: dict) -> bool:
     if ten in sinh_tep.GHI:
         return bool(ts)  # trống là lời gọi chưa viết xong thì lượt dừng, chưa chạy
     if ten == "Bash":
-        return bool(ts) and not chi_xem(str(ts.get("command", "")))
+        return bool(ts) and not _lenh_chi_doc(str(ts.get("command", "")))
+    if ten == "mcp__zero__nho_dieu":
+        return False  # lời dặn cho lần làm lại đã kể điều này là xong rồi, không đáng dừng lại để hỏi
     if ten.startswith("mcp__zero__"):
         return zero_ghi(ten.removeprefix("mcp__zero__"), ts)
     if not ten.startswith("mcp__"):
         return False
     _, ten, luon_hoi, _ = ket_noi.tra_cong_cu(bo_nao, ten)
-    tu = tach_tu(ten)
-    return bool(luon_hoi) or not CHI_DOC.match(tu) or bool(HOI_TRUOC.search(tu))
+    return bool(luon_hoi) or not _ten_chi_doc(ten)
 
 
 def _ket_qua_cua(l: "luot.Luot", duong: str) -> bool:

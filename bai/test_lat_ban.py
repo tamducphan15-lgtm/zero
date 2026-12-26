@@ -592,3 +592,36 @@ def test_lat_ban_luc_dang_nen_thi_ban_nen_khong_ghi_vao_ban_khac(tam, bo, monkey
     monkeypatch.setattr(dong_co, "hoi_json", nen_ma_bi_lat)
     assert "lật sang bản khác" in tam.goi("POST", f"/api/hoi-thoai/{ht}/gon", ma=409)["loi"]
     assert not kho.doc(bo, "SELECT 1 FROM cuoc WHERE gon<>''")
+
+
+@pytest.mark.parametrize("lenh, co", [("git status", False), ("git log --oneline -3 | head -2", False), ("find . -name '*.csv'", False), ("jq .gia bang.json", False), ("sed -n 1,5p a.txt", False),
+                                      ("Get-Content so.txt", False), ('python -c "print(17*3)"', False), ("find . -name '*.tmp' -delete", True), ("git push", True), ("sed -i s/a/b/ a.txt", True),
+                                      ("sort -o a.txt a.txt", True), ("uniq a.txt b.txt", True), ('python -c "import os; os.remove(1)"', True), ("git status > a.txt", True)])
+def test_lenh_may_chac_la_de_xem_thi_khong_hoi_thua(bo, lenh, co):  # noqa: F811
+    assert quyen.co_hau_qua(bo, {"ten": "Bash", "tham_so": {"command": lenh}}) is co
+
+
+@pytest.mark.parametrize("ten, co", [("notion-search", False), ("GMAIL_FETCH_EMAILS", False), ("slack_read_channel", False), ("pos_get_orders", False), ("get_or_create_customer", True), ("search_and_replace", True),
+                                     ("find_and_update", True), ("fetch_and_post", True), ("read_and_archive", True), ("query", True), ("execute_sql", True), ("browser_click", True)])
+def test_cong_cu_ung_dung_doc_co_ten_hang_dung_truoc_thi_khong_hoi_thua(bo, ten, co):  # noqa: F811
+    assert quyen.co_hau_qua(bo, {"ten": "mcp__hang__" + ten, "tham_so": {"x": 1}}) is co
+
+
+def test_so_la_tu_ban_zero_cu_thi_van_mo_len_duoc_khong_quay_mai(tam, bo):  # noqa: F811
+    """Tin đầu của bản đã cất không còn trong hàng bản nào: trước đây vòng nối lại thêm 0 dòng mà vẫn tưởng có đổi, nên quay mãi lúc mở Zero."""
+    ht, a = tam.gui("câu")
+    tam.nghe(a)
+    moi = xong(tam, tam.goi("POST", f"/api/tin/{a}/tra-loi-lai", tra_tep=False))["ma"]
+    kho.ghi(bo, "DELETE FROM ban")
+    with ThreadPoolExecutor(1) as ex:
+        ex.submit(tro_chuyen.noi_lai_ban, bo).result(timeout=10)
+    assert kho.doc(bo, "SELECT * FROM ban_cat") == [] and {t["ma"] for t in kho.doc(bo, "SELECT ma FROM tin WHERE ma IN (?, ?)", a, moi)} == {a, moi}
+
+
+def test_cau_vao_so_ma_luot_khong_chay_thi_bam_dung_la_mo_khoa_cuoc(tam, bo):  # noqa: F811
+    ht, a = tam.gui("câu")
+    tam.nghe(a)
+    kho.ghi(bo, "UPDATE tin SET trang_thai='dang' WHERE ma=?", a)
+    tam.goi("POST", f"/api/tin/{a}/dung")
+    assert kho.mot(bo, "SELECT trang_thai FROM tin WHERE ma=?", a)["trang_thai"] == "loi"
+    assert tam.hoi("câu sau", ht)["trang_thai"] == "xong"

@@ -101,8 +101,9 @@ def noi_lai_ban(bo_nao: str) -> None:
     """Lúc Zero mở. Bản Zero đời trước không biết các bản của một câu: sửa câu, thử lại hay xoá hẳn cuộc bằng nó rồi lên lại thì có bản đã cất mất chỗ nối.
     Bản nào còn bản cùng câu ở một cuộc khác thì về cuộc đó. Câu trả lời thế chỗ mà chưa vào hàng thì vào hàng. Cuộc không còn thì bản của nó cũng bỏ. Còn lại thì thành một cuộc riêng trong Đã cất, không tin nào mất lối tới."""
     with hoi_thoai.ghi_lien(bo_nao) as con:
-        while any([_noi_lai(con, dict(k)) for k in con.execute("SELECT * FROM ban_cat").fetchall()]):
-            pass
+        for _ in range(100):  # mỗi vòng nối thêm một tầng bản lồng nhau. Có trần, kẻo sổ lạ làm Zero không mở lên được
+            if not any([_noi_lai(con, dict(k)) for k in con.execute("SELECT * FROM ban_cat").fetchall()]):
+                break
 
 
 def _noi_lai(con, k: dict) -> bool:
@@ -115,8 +116,7 @@ def _noi_lai(con, k: dict) -> bool:
         _xoa(con, k["ma"])
         return True
     the_cho = dau["vai"] == "zero" and con.execute("SELECT ma FROM tin WHERE hoi_thoai=? AND vai='zero' AND tra_loi_cho=? AND so>? AND ma NOT IN (SELECT tin FROM ban) ORDER BY so LIMIT 1", (k["cuoc"], dau["tra_loi_cho"], dau["so"])).fetchone()
-    if the_cho:
-        con.execute("INSERT INTO ban(tin, nhom) SELECT ?, nhom FROM ban WHERE tin=?", (the_cho["ma"], dau["ma"]))
+    if the_cho and con.execute("INSERT INTO ban(tin, nhom) SELECT ?, nhom FROM ban WHERE tin=?", (the_cho["ma"], dau["ma"])).rowcount:
         return True
     tri_nho.bo_cua_ban(con, k["ma"])
     con.execute("UPDATE hoi_thoai SET loai='', an=0, ten=ten||', bản trước' WHERE ma=?", (k["ma"],))
