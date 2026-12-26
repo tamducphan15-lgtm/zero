@@ -243,14 +243,17 @@ def test_sua_cau_ngay_tai_cho_man_khong_trong(p, tam):  # noqa: F811
     expect(p.locator(".bong-nguoi")).to_be_visible()
     p.locator(".tin.nguoi").hover()
     p.get_by_role("button", name="Sửa và hỏi lại").click()
-    dia_chi, so_cuoc = p.url, p.locator(".cot-ht .ht-dong").count()
+    cuoc = p.locator(".cot-ht .ht-dong")
+    expect(p.locator(".cot-ht .dang-chon")).to_have_count(1)  # danh sách đã có cuộc này
+    dia_chi, so_cuoc = p.url, cuoc.count()
     o.fill("noi hai")
     o.press("Enter")
     expect(p.locator(".zero .van-ban")).to_have_text("hai", timeout=15_000)
     expect(p.locator(".tin.nguoi")).to_have_count(1)
     p.reload()
     expect(p.locator(".zero .van-ban")).to_have_text("hai")
-    assert p.url == dia_chi and p.locator(".cot-ht .ht-dong").count() == so_cuoc  # vẫn cuộc đó, không đẻ thêm cuộc nào
+    expect(p.locator(".cot-ht .dang-chon")).to_have_count(1)
+    assert p.url == dia_chi and cuoc.count() == so_cuoc  # vẫn cuộc đó, không đẻ thêm cuộc nào
 
 
 def test_viet_tiep_noi_vao_bai_dang_do_thanh_mot_bai_lien(p):  # noqa: F811

@@ -895,6 +895,10 @@ _viet_lai_cung_luc = asyncio.Semaphore(3)
 _ho: dict[tuple[str, str], asyncio.Task] = {}  # (bộ não, cuộc) → câu Zero đang soạn hộ: mở hai lần, hay soạn trước rồi mở, thì vẫn chỉ hỏi model một lần
 
 
+class _ChuaHoi(Loi):
+    pass
+
+
 @router.post("/soan/{cuoc}")
 async def _soan_ho(cuoc: str, san: bool | None = tuy(), dien: list[dict] | None = tuy(), nho: bool | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
     """Zero soạn hộ: câu trả lời để vào ô gõ, người đọc lại rồi mới gửi. `san`: trang tự nhờ khi mở một khách đang đợi, câu đã soạn mà khách chưa nhắn thêm thì dùng lại.
@@ -912,7 +916,12 @@ async def _soan_ho(cuoc: str, san: bool | None = tuy(), dien: list[dict] | None 
     day = _nho_dieu(b, cuoc, n, dien) if nho else []
     if dien or not (t := _ho.get((b, cuoc))) or t.done():
         t = _soan_moi(b, cuoc, n["ma"], dien)
-    return await asyncio.shield(t) | ({"day": day} if day else {})
+    try:
+        return await asyncio.shield(t) | ({"day": day} if day else {})
+    except _ChuaHoi:
+        if san:  # người vừa bấm gửi, câu còn đang trên đường tới khách: cũng là hết việc để soạn
+            return {"chu": "", **KHONG_KEM}
+        raise
 
 
 def _soan_moi(b: str, cuoc: str, nguoi: str, dien: list[dict], khach_nhan: bool = False) -> asyncio.Task:
@@ -999,7 +1008,7 @@ async def _viet_ho(b: str, cuoc: str, nguoi: str, dien: list[dict], khach_nhan: 
     while c["can"] and tin and tin[-1]["vai"] == "bot":  # bot đã xin người: câu còn nợ khách nằm trước lời hẹn của bot
         tin.pop()
     if not tin or tin[-1]["vai"] != "khach":
-        raise Loi("Khách chưa hỏi gì mới, Zero chưa có gì để soạn.")
+        raise _ChuaHoi("Khách chưa hỏi gì mới, Zero chưa có gì để soạn.")
     kq = await soan(b, _mo(x), tin, kho.mot(b, "SELECT * FROM kh_khach WHERE ma=?", c["khach"]), c["kieu"], c["bai"], ho=True, don_mo=don.don_mo(b, cuoc) if (don := mang.tat_ca().get("don_khach")) else "", nguoi=nguoi, cuoc=cuoc, dien=dien)
     kq["chu"] = _giong_tiem(kq["chu"], c["ten"])
     _ghi_luot(b, x, cuoc, "ho", "", kq)

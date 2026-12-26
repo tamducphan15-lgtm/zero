@@ -499,6 +499,15 @@ def test_mo_khach_dang_doi_thi_cau_soan_de_san_dung_lai_toi_khi_khach_nhan_them(
     assert tam.goi("POST", f"{B}/soan/{ma}", san=True)["chu"] == ""  # trang nhờ soạn sẵn mà người đã kịp trả lời: không phải là lỗi
 
 
+def test_nho_soan_san_dung_luc_cau_cua_nguoi_con_dang_gui_thi_khong_phai_loi(tam, bot, khach_moi, nao):  # noqa: F811
+    k = khach_moi()
+    k.nhan("polo sao đáp: Dạ áo thun polo 250.000đ ạ")
+    ma, dau = yen(k, lambda c: c["tin"])["ma"], lan_goi()
+    kho.them(nao, "kh_tin", ma=kho.ma_moi(), cuoc=ma, vai="nguoi", nguoi="", chu="Dạ 250.000đ ạ", tep="[]", trang_thai="dang", vet="{}", luc=kho.bay_gio())
+    assert tam.goi("POST", f"{B}/soan/{ma}", san=True)["chu"] == "" and lan_goi() == dau
+    assert "chưa hỏi gì mới" in tam.goi("POST", f"{B}/soan/{ma}", 400)["loi"]  # tự tay bấm Zero soạn thì vẫn nói rõ vì sao không có gì
+
+
 def test_dien_dieu_zero_chua_biet_thi_cau_soan_dung_no_va_nho_cho_lan_sau(tam, bot, khach_moi):
     k = khach_moi()
     k.nhan('Có gói quà không đáp: {"tra_loi": "Dạ chuyện gói quà em xem rồi nhắn mình ạ", "loai": "hoi", "goi_nguoi": "gói quà", "cau_hoi": [{"hoi": "Có gói quà không", "y": "gói quà", "dap": ""}]}')

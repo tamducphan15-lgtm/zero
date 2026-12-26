@@ -22,6 +22,7 @@ BO_QUA = {".git", "node_modules", "__pycache__", ".venv"}
 goc = Path(".")
 _da_nang: dict[str, list[sqlite3.Connection]] = {}  # sổ đã nâng cấp, kèm các kết nối đang rảnh. Mở kết nối mới tốn gấp mấy lần một câu đọc
 _khoa_nang = threading.Lock()
+_da_bo: set[str] = set()  # bộ não vừa bỏ hẳn: nơi còn cầm danh sách cũ thì không mở lại được sổ, kẻo giữ thư mục đang dời đi hay đẻ ra một bộ não trống
 
 NANG_HE_THONG = [
     """
@@ -179,6 +180,7 @@ def dong(bo_nao: str = "") -> None:
 def dat_goc(duong) -> Path:
     global goc
     dong()
+    _da_bo.clear()
     goc = Path(duong).resolve()
     (goc / "bo_nao").mkdir(parents=True, exist_ok=True)
     return goc
@@ -264,6 +266,8 @@ def _duong(bo_nao: str) -> Path:
 
 def _nang(duong: Path, bo_nao: str) -> None:
     with _khoa_nang:
+        if bo_nao in _da_bo:
+            raise Loi("Không có bộ não này.", ma=404)
         if str(duong) in _da_nang and duong.exists():
             return
         duong.parent.mkdir(parents=True, exist_ok=True)
@@ -335,6 +339,18 @@ def sua(bo_nao: str, bang: str, ma: str, **cot) -> int:
     return ghi(bo_nao, f"UPDATE {bang} SET {','.join(f'{c}=?' for c in cot)} WHERE ma=?", *cot.values(), ma)
 
 
+def bo_han(bo_nao: str, den: Path) -> None:
+    """Dời cả thư mục của một bộ não ra khỏi chỗ dùng."""
+    with _khoa_nang:
+        _da_bo.add(bo_nao)
+    dong(bo_nao)
+    try:
+        doi_cho(goc / "bo_nao" / bo_nao, den, cho=3)
+    except OSError:
+        _da_bo.discard(bo_nao)
+        raise
+
+
 def thay_so(ds: dict[str, Path | None]) -> None:
     """Thay sổ của từng bộ não (trống là sổ chung) bằng tệp khác lúc khôi phục, `None` là bỏ hẳn sổ đó. Trong lúc thay không nơi nào mở được sổ mới, nơi đang đọc dở thì đợi nó xong.
     Có chương trình khác giữ một sổ thì chưa sổ nào bị thay."""
@@ -360,8 +376,10 @@ def thay_so(ds: dict[str, Path | None]) -> None:
             if moi:
                 duong.parent.mkdir(parents=True, exist_ok=True)
                 doi_cho(moi, duong, cho=15)
+                _da_bo.discard(bo_nao)
             else:
                 duong.unlink(missing_ok=True)
+                _da_bo.add(bo_nao)
 
 
 def _dang_bi_giu(p: Path) -> bool:

@@ -14,7 +14,7 @@ import mcp.types as mt
 from fastapi import APIRouter, Depends
 from starlette.routing import Route
 
-from .. import dc_api, dc_codex, dong_co, khoa, kho, nhat_ky
+from .. import dc_api, dc_codex, dong_co, goi_web, khoa, kho, nhat_ky
 from ..dong_co import Chon
 from ..duong import ai, bo, chi_chu, tuy
 from ..hop_cong_cu import duong_mcp
@@ -426,7 +426,7 @@ async def tim_openrouter(tim: str = "", _: dict = Depends(chi_chu)) -> list[dict
     global _or
     if time.monotonic() - _or[0] > 3600 or not _or[1]:
         try:
-            async with httpx.AsyncClient(timeout=20) as k:
+            async with goi_web.khach(timeout=20) as k:
                 ds = (await k.get(dc_api.goc_openrouter() + "/models")).raise_for_status().json()["data"]
         except (httpx.HTTPError, KeyError, json.JSONDecodeError) as e:
             raise Loi("Không lấy được danh sách model của OpenRouter.", "Kiểm tra mạng rồi thử lại.", 503) from e

@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import threading
 import time
 import zipfile
 from datetime import datetime, timedelta
@@ -121,6 +122,28 @@ def test_qua_30_ngay_thi_bo_han_thu_muc_co_san_van_con(chu, tmp_path):
     bo_nao.bo_han()
     assert not (kho.goc / "bo_nao" / a).exists() and (ngoai / "giá.txt").exists()
     assert [b["ma"] for b in chu.goi("GET", "/api/bo-nao")["rac"] if b["ma"] in (a, giu)] == [giu]
+
+
+def test_bo_han_xong_du_noi_khac_con_cam_danh_sach_cu(chu):
+    """Đồng hồ hay Telegram lấy danh sách bộ não từ trước rồi mới ngó tới bộ não này: không giữ được thư mục đang dọn, cũng không đẻ lại nó."""
+    a, thoi = moi(chu), threading.Event()
+    kho.sua("", "bo_nao", a, xoa_luc="2026-01-01")
+
+    def ngo():
+        while not thoi.is_set():
+            try:
+                kho.mot(a, "SELECT 1")
+            except Exception:
+                pass
+    luong = threading.Thread(target=ngo)
+    luong.start()
+    try:
+        bo_nao.bo_han()
+        time.sleep(0.1)  # còn ngó thêm một lúc sau khi đã dọn
+    finally:
+        thoi.set()
+        luong.join()
+    assert not (kho.goc / "bo_nao" / a).exists() and a not in kho.moi_bo_nao()
 
 
 def test_lam_viec_thang_tren_thu_muc_co_san(chu, tmp_path):

@@ -42,11 +42,11 @@ const lam = (nap, viec, noi) => async (e) => {
 };
 
 export async function trangViec(goc, maTim) {
-  let r, hen, dem, demCu = "", loc = "", vaoCan = maTim === "can"; // #/viec/can: tới từ dòng "5 cần anh chị" ở thanh trên
+  let r, hen, dem, lanNap = 0, demCu = "", loc = "", vaoCan = maTim === "can"; // #/viec/can: tới từ dòng "5 cần anh chị" ở thanh trên
   if (vaoCan) maTim = null;
   const tim = h("input", { type: "search", placeholder: "Tìm việc", "aria-label": "Tìm việc", oninput: () => khung.chon("") }); // gõ là tìm trong mọi việc
   const cau = h("textarea", { rows: "2", required: true, maxlength: "4000", "data-loi": "Chưa gõ việc cần giao.", placeholder: "Ví dụ: đọc các tệp trong thư mục Báo giá rồi lập bảng so sánh" });
-  const batLai = async () => { await goi("PUT", "/bang-viec/che-do", { che: "chay" }); oCong.dataset.k = ""; await nap(); };
+  const batLai = async () => { await goi("PUT", "/bang-viec/che-do", { che: "chay" }); await nap(); };
   const baoTat = () => bao("Đã nhận, nhưng công tắc đang Tắt nên việc nằm đợi.", { lau: 9000, ...(r.doi_duoc ? { nutThem: ["Bật lại", batLai] } : {}) });
   const nutGio = nut("Đặt theo giờ", (e) => (oGio.hidden ? moGio({}, e.currentTarget) : doiO(dongGiao)), { bt: "viec", kieu: "bv-nut-gio", title: "Đặt theo giờ", "aria-expanded": "false" }), oGio = h("div", { class: "bv-gio", hidden: true });
   // Câu có giờ hay lặp lại ("7 giờ tối mỗi ngày...") thì nút chính thành Đặt lịch, mở biểu mẫu giờ điền sẵn theo câu. Lúc bấm hỏi lại máy chủ một lần nên gõ xong bấm ngay cũng không chạy nhầm
@@ -99,7 +99,7 @@ export async function trangViec(goc, maTim) {
   }
   const oGiao = h("div", { class: "the-kinh khoi", hidden: true }, giao, oGio);
   escDong(oGiao, () => doiO(dongGiao));
-  const oCong = h("div", { class: "bv-cong" }), cac = new Map();
+  const oCong = h("div", { class: "bv-cong" }), cac = new Map(); let nacBam = "", dangGhi = false; // nacBam: nấc vừa bấm mà máy chủ chưa ghi xong
   const phan = (ten) => { const so = h("span", { class: "bv-so" }), ds = h("div", { class: "ds-the" }); return { ds, so, el: h("section", { class: "bv-phan", hidden: true }, h("h2", {}, ten, " ", so), ds) }; };
   const P = { can: phan(`Cần ${anh()}`), chay: phan("Đang chạy"), goi_y: phan("Gợi ý"), toi: phan("Sắp tới"), tat: phanTat(), xong: phan("Đã xong") };
   function phanTat() { const so = h("span", { class: "bv-so" }), ds = h("div", { class: "ds-the" }); return { ds, so, el: h("details", { class: "viec-xong bv-tat", hidden: true }, h("summary", {}, bieu("mui_ten", 16), "Đang tạm tắt ", so), ds) }; }
@@ -115,19 +115,30 @@ export async function trangViec(goc, maTim) {
   const trong = conTrong("Chưa có việc nào. Bấm thử:", nut("7 giờ sáng mỗi ngày báo doanh thu hôm qua", (e) => { cau.value = "Báo doanh thu hôm qua"; moGio({ lich: { kieu: "ngay", gio: "07:00" } }, e.currentTarget); cau.scrollIntoView({ block: "center" }); }));
   const khongCo = conTrong("Không có việc nào ở mục này."); P.goi_y.el.id = "bv-goi-y";
   trong.hidden = khongCo.hidden = true;
-  veCong();
+  const veCong = dungCong(); veCong();
   khung.el.querySelector(".kd-loc").append(oCong);
   khung.ds.append(oGiao, P.can.el, P.chay.el, P.goi_y.el, P.toi.el, P.tat.el, P.xong.el, khongCo, trong);
   goc.append(khung.el);
 
-  function veCong() {
-    const che = r?.che_do, k = che + r?.doi_duoc; // chưa có dữ liệu thì vẽ đủ khung mà chưa sáng nấc nào
-    if (oCong.dataset.k === k) return;
-    oCong.dataset.k = k; oCong.classList.toggle("cho", !r);
-    const giai = h("div", { class: "bv-giai" }, Object.values(CHE_DO).map(([, chu]) => h("p", { class: "nho" }, chu))), xem = (ma) => () => Object.keys(CHE_DO).forEach((m, i) => giai.children[i].classList.toggle("xem", m === ma)); // rê hay tab tới nấc nào thì đọc được nấc đó
-    oCong.replaceChildren(h("div", { class: "bv-cong-dau" }, h("strong", { id: "bv-cong" }, "Zero tự làm việc nền"), h("div", { class: "chon-tong", role: "radiogroup", "aria-labelledby": "bv-cong" }, Object.entries(CHE_DO).map(([ma, [ten]]) =>
-      h("label", { title: CHE_DO[ma][1], onmouseenter: xem(ma), onmouseleave: xem(che), onfocusin: xem(ma), onfocusout: xem(che) }, h("input", { type: "radio", name: "che-do", value: ma, checked: ma === che, disabled: !r?.doi_duoc, onchange: async () => { try { await goi("PUT", "/bang-viec/che-do", { che: ma }); } catch (e) { baoLoi(e); } oCong.dataset.k = ""; nap(); } }), h("span", {}, ten))))),
-    giai); xem(che)();
+  // Dựng một lần rồi chỉ đổi nấc đang sáng: trang hỏi máy chủ 3 giây một lần, dựng lại đúng lúc người đang bấm là mất cú bấm
+  function dungCong() {
+    const giai = h("div", { class: "bv-giai" }, Object.values(CHE_DO).map(([, chu]) => h("p", { class: "nho" }, chu))), dang = () => nacBam || r?.che_do; // rê hay tab tới nấc nào thì đọc được nấc đó
+    const xem = (ma) => Object.keys(CHE_DO).forEach((m, i) => giai.children[i].classList.toggle("xem", m === ma)), thoi = () => xem(dang());
+    const nac = Object.entries(CHE_DO).map(([ma, [ten, chu]]) => { const o = h("input", { type: "radio", name: "che-do", value: ma, onchange: () => { nacBam = ma; ghiNac(); } }); return { ma, o, el: h("label", { title: chu, onmouseenter: () => xem(ma), onmouseleave: thoi, onfocusin: () => xem(ma), onfocusout: thoi }, o, h("span", {}, ten)) }; });
+    oCong.append(h("div", { class: "bv-cong-dau" }, h("strong", { id: "bv-cong" }, "Zero tự làm việc nền"), h("div", { class: "chon-tong", role: "radiogroup", "aria-labelledby": "bv-cong" }, nac.map((n) => n.el))), giai);
+    let sang = null;
+    return () => {
+      oCong.classList.toggle("cho", !r); // chưa có dữ liệu thì đủ khung mà chưa sáng nấc nào
+      for (const n of nac) { n.o.checked = n.ma === dang(); n.o.disabled = !r?.doi_duoc; }
+      if (sang !== dang()) { sang = dang(); thoi(); }
+    };
+  }
+  // Mỗi lúc một lời ghi: bấm hai nấc liền nhau thì nấc bấm sau tới máy chủ sau
+  async function ghiNac() {
+    if (dangGhi) return;
+    dangGhi = true;
+    try { for (let ma; ma !== nacBam;) await goi("PUT", "/bang-viec/che-do", { che: (ma = nacBam) }); } catch (e) { baoLoi(e); }
+    dangGhi = false; nacBam = ""; nap();
   }
   // Ô nào chữ y nguyên thì giữ nguyên phần tử, ô đang gõ dở thì không vẽ lại.
   function o(khoa, d, ve) {
@@ -198,12 +209,14 @@ export async function trangViec(goc, maTim) {
   async function nap() {
     clearTimeout(hen);
     if (!goc.isConnected) return;
+    const lan = ++lanNap;
     if (!document.hidden) {
       try {
-        r = await lay("/bang-viec"); datVai(r.can.length > 0); daCoSo = true;
+        const moi_ = await lay("/bang-viec"); if (lan !== lanNap) return; // đã hỏi lại sau đó: câu trả lời này cũ rồi
+        r = moi_; datVai(r.can.length > 0); daCoSo = true;
         const moi = [r.can.length, r.viec.filter((v) => dangChay(v) || vuaGiao(v)).length, r.team.length, r.dai.length].join();
         if (demCu !== moi) { demCu = moi; dispatchEvent(new Event("viec-doi")); } // dòng đếm ở thanh trên đổi theo ngay, không đợi lần hỏi kế
-        goc.querySelector(":scope > .bao")?.remove(); bay(); } catch (e) { if (!r) { goc.querySelector(":scope > .bao")?.remove(); goc.append(khoiLoi(e, nap)); } }
+        goc.querySelector(":scope > .bao")?.remove(); bay(); } catch (e) { if (lan !== lanNap) return; if (!r) { goc.querySelector(":scope > .bao")?.remove(); goc.append(khoiLoi(e, nap)); } }
     }
     clearTimeout(hen);
     hen = setTimeout(nap, 3000);

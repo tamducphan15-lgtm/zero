@@ -182,6 +182,21 @@ def test_dong_loc_nam_o_dia_chi_tai_lai_va_bam_lui_van_dung_cho(p, tam):  # noqa
     expect(p).to_have_url(re.compile("#/ky-nang$"))
 
 
+def test_bam_vien_loc_dung_luc_so_moi_ve_van_an(p):  # noqa: F811
+    """Số ở các viên về trong lúc ngón tay còn đang nhấn: cú bấm không được mất."""
+    p.evaluate("""async () => { const { khungDs } = await import('/web/js/dom.js'); const o = document.querySelector('.trang');
+      window.k = khungDs({ nhan: 'Lọc thử', tim: document.createElement('input'), doi(ma) { window.chon = ma; } }); o.replaceChildren(k.el);
+      window.dat = (so) => k.datLoc([{ ma: '', ten: 'Tất cả', so }, { ma: 'a', ten: 'Loại A', so }, { ma: 'b', ten: 'Loại B', so }]); dat(1); }""")
+    v = p.get_by_role("button", name=re.compile("^Loại B"))
+    v.hover()
+    p.mouse.down()
+    p.evaluate("dat(2)")
+    p.mouse.up()
+    expect(v).to_have_attribute("aria-pressed", "true")
+    expect(v).to_have_text("Loại B2")
+    assert p.evaluate("chon") == "b"
+
+
 def test_hang_loc_chi_hien_khi_co_ich(p):  # noqa: F811
     p.evaluate("""async () => { const { khungDs } = await import('/web/js/dom.js'); const o = document.querySelector('.trang');
       window.k = khungDs({ nhan: 'Lọc thử', tim: document.createElement('input'), doi() {} }); o.replaceChildren(k.el); }""")

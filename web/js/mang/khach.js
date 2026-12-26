@@ -66,7 +66,11 @@ async function ve(goc, con) {
 
 // Mấy cuộc đang chờ người, mấy đơn đợi xác nhận, để thanh bên, tên thẻ và thẻ Đơn và lịch có số dù đang ở trang nào
 let henDem, soChuong, soDon = 0, napDon = null; // napDon: trang Đơn và lịch đang mở thì nạp lại ngay khi số đổi
-const veSoDon = (o) => { const x = o.querySelector(".kh-so-don"); if (x) x.textContent = soDon || ""; };
+const chuDon = () => `Xem ${soDon} đơn đợi xác nhận`;
+const veSoDon = (o) => {
+  const x = o.querySelector(".kh-so-don"), ke = o.querySelector(".kh-ke-don"); if (x) x.textContent = soDon || "";
+  if (ke) { ke.hidden = !soDon; ke.textContent = chuDon(); } // dòng này hiện lúc vừa trả lời xong, đơn mới có khi về sau đó
+};
 async function dem() {
   clearTimeout(henDem);
   const muc = document.querySelector('.muc[href="#/khach"]');
@@ -233,7 +237,7 @@ function cuocChat(ma, oGiua, oPhai, napDs, dong, xemTruoc, ke) {
     onkeydown: (e) => { if (e.key === "Escape" && (!o.value.trim() || o.value === cauSan) && !anh.length) { e.preventDefault(); dong(); } else if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !matchMedia("(hover: none)").matches) { e.preventDefault(); if (performance.now() < khoaEnter) return; if (cauSan != null && o.value === cauSan && conThieu()) return conThieu().focus(); if (canXem()) return chiNhac(); const sang = !o.value.trim() && !anh.length && !oKe.hidden && oKe.querySelector("button"); (sang || nutGui).click(); } } });
   // Trả lời xong thì mời sang người kế ngay lúc bấm, không đợi máy chủ
   const moiKe = () => { const c = ke.tim(); oKe.hidden = false; const het = h("span", {}, "Đã trả lời hết khách đang chờ.");
-    oKe.replaceChildren(...(c ? [nut(h("span", { class: "kh-ke-ten" }, `Tiếp: ${c.ten || "khách chưa rõ tên"}`), () => ke.mo(c.ma), { bt: "mui_ten" }), c.cho_luc && h("span", { class: "nho kh-ke-cho" }, `Chờ ${doiLau(c.cho_luc).replace(/(giờ) .*/, "$1")}`), laChuot() && h("kbd", {}, "Enter")].filter(Boolean) : [bieu("xong", 16), het, soDon > 0 && h("a", { href: "#/khach/don" }, `Xem ${soDon} đơn đợi xác nhận`)].filter(Boolean)));
+    oKe.replaceChildren(...(c ? [nut(h("span", { class: "kh-ke-ten" }, `Tiếp: ${c.ten || "khách chưa rõ tên"}`), () => ke.mo(c.ma), { bt: "mui_ten" }), c.cho_luc && h("span", { class: "nho kh-ke-cho" }, `Chờ ${doiLau(c.cho_luc).replace(/(giờ) .*/, "$1")}`), laChuot() && h("kbd", {}, "Enter")].filter(Boolean) : [bieu("xong", 16), het, h("a", { class: "kh-ke-don", href: "#/khach/don", hidden: !soDon }, chuDon())].filter(Boolean)));
     if (!c) keCong(het).catch(() => {}); };
   // Hết khách thì kể lại hôm nay đã dạy Zero được gì, và mấy khách nhờ đó khỏi phải đợi
   async function keCong(o) {

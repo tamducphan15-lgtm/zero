@@ -15,6 +15,11 @@ export function h(the, thuoc, ...con) {
   return el;
 }
 
+// Đặt các con của một khung. Đang đúng rồi thì không đụng: gỡ ra gắn lại giữa lúc nhấn và lúc nhả chuột là trình duyệt bỏ mất cú bấm đó
+export function datCon(o, con) {
+  if (con.length !== o.children.length || con.some((x, i) => o.children[i] !== x)) o.replaceChildren(...con);
+}
+
 // Nét vẽ của bộ Lucide (giấy phép ISC), khung 24.
 export const NET = {
   ba_cham: "M11 5a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 19a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
@@ -331,13 +336,22 @@ export function khungDs({ nhan, tim, nut: cacNut, doi }) {
   let dang = "", macDinh = "", cac = [], san = false, muon = /[?&]loc=([^&]*)/.exec(location.hash)?.[1];
   try { muon &&= decodeURIComponent(muon); } catch { muon = null; }
   const loc = h("div", { class: "kd-dong", role: "group", "aria-label": nhan }), ds = h("div", { class: "kd-ds" }), NHIEU = 5; // NHIEU: số viên bày sẵn, còn nữa thì vào thực đơn "Thêm"
-  const don = h("div", { class: "kd-don", popover: "auto", id: "kd-don", "aria-label": nhan }), them = h("button", { type: "button", class: "kd-them", popovertarget: "kd-don" }, "Thêm", bieu("mui_ten", 14)); let vien = [];
+  const don = h("div", { class: "kd-don", popover: "auto", id: "kd-don", "aria-label": nhan }), them = h("button", { type: "button", class: "kd-them", popovertarget: "kd-don" }, "Thêm", bieu("mui_ten", 14)), nutLoc = new Map(), tenNhom = new Map(); let vien = []; // nutLoc, tenNhom: viên và tên nhóm đã dựng, số đổi thì sửa tại chỗ
   don.addEventListener("beforetoggle", (e) => { if (e.newState !== "open") return; const b = them.getBoundingClientRect(); don.style.top = b.bottom + 4 + "px"; don.style.left = Math.min(b.left, innerWidth - 348) + "px"; });
   const cot = nhan && h("div", { class: "kd-loc" }, loc), hang = h("div", { class: "kd-dau" }, tim);
   const el = h("div", { class: "kd" + (nhan ? "" : " mot") }, hang, cot, h("div", { class: "kd-chinh" }, ds));
   let daBam = false; // bấm nút ở đầu trang khi danh sách còn giấu: hiện khung ngay, không thì ô nút đó mở ra không nhận được con trỏ
   if (cacNut) { const n = h("div", { class: "kd-nut" }, cacNut); n.addEventListener("click", () => { daBam = true; el.classList.remove("cho"); }, true); datNutDau(n, hang); }
   tim?.addEventListener("input", () => { muon = null; }); // đã gõ tìm thì thôi chọn lại dòng trong địa chỉ
+  const tieuDe = (ten) => tenNhom.get(ten) || tenNhom.set(ten, h("h3", {}, ten)).get(ten);
+  const dungVien = ({ ma, ten, so }) => {
+    let b = nutLoc.get(ma);
+    if (!b) nutLoc.set(ma, (b = h("button", { type: "button", "data-ma": ma, onclick: () => { muon = null; if (don.matches(":popover-open")) don.hidePopover(); chon(ma); } }, h("span"), h("small"))));
+    const [oTen, oSo] = b.children;
+    if (oTen.textContent !== ten) oTen.textContent = ten;
+    oSo.hidden = so == null; if (oSo.textContent !== String(so ?? "")) oSo.textContent = so ?? "";
+    return b;
+  };
   const sang = () => {
     const cho = !cac.length || cac.some((x) => x.so === CHUA_BIET), nho = JSON.parse(localStorage.getItem(KHOA)), khong = cho ? nho?.khong || [] : cac.filter((x) => x.so === 0).map((x) => x.ma);
     const thay = (ma) => ma === "" || ma === dang || !khong.includes(ma), co = cac.length ? cac.some((x) => x.ma !== "" && thay(x.ma) && !(x.ma === macDinh && khong.includes(x.ma))) : nho?.co ?? true;
@@ -348,8 +362,8 @@ export function khungDs({ nhan, tim, nut: cacNut, doi }) {
     const hien = vien.filter((b) => !b.hidden), bay = hien.length > NHIEU + 1 ? hien.slice(0, NHIEU) : hien, chonO = hien.find((b) => b.dataset.ma === dang);
     if (chonO && !bay.includes(chonO)) bay[NHIEU - 1] = chonO;
     const con = hien.filter((b) => !bay.includes(b)), giu = loc.contains(document.activeElement) && document.activeElement; let nhom;
-    don.replaceChildren(...con.flatMap((b) => [b.nhom && b.nhom !== nhom && h("h3", {}, (nhom = b.nhom)), b]).filter(Boolean));
-    loc.replaceChildren(...bay, ...vien.filter((b) => b.hidden), ...(con.length ? [don, them] : []));
+    datCon(don, con.flatMap((b) => [b.nhom && b.nhom !== nhom && tieuDe((nhom = b.nhom)), b]).filter(Boolean));
+    datCon(loc, [...bay, ...vien.filter((b) => b.hidden), ...(con.length ? [don, them] : [])]);
     if (giu && loc.contains(giu) && giu !== document.activeElement) giu.focus();
     loc.hidden = !co; el.classList.toggle("mot", mot);
     el.classList.toggle("cho", cho && !nho && !daBam); // lần đầu mở trang: đợi biết có hàng viên hay không rồi mới hiện
@@ -368,11 +382,10 @@ export function khungDs({ nhan, tim, nut: cacNut, doi }) {
   };
   const chonLai = () => { san = true; if (muon == null || !cac.some((x) => x.ma === muon)) return; const ma = muon; muon = null; if (ma !== dang) chon(ma); };
   return { el, ds, chon, sang: (ma) => { dang = ma; sang(); }, datLoc(moi) {
-    const giu = loc.contains(document.activeElement) && document.activeElement.dataset.ma;
     cac = moi;
     let nhomDang;
-    vien = cac.map(({ ma, ten, so, nhom }) => Object.assign(h("button", { type: "button", "data-ma": ma, onclick: () => { muon = null; if (don.matches(":popover-open")) don.hidePopover(); chon(ma); } }, h("span", {}, ten), so != null && h("small", {}, so)), { nhom: (nhomDang = nhom || nhomDang) }));
-    sang(); if (giu != null && giu !== false) loc.querySelector(`[data-ma="${CSS.escape(giu)}"]`)?.focus();
+    vien = cac.map((x) => Object.assign(dungVien(x), { nhom: (nhomDang = x.nhom || nhomDang) }));
+    sang();
     queueMicrotask(chonLai); // sau khi trang dựng xong lượt này
   } };
 }

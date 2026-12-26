@@ -1061,28 +1061,45 @@ def test_lam_bang_phim_o_thanh_ben_thi_con_tro_o_lai_dong_do_hay_dong_ke(p, tam)
         p.keyboard.press("Enter")
     lam("Dòng đầu", "Ghim lên đầu")
     expect(ben.get_by_role("status")).to_have_text("Đã ghim Dòng đầu")
-    p.wait_for_timeout(300)
-    assert p.evaluate(o) == "Dòng đầu"
+    expect(ben.locator(".ht-dong").first.locator(".ht-ghim")).to_have_count(1)  # danh sách mới đã về
+    p.wait_for_function(f"{o} === 'Dòng đầu'")
     lam("Dòng đầu", "Bỏ ghim")
     expect(ben.get_by_role("status")).to_have_text("Đã bỏ ghim Dòng đầu")
     lam("Dòng đầu", "Đánh dấu chưa đọc")
     expect(ben.locator(".chua-doc", has_text="Dòng đầu")).to_be_visible()
-    p.wait_for_timeout(300)
-    assert p.evaluate(o) == "Dòng đầu"
+    p.wait_for_function(f"{o} === 'Dòng đầu'")
     lam("Dòng đầu", "Đổi tên")
     p.wait_for_function("document.activeElement.matches('.ht-sua')")
     p.keyboard.press("Escape")
-    p.wait_for_timeout(200)
-    assert p.evaluate(o) == "Dòng đầu"
+    p.wait_for_function(f"{o} === 'Dòng đầu'")
     lam("Dòng đầu", "Cất đi")
     expect(ben.get_by_role("link", name="Dòng đầu")).to_have_count(0)
-    p.wait_for_timeout(300)
-    ke = p.evaluate(o)
-    assert ke
+    ke = p.wait_for_function(o).json_value()
     lam(ke, "Xoá")
     expect(ben.get_by_role("link", name=ke, exact=True)).to_have_count(0)
-    p.wait_for_timeout(300)
-    assert p.evaluate(o) not in (None, ke)
+    p.wait_for_function(f"(ke) => {{ const nay = {o}; return nay && nay !== ke; }}", arg=ke)
+
+
+def test_danh_sach_tai_lai_luc_dang_mo_thuc_don_thi_con_tro_van_ve_dung_dong(p, tam):
+    ht, tin = tam.gui("noi Xong.")
+    tam.nghe(tin)
+    tam.goi("PATCH", f"/api/hoi-thoai/{ht}", ten="Dòng đang bấm")
+    p.add_init_script("""const cu = window.fetch; window.ve = 0; window.fetch = async (u, o) => { const r = await cu(u, o); if ((!o?.method || o.method === 'GET') && new URL(u, location).pathname === '/api/hoi-thoai') { await new Promise((x) => setTimeout(x, 600)); setTimeout(() => { window.ve++; }, 50); } return r; };""")
+    p.goto("/#/viec")
+    p.reload()
+    nut = p.locator(".cot-ht").get_by_role("button", name="Tuỳ chọn cho Dòng đang bấm")
+    nut.focus()
+    p.keyboard.press("Enter")
+    p.get_by_role("menuitem", name="Ghim lên đầu").press("Enter")
+    nut.focus()
+    p.keyboard.press("Enter")
+    ve = p.evaluate("ve")
+    p.wait_for_function("(n) => ve > n", arg=ve)  # danh sách mới về, cuộc này lên đầu, thực đơn vẫn mở
+    expect(p.locator(".cot-ht .ht-ghim")).to_have_count(1)
+    expect(p.get_by_role("menuitem", name="Đổi tên")).to_be_visible()
+    p.keyboard.press("Escape")
+    expect(nut).to_be_focused()
+    tam.goi("PATCH", f"/api/cuoc/{ht}", ghim=False)
 
 
 def test_thu_thanh_ben_thi_muc_van_co_ten_kem_so(p):

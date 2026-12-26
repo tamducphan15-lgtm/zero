@@ -195,10 +195,9 @@ def bo_han() -> None:
     """Quá 30 ngày trong thùng rác. Bộ não làm việc trên thư mục có sẵn thì thư mục đó để yên."""
     moc = (datetime.now().astimezone() - timedelta(days=GIU_XOA)).isoformat(timespec="seconds")
     for b in kho.doc("", "SELECT ma, ten FROM bo_nao WHERE xoa_luc<>'' AND xoa_luc<?", moc):
-        kho.dong(b["ma"])
         rac = kho.goc / "tam" / f"bo-{b['ma']}"  # dời ra rồi mới xoá: tệp đang bị giữ thì không để lại bộ não xoá dở
         rac.parent.mkdir(exist_ok=True)
-        kho.doi_cho(kho.goc / "bo_nao" / b["ma"], rac, cho=3)
+        kho.bo_han(b["ma"], rac)
         shutil.rmtree(rac, ignore_errors=True)
         with kho.mo() as con:
             con.execute("DELETE FROM vai WHERE bo_nao=?", (b["ma"],))

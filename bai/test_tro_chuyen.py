@@ -61,7 +61,7 @@ def test_dong_trinh_duyet_luot_van_chay_xong(tam):
         t = tam.goi("GET", f"/api/hoi-thoai/{ht}")["tin"][-1]
         if t["trang_thai"] != "dang":
             break
-        assert t["chu"] == ""
+        assert "Đã nhận: chạy khi không ai xem".startswith(t["chu"])  # đang chạy thì trả về phần đã có, để mở lại giữa chừng là thấy đúng chỗ đang làm
         time.sleep(0.05)
     assert t["chu"] == "Đã nhận: chạy khi không ai xem"
 

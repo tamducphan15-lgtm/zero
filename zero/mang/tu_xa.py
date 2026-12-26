@@ -24,7 +24,7 @@ import httpx
 import uvicorn
 from fastapi import APIRouter, Depends, Request
 
-from .. import dong_co, duong, kho, khoa, luot, nguoi, nhat_ky
+from .. import dong_co, duong, goi_web, kho, khoa, luot, nguoi, nhat_ky
 from ..duong import BANH, NGOAI, ai, can, chi_chu, tuy
 from ..loi import Loi
 from .thong_bao_day import ten_may
@@ -64,7 +64,7 @@ def _dong_cua(cach: str) -> None:
 
 
 async def _hoi_thu(url: str) -> httpx.Response:
-    async with httpx.AsyncClient(timeout=10) as c:
+    async with goi_web.khach(timeout=10) as c:
         return await c.get(url)
 
 

@@ -139,6 +139,26 @@ def test_cong_tac_viec_nen_dung_duoc_o_may_tinh_va_dien_thoai(p):  # noqa: F811
     assert p.evaluate("document.documentElement.scrollWidth") <= 390
 
 
+def test_bam_hai_nac_lien_nhau_thi_nac_bam_sau_thang(p, tam):  # noqa: F811
+    """Câu trả lời của máy chủ cho nấc trước về đúng lúc đang nhấn nấc sau: cú bấm sau không mất, công tắc không nhảy ngược."""
+    p.add_init_script("""const cu = window.fetch; window.ve = 0; window.fetch = async (u, o) => { const r = await cu(u, o); if ((!o?.method || o.method === 'GET') && new URL(u, location).pathname === '/api/bang-viec') { await new Promise((x) => setTimeout(x, 600)); setTimeout(() => { window.ve++; }, 50); } return r; };""")
+    p.goto("/#/viec")
+    p.reload()
+    nac = p.get_by_role("radiogroup", name="Zero tự làm việc nền")
+    expect(nac.get_by_role("radio", name="Tự làm")).to_be_enabled()
+    nac.get_by_text("Chỉ xem", exact=True).click()
+    nac.get_by_text("Tự làm", exact=True).hover()
+    p.mouse.down()
+    ve = p.evaluate("ve")
+    p.wait_for_function("(n) => ve > n", arg=ve)
+    p.mouse.up()
+    expect(nac.get_by_role("radio", name="Tự làm")).to_be_checked()
+    ve = p.evaluate("ve")
+    p.wait_for_function("(n) => ve > n", arg=ve)
+    expect(nac.get_by_role("radio", name="Tự làm")).to_be_checked()
+    assert tam.goi("GET", "/api/bang-viec")["che_do"] == "chay"
+
+
 def test_cua_toi_them_loc_va_tim(p, tam):  # noqa: F811
     for m in (m for k in ("viec", "hen", "thoi_quen") for m in tam.goi("GET", "/api/cua-toi")[k]):
         tam.goi("DELETE", "/api/cua-toi/" + m["ma"])

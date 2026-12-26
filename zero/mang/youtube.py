@@ -5,6 +5,7 @@ import re
 import httpx
 import mcp.types as mt
 
+from .. import goi_web
 from ..loi import Loi
 
 MAY = {"clientName": "ANDROID", "clientVersion": "20.10.38"}  # trang xem thường đòi thêm mã của trình duyệt mới đưa phụ đề, ứng dụng Android thì không
@@ -53,7 +54,7 @@ def _gio(s: int) -> str:
 async def doc(dia_chi: str, tieng: str = "") -> str:
     ma = _ma(dia_chi)
     try:
-        async with httpx.AsyncClient(timeout=20, follow_redirects=True) as k:
+        async with goi_web.khach(timeout=20, follow_redirects=True) as k:
             d = (await k.post("https://www.youtube.com/youtubei/v1/player", json={"context": {"client": MAY}, "videoId": ma})).raise_for_status().json()
             tt = d.get("playabilityStatus") or {}
             if tt.get("status") != "OK":

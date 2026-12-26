@@ -359,18 +359,25 @@ def test_tra_loi_xong_thi_moi_sang_khach_dang_doi_ke_tiep(p, lan, dia_chi, tam):
     expect(p.locator(".kh-ai h2")).to_have_text("Chị Ngọc")
     nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     kho.ghi(nao, "UPDATE kh_cuoc SET cho_luc='', can='' WHERE ma<>?", p.url.split("/")[-1])
-    don = don_khach._them(nao, "don", kho.mot(nao, "SELECT * FROM kh_cuoc WHERE ma=?", p.url.split("/")[-1]), {"mon": [{"ten": "Trà đào", "sl": 1, "gia": 45000, "ghi": ""}], "luc": "", "ten": "Chị Ngọc", "dien_thoai": "", "dia_chi": "", "ghi": "", "lay": True})
+    them_don = lambda: don_khach._them(  # noqa: E731
+        nao, "don", kho.mot(nao, "SELECT * FROM kh_cuoc WHERE ma=?", p.url.split("/")[-1]), {"mon": [{"ten": "Trà đào", "sl": 1, "gia": 45000, "ghi": ""}], "luc": "", "ten": "Chị Ngọc", "dien_thoai": "", "dia_chi": "", "ghi": "", "lay": True})
+    don = them_don()
     so_don = p.locator(".kh-so-don")
     expect(so_don).to_have_text(re.compile(r"\d"), timeout=10000)
     o.fill("Dạ 45.000 đ ạ")
     o.press("Enter")
     expect(p.locator(".kh-ke")).to_contain_text("Đã trả lời hết khách đang chờ")
     # Còn đơn đợi xác nhận thì chỉ thẻ Đơn và lịch có số: khách đang đợi về 0 ở bộ lọc, thanh bên và màn chào
-    expect(p.locator(".kh-ke")).to_contain_text(f"Xem {so_don.inner_text()} đơn đợi xác nhận")
+    khop = "document.querySelector('.kh-ke').textContent.includes(`Xem ${document.querySelector('.kh-so-don').textContent} đơn đợi xác nhận`)"
+    p.wait_for_function(khop)
+    truoc, sau = so_don.inner_text(), them_don()
+    expect(so_don).not_to_have_text(truoc)  # đơn mới về khi dòng này đang hiện: hai con số vẫn là một
+    p.wait_for_function(khop)
     expect(p.locator('.muc[href="#/khach"]')).not_to_have_attribute("data-moi", re.compile("."), timeout=10000)
     expect(p.locator(".kh-loc button", has_text="Chờ người").locator(".kh-so")).to_have_count(0, timeout=10000)
     assert tam.goi("GET", "/api/ban-sang")["khach"]["so"] == 0
-    tam.goi("POST", f"/api/don-khach/{don}/bo")
+    for d in (don, sau):
+        tam.goi("POST", f"/api/don-khach/{d}/bo")
 
 
 def test_gui_roi_thi_cau_zero_soan_ve_muon_khong_nhay_vao_o(p, lan, dia_chi, tam):  # noqa: F811

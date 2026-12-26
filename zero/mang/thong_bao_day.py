@@ -21,7 +21,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse
 
-from .. import kho, khoa, nhat_ky
+from .. import goi_web, kho, khoa, nhat_ky
 from ..duong import BANH, ai, can, tuy
 from ..loi import Loi
 from ..xung_ho import anh
@@ -95,7 +95,7 @@ async def _gui_mot(t: dict, tin: dict) -> str:
     for doi in THU_LAI:
         await asyncio.sleep(doi)
         try:
-            async with httpx.AsyncClient(timeout=15) as c:
+            async with goi_web.khach(timeout=15) as c:
                 r = await c.post(t["dich"], content=than, headers={"Authorization": _the_vapid(t["dich"]), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream",
                                                                  "TTL": "86400", "Urgency": "high"})
             if r.status_code in (404, 410):

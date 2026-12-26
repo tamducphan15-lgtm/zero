@@ -14,7 +14,7 @@ from pathlib import Path
 
 import httpx
 
-from . import doc_loi, kho, nhat_ky
+from . import doc_loi, goi_web, kho, nhat_ky
 from .loi import Loi
 
 NHIP = 16000  # mẫu tiếng mỗi giây mà máy nghe nhận
@@ -78,7 +78,7 @@ async def _tai(g: Goi) -> bool:
     shutil.rmtree(tam, ignore_errors=True)
     tam.mkdir(parents=True)
     try:
-        async with httpx.AsyncClient(follow_redirects=True, timeout=60) as may:
+        async with goi_web.khach(follow_redirects=True, timeout=60) as may:
             for dia_chi, dau in g.tep:
                 tep, bam = tam / dia_chi.rsplit("/", 1)[-1], hashlib.sha256()
                 async with may.stream("GET", dia_chi) as t:

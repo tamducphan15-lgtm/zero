@@ -8,7 +8,7 @@ from pathlib import Path
 import httpx
 import mcp.types as mt
 
-from . import dong_co, khoa, vet
+from . import dong_co, goi_web, khoa, vet
 from .loi import Loi
 
 VONG, CHO_JSON, RA_NHIEU_NHAT = 200, 180, 64_000
@@ -63,7 +63,7 @@ def goc_openrouter() -> str:
 
 
 def _khach() -> httpx.AsyncClient:
-    return httpx.AsyncClient(timeout=httpx.Timeout(30, read=600))
+    return goi_web.khach(timeout=httpx.Timeout(30, read=600))
 
 
 class _Hoi:
