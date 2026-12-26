@@ -239,9 +239,11 @@ class Bot:
             await self._bo_nut(chat, tin_tg)
             if kho.mot(bo, "SELECT 1 FROM tin WHERE hoi_thoai=? AND so>?", t["hoi_thoai"], t["so"]):
                 return "Câu này trả lời rồi."
+            hoi_thoai.dua_len(bo, ma)  # câu hỏi nằm ở bản đã cất thì lựa chọn này thuộc bản đó
+            cuoc = hoi_thoai.lay_tin(bo, n["ma"], ma)["hoi_thoai"]
             chon = json.loads(t["vet"])["mang"]["hoi"]["chon"][int(con[0])]
-            self._vao_cuoc(chat, t["hoi_thoai"])
-            await luot.gui(bo, n, t["hoi_thoai"], chon, [], self._tg(chat, ma))
+            self._vao_cuoc(chat, cuoc)
+            await luot.gui(bo, n, cuoc, chon, [], self._tg(chat, ma), theo=ma)
             return f"Đã chọn: {chon}"
         elif viec == "d":
             hoi_thoai.lay_tin(bo, n["ma"], ma)

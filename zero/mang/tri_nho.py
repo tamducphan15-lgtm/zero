@@ -79,12 +79,17 @@ _DUOC = "(nguoi=? OR nguoi LIKE '%:' || ? OR nguoi IN (SELECT phong FROM phong_n
 
 
 # Điều rút từ một câu mà người đã sửa lại câu đó thì theo bản đang xem: câu cũ nói 20 gam, câu sửa nói 25 gam thì chỉ còn 25 gam. Điều đã thay một điều cũ hơn thì giữ, kẻo mất luôn điều cũ đó
-_BAN_XEM = "NOT (nguon IN (SELECT b.tin FROM ban b JOIN tin t ON t.ma=b.tin JOIN ban_cat k ON k.ma=t.hoi_thoai) AND NOT EXISTS(SELECT 1 FROM dieu_cu WHERE dieu=dieu.ma))"
+BAN_XEM = "NOT (nguon IN (SELECT b.tin FROM ban b JOIN tin t ON t.ma=b.tin JOIN ban_cat k ON k.ma=t.hoi_thoai) AND NOT EXISTS(SELECT 1 FROM dieu_cu WHERE dieu=dieu.ma))"
+
+
+def bo_cua_ban(con, cat: str) -> None:
+    """Bản đã cất `cat` sắp bị xoá hẳn: điều đang ẩn theo nó vào thùng rác, kẻo hết bản thì nó hiện lại cạnh điều nói sau."""
+    con.execute(f"UPDATE dieu SET xoa_luc=? WHERE xoa_luc='' AND nguon IN (SELECT ma FROM tin WHERE hoi_thoai=?) AND NOT {BAN_XEM}", (kho.bay_gio(), cat))
 
 
 def _song(bo_nao: str, *so: str) -> list[dict]:
     """Mọi điều đang dùng trong các sổ này, cũ trước."""
-    return [ra(h) for h in kho.doc(bo_nao, f"SELECT * FROM dieu WHERE nguoi IN ({','.join('?' * len(so))}) AND xoa_luc='' AND hoi='' AND {_BAN_XEM} ORDER BY rowid", *so)]
+    return [ra(h) for h in kho.doc(bo_nao, f"SELECT * FROM dieu WHERE nguoi IN ({','.join('?' * len(so))}) AND xoa_luc='' AND hoi='' AND {BAN_XEM} ORDER BY rowid", *so)]
 
 
 def lay(bo_nao: str, nguoi: str, ma: str) -> dict:
@@ -175,7 +180,7 @@ def tat_ca(bo_nao: str, nguoi: str) -> dict:
         ban = json.loads(h["ban"])
         cu.setdefault(h["dieu"], []).append({"chu": ban["chu"], "ten": ban["ten"], "tu": ban["luc"], "den": h["luc"]})
     noi = {h["ma"]: h["hoi_thoai"] for h in kho.doc(bo_nao, "SELECT t.ma, t.hoi_thoai FROM tin t JOIN dieu d ON d.nguon=t.ma WHERE d.nguoi=?", nguoi)}
-    ds = [{**ra(h), "cu": cu.get(h["ma"], []), "hoi_thoai": noi.get(h["nguon"], "")} for h in kho.doc(bo_nao, f"SELECT * FROM dieu WHERE nguoi=? AND {_BAN_XEM} ORDER BY rowid DESC", nguoi)]
+    ds = [{**ra(h), "cu": cu.get(h["ma"], []), "hoi_thoai": noi.get(h["nguon"], "")} for h in kho.doc(bo_nao, f"SELECT * FROM dieu WHERE nguoi=? AND {BAN_XEM} ORDER BY rowid DESC", nguoi)]
     return {"dieu": [d for d in ds if not d["xoa_luc"]], "da_xoa": [d for d in ds if d["xoa_luc"] and not d["hoi"]], "loai": {k: v[0] for k, v in LOAI.items()},
             "loai_so": {k: v[0] for k, v in LOAI_SO.items()}}
 

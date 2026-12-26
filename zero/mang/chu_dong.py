@@ -83,10 +83,10 @@ def nhip(luc: list[datetime]) -> dict | None:
 
 
 def _lan_dung(bo_nao: str, nguoi_: str, cach: str) -> list[dict]:
-    """Những câu trong chat đã làm theo cách làm này, mới nhất trước."""
+    """Những câu trong chat đã làm theo cách làm này, mới nhất trước. Bản đã cất của một câu không phải một lần nhờ nữa."""
     ra, da = [], set()
     for t in kho.doc(bo_nao, """SELECT t.ma, t.luc, t.chu, t.cac_buoc, t.tra_loi_cho, n.chu hoi FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai JOIN tin n ON n.ma=t.tra_loi_cho
-            WHERE h.nguoi=? AND t.vai='zero' AND t.trang_thai='xong' AND t.bi_sua=0 AND t.lan IS NULL AND instr(t.cac_buoc, ?)>0 ORDER BY t.so DESC LIMIT 60""", nguoi_, cach):
+            WHERE h.nguoi=? AND h.loai<>'ban' AND t.vai='zero' AND t.trang_thai='xong' AND t.bi_sua=0 AND t.lan IS NULL AND instr(t.cac_buoc, ?)>0 ORDER BY t.so DESC LIMIT 60""", nguoi_, cach):
         if t["tra_loi_cho"] not in da and any(b["ten"] == "mcp__zero__mo_cach_lam" and b["trang_thai"] == "xong" and b["tham_so"].get("ma") == cach for b in json.loads(t["cac_buoc"])):
             da.add(t["tra_loi_cho"])
             ra.append(t)

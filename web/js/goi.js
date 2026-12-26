@@ -58,6 +58,18 @@ async function gui(phuong, duong, than, tinHieu) {
 export const goi = async (phuong, duong, than) => (await gui(phuong, duong, than)).json();
 export const lay = (duong) => goi("GET", duong);
 
+// Lời gọi tạo ra một tin thì mang sẵn mã của tin đó. Đứt nối giữa chừng, không ai biết Zero đã nhận chưa: gọi lại đúng việc ấy là gọi với đúng mã cũ, Zero thấy mã đã có thì trả về tin đã nhận chứ không làm lần hai.
+// dat(than, ma): chỗ đặt mã trong thân. `treo`: lời gọi chưa nghe được lời đáp, {duong, chu, ma}, trống là không có. Câu nối vào việc đang làm mà việc đó vừa xong thì gửi lại thành câu thường: vẫn là một câu.
+export function goiMotLan(dat) {
+  const ra = async (duong, than) => {
+    const viec = JSON.stringify([duong.replace(/\/noi$/, "/tin"), than.chu, than.tep, than.tra_tep]);
+    if (ra.treo?.viec !== viec) ra.treo = { viec, duong, chu: than.chu, ma: [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, "0")).join("") };
+    try { const r = await goi("POST", duong, dat(than, ra.treo.ma)); ra.treo = null; return r; } catch (e) { if (e.ma >= 400 && e.ma < 500) ra.treo = null; throw e; } // Zero đã từ chối thì chắc chắn chưa nhận
+  };
+  ra.treo = null;
+  return ra;
+}
+
 export async function* dongSuKien(duong, tinHieu) {
   const doc = (await gui("GET", duong, null, tinHieu)).body.pipeThrough(new TextDecoderStream()).getReader();
   let con = "";

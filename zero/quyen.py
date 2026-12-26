@@ -94,8 +94,20 @@ def ra_ngoai(bo_nao: str, b: dict) -> bool:
 
 
 def co_hau_qua(bo_nao: str, b: dict) -> bool:
-    """Bước đã ghi trong sổ này có để lại gì không: ghi tệp, gửi ra ngoài, đặt việc, ghi sổ của Zero. Làm lại nó là thành hai lần."""
-    return b["ten"] in sinh_tep.GHI or b["ten"].startswith("mcp__zero__") and zero_ghi(b["ten"].removeprefix("mcp__zero__"), b["tham_so"]) or ra_ngoai(bo_nao, b)
+    """Bước đã ghi trong sổ này có để lại gì không: ghi tệp, gửi ra ngoài, đặt việc, ghi sổ của Zero. Làm lại nó là thành hai lần.
+    Khác với lúc xin phép ở `hoi_quyen`: chỉ thứ chắc là để xem mới coi là không, vì hỏi thừa một câu nhẹ hơn gửi hai lá thư."""
+    ten, ts = b["ten"], b["tham_so"]
+    if ten in sinh_tep.GHI:
+        return bool(ts)  # trống là lời gọi chưa viết xong thì lượt dừng, chưa chạy
+    if ten == "Bash":
+        return bool(ts) and not chi_xem(str(ts.get("command", "")))
+    if ten.startswith("mcp__zero__"):
+        return zero_ghi(ten.removeprefix("mcp__zero__"), ts)
+    if not ten.startswith("mcp__"):
+        return False
+    _, ten, luon_hoi, _ = ket_noi.tra_cong_cu(bo_nao, ten)
+    tu = tach_tu(ten)
+    return bool(luon_hoi) or not CHI_DOC.match(tu) or bool(HOI_TRUOC.search(tu))
 
 
 def _ket_qua_cua(l: "luot.Luot", duong: str) -> bool:

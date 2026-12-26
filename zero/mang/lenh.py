@@ -61,9 +61,14 @@ async def gon(bo_nao: str, nguoi: str, ma: str) -> dict:
     for i in range(0, len(chu), KHUC):
         kq = await dong_co.hoi_json((f"# Bản nén của phần trước\n{cu}\n\n" if cu else "") + f"# Cuộc trò chuyện cần nén\n{chu[i:i + KHUC]}", LOI_GON, KHUON_GON, kho.goc, bo_nao=bo_nao)
         cu = _ve_gon(kq)
-    so = kho.mot(bo_nao, "SELECT max(so) so FROM tin WHERE hoi_thoai=? AND so<?", ma, toi["so"])["so"]
-    tro_chuyen.dat_cuoc(bo_nao, ma, gon=cu, gon_so=so, gon_luc=kho.bay_gio())
-    kho.sua(bo_nao, "hoi_thoai", ma, phien=None)  # phiên cũ còn mang trọn cuộc: câu sau mở phiên mới từ bản nén
+    with hoi_thoai.ghi_lien(bo_nao) as con:  # nén mất cả chục giây: trong lúc đó người dùng lật sang bản khác thì bản nén này không phải của những tin đang nằm ở đây
+        con_day = con.execute("SELECT 1 FROM tin WHERE ma=? AND hoi_thoai=?", (toi["ma"], ma)).fetchone()
+        if con_day:
+            so = con.execute("SELECT max(so) FROM tin WHERE hoi_thoai=? AND so<?", (ma, toi["so"])).fetchone()[0]
+            con.execute("INSERT INTO cuoc(ma, gon, gon_so, gon_luc) VALUES(?,?,?,?) ON CONFLICT(ma) DO UPDATE SET gon=excluded.gon, gon_so=excluded.gon_so, gon_luc=excluded.gon_luc", (ma, cu, so, kho.bay_gio()))
+            con.execute("UPDATE hoi_thoai SET phien=NULL WHERE ma=?", (ma,))  # phiên cũ còn mang trọn cuộc: câu sau mở phiên mới từ bản nén
+    if not con_day:
+        raise Loi("Cuộc vừa lật sang bản khác nên bản nén vừa làm không dùng được.", "Nén lại ở bản đang xem.", 409)
     nhat_ky.ghi(bo_nao, "Nén cuộc trò chuyện", f"{ma}: {len(chu)} chữ còn {len(cu)}")
     return {"truoc": len(chu), "sau": len(cu)}
 

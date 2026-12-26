@@ -154,7 +154,7 @@ def test_tua_lai_thanh_nhanh_moi_cuoc_cu_con_nguyen_tep_ve_ban_truoc(tam, nhi):
     tam.nghe(b)
     goc.write_text("bản hai", "utf-8")
     cau = cuoi(tam, ht)[2]["ma"]
-    assert tam.goi("GET", f"/api/tin/{cau}/tua-lai") == {"tep": ["gia.txt"]}
+    assert tam.goi("GET", f"/api/tin/{cau}/tua-lai") == {"tep": ["gia.txt"], "da_lam": []}
     nhi.goi("POST", f"/api/tin/{cau}/tua-lai", ma=404, tra_tep=True)
     r = tam.goi("POST", f"/api/tin/{cau}/tua-lai", tra_tep=True)
     assert r["chu"].startswith("goi Write") and r["da_tra"] == ["gia.txt"] and goc.read_text("utf-8") == "bản đầu"

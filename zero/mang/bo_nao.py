@@ -24,7 +24,7 @@ from .. import mang
 from ..duong import ai, can, chi_chu, tuy
 from ..loi import Loi
 from ..xung_ho import anh
-from . import viec_toi
+from . import tri_nho, viec_toi
 
 GIU_XOA = 30  # ngày
 CHU = {".md", ".txt", ".csv", ".json", ".html", ".htm", ".xml", ".yml", ".yaml", ".ini", ".cfg", ".conf", ".toml", ".env", ".log", ".sql", ".py", ".js", ".ts", ".ps1", ".bat", ".sh", ".rtf", ".url"}
@@ -445,7 +445,7 @@ def _tim(ma: str, tu: list[str]) -> str:
         if len(co_) >= can_:
             i = max(min((gon.find(t) for t in co_ if t in gon), default=0) - 150, 0)
             thay.append((len(co_), f"[{nhan}] {'…' if i else ''}{chu[i:i + 600].strip()}{'…' if len(chu) > i + 600 else ''}"))
-    for d in kho.doc(ma, "SELECT * FROM dieu WHERE xoa_luc='' AND hoi='' ORDER BY luc DESC"):
+    for d in kho.doc(ma, f"SELECT * FROM dieu WHERE xoa_luc='' AND hoi='' AND {tri_nho.BAN_XEM} ORDER BY luc DESC"):
         xet(f"Trí nhớ của {ten.get(d['nguoi'], 'người đã gỡ')}, {d['luc'][:10]}", f"{d['ten']} {d['chu']}".strip())
     for d in kho.doc(ma, "SELECT * FROM bai_hoc WHERE xoa=0 AND bat=1 ORDER BY luc DESC"):
         xet(f"Bài học, {d['luc'][:10]}", f"{d['khi_nao']}: {d['dung_la']}")

@@ -98,16 +98,16 @@ function veChuNguoi(chu) {
 
 const TEN_LENH = { plan: "ke-hoach", goal: "muc-tieu" }; // tên người dùng thấy, khi khác mã nằm trong sổ
 
-// Câu có nhiều bản, vì đã sửa hay đã trả lời lại: "‹ 2/2 ›", lật thì mọi tin sau nó đổi theo. tin.ban là mã tin đứng đầu của từng bản
+// Câu có nhiều bản, vì đã sửa hay đã trả lời lại: "‹ 2/2 ›", lật thì mọi tin sau nó đổi theo. tin.ban là mã tin đứng đầu của từng bản. Cuộc của người khác trong dự án thì chỉ họ lật được
 NET.trai = "m15 18-6-6 6-6"; NET.phai = "m9 18 6-6-6-6";
 function veBan(tin, khung) {
   const ds = tin.ban || [], i = ds.indexOf(tin.ma);
-  if (i < 0 || !khung?.latBan) return null;
+  if (i < 0 || !khung?.latBan || !khung.cuaToi()) return null;
   const sang = (d, hinh, nhan) => nutHinh(hinh, nhan, () => khung.latBan(tin, ds[i + d], d), { class: "nho-hinh", disabled: !ds[i + d], "data-sang": d });
   return h("span", { class: "tin-ban", role: "group", "aria-label": `Bản ${i + 1} trên ${ds.length}` }, sang(-1, "trai", "Bản trước"), h("span", { "aria-hidden": "true" }, `${i + 1}/${ds.length}`), sang(1, "phai", "Bản sau"));
 }
 
-// khung: {suaCau(tin, el), latBan(tin, mã, hướng)}, trống ở trang chỉ xem
+// khung: {suaCau(tin, el), latBan(tin, mã, hướng), cuaToi()}, trống ở trang chỉ xem
 export function veTinNguoi(tin, khung) {
   const ai = tin.nguoi && h("p", { class: "tin-ai" }, tin.nguoi);
   const chu = h("div", { class: "bong-nguoi" }, tin.lenh && h("span", { class: "tin-lenh" }, "/" + (TEN_LENH[tin.lenh] || tin.lenh)), h("div", { class: "van-tho" }, veChuNguoi(tin.chu || "")));
