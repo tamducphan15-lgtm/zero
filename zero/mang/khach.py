@@ -456,7 +456,7 @@ async def gui(b: str, cuoc: str, chu: str, tep: list[tuple[str, bytes]] = (), va
         raise Loi(f"{k.ten} chỉ gửi được chữ từ Zero.", "Bỏ ảnh ra, hoặc gửi ảnh thẳng trong ứng dụng của kênh.")
     if vai == "nguoi" and (ham := _bot("la_cau_san")) and ham(b, cuoc, chu):
         vet = {**(vet or {}), "san": 1}
-    elif vai == "nguoi":  # bot thôi ngay từ lúc người bấm gửi, không đợi gửi xong. Bấm Gửi câu Zero để sẵn là duyệt câu đó, không phải nhận cuộc
+    elif vai == "nguoi" and not (vet or {}).get("don"):  # tin xác nhận đơn là câu soạn sẵn của Zero: bấm nút đó rồi bot vẫn trực, không thì khách đặt tiếp mà cả tiếng không ai đáp. Còn lại thì bot thôi ngay từ lúc người bấm gửi, không đợi gửi xong. Bấm Gửi câu Zero để sẵn là duyệt câu đó, không phải nhận cuộc
         kho.sua(b, "kh_cuoc", cuoc, lo="nguoi", nguoi=nguoi, nguoi_luc=kho.bay_gio())
     ma = kho.ma_moi()
     kho.them(b, "kh_tin", ma=ma, cuoc=cuoc, vai=vai, nguoi=nguoi, chu=chu, tep=json.dumps([_cat_tep(b, cuoc, t, du) for t, du in tep], ensure_ascii=False), trang_thai="dang", vet=json.dumps(vet or {}, ensure_ascii=False), luc=kho.bay_gio())

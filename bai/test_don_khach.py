@@ -462,13 +462,13 @@ def test_chon_co_xong_thi_cau_de_san_viet_lai_theo_don(tam, khach_moi, bot):  # 
     chon = [{"ten": f"Áo thun {t}", "co": t, "gia": g} for t, g in (("cotton", 150000), ("polo", 250000))]
     ma = don_khach._them(k.nao, "don", kho.mot(k.nao, "SELECT * FROM kh_cuoc WHERE ma=?", c["ma"]), {"mon": [{"ten": "Áo thun", "sl": 2, "gia": None, "ghi": "", "chon": chon}], **TRONG})
     tam.goi("POST", f"/api/bot-khach/soan/{c['ma']}", san=True)
-    luc = kho.mot(k.nao, "SELECT count(*) n FROM bk_luot WHERE cuoc=?", c["ma"])["n"]
+    luc = kho.mot(k.nao, "SELECT count(*) n FROM bk_luot WHERE cuoc=? AND ket<>'doc'", c["ma"])["n"]
     tam.goi("POST", f"/api/don-khach/{ma}/chon", mon=0, chon=1)
     assert k.cuoc()["nhap"]["dang_lai"] == "don"
     yen(k, lambda c: not c["nhap"]["dang_lai"])
     vao = [x for x in goi_model() if "Lấy 2 áo thun đáp" in x["vao"]][-1]["vao"]
     assert "- 2 Áo thun polo, 250.000đ một cái" in vao.split("# Đơn đang mở")[1]
-    assert kho.mot(k.nao, "SELECT count(*) n FROM bk_luot WHERE cuoc=?", c["ma"])["n"] == luc + 1
+    assert kho.mot(k.nao, "SELECT count(*) n FROM bk_luot WHERE cuoc=? AND ket<>'doc'", c["ma"])["n"] == luc + 1
     tam.goi("PATCH", f"/api/don-khach/{ma}", ghi="")  # lưu mà không đổi gì thì câu để yên
     assert not k.cuoc()["nhap"]["dang_lai"]
     tam.goi("POST", f"/api/don-khach/{ma}/bo")
