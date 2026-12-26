@@ -53,12 +53,13 @@ function khoiCai() {
   return goc;
 }
 
-// Nhắc cài đúng một lần, chỉ trên điện thoại mở bằng địa chỉ https
+// Mời cài trên điện thoại mở bằng địa chỉ https: một dòng cuối màn chào, nằm trong dòng chảy nên không che gì. Đóng một lần là thôi hẳn, về sau còn ở trang Cài đặt
 if ((laIPhone || laAndroid) && isSecureContext && !daCai() && !localStorage.getItem("zero.nhac_cai")) {
-  const thoi = () => { localStorage.setItem("zero.nhac_cai", "1"); dai.remove(); };
+  const thoi = () => { localStorage.setItem("zero.nhac_cai", "1"); nhin.disconnect(); dai.remove(); };
   const dai = h("div", { class: "nhac-cai" }, bieu("dien_thoai"), h("span", {}, "Đưa Zero ra màn hình chính để mở nhanh và nhận thông báo."),
     h("button", { type: "button", class: "nut-chu", onclick: () => { thoi(); window.moiCai ? cai().catch(baoLoi) : location.hash = "#/cai-dat"; } }, "Xem cách"), nutHinh("dong", "Đóng", thoi));
-  setTimeout(() => document.body.append(dai), 8000);
+  const nhin = new MutationObserver(() => { const o = document.querySelector(".man-chao > .duoi-soan"); if (o?.firstElementChild && !o.contains(dai)) o.append(dai); }); // màn chào vẽ xong phần của nó rồi mới thêm vào cuối
+  nhin.observe(document.body, { childList: true, subtree: true });
 }
 
 // ---------- thông báo đẩy ----------

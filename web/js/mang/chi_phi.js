@@ -21,8 +21,8 @@ async function ve(goc) {
     than.replaceChildren(...[tong(), goiThang(), r.ton.length > 0 && tonNhat(), r.ngay.length > 1 && r.lan > 0 && theoNgay(), r.lan > 0 && bocTach(), tran()].filter(Boolean));
   }
 
-  const tong = () => { const khach = r.nguon.find((x) => x.ten === "Bot khách"); return h("section", { class: "the-kinh khoi chat-luong", "aria-label": "Tổng" }, cacSo([
-    { ten: "Bộ não này", so: so(r.tong), dv: "đô", giai: `${r.lan.toLocaleString("vi-VN")} lượt dùng AI, kể cả việc nền.${khach ? ` Bot khách ${tien(khach.tien)}.` : ""}` },
+  const tong = () => { const khach = r.nguon.find((x) => x.ten === "Bot khách"), san = r.nguon.find((x) => x.ten === "Soạn sẵn cho khách"); return h("section", { class: "the-kinh khoi chat-luong", "aria-label": "Tổng" }, cacSo([
+    { ten: "Bộ não này", so: so(r.tong), dv: "đô", giai: `${r.lan.toLocaleString("vi-VN")} lượt dùng AI, kể cả việc nền.${khach ? ` Bot khách ${tien(khach.tien)}.` : ""}${san ? ` Soạn sẵn cho khách ${tien(san.tien)}, chừng ${tien(san.tien / san.lan)} một câu.` : ""}` },
     { ten: "Hôm nay, cả máy", so: so(r.hom_nay), dv: "đô", giai: `Tháng này ${tien(r.thang_nay)}.` },
     r.ca_may !== r.tong && { ten: `Cả máy, ${KY.find(([m]) => m === ky)[1].toLowerCase()}`, so: so(r.ca_may), dv: "đô", giai: "Cộng mọi bộ não." },
     { ten: "Chữ AI đã đọc", so: chu(r.vao), giai: r.vao ? `${Math.round((r.dem / r.vao) * 100)}% là phần nhớ sẵn, rẻ hơn nhiều.` : null }]),

@@ -58,7 +58,7 @@ async function ve(goc, con) {
       }
     } catch (x) { baoLoi(x); }
   }
-  const thoi = () => { oMoi.hidden = true; goc.querySelector(".bv-nut-gio")?.focus({ preventScroll: true }); };
+  const thoi = () => { oMoi.hidden = true; document.querySelector(".bv-nut-gio")?.focus({ preventScroll: true }); }; // máy tính thì nút này nằm ở đầu trang, ngoài khung
   function moSoan() { oLoi.hidden = true; nutLap.setAttribute("aria-expanded", "false"); oMoi.hidden = false; oMoi.replaceChildren(h("div", { class: "the-kinh" }, escForm(soan(null, thoi), thoi))); oMoi.querySelector("input").focus(); oMoi.scrollIntoView({ block: "nearest" }); }
 
   // Một quy trình là một dòng: tên, mấy bước, chạy lần gần nhất, nút Chạy. Bấm vào tên mới mở các bước, ô dặn riêng và các lần đã chạy

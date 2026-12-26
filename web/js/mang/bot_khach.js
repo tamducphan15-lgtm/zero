@@ -1,5 +1,5 @@
 // Bot khách: lập bot, chọn chuyên gia, giờ trực, trả lời ai; chạy bộ đề và xem kết quả rồi mới bật tự trả lời; thử nhắn như khách; điều bot đã học.
-import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, conTrong, NET } from "../dom.js";
+import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, conTrong, congTac, NET } from "../dom.js";
 import { escForm } from "../esc-form.js";
 import { goi, lay } from "../goi.js";
 import { khoiRieng } from "../rieng.js";
@@ -33,6 +33,8 @@ function veDs(goc, r, lai) {
     h("p", {}, `${x.dat.shop}. Theo cách làm của ${x.chuyen_gia?.ten || "một chuyên gia đã bỏ"}, đọc được ${x.mon} món có giá.`), h("p", { class: "nho" }, x.kenh.length ? "Trực ở " + x.kenh.map((k) => `${TEN_KENH[k.loai]} ${k.ten}`).join(", ") : "Chưa trực kênh nào"), h("p", { class: "nho" }, veThu(x.bai_thu)))));
   goc.append(dauDs(`${r.ds.length} bot`, ds, "Tìm bot", nutLap), ds);
   const t = r.tien, o = h("input", { type: "number", min: "1", step: "1", value: String(t.tran), disabled: !r.quan_ly, onchange: async () => { try { await goi("PATCH", D + "/tien/tran", { tran: Number(o.value) }); bao("Đã lưu."); await lai(); } catch (e) { baoLoi(e); } } });
+  goc.append(h("section", { class: "the-kinh khoi", "aria-label": "Soạn sẵn" }, h("div", { class: "ud-dau" }, h("h2", {}, "Tự soạn sẵn khi mở một khách đang đợi"), r.quan_ly && congTac(t.tu_soan, "Tự soạn sẵn khi mở một khách đang đợi", (bat) => goi("PATCH", D + "/tien/soan-san", { bat }))),
+    h("p", {}, "Bật thì mở một khách là câu trả lời đã nằm sẵn trong ô, khách kế cũng được soạn trước. Tắt thì chỉ soạn khi bấm Zero soạn. Zero không tự gửi câu nào."), t.san.lan > 0 && h("p", { class: "nho" }, `Tháng này ${t.san.lan} câu, ${viet(t.san.tien, 2)} đô, chừng ${viet(t.san.tien / t.san.lan, 3)} đô một câu.`)));
   goc.append(h("section", { class: "the-kinh khoi" }, h("h2", {}, "Tiền AI cho khách tháng này"), h("p", {}, `Đã dùng ${t.thang.toLocaleString("vi-VN")} đô trên ${t.tran.toLocaleString("vi-VN")} đô. Tới 80% thì báo, chạm trần thì bot thôi trả lời và khách được báo có nhân viên.`), h("progress", { max: String(t.tran), value: String(t.thang), "aria-label": "Đã dùng" }), h("div", { class: "kh-hen" }, oNhap("Trần mỗi tháng, đô", o))));
 }
 

@@ -32,7 +32,7 @@ export function taoTheTep(duong, moi) {
   xem.append(trong);
   const el = h("section", { class: "the-tep dang", "aria-label": "Tệp " + ten, "data-duong": duong }, h("div", { class: "tt-dau" }, hinhTep(kieu), h("div", { class: "tt-chu" }, h("strong", { title: duong }, ten), phu), nutCho), xem);
   let chu = "", soDong = 0, xong = false, soCuoi = 0;
-  const vietO = (c) => c.startsWith("=") ? h("i", {}, "tự tính") : /^-?\d{4,}$/.test(c) ? (+c).toLocaleString("vi-VN") : c;
+  const vietO = (c) => c.startsWith("=") ? h("i", {}, "tự tính") : /^-?\d{4,}$/.test(c) ? (+c).toLocaleString("vi-VN") : /^\d{4}-\d\d-\d\d$/.test(c) ? c.split("-").reverse().join("/") : c;
   const dongBang = (o) => h("div", { class: "tt-dong" }, o.map((c) => h("span", {}, vietO(c))));
   function vaoCuoi(cac) {
     const cao = trong.offsetHeight;

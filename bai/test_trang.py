@@ -1011,9 +1011,9 @@ def test_so_dem_trong_cong_tac_khong_cao_theo_nhan(p):
     p.set_viewport_size({"width": 390, "height": 844})
     p.goto("/#/cai-dat")
     nhan = p.locator(".trang-cot .chon-tong label > span").first
-    truoc = nhan.bounding_box()["height"]
-    nhan.evaluate("e => e.append(Object.assign(document.createElement('span'), { className: 'huy', textContent: '1' }))")
-    assert nhan.bounding_box()["height"] == truoc and nhan.locator(".huy").bounding_box()["height"] < 30
+    # gắn và đo trong một nhịp: khối Giao diện vẽ lại khi cài đặt từ máy chủ về, đo qua hai lời gọi thì có lúc số đếm vừa gắn đã bị vẽ đè
+    truoc, sau, huy = nhan.evaluate("e => { const cao = () => e.getBoundingClientRect().height, truoc = cao(); const huy = e.appendChild(Object.assign(document.createElement('span'), { className: 'huy', textContent: '1' })); return [truoc, cao(), huy.getBoundingClientRect().height]; }")
+    assert sau == truoc and 0 < huy < 30
 
 
 def test_lam_bang_phim_thi_con_tro_khong_roi_ve_dau_trang(p, tam):

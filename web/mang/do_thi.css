@@ -10,6 +10,7 @@
 @keyframes dt-quay { to { transform: rotate(1turn); } }
 /* Không làm mờ nền sau tấm kính: dưới nó là hình đang chạy, làm mờ lại mỗi khung thì máy yếu khựng ngay. */
 .dt-kinh, .dt-tren input, .dt-kq, .dt-the, .dt-vien { background: var(--mat) !important; border: 1px solid var(--brain-glass-brd) !important; box-shadow: var(--brain-glass-shadow); }
+.dt-tren input { border-color: var(--ke-dam) !important; }
 .dt-tren { position: absolute; z-index: 2; top: var(--space-14); left: var(--space-14); right: var(--space-14); display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-10); pointer-events: none; }
 .dt-tren > * { pointer-events: auto; }
 .dt-tren .nut-hinh { width: var(--ctl-h); height: var(--ctl-h); }

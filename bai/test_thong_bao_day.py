@@ -161,6 +161,17 @@ def test_the_can_bam_va_chuong(vao, nhi, hang):
     khach.goi("DELETE", "/api/day/" + t["ma"]), nhi.goi("DELETE", "/api/day/" + t2["ma"])
 
 
+def test_viec_bi_bam_khong_cung_day_duoc_nhu_moi_loai_chuong(vao, hang):
+    """Loại chuông nào cũng ra được tới thiết bị. Sót một loại là lượt báo đó vỡ ngang, việc không báo tiếp về chat và Telegram."""
+    khach, may = vao("Tâm"), May(hang, "dt-loai")
+    t, toi = bat(khach, may), khach.goi("GET", "/api/toi")
+    for loai in bao.LOAI:
+        bao.gui(toi["bo_nao"][0]["ma"], toi["nguoi"]["ma"], loai, f"Chuông {loai}", "Lý do", viec="v1")
+    ra = {x["tieu_de"]: x for x in may.nhan(len(bao.LOAI))}
+    assert set(ra) == {f"Chuông {loai}" for loai in bao.LOAI} and ra["Chuông chua_lam"]["di"] == "#/viec/v1"
+    khach.goi("DELETE", "/api/day/" + t["ma"])
+
+
 def test_dang_xuat_dang_nhap_lai_va_tat_tu_xa(vao, hang):
     khach, may, khac = vao("Tâm"), May(hang, "dt4"), vao("Tâm")
     t = bat(khach, may)

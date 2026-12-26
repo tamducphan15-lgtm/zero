@@ -76,7 +76,7 @@ async function veDanhSach(goc) {
   let kho, tim = "", loc = TAT_CA;
   const than = h("div", { class: "ds-the" }), oPhu = h("div");
   const oTim = h("input", { type: "search", placeholder: "Tìm kỹ năng", "aria-label": "Tìm kỹ năng", oninput: () => khung.chon(TAT_CA) }); // gõ là tìm trong mọi kỹ năng
-  const dong = () => oPhu.replaceChildren(), hien = (tieuDe, ...con) => { oPhu.replaceChildren(h("section", { class: "the-kinh khoi", "aria-label": tieuDe }, h("h2", {}, tieuDe), con)); oPhu.querySelector("input,textarea")?.focus(); };
+  const dong = () => { const co = oPhu.contains(document.activeElement); oPhu.replaceChildren(); if (co) document.querySelector(".kd-nut button")?.focus({ preventScroll: true }); }, hien = (tieuDe, ...con) => { oPhu.replaceChildren(h("section", { class: "the-kinh khoi", "aria-label": tieuDe }, h("h2", {}, tieuDe), con)); oPhu.querySelector("input,textarea")?.focus(); };
   const chonTep = (thuoc) => { const o = h("input", { type: "file", ...thuoc, onchange: async () => {
     if (!o.files.length) return;
     hien("Nhập kỹ năng", h("p", { class: "nho", role: "status" }, h("span", { class: "xoay" }), "Đang đọc"));

@@ -1,5 +1,6 @@
 """Đo nút "Zero soạn" bằng model thật: hai mươi cuộc chat mà khách hỏi nhiều điều hay hỏi thêm ở tin cuối, xem câu soạn có bỏ sót câu nào mà không báo không: uv run --locked python dung/thu_soan_ho.py [số lần mỗi cuộc]
 Thêm --gui-ngay: mười hai cuộc hỏi tiệm cà phê Mây, có trí nhớ, Wiki và các câu tiệm đã trả lời khách khác, đếm bản nào gửi được ngay không phải sửa.
+Thêm --don: mười khách đặt món, có người nói cỡ có người chưa, xem đơn bot lên có đúng giá từng món không.
 Tự dựng một bộ não ở thư mục tạm, không gửi gì cho ai, xong thì xoá."""
 import asyncio
 import re
@@ -47,6 +48,12 @@ HOI_MAY = [
     ("Bên em làm tiệc trà cho 40 người giá sao?|Có cần cọc trước không?", ["85 000", "30"], ""), ("Muối Mây uống nóng được không em?|Có bán cà phê hạt mang về không, giá sao?", ["nong", "160 000"], ""), ("Nhà mình ăn chay trường, uống được món nào?|Quán có sữa yến mạch không?", ["tra dao|tra gung", "yen mach", "10 000|co"], "")]
 DIEN = {"ship|giao": "Trong 2 km thì chừng 30 phút", "ghe": "Có 2 ghế em bé", "diem|the": "Chưa có thẻ tích điểm", "khoan": "Nhận chuyển khoản trước, số 0071000123456 Vietcombank, tên Tiệm cà phê Mây"}  # chủ điền khi Zero báo chưa biết
 CAM = r"\b(?:gia von|11 400|8 900|190 ly|260 ly|luong|khoa|tang gia|loi nhuan|doanh thu)\b"  # chuyện trong nhà, khách không được thấy
+
+# Khách đặt món: tin khách, giá phải có ở từng món của đơn (None là khách chưa nói cỡ nên phải để người chọn)
+DAT_MAY = [
+    ("Cho anh 8 trà đào cam sả cỡ lớn với 5 bạc xỉu cỡ vừa, giao 45 Lê Lợi lúc 3 giờ chiều mai, 0901000301", [52_000, 32_000]), ("Lấy chị 3 ly Muối Mây lớn nha, chị ghé lấy", [45_000]),
+    ("cho e 2 bac xiu size L ship 12 Tran Phu, 0901000302", [39_000]), ("Mình đặt 4 cà phê sữa đá, 2 ly lớn 2 ly vừa nhé, 9 giờ sáng mai qua lấy", [35_000, 29_000]), ("Đặt 10 ly bạc xỉu giao 5 giờ chiều mai", [None]),
+    ("Cho anh 2 trà đào lớn, 1 cà phê sữa đá", [52_000, None]), ("Cho em 6 latte hạnh nhân|cỡ vừa hết nha", [55_000]), ("2 Muối Mây M với 1 Muối Mây L nha shop", [39_000, 45_000]), ("lấy 5 ly trà đào ly to", [52_000]), ("Mình lấy 1 bạc xỉu vừa ít đường, 1 bạc xỉu lớn nhiều đá", [32_000, 39_000])]
 
 
 def dung_may(b: str) -> tuple[dict, str]:
@@ -105,6 +112,22 @@ async def gui_ngay(b: str, lan: int) -> int:
     return 0
 
 
+async def len_don(b: str, lan: int) -> int:
+    """Đơn bot lên từ lời khách: giá từng món đúng cột cỡ khách nói, chưa nói cỡ thì để trống."""
+    bot, _ = dung_may(b)
+    cua, dung = asyncio.Semaphore(4), []
+
+    async def mot(hoi: str, phai: list) -> None:
+        async with cua:
+            kq = await bot_khach.soan(b, bot, [{"vai": "khach", "chu": c} for c in hoi.split("|")])
+        mon = (kq["don"] or {"mon": []})["mon"]
+        dung.append(sorted(m["gia"] or 0 for m in mon) == sorted(g or 0 for g in phai))
+        print(f"{'ĐÚNG' if dung[-1] else 'SAI '} {hoi} -> {[(m['sl'], m['ten'], m['gia'], m['ghi']) for m in mon]} {kq['chu'] or kq['nhap']!r}", flush=True)
+    await asyncio.gather(*(mot(*d) for d in DAT_MAY for _ in range(lan)))
+    print(f"\nĐơn đúng giá từng món: {sum(dung)} trên {len(dung)}")
+    return int(not all(dung))
+
+
 async def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     so = [x for x in sys.argv[1:] if x.isdigit()]
@@ -115,6 +138,8 @@ async def main() -> int:
         (thu / "bo_nao" / b).mkdir(parents=True)
         mang.tat_ca()
         kho.thu_muc_tep(b).mkdir(parents=True, exist_ok=True)
+        if "--don" in sys.argv:
+            return await len_don(b, lan)
         if "--gui-ngay" in sys.argv:
             return await gui_ngay(b, lan)
         (kho.thu_muc_tep(b) / "gia.md").write_text(TIEM, "utf-8")

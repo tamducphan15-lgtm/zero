@@ -236,6 +236,7 @@ function nutModel(soan) {
     const m = h("div", { class: "tep-don don-model", popover: "auto", role: "menu", "aria-label": "Model cho cuộc này" }, dong("Theo bộ não", ds[0]?.dang && "Đang là " + ds[0].dang, null, !nay),
       ds.filter((x) => x.model.length).map((x) => [h("p", {}, x.ten), x.model.map((c) => dong(c.ten, c.nghia, { may: x.may, model: c.ma, ten: c.ten }, nay?.may === x.may && nay.model === c.ma))]),
       phien.toi.nguoi.la_chu && h("a", { role: "menuitem", href: "#/model", onclick: () => m.hidePopover() }, "Mức suy luận, model của bộ não", bieu("mui_ten", 14)));
+    m.addEventListener("beforetoggle", (e) => { if (e.newState === "closed" && m.contains(document.activeElement)) b.focus({ preventScroll: true }); }); // đóng bằng Esc thì con trỏ về nút đã mở
     m.addEventListener("toggle", (e) => { if (e.newState === "closed") boSau(m); });
     m.addEventListener("keydown", (e) => { const cac = [...m.querySelectorAll("button, a")], d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); cac[(cac.indexOf(document.activeElement) + d + cac.length) % cac.length].focus(); } });
     document.body.append(m); m.showPopover();

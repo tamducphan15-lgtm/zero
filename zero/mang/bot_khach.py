@@ -20,12 +20,15 @@ from . import cong_su, khach, tri_nho
 
 # bk_bot.dat: các lựa chọn của bot, xem MAC_DINH. bk_nhap: mỗi cuộc một câu đang đợi người bấm gửi; kem có chữ là câu Zero soạn hộ người, kèm nguồn từng ý và điều còn thiếu. bk_hoc: câu trả lời của nhân viên dùng lại được; bat 1 đang dùng, 0 đang đợi người cho phép.
 # bk_luot: mỗi lần bot soạn, để đếm tiền và xem vì sao phải gọi người.
+# bk_day: điều người vừa dạy ngay trong lúc trả lời khách, `ma` là mã của điều đó trong trí nhớ. bk_giup: cuộc nào nhờ điều đó mà có câu trả lời đủ.
 BANG = ["""
     CREATE TABLE bk_bot(ma TEXT PRIMARY KEY, ten TEXT NOT NULL, chuyen_gia TEXT NOT NULL, che_do TEXT NOT NULL DEFAULT 'tat', dat TEXT NOT NULL DEFAULT '{}', xoa INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL);
     CREATE TABLE bk_nhap(cuoc TEXT PRIMARY KEY, bot TEXT NOT NULL, chu TEXT NOT NULL, vi_sao TEXT NOT NULL DEFAULT '', den_so INTEGER NOT NULL, luc TEXT NOT NULL);
     CREATE TABLE bk_hoc(ma TEXT PRIMARY KEY, bot TEXT NOT NULL, cuoc TEXT NOT NULL DEFAULT '', hoi TEXT NOT NULL, dap TEXT NOT NULL, bat INTEGER NOT NULL, vi_sao TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL);
     CREATE TABLE bk_luot(so INTEGER PRIMARY KEY AUTOINCREMENT, bot TEXT NOT NULL, cuoc TEXT NOT NULL, ket TEXT NOT NULL, vi_sao TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '', ms INTEGER NOT NULL, tien REAL NOT NULL DEFAULT 0, luc TEXT NOT NULL);
-    CREATE INDEX bk_luot_theo_luc ON bk_luot(luc)""", "ALTER TABLE bk_nhap ADD COLUMN kem TEXT NOT NULL DEFAULT ''"]
+    CREATE INDEX bk_luot_theo_luc ON bk_luot(luc)""", "ALTER TABLE bk_nhap ADD COLUMN kem TEXT NOT NULL DEFAULT ''",
+        """CREATE TABLE bk_day(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL, cuoc TEXT NOT NULL, y TEXT NOT NULL, dap TEXT NOT NULL, luc TEXT NOT NULL);
+    CREATE TABLE bk_giup(dieu TEXT NOT NULL, cuoc TEXT NOT NULL, PRIMARY KEY(dieu, cuoc))"""]
 CHE_DO = ("tat", "soan", "tu")
 MAC_DINH = {"shop": "", "gio": None, "ai": "tat_ca", "nhan": "", "binh_luan": False, "muc_tien": 5_000_000, "gom": 1.5, "nhuong": 60, "xung": "em"}
 TRAN_TIEN = 50.0  # đô một tháng cho cả bộ não (câu 59)
@@ -191,7 +194,9 @@ def _vua(ds: list[dict], cau: str) -> list[dict]:
 def nguon_them(b: str, nguoi: str, cau: str, cuoc: str = "") -> list[dict]:
     """Điều tiệm biết mà tài liệu của bot chưa có, cho người của tiệm soạn câu trả lời: điều chính người đó đã dặn, Wiki, câu tiệm đã trả lời khách khác. Mỗi đoạn: {loai: nho | wiki | tra, ten, luc, chu}."""
     muc = lambda loai, ten, luc, chu: {"loai": loai, "ten": ten, "luc": luc, "goi_khac": [], "chu": chu, "duong": ""}  # noqa: E731
-    nho = [muc("nho", d["ten"], d["luc"], (f"{d['ten']}: " if d["ten"] else "") + chu) for d in reversed(tri_nho._song(b, nguoi)) if d["loai"] in CHO_KHACH and (chu := _cho_khach(d["chu"]))]
+    nho = [muc("nho", d["ten"], d["luc"], (f"{d['ten']}: " if d["ten"] else "") + chu) | {"ma": d["ma"], "quyet": d["loai"] == "quyet_dinh"} for d in reversed(tri_nho._song(b, nguoi)) if d["loai"] in (*CHO_KHACH, "quyet_dinh") and (chu := _cho_khach(d["chu"]))]
+    hoi = tri_nho._tu(cau)
+    nho = [d for d in nho if not d["quyet"] or len(tri_nho._tu(d["chu"]) & hoi) > 1]  # điều đã quyết là chuyện của chủ: chỉ đưa khi khách hỏi đúng chuyện đó, như ống hút nhựa
     ghi_chu.dong_bo(b)
     trang: dict[str, dict] = {}
     for c in dict.fromkeys(x.strip() for x in [*re.split(r"[\n?,;.]", cau), cau] if x.strip()):  # từng câu khách hỏi một, kẻo câu dài lấn câu ngắn
@@ -232,7 +237,7 @@ def _nguon_that(kq: dict, ma: dict[str, dict], sot: list[str]) -> list[dict]:
     for x in kq.get("cau_hoi") or []:
         d, hoi = ma.get(str(x.get("nguon") or "").strip("[] ")), str(x.get("hoi") or "").strip()
         if d and x.get("dap") and hoi not in sot and tu(f"{hoi} {x['dap']}") & tu(d["chu"]):
-            ra.append({"y": str(x.get("y") or hoi).strip()[:60], **{k: d.get(k, "") for k in ("loai", "ten", "luc", "duong")}})
+            ra.append({"y": str(x.get("y") or hoi).strip()[:60], **{k: d.get(k, "") for k in ("loai", "ten", "luc", "duong")}, **({"ma": d["ma"]} if d.get("ma") else {})})
     return ra
 
 
@@ -420,6 +425,28 @@ def _ho_so_that(h: dict, hoi: str) -> dict:
     return ra | ({"ghi": ghi} if tu and sum(f" {t} " in van for t in tu) >= 0.6 * len(tu) else {})
 
 
+def _cac_loai(khop: list[kiem_khach.Mon]) -> list[dict]:
+    """Một món mà tiệm bán vài giá: mỗi giá là một lựa chọn {ten: tên đủ để ghi vào đơn, co: phần khác nhau, gia}."""
+    if len(khop) == 1:
+        return [{"ten": f"{khop[0].ten} {k[0].lower() + k[1:] if len(k) > 2 else k}", "co": k, "gia": v} for k, v in khop[0].cot.items()]
+    return [{"ten": x.ten, "co": x.ten, "gia": x.gia[0]} for x in khop] if all(len(x.gia) == 1 for x in khop) else []
+
+
+def _loai_khach_noi(loai: list[dict], nghe: str, loi_khach: str, mot_mon: bool) -> dict | None:
+    """Lựa chọn khách đã nói, theo cách model nghe (`nghe`) và phải có thật trong lời khách. Đơn có một món mà cả cuộc khách chỉ nói một cỡ thì là cỡ đó. Không rõ đúng một thì để trống cho người chọn."""
+    tu = lambda c: set(kiem_khach.gon(c).split())  # noqa: E731
+    noi = lambda x, chu, ro=False: bool(co & kiem_khach.cac_co(chu, ro)) if (co := kiem_khach.cac_co(x["co"])) else tu(x["co"]) <= tu(chu)  # noqa: E731
+    dung = [x for x in loai if noi(x, nghe) and noi(x, loi_khach)] or ([x for x in loai if noi(x, loi_khach, True)] if mot_mon else [])
+    return dung[0] if len(dung) == 1 else None
+
+
+def _ghi_that(ghi: str, loai: list[dict], loi_khach: str) -> str:
+    """Lời dặn riêng của món, như "ít đường": bỏ vế nói về cỡ (đã nằm ở tên món) và vế khách không hề nói."""
+    van = set(kiem_khach.gon(loi_khach).split())
+    giu = [v.strip() for v in re.split(r"[,;.]", ghi) if (tu := kiem_khach.gon(v).split()) and sum(t in van for t in tu) >= 0.6 * len(tu) and not (loai and (kiem_khach.cac_co(v) or {"co", "size"} & set(tu)))]
+    return ", ".join(giu)
+
+
 def _don_that(d: dict, n: kiem_khach.Nguon, hoi: str, loi_khach: str) -> dict | None:
     """Đơn hay lịch model vừa nghe ra. Giá do code tra trong tài liệu và tự cộng, không lấy số của model."""
     kieu = d.get("kieu")
@@ -429,10 +456,13 @@ def _don_that(d: dict, n: kiem_khach.Nguon, hoi: str, loi_khach: str) -> dict | 
     for m in (d.get("mon") or [])[:20]:
         ten, sl = str(m.get("ten") or "").strip()[:120], max(1, min(int(m.get("so_luong") or 1), 100_000))
         tu = kiem_khach.gon(ten).split()
-        khop = [x for x in n.mon if x.hang and x.gia and x.tu == tu] or [x for x in n.mon if x.hang and x.gia and tu and set(tu) <= set(x.tu)]
-        gia = [g for x in khop for g in x.gia]
+        khop = [x for x in n.mon if x.hang and x.gia and x.tu == tu] or [x for x in n.mon if x.hang and x.gia and tu and set(tu) <= set(x.tu)] or sorted((x for x in n.mon if x.hang and x.cot and set(x.tu) <= set(tu)), key=lambda x: -len(x.tu))[:1]  # model viết cả cỡ vào tên món
+        loai, ghi = _cac_loai(khop), str(m.get("ghi") or "")[:200]
+        dung = _loai_khach_noi(loai, f"{ten} {ghi}", loi_khach, len(d["mon"]) == 1)
+        gia = [dung["gia"]] if dung else [g for x in khop for g in x.gia]
         uoc += sl * (0 if not gia else max(gia) if max(gia) < 2 * min(gia) or re.search(r"\b(?:goi|combo|lieu trinh)\b", kiem_khach.gon(hoi)) else min(gia))
-        mon.append({"ten": khop[0].ten if len(khop) == 1 else ten, "sl": sl, "gia": khop[0].gia[0] if len(khop) == 1 and len(khop[0].gia) == 1 else None, "ghi": str(m.get("ghi") or "")[:200]})
+        mon.append({"ten": dung["ten"] if dung else khop[0].ten if len(khop) == 1 else ten, "sl": sl, "gia": dung["gia"] if dung else khop[0].gia[0] if len(khop) == 1 and len(khop[0].gia) == 1 else None, "ghi": _ghi_that(ghi, loai, loi_khach),
+                    **({"chon": loai} if not dung and 1 < len(loai) <= 6 else {})})
     mon = [m for m in mon if m["ten"]]
     luc = str(d.get("luc") or "").strip()[:100]
     if kieu == "don" and not mon or kieu == "lich" and not (luc or mon):
@@ -584,10 +614,15 @@ def dat_nhap(b: str, cuoc: str, chu: str, vi_sao: str = "", den_so: int = 0, bot
     kho.ghi(b, "INSERT OR REPLACE INTO bk_nhap(cuoc, bot, chu, vi_sao, den_so, luc, kem) VALUES(?,?,?,?,?,?,?)", cuoc, bot, chu, vi_sao[:500], den_so, kho.bay_gio(), json.dumps(kem, ensure_ascii=False) if kem else "")
 
 
+def _da_cu(b: str, n: dict) -> bool:
+    """Câu Zero để sẵn còn thiếu một điều, mà từ đó người của tiệm đã dạy thêm: mở ra thì soạn lại, khỏi báo chưa biết điều vừa dạy."""
+    return bool(n["kem"]) and bool(json.loads(n["kem"])["thieu_y"]) and tu_soan(b) and bool(kho.mot(b, "SELECT 1 FROM bk_day WHERE luc>?", n["luc"]))
+
+
 def khach_kem(b: str, c: dict) -> dict:
     n = kho.mot(b, "SELECT * FROM bk_nhap WHERE cuoc=?", c["ma"])
     cu = n and kho.mot(b, "SELECT 1 FROM kh_tin WHERE cuoc=? AND vai='khach' AND so>?", c["ma"], n["den_so"])
-    return {"nhap": n and {"chu": n["chu"], "gui": _bo_ai(n["chu"]), "vi_sao": n["vi_sao"], "cua_bot": bool(n["bot"]) and not n["kem"], "cu": bool(cu), "luc": n["luc"], "zero": json.loads(n["kem"]) if n["kem"] else None}, "soan": dang_soan(b, c["ma"]), "bot_ten": ten_tiem(b, c["bot"]), "co_bot": bool(kho.mot(b, "SELECT 1 FROM bk_bot WHERE xoa=0"))}
+    return {"nhap": n and {"chu": n["chu"], "gui": _bo_ai(n["chu"]), "vi_sao": n["vi_sao"], "cua_bot": bool(n["bot"]) and not n["kem"], "cu": bool(cu), "dang_lai": (b, c["ma"]) in _lai or _da_cu(b, n), "luc": n["luc"], "zero": json.loads(n["kem"]) if n["kem"] else None}, "soan": dang_soan(b, c["ma"]), "bot_ten": ten_tiem(b, c["bot"]), "co_bot": bool(kho.mot(b, "SELECT 1 FROM bk_bot WHERE xoa=0")), "tu_soan": tu_soan(b)}
 
 
 def nguoi_vao(b: str, cuoc: str) -> None:
@@ -637,7 +672,7 @@ def hoc_cau(b: str, c: dict, hoi: str, dap: str, nhap: str) -> str:
 
 def khach_xoa(b: str, ma: str, cuoc: list[str]) -> None:
     for c in cuoc:
-        for bang in ("bk_nhap", "bk_hoc"):
+        for bang in ("bk_nhap", "bk_hoc", "bk_giup"):
             kho.ghi(b, f"DELETE FROM {bang} WHERE cuoc=?", c)
 
 
@@ -700,7 +735,7 @@ def _chuan(b: str, t: dict, cu: dict | None) -> dict:
 @router.get("")
 def _ds(n: dict = Depends(ai), b: str = Depends(bo)):
     return {"ds": [ra(b, _mo(x)) for x in kho.doc(b, "SELECT * FROM bk_bot WHERE xoa=0 ORDER BY rowid")], "quan_ly": cong_su.la_quan_ly(b, n), "chuyen_gia": [{"ma": c["ma"], "ten": c["ten"]} for c in cong_su.danh_sach(b)],
-            "kenh": kho.doc(b, "SELECT ma, loai, ten, bot FROM kh_kenh WHERE xoa=0 ORDER BY rowid"), "tien": {"thang": round(tien_thang(b), 3), "tran": tran_tien(b)}, "nhan": [h["value"] for h in kho.doc(b, "SELECT DISTINCT value FROM kh_cuoc, json_each(kh_cuoc.nhan)")]}
+            "kenh": kho.doc(b, "SELECT ma, loai, ten, bot FROM kh_kenh WHERE xoa=0 ORDER BY rowid"), "tien": {"thang": round(tien_thang(b), 3), "tran": tran_tien(b), "san": kho.mot(b, "SELECT count(*) lan, round(ifnull(sum(tien), 0), 3) tien FROM bk_luot WHERE ket='ho' AND luc>=?", datetime.now().astimezone().strftime("%Y-%m-01")), "tu_soan": tu_soan(b)}, "nhan": [h["value"] for h in kho.doc(b, "SELECT DISTINCT value FROM kh_cuoc, json_each(kh_cuoc.nhan)")]}
 
 
 VAI_SAN = "Trả lời đúng điều khách hỏi trước, rồi mới gợi ý thêm một món hợp với nhu cầu của khách. Khách chưa rõ muốn gì thì hỏi lại một câu ngắn. Không ép mua, không chê tiệm khác."
@@ -762,6 +797,14 @@ async def _thu(ma: str, tin: list = can(), b: str = Depends(bo)):
     return {**kq, "nhom": NHOM[kq["nhom"]] if kq["goi"] else ""}
 
 
+def tu_soan(b: str) -> bool:
+    """Mở một khách đang đợi là Zero soạn sẵn câu trả lời. Tắt thì chỉ soạn khi người bấm."""
+    return khach.dat(b, "tu_soan") is not False
+
+
+_lai: dict[tuple[str, str], asyncio.Task] = {}  # (bộ não, cuộc) → câu để sẵn đang được viết lại vì người vừa dạy thêm một điều
+TRAN_VIET_LAI = 8  # dạy một điều thì viết lại ngay nhiều nhất chừng này câu
+_viet_lai_cung_luc = asyncio.Semaphore(3)
 _ho: dict[tuple[str, str], asyncio.Task] = {}  # (bộ não, cuộc) → câu Zero đang soạn hộ: mở hai lần, hay soạn trước rồi mở, thì vẫn chỉ hỏi model một lần
 
 
@@ -770,15 +813,63 @@ async def _soan_ho(cuoc: str, san: bool | None = tuy(), dien: list[dict] | None 
     """Zero soạn hộ: câu trả lời để vào ô gõ, người đọc lại rồi mới gửi. `san`: trang tự nhờ khi mở một khách đang đợi, câu đã soạn mà khách chưa nhắn thêm thì dùng lại.
     `dien`: [{y, dap}] điều Zero chưa biết mà người vừa điền, `nho` thì nhớ luôn cho lần sau."""
     dien = [{"y": str(x.get("y") or "").strip()[:200], "dap": str(x["dap"]).strip()[:400]} for x in dien or [] if str(x.get("dap") or "").strip()][:6]
-    if san and (c := _cuoc(b, cuoc)) and (x := khach_kem(b, c)["nhap"]) and x["zero"] and not x["cu"]:
-        return {"chu": x["chu"], **x["zero"]}
-    if nho:
-        for x in dien:
-            tri_nho.them(b, n["ma"], "kinh_doanh", f"{x['y'].rstrip('?:. ')}: {x['dap']}")
+    if san:
+        if cho := [t for t in (_lai.get((b, cuoc)), _chay.get((b, cuoc))) if t and not t.done()]:  # đang viết lại, hay bot đang soạn cho người duyệt: đợi câu đó, khỏi trả tiền hai lần
+            await asyncio.wait(cho, timeout=60)
+        if (c := _cuoc(b, cuoc)) and (x := khach_kem(b, c)["nhap"]) and not x["cu"] and not x["dang_lai"] and (x["zero"] or not x["vi_sao"]):
+            return {"chu": x["gui"], **(x["zero"] or {"thieu": False, "sot": [], "thieu_y": [], "luu_y": "", "nguon": []})}
+        if not tu_soan(b):
+            raise Loi("Đang tắt tự soạn sẵn.", "Bấm Zero soạn khi cần.", 409)
+    day = _nho_dieu(b, cuoc, n, dien) if nho else []
     if dien or not (t := _ho.get((b, cuoc))) or t.done():
-        t = _ho[(b, cuoc)] = asyncio.create_task(_viet_ho(b, cuoc, n, dien))
-        t.add_done_callback(lambda t: (_ho.get((b, cuoc)) is t and _ho.pop((b, cuoc)), t.cancelled() or t.exception()))
-    return await asyncio.shield(t)
+        t = _soan_moi(b, cuoc, n, dien)
+    return await asyncio.shield(t) | ({"day": day} if day else {})
+
+
+def _soan_moi(b: str, cuoc: str, n: dict, dien: list[dict]) -> asyncio.Task:
+    t = _ho[(b, cuoc)] = asyncio.create_task(_viet_ho(b, cuoc, n, dien))
+    t.add_done_callback(lambda t: (_ho.get((b, cuoc)) is t and _ho.pop((b, cuoc)), t.cancelled() or t.exception()))
+    return t
+
+
+def _nho_dieu(b: str, cuoc: str, n: dict, dien: list[dict]) -> list[str]:
+    """Nhớ điều người vừa điền, rồi viết lại ngầm mọi câu để sẵn còn báo chưa biết: dạy một lần thì không khách nào đang đợi còn bị hẹn lại vì điều đó."""
+    day = []
+    for x in dien:
+        y = x["y"].rstrip("?:. ")
+        day.append(ma := tri_nho.them(b, n["ma"], "kinh_doanh", f"{y}: {x['dap']}")["ma"])
+        kho.them(b, "bk_day", ma=ma, nguoi=n["ma"], cuoc=cuoc, y=y, dap=x["dap"], luc=kho.bay_gio())
+    if not day:
+        return []
+    moi = set().union(*(tri_nho._tu(x["y"]) for x in dien))
+    thieu = [h["cuoc"] for h in kho.doc(b, "SELECT n.cuoc, n.kem FROM bk_nhap n JOIN kh_cuoc c ON c.ma=n.cuoc WHERE n.kem<>'' AND n.cuoc<>? AND (c.cho_luc<>'' OR c.can<>'') ORDER BY c.cho_luc", cuoc) if any(tri_nho._tu(f"{x['y']} {x['hoi']}") & moi for x in json.loads(h["kem"])["thieu_y"])][:TRAN_VIET_LAI]  # câu thiếu điều khác, hay gọi điều này bằng chữ khác, thì soạn lại lúc mở tới (`_da_cu`)
+    if not tu_soan(b):  # người đã bảo chỉ soạn khi bấm: bỏ câu đã cũ, không tự tiêu tiền
+        kho.ghi(b, "DELETE FROM bk_nhap WHERE cuoc IN (SELECT value FROM json_each(?))", json.dumps(thieu))
+        return day
+    dang = [c for (b_, c), t in _ho.items() if b_ == b and c != cuoc and not t.done()]  # soạn dở từ trước lúc dạy: xong mà còn thiếu thì cũng viết lại
+    for c in dict.fromkeys([*thieu, *dang]):
+        t = _lai[(b, c)] = asyncio.create_task(_viet_lai(b, c, n, _lai.get((b, c))))
+        t.add_done_callback(lambda t, k=(b, c): (_lai.get(k) is t and _lai.pop(k), t.cancelled() or t.exception() and nhat_ky.log.error("Viết lại câu để sẵn hỏng", exc_info=t.exception())))
+    return day
+
+
+async def _viet_lai(b: str, cuoc: str, n: dict, truoc: asyncio.Task | None) -> None:
+    if cho := [t for t in (truoc, _ho.get((b, cuoc))) if t and not t.done()]:
+        await asyncio.wait(cho)
+    async with _viet_lai_cung_luc:
+        if (c := _cuoc(b, cuoc)) and (x := khach_kem(b, c)["nhap"]) and x["zero"] and x["zero"]["thieu_y"] and not x["cu"]:
+            try:
+                await _soan_moi(b, cuoc, n, [])
+            except Loi as e:
+                nhat_ky.log.warning("Viết lại câu để sẵn: %s", e.loi)
+
+
+@router.get("/day")
+def _xem_day(n: dict = Depends(ai), b: str = Depends(bo)):
+    """Hôm nay người này đã dạy gì ngay trong lúc trả lời khách, và khách nào nhờ đó mà có câu trả lời đủ."""
+    return {"dieu": [{**d, "giup": [h["cuoc"] for h in kho.doc(b, "SELECT cuoc FROM bk_giup WHERE dieu=? ORDER BY rowid", d["ma"])]} for d in kho.doc(b, "SELECT ma, y, dap, cuoc FROM bk_day WHERE nguoi=? AND luc>=? ORDER BY rowid", n["ma"], datetime.now().astimezone().strftime("%Y-%m-%d"))],
+            "dang": [c for b_, c in _lai if b_ == b],
+            "khach": {h["ma"]: {"ten": h["ten"], "cho": bool(h["cho_luc"] or h["can"])} for h in kho.doc(b, "SELECT DISTINCT c.ma, k.ten, c.cho_luc, c.can FROM bk_giup g JOIN kh_cuoc c ON c.ma=g.cuoc JOIN kh_khach k ON k.ma=c.khach")}}
 
 
 async def _viet_ho(b: str, cuoc: str, n: dict, dien: list[dict]) -> dict:
@@ -802,6 +893,8 @@ async def _viet_ho(b: str, cuoc: str, n: dict, dien: list[dict]) -> dict:
     kem = {"thieu": biet, "sot": kq["sot"], "thieu_y": kq["thieu_y"], "luu_y": " ".join(filter(None, luu_y)), "nguon": [{**x, "nguoi": n["ma"], "ten_nguoi": n["ten"]} if x["loai"] == "nho" else x for x in kq["nguon"]]}
     if (c := _cuoc(b, cuoc)) and (c["cho_luc"] or c["can"]):  # trong lúc soạn mà ai đó đã trả lời thì thôi để sẵn
         dat_nhap(b, cuoc, kq["chu"], "", tin[-1]["so"], x["ma"], kem)
+        if kq["chu"] and not kq["thieu_y"]:
+            kho.ghi(b, "INSERT OR IGNORE INTO bk_giup(dieu, cuoc) SELECT ma, ? FROM bk_day WHERE cuoc<>? AND ma IN (SELECT value FROM json_each(?))", cuoc, cuoc, json.dumps([x["ma"] for x in kq["nguon"] if x.get("ma")]))
     return {"chu": kq["chu"], **kem}
 
 
@@ -822,4 +915,10 @@ def _xoa_hoc(ma: str, b: str = Depends(bo)):
 @router.patch("/tien/tran", dependencies=[Depends(cong_su.quan)])
 def _dat_tran(tran: float = can(), b: str = Depends(bo)):
     khach.ghi_dat(b, "tran_tien", max(0.01, min(tran, 100_000)))
+    return {}
+
+
+@router.patch("/tien/soan-san", dependencies=[Depends(cong_su.quan)])
+def _dat_soan_san(bat: bool = can(), b: str = Depends(bo)):
+    khach.ghi_dat(b, "tu_soan", bat)
     return {}

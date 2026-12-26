@@ -353,3 +353,12 @@ def test_cua_toi_tich_xong_thi_dong_do_dung_yen_mot_nhip_roi_dong_duoi_moi_troi_
     expect(tren).to_have_class(re.compile("vt-xong"))
     assert abs(duoi.bounding_box()["y"] - y) < 2  # chưa nhảy vào chỗ vừa bấm
     p.wait_for_function("([m, y]) => document.querySelector(`.vt-cot li[data-ma=\"${m}\"]`).getBoundingClientRect().top < y - 20", arg=[ma, y])
+
+
+def test_mot_y_dung_lau_thi_dem_giay_y_moi_thi_thoi(p):  # noqa: F811
+    p.evaluate("async () => { const { taoDongNghi } = await import('/web/js/dong-nghi.js'); window.dn = taoDongNghi(); document.body.append(dn.el); dn.them('Xếp thử bốn người vào mười bốn ca'); }")
+    dong = p.locator("body > .dong-nghi .y-nghi")
+    expect(dong).to_have_text("Xếp thử bốn người vào mười bốn ca")
+    expect(dong).to_have_text(re.compile(r"mười bốn ca · \d+\sgiây$"), timeout=9000)
+    p.evaluate("dn.them('Đếm lại từng người')")
+    expect(dong).to_have_text("Đếm lại từng người")

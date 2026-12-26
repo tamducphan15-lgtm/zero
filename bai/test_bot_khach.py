@@ -529,3 +529,70 @@ def test_khach_cho_nguoi_ma_nhan_them_thi_bao_lai_mot_lan(tam, bot, khach_moi, m
 def test_da_biet_ten_ma_chua_ro_anh_hay_chi_thi_goi_ten():
     assert bot_khach._goi_ten("Dạ em ghi nhận anh/chị Bình muốn đổi giờ, nhân viên xác nhận với anh/chị ạ", "Bình") == "Dạ em ghi nhận Bình muốn đổi giờ, nhân viên xác nhận với anh/chị ạ"
     assert bot_khach._goi_ten("Dạ anh/chị ạ", "") == "Dạ anh/chị ạ"
+
+
+THIEU = '{"tra_loi": "Dạ chuyện %s em xem rồi nhắn mình ạ", "loai": "hoi", "goi_nguoi": "%s", "cau_hoi": [{"hoi": "%s", "y": "%s", "dap": ""}]}'
+
+
+def test_day_mot_dieu_thi_khach_khac_dang_doi_duoc_viet_lai_ngay(tam, bot, khach_moi, nao):  # noqa: F811
+    """Câu để sẵn của khách khác còn báo chưa biết đúng điều đó: dạy xong là câu mới nằm sẵn, đếm đúng một khách, không gửi gì cho ai."""
+    a, k, thua = khach_moi(), khach_moi(), khach_moi()
+    hoi = "Có thẻ thành viên không"
+    a.nhan(f"{hoi} đáp: " + THIEU % ("thẻ thành viên", "thẻ thành viên", hoi, "thẻ thành viên"))
+    k.nhan(f"{hoi} đáp: " + THIEU % ("thẻ thành viên", "thẻ thành viên", hoi, "thẻ thành viên") + " biết rồi [thẻ thành viên: Có, đủ 10 lần]: "
+           + json.dumps({"tra_loi": "Dạ có ạ, đủ 10 lần tặng một áo", "loai": "hoi", "cau_hoi": [{"hoi": hoi, "y": "thẻ thành viên", "dap": "Dạ có ạ, đủ 10 lần", "nguon": "{nguon}"}]}, ensure_ascii=False))
+    thua.nhan("polo sao đáp: Dạ áo thun polo 250.000đ ạ")
+    ma, mb, mc = (yen(x, lambda c: c["tin"])["ma"] for x in (a, k, thua))
+    cu = {m: tam.goi("POST", f"{B}/soan/{m}", san=True)["chu"] for m in (ma, mb, mc)}
+    assert "em xem rồi" in cu[ma] and "em xem rồi" in cu[mb]
+    dau = lan_goi()
+    r = tam.goi("POST", f"{B}/soan/{ma}", dien=[{"y": "thẻ thành viên", "dap": "Có, đủ 10 lần tặng một áo"}], nho=True)
+    assert len(r["day"]) == 1
+    d = doi(lambda: not (x := tam.goi("GET", f"{B}/day"))["dang"] and x, 15)
+    n = k.cuoc()["nhap"]
+    assert n["chu"] == "Dạ có ạ, đủ 10 lần tặng một áo" and not n["zero"]["thieu_y"] and not n["dang_lai"]
+    assert thua.cuoc()["nhap"]["chu"] == cu[mc]  # câu không thiếu gì thì để yên
+    dieu = next(x for x in d["dieu"] if x["ma"] == r["day"][0])
+    assert dieu["giup"] == [mb] and d["khach"][mb]["cho"] and lan_goi() - dau <= 4
+    assert tam.goi("POST", f"{B}/soan/{mb}", san=True)["chu"] == n["chu"]  # mở ra là có, không hỏi model lần nữa
+    assert not [g for x in (a, k, thua) for g in x.hang.gui if g["toi"] == x.ma]
+
+
+def test_khong_tich_nho_thi_khong_dung_toi_cau_cua_khach_khac(tam, bot, khach_moi):
+    a, k = khach_moi(), khach_moi()
+    for x in (a, k):
+        x.nhan("Có gói quà tết không đáp: " + THIEU % ("gói quà tết", "gói quà tết", "Có gói quà tết không", "gói quà tết"))
+    ma, mb = (yen(x, lambda c: c["tin"])["ma"] for x in (a, k))
+    tam.goi("POST", f"{B}/soan/{ma}", san=True), tam.goi("POST", f"{B}/soan/{mb}", san=True)
+    dau = lan_goi()
+    assert "day" not in tam.goi("POST", f"{B}/soan/{ma}", dien=[{"y": "gói quà tết", "dap": "Có"}], nho=False)
+    assert not tam.goi("GET", f"{B}/day")["dang"] and lan_goi() - dau <= 2 and k.cuoc()["nhap"]["zero"]["thieu_y"]
+
+
+def test_tat_tu_soan_san_thi_chi_soan_khi_bam(tam, bot, khach_moi, nhi):
+    tam.goi("PATCH", f"{B}/tien/soan-san", bat=False)
+    try:
+        k = khach_moi()
+        k.nhan("polo sao đáp: Dạ áo thun polo 250.000đ ạ")
+        ma, dau = yen(k, lambda c: c["tin"])["ma"], lan_goi()
+        assert not k.cuoc()["tu_soan"] and tam.goi("POST", f"{B}/soan/{ma}", 409, san=True)["loi"] and lan_goi() == dau
+        assert "250.000đ" in tam.goi("POST", f"{B}/soan/{ma}")["chu"] and lan_goi() == dau + 1
+        assert tam.goi("GET", B)["tien"]["san"]["lan"] >= 1
+    finally:
+        tam.goi("PATCH", f"{B}/tien/soan-san", bat=True)
+
+
+def test_bot_da_soan_cho_duyet_thi_zero_khong_soan_them_ban_nua(tam, bot, khach_moi):
+    bot["bat"]("soan")
+    k = khach_moi()
+    k.nhan("polo sao đáp: Dạ áo thun polo 250.000đ ạ")
+    ma = yen(k, lambda c: c["nhap"])["ma"]
+    dau = lan_goi()
+    assert tam.goi("POST", f"{B}/soan/{ma}", san=True)["chu"] == "Dạ áo thun polo 250.000đ ạ" and lan_goi() == dau
+
+
+def test_dieu_da_quyet_chi_dua_khi_khach_hoi_dung_chuyen_do(tam, nao):  # noqa: F811
+    tam.goi("POST", "/api/tri-nho", loai="quyet_dinh", chu="Bỏ ống hút nhựa từ ngày 01/11, chỉ dùng ống hút giấy.")
+    nguoi = tam.goi("GET", "/api/toi")["nguoi"]["ma"]
+    co = lambda cau: any("ống hút giấy" in d["chu"] for d in bot_khach.nguon_them(nao, nguoi, cau))  # noqa: E731
+    assert co("Có ống hút nhựa không shop") and not co("Áo polo giá sao shop")

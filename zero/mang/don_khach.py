@@ -90,7 +90,7 @@ def _qua_gio(nd: dict, nay: datetime | None = None) -> str:
 
 
 def _nhu_nhau(a: dict, b: dict) -> bool:
-    chuan = lambda nd: {"phi": None, **nd, "lay": _lay(nd)}  # noqa: E731
+    chuan = lambda nd: {"phi": None, **nd, "lay": _lay(nd), "mon": [{k: m[k] for k in ("ten", "sl", "gia", "ghi")} for m in nd["mon"]]}  # noqa: E731
     return chuan(a) == chuan(b)
 
 
@@ -401,9 +401,11 @@ def tu_bot(b: str, bot: dict, cuoc: str, d: dict) -> str:
     hs = kho.mot(b, "SELECT * FROM kh_khach WHERE ma=?", c["khach"])
     cu = kho.mot(b, "SELECT * FROM dk_don WHERE cuoc=? AND kieu=? AND trang_thai='nhap' ORDER BY rowid DESC LIMIT 1", cuoc, d["kieu"])
     truoc = json.loads(cu["nd"]) if cu else {"mon": [], "luc": "", "ghi": ""}
+    mo = None if cu else _dang_mo(b, cuoc)
+    d = {**d, "mon": _giu_gia(d["mon"], truoc["mon"] or (json.loads(mo["nd"])["mon"] if mo else []))}
     if cu and cu["sua"]:  # người đã sửa tay thì không để lời mới của khách đè lên
         return ""
-    if not cu and (mo := _dang_mo(b, cuoc)) and mo["kieu"] == d["kieu"] and (not d["mon"] or _cung("mon", d["mon"], json.loads(mo["nd"])["mon"])):  # kể lại đúng đơn đã xác nhận với giờ hay chỗ khác là xin đổi, không phải đơn mới
+    if mo and mo["kieu"] == d["kieu"] and (not d["mon"] or _cung("mon", d["mon"], json.loads(mo["nd"])["mon"])):  # kể lại đúng đơn đã xác nhận với giờ hay chỗ khác là xin đổi, không phải đơn mới
         return ""
     lay_ = not d.get("dia_chi") and (d.get("lay") or bool(cu) and _lay(truoc) or bool(_TOI_LAY.search(d["luc"])))
     luc = _TOI_LAY.sub("", d["luc"]) if lay_ else d["luc"]
@@ -424,6 +426,11 @@ def tu_bot(b: str, bot: dict, cuoc: str, d: dict) -> str:
         khach.chay(_bao_khach(b, ma, "bot", ""))
     _doi_chuong(b, ma)
     return ma
+
+
+def _giu_gia(moi: list[dict], truoc: list[dict]) -> list[dict]:
+    """Bot nghe lại đơn mà lần này không rõ cỡ, còn trong sổ đã chọn rồi: giữ món đã chọn."""
+    return [next(({**m, "ten": x["ten"], "gia": x["gia"], "chon": None} for x in truoc if any(c["ten"] == x["ten"] and c["gia"] == x["gia"] for c in m.get("chon") or [])), m) for m in moi]
 
 
 def _dau_chuong(ma: str) -> str:
@@ -542,7 +549,8 @@ def _sua(ma: str, t: dict = Body(), b: str = Depends(bo)):
     if moi["lay"]:
         moi |= {"phi": None, "dia_chi": "", "luc": _TOI_LAY.sub("", moi["luc"])}
     cu = json.loads(d["nd"])
-    khac = not _nhu_nhau(cu, moi if cu.get("phi") is not None else {**moi, "phi": None})  # bot chưa biết phí giao mà người điền thêm thì không tính là bot lên sai
+    dien = [{**x, "ten": m["ten"], "gia": m["gia"]} if x["gia"] is None and m["ten"] in (x["ten"], *(c["ten"] for c in x.get("chon") or [])) else x for x, m in zip(cu["mon"], moi["mon"])] + cu["mon"][len(moi["mon"]):]
+    khac = not _nhu_nhau({**cu, "mon": dien}, moi if cu.get("phi") is not None else {**moi, "phi": None})  # điều bot chưa biết, phí giao hay giá, mà người điền thêm thì không tính là bot lên sai
     kho.sua(b, "dk_don", ma, nd=json.dumps(moi, ensure_ascii=False), **({"sua": 1} if khac else {}), hua=(hua := _hua_sau(d, cu, moi)), giu=_them_giu(d, moi, {k: v for k, v in json.loads(d["hua"] or "{}").items() if k not in json.loads(hua)}), **_da_xem(b, d))
     _doi_chuong(b, ma)
     if moi["dien_thoai"]:  # khách chưa tự nhắn số thì hồ sơ lấy số ở đơn, để bot khỏi hỏi lại
@@ -602,6 +610,21 @@ async def _doi_theo_cau(cuoc: str = can(), chu: str = can(), b: str = Depends(bo
     doi = await doi_trong_cau(b, d, chu) if d and chu.strip() else None
     don = ra(b, {**lay(b, d["ma"]), "hua": json.dumps(doi, ensure_ascii=False)}) if doi else None
     return {"don": don if don and don["hua"] else None}
+
+
+@router.post("/{ma}/chon")
+def _chon(ma: str, mon: int = can(), chon: int = can(), b: str = Depends(bo)):
+    """Khách chưa nói cỡ: người bấm một cỡ là đơn có tên đủ và giá. Đây là điền chỗ khách chưa nói, không tính là bot lên sai."""
+    d = lay(b, ma)
+    nd = json.loads(d["nd"])
+    try:
+        m, c = nd["mon"][mon], nd["mon"][mon]["chon"][chon]
+    except (LookupError, TypeError):
+        raise Loi("Đơn vừa đổi, món này không còn để chọn.", ma=409) from None
+    nd["mon"][mon] = {**m, "ten": c["ten"], "gia": c["gia"], "chon": None}
+    kho.sua(b, "dk_don", ma, nd=json.dumps(nd, ensure_ascii=False))
+    _doi_chuong(b, ma)
+    return ra(b, lay(b, ma))
 
 
 @router.post("/{ma}/bo-hua")
