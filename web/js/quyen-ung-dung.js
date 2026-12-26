@@ -19,7 +19,7 @@ export const huyNac = (k) => h("span", { class: "huy huy-nac" }, tenNac(k));
 export const boHoi = (k, hoiLai) => h("div", { class: "ud-bo-hoi" }, daBo(k).length > 0 && [h("p", {}, "Việc đã bỏ hỏi"), h("ul", { class: "ds-gan" }, daBo(k).map((c) => h("li", {}, h("div", { title: c.ten }, c.viec), nut("Hỏi lại", () => hoiLai(c), { kieu: "nut-chu", "aria-label": "Hỏi lại: " + c.viec }))))]);
 // Vừa bấm "Luôn đồng ý việc này" ở một thẻ
 export const baoLuon = (x) => bao(`Từ giờ Zero tự làm việc "${x.viec}" trong ${x.ung_dung}. Đổi lại ở Ứng dụng.`, { hoanTac: async () => { await goi("PATCH", `/ket-noi/${x.ma}/cong-cu/${encodeURIComponent(x.cong_cu)}`, { hoi_truoc: true }); } });
-export const loiDaNoi = (k) => (k.muc === "hoi" ? `Đã nối ${k.ten}, đang ở nấc Hỏi trước: tạo, sửa, gửi thì Zero hỏi ${anh()} đã.` : `Đã nối ${k.ten}. Dùng được ngay trong chat.`);
+export const loiDaNoi = (k) => (k.muc === "hoi" ? `Đã nối ${k.ten}, đang ở nấc Hỏi trước: tạo, sửa, gửi thì Zero hỏi ${anh()} đã.` : `Đã nối ${k.ten}. Dùng được ngay trong Trò chuyện.`);
 
 // Luật "phải đủ cả người lẫn chuyên gia" nói bằng tên thật của tiệm, đọc là hiểu ngay
 function viDu({ nguoi, chuyen_gia }, co) {
@@ -33,11 +33,17 @@ const chon = (nhan, ten, ds, dang, doi) => h("div", { class: "chon-tong", role: 
 const cacAi = new Map(); // (bộ não) → người và chuyên gia, nhớ một phút: thẻ vẽ lại sau mỗi cú bấm thì danh sách có ngay, không chớp, con trỏ không rơi mất
 const layAi = async () => { const b = phien.boNao; if (!cacAi.has(b)) { cacAi.set(b, await lay("/ket-noi/ai")); setTimeout(() => cacAi.delete(b), 60000); } return cacAi.get(b); };
 
+// Đi bằng phím thì mũi tên đổi nấc và lưu luôn: nới rộng hơn thì nói ra và cho lấy lại, kể cả những việc đã bỏ hỏi ở nấc cũ
+function baoNoi(k, moi, xong) {
+  const thu = (m) => NAC.findIndex(([x]) => x === m), bo = daBo(k);
+  if (k.muc && thu(moi) > thu(k.muc)) bao(`${k.ten} sang nấc ${NAC[thu(moi)][1]}.`, { hoanTac: async () => { await goi("PATCH", `/ket-noi/${k.ma}/quyen`, { muc: k.muc }); for (const c of bo) await goi("PATCH", `/ket-noi/${k.ma}/cong-cu/${encodeURIComponent(c.ten)}`, { hoi_truoc: false }); xong((await lay("/ket-noi")).find((x) => x.ma === k.ma)); } });
+}
+
 // xong(k): vẽ lại cả thẻ bằng dữ liệu máy chủ vừa trả
 export function khoiQuyen(k, xong, hoiLai) {
   const o = h("div", { class: "ud-quyen" }), ten = "nac-" + k.ma;
   const gui = async (than, giu) => {
-    try { xong(await goi("PATCH", `/ket-noi/${k.ma}/quyen`, than)); } catch (e) { baoLoi(e); xong(k); }
+    try { xong(await goi("PATCH", `/ket-noi/${k.ma}/quyen`, than)); if (than.muc) baoNoi(k, than.muc, xong); } catch (e) { baoLoi(e); xong(k); }
     document.querySelector(giu)?.focus(); // thẻ vừa vẽ lại: người dùng phím vẫn đứng đúng chỗ
   };
   const cau = h("p", { class: "nho ud-cau" }, noiNac(k));

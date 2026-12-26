@@ -194,7 +194,7 @@ async function veCachLam(goc, ma) {
     const [ds, ban] = await Promise.all([lay("/ky-nang"), lay(duong + "/ban")]), c = ds.cach_lam.find((x) => x.ma === ma);
     if (!c) throw { loi: "Không có cách làm này." };
     const luu = (k) => goi("PATCH", duong, { ten: k.ten, khi_nao: k.khi_nao, cac_buoc: k.chu ?? k.cac_buoc }).then(nap);
-    const sua = () => { el.replaceChildren(h("section", { class: "the-kinh" }, formBai({ ...c, chu: c.cac_buoc }, luu, nap, true))); el.querySelector("input").focus(); };
+    const sua = () => { el.replaceChildren(h("h1", {}, "Sửa cách làm"), h("section", { class: "the-kinh" }, formBai({ ...c, chu: c.cac_buoc }, luu, nap, true))); el.querySelector("input").focus(); };
     const doi = async () => { try { const r = await goi("POST", "/ky-nang-tu-cach-lam/" + ma); location.hash = noi(r.ma); } catch (e) { baoLoi(e); } };
     el.replaceChildren(...[dauMot(c, { phu: ["Cách làm Zero rút ra", dungRa(c.dung)], doiBat: (v) => goi("PATCH", duong, { bat: v }), sua, cau: c.cau, viec: [["ky_nang", "Đổi thành kỹ năng", doi], ["xoa", "Xoá", xoaRoi(duong), true]] }),
       h("section", { class: "kn-than", "aria-label": "Các bước" }, h("p", { class: "nhieu-dong" }, c.cac_buoc)),
@@ -273,7 +273,7 @@ async function veMot(goc, ma) {
         nut("Xem", async () => { try { xemBan(await lay(`${duong}/ban/${b.so}`), `Bản ${b.so}`, async () => { await goi("POST", `${duong}/ban/${b.so}`); await nap(true); }); } catch (e) { baoLoi(e); } }, { kieu: "nut-chu" }))))));
   }
   function ve() {
-    if (dangSua === "bai") { el.replaceChildren(h("section", { class: "the-kinh" }, formBai(k, sua, () => { dangSua = ""; ve(); }))); return; }
+    if (dangSua === "bai") { el.replaceChildren(h("h1", {}, "Sửa kỹ năng"), h("section", { class: "the-kinh" }, formBai(k, sua, () => { dangSua = ""; ve(); }))); return; }
     const bai = phanBai();
     if (khiMau !== k.khi_nao && k.trang_thai !== "cho") { khiMau = k.khi_nao; cauMau = goi("POST", duong + "/cau-mau").then((r) => r.cau, () => ""); }
     el.replaceChildren(dauMot(k, { cau: cauMau, phu: [k.nhom && hoaDau(k.nhom), TU[k.nguon.loai], dungRa(k.dung)], doiBat: (v) => goi("PATCH", duong, { bat: v }), sua: () => { dangSua = "bai"; ve(); el.querySelector("form input")?.focus(); },
@@ -307,7 +307,7 @@ export function duoiTin(tin, khung) {
 function hoiBat(tin, khung) {
   const k = tin.mang?.ky_nang_tat;
   if (!k || k.tra || tin.ban?.length > 1) return null;
-  const tra = (bat) => bam(async () => { await goi("POST", `/tin/${tin.ma}/ky-nang-tat`, { bat }); k.tra = bat ? "bat" : "khong"; o.remove(); if (!bat) return; if (khung.laiDuoc?.(tin)) await khung.traLoiLai(tin, "bat-ky-nang"); else bao(`Đã bật ${k.ten}.`); });
+  const tra = (bat) => bam(async () => { await goi("POST", `/tin/${tin.ma}/ky-nang-tat`, { bat }); k.tra = bat ? "bat" : "khong"; const cau = o.closest(".tin"); o.remove(); if (!bat) return void cau?.querySelector('[aria-label="Việc khác với câu này"]')?.focus(); if (khung.laiDuoc?.(tin)) await khung.traLoiLai(tin, "bat-ky-nang"); else bao(`Đã bật ${k.ten}.`); });
   const o = h("div", { class: "da-nho hoi-luu" }, bieu("ky_nang", 16), h("div", {}, h("p", {}, "Có kỹ năng ", h("strong", {}, k.ten), " đang tắt. Bật và dùng luôn?"), h("div", { class: "hang" }, nut("Bật và dùng", tra(true), { kieu: "nut-xac-nhan" }), nut("Không", tra(false)))));
   return o;
 }

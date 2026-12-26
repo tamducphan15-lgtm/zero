@@ -2,7 +2,7 @@
 import { h, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, datTieuDe } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { chonO, bam } from "./cong_su.js";
-import { khungThu, khungGio } from "./bot_khach.js";
+import { khungThu, khungGio, chonGiuaMach } from "./bot_khach.js";
 import { veTra } from "./bot_tra.js";
 import { TEN_KENH } from "./khach.js";
 import { luoiKenh, hinhKenh, bangKiem, formDien } from "./noi_kenh.js";
@@ -43,7 +43,7 @@ export async function veTao(goc, con, noiKenh) {
 
   // Kênh ma còn điều nào khiến khách chưa nhắn tới được không: {mien: thiếu tên miền, so: mấy điều phải sửa}, trống là không còn
   async function conThieu(ma) {
-    const r = await lay(`/khach/kenh/${ma}/soat`).catch(() => ({ dong: [] })), ds = r.dong.filter((x) => x.dat === false);
+    const kn = k.ds.find((x) => x.ma === ma), r = await lay(`/khach/kenh/${ma}/soat`).catch(() => ({ dong: l.nhan !== "hoi" && kn && !kn.ngoai_duoc ? [{ dat: false, tu_xa: true }] : [] })), ds = r.dong.filter((x) => x.dat === false);
     return ds.length ? { mien: ds.some((x) => x.tu_xa), so: ds.length } : null;
   }
 
@@ -75,8 +75,8 @@ export async function veTao(goc, con, noiKenh) {
     const d = t.dien || {}, ho = t.dien ? { o: {} } : await lay(T + "/dien-ho").catch(() => ({ o: {} })), o = (v, them = {}) => h("input", { type: "text", value: v || "", ...them });
     const san = (!t.bot || t.co_san) && b.ds.length > 0 && h("div", { class: "kh-nhom" }, h("h2", {}, "Dùng bot đang có"), h("ul", { class: "nk-luoi" }, b.ds.map((x) => h("li", {}, h("button", { type: "button", class: "nk-the bam-duoc", onclick: bam(async () => { await dat({ bot: x.ma, thu: true }); if (t.kenh && x.che_do !== "tat") return trucLuon(x.ten); lai(t.kenh ? 5 : 4); }) }, h("span", { class: "hinh-ud nk-hinh", style: "--co-ud:40px" }, bieu("bot", 20)), h("span", { class: "nk-than" }, h("strong", {}, `Giao cho ${x.ten}`), h("span", { class: "nho" }, { tat: "Đang tắt", soan: "Soạn chờ duyệt", tu: "Tự trả lời" }[x.che_do])))))));
     if (!than.isConnected) return;
-    const v = (k_) => d[k_] || ho.o[k_]?.chu || "", tu = (k_, ghi) => (ho.o[k_] || ho.bo?.[k_] ? [ho.o[k_] ? `Lấy từ ${ho.o[k_].tu.join(" và ")}, soát lại giúp.` : ghi, (ho.bo?.[k_] || []).slice(0, 3).map((x) => [" ", x.ca ? `Trang ${x.ten} chưa lấy vì ${x.vi_sao}. ` : `Trang ${x.ten} còn ${x.so} dòng chưa lấy vì ${x.vi_sao}. `, h("a", { href: "#/wiki/" + encodeURIComponent(x.duong), target: "_blank" }, "Mở xem")])] : ghi); // chỉ là chữ để sẵn trong ô, bấm Lưu thì mới tới bot
-    const shop = o(d.shop || ho.shop, { required: true, maxlength: "80", autocomplete: "organization" }), ban = h("textarea", { rows: "5", placeholder: "Cà phê sữa đá 29.000đ\nBạc xỉu 32.000đ" }, v("ban")), gio = o(v("gio"), { placeholder: "7 giờ tới 22 giờ, Chủ nhật nghỉ" }), dc = o(v("dia_chi"), { placeholder: "48 Nguyễn Văn Trỗi, có chỗ gửi xe" }), giao = o(v("giao"), { placeholder: "Miễn phí trong 2 km, xa hơn 25.000đ" }), khac = h("textarea", { rows: "3" }, v("khac")), ten = o(d.ten, { maxlength: "60", placeholder: "Bot của tiệm" });
+    const v = (k_) => d[k_] || ho.o[k_]?.chu.replace(/(\d)đ(?!\p{L})/gu, "$1 đ") || "", tu = (k_, ghi) => (ho.o[k_] || ho.bo?.[k_] ? [ho.o[k_] ? `Lấy từ ${ho.o[k_].tu.join(" và ")}, soát lại giúp.` : ghi, (ho.bo?.[k_] || []).slice(0, 3).map((x) => [" ", x.ca ? `Trang ${x.ten} chưa lấy vì ${x.vi_sao}. ` : `Trang ${x.ten} còn ${x.so} dòng chưa lấy vì ${x.vi_sao}. `, h("a", { href: "#/wiki/" + encodeURIComponent(x.duong), target: "_blank" }, "Mở xem")])] : ghi); // chỉ là chữ để sẵn trong ô, bấm Lưu thì mới tới bot
+    const shop = o(d.shop || ho.shop, { required: true, maxlength: "80", autocomplete: "organization" }), ban = h("textarea", { rows: "5", placeholder: "Cà phê sữa đá 29.000 đ\nBạc xỉu 32.000 đ" }, v("ban")), gio = o(v("gio"), { placeholder: "7 giờ tới 22 giờ, Chủ nhật nghỉ" }), dc = o(v("dia_chi"), { placeholder: "48 Nguyễn Văn Trỗi, có chỗ gửi xe" }), giao = o(v("giao"), { placeholder: "Miễn phí trong 2 km, xa hơn 25.000 đ" }), khac = h("textarea", { rows: "3" }, v("khac")), ten = o(d.ten, { maxlength: "60", placeholder: "Bot của tiệm" });
     const cg = chonO([["", "Dùng các ô ở trên"], ...b.chuyen_gia.map((c) => [c.ma, c.ten])], d.chuyen_gia || "");
     // Tra cứu gắn với một bot đã có, nên bot chưa lưu thì lưu luôn các ô vừa điền rồi mới chọn
     const luu = () => goi("POST", T + "/bot", { shop: shop.value, ban: ban.value, gio: gio.value, dia_chi: dc.value, giao: giao.value, khac: khac.value, ten: ten.value, chuyen_gia: cg.value });
@@ -91,11 +91,11 @@ export async function veTao(goc, con, noiKenh) {
   }
 
   async function veThu() {
-    const x = b.ds.find((y) => y.ma === t.bot), o = h("div", { class: "khoi" }), hoi = await lay(`${D}/${x.ma}/cau-thu`).catch(() => []);
+    const x = b.ds.find((y) => y.ma === t.bot), o = h("div", { class: "khoi" }), oMay = h("div", { class: "bk-cho-may" }), hoi = await lay(`${D}/${x.ma}/cau-thu`).catch(() => []);
     if (!than.isConnected) return;
-    than.append(...[h("p", {}, x.mon ? `Bot đọc được ${x.mon} món có giá.` : "Bot chưa đọc được món nào có giá nên hỏi giá thì bot sẽ gọi người."), o, x.wiki.tong > 0 && h("p", {}, h("a", { class: "nut-chu", href: "#/khach/bot/trang" }, `Cho bot đọc thêm Wiki (${x.wiki.dung} trên ${x.wiki.tong})`)),
-      h("div", { class: "bk-tr-thanh" }, nut("Bot nói ổn, tiếp", bam(async () => { const r = await dat({ thu: true }); lai(r.buoc); }), { kieu: "nut-xac-nhan" }), h("a", { class: "nut", href: "#/khach/tao/2" }, "Sửa điều bot biết"))].filter(Boolean));
-    khungThu(o, `${D}/${x.ma}`, { hoi, quan: true });
+    than.append(h("div", { class: "bk-thu-may" }, h("div", { class: "khoi" }, h("p", {}, x.mon ? `Bot đọc được ${x.mon} món có giá.` : "Bot chưa đọc được món nào có giá nên hỏi giá thì bot sẽ gọi người."), o, x.wiki.tong > 0 && h("p", {}, h("a", { class: "nut-chu", href: "#/khach/bot/trang", onclick: chonGiuaMach }, `Cho bot đọc thêm Wiki (${x.wiki.dung} trên ${x.wiki.tong})`)),
+      h("div", { class: "bk-tr-thanh" }, nut("Bot nói ổn, tiếp", bam(async () => { const r = await dat({ thu: true }); lai(r.buoc); }), { kieu: "nut-xac-nhan" }), h("a", { class: "nut", href: "#/khach/tao/2" }, "Sửa điều bot biết"))), oMay));
+    khungThu(o, `${D}/${x.ma}`, { hoi, quan: true, may: { o: oMay, kenh: t.loai, ten: t.ten_kenh && t.loai !== "web" ? t.ten_kenh : x.dat.shop, ten_kenh: TEN_KENH[l.ma], hinh: hinhKenh(l, 16) } });
   }
 
   function veBat() {

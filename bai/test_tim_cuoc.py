@@ -183,3 +183,41 @@ def test_sang_the_ben_canh_thi_ten_trang_va_hang_the_dung_yen(p, rong):  # noqa:
             p.wait_for_timeout(350)
             cho[the] = p.evaluate("['.dau-trang h1', '.the-trang nav'].map((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r && [r.left, r.top, r.right].map(Math.round); })")
         assert len(cho) > 1 and len({json.dumps(v) for v in cho.values()}) == 1, cho
+
+
+def test_chon_ca_dai_bang_shift_esc_la_bo_chon_va_cat_nhieu_cuoc(p, tam, cuoc):  # noqa: F811
+    for i in range(5):
+        cuoc(f"Dải {i}", "x", "Đoạn dải thử.")
+    p.goto("/#/cac-cuoc")
+    p.get_by_placeholder("Tìm trong các cuộc").fill("doan dai thu")
+    dong = p.locator(".ht-day .ht-dong")
+    expect(dong).to_have_count(5)
+    o, so = p.locator(".ht-day .tep-o input"), lambda n: p.get_by_text(f"Đã chọn {n}", exact=True)
+    dong.nth(0).hover()
+    o.nth(0).click()
+    dong.nth(3).hover()
+    o.nth(3).click(modifiers=["Shift"])
+    expect(so(4)).to_be_visible()
+    expect(o.nth(4)).not_to_be_checked()
+    p.keyboard.press("Escape")
+    expect(so(4)).to_be_hidden()
+    expect(p.locator(".ht-day .tep-o input:checked")).to_have_count(0)
+    expect(p.get_by_placeholder("Tìm trong các cuộc")).to_have_value("doan dai thu")  # Esc chỉ bỏ chọn, chữ đang tìm còn nguyên
+    p.get_by_placeholder("Tìm trong các cuộc").fill("")
+    expect(p.get_by_role("link", name="Dải 1")).to_be_visible()
+    for t in ("Dải 1", "Dải 2"):
+        p.locator(".ht-day .ht-dong", has_text=t).hover()
+        p.get_by_role("checkbox", name="Chọn " + t).check()
+    p.get_by_role("button", name="Cất", exact=True).click()
+    expect(p.get_by_text("Đã cất 2 cuộc.")).to_be_visible()
+    expect(p.locator(".ht-day").get_by_role("link", name="Dải 1")).to_have_count(0)
+    assert {"Dải 1", "Dải 2"} <= {c["ten"] for c in tam.goi("GET", "/api/hoi-thoai?kho=cat")}
+    p.get_by_role("button", name="Hoàn tác").click()
+    expect(p.locator(".ht-day").get_by_role("link", name="Dải 1")).to_be_visible()
+    assert not {"Dải 1", "Dải 2"} & {c["ten"] for c in tam.goi("GET", "/api/hoi-thoai?kho=cat")}
+
+
+def test_bang_phim_tat_hai_cot_thang_nhau(p):  # noqa: F811
+    p.keyboard.press("Control+/")
+    expect(p.locator(".ds-lenh")).to_have_count(2)
+    assert len(set(p.locator(".ds-lenh dd").evaluate_all("(ds) => ds.map((d) => Math.round(d.getBoundingClientRect().left))"))) == 1

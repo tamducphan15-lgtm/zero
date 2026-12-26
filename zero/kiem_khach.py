@@ -473,6 +473,28 @@ def loc_dong(ten: str, chu: str) -> tuple[list[str], list[tuple[str, str]]]:
     return [d for i, d in enumerate(dong) if i not in bo], [(dong[i], bo[i]) for i in sorted(bo)]
 
 
+# Chuyện mà người trong nhà cũng không phải ai cũng nên biết. Hẹp hơn hẳn chuyện trong nhà với khách: giá vốn, công thức thì cả tiệm cùng dùng
+_KIN = {ten: re.compile(mau, re.I | re.M) for ten, mau in {
+    "có ghi là chưa nói ra": r"(?:chưa|đừng|không|khoan) (?:nói|kể|báo|cho)(?: \w+){0,4} (?:biết|đội|nhân viên|ai|nhà)|giữ kín|giữ riêng|bí mật|chỉ (?:mình )?(?:anh|chị|em|tôi|chủ)(?: \w+)? biết",
+    "chuyện riêng của một người": r"nằm viện|bệnh nặng|ly (?:hôn|dị)|mang thai|(?:cho|sẽ) (?:nghỉ việc|thôi việc)|cho nghỉ\b|sa thải|kỷ luật",
+    "chuyện nợ, vay": r"(?:mượn|vay|nợ|ứng)(?: \w+){0,4} \d[\d.,]*\s*(?:triệu|tr\b|đ\b|k\b)|ngân hàng[^.;\n]*\bvay\b",
+    "lương của từng người": rf"lương(?: \w+){{0,3}} \d|{_HOA}[^\W\d_]+[^.;\n]{{0,20}}lương",
+    "chuyện thương lượng chưa xong": r"\bđòi \d[\d.,]*\s*(?:triệu|tỷ|tỉ|đ)|mới trả(?: giá)? \d"}.items()}
+
+
+def chuyen_kin(chu: str) -> str:
+    """Vì sao đoạn này là chuyện chỉ chủ tiệm nên xem, trống là không thấy dấu hiệu nào."""
+    return next((ten for ten, mau in _KIN.items() if mau.search(unicodedata.normalize("NFC", chu))), "")
+
+
+_TU_CHOI = re.compile(r"\b(?:khong|chua|ko) (?:\w+ ){0,4}?(?:ke|noi|chia se|tiet lo|cho biet|tien noi)\b|\bhoi (?:thang |truc tiep |lai |rieng )*(?:anh|chi|co|chu) [a-z]+\b|\b(?:chuyen|viec) (?:rieng|noi bo)\b")
+
+
+def tu_choi_ke(cau: str) -> bool:
+    """Câu trả lời vừa nói là chuyện này không kể được cho người đang hỏi."""
+    return bool(_TU_CHOI.search(gon(cau)))
+
+
 def noi_duoc_voi_khach(cau: str, mon: list[str] = ()) -> bool:
     """Một câu tiệm dặn Zero có tự nói với khách được không. Mặc định là không: phải nói đúng chuyện khách hay hỏi và không có dấu hiệu chuyện trong nhà. Câu có tiền thì phải rõ đó là tiền khách trả: giá bán, phí giao, ưu đãi, hay một món có tên trong bảng giá (`mon`)."""
     if chuyen_trong_nha(cau):

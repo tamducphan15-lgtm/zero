@@ -625,3 +625,25 @@ def test_ten_dai_nhu_that_hien_du(p, nha, rong):  # noqa: F811
     expect(ten).to_be_visible()
     assert ten.evaluate("(e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight + 1")
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_khong_bat_ky_nang_thi_con_tro_o_lai_cau_do(p, nha, tat):  # noqa: F811
+    ma = viet(nha, "Thư mời tiệc", "Khi viết thư mời khách đặt tiệc trà")
+    nha.goi("PATCH", f"/api/ky-nang/{ma}", bat=False)
+    mo_trang(p, "tro-chuyen")
+    hoi_trang(p, "Viết thư mời cô Lan dự tiệc trà")
+    p.locator(".hoi-luu").get_by_role("button", name="Không").press("Enter")
+    expect(p.locator(".hoi-luu")).to_have_count(0)
+    expect(p.locator(".tin.zero").last.get_by_role("button", name="Việc khác với câu này")).to_be_focused()
+
+
+@pytest.mark.parametrize(("vao", "ra"), [("Khi người dùng nhờ làm báo giá", "Khi nhờ làm báo giá"), ("Khi người dùng đưa  sao kê, hay khi người dùng hỏi thuế", "Khi đưa sao kê, hay khi hỏi thuế"), ("Khi nhờ báo giá cho người dùng Zalo", "Khi nhờ báo giá cho người dùng Zalo")])
+def test_cau_khi_nao_dung_noi_giong_nguoi(vao, ra):
+    assert cach_lam.khi_nho(vao) == ra
+
+
+def test_dang_sua_thi_trang_co_ten(p, nha):  # noqa: F811
+    ma = viet(nha, "Báo giá", "Khi nhờ báo giá")
+    mo_trang(p, "ky-nang/" + ma)
+    p.get_by_role("button", name="Sửa", exact=True).click()
+    expect(p.get_by_role("heading", name="Sửa kỹ năng", level=1)).to_be_visible()

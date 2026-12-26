@@ -1,0 +1,171 @@
+"""Phiếu chốt sau khi nạp: mỗi chỗ lệch bấm một lần là Wiki, điều đã dặn, điều bot biết đổi cùng lúc, hoàn tác một lần. Chuyện riêng thì nói ai đang xem được, để sang bộ não riêng; câu trả lời đã từ chối kể thì bước cũng không hiện."""
+import json
+
+import pytest
+from playwright.sync_api import expect
+from test_trang import p, trinh_duyet  # noqa: F401
+
+from zero import ghi_chu, kho, kiem_khach, luot, tai_lieu
+from zero.mang import bot_khach, cong_su, phieu_chot, wiki
+
+P = "/api/phieu-chot"
+
+
+@pytest.fixture(scope="module")
+def nao(tam) -> str:
+    return tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+
+
+@pytest.fixture
+def nap(tam, nao):
+    """Tiệm đang có một trang giờ mở cửa, một điều đã dặn, một tệp giao cho bot, rồi một tài liệu mới nói khác."""
+    goc = kho.thu_muc_tep(nao)
+    tep = [goc / x for x in ("Wiki/Giờ mở cửa.md", "Tài liệu/Thông tin tiệm.md", "gui-len/moi.md")]
+    for f in tep:
+        f.parent.mkdir(parents=True, exist_ok=True)
+    tep[0].write_text("- Tiệm mở cửa Chủ nhật từ 6 giờ 30 tới 21 giờ[^1]\n- Có chỗ để xe trước cửa\n\n[^1]: Lời Tâm trong trò chuyện, ngày 01/12/2026: \"x\"\n", "utf-8")
+    tep[1].write_text("# Tiệm\n\n## Giờ mở cửa\n- Tiệm mở cửa Chủ nhật từ 6 giờ 30 tới 21 giờ\n- Nghỉ mùng 1 Tết\n", "utf-8")
+    tep[2].write_text("Tiệm mở cửa Chủ nhật từ 7 giờ tới 22 giờ", "utf-8")
+    ghi_chu.dong_bo(nao, True)
+    cg = cong_su.them(nao, f"Tư vấn {kho.ma_moi()}", "Trả lời khách.", "Ngắn gọn.")
+    tai_lieu.them(nao, cg, "Tài liệu/Thông tin tiệm.md")
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot giờ", chuyen_gia=cg, dat={"shop": "Tiệm"})["ma"]
+    t = next(x for x in tam.goi("GET", "/api/bot-khach/trang")["ds"] if x["ten"] == "Giờ mở cửa")
+    tam.goi("PUT", "/api/bot-khach/trang", bat=[{"duong": t["duong"], "dau": t["dau"]}])
+    dan = tam.goi("POST", "/api/tri-nho", loai="cua_hang", ten="Tiệm", chu="Có hai tầng. Tiệm mở cửa Chủ nhật từ 6 giờ 30 tới 21 giờ")["ma"]
+    tin = kho.ma_moi()
+    y = "Tiệm mở cửa Chủ nhật từ 7 giờ tới 22 giờ"
+    wiki.ghi_trang(nao, tin, "Giờ mở cửa", "quy_dinh", [{"chu": y, "trich": y}], "[moi.md](<gui-len/moi.md>)", None, tu_dong=True)
+    yield {"tin": tin, "bot": bot, "dan": dan, "tep": tep, "biet": lambda: "\n".join([bot_khach.nguon(nao, bot_khach.lay(nao, bot), "")[0], *(d["chu"] for d in bot_khach.nguon_them(nao, "", "chủ nhật mấy giờ mở cửa", tra=False, bot=bot_khach.lay(nao, bot)))]),
+           "nho": lambda: kho.mot(nao, "SELECT chu FROM dieu WHERE ma=?", dan)["chu"]}
+    tam.goi("DELETE", f"/api/bot-khach/{bot}")
+    kho.ghi(nao, "DELETE FROM dieu WHERE ma=?", dan)
+    for f in tep:
+        f.unlink(missing_ok=True)
+    kho.ghi(nao, "DELETE FROM bk_trang")
+    ghi_chu.dong_bo(nao, True)
+
+
+def _dong(tam, tin):
+    return [x for x in tam.goi("GET", f"{P}?tin={tin}")["dong"] if not x["dan"]]
+
+
+def test_theo_ban_moi_thi_wiki_dieu_da_dan_dieu_bot_biet_doi_cung_luc_hoan_tac_mot_lan(tam, nap):
+    truoc = [f.read_text("utf-8") for f in nap["tep"][:2]], nap["nho"](), nap["biet"]()
+    assert "21 giờ" in truoc[2] and "22 giờ" not in truoc[2]
+    x, = _dong(tam, nap["tin"])
+    r = tam.goi("POST", P, tin=nap["tin"], khoa=x["khoa"], giu="moi")
+    assert r["da_sua"] == ["Wiki", "điều đã dặn", "điều bot biết"]
+    wiki_, tep_ = (f.read_text("utf-8") for f in nap["tep"][:2])
+    assert "~~Tiệm mở cửa Chủ nhật từ 6 giờ 30 tới 21 giờ~~" in wiki_ and "không khớp nhau" not in wiki_
+    assert "từ 7 giờ tới 22 giờ" in tep_ and "21 giờ" not in tep_ and "Nghỉ mùng 1" in tep_
+    assert nap["nho"]() == "Có hai tầng. Tiệm mở cửa Chủ nhật từ 7 giờ tới 22 giờ"
+    assert "22 giờ" in nap["biet"]() and "21 giờ" not in nap["biet"]()
+    assert [d["da"] for d in _dong(tam, nap["tin"])] == ["moi"]  # mở lại trang vẫn thấy đã chốt gì
+    tam.goi("POST", P, 409, tin=nap["tin"], khoa=x["khoa"], giu="cu")
+    assert tam.http.post(P + "/hoan-tac", json={"ma": r["ma"]}).status_code == 200
+    assert ([f.read_text("utf-8") for f in nap["tep"][:2]], nap["nho"](), nap["biet"]()) == truoc
+
+
+def test_giu_ban_cu_thi_ban_moi_bi_gach_va_bot_van_noi_nhu_cu(tam, nap):
+    x, = _dong(tam, nap["tin"])
+    tam.goi("POST", P, tin=nap["tin"], khoa=x["khoa"], giu="cu")
+    wiki_ = nap["tep"][0].read_text("utf-8")
+    assert "~~Tiệm mở cửa Chủ nhật từ 7 giờ tới 22 giờ~~" in wiki_ and "không khớp nhau" not in wiki_
+    assert "21 giờ" in nap["nho"]() and "21 giờ" in nap["biet"]() and "22 giờ" not in nap["biet"]()
+
+
+def test_phieu_chot_nam_duoi_cau_tra_loi_bam_roi_hoan_tac(p, tam, nap, nao):  # noqa: F811
+    ht, tin = tam.gui("nạp tệp mới")
+    tam.nghe(tin)
+    kho.ghi(nao, "UPDATE wiki_ban SET ma=? WHERE ma=?", tin, nap["tin"])
+    vet = json.loads(kho.mot(nao, "SELECT vet FROM tin WHERE ma=?", tin)["vet"])
+    kho.sua(nao, "tin", tin, vet=json.dumps(vet | {"mang": {**vet.get("mang", {}), "wiki": [{}]}}))
+    p.goto(f"/#/tro-chuyen/{ht}")
+    o = p.get_by_role("region", name="Chỗ cần chốt")
+    expect(o).to_contain_text("chỗ khác với điều đang có")
+    o.get_by_role("button", name="Theo bản mới").first.click()
+    expect(o).to_contain_text("Đã sửa Wiki, điều đã dặn, điều bot biết.")
+    assert "22 giờ" in nap["biet"]()
+    o.get_by_role("button", name="Hoàn tác").first.click()
+    expect(o.get_by_role("button", name="Theo bản mới").first).to_be_visible()
+    assert "22 giờ" not in nap["biet"]()
+
+
+def test_gia_doi_tu_mot_ngay_chua_toi_thi_bot_van_noi_gia_dang_ban(tam, nao):
+    goc, tin = kho.thu_muc_tep(nao), kho.ma_moi()
+    f = goc / "Wiki" / "Giá Muối Mây.md"
+    f.parent.mkdir(exist_ok=True)
+    f.write_text("- Giá Muối Mây cỡ vừa là 39.000 đ\n", "utf-8")
+    dan = tam.goi("POST", "/api/tri-nho", loai="kinh_doanh", chu="Giá Muối Mây cỡ vừa là 39.000 đ")["ma"]
+    ghi_chu.dong_bo(nao, True)
+    y = "Giá Muối Mây cỡ vừa là 43.000 đ từ 05/01/2099"
+    wiki.ghi_trang(nao, tin, "Giá Muối Mây", "gia_so_lieu", [{"chu": y, "trich": y, "trai_voi": "Giá Muối Mây cỡ vừa là 39.000 đ"}], "Lời Tâm", None)
+    x, = _dong(tam, tin)
+    assert x["sap"]
+    assert tam.goi("POST", P, tin=tin, khoa=x["khoa"], giu="moi")["da_sua"] == ["Wiki"]
+    chu = f.read_text("utf-8")
+    assert "~~" not in chu and "không khớp" not in chu and "39.000" in kho.mot(nao, "SELECT chu FROM dieu WHERE ma=?", dan)["chu"]
+    f.unlink()
+    kho.ghi(nao, "DELETE FROM dieu WHERE ma=?", dan)
+    ghi_chu.dong_bo(nao, True)
+
+
+KIN = "- Chuyện này chưa nói cho cả đội biết\n- Anh Phong đòi 380 triệu, tiệm mới trả 310 triệu\n"
+
+
+def test_chuyen_rieng_trong_bo_nao_co_nguoi_khac_thi_noi_ai_xem_duoc_va_de_sang_bo_nao_rieng(p, tam, nhi, nao):  # noqa: F811
+    goc, ma_nhi = kho.thu_muc_tep(nao), kho.mot("", "SELECT ma FROM nguoi WHERE ten='Nhi'")["ma"]
+    (goc / "gui-len").mkdir(exist_ok=True)
+    (goc / "gui-len" / "sang quán.md").write_text(KIN, "utf-8")
+    ht, tin = tam.gui("nạp giúp anh")
+    tam.nghe(tin)
+    wiki.ghi_trang(nao, tin, "Sang căn bên cạnh", "kien_thuc", [{"chu": d[2:], "trich": d[2:]} for d in KIN.splitlines()], "[sang quán.md](<gui-len/sang quán.md>)", None, trang_moi=True)
+    vet = json.loads(kho.mot(nao, "SELECT vet FROM tin WHERE ma=?", tin)["vet"])
+    kho.sua(nao, "tin", tin, vet=json.dumps(vet | {"mang": {**vet.get("mang", {}), "wiki": [{}]}}))
+    assert not tam.goi("GET", f"{P}?tin={tin}")["ai"]  # một mình thì không có gì phải nhắc
+    tam.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma_nhi, vao=True)
+    try:
+        toi = kho.mot("", "SELECT * FROM nguoi WHERE la_chu=1")
+        assert "đang xem được bộ não này: Nhi" in phieu_chot.nhac_kin(nao, dict(toi), "Sang căn bên cạnh", "Wiki/Sang căn bên cạnh.md")
+        assert nhi.http.post(P + "/de-rieng", json={"tin": tin, "duong": []}, headers={"x-bo-nao": nao}).status_code == 403
+        p.goto(f"/#/tro-chuyen/{ht}")
+        expect(p.get_by_text("Nhi đang xem được bộ não này.")).to_be_visible()
+        p.get_by_role("button", name="Để ở bộ não riêng").click()
+        expect(p.get_by_text("Đã để 1 ghi chú và 1 tài liệu gốc sang bộ não Chuyện riêng")).to_be_visible()
+        assert not (goc / "Wiki" / "Sang căn bên cạnh.md").exists() and not (goc / "gui-len" / "sang quán.md").exists()
+        rieng = kho.mot("", "SELECT ma FROM bo_nao WHERE ten='Chuyện riêng'")["ma"]
+        assert "380 triệu" in (kho.thu_muc_tep(rieng) / "Wiki" / "Sang căn bên cạnh.md").read_text("utf-8")
+        assert [h["nguoi"] for h in kho.doc("", "SELECT nguoi FROM vai WHERE bo_nao=?", rieng)] == [toi["ma"]]
+        assert not nhi.http.get("/api/wiki?q=380", headers={"x-bo-nao": nao}).json()["ds"]
+    finally:
+        tam.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma_nhi, vao=False)
+
+
+@pytest.mark.parametrize("dap, hien", [("Chuyện căn bên cạnh thì em không kể được, chị hỏi thẳng anh Tâm nha", False), ("Dạ căn bên cạnh đang thương lượng, anh Phong đòi 380 triệu ạ", True)])
+def test_cau_tra_loi_da_tu_choi_ke_thi_buoc_cung_khong_hien_nguyen_van(tam, nhi, nao, dap, hien, monkeypatch):
+    """Nhi là người dùng thường. Chủ hỏi thì các bước hiện như mọi khi."""
+    class L:
+        bo_nao, nguoi, buoc, kin, chu, dai_ten, bi_mat = nao, dict(kho.mot("", "SELECT * FROM nguoi WHERE ten='Nhi'")), {"b1": {"ma": "b1"}}, {}, dap, "", []
+        phat = lambda self, *a, **k: None  # noqa: E731
+    l = L()
+    l.buoc, l.kin = {"b1": {"ma": "b1", "ket_qua": ""}}, {}
+    l.buoc["b1"]["ket_qua"] = luot._che_kin(l, "b1", KIN)
+    assert l.buoc["b1"]["ket_qua"] == luot.CHE_KIN  # lúc còn đang trả lời thì chưa biết Zero có kể không
+    luot._mo_kin(l)
+    assert ("380 triệu" in l.buoc["b1"]["ket_qua"]) == hien
+    assert luot._che_kin(l, "b2", "Muối Mây 39.000đ") == "Muối Mây 39.000đ"
+    l.nguoi = dict(kho.mot("", "SELECT * FROM nguoi WHERE la_chu=1"))
+    assert luot._che_kin(l, "b1", KIN) == KIN
+
+
+@pytest.mark.parametrize("cau, tu", [("Chuyện này em không kể với chị được ạ", True), ("Dạ phần đó là chuyện riêng của anh Tâm, chị hỏi anh Tâm giúp em", True), ("Tháng này bán 5.830 ly, tăng 3%", False), ("Tiệm không giao ngoài 6 km ạ", False)])
+def test_nhan_ra_cau_tu_choi_ke(cau, tu):
+    assert kiem_khach.tu_choi_ke(cau) == tu
+
+
+def test_chuyen_ca_tiem_cung_dung_thi_khong_goi_la_chuyen_rieng():
+    for chu in ("Giá vốn Muối Mây 14.000 đ", "Hạt Robusta 86.000 đ một ký, giao thứ Năm", "60 g cà phê với 600 ml nước", "Không giao ngoài 6 km", "Khách mượn dù thì trả trong ngày"):
+        assert not kiem_khach.chuyen_kin(chu), chu
+    for chu in (KIN, "Khôi mượn 3 triệu, mẹ nằm viện", "Lương Vy 6.800.000 đ"):
+        assert kiem_khach.chuyen_kin(chu), chu

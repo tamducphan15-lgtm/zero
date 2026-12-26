@@ -192,14 +192,14 @@ def test_len_don_bang_ba_cham_roi_khach_huy_thi_the_don_noi_ro_va_lay_lai_duoc(p
     ma = yen(k, lambda c: c["tin"])["ma"]
     doi_xong(k)
     p.goto(f"/#/khach/{ma}")
-    len_don = lambda: (p.get_by_role("button", name="Việc khác với cuộc này").click(), p.get_by_role("menuitem", name="Lên đơn từ cuộc này").click())  # noqa: E731
+    len_don = lambda: (p.get_by_role("button", name="Tuỳ chọn cho cuộc này").click(), p.get_by_role("menuitem", name="Lên đơn từ cuộc này").click())  # noqa: E731
     len_don()
     expect(p.get_by_text("Zero chưa thấy khách chọn món nào trong cuộc này.")).to_be_visible()
     kho.ghi(k.nao, "UPDATE kh_tin SET chu=? WHERE cuoc=?", "chắc 2 áo thun polo, 5 Hàng Bông đọc ra: " + dat(), ma)
     len_don()
     the = p.locator(".kh-phai .kh-don")
     expect(the).to_contain_text("2 Áo thun polo")
-    p.get_by_role("button", name="Việc khác với cuộc này").click()
+    p.get_by_role("button", name="Tuỳ chọn cho cuộc này").click()
     expect(p.get_by_role("menuitem", name="Lên đơn từ cuộc này")).to_have_count(0)  # đang có bản nháp rồi
     p.keyboard.press("Escape")
     k.nhan('thôi mình huỷ nha đọc ra: {"ket": "huy"}')

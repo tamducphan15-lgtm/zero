@@ -55,7 +55,7 @@ const hoiTrung = (ten) => new Promise((tra) => {
 
 function chonTaiLieu(them) {
   const xong = async (ds) => { await them([].concat(ds)); d.close(); }, xongTep = (duong) => xong(duong).catch(baoLoi);
-  const oWeb = h("input", { type: "url", placeholder: "https://", required: true }), oDan = h("textarea", { rows: "5", required: true, placeholder: "Bánh sừng bò 30.000đ\nTrà đào 45.000đ" }), oTen = h("input", { type: "text", placeholder: "Ví dụ: Giờ giao hàng", required: true, maxlength: "80" });
+  const oWeb = h("input", { type: "url", placeholder: "https://", required: true }), oDan = h("textarea", { rows: "5", required: true, placeholder: "Bánh sừng bò 30.000 đ\nTrà đào 45.000 đ" }), oTen = h("input", { type: "text", placeholder: "Ví dụ: Giờ giao hàng", required: true, maxlength: "80" });
   const gap = (ten, ...than) => h("details", { class: "cong-cu" }, h("summary", {}, bieu("mui_ten", 16), ten), h("div", { class: "khoi" }, than));
   const oTai = nutTaiTep(xong, { nhieu: true, cat: catTaiLieu }), oDanChu = gap("Dán chữ vào đây", bieuMau([oNhap("Nội dung", oDan, "Bảng giá thì mỗi dòng một món kèm giá."), oNhap("Đặt tên", oTen)], "Lưu và thêm", async () => { const ds = await catTaiLieu([new File([oDan.value], oTen.value.trim().replace(/\.md$/i, "").replace(/[\\/:*?"<>|]+/g, "-") + ".md", { type: "text/markdown" })]); if (ds) await xong(ds); }));
   oDanChu.addEventListener("toggle", () => oTai.firstChild.classList.toggle("nut-xac-nhan", !oDanChu.open)); // đang dán chữ thì nút chính là Lưu và thêm

@@ -11,7 +11,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import NamedTuple
 
-from . import bao, cach_lam, cong_ung_dung, dich_nghi, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, loi_dan, mang, nhat_ky, quyen, sinh_tep, soat, telegram, theo_lich, tien_bo, vet, viec_dai, vong
+from . import bao, cach_lam, cong_ung_dung, dich_nghi, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, kiem_khach, loi_dan, mang, nhat_ky, quyen, sinh_tep, soat, telegram, theo_lich, tien_bo, vet, viec_dai, vong
 from .loi import Loi
 from .mang import cong_su, the_gui
 from .nguoi import co_may
@@ -91,6 +91,7 @@ class Luot:
         self.su_kien: list[dict] = []
         self.hien, self.khoa_phat, self.vong, self.luc_phat = Hien(), threading.Lock(), asyncio.get_running_loop(), time.monotonic()
         self.moi = asyncio.Event()
+        self.kin: dict[str, object] = {}  # kết quả các bước đang giữ lại vì có chuyện riêng, xem `_che_kin`
         self.khoa_luu, self.lan_luu, self.buoc_viet = threading.Lock(), 0, {}  # xem `luu`
         self.chu, self.buoc, self.the, self.vet, self.bi_mat = "", {}, {}, {"ai": self.chuyen_gia} if self.chuyen_gia else {}, []
         self.du: dict[str, str] = {}  # kết quả đủ chữ của từng bước, để kiểm; sổ chỉ giữ bản cắt
@@ -640,7 +641,7 @@ async def _nghe_tiep(l: Luot, yc: dong_co.YeuCau, an_chu: bool, dich: "dich_nghi
                 l.nhip.bo_cho()
                 if dich:
                     dich.bo_cho()
-            _doi_buoc(l, d[0], **({"tep": {**b["tep"], "so": sinh_tep.so_dong(b["ten"], b["tham_so"], d[1])}} if "tep" in b else {}), ket_qua=_cat(d[1]), trang_thai="tu_choi" if d[0] in l.tu_choi else "loi" if d[2] else "xong")
+            _doi_buoc(l, d[0], **({"tep": {**b["tep"], "so": sinh_tep.so_dong(b["ten"], b["tham_so"], d[1])}} if "tep" in b else {}), ket_qua=_che_kin(l, d[0], _cat(d[1])), trang_thai="tu_choi" if d[0] in l.tu_choi else "loi" if d[2] else "xong")
         elif kieu == "vet":
             l.vet |= d[0]
         elif kieu == "phien" and not l.thu and not l.trong_phong:  # phòng có nhiều người trả lời, mỗi lượt đọc lại hội thoại thay vì nối phiên
@@ -678,6 +679,26 @@ def _dieu_nho(l: Luot) -> str:
     """Mục trong sổ mà chính câu hỏi gọi tên: kể ra trong mấy giây chưa có ý nào. Điều trí nhớ đưa kèm chỉ vì chung vài chữ thì không kể, vì thường lạc đề."""
     khoi, cau = re.search(r"^\[Từ trí nhớ[^\n]*\n(.*?)\]$", l.kem, re.S | re.M), " ".join(l.hoi["chu"].lower().split()) if l.hoi else ""
     return next((f"Nhớ lại {chu}" for d in (khoi[1].splitlines() if khoi else []) if (m := re.match(r"- \[\w+\] (.+)", d)) and len(chu := re.sub(r"\s*\([^)]*\)(?=:|\s*$)|\s*(?:Còn gọi|Mã): .*$", "", m[1])) < 160 and ": " in chu and re.search(rf"(?<!\w){re.escape(chu.split(': ')[0].lower())}(?!\w)", cau)), "")
+
+
+CHE_KIN = "Zero đọc nhưng không hiện ở đây vì có chuyện riêng của tiệm."
+
+
+def _che_kin(l: Luot, ma: str, ket) -> object:
+    """Người hỏi không quản bộ não này mà bước vừa đọc ra chuyện riêng: giữ lại, đợi xem câu trả lời có kể chuyện đó không (`_mo_kin`). Trước đây câu trả lời từ chối khéo mà bấm vào bước là đọc được hết."""
+    chu = ket if isinstance(ket, str) else json.dumps(ket, ensure_ascii=False)
+    if cong_su.la_quan_ly(l.bo_nao, l.nguoi) or not (kiem_khach.chuyen_kin(chu) or kiem_khach.chuyen_trong_nha(chu)):
+        return ket
+    l.kin[ma] = ket
+    return CHE_KIN
+
+
+def _mo_kin(l: Luot) -> None:
+    """Câu trả lời đã xong mà không từ chối điều gì thì các bước hiện lại như thường."""
+    if l.kin and l.chu.strip() and not kiem_khach.tu_choi_ke(l.chu):
+        for ma, ket in l.kin.items():
+            _doi_buoc(l, ma, ket_qua=ket)
+    l.kin.clear()
 
 
 def _doi_buoc(l: Luot, ma: str, **doi) -> None:
@@ -723,6 +744,8 @@ def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
     for b in list(l.buoc.values()):
         if b["trang_thai"] == "dang":
             _doi_buoc(l, b["ma"], trang_thai="loi", ket_qua=b["ket_qua"] or "Chưa xong thì lượt dừng.")
+    if trang_thai == "xong":
+        _mo_kin(l)
     if l.dai and tat_may and l.dai["trang_thai"] != "xong":  # để nguyên là đang chạy: mở lại thì làm tiếp trong chính câu trả lời này
         luu(l)
         dang_chay.pop(l.ma, None)

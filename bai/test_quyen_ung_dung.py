@@ -1,6 +1,7 @@
 """Quyền của ứng dụng: ai nối được, ba nấc, ai dùng được, và mọi đường vòng quanh ba điều đó."""
 import asyncio
 import json
+import re
 import sqlite3
 import time
 from itertools import product
@@ -310,7 +311,7 @@ def test_bam_luon_dong_y_tren_trang_thi_noi_ngay_tai_cho_va_hoan_tac_duoc(p, tam
     p.get_by_role("button", name="Luôn đồng ý việc này").click()
     expect(p.get_by_text("Từ giờ Zero tự làm việc này, không hỏi nữa.")).to_be_visible()
     assert se("tao_don") == "chay"
-    with p.expect_response(lambda r: r.request.method == "PATCH"):
+    with p.expect_response(lambda r: r.request.method == "PATCH" and "/cong-cu/" in r.url):  # đánh dấu đã đọc cũng là một PATCH
         p.get_by_role("button", name="Hoàn tác").click()
     assert se("tao_don") == "the"
     tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")
@@ -555,3 +556,33 @@ def test_xoa_va_tien_khong_cong_tac_nao_tat_duoc_o_ba_nac(nao, app):
         assert xoa()["se"] == "the"
     kho.ghi(nao.ma, "UPDATE cong_cu SET hoi_truoc=0, nguoi_dat=1 WHERE ket_noi=? AND ten='xoa_don'", app["ma"])  # đã tắt từ lúc còn theo cài đặt cũ
     assert xoa()["se"] == "the"
+
+
+def test_mui_ten_doi_sang_nac_rong_hon_thi_bao_va_hoan_tac_ve_dung_nhu_cu(p, tam, hang):  # noqa: F811
+    k = tam.goi("POST", "/api/ket-noi", dan_vao=hang.goc + "/hay-tat/mcp", ten="Kho mũi tên")
+    tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/quyen", muc="hoi")
+    tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/cong-cu/tao_don", hoi_truoc=False)
+    nay = lambda: next(x for x in tam.goi("GET", "/api/ket-noi") if x["ma"] == k["ma"])  # noqa: E731
+    se = lambda: {c["ten"]: c["se"] for c in nay()["cong_cu"]}  # noqa: E731
+    dau = se()
+    try:
+        p.goto("/#/ung-dung")
+        nac = p.get_by_role("radiogroup", name="Zero được làm gì với Kho mũi tên")
+        expect(p.get_by_text("Kho mũi tên").first).to_be_visible()
+        if not nac.is_visible():  # danh sách gọn: mở ứng dụng đó ra
+            p.get_by_role("button", name=re.compile("Kho mũi tên")).first.click()
+        nac.get_by_role("radio", name="Hỏi trước").focus()
+        p.keyboard.press("ArrowRight")
+        expect(p.get_by_text("Kho mũi tên sang nấc Làm luôn.")).to_be_visible()
+        assert nay()["muc"] == "lam"
+        with p.expect_response(lambda r: "/cong-cu/tao_don" in r.url):
+            p.get_by_role("button", name="Hoàn tác").click()
+        expect(nac.get_by_role("radio", name="Hỏi trước")).to_be_checked()
+        assert nay()["muc"] == "hoi" and se() == dau  # việc đã bỏ hỏi trước đó cũng còn
+        nac.get_by_role("radio", name="Hỏi trước").focus()
+        with p.expect_response("**/quyen"):
+            p.keyboard.press("ArrowLeft")
+        p.wait_for_timeout(300)
+        expect(p.get_by_text("sang nấc Chỉ xem")).to_have_count(0)  # hẹp lại thì không cần nói
+    finally:
+        tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")

@@ -33,7 +33,7 @@ def test_bam_ten_cuoc_o_dau_cot_la_doi_duoc_ten_esc_thi_thoi(p, tam):  # noqa: F
     assert "Sổ quán hai" in [c["ten"] for c in tam.goi("GET", "/api/hoi-thoai")]
     p.reload()
     expect(ten).to_have_text("Sổ quán hai")
-    p.get_by_role("button", name="Việc với cuộc này").click()
+    p.get_by_role("button", name="Tuỳ chọn cho cuộc này").click()
     p.get_by_role("menuitem", name="Đổi tên").click()  # đổi ngay tại đây, không nhảy sang danh sách
     expect(o).to_be_focused()
 

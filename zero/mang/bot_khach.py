@@ -89,7 +89,8 @@ Người đọc bản này là chính nhân viên, họ xem lại rồi tự g�
 - Khách hỏi có giao tới một nơi, phí giao bao nhiêu mà chưa rõ xa gần: nói luôn luật giao trong Tài liệu (giao tới đâu, phí mấy, đơn từ bao nhiêu). Vậy là đã trả lời, đừng đoán nơi đó xa bao nhiêu.
 - Tài liệu có đoạn "Tiệm đã trả lời một khách khác": câu cùng ý, dù khác chữ (ô tô là xe hơi), thì trả lời như vậy. Đoạn đó nói riêng đơn hay giờ giấc của khách kia thì bỏ qua.
 - Tính ra được thì tính luôn, chỉ viết kết quả, đừng viết phép tính. Cả câu trả lời tối đa ba câu. Tiền viết có dấu chấm và chữ đ, ví dụ 156.000đ.
-- Còn câu chưa trả lời được thì chỉ trả lời, đừng mời mua thêm. Không kể chuyện trong nhà của tiệm: giá vốn, công thức, doanh thu, nhân viên, nhà cung cấp.
+- Còn câu chưa trả lời được thì chỉ trả lời, đừng mời mua thêm. Không kể chuyện trong nhà của tiệm: giá vốn, công thức, doanh thu, nhân viên, nhà cung cấp, mặt bằng, việc sắp làm. Khách hỏi tới thì viết đúng câu "Dạ chuyện này em chưa có thông tin ạ.", không cần goi_nguoi. Đừng viết "chưa chia sẻ được", "chưa công bố": nói vậy là khách biết có chuyện.
+- Hai đoạn Tài liệu ghi khác nhau về điều khách hỏi thì để trống phần đó trong tra_loi, goi_nguoi ghi: "lệch: <tên điều>: [mã đoạn này] và [mã đoạn kia]", ví dụ "lệch: giờ Chủ nhật: [N2] và [N8]". Không viết mã đoạn vào tra_loi.
 - goi_nguoi: chỉ ghi khi Tài liệu và các tin trước đó thiếu hẳn một thông tin để trả lời, ghi gọn đúng thông tin đó, ví dụ "giá bánh trung thu". Khi đó tra_loi chỉ nói phần đã biết, không biết gì thì để trống.
 """
 KHUON_HO = json.loads(json.dumps(KHUON))
@@ -502,6 +503,8 @@ def _con_sot(kq: dict, cum: list[dict], chu: str, ho: bool, ma_nguon: dict[str, 
         dap, y = tu(str(x.get("dap") or "")), tu(str(x.get("y") or ""))
         if ho and dap and y and y <= co and str(x.get("nguon") or "").strip("[] ") in (ma_nguon or {}) and not _CHUA_RO.search(kiem_khach.gon(str(x["dap"]))):
             continue  # có nguồn, và câu có gọi đúng tên điều đó: model chỉ chép đoạn đáp không khớp từng chữ
+        if ho and dap and _la_chua_co_tin(str(x["dap"])) and CHUA_CO_TIN in chu:
+            continue  # chuyện trong nhà, đã đáp đúng câu soạn sẵn: không phải điều Zero phải hỏi lại
         if not dap or len(dap & co) < 0.7 * len(dap) or ho and _CHUA_RO.search(kiem_khach.gon(str(x["dap"]))):
             sot.append(str(x.get("hoi") or "").strip())
     for cau in (v for t in cum for c in re.findall(r"[^.!?\n]+\?", t["chu"] or "") for v in _ve_hoi(c)):
@@ -571,7 +574,7 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
         except Loi as e:
             nhat_ky.log.warning("Bot khách: %s", e.loi)
             return goi_nguoi("hong", f"Model chưa trả lời được: {e.loi}", "Dạ em nhận được tin rồi ạ, em nhờ nhân viên trả lời anh/chị ạ.")
-        chu, loai = kiem_khach.viet_tien(kiem_khach.SO_NGUON.sub("", tron(str(kq.get("tra_loi") or "")))), kq.get("loai") or "khac"
+        chu, loai = (_khong_he_lo if ho else str)(kiem_khach.viet_tien(kiem_khach.SO_NGUON.sub("", tron(str(kq.get("tra_loi") or ""))))), kq.get("loai") or "khac"
         if bt and not ho:
             chu = bt.cau_ve_don(chu, tra)
         vi_sao = "; ".join(x.strip() for x in str(kq.get("goi_nguoi") or "").split(";") if x.strip() and not _gioi_thieu(x))
@@ -597,7 +600,7 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
             sai = bt.soat(chu, sai, tra)
         if not ho and (da_chon := _mon_da_chon(tin[:len(tin) - len(cum)], don_mo, n)) and _HOI_MON.search(kiem_khach.gon(chu)):
             sai = [*sai, {"loai": "quen", "chi_tiet": f"hỏi lại món trong khi khách đã chọn {da_chon}"}]
-        if day_viec := ho and bool(_DAY_VIEC.search(kiem_khach.gon(chu))):
+        if day_viec := ho and bool(_DAY_VIEC.search(kiem_khach.gon(chu.replace(CHUA_CO_TIN, "")))):
             sai = [{"loai": "day_viec", "chi_tiet": "hẹn nhân viên trả lời, mà người gửi câu này chính là nhân viên"}]
         ra["kiem"], ra["sot"] = sai, [] if loai == "lac_de" or not chu and not ho else _con_sot(kq, cum, chu, ho, ma_nguon)
         if ho and ra["sot"] and not vi_sao and _CHUA_RO.search(kiem_khach.gon(chu)):  # đã hẹn khách rồi mà quên khai: khỏi viết lại
@@ -607,7 +610,8 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
         if ho:
             ra["nguon"] = _nguon_that(kq, ma_nguon, ra["sot"])
             ra["nguon"] += _so_chua_phep(chu, ra["nguon"], ma_nguon, loi_khach)
-            ra["thieu_y"] = _thieu_y(kq, ra["sot"], vi_sao)
+            ra["thieu_y"] = _thieu_ro(_thieu_y(kq, ra["sot"], vi_sao), vi_sao, ma_nguon, hoi)
+            vi_sao = _bo_ma(vi_sao, ma_nguon)
         chan = [x for x in sai if x["loai"] not in NGUOI_QUYET] if ho else sai
         if not chan and (not vi_sao or du or model == CHINH):
             break
@@ -626,7 +630,7 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
     return xong(chu=chu, nhap="")
 
 
-_HOI_MON = re.compile(r"\b(?:dat|lay|goi|mua|dung|uong|an|chon) (?:mon |nuoc |banh |do )?(?:gi|nao)\b|\bmon (?:gi|nao)\b")
+_HOI_MON = re.compile(r"^(?!.*\bthem\b).*\b(?:dat|lay|goi|mua|dung|uong|an|chon) (?:mon |nuoc |banh |do )?(?:gi|nao)\b|^(?!.*\bthem\b).*\bmon (?:gi|nao)\b")  # "dùng thêm món gì không ạ" là mời, không phải quên
 
 
 def _mon_da_chon(truoc: list[dict], don_mo: str, n: kiem_khach.Nguon) -> str:
@@ -685,6 +689,60 @@ def tien_viet(so: float) -> str:
 def _goi_ten(chu: str, ten: str) -> str:
     """Chưa rõ khách là anh hay chị mà đã biết tên thì gọi tên: "anh/chị Bình" thành "Bình"."""
     return re.sub(rf"\banh\s*/\s*chị\s+(?={re.escape(ten)}\b)", "", chu, flags=re.I) if ten else chu
+
+
+CHUA_CO_TIN = "Dạ chuyện này em chưa có thông tin ạ."
+_HE_LO = re.compile(r"\b(?:chua|khong|ko) (?:\w+ ){0,3}?(?:chia se|cong bo|tiet lo|tien noi)\b|\b(?:bi mat|noi bo|dang (?:can nhac|ban bac|thuong luong))\b")
+
+
+def _khong_he_lo(chu: str) -> str:
+    """"Chuyện mở rộng quán thì em chưa chia sẻ được" là ngầm nhận có chuyện: đổi thành đúng câu bot tự trả lời vẫn nói."""
+    cau = [CHUA_CO_TIN if _HE_LO.search(kiem_khach.gon(c)) else c for c in re.split(r"(?<=[.!?])\s+", chu)]
+    return " ".join(dict.fromkeys(cau))
+
+
+def _la_chua_co_tin(chu: str) -> bool:
+    return "chua co thong tin" in kiem_khach.gon(chu)
+
+
+_MA_DOAN = re.compile(r"\[?\bN(\d{1,2})\b\]?")
+
+
+def _hai_ben(vi_sao: str, ma: dict[str, dict], hoi: str) -> list[dict]:
+    """Hai nơi ghi khác nhau về điều khách hỏi: mỗi bên {o: tên nơi ghi, chu: câu ở đó}, để người chọn thay vì phải gõ. Trang đã ghi sẵn mâu thuẫn thì lấy đúng hai bên đó, không thì lấy ở các đoạn model vừa nêu. Trống là không rõ đúng hai bên."""
+    tu = {t for t in kiem_khach.gon(f"{hoi} {_MA_DOAN.sub('', vi_sao)}").split() if len(t) > 1} - _GOI_NHAU - ghi_chu.BO_TU - {"lech", "ghi", "va", "may", "bi"}
+    hop = lambda v: len(tu & set(kiem_khach.gon(v).split()))  # noqa: E731
+    for d in ma.values():
+        for m in (ghi_chu.MAU_THUAN.match(re.sub(r'^[^"]*(?=- ")', "", " ".join(v.split()))) for v in d["chu"].split("\n")):  # dòng đầu một mục mang theo tên mục
+            if m and hop(m[1]) >= min(2, len(tu)) and tu:
+                return [{"o": "Đang có", "chu": m[1][:200], "trang": d["ten"]}, {"o": "Bản mới", "chu": m[3][:200], "trang": d["ten"]}]
+    ra = []
+    for k in dict.fromkeys(f"N{m[1]}" for m in _MA_DOAN.finditer(vi_sao)):
+        if not (d := ma.get(k)):
+            continue
+        dong = [v.strip(" -*|") for v in re.split(r"\n|(?<=[^\d])\.\s", d["chu"].removeprefix(f"{d['ten']}: ")) if re.search(r"\d", v)]
+        if dong and hop(nhat := max(dong, key=hop)) and all(ghi_chu.cac_so(nhat) != ghi_chu.cac_so(x["chu"]) for x in ra):
+            ra.append({"o": _noi_ghi(d), "chu": nhat[:200]})
+    return ra if len(ra) == 2 else []
+
+
+def _thieu_ro(thieu: list[dict], vi_sao: str, ma: dict[str, dict], hoi: str) -> list[dict]:
+    """Điều còn thiếu viết cho người đọc: không còn mã đoạn; chỗ hai nơi ghi khác nhau thì kèm hai bên (`chon`) để bấm."""
+    tu, hai = (lambda c: set(kiem_khach.gon(_MA_DOAN.sub("", c)).split()) - _GOI_NHAU), _hai_ben(vi_sao, ma, hoi)
+    cua = max(thieu, key=lambda x: len(tu(f"{x['y']} {x['hoi']}") & tu(vi_sao)), default=None) if hai else None
+    return [{"hoi": _bo_ma(x["hoi"], ma), "y": _bo_ma(re.sub(r"^\s*lệch:\s*|:\s*\[?N\d.*$", "", x["y"]), ma), **({"chon": hai} if x is cua else {})} for x in thieu]
+
+
+def _noi_ghi(d: dict) -> str:
+    return {"wiki": f"Trang {d['ten']}", "nho": "Điều đã dặn", "tra": "Câu đã trả lời khách", "dien": "Điều vừa điền"}.get(d["loai"], f"Tài liệu {d['ten']}")
+
+
+def _bo_ma(chu: str, ma: dict[str, dict]) -> str:
+    """Mã đoạn chỉ là chuyện giữa Zero và model: lọt ra thì đổi thành tên nơi ghi."""
+    def ten(m: re.Match) -> str:
+        cac = [f"N{x[1]}" for x in _MA_DOAN.finditer(m[0])]
+        return ", ".join(dict.fromkeys(_noi_ghi(ma[k]) for k in cac)) + " " if all(k in ma for k in cac) else m[0]  # "khẩu trang N95" không phải mã đoạn
+    return re.sub(r"(?:\[?\bN\d{1,2}\b\]?\s*[/,]?\s*)+", ten, chu).strip()
 
 
 def _giong_tiem(chu: str, ten: str = "") -> str:
@@ -1198,7 +1256,7 @@ async def _thu(ma: str, tin: list = can(), b: str = Depends(bo)):
     chua_biet = bool(kq["goi"]) and not kq["nhom"]
     lay_o = [] if kq["goi"] else await asyncio.to_thread(_lay_o_dau, b, bot, ds[-1]["chu"], kq["chu"])
     dung_vay = ds[-1]["chu"].strip() in CAU_PHAI_GOI and bool(kq["goi"]) and kq["nhom"] in ("", "gap_nguoi")
-    return {**kq, "nhom": NHOM[kq["nhom"]] if kq["goi"] else "", "chua_biet": chua_biet, "lay_o": lay_o, "dung_vay": dung_vay}
+    return {**kq, "nhom": NHOM[kq["nhom"]] if kq["goi"] else "", "chua_biet": chua_biet, "lay_o": lay_o, "dung_vay": dung_vay, "mo_dau": _noi_ai(bot, {"ai_luc": ""}, ds, datetime.now().astimezone())}
 
 
 def _lay_o_dau(b: str, bot: dict, hoi: str, chu: str) -> list[str]:

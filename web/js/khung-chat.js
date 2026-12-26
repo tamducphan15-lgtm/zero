@@ -224,6 +224,7 @@ export function taoKhungChat(ds, diToi) {
         const v = themZero(r.tin_zero, []), hoi = phanTu(goc.tra_loi_cho);
         r.tin_them.forEach(themNguoi); veDau();
         ghimVao(hoi || v.el); theoDoi(v); ds.lamMoi();
+        if (!matchMedia("(pointer: coarse)").matches) soan.o.focus({ preventScroll: true }); // nút vừa bấm đi theo câu cũ
       };
       try {
         const { tep, da_lam } = await lay(`/tin/${goc.ma}/tra-loi-lai`);
@@ -345,8 +346,8 @@ export function taoKhungChat(ds, diToi) {
     oTen.hidden = !ds.viec || !ma || !tenNay || !!phong;
     if (oTen.hidden) return void (oTen.replaceChildren(), oTenNho.replaceChildren(tenNay));
     const muc = () => ds.viec().map((v) => (v[0] === "sua" ? [v[0], v[1], doiTen] : v));
-    const nho = thucDon(h("span", {}, tenNay), "mui_xuong", muc, { chu: true, tam: true }); nho.title = "Việc với cuộc này"; oTenNho.replaceChildren(nho);
-    oTen.replaceChildren(h("button", { type: "button", class: "ten-cuoc", title: "Đổi tên cuộc này", onclick: doiTen }, tenNay), thucDon("Việc với cuộc này", "mui_xuong", muc));
+    const nho = thucDon(h("span", {}, tenNay), "mui_xuong", muc, { chu: true, tam: true }); nho.title = "Tuỳ chọn cho cuộc này"; oTenNho.replaceChildren(nho);
+    oTen.replaceChildren(h("button", { type: "button", class: "ten-cuoc", title: "Đổi tên cuộc này", onclick: doiTen }, tenNay), thucDon("Tuỳ chọn cho cuộc này", "mui_xuong", muc));
   }
   // Nút chia sẻ ở góc phải; cuộc đang có liên kết mở thì mang chấm
   function veChia(dang) {

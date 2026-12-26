@@ -76,7 +76,7 @@ def ma_xac_thuc(chu: str) -> str:
 
 class ZaloOA(Kenh):
     ma, ten, nhan, tran, het_han = "zalo_oa", "Zalo OA", "goi", 1900, 7 * 24
-    hinh, de, phut, phi, can, dang_nhap = "zalo", "Hơi khó", 20, "mất phí cho Zalo", ["tên miền", GOI_ZALO_OA], "zalo"
+    hinh, de, phut, phi, can, dang_nhap = "kho:zalo_oa", "Hơi khó", 20, "mất phí cho Zalo", ["tên miền", GOI_ZALO_OA], "zalo"
     nang = f"Zalo chỉ mở API cho OA từ {GOI_ZALO_OA}."
     hien = {"app", "xac_thuc"}
     o = [("app", "App ID", "Dãy số, lấy ở bước 2."), ("bi_mat_app", "App secret key", "Lấy ở bước 2."), ("bi_mat_oa", "OA secret key", "Lấy ở mục Webhook. Chưa thấy thì để trống, điền sau khi dán địa chỉ nhận tin."), ("lam_moi", "Refresh token", "Lấy ở bước 5, chỉ dùng được một lần."),

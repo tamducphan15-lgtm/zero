@@ -439,7 +439,8 @@ th[aria-sort="ascending"] .xep-cot svg { transform: rotate(180deg); }
 .dan-xem { display: flex; align-items: center; gap: var(--space-8); min-width: 0; padding: 0; background: none; border: 0; text-align: left; }
 .dan-xem svg { flex: none; }
 .dan-xem small { color: var(--text2); }
-.soan-the:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--ke-dam) 55%, transparent); }
+.soan-the:hover { border-color: color-mix(in srgb, var(--ke-dam) 55%, transparent); }
+.soan-the:focus-within { border-color: var(--ke-dam); }
 .soan-the textarea { min-height: 28px; max-height: 40dvh; padding: 2px var(--space-4); background: none; border: 0; resize: none; font-size: var(--fs-16); line-height: 1.5; overflow-y: auto; }
 .soan-the textarea::placeholder { color: var(--chu-mo); opacity: 1; }
 .soan-the textarea:focus-visible { outline: none; }

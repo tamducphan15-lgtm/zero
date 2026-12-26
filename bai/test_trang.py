@@ -1307,3 +1307,15 @@ def test_nguoi_it_quyen_thay_chat_luong_o_the_cua_tri_nho(trinh_duyet, dia_chi, 
     expect(p.locator(".the-trang a")).to_have_text(["Điều đã nhớ", "Bài học", "Chất lượng"])
     expect(p.locator('.muc[href="#/chat-luong"]')).to_have_count(0)
     x.close()
+
+
+def test_doi_hinh_qua_trung_thi_con_tro_vao_muc_linh_vat(p):
+    p.get_by_role("button", name=re.compile("^Tài khoản Tâm")).press("Enter")
+    p.get_by_role("link", name="Đổi hình quả trứng").press("Enter")
+    expect(p.get_by_role("heading", name="Linh vật")).to_be_focused()
+
+
+def test_trang_viec_so_chi_nam_o_vien_loc(p):
+    p.goto("/#/viec")
+    expect(p.locator(".kd-dong button").first).to_be_visible()
+    assert p.locator(".bv-phan h2").evaluate_all("(ds) => ds.filter((x) => /\\d/.test(x.textContent)).length") == 0

@@ -498,7 +498,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
   function moSua(nutSua) {
     const co = el.querySelector(".o-sua");
     if (co) { co.remove(); return; }
-    const o = h("textarea", { rows: "2", placeholder: "Ví dụ: Giá phải viết 1.250.000đ, có dấu chấm" });
+    const o = h("textarea", { rows: "2", placeholder: "Ví dụ: Giá phải viết 1.250.000 đ, có dấu chấm" });
     const dong = () => { f.remove(); nutSua.focus(); }, nutGui = h("button", { type: "submit", class: "nut nut-xac-nhan" }, "Gửi");
     const f = h("form", { class: "o-sua", onsubmit: async (e) => {
       e.preventDefault();

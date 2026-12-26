@@ -29,7 +29,7 @@ def viec_xong(nao: str, nguoi: str, ten: str, chu: str, luc: str) -> None:
     ht = kho.ma_moi()
     kho.them(nao, "hoi_thoai", ma=ht, nguoi=nguoi, ten=ten, luc=luc)
     kho.them(nao, "tin", ma=t, hoi_thoai=ht, vai="zero", chu=chu, trang_thai="xong", luc=luc)
-    kho.them(nao, "viec", ma=v, nguoi=nguoi, ten=ten, loi_giao=ten, kieu="lam", lich='{"kieu": "mot_lan"}', bat=0, hoi_thoai=ht, luc=luc)
+    kho.them(nao, "viec", ma=v, nguoi=nguoi, ten=ten, loi_giao=ten, kieu="lam", lich='{"kieu": "mot_lan", "luc": "2026-12-20T07:00:00"}', bat=0, hoi_thoai=ht, luc=luc)
     kho.them(nao, "lan_chay", ma=kho.ma_moi(), viec=v, tin=t, hen_luc=luc[:19], luc=luc, trang_thai="xong", da_dem=1)
 
 
@@ -188,3 +188,13 @@ def test_ban_ve_muon_thi_o_soan_va_the_dung_yen(trinh_duyet, dia_chi, tam, khach
         assert sum(e[0] for e in t.evaluate("xo")) < 0.02, t.evaluate("xo")
         assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
     x.close()
+
+
+def test_nhieu_viec_hon_ba_dong_thi_noi_con_may_viec(p):  # noqa: F811
+    viec = [{"ma": f"v{i}", "ten": f"Bản nháp {i}", "phu": "", "den": "viec"} for i in range(3)]
+    p.route("**/api/ban-sang", lambda r: r.fulfill(json={"can": {"so": 8, "ds": viec}, "khach": {"so": 0, "ds": []}, "hom": {"so": 0, "ds": [], "ke": None, "xong": 0}, "vua": {"so": 0, "khach": 0, "ds": [], "tu": "2026-12-25T08:00:00"}}))
+    p.reload()
+    con = p.locator(".ban-the.t-can li").last
+    expect(con).to_have_text("và 5 việc nữa")
+    con.get_by_role("link").click()
+    expect(p).to_have_url(re.compile("#/viec$"))

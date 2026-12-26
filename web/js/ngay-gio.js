@@ -15,4 +15,9 @@ export function ngayGio(luc, { gio = true, gon = false, nay: bayGio = new Date()
   const ngay = { 0: "hôm nay", 1: "ngày mai", "-1": "hôm qua" }[cach] || (cach > 1 && cach < 7 ? `${THU[d.getDay()]} ${so}` : so);
   return gon ? hoaDau(ngay) : coGio ? `${gioChu} ${ngay}` : ngay;
 }
+// Ghi chú ngày mang tên tệp "2026-12-27", với người thì đọc là "Ghi chú ngày 27/12". Tên khác thì giữ nguyên
+export function tenGhiChu(ten) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(ten);
+  return m ? `Ghi chú ngày ${+m[3]}/${+m[2]}${+m[1] === tuong(new Date()).getFullYear() ? "" : "/" + m[1]}` : ten;
+}
 export const hoaDau = (chu) => chu.charAt(0).toUpperCase() + chu.slice(1);

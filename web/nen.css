@@ -133,6 +133,7 @@ mark { background: var(--accent-wash-2); color: var(--accent-ink); font-weight: 
 .ht-luc { flex: none; max-width: 100%; font-size: var(--fs-14); color: var(--chu-mo); font-variant-numeric: tabular-nums; }
 .ht-day .ht-doan { order: 2; flex-basis: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-14); color: var(--chu-phu); }
 /* Tích vài cuộc để xoá: cùng ô tích và cùng hàng việc với trang Tệp. Ô tích nằm ở lề nên tên cuộc vẫn thẳng mép tên trang, hiện khi rê, khi phím tới, và ở mọi dòng khi đã tích một cuộc. Màn cảm ứng không rê được thì ô tích đứng sẵn đầu dòng */
+.ht-day .tep-o { user-select: none; }
 .ht-day .tep-o { position: absolute; inset: 0 auto 0 -38px; width: 28px; height: auto; opacity: 0; }
 :is(.ht-day .ht-dong:is(:hover, :focus-within), .dang-tich ~ .kd-chinh) .tep-o { opacity: 1; }
 .ht-day .da-tich.da-tich > a { background: var(--mat-chon); }

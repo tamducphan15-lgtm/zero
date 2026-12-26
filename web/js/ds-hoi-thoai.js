@@ -32,18 +32,23 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
   const noi = h("p", { class: "an-mat", role: "status" }); // việc đổi ngay trên màn thì mắt đã thấy, chỉ trình đọc màn hình cần nghe
   const el = h("aside", { class: "cot-ht", "aria-label": "Các cuộc trò chuyện" }, oCua, khung, xemHet, noi);
   // Trang Mọi cuộc: tích vài cuộc thì hàng viên lọc nhường chỗ cho việc làm được với chúng, cùng kiểu với trang Tệp
-  const daChon = new Set(), oThanh = h("div", { class: "hang tep-thanh" });
+  let neo = null; // ô bấm gần nhất: Shift bấm ô khác là lấy cả dải ở giữa
+  const daChon = new Set(), boChon = () => { const o = oThanh.contains(document.activeElement); daChon.clear(); ve(); if (o || document.activeElement === document.body) khung.querySelector(".tep-o:not([hidden]) input")?.focus({ preventScroll: true }); }, oThanh = h("div", { class: "hang tep-thanh" });
   let bayRa = [];
   function veThanh() {
     for (const ma of daChon) if (!tim(ma)) daChon.delete(ma);
     const loc = oThanh.parentNode, n = daChon.size;
     loc.classList.toggle("dang-tich", n > 0);
-    if (n) oThanh.replaceChildren(...[h("strong", { role: "status" }, `Đã chọn ${n}`), bayRa.some((c) => !daChon.has(c.ma)) && nut(`Chọn hết ${bayRa.length}`, () => { bayRa.forEach((c) => daChon.add(c.ma)); ve(); }), nut("Xoá", (e) => { e.currentTarget.disabled = true; xoa([...daChon].map(tim)); }, { bt: "xoa", kieu: "nut-nguy hep-hinh" }), nut("Bỏ chọn", () => { daChon.clear(); ve(); }, { kieu: "nut-chu day" })].filter(Boolean));
+    if (n) oThanh.replaceChildren(...[h("strong", { role: "status" }, `Đã chọn ${n}`), bayRa.some((c) => !daChon.has(c.ma)) && nut(`Chọn hết ${bayRa.length}`, () => { bayRa.forEach((c) => daChon.add(c.ma)); ve(); }), nut(kho === "cat" ? "Đưa ra lại" : "Cất", (e) => { e.currentTarget.disabled = true; cat([...daChon].map(tim), !kho); }, { bt: "cat", kieu: "hep-hinh", title: kho === "cat" ? "Đưa ra lại" : "Cất" }), nut("Xoá", (e) => { e.currentTarget.disabled = true; xoa([...daChon].map(tim)); }, { bt: "xoa", kieu: "nut-nguy hep-hinh" }), nut("Bỏ chọn", boChon, { kieu: "nut-chu day" })].filter(Boolean));
   }
   if (day) {
     const k = khungDs({ nhan: "Lọc các cuộc", tim: oTim, nut: nut("Cuộc mới", () => moCuoc(null), { bt: "them", kieu: "nut-xac-nhan" }), doi: (ma) => { if (ma !== kho) { kho = ma; ds = []; coDs = false; daChon.clear(); if (daTai) { oTim.value = ""; ghiTim(); } khung.replaceChildren(); veThanh(); lamMoi(); } } });
     k.el.querySelector(".kd-loc").append(oThanh);
     k.ds.append(khung); day.goc.append(k.el);
+    addEventListener("keydown", function phim(e) {
+      if (!khung.isConnected) return removeEventListener("keydown", phim);
+      if (e.key === "Escape" && daChon.size && !e.defaultPrevented && !(e.target === oTim && oTim.value) && !document.querySelector("dialog[open], :popover-open")) { e.preventDefault(); boChon(); }
+    });
     k.datLoc([{ ma: "", ten: "Tất cả" }, { ma: "cat", ten: "Đã cất" }, { ma: "rac", ten: "Thùng rác" }]);
   }
 
@@ -88,7 +93,7 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
   const cacO = new Map(), cacNhom = new Map(); // mã cuộc → { li, a, k }; tên nhóm → [h3, ul]
   const soViec = h("small"), oViec = h("details", { class: "ht-viec" }, h("summary", {}, bieu("mui_ten", 14), "Việc Zero tự làm", soViec), h("ul"));
   function dungDong(ma) {
-    const a = h("a"), tich = day && h("input", { type: "checkbox", onchange: () => { daChon[tich.checked ? "add" : "delete"](ma); ve(); } }), li = h("li", { "data-ma": ma }, day && h("label", { class: "tep-o" }, tich), a, !cua?.phong && h("span", { class: "ht-nut" }, thucDon("Tuỳ chọn", "ba_cham", () => viec(tim(ma))))), o = { li, a, tich, k: "" };
+    const a = h("a"), tich = day && h("input", { type: "checkbox", onclick: (e) => { const ds_ = bayRa.map((c) => c.ma), [a, b] = [ds_.indexOf(neo), ds_.indexOf(ma)].sort((x, y) => x - y); for (const m of e.shiftKey && a >= 0 ? ds_.slice(a, b + 1) : [ma]) daChon[tich.checked ? "add" : "delete"](m); neo = ma; ve(); } }), li = h("li", { "data-ma": ma }, day && h("label", { class: "tep-o" }, tich), a, !cua?.phong && h("span", { class: "ht-nut" }, thucDon("Tuỳ chọn", "ba_cham", () => viec(tim(ma))))), o = { li, a, tich, k: "" };
     keoXep(li); cacO.set(ma, o);
     return o;
   }
@@ -177,17 +182,26 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
 
   async function layLai(c) { try { await goi("POST", duong(c.ma) + "/lay-lai"); } catch (e) { return baoLoi(e); } bao(`Đã lấy lại "${gonTen(c.ten)}".`); doiXong(); }
   // Làm một việc với từng cuộc, trả về các cuộc làm được. Cuộc nào không được thì báo lý do, các cuộc kia vẫn xong
-  async function tungCuoc(cac, cach, duoi = "") {
-    const kq = await Promise.allSettled(cac.map((c) => goi(cach, duong(c.ma) + duoi))), hong = kq.find((x) => x.status === "rejected");
+  async function tungCuoc(cac, viec) {
+    const kq = await Promise.allSettled(cac.map((c) => viec(c.ma))), hong = kq.find((x) => x.status === "rejected");
     if (hong) baoLoi(hong.reason);
     return cac.filter((_, i) => kq[i].status === "fulfilled");
   }
   async function xoa(cac) {
-    const xong = await tungCuoc(cac, "DELETE"), ma = xong.map((c) => c.ma), dangMo = ma.includes(chon) && chon;
+    const xong = await tungCuoc(cac, (m) => goi("DELETE", duong(m))), ma = xong.map((c) => c.ma), dangMo = ma.includes(chon) && chon;
     if (!xong.length) return ve();
     ds = ds.filter((x) => !ma.includes(x.ma)); ve(); day?.doiXong();
     if (dangMo) moCuoc(moiCua());
-    bao(`${xong.length > 1 ? xong.length + " cuộc" : `"${gonTen(xong[0].ten || CHUA_TEN)}"`} đã vào thùng rác, giữ 30 ngày.`, { hoanTac: async () => { await tungCuoc(xong, "POST", "/lay-lai"); await doiXong(); if (dangMo) moCuoc(dangMo); } });
+    bao(`${xong.length > 1 ? xong.length + " cuộc" : `"${gonTen(xong[0].ten || CHUA_TEN)}"`} đã vào thùng rác, giữ 30 ngày.`, { hoanTac: async () => { await tungCuoc(xong, (m) => goi("POST", duong(m) + "/lay-lai")); await doiXong(); if (dangMo) moCuoc(dangMo); } });
+  }
+
+  async function cat(cac, vao) {
+    const dat = (vao_) => (m) => goi("PATCH", CUOC(m), { cat: vao_ }), xong = await tungCuoc(cac, dat(vao)), ma = xong.map((c) => c.ma);
+    if (!xong.length) return ve();
+    if (!oTim.value) ds = ds.filter((x) => !ma.includes(x.ma));
+    daChon.clear(); ve();
+    bao(`Đã ${vao ? "cất" : "đưa ra lại"} ${xong.length > 1 ? xong.length + " cuộc" : `"${gonTen(xong[0].ten || CHUA_TEN)}"`}.`, { hoanTac: async () => { await tungCuoc(xong, dat(!vao)); await doiXong(); } });
+    await doiXong();
   }
 
   async function lamMoi() {

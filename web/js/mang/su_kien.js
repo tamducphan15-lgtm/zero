@@ -64,7 +64,7 @@ function phanCanh(loai, c) {
   }
   let xem = c?.xem || "doi";
   const url = h("input", { type: "text", inputmode: "url", required: true, value: c?.url || "", placeholder: "https://vidu.vn/ao-khoac" }), chu = h("input", { type: "text", required: true, value: c?.chu || "", placeholder: "Còn hàng" });
-  const mon = h("input", { type: "text", value: c?.mon || "" }), muc = h("input", { type: "text", value: c?.muc ? c.muc.toLocaleString("vi-VN") + "đ" : "", placeholder: "900.000đ" }), them = h("div", { class: "khoi" });
+  const mon = h("input", { type: "text", value: c?.mon || "" }), muc = h("input", { type: "text", value: c?.muc ? c.muc.toLocaleString("vi-VN") + " đ" : "", placeholder: "900.000 đ" }), them = h("div", { class: "khoi" });
   const oChu = oNhap("Chữ cần đợi", chu), oMuc = oNhap("Báo khi giá bằng hoặc dưới", muc, "Để trống thì giá đổi là báo."), oMon = oNhap("Tên món", mon, "Chỉ cần khi trang có nhiều giá. Ghi đúng như trên trang.");
   const ve = () => them.replaceChildren(...{ doi: [], chu: [oChu], gia: [oMuc, oMon] }[xem]);
   ve();

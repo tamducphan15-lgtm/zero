@@ -13,7 +13,8 @@ const cua = (the) => gop.caiDat.filter((c) => (THE[c.ten] || "cai-dat") === the 
 const xemNgay = (goc, con) => {
   const e = con && goc.querySelector(`[data-muc="${CSS.escape(con)}"]`);
   e?.scrollIntoView({ block: "start" });
-  if (e && !e.matches("section")) (e.querySelector("input:checked") || e.querySelector("input, select, button"))?.focus({ preventScroll: true }); // tới tận một ô thì đổi được ngay bằng phím
+  const ten = e?.matches("section") && (e.querySelector("h2") || e); if (ten) ten.tabIndex = -1;
+  (ten || e?.querySelector("input:checked") || e?.querySelector("input, select, button"))?.focus({ preventScroll: true }); // tới tận một ô thì đổi được ngay bằng phím, tới một khối thì đứng ở tên khối
 };
 // Mọi khối tìm được ở Ctrl K. `tu`: những từ khác người ta hay gõ
 export function mucCaiDat() {
@@ -73,5 +74,5 @@ function phanNguoi(moThem) {
   async (f) => { const g = (k) => f.elements[k].value.trim(); await goi("POST", "/nguoi", { ten: g("ten"), mat_khau: f.elements.mat_khau.value, ten_bo_nao: g("ten_bo_nao") || "Bộ não của " + g("ten") }); bao(`Đã thêm ${g("ten")}. Đưa ${g("ten")} tên đăng nhập và mật khẩu vừa đặt.`, { nutThem: ["Cho vào từ máy khác", () => { location.hash = "#/tu-xa"; }] }); f.closest("dialog").close(); taiLai(); });
   const them = () => { const d = hop("Thêm người", mau()); d.querySelector("form input").focus(); d.addEventListener("close", () => { if (location.hash === "#/nguoi/them") history.replaceState(null, "", "#/nguoi"); }); }; // trả địa chỉ về để lần sau Ctrl K "Thêm người" lại mở được
   if (moThem) setTimeout(them);
-  return phan("Người dùng", h("p", { class: "nho" }, "Mỗi người một bộ não riêng, không thấy chat và bài học của nhau. Muốn nhiều người dùng chung một bộ não thì vào trang ", h("a", { href: "#/bo-nao" }, "Các bộ não"), "."), ds, h("div", { class: "hang" }, nut("Thêm người", them, { bt: "them" })));
+  return phan("Người dùng", h("p", { class: "nho" }, "Mỗi người một bộ não riêng, không thấy trò chuyện và bài học của nhau. Muốn nhiều người dùng chung một bộ não thì vào trang ", h("a", { href: "#/bo-nao" }, "Các bộ não"), "."), ds, h("div", { class: "hang" }, nut("Thêm người", them, { bt: "them" })));
 }

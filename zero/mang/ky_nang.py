@@ -730,7 +730,7 @@ async def cau_mau(ma: str, _: dict = Depends(ai), b: str = Depends(bo)):
 
 
 KHUON_TU_TIN = {"type": "object", "required": ["ten", "khi_nao", "nhom", "noi_dung"], "properties": {
-    "ten": cach_lam.KHUON["properties"]["ten"], "khi_nao": {"type": "string", "description": "Một hai câu, bắt đầu bằng chữ Khi: người dùng nhờ gì, hay nói chữ nào thì dùng. Có việc nghe giống mà không nên dùng thì nói thêm."},
+    "ten": cach_lam.KHUON["properties"]["ten"], "khi_nao": {"type": "string", "description": "Một hai câu, bắt đầu bằng chữ Khi nhờ: nhờ gì, hay nói chữ nào thì dùng. Đừng nhắc tới người dùng. Có việc nghe giống mà không nên dùng thì nói thêm."},
     "nhom": {"type": "string", "description": "Nhóm việc, một hai chữ. Có nhóm đang dùng nào hợp thì lấy đúng tên đó."},
     "noi_dung": {"type": "string", "description": "Bài hướng dẫn, markdown."}}}
 LOI_TU_TIN = """\
@@ -753,7 +753,7 @@ async def soan_tu_tin(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     cuoc = f"{hoi_thoai.ke_lai(b, t['hoi_thoai'], ma, tran=20_000)}\n\nZero: {t['chu'][:8000]}"
     nhom = sorted({k["nhom"] for k in cac(b) if k["nhom"]})
     r = await dong_co.hoi_json(f"# Cuộc trò chuyện\n{cuoc}\n\n# Các bước đã chạy\n" + "\n\n".join(map(cach_lam._ke, buoc)) + f"\n\n# Nhóm đang dùng\n{', '.join(nhom) or '(chưa có)'}\n\n# Viết kỹ năng từ cuộc này", LOI_TU_TIN, KHUON_TU_TIN, kho.goc, bo_nao=b)
-    return {"ten": r["ten"].strip()[:100], "khi_nao": " ".join(r["khi_nao"].split())[:1024], "nhom": r["nhom"].strip()[:40], "chu": r["noi_dung"].strip()}
+    return {"ten": r["ten"].strip()[:100], "khi_nao": cach_lam.khi_nho(r["khi_nao"])[:1024], "nhom": r["nhom"].strip()[:40], "chu": r["noi_dung"].strip()}
 
 
 @router.post("/api/tin/{ma}/ky-nang-tat")

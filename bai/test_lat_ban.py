@@ -350,6 +350,21 @@ def test_buoc_bi_dung_ngang_thi_noi_co_the_da_chay_va_zero_duoc_dan_xem_lai(tam,
 
 
 # ---------- gửi lại ----------
+def test_lat_ve_ban_cu_thi_zero_van_biet_viec_minh_lam_o_ban_kia(bo, toi, may_nhanh):  # noqa: F811
+    ht = dung_cuoc(bo, toi, "xem tệp giá", "xong chưa")
+    ma = [x["ma"] for x in kho.doc(bo, "SELECT ma FROM tin WHERE hoi_thoai=? AND vai='nguoi' ORDER BY so", ht)]
+
+    class L:
+        bo_nao, hoi_thoai, nguoi = bo, ht, toi
+    assert tro_chuyen._lam_o_ban_khac(L) == ""
+    sua_thang(bo, toi, ma[0], "sửa tệp giá")
+    cat_ = kho.mot(bo, "SELECT ma FROM ban_cat WHERE cuoc=?", ht)["ma"]
+    zero_ = kho.mot(bo, "SELECT ma FROM tin WHERE hoi_thoai=? AND vai='zero' ORDER BY so LIMIT 1", cat_)["ma"]
+    kho.sua(bo, "tin", zero_, cac_buoc=json.dumps([{"ma": "b", "ten": "Write", "nhan": "Ghi bảng giá.md", "tham_so": {"file_path": "bảng giá.md"}, "ket_qua": "", "trang_thai": "xong"}, {"ma": "c", "ten": "Read", "nhan": "Đọc lương.md", "tham_so": {}, "ket_qua": "", "trang_thai": "xong"}]))
+    nhac = tro_chuyen._lam_o_ban_khac(L)
+    assert "Ghi bảng giá.md" in nhac and "Đọc lương" not in nhac and "bản khác của cuộc này" in nhac
+
+
 def test_gui_lai_dung_ma_cu_thi_nhan_lai_tin_da_co_khong_chay_lan_hai(tam, nhi):
     ht = tam.goi("POST", "/api/hoi-thoai")["ma"]
     gui = lambda k=tam, ma=200, tin="a1b2c3d4e5f6": k.goi("POST", f"/api/hoi-thoai/{ht}/tin", ma=ma, chu="noi một lần", trang={"ma_tin": tin})  # noqa: E731

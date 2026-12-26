@@ -310,8 +310,9 @@ def test_nut_tra_loi_lai_chi_o_cau_cuoi_bam_mot_cai_la_co_ban_moi(p):  # noqa: F
     hoi(p, "noi câu hai")
     lai = p.get_by_role("button", name="Trả lời lại")
     expect(lai).to_have_count(1)
-    lai.click()
+    lai.press("Enter")
     expect(p.locator(".zero .tin-ban")).to_have_text("2/2")
+    expect(p.locator(".soan textarea")).to_be_focused()  # nút vừa bấm đi theo câu cũ: con trỏ về chỗ gõ câu kế
     expect(p.locator("dialog[open]")).to_have_count(0)
     expect(p.locator(".zero .van-ban")).to_have_text(["câu một", "câu hai"])
     expect(p.locator(".tin.nguoi")).to_have_count(2)
@@ -332,14 +333,14 @@ def test_chia_se_o_dau_cuoc_ten_cuoc_va_thanh_ben_cung_mot_hop_chua_bam_thi_chua
     hoi(p, "noi chuyện để chia sẻ")
     ma, tao = p.url.rsplit("/", 1)[1], []
     p.on("request", lambda r: tao.append(r.url) if r.method == "POST" and r.url.endswith("/api/chia-se") else None)
-    hop = p.get_by_role("dialog", name="Chia sẻ cuộc chat")
+    hop = p.get_by_role("dialog", name="Chia sẻ cuộc trò chuyện")
     nut = p.get_by_role("button", name="Chia sẻ cuộc này")
 
     def tu_menu(ten: str) -> None:
         p.get_by_role("button", name=ten, exact=True).click()
         p.get_by_role("menuitem", name="Chia sẻ").click()
     p.locator(".cot-ht .dang-chon").hover()
-    for mo in (nut.click, lambda: tu_menu("Việc với cuộc này"), lambda: (p.locator(".cot-ht .dang-chon").hover(), p.locator(".cot-ht .dang-chon .ht-nut button").click(), p.get_by_role("menuitem", name="Chia sẻ").click())):
+    for mo in (nut.click, lambda: tu_menu("Tuỳ chọn cho cuộc này"), lambda: (p.locator(".cot-ht .dang-chon").hover(), p.locator(".cot-ht .dang-chon .ht-nut button").click(), p.get_by_role("menuitem", name="Chia sẻ").click())):
         mo()
         expect(hop.get_by_role("button", name="Tạo liên kết")).to_be_visible()
         p.keyboard.press("Escape")
@@ -401,7 +402,7 @@ def test_khung_hep_thi_ngay_va_tien_trong_bang_khong_gay_dong(p):  # noqa: F811
 
 def test_mo_thuc_don_bang_phim_thi_thay_vong_nhin_bang_chuot_thi_khong(p):  # noqa: F811
     hoi(p, "noi vòng nhìn")
-    for nut in (p.get_by_role("button", name="Việc với cuộc này"), p.get_by_role("button", name="Việc khác với câu này")):
+    for nut in (p.get_by_role("button", name="Tuỳ chọn cho cuộc này"), p.get_by_role("button", name="Việc khác với câu này")):
         nut.click()
         assert not p.evaluate("document.activeElement.matches(':focus-visible')")
         p.keyboard.press("Escape")

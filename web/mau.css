@@ -288,6 +288,18 @@
   --radius-vien: var(--bo-vien);
 }
 
+/* ---------- Màu của kênh khách nhắn tới, ở điện thoại xem thử của bước Thử. Là màu của hãng nên hai tông như nhau; riêng khung chat website là đồ của Zero nên theo tông ---------- */
+[data-kenh] {
+  --k-vien: #2B2A28; --k-dau: #FFFFFF; --k-dau-chu: #0B0B0C; --k-dau-go: #FFFFFF; --k-ke: #E6E6E9; --k-nen: #FFFFFF; --k-khach: #0866FF; --k-khach-chu: #FFFFFF;
+  --k-tiem: #F0F0F2; --k-tiem-chu: #0B0B0C; --k-o: #F0F0F2; --k-mo: #63656A; --k-nut: #0866FF; --k-nut-chu: #FFFFFF; --k-mat: #DCE6F7; --k-mat-chu: #16407F;
+}
+[data-kenh="instagram"] { --k-khach: #4A5DF9; --k-nut: #4A5DF9; --k-mat: #F6E1EA; --k-mat-chu: #8A1D4F; }
+[data-kenh="threads"] { --k-khach: #101010; --k-nut: #101010; --k-mat: #E7E7E9; --k-mat-chu: #101010; }
+[data-kenh^="zalo"] { --k-dau: #0068FF; --k-dau-chu: #FFFFFF; --k-nen: #E2E9F1; --k-khach: #D0E7FF; --k-khach-chu: #081C36; --k-tiem: #FFFFFF; --k-tiem-chu: #081C36; --k-nut: #0068FF; --k-mat: #FFFFFF; --k-mat-chu: #0050C4; }
+[data-kenh="telegram"] { --k-nen: #D5E2C8; --k-khach: #EEFFDE; --k-khach-chu: #0B0B0C; --k-tiem: #FFFFFF; --k-nut: #1F78C8; --k-mat: #1F72BC; --k-mat-chu: #FFFFFF; }
+[data-kenh="whatsapp"] { --k-nen: #EFE7DE; --k-khach: #D9FDD3; --k-khach-chu: #111B21; --k-tiem: #FFFFFF; --k-tiem-chu: #111B21; --k-nut: #00805F; --k-mat: #D5EEE5; --k-mat-chu: #00573F; }
+[data-kenh="web"] { --k-dau: var(--nen); --k-dau-chu: var(--chu); --k-dau-go: var(--nen); --k-ke: var(--ke); --k-nen: var(--nen); --k-khach: var(--mat-re); --k-khach-chu: var(--chu); --k-tiem: var(--mat); --k-tiem-chu: var(--chu); --k-o: var(--mat); --k-mo: var(--chu-mo); --k-nut: var(--nut); --k-nut-chu: var(--tren-nut); }
+
 /* ---------- Cỡ chữ ---------- */
 :root[data-co="nho"] { --co: 0.92; }
 :root[data-co="lon"] { --co: 1.12; --rail-w: 304px; }

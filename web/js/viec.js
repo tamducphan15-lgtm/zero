@@ -102,7 +102,7 @@ export async function trangViec(goc, maTim) {
   const oGiao = h("div", { class: "the-kinh khoi", hidden: true }, giao, oGio);
   escDong(oGiao, () => doiO(dongGiao));
   const oCong = h("div", { class: "bv-cong" }), cac = new Map(); let nacBam = "", dangGhi = false; // nacBam: nấc vừa bấm mà máy chủ chưa ghi xong
-  const phan = (ten) => { const so = h("span", { class: "bv-so" }), ds = h("div", { class: "ds-the" }); return { ds, so, el: h("section", { class: "bv-phan", hidden: true }, h("h2", {}, ten, " ", so), ds) }; };
+  const phan = (ten) => { const so = h("span", { class: "bv-so" }), ds = h("div", { class: "ds-the" }); return { ds, so, el: h("section", { class: "bv-phan", hidden: true }, h("h2", {}, ten), ds) }; }; // số nằm ở viên lọc
   const P = { can: phan(`Cần ${anh()}`), chay: phan("Đang chạy"), goi_y: phan("Gợi ý"), toi: phan("Sắp tới"), tat: phanTat(), xong: phan("Đã xong") };
   function phanTat() { const so = h("span", { class: "bv-so" }), ds = h("div", { class: "ds-the" }); return { ds, so, el: h("details", { class: "viec-xong bv-tat", hidden: true }, h("summary", {}, bieu("mui_ten", 16), "Đang tạm tắt ", so), ds) }; }
   const LOC = [["can", `Cần ${anh()}`, "hoi"], ["chay", "Đang chạy", "chay"], ["goi_y", "Gợi ý", "bai_hoc"], ["toi", "Sắp tới", "viec"], ["tat", "Đang tạm tắt", "dung"], ["xong", "Đã xong", "xong"]], GON = 5; // GON: số việc đã xong hiện sẵn khi đang xem tất cả

@@ -463,12 +463,16 @@ def test_day_mot_dieu_thi_khach_khac_co_cau_tra_loi_ngay_va_noi_ro_ai(p, lan, di
     p.goto("/#/khach/" + ma["Cô Năm"])
     o, dien = p.get_by_role("textbox", name="Trả lời khách"), p.get_by_label("Ghế em bé", exact=True)
     expect(dien).to_be_focused(timeout=15000)
+    viet_lai = p.get_by_role("button", name="Viết lại")
+    expect(viet_lai).to_be_hidden()  # một dòng thôi, gõ mới bung ra: chỗ đó để đọc tin của khách
+    assert p.locator(".kh-dien").bounding_box()["height"] < 60
     p.wait_for_timeout(600)
     o.press("Enter")
     expect(dien).to_be_focused()
     da_gui = lambda: kho.mot(nao, "SELECT count(*) n FROM kh_tin WHERE cuoc IN (?,?) AND vai<>'khach'", *ma.values())["n"]  # noqa: E731
     assert da_gui() == 0
     dien.fill("Có 2 ghế")
+    expect(viet_lai).to_be_visible()
     dien.press("Enter")
     the = p.locator(".kh-vua-day")
     expect(the).to_contain_text("vừa dạy Zero 1 điều, 1 khách đang đợi được trả lời ngay nhờ đó. Chú Sáu", timeout=20000)

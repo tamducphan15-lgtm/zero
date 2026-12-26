@@ -284,6 +284,24 @@ def test_tao_chatbot_tren_trang_tu_kenh_trong_toi_luc_bot_truc(p, tam, hang):  #
     expect(p.get_by_role("link", name="Bot Tiệm May Lan trực, soạn chờ duyệt")).to_be_visible()
 
 
+def test_chon_trang_wiki_giua_mach_thi_luu_xong_ve_dung_buoc_thu(p, tam, hang, nao):  # noqa: F811
+    f = kho.thu_muc_tep(nao) / ghi_chu.WIKI / "Giờ mở cửa.md"
+    f.parent.mkdir(exist_ok=True)
+    f.write_text("- Mở 7 giờ tới 22 giờ\n", "utf-8")
+    ghi_chu.dong_bo(nao, True)
+    tam.goi("PUT", T, loai="zalo_bot")
+    tam.goi("POST", T + "/bot", **TIEM)
+    p.goto("/#/khach/tao")
+    p.get_by_role("link", name="Cho bot đọc thêm Wiki").click()
+    p.get_by_role("checkbox", name="Giờ mở cửa").check()
+    p.get_by_role("button", name="Lưu cho bot").click()
+    expect(p.get_by_role("button", name="Bot nói ổn, tiếp")).to_be_visible()
+    expect(p.get_by_text("Cho bot đọc thêm Wiki (1 trên")).to_be_visible()
+    f.unlink()
+    kho.ghi(nao, "DELETE FROM bk_trang")
+    ghi_chu.dong_bo(nao, True)
+
+
 def test_kenh_chua_co_bot_giao_mot_cu_bam_va_day_cau_bot_chua_biet_tren_trang(p, tam, hang, bot_lan, nao, kenh_zbot):  # noqa: F811
     tam.goi("DELETE", T)
     tam.goi("PATCH", f"/api/khach/kenh/{kenh_zbot['ma']}", bot="")
@@ -444,3 +462,39 @@ def test_thu_may_cau_thi_nut_di_tiep_van_trong_man(p, tam, hang, rong, cao):  # 
         p.get_by_role("button", name=cau).click()
         expect(p.get_by_role("button", name="Sửa câu này")).to_have_count(i)
         expect(tiep).to_be_in_viewport(ratio=1)
+
+
+def test_man_rong_thi_cuoc_thu_nam_trong_dien_thoai_dung_nhu_khach_thay(p, tam, hang):  # noqa: F811
+    _dap(p, quà={"chu": "Dạ câu này em chưa rõ ạ.", "goi": "Bot chưa rõ", "chua_biet": True, "lay_o": []})
+    p.set_viewport_size({"width": 1280, "height": 800})
+    _toi_buoc_thu(p, tam, "zalo_oa")
+    may, cau = p.get_by_role("region", name="Khách nhìn thấy ở Zalo OA"), p.get_by_role("list", name="Câu thử")
+    expect(may).to_be_in_viewport(ratio=1)
+    expect(may.locator("header")).to_contain_text("Tiệm May Lan")
+    cau.get_by_role("button", name="Shop mở cửa mấy giờ?").click()
+    expect(may).to_contain_text("Em là trợ lý AI của Tiệm May Lan")  # khách thật nhận câu này ở tin đầu
+    giua = lambda q: (lambda k: k["x"] + k["width"] / 2)(may.locator(q).first.bounding_box())  # noqa: E731
+    assert giua(".kh-bong.vao .kh-than-bong") > giua(".kh-bong.ra .kh-than-bong")  # khách cầm máy nên lời của họ ở bên phải
+    expect(may.get_by_text("Lấy từ")).to_have_count(0)  # khách không thấy nguồn, không thấy nút sửa
+    dong = cau.get_by_role("listitem").filter(has=p.get_by_role("button", name="Shop mở cửa mấy giờ?"))
+    expect(dong).to_contain_text("Ổn")
+    dong.get_by_role("button", name="Sửa câu này").click()
+    p.get_by_label("Câu trả lời đúng").fill("Dạ tiệm mở 9 giờ ạ")
+    p.get_by_label("Câu của khách").fill("Có gói quà không")
+    p.get_by_role("button", name="Nhắn", exact=True).click()
+    moi = cau.get_by_role("listitem").filter(has_text="Có gói quà không")  # câu tự gõ cũng vào danh sách để dạy
+    expect(moi).to_contain_text("Cần xem")
+    expect(moi.get_by_label("Câu trả lời đúng")).to_be_visible()
+    expect(dong.get_by_label("Câu trả lời đúng")).to_have_value("Dạ tiệm mở 9 giờ ạ")  # câu khác trả lời xong thì chữ đang gõ dạy còn nguyên
+    p.set_viewport_size({"width": 390, "height": 844})  # đổi bề rộng giữa chừng: về một cột, cuộc thử còn nguyên
+    expect(may).to_have_count(0)
+    expect(p.locator(".bk-thu > li")).to_have_count(4)
+    expect(p.locator(".bk-thu").get_by_label("Câu trả lời đúng")).to_have_count(2)
+
+
+def test_cau_mo_dau_o_ban_thu_la_dung_cau_khach_that_nhan(tam, hang, bot_lan, monkeypatch):  # noqa: F811
+    async def soan(b, bot, ds):
+        return _kq() | {"chu": "Dạ 8 giờ ạ."}
+    monkeypatch.setattr(bot_khach, "soan", soan)
+    r = tam.goi("POST", f"{B}/{bot_lan}/thu", tin=[{"vai": "khach", "chu": "mấy giờ mở cửa"}])
+    assert r["mo_dau"] == "Em là trợ lý AI của Tiệm May Lan, có nhân viên hỗ trợ khi cần ạ.\n" and r["chu"] == "Dạ 8 giờ ạ."
