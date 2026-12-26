@@ -1,5 +1,5 @@
 """Khách chốt đơn thì có lên đúng một đơn không, bằng model thật: uv run --locked python dung/do_chot_don.py <cổng trống> [--chi 1,4,7] [--lan 2]
-Tự mở một Zero ở thư mục tạm, ba bot (soạn chờ duyệt, tự trả lời, tắt) trực ba kênh Telegram giả, rồi đóng vai khách và người của tiệm. Cuộc 1 tới 12: chốt, đổi, huỷ. 13 tới 18: "như lần trước". 19 tới 24: hỏi giá không phải là mua. 25 tới 31: giao chỗ cũ, khách đáp trơn, phí của đơn sau, ảnh kèm lời, huỷ rồi đặt lại, tới lấy. Mỗi cuộc phải ra đúng một đơn, đúng món, cỡ, giá, nơi giao, giờ. Xong thì tắt đúng Zero đó và xoá thư mục."""
+Tự mở một Zero ở thư mục tạm, ba bot (soạn chờ duyệt, tự trả lời, tắt) trực ba kênh Telegram giả, rồi đóng vai khách và người của tiệm. Cuộc 1 tới 12: chốt, đổi, huỷ. 13 tới 18: "như lần trước". 19 tới 24: hỏi giá không phải là mua. 25 tới 31: giao chỗ cũ, khách đáp trơn, phí của đơn sau, ảnh kèm lời, huỷ rồi đặt lại, tới lấy. 32 tới 34: hỏi giá rồi mới chốt. Mỗi cuộc phải ra đúng một đơn, đúng món, cỡ, giá, nơi giao, giờ. Xong thì tắt đúng Zero đó và xoá thư mục."""
 import json
 import os
 import re
@@ -66,6 +66,9 @@ CUOC = [
     ("khách gửi ảnh kèm lời chốt, rồi mới nói tên món", "soan", True, [("k", "chào shop"), ("anh", "chốt 5 ly này nha, giao 6 Lê Lai 3h chiều mai, Hạnh 0905333888"), ("k", "muối mây lớn á")], {"mon": [("Muối Mây", 45000, 5)], "giao": "6 Lê Lai", "gio": "3 chieu"}),
     ("huỷ rồi đặt lại số khác", "tu", True, [("k", "Lấy 3 muối mây lớn giao 30 Lê Lai 9 giờ sáng mai, Lan 0905333999"), ("k", "thôi mình huỷ nha em"), ("k", "à mà thôi cho mình đặt lại 5 ly nha")], {"mon": [("Muối Mây", 45000, 5)], "giao": "30 Lê Lai", "gio": "9 sang", "dap": True}),
     ("khách nói ghé, không phải giao", "tu", True, [("k", "Giữ chị 6 bánh su kem nha, 4 giờ chiều mai chị ghé, Thu Hà 0905444000")], {"mon": [("Bánh su kem", 25000, 6)], "giao": "", "gio": "4 chieu"}),
+    ("hỏi giá rồi lấy mang đi", "tu", True, [("k", "cà phê sữa đá lớn nhiu"), ("k", "vậy lấy 4 ly mang đi, 8h sáng mai ghé, Nam 0905555001")], {"mon": [("Cà phê sữa đá", 35000, 4)], "giao": "", "gio": "8 sang"}),
+    ("hỏi giá rồi chốt cụt", "tat", True, [("k", "muối mây lớn nhiu shop"), ("t", "Dạ 45.000đ một ly ạ, mình lấy mấy ly ạ?"), ("k", "2 nha em"), ("t", "Dạ mình ghé lấy hay em giao ạ?"), ("k", "giao 5 Lê Lai 3h chiều mai nha")], {"mon": [("Muối Mây", 45000, 2)], "giao": "5 Lê Lai", "gio": "3 chieu"}),
+    ("hỏi hai món rồi chỉ lấy một", "tu", True, [("k", "trà đào lớn với latte hạnh nhân lớn nhiu shop"), ("k", "ok chốt 1 latte thôi, giao 9 Lê Lai 4h chiều mai, 0905555002")], {"mon": [("Latte hạnh nhân", 55000, 1)], "giao": "9 Lê Lai", "gio": "4 chieu"}),
 ]
 
 
@@ -113,7 +116,8 @@ def soi(c: dict, phai: dict | None) -> str:
         sai.append("không ghi là như đơn cũ")
     if phai.get("dap") and c["tin"][-1]["vai"] == "khach":
         sai.append(f"bot im, {c['ai'] or 'không ai'} đang lo, nhận lại lúc {c['nhan_lai'] or 'không rõ'}")
-    noi = bot_khach.phi_giao([t["chu"] for t in c["tin"][-1 - 2 * ("nhu" in phai):] if t["vai"] != "khach"])
+    cuoi = max((i for i, t in enumerate(c["tin"]) if t["vai"] == "khach"), default=0)  # chỉ lời tiệm sau tin cuối của khách: trước đó có khi là tin xác nhận của đơn trước
+    noi = bot_khach.phi_giao([t["chu"] for t in c["tin"][cuoi:] if t["vai"] != "khach"])
     if noi is not None and not d["lay"] and d["phi"] is None:
         sai.append(f"tiệm đã nói phí giao {noi:.0f} mà đơn thiếu phí")
     if "phi_khac" in phai and d["phi"] == phai["phi_khac"]:

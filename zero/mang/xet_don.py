@@ -19,6 +19,7 @@ Bạn đọc cuộc chat giữa một tiệm và một khách rồi ghi lại kh
 - ket là "dat": khách đã nói lấy, mua, đặt món hay đặt lịch, kể cả khi chỉ ừ với câu tiệm vừa hỏi lại để chốt. Thêm món, bớt món, đổi giờ, đổi địa chỉ của đơn đang đợi xác nhận cũng là "dat". Còn thiếu cỡ, giờ, địa chỉ, số điện thoại thì vẫn là "dat".
 - ket là "huy": lời sau cùng của khách là thôi, không lấy nữa, huỷ cả đơn. Bớt một món thì không phải.
 - ket là "khong": khách mới hỏi giá, hỏi thông tin, còn cân nhắc, hay chỉ chào, cảm ơn. Hỏi giá một món rồi "ok, cảm ơn" không phải là lấy món đó: đang có đơn thì đơn giữ nguyên.
+- Tiệm vừa báo giá mà khách đáp kiểu "làm đi", "chốt", "gửi số tài khoản", dặn ít đá hay cách pha, hẹn tới lấy, thì là đã lấy món vừa hỏi: ket là "dat", chưa nói số lượng thì so_luong là 1. Vừa chê vừa bảo cho một ly cũng là lấy.
 - Khách nói về một đơn qua nhiều tin: gộp lại thành đơn sau cùng. Lời sau thay lời trước, món nào không nhắc lại thì vẫn giữ.
 - Có phần "Đơn trong sổ, đợi xác nhận": ghi lại cả đơn đó sau khi thêm bớt điều khách vừa nói.
 - Có phần "Đơn trong sổ, tiệm đã xác nhận": khách hỏi, cảm ơn hay xin đổi đơn đó thì ket là "khong", xin huỷ nó thì "huy". Khách đặt hẳn một đơn khác nữa thì ket là "them", và mon chỉ có món của đơn mới.
@@ -65,8 +66,10 @@ def _dang_doc(b: str, bot: dict, cuoc: str, tin: list[dict]) -> bool:
         return True  # đang có bản nháp, hay vừa huỷ: tin nào cũng có thể là nói tiếp
     if any(i and tin[i - 1]["vai"] != "khach" and mon_xin.la_cau_hoi(tin[i - 1]["chu"]) for i, t in enumerate(tin) if t in moi):
         return True  # khách đáp câu tiệm vừa hỏi
-    g, tu = kiem_khach.gon("\n".join(t["chu"] for t in moi)), don_khach.da_ghi_toi(b, cuoc)
-    return bool(_MUA.search(kiem_khach.gon("\n".join(t["chu"] for t in khach_noi if t["so"] > tu))) or _NHU_CU.search(g) or so and _THOI.search(g)) or mon_xin.co_ten("\n".join(t["chu"] for t in moi), _ten_mon(b, bot))
+    g, tu, mon = kiem_khach.gon("\n".join(t["chu"] for t in moi)), don_khach.da_ghi_toi(b, cuoc), _ten_mon(b, bot)
+    if mon_xin.co_ten("\n".join(t["chu"] for t in khach_noi if t["so"] > tu), mon) and not mon_xin.chi_khep("\n".join(t["chu"] for t in moi)):
+        return True  # đã nhắc tới một món mà chưa thành đơn: "lm lun đi b", "ít đá nhiều kem nha", "gửi stk mình ck" đều là chốt, chỉ lời cảm ơn trơn thì thôi
+    return bool(_MUA.search(kiem_khach.gon("\n".join(t["chu"] for t in khach_noi if t["so"] > tu))) or _NHU_CU.search(g) or so and _THOI.search(g))
 
 
 def _ten_mon(b: str, bot: dict) -> list[str]:
@@ -86,7 +89,10 @@ def lan_truoc(b: str, c: dict, tin: list[dict]) -> dict | None:
     ds = don_khach.don_cu(b, c["khach"])
     if not ca:  # chỉ nói nơi giao: nơi của đơn gần nhất, chưa có đơn thì địa chỉ trong hồ sơ
         ds = [d for d in ds if d["nd"]["dia_chi"]][:1] or [{"so": 0, "ngay": "", "nd": {"dia_chi": dc}} for dc in [khach.ho_so(b, c["khach"])["dia_chi"]] if dc and not _CHO_CU.search(kiem_khach.gon(dc))]
-    return {"ca": bool(ca), "don": ds, "chon": ds[0] if len(ds) == 1 else _chon_don(ds, noi)}
+    chon = ds[0] if len(ds) == 1 else _chon_don(ds, noi)
+    if ca and not chon and (bot := bot_cua(b, c["ma"])) and mon_xin.co_ten(noi, _ten_mon(b, bot)):
+        return None  # "chốt 2 muối mây lớn như lần trước": món đã nói rõ trong tin, đọc như đơn thường, đừng bắt khách chọn lại đơn cũ
+    return {"ca": bool(ca), "don": ds, "chon": chon}
 
 
 def _chon_don(ds: list[dict], noi: str) -> dict | None:
@@ -225,13 +231,16 @@ def _loi_ve_mon(b: str, bot: dict, c: dict, tin: list[dict], mon: list[dict]) ->
 
 
 def _loc_mon(b: str, bot: dict, c: dict, tin: list[dict], d: dict) -> tuple[dict | None, list[dict] | None]:
-    """Món model vừa nghe, qua một chốt bằng mã (`mon_xin`): món khách mới hỏi giá thì không vào đơn. Trả (đơn, cả danh sách khách có thể đang xin); đơn trống là khách chưa đặt gì."""
+    """Món model vừa nghe, qua một chốt bằng mã (`mon_xin`): món khách mới hỏi giá rồi thôi thì không vào đơn. Trả (đơn, cả danh sách khách có thể đang xin); đơn trống chỉ khi mọi món đều như vậy. Còn lại, mã không chắc thì vẫn lên nháp và ghi rõ món cần xem (`xem`)."""
     so = don_khach._dang_mo(b, c["ma"])
     truoc = json.loads(so["nd"])["mon"] if so and so["trang_thai"] == "nhap" and so["kieu"] == "don" else []
     if not d["mon"]:
         return d, None
-    mon, xin = mon_xin.loc(truoc, d["mon"], _loi_ve_mon(b, bot, c, tin, [*truoc, *d["mon"]]))
-    return ({**d, "mon": mon} if mon else None), xin
+    loi = _loi_ve_mon(b, bot, c, tin, [*truoc, *d["mon"]])
+    mon, xin, xem = mon_xin.loc(truoc, d["mon"], loi)
+    if truoc and not (loi.lay or loi.la):  # khách nói tiếp mà vẫn chưa có lời lấy rõ ràng thì chỗ chưa chắc còn nguyên
+        xem = [x for x in json.loads(so["nd"]).get("xem", []) if x in {m["ten"] for m in mon}]
+    return ({**d, "mon": mon, "xem": xem} if mon else None), xin
 
 
 def _chi_thoi_mon_hoi(b: str, bot: dict, c: dict, tin: list[dict]) -> bool:

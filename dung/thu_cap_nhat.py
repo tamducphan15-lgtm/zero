@@ -146,11 +146,11 @@ def chuyen_hong(ten: str, ve: str) -> None:
     """Bản mới qua bài kiểm, chuyển xong thì mở không lên: phải về bản `ve`, đủ dữ liệu, chuông kể một lần."""
     r = kiem()
     noi(f"Kiểm {ten}: {'đạt' if r['viec']['san'] else r['viec']['loi']}")
+    lan_truoc = (r["truoc"] or {}).get("luc")
     k.post("/api/cap-nhat/chuyen", json={"den": r["den"]}).raise_for_status()
-    doi(lambda: (MAY / "ve-ban-cu.cmd").exists())
-    doi(lambda: not (MAY / "ve-ban-cu.cmd").exists())
-    doi(lambda: dang_chay() == ve and con_du())
-    t = doi(lambda: (x := k.get("/api/cap-nhat").json()["truoc"]) and x["trang_thai"] == "ve_cu" and x)
+    # Tệp ve-ban-cu.cmd có khi chỉ sống một giây: đợi kết quả của đúng lần này, đừng đợi thấy tệp
+    t = doi(lambda: (x := k.get("/api/cap-nhat").json()["truoc"]) and x["luc"] != lan_truoc and x["trang_thai"] == "ve_cu" and x)
+    doi(lambda: not (MAY / "ve-ban-cu.cmd").exists() and dang_chay() == ve and con_du())
     chuong = doi(lambda: [b["tieu_de"] for b in k.get("/api/bao").json()["ds"] if "Zero" in b["tieu_de"] or "bản" in b["tieu_de"]])
     noi(f"{ten} không mở được: đã về bản {dang_chay()}, còn đủ dữ liệu, trạng thái {t['trang_thai']}, chuông {chuong}")
     git(XA, "revert", "--no-edit", "HEAD")

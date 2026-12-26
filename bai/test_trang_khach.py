@@ -79,6 +79,15 @@ def test_don_con_thieu_gia_thi_khong_xac_nhan_duoc_va_noi_ro_thieu_gi(p, lan, ta
     lan.nhan("Cảm ơn tiệm, còn bánh kem không?")
 
 
+def test_the_don_noi_ro_nhu_don_nao_va_mon_nao_zero_chua_chac(p, lan, tam):  # noqa: F811
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    don_khach._them(nao, "don", kho.mot(nao, "SELECT * FROM kh_cuoc WHERE kenh=?", lan.k["ma"]), {"mon": [{"ten": "Bánh tart", "sl": 1, "gia": 25000, "ghi": ""}], "luc": "", "ten": "Lan", "dien_thoai": "0900000001", "dia_chi": "", "ghi": "", "lay": True, "nhu": 7, "xem": ["Bánh tart"]})
+    p.goto("/#/khach/don")
+    the = p.locator(".ung-dung", has_text="Bánh tart")
+    expect(the).to_contain_text("Như đơn 7")
+    expect(the).to_contain_text("Zero chưa chắc khách lấy Bánh tart hay mới hỏi giá.")
+
+
 def test_don_moi_tu_hien_form_dang_go_khong_mat_va_so_cho_nguoi_o_moi_noi(p, lan, tam):  # noqa: F811
     nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     c = kho.mot(nao, "SELECT * FROM kh_cuoc WHERE kenh=?", lan.k["ma"])

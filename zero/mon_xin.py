@@ -1,4 +1,6 @@
-"""Khách có thật sự lấy món đó không, đọc bằng mã trên lời khách. Model nghe đơn hay cộng luôn món khách mới hỏi giá; món mới chỉ được vào đơn đang có khi khách nói lấy, thêm, cho, đặt món đó, hay ừ đúng câu tiệm hỏi lấy thêm không. Hàm thuần, không gọi model."""
+"""Khách có thật sự lấy món đó không, đọc bằng mã trên lời khách. Model nghe đơn hay cộng luôn món khách mới hỏi giá; món mới chỉ được vào đơn đang có khi khách nói lấy, thêm, cho, đặt món đó, hay ừ đúng câu tiệm hỏi lấy thêm không. Hàm thuần, không gọi model.
+
+Luật đứng trên mọi luật khác: mất một đơn đắt hơn nhiều so với một bản nháp phải bấm Bỏ. Model nói khách đặt mà mã chưa chắc thì vẫn lên nháp, món chưa chắc để người quyết. Chỉ bỏ hẳn một món khi khách chỉ nhắc nó để hỏi, và từ đó không có một lời nào khác ngoài cảm ơn, ừ, thôi."""
 import re
 from dataclasses import dataclass, field
 
@@ -8,16 +10,17 @@ from .kiem_khach import gon
 _SO = r"(?:\d{1,3}|mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi|vai|cap)"
 _DON_VI = r"(?:ly|coc|phan|cai|hop|chai|suat|mieng|dia|to|combo|lon|goi|bich|tui|cay|o)"
 _LUONG = re.compile(rf"\b{_SO} {_DON_VI}\b")
-_LAY = re.compile(r"\b(?:lay|them|chot|dat|mua|order|oder|doi|thay|nua|ship|lam cho|cho (?:minh|em|anh|chi|toi|to|chau|co|chu|bac|xin)(?! (?:hoi|xin (?:gia|menu|dia chi|so)|xem|gap|biet|minh hoi|em hoi)\b))\b")
+_LAY = re.compile(rf"\bcho {_SO} {_DON_VI}\b|" r"\b(?:lay|them|chot|dat|mua|order|oder|doi|thay|nua|ship|lam cho|cho (?:minh|em|anh|chi|toi|to|chau|co|chu|bac|xin)(?! (?:hoi|xin (?:gia|menu|dia chi|so)|xem|gap|biet|minh hoi|em hoi)\b))\b")
 _HOI = re.compile(r"\b(?:hoi|nhiu|nhieu|bao nhieu|bn|gia|may (?:tien|dong|k)|sao|the nao|la gi|gi|o dau|(?:co|con) (?:\w+ ){0,6}(?:khong|ko|k|hong|hok|chua)|ngon (?:khong|ko|k))\b")
 _NOI_TIEP = re.compile(rf"\b{_SO} {_DON_VI}\b|\b(?:them|nua)\b|\b(?:lay|dat|mua|chot|cho \w+)\b.*\b(?:luon|do|ca hai|het|di)\b")  # nói lấy mà không gọi tên: là món vừa nhắc
+_LAM = re.compile(rf"\b(?:chot|lam|lm|giao|ship|giu|ghe|qua lay|stk|so tai khoan|chuyen khoan|ck)\b|(?<!hon )\b{_SO}\b")  # sau khi nghe giá mà nói mấy chữ này là đã lấy
 _UNG = re.compile(r"(?:da|vang|u|uh|uhm|um|ok|oke|okie|oki|dung|phai|chuan|duoc|dong y|co)\b")
 _KHEP = re.compile(r"\b(?:cam on|thanks?|tks|thoi|khoi|(?:lan|dip|hom|bua|khi) (?:khac|sau)|biet roi|de (?:em|anh|chi|minh) (?:xem|tinh|nghi))\b")
 _MOI = re.compile(r"\b(?:lay|them|dat|chot|dung|goi|ghi|uong|an)\b(?:.*\b(?:khong|ko|chua|nhe|nha|phai|luon)\b)")
 _HOI_CHON = re.compile(r"\b(?:lay|them|dat|dung|goi|uong|an|chon) (?:them )?(?:mon |nuoc |banh |loai )?(?:gi|nao)\b")
 BOT = re.compile(r"\b(?:bo|bot|thoi|khoi|khong (?:lay|can|mua)|ko lay|k lay|doi|thay|chi (?:lay|con|can)|con (?:lai )?\d|giam|huy)\b")
 _CO = set("co size sz nho vua lon s m l xl to".split())
-_DEM = set("cho minh em anh chi toi to chau co chu bac xin lay them chot dat mua order oder doi thay thanh nua ship luon nha nhe nhen nghe di a oi shop quan tiem vay voi va roi thi la dum giup gium do nay kia het ca mon ok oke u uh da vang moi loai ban nhieu ngon qua duoc khong con lai gap som".split())
+_DEM = set("cho minh em anh chi toi to chau co chu bac xin lay them chot dat mua order oder doi thay thanh nua ship luon nha nhe nhen nghe di a oi shop quan tiem vay voi va roi thi la dum giup gium do nay kia het ca mon ok oke u uh da vang moi loai ban nhieu ngon qua mang ve dem duoc khong con lai gap som".split())
 _CHU_SO = set("mot hai ba bon nam sau bay tam chin muoi vai cap".split())
 
 
@@ -40,9 +43,26 @@ class Loi:
     hoi: set[str] = field(default_factory=set)  # chỉ hỏi
     tron: set[str] = field(default_factory=set)  # nói lấy mà không gọi tên, như "thêm 1 ly luôn": là món vừa nhắc
     dap: bool = False  # có tin đáp ngay câu tiệm hỏi, như "lớn hết"
+    tiep: bool = False  # sau khi hỏi giá, khách còn nói một điều gì đó, dù mã không hiểu là gì: "ok chốt", "2 nha em", "rồi giao qua giúp mình"
+    ro: bool = False  # và điều đó là một lời lấy rõ ràng
+    u: bool = False  # sau khi hỏi giá chỉ đáp "ok e": có khi là lấy, có khi là nghe rồi
     la: int = 0  # câu nói lấy mà còn chữ không khớp món nào của tiệm: khách gọi tắt, hay gõ sai, như "2 mm lớn"
     chua_ten: bool = False  # nói lấy mà chưa hề nói món gì, như "cho mình 5 ly giao 6 Lê Lai"
     chu: str = ""
+
+
+def _con_noi(chu: str, g: str) -> bool:
+    """Tin này có gì ngoài cảm ơn, ừ, thôi khỏi, hay lại một câu hỏi giá không. "Nhiêu 1 cái" là hỏi giá, "4 ly hết nhiêu" là mua."""
+    if _LAY.search(g) or re.search(rf"\b(?!(?:1|mot) ){_SO} {_DON_VI}\b", g):
+        return True
+    hoi = "?" in chu or re.search(r"\b(?:nhiu|bao nhieu|gia|bn|hoi|may (?:tien|dong|k)|(?:co|con) (?:\w+ ){0,6}(?:khong|ko|k|hong|hok))\b", g)  # hẹp hơn `_HOI`: "nhiều kem nha", "uống thử coi sao" không phải câu hỏi
+    return not hoi and not kiem_khach.ket_chuyen(chu, "") and not (_KHEP.search(g) and not re.search(r"\d", g))
+
+
+def chi_khep(chu: str) -> bool:
+    """Chỉ là cảm ơn, thôi, để sau: không có gì để đọc. "Ok e" trơn thì chưa chắc, vẫn đọc."""
+    g = gon(chu)
+    return bool(_KHEP.search(g)) and kiem_khach.ket_chuyen(chu, "")
 
 
 def la_cau_hoi(chu: str) -> bool:
@@ -84,6 +104,9 @@ def doc(tin: list[dict], tu_so: int, mon: list[str], ten_tiem: str = "") -> Loi:
         g, tinh = gon(t["chu"]), t["so"] > tu_so
         if tinh:
             ra.chu += g + "\n"
+            ra.tiep |= bool(ra.hoi) and _con_noi(t["chu"], g)
+            ra.ro |= bool(ra.hoi) and _con_noi(t["chu"], g) and bool(_LAY.search(g) or _LAM.search(g))
+            ra.u |= bool(ra.hoi) and bool(_UNG.match(g)) and not _KHEP.search(g)
             ra.dap |= cau_hoi and not _HOI.search(g) and not _KHEP.search(g)
             if _UNG.match(g) and moi_lay and not _HOI.search(g):
                 (ra.nghi if _KHEP.search(g) else ra.lay).update(moi_lay)
@@ -113,13 +136,23 @@ def doc(tin: list[dict], tu_so: int, mon: list[str], ten_tiem: str = "") -> Loi:
     return ra
 
 
-def loc(truoc: list[dict], moi: list[dict], loi: Loi) -> tuple[list[dict], list[dict] | None]:
-    """(món ghi vào đơn, cả danh sách khách có thể đang xin khi chưa chắc). Đơn chưa có món nào thì chỉ bỏ món khách mới hỏi; trả danh sách trống là khách chưa đặt gì."""
+CHUA_RO = "Món khách chưa nói rõ"
+
+
+def loc(truoc: list[dict], moi: list[dict], loi: Loi) -> tuple[list[dict], list[dict] | None, list[str]]:
+    """(món ghi vào đơn, cả danh sách khách có thể đang xin khi chưa chắc, tên món cần người xem lại). Trả danh sách trống chỉ khi mọi món đều là món khách mới hỏi giá rồi thôi."""
     ten = lambda m: goc_mon(m["ten"])  # noqa: E731
-    chac = lambda m: next((True for x in loi.lay if x == ten(m) or set(ten(m).split()) <= set(x.split())), False)  # noqa: E731
     trong = lambda nhom, m: any(x == ten(m) or set(ten(m).split()) <= set(x.split()) for x in nhom)  # noqa: E731
+    chi_hoi = lambda m: trong(loi.hoi, m) and not trong(loi.lay | loi.nghi, m) and not loi.tiep  # noqa: E731
+    chac = lambda m: trong(loi.lay, m) or bool(loi.la) and not trong(loi.hoi | loi.nghi, m)  # noqa: E731
+    truoc = [m for m in truoc if m["ten"] != CHUA_RO]
     if not truoc:
-        return [m for m in moi if chac(m) or trong(loi.nghi, m) or not trong(loi.hoi, m) and (loi.la or not (loi.lay or loi.nghi or loi.hoi or loi.chua_ten))], None
+        con = [m for m in moi if loi.u or not chi_hoi(m)]
+        if ro := [m for m in con if chac(m)]:
+            return ro, con if len(ro) < len(con) else None, []
+        if con and loi.chua_ten and not any(trong(loi.hoi | loi.nghi, m) for m in con):  # "cho mình 5 ly giao 6 Lê Lai": có đặt mà chưa nói món gì, tên món là model tự nghĩ ra
+            return [{"ten": CHUA_RO, "sl": max(m["sl"] for m in con), "gia": None, "ghi": ""}], None, []
+        return con, None, [m["ten"] for m in con if trong(loi.hoi, m) and not trong(loi.nghi, m) and not (loi.ro and len(loi.hoi) == 1)]  # hỏi đúng một món rồi nói lấy thì là món đó; hỏi mấy món, hay chỉ "ok e", thì để người xem
     co, bot = {ten(m): m for m in truoc}, bool(BOT.search(loi.chu))
     noi = bool(loi.lay or loi.la or bot or loi.dap or _LAY.search(loi.chu))
     ra, xin = [], False
@@ -129,10 +162,10 @@ def loc(truoc: list[dict], moi: list[dict], loi: Loi) -> tuple[list[dict], list[
             ra.append({**m, "sl": co[ten(m)]["sl"]} if du > 0 else m if noi or co[ten(m)]["gia"] is None else co[ten(m)])
             if du > 0:  # "thêm 1 ly" ngay sau khi hỏi bạc xỉu mà model cộng vào món đang có: phần thêm là món vừa hỏi, giá để người chọn
                 ra.append({"ten": sorted(loi.tron)[0], "sl": du, "gia": None, "ghi": ""})
-        elif chac(m) or loi.la and not trong(loi.hoi | loi.nghi, m):
+        elif chac(m):
             ra.append(m)
-        elif trong(loi.nghi, m) or not trong(loi.hoi, m):
+        elif not chi_hoi(m):
             xin = True
     if not bot:  # khách không nói bớt gì mà lần nghe này thiếu món đang có: giữ
         ra = [*ra, *(m for k, m in co.items() if k not in {ten(x) for x in ra})]
-    return ra, [*ra, *(m for m in moi if ten(m) not in {ten(x) for x in ra} and not (trong(loi.hoi, m) and not trong(loi.nghi, m)))] if xin else None
+    return ra, [*ra, *(m for m in moi if ten(m) not in {ten(x) for x in ra} and not chi_hoi(m))] if xin else None, []

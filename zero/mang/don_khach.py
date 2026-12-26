@@ -374,7 +374,7 @@ def _bo_mon_hoi(b: str, d: dict, tin: dict, doi: dict | None) -> dict | None:
     truoc, chat = json.loads(lay(b, d["ma"])["nd"])["mon"], kho.doc(b, "SELECT so, vai, chu FROM (SELECT so, vai, chu FROM kh_tin WHERE cuoc=? AND trang_thai<>'hong' AND so<=? ORDER BY so DESC LIMIT 40) ORDER BY so", d["cuoc"], tin["so"])
     bot = kho.mot(b, "SELECT dat ->> '$.shop' shop FROM bk_bot WHERE ma=(SELECT k.bot FROM kh_cuoc c JOIN kh_kenh k ON k.ma=c.kenh WHERE c.ma=?)", d["cuoc"])
     loi = mon_xin.doc(chat, d["tin"], [m["ten"] for m in (*truoc, *doi["mon"])], bot and bot["shop"] or "")
-    mon, xin = mon_xin.loc(truoc, doi["mon"], loi)
+    mon, xin, _ = mon_xin.loc(truoc, doi["mon"], loi)
     doi = {**doi, "mon": xin or mon}
     return doi if not _cung("mon", doi["mon"], truoc) else {k: v for k, v in doi.items() if k != "mon"} if set(doi) & {"luc", "dia_chi"} else {}
 
@@ -495,7 +495,7 @@ def tu_bot(b: str, bot: dict, cuoc: str, d: dict, tin: int = 0, them: bool = Fal
     lay_ = not d.get("dia_chi") and (d.get("lay") or bool(cu) and _lay(truoc) or bool(_TOI_LAY.search(d["luc"])))
     luc = _TOI_LAY.sub("", d["luc"]) if lay_ else d["luc"]
     luc = truoc["luc"] if not luc or luc == _bo_ngay(truoc["luc"]) else _cung_ngay(_ngay(luc), truoc["luc"])  # khách nói "mai" từ hôm qua: giữ ngày đã ghi
-    nd = {"mon": d["mon"] or truoc["mon"], "luc": luc, "ghi": truoc["ghi"], **{k: d.get(k) or truoc.get(k) or hs[k] for k in ("ten", "dien_thoai", "dia_chi")}, "phi": truoc.get("phi") if d.get("phi") is None else d["phi"], "lay": lay_, **({"phi": None, "dia_chi": ""} if lay_ else {}), **({"nhu": nhu} if (nhu := d.get("nhu") or truoc.get("nhu")) else {})}  # khách cho người nhận khác thì theo lời vừa nói, không theo hồ sơ
+    nd = {"mon": d["mon"] or truoc["mon"], "luc": luc, "ghi": truoc["ghi"], **{k: d.get(k) or truoc.get(k) or hs[k] for k in ("ten", "dien_thoai", "dia_chi")}, "phi": truoc.get("phi") if d.get("phi") is None else d["phi"], "lay": lay_, **({"phi": None, "dia_chi": ""} if lay_ else {}), **({"nhu": nhu} if (nhu := d.get("nhu") or truoc.get("nhu")) else {}), **({"xem": xem} if (xem := d["xem"] if "xem" in d else truoc.get("xem")) else {})}  # khách cho người nhận khác thì theo lời vừa nói, không theo hồ sơ
     if cu:
         ma = cu["ma"]
         giu = {k: v for k, v in json.loads(cu["giu"] or "{}").items() if _cung(k, nd[k], truoc[k])}  # ô nào vừa ghi theo lời khách thì khách biết rồi
@@ -508,7 +508,7 @@ def tu_bot(b: str, bot: dict, cuoc: str, d: dict, tin: int = 0, them: bool = Fal
     if d.get("phi") is not None:
         kho.sua(b, "dk_don", ma, phi_bao=d["phi"])
     tay = kho.mot(b, "SELECT count(*) n FROM dk_don WHERE kenh=? AND kieu=? AND trang_thai='chot'", c["kenh"], d["kieu"])["n"] < DAU_TAY
-    if d["chot"] and tu_chot(b, d["kieu"]) and not _qua_gio(nd) and not ra(b, x := lay(b, ma))["hua"] and not _dang_soat(b, x) and not tay and not _thieu(d["kieu"], nd) and _tong(nd) < (bot["dat"]["muc_tien"] or float("inf")) and khach._bot("che_do_cua")(b)(khach._bot("_cuoc")(b, cuoc)) == "tu":
+    if d["chot"] and tu_chot(b, d["kieu"]) and not nd.get("xem") and not _qua_gio(nd) and not ra(b, x := lay(b, ma))["hua"] and not _dang_soat(b, x) and not tay and not _thieu(d["kieu"], nd) and _tong(nd) < (bot["dat"]["muc_tien"] or float("inf")) and khach._bot("che_do_cua")(b)(khach._bot("_cuoc")(b, cuoc)) == "tu":
         kho.sua(b, "dk_don", ma, trang_thai="chot", tu_chot=1, chot_luc=kho.bay_gio())
         khach.chay(_bao_khach(b, ma, "bot", ""))
     _doi_chuong(b, ma)
