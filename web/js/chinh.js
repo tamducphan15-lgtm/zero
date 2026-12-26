@@ -63,7 +63,7 @@ function dungKhung() {
   const tieuDe = h("div", { class: "tieu-de" }), trang = h("main", { class: "trang", id: "trang" });
   const di = (ma) => { const d = "#/tro-chuyen" + (ma ? "/" + encodeURIComponent(ma) : ""); if (location.hash === d) doiTrang(); else location.hash = d; dongNgan(); };
   const h1Cuoc = h("h1", { class: "an-mat" }); // tên cuộc đang mở, cho trình đọc màn hình; màn chào thì lời chào là h1
-  const ds = taoDsHoiThoai(di, (ten) => { tieuDe.textContent = h1Cuoc.textContent = ten; datTieuDe({ muc: ten }); chat.tenCuoc?.(ten); });
+  const ds = taoDsHoiThoai(di, (ten, ma) => { h1Cuoc.textContent = ten; datTieuDe({ muc: ten }); if (tieuDe.firstChild !== chat.tenNho) tieuDe.replaceChildren(chat.tenNho); chat.tenCuoc(ten, ma); });
   const chat = taoKhungChat(ds, (ma) => { history.replaceState(null, "", "#/tro-chuyen/" + encodeURIComponent(ma)); ds.chon(ma); });
   veCacCuoc = (goc) => taoDsHoiThoai(di, () => {}, { goc, doiXong: ds.lamMoi }).lamMoi();
 
@@ -225,7 +225,7 @@ function dungKhung() {
     document.body.classList.toggle("o-chat", laChat);
     const ten = t.an ? t.ten : me.ten, chiTiet = !!con && !laChat && !t.taCaCon && !t.tuThe && !t.dsCon?.includes(con); // chiTiet: đang mở riêng một mục, đầu trang chỉ còn đường về danh sách
     choI.replaceChildren(...(t.ta && !chiTiet && !t.tuThe && !laChat ? [nutI(t.ta, t.cach)] : [])); // một chỗ cho mọi trang, không trang nào phải chừa chỗ
-    tieuDe.textContent = ten;
+    tieuDe.replaceChildren(laChat && con ? chat.tenNho : ten); // điện thoại: tên cuộc bấm ra thực đơn của cuộc
     if (docTrang.textContent !== t.ten) docTrang.textContent = t.ten;
     datTieuDe({ trang: t.ten, muc: "" });
     const ht = laChat && con ? decodeURIComponent(con) : null;

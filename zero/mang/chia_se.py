@@ -244,13 +244,14 @@ def _ds(n: dict = Depends(ai), b: str = Depends(bo)):
 
 @router.post("/api/chia-se/xem-truoc")
 def _truoc(cai_gi: dict = Body(), n: dict = Depends(ai), b: str = Depends(bo)):
-    x = _xem_truoc(b, n["ma"], **{k: cai_gi[k] for k in ("duong", "tin", "het_cuoc") if k in cai_gi})
-    return {**x, "cach": dia_chi_gui()[0], "tin": len(x["tin"]), "kem": [Path(k).name for k in x["kem"]], "dau": f"{dia_chi_gui()[1]}/s/"}
+    x = _xem_truoc(b, n["ma"], **{k: cai_gi[k] for k in ("duong", "tin", "cuoc", "het_cuoc") if k in cai_gi})
+    return {**x, "cach": dia_chi_gui()[0], "tin": len(x["tin"]), "kem": [Path(k).name for k in x["kem"]], "dau": f"{dia_chi_gui()[1]}/s/",
+            "dang_mo": [c for c in danh_sach(b, n["ma"]) if c["trang_thai"] == "dang" and c["goc"] == cai_gi["cuoc"]] if cai_gi.get("cuoc") else []}
 
 
 @router.post("/api/chia-se")
 def _tao(than: dict = Body(), n: dict = Depends(ai), b: str = Depends(bo)):
-    return tao(b, n["ma"], **{k: than[k] for k in ("duong", "tin", "het_cuoc", "ten", "so_ngay", "mat_khau", "dia_chi", "song", "kem_tep") if than.get(k) is not None})
+    return tao(b, n["ma"], **{k: than[k] for k in ("duong", "tin", "cuoc", "het_cuoc", "ten", "so_ngay", "mat_khau", "dia_chi", "song", "kem_tep") if than.get(k) is not None})
 
 
 @router.patch("/api/chia-se/{ma}")

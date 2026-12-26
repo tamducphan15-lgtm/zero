@@ -133,6 +133,8 @@ function tachKhoi(chu) {
 // Cột toàn số (đ, %, ly, kg) mà model quên canh thì canh phải để so được bằng mắt. Ngày tháng, số điện thoại thì không phải số để so
 const LA_SO = /^[+\-\u2212~]?\s*(\d{1,3}([.,]\d{3})+|\d+)([.,]\d+)?\s*(%|\p{L}{1,5})?$/u;
 const cotSo = (o) => { const co = o.map((x) => x.replace(/[*_`]/g, "").trim()).filter((x) => x && x !== "-"); return co.length > 0 && !co.some((x) => /^0\d{6,}$/.test(x)) && co.filter((x) => LA_SO.test(x)).length >= co.length * 0.7; };
+// Số tiền, ngày, khoảng ngày ngắn thì không gãy dòng: khung hẹp lại thì bảng cuộn ngang, chứ "07/12 đến 13/12" không xếp thành ba dòng
+const NGAN_CO_SO = (o) => o.length <= 20 && /\d/.test(o);
 // Bảng rộng hơn khung thì cuộn ngang, mép còn khuất mờ dần cho biết là còn nữa
 const theoMep = new ResizeObserver((ds) => { for (const { target } of ds) mepBang(target.closest(".khung-bang")); });
 const mepBang = (k) => { k?.classList.toggle("con", k.scrollLeft + k.clientWidth < k.scrollWidth - 4); k?.classList.toggle("cuon-ngang", k.scrollWidth > k.clientWidth + 4); };
@@ -155,7 +157,7 @@ function veKhoi(k) {
     }
     case "bang": {
       const dau = oBang(k.dong[0]), than = k.dong.slice(2).map(oBang), canh = oBang(k.dong[1]).map((o, i) => (/^:-+:$/.test(o) ? "giua" : /-:$/.test(o) || !o.startsWith(":") && cotSo(than.map((d) => d[i] || "")) ? "phai" : ""));
-      const hang = (d, the) => h("tr", {}, dau.map((_, i) => h(the, { class: canh[i] }, trongDong(d[i] || ""))));
+      const hang = (d, the) => h("tr", {}, dau.map((_, i) => h(the, { class: [canh[i], the === "td" && NGAN_CO_SO(d[i] || "") && "lien"].filter(Boolean).join(" ") }, trongDong(d[i] || ""))));
       const bang = h("table", {}, h("thead", {}, hang(dau, "th")), h("tbody", {}, than.map((d) => hang(d, "td"))));
       xepDuoc(bang);
       const khung = h("div", { class: "khung-bang", tabindex: "0", role: "region", "aria-label": "Bảng, cuộn ngang được", onscroll: () => mepBang(khung) }, bang);

@@ -44,6 +44,24 @@ def test_gui_luc_mat_noi_thi_giu_cau_va_loi_bao_tu_mat_khi_noi_lai(t):
     expect(o).to_have_value("Soạn tin nhắn cho chị Lan")
 
 
+def test_gui_cau_dau_luc_mat_noi_thi_man_chao_con_nguyen_noi_lai_thi_noi_la_cau_chua_gui(t):
+    tat(t)
+    o = t.locator(".soan textarea")
+    o.fill("noi Đã tới nơi")
+    o.press("Enter")
+    expect(t.locator(".bao.loi")).to_contain_text(DANG_MO)
+    expect(t.locator(".chao-ban h1")).to_be_visible()
+    expect(t.locator(".chat")).to_have_class(re.compile("man-chao"))
+    expect(t.locator(".tin")).to_have_count(0)
+    len_lai(t)
+    bao = t.locator(".bao-noi", has_text="chưa gửi, còn nguyên ở ô soạn")
+    expect(bao).to_be_visible()
+    expect(o).to_have_value("noi Đã tới nơi")
+    bao.get_by_role("button", name="Gửi lại").click()
+    expect(t.locator(".zero .van-ban")).to_have_text("Đã tới nơi")
+    expect(o).to_have_value("")
+
+
 def test_loi_bao_noi_va_trang_dang_doi_cung_tu_lanh(t):
     tat(t)
     t.goto("/#/tep")

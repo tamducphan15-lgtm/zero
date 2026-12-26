@@ -30,7 +30,7 @@ async function canhNoi() {
   const ds = loiMat();
   if (!ds.length) return;
   for (const o of ds) { const b = o.querySelector("button"); b ? b.click() : o.remove(); } // lời báo nổi: nút Đóng. Lời báo trong trang: nút Thử lại
-  (await import("./dom.js")).bao("Nối lại rồi.", { lau: 2000 });
+  if (dispatchEvent(new Event("noi-lai", { cancelable: true }))) (await import("./dom.js")).bao("Nối lại rồi.", { lau: 2000 }); // khung chat còn câu chưa gửi được thì tự nói
 }
 export function matNoi(them) {
   if (!matTu) { matTu = Date.now(); canhNoi(); }

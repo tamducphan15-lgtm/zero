@@ -77,6 +77,17 @@ def test_mo_lai_luc_dang_viet_thi_chu_noi_tiep_khong_go_lai_khong_lap(p, tam, tm
     expect(p.locator(".zero .buoc")).to_have_count(1)
 
 
+def test_viec_dai_thi_dong_trang_thai_va_may_doc_noi_tien_do_khong_noi_dang_nghi(p, tam):  # noqa: F811
+    ht, ma = tam.gui(cau([f"tiến {i}" for i in range(1, 6)] + ["tiến tắt 6"]))
+    doi(lambda: tien(ma) == 5 and co_buoc(ma, "tiến tắt 6"))
+    sang(p, ht)
+    expect(p.locator(".zero .pha")).to_have_text("Đang làm, xong 5 trên 6 mục")
+    expect(p.locator(".chat > .an-mat[role=status]")).to_have_text("Đọc hoá đơn, xong 5 trên 6 mục")
+    p.wait_for_timeout(2500)
+    expect(p.locator(".chat > .an-mat[role=status]")).to_have_text("Đọc hoá đơn, xong 5 trên 6 mục")  # không đọc từng bước, không đọc đồng hồ
+    tam.goi("POST", f"/api/tin/{ma}/dung")
+
+
 def test_sang_trang_khac_roi_ve_cuoc_dang_chay_thi_khong_tai_lai(p, tam):  # noqa: F811
     ht, ma = tam.gui(cau([f"trang {i}" for i in range(1, 6)] + ["trang tắt 6"]))
     doi(lambda: tien(ma) == 5 and co_buoc(ma, "trang tắt 6"))

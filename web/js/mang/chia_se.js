@@ -1,4 +1,4 @@
-// Chia sẻ bằng liên kết: hộp tạo (từ một tệp hay một câu trả lời) và trang Chia sẻ.
+// Chia sẻ bằng liên kết: hộp tạo (từ một tệp, một câu trả lời hay cả một cuộc) và trang Chia sẻ.
 import { h, bieu, nut, NET, khoiLoi, bao, baoLoi, hop, oNhap, oMatKhau, bieuMau, chepChu, thuong, khungDs, conTrong } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { veQr } from "../qr.js";
@@ -34,9 +34,16 @@ async function moChiaSe(cai_gi) {
     kem.replaceChildren(laChat ? h("label", { class: "chia-kem" }, oKem, h("span", {}, `Cho xem cả ${x.kem.length} tệp được nhắc tới: ${ds}`)) : h("p", { class: "nho" }, `Đi cùng ${x.kem.length} tệp, người có liên kết đọc được hết: ${ds}`));
   };
   veKem();
+  // Cuộc này đã có liên kết đang mở: đưa lại đúng liên kết đó, tắt được ngay tại đây
+  const oCu = h("ul", { class: "chia-cu" }, (x.dang_mo || []).map((c) => { const li = h("li", {}, h("input", { type: "text", readonly: true, value: c.url, class: "dia-chi", "aria-label": "Liên kết đang mở", onfocus: (e) => e.target.select() }), h("div", { class: "hang" }, nutChep(c), nut("Tắt liên kết", async () => {
+    try { await goi("PATCH", "/chia-se/" + c.ma, { bat: false }); } catch (e) { return baoLoi(e); }
+    li.remove(); veCu(); baoChiaSe(x.goc, oCu.children.length > 0); bao("Đã tắt liên kết, không ai mở được nữa.");
+  }), h("span", { class: "nho" }, `Hết hạn ${ngayHet(c)}`))); return li; }));
+  const dauCu = h("p", {}, "Cuộc này đang có liên kết mở."), veCu = () => { dauCu.hidden = oCu.hidden = !oCu.children.length; };
+  veCu();
   const f = bieuMau([
-    laChat ? chon2("Phần chia sẻ", [["", "Tới câu này"], ["1", "Cả cuộc"]], async (e) => { cai_gi = { ...cai_gi, het_cuoc: !!e.target.value }; try { x = await goi("POST", "/chia-se/xem-truoc", cai_gi); veKem(); } catch (l) { baoLoi(l); } })
-      : chon2("Bản chia sẻ", [["1", "Luôn là bản mới nhất"], ["", "Giữ nguyên bản lúc này"]]),
+    cai_gi.tin && chon2("Phần chia sẻ", [["", "Tới câu này"], ["1", "Cả cuộc"]], async (e) => { cai_gi = { ...cai_gi, het_cuoc: !!e.target.value }; try { x = await goi("POST", "/chia-se/xem-truoc", cai_gi); veKem(); } catch (l) { baoLoi(l); } }),
+    !laChat && chon2("Bản chia sẻ", [["1", "Luôn là bản mới nhất"], ["", "Giữ nguyên bản lúc này"]]),
     laChat && h("p", { class: "nho" }, "Người xem chỉ thấy câu hỏi và câu trả lời, không thấy các bước Zero đã làm. Chat tiếp về sau không hiện ở liên kết này."),
     kem, oNhap("Hạn", chonHan()),
     h("details", { class: "chia-them" }, h("summary", { class: "nut-chu" }, bieu("mui_ten", 14), "Mật khẩu, tên, địa chỉ"), h("div", { class: "khoi" },
@@ -48,11 +55,13 @@ async function moChiaSe(cai_gi) {
     const c = await goi("POST", "/chia-se", { ...cai_gi, ten: g("ten"), mat_khau: g("mat_khau"), dia_chi: g("dia_chi"), so_ngay: +g("so_ngay"), song: !!song, kem_tep: oKem.checked });
     d.querySelector("h2").textContent = "Đã có liên kết";
     than.replaceChildren(...[noiCho(x.cach), h("input", { type: "text", readonly: true, value: c.url, class: "dia-chi", "aria-label": "Liên kết", onfocus: (e) => e.target.select() }), h("div", { class: "hang" }, nutChep(c), viecPhu(c).filter(Boolean).map(([bt, chu, viec]) => nut(chu, viec, { bt }))),
-      h("p", { class: "nho" }, `Hết hạn ${new Date(c.het_han * 1000).toLocaleDateString("vi-VN")}. Xem lượt xem, gia hạn hay thu hồi ở trang `, h("a", { href: "#/chia-se", onclick: () => d.close() }, "Chia sẻ"), ".")].filter(Boolean));
-    dispatchEvent(new Event("chia-se"));
+      h("p", { class: "nho" }, `Hết hạn ${ngayHet(c)}. Xem lượt xem, gia hạn hay thu hồi ở trang `, h("a", { href: "#/chia-se", onclick: () => d.close() }, "Chia sẻ"), ".")].filter(Boolean));
+    baoChiaSe(x.goc, true);
   });
-  than.append(f);
+  than.append(dauCu, oCu, f);
 }
+const ngayHet = (c) => new Date(c.het_han * 1000).toLocaleDateString("vi-VN");
+const baoChiaSe = (goc, dang) => dispatchEvent(new CustomEvent("chia-se", { detail: { goc, dang } })); // dang: thứ này còn liên kết nào đang mở không
 
 function chonTep() {
   const xong = (duong) => { d.close(); return moChiaSe({ duong }); };
@@ -102,6 +111,7 @@ function suaLienKet(c, xong) {
   }));
 }
 
-export const trang = [{ ta: "Các liên kết đã gửi cho người ngoài: ai xem, còn hạn bao lâu, thu hồi lúc nào cũng được.", ma: "chia-se", ten: "Chia sẻ", bt: "chia_se", nhom: "nao", thu: 4, cach: ["Bấm Chia sẻ tệp, chọn một tệp là có liên kết gửi đi.", "Muốn chia sẻ một câu trả lời thì bấm ba chấm dưới câu đó rồi chọn Chia sẻ."], ve: trangChiaSe }];
+export const trang = [{ ta: "Các liên kết đã gửi cho người ngoài: ai xem, còn hạn bao lâu, thu hồi lúc nào cũng được.", ma: "chia-se", ten: "Chia sẻ", bt: "chia_se", nhom: "nao", thu: 4, cach: ["Bấm Chia sẻ tệp, chọn một tệp là có liên kết gửi đi.", "Muốn chia sẻ một câu trả lời thì bấm ba chấm dưới câu đó rồi chọn Chia sẻ. Cả cuộc thì bấm hình chia sẻ ở góc trên bên phải, hay chọn Chia sẻ trong thực đơn của cuộc."], ve: trangChiaSe }];
 export const viecTep = (t) => ["chia_se", "Chia sẻ bằng liên kết", () => moChiaSe({ duong: t.duong })];
+export const viecCuoc = (c) => ["chia_se", "Chia sẻ", () => moChiaSe({ cuoc: c.ma })];
 export const nutTin = (tin) => tin.chu && tin.trang_thai !== "loi" ? nut("Chia sẻ", () => moChiaSe({ tin: tin.ma, het_cuoc: false }), { bt: "chia_se", kieu: "nut-chu" }) : null;

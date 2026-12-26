@@ -183,7 +183,7 @@ async def _viet_lai(l: "luot.Luot") -> str:
 
 
 def _luot_xong(l: "luot.Luot") -> "kiem.LuotXong":
-    cu = kho.doc(l.bo_nao, "SELECT ma, cac_buoc, tra_loi_cho FROM tin WHERE hoi_thoai=? AND vai='zero' AND ma<>? ORDER BY so", l.hoi_thoai, l.ma)
+    cu = kho.doc(l.bo_nao, "SELECT ma, cac_buoc, tra_loi_cho FROM tin WHERE (hoi_thoai=? OR tra_loi_cho=?) AND vai='zero' AND ma<>? ORDER BY so", l.hoi_thoai, l.hoi["ma"], l.ma)  # kể cả bản trước của chính câu này: việc nó đã làm vẫn còn nguyên, câu trả lời lại nói "đã ghi tệp" là đúng
     buoc_cu = [(t["tra_loi_cho"], b) for t in cu for b in json.loads(t["cac_buoc"])]
     nen = "\n".join([hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma), hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"], l.rieng)[0], loi_dan.da_biet(l), *(str(b["ket_qua"]) for _, b in buoc_cu)])
     cau = luot.kem_tep(l.hoi["chu"], json.loads(l.hoi["tep"]))
@@ -225,7 +225,7 @@ _BAM = {"dong_y": "đã bấm Đồng ý", "khong": "đã bấm Không"}
 def _tren_trang(l: "luot.Luot") -> str:
     """Thứ người dùng đang thấy quanh câu trả lời này mà không nằm trong các bước: thẻ đã hiện cho câu hỏi này, tệp vừa đổi kèm nút trả lại."""
     ra = [f"Thẻ \"{t['nhan']}\", người dùng {_BAM.get(t['trang_thai'], 'chưa bấm')}. Nội dung thẻ: {gon(t['tham_so'], 3000)}"
-          for t in kho.doc(l.bo_nao, "SELECT nhan, trang_thai, tham_so FROM the WHERE tin IN (SELECT ma FROM tin WHERE tra_loi_cho=?) ORDER BY rowid", l.hoi["ma"])]
+          for t in kho.doc(l.bo_nao, "SELECT nhan, trang_thai, tham_so FROM the WHERE hoi_thoai=? AND tin IN (SELECT ma FROM tin WHERE tra_loi_cho=?) ORDER BY rowid", l.hoi_thoai, l.hoi["ma"])]
     tep = l.vet.get("mang", {}).get("tep", [])
     ra += [f"Dưới câu này: tệp {t['duong']} " + ("đã xoá, có nút Lấy lại, bấm là tệp về chỗ cũ" if t.get("rac") else "đã sửa, có nút Hoàn tác để về bản trước") for t in tep if t.get("rac") or t.get("ban")]
     if not any(t.get("rac") for t in tep) and any(b["ten"] == "Bash" and quyen._XOA.search(str(b["tham_so"].get("command", ""))) for b in l.buoc.values()):

@@ -164,7 +164,7 @@ def test_tua_lai_thanh_nhanh_moi_cuoc_cu_con_nguyen_tep_ve_ban_truoc(tam, nhi):
     assert "Hội thoại trước đó" in nho and "bản hai" not in nho
 
 
-def test_sua_cau_tai_cho_thi_cuoc_khong_doi_ban_cu_vao_da_cat_va_zero_quen_phan_da_bo(tam, nhi):
+def test_sua_cau_tai_cho_thi_cuoc_khong_doi_va_zero_quen_phan_da_bo(tam, nhi):
     ht, a = tam.gui("câu mở đầu riêng")
     tam.nghe(a)
     tam.hoi("câu viết nhầm", ht)
@@ -176,9 +176,7 @@ def test_sua_cau_tai_cho_thi_cuoc_khong_doi_ban_cu_vao_da_cat_va_zero_quen_phan_
     dap = tam.nghe(r["tin_zero"]["ma"])[-1]["tin"]["chu"]
     assert r["tin_nguoi"]["chu"] == "câu đã sửa\nvao" and "câu mở đầu riêng" in dap and "câu viết nhầm" not in dap
     assert [t["ma"] for t in cuoi(tam, ht)][2:] == [r["tin_nguoi"]["ma"], r["tin_zero"]["ma"]]
-    assert len(cac(tam)) == so and cac(tam)[ht]["ten"] == ten
-    assert [t["chu"] for t in cuoi(tam, r["ban_truoc"])] == ["câu viết nhầm", "Đã nhận: câu viết nhầm", "câu sau nữa", "Đã nhận: câu sau nữa"]
-    assert cac(tam, kho="cat")[r["ban_truoc"]]["ten"] == ten + ", bản trước"
+    assert len(cac(tam)) == so and cac(tam)[ht]["ten"] == ten and not [h for h in cac(tam, kho="cat").values() if h["ten"].startswith(ten)]
 
 
 def test_sua_cau_luc_zero_con_dang_tra_loi_thi_dung_cau_do_va_tep_ve_ban_truoc(tam):

@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import ket_noi, kho, kho_git, luot, mang, theo_lich
+from . import ket_noi, kho, kho_git, luot, mang, sinh_tep, theo_lich
 from .mang import bang_viec
 from .nguoi import co_may
 
@@ -93,6 +93,11 @@ def ra_ngoai(bo_nao: str, b: dict) -> bool:
     return bool(luon_hoi) or lam_that(ten, mo_ta)
 
 
+def co_hau_qua(bo_nao: str, b: dict) -> bool:
+    """Bước đã ghi trong sổ này có để lại gì không: ghi tệp, gửi ra ngoài, đặt việc, ghi sổ của Zero. Làm lại nó là thành hai lần."""
+    return b["ten"] in sinh_tep.GHI or b["ten"].startswith("mcp__zero__") and zero_ghi(b["ten"].removeprefix("mcp__zero__"), b["tham_so"]) or ra_ngoai(bo_nao, b)
+
+
 def _ket_qua_cua(l: "luot.Luot", duong: str) -> bool:
     """Bản đủ của kết quả dài mà chính lượt này vừa nhận."""
     from . import vong
@@ -107,7 +112,12 @@ def muc(l: "luot.Luot | None") -> str:
 
 def cam_zero(l: "luot.Luot | None", ten: str, a: dict) -> bool:
     """Công cụ này của Zero có bị mức Chỉ đọc chặn không."""
-    return muc(l) == "doc" and ten not in DOC_DUOC and not (ten == "viec_cua_toi" and a.get("lam") == "xem") and not CHI_DOC.match(tach_tu(ten))
+    return muc(l) == "doc" and zero_ghi(ten, a)
+
+
+def zero_ghi(ten: str, a: dict) -> bool:
+    """Công cụ này của Zero có đổi thứ gì không, không chắc thì coi là có."""
+    return ten not in DOC_DUOC and not (ten == "viec_cua_toi" and a.get("lam") == "xem") and not CHI_DOC.match(tach_tu(ten))
 
 
 async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None = None) -> tuple[str, dict]:

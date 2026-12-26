@@ -113,7 +113,7 @@ def ngoai_loi_dan(bo_nao: str, nguoi: str) -> list[dict]:
 # ---------- bị sửa thì cách làm nhận lời sửa ----------
 def ghi_loi_sua(bo_nao: str, nguoi: str, tin_sai: str | None, dung_la: str) -> dict | None:
     """Câu trả lời bị sửa mà đã làm theo một cách làm thì ghi vào chính cách làm đó."""
-    for t in kho.doc(bo_nao, "SELECT cac_buoc FROM tin WHERE tra_loi_cho=(SELECT tra_loi_cho FROM tin WHERE ma=?) ORDER BY so DESC", tin_sai):
+    for t in kho.doc(bo_nao, "SELECT t.cac_buoc FROM tin s JOIN tin t ON t.tra_loi_cho=s.tra_loi_cho AND t.hoi_thoai=s.hoi_thoai WHERE s.ma=? ORDER BY t.so DESC", tin_sai):
         ma = next((b["tham_so"].get("ma") for b in reversed(json.loads(t["cac_buoc"])) if b["ten"] == "mcp__zero__mo_cach_lam" and b["trang_thai"] == "xong"), None)
         if ma and (c := kho.mot(bo_nao, "SELECT * FROM cach_lam WHERE ma=? AND nguoi=? AND xoa=0", ma, nguoi)):
             cu = c["cac_buoc"].rstrip()
@@ -147,7 +147,7 @@ def _viec_cua(bo_nao: str, nguoi: str, chi_o: str = "") -> list[dict]:
     ra_, da_co = [], set()
     for t in kho.doc(bo_nao, """SELECT t.ma, t.chu, t.cac_buoc, t.tra_loi_cho, n.chu hoi,
             (SELECT chu FROM tin WHERE hoi_thoai=t.hoi_thoai AND vai='nguoi' AND so>t.so ORDER BY so LIMIT 1) noi_tiep FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai JOIN tin n ON n.ma=t.tra_loi_cho
-            WHERE h.nguoi=? AND h.ma=ifnull(?, h.ma) AND t.vai='zero' AND t.trang_thai='xong' AND t.lan IS NULL AND t.cac_buoc<>'[]' AND t.luc>=? ORDER BY t.so DESC LIMIT 400""",
+            WHERE h.nguoi=? AND h.ma=ifnull(?, h.ma) AND h.loai<>'ban' AND t.vai='zero' AND t.trang_thai='xong' AND t.lan IS NULL AND t.cac_buoc<>'[]' AND t.luc>=? ORDER BY t.so DESC LIMIT 400""",
                      nguoi, chi_o or None, (datetime.now() - XEM_LAI).isoformat()):
         buoc = [b for b in json.loads(t["cac_buoc"]) if b["trang_thai"] == "xong" and not kiem.viec_rieng(b)]
         if buoc and t["tra_loi_cho"] not in da_co:

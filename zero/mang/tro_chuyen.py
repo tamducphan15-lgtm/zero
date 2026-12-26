@@ -2,18 +2,20 @@
 import asyncio
 import json
 import re
+from collections.abc import Iterator
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Body, Depends
 from fastapi.responses import Response
 
-from .. import dong_co, hoi_thoai, kho, luot, nhat_ky, viec_dai
+from .. import dong_co, hoi_thoai, kho, luot, nhat_ky, quyen, sinh_tep, viec_dai
 from ..duong import ai, bo, can
 from ..loi import Loi
 from ..xung_ho import anh
 from . import tep
 
 # cuoc: phần của chính cuộc đó. rac_luc: vào thùng rác lúc nào (hoi_thoai.an=1). may: model riêng của cuộc khi chọn bằng lệnh, JSON. gon: bản tóm tắt thay cho mọi tin tới gon_so.
+# ban, ban_cat: các bản của một câu, xem `hoi_thoai.py`.
 # cuoc_cua: phần của riêng từng người, vì một cuộc trong dự án có vài người xem. ghim: số lớn đứng trước, 0 là không ghim. doc_so: đã đọc tới tin số mấy.
 BANG = ["""
     CREATE TABLE cuoc(ma TEXT PRIMARY KEY, rac_luc TEXT NOT NULL DEFAULT '', may TEXT NOT NULL DEFAULT '', gon TEXT NOT NULL DEFAULT '', gon_so INTEGER NOT NULL DEFAULT 0, gon_luc TEXT NOT NULL DEFAULT '');
@@ -22,6 +24,11 @@ BANG = ["""
     CREATE TABLE tc_dat(nguoi TEXT PRIMARY KEY, goi_y INTEGER NOT NULL DEFAULT 1);
     INSERT INTO cuoc_cua(cuoc, nguoi, doc_so) SELECT ma, nguoi, ifnull((SELECT max(so) FROM tin WHERE hoi_thoai=h.ma), 0) FROM hoi_thoai h;
     INSERT INTO cuoc(ma, rac_luc) SELECT ma, strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime') FROM hoi_thoai WHERE an=1;
+""", """
+    CREATE TABLE ban(tin TEXT PRIMARY KEY, nhom TEXT NOT NULL);
+    CREATE INDEX ban_theo_nhom ON ban(nhom);
+    CREATE TABLE ban_cat(ma TEXT PRIMARY KEY, cuoc TEXT NOT NULL);
+    CREATE INDEX ban_cat_theo_cuoc ON ban_cat(cuoc);
 """]
 GIU_RAC = timedelta(days=30)
 CAM_XUC = {"thich": "Thích", "dung_y": "Đúng ý", "vui": "Vui", "bat_ngo": "Bất ngờ", "chua_tot": "Chưa tốt", "sai": "Sai"}
@@ -77,9 +84,10 @@ def xoa_han(bo_nao: str, ma: str) -> None:
         raise Loi("Zero còn đang trả lời trong cuộc này.", "Bấm Dừng trước.", 409)
     with kho.mo(bo_nao) as con:
         tin = "(SELECT ma FROM tin WHERE hoi_thoai=?)"
-        for lenh in (f"DELETE FROM tin_dau WHERE tin IN {tin}", "DELETE FROM viec_dai WHERE hoi_thoai=?", "DELETE FROM the WHERE hoi_thoai=?", "DELETE FROM bao WHERE hoi_thoai=?", "UPDATE viec SET hoi_thoai='' WHERE hoi_thoai=?",
-                     "DELETE FROM phong_con WHERE con=?", "DELETE FROM cuoc WHERE ma=?", "DELETE FROM cuoc_cua WHERE cuoc=?", "DELETE FROM tin WHERE hoi_thoai=?", "DELETE FROM hoi_thoai WHERE ma=?"):
-            con.execute(lenh, (ma,))
+        for m in [*(x["ma"] for x in con.execute("SELECT ma FROM ban_cat WHERE cuoc=?", (ma,)).fetchall()), ma]:
+            for lenh in (f"DELETE FROM tin_dau WHERE tin IN {tin}", f"DELETE FROM ban WHERE tin IN {tin}", "DELETE FROM viec_dai WHERE hoi_thoai=?", "DELETE FROM the WHERE hoi_thoai=?", "DELETE FROM bao WHERE hoi_thoai=?", "UPDATE viec SET hoi_thoai='' WHERE hoi_thoai=?",
+                         "DELETE FROM phong_con WHERE con=?", "DELETE FROM cuoc WHERE ma=?", "DELETE FROM cuoc_cua WHERE cuoc=?", "DELETE FROM tin WHERE hoi_thoai=?", "DELETE FROM ban_cat WHERE ma=?", "DELETE FROM hoi_thoai WHERE ma=?"):
+                con.execute(lenh, (m,))
 
 
 def don_rac() -> None:
@@ -210,16 +218,35 @@ def kem_cau(l) -> str:
 
 
 # ---------- tua lại từ một câu ----------
+def _lam_tu(bo_nao: str, tin: dict) -> Iterator[tuple[list[dict], list[dict]]]:
+    """(các bước, các tệp đã đổi) của từng câu trả lời từ tin này trở đi, kể cả phần chuyên gia được nhờ đã làm."""
+    for t in kho.doc(bo_nao, "SELECT vet, cac_buoc FROM tin WHERE hoi_thoai=? AND vai='zero' AND so>=? ORDER BY so", tin["hoi_thoai"], tin["so"]):
+        nho = [c for v in json.loads(t["vet"]).get("mang", {}).get("cong_su", []) if v["tin"] and (c := kho.mot(bo_nao, "SELECT vet, cac_buoc FROM tin WHERE ma=?", v["tin"]))]
+        for x in (t, *nho):
+            yield json.loads(x["cac_buoc"]), json.loads(x["vet"]).get("mang", {}).get("tep", [])
+
+
 def _tep_sau(bo_nao: str, tin: dict) -> dict[str, dict]:
-    """Tệp Zero đã sửa hay xoá từ câu này trở đi, mỗi tệp kèm bản trước lần đổi đầu tiên. Kể cả phần chuyên gia được nhờ đã làm."""
+    """Tệp Zero đã sửa hay xoá từ tin này trở đi, mỗi tệp kèm bản trước lần đổi đầu tiên."""
     ra: dict[str, dict] = {}
-    for t in kho.doc(bo_nao, "SELECT vet FROM tin WHERE hoi_thoai=? AND vai='zero' AND so>? ORDER BY so", tin["hoi_thoai"], tin["so"]):
-        m = json.loads(t["vet"]).get("mang", {})
-        con = [json.loads(c["vet"]).get("mang", {}) for v in m.get("cong_su", []) if v["tin"] and (c := kho.mot(bo_nao, "SELECT vet FROM tin WHERE ma=?", v["tin"]))]
-        for x in [x for y in (m, *con) for x in y.get("tep", [])]:
-            if not x.get("moi"):  # tệp mới tinh thì không có bản trước để trả về
-                ra.setdefault(x["duong"], x)
+    for x in [x for _, tep_ in _lam_tu(bo_nao, tin) for x in tep_]:
+        if not x.get("moi"):  # tệp mới tinh thì không có bản trước để trả về
+            ra.setdefault(x["duong"], x)
     return ra
+
+
+def _da_lam(bo_nao: str, tin: dict) -> tuple[list[str], list[str]]:
+    """Việc có hậu quả đã làm xong từ tin này trở đi, bằng lời người đọc được: (đổi tệp, việc khác)."""
+    doi_tep, khac = {}, {}
+    for buoc, tep_ in _lam_tu(bo_nao, tin):
+        for b in buoc:
+            if b["trang_thai"] == "xong" and quyen.co_hau_qua(bo_nao, b):
+                (doi_tep if b["ten"] in sinh_tep.GHI else khac)[b["nhan"]] = 1
+        for x in tep_:  # tệp đổi bằng lệnh máy không có bước ghi riêng
+            ten = x["duong"].rsplit("/", 1)[-1]
+            if not any(ten in n for n in doi_tep):
+                doi_tep[f"{'Xoá' if x.get('rac') else 'Ghi'} {ten}"] = 1
+    return list(doi_tep), list(khac)
 
 
 @router.get("/api/tin/{ma}/tua-lai")
@@ -272,7 +299,8 @@ def _tra_tep(bo_nao: str, tin: dict) -> tuple[list[str], list[str]]:
 
 @router.post("/api/tin/{ma}/hoi-lai")
 async def hoi_lai(ma: str, chu: str = can(), tra_tep: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
-    """Sửa một câu ngay tại chỗ: câu đó và mọi tin sau nó sang một cuộc riêng trong Đã cất, câu mới chạy trong chính cuộc này."""
+    """Sửa một câu ngay tại chỗ: câu mới là một bản nữa của câu đó, bản cũ kèm mọi tin sau nó vẫn lật lại xem được."""
+    hoi_thoai.dua_len(b, ma)
     t = _cau_hoi(b, n["ma"], ma)
     h = hoi_thoai.cua_minh(b, n["ma"], t["hoi_thoai"])
     if not chu.strip():
@@ -282,15 +310,47 @@ async def hoi_lai(ma: str, chu: str = can(), tra_tep: bool = can(), n: dict = De
     for x in kho.doc(b, "SELECT ma FROM tin WHERE hoi_thoai=? AND trang_thai='dang'", h["ma"]):
         await luot.dung(x["ma"])
     tra, hong = await asyncio.to_thread(_tra_tep, b, t) if tra_tep else ([], [])
-    cu = hoi_thoai.tao(b, n["ma"], h["chuyen_gia"], ten=f"{h['ten'] or hoi_thoai.TEN_TRONG}, bản trước")
-    with kho.mo(b) as con:
-        con.execute("UPDATE the SET hoi_thoai=? WHERE hoi_thoai=? AND tin IN (SELECT ma FROM tin WHERE hoi_thoai=? AND so>=?)", (cu, h["ma"], h["ma"], t["so"]))
-        con.execute("UPDATE tin SET hoi_thoai=? WHERE hoi_thoai=? AND so>=?", (cu, h["ma"], t["so"]))
-        con.execute("UPDATE hoi_thoai SET phien=NULL WHERE ma=?", (h["ma"],))  # phiên Claude cũ còn nhớ các tin vừa cất
-        con.execute("UPDATE cuoc SET gon='', gon_so=0, gon_luc='' WHERE ma=? AND gon_so>=?", (h["ma"], t["so"]))
-    dat_cua(b, n["ma"], cu, cat_luc=kho.bay_gio())
-    doc_toi(b, n["ma"], cu)
-    return {**await luot.gui(b, n, h["ma"], chu, json.loads(t["tep"]), trang=json.loads(t["vet"]).get("trang")), "ban_truoc": cu, "da_tra": tra, "khong_tra": hong}
+    return {**await luot.gui(b, n, h["ma"], chu, json.loads(t["tep"]), trang=json.loads(t["vet"]).get("trang"), thay=t), "da_tra": tra, "khong_tra": hong}
+
+
+# ---------- trả lời lại, lật giữa các bản ----------
+def _cau_tra_loi(bo_nao: str, nguoi: str, ma: str) -> dict:
+    t = hoi_thoai.lay_tin(bo_nao, nguoi, ma)
+    if t["vai"] != "zero" or hoi_thoai.cua_minh(bo_nao, nguoi, t["hoi_thoai"])["loai"] == "team":
+        raise Loi("Chỉ trả lời lại được một câu của Zero trong cuộc riêng.")
+    if t["lan"] or "the" in json.loads(t["vet"]):
+        raise Loi("Câu này làm tiếp một việc đã giao nên không trả lời lại được.", "Cần gì thêm thì nhắn Zero một câu mới.", 409)
+    return t
+
+
+@router.get("/api/tin/{ma}/tra-loi-lai")
+def _xem_lai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    """Lần trước đã làm gì thật, để trang hỏi trước khi làm lại. Trống hết thì trả lời lại luôn."""
+    t = _cau_tra_loi(b, n["ma"], ma)
+    return {"tep": list(_tep_sau(b, t)), "da_lam": [x for ds in _da_lam(b, t) for x in ds]}
+
+
+@router.post("/api/tin/{ma}/tra-loi-lai")
+async def tra_loi_lai(ma: str, tra_tep: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
+    """Hỏi lại đúng câu đó, không sửa chữ. Câu trả lời cũ thành bản trước."""
+    hoi_thoai.dua_len(b, ma)
+    t = _cau_tra_loi(b, n["ma"], ma)
+    if any(l.hoi_thoai == t["hoi_thoai"] for l in luot.dang_chay.values()):
+        raise Loi("Zero còn đang trả lời trong cuộc này.", "Đợi xong hoặc bấm Dừng, rồi bấm lại.", 409)
+    doi_tep, khac = _da_lam(b, t)
+    tra, hong = await asyncio.to_thread(_tra_tep, b, t) if tra_tep else ([], [])
+    con = khac if tra_tep else [*doi_tep, *khac]
+    nhac = "[" + n["ten"] + " bấm Trả lời lại để có một câu trả lời khác cho câu dưới đây." + (f" Lần trước đã làm xong các việc sau và chúng vẫn còn nguyên, nên không làm lại việc nào, cần thì dùng luôn kết quả:\n{chr(10).join('- ' + x for x in con)}" if con else "") + (
+        f" Các tệp đã được trả về bản trước lần đó: {', '.join(tra)}." if tra else "") + "]\n" if con or tra else ""
+    return {**await luot.tra_loi_lai(b, n, t, nhac), "da_tra": tra, "khong_tra": hong}
+
+
+@router.post("/api/tin/{ma}/xem-ban")
+def _xem_ban(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    """Lật cuộc về bản có tin này. Câu nhắn sau đó nối vào bản này."""
+    hoi_thoai.lay_tin(b, n["ma"], ma)
+    hoi_thoai.dua_len(b, ma)
+    return {}
 
 
 # ---------- gợi ý câu tiếp theo, tên tự đặt ----------

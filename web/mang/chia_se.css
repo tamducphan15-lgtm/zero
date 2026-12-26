@@ -24,3 +24,5 @@ input.dia-chi { font-size: var(--fs-15); }
   .chung-dau a.nut { width: 40px; padding: 0; }
   .chung-dau a.nut span { display: none; }
 }
+.chia-cu, .chia-cu li { display: flex; flex-direction: column; gap: var(--space-10); }
+.chia-cu { padding-bottom: var(--space-14); border-bottom: 1px solid var(--ke); }

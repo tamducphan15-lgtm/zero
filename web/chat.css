@@ -58,6 +58,10 @@
 .ten-cuoc { min-width: 0; min-height: 32px; padding: 0 var(--space-8); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: 0; border-radius: var(--bo-8); color: var(--chu); font-weight: var(--fw-500); }
 .dau-ten-cuoc .nut-hinh { width: 28px; height: 32px; min-height: 0; color: var(--chu-mo); }
 .dau-ten-cuoc .nut-hinh svg { width: 14px; height: 14px; }
+.dau-chia { flex: none; margin-left: auto; }
+.dau-tin:not([hidden]) + .dau-chia { margin-left: var(--space-4); }
+.dau-chia .nut-hinh { position: relative; width: 32px; height: 32px; min-height: 0; color: var(--chu-phu); }
+.dau-chia .co-cham::after { content: ""; position: absolute; top: 5px; right: 4px; width: 7px; height: 7px; border: 1px solid var(--nen); border-radius: 50%; background: var(--nhan); }
 .dau-ten-cuoc input { width: min(360px, 60vw); min-height: 32px; padding: 0 var(--space-8); font-size: var(--fs-14); }
 .dau-tin { flex: 1 0 auto; max-width: 60%; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-4); margin-left: auto; padding-left: var(--space-12); }
 .ghim-dong { min-width: 0; max-width: 260px; display: flex; align-items: center; gap: var(--space-6); min-height: 32px; padding: 0 var(--space-8); background: none; border: 0; border-radius: var(--bo-8); font-size: var(--fs-14); color: var(--chu-phu); text-align: left; }
@@ -81,6 +85,13 @@
 .tin-nut time { white-space: nowrap; font-size: var(--fs-12); color: var(--text3); padding: 0 var(--space-8); }
 .tin.nguoi > .tin-nut { gap: 0; }
 .tin-nut .day { flex: 1; }
+/* Một câu có nhiều bản: "‹ 2/2 ›". Luôn hiện, vì đó là dấu cho biết còn bản khác */
+.tin-ban { display: inline-flex; align-items: center; color: var(--chu-mo); font-size: var(--fs-13); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tin-ban .nho-hinh { width: 26px; color: inherit; }
+.tin-ban .nho-hinh:disabled { opacity: 0.35; }
+.tin-ban .nho-hinh:not(:disabled):hover { color: var(--chu); }
+.hang-ban { display: flex; margin: 0 0 var(--space-4) calc(-1 * var(--space-6)); }
+.tin.zero:has(~ .tin:not(.noi-vao)) .nut-lai { display: none; } /* trả lời lại chỉ ở câu cuối; câu giữa cuộc thì sửa câu hỏi của nó */
 .tin.zero > .tin-duoi > .tin-nut { align-self: stretch; transition: opacity 0.16s; }
 /* Câu trả lời nằm thẳng trên trang. Bảng, mã, biểu đồ được rộng hơn cột chữ khi cột quá hẹp cho nó */
 .zero > .van-ban > :is(.khung-bang, .khoi-ma) { width: fit-content; min-width: 100%; max-width: min(960px, 50cqw + 50% - 18px); }
@@ -304,6 +315,7 @@
 .van-ban :is(th, td):last-child { padding-right: 0; }
 .van-ban th { font-weight: var(--fw-500); color: var(--chu-phu); white-space: nowrap; border-bottom-color: var(--ke-dam); }
 .van-ban td:first-child { color: var(--chu); }
+.van-ban td.lien { white-space: nowrap; }
 .van-ban .phai { text-align: right; font-variant-numeric: tabular-nums; }
 .van-ban .giua { text-align: center; padding: 9px var(--space-10); }
 .xep-cot { display: inline-flex; align-items: center; gap: var(--space-4); padding: 0; background: none; border: 0; color: inherit; font: inherit; }
@@ -452,6 +464,17 @@ th[aria-sort="ascending"] .xep-cot svg { transform: rotate(180deg); }
   .soan { padding: 0 var(--space-8) max(8px, env(safe-area-inset-bottom)); }
   .dau-cot { min-height: 44px; padding: 0 var(--space-4); }
   .dau-ten-cuoc, .dau-cot:not(:has(> :is(.dau-cuoc, .dau-tin):not([hidden]))) { display: none; } /* tên cuộc đã nằm trên thanh trên */
+  .dau-chia { display: none; } /* đã có trong thực đơn của tên cuộc */
+  /* Tên cuộc trên thanh trên: chạm là ra tấm trượt từ đáy, đủ mọi việc với cuộc này */
+  .tieu-de:has(> .ten-nho) { flex: 1; }
+  .ten-nho { display: flex; min-width: 0; }
+  .ten-nho > .nut { min-width: 0; min-height: 44px; flex-direction: row-reverse; gap: var(--space-4); padding: 0 var(--space-6); background: none; border: 0; font-size: var(--fs-16); font-weight: var(--fw-500); }
+  .ten-nho > .nut span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .ten-nho > .nut svg { flex: none; width: 14px; height: 14px; color: var(--chu-mo); }
+  .ten-nho > input { width: 100%; min-height: 40px; font-size: var(--fs-16); }
+  .tep-don.tam-day { position: fixed; inset: auto 0 0 !important; width: 100%; max-width: none; padding: var(--space-8) var(--space-8) max(var(--space-12), env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: var(--bo-16) var(--bo-16) 0 0; }
+  .tep-don.tam-day > * { min-height: 48px; font-size: var(--fs-16); }
+  .tep-don.tam-day::backdrop { background: var(--man-che); }
   .soan-the { padding: var(--space-12) var(--space-10) var(--space-6) var(--space-14); }
   .soan-nut { margin-top: var(--space-6); }
   .soan-nut > .tron { margin-left: calc(-1 * var(--space-12)); }
@@ -484,9 +507,9 @@ th[aria-sort="ascending"] .xep-cot svg { transform: rotate(180deg); }
 }
 /* Câu cũ trên máy tính: hàng nút chỉ hiện khi rê tới, câu cuối thì luôn hiện */
 @media (hover: hover) {
-  .tin.zero:has(~ .tin) > .tin-duoi > .tin-nut, .tin.nguoi > .tin-nut { opacity: 0; }
-  .tin.nguoi > .tin-nut { transition: opacity 0.16s; }
-  .tin.nguoi:is(:hover, :focus-within) > .tin-nut { opacity: 1; }
+  .tin.zero:has(~ .tin) > .tin-duoi > .tin-nut, .tin.nguoi > .tin-nut > :not(.tin-ban) { opacity: 0; }
+  .tin.nguoi > .tin-nut > :not(.tin-ban) { transition: opacity 0.16s; }
+  .tin.nguoi:is(:hover, :focus-within) > .tin-nut > :not(.tin-ban) { opacity: 1; }
   .tin.zero:is(:hover, :focus-within) > .tin-duoi > .tin-nut { opacity: 1; }
 }
 @media (hover: hover) and (min-width: 861px) { .tin.nguoi > .tin-nut { margin-bottom: -14px; } }

@@ -14,10 +14,11 @@ const chaCua = (duong) => duong.slice(0, Math.max(0, duong.lastIndexOf("/")));
 const q = (duong) => "duong=" + encodeURIComponent(duong);
 
 // Nút mở một bảng việc nhỏ. ds() trả về [hình, tên, việc hoặc địa chỉ tải về]
-export function thucDon(ten, hinh, ds, { chu } = {}) {
+// tam: ở điện thoại thì là tấm trượt từ đáy
+export function thucDon(ten, hinh, ds, { chu, tam } = {}) {
   const n = chu ? nut(ten, mo, { bt: hinh, "aria-haspopup": "menu" }) : nutHinh(hinh, ten, mo, { "aria-haspopup": "menu" });
   function mo() {
-    const m = h("div", { class: "tep-don", popover: "auto", role: "menu" }, ds().filter(Boolean).map(([bt, chu_, viec, nguy]) => typeof viec === "string"
+    const m = h("div", { class: "tep-don" + (tam ? " tam-day" : ""), popover: "auto", role: "menu" }, ds().filter(Boolean).map(([bt, chu_, viec, nguy]) => typeof viec === "string"
       ? h("a", { role: "menuitem", href: viec, download: "", onclick: () => m.hidePopover() }, bieu(bt), chu_) : h("button", { type: "button", role: "menuitem", class: nguy && "nguy", onclick: () => { m.hidePopover(); viec(); } }, bieu(bt), chu_)));
     m.addEventListener("toggle", (e) => { if (e.newState === "closed") boSau(m); });
     m.addEventListener("keydown", (e) => {
@@ -29,7 +30,7 @@ export function thucDon(ten, hinh, ds, { chu } = {}) {
     const b = n.getBoundingClientRect(), r = m.getBoundingClientRect();
     m.style.left = Math.max(8, Math.min(b.left, innerWidth - r.width - 8)) + "px";
     m.style.top = (b.bottom + r.height + 8 > innerHeight ? Math.max(8, b.top - r.height - 4) : b.bottom + 4) + "px";
-    m.firstChild.focus({ focusVisible: false });
+    m.firstChild.focus();
   }
   return n;
 }

@@ -1,6 +1,7 @@
 """Hội thoại và tin nhắn."""
 import json
 import re
+import time
 from itertools import takewhile
 
 from . import cach_lam, hoc, kho, luot, telegram, viec_dai
@@ -73,7 +74,9 @@ def doi(bo_nao: str, nguoi: str, ma: str, **cot) -> None:
 
 def mo(bo_nao: str, nguoi: str, ma: str) -> dict:
     h, c = lay(bo_nao, nguoi, ma), kho.mot(bo_nao, "SELECT * FROM cuoc WHERE ma=?", ma)
-    return {"ma": ma, "ten": h["ten"] or TEN_TRONG, "gon": {"chu": c["gon"], "luc": c["gon_luc"], "sau": (kho.mot(bo_nao, "SELECT ma FROM tin WHERE so=?", c["gon_so"]) or {"ma": ""})["ma"]} if c and c["gon"] else None, "chuyen_gia": cong_su.gon(bo_nao, h["chuyen_gia"]), "loai": h["loai"], "du_an": kho.mot(bo_nao, "SELECT d.ma, d.ten, d.hinh FROM phong_con c JOIN du_an d ON d.ma=c.phong WHERE c.con=?", ma), "cua_toi": h["nguoi"] == nguoi, "dau": luot.dau(bo_nao, ma), "tin": [t | luot.hien_tai(t["ma"]) if t["trang_thai"] == "dang" else t for t in tin_ra(bo_nao, *kho.doc(bo_nao, "SELECT * FROM tin WHERE hoi_thoai=? ORDER BY so", ma))],
+    if h["loai"] == "ban":  # liên kết cũ trỏ vào một bản không còn xem: trang mở cuộc của nó, tới đúng bản đó
+        return kho.mot(bo_nao, "SELECT k.cuoc, t.ma tin FROM ban_cat k JOIN tin t ON t.hoi_thoai=k.ma WHERE k.ma=? ORDER BY t.so LIMIT 1", ma)
+    return {"ma": ma, "chia_se": bool(kho.mot("", "SELECT 1 FROM chia_se WHERE bo_nao=? AND loai='chat' AND goc=? AND nguoi=? AND thu_hoi=0 AND het_han>?", bo_nao, ma, nguoi, time.time())), "ten": h["ten"] or TEN_TRONG, "gon": {"chu": c["gon"], "luc": c["gon_luc"], "sau": (kho.mot(bo_nao, "SELECT ma FROM tin WHERE so=?", c["gon_so"]) or {"ma": ""})["ma"]} if c and c["gon"] else None, "chuyen_gia": cong_su.gon(bo_nao, h["chuyen_gia"]), "loai": h["loai"], "du_an": kho.mot(bo_nao, "SELECT d.ma, d.ten, d.hinh FROM phong_con c JOIN du_an d ON d.ma=c.phong WHERE c.con=?", ma), "cua_toi": h["nguoi"] == nguoi, "dau": luot.dau(bo_nao, ma), "tin": [t | luot.hien_tai(t["ma"]) if t["trang_thai"] == "dang" else t for t in tin_ra(bo_nao, *kho.doc(bo_nao, "SELECT * FROM tin WHERE hoi_thoai=? ORDER BY so", ma))],
             "the": [the_ra(t) for t in kho.doc(bo_nao, "SELECT * FROM the WHERE hoi_thoai=? ORDER BY rowid", ma)]}
 
 
@@ -81,6 +84,10 @@ def tin_ra(bo_nao: str, *tin: dict) -> list[dict]:
     ma = [t["ma"] for t in tin]
     bai, dai, cach = hoc.cua_tin(bo_nao, ma), viec_dai.cua_tin(bo_nao, ma), cach_lam.cua_tin(bo_nao, ma)
     dau = {d["tin"]: d for d in kho.doc(bo_nao, f"SELECT tin, cam_xuc, ghim_luc FROM tin_dau WHERE tin IN ({','.join('?' * len(ma))})", *ma)}
+    ban: dict[str, list[str]] = {}
+    for x in kho.doc(bo_nao, f"SELECT b.tin, b.nhom FROM ban b JOIN tin t ON t.ma=b.tin WHERE b.nhom IN (SELECT nhom FROM ban WHERE tin IN ({','.join('?' * len(ma))})) ORDER BY t.so", *ma):
+        ban.setdefault(x["nhom"], []).append(x["tin"])
+    cac_ban = {m: ds for ds in ban.values() if len(ds) > 1 for m in ds}
     vet = {t["ma"]: json.loads(t["vet"]) for t in tin}
     ai = {m: cong_su.gon(bo_nao, m) for m in {v.get("ai") for v in vet.values()} if m}
     ten = {n["ma"]: n["ten"] for n in nguoi_.danh_sach()} if any("nguoi" in v for v in vet.values()) else {}
@@ -89,7 +96,7 @@ def tin_ra(bo_nao: str, *tin: dict) -> list[dict]:
         v, d = vet[t["ma"]], dau.get(t["ma"], {"cam_xuc": "", "ghim_luc": ""})
         trang = v.get("trang") or {}
         ra.append({**_mot_tin(t, v), "nguoi": ten.get(v.get("nguoi"), ""), "ai": ai.get(v.get("ai")), "bai_hoc": bai.get(t["ma"], []), "dai": dai.get(t["ma"]), "hoi_luu": cach.get(t["ma"]), "sua_cach": v.get("sua_cach"),
-                   "cam_xuc": d["cam_xuc"], "ghim": bool(d["ghim_luc"]), "trich": trang.get("trich") or "", "lenh": (trang.get("lenh") or {}).get("ma", ""), "noi": v.get("noi", ""), "cat_cut": bool(v.get("cat_cut"))})
+                   "cam_xuc": d["cam_xuc"], "ghim": bool(d["ghim_luc"]), "trich": trang.get("trich") or "", "lenh": (trang.get("lenh") or {}).get("ma", ""), "noi": v.get("noi", ""), "cat_cut": bool(v.get("cat_cut")), "ban": cac_ban.get(t["ma"], [])})
     return ra
 
 
@@ -116,16 +123,64 @@ def lay_tin(bo_nao: str, nguoi: str, ma: str) -> dict:
 
 
 def them_tin(bo_nao: str, hoi_thoai: str, vai: str, chu: str = "", tep: list | None = None, tra_loi_cho: str | None = None,
-             lan: str | None = None, vet: dict | None = None, tg: dict | None = None) -> dict:
-    """`tg`: {chat, so} khi câu trả lời này phải gửi về Telegram, `so` là các tin nhắn tới đã gom thành câu hỏi."""
+             lan: str | None = None, vet: dict | None = None, tg: dict | None = None, thay: dict | None = None) -> dict:
+    """`tg`: {chat, so} khi câu trả lời này phải gửi về Telegram, `so` là các tin nhắn tới đã gom thành câu hỏi. `thay`: tin mà tin này là bản mới của nó, bản cũ cất đi cùng mọi tin sau nó."""
     ma, luc = kho.ma_moi(), kho.bay_gio()
     with kho.mo(bo_nao) as con:
+        if thay:
+            con.execute("INSERT OR IGNORE INTO ban(tin, nhom) VALUES(?1, ?1)", (thay["ma"],))
+            con.execute("INSERT INTO ban(tin, nhom) SELECT ?, nhom FROM ban WHERE tin=?", (ma, thay["ma"]))
+            _cat_ban(con, hoi_thoai, thay["so"])
         con.execute("INSERT INTO tin(ma, hoi_thoai, vai, chu, tep, trang_thai, luc, tra_loi_cho, lan, vet) VALUES(?,?,?,?,?,?,?,?,?,?)",
                     (ma, hoi_thoai, vai, chu, json.dumps(tep or [], ensure_ascii=False), "xong" if vai == "nguoi" else "dang", luc, tra_loi_cho, lan, json.dumps(vet or {})))
         con.execute("UPDATE hoi_thoai SET luc=? WHERE ma=?", (luc, hoi_thoai))
         if tg:
             telegram.ghi_cung(con, tg, ma)
     return kho.mot(bo_nao, "SELECT * FROM tin WHERE ma=?", ma)
+
+
+# ---------- các bản của một câu ----------
+# Sửa một câu, hay bảo Zero trả lời lại, là câu đó có thêm một bản. `ban` giữ tin đứng đầu của từng bản, các bản của cùng một câu chung `nhom`.
+# Mã cuộc luôn chỉ chứa tin của bản đang xem. Bản không xem (tin đầu của nó và mọi tin theo sau) nằm ở một dòng `hoi_thoai` riêng, loai='ban', `ban_cat` nói nó thuộc cuộc nào.
+# Nhờ vậy nơi nào đọc tin theo mã cuộc cũng thấy đúng bản đang xem mà không phải tự lọc. Thẻ, việc dài, bản nén và phiên Claude dời đi, dời về cùng các tin của chúng.
+def _doi_cho(con, tu: str, sang: str, tu_so: int = 0) -> None:
+    for bang in ("the", "viec_dai"):
+        con.execute(f"UPDATE {bang} SET hoi_thoai=? WHERE hoi_thoai=? AND tin IN (SELECT ma FROM tin WHERE hoi_thoai=? AND so>=?)", (sang, tu, tu, tu_so))
+    con.execute("UPDATE tin SET hoi_thoai=? WHERE hoi_thoai=? AND so>=?", (sang, tu, tu_so))
+    con.execute("UPDATE hoi_thoai SET phien=(SELECT phien FROM hoi_thoai WHERE ma=?) WHERE ma=?", (tu, sang))
+    con.execute("UPDATE hoi_thoai SET phien=NULL WHERE ma=?", (tu,))
+    con.execute("INSERT INTO cuoc(ma, gon, gon_so, gon_luc) SELECT ?, gon, gon_so, gon_luc FROM cuoc WHERE ma=? AND gon<>'' AND gon_so>=? ON CONFLICT(ma) DO UPDATE SET gon=excluded.gon, gon_so=excluded.gon_so, gon_luc=excluded.gon_luc", (sang, tu, tu_so))
+    con.execute("UPDATE cuoc SET gon='', gon_so=0, gon_luc='' WHERE ma=? AND gon_so>=?", (tu, tu_so))
+
+
+def _cat_ban(con, cuoc: str, tu_so: int) -> None:
+    cho = kho.ma_moi()
+    con.execute("INSERT INTO hoi_thoai(ma, nguoi, ten, an, luc, loai) SELECT ?, nguoi, ten, 1, luc, 'ban' FROM hoi_thoai WHERE ma=?", (cho, cuoc))
+    con.execute("INSERT INTO ban_cat(ma, cuoc) VALUES(?, ?)", (cho, cuoc))
+    _doi_cho(con, cuoc, cho, tu_so)
+
+
+def dua_len(bo_nao: str, tin: str) -> None:
+    """Cho cuộc về bản có tin này. Đang xem đúng bản đó rồi thì không làm gì."""
+    with kho.mo(bo_nao) as con:
+        _dua_len(con, tin)
+
+
+def _dua_len(con, tin: str) -> None:
+    k = con.execute("SELECT k.* FROM tin t JOIN ban_cat k ON k.ma=t.hoi_thoai WHERE t.ma=?", (tin,)).fetchone()
+    if not k:
+        return
+    if any(l.hoi_thoai in (k["ma"], k["cuoc"]) for l in luot.dang_chay.values()):
+        raise Loi("Zero còn đang trả lời trong cuộc này.", "Đợi xong hoặc bấm Dừng, rồi xem bản khác.", 409)
+    dau = "(SELECT min(so) FROM tin WHERE hoi_thoai={})"
+    # Bản cùng câu đang được thay chỗ: nó nằm ngay trong cuộc, hay nằm giữa một bản khác cũng đang cất. Trường hợp sau thì đưa bản kia lên trước
+    nay = con.execute(f"""SELECT t.ma, t.so FROM ban b JOIN tin t ON t.ma=b.tin WHERE b.nhom=(SELECT nhom FROM ban JOIN tin x ON x.ma=ban.tin WHERE x.so={dau.format('?')})
+        AND t.hoi_thoai<>? AND (t.hoi_thoai=? OR t.so>{dau.format('t.hoi_thoai')})""", (k["ma"], k["ma"], k["cuoc"])).fetchone()
+    _dua_len(con, nay["ma"])
+    _cat_ban(con, k["cuoc"], nay["so"])
+    _doi_cho(con, k["ma"], k["cuoc"])
+    for lenh in ("DELETE FROM cuoc WHERE ma=?", "DELETE FROM ban_cat WHERE ma=?", "DELETE FROM hoi_thoai WHERE ma=?"):
+        con.execute(lenh, (k["ma"],))
 
 
 def ten_tu_cau(chu: str) -> str:

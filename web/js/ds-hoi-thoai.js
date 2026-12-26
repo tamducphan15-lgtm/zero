@@ -5,13 +5,14 @@ import { thucDon } from "./tep/xem.js";
 import { oDuAn, chuyenDuAn } from "./du-an.js";
 import { ngayGio } from "./ngay-gio.js";
 import { troi } from "./troi.js";
+import { gop } from "./mang.js";
 
 const CHUA_TEN = "Cuộc trò chuyện mới", TEN_KHO = { cat: "Đã cất", rac: "Thùng rác" };
 const duong = (ma) => "/hoi-thoai/" + encodeURIComponent(ma), CUOC = (ma) => "/cuoc/" + encodeURIComponent(ma);
 
 const GAN = 40; // thanh bên bày bấy nhiêu cuộc, còn nữa thì "Xem tất cả"
 
-// baoTen(ten): tên cuộc đang mở, để tiêu đề hiện theo. day: { goc, doiXong } thì là trang Mọi cuộc vẽ vào goc, bỏ trống là danh sách trên thanh bên; doiXong: vừa đổi gì thì thanh bên đọc lại
+// baoTen(ten, ma): tên của cuộc đang mở, để tiêu đề hiện theo. day: { goc, doiXong } thì là trang Mọi cuộc vẽ vào goc, bỏ trống là danh sách trên thanh bên; doiXong: vừa đổi gì thì thanh bên đọc lại
 export function taoDsHoiThoai(moCuoc, baoTen, day) {
   let ds = [], cua = null, kho = "", chon = null, // cua: đang xem các cuộc với chuyên gia này, trống là với Zero; kho: "" | "cat" | "rac"
     tenChon = null, hen = 0, lanTai = 0, dangSua = null, keo = null, daTai = false; // daTai: đã có danh sách lần đầu
@@ -62,8 +63,8 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
   let vuaGhim = null; // { ma, co }: cuộc vừa ghim hay bỏ ghim, khi danh sách mới về thì các dòng trượt sang chỗ mới thay vì nhảy
   const ghim = (c) => { const viec = lam(c.ma, { ghim: !c.ghim }, null, null, `${c.ghim ? "Đã bỏ ghim" : "Đã ghim"} ${c.ten || CHUA_TEN}`); return ["cam", c.ghim ? "Bỏ ghim" : "Ghim lên đầu", () => { vuaGhim = { ma: c.ma, co: !c.ghim }; return viec(); }]; };
   const viec = (c) => kho === "rac" ? [["thu_lai", "Lấy lại", () => layLai(c)], ["xoa", "Xoá hẳn", () => hoiXoa(`Xoá hẳn "${c.ten}"?`, "Mọi tin trong cuộc này mất luôn, không lấy lại được. Tệp Zero đã làm vẫn còn ở trang Tệp.", "Xoá hẳn", async () => { await goi("DELETE", CUOC(c.ma)); doiXong(); })]]
-    : c.nguoi ? [ghim(c), ["tai_ve", "Xuất ra tệp", taiVe(c)]] : [["sua", "Đổi tên", () => { dangSua = c.ma; ve(); }], ghim(c), ["cham", c.chua_doc ? "Đánh dấu đã đọc" : "Đánh dấu chưa đọc", lam(c.ma, { da_doc: c.chua_doc }, null, null, `${c.chua_doc ? "Đã đọc" : "Chưa đọc"}: ${c.ten || CHUA_TEN}`)],
-      ["thu_muc", c.du_an ? "Chuyển dự án" : "Đưa vào dự án", () => chuyenDuAn(c, doiXong)], ["tai_ve", "Xuất ra tệp", taiVe(c)], ["cat", c.cat_luc ? "Đưa ra lại" : "Cất đi", lam(c.ma, { cat: !c.cat_luc }, c.cat_luc ? `Đã đưa ra lại "${gonTen(c.ten)}".` : `Đã cất "${gonTen(c.ten)}".`, { cat: !!c.cat_luc })], ["xoa", "Xoá", () => xoa(c)]];
+    : c.nguoi ? [ghim(c), ...gop.viecCuoc.map((f) => f(c)), ["tai_ve", "Xuất ra tệp", taiVe(c)]] : [["sua", "Đổi tên", () => { dangSua = c.ma; ve(); }], ghim(c), ["cham", c.chua_doc ? "Đánh dấu đã đọc" : "Đánh dấu chưa đọc", lam(c.ma, { da_doc: c.chua_doc }, null, null, `${c.chua_doc ? "Đã đọc" : "Chưa đọc"}: ${c.ten || CHUA_TEN}`)],
+      ["thu_muc", c.du_an ? "Chuyển dự án" : "Đưa vào dự án", () => chuyenDuAn(c, doiXong)], ...gop.viecCuoc.map((f) => f(c)), ["tai_ve", "Xuất ra tệp", taiVe(c)], ["cat", c.cat_luc ? "Đưa ra lại" : "Cất đi", lam(c.ma, { cat: !c.cat_luc }, c.cat_luc ? `Đã đưa ra lại "${gonTen(c.ten)}".` : `Đã cất "${gonTen(c.ten)}".`, { cat: !!c.cat_luc })], ["xoa", "Xoá", () => xoa(c)]];
 
   // Mỗi cuộc một dòng dựng một lần, đổi gì sửa nấy: danh sách tải lại lúc nào cũng được mà không mất cú bấm đang dở, không mất chỗ con trỏ của người đang mở thực đơn
   const cacO = new Map(), cacNhom = new Map(); // mã cuộc → { li, a, k }; tên nhóm → [h3, ul]
@@ -149,7 +150,7 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
     traCho(giu);
     xemHet.hidden = !!cua || !ds.length;
     duAn?.nap();
-    if (chon) baoTen((tenChon = tim(chon)?.ten || tenChon) || CHUA_TEN);
+    if (chon) baoTen((tenChon = tim(chon)?.ten || tenChon) || CHUA_TEN, chon);
   }
 
   async function layLai(c) { try { await goi("POST", duong(c.ma) + "/lay-lai"); } catch (e) { return baoLoi(e); } bao(`Đã lấy lại "${gonTen(c.ten)}".`); doiXong(); }
@@ -183,7 +184,7 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
   return {
     trangDuAn(ma) { daMo = ma; toDuAn(); },
     el, duAn: duAn?.el, lamMoi, datTen, ganDay: () => (cua || kho || oTim.value ? [] : ds.filter((c) => !c.viec && c.ma !== chon).sort((a, b) => (a.luc < b.luc ? 1 : -1)).slice(0, 3)), // cho Ctrl K
-    viec: () => (tim(chon) ? viec(tim(chon)) : []),
+    ten: (ma) => tim(ma)?.ten || "", viec: () => (tim(chon) ? viec(tim(chon)) : []),
     daDoc(ma) { goi("PATCH", CUOC(ma), { da_doc: true }).catch(() => {}); if (tim(ma)?.chua_doc) doi(ma, { chua_doc: false }); },
     cua(c) {
       if (c?.ma === cua?.ma) return;

@@ -109,7 +109,7 @@ def _cac_luot(bo_nao: str, tu: str) -> list[dict]:
     ds = kho.doc(bo_nao, """SELECT substr(t.luc, 1, 10) ngay, json_extract(t.vet, '$.tien') tien, ifnull(json_extract(t.vet, '$.token_vao'), 0) vao, ifnull(json_extract(t.vet, '$.token_dem'), 0) dem,
             ifnull(json_extract(t.vet, '$.token_ra'), 0) ra, ifnull(json_extract(t.vet, '$.model'), '') model, h.loai, h.chuyen_gia, h.ma hoi_thoai, h.ten cuoc, v.ma viec, v.ten ten_viec, t.chu LIKE ? im,
             EXISTS(SELECT 1 FROM tg_di WHERE loai='tra' AND khoa=t.ma) tg, (SELECT count(*) FROM json_each(t.cac_buoc) WHERE value ->> '$.ten' IN ('Read', 'Grep', 'Glob', 'doc_tep')) mo_tep
-        FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai LEFT JOIN lan_chay c ON c.ma=t.lan LEFT JOIN viec v ON v.ma=c.viec
+        FROM tin t LEFT JOIN ban_cat k ON k.ma=t.hoi_thoai JOIN hoi_thoai h ON h.ma=ifnull(k.cuoc, t.hoi_thoai) LEFT JOIN lan_chay c ON c.ma=t.lan LEFT JOIN viec v ON v.ma=c.viec
         WHERE t.vai='zero' AND t.trang_thai<>'dang' AND t.luc>=? AND json_extract(t.vet, '$.token_vao')>0""", chu_dong.IM + "%", tu)
     for x in ds:
         x["nguon"] = "lich" if x["viec"] else {"nen": "giao", "": "telegram" if x["tg"] else "chat"}.get(x["loai"], x["loai"])
