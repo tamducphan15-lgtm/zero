@@ -248,7 +248,7 @@ def test_tao_chatbot_tren_trang_tu_kenh_trong_toi_luc_bot_truc(p, tam, hang):  #
     p.get_by_label("Bán gì, giá bao nhiêu").fill(TIEM["ban"])
     p.get_by_role("button", name="Lưu và thử").click()
     expect(p.get_by_text("Bot đọc được 2 món có giá.")).to_be_visible()
-    p.get_by_role("link", name="Sửa điều bot biết").click()
+    p.get_by_role("link", name="Sửa lời bot").click()
     expect(p.get_by_label("Bán gì, giá bao nhiêu")).to_have_value(TIEM["ban"])
     p.get_by_role("link", name="Thử").click()
     giu = []

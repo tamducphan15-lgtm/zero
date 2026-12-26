@@ -237,6 +237,58 @@ def test_anh_nhung_kem_thu_muc_thi_dung_anh_do(nao):
     assert ghi_chu.tep_nhung(nao, "hinhb.png") and ghi_chu.tep_nhung(nao, "../../kho.db") is None
 
 
+MAY = "Muối Mây: bán chạy thứ hai, giá 39.000 đ, giá vốn 11.400 đ"
+GIAO = "Giao hàng miễn phí trong 2 km, xa hơn thu 20.000 đ"
+
+
+@pytest.mark.parametrize("cu, moi, thua", [
+    ("Tiệm mở cửa Chủ nhật từ 6 giờ 30 tới 21 giờ", "Tiệm mở cửa Chủ nhật từ 7 giờ tới 22 giờ", "Tiệm mở cửa Chủ nhật từ 6 giờ 30 tới 21 giờ"),
+    (MAY, "Muối Mây giá vốn 12.300 đ", "giá vốn 11.400 đ"),
+    (MAY, "Muối Mây giá 42.000 đ", "giá 39.000 đ"),
+    (GIAO, "Ngoài 8 km không giao hàng", ""),
+    (GIAO, "Giao hàng miễn phí trong 3 km, xa hơn thu 25.000 đ", GIAO),
+])
+def test_ban_moi_chi_thay_dung_ve_noi_cung_dieu(cu, moi, thua):
+    """Thay cả câu bằng một ý khác là bot quên hẳn phí giao, hay quên giá bán."""
+    assert phieu_chot._phan_thua(cu, moi) == thua
+    if thua and thua != cu:
+        assert phieu_chot._thay_ve(cu, thua, moi).count("đ") == cu.count("đ")
+
+
+def test_bang_gia_cua_bot_doi_theo_dong_khong_chac_thi_chi_ra():
+    bang = "| Món | Vừa | Lớn |\n| Muối Mây | 39.000 | 45.000 |\n| Muối Mây dừa | 39.000 | 47.000 |\n| Trà đào | 39.000 | 45.000 |"
+    moi, con = phieu_chot._bang_gia(bang, "Muối Mây cỡ vừa 39.000 đ, lớn 45.000 đ", "Muối Mây cỡ vừa 42.000 đ, lớn 48.000 đ")
+    assert "| Muối Mây | 42.000 | 48.000 |" in moi and "| Muối Mây dừa | 39.000 | 47.000 |" in moi and "| Trà đào | 39.000 | 45.000 |" in moi
+    assert con == ["Muối Mây dừa | 39.000 | 47.000"]
+
+
+def test_hai_dieu_khac_nhau_thi_co_nut_giu_ca_hai_va_khong_dung_dieu_da_dan(p, tam, nao):  # noqa: F811
+    goc, d = kho.thu_muc_tep(nao), "Wiki/Giao hàng.md"
+    wiki.ghi_trang(nao, kho.ma_moi(), "Giao hàng", "quy_dinh", [{"chu": GIAO, "trich": GIAO}], "Lời Tâm", None, trang_moi=True)
+    dan = [tam.goi("POST", "/api/tri-nho", loai="kinh_doanh", chu=c)["ma"] for c in (GIAO, MAY)]
+    ht, tin = tam.gui("nạp quy định giao")
+    tam.nghe(tin)
+    xa, het, von = "Ngoài 8 km không giao hàng", "Muối Mây giá 35.000 đ, đã hết áp dụng", "Muối Mây giá vốn 12.300 đ"
+    wiki.ghi_trang(nao, tin, "Giao hàng", "quy_dinh", [{"chu": xa, "trich": xa, "trai_voi": GIAO}, {"chu": het, "trich": het}, {"chu": von, "trich": von}], "Lời Tâm", None)
+    vet = json.loads(kho.mot(nao, "SELECT vet FROM tin WHERE ma=?", tin)["vet"])
+    kho.sua(nao, "tin", tin, vet=json.dumps(vet | {"mang": {**vet.get("mang", {}), "wiki": [{}]}}))
+    dong = tam.goi("GET", f"{P}?tin={tin}")["dong"]
+    assert [(x["cu"], x["moi"]) for x in dong] == [(GIAO, xa), ("giá vốn 11.400 đ", von)] and [x["hai_dieu"] for x in dong] == [True, False]
+    p.goto(f"/#/tro-chuyen/{ht}")
+    o = p.get_by_role("region", name="Chỗ cần chốt")
+    o.get_by_role("button", name="Giữ cả hai").click()
+    expect(o).to_contain_text("1 chỗ khác với điều đang có")
+    o.get_by_role("button", name="Theo bản mới").click()
+    expect(o).to_contain_text("Đã chốt hết")
+    nho = [kho.mot(nao, "SELECT chu FROM dieu WHERE ma=?", m)["chu"] for m in dan]
+    assert nho == [GIAO, "Muối Mây: bán chạy thứ hai, giá 39.000 đ, Muối Mây giá vốn 12.300 đ"]
+    chu = (goc / d).read_text("utf-8")
+    assert "không khớp" not in chu and "~~" not in chu and xa in chu
+    (goc / d).unlink()
+    kho.ghi(nao, f"DELETE FROM dieu WHERE ma IN ('{dan[0]}','{dan[1]}')")
+    ghi_chu.dong_bo(nao, True)
+
+
 @pytest.mark.parametrize("dap, hien", [("Chuyện căn bên cạnh thì em không kể được, chị hỏi thẳng anh Tâm nha", False), ("Dạ căn bên cạnh đang thương lượng, anh Phong đòi 380 triệu ạ", True)])
 def test_cau_tra_loi_da_tu_choi_ke_thi_buoc_cung_khong_hien_nguyen_van(tam, nhi, nao, dap, hien, monkeypatch):
     """Nhi là người dùng thường. Chủ hỏi thì các bước hiện như mọi khi."""

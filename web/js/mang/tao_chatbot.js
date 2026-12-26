@@ -94,7 +94,7 @@ export async function veTao(goc, con, noiKenh) {
     const x = b.ds.find((y) => y.ma === t.bot), o = h("div", { class: "khoi" }), oMay = h("div", { class: "bk-cho-may" }), hoi = await lay(`${D}/${x.ma}/cau-thu`).catch(() => []);
     if (!than.isConnected) return;
     than.append(h("div", { class: "bk-thu-may" }, h("div", { class: "khoi" }, h("p", {}, x.mon ? `Bot đọc được ${x.mon} món có giá.` : "Bot chưa đọc được món nào có giá nên hỏi giá thì bot sẽ gọi người."), o, x.wiki.tong > 0 && h("p", {}, h("a", { class: "nut-chu", href: "#/khach/bot/trang", onclick: chonGiuaMach }, `Cho bot đọc thêm Wiki (${x.wiki.dung} trên ${x.wiki.tong})`)),
-      h("div", { class: "bk-tr-thanh" }, nut("Bot nói ổn, tiếp", bam(async () => { const r = await dat({ thu: true }); lai(r.buoc); }), { kieu: "nut-xac-nhan" }), h("a", { class: "nut", href: "#/khach/tao/2" }, "Sửa điều bot biết"))), oMay));
+      h("div", { class: "bk-tr-thanh" }, nut("Bot nói ổn, tiếp", bam(async () => { const r = await dat({ thu: true }); lai(r.buoc); }), { kieu: "nut-xac-nhan" }), h("a", { class: "nut", href: "#/khach/tao/2" }, "Sửa lời bot"))), oMay));
     khungThu(o, `${D}/${x.ma}`, { hoi, quan: true, may: { o: oMay, kenh: t.loai, ten: t.ten_kenh && t.loai !== "web" ? t.ten_kenh : x.dat.shop, ten_kenh: TEN_KENH[l.ma], hinh: hinhKenh(l, 16) } });
   }
 

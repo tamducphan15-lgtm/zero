@@ -41,6 +41,32 @@ def _cung_chuyen(a: str, b: str) -> bool:
     return wiki._giong(a, b) >= CUNG_CHUYEN
 
 
+_SO = re.compile(r"\d{1,2}\s*(?:giờ|h\b|:)\s*\d{0,2}|\d+(?:[.,]\d+)*")  # 6 giờ 30 là một con số
+_HET = re.compile(r"hết (?:áp dụng|hiệu lực)|không còn (?:áp dụng|đúng|dùng)|(?:quy định|giá|bản) cũ\b", re.I)
+
+
+def _tu(chu: str) -> set[str]:
+    return {t for t in ghi_chu.tu_chinh(chu) if not t.isdigit()}
+
+
+def _thay_duoc(thua: str, thang: str) -> bool:
+    """Câu này thay trọn được câu kia: cùng nói một điều, và không mất con số nào của câu bị thay."""
+    a, b = _tu(thua), _tu(thang)
+    return bool(a and b) and len(a & b) / max(len(a), len(b)) >= 0.5 and len(_SO.findall(thua)) <= len(_SO.findall(thang))
+
+
+def _phan_thua(v: str, y: str) -> str:
+    """Phần của câu đã dặn `v` mà ý mới `y` thay được, trống là không có. Câu dặn nói nhiều điều một lúc (bán chạy, giá bán, giá vốn) thì chỉ đúng vế nói cùng điều đó."""
+    if any(_nhu(x, y) for x in re.split(r",\s+", v)):  # đã dặn đúng điều này rồi
+        return ""
+    if _thay_duoc(v, y):
+        return v.strip()
+    ve = [x for x in re.split(r",\s+", v) if x.strip()]
+    can_co = (_tu(y) & _tu(v)) - _tu(ve[0])  # tên món thường chỉ nằm ở vế đầu
+    hop = sorted((len(_tu(x) - _tu(y)), x) for x in ve if can_co and can_co <= _tu(x) and len(_SO.findall(x)) == len(_SO.findall(y)) == 1)
+    return hop[0][1].strip() if hop and (len(hop) == 1 or hop[0][0] < hop[1][0]) else ""
+
+
 def _nhu(a: str, b: str) -> bool:
     """Cùng một điều, cùng số, dù khác cách viết."""
     return ghi_chu.chi_chu(a) == ghi_chu.chi_chu(b) or _cung_chuyen(a, b) and bool(so := ghi_chu.cac_so(a)) and so == ghi_chu.cac_so(b)
@@ -56,14 +82,16 @@ def _cac_cho(b: str, nguoi_: str, tin: str) -> list[dict]:
             if d not in da_co and (m := ghi_chu.MAU_THUAN.match(d)):
                 ra[(duong, m[1], m[3])] = {"ten": ten, "duong": duong, "cu": m[1], "moi": m[3], "dan": ""}
         y_cu = {ghi_chu.chi_chu(y["chu"]) for y in wiki.cac_y(truoc)}
+        muc = lambda i: next((x for x in reversed(chu.split("\n")[:i]) if x.startswith("#")), "")  # noqa: B023, E731
         for y in wiki.cac_y(chu):
-            if ghi_chu.chi_chu(y["chu"]) in y_cu or any(k[2] == y["chu"] for k in ra):
+            if ghi_chu.chi_chu(y["chu"]) in y_cu or any(k[2] == y["chu"] for k in ra) or _HET.search(muc(y["dong"])) or _HET.search(y["chu"]):
                 continue
             for d in nho:
                 for v in _ve(f"{d['ten']}: {d['chu']}" if d["ten"] else d["chu"]):
-                    if _cung_chuyen(v, y["chu"]) and ghi_chu.cac_so(v) and ghi_chu.cac_so(y["chu"]) and wiki._khac(v, y["chu"]):
-                        ra.setdefault((duong, v, y["chu"]), {"ten": ten, "duong": duong, "cu": v.strip(), "moi": y["chu"], "dan": d["ma"]})
-    return [{**x, "khoa": ghi_chu.bam_chu(json.dumps(k, ensure_ascii=False))[:16], "sap": kiem_khach._gia_chua_toi(x["moi"]) and not kiem_khach._gia_chua_toi(x["cu"])} for k, x in ra.items()]
+                    if _cung_chuyen(v, y["chu"]) and ghi_chu.cac_so(v) and ghi_chu.cac_so(y["chu"]) and wiki._khac(v, y["chu"]) and (thua := _phan_thua(v, y["chu"])):
+                        ra.setdefault((duong, thua, y["chu"]), {"ten": ten, "duong": duong, "cu": thua, "moi": y["chu"], "dan": d["ma"]})
+    return [{**x, "khoa": ghi_chu.bam_chu(json.dumps(k, ensure_ascii=False))[:16], "sap": (sap := kiem_khach._gia_chua_toi(x["moi"]) and not kiem_khach._gia_chua_toi(x["cu"])),
+             "hai_dieu": not sap and not _thay_duoc(x["cu"], x["moi"]) and not x["dan"]} for k, x in ra.items()]
 
 
 def _sua_wiki(b: str, x: dict, giu: str, ma: str) -> None:
@@ -85,10 +113,26 @@ def _sua_wiki(b: str, x: dict, giu: str, ma: str) -> None:
 def _thay_ve(chu: str, thua: str, thang: str) -> str:
     """Đổi đúng vế nói điều đã thua, phần còn lại của câu giữ nguyên."""
     for v in _ve(chu):
-        if _nhu(v, thua):
-            dau = re.match(r"\s*(?:[-*•]\s+)?", v)[0]
-            chu = chu.replace(v, dau + thang.rstrip(".;"))
+        for x in (v, *re.split(r",\s+", v)):
+            if _nhu(x, thua) and _thay_duoc(x, thang) or ghi_chu.chi_chu(x) == ghi_chu.chi_chu(thua):
+                dau = re.match(r"\s*(?:[-*•]\s+)?", x)[0]
+                chu = chu.replace(x, dau + thang.rstrip(".;"))
+                break
     return chu
+
+
+def _bang_gia(chu: str, thua: str, thang: str) -> tuple[str, list[str]]:
+    """Dòng bảng giá còn ghi số cũ: (chữ đã đổi số, các dòng còn số cũ mà không chắc là của món này). Đổi khi cả dòng chỉ nói về đúng món đó và mỗi số cũ có đúng một số mới."""
+    cu, moi = ([x for x in _SO.findall(c) if len(re.sub(r"\D", "", x)) > 3] for c in (thua, thang))
+    doi = {a: b for a, b in zip(cu, moi) if a != b} if len(cu) == len(moi) else {}
+    dong, con = chu.split("\n"), []
+    for i, d in enumerate(dong):
+        if any(s in _SO.findall(d) for s in cu if s not in moi) and len(_tu(d) & _tu(thua)) >= 2:
+            if doi and _tu(d) <= _tu(thua):
+                dong[i] = _SO.sub(lambda m: doi.get(m[0], m[0]), d)
+            else:
+                con.append(d.strip(" |-*").strip())
+    return "\n".join(dong), con
 
 
 def _sua_dan(b: str, nguoi_: str, thua: str, thang: str, ma: str) -> list[str]:
@@ -100,11 +144,14 @@ def _sua_dan(b: str, nguoi_: str, thua: str, thang: str, ma: str) -> list[str]:
     return doi
 
 
-def _sua_bot(b: str, thua: str, thang: str, ma: str) -> tuple[list[dict], bool]:
+def _sua_bot(b: str, thua: str, thang: str, ma: str) -> tuple[list[dict], bool, list[dict]]:
     """Tài liệu đã giao cho bot, và các dòng Wiki bot đang được phép nói. Bên thắng chỉ tới bot khi bot đang nói bên thua: bấm ở phiếu không cho bot biết thêm chuyện mới nào."""
-    doi, cu = False, []
+    doi, cu, con = False, [], []
     for d in {h["duong"] for x in kho.doc(b, "SELECT DISTINCT chuyen_gia FROM bk_bot WHERE xoa=0") for h in tai_lieu.cac(b, x["chuyen_gia"]) if h["kieu"] == "tep" and h["duong"].endswith((".md", ".txt")) and not h["duong"].startswith(ghi_chu.WIKI + "/")}:
-        if (chu := _chu(b, d)) and (moi := _thay_ve(chu, thua, thang)) != chu:
+        chu = _chu(b, d)
+        moi, sot = _bang_gia(_thay_ve(chu, thua, thang), thua, thang)
+        con += [{"duong": d, "dong": x[:160]} for x in sot[:3]]
+        if moi != chu:
             ghi_chu.ghi_tep(b, d, moi, ma)
             doi = True
     for t in kho.doc(b, "SELECT duong, chu FROM bk_trang"):
@@ -112,11 +159,16 @@ def _sua_bot(b: str, thua: str, thang: str, ma: str) -> tuple[list[dict], bool]:
         if any(_nhu(x.lstrip("-* "), thua) for x in dong) and (them := [x for x in bot_khach._dong_trang(_chu(b, t["duong"])) if x not in dong and _nhu(x.lstrip("-* "), thang)]):
             cu.append(dict(t))
             kho.ghi(b, "UPDATE bk_trang SET chu=? WHERE duong=?", "\n".join([*(x for x in dong if not _nhu(x.lstrip("-* "), thua)), *them]), t["duong"])
-    return cu, doi or bool(cu)
+    return cu, doi or bool(cu), con
 
 
 def chot(b: str, n: dict, tin: str, khoa: str, giu: str) -> dict:
-    if giu not in ("moi", "cu"):
+    with ghi_chu.khoa_ghi[b]:  # hai người chốt ngược nhau cùng lúc: người sau thấy chỗ này đã xong
+        return _chot_mot(b, n, tin, khoa, giu)
+
+
+def _chot_mot(b: str, n: dict, tin: str, khoa: str, giu: str) -> dict:
+    if giu not in ("moi", "cu", "ca_hai"):
         raise Loi("Chọn theo bản mới hay giữ bản cũ.")
     x = next((x for x in _cac_cho(b, n["ma"], tin) if x["khoa"] == khoa), None)
     if not x:
@@ -124,11 +176,11 @@ def chot(b: str, n: dict, tin: str, khoa: str, giu: str) -> dict:
     ma, quan = kho.ma_moi(), cong_su.la_quan_ly(b, n)
     thang, thua = (x["moi"], x["cu"]) if giu == "moi" else (x["cu"], x["moi"])
     sap = giu == "moi" and x["sap"]  # bản mới chưa tới ngày: cả hai cùng đúng, điều đã dặn và bot vẫn nói bản đang dùng
-    with ghi_chu.khoa_ghi[b]:
-        _sua_wiki(b, x, "ca_hai" if sap else giu, ma)
-    nho = [] if sap else _sua_dan(b, n["ma"], thua, thang, ma)
-    trang, bot = ([], False) if sap or not quan or not bot_khach.co_bot(b) else _sua_bot(b, thua, thang, ma)
-    x |= {"da_sua": ["Wiki", *(["điều đã dặn"] if nho else []), *(["điều bot biết"] if bot else [])]}
+    chi_wiki = sap or giu == "ca_hai" or x["hai_dieu"]  # hai điều khác nhau: thay câu này bằng câu kia trong điều đã dặn là mất hẳn một điều
+    _sua_wiki(b, x, "ca_hai" if sap else giu, ma)
+    nho = [] if chi_wiki else _sua_dan(b, n["ma"], thua, thang, ma)
+    trang, bot, con = ([], False, []) if chi_wiki or not quan or not bot_khach.co_bot(b) else _sua_bot(b, thua, thang, ma)
+    x |= {"con_cu": con, "da_sua": ["Wiki", *(["điều đã dặn"] if nho else []), *(["điều bot biết"] if bot else [])]}
     kho.them(b, "phieu_chot", ma=ma, tin=tin, khoa=khoa, giu=giu, dong=json.dumps(x, ensure_ascii=False), lui=json.dumps({"nho": nho, "trang": trang}, ensure_ascii=False), nguoi=n["ma"], luc=kho.bay_gio())
     nhat_ky.ghi(b, "Chốt chỗ lệch sau khi nạp", f"{x['ten']}: {thang[:200]}")
     return {**x, "da": giu, "ma": ma}

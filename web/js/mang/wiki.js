@@ -50,12 +50,16 @@ async function vePhieu(o, tin) {
   const dong = (x) => {
     const li = h("li", { "data-cho": x.da ? null : "" });
     const ben = (nhan, chu) => h("p", {}, h("span", { class: "nho" }, nhan + ": "), chu), cu = x.dan ? `Điều ${anh()} đã dặn` : "Đang có";
-    const chon = (giu) => lamNut(async () => { li.replaceWith(dong(await goi("POST", P, { tin, khoa: x.khoa, giu }))); demLai(); });
+    const chon = (giu) => lamNut(async () => { await goi("POST", P, { tin, khoa: x.khoa, giu }); await veLai(x.khoa); });
     li.append(h("strong", {}, noiWiki(x.duong, x.ten)), ...(x.da
-      ? [h("p", {}, x.da === "cu" ? "Giữ bản cũ: " : x.sap ? "Giữ cả hai, bản mới tính từ ngày ghi trong đó: " : "Theo bản mới: ", h("strong", {}, x.da === "cu" ? x.cu : x.moi)), h("div", { class: "hang" }, h("span", { class: "nho" }, `Đã sửa ${x.da_sua.join(", ")}.`), nut("Hoàn tác", lamNut(async () => { await goi("POST", P + "/hoan-tac", { ma: x.ma }); const { da, ma, ...cho } = x; li.replaceWith(dong(cho)); demLai(); }), { kieu: "nut-chu" }))]
-      : [ben(cu, x.cu), ben("Bản mới", x.moi), h("div", { class: "hang" }, nut(x.sap ? "Đúng, đổi từ ngày đó" : "Theo bản mới", chon("moi")), nut("Giữ bản cũ", chon("cu")))]));
+      ? [h("p", {}, x.da === "ca_hai" ? "Giữ cả hai: " : x.da === "cu" ? "Giữ bản cũ: " : x.sap ? "Giữ cả hai, bản mới tính từ ngày ghi trong đó: " : "Theo bản mới: ", h("strong", {}, x.da === "ca_hai" ? `${x.cu}; ${x.moi}` : x.da === "cu" ? x.cu : x.moi)),
+        ...(x.con_cu || []).map((c) => h("p", { class: "nhac" }, h("span", {}, "Bot vẫn đọc số cũ ở ", h("a", { href: diaTrang(c.duong) }, c.duong.split("/").pop()), `: “${c.dong}”. Mở tệp để sửa.`))), h("div", { class: "hang" }, h("span", { class: "nho" }, `Đã sửa ${x.da_sua.join(", ")}.`), nut("Hoàn tác", lamNut(async () => { await goi("POST", P + "/hoan-tac", { ma: x.ma }); await veLai(x.khoa); }), { kieu: "nut-chu" }))]
+      : [ben(cu, x.cu), ben("Bản mới", x.moi), h("div", { class: "hang" }, x.hai_dieu && nut("Giữ cả hai", chon("ca_hai")), nut(x.sap ? "Đúng, đổi từ ngày đó" : "Theo bản mới", chon("moi")), nut("Giữ bản cũ", chon("cu")))]));
     return li;
   };
+  // Chốt một dòng có thể giải quyết luôn dòng khác nói về cùng câu đã dặn: đọc lại cả phiếu, giữ thứ tự đang đứng
+  const thuTu = r.dong.map((x) => x.khoa), cho_ = (x) => { const i = thuTu.indexOf(x.khoa); return i < 0 ? 1e9 : i; };
+  const veLai = async (khoa) => { const moi = (await lay("/phieu-chot?tin=" + encodeURIComponent(tin))).dong.sort((a, b) => cho_(a) - cho_(b)); ds.replaceChildren(...moi.map(dong)); demLai(); ds.children[moi.findIndex((x) => x.khoa === khoa)]?.querySelector("button")?.focus({ preventScroll: true }); };
   ds.append(...r.dong.map(dong)); demLai(); the.append(dau, ds); o.append(the);
 }
 
