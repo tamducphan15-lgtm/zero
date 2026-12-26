@@ -3,6 +3,9 @@
 .do-thi-trang > .do-thi-cot { flex: 1; min-height: 0; width: 100%; max-width: none; padding: 0; }
 .do-thi { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--brain-bg); isolation: isolate; }
 .dt-ve, .dt-man { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Hình đủ rồi mới hiện, một lần, chỉ đổi độ trong */
+.dt-ve { opacity: 0; transition: opacity 0.18s ease-out; }
+.dt-san > .dt-ve { opacity: 1; }
 .dt-chu { touch-action: none; cursor: grab; }
 .dt-chu:active { cursor: grabbing; }
 .dt-man { background: var(--brain-vignette); pointer-events: none; }
@@ -11,16 +14,16 @@
 /* Không làm mờ nền sau tấm kính: dưới nó là hình đang chạy, làm mờ lại mỗi khung thì máy yếu khựng ngay. */
 .dt-kinh, .dt-tren input, .dt-kq, .dt-the, .dt-vien { background: var(--mat) !important; border: 1px solid var(--brain-glass-brd) !important; box-shadow: var(--brain-glass-shadow); }
 .dt-tren input { border-color: var(--ke-dam) !important; }
-.dt-tren { position: absolute; z-index: 2; top: var(--space-14); inset-inline: calc(max(0px, (100% - var(--trang-w)) / 2) + var(--le)); /* thẳng hai mép với hàng thẻ */ display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-10); pointer-events: none; }
+.dt-tren { position: absolute; z-index: 2; top: var(--space-14); inset-inline: calc(max(0px, (100% - var(--trang-w)) / 2) + var(--le)); /* thẳng hai mép với hàng thẻ */ display: flex; align-items: center; gap: var(--space-10); pointer-events: none; }
 .dt-tren > * { pointer-events: auto; }
 .dt-tren .nut-hinh { width: var(--ctl-h); height: var(--ctl-h); }
-.dt-tim { position: relative; flex: 1; max-width: 300px; }
+.dt-tim { position: relative; flex: 1; max-width: 300px; margin-right: auto; }
 .dt-kq { position: absolute; top: calc(100% + 6px); left: 0; right: 0; padding: var(--space-4); border-radius: var(--radius-10); }
 .dt-kq li.nho { padding: var(--space-8) var(--space-10); }
 .dt-kq button { display: flex; align-items: center; gap: var(--space-8); width: 100%; min-height: 38px; padding: var(--space-6) var(--space-10); background: none; border: 0; border-radius: var(--radius-8); text-align: left; font-size: var(--fs-14); }
 .dt-kq button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dt-kq button:hover, .dt-kq button:focus-visible { background: var(--surface-3); }
-.dt-the { position: absolute; z-index: 2; right: var(--space-14); bottom: 150px; width: min(320px, calc(100% - 28px)); display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-14); border-radius: var(--radius-14); overflow-wrap: anywhere; animation: dt-len 0.22s cubic-bezier(0.23, 1, 0.32, 1); }
+.dt-the { align-self: flex-end; pointer-events: auto; width: min(320px, 100%); display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-14); border-radius: var(--radius-14); overflow-wrap: anywhere; animation: dt-len 0.22s cubic-bezier(0.23, 1, 0.32, 1); }
 @keyframes dt-len { from { opacity: 0; transform: translateY(8px); } }
 .dt-duoi { position: absolute; z-index: 1; left: var(--space-14); right: var(--space-14); bottom: var(--space-14); display: flex; flex-direction: column; gap: var(--space-10); pointer-events: none; }
 .dt-loc { display: flex; flex-wrap: wrap; gap: var(--space-6); }
@@ -30,7 +33,7 @@
 .dt-vien[aria-pressed="false"] { opacity: 0.5; text-decoration: line-through; }
 .dt-mau { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--t); }
 :root[data-theme="light"] .dt-mau { background: var(--s); }
-.dt-gio { pointer-events: auto; display: flex; align-items: center; gap: var(--space-10); padding: var(--space-4) var(--space-14) var(--space-4) var(--space-6); border-radius: var(--radius-12); }
+.dt-gio { pointer-events: auto; display: flex; align-items: center; gap: var(--space-10); padding: var(--space-4) var(--space-6); border-radius: var(--radius-12); }
 .dt-gio input { flex: 1; min-width: 60px; min-height: 0 !important; height: 28px; padding: 0 !important; appearance: none; background: none !important; border: 0 !important; cursor: pointer; }
 .dt-gio input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--nhan) var(--da, 0%), var(--surface-3) var(--da, 0%)); }
 .dt-gio input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--brain-ink); box-shadow: 0 0 0 1px var(--nen); }
@@ -41,8 +44,10 @@
 .dt-rong > :is(.dt-tren, .dt-duoi) { display: none; }
 @media (max-width: 860px) {
   .dt-loc { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; pointer-events: auto; margin: 0 calc(-1 * var(--space-14)); padding: 0 var(--space-14); }
-  .dt-ngay { min-width: 0; }
-  .dt-the { left: var(--space-14); right: var(--space-14); width: auto; }
+  .dt-gio { flex-wrap: wrap; }
+  .dt-gio input { flex-basis: calc(100% - 70px); }
+  .dt-ngay { flex: 1; min-width: 0; padding-left: var(--space-14); text-align: left; white-space: nowrap; }
+  .dt-the { width: 100%; }
   .dt-vien { min-height: 44px; }
   .dt-gio input { height: 44px; }
 }

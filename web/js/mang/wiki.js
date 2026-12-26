@@ -45,7 +45,7 @@ async function veSua(goc, duong) {
 
 async function veMot(goc, ten) {
   const khung = h("article", { class: "ds-the" });
-  goc.append(h("nav", { class: "hang wiki-dau" }, h("a", { class: "nut-chu", href: "#/wiki" }, h("span", { class: "quay" }, bieu("mui_ten", 16)), "Wiki")), khung);
+  goc.append(h("nav", { class: "hang wiki-dau" }, h("a", { class: "nut-chu", href: "#/wiki" }, h("span", { class: "quay" }, bieu("mui_ten", 16)), "Mọi ghi chú")), khung);
   async function nap() {
     let t;
     try { t = await lay("/wiki/trang?ten=" + encodeURIComponent(ten)); } catch (e) { khung.replaceChildren(khoiLoi(e, nap)); return; }
@@ -99,6 +99,17 @@ function ghiNhanh(xong) {
   return f;
 }
 
+export function ghiChuMoi() {
+  const ten = h("input", { type: "text", required: true, maxlength: "90" });
+  // Tài liệu đi qua Trò chuyện: mở cuộc mới, tệp kèm sẵn, câu nhờ gõ sẵn, chỉ còn bấm Gửi
+  const chonTep = h("input", { type: "file", multiple: true, class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: async () => {
+    try { const tep = []; for (const f of chonTep.files) tep.push((await dayTep(f)).duong_dan); localStorage.setItem(`zero.nhap.${phien.boNao}.moi`, JSON.stringify({ chu: tep.length > 1 ? "Đưa các tài liệu này vào Wiki" : "Đưa tài liệu này vào Wiki", tep })); d.close(); location.hash = "#/tro-chuyen"; } catch (e) { baoLoi(e); }
+  } });
+  const d = hop("Ghi chú mới", bieuMau([oNhap("Tên ghi chú", ten, "Lưu trong thư mục Wiki của trang Tệp.")], "Tạo", async () => { const { duong } = await goi("POST", "/wiki/xu-ly", { viec: "tao", den: ten.value }); d.close(); location.hash = dia(duong) + "?sua"; }),
+    h("div", { class: "hang wiki-san" }, h("span", { class: "nho" }, "Có sẵn tài liệu? Zero đọc rồi viết thành ghi chú."), chonTep, nut("Đưa tài liệu vào", () => chonTep.click(), { bt: "ghim" })));
+  ten.focus();
+}
+
 // ---------- danh sách ----------
 const TAT_CA = "", CAN_XEM = "can-xem", MOI_LAN = 60; // các dòng lọc còn lại là "/" rồi tới tên thư mục
 
@@ -106,23 +117,12 @@ async function veDanhSach(goc, xemTruoc) {
   let hen, lan = 0, tong = CHUA_BIET, can = CHUA_BIET, cacNhom = [], het; // tong, can: số ghi chú, số chỗ cần xem
   const than = h("div", { class: "ds-the" });
   const oTim = h("input", { type: "search", placeholder: "Tìm trong ghi chú", "aria-label": "Tìm trong ghi chú", oninput: () => { clearTimeout(hen); hen = setTimeout(() => khung.chon(TAT_CA), 160); } }); // gõ là tìm trong mọi ghi chú
-  const khung = khungDs({ nhan: "Lọc ghi chú", tim: oTim, nut: [nut("Hôm nay", lamNut(moHomNay), { bt: "viec", kieu: "hep-hinh", title: "Mở ghi chú hôm nay" }), nut("Thêm", moi, { bt: "them", kieu: "nut-xac-nhan", title: "Tạo một ghi chú mới" })],
+  const khung = khungDs({ nhan: "Lọc ghi chú", tim: oTim, nut: [nut("Hôm nay", lamNut(moHomNay), { bt: "viec", kieu: "hep-hinh", title: "Mở ghi chú hôm nay" }), nut("Thêm", ghiChuMoi, { bt: "them", kieu: "nut-xac-nhan", title: "Tạo một ghi chú mới" })],
     doi: (ma) => { clearTimeout(hen); if (ma) oTim.value = ""; if (xemTruoc && ma !== CAN_XEM) history.replaceState(history.state, "", "#/wiki"); ma === CAN_XEM ? napSoat() : ma ? napNhom(ma.slice(1)) : napDs(); } });
   goc.append(khung.el); khung.ds.append(than);
   const datCot = () => khung.datLoc([{ ma: TAT_CA, ten: "Tất cả", bt: "luoi", so: tong }, { ma: CAN_XEM, ten: "Cần xem", bt: "hoi", so: can }, ...cacNhom.map(([t, n], i) => ({ ma: "/" + t, ten: t || "Chưa xếp", bt: "thu_muc", so: n, nhom: !i && "Thư mục" }))]);
   // Mọi ghi chú, chỉ tên và ngày tạo, mới trước. Tài liệu của bot nằm ở trang Tệp, không phải ghi chú
   const layHet = () => (het ??= lay("/wiki/do-thi").then((d) => d.cham.filter((x) => x[2] !== "Tài liệu").map(([duong, ten, , tao]) => ({ duong, ten, nhom: nhomCua(duong), sua: tao })).reverse()).catch((e) => { het = null; throw e; }));
-
-  function moi() {
-    const ten = h("input", { type: "text", required: true, maxlength: "90" });
-    // Tài liệu đi qua Trò chuyện: mở cuộc mới, tệp kèm sẵn, câu nhờ gõ sẵn, chỉ còn bấm Gửi
-    const chonTep = h("input", { type: "file", multiple: true, class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: async () => {
-      try { const tep = []; for (const f of chonTep.files) tep.push((await dayTep(f)).duong_dan); localStorage.setItem(`zero.nhap.${phien.boNao}.moi`, JSON.stringify({ chu: tep.length > 1 ? "Đưa các tài liệu này vào Wiki" : "Đưa tài liệu này vào Wiki", tep })); d.close(); location.hash = "#/tro-chuyen"; } catch (e) { baoLoi(e); }
-    } });
-    const d = hop("Ghi chú mới", bieuMau([oNhap("Tên ghi chú", ten, "Lưu trong thư mục Wiki của trang Tệp.")], "Tạo", async () => { const { duong } = await goi("POST", "/wiki/xu-ly", { viec: "tao", den: ten.value }); d.close(); location.hash = dia(duong) + "?sua"; }),
-      h("div", { class: "hang wiki-san" }, h("span", { class: "nho" }, "Có sẵn tài liệu? Zero đọc rồi viết thành ghi chú."), chonTep, nut("Đưa tài liệu vào", () => chonTep.click(), { bt: "ghim" })));
-    ten.focus();
-  }
 
   const dong = (t) => h("li", {}, h("a", { href: dia(t.duong) }, h("strong", {}, t.ten), t.qua_han && h("span", { class: "huy cho" }, "Quá hạn"), h("span", { class: "nho phu" }, [thuMuc(t.duong), ngayGio(t.sua, { gon: true })].filter(Boolean).join(" · ")), t.doan && h("span", { class: "nho" }, doanVan(t.doan))));
   // con(): lấy phần chưa hiện, chỉ gọi khi bấm Xem tất cả
@@ -181,6 +181,6 @@ async function veDanhSach(goc, xemTruoc) {
 }
 
 const ve = (goc, con) => { const [d, kem] = (con || "").split("?"), ten = decodeURIComponent(d); return !ten || ten === "can-xem" ? veDanhSach(goc, ten === "can-xem") : kem === "sua" ? veSua(goc, ten) : veMot(goc, ten); };
-export const trang = [{ ma: "wiki", ten: "Wiki", tenThe: "Mọi ghi chú", bt: "wiki", nhom: "nao", thu: 1, ta: "Sổ ghi chú để dùng lại: công thức, quy định, kinh nghiệm. Tài liệu gốc như Excel, PDF thì bỏ vào Tệp.",
+export const trang = [{ ma: "wiki", ten: "Wiki", tenThe: "Mọi ghi chú", tenVe: "Mọi ghi chú", moDau: "do-thi", bt: "wiki", nhom: "nao", thu: 1, ta: "Sổ ghi chú để dùng lại: công thức, quy định, kinh nghiệm. Tài liệu gốc như Excel, PDF thì bỏ vào Tệp.",
   cach: ["Bấm Thêm để tự viết một ghi chú.", "Hoặc gửi một tài liệu vào trò chuyện rồi bảo \"đưa vào Wiki\", Zero chắt ra ghi chú có ghi nguồn.", "Lần sau hỏi, Zero trả lời theo các ghi chú này."], ve }];
 export const lenh = [{ ma: "hom-nay", ten: "Mở ghi chú hôm nay", chay: () => moHomNay().catch(baoLoi) }];

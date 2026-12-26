@@ -1,6 +1,8 @@
 // Đồ thị ghi chú kiểu Obsidian, dáng thiên hà. Chấm là ghi chú, sợi là liên kết. Vẽ bằng WebGL tự viết, xếp chỗ ở luồng riêng (luc-do-thi.js).
-import { h, bieu, nut, nutHinh, khoiLoi, thuong } from "../dom.js";
+// Mở ra là hình mới nhất, đứng yên. Xem bộ não lớn lên theo ngày là một chế độ riêng, chỉ vào khi bấm nút.
+import { h, bieu, nut, nutHinh, khoiLoi, thuong, conTrong, bao } from "../dom.js";
 import { phien } from "../goi.js";
+import { ghiChuMoi } from "./wiki.js";
 
 const MAU = { dark: ["#D9A98F", "#9CCBA8", "#E3B04B", "#EFA9BF", "#A3C4E0", "#C7AEDB", "#E6D29A", "#8FCFC5", "#D7A6C6", "#B4C97A", "#E89273", "#B9B6AA"],
   light: ["#A34A26", "#356A43", "#8A6220", "#A0365A", "#2F608B", "#6B4F8F", "#7A6A10", "#1F6F66", "#8A3F78", "#4F6B1E", "#B5552F", "#5E5D59"] };
@@ -9,11 +11,19 @@ const cham_ = (m) => h("i", { class: "dt-mau", style: `--t:${MAU.dark[m]};--s:${
 const itDong = matchMedia("(prefers-reduced-motion: reduce)");
 const NHIP_HOI = 4000;
 
+// Nhớ hình lần trước. Trong lúc Zero còn mở: cả dữ liệu lẫn chỗ đứng, nên quay lại là thấy liền. Qua lần tải lại: chỗ đứng của bộ não xem sau cùng
+const HINH = new Map(), KHOA_CHO = "zero.do_thi", NHO_TOI_DA = 6000; // quá số này thì phần nhớ lấn chỗ của chữ đang gõ dở trong localStorage
+function choCu(bo) { try { const d = JSON.parse(localStorage.getItem(KHOA_CHO)); return new Map(d?.bo === bo ? d.cho : []); } catch { return new Map(); } }
+function nhoCho(bo, cham, cho) {
+  if (cham.length > NHO_TOI_DA) return;
+  try { localStorage.setItem(KHOA_CHO, JSON.stringify({ bo, cho: cham.map((x, i) => [x[0], [Math.round(cho[i * 2]), Math.round(cho[i * 2 + 1])]]) })); } catch { /* hết chỗ thì lần sau xếp lại từ đầu */ }
+}
+
 // ---------- nét vẽ ----------
 const CHUNG = `#version 300 es
 precision highp float;
-uniform vec2 khung; uniform vec4 may; uniform float lucNay, moc, sang;
-vec2 chieu(vec2 p) { p -= may.xy; float c = cos(may.w), s = sin(may.w); p = vec2(p.x * c - p.y * s, p.x * s + p.y * c) * may.z; return p * 2. / khung * vec2(1., -1.); }
+uniform vec2 khung; uniform vec3 may; uniform float lucNay, moc, sang;
+vec2 chieu(vec2 p) { return (p - may.xy) * may.z * 2. / khung * vec2(1., -1.); }
 float hien(float sinh) { return clamp((moc - sinh) / max(2., moc * .012), 0., 1.); }`;
 const CHAM_V = CHUNG + `
 layout(location=0) in vec2 cho; layout(location=1) in vec4 mau; layout(location=2) in float mo; layout(location=3) in float co;
@@ -77,71 +87,91 @@ function veTinhVan(c, sang) {
 
 // ---------- trang ----------
 async function ve(goc, con) {
+  const canvas = h("canvas", { class: "dt-ve", "aria-hidden": "true" });
+  // Khử răng cưa của trình duyệt làm chậm chín lần lúc phóng to với 3.000 chấm trên card liền máy; chấm đã tự mờ mép trong nét vẽ
+  const gl = canvas.getContext("webgl2", { antialias: false, premultipliedAlpha: true, powerPreference: "high-performance" });
+  if (!gl) { bao("Trình duyệt này chưa vẽ được đồ thị nên Zero mở danh sách ghi chú."); location.replace("#/wiki" + (con ? "/" + con : "")); return; }
   goc.classList.add("do-thi-cot"); goc.parentElement?.classList.add("do-thi-trang");
-  const canvas = h("canvas", { class: "dt-ve", "aria-hidden": "true" }), chuTren = h("canvas", { class: "dt-ve dt-chu", "aria-hidden": "true" }), tinhVan = h("canvas", { class: "dt-tinh-van", "aria-hidden": "true" });
+  const chuTren = h("canvas", { class: "dt-ve dt-chu", "aria-hidden": "true" }), tinhVan = h("canvas", { class: "dt-tinh-van", "aria-hidden": "true" });
   const oTim = h("input", { type: "search", placeholder: "Tìm ghi chú", "aria-label": "Tìm ghi chú trong đồ thị", autocomplete: "off" }), dsTim = h("ul", { class: "dt-kq", hidden: true });
   const loc = h("div", { class: "dt-loc", role: "group", "aria-label": "Lọc theo thư mục" }), the = h("div", { class: "dt-the", hidden: true, "aria-live": "polite" });
   const thanh = h("input", { type: "range", min: "0", step: "any", "aria-label": "Thời điểm" }), ngay = h("output", { class: "dt-ngay" });
-  const nutChay = nutHinh("chay", "Xem bộ não lớn lên", () => (dien ? dungDien() : batDien()));
-  const khung = h("div", { class: "do-thi" }, tinhVan, canvas, chuTren, h("div", { class: "dt-man" }), h("div", { class: "dt-tren" }, h("div", { class: "dt-tim" }, oTim, dsTim), nut("Về giữa", () => { chon = -1; dongThe(); vua(); }, { bt: "dich", kieu: "dt-kinh", title: "Thấy cả đồ thị" })), the,
-    h("div", { class: "dt-duoi" }, loc, h("div", { class: "dt-gio dt-kinh" }, nutChay, thanh, ngay)));
+  const nutChay = nutHinh("chay", "Chạy", () => (dien ? dungDien() : batDien())), oLich = h("div", { class: "dt-gio dt-kinh", role: "group", "aria-label": "Lịch sử của Wiki", hidden: true }, nutChay, thanh, ngay, nut("Về hình mới nhất", thoatLich, { bt: "dong", kieu: "nut-chu" }));
+  const nutLich = nut("Xem lịch sử", vaoLich, { bt: "chay", kieu: "dt-kinh", title: "Xem bộ não lớn lên từ ghi chú đầu tiên" });
+  const khung = h("div", { class: "do-thi" }, tinhVan, canvas, chuTren, h("div", { class: "dt-man" }), h("div", { class: "dt-tren" }, h("div", { class: "dt-tim" }, oTim, dsTim), nut("Về giữa", () => { chon = -1; dongThe(); vua(); }, { bt: "dich", kieu: "dt-kinh hep-hinh", title: "Về giữa, thấy cả đồ thị" }), nutLich),
+    h("div", { class: "dt-duoi" }, the, loc, oLich));
   goc.append(khung);
 
-  // Khử răng cưa của trình duyệt làm chậm chín lần lúc phóng to với 3.000 chấm trên card liền máy; chấm đã tự mờ mép trong nét vẽ
-  const gl = canvas.getContext("webgl2", { antialias: false, premultipliedAlpha: true, powerPreference: "high-performance" }), k2 = chuTren.getContext("2d");
-  if (!gl) { khung.replaceChildren(h("p", { class: "nho giua" }, "Trình duyệt này chưa vẽ được đồ thị. Mở bằng Chrome hoặc Edge bản mới.")); return; }
+  const bo = phien.boNao, k2 = chuTren.getContext("2d");
   const pCham = chuongTrinh(gl, CHAM_V, CHAM_F), pSoi = chuongTrinh(gl, SOI_V, SOI_F), dem = (n) => Array.from({ length: n }, () => gl.createBuffer()), bC = dem(4), bS = dem(4), vC = gl.createVertexArray(), vS = gl.createVertexArray();
 
   // n chấm, xếp theo lúc tạo nên số thứ tự cũng là thứ tự ra đời; moc là số chấm đang hiện
   let n = 0, cham = [], soi = new Int32Array(0), ke = [], cho = new Float32Array(0), dich = null, mo = new Float32Array(0), moDich = mo, co = mo, thuMuc = [], nhom = mo, tat = new Set(), anLe = false;
-  let moc = 0, mocDich = 0, dien = 0, chon = -1, tro = -1, etag = "", luong = null, dangXep = false, song = true, thay = false, ban = true, truoc = 0, tuyChinh = false, hoi = 0, moLan = 1;
-  const may = { x: 0, y: 0, k: 1, g: 0 }, mayDich = { x: 0, y: 0, k: 1 };
+  let moc = 0, mocDich = 0, dien = 0, chon = -1, tro = -1, etag = "", luong = null, lanXep = 0, song = true, thay = false, ban = true, truoc = 0, tuyChinh = false, hoi = 0, moLan = 1;
+  let san = false, dungNgay = true, vuaMo = true, xemLich = false, tim_ = con && decodeURIComponent(con); // san: đã có hình để xem; dungNgay: khung đầu thì máy quay đứng sẵn đúng chỗ, không lướt tới; vuaMo: chưa hỏi máy chủ xong lần đầu; tim_: ghi chú cần rọi ngay khi có hình
+  const may = { x: 0, y: 0, k: 1 }, mayDich = { x: 0, y: 0, k: 1 };
   let W = 1, H = 1, D = 1, tong = "", rongCua = 0;
   const ve1 = () => { ban = true; if (!cho_) cho_ = requestAnimationFrame(khungHinh); };
   let cho_ = 0;
 
   // ---------- dữ liệu ----------
   async function nap() {
-    const r = await fetch("/api/wiki/do-thi", { headers: { "X-Bo-Nao": phien.boNao, ...(etag && { "If-None-Match": etag }) }, credentials: "same-origin" });
+    const r = await fetch("/api/wiki/do-thi", { headers: { "X-Bo-Nao": bo, ...(etag && { "If-None-Match": etag }) }, credentials: "same-origin" });
     if (r.status === 304) return;
     if (!r.ok) throw { loi: "Chưa lấy được đồ thị.", cach_sua: "Đợi vài giây rồi thử lại." };
-    etag = r.headers.get("ETag");
     const d = await r.json();
-    if (!song) return;
+    if (!song || xemLich) return;
+    etag = r.headers.get("ETag");
     const moi = new Map(); d.cham.forEach((x, i) => { if (x[2] !== "Tài liệu") moi.set(i, moi.size); }); // tài liệu của bot nằm ở trang Tệp, không phải ghi chú
-    dat(d.cham.filter((_, i) => moi.has(i)), d.soi.filter((s) => s.every((i) => moi.has(i))).map((s) => s.map((i) => moi.get(i))));
+    dat(d.cham.filter((_, i) => moi.has(i)), d.soi.filter((s) => s.every((i) => moi.has(i))).flat().map((i) => moi.get(i)));
   }
   function dat(c, s) {
-    const cu = new Map(cham.map((x, i) => [x[0], i])), choCu = cho, nCu = n;
-    cham = c; n = c.length; soi = Int32Array.from(s.flat()); ke = c.map(() => []);
+    const dangChon = cham[chon]?.[0];
+    let cu = san ? new Map(cham.map((x, i) => [x[0], [cho[i * 2], cho[i * 2 + 1]]])) : HINH.get(bo)?.cho || choCu(bo);
+    cham = c; n = c.length; soi = Int32Array.from(s); ke = c.map(() => []);
     for (let e = 0; e < soi.length; e += 2) { ke[soi[e]].push(soi[e + 1]); ke[soi[e + 1]].push(soi[e]); }
     const dem_ = new Map(); c.forEach((x) => dem_.set(x[2], (dem_.get(x[2]) || 0) + 1));
     thuMuc = [...dem_].sort((a, b) => b[1] - a[1]);
     const hang = new Map(thuMuc.map(([t], i) => [t, Math.min(i, 11)]));
     nhom = Float32Array.from(c, (x) => hang.get(x[2]));
     cho = new Float32Array(n * 2); mo = new Float32Array(n).fill(1); co = Float32Array.from(ke, (x) => 3 + 1.7 * Math.sqrt(x.length));
-    let moi = 0;
+    const moi = c.filter((x) => !cu.has(x[0])).length;
+    if (!san && moi > n * 0.3) cu = new Map(); // nhớ được quá ít thì xếp lại từ đầu cho hình cân
     c.forEach((x, i) => {
-      const j = cu.get(x[0]);
-      if (j != null) { cho[i * 2] = choCu[j * 2]; cho[i * 2 + 1] = choCu[j * 2 + 1]; return; }
-      moi++;
-      const b = nCu ? ke[i].find((q) => cu.has(c[q][0])) : null, g = i * 2.399;
-      if (b != null) { const j2 = cu.get(c[b][0]) * 2; cho[i * 2] = choCu[j2] + Math.cos(g) * 26; cho[i * 2 + 1] = choCu[j2 + 1] + Math.sin(g) * 26; return; }
+      const biet = cu.get(x[0]);
+      if (biet) { cho[i * 2] = biet[0]; cho[i * 2 + 1] = biet[1]; return; }
+      const b = ke[i].find((q) => cu.has(c[q][0])), g = i * 2.399;
+      if (b != null) { const [bx, by] = cu.get(c[b][0]); cho[i * 2] = bx + Math.cos(g) * 26; cho[i * 2 + 1] = by + Math.sin(g) * 26; return; }
       const R = 13 * Math.sqrt(n), h_ = nhom[i] * 2.399 + 0.6, xa = ke[i].length ? 0.52 * R : 1.35 * R, r = ke[i].length ? 8 * Math.sqrt(i % 900) : 20; // mỗi thư mục một góc trời, ghi chú lẻ ở vành ngoài
       cho[i * 2] = Math.cos(ke[i].length ? h_ : g) * xa + Math.cos(g) * r; cho[i * 2 + 1] = Math.sin(ke[i].length ? h_ : g) * xa + Math.sin(g) * r;
     });
-    chon = tro = -1; dich = null;
-    const xong = !nCu || moc >= mocDich;
-    if (!nCu) moc = itDong.matches ? n + n * 0.02 + 3 : 0; else if (moi && xong) moc = Math.max(0, n - moi);
+    tro = -1; chon = dangChon ? c.findIndex((x) => x[0] === dangChon) : -1; dich = null; lanXep++;
+    if (chon < 0) dongThe();
     mocDich = n + n * 0.02 + 3;
-    if (itDong.matches) moc = mocDich;
+    moc = san && moi && !vuaMo && !itDong.matches ? Math.max(0, n - moi) : mocDich; // chỉ ghi chú vừa thêm trong lúc đang xem mới hiện dần
     thanh.max = n;
     demSoi(); datMau(); datMo(true); veLoc(); veGio();
-    if (!nCu || moi) { dangXep = true; luong.postMessage({ cho, soi, nong: nCu ? 0.25 : 1 }); }
     trong.hidden = n > 0; khung.classList.toggle("dt-rong", !n);
+    if (moi) { luong ??= moLuong(); luong.postMessage({ cho, soi, nong: cu.size ? Math.min(0.25, 0.04 + moi / n) : 1, lan: lanXep }); } else xepXong(cho); // thêm ít thì chỉ nới nhẹ, hình đang quen mắt không bị xô
     ve1();
   }
-  const trong = h("div", { class: "dt-trong", hidden: true }, bieu("do_thi", 28), h("p", {}, "Chưa có ghi chú nào để vẽ."), h("a", { class: "nut", href: "#/wiki" }, "Mở Wiki"));
+  function moLuong() {
+    const l = new Worker(new URL("../luc-do-thi.js", import.meta.url));
+    l.onmessage = ({ data }) => { if (data.lan === lanXep) xepXong(data.cho); };
+    return l;
+  }
+  const doi = h("div", { class: "dt-trong", "aria-live": "polite" }, h("span", { class: "xoay" }), h("p", {}, "Đang xếp các ghi chú vào bầu trời")), henDoi = setTimeout(() => khung.append(doi), 400);
+  const thoiDoi = () => { clearTimeout(henDoi); doi.remove(); };
+  function xepXong(moi) {
+    thoiDoi();
+    HINH.set(bo, { etag, cham, soi, cho: new Map(cham.map((x, i) => [x[0], [moi[i * 2], moi[i * 2 + 1]]])) });
+    nhoCho(bo, cham, moi);
+    if (san) dich = moi; else { cho = moi; duaCho(); san = n > 0; rongCua = 0; khung.classList.toggle("dt-san", san); }
+    const i = tim_ && san ? cham.findIndex((x) => x[0] === tim_) : -1;
+    if (i >= 0) { tim_ = ""; chieuVao(i, true); }
+    ve1();
+  }
+  const trong = h("div", { class: "dt-trong", hidden: true }, conTrong("Wiki chưa có ghi chú nào. Có ghi chú đầu tiên là có chấm đầu tiên ở đây.", h("a", { class: "nut", href: "#/tro-chuyen" }, "Nhờ Zero viết từ một tài liệu"), nut("Tự viết ghi chú", ghiChuMoi, { bt: "them" })));
   khung.append(trong);
 
   // ---------- đưa lên card hình ----------
@@ -176,8 +206,8 @@ async function ve(goc, con) {
   }
 
   // ---------- máy quay ----------
-  const raMan = (i) => { const dx = cho[i * 2] - may.x, dy = cho[i * 2 + 1] - may.y, c = Math.cos(may.g), s = Math.sin(may.g); return [(dx * c - dy * s) * may.k + W / 2, (dx * s + dy * c) * may.k + H / 2]; };
-  const vaoCho = (px, py) => { const dx = (px - W / 2) / may.k, dy = (py - H / 2) / may.k, c = Math.cos(-may.g), s = Math.sin(-may.g); return [dx * c - dy * s + may.x, dx * s + dy * c + may.y]; };
+  const raMan = (i) => [(cho[i * 2] - may.x) * may.k + W / 2, (cho[i * 2 + 1] - may.y) * may.k + H / 2];
+  const vaoCho = (px, py) => [(px - W / 2) / may.k + may.x, (py - H / 2) / may.k + may.y];
   function banKinh(toi) { // vừa khung với phần có liên kết, vành ghi chú lẻ được phép chờm ra mép
     const r = [], le = [], tr = (ds) => ds.sort((a, b) => a - b)[Math.floor(ds.length * 0.985)] || 0;
     for (let i = 0; i < toi; i++) (ke[i].length ? r : le).push(Math.hypot(cho[i * 2], cho[i * 2 + 1]));
@@ -189,19 +219,19 @@ async function ve(goc, con) {
   function khungHinh(t) {
     cho_ = 0;
     if (!khung.isConnected) return dong();
-    if (!thay || document.hidden) return;
+    if (!thay || !san || document.hidden) return;
     const dt = Math.min(0.05, (t - truoc) / 1000 || 0.016), tinh = itDong.matches;
-    // Đứng yên thì chỉ còn sao nhấp nháy và xoay rất chậm: vẽ ba mươi hình một giây là đủ
+    // Đứng yên thì chỉ còn sao nhấp nháy: vẽ ba mươi hình một giây là đủ
     if (!ban && t - truoc < 30) { cho_ = requestAnimationFrame(khungHinh); return; }
     truoc = t;
     let dong_ = false;
     if ((document.documentElement.dataset.theme === "light" ? "light" : "dark") !== tong && n) datMau();
-    if (dich) { // luồng xếp chỗ gửi về thưa hơn khung hình nên đi dần tới chỗ mới
+    if (dich) { // có ghi chú mới: các chấm cũ lướt tới chỗ mới
       const f = tinh ? 1 : 1 - Math.exp(-dt * 14);
       let xa = 0;
       for (let i = 0; i < cho.length; i++) { const d = dich[i] - cho[i]; cho[i] += d * f; if (Math.abs(d) > xa) xa = Math.abs(d); }
       duaCho();
-      if (xa < 0.05 && !dangXep) dich = null;
+      if (xa < 0.05) dich = null;
       dong_ = true;
     }
     if (moLan < 1) {
@@ -211,11 +241,10 @@ async function ve(goc, con) {
       duaMo(); dong_ = true;
     }
     if (dien) { moc += dt * dien; if (moc >= mocDich) { moc = mocDich; dungDien(); } veGio(); dong_ = true; }
-    else if (moc < mocDich && !tuaTay) { moc = Math.min(mocDich, moc + dt * Math.max(n, 40) / 1.6 * (moc < n * 0.5 ? 0.8 : 0.5)); veGio(); dong_ = true; }
+    else if (moc < mocDich && !xemLich) { moc = Math.min(mocDich, moc + dt * Math.max(n, 40) / 1.6 * (moc < n * 0.5 ? 0.8 : 0.5)); veGio(); dong_ = true; }
     if (!tuyChinh && n && (dich || dien || !rongCua || dong_ && moc < mocDich)) { const r = banKinh(dien ? Math.max(8, Math.min(n, Math.ceil(moc))) : n); rongCua = r; Object.assign(mayDich, { x: 0, y: 0, k: Math.min(3, (Math.min(W, H * 1.15) / 2 - 24) / r) }); }
-    const f = tinh ? 1 : 1 - Math.exp(-dt * (keo ? 40 : 7));
+    const f = tinh || dungNgay ? 1 : 1 - Math.exp(-dt * (keo ? 40 : 7)); dungNgay = false;
     for (const q of ["x", "y", "k"]) { const d = mayDich[q] - may[q]; if (Math.abs(d) > Math.abs(mayDich[q]) * 1e-4 + 1e-4) { may[q] += d * f; dong_ = true; } else may[q] = mayDich[q]; }
-    if (!tinh && tro < 0 && chon < 0 && !keo && !tuyChinh) may.g += dt * 0.012;
     veHinh(t / 1000);
     ban = dong_ || !!keo;
     if (ban || !tinh) cho_ = requestAnimationFrame(khungHinh);
@@ -228,7 +257,7 @@ async function ve(goc, con) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, sang ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
     for (const [p, v, kieu, so] of [[pSoi, vS, gl.LINES, soi.length], [pCham, vC, gl.POINTS, n]]) {
       gl.useProgram(p.p); gl.bindVertexArray(v);
-      gl.uniform2f(p.u.khung, W, H); gl.uniform4f(p.u.may, may.x, may.y, may.k, may.g); gl.uniform1f(p.u.lucNay, lucNay); gl.uniform1f(p.u.moc, moc); gl.uniform1f(p.u.sang, sang ? 1 : 0);
+      gl.uniform2f(p.u.khung, W, H); gl.uniform3f(p.u.may, may.x, may.y, may.k); gl.uniform1f(p.u.lucNay, lucNay); gl.uniform1f(p.u.moc, moc); gl.uniform1f(p.u.sang, sang ? 1 : 0);
       if (p === pCham) gl.uniform1f(p.u.diem, D * 7 * Math.pow(Math.max(may.k, 0.12), 0.62)); else gl.uniform1f(p.u.nen, (sang ? 0.2 : 0.17) * Math.min(1, Math.max(0.45, 50 / Math.sqrt(soi.length || 1))) * Math.min(1.6, 0.7 + may.k * 0.5));
       if (so) gl.drawArrays(kieu, 0, so);
     }
@@ -288,26 +317,26 @@ async function ve(goc, con) {
     const dx = p[0] - keo.p[0], dy = p[1] - keo.p[1];
     keo.xa += Math.abs(dx) + Math.abs(dy); keo.p = p;
     if (keo.xa < 5) return;
-    const c = Math.cos(-may.g), s = Math.sin(-may.g);
-    tuyChinh = true; mayDich.k = may.k; mayDich.x -= (dx * c - dy * s) / may.k; mayDich.y -= (dx * s + dy * c) / may.k; ve1();
+    tuyChinh = true; mayDich.k = may.k; mayDich.x -= dx / may.k; mayDich.y -= dy / may.k; ve1();
   });
   const nha = (e) => {
     const p = cucBo(e), bam = keo && keo.xa < 5 && ngon.size === 1 && e.type === "pointerup";
     ngon.delete(e.pointerId); keo = ngon.size ? { xa: 99 } : null;
     if (!bam) return;
     const i = duoi(...p, e.pointerType === "mouse" ? 16 : 26);
-    if (i < 0) { chon = -1; dongThe(); datMo(); } else if (e.pointerType === "mouse") moGhiChu(i); else chieuVao(i);
+    if (i < 0) { chon = -1; dongThe(); datMo(); } else if (e.pointerType === "mouse") moGhiChu(cham[i][0]); else chieuVao(i);
   };
   chuTren.addEventListener("pointerup", nha); chuTren.addEventListener("pointercancel", nha);
   chuTren.addEventListener("pointerleave", () => doiTro(-1));
   chuTren.addEventListener("wheel", (e) => { e.preventDefault(); phong(...cucBo(e), mayDich.k * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016))); }, { passive: false });
   function doiTro(i) { if (i === tro) return; tro = i; chuTren.style.cursor = i >= 0 ? "pointer" : ""; datMo(); }
-  const moGhiChu = (i) => { location.hash = "#/wiki/" + encodeURIComponent(cham[i][0]); };
+  const moGhiChu = (duong) => { location.hash = "#/wiki/" + encodeURIComponent(duong); };
   const dongThe = () => { the.hidden = true; };
   function chieuVao(i, bay) { // chạm bằng ngón tay hay chọn từ ô tìm: rọi vào chấm và hiện thẻ có nút mở
     chon = i; tro = -1; datMo(); if (bay) toi(i);
+    const duong = cham[i][0];
     the.replaceChildren(h("strong", {}, cham[i][1]), h("span", { class: "nho" }, [cham[i][2], `${ke[i].length} liên kết`, new Date(cham[i][3] * 1000).toLocaleDateString("vi-VN")].filter(Boolean).join(" · ")),
-      h("div", { class: "hang" }, nut("Mở ghi chú", () => moGhiChu(i), { kieu: "nut-xac-nhan" }), nut("Đóng", () => { chon = -1; dongThe(); datMo(); })));
+      h("div", { class: "hang" }, nut("Mở ghi chú", () => moGhiChu(duong), { kieu: "nut-xac-nhan" }), nut("Đóng", () => { chon = -1; dongThe(); datMo(); })));
     the.hidden = false;
   }
 
@@ -324,16 +353,18 @@ async function ve(goc, con) {
     const vien = (ten, bat, doi, m, so) => h("button", { type: "button", class: "dt-vien", "aria-pressed": String(bat), onclick: (e) => { doi(); e.currentTarget.setAttribute("aria-pressed", String(e.currentTarget.getAttribute("aria-pressed") !== "true")); datMo(); } }, m != null && cham_(m), ten, so != null && h("span", {}, so.toLocaleString("vi-VN")));
     loc.replaceChildren(...thuMuc.slice(0, 14).map(([t, so], i) => vien(t || "Ngoài thư mục", !tat.has(t), () => (tat.has(t) ? tat.delete(t) : tat.add(t)), Math.min(i, 11), so)), vien("Ghi chú đứng một mình", !anLe, () => { anLe = !anLe; }));
   }
-  let tuaTay = false;
   function veGio() {
     const i = Math.min(n, Math.ceil(moc)), c = cham[Math.max(0, i - 1)];
     if (document.activeElement !== thanh || dien) thanh.value = i;
     thanh.style.setProperty("--da", n ? `${(100 * i) / n}%` : "0%");
     ngay.textContent = c ? `${new Date(c[3] * 1000).toLocaleDateString("vi-VN")} · ${i.toLocaleString("vi-VN")} ghi chú` : "";
   }
-  function batDien() { if (!n) return; chon = -1; dongThe(); datMo(); tuaTay = false; if (moc >= n) moc = 0; tuyChinh = false; dien = mocDich / Math.min(26, Math.max(7, n / 110)); nutChay.replaceChildren(bieu("dung")); nutChay.setAttribute("aria-label", "Dừng lại"); nutChay.title = "Dừng lại"; ve1(); }
-  function dungDien() { dien = 0; tuaTay = moc < mocDich; nutChay.replaceChildren(bieu("chay")); nutChay.setAttribute("aria-label", "Xem bộ não lớn lên"); nutChay.title = "Xem bộ não lớn lên"; }
-  thanh.addEventListener("input", () => { if (dien) dungDien(); const v = Number(thanh.value); tuaTay = v < n; moc = v >= n ? mocDich : v; veGio(); ve1(); });
+  function batDien() { if (moc >= n) moc = 0; tuyChinh = false; dien = mocDich / Math.min(26, Math.max(7, n / 110)); datNutChay("dung", "Dừng lại"); ve1(); }
+  function dungDien() { dien = 0; datNutChay("chay", "Chạy"); }
+  function datNutChay(hinh, ten) { nutChay.replaceChildren(bieu(hinh)); nutChay.setAttribute("aria-label", ten); nutChay.title = ten; }
+  function vaoLich() { xemLich = true; nutLich.hidden = !(oLich.hidden = false); chon = -1; dongThe(); datMo(); moc = 0; batDien(); nutChay.focus({ focusVisible: false }); }
+  function thoatLich() { dungDien(); xemLich = false; oLich.hidden = !(nutLich.hidden = false); moc = mocDich; veGio(); vua(); nutLich.focus({ focusVisible: false }); }
+  thanh.addEventListener("input", () => { if (dien) dungDien(); const v = Number(thanh.value); moc = v >= n ? mocDich : v; veGio(); ve1(); });
 
   // ---------- vòng đời ----------
   const doCo = new ResizeObserver(() => { const r = khung.getBoundingClientRect(); if (!r.width) return; W = r.width; H = r.height; D = Math.min(2, devicePixelRatio || 1); for (const c of [canvas, chuTren]) { c.width = Math.round(W * D); c.height = Math.round(H * D); } rongCua = 0; ve1(); });
@@ -344,15 +375,12 @@ async function ve(goc, con) {
   addEventListener("hashchange", () => setTimeout(() => khung.isConnected || dong()), tuy);
   function dong() { if (!song) return; song = false; clearInterval(hoi); cancelAnimationFrame(cho_); luong?.terminate(); doCo.disconnect(); doThay.disconnect(); nghe.abort(); gl.getExtension("WEBGL_lose_context")?.loseContext(); }
   doCo.observe(khung); doThay.observe(khung);
-  luong = new Worker(new URL("../luc-do-thi.js", import.meta.url));
-  luong.onmessage = ({ data }) => { if (data.cho.length !== cho.length) return; dich = data.cho; dangXep = !data.xong; ve1(); };
-  hoi = setInterval(() => { if (thay && !document.hidden && !dien) nap().catch(() => {}); }, NHIP_HOI); // mất mạng thì đồ thị đang có vẫn xem được, lần sau hỏi lại
-  const doi = h("div", { class: "dt-trong", "aria-live": "polite" }, h("span", { class: "xoay" }), h("p", {}, "Đang xếp các ghi chú vào bầu trời"));
-  const henDoi = setTimeout(() => khung.append(doi), 400);
-  try { await nap(); } catch (e) { khung.append(h("div", { class: "dt-trong" }, khoiLoi(e, () => location.reload()))); return; } finally { clearTimeout(henDoi); doi.remove(); }
-  const muon = con && cham.findIndex((x) => x[0] === decodeURIComponent(con));
-  if (muon >= 0 && con) { moc = mocDich; setTimeout(() => song && chieuVao(muon, true), 900); }
+  hoi = setInterval(() => { if (thay && !document.hidden && !xemLich) nap().catch(() => {}); }, NHIP_HOI); // mất mạng thì đồ thị đang có vẫn xem được, lần sau hỏi lại
+  const cu = HINH.get(bo);
+  if (cu) { etag = cu.etag; dat(cu.cham, cu.soi); }
+  try { await nap(); } catch (e) { if (!san) { thoiDoi(); khung.append(h("div", { class: "dt-trong" }, khoiLoi(e, () => location.reload()))); } }
+  vuaMo = false;
 }
 
 export const trang = [{ ma: "do-thi", ten: "Đồ thị", bt: "do_thi", trong: "wiki", thu: 4, ta: "Các ghi chú trong Wiki và chỗ chúng nối nhau, vẽ thành hình. Bấm một chấm để đọc.",
-  cach: ["Viết ghi chú đầu tiên ở Wiki là có chấm đầu tiên.", "Hai ghi chú nhắc tới nhau thì có sợi nối.", "Bấm nút chạy ở góc dưới để xem bộ não lớn lên."], ve }];
+  cach: ["Viết ghi chú đầu tiên ở Wiki là có chấm đầu tiên.", "Hai ghi chú nhắc tới nhau thì có sợi nối.", "Bấm Xem lịch sử để xem bộ não lớn lên từ ghi chú đầu tiên."], ve }];

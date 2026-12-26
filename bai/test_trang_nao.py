@@ -260,3 +260,90 @@ def test_dien_thoai_dau_trang_ky_nang_mot_hang_va_cai_dat_vuot_ngang(p):  # noqa
     muc = p.locator(".muc-luc a")
     expect(muc.first).to_be_visible()
     assert len(set(muc.evaluate_all("(ds) => ds.map((a) => Math.round(a.getBoundingClientRect().top))"))) == 1
+
+
+# ---------- đồ thị của Wiki ----------
+# Ghi lại từng khung hình đồ thị vẽ ra: mấy chấm đang hiện, máy quay và chỗ đứng của các chấm
+KHUNG_VE = """(() => { const P = WebGL2RenderingContext.prototype, ten = new WeakMap(), u = {}, bo = {}; window.khungVe = [];
+  const nghe = (k, f) => { const g = P[k]; P[k] = function (...a) { const r = g.apply(this, a); f.call(this, a, r); return r; }; };
+  nghe("getUniformLocation", (a, r) => r && ten.set(r, a[1]));
+  for (const k of ["uniform1f", "uniform3f", "uniform4f"]) nghe(k, (a) => { u[ten.get(a[0])] = a.slice(1).join(); });
+  nghe("bufferData", function (a) { if (a[2] === this.DYNAMIC_DRAW) bo[a[1].length] = a[1]; });
+  nghe("drawArrays", function (a) { if (a[0] === this.POINTS) khungVe.push([Math.min(a[2], Math.floor(u.moc)), a[2], u.may, bo[2 * a[2]].join()]); }); })();"""
+
+
+def ghi_chu_noi_vong(tam, so=12):
+    for i in range(so):
+        tam.http.put(f"/api/tep/len?duong=Wiki/Vòng/Mục {i}.md", content=f"Xem [[Mục {(i + 1) % so}]]".encode(), headers={"X-Bo-Nao": str(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"])})
+
+
+def mo_do_thi(p):
+    p.add_init_script(KHUNG_VE)
+    p.reload()
+    p.locator('.muc[data-trang="wiki"]').evaluate("(e) => e.click()")
+    p.wait_for_function("khungVe.length > 20")
+
+
+def test_bam_wiki_la_do_thi_the_dau_roi_toi_moi_ghi_chu(p, tam):  # noqa: F811
+    ghi_chu_noi_vong(tam)
+    p.locator(".nhom-ten", has_text="Bộ não").click()
+    p.locator(".ben").get_by_role("link", name="Wiki", exact=True).click()
+    the = p.locator(".the-trang a")
+    expect(the).to_have_text(["Đồ thị", "Mọi ghi chú"])
+    expect(p.locator(".the-trang [aria-current]")).to_have_text("Đồ thị")
+    expect(p.locator(".do-thi.dt-san")).to_be_visible()
+    the.last.click()
+    p.locator(".wiki-ds a", has_text="Mục 3").first.click()
+    expect(p.get_by_role("heading", name="Mục 3")).to_be_visible()
+    p.get_by_role("link", name="Xem trong đồ thị").click()
+    expect(p.locator(".dt-the strong")).to_have_text("Mục 3")
+    p.go_back()
+    expect(p.get_by_role("heading", name="Mục 3")).to_be_visible()
+    p.locator(".dau-trang").get_by_role("link", name="Mọi ghi chú").click()
+    expect(p.locator(".wiki-ds")).to_be_visible()
+
+
+def test_do_thi_mo_ra_la_du_moi_cham_va_dung_yen(p, tam):  # noqa: F811
+    ghi_chu_noi_vong(tam)
+    for _ in range(2):  # lần đầu phải xếp chỗ, lần sau nhớ chỗ cũ
+        mo_do_thi(p)
+        khung = p.evaluate("khungVe")
+        assert all(hien == tong for hien, tong, *_ in khung), khung[0][:2]
+        assert len({(may, cho) for *_, may, cho in khung}) == 1
+        cho = khung[0][3]
+    p.locator(".the-trang a", has_text="Mọi ghi chú").click()
+    p.evaluate("khungVe.length = 0")
+    p.locator(".the-trang a", has_text="Đồ thị").click()
+    p.wait_for_function("khungVe.length > 5")
+    assert {k[3] for k in p.evaluate("khungVe")} == {cho}  # sang trang khác rồi về vẫn đúng hình đó
+
+
+def test_do_thi_lich_su_chi_hien_khi_bam_tua_duoc_va_co_duong_ve(p, tam):  # noqa: F811
+    ghi_chu_noi_vong(tam)
+    mo_do_thi(p)
+    tua, hien = p.get_by_role("slider", name="Thời điểm"), "khungVe.at(-1)[0]"
+    tong = p.evaluate("khungVe.at(-1)[1]")
+    expect(tua).to_be_hidden()
+    p.get_by_role("button", name="Xem lịch sử").click()
+    expect(tua).to_be_visible()
+    p.wait_for_function(f"{hien} < {tong} / 2")
+    tua.fill("4")
+    p.wait_for_function(f"{hien} === 4")
+    expect(p.locator(".dt-ngay")).to_contain_text("4 ghi chú")
+    p.get_by_role("button", name="Về hình mới nhất").click()
+    expect(tua).to_be_hidden()
+    p.wait_for_function(f"{hien} === {tong}")
+
+
+def test_wiki_trong_co_nut_de_bat_dau_may_khong_ve_duoc_thi_ve_danh_sach(p):  # noqa: F811
+    p.route("**/api/wiki/do-thi", lambda r: r.fulfill(json={"cham": [], "soi": []}, headers={"ETag": "trong"}))
+    p.goto("/#/do-thi")
+    expect(p.locator(".do-thi").get_by_role("link", name="Nhờ Zero viết từ một tài liệu")).to_be_visible()
+    p.locator(".do-thi").get_by_role("button", name="Tự viết ghi chú").click()
+    expect(p.get_by_label("Tên ghi chú")).to_be_focused()
+    p.keyboard.press("Escape")
+    p.add_init_script("{ const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : g.call(this, k, ...a); }; }")
+    p.reload()
+    expect(p).to_have_url(re.compile("#/wiki$"))
+    expect(p.get_by_role("group", name="Lọc ghi chú")).to_be_attached()
+    expect(p.locator(".khay-bao")).to_contain_text("chưa vẽ được đồ thị")

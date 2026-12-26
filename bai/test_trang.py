@@ -88,7 +88,7 @@ def test_viec_hang_ngay_luon_thay_moi_luc_mot_nhom_mo_va_nhom_gap_van_bao_co_gi(
     expect(p.get_by_role("link", name="Kỹ năng", exact=True)).to_be_visible()
     expect(p.get_by_role("link", name="Wiki", exact=True)).to_be_hidden()
     expect(nut("Bộ não")).to_have_class(re.compile("co-trang"))  # trang đang mở nằm trong nhóm vừa gập
-    p.evaluate("document.querySelector('.muc[href=\"#/wiki\"]').dataset.moi = '2'; document.querySelector('.muc[href=\"#/tep\"]').dataset.moi = '1'")
+    p.evaluate("document.querySelector('.muc[data-trang=\"wiki\"]').dataset.moi = '2'; document.querySelector('.muc[href=\"#/tep\"]').dataset.moi = '1'")
     expect(nut("Bộ não")).to_have_attribute("data-moi", "3")
     p.goto("/#/tro-chuyen")
     p.reload()
@@ -295,7 +295,7 @@ def test_go_ngay_sau_ctrl_k_thi_chu_vao_o_tim_ke_ca_luc_dang_doi_trang(p):
     expect(p.locator(".soan textarea")).to_have_value("")
 
 
-@pytest.mark.parametrize("go, trang", [("quy trình", "quy-trinh"), ("văn phòng", "van-phong"), ("việc", "viec"), ("wiki", "wiki")])
+@pytest.mark.parametrize("go, trang", [("quy trình", "quy-trinh"), ("văn phòng", "van-phong"), ("việc", "viec"), ("wiki", "do-thi")])
 def test_ctrl_k_sang_trang_thi_con_tro_vao_trang_moi(p, go, trang):
     p.goto("/#/tep")
     p.keyboard.press("Control+k")

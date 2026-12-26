@@ -39,6 +39,7 @@ const khongVao = (ma) => {
   return { ma, ten: co?.ten || "Không có trang này", ve: (goc) => goc.append(h("div", { class: "trong" }, h("h2", {}, co ? `Trang ${co.ten} chỉ Chủ mở được` : "Không có trang này"),
     h("p", {}, co ? goiDung("Tài khoản của anh chị vẫn dùng đủ phần Trò chuyện, tệp và việc của mình. Cần xem trang này thì nhờ Chủ.") : "Địa chỉ có thể đã đổi hoặc gõ thiếu."), h("a", { class: "nut", href: "#/tro-chuyen" }, "Về màn chào"))) };
 };
+const cuaVao = (t) => (TRANG.some((x) => x.ma === t.moDau) ? t.moDau : t.ma); // `moDau`: trang mẹ khai thẻ con mở ra trước, thẻ đó cũng đứng đầu hàng thẻ
 const meCua = (t) => MUC.find((m) => m.ma === t.trong) || t;
 const goc = document.getElementById("goc");
 const hienCua = (lanDau) => { document.querySelectorAll("dialog").forEach((d) => d.close()); goc.replaceChildren(moCua(lanDau, vao)); };
@@ -66,7 +67,7 @@ function dungKhung() {
   const chat = taoKhungChat(ds, (ma) => { history.replaceState(null, "", "#/tro-chuyen/" + encodeURIComponent(ma)); ds.chon(ma); });
   veCacCuoc = (goc) => taoDsHoiThoai(di, () => {}, { goc, doiXong: ds.lamMoi }).lamMoi();
 
-  const muc = MUC.map(({ ma, ten, bt, dia }) => h("a", { class: "muc", href: dia || "#/" + ma, title: ten, "data-trang": ma }, bieu(bt, 18), h("span", {}, ten)));
+  const muc = MUC.map((t) => h("a", { class: "muc", href: t.dia || "#/" + cuaVao(t), title: t.ten, "data-trang": t.ma }, bieu(t.bt, 18), h("span", {}, t.ten)));
   const cua = (nhom) => muc.filter((_, i) => i && nhomCua(MUC[i]) === nhom);
   // Hai nhóm gập, mỗi lúc một nhóm mở. Nhóm đang gập mà có trang đang mở hay có thứ mới thì tên nhóm mang dấu đó
   const nhom = NHOM.filter(([ma, , bt]) => bt && cua(ma).length).map(([ma, ten, bt]) => {
@@ -156,7 +157,7 @@ function dungKhung() {
   };
   ngan.addEventListener("touchend", buong); ngan.addEventListener("touchcancel", buong);
 
-  const moTim = () => timNhanh(TRANG.filter((t) => !t.an || t.timRa), chat.soan, { ganDay: ds.ganDay, cuocMoi: () => di(null), doiTong, dangXuat, doiNao: (b) => phien.doiNao(b) });
+  const moTim = () => timNhanh(TRANG.filter((t) => !t.an || t.timRa).map((t) => ({ ...t, ma: cuaVao(t) })), chat.soan, { ganDay: ds.ganDay, cuocMoi: () => di(null), doiTong, dangXuat, doiNao: (b) => phien.doiNao(b) });
   document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyK") { e.preventDefault(); moTim(); } }, { signal: boNghe.signal });
 
   const veNao = () => {
@@ -215,7 +216,7 @@ function dungKhung() {
     if (ma !== maTruoc) document.querySelectorAll("dialog[open]:not(.tim-nhanh)").forEach((d) => d.close()); // sang trang khác thì hộp thoại của trang cũ không được che trang mới. Trừ ô tìm nhanh: Ctrl K bấm ngay sau một cú đổi trang thì ô tìm mở trước khi tới dòng này, đóng nó là chữ đang gõ rơi vào ô soạn
     if (ma !== maTruoc) datThu(ma);
     maTruoc = ma; dongNgan(); // tới bằng đường nào ngăn kéo cũng không che trang mới
-    const t = TRANG.find((x) => x.ma === ma) || khongVao(ma), laChat = t === TRANG[0], me = meCua(t), the = TRANG.filter((x) => !x.an && meCua(x) === me);
+    const t = TRANG.find((x) => x.ma === ma) || khongVao(ma), laChat = t === TRANG[0], me = meCua(t), the = TRANG.filter((x) => !x.an && meCua(x) === me).sort((a, b) => (b.ma === me.moDau) - (a.ma === me.moDau));
     muc.forEach((m, i) => (MUC[i] === me && !laChat && ma !== "du-an" ? m.setAttribute("aria-current", "page") : m.removeAttribute("aria-current")));
     const nha = MUC.indexOf(me) > 0 && nhomCua(me);
     for (const n of nhom) n.nutNhom.classList.toggle("co-trang", n.ma === nha);

@@ -324,6 +324,7 @@ def test_bang_tinh_tien_co_dau_cham_ma_thi_de_nguyen(p, tam):  # noqa: F811
 
 
 def test_do_thi_o_tim_thang_mep_voi_hang_the(p):  # noqa: F811
+    p.request.put("/api/tep/len?duong=Wiki/Giờ mở cửa.md", data="7 giờ")  # Wiki trống thì đồ thị không có ô tìm
     for rong in (1280, 1920, 390):
         p.set_viewport_size({"width": rong, "height": 800})
         p.goto("/#/tep")

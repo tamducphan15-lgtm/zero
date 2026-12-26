@@ -1,12 +1,20 @@
 // Xếp chỗ cho đồ thị ghi chú, chạy ở luồng riêng để trang không khựng: chấm đẩy nhau (cây bốn nhánh), sợi kéo lại, tâm hút nhẹ.
-let n = 0, x, y, vx, vy, bac, soi, nong = 0, hen = 0;
-const con = [], tong = [], cx = [], cy = [], cham = []; // cây: 4 con mỗi ô, khối lượng, trọng tâm, chấm ở lá
+// Tính xong hẳn rồi mới gửi về, một lần: người xem không phải nhìn các chấm xô nhau.
+const LAU_NHAT = 4000; // mili giây; nhiều nghìn ghi chú thì dừng ở đây, hình đã dàn đủ để đọc
+let n = 0, x, y, vx, vy, bac, soi, nong = 0;
+let con = new Int32Array(0), tong, cx, cy, cham; // cây: 4 con mỗi ô, khối lượng, trọng tâm, chấm ở lá
+
+function noiCho() {
+  const co = Math.max(1024, con.length / 2), chep = (cu, Kieu, dai) => { const m = new Kieu(dai); if (cu) m.set(cu); return m; };
+  con = chep(con, Int32Array, co * 4); cham = chep(cham, Int32Array, co);
+  [tong, cx, cy] = [tong, cx, cy].map((cu) => chep(cu, Float64Array, co));
+}
 
 function dungCay() {
   let r = 1;
   for (let i = 0; i < n; i++) r = Math.max(r, Math.abs(x[i]), Math.abs(y[i]));
   let so = 1;
-  const oMoi = (k) => { con[k * 4] = con[k * 4 + 1] = con[k * 4 + 2] = con[k * 4 + 3] = 0; tong[k] = cx[k] = cy[k] = 0; cham[k] = -1; };
+  const oMoi = (k) => { if (k * 4 >= con.length) noiCho(); con[k * 4] = con[k * 4 + 1] = con[k * 4 + 2] = con[k * 4 + 3] = 0; tong[k] = cx[k] = cy[k] = 0; cham[k] = -1; };
   oMoi(0);
   for (let i = 0; i < n; i++) {
     let o = 0, ox = 0, oy = 0, w = r, xuong = i;
@@ -60,20 +68,14 @@ function buoc() {
   }
 }
 
-function chay() {
-  const dau = performance.now();
-  do { buoc(); nong *= 0.982; } while (performance.now() - dau < 12 && nong > 0.02);
-  const ra = new Float32Array(n * 2);
-  for (let i = 0; i < n; i++) { ra[i * 2] = x[i]; ra[i * 2 + 1] = y[i]; }
-  postMessage({ cho: ra, xong: nong <= 0.02 }, [ra.buffer]);
-  hen = nong > 0.02 ? setTimeout(chay, 4) : 0;
-}
-
 onmessage = ({ data }) => {
-  clearTimeout(hen);
   n = data.cho.length / 2; soi = data.soi; nong = data.nong;
   x = new Float32Array(n); y = new Float32Array(n); vx = new Float32Array(n); vy = new Float32Array(n); bac = new Float32Array(n);
   for (let i = 0; i < n; i++) { x[i] = data.cho[i * 2]; y[i] = data.cho[i * 2 + 1]; }
   for (const i of soi) bac[i]++;
-  if (n) chay();
+  const het = performance.now() + LAU_NHAT, nguoi = n > 800 ? 0.965 : 0.982; // đông thì nguội nhanh hơn: bớt gần nửa số bước, hình không khác mấy
+  while (nong > 0.02 && performance.now() < het) { buoc(); nong *= nguoi; }
+  const cho = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { cho[i * 2] = x[i]; cho[i * 2 + 1] = y[i]; }
+  postMessage({ cho, lan: data.lan }, [cho.buffer]);
 };
