@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import ket_noi, kho, kho_git, luot, mang, sinh_tep, theo_lich
+from . import ket_noi, kho, kho_git, luot, mang, nguoi_ngoai, sinh_tep, theo_lich
 from .mang import bang_viec
 from .nguoi import co_may
 
@@ -182,6 +182,12 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
     if doc and (that or luon_hoi):
         return CAM_GHI, tham_so
     can_the = luon_hoi or that and (muc(l) == "de_xuat" or l.goc.nen and not l.goc.lan or bool(l.goc.lan) and theo_lich.phai_bam(l.bo_nao, l.goc.lan, None if cong_cu == "Bash" else ts_that))
+    if cong_cu.startswith("mcp__"):
+        gui_di = that and not nguoi_ngoai.la_doc(ten, mo_ta)
+    else:
+        ten, gui_di = that, that == _LOAI_LENH[-1][0]
+    if gui_di and not can_the and not l.goc.lan and (vi_sao := nguoi_ngoai.can_hoi(l, cong_cu, ten, ts_that)):
+        can_the, nhan = True, f"{vi_sao}. {nhan}"
     if don := that and not can_the and bang_viec.don_dap(l):
         can_the, nhan = True, f"Việc này đã gửi hay sửa {bang_viec.GUI_NHIEU} lần trong {bang_viec.GUI_TRONG // 60} phút. Có cho làm tiếp không? Lần kế tiếp: {nhan}"
     if (can_the or cong_cu.startswith("mcp__")) and (duyet := luot.dung_the(l, cong_cu, buoc)) is not None:

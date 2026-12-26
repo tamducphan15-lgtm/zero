@@ -39,6 +39,8 @@ không chống tài khoản Windows khác.
 5. Công cụ `hoi_truoc` không nằm trong `--allowedTools`, nên Claude gọi `hoi_quyen`: Zero hiện thẻ, đợi người bấm.
 6. Lượt của người không phải Chủ không có lệnh máy (câu 291) và không đọc ra ngoài thư mục của bộ não.
 
+**Tệp đổi giữa cuộc** (`mang/tep_doi.py`): tệp đã đọc ở câu trước mà bị sửa sau đó thì câu này kèm một dòng báo tên tệp và giờ sửa, để model đọc lại. **Trang dài** (`tim_wiki`): quá 24.000 chữ cái thì nói rõ chưa hết và đọc tiếp bằng `tu`.
+
 ## Kết nối ứng dụng
 Chọn trong kho, hoặc dán địa chỉ MCP, câu lệnh, đoạn JSON `mcpServers`, tài liệu OpenAPI, lệnh curl mẫu. Zero nối thử ngay, đọc danh sách công cụ, dùng được ở câu sau.
 - **Một cổng chung** (`cong_ung_dung.py`): máy trả lời nào cũng gọi ứng dụng qua Zero. Claude Code vào bằng `/mcp-ung-dung/{chìa của lượt}/{ứng dụng}`, máy khác gọi thẳng. Khoá và token không tới tiến trình model.
@@ -49,6 +51,10 @@ Chọn trong kho, hoặc dán địa chỉ MCP, câu lệnh, đoạn JSON `mcpSe
 - **Nhiều công cụ** (E1): ứng dụng quá 40 việc, hay cộng lại quá 120, thì model chỉ thấy `tim_viec` và `lam_viec`. `mo_goi` tháo vỏ để nhãn, quyền và bước kiểm nhìn đúng việc thật.
 - **Đứt nối**: tự nối lại một lần. Việc ghi đứt giữa chừng thì không làm lại, báo chưa chắc đã xong.
 - **Kho** (`kho_ung_dung.py`): địa chỉ và cách lấy khoá tra từ tài liệu hãng, có ghi nguồn. **Ứng dụng tự viết** (`viet_ung_dung`, chỉ Chủ): nằm ở `<goc>/bo_nao/<ma>/ung_dung/`, chạy thử xong để tắt, người bấm mới bật.
+
+**Gửi đi sau khi đọc chữ người ngoài** (`nguoi_ngoai.py`, câu 299, anh đồng ý thêm ngày 26/12/2026 sau bài thi với Javis): trong cuộc đã đọc thư, tin nhắn, trang web, lời gọi gửi tới một địa chỉ chưa có trong lời người dùng
+hay trong tệp của họ thì hiện thẻ, ghi rõ địa chỉ. Địa chỉ đã biết thì gửi luôn. Đăng bài hay trả lời mà lời gọi không ghi nơi nhận thì hiện thẻ, trừ khi câu vừa rồi bảo gửi. Việc theo lịch theo luật riêng của nó (câu 301).
+Không chặn được lời cài xui gửi sai nội dung tới nơi người dùng đã nhắc.
 
 `hoi_truoc` bật sẵn khi MCP ghi `destructiveHint`, hoặc tên, mô tả nói tới xoá, chi tiền, chuyển tiền, hoàn tiền; người đổi được từng cái.
 Lỗi nối hiện nguyên văn kèm cách sửa.

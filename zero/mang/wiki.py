@@ -263,7 +263,8 @@ CONG_CU = [
     mt.Tool(name="tim_wiki", description=(
         "Tìm trong Wiki và ghi chú của người dùng: quy định, quy trình, giá, sản phẩm, kiến thức riêng, điều đã chắt từ tài liệu. Trả về nội dung trang kèm nguồn. Gọi trước khi trả lời câu về những điều đó."),
         inputSchema={"type": "object", "required": ["cau"], "properties": {"cau": _CHU("Câu hỏi hoặc các từ chính. Kèm vài cách nói khác nhau, như `đổi trả hoàn tiền trả hàng`. Không cần dấu."),
-                                                                          "trang": _CHU("Tên một trang muốn đọc trọn. Bỏ trống thì chỉ tìm.")}}),
+                                                                          "trang": _CHU("Tên một trang muốn đọc trọn. Bỏ trống thì chỉ tìm."),
+                                                                          "tu": {"type": "integer", "description": "Đọc trang từ chữ thứ mấy, dùng khi lần trước báo chưa hết trang."}}}),
     mt.Tool(name="ghi_wiki", description=(
         "Ghi điều dùng lại được từ một nguồn vào một trang Wiki, kèm đoạn trích làm chứng. Tự tạo trang hoặc gộp vào trang đã có. Mỗi chủ đề một lần gọi. Người dùng thấy ngay và hoàn tác được, không cần hỏi trước."),
         inputSchema={"type": "object", "required": ["ten", "loai", "y", "nguon"], "properties": {
@@ -276,7 +277,7 @@ GHI = {"ghi_wiki"}
 
 def goi(l, ten: str, a: dict) -> str:
     if ten == "tim_wiki":
-        return tra_wiki(l.bo_nao, a["cau"], a.get("trang") or "")
+        return tra_wiki(l.bo_nao, a["cau"], a.get("trang") or "", int(a.get("tu") or 1))
     if l.thu:
         raise Loi("Đây là lượt thử nên không ghi gì vào Wiki.")
     nhan, co_that = _tim_nguon(l, a["nguon"])
@@ -288,19 +289,24 @@ def goi(l, ten: str, a: dict) -> str:
             + (f"\nCHƯA ghi {len(k['bo'])} ý: {'; '.join(k['bo'])}. Sửa lại rồi gọi tiếp cho các ý này." if k["bo"] else ""))
 
 
-def _ca_trang(bo_nao: str, t: dict, tran: int = 9000) -> str:
+def _ca_trang(bo_nao: str, t: dict, tran: int = 9000, tu: int = 1) -> str:
+    """Trọn một trang, từ chữ thứ `tu`. Trang dài hơn `tran` thì nói rõ là chưa hết và cách đọc tiếp: điều khoản sửa đổi hay nằm ở cuối."""
     chu = doc_tep(tep_trang(bo_nao, t["duong"]))
     than = CHAN.sub("", tach_dau(chu)[1]).strip()
     nguon = "".join(f"\n[^{n['so']}] {n['ten']}, {n['ghi']}: \"{cat_ngan(n['trich'], 200)}\"" for n in nguon_cua(chu)[:60])
-    return f"{nhan_trang(t)}\n{cat_ngan(than, tran)}" + (f"\nNguồn:{nguon}" if nguon else "")
+    dau = min(max(tu, 1), len(than) or 1) - 1
+    cuoi = len(than) if len(than) - dau <= tran else dau + len(than[dau:dau + tran].rsplit(" ", 1)[0])
+    bao = "" if cuoi == len(than) else (f"\n\n(CHƯA HẾT TRANG: mới đọc tới chữ {cuoi} trên {len(than)}, còn {len(than) - cuoi} chữ, có thể có phụ lục hay điều sửa đổi. "
+                                        f"Gọi lại tim_wiki với trang=\"{t['ten']}\", tu={cuoi + 1} để đọc tiếp rồi mới kết luận.)")
+    return f"{nhan_trang(t)}\n" + (f"(đọc tiếp từ chữ {dau + 1})\n" if dau else "") + than[dau:cuoi].strip() + bao + (f"\nNguồn:{nguon}" if nguon else "")
 
 
-def tra_wiki(bo_nao: str, cau: str, trang: str = "") -> str:
+def tra_wiki(bo_nao: str, cau: str, trang: str = "", tu: int = 1) -> str:
     dong_bo(bo_nao)
     if trang:
         t = tim_trang(bo_nao, trang)
         if t:
-            return _ca_trang(bo_nao, t, 24_000)
+            return _ca_trang(bo_nao, t, 24_000, tu)
     ds, ra, dai, da = tim(bo_nao, f"{cau} {trang}", 12), [], 0, set()
     for d in ds:
         if d["duong"] in da or d["diem"] < 0.25 or len(da) >= 5:
