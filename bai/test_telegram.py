@@ -13,7 +13,7 @@ from telegram_gia import Loi as LoiGia
 from telegram_gia import MB, doc_html
 from test_theo_lich import GUI_THU, SANG, chay, gio  # noqa: F401
 
-from zero import chu_tg, kho, luot, may_tieng, telegram, tg_bot
+from zero import bao, chu_tg, kho, luot, may_tieng, telegram, tg_bot, theo_lich
 from zero.loi import Loi
 
 DAI = "x_khong_phai_token_that_" + "abcdefghi"
@@ -587,6 +587,21 @@ def test_buoc_duyet_cua_quy_trinh_bam_duoc_tu_dien_thoai(may, gio):
     assert "Cho tự gửi" not in str(t["nut"])
     assert "bước kế" in str(may.bam(t, "Nhận, đi tiếp"))
     gio.cho(ma, 1, "xong")
+
+
+def test_chi_chuong_hoi_cho_tu_gui_moi_co_nut_cho_tu_gui(may, gio):
+    """Trước đây chuông cần quyết nào mang mã việc cũng có nút này: bấm ở câu "Còn cần việc này không?" là cho nó tự gửi luôn."""
+    may.da_xem = may.tin()[-1]["message_id"]
+    v = gio.dat("Việc thử")
+    toi = kho.mot(may.bo, "SELECT nguoi FROM viec WHERE ma=?", v["ma"])["nguoi"]
+    bao.gui(may.bo, toi, "can_quyet", f"Còn cần việc \"{v['ten']}\" không?", "Đã chạy 5 lần.", viec=v["ma"])
+    assert "Cho tự gửi" not in str(may.tra("Còn cần việc"))
+    bao.gui(may.bo, toi, "can_quyet", "Lan đang đợi", "Khách cần người.", viec="khach/abc")
+    assert "Cho tự gửi" not in str(may.tra("Lan đang đợi"))
+    bao.gui(may.bo, toi, "can_quyet", theo_lich.loi_hoi_tu_gui(v), "Đã bấm Đồng ý năm lần liền.", viec=v["ma"])
+    kho.sua(may.bo, "viec", v["ma"], bam_lien=theo_lich.DU_BAM, quyen="toan_quyen")
+    assert "tự gửi" in str(may.bam(may.tra("tự gửi từ lần sau"), "Cho tự gửi"))
+    assert gio.viec(v["ma"])["tu_chay"]
 
 
 def test_mat_mang_roi_co_lai_thi_khong_mat_khong_lap(may, tg):

@@ -414,13 +414,17 @@ def _dem(l: "luot.Luot", c: dict, v: dict) -> None:
         dem_bam(l.bo_nao, v, l.lan)
 
 
+def loi_hoi_tu_gui(v: dict) -> str:
+    return f"Cho \"{v['ten']}\" tự gửi từ lần sau?"
+
+
 def dem_bam(bo_nao: str, v: dict, lan: str) -> None:
     if v["tu_chay"] or v["quyen"] != "toan_quyen" or kho.mot(bo_nao, "SELECT 1 FROM the WHERE lan=? AND trang_thai<>'dong_y'", lan):
         return
     kho.sua(bo_nao, "lan_chay", lan, da_dem=1)
     kho.sua(bo_nao, "viec", v["ma"], bam_lien=v["bam_lien"] + 1)
     if v["bam_lien"] + 1 == DU_BAM and hoi_tu_chay({**v, "bam_lien": DU_BAM}):
-        bao.gui(bo_nao, v["nguoi"], "can_quyet", f"Cho \"{v['ten']}\" tự gửi từ lần sau?", f"Đã bấm Đồng ý {DU_BAM} lần liền. Trả lời ở trang Việc.", viec=v["ma"])
+        bao.gui(bo_nao, v["nguoi"], "can_quyet", loi_hoi_tu_gui(v), f"Đã bấm Đồng ý {DU_BAM} lần liền. Trả lời ở trang Việc.", viec=v["ma"])
 
 
 def bao_xong(bo_nao: str, v: dict, c: dict, tin: str, chu: str) -> None:

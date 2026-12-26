@@ -621,7 +621,7 @@ class Bot:
             nut = [[("Xong", f"x:{b['viec'][8:]}")]]
         elif b["loai"] == "can_quyet" and b["viec"] and (q := quy_trinh.dang_doi(self.bo_nao, b["viec"])):
             nut = [[("Nhận, đi tiếp", f"q:{q['ma']}:1"), ("Dừng", f"q:{q['ma']}:0")]]  # Sửa lại kèm lời thì mở trang Việc
-        elif b["loai"] == "can_quyet" and b["viec"]:
+        elif (v := kho.mot(self.bo_nao, "SELECT * FROM viec WHERE ma=?", b["viec"])) and b["tieu_de"] == theo_lich.loi_hoi_tu_gui(v):  # chuông cần quyết khác cũng mang mã việc: bày nút này ở đó là bấm một cái cho việc ấy tự gửi luôn
             nut = [[("Cho tự gửi", f"v:{b['viec']}:1"), ("Vẫn hỏi trước", f"v:{b['viec']}:0")]]
         await self._gui_phan(d, self._chu(d, chu_tg.cat(f"<b>{escape(b['tieu_de'], quote=False)}</b>\n{escape(b['chu'], quote=False)}"), nut))
 
