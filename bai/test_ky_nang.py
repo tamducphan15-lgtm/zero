@@ -375,3 +375,253 @@ def test_gat_cong_tac_bang_phim_con_tro_o_yen_bam_don_khong_gui_hai_lan(p, nha):
     giu[0].continue_()
     expect(o).not_to_be_checked()
     expect(o).to_be_focused()
+
+
+# ---------- dùng ngay ----------
+def lan(ten: str) -> int:
+    """Model giả đã được hỏi việc này mấy lần."""
+    tep = kho.goc / "phien-gia" / ten
+    return len(tep.read_text()) if tep.exists() else 0
+
+
+def test_bam_dung_ngay_thi_bat_len_va_co_san_mot_cau_chua_gui(p, nha):  # noqa: F811
+    ma, truoc, cuoc = viet(nha, "Báo giá tiệc", "Khi nhờ báo giá tiệc"), lan("lan-cau-mau"), len(nha.goi("GET", "/api/hoi-thoai"))
+    nha.goi("PATCH", f"/api/ky-nang/{ma}", bat=False)
+    mo_trang(p, "ky-nang/" + ma)
+    nut = p.get_by_role("button", name="Bật và dùng ngay")
+    nut.focus()
+    p.keyboard.press("Enter")
+    o = p.locator(".soan textarea")
+    expect(o).to_have_value("Báo giá tiệc giúp tôi: ")
+    expect(o).to_be_focused()
+    assert o.evaluate("(e) => e.selectionStart === e.value.length")
+    assert nha.goi("GET", f"/api/ky-nang/{ma}")["bat"] and len(nha.goi("GET", "/api/hoi-thoai")) == cuoc
+    mo_trang(p, "ky-nang/" + ma)
+    p.get_by_role("button", name="Dùng ngay", exact=True).click()
+    expect(o).to_have_value("Báo giá tiệc giúp tôi: ")
+    assert lan("lan-cau-mau") == truoc + 1  # soạn một lần, mở lại thì dùng câu cũ
+
+
+def test_dung_ngay_khong_lam_mat_cau_dang_viet_do_va_model_hong_van_co_cau(p, nha):  # noqa: F811
+    ma = viet(nha, "Xếp ca", "mẫu hỏng")
+    mo_trang(p, "tro-chuyen")
+    o = p.locator(".soan textarea")
+    o.fill("Câu tôi đang viết dở")
+    p.goto("/#/ky-nang/" + ma)
+    p.get_by_role("button", name="Dùng ngay", exact=True).click()
+    expect(o).to_have_value(re.compile("Xếp ca.*: $"))
+    p.get_by_role("button", name="Hoàn tác").click()
+    expect(o).to_have_value("Câu tôi đang viết dở")
+
+
+# ---------- lưu cách làm này thành kỹ năng ----------
+def hoi_trang(p, cau: str):  # noqa: F811
+    p.locator(".soan textarea").fill(cau)
+    p.locator(".soan").get_by_role("button", name="Gửi", exact=True).click()
+    expect(p.locator(".tin.zero").last.get_by_role("button", name="Việc khác với câu này")).to_be_visible()
+
+
+LUU = "Lưu cách làm này thành kỹ năng"
+
+
+def test_luu_cach_lam_nay_zero_soan_nguoi_bam_moi_luu(p, nha):  # noqa: F811
+    mo_trang(p, "tro-chuyen")
+    hoi_trang(p, "Mấy giờ mở cửa")
+    p.get_by_role("button", name="Việc khác với câu này").click()
+    expect(p.get_by_role("menuitem", name="Chia sẻ")).to_be_visible()
+    expect(p.get_by_role("menuitem", name=LUU)).to_have_count(0)  # hỏi đáp ngắn thì không mời
+    p.keyboard.press("Escape")
+    hoi_trang(p, 'goi Write {"file_path": "gia.csv", "content": "a"}')
+    p.get_by_role("button", name="Việc khác với câu này").last.click()
+    p.get_by_role("menuitem", name=LUU).click()
+    the = p.locator(".hoi-luu")
+    expect(the).to_contain_text("Lưu thành kỹ năng Bảng giá tuần?")
+    expect(the).to_contain_text("Khi nhờ làm bảng giá tuần")
+    vao = (kho.goc / "phien-gia" / "vao-tu-tin").read_text("utf-8")
+    assert "Mấy giờ mở cửa" in vao and "gia.csv" in vao.split("# Các bước đã chạy")[1]
+    assert nha.goi("GET", "/api/ky-nang")["ky_nang"] == []  # chưa bấm thì chưa lưu gì
+    the.get_by_role("button", name="Sửa trước").click()
+    p.get_by_label("Tên").fill("Bảng giá của tiệm")
+    p.get_by_role("dialog").get_by_role("button", name="Lưu").click()
+    expect(p.locator(".da-nho", has_text="Đã lưu kỹ năng: Bảng giá của tiệm")).to_be_visible()
+    [k] = nha.goi("GET", "/api/ky-nang")["ky_nang"]
+    assert (k["ten"], k["nhom"], k["bat"]) == ("Bảng giá của tiệm", "Sổ sách", True) and "1 việc" in nha.goi("GET", f"/api/ky-nang/{k['ma']}")["chu"]
+
+
+def test_luu_cach_lam_bam_khong_thi_khong_con_gi_va_soan_hong_thi_soan_lai_duoc(p, nha):  # noqa: F811
+    mo_trang(p, "tro-chuyen")
+    hoi_trang(p, 'goi Write {"file_path": "gia.csv", "content": "a"}')
+
+    p.evaluate("""() => { const that = fetch; window.fetch = (u, o) => String(u).includes('ky-nang-tu-tin') ? (window.fetch = that, Promise.resolve(new Response('{"loi": "Model đang nghỉ."}', { status: 503 }))) : that(u, o); }""")
+    p.get_by_role("button", name="Việc khác với câu này").last.click()
+    p.get_by_role("menuitem", name=LUU).click()
+    expect(p.locator(".hoi-luu")).to_contain_text("Model đang nghỉ.")
+    p.locator(".hoi-luu").get_by_role("button", name="Thử lại").click()
+    p.locator(".hoi-luu").get_by_role("button", name="Không").click()
+    expect(p.locator(".hoi-luu")).to_have_count(0)
+    assert nha.goi("GET", "/api/ky-nang")["ky_nang"] == []
+
+
+# ---------- kỹ năng đang tắt mà đúng việc ----------
+@pytest.fixture
+def tat(monkeypatch):
+    monkeypatch.setattr(kn, "CHO_HOI_TAT", 0)
+
+
+def doi_hoi(k, ht: str) -> dict:
+    """Đợi câu hỏi "bật không" tới, kể cả khi câu trả lời đã xong trước nó."""
+    het = time.monotonic() + 15
+    while not (x := k.goi("GET", f"/api/hoi-thoai/{ht}")["tin"][-1]["mang"].get("ky_nang_tat")):
+        assert time.monotonic() < het
+        time.sleep(0.05)
+    return x
+
+
+def test_dang_tat_ma_trung_viec_thi_hoi_mot_lan_trong_mot_cuoc(ha, tat):
+    ma = viet(ha, "Thư mời tiệc", "Khi viết thư mời khách đặt tiệc trà")
+    ha.goi("PATCH", f"/api/ky-nang/{ma}", bat=False)
+    ht, tin = ha.gui("Viết thư mời cô Lan dự tiệc trà")
+    ha.nghe(tin)
+    assert doi_hoi(ha, ht) == {"ma": ma, "ten": "Thư mời tiệc", "loai": "ky_nang", "tra": ""}
+    ha.goi("POST", f"/api/tin/{tin}/ky-nang-tat", bat=False)
+    da_chon = []
+    goc = kn._da_hoi_tat
+    kn._da_hoi_tat = lambda l: da_chon.append(l) or goc(l)
+    try:
+        lai = ha.hoi("Viết thư mời chú Ba dự tiệc trà", ht)
+        het = time.monotonic() + 15
+        while not da_chon:
+            assert time.monotonic() < het
+            time.sleep(0.05)
+        time.sleep(0.2)
+    finally:
+        kn._da_hoi_tat = goc
+    c = ha.goi("GET", f"/api/hoi-thoai/{ht}")["tin"]
+    assert c[1]["mang"]["ky_nang_tat"]["tra"] == "khong" and lai["ma"] == c[-1]["ma"] and "ky_nang_tat" not in c[-1]["mang"]
+    assert not ha.goi("GET", f"/api/ky-nang/{ma}")["bat"]
+    khac, tin = ha.gui("Viết thư mời dì Tư dự tiệc trà")  # cuộc khác thì hỏi lại được
+    ha.nghe(tin)
+    assert doi_hoi(ha, khac)["ma"] == ma
+
+
+def test_khong_dung_viec_hay_da_thu_khong_dat_thi_khong_hoi_va_loi_dan_khong_dai_them(ha, tat, monkeypatch):
+    da_hoi = []
+    chon = kn._chon
+
+    async def dem(*a):
+        da_hoi.append(1)
+        return await chon(*a)
+    monkeypatch.setattr(kn, "_chon", dem)
+    truoc = len(ha.hoi("loi dan")["chu"])
+    for i in range(100):
+        ma = kn.tao(ha.bo, ha.ma, f"Việc số {i}", f"Khi nhờ chuyện chung thứ {i}", "x", trang_thai="tat")
+    kn.tao(ha.bo, ha.ma, "Thư mời tiệc", "Khi viết thư mời khách đặt tiệc trà", "x", trang_thai="tat", ma="thu-moi")
+    assert abs(len(ha.hoi("loi dan")["chu"]) - truoc) < 40  # giờ trong lời dẫn có thể dài ngắn khác nhau
+    assert "đang tắt" not in ha.hoi("Viết thư mời tiệc\nnhac lai")["chu"]
+    da_hoi.clear()
+    ha.hoi("Mấy giờ rồi")
+    assert not da_hoi  # không chung chữ nào thì không tốn lượt model nào
+    ht, tin = ha.gui("Tiệc trà tối qua có thư mời nào bị trả về không vậy em ơi")  # chung chữ mà không phải nhờ viết
+    ha.nghe(tin)
+    het = time.monotonic() + 15
+    while not da_hoi:
+        assert time.monotonic() < het
+        time.sleep(0.05)
+    time.sleep(0.5)
+    assert "ky_nang_tat" not in ha.goi("GET", f"/api/hoi-thoai/{ht}")["tin"][-1]["mang"]
+    kho.them(ha.bo, "ky_nang_do", ky_nang="thu-moi", kieu="lam", ban=1, luc=kho.bay_gio(), ket=json.dumps({"dat": False, "chu": "", "ca": []}))
+    da_hoi.clear()
+    ha.hoi("Viết thư mời cô Lan dự tiệc trà")
+    assert not da_hoi and ma
+
+
+def test_xem_ky_nang_dang_tat_cham_may_thi_cau_tra_loi_van_khong_doi(ha, monkeypatch):
+    import asyncio
+
+    async def treo(*a):
+        await asyncio.sleep(3)
+        return [""]
+    monkeypatch.setattr(kn, "CHO_HOI_TAT", 0)
+    monkeypatch.setattr(kn, "_chon", treo)
+    kn.tao(ha.bo, ha.ma, "Thư mời tiệc", "Khi viết thư mời khách đặt tiệc trà", "x", trang_thai="tat")
+    luc = time.monotonic()
+    ha.hoi("Viết thư mời cô Lan dự tiệc trà")
+    assert time.monotonic() - luc < 2.5
+
+
+def test_bam_bat_va_dung_thi_tra_loi_lai_mot_lan_bang_ky_nang_do_du_hai_cua_so_cung_bam(p, nha, tat):  # noqa: F811
+    ma = viet(nha, "Thư mời tiệc", "Khi viết thư mời khách đặt tiệc trà")
+    nha.goi("PATCH", f"/api/ky-nang/{ma}", bat=False)
+    mo_trang(p, "tro-chuyen")
+    hoi_trang(p, "Viết thư mời cô Lan. nhac lai dự tiệc trà")
+    the = p.locator(".hoi-luu")
+    expect(the).to_contain_text("Có kỹ năng Thư mời tiệc đang tắt. Bật và dùng luôn?")
+    ht = p.url.rsplit("/", 1)[-1]
+    p2 = p.context.new_page()
+    p2.goto(p.url)
+    expect(p2.locator(".hoi-luu")).to_be_visible()
+    the.get_by_role("button", name="Bật và dùng").dblclick()
+    p2.locator(".hoi-luu").get_by_role("button", name="Bật và dùng").click(timeout=3000)
+    for t in (p, p2):
+        expect(t.locator(".tin.zero").last).to_contain_text("2/2")
+        expect(t.locator(".hoi-luu")).to_have_count(0)
+    expect(p.locator(".tin.zero").last.get_by_role("button", name="Việc khác với câu này")).to_be_visible()  # viết xong
+    c = nha.goi("GET", f"/api/hoi-thoai/{ht}")["tin"]
+    assert len(c) == 2 and len(c[1]["ban"]) == 2 and nha.goi("GET", f"/api/ky-nang/{ma}")["bat"]
+    vao = next(t.read_text("utf-8") for t in sorted((kho.goc / "phien-gia").iterdir(), key=lambda t: -t.stat().st_mtime) if re.fullmatch("[0-9a-f]{16}", t.name) and "vừa bật" in t.read_text("utf-8"))
+    assert f"gọi `mo_ky_nang` với mã {ma}" in vao
+
+
+# ---------- trang gọn ----------
+def test_it_ky_nang_thi_chi_con_o_tim_van_toi_duoc_cai_da_xoa(p, nha):  # noqa: F811
+    for i in range(3):
+        viet(nha, f"Việc {i}", nhom="Sổ sách" if i else "Nhân sự")
+    nha.goi("DELETE", "/api/ky-nang/viec-0")
+    mo_trang(p, "ky-nang")
+    expect(p.locator(".kn-dong")).to_have_count(2)
+    expect(p.get_by_role("group", name="Lọc kỹ năng")).to_be_hidden()
+    p.get_by_role("button", name="Đã xoá (1)").click()
+    expect(p.get_by_role("region", name="Đã xoá")).to_contain_text("Việc 0")
+    p.reload()  # chỗ đang xem nằm trong địa chỉ, tải lại vẫn ở đó
+    p.get_by_role("button", name="Lấy lại").click()
+    expect(p.locator(".kn-dong")).to_have_count(3)
+    for i in range(3, 12):
+        viet(nha, f"Việc {i}")
+    p.reload()
+    expect(p.get_by_role("group", name="Lọc kỹ năng")).to_be_visible()
+
+
+def test_them_ky_nang_con_ba_loi_va_nhap_tu_may_nhan_ca_zip_md_thu_muc(p, nha, tmp_path):  # noqa: F811
+    bai = "---\nname: {0}\ndescription: Khi nhờ {0}\n---\nLàm {0}"
+    (tmp_path / "goi.zip").write_bytes(goi_zip({"a/SKILL.md": bai.format("mot")}))
+    (tmp_path / "SKILL.md").write_text(bai.format("hai"), "utf-8")
+    (tmp_path / "kho" / "ba" / "mau").mkdir(parents=True)
+    (tmp_path / "kho" / "ba" / "SKILL.md").write_text(bai.format("ba"), "utf-8")
+    (tmp_path / "kho" / "ba" / "mau" / "x.txt").write_text("mẫu", "utf-8")
+    mo_trang(p, "ky-nang")
+    for nut, tep, ten in (("Chọn tệp", "goi.zip", "mot"), ("Chọn tệp", "SKILL.md", "hai"), ("Chọn thư mục", "kho", "ba")):
+        p.get_by_role("button", name="Thêm kỹ năng").click()
+        expect(p.get_by_role("menuitem")).to_have_text(["Nhờ Zero viết", "Tự viết", "Nhập từ máy"])
+        p.get_by_role("menuitem", name="Nhập từ máy").click()
+        with p.expect_file_chooser() as chon:
+            p.get_by_role("button", name=nut).click()
+        chon.value.set_files(tmp_path / tep)
+        p.get_by_role("button", name="Thêm 1 kỹ năng").click()
+        expect(p.locator(".kn-dong", has_text=ten).first).to_be_visible()
+    assert nha.goi("GET", "/api/ky-nang/ba")["tep"] == [["mau/x.txt", 5]]
+    p.get_by_role("button", name="Thêm kỹ năng").click()
+    p.get_by_role("menuitem", name="Nhập từ máy").click()
+    keo = p.evaluate_handle("(chu) => { const d = new DataTransfer(); d.items.add(new File([chu], 'bon.md')); return d; }", bai.format("bon"))
+    p.locator(".kn-tha").dispatch_event("drop", {"dataTransfer": keo})
+    expect(p.get_by_role("checkbox", name="bon")).to_be_checked()
+
+
+@pytest.mark.parametrize("rong", [1440, 390])
+def test_ten_dai_nhu_that_hien_du(p, nha, rong):  # noqa: F811
+    viet(nha, "Trả lời đánh giá xấu trên bản đồ và trên trang", nhom="Tiếp thị")
+    p.set_viewport_size({"width": rong, "height": 900})
+    mo_trang(p, "ky-nang")
+    ten = p.locator(".kn-dong strong")
+    expect(ten).to_be_visible()
+    assert ten.evaluate("(e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight + 1")
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")

@@ -3,7 +3,9 @@ import asyncio
 import json
 import logging
 import sqlite3
+import sys
 import time
+from pathlib import Path
 
 import httpx
 import pytest
@@ -228,6 +230,23 @@ def test_nguoi_trong_nhom_theo_dung_quyen_cua_minh(tg, an, may):
     tg.nhan(TOKEN, 601, "@zero_thu_bot xoá đi\n" + XOA % "của An", nhom="Kho hai", ten="An")
     trong_nhom(tg, "Kho hai", "Kết quả")
     assert da_lam() == truoc  # An không phải Chủ nên không có lệnh máy
+
+
+def test_ung_dung_khong_mo_cho_minh_thi_nhan_qua_telegram_hay_trong_nhom_cung_khong_duoc(tg, an, may, tam):
+    dan = json.dumps({"mcpServers": {"Quầy kín": {"command": sys.executable, "args": [str(Path(__file__).with_name("may_mcp.py"))]}}})
+    k = tam.goi("POST", "/api/ket-noi", dan_vao=dan)
+    try:
+        hoi = "goi mcp__quay-kin__doanh_thu {}"
+        tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/quyen", chi_dinh=True)
+        tg.nhan(TOKEN, 601, "@zero_thu_bot xem\n" + hoi, nhom="Kho ba", ten="An")
+        trong_nhom(tg, "Kho ba", "không mở cho")
+        tg.nhan(TOKEN, 601, hoi)
+        doi(lambda: [t for t in tg.tin(TOKEN, 601) if "không mở cho" in t["chu"]])
+        tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/quyen", ai=["nguoi", an], duoc=True)
+        tg.nhan(TOKEN, 601, hoi)
+        doi(lambda: [t for t in tg.tin(TOKEN, 601) if "kết quả doanh_thu" in t["chu"]])
+    finally:
+        tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")
 
 
 def test_go_nguoi_thi_het_cuoc_trong_nhom(may, tam, tg):

@@ -184,7 +184,7 @@ def test_dong_y_xong_thi_con_mot_dong_noi_zero_dang_lam_tiep(p, tmp_path):  # no
     hoi(p, 'nhieu ' + json.dumps(['goi mcp__pos__xoa_don {"don": "D05", "noi_dung": "Xoá đơn trùng"}', f'goi Bash {{"command": "sleep 2", "description": "đợi"}}']))
     the = p.locator(".the-hoi")
     expect(the.locator("dt")).to_have_text(["Đơn", "Nội dung"])
-    the.get_by_role("button", name="Đồng ý").click()
+    the.get_by_role("button", name="Đồng ý", exact=True).click()
     expect(p.locator(".zero .the-gon")).to_have_text("Đã đồng ý, Zero đang làm tiếp")
     expect(p.locator(".zero .tin-nut")).to_be_visible(timeout=15_000)
     expect(p.locator(".the-gon")).to_have_count(0)

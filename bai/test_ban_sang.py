@@ -135,7 +135,7 @@ def test_dong_y_va_danh_dau_xong_ngay_tren_ban(p, tam, the_muon):  # noqa: F811
     dong.locator(".ban-chu").click()  # muốn đọc đủ trước khi bấm
     expect(p.get_by_role("dialog")).to_contain_text("Ghi tệp gia-tet.csv")
     p.keyboard.press("Escape")
-    dong.get_by_role("button", name="Đồng ý").click()
+    dong.get_by_role("button", name=re.compile("^Đồng ý")).click()
     expect(p.get_by_text("Đã đồng ý, Zero đang làm.")).to_be_visible()
     expect(dong).to_have_count(0)
     if so > 1:

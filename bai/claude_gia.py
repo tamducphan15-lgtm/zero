@@ -20,6 +20,11 @@ if co[:2] == ["auth", "status"]:
     sys.exit()
 
 
+def gio_co_lai() -> int:
+    """Giờ có lượt lại mà Claude giả báo. Bài chạy đúng lúc hai giờ sáng thì "2am" là giờ vừa qua, nên lúc đó báo năm giờ."""
+    return 5 if time.localtime().tm_hour in (1, 2) else 2
+
+
 def lay(ten):
     return co[co.index(ten) + 1] if ten in co else None
 
@@ -84,6 +89,17 @@ if "# Tài liệu cần chắt vào Wiki" in vao:  # người chắt giả: mỗ
 if "# Kỹ năng cần soạn ca thử" in vao:  # ca thử giả: hỏi "loi dan", đúng là lời dẫn có mã của kỹ năng
     (so_phien / "lan-soan-ca").open("a").write("x")
     print(json.dumps({"type": "result", "structured_output": {"lam": [{"cau": "loi dan", "dat_la": "- [mau-bao-cao"}], "mo": ["làm báo cáo tuần"], "khong": ["đọc báo giúp"]}}))
+    sys.exit()
+if "# Viết câu nhờ mẫu" in vao:  # câu mẫu giả lấy từ chính câu "khi nào dùng"; "mẫu hỏng" thì model không trả lời được
+    (so_phien / "lan-cau-mau").open("a").write("x")
+    if "mẫu hỏng" in vao:
+        sys.exit("hỏng")
+    khi = vao.split("Khi nào dùng: ")[1].splitlines()[0].removeprefix("Khi nhờ ")
+    print(json.dumps({"type": "result", "structured_output": {"cau": f"“{khi[:1].upper()}{khi[1:]} giúp tôi:”"}}))
+    sys.exit()
+if "# Viết kỹ năng từ cuộc này" in vao:  # kỹ năng giả: đếm bước đã chạy, chép câu người nhờ
+    (so_phien / "vao-tu-tin").write_text(vao, "utf-8")
+    print(json.dumps({"type": "result", "structured_output": {"ten": "Bảng giá tuần", "khi_nao": "Khi nhờ làm bảng giá tuần.", "nhom": "Sổ sách", "noi_dung": f"1. Ghi tệp. Có {vao.count('Người dùng nhờ: ')} việc."}}))
     sys.exit()
 if "# Kỹ năng vừa tải về" in vao:  # tóm tắt giả: "Việt hoá" cộng tên kỹ năng
     ten = [d.split(". ", 1)[1] for d in vao.splitlines() if d.startswith("## ") and ". " in d]
@@ -271,7 +287,7 @@ def viec_dai():
         if "hết lượt" in ten and lan_dau:
             xong("You've hit your limit", api_error_status=429)
         if "hết fable" in ten and "fable" in (lay("--model") or ""):
-            xong("You've hit your Fable limit · resets 2am. Switch to another model to continue.", api_error_status=429)
+            xong(f"You've hit your Fable limit · resets {gio_co_lai()}am. Switch to another model to continue.", api_error_status=429)
         (so_phien / "dai-model").open("a", encoding="utf-8").write(f"{ten}|{lay('--model')}\n")
         ket = "hong" if "hỏng" in ten else "xong"
         if "đợi bấm" in ten:
@@ -446,7 +462,7 @@ elif "lay_ma" in cau:
 elif cau == "het luot":
     xong("You've hit your limit · resets 3pm", api_error_status=429)
 elif cau == "het fable" and "fable" in (lay("--model") or ""):
-    xong("You've hit your Fable limit · resets 2am. Switch to another model to continue.", api_error_status=429)
+    xong(f"You've hit your Fable limit · resets {gio_co_lai()}am. Switch to another model to continue.", api_error_status=429)
 elif cau == "mat mang":
     xong("Unable to connect to API (ConnectionRefused)", api_error="x")
 elif cau != "im lang":

@@ -1,6 +1,6 @@
 // Khung trò chuyện: mở một cuộc, gửi, theo luồng, nối lại, giữ chỗ đang đọc.
 import { h, boSau, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, datTieuDe, hop } from "./dom.js";
-import { goi, goiMotLan, lay, phien, LoiGoi, tenTep } from "./goi.js";
+import { goi, goiMotLan, maTu, lay, phien, LoiGoi, tenTep } from "./goi.js";
 import { theoLuong } from "./luong.js";
 import { veTinNguoi, taoTinZero, matDau } from "./tin.js";
 import { taoSoan } from "./soan.js";
@@ -11,6 +11,7 @@ import { itDong, RA, TRUOT } from "./dong-nghi.js";
 import { thucDon } from "./tep/xem.js";
 import { matTrung } from "./linh-vat/mat.js";
 import { CAU_VIET_TIEP, ghep } from "./viet-tiep.js";
+import { baoLuon } from "./quyen-ung-dung.js";
 import { anh } from "./xung-ho.js";
 import { toiCau } from "./toi-cau.js";
 
@@ -184,11 +185,11 @@ export function taoKhungChat(ds, diToi) {
       else ghimVao(v.el, true, cuoiBai ? cuoiBai.bottom - v.el.getBoundingClientRect().top - cuon.clientHeight * 0.4 : 0); // cuộn thì chừa lại phần cũ ở nửa trên màn
       theoDoi(v);
     },
-    async traLoiThe(t, dong_y) {
+    async traLoiThe(t, dong_y, luon) {
       const luc = ma;
       let r;
       tuMinh = true;
-      try { r = await goi("POST", "/the/" + t.ma, { dong_y }); } catch (e) { if (e.ma === 409 && ma === luc) { bam = true; mo(luc, { giu: true }); } throw e; }
+      try { r = await goi("POST", "/the/" + t.ma, { dong_y, luon, sua: t.sua }); if (r.luon) baoLuon(r.luon); } catch (e) { if (e.ma === 409 && ma === luc) { bam = true; mo(luc, { giu: true }); } throw e; }
       return r.tin_zero && ma === luc ? (neo) => { // thẻ vừa bấm co lại tại chỗ, việc làm tiếp hiện ngay dưới; chỉ khi chỗ đó khuất dưới mép mới cuộn, và cuộn tới đúng dòng "Đã đồng ý"
         const v = themZero(r.tin_zero, []); bam = false; yen = false;
         if (v.el.getBoundingClientRect().bottom > cuon.getBoundingClientRect().bottom - 24) ghimVao(neo);
@@ -209,12 +210,14 @@ export function taoKhungChat(ds, diToi) {
     },
     noi(chu) { noi.textContent = chu; },
     laiDuoc: (tin) => cuaToi && !phong && !tin.dai && !ds_.find((t) => t.ma === tin.tra_loi_cho)?.theo_lich,
-    async traLoiLai(tin) {
+    laCuoi: (tin) => ds_.at(-1)?.ma === tin.ma, cauCua: (tin) => ds_.find((t) => t.ma === tin.tra_loi_cho)?.chu || "",
+    // dau: tên của nút vừa bấm, khi bấm nó mấy lần hay ở mấy cửa sổ cũng chỉ được ra một câu trả lời mới. Trống là nút Trả lời lại, bấm mấy lần có mấy bản
+    async traLoiLai(tin, dau) {
       if (luot) return bao(DOI_XONG);
       let goc = tin; // câu "Viết tiếp" nối vào bài trước: làm lại cả bài, không chỉ đoạn nối
       while (dangDo(goc)) goc = ds_[ds_.findIndex((t) => t.ma === goc.tra_loi_cho) - 1];
       const lam = async (tra_tep) => {
-        const luc = ma, r = await lamLai(`/tin/${goc.ma}/tra-loi-lai`, { tra_tep });
+        const luc = ma, duong = `/tin/${goc.ma}/tra-loi-lai`, r = await (dau ? goi("POST", duong, { tra_tep, ma_tin: maTu(goc.ma, dau) }) : lamLai(duong, { tra_tep }));
         if (ma !== luc) return;
         if (r.da_nhan) return mo(luc, { giu: true });
         boTu(goc.ma);
@@ -565,7 +568,8 @@ export function taoKhungChat(ds, diToi) {
   // Việc theo lịch hay máy khác vừa thêm tin, bấm thẻ ở cuộc đang mở: đọc lại. Đang làm dở ở đây thì để yên.
   function xemDau(m, moi) {
     if (m !== ma || luot || !moi || trong.querySelector(".dang-gui, .o-sua")) return;
-    if (tuMinh || dau === null) { dau = moi; tuMinh = false; } else if (moi !== dau) mo(m, { giu: true });
+    if (moi.endsWith(" hoi-tat") && !ds_.at(-1)?.mang?.ky_nang_tat) mo(m, { giu: true }); // câu trả lời ngắn quá nên xong trước, Zero mới xem ra có kỹ năng đang tắt
+    else if (tuMinh || dau === null) { dau = moi; tuMinh = false; } else if (moi !== dau) mo(m, { giu: true });
   }
 
   soan.cuoc = () => ma; soan.moLai = () => mo(ma, { giu: true }); soan.veTin = (r) => { ghimVao(themNguoi(r.tin_nguoi)); theoDoi(themZero(r.tin_zero, [])); };

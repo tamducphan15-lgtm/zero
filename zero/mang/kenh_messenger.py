@@ -6,12 +6,14 @@ import hmac
 import json
 import mimetypes
 import os
+from datetime import datetime, timedelta
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends
 
 from .. import kenh, kho
 from ..duong import ai, bo, can
-from ..kenh import Den, Kenh, Noi
+from ..kenh import Den, Kenh, KhoaHong, Noi, hen, muc
 from ..loi import Loi
 from . import khach
 from .su_kien import _dung_ky
@@ -20,9 +22,9 @@ GOC = "https://graph.facebook.com/v23.0"
 DANG_KY = "messages,messaging_postbacks,message_echoes"
 CUA_ZERO = "zero"  # dấu gắn vào tin Zero gửi, để tin dội lại không bị coi là nhân viên gõ
 BL = "bl:"  # đầu mã cuộc chat của một bình luận
-_LOI = {190: ("Mã truy cập của Trang đã hết hạn hoặc sai.", "Lấy mã mới trong trang nhà phát triển của Meta rồi nối lại."), 10: ("Meta chưa cho ứng dụng này gửi.", "Thường vì quá 24 giờ kể từ tin cuối của khách, hoặc ứng dụng chưa được duyệt quyền nhắn tin."),
+_LOI = {190: ("Mã truy cập của Trang đã hết hạn hoặc sai.", "Mở thẻ Kênh, bấm Đăng nhập lại ở kênh này, hoặc dán mã mới."), 10: ("Meta chưa cho ứng dụng này gửi.", "Thường vì quá 24 giờ kể từ tin cuối của khách, hoặc ứng dụng chưa được duyệt quyền nhắn tin."),
         200: ("Ứng dụng Meta chưa có quyền này.", "Trong ứng dụng Meta: xin quyền \"pages_messaging\" ở \"App Review\", rồi bấm \"Publish\"."), 551: ("Khách này hiện không nhận được tin.", "Khách đã chặn Trang hoặc tài khoản không còn."), 613: ("Meta báo gửi quá nhanh.", "Đợi vài phút rồi gửi lại."),
-        10900: ("Bình luận này đã được nhắn riêng một lần rồi.", "Meta chỉ cho một lần mỗi bình luận."), 10903: ("Bình luận này không nhắn riêng được nữa.", "Đã quá 7 ngày, hoặc bình luận đã bị xoá.")}
+        131047: ("Đã quá 24 giờ kể từ tin cuối của khách nên không gửi được nữa.", "Khách nhắn lại là gửi được."), 10900: ("Bình luận này đã được nhắn riêng một lần rồi.", "Meta chỉ cho một lần mỗi bình luận."), 10903: ("Bình luận này không nhắn riêng được nữa.", "Đã quá 7 ngày, hoặc bình luận đã bị xoá.")}
 
 
 def _goc() -> str:
@@ -35,7 +37,7 @@ def bao_loi(ma: int, d: dict, hang: str = "Meta") -> None:
         return
     so = int(e.get("code") or ma)
     loi, sua = ("Đã quá 24 giờ kể từ tin cuối của khách nên không gửi được nữa.", "Khách nhắn lại là gửi được.") if e.get("error_subcode") in (2018278, 1545041) else _LOI.get(so, (f"{hang} không nhận: {e.get('message') or f'mã {ma}'}", None))
-    raise Loi(loi, sua, 503 if ma >= 500 else 400, "mang" if ma >= 500 else "zero")
+    raise (KhoaHong if so == 190 else Loi)(loi, sua, 503 if ma >= 500 else 400, "mang" if ma >= 500 else "zero")
 
 
 async def goi(n, cach: str, duong: str, **kw) -> dict:
@@ -45,9 +47,107 @@ async def goi(n, cach: str, duong: str, **kw) -> dict:
     return d
 
 
+# ---------- ứng dụng Meta: dùng chung cho Messenger, Instagram, WhatsApp ----------
+QUYEN_BL = ("pages_read_engagement", "pages_read_user_content", "pages_manage_engagement")
+
+
+def cua_app(bm: dict) -> dict:
+    """Mã của chính ứng dụng, để hỏi và khai phần thuộc về ứng dụng."""
+    return {"token": f"{bm['app']}|{bm['bi_mat_app']}"}
+
+
+def ky_app(bm: dict) -> str:
+    """App secret sai thì hỏng ngay ở lời gọi kèm dấu này, không đợi tới lúc tin khách bị chê chữ ký."""
+    return hmac.new(bm["bi_mat_app"].encode(), bm["token"].encode(), hashlib.sha256).hexdigest()
+
+
+async def tim_app(bm: dict) -> dict:
+    """Dán tay thì không có App ID: hỏi Meta mã này thuộc ứng dụng nào. Không biết thì thôi, chỉ mất phần tự khai và một phần bảng kiểm."""
+    if bm.get("app"):
+        return {}
+    try:
+        return {"app": str((await goi(bm, "GET", "app", params={"fields": "id"})).get("id") or "")}
+    except Loi:
+        return {}
+
+
+async def _dang_khai(n: Noi, vat: str) -> dict:
+    """Ứng dụng đang gửi loại tin này về đâu: {callback_url, active, fields}. Trống là chưa khai."""
+    ds = (await goi(cua_app(n.bi_mat), "GET", f"{n.bi_mat['app']}/subscriptions")).get("data") or []
+    return next((d for d in ds if d.get("object") == vat), {})
+
+
+def _cua_minh(n: Noi, url: str) -> bool:
+    """Địa chỉ này là của một kênh cùng loại trong bộ não này, kể cả khi tên miền đã đổi."""
+    return bool(kho.mot(n.bo_nao, "SELECT 1 FROM kh_kenh WHERE khoa_bam=? AND xoa=0", khach._bam(urlsplit(url).path.rsplit("/", 1)[-1])))
+
+
+async def khai(n: Noi, vat: str, truong: str, dia_chi: str, gianh: bool = False) -> None:
+    """Báo Meta gửi tin về Zero. Mỗi ứng dụng chỉ có một địa chỉ cho một loại tin, nên đang gửi cho chương trình khác thì không tự giành: bot bên đó sẽ câm."""
+    if not dia_chi or not n.bi_mat.get("app"):
+        return
+    cu = await _dang_khai(n, vat)
+    if (url := cu.get("callback_url") or "") and cu.get("active", True) and not gianh and not _cua_minh(n, url):
+        raise Loi(f"Ứng dụng Meta này đang gửi tin cho {urlsplit(url).hostname}.", "Dùng ứng dụng khác cho Zero, hoặc chuyển về Zero trong Kiểm tra kết nối.", 409)
+    await goi(cua_app(n.bi_mat), "POST", f"{n.bi_mat['app']}/subscriptions", data={"object": vat, "callback_url": dia_chi, "fields": truong, "verify_token": "zero", "include_values": "true"})
+
+
+async def gan_trang(n: Noi, truong: str) -> None:
+    await goi(n, "POST", f"{n.bi_mat['trang']}/subscribed_apps", params={"subscribed_fields": truong})
+
+
+async def soat_app(n: Noi, vat: str, can_: tuple[str, ...], quyen: tuple[str, ...], dia_chi: str, nen: tuple[str, tuple[str, ...]] | None = None) -> list[dict]:
+    """Các dòng kiểm chung của một ứng dụng Meta: mã, quyền, địa chỉ nhận tin, khách lạ. `can_`: loại tin phải bật. `nen`: (tên, các quyền) nên có."""
+    bm = n.bi_mat
+    if not bm.get("app"):
+        return [await kenh.thu("Mã truy cập còn dùng được", KENH_META[vat].kiem(bm)), muc("Phần của ứng dụng Meta", None, "Kênh này nối bằng dán mã nên Zero chưa xem được. Bấm Đăng nhập lại bằng Facebook là xem và khai giúp được.")]
+    ra, app = [], cua_app(bm)
+
+    async def hoi(ten: str, duong: str, **ts):
+        try:
+            return await goi(app, "GET", duong, params=ts)
+        except Loi as e:
+            ra.append(muc(ten, None if e.loai == "mang" else False, " ".join(filter(None, (e.loi, e.cach_sua)))))
+    if (t := await hoi("Mã truy cập còn dùng được", "debug_token", input_token=bm["token"])) is not None:
+        t = t.get("data") or {}
+        ra.append(muc("Mã truy cập còn dùng được", bool(t.get("is_valid")), "Mã đã hết hạn hoặc bị thu hồi. Đăng nhập lại bằng Facebook."))
+        co = set(t.get("scopes") or [])
+        if t.get("is_valid"):
+            thieu = [q for q in quyen if q not in co]
+            ra.append(muc("Quyền nhắn tin", not thieu, f"Thiếu {', '.join(thieu)}. Đăng nhập lại và để nguyên mọi quyền Facebook hỏi."))
+            if nen and (thieu := [q for q in nen[1] if q not in co]):
+                ra.append(muc(nen[0], None, f"Thiếu {', '.join(thieu)}. Cần thì thêm quyền đó trong ứng dụng Meta rồi đăng nhập lại."))
+            elif nen:
+                ra.append(muc(nen[0], True))
+    try:
+        d = await _dang_khai(n, vat)
+        url, bat = d.get("callback_url") or "", {f.get("name") if isinstance(f, dict) else f for f in d.get("fields") or []}
+        khac = bool(url) and d.get("active", True) and not _cua_minh(n, url)
+        ra.append(muc("Meta gửi tin về Zero", bool(url) and url == dia_chi and d.get("active", True) and set(can_) <= bat,
+                      f"Ứng dụng đang gửi tin cho {urlsplit(url).hostname}. Chuyển về Zero thì bên kia thôi nhận tin." if khac else "Zero chưa có tên miền để khai." if not dia_chi else "Địa chỉ chưa khai hay đã cũ. Bấm Sửa giúp.") | {"gianh": khac, "giup": not khac})
+    except Loi as e:
+        ra.append(muc("Meta gửi tin về Zero", None if e.loai == "mang" else False, " ".join(filter(None, (e.loi, e.cach_sua)))))
+    try:
+        duyet = {p.get("permission"): p.get("status") for p in (await goi(app, "GET", f"{bm['app']}/permissions", params={"limit": 200})).get("data") or []}
+        la = True if duyet.get(quyen[0]) == "live" else None
+    except Loi:
+        la = None
+    ra.append(muc("Khách lạ nhắn được", la, f"Chưa thấy Meta duyệt quyền {quyen[0]}. Trước khi duyệt, chỉ người có tên trong ứng dụng nhắn thử được. Vào App Review xin quyền, duyệt xong bấm Publish."))
+    return ra
+
+
+async def soat_trang(n: Noi) -> dict:
+    try:
+        ds = (await goi(n, "GET", f"{n.bi_mat['trang']}/subscribed_apps")).get("data") or []
+        return muc("Trang đã gắn với ứng dụng", any("messages" in (d.get("subscribed_fields") or []) and (not n.bi_mat.get("app") or str(d.get("id")) == n.bi_mat["app"]) for d in ds), "Bấm Sửa giúp để Zero gắn lại.") | {"giup": True}
+    except Loi as e:
+        return muc("Trang đã gắn với ứng dụng", None if e.loai == "mang" else False, " ".join(filter(None, (e.loi, e.cach_sua))))
+
+
 class Messenger(Kenh):
     ma, ten, nhan, tran, het_han = "messenger", "Messenger và bình luận", "goi", 1900, 24
-    nang = "Việc này mất chừng 30 phút và cần tài khoản nhà phát triển của Meta, không mất tiền. Nhờ được người làm web thì bấm Chép hướng dẫn gửi họ, họ lấy giúp các mã để điền."
+    hinh, de, phut, can, dang_nhap, tu_khai = "messenger", "Hơi khó", 20, ["tên miền", "ứng dụng Meta"], "meta", True
+    nang = "Cần một ứng dụng Meta của tiệm: tạo một lần, dùng cho mọi Trang, không mất tiền."
     hien = {"trang"}
     o = [("trang", "Mã số của Trang", "Dãy số, lấy ở bước 6."), ("token", "Mã truy cập của Trang", "Bắt đầu bằng EAA, lấy ở bước 5."), ("bi_mat_app", "App secret", "Lấy ở bước 7.")]
     cac_buoc = ["Mở developers.facebook.com/apps và đăng nhập bằng nick Facebook đang quản lý Trang. Lần đầu, bấm \"Get Started\" rồi làm theo để có tài khoản nhà phát triển.",
@@ -63,17 +163,26 @@ class Messenger(Kenh):
     dan_dia_chi = "Dán vào ô \"Callback URL\" trong ứng dụng Meta."
 
     async def kiem(self, bi_mat: dict) -> dict:
-        ky = hmac.new(bi_mat["bi_mat_app"].encode(), bi_mat["token"].encode(), hashlib.sha256).hexdigest()
-        d = await goi(bi_mat, "GET", bi_mat["trang"], params={"fields": "id,name", "appsecret_proof": ky})  # app secret sai thì hỏng ngay ở đây, không đợi tới lúc tin khách bị chê chữ ký
+        d = await goi(bi_mat, "GET", bi_mat["trang"], params={"fields": "id,name", "appsecret_proof": ky_app(bi_mat)})
         if str(d.get("id")) != bi_mat["trang"]:
             raise Loi("Mã số Trang không khớp mã truy cập.")
-        return {"ngoai": d["id"], "ten": d.get("name") or d["id"]}
+        return {"ngoai": d["id"], "ten": d.get("name") or d["id"], "bi_mat": await tim_app(bi_mat)}
 
-    async def sau_khi_noi(self, n: Noi, dia_chi: str) -> None:
+    async def sau_khi_noi(self, n: Noi, dia_chi: str, gianh: bool = False) -> None:
         try:
-            await goi(n, "POST", f"{n.ngoai}/subscribed_apps", params={"subscribed_fields": DANG_KY + ",feed"})
+            await gan_trang(n, DANG_KY + ",feed")
         except Loi:  # mã truy cập thiếu quyền đọc bài thì vẫn phải nhận được tin nhắn
-            await goi(n, "POST", f"{n.ngoai}/subscribed_apps", params={"subscribed_fields": DANG_KY})
+            await gan_trang(n, DANG_KY)
+        await khai(n, "page", DANG_KY + ",feed", dia_chi, gianh)
+
+    async def soat(self, n: Noi, h: dict, dia_chi: str) -> list[dict]:
+        return [*await soat_app(n, "page", ("messages", "message_echoes"), ("pages_messaging", "pages_manage_metadata"), dia_chi, ("Quyền bình luận", QUYEN_BL)), await soat_trang(n),
+                muc("Bot của Meta đã tắt", True if json.loads(h["dat"]).get("mba_tat") else None, "Trang bật Meta Business Agent thì hai bot cùng trả lời một khách. Xem ở Meta Business Suite, \"All tools\", \"Meta Business Agent\".") | {"xac_nhan": "mba_tat"}]  # Meta không cho hỏi bằng máy
+
+    def luat(self, c: dict, cuoi: datetime) -> str:
+        if c["kieu"] == "binh_luan":
+            return f"Trả lời ở đây ai cũng đọc được. Nhắn riêng được một tin, tới {hen(cuoi + timedelta(days=7))}."
+        return f"Gửi được tới {hen(cuoi + timedelta(hours=24))}, 24 giờ từ tin cuối của khách."
 
     def doc(self, n: Noi, dau, tho: bytes) -> list[Den]:
         if not _dung_ky(n.bi_mat["bi_mat_app"], tho, dict(dau)):
@@ -129,6 +238,7 @@ def _binh_luan(v: dict, trang: str) -> Den | None:
 
 
 KENH = Messenger()
+KENH_META: dict[str, Kenh] = {"page": KENH}  # loại tin của Meta → kênh nhận nó, để kiểm mã khi không biết App ID
 router = APIRouter()
 
 
@@ -137,12 +247,12 @@ async def nhan_rieng(ma: str, chu: str = can(), n: dict = Depends(ai), b: str = 
     """Một tin Messenger riêng cho người vừa bình luận. Họ trả lời thì thành một cuộc Messenger thường."""
     c = khach.lay_cuoc(b, ma)
     h = khach._lay_kenh(b, c["kenh"])
-    if h["loai"] != "messenger" or c["kieu"] != "binh_luan":
+    if h["loai"] not in ("messenger", "instagram") or c["kieu"] != "binh_luan":
         raise Loi("Chỉ nhắn riêng được cho người bình luận dưới bài của Trang.")
     if not chu.strip():
         raise Loi("Chưa viết gì.")
     k = Noi(b, h)
-    d = await goi(k, "POST", f"{k.ngoai}/messages", json={"recipient": {"comment_id": c["ngoai"][3:]}, "message": {"text": kenh.tron(chu)[:1900], "metadata": CUA_ZERO}})
+    d = await goi(k, "POST", f"{k.bi_mat['trang']}/messages", json={"recipient": {"comment_id": c["ngoai"][3:]}, "message": {"text": kenh.tron(chu)[:khach.cac_kenh()[h["loai"]].tran]} | ({"metadata": CUA_ZERO} if h["loai"] == "messenger" else {})})
     ten = kho.mot(b, "SELECT ten FROM kh_khach WHERE ma=?", c["khach"])["ten"]
     moi = khach.nhan(b, h, Den(str(d["recipient_id"]), str(d["message_id"]), kenh.tron(chu), ten, "nguoi", luc=0))
     if moi:

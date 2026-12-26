@@ -299,12 +299,12 @@ def test_su_kien_cau_mau_mo_dung_loai_va_loc_theo_bat_tat(p, tam):  # noqa: F811
 def test_khach_chua_noi_kenh_thi_hop_thu_chi_mot_dong_mot_nut(p):  # noqa: F811
     p.goto("/#/khach")
     expect(p.locator(".trong:visible")).to_contain_text("Chưa nối kênh nào")
-    expect(p.locator(".trong:visible :is(a, button)")).to_have_text(["Nối kênh đầu tiên"])
+    expect(p.locator(".trong:visible :is(a, button)")).to_have_text(["Tạo chatbot"])
     expect(p.locator(".kh")).to_be_hidden()
 
 
 def test_khach_moi_the_co_nut_giai_thich_rieng_va_trang_trong_mot_nut(p):  # noqa: F811
-    for the, chu, trong in (("don", "Bot lên bản nháp", "Không có đơn hay lịch nào đang đợi."), ("bot", "Bot trả lời khách bằng bảng giá", "Chưa có bot nào."), ("kenh", "Nối nơi khách hay nhắn", "Chưa nối kênh nào."), ("so-lieu", "Khách nhắn nhiều hay ít", "")):
+    for the, chu, trong in (("don", "Bot lên bản nháp", "Không có đơn hay lịch nào đang đợi."), ("bot", "Bot trả lời khách bằng bảng giá", "Chưa có bot nào."), ("kenh", "Nối nơi khách hay nhắn", ""), ("so-lieu", "Khách nhắn nhiều hay ít", "")):
         p.goto("/#/khach/" + the)
         i = p.get_by_role("button", name="Trang này để làm gì")
         i.click()
@@ -315,6 +315,8 @@ def test_khach_moi_the_co_nut_giai_thich_rieng_va_trang_trong_mot_nut(p):  # noq
             expect(p.locator(".trong")).to_contain_text(trong)
             expect(p.locator(".trong :is(a, button)")).to_have_count(1)
             expect(p.locator(".trang .nut-xac-nhan")).to_have_count(0 if the == "don" else 1)
+        if the == "kenh":  # chưa nối gì thì thấy ngay nối được những nơi nào
+            expect(p.locator(".nk-the")).to_have_count(9)
 
 
 def test_ctrl_k_tim_ra_tung_the_cua_khach_va_hop_thu_thang_mep_voi_hang_the(p, tam):  # noqa: F811

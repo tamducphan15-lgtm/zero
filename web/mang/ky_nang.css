@@ -1,5 +1,5 @@
 /* Danh sách: tên nhóm đứng ở lề trái như mục lục, mỗi kỹ năng một dòng. Đường kẻ chỉ có giữa hai nhóm */
-.kn-ds { --kn-cot: 132px; }
+.kn-ds { --kn-cot: 116px; }
 .kn-nhom { display: grid; grid-template-columns: var(--kn-cot) minmax(0, 1fr); column-gap: var(--space-14); padding-block: var(--space-6); border-top: 1px solid var(--ke); }
 .kn-nhom:first-child { padding-top: 0; border-top: 0; }
 .kn-nhom > h2 { padding-top: 9px; font-size: var(--fs-14); font-weight: var(--fw-500); line-height: 1.4; color: var(--chu-phu); overflow-wrap: anywhere; }
@@ -8,7 +8,7 @@
 .kn-dong > a { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--space-12); padding: var(--space-6) 0 var(--space-6) var(--space-10); border-radius: var(--bo-8); color: var(--chu); text-decoration: none; }
 .kn-dong > a:focus-visible { outline-offset: -2px; }
 .kn-dong :is(strong, .kn-khi) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kn-dong strong { flex: 0 0 40%; }
+.kn-dong strong { flex: 0 0 52%; }
 .kn-dong .kn-khi { flex: 1; font-size: var(--fs-14); color: var(--chu-phu); }
 .kn-dong small { flex: none; color: var(--chu-mo); font-variant-numeric: tabular-nums; }
 .kn-dong.tat strong { color: var(--chu-mo); font-weight: var(--fw-500); }
@@ -17,6 +17,14 @@
 .kn-dong .cong-tac::before { content: ""; position: absolute; inset: -8px -10px; }
 .kn-dong .cong-tac::after { width: 12px; height: 12px; }
 .kn-dong .cong-tac:checked::after { transform: translateX(14px); }
+
+/* Ít kỹ năng thì các nhóm đã nằm gọn trong một màn: chỉ còn ô tìm. Lối tới Đã xoá là một dòng chữ ở cuối danh sách */
+.kd.it > .kd-loc { display: none; }
+.kn-toi-rac { align-self: flex-start; margin-left: calc(-1 * var(--space-8)); color: var(--chu-phu); }
+.kn-rac-dau { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); }
+.kn-tha { display: flex; flex-direction: column; gap: var(--space-14); }
+.the-kinh:has(> .kn-tha) { border: 1px dashed var(--ke-dam); box-shadow: none; }
+.the-kinh:has(> .kn-tha.sang) { background: var(--mat-re); border-color: var(--vong); }
 
 .kn-chon strong { font-weight: var(--fw-600); }
 .kn-mo > summary { display: flex; align-items: center; gap: var(--space-4); width: fit-content; min-height: 34px; color: var(--text2); font-size: var(--fs-14); cursor: pointer; }
@@ -28,7 +36,7 @@
 
 /* Một kỹ năng, một cách làm: tên và công tắc, rồi tới bài ngay; phần phụ là các dòng gập ở cuối */
 .kn-dau { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-8) var(--space-24); }
-.kn-lam { display: flex; align-items: center; gap: var(--space-10); }
+.kn-lam { display: flex; align-items: center; gap: var(--space-10); white-space: nowrap; }
 .kn-bat { display: flex; align-items: center; gap: var(--space-10); font-size: var(--fs-14); color: var(--chu-phu); }
 .kn-noi { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); overflow-wrap: anywhere; }
 .kn-dau > .kn-noi { grid-column: 1 / -1; }
@@ -99,6 +107,8 @@
   .kn-dong { min-height: 56px; }
   .kn-dong > a { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 var(--space-8); padding-block: var(--space-8); }
   .kn-dong strong { grid-column: 1; }
+  .kn-dong > a > strong:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+  .kn-bat > span { display: none; } /* công tắc và chữ trên nút đã nói đang bật hay tắt */
   .kn-dong .kn-khi { grid-row: 2; grid-column: 1 / -1; }
   .kn-dau { grid-template-columns: minmax(0, 1fr); }
   .kn-lam { order: 1; }
@@ -108,4 +118,5 @@
   .kn-muc-luc li { flex: none; }
   .kn-gap > .khoi { padding-left: 0; }
 }
+@media (pointer: coarse) { .kn-thu-muc, .kn-keo { display: none; } } /* điện thoại không chọn được cả thư mục, cũng không kéo thả */
 @media (pointer: coarse) { .kn-dong .cong-tac::before { inset: -12px -8px; } }

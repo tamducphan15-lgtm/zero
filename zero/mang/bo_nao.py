@@ -229,6 +229,8 @@ async def dat_nguoi(ma: str, nguoi_: str, vao: bool) -> None:
         con.execute("DELETE FROM tg_di WHERE chat IN (SELECT ma FROM tg_nguoi WHERE nguoi=?)", (nguoi_,))
         con.execute("DELETE FROM tg_nguoi WHERE nguoi=?", (nguoi_,))
         con.execute("UPDATE viec SET bat=0 WHERE nguoi=?", (nguoi_,))
+        con.execute("DELETE FROM ket_noi_ai WHERE loai='nguoi' AND ma=?", (nguoi_,))  # cho vào lại thì phải chọn lại
+        con.execute("DELETE FROM ud_nho WHERE nguoi=?", (nguoi_,))
     await _dung_luot(ma, nguoi_)
 
 

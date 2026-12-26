@@ -117,7 +117,7 @@ class Hop:
         if ten in ("Glob", "Grep"):
             a = {**a, "path": a.get("path") or "."}
         if ten in self.app or ten == "Bash" or not self.yc.la_chu or quyen.muc(self.l) == "doc":  # Chủ đọc, ghi tệp thì khỏi hỏi, y như Claude Code đang chạy
-            ly_do, a = await quyen.hoi_quyen(self.l, ten, a, ma)
+            ly_do, a = await quyen.xin_cua(self.l, ten, a, ma)
             if ly_do:
                 return [_chu(ly_do)], True
         if ten in self.app:

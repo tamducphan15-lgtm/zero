@@ -1,5 +1,5 @@
 // Trang Kho Zero: lấy kỹ năng, ứng dụng từ GitHub (xem trước, chọn, ghim), xem bản mới khác gì, gỡ, và mấy kho nên dùng. Chỉ Chủ.
-import { h, bieu, nut, NET, khoiLoi, bieuMau, oNhap, bao, hop, thuong, khungDs, conTrong } from "../dom.js";
+import { h, bieu, nut, nutHinh, NET, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, thuong, khungDs, conTrong } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { veVao } from "../markdown.js";
 import { bam, chonGoi, dieuCanBiet, mo, motCau } from "./ky_nang.js";
@@ -74,7 +74,17 @@ async function veKho(goc) {
     if (loc === DANG_DUNG && !r.nguon.length) khung.sang(loc = TAT_CA);
     bay();
   }
-  const the = (g) => h("li", {}, h("a", { class: "the-kinh bam-duoc kz-the", href: noi(g.ma) }, hinhBo(g, 22), h("span", { class: "kz-chu" }, h("strong", {}, g.ten), h("span", { class: "kz-ta" }, g.mo_ta.length > 100 ? motCau(g.mo_ta, 90) : g.mo_ta), soBai(g))));
+  // Bộ có đúng một bài thì thêm được ngay ở thẻ, khỏi mở ra chọn
+  const motBai = (g) => g.san || g.tong === 1;
+  const themNgay = (g) => { const b = nutHinh("them", "Thêm " + g.ten, async () => {
+    b.disabled = true; b.replaceChildren(h("span", { class: "xoay" }));
+    try {
+      if (g.san) await goi("POST", "/kho-zero/san/" + g.ma);
+      else { const x = await goi("POST", "/kho-zero/xem", { dia_chi: g.dia_chi }); await goi("POST", "/kho-zero/xem/" + x.cho, { ky_nang: x.ky_nang.map((k) => k.duong), ung_dung: [] }); }
+      await nap(); than.querySelector(`[data-bo="${CSS.escape(g.ma)}"] a`)?.focus({ preventScroll: true });
+    } catch (e) { b.disabled = false; b.replaceChildren(bieu("them")); baoLoi(e); }
+  }, { class: "kz-them" }); return b; };
+  const the = (g) => h("li", { "data-bo": g.ma }, motBai(g) && !g.da && themNgay(g), h("a", { class: "the-kinh bam-duoc kz-the", href: noi(g.ma) }, hinhBo(g, 22), h("span", { class: "kz-chu" }, h("strong", {}, g.ten), h("span", { class: "kz-ta" }, g.mo_ta.length > 100 ? motCau(g.mo_ta, 90) : g.mo_ta), soBai(g))));
   const luoi = (ds) => h("ul", { class: "kz-luoi" }, ds.map(the));
   const phan = (ten, ds) => ds.length > 0 && h("section", { class: "kz-phan", "aria-label": ten }, h("h2", {}, ten), luoi(ds));
   function bay() {

@@ -375,7 +375,8 @@ def test_go_kenh_la_quen_khoa_noi_lai_thi_cuoc_cu_con(tam, hang, nao):
     c = cuoc(tam, "giày mọi")
     tam.goi("DELETE", f"/api/khach/kenh/{k['ma']}")
     assert not ds(tam, tim="giày mọi") and kho.mot(nao, "SELECT bi_mat FROM kh_kenh WHERE ma=?", k["ma"])["bi_mat"] is None
-    ban(k, hang.tin_messenger("p20", "x", trang="202"), 404)
+    ban(k, hang.tin_messenger("p20", "Trang đã gỡ còn nhắn", trang="202"))  # địa chỉ dùng chung cho các Trang cùng ứng dụng nên vẫn trả lời Meta, còn tin của Trang đã gỡ thì bỏ
+    assert not kho.mot(nao, "SELECT 1 FROM kh_tin WHERE chu='Trang đã gỡ còn nhắn'")
     assert noi(tam, "messenger", trang="202", token="EAA-dung", bi_mat_app="app-mat")["ma"] == k["ma"] and cuoc(tam, "giày mọi")["ma"] == c["ma"]
 
 

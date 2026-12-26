@@ -443,11 +443,11 @@ def _xem_duoc(c: dict) -> bool:
     return bool(_TEN_LICH.search(quyen.tach_tu(c["ten"]))) and khai is not False and not c["hoi_truoc"] and not quyen.lam_that(c["ten"])
 
 
-def cac_lich(bo_nao: str) -> list[dict]:
-    """Những ứng dụng đang nối có một việc xem lịch."""
+def cac_lich(bo_nao: str, n: dict) -> list[dict]:
+    """Những ứng dụng đang nối mà người này dùng được, có một việc xem lịch."""
     ra_ = []
-    for h in kho.doc(bo_nao, "SELECT ma, ten FROM ket_noi WHERE bat=1 ORDER BY ten"):
-        ung = [c for c in kho.doc(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=?", h["ma"]) if _xem_duoc(c)]
+    for h in kho.doc(bo_nao, "SELECT * FROM ket_noi WHERE bat=1 ORDER BY ten"):
+        ung = [c for c in kho.doc(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=?", h["ma"]) if _xem_duoc(c) and not quyen.goi_thang(bo_nao, n, h, c)]
         if ung:
             c = min(ung, key=lambda c: (not re.search(r"list|liet", c["ten"], re.I), len(c["ten"])))
             ra_.append({"ung_dung": h["ma"], "ten": h["ten"], "cong_cu": c["ten"]})
@@ -486,14 +486,14 @@ async def lich_ngoai(bo_nao: str, nguoi_: str) -> dict:
     d = _cai(bo_nao, nguoi_)["lich_ngoai"]
     if not d:
         return {"ten": "", "ds": []}
+    h, c = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", d["ung_dung"]), kho.mot(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? AND ten=?", d["ung_dung"], d["cong_cu"])
+    if not c or not _xem_duoc(c) or quyen.goi_thang(bo_nao, nguoi.theo_ma(nguoi_), h, c):  # xét trước bản nhớ: vừa mất quyền thì thôi thấy ngay
+        raise Loi(f"{d['ten']} không còn cho xem lịch.", "Chọn lại ở cuối trang Của tôi.")
     co = _nho_lich.get((bo_nao, nguoi_))
     if co and time.monotonic() - co[0] < GIU_LICH and co[1] == json.dumps(d):
         return {"ten": d["ten"], "ds": co[2]}
-    c = kho.mot(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? AND ten=?", d["ung_dung"], d["cong_cu"])
-    if not c or not _xem_duoc(c):
-        raise Loi(f"{d['ten']} không còn cho xem lịch.", "Chọn lại ở cuối trang Của tôi.")
     nay = _nay().replace(hour=0, minute=0, second=0, microsecond=0).astimezone()
-    kq = await su_kien.goi_ung_dung(bo_nao, {**d, "tham_so": {}}, None, tham_so=_tham_so_lich(json.loads(c["khuon"] or "{}").get("inputSchema") or {}, nay, nay + timedelta(days=30)))
+    kq = await su_kien.goi_ung_dung(bo_nao, nguoi_, {**d, "tham_so": {}}, None, tham_so=_tham_so_lich(json.loads(c["khuon"] or "{}").get("inputSchema") or {}, nay, nay + timedelta(days=30)))
     if kq.isError:
         raise Loi(f"{d['ten']} chưa trả lời được lịch.", " ".join(getattr(k, "text", "") for k in kq.content)[:200])
     ds = []
@@ -528,7 +528,7 @@ def _dat_cai(t: dict = Body(), n: dict = Depends(ai), b: str = Depends(bo)):
     if "mung" in t:
         c["mung"] = bool(t["mung"])
     if "lich_ngoai" in t:
-        c["lich_ngoai"] = next((x for x in cac_lich(b) if x["ung_dung"] == t["lich_ngoai"]), {})
+        c["lich_ngoai"] = next((x for x in cac_lich(b, n) if x["ung_dung"] == t["lich_ngoai"]), {})
     kho.ghi(b, "INSERT OR REPLACE INTO vt_cai(nguoi, mung, lich_ngoai) VALUES(?, ?, ?)", n["ma"], int(c["mung"]), json.dumps(c["lich_ngoai"], ensure_ascii=False))
     return c
 
@@ -540,7 +540,7 @@ async def _lich_ngoai(n: dict = Depends(ai), b: str = Depends(bo)):
 
 @router.get("/api/cua-toi/cac-lich")
 def _cac_lich(n: dict = Depends(ai), b: str = Depends(bo)):
-    return cac_lich(b)
+    return cac_lich(b, n)
 
 
 @router.post("/api/cua-toi/nhac")

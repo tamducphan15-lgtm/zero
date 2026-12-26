@@ -1,8 +1,10 @@
 // Trang Việc: mọi thứ chạy phía sau ở một chỗ. Cần anh chị quyết gì, đang chạy gì, sắp tới gì, nên làm gì, đã xong gì.
 import { h, conTrong, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, baoLau, gonTen, escDong, khungDs, thuong } from "./dom.js";
-import { goi, lay, phien } from "./goi.js";
+import { goi, lay, phien, laQuanLy } from "./goi.js";
 import { veBuoc, quyet } from "./chay-buoc.js";
 import { veThe } from "./tin.js";
+import { baoLuon } from "./quyen-ung-dung.js";
+import { nutSuaHong, khoiNho } from "./the-ung-dung.js";
 import { veVao, nutTep } from "./markdown.js";
 import { troi, khoaBam } from "./troi.js";
 import { anh, Anh } from "./xung-ho.js";
@@ -189,7 +191,7 @@ export async function trangViec(goc, maTim) {
     const doiThe = r.can.filter((c) => c.kieu === "the").map((c) => c.viec), chay = r.viec.filter((v) => dangChay(v) && !doiThe.includes(v.ma) || vuaGiao(v)), con = r.viec.filter((v) => !dangChay(v) && !vuaGiao(v) && !xongHan(v) && !(r.can.some((c) => c.viec === v.ma && !["tu_gui", "ra"].includes(c.kieu)) && !v.bat));
     const viec = (v) => [v.ten + " " + v.loi_giao, () => viecO(v)];
     const so = {
-      can: xep("can", r.can.map((c) => [c.ten, () => o("c" + c.kieu + (c.the?.ma || c.lan || c.viec), c, (d) => CAN[d.kieu](d, nap))])),
+      can: xep("can", r.can.map((c) => [c.ten, () => o("c" + c.kieu + (c.the?.ma || c.lan || c.ung_dung?.ma || c.viec), c, (d) => CAN[d.kieu](d, nap))])),
       chay: xep("chay", [...chay.map(viec), ...r.team.map((d) => [d.ten, () => o("t" + d.ma, { ...d, tat: r.che_do === "tat" }, veTeam)]), ...r.dai.map((d) => [d.ten, () => o("d" + d.ma, d, veDai)])]),
       goi_y: xep("goi_y", r.goi_y.map((g) => [g.ten + " " + g.vi_sao, () => o("g" + g.ma, g, (d) => veGoiY(d, nap))])),
       toi: xep("toi", con.filter((v) => v.bat).map(viec)), tat: xep("tat", con.filter((v) => !v.bat).map(viec)),
@@ -234,7 +236,7 @@ function gapLenh(el, t) {
   return el;
 }
 const CAN = {
-  the: (d, nap) => canThe(d, d.ten, gapLenh(veThe(d.the, async (t, dongY) => { await goi("POST", "/the/" + t.ma, { dong_y: dongY }); await nap(); }), d.the), mo(d.hoi_thoai, d.the.tin, "Mở cuộc trò chuyện")),
+  the: (d, nap) => canThe(d, d.ten, gapLenh(veThe(d.the, async (t, dongY, luon) => { const r = await goi("POST", "/the/" + t.ma, { dong_y: dongY, luon, sua: t.sua }); if (r.luon) baoLuon(r.luon); await nap(); }, { coLuon: true }), d.the), mo(d.hoi_thoai, d.the.tin, "Mở cuộc trò chuyện")),
   buoc(d, nap) {
     const doi = d.cac_buoc.filter((b) => ["hoi", "hong"].includes(b.trang_thai));
     return canThe(d, d.ten, d.doc.map(docTaiCho),
@@ -266,6 +268,7 @@ const CAN = {
       h("div", { class: "hang" }, nut("Nhận", lam(nap, () => goi("POST", `/bang-viec/lan/${d.lan}/xem`)), { kieu: "nut-xac-nhan" }),
         nut("Làm lại phần đã tích", lam(nap, () => goi("POST", `/bang-viec/lan/${d.lan}/lam-lai`, { cho: [...o.map((x) => x.firstChild).filter((x) => x.checked).map((x) => x.value), them.value] })), { bt: "thu_lai" })))));
   },
+  ung_dung: (d, nap) => canThe(d, d.ten, h("p", {}, d.chu), laQuanLy() ? h("div", { class: "hang" }, nutSuaHong(d.ung_dung, nap), h("a", { class: "nut-chu", href: "#/ung-dung/" + d.ung_dung.ma }, "Mở ứng dụng", bieu("mui_ten", 14))) : khoiNho(d.ung_dung.ten, "Quản lý sửa được ứng dụng này.")),
   ra: (d, nap) => canThe(d, d.ten, h("p", {}, h("strong", {}, "Còn cần việc này không? "), `Từ ${ngayGio(d.tu)}: chạy ${d.chay} lần, ${d.co_ich} lần có ích${d.tien ? `, tốn khoảng ${d.tien} đô` : ""}. Chưa trả lời thì việc vẫn chạy.`), h("div", { class: "hang" },
     nut("Vẫn cần", lam(nap, () => goi("POST", `/bang-viec/viec/${d.viec}/ra`, { con_can: true })), { kieu: "nut-xac-nhan" }), nut("Tắt việc này", lam(nap, () => goi("POST", `/bang-viec/viec/${d.viec}/ra`, { con_can: false }), "Đã tắt. Bật lại được ở mục Đang tạm tắt.")))),
   tu_gui: (d, nap) => canThe(d, d.ten, h("p", {}, h("strong", {}, "Cho việc này tự gửi từ lần sau? "), `${Anh()} đã bấm Đồng ý 5 lần liền.`), h("div", { class: "hang" },

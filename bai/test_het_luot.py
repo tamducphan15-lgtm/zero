@@ -18,6 +18,7 @@ from zero import dc_codex, dong_co, hoi_thoai, kho, luot, viec_dai
 from zero.mang import model
 
 FABLE, OPUS = "claude-fable-5-2", "claude-opus-5-6"
+GIO = 5 if time.localtime().tm_hour in (1, 2) else 2  # cùng luật với `gio_co_lai` ở claude_gia.py
 
 
 @pytest.fixture
@@ -36,7 +37,7 @@ def fable(so, tam):  # noqa: F811
 
 def hai_gio_sang() -> datetime:
     nay = datetime.now()
-    luc = nay.replace(hour=2, minute=0, second=0, microsecond=0)
+    luc = nay.replace(hour=GIO, minute=0, second=0, microsecond=0)
     return luc if luc > nay - timedelta(minutes=30) else luc + timedelta(days=1)
 
 
@@ -65,7 +66,7 @@ def test_mot_model_het_thi_noi_gio_va_loi_di_khong_tu_doi_bam_thi_chi_cau_do_doi
     tin = tam.nghe(ma)[-1]["tin"]
     assert tin["trang_thai"] == "loi" and tin["chu"] == ""  # chưa ai bấm thì không model nào khác trả lời thay
     luc = hai_gio_sang()
-    assert tin["loi"].startswith(f"Fable 5.2 đã hết lượt, có lại lúc 02:00 ngày {luc:%d/%m}.") and "hit your" not in tin["loi"]
+    assert tin["loi"].startswith(f"Fable 5.2 đã hết lượt, có lại lúc 0{GIO}:00 ngày {luc:%d/%m}.") and "hit your" not in tin["loi"]
     n = tin["mang"]["nghi_may"]
     assert datetime.fromisoformat(n["co_lai"]).replace(tzinfo=None) == luc and "hit your Fable limit" in n["goc"] and n["doi"] == {"ma": OPUS, "ten": "Opus 5.6"}
     moi = tam.goi("POST", f"/api/model/tin/{ma}", model=OPUS)["tin_zero"]["ma"]
@@ -92,7 +93,7 @@ def test_trang_noi_het_luot_bang_tieng_viet_va_mot_nut_tra_loi_bang_opus(fable, 
     tam.nghe(ma)
     sang(p, ht)
     o = p.locator(".nghi-may")
-    expect(o.locator("strong")).to_have_text(re.compile(r"^Fable 5\.2 hết lượt tới 2:00 (sáng mai|khuya nay)\.$"))
+    expect(o.locator("strong")).to_have_text(re.compile(rf"^Fable 5\.2 hết lượt tới {GIO}:00 (sáng mai|sáng nay|khuya nay)\.$"))
     expect(p.locator(".zero .bao.loi")).to_have_count(0)
     assert "hit your" not in o.inner_text()
     o.get_by_text("Xem lời Claude báo").click()
@@ -117,14 +118,14 @@ def test_viec_dai_het_luot_thi_noi_gio_tu_lam_tiep_bam_thi_ca_viec_sang_opus(fab
     cho_doi(ma)
     d = tin_cuoi(tam, ht)["dai"]
     luc = hai_gio_sang()
-    assert d["xong"] == 4 and d["cho"] == f"Fable 5.2 đã hết lượt, có lại lúc 02:00 ngày {luc:%d/%m}. Zero tự làm tiếp lúc đó."
+    assert d["xong"] == 4 and d["cho"] == f"Fable 5.2 đã hết lượt, có lại lúc 0{GIO}:00 ngày {luc:%d/%m}. Zero tự làm tiếp lúc đó."
     assert timedelta(0) <= datetime.fromisoformat(d["nghi"]["tiep"]).replace(tzinfo=None) - luc < timedelta(minutes=1)
     sang(p, ht)
     o = p.locator(".viec-dai .nghi-may")
-    expect(o.locator("strong")).to_contain_text("Fable 5.2 hết lượt tới 2:00")
-    expect(o).to_contain_text("Zero tự làm tiếp lúc 2:00")
+    expect(o.locator("strong")).to_contain_text(f"Fable 5.2 hết lượt tới {GIO}:00")
+    expect(o).to_contain_text(f"Zero tự làm tiếp lúc {GIO}:00")
     expect(o).to_contain_text("4 mục đã xong giữ nguyên")
-    expect(p.locator(".zero .pha")).to_have_text(re.compile(r"^Đang đợi lượt, tự làm tiếp lúc 2:00"))
+    expect(p.locator(".zero .pha")).to_have_text(re.compile(rf"^Đang đợi lượt, tự làm tiếp lúc {GIO}:00"))
     expect(p.locator(".dang-chay").get_by_role("button", name="Làm ngay bằng Opus 5.6")).to_be_visible()
     p.wait_for_timeout(1500)
     assert tin_cuoi(tam, ht)["dai"]["xong"] == 4  # không bấm thì không tự đổi

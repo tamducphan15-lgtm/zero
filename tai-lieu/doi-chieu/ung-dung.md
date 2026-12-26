@@ -46,6 +46,11 @@ Xếp theo lợi trên công.
 7. **Tách khối "Nhắn với Zero qua Telegram" ra khỏi cuối trang kho.** Nó là một mẫu điền dài nằm dưới 54 ứng dụng, dễ nhầm với thẻ Telegram "Khách nhắn bot" ở trên. Nên thành một dòng trong mục "Của tiệm" hoặc nằm ở Cài đặt, bấm mới mở các bước.
 8. **Gói Zalo OA phải ghi một giá.** Trang Ứng dụng ghi "2,5 triệu/năm", mạch Tạo chatbot ghi "1.400.000đ sáu tháng". Có thể cả hai đều đúng, nhưng người đọc sẽ tưởng sai. Ghi giống nhau ở cả hai nơi.
 
+## Đã làm, 27/12/2026
+- **Điều 1, 4, 5, 6, 7, 8 và thẻ "Dọn bớt công cụ"**: mục "Của tiệm" đứng đầu, mỗi thứ một dòng, cái hỏng trên cùng (Claude, Grok Bot); địa chỉ, tên máy rời màn chính; hộp trước khi nối có logo và dòng "Không làm được" (Gemini); câu mẫu bấm được sau khi nối (Claude, Gemini); Telegram là một dòng; giá Zalo OA một câu.
+- **Điều 3, hỏng mà việc theo lịch sắp cần thì báo trước** (học Grok Bot, cả luật không báo lặp). Khác họ: Zero báo trước giờ chạy chứ không đợi việc hỏng.
+- **Điều 2, nối xong trong chat thì có nút "Làm tiếp"** (học Grok Bot, nhưng để người bấm). Chỉ hiện khi thẻ nối hiện ra vì việc đang nhờ cần ứng dụng; họ chỉ nhờ nối thì không hiện.
+
 ## Điều Zero đang định, ai đúng hơn
 - **Giữ Kỹ năng và Ứng dụng là hai trang: Zero đúng cho chủ tiệm.** Claude, ChatGPT gộp vì họ bán "gói" gồm cả hai thứ và kho có hàng nghìn món. Chủ tiệm hiểu "ứng dụng" là KiotViet, "kỹ năng" là cách làm; trộn vào một danh sách phải thêm viên lọc mới hiểu. Nhưng nên học phần chung: hai trang cùng một khung (của mình trên, kho dưới). Hiện Kỹ năng tách thẻ "Kho Zero", còn Ứng dụng trộn trong một thẻ.
 - **"Đăng nhập là xong" hay "Cần chép một mã" ngay trên thẻ: Zero hơn tất cả.** Claude chỉ ghi ở trang chi tiết.

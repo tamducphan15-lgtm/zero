@@ -156,13 +156,8 @@ article:has(> .ud-ten > .kh-luc) > .hang { margin-top: var(--space-6); }
 .kh-tien input { padding-right: 28px; font-variant-numeric: tabular-nums; }
 .kh-tien span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text2); pointer-events: none; }
 .ung-dung a[href="#/tu-xa"] { display: inline-block; padding-block: 12px; margin-block: -12px; }
-.kh-bot-truc { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-8) var(--space-14); }
-.kh-bot-truc .o { flex: 0 1 260px; }
 .kh-dai { flex: 1 1 260px; }
 .kh-than > div:empty, .kh-than .kd-ds > .khoi:empty { display: none; }
-.kh-loai { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: var(--space-8); }
-.kh-loai a { min-height: 44px; display: flex; align-items: center; padding: var(--space-10) var(--space-12); text-decoration: none; background: var(--btn-fill); border: 1px solid var(--btn-line); border-radius: var(--radius-10); color: var(--text); }
-.kh-loai a:hover { background: var(--btn-fill-hover); border-color: var(--ke-dam); }
 .kh-buoc { padding-left: 22px; list-style: decimal; display: flex; flex-direction: column; gap: var(--space-6); max-width: 75ch; }
 .o-chon input { flex: none; }
 .kh-qr { width: 220px; max-width: 100%; background: white; border-radius: var(--radius-8); }
@@ -210,3 +205,67 @@ article:has(> .ud-ten > .kh-luc) > .hang { margin-top: var(--space-6); }
 .kh-nguon .nhac { align-items: flex-start; }
 .kh-nguon .nhac svg { margin-top: 2px; }
 .kh-nguon.nhin { outline: 2px solid var(--vang); outline-offset: 3px; border-radius: 2px; }
+
+/* Kênh: lưới nơi nối được, thẻ một kênh, bảng kiểm */
+.nk-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--space-10); }
+.nk-luoi > li { display: grid; }
+.nk-the { display: flex; align-items: flex-start; gap: var(--space-12); padding: var(--space-14); text-align: left; text-decoration: none; color: var(--text); background: var(--mat); border: 0; border-radius: var(--bo-12); box-shadow: var(--the-bong); font: inherit; cursor: pointer; }
+.nk-the:hover { background: var(--mat-re); }
+.nk-than { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nk-than strong { font-size: var(--fs-16); font-weight: var(--fw-600); line-height: 1.35; }
+.hinh-ud.nk-hinh { background: var(--mat-re); color: var(--chu-phu); }
+.kh-than .ung-dung > .khoi:empty { display: none; }
+:is(.tb-than, .kh-than.trang-con) form:not(.bk-go) { max-width: 640px; }
+.tb-than > :not(.kh-nhom), .nk-kiem, .nk-ds { max-width: 760px; }
+.nk-tieu { font-size: var(--fs-16); font-weight: var(--fw-600); }
+.nk-kenh { display: flex; align-items: flex-start; gap: var(--space-12); }
+.nk-kenh > .nk-than { flex: 1; }
+.nk-kenh > .hinh-ud { margin-top: 2px; }
+.nk-nhac { align-items: center; flex-wrap: wrap; }
+.nk-nhac > p { flex: 1 1 200px; }
+.nk-nhac svg { margin-top: 0; }
+.nk-kiem { display: flex; flex-direction: column; gap: var(--space-10); }
+.nk-kiem strong { font-weight: var(--fw-600); }
+.nk-kiem ul > li:first-child { border-top: 0; }
+.nk-kiem li { display: flex; align-items: flex-start; gap: var(--space-10); padding: var(--space-8) 0; border-top: 1px solid var(--ke); }
+.nk-kiem li > svg { flex: none; margin-top: 4px; color: var(--chu-phu); }
+.nk-kiem li.tot > svg { color: var(--green); }
+.nk-kiem li.loi > svg { color: var(--danger-ink); }
+.nk-kiem li > div { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); min-width: 0; }
+.nk-chep { display: flex; flex-direction: column; gap: var(--space-4); }
+.nk-chep .hang { flex-wrap: nowrap; }
+.nk-chep code { flex: 0 1 auto; min-width: 0; padding: var(--space-6) var(--space-10); background: var(--code-bg); border-radius: var(--radius-8); }
+.nk-chep .nut { flex: none; }
+.nk-ds > li { border-top: 1px solid var(--ke); }
+.nk-ds > li:first-child { border-top: 0; }
+.nk-trang { padding: var(--space-8) 0; }
+.nk-trang strong { font-weight: var(--fw-600); }
+.nk-trang > span { display: flex; flex-direction: column; }
+.kh-buoc .khoi { gap: var(--space-6); }
+.kh-luat { padding: 0; }
+
+/* Tạo chatbot */
+.tb-buoc { display: flex; flex-wrap: wrap; gap: var(--space-6) var(--space-18); }
+.tb-buoc li, .tb-buoc a { display: flex; align-items: center; gap: var(--space-6); color: var(--chu-phu); font-size: var(--fs-14); text-decoration: none; }
+.tb-buoc a:hover { color: var(--chu); }
+.tb-buoc .toi { color: var(--chu); font-weight: var(--fw-600); }
+.tb-buoc .toi .so-buoc { background: var(--accent-wash-2); color: var(--accent-ink); }
+.tb-buoc .da .so-buoc { background: var(--ok-wash); color: var(--green); }
+.tb-than h2:focus-visible { outline: none; }
+.tb-ten { display: flex; align-items: center; gap: var(--space-12); }
+.tb-do { align-items: center; flex-wrap: wrap; }
+.tb-do > p { flex: 1 1 200px; max-width: none; }
+.bk-soan { display: inline-flex; align-items: center; gap: var(--space-8); color: var(--text2); }
+.tb-do svg { margin-top: 0; }
+.tb-che { display: flex; align-items: flex-start; gap: var(--space-12); padding: var(--space-14); border: 1px solid var(--ke-nut); border-radius: var(--bo-12); cursor: pointer; }
+.tb-che:has(:checked) { border-color: var(--vong); background: var(--nhan-nhat); }
+.tb-che input { flex: none; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--accent2-solid); }
+.tb-che > span { display: flex; flex-direction: column; gap: 2px; }
+.tb-che strong { font-weight: var(--fw-600); }
+.tb-bi > li { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-12) 0; border-top: 1px solid var(--ke); }
+.tb-bi > li:first-child { border-top: 0; padding-top: 0; }
+.tb-bi strong { font-weight: var(--fw-600); }
+.tb-bi form { flex-wrap: nowrap; }
+.tb-bi form input { flex: 1; min-width: 0; }
+@media (max-width: 480px) { .nk-kenh { gap: var(--space-8); } .nk-kenh > .hinh-ud { --co-ud: 32px !important; } .nk-kenh > .nut-hinh { margin-inline: -10px; } }
+@media (max-width: 640px) { .tb-buoc li:not(.toi) > :last-child:not(.so-buoc, a), .tb-buoc li:not(.toi) a > :last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .tb-buoc { gap: var(--space-10); } }

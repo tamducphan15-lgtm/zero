@@ -70,7 +70,7 @@ def test_muc_nao_cung_du_de_chu_tiem_tu_noi():
 def test_kenh_nao_cua_trang_khach_cung_co_o_trang_ung_dung(tam):
     kenh = tam.goi("GET", "/api/ung-dung/ngoai-kho")["kenh"]
     assert set(kenh) == set(khach.cac_kenh())  # thêm kênh mới mà quên thẻ thì bài này trượt
-    assert all(k["hinh"] for ma, k in kenh.items() if ma != "web") and "2,5 triệu" in kenh["zalo_oa"]["luu_y"] and "khoá nick" in kenh["zalo"]["luu_y"]
+    assert all(k["hinh"] for ma, k in kenh.items() if ma != "web") and "1,4 triệu" in kenh["zalo_oa"]["luu_y"] and "khoá nick" in kenh["zalo"]["luu_y"]
     for c in khoud.CHUA:
         assert c["vi_sao"] and (c["nguon"].startswith("https://")) and all(khoud.lay(x) for x in c["thay"]) and not khoud.lay(c["ma"]), c["ma"]
 

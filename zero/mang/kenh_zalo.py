@@ -40,7 +40,7 @@ def _bien(nha: str) -> dict:
 
 
 class Zalo(Kenh):
-    ma, ten, tran = "zalo", "Zalo cá nhân", 1900
+    ma, ten, tran, hinh, de, phut, can = "zalo", "Zalo cá nhân", 1900, "zalo", "Dễ", 5, ["nick phụ, vì Zalo có thể khoá"]
     rui_ro = "Zalo không cho phép cách nối này. Nick có thể bị hạn chế hoặc khoá bất cứ lúc nào, và không ai lấy lại giúp được. Chỉ nên dùng nick phụ của tiệm, đừng dùng nick chính của mình. Muốn chắc chắn thì dùng Zalo OA hoặc Zalo Bot."
     cac_buoc = ["Lần đầu, máy tải một chương trình riêng từ mạng về để nói chuyện với Zalo. Chương trình này do người ngoài viết, không phải của Zalo.", "Mở Zalo trên điện thoại bằng nick phụ, quét mã hiện ra ở đây trong ba phút.", "Nick đang nối ở chương trình khác kiểu này thì gỡ bên kia trước, vì mỗi nick chỉ giữ được một kết nối."]
     qr = True

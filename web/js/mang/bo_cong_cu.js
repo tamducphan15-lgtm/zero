@@ -9,7 +9,7 @@ const so = (n) => n.toLocaleString("vi-VN"), LOAI = { lau: "Lâu không dùng", 
 
 async function ve(goc) {
   const than = h("div", { class: "ds-the" });
-  goc.append(than);
+  goc.append(h("a", { class: "nut-chu cg-ve", href: "#/ung-dung" }, bieu("mui_ten", 14), "Về Ứng dụng"), than);
   const giau = async (d, v) => { await goi("POST", "/bo-cong-cu/giau", { ung_dung: d.ung_dung, ten: d.ten, giau: v }); await nap(); };
   const xongGiau = (d) => bao(d.ten.length > 1 ? `Đã giấu ${d.ten.length} công cụ.` : "Đã giấu.", { hoanTac: () => giau(d, false) });
   async function moTa(d) {
@@ -34,7 +34,7 @@ async function ve(goc) {
   }
   await nap();
 }
-export const trang = [{ ma: "ra-cong-cu", ten: "Dọn bớt công cụ", bt: "ra_soat", trong: "ung-dung", thu: 98, chiChu: true, tu: "rà công cụ tắt ứng dụng kỹ năng ít dùng", ta: "Ứng dụng, kỹ năng ít dùng hay trùng nhau: tắt bớt thì Zero chọn đúng hơn. Lúc nào cũng bật lại được.", ve }];
+export const trang = [{ ma: "ra-cong-cu", ten: "Dọn bớt công cụ", bt: "ra_soat", trong: "ung-dung", an: true, timRa: true, thu: 98, chiChu: true, tu: "rà công cụ tắt ứng dụng kỹ năng ít dùng", ta: "Ứng dụng, kỹ năng ít dùng hay trùng nhau: tắt bớt thì Zero chọn đúng hơn. Lúc nào cũng bật lại được.", ve }];
 
 // ---------- ca mẫu của công cụ Zero vừa viết ----------
 export function duoiTin(tin) {

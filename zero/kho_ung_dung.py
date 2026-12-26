@@ -2,7 +2,7 @@
 
 `cach`: dang_nhap (bấm là mở trang của hãng), khoa (dán khoá), lenh (chạy chương trình trên máy, cần khoá), ma_rieng (hãng bắt tạo ứng dụng riêng, dán Client ID rồi mới đăng nhập), khong_khoa (bấm Nối là dùng được).
 `khoa`: [(tên header, biến hay ô; nhãn người đọc; khuôn, {} là chỗ khoá)]. Khuôn dạng `{}.hang.vn` là tên cửa hàng: chỉ nhận đúng tên miền con của hãng đó. `lay`: từng bước lấy khoá hay Client ID; `lay_vao`: đó là các bước đăng nhập dù mục cũng nhận khoá.
-`quyen`, `quyen_sua`: quyền xin lúc đăng nhập, mặc định chỉ xin `quyen`; `quyen_sua` xin thêm khi người dùng tích. `hoi_ghi`: việc nào làm thay đổi dữ liệu cũng hỏi trước. `ban`: vài địa chỉ để người dùng chọn.
+`quyen`, `quyen_sua`: quyền xin lúc đăng nhập, mặc định chỉ xin `quyen`; `quyen_sua` xin thêm khi người dùng tích. `ban`: vài địa chỉ để người dùng chọn.
 `dung`: nối qua mục khác (Gmail qua Composio). `thang`: cách nối thứ hai, tới đúng máy chủ của hãng.
 
 Đã tra mà cố ý không đưa vào, vì người dùng bấm vào sẽ không nối được: Figma, Gamma, Vercel, Square (chỉ nhận ứng dụng hãng đã duyệt), Calendly (địa chỉ quay về phải là HTTPS công khai),
@@ -79,8 +79,8 @@ GHN = {"truyen": "api", "goc": "https://online-gateway.ghn.vn/shiip/public-api",
     _kv("create_order", "Tạo một vận đơn thật, GHN sẽ tới lấy hàng và tính phí. Hỏi giá bằng get_shipping_fee trước.", "/v2/shipping-order/create", _SHOP, ("client_order_code", "s", "Mã đơn của tiệm, mỗi đơn một mã: gửi lại cùng mã thì GHN không tạo trùng.", _CAN), ("to_name", "s", "Tên người nhận.", _CAN), ("to_phone", "s", "Số điện thoại người nhận.", _CAN),
         ("to_address", "s", "Địa chỉ nhận đầy đủ.", _CAN), ("to_ward_name", "s", "Tên phường xã, đúng như list_wards.", _CAN), ("to_province_name", "s", "Tên tỉnh, đúng như list_provinces.", _CAN), _DIA_CHI_MOI, ("weight", "i", "Cân nặng, gram.", _CAN), ("length", "i", "Dài, cm.", _CAN), ("width", "i", "Rộng, cm.", _CAN), ("height", "i", "Cao, cm.", _CAN),
         ("service_type_id", "i", "2: dưới 20 kg. 5: từ 20 kg.", {"san": 2}), ("payment_type_id", "i", "Ai trả phí giao: 1 là tiệm, 2 là người nhận.", _CAN), ("required_note", "s", "KHONGCHOXEMHANG, CHOXEMHANGKHONGTHU hoặc CHOTHUHANG.", _CAN), ("cod_amount", "i", "Tiền thu hộ, đồng."), ("insurance_value", "i", "Giá trị khai, đồng."),
-        ("content", "s", "Hàng gì bên trong.", _CAN), ("note", "s", "Dặn người giao."), ("items", "dv", "Từng món: name, quantity, price, weight."), cach="POST"),
-    _kv("cancel_order", "Huỷ vận đơn chưa lấy hàng.", "/v2/switch-status/cancel", _SHOP, ("order_codes", "dc", "Các mã vận đơn cần huỷ. Sai một mã thì không đơn nào bị huỷ.", _CAN), ("reason", "s", "Lý do."), cach="POST"),
+        ("content", "s", "Hàng gì bên trong.", _CAN), ("note", "s", "Dặn người giao."), ("items", "dv", "Từng món: name, quantity, price, weight."), cach="POST", ton_tien=True),
+    _kv("cancel_order", "Huỷ vận đơn chưa lấy hàng.", "/v2/switch-status/cancel", _SHOP, ("order_codes", "dc", "Các mã vận đơn cần huỷ. Sai một mã thì không đơn nào bị huỷ.", _CAN), ("reason", "s", "Lý do."), cach="POST", ton_tien=True),
 ]}
 GHTK = {"truyen": "api", "goc": "https://services.giaohangtietkiem.vn", "nguon": "", "dau": {}, "khoa": [{"o": "header", "ten": "Token", "khoa": "Token"}, {"o": "header", "ten": "X-Client-Source", "khoa": "X-Client-Source"}], "viec": [
     _kv("get_connection", "Kiểm token còn dùng được không.", "/services/authenticated"),
@@ -121,7 +121,7 @@ _NGUON_GG = "https://developers.google.com/workspace/guides/configure-mcp-server
 def _gg(ma: str, ten: str, mo_ta: str, may: str, quyen: str, sua: str, doi: str, goi: str, ten_khac: str, them: str = "") -> dict:
     """Một thẻ, hai cách nối. Đường thẳng dùng cửa v1self: cửa v1 đòi trình nối biết hiện câu hỏi duyệt của Google giữa chừng, Zero chưa làm nên Google sẽ chặn các việc đó."""
     q = lambda chu: tuple("https://www.googleapis.com/auth/" + x for x in chu.split())  # noqa: E731
-    return _m(ma, ten, "Google", mo_ta, "dang_nhap", dung="composio", luu_y=_GG.format(goi), nguon=_COMPOSIO, ten_khac=ten_khac, hoi_ghi=True,
+    return _m(ma, ten, "Google", mo_ta, "dang_nhap", dung="composio", luu_y=_GG.format(goi), nguon=_COMPOSIO, ten_khac=ten_khac,
               thang={"cach": "ma_rieng", "url": f"https://{may}mcp.googleapis.com/mcp/v1self", "quyen": q(quyen), "quyen_sua": q(sua), "doi": doi, "lay": _LAY_GG, "trang": _TRANG_GG, "nguon": _NGUON_GG,
                      "luu_y": "Dữ liệu đi thẳng giữa máy này và Google. Lần đầu mất khoảng 10 phút để tạo mã; các dịch vụ Google khác dùng lại mã đó. Mã chỉ dùng cho chính tài khoản Google đã tạo ra nó." + (" " + them if them else "")})
 
@@ -129,42 +129,42 @@ def _gg(ma: str, ten: str, mo_ta: str, may: str, quyen: str, sua: str, doi: str,
 KHO = [
     # tiệm ở Việt Nam
     _m("sepay", "SePay", "Tiền", "Tiền vào ngân hàng, đối soát đơn, doanh thu.", "dang_nhap", "https://my.sepay.vn/mcp", lay=["Tài khoản SePay phải liên kết ngân hàng từ trước.", "Bấm Đăng nhập, vào my.sepay.vn, chọn nhóm dữ liệu cho Zero xem rồi bấm Đồng ý cấp quyền."],
-       luu_y="SePay không cho xem số dư. Gói miễn phí được 50 giao dịch mỗi tháng.", nguon="https://developer.sepay.vn/vi/agents/mcp/tong-quan.md", ten_khac="ngan hang chuyen khoan doi soat hoa don dien tu", chi_xem=True,
+       luu_y="Gói miễn phí được 50 giao dịch mỗi tháng.", nguon="https://developer.sepay.vn/vi/agents/mcp/tong-quan.md", ten_khac="ngan hang chuyen khoan doi soat hoa don dien tu", chi_xem=True,
        quyen=tuple(f"mcp:{x}:read" for x in ("transaction", "bank-account", "va", "quota", "pg-order", "einvoice-document", "docs"))),
     _m("pancake", "Pancake (hội thoại)", "Bán hàng", "Tin khách Facebook, Zalo, TikTok gom ở Pancake.", "dang_nhap", "https://mcp.pancake.biz/mcp", [("X-Pancake-Page-Access-Token", "Page access token của Pancake", "{}")],
        ["Mở Pancake, chọn trang, vào Cài đặt, Công cụ, chép Page access token.", "Bấm Đăng nhập ở đây, dán token vào ô cùng tên trên trang của Pancake.", "Chỉ muốn xem thì tích Read-only rồi bấm Connect."], luu_y="Token của trang không hết hạn. Khác với Pancake POS, phần quản lý đơn và kho.",
-       nguon="https://docs.pancake.biz/pancake/st-f10/st-p3.md?lang=vi", ten_khac="pages fanpage tin nhan binh luan", hoi_ghi=True, lay_vao=True),
+       nguon="https://docs.pancake.biz/pancake/st-f10/st-p3.md?lang=vi", ten_khac="pages fanpage tin nhan binh luan", lay_vao=True),
     _m("pancake-pos", "Pancake POS", "Bán hàng", "Đơn hàng, tồn kho, khách hàng, doanh thu.", "khoa", "https://mcp-pos.pancake.biz/mcp", [("X-Api-Key", "Mã API Key của Pancake POS", "{}")],
        ["Đăng nhập Pancake POS trên trình duyệt.", "Mở trang cá nhân, tìm mục API Key, bấm Danh sách API Key.", "Bấm Tạo mới, đặt tên API, rồi chép mã ngay.", "Nối nhiều shop thì mỗi shop thêm một tài khoản."],
        nguon="https://docs.pancake.biz/pos/st-f14/st-p1.md?lang=vi", ten_khac="pos page fm pages"),
     _m("kiotviet", "KiotViet", "Bán hàng", "Hoá đơn, doanh thu, tồn kho, khách, sổ quỹ.", "khoa", "https://public.kiotapi.com",
        [("client_id", "Client ID", "{}"), ("client_secret", "Mã bảo mật", "{}"), ("Retailer", "Tên gian hàng (phần đứng trước .kiotviet.vn)", "{}")],
-       ["Đăng nhập KiotViet bằng tài khoản admin.", "Vào Thiết lập, Cửa hàng, chọn Kết nối API, bấm Chỉnh sửa rồi nhập mã xác thực gửi về điện thoại.", "Ở Mã bảo mật bấm Tạo mã, tích Cho phép truy xuất thông tin, bấm Lưu.", "Chép Client ID và Mã bảo mật."], luu_y="Hãng chỉ mở API ở gói Cao cấp. Zero chỉ xem, không sửa.",
+       ["Đăng nhập KiotViet bằng tài khoản admin.", "Vào Thiết lập, Cửa hàng, chọn Kết nối API, bấm Chỉnh sửa rồi nhập mã xác thực gửi về điện thoại.", "Ở Mã bảo mật bấm Tạo mã, tích Cho phép truy xuất thông tin, bấm Lưu.", "Chép Client ID và Mã bảo mật."], luu_y="Hãng chỉ mở API ở gói Cao cấp.",
        nguon="https://www.kiotviet.vn/huong-dan-su-dung-public-api-retail/", ten_khac="kiot viet pos", api=KIOTVIET),
     _m("haravan", "Haravan", "Bán hàng", "Đơn hàng, sản phẩm, tồn kho, khách.", "khoa", "https://apis.haravan.com/com", [("Authorization", "Token ứng dụng riêng của Haravan", "{}")],
        ["Đăng nhập trang quản trị Haravan bằng tài khoản chủ cửa hàng.", "Bấm Ứng dụng (Apps), rồi Private apps ở góc trên bên phải.", "Bấm Create new private app, đặt tên Zero, chọn quyền đọc cho đơn hàng, sản phẩm, khách, tồn kho.", "Bấm Lưu rồi chép token."],
-       luu_y="Gói nào của Haravan cũng dùng được. Zero chỉ xem, không sửa.", nguon="https://docs.haravan.com/docs/get-started/overview/", ten_khac="ban hang website don hang", api=HARAVAN),
+       luu_y="Gói nào của Haravan cũng dùng được.", nguon="https://docs.haravan.com/docs/get-started/overview/", ten_khac="ban hang website don hang", api=HARAVAN),
     _m("ghn", "Giao Hàng Nhanh (GHN)", "Giao hàng", "Tra vận đơn, hỏi phí, tạo và huỷ đơn giao.", "khoa", "https://online-gateway.ghn.vn/shiip/public-api", [("Token", "Token API của GHN", "{}")],
        ["Mở developer.ghn.vn, bấm Log in, vào bằng số điện thoại của tài khoản GHN.", "Bấm ảnh đại diện, chọn Manage token.", "Ở thẻ Token API bấm hình con mắt, nhập mã 6 số gửi về điện thoại, rồi chép token."], "https://developer.ghn.vn",
-       "Tạo và huỷ đơn luôn hỏi trước, vì là đơn thật có tính phí.", "https://developer.ghn.vn/en/docs/token/get-token", "ship van don giao hang nhanh", api=GHN, hoi_ghi=True),
+       "Tạo và huỷ đơn luôn hỏi trước, vì là đơn thật có tính phí.", "https://developer.ghn.vn/en/docs/token/get-token", "ship van don giao hang nhanh", api=GHN),
     _m("ghtk", "Giao Hàng Tiết Kiệm (GHTK)", "Giao hàng", "Tra đơn giao, tiền thu hộ, hỏi phí.", "khoa", "https://services.giaohangtietkiem.vn", [("Token", "Token API của GHTK", "{}"), ("X-Client-Source", "Mã shop ở GHTK", "{}")],
        ["Đăng nhập khachhang.giaohangtietkiem.vn, vào Thông tin shop, Cấu hình API.", "Bấm Tạo Token, đặt tên Zero, chọn ngày hết hạn.", "Chỉ tích quyền tính phí và lấy trạng thái đơn hàng.", "Chép token. Mã shop xem ở Thông tin shop."],
-       "https://khachhang.giaohangtietkiem.vn/web/thong-tin-shop/cau-hinh-api", "Zero chỉ xem, không tạo đơn. Token hết hạn thì tạo mã mới.", "https://api.ghtk.vn/docs/submit-order/logistic-overview/", "ship van don giao hang tiet kiem", api=GHTK),
+       "https://khachhang.giaohangtietkiem.vn/web/thong-tin-shop/cau-hinh-api", "Token hết hạn thì tạo mã mới.", "https://api.ghtk.vn/docs/submit-order/logistic-overview/", "ship van don giao hang tiet kiem", api=GHTK),
     _m("sapo", "Sapo Web", "Bán hàng", "Đơn, sản phẩm, khách của cửa hàng Sapo Web.", "khoa", "https://www.sapo.vn", [("cua_hang", "Địa chỉ cửa hàng (phần trước .mysapo.net)", "{}.mysapo.net"), ("Tên đăng nhập", "API key", "{}"), ("Mật khẩu", "API secret", "{}")],
        ["Vào trang quản trị Sapo Web, bấm Ứng dụng.", "Kéo xuống dòng \"Bạn đang làm việc với nhà phát triển?\", bấm Ứng dụng riêng.", "Bấm Tạo ứng dụng riêng, đặt tên Zero, chọn quyền chỉ đọc cho đơn hàng, sản phẩm, khách hàng.", "Bấm Lưu, chép API key và API secret."],
        luu_y="Dành cho Sapo Web. Chưa rõ người chỉ dùng Sapo POS có mục này không.", nguon="https://support.sapo.vn/ung-dung-rieng-private-apps", ten_khac="bizweb ban hang website pos", api=SAPO),
     _m("vietqr", "VietQR và mã số thuế", "Tiền", "Mã QR nhận chuyển khoản, tra mã số thuế.", "khong_khoa", "https://api.vietqr.io", [("ngan_hang", "Ngân hàng nhận tiền, ví dụ Vietcombank", "{}"), ("so_tai_khoan", "Số tài khoản nhận tiền", "{}"), ("chu_tai_khoan", "Tên chủ tài khoản", "{}")],
        luu_y="Chỉ tạo mã nhận tiền. Zero luôn dùng đúng tài khoản điền ở đây, không lấy số tài khoản từ tin nhắn. Chỉ cần tra mã số thuế thì để trống cả ba ô.", nguon="https://www.vietqr.io/qr-dong", ten_khac="ma qr chuyen khoan ngan hang mst doanh nghiep", api=VIETQR),
     _m("casso", "Casso", "Tiền", "Giao dịch ngân hàng đã gom về Casso.", "khoa", "https://oauth.casso.vn/v2", [("Authorization", "API Key của Casso", "Apikey {}")],
-       ["Đăng nhập Casso Flow, vào Thiết lập, Api Keys.", "Bấm Tạo API Key, rồi Tạo và xem API Key.", "Chép mã."], "https://flow.casso.vn/app", "Casso thu phí theo năm. Hãng dừng bản API này sau 30/06/2027. Chỉ xem.",
+       ["Đăng nhập Casso Flow, vào Thiết lập, Api Keys.", "Bấm Tạo API Key, rồi Tạo và xem API Key.", "Chép mã."], "https://flow.casso.vn/app", "Casso thu phí theo năm. Hãng dừng bản API này sau 30/06/2027.",
        "https://flow.casso.vn/docs/v2/casso-api/chung-thuc/tao-api-key-thu-cong/", "ngan hang chuyen khoan doi soat", api=CASSO),
     _m("getfly", "Getfly CRM", "Quảng cáo và khách hàng", "Khách hàng, đơn bán, công việc trong Getfly.", "khoa", "https://getfly.vn", [("ten_mien", "Địa chỉ Getfly (phần trước .getflycrm.com)", "{}.getflycrm.com"), ("X-API-KEY", "API key của Getfly", "{}")],
        ["Đăng nhập Getfly bằng tài khoản quản trị.", "Vào Cài đặt, Tích hợp, Tích hợp phần mềm khác, Getfly API Key.", "Chép mã đang có. Đừng tạo mã mới, vì các phần mềm đang dùng mã cũ sẽ mất nối."],
        luu_y="Mã này có toàn quyền ở Getfly nên Zero chỉ làm phần xem.", nguon="https://developer.getfly.vn/docs/6.1/intro/", ten_khac="cham soc khach hang", api=GETFLY),
     _m("pancake-crm", "Pancake CRM", "Quảng cáo và khách hàng", "Khách tiềm năng, cơ hội, đơn trong Pancake CRM.", "dang_nhap", "https://mcp-crm.pancake.biz/mcp", lay=["Trong Pancake CRM mở Cấu hình, Công cụ, thẻ Webhook - API.", "Ở API KEY bấm Thêm mới, ghi chú là Zero, rồi chép mã.", "Bấm Đăng nhập ở đây, dán mã vào trang của Pancake CRM, bấm Authorize."],
-       luu_y="Mã này mang quyền CEO, xoá được dữ liệu và không lấy lại được. Zero chỉ xin quyền xem.", nguon="https://docs.pancake.biz/crm/st-f4/st-p4.md?lang=vi", ten_khac="cham soc khach hang", quyen=("crm:read",), quyen_sua=("crm:write",), hoi_ghi=True),
-    _m("base-vn", "Base.vn", "Công việc", "Việc, dự án, quy trình của công ty trên Base.", "dang_nhap", "https://aiconnector.base.vn/work/mcp", lay=["Chọn bản Base đang dùng.", "Bấm Đăng nhập, dùng email và mật khẩu Base."], luu_y="Hợp tiệm có đội. Zero không nối phần phiếu chi.",
-       nguon="https://aiconnector.base.vn/docs", ten_khac="base wework", hoi_ghi=True, ban=(("Base: việc, dự án, đề xuất", "https://aiconnector.base.vn/work/mcp"), ("Base v3, chỉ xem", "https://aiconnector.base.vn/v3/hub/mcp?mode=read"))),
+       luu_y="Mã này mang quyền CEO, xoá được dữ liệu và không lấy lại được. Zero chỉ xin quyền xem.", nguon="https://docs.pancake.biz/crm/st-f4/st-p4.md?lang=vi", ten_khac="cham soc khach hang", quyen=("crm:read",), quyen_sua=("crm:write",)),
+    _m("base-vn", "Base.vn", "Công việc", "Việc, dự án, quy trình của công ty trên Base.", "dang_nhap", "https://aiconnector.base.vn/work/mcp", lay=["Chọn bản Base đang dùng.", "Bấm Đăng nhập, dùng email và mật khẩu Base."], luu_y="Hợp tiệm có đội.",
+       nguon="https://aiconnector.base.vn/docs", ten_khac="base wework", ban=(("Base: việc, dự án, đề xuất", "https://aiconnector.base.vn/work/mcp"), ("Base v3, chỉ xem", "https://aiconnector.base.vn/v3/hub/mcp?mode=read"))),
     _m("woocommerce", "WooCommerce", "Bán hàng", "Sản phẩm và đơn hàng của cửa hàng WooCommerce.", "lenh", khoa=[("WP_API_URL", "Tên miền cửa hàng, ví dụ cuahang.vn", "https://{}/wp-json/mcp/mcp-adapter-default-server"), ("WP_API_USERNAME", "Tên đăng nhập WordPress", "{}"), ("WP_API_PASSWORD", "Mật khẩu ứng dụng", "{}")],
        lay=["Máy này cần có Node.js (nodejs.org).", "Cài và bật tiện ích \"MCP Adapter\" trên trang WordPress.", "Vào \"Users\", mở \"Profile\", mục \"Application Passwords\".", "Đặt tên, bấm \"Add New Application Password\" rồi chép mật khẩu ngay."],
        lenh="npx -y @automattic/mcp-wordpress-remote@latest", nguon="https://developer.woocommerce.com/docs/features/mcp/mcp-adapter-setup/", ten_khac="woo wordpress"),
@@ -185,9 +185,9 @@ KHO = [
     # công việc
     _m("notion", "Notion", "Công việc", "Đọc, tìm và sửa trang, cơ sở dữ liệu.", "dang_nhap", "https://mcp.notion.com/mcp", nguon="https://developers.notion.com/docs/get-started-with-mcp", ten_khac="ghi chu"),
     _m("trello", "Trello", "Công việc", "Bảng, danh sách và thẻ việc trên Trello.", "dang_nhap", "https://mcp.trello.com/v1", lay=["Bấm Đăng nhập, vào tài khoản Trello.", "Chọn một không gian làm việc cho Zero xem, bấm cho phép."], luu_y="Gói miễn phí cũng dùng được. Mỗi lần nối một không gian làm việc.",
-       nguon="https://github.com/atlassian/trello-mcp-server", ten_khac="bang viec atlassian", hoi_ghi=True, quyen=("offline_access", "read:me", "read:account", "read:board:trello", "read:organization:trello", "read:member:trello", "read:member.inbox:trello", "read:member.planner:trello"),
+       nguon="https://github.com/atlassian/trello-mcp-server", ten_khac="bang viec atlassian", quyen=("offline_access", "read:me", "read:account", "read:board:trello", "read:organization:trello", "read:member:trello", "read:member.inbox:trello", "read:member.planner:trello"),
        quyen_sua=("write:board:trello", "write:member.inbox:trello")),
-    _m("jotform", "Jotform", "Công việc", "Biểu mẫu đặt hàng, khảo sát và câu trả lời.", "dang_nhap", "https://mcp.jotform.com", lay=["Bấm Đăng nhập, vào tài khoản Jotform.", "Bấm cho phép."], nguon="https://www.jotform.com/developers/mcp/", ten_khac="form bieu mau khao sat", hoi_ghi=True, quyen=("readOnly",), quyen_sua=("full",)),
+    _m("jotform", "Jotform", "Công việc", "Biểu mẫu đặt hàng, khảo sát và câu trả lời.", "dang_nhap", "https://mcp.jotform.com", lay=["Bấm Đăng nhập, vào tài khoản Jotform.", "Bấm cho phép."], nguon="https://www.jotform.com/developers/mcp/", ten_khac="form bieu mau khao sat", quyen=("readOnly",), quyen_sua=("full",)),
     _m("lark", "Lark", "Công việc", "Nhắn tin, tài liệu và bảng dữ liệu trên Lark.", "lenh", khoa=[("APP_ID", "App ID", "{}"), ("APP_SECRET", "App Secret", "{}")],
        lay=["Máy này cần có Node.js (nodejs.org).", "Vào Developer Console của Lark, bấm Create Custom App.", "Mở Credentials & Basic Info, chép App ID và App Secret.", "Thêm quyền cần dùng, tạo phiên bản và phát hành, chờ quản trị viên duyệt."], trang="https://open.larksuite.com/app",
        lenh="npx -y @larksuiteoapi/lark-mcp mcp -a ${APP_ID} -s ${APP_SECRET} --domain https://open.larksuite.com", nguon="https://github.com/larksuite/lark-openapi-mcp", ten_khac="feishu larksuite"),
@@ -215,7 +215,7 @@ KHO = [
     _m("tiktok-ads", "TikTok Ads", "Quảng cáo và khách hàng", "Số liệu và quản lý quảng cáo TikTok.", "dang_nhap", "https://business-api.tiktok.com/open_mcp/tt-ads-mcp-layer", luu_y="Cần tài khoản TikTok for Business.",
        nguon="https://business-api.tiktok.com/portal/docs/how-to-connect-a-custom-agent-to-tiktok-for-business-mcp-server/v1.3", ten_khac="tik tok quang cao"),
     _m("metricool", "Metricool", "Quảng cáo và khách hàng", "Số liệu và hẹn giờ đăng bài mạng xã hội.", "dang_nhap", "https://ai.metricool.com/mcp", lay=["Tạo tài khoản Metricool, nối trang Facebook, TikTok, Instagram của tiệm trong đó.", "Bấm Đăng nhập ở đây rồi cho phép."],
-       luu_y="Gói miễn phí cũng nối được, giới hạn theo gói. Dữ liệu trang đi qua Metricool, một dịch vụ nước ngoài.", nguon="https://help.metricool.com/how-to-connect-metricools-mcp-eqp9h", ten_khac="dang bai hen gio facebook instagram tiktok mang xa hoi", hoi_ghi=True, quyen=("mcp:read",), quyen_sua=("mcp:write",)),
+       luu_y="Gói miễn phí cũng nối được, giới hạn theo gói. Dữ liệu trang đi qua Metricool, một dịch vụ nước ngoài.", nguon="https://help.metricool.com/how-to-connect-metricools-mcp-eqp9h", ten_khac="dang bai hen gio facebook instagram tiktok mang xa hoi", quyen=("mcp:read",), quyen_sua=("mcp:write",)),
     _m("hubspot", "HubSpot", "Quảng cáo và khách hàng", "Khách hàng và giao dịch trong HubSpot.", "ma_rieng", "https://mcp.hubspot.com", lay=["Trong HubSpot, vào Development, chọn MCP Connectors.", "Bấm Create MCP connector, đặt tên, dán địa chỉ quay về ở dưới vào ô Redirect URL.", "Bấm Create rồi chép Client ID và Client secret."],
        nguon="https://developers.hubspot.com/docs/apps/developer-platform/build-apps/create-a-custom-mcp-connector.md", ten_khac="crm"),
     _m("mailchimp", "Mailchimp", "Quảng cáo và khách hàng", "Danh sách khách và chiến dịch email.", "dang_nhap", "https://mcp.mailchimp.com/mcp", nguon="https://mailchimp.com/developer/mcp/guides/connect", ten_khac="email marketing"),
@@ -317,14 +317,23 @@ GIOI = {
     "context7": (("Cách dùng bản mới nhất của thư viện này?",), "tài liệu thư viện", ""),
 }
 
+# Điều tài liệu của hãng nói là không làm được, hay Zero cố ý không làm. Chỉ ghi điều đã biết chắc: hộp trước khi nối có dòng "Không làm được" lấy ở đây
+KHONG = {
+    "sepay": "xem số dư", "pancake": "xem đơn và kho, phần đó nối Pancake POS", "kiotviet": "tạo hay sửa đơn, hàng hoá", "haravan": "tạo hay sửa đơn, sản phẩm", "ghtk": "tạo hay huỷ đơn giao", "sapo": "tạo hay sửa đơn, sản phẩm",
+    "vietqr": "chuyển tiền, xem tiền đã vào chưa", "casso": "chuyển tiền", "getfly": "thêm hay sửa khách, đơn, công việc", "base-vn": "xem hay làm phiếu chi",
+}
+
 # Kênh khách nhắn tới: nối ở trang Khách, ở đây chỉ dẫn đường. mã kênh: (mô tả, điều cần biết, tên gọi khác)
+GOI_ZALO_OA = "gói Tăng trưởng, 1,4 triệu sáu tháng hoặc 2,5 triệu một năm"  # nơi nào nhắc tới giá Zalo OA cũng lấy câu này, bên trang ở web/js/mang/noi_kenh.js
 KENH = {
-    "zalo_oa": ("Tin khách nhắn Zalo OA của tiệm.", "Cần gói Zalo 2,5 triệu/năm", "zalo official account"),
+    "zalo_oa": ("Tin khách nhắn Zalo OA của tiệm.", f"Cần {GOI_ZALO_OA}", "zalo official account"),
     "zalo_bot": ("Bot Zalo của tiệm nhận và trả lời khách.", "Dán mã của bot là xong", "zalo bot"),
     "zalo": ("Nối một nick Zalo thường, nên là nick phụ.", "Zalo có thể khoá nick", "zalo ca nhan nick"),
     "messenger": ("Tin và bình luận ở trang Facebook.", "Cần tên miền riêng", "facebook fanpage page fb nhan tin binh luan"),
+    "instagram": ("Tin nhắn tới Instagram của tiệm.", "Cần tên miền riêng", "instagram ig nhan tin"),
+    "whatsapp": ("Tin khách nhắn số WhatsApp của tiệm.", "Cần tên miền riêng", "whatsapp wa"),
     "telegram": ("Khách nhắn bot Telegram của tiệm.", "Dán mã của bot là xong", "telegram bot"),
-    "threads": ("Bình luận dưới bài Threads của tiệm.", "Cần tên miền riêng", "threads instagram"),
+    "threads": ("Bình luận dưới bài Threads của tiệm.", "Cần tên miền riêng", "threads"),
     "web": ("Khung chat đặt trên website của tiệm.", "Cần tên miền riêng", "website livechat khung chat"),
 }
 
@@ -374,7 +383,7 @@ def that(ma: str, thang: bool = False) -> dict:
 
 
 def khai(dich_vu: str) -> dict:
-    """Điều kho khai cho một kết nối đang có: quyen, quyen_sua, chi_xem, hoi_ghi."""
+    """Điều kho khai cho một kết nối đang có: quyen, quyen_sua, chi_xem."""
     m = _THEO_MA.get(dich_vu) or {}
     return {"quyen": (), "quyen_sua": (), **m, **m.get("thang", {})}
 
@@ -405,6 +414,11 @@ def nhan(dich_vu: str, ten: str) -> str:
     return next((n for t, n, _ in _THEO_MA.get(dich_vu, {}).get("khoa", ()) if t == ten), "Mã truy cập (API key, token)" if ten.lower() == "authorization" else ten)
 
 
+def cau_hoi(dich_vu: str) -> list[str]:
+    """Câu hỏi mẫu của một ứng dụng đã nối."""
+    return list(GIOI[dich_vu][0]) if dich_vu in GIOI else []
+
+
 def o_tuy(dich_vu: str) -> list[str]:
     """Ô không bắt buộc điền: mục không cần khoá thì ô nào cũng vậy."""
     m = _THEO_MA.get(dich_vu) or {}
@@ -416,7 +430,7 @@ def ra(ma: str) -> dict:
     hoi, xem, doi = GIOI[ma]
     thang = m.get("thang")
     return {**{k: m[k] for k in ("ma", "ten", "nhom", "mo_ta", "cach", "luu_y", "nguon", "ten_khac")}, "dich_vu": t["ma"], "cac_dich_vu": list(dict.fromkeys((t["ma"], ma))), "qua": t["ten"] if t is not m else "", "lay": list(t["lay"]), "lay_vao": m["cach"] == "dang_nhap" and t is m and bool(m["lay"]) and (not m["khoa"] or bool(m.get("lay_vao"))), "trang": t["trang"],
-            "goc": f"Qua {t['ten']}" if t is not m else "Zero gọi thẳng API của hãng" if m.get("api") else "Chính hãng", "hoi": list(hoi), "xem": xem, "doi": doi, "xin_sua": bool(m.get("quyen_sua")), "ban": [n for n, _ in m.get("ban", ())],
+            "goc": f"Qua {t['ten']}" if t is not m else "Zero gọi thẳng API của hãng" if m.get("api") else "Chính hãng", "hoi": list(hoi), "xem": xem, "doi": doi, "khong": KHONG.get(ma, ""), "xin_sua": bool(m.get("quyen_sua")), "ban": [n for n, _ in m.get("ban", ())],
             "thang": {k: list(thang[k]) if k == "lay" else thang[k] for k in ("lay", "trang", "luu_y", "doi")} if thang else None,
             "khoa": [{"ten": a, "nhan": b, "an": a not in _HIEN_KHI_GO, "tuy": m["cach"] == "khong_khoa"} for a, b, _ in t["khoa"]]}
 

@@ -114,6 +114,12 @@ def test_tep_loc_theo_loai_chon_tep_thi_hien_viec_lam_duoc_va_thung_rac_lay_lai(
     expect(p.locator(".tep-dong > li", has_text="Lọc")).to_have_count(1)
 
 
+def du_ky_nang(tam):
+    """Từ 12 kỹ năng thì trang mới có hàng viên lọc."""
+    for i in range(12 - len(tam.goi("GET", "/api/ky-nang")["ky_nang"])):
+        tam.goi("POST", "/api/ky-nang", ten=f"Thêm cho đủ {i}", nhom="Khác", khi_nao="Khi cần", chu="Bước một")
+
+
 def test_tri_nho_va_ky_nang_xem_rieng_mot_loai_va_thu_da_xoa(p, tam):  # noqa: F811
     for i in range(9):
         tam.goi("POST", "/api/tri-nho", loai="ua_thich", chu=f"Thích kiểu {i}", ten="", goi_khac=[], ma_ud={})
@@ -127,6 +133,7 @@ def test_tri_nho_va_ky_nang_xem_rieng_mot_loai_va_thu_da_xoa(p, tam):  # noqa: F
     p.get_by_role("region", name="Đã xoá").get_by_role("button", name="Lấy lại").first.click()
     tam.goi("POST", "/api/ky-nang", ten="Gói quà", nhom="Bán hàng", khi_nao="Khi gói quà", chu="Bước một")
     tam.goi("POST", "/api/ky-nang", ten="Chốt sổ", nhom="Kế toán", khi_nao="Khi chốt sổ", chu="Bước một")
+    du_ky_nang(tam)
     p.goto("/#/ky-nang")
     loc = p.get_by_role("group", name="Lọc kỹ năng")
     vien(loc, "Kế toán").click()
@@ -135,7 +142,7 @@ def test_tri_nho_va_ky_nang_xem_rieng_mot_loai_va_thu_da_xoa(p, tam):  # noqa: F
     vien(loc, "Đang tắt").click()
     expect(p.locator(".kn-dong strong")).to_have_text(["Chốt sổ"])
     p.get_by_role("button", name="Thêm kỹ năng").click()
-    expect(p.get_by_role("menuitem")).to_have_text(["Nhờ Zero viết", "Chọn ở Kho Zero", "Tự viết", "Nhập tệp zip", "Nhập thư mục"])
+    expect(p.get_by_role("menuitem")).to_have_text(["Nhờ Zero viết", "Tự viết", "Nhập từ máy"])
 
 
 def test_cac_trang_khung_chung_khong_tran_ngang_o_dien_thoai(p):  # noqa: F811
@@ -186,6 +193,7 @@ def test_so_dem_ve_dung_luc_dang_nhan_vien_loc_thi_khong_mat_cu_bam(p):  # noqa:
 def test_dong_loc_nam_o_dia_chi_tai_lai_va_bam_lui_van_dung_cho(p, tam):  # noqa: F811
     for ten, nhom in (("Đóng thùng", "Kho"), ("Tính lương", "Sổ sách")):
         tam.goi("POST", "/api/ky-nang", ten=ten, nhom=nhom, khi_nao="Khi cần", chu="Bước một")
+    du_ky_nang(tam)
     p.goto("/#/ky-nang")
     loc = p.get_by_role("group", name="Lọc kỹ năng")
     kho_, ten = loc.get_by_role("button", name=re.compile("^Kho")), p.locator(".kn-dong strong")

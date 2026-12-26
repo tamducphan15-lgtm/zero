@@ -94,7 +94,7 @@ async def _cham(l, d: dict) -> list[dict]:
     buoc = "\n".join(f"- {b['nhan']} [{'xong' if b['trang_thai'] == 'xong' else 'KHÔNG xong'}]" for b in list(l.buoc.values())[-40:])
     vao = quy_trinh.KIEM.format(ten="Mục tiêu", thu=d["vong"], tong=d["toi_da"], buoc="chấm kết quả", nguoi=l.nguoi["ten"], giao=d["viec"], can_co=_ke(d["tieu_chi"]),
                                 phieu=f"# Kết quả các bước trước\n{l.chu.strip()}\n\nCác bước người làm đã chạy:\n{buoc or '(không chạy bước nào)'}")
-    t = await luot.giao(l.bo_nao, l.nguoi, vao, ten=f"Kiểm vòng {d['vong']}: {hoi_thoai.ten_tu_cau(d['viec'])}", quyen="doc", phong=l.phong)
+    t = await luot.giao(l.bo_nao, l.nguoi, vao, ten=f"Kiểm vòng {d['vong']}: {hoi_thoai.ten_tu_cau(d['viec'])}", quyen="doc", phong=l.phong, cac_cg=l.cac_cg)
     if t["trang_thai"] != "xong":
         raise Loi(t["loi"] or "Người kiểm bị dừng.")
     d["tien"] = round(d["tien"] + (json.loads(kho.mot(l.bo_nao, "SELECT vet FROM tin WHERE ma=?", t["ma"])["vet"]).get("tien") or 0), 4)

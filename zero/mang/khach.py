@@ -18,13 +18,14 @@ import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import FileResponse, Response
 
-from .. import bao, duong, khoa, kho, kiem_khach, luot, mang, nhat_ky, quyen
+from .. import bao, duong, hinh_ung_dung, khoa, kho, kiem_khach, luot, mang, nhat_ky, quyen
 from ..duong import ai, bo, can, tuy
-from ..kenh import Den, Kenh, Noi, chia, tron
+from ..kenh import Den, Kenh, KhoaHong, Noi, chia, muc, tron
 from ..loi import Loi
 from .cong_su import la_quan_ly, quan
 
-# kh_kenh: một tài khoản của một kênh. ngoai: mã của nó ở phía kênh. moc: chỗ đọc dở. dat: lựa chọn riêng của kênh. khoa_bam: băm của mã trong địa chỉ nhận tin.
+# kh_ung: ứng dụng của tiệm ở Meta, Zalo, dùng chung cho mọi Trang. Xem noi_kenh.py.
+# kh_kenh: một tài khoản của một kênh. ngoai: mã của nó ở phía kênh. moc: chỗ đọc dở, kèm lúc hãng gọi tới lần cuối (goi), lần cuối chữ ký sai (ky_sai), địa chỉ đã khai với hãng (dia_chi), hãng thôi nhận mã (khoa_hong). dat: lựa chọn riêng của kênh. khoa_bam: băm của mã trong địa chỉ nhận tin.
 # kh_cuoc.lo: bot | nguoi. can: vì sao phải có người, trống là không. cho_luc: khách đợi từ lúc nào, trống là đã trả lời. nhac: đã báo quá giờ mấy lần. ai_luc: lần cuối bot nói mình là AI.
 # kh_tin.vai: khach | bot | nguoi. trang_thai: dang | xong | hong. tep: [{ten, duong}] trong thư mục khach/ của bộ não, ngoài chỗ model đọc được.
 BANG = ["""
@@ -42,14 +43,14 @@ BANG = ["""
     CREATE UNIQUE INDEX kh_tin_khong_trung ON kh_tin(cuoc, ngoai) WHERE ngoai<>'';
     CREATE TABLE kh_ghi(ma TEXT PRIMARY KEY, khach TEXT NOT NULL, nguoi TEXT NOT NULL, chu TEXT NOT NULL, luc TEXT NOT NULL);
     CREATE TABLE kh_gop(ma TEXT PRIMARY KEY, giu TEXT NOT NULL, ban TEXT NOT NULL, luc TEXT NOT NULL);
-    CREATE TABLE kh_dat(khoa TEXT PRIMARY KEY, gia TEXT NOT NULL)"""]
+    CREATE TABLE kh_dat(khoa TEXT PRIMARY KEY, gia TEXT NOT NULL)""", "CREATE TABLE kh_ung(hang TEXT PRIMARY KEY, bi_mat BLOB NOT NULL, luc TEXT NOT NULL)"]
 NHIP, NHIP_SOAT = 1.0, 30.0  # giây: xem kênh nào vừa bật tắt, xem khách nào đợi quá giờ
 GIU_THANG = 12  # câu 57: tin giữ 12 tháng, hồ sơ và đơn ở lại
 MAC_DINH = {"cho_phut": 15}
 QUA_LAU = 120  # phút: báo lần hai (câu 203)
 TRUNG_TIN = timedelta(minutes=3)  # tin vừa gửi đi được kênh dội lại trong chừng này thì vẫn là tin đó
 HO_SO = ("ten", "dien_thoai", "email", "dia_chi", "ghi")
-THU_KENH = ("telegram", "zalo_bot", "zalo", "web", "messenger", "zalo_oa", "threads")  # nối dễ đứng trước
+THU_KENH = ("telegram", "zalo_bot", "zalo", "web", "messenger", "zalo_oa", "instagram", "whatsapp", "threads")  # nối dễ đứng trước
 DANG_XEM = 10  # giây: ai vừa thấy danh sách khách trên trang thì khỏi reo chuông cho người đó
 DANG_MO = 5  # giây: trang đang mở một cuộc thì hỏi lại 2,5 giây một lần, quá chừng này là đã sang chỗ khác
 NHAC_THEM = 60  # giây: khách đợi lâu hơn chừng này mà nhắn thêm thì báo lại
@@ -152,18 +153,19 @@ def _lay_kenh(b: str, ma: str) -> dict:
 def kenh_ra(b: str, h: dict) -> dict:
     k, n, (cach, goc) = cac_kenh()[h["loai"]], Noi(b, h), duong.dia_chi_gui()
     return {**{x: h[x] for x in ("ma", "loai", "ten", "ngoai", "bot", "trang_thai", "loi", "cach_sua", "tin_luc", "luc")}, "bat": bool(h["bat"]), "dat": json.loads(h["dat"]), "co_khoa": bool(h["bi_mat"]),
-            "dia_chi": f"{goc}/su-kien/{n.bi_mat['ma_kin']}" if k.nhan == "goi" and "ma_kin" in n.bi_mat else "", "goc": goc, "dien": {t: n.bi_mat.get(t, "") for t in k.hien},
+            "dia_chi": f"{goc}/su-kien/{n.bi_mat['ma_kin']}" if k.nhan == "goi" and "ma_kin" in n.bi_mat else "", "goc": goc, "dien": {t: n.bi_mat.get(t, "") for t in k.hien}, "thieu": [t for t in k.tuy_o if not n.bi_mat.get(t)],
             "ngoai_duoc": k.nhan == "hoi" or cach == "mien"}  # Tailscale chỉ thiết bị của người nhà vào được, khách và máy chủ của hãng thì không
 
 
-async def noi_kenh(b: str, loai: str, o: dict, ma: str = "") -> dict:
-    """Nối một tài khoản mới, hay thay khoá của tài khoản đang có. Gọi thử trước, hỏng thì không ghi gì."""
+async def noi_kenh(b: str, loai: str, o: dict, ma: str = "", them: dict | None = None) -> dict:
+    """Nối một tài khoản mới, hay thay khoá của tài khoản đang có. Gọi thử trước, hỏng thì không ghi gì. `them`: thứ hãng vừa cấp mà người không phải điền."""
     if not (k := cac_kenh().get(loai)):
         raise Loi("Không có loại kênh này.", ma=404)
     cu = _lay_kenh(b, ma) if ma else None
     bi_mat = {t: str(o.get(t) or "").strip() for t, *_ in k.o}
     if thieu := [nhan for t, nhan, _ in k.o if not bi_mat[t] and t not in k.tuy_o]:
         raise Loi(f"Còn thiếu: {', '.join(thieu)}.")
+    bi_mat |= them or {}
     tra = await k.kiem(bi_mat)
     bi_mat, ngoai = bi_mat | tra.get("bi_mat", {}), str(tra["ngoai"])
     for khac in kho.moi_bo_nao():
@@ -172,8 +174,15 @@ async def noi_kenh(b: str, loai: str, o: dict, ma: str = "") -> dict:
     cu = cu or kho.mot(b, "SELECT * FROM kh_kenh WHERE loai=? AND ngoai=? ORDER BY xoa LIMIT 1", loai, ngoai)  # nối lại đúng tài khoản cũ, kể cả đã gỡ: các cuộc chat cũ còn nguyên
     if cu and cu["ngoai"] != ngoai:
         raise Loi(f"Mã này là của {tra['ten']}, không phải {cu['ten']}.", "Muốn nối thêm tài khoản khác thì bấm Nối kênh.", 409)
-    bi_mat["ma_kin"] = khoa.giai(cu["bi_mat"]).get("ma_kin") if cu and cu["bi_mat"] else None
-    bi_mat["ma_kin"] = bi_mat["ma_kin"] or secrets.token_urlsafe(32)
+    truoc = khoa.giai(cu["bi_mat"]) if cu and cu["bi_mat"] else {}
+    chung = [x for h in kho.doc(b, "SELECT ma, bi_mat FROM kh_kenh WHERE loai=? AND xoa=0 AND bi_mat IS NOT NULL", loai) if bi_mat.get("app") and (x := khoa.giai(h["bi_mat"]) | {"_ma": h["ma"]}).get("app") == bi_mat["app"]]
+    for cu_ in (truoc, *chung):  # nối lại, hay nối thêm tài khoản cùng ứng dụng, mà để trống ô không bắt buộc thì giữ mã đang có
+        bi_mat |= {t: cu_[t] for t in (*k.tuy_o, "app") if not bi_mat.get(t) and cu_.get(t)}
+    # Meta chỉ nhận một địa chỉ cho cả ứng dụng: các Trang cùng ứng dụng dùng chung mã kín, gỡ Trang này thì Trang kia vẫn nhận được tin
+    bi_mat["ma_kin"] = truoc.get("ma_kin") or next((x["ma_kin"] for x in chung if x.get("ma_kin")), "") or secrets.token_urlsafe(32)
+    for x in chung:  # App secret vừa đổi thì các kênh cùng ứng dụng đổi theo, kẻo chữ ký của chúng bị chê
+        if bi_mat.get("bi_mat_app") and x["bi_mat_app"] != bi_mat["bi_mat_app"]:
+            kho.sua(b, "kh_kenh", x.pop("_ma"), bi_mat=khoa.ma_hoa(x | {"bi_mat_app": bi_mat["bi_mat_app"]}))
     cot = {"ten": tra["ten"][:80], "bi_mat": khoa.ma_hoa(bi_mat), "khoa_bam": _bam(bi_mat["ma_kin"]), "bat": 1, "xoa": 0, "trang_thai": "tot", "loi": "", "cach_sua": ""}
     if cu:
         kho.sua(b, "kh_kenh", cu["ma"], **cot)
@@ -181,11 +190,42 @@ async def noi_kenh(b: str, loai: str, o: dict, ma: str = "") -> dict:
         kho.them(b, "kh_kenh", ma=(ma := kho.ma_moi()), loai=loai, ngoai=ngoai, luc=kho.bay_gio(), **cot)
     h = _lay_kenh(b, cu["ma"] if cu else ma)
     nhat_ky.ghi(b, "Nối kênh khách", f"{k.ten}: {h['ten']}")
+    await _khai(b, h)
+    return kenh_ra(b, _lay_kenh(b, h["ma"]))
+
+
+def _dia_chi(b: str, h: dict) -> str:
+    """Địa chỉ nhận tin mà hãng gọi tới được. Trống là Zero chưa mở ra ngoài."""
+    r = kenh_ra(b, h)
+    return r["dia_chi"] if r["ngoai_duoc"] else ""
+
+
+async def _khai(b: str, h: dict, **them) -> None:
+    """Báo hãng gửi tin về địa chỉ hiện tại của Zero, và nhớ địa chỉ đã khai để biết lúc nào phải khai lại."""
+    dia_chi = _dia_chi(b, h)
+    kho.ghi(b, "UPDATE kh_kenh SET moc=json_set(moc, '$.dia_chi', ?) WHERE ma=?", dia_chi, h["ma"])
     try:
-        await k.sau_khi_noi(Noi(b, h), kenh_ra(b, h)["dia_chi"])
+        await cac_kenh()[h["loai"]].sau_khi_noi(Noi(b, h), dia_chi, **them)
+        _tot(b, h["ma"])
     except Loi as e:
         hong_kenh(b, h["ma"], e)
-    return kenh_ra(b, _lay_kenh(b, h["ma"]))
+
+
+async def _khai_lai() -> None:
+    """Tên miền vừa bật hay vừa đổi: các hãng cho khai bằng máy thì khai lại ngay, chủ tiệm không phải dán gì. Mỗi địa chỉ chỉ thử một lần."""
+    for b in kho.moi_bo_nao():
+        for h in kho.doc(b, "SELECT * FROM kh_kenh WHERE xoa=0 AND bat=1 AND bi_mat IS NOT NULL"):
+            if (k := cac_kenh().get(h["loai"])) and k.tu_khai and (d := _dia_chi(b, h)) and d != json.loads(h["moc"]).get("dia_chi") and Noi(b, h).bi_mat.get("app"):
+                await _khai(b, h)
+
+
+async def soat_kenh(b: str, h: dict) -> dict:
+    """Bảng kiểm của một kênh: Zero có ra ngoài được không, phần của hãng, rồi tin đã về chưa."""
+    k, r = cac_kenh()[h["loai"]], kenh_ra(b, h)
+    ra = [] if k.nhan == "hoi" else [muc("Zero có tên miền riêng", r["ngoai_duoc"], "Bật ở trang Dùng từ xa, khách mới nhắn tới được.") | {"tu_xa": True}]
+    ra += await k.soat(Noi(b, h), h, _dia_chi(b, h)) if h["bi_mat"] else [muc("Mã của kênh", False, "Nối lại kênh này.")]
+    ra.append(muc("Tin đầu tiên của khách", True if h["tin_luc"] else None, "Chưa có tin nào. Dùng một nick khác nhắn thử một câu."))
+    return {"dong": ra, "sua_giup": k.tu_khai and r["ngoai_duoc"] and any(x["dat"] is False and x.get("giup") for x in ra), "gianh": any(x.get("gianh") for x in ra)}
 
 
 def _bam(ma_kin: str) -> str:
@@ -196,14 +236,17 @@ def hong_kenh(b: str, ma: str, e: Loi) -> None:
     """Kênh hỏng: hiện trên trang, và báo một lần cho Quản lý khi vừa chuyển từ tốt sang hỏng."""
     h = kho.mot(b, "SELECT * FROM kh_kenh WHERE ma=?", ma)
     kho.sua(b, "kh_kenh", ma, trang_thai="mang" if e.loai == "mang" else "loi", loi=e.loi, cach_sua=e.cach_sua or "")
+    if khoa_hong := isinstance(e, KhoaHong):
+        kho.ghi(b, "UPDATE kh_kenh SET moc=json_set(moc, '$.khoa_hong', 1) WHERE ma=?", ma)
     if h["trang_thai"] != "loi" and e.loai != "mang":
         nhat_ky.ghi(b, "Kênh khách hỏng", f"{h['ten']}: {e.loi}", loi=True)
         for n in quan_ly(b):
-            bao.gui(b, n, "hong", f"Kênh {h['ten']} không nhận được tin khách", f"{e.loi} {e.cach_sua or ''}", viec="khach/kenh")
+            bao.gui(b, n, "hong", f"Kênh {h['ten']} không {'gửi được cho' if khoa_hong else 'nhận được tin'} khách", f"{e.loi} {e.cach_sua or ''}", viec="khach/kenh")
 
 
-def _tot(b: str, ma: str) -> None:
-    kho.ghi(b, "UPDATE kh_kenh SET trang_thai='tot', loi='', cach_sua='' WHERE ma=? AND trang_thai<>'tot'", ma)
+def _tot(b: str, ma: str, gui_duoc: bool = True) -> None:
+    """Kênh chạy lại. `gui_duoc` sai: mới chỉ có tin về, chưa chắc gửi đi được, nên lỗi mất quyền gửi vẫn còn đó."""
+    kho.ghi(b, "UPDATE kh_kenh SET trang_thai='tot', loi='', cach_sua='', moc=json_remove(moc, '$.khoa_hong') WHERE ma=? AND trang_thai<>'tot' AND (? OR moc ->> '$.khoa_hong' IS NULL)", ma, gui_duoc)
 
 
 async def _nghe(b: str, h: dict) -> None:
@@ -256,8 +299,13 @@ async def nhan_ngoai(ma_kin: str, yc: Request, tho: bytes):
     if yc.method == "GET":
         return Response(yc.query_params.get("hub.challenge", ""), media_type="text/plain")  # Meta gọi thử lúc lưu địa chỉ. Mã kín nằm sẵn trong địa chỉ nên không cần mã xác minh riêng
     cung_loai = {x["ngoai"]: x for x in kho.doc(b, "SELECT * FROM kh_kenh WHERE loai=? AND xoa=0", h["loai"])}
+    dau_moc = lambda o: kho.ghi(b, f"UPDATE kh_kenh SET moc=json_set(moc, '$.{o}', ?) WHERE khoa_bam=? AND xoa=0", kho.bay_gio(), bam)  # noqa: E731
     try:
+        dau_moc("goi")
         cac = k.doc(Noi(b, h), yc.headers, tho)
+    except Loi:
+        dau_moc("ky_sai")
+        raise
     except (ValueError, KeyError, TypeError, AttributeError):
         raise Loi("Không đọc được nội dung gọi vào.") from None
     for t in cac:  # một app của hãng có thể nhận tin cho nhiều trang
@@ -271,7 +319,7 @@ async def co_tin(b: str, h: dict, t: Den) -> None:
     tin = nhan(b, h, t)
     if not tin:
         return
-    _tot(b, h["ma"])
+    _tot(b, h["ma"], False)
     if t.anh:
         await _tai_anh(b, h, tin, t.anh)
     if t.vai == "khach":
@@ -429,7 +477,11 @@ async def _day(b: str, c: dict, h: dict, ma: str) -> None:
             cac_ma.append(await k.gui_chu(n, c["ngoai"], doan))
     except Loi as e:
         kho.sua(b, "kh_tin", ma, trang_thai="hong", loi=" ".join(filter(None, (e.loi, e.cach_sua, "Phần đầu đã tới khách." if cac_ma else ""))))
+        if isinstance(e, KhoaHong):
+            hong_kenh(b, h["ma"], e)
         return
+    if cac_ma:
+        _tot(b, h["ma"])
     luc = kho.bay_gio()
     with kho.mo(b) as con:
         ngoai = str(cac_ma[-1] or "")
@@ -540,7 +592,7 @@ def mo_cuoc(b: str, ma: str, truoc: int = 0, doc_: bool = True) -> dict:
     if doc_ and tin and tin[-1]["so"] > c["doc_so"]:
         kho.sua(b, "kh_cuoc", ma, doc_so=tin[-1]["so"])
     k = cac_kenh().get(c["loai_kenh"])
-    ra = {**cuoc_ra(b, c, _che(b)(c), don_cho(b)), "tin": [tin_ra(b, t) for t in tin], "con_cu": len(tin) == 60, "ho_so": ho_so(b, c["khach"]), "gui_anh": bool(k and k.anh), "het_han": _het_han(b, c, k)}
+    ra = {**cuoc_ra(b, c, _che(b)(c), don_cho(b)), "tin": [tin_ra(b, t) for t in tin], "con_cu": len(tin) == 60, "ho_so": ho_so(b, c["khach"]), "gui_anh": bool(k and k.anh), "het_han": (qua := _het_han(b, c, k)), "luat": "" if qua else _luat(b, c, k)}
     for _, ham in mang.gop("khach_kem"):
         ra |= ham(b, c)
     return ra
@@ -549,7 +601,13 @@ def mo_cuoc(b: str, ma: str, truoc: int = 0, doc_: bool = True) -> dict:
 def _het_han(b: str, c: dict, k: Kenh | None) -> str:
     """Kênh chỉ cho trả lời trong một khoảng sau tin cuối của khách: nói trước, khỏi gõ xong mới biết."""
     cuoi = k and k.het_han and c["kieu"] == "rieng" and kho.mot(b, "SELECT luc FROM kh_tin WHERE cuoc=? AND vai='khach' ORDER BY so DESC LIMIT 1", c["ma"])
-    return f"Đã quá {k.het_han} giờ kể từ tin cuối của khách, {k.ten} có thể không cho gửi. Khách nhắn lại là gửi được." if cuoi and datetime.now().astimezone() - datetime.fromisoformat(cuoi["luc"]) > timedelta(hours=k.het_han) else ""
+    return f"Đã quá {lau(k.het_han * 60)} kể từ tin cuối của khách, {k.ten} có thể không cho gửi. Khách nhắn lại là gửi được." if cuoi and datetime.now().astimezone() - datetime.fromisoformat(cuoi["luc"]) > timedelta(hours=k.het_han) else ""
+
+
+def _luat(b: str, c: dict, k: Kenh | None) -> str:
+    """Luật của hãng cho đúng cuộc này: còn gửi được tới lúc nào, có tốn tiền không. Nhắn riêng thì tính từ lúc họ bình luận."""
+    moc = k and kho.mot(b, f"SELECT {'min' if c['kieu'] == 'binh_luan' else 'max'}(luc) luc FROM kh_tin WHERE cuoc=? AND vai='khach'", c["ma"])
+    return k.luat(c, datetime.fromisoformat(moc["luc"])) if moc and moc["luc"] else ""
 
 
 # ---------- sửa ----------
@@ -644,6 +702,7 @@ async def chay_nen() -> None:
                 await _khop_vong()
                 if time.monotonic() - soat > NHIP_SOAT:
                     soat = time.monotonic()
+                    chay(_khai_lai())
                     for b in kho.moi_bo_nao():
                         _soat_cho(b)
                 if time.monotonic() - don > 3600:
@@ -726,7 +785,7 @@ def _ds(tim: str = "", loc: str = "", kenh: str = "", nhan: str = "", n: dict = 
     _xem[(b, n["ma"])] = time.monotonic()
     if loc not in ("", "cho", "qua_gio", "bot", "nguoi", "chua_doc"):
         raise Loi("Không có bộ lọc này.")
-    return {**danh_sach(b, tim, loc, kenh, nhan), "kenh": kho.doc(b, "SELECT ma, loai, ten FROM kh_kenh WHERE xoa=0 ORDER BY rowid"),
+    return {**danh_sach(b, tim, loc, kenh, nhan), "quan_ly": la_quan_ly(b, n), "kenh": kho.doc(b, "SELECT ma, loai, ten FROM kh_kenh WHERE xoa=0 ORDER BY rowid"),
             "nhan": [h["value"] for h in kho.doc(b, "SELECT DISTINCT value FROM kh_cuoc, json_each(kh_cuoc.nhan) ORDER BY value")]}
 
 
@@ -837,7 +896,7 @@ def _thong_ke(ngay: int = 7, b: str = Depends(bo)):
 
 @router.get("/kenh")
 def _ds_kenh(n: dict = Depends(ai), b: str = Depends(bo)):
-    return {"loai": [{"ma": k.ma, "ten": k.ten, "nhan": k.nhan, "o": [{"ten": t, "nhan": nh, "chi": c, "tuy": t in k.tuy_o, "kin": t not in k.hien} for t, nh, c in k.o], "cac_buoc": k.cac_buoc, "buoc_sau": k.buoc_sau, "nang": k.nang, "rui_ro": k.rui_ro, "dan_dia_chi": k.dan_dia_chi, "anh": k.anh, "qr": hasattr(k, "qr")} for k in cac_kenh().values()],
+    return {"loai": [{"ma": k.ma, "ten": k.ten, "nhan": k.nhan, "o": [{"ten": t, "nhan": nh, "chi": c, "tuy": t in k.tuy_o, "kin": t not in k.hien} for t, nh, c in k.o], "cac_buoc": k.cac_buoc, "buoc_sau": k.buoc_sau, "nang": k.nang, "rui_ro": k.rui_ro, "dan_dia_chi": k.dan_dia_chi, "anh": k.anh, "qr": hasattr(k, "qr"), "hinh": f"/api/khach/kenh/hinh/{k.ma}" if k.hinh else "", "de": k.de, "phut": k.phut, "phi": k.phi, "can": k.can, "dang_nhap": k.dang_nhap} for k in cac_kenh().values()],
             "ds": [kenh_ra(b, h) for h in kho.doc(b, "SELECT * FROM kh_kenh WHERE xoa=0 ORDER BY rowid") if h["loai"] in cac_kenh()], "bot": _bot("ds_ten")(b) if _bot("ds_ten") else [], "mo_ra": duong.dia_chi_gui()[0] == "mien", "quan_ly": la_quan_ly(b, n), "cho_phut": dat(b, "cho_phut")}
 
 
@@ -846,9 +905,35 @@ async def _noi(loai: str = can(), o: dict | None = tuy(), ma: str | None = tuy()
     return await noi_kenh(b, loai, o or {}, ma or "")
 
 
+@router.get("/kenh/hinh/{loai}")
+def _hinh_kenh(loai: str, _: dict = Depends(ai)):
+    if not (k := cac_kenh().get(loai)) or not k.hinh:
+        raise Loi("Kênh này không có logo.", ma=404)
+    kieu, du = hinh_ung_dung.cat_san(k.hinh)
+    return Response(du, media_type=kieu, headers={**hinh_ung_dung.AN_TOAN, "Cache-Control": "private, max-age=86400"})
+
+
+@router.get("/kenh/{ma}/soat")
+async def _soat(ma: str, b: str = Depends(bo)):
+    return await soat_kenh(b, _lay_kenh(b, ma))
+
+
+@router.post("/kenh/{ma}/soat", dependencies=[Depends(quan)])
+async def _sua_giup(ma: str, gianh: bool | None = tuy(), b: str = Depends(bo)):
+    """Khai lại địa chỉ nhận tin và gắn lại tài khoản, rồi soát lần nữa. `gianh`: người đã đồng ý lấy tin về từ chương trình khác."""
+    if not cac_kenh()[(h := _lay_kenh(b, ma))["loai"]].tu_khai:
+        raise Loi("Kênh này phải khai tay ở trang của hãng.")
+    await _khai(b, h, gianh=bool(gianh))
+    return await soat_kenh(b, _lay_kenh(b, ma))
+
+
 @router.patch("/kenh/{ma}", dependencies=[Depends(quan)])
 def _sua_kenh(ma: str, t: dict = Body(), b: str = Depends(bo)):
     h, cot = _lay_kenh(b, ma), {}
+    if moi := {o: str(v).strip() for o, v in (t.get("dien") or {}).items() if o in cac_kenh()[h["loai"]].tuy_o and str(v).strip()}:  # mã lấy được sau khi nối, như OA Secret Key
+        for x in kho.doc(b, "SELECT * FROM kh_kenh WHERE khoa_bam=? AND xoa=0", h["khoa_bam"]):  # các OA chung một ứng dụng thì chung một địa chỉ nhận tin và một mã ký
+            Noi(b, x).luu_khoa(**moi)
+            kho.ghi(b, "UPDATE kh_kenh SET moc=json_remove(moc, '$.ky_sai') WHERE ma=?", x["ma"])
     if t.get("bat") is not None:
         cot |= {"bat": int(bool(t["bat"])), "trang_thai": "tot", "loi": "", "cach_sua": ""}
     if t.get("ten", "").strip():

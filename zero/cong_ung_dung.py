@@ -128,6 +128,7 @@ class UngDung:
             if not self._ds and h["kieu"] != "api":
                 await self._mo(h)
                 self._ds = ket_noi.cong_cu_da_luu(self.bo_nao, h["ma"])
+            self._ds = [t for t in self._ds if ket_noi.lam_sach(t.name) not in (ket_noi.TIM, ket_noi.LAM)]  # sổ ghi từ trước còn có thể mang hai tên của cổng
         return self._ds
 
     async def cong_cu_ra(self) -> list[mt.Tool]:
@@ -138,9 +139,9 @@ class UngDung:
     async def goi(self, ten: str, a: dict) -> mt.CallToolResult:
         """`ten` là tên model thấy. Hỏng thì ném Loi với lời cho người đọc."""
         ds = await self.cong_cu()
-        if ten == ket_noi.TIM and not any(t.name == ten for t in ds):
+        if ten == ket_noi.TIM:
             return mt.CallToolResult(content=[_chu(_tim(ds, str(a.get("tu_khoa") or "")))])
-        if ten == ket_noi.LAM and not any(t.name == ten for t in ds):
+        if ten == ket_noi.LAM:
             ten, a = ket_noi.lam_sach(str(a.get("viec") or "")), a.get("tham_so") or {}
         cc = next((t for t in ds if ket_noi.lam_sach(t.name) == ten), None)
         if not cc:
@@ -164,7 +165,7 @@ class UngDung:
                 kho.sua(self.bo_nao, "ket_noi", h["ma"], goi_luc=kho.bay_gio(), goi_loi=khoa.che(loi, ket_noi.bi_mat_cua(h)))
 
     async def _goi(self, h: dict, cc: mt.Tool, a: dict) -> mt.CallToolResult:
-        chi_doc = bool(cc.annotations and cc.annotations.readOnlyHint) or bool(quyen.CHI_DOC.match(quyen.tach_tu(cc.name))) and not quyen.lam_that(cc.name)
+        chi_doc = quyen.chac_xem(*ket_noi.khai(cc))
         for lan in (1, 2):
             p = None
             try:
@@ -255,6 +256,9 @@ async def dong_het(l: "luot.Luot") -> None:
 
 async def goi(l: "luot.Luot", slug: str, ten: str, a: dict) -> tuple[list, bool]:
     """Lời gọi từ một máy trả lời: kết quả hay lỗi đều thành chữ cho model. Cần đăng nhập lại thì hiện luôn nút dưới câu trả lời."""
+    cam, a = await quyen.qua_cua(l, f"mcp__{slug}__{ten}", a)
+    if cam:
+        return [_chu(cam)], True
     try:
         kq = await cua(l, slug).goi(ten, a)
     except Loi as e:
@@ -279,6 +283,8 @@ may = Server("ung-dung")
 @may.list_tools()
 async def _danh_sach() -> list[mt.Tool]:
     l, slug = _cua_loi_goi()
+    if not (h := ket_noi.theo_slug(l.bo_nao, slug)) or not ket_noi.luot_dung_duoc(l, h):
+        return []
     try:
         return await cua(l, slug).cong_cu_ra()
     except Exception as e:

@@ -2,7 +2,7 @@
 
 Bản khai (cột `dong_lenh`): {truyen: "api", goc, viec: [{ten, mo_ta, cach, duong, vao: [{ten, o, khuon, can, san, gui}], kieu_than, doc, rieng}], khoa: [{o, ten, khoa, mien}], dau: {...}}
 `o` của tham số: path, query, header, body, than (cả thân); `gui` là tên thật trên đường gửi, khi khác `ten`. `o` của khoá: header, query, bearer, basic, cap (đổi client_id, client_secret lấy token), goc (tên miền của cửa hàng, điền vào chỗ trống trong `goc`, chỉ nhận tên miền con của `mien`).
-`doc`: việc chỉ xem dù hãng bắt gọi bằng POST. `rieng`: việc Zero tự làm, xem `_ma_qr`."""
+`doc`: việc chỉ xem dù hãng bắt gọi bằng POST. `ton_tien`: việc làm phát sinh tiền thật, như lên vận đơn, nên nấc nào cũng hỏi. `rieng`: việc Zero tự làm, xem `_ma_qr`."""
 import base64
 import json
 import re
@@ -369,7 +369,7 @@ def _doan_kieu(b, co_kieu: bool = True) -> dict:
 
 # ---------- thành công cụ ----------
 def cong_cu(m: dict) -> list[mt.Tool]:
-    return [mt.Tool(name=v["ten"], description=v["mo_ta"], annotations=mt.ToolAnnotations(readOnlyHint=v["cach"] == "GET" or v.get("doc") or None, destructiveHint=True if v["cach"] == "DELETE" else None),
+    return [mt.Tool(name=v["ten"], description=v["mo_ta"], annotations=mt.ToolAnnotations(readOnlyHint=v["cach"] == "GET" or v.get("doc") or None, destructiveHint=True if v["cach"] == "DELETE" or v.get("ton_tien") else None),
                     inputSchema={"type": "object", "properties": {p["ten"]: p["khuon"] for p in v["vao"]}, "required": [p["ten"] for p in v["vao"] if p["can"]]}) for v in m["viec"]]
 
 

@@ -192,7 +192,8 @@ def test_tat_may_giua_chung_thi_lam_tiep_dung_mot_lan(tam, nguon, nao, monkeypat
 def kho_hang(tam):
     hg, may, _ = hang_gia.mo()
     k = tam.goi("POST", "/api/ket-noi", dan_vao=hg.goc + "/api-kho/openapi.json")
-    k = tam.goi("PATCH", f"/api/ket-noi/{k['ma']}", bi_mat={"X-Kho-Key": "khoa-kho-556677"})
+    tam.goi("PATCH", f"/api/ket-noi/{k['ma']}", bi_mat={"X-Kho-Key": "khoa-kho-556677"})
+    k = tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/quyen", muc="lam")  # nấc Hỏi trước thì không có việc ghi nào được gọi thẳng, xem test_quyen_ung_dung
     yield hg, k
     tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")
     may.should_exit = True

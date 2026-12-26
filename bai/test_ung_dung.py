@@ -1,9 +1,12 @@
 """Nối ứng dụng: API tự khai, ứng dụng nhiều việc, nối lại, kho, ứng dụng Zero tự viết, kết nối cũ."""
 import json
+import re
 
 import hang_gia
 import pytest
 from hang_gia import dang_nhap, doc, noi
+from playwright.sync_api import expect
+from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import kho, kho_ung_dung
 
@@ -36,7 +39,7 @@ def test_dan_tai_lieu_api_va_khoa_thi_thanh_ung_dung(tam, hang):
     k = tam.goi("POST", "/api/ket-noi", dan_vao=hang.goc + "/api-kho/openapi.json")
     assert (k["ten"], k["kieu"], k["trang_thai"], k["can_khoa"]) == ("Kho Hoa Mai", "api", "can_khoa", ["X-Kho-Key"])
     k = tam.goi("PATCH", f"/api/ket-noi/{k['ma']}", bi_mat={"X-Kho-Key": "khoa-kho-556677"})
-    assert k["trang_thai"] == "tot" and [c["hoi_truoc"] for c in k["cong_cu"]] == [False, False]
+    assert k["trang_thai"] == "tot" and [c["hoi_truoc"] for c in k["cong_cu"]] == [False, True]
     chu = tam.hoi(f'goi mcp__kho-hoa-mai__{k["cong_cu"][0]["ten"]} {{"ma_hang": "AO01"}}')["chu"]
     assert '"con": 42' in chu.replace('"con":42', '"con": 42') and "khoa-kho-556677" not in chu and "khoa-kho-556677" not in tam.hoi("loi dan")["chu"]
 
@@ -58,11 +61,11 @@ def test_ung_dung_hang_tram_viec_khong_lam_phinh_loi_dan(tam, hang):
     assert len(dan) - truoc < 900 and "220 việc" in dan and "invoice" in dan and "list_invoice" not in dan
     assert "list_invoice" in tam.hoi('goi mcp__erp__tim_viec {"tu_khoa": "invoice list"}')["chu"].split("\n- ")[0]
     tin = tam.hoi('goi mcp__erp__lam_viec {"viec": "list_invoice", "tham_so": {"limit": 5}}')
-    assert "đã chạy list_invoice" in tin["chu"] and tin["buoc"][0]["nhan"] == "ERP: list invoice"
+    assert "đã chạy list_invoice" in tin["chu"] and tin["buoc"][0]["nhan"] == "ERP: List invoices with filters and paging"
     # việc nguy hiểm bên trong vẫn hỏi, thẻ nói đúng việc thật
     ht, ma = tam.gui('goi mcp__erp__lam_viec {"viec": "delete_customer", "tham_so": {"id": "K1"}}')
     the = next(s["the"] for s in tam.nghe(ma, bam=False) if s["kieu"] == "the")
-    assert "delete customer" in json.dumps(the, ensure_ascii=False) and ("nhieu", None, "delete_customer", {"id": "K1"}) not in hang.da_goi
+    assert the["nhan"] == "ERP: Delete a customer permanently" and ("nhieu", None, "delete_customer", {"id": "K1"}) not in hang.da_goi
 
 
 # ---------- sức khoẻ ----------
@@ -174,6 +177,38 @@ def test_ket_noi_cu_van_chay(tam, hang):
     k = tam.goi("POST", "/api/ket-noi", dan_vao=hang.goc + "/hay-tat/mcp", ten="Kho")
     so = _so(tam)
     kho.ghi(so, "UPDATE cong_cu SET khuon='' WHERE ket_noi=?", k["ma"])
-    kho.ghi(so, "UPDATE ket_noi SET liet_ke_luc='' WHERE ma=?", k["ma"])
+    kho.ghi(so, "UPDATE ket_noi SET liet_ke_luc='', muc='' WHERE ma=?", k["ma"])
     assert "đã chạy doanh_thu" in tam.hoi("goi mcp__kho__doanh_thu {}")["chu"]
     assert all(h["khuon"] for h in kho.doc(so, "SELECT khuon FROM cong_cu WHERE ket_noi=?", k["ma"]))
+
+
+# ---------- nối xong thì làm tiếp câu đang dở ----------
+@pytest.mark.parametrize("do", [True, False])
+def test_noi_xong_trong_chat_thi_moi_lam_tiep_dung_mot_lan(p, tam, hang, do):  # noqa: F811
+    p.locator(".soan textarea").fill("Doanh thu hôm qua của cửa hàng bao nhiêu\nzero noi_ung_dung " + json.dumps({"ten": "ERP", "dia_chi": hang.goc + "/nhieu/mcp", "viec_dang_do": do}))
+    p.locator(".soan").get_by_role("button", name="Gửi", exact=True).click()
+    the = p.locator(".noi-trong-chat")
+    expect(the.get_by_role("button", name="Nối", exact=True)).to_be_visible()
+    lam = the.get_by_role("button", name=re.compile("^Làm tiếp: Doanh thu hôm qua"))
+    expect(lam).to_have_count(0)  # chưa nối thì chưa mời
+    the.get_by_role("button", name="Nối", exact=True).click()
+    if not do:  # họ chỉ nhờ nối thì nối xong là hết việc
+        expect(the.locator("article[data-ma]")).to_be_visible()
+        p.wait_for_timeout(700)
+        expect(lam).to_have_count(0)
+        return
+    expect(lam).to_be_visible()
+    ht = p.url.rsplit("/", 1)[-1]
+    p2 = p.context.new_page()
+    p2.goto(p.url)
+    lam2 = p2.locator(".noi-trong-chat").get_by_role("button", name=re.compile("^Làm tiếp"))
+    expect(lam2).to_be_visible()  # tải lại trang vẫn còn lối làm tiếp
+    lam.dblclick()
+    if lam2.count():
+        lam2.click(timeout=3000)
+    for t in (p, p2):
+        expect(t.locator(".tin.zero").last).to_contain_text("2/2")
+        expect(t.locator(".tin.zero").last.get_by_role("button", name="Việc khác với câu này")).to_be_visible()
+        expect(t.locator(".lam-tiep")).to_have_count(0)
+    c = tam.goi("GET", f"/api/hoi-thoai/{ht}")["tin"]
+    assert len(c) == 2 and len(c[1]["ban"]) == 2

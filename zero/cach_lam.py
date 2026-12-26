@@ -145,7 +145,7 @@ def _giong(a: str, b: str) -> float:
 def _viec_cua(bo_nao: str, nguoi: str, chi_o: str = "") -> list[dict]:
     """Các câu đã làm xong có dùng công cụ, mới nhất trước, mỗi câu hỏi một lần: câu trả lời lại sau khi bị sửa thay cho câu đầu."""
     ra_, da_co = [], set()
-    for t in kho.doc(bo_nao, """SELECT t.ma, t.chu, t.cac_buoc, t.tra_loi_cho, n.chu hoi,
+    for t in kho.doc(bo_nao, """SELECT t.ma, t.so, t.chu, t.cac_buoc, t.tra_loi_cho, n.chu hoi,
             (SELECT chu FROM tin WHERE hoi_thoai=t.hoi_thoai AND vai='nguoi' AND so>t.so ORDER BY so LIMIT 1) noi_tiep FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai JOIN tin n ON n.ma=t.tra_loi_cho
             WHERE h.nguoi=? AND h.ma=ifnull(?, h.ma) AND h.loai<>'ban' AND t.vai='zero' AND t.trang_thai='xong' AND t.lan IS NULL AND t.cac_buoc<>'[]' AND t.luc>=? ORDER BY t.so DESC LIMIT 400""",
                      nguoi, chi_o or None, (datetime.now() - XEM_LAI).isoformat()):

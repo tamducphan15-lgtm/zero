@@ -46,6 +46,13 @@ Xếp theo lợi trên công.
 6. **Dòng phụ trên danh sách: khi có dữ liệu thì cho xếp "Hay dùng".** Thêm vào menu "Thêm" của hàng lọc: Hay dùng, Lâu chưa dùng. Không đổi mặc định theo nhóm. Học: Grok Bot, nhưng Zero giữ nhóm vì chủ tiệm nhớ theo loại việc. Đáng làm khi có trên 20 kỹ năng.
 7. **Tên dài đang bị cắt mất phần quan trọng.** "Trả lời đánh giá xấu trên bản đồ v..." bị cắt trong khi cột nhóm bên trái rộng và gần như trống. Thu cột nhóm lại, hoặc cho tên xuống dòng thứ hai. Nhỏ nhưng nhìn thấy ngay.
 
+## Đã làm, 27/12/2026
+- **Dùng ngay** (học Claude, "Try in chat"): câu mẫu do model nhẹ viết một lần từ "dùng khi nào", giữ lại tới khi câu đó đổi. Bấm là vào ô soạn, chưa gửi. Kỹ năng đang tắt thì nút ghi "Bật và dùng ngay".
+- **Lưu cách làm này thành kỹ năng** (học Muse, Gemini): nằm ở ba chấm, chỉ khi câu trả lời có bước làm thật và chưa theo kỹ năng nào. Zero soạn, người bấm Lưu mới lưu, sửa trước được. Lưu bằng chính đường "Tự viết".
+- **Kỹ năng đang tắt mà trúng việc** (học Gemini): so chữ trước, model nhẹ xem lại ở phía sau, nên câu trả lời không đợi và lời dẫn không dài thêm. Mỗi cuộc hỏi một lần. Cái thử không đạt thì không mời. Khác Gemini: Gemini hỏi khi bị gọi tên, Zero tự nhận ra việc hợp.
+- **Thêm kỹ năng** còn ba dòng; dưới 12 kỹ năng thì chỉ còn ô tìm; tên dài hiện đủ; bộ một bài ở Kho thêm ngay ở thẻ.
+- Chưa làm: xếp "Hay dùng, Lâu chưa dùng" (đợi khi có trên 20 kỹ năng).
+
 ## Điều Zero đang định, ai đúng hơn
 - **Xếp theo nhóm việc (Bếp và quầy, Nhân sự, Sổ sách): Zero đúng hơn.** Claude, ChatGPT xếp theo nguồn gốc (của mình, được chia sẻ, của tổ chức). Với tiệm, câu hỏi là "có gì cho sổ sách", không phải "ai làm ra nó".
 - **Gom cái tắt xuống cuối: Zero đúng.** Không hãng nào được tả là làm vậy.

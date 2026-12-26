@@ -34,7 +34,7 @@ def _den(sk: dict) -> Den | None:
 
 
 class ZaloBot(Kenh):
-    ma, ten, tran, anh = "zalo_bot", "Zalo Bot", 1900, False
+    ma, ten, tran, anh, hinh, phi = "zalo_bot", "Zalo Bot", 1900, False, "zalo", "miễn phí, có giới hạn tin"
     o = [("token", "Mã của bot", "Zalo Bot Manager gửi qua tin nhắn Zalo, gọi là token, dạng 123456:abc...")]
     cac_buoc = ["Trong ứng dụng Zalo, tìm OA tên Zalo Bot Manager, chọn Tạo bot. Tên bot phải bắt đầu bằng chữ Bot.", "Chép mã của bot (token) được gửi về rồi dán vào ô dưới.", "Bot chỉ trả lời chữ. Gói miễn phí của Zalo có giới hạn số người và số tin mỗi tháng."]
 

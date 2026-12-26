@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from zero import ket_noi, kho, quyen
+from zero import duong, ket_noi, kho, quyen
 from zero.loi import Loi
 
 MAY = [sys.executable, str(Path(__file__).with_name("may_mcp.py"))]
@@ -84,12 +84,12 @@ def test_noi_bang_cau_lenh_dien_khoa_roi_dung(tam):
     assert k["trang_thai"] == "tot" and {c["ten"]: c["hoi_truoc"] for c in k["cong_cu"]} == {"doanh_thu": False, "xoa_don": True}
 
     cuoi = tam.hoi('goi mcp__quay-hang__doanh_thu {"ngay": "2026-12-21"}')
-    assert "đã chạy mcp__quay-hang__doanh_thu" in cuoi["chu"] and "•••" in cuoi["chu"] and cuoi["buoc"][0]["nhan"] == "Quầy hàng: doanh thu"
+    assert "đã chạy mcp__quay-hang__doanh_thu" in cuoi["chu"] and "•••" in cuoi["chu"] and cuoi["buoc"][0]["nhan"] == "Quầy hàng: Doanh thu theo ngày"
     assert "CHƯA làm" in tam.hoi("goi mcp__quay-hang__xoa_don {}", bam=False)["chu"]
 
-    tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/cong-cu/xoa_don", hoi_truoc=False)
+    tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/cong-cu/xoa_don", 400, hoi_truoc=False)  # xoá thì không công tắc nào bỏ hỏi được
     tam.goi("POST", f"/api/ket-noi/{k['ma']}/thu")
-    assert "đã chạy" in tam.hoi("goi mcp__quay-hang__xoa_don {}")["chu"]
+    assert "đã chạy" in tam.hoi("goi mcp__quay-hang__xoa_don {}", bam=True)["chu"]
     for tep in kho.goc.rglob("*"):
         assert not tep.is_file() or tep.parent.name == "phien-gia" or b"sk-that-778899" not in tep.read_bytes(), tep
 
@@ -107,6 +107,30 @@ def test_dan_nhieu_may_chu_mot_lan_va_dan_lai_khong_de_ban_trung(tam):
     assert len(tam.goi("GET", "/api/ket-noi")) == 2
     for d in ds:
         tam.goi("DELETE", f"/api/ket-noi/{d['ma']}")
+
+
+def test_chi_chu_ngoi_o_may_moi_noi_duoc_bang_cau_lenh(tam, nhi, monkeypatch):
+    """Câu lệnh chạy mã trên máy chạy Zero. Dán kiểu nào cũng vậy, địa chỉ thì ai cũng nối được."""
+    lenh = f'"{MAY[0]}" "{MAY[1]}"'
+    truoc = nhi.goi("GET", "/api/ket-noi")
+    for dan in (lenh, json.dumps({"mcpServers": {"web": {"url": "http://127.0.0.1:9/mcp"}, "la": {"command": MAY[0], "args": [MAY[1]]}}}), f"claude mcp add la -- {lenh}"):
+        assert "ngồi ở máy" in nhi.goi("POST", "/api/ket-noi", 403, dan_vao=dan)["loi"]
+    assert nhi.goi("GET", "/api/ket-noi") == truoc
+    k = nhi.goi("POST", "/api/ket-noi", dan_vao="http://127.0.0.1:9/mcp")
+    nhi.goi("DELETE", f"/api/ket-noi/{k['ma']}")
+    monkeypatch.setitem(duong.NGOAI, tam.http.base_url.netloc.decode(), ("mien", "https://zero.example"))  # Chủ đang vào từ xa
+    assert tam.http.post("/api/ket-noi", json={"dan_vao": lenh}, headers={"X-Forwarded-For": "203.0.113.9"}).status_code == 403
+
+
+def test_chi_dien_duoc_o_khoa_ung_dung_da_khai(tam):
+    """Tên lạ như NODE_OPTIONS thành biến môi trường của câu lệnh, tức là chạy được mã trên máy."""
+    assert "NODE_OPTIONS" in tam.goi("POST", "/api/ung-dung/kho/woocommerce", 400, khoa={"WP_API_USERNAME": "a", "NODE_OPTIONS": "--version"})["loi"]
+    assert tam.goi("GET", "/api/ket-noi") == []
+    k = tam.goi("POST", "/api/ket-noi", dan_vao=json.dumps({"mcpServers": {"Quầy hàng": {"command": MAY[0], "args": [MAY[1], "--can-khoa"]}}}))
+    assert "PYTHONPATH" in tam.goi("PATCH", f"/api/ket-noi/{k['ma']}", 400, bi_mat={"POS_API_KEY": "dung", "PYTHONPATH": "x"}, ten="Tên mới")["loi"]
+    assert tam.goi("GET", "/api/ket-noi")[0]["ten"] == "Quầy hàng"  # từ chối thì không đổi gì
+    assert tam.goi("PATCH", f"/api/ket-noi/{k['ma']}", bi_mat={"POS_API_KEY": "dung"})["trang_thai"] == "tot"
+    tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")
 
 
 def test_ung_dung_hong_luc_dang_hoi_thi_hien_mot_buoc_bao_loi(tam):

@@ -228,7 +228,8 @@ def test_dan_dia_chi_github_thi_xem_o_trang_rieng_tai_lai_van_dung_cho(p, ha, b,
     p.get_by_role("checkbox", name="thu, chạy trên máy").set_checked(True)
     p.locator("summary", has_text="Xem bài").last.click()
     expect(p.locator(".kn-chon")).to_contain_text("Có 1 kịch bản chạy trên máy này")
-    p.get_by_role("button", name=re.compile("^Thêm [12] kỹ năng")).click()
+    with p.expect_response(lambda r: r.request.method == "POST" and "/api/kho-zero" in r.url):
+        p.get_by_role("button", name=re.compile("^Thêm [12] kỹ năng")).click()
     git.day(b[0], {**GOC, "skills/thu/SKILL.md": bai("thu", "Dòng một.\nDòng ba.")})
     ma = ha[0].goi("GET", "/api/kho-zero")["nguon"][0]["ma"]
     ha[0].goi("POST", f"/api/kho-zero/{ma}/kiem")
@@ -237,3 +238,21 @@ def test_dan_dia_chi_github_thi_xem_o_trang_rieng_tai_lai_van_dung_cho(p, ha, b,
     expect(p.get_by_role("dialog")).to_contain_text("Dòng ba.")
     p.get_by_role("button", name="Cập nhật").click()
     expect(p.locator(".kz-co-moi")).to_have_count(0)
+
+
+def test_bo_co_mot_bai_thi_them_ngay_o_the_bo_nhieu_bai_thi_mo_ra_chon(p, ha, git):  # noqa: F811
+    git.day("blader/humanizer", {"LICENSE": MIT, "SKILL.md": bai("humanizer")})
+    p.evaluate("(m) => localStorage.setItem('zero.bo_nao', m)", ha[1])
+    p.goto("about:blank")
+    p.goto("/#/kho-zero")
+    expect(p.get_by_role("button", name=re.compile("^Thêm (?!từ|$)"))).to_have_count(2)
+    for ten in ("Vẽ ảnh có chữ tiếng Việt", "Bỏ giọng máy"):
+        the = p.locator(".kz-luoi > li", has_text=ten)
+        the.get_by_role("button", name="Thêm " + ten).press("Enter")
+        expect(the).to_contain_text("Đã thêm")
+        expect(the.get_by_role("button")).to_have_count(0)
+        expect(the.get_by_role("link")).to_be_focused()
+        expect(p).to_have_url(re.compile("#/kho-zero$"))
+    assert {k["ma"] for k in ha[0].goi("GET", "/api/ky-nang")["ky_nang"]} >= {"humanizer"} and len(ha[0].goi("GET", "/api/ky-nang")["ky_nang"]) == 2
+    p.locator(".kz-the", has_text="Bỏ giọng máy").click()  # bấm chỗ khác trên thẻ vẫn mở ra xem
+    expect(p.locator("h1", has_text="Bỏ giọng máy")).to_be_visible()

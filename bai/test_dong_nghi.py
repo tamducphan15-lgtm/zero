@@ -28,7 +28,8 @@ def test_moi_dong_dung_du_lau_dong_toi_trong_luc_do_thi_chi_giu_dong_moi_nhat(mo
         n.them("năm")
         await asyncio.sleep(0.1)
         assert len(ra) == 2  # dòng dài 40 ký tự đứng 0,4 giây
-        await asyncio.sleep(0.3)
+        while len(ra) < 3:  # đợi đúng lúc "năm" vừa hiện, không đếm giờ: máy bận mà trễ một chút là "sáu" hiện ra thật
+            await asyncio.sleep(0.01)
         n.them("sáu")
         n.bo_cho()  # chữ trả lời tới: dòng đang đợi không bật ra nữa
         await asyncio.sleep(0.3)

@@ -608,5 +608,19 @@
   "trang": "https://www.dropbox.com/branding",
   "ngay": "2026-12-26",
   "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng."
+ },
+ "instagram": {
+  "bo": "instagram",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/instagram.svg",
+  "trang": "https://about.meta.com/brand/resources/instagram/instagram-brand",
+  "ngay": "2026-12-27",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://about.meta.com/brand/resources/instagram/instagram-brand"
+ },
+ "whatsapp": {
+  "bo": "whatsapp",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/whatsapp.svg",
+  "trang": "https://about.meta.com/brand/resources/whatsapp/whatsapp-brand",
+  "ngay": "2026-12-27",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://about.meta.com/brand/resources/whatsapp/whatsapp-brand"
  }
 }

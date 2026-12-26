@@ -255,7 +255,7 @@ def test_don_gon_ba_dong_loc_co_so_va_nut_noi_kenh_sat_mep_phai(p, lan, tam):  #
     p.goto("/#/khach/kenh")
     for rong in (1280, 1920):
         p.set_viewport_size({"width": rong, "height": 900})
-        nut, the = p.get_by_role("link", name="Nối kênh").bounding_box(), p.locator(".kh-luoi").bounding_box()
+        nut, the = p.get_by_role("link", name="Tạo chatbot").bounding_box(), p.locator(".kh-luoi").bounding_box()
         assert abs(nut["x"] + nut["width"] - the["x"] - the["width"]) < 2
 
 
@@ -290,10 +290,12 @@ def test_dia_chi_cu_cua_bot_con_mo_duoc_va_form_kenh_co_dia_chi_rieng(p, lan):  
     p.goto("/#/khach/kenh/messenger")
     p.reload()
     expect(p.get_by_role("heading", name="Nối Messenger và bình luận")).to_be_visible()
-    expect(p.get_by_role("link", name="developers.facebook.com/apps")).to_have_attribute("target", "_blank")
+    expect(p.get_by_role("link", name="developers.facebook.com/apps").first).to_have_attribute("target", "_blank")
     p.goto("/#/khach/kenh")
     expect(p.get_by_text("Chưa nhận được tin")).to_be_visible()
-    expect(p.get_by_role("button", name="Chép đoạn mã")).to_have_count(0)
+    p.get_by_role("button", name="Việc với tiembanh.vn").click()
+    expect(p.get_by_role("menuitem", name="Xem thử khung chat")).to_be_visible()
+    expect(p.get_by_role("menuitem", name="Chép đoạn mã")).to_have_count(0)
 
 
 def test_rot_mang_luc_dang_soat_thi_nut_tu_mo_lai_kem_loi_nhac(p, lan, tam):  # noqa: F811

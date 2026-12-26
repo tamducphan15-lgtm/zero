@@ -296,7 +296,7 @@ def test_chua_co_logo_thi_o_chu_cai_cung_co(p, so, mang):
     p.goto("/#/ung-dung")
     o = p.locator(".ung-dung", has_text="Kho Hoa").locator(".hinh-ud")
     expect(o).to_have_text("K")
-    assert o.locator("img").count() == 0 and o.evaluate("(e) => e.offsetWidth") == 40
+    assert o.locator("img").count() == 0 and o.evaluate("(e) => e.offsetWidth") == 28
 
 
 def test_logo_o_buoc_cong_cu_the_noi_trong_chat_va_ctrl_k(p, tam, so):

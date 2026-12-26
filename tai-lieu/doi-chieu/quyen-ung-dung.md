@@ -45,6 +45,10 @@ Xếp theo lợi trên công.
 6. **Thẻ hết hạn: thêm nút "Làm lại".** Zero đã có hạn 24 giờ và chữ "Hết hạn, chưa chạy", hợp chủ tiệm hơn hạn 30 phút của Grok Bot. Chỉ thiếu đường làm lại ngay tại chỗ (theo mã `tin.js`, chưa thử trên màn). Học: Grok Bot.
 7. **Người thường gặp ứng dụng bị chặn: nói ai chặn và làm gì tiếp.** Zero đã có "Nhờ quản lý nối". Thêm cho Quản lý ba lối: Đồng ý, Không, Không và đừng hỏi lại. Học: Claude.
 
+## Đã làm, 27/12/2026
+- **Điều 5, sửa lời ngay trên thẻ rồi bấm Gửi** (học Grok Bot). Khác Grok Bot: không để thành thư nháp ở hộp thư, mà sửa ngay trong thẻ, vì chủ tiệm đang ở chat. Người nhận và số tiền không sửa ở đây: đổi người nhận là việc khác, phải nhờ lại.
+- **Điều 6, thẻ hết hạn có nút Làm lại** (học Grok Bot). Bấm thì thẻ hiện lại để đọc rồi mới bấm, không tự chạy, vì lời cũ một ngày có thể đã sai.
+
 ## Điều Zero đang định, ai đúng hơn
 - **Ba nấc cho cả ứng dụng, chi tiết để gập: Zero đúng cho chủ tiệm.** Claude có bốn chữ gần nghĩa nhau (Needs approval khác Always ask ở chỗ nào thì phải đọc tài liệu). ChatGPT cũng đi theo nấc cả ứng dụng.
 - **Mặc định "Hỏi trước" với việc làm thay đổi, đọc thì khỏi hỏi: Zero cẩn thận hơn ChatGPT và Gemini, gần y như mặc định của Meta (Muse), và nên giữ.** ChatGPT mặc định cho việc ít rủi ro chạy luôn, nhưng họ có bộ xét rủi ro đứng sau. Zero phân loại công cụ theo tên, không đủ chắc để làm vậy. Điều kiện để giữ được mặc định này là phải có điều 1.

@@ -80,9 +80,9 @@ const chuDong = (ten, phu, them) => [h("strong", {}, ten), phu && h("span", { cl
 
 function dongCan(d, i, lam) {
   if (!d.the) return h("li", { "data-ma": d.ma }, h("a", { class: "ban-chu", href: "#/" + d.den }, chuDong(d.ten, d.phu)), h("span", { class: "ban-luc", "aria-hidden": "true" }, "Xem"));
-  const bam = (dongY) => lam(() => goi("POST", "/the/" + d.the.ma, { dong_y: dongY }), dongY ? ["Đã đồng ý, Zero đang làm.", { nutThem: ["Xem", () => { location.hash = "#/" + d.den.split("/", 2).join("/"); }] }] : ["Đã bỏ. Zero không làm việc này."]);
-  const xem = () => { const o = hop("Zero hỏi trước khi làm", veThe(d.the, async (t, dongY) => { o.close(); await bam(dongY)(); }), h("p", {}, h("a", { href: "#/" + d.den, onclick: () => o.close() }, "Mở cuộc trò chuyện"))); };
-  return h("li", { "data-ma": d.ma, class: "ban-hoi" }, h("button", { type: "button", class: "ban-chu", title: "Xem đủ rồi mới bấm", onclick: xem }, chuDong(d.ten, d.phu)), nut("Đồng ý", bam(true), { kieu: i ? "" : "nut-xac-nhan", "aria-label": "Đồng ý: " + d.ten }));
+  const bam = (dongY, sua) => lam(() => goi("POST", "/the/" + d.the.ma, { dong_y: dongY, sua }), dongY ? ["Đã đồng ý, Zero đang làm.", { nutThem: ["Xem", () => { location.hash = "#/" + d.den.split("/", 2).join("/"); }] }] : ["Đã bỏ. Zero không làm việc này."]);
+  const xem = () => { const o = hop("Zero hỏi trước khi làm", veThe(d.the, async (t, dongY) => { o.close(); await bam(dongY, t.sua)(); }), h("p", {}, h("a", { href: "#/" + d.den, onclick: () => o.close() }, "Mở cuộc trò chuyện"))); };
+  return h("li", { "data-ma": d.ma, class: "ban-hoi" }, h("button", { type: "button", class: "ban-chu", title: "Xem đủ rồi mới bấm", onclick: xem }, chuDong(d.ten, d.phu)), d.the.gui ? nut("Xem", xem, { kieu: i ? "" : "nut-xac-nhan", "aria-label": "Xem lời sẽ gửi: " + d.ten }) : nut("Đồng ý", bam(true), { kieu: i ? "" : "nut-xac-nhan", "aria-label": "Đồng ý: " + d.ten }));
 }
 const dongKhach = (d) => h("li", { "data-ma": d.ma }, h("a", { class: "ban-chu", href: "#/khach/" + d.ma }, chuDong(d.ten, d.phu)), h("span", { class: "ban-luc" + (d.lau ? " lau" : "") }, d.tu ? cho(d.tu) : d.don > 1 ? `${d.don} đơn` : "Có đơn"));
 function dongHom(d, i, lam) {

@@ -10,6 +10,7 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import NamedTuple
 from urllib.parse import urlparse
 
 import anyio
@@ -192,21 +193,106 @@ def ra(bo_nao: str, ma: str) -> dict:
     h = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", ma)
     if not h:
         raise Loi("Không có ứng dụng này.", ma=404)
-    cc = kho.doc(bo_nao, "SELECT ten, mo_ta, hoi_truoc FROM cong_cu WHERE ket_noi=? ORDER BY rowid", ma)
+    cc = kho.doc(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? ORDER BY rowid", ma)
     bm = khoa.giai(h["bi_mat"])
     o_tuy = kho_ung_dung.o_tuy(h["dich_vu"])
     o_khoa = list(dict.fromkeys([*bm, *o_tuy]))
-    return {**{k: h[k] for k in ("ma", "ten", "kieu", "trang_thai", "loi", "cach_sua", "dich_vu", "goi_luc", "goi_loi")}, "bat": bool(h["bat"]),
+    return {**{k: h[k] for k in ("ma", "ten", "kieu", "trang_thai", "loi", "cach_sua", "dich_vu", "goi_luc", "goi_loi", "muc")}, "bat": bool(h["bat"]), "chi_dinh": bool(h["chi_dinh"]), "ai": sorted(ai_dung(bo_nao, ma)),
             "dia_chi": re.sub(r"\$\{\w+\}", "•••", re.sub(r"\{(\w+)\}", lambda m: bm.get(m[1]) or m[0], h["dia_chi"]) if h["kieu"] == "api" else h["dia_chi"]), "can_khoa": json.loads(h["can_khoa"]), "o_khoa": o_khoa, "o_tuy": o_tuy, "o_hien": {k: bm.get(k, "") for k in o_khoa if k in kho_ung_dung.CONG_KHAI}, "nhan": {k: kho_ung_dung.nhan(h["dich_vu"], k) for k in {*o_khoa, *json.loads(h["can_khoa"]), "Authorization"}},
-            "dang_nhap": dang_nhap.ra(h) if h["dang_nhap"] else None, **hinh_ung_dung.dia_chi(bo_nao, h), "cong_cu": [{**c, "hoi_truoc": bool(c["hoi_truoc"])} for c in cc]}
+            "dang_nhap": dang_nhap.ra(h) if h["dang_nhap"] else None, "hong": hong(h), "hoi": kho_ung_dung.cau_hoi(h["dich_vu"]), **hinh_ung_dung.dia_chi(bo_nao, h), "cong_cu": [_ra_cong_cu(h, c) for c in cc]}
 
 
-def danh_sach(bo_nao: str) -> list[dict]:
-    return [ra(bo_nao, h["ma"]) for h in kho.doc(bo_nao, "SELECT ma FROM ket_noi ORDER BY rowid")]
+def hong(h: dict) -> dict | None:
+    """Đang bật mà không dùng được: `sao` là hai ba chữ, `cau` là một câu vì sao, `nut` là chữ trên nút sửa. Trống là đang chạy, đang tắt. Lời gốc của hãng vẫn ở `loi`, chỉ hiện khi mở ứng dụng ra."""
+    if not h["bat"] or h["trang_thai"] == "tot":
+        return None
+    da = bool(h["liet_ke_luc"])  # đã từng chạy được: là hỏng giữa chừng, không phải nối dở
+    thieu_quyen = h["trang_thai"] == "dang_nhap" and "cần thêm quyền" in (h["loi"] or "")  # vẫn đăng nhập được, chỉ là lần trước chưa cho phép việc vừa gọi
+    sao, cau, nut = ("thiếu quyền", "Hãng đòi cho phép thêm quyền mới làm được việc vừa nhờ.", "Đăng nhập lại") if thieu_quyen else {
+        ("dang_nhap", True): ("hết đăng nhập", "Hãng không nhận lần đăng nhập cũ nữa.", "Đăng nhập lại"),
+        ("dang_nhap", False): ("chưa đăng nhập", "Đăng nhập xong thì Zero mới dùng được.", "Đăng nhập"),
+        ("can_khoa", True): ("cần nhập lại mã", "Hãng không nhận mã đang dùng nữa.", "Nhập lại mã"),
+        ("can_khoa", False): ("chưa có mã", "Nhập mã xong thì Zero mới dùng được.", "Nhập mã"),
+    }.get((h["trang_thai"], da), ("không nối được", "Chương trình của nó trên máy này không mở được." if h["kieu"] == "lenh" else "Gọi mà không được. Có thể hãng đang bận hoặc máy mất mạng.", "Thử lại"))
+    return {"sao": sao, "cau": cau, "nut": nut}
 
 
-async def them(bo_nao: str, dan_vao: str, ten: str = "", bi_mat: dict | None = None) -> dict | list[dict]:
+def _ra_cong_cu(h: dict, c: dict) -> dict:
+    """`se`: người đang chat mà gọi việc này thì sao, xem `quyen.xet`. `loai`: xem | doi | nang, nang là xoá, trả tiền, chuyển tiền, hoàn tiền."""
+    v = viec_cua(h, c)
+    se = quyen.xet(v, True)
+    return {"ten": c["ten"], "viec": quyen.ten_viec(c["ten"], v.mo_ta), "mo_ta": c["mo_ta"], "hoi_truoc": se == "the", "se": se, "loai": "nang" if v.nang else "xem" if v.xem else "doi"}
+
+
+def danh_sach(bo_nao: str, nguoi: dict | None = None) -> list[dict]:
+    """Có `nguoi` là người thường đang xem: chỉ những ứng dụng họ dùng được, và chỉ phần họ cần biết."""
+    ds = kho.doc(bo_nao, "SELECT * FROM ket_noi ORDER BY rowid")
+    if not nguoi:
+        return [ra(bo_nao, h["ma"]) for h in ds]
+    return [{k: v for k, v in ra(bo_nao, h["ma"]).items() if k in CHO_NGUOI_THUONG} for h in ds if duoc_dung(bo_nao, h, nguoi)]
+
+
+CHO_NGUOI_THUONG = ("ma", "ten", "trang_thai", "bat", "dich_vu", "muc", "goi_luc", "hinh", "hinh_cho", "hoi", "cong_cu")
+
+
+# ---------- ai dùng được ----------
+def ai_dung(bo_nao: str, ma: str) -> set[tuple[str, str]]:
+    return {(x["loai"], x["ma"]) for x in kho.doc(bo_nao, "SELECT loai, ma FROM ket_noi_ai WHERE ket_noi=?", ma)}
+
+
+def duoc_dung(bo_nao: str, h: dict, nguoi: dict, cac_cg=()) -> bool:
+    """Người này, qua các chuyên gia này, có được dùng ứng dụng `h` không. Phải đủ cả người lẫn từng chuyên gia. Chủ thì luôn được, chuyên gia làm cho Chủ thì vẫn theo danh sách."""
+    if not h["chi_dinh"]:
+        return True
+    co = ai_dung(bo_nao, h["ma"])
+    return bool(nguoi["la_chu"] or ("nguoi", nguoi["ma"]) in co) and all(("chuyen_gia", c) in co for c in cac_cg)
+
+
+def luot_dung_duoc(l, h: dict) -> bool:
+    return duoc_dung(l.bo_nao, h, l.nguoi, l.cac_cg)
+
+
+def dat_quyen(bo_nao: str, nguoi: dict, ma: str, muc: str | None = None, chi_dinh: bool | None = None, ai: list[str] | None = None, duoc: bool | None = None) -> dict:
+    """Đổi nấc, đổi mọi người hay chỉ định, thêm hay bớt một (`loai`, `mã`) ở `ai`. Nơi gọi đã xem là Quản lý."""
+    h = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", ma)
+    if not h:
+        raise Loi("Không có ứng dụng này.", ma=404)
+    if muc is not None:
+        if muc not in quyen.NAC or not muc:
+            raise Loi("Chọn Chỉ xem, Hỏi trước hoặc Làm luôn.")
+        kho.sua(bo_nao, "ket_noi", ma, muc=muc)
+        for c in kho.doc(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? AND nguoi_dat=1 AND hoi_truoc=0", ma):  # chọn nấc là về đúng luật của nấc đó: việc nào từng được bỏ hỏi thì theo lại luật, việc tự bật hỏi thì giữ
+            kho.ghi(bo_nao, "UPDATE cong_cu SET hoi_truoc=?, nguoi_dat=0 WHERE ket_noi=? AND ten=?", int(viec_cua(h, c).nang), ma, c["ten"])
+    if ai is not None:
+        _dat_ai(bo_nao, ma, ai, bool(duoc))
+    if chi_dinh is not None:
+        if chi_dinh and not h["chi_dinh"] and not nguoi["la_chu"]:
+            _dat_ai(bo_nao, ma, ["nguoi", nguoi["ma"]], True)  # Quản lý vừa thu hẹp thì không tự khoá mình ở ngoài
+        kho.sua(bo_nao, "ket_noi", ma, chi_dinh=int(chi_dinh))
+    nhat_ky.ghi(bo_nao, f"Đổi quyền {h['ten']}", f"{nguoi['ten']}: " + ", ".join(x for x in (muc and quyen.NAC[muc].ten, chi_dinh is not None and ("chỉ định" if chi_dinh else "mọi người"), ai and f"{'thêm' if duoc else 'bớt'} {' '.join(ai)}") if x))
+    return ra(bo_nao, ma)
+
+
+def _dat_ai(bo_nao: str, ma: str, ai: list[str], duoc: bool) -> None:
+    if len(ai) != 2 or ai[0] not in ("nguoi", "chuyen_gia", "bot"):
+        raise Loi("Chưa chọn người hay chuyên gia nào.")
+    if not duoc:
+        kho.ghi(bo_nao, "DELETE FROM ket_noi_ai WHERE ket_noi=? AND loai=? AND ma=?", ma, *ai)
+        return
+    co = {"nguoi": lambda: kho.mot("", "SELECT 1 FROM vai WHERE nguoi=? AND bo_nao=?", ai[1], bo_nao), "chuyen_gia": lambda: kho.mot(bo_nao, "SELECT 1 FROM chuyen_gia WHERE ma=? AND cho=''", ai[1]), "bot": lambda: kho.mot(bo_nao, "SELECT 1 FROM bk_bot WHERE ma=? AND xoa=0", ai[1])}
+    if not co[ai[0]]():
+        raise Loi("Người, chuyên gia hay bot này không có trong bộ não.", ma=404)
+    kho.ghi(bo_nao, "INSERT OR IGNORE INTO ket_noi_ai(ket_noi, loai, ma) VALUES(?,?,?)", ma, *ai)
+
+
+async def them(bo_nao: str, dan_vao: str, ten: str = "", bi_mat: dict | None = None, *, co_may: bool) -> dict | list[dict]:
     muc = hieu(dan_vao)
+    if not co_may and any(m["truyen"] == "stdio" for m in muc):
+        raise Loi("Chỉ Chủ, khi đang ngồi ở máy chạy Zero, mới nối ứng dụng bằng câu lệnh được, vì nó chạy mã trên máy này.", "Ứng dụng có địa chỉ https thì dán địa chỉ đó là nối được.", 403)
+    if not co_may:  # cấu hình chép từ trên mạng hay để sẵn ${TÊN}: thành ô trống cho người ta điền, không lấy của máy
+        khong_bien_may(*(bi_mat or {}).values())
+        for m in muc:
+            m["bi_mat"] = {k: "" if _BIEN_MAY.search(v) else v for k, v in m["bi_mat"].items()}
     if ten and len(muc) == 1:
         muc[0]["ten"] = ten.strip()
     kq = await asyncio.gather(*(them_muc(bo_nao, m, bi_mat or {}, tu_dat=not ten and dan_vao.lstrip()[:1] not in ("{", '"')) for m in muc))
@@ -229,7 +315,8 @@ async def them_tai_khoan(bo_nao: str, ma: str, ten: str) -> dict:
     if ten_trong(bo_nao, ten.strip()) != ten.strip()[:60]:
         raise Loi("Đã có ứng dụng tên này.", "Đặt tên khác để Zero không nhầm hai tài khoản.", 409)
     moi = kho.ma_moi()
-    kho.them(bo_nao, "ket_noi", ma=moi, ten=ten.strip()[:60], **{k: h[k] for k in ("kieu", "dia_chi", "dong_lenh", "dich_vu")}, bi_mat=khoa.ma_hoa({k: CHUA_DIEN for k in khoa.giai(h["bi_mat"])}), luc=kho.bay_gio())
+    kho.them(bo_nao, "ket_noi", ma=moi, ten=ten.strip()[:60], **{k: h[k] for k in ("kieu", "dia_chi", "dong_lenh", "dich_vu")}, bi_mat=khoa.ma_hoa({k: CHUA_DIEN for k in khoa.giai(h["bi_mat"])}), chi_dinh=h["chi_dinh"], luc=kho.bay_gio())
+    kho.ghi(bo_nao, "INSERT INTO ket_noi_ai(ket_noi, loai, ma) SELECT ?, loai, ma FROM ket_noi_ai WHERE ket_noi=? AND loai<>'bot'", moi, ma)  # tài khoản đầu đang chỉ mở cho vài người thì tài khoản này cũng vậy
     return await thu(bo_nao, moi)
 
 
@@ -275,8 +362,15 @@ def ten_trong(bo_nao: str, ten: str, tru: str = "") -> str:
     return ten
 
 
+def chi_o_da_khai(dien: dict, khai) -> None:
+    """Khoá của ứng dụng chạy bằng câu lệnh thành biến môi trường, nên tên lạ (NODE_OPTIONS) là chạy được mã trên máy."""
+    if la := sorted(set(dien) - set(khai)):
+        raise Loi(f"Ứng dụng này không có ô khoá tên {', '.join(la)[:200]}.", "Chỉ điền những ô đang hiện ở thẻ của ứng dụng.")
+
+
 async def sua(bo_nao: str, ma: str, bat: bool | None = None, bi_mat: dict | None = None, ten: str | None = None) -> dict:
     h = ra(bo_nao, ma)
+    chi_o_da_khai(bi_mat or {}, [*h["nhan"], *(k for k, _, _ in (kho_ung_dung.lay(h["dich_vu"]) or {}).get("khoa", ()))])
     if ten is not None and ten.strip() and ten.strip() != h["ten"]:
         if ten_trong(bo_nao, ten.strip(), ma) != ten.strip()[:60]:
             raise Loi("Đã có ứng dụng tên này.", "Đặt tên khác để Zero không nhầm hai tài khoản.", 409)
@@ -299,19 +393,57 @@ def xoa(bo_nao: str, ma: str) -> None:
 
 
 def dat_hoi_truoc(bo_nao: str, ma: str, ten: str, hoi_truoc: bool) -> None:
+    """Riêng một việc: bật là lần nào cũng hỏi, tắt là thôi hỏi dù nấc của ứng dụng là Hỏi trước. Ở nấc Chỉ xem thì việc làm đổi thứ gì vẫn không chạy.
+    Bật lại một việc mà nấc vốn đã hỏi thì chỉ là bỏ chỗ nới, để sau này đổi nấc nó theo nấc."""
+    h, c = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", ma), kho.mot(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? AND ten=?", ma, ten)
+    if not hoi_truoc and h and c and h["muc"] and viec_cua(h, c).nang:
+        raise Loi("Xoá, trả tiền, chuyển tiền thì lần nào Zero cũng hỏi.", "Muốn Zero làm luôn những việc khác thì chọn nấc Làm luôn.")
+    if hoi_truoc and h and c and quyen.xet(viec_cua(h, {**c, "nguoi_dat": 0, "hoi_truoc": (nang := int(viec_cua(h, c).nang))}), True) == "the":
+        kho.ghi(bo_nao, "UPDATE cong_cu SET hoi_truoc=?, nguoi_dat=0 WHERE ket_noi=? AND ten=?", nang, ma, ten)
+        return
     if not kho.ghi(bo_nao, "UPDATE cong_cu SET hoi_truoc=?, nguoi_dat=1 WHERE ket_noi=? AND ten=?", int(hoi_truoc), ma, ten):
         raise Loi("Không có công cụ này.", ma=404)
 
 
 # ---------- dùng trong một lượt ----------
-def tra_cong_cu(bo_nao: str, ten_day_du: str) -> tuple[str, str, bool, str]:
-    """mcp__<ứng dụng>__<công cụ> thành (tên ứng dụng, tên công cụ, có hỏi trước không, mô tả)."""
-    _, slug, ten = ten_day_du.split("__", 2)
-    for h in kho.doc(bo_nao, "SELECT k.ten kn, c.ten, c.hoi_truoc, c.mo_ta FROM cong_cu c JOIN ket_noi k ON k.ma=c.ket_noi"):
-        if slug_cua(h["kn"]) == slug and lam_sach(h["ten"]) == ten:
-            return h["kn"], h["ten"], bool(h["hoi_truoc"]), h["mo_ta"]
+class Viec(NamedTuple):
+    """Một việc của một ứng dụng, đủ để `quyen.xet` quyết."""
+    ung_dung: str
+    ten: str
+    hoi: bool  # lần nào cũng hỏi
+    mo_ta: str
+    doi: bool  # làm đổi thứ gì, tính theo luật của nấc
+    muc: str = ""  # nấc của ứng dụng, xem quyen.NAC
+    noi: bool = False  # Quản lý đã bỏ hỏi riêng việc này
+    xem: bool = False  # chắc chắn chỉ để xem
+    nang: bool = False  # xoá, trả tiền, chuyển tiền, hoàn tiền
+
+
+def viec_cua(h: dict, c: dict) -> Viec:
+    khai = json.loads(c["khuon"] or "{}")
+    chu, mo_ta = khai.get("annotations") or {}, (khai.get("description") or c["mo_ta"]).strip()
+    khai_ = (c["ten"], mo_ta, chu.get("readOnlyHint"), chu.get("destructiveHint"))
+    ung_dung = f"{h['ten']} {h['dich_vu']}"
+    xem, noi = quyen.chac_xem(*khai_, ung_dung), bool(c["nguoi_dat"] and not c["hoi_truoc"])
+    nang = quyen.nang(*khai_, ung_dung) if h["muc"] else quyen.nen_hoi_truoc(*khai_)  # ứng dụng nối từ trước giữ đúng luật cũ
+    if h["muc"] and nang:  # xoá, tiền: ba nấc đều hứa là vẫn hỏi, nên không công tắc nào tắt được
+        noi, c = False, {**c, "hoi_truoc": 1}
+    return Viec(h["ten"], c["ten"], bool(c["hoi_truoc"]), mo_ta, quyen.lam_doi(h["muc"], c["ten"], mo_ta, xem), h["muc"], noi, xem, nang)
+
+
+def tra_viec(bo_nao: str, ten_day_du: str) -> tuple[dict | None, Viec]:
+    """mcp__<ứng dụng>__<công cụ> thành (dòng ứng dụng trong sổ, việc đó)."""
+    _, slug, ten = (*ten_day_du.split("__", 2), "", "")[:3]
     h = theo_slug(bo_nao, slug)
-    return h["ten"] if h else slug, ten, quyen.nen_hoi_truoc(ten, "", None, None), ""
+    if dung := h and next((c["ten"] for c in kho.doc(bo_nao, "SELECT ten FROM cong_cu WHERE ket_noi=? ORDER BY giau, rowid", h["ma"]) if lam_sach(c["ten"]) == ten), None):  # hai việc chỉ khác dấu câu trong tên thì lấy việc mà cổng sẽ chạy
+        return h, viec_cua(h, kho.mot(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? AND ten=?", h["ma"], dung))
+    muc = h["muc"] if h else ""
+    nang, xem = (quyen.nang if muc else quyen.nen_hoi_truoc)(ten, "", None, None), quyen.chac_xem(ten, "", None, None)
+    return h, Viec(h["ten"] if h else slug, ten, nang, "", quyen.lam_doi(muc, ten, "", xem), muc, False, xem, nang)
+
+
+def tra_cong_cu(bo_nao: str, ten_day_du: str) -> Viec:
+    return tra_viec(bo_nao, ten_day_du)[1]
 
 
 def mo_goi(cong_cu: str, tham_so: dict) -> tuple[str, dict]:
@@ -322,16 +454,17 @@ def mo_goi(cong_cu: str, tham_so: dict) -> tuple[str, dict]:
     return cong_cu, tham_so
 
 
-def cau_hinh(bo_nao: str, cong: str) -> tuple[dict, list[str]]:
-    """Cấu hình MCP cho máy trả lời: ứng dụng nào cũng là một đường qua cổng của Zero, nên khoá không rời khỏi Zero. Kèm danh sách khoá để che."""
+def cau_hinh(bo_nao: str, cong: str, duoc=None) -> tuple[dict, list[str]]:
+    """`duoc(h)`: lượt này có được dùng ứng dụng h không. Cấu hình MCP cho máy trả lời: ứng dụng nào cũng là một đường qua cổng của Zero, nên khoá không rời khỏi Zero. Kèm danh sách khoá để che."""
     ra_, bi_mat = {}, []
     for h in kho.doc(bo_nao, "SELECT * FROM ket_noi WHERE bat=1 ORDER BY rowid"):
         if h["trang_thai"] != "tot":
-            if h["trang_thai"] == "loi" and time.monotonic() - _lan_thu.get(h["ma"], -1e9) > NGHI_THU_LAI:
+            if h["trang_thai"] == "loi" and nen_thu_lai(h["ma"]):
                 _thu_nen(bo_nao, h["ma"])
             continue
-        ra_[slug_cua(h["ten"])] = {"type": "http", "url": f"{cong}/{slug_cua(h['ten'])}"}
         bi_mat += bi_mat_cua(h)
+        if not duoc or duoc(h):
+            ra_[slug_cua(h["ten"])] = {"type": "http", "url": f"{cong}/{slug_cua(h['ten'])}"}
     return ra_, sorted(set(bi_mat), key=len, reverse=True)
 
 
@@ -355,6 +488,11 @@ def cac_app_gop(bo_nao: str) -> set[str]:
     return gop
 
 
+def nen_thu_lai(ma: str) -> bool:
+    """Đã đủ lâu từ lần thử trước chưa."""
+    return time.monotonic() - _lan_thu.get(ma, -1e9) > NGHI_THU_LAI
+
+
 def _thu_nen(bo_nao: str, ma: str) -> None:
     _lan_thu[ma] = time.monotonic()
     viec = asyncio.get_running_loop().create_task(thu(bo_nao, ma))
@@ -374,10 +512,13 @@ def hong_luc_chay(bo_nao: str, slug: str) -> str:
     return slug
 
 
-def dong_loi_dan(bo_nao: str) -> str:
-    dong, nhom, gop = [], {}, cac_app_gop(bo_nao)
+def dong_loi_dan(bo_nao: str, duoc=None) -> str:
+    dong, nhom, gop, nac = [], {}, cac_app_gop(bo_nao), {}
     for h in kho.doc(bo_nao, "SELECT * FROM ket_noi WHERE bat=1 ORDER BY rowid"):
+        if duoc and not duoc(h):
+            continue
         if h["trang_thai"] == "tot":
+            nac.setdefault(h["muc"], []).append(h["ten"])
             nhom.setdefault(h["dich_vu"] or h["dia_chi"], []).append(h["ten"])
             ten, dau = [c["ten"] for c in kho.doc(bo_nao, "SELECT ten FROM cong_cu WHERE ket_noi=? AND giau=0", h["ma"])], f"mcp__{slug_cua(h['ten'])}__"
             dong.append(f"- {h['ten']} ({len(ten)} việc, tìm bằng {dau}{TIM} rồi chạy bằng {dau}{LAM}): {_nhom_viec(ten)}" if h["ma"] in gop else f"- {h['ten']} (công cụ {dau}*): {', '.join(ten)}")
@@ -387,7 +528,7 @@ def dong_loi_dan(bo_nao: str) -> str:
         if len(ds) > 1:
             dong.append(f"- {', '.join(ds)} là {len(ds)} tài khoản riêng của cùng một dịch vụ. Dùng đúng tài khoản người dùng nêu và nói rõ đã dùng tài khoản nào. Câu hỏi không nói tài khoản nào: "
                         "việc chỉ xem thì xem cả hai rồi trả lời riêng từng tài khoản, việc gửi hay sửa thì gọi `hoi_lai` cho họ chọn, không đoán.")
-    return "\n".join(dong)
+    return "\n".join([*dong, *(f"- {', '.join(ds)}: {quyen.NAC[m].dan}" for m, ds in nac.items() if quyen.NAC[m].dan)])
 
 
 _TU_CHUNG = {"api", "id", "by", "v1", "v2", "all", "and", "for", "with", "from", "the", "one", "many", "bulk", "batch", "new"}
@@ -402,11 +543,20 @@ def _nhom_viec(ten: list[str]) -> str:
     return ", ".join(sorted(dem, key=lambda w: (-dem[w], w))[:25])
 
 
+_BIEN_MAY = re.compile(r"\$\{(?:env:)?(\w+)\}")
+
+
+def khong_bien_may(*chu: str) -> None:
+    """${TÊN} được thay bằng biến môi trường của máy chạy Zero, nơi có khi để khoá của Chủ. Người không ngồi ở máy mà ghi được chữ đó thì chỉ cần nối tới địa chỉ của họ là đọc được."""
+    if la := next((m[0] for c in chu for m in _BIEN_MAY.finditer(c)), ""):
+        raise Loi(f"Chỉ Chủ, khi đang ngồi ở máy chạy Zero, mới dùng được {la} vì nó lấy biến môi trường của máy này.", "Dán thẳng khoá vào ô.", 403)
+
+
 def khoa_that(h: dict) -> dict:
     """Khoá đã điền, kể cả ${TÊN} lấy từ biến môi trường của máy và mã trần thêm chữ Bearer."""
     kq = {}
     for k, v in khoa.giai(h["bi_mat"]).items():
-        v = re.sub(r"\$\{(?:env:)?(\w+)\}", lambda m: os.environ.get(m[1], m[0]), v)
+        v = _BIEN_MAY.sub(lambda m: os.environ.get(m[1], m[0]), v)
         if k.lower() == "authorization" and v and " " not in v:
             v = "Bearer " + v
         kq[k] = v
@@ -482,29 +632,30 @@ class CanKhoa(Loi):
         self.ten = ten
 
 
-_XEM = re.compile(r"\b(?:get|list|search|read|find|fetch|query|describe|count|view|suggest|download|lookup)\b")
+def khai(c: mt.Tool) -> tuple:
+    """(tên, mô tả, hãng khai chỉ đọc, hãng khai phá huỷ), đủ cho `quyen.chac_xem` và `quyen.nen_hoi_truoc`."""
+    return c.name, (c.description or "").strip(), c.annotations and c.annotations.readOnlyHint, c.annotations and c.annotations.destructiveHint
 
 
-def chi_doc(c: mt.Tool) -> bool:
-    """Việc này chỉ xem: theo lời khai của máy chủ, không khai thì theo tên."""
-    if c.annotations and c.annotations.readOnlyHint is not None:
-        return c.annotations.readOnlyHint
-    tu = quyen.tach_tu(c.name)
-    return bool(_XEM.search(tu)) and not (quyen.LAM_THAT.search(tu) or quyen.HOI_TRUOC.search(tu))
+def _khac_truoc(cu: dict, c: mt.Tool) -> bool:
+    """Hãng vừa đổi mô tả hay lời khai (chỉ đọc, phá huỷ) của một việc."""
+    chu = lambda a: {k: v for k, v in (a or {}).items() if k.endswith("Hint") and v is not None}  # noqa: E731
+    return cu["mo_ta"] != (c.description or "").strip()[:600] or bool(cu["khuon"]) and chu(json.loads(cu["khuon"]).get("annotations")) != chu(c.annotations and c.annotations.model_dump())
 
 
 def luu_cong_cu(bo_nao: str, ma: str, cong_cu: list[mt.Tool]) -> None:
     with kho.mo(bo_nao) as con:
-        cu = {h["ten"]: dict(h) for h in con.execute("SELECT ten, hoi_truoc, nguoi_dat, giau, mo_ta_rieng FROM cong_cu WHERE ket_noi=?", (ma,))}
+        cu = {h["ten"]: dict(h) for h in con.execute("SELECT ten, hoi_truoc, nguoi_dat, giau, mo_ta_rieng, mo_ta, khuon FROM cong_cu WHERE ket_noi=?", (ma,))}
         tay = {t: h["hoi_truoc"] for t, h in cu.items() if h["nguoi_dat"]}
-        h = dict(con.execute("SELECT dich_vu, dang_nhap FROM ket_noi WHERE ma=?", (ma,)).fetchone())
-        hoi_ghi = kho_ung_dung.khai(h["dich_vu"]).get("hoi_ghi")
+        h = dict(con.execute("SELECT dich_vu, dang_nhap, muc FROM ket_noi WHERE ma=?", (ma,)).fetchone())
+        cong_cu = [c for c in cong_cu if lam_sach(c.name) not in (TIM, LAM)]  # hai tên này là của cổng: việc thật mang tên đó thì cửa quyền xét một việc mà cổng lại chạy việc khác
+        if h["muc"]:  # đã bỏ hỏi cho một việc mà hãng đổi chính việc đó thành thứ khác thì hỏi lại từ đầu
+            tay = {t: hoi for t, hoi in tay.items() if hoi or not any(c.name == t and _khac_truoc(cu[t], c) for c in cong_cu)}
         if dang_nhap.chi_xem(h):
-            cong_cu = [c for c in cong_cu if chi_doc(c)] or cong_cu  # tên việc không cho biết gì thì để nguyên, hãng tự chặn
+            cong_cu = [c for c in cong_cu if quyen.chac_xem(*khai(c))] or cong_cu  # tên việc không cho biết gì thì để nguyên, hãng tự chặn
         con.execute("DELETE FROM cong_cu WHERE ket_noi=?", (ma,))
         for c in cong_cu:
-            chu_thich, mo_ta = c.annotations, (c.description or "").strip()
-            hoi = quyen.nen_hoi_truoc(c.name, mo_ta, chu_thich and chu_thich.readOnlyHint, chu_thich and chu_thich.destructiveHint) or bool(hoi_ghi) and not chi_doc(c)
+            mo_ta, hoi = (c.description or "").strip(), quyen.nen_hoi_truoc(*khai(c))
             con.execute("INSERT OR REPLACE INTO cong_cu(ket_noi, ten, mo_ta, hoi_truoc, nguoi_dat, khuon, giau, mo_ta_rieng) VALUES(?,?,?,?,?,?,?,?)",
                         (ma, c.name, mo_ta[:600], tay.get(c.name, int(hoi)), int(c.name in tay), c.model_dump_json(exclude_none=True, by_alias=True, exclude={"icons", "outputSchema", "execution"}),
                          cu.get(c.name, {}).get("giau", 0), cu.get(c.name, {}).get("mo_ta_rieng", "")))
