@@ -1,7 +1,7 @@
 // Xếp chỗ cho đồ thị ghi chú, chạy ở luồng riêng để trang không khựng: chấm đẩy nhau (cây bốn nhánh), sợi kéo lại, tâm hút nhẹ.
 // Tính xong hẳn rồi mới gửi về, một lần: người xem không phải nhìn các chấm xô nhau.
 const LAU_NHAT = 4000; // mili giây; nhiều nghìn ghi chú thì dừng ở đây, hình đã dàn đủ để đọc
-let n = 0, x, y, vx, vy, bac, soi, nong = 0;
+let n = 0, x, y, vx, vy, bac, soi, nong = 0, ty = 1; // ty: khung rộng chia cao
 let con = new Int32Array(0), tong, cx, cy, cham; // cây: 4 con mỗi ô, khối lượng, trọng tâm, chấm ở lá
 
 function noiCho() {
@@ -62,14 +62,15 @@ function buoc() {
     vx[b] -= dx * f * t; vy[b] -= dy * f * t; vx[a] += dx * f * (1 - t); vy[a] += dy * f * (1 - t);
   }
   for (let i = 0; i < n; i++) {
-    const g = (bac[i] ? 0.045 : 0.022 + ((i * 0.618) % 1) * 0.022) * nong; // ghi chú đứng một mình dạt ra thành vành ngoài
-    vx[i] = (vx[i] - x[i] * g) * 0.62; vy[i] = (vy[i] - y[i] * g) * 0.62;
+    const g = (bac[i] ? 0.045 : 0.032 + ((i * 0.618) % 1) * 0.016) * nong; // ghi chú đứng một mình dạt ra thành vành ngoài
+    // Hút chiều ngắn mạnh hơn chiều dài: đám chấm thành bầu dục đúng tỉ lệ của khung, độ dày không đổi
+    vx[i] = (vx[i] - x[i] * g * 2 / (1 + ty)) * 0.62; vy[i] = (vy[i] - y[i] * g * 2 * ty / (1 + ty)) * 0.62;
     x[i] += vx[i]; y[i] += vy[i];
   }
 }
 
 onmessage = ({ data }) => {
-  n = data.cho.length / 2; soi = data.soi; nong = data.nong;
+  n = data.cho.length / 2; soi = data.soi; nong = data.nong; ty = data.ty;
   x = new Float32Array(n); y = new Float32Array(n); vx = new Float32Array(n); vy = new Float32Array(n); bac = new Float32Array(n);
   for (let i = 0; i < n; i++) { x[i] = data.cho[i * 2]; y[i] = data.cho[i * 2 + 1]; }
   for (const i of soi) bac[i]++;

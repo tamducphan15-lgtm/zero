@@ -330,7 +330,9 @@ def test_do_thi_o_tim_thang_mep_voi_hang_the(p):  # noqa: F811
         p.goto("/#/tep")
         p.goto("/#/do-thi")
         expect(p.locator(".dt-tren")).to_be_visible()
-        the, tren = p.evaluate("(() => { const r = (q) => { const x = document.querySelector(q).getBoundingClientRect(); return [x.left, x.right]; }, n = document.querySelector('.the-trang'), s = getComputedStyle(n), b = r('.the-trang'); return [[document.querySelector('.the-trang a').getBoundingClientRect().left, b[1] - parseFloat(s.paddingRight)], r('.dt-tren')]; })()")
+        expect(p.locator(".dt-loc button").first).to_be_visible()
+        the, tren, duoi = p.evaluate("(() => { const r = (q) => { const x = document.querySelector(q).getBoundingClientRect(); return [x.left, x.right]; }, n = document.querySelector('.the-trang'), s = getComputedStyle(n), b = r('.the-trang'); return [[document.querySelector('.the-trang a').getBoundingClientRect().left, b[1] - parseFloat(s.paddingRight)], r('.dt-tren'), r('.dt-duoi')]; })()")
+        assert duoi == tren, (rong, duoi, tren)
         if rong == 390:
             assert tren == [14, 376]
         else:

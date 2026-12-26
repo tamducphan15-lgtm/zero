@@ -14,6 +14,8 @@ export const TAM = {
 };
 
 const VO = { trung: "M32 3C46 3 56 25 56 42a24 22 0 0 1-48 0C8 25 18 3 32 3Z", tron: "M32 8a28 28 0 1 1 0 56 28 28 0 1 1 0-56Z", dau: "M32 3c17 0 21 7 21 31s-4 31-21 31-21-7-21-31S15 3 32 3Z", giot: "M32 1c5 0 26 28 26 43a26 21 0 0 1-52 0C6 29 27 1 32 1Z" };
+// Ảnh khuôn mặt [tâm dọc, bán kính]: lớn nhất mà vỏ vẫn còn một viền bao quanh, nên lớn hơn lòng đỏ
+const O_ANH = { trung: [40, 22], tron: [36, 25], dau: [34, 19], giot: [41, 22.5] };
 const NS = "http://www.w3.org/2000/svg";
 const net = (the, thuoc) => { const e = document.createElementNS(NS, the); for (const k in thuoc) e.setAttribute(k, thuoc[k]); return e; };
 
@@ -24,9 +26,9 @@ export function trungPhang({ long = MAU_LONG.cam, dang = "trung", da = "long_do"
   ve(net("path", { d: VO[dang], fill: "none", stroke: "#7a4a30", "stroke-opacity": 0.3, "stroke-width": 1.2 }));
   if (!dat) ve(net("circle", { cx: 32, cy: 40, r: 17.5, fill: da === "man_kinh" ? "#1d1a28" : long, stroke: "#5a2a14", "stroke-opacity": 0.22, "stroke-width": 1.6 }));
   if (anh && !dat) {
-    const id = "ta" + Math.random().toString(36).slice(2), cat = net("clipPath", { id });
-    cat.append(net("circle", { cx: 32, cy: 40, r: 17 })); ve(cat);
-    ve(net("image", { href: anh, x: 15, y: 23, width: 34, height: 34, preserveAspectRatio: "xMidYMid slice", "clip-path": `url(#${id})` }));
+    const id = "ta" + Math.random().toString(36).slice(2), cat = net("clipPath", { id }), [cy, r] = O_ANH[dang];
+    cat.append(net("circle", { cx: 32, cy, r })); ve(cat);
+    ve(net("image", { href: anh, x: 32 - r, y: cy - r, width: 2 * r, height: 2 * r, preserveAspectRatio: "xMidYMid slice", "clip-path": `url(#${id})` }));
     return s;
   }
   const [nx, ny] = t.nhin || [0, 0];

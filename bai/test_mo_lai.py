@@ -124,3 +124,18 @@ def test_quay_lai_cuoc_da_mo_thi_hien_ngay_dung_cho_dang_doc_roi_moi_cap_nhat(p,
     assert time.monotonic() - t0 < 1.2 and abs(p.locator(".cuon").evaluate("(e) => e.scrollTop") - 500) < 3
     expect(p.locator(".zero .van-ban").last).to_have_text("Câu mới ở máy khác")
     assert abs(p.locator(".cuon").evaluate("(e) => e.scrollTop") - 500) < 3
+
+
+def test_qua_lai_hai_cuoc_thi_dau_trang_mang_dung_ten_cuoc_dang_mo(p, tam):  # noqa: F811
+    """Nút Cất đi và Xoá nằm ngay cạnh tên này nên tên sai là cất nhầm, xoá nhầm."""
+    ma = {}
+    for ten in ("Sổ quầy", "Thực đơn Tết"):
+        ma[ten], tin = tam.gui("noi Chào " + ten)
+        tam.nghe(tin)
+        tam.goi("PATCH", f"/api/hoi-thoai/{ma[ten]}", ten=ten)
+    p.reload()
+    for ten in ("Sổ quầy", "Thực đơn Tết", "Sổ quầy", "Thực đơn Tết"):
+        sang(p, ma[ten])
+        expect(p.locator(".zero .van-ban")).to_have_text("Chào " + ten)
+        p.wait_for_timeout(700)  # lời gọi về muộn cũng không được đổi tên thành sai
+        expect(p.locator(".ten-cuoc")).to_have_text(ten)

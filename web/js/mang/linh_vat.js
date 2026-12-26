@@ -76,11 +76,11 @@ export const caiDat = [{ ten: "Linh vật", thu: 1, tu: "hình dáng khuôn mặ
   const nhom = (muc, ten, ds, hinh) => h("fieldset", { class: "lv-chon" }, h("legend", {}, ten), ds.map(([m, chu]) => h("label", {}, h("input", { type: "radio", name: muc, value: m, checked: (gd.dat[muc] || ds[0][0]) === m, onchange: () => { gd.doi({ [muc]: m }); than?.nay(3); } }), h("span", {}, hinh(m), chu))));
   const ve = () => {
     const a = ao(), dang = document.activeElement?.closest?.("#linh-vat") && [document.activeElement.name, document.activeElement.value];
-    goc.replaceChildren(...[h("div", { class: "ud-dau" }, h("p", { class: "nho" }, "Nét mặt đổi theo việc Zero đang làm, bấm vào để mở menu nhanh. Trên máy tính nó đứng ở lề trang, kéo lên xuống hay sang bên kia đều được. Trên điện thoại nó ngồi ở thanh trên. Lúc trò chuyện thì nó vào hẳn trong cuộc."), congTac(bat(), "Hiện linh vật", (co) => gd.doi({ lv: co ? "bat" : "tat" }))),
-      ...(bat() ? [nhom("lv_dang", "Dáng", DANG, (m) => trungPhang({ ...a, anh: "", dang: m })), nhom("lv_da", "Kiểu", DA, (m) => trungPhang({ ...a, anh: "", da: m })),
+    goc.replaceChildren(...[h("div", { class: "ud-dau" }, h("p", { class: "nho" }, "Nét mặt đổi theo việc Zero đang làm, bấm vào để mở menu nhanh. Trên máy tính nó đứng ở lề trang, kéo lên xuống hay sang bên kia đều được. Trên điện thoại nó ngồi ở thanh trên. Lúc trò chuyện thì nó vào hẳn trong cuộc. Quả trứng ở thẻ tài khoản, cuối thanh bên, cũng theo hình chọn ở đây, kể cả khi linh vật đang ẩn."), congTac(bat(), "Hiện linh vật", (co) => gd.doi({ lv: co ? "bat" : "tat" }))),
+      nhom("lv_dang", "Dáng", DANG, (m) => trungPhang({ ...a, anh: "", dang: m })), nhom("lv_da", "Kiểu", DA, (m) => trungPhang({ ...a, anh: "", da: m })),
         nhom("lv_mau", "Màu", MAU, (m) => trungPhang({ ...a, anh: "", long: m === "theo" ? MAU_LONG[gd.dat.mau || "cam"] : MAU_LONG[m], co: 40 })),
-        h("div", { class: "o" }, h("span", { class: "gd-nhan" }, "Khuôn mặt"), chonAnh("linh_vat", `Dùng ảnh của ${anh()}`, true), a.anh && a.da === "dat_nan" && h("p", { class: "nho" }, "Kiểu Đất nặn không có chỗ cho ảnh. Chọn Lòng đỏ hay Màn kính để thấy ảnh.")),
-        itDong() && h("p", { class: "nho" }, "Máy đang bật Giảm chuyển động nên linh vật đứng yên, chỉ đổi nét mặt.")] : [])].filter(Boolean));
+        h("div", { class: "o" }, h("span", { class: "gd-nhan" }, "Khuôn mặt"), h("div", { class: "lv-anh" }, a.anh && trungPhang({ ...a, co: 88 }), chonAnh("linh_vat", `Dùng ảnh của ${anh()}`, true)), a.anh && a.da === "dat_nan" && h("p", { class: "nho" }, "Kiểu Đất nặn không có chỗ cho ảnh. Chọn Lòng đỏ hay Màn kính để thấy ảnh.")),
+        bat() && itDong() && h("p", { class: "nho" }, "Máy đang bật Giảm chuyển động nên linh vật đứng yên, chỉ đổi nét mặt.")].filter(Boolean));
     if (dang?.[0]) goc.querySelector(`[name=${dang[0]}][value=${dang[1]}]`)?.focus();
   };
   ve();

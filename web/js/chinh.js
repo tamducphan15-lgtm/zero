@@ -103,11 +103,11 @@ function dungKhung() {
   const { nguoi } = phien.toi, tenNao = h("small", { class: "ten-nao" }), dsNao = h("div", { class: "mn-nao", role: "group", "aria-label": "Bộ não đang mở" });
   const TONG = [["sang", "Sáng"], ["toi", "Tối"], ["may", "Tự động"]], tongDang = () => localStorage.getItem("zero.tong") || "may";
   const chonTong = h("div", { class: "chon-tong mn-tong", role: "radiogroup", "aria-label": "Tông màu" }, TONG.map(([ma, ten]) => h("label", {}, h("input", { type: "radio", name: "tong-nhanh", value: ma, onchange: () => window.datTong(ma) }), h("span", {}, ten))));
-  const menu = h("div", { class: "menu-nguoi", id: "menu-nguoi", popover: "auto", "aria-label": "Bộ não, máy và tài khoản", onclick: (e) => { if (e.target.closest("a, .mn-ra, .mn-nao button")) menu.hidePopover(); } },
-    dsNao, cua("may").length > 0 && h("nav", { class: "mn-trang", "aria-label": "Hệ thống" }, cua("may")), chonTong, h("button", { type: "button", class: "muc mn-ra", onclick: dangXuat }, bieu("ra", 18), h("span", {}, "Đăng xuất")));
-  const nutNguoi = h("button", { type: "button", class: "nut-nguoi", title: nguoi.ten + ": đổi bộ não, cài đặt, đăng xuất", popovertarget: "menu-nguoi" },
+  const menu = h("div", { class: "menu-nguoi", id: "menu-nguoi", popover: "auto", role: "dialog", "aria-label": "Bộ não, máy và tài khoản", onclick: (e) => { if (e.target.closest("a, .mn-ra, .mn-nao button")) menu.hidePopover(); } },
+    dsNao, cua("may").length > 0 && h("nav", { class: "mn-trang", "aria-label": "Hệ thống" }, cua("may").map((m) => [m.dataset.trang === "cai-dat" && h("a", { class: "muc", href: "#/cai-dat/linh-vat" }, matTrung(null, { co: 18, tam: "ranh", caAnh: true }), h("span", {}, "Đổi hình quả trứng")), m])), chonTong, h("button", { type: "button", class: "muc mn-ra", onclick: dangXuat }, bieu("ra", 18), h("span", {}, "Đăng xuất")));
+  const nutNguoi = h("button", { type: "button", class: "nut-nguoi", title: nguoi.ten + ": đổi bộ não, cài đặt, đăng xuất", popovertarget: "menu-nguoi", "aria-haspopup": "dialog", "aria-expanded": "false" },
     matTrung(null, { co: 30, tam: "ranh", caAnh: true }), h("span", { class: "ng-chu" }, h("strong", {}, nguoi.ten), tenNao), bieu("mui_len", 16));
-  menu.addEventListener("toggle", (e) => { const dau = e.newState === "open" && menu.querySelector("button, a"); if (dau) conTroVao(dau); });
+  menu.addEventListener("toggle", (e) => { const mo = e.newState === "open", dau = mo && menu.querySelector("button, a"); nutNguoi.setAttribute("aria-expanded", String(mo)); if (dau) conTroVao(dau); });
   menu.addEventListener("beforetoggle", (e) => { if (e.newState !== "open") return; const b = nutNguoi.getBoundingClientRect(); menu.style.left = Math.max(8, b.left) + "px"; menu.style.bottom = innerHeight - b.top + 6 + "px"; });
 
   const dauBen = h("div", { class: "ben-dau" }, h("a", { class: "hieu", href: "#/tro-chuyen" }, "Zero"), nutHinh("thu_cot", "Thu gọn hoặc mở thanh bên", thu, { class: "nut-thu", title: "Thu gọn hoặc mở thanh bên (Ctrl B)", "aria-keyshortcuts": "Control+B" }));
@@ -168,7 +168,7 @@ function dungKhung() {
 
   const veNao = () => {
     const ds = phien.toi.bo_nao, tenDang = ds.find((b) => String(b.ma) === phien.boNao)?.ten;
-    tenNao.textContent = tenNao.title = tenDang;
+    tenNao.textContent = tenNao.title = tenDang; nutNguoi.setAttribute("aria-label", `Tài khoản ${nguoi.ten}, bộ não ${tenDang}`);
     dsNao.replaceChildren(h("h3", {}, "Bộ não"), ...ds.map((b) => { const day = String(b.ma) === phien.boNao; return h("button", { type: "button", class: "muc", "aria-pressed": String(day), title: b.ten, onclick: () => { if (!day) phien.doiNao(String(b.ma)); } }, h("span", {}, b.ten), day && bieu("xong", 16)); }), h("a", { class: "muc", href: "#/bo-nao" }, h("span", {}, "Quản lý các bộ não")));
   };
   veNao();

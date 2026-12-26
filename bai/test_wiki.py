@@ -218,6 +218,15 @@ def test_do_thi_khong_doi_thi_khong_gui_lai(co_trang):
     assert co_trang.http.get("/api/wiki/do-thi", headers={"if-none-match": r.headers["etag"]}).status_code == 200
 
 
+def test_do_thi_chia_nhom_theo_thu_muc_ngay_sau_wiki_va_khong_ke_tai_lieu_cua_bot(ba):
+    for duong in ("Wiki/Nguồn/Báo cáo/A.md", "Wiki/Nguồn/B.md", "Wiki/C.md", "Nguồn/D.md", "E.md", "Tài liệu/Bot/F.md"):
+        viet(ba, duong, "Xem [[B]] và [[F]]")
+    d = ba.goi("GET", "/api/wiki/do-thi")
+    assert {c[1]: c[2] for c in d["cham"]} == {"A": "Nguồn", "B": "Nguồn", "C": "", "D": "Nguồn", "E": ""}
+    ten = [c[1] for c in d["cham"]]
+    assert {frozenset(ten[i] for i in s) for s in d["soi"]} == {frozenset(x + "B") for x in "ACDE"}
+
+
 def test_ghi_chu_hom_nay_va_anh_theo_ten(ba):
     duong = ba.goi("POST", "/api/wiki/hom-nay")["duong"]
     assert duong == f"Ghi chú ngày/{time.strftime('%Y-%m-%d')}.md"

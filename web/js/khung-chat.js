@@ -414,7 +414,7 @@ export function taoKhungChat(ds, diToi) {
       if (tin && !daLat && !ht.tin.some((t) => t.ma === tin) && await goi("POST", `/tin/${tin}/xem-ban`).then(() => true, () => false)) return ma === m && await mo(m, { tin, chu, daLat: true });
       const goc = JSON.stringify([ht, p]);
       if (san) {
-        if (goc === san.banGoc) { dau = ht.dau; if (!document.hidden) ds.daDoc(m); return; } // không có gì mới: màn đứng yên
+        if (goc === san.banGoc) { tenCuoc(ht.ten); dau = ht.dau; if (!document.hidden) ds.daDoc(m); return; } // không có gì mới: màn đứng yên
         choCu = bam ? null : cuon.scrollTop; daVe = ds_.length - dauVe + 2;
       }
       banGoc = goc; theTheo = Map.groupBy(ht.the, (t) => t.tin); const khoaLai = (t) => `${t.tra_loi_cho} ${t.ai?.ma || ""}`; cauCuoi = new Map(ht.tin.map((t) => [khoaLai(t), t.ma])); chay = []; // câu đã được trả lời lại thì tin lỗi cũ thôi mời thử lại

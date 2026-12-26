@@ -109,8 +109,11 @@ def test_trung_o_the_tai_khoan_theo_linh_vat_da_chon(p, tam):  # noqa: F811
     try:
         expect(long).to_have_attribute("fill", "#D97757")  # chưa chọn gì thì là màu của Zero
         mac_dinh = vo.get_attribute("d")
-        p.goto("/#/cai-dat/linh-vat")
         p.evaluate("window.chuaTaiLai = true")
+        p.locator(".nut-nguoi").click()
+        p.locator(".menu-nguoi").get_by_role("link", name="Đổi hình quả trứng").click()
+        expect(p.locator("#linh-vat")).to_be_in_viewport()
+        expect(p.locator("#linh-vat")).to_contain_text("Quả trứng ở thẻ tài khoản")
         chon = lambda ten: p.locator("#linh-vat").get_by_text(ten, exact=True).click()  # noqa: E731
         chon("Giọt nước")
         expect(vo).not_to_have_attribute("d", mac_dinh)
@@ -124,8 +127,15 @@ def test_trung_o_the_tai_khoan_theo_linh_vat_da_chon(p, tam):  # noqa: F811
         chon("Lòng đỏ")
         p.locator("#linh-vat input[type=file]").set_input_files(Path(__file__).parents[1] / "web/anh/bieu-tuong-192.png")
         expect(anh).to_have_attribute("href", re.compile(r"^/api/giao-dien/anh/linh_vat\?\w+$"))
+        expect(p.locator("#linh-vat .lv-anh image")).to_have_attribute("href", anh.get_attribute("href"))  # ảnh to để xem thử, ngay cạnh nút đổi ảnh
+        assert p.locator("#linh-vat .lv-anh image").bounding_box()["width"] >= 48 and anh.bounding_box()["width"] >= 18
+        for dang in ("Quả trứng", "Hạt đậu", "Giọt nước", "Tròn"):  # dáng nào ảnh cũng nằm gọn trong vỏ
+            chon(dang)
+            expect(p.locator("#linh-vat input[name=lv_dang]:checked + span")).to_have_text(dang)
+            assert p.evaluate("""() => { const s = document.querySelector('.nut-nguoi .trung-phang'), vo = s.querySelector('path'), o = s.querySelector('clipPath circle'), [x, y, r] = ['cx', 'cy', 'r'].map((k) => +o.getAttribute(k));
+                return Array.from({ length: 60 }, (_, i) => { const g = i * Math.PI / 30, d = s.createSVGPoint(); d.x = x + Math.cos(g) * (r + 1); d.y = y + Math.sin(g) * (r + 1); return vo.isPointInFill(d); }).every(Boolean); }"""), dang
         p.locator("#linh-vat .cong-tac").click()
-        expect(p.locator("#linh-vat .lv-chon")).to_have_count(0)
+        expect(p.locator("#linh-vat .lv-chon")).to_have_count(3)  # ẩn linh vật rồi thì quả trứng ở thẻ tài khoản vẫn đổi được
         expect(anh).to_have_count(1)
         expect(long).to_have_attribute("fill", "#6FAE7F")
         p.locator("#linh-vat .cong-tac").click()

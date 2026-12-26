@@ -318,6 +318,33 @@ def test_bam_wiki_la_do_thi_the_dau_roi_toi_moi_ghi_chu(p, tam):  # noqa: F811
     expect(p.locator(".wiki-ds")).to_be_visible()
 
 
+def test_nut_dau_ghi_chu_dua_ve_dung_noi_vua_mo_no(p, tam):  # noqa: F811
+    """Mở từ đồ thị thì về đồ thị, từ danh sách đang lọc thì về đúng viên lọc đó, đi tiếp sang ghi chú khác hay tải lại trang vẫn vậy."""
+    ghi_chu_noi_vong(tam)
+    p.request.put("/api/tep/len?duong=Wiki/Khác/Một mình.md", data="x")
+    ve = p.locator(".dau-trang.ve a")
+    p.goto("/#/do-thi")
+    expect(p.locator(".do-thi.dt-san")).to_be_visible()
+    p.get_by_label("Tìm ghi chú trong đồ thị").fill("muc 3")
+    p.keyboard.press("Enter")
+    p.get_by_role("button", name="Mở ghi chú").click()
+    expect(p.get_by_role("heading", name="Mục 3")).to_be_visible()
+    expect(ve).to_have_text("Đồ thị")
+    p.locator(".van-ban .noi-wiki").click()
+    expect(p.get_by_role("heading", name="Mục 4")).to_be_visible()
+    p.reload()
+    expect(ve).to_have_text("Đồ thị")
+    ve.click()
+    expect(p.locator(".do-thi.dt-san")).to_be_visible()
+    p.locator(".the-trang a", has_text="Mọi ghi chú").click()
+    vien(p.get_by_role("group", name="Lọc ghi chú"), "Khác").click()
+    p.locator(".wiki-ds a", has_text="Một mình").click()
+    expect(ve).to_have_text("Mọi ghi chú")
+    ve.click()
+    expect(p.locator(".wiki-ds li")).to_have_count(1)
+    expect(p.get_by_role("button", name=re.compile("^Khác"))).to_have_attribute("aria-pressed", "true")
+
+
 def test_do_thi_mo_ra_la_du_moi_cham_va_dung_yen(p, tam):  # noqa: F811
     ghi_chu_noi_vong(tam)
     for _ in range(2):  # lần đầu phải xếp chỗ, lần sau nhớ chỗ cũ
@@ -348,6 +375,114 @@ def test_do_thi_lich_su_chi_hien_khi_bam_tua_duoc_va_co_duong_ve(p, tam):  # noq
     p.get_by_role("button", name="Về hình mới nhất").click()
     expect(tua).to_be_hidden()
     p.wait_for_function(f"{hien} === {tong}")
+
+
+def do_thi_gia(p, nhom: dict[str, int], so: int = 90):  # noqa: F811
+    """Máy chủ trả về từng này ghi chú, chia vào các thư mục theo tỉ lệ, nối nhau trong cùng thư mục."""
+    ds = [t for t, n in nhom.items() for _ in range(n)]
+    cham = [[f"Wiki/{ds[i % len(ds)]}/G{i}.md", f"G{i}", ds[i % len(ds)], 1.7e9 + i * 86400, 10] for i in range(so)]
+    p.route("**/api/wiki/do-thi", lambda r: r.fulfill(json={"cham": cham, "soi": [[i, i + len(ds)] for i in range(so - len(ds) - 1)]}, headers={"ETag": str(len(cham)) + str(ds)}))
+
+
+NHIEU = {t: 1 for t in ("Nguồn", "Khái niệm", "Câu hỏi", "Quy trình", "Nhân vật", "Công thức", "Quy định", "Bán hàng")} | {"": 1}
+
+
+def test_do_thi_moi_thu_muc_mot_mau_thu_muc_dong_len_khong_doi_mau(p):  # noqa: F811
+    mau = lambda: p.locator(".dt-loc button:has(.dt-mau:not(.dt-le))").evaluate_all("(ds) => Object.fromEntries(ds.map((b) => [b.childNodes[1].data, getComputedStyle(b.firstChild).backgroundColor]))")  # noqa: E731
+    do_thi_gia(p, NHIEU)
+    for tong in ("sang", "toi"):
+        p.evaluate(f"localStorage.setItem('zero.tong', '{tong}')")
+        p.goto("/#/do-thi")
+        p.reload()
+        expect(p.locator(".dt-loc > button")).to_have_count(6)  # năm viên và Thêm
+        dau = mau()
+        assert list(dau)[-1] == "Chưa xếp" and len(dau) == 9 == len(set(dau.values())), dau
+        p.unroute("**/api/wiki/do-thi")
+        do_thi_gia(p, NHIEU | {"Bán hàng": 4}, 120)
+        p.reload()
+        expect(p.locator(".dt-loc > button").first).to_contain_text("Bán hàng")
+        assert mau() == dau
+        p.unroute("**/api/wiki/do-thi")
+        do_thi_gia(p, NHIEU)
+    p.reload()
+    p.get_by_role("button", name="Thêm", exact=True).click()
+    don = p.locator(".dt-don")
+    expect(don.get_by_role("button")).to_have_count(5)
+    v = don.get_by_role("button", name="Bán hàng")
+    v.click()
+    expect(v).to_have_attribute("aria-pressed", "false")
+    kieu = v.evaluate("(b) => { const s = getComputedStyle(b); return [s.opacity, s.textDecorationLine, getComputedStyle(b.firstChild).backgroundColor]; }")
+    assert kieu == ["1", "none", "rgba(0, 0, 0, 0)"]  # viên tắt là chấm rỗng, không mờ, không gạch
+
+
+def test_do_thi_moi_cham_nam_giua_hang_nut_va_vien_loc(p):  # noqa: F811
+    do_thi_gia(p, NHIEU)
+    p.add_init_script(KHUNG_VE)
+    for rong, cao in ((1440, 900), (1280, 800), (390, 844)):
+        p.set_viewport_size({"width": rong, "height": cao})
+        p.evaluate("localStorage.removeItem('zero.do_thi')")
+        p.goto("/#/do-thi")
+        p.reload()
+        p.wait_for_function("window.khungVe?.length > 5")
+        x0, y0, x1, y1, tren, duoi, w = p.evaluate("""() => { const [, , may, cho] = khungVe.at(-1), [mx, my, k] = may.split(',').map(Number), c = cho.split(',').map(Number), o = document.querySelector('.do-thi').getBoundingClientRect();
+            const xs = c.filter((_, i) => i % 2 === 0).map((x) => (x - mx) * k + o.width / 2), ys = c.filter((_, i) => i % 2).map((y) => (y - my) * k + o.height / 2 + o.top);
+            return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), document.querySelector('.dt-tren').getBoundingClientRect().bottom, document.querySelector('.dt-loc').getBoundingClientRect().top, o.width]; }""")
+        assert tren + 8 <= y0 and y1 <= duoi - 8 and 8 <= x0 and x1 <= w - 8, (rong, x0, y0, x1, y1)
+        assert max((x1 - x0) / (w - 48), (y1 - y0) / (duoi - tren)) > 0.85 and (y1 - y0) / (duoi - tren) > 0.7, (rong, y1 - y0, duoi - tren)  # và không để trống phần lớn màn
+
+
+def test_do_thi_doc_duoc_va_di_duoc_bang_phim(p, tam):  # noqa: F811
+    ghi_chu_noi_vong(tam)
+    p.goto("/#/do-thi")
+    expect(p.locator(".do-thi.dt-san")).to_be_visible()
+    expect(p.get_by_role("region", name="Đồ thị của Wiki")).to_contain_text(re.compile(r"Đồ thị có \d+ ghi chú, \d+ chỗ nối\."))
+    o = p.get_by_role("combobox", name="Tìm ghi chú trong đồ thị")
+    o.focus()
+    tong = p.evaluate("fetch('/api/wiki/do-thi').then((r) => r.json()).then((d) => d.cham.map((x) => x[1]))")
+    da = set()
+    for _ in tong:  # ô còn trống: mũi tên xuống đi qua từng ghi chú một
+        p.keyboard.press("ArrowDown")
+        da.add(p.locator("#" + o.get_attribute("aria-activedescendant")).inner_text())
+    assert da == set(tong)
+    o.fill("muc 3")
+    p.keyboard.press("ArrowDown")
+    p.keyboard.press("Enter")
+    mo, the = p.get_by_role("button", name="Mở ghi chú"), p.get_by_role("group", name="Mục 3", exact=True)
+    expect(mo).to_be_focused()
+    expect(the.get_by_role("group", name="Nối với").get_by_role("button")).to_contain_text(["Mục 2", "Mục 4"])
+    the.get_by_role("button", name="Mục 4").press("Enter")
+    expect(p.get_by_role("group", name="Mục 4", exact=True)).to_be_visible()
+    expect(mo).to_be_focused()
+    p.keyboard.press("Enter")
+    expect(p.get_by_role("heading", name="Mục 4")).to_be_visible()
+
+
+def test_lich_su_moi_buoc_mot_ghi_chu_va_doc_ra_ngay(p):  # noqa: F811
+    do_thi_gia(p, NHIEU)
+    p.goto("/#/do-thi")
+    expect(p.locator(".do-thi.dt-san")).to_be_visible()
+    p.get_by_role("button", name="Xem lịch sử").click()
+    p.get_by_role("button", name="Dừng lại").click()
+    tua = p.get_by_role("slider", name="Thời điểm")
+    tua.fill("5")
+    doc = []
+    for phim in ("ArrowRight", "ArrowRight", "PageUp"):
+        tua.press(phim)
+        doc.append((tua.input_value(), tua.get_attribute("aria-valuetext")))
+    assert [int(so) for so, _ in doc] == [6, 7, 12] and all(re.fullmatch(rf"\d+/\d+/2023, {so} trên 90 ghi chú", chu) for so, chu in doc) and len({c for _, c in doc}) == 3, doc
+    tua.press("Escape")
+    expect(tua).to_be_hidden()
+    expect(p.get_by_role("button", name="Xem lịch sử")).to_be_focused()
+
+
+def test_the_tai_khoan_bao_co_thuc_don_dang_mo_hay_dong(p):  # noqa: F811
+    the = p.get_by_role("button", name=re.compile("^Tài khoản Tâm, bộ não "))
+    expect(the).to_have_attribute("aria-haspopup", "dialog")
+    expect(the).to_have_attribute("aria-expanded", "false")
+    the.click()
+    expect(the).to_have_attribute("aria-expanded", "true")
+    p.keyboard.press("Escape")
+    expect(the).to_have_attribute("aria-expanded", "false")
 
 
 def test_wiki_trong_co_nut_de_bat_dau_may_khong_ve_duoc_thi_ve_danh_sach(p):  # noqa: F811

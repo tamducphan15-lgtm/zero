@@ -712,16 +712,17 @@ async def cua_tin(tin: str, b: str = Depends(bo)):
 
 @router.get("/api/wiki/do-thi")
 def do_thi(yc: Request, b: str = Depends(bo)):
-    """Cả đồ thị trong một lần: chấm [đường, tên, thư mục, lúc tạo, dài], sợi [từ, tới]. Chưa đổi gì thì trả 304."""
+    """Cả đồ thị trong một lần: chấm [đường, tên, thư mục, lúc tạo, dài], sợi [từ, tới]. Chưa đổi gì thì trả 304.
+    Zero để ghi chú mới trong `Wiki/`, nên thư mục của một ghi chú là tầng ngay sau đó; chưa xếp vào đâu thì để trống. Tài liệu của bot nằm ở trang Tệp, không phải ghi chú."""
     dong_bo(b)
     with kho.mo(b) as con:
-        ban = f'"{_ban_chi_muc(con)}"'
+        ban = f'"2-{_ban_chi_muc(con)}"'  # số đầu đổi khi khuôn trả về đổi, để trình duyệt không dùng lại bản nó đang giữ
         if yc.headers.get("if-none-match") == ban:
             return Response(status_code=304)
-        ds = sorted(_ca_bang(con, "tao, so, duong, ten, dai", "ghi_chu"))
+        ds = sorted(_ca_bang(con, "tao, so, duong, ten, dai", f"ghi_chu WHERE duong NOT LIKE '{KHO_TL}/%'"))
         khoa = {k: so for _, k, so in sorted(_ca_bang(con, "rowid, khoa, ghi_chu", "ghi_chu_ten"), reverse=True)}  # hai ghi chú trùng tên thì liên kết tới ghi chú có trước
         noi = _ca_bang(con, "tu, den", "ghi_chu_noi WHERE den NOT LIKE 'tep:%'")
     khong_dau = {bo_dau_ten(k): s for k, s in khoa.items()}
     vi = {so: i for i, (_, so, *_) in enumerate(ds)}
     soi = {tuple(sorted((vi[t], vi[d]))) for t, k in noi if t in vi and (d := khoa.get(k) or khong_dau.get(bo_dau_ten(k))) in vi and d != t}
-    return JSONResponse({"cham": [[duong, ten, duong.split("/")[0] if "/" in duong else "", int(tao), dai] for tao, _, duong, ten, dai in ds], "soi": sorted(soi)}, headers={"ETag": ban})
+    return JSONResponse({"cham": [[duong, ten, duong.removeprefix("Wiki/").rpartition("/")[0].split("/")[0], int(tao), dai] for tao, _, duong, ten, dai in ds], "soi": sorted(soi)}, headers={"ETag": ban})

@@ -11,7 +11,6 @@ const dia = (duong) => "#/wiki/" + encodeURIComponent(duong);
 const sangSua = (duong) => location.replace(dia(duong) + "?sua"); // thay địa chỉ chứ không thêm, để nút lùi về thẳng chỗ trước đó
 const TRONG_WIKI = /^Wiki\//; // Zero để ghi chú mới ở đây, nên tầng này không nói thêm điều gì
 const thuMuc = (duong) => duong.replace(TRONG_WIKI, "").split("/").slice(0, -1).join(" / ");
-const nhomCua = (duong) => thuMuc(duong).split(" / ")[0];
 const lamNut = (viec) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await viec(); } catch (x) { baoLoi(x); b.disabled = false; } };
 const moHomNay = async () => { location.hash = dia((await goi("POST", "/wiki/hom-nay")).duong); };
 
@@ -36,16 +35,24 @@ export function duoiTin(tin) {
 }
 
 // ---------- một ghi chú ----------
+// Nơi người đọc mở ghi chú: hình đồ thị, hay danh sách kèm viên lọc đang chọn. Đi tiếp từ ghi chú này sang ghi chú kia thì vẫn về nơi đầu. Giữ trong lịch sử của trang, nên bấm lùi hay tải lại không lẫn
+const DS = "#/wiki", noiDi = (hash) => (/^#\/do-thi/.test(hash) ? "#/do-thi" : /^#\/wiki(?=$|\?|\/can-xem)/.test(hash) ? hash : null);
+let noiMo = DS;
+addEventListener("hashchange", (e) => { const cu = new URL(e.oldURL).hash; noiMo = noiDi(cu) ?? (/^#\/wiki\//.test(cu) ? noiMo : DS); });
+const cuaVe = () => { noiMo = history.state?.tu ?? noiMo; if (history.state?.tu !== noiMo) history.replaceState({ ...history.state, tu: noiMo }, ""); return noiMo; };
+
 async function veSua(goc, duong) {
   let t;
   try { t = await lay("/tep/mo?duong=" + encodeURIComponent(duong)); } catch (e) { goc.append(khoiLoi(e, () => { goc.replaceChildren(); veSua(goc, duong); })); return; }
   if (!goc.isConnected) return;
-  goc.append(taoXem(t, { sua: true, xong: () => location.replace(dia(duong)), dia: (d) => dia(d) + "?sua", ve: "#/wiki" }).el);
+  goc.append(taoXem(t, { sua: true, xong: () => location.replace(dia(duong)), dia: (d) => dia(d) + "?sua", ve: cuaVe() }).el);
 }
 
 async function veMot(goc, ten) {
   const khung = h("article", { class: "ds-the" });
-  goc.append(h("nav", { class: "hang wiki-dau" }, h("a", { class: "nut-chu", href: "#/wiki" }, h("span", { class: "quay" }, bieu("mui_ten", 16)), "Mọi ghi chú")), khung);
+  const ve = cuaVe(), nutVe = goc.parentElement.querySelector(".dau-trang.ve a"); // đường về ở đầu trang do khung dựng, mặc định về danh sách
+  nutVe.href = ve; if (ve === "#/do-thi") nutVe.lastChild.data = "Đồ thị";
+  goc.append(khung);
   async function nap() {
     let t;
     try { t = await lay("/wiki/trang?ten=" + encodeURIComponent(ten)); } catch (e) { khung.replaceChildren(khoiLoi(e, nap)); return; }
@@ -71,7 +78,7 @@ async function veMot(goc, ten) {
       h("div", { class: "hang" }, !t.chua_co_tep && nut("Sửa", () => sangSua(t.duong), { bt: "sua" }),
         t.qua_han && nut("Vẫn đúng", lamNut(async () => { await goi("POST", "/wiki/xu-ly", { viec: "van_dung", duong: t.duong }); nap(); }), { bt: "xong" }), !t.chua_co_tep && [h("a", { class: "nut", href: "#/do-thi/" + encodeURIComponent(t.duong) }, bieu("do_thi"), "Xem trong đồ thị"),
           thucDon("Tuỳ chọn cho ghi chú này", "ba_cham", () => [["sua", "Đổi tên", () => doiTen(t.duong, (d) => location.replace(dia(d)))], ["thu_muc", "Chuyển chỗ", () => chuyenCho(dc, (d) => location.replace(dia(d)))],
-            ["tep", "Mở ở trang Tệp", () => { location.hash = diaTrang(t.duong); }], ["xoa", "Xoá", () => boTep(dc, (coLai) => { location.hash = coLai ? dia(t.duong) : "#/wiki"; })]])])),
+            ["tep", "Mở ở trang Tệp", () => { location.hash = diaTrang(t.duong); }], ["xoa", "Xoá", () => boTep(dc, (coLai) => { location.hash = coLai ? dia(t.duong) : ve; })]])])),
     t.chu.trim() ? than : h("p", { class: "nho" }, "Ghi chú còn trống. Bấm Sửa để viết."),
     laNgay && ghiNhanh(nap),
     nguon.length > 0 && h("section", { class: "wiki-phan", "aria-label": "Nguồn" }, h("h3", {}, "Nguồn"), h("ol", { class: "wiki-nguon" }, nguon)),
@@ -121,8 +128,8 @@ async function veDanhSach(goc, xemTruoc) {
     doi: (ma) => { clearTimeout(hen); if (ma) oTim.value = ""; if (xemTruoc && ma !== CAN_XEM) history.replaceState(history.state, "", "#/wiki"); ma === CAN_XEM ? napSoat() : ma ? napNhom(ma.slice(1)) : napDs(); } });
   goc.append(khung.el); khung.ds.append(than);
   const datCot = () => khung.datLoc([{ ma: TAT_CA, ten: "Tất cả", bt: "luoi", so: tong }, { ma: CAN_XEM, ten: "Cần xem", bt: "hoi", so: can }, ...cacNhom.map(([t, n], i) => ({ ma: "/" + t, ten: t || "Chưa xếp", bt: "thu_muc", so: n, nhom: !i && "Thư mục" }))]);
-  // Mọi ghi chú, chỉ tên và ngày tạo, mới trước. Tài liệu của bot nằm ở trang Tệp, không phải ghi chú
-  const layHet = () => (het ??= lay("/wiki/do-thi").then((d) => d.cham.filter((x) => x[2] !== "Tài liệu").map(([duong, ten, , tao]) => ({ duong, ten, nhom: nhomCua(duong), sua: tao })).reverse()).catch((e) => { het = null; throw e; }));
+  // Mọi ghi chú, chỉ tên, thư mục và ngày tạo, mới trước
+  const layHet = () => (het ??= lay("/wiki/do-thi").then((d) => d.cham.map(([duong, ten, nhom, tao]) => ({ duong, ten, nhom, sua: tao })).reverse()).catch((e) => { het = null; throw e; }));
 
   const dong = (t) => h("li", {}, h("a", { href: dia(t.duong) }, h("strong", {}, t.ten), t.qua_han && h("span", { class: "huy cho" }, "Quá hạn"), h("span", { class: "nho phu" }, [thuMuc(t.duong), ngayGio(t.sua, { gon: true })].filter(Boolean).join(" · ")), t.doan && h("span", { class: "nho" }, doanVan(t.doan))));
   // con(): lấy phần chưa hiện, chỉ gọi khi bấm Xem tất cả
