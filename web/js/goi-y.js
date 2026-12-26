@@ -27,7 +27,7 @@ const CHUNG = [
 
 // Thẻ chào của lần đầu: Zero dùng được chưa, bắt đầu ở đâu. Đóng lại, hay đã có cuộc nào, là thôi hiện.
 function theChao(nguoi, dong) {
-  const batDau = "Gõ việc cần nhờ ở ô trên, hoặc bấm một câu mẫu.", dau = h("p", {}, "Zero đã sẵn sàng. " + batDau);
+  const batDau = "Gõ việc cần nhờ vào ô soạn, hoặc bấm một câu mẫu.", dau = h("p", {}, "Zero đã sẵn sàng. " + batDau);
   const than = nguoi.la_chu ? [dau, h("p", {}, "Muốn Zero đọc lịch, email, sổ bán hàng thì nối ở trang ", h("a", { href: "#/ung-dung" }, "Ứng dụng"), ".")]
     : [dau, h("p", {}, `Đây là Zero của riêng ${nguoi.ten}. Người khác không thấy chat và trí nhớ ở đây, riêng Chủ xem được khi cần.`), h("div", { class: "hang" }, h("p", {}, "Mật khẩu đang dùng do Chủ đặt."), nut("Đổi mật khẩu", hopMatKhau))];
   if (nguoi.la_chu) lay("/model").then(({ may: [m] }) => { dau.textContent = `Zero đã sẵn sàng, đang dùng ${m.chon.find((x) => x.ma && x.ma === m.model)?.ten || m.model || m.ten}. ${batDau}`; }, () => {});
@@ -119,7 +119,7 @@ function taoBan(d, nguoi, boNao) {
   const dongCua = (k) => { const v = r[k]; return v.ds.length + (k === "hom" && v.ke ? 1 : 0); };
 
   function ve(coTro) { // coTro: [thẻ, dòng thứ mấy] vừa bấm bằng phím ở đó
-    d.chao(); d.mat(r.can.so ? "can" : buoiNay()[1] === "khuya" ? "khuya" : "ranh"); // có việc đợi bấm thì mặt trứng tỉnh ra
+    d.chao(); d.mat(buoiNay()[1] === "khuya" ? "khuya" : "ranh"); // chào thì mặt hiền, dù có việc đợi bấm: số việc đã nằm trên bàn
     const x = anh();
     for (const k in THE) {
       const c = cac[k], v = r[k], dau_ = JSON.stringify([v, x, k === "khach" && v.ds.map((m) => m.tu && cho(m.tu))]);

@@ -6,9 +6,9 @@ export const oSo = ({ ten, so, dv, giai, voi, them, canh }) => h("div", { class:
   voi && h("dd", { class: "o-voi" + (voi.tot == null ? "" : voi.tot ? " tot" : " xau") }, voi.len != null && bieu(voi.len ? "len" : "xuong", 14), voi.chu), giai && h("dd", { class: "nho" }, giai));
 export const cacSo = (ds) => h("dl", { class: "cac-so" }, ds.filter(Boolean).map(oSo));
 
-// So hai kỳ bằng lời: "Hơn kỳ trước 3". cao: tăng là tốt (true), là xấu (false), hay không nói tốt xấu (null)
+// So hai kỳ bằng lời: "Thêm 3 so với kỳ trước". cao: tăng là tốt (true), là xấu (false), hay không nói tốt xấu (null)
 export function voiTruoc(nay, truoc, { viet = String, cao = null, ky = "kỳ trước" } = {}) {
   if (nay == null || truoc == null) return null;
   const d = nay - truoc;
-  return d === 0 ? { chu: `Bằng ${ky}` } : { chu: `${d > 0 ? "Hơn" : "Kém"} ${ky} ${viet(Math.abs(d))}`, len: d > 0, tot: cao == null ? null : (d > 0) === cao };
+  return d === 0 ? { chu: `Bằng ${ky}` } : { chu: `${d > 0 ? "Thêm" : "Bớt"} ${viet(Math.abs(d))} so với ${ky}`, len: d > 0, tot: cao == null ? null : (d > 0) === cao };
 }

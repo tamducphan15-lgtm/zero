@@ -184,7 +184,7 @@ def test_ban_ve_muon_thi_o_soan_va_the_dung_yen(trinh_duyet, dia_chi, tam, khach
             assert t.locator(".t-khach").is_visible()  # đã mở một lần thì khung có trước khi số về
         expect(t.locator(".t-khach")).to_contain_text("Chị Hà")
         t.wait_for_timeout(500)
-        assert t.locator(".soan-the").bounding_box() == o and o["y"] + o["height"] < cao * 0.6
+        assert t.locator(".soan-the").bounding_box() == o and (o["y"] + o["height"] < cao * 0.6 if rong > 860 else 0 < cao - o["y"] - o["height"] <= 16)
         assert sum(e[0] for e in t.evaluate("xo")) < 0.02, t.evaluate("xo")
         assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
     x.close()

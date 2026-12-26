@@ -34,7 +34,7 @@ async function ve(goc) {
   const laChu = phien.toi.nguoi.la_chu, ds = h("ul", { class: "ds-the" }), oRac = h("div");
   const chonZip = h("input", { type: "file", accept: ".zip", class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhapZip(chonZip.files[0]); chonZip.value = ""; } });
   const nutZip = nut("Nhập từ tệp zip", () => chonZip.click(), { bt: "nhap_vao" });
-  goc.append(h("p", { class: "dan" }, "Trí nhớ, ghi chú và ứng dụng cũng riêng từng bộ não. ", laChu ? `Chỉ ${anh()} hỏi chéo được: đang ở bộ não này, nhắc tên bộ não kia trong câu hỏi.` : "Đổi bộ não ở góc trên."));
+  goc.append(h("p", { class: "dan" }, "Trí nhớ, ghi chú và ứng dụng cũng riêng từng bộ não. ", laChu ? `Chỉ ${anh()} hỏi chéo được: đang ở bộ não này, nhắc tên bộ não kia trong câu hỏi.` : "Đổi bộ não: bấm tên mình ở cuối thanh bên."));
   const cThuMuc = h("input", { type: "file", webkitdirectory: "", class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { const ds = [...cThuMuc.files].filter((f) => tepThat(f.webkitRelativePath)); cThuMuc.value = ""; ds.length ? hopTaiLen(ds) : bao("Thư mục này không có tệp nào."); } });
   const nutTai = nut("Tải thư mục lên", () => cThuMuc.click(), { bt: "tai_len" });
   goc.append(h("div", { class: "hang" }, laChu && nut("Tạo bộ não", hopTao, { bt: "them" }), nutTai, cThuMuc, laChu && [nut("Mở thư mục có sẵn", () => chonThuMuc("Mở thư mục có sẵn", "Dùng thư mục này", moThuMuc), { bt: "thu_muc" }), nutZip, chonZip]));

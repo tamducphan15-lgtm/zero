@@ -332,10 +332,12 @@ def test_viet_tiep_ma_man_con_cho_thi_man_dung_yen(p):  # noqa: F811
     p.wait_for_timeout(350)  # lúc gửi câu đầu còn đang trượt
     cho = "document.querySelector('.zero .van-ban').getBoundingClientRect().top"
     truoc = p.evaluate(cho)
+    # canh suốt quãng nối: chữ đang dở ở nguyên tới khi chữ mới nối vào, không lúc nào bài trống. Đo một lần sau khi bấm thì lúc máy nhanh chữ mới đã về trước khi kịp đo.
+    p.evaluate("() => { window.__trong = 0; new MutationObserver(() => { const e = document.querySelector('.zero .van-ban'); if (!e || !e.textContent.startsWith('Đang làm')) window.__trong++; }).observe(document.body, { subtree: true, childList: true, characterData: true }); }")
     nut.click()
     expect(p.locator(".dang-chay")).to_be_visible()
-    assert "dở" in p.locator(".zero .van-ban").text_content()  # chữ đang dở ở nguyên tới khi chữ mới nối vào
     expect(p.locator(".zero .van-ban")).to_contain_text("không lặp lại phần đã viết", timeout=15_000)
+    assert p.evaluate("window.__trong") == 0
     assert abs(p.evaluate(cho) - truoc) < 2
 
 

@@ -31,10 +31,10 @@ colors:
   chu-than-dark: "#E5E3DA"
   chu-phu-dark: "#C2C0B6"
   chu-mo-dark: "#B5B3AA"
-  nhan-chu-dark: "#E89273"
-  do-dark: "#F08A84"
-  vang-dark: "#D9A44A"
-  la-dark: "#7FB98C"
+  nhan-chu-dark: "#EE9F82"
+  do-dark: "#F5A19B"
+  vang-dark: "#E6BC72"
+  la-dark: "#9CCBA8"
   lien-ket-dark: "#A3C4E0"
   code-bg-dark: "#1F1E1D"
 typography:
@@ -174,6 +174,7 @@ Mọi màu đổi theo tông đều đi qua biến. Tên ngắn, tiếng Việt,
 - Người dùng đổi được màu nhấn (sáu màu): bốn biến trên đổi theo, nên đừng gõ thẳng mã cam.
 
 ### Trạng thái và đường kẻ
+- Chữ trong huy hiệu dùng **`--huy-do`**, **`--huy-vang`**, **`--huy-la`**, **`--huy-cam`**: tông tối cần sáng hơn một nấc vì nằm trên nền nhạt cùng màu.
 - **`do`**, **`vang`**, **`la`**: lỗi hay nguy hiểm, cần để ý, xong. Mỗi màu kèm nền nhạt (`--do-nhat`) và viền (`--do-ke`). Chỉ dùng khi có nghĩa.
 - **`--ke`** đường kẻ mảnh, **`--ke-nut`** viền nút phụ, **`--ke-dam`** viền ô nhập (đủ 3:1), **`vong`** vòng nhìn bàn phím.
 
@@ -203,21 +204,22 @@ Chữ có chân không đậm quá 500 ở tiêu đề. Số luôn đứng thẳ
 ## Layout
 
 **Thanh bên** rộng 288px (kéo được 240 tới 360, thu còn 52px chỉ hình), từ trên xuống:
-1. Chữ Zero kèm lòng đỏ, nút thu.
+1. Chữ Zero kèm quả trứng nhỏ không vẽ mặt, nút thu.
 2. **Cuộc mới** (dòng cam duy nhất), rồi Tìm (Ctrl K).
-3. Các trang: Trò chuyện (mở danh sách mọi cuộc), Việc, Của tôi, Chuyên gia, Team, Khách; rồi hai dòng gập Bộ não và Năng lực, mỗi lúc một nhóm mở. Nhóm tự mở theo trang đang xem thì về Trò chuyện là gập lại, nhường chỗ cho Gần đây; nhóm người ta tự bấm mở thì nhớ.
-4. **Các cuộc**: Dự án, Đã ghim, Gần đây (chỉ tên), Xem tất cả. Có mặt ở mọi trang. Mục 3 và 4 cuộn chung.
-5. Đáy, ghim: dòng "N việc cần anh" khi có việc đợi, thẻ người dùng, chuông. Bấm thẻ mở thực đơn: bộ não, Model, Máy này, Cài đặt, Tài khoản, tông màu, Đăng xuất.
+3. Các trang: Trò chuyện (mở danh sách mọi cuộc), Việc, Của tôi, Khách, Chuyên gia (Team và Văn phòng là thẻ của trang này); rồi hai dòng gập Bộ não và Năng lực, mỗi lúc một nhóm mở. Nhóm tự mở theo trang đang xem thì về Trò chuyện là gập lại, nhường chỗ cho Gần đây; nhóm người ta tự bấm mở thì nhớ.
+4. **Dự án**: một dòng gập kèm số, mặc định gập, nhớ trạng thái; dấu cộng hiện khi rê.
+5. **Gần đây**: chỉ tên, cuộc ghim đứng đầu với hình ghim nhỏ, rồi Xem tất cả. Có mặt ở mọi trang. Mục 3 tới 5 cuộn chung một dòng. Lúc mọi nhóm đều gập phải thấy trọn ít nhất 8 cuộc ở 1536x776, 9 ở 1280x800, 7 ở 1366x768, 5 ở 1280x600 (có bài kiểm): thêm gì vào thanh bên thì phải bớt thứ khác. Cửa sổ thấp dưới 700px thì dòng khít lại còn 28px.
+6. Đáy, đứng yên: thẻ người dùng, chuông. Bấm thẻ mở thực đơn: bộ não, Model, Máy này, Cài đặt, Tài khoản, tông màu, Đăng xuất.
 
-Con số "cần anh" chỉ nói ở đáy thanh bên và trên Bàn sáng nay. Lời báo nổi đứng ngay trên thẻ người dùng, không che nội dung.
+Con số "cần anh" là số cam ở mục Việc (bấm là tới đúng danh sách đó) và trên Bàn sáng nay. Lời báo nổi đứng giữa đáy phần trang, một dòng; trang có ô soạn ở đáy thì ngay trên ô soạn.
 
-**Phần trang** (`dungKhung` ở `chinh.js`): tên trang, nút (i), nút chính bên phải; hàng thẻ con gạch chân mảnh; rồi nội dung. Tất cả chung một cột giữa trang: 56rem cho danh sách (`--cot-ds`), 46rem cho Trò chuyện (`--cot-doc`), rộng hơn cho Khách, Của tôi, Tệp. Mở riêng một mục thì đầu trang chỉ còn đường về danh sách. Đồ thị, Văn phòng, hộp thư, phiên code ăn hết phần dưới đầu trang. Trang Khách ở màn dưới 1440px tự thu thanh bên cho đủ ba cột.
+**Phần trang** (`dungKhung` ở `chinh.js`): tên trang, nút (i), nút chính bên phải; hàng thẻ con gạch chân mảnh; rồi nội dung. Tất cả chung một cột giữa trang: 56rem cho danh sách (`--cot-ds`), 46rem cho Trò chuyện (`--cot-doc`), rộng hơn cho Khách, Của tôi, Tệp. Mở riêng một mục (`.trang-con`): đường về danh sách, rồi tên mục 28px có chân đứng thẳng trên giấy, các phần sau ngăn bằng đường kẻ; thẻ chỉ còn cho danh sách nằm trong một phần. Đồ thị, Văn phòng, hộp thư, phiên code ăn hết phần dưới đầu trang. Trang Khách ở màn dưới 1440px tự thu thanh bên cho đủ ba cột.
 
 **Trang danh sách** (`khungDs` ở `dom.js`): ô tìm hết bề rộng, một hàng viên lọc, rồi danh sách. Bày tối đa năm viên, luôn có Tất cả và viên đang chọn, phần còn lại vào viên Thêm; điện thoại thì cả hàng vuốt ngang. Viên có số 0 tự ẩn, viên đang chọn nằm trong địa chỉ. Danh sách là các dòng ngăn bằng đường kẻ mảnh, hoặc thẻ trắng viền mảnh; không lồng thẻ trong thẻ. Mỗi dòng bày một nút hay dùng, còn lại vào nút ba chấm.
 
 **Trang trống**: mặt trứng 64px, một câu, một nút, đứng giữa cột (`conTrong`). Lọc không ra gì thì một dòng chữ.
 
-**Màn chào**: lời chào có chân cạnh mặt trứng, ô soạn 46rem, hàng gợi ý, rồi Bàn sáng nay (Cần bấm, Khách đang đợi, Hôm nay, mỗi phần một con số dẫn đầu và nhiều nhất ba dòng bấm được ngay). Thứ về muộn chỉ điền vào chỗ sẵn.
+**Màn chào**: lời chào có chân cạnh mặt trứng, ô soạn 46rem, hàng gợi ý, rồi Bàn sáng nay (Cần bấm, Khách đang đợi, Hôm nay, mỗi phần một con số dẫn đầu và nhiều nhất ba dòng bấm được ngay). Thứ về muộn chỉ điền vào chỗ sẵn. Điện thoại: lời chào, gợi ý và Bàn cuộn chung, ô soạn đứng ở đáy.
 
 **Trò chuyện**: câu của người có bong bóng `mat-re`; câu của Zero nằm thẳng trên trang, chữ có chân. Gửi xong thì câu hỏi lên đầu màn và màn đứng yên.
 
@@ -269,11 +271,11 @@ Cao 36px, chữ 14px đậm 500, bo 10px.
 
 ### Cards
 - **Thẻ** (`.the-kinh`): nền `mat`, bo 12px, đệm 18px, viền mảnh. Bấm được thì rê viền đậm hơn, không nhấc lên. Đang tắt thì chữ mờ, vẫn đọc được.
-- **Ô số** (`web/js/o-so.js`): nhãn 14px, con số có chân 28px, dòng so kỳ trước. Trang số mở đầu bằng một câu kết luận.
+- **Ô số** (`web/js/o-so.js`): nhãn 14px, con số có chân 28px, dòng so kỳ trước ("Thêm 19 so với 7 ngày trước"). Các ô là cột chữ ngăn bằng đường kẻ dọc như Bàn sáng nay, không nền. Trang số mở đầu bằng một câu kết luận.
 - **Hình ứng dụng** (`web/js/hinh-ung-dung.js`): nét màu riêng của từng ứng dụng trên nền nhạt cùng màu, không chép logo của hãng.
 
 ### Navigation
-- Mục thanh bên: cao 34px (điện thoại 44px), hình 18px, chữ 14px. Rê `mat-re`, đang ở `mat-chon` với chữ chính. Số chưa xem là viên xám; không tô cam cả dòng.
+- Mục thanh bên: cao 32px (điện thoại 44px), hình 18px, chữ 14px. Rê `mat-re`, đang ở `mat-chon` với chữ chính. Số chưa xem là viên xám, riêng việc cần người bấm thì số cam; không tô cam cả dòng. Thu gọn thì chỉ một chấm ở góc hình.
 
 ### Dialog
 - Nền `mat`, bo 16px, đệm 24px, tiêu đề có chân 20px, không đường kẻ dưới đầu hộp. Màn đăng nhập là cổng: quả trứng đứng trên mép hộp, tới ô mật khẩu thì nhắm mắt.
@@ -286,6 +288,7 @@ Cao 36px, chữ 14px đậm 500, bo 10px.
 - Cỡ: 20px đầu câu trả lời, 22px trong dòng chữ, 30px ở thẻ người dùng, 32px ở danh sách, 48px ở thẻ, 72px ở hồ sơ, 96px ở màn đăng nhập.
 - Màu lòng đỏ gán theo thứ tự lập, hết tám màu mới lặp; màu của Zero để riêng cho Zero. Người có ảnh thì ảnh cắt hình quả trứng.
 - Nét mặt theo việc thật (bảy tâm trạng `TAM`): đang làm thì cúi mày và khẽ lắc, xong thì cười, hỏng thì mếu, khuya thì lim dim. Đổi nét mặt thì nhún một cái. Rảnh thì đứng yên, không cử động cho vui mắt.
+- Không nét nào chúc lông mày vào giữa (đọc ra cau có). Dưới 40px thì bỏ lông mày. Quả trứng cạnh lời chào chỉ bình thản hay lim dim, dù có bao nhiêu việc đợi bấm.
 
 ### Đồ thị tri thức (thành phần riêng)
 - Khoang não kiểu galaxy (câu 79, câu 135) giữ hình và chuyển động, pha lại màu cho hợp giấy và than ấm: nền `--brain-bg`, mép `--brain-vignette`, nhãn `--brain-ink`, vùng nóng `--brain-ink-hot`, bảng nổi `--brain-glass`. Văn phòng 3D cũng vậy: tường, sàn nâu gỗ, đèn vàng.

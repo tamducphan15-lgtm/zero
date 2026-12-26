@@ -14,6 +14,11 @@ from pathlib import Path
 
 import httpx
 import pytest
+from playwright.sync_api import expect
+
+# Mặc định trình duyệt thử đợi 5 giây. Lúc máy đông (nhiều người làm cùng lúc, mỗi lượt lại mở một Claude giả) thì các bước sau câu trả lời
+# về trễ hơn thế và mỗi lượt lại trượt một bài khác nhau. Bài đạt không chậm đi; chỉ bài trượt đợi lâu hơn. Tốc độ thật đo ở bài có mốc riêng.
+expect.set_options(timeout=15_000)
 import uvicorn
 
 from zero import kho, luot

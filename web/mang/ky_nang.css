@@ -33,5 +33,5 @@
 .kn-bai { max-height: 460px; overflow-y: auto; }
 .kn-ban { max-height: 55dvh; overflow-y: auto; }
 .kn-tep { max-height: 65dvh; overflow: auto; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--fs-13)/1.5 var(--mono); }
-.ud-dau > div > .hang + h2 { margin-top: var(--space-6); }
+.ud-dau > div > .hang + :is(h1, h2) { margin-top: var(--space-6); }
 .kn-dong.tat, .kn-dong.tat > * { opacity: 1; }

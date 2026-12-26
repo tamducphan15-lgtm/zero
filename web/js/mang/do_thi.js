@@ -104,7 +104,7 @@ async function ve(goc, con) {
   async function nap() {
     const r = await fetch("/api/wiki/do-thi", { headers: { "X-Bo-Nao": phien.boNao, ...(etag && { "If-None-Match": etag }) }, credentials: "same-origin" });
     if (r.status === 304) return;
-    if (!r.ok) throw { loi: "Chưa lấy được đồ thị.", cach_sua: "Kiểm tra Zero còn đang mở rồi thử lại." };
+    if (!r.ok) throw { loi: "Chưa lấy được đồ thị.", cach_sua: "Đợi vài giây rồi thử lại." };
     etag = r.headers.get("ETag");
     const d = await r.json();
     if (!song) return;

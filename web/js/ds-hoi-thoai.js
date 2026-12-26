@@ -1,4 +1,4 @@
-// Các cuộc trò chuyện. Hai dáng của cùng một danh sách: "Gần đây" trên thanh bên (chỉ tên), và trang Mọi cuộc (tìm, Đã cất, thùng rác 30 ngày). Cả hai mở, đổi tên tại chỗ, ghim và kéo xếp được.
+// Các cuộc trò chuyện. Hai dáng của cùng một danh sách: "Gần đây" trên thanh bên (chỉ tên, cuộc ghim đứng đầu), và trang Mọi cuộc (tìm, Đã cất, thùng rác 30 ngày). Cả hai mở, đổi tên tại chỗ, ghim và kéo xếp được.
 import { h, bieu, nut, nutHinh, bao, baoLoi, hoiXoa, gonTen, khungDs } from "./dom.js";
 import { goi, lay, phien } from "./goi.js";
 import { thucDon } from "./tep/xem.js";
@@ -17,9 +17,10 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
   const moiCua = () => (cua ? (cua.duAn ? "da." : "cg.") + cua.ma : null); // cuộc mới ở chỗ đang xem
   const oTim = h("input", { type: "search", placeholder: "Tìm trong các cuộc", "aria-label": "Lọc danh sách cuộc, tìm cả trong nội dung", oninput: () => { clearTimeout(hen); hen = setTimeout(lamMoi, 200); } });
   const khung = h("div", { class: "ht-ds" + (day ? " ht-day" : ""), style: "visibility:hidden" });
-  const oCua = h("div", { class: "ht-cua", hidden: true }), duAn = oDuAn();
+  const oCua = h("div", { class: "ht-cua", hidden: true }), duAn = day ? null : oDuAn(); // khung đặt duAn.el vào dưới các trang
   const xemHet = h("a", { class: "ht-het", href: "#/cac-cuoc" }, "Xem tất cả");
-  const el = h("aside", { class: "cot-ht", "aria-label": "Các cuộc trò chuyện" }, oCua, duAn.el, khung, xemHet);
+  const noi = h("p", { class: "an-mat", role: "status" }); // việc đổi ngay trên màn thì mắt đã thấy, chỉ trình đọc màn hình cần nghe
+  const el = h("aside", { class: "cot-ht", "aria-label": "Các cuộc trò chuyện" }, oCua, khung, xemHet, noi);
   if (day) {
     const k = khungDs({ nhan: "Lọc các cuộc", tim: oTim, nut: nut("Cuộc mới", () => moCuoc(null), { bt: "them", kieu: "nut-xac-nhan" }), doi: (ma) => { if (ma !== kho) { kho = ma; ds = []; oTim.value = ""; ve(); lamMoi(); } } });
     k.ds.append(khung); day.goc.append(k.el);
@@ -43,20 +44,23 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
   }
   const nhom = (c) => {
     if (kho) return TEN_KHO[kho];
-    if (c.ghim && !oTim.value) return "Đã ghim";
     if (!day) return "Gần đây";
+    if (c.ghim && !oTim.value) return "Đã ghim";
     const n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(c.luc).setHours(0, 0, 0, 0)) / 864e5);
     return n <= 0 ? "Hôm nay" : n === 1 ? "Hôm qua" : n <= 7 ? "7 ngày qua" : "Cũ hơn";
   };
 
-  const lam = (ma, than, noi, nguoc) => async () => {
+  // xong: câu báo kèm Hoàn tác; doc: câu chỉ để nghe
+  const lam = (ma, than, xong, nguoc, doc) => async () => {
     try { await goi("PATCH", CUOC(ma), than); } catch (e) { return baoLoi(e); }
-    if (noi) bao(noi, { hoanTac: async () => { await goi("PATCH", CUOC(ma), nguoc); await doiXong(); } });
+    if (doc) noi.textContent = doc;
+    if (xong) bao(xong, { hoanTac: async () => { await goi("PATCH", CUOC(ma), nguoc); await doiXong(); } });
     doiXong();
   };
   const taiVe = (c) => `/api${duong(c.ma)}/xuat?bo_nao=${phien.boNao}`;
+  const ghim = (c) => ["cam", c.ghim ? "Bỏ ghim" : "Ghim lên đầu", lam(c.ma, { ghim: !c.ghim }, null, null, `${c.ghim ? "Đã bỏ ghim" : "Đã ghim"} ${c.ten || CHUA_TEN}`)];
   const viec = (c) => kho === "rac" ? [["thu_lai", "Lấy lại", () => layLai(c)], ["xoa", "Xoá hẳn", () => hoiXoa(`Xoá hẳn "${c.ten}"?`, "Mọi tin trong cuộc này mất luôn, không lấy lại được. Tệp Zero đã làm vẫn còn ở trang Tệp.", "Xoá hẳn", async () => { await goi("DELETE", CUOC(c.ma)); doiXong(); })]]
-    : c.nguoi ? [["cam", c.ghim ? "Bỏ ghim" : "Ghim lên đầu", lam(c.ma, { ghim: !c.ghim })], ["tai_ve", "Xuất ra tệp", taiVe(c)]] : [["sua", "Đổi tên", () => { dangSua = c.ma; ve(); }], ["cam", c.ghim ? "Bỏ ghim" : "Ghim lên đầu", lam(c.ma, { ghim: !c.ghim })], ["cham", c.chua_doc ? "Đánh dấu đã đọc" : "Đánh dấu chưa đọc", lam(c.ma, { da_doc: c.chua_doc })],
+    : c.nguoi ? [ghim(c), ["tai_ve", "Xuất ra tệp", taiVe(c)]] : [["sua", "Đổi tên", () => { dangSua = c.ma; ve(); }], ghim(c), ["cham", c.chua_doc ? "Đánh dấu đã đọc" : "Đánh dấu chưa đọc", lam(c.ma, { da_doc: c.chua_doc }, null, null, `${c.chua_doc ? "Đã đọc" : "Chưa đọc"}: ${c.ten || CHUA_TEN}`)],
       ["thu_muc", c.du_an ? "Chuyển dự án" : "Đưa vào dự án", () => chuyenDuAn(c, doiXong)], ["tai_ve", "Xuất ra tệp", taiVe(c)], ["cat", c.cat_luc ? "Đưa ra lại" : "Cất đi", lam(c.ma, { cat: !c.cat_luc }, c.cat_luc ? `Đã đưa ra lại "${gonTen(c.ten)}".` : `Đã cất "${gonTen(c.ten)}".`, { cat: !!c.cat_luc })], ["xoa", "Xoá", () => xoa(c)]];
 
   function veDong(c) {
@@ -66,20 +70,20 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
       const o = h("input", { type: "text", value: c.ten || "", "aria-label": "Tên mới", maxlength: "200", class: "ht-sua" });
       const thoi = async (ghi) => {
         if (xong) return; xong = true; dangSua = null;
-        const moi = o.value.trim();
+        const moi = o.value.trim(); if (document.activeElement === o) cho = { ma: c.ma, i: viTri(li) }; // xong bằng phím thì con trỏ về nút của dòng, bấm ra chỗ khác thì thôi
         if (!ghi || !moi || moi === c.ten) return ve();
         doiTen(c.ma, moi);
       };
       o.addEventListener("keydown", (e) => { if (e.isComposing) return; if (e.key === "Enter") thoi(true); if (e.key === "Escape") { e.stopPropagation(); thoi(false); } });
       o.addEventListener("blur", () => thoi(true));
       setTimeout(() => { o.focus(); o.select(); });
-      return h("li", { class: "ht-dong" }, o);
+      const li = h("li", { class: "ht-dong" }, o); return li;
     }
     const chuaDoc = c.chua_doc && !c.viec && c.ma !== chon && !c.dang_chay;
     const phu = day && (c.doan || [c.nguoi, c.ten_du_an, c.chuyen_gia, oTim.value && c.cat_luc && "Đã cất", kho === "rac" ? `còn ${Math.max(1, Math.ceil(30 - (Date.now() - new Date(c.rac_luc)) / 864e5))} ngày` : ngayGio(c.luc, { gon: true })].filter(Boolean).join(" · "));
     const li = h("li", { class: "ht-dong" + (c.ma === chon ? " dang-chon" : "") + (chuaDoc ? " chua-doc" : ""), "data-ma": c.ma },
       h("a", { href: "#/tro-chuyen/" + encodeURIComponent(c.ma) + (c.tin ? "/" + c.tin : ""), title: ten, "aria-current": c.ma === chon ? "page" : null },
-        h("span", { class: "ht-ten" }, ten, chuaDoc && h("span", { class: "an-mat" }, ", chưa đọc")), c.dang_chay ? h("span", { class: "ht-chay" }, h("i"), h("span", { class: day ? "" : "an-mat" }, "Đang làm")) : phu && h("span", { class: "ht-luc" + (c.doan ? " ht-doan" : "") }, phu)),
+        h("span", { class: "ht-ten" }, ten, c.ghim && !day && h("span", { class: "an-mat" }, ", đã ghim"), chuaDoc && h("span", { class: "an-mat" }, ", chưa đọc")), c.ghim && !day && !kho && h("i", { class: "ht-ghim" }, bieu("cam", 14)), c.dang_chay ? h("span", { class: "ht-chay" }, h("i"), h("span", { class: day ? "" : "an-mat" }, "Đang làm")) : phu && h("span", { class: "ht-luc" + (c.doan ? " ht-doan" : "") }, phu)),
       !cua?.phong && h("span", { class: "ht-nut" }, thucDon("Việc với " + ten, "ba_cham", () => viec(c))));
     if (c.ghim && !kho && !oTim.value) keoXep(li);
     return li;
@@ -95,15 +99,29 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
       if (keo !== li) li[e.offsetY > li.offsetHeight / 2 ? "after" : "before"](keo);
     });
     li.addEventListener("dragend", async () => {
-      const ma = [...li.parentNode.children].map((x) => x.dataset.ma);
+      const ma = [...li.parentNode.children].map((x) => x.dataset.ma).filter((x) => tim(x)?.ghim); // dưới các cuộc ghim là cuộc thường
       li.classList.remove("dang-keo"); keo = null;
       ds = [...ma.map(tim), ...ds.filter((c) => !ma.includes(c.ma))];
       try { await goi("POST", "/cuoc/xep", { cuoc: ma }); day?.doiXong(); } catch (e) { baoLoi(e); lamMoi(); }
     });
   }
 
+  // Vẽ lại danh sách là dòng cũ đi mất, con trỏ rơi về đầu trang. Nhớ nó đang ở dòng nào, rồi trả về đúng dòng đó; dòng đã đi thì dòng đứng thay chỗ
+  let cho = null; // chỗ của dòng vừa đổi tên bằng phím: lúc đó con trỏ nằm trong ô nhập
+  const cacDong = () => [...khung.querySelectorAll(".ht-dong")], viTri = (li) => cacDong().indexOf(li);
+  function nhoCho() {
+    const li = document.activeElement?.closest(".ht-dong");
+    if (li && khung.contains(li) && !li.querySelector(".ht-sua")) return { ma: li.dataset.ma, i: viTri(li), ten: document.activeElement.matches("a") };
+    return cho;
+  }
+  function traCho(c) {
+    if (!c || dangSua !== null || document.querySelector("dialog[open]") || document.activeElement !== document.body) return;
+    const ds = cacDong(), li = ds.find((x) => x.dataset.ma === c.ma) || ds[Math.min(c.i, ds.length - 1)];
+    li?.querySelector(c.ten ? "a" : ".ht-nut button")?.focus({ preventScroll: true }); cho = null;
+  }
+
   function ve() {
-    const con = [];
+    const con = [], giu = nhoCho();
     let ten = "", ul;
     const tuLam = kho || oTim.value ? [] : ds.filter((c) => c.viec && !c.ghim), // chuông đã báo kết quả, trang Mọi cuộc giữ để tìm lại
       thuong = ds.filter((c) => !tuLam.includes(c)), bay = day || cua ? thuong : thuong.slice(0, GAN + thuong.filter((c) => c.ghim).length);
@@ -114,8 +132,9 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
     }
     khung.replaceChildren(...(con.length ? con : [h("p", { class: "nho" }, oTim.value ? "Không thấy cuộc nào khớp." : kho === "rac" ? "Thùng rác trống. Cuộc đã xoá nằm đây 30 ngày." : kho ? "Chưa cất cuộc nào." : "Chưa có cuộc nào.")]));
     if (day && tuLam.length) khung.append(h("details", { class: "ht-viec", open: moViec, ontoggle: (e) => { moViec = e.target.open; } }, h("summary", {}, bieu("mui_ten", 14), "Việc Zero tự làm", h("small", {}, tuLam.length)), h("ul", {}, tuLam.map(veDong))));
+    traCho(giu);
     xemHet.hidden = !!cua || !ds.length;
-    duAn.hien(!cua && !day);
+    duAn?.nap();
     if (chon) baoTen((tenChon = tim(chon)?.ten || tenChon) || CHUA_TEN);
   }
 
@@ -129,7 +148,7 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
   }
 
   async function lamMoi() {
-    const lan = ++lanTai, cungDuAn = daTai || day || lay("/du-an").catch(() => {}); // lần đầu thì hiện cùng lúc với khối Dự án nằm trên, để khối đó về sau không đẩy các cuộc xuống
+    const lan = ++lanTai, cungDuAn = daTai || day || duAn.nap(); // lần đầu thì hiện cùng lúc với các dự án nằm trên, để chúng về sau không đẩy các cuộc xuống
     try {
       const r = cua?.phong ? (await lay("/team")).ds.map((p) => ({ ma: p.ma, ten: p.ten, luc: p.luc, dang_chay: p.dang })) : await lay((cua ? `/${cua.duAn ? "du-an" : "chuyen-gia"}/${cua.ma}/cuoc?` : `/hoi-thoai?kho=${kho}&`) + "tim=" + encodeURIComponent(oTim.value.trim()));
       if (!daTai) await cungDuAn;
@@ -141,16 +160,21 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
   // Cuộc khác còn chạy nền thì lâu lâu xem lại để dấu "Đang làm" tắt đúng lúc.
   if (!day) setInterval(() => { if (!document.hidden && ds.some((c) => c.dang_chay && c.ma !== chon)) lamMoi(); }, 4000);
 
+  // Dòng Dự án sáng lên khi đang ở trang một dự án, hay ở một cuộc nằm trong dự án
+  let daMo = null;
+  const toDuAn = () => duAn.chon(daMo || cua?.duAn && cua.ma);
+
   return {
-    el, lamMoi, datTen, ganDay: () => (cua || kho || oTim.value ? [] : ds.filter((c) => !c.viec && c.ma !== chon).sort((a, b) => (a.luc < b.luc ? 1 : -1)).slice(0, 3)), // cho Ctrl K
+    trangDuAn(ma) { daMo = ma; toDuAn(); },
+    el, duAn: duAn?.el, lamMoi, datTen, ganDay: () => (cua || kho || oTim.value ? [] : ds.filter((c) => !c.viec && c.ma !== chon).sort((a, b) => (a.luc < b.luc ? 1 : -1)).slice(0, 3)), // cho Ctrl K
     viec: () => (tim(chon) ? viec(tim(chon)) : []),
     daDoc(ma) { goi("PATCH", CUOC(ma), { da_doc: true }).catch(() => {}); if (tim(ma)?.chua_doc) doi(ma, { chua_doc: false }); },
     cua(c) {
       if (c?.ma === cua?.ma) return;
-      cua = c; ds = []; oTim.value = ""; kho = "";
+      cua = c; toDuAn(); ds = []; oTim.value = ""; kho = "";
       oCua.hidden = !c;
       oCua.replaceChildren(...(c ? [h("a", { class: "nut-chu", href: "#/tro-chuyen" }, bieu("mui_ten", 14), "Về Zero"), h("div", {}, h("strong", {}, c.ten), !c.phong && nutHinh("them", "Cuộc mới với " + c.ten, () => moCuoc(moiCua())))] : []));
-      khung.replaceChildren(); duAn.hien(!cua); lamMoi();
+      khung.replaceChildren(); lamMoi();
     },
     chon(ma) { if (ma !== chon) tenChon = null; chon = ma; if (dangSua === null) ve(); },
     dangChay(ma, co) { const c = tim(ma); if (c && c.dang_chay !== co) doi(ma, { dang_chay: co }); },

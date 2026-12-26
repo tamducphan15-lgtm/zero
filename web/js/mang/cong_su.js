@@ -84,7 +84,7 @@ const di = (con) => { location.hash = "#/chuyen-gia" + (con ? "/" + con : ""); }
 
 async function ve(goc, con) {
   try {
-    if (con === "moi") { const o = h("section", { class: "the-kinh" }); escDong(o, () => { if (![...o.querySelectorAll("input[type=text], textarea")].some((x) => x.value.trim())) { veNut = true; di(""); } else bao("Đang viết dở. Bấm Thôi nếu muốn bỏ."); }); goc.append(o); o.append(...[h("h2", {}, "Thêm chuyên gia"), await mau({}, (t) => goi("POST", D, t), (kq) => { di(kq?.ma && !kq.cho ? kq.ma : ""); if (kq?.cho) bao("Đã gửi Quản lý duyệt."); else if (kq?.ma) bao(`Đã có ${kq.ten}. Thêm bảng giá, quy định hay mẫu ở phần Tài liệu riêng để ${kq.ten} làm đúng.`, { lau: 9000 }); }, "Tạo")]); goc.querySelector("input[required]").focus(); return; }
+    if (con === "moi") { const o = h("section", { class: "the-kinh" }); escDong(o, () => { if (![...o.querySelectorAll("input[type=text], textarea")].some((x) => x.value.trim())) { veNut = true; di(""); } else bao("Đang viết dở. Bấm Thôi nếu muốn bỏ."); }); goc.append(o); o.append(...[h("h1", {}, "Thêm chuyên gia"), await mau({}, (t) => goi("POST", D, t), (kq) => { di(kq?.ma && !kq.cho ? kq.ma : ""); if (kq?.cho) bao("Đã gửi Quản lý duyệt."); else if (kq?.ma) bao(`Đã có ${kq.ten}. Thêm bảng giá, quy định hay mẫu ở phần Tài liệu riêng để ${kq.ten} làm đúng.`, { lau: 9000 }); }, "Tạo")]); goc.querySelector("input[required]").focus(); return; }
     if (con && con !== "nhip") return await veHoSo(goc, con);
     await veDs(goc, con);
   } catch (e) { goc.replaceChildren(khoiLoi(e, () => { goc.replaceChildren(); ve(goc, con); })); }
@@ -133,10 +133,10 @@ export const HUY = [], KHOI = [(o, c) => khoiRieng(o, "/chuyen-gia/" + c.ma, c.t
 async function veHoSo(goc, ma) {
   const c = await lay(`${D}/${ma}`), lai = () => { goc.replaceChildren(); return ve(goc, ma); };
   const tren = h("section", { class: "the-kinh ung-dung" });
-  const xem = () => tren.replaceChildren(h("div", { class: "cg-dau" }, anhCg(c, "to"), h("div", {}, h("h2", {}, c.ten), h("p", {}, c.mo_ta), h("div", { class: "hang" }, c.nhan.map((n) => h("span", { class: "huy" }, n)), c.muc && h("span", { class: "huy" }, "Suy nghĩ: " + MUC.find(([m]) => m === c.muc)[1])))),
-    h("p", { class: "ban-moi cg-vai" }, c.vai), h("div", { class: "hang" }, h("a", { class: "nut nut-xac-nhan", href: "#/tro-chuyen/cg." + ma }, "Trò chuyện"), nut(c.quan_ly ? "Sửa" : "Đề nghị sửa", bam(sua), { bt: "sua" }),
-      nut("Xuất ra tệp", bam(async () => taiTep(`${c.ten}.json`, await lay(`${D}/${ma}/xuat`)))), c.quan_ly && nut("Bỏ vào thùng rác", bam(async () => { await goi("DELETE", `${D}/${ma}`); quenDs(); di(""); bao(`Đã bỏ ${c.ten} vào thùng rác.`, { hoanTac: async () => { await goi("POST", `${D}/${ma}/lay-lai`); di(ma); } }); }), { bt: "xoa" })));
-  const sua = async () => tren.replaceChildren(h("h2", {}, "Sửa " + c.ten), await mau(c, (t) => goi("PATCH", `${D}/${ma}`, t), async (kq) => { await lai(); if (kq && !c.quan_ly) bao("Đã gửi Quản lý. Bản đang dùng giữ nguyên tới khi được duyệt."); }, c.quan_ly ? "Lưu" : "Gửi đề nghị"));
+  const xem = () => tren.replaceChildren(h("div", { class: "cg-dau" }, anhCg(c, "to"), h("div", {}, h("h1", {}, c.ten), h("p", {}, c.mo_ta), h("div", { class: "hang" }, c.nhan.map((n) => h("span", { class: "huy" }, n)), c.muc && h("span", { class: "huy" }, "Suy nghĩ: " + MUC.find(([m]) => m === c.muc)[1])))),
+    h("div", { class: "hang" }, h("a", { class: "nut nut-xac-nhan", href: "#/tro-chuyen/cg." + ma }, "Trò chuyện"), nut(c.quan_ly ? "Sửa" : "Đề nghị sửa", bam(sua), { bt: "sua" }),
+      thucDon("Việc khác với " + c.ten, "ba_cham", () => [["tai_ve", "Xuất ra tệp", async () => { try { taiTep(`${c.ten}.json`, await lay(`${D}/${ma}/xuat`)); } catch (e) { baoLoi(e); } }], c.quan_ly && ["xoa", "Bỏ vào thùng rác", async () => { try { await goi("DELETE", `${D}/${ma}`); quenDs(); di(""); bao(`Đã bỏ ${c.ten} vào thùng rác.`, { hoanTac: async () => { await goi("POST", `${D}/${ma}/lay-lai`); di(ma); } }); } catch (e) { baoLoi(e); } }, true]])), h("h3", {}, "Cách làm việc"), h("p", { class: "van-tho cg-vai" }, c.vai));
+  const sua = async () => tren.replaceChildren(h("h1", {}, "Sửa " + c.ten), await mau(c, (t) => goi("PATCH", `${D}/${ma}`, t), async (kq) => { await lai(); if (kq && !c.quan_ly) bao("Đã gửi Quản lý. Bản đang dùng giữ nguyên tới khi được duyệt."); }, c.quan_ly ? "Lưu" : "Gửi đề nghị"));
   xem();
   goc.append(h("a", { class: "nut-chu cg-ve", href: "#/chuyen-gia" }, bieu("mui_ten", 14), "Mọi chuyên gia"), tren);
   const dung = (b, co) => bam(async () => { await goi("POST", `${D}/${ma}/ban/${b.ma}`, { dung: co }); await lai(); });
@@ -165,7 +165,7 @@ async function veNhip(cho) {
   const hen = setInterval(() => { if (!khung.isConnected) return clearInterval(hen); if (!document.hidden) nap().catch(() => {}); }, 5000);
 }
 
-export const trang = [{ dsCon: ["nhip"], ma: "chuyen-gia", ten: "Chuyên gia", bt: "chuyen_gia", nhom: "lam", thu: 3, rong: true, tenThe: "Mọi chuyên gia", tu: "nhân viên trợ lý nhịp", ta: "Mỗi người giỏi một nghề. Bấm để nói chuyện riêng, hoặc cứ hỏi Zero, Zero tự nhờ. Trong trò chuyện gõ @ rồi tên để gọi đúng người.", cach: ["Bấm Thêm chuyên gia, viết nghề và cách làm việc. Nói với Zero cũng được.", "Mở Hồ sơ, tài liệu để thêm bảng giá, quy định, mẫu.", "Xem ai đang bận ở dòng Ai đang làm gì."], ve }];
+export const trang = [{ dsCon: ["nhip"], ma: "chuyen-gia", ten: "Chuyên gia", bt: "chuyen_gia", nhom: "lam", thu: 6, rong: true, tenThe: "Mọi chuyên gia", tu: "nhân viên trợ lý nhịp", ta: "Mỗi người giỏi một nghề. Bấm để nói chuyện riêng, hoặc cứ hỏi Zero, Zero tự nhờ. Trong trò chuyện gõ @ rồi tên để gọi đúng người.", cach: ["Bấm Thêm chuyên gia, viết nghề và cách làm việc. Nói với Zero cũng được.", "Mở Hồ sơ, tài liệu để thêm bảng giá, quy định, mẫu.", "Xem ai đang bận ở dòng Ai đang làm gì."], ve }];
 
 // ---------- phần việc của chuyên gia, trên câu trả lời ----------
 const TT = { cho: "đợi tới lượt", dang: "đang làm", xong: "xong", loi: "chưa xong", dung: "đã dừng" }, hang = new Map();

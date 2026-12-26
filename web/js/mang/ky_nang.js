@@ -114,7 +114,7 @@ async function veDanhSach(goc) {
     than.replaceChildren(...[...nhap.map(theNhap), ds.length > 0 && h("ul", { class: "the-kinh kn-ds" }, ds.map(dongKn)),
       loc === DA_XOA ? h("section", { class: "the-kinh", "aria-label": "Đã xoá" }, h("p", { class: "nho" }, "Giữ 30 ngày kể từ lúc xoá."), h("ul", { class: "kn-rac" }, kho.da_xoa.map((d) => h("li", {}, h("span", {}, d.ten, d.luc && h("span", { class: "nho" }, " " + ngayGio(d.luc, { gon: true }))),
         nut("Lấy lại", bam(async () => { await goi("POST", `/${d.loai === "ky_nang" ? "ky-nang" : "cach-lam"}/${d.ma}/lay-lai`); await nap(); }), { kieu: "nut-chu" })))))
-        : !ds.length && !nhap.length && conTrong(tim ? "Không có kỹ năng nào khớp." : het.length ? "Mục này chưa có kỹ năng nào." : "Chưa có kỹ năng nào.", !het.length && phien.toi.nguoi.la_chu ? h("a", { class: "nut", href: "#/kho-zero" }, "Xem cái có sẵn ở Kho Zero") : "")].filter(Boolean));
+        : !ds.length && !nhap.length && conTrong(tim ? "Không có kỹ năng nào khớp." : het.length ? "Mục này chưa có kỹ năng nào." : "Kỹ năng là cách làm Zero học thuộc. Kể một việc hay làm, Zero viết lại giúp.", ...(!het.length && !tim ? [nut("Kể một việc", nhoViet, { bt: "chat" }), phien.toi.nguoi.la_chu && h("a", { class: "nut-chu", href: "#/kho-zero" }, "Xem cái có sẵn ở Kho Zero")] : []))].filter(Boolean));
     if (Object.values(kho.dang).some((t) => t.dang)) setTimeout(() => goc.isConnected && nap(), 3000);
   }
   async function nap() {
@@ -143,7 +143,7 @@ async function veCachLam(goc, ma) {
     if (!c) throw { loi: "Không có cách làm này." };
     const luu = (k) => goi("PATCH", duong, { ten: k.ten, khi_nao: k.khi_nao, cac_buoc: k.chu ?? k.cac_buoc }).then(nap), the = h("section", { class: "the-kinh khoi" });
     const sua = () => { the.replaceChildren(formBai({ ...c, chu: c.cac_buoc }, luu, nap, true)); the.querySelector("input").focus(); };
-    the.append(h("div", { class: "ud-dau" }, h("div", {}, h("span", { class: "huy" }, "Cách làm Zero rút ra"), h("h2", {}, c.ten), h("p", {}, c.khi_nao)), congTac(c.bat, "Dùng: " + c.ten, (v) => goi("PATCH", duong, { bat: v }))),
+    the.append(h("div", { class: "ud-dau" }, h("div", {}, h("span", { class: "huy" }, "Cách làm Zero rút ra"), h("h1", {}, c.ten), h("p", {}, c.khi_nao)), congTac(c.bat, "Dùng: " + c.ten, (v) => goi("PATCH", duong, { bat: v }))),
       h("div", { class: "ban-moi nhieu-dong" }, c.cac_buoc), h("p", { class: "nho" }, dungRa(c.dung)),
       h("div", { class: "hang" }, nut("Sửa", sua, { bt: "sua" }), nut("Đổi thành kỹ năng", bam(async () => { const r = await goi("POST", "/ky-nang-tu-cach-lam/" + ma); location.hash = noi(r.ma); }), { title: "Để thử có và không, thêm tệp mẫu, và dùng chung cho cả bộ não" }), nut("Xoá", xoaRoi(duong), { bt: "xoa", kieu: "nut-nguy" })));
     el.replaceChildren(the, ...(ban.length ? [h("section", { class: "the-kinh" }, mo(`Bản trước (${ban.length})`, h("ul", { class: "kn-rac" }, ban.map((b) => h("li", {}, h("span", {}, ngayGio(b.luc)), nut("Xem", () => xemBan(b, b.ten, () => luu(b)), { kieu: "nut-chu" }))))))] : []));
@@ -199,7 +199,7 @@ async function veMot(goc, ma) {
         nut("Xem", async () => { try { xemBan(await lay(`${duong}/ban/${b.so}`), `Bản ${b.so}`, async () => { await goi("POST", `${duong}/ban/${b.so}`); await nap(); }); } catch (e) { baoLoi(e); } }, { kieu: "nut-chu" }))))));
   }
   function ve() {
-    const g = k.nguon, dau = h("section", { class: "the-kinh khoi" }, h("div", { class: "ud-dau" }, h("div", {}, h("div", { class: "hang" }, huyThu(k, k.dang), k.nhom && h("span", { class: "huy" }, k.nhom)), h("h2", {}, k.ten), h("p", {}, k.khi_nao)),
+    const g = k.nguon, dau = h("section", { class: "the-kinh khoi" }, h("div", { class: "ud-dau" }, h("div", {}, h("div", { class: "hang" }, huyThu(k, k.dang), k.nhom && h("span", { class: "huy" }, k.nhom)), h("h1", {}, k.ten), h("p", {}, k.khi_nao)),
       k.trang_thai !== "cho" && congTac(k.bat, "Dùng: " + k.ten, async (v) => { await goi("PATCH", duong, { bat: v }); k.bat = v; })),
     h("p", { class: "nho" }, dungRa(k.dung), g.loai && ". " + TU[g.loai] + (g.repo ? ` ${g.repo}, bản ${g.commit.slice(0, 7)}` : "") + (g.giay_phep ? `, giấy phép ${g.giay_phep}` : "")),
     h("div", { class: "hang" }, nut("Sửa", () => { dangSua = "bai"; ve(); el.querySelector("form input")?.focus(); }, { bt: "sua" }), h("a", { class: "nut", href: `/api${duong}/xuat?bo_nao=${encodeURIComponent(phien.boNao)}`, download: "" }, bieu("tep"), "Xuất zip"), nut("Xoá", xoaRoi(duong), { bt: "xoa", kieu: "nut-nguy" })));

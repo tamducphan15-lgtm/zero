@@ -75,6 +75,13 @@
   .ban-the:not([hidden]) ~ .ban-the { border-left: 1px solid var(--ke); }
   .t-can { flex-grow: 1.35; }
 }
+/* Gửi câu đầu: bản chép của bàn mờ đi nằm ngoài khung đo trên, vẫn phải giữ ba cột */
+@media (min-width: 1044px) {
+  .ban.bong-di { flex-wrap: nowrap; }
+  .bong-di > .ban-the { flex: 1 1 0; padding-inline: var(--space-24); }
+  .bong-di > .ban-the:not([hidden]) ~ .ban-the { padding-top: 0; border-top: 0; border-left: 1px solid var(--ke); }
+  .bong-di > .t-can { flex-grow: 1.35; }
+}
 @media (hover: hover) and (pointer: fine) {
   /* nền rê nằm dưới chữ: lớp phủ của .ban-chu đứng trên cả dòng để bấm được, tô nền cho nó là che mất chữ */
   :is(.ban, .ban-vua) li:has(> .ban-chu:hover)::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--space-8)); z-index: -1; border-radius: var(--bo-8); background: var(--mat-re); }
@@ -92,12 +99,17 @@
 @keyframes ban-len { from { opacity: 0; transform: translateY(8px); } }
 
 @media (max-width: 860px) {
-  .man-chao:has(.chao-ban)::before { flex-basis: 8%; }
+  /* Lời chào, gợi ý và Bàn cuộn chung một dòng; ô soạn đứng ở đáy, trong tầm ngón cái, không gì chui xuống dưới nó mà mất tên mục */
+  .man-chao:has(.chao-ban) { overflow-y: auto; }
+  .man-chao:has(.chao-ban)::before { flex: 0 0 6dvh; }
+  .man-chao:has(.chao-ban) > .cuon { overflow: visible; }
+  .man-chao:has(.chao-ban) > .duoi-soan { flex: none; overflow: visible; }
+  .man-chao:has(.chao-ban) > .soan { position: sticky; bottom: 0; z-index: 6; order: 9; margin-top: auto; padding-block: var(--space-8) max(8px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--nen) var(--space-8)); }
   .chao-ban h1 { font-size: var(--fs-28); }
   .chao-hang { flex-direction: column; gap: var(--space-10); }
   .goi-y { min-height: 44px; }
   .ban-ten-viec { display: none; }
   .ban-phu { min-height: 44px; }
-  .ban-phu > button > span { white-space: normal; text-align: left; line-height: 1.35; }
+  .ban-phu > button > span { white-space: normal; text-align: center; line-height: 1.35; }
   .ban-phu > button, .hoi-goi button:not(.nut-hinh), .ban li > .nut { min-height: 44px; }
 }
