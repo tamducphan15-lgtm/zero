@@ -523,6 +523,8 @@ def test_wiki_trong_co_nut_de_bat_dau_may_khong_ve_duoc_thi_ve_danh_sach(p):  # 
     p.locator(".do-thi").get_by_role("button", name="Tự viết ghi chú").click()
     expect(p.get_by_label("Tên ghi chú")).to_be_focused()
     p.keyboard.press("Escape")
+    expect(p.get_by_label("Tên ghi chú")).to_be_hidden()
+    p.wait_for_function("!history.state?.nac")  # đóng hộp là lùi một nấc: tải lại lúc còn đang lùi thì Chrome huỷ lần tải
     p.add_init_script("{ const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : g.call(this, k, ...a); }; }")
     p.reload()
     expect(p).to_have_url(re.compile("#/wiki$"))

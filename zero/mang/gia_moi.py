@@ -927,10 +927,11 @@ def kem_cau(l) -> str:
     so = sum(g["san"] for g in cho)
     if not so and not any(d.get("chon") for d in doi):
         return ""
-    con = ", ".join(dict.fromkeys(g["ten"] for g in cho if not g["san"]))
+    chua = [f"{g['ten']} ghi \"{' '.join((d['truoc'][-40:] + d['cu'] + d['sau'][:12]).split())}\" ({g['tay'] or g['ngo']})" for g in cho if not g["san"] for d in g["dong"]]
+    con = "; ".join(chua[:3]) + (f"; và {len(chua) - 3} chỗ nữa" if len(chua) > 3 else "")
     ke = "; ".join(f"{_nhan(d)} thành {_viet(d, d['moi'])}" for d in doi)
-    return (f"[{_O_DAU[bool(l.tg)]} sẽ tự hiện một thẻ: {ke}, " + (f"kể {so} chỗ còn ghi số cũ, người dùng bấm một lần là {so} chỗ đó cùng đổi. " if so else "") + (f"Chưa đổi khi bấm, người dùng phải tự xem: {con}. " if con else "") + ("Thẻ hỏi luôn đó là cỡ nào. " if any(d.get("chon") for d in doi) else "")
-            + "Vì vậy đừng tự sửa các chỗ đó và đừng nói là chưa sửa được; chỉ nói một câu rằng bấm ở thẻ đó" + (", và một câu kể các chỗ phải tự xem. Đừng nói là đổi hết. " if con else ". ") + "Câu này còn nhờ việc khác, hay nhờ sửa đúng một tệp nào, thì vẫn làm việc đó như thường.]\n")
+    return (f"[{_O_DAU[bool(l.tg)]} sẽ tự hiện một thẻ: {ke}, " + (f"kể {so} chỗ còn ghi số cũ, người dùng bấm một lần là {so} chỗ đó cùng đổi. " if so else "") + (f"Thẻ còn kể {len(chua)} chỗ chưa tích sẵn, người dùng xem rồi tự quyết: {con}. " if con else "") + ("Thẻ hỏi luôn đó là cỡ nào. " if any(d.get("chon") for d in doi) else "")
+            + "Vì vậy đừng tự sửa các chỗ đó và đừng nói là chưa sửa được; chỉ nói một câu rằng bấm ở thẻ đó" + (", và một câu kể dòng nào chưa tích, vì sao. Đừng nói là đổi hết, đừng nói cả tệp đó chưa đổi. " if con else ". ") + "Câu này còn nhờ việc khác, hay nhờ sửa đúng một tệp nào, thì vẫn làm việc đó như thường.]\n")
 
 
 def nhac_buoc(l) -> str:

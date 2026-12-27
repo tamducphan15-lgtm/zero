@@ -173,7 +173,7 @@ def test_bai_dang_mau_tin_cung_doi_con_combo_va_don_cu_thi_ke_ra_cho_nguoi_quyet
     try:
         l = SimpleNamespace(thu=False, nen=False, bo_nao=nao, nguoi={"ma": tam.goi("GET", "/api/toi")["nguoi"]["ma"], "ten": "Tâm", "la_chu": 1}, ma=kho.ma_moi(), tg=None, hoi={"chu": "Muối Mây cỡ vừa lên 42 nghìn"})
         dan = gia_moi.kem_cau(l)
-        assert "10 chỗ" in dan and "Đơn 0311.txt" in dan and "Đừng nói là đổi hết" in dan
+        assert "10 chỗ" in dan and "Đừng nói là đổi hết" in dan and 'Báo giá khách.txt ghi "Combo 2 Muối Mây 78.000đ ạ." (giá 2 phần, có khi là giá ưu đãi)' in dan and "Đơn 0311.txt" in dan
 
         tin, r = _noi(tam, "Muối Mây cỡ vừa lên 42 nghìn")
         assert {x["ten"] for x in r["cho"] if x["san"]} == DU | {"Bài đăng.md", "Báo giá khách.txt"}
