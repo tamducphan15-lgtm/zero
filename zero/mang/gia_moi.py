@@ -1,6 +1,7 @@
 """Nói giá mới một lần, mọi nơi cùng đổi. Người vừa nói "Muối Mây lên 42 nghìn", hay một tài liệu mới vừa vào Wiki: tìm mọi chỗ của tiệm còn ghi số cũ (bảng giá, tài liệu của bot, thực đơn, Wiki, trí nhớ, câu bot đã học), để người bấm một lần là đổi hết, bấm một lần nữa là về hết như cũ.
 
 Không hỏi model: đọc số bằng `so_gia.py`, so theo (món, cỡ), giờ mở và đóng cửa, phí giao. Tự tích sẵn chỉ những chỗ đang ghi đúng số cũ của đúng thứ đó. Khác một chút là để riêng cho người quyết.
+Bài đăng, mẫu tin, tờ rơi cũng được tìm, dù tên tệp không nói gì tới giá: chỗ nào còn số cũ mà không đổi thì phải kể ra, không im lặng.
 Đổi được hết hoặc không đổi gì: một tệp đang mở ở Excel mà các tệp khác đã đổi thì tiệm có hai giá."""
 import asyncio
 import hashlib
@@ -31,8 +32,10 @@ BANG = ["""CREATE TABLE gia_moi(tin TEXT PRIMARY KEY, nguoi TEXT NOT NULL, doi T
     CREATE INDEX gia_da_doi_theo_tin ON gia_da_doi(tin)"""]
 _LA_BANG_GIA = re.compile(r"bang gia|thuc don|menu|gia ban|price")
 _BO_QUA = re.compile(r"\b(?:cu|old|nhap|sao luu|backup|copy|ban sao|tet|khuyen mai|si|grab\w*|shopee\w*|19\d\d|20\d\d)\b")  # "Bảng giá cũ 2024", "Bảng giá Tết" là thứ khác
+_DA_CHOT = re.compile(r"\b(?:don|hoa don|phieu|bien ban|hop dong|bao gia|so quy|cong no|nhat ky|lich su|doanh thu|bao cao|ke toan)\b")  # giấy tờ ghi chuyện đã xảy ra: đổi giá không có nghĩa là sửa nó
 _CHU = {".md", ".markdown", ".txt", ".html", ".htm", ".csv", ".tsv"}
 _DOC = _CHU | {".xlsx", ".xlsm", ".docx", ".pdf"}
+_CHU_CHAY = _CHU - {".csv", ".tsv"} | {".docx"}
 TRAN_CO, TRAN_TEP = 5 * 1024 * 1024, 60
 CON_HOI = timedelta(days=1)  # câu trả lời cũ hơn chừng này mà chưa từng có thẻ thì thôi: số trong tiệm hôm nay không còn là "số cũ" của câu đó
 _CO_GI = re.compile(r"\d")
@@ -50,6 +53,7 @@ class Tim:
     cho: str  # "dòng 4", "ô C5"
     vi_tri: tuple = ()  # để ghi: (đầu, cuối) trong chữ của tệp, hay (trang, dòng, cột) của Excel, hay (đoạn, đầu, cuối) của Word
     khong_sua: str = ""  # vì sao Zero không tự sửa được chỗ này
+    phu: str = ""  # tệp không phải bảng giá, chỉ có nhắc tới món: "chu" là bài đăng, mẫu tin; "chot" là giấy tờ đã chốt
 
 
 # ---------- đọc từng loại tệp ----------
@@ -341,8 +345,22 @@ def _them_ten(ten: dict[str, str], goi: str) -> None:
 
 
 # ---------- tìm khắp nơi ----------
-def _khap_noi(b: str, nguoi: str, mon: so_gia.SoMon, cac: dict[str, bool], can_ten: set[str], loai: set[str], gia_cu: Callable[[str], set[int]] = lambda _: set()) -> list[Tim]:
-    """Mọi con số nói về các món này, hay về giờ và phí giao, ở mọi nơi của tiệm."""
+def _tep_khac(b: str, cum: list[str], cac: dict[str, bool]) -> dict[str, str]:
+    """Tệp chữ khác có nhắc tới một trong các cụm này → loại, xem `Tim.phu`. Bảng tính ngoài bảng giá là sổ bán hàng, có giá của ngày hôm đó, nên không kể."""
+    if not cum:
+        return {}
+    with tep._chi_muc(b) as con:
+        ds = [d for d, in con.execute(f"SELECT duong FROM chu WHERE {' OR '.join(['instr(tim, ?)>0'] * len(cum))} ORDER BY luc DESC", cum)]
+    ra = {}
+    for d in ds:
+        ten = " ".join(re.findall(r"[a-z0-9]+", kho.bo_dau(d).lower()))
+        if d not in cac and Path(d).suffix.lower() in _CHU_CHAY and not d.startswith((*ghi_chu.KHONG_PHAI, f"{ghi_chu.WIKI}/", f"{ghi_chu.NGAY}/", ".")) and not _BO_QUA.search(ten):
+            ra[d] = "chot" if _DA_CHOT.search(ten) and not re.search(r"\bmau\b", ten) else "chu"
+    return dict(list(ra.items())[:TRAN_TEP])
+
+
+def _khap_noi(b: str, nguoi: str, mon: so_gia.SoMon, cac: dict[str, bool], can_ten: set[str], loai: set[str], gia_cu: Callable[[str], set[int]] = lambda _: set(), ca_tep_khac: bool = False) -> list[Tim]:
+    """Mọi con số nói về các món này, hay về giờ và phí giao, ở mọi nơi của tiệm. `ca_tep_khac`: kể cả tệp không phải bảng giá. Lúc tìm số đang bán thì không, vì bài đăng cũ không nói được giá hôm nay."""
     goc, ra = ghi_chu.goc_tep(b), []
     can_ = {x for t in can_ten for x in [t] if t}
     hop = lambda s: s.loai in loai and (s.loai != "gia" or s.ten in can_)  # noqa: E731
@@ -356,6 +374,13 @@ def _khap_noi(b: str, nguoi: str, mon: so_gia.SoMon, cac: dict[str, bool], can_t
             if p.is_file() and not kho.chua_tai_ve(p.stat()):
                 ra += [t for t in _trong_tep(p, d, mon, gia_cu) if hop(t.so)]
         except Exception:  # tệp hỏng, đang khoá: nói ở nhật ký, các nơi khác vẫn tìm
+            nhat_ky.log.warning("Không soát được giá trong %s", d, exc_info=True)
+    for d, phu in (_tep_khac(b, [c.strip('"') for c in cum], cac) if ca_tep_khac else {}).items():
+        p = goc / d
+        try:
+            if p.is_file() and not kho.chua_tai_ve(st := p.stat()) and st.st_size < TRAN_CO:
+                ra += [replace(t, phu=phu) for t in _trong_tep(p, d, mon, gia_cu) if hop(t.so)]
+        except Exception:
             nhat_ky.log.warning("Không soát được giá trong %s", d, exc_info=True)
     for x in _dieu(b, nguoi):
         dau = f"{x['ten']}: " if x["ten"] else ""
@@ -459,14 +484,17 @@ def _xet_cho(tim: list[Tim], doi: list[dict], bot: dict[str, bool], phep: set[st
             s, khac_co = t.so, [x for x in d.get("co_khac", [])]
             if d["loai"] == "gio" and s.co != d["co"] or d["loai"] == "gia" and s.co and d["co"] and s.co != d["co"]:
                 continue
-            if s.gia in d["cu"]:
-                ngo = s.ngo
-            elif s.ngo or not s.co and s.gia in khac_co:
+            nhieu = next((s.gia // c for c in d["cu"] if c and s.gia % c == 0 and 2 <= s.gia // c <= 10), 0) if d["loai"] == "gia" and s.ngo == so_gia.NHIEU_LY else 0
+            if nhieu:
+                ngo = f"giá {nhieu} phần, có khi là giá ưu đãi"
+            elif s.gia in d["cu"]:
+                ngo = s.ngo or ("giống đơn hay giấy tờ đã chốt" if t.phu == "chot" else "")
+            elif t.phu or s.ngo or not s.co and s.gia in khac_co:
                 continue
             else:
                 ngo = f"đang ghi {_viet(d, s.gia)}, khác số cũ"
-            moi = so_gia.viet_gio(so_gia.cac_gio(t.dong[t.a:t.z])[0][3], d["moi"]) if d["loai"] == "gio" else so_gia.viet_tien(t.dong[t.a:t.z], t.dong[t.z:], d["moi"])
-            g = gom.setdefault((t.noi, t.ma, bool(ngo), t.khong_sua), {"noi": t.noi, "ma": t.ma, "ngo": ngo, "tay": t.khong_sua, "bot": bot.get(t.ma, t.ma in phep or t.noi == "hoc"), "cua": t.cho if t.noi != "tep" else "", "dong": [], "tim": []})
+            moi = so_gia.viet_gio(so_gia.cac_gio(t.dong[t.a:t.z])[0][3], d["moi"]) if d["loai"] == "gio" else so_gia.viet_tien(t.dong[t.a:t.z], t.dong[t.z:], d["moi"] * (nhieu or 1))
+            g = gom.setdefault((t.noi, t.ma, ngo if nhieu else bool(ngo), t.khong_sua), {"noi": t.noi, "ma": t.ma, "ngo": ngo, "tay": t.khong_sua, "bot": bot.get(t.ma, t.ma in phep or t.noi == "hoc"), "cua": t.cho if t.noi != "tep" else "", "dong": [], "tim": []})
             a = max(0, t.a - 90)
             g["dong"].append({"cho": t.cho if t.noi == "tep" else ghi_chu.cat_ngan(t.dong, 40) if t.noi == "nho" else f"khách hỏi: {t.cho}", "truoc": ("…" if a else "") + t.dong[a:t.a], "cu": t.dong[t.a:t.z], "moi": moi, "sau": t.dong[t.z:t.z + 60]})
             g["tim"].append((t, moi))
@@ -492,7 +520,7 @@ def cac_cho(b: str, nguoi: str, doi: list[dict]) -> list[dict]:
         if d["loai"] == "gia" and d["ten"] not in mon.nhan:
             mon = so_gia.SoMon({**{t: t for t in mon.nhan.values()}, d["nhan"]: d["nhan"]})
     cu = {d["ten"]: {c for x in doi if x["ten"] == d["ten"] for c in x["cu"]} for d in doi if d["loai"] == "gia"}
-    tim = _khap_noi(b, nguoi, mon, cac, set(cu), {d["loai"] for d in doi}, lambda k: cu.get(k, set()))
+    tim = _khap_noi(b, nguoi, mon, cac, set(cu), {d["loai"] for d in doi}, lambda k: cu.get(k, set()), ca_tep_khac=True)
     for d in doi:
         if d["loai"] == "gia":
             d["co_khac"] = [t.so.gia for t in tim if t.so.ten == d["ten"] and t.so.co and t.so.co != d["co"] and t.so.gia not in d["cu"]]
@@ -895,12 +923,14 @@ def kem_cau(l) -> str:
     if not so_gia.cau_doi(cau, mon) or not (doi := _doi_cua(b, n, cau, l.ma, cac, mon)):
         return ""
     _nho_doi(b, n, l.ma, doi)
-    so = sum(g["san"] for g in cac_cho(b, n["ma"], doi))
+    cho = cac_cho(b, n["ma"], doi)
+    so = sum(g["san"] for g in cho)
     if not so and not any(d.get("chon") for d in doi):
         return ""
+    con = ", ".join(dict.fromkeys(g["ten"] for g in cho if not g["san"]))
     ke = "; ".join(f"{_nhan(d)} thành {_viet(d, d['moi'])}" for d in doi)
-    return (f"[{_O_DAU[bool(l.tg)]} sẽ tự hiện một thẻ: {ke}, " + (f"còn ghi số cũ ở {so} chỗ (bảng giá, tài liệu của bot, Wiki, trí nhớ), người dùng bấm một lần là đổi hết. " if so else "") + ("Thẻ hỏi luôn đó là cỡ nào. " if any(d.get("chon") for d in doi) else "")
-            + "Vì vậy đừng tự sửa các chỗ đó và đừng nói là chưa sửa được; chỉ nói một câu rằng bấm ở thẻ đó. Câu này còn nhờ việc khác, hay nhờ sửa đúng một tệp nào, thì vẫn làm việc đó như thường.]\n")
+    return (f"[{_O_DAU[bool(l.tg)]} sẽ tự hiện một thẻ: {ke}, " + (f"kể {so} chỗ còn ghi số cũ, người dùng bấm một lần là {so} chỗ đó cùng đổi. " if so else "") + (f"Chưa đổi khi bấm, người dùng phải tự xem: {con}. " if con else "") + ("Thẻ hỏi luôn đó là cỡ nào. " if any(d.get("chon") for d in doi) else "")
+            + "Vì vậy đừng tự sửa các chỗ đó và đừng nói là chưa sửa được; chỉ nói một câu rằng bấm ở thẻ đó" + (", và một câu kể các chỗ phải tự xem. Đừng nói là đổi hết. " if con else ". ") + "Câu này còn nhờ việc khác, hay nhờ sửa đúng một tệp nào, thì vẫn làm việc đó như thường.]\n")
 
 
 def nhac_buoc(l) -> str:
@@ -915,7 +945,7 @@ def nhac_buoc(l) -> str:
     doi = _doi_cua(l.bo_nao, l.nguoi, "", l.ma, cac, _so_mon(l.bo_nao, l.nguoi["ma"], cac))
     if not (cho := [g for g in cac_cho(l.bo_nao, l.nguoi["ma"], doi) if g["san"]]):
         return ""
-    return (f"[Tài liệu vừa ghi khác số đang có ở {len(cho)} chỗ của tiệm ({', '.join(g['ten'] for g in cho[:6])}). {_O_DAU[bool(l.tg)]} tự có một thẻ kể đủ từng chỗ, người dùng bấm một lần là đổi hết. "
+    return (f"[Tài liệu vừa ghi khác số đang có ở {len(cho)} chỗ của tiệm ({', '.join(g['ten'] for g in cho[:6])}). {_O_DAU[bool(l.tg)]} tự có một thẻ kể đủ từng chỗ, người dùng bấm một lần là các chỗ đó cùng đổi. "
             "Đừng tự sửa, đừng liệt kê lại các chỗ đó hay bảng giá cũ mới; chỉ nói một câu rằng bấm ở thẻ đó.]\n")
 
 

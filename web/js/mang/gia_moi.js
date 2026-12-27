@@ -42,7 +42,7 @@ export async function veGiaMoi(o, tin) {
       const demLai = () => { const n = chon().length; nutDoi.lastChild.data = !n ? "Chưa chọn chỗ nào" : hen ? `Đổi ngay ${n} chỗ` : n === sua.length && n > 1 ? `Đổi cả ${n} chỗ` : n === 1 ? "Đổi chỗ này" : `Đổi ${n} chỗ đã chọn`; nutDoi.disabled = !n; };
       const dong = (x) => motCho(x, h("input", { type: "checkbox", checked: x.san ? !bo.has(x.khoa) : them.has(x.khoa), "aria-label": `Đổi ở ${x.ten}`, onchange: (e) => { const [tap, co] = x.san ? [bo, !e.currentTarget.checked] : [them, e.currentTarget.checked]; tap[co ? "add" : "delete"](x.khoa); demLai(); } }));
       if (chac.length) the.append(h("ul", { class: "gm-ds" }, chac.map(dong)));
-      if (ngo.length) the.append(h("p", { class: "nho" }, `Chưa chắc là cùng một thứ, ${anh()} xem rồi tích nếu đúng:`), h("ul", { class: "gm-ds" }, ngo.map(dong)));
+      if (ngo.length) the.append(h("p", { class: "nho" }, `Chưa tích sẵn, ${anh()} xem rồi tích nếu muốn đổi:`), h("ul", { class: "gm-ds" }, ngo.map(dong)));
       if (tay.length) the.append(h("p", { class: "nho" }, `Chỗ này ${anh()} phải tự sửa, Zero không đụng được:`), h("ul", { class: "gm-ds" }, tay.map((x) => motCho(x))));
       if (sua.length) the.append(h("div", { class: "hang" }, nutDoi, donGiu(r.don, cu))), demLai();
     } else if (r.da && r.don) the.append(donGiu(r.don, cu));

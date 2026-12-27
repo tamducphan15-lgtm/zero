@@ -242,7 +242,7 @@ def _tren_trang(l: "luot.Luot") -> str:
           for t in kho.doc(l.bo_nao, "SELECT nhan, trang_thai, tham_so FROM the WHERE hoi_thoai=? AND tin IN (SELECT ma FROM tin WHERE tra_loi_cho=?) ORDER BY rowid", l.hoi_thoai, l.hoi["ma"])]
     tep = l.vet.get("mang", {}).get("tep", [])
     if gia := l.vet.get("mang", {}).get("gia_moi"):
-        ra.append(f"Dưới câu này: thẻ {gia['doi']}, kể {gia['so']} chỗ của tiệm còn ghi số cũ, bấm một lần là đổi hết và lấy lại được")
+        ra.append(f"Dưới câu này: thẻ {gia['doi']}, kể {gia['so']} chỗ của tiệm còn ghi số cũ, bấm một lần là các chỗ đó cùng đổi và lấy lại được")
     ra += [f"Dưới câu này: tệp {t['duong']} " + ("đã xoá, có nút Lấy lại, bấm là tệp về chỗ cũ" if t.get("rac") else "đã sửa, có nút Hoàn tác để về bản trước") for t in tep if t.get("rac") or t.get("ban")]
     if not any(t.get("rac") for t in tep) and any(b["ten"] == "Bash" and quyen._XOA.search(str(b["tham_so"].get("command", ""))) for b in l.buoc.values()):
         ra.append("Dưới câu này không có nút Lấy lại nào: lệnh xoá vừa chạy không có bản nào được giữ")

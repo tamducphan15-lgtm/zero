@@ -156,6 +156,9 @@ _DOI_GIA = re.compile(r"^[\s\u00a0]*(?:đ|đồng|k|nghìn|ngàn)?[\s\u00a0]*(?:
 _NOI_GIA = re.compile(r"(?:\W|\b(?:cỡ|size|sz|ly|loại|nhỏ|vừa|trung|lớn|bự|s|m|l|xl|và|còn|hoặc|hay|giá|là|bán|đ|đồng|vnđ|vnd|k|nghìn|ngàn|một|mỗi|lên|thành|nay|mới|thì|cho|co|vua|lon|nho|va|con|gia|la)\b)*", re.I)  # giữa hai giá của cùng một món; có chữ khác chen vào là đã sang một món Zero chưa biết tên
 
 
+NHIEU_LY = "nói về nhiều ly một lúc"
+
+
 def gia_trong_dong(chu: str, mon: SoMon, chi_gia: set[int] | None = None) -> list[So]:
     """Giá món viết thành câu: "Muối Mây: cỡ vừa 39.000đ, cỡ lớn 45.000đ". `chi_gia`: chữ của trang web hay mã thì chỉ nhận con số bằng một trong các giá này, kể cả viết trơ "39"."""
     nhac, ra = mon.tim(chu), []
@@ -181,7 +184,7 @@ def gia_trong_dong(chu: str, mon: SoMon, chi_gia: set[int] | None = None) -> lis
             co = _co_trong(giua, True) or ([_CHU_CO[(sau[1] or sau[2]).lower()]] if sau else []) or chung
             if j == 0 and _co_trong(giua, True) and not cac[j + 1:]:
                 chung = co
-            ngo = "tên món gần giống" if them else "nói về nhiều ly một lúc" if dem else "có thể là giá riêng" if _GIA_RIENG.search(giua) else ""
+            ngo = "tên món gần giống" if them else NHIEU_LY if dem else "có thể là giá riêng" if _GIA_RIENG.search(giua) else ""
             ra += [So("gia", khoa, c, t.gia, t.a, t.z, ngo) for c in co or [""]]
     return ra
 

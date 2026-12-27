@@ -2,6 +2,7 @@
 import io
 import json
 from datetime import date
+from types import SimpleNamespace
 
 import openpyxl
 import pytest
@@ -159,6 +160,37 @@ def test_noi_mot_lan_thi_moi_noi_cung_doi_lay_lai_la_het_nhu_cu(tam, nao, tiem):
     assert tam.http.post(G + "/lay-lai", json={"ma": r["da"]["ma"]}).status_code == 200
     assert (tiem["byte"](), tiem["nho"]()) == (truoc, nho) and "42.000" not in tiem["biet"]() and "39k" in tiem["biet"]()
     assert {x["ten"] for x in tam.goi("GET", f"{G}?tin={tin}")["cho"] if x["san"]} == DU
+
+
+def test_bai_dang_mau_tin_cung_doi_con_combo_va_don_cu_thi_ke_ra_cho_nguoi_quyet(tam, nao, tiem):
+    """Trước 27/12/2026 thẻ chỉ xem tệp tên giống bảng giá, nói "đổi hết" trong khi bài đăng và mẫu trả lời khách vẫn ghi giá cũ."""
+    them = {"Bài đăng.md": "Nóng quá, ghé làm ly Muối Mây 39k nha!\nBạc xỉu cũng 39k luôn.\n", "Mẫu tin/Báo giá khách.txt": "Dạ Muối Mây bên em 39 nghìn một ly ạ.\r\nCombo 2 Muối Mây 78.000đ ạ.\r\n",
+            "Đơn hàng/Đơn 0311.txt": "Muối Mây cỡ vừa 39.000đ\n", "Nháp/Bài đăng cũ.md": "Muối Mây 39k\n"}
+    for d, chu in them.items():
+        (tiem["goc"] / d).parent.mkdir(parents=True, exist_ok=True)
+        (tiem["goc"] / d).write_bytes(chu.encode())
+    doc = lambda: {d: (tiem["goc"] / d).read_bytes().decode() for d in them}  # noqa: E731
+    try:
+        l = SimpleNamespace(thu=False, nen=False, bo_nao=nao, nguoi={"ma": tam.goi("GET", "/api/toi")["nguoi"]["ma"], "ten": "Tâm", "la_chu": 1}, ma=kho.ma_moi(), tg=None, hoi={"chu": "Muối Mây cỡ vừa lên 42 nghìn"})
+        dan = gia_moi.kem_cau(l)
+        assert "10 chỗ" in dan and "Đơn 0311.txt" in dan and "Đừng nói là đổi hết" in dan
+
+        tin, r = _noi(tam, "Muối Mây cỡ vừa lên 42 nghìn")
+        assert {x["ten"] for x in r["cho"] if x["san"]} == DU | {"Bài đăng.md", "Báo giá khách.txt"}
+        ngo = {x["ten"]: (x["ngo"], x["dong"][0]["moi"]) for x in r["cho"] if not x["san"]}
+        assert ngo.pop("Wiki: Giá Muối Mây") and ngo == {"Báo giá khách.txt": ("giá 2 phần, có khi là giá ưu đãi", "84.000"), "Đơn 0311.txt": ("giống đơn hay giấy tờ đã chốt", "42.000")}
+        r = tam.goi("POST", G, tin=tin, cho=[x["khoa"] for x in r["cho"] if x["san"]])
+        assert doc() == them | {"Bài đăng.md": them["Bài đăng.md"].replace("Mây 39k", "Mây 42k"), "Mẫu tin/Báo giá khách.txt": them["Mẫu tin/Báo giá khách.txt"].replace("39 nghìn", "42 nghìn")}
+        assert {x["ten"] for x in r["cho"]} >= {"Báo giá khách.txt", "Đơn 0311.txt"}  # chưa đổi thì vẫn còn trên thẻ
+        combo = next(x["khoa"] for x in r["cho"] if x["ngo"].startswith("giá 2 phần"))
+        sau = tam.goi("POST", G, tin=tin, cho=[combo])
+        assert "Combo 2 Muối Mây 84.000đ" in doc()["Mẫu tin/Báo giá khách.txt"]
+        for ma in (sau["da"]["ma"], r["da"]["ma"]):
+            assert tam.http.post(G + "/lay-lai", json={"ma": ma}).status_code == 200
+        assert doc() == them
+    finally:
+        for d in them:
+            (tiem["goc"] / d).unlink(missing_ok=True)
 
 
 def test_bo_tich_mot_cho_thi_cho_do_giu_nguyen(tam, tiem):
