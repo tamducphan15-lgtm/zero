@@ -91,7 +91,7 @@ async function ngheTrenMay(luong, o) {
 // ---------- chọn cách nghe, lần đầu bấm mic ----------
 const LOI_CACH = {
   trinh_duyet: ["Trình duyệt nghe", `Dùng được ngay. Tiếng nói gửi tới ${HANG} để ra chữ.`],
-  may: ["Nghe trên máy này", "Tải 60 MB một lần. Tiếng nói không rời máy, nghe tiếng Việt đúng hơn."],
+  may: ["Nghe trên máy tính chạy Zero", "Tải 60 MB một lần. Tiếng nói chỉ tới máy tính đó, nghe tiếng Việt đúng hơn."],
 };
 async function taiBo(ma, noi) {
   await goi("POST", `/giong/tai/${ma}`);
@@ -352,10 +352,10 @@ export const caiDat = [{ ten: "Giọng nói", thu: 20, ve() {
     const tb = await thietBi();
     goc.replaceChildren(
       oNhap("Zero nghe bằng", oChon([...(cd.dat.nghe ? [] : [["", "Chưa chọn"]]), ...cachNghe], cd.dat.nghe, (v) => v && (v === "may" ? taiRoi("nghe", { nghe: v }) : lam(() => doiCd({ nghe: v })))),
-        cd.dat.nghe ? cd.dat.nghe === "may" ? "Tiếng nói không rời máy này." : LOI_CACH.trinh_duyet[1] : "Trình duyệt nghe thì dùng được ngay nhưng tiếng nói gửi tới " + HANG + ". Nghe trên máy này thì tải 60 MB một lần."),
+        cd.dat.nghe ? cd.dat.nghe === "may" ? "Tiếng nói chỉ tới máy tính chạy Zero." : LOI_CACH.trinh_duyet[1] : "Trình duyệt nghe thì dùng được ngay nhưng tiếng nói gửi tới " + HANG + ". Nghe trên máy tính chạy Zero thì tải 60 MB một lần."),
       h("div", { class: "hang giong-doc" }, oNhap("Giọng đọc", oChon(cd.giong.map((x) => [x.ma, x.ten + (x.tren_may && !cd.goi.doc.co ? `, tải ${cd.goi.doc.mb} MB` : "")]), cd.dat.giong, (v) => (cd.giong.find((x) => x.ma === v).tren_may ? taiRoi("doc", { giong: v }) : lam(() => doiCd({ giong: v }))))),
         oNhap("Tốc độ", oChon(TOC, cd.dat.toc, (v) => lam(() => doiCd({ toc: +v })))), oThu),
-      h("p", { class: "nho" }, g.tren_may ? "Giọng này đọc ngay trên máy, chữ không gửi đi đâu. Chậm hơn giọng Microsoft." : "Giọng của Microsoft: chữ cần đọc được gửi tới Microsoft để thành tiếng."),
+      h("p", { class: "nho" }, g.tren_may ? "Giọng này đọc ngay trên máy tính chạy Zero, chữ không gửi đi đâu. Chậm hơn giọng Microsoft." : "Giọng của Microsoft: chữ cần đọc được gửi tới Microsoft để thành tiếng."),
       ...tb, oNhap("Trả lời bằng tin thoại trên Telegram", oChon(tele(), cd.dat.telegram, (v) => lam(() => doiCd({ telegram: v })))),
       h("p", { class: "nho", role: "status", "data-tai": "" }));
   }

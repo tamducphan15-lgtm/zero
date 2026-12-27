@@ -118,8 +118,10 @@ export async function trangViec(goc, maTim) {
   const khongCo = conTrong("Không có việc nào ở mục này."); P.goi_y.el.id = "bv-goi-y";
   trong.hidden = khongCo.hidden = true;
   const veCong = dungCong(); veCong();
-  khung.el.querySelector(".kd-loc").append(oCong);
+  // Công tắc này ít khi đụng tới: có việc đợi người bấm thì nhường chỗ, đứng dưới danh sách. Chưa có số thì đứng như lần xem trước
+  const datCong = (can) => { const cho = can ? khung.ds : khung.el.querySelector(".kd-loc"); if (oCong.parentNode !== cho && !oCong.contains(document.activeElement)) cho.append(oCong); };
   khung.ds.append(oGiao, P.can.el, P.chay.el, P.goi_y.el, P.toi.el, P.tat.el, P.xong.el, khongCo, trong);
+  datCong(localStorage.getItem(KHOA_VAI) === "1");
   goc.append(khung.el);
 
   // Dựng một lần rồi chỉ đổi nấc đang sáng: trang hỏi máy chủ 3 giây một lần, dựng lại đúng lúc người đang bấm là mất cú bấm
@@ -182,7 +184,7 @@ export async function trangViec(goc, maTim) {
     return cac_.length;
   }
   function bay() {
-    veCong();
+    veCong(); datCong(r.can.length > 0);
     if (vaoCan) { vaoCan = false; if (r.can.length) return khung.chon("can"); }
     if (maTim) { // mở thẳng một việc: bỏ lọc đang chọn; việc đã xong nằm sau nút Xem tất cả thì mở mục Đã xong
       const noi = r.xong.slice(GON).some((x) => x.viec === maTim) && !r.viec.some((v) => v.ma === maTim && !xongHan(v)) ? "xong" : "", m = maTim;

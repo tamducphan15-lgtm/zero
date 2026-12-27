@@ -39,7 +39,7 @@ export function taoKhungChat(ds, diToi) {
   const duoi = h("div", { class: "duoi-soan" });
   const el = h("section", { class: "chat", "aria-label": "Trò chuyện" }, dauCot, cuon, nutTrich, h("div", { class: "neo-xuong" }, nutXuong), bao_, soan.el, duoi, phu, noi);
   let ghim = null; // câu vừa gửi, nằm yên ở đầu màn trong lúc câu trả lời dài thêm phía dưới
-  const veDuoiChao = () => goiYDau(phien, (chu) => soan.dien(chu)).then((e) => { if (el.classList.contains("man-chao")) duoi.replaceChildren(...e); });
+  const veDuoiChao = () => goiYDau(phien, (chu, kemTep) => (kemTep ? soan.kemTep(chu) : soan.dien(chu))).then((e) => { if (el.classList.contains("man-chao")) duoi.replaceChildren(...e); });
   const manChao = (co) => { el.classList.toggle("man-chao", co); duoi.replaceChildren(); soan.veLoiMoi(); }; // cuộc mới với Zero: lời chào và ô soạn nằm giữa màn, câu mẫu ngay dưới; gửi câu đầu là ô soạn về đáy
 
   const vo = h("div", { class: "chat-vo" }, el, h("aside", { class: "ngan-xem", "aria-label": "Tệp đang xem", hidden: true })); // mảng tệp vẽ vào ngăn bên cạnh
@@ -65,9 +65,12 @@ export function taoKhungChat(ds, diToi) {
     const d = Math.min(truoc - e.getBoundingClientRect().top, cuon.clientHeight);
     if (truot && !itDong.matches && Math.abs(d) > 2) trong.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 280, easing: TRUOT });
   }
+  let henDoc;
   cuon.addEventListener("scroll", () => {
     if (Math.abs(cuon.scrollTop - cuoi) > 2) yen = false;
-    if (cuon.scrollTop < cuoi - 2) bam = false;
+    const len = cuon.scrollTop < cuoi - 2;
+    if (len) { nutXuong.classList.add("dang-doc"); clearTimeout(henDoc); henDoc = setTimeout(() => nutXuong.classList.remove("dang-doc"), 700); } else if (cuon.scrollTop > cuoi + 2) nutXuong.classList.remove("dang-doc");
+    if (len) bam = false;
     else if (cuon.scrollTop > cuoi + 1 && conLai() < 24 && !dem.offsetHeight) bam = true;
     cuoi = cuon.scrollTop;
     hienXuong(); nhoCho();

@@ -247,7 +247,7 @@ async def sua_va_tra_loi_lai(bo_nao: str, nguoi: dict, ma_tin: str, dung_la: str
         bai = tien_bo.ghi_tai_pham(bo_nao, nguoi["ma"], trung, dap["ma"], dung_la)
     elif not cach:
         bai = hoc.them(bo_nao, khi_nao.strip() or f"Khi được hỏi câu như \"{hoi_thoai.ten_tu_cau(hoi['chu'])}\"", dung_la, cau_hoi=hoi["chu"], tin_sai=ma_tin,
-                       tin_nho=dap["ma"], chu=rieng[0] if rieng else "") | {"lan": 0}
+                       tin_nho=dap["ma"], chu=rieng[0] if rieng else hoc.cua_ai(bo_nao, nguoi)) | {"lan": 0}
     l = Luot(bo_nao, nguoi, tin["hoi_thoai"], dap["ma"], hoi=hoi, lan=tin["lan"], tg=tg)
     if cach:
         l.vet["sua_cach"] = cach

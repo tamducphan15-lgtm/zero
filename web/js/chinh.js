@@ -13,6 +13,7 @@ import { trangCaiDat, trangNguoi, trangKhoi, dangXuat } from "./cai-dat.js";
 import { gop, napMang } from "./mang.js";
 import { timNhanh } from "./tim-nhanh.js";
 import { goiDung } from "./xung-ho.js";
+import { lopMo, lopDong, lopYen } from "./nac.js";
 
 const CO_SAN = [
   { ma: "viec", ten: "Việc", tenThe: "Mọi việc", ta: "Việc Zero làm thay anh chị: làm ngay, tới giờ, lặp lại, hay khi có chuyện xảy ra.", cach: ["Bấm Giao việc, gõ việc cần làm. Zero làm nền, xong báo ở chuông. Câu có giờ như \"7 giờ tối mỗi ngày\" thì Zero mời đặt lịch.", "Muốn có giờ thì bấm Đặt theo giờ: một lần, mỗi ngày, mỗi tuần.", "Nhắc một câu cũng được, như \"15 phút nữa nhắc tôi gọi lại cho kho\"."], bt: "viec", nhom: "lam", thu: 1, taCaCon: true, ve: trangViec },
@@ -64,7 +65,7 @@ function dungKhung() {
   const di = (ma) => { const d = "#/tro-chuyen" + (ma ? "/" + encodeURIComponent(ma) : ""); if (location.hash === d) doiTrang(); else location.hash = d; dongNgan(); };
   const h1Cuoc = h("h1", { class: "an-mat" }); // tên cuộc đang mở, cho trình đọc màn hình; màn chào thì lời chào là h1
   const ds = taoDsHoiThoai(di, (ten, ma) => { h1Cuoc.textContent = ten; datTieuDe({ muc: ten }); if (tieuDe.firstChild !== chat.tenNho) tieuDe.replaceChildren(chat.tenNho); chat.tenCuoc(ten, ma); });
-  const chat = taoKhungChat(ds, (ma) => { history.replaceState(null, "", "#/tro-chuyen/" + encodeURIComponent(ma)); ds.chon(ma); });
+  const chat = taoKhungChat(ds, (ma) => { history.replaceState(history.state, "", "#/tro-chuyen/" + encodeURIComponent(ma)); ds.chon(ma); });
   veCacCuoc = (goc) => taoDsHoiThoai(di, () => {}, { goc, doiXong: ds.lamMoi }).lamMoi();
 
   const muc = MUC.map((t) => h("a", { class: "muc", href: t.dia || "#/" + cuaVao(t), title: t.ten, "data-trang": t.ma }, bieu(t.bt, 18), h("span", {}, t.ten)));
@@ -126,13 +127,12 @@ function dungKhung() {
   };
   for (const o of [cacMuc, menu]) new MutationObserver(coMoi).observe(o, { subtree: true, attributes: true, attributeFilter: ["data-moi", "title"] });
   addEventListener("chuong-so", (e) => { if (e.detail !== chuaDoc) { chuaDoc = e.detail; coMoi(); } }, { signal: boNghe.signal });
-  // Ngăn kéo mở ra là thêm một bước vào lịch sử ({ ngan }): bấm lùi thì chỉ đóng nó. Đóng cách khác, hay lùi từ trang sau về trúng bước đó, thì tự bỏ qua. Bấm một trang trong ngăn kéo thì để lúc đổi trang mới đóng, lùi ngay ở đây là lùi mất trang vừa bấm
-  let dangLui = false;
+  // Bấm một trang trong ngăn kéo thì để lúc đổi trang mới đóng
   function dongNgan(dong = true) {
     if (!nho.matches && !dong) return;
     const trongNgan = dong && document.body.classList.contains("mo-ngan") && ngan.contains(document.activeElement);
     document.body.classList.toggle("mo-ngan", !dong); document.querySelector(".than")?.toggleAttribute("inert", !dong); // ngăn mở thì phím không rơi xuống trang nằm dưới màn che
-    if (!dong && !history.state?.ngan) history.pushState({ ngan: 1 }, ""); else if (dong && history.state?.ngan && !dangLui) { dangLui = true; history.back(); }
+    if (dong) lopDong(); else lopMo(ngan, () => ngan.isConnected && document.body.classList.contains("mo-ngan"), () => dongNgan());
     nutNgan.setAttribute("aria-expanded", String(!dong));
     ngan.inert = nho.matches && dong;
     if (trongNgan) conTroVao(nutNgan);
@@ -182,7 +182,8 @@ function dungKhung() {
         localStorage.setItem(den, JSON.stringify({ chu: n.chu, tep: [] }));
         n.tep?.length ? localStorage.setItem(cu, JSON.stringify({ chu: "", tep: n.tep })) : localStorage.removeItem(cu);
       }
-      history.replaceState(null, "", "#/tro-chuyen");
+      dongNgan(); await lopYen(); // ngăn kéo hay bảng tài khoản vừa mở để đổi: nấc của nó rút hết rồi mới thay địa chỉ của trang
+      history.replaceState(history.state, "", "#/tro-chuyen");
     }
     chat.thoat();
     phien.boNao = moi;
@@ -239,7 +240,7 @@ function dungKhung() {
     if (!laChat) { ds.cua(null); trang.dataset.ma = me.ma; } else delete trang.dataset.ma;
     if (laChat) { if (chat.el.parentNode !== trang || ht === null || chat.ma !== ht || tin) {
       trang.replaceChildren(h1Cuoc, chat.el); chat.mo(ht, { tin, chu: chuTim && decodeURIComponent(chuTim) });
-      if (tin) history.replaceState(null, "", "#/tro-chuyen/" + con); // bấm lại đúng dòng đó ở chuông vẫn mở được
+      if (tin) history.replaceState(history.state, "", "#/tro-chuyen/" + con); // bấm lại đúng dòng đó ở chuông vẫn mở được
     } } else {
       const cot = h("div", { class: "trang-cot" + (chiTiet ? " trang-con" : "") }), dau = h("header", { class: "dau-trang" + (chiTiet ? " ve" : "") }, chiTiet ? h("a", { class: "nut-chu", href: "#/" + t.ma }, bieu("mui_ten", 15), t.tenVe || t.ten) : [h("h1", { tabindex: "-1" }, ten), h("div", { id: "dau-nut" })]);
       let theTrang = null, hang; const giuPhim = bangPhim && trang.contains(document.activeElement); choPhim = null;
@@ -258,7 +259,6 @@ function dungKhung() {
     }
   }
   addEventListener("hashchange", doiTrang, { signal: boNghe.signal });
-  addEventListener("popstate", () => { dangLui = false; if (!history.state?.ngan) dongNgan(); }, { signal: boNghe.signal });
   // Bề rộng rãnh thanh cuộn của máy này, cho trang tràn hết màn (nen.css). Phóng to trang thì rãnh cũng đổi
   const doRanh = () => { const o = h("div", { style: "position:fixed;visibility:hidden;overflow:hidden;scrollbar-gutter:stable;width:60px" }, h("div")); document.body.append(o); document.documentElement.style.setProperty("--ranh", 60 - o.firstChild.offsetWidth + "px"); o.remove(); };
   doRanh(); addEventListener("resize", doRanh, { signal: boNghe.signal });

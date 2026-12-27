@@ -50,7 +50,7 @@ export function bieuDo(d) {
   const nhan = (d.nhan || []).slice(0, TRAN_DIEM).map((x) => chu(x, 40)), chuoi = (d.chuoi || []).slice(0, TRAN_CHUOI).map((c) => ({ ten: chu(c.ten, 40), so: nhan.map((_, i) => so(c.so?.[i])) }));
   if (nhan.length < 2 || !chuoi.length || !chuoi.some((c) => c.so.some((x) => x != null))) return null;
   const duong = d.loai === "duong", dv = chu(d.don_vi, 12), day = (n) => (n == null ? "chưa có số" : viet(n) + (dv && !/^[%đ]/.test(dv) ? " " : "") + dv);
-  const o = h("figure", { class: "bieu-do-the" }), khung = h("div", { class: "bd-khung" }), ghi = h("div", { class: "bd-ghi", role: "status", hidden: true });
+  const o = h("figure", { class: "bieu-do-the" + (chuoi.length === 1 ? " mot-day" : "") }), khung = h("div", { class: "bd-khung" }), ghi = h("div", { class: "bd-ghi", role: "status", hidden: true });
   const tieu = chu(d.tieu_de, 120) || "Biểu đồ", chuGiai = chuoi.length > 1 && h("ul", { class: "bd-giai" }, chuoi.map((c, i) => h("li", {}, h("i", { class: "bd-m" + (i + 1) }), c.ten)));
   const bang = h("details", {}, h("summary", { class: "nut-chu" }, bieu("mui_ten", 14), "Xem số"), h("div", { class: "khung-bang", tabindex: "0" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, ""), chuoi.map((c) => h("th", { class: "phai" }, c.ten || "Số")))),
     h("tbody", {}, nhan.map((n, i) => h("tr", {}, h("td", {}, n), chuoi.map((c) => h("td", { class: "phai" }, day(c.so[i])))))))));

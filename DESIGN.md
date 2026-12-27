@@ -223,6 +223,8 @@ Con số "cần anh" là số cam ở mục Việc (bấm là tới đúng danh 
 
 **Trò chuyện**: câu của người có bong bóng `mat-re`; câu của Zero nằm thẳng trên trang, chữ có chân. Gửi xong thì câu hỏi lên đầu màn và màn đứng yên.
 
+**Nút lùi** (`web/js/nac.js`): hộp thoại, Ctrl K, ngăn kéo, ngăn xem tệp, và mọi bảng chọn trên điện thoại đều đóng bằng nút lùi, trang phía sau đứng yên. Thứ gì mới phủ lên trang thì mở qua `hop`, `moHop` hay `lopMo`.
+
 **Điện thoại** (từ 860px xuống, ngang hàng máy tính, câu 13): thanh bên thành ngăn kéo, vuốt trái là đóng, các trang xếp hai cột cho danh sách cuộc có chỗ. Thanh trên 52px chỉ có nút mở ngăn kéo, tên trang hay tên cuộc, nút Cuộc mới. Vùng chạm 44px.
 
 **Nhịp**: 14px giữa hai thứ cùng nhóm, 32px giữa hai nhóm. Nút và ô nhập đứng cạnh nhau cùng cao 36px (`--ctl-h`), điện thoại 44px.

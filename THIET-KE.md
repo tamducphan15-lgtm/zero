@@ -754,6 +754,9 @@ Thử thật bằng Claude, mọi kênh là máy chủ giả: `uv run python dun
   - Đăng nhập và mở trang không đợi `claude auth status` (hỏi ở nền). Bộ kiểm: mỗi tệp một Zero riêng; trình lái Playwright chạy ở nhân nhanh.
   - Số đo trên `dot-5d`: 1.147 bài kiểm, bộ đề 22/22, chữ đầu câu thường 1,60 giây (trước đợt này 1,62). Mức suy luận vẫn là cao theo lời anh; ở mức vừa bộ đề cũng 22/22 và bài 600 chữ ra chữ đầu sau 1,7 giây thay vì 46 giây.
 
+- **Vòng 15** (27/12/2026, dừng ở đây theo lời anh). Ba người soát độc lập rồi sáu phần sửa: chữ đầu câu hằng ngày từ 11,8 còn 4,0 giây (`tra_truoc.py`), thẻ hàng khách trong chat (`khach_doi.py`), nói giá mới một lần (`gia_moi.py`, `so_gia.py`), đơn khách ghép từng dòng (`mon_xin.py`), đọc lệnh xoá như máy đọc (`lenh_xoa.py`), nút lùi đóng lớp nổi (`web/js/nac.js`), nhân viên vào thẳng tiệm.
+  - Bản cuối chưa có người soát độc lập chấm lại. Hỏi lại trước khi làm tiếp: bộ lọc đơn bằng chữ hay để model chép nguyên lời khách cho từng món; người ít quyền còn sửa thẳng được trang quy định ở Wiki; ý chụp hoá đơn một nút là lo xong.
+
 Mỗi đợt xong khi: bài kiểm xanh, tôi tự chạy lại bằng Claude thật, xem ảnh màn hình hai cỡ hai tông, mở dữ liệu của bản trước không mất gì, câu hỏi thường không chậm đi quá 0,3 giây.
 Bản anh đang dùng ở `D:\Zero-chay` chỉ đổi khi anh đóng Zero.
 

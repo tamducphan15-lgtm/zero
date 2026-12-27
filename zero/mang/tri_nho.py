@@ -438,10 +438,11 @@ async def nhat(bo_nao: str, nguoi: dict, hoi: dict, model: str = MODEL_NHE, doc:
     if len(ds) > 80:  # nhiều quá thì chỉ đưa điều gần với tin này
         gan = {d["ma"] for d in tim(hoi["chu"], ds, 40)} | {m["ma"] for _, muc in goi_ten(hoi["chu"], [d for d in ds if d["ten"]]) for m in muc}
         ds = [d for d in ds if d["ma"] in gan]
+    khong_quyen = "" if not hoc.cua_ai(bo_nao, nguoi) else f"\n\n# Người này không phải Chủ hay Quản lý\nKHÔNG nhớ điều {nguoi['ten']} nói về quy định, giá, mức tiền, giờ giấc chung của nơi làm việc: chưa ai chốt. Chuyện riêng của {nguoi['ten']} thì nhớ như thường."
     truoc = kho.mot(bo_nao, "SELECT chu FROM tin WHERE hoi_thoai=? AND vai='zero' AND so<? ORDER BY so DESC LIMIT 1", hoi["hoi_thoai"], hoi["so"])
     return (await dong_co.hoi_json("\n\n".join([
         f"# Đã nhớ\n{chr(10).join(map(_dong, ds)) or '(chưa có gì)'}", f"# Trợ lý nói ngay trước đó, chỉ để hiểu ngữ cảnh\n{truoc['chu'][-1500:] if truoc else '(chưa có)'}",
-        f"# Hôm nay\n{date.today():%d/%m/%Y}", f"# Tin người dùng vừa nhắn, tên {nguoi['ten']}\n{hoi['chu'][:6000]}"]), LOI_NHAT, KHUON_NHAT, kho.goc, model, bo_nao=bo_nao))["dieu"][:6]
+        f"# Hôm nay\n{date.today():%d/%m/%Y}", f"# Tin người dùng vừa nhắn, tên {nguoi['ten']}\n{hoi['chu'][:6000]}{khong_quyen}"]), LOI_NHAT, KHUON_NHAT, kho.goc, model, bo_nao=bo_nao))["dieu"][:6]
 
 
 def _ghi_mot(bo_nao: str, nguoi: str, hoi: dict, tin: str, d: dict, ghi: str, doc: list[str]) -> None:

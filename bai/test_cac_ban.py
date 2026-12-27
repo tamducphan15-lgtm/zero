@@ -350,6 +350,7 @@ def test_chia_se_o_dau_cuoc_ten_cuoc_va_thanh_ben_cung_mot_hop_chua_bam_thi_chua
     hop.get_by_role("button", name="Tạo liên kết").click()
     expect(p.get_by_role("textbox", name="Liên kết")).to_be_visible()
     p.keyboard.press("Escape")
+    p.wait_for_function("!history.state?.nac")  # hộp đóng xong hẳn rồi mới tải lại
     p.reload()
     p.get_by_role("button", name="Chia sẻ cuộc này, đang có liên kết mở").click()  # nút có chấm; mở ra thấy lại đúng liên kết đó
     hop.get_by_role("button", name="Tắt liên kết").click()

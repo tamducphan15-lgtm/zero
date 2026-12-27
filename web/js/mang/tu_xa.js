@@ -11,7 +11,7 @@ const ma = (chu) => { const n = nut("Sao chép", () => chepChu(chu, n), { bt: "c
 const buoc = (ds) => h("ol", { class: "cac-buoc-cai" }, ds.map((b) => h("li", {}, b)));
 
 const CACH = {
-  nha: { ten: "Trong mạng nhà", hop: "Dùng điện thoại, máy tính khác khi đang ở nhà, chung Wi-Fi với máy này.", duoc: "Không phải cài gì. Ra khỏi nhà thì không vào được. Địa chỉ không có https nên không cài được như ứng dụng, không có thông báo đẩy và không nói bằng mic." },
+  nha: { ten: "Trong mạng nhà", hop: "Dùng điện thoại, máy tính khác khi đang ở nhà, chung Wi-Fi với máy tính chạy Zero.", duoc: "Không phải cài gì. Ra khỏi nhà thì không vào được. Địa chỉ không có https nên không cài được như ứng dụng, không có thông báo đẩy và không nói bằng mic." },
   tailscale: { ten: "Tailscale", get hop() { return `Dùng ở bất cứ đâu, chỉ những thiết bị của ${anh()} vào được.`; }, duoc: "Miễn phí cho cá nhân, có https nên đủ mọi tính năng. Mỗi thiết bị phải cài ứng dụng Tailscale, nên liên kết chia sẻ gửi cho khách thì khách không mở được." },
   mien: { ten: "Tên miền riêng", hop: "Dùng ở bất cứ đâu, không phải cài gì trên điện thoại, gửi được liên kết cho khách.", duoc: "Cần một tên miền đã đưa vào Cloudflare (miễn phí, trừ tiền mua tên miền). Ai có địa chỉ cũng tới được trang đăng nhập, nên đặt mật khẩu dài và bật mã sáu số ở Cài đặt." },
 };
@@ -19,9 +19,9 @@ const TT = { dang: ["Đang mở", ""], thong: ["Đã thông", "tot"], loi: ["Ch�
 
 const huongDan = {
   nha: (cong) => buoc([`Bấm Mở cho mạng nhà. Nếu Windows hỏi về tường lửa thì chọn Cho phép, tích ô Mạng riêng tư.`, "Quét mã QR bằng điện thoại đang chung Wi-Fi.", `Điện thoại không mở được: vào cài đặt Wi-Fi của Windows, đổi mạng này sang Riêng tư, và xem tường lửa có chặn cổng ${cong} không.`]),
-  tailscale: () => buoc([["Cài Tailscale trên máy này: ", ra("https://tailscale.com/download/windows", "tải ở trang của Tailscale"), ", hoặc dán lệnh này vào PowerShell.", ma("winget install Tailscale.Tailscale")],
+  tailscale: () => buoc([["Cài Tailscale trên máy tính chạy Zero: ", ra("https://tailscale.com/download/windows", "tải ở trang của Tailscale"), ", hoặc dán lệnh này vào PowerShell.", ma("winget install Tailscale.Tailscale")],
     "Mở Tailscale, đăng nhập bằng tài khoản Google hay Microsoft.", "Cài ứng dụng Tailscale trên điện thoại, đăng nhập đúng tài khoản đó.", "Bấm Mở qua Tailscale ở đây. Lần đầu Tailscale có thể hỏi bật https, Zero sẽ hiện nút."]),
-  mien: (cong) => buoc([["Cài cloudflared trên máy này: dán lệnh sau vào PowerShell.", ma("winget install Cloudflare.cloudflared")],
+  mien: (cong) => buoc([["Cài cloudflared trên máy tính chạy Zero: dán lệnh sau vào PowerShell.", ma("winget install Cloudflare.cloudflared")],
     ["Có tên miền trong Cloudflare rồi thì mở ", ra("https://one.dash.cloudflare.com/", "trang Zero Trust"), ", vào Networks, Tunnels, bấm Create a tunnel, chọn Cloudflared, đặt tên tuỳ ý."],
     "Trang đó hiện một câu lệnh cài. Chép cả câu lệnh, dán vào ô Mã đường hầm ở dưới. Không cần chạy câu lệnh đó.",
     [`Bấm tiếp tới Public hostname: gõ tên muốn dùng, ví dụ zero.tenmien.com. Type chọn HTTP, URL gõ `, h("code", {}, "localhost:" + cong), "."],
@@ -49,8 +49,8 @@ async function trangTuXa(goc) {
     truoc = nay;
     const dangMo = r.ds.filter((c) => c.bat);
     khung.replaceChildren(
-      h("div", { class: "ud-dau" }, h("div", {}, h("p", {}, dangMo.length ? `Đang mở: ${dangMo.map((c) => CACH[c.ma].ten).join(", ")}.` : "Zero đang chỉ mở được trên chính máy này."),
-        h("p", { class: "nho" }, "Vào từ ngoài vẫn phải đăng nhập, và Zero không chạy lệnh máy. Lệnh máy chỉ chạy khi ngồi ở máy này.")),
+      h("div", { class: "ud-dau" }, h("div", {}, h("p", {}, dangMo.length ? `Đang mở: ${dangMo.map((c) => CACH[c.ma].ten).join(", ")}.` : "Zero đang chỉ mở được ngay trên máy tính đang chạy nó."),
+        h("p", { class: "nho" }, "Vào từ ngoài vẫn phải đăng nhập, và Zero không chạy lệnh máy. Lệnh máy chỉ chạy khi ngồi ở máy tính chạy Zero.")),
         dangMo.length > 0 && nut("Tắt hết", lam(() => goi("DELETE", "/tu-xa")), { kieu: "nut-nguy" })),
       h("div", { class: "the-kinh khoi" }, h("h2", {}, "Nên chọn cách nào"), h("ul", { class: "chon-cach" }, h("li", {}, h("strong", {}, "Chỉ dùng ở nhà: "), "trong mạng nhà."), h("li", {}, h("strong", {}, `Một mình ${anh()}, đi đâu cũng dùng: `), "Tailscale."),
         h("li", {}, h("strong", {}, "Nhiều người cùng dùng, hay cần gửi liên kết cho khách: "), "tên miền riêng."))),
@@ -60,7 +60,7 @@ async function trangTuXa(goc) {
     const { ten, hop: hop_, duoc } = CACH[c.ma], [chu, loai] = TT[c.trang_thai] || [];
     const tat = () => { if (c.url && c.url.includes(location.host)) bao("Đang vào Zero bằng chính địa chỉ này nên trang sẽ mất kết nối.", { lau: 9000 }); return goi("DELETE", "/tu-xa/" + c.ma); };
     const xemBuoc = h("details", { class: "chia-them", open: mo.has(c.ma), ontoggle: (e) => { e.target.open ? mo.add(c.ma) : mo.delete(c.ma); } }, h("summary", { class: "nut-chu" }, bieu("mui_ten", 14), "Cách làm từng bước"), h("div", { class: "khoi" }, huongDan[c.ma](cong), c.ma === "mien" && !c.bat && formMien(c)));
-    return h("section", { class: "the-kinh khoi tu-xa-the" }, ...[h("div", { class: "ud-ten" }, h("h2", {}, ten), chu && c.bat && h("span", { class: "huy " + loai }, chu), !c.bat && c.ma !== "nha" && c.co_cai && h("span", { class: "huy" }, "Đã cài trên máy này")),
+    return h("section", { class: "the-kinh khoi tu-xa-the" }, ...[h("div", { class: "ud-ten" }, h("h2", {}, ten), chu && c.bat && h("span", { class: "huy " + loai }, chu), !c.bat && c.ma !== "nha" && c.co_cai && h("span", { class: "huy" }, "Đã cài trên máy tính chạy Zero")),
       h("p", {}, hop_), h("p", { class: "nho" }, duoc),
       c.bat && c.loi && h("div", { class: "con-nghi" }, bieu("canh_bao", 16), h("div", {}, h("p", {}, c.loi), c.cach_sua && h("p", { class: "nho" }, c.cach_sua), c.bam && h("a", { class: "nut", href: c.bam[1], target: "_blank", rel: "noopener" }, c.bam[0]))),
       c.bat && c.url && h("div", { class: "tu-xa-dia-chi" }, veQr(c.url, "Mã QR mở " + c.url), h("div", { class: "khoi" }, h("p", { class: "dia-chi" }, c.url), chepNut(c.url),
@@ -78,7 +78,7 @@ async function trangTuXa(goc) {
   }
   await nap();
 }
-export const trang = [{ ta: "Mở Zero cho điện thoại và máy khác vào được. Chưa bật thì chỉ dùng được trên máy này.", ma: "tu-xa", ten: "Dùng từ xa", bt: "tu_xa", trong: "cai-dat", thu: 30, chiChu: true, ve: trangTuXa }];
+export const trang = [{ ta: "Mở Zero cho điện thoại và máy khác vào được. Chưa bật thì chỉ dùng được trên máy tính chạy Zero.", ma: "tu-xa", ten: "Dùng từ xa", bt: "tu_xa", trong: "cai-dat", thu: 30, chiChu: true, ve: trangTuXa }];
 
 // ---------- khối Đăng nhập ở Cài đặt ----------
 function moHaiLop(xong) {

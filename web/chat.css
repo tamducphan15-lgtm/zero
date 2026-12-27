@@ -357,6 +357,8 @@ th:hover .xep-cot svg, .xep-cot:focus-visible svg, th[aria-sort] .xep-cot svg { 
 th[aria-sort="ascending"] .xep-cot svg { transform: rotate(180deg); }
 .van-ban > .bieu-do-the, .bieu-do-the { margin-inline: 0; padding: var(--space-14) var(--space-16); background: var(--mat); border: 1px solid var(--ke); border-radius: var(--bo-12); --bd1: #338ced; --bd2: #e76624; --bd3: #00a888; --bd4: #d28e05; }
 :root[data-theme="light"] .bieu-do-the { --bd1: #257de0; --bd2: #f47230; --bd3: #00b894; --bd4: #f2a600; }
+:root .bieu-do-the.mot-day { --bd1: var(--nhan); } /* một dãy số thì cùng màu với biểu đồ ở các trang */
+:root[data-theme="light"][data-mau="nang"] .bieu-do-the.mot-day { --bd1: var(--vong); } /* vàng nắng trên trắng chỉ được 2,2:1 */
 .bieu-do-the figcaption { font-weight: var(--fw-500); }
 .bd-khung { min-height: 230px; margin-top: var(--space-8); }
 .bd-khung svg { display: block; touch-action: pan-y; }
@@ -429,7 +431,13 @@ th[aria-sort="ascending"] .xep-cot svg { transform: rotate(180deg); }
 /* ---------- ô soạn ---------- */
 .nut-xuong.con-chu::before { content: ""; position: absolute; top: 0; right: 1px; width: 8px; height: 8px; border-radius: 50%; background: var(--nhan); }
 .neo-xuong { position: relative; height: 0; display: flex; justify-content: center; z-index: 5; }
-.nut-xuong { position: absolute; bottom: var(--space-10); background: var(--mat); border: 1px solid var(--ke); border-radius: 50%; box-shadow: var(--bong-noi); }
+.nut-xuong { position: absolute; bottom: var(--space-10); background: var(--mat); border: 1px solid var(--ke); border-radius: 50%; box-shadow: var(--bong-noi); transition: opacity var(--t-nho) var(--ease-out); }
+.nut-xuong.dang-doc:not(:focus-visible) { opacity: 0.35; } /* đang cuộn lên đọc */
+@media (max-width: 860px) { /* sát mép và ngồi lên mép ô soạn, nên chỉ che chưa tới một dòng */
+  .neo-xuong { justify-content: flex-end; padding-right: var(--space-24); }
+  .nut-xuong { bottom: -12px; width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
+  .nut-xuong::after { content: ""; position: absolute; inset: -4px; }
+}
 .soan { flex: none; padding: 0 var(--space-18) max(14px, env(safe-area-inset-bottom)); }
 .soan-the { max-width: var(--cot-doc); margin: 0 auto; padding: var(--space-14); background: var(--mat); border: 1px solid var(--ke); border-radius: var(--bo-20); box-shadow: var(--bong-noi); cursor: text; transition: border-color var(--nhanh); }
 .bang-lenh li { display: flex; gap: var(--space-10); align-items: baseline; }

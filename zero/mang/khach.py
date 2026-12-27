@@ -22,6 +22,7 @@ from .. import bao, duong, hinh_ung_dung, khoa, kho, kiem_khach, luot, mang, nha
 from ..duong import ai, bo, can, tuy
 from ..kenh import Den, Kenh, KhoaHong, Noi, chia, muc, tron
 from ..loi import Loi
+from ..nguoi import bo_nao_cua
 from .cong_su import la_quan_ly, quan
 
 # kh_ung: ứng dụng của tiệm ở Meta, Zalo, dùng chung cho mọi Trang. Xem noi_kenh.py.
@@ -824,6 +825,13 @@ def _ds(tim: str = "", loc: str = "", kenh: str = "", nhan: str = "", so: int = 
 def _dem(b: str = Depends(bo)):
     doi = dang_doi(b)
     return {"cho": len(doi), "don": don_cho(b).total(), "doi": doi}
+
+
+@router.get("/noi-khac")
+def _noi_khac(n: dict = Depends(ai), b: str = Depends(bo)):
+    """Bộ não khác mà chính người này vào được và đang có khách đợi, nhiều khách nhất đứng trước."""
+    ds = [{"ma": x["ma"], "ten": x["ten"], "cho": len(dang_doi(x["ma"]))} for x in bo_nao_cua(n["ma"]) if x["ma"] != b]
+    return sorted((x for x in ds if x["cho"]), key=lambda x: -x["cho"])
 
 
 @router.get("/cuoc/{ma}")

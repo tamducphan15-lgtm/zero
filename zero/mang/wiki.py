@@ -22,6 +22,7 @@ from ..ghi_chu import (
     BO_TU, CHAN, MAU_THUAN, MOI_TRANG, NGAY, NOI, PHU, WIKI, Y, bi_danh, cac_so, cat_ngan, chi_chu, dat_dau, doc_tep, doi_noi, dong_bo, ghi_tep, goc_tep, hoan_tac, khoa_ghi, khoa_ten, nen_dong_bo, nfc, ngay_viet, nguon_cua, nhan_trang, phan_mau_thuan, phan_tich, qua_han, tach_dau, tach_doan, ten_tep, tep_nhung, tep_trang, theo_kip, tim, tim_trang, trang_de_ghi, tu_chinh)
 from ..ghi_chu import bo_dau as bo_dau_ten
 from ..loi import Loi
+from .cong_su import la_quan_ly
 
 BANG = ["""
     CREATE TABLE ghi_chu(so INTEGER PRIMARY KEY AUTOINCREMENT, duong TEXT NOT NULL UNIQUE, ten TEXT NOT NULL, moc TEXT NOT NULL, tao REAL NOT NULL, sua REAL NOT NULL, dai INTEGER NOT NULL,
@@ -281,6 +282,8 @@ def goi(l, ten: str, a: dict) -> str:
     if l.thu:
         raise Loi("Đây là lượt thử nên không ghi gì vào Wiki.")
     nhan, co_that = _tim_nguon(l, a["nguon"])
+    if nhan.startswith("Lời ") and a["loai"] != "kien_thuc" and not la_quan_ly(l.bo_nao, l.nguoi):
+        raise Loi(f"CHƯA ghi: {l.nguoi['ten']} không phải Chủ hay Quản lý nên lời này chưa thành quy định, giá chung.", "Đừng đổi loại rồi ghi lại. Soạn sẵn một câu để họ hỏi người chốt.")
     k = ghi_trang(l.bo_nao, l.ma, a["ten"], a["loai"], a["y"], nhan, co_that, a.get("ten_goi_khac") or (), a.get("lien_quan") or (), bool(a.get("trang_moi")))
     l.ke("wiki", {})
     return ((f"Đã {'tạo' if k['moi'] else 'gộp vào'} trang [[{k['ten']}]]: thêm {k['them']} ý" + (f", {k['trung']} ý đã có sẵn" if k["trung"] else "") + "."

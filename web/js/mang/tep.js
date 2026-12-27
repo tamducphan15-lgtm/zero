@@ -6,6 +6,7 @@ import { gop } from "../mang.js";
 import { diaTrang, diaTai, co, thucDon, taoXem, boTep, doiTen, chuyenCho, layLai, luuHet } from "../tep/xem.js";
 import { anh } from "../xung-ho.js";
 import { ngayGio } from "../ngay-gio.js";
+import { lopMo, lopDong } from "../nac.js";
 
 Object.assign(NET, { // nét của Lucide như các hình ở dom.js
   thu_muc: "M4 20a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2Z",
@@ -294,8 +295,7 @@ function moCanhChat(t, chiGan = false) {
   o.replaceChildren(xem.el);
   if (o.hidden && !chiGan && !document.body.classList.contains("dang-no")) vaoNgan(o);
   if (!(chiGan && hep.matches)) {
-    if (o.hidden) themNac();
-    o.hidden = false;
+    o.hidden = false; themNac(o);
   }
   veChip();
 }
@@ -305,14 +305,12 @@ export function moCanh(ten, than, them) {
   const o = ngan();
   o.replaceChildren(h("div", { class: "tep-xem canh-tam" }, h("div", { class: "hang canh-dau" }, h("strong", {}, ten), h("span", { class: "day" }), them, nutHinh("dong", "Đóng", dongDep)), than));
   if (o.hidden) vaoNgan(o);
-  if (o.hidden) themNac();
-  o.hidden = false;
+  o.hidden = false; themNac(o);
 }
-// Mở ngăn là thêm một nấc vào lịch sử, nên nút lùi đóng ngăn trước, chưa rời cuộc. Đóng bằng cách khác thì rút nấc đó lại
-let diaMo = "", dangRut = false;
-const themNac = () => { if (!history.state?.xem) history.pushState({ xem: 1 }, ""); diaMo = location.hash; }, rutNac = () => { if (history.state?.xem) { dangRut = true; history.back(); } };
-function an() { const o = ngan(); if (o && !o.hidden && hep.matches) { o.hidden = true; rutNac(); } }
-function dong() { const o = ngan(), dangMo = o && !o.hidden; canhChat?.xem.roi(); canhChat = null; if (o) { o.hidden = true; o.replaceChildren(); } veChip(); if (dangMo) rutNac(); }
+// Nút lùi đóng ngăn trước, chưa rời cuộc
+const themNac = (o) => lopMo(o, () => o.isConnected && !o.hidden, dong);
+function an() { const o = ngan(); if (o && !o.hidden && hep.matches) { o.hidden = true; lopDong(); } }
+function dong() { const o = ngan(); canhChat?.xem.roi(); canhChat = null; if (o) { o.hidden = true; o.replaceChildren(); } veChip(); lopDong(); }
 // Ngăn vào từ mép phải và ra lại đúng đường đó. Mở từ thẻ tệp thì đóng là thu về thẻ
 const itDong = matchMedia("(prefers-reduced-motion: reduce)");
 const vaoNgan = (o) => { if (!itDong.matches) o.animate([{ opacity: 0, transform: "translateX(32px)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }); };
@@ -326,7 +324,6 @@ function dongDep() {
   v.finished.catch(() => {}).then(() => { if (the) the.style.viewTransitionName = ""; });
 }
 export const roiNao = async () => { await luuHet(); if (canhChat) dong(); };
-addEventListener("popstate", () => { const o = ngan(), rut = dangRut; dangRut = false; if (rut) { if (o?.hidden === false) themNac(); return; } /* vừa đóng đã mở tệp khác */ if (o && !o.hidden && !history.state?.xem && location.hash === diaMo) dong(); });
 addEventListener("keydown", (e) => { // Esc trong ô soạn thì ô soạn lo, trong ô đang sửa thì ô đó lo
   if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || !(ngan()?.hidden === false) || document.querySelector("dialog[open], :popover-open") || e.target.closest?.("input, textarea, select, [contenteditable=true]")) return;
   e.preventDefault(); dongDep();

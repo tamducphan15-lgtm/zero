@@ -1,6 +1,7 @@
 // Linh vật: trên máy tính đứng trọn trong lề trang, cách mép màn 16px; lề hẹp thì nó nhỏ lại. Trên điện thoại ngồi ở ô cuối thanh trên. Trang Trò chuyện và các trang tràn màn thì nó nghỉ (mang/linh_vat.js). Mọi cử động diễn ra tại chỗ đó, kể cả lúc mở menu, nên không đè lên nút hay chữ.
 // Đứng yên thì mỗi giây vẽ vài khung cho nhịp thở; có gì động mới vẽ theo màn hình. Tab ẩn thì ngừng hẳn, máy yếu hay giảm chuyển động thì chỉ vẽ khi đổi nét mặt.
 import { h, bieu } from "../dom.js";
+import { bangMo, lopDong } from "../nac.js";
 import { LoXo, da, day } from "./lo-xo.js";
 import { TAM, trungPhang } from "./phang.js";
 
@@ -185,7 +186,7 @@ export async function taoThan({ menu, loi }) {
     if (moMenu) return;
     moMenu = true; bong.classList.remove("hien"); nay(4); thuc();
     bang.replaceChildren(h("p", { class: "lv-loi" }, loi()), ...menu().map(([bt, chu, viec]) => h("button", { type: "button", role: "menuitem", tabindex: "-1", onclick: () => { dongMenu(); viec(); } }, bieu(bt, 17), chu)));
-    bang.hidden = false; bang.dataset.ben = nho.matches ? "phai" : ben;
+    bang.hidden = false; bangMo(bang, () => moMenu && bang.isConnected, dongMenu); bang.dataset.ben = nho.matches ? "phai" : ben;
     // Đứng cạnh dải của linh vật, và trên ô soạn để vẫn thấy nút Gửi
     const cao_ = bang.offsetHeight, hep = lo_ra() + 12, day_ = document.querySelector(".o-chat .soan")?.getBoundingClientRect().top ?? innerHeight - 4, y = kep(lo.y.dich - cao_ / 2, 60, Math.max(60, day_ - cao_ - 8));
     bang.style.top = y + "px"; bang.style.setProperty("--goc", kep(lo.y.dich - y, 0, cao_) + "px");
@@ -195,7 +196,7 @@ export async function taoThan({ menu, loi }) {
   }
   function dongMenu(veNut) {
     if (!moMenu) return;
-    moMenu = false; bang.classList.remove("mo"); nutLv.setAttribute("aria-expanded", "false");
+    moMenu = false; lopDong(); bang.classList.remove("mo"); nutLv.setAttribute("aria-expanded", "false");
     setTimeout(() => { if (!moMenu) bang.hidden = true; }, 160);
     if (veNut) nutLv.focus({ preventScroll: true });
     thuc();

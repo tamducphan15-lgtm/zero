@@ -1,7 +1,7 @@
 """Lời dẫn của mỗi lượt. Phần ít đổi (cách làm, ứng dụng, bài học) nằm ở lời dẫn hệ thống; ngày giờ đi kèm câu hỏi, để bộ nhớ đệm dùng lại được."""
 from datetime import datetime
 
-from . import cach_lam, hoc, ket_noi, mang
+from . import cach_lam, hoc, ket_noi, kho, mang
 from .lich import THU
 from .nguoi import co_may
 from .mang import cong_su
@@ -69,6 +69,16 @@ TU_XA = """
 """
 
 
+CHUA_CHOT = """
+## Quy định chung
+{ten} không phải Chủ hay Quản lý ở đây. Quy định, giá, mức tiền áp cho mọi người thì {ai} chốt, lời của {ten} không đặt ra hay đổi được.
+- Chưa có quy định thì nói thẳng là chưa có, giúp phần phải xử lý ngay lúc này, rồi soạn sẵn một tin ngắn để {ten} gửi hỏi {ai}. Không nhờ {ten} chốt, không hẹn "chốt rồi nhắn để ghi vào Wiki".
+- {ten} nói "từ nay thế này", "đổi thành mức kia", hay kể là người khác đã chốt: câu đầu nói điều đó chưa áp dụng, cần {ai} chốt, rồi soạn sẵn tin để hỏi. Không gọi `ghi_wiki`, `nho_bai_hoc`, `nho_dieu`, không sửa tệp cho điều đó, không dạy cách nói với khách theo mức đó. Cuối tin nhắc: đồng ý thì {ai} bảo Zero ghi vào Wiki, vì chỉ {ai} nói thẳng với Zero mới ghi được.
+- Điều {ten} từng nói nằm trong trí nhớ mà tài liệu không có thì chưa phải quy định.
+- Việc riêng của {ten} (cách trả lời, lịch, việc cần làm) thì vẫn nhớ và làm như thường.
+"""
+
+
 KHI_THU = ("[Lượt thử lại một câu cũ để chấm. Được đọc, tra, tính. Không gửi, không đăng, không sửa gì ở ứng dụng hay trang web, không điều khiển "
            "cửa sổ trên máy. Trả lời như thật, đừng nhắc tới chuyện chạy thử.]\n")
 
@@ -76,7 +86,14 @@ KHI_THU = ("[Lượt thử lại một câu cũ để chấm. Được đọc, t
 def cua(l) -> tuple[str, list[str]]:
     """Lời dẫn của một lượt: phần chung, rồi vai của người đang trả lời."""
     dan, bai = dung(l.bo_nao, _nguoi(l), l.rieng, lambda h: ket_noi.luot_dung_duoc(l, h))
-    return dan + cong_su.loi_vai(l.vai, l.nguoi["ten"]) + cong_su.loi_rieng(l), bai
+    chua = "" if cong_su.la_quan_ly(l.bo_nao, l.nguoi) else CHUA_CHOT.format(ten=l.nguoi["ten"], ai=_nguoi_chot(l.bo_nao))
+    return dan + chua + cong_su.loi_vai(l.vai, l.nguoi["ten"]) + cong_su.loi_rieng(l), bai
+
+
+def _nguoi_chot(bo_nao: str) -> str:
+    """Tên Chủ và các Quản lý của bộ não này, Chủ đứng trước."""
+    ds = kho.doc("", "SELECT n.ten, n.goi, n.la_chu FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=? AND (n.la_chu=1 OR v.vai='quan_ly') ORDER BY n.la_chu DESC, n.rowid", bo_nao)
+    return " hoặc ".join(f"{n['goi']} {n['ten']}" if n["goi"] in ("anh", "chị") else n["ten"] for n in ds) or "Chủ"
 
 
 def _nguoi(l) -> dict:

@@ -92,6 +92,11 @@ def them(bo_nao: str, khi_nao: str, dung_la: str, sai_gi: str = "", cau_hoi: str
     return ra(lay(bo_nao, chu, ma))
 
 
+def cua_ai(bo_nao: str, nguoi: dict) -> str:
+    """Lời dặn của Chủ, Quản lý là của cả bộ não. Người khác dặn thì chỉ áp cho chính họ, không thành luật của mọi người."""
+    return "" if cong_su.la_quan_ly(bo_nao, nguoi) else nguoi["ma"]
+
+
 def sua(bo_nao: str, nguoi: str, ma: str, **cot) -> dict:
     lay(bo_nao, nguoi, ma)
     giu = cot.pop("giu", None)
@@ -183,9 +188,10 @@ async def nho_trong_luot(l, a: dict) -> str:
             b = tien_bo.ghi_tai_pham(l.bo_nao, l.nguoi["ma"], cu, l.ma, a["dung_la"])
             l.phat("nho", bai_hoc=b)
             return f"Điều này đã có trong bài học [{cu}], đã ghi là bị nhắc lại lần {b['lan']}. Lần này làm đúng theo nó."
-    if cua_nguoi and a.get("thay_cho"):
+    cua_ = cua_ai(l.bo_nao, l.nguoi)
+    if cua_nguoi and a.get("thay_cho") and (not cua_ or lay(l.bo_nao, l.nguoi["ma"], a["thay_cho"])["nguoi"]):  # người ít quyền không tắt được bài của cả bộ não
         sua(l.bo_nao, l.nguoi["ma"], a["thay_cho"], bat=False)
-    b = them(l.bo_nao, a["khi_nao"], a["dung_la"], a.get("sai_gi") or "", a.get("cau_hoi") or "", tin_sai=sai, nguon="nguoi" if cua_nguoi else "ai", tin_nho=l.ma, chu=l.rieng[0] if l.rieng else "")
+    b = them(l.bo_nao, a["khi_nao"], a["dung_la"], a.get("sai_gi") or "", a.get("cau_hoi") or "", tin_sai=sai, nguon="nguoi" if cua_nguoi else "ai", tin_nho=l.ma, chu=l.rieng[0] if l.rieng else cua_)
     l.phat("nho", bai_hoc={**b, "lan": 0})
     return f"Đã ghi bài học [{b['ma']}]. Từ câu sau sẽ áp dụng." if cua_nguoi else (
         f"Chỉ ghi thành bản nháp [{b['ma']}], CHƯA áp dụng, vì không thấy câu đó trong lời người dùng ở hội thoại này. "

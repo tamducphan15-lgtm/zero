@@ -1,5 +1,6 @@
 // Dựng phần tử, biểu tượng, thông báo và hộp hỏi. Chữ luôn đi qua textContent, không chỗ nào ghép HTML.
 import { goiDung } from "./xung-ho.js";
+import { lopMo, lopDong } from "./nac.js"; // đứng trước mọi tệp nghe đổi địa chỉ
 import { matTrung } from "./linh-vat/mat.js"; // tệp đó cũng gọi h() ở đây, chỉ lúc vẽ nên nạp vòng không sao
 
 export function h(the, thuoc, ...con) {
@@ -194,7 +195,7 @@ export function bieuMau(than, nhanNut, gui, phu) {
     e.preventDefault();
     if ([...e.target.elements].filter((o) => !o.checkValidity()).length) return; // ô nào sai thì tự báo ở dưới ô đó
     loi.replaceChildren(); nutGui.disabled = true;
-    try { await gui(e.target); } catch (x) { loi.replaceChildren(khoiLoi(x)); }
+    try { await gui(e.target); } catch (x) { if (e.target.closest("dialog:not([open])")) baoLoi(x); else loi.replaceChildren(khoiLoi(x)); } // lùi hay đóng hộp trong lúc gửi mà hỏng thì vẫn phải biết
     nutGui.disabled = false;
   } }, than, loi, h("div", { class: "hang" }, nutGui, phu));
 }
@@ -429,12 +430,15 @@ export function khungDs({ nhan, tim, nut: cacNut, doi }) {
 }
 
 // ---------- hộp hỏi ----------
-export function hop(tieuDe, ...than) {
-  const d = h("dialog", { class: "hop", "aria-label": tieuDe, onclose: () => boSau(d), onclick: (e) => { if (e.target === d) d.close(); } },
-    h("div", { class: "hop-dau" }, h("h2", {}, tieuDe), nutHinh("dong", "Đóng", () => d.close())), h("div", { class: "hop-than" }, than));
-  document.body.append(d);
-  d.showModal();
+// Mọi hộp thoại mở qua đây, nút lùi đóng nó
+export function moHop(d) {
+  document.body.append(d); d.showModal(); lopMo(d, () => d.open, () => d.close());
   return d;
+}
+export function hop(tieuDe, ...than) {
+  const d = h("dialog", { class: "hop", "aria-label": tieuDe, onclose: () => { boSau(d); lopDong(); }, onclick: (e) => { if (e.target === d) d.close(); } },
+    h("div", { class: "hop-dau" }, h("h2", {}, tieuDe), nutHinh("dong", "Đóng", () => d.close())), h("div", { class: "hop-than" }, than));
+  return moHop(d);
 }
 
 export function hoiXoa(tieuDe, giai, nhanNut, lam) {

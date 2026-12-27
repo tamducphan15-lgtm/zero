@@ -110,7 +110,7 @@ export async function trangUngDung(goc, con) {
   kenh.sort((a, b) => ["zalo_oa", "zalo_bot", "zalo"].includes(b.ma) - ["zalo_oa", "zalo_bot", "zalo"].includes(a.ma));
   co.forEach((k) => them(k)); san = true; dem(); bay(); khung.ds.append(oCua, oHay, oKenh, oLuoi, oChua, oTrong, oLe);
   const can = con && goc.isConnected && kho.find((m) => m.ma === con), co_ = con && noi.find(({ k }) => k.ma === con || can && k.dich_vu && can.cac_dich_vu.includes(k.dich_vu));
-  if (con && goc.isConnected) history.replaceState(null, "", "#/ung-dung"); // lần sau tìm lại đúng ứng dụng này vẫn mở
+  if (con && goc.isConnected) history.replaceState(history.state, "", "#/ung-dung"); // lần sau tìm lại đúng ứng dụng này vẫn mở
   if (co_) { co_.the.mo(); co_.the.scrollIntoView({ block: "nearest" }); } else if (can) moNoi(can);
   // Trang Dọn bớt công cụ nằm trong ba chấm, ở đây chỉ nhắc khi thật sự có nhiều công cụ
   if (phien.toi.nguoi.la_chu) lay("/bo-cong-cu").then(({ nhieu, dong, con }) => nhieu && dong.length && khung.ds.append(h("p", { class: "da-nho" }, bieu("hoi", 16), h("span", {}, `Có ${dong.length + con} chỗ nên tắt bớt để Zero chọn đúng hơn.`), h("a", { class: "nut-chu", href: "#/ra-cong-cu" }, "Xem"))), () => {});

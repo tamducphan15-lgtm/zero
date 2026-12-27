@@ -234,6 +234,13 @@ async def dat_nguoi(ma: str, nguoi_: str, vao: bool) -> None:
     await _dung_luot(ma, nguoi_)
 
 
+def cho_vao_truoc(ma: str, nguoi_: str) -> None:
+    """Cho một người vào bộ não này và xếp nó đứng đầu, nên lần đầu mở Zero là họ ở đây."""
+    with kho.mo() as con:
+        _cho_vao(con, ma, nguoi_, "dung")
+        con.execute("UPDATE vai SET thu=(SELECT min(thu)-1 FROM vai WHERE nguoi=?) WHERE nguoi=? AND bo_nao=?", (nguoi_, nguoi_, ma))
+
+
 def co(b: dict) -> dict:
     """Chỗ đã chiếm trên đĩa."""
     so = sum(p.stat().st_size for p in (kho.goc / "bo_nao" / b["ma"]).glob("so.db*"))

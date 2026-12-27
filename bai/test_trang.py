@@ -681,6 +681,7 @@ def test_trang_ung_dung_loc_bang_hang_vien_nhieu_qua_thi_vao_thuc_don_them(p):
     the.get_by_role("button", name="Gỡ").click()
     p.get_by_role("dialog").get_by_role("button", name="Gỡ", exact=True).click()
     expect(da.locator("small")).to_have_text(str(san))
+    p.wait_for_function("!history.state?.nac")  # hộp đóng xong hẳn rồi mới tải lại
     p.reload()
     assert loc.locator("> button:visible").count() <= 6  # năm viên và nút Thêm
     loc.get_by_role("button", name="Thêm", exact=True).click()

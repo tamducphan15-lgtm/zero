@@ -16,7 +16,8 @@ const kemDan = (chu, dan) => [chu, ...dan.map((d) => { const rao = "`".repeat(Ma
 export function taoSoan(viec) {
   let khoa = "", tep = [], dan = [], trich = "", goiYCau = "", ten = "Zero", dangChay = false, dangSoat = false, dangGui = false, choGhep = false;
   const o = h("textarea", { rows: "1", placeholder: "Nhắn cho Zero", "aria-label": "Nhắn cho Zero", enterkeyhint: chamTay.matches ? "enter" : "send" });
-  const chon = h("input", { type: "file", multiple: true, class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhanTep(chon.files); chon.value = ""; } });
+  const chon = h("input", { type: "file", multiple: true, class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhanTep(chon.files); chon.value = ""; if (cauKem) ra.dien([o.value.trim(), cauKem].filter(Boolean).join("\n")); cauKem = ""; } });
+  let cauKem = ""; // câu đợi điền sau khi chọn xong tệp. Bấm huỷ thì ô soạn như cũ
   const oTep = h("div", { class: "tep-cho" }), ghi = h("p", { class: "soan-ghi", role: "status" }), oTrich = h("div", { class: "soan-trich", hidden: true });
   const cach = h("div", { class: "soan-cach", role: "radiogroup", "aria-label": "Zero đang làm, câu này thì", hidden: true }, [["noi", "Nối vào câu đang làm"], ["sau", "Làm sau"]].map(([m, chu]) =>
     h("label", {}, h("input", { type: "radio", name: "soan-cach", value: m, checked: (localStorage.getItem("zero.nhan_them") || "noi") === m, onchange: () => localStorage.setItem("zero.nhan_them", m) }), h("span", {}, chu))));
@@ -26,7 +27,7 @@ export function taoSoan(viec) {
   const go = (chu) => { ra.dien(chu); o.dispatchEvent(new Event("input")); }; // như người vừa gõ: bảng gợi ý của dấu đó mở ra
   // Chèn một cái tên vào chỗ con trỏ, cách chữ hai bên đúng một dấu cách
   const chen = (ten_) => { const a = o.selectionStart, dau = o.value.slice(0, a), sau = o.value.slice(o.selectionEnd), moi = (dau && !/\s$/.test(dau) ? " " : "") + ten_ + (/^\s/.test(sau) ? "" : " "); o.value = dau + moi + sau; o.focus(); o.setSelectionRange(a + moi.length, a + moi.length); o.dispatchEvent(new Event("input")); };
-  const nutCong = thucDon("Thêm tệp, ứng dụng, gọi thoại, lệnh", "them", () => (docUngDung().catch(() => {}), [["ghim", "Đính tệp hoặc ảnh", () => chon.click()], ...mucThem.filter((m) => !m[3] || m[3]()).map((m) => m.slice(0, 3)), !o.value && ["chay", "Dùng lệnh", () => go("/")], ["ung_dung", "Ứng dụng", () => bangUngDung(nutCong, chen)]]));
+  const nutCong = thucDon("Thêm tệp, ứng dụng, gọi thoại, lệnh", "them", () => (docUngDung().catch(() => {}), [["ghim", "Đính tệp hoặc ảnh", () => { cauKem = ""; chon.click(); }], ...mucThem.filter((m) => !m[3] || m[3]()).map((m) => m.slice(0, 3)), !o.value && ["chay", "Dùng lệnh", () => go("/")], ["ung_dung", "Ứng dụng", () => bangUngDung(nutCong, chen)]]));
   nutCong.classList.add("tron");
   const the = h("div", { class: "soan-the" }, oTrich, cach, oTep, o, h("div", { class: "soan-nut" }, nutCong, oThem, ghi, oPhai, nutDung, nutGui), chon);
 
@@ -138,6 +139,7 @@ export function taoSoan(viec) {
       ve();
       if (!chamTay.matches) o.focus();
     },
+    kemTep(cau) { cauKem = cau; chon.click(); },
     dien(chu) { o.value = chu; luu(); ve(); o.focus(); o.setSelectionRange(chu.length, chu.length); },
   };
   ra.datTen = (t) => { ten = t; o.setAttribute("aria-label", `Nhắn cho ${ten}`); datCho(); };

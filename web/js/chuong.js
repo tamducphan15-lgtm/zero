@@ -2,6 +2,7 @@
 import { h, conTroVao, bieu, nutHinh, nut, bao, baoLoi, datTieuDe } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { gop } from "./mang.js";
+import { bangMo, lopDong } from "./nac.js";
 import { anh } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
 
@@ -36,7 +37,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, demViec, tinHieu) {
   }
 
   function mo(co) {
-    bang.hidden = !co;
+    bang.hidden = !co; if (co) bangMo(bang, () => bang.isConnected && !bang.hidden, () => mo(false)); else lopDong();
     nutChuong.setAttribute("aria-expanded", String(co));
     if (co) { noi.forEach((dong) => dong()); noi.clear(); ve(); conTroVao(khung.querySelector("a") || nutChuong, { preventScroll: true }); hoi(); } // vừa bấm xong một đơn rồi mở chuông liền: hỏi lại ngay, khỏi thấy nhãn cũ
   }

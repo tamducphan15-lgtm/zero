@@ -1,5 +1,6 @@
 // Tìm nhanh bằng Ctrl K: mọi trang, từng mục trong Cài đặt, lệnh, khách, chuyên gia, việc, cuộc trò chuyện, ghi chú, tệp, ở một ô.
-import { h, bieu, thuong, toChu, choTim } from "./dom.js";
+import { h, bieu, thuong, toChu, choTim, moHop } from "./dom.js";
+import { lopDong } from "./nac.js";
 import { lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
 import { mucCaiDat } from "./cai-dat.js";
@@ -31,11 +32,14 @@ function vaoTrang() {
   if (matchMedia("(pointer: coarse)").matches) return;
   const goc = document.getElementById("trang"), het = Date.now() + 4000, giu = document.activeElement;
   const thu = () => {
-    if (!goc.isConnected || Date.now() > het || document.querySelector("dialog[open]") || goc.contains(document.activeElement) || ![document.body, giu].includes(document.activeElement)) return theo.disconnect(); // trang đã tự đặt con trỏ, hay người ta đã bấm chỗ khác
+    if (!goc.isConnected || Date.now() > het || document.querySelector("dialog[open]")) return theo.disconnect();
+    if (goc.contains(document.activeElement)) return; // đã vào trang. Vẫn canh tới hết giờ: trang vẽ lại là thứ đang giữ con trỏ biến mất
+    if (![document.body, giu].includes(document.activeElement)) return theo.disconnect(); // người ta đã sang chỗ khác
     const o = goc.querySelector(".soan textarea") || [...goc.querySelectorAll(":is(.trang-cot, .trong) :is(a[href], button, input, textarea, select, summary):not([type=radio], [type=checkbox], [type=file], :disabled)")].find((e) => e.checkVisibility({ visibilityProperty: true }));
-    if (o) { theo.disconnect(); o.focus({ preventScroll: true }); }
+    o?.focus({ preventScroll: true });
   }, theo = new MutationObserver(thu);
   theo.observe(goc, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"] }); thu();
+  addEventListener("pointerdown", () => theo.disconnect(), { once: true, capture: true });
 }
 
 const laGhiChu = (t) => !t.thu_muc && /^Wiki\/.*\.md$/i.test(t.duong);
@@ -75,7 +79,7 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
   const khung = h("div", { class: "tn-ds", id: "tn-ds", role: "listbox", "aria-label": "Kết quả" }), dem = h("p", { class: "an-mat", role: "status" });
   const phim = (ten, viec) => h("span", {}, h("kbd", {}, ten), viec), hoiZero = phim("Tab", "hỏi Zero câu này"), chan = h("div", { class: "tn-chan chi-may", "aria-hidden": "true" }, phim("Enter", "mở"), phim("↑ ↓", "chọn"), hoiZero);
   const tiepTuc = ganDay().map((c) => ({ hinh: "chat", ten: c.ten || "Cuộc trò chuyện mới", phu: ngayGio(c.luc, { gon: true }), lam: di("#/tro-chuyen/" + encodeURIComponent(c.ma)) }));
-  const d = dangMo = h("dialog", { class: "tim-nhanh", "aria-label": "Tìm nhanh", onclose: () => d.remove(), onclick: (e) => { if (e.target === d) d.close(); } }, o, khung, chan, dem);
+  const d = dangMo = h("dialog", { class: "tim-nhanh", "aria-label": "Tìm nhanh", onclose: () => { d.remove(); lopDong(); }, onclick: (e) => { if (e.target === d) d.close(); } }, o, khung, chan, dem);
   const KHONG = "Không thấy gì khớp";
   let muc = [], dong = [], i = 0, lan = 0, hen, bamSom = 0; // bamSom: Enter lúc máy chủ chưa tìm xong, có dòng đầu tiên là chọn
   const chon = (x) => { d.close(); x.lam(); };
@@ -123,5 +127,5 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { i = (i + (e.key === "ArrowDown" ? 1 : muc.length - 1)) % (muc.length || 1); danhDau(); } else if (e.key === "Enter") { if (hen) tim(); muc[i] ? muc[i].click() : bamSom = lan; } else if (e.key === "Tab" && !e.shiftKey && o.value.trim()) { d.close(); vaoSoan(o.value.trim()); } else return;
     e.preventDefault();
   });
-  document.body.append(d); d.showModal(); tim(); o.focus();
+  moHop(d); tim(); o.focus();
 }

@@ -15,6 +15,7 @@ from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, l
 from . import mang
 from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, tuy
 from .loi import Loi
+from .mang import bo_nao as cac_nao
 from .mang.cong_su import la_quan_ly, quan
 
 WEB = trang_tinh.WEB
@@ -158,8 +159,13 @@ def ds_nguoi(n: dict = Depends(chi_chu)):
 
 
 @app.post("/api/nguoi")
-def them_nguoi(ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None = tuy(), n: dict = Depends(chi_chu)):
+def them_nguoi(ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None = tuy(), dung_chung: str | None = tuy(), n: dict = Depends(chi_chu)):
+    """dung_chung: mã bộ não cho người này vào chung, mở Zero là vào đó trước."""
+    if dung_chung:
+        cac_nao._lay(dung_chung)  # bộ não không có thì báo trước khi lập người
     ma = nguoi.tao(ten, mat_khau, ten_bo_nao, False)["ma"]
+    if dung_chung:
+        cac_nao.cho_vao_truoc(dung_chung, ma)
     return next(x for x in nguoi.danh_sach() if x["ma"] == ma)
 
 
@@ -412,20 +418,28 @@ def ds_bai_hoc(n: dict = Depends(ai), b: str = Depends(bo)):
     return hoc.danh_sach(b, n["ma"])
 
 
+def _bai_cua(ma: str, n: dict = Depends(ai), b: str = Depends(bo)) -> str:
+    """Bài học chung của bộ não, hay của một chuyên gia, thì chỉ Chủ, Quản lý đổi được. Bài của riêng ai thì người đó đổi."""
+    cua = hoc.lay(b, n["ma"], ma)["nguoi"]
+    if not la_quan_ly(b, n) and (not cua or kho.mot(b, "SELECT 1 FROM chuyen_gia WHERE ma=?", cua)):
+        raise Loi("Bài học này áp cho cả bộ não nên chỉ Chủ hay Quản lý đổi được.", "Thấy chưa đúng thì nhắn Chủ xem lại.", 403)
+    return ma
+
+
 @app.patch("/api/bai-hoc/{ma}")
-def sua_bai_hoc(ma: str, khi_nao: str | None = tuy(), dung_la: str | None = tuy(), bat: bool | None = tuy(), giu: bool | None = tuy(), n: dict = Depends(ai),
+def sua_bai_hoc(khi_nao: str | None = tuy(), dung_la: str | None = tuy(), bat: bool | None = tuy(), giu: bool | None = tuy(), ma: str = Depends(_bai_cua), n: dict = Depends(ai),
                 b: str = Depends(bo)):
     return hoc.sua(b, n["ma"], ma, khi_nao=khi_nao, dung_la=dung_la, bat=bat, giu=giu)
 
 
 @app.delete("/api/bai-hoc/{ma}")
-def xoa_bai_hoc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+def xoa_bai_hoc(ma: str = Depends(_bai_cua), n: dict = Depends(ai), b: str = Depends(bo)):
     hoc.dat_xoa(b, n["ma"], ma, True)
     return {}
 
 
 @app.post("/api/bai-hoc/{ma}/lay-lai")
-def lay_lai_bai_hoc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+def lay_lai_bai_hoc(ma: str = Depends(_bai_cua), n: dict = Depends(ai), b: str = Depends(bo)):
     hoc.dat_xoa(b, n["ma"], ma, False)
     return {}
 
