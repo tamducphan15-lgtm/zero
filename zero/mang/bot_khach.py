@@ -12,7 +12,7 @@ from functools import lru_cache
 
 from fastapi import APIRouter, Body, Depends
 
-from .. import dong_co, ghi_chu, hoc, kho, kiem_khach, mang, nhat_ky, tai_lieu
+from .. import dong_co, ghi_chu, hoc, kho, kiem_khach, mang, mon_xin, nhat_ky, tai_lieu
 from ..duong import ai, bo, can, tuy
 from ..kenh import Noi, hen, tron
 from ..loi import Loi
@@ -42,15 +42,15 @@ NHE, CHINH = "haiku", "sonnet"  # đo 24/12/2026: Haiku 5.5 chừng 4 giây và 
 HAN = {NHE: 12, CHINH: 30}  # giây đợi một lần soạn. Thường 4 giây; thỉnh thoảng một lời gọi treo nửa phút, giữ chỗ của cả khách khác
 TRAN_TAI_LIEU, TRAN_KY, NHO_LAI, CU_QUA = 20_000, 80_000, 16, timedelta(minutes=10)
 NHAC_AI = timedelta(hours=24)
-KHUON = {"type": "object", "required": ["cau_hoi", "loai", "tra_loi", "goi_nguoi", "mon"], "properties": {
+KHUON = {"type": "object", "required": ["cau_hoi", "loai", "y", "tra_loi", "goi_nguoi", "mon"], "properties": {
     "cau_hoi": {"type": "array", "items": {"type": "object", "required": ["hoi", "dap"], "properties": {"hoi": {"type": "string"}, "dap": {"type": "string"}}}},
     "loai": {"type": "string", "enum": ["chao", "hoi", "mua", "mac_ca", "khieu_nai", "huy_doi_hoan", "lac_de", "khac"]},
-    "tra_loi": {"type": "string"}, "goi_nguoi": {"type": "string"}, "mon": {"type": "array", "items": {"type": "string"}},
+    "y": mon_xin.Y, "tra_loi": {"type": "string"}, "goi_nguoi": {"type": "string"}, "mon": {"type": "array", "items": {"type": "string"}},
     "ho_so": {"type": "object", "properties": {k: {"type": "string"} for k in ("ten", "dien_thoai", "dia_chi", "ghi")}},
     "don": {"type": "object", "required": ["kieu", "mon", "luc", "chot"], "properties": {"kieu": {"type": "string", "enum": ["", "don", "lich"]}, "luc": {"type": "string"}, "chot": {"type": "boolean"}, "tu_lay": {"type": "boolean"},
             "mon": {"type": "array", "items": {"type": "object", "required": ["ten", "so_luong"], "properties": {"ten": {"type": "string"}, "so_luong": {"type": "integer"}, "ghi": {"type": "string"}}}}}}}}
 LUAT = """\
-Bạn nhắn tin trả lời khách cho {shop}. Xưng "{xung}", gọi khách là "anh/chị" cho tới khi biết rõ. Viết như người bán hàng nhắn tin: một hoặc hai câu ngắn, có dạ ạ, chữ trơn, không gạch dài. Trả lời đúng điều được hỏi, đừng kể thêm mọi thứ mình biết, đừng nhắc mã hàng, đừng bảo khách gọi hotline khi chưa ai hỏi số.
+Bạn nhắn tin trả lời khách cho {shop}. Xưng "{xung}", gọi khách là "anh/chị" cho tới khi biết rõ. Viết như người bán hàng nhắn tin: một hoặc hai câu ngắn, có dạ ạ, chữ trơn, không gạch dài. Trả lời đúng điều được hỏi, đừng kể thêm mọi thứ mình biết, đừng nhắc mã hàng, đừng bảo khách gọi hotline khi chưa ai hỏi số. Khách nhắn tiếng nước khác thì trả lời trọn câu bằng tiếng đó, tên món giữ nguyên.
 
 # Cách làm việc của tiệm
 {vai}
@@ -71,10 +71,11 @@ Bạn nhắn tin trả lời khách cho {shop}. Xưng "{xung}", gọi khách là
 
 # Các ô phải điền
 - cau_hoi: điền trước. Mỗi điều khách hỏi hay xin trong các tin cần trả lời là một dòng, kể cả câu hỏi thêm ở tin cuối. hoi: chép lời khách. dap: chép vài chữ của chỗ trong tra_loi đáp câu đó, tối đa mười chữ, kể cả lời từ chối; tra_loi không nói gì tới câu đó thì để trống. Câu nào Tài liệu không nói thì ghi vào goi_nguoi, đừng lặng lẽ bỏ qua.
-- tra_loi: đúng chữ khách sẽ đọc. goi_nguoi: trống, hoặc vài chữ vì sao cần nhân viên.
+- {y_mua}
+- tra_loi: đúng chữ khách sẽ đọc. Khách đang hoãn thì chỉ nói nhẹ là khi nào cần cứ nhắn, đừng xin số điện thoại, đừng nói đã ghi lại. goi_nguoi: trống, hoặc vài chữ vì sao cần nhân viên.
 - mon: tên các món mà tra_loi nói là tiệm có bán, chép đúng như tài liệu.
 - ho_so: chỉ điền khi tin vừa rồi khách nói về chính họ (tên, số điện thoại, địa chỉ, và ghi: cỡ, màu, sở thích). dia_chi là nơi giao khách vừa nói, kể cả khác nơi cũ. Không có thì bỏ qua cả ô này.
-- don: khách muốn mua thì kieu "don", muốn đặt lịch thì "lich". Khách chỉ hỏi thì bỏ qua cả ô này. mon là món khách chọn, tên chép như tài liệu. luc là giờ hẹn đúng lời khách. tu_lay: khách nói tự tới tiệm lấy, hay mua mang đi, mang về mà không nhờ giao. chot: khách đã nói rõ là lấy, là đặt, và đã cho số điện thoại.
+- don: khách muốn mua thì kieu "don", muốn đặt lịch thì "lich". Khách chỉ hỏi, hỏi giá kèm số lượng và nơi giao, hay đang hoãn thì bỏ qua cả ô này. mon là món khách chọn, tên chép như tài liệu; món tài liệu không có thì vẫn ghi, đúng lời khách; một món lấy hai cỡ là hai dòng; "ba thì như chị" là thêm một phần món của chị. luc là giờ hẹn đúng lời khách, "giao luôn" không phải là giờ. tu_lay: khách nói tự tới tiệm lấy, hay mua mang đi, mang về mà không nhờ giao. chot: khách đã nói rõ là lấy, là đặt, và đã cho số điện thoại.
 {cong_khai}"""
 CONG_KHAI = "- Đây là bình luận công khai dưới bài đăng{bai}: ai cũng đọc được. Trả lời một câu, không nêu số điện thoại, địa chỉ, tên đầy đủ của khách; cần nói riêng thì mời khách nhắn tin cho trang.\n"
 HO = """
@@ -95,6 +96,11 @@ Người đọc bản này là chính nhân viên, họ xem lại rồi tự g�
 """
 KHUON_HO = json.loads(json.dumps(KHUON))
 KHUON_HO["properties"]["cau_hoi"]["items"]["properties"] |= {"nguon": {"type": "string"}, "y": {"type": "string"}}
+# Khách chỉ đáp một tiếng ừ sau khi tiệm nói tiền, theo `mon_xin.sau_gia`
+U_SAU_GIA = {
+    "gia": "Tiệm mới báo giá một món, khách chỉ đáp một tiếng ừ: khách ưng giá mà chưa nói lấy mấy. tra_loi chỉ hỏi đúng một điều còn thiếu, ví dụ \"Dạ anh/chị lấy mấy ly ạ?\", món đếm bằng cái, phần thì hỏi mấy cái, mấy phần. Đừng hỏi lại cỡ, đừng hỏi cần giúp gì thêm, đừng xin số điện thoại hay địa chỉ lúc này. Ô don bỏ trống.",
+    "co": "Tiệm mới báo giá theo cỡ, khách chỉ đáp một tiếng ừ: khách ưng mà chưa chọn cỡ. tra_loi chỉ hỏi đúng một điều: lấy cỡ nào. Đừng hỏi cần giúp gì thêm, đừng xin số điện thoại hay địa chỉ lúc này. Ô don bỏ trống.",
+    "tron": "Tiệm vừa nói đủ món, số lượng và tiền, khách đáp một tiếng ừ: là nhận đơn đó. loai là \"mua\", ô don ghi đúng các món và số lượng đó, tra_loi nói em ghi lại rồi xin điều còn thiếu. Tiệm báo giá theo mấy cỡ mà khách chưa chọn thì hỏi cỡ."}
 DON_NHAP = "Đây là đơn khách đang đặt với bạn, còn đợi nhân viên xác nhận. Khách nhắn địa chỉ, số điện thoại, giờ, thêm bớt món là nói tiếp về đơn này: ghi nhận, đừng hỏi lại món. Ô don chép lại cả đơn sau khi thêm bớt. Khách chỉ hỏi giá món khác, hay ok, cảm ơn sau khi nghe giá, thì chưa phải là lấy: chỉ báo giá, đừng nói đã ghi thêm, ô don giữ nguyên đơn. Khách vừa hỏi một món rồi nói \"thêm 1 ly\" thì là món vừa hỏi, không phải món đang có.\n"
 NGUOI_QUYET = ("gio", "hua", "lam_thay")  # viết hộ nhân viên thì giờ giao, lời hứa là việc họ quyết: nhắc họ xem lại, không bắt viết lại
 CHO_NGUOI = {"khieu_nai": "Dạ em rất xin lỗi anh/chị về chuyện này. Em báo nhân viên ngay để hỗ trợ anh/chị ạ.", "huy_doi_hoan": "Dạ em ghi nhận rồi ạ. Việc này cần nhân viên xem đơn của mình, em báo ngay để nhân viên trả lời anh/chị ạ.",
@@ -157,8 +163,7 @@ def che_do_cua(b: str):
             return min(c["che_do"], che, key=CHE_DO.index) if che != "tat" else "tat"
         if che == "tat" or not trong_gio(d, nay) or c["kieu"] == "binh_luan" and not d["binh_luan"]:
             return "tat"
-        co_nhan = d["nhan"] in json.loads(c["nhan"])
-        if d["ai"] == "moi" and c["nguoi_luc"] or d["ai"] == "nhan" and not co_nhan or d["ai"] == "tru_nhan" and co_nhan:
+        if d["ai"] == "moi" and c["nguoi_luc"] or d["ai"] in ("nhan", "tru_nhan") and (d["nhan"] in json.loads(c["nhan"])) != (d["ai"] == "nhan"):
             return "tat"
         return che
     return cua
@@ -440,7 +445,7 @@ def _so_chua_phep(chu: str, da_ke: list[dict], ma: dict[str, dict], loi_khach: s
 def _loi_dan(b: str, bot: dict, kieu: str, bai: str) -> str:
     c, d = cong_su.lay(b, bot["chuyen_gia"]) or {"vai": ""}, bot["dat"]
     dan = "\n".join(f"- {h['khi_nao'].rstrip('.:')}: {h['dung_la']}" for h in reversed(hoc.cua(b, bot["chuyen_gia"])) if h["bat"])
-    return LUAT.format(shop=d["shop"] or bot["ten"], xung=d["xung"], vai=c["vai"][:6000], dan=dan and f"Đã dặn thêm:\n{dan[:3000]}\n", cong_khai=CONG_KHAI.format(bai=f' "{bai[:200]}"' if bai else "") if kieu == "binh_luan" else "")
+    return LUAT.format(y_mua=mon_xin.Y_MUA, shop=d["shop"] or bot["ten"], xung=d["xung"], vai=c["vai"][:6000], dan=dan and f"Đã dặn thêm:\n{dan[:3000]}\n", cong_khai=CONG_KHAI.format(bai=f' "{bai[:200]}"' if bai else "") if kieu == "binh_luan" else "")
 
 
 # ---------- soạn một câu ----------
@@ -548,7 +553,7 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
         return xong(goi=vi_sao, nhom=nhom, chu=chu or CHO_NGUOI.get(nhom, CHO_NGUOI[""]), **them)
     if not ho and (nhom := next((k for k, m in _BAO_NGAY.items() if re.search(m, g) and not (k == "gap_nguoi" and _HOI_AI.search(g))), "")):
         return goi_nguoi(nhom, f"{NHOM[nhom]}: {hoi[:200]}", CHO_NGUOI["gap_nguoi"] if nhom == "xoa" else "", loai=nhom)
-    if any(t.get("tep") for t in cum) or re.match(r"\[Khách gửi", hoi):
+    if any(t.get("tep") for t in cum) or re.match(r"\[Khách gửi", hoi) and not all(kiem_khach.NHAN_DAN.fullmatch(t["chu"]) for t in cum):
         return goi_nguoi("anh", "Khách gửi ảnh hoặc tệp, bot chưa xem được", "Dạ em nhận được rồi ạ. Em nhờ nhân viên xem giúp anh/chị ngay ạ.")
     if tien_thang(b) >= tran_tien(b):
         return goi_nguoi("het_tien", "Đã chạm trần tiền AI của tháng", "Dạ em nhận được tin rồi ạ, nhân viên sẽ trả lời anh/chị ạ.")
@@ -571,9 +576,10 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
         chu_nguon, du = await asyncio.to_thread(nguon, b, bot, f"{hoi}\n{loi_khach[-600:]}", TRAN_TAI_LIEU if model == NHE else TRAN_KY)
         gop, tai_lieu_ = "\n\n".join(filter(None, [chu_nguon, *(d["chu"] for d in them)])), chu_nguon
         n = kiem_khach.doc_nguon(gop)
+        u = "" if don_mo else U_SAU_GIA.get(mon_xin.sau_gia(tin, [m.ten for m in n.mon if m.hang and m.gia]), "")
         chu_nguon, ma_nguon = _danh_so(b, bot, chu_nguon, them) if ho else (gop, {})
         try:
-            kq = await asyncio.wait_for(dong_co.hoi_json(f"# Tài liệu của tiệm\n{chu_nguon or '(chưa có tài liệu nào)'}\n\n{cau}" + (f"\n\n# Bản nháp vừa rồi bị chặn, viết lại cho đúng tài liệu\n{ra['nhap']}\nVì: {'; '.join(x['chi_tiet'] for x in sai)}" if sai else ""), dan, KHUON_HO if ho else KHUON, kho.goc, model=model, vao_vet=vet, bo_nao=b, vet=ra), HAN[model])
+            kq = await asyncio.wait_for(dong_co.hoi_json(f"# Tài liệu của tiệm\n{chu_nguon or '(chưa có tài liệu nào)'}\n\n{cau}" + (f"\n\n# Lưu ý\n{u}" if u else "") + (f"\n\n# Bản nháp vừa rồi bị chặn, viết lại cho đúng tài liệu\n{ra['nhap']}\nVì: {'; '.join(x['chi_tiet'] for x in sai)}" if sai else ""), dan, KHUON_HO if ho else KHUON, kho.goc, model=model, vao_vet=vet, bo_nao=b, vet=ra), HAN[model])
         except TimeoutError:
             if not lan:
                 continue
@@ -584,8 +590,8 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
         chu, loai = (_khong_he_lo if ho else str)(kiem_khach.viet_tien(kiem_khach.SO_NGUON.sub("", tron(str(kq.get("tra_loi") or ""))))), kq.get("loai") or "khac"
         if bt and not ho:
             chu = bt.cau_ve_don(chu, tra)
-        vi_sao = "; ".join(x.strip() for x in str(kq.get("goi_nguoi") or "").split(";") if x.strip() and not _gioi_thieu(x))
-        ra |= {"loai": loai, "ho_so": _ho_so_that(kq.get("ho_so") or {}, hoi), "don": _don_that(kq.get("don") or {}, _tach_nguon(tai_lieu_, them), hoi, loi_khach, "\n".join(t["chu"] for t in tin if t["vai"] == "khach"))}
+        vi_sao = "; ".join(x.strip() for x in re.sub(r"</?parameter[^>]*>", "", str(kq.get("goi_nguoi") or "")).split(";") if x.strip() and not _gioi_thieu(x))
+        ra |= {"loai": loai, "y": kq.get("y") or "", "ho_so": _ho_so_that(kq.get("ho_so") or {}, hoi), "don": _don_that(kq.get("don") or {}, _tach_nguon(tai_lieu_, them), hoi, loi_khach, "\n".join(t["chu"] for t in tin if t["vai"] == "khach"))}
         if _KHOI_GOI.fullmatch(kiem_khach.gon(vi_sao)):
             vi_sao = ""
         if loai == "lac_de":  # từ chối là xong, không phiền tới người. Câu có chỗ sai thì vẫn bị chặn ở dưới
@@ -801,7 +807,7 @@ def _loai_khach_noi(loai: list[dict], nghe: str, loi_khach: str, mot_mon: bool) 
     """Lựa chọn khách đã nói, theo cách model nghe (`nghe`) và phải có thật trong lời khách. Đơn có một món mà cả cuộc khách chỉ nói một cỡ thì là cỡ đó. Không rõ đúng một thì để trống cho người chọn."""
     tu = lambda c: set(kiem_khach.gon(c).split())  # noqa: E731
     noi = lambda x, chu, ro=False: bool(co & kiem_khach.cac_co(chu, ro)) if (co := kiem_khach.cac_co(x["co"])) else tu(x["co"]) <= tu(chu)  # noqa: E731
-    dung = [x for x in loai if noi(x, nghe) and noi(x, loi_khach)] or ([x for x in loai if noi(x, loi_khach, True)] if mot_mon else [])
+    dung = [x for x in loai if noi(x, nghe) and noi(x, loi_khach)] or [x for x in loai if mon_xin.co_ngay_sau_ten(x["ten"], kiem_khach.cac_co(x["co"]), loi_khach)] or ([x for x in loai if noi(x, loi_khach, True)] if mot_mon else [])
     return dung[0] if len(dung) == 1 else None
 
 
@@ -839,6 +845,8 @@ def _don_that(d: dict, n: kiem_khach.Nguon | list[kiem_khach.Nguon], hoi: str, l
     for m in (d.get("mon") or [])[:20]:
         ten, sl = str(m.get("ten") or "").strip()[:120], max(1, min(int(m.get("so_luong") or 1), 100_000))
         khop = _tim_mon(ten, cac)
+        if kieu == "don" and not khop and mon_xin.khong_ten(ten):
+            ten = mon_xin.CHUA_RO
         khop = sorted(khop, key=lambda x: -len(x.tu))[:1] if any(set(x.tu) < set(kiem_khach.gon(ten).split()) for x in khop) else khop  # model viết cả cỡ vào tên món
         loai, ghi = _cac_loai(khop), str(m.get("ghi") or "")[:200]
         dung = _loai_khach_noi(loai, f"{ten} {ghi}", loi_khach, len(d["mon"]) == 1)
@@ -850,7 +858,7 @@ def _don_that(d: dict, n: kiem_khach.Nguon | list[kiem_khach.Nguon], hoi: str, l
     luc = re.sub(r"[\s,]*(?:(?:chị|anh|em|mình|cô|chú|bác)\s+)?(?:sẽ\s+)?ghé(?:\s+(?:lấy|qua|tiệm|quán|shop|nhận))*\s*$", "", str(d.get("luc") or "").strip()[:100], flags=re.I)
     if kieu == "don" and not mon or kieu == "lich" and not (luc or mon):
         return None
-    if luc and not set(kiem_khach.gon(luc).split()) & set(kiem_khach.gon(loi_khach).split()):
+    if luc and (not set(kiem_khach.gon(luc).split()) & set(kiem_khach.gon(loi_khach).split()) or kieu == "don" and re.fullmatch(r"(?:giao|ship|lam|lay|luon|di|em|nha|nhe|a)(?: (?:giao|ship|lam|lay|luon|di|em|nha|nhe|a))*", kiem_khach.gon(luc))):
         luc = ""
     return {"kieu": kieu, "mon": mon, "luc": luc, "chot": bool(d.get("chot")), "lay": kieu == "don" and _tu_lay(khach_nhan) or bool(d.get("tu_lay")) and "lay" in kiem_khach.gon(loi_khach).split(), "tong": sum(m["gia"] * m["sl"] for m in mon if m["gia"]), "uoc": uoc}
 

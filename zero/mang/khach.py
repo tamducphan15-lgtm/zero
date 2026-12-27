@@ -543,9 +543,11 @@ def lau(phut: float) -> str:
 
 
 # khach_noi: các tin khách nhắn mà tiệm chưa đáp. tiem_noi: câu cuối tiệm đã nói
-_COT = """SELECT c.*, k.loai loai_kenh, k.ten ten_kenh, k.bot, h.ten, h.dien_thoai, h.email, h.dia_chi, h.ghi,
-    CASE WHEN c.cho_luc<>'' THEN (SELECT group_concat(CASE WHEN t.tep<>'[]' THEN '[ảnh]' ELSE t.chu END, char(10)) FROM kh_tin t WHERE t.cuoc=c.ma AND t.vai='khach' AND t.so>ifnull((SELECT max(so) FROM kh_tin WHERE cuoc=c.ma AND vai<>'khach' AND trang_thai='xong'), 0)) END khach_noi,
-    CASE WHEN c.cho_luc<>'' THEN (SELECT chu FROM kh_tin t WHERE t.cuoc=c.ma AND t.vai<>'khach' AND t.trang_thai='xong' ORDER BY so DESC LIMIT 1) END tiem_noi FROM kh_cuoc c JOIN kh_kenh k ON k.ma=c.kenh JOIN kh_khach h ON h.ma=c.khach"""
+_NOI = """CASE WHEN c.cho_luc<>'' THEN (SELECT group_concat(CASE WHEN t.tep<>'[]' THEN '[ảnh]' ELSE t.chu END, char(10)) FROM kh_tin t WHERE t.cuoc=c.ma AND t.vai='khach' AND t.so>ifnull((SELECT max(so) FROM kh_tin WHERE cuoc=c.ma AND vai<>'khach' AND trang_thai='xong'), 0)) END khach_noi,
+    CASE WHEN c.cho_luc<>'' THEN (SELECT chu FROM kh_tin t WHERE t.cuoc=c.ma AND t.vai<>'khach' AND t.trang_thai='xong' ORDER BY so DESC LIMIT 1) END tiem_noi"""
+_COT = f"SELECT c.*, k.loai loai_kenh, k.ten ten_kenh, k.bot, h.ten, h.dien_thoai, h.email, h.dia_chi, h.ghi, {_NOI} FROM kh_cuoc c JOIN kh_kenh k ON k.ma=c.kenh JOIN kh_khach h ON h.ma=c.khach"
+# Đủ để xếp loại một cuộc, không hơn: đếm và lọc phải đi qua mọi cuộc, còn hồ sơ thì chỉ lấy cho các dòng hiện ra
+_HEP = f"SELECT c.ma, c.kieu, c.lo, c.can, c.cho_luc, c.che_do, c.nhan, c.nguoi_luc, k.bot, EXISTS(SELECT 1 FROM kh_tin t WHERE t.cuoc=c.ma AND t.vai='khach' AND t.so>c.doc_so) con_moi, {_NOI} FROM kh_cuoc c JOIN kh_kenh k ON k.ma=c.kenh"
 
 
 def don_cho(b: str) -> Counter:
@@ -553,14 +555,19 @@ def don_cho(b: str) -> Counter:
     return sum((Counter(ham(b)) for _, ham in mang.gop("khach_cho")), Counter())
 
 
-def cuoc_ra(b: str, c: dict, che: str, don: Counter) -> dict:
-    cuoi = kho.mot(b, "SELECT vai, chu, tep, trang_thai FROM kh_tin WHERE cuoc=? ORDER BY so DESC LIMIT 1", c["ma"])
-    moi = kho.mot(b, "SELECT count(*) n FROM kh_tin WHERE cuoc=? AND vai='khach' AND so>?", c["ma"], c["doc_so"])["n"]
-    phut = dat(b, "cho_phut")
-    xong = xong_chuyen(c)
-    qua = bool(c["cho_luc"]) and not xong and datetime.now().astimezone() - datetime.fromisoformat(c["cho_luc"]) > timedelta(minutes=phut)
-    return {**{x: c[x] for x in ("ma", "kenh", "kieu", "khach", "bai", "loai_kenh", "ten_kenh", "ten", "can", "cho_luc", "che_do", "luc", "bot")}, "nhan": json.loads(c["nhan"]), "ghim": bool(c["ghim"]), "ai": trang_thai(c, che), "don_cho": don[c["ma"]], "che": che,
-            "nguoi": _ten_nguoi(c["nguoi"]), "chua_doc": moi, "qua_gio": qua, "xong_chuyen": xong, "cuoi": cuoi and {"vai": cuoi["vai"], "chu": cuoi["chu"][:160] or ("Đã gửi ảnh" if cuoi["tep"] != "[]" else ""), "hong": cuoi["trang_thai"] == "hong"}}
+def _xep_loai(b: str, ds: list[dict]) -> list[dict]:
+    """Mỗi cuộc đang ở đâu: ai lo, quá giờ chưa, đã xong chuyện chưa. Tính trên các cột của `_HEP` hay `_COT`, không hỏi sổ thêm cho từng cuộc: tiệm có vài ngàn cuộc."""
+    che, han = _che(b), datetime.now().astimezone() - timedelta(minutes=dat(b, "cho_phut"))
+    return [{**c, "che": (k := che(c)), "ai": trang_thai(c, k), "xong_chuyen": (xong := xong_chuyen(c)), "qua_gio": bool(c["cho_luc"]) and not xong and datetime.fromisoformat(c["cho_luc"]) < han} for c in ds]
+
+
+def cuoc_ra(b: str, ds: list[dict], don: Counter) -> list[dict]:
+    """Các cuộc đã qua `_xep_loai`, thêm tin cuối, số tin chưa đọc, tên người đang lo. Hỏi sổ một lần cho cả danh sách."""
+    them = {h["cuoc"]: h for h in kho.doc(b, """SELECT t.cuoc, t.vai, t.chu, t.tep, t.trang_thai, (SELECT count(*) FROM kh_tin WHERE cuoc=c.ma AND vai='khach' AND so>c.doc_so) moi
+        FROM kh_cuoc c JOIN kh_tin t ON t.so=(SELECT max(so) FROM kh_tin WHERE cuoc=c.ma) WHERE c.ma IN (SELECT value FROM json_each(?))""", json.dumps([c["ma"] for c in ds]))}
+    ten = {ma: _ten_nguoi(ma) for ma in {c["nguoi"] for c in ds}}
+    return [{**{x: c[x] for x in ("ma", "kenh", "kieu", "khach", "bai", "loai_kenh", "ten_kenh", "ten", "can", "cho_luc", "che_do", "luc", "bot", "ai", "che", "qua_gio", "xong_chuyen")}, "nhan": json.loads(c["nhan"]), "ghim": bool(c["ghim"]), "don_cho": don[c["ma"]],
+             "nguoi": ten[c["nguoi"]], "chua_doc": t["moi"] if (t := them.get(c["ma"])) else 0, "cuoi": t and {"vai": t["vai"], "chu": t["chu"][:160] or ("Đã gửi ảnh" if t["tep"] != "[]" else ""), "hong": t["trang_thai"] == "hong"}} for c in ds]
 
 
 def _che(b: str):
@@ -581,12 +588,13 @@ def danh_sach(b: str, tim: str = "", loc: str = "", kenh: str = "", nhan: str = 
     if nhan:
         dk.append("EXISTS(SELECT 1 FROM json_each(c.nhan) WHERE value=?)")
         ts.append(nhan)
-    che, don = _che(b), don_cho(b)
-    ds = [cuoc_ra(b, c, che(c), don) for c in kho.doc(b, f"{_COT} WHERE k.xoa=0 AND {' AND '.join(dk)} ORDER BY c.ghim DESC, c.luc DESC LIMIT 500", *ts)]
+    ds = _xep_loai(b, kho.doc(b, f"{_HEP}{' JOIN kh_khach h ON h.ma=c.khach' if tim else ''} WHERE k.xoa=0 AND {' AND '.join(dk)} ORDER BY c.ghim DESC, c.luc DESC", *ts))
     if not ds and not roi and " " in tim:
         return danh_sach(b, tim, loc, kenh, nhan, so, True)
-    hop = {"cho": lambda c: c["ai"] == "cho", "qua_gio": lambda c: c["qua_gio"], "bot": lambda c: c["ai"] == "bot", "nguoi": lambda c: c["ai"] == "nguoi", "chua_doc": lambda c: c["chua_doc"] > 0}
-    return {"dem": {k: sum(bool(f(c)) for c in ds) for k, f in hop.items()}, "ds": [c for c in ds if not loc or hop[loc](c)][:so]}
+    hop = {"cho": lambda c: c["ai"] == "cho", "qua_gio": lambda c: c["qua_gio"], "bot": lambda c: c["ai"] == "bot", "nguoi": lambda c: c["ai"] == "nguoi", "chua_doc": lambda c: c["con_moi"]}
+    khop = [c for c in ds if not loc or hop[loc](c)]
+    du = {c["ma"]: c for c in kho.doc(b, f"{_COT} WHERE c.ma IN (SELECT value FROM json_each(?))", json.dumps([c["ma"] for c in khop[:so]]))}
+    return {"dem": {k: sum(bool(f(c)) for c in ds) for k, f in hop.items()}, "ds": cuoc_ra(b, [{**du[c["ma"]], **c} for c in khop[:so] if c["ma"] in du], don_cho(b)), "con": len(khop) > so}
 
 
 def dang_doi(b: str) -> list[dict]:
@@ -615,7 +623,7 @@ def mo_cuoc(b: str, ma: str, truoc: int = 0, doc_: bool = True) -> dict:
     if doc_ and tin and tin[-1]["so"] > c["doc_so"]:
         kho.sua(b, "kh_cuoc", ma, doc_so=tin[-1]["so"])
     k = cac_kenh().get(c["loai_kenh"])
-    ra = {**cuoc_ra(b, c, _che(b)(c), don_cho(b)), "tin": [tin_ra(b, t) for t in tin], "con_cu": len(tin) == 60, "ho_so": ho_so(b, c["khach"]), "gui_anh": bool(k and k.anh), "het_han": (qua := _het_han(b, c, k)), "luat": "" if qua else _luat(b, c, k)}
+    ra = {**cuoc_ra(b, _xep_loai(b, [c]), don_cho(b))[0], "tin": [tin_ra(b, t) for t in tin], "con_cu": len(tin) == 60, "ho_so": ho_so(b, c["khach"]), "gui_anh": bool(k and k.anh), "het_han": (qua := _het_han(b, c, k)), "luat": "" if qua else _luat(b, c, k)}
     for _, ham in mang.gop("khach_kem"):
         ra |= ham(b, c)
     return ra
@@ -657,7 +665,7 @@ def sua_cuoc(b: str, ma: str, nguoi: str, t: dict) -> dict:
     elif t.get("lo") == "bot" and c["cho_luc"] and (ham := _bot("khach_toi")):
         ham(b, ma, True)
     c = kho.mot(b, f"{_COT} WHERE c.ma=?", ma)
-    return cuoc_ra(b, c, _che(b)(c), don_cho(b))
+    return cuoc_ra(b, _xep_loai(b, [c]), don_cho(b))[0]
 
 
 def sua_ho_so(b: str, khach: str, t: dict) -> dict:
@@ -804,11 +812,11 @@ router = APIRouter(prefix="/api/khach")
 
 
 @router.get("/cuoc")
-def _ds(tim: str = "", loc: str = "", kenh: str = "", nhan: str = "", n: dict = Depends(ai), b: str = Depends(bo)):
+def _ds(tim: str = "", loc: str = "", kenh: str = "", nhan: str = "", so: int = 80, n: dict = Depends(ai), b: str = Depends(bo)):
     _xem[(b, n["ma"])] = time.monotonic()
     if loc not in ("", "cho", "qua_gio", "bot", "nguoi", "chua_doc"):
         raise Loi("Không có bộ lọc này.")
-    return {**danh_sach(b, tim, loc, kenh, nhan), "quan_ly": la_quan_ly(b, n), "kenh": kho.doc(b, "SELECT ma, loai, ten FROM kh_kenh WHERE xoa=0 ORDER BY rowid"),
+    return {**danh_sach(b, tim, loc, kenh, nhan, max(1, so)), "quan_ly": la_quan_ly(b, n), "kenh": kho.doc(b, "SELECT ma, loai, ten FROM kh_kenh WHERE xoa=0 ORDER BY rowid"),
             "nhan": [h["value"] for h in kho.doc(b, "SELECT DISTINCT value FROM kh_cuoc, json_each(kh_cuoc.nhan) ORDER BY value")]}
 
 

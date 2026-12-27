@@ -223,7 +223,8 @@ def _tin(m: dict, trang: str) -> Den | None:
     cua_trang = bool(t.get("is_echo"))
     anh = [a["payload"]["url"] for a in t.get("attachments") or [] if a.get("type") == "image" and (a.get("payload") or {}).get("url") and not a["payload"].get("sticker_id")]
     khac = [a.get("type") for a in t.get("attachments") or [] if a.get("type") != "image"]
-    chu = t.get("text") or ("" if anh or cua_trang else f"[Khách gửi {'tin thoại' if 'audio' in khac else 'video' if 'video' in khac else 'tệp hoặc nhãn dán'}]")
+    dan = [a for a in t.get("attachments") or [] if (a.get("payload") or {}).get("sticker_id")]  # nút 👍 của Messenger cũng là một nhãn dán
+    chu = t.get("text") or ("" if anh or cua_trang else "[Khách gửi nhãn dán]" if dan and not khac else f"[Khách gửi {'tin thoại' if 'audio' in khac else 'video' if 'video' in khac else 'tệp hoặc nhãn dán'}]")
     return Den(str(m["recipient" if cua_trang else "sender"]["id"]), t["mid"], chu, vai="nguoi" if cua_trang else "khach", anh=anh, toi=trang, luc=kenh.giay(m.get("timestamp")))
 
 

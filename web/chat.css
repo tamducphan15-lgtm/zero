@@ -264,6 +264,8 @@
 .kiem-than ul { padding-left: 18px; list-style: disc; display: flex; flex-direction: column; gap: var(--space-4); }
 .viec-dai { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-12) var(--space-14); margin-bottom: var(--space-8); background: var(--mat); border: 1px solid var(--ke); border-radius: var(--bo-12); }
 .dai-dau { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-4) var(--space-12); overflow-wrap: anywhere; }
+.dai-tu { margin: 0; font-size: var(--fs-14); color: var(--chu-than); text-wrap: pretty; }
+.dai-tu strong { font-weight: var(--fw-500); }
 .viec-dai.mat-noi .dai-dau > :last-child::after { content: ", đang nối lại"; color: var(--warn-ink); }
 .viec-dai.mat-noi progress { opacity: 0.4; }
 .viec-dai.dung progress::-webkit-progress-value { background: var(--text2); }

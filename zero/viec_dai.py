@@ -109,7 +109,7 @@ def ghi_muc(l: "luot.Luot", muc: list[dict], quy_uoc: str = "") -> str:
             _ghi(l.bo_nao, ma, m["so"], lan_hong=1, ket_qua=chu)
             ra.append(f"[{m['so']}] hỏng lần đầu, để cuối làm lại ở phiên khác. Qua mục sau.")
         else:
-            _ghi(l.bo_nao, ma, m["so"], trang_thai="xong" if x["ket"] == "xong" else "bo", ket_qua=chu)
+            _ghi(l.bo_nao, ma, m["so"], trang_thai="xong" if x["ket"] == "xong" else "bo", ket_qua=chu, luc=datetime.now().astimezone().isoformat(timespec="milliseconds"))
             ra.append(f"[{m['so']}] đã ghi: {'xong' if x['ket'] == 'xong' else 'bỏ qua'}.")
     da_chot = {x.get("so") for x in muc}
     l.dai_viet, l.dai_ghi = l.dai_viet - da_chot, l.dai_ghi - da_chot
@@ -190,14 +190,14 @@ def cua_tin(bo_nao: str, tin: list[str]) -> dict[str, dict]:
 def _xem(bo_nao: str, d: dict) -> dict:
     """`cho`: câu nói đang đợi gì, `nghi`: chính điều đó theo từng phần để trang vẽ (khuôn của `dong_co.phieu_nghi` thêm `tiep`: giờ tự làm tiếp). `ghi`: mục đã ghi mà chưa chốt sổ, xem `xem_buoc`."""
     muc, nghi = _muc(bo_nao, d["ma"]), json.loads(d["cho"]) if d["cho"].startswith("{") else None
-    return {"ma": d["ma"], "ten": d["ten"], "trang_thai": d["trang_thai"], "cho": nghi["chu"] if nghi else d["cho"], "nghi": nghi, "ghi": 0, "tong": len(muc), "xong": sum(m["trang_thai"] == "xong" for m in muc),
+    return {"ma": d["ma"], "ten": d["ten"], "trang_thai": d["trang_thai"], "cho": nghi["chu"] if nghi else d["cho"], "nghi": nghi, "ghi": 0, "tong": len(muc), "luc": max((m["luc"] for m in muc), default=""), "xong": sum(m["trang_thai"] == "xong" for m in muc),
             "bo": [{"ten": m["ten"], "vi_sao": m["ket_qua"]} for m in muc if m["trang_thai"] == "bo"]}
 
 
 def cac_muc(bo_nao: str, nguoi_: str, ma: str) -> list[dict]:
     if not kho.mot(bo_nao, "SELECT 1 FROM viec_dai WHERE ma=? AND nguoi=?", ma, nguoi_):
         raise Loi("Không có việc này.", ma=404)
-    return [{k: m[k] for k in ("so", "ten", "trang_thai", "ket_qua")} for m in _muc(bo_nao, ma)]
+    return [{k: m[k] for k in ("so", "ten", "trang_thai", "ket_qua", "luc")} for m in _muc(bo_nao, ma)]
 
 
 def _phat(l: "luot.Luot", ma: str = "") -> None:

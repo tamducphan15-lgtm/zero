@@ -7,7 +7,7 @@ from playwright.sync_api import expect
 from test_trang import p, trinh_duyet  # noqa: F401
 from test_viec_dai import cau, co_buoc, doi, tien
 
-from zero import hoi_thoai, viec_dai
+from zero import hoi_thoai, luot, viec_dai
 
 # Ghi lại mọi con số tiến độ, số bước, số chữ mà mắt thấy ở từng khung hình
 GHI = """() => { window.__thay = []; const k = () => {
@@ -139,3 +139,35 @@ def test_qua_lai_hai_cuoc_thi_dau_trang_mang_dung_ten_cuoc_dang_mo(p, tam):  # n
         expect(p.locator(".zero .van-ban")).to_have_text("Chào " + ten)
         p.wait_for_timeout(700)  # lời gọi về muộn cũng không được đổi tên thành sai
         expect(p.locator(".ten-cuoc")).to_have_text(ten)
+
+
+def test_di_roi_quay_lai_thi_the_viec_dai_ke_xong_gi_tu_luc_do(p, tam):  # noqa: F811
+    khac, _ = tam.gui("noi Cuộc khác nữa đây")
+    ten = [f"đi {i}" for i in range(1, 5)] + ["đi tắt 5", "đi 6", "đi 7", "đi 8"]
+    ht, ma = tam.gui(cau(ten))
+    doi(lambda: tien(ma) == 4 and co_buoc(ma, "đi tắt 5"))
+    sang(p, ht)
+    expect(p.locator(".viec-dai .nho").first).to_have_text("4 trên 8 mục")
+    tu = p.locator(".dai-tu")
+    p.wait_for_timeout(300)
+    expect(tu).to_be_hidden()  # lần đầu thấy thẻ thì không có gì để kể
+    sang(p, khac)
+    expect(p.locator(".zero .van-ban")).to_have_text("Cuộc khác nữa đây")
+    sang(p, ht)
+    expect(p.locator(".viec-dai")).to_be_visible()
+    p.wait_for_timeout(300)
+    expect(tu).to_be_hidden()  # đi mà không có gì mới
+    sang(p, khac)
+    expect(p.locator(".zero .van-ban")).to_have_text("Cuộc khác nữa đây")
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    viec = tam.goi("GET", f"/api/hoi-thoai/{ht}")["tin"][-1]["dai"]["ma"]
+    for so, ket in ((6, "xong"), (7, "xong"), (8, "bo")):
+        viec_dai._ghi(nao, viec, so, trang_thai=ket, luc=f"2026-12-31T09:00:0{so}.000+07:00")
+    luot.dang_chay[ma].dai = viec_dai._xem(nao, viec_dai._lay(nao, viec))
+    sang(p, ht)
+    expect(tu).to_have_text("Từ lúc anh chị đi: xong 2 mục (đi 6, đi 7), bỏ qua 1 mục.")
+    sang(p, khac)
+    expect(p.locator(".zero .van-ban")).to_have_text("Cuộc khác nữa đây")
+    p.evaluate("(k) => { const x = JSON.parse(localStorage.getItem(k)); x.tep = x.tep.filter((t) => !t.endsWith('đi 4.txt')); localStorage.setItem(k, JSON.stringify(x)); }", f"zero.dai.{viec}")  # như thể lúc đi thì tệp này chưa ra
+    sang(p, ht)
+    expect(tu).to_have_text("Từ lúc anh chị đi: ra 1 tệp (đi 4.txt).")

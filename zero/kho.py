@@ -179,6 +179,8 @@ NANG_SO = [
     CREATE TABLE ud_nho(nguoi TEXT NOT NULL, slug TEXT NOT NULL, ten TEXT NOT NULL, chan INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL, PRIMARY KEY(nguoi, slug));
     CREATE TABLE ket_noi_ai(ket_noi TEXT NOT NULL REFERENCES ket_noi(ma) ON DELETE CASCADE, loai TEXT NOT NULL, ma TEXT NOT NULL, PRIMARY KEY(ket_noi, loai, ma));
     """,
+    # 27/12/2026: mục của việc dài xong lúc nào, tới phần nghìn giây, để kể lại "từ lúc anh đi" đã xong gì. Mục xong trước bản này thì trống
+    "ALTER TABLE muc ADD COLUMN luc TEXT NOT NULL DEFAULT ''",
 ]
 
 
@@ -206,13 +208,19 @@ def ma_moi() -> str:
     return secrets.token_hex(6)
 
 
-_DAU, _DAU_LA = re.compile("[\u0300-\u034e\u0350-\u036f]+"), re.compile("[\u0483-\u1fff\u20d0-\u20f0\u2c00-\uabff\ufb1e\ufe20-\ufe2f\U00010000-\U0001eaff]")  # dấu của chữ Latin; vùng có dấu của chữ khác
+class _BangBoDau(dict):
+    """Mỗi chữ tính một lần rồi nhớ: một lần tìm đi qua mọi tin của mọi khách."""
+    def __missing__(self, k: int) -> str:
+        self[k] = "".join(x for x in unicodedata.normalize("NFD", chr(k)) if not unicodedata.combining(x))
+        return self[k]
+
+
+_bang_bo_dau = _BangBoDau({ord("đ"): "d"})
 
 
 def bo_dau(chu: str) -> str:
     """Chữ thường, không dấu, để tìm và so từ."""
-    chu = _DAU.sub("", unicodedata.normalize("NFD", (chu or "").lower().replace("đ", "d")))
-    return "".join(k for k in chu if not unicodedata.combining(k)) if not chu.isascii() and _DAU_LA.search(chu) else chu
+    return (chu or "").lower().translate(_bang_bo_dau)
 
 
 def that(p: Path) -> Path:

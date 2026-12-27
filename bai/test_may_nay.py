@@ -7,6 +7,8 @@ from pathlib import Path
 
 import psutil
 import pytest
+from playwright.sync_api import expect
+from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import dong_co, kho
 
@@ -70,3 +72,18 @@ def test_hoi_nhom_luc_con_sinh_va_tat_lien_tuc_thi_khong_sap():
     p = subprocess.run([sys.executable, str(goc / "bai" / "sap_nhom.py"), "40"], capture_output=True, text=True, env=os.environ | {"PYTHONPATH": str(goc)}, timeout=120)
     assert p.returncode == 0, p.stderr[-400:]
     assert int(p.stdout.split()[1]) > 1
+
+
+def test_mo_lai_trang_may_nay_thay_ngay_so_lan_truoc_roi_thay_tai_cho(p):  # noqa: F811
+    p.goto("/#/may-nay")
+    expect(p.locator(".cac-so")).to_be_visible()
+    expect(p.get_by_role("button", name="Tắt Zero")).to_be_enabled()
+    p.route("**/api/may-nay", lambda r: (p.wait_for_timeout(900), r.continue_()))
+    p.goto("about:blank")
+    p.add_init_script("window.__xo = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) __xo.push(e.value); }).observe({ type: 'layout-shift', buffered: true });")
+    p.goto("/#/may-nay")
+    expect(p.get_by_text("Số đo lúc")).to_be_visible(timeout=800)  # số mới chưa về
+    expect(p.get_by_text("Máy mở đã")).to_be_visible()
+    expect(p.get_by_text("Số đo lúc")).to_have_count(0)
+    assert sum(p.evaluate("__xo")) < 0.02
+    assert "lenh" not in p.evaluate("JSON.stringify(Object.entries(localStorage).filter(([k]) => k.startsWith('zero.may-nay')))").replace('"lenh\\":\\"\\"', "")

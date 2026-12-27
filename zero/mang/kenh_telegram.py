@@ -39,7 +39,7 @@ def _den(m: dict) -> Den | None:
     if c := m.get("contact"):
         chu = f"Số điện thoại của em: {c['phone_number']}"
     if khac := next((ten for k, ten in LOAI.items() if k in m), ""):
-        chu = f"[Khách gửi {khac}]" + (f"\n{chu}" if chu else "")
+        chu = f"[Khách gửi {khac}{' ' + m['sticker']['emoji'] if m.get('sticker', {}).get('emoji') else ''}]" + (f"\n{chu}" if chu else "")
     return Den(str(m["chat"]["id"]), str(m["message_id"]), chu, " ".join(filter(None, (ai.get("first_name"), ai.get("last_name")))), anh=[m["photo"][-1]["file_id"]] if m.get("photo") else [], luc=m["date"])
 
 

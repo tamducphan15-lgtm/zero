@@ -747,3 +747,10 @@ def test_loi_nhac_xem_lai_noi_nhu_nguoi_va_chi_dung_thu_can_xem(tam, bot, khach_
                                       ("Không rõ phí giao quận 7", False), ("Khách hỏi giá sỉ, chưa có trong bảng", False), ("Chưa có thông tin về bãi xe", False), ("Khách không trả lời được mã đơn", False)])
 def test_o_goi_nguoi_ghi_khong_co_thi_khong_goi_ai(chu, khoi):
     assert bool(bot_khach._KHOI_GOI.fullmatch(kiem_khach.gon(chu))) == khoi
+
+
+def test_the_la_model_lo_viet_vao_o_goi_nguoi_thi_khong_goi_ai(bot, khach_moi):
+    bot["bat"]()
+    k = khach_moi()
+    k.nhan('polo nhiu đáp: {"tra_loi": "Dạ áo thun polo 250.000đ ạ", "goi_nguoi": "<parameter name=\\"goi_nguoi\\">"}')
+    assert k.tra()[0].endswith("Dạ áo thun polo 250.000đ ạ") and not k.cuoc()["can"]

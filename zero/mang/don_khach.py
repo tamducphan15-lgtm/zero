@@ -62,10 +62,11 @@ def lay(b: str, ma: str) -> dict:
     return d
 
 
-def ra(b: str, d: dict) -> dict:
+def ra(b: str, d: dict, co_tin_di: set[str] | None = None) -> dict:
+    """`co_tin_di`: khách nào đang có tin gửi dở, khi nơi gọi đã hỏi sổ một lần cho cả danh sách đơn."""
     nd = json.loads(d["nd"])
     hua = _con_hua(nd, json.loads(d["hua"] or "{}"))
-    soat, nghi = _dang_soat(b, d), _khach_nghi(b, d)
+    soat, nghi = _dang_soat(b, d) if co_tin_di is None or d["khach"] in co_tin_di or (b, d["khach"]) in _dang_doc else "", _khach_nghi(b, d)
     return {**nd, "hen": nd["luc"], "lay": _lay(nd), "hua": {"doi": hua, "moi": _ke(d["kieu"], nd, hua), "cu": _ke(d["kieu"], nd, {k: nd[k] for k in hua}), "xin": bool(json.loads(d["hua"]).get("xin"))} if hua else None, **{k: d[k] for k in ("ma", "so", "kieu", "cuoc", "khach", "trang_thai", "luc", "chot_luc", "giao_luc")}, "phi": nd.get("phi"), "tu_chot": bool(d["tu_chot"]), "nguoi": khach._ten_nguoi(d["nguoi"]), "tong": _tong(nd), "phai_tra": _phai_tra(nd), "thieu": _thieu(d["kieu"], nd), "chan": _chan(d["kieu"], nd), "qua_gio": _qua_gio(nd) if d["trang_thai"] == "nhap" else "", "soat": "" if d["trang_thai"] == "bo" or d["giao_luc"] else "dang" if soat else "chua" if d["chua_soat"] else "", "soat_khach": soat == "khach" or not soat and d["chua_soat"] == 2,
             "giu": {"nghi": _ke(d["kieu"], nd, nghi), "that": _ke(d["kieu"], nd, {k: nd[k] for k in nghi})} if nghi and d["trang_thai"] != "bo" else None,
             "phi_bao": d["phi_bao"], "phi_lech": not _lay(nd) and None not in (d["phi_bao"], nd.get("phi")) and d["phi_bao"] != nd["phi"],
@@ -106,13 +107,33 @@ def _lay(nd: dict) -> bool:
     return nd["lay"] if "lay" in nd else not nd["dia_chi"] and bool(_TOI_LAY.search(nd["luc"]))
 
 
+_TEN_THU = ("2|hai", "3|ba", "4|tư|tu", "5|năm|nam", "6|sáu|sau", "7|bảy|bẩy|bay", "chủ nhật|chu nhat|cn")
+_THU = re.compile(r"\b(?:(?:thứ|thu|t)\s*([2-7]|hai|ba|tư|tu|năm|nam|sáu|sau|bảy|bẩy|bay)|(chủ nhật|chu nhat|cn))\b(?:\s+(tuần (?:này|sau|tới)|tuan (?:nay|sau|toi)))?", re.I)
+
+
+def _luc_noi(b: str, cuoc: str, luc: str, tin: int) -> datetime:
+    """Khách nhắn giờ hẹn này lúc nào: "mai" tính từ hôm đó, dù tới hôm sau Zero mới đọc hay người mới bấm lên đơn."""
+    moc = (_THU.search(luc) or re.search(r"\b(?:nay|mai|kia|mốt|mot|today|tonight|tomorrow)\b", luc, re.I) or [""])[0]
+    for t in kho.doc(b, "SELECT chu, luc FROM kh_tin WHERE cuoc=? AND vai='khach' AND (?=0 OR so<=?) ORDER BY so DESC LIMIT 40", cuoc, tin, tin):
+        if kiem_khach.gon(moc) and re.search(rf"\b{re.escape(kiem_khach.gon(moc))}\b", kiem_khach.gon(t["chu"])):
+            return datetime.fromisoformat(t["luc"]).replace(tzinfo=None)
+    return datetime.now()
+
+
 def _ngay(luc: str, nay: datetime | None = None) -> str:
     """Giờ hẹn nói theo hôm nay thì ghi kèm ngày: "6 giờ chiều mai (26/12)". Sang hôm sau đọc lại vẫn đúng."""
-    luc = " ".join(luc.split())
-    m = re.search(r"\b(hôm nay|nay|ngày kia|mốt|mai|Mai(?=\s+\d))\b", luc)
-    if not m or re.search(r"\d\s*[/-]\s*\d|\btháng\s*\d", luc):
+    luc, nay = " ".join(luc.split()), nay or datetime.now()
+    m = re.search(r"\b(hôm nay|nay|ngày kia|mốt|mai|Mai(?=\s+\d)|today|tonight|tomorrow)\b", luc)
+    t = _THU.search(luc)
+    if not (m or t) or re.search(r"\d\s*[/-]\s*\d|\btháng\s*\d", luc):
         return luc
-    ngay = (nay or datetime.now()) + timedelta(days={"hôm nay": 0, "nay": 0, "mai": 1, "Mai": 1}.get(m[1], 2))
+    if t:  # "thứ 4" là thứ Tư sắp tới, "thứ 4 tuần sau" là của tuần kế, tuần tính từ thứ Hai
+        m, thu, tuan = t, next(i for i, x in enumerate(_TEN_THU) if re.fullmatch(x, (t[1] or t[2]).lower())), kho.bo_dau(t[3] or "")
+        lech = thu - nay.weekday() + (7 if tuan.endswith(("sau", "toi")) else 0) if tuan else (thu - nay.weekday() - 1) % 7 + 1
+        lech += 7 if lech < 0 else 0  # Chủ nhật mà nói "thứ 7 tuần này" thì là thứ Bảy sắp tới
+    else:
+        lech = {"hôm nay": 0, "nay": 0, "today": 0, "tonight": 0, "mai": 1, "Mai": 1, "tomorrow": 1}.get(m[1], 2)
+    ngay = nay + timedelta(days=lech)
     cuoi = m.end() if not re.match(r"\s*(?:lúc\s*)?\d", luc[m.end():]) else len(luc)
     return f"{luc[:cuoi]} ({ngay.day}/{ngay.month}){luc[cuoi:]}"
 
@@ -189,6 +210,13 @@ def ke_mot_don(d: dict) -> str:
 def khach_xin_mon(b: str, ma: str, mon: list[dict], tin: int) -> None:
     """Khách nhắc thêm món mà chưa rõ là lấy hay chỉ hỏi: không tự cộng vào đơn, để người quyết."""
     kho.sua(b, "dk_don", ma, hua=json.dumps({**json.loads(lay(b, ma)["hua"] or "{}"), "mon": [{k: m.get(k) for k in ("ten", "sl", "gia")} | {"ghi": m.get("ghi") or ""} for m in mon], "xin": True, "tin": tin}, ensure_ascii=False))
+
+
+def khach_hoan(b: str, cuoc: str) -> None:
+    """Khách đang có bản nháp mà nói để tính lại: giữ đơn, đánh dấu chưa chắc nên không tự xác nhận."""
+    d = _dang_mo(b, cuoc)
+    if d and d["trang_thai"] == "nhap" and (nd := json.loads(d["nd"]))["mon"]:
+        kho.sua(b, "dk_don", d["ma"], nd=json.dumps({**nd, "xem": [m["ten"] for m in nd["mon"]]}, ensure_ascii=False))
 
 
 def ke_so(d: dict) -> str:
@@ -301,7 +329,7 @@ async def _doc_cau(b: str, d: dict, chu: str, vai: str, so: int | None) -> dict:
         ra[k] = _cung_ngay(_ngay(_bo_ngay(v)), nd["luc"]) if k == "luc" else v
     if lech := kq.get("lech_phut"):
         ra["luc"] = _cong_gio(nd["luc"], int(lech), nay)
-    if mon := [m for m in (kq.get("mon") or [])[:20] if str(m.get("ten") or "").strip()]:
+    if mon := [{**m, "ten": ten} for m in (kq.get("mon") or [])[:20] if (ten := re.sub(r"^\s*\d+\s+", "", str(m.get("ten") or "")).strip())]:  # model có lần chép "3 Muối Mây" vào ô tên
         cu, noi = {kiem_khach.gon(m["ten"]): m for m in nd["mon"]}, {t[0] for t in kiem_khach.tien(loi)}
         gia_nghe = lambda m: g if (g := m.get("gia")) in noi else None  # noqa: E731
         ra["mon"] = [{"ten": str(m["ten"]).strip()[:120], "sl": max(1, min(int(m.get("so_luong") or 1), 100_000)), "gia": None, "ghi": "", **({"gia": x["gia"], "ten": x["ten"], "ghi": x["ghi"]} if (x := cu.get(kiem_khach.gon(str(m["ten"])))) else {})} for m in mon if m.get("so_luong") != 0]
@@ -496,7 +524,7 @@ def tu_bot(b: str, bot: dict, cuoc: str, d: dict, tin: int = 0, them: bool = Fal
         return ""
     lay_ = not d.get("dia_chi") and (d.get("lay") or bool(cu) and _lay(truoc) or bool(_TOI_LAY.search(d["luc"])))
     luc = _TOI_LAY.sub("", d["luc"]) if lay_ else d["luc"]
-    luc = truoc["luc"] if not luc or luc == _bo_ngay(truoc["luc"]) else _cung_ngay(_ngay(luc), truoc["luc"])  # khách nói "mai" từ hôm qua: giữ ngày đã ghi
+    luc = truoc["luc"] if not luc or luc == _bo_ngay(truoc["luc"]) else _cung_ngay(_ngay(luc, _luc_noi(b, cuoc, luc, tin)), truoc["luc"])  # khách nói "mai" từ hôm qua: giữ ngày đã ghi
     nd = {"mon": d["mon"] or truoc["mon"], "luc": luc, "ghi": truoc["ghi"], **{k: d.get(k) or truoc.get(k) or hs[k] for k in ("ten", "dien_thoai", "dia_chi")}, "phi": truoc.get("phi") if d.get("phi") is None else d["phi"], "lay": lay_, **({"phi": None, "dia_chi": ""} if lay_ else {}), **({"nhu": nhu} if (nhu := d.get("nhu") or truoc.get("nhu")) else {}), **({"xem": xem} if (xem := d["xem"] if "xem" in d else truoc.get("xem")) else {})}  # khách cho người nhận khác thì theo lời vừa nói, không theo hồ sơ
     if cu:
         ma = cu["ma"]
@@ -544,7 +572,13 @@ def _giu_gia(moi: list[dict], truoc: list[dict], da_bao: list[dict] = ()) -> lis
     """Bot nghe lại đơn mà lần này không rõ cỡ, còn trong sổ đã chọn rồi: giữ món đã chọn. `da_bao`: các món đã báo giá trong chính đơn này, tiệm vừa đổi giá thì đơn vẫn theo giá đã báo."""
     gia = {kiem_khach.gon(x["ten"]): x["gia"] for x in da_bao if x["gia"] is not None}
     moi = [{**m, "gia": gia[k]} if not m.get("chon") and m["gia"] is not None and (k := kiem_khach.gon(m["ten"])) in gia else m for m in moi]
-    return [next(({**m, "ten": x["ten"], "gia": x["gia"], "chon": None} for x in truoc if any(c["ten"] == x["ten"] and c["gia"] == x["gia"] for c in m.get("chon") or [])), m) for m in moi]
+    ra, con = [], [x for x in truoc if x["ten"] not in {m["ten"] for m in moi}]  # mỗi dòng cũ chỉ nhận một lần, kẻo hai cỡ của một món thành một
+    for m in moi:
+        cac = [x for x in con if any(c["ten"] == x["ten"] and c["gia"] == x["gia"] for c in m.get("chon") or [])]
+        x = next((x for x in cac if x["sl"] == m["sl"]), cac[0] if cac else None)
+        con = [y for y in con if y is not x]
+        ra.append({**m, "ten": x["ten"], "gia": x["gia"], "chon": None} if x else m)
+    return ra
 
 
 def _dau_chuong(ma: str) -> str:
@@ -659,11 +693,16 @@ router = APIRouter(prefix="/api/don-khach")
 
 
 @router.get("")
-def _ds(loc: str = "nhap", n: dict = Depends(ai), b: str = Depends(bo)):
+def _ds(loc: str = "nhap", tim: str = "", so: int = 200, n: dict = Depends(ai), b: str = Depends(bo)):
+    """`tim`: tên, số điện thoại, địa chỉ, ghi chú, món, số đơn; tìm trong mọi đơn của mục, không chỉ các đơn đang hiện. `con`: còn đơn cũ hơn."""
     if loc in ("", "nhap"):
         _xem_don[(b, n["ma"])] = time.monotonic()
-    ds = kho.doc(b, "SELECT d.*, k.ten ten_khach FROM dk_don d LEFT JOIN kh_khach k ON k.ma=d.khach WHERE ?='' OR CASE WHEN d.giao_luc<>'' THEN 'giao' ELSE d.trang_thai END=? ORDER BY d.rowid DESC LIMIT 200", loc, loc)
-    return {"ds": [{**ra(b, d), "ten_khach": d["ten_khach"] or ""} for d in ds], "dem": {**(dem := dict.fromkeys(("nhap", "chot", "giao", "bo"), 0) | {x["tt"]: x["n"] for x in kho.doc(b, "SELECT CASE WHEN giao_luc<>'' THEN 'giao' ELSE trang_thai END tt, count(*) n FROM dk_don GROUP BY tt")}), "": sum(dem.values())}, "du": DU_DON, "quan_ly": la_quan_ly(b, n),
+    ds = kho.doc(b, """SELECT d.*, k.ten ten_khach FROM dk_don d LEFT JOIN kh_khach k ON k.ma=d.khach WHERE (?='' OR CASE WHEN d.giao_luc<>'' THEN 'giao' ELSE d.trang_thai END=?)
+        AND (?='' OR d.so=? OR instr(bo_dau(concat_ws(' ', k.ten, d.nd ->> '$.ten', d.nd ->> '$.dien_thoai', d.nd ->> '$.dia_chi', d.nd ->> '$.ghi', (SELECT group_concat(value ->> '$.ten', ' ') FROM json_each(d.nd, '$.mon')))), ?))
+        ORDER BY d.rowid DESC LIMIT ?""", loc, loc, t := kho.bo_dau(tim.strip()), t, t, max(1, so) + 1)
+    con, ds = len(ds) > so, ds[:max(1, so)]
+    di = {x["khach"] for x in kho.doc(b, "SELECT DISTINCT c.khach FROM kh_tin t JOIN kh_cuoc c ON c.ma=t.cuoc WHERE t.trang_thai='dang' AND t.luc>?", _truoc(timedelta(minutes=1)))} if ds else set()
+    return {"ds": [{**ra(b, d, di), "ten_khach": d["ten_khach"] or ""} for d in ds], "con": con, "dem": {**(dem := dict.fromkeys(("nhap", "chot", "giao", "bo"), 0) | {x["tt"]: x["n"] for x in kho.doc(b, "SELECT CASE WHEN giao_luc<>'' THEN 'giao' ELSE trang_thai END tt, count(*) n FROM dk_don GROUP BY tt")}), "": sum(dem.values())}, "du": DU_DON, "quan_ly": la_quan_ly(b, n),
             "tu_chot": {k: {"bat": tu_chot(b, k), "chuoi": chuoi(b, k)} for k in TEN}}
 
 

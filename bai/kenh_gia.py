@@ -165,10 +165,12 @@ class KenhGia:
 
     # ---------- khách ----------
     def tin_messenger(self, ai: str, chu: str = "", trang: str = "101", **them) -> tuple[bytes, dict]:
-        """Thân và đầu thư đúng như Meta gửi. them: anh, echo, mid."""
+        """Thân và đầu thư đúng như Meta gửi. them: anh, dan (mã nhãn dán), echo, mid."""
         t = {"mid": them.get("mid") or f"mid{next(self.so)}", **({"text": chu} if chu else {})}
         if them.get("anh"):
             t["attachments"] = [{"type": "image", "payload": {"url": them["anh"]}}]
+        if them.get("dan"):
+            t["attachments"] = [{"type": "image", "payload": {"url": "https://x.test/dan.png", "sticker_id": them["dan"]}}]
         if them.get("echo"):
             t["is_echo"] = True
         nguoi, page = {"id": ai}, {"id": trang}

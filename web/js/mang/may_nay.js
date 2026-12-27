@@ -1,6 +1,6 @@
 // Trang Máy này: sức khoẻ máy, chương trình Zero đang mở, dọn chương trình còn sót và tệp tạm.
 import { h, nut, NET, khoiLoi, bao, baoLoi, hoiXoa, hop } from "../dom.js";
-import { goi, lay } from "../goi.js";
+import { goi, lay, phien } from "../goi.js";
 import { co } from "../tep/xem.js";
 import { cacSo } from "../o-so.js";
 import { anh } from "../xung-ho.js";
@@ -19,7 +19,10 @@ function ketLuan(r) {
   return lo.length ? lo.join(" ") : "Máy đang khoẻ, không có gì phải lo.";
 }
 
-let nhoMay = null, nhoTam = null; // số lần trước: vào lại thì bày ngay, hỏi lại rồi thay tại chỗ
+// Số lần trước, nhớ trong máy người xem: mở trang là bày ngay kèm giờ đo, đo xong thì thay tại chỗ. Không giữ dòng lệnh hay đường dẫn, và nút nào làm việc trên số cũ thì khoá
+const KHOA = () => "zero.may-nay." + phien.toi?.nguoi.ma, docNho = () => { try { return JSON.parse(localStorage.getItem(KHOA())) || {}; } catch { return {}; } };
+const nho = (them) => { try { localStorage.setItem(KHOA(), JSON.stringify({ ...docNho(), ...them })); } catch { /* hết chỗ thì lần sau đợi như lần đầu */ } };
+const khoaNut = (o) => o.querySelectorAll("button, input").forEach((x) => { x.disabled = true; });
 async function ve(goc) {
   const than = h("div", { class: "khoi" }), oTat = h("section", { class: "the-kinh khoi", "aria-label": "Tắt Zero" }), oTam = h("section", { class: "the-kinh khoi", "aria-label": "Tệp tạm" });
   goc.append(than);
@@ -27,20 +30,23 @@ async function ve(goc) {
   async function nap() {
     clearTimeout(hen);
     if (!goc.isConnected) return;
-    try { nhoMay = await lay("/may-nay"); } catch (e) { return than.replaceChildren(khoiLoi(e, nap)); }
-    veSo(nhoMay);
+    let r; try { r = await lay("/may-nay"); } catch (e) { return than.replaceChildren(khoiLoi(e, nap)); }
+    nho({ luc: Date.now(), may: { ...r, con_sot: r.con_sot.map((c) => ({ ...c, lenh: "" })) } });
+    veSo(r);
   }
-  function veSo(r) {
+  function veSo(r, luc) { // luc: giờ đo của số cũ, đang đo lại
     if (than.querySelector("input:checked")) { hen = setTimeout(nap, 8000); return; } // đang chọn để dừng: đừng vẽ lại dưới tay người ta
     const oDia = (d) => ({ ten: `Ổ ${d.o}`, so: co(d.con), dv: "trống", canh: sapDay(d), them: thanh(`Ổ ${d.o} đã dùng`, (1 - d.con / d.tong) * 100), giai: `Trên ${co(d.tong)}.${d.du_lieu ? " Dữ liệu của Zero nằm ở đây" + (sapDay(d) ? ", hết chỗ là không lưu được." : ".") : ""}` });
     const nho_ = r.dia.filter((d) => d.tong < O_NHO && !d.du_lieu), lon = nho_.length > 1 ? r.dia.filter((d) => !nho_.includes(d)) : r.dia, tenO = (d) => d.o.replace(":", "");
     const oKhac = nho_.length > 1 && { ten: "Ổ khác", so: co(nho_.reduce((t, d) => t + d.con, 0)), dv: "trống", canh: nho_.some(sapDay), them: thanh("Các ổ nhỏ đã dùng", (1 - nho_.reduce((t, d) => t + d.con, 0) / nho_.reduce((t, d) => t + d.tong, 0)) * 100), giai: `${nho_.map(tenO).join(", ")}, mỗi ổ dưới 20 GB.` };
     than.replaceChildren(h("section", { class: "the-kinh khoi tren-giay", "aria-label": "Sức khoẻ" }, h("h2", { class: "mn2-ket" }, ketLuan(r)), cacSo([...[...lon].sort((a, b) => sapDay(b) - sapDay(a)).map(oDia), oKhac,
       { ten: "Bộ nhớ", so: bn((r.ram.dung / r.ram.tong) * 100), dv: "đang dùng", canh: r.ram.dung / r.ram.tong >= 0.9, them: thanh("Bộ nhớ", (r.ram.dung / r.ram.tong) * 100), giai: `${co(r.ram.dung)} trên ${co(r.ram.tong)}, riêng Zero ${co(r.zero.ram)}.` },
-      { ten: "Bộ xử lý", so: bn(r.cpu), dv: "đang dùng", canh: r.cpu >= 90, them: thanh("Bộ xử lý", r.cpu), giai: "Cao một lúc là thường." }]), h("p", { class: "nho" }, `Máy mở đã ${lau(Date.now() / 1000 - r.bat_may)}, Zero mở đã ${lau(Date.now() / 1000 - r.zero.tu)}.`)),
+      { ten: "Bộ xử lý", so: bn(r.cpu), dv: "đang dùng", canh: r.cpu >= 90, them: thanh("Bộ xử lý", r.cpu), giai: "Cao một lúc là thường." }]), h("p", { class: "nho" }, luc ? `Số đo lúc ${ngayGio(luc)}, đang đo lại.` : `Máy mở đã ${lau(Date.now() / 1000 - r.bat_may)}, Zero mở đã ${lau(Date.now() / 1000 - r.zero.tu)}.`)),
     h("section", { class: "the-kinh khoi", "aria-label": "Chương trình" }, h("h2", {}, "Zero đang mở"), r.zero.con.length ? h("ul", { class: "mn2-ds" }, r.zero.con.map((c) => h("li", {}, h("div", {}, h("strong", {}, c.ten), h("p", { class: "nho" }, [c.viec, `mở đã ${lau(c.lau)}`].filter(Boolean).join(" · "))), h("span", { class: "cl-dem" }, co(c.ram)))))
       : h("p", {}, "Không có chương trình nào ngoài chính Zero.")), conSot(r.con_sot));
-    if (!oTat.firstChild) oTat.append(h("h2", {}, "Tắt Zero"), h("p", {}, `Zero chạy ngầm từ ${ngayGio(r.zero.tu)}. Đóng trình duyệt thì Zero vẫn chạy${r.tu_mo_lai ? ", bị tắt ngang thì tự mở lại" : ""}.`), h("div", { class: "hang" }, nut("Tắt Zero", hoiTat, { kieu: "nut-nguy" })));
+    if (!oTat.firstChild || oTat.dataset.cu) oTat.replaceChildren(h("h2", {}, "Tắt Zero"), h("p", {}, `Zero chạy ngầm từ ${ngayGio(r.zero.tu)}. Đóng trình duyệt thì Zero vẫn chạy${r.tu_mo_lai ? ", bị tắt ngang thì tự mở lại" : ""}.`), h("div", { class: "hang" }, nut("Tắt Zero", hoiTat, { kieu: "nut-nguy" })));
+    luc ? oTat.dataset.cu = "1" : delete oTat.dataset.cu;
+    if (luc) return khoaNut(than);
     hen = setTimeout(nap, document.hidden ? 30000 : 8000);
   }
   function hoiTat() {
@@ -64,15 +70,18 @@ async function ve(goc) {
       h("ul", { class: "mn2-ds" }, ds.map((c, i) => h("li", {}, h("label", { class: "o-chon" }, o[i], h("span", {}, h("strong", {}, c.ten), h("span", { class: "nho mn2-lenh", title: c.lenh }, `${c.co_cua_so ? "Có cửa sổ · " : ""}từ ${ngayGio(c.luc)} · ${c.lenh}`))), h("span", { class: "cl-dem" }, co(c.ram))))), h("div", { class: "hang" }, dung,
         nut("Chọn mục không có cửa sổ", () => o.forEach((x, i) => { x.checked = !ds[i].co_cua_so; }), { kieu: "nut-chu" })));
   }
-  async function napTam(san) { // san: danh sách nhớ từ lần trước
+  async function napTam(san) { // san: danh sách nhớ từ lần trước, đang hỏi lại
     const dau = [h("h2", {}, "Tệp tạm quá hạn")];
     try {
-      const ds = san || (nhoTam = await lay("/may-nay/tam")), nhom = Object.entries(Object.groupBy(ds, (x) => x.loai)), tong = ds.reduce((t, x) => t + x.co, 0);
+      const ds = san || await lay("/may-nay/tam"); if (!san) nho({ tam: ds.map(({ loai, co: c, luc }) => ({ loai, co: c, luc, duong: "" })) });
+      const nhom = Object.entries(Object.groupBy(ds, (x) => x.loai)), tong = ds.reduce((t, x) => t + x.co, 0);
       oTam.replaceChildren(...dau, ...(ds.length ? [h("p", {}, `${ds.length} món, ${co(tong)}. Đều do Zero tự sinh ra, không có tệp của ${anh()}.`), h("ul", { class: "cl-ds" }, nhom.map(([ten, x]) => h("li", {}, h("details", { class: "nho" }, h("summary", {}, `${ten}: ${x.length} món, ${co(x.reduce((t, y) => t + y.co, 0))}`), h("ul", { class: "mn2-tam" }, x.slice(0, 100).map((y) => h("li", {}, `${y.duong}, ${co(y.co)}, ${ngayGio(y.luc)}`))))))),
         h("div", { class: "hang" }, nut("Dọn hết", async (e) => { const b = e.currentTarget; b.disabled = true; try { const r = await goi("POST", "/may-nay/tam", { tep: ds.map((x) => x.duong) }); bao(`Đã dọn ${r.so} món, thêm ${co(r.co)} trống.`); } catch (x) { baoLoi(x); } await napTam(); }, { bt: "xoa" }))] : [h("p", {}, "Không có gì để dọn.")]));
+      if (san) khoaNut(oTam);
     } catch (e) { oTam.replaceChildren(...dau, khoiLoi(e, () => napTam())); }
   }
-  if (nhoMay && nhoTam) { veSo(nhoMay); await napTam(nhoTam); goc.append(oTam, oTat); napTam(); return nap(); }
+  const cu = docNho();
+  if (cu.may && cu.tam) { veSo(cu.may, cu.luc); await napTam(cu.tam); goc.append(oTam, oTat); napTam(); return nap(); }
   const tam = napTam();
   await nap(); await tam; goc.append(oTam, oTat); // khối trên vẽ xong mới đặt khối dưới, khỏi bị đẩy xuống
 }

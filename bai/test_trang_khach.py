@@ -235,7 +235,7 @@ def test_may_tinh_mo_san_cuoc_doi_lau_nhat_ma_chua_tinh_la_da_doc(p, lan, tam): 
     o.fill("")
     p.go_back()
     expect(o).to_have_count(0)
-    expect(p.locator(".kh-phai")).to_be_hidden()  # chưa mở cuộc nào thì cột hồ sơ không chiếm chỗ
+    expect(p.locator(".kh-phai")).to_be_empty()  # cột hồ sơ vẫn giữ chỗ: hiện ra sau thì khung chat co lại dưới mắt
     p.set_viewport_size({"width": 390, "height": 844})
     p.reload()
     expect(p.locator(".kh-dong")).to_be_visible()
@@ -703,3 +703,88 @@ def test_khach_doi_don_luc_nguoi_dang_sua_tay_thi_khong_bi_de_mat(p, lan, tam): 
     assert loi == "Khách vừa đổi trong lúc đang sửa, giờ đơn là: 7 Muối Mây lớn."
     assert nd()["mon"][0]["sl"] == 7
     tam.goi("POST", f"/api/don-khach/{ma}/bo")
+
+
+@pytest.fixture
+def dong_khach(tam, lan):
+    """520 cuộc, cũ nhất đang đợi người. Đổ thẳng vào sổ: gửi từng tin qua đường web thì mất cả phút."""
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    ds = [(f"dk{i:04}", f"2026-11-{1 + i // 24:02}T{i % 24:02}:00:00+07:00") for i in range(520)]
+    with kho.mo(nao) as con:
+        con.executemany("INSERT INTO kh_khach(ma, ten, luc) VALUES(?,?,?)", [(m, f"Khách đông {m[2:]}", luc) for m, luc in ds])
+        con.executemany("INSERT INTO kh_cuoc(ma, kenh, ngoai, kieu, khach, cho_luc, luc) VALUES(?,?,?,'rieng',?,?,?)", [(m, lan.k["ma"], m, m, luc if m == "dk0000" else "", luc) for m, luc in ds])
+        con.executemany("INSERT INTO kh_tin(ma, cuoc, vai, chu, luc) VALUES(?,?,'khach','quán mở tới mấy giờ',?)", [(m, m, luc) for m, luc in ds])
+    yield nao
+    for bang, cot in (("kh_tin", "cuoc"), ("kh_cuoc", "ma"), ("kh_khach", "ma")):
+        kho.ghi(nao, f"DELETE FROM {bang} WHERE {cot} LIKE 'dk0%'")
+
+
+def test_nhieu_khach_thi_danh_sach_hoi_so_mot_lan_va_nguoi_doi_lau_nhat_khong_lot(tam, dong_khach, monkeypatch):
+    lan_hoi, that = [], kho.doc
+    with monkeypatch.context() as m:
+        m.setattr(kho, "doc", lambda *a: lan_hoi.append(a[1]) or that(*a))
+        khach.danh_sach(dong_khach)
+    assert len(lan_hoi) < 20  # không hỏi sổ riêng cho từng cuộc
+    r = tam.goi("GET", "/api/khach/cuoc?loc=cho")
+    assert "dk0000" in [c["ma"] for c in r["ds"]] and r["dem"]["cho"] == tam.goi("GET", "/api/khach/dem")["cho"]
+
+
+def test_cuon_toi_dau_danh_sach_dai_toi_do_va_cot_ho_so_giu_cho_san(p, lan, dong_khach):  # noqa: F811
+    p.set_viewport_size({"width": 1440, "height": 900})
+    p.goto("/#/khach")
+    ds, giua = p.locator(".kh-ds"), p.locator(".kh-giua")
+    expect(p.locator(".kh-dong").first).to_be_visible()
+    if "co-cuoc" in p.locator(".kh").get_attribute("class"):  # có khách đang đợi thì trang mở sẵn cuộc đó
+        p.evaluate("document.querySelector('.kh').classList.remove('co-cuoc')")
+    truoc = giua.bounding_box()
+    for _ in range(12):
+        ds.evaluate("(o) => { o.scrollTop = o.scrollHeight; }")
+        p.wait_for_timeout(150)
+    assert p.locator(".kh-dong").count() > 500
+    p.locator(".kh-dong[data-ma=dk0005]").click()
+    expect(p.locator(".kh-phai")).not_to_be_empty()
+    assert giua.bounding_box() == truoc
+
+
+def test_tim_don_trong_moi_don_va_don_doi_xac_nhan_cu_nhat_van_toi_duoc(p, lan, tam):  # noqa: F811
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    c = kho.mot(nao, "SELECT * FROM kh_cuoc WHERE kenh=?", lan.k["ma"])
+    nd = lambda i: json.dumps({"mon": [{"ten": "Bánh mochi" if i == 0 else "Bánh su", "sl": 1, "gia": 9000, "ghi": ""}], "luc": "", "ghi": "", "ten": f"Người {i}", "dien_thoai": "0987000111" if i == 0 else "0987999999", "dia_chi": "1 Lê Lai", "phi": 0}, ensure_ascii=False)  # noqa: E731
+    with kho.mo(nao) as con:
+        con.executemany("INSERT INTO dk_don(ma, so, kieu, cuoc, khach, kenh, nd, trang_thai, luc) VALUES(?,?,'don','',?,?,?,'nhap','2026-12-01T08:00:00+07:00')", [(f"td{i:04}", 9000 + i, c["khach"], c["kenh"], nd(i)) for i in range(260)])
+    try:
+        for tim in ("0987000111", "mochi", "nguoi 0", "9000"):
+            assert "td0000" in [d["ma"] for d in tam.goi("GET", f"/api/don-khach?loc=nhap&tim={quote(tim)}")["ds"]]
+        assert not tam.goi("GET", "/api/don-khach?tim=mon")["ds"]  # không tìm trúng tên ô trong sổ
+        p.goto("/#/khach/don")
+        p.get_by_label("Tìm đơn").fill("0987000111")
+        expect(p.locator(".ung-dung", has_text="Bánh mochi")).to_be_visible()
+        p.get_by_label("Tìm đơn").fill("")
+        p.get_by_role("button", name="Xem thêm đơn cũ hơn").click()
+        expect(p.locator(".ung-dung", has_text="Bánh mochi")).to_be_visible()
+    finally:
+        kho.ghi(nao, "DELETE FROM dk_don WHERE ma LIKE 'td0%'")
+
+
+def test_roi_cuoc_dang_cho_cau_soan_thi_nha_duong_noi(p, lan, dia_chi, tam):  # noqa: F811
+    """Trình duyệt chỉ có sáu đường tới Zero: mỗi khách vừa lật qua mà giữ một đường đợi model viết xong thì trang mở sau phải xếp hàng."""
+    import httpx
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot sẵn", chuyen_gia="moi", dat={"shop": "Tiệm Sẵn"})["ma"]
+    dang, bo = [], []
+    p.on("requestfailed", lambda r: "/bot-khach/soan/" in r.url and bo.append(r.url))
+    p.route("**/api/bot-khach/soan/**", dang.append)  # model viết mãi chưa xong
+    try:
+        with httpx.Client(base_url=f"{dia_chi}/s/khung/{lan.k['ngoai']}") as web:
+            web.headers["X-Phien"] = web.post("/vao").json()["phien"]
+            web.post("/tin", json={"chu": "Bánh còn không ạ, em đợi nãy giờ", "ma_tin": uuid.uuid4().hex}).raise_for_status()
+        c = kho.mot(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], "SELECT ma FROM kh_cuoc ORDER BY rowid DESC LIMIT 1")["ma"]
+        p.goto("about:blank")
+        p.goto(f"/#/khach/{c}")
+        expect(p.get_by_text("Zero đang soạn sẵn câu trả lời")).to_be_visible()
+        assert dang and not bo
+        p.evaluate("location.hash = '#/khach/don'")
+        expect(p.get_by_label("Tìm đơn")).to_be_visible()
+        p.wait_for_timeout(200)
+        assert len(bo) == len(dang)
+    finally:
+        tam.goi("DELETE", f"/api/bot-khach/{bot}")

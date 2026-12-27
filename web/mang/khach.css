@@ -3,9 +3,8 @@
 /* Hàng thẻ của trang này nằm trong cột nên rộng bằng cột, dáng lấy của .the-trang */
 .trang-cot > .the-trang.kh-the { flex: none; max-width: none; padding: 0; }
 .trang-cot:has(> .kh-the) { padding-top: 0; }
-/* Chưa mở cuộc nào thì không có hồ sơ để hiện, cột đó nhường chỗ */
+/* Cột hồ sơ giữ chỗ cả khi chưa mở cuộc nào: để nó hiện ra sau thì khung chat co lại dưới mắt người đọc */
 @media (min-width: 1600px) { .kh-day > .kh { grid-template-columns: 340px minmax(0, 1fr) 340px; } }
-@media (min-width: 861px) { .kh-day > .kh:not(.co-cuoc) { grid-template-columns: minmax(250px, 340px) minmax(0, 1fr); } .kh:not(.co-cuoc) > .kh-phai { display: none; } }
 .kh.cho { visibility: hidden; }
 .kd-dau > p.nho { max-width: none; } /* chữ dài hết hàng để nút đứng đúng mép phải */
 .kh-tab.con-nua { mask-image: linear-gradient(to right, black calc(100% - 44px), transparent); }

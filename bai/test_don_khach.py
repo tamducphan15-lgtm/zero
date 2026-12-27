@@ -472,3 +472,16 @@ def test_chon_co_xong_thi_cau_de_san_viet_lai_theo_don(tam, khach_moi, bot):  # 
     tam.goi("PATCH", f"/api/don-khach/{ma}", ghi="")  # lưu mà không đổi gì thì câu để yên
     assert not k.cuoc()["nhap"]["dang_lai"]
     tam.goi("POST", f"/api/don-khach/{ma}/bo")
+
+
+def test_model_chep_so_luong_vao_ten_mon_thi_van_la_mon_dang_co(tam, monkeypatch):
+    import asyncio
+    import json
+
+    async def hoi(*_, **__):
+        return {"ket": "xin", "mon": [{"ten": "3 Muối Mây cỡ lớn", "so_luong": 3}]}
+    monkeypatch.setattr(don_khach.dong_co, "hoi_json", hoi)
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    nd = {"mon": [{"ten": "Muối Mây cỡ lớn", "sl": 3, "gia": 45000, "ghi": ""}], "luc": "", "dia_chi": "", "phi": None}
+    ra = asyncio.run(don_khach._doc_cau(nao, {"nd": json.dumps(nd), "hua": "", "cuoc": "khong-co", "kieu": "don"}, "ok cảm ơn shop", "khach", None))
+    assert ra["mon"] == nd["mon"]

@@ -58,7 +58,7 @@ async function gui(phuong, duong, than, tinHieu) {
   throw Object.assign(new LoiGoi(l.loi || "Zero gặp lỗi khi làm việc này.", l.cach_sua || (l.loi ? null : "Thử lại. Nếu vẫn lỗi, tắt Zero rồi mở lại."), tra.status), { du: l });
 }
 
-export const goi = async (phuong, duong, than) => (await gui(phuong, duong, than)).json();
+export const goi = async (phuong, duong, than, tinHieu) => (await gui(phuong, duong, than, tinHieu)).json();
 export const lay = (duong) => goi("GET", duong);
 
 // Lời gọi tạo ra một tin thì mang sẵn mã của tin đó. Đứt nối giữa chừng, không ai biết Zero đã nhận chưa: gọi lại đúng việc ấy là gọi với đúng mã cũ, Zero thấy mã đã có thì trả về tin đã nhận chứ không làm lần hai.

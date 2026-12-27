@@ -24,10 +24,11 @@ _LIEN = re.compile(r"https?://\S+|www\.\S+|[\w.+-]+@[\w-]+\.\w+|\b[\w-]+\.(?:com
 _PHAN_TRAM = re.compile(r"(\d+(?:[.,]\d+)?)\s?(?:%|phần trăm|phan tram)", re.I)
 _HEN = re.compile(r"\b(?:hen|lich|ghi|dat|xep|giu cho)\b")
 _HOA = "[" + "".join(c for c in map(chr, range(65, 0x1EFA)) if c.isupper() and (c < "[" or 0xC0 <= ord(c) < 0x1B1 or ord(c) >= 0x1EA0)) + "]"
-_TEN_RIENG = re.compile(rf"(?<!\w){_HOA}[\w']*(?:\s+{_HOA}[\w']*)*")
+_TEN_RIENG = re.compile(rf"(?<!\w){_HOA}[\w'\u2019]*(?:\s+{_HOA}[\w'\u2019]*)*")
 _SO_NHA = re.compile(rf"(?<![\d.,])(\d+\w?(?:/\d+\w?)*)\s+(?:đường\s+|phố\s+)?({_HOA}\w+(?:\s+{_HOA}\w+)*)")
 # Từ viết hoa không phải tên hàng hay địa chỉ
 _DUNG_DUOC = set("da vang anh chi em shop tiem ai ok zalo facebook messenger telegram threads fanpage page inbox minh ban quy khach co chu bac hom nay ngay mai gia don size s m l xl xxl vnd dong viet nam thu chu nhat hai ba tu nam sau bay "
+                 "monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december am pm "
                  "cam on xin chao loi neu con va hoac de khi hien tai ben nhan vien sdt so dien thoai dia chi ten qr id kg gr ml cm mm".split())
 # Lời làm thay người, bot không bao giờ được nói dù tài liệu có chữ gì
 _LAM_THAY = re.compile(r"\b(?:em|shop|tiem|ben em|he thong)?\s*da (?:dat|chot|len|hoan|huy|doi|xac nhan|tao|giu|gui)(?: xong)?(?: giup)?(?: don| lich| hang| tien| tra| cho| san pham)\b|\bdon (?:cua (?:anh|chi|minh|ban) )?da duoc (?:chot|xac nhan|dat)\b")
@@ -71,16 +72,23 @@ _KET = r"cam on|thanks?|thank you|tks|the thoi|thoi|(?:de )?(?:khi|luc|hom|dip) 
 _UNG = r"ok(?:e|ie|ay|la)?|oki|vang|uh?m?|duoc(?: roi)?|(?:hieu|biet|ro|nhan|xong)(?: duoc)? roi|tot(?: qua)?|hay qua|ngon(?: qua| lam)?"
 _DEM = r"da|em|anh|chi|chau|co|chu|bac|ban|minh|shop|tiem|quan|ad|nha|nhe|nghe|a|ah|ha|nhieu|lam|roi|nua|vay|cac|oi|luon|di|y"
 
+NHAN_DAN = re.compile(r"\[Khách gửi nhãn dán[^\]\n]*\]")  # đứng một mình sau câu của tiệm thì như một tiếng ừ
+
 
 def ket_chuyen(khach: str, tiem: str) -> bool:
-    """Các tin khách nhắn sau câu cuối của tiệm chỉ là cảm ơn, ừ, hay để khi khác: không ai phải trả lời nữa. Còn chữ nào khác thì coi như khách vẫn đợi."""
+    """Các tin khách nhắn sau câu cuối của tiệm chỉ là cảm ơn, ừ, hay để khi khác: không ai phải trả lời nữa. Còn chữ nào khác thì coi như khách vẫn đợi. Tiệm vừa báo giá một món mà khách ừ thì chưa xong: tiệm phải hỏi lấy mấy, kẻo mất một đơn."""
     ket = False
     for d in khach.split("\n"):
         g = gon(d)
-        if "?" in d or not d.strip() or g and not re.fullmatch(rf"(?:(?:{_KET}|{_UNG}|{_DEM})(?: |$))+", g):
+        if "?" in d or not d.strip() or g and not NHAN_DAN.fullmatch(d.strip()) and not re.fullmatch(rf"(?:(?:{_KET}|{_UNG}|{_DEM})(?: |$))+", g):
             return False
         ket |= bool(re.search(rf"\b(?:{_KET})\b", g))
-    return ket or "?" not in tiem
+    return ket or "?" not in tiem and not vua_bao_gia(tiem)
+
+
+def vua_bao_gia(tiem: str) -> bool:
+    """Câu của tiệm chỉ là giá một món, chưa phải tổng của đơn, phí giao hay lời nhận đơn."""
+    return any(co_dv for *_, co_dv in tien(tiem)) and not re.search(r"\b(?:tong|het|phi|giao|ship|ghi|don|coc|giam|tang|chuyen khoan|ck)\b|\b(?!(?:1|mot) )(?:\d{1,3}|hai|ba|bon|nam|sau|bay|tam|chin|muoi) (?:ly|coc|phan|cai|hop|chai|suat|mieng)\b", gon(tiem))
 
 
 def tien(chu: str) -> list[tuple[float, float, int, int, bool]]:
@@ -121,7 +129,7 @@ def _o_ten(dong: str) -> str:
     return re.sub(r"(?:giá|gia|chỉ|còn|là|từ|[:\-\u2013=(,])\s*$", "", re.sub(r"^\s*(?:[-*•+]|\d+[.)])\s*", "", truoc).strip(), flags=re.I).strip(" *:-\u2013=(,")
 
 
-_CO = {"S": "nho|s|small", "M": "vua|m|medium|trung", "L": "lon|l|to|large|big", "XL": "xl|dai"}
+_CO = {"S": "nho|s|small", "M": "vua|m|medium|trung", "L": "lon|l|to|bu|large|big", "XL": "xl|dai"}
 _CO_CUOI = re.compile(r"[\s:,(\-]+((?:(?:cỡ|size|sz|ly|loại)\s+)?(?:nhỏ|vừa|trung|lớn|S|M|L|XL))$", re.I)
 
 
@@ -294,7 +302,7 @@ def _ten_la(tra: str, khach: str, n: Nguon, quen: str) -> list[str]:
         tu = m[0].split()
         if not m.start() or re.search(r"(?:^|[.!?:;\n(\"“•\-*|]|\bạ,?|[^\w\s,/&+]) *$", tra[:m.start()]):
             tu = tu[1:]  # chữ đầu câu viết hoa là lẽ thường
-        if la := [t for t in tu if gon(t) and not set(gon(t).split()) <= biet]:
+        if la := [t for t in tu if gon(t) and not re.fullmatch(r"I(?:['\u2019]\w+)?", t) and not set(gon(t).split()) <= biet]:
             loi.append(" ".join(la))
     van = f" {n.gon} {gon(khach)} {gon(quen)} "
     return loi + [m[0] for m in _SO_NHA.finditer(tra) if not tien(m[0]) and gon(m[2]) and f" {gon(m[0])} " not in van and not nhac_toi(m[2], n) and gon(m[2]).split()[0] not in _DUNG_DUOC]

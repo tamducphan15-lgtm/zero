@@ -207,10 +207,10 @@ def test_nhan_ra_loi_nhac_don_truoc(cau, ca, cho):
     assert bool(xet_don._CHO_CU.search(gon(cau))) == bool(cho) and bool(xet_don._NHU_CU.search(xet_don._CHO_CU.sub(" ", gon(cau)))) == bool(ca)
 
 
-def doc_ra(monkeypatch, *mon: tuple[str, int], dia_chi: str = "5 Hàng Bông") -> None:
+def doc_ra(monkeypatch, *mon: tuple[str, int], dia_chi: str = "5 Hàng Bông", y: str = "lay") -> None:
     """Model đọc cuộc chat nghe ra đơn này. Không viết đơn vào lời khách: chữ trong đó sẽ thành lý do để đọc."""
     async def doc(b, bot_, cuoc, tin, bat_buoc=False):
-        return {"ket": "dat", "ho_so": {"dia_chi": dia_chi}, "don": {"kieu": "don", "mon": [{"ten": t, "sl": sl, "gia": 250_000, "ghi": ""} for t, sl in mon], "luc": "", "chot": False, "lay": False, "tong": 0, "uoc": 0}}
+        return {"ket": "dat", "y": y, "ho_so": {"dia_chi": dia_chi}, "don": {"kieu": "don", "mon": [{"ten": t, "sl": sl, "gia": 250_000, "ghi": ""} for t, sl in mon], "luc": "", "chot": False, "lay": False, "tong": 0, "uoc": 0}}
     monkeypatch.setattr(xet_don, "_doc_cuoc", doc)
 
 
@@ -323,3 +323,208 @@ def test_don_chua_chac_thi_khong_tu_chot_va_dau_con_toi_khi_khach_noi_ro(tam, bo
     assert don_khach.lay(k.nao, ma)["trang_thai"] == "nhap" and k.cuoc()["don"][0]["xem"] == ["Áo thun polo"]
     don_khach.tu_bot(k.nao, b, c["ma"], {**day_du, "xem": []}, 10**6 + 2)  # khách nói lấy rõ ràng
     assert don_khach.lay(k.nao, ma)["trang_thai"] == "chot"
+
+
+# ---------- khách chỉ ừ sau khi nghe giá ----------
+@pytest.mark.parametrize("u", ["ok e", "👍", "đc", "oke quán", "uh", "[Khách gửi nhãn dán]", "[Khách gửi nhãn dán 👍]"])
+@pytest.mark.parametrize("hoi, dap, la", [
+    ("muối mây lớn nhiu shop", "Dạ 45.000đ một ly ạ", "gia"), ("cà phê sữa đá nhiu", "Dạ cỡ vừa 29.000đ, cỡ lớn 35.000đ ạ", "co"), ("muối mây lớn nhiu", "Dạ Muối Mây cỡ lớn 45.000đ, cỡ vừa 39.000đ ạ", "gia"), ("bạc xỉu nhiu", "Dạ bạc xỉu 32.000đ ạ, cần em ghi lại để đặt thì nhắn em nha", "gia"), ("bánh su kem nhiêu 1 cái", "Dạ bánh su kem 25.000đ ạ", "gia"),
+    ("2 muối mây lớn hết nhiu shop", "Dạ 90.000đ ạ", "tron"), ("4 ly bạc xỉu vừa nhiêu", "Dạ 128.000đ ạ", "tron"),
+    ("phần hai người trên fanpage tính sao", "Dạ phần đó là 2 Cà phê sữa đá cỡ lớn với 1 Bánh su kem, tổng 95.000đ ạ", "tron"),
+    ("ship tới Lê Lai nhiêu em", "Dạ phí giao 20.000đ ạ", ""), ("mấy giờ đóng cửa", "Dạ 22 giờ ạ", "")])
+def test_khach_u_sau_khi_nghe_gia_thi_phan_biet_moi_bao_gia_hay_da_du_don(hoi, dap, la, u):
+    tin = lambda chu: [{"vai": v, "chu": c, "so": i} for i, (v, c) in enumerate([("khach", hoi), ("bot", dap), ("khach", chu)], 1)]  # noqa: E731
+    assert mon_xin.sau_gia(tin(u), MENU) == la
+    assert not any(mon_xin.sau_gia(tin(x), MENU) for x in ("ok cảm ơn em", "👍 cảm ơn shop", "ok để chị hỏi lại đã", "2 nha em", "👎", "ủa sao mắc vậy", "[Khách gửi tin thoại]"))
+
+
+def test_tiem_moi_bao_gia_ma_khach_u_thi_khach_con_doi_chua_phai_xong_chuyen():
+    from zero.kiem_khach import ket_chuyen
+    assert not any(ket_chuyen(u, "Dạ 45.000đ một ly ạ") for u in ("ok e", "ok em", "👍", "đc", "[Khách gửi nhãn dán]"))
+    assert all(ket_chuyen(u, "Dạ 45.000đ một ly ạ") for u in ("ok cảm ơn em", "thôi để khi khác nha", "👍 cảm ơn shop"))
+    assert all(ket_chuyen("ok em", t) for t in ("Dạ phí giao 20.000đ ạ", "Dạ em ghi đơn rồi ạ, tổng 90.000đ", "Dạ tiệm mở tới 22 giờ ạ"))
+
+
+def test_bot_thay_khach_u_sau_gia_thi_duoc_dan_hoi_so_luong_nhan_dan_khong_goi_nguoi(tam, bot, khach_moi):  # noqa: F811
+    bot["bat"]()
+    k = khach_moi()
+    k.nhan("polo nhiu đáp: Dạ áo thun polo 250.000đ ạ")
+    k.tra()
+    k.nhan("", dan=369239263222822)  # nút 👍 của Messenger
+    k.tra(2)
+    vao = [x["vao"] for x in goi_model() if "[Khách gửi nhãn dán]" in x["vao"]]
+    assert vao and "chỉ hỏi đúng một điều còn thiếu" in vao[-1] and not k.cuoc()["can"] and not k.cuoc()["don"]
+
+
+def test_tiem_neu_tron_don_ma_chi_tiem_goi_ten_mon_khach_dc_thi_van_doc_ra_don(tam, bot, khach_moi, monkeypatch):  # noqa: F811
+    bot["bat"]("tat")
+    k = khach_moi()
+    k.nhan("phần hai người trên fanpage tính sao shop")
+    doi_xong(k)
+    tam.goi("POST", f"/api/khach/cuoc/{k.cuoc()['ma']}/gui", chu="Dạ phần đó là 2 áo thun polo, tổng 500.000đ ạ")
+    doc_ra(monkeypatch, ("Áo thun polo", 2))
+    k.nhan("đc")
+    yen(k, lambda c: c["don"])
+    assert don(k)[0][:3] == ("Áo thun polo", 2, 250_000)
+
+
+# ---------- hỏi giá kèm số lượng, khách hoãn ----------
+HOI_DON = "2 trà đào lớn giao 6 Nguyễn Du bao nhiêu em"
+
+
+def y_cua(y: str, *noi: str) -> str:
+    return mon_xin.xet_y(y, [{"vai": "bot" if i % 2 else "khach", "chu": c, "so": i + 1} for i, c in enumerate(noi)], MENU)
+
+
+@pytest.mark.parametrize("dap", ["ok để mình hỏi vợ đã", "để chị coi lại rồi nhắn sau", "ok em lát anh báo lại nha", "dạ có gì mai em nhắn"])
+def test_khach_hoan_thi_chua_co_don_du_model_nghe_ra_mon(dap):
+    assert y_cua("hoan", HOI_DON, "Dạ 104.000đ ạ", dap) == "hoan"  # model nhận ra là chính
+    assert y_cua("khac", HOI_DON, "Dạ 104.000đ ạ", "để chị coi lại rồi nhắn sau") == "hoan"  # chữ khoá chỉ đỡ khi model không nói gì
+
+
+def test_moi_hoi_gia_thi_chua_co_don_khach_noi_lay_thi_co_hai_ben_lech_nhau_thi_co_dau_xem():
+    assert y_cua("hoi", HOI_DON) == y_cua("", HOI_DON) == y_cua("hoi", HOI_DON, "Dạ 104.000đ ạ", "có bánh su kem không, nhiêu 1 cái") == "hoi"
+    lien = [{"vai": "khach", "chu": c, "so": i} for i, c in enumerate((HOI_DON, "để chị coi lại đã nha", "chốt nha em, 9h sáng mai"), 1)]
+    assert mon_xin.xet_y("lay", lien, MENU) == ""  # hoãn rồi chốt, tiệm chưa đáp câu nào ở giữa
+    assert y_cua("hoi", HOI_DON, "Dạ 104.000đ ạ") == y_cua("lay", HOI_DON, "Dạ 104.000đ ạ") == "hoi"  # tiệm đáp xong rồi Zero mới đọc tới
+    assert y_cua("lay", HOI_DON, "Dạ 104.000đ ạ", "chốt nha em") == y_cua("lay", "cho mình 2 trà đào lớn giao 6 Nguyễn Du nha") == ""
+    assert y_cua("lay", HOI_DON) == "hoi"  # khách chưa nói lấy: đợi lời kế tiếp
+    assert y_cua("lay", "giao giúp chị 2 trà đào lớn tới 6 Nguyễn Du, hết bao nhiêu em") == ""
+    assert y_cua("lay", HOI_DON, "Dạ 104.000đ ạ", "ok chốt, để mình hỏi địa chỉ rồi nhắn") == y_cua("hoi", "cho mình 2 trà đào lớn, tổng bao nhiêu em") == "xem"  # không bên nào được lặng lẽ thắng
+
+
+def test_mon_chi_nhac_trong_cau_hoi_gia_co_so_luong_thi_mang_dau_xem():
+    def xem(*noi):
+        tin = [{"vai": "bot" if i % 2 else "khach", "chu": c, "so": i + 1} for i, c in enumerate(noi)]
+        return mon_xin.loc([], [{"ten": "Trà đào cam sả cỡ lớn", "sl": 2, "gia": 52000}], mon_xin.doc(tin, 0, MENU))[2]
+    assert xem(HOI_DON) == xem(HOI_DON, "Dạ 104.000đ ạ", "ok e") == ["Trà đào cam sả cỡ lớn"]
+    assert xem(HOI_DON, "Dạ 104.000đ ạ", "chốt nha em") == xem("lấy 2 trà đào lớn giao 6 Nguyễn Du") == []
+
+
+@pytest.mark.parametrize("y, dap, so_don", [("hoan", "ok để mình hỏi vợ đã", 0), ("lay", "ok làm đi em", 1)])
+def test_hoan_thi_so_khong_co_don_chot_sau_thi_don_du_tu_doan_truoc(tam, bot, khach_moi, monkeypatch, y, dap, so_don):  # noqa: F811
+    bot["bat"]("tat")
+    k = khach_moi()
+    doc_ra(monkeypatch, ("Áo thun polo", 2), y="hoi")
+    k.nhan("2 áo thun polo giao 5 Hàng Bông bao nhiêu shop")
+    doi_xong(k)
+    assert not k.cuoc()["don"]
+    tam.goi("POST", f"/api/khach/cuoc/{k.cuoc()['ma']}/gui", chu="Dạ 2 áo thun polo là 500.000đ ạ")
+    doc_ra(monkeypatch, ("Áo thun polo", 2), y=y)
+    k.nhan(dap)
+    doi_xong(k)
+    assert len(k.cuoc()["don"]) == so_don
+    if not so_don:
+        doc_ra(monkeypatch, ("Áo thun polo", 2))
+        k.nhan("chốt nha em")
+        yen(k, lambda c: c["don"])
+    assert don(k) == MOT
+
+
+def test_dang_co_don_ma_khach_hoan_thi_don_o_lai_va_can_nguoi_xem(tam, bot, khach_moi):  # noqa: F811
+    bot["bat"]("tat")
+    k = khach_moi()
+    k.nhan(CHOT)
+    yen(k, lambda c: c["don"])
+    k.nhan("khoan, để chị coi lại rồi nhắn sau nha đọc ra: " + dat(y="hoan"))
+    assert yen(k, lambda c: c["don"][0].get("xem"))["don"][0]["xem"] == ["Áo thun polo"] and don(k) == MOT
+
+
+# ---------- một dòng đơn là (món, cỡ, lời dặn) ----------
+V, L = "Bạc xỉu cỡ vừa", "Bạc xỉu cỡ lớn"
+MOT_CO, HAI_CO = {L: 5}, {V: 1, L: 2}
+
+
+def tiep(cu: dict, noi: str, nghe_ra: dict, gia=30_000, lay: bool = True):
+    """Đơn đang có `cu`, khách nhắn `noi`, model nghe ra cả đơn là `nghe_ra`: đơn mới, phần khách xin, món cần xem."""
+    ke = " với ".join(f"{sl} {t.lower().replace('cỡ ', '')}" for t, sl in cu.items())
+    tin = [{"vai": "khach", "chu": f"cho mình {ke} giao 5 Lê Lai", "so": 1}, {"vai": "bot", "chu": "Dạ em ghi lại rồi ạ", "so": 2}, {"vai": "khach", "chu": noi, "so": 3}]
+    don_ = lambda ds, g: [{"ten": t, "sl": sl, "gia": None if "su kem" in t else g, "ghi": ""} for t, sl in ds]  # noqa: E731
+    ra, xin, xem = mon_xin.loc(don_(cu.items(), 30_000), don_(nghe_ra if isinstance(nghe_ra, list) else nghe_ra.items(), gia), mon_xin.doc(tin, 1, MENU), lay)
+    return {m["ten"]: m["sl"] for m in ra}, len(ra), xin and [m["ten"] for m in xin], xem
+
+
+@pytest.mark.parametrize("cu, noi, nghe_ra, phai", [
+    # thêm
+    (MOT_CO, "thêm 2 ly vừa nữa nha, giao chỗ cũ", {L: 5, V: 2}, {L: 5, V: 2}), (MOT_CO, "thêm 2 ly vừa nữa nha, giao chỗ cũ", {V: 2}, {V: 2, L: 5}),  # model chỉ chép phần thêm: phần cũ còn
+    (HAI_CO, "thêm 1 muối mây nha", {V: 1, L: 2, "Muối Mây": 1}, {V: 1, L: 2, "Muối Mây": 1}), (HAI_CO, "thêm 1 bạc xỉu lớn nữa", {V: 1, L: 3}, {V: 1, L: 3}),
+    (HAI_CO, "à quên, ba thì như chị nha", {V: 1, L: 3}, {V: 1, L: 3}),
+    # đổi số
+    (MOT_CO, "đổi thành 3 ly nha", {L: 3}, {L: 3}), (HAI_CO, "lấy 4 ly lớn nha em", {V: 1, L: 4}, {V: 1, L: 4}), (HAI_CO, "ly vừa lấy 2 nha", {L: 2, V: 2}, {V: 2, L: 2}),
+    # đổi cỡ
+    (MOT_CO, "đổi qua cỡ vừa hết nha", {V: 5}, {V: 5}), (HAI_CO, "đổi hết qua cỡ lớn giúp chị", {L: 3}, {L: 3}),
+    # bỏ một cỡ
+    (HAI_CO, "bỏ ly vừa đi em", {L: 2}, {L: 2}), (HAI_CO, "thôi chỉ lấy 2 ly lớn thôi", {L: 2}, {L: 2}), (MOT_CO, "bớt 2 ly nha", {L: 3}, {L: 3}),
+    # tin không nói tới món: dù model nghe lệch số, sót dòng, hay lẫn hai cỡ, đơn vẫn nguyên
+    *((cu, noi, nghe_ra, cu) for cu, lech in ((MOT_CO, ({L: 5}, {L: 1}, {})), (HAI_CO, ({V: 1, L: 2}, {L: 2}, {V: 2, L: 2}, {L: 2, V: 1})))
+      for noi in ("giao 3 giờ chiều nay nha", "số mình 0905111222", "đổi giờ qua 4 giờ chiều giúp mình") for nghe_ra in lech)])
+def test_don_moi_la_don_cu_cong_voi_thay_doi_khach_noi_moi_co_la_mot_dong(cu, noi, nghe_ra, phai):
+    ra, so_dong, xin, xem = tiep(cu, noi, nghe_ra)
+    assert (ra, so_dong, xin, xem) == (phai, len(phai), None, [])
+
+
+def test_model_khong_ghi_co_thi_moi_dong_moi_nhan_dung_mot_dong_cu():
+    ra, so_dong, *_ = tiep(HAI_CO, "giao 3 giờ chiều nay nha", [("Bạc xỉu", 1), ("Bạc xỉu", 2)], gia=None)
+    assert (ra, so_dong) == (HAI_CO, 2)
+    chon = [{"ten": V, "co": "Cỡ vừa", "gia": 32_000}, {"ten": L, "co": "Cỡ lớn", "gia": 39_000}]
+    moi = don_khach._giu_gia([{"ten": "Bạc xỉu", "sl": sl, "gia": None, "chon": chon} for sl in (2, 1)], [{"ten": V, "sl": 1, "gia": 32_000}, {"ten": L, "sl": 2, "gia": 39_000}])
+    assert [(m["ten"], m["sl"]) for m in moi] == [(L, 2), (V, 1)]
+
+
+def test_mon_bang_gia_khong_co_van_vao_don_va_mang_dau_xem():
+    tin = [{"vai": "khach", "chu": "6 bánh su kem với 1 bạc xỉu lớn nha shop", "so": 1}, {"vai": "nguoi", "chu": "Dạ còn ạ", "so": 2}]
+    mon = [{"ten": "bánh su kem", "sl": 6, "gia": None, "ghi": ""}, {"ten": L, "sl": 1, "gia": 39_000, "ghi": ""}]
+    menu = ["Bạc xỉu", "Muối Mây"]
+    for lay in (True, False):
+        ra, xin, xem = mon_xin.loc([], mon, mon_xin.doc(tin, 0, [*menu, "bánh su kem"]), lay)
+        assert [(m["ten"], m["sl"]) for m in ra] == [("bánh su kem", 6), (L, 1)] and xem == ["bánh su kem"]
+    assert tiep(HAI_CO, "thêm 6 bánh su kem nha", {V: 1, L: 2, "Bánh su kem": 6})[::3] == ({V: 1, L: 2, "Bánh su kem": 6}, ["Bánh su kem"])
+
+
+def test_model_chep_5_ly_vao_ten_mon_thi_la_mon_chua_noi_ro_co_ten_that_thi_thay_vao():
+    from zero.mang.bot_khach import _don_that
+    from zero.kiem_khach import doc_nguon
+    n = doc_nguon("| Món | Cỡ vừa | Cỡ lớn |\n|---|---|---|\n| Bạc xỉu | 32.000đ | 39.000đ |\n")
+    nghe_ = lambda ten, loi: _don_that({"kieu": "don", "mon": [{"ten": ten, "so_luong": 5, "ghi": ""}]}, n, loi, loi)["mon"]  # noqa: E731
+    assert [m["ten"] for ten in ("5 ly", "ly này", "") for m in nghe_(ten, "cho mình 5 ly giao 6 Lê Lai")] == [mon_xin.CHUA_RO] * 3
+    assert nghe_("bánh tiramisu", "5 bánh tiramisu")[0]["ten"] == "bánh tiramisu"
+    chua, that = {"ten": mon_xin.CHUA_RO, "sl": 5, "gia": None, "ghi": ""}, {"ten": L, "sl": 5, "gia": 39_000, "ghi": ""}
+    loi = mon_xin.doc([{"vai": "khach", "chu": "bạc xỉu lớn nha em", "so": 1}], 0, MENU)
+    assert mon_xin.loc([chua], [that, chua], loi)[0] == [that] and mon_xin.loc([that], [chua], loi)[0] == [that]
+
+
+@pytest.mark.parametrize("loi, ten", [("2 bạc xỉu vừa giao 88 Trần Phú", V), ("cho tui bạc xỉu bự nghen", L), ("bạc xỉu vừa nãy ngon, cho 1 ly nữa", "Bạc xỉu"), ("bạc xỉu giao liền nha", "Bạc xỉu")])
+def test_co_khach_noi_lien_ten_mon_thi_khong_mat(loi, ten):
+    from zero.mang.bot_khach import _don_that
+    from zero.kiem_khach import doc_nguon
+    n = doc_nguon("| Món | Cỡ vừa | Cỡ lớn |\n|---|---|---|\n| Bạc xỉu | 32.000đ | 39.000đ |\n")
+    assert _don_that({"kieu": "don", "mon": [{"ten": "Bạc xỉu", "so_luong": 1, "ghi": ""}, {"ten": "Bánh", "so_luong": 1}]}, n, loi, loi)["mon"][0]["ten"] == ten
+
+
+@pytest.mark.parametrize("luc, ra", [("9h sáng thứ 4 tuần sau", "9h sáng thứ 4 tuần sau (6/1)"), ("thứ 4", "thứ 4 (30/12)"), ("thứ hai lúc 9h", "thứ hai lúc 9h (4/1)"), ("CN tuần này", "CN tuần này (3/1)"), ("chiều mốt 4 giờ", "chiều mốt 4 giờ (31/12)"), ("thứ 4 6/1", "thứ 4 6/1"), ("4 giờ chiều", "4 giờ chiều"), ("3pm tomorrow", "3pm tomorrow (30/12)")])
+def test_gio_hen_nao_cung_kem_ngay_that(luc, ra):
+    from datetime import datetime
+    assert don_khach._ngay(luc, datetime(2026, 12, 29, 10)) == ra  # thứ Ba
+
+
+def test_mai_tinh_tu_ngay_khach_nhan(tam, bot, khach_moi):  # noqa: F811
+    bot["bat"]("tat")
+    k = khach_moi()
+    k.nhan("chào shop, 3h chiều mai còn mở không")
+    doi_xong(k)
+    c = k.cuoc()["ma"]
+    kho.ghi(k.nao, "UPDATE kh_tin SET luc='2026-12-20T09:00:00+07:00' WHERE cuoc=?", c)
+    assert don_khach._luc_noi(k.nao, c, "3h chiều mai", 0).day == 20 and don_khach._luc_noi(k.nao, c, "thứ 4", 0).year == __import__("datetime").datetime.now().year
+
+
+def test_cau_tieng_anh_khong_bi_coi_la_co_ten_la():
+    from zero.kiem_khach import doc_nguon, kiem
+    n = doc_nguon("- Muối Mây: 45.000đ")
+    assert not kiem("Sure, I've noted 2 Muối Mây. I'll ask our staff to confirm before 3pm on Wednesday.", "can I get 2 Muối Mây at 3pm Wednesday", n)
+    assert kiem("Sure, I've noted it for Peter.", "can I get 2 Muối Mây", n)
+
+
+def test_model_noi_la_lay_thi_ma_khong_bo_mon_chi_danh_dau():
+    tin = [{"vai": "khach", "chu": "Hi, can I get 2 large Muối Mây delivered to 12 Nguyễn Trãi at 3pm tomorrow?", "so": 1}]
+    mon = [{"ten": "Muối Mây cỡ lớn", "sl": 2, "gia": 45000, "ghi": ""}]
+    assert mon_xin.loc([], mon, mon_xin.doc(tin, 0, MENU), True) == (mon, None, ["Muối Mây cỡ lớn"])
