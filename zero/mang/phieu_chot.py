@@ -314,7 +314,7 @@ def de_rieng(b: str, n: dict, tin: str, duong: list[str]) -> dict:
     toi, goc = _nao_rieng(n, b), ghi_chu.goc_tep(b)
     ve = {d: _bo_phan_rieng(b, tin, d, chu) for d, chu in _trang_cua(b, tin).items() if d in ds and chu and not kiem_khach.chuyen_kin(chu)}
     kem, o_lai = _kem(b, ds, ve)
-    dich = {}
+    dich, lien_ket = {}, 0
     for d in [*kem, *ds]:
         p = ghi_chu.goc_tep(toi["ma"]) / d
         if p.exists() and p.read_bytes() != (goc / d).read_bytes():
@@ -332,6 +332,7 @@ def de_rieng(b: str, n: dict, tin: str, duong: list[str]) -> dict:
             if p.read_bytes() != (goc / d).read_bytes():
                 raise OSError("tệp vừa đổi trong lúc chép")
             den = p.relative_to(ghi_chu.goc_tep(toi["ma"])).as_posix()
+            lien_ket += chia_se.bo_tep(b, d, kiem_khach.chuyen_kin if d in ve else None)
             _doi_ban_cu(b, toi["ma"], d, den, d in ve)
             if d in ve:
                 tam = (goc / d).with_name(f".{p.name}.{kho.ma_moi()}")
@@ -348,7 +349,7 @@ def de_rieng(b: str, n: dict, tin: str, duong: list[str]) -> dict:
         for m in (b, toi["ma"]):
             ghi_chu.dong_bo(m, True)
     nhat_ky.ghi(b, "Để chuyện riêng sang bộ não khác", f"{len(ds)} trang, {len(kem)} tệp kèm")
-    return {"bo_nao": toi, "trang": len(ds), "tai_lieu": len(kem), "o_lai": [Path(x).name for x in o_lai], "ve_truoc": [Path(d).stem for d in ve]}
+    return {"bo_nao": toi, "trang": len(ds), "tai_lieu": len(kem), "lien_ket": lien_ket, "o_lai": [Path(x).name for x in o_lai], "ve_truoc": [Path(d).stem for d in ve]}
 
 
 # ---------- đường web ----------

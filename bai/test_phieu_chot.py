@@ -316,3 +316,35 @@ def test_chuyen_ca_tiem_cung_dung_thi_khong_goi_la_chuyen_rieng():
         assert not kiem_khach.chuyen_kin(chu), chu
     for chu in (KIN, "Khôi mượn 3 triệu, mẹ nằm viện", "Lương Vy 6.800.000 đ"):
         assert kiem_khach.chuyen_kin(chu), chu
+
+
+def test_de_rieng_thi_lien_ket_chia_se_cung_khong_con_doc_duoc(tam, nao):
+    """Liên kết "giữ nguyên bản này" là một bản chụp nằm riêng: trang dời đi rồi mà người có liên kết vẫn đọc nguyên văn."""
+    goc, tin, d = kho.thu_muc_tep(nao), kho.ma_moi(), "Wiki/Khôi nằm viện.md"
+    wiki.ghi_trang(nao, tin, "Khôi nằm viện", "kien_thuc", [{"chu": c[2:], "trich": c[2:]} for c in KIN.splitlines()], "Lời Tâm", None, trang_moi=True)
+    (goc / "Wiki" / "Xếp ca.html").write_text("<p>Tuần này</p>", "utf-8")
+    tao = lambda duong, song: tam.http.post("/api/chia-se", json={"duong": duong, "song": song}).json()  # noqa: E731
+    chup, song, ngoai = tao(d, False), tao(d, True), tao("Wiki/Xếp ca.html", False)
+    doc = lambda c, them="noi-dung": tam.http.get(f"/s/{c['dia_chi']}/mo/{them}")  # noqa: E731
+    try:
+        assert "380 triệu" in doc(chup).text and d in doc(ngoai).json()["kem"]
+        r = tam.http.post(P + "/de-rieng", json={"tin": tin, "duong": [d]}).json()
+        assert r["lien_ket"] == 2 and doc(chup).status_code == doc(song).status_code == 404
+        assert doc(ngoai).status_code == 200 and "Wiki/Xếp ca.html" in (con := doc(ngoai).json()["kem"]) and d not in con and doc(ngoai, f"api/tep/chu?duong={d}").status_code == 404
+        assert not [x for x in (kho.goc / "bo_nao" / nao / "chia_se").rglob("*") if x.is_file() and "380 triệu".encode() in x.read_bytes()]
+    finally:
+        (goc / "Wiki" / "Xếp ca.html").unlink()
+        ghi_chu.dong_bo(nao, True)
+
+
+def test_de_rieng_chi_bo_phan_them_thi_ban_chup_truoc_do_con_nguyen(tam, nao):
+    goc, tin, d = kho.thu_muc_tep(nao), kho.ma_moi(), "Wiki/Nội quy ca.md"
+    (goc / d).write_text("- Đi trễ 15 phút thì báo trước\n", "utf-8")
+    ghi_chu.dong_bo(nao, True)
+    tao = lambda: tam.http.post("/api/chia-se", json={"duong": d, "song": False}).json()  # noqa: E731
+    truoc = tao()
+    wiki.ghi_trang(nao, tin, "Nội quy ca", "kien_thuc", [{"chu": c[2:], "trich": c[2:]} for c in KIN.splitlines()], "Lời Tâm", None)
+    sau = tao()
+    r = tam.http.post(P + "/de-rieng", json={"tin": tin, "duong": [d]}).json()
+    assert r["ve_truoc"] == ["Nội quy ca"] and r["lien_ket"] == 1
+    assert "báo trước" in tam.http.get(f"/s/{truoc['dia_chi']}/mo/noi-dung").text and tam.http.get(f"/s/{sau['dia_chi']}/mo/noi-dung").status_code == 404
