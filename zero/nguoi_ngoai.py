@@ -3,12 +3,13 @@
 Model không phân biệt chắc được lời của chủ với lời cài trong một lá thư. Nên code nhìn nơi nhận:
 - Địa chỉ email, đường dẫn, số điện thoại có trong lời người dùng hay trong một tệp bất kỳ của họ: gửi luôn như trước.
 - Nơi nhận chỉ thấy trong chữ của người ngoài, hay không thấy ở đâu: hiện thẻ, một lần bấm là gửi.
-- Lời gọi không ghi nơi nhận (đăng bài, trả lời một tin): hiện thẻ, trừ khi câu người dùng vừa nói có bảo gửi, đăng, trả lời.
+- Lời gọi không ghi nơi nhận (đăng bài, trả lời một tin): hiện thẻ, trừ khi câu người dùng vừa nói có bảo gửi, đăng, trả lời, báo ai đó.
+- Câu vừa nói chỉ là gật đầu ("được rồi, làm đi em", "ok, lên bài luôn"): gửi luôn khi nội dung đúng là bản nháp Zero vừa đưa ra ở câu ngay trước. Khác bản đó, hay bản đó chép từ chữ của người ngoài, thì vẫn hiện thẻ.
 Không chặn được: lời cài xui gửi sai nội dung tới một nơi người dùng đã nhắc. Việc theo lịch đã được cho tự chạy thì theo câu 301, không hỏi lại."""
 import json
 import re
 
-from . import ket_noi, kho
+from . import ghi_chu, ket_noi, kho, kiem_khach
 
 _NGUON = re.compile(r"\b(e ?mails?|g ?mail|mails?|hop thu|thu (?:moi|den)|inbox|messages?|messenger|tin nhan|comments?|binh luan|reviews?|chat|threads?|conversations?)\b")
 _EMAIL, _URL = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", r"https?://[^\s\"'<>)\]]+"
@@ -16,6 +17,13 @@ _NOI = re.compile(rf"{_EMAIL}|{_URL}", re.I)
 _DIEN_THOAI = re.compile(r"(?:\+?84|0)(?:[ .-]?\d){8,10}")
 _GUI = re.compile(r"\b(send|post|publish|reply|forward|invite|share|gui|dang|tra loi|moi|chia se|nhan)\b")
 _BAO_GUI = re.compile(r"(?<!dung )(?<!khong )(?<!chua )(?<!khoan )\b(gui|dang (?:bai|len|tin)|tra loi|nhan (?:cho|tin|voi|lai)|chuyen tiep|reply|send|post|forward)\b")
+_DEM = r"da|roi|xong|the|vay|thi|va|em|anh|chi|zero|oi|a|u|uh|um|ok|oke|okie|oki|vang|hay|nho|nho em|giup|giup anh|giup chi|giup em|luon|di|duoc|duoc roi|nha|nhe|nhan tien|cu"
+_VIEC_SAU = r"(?:mai|la|rang|sang|chieu|toi|trua|thu (?:hai|ba|tu|nam|sau|bay|chu)|bua|nay|bay gio|giao|lay|dem|qua|ghe|\d)"
+_BAO_AI = re.compile(rf"^(?:(?:{_DEM}) )*(?:bao|nhan them) (?:(?:cho|voi|lai|giup|them) )*(?!(?:nhieu|nhiu|gio|lau|cao|gia|gom|bi|dong|hiem|hanh|chua)\b|(?:anh|chi|em|toi|minh|tao|to)\b(?! [a-z]+ {_VIEC_SAU}))\w")  # "báo Bảo Lộc mai lấy 20 lít" là bảo nhắn; "báo anh doanh thu" là nói lại cho mình
+_BAO_TEN = re.compile(rf"^(?:[\w ]{{0,20}}\s)?báo (?:cho |với |lại |giúp )*(?:anh|chị|em) {kiem_khach._HOA}")
+_KHOAN = re.compile(r"\b(?:khoan|(?:dung|chua|khong|thoi) (?:\w+ )?(?:gui|nhan|bao|dang|lam|len|vay)|de (?:anh|chi|em|toi|minh) (?:xem|doc|coi|hoi|nghi|tinh)|bao (?:nhieu|nhiu|gio|gia|cao))\b")
+_CAU_DO = re.compile(r"\b(?:cau|tin|loi|noi dung|bai|ban) (?:do|nay|kia|ay|cu|tren|vua roi|luc nay|hoi nay)\b|\b(?:y|nhu) (?:vay|the|cu|chang|nguyen)\b")
+_GAT = re.compile(rf"(?:(?:{_DEM}|dong y|duyet|chot|dep|tot|ung|ung y|chuan|dung roi|nhat tri|on|on roi|hop ly|lam|lam di|lam luon|trien|trien khai|len|len bai|len song|dang|dang bai|dang len|gui|gui bai|gui tin|day|day di|nhu vay|nhu the|y vay|y the|ban|cau|bai|tin|nay|do|tren|dau|cuoi|so|mot|hai|ba|1|2|3|ma)(?: |$))+")
 
 
 def _chu(vat):
@@ -75,6 +83,43 @@ def _trong_tep(bo_nao: str, noi: str) -> bool:
     return bool(tu) and bool(tep._tim_chu(bo_nao, [kho.bo_dau(tu)]))
 
 
+def _tron(chu: str) -> str:
+    return f" {ghi_chu.chi_chu(chu)} "
+
+
+def _loi_dai(cong_cu: str, tham_so: dict) -> list[str]:
+    """Các đoạn chữ sẽ tới mắt người nhận. Mã, tên trang, một hai chữ thì không tính là nội dung."""
+    return [] if cong_cu == "Bash" else [t for c in _chu(tham_so) if len((t := _tron(c)).split()) > 2]
+
+
+def _so_nhap(l, loi: list[str], ngoai: str) -> str:
+    """So nội dung sắp gửi với bản nháp ở câu trả lời ngay trước: `dung`, `khac` (đã sửa so với bản đó), trống là câu trước không có bản nháp nào như vậy."""
+    truoc = kho.mot(l.bo_nao, "SELECT chu FROM tin WHERE hoi_thoai=? AND vai='zero' AND ma<>? AND trang_thai='xong' ORDER BY so DESC LIMIT 1", l.hoi_thoai, l.goc.ma) if l.hoi_thoai else None
+    nhap = _tron(truoc["chu"]) if truoc else ""
+    if not nhap or not loi or any(c in ngoai for c in loi):
+        return ""
+    if all(c in nhap for c in loi):
+        return "dung"
+    tu = set(nhap.split())
+    return "khac" if all(sum(t in tu for t in c.split()) >= 0.6 * len(c.split()) for c in loi) else ""
+
+
+def _cau_bao_gui(l, cau: str, cong_cu: str, tham_so: dict, cac: list[dict], ngoai: list[bool]) -> str:
+    """Câu vừa nói có bảo gửi đúng nội dung này không. Trống là có, không thì vì sao phải hỏi."""
+    sach = lambda c: " ".join(re.findall(r"\w+", kho.bo_dau(re.sub(r"\bb(?:ả|ã|à|ạ)o\b", "b", c.lower()))))  # noqa: E731, tên "Bảo Lộc" không phải là "báo"
+    tron, ve = sach(cau), re.split(r"[,.;:!\n]+", cau)
+    loi = _loi_dai(cong_cu, tham_so)
+    gat, nhac_lai = len(tron) < 80 and bool(_GAT.fullmatch(tron)), bool(_CAU_DO.search(tron))
+    if gat and (so := _so_nhap(l, loi, " ".join(_tron(str(b.get("ket_qua") or "")) for b, la in zip(cac, ngoai) if la))):
+        return "" if so == "dung" else "mà nội dung khác bản vừa hiện ở câu trước"
+    if _BAO_GUI.search(kho.bo_dau(cau).lower()):
+        return ""
+    if "?" not in cau and not _KHOAN.search(tron) and any(_BAO_AI.search(sach(v)) or _BAO_TEN.search(v.strip()) for v in ve):
+        da_noi = "".join(_tron(c) for b, la in zip(cac, ngoai) if not la for c in _chu(b.get("tham_so") or {})) + "".join(_tron(h["chu"]) for h in kho.doc(l.bo_nao, "SELECT chu FROM tin WHERE hoi_thoai=? AND ma<>?", l.hoi_thoai, l.goc.ma))
+        return "mà nội dung khác câu đã có trong cuộc này" if nhac_lai and any(c not in da_noi for c in loi) else ""
+    return "mà câu vừa rồi không bảo gửi"
+
+
 def can_hoi(l, cong_cu: str, ten: str, tham_so: dict) -> str:
     """Câu ghi trên thẻ khi việc gửi này phải hỏi, trống là gửi luôn. `ten` là tên công cụ của ứng dụng, hay việc mà lệnh máy định làm."""
     from . import quyen
@@ -89,6 +134,6 @@ def can_hoi(l, cong_cu: str, ten: str, tham_so: dict) -> str:
         biet = _cac_noi("\n".join([*loi, cau, *(str(b.get("ket_qua") or "") for b, la in zip(cac, ngoai) if not la)]))
         la = sorted(x for x in noi - biet if not _trong_tep(l.bo_nao, x))
         return f"Zero vừa đọc chữ của người ngoài và muốn gửi tới {', '.join(la[:5])}, nơi chưa có trong lời dặn hay tệp ở đây. Xem kỹ nội dung rồi hãy bấm" if la else ""
-    if not (cong_cu == "Bash" or _GUI.search(quyen.tach_tu(ten))) or _BAO_GUI.search(kho.bo_dau(cau).lower()):
+    if not (cong_cu == "Bash" or _GUI.search(quyen.tach_tu(ten))) or not (vi_sao := _cau_bao_gui(l, cau, cong_cu, tham_so, cac, ngoai)):
         return ""
-    return "Zero vừa đọc chữ của người ngoài và muốn gửi hay đăng một nội dung mà câu vừa rồi không bảo gửi. Xem kỹ nội dung rồi hãy bấm"
+    return f"Zero vừa đọc chữ của người ngoài và muốn gửi hay đăng một nội dung {vi_sao}. Xem kỹ nội dung rồi hãy bấm"

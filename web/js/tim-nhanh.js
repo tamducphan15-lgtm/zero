@@ -1,5 +1,5 @@
 // Tìm nhanh bằng Ctrl K: mọi trang, từng mục trong Cài đặt, lệnh, khách, chuyên gia, việc, cuộc trò chuyện, ghi chú, tệp, ở một ô.
-import { h, bieu, thuong, toChu } from "./dom.js";
+import { h, bieu, thuong, toChu, choTim } from "./dom.js";
 import { lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
 import { mucCaiDat } from "./cai-dat.js";
@@ -85,7 +85,7 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
     if (xong && chu && !nhom.some(([, ds]) => ds.length)) nhom = [[KHONG, [{ hinh: "chat", ten: `Hỏi Zero: ${chu}`, lam: () => vaoSoan(chu) }]]];
     const giu = i && dong[i]; // đã bấm mũi tên tới dòng nào thì kết quả tới sau không làm nhảy dòng đó
     dong = nhom.flatMap(([, ds]) => ds); i = Math.max(0, dong.indexOf(giu));
-    khung.replaceChildren(...nhom.filter(([, ds]) => ds.length).flatMap(([ten, ds]) => [h("h3", {}, ten), ...ds.map((x) => h("button", { type: "button", role: "option", id: "tn-" + dong.indexOf(x), tabindex: "-1", onclick: () => chon(x) }, x.ud ? hinhUngDung(x.ud, 20) : bieu(x.hinh, 17), h("span", {}, x.ten), x.phu && h("small", {}, x.phu), x.doan && h("span", { class: "tn-doan" }, toChu(x.doan, [x.khop]))))]));
+    khung.replaceChildren(...nhom.filter(([, ds]) => ds.length).flatMap(([ten, ds]) => [h("h3", {}, ten), ...ds.map((x) => h("button", { type: "button", role: "option", id: "tn-" + dong.indexOf(x), tabindex: "-1", onclick: () => chon(x) }, x.ud ? hinhUngDung(x.ud, 20) : bieu(x.hinh, 17), h("span", {}, x.ten), x.phu && h("small", {}, x.phu), x.doan && h("span", { class: "tn-doan" }, toChu(x.doan, x.khop, choTim))))]));
     muc = [...khung.querySelectorAll("button")];
     if (!muc.length) khung.append(h("p", { class: "nho giua" }, "Đang tìm…"));
     danhDau(); hoiZero.hidden = !chu;
@@ -103,14 +103,17 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
   }
   async function tim() {
     const q = thuong(o.value.trim()), nay = ++lan, tho = coDau(o.value.trim()); goDau = /[\u0300-\u036f]/.test(tho) || tho.includes("đ") ? tho : "";
-    const khop = bot(q) === q ? o.value.trim() : bot(q); // tìm trong lời nhắn thì gửi cả dấu: máy chủ chọn câu đúng dấu trước
+    let khop = o.value.trim(); // tìm cuộc thì gửi nguyên chữ đang gõ, như trang Mọi cuộc; không ra gì mới bỏ chữ đệm ("duyệt bảng giá"), vì bỏ trước thì "đổi sữa" chỉ còn "sữa"
+    const timCuoc = (chu) => lay("/hoi-thoai?tim=" + encodeURIComponent(chu)).catch(() => []);
     const san = [["Trang", cacTrang], ["Trong Cài đặt", caiDat], ["Lệnh", viec]];
     clearTimeout(hen); hen = 0; i = 0; ve(q ? xep(san, q) : [["Tiếp tục", tiepTuc], ["Lệnh", viec], ["Trang", cacTrang.filter((t) => !t.phu)]], q.length < 2);
     if (q.length < 2) return;
-    const [ungDung, nguoi, viecLam, khach, cuoc, tep] = await Promise.all([cacUngDung, cacNguoi, cacViec, co("khach") ? lay("/khach/cuoc?tim=" + encodeURIComponent(bot(q))).then((r) => r.ds, () => []) : [], lay("/hoi-thoai?tim=" + encodeURIComponent(khop)).catch(() => []), lay("/tep/tim?trong=ten&q=" + encodeURIComponent(bot(q))).then((r) => r.thay, () => [])]);
+    const [ungDung, nguoi, viecLam, khach, cuoc, tep] = await Promise.all([cacUngDung, cacNguoi, cacViec, co("khach") ? lay("/khach/cuoc?tim=" + encodeURIComponent(bot(q))).then((r) => r.ds, () => []) : [], timCuoc(khop).then((r) => (r.length || bot(q) === q ? r : timCuoc(khop = bot(q)))), lay("/tep/tim?trong=ten&q=" + encodeURIComponent(bot(q))).then((r) => r.thay, () => [])]);
     if (nay !== lan) return;
-    const tuMay = (x) => { const k = hang({ ten: x.ten }, q); return { ...x, hang: k < 0 ? LONG - 1 + (x.doan ? lech(x.doan) : 0) : k + 0.5 }; }; // máy chủ đã tìm cả trong lời nhắn; tên khớp ngang nhau thì trang đứng trước
-    ve(xep([...san, ["Khách", khach.slice(0, 6).map((k) => tuMay({ hinh: "khach", ten: k.ten || "Khách chưa có tên", phu: k.ai === "cho" ? "Đang đợi" : k.ten_kenh, lam: di("#/khach/" + k.ma) }))], ["Chuyên gia", nguoi], ["Việc", viecLam], ["Ứng dụng nối được", ungDung], ["Cuộc trò chuyện", cuoc.slice(0, 8).map((c) => tuMay({ hinh: "chat", ten: c.ten, phu: ngayGio(c.luc, { gon: true }), doan: c.doan, khop, lam: di(`#/tro-chuyen/${c.ma}` + (c.tin ? `/${c.tin}?tim=${encodeURIComponent(khop)}` : "")) }))],
+    const tuMay = (x) => { const k = hang({ ten: x.ten }, q); return { ...x, hang: k < 0 ? LONG - 1 : k + 0.5 }; }; // máy chủ đã tìm cả trong lời nhắn; tên khớp ngang nhau thì trang đứng trước
+    let duoi = 0; // các cuộc giữ đúng thứ tự máy chủ xếp, như trang Mọi cuộc
+    const tuCuoc = (c) => { const k = hang({ ten: c.ten }, q); duoi = Math.max(duoi, (c.tin || k < 0 ? LONG - 1 : (k % LECH_DAU) + 0.5) + (c.lech_dau ? LECH_DAU : 0)); return { hinh: "chat", ten: c.ten, phu: ngayGio(c.luc, { gon: true }), doan: c.doan, khop, hang: duoi, lam: di(`#/tro-chuyen/${c.ma}` + (c.tin ? `/${c.tin}?tim=${encodeURIComponent(khop)}` : "")) }; };
+    ve(xep([...san, ["Khách", khach.slice(0, 6).map((k) => tuMay({ hinh: "khach", ten: k.ten || "Khách chưa có tên", phu: k.ai === "cho" ? "Đang đợi" : k.ten_kenh, lam: di("#/khach/" + k.ma) }))], ["Chuyên gia", nguoi], ["Việc", viecLam], ["Ứng dụng nối được", ungDung], ["Cuộc trò chuyện", cuoc.slice(0, 8).map(tuCuoc)],
       ["Ghi chú", tep.filter(laGhiChu).slice(0, 8).map((t) => tuMay({ hinh: "wiki", ten: t.duong.split("/").pop().slice(0, -3), phu: t.duong.split("/").slice(1, -1).join("/"), lam: di("#/wiki/" + encodeURIComponent(t.duong)) }))],
       ["Tệp", tep.filter((t) => !laGhiChu(t)).slice(0, 8).map((t) => tuMay({ hinh: t.thu_muc ? "thu_muc" : "tep", ten: t.duong.split("/").pop(), phu: t.duong.split("/").slice(0, -1).join("/"), lam: di("#/tep/" + encodeURIComponent(t.duong)) }))]], q));
   }

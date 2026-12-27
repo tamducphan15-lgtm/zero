@@ -1,16 +1,14 @@
 """Một chỗ quyết công cụ nào chạy luôn, công cụ nào hỏi trước, công cụ nào không được."""
 import asyncio
 import json
-import os
 import re
-import tempfile
 import textwrap
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlparse
 
-from . import ket_noi, kho, kho_git, khoa, luot, mang, nguoi_ngoai, nhat_ky, sinh_tep, theo_lich
+from . import ket_noi, kho, kho_git, khoa, lenh_xoa, luot, mang, nguoi_ngoai, nhat_ky, sinh_tep, theo_lich
 from .mang import bang_viec, the_gui
 from .nguoi import co_may
 
@@ -33,7 +31,6 @@ DOC_DUOC = {"tra_tri_nho", "mo_cach_lam", "mo_ky_nang", "hoi_quyen", "xin_phep",
 CAM_GHI = "Việc này ở mức Chỉ đọc nên thao tác đó bị chặn, CHƯA làm gì. Đừng tìm đường khác. Trong câu trả lời nói rõ phần nào chưa làm được vì việc này chỉ được đọc, và để sẵn nội dung cho người dùng tự quyết."
 _MUC = ("doc", "de_xuat", "toan_quyen")
 _XOA = re.compile(r"(?:^|[\s;&|(`\"'])(?:rm|rmdir|rd|del|erase|unlink|shred|remove-item|ri|format)\s|rmtree\(|os\.remove\(|\.unlink\(|\s-delete\b", re.I)
-_NGOAI = re.compile(r"[a-z]:[\\/]|(?:^|[\s\"'=(])/[a-z]|~|\$\{?(?:home|userprofile|env:)|%\w+%|\.\.|path\.home", re.I)
 
 
 def tach_tu(ten: str) -> str:
@@ -56,17 +53,10 @@ def nen_hoi_truoc(ten: str, mo_ta: str, chi_doc: bool | None, pha_huy: bool | No
     return bool(HOI_TRUOC.search(tu + " . " + kho.bo_dau(mo_ta)))
 
 
-def xoa_ngoai(lenh: str, cwd: Path) -> bool:
-    """Lệnh máy xoá hẳn thứ ở ngoài thư mục làm việc và thư mục tạm."""
-    if not _XOA.search(lenh):
-        return False
-    con = lenh.replace("\\\\", "\\").replace("\\", "/")
-    for trong in (str(cwd), tempfile.gettempdir(), os.environ.get("TEMP", "")):
-        duong = trong.replace("\\", "/")
-        for dang in (duong, f"/{duong[0]}{duong[2:]}") if duong[1:2] == ":" else ():
-            con = re.sub(re.escape(dang) + r"(?=[/\s\"']|$)", "TRONG", con, flags=re.I)
-    con = re.sub(r"\$\{?(TEMP|TMP|env:TEMP)\}?|%TEMP%|/tmp(?=[/\s\"']|$)|/dev/null|[\w.+-]+://\S+", "TRONG", con, flags=re.I)
-    return bool(_NGOAI.search(con))
+def loi_xoa(ngoai: list[str]) -> str:
+    """Câu hỏi trên thẻ, gọi đúng tên thứ sắp mất."""
+    ten = [d if len(d) <= 60 else "…\\" + "\\".join(d.split("\\")[-2:])[-60:] for d in ngoai[:3]]
+    return f"Zero muốn xoá {', '.join(ten)}" + (f" và {len(ngoai) - 3} thứ nữa" if len(ngoai) > 3 else "") + ", nằm ngoài thư mục làm việc"
 
 
 def lam_that(ten: str, mo_ta: str = "") -> bool:
@@ -336,7 +326,7 @@ def zero_ghi(ten: str, a: dict) -> bool:
     return ten not in DOC_DUOC and not (ten == "viec_cua_toi" and a.get("lam") == "xem") and not CHI_DOC.match(tach_tu(ten))
 
 
-_LAM_LAI = re.compile(r"\b(?:gui|lam|xuat|dang|chuyen|goi|tao) lai\b|\blan nua\b|\bthem (?:mot )?(?:lan|ban|cai)\b")
+_LAM_LAI = re.compile(r"\b(?:gui|lam|xuat|dang|chuyen|goi|tao) lai\b|\blan nua\b|\bthem (?:mot )?(?:lan|ban|cai)\b|\b(?:gui|nhan|bao) (?:them|lai)\b")
 
 
 def vua_lam(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) -> bool:
@@ -364,9 +354,9 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
     elif co_may(l.nguoi):
         lenh = tham_so.get("command", "") if cong_cu == "Bash" else ""
         gop = kho_git.vao_ban_chinh(lenh, l.cwd)
-        h, that, luon_hoi = None, lenh_lam_that(lenh, l.cwd), gop or xoa_ngoai(lenh, l.cwd)
+        h, that, luon_hoi = None, lenh_lam_that(lenh, l.cwd), gop or lenh_xoa.ngoai(lenh, l.cwd)
         v = ket_noi.Viec("", cong_cu, bool(luon_hoi), "", bool(that))
-        nhan = "Zero muốn gộp hay đẩy thẳng vào bản chính của kho mã" if gop else "Zero muốn xoá thứ nằm ngoài thư mục làm việc" if luon_hoi else f"Zero muốn {that}: {tham_so.get('description') or 'lần này Zero không ghi rõ để làm gì, mở lệnh máy ra xem trước khi bấm'}"
+        nhan = "Zero muốn gộp hay đẩy thẳng vào bản chính của kho mã" if gop else loi_xoa(luon_hoi) if luon_hoi else f"Zero muốn {that}: {tham_so.get('description') or 'lần này Zero không ghi rõ để làm gì, mở lệnh máy ra xem trước khi bấm'}"
     else:
         duong = tham_so.get("file_path") or tham_so.get("path") or tham_so.get("notebook_path")
         if cong_cu in ("Read", "Write", "Edit", "Glob", "Grep") and duong and kho.that(l.cwd / duong).is_relative_to(l.cwd):

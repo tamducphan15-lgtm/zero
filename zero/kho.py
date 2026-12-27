@@ -206,10 +206,13 @@ def ma_moi() -> str:
     return secrets.token_hex(6)
 
 
+_DAU, _DAU_LA = re.compile("[\u0300-\u034e\u0350-\u036f]+"), re.compile("[\u0483-\u1fff\u20d0-\u20f0\u2c00-\uabff\ufb1e\ufe20-\ufe2f\U00010000-\U0001eaff]")  # dấu của chữ Latin; vùng có dấu của chữ khác
+
+
 def bo_dau(chu: str) -> str:
     """Chữ thường, không dấu, để tìm và so từ."""
-    chu = unicodedata.normalize("NFD", (chu or "").lower().replace("đ", "d"))
-    return "".join(k for k in chu if not unicodedata.combining(k))
+    chu = _DAU.sub("", unicodedata.normalize("NFD", (chu or "").lower().replace("đ", "d")))
+    return "".join(k for k in chu if not unicodedata.combining(k)) if not chu.isascii() and _DAU_LA.search(chu) else chu
 
 
 def that(p: Path) -> Path:

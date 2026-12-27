@@ -168,6 +168,7 @@ def test_xoa_ngoai_thu_muc_hien_the_bam_khong_thi_khong_chay(tam):
     _, tin = tam.gui(XOA_NGOAI)
     sk = tam.nghe(tin, bam=False)
     assert [s["the"]["trang_thai"] for s in sk if s["kieu"] == "the"] == ["cho", "khong"]
+    assert next(s["the"]["nhan"] for s in sk if s["kieu"] == "the") == "Zero muốn xoá D:\\Khac\\anh, nằm ngoài thư mục làm việc"
     assert "CHƯA làm" in sk[-1]["tin"]["chu"] and sk[-1]["tin"]["buoc"][0]["trang_thai"] == "tu_choi"
     assert sk[-1]["tin"]["buoc"][0]["ma"] == next(s["the"]["buoc"] for s in sk if s["kieu"] == "the")  # trang gộp thẻ vào đúng bước của nó
     ma = next(s["the"]["ma"] for s in sk if s["kieu"] == "the")

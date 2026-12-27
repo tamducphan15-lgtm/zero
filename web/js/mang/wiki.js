@@ -5,6 +5,7 @@ import { veVao, nutTep, noiWiki } from "../markdown.js";
 import { thucDon, taoXem, doiTen, chuyenCho, boTep, diaTrang } from "../tep/xem.js";
 import { Anh, anh } from "../xung-ho.js";
 import { ngayGio, tenGhiChu } from "../ngay-gio.js";
+import { motCho, veGiaMoi } from "./gia_moi.js";
 
 const ngay = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4);
 const dia = (duong) => "#/wiki/" + encodeURIComponent(duong);
@@ -28,16 +29,17 @@ export function duoiTin(tin) {
       await goi("POST", "/wiki/hoan-tac", { ma: tin.ma });
       dong.replaceChildren(bieu("dong", 16), h("span", { class: "ba-dong" }, "Đã đưa Wiki về như trước câu này."));
     }), { kieu: "nut-chu" }));
-    const phieu = h("div", { class: "khoi" });
-    o.className = "khoi"; o.replaceChildren(dong, phieu);
-    vePhieu(phieu, tin.ma).catch(() => {}); // dòng phụ: hỏng thì trang Wiki vẫn liệt kê các chỗ lệch
+    const phieu = h("div", { class: "khoi" }), gia = h("div", { class: "khoi" }), veGia = () => veGiaMoi(gia, tin.ma).catch(() => {}); // số mới mà không trái ý nào trong Wiki thì phiếu không có dòng, nhưng bảng giá vẫn có thể còn số cũ
+    o.className = "khoi"; o.replaceChildren(dong, phieu, gia);
+    vePhieu(phieu, tin.ma, veGia).catch(() => {}); // dòng phụ: hỏng thì trang Wiki vẫn liệt kê các chỗ lệch
+    veGia();
   };
   setTimeout(xem, 20, 0);
   return o;
 }
 
 // Phiếu chốt: mỗi chỗ bản mới khác điều đang có là một dòng, bấm một bên là Wiki, điều đã dặn, điều bot biết đổi cùng lúc. Trên đó, trang có chuyện riêng thì nói ai đang xem được
-async function vePhieu(o, tin) {
+async function vePhieu(o, tin, doiGia) {
   const r = await lay("/phieu-chot?tin=" + encodeURIComponent(tin)), P = "/phieu-chot";
   if (r.kin.length && r.ai.length) {
     const kin = h("div", { class: "con-nghi pc-kin" }, bieu("canh_bao", 17), h("p", {}, h("strong", {}, `${r.ai.join(", ")} đang xem được bộ não này. `), r.kin.map((t, i) => [i ? ", " : "", noiWiki(t.duong, t.ten)]), " có chuyện riêng."),
@@ -53,13 +55,13 @@ async function vePhieu(o, tin) {
     const chon = (giu) => lamNut(async () => { await goi("POST", P, { tin, khoa: x.khoa, giu }); await veLai(x.khoa); });
     li.append(h("strong", {}, noiWiki(x.duong, x.ten)), ...(x.da
       ? [h("p", {}, x.da === "ca_hai" ? "Giữ cả hai: " : x.da === "cu" ? "Giữ bản cũ: " : x.sap ? "Giữ cả hai, bản mới tính từ ngày ghi trong đó: " : "Theo bản mới: ", h("strong", {}, x.da === "ca_hai" ? `${x.cu}; ${x.moi}` : x.da === "cu" ? x.cu : x.moi)),
-        ...(x.con_cu || []).map((c) => h("p", { class: "nhac" }, h("span", {}, "Bot vẫn đọc số cũ ở ", h("a", { href: diaTrang(c.duong) }, c.duong.split("/").pop()), `: “${c.dong}”. Mở tệp để sửa.`))), h("div", { class: "hang" }, h("span", { class: "nho" }, `Đã sửa ${x.da_sua.join(", ")}.`), nut("Hoàn tác", lamNut(async () => { await goi("POST", P + "/hoan-tac", { ma: x.ma }); await veLai(x.khoa); }), { kieu: "nut-chu" }))]
-      : [ben(cu, x.cu), ben("Bản mới", x.moi), h("div", { class: "hang" }, x.hai_dieu && nut("Giữ cả hai", chon("ca_hai")), nut(x.sap ? "Đúng, đổi từ ngày đó" : "Theo bản mới", chon("moi")), nut("Giữ bản cũ", chon("cu")))]));
+        h("div", { class: "hang" }, h("span", { class: "nho" }, `Đã sửa ${x.da_sua.join(", ")}.`), nut("Hoàn tác", lamNut(async () => { await goi("POST", P + "/hoan-tac", { ma: x.ma }); await veLai(x.khoa); }), { kieu: "nut-chu" }))]
+      : [ben(cu, x.cu), ben("Bản mới", x.moi), x.se_doi?.length > 0 && h("details", { class: "nho" }, h("summary", {}, `Theo bản mới thì đổi luôn ${x.se_doi.length} chỗ đang ghi số cũ`), h("ul", { class: "gm-ds" }, x.se_doi.map((c) => motCho(c)))), h("div", { class: "hang" }, x.hai_dieu && nut("Giữ cả hai", chon("ca_hai")), nut(x.sap ? "Đúng, đổi từ ngày đó" : "Theo bản mới", chon("moi")), nut("Giữ bản cũ", chon("cu")))]));
     return li;
   };
   // Chốt một dòng có thể giải quyết luôn dòng khác nói về cùng câu đã dặn: đọc lại cả phiếu, giữ thứ tự đang đứng
   const thuTu = r.dong.map((x) => x.khoa), cho_ = (x) => { const i = thuTu.indexOf(x.khoa); return i < 0 ? 1e9 : i; };
-  const veLai = async (khoa) => { const moi = (await lay("/phieu-chot?tin=" + encodeURIComponent(tin))).dong.sort((a, b) => cho_(a) - cho_(b)); ds.replaceChildren(...moi.map(dong)); demLai(); ds.children[moi.findIndex((x) => x.khoa === khoa)]?.querySelector("button")?.focus({ preventScroll: true }); };
+  const veLai = async (khoa) => { const moi = (await lay("/phieu-chot?tin=" + encodeURIComponent(tin))).dong.sort((a, b) => cho_(a) - cho_(b)); ds.replaceChildren(...moi.map(dong)); demLai(); doiGia(); ds.children[moi.findIndex((x) => x.khoa === khoa)]?.querySelector("button")?.focus({ preventScroll: true }); };
   ds.append(...r.dong.map(dong)); demLai(); the.append(dau, ds); o.append(the);
 }
 

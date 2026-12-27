@@ -324,6 +324,14 @@ Tính năng mới là một mảng: `zero/mang/<ten>.py` + `web/js/mang/<ten>.js
 ở `zero/mang/__init__.py` và `web/js/mang.js` nhặt lấy. Bỏ tệp là bỏ tính năng (D9). Chỉ sửa tệp lõi khi khung thiếu chỗ cắm, và lúc đó thêm chỗ cắm chứ không viết tính năng vào lõi.
 Bảng của mảng nâng cấp theo số bước riêng, nên hai mảng làm song song không đụng nhau. Bước đã giao thì không sửa, chỉ thêm bước sau.
 
+### Tra trước cho câu hỏi hằng ngày (`zero/tra_truoc.py`)
+- Câu hỏi ngắn khớp một mẫu (khách đang đợi, đơn phải giao, hôm nay có gì, doanh thu, công nợ, giá) thì Zero gọi luôn đúng công cụ model vẫn gọi, trước khi hỏi model. Kết quả ghi thành bước thật và đi kèm câu hỏi, không vào lời dẫn, nên bộ nhớ đệm của lời dẫn không đổi.
+- Doanh thu, công nợ, bảng giá: chọn tệp bảng theo tên, đúng tháng đang hỏi, bỏ tệp ghi "cũ", "nháp", "mẫu". Chỉ có tệp của tháng khác thì không đưa. Đang nối ứng dụng thì dặn model số ở đó mới hơn.
+- Không khớp mẫu nào, trí nhớ và Wiki cũng không có gì kèm, thì chỉ kể tên tối đa sáu tệp gần câu hỏi. Dò tên quá 0,6 giây hay mở quá 2 giây thì bỏ, model tra như thường. Việc nền, câu kèm tệp thì không tra trước.
+- `xem_khach` trả luôn hồ sơ, đơn, các tin gần nhất của khách đang đợi; `xem_don` đọc sổ đơn và lịch. Trước đó mỗi khách là một lần gọi.
+- Câu trả lời có dòng `## Xem thêm` thì trang chat gập phần sau dòng đó. Chép, đọc to, Telegram lấy chữ gốc nên vẫn đủ.
+- Đo bằng model thật, xen kẽ hai bản: `uv run python dung/do_chu_dau.py <cổng> [cổng khác]`. Ngày 27/12/2026, tám câu, mỗi câu năm lần, Opus 5.6 mức cao, máy có người khác dùng: chữ có ích đầu tiên 11,8 giây còn 4,0; xong 17,8 còn 7,0. Bộ đề 22/22 trước và sau.
+
 ### Hiểu đúng, làm đủ, không quay vòng (`zero/mang/lam_ro.py`, `zero/vong.py`)
 - `hoi_lai`: một câu, hai tới bốn nút, mỗi lượt một lần. Bấm nút là gửi một tin thường. Việc theo lịch, bản chạy thử và việc dài không có ai ngồi đó nên tự chọn và nói rõ đã hiểu thế nào.
 - `ghi_yeu_cau`, `danh_dau`: câu từ ba phần trở lên. Phần ghi, gửi chỉ tính khi có bước đúng loại làm xong. Còn sót thì nhắc làm nốt một lần trong cùng phiên, vẫn sót thì code ghi "Phần chưa xong" vào câu trả lời.

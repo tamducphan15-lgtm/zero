@@ -1,6 +1,7 @@
 """Phiếu chốt sau khi nạp: mỗi chỗ Zero thấy bản mới khác điều đang có là một dòng, người bấm "Theo bản mới" hay "Giữ bản cũ". Một lần bấm sửa cùng lúc Wiki, điều đã dặn và điều bot biết, hoàn tác một lần cho cả ba: sửa một nơi rồi quên hai nơi kia là gốc của chuyện "Zero chưa biết bên nào đúng".
 Không hỏi model. Chỗ lệch lấy từ mục Mâu thuẫn mà câu đó vừa ghi vào trang, và từ điều đã dặn nói cùng một chuyện mà khác số.
 Đứng cạnh nó: trang vừa ghi có chuyện riêng trong bộ não có người khác thì nói thẳng ai đang xem được, bấm một cái là trang cùng tài liệu gốc sang bộ não riêng."""
+import errno
 import json
 import re
 import shutil
@@ -13,7 +14,7 @@ from fastapi import APIRouter, Body, Depends
 from .. import ghi_chu, kho, kiem_khach, nhat_ky, tai_lieu
 from ..duong import ai, bo, can
 from ..loi import Loi
-from . import bo_nao, bot_khach, chia_se, cong_su, tep, tri_nho, wiki
+from . import bo_nao, bot_khach, chia_se, cong_su, gia_moi, tep, tri_nho, wiki
 
 # phieu_chot.lui: {nho: [mã điều], trang: [{duong, chu}]} để đưa về như cũ; phần tệp nằm ở wiki_ban với đúng mã của phiếu.
 BANG = ["CREATE TABLE phieu_chot(ma TEXT PRIMARY KEY, tin TEXT NOT NULL, khoa TEXT NOT NULL, giu TEXT NOT NULL, dong TEXT NOT NULL, lui TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL, UNIQUE(tin, khoa))"]
@@ -121,20 +122,6 @@ def _thay_ve(chu: str, thua: str, thang: str) -> str:
     return chu
 
 
-def _bang_gia(chu: str, thua: str, thang: str) -> tuple[str, list[str]]:
-    """Dòng bảng giá còn ghi số cũ: (chữ đã đổi số, các dòng còn số cũ mà không chắc là của món này). Đổi khi cả dòng chỉ nói về đúng món đó và mỗi số cũ có đúng một số mới."""
-    cu, moi = ([x for x in _SO.findall(c) if len(re.sub(r"\D", "", x)) > 3] for c in (thua, thang))
-    doi = {a: b for a, b in zip(cu, moi) if a != b} if len(cu) == len(moi) else {}
-    dong, con = chu.split("\n"), []
-    for i, d in enumerate(dong):
-        if any(s in _SO.findall(d) for s in cu if s not in moi) and len(_tu(d) & _tu(thua)) >= 2:
-            if doi and _tu(d) <= _tu(thua):
-                dong[i] = _SO.sub(lambda m: doi.get(m[0], m[0]), d)
-            else:
-                con.append(d.strip(" |-*").strip())
-    return "\n".join(dong), con
-
-
 def _sua_dan(b: str, nguoi_: str, thua: str, thang: str, ma: str) -> list[str]:
     doi = []
     for d in tri_nho._song(b, nguoi_):
@@ -144,14 +131,13 @@ def _sua_dan(b: str, nguoi_: str, thua: str, thang: str, ma: str) -> list[str]:
     return doi
 
 
-def _sua_bot(b: str, thua: str, thang: str, ma: str) -> tuple[list[dict], bool, list[dict]]:
+def _sua_bot(b: str, thua: str, thang: str, ma: str) -> tuple[list[dict], bool]:
     """Tài liệu đã giao cho bot, và các dòng Wiki bot đang được phép nói. Bên thắng chỉ tới bot khi bot đang nói bên thua: bấm ở phiếu không cho bot biết thêm chuyện mới nào."""
-    doi, cu, con = False, [], []
+    doi, cu = False, []
     for d in {h["duong"] for x in kho.doc(b, "SELECT DISTINCT chuyen_gia FROM bk_bot WHERE xoa=0") for h in tai_lieu.cac(b, x["chuyen_gia"]) if h["kieu"] == "tep" and h["duong"].endswith((".md", ".txt")) and not h["duong"].startswith(ghi_chu.WIKI + "/")}:
         chu = _chu(b, d)
-        moi, sot = _bang_gia(_thay_ve(chu, thua, thang), thua, thang)
-        con += [{"duong": d, "dong": x[:160]} for x in sot[:3]]
-        if moi != chu:
+        moi = _thay_ve(chu, thua, thang)
+        if moi != chu and "\ufffd" not in chu:  # bảng mã lạ: ghi lại là hỏng chữ, để chỗ đổi số lo
             ghi_chu.ghi_tep(b, d, moi, ma)
             doi = True
     for t in kho.doc(b, "SELECT duong, chu FROM bk_trang"):
@@ -159,7 +145,7 @@ def _sua_bot(b: str, thua: str, thang: str, ma: str) -> tuple[list[dict], bool, 
         if any(_nhu(x.lstrip("-* "), thua) for x in dong) and (them := [x for x in bot_khach._dong_trang(_chu(b, t["duong"])) if x not in dong and _nhu(x.lstrip("-* "), thang)]):
             cu.append(dict(t))
             kho.ghi(b, "UPDATE bk_trang SET chu=? WHERE duong=?", "\n".join([*(x for x in dong if not _nhu(x.lstrip("-* "), thua)), *them]), t["duong"])
-    return cu, doi or bool(cu), con
+    return cu, doi or bool(cu)
 
 
 def chot(b: str, n: dict, tin: str, khoa: str, giu: str) -> dict:
@@ -179,8 +165,13 @@ def _chot_mot(b: str, n: dict, tin: str, khoa: str, giu: str) -> dict:
     chi_wiki = sap or giu == "ca_hai" or x["hai_dieu"]  # hai điều khác nhau: thay câu này bằng câu kia trong điều đã dặn là mất hẳn một điều
     _sua_wiki(b, x, "ca_hai" if sap else giu, ma)
     nho = [] if chi_wiki else _sua_dan(b, n["ma"], thua, thang, ma)
-    trang, bot, con = ([], False, []) if chi_wiki or not quan or not bot_khach.co_bot(b) else _sua_bot(b, thua, thang, ma)
-    x |= {"con_cu": con, "da_sua": ["Wiki", *(["điều đã dặn"] if nho else []), *(["điều bot biết"] if bot else [])]}
+    trang, bot = ([], False) if chi_wiki or not quan or not bot_khach.co_bot(b) else _sua_bot(b, thua, thang, ma)
+    try:
+        khac = [] if chi_wiki or not quan else gia_moi.theo_phieu(b, n, thua, thang, x["ten"], ma, tin)  # bảng giá, thực đơn, trang khác cũng đang ghi số cũ đó
+    except Loi:  # một tệp đang mở ở Excel: chưa chốt gì cả, kẻo tiệm có hai số
+        _dua_ve(b, n["ma"], ma, nho, trang)
+        raise
+    x |= {"da_sua": list(dict.fromkeys(["Wiki", *(["điều đã dặn"] if nho or any(g["noi"] == "nho" for g in khac) else []), *(["điều bot biết"] if bot else []), *(g["ten"] for g in khac if g["noi"] == "tep")]))}
     kho.them(b, "phieu_chot", ma=ma, tin=tin, khoa=khoa, giu=giu, dong=json.dumps(x, ensure_ascii=False), lui=json.dumps({"nho": nho, "trang": trang}, ensure_ascii=False), nguoi=n["ma"], luc=kho.bay_gio())
     nhat_ky.ghi(b, "Chốt chỗ lệch sau khi nạp", f"{x['ten']}: {thang[:200]}")
     return {**x, "da": giu, "ma": ma}
@@ -193,12 +184,22 @@ def lui(b: str, n: dict, ma: str) -> None:
     cu = json.loads(p["lui"])
     if any((h := kho.mot(b, "SELECT tin FROM dieu WHERE ma=?", d)) is None or h["tin"] != ma for d in cu["nho"]):  # xem trước khi đụng tới tệp, để không lui được một nửa
         raise Loi("Điều đã dặn vừa được sửa tiếp nên không hoàn tác được.", "Mở trang Trí nhớ để sửa tay.", 409)
+    with ghi_chu.khoa_ghi[b]:
+        khac = gia_moi.lui_phieu(b, ma, True)
+        for x in kho.doc(b, "SELECT duong, sau FROM wiki_ban WHERE so IN (SELECT max(so) FROM wiki_ban WHERE ma=? GROUP BY duong)", ma):
+            if x["duong"] not in khac and ghi_chu.bam_chu(_chu(b, x["duong"])) != x["sau"]:
+                raise Loi(f"Ghi chú {Path(x['duong']).stem} đã được sửa sau lần đó nên không hoàn tác được.", "Mở ghi chú để sửa tay.", 409)
+        gia_moi.lui_phieu(b, ma, False)
+        _dua_ve(b, n["ma"], ma, cu["nho"], cu["trang"])
+        kho.ghi(b, "DELETE FROM phieu_chot WHERE ma=?", ma)
+
+
+def _dua_ve(b: str, nguoi_: str, ma: str, nho: list[str], trang: list[dict]) -> None:
     ghi_chu.hoan_tac(b, ma)
-    for d in cu["nho"]:
-        tri_nho.hoan_tac(b, n["ma"], d, ma)
-    for t in cu["trang"]:
+    for d in nho:
+        tri_nho.hoan_tac(b, nguoi_, d, ma)
+    for t in trang:
         kho.ghi(b, "UPDATE bk_trang SET chu=? WHERE duong=?", t["chu"], t["duong"])
-    kho.ghi(b, "DELETE FROM phieu_chot WHERE ma=?", ma)
 
 
 # ---------- chuyện riêng ----------
@@ -314,7 +315,7 @@ def de_rieng(b: str, n: dict, tin: str, duong: list[str]) -> dict:
     toi, goc = _nao_rieng(n, b), ghi_chu.goc_tep(b)
     ve = {d: _bo_phan_rieng(b, tin, d, chu) for d, chu in _trang_cua(b, tin).items() if d in ds and chu and not kiem_khach.chuyen_kin(chu)}
     kem, o_lai = _kem(b, ds, ve)
-    dich, lien_ket = {}, 0
+    dich, lien_ket, sang = {}, 0, True  # sang: còn đang chép sang bên kia, chưa đụng gì ở đây
     for d in [*kem, *ds]:
         p = ghi_chu.goc_tep(toi["ma"]) / d
         if p.exists() and p.read_bytes() != (goc / d).read_bytes():
@@ -328,12 +329,15 @@ def de_rieng(b: str, n: dict, tin: str, duong: list[str]) -> dict:
             tam = p.with_name(f".{p.name}.{kho.ma_moi()}")
             tam.write_bytes((goc / d).read_bytes())
             kho.doi_cho(tam, p)
+        sang = False
         for d, p in dich.items():
             if p.read_bytes() != (goc / d).read_bytes():
                 raise OSError("tệp vừa đổi trong lúc chép")
             den = p.relative_to(ghi_chu.goc_tep(toi["ma"])).as_posix()
             lien_ket += chia_se.bo_tep(b, d, kiem_khach.chuyen_kin if d in ve else None)
             _doi_ban_cu(b, toi["ma"], d, den, d in ve)
+            if d in ds:
+                kho.ghi(b, "INSERT OR REPLACE INTO tep_doi_rieng(duong, dong, nguoi, luc) VALUES(?,?,?,?)", d, json.dumps(sorted(tep.dau_dong(_chu(b, d)) - tep.dau_dong(ve.get(d, "")))), n["ma"], kho.bay_gio())
             if d in ve:
                 tam = (goc / d).with_name(f".{p.name}.{kho.ma_moi()}")
                 tam.write_text(ve[d], "utf-8", newline="\n")
@@ -341,9 +345,13 @@ def de_rieng(b: str, n: dict, tin: str, duong: list[str]) -> dict:
             else:
                 (goc / d).unlink()
             _doi_so(b, toi["ma"], d, den, tin, d in ve)
-    except PermissionError:
+    except PermissionError as e:
+        if sang and not str(e.filename or "").startswith(str(goc)):  # chép dở mà hỏng ở phía bên này là tệp gốc đang bị giữ
+            raise Loi(f"Zero không ghi được vào bộ não {toi['ten']} nên chưa dời gì.", f"Máy đang không cho ghi vào thư mục {ghi_chu.goc_tep(toi['ma'])}. Xem ổ đĩa đó có đang khoá hay chỉ cho đọc không, rồi bấm lại.", 409) from None
         raise Loi(f"{Path(d).name} đang mở ở chương trình khác nên chưa dời được.", "Đóng tệp đó rồi bấm lại, Zero làm nốt phần còn lại.", 409) from None
     except OSError as e:
+        if e.errno == errno.ENOSPC:
+            raise Loi(f"Ổ đĩa của bộ não {toi['ten']} đã đầy nên chưa dời gì.", "Dọn bớt chỗ rồi bấm lại.", 409) from None
         raise Loi(f"Chưa dời xong sang bộ não {toi['ten']}: {e.strerror or e}.", "Bấm lại để Zero làm nốt phần còn lại.", 409) from None
     finally:
         for m in (b, toi["ma"]):
@@ -359,7 +367,12 @@ router = APIRouter(prefix="/api/phieu-chot")
 @router.get("")
 def _xem(tin: str, n: dict = Depends(ai), b: str = Depends(bo)):
     da = [{**json.loads(h["dong"]), "da": h["giu"], "ma": h["ma"]} for h in kho.doc(b, "SELECT * FROM phieu_chot WHERE tin=? AND nguoi=? ORDER BY rowid", tin, n["ma"])]
-    return {"dong": [*da, *_cac_cho(b, n["ma"], tin)], "kin": (k := _kin(b, tin)), "ai": nguoi_khac(b, n["ma"]) if k else []}
+    cho = _cac_cho(b, n["ma"], tin)
+    if cong_su.la_quan_ly(b, n):  # nói trước là bấm một cái thì những nơi nào đổi theo
+        lo = gia_moi.the_lo(b, n, tin) if any(x["dan"] for x in cho) else {}
+        cho = [x for x in cho if not (x["dan"] in lo and ghi_chu.cac_so(x["cu"]) - ghi_chu.cac_so(x["moi"]) <= lo[x["dan"]])]
+        cho = [x if x["hai_dieu"] or x["sap"] else {**x, "se_doi": gia_moi.theo_phieu(b, n, x["cu"], x["moi"], x["ten"])} for x in cho]
+    return {"dong": [*da, *cho], "kin": (k := _kin(b, tin)), "ai": nguoi_khac(b, n["ma"]) if k else []}
 
 
 @router.post("")
@@ -375,4 +388,5 @@ def _lui(ma: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
 
 @router.post("/de-rieng")
 def _de_rieng(tin: str = can(), duong: list[str] = Body(), n: dict = Depends(cong_su.quan), b: str = Depends(bo)):
-    return de_rieng(b, n, tin, duong)
+    with ghi_chu.khoa_ghi[b]:
+        return de_rieng(b, n, tin, duong)

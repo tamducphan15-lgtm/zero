@@ -336,6 +336,12 @@ def tep_nhung(bo_nao: str, ten: str) -> str | None:
     return tep_khac.get(bo_nao, {}).get(ten.rsplit("/", 1)[-1].lower())
 
 
+def _nhu_cu(p: Path, chu: str) -> bytes:
+    """Chữ mới viết đúng kiểu tệp đang có: dấu đầu tệp và dấu xuống dòng của Notepad, Excel thì giữ nguyên."""
+    tho = p.read_bytes() if p.is_file() else b""
+    return (b"\xef\xbb\xbf" if tho.startswith(b"\xef\xbb\xbf") else b"") + (chu.replace("\n", "\r\n") if b"\r\n" in tho else chu).encode("utf-8")
+
+
 def ghi_tep(bo_nao: str, duong: str, chu: str | None, ma: str) -> None:
     """Đổi một trang (None là bỏ), giữ chữ cũ để hoàn tác. Ghi ra tệp tạm rồi thay, để OneDrive và Obsidian không thấy tệp dở."""
     p = goc_tep(bo_nao) / duong
@@ -345,7 +351,7 @@ def ghi_tep(bo_nao: str, duong: str, chu: str | None, ma: str) -> None:
     else:
         p.parent.mkdir(parents=True, exist_ok=True)
         tam = p.with_name(f".{p.name}.{kho.ma_moi()}")
-        tam.write_text(chu, "utf-8", newline="\n")
+        tam.write_bytes(_nhu_cu(p, chu))
         kho.doi_cho(tam, p)
     kho.ghi(bo_nao, "DELETE FROM wiki_ban WHERE luc<?", (datetime.now().astimezone() - timedelta(days=GIU_BAN)).isoformat())
     kho.them(bo_nao, "wiki_ban", ma=ma, duong=duong, truoc=truoc, sau=bam_chu(chu or ""), luc=kho.bay_gio())
@@ -366,7 +372,7 @@ def hoan_tac(bo_nao: str, ma: str) -> None:
             if b["truoc"] is None:
                 p.unlink(missing_ok=True)
             else:
-                p.write_text(b["truoc"], "utf-8", newline="\n")
+                p.write_bytes(_nhu_cu(p, b["truoc"]))
         kho.ghi(bo_nao, "DELETE FROM wiki_ban WHERE ma=?", ma)
         for d in cuoi:
             theo_kip(bo_nao, d)

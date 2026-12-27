@@ -120,6 +120,31 @@ def test_dang_soan_lenh_dai_thi_nhan_buoc_dem_dong_va_cau_bao_truoc_khong_o_lai_
     assert "chu_moi" in [s["kieu"] for s in sk] and sk[-1]["tin"]["chu"] == "Lãi 19.720 đ mỗi ly."
 
 
+BUOC, NHO = 'goi Bash {"command": "ls", "description": "xem"}', 'zero nho_dieu {"loai": "tiem", "ten": "Giá muối", "chu": "Muối Mây 42.000 đ"}'
+BAO_CAO = "Báo cáo quý đã xong, đúng 3 trang. Doanh thu 44.852.000 đ, tăng 8% so với quý trước, công nợ còn hai khoản tới hạn trong tháng này."
+
+
+@pytest.mark.parametrize("cac, con, ve_khung", [
+    (["Giờ em chỉnh trình bày rồi xuất ra xem có đúng 3 trang không.", BUOC, BAO_CAO], BAO_CAO, ["Giờ em chỉnh trình bày rồi xuất ra xem có đúng 3 trang không."]),
+    (["Đủ số ba tháng rồi. Em dựng báo cáo.", BUOC, "Trang 3 còn trống, em nới khoảng cách.", BUOC, BAO_CAO], BAO_CAO, ["Đủ số ba tháng rồi. Em dựng báo cáo.", "Trang 3 còn trống, em nới khoảng cách."]),
+    (["Muối Mây lời 70,8%, tức 27.600 đ một ly.", NHO, "Em đã ghi giá mới."], "Muối Mây lời 70,8%, tức 27.600 đ một ly.\n\nEm đã ghi giá mới.", []),
+    (["Nên giữ giá 39.000 đ. Em ghi lại mức này.", NHO, "Đã ghi mức giá này vào trí nhớ, lần sau hỏi giá bán của tiệm em sẽ theo đúng mức này."], None, []),
+    (["Em tính ra lời 70,8%, nên giữ giá.", BUOC, "Số khớp."], "Em tính ra lời 70,8%, nên giữ giá.\n\nSố khớp.", []),
+    (["Dùng trình duyệt Edge sẵn trên máy để chụp.", BUOC, BAO_CAO], BAO_CAO, ["Dùng trình duyệt Edge sẵn trên máy để chụp."]),
+    (["Trang đã dựng xong bản đầu, trình duyệt chưa có sẵn nên em chuyển sang dùng Edge của máy để chụp.", BUOC, BAO_CAO], BAO_CAO, ["Trang đã dựng xong bản đầu, trình duyệt chưa có sẵn nên em chuyển sang dùng Edge của máy để chụp."]),
+    (["Lãi vẫn trên 70% nên em giữ giá này.", BUOC, BAO_CAO], None, []),
+    (["Nên dùng sữa tươi, vì rẻ hơn 2.000 đ.", BUOC, BAO_CAO], None, []),
+    (["Em xem rồi, nên mua loại A.", BUOC, "Xong."], None, []),
+    (["Để em xem bảng giá đã.", BUOC, "Lời 70,8%."], "Lời 70,8%.", ["Để em xem bảng giá đã."]),
+    (["Có 14 đơn huỷ, em loại ra rồi tính lại.", BUOC, BAO_CAO], None, []),  # 14 đơn huỷ không được nhắc lại ở dưới
+])
+def test_loi_lam_do_ve_khung_cac_buoc_cau_tra_loi_that_khong_mat(tam, cac, con, ve_khung):
+    _, tin = tam.gui("xen " + json.dumps(cac, ensure_ascii=False))
+    t = tam.nghe(tin)[-1]["tin"]
+    assert t["chu"] == (con or "\n\n".join(c for c in cac if c not in (BUOC, NHO)))
+    assert [y for y in (t["nghi"] or {"y": []})["y"] if y in cac] == ve_khung
+
+
 @pytest.mark.parametrize("cong_cu, tham_so, loi", [
     ("Glob", {"pattern": "**/*"}, "Xem danh sách tệp"), ("Glob", {"pattern": ""}, "Xem danh sách tệp"), ("Glob", {"pattern": "**/*.xlsx"}, "Xem các tệp Excel đang có"), ("Glob", {"pattern": "**/*khai trương*"}, 'Tìm tệp có tên "khai trương"'),
     ("Glob", {"pattern": "Wiki/**/*sữa*.md"}, 'Tìm tệp ghi chú có tên "sữa"'), ("Glob", {"pattern": "Wiki/**/Xếp ca.md"}, "Tìm tệp Xếp ca.md"), ("Glob", {"pattern": "**/*đ?nh l??ng*.docx"}, "Xem các tệp Word đang có"), ("Glob", {"pattern": "**/*nh l*"}, "Xem danh sách tệp"),

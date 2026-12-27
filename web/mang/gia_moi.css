@@ -1,0 +1,24 @@
+/* Thẻ đổi giá mọi nơi: mỗi chỗ một dòng, bấm vào thấy trước và sau */
+.gm { gap: var(--space-10); width: 100%; max-width: 560px; }
+.gm-dau h3 { font-size: var(--fs-16); font-weight: var(--fw-500); line-height: 1.45; }
+.gm-dau h3 strong { font-weight: var(--fw-600); }
+.gm-mot { display: block; }
+.gm-cu { color: var(--chu-phu); }
+.gm-ds { list-style: none; padding: 0; margin: 0; }
+.gm-cho { display: flex; align-items: flex-start; gap: var(--space-10); border-top: 1px solid var(--ke); }
+.gm-cho:first-child { border-top: 0; }
+.gm-cho > input { flex: none; width: 18px; height: 18px; margin: 11px 0 0; accent-color: var(--nut); }
+.gm-cho details { flex: 1; min-width: 0; }
+.gm-cho summary { display: flex; align-items: flex-start; gap: var(--space-6); min-height: 40px; padding: var(--space-8) 0; }
+.gm-cho summary svg { flex: none; margin-top: 4px; color: var(--chu-phu); transition: transform var(--nhanh); }
+.gm-cho details[open] > summary svg { transform: rotate(90deg); }
+.gm-cho summary > span { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-8); }
+.gm-cho summary strong { font-weight: var(--fw-500); overflow-wrap: anywhere; }
+.gm-hai { margin: 0 0 var(--space-8) 20px; padding: var(--space-8) var(--space-10); background: var(--mat-re); border-radius: var(--bo-8); display: grid; gap: var(--space-4); }
+.gm-hai p { display: grid; grid-template-columns: 52px 1fr; gap: var(--space-8); align-items: baseline; }
+.gm-hai p > span:last-child { overflow-wrap: anywhere; }
+.gm-hai del { color: var(--chu-phu); }
+.gm-hai strong { font-weight: var(--fw-600); }
+.gm-cho .nut-chu { margin: 0 0 var(--space-6) 12px; }
+.gm-da p { flex: 1 1 220px; min-width: 0; }
+.gm-da > .hang > svg { flex: none; color: var(--la); }

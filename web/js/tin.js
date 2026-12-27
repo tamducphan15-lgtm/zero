@@ -2,6 +2,7 @@
 import { h, boSau, bieu, NET, nut, nutHinh, khoiLoi, chepChu, baoLoi, baoLau } from "./dom.js";
 import { goi, lay, laAnh } from "./goi.js";
 import { veVao, anhTep, nutTep } from "./markdown.js";
+import { toDoanDoi } from "./bai-doi.js";
 import { gop } from "./mang.js";
 import { va } from "./dang-viet.js";
 import { taoDongNghi, doiCho, itDong, RA } from "./dong-nghi.js";
@@ -24,7 +25,7 @@ export const matDau = (tam, ai = null) => h("span", { class: "tin-mat" }, matTru
 export const TEN_O = { viec_dang_do: "Việc đang dở", command: "Lệnh", file_path: "Tệp", notebook_path: "Tệp", path: "Đường dẫn", url: "Địa chỉ", query: "Tìm", pattern: "Mẫu tìm", content: "Nội dung", old_string: "Chữ cũ", new_string: "Chữ mới", prompt: "Lời giao", description: "Mô tả",
   text: "Nội dung", message: "Lời nhắn", body: "Nội dung", subject: "Tiêu đề", title: "Tiêu đề", to: "Gửi tới", cc: "Đồng gửi", bcc: "Gửi kín", from: "Từ", name: "Tên", date: "Ngày", time: "Giờ", start: "Bắt đầu", end: "Kết thúc", location: "Nơi", amount: "Số tiền", price: "Giá", phone: "Số điện thoại", email: "Email", id: "Mã", status: "Trạng thái", quantity: "Số lượng", note: "Ghi chú",
   nguoi_nhan: "Người nhận", so_tien: "Số tiền", so_dien_thoai: "Số điện thoại", tieu_de: "Tiêu đề", dia_chi: "Địa chỉ", noi_dung: "Nội dung", duong_dan: "Tệp", don: "Đơn", khach: "Khách", gia: "Giá", so_luong: "Số lượng",
-  tep: "Tệp", trang: "Trang", tu_dong: "Từ dòng", tu: "Từ chữ thứ", tinh: "Công thức", viec: "Việc", o: "Ô", dong: "Các dòng", dinh_dang: "Định dạng", dam: "Đậm", nghieng: "Nghiêng", nen: "Màu nền", mau_chu: "Màu chữ", so: "Số", can: "Căn", xuong_dong: "Xuống dòng", ten: "Tên", muc: "Mục", cach_lam: "Cách làm", ket: "Kết quả", ket_qua: "Kết quả",
+  tep: "Tệp", trang: "Trang", tu_dong: "Từ dòng", tu: "Từ chữ thứ", tinh: "Công thức", viec: "Việc", o: "Ô", dong: "Các dòng", dinh_dang: "Định dạng", dam: "Đậm", nghieng: "Nghiêng", nen: "Màu nền", mau_chu: "Màu chữ", so: "Số", can: "Căn", xuong_dong: "Xuống dòng", gui: "Gửi luôn", ten: "Tên", muc: "Mục", cach_lam: "Cách làm", ket: "Kết quả", ket_qua: "Kết quả",
   quy_uoc: "Quy ước", dan_them: "Dặn thêm", ma: "Mã", khi_nao: "Khi nào", cac_buoc: "Các bước", che_do: "Kiểu ghi", dung_la: "Đúng là", loi_nguoi_dung: "Câu đã dặn", sai_gi: "Đã sai gì", cau_hoi: "Câu hỏi", thay_cho: "Thay cho", da_co: "Đã có", tu_khoa: "Từ cần tìm", ma_hoi_thoai: "Cuộc trò chuyện", kieu: "Kiểu", loi_giao: "Lời giao", lich: "Lịch",
   luc: "Lúc", sau_phut: "Sau mấy phút", gio: "Giờ", thu: "Thứ", ngay: "Ngày", phut: "Mỗi mấy phút", khi: "Khi", chuyen_gia: "Chuyên gia", quy_trinh: "Quy trình", quyen: "Mức quyền", gui_cho: "Gửi cho", qua_telegram: "Báo qua Telegram", mau: "Câu mẫu", bat: "Đang bật", bo_nao: "Bộ não", mo: "Mở", so_ngay: "Mấy ngày", mat_khau: "Mật khẩu", ban_chup: "Giữ nguyên bản này",
   nguon: "Nguồn", dang_noi: "Đáng nói khi", phong: "Team", vi_sao: "Vì sao", khoa: "Dấu riêng", giao: "Lời giao", mo_ta: "Mô tả", vai: "Cách làm việc", nhan: "Nhãn", sua: "Sửa", tong: "Tông màu", co: "Cỡ chữ", tieng: "Âm thanh", mui_gio: "Múi giờ", tien: "Tiền", lv: "Linh vật", lv_dang: "Dáng linh vật", lv_da: "Kiểu linh vật", lv_mau: "Màu linh vật", tim: "Tìm", loc: "Lọc", chu: "Nội dung",
@@ -273,12 +274,12 @@ const CHAM = 240, NHANH = 420, KIP = 3.5; // chữ chảy: ít nhất, nhiều n
 
 // viec: {sua(tin, dung_la), thuLai(tin), traLoiThe(the, dong_y, luon) trả về việc làm tiếp nếu bấm muộn, boCho(tin), vietTiep(tin), doi(), voi() mã chuyên gia của cuộc, chiXem: chỉ để đọc}. truoc: câu bị cắt ngang mà câu này viết tiếp, vẽ liền thành một bài
 export function taoTinZero(tin, the, viec, truoc = null) {
-  const oBuoc = h("div", { class: "cac-buoc" }), oThe = h("div", { class: "cac-the" }), oDai = h("div"), oDau = h("div"), oNghi = h("div"), oYc = h("div"), oY = h("ol"), oGom = h("details", { class: "gom", hidden: true }, h("summary", {}, h("span"), bieu("mui_ten", 14)), h("div", { class: "gom-than" }, oYc, oY)), oChu = h("div", { class: "van-ban" }), oDuoi = h("div", { class: "tin-duoi" }), oTep = h("div", { class: "cac-tep" });
+  const oBuoc = h("div", { class: "cac-buoc" }), oThe = h("div", { class: "cac-the" }), oDai = h("div"), oDau = h("div"), oNghi = h("div"), oYc = h("div"), oY = h("ol"), oKhoi = h("div", { class: "tin-khoi" }), oGom = h("details", { class: "gom", hidden: true }, h("summary", {}, h("span"), bieu("mui_ten", 14)), h("div", { class: "gom-than" }, oYc, oY)), oChu = h("div", { class: "van-ban" }), oDuoi = h("div", { class: "tin-duoi" }), oTep = h("div", { class: "cac-tep" });
   const ten = tin.ai?.ten || "Zero", mat = matDau("ranh", tin.ai), oAi = tin.ai && tin.ai.ma !== viec.voi?.() && h("p", { class: "tin-ai" }, mat, ten);
   let lucDoc = -1e9;
   const noi = (chu) => { if (dang() && song() && performance.now() - lucDoc > DOC) { lucDoc = performance.now(); viec.noi?.(chu); } };
   const dongNghi = taoDongNghi((chu) => dangDai() || noi(chu)), theTep = new Map(), cacY = [], vuaBam = new Set(); // vuaBam: thẻ bấm ngay tại đây, để lại một dòng ở đúng chỗ thẻ
-  const el = h("article", { class: "tin zero", "aria-label": "Tin của " + ten }, oAi || mat, oGom, oDai, oDau, oBuoc, oThe, oTep, oNghi, oChu, oDuoi), oBan = veBan(tin, viec);
+  const el = h("article", { class: "tin zero", "aria-label": "Tin của " + ten }, oAi || mat, oGom, oDai, oDau, oBuoc, oThe, oTep, oNghi, oChu, oDuoi, oKhoi), oBan = veBan(tin, viec);
   if (oBan) el.insertBefore(h("div", { class: "hang-ban" }, oBan), oGom);
   const buocEl = new Map(), buocCo = new Map(), theCo = new Map(the.map((t) => [t.ma, t]));
   const noiVao = (chu) => (truoc ? ghep(truoc.chu, chu || "") : chu || "");
@@ -290,7 +291,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
   let dongCuoi = 0, demGiay = null; // lần cuối có gì mới từ máy chủ; nhịp mỗi giây của câu đang chạy
   const doiTheDoi = (t) => t.cong_cu === "doi_model" && !!daiNay, hoiThat = () => [...theCo.values()].some((t) => t.trang_thai === "cho" && !doiTheDoi(t)); // thẻ xin sang máy khác của việc dài không giữ việc lại: việc vẫn tự thử và tự chạy
 
-  const veDau = () => { oDau.replaceChildren(...gop.dauTin.map((f) => f(tin, viec)).filter(Boolean)); oYc.replaceChildren(); veGom(); };
+  const veDau = () => { oDau.replaceChildren(...gop.dauTin.map((f) => f(tin, viec)).filter(Boolean)); oYc.replaceChildren(); veGom(); if (!viec.chiXem) for (const f of gop.khoiTin) { const e = f(tin, viec); if (e && e.parentNode !== oKhoi) oKhoi.append(e); } };
 
   // Có câu trả lời rồi thì mọi thứ đứng trước nó gập thành MỘT dòng: "Zero nghĩ 39 giây, 2 bước, xong cả 3 phần". Mở ra mới thấy từng phần. Phần nào chưa xong thì vẫn ở ngoài vì đó là điều phải thấy
   let daGom = false, nghiMs = null;
@@ -537,6 +538,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
   // Bài vừa được sửa sau khi soát: khối nào không đổi thì đứng yên, khối đổi thì mờ vào trên nền sáng rồi nền tan
   function veBai(vuaSua = false) {
     const doi = veVao(oChu, tin.trang_thai === "dung" ? va(dich) : dich); // dừng giữa một dấu định dạng thì dấu thô cũng không lộ
+    if (tin.trang_thai === "xong") toDoanDoi(oChu, viec.baiTruoc?.(tin) || []);
     if (vuaSua && song()) doi.forEach((e) => { e.classList.add("vua-sua"); e.addEventListener("animationend", () => e.classList.remove("vua-sua"), { once: true }); });
   }
   function ketThuc(t) {
@@ -575,8 +577,8 @@ export function taoTinZero(tin, the, viec, truoc = null) {
       cancelAnimationFrame(khung); clearTimeout(khung); khung = 0; lucVe = 0;
       if (hien < dich.length) veVao(oChu, dich); // chữ còn đang chảy: bày nốt bản cũ trước, kẻo đoạn cuối mới ra dở bị coi là vừa sửa
       tho = chu; dich = noiVao(tho); hien = dich.length; toCum(oChu);
-      const cau = sua.flatMap(cauDoi); // đổi câu nào thì chỉ câu đó sáng nền, câu bên cạnh trong cùng đoạn đứng yên
-      veBai(!cau.length);
+      const cau = (sua || []).flatMap(cauDoi); // đổi câu nào thì chỉ câu đó sáng nền, câu bên cạnh trong cùng đoạn đứng yên
+      veBai(!!sua && !cau.length); // sua trống hẳn: chỉ là lời làm dở vừa về khung các bước, không có gì để chỉ vào
       if (cau.length && song() && toCum(oChu, cau, "vua-sua")) oChu.animate([{ "--sang": "100%" }, { "--sang": "100%", offset: 0.4 }, { "--sang": "0%" }], { duration: 1400, easing: "ease-out" }).onfinish = () => toCum(oChu, null, "vua-sua");
       viec.doi();
     },

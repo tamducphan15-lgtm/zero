@@ -469,11 +469,16 @@ export function choKhop(chu, tu) {
   if (!go.length || khong.length !== chu.length || co.length !== chu.length) return [];
   return [...(dungDau ? co : khong).matchAll(new RegExp(go.map((t) => (dungDau ? t : thuong(t)).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g"))].map((m) => [m.index, m.index + m[0].length]);
 }
+// Chữ người gõ để tìm cuộc: có cả cụm thì lấy cụm, không thì từng từ, tính từ đầu chữ. Cùng luật với máy chủ
+export function choTim(chu, tim) {
+  const cum = choKhop(chu, [tim.trim()]);
+  return cum.length ? cum : choKhop(chu, tim.trim().split(/\s+/)).filter(([a]) => !/[\p{L}\p{N}]/u.test(chu[a - 1] || ""));
+}
 // Tô đậm các chỗ đó
-export function toChu(chu, tu) {
+export function toChu(chu, tu, cho = choKhop) {
   chu = chu.normalize("NFC");
   let cuoi = 0;
-  return [...choKhop(chu, tu).flatMap(([a, b]) => { const ra = [chu.slice(cuoi, a), h("mark", {}, chu.slice(a, b))]; cuoi = b; return ra; }), chu.slice(cuoi)];
+  return [...cho(chu, tu).flatMap(([a, b]) => { const ra = [chu.slice(cuoi, a), h("mark", {}, chu.slice(a, b))]; cuoi = b; return ra; }), chu.slice(cuoi)];
 }
 
 export const baoLau = (ms) => ms == null ? "" : ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))} giây` : `${Math.floor(ms / 60000)} phút ${Math.round((ms % 60000) / 1000)} giây`;

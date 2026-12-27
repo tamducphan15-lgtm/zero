@@ -380,6 +380,9 @@ if "Công cụ: " in vao and "cho thẻ chờ từ" in vao:  # bấm Đồng ý 
 viec, _, con = cau.partition(" ")
 if viec in ("goi", "zero"):
     noi("Kết quả: " + goi_mot(cau))
+elif viec == "xen":  # "xen <json>": xen chữ với bước, mục nào mở đầu bằng goi, zero là một bước
+    for i, x in enumerate(json.loads(con)):
+        goi_mot(x) if x.startswith(("goi ", "zero ")) else noi(x)
 elif viec == "nhieu":
     for lenh in json.loads(con):
         kq = goi_mot(lenh)

@@ -624,7 +624,8 @@ def danh_sach(q: str = "", b: str = Depends(bo)):
     with kho.mo(b) as con:
         tong, tai_lieu = con.execute("SELECT count(*) FILTER(WHERE duong NOT LIKE ?1), count(*) FILTER(WHERE duong LIKE ?1) FROM ghi_chu", (KHO_TL + "/%",)).fetchone()
         if q:
-            ten = [dict(h) for h in con.execute("SELECT * FROM ghi_chu WHERE bo_dau(ten) LIKE '%' || ? || '%' AND duong NOT LIKE ? ORDER BY length(ten) LIMIT 20", (kho.bo_dau(q), KHO_TL + "/%"))]
+            tu = kho.bo_dau(q).split()
+            ten = [dict(h) for h in con.execute(f"SELECT * FROM ghi_chu WHERE {' AND '.join(['instr(bo_dau(ten), ?)'] * len(tu))} AND duong NOT LIKE ? ORDER BY instr(bo_dau(ten), ?)=0, length(ten) LIMIT 20", (*tu, KHO_TL + "/%", kho.bo_dau(q)))]
         else:
             ten = [dict(h) for h in con.execute("SELECT * FROM ghi_chu WHERE duong NOT LIKE ? ORDER BY sua DESC LIMIT 60", (KHO_TL + "/%",))]
     ra = {h["duong"]: _bay(b, h) for h in ten}

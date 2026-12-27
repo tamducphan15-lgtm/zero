@@ -115,12 +115,13 @@ async function xemBang(t, o, xem) {
     xem.trangTinh = b.trang.length > 1 ? b.ten : "";
     if (!than) cotMa = new Set(b.hang[0]?.[1].flatMap((_, c) => (COT_MA.test((b.hang.slice(0, 20).find(([, os]) => os[c] && !os[c][1].includes("p") && COT_MA.test(os[c][0])) || [, []])[1][c]?.[0] || "") ? [c] : [])));
     const laSo = (x) => !!x && x[1].includes("p"), phai = (x, i, c) => laSo(x) || !(x[2] > 1) && laSo(b.hang[i + 1]?.[1][c]); // tên cột canh theo cột số bên dưới nó
-    const hang = b.hang.map(([r, os], i) => h("tr", {}, h("th", { scope: "row" }, r), os.map((x, c) => x === 0 ? null : x === null ? h("td") : h("td", { class: [phai(x, i, c) && "phai", x[1].includes("d") && "dam"].filter(Boolean).join(" "), colspan: x[2] > 1 ? x[2] : null, rowspan: x[3] > 1 ? x[3] : null }, x[1].includes("t") && !cotMa.has(c) ? chamNghin(x[0]) : x[0]))));
+    const hang = b.hang.map(([r, os], i) => h("tr", {}, h("th", { scope: "row" }, r), os.map((x, c) => x === 0 ? null : x === null ? h("td") : h("td", { style: x[2] > 1 ? `max-width:min(100cqw - 56px, var(--o-tran) * ${x[2]})` : null, class: [phai(x, i, c) && "phai", laSo(x) && "so", x[1].includes("d") && "dam"].filter(Boolean).join(" "), colspan: x[2] > 1 ? x[2] : null, rowspan: x[3] > 1 ? x[3] : null }, x[1].includes("t") && !cotMa.has(c) ? chamNghin(x[0]) : x[0]))));
     if (than) than.append(...hang);
     else {
       const chu = (c) => (c > 26 ? String.fromCharCode(64 + Math.floor((c - 1) / 26)) : "") + String.fromCharCode(65 + (c - 1) % 26);
       than = h("tbody", {}, hang);
-      o.replaceChildren(h("div", { class: "tep-bang", tabindex: "0", role: "region", "aria-label": "Trang tính " + b.ten }, hang.length ? h("table", {}, h("thead", {}, h("tr", {}, h("th"), b.rong.map((w, i) => h("th", { scope: "col", style: w ? `min-width:min(${Math.min(w, 60)}ch, var(--o-tran, 60ch))` : null }, chu(i + 1))))), than) : h("p", { class: "nho giua" }, "Trang tính này trống.")),
+      const cotSo = b.rong.map((_, c) => { const o_ = b.hang.map(([, os]) => os[c]).filter((x) => x && x[0] !== ""), so = o_.filter(laSo).length; return so > 0 && so * 2 >= o_.length - 1; }), dauSo = cotSo.indexOf(true), nSo = cotSo.filter(Boolean).length; // trừ một ô tên cột
+      o.replaceChildren(h("div", { class: "tep-bang", tabindex: "0", role: "region", "aria-label": "Trang tính " + b.ten }, hang.length ? h("table", { style: `--truoc:${Math.max(1, dauSo)};--cot-so:${nSo};--cot-chu:${Math.max(1, cotSo.length - nSo)}` }, h("thead", {}, h("tr", {}, h("th"), b.rong.map((w, i) => h("th", { scope: "col", style: w ? `min-width:min(${w}ch, var(--o-tran))` : null }, chu(i + 1))))), than) : h("p", { class: "nho giua" }, "Trang tính này trống.")),
         (b.cot_thieu > 0 || b.hinh > 0) && h("p", { class: "nho" }, b.cot_thieu > 0 && `Còn ${b.cot_thieu} cột bên phải chưa hiện. `, b.hinh > 0 && `Có ${b.hinh} hình chỉ xem được trong Excel.`) || "",
         ...(b.bieu_do?.length ? [h("div", { class: "tep-bieu-do", tabindex: "0", role: "region", "aria-label": "Biểu đồ trong trang tính" }, b.bieu_do.map(bieuDo).filter(Boolean))] : []),
         ...(b.trang.length > 1 ? [h("div", { class: "tep-the-trang", role: "group", "aria-label": "Các trang tính" }, b.trang.map((s) => nut(s.ten + (s.an ? " (đang ẩn)" : ""), () => ve(s.ten).catch(baoLoi), { kieu: "nut-chu", "aria-pressed": String(s.ten === b.ten) })))] : []));
@@ -252,7 +253,7 @@ function taoSua(t, { noi, bao_, xoaMat, doi }) {
       moc = r.moc; daLuu = chu; lech = false; bao_.replaceChildren(); doi(chu, moc); ghiNhap(); noiRa("Đã lưu " + ngayGio(Date.now()));
     }, (e) => {
       if (e.du?.kia) return hienLech(e.du.kia);
-      noiRa("Chưa lưu được. Chữ vẫn giữ ở máy này."); bao_.replaceChildren(khoiLoi(e, () => luu()));
+      noiRa("Chưa lưu được. Chữ vẫn giữ ở máy này."); bao_.replaceChildren(khoiLoi(e, e.ma === 409 ? null : () => luu())); // bị từ chối thì thử lại cũng vậy, chữ vẫn nằm trong ô
       if (song && !e.ma) hen = setTimeout(luu, 5000); // mất mạng thì tự thử lại
     });
     await dang; dang = null;

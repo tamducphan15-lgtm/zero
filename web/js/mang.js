@@ -8,6 +8,7 @@
 //   nutTin  = (tin, khung) => phần tử hoặc null            nút thêm dưới một câu trả lời
 //   dauTin  = (tin, khung) => phần tử hoặc null            khối hiện trên các bước, cả lúc đang làm; thứ `l.ke` gửi ra nằm ở tin.mang
 //   duoiTin = (tin, khung) => phần tử hoặc null            khối hiện dưới chữ của câu trả lời
+//   khoiTin = (tin, khung) => phần tử hoặc null            khối có việc phải làm, đứng cuối câu trả lời ngay từ lúc `l.ke` gửi tới, không đợi viết xong. Trả về đúng phần tử cũ ở lần gọi sau thì chữ đang gõ trong đó còn nguyên
 //   oSoan   = (soan) => phần tử hoặc null                  nút thêm ở ô soạn, đứng cạnh nút gửi; việc ít dùng thì soan.mucThem.push([hình, tên, việc]) để nằm trong thực đơn dấu cộng
 //   lenh    = [{ ma, ten, goi, chay(soan, chu, tep) }]     lệnh gõ bằng dấu / ở ô soạn; `goi` là lời gợi phần gõ sau, không có thì chọn là chạy luôn. tep: tệp đang đính, chỉ khi có nhanTep
 //   moTep   = (duong) => hứa                             mở một tệp của bộ não ngay trên trang; không mảng nào khai thì tệp mở ở thẻ mới
@@ -29,7 +30,7 @@
 //   khung.chon("");                                                                                        chọn một viên, có gọi doi(). Lúc chưa có số thì để so: CHUA_BIET
 import { lay } from "./goi.js";
 
-export const gop = { trang: [], caiDat: [], nutTin: [], dauTin: [], duoiTin: [], oSoan: [], lenh: [], moTep: [], kemGui: [], viecTep: [], viecCuoc: [], duoiTep: [], nutChuong: [], roiNao: [] };
+export const gop = { trang: [], caiDat: [], nutTin: [], dauTin: [], duoiTin: [], khoiTin: [], oSoan: [], lenh: [], moTep: [], kemGui: [], viecTep: [], viecCuoc: [], duoiTep: [], nutChuong: [], roiNao: [] };
 let dang;
 export const napMang = () => (dang ??= (async () => {
   const { js, css } = await lay("/mang");

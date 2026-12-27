@@ -130,6 +130,14 @@ function tachKhoi(chu) {
   return ra;
 }
 
+// Phần sau dòng "## Xem thêm" của một câu trả lời thì gập, bấm là mở. Sao chép, đọc to và Telegram lấy chữ gốc nên vẫn đủ
+const XEM_THEM = "xem thêm";
+function gapThem(khoi) {
+  const cuoi = khoi.at(-1), i = khoi.findIndex((k) => k.loai === "de" && k.chu.trim().toLowerCase() === XEM_THEM);
+  if (i > 0) { const chu = khoi.slice(i + 1).map((k) => k.nguon).join("\n\n"); return [...khoi.slice(0, i), ...(chu ? [{ loai: "gap", nguon: "## Xem thêm\n" + chu, chu }] : [])]; }
+  return khoi.length > 1 && cuoi.loai === "de" && XEM_THEM.startsWith(cuoi.chu.trim().toLowerCase()) ? khoi.slice(0, -1) : khoi; // dòng đó còn đang chảy ra: đợi, kẻo tiêu đề nháy lên rồi mất
+}
+
 // Cột toàn số (đ, %, ly, kg) mà model quên canh thì canh phải để so được bằng mắt. Ngày tháng, số điện thoại thì không phải số để so
 const LA_SO = /^[+\-\u2212~]?\s*(\d{1,3}([.,]\d{3})+|\d+)([.,]\d+)?\s*(%|\p{L}{1,5})?$/u;
 const cotSo = (o) => { const co = o.map((x) => x.replace(/[*_`]/g, "").trim()).filter((x) => x && x !== "-"); return co.length > 0 && !co.some((x) => /^0\d{6,}$/.test(x)) && co.filter((x) => LA_SO.test(x)).length >= co.length * 0.7; };
@@ -150,6 +158,7 @@ function veKhoi(k) {
     case "doan": return h("p", {}, trongDong(k.chu));
     case "de": return h("h" + Math.min(6, k.bac + 2), { class: "de" + k.bac }, trongDong(k.chu));
     case "ke": return h("hr");
+    case "gap": return h("details", { class: "gap-them" }, h("summary", { class: "nut-chu" }, bieu("mui_ten", 14), "Xem thêm"), h("div", {}, tachKhoi(k.chu).map(veKhoi)));
     case "trich": return h("blockquote", {}, tachKhoi(k.chu).map(veKhoi));
     case "ma": {
       const rieng = veKhoiRieng(k.ngon, k.ma, k.xong);
@@ -188,12 +197,13 @@ function veKhoi(k) {
 // Trả về các khối vừa vẽ mới.
 export function veVao(el, chu, thuMuc = "") {
   nen = thuMuc; nguon_ = !!el.closest(".tin.zero");
-  const cu = el._khoi || [], moi = tachKhoi(chu), o = [...el.childNodes], ra = [];
+  const cu = el._khoi || [], moi = nguon_ ? gapThem(tachKhoi(chu)) : tachKhoi(chu), o = [...el.childNodes], ra = [];
   let i = 0; // khối cũ đang xét: khối nào nguồn không đổi thì đứng yên, kể cả khi khối phía trên nó vừa sửa
   for (const k of moi) {
     const j = cu.indexOf(k.nguon, i);
     if (j >= 0) { while (i < j) o[i++].remove(); i++; continue; }
     const e = veKhoi(k);
+    if (k.loai === "gap" && o[i]?.open) e.open = true; // đang đọc phần này mà chữ còn chảy
     el.insertBefore(e, o[i] || null); ra.push(e);
   }
   while (i < o.length) o[i++].remove();

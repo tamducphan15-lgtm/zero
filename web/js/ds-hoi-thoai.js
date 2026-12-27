@@ -1,5 +1,5 @@
 // Các cuộc trò chuyện. Hai dáng của cùng một danh sách: "Gần đây" trên thanh bên (chỉ tên, cuộc ghim đứng đầu), và trang Mọi cuộc (tìm, chọn nhiều cuộc để xoá, Đã cất, thùng rác 30 ngày). Cả hai mở, đổi tên tại chỗ, ghim và kéo xếp được.
-import { h, bieu, nut, nutHinh, bao, baoLoi, hoiXoa, gonTen, khungDs, conTrong, datCon, toChu } from "./dom.js";
+import { h, bieu, nut, nutHinh, bao, baoLoi, hoiXoa, gonTen, khungDs, conTrong, datCon, toChu, choTim } from "./dom.js";
 import { goi, lay, phien } from "./goi.js";
 import { thucDon } from "./tep/xem.js";
 import { oDuAn, chuyenDuAn } from "./du-an.js";
@@ -70,7 +70,8 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
   const nhom = (c) => {
     if (kho) return TEN_KHO[kho];
     if (!day) return "Gần đây";
-    if (c.ghim && !oTim.value) return "Đã ghim";
+    if (khopVoi) return "Kết quả"; // xếp theo độ khớp thì không chia theo ngày
+    if (c.ghim) return "Đã ghim";
     const n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(c.luc).setHours(0, 0, 0, 0)) / 864e5);
     return n <= 0 ? "Hôm nay" : n === 1 ? "Hôm qua" : n <= 7 ? "7 ngày qua" : "Cũ hơn";
   };
@@ -123,7 +124,7 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
     a.href = "#/tro-chuyen/" + encodeURIComponent(c.ma) + (c.tin ? `/${c.tin}?tim=${encodeURIComponent(khopVoi)}` : ""); a.title = ten;
     if (tich) { tich.checked = daChon.has(c.ma); tich.setAttribute("aria-label", "Chọn " + ten); tich.parentNode.hidden = kho === "rac" || !!c.nguoi; }
     if (dangChon) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-    a.replaceChildren(...[h("span", { class: "ht-ten" }, ten, c.ghim && !day && h("span", { class: "an-mat" }, ", đã ghim"), chuaDoc && h("span", { class: "an-mat" }, ", chưa đọc")), c.ghim && !day && !kho && h("i", { class: "ht-ghim" }, bieu("cam", 14)), c.dang_chay ? h("span", { class: "ht-chay" }, h("i"), h("span", { class: day ? "" : "an-mat" }, "Đang làm")) : phu && h("span", { class: "ht-luc" }, phu), day && c.doan && h("span", { class: "ht-doan" }, toChu(c.doan, [khopVoi]))].filter(Boolean));
+    a.replaceChildren(...[h("span", { class: "ht-ten" }, ten, c.ghim && !day && h("span", { class: "an-mat" }, ", đã ghim"), chuaDoc && h("span", { class: "an-mat" }, ", chưa đọc")), c.ghim && !day && !kho && h("i", { class: "ht-ghim" }, bieu("cam", 14)), c.dang_chay ? h("span", { class: "ht-chay" }, h("i"), h("span", { class: day ? "" : "an-mat" }, "Đang làm")) : phu && h("span", { class: "ht-luc" }, phu), day && c.doan && h("span", { class: "ht-doan" }, toChu(c.doan, khopVoi, choTim))].filter(Boolean));
     const n = li.querySelector(".ht-nut button"); if (n) { n.title = "Tuỳ chọn cho " + ten; n.setAttribute("aria-label", n.title); }
     return li;
   }

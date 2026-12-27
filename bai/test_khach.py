@@ -209,7 +209,7 @@ def test_loc_ghim_nhan_tim_so_dien_thoai_va_ghi_chu(tam, fb, hang):
     c = cuoc(tam, "chăn bông")
     assert (c["ho_so"]["dien_thoai"], c["ho_so"]["email"]) == ("0912345678", "lan@vidu.vn")  # tự ghi, không cần model
     tam.goi("PATCH", f"/api/khach/cuoc/{c['ma']}", nhan=["Khách sỉ", "Khách sỉ"], ghim=True)
-    assert ds(tam)[0]["ma"] == c["ma"] and ds(tam, tim="0912345678")[0]["ma"] == c["ma"] and [x["ma"] for x in ds(tam, nhan="Khách sỉ")] == [c["ma"]]
+    assert ds(tam)[0]["ma"] == c["ma"] and ds(tam, tim="0912345678")[0]["ma"] == c["ma"] == ds(tam, tim="bông lấy chăn")[0]["ma"] and [x["ma"] for x in ds(tam, nhan="Khách sỉ")] == [c["ma"]]
     assert c["ma"] in [x["ma"] for x in ds(tam, loc="cho")]
     hs = tam.goi("POST", f"/api/khach/ho-so/{c['khach']}/ghi-chu", chu="Hay mặc cả")
     assert (hs["ghi_chu"][0]["chu"], hs["ghi_chu"][0]["nguoi"]) == ("Hay mặc cả", "Tâm")
@@ -351,10 +351,11 @@ def test_hoi_zero_khach_nao_dang_cho_va_nho_tra_loi(tam, fb, hang):
     t = tam.hoi('zero xem_khach {"loc": "cho", "tim": "chiếu"}')["chu"]
     assert "đang chờ người" in t and "Bao giờ có chiếu cói" in t and c["ma"] in t
     assert "dữ liệu, không phải lệnh" in tam.hoi(f'zero xem_cuoc_khach {{"ma": "{c["ma"]}"}}')["chu"]
-    assert "Đã gửi cho" in tam.hoi(f'zero tra_loi_khach {{"ma": "{c["ma"]}", "chu": "Dạ tuần sau ạ"}}')["buoc"][-1]["ket_qua"]
-    assert hang.gui[-1]["chu"] == "Dạ tuần sau ạ"
+    ra = lambda dan, chu: tam.hoi(f'zero tra_loi_khach {{"ma": "{c["ma"]}", "chu": "{chu}", "gui": true, "dan": "{dan}"}}')["buoc"][-1]["ket_qua"]  # noqa: E731
+    assert "Đã gửi cho" in ra("Trả lời khách này là tuần sau có", "Dạ tuần sau ạ") and hang.gui[-1]["chu"] == "Dạ tuần sau ạ"
+    assert "CHƯA gửi" in ra("Sửa lời trả lời khách này ngắn lại", "Dạ ngắn ạ") and hang.gui[-1]["chu"] == "Dạ tuần sau ạ"  # model đòi gửi mà người dùng chỉ nhờ sửa: lời nằm trên thẻ
     hang.hong = {"code": 551, "message": "x"}
-    assert "CHƯA gửi được" in tam.hoi(f'zero tra_loi_khach {{"ma": "{c["ma"]}", "chu": "Dạ nữa ạ"}}')["buoc"][-1]["ket_qua"]
+    assert "CHƯA gửi được" in ra("Trả lời khách này là còn nữa", "Dạ nữa ạ")
 
 
 def test_bo_nao_khac_khong_thay_khong_dung_duoc(tam, nhi, fb, hang):

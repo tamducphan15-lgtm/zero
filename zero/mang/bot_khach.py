@@ -380,13 +380,16 @@ NOI_WIKI = re.compile(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]|\[\^\d+\]")
 
 def _da_tra_khach(b: str, cuoc: str, muc) -> list[dict]:
     """Câu người của tiệm đã trả lời khách khác, mới trước. Có số điện thoại, tên, địa chỉ của khách kia, hay nói về đơn của họ thì bỏ."""
-    tu = (datetime.now().astimezone() - timedelta(days=NGAY_TRA)).isoformat()
+    from . import gia_moi
+    tu, noi_gia_cu = (datetime.now().astimezone() - timedelta(days=NGAY_TRA)).isoformat(), gia_moi.loi_gia_cu(b)
     ra = []
     for t in kho.doc(b, """SELECT t.chu, t.luc, h.ten, h.dia_chi, (SELECT group_concat(chu, char(10)) FROM kh_tin k WHERE k.cuoc=t.cuoc AND k.vai='khach' AND k.so<t.so AND k.so>ifnull((SELECT max(so) FROM kh_tin WHERE cuoc=t.cuoc AND vai<>'khach' AND so<t.so), 0)) hoi
             FROM kh_tin t JOIN kh_cuoc c ON c.ma=t.cuoc JOIN kh_khach h ON h.ma=c.khach WHERE t.vai='nguoi' AND t.trang_thai='xong' AND t.cuoc<>? AND t.luc>=? AND c.kieu='rieng' ORDER BY t.so DESC LIMIT 300""", cuoc, tu):
         hoi, dap = t["hoi"] or "", kiem_khach.gon(t["chu"])
         rieng = [kiem_khach.gon(x) for x in (t["ten"], t["dia_chi"]) if x]
         if not ("?" in hoi or re.search(r"\b(?:khong|ko|hong|sao|gi|may|bao nhieu|nhiu)\b", kiem_khach.gon(hoi))) or len(dap) < 8 or _RIENG_KHACH.search(dap) or kiem_khach._DIEN_THOAI.search(f"{hoi} {t['chu']}") or any(x and x in dap for x in rieng):
+            continue
+        if noi_gia_cu(f"{hoi}\n{t['chu']}", t["luc"]):
             continue
         if chu := _cho_khach(t["chu"]):
             ra.append(muc("tra", t["ten"], t["luc"], f"Tiệm đã trả lời một khách khác. Khách hỏi: {hoi[:300]}\nTrả lời: {chu[:500]}"))
@@ -1040,6 +1043,12 @@ def xin_loi(b: str, c: dict) -> None:
 def dat_nhap(b: str, cuoc: str, chu: str, vi_sao: str = "", den_so: int = 0, bot: str = "", kem: dict | None = None) -> None:
     den_so = den_so or kho.mot(b, "SELECT ifnull(max(so), 0) s FROM kh_tin WHERE cuoc=?", cuoc)["s"]
     kho.ghi(b, "INSERT OR REPLACE INTO bk_nhap(cuoc, bot, chu, vi_sao, den_so, luc, kem) VALUES(?,?,?,?,?,?,?)", cuoc, bot, chu, vi_sao[:500], den_so, kho.bay_gio(), json.dumps(kem, ensure_ascii=False) if kem else "")
+
+
+def dat_loi(b: str, cuoc: str, chu: str) -> None:
+    """Lời người vừa dặn Zero nói với khách này: thay mọi câu đang để sẵn, kể cả câu còn đang soạn dở."""
+    _ho.pop((b, cuoc), None)
+    dat_nhap(b, cuoc, chu, "Zero viết theo lời vừa dặn")
 
 
 def la_cau_san(b: str, cuoc: str, chu: str) -> bool:

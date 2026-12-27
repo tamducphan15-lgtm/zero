@@ -1,9 +1,10 @@
 """Tạo chatbot một mạch: chọn nơi trực, nối kênh, bot nói gì, thử, chọn cách trả lời. Chỉ giữ chỗ đang làm dở và ghép ba thứ đã có: kênh (`khach.py`), chuyên gia kèm tài liệu (`cong_su.py`), bot (`bot_khach.py`)."""
 import re
+from collections import defaultdict
 
 from fastapi import APIRouter, Body, Depends
 
-from .. import ghi_chu, kho, kiem_khach, nhat_ky, tai_lieu
+from .. import ghi_chu, kho, kiem_khach, nhat_ky, so_gia, tai_lieu
 from ..duong import bo, can, tuy
 from ..loi import Loi
 from . import bot_khach, cong_su, khach
@@ -115,13 +116,44 @@ async def _xong_tao(kieu: str = can(), gio: dict | None = tuy(), b: str = Depend
 O_CUA = {"giờ mở cửa": "gio", "địa chỉ": "dia_chi", "giao hàng": "giao", "khuyến mãi": "khac", "đặt bàn": "khac", "thanh toán": "khac", "chỗ để xe": "khac", "món và dị ứng": "khac", "đổi trả": "khac"}  # chuyện khách hay hỏi → ô nào ở bước 2
 _DAN_NHAU = re.compile(r"\b(xin loi|goi y|bao gia|nghe het|khach neu|khi khach|hoi truoc|nhan vien)\b")  # câu dặn người làm cách tiếp khách, không phải câu nói với khách
 _CHUYEN_BAN = re.compile(r"\b(ban thu|thu ban|ket qua|so voi (?:tuan|thang|hom)|doanh thu|ban chay|chay thu|hieu qua)\b|(?<!mua )(?<!lay )\b(?:them|tang|giam) \d+ (?:ly|phan|cai|don|khach|luot)\b")  # số liệu tiệm tự xem, không phải lời mời khách
+def _gop_gia(ghi: list[tuple[str, dict[str, tuple[str, float]], str]]) -> list[dict]:
+    """Giá của một món ghi ở nhiều nơi: [{chu, tu}], mỗi phần tử là một cách hiểu. Một phần tử là mọi nơi nói như nhau, hay bù cỡ cho nhau; từ hai trở lên là có nơi ghi khác, phải hỏi người.
+    `ghi`: (tên, {cỡ: (chữ gọi cỡ, giá)}, nơi ghi)."""
+    ra, gop = {}, []
+    for ten, co, tu in ghi:  # cỡ vừa một dòng, cỡ lớn một dòng ở cùng một trang là một lời
+        if gop and gop[-1][2] == tu and all(gop[-1][1].get(k, v)[1] == v[1] for k, v in co.items()):
+            gop[-1][1].update(co)
+        else:
+            gop.append((ten, dict(co), tu))
+    ghi = gop
+    for ten, co, tu in ghi:
+        if "" in co and any(co[""][1] in {g for k, (_, g) in khac.items() if k} for _, khac, _ in ghi if "" not in khac):
+            continue  # "Muối Mây 39.000" cạnh bảng có cỡ vừa 39.000: cùng một giá
+        het = dict(co)
+        for _, khac, _ in ghi:
+            for k, v in khac.items():
+                if k and "" not in het:
+                    het.setdefault(k, v)
+        thu = sorted(het, key=lambda k: list(so_gia._TEN_CO).index(k) if k in so_gia._TEN_CO else 9)
+        chu = f"{ten}: " + ", ".join(f"{het[k][0]} {bot_khach.tien_viet(het[k][1])}".strip() for k in thu)
+        ra.setdefault(tuple((k, het[k][1]) for k in thu), {"chu": chu, "tu": tu})
+    return list(ra.values())
+
+
+def _trai_so(a: str, b: str) -> bool:
+    """Hai câu cho khách nói cùng một điều (phí giao, giờ mở, giờ đóng) mà khác số. Phí theo hai quãng đường khác nhau thì không trái."""
+    km = [set(re.findall(r"(\d+(?:[.,]\d+)?)\s?km", c, re.I)) for c in (a, b)]
+    x, y = ({s.khoa: s.gia for s in [*so_gia.gio_trong_dong(c, "Giờ mở cửa" if so_gia.cac_gio(c) else ""), *(s for s in so_gia.phi_trong_dong(c, "Phí giao") if not (km[0] and km[1] and km[0] != km[1]))]} for c in (a, b))
+    return any(x[k] != y[k] for k in x.keys() & y.keys())
+
+
 TRAN_O = {"gio": 2, "dia_chi": 2, "giao": 4, "khac": 8}
 
 
 @router.get("/dien-ho", dependencies=[Depends(cong_su.quan)])
 def _dien_ho(b: str = Depends(bo)):
     """Chữ để sẵn trong các ô, lấy từ điều Zero đã biết về tiệm, cho người soát rồi mới lưu. Không cho bot dùng thêm trang Wiki nào.
-    Qua đúng bộ xét đang chặn bot nói chuyện trong nhà: dòng nào có dấu hiệu thì bỏ dòng đó cùng chỗ nó nói tới (`kiem_khach.loc_dong`), dòng còn lại vẫn phải nói đúng chuyện khách hay hỏi. `bo`: mỗi ô, trang nào có dòng chưa lấy và vì sao."""
+    Qua đúng bộ xét đang chặn bot nói chuyện trong nhà: dòng nào có dấu hiệu thì bỏ dòng đó cùng chỗ nó nói tới (`kiem_khach.loc_dong`), dòng còn lại vẫn phải nói đúng chuyện khách hay hỏi. `bo`: mỗi ô, trang nào có dòng chưa lấy và vì sao. `lech`: hai nơi ghi hai giá, hai phí, hai giờ thì không để cái nào vào ô, người chọn một."""
     ghi_chu.dong_bo(b)
     goc = ghi_chu.goc_tep(b)
     trang = [(h["ten"], h["duong"], "\n".join(bot_khach._dong_trang(ghi_chu._thu_doc(goc / h["duong"]) or ""))) for h in kho.doc(b, "SELECT ten, duong FROM ghi_chu WHERE duong LIKE ? ORDER BY duong", ghi_chu.WIKI + "/%")]
@@ -131,35 +163,63 @@ def _dien_ho(b: str = Depends(bo)):
             if not d["duong"].startswith(ghi_chu.WIKI + "/"):
                 tep[d["ten"]] = f"{tep.get(d['ten'], '')}\n{d['chu']}"
         trang = [*((ten, "", chu) for ten, chu in tep.items()), *trang]
-    sach, o, bo_ = [], {}, {}
+    goi, cua = defaultdict(set), []  # tệp Bảng giá và trang Wiki Bảng giá trùng tên thì phải gọi cho rõ là cái nào
+    sach, o, bo_, lech = [], {}, {}, []  # lech: chỗ hai nơi ghi khác nhau, để người chọn một: [{o, ten, chon: [{chu, tu}]}]
     for ten, duong, chu in trang:
         giu, thoi = kiem_khach.loc_dong(ten, bot_khach.NOI_WIKI.sub(r"\1", chu))
         sach.append((ten, "\n".join(giu)))
+        goi[ten].add("Wiki" if duong else "tệp")
+        cua.append(f"{'Wiki' if duong else 'tệp'} {ten}")
         hoi = kiem_khach.khach_hay_hoi(ten)
         if thoi and duong and not kiem_khach.chuyen_trong_nha(ten) and (cho := "ban" if "giá bán" in hoi else next((O_CUA[h] for h in hoi if h in O_CUA), "")):  # trang mang tên chuyện khách hay hỏi mà không lấy đủ: phải nói ra
             bo_.setdefault(cho, []).append({"ten": ten, "duong": duong, "vi_sao": thoi[0][1], "so": len(thoi), "ca": not giu})
 
+    tu_cua: dict[str, str] = {}
+
     def them(cho: str, dong: str, tu: str) -> None:
         x, chu = o.setdefault(cho, {"chu": [], "tu": []}), set(kiem_khach.gon(dong).split())
         cu = [set(kiem_khach.gon(d).split()) for d in x["chu"]]
+        if cho in ("gio", "giao") and (trai := next((d for d in x["chu"] if _trai_so(d, dong)), None) or (nhom := next((n for n in lech if n["o"] == cho and any(_trai_so(c["chu"], dong) for c in n["chon"])), None))):
+            if isinstance(trai, str):
+                nhom = {"o": cho, "ten": "Giờ mở cửa" if cho == "gio" else "Giao hàng", "chon": [{"chu": trai, "tu": tu_cua.get(trai, tu)}]}
+                x["chu"].remove(trai)
+                lech.append(nhom)
+            if all(kiem_khach.gon(c["chu"]) != kiem_khach.gon(dong) for c in nhom["chon"]):
+                nhom["chon"].append({"chu": dong, "tu": tu})
+            return
         trung = any(chu == c if cho == "ban" else len(chu & c) >= 0.7 * min(len(chu), len(c)) for c in cu)  # một ý ghi ở hai trang thì lấy một
         if not trung and len(x["chu"]) < TRAN_O.get(cho, 60):
             x["chu"].append(dong)
+            tu_cua[dong] = tu
             x["tu"] += [tu] if tu not in x["tu"] else []
-    mon, gia_mon = [], {}
-    for ten, chu in sach:
+    mon, gia_mon, ghi_gia = [], {}, {}
+    for i, (ten, chu) in enumerate(sach):
         for m in kiem_khach.doc_nguon(chu).mon if "giá bán" in kiem_khach.khach_hay_hoi(ten) else ():  # chỉ trang mang tên bảng giá, thực đơn
             if m.hang and m.gia:
                 mon.append(" ".join(m.tu))
                 gia_mon.setdefault(frozenset(m.tu), set()).update(m.gia)
-                them("ban", f"{m.ten}: " + (", ".join(f"{c.lower()} {bot_khach.tien_viet(g)}" for c, g in m.cot.items()) if len(m.cot) > 1 else bot_khach.tien_viet(m.gia[0])), ten)
+                ten_mon = kiem_khach._CO_CUOI.sub("", m.ten).strip(" :,(-") or m.ten
+                doc = {so_gia.ten_co(x.co): x.gia for x in so_gia.gia_trong_dong(m.dong, so_gia.SoMon({ten_mon: ten_mon}))} if len(m.cot) < 2 else {}
+                co_ten = m.cot if len(m.cot) > 1 else doc or {"": m.gia[0]}
+                ghi_gia.setdefault(kiem_khach.gon(ten_mon), []).append((ten_mon, {next(iter(kiem_khach.cac_co(c)), kiem_khach.gon(c)): (c.lower(), g) for c, g in co_ten.items()}, cua[i] if len(goi[ten]) > 1 else ten))
+    dan = [("điều đã dặn Zero", f"{d['ten']}: {d['chu']}" if d["ten"] else d["chu"]) for d in bot_khach._dieu_tiem(b, "") if d["loai"] in bot_khach.CHO_KHACH]
+    so_mon = so_gia.SoMon({v[0][0]: v[0][0] for v in ghi_gia.values()})
+    for ten, chu in dan:  # điều đã dặn nói giá khác bảng giá thì cũng phải hỏi, không lặng lẽ bỏ
+        for x in so_gia.gia_trong_dong(chu, so_mon):
+            if not x.ngo and x.ten in ghi_gia:
+                ghi_gia[x.ten].append((ghi_gia[x.ten][0][0], {x.co: (so_gia.ten_co(x.co), x.gia)}, ten))
+    for ghi in ghi_gia.values():
+        if len(cach := _gop_gia(ghi)) == 1:
+            them("ban", cach[0]["chu"], cach[0]["tu"])
+        elif cach:
+            lech.append({"o": "ban", "ten": ghi[0][0], "chon": cach})
+
     def lech_gia(dong: str) -> bool:
         """Câu nói một giá khác bảng giá: để cả hai vào là bot gặp hai giá cho một món."""
         tu, so = set(kiem_khach.gon(dong).split()), {float(re.sub(r"\D", "", x)) for x in re.findall(r"\d{1,3}(?:[.,]\d{3})+", dong)}
         khop = [g for k, g in gia_mon.items() if k and k <= tu]
         return bool(so and khop) and not so <= set().union(*khop)
 
-    dan = [("điều đã dặn Zero", f"{d['ten']}: {d['chu']}" if d["ten"] else d["chu"]) for d in bot_khach._dieu_tiem(b, "") if d["loai"] in bot_khach.CHO_KHACH]
     for ten, chu in [*dan, *sach]:
         cua_trang = {O_CUA[h] for h in kiem_khach.khach_hay_hoi(ten) if h in O_CUA}
         for dong in (re.sub(r"^[-*>\s]+|(?<=: )[-*] ", "", d).strip() for d in chu.split("\n") if not d.startswith("#")):
@@ -168,4 +228,4 @@ def _dien_ho(b: str = Depends(bo)):
             if cho := next(iter(cua_trang)) if len(cua_trang) == 1 else next((O_CUA[h] for h in kiem_khach.khach_hay_hoi(dong) if h in O_CUA), ""):  # "Miễn phí trong 2 km" ở trang Giao hàng là chuyện giao hàng, không phải khuyến mãi
                 them(cho, dong[:200], ten)
     x = kho.mot(b, "SELECT dat ->> '$.shop' shop FROM bk_bot WHERE xoa=0 ORDER BY rowid LIMIT 1") or kho.mot("", "SELECT ten shop FROM bo_nao WHERE ma=?", b)
-    return {"shop": x["shop"], "o": {k: {"chu": ("\n" if k in ("ban", "khac") else ". ").join(v["chu"]), "tu": v["tu"][:2]} for k, v in o.items()}, "bo": bo_}
+    return {"shop": x["shop"], "o": {k: {"chu": ("\n" if k in ("ban", "khac") else ". ").join(v["chu"]), "tu": v["tu"][:2]} for k, v in o.items() if v["chu"]}, "bo": bo_, "lech": lech}

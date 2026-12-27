@@ -92,16 +92,18 @@ a.nut-chu { text-decoration: none; }
 .tep-cong-cu .nut-hinh { width: 40px; height: 40px; }
 
 /* bảng tính */
-.tep-than.day-o { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.tep-than.day-o { padding: 0; display: flex; flex-direction: column; overflow: hidden; container-type: inline-size; }
 .tep-bang { flex: 1; min-height: 0; overflow: auto; }
-.tep-bang table { width: max-content; border-collapse: separate; border-spacing: 0; font-size: var(--fs-14); line-height: 1.45; }
-.tep-bang :is(th, td) { padding: 4px 8px; border: solid var(--border); border-width: 0 1px 1px 0; max-width: 60ch; overflow-wrap: break-word; vertical-align: top; }
+/* Cột chữ rộng tới đâu tính theo khung: chừa chỗ cho mọi cột số, và luôn đủ chỗ cho cột số đầu tiên. Chữ dài hơn thì xuống dòng */
+.tep-bang table { --o-tran: min(60ch, max(88px, min((100cqw - 140px) / var(--truoc), max(112px, (100cqw - 40px - 96px * var(--cot-so)) / var(--cot-chu))))); width: max-content; border-collapse: separate; border-spacing: 0; font-size: var(--fs-14); line-height: 1.45; }
+.tep-bang :is(th, td) { padding: 4px 8px; border: solid var(--border); border-width: 0 1px 1px 0; max-width: var(--o-tran); overflow-wrap: break-word; vertical-align: top; }
 .tep-bang td { white-space: pre-wrap; min-width: 6ch; }
 .tep-bang th { position: sticky; z-index: 1; background: var(--bg3); color: var(--text2); font-size: var(--fs-12); font-weight: var(--fw-500); text-align: center; }
 .tep-bang thead th { top: 0; }
 .tep-bang tr > th:first-child { left: 0; z-index: 2; min-width: 40px; }
 .tep-bang thead th:first-child { z-index: 3; }
-.tep-bang .phai { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tep-bang .phai { text-align: right; max-width: min(var(--o-tran), 120px); } /* tên cột số */
+.tep-bang .so { max-width: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tep-bang .dam { font-weight: var(--fw-600); }
 .day-o > .nho { padding: var(--space-6) var(--space-12); }
 .tep-the-trang { flex: none; display: flex; gap: var(--space-2); padding: var(--space-4) var(--space-8); border-top: 1px solid var(--border); overflow-x: auto; scrollbar-width: thin; }

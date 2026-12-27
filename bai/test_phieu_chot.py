@@ -1,5 +1,6 @@
 """Phiếu chốt sau khi nạp: mỗi chỗ lệch bấm một lần là Wiki, điều đã dặn, điều bot biết đổi cùng lúc, hoàn tác một lần. Chuyện riêng thì nói ai đang xem được, để sang bộ não riêng; câu trả lời đã từ chối kể thì bước cũng không hiện."""
 import json
+import threading
 from pathlib import Path
 
 import pytest
@@ -255,13 +256,6 @@ def test_ban_moi_chi_thay_dung_ve_noi_cung_dieu(cu, moi, thua):
         assert phieu_chot._thay_ve(cu, thua, moi).count("đ") == cu.count("đ")
 
 
-def test_bang_gia_cua_bot_doi_theo_dong_khong_chac_thi_chi_ra():
-    bang = "| Món | Vừa | Lớn |\n| Muối Mây | 39.000 | 45.000 |\n| Muối Mây dừa | 39.000 | 47.000 |\n| Trà đào | 39.000 | 45.000 |"
-    moi, con = phieu_chot._bang_gia(bang, "Muối Mây cỡ vừa 39.000 đ, lớn 45.000 đ", "Muối Mây cỡ vừa 42.000 đ, lớn 48.000 đ")
-    assert "| Muối Mây | 42.000 | 48.000 |" in moi and "| Muối Mây dừa | 39.000 | 47.000 |" in moi and "| Trà đào | 39.000 | 45.000 |" in moi
-    assert con == ["Muối Mây dừa | 39.000 | 47.000"]
-
-
 def test_hai_dieu_khac_nhau_thi_co_nut_giu_ca_hai_va_khong_dung_dieu_da_dan(p, tam, nao):  # noqa: F811
     goc, d = kho.thu_muc_tep(nao), "Wiki/Giao hàng.md"
     wiki.ghi_trang(nao, kho.ma_moi(), "Giao hàng", "quy_dinh", [{"chu": GIAO, "trich": GIAO}], "Lời Tâm", None, trang_moi=True)
@@ -348,3 +342,59 @@ def test_de_rieng_chi_bo_phan_them_thi_ban_chup_truoc_do_con_nguyen(tam, nao):
     r = tam.http.post(P + "/de-rieng", json={"tin": tin, "duong": [d]}).json()
     assert r["ve_truoc"] == ["Nội quy ca"] and r["lien_ket"] == 1
     assert "báo trước" in tam.http.get(f"/s/{truoc['dia_chi']}/mo/noi-dung").text and tam.http.get(f"/s/{sau['dia_chi']}/mo/noi-dung").status_code == 404
+
+
+def test_bam_luu_dung_luc_nguoi_khac_dang_chot_thi_khong_mat_dong_vua_viet(tam, nhi, nap, nao, monkeypatch):
+    """Nhi thấy "Đã lưu" thì chữ phải còn. Không kịp thì Nhi phải được báo tệp vừa đổi."""
+    d, x, ra = "Wiki/Giờ mở cửa.md", _dong(tam, nap["tin"])[0], []
+    chu, moc = nap["tep"][0].read_text("utf-8"), tam.goi("GET", f"/api/tep/moc?duong={d}")["moc"]
+    luu = threading.Thread(target=lambda: ra.append(tam.http.put("/api/tep/chu", json={"duong": d, "chu": chu + "- Dòng Nhi vừa viết\n", "moc": moc})))
+    that = ghi_chu.ghi_tep
+
+    def ghi(*a):
+        if not ra and not luu.is_alive():
+            luu.start()
+            luu.join(1)
+        return that(*a)
+    monkeypatch.setattr(ghi_chu, "ghi_tep", ghi)
+    monkeypatch.setattr(wiki, "ghi_tep", ghi)
+    tam.goi("POST", P, tin=nap["tin"], khoa=x["khoa"], giu="moi")
+    luu.join(10)
+    assert ra[0].status_code == 409 and "vừa được sửa ở nơi khác" in ra[0].json()["loi"] or "Dòng Nhi vừa viết" in nap["tep"][0].read_text("utf-8")
+
+
+def test_trang_da_sang_bo_nao_rieng_thi_ban_con_mo_o_may_khac_khong_dua_no_ve_cho_chung(tam, nao):
+    goc, tin, d = kho.thu_muc_tep(nao), kho.ma_moi(), "Wiki/Khôi vay.md"
+    wiki.ghi_trang(nao, tin, "Khôi vay", "kien_thuc", [{"chu": c[2:], "trich": c[2:]} for c in KIN.splitlines()], "Lời Tâm", None, trang_moi=True)
+    chu = (goc / d).read_text("utf-8") + "- Nhi viết thêm\n"
+    assert tam.http.post(P + "/de-rieng", json={"tin": tin, "duong": [d]}).status_code == 200
+    r = tam.http.put("/api/tep/chu", json={"duong": d, "chu": chu, "moc": None})
+    assert r.status_code == 409 and "bộ não riêng" in r.json()["loi"] and "chuyện riêng" in r.json()["loi"] and not (goc / d).exists()
+    assert tam.http.post("/api/tep/ban", json={"duong": d, "chu": chu}).status_code == 409  # cất thành bản trước thì ai cũng mở ra đọc được
+    r = tam.http.put("/api/tep/chu", json={"duong": d, "chu": "- Nhắc Khôi mang áo mưa\n", "moc": None})
+    assert r.status_code == 200  # chữ mới, không có chuyện riêng thì vẫn viết được
+    (goc / d).unlink()
+
+
+def test_trang_chung_da_go_dong_rieng_thi_giu_ban_cua_toi_khong_dua_dong_do_ve(tam, nao):
+    goc, tin, d = kho.thu_muc_tep(nao), kho.ma_moi(), "Wiki/Ca sáng.md"
+    wiki.ghi_trang(nao, kho.ma_moi(), "Ca sáng", "quy_dinh", [{"chu": "Ca sáng vào lúc 6 giờ", "trich": "Ca sáng vào lúc 6 giờ"}], "Lời Tâm", None, trang_moi=True)
+    y = "Chuyện này chưa nói cho cả đội biết, anh Phong đòi 380 triệu"
+    wiki.ghi_trang(nao, tin, "Ca sáng", "quy_dinh", [{"chu": y, "trich": y}], "Lời Tâm", None)
+    cu = (goc / d).read_text("utf-8")
+    assert tam.http.post(P + "/de-rieng", json={"tin": tin, "duong": [d]}).json()["ve_truoc"] == ["Ca sáng"]
+    assert tam.http.put("/api/tep/chu", json={"duong": d, "chu": cu, "moc": None}).status_code == 409 and "Phong" not in (goc / d).read_text("utf-8")
+    sach = (goc / d).read_text("utf-8") + "- Nhớ bật máy pha trước 15 phút\n"
+    assert tam.http.put("/api/tep/chu", json={"duong": d, "chu": sach, "moc": None}).status_code == 200
+
+
+def test_cho_den_khong_ghi_duoc_thi_noi_dung_la_cho_den(tam, nao, monkeypatch):
+    goc, tin, d = kho.thu_muc_tep(nao), kho.ma_moi(), "Wiki/Khôi nợ.md"
+    wiki.ghi_trang(nao, tin, "Khôi nợ", "kien_thuc", [{"chu": c[2:], "trich": c[2:]} for c in KIN.splitlines()], "Lời Tâm", None, trang_moi=True)
+    that = Path.write_bytes
+    monkeypatch.setattr(Path, "write_bytes", lambda self, *a: (_ for _ in ()).throw(PermissionError(13, "Permission denied")) if "Khôi nợ" in self.name else that(self, *a))
+    r = tam.http.post(P + "/de-rieng", json={"tin": tin, "duong": [d]})
+    assert r.status_code == 409 and "không ghi được vào bộ não" in r.json()["loi"] and "chương trình khác" not in r.text
+    assert (goc / d).is_file() and [x["duong"] for x in phieu_chot._kin(nao, tin)] == [d]
+    monkeypatch.undo()
+    assert tam.http.post(P + "/de-rieng", json={"tin": tin, "duong": [d]}).status_code == 200

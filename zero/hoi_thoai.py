@@ -4,7 +4,7 @@ import re
 import time
 import unicodedata
 from contextlib import contextmanager, nullcontext
-from itertools import takewhile
+from itertools import islice, takewhile
 
 from . import cach_lam, hoc, kho, luot, telegram, viec_dai
 from . import nguoi as nguoi_
@@ -29,55 +29,103 @@ def danh_sach(bo_nao: str, nguoi: str, tim: str = "", chuyen_gia: str = "", kho_
         tham.append(chuyen_gia)
     if kho_ == "cat" or not tu and not kho_:
         lenh += f" AND ifnull(x.cat_luc, ''){'<>' if kho_ else '='}''"
-    khop = _tin_khop(bo_nao, tim) if tu else {}
+    khop = _cuoc_khop(bo_nao, tim) if tu else {}
     if tu:
-        lenh += " AND (instr(bo_dau(h.ten), ?)>0 OR h.ma IN (SELECT value FROM json_each(?)))"
-        tham += [tu, json.dumps([*khop])]
+        lenh += " AND h.ma IN (SELECT value FROM json_each(?))"
+        tham.append(json.dumps([*khop]))
     ra = [{**h, "ten": h["ten"] or TEN_TRONG, **{k: bool(h[k]) for k in ("dang_chay", "chua_doc", "ghim", "viec")}, "nguoi": "" if h["nguoi"] == nguoi else (nguoi_.theo_ma(h["nguoi"]) or {"ten": "Người đã gỡ"})["ten"]} for h in kho.doc(bo_nao, lenh + " ORDER BY ifnull(x.ghim, 0) DESC, h.luc DESC, h.rowid DESC", *tham)]
-    khop_chu = [h for h in ra if h["ma"] in khop and tu not in kho.bo_dau(h["ten"])]
-    for i, h in enumerate(khop_chu):  # chỗ khớp trong nội dung, bấm là mở đúng tin đó. Chữ thường gặp ra hàng trăm cuộc: chỉ cắt đoạn cho 100 cuộc đầu
-        t = khop[h["ma"]]
+    if tu:
+        ra = sorted(({**h, "lech_dau": khop[h["ma"]][0][0]} for h in ra), key=lambda h: khop[h["ma"]][0])
+    for i, h in enumerate([h for h in ra if tu and khop[h["ma"]][1]]):  # chỗ khớp trong nội dung, bấm là mở đúng tin đó. Chữ thường gặp ra hàng trăm cuộc: chỉ cắt đoạn cho 100 cuộc đầu
+        t = khop[h["ma"]][1]
         h |= {"tin": t["ma"], **({"doan": _doan(t["chu"], tim)} if i < 100 else {})}
     return ra
 
 
 _TRINH_BAY = re.compile(r"```[\w-]*|\|(?:\s*:?-+:?\s*\|)+|\||^\s*(?:#+|>|[-+*]) |\*{2,}|`|(?<![\w)])[*_]+(?=\S)|(?<=\S)[*_]+(?![\w(])|\[(?=[^\]]*\]\()|\]\([^)]*\)", re.M)
+TEN_CUM, TEN_TU, CHU_CUM, CHU_TU, RAI = range(5)  # khớp ở đâu, tốt trước: cả cụm hay đủ từ ở tên, cả cụm hay đủ từ trong một tin, mỗi từ một nơi trong cuộc
 
 
-def _dung_dau(chu: str, tim: str) -> int:
-    """Chỗ khớp cả dấu, -1 là không có. Người gõ không dấu thì mọi chỗ đều như nhau."""
-    tim = unicodedata.normalize("NFC", tim.strip()).lower()
-    return -1 if tim == kho.bo_dau(tim) else unicodedata.normalize("NFC", chu).lower().find(tim)
+class _Tim:
+    """Chữ người gõ: cả cụm, và từng từ khi có từ hai từ trở lên. Mỗi từ một bit, `du` là đủ mọi từ. `tu_dau`: từ nào gõ có dấu thì kèm mẫu còn dấu."""
+    def __init__(self, tim: str):
+        self.dau = unicodedata.normalize("NFC", tim.strip()).lower()
+        self.cum = kho.bo_dau(self.dau)
+        tu = {kho.bo_dau(t): t for t in self.dau.split()}
+        mau = lambda t: re.compile(r"(?<!\w)" + re.escape(t))  # noqa: E731, từ phải khớp từ đầu chữ, kẻo "an" ra mọi cuộc có "bàn"
+        self.tu = [(t, mau(t)) for t in tu] if len(tu) > 1 else []
+        self.tu_dau = [mau(t) if t != k else None for k, t in tu.items()]
+        self.co_dau, self.du = any(self.tu_dau), (1 << len(self.tu)) - 1 or -1
+
+    def co(self, gon: str) -> int:
+        return sum(1 << i for i, (t, m) in enumerate(self.tu) if t in gon and (f" {t}" in gon or m.search(gon)))
+
+    def dung(self, chu: str, co: int) -> int:
+        """Trong các từ `co`, từ nào đúng cả dấu người gõ."""
+        chu = unicodedata.normalize("NFC", chu).lower() if self.co_dau else ""
+        return sum(1 << i for i, t in enumerate(self.tu_dau) if co >> i & 1 and (not t or t.search(chu))) if self.co_dau else co
+
+    def hang(self, chu: str, o_ten: bool) -> tuple[tuple[bool, int] | None, int]:
+        """(thứ hạng khi khớp trọn: lệch dấu, khớp ở đâu; các từ có mặt)."""
+        gon = kho.bo_dau(chu)
+        if self.cum in gon:
+            return (self.co_dau and self.dau not in unicodedata.normalize("NFC", chu).lower(), TEN_CUM if o_ten else CHU_CUM), self.du
+        co = self.co(gon)
+        return ((self.dung(chu, co) != co, TEN_TU if o_ten else CHU_TU) if co == self.du else None), co
 
 
-def _tin_khop(bo_nao: str, tim: str) -> dict[str, dict]:
-    """Mỗi cuộc một tin khớp: tin mới nhất khớp cả dấu ("sữa"), không có thì tin mới nhất khớp khi bỏ dấu ("sửa"). Chỉ xét cuộc thường: phòng Team, phiên Code, và bản đã cất của một câu hỏi thì không."""
-    ra, dung = {}, set()  # +hoi_thoai: đọc cả bảng một lượt, nhanh hơn nhảy theo chỉ mục rồi xếp lại
-    for t in kho.doc(bo_nao, "SELECT hoi_thoai, ma, chu FROM tin WHERE +hoi_thoai IN (SELECT ma FROM hoi_thoai WHERE loai='') AND instr(bo_dau(chu), ?)>0 ORDER BY so DESC", kho.bo_dau(tim.strip())):
-        d = _dung_dau(t["chu"], tim) >= 0
-        if t["hoi_thoai"] not in ra or d and t["hoi_thoai"] not in dung:
-            ra[t["hoi_thoai"]] = t
-        if d:
-            dung.add(t["hoi_thoai"])
+def _cuoc_khop(bo_nao: str, tim: str) -> dict[str, tuple[tuple[bool, int], dict | None]]:
+    """Cuộc nào khớp: (thứ hạng, tin khớp nhất, trống khi khớp ngay ở tên). Đúng dấu đứng trên lệch dấu. Chỉ xét cuộc thường: phòng Team, phiên Code, và bản đã cất của một câu hỏi thì không."""
+    q, ra, rai = _Tim(tim), {}, {}
+    for h in kho.doc(bo_nao, "SELECT ma, ten FROM hoi_thoai WHERE loai=''"):
+        hang, co = q.hang(h["ten"], True)
+        if hang:
+            ra[h["ma"]] = hang, None
+        rai[h["ma"]] = [q.dung(h["ten"], co) if co else 0, 0, None]  # các từ đã thấy trong cả cuộc, số từ nhiều nhất trong một tin, tin đó
+    with kho.mo(bo_nao) as con:
+        cac_tin = con.execute("SELECT hoi_thoai, ma, chu FROM tin ORDER BY so DESC").fetchall()
+    for t in cac_tin:
+        ma = t["hoi_thoai"]
+        if ma not in rai or ma in ra and ra[ma][0] <= (False, CHU_CUM):
+            continue  # tin cũ hơn không thể khớp tốt hơn
+        hang, co = q.hang(t["chu"], False)
+        if hang and (ma not in ra or hang < ra[ma][0]):
+            ra[ma] = hang, t
+        r = rai[ma]
+        if not hang and (co & ~r[0] or co.bit_count() > r[1]):
+            dung = q.dung(t["chu"], co)
+            r[0] |= dung
+            if dung.bit_count() > r[1]:
+                r[1:] = dung.bit_count(), t
+    for ma, (co, _, t) in rai.items():
+        if t and co == q.du and (ma not in ra or ra[ma][0] > (False, RAI)):
+            ra[ma] = (False, RAI), t
     return ra
+
+
+def _cho_khop(chu: str, tim: str) -> int:
+    """Chỗ đáng xem nhất: cả cụm đúng dấu, cả cụm, rồi chỗ có nhiều từ đứng gần nhau nhất. -1 là không có."""
+    q, gon = _Tim(tim), kho.bo_dau(chu)
+    nfc = unicodedata.normalize("NFC", chu).lower()
+    if q.co_dau and (i := nfc.find(q.dau)) >= 0 or (i := gon.find(q.cum)) >= 0:
+        return i
+    cac = [(m.start(), so) for so, (_, t) in enumerate(q.tu) for m in islice(t.finditer(gon), 200)]
+    dau = {m.start() for t in q.tu_dau if t for m in t.finditer(nfc)}
+    return max((i for i, _ in cac), key=lambda i: (len({so for j, so in cac if i <= j < i + 120}), sum(i <= j < i + 120 for j in dau), -i), default=-1)
 
 
 def _doan(chu: str, tim: str) -> str:
     """Một dòng quanh chỗ khớp, cắt ở hết một chữ, bỏ ký hiệu trình bày như ** và |. Khớp ngay trong ký hiệu thì để nguyên."""
-    chu, tu = unicodedata.normalize("NFC", chu), kho.bo_dau(tim.strip())
-
-    def cho(c: str) -> int:
-        i = _dung_dau(c, tim)
-        return kho.bo_dau(c).find(tu) if i < 0 else i
-    i = cho(chu)
-    khuc = chu[max(i - 90, 0):i + len(tu) + 300]
+    chu, dai = unicodedata.normalize("NFC", chu), len(tim.strip())
+    i = max(_cho_khop(chu, tim), 0)
+    khuc = chu[max(i - 90, 0):i + dai + 300]
     sach = _TRINH_BAY.sub(lambda m: " " if m[0][0] in "|`" else "", khuc)
-    khuc = " ".join((sach if tu in kho.bo_dau(sach) else khuc).split())
-    k = max(cho(khuc), 0)
+    khuc = " ".join((sach if _cho_khop(sach, tim) >= 0 else khuc).split())
+    k = max(_cho_khop(khuc, tim), 0)
     dau = khuc.find(" ", k - 30, k) + 1 or k if k > 30 else 0
-    ra = khuc[dau:k + len(tu) + 160]
-    con = len(khuc) > dau + len(ra) or len(chu) > i + len(tu) + 300
-    return ("…" if dau or i > 90 else "") + (ra.rsplit(" ", 1)[0] if con and " " in ra[k - dau + len(tu):] else ra) + ("…" if con else "")
+    ra = khuc[dau:k + dai + 160]
+    con = len(khuc) > dau + len(ra) or len(chu) > i + dai + 300
+    return ("…" if dau or i > 90 else "") + (ra.rsplit(" ", 1)[0] if con and " " in ra[k - dau + dai:] else ra) + ("…" if con else "")
 
 
 def tao(bo_nao: str, nguoi: str, chuyen_gia: str = "", loai: str = "", ten: str = "") -> str:

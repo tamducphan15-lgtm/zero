@@ -215,7 +215,7 @@ def _cong_cu_ung_dung(bo_nao: str, buoc: list[dict]) -> str:
 async def nguoi_soat(ban: "kiem.LuotXong", nghi: list[dict], model: str, ke: str = "", bai_hoc: str = "", ten: str = "Tâm", tep_moi: list = (), vao_vet: dict | None = None, them: str = "", da_biet: str = "", trang: str = "", xung: str = "", **may) -> dict:
     """Model khác đọc câu trả lời cùng bằng chứng, trả về {dat, vi_sao, trich}. `Zero do --cham` gọi thẳng vào đây để đo chính người soát. `may`: bo_nao, vet, tru của `hoi_json`."""
     buoc = "\n".join(f"- {b['nhan']} [{ {'xong': 'xong', 'tu_choi': 'người dùng không cho, CHƯA làm'}.get(b['trang_thai'], 'HỎNG') }] "
-                     f"gửi: {gon(json.dumps(b['tham_so'], ensure_ascii=False), 1500)}\n  kết quả: {gon(str(b['ket_qua']), 4000)}" for b in [*ban.truoc, *ban.buoc]) + them
+                     f"gửi: {gon(json.dumps(b['tham_so'], ensure_ascii=False), 1500)}\n  kết quả: {gon(str(b['ket_qua']), 20_000 if b['ten'] == 'mcp__zero__viec_cua_toi' else 4000)}" for b in [*ban.truoc, *ban.buoc]) + them
     tep = "\n".join(f"- {t.relative_to(ban.thu_muc).as_posix()} ({t.stat().st_size} byte)" for t in tep_moi)
     async with asyncio.timeout(CHO_CHAM):
         ra = await dong_co.hoi_json("\n\n".join([
@@ -241,6 +241,8 @@ def _tren_trang(l: "luot.Luot") -> str:
     ra = [f"Thẻ \"{t['nhan']}\", người dùng {_BAM.get(t['trang_thai'], 'chưa bấm')}. Nội dung thẻ: {gon(t['tham_so'], 3000)}"
           for t in kho.doc(l.bo_nao, "SELECT nhan, trang_thai, tham_so FROM the WHERE hoi_thoai=? AND tin IN (SELECT ma FROM tin WHERE tra_loi_cho=?) ORDER BY rowid", l.hoi_thoai, l.hoi["ma"])]
     tep = l.vet.get("mang", {}).get("tep", [])
+    if gia := l.vet.get("mang", {}).get("gia_moi"):
+        ra.append(f"Dưới câu này: thẻ {gia['doi']}, kể {gia['so']} chỗ của tiệm còn ghi số cũ, bấm một lần là đổi hết và lấy lại được")
     ra += [f"Dưới câu này: tệp {t['duong']} " + ("đã xoá, có nút Lấy lại, bấm là tệp về chỗ cũ" if t.get("rac") else "đã sửa, có nút Hoàn tác để về bản trước") for t in tep if t.get("rac") or t.get("ban")]
     if not any(t.get("rac") for t in tep) and any(b["ten"] == "Bash" and quyen._XOA.search(str(b["tham_so"].get("command", ""))) for b in l.buoc.values()):
         ra.append("Dưới câu này không có nút Lấy lại nào: lệnh xoá vừa chạy không có bản nào được giữ")

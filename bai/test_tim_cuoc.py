@@ -43,6 +43,49 @@ def test_doan_khop_doc_duoc_va_dung_dau_thang(tam, cuoc):
     assert "doan" not in tim(tam, "chuyen may")["Chuyện máy"]  # khớp ngay ở tên
 
 
+@pytest.fixture(scope="module")
+def sua_bao_loc(cuoc):
+    """Năm cuộc cùng có hai từ "đổi", "sữa", mỗi cuộc một kiểu, dựng ngược thứ tự phải ra."""
+    cuoc("Chuyện đội ca", "Ai sửa máy?", "Đội sửa chữa tới lúc 8 giờ.")  # khớp cả cụm nhưng sai dấu
+    cuoc("Hai nơi", "Có nên đổi không?", "Dạ nên.", "Vậy sữa thì sao?", "Dạ giữ nguyên.")
+    cuoc("Tin rải", "Hỏi", "Muốn đổi thì gọi trước cho nơi giao sữa.")
+    cuoc("Nguyên cụm", "Hỏi", "Tuần sau đổi sữa cho rẻ.")
+    cuoc("Đổi nhà cung cấp sữa", "Bảo Lộc báo giá bao nhiêu?", "Sữa Bảo Lộc 36.000 đ một lít, rẻ hơn chỗ cũ 2.000 đ.")
+
+
+def test_du_moi_tu_la_ra_khong_can_lien_nhau_khong_can_dau(tam, sua_bao_loc):
+    ten = lambda chu: [c["ten"] for c in tam.goi("GET", f"/api/hoi-thoai?tim={chu}")]  # noqa: E731
+    assert ten("đổi sữa") == ["Đổi nhà cung cấp sữa", "Nguyên cụm", "Tin rải", "Hai nơi", "Chuyện đội ca"]
+    assert ten("doi sua")[0] == "Đổi nhà cung cấp sữa" and set(ten("doi sua")) == set(ten("đổi sữa"))
+    assert ten("sữa bảo lộc rẻ hơn") == ["Đổi nhà cung cấp sữa"] == ten("rẻ sữa hơn lộc bảo")
+    assert ten("đổi sữa zzz") == []
+    c = tim(tam, "sữa bảo lộc rẻ hơn")["Đổi nhà cung cấp sữa"]
+    assert "Sữa Bảo Lộc 36.000 đ một lít, rẻ hơn" in c["doan"] and c["tin"]
+
+
+def test_ctrl_k_va_trang_moi_cuoc_ra_cung_thu_tu_va_boi_dam_tung_tu(p, sua_bao_loc):  # noqa: F811
+    p.goto("/#/cac-cuoc")
+    p.get_by_placeholder("Tìm trong các cuộc").fill("đổi sữa")
+    dong = p.locator(".ht-day .ht-dong")
+    expect(dong).to_have_count(5)
+    trang = [t.split("\n")[0] for t in p.locator(".ht-day .ht-ten").all_inner_texts()]
+    expect(dong.filter(has_text="Tin rải").locator("mark")).to_have_text(["đổi", "sữa"])
+    expect(dong.filter(has_text="Nguyên cụm").locator("mark")).to_have_text(["đổi sữa"])
+    p.keyboard.press("Control+k")
+    p.keyboard.type("đổi sữa")
+    nhanh = p.locator(".tim-nhanh [role=option]")
+    expect(nhanh.filter(has_text="Tin rải").locator("mark")).to_have_text(["đổi", "sữa"])
+    assert [t for t in p.locator(".tim-nhanh [role=option] > span:first-of-type").all_inner_texts() if t in trang] == trang
+    nhanh.filter(has_text="Tin rải").click()
+    p.wait_for_function("CSS.highlights.has('tim-thay')")
+    assert [t for t, thay in p.evaluate(KHOP) if thay] == ["đổi", "sữa"]
+
+
+def test_tim_wiki_cung_khong_can_lien_nhau(tam):
+    tam.http.put("/api/tep/len?duong=Wiki/Cách đổi vị cho sữa chua.md", content="Nội dung khác hẳn.")
+    assert [t["ten"] for t in tam.goi("GET", "/api/wiki?q=đổi sữa")["ds"]] == ["Cách đổi vị cho sữa chua"]
+
+
 def test_ban_da_cat_cua_mot_cau_hoi_khong_lot_vao_ket_qua(tam, cuoc):
     ma = cuoc("Cuộc đang xem", "Hỏi", "Bản mới nói về trà lài.")
     cu = cuoc("Cuộc đang xem", "Hỏi", "Bản cũ nói về trà atisô.")

@@ -591,7 +591,7 @@ CONG_CU = [mt.Tool(name="viec_cua_toi", description=(
     "Sổ riêng của NGƯỜI DÙNG: việc họ tự làm, lịch hẹn của họ, thói quen của họ. Dùng cho: 'nhắc tôi ...', 'mai 3 giờ chiều hẹn thợ', 'thêm việc gọi ngân hàng', 'xong việc ... rồi', 'dời hẹn ...', "
     "'hôm nay tập thể dục rồi', 'hôm nay tôi có gì'. Ở đây Zero chỉ ghi và nhắc. Việc mà ZERO phải tự làm khi tới giờ (lập báo cáo, tóm tắt, theo dõi, kiểm tra) thì là `dat_viec`, không phải công cụ này."),
     inputSchema={"type": "object", "required": ["lam"], "properties": {
-        "lam": _o("xem: xem mọi mục đang có. them: thêm mục mới. sua: đổi tên, dời giờ, sửa. xong: đánh dấu đã làm. chua_xong: bỏ dấu. bo: xoá mục.", enum=["xem", "them", "sua", "xong", "chua_xong", "bo"]),
+        "lam": _o("xem: mọi mục đang có và việc vừa xong, kèm ghi chú, bước đã xong, bước còn lại. them: thêm mục mới. sua: đổi tên, dời giờ, sửa. xong: đánh dấu đã làm. chua_xong: bỏ dấu. bo: xoá mục.", enum=["xem", "them", "sua", "xong", "chua_xong", "bo"]),
         "loai": _o("viec: điều cần làm một lần hoặc lặp, có hoặc không có hạn. hen: có mặt ở đâu, gặp ai, vào giờ nào. thoi_quen: điều muốn đều đặn mỗi ngày hay vài ngày một tuần để giữ chuỗi, không nhắc giờ. "
                    "Muốn được nhắc mỗi ngày thì là viec có lap.", enum=list(LOAI)),
         "ten": _o("Tên mục, ngắn, bỏ chữ 'nhắc tôi' và phần giờ. Khi sửa, đánh dấu, bỏ: tên hoặc vài chữ trong tên mục đang có."),
@@ -612,7 +612,7 @@ def loi_dan(bo_nao: str, nguoi_: dict) -> str:
     t = nguoi_["ten"]
     return (f"\n## Việc của {t} và việc của Zero\n- Hỏi trước hết: tới lúc đó AI làm? {t} làm, {t} có mặt, {t} muốn nhớ: `viec_cua_toi`. Zero phải tự làm ra thứ gì: `dat_viec`. Có chữ \"nhắc\" hay có giờ không nói lên điều này.\n"
             f"- {t} kể đã làm xong một điều có trong sổ, muốn dời, muốn bỏ: `viec_cua_toi` luôn, không hỏi lại. Kết quả nói có mấy mục giống nhau thì mới hỏi.\n"
-            f"- Hỏi \"hôm nay tôi có gì\", \"tuần này bận gì\": `viec_cua_toi` với lam là xem.\n")
+            f"- Hỏi \"hôm nay tôi có gì\", \"tuần này bận gì\": `viec_cua_toi` với lam là xem. Câu về người thân, quà, ngày kỷ niệm, giấy tờ, việc đang dở, còn thiếu gì cũng xem sổ này trước khi trả lời, dù trí nhớ hay cuộc cũ đã nói tới: chỉ sổ ghi bước nào đã xong.\n")
 
 
 def mot_dong(r: dict, ma: bool = False) -> str:
@@ -628,6 +628,13 @@ def mot_dong(r: dict, ma: bool = False) -> str:
     if r["loai"] != "thoi_quen" and "T" in (r["han"] or ""):
         chu += ", không nhắc" if r["nhac_truoc"] is None else f", nhắc trước {_cach(r['nhac_truoc'])}" if r["nhac_truoc"] else ", nhắc đúng giờ"
     return (f"[{r['ma']}] " if ma else "") + chu
+
+
+def _ca_muc(r: dict, dau: str = "") -> str:
+    """Một mục đủ như trên trang Của tôi, để model và người soát không nói ngược với sổ."""
+    buoc = json.loads(r["buoc"])
+    kem = {"bước đã xong": "; ".join(b["ten"] for b in buoc if b["xong"]), "bước còn lại": "; ".join(b["ten"] for b in buoc if not b["xong"]), "ghi chú": " ".join(r["ghi_chu"].split())}
+    return mot_dong(r, True) + dau + "".join(f"\n  {ten}: {chu}" for ten, chu in kem.items() if chu)
 
 
 def _tim(bo_nao: str, nguoi_: str, a: dict, ds: list[dict]) -> list[dict]:
@@ -657,7 +664,9 @@ def goi(l, ten: str, a: dict) -> str:
     if lam == "xem":
         hom = f"{_nay():%Y-%m-%d}"
         xong_nay = {x["muc"] for x in kho.doc(b, "SELECT muc FROM vt_xong WHERE ngay=?", hom)}
-        return "\n".join(mot_dong(r, True) + (" (quá hạn)" if r["han"] and r["loai"] == "viec" and r["han"][:10] < hom else "") + (" (hôm nay đã làm)" if r["ma"] in xong_nay else "") for r in mo_cua[:100]) or "Sổ đang trống."
+        vua = kho.doc(b, "SELECT * FROM vt_muc WHERE nguoi=? AND xoa=0 AND xong_luc>? ORDER BY xong_luc DESC LIMIT 20", ai_, (_nay() - timedelta(days=GIU_XONG)).isoformat())
+        return "\n".join([*(_ca_muc(r, (" (quá hạn)" if r["han"] and r["loai"] == "viec" and r["han"][:10] < hom else "") + (" (hôm nay đã làm)" if r["ma"] in xong_nay else "")) for r in mo_cua[:100]),
+                          *(_ca_muc(r, f" (đã xong {noi_han(r['xong_luc'][:10])})") for r in vua)]) or "Sổ đang trống."
     if l.thu:
         return quyen.CHAY_THU
     if lam == "them":

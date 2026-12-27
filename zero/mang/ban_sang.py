@@ -75,17 +75,34 @@ def khach_doi(b: str) -> dict:
     return {"so": d["dem"]["cho"], "ds": [{"ma": c["ma"], "ten": c["ten"] or "Khách chưa có tên", "phu": c["cuoi"]["chu"] if c["cuoi"] else "", "tu": c["cho_luc"], "lau": c["qua_gio"], "don": c["don_cho"]} for c in ds]}
 
 
-def hom_nay(b: str, nguoi: str) -> dict:
-    nay = theo_lich.dong_ho()
+def _muc_hom_nay(b: str, nguoi: str, nay: datetime) -> tuple[list[dict], list[str]]:
+    """(mục còn phải lo hôm nay kể cả quá hạn, tên các mục hôm nay đã xong)"""
     hom, d = f"{nay:%Y-%m-%d}", viec_toi.tat_ca(b, nguoi)
     viec = [m for m in d["viec"] if m["han"] and m["han"][:10] <= hom and not m.get("zero")]  # đã giao Zero thì là việc của Zero
     hen = [m for m in d["hen"] if m["han"][:10] == hom and not m["qua"]]
     quen = [m for m in d["thoi_quen"] if m["tuan"][-1]["can"]]
     ds = sorted(viec + hen, key=lambda m: (not m["qua"], m["han"][:10], m["han"][11:] or "99")) + [m for m in quen if not m["tuan"][-1]["xong"]]
-    xong = sum(m["tuan"][-1]["xong"] for m in quen) + len(d["lap_xong"]) + sum(m["xong_luc"][:10] == hom for m in d["xong"])
+    return ds, [m["ten"] for m in [*(m for m in quen if m["tuan"][-1]["xong"]), *d["lap_xong"], *(m for m in d["xong"] if m["xong_luc"][:10] == hom)]]
+
+
+def _tre(m: dict, nay: datetime) -> int:
+    return (nay.date() - date.fromisoformat(m["han"][:10])).days if m["han"] else 0
+
+
+def ke_hom_nay(b: str, nguoi: str) -> str:
+    """Phần Hôm nay của màn chào bằng lời, để câu trả lời khớp đúng với màn chào."""
+    nay = theo_lich.dong_ho()
+    ds, xong = _muc_hom_nay(b, nguoi, nay)
+    dau = lambda m: f"quá hạn {t} ngày" if (t := _tre(m, nay)) > 0 else "thói quen, hôm nay chưa làm" if m["loai"] == "thoi_quen" else ("hẹn" if m["loai"] == "hen" else "việc") + " hôm nay" + (f" {m['han'][11:16]}" if len(m["han"]) > 10 else "")
+    return f"Màn chào đã xếp sẵn lúc {nay:%H:%M}. Hôm nay còn {len(ds)}: " + ("; ".join(f"{m['ten']} ({dau(m)})" for m in ds) or "không có gì") + f". Hôm nay đã xong: {'; '.join(xong) or 'chưa có'}."
+
+
+def hom_nay(b: str, nguoi: str) -> dict:
+    nay = theo_lich.dong_ho()
+    hom, (ds, xong) = f"{nay:%Y-%m-%d}", _muc_hom_nay(b, nguoi, nay)
     ke = kho.mot(b, "SELECT ma, ten, kieu, lan_toi luc FROM viec WHERE nguoi=? AND xoa=0 AND bat=1 AND lan_toi>? AND lan_toi<? ORDER BY lan_toi LIMIT 1", nguoi, nay.isoformat(timespec="seconds"), (nay + timedelta(days=1)).isoformat(timespec="seconds"))
     ke = ke and {"ma": ke["ma"], "ten": ke["ten"], "kieu": ke["kieu"], "gio": ke["luc"][11:16], "mai": ke["luc"][:10] > hom}
-    return {"so": len(ds), "xong": xong, "ke": ke, "ds": [{"ma": m["ma"], "loai": m["loai"], "ten": m["ten"], "gio": (m["han"] or "")[11:16], "tre": (nay.date() - date.fromisoformat(m["han"][:10])).days if m["han"] else 0, "qua": m["qua"], "chuoi": m.get("chuoi", 0)}
+    return {"so": len(ds), "xong": len(xong), "ke": ke, "ds": [{"ma": m["ma"], "loai": m["loai"], "ten": m["ten"], "gio": (m["han"] or "")[11:16], "tre": _tre(m, nay), "qua": m["qua"], "chuoi": m.get("chuoi", 0)}
                                                          for m in ds[:DONG - bool(ke)]]}
 
 

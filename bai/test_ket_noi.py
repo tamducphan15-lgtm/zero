@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from zero import duong, ket_noi, kho, quyen
+from zero import duong, ket_noi, kho, lenh_xoa, quyen
 from zero.loi import Loi
 
 MAY = [sys.executable, str(Path(__file__).with_name("may_mcp.py"))]
@@ -72,7 +72,7 @@ def test_cong_cu_nao_hoi_truoc(ten, mo_ta, chi_doc, pha_huy, hoi):
     ("rm nhap.txt", False), ("rm -rf D:/Zero/tep/cu && ls", False), ("rm -f /d/Zero/tep/a.txt", False), ("ls D:/Anh", False),
     ("rm -rf $TEMP/nhap", False), ("rm a.txt 2>/dev/null", False), ("echo form D:/x", False), ("rm -rf D:/Zero/tepkhac", True)])
 def test_xoa_ngoai_thu_muc_lam_viec(lenh, hoi):
-    assert quyen.xoa_ngoai(lenh, Path("D:/Zero/tep")) is hoi
+    assert bool(lenh_xoa.ngoai(lenh, Path("D:/Zero/tep"))) is hoi
 
 
 def test_noi_bang_cau_lenh_dien_khoa_roi_dung(tam):

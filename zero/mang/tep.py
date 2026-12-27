@@ -28,7 +28,7 @@ from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.requests import ClientDisconnect
 
-from .. import doc_vp, ghi_chu, kho, luot, nhat_ky, quyen, xem_vp
+from .. import doc_vp, ghi_chu, kho, kiem_khach, luot, nhat_ky, quyen, xem_vp
 from ..duong import ai, bo, can
 from ..loi import Loi
 from . import _chu
@@ -39,7 +39,7 @@ BANG = ["""
     CREATE TABLE tep_rac(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, thu_muc INTEGER NOT NULL, co INTEGER NOT NULL, luc TEXT NOT NULL);
     CREATE TABLE tep_ban(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, moc TEXT NOT NULL, co INTEGER NOT NULL, vi TEXT NOT NULL, tin TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL);
     CREATE INDEX tep_ban_theo_duong ON tep_ban(duong);
-"""]
+""", "CREATE TABLE tep_doi_rieng(duong TEXT PRIMARY KEY, dong TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL)"]  # trang đã sang bộ não riêng: dấu của các dòng đã đi, không giữ chữ
 GIU_RAC = timedelta(days=30)
 TRAN_CHU = 2 * 1024 * 1024  # tệp chữ lớn hơn thì chỉ xem phần đầu, không sửa trên trang
 TRAN_BAN, SO_BAN, TRAN_CAC_BAN = 30 * 1024 * 1024, 50, 500 * 1024 * 1024  # một bản, mỗi tệp, cả bộ não
@@ -53,7 +53,6 @@ LOAI = {d: k for k, ds in {  # các dòng Loại ở cột lọc của trang, t�
 CO_CHU = {"md", "html", "", "bang"}  # các loại mà bản chất có thể là chữ, sửa thô được
 _AN = re.compile(r"~\$|(?:desktop\.ini|thumbs\.db)$", re.I)
 _CAM = re.compile(r'[<>:"/\\|?*\x00-\x1f]|[. ]$|^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)', re.I)
-_khoa = threading.RLock()
 _vua_luu: dict[tuple[str, str], tuple[str, float]] = {}  # tệp người đang sửa trên trang: mốc sau lần lưu cuối, lúc giữ bản trước gần nhất
 
 
@@ -112,9 +111,9 @@ def moc(p: Path) -> str:
 
 
 @contextmanager
-def _sua():
-    """Mọi chỗ đổi tệp đi lần lượt, và lỗi của máy thành lời người đọc được."""
-    with _khoa:
+def _sua(bo_nao: str = ""):
+    """Mọi chỗ đổi tệp của một bộ não đi lần lượt, chung một khoá với chỗ ghi Wiki và chốt phiếu: hai khoá riêng thì người bấm Lưu đúng lúc người kia chốt là mất dòng vừa viết. Lỗi của máy thành lời người đọc được."""
+    with ghi_chu.khoa_ghi[bo_nao]:
         try:
             yield
         except PermissionError:
@@ -199,7 +198,7 @@ def _dat(bo_nao: str, p: Path, tho: bytes) -> str:
 
 def ghi_tep(bo_nao: str, duong: str, chu: str, moc_cu: str | None = None, vi: str = "zero") -> str:
     """Ghi trọn một tệp chữ, giữ bản trước, trả về mốc mới. `moc_cu`: mốc của bản đã đọc, tệp đã khác thì không ghi mà ném `Lech`. `vi`: "nguoi" là người đang gõ trên trang, "zero" là phần còn lại."""
-    with _sua():
+    with _sua(bo_nao):
         p = _duong_moi(bo_nao, duong) if not (co := luot.duong_tep(bo_nao, duong)).exists() else co
         if p.is_dir():
             raise Loi("Đây là thư mục, không phải tệp.")
@@ -241,7 +240,7 @@ def _ma_hoa(chu: str, ma: str, crlf: bool) -> bytes:
 def _ve_ban(bo_nao: str, ma: str) -> dict:
     """Đưa một bản trước lên làm bản đang dùng. Bản đang dùng cũng được giữ, nên quay đi quay lại được."""
     b = _ban(bo_nao, ma)
-    with _sua():
+    with _sua(bo_nao):
         p, tho = luot.duong_tep(bo_nao, b["duong"]), (_rieng(bo_nao, "ban_cu") / ma).read_bytes()  # đọc trước: cất thêm một bản có thể đẩy chính bản này ra khỏi trần
         truoc = _giu(bo_nao, p, "lay_lai") if p.is_file() else ""
         return {"duong": b["duong"], "moc": _dat(bo_nao, p, tho), "truoc": truoc}
@@ -257,7 +256,7 @@ def _ban(bo_nao: str, ma: str) -> dict:
 # ---------- thùng rác, đổi chỗ ----------
 def vao_thung_rac(bo_nao: str, duong: str) -> str:
     """Đưa tệp hay thư mục vào thùng rác, giữ 30 ngày. Trả về mã để lấy lại."""
-    with _sua():
+    with _sua(bo_nao):
         p = _co(bo_nao, duong)
         ma, ten, thu_muc = kho.ma_moi(), _ten(bo_nao, p), p.is_dir()
         co = sum(e.stat().st_size for _, e in _moi_tep(p, het=True)) if thu_muc else p.stat().st_size
@@ -275,7 +274,7 @@ def vao_thung_rac(bo_nao: str, duong: str) -> str:
 
 def lay_lai(bo_nao: str, ma: str) -> str:
     """Trả về đường dẫn sau khi lấy lại, khác chỗ cũ khi chỗ đó đã có thứ trùng tên."""
-    with _sua():
+    with _sua(bo_nao):
         r, cho = kho.mot(bo_nao, "SELECT * FROM tep_rac WHERE ma=?", ma), _rieng(bo_nao, "thung_rac") / re.sub(r"\W", "", ma)
         if not r or not cho.is_dir() or not (con := next(cho.iterdir(), None)):
             raise Loi("Món này không còn trong thùng rác.", ma=404)
@@ -410,7 +409,7 @@ def doc_anh_trong(p: Path, ten: str) -> Response:
 # ---------- tạo, sửa, chuyển, xoá ----------
 @router.post("/api/tep/tao")
 def tao(duong: str = can(), thu_muc: bool = Body(False, embed=True), b: str = Depends(bo)):
-    with _sua():
+    with _sua(b):
         p = _duong_moi(b, duong)
         if p.exists():
             raise Loi(f"Đã có {p.name} ở đây.", "Đặt tên khác.", 409)
@@ -421,12 +420,26 @@ def tao(duong: str = can(), thu_muc: bool = Body(False, embed=True), b: str = De
         return {"duong": _ten(b, p)}
 
 
+def _chan_ve_chung(b: str, duong: str, chu: str) -> None:
+    """Trang vừa sang bộ não riêng: bản cũ còn mở ở máy người khác mà lưu lại thì chuyện riêng về đúng chỗ ai cũng đọc được."""
+    x = kho.mot(b, "SELECT * FROM tep_doi_rieng WHERE duong=?", duong)
+    if x and kiem_khach.chuyen_kin(chu) and (not (_goc(b) / duong).is_file() or set(json.loads(x["dong"])) & dau_dong(chu)):
+        ai_ = (kho.mot("", "SELECT ten FROM nguoi WHERE ma=?", x["nguoi"]) or {"ten": "Chủ"})["ten"]
+        raise Loi(f"{ai_} vừa để {Path(duong).stem} sang bộ não riêng vì có chuyện riêng, nên Zero không lưu bản này lại chỗ chung.", "Phần đang viết vẫn còn ở đây. Chép đoạn cần giữ sang một ghi chú khác, bỏ phần riêng ra.", 409)
+
+
+def dau_dong(chu: str) -> set[str]:
+    return {ghi_chu.bam_chu(c)[:12] for d in chu.split("\n") if len((c := ghi_chu.chi_chu(d)).split()) > 2}
+
+
 @router.put("/api/tep/chu")
 def luu_chu(duong: str = can(), chu: str = can(), moc_cu: str | None = Body(None, embed=True, alias="moc"), n: dict = Depends(ai), b: str = Depends(bo)):
     """`moc` trống là cứ ghi: người đã chọn giữ bản của mình."""
     try:
         p = luot.duong_tep(b, duong)
         truoc = _giai(p.read_bytes())[0].replace("\r\n", "\n") if p.is_file() else ""
+        if moc_cu is None:
+            _chan_ve_chung(b, _ten(b, p), chu)
         dau = ghi_tep(b, duong, chu, moc_cu, "nguoi")
         _chu("nguoi_luu", b, n, _ten(b, p), truoc)
         return {"moc": dau}
@@ -439,7 +452,7 @@ def luu_chu(duong: str = can(), chu: str = can(), moc_cu: str | None = Body(None
 @router.post("/api/tep/doi-ten")
 def doi_ten(duong: str = can(), ten: str = can(), b: str = Depends(bo)):
     """Gõ tên mà quên đuôi thì giữ đuôi cũ. Ghi chú thì lúc nào cũng giữ `.md`, và liên kết tới nó đổi theo."""
-    with _sua():
+    with _sua(b):
         p, ten = _co(b, duong), _ten_moi(ten)
         md = p.is_file() and p.suffix.lower() == ".md"
         if md and not ten.lower().endswith(".md") or p.is_file() and not md and not Path(ten).suffix:
@@ -483,7 +496,7 @@ def _doi_ghi_chu(bo_nao: str, p: Path, dich: Path) -> dict:
 
 @router.post("/api/tep/chuyen")
 def chuyen(duong: list[str] = can(), toi: str = can(), b: str = Depends(bo)):
-    with _sua():
+    with _sua(b):
         dich = _co(b, toi, goc=True)
         if not dich.is_dir():
             raise Loi("Chỗ chuyển tới không phải thư mục.")
@@ -518,7 +531,8 @@ def ds_ban(duong: str, b: str = Depends(bo)):
 def cat_ban(duong: str = can(), chu: str = can(), b: str = Depends(bo)):
     """Người chọn lấy bản ở nơi khác: phần mình đang gõ vẫn được cất thành một bản."""
     p, ma = luot.duong_tep(b, duong), kho.ma_moi()
-    with _sua():
+    _chan_ve_chung(b, _ten(b, p), chu)
+    with _sua(b):
         tho = chu.encode("utf-8")
         (_rieng(b, "ban_cu") / ma).write_bytes(tho)
         kho.them(b, "tep_ban", ma=ma, duong=_ten(b, p), moc=ma, co=len(tho), vi="cua_toi", luc=kho.bay_gio())
@@ -556,7 +570,7 @@ async def tai_len(yc: Request, duong: str, thay: bool = False, luc: float = 0, b
     dich, tam, gom = _cho_len(b, duong), _rieng(b, "tam") / kho.ma_moi(), bytearray()
 
     def xong() -> str:
-        with _sua():
+        with _sua(b):
             p = dich
             if p.is_file() and thay:
                 _giu(b, p, "tai_len")
@@ -780,13 +794,13 @@ def truoc_buoc(l: "luot.Luot", ten: str, a: dict) -> None:
         if l.ma not in _truoc_lenh:
             _truoc_lenh[l.ma] = {t for t, _ in _moi_tep(_goc(l.bo_nao))}
         for p in _nhac_toi(l, str(a.get("command") or "")):
-            with _sua():
+            with _sua(l.bo_nao):
                 if ma := _giu(l.bo_nao, p, "zero", l.ma):
                     _lenh_dung.setdefault(l.ma, {}).setdefault(_ten(l.bo_nao, p), ma)
     elif ten in ("Write", "Edit", "NotebookEdit", "ghi_bang", "ghi_van_ban") and (duong := a.get("file_path") or a.get("notebook_path") or a.get("tep")):
         p = kho.that(l.cwd / str(duong))
         if p.is_file() and p.is_relative_to(_goc(l.bo_nao)):
-            with _sua():
+            with _sua(l.bo_nao):
                 if ma := _giu(l.bo_nao, p, "zero", l.ma):
                     _ke(l, _ten(l.bo_nao, p), ban=ma)
 

@@ -210,6 +210,7 @@ export function taoKhungChat(ds, diToi) {
     },
     noi(chu) { noi.textContent = chu; },
     laiDuoc: (tin) => cuaToi && !phong && !tin.dai && !ds_.find((t) => t.ma === tin.tra_loi_cho)?.theo_lich,
+    baiTruoc: (tin) => { const i = ds_.findIndex((t) => t.ma === tin.ma); return ds_.slice(0, i < 0 ? ds_.length : i).filter((t) => t.vai === "zero" && t.chu).slice(-10).reverse().map((t) => t.chu); },
     laCuoi: (tin) => ds_.at(-1)?.ma === tin.ma, cauCua: (tin) => ds_.find((t) => t.ma === tin.tra_loi_cho)?.chu || "",
     // dau: tên của nút vừa bấm, khi bấm nó mấy lần hay ở mấy cửa sổ cũng chỉ được ra một câu trả lời mới. Trống là nút Trả lời lại, bấm mấy lần có mấy bản
     async traLoiLai(tin, dau) {

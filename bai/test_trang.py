@@ -241,6 +241,22 @@ def test_bieu_do_bang_xep_duoc_bieu_mau_gui_lai_va_trang_html(p):
     expect(p.locator(".tin.nguoi").last).to_contain_text("- Địa chỉ: 12 Lý Thường Kiệt")
 
 
+def test_sua_mot_doan_cua_bai_thi_doan_vua_doi_co_nen_ma_chep_ra_van_sach(p):
+    p.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    dau, hai, cuoi = "Kem của Muối Mây chỉ có đúng 1 gram muối.", "Tết này, Muối Mây trở lại.", "Ly vừa 39.000 đ, mở 6 giờ 30 tới 22 giờ."
+    o, doi = p.locator(".soan textarea"), p.locator(".vua-doi")
+    for chu in (f"**Bài đăng**\n\n{dau}\n\n{hai}\n\n{cuoi}", f"```text\n{dau}\n\nMuối Mây về lại từ mùng ba.\n\n{cuoi}\n```\n\nĐã đổi đoạn 2.", f"```text\n{dau}\n\nMuối Mây về lại từ mùng ba.\n\nLy vừa 42.000 đ.\n```\n\nĐã đổi đoạn 3."):
+        o.fill("khoi " + json.dumps(chu))
+        o.press("Enter")
+        expect(p.locator(".tin.zero").last.locator(".nut-chep")).to_be_visible()
+    for _ in range(2):  # lúc vừa viết xong, rồi lúc mở lại cuộc
+        expect(doi).to_have_text(["Muối Mây về lại từ mùng ba.", "Ly vừa 42.000 đ."])  # mỗi bài so với bài ngay trước nó
+        assert doi.last.evaluate("(e) => getComputedStyle(e).backgroundColor") not in ("rgba(0, 0, 0, 0)", "transparent")
+        p.locator(".khoi-ma.van").last.get_by_role("button", name="Sao chép").click()
+        assert p.evaluate("navigator.clipboard.readText()").replace("\r", "") == f"{dau}\n\nMuối Mây về lại từ mùng ba.\n\nLy vừa 42.000 đ."
+        p.reload()
+
+
 def test_lap_du_an_roi_tro_chuyen_trong_do(p):
     p.goto("/#/du-an/moi")
     expect(p.get_by_label("Tên dự án")).to_be_focused()

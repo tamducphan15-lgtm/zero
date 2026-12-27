@@ -1,13 +1,15 @@
 """Việc của tôi: đặt, nhắc đúng giờ đúng một lần, đánh dấu, hoàn tác, chuỗi thói quen, giao cho Zero, và không ai xem được của ai."""
+import asyncio
 import json
 import sqlite3
 import zipfile
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from test_telegram import TOKEN, doi, gan
 
-from zero import kho, theo_lich
+from zero import kho, kiem, soat, theo_lich
 from zero.mang import viec_toi
 
 
@@ -234,6 +236,29 @@ def test_noi_trong_chat_them_doi_xong_bo_deu_co_bien_nhan(tam):
     tam.goi("POST", f"/api/cua-toi/hoan-tac/{t['mang']['viec_toi'][0]['doi']}")
     assert "Gọi thợ điện" in noi(tam, lam="xem")["chu"]
     assert "đã qua rồi" in noi(tam, lam="them", loai="hen", ten="Hẹn cũ", luc="2026-12-20T09:00")["chu"] and "cần đủ ngày và giờ" in noi(tam, lam="them", loai="hen", ten="Hẹn thiếu", luc="2026-12-26")["chu"]
+
+
+def test_xem_so_thay_ghi_chu_buoc_da_xong_buoc_con_lai_va_viec_vua_xong(tam, monkeypatch):
+    ho_so = [{"ten": "Giấy khám sức khoẻ", "xong": True}, {"ten": "Hoá đơn ba tháng", "xong": True}, {"ten": "Đăng ký tập huấn"}, {"ten": "Nộp hồ sơ"}]
+    them(tam, "viec", "Mua quà sinh nhật Nhi", luc="2026-12-27", ghi_chu="Thích đồ gốm.\nNăm ngoái đã tặng ấm trà.")
+    xong(tam, them(tam, "viec", "Trả tiền điện"))
+    for i in range(30):
+        them(tam, "viec", f"Việc lặt vặt {i}", ghi_chu="Dặn dò dài để sổ dày lên. " * 8)
+    them(tam, "viec", "Làm hồ sơ an toàn thực phẩm", buoc=ho_so)
+    t = noi(tam, lam="xem")
+    so = t["chu"]
+    assert "đã xong: Giấy khám sức khoẻ; Hoá đơn ba tháng" in so and "còn lại: Đăng ký tập huấn; Nộp hồ sơ" in so
+    assert "Thích đồ gốm. Năm ngoái đã tặng ấm trà." in so and "Trả tiền điện (đã xong thứ Năm, 24/12/2026)" in so
+    assert "ghi chú" not in noi(tam, lam="sua", ten="quà sinh nhật Nhi", sao=True)["chu"]  # biên nhận vẫn một dòng
+    thay = []
+
+    async def hoi(dau_bai, *a, **k):
+        thay.append(dau_bai)
+        return {"cho": []}
+    monkeypatch.setattr("zero.dong_co.hoi_json", hoi)
+    ban = kiem.LuotXong("Còn thiếu giấy nào?", "Còn thiếu giấy khám sức khoẻ.", [{"ma": "1", "nhan": "Xem sổ", "ten": "mcp__zero__viec_cua_toi", "tham_so": {"lam": "xem"}, "trang_thai": "xong", "ket_qua": so}], Path("."), "", [], False)
+    asyncio.run(soat.nguoi_soat(ban, [], "x"))
+    assert "đã xong: Giấy khám sức khoẻ" in thay[0]  # sổ dài vẫn tới trọn tay người soát
 
 
 def test_loi_dan_phan_ro_viec_cua_toi_va_viec_zero(tam):

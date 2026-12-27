@@ -323,6 +323,38 @@ def test_bang_tinh_tien_co_dau_cham_ma_thi_de_nguyen(p, tam):  # noqa: F811
     assert "2889000" in (goc / "chi.csv").read_text("utf-8")
 
 
+@pytest.mark.parametrize("rong", [390, 553, 1440])
+def test_bang_tinh_ghi_chu_dai_khong_day_cot_so_ra_khoi_man_va_khong_mat_chu(p, tam, rong):  # noqa: F811
+    goc = kho.thu_muc_tep(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"])
+    so, dai = openpyxl.Workbook(), "Đã bỏ 2 dòng trong sổ bán: dòng huỷ 609.000 đ ngày 16/12 và dòng nghi ghi trùng 312.000 đ ngày 18/12."
+    for d in (["Món", "Số ly", "Doanh thu sau khi trừ mọi khuyến mãi", "Tỷ trọng"], ["Muối Mây", 528, 20592000, 0.459], ["Trà đào", 296, 9768000, 0.218], [], [dai]):
+        so.active.append(d)
+    so.active.column_dimensions["A"].width = 70
+    so.save(goc / f"mon-{rong}.xlsx")
+    p.set_viewport_size({"width": rong, "height": 844})
+    p.goto(f"/#/tep/mon-{rong}.xlsx")
+    expect(p.locator(".tep-bang")).to_be_visible()
+    khung, o = p.locator(".tep-bang").bounding_box(), p.locator(".tep-bang tbody tr").nth(1).locator("td")
+    assert [t.bounding_box() for t in o.all()][2]["x"] + o.nth(2).bounding_box()["width"] <= khung["x"] + khung["width"]
+    expect(p.locator(".tep-bang tbody tr").nth(4).locator("td").first).to_have_text(dai)
+    assert p.locator(".tep-bang td").evaluate_all("(ds) => ds.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)") == []
+
+
+@pytest.mark.parametrize("rong", [280, 340, 700])
+def test_bieu_do_nhan_cuoi_khong_cut_cot_cao_nhat_thap_nhat_co_so(p, rong):  # noqa: F811
+    ngay = [f"{t} {n}/12" for t, n in zip(("CN", "T2", "T3", "T4", "T5", "T6", "T7") * 2, range(13, 27))]
+    so = [2100000 + (i * 7919 % 13) * 90000 for i in range(14)]
+    p.evaluate("""([nhan, so, rong]) => import('/web/js/the-hien.js').then((m) => { const o = document.createElement('div'); o.id = 'thu'; o.style.cssText = `position:fixed;inset:0 auto auto 0;z-index:99;width:${rong}px`;
+        o.append(m.bieuDo({ loai: 'cot', tieu_de: 'Doanh thu', don_vi: 'đ', nhan, chuoi: [{ ten: 'Thu', so }] })); document.body.append(o); })""", [ngay, so, rong])
+    expect(p.locator("#thu .bd-khung svg path")).to_have_count(14)
+    mep = p.locator("#thu .bd-khung svg").evaluate("(s) => { const k = s.getBoundingClientRect(); return [...s.querySelectorAll('text')].map((e) => { const r = e.getBoundingClientRect(); return [e.textContent, r.left - k.left, k.right - r.right, r.top - k.top, r.right - k.left, r.top]; }); }")
+    assert all(t >= -0.5 and ph >= -0.5 and tr >= -0.5 for _, t, ph, tr, *_ in mep), mep
+    nhan = [x for x in mep if "/" in x[0]]
+    assert len(nhan) >= 2 and {x[0] for x in nhan} <= set(ngay) and all(a[4] <= b[1] for a, b in zip(nhan, nhan[1:])), nhan  # trọn chữ, không đè nhau
+    ghi = p.locator("#thu .bd-so").evaluate_all("(ds) => ds.map((e) => e.textContent)")
+    assert {"2,1 tr", "3,2 tr"} <= set(ghi)
+
+
 def test_do_thi_o_tim_thang_mep_voi_hang_the(p):  # noqa: F811
     p.request.put("/api/tep/len?duong=Wiki/Giờ mở cửa.md", data="7 giờ")  # Wiki trống thì đồ thị không có ô tìm
     for rong in (1280, 1920, 390):

@@ -221,7 +221,7 @@ async function veHop(than, con) {
   await moCuoc(con || "", true);
 }
 
-function anhTin(t, i) {
+export function anhTin(t, i) {
   const dc = `/api/khach/tep/${t.ma}/${i}?bo_nao=${encodeURIComponent(phien.boNao)}`;
   return h("button", { type: "button", class: "kh-anh", "aria-label": "Xem ảnh lớn", onclick: () => hop("Ảnh", h("img", { class: "anh-lon", src: dc, alt: "Ảnh trong cuộc chat" })) }, h("img", { src: dc, alt: "Ảnh trong cuộc chat", loading: "lazy" }));
 }
@@ -231,7 +231,7 @@ const TU_DAU = { dien: () => ["Điều vừa điền"], tep: (x) => [x.ten], wik
   nho: (x) => [x.nguoi === phien.toi?.nguoi.ma ? `Điều ${anh()} đã dặn` : `Điều ${x.ten_nguoi} đã dặn`] };
 // Ý lấy từ chỗ bot chưa được dùng: có khi là chuyện trong nhà, nên người gửi phải đọc lại
 const chuaPhep = (n) => h("li", { class: "nhac" }, bieu("canh_bao", 15), h("div", {}, h("span", {}, hoaDau(n.map((x) => x.y).join(", "))), ": ý này lấy từ ", n[0].loai === "wiki" ? ["trang ", h("a", { href: "#/wiki/" + encodeURIComponent(n[0].duong) }, n[0].ten), ", bot chưa được dùng."] : [TU_DAU.nho(n[0])[0].replace("Điều", "điều"), ", bot không tự nói với khách."], " Đọc kỹ trước khi gửi."));
-function nguonCau(ds) {
+export function nguonCau(ds) {
   const gom = new Map();
   for (const x of ds) { const k = [x.chua, x.loai, x.loai === "nho" ? x.nguoi : x.ten + x.duong].join(); gom.set(k, [...(gom.get(k) || []), x]); }
   return [...gom.values()].sort((a, b) => !a[0].chua - !b[0].chua).map((n) => n[0].chua ? chuaPhep(n) : h("li", {}, h("span", {}, TU_DAU[n[0].loai](n[0])), ": " + n.map((x) => x.y).join(", ")));
@@ -453,7 +453,7 @@ function hopGop(s, D_, xong) {
 
 // ---------- đơn và lịch ----------
 // Sửa đơn đúng theo điều tiệm vừa hứa với khách. Món mới chưa có giá thì trả sai: phải mở form để điền giá
-async function suaTheoHua(d) {
+export async function suaTheoHua(d) {
   if (d.hua.doi.mon?.some((m) => m.gia == null)) return false;
   await goi("PATCH", "/don-khach/" + d.ma, d.hua.doi);
   return true;

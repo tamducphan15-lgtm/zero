@@ -507,3 +507,22 @@ def test_dien_ho_khong_lay_cau_noi_gia_khac_bang_gia_va_so_lieu_ban_hang(tam, ha
     })["o"]
     chu = "\n".join(x["chu"] for x in r.values())
     assert "39.000" in chu and "42.000" not in chu and "17 ly" not in chu and "Mua thêm 2 ly" in chu
+
+
+def test_dien_ho_hai_noi_ghi_hai_gia_thi_hoi_khong_dua_ca_hai(tam, hang, nao):  # noqa: F811
+    r = _dien_ho(tam, nao, {
+        "Bảng giá bán": "| Món | Cỡ vừa | Cỡ lớn |\n|---|---|---|\n| Kem muối | 39.000đ | 45.000đ |\n| Trà vải | 41.000đ | 47.000đ |",
+        "Bảng giá mới": "- Kem muối cỡ vừa giá 42.000 đ, cỡ lớn giá 45.000 đ.\n- Trà vải cỡ vừa: 41.000đ",
+        "Giao hàng": "- Phí giao 20.000 đ ngoài 2 km",
+        "Giao hàng mới": "- Phí giao 25.000 đ ngoài 2 km\n- Trong 2 km miễn phí"})
+    assert "Kem muối" not in r["o"]["ban"]["chu"] and "Trà vải: cỡ vừa 41.000đ, cỡ lớn 47.000đ" in r["o"]["ban"]["chu"]
+    ban, giao = (next(x for x in r["lech"] if x["o"] == k) for k in ("ban", "giao"))
+    assert ban["ten"] == "Kem muối" and [(c["chu"], c["tu"]) for c in ban["chon"]] == [("Kem muối: cỡ vừa 39.000đ, cỡ lớn 45.000đ", "Bảng giá bán"), ("Kem muối: cỡ vừa 42.000đ, cỡ lớn 45.000đ", "Bảng giá mới")]
+    assert {c["chu"][9:15] for c in giao["chon"]} == {"20.000", "25.000"} and "000" not in r["o"]["giao"]["chu"]
+
+
+def test_dien_ho_dieu_da_dan_noi_gia_khac_bang_gia_thi_cung_hoi(tam, hang, nao):  # noqa: F811
+    dan = [tam.goi("POST", "/api/tri-nho", loai="san_pham", ten=t, chu=c)["ma"] for t, c in (("Kem muối", "Món bán chạy, giá 42.000 đ."), ("Trà vải", "Giá 41.000 đ."))]
+    r = _dien_ho(tam, nao, {"Bảng giá bán": "| Món | Cỡ vừa | Cỡ lớn |\n|---|---|---|\n| Kem muối | 39.000đ | 45.000đ |\n| Trà vải | 41.000đ | 47.000đ |"})
+    kho.ghi(nao, f"DELETE FROM dieu WHERE ma IN ('{dan[0]}', '{dan[1]}')")
+    assert [(x["ten"], [c["tu"] for c in x["chon"]]) for x in r["lech"]] == [("Kem muối", ["Bảng giá bán", "điều đã dặn Zero"])] and "Trà vải" in r["o"]["ban"]["chu"]

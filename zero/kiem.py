@@ -251,7 +251,7 @@ _KHONG_PHAI_TRA = re.compile(r"công cụ|ứng dụng|quyền|\bnối\b|kết n
 
 
 def khong_tim(l: LuotXong):
-    if _SOAN_HO.search(l.cau) or any(not viec_rieng(b) or re.search(r"tim|xem|tra", b["ten"]) for b in [*l.truoc, *l.buoc]):
+    if _SOAN_HO.search(l.cau) or any(not viec_rieng(b) or re.search(r"tim|xem|tra", b["ten"]) or b["tham_so"].get("lam") == "xem" for b in [*l.truoc, *l.buoc]):
         return
     for c in _cau(_van(l.tra)):
         if _KHONG_CO.search(c) and not _KHONG_PHAI_TRA.search(c) and not _CHUYEN_CU.search(c):

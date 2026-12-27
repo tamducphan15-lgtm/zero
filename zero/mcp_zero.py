@@ -2,13 +2,12 @@
 import asyncio
 import base64
 import json
-import threading
 
 import mcp.types as mt
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
-from . import cach_lam, doc_vp, ghi_vp, hoc, hoi_thoai, kho, lich, luot, mang, quyen, telegram, theo_lich, viec_dai
+from . import cach_lam, doc_vp, ghi_chu, ghi_vp, hoc, hoi_thoai, kho, lich, luot, mang, quyen, telegram, theo_lich, viec_dai
 from .loi import Loi
 from .mang import bang_viec
 
@@ -162,7 +161,7 @@ def _tep(l: "luot.Luot", ten: str, a: dict) -> str | list:
             return [k for chu, anh in doc_vp.nhin_pdf(duong, str(a["trang"])) for k in (mt.TextContent(type="text", text=chu), mt.ImageContent(type="image", data=base64.b64encode(anh).decode(), mimeType="image/jpeg"))]
         return doc_vp.doc(goc, duong, a.get("trang") or "", int(a.get("tu_dong") or 1), a.get("tinh"))
     mang.truoc_buoc(l, ten, a)
-    with _khoa_ghi:  # hai lời gọi song song cùng sửa một tệp thì làm lần lượt, không đè mất nhau
+    with ghi_chu.khoa_ghi[l.bo_nao]:  # hai lời gọi song song cùng sửa một tệp thì làm lần lượt, không đè mất nhau
         return ghi_vp.ghi_bang(goc, duong, a["viec"]) if ten == "ghi_bang" else ghi_vp.ghi_van_ban(goc, duong, a["noi_dung"], a.get("che_do") or "moi")
 
 
@@ -194,7 +193,6 @@ def _viec(l: "luot.Luot", ten: str, a: dict) -> str:
     return f"{'Đã đặt' if ten == 'dat_viec' else 'Đã sửa'} việc {theo_lich.mot_dong(bo, v)}{noi_bao}{cong_tac} Nói lại cho người dùng đúng lịch này và thứ, ngày, giờ của lần tới. Mã trong ngoặc vuông chỉ để gọi công cụ, đừng nói ra."
 
 
-_khoa_ghi = threading.Lock()
 may = Server("zero")
 
 

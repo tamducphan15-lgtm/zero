@@ -63,7 +63,14 @@ export function bieuDo(d) {
     const s = v("svg", { width: rong, height: cao, role: "img", "aria-label": `${tieu}. Bấm Xem số để đọc từng số.` });
     for (const x of vach) s.append(v("line", { x1: trai, x2: rong - 8, y1: y(x), y2: y(x), class: x === 0 ? "bd-goc" : "bd-luoi" }), v("text", { x: trai - 6, y: y(x) + 4, class: "bd-chu", "text-anchor": "end" }, gon(x)));
     const dai = Math.max(...nhan.map((n) => n.length)) * 6.6 + 10, buoc = Math.max(1, Math.ceil(dai / bac));
-    nhan.forEach((n, i) => { if (i % buoc === 0) s.append(v("text", { x: giua(i), y: cao - 8, class: "bd-chu", "text-anchor": "middle" }, n.length * 6.6 > bac * buoc ? n.slice(0, Math.max(2, Math.floor((bac * buoc) / 6.6) - 1)) + "…" : n)); });
+    const trongKhung = (x, dai_) => Math.max(dai_ / 2, Math.min(rong - dai_ / 2, x)); // chữ đứng giữa x, sát mép thì dịch vào cho khỏi cụt
+    let ben = null; // nhãn bên trái: nhãn sau dịch vào mà đè lên thì bỏ nó
+    nhan.forEach((n, i) => {
+      if (i % buoc) return;
+      const dai_ = n.length * 6.6, x = trongKhung(giua(i), dai_), e = v("text", { x, y: cao - 8, class: "bd-chu", "text-anchor": "middle" }, n);
+      if (ben && x - dai_ / 2 < ben.het + 4) ben.e.remove();
+      s.append(e); ben = { e, het: x + dai_ / 2 };
+    });
     if (duong) chuoi.forEach((c, k) => {
       let dg = "", ngat = true;
       c.so.forEach((x, i) => { if (x == null) { ngat = true; return; } dg += `${ngat ? "M" : "L"}${giua(i)} ${y(x)}`; ngat = false; });
@@ -78,7 +85,9 @@ export function bieuDo(d) {
         const x0 = giua(i) - ((w + 2) * chuoi.length - 2) / 2 + k * (w + 2), y0 = y(Math.max(0, min)), y1 = y(x), r = Math.min(4, w / 2, Math.abs(y0 - y1)), dau = y1 < y0 ? 1 : -1;
         s.append(v("path", { d: `M${x0} ${y0}V${y1 + r * dau}q0 ${-r * dau} ${r} ${-r * dau}h${w - 2 * r}q${r} 0 ${r} ${r * dau}V${y0}Z`, class: "bd-t" + (k + 1) }));
       }));
-      if (chuoi.length === 1 && bac > 46) chuoi[0].so.forEach((x, i) => x != null && s.append(v("text", { x: giua(i), y: y(x) + (x < 0 ? 14 : -5), class: "bd-chu bd-so", "text-anchor": "middle" }, gon(x))));
+      // Đủ chỗ thì cột nào cũng ghi số, chật thì cột cao nhất và thấp nhất
+      const cac = chuoi.flatMap((c, k) => c.so.map((x, i) => ({ x, i, k }))).filter((o_) => o_.x != null).sort((a, b) => a.x - b.x || a.i - b.i), du = chuoi.length === 1 && bac > 46;
+      for (const { x, i, k } of du ? cac : new Set([cac[0], cac.at(-1)])) s.append(v("text", { x: trongKhung(giua(i) + (k - (chuoi.length - 1) / 2) * (w + 2), gon(x).length * 7), y: Math.max(11, y(x) + (x < 0 ? 14 : -5)), class: "bd-chu bd-so", "text-anchor": "middle" }, gon(x)));
     }
     const kim = v("line", { y1: tren, y2: tren + H, class: "bd-kim", visibility: "hidden" }); s.append(kim);
     const chi = (e) => {
