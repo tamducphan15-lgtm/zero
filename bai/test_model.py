@@ -9,11 +9,17 @@ from pathlib import Path
 import pytest
 from test_viec_dai import cau
 
-from zero import dc_codex, dong_co, kho, viec_dai
+from zero import dc_codex, dong_co, ket_noi, kho, viec_dai
 from zero.mang import model
 
 MAY_MCP = f'"{sys.executable}" "{Path(__file__).with_name("may_mcp.py")}"'
 KHOA = "sk-khoa-that-cua-anh"
+
+
+def noi_san(khach, lenh: str, ten: str) -> None:
+    """Ứng dụng chạy bằng câu lệnh đã có sẵn trong bộ não của người này. Người không phải Chủ không tự dán câu lệnh được."""
+    ma = ket_noi.cat(khach.goi("GET", "/api/toi")["bo_nao"][0]["ma"], ket_noi.hieu(lenh)[0] | {"ten": ten}, {})
+    assert khach.goi("POST", f"/api/ket-noi/{ma}/thu")["trang_thai"] == "tot"
 
 
 @pytest.fixture
@@ -105,7 +111,7 @@ def test_may_khong_qua_bai_do_thi_khong_duoc_nhan_viec(so, tam):
 # ---------- giới hạn của người đang hỏi ----------
 def test_nguoi_khong_phai_chu_khong_co_lenh_may_o_moi_may(so, tam, nhi):
     for khach in (tam, nhi):
-        khach.goi("POST", "/api/ket-noi", dan_vao=MAY_MCP, ten="pos")
+        noi_san(khach, MAY_MCP, "pos")
     model.bao_nghi("", dong_co.Chon(), dong_co.TamNghi("hết lượt"))
     cua_nhi, cua_tam = nhi.hoi("cong cu")["chu"].split(), tam.hoi("cong cu")["chu"].split()
     assert "Bash" in cua_tam and "Bash" not in cua_nhi and "hoi_quyen" not in cua_tam
@@ -122,7 +128,7 @@ def test_nguoi_khong_phai_chu_khong_co_lenh_may_o_moi_may(so, tam, nhi):
 
 
 def test_xoa_van_hien_the_du_may_nao_goi(so, nhi):
-    nhi.goi("POST", "/api/ket-noi", dan_vao=MAY_MCP, ten="pos")
+    noi_san(nhi, MAY_MCP, "pos")
     model.bao_nghi("", dong_co.Chon(), dong_co.TamNghi("hết lượt"))
     tin = nhi.hoi("goi mcp__pos__xoa_don {}", bam=False)
     assert "đã bấm Không" in tin["chu"] and tin["buoc"][0]["trang_thai"] == "tu_choi"
@@ -142,7 +148,7 @@ def test_doc_ghi_sua_tim_tep(so, nhi):
 
 
 def test_chan_lap_va_ket_qua_dai_o_moi_may(so, nhi):
-    nhi.goi("POST", "/api/ket-noi", dan_vao=MAY_MCP + " --don-dai", ten="kho")
+    noi_san(nhi, MAY_MCP + " --don-dai", "kho")
     model.bao_nghi("", dong_co.Chon(), dong_co.TamNghi("hết lượt"))
     ba = nhi.hoi("nhieu " + json.dumps(['goi Read {"file_path": "khong-co.txt"}'] * 3))
     assert ba["trang_thai"] == "xong" and "đã gọi y hệt 3 lần" in ba["chu"]

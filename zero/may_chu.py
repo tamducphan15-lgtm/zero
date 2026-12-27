@@ -15,6 +15,7 @@ from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, l
 from . import mang
 from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, tuy
 from .loi import Loi
+from .mang.cong_su import la_quan_ly, quan
 
 WEB = trang_tinh.WEB
 TRAN_TEP = 50 * 1024 * 1024
@@ -40,7 +41,7 @@ async def tinh_trang_claude() -> dict | None:
 
 
 async def _toi(n: dict) -> dict:
-    return {"nguoi": {"ma": n["ma"], "ten": n["ten"], "la_chu": bool(n["la_chu"]), "goi": n["goi"]}, "bo_nao": nguoi.bo_nao_cua(n["ma"]),
+    return {"nguoi": {"ma": n["ma"], "ten": n["ten"], "la_chu": bool(n["la_chu"]), "goi": n["goi"]}, "bo_nao": [{**b, "quan_ly": la_quan_ly(b["ma"], n)} for b in nguoi.bo_nao_cua(n["ma"])],
             "claude": await tinh_trang_claude()}
 
 
@@ -246,8 +247,8 @@ async def sua_tin(ma: str, dung_la: str = can(), khi_nao: str | None = tuy(), n:
 
 
 @app.post("/api/the/{ma}")
-async def bam_the(ma: str, dong_y: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
-    return await luot.bam(b, n, ma, dong_y)
+async def bam_the(ma: str, dong_y: bool = can(), luon: bool | None = tuy(), sua: list[dict] | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+    return await luot.bam(b, n, ma, dong_y, luon=bool(luon), sua=sua)
 
 
 # ---------- chuông, việc theo lịch ----------
@@ -307,17 +308,17 @@ def xem_telegram(b: str = Depends(bo)):
 
 
 @app.post("/api/telegram")
-async def noi_telegram(token: str = can(), b: str = Depends(bo)):
+async def noi_telegram(token: str = can(), _: dict = Depends(quan), b: str = Depends(bo)):
     return await telegram.noi(b, token)
 
 
 @app.post("/api/telegram/thu")
-async def thu_telegram(b: str = Depends(bo)):
+async def thu_telegram(_: dict = Depends(quan), b: str = Depends(bo)):
     return await telegram.noi_lai(b)
 
 
 @app.delete("/api/telegram")
-async def go_telegram(b: str = Depends(bo)):
+async def go_telegram(_: dict = Depends(quan), b: str = Depends(bo)):
     await telegram.go(b)
     return {}
 
@@ -328,7 +329,10 @@ def ma_telegram(n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 @app.delete("/api/telegram/nguoi/{ma}")
-def go_nguoi_telegram(ma: str, b: str = Depends(bo)):
+def go_nguoi_telegram(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    """Điện thoại của mình thì tự gỡ, của người khác thì phải là Quản lý."""
+    if not kho.mot(b, "SELECT 1 FROM tg_nguoi WHERE ma=? AND nguoi=?", ma, n["ma"]):
+        quan(n, b)
     telegram.go_nguoi(b, ma)
     return {}
 
@@ -367,35 +371,37 @@ def lay_tep(duong_dan: str, b: str = Depends(bo)):
                         content_disposition_type="inline", headers={**hop, "Cache-Control": "no-cache"})
 
 
-# ---------- ứng dụng ----------
+# ---------- ứng dụng: ai cũng xem phần của mình, nối, gỡ, đổi thì phải là Quản lý ----------
 @app.get("/api/ket-noi")
-def ds_ket_noi(b: str = Depends(bo)):
-    return ket_noi.danh_sach(b)
+def ds_ket_noi(n: dict = Depends(ai), b: str = Depends(bo)):
+    return ket_noi.danh_sach(b, None if la_quan_ly(b, n) else n)
 
 
 @app.post("/api/ket-noi")
-async def them_ket_noi(dan_vao: str = can(), ten: str | None = tuy(), bi_mat: dict[str, str] | None = tuy(), b: str = Depends(bo)):
-    return await ket_noi.them(b, dan_vao, ten or "", bi_mat)
+async def them_ket_noi(dan_vao: str = can(), ten: str | None = tuy(), bi_mat: dict[str, str] | None = tuy(), n: dict = Depends(quan), b: str = Depends(bo)):
+    return await ket_noi.them(b, dan_vao, ten or "", bi_mat, co_may=nguoi.co_may(n))
 
 
 @app.patch("/api/ket-noi/{ma}")
-async def sua_ket_noi(ma: str, bat: bool | None = tuy(), bi_mat: dict[str, str] | None = tuy(), ten: str | None = tuy(), b: str = Depends(bo)):
+async def sua_ket_noi(ma: str, bat: bool | None = tuy(), bi_mat: dict[str, str] | None = tuy(), ten: str | None = tuy(), n: dict = Depends(quan), b: str = Depends(bo)):
+    if not nguoi.co_may(n):
+        ket_noi.khong_bien_may(*(bi_mat or {}).values())
     return await ket_noi.sua(b, ma, bat, bi_mat, ten)
 
 
 @app.delete("/api/ket-noi/{ma}")
-def xoa_ket_noi(ma: str, b: str = Depends(bo)):
+def xoa_ket_noi(ma: str, _: dict = Depends(quan), b: str = Depends(bo)):
     ket_noi.xoa(b, ma)
     return {}
 
 
 @app.post("/api/ket-noi/{ma}/thu")
-async def thu_ket_noi(ma: str, b: str = Depends(bo)):
+async def thu_ket_noi(ma: str, _: dict = Depends(quan), b: str = Depends(bo)):
     return await ket_noi.thu(b, ma)
 
 
 @app.patch("/api/ket-noi/{ma}/cong-cu/{ten:path}")
-def dat_hoi_truoc(ma: str, ten: str, hoi_truoc: bool = can(), b: str = Depends(bo)):
+def dat_hoi_truoc(ma: str, ten: str, hoi_truoc: bool = can(), _: dict = Depends(quan), b: str = Depends(bo)):
     ket_noi.dat_hoi_truoc(b, ma, ten, hoi_truoc)
     return {}
 

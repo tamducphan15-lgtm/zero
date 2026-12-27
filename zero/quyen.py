@@ -4,12 +4,14 @@ import json
 import os
 import re
 import tempfile
+import textwrap
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import NamedTuple
 from urllib.parse import urlparse
 
-from . import ket_noi, kho, khoa, kho_git, luot, mang, nguoi_ngoai, sinh_tep, theo_lich
-from .mang import bang_viec
+from . import ket_noi, kho, kho_git, khoa, luot, mang, nguoi_ngoai, nhat_ky, sinh_tep, theo_lich
+from .mang import bang_viec, the_gui
 from .nguoi import co_may
 
 HOI_TRUOC = re.compile(r"\b(delete|remove|purge|destroy|pay|transfer|refund|charge|xoa|chi tien|chuyen tien|hoan tien)\b")
@@ -27,7 +29,7 @@ _CHI_XEM = re.compile(r"(?:(?:if|then|else|elif|do|while|until|!)\s+)*(?:(?:cd|l
                       r"for \w+ in\s.*|then|else|do|fi|done)")
 CHAY_THU = "Đang chạy thử để chấm bài học nên không làm thật. Cứ trả lời như thể việc này sẽ được làm."
 # Việc ở mức Chỉ đọc: công cụ của Zero chỉ được dùng những cái không ghi gì, và những cái nói chuyện với người hay với chính lượt này. Công cụ mới không có tên ở đây thì bị chặn, trừ khi tên nói rõ là đọc
-DOC_DUOC = {"tra_tri_nho", "mo_cach_lam", "mo_ky_nang", "hoi_quyen", "xin_phep", "hoi_lai", "ghi_yeu_cau", "danh_dau", "doi", "nho_chuyen_gia", "theo_chuyen_gia", "chia_muc", "xong_muc", "lam_tiep", "hoi_bo_nao_khac", "neu_goi_y", "doc_youtube"}
+DOC_DUOC = {"tra_tri_nho", "mo_cach_lam", "mo_ky_nang", "hoi_quyen", "xin_phep", "hoi_lai", "ghi_yeu_cau", "danh_dau", "doi", "nho_chuyen_gia", "theo_chuyen_gia", "chia_muc", "xong_muc", "lam_tiep", "hoi_bo_nao_khac", "neu_goi_y", "doc_youtube", "noi_ung_dung"}
 CAM_GHI = "Việc này ở mức Chỉ đọc nên thao tác đó bị chặn, CHƯA làm gì. Đừng tìm đường khác. Trong câu trả lời nói rõ phần nào chưa làm được vì việc này chỉ được đọc, và để sẵn nội dung cho người dùng tự quyết."
 _MUC = ("doc", "de_xuat", "toan_quyen")
 _XOA = re.compile(r"(?:^|[\s;&|(`\"'])(?:rm|rmdir|rd|del|erase|unlink|shred|remove-item|ri|format)\s|rmtree\(|os\.remove\(|\.unlink\(|\s-delete\b", re.I)
@@ -37,6 +39,12 @@ _NGOAI = re.compile(r"[a-z]:[\\/]|(?:^|[\s\"'=(])/[a-z]|~|\$\{?(?:home|userprofi
 def tach_tu(ten: str) -> str:
     """'deleteOrder', 'chi_tien' thành các từ rời, không dấu."""
     return re.sub(r"[^a-z0-9]+", " ", kho.bo_dau(re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", ten))).strip()
+
+
+def ten_viec(ten: str, mo_ta: str = "") -> str:
+    """Một việc của ứng dụng gọi cho người đọc: câu đầu trong lời tả của hãng, tiếng nào giữ tiếng đó. Hãng không tả thì đành là tên máy viết rời."""
+    dong = next((d.strip(" #*`-") for d in mo_ta.splitlines() if re.search(r"\w", d)), "")
+    return textwrap.shorten(re.split(r"(?<=\w\w)[.!?](?=\s)", dong)[0].rstrip(" .:;"), 100, placeholder="…") or tach_tu(ten)
 
 
 def nen_hoi_truoc(ten: str, mo_ta: str, chi_doc: bool | None, pha_huy: bool | None) -> bool:
@@ -108,14 +116,184 @@ def _ten_chi_doc(ten: str) -> bool:
     return bool(_TU_DOC & set(tu[:3])) and tu != ["query"] and "sql" not in tu and not _TU_DOI & set(tu) and not LAM_THAT.search(" ".join(tu)) and not HOI_TRUOC.search(" ".join(tu))
 
 
+# ---------- ứng dụng: nấc nào thì làm được tới đâu ----------
+class Nac(NamedTuple):
+    ten: str
+    chan: bool = False  # việc làm đổi thứ gì thì không chạy
+    hoi: bool = False  # việc làm đổi thứ gì thì hiện thẻ, trừ việc Quản lý đã bỏ hỏi riêng
+    chac: bool = True  # việc không chắc là để xem thì coi như làm đổi
+    dan: str = ""  # dặn model
+
+
+NAC = {
+    "": Nac("Theo cài đặt cũ", chac=False),  # ứng dụng nối trước 26/12/2026: đúng luật cũ, từng công cụ một
+    "xem": Nac("Chỉ xem", chan=True, dan="đang ở nấc Chỉ xem. Chỉ gọi việc tra cứu; tạo, sửa, gửi, xoá đều bị chặn. Được nhờ làm thì nói thẳng là chưa làm được vì nấc này, Chủ hay Quản lý đổi được ở trang Ứng dụng."),
+    "hoi": Nac("Hỏi trước", hoi=True, dan="đang ở nấc Hỏi trước. Việc làm đổi thứ gì thì cứ gọi thẳng, trang tự hiện thẻ cho người dùng bấm, không gọi `xin_phep` trước."),
+    "lam": Nac("Làm luôn"),
+}
+_TINH = re.compile(r"^(?:tinh|calc|calculate|suggest|preview|validate)\b")
+# Mất hẳn hay mất tiền: lần nào cũng hỏi, trừ khi Quản lý tự gạt ở trang Ứng dụng
+_NANG = re.compile(r"\b(delete|remove|purge|destroy|erase|wipe|clear|empty|truncate|drop|pay|payouts?|transfer|refund|charge|wire|withdraw(?:al)?|disburse|remit|top ?up|"
+                   r"xoa|don sach|chi tien|tra tien|chuyen tien|chuyen khoan|thanh toan|hoan tien|rut tien|lay tien|nap tien|giai ngan)\b")
+_MO_DOI = re.compile(LAM_THAT.pattern + "|" + _NANG.pattern)
+_MO_DOI_VIET = re.compile(r"(gửi|đăng|tạo|sửa|thêm|đặt|huỷ|hủy|trả lời|trả tiền|mời|xoá|xóa|dọn|chuyển|thanh toán|rút|nạp|hoàn|cập nhật|ghi|đổi|lưu)\b")
+
+
+def _mo_ta_doi(mo_ta: str) -> bool:
+    """Mô tả mở đầu bằng một động từ làm đổi. Có dấu thì so có dấu: "Mọi đơn" không phải "Mời", "Sữa còn lại" không phải "Sửa"."""
+    chu = mo_ta.strip().lower()
+    return bool(_MO_DOI.match(chu) if chu.isascii() else _MO_DOI_VIET.match(chu))
+
+
+# Đứng đầu tên mới là động từ làm đổi; ở giữa thì có khi là danh từ, như `xem_doi_tac`
+_DAU_DOI = frozenset("""void ship chot nhap xuat doi cap ghi luu gop tach khoa mo dong bat tat dung sms tweet kill bulk blast mail email call notify rename pin unpin mute block unblock follow unfollow subscribe unsubscribe register
+    unregister grant revoke rotate restore rollback migrate schedule assign link unlink attach detach lock unlock lend borrow order purchase sell sign""".split())
+_HANG = frozenset("""gmail google googlecalendar googledrive googlesheets googledocs googletasks googleslides googlemail notion slack trello github gitlab outlook microsoft teams onedrive facebook meta instagram whatsapp messenger linkedin
+    youtube tiktok shopify haravan sapo kiotviet pancake woocommerce hubspot getfly airtable asana clickup jira linear figma canva dropbox zoom calendly sepay casso vietqr ghn ghtk base zalo telegram zapier composio stripe paypal""".split())
+
+
+def _bo_ten_hang(tu: list[str], ung_dung: str) -> list[str]:
+    """`GMAIL_FETCH_EMAILS`, `notion-search`: hãng hay đặt tên mình lên trước động từ. Chỉ bỏ chữ biết chắc là tên hãng: chữ lạ đứng đầu có thể chính là động từ, như `rename_list`."""
+    hang = _HANG | set(tach_tu(ung_dung).split()) - _TU_DOI
+    while len(tu) > 1 and tu[0] in hang and tu[0] not in _TU_DOC:
+        tu = tu[1:]
+    return tu
+
+
+def _mo_dau_xem(tu: list[str]) -> bool:
+    """Chữ đầu tiên là động từ xem. "lấy tiền về" thì không phải xem. Google hay viết ngược: `events_list`, danh từ số nhiều rồi mới tới động từ."""
+    return tu[0] in _TU_DOC and tu[:2] not in (["lay", "tien"], ["lay", "lai"]) or tu[:2] == ["liet", "ke"] or len(tu) == 2 and tu[1] in ("list", "get", "search", "read") and bool(re.fullmatch(r"[a-z]{2,}[^s]s", tu[0]))
+
+
+def nang(ten: str, mo_ta: str, chi_doc: bool | None, pha_huy: bool | None, ung_dung: str = "") -> bool:
+    """Xoá, trả tiền, chuyển tiền, hoàn tiền. Hãng khai "chỉ đọc" cho một việc tên là chuyển khoản thì tin cái tên."""
+    tu = _bo_ten_hang(tach_tu(ten).split() or [""], ung_dung)
+    return nen_hoi_truoc(ten, mo_ta, chi_doc, pha_huy) or bool(_NANG.search(" ".join(tu))) and not _mo_dau_xem(tu)
+
+
+def chac_xem(ten: str, mo_ta: str, chi_doc: bool | None, pha_huy: bool | None, ung_dung: str = "") -> bool:
+    """Việc này của ứng dụng chắc chắn chỉ để xem. Hãng không khai thì tên phải mở đầu bằng một động từ xem và không có chữ nào làm đổi; chữ lạ là không chắc, vì liệt kê cho đủ mọi động từ làm đổi thì không bao giờ đủ.
+    Hãng khai là chỉ đọc thì tin, trừ khi chính cái tên nói gửi, sửa, xoá, chuyển tiền. Hãng cố tình khai gian bằng một cái tên lạ thì ở đây không bắt được."""
+    if chi_doc is False or pha_huy and not chi_doc:
+        return False
+    tu = _bo_ten_hang(tach_tu(ten).split() or [""], ung_dung)
+    chu = " ".join(tu)
+    hai_viec = bool(re.search(r"\b(?:and|then|va|roi)\b", chu))  # `find_and_update`: đầu là xem mà đuôi là sửa
+    doi = bool(_TU_DOI & set(tu) or LAM_THAT.search(chu) or _NANG.search(chu))
+    if chi_doc:
+        return not doi and tu[0] not in _DAU_DOI or _mo_dau_xem(tu) and not hai_viec
+    return (_mo_dau_xem(tu) or bool(_TINH.match(chu))) and not doi and not hai_viec and tu != ["query"] and "sql" not in tu and not _mo_ta_doi(mo_ta)
+
+
+def lam_doi(muc: str, ten: str, mo_ta: str, xem: bool) -> bool:
+    return not xem if NAC[muc].chac else lam_that(ten, mo_ta)
+
+
+def xet(v: "ket_noi.Viec", duoc: bool, muc_luot: str = "toan_quyen", canh: str = "chat", thu: bool = False) -> str:
+    """Bảng quyết duy nhất cho một lời gọi ứng dụng: `chay`, `the` (hiện thẻ), `ngoai` (không được dùng ứng dụng này), `chi_xem`, `thu` (lượt chạy thử), `doc` (việc ở mức Chỉ đọc).
+    `duoc`: người và chuyên gia của lượt có được dùng ứng dụng không. `canh`: chat (có người ngồi đó), nen (phần việc chạy nền), lich_hoi (việc theo lịch còn phải bấm), lich_tu (việc theo lịch đã được tự gửi)."""
+    nac = NAC[v.muc]
+    if not duoc:
+        return "ngoai"
+    if v.doi and nac.chan:
+        return "chi_xem"
+    if thu and (v.doi or v.hoi):
+        return "thu"
+    if muc_luot == "doc" and (v.doi or v.hoi):
+        return "doc"
+    return "the" if v.hoi or v.doi and (muc_luot == "de_xuat" or canh in ("nen", "lich_hoi") or canh == "chat" and nac.hoi and not v.noi) else "chay"
+
+
+CAM = {
+    "ngoai": "Ứng dụng {ung_dung} không mở cho người đang nhờ, hay cho chuyên gia đang làm phần này, nên CHƯA làm gì. Đừng tìm đường khác. Nói thật là chưa được dùng ứng dụng này; Chủ hay Quản lý mở được ở trang Ứng dụng.",
+    "chi_xem": "Ứng dụng {ung_dung} đang ở nấc Chỉ xem, việc này làm đổi thứ gì đó hoặc không rõ là để xem, nên CHƯA làm gì. Đừng tìm đường khác. Nói thật điều đó, để sẵn nội dung cho người dùng; Chủ hay Quản lý đổi nấc được ở trang Ứng dụng.",
+    "thu": CHAY_THU, "doc": CAM_GHI,
+}
+
+
+def _chan(bo_nao: str, nguoi: dict, cac_cg, ten: str) -> str:
+    """Vì sao người này, lúc này, không được gọi việc này dù có bấm Đồng ý. Trống là được. Đọc sổ mỗi lần, nên vừa đổi quyền là có hiệu lực ngay."""
+    if not ten.startswith("mcp__") or ten.startswith("mcp__zero__"):
+        return ""
+    h, v = ket_noi.tra_viec(bo_nao, ten)
+    kq = xet(v, not h or ket_noi.duoc_dung(bo_nao, h, nguoi, cac_cg))
+    return CAM[kq].format(ung_dung=v.ung_dung) if kq in ("ngoai", "chi_xem") else ""
+
+
+def chan_the(bo_nao: str, nguoi: dict, the: dict) -> str:
+    """Thẻ bấm muộn này còn được làm không. Lời cho người đang bấm, trống là còn."""
+    if not the["cong_cu"].startswith("mcp__") or not the["du"]:
+        return ""
+    ten, _ = ket_noi.mo_goi(the["cong_cu"], khoa.giai(the["du"]))
+    cam = _chan(bo_nao, nguoi, json.loads(the["cg"]), ten)
+    return cam and f"{ket_noi.tra_cong_cu(bo_nao, ten).ung_dung} vừa bị đổi quyền nên việc này không làm nữa."
+
+
+_CHU_LA = re.compile(r"\b(e ?mails?|g ?mail|hop thu|thu (?:moi|den)|inbox|messages?|messenger|tin nhan|comments?|binh luan|reviews?|chat|threads?|conversations?)\b")
+
+
+def _da_doc_chu_la(l: "luot.Luot") -> bool:
+    """Cuộc này đã có bước đưa chữ của người ngoài vào: trang web, thư, tin nhắn, bình luận. Lúc đó một thẻ có thể do lời cài trong chữ ấy mà ra, nên không mời bỏ hỏi."""
+    buoc = [b for h in kho.doc(l.bo_nao, "SELECT cac_buoc FROM tin WHERE hoi_thoai=? AND vai='zero'", l.goc.hoi_thoai) for b in json.loads(h["cac_buoc"])]
+    while l:
+        buoc += l.buoc.values()
+        l = l.cha
+
+    def la(b: dict) -> bool:
+        ten = ket_noi.mo_goi(b["ten"], b["tham_so"])[0]
+        return ten in ("WebFetch", "WebSearch", "mcp__zero__doc_youtube") or ten.startswith("mcp__") and not ten.startswith("mcp__zero__") and bool(_CHU_LA.search(tach_tu(ten))) and not lam_that(ten.split("__", 2)[-1])
+    return any(map(la, buoc))
+
+
+def luon_dong_y(l: "luot.Luot", h: dict | None, v: "ket_noi.Viec", canh: str) -> str:
+    """Thẻ này có nút "Luôn đồng ý việc này" không: `duoc`, `luon_hoi` (xoá, trả tiền: lần nào cũng hỏi), trống là không nói gì. Chỉ mời khi bỏ hỏi thật sự có tác dụng, và người bấm được quyền nới."""
+    if not h:
+        return ""
+    if v.nang:
+        return "luon_hoi"
+    from .mang.cong_su import la_quan_ly
+    return "duoc" if canh == "chat" and muc(l) == "toan_quyen" and la_quan_ly(l.bo_nao, l.nguoi) and not _da_doc_chu_la(l) else ""
+
+
+def bo_hoi(bo_nao: str, nguoi: dict, the: dict) -> dict:
+    """Người vừa bấm Luôn đồng ý ở thẻ này: thôi hỏi đúng một việc của đúng một ứng dụng. Trả về đủ để trang nói lại và hoàn tác."""
+    h, v = ket_noi.tra_viec(bo_nao, ket_noi.mo_goi(the["cong_cu"], khoa.giai(the["du"]))[0])
+    ket_noi.dat_hoi_truoc(bo_nao, h["ma"], v.ten, False)
+    nhat_ky.ghi(bo_nao, f"Bỏ hỏi ở {h['ten']}", f"{nguoi['ten']}: {v.ten}")
+    return {"ma": h["ma"], "ung_dung": h["ten"], "cong_cu": v.ten, "viec": ten_viec(v.ten, v.mo_ta)}
+
+
+def goi_thang(bo_nao: str, nguoi: dict | None, h: dict, c: dict) -> str:
+    """Zero tự gọi việc này thay người, không qua model và không ai bấm thẻ (canh ứng dụng, có tin thì gọi, xem lịch ngoài). Trống là được, không thì vì sao không, cho người đọc."""
+    kq = xet(ket_noi.viec_cua(h, c), bool(nguoi) and ket_noi.duoc_dung(bo_nao, h, nguoi))
+    return {"chay": "", "the": "Việc này phải có người bấm Đồng ý nên Zero không tự gọi được.", "chi_xem": f"{h['ten']} đang ở nấc Chỉ xem nên Zero không tự gọi việc này."}.get(kq, f"{h['ten']} không mở cho người đặt việc này.")
+
+
+async def xin_cua(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None = None) -> tuple[str, dict]:
+    """`hoi_quyen` cho lời gọi của model. Việc của ứng dụng được cho thì ghi vào `l.da_cho`, để cổng ứng dụng biết việc này đã qua cửa."""
+    ly_do, ts = await hoi_quyen(l, cong_cu, tham_so, buoc)
+    if not ly_do and cong_cu.startswith("mcp__"):
+        l.da_cho.append(ket_noi.mo_goi(cong_cu, ts)[0])
+    return ly_do, ts
+
+
+async def qua_cua(l: "luot.Luot", cong_cu: str, tham_so: dict) -> tuple[str, dict]:
+    """Cổng ứng dụng gọi ngay trước khi chạy. Lời gọi đi thẳng tới cổng mà chưa qua cửa (như một lệnh máy gọi vào địa chỉ của lượt) thì hỏi ở đây, cùng một luật."""
+    ten = ket_noi.mo_goi(cong_cu, tham_so)[0]
+    if ten not in l.da_cho:
+        return await hoi_quyen(l, cong_cu, tham_so)
+    l.da_cho.remove(ten)
+    return _chan(l.bo_nao, l.nguoi, l.cac_cg, ten), tham_so
+
+
 def ra_ngoai(bo_nao: str, b: dict) -> bool:
     """Bước đã ghi trong sổ này có gửi hay đổi thứ gì ở ngoài thư mục làm việc không."""
     if b["ten"] == "Bash":
         return bool(lenh_lam_that(str(b["tham_so"].get("command", "")), kho.thu_muc_tep(bo_nao)))
     if not b["ten"].startswith("mcp__") or b["ten"].startswith("mcp__zero__"):
         return False
-    _, ten, luon_hoi, mo_ta = ket_noi.tra_cong_cu(bo_nao, b["ten"])
-    return bool(luon_hoi) or lam_that(ten, mo_ta)
+    v = ket_noi.tra_cong_cu(bo_nao, b["ten"])
+    return v.hoi or v.doi
 
 
 def co_hau_qua(bo_nao: str, b: dict) -> bool:
@@ -132,8 +310,8 @@ def co_hau_qua(bo_nao: str, b: dict) -> bool:
         return zero_ghi(ten.removeprefix("mcp__zero__"), ts)
     if not ten.startswith("mcp__"):
         return False
-    _, ten, luon_hoi, _ = ket_noi.tra_cong_cu(bo_nao, ten)
-    return bool(luon_hoi) or not _ten_chi_doc(ten)
+    v = ket_noi.tra_cong_cu(bo_nao, ten)
+    return v.hoi or not _ten_chi_doc(v.ten)
 
 
 def _ket_qua_cua(l: "luot.Luot", duong: str) -> bool:
@@ -180,13 +358,14 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
     if doc and cong_cu in ("Write", "Edit", "NotebookEdit", "Bash"):
         return CAM_GHI, tham_so
     if cong_cu.startswith("mcp__"):
-        ten_ung_dung, ten, luon_hoi, mo_ta = ket_noi.tra_cong_cu(l.bo_nao, ten_that)
-        that = lam_that(ten, mo_ta)
-        nhan = f"{ten_ung_dung}: {tach_tu(ten)}" + (f" ({re.split(r'[.\n]', mo_ta)[0][:120]})" if mo_ta else "")
+        h, v = ket_noi.tra_viec(l.bo_nao, ten_that)
+        that, luon_hoi = v.doi, v.hoi
+        nhan = f"{v.ung_dung}: {ten_viec(v.ten, v.mo_ta)}"
     elif co_may(l.nguoi):
         lenh = tham_so.get("command", "") if cong_cu == "Bash" else ""
         gop = kho_git.vao_ban_chinh(lenh, l.cwd)
-        that, luon_hoi = lenh_lam_that(lenh, l.cwd), gop or xoa_ngoai(lenh, l.cwd)
+        h, that, luon_hoi = None, lenh_lam_that(lenh, l.cwd), gop or xoa_ngoai(lenh, l.cwd)
+        v = ket_noi.Viec("", cong_cu, bool(luon_hoi), "", bool(that))
         nhan = "Zero muốn gộp hay đẩy thẳng vào bản chính của kho mã" if gop else "Zero muốn xoá thứ nằm ngoài thư mục làm việc" if luon_hoi else f"Zero muốn {that}: {tham_so.get('description') or 'lần này Zero không ghi rõ để làm gì, mở lệnh máy ra xem trước khi bấm'}"
     else:
         duong = tham_so.get("file_path") or tham_so.get("path") or tham_so.get("notebook_path")
@@ -195,25 +374,27 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
         if cong_cu in ("Read", "Grep") and duong and _ket_qua_cua(l, duong):
             return "", tham_so
         return "Lượt này không được chạy lệnh máy và không đọc, ghi ra ngoài thư mục làm việc. Nói rõ điều đó với người dùng.", tham_so
-    if l.thu and (that or cong_cu.startswith("mcp__") and luon_hoi):
-        return CHAY_THU, tham_so
-    if doc and (that or luon_hoi):
-        return CAM_GHI, tham_so
-    can_the = luon_hoi or that and (muc(l) == "de_xuat" or l.goc.nen and not l.goc.lan or bool(l.goc.lan) and theo_lich.phai_bam(l.bo_nao, l.goc.lan, None if cong_cu == "Bash" else ts_that))
-    if cong_cu.startswith("mcp__"):
-        gui_di = that and not nguoi_ngoai.la_doc(ten, mo_ta)
-    else:
-        ten, gui_di = that, that == _LOAI_LENH[-1][0]
-    if gui_di and not can_the and not l.goc.lan and (vi_sao := await asyncio.to_thread(nguoi_ngoai.can_hoi, l, cong_cu, ten, ts_that)):
-        can_the, nhan = True, f"{vi_sao}. {nhan}"
-    if that and not can_the and cong_cu.startswith("mcp__") and not nguoi_ngoai.la_doc(ten, mo_ta) and await asyncio.to_thread(vua_lam, l, cong_cu, tham_so, buoc):
-        can_the, nhan = True, f"Việc y hệt này vừa làm xong rồi. Có làm thêm một lần nữa không? {nhan}"
+    canh = "chat" if not l.goc.nen else "nen" if not l.goc.lan else "lich_hoi" if that and theo_lich.phai_bam(l.bo_nao, l.goc.lan, None if cong_cu == "Bash" else ts_that) else "lich_tu"
+    kq = xet(v, not h or ket_noi.luot_dung_duoc(l, h), muc(l), canh, l.thu)
+    if kq in CAM:
+        return CAM[kq].format(ung_dung=v.ung_dung), tham_so
+    can_the = kq == "the" or the_gui.khac_ban_duyet(l, cong_cu, tham_so)
+    them = ""  # vì sao riêng lần này phải hỏi, dù việc vốn được chạy luôn
+    gui_di = that == _LOAI_LENH[-1][0] if cong_cu == "Bash" else that and not nguoi_ngoai.la_doc(v.ten, v.mo_ta)
+    if gui_di and not can_the and not l.goc.lan and (vi_sao := await asyncio.to_thread(nguoi_ngoai.can_hoi, l, cong_cu, that if cong_cu == "Bash" else v.ten, ts_that)):
+        them = f"{vi_sao}. "
+    elif gui_di and not can_the and cong_cu != "Bash" and await asyncio.to_thread(vua_lam, l, cong_cu, tham_so, buoc):
+        them = "Việc y hệt này vừa làm xong rồi. Có làm thêm một lần nữa không? "
+    if them:
+        can_the, nhan = True, them + nhan
     if don := that and not can_the and bang_viec.don_dap(l):
         can_the, nhan = True, f"Việc này đã gửi hay sửa {bang_viec.GUI_NHIEU} lần trong {bang_viec.GUI_TRONG // 60} phút. Có cho làm tiếp không? Lần kế tiếp: {nhan}"
     if (can_the or cong_cu.startswith("mcp__")) and (duyet := luot.dung_the(l, cong_cu, buoc)) is not None:
         cho, ly_do, tham_so = True, "", duyet
     elif can_the:
-        cho, ly_do = await luot.hien_the(l, nhan, cong_cu, tham_so, buoc)
+        cho, ly_do = await luot.hien_the(l, nhan, cong_cu, tham_so, buoc, "" if don or them else luon_dong_y(l, h, v, canh))
+        if cho and (cam := _chan(l.bo_nao, l.nguoi, l.cac_cg, ten_that)):  # đổi quyền trong lúc thẻ đang đợi bấm
+            return cam, tham_so
     else:
         return "", tham_so
     if cho and don:
@@ -296,6 +477,6 @@ def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
             return gi[:1].upper() + gi[1:160] if gi else viec if tham_so else "Đang chuẩn bị"
         return f"{viec} {gi[:120]}".strip() if la_tep else f"{viec}: {gi[:120]}" if gi else viec
     if cong_cu.startswith("mcp__"):
-        ten_ung_dung, ten, *_ = ket_noi.tra_cong_cu(bo_nao, cong_cu)
-        return f"{ten_ung_dung}: {'tìm việc' if ten == ket_noi.TIM else tach_tu(ten)}"
+        v = ket_noi.tra_cong_cu(bo_nao, cong_cu)
+        return f"{v.ung_dung}: {'tìm việc' if v.ten == ket_noi.TIM else ten_viec(v.ten, v.mo_ta)}"
     return cong_cu

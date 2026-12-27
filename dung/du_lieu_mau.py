@@ -326,6 +326,7 @@ def team(z: Zero, cg: dict, nhi: str) -> None:
 def khach(z: Zero, tu_van: str) -> None:
     kenh = z.goi("POST", "/api/khach/kenh", loai="web", o={"ten_mien": "tiemcaphemay.vn", "loi_chao": "Dạ Mây chào anh chị, anh chị cần em giúp gì ạ?"})
     bot = z.goi("POST", "/api/bot-khach", ten="Bé Mây", chuyen_gia=tu_van, dat={"shop": TEN_NAO})["ma"]
+    kho.sua(z.bo, "bk_bot", bot, xoa=1)  # chưa có bot thì tin khách mẫu không làm Zero đọc ra đơn: đơn mẫu tự ghi ở dưới, khỏi gọi model
     goc, z_khach, cac = f"/s/khung/{kenh['ngoai']}", httpx.Client(base_url=z.http.base_url, timeout=60, trust_env=False), []
 
     def nhan(k: dict) -> None:
@@ -375,6 +376,7 @@ def khach(z: Zero, tu_van: str) -> None:
         kho.sua(z.bo, "kh_cuoc", ma, luc=luc(k["gio"]), cho_luc=luc(cho) if cho is not None else "", can=k.get("can", ""))
         kho.sua(z.bo, "kh_khach", ho_so, luc=luc(gio_tin[0]))
         kho.them(z.bo, "bk_luot", bot=bot, cuoc=ma, ket="gui", model="haiku", ms=3_900, tien=0.0004, luc=luc(k["gio"]))
+    kho.sua(z.bo, "bk_bot", bot, xoa=0)
     z.goi("PATCH", f"/api/bot-khach/{bot}", kenh=[kenh["ma"]], che_do="soan")
 
 

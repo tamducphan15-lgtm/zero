@@ -133,6 +133,7 @@ mark { background: var(--accent-wash-2); color: var(--accent-ink); font-weight: 
 .ht-luc { flex: none; max-width: 100%; font-size: var(--fs-14); color: var(--chu-mo); font-variant-numeric: tabular-nums; }
 .ht-day .ht-doan { order: 2; flex-basis: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-14); color: var(--chu-phu); }
 /* Tích vài cuộc để xoá: cùng ô tích và cùng hàng việc với trang Tệp. Ô tích nằm ở lề nên tên cuộc vẫn thẳng mép tên trang, hiện khi rê, khi phím tới, và ở mọi dòng khi đã tích một cuộc. Màn cảm ứng không rê được thì ô tích đứng sẵn đầu dòng */
+.ht-day .tep-o { user-select: none; }
 .ht-day .tep-o { position: absolute; inset: 0 auto 0 -38px; width: 28px; height: auto; opacity: 0; }
 :is(.ht-day .ht-dong:is(:hover, :focus-within), .dang-tich ~ .kd-chinh) .tep-o { opacity: 1; }
 .ht-day .da-tich.da-tich > a { background: var(--mat-chon); }
@@ -242,7 +243,7 @@ mark { background: var(--accent-wash-2); color: var(--accent-ink); font-weight: 
 .trang-con :is(.hang:empty) { display: none; }
 .trang-con section.the-kinh > h3 { margin-top: var(--space-8); }
 .trang-con > .ds-the:is(div) { gap: var(--space-24); }
-.trang-con :is(h1, .cg-dau h1) { font-family: var(--font-chu-chan); font-size: var(--fs-28); font-weight: var(--fw-500); line-height: var(--lh-lon); letter-spacing: var(--ls-lon); overflow-wrap: anywhere; }
+.trang-con :is(h1, .cg-dau h1, .tb-trang) { font-family: var(--font-chu-chan); font-size: var(--fs-28); font-weight: var(--fw-500); line-height: var(--lh-lon); letter-spacing: var(--ls-lon); overflow-wrap: anywhere; }
 :is(.trang-con, .trang-con > div.ds-the) > section.the-kinh { padding: 0; background: none; border-radius: 0; box-shadow: none; }
 :is(.trang-con, .trang-con > div.ds-the) > section.the-kinh ~ section.the-kinh:not(:empty) { padding-top: var(--space-24); border-top: 1px solid var(--ke); }
 .trang-cot { padding-top: var(--space-18); padding-bottom: 84px; display: flex; flex-direction: column; gap: var(--space-14); }
@@ -534,7 +535,6 @@ progress::-moz-progress-bar { background: var(--accent2); }
 .chuong-luc { font-size: var(--fs-12); color: var(--text3); }
 
 /* ---------- Telegram ---------- */
-.telegram .ud-ten { margin-bottom: 2px; }
 .cac-buoc { display: flex; flex-direction: column; gap: var(--space-16); }
 .cac-buoc > li { display: flex; gap: var(--space-12); }
 .cac-buoc .khoi { flex: 1; min-width: 0; }

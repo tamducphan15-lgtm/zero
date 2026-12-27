@@ -3,6 +3,9 @@
 // goc: nơi nhận lời gọi. chung: gốc của liên kết chia sẻ khi đang ở trang xem công khai, coTep: tệp nào mở được ở đó (js/xem-chung.js)
 export const phien = { toi: null, boNao: null, hetPhien: () => {}, goc: "/api", chung: "", coTep: () => true };
 
+// Chủ, hay Quản lý của bộ não đang mở. Chỉ để giấu nút cho gọn, máy chủ mới là nơi chặn
+export const laQuanLy = () => Boolean(phien.toi?.nguoi.la_chu || phien.toi?.bo_nao.find((b) => b.ma === phien.boNao)?.quan_ly);
+
 export class LoiGoi extends Error {
   constructor(loi, cach_sua, ma = 0) { super(loi); Object.assign(this, { loi, cach_sua, ma }); }
 }
@@ -69,6 +72,9 @@ export function goiMotLan(dat) {
   ra.treo = null;
   return ra;
 }
+
+// Mã của tin mới tính ra từ mã tin cũ và tên của nút: cửa sổ nào tính cũng ra đúng mã đó, nên hai cửa sổ cùng bấm một nút thì Zero nhận ra là một việc. Cộng chứ không đảo bit, để bấm tiếp ở tin mới không quay về mã cũ
+export const maTu = (ma, nut) => [...ma].map((c, i) => ((parseInt(c, 16) + nut.charCodeAt(i % nut.length) * 2 + 1) & 15).toString(16)).join("");
 
 export async function* dongSuKien(duong, tinHieu) {
   const doc = (await gui("GET", duong, null, tinHieu)).body.pipeThrough(new TextDecoderStream()).getReader();

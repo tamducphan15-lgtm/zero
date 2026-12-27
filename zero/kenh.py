@@ -2,6 +2,7 @@
 import re
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
 
 import httpx
 
@@ -24,6 +25,15 @@ class Den:
     bai: str = ""  # bài đăng mà bình luận này nằm dưới
     toi: str = ""  # tài khoản nhận tin, khi một địa chỉ nhận cho nhiều tài khoản
     luc: float = 0
+
+
+class KhoaHong(Loi):
+    """Hãng không nhận mã của kênh nữa: hết hạn, bị thu hồi, hay chủ tiệm gỡ quyền giữa chừng. Kênh hiện là hỏng tới khi cấp quyền lại, dù tin khách vẫn còn về."""
+
+
+def hen(luc: datetime) -> str:
+    """Một mốc giờ, nói như người: 21:05 hôm nay, 9:00 ngày 2/1."""
+    return f"{luc.hour}:{luc:%M} " + ("hôm nay" if luc.date() == datetime.now().date() else f"ngày {luc.day}/{luc.month}")
 
 
 class Noi:
@@ -52,6 +62,11 @@ class Kenh:
     tran = 2000  # số chữ nhiều nhất của một tin
     anh = True  # gửi ảnh được không
     het_han = 0  # giờ được trả lời tự do kể từ tin cuối của khách, 0 là không giới hạn
+    hinh = ""  # tên logo trong bộ cất sẵn ở zero/logo
+    de, phut, phi = "Dễ", 3, "miễn phí"  # để chọn kênh: khó dễ, mất chừng mấy phút, tốn gì
+    can: list[str] = []  # phải có sẵn gì mới nối được
+    dang_nhap = ""  # hãng cho cấp quyền bằng nút: meta | zalo, xem mang/noi_kenh.py
+    tu_khai = False  # Zero tự khai được địa chỉ nhận tin với hãng, qua `sau_khi_noi`
 
     async def kiem(self, bi_mat: dict) -> dict:
         """Gọi thử bằng khoá vừa điền. Trả {ngoai, ten} và có thể kèm `bi_mat` đã đổi; hỏng thì ném Loi nói rõ vì sao."""
@@ -65,7 +80,15 @@ class Kenh:
         return []
 
     async def sau_khi_noi(self, n: Noi, dia_chi: str) -> None:
-        """Việc làm thêm khi vừa nối, như đăng ký nhận tin."""
+        """Việc làm thêm khi vừa nối, như đăng ký nhận tin. `dia_chi` trống là Zero chưa mở ra ngoài. Gọi lại bao nhiêu lần cũng ra một kết quả."""
+
+    async def soat(self, n: Noi, h: dict, dia_chi: str) -> list[dict]:
+        """Bảng kiểm: từng điều phải đúng để kênh chạy, xem `muc`. `h` là dòng của kênh trong sổ."""
+        return [await thu("Mã còn dùng được", self.kiem(n.bi_mat))] if self.nhan == "hoi" and self.o else []
+
+    def luat(self, c: dict, cuoi: datetime) -> str:
+        """Luật của hãng cho đúng cuộc này, nói lúc người đang soạn. `cuoi`: lúc khách nhắn hay bình luận lần cuối."""
+        return ""
 
     async def gui_chu(self, n: Noi, cuoc: str, chu: str) -> str:
         """Gửi một tin chữ, trả mã tin ở phía kênh."""
@@ -85,6 +108,20 @@ class Kenh:
         """Hiện "đang soạn tin" ở máy khách. Hỏng thì thôi."""
 
 
+def muc(ten: str, dat: bool | None, sua: str = "") -> dict:
+    """Một dòng của bảng kiểm. `dat`: True là được, False là phải sửa, None là không xem được hay chỉ nên biết. `sua`: phải làm gì."""
+    return {"ten": ten, "dat": dat, "sua": "" if dat else sua}
+
+
+async def thu(ten: str, viec) -> dict:
+    """Một dòng của bảng kiểm từ một lời gọi: chạy được là đạt, hỏng thì mang lý do."""
+    try:
+        await viec
+        return muc(ten, True)
+    except Loi as e:
+        return muc(ten, None if e.loai == "mang" else False, " ".join(filter(None, (e.loi, e.cach_sua))))
+
+
 async def goi(cach: str, url: str, **kw) -> tuple[int, dict]:
     """Một lời gọi tới máy chủ của kênh: (mã trả lời, thân JSON). Lỗi ném ra không mang địa chỉ, vì địa chỉ có khi chứa khoá."""
     try:
@@ -100,11 +137,11 @@ async def goi(cach: str, url: str, **kw) -> tuple[int, dict]:
     return tra.status_code, than if isinstance(than, dict) else {"data": than}
 
 
-async def tai(url: str, tran: int = 20 * 1024 * 1024) -> bytes:
+async def tai(url: str, tran: int = 20 * 1024 * 1024, dau: dict | None = None) -> bytes:
     if not url.startswith(("http://", "https://")):
         raise Loi("Ảnh này không có địa chỉ để tải.")
     try:
-        async with goi_web.khach(timeout=60, follow_redirects=True) as may, may.stream("GET", url) as t:
+        async with goi_web.khach(timeout=60, follow_redirects=True) as may, may.stream("GET", url, headers=dau) as t:
             du = b""
             async for khuc in t.aiter_bytes():
                 du += khuc

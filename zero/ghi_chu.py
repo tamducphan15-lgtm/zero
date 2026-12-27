@@ -328,6 +328,14 @@ def bam_chu(chu: str) -> str:
     return hashlib.sha1(chu.encode()).hexdigest()
 
 
+def tep_nhung(bo_nao: str, ten: str) -> str | None:
+    """Đường dẫn thật của `![[ảnh.png]]`. Ghi kèm thư mục thì theo đúng chỗ đó, vì hai thư mục có thể có hai ảnh trùng tên."""
+    ten, goc = nfc(ten).strip().lstrip("/"), goc_tep(bo_nao).resolve()
+    if "/" in ten and (p := (goc / ten).resolve()).is_relative_to(goc) and p.is_file():
+        return nfc(p.relative_to(goc).as_posix())
+    return tep_khac.get(bo_nao, {}).get(ten.rsplit("/", 1)[-1].lower())
+
+
 def ghi_tep(bo_nao: str, duong: str, chu: str | None, ma: str) -> None:
     """Đổi một trang (None là bỏ), giữ chữ cũ để hoàn tác. Ghi ra tệp tạm rồi thay, để OneDrive và Obsidian không thấy tệp dở."""
     p = goc_tep(bo_nao) / duong

@@ -43,6 +43,10 @@
 
 .ban li { position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--space-10); min-height: calc(44px * var(--co) + 16px); }
 .ban li + li { border-top: 1px solid var(--ke); }
+.ban li.ban-con { min-height: 32px; }
+.ban-con a { position: relative; flex: 1; padding: var(--space-6) 0; color: var(--chu-mo); font-size: var(--fs-14); text-decoration: none; }
+.ban-con a:hover { color: var(--chu); text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: none) { .ban li.ban-con, .ban-con a { min-height: 44px; align-content: center; } }
 .ban-chu { flex: 1; min-width: 0; display: block; max-height: calc(44px * var(--co)); overflow: hidden; padding: 0; background: none; border: 0; border-radius: var(--radius-6); color: var(--text); text-align: left; text-decoration: none; line-height: calc(22px * var(--co)); }
 .ban-chu::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--space-8)); border-radius: var(--radius-8); } /* cả dòng bấm được, nút nằm trên */
 .ban-chu strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; font-size: var(--fs-14); font-weight: var(--fw-500); overflow-wrap: anywhere; }

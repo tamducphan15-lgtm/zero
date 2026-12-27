@@ -17,7 +17,9 @@ export function h(the, thuoc, ...con) {
 
 // Đặt các con của một khung. Đang đúng rồi thì không đụng: gỡ ra gắn lại giữa lúc nhấn và lúc nhả chuột là trình duyệt bỏ mất cú bấm đó
 export function datCon(o, con) {
-  if (con.length !== o.children.length || con.some((x, i) => o.children[i] !== x)) o.replaceChildren(...con);
+  const giu = new Set(con);
+  for (const x of [...o.children]) if (!giu.has(x)) x.remove();
+  con.forEach((x, i) => { if (o.children[i] !== x) o.insertBefore(x, o.children[i] || null); }); // nút nào ở lại thì không bị tháo ra: tháo rồi gắn lại đúng lúc đang nhấn chuột là mất cú bấm
 }
 
 // Nét vẽ của bộ Lucide (giấy phép ISC), khung 24.
@@ -99,10 +101,12 @@ export const nutHinh = (ten, nhan, viec, them = {}) =>
 
 export function congTac(bat, nhan, doi) {
   const o = h("input", { type: "checkbox", role: "switch", class: "cong-tac", "aria-label": nhan, checked: bat });
+  let dang = false; // không tắt ô trong lúc đợi máy chủ: ô đang được chọn bằng phím mà tắt đi là con trỏ rơi về đầu trang
+  o.addEventListener("click", (e) => { if (dang) e.preventDefault(); });
   o.addEventListener("change", async () => {
-    o.disabled = true;
+    dang = true;
     try { await doi(o.checked); } catch (e) { o.checked = !o.checked; baoLoi(e); }
-    o.disabled = false;
+    dang = false;
   });
   return o;
 }
@@ -343,10 +347,12 @@ export function nutI(chu, cach) {
 export const conTrong = (chu, ...nut) => h("div", { class: "trong gon" + (nut.flat().some(Boolean) ? " moi" : "") }, nut.flat().some(Boolean) && matTrung(null, { co: 64, tam: "ranh" }), h("p", {}, chu), nut);
 
 // Nút chính của trang đứng cùng hàng với tiêu đề. Điện thoại không có hàng đó, và trang mở riêng một mục cũng vậy: nút nằm ở `cho`, cạnh ô tìm
+let slotDau, huyDau; // đầu trang đang đứng, và cách thôi nghe của nó: trang cũ còn nghe là cả trang đó ở lại trong bộ nhớ
 export function datNutDau(nut, cho) {
   const slot = document.getElementById("dau-nut");
+  if (slot !== slotDau) { huyDau?.abort(); huyDau = new AbortController(); slotDau = slot; }
   const dat = () => { if (slot?.isConnected && !manHep.matches) slot.replaceChildren(nut); else { cho.append(nut); if (slot && !slot.isConnected) manHep.removeEventListener("change", dat); } };
-  if (slot) manHep.addEventListener("change", dat);
+  if (slot) manHep.addEventListener("change", dat, { signal: huyDau.signal });
   dat();
 }
 
@@ -376,7 +382,15 @@ export function khungDs({ nhan, tim, nut: cacNut, doi }) {
     oSo.hidden = so == null; if (oSo.textContent !== String(so ?? "")) oSo.textContent = so ?? "";
     return b;
   };
+  // Đang nhấn một viên thì hàng viên đứng yên: số đếm về làm viên khác chen vào, lúc nhả chuột rơi sang chỗ khác là mất cú bấm
+  let dangNhan = false, henSang = false;
+  loc.addEventListener("pointerdown", () => {
+    dangNhan = true;
+    const nha = () => { removeEventListener("pointerup", nha, true); removeEventListener("pointercancel", nha, true); setTimeout(() => { dangNhan = false; if (henSang) { henSang = false; sang(); } }); }; // sau sự kiện click
+    addEventListener("pointerup", nha, true); addEventListener("pointercancel", nha, true);
+  });
   const sang = () => {
+    if (dangNhan) { henSang = true; return; }
     const cho = !cac.length || cac.some((x) => x.so === CHUA_BIET), nho = JSON.parse(localStorage.getItem(KHOA)), khong = cho ? nho?.khong || [] : cac.filter((x) => x.so === 0).map((x) => x.ma);
     const thay = (ma) => ma === "" || ma === dang || !khong.includes(ma), co = cac.length ? cac.some((x) => x.ma !== "" && thay(x.ma) && !(x.ma === macDinh && khong.includes(x.ma))) : nho?.co ?? true;
     const mot = cho && nho ? nho.mot : !co && cot.children.length === 1; // trang đặt thêm thứ khác vào phần lọc thì phần đó ở lại

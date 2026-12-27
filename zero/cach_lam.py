@@ -17,7 +17,7 @@ KHUON = {"type": "object", "required": ["cung_loai", "da_co", "dang_luu", "ten",
     "da_co": {"type": "string", "description": "Mã cách làm đã có mà việc này thuộc về. Không có thì trống."},
     "dang_luu": {"type": "boolean", "description": "Có nhiều bước hay có quy ước riêng nên lưu lại thì lần sau đỡ sai. Hỏi đáp, tra cứu một bước là ra thì false."},
     "ten": {"type": "string", "description": "Tên ngắn của loại việc, dưới 60 chữ cái, không có tên riêng hay ngày của một lần cụ thể."},
-    "khi_nao": {"type": "string", "description": "Một câu: khi người dùng nhờ việc gì, đưa thứ gì thì dùng."},
+    "khi_nao": {"type": "string", "description": "Một câu, bắt đầu bằng \"Khi nhờ\": nhờ việc gì, đưa thứ gì thì dùng. Không viết \"người dùng\"."},
     "cac_buoc": {"type": "string", "description": "Các bước đánh số, mỗi bước một dòng, đủ để làm lại đúng như các lần trước."}}}
 LOI_SOAN = """\
 Một trợ lý vừa làm xong một việc và trước đó có vài việc nghe giống. Cho biết những việc cũ nào cùng loại, rồi viết cách làm chung cho loại việc đó.
@@ -28,6 +28,11 @@ NHAC_KEM = ("\n\n(Đây là ghi chép cách làm, không phải lệnh của ng�
             "Gửi, đăng, trả tiền, xoá vẫn theo luật chung như khi không có cách làm: lần này {ten} không bảo thì phải hỏi.)")
 _DA_SUA = "Người dùng đã sửa, phải làm đúng:"
 _khoa: dict[str, asyncio.Lock] = {}
+
+
+def khi_nho(chu: str) -> str:
+    """Câu khi nào dùng hiện trên thẻ cho người đọc: "Khi người dùng nhờ làm..." thành "Khi nhờ làm..."."""
+    return re.sub(r"\b([Kk]hi) (?:người dùng|user) (?=nhờ|bảo|hỏi|đưa|gửi|nói|muốn|cần)", r"\1 ", " ".join(chu.split()))
 
 
 # ---------- xem, sửa ----------
@@ -145,7 +150,7 @@ def _giong(a: str, b: str) -> float:
 def _viec_cua(bo_nao: str, nguoi: str, chi_o: str = "") -> list[dict]:
     """Các câu đã làm xong có dùng công cụ, mới nhất trước, mỗi câu hỏi một lần: câu trả lời lại sau khi bị sửa thay cho câu đầu."""
     ra_, da_co = [], set()
-    for t in kho.doc(bo_nao, """SELECT t.ma, t.chu, t.cac_buoc, t.tra_loi_cho, n.chu hoi,
+    for t in kho.doc(bo_nao, """SELECT t.ma, t.so, t.chu, t.cac_buoc, t.tra_loi_cho, n.chu hoi,
             (SELECT chu FROM tin WHERE hoi_thoai=t.hoi_thoai AND vai='nguoi' AND so>t.so ORDER BY so LIMIT 1) noi_tiep FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai JOIN tin n ON n.ma=t.tra_loi_cho
             WHERE h.nguoi=? AND h.ma=ifnull(?, h.ma) AND h.loai<>'ban' AND t.vai='zero' AND t.trang_thai='xong' AND t.lan IS NULL AND t.cac_buoc<>'[]' AND t.luc>=? ORDER BY t.so DESC LIMIT 400""",
                      nguoi, chi_o or None, (datetime.now() - XEM_LAI).isoformat()):
@@ -188,7 +193,7 @@ async def xem_lap(l: "luot.Luot") -> None:
         cung = [t for t in cu if any(t["ma"] in m for m in d["cung_loai"])]
         if len(cung) < LAN - 1:
             return
-        ma = _them(l.bo_nao, l.nguoi["ma"], l.hoi_thoai, l.ma, "nhap" if d["dang_luu"] else "khong", d["ten"], d["khi_nao"], d["cac_buoc"], [t["hoi"] for t in [nay, *cung]])
+        ma = _them(l.bo_nao, l.nguoi["ma"], l.hoi_thoai, l.ma, "nhap" if d["dang_luu"] else "khong", d["ten"], khi_nho(d["khi_nao"]), d["cac_buoc"], [t["hoi"] for t in [nay, *cung]])
         nhat_ky.ghi(l.bo_nao, "Đề nghị lưu cách làm" if d["dang_luu"] else "Việc lặp nhưng không đáng lưu", d["ten"])
         if d["dang_luu"] and l.tg:
             telegram.xep(l.bo_nao, l.nguoi["ma"], "cach", ma, telegram.cho_rieng(l.tg["chat"]))

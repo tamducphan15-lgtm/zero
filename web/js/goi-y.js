@@ -29,7 +29,7 @@ const CHUNG = [
 function theChao(nguoi, nao, dong) {
   const batDau = "Gõ việc cần nhờ vào ô soạn, hoặc bấm một câu mẫu.", dau = h("p", {}, "Zero đã sẵn sàng. " + batDau);
   const than = nguoi.la_chu ? [dau, h("p", {}, "Muốn Zero đọc lịch, email, sổ bán hàng thì nối ở trang ", h("a", { href: "#/ung-dung" }, "Ứng dụng"), ".")]
-    : [dau, h("p", {}, nao?.rieng ? `Đây là Zero của riêng ${nguoi.ten}. Người khác không thấy chat và trí nhớ ở đây, riêng Chủ xem được khi cần.` : `Đây là bộ não chung ${nao?.ten || ""}. Chat và trí nhớ của ${nguoi.ten} vẫn riêng; tệp, Wiki và khách thì mọi người trong đó cùng thấy.`), h("div", { class: "hang" }, h("p", {}, "Mật khẩu đang dùng do Chủ đặt."), nut("Đổi mật khẩu", hopMatKhau))];
+    : [dau, h("p", {}, nao?.rieng ? `Đây là Zero của riêng ${nguoi.ten}. Người khác không thấy trò chuyện và trí nhớ ở đây, riêng Chủ xem được khi cần.` : `Đây là bộ não chung ${nao?.ten || ""}. Trò chuyện và trí nhớ của ${nguoi.ten} vẫn riêng; tệp, Wiki và khách thì mọi người trong đó cùng thấy.`), h("div", { class: "hang" }, h("p", {}, "Mật khẩu đang dùng do Chủ đặt."), nut("Đổi mật khẩu", hopMatKhau))];
   if (nguoi.la_chu) lay("/model").then(({ may: [m] }) => { dau.textContent = `Zero đã sẵn sàng, đang dùng ${m.chon.find((x) => x.ma && x.ma === m.model)?.ten || m.model || m.ten}. ${batDau}`; }, () => {});
   const o = h("section", { class: "chao-dau", "aria-label": "Bắt đầu" }, than, nutHinh("dong", "Đóng lời chào", () => { dong(); o.remove(); }));
   return o;
@@ -80,9 +80,9 @@ const chuDong = (ten, phu, them) => [h("strong", {}, ten), phu && h("span", { cl
 
 function dongCan(d, i, lam) {
   if (!d.the) return h("li", { "data-ma": d.ma }, h("a", { class: "ban-chu", href: "#/" + d.den }, chuDong(d.ten, d.phu)), h("span", { class: "ban-luc", "aria-hidden": "true" }, "Xem"));
-  const bam = (dongY) => lam(() => goi("POST", "/the/" + d.the.ma, { dong_y: dongY }), dongY ? ["Đã đồng ý, Zero đang làm.", { nutThem: ["Xem", () => { location.hash = "#/" + d.den.split("/", 2).join("/"); }] }] : ["Đã bỏ. Zero không làm việc này."]);
-  const xem = () => { const o = hop("Zero hỏi trước khi làm", veThe(d.the, async (t, dongY) => { o.close(); await bam(dongY)(); }), h("p", {}, h("a", { href: "#/" + d.den, onclick: () => o.close() }, "Mở cuộc trò chuyện"))); };
-  return h("li", { "data-ma": d.ma, class: "ban-hoi" }, h("button", { type: "button", class: "ban-chu", title: "Xem đủ rồi mới bấm", onclick: xem }, chuDong(d.ten, d.phu)), nut("Đồng ý", bam(true), { kieu: i ? "" : "nut-xac-nhan", "aria-label": "Đồng ý: " + d.ten }));
+  const bam = (dongY, sua) => lam(() => goi("POST", "/the/" + d.the.ma, { dong_y: dongY, sua }), dongY ? ["Đã đồng ý, Zero đang làm.", { nutThem: ["Xem", () => { location.hash = "#/" + d.den.split("/", 2).join("/"); }] }] : ["Đã bỏ. Zero không làm việc này."]);
+  const xem = () => { const o = hop("Zero hỏi trước khi làm", veThe(d.the, async (t, dongY) => { o.close(); await bam(dongY, t.sua)(); }), h("p", {}, h("a", { href: "#/" + d.den, onclick: () => o.close() }, "Mở cuộc trò chuyện"))); };
+  return h("li", { "data-ma": d.ma, class: "ban-hoi" }, h("button", { type: "button", class: "ban-chu", title: "Xem đủ rồi mới bấm", onclick: xem }, chuDong(d.ten, d.phu)), d.the.gui ? nut("Xem", xem, { kieu: i ? "" : "nut-xac-nhan", "aria-label": "Xem lời sẽ gửi: " + d.ten }) : nut("Đồng ý", bam(true), { kieu: i ? "" : "nut-xac-nhan", "aria-label": "Đồng ý: " + d.ten }));
 }
 const dongKhach = (d) => h("li", { "data-ma": d.ma }, h("a", { class: "ban-chu", href: "#/khach/" + d.ma }, chuDong(d.ten, d.phu)), h("span", { class: "ban-luc" + (d.lau ? " lau" : "") }, d.tu ? cho(d.tu) : d.don > 1 ? `${d.don} đơn` : "Có đơn"));
 function dongHom(d, i, lam) {
@@ -112,9 +112,9 @@ function taoBan(d, nguoi, boNao) {
   // Chưa có số: bày khung đúng dáng lần trước, số về chỉ điền vào
   function khung() {
     let dang_; try { dang_ = JSON.parse(localStorage.getItem(khoa)); } catch { /* bản cũ hỏng thì coi như chưa có */ }
-    for (const k in dang_ || {}) if (cac[k]) { cac[k].el.hidden = false; cac[k].el.classList.add("cho"); cac[k].ten.textContent = THE[k].ten(anh()); cac[k].so.textContent = "\u2007"; cac[k].ds.replaceChildren(...Array.from({ length: dang_[k] }, () => h("li", { "aria-hidden": "true" }))); }
+    for (const k in dang_ || {}) if (cac[k]) { cac[k].el.hidden = false; cac[k].el.classList.add("cho"); cac[k].ten.textContent = THE[k].ten(anh()); cac[k].so.textContent = "\u2007"; cac[k].ds.replaceChildren(...Array.from({ length: dang_[k] }, () => h("li", { "aria-hidden": "true" })), ...(dang_[k] % 1 ? [h("li", { class: "ban-con", "aria-hidden": "true" })] : [])); }
   }
-  const dongCua = (k) => { const v = r[k]; return v.ds.length + (k === "hom" && v.ke ? 1 : 0); };
+  const dongCua = (k) => { const v = r[k]; return v.ds.length + (k === "hom" && v.ke ? 1 : 0) + (v.so > v.ds.length ? 0.5 : 0); }; // nửa dòng là dòng "và 5 việc nữa"
 
   function ve(coTro) { // coTro: [thẻ, dòng thứ mấy] vừa bấm bằng phím ở đó
     d.chao(); d.mat(buoiNay()[1] === "khuya" ? "khuya" : "ranh"); // chào thì mặt hiền, dù có việc đợi bấm: số việc đã nằm trên bàn
@@ -128,7 +128,7 @@ function taoBan(d, nguoi, boNao) {
       dang[k] = dau_;
       const cu = new Map([...c.ds.children].filter((e) => e.dataset.ma).map((e) => [e.dataset.ma, e.getBoundingClientRect().top]));
       c.so.textContent = v.so || ""; c.ten.textContent = k === "hom" && !v.so ? (v.xong ? "Hôm nay xong hết rồi" : "Hôm nay trống lịch") : THE[k].ten(x);
-      c.ds.replaceChildren(...v.ds.map((m, i) => THE[k].dong(m, i, lam(k, m.ma))), ...(k === "hom" && v.ke ? [dongKe(v.ke)] : []));
+      c.ds.replaceChildren(...v.ds.map((m, i) => THE[k].dong(m, i, lam(k, m.ma))), ...(v.so > v.ds.length ? [h("li", { "data-ma": "con", class: "ban-con" }, h("a", { href: THE[k].den }, `và ${v.so - v.ds.length} ${k === "khach" ? "khách" : "việc"} nữa`))] : []), ...(k === "hom" && v.ke ? [dongKe(v.ke)] : []));
       if (giu) (c.ds.querySelector("button, a") || c.el.querySelector("a")).focus({ preventScroll: true });
       if (cu.size && !matchMedia("(prefers-reduced-motion: reduce)").matches) for (const e of c.ds.children) { // dòng vừa xong đi rồi thì dòng dưới trôi lên, dòng mới hiện dần
         const y = cu.has(e.dataset.ma) ? cu.get(e.dataset.ma) - e.getBoundingClientRect().top : null;

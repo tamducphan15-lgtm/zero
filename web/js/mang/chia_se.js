@@ -26,7 +26,7 @@ const viecPhu = (c) => [navigator.share && ["chia_se", "Gửi", () => navigator.
 async function moChiaSe(cai_gi) {
   let x;
   try { x = await goi("POST", "/chia-se/xem-truoc", cai_gi); } catch (e) { return baoLoi(e); }
-  const laChat = x.loai === "chat", d = hop(laChat ? "Chia sẻ cuộc chat" : "Chia sẻ " + x.ten), than = d.querySelector(".hop-than");
+  const laChat = x.loai === "chat", d = hop(laChat ? "Chia sẻ cuộc trò chuyện" : "Chia sẻ " + x.ten), than = d.querySelector(".hop-than");
   const kem = h("div", {}), oKem = h("input", { type: "checkbox", name: "kem_tep", checked: true });
   const veKem = () => {
     const ds = x.kem.slice(0, 6).join(", ") + (x.kem.length > 6 ? ` và ${x.kem.length - 6} tệp nữa` : "");

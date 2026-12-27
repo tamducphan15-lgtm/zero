@@ -53,6 +53,10 @@ def p(trinh_duyet, dia_chi):
 
 def vien(loc, ten: str):
     """Một viên lọc. Nằm trong thực đơn Thêm thì mở thực đơn ra trước. Không có thì trả về chỗ trống để bài tự kêu."""
+    for _ in range(20):  # số đếm về đủ thì hàng viên mới thôi đổi chỗ; bài nào cố giữ số lại thì hai giây sau đi tiếp
+        if loc.evaluate("(l) => [...l.querySelectorAll('small')].every((s) => s.textContent !== '\\u2007')"):
+            break
+        loc.page.wait_for_timeout(100)
     v, them = loc.get_by_role("button", name=re.compile(rf"^{ten}[\s\u2007]*\d*$")), loc.get_by_role("button", name="Thêm", exact=True)
     for _ in range(50):
         if v.count():
@@ -70,7 +74,7 @@ def test_thanh_ben_giu_cuoc_moi_va_the_nguoi_dung_dung_yen_va_dia_chi_cu_mo_dung
         expect(p.locator(".nhom-muc.mo")).to_have_count(1)
         expect(p.locator(".muc-moi")).to_be_in_viewport(ratio=1)  # nhóm mở dài mấy thì phần giữa cuộn, trên và đáy đứng yên
         expect(p.locator(".nut-nguoi")).to_be_in_viewport(ratio=1)
-    for cu, muc, the in (("kho-zero", "Kỹ năng", "Kho Zero"), ("ra-cong-cu", "Ứng dụng", "Dọn bớt công cụ"), ("bai-hoc", "Trí nhớ", "Bài học"), ("bo-nao", "Tài khoản", "Các bộ não"), ("cai-dat/model", "Model, chi phí", "Chọn model"), ("su-kien", "Việc", "Sự kiện"), ("van-phong", "Chuyên gia", "Văn phòng"), ("chi-phi", "Model, chi phí", "Chi phí"), ("chat-luong", "Model, chi phí", "Chất lượng"),
+    for cu, muc, the in (("kho-zero", "Kỹ năng", "Kho Zero"), ("bai-hoc", "Trí nhớ", "Bài học"), ("bo-nao", "Tài khoản", "Các bộ não"), ("cai-dat/model", "Model, chi phí", "Chọn model"), ("su-kien", "Việc", "Sự kiện"), ("van-phong", "Chuyên gia", "Văn phòng"), ("chi-phi", "Model, chi phí", "Chi phí"), ("chat-luong", "Model, chi phí", "Chất lượng"),
                          ("model/giong-noi", "Cài đặt", "Giọng nói"), ("cai-dat/giong-noi", "Cài đặt", "Giọng nói"), ("cai-dat/cap-nhat-zero", "Cài đặt", "Cập nhật"), ("sao-luu", "Cài đặt", "Sao lưu"), ("tu-xa", "Cài đặt", "Dùng từ xa"), ("cai-dat/dang-nhap-va-thiet-bi", "Tài khoản", "Người dùng")):
         p.goto("/#/" + cu)
         expect(p.locator(".the-trang [aria-current]")).to_have_text(the)
@@ -639,14 +643,16 @@ def test_trang_ung_dung_loc_bang_hang_vien_nhieu_qua_thi_vao_thuc_don_them(p):
     p.goto("/#/ung-dung")
     loc = p.get_by_role("group", name="Lọc ứng dụng")
     tat_ca = int(loc.get_by_role("button", name="Tất cả").locator("small").inner_text())
-    expect(p.locator(".kho-muc")).to_have_count(tat_ca)
+    da = loc.get_by_role("button", name="Đã nối")
+    san = int(da.locator("small").inner_text()) if da.is_visible() else 0  # kênh của khách mà bài trước đã nối cũng tính là đã nối, nằm ở mục Của tiệm chứ không thành thẻ
+    expect(p.locator(".kho-muc")).to_have_count(tat_ca - san)
+    loc.get_by_role("button", name="Thêm", exact=True).click()  # việc của tiệm đứng trước, Google nằm trong thực đơn
     loc.get_by_role("button", name="Google").click()
     expect(p.locator(".kho-muc")).to_have_count(int(loc.get_by_role("button", name="Google").locator("small").inner_text()))
     expect(loc.get_by_role("button", name="Google")).to_have_attribute("aria-pressed", "true")
     p.get_by_role("searchbox", name="Tìm ứng dụng").fill("kiot")  # gõ là tìm trong mọi ứng dụng
     expect(p.locator(".kho-muc strong")).to_have_text(["KiotViet"])
     expect(loc.get_by_role("button", name="Tất cả")).to_have_attribute("aria-pressed", "true")
-    expect(loc.get_by_role("button", name="Đã nối")).to_be_hidden()  # chưa nối gì thì dòng số 0 không hiện
     p.get_by_role("button", name="Thêm ứng dụng khác").click()
     expect(p.get_by_role("dialog").get_by_role("textbox")).to_be_focused()
     p.get_by_role("dialog").get_by_role("textbox").fill(json.dumps({"mcpServers": {"Sổ quán": {"command": sys.executable, "args": [str(Path(__file__).with_name("may_mcp.py"))]}}}))
@@ -654,11 +660,11 @@ def test_trang_ung_dung_loc_bang_hang_vien_nhieu_qua_thi_vao_thuc_don_them(p):
     the = p.locator(".ung-dung", has_text="Sổ quán")
     expect(the).to_be_visible(timeout=20_000)
     expect(p.get_by_role("dialog")).to_have_count(0)
-    expect(loc.get_by_role("button", name="Đã nối").locator("small")).to_have_text("1")
+    expect(da.locator("small")).to_have_text(str(san + 1))
     expect(p.locator(".kho-muc")).to_have_count(0)
     the.get_by_role("button", name="Gỡ").click()
     p.get_by_role("dialog").get_by_role("button", name="Gỡ", exact=True).click()
-    expect(loc.get_by_role("button", name="Đã nối").locator("small")).to_have_text("0")
+    expect(da.locator("small")).to_have_text(str(san))
     p.reload()
     assert loc.locator("> button:visible").count() <= 6  # năm viên và nút Thêm
     loc.get_by_role("button", name="Thêm", exact=True).click()
@@ -1301,3 +1307,15 @@ def test_nguoi_it_quyen_thay_chat_luong_o_the_cua_tri_nho(trinh_duyet, dia_chi, 
     expect(p.locator(".the-trang a")).to_have_text(["Điều đã nhớ", "Bài học", "Chất lượng"])
     expect(p.locator('.muc[href="#/chat-luong"]')).to_have_count(0)
     x.close()
+
+
+def test_doi_hinh_qua_trung_thi_con_tro_vao_muc_linh_vat(p):
+    p.get_by_role("button", name=re.compile("^Tài khoản Tâm")).press("Enter")
+    p.get_by_role("link", name="Đổi hình quả trứng").press("Enter")
+    expect(p.get_by_role("heading", name="Linh vật")).to_be_focused()
+
+
+def test_trang_viec_so_chi_nam_o_vien_loc(p):
+    p.goto("/#/viec")
+    expect(p.locator(".kd-dong button").first).to_be_visible()
+    assert p.locator(".bv-phan h2").evaluate_all("(ds) => ds.filter((x) => /\\d/.test(x.textContent)).length") == 0

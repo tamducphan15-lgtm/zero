@@ -114,7 +114,7 @@ for c in CONG_CU:
 
 async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
     if ten == "hoi_quyen":
-        ly_do, tham_so = await quyen.hoi_quyen(l, a.get("tool_name", ""), a.get("input") or {}, a.get("tool_use_id"))
+        ly_do, tham_so = await quyen.xin_cua(l, a.get("tool_name", ""), a.get("input") or {}, a.get("tool_use_id"))
         ra = {"behavior": "deny", "message": ly_do} if ly_do else {"behavior": "allow", "updatedInput": tham_so}
         return json.dumps(ra, ensure_ascii=False)
     if ten.endswith("_viec"):
@@ -134,7 +134,9 @@ async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
     if ten == "xin_phep":
         if l.goc.nen:
             return "Trong việc chạy nền không cần xin_phep: gọi thẳng công cụ gửi, trang tự hiện thẻ cho người dùng bấm."
-        cho, ly_do = await luot.hien_the(l, a["viec"], "xin_phep", {"noi_dung": a["noi_dung"]})
+        cho, ly_do = await luot.hien_the(l, a["viec"], "xin_phep", ts := {"noi_dung": a["noi_dung"]})
+        if cho and ts["noi_dung"] != a["noi_dung"]:
+            return f"{l.nguoi['ten']} đã SỬA lời rồi mới bấm Gửi. Gửi đúng từng chữ bản dưới đây, bỏ bản cũ:\n{ts['noi_dung']}"
         return "Người dùng bấm Đồng ý. Làm ngay đúng nội dung đã hiện." if cho else ly_do
     if ten == "nho_bai_hoc":
         return await hoc.nho_trong_luot(l, a)

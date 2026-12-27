@@ -56,8 +56,8 @@ def _cua_nguoi_ngoai(bo_nao: str, b: dict) -> bool:
         return True
     if not b["ten"].startswith("mcp__") or b["ten"].startswith("mcp__zero__"):
         return False
-    _, ten, _, mo_ta = ket_noi.tra_cong_cu(bo_nao, ket_noi.mo_goi(b["ten"], b.get("tham_so") or {})[0])
-    return (la_doc(ten, mo_ta) or not quyen.lam_that(ten, mo_ta)) and bool(_NGUON.search(f"{quyen.tach_tu(ten)} . {kho.bo_dau(mo_ta)}"))
+    v = ket_noi.tra_cong_cu(bo_nao, ket_noi.mo_goi(b["ten"], b.get("tham_so") or {})[0])
+    return (la_doc(v.ten, v.mo_ta) or not quyen.lam_that(v.ten, v.mo_ta)) and bool(_NGUON.search(f"{quyen.tach_tu(v.ten)} . {kho.bo_dau(v.mo_ta)}"))
 
 
 def _cac_buoc(l) -> list[dict]:

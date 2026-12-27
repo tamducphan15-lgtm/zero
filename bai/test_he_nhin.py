@@ -88,6 +88,16 @@ def test_khong_con_kinh_mo_va_trang_khong_go_thang_ma_mau():
         assert not re.search(r"#(?:7c3aed|8b5cf6|ff7a3c|0e0e16|e85d1f)|rgba\(124, 58, 237", chu, re.I), tep.name
 
 
+def test_hai_trang_khong_dat_trung_ten_lop():
+    """Mọi tệp CSS của các trang nạp chung. "kn-" từng vừa là kỹ năng vừa là nối kênh, nên thẻ kênh mọc thêm một vạch của trang kỹ năng."""
+    o = {}
+    for tep in (GOC / "web/mang").glob("*.css"):
+        chu = re.sub(r"/\*.*?\*/", "", tep.read_text(encoding="utf-8"), flags=re.S)
+        for ten in {m for chon in re.findall(r"([^{}]+)\{", chu) for m in re.findall(r"^\s*\.([a-z0-9-]+)\s*$", chon.replace(",", "\n"), re.M)}:
+            o.setdefault(ten, []).append(tep.name)
+    assert {k: v for k, v in o.items() if len(v) > 1 and k != "ngan-xem"} == {}  # ngan-xem: một ngăn chung, trang Tệp thêm phần của nó
+
+
 def test_chu_chi_co_cac_bac_da_dinh(p):  # noqa: F811
     thay = """() => [...new Set([...document.querySelectorAll('.ben *, .dau *, .dau-trang *, .the-trang *, .trang-cot *')].filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => getComputedStyle(e).fontSize))]"""
     for trang in ("viec", "ung-dung", "cai-dat", "chi-phi", "tri-nho", "nguoi"):

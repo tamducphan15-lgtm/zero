@@ -71,7 +71,7 @@ KHI_THU = ("[Lượt thử lại một câu cũ để chấm. Được đọc, t
 
 def cua(l) -> tuple[str, list[str]]:
     """Lời dẫn của một lượt: phần chung, rồi vai của người đang trả lời."""
-    dan, bai = dung(l.bo_nao, _nguoi(l), l.rieng)
+    dan, bai = dung(l.bo_nao, _nguoi(l), l.rieng, lambda h: ket_noi.luot_dung_duoc(l, h))
     return dan + cong_su.loi_vai(l.vai, l.nguoi["ten"]) + cong_su.loi_rieng(l), bai
 
 
@@ -98,11 +98,11 @@ def xung(nguoi: dict) -> str:
     return f'gọi {nguoi["ten"]} là "{goi}" và tự xưng "{tu_xung(goi)}" trong mọi câu, kể cả khi {nguoi["ten"]} không xưng gì hay xưng kiểu khác'
 
 
-def dung(bo_nao: str, nguoi: dict, rieng: tuple = ()) -> tuple[str, list[str]]:
-    """Lời dẫn hệ thống và mã các bài học đã đưa vào."""
+def dung(bo_nao: str, nguoi: dict, rieng: tuple = (), duoc=None) -> tuple[str, list[str]]:
+    """Lời dẫn hệ thống và mã các bài học đã đưa vào. `duoc(h)`: lượt này có được dùng ứng dụng h không, trống là kể mọi ứng dụng."""
     ten = nguoi["ten"]
     chu = (CHUNG + (MAY_CHU if co_may(nguoi) else TU_XA if nguoi["la_chu"] else NGUOI_NHA)).format(ten=ten, chu=", Chủ của máy này" if nguoi["la_chu"] else "", xung=xung(nguoi))
-    if ung_dung := ket_noi.dong_loi_dan(bo_nao):
+    if ung_dung := ket_noi.dong_loi_dan(bo_nao, duoc):
         chu += f"\n## Ứng dụng đang nối\n{ung_dung}\n"
     bai, ma = hoc.cho_loi_dan(bo_nao, nguoi["ma"], rieng)
     if bai:

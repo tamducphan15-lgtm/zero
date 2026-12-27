@@ -16,10 +16,10 @@ import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import JSONResponse, Response
 
-from .. import doc_vp, dong_co, hoc, kho, mang, nhat_ky
+from .. import doc_vp, dong_co, hoc, kho, kiem_khach, mang, nhat_ky
 from ..duong import ai, bo, can
 from ..ghi_chu import (
-    BO_TU, CHAN, MAU_THUAN, MOI_TRANG, NGAY, NOI, PHU, WIKI, Y, bi_danh, cac_so, cat_ngan, chi_chu, dat_dau, doc_tep, doi_noi, dong_bo, ghi_tep, goc_tep, hoan_tac, khoa_ghi, khoa_ten, nen_dong_bo, nfc, ngay_viet, nguon_cua, nhan_trang, phan_mau_thuan, phan_tich, qua_han, tach_dau, tach_doan, ten_tep, tep_khac, tep_trang, theo_kip, tim, tim_trang, trang_de_ghi, tu_chinh)
+    BO_TU, CHAN, MAU_THUAN, MOI_TRANG, NGAY, NOI, PHU, WIKI, Y, bi_danh, cac_so, cat_ngan, chi_chu, dat_dau, doc_tep, doi_noi, dong_bo, ghi_tep, goc_tep, hoan_tac, khoa_ghi, khoa_ten, nen_dong_bo, nfc, ngay_viet, nguon_cua, nhan_trang, phan_mau_thuan, phan_tich, qua_han, tach_dau, tach_doan, ten_tep, tep_nhung, tep_trang, theo_kip, tim, tim_trang, trang_de_ghi, tu_chinh)
 from ..ghi_chu import bo_dau as bo_dau_ten
 from ..loi import Loi
 
@@ -286,6 +286,7 @@ def goi(l, ten: str, a: dict) -> str:
     return ((f"Đã {'tạo' if k['moi'] else 'gộp vào'} trang [[{k['ten']}]]: thêm {k['them']} ý" + (f", {k['trung']} ý đã có sẵn" if k["trung"] else "") + "."
              if k["them"] else f"Trang [[{k['ten']}]] đã có sẵn các ý này, không thêm gì mới.")
             + "".join(f"\nMâu thuẫn đã ghi vào trang, giữ cả hai: \"{x}\" và \"{z}\". Báo cho người dùng biết." for x, z in k["trai"])
+            + (pc.nhac_kin(l.bo_nao, l.nguoi, k["ten"], k["duong"]) if (pc := mang.tat_ca().get("phieu_chot")) else "")
             + (f"\nCHƯA ghi {len(k['bo'])} ý: {'; '.join(k['bo'])}. Sửa lại rồi gọi tiếp cho các ý này." if k["bo"] else ""))
 
 
@@ -328,7 +329,8 @@ def tra_wiki(bo_nao: str, cau: str, trang: str = "", tu: int = 1) -> str:
 async def truoc_giao(l) -> None:
     """Câu trả lời dùng ý của một trang mà quên ghi tên trang thì code ghi thêm. Và báo cho trang web biết có tài liệu sắp được chắt ở nền."""
     chu = "\n".join([l.kem, *(str(l.du.get(m) or b["ket_qua"]) for m, b in l.buoc.items() if b["ten"] == "mcp__zero__tim_wiki")])
-    if (dua := list(dict.fromkeys(re.findall(r"^\[\[([^\]]+)\]\] \(sửa ", chu, re.M)))) and not NOI.search(l.chu):
+    tu_choi = kiem_khach.tu_choi_ke(l.chu) and kiem_khach.chuyen_kin(chu)  # vừa nói không kể được thì đừng dẫn tới đúng trang đó
+    if not tu_choi and (dua := list(dict.fromkeys(re.findall(r"^\[\[([^\]]+)\]\] \(sửa ", chu, re.M)))) and not NOI.search(l.chu):
         van, dung = set(chi_chu(l.chu).split()), []
         for khuc in re.split(r"^(?=\[\[[^\]]+\]\] \(sửa )", chu, flags=re.M)[1:]:
             for m in map(Y.match, khuc.split("\n")):
@@ -667,7 +669,7 @@ def cac_ten(b: str = Depends(bo)):
 def tim_tep(ten: str, b: str = Depends(bo)):
     """`![[ảnh.png]]` chỉ ghi tên: trả về đường dẫn thật."""
     dong_bo(b)
-    duong = tep_khac.get(b, {}).get(nfc(ten).rsplit("/", 1)[-1].lower())
+    duong = tep_nhung(b, ten)
     if not duong:
         raise Loi("Không thấy tệp này.", ma=404)
     return {"duong": duong}

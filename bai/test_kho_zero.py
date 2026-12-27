@@ -1,11 +1,14 @@
 """Kho Zero: tải đúng một commit từ GitHub, xem rồi chọn, ghim, xem bản mới khác gì, gỡ. Bộ não này không thấy của bộ não kia. Kịch bản đặt chữ lên ảnh chạy được."""
 import json
+import re
 import subprocess
 import sys
 import time
 
 import pytest
 from kho_gia import Kho
+from playwright.sync_api import expect
+from test_trang import p, trinh_duyet, vien  # noqa: F401
 
 from zero import kho, kho_ung_dung
 from zero.mang import kho_zero as kz
@@ -167,3 +170,89 @@ def test_ky_nang_ve_anh_co_san_va_kich_ban_dat_chu_chay_duoc(ha, tmp_path):
 def test_kho_goi_y_va_cho_ve_anh_ghi_du_nguon():
     assert all(kz.tach_dia_chi(g["dia_chi"])[2] and g["giay_phep"] in ("MIT", "Apache-2.0") and g["chon"] for g in kz.GOI_Y)
     assert kho_ung_dung.tim("vẽ ảnh")[0]["nhom"] == "Vẽ ảnh"
+    assert len({g["ma"] for g in kz.GOI_Y}) == len({g["hinh"] for g in kz.GOI_Y}) == len(kz.GOI_Y)  # mỗi thẻ một địa chỉ, một hình riêng
+    assert all(len(g["mo_ta"]) <= 75 for g in kz.GOI_Y)  # hai dòng ở thẻ; điều cần dặn nằm ở luu_y
+    assert kz.GOI_Y[-1]["nhom"] == "Lập trình" and not any(g.get("hop") for g in kz.GOI_Y if g["nhom"] == "Lập trình")
+
+
+# ---------- trên trang ----------
+@pytest.fixture
+def bo_ke_toan(git):
+    """Bộ Kế toán và báo cáo, dựng ở GitHub giả đúng địa chỉ của nó trong Kho Zero."""
+    ten = ["financial-statements", "variance-analysis", "reconciliation", "audit-support", "journal-entry"]
+    git.day("anthropics/knowledge-work-plugins", {"LICENSE": "Apache License", **{f"finance/skills/{t}/SKILL.md": bai(t) for t in ten}, "data/skills/analyze/SKILL.md": bai("analyze")})
+
+
+def test_bai_lay_tu_kho_goi_y_theo_nhom_cua_bo_va_the_ghi_da_them(ha, bo_ke_toan):
+    k, bo = ha
+    dia_chi = next(g["dia_chi"] for g in kz.GOI_Y if g["ma"] == "ke-toan")
+    them(k, dia_chi, ["finance/skills/reconciliation"])
+    assert [x["nhom"] for x in k.goi("GET", "/api/ky-nang")["ky_nang"]] == ["Kinh doanh"]
+    assert {g["ma"]: g["da"] for g in k.goi("GET", "/api/kho-zero")["goi_y"] if g["da"]} == {"ke-toan": 1}  # cùng kho GitHub mà bộ khác thì không tính
+
+
+def test_the_cung_co_bam_ca_the_moi_thay_du_roi_them_va_co_dau(p, ha, bo_ke_toan):  # noqa: F811
+    p.evaluate("(m) => localStorage.setItem('zero.bo_nao', m)", ha[1])
+    p.goto("about:blank")
+    p.goto("/#/kho-zero")
+    the = p.locator(".kz-the")
+    expect(the).to_have_count(len(kz.GOI_Y) + 1)
+    assert len(set(the.evaluate_all("(ds) => ds.map((e) => Math.round(e.getBoundingClientRect().height))"))) == 1
+    expect(p.locator(".kz-phan h2")).to_have_text(["Hợp với tiệm mình", "Khi cần việc riêng", "Cho người lập trình"])
+    expect(p.locator(".trang-cot")).not_to_contain_text("giấy phép")
+    ke = the.filter(has_text="Kế toán và báo cáo")
+    ke.click()
+    trang = p.locator(".trang-cot")
+    for chu in ("Của Anthropic", "Apache-2.0", "để kế toán xem lại", "5 bài"):
+        expect(trang).to_contain_text(chu)
+    expect(p.get_by_role("checkbox", name="audit-support")).to_be_hidden()
+    p.locator("summary", has_text="Còn 2 bài nữa").click()
+    p.get_by_role("checkbox", name="audit-support").check()
+    p.get_by_role("button", name="Thêm 4 kỹ năng").click()
+    expect(p).to_have_url(re.compile("#/kho-zero$"))
+    expect(ke).to_contain_text("Đã thêm 4 bài")
+    vien(p.get_by_role("group", name="Lọc kho"), "Đã thêm").click()
+    expect(p.locator("article")).to_contain_text("anthropics/knowledge-work-plugins")
+    expect(p.get_by_role("button", name="Gỡ")).to_be_visible()
+
+
+def test_dan_dia_chi_github_thi_xem_o_trang_rieng_tai_lai_van_dung_cho(p, ha, b, git):  # noqa: F811
+    p.evaluate("(m) => localStorage.setItem('zero.bo_nao', m)", ha[1])
+    p.goto("about:blank")
+    p.goto("/#/kho-zero")
+    p.get_by_role("button", name="Thêm từ GitHub").click()
+    p.get_by_label("Địa chỉ GitHub của một bộ kỹ năng").fill("https://github.com/" + b[0])
+    p.get_by_role("button", name="Xem", exact=True).click()
+    expect(p.locator("h1", has_text=b[0])).to_be_visible()
+    p.reload()
+    p.get_by_role("checkbox", name="thu, chạy trên máy").set_checked(True)
+    p.locator("summary", has_text="Xem bài").last.click()
+    expect(p.locator(".kn-chon")).to_contain_text("Có 1 kịch bản chạy trên máy này")
+    with p.expect_response(lambda r: r.request.method == "POST" and "/api/kho-zero" in r.url):
+        p.get_by_role("button", name=re.compile("^Thêm [12] kỹ năng")).click()
+    git.day(b[0], {**GOC, "skills/thu/SKILL.md": bai("thu", "Dòng một.\nDòng ba.")})
+    ma = ha[0].goi("GET", "/api/kho-zero")["nguon"][0]["ma"]
+    ha[0].goi("POST", f"/api/kho-zero/{ma}/kiem")
+    p.reload()
+    p.get_by_role("button", name="Xem khác gì").click()  # có bản mới thì nhắc ngay ở đầu kho
+    expect(p.get_by_role("dialog")).to_contain_text("Dòng ba.")
+    p.get_by_role("button", name="Cập nhật").click()
+    expect(p.locator(".kz-co-moi")).to_have_count(0)
+
+
+def test_bo_co_mot_bai_thi_them_ngay_o_the_bo_nhieu_bai_thi_mo_ra_chon(p, ha, git):  # noqa: F811
+    git.day("blader/humanizer", {"LICENSE": MIT, "SKILL.md": bai("humanizer")})
+    p.evaluate("(m) => localStorage.setItem('zero.bo_nao', m)", ha[1])
+    p.goto("about:blank")
+    p.goto("/#/kho-zero")
+    expect(p.get_by_role("button", name=re.compile("^Thêm (?!từ|$)"))).to_have_count(2)
+    for ten in ("Vẽ ảnh có chữ tiếng Việt", "Bỏ giọng máy"):
+        the = p.locator(".kz-luoi > li", has_text=ten)
+        the.get_by_role("button", name="Thêm " + ten).press("Enter")
+        expect(the).to_contain_text("Đã thêm")
+        expect(the.get_by_role("button")).to_have_count(0)
+        expect(the.get_by_role("link")).to_be_focused()
+        expect(p).to_have_url(re.compile("#/kho-zero$"))
+    assert {k["ma"] for k in ha[0].goi("GET", "/api/ky-nang")["ky_nang"]} >= {"humanizer"} and len(ha[0].goi("GET", "/api/ky-nang")["ky_nang"]) == 2
+    p.locator(".kz-the", has_text="Bỏ giọng máy").click()  # bấm chỗ khác trên thẻ vẫn mở ra xem
+    expect(p.locator("h1", has_text="Bỏ giọng máy")).to_be_visible()

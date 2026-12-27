@@ -213,13 +213,13 @@ Chữ có chân không đậm quá 500 ở tiêu đề. Số luôn đứng thẳ
 
 Con số "cần anh" là số cam ở mục Việc (bấm là tới đúng danh sách đó) và trên Bàn sáng nay. Lời báo nổi đứng giữa đáy phần trang, một dòng; trang có ô soạn ở đáy thì ngay trên ô soạn.
 
-**Phần trang** (`dungKhung` ở `chinh.js`): tên trang, nút (i), nút chính bên phải; hàng thẻ con gạch chân mảnh; rồi nội dung. Tất cả chung một cột giữa trang: 56rem cho danh sách (`--cot-ds`), 46rem cho Trò chuyện (`--cot-doc`), rộng hơn cho Khách, Của tôi, Tệp. Mở riêng một mục (`.trang-con`): đường về danh sách, rồi tên mục 28px có chân đứng thẳng trên giấy, các phần sau ngăn bằng đường kẻ; thẻ chỉ còn cho danh sách nằm trong một phần. Đồ thị, Văn phòng, hộp thư, phiên code ăn hết phần dưới đầu trang. Trang Khách ở màn dưới 1440px tự thu thanh bên cho đủ ba cột.
+**Phần trang** (`dungKhung` ở `chinh.js`): tên trang, nút (i), nút chính bên phải; hàng thẻ con gạch chân mảnh; rồi nội dung. Tất cả chung một cột giữa trang: 56rem cho danh sách (`--cot-ds`), 46rem cho Trò chuyện (`--cot-doc`), rộng hơn cho Khách, Của tôi, Tệp. Mở riêng một mục (`.trang-con`): đường về danh sách, rồi tên mục 28px có chân đứng thẳng trên giấy, các phần sau ngăn bằng đường kẻ; thẻ chỉ còn cho danh sách nằm trong một phần. Thứ người ta mở ra để đọc đứng ngay dưới tên; phần phụ (đo đạc, tệp kèm, bản trước) là các dòng gập ở cuối (`.kn-gap`), tên bên trái, tình trạng bên phải. Đồ thị, Văn phòng, hộp thư, phiên code ăn hết phần dưới đầu trang. Trang Khách ở màn dưới 1440px tự thu thanh bên cho đủ ba cột.
 
-**Trang danh sách** (`khungDs` ở `dom.js`): ô tìm hết bề rộng, một hàng viên lọc, rồi danh sách. Bày tối đa năm viên, luôn có Tất cả và viên đang chọn, phần còn lại vào viên Thêm; điện thoại thì cả hàng vuốt ngang. Viên có số 0 tự ẩn, viên đang chọn nằm trong địa chỉ. Danh sách là các dòng ngăn bằng đường kẻ mảnh, hoặc thẻ trắng viền mảnh; không lồng thẻ trong thẻ. Mỗi dòng bày một nút hay dùng, còn lại vào nút ba chấm.
+**Trang danh sách** (`khungDs` ở `dom.js`): ô tìm hết bề rộng, một hàng viên lọc, rồi danh sách. Bày tối đa năm viên, luôn có Tất cả và viên đang chọn, phần còn lại vào viên Thêm; điện thoại thì cả hàng vuốt ngang. Viên có số 0 tự ẩn, viên đang chọn nằm trong địa chỉ. Danh sách là các dòng ngăn bằng đường kẻ mảnh, hoặc thẻ trắng viền mảnh; không lồng thẻ trong thẻ. Mỗi dòng bày một nút hay dùng, còn lại vào nút ba chấm. Danh sách dài mà chia nhóm (Kỹ năng): tên nhóm đứng ở lề trái như mục lục, mỗi mục một dòng gồm tên, một câu, công tắc nhỏ; đường kẻ chỉ có giữa hai nhóm; cái đang tắt gom xuống cuối.
 
 **Trang trống**: mặt trứng 64px, một câu, một nút, đứng giữa cột (`conTrong`). Lọc không ra gì thì một dòng chữ.
 
-**Màn chào**: lời chào có chân cạnh mặt trứng, ô soạn 46rem, hàng gợi ý, rồi Bàn sáng nay (Cần bấm, Khách đang đợi, Hôm nay, mỗi phần một con số dẫn đầu và nhiều nhất ba dòng bấm được ngay; hai mép ngoài thẳng với ô soạn). Thứ về muộn chỉ điền vào chỗ sẵn. Điện thoại: lời chào, gợi ý và Bàn cuộn chung, ô soạn đứng ở đáy.
+**Màn chào**: lời chào có chân cạnh mặt trứng, ô soạn 46rem, hàng gợi ý, rồi Bàn sáng nay (Cần bấm, Khách đang đợi, Hôm nay, mỗi phần một con số dẫn đầu, nhiều nhất ba dòng bấm được ngay, còn nữa thì một dòng mờ "và 5 việc nữa"; hai mép ngoài thẳng với ô soạn). Thứ về muộn chỉ điền vào chỗ sẵn. Điện thoại: lời chào, gợi ý và Bàn cuộn chung, ô soạn đứng ở đáy.
 
 **Trò chuyện**: câu của người có bong bóng `mat-re`; câu của Zero nằm thẳng trên trang, chữ có chân. Gửi xong thì câu hỏi lên đầu màn và màn đứng yên.
 
@@ -292,6 +292,10 @@ Cao 36px, chữ 14px đậm 500, bo 10px.
 
 ### Đồ thị tri thức (thành phần riêng)
 - Khoang não kiểu galaxy (câu 79, câu 135) giữ hình và chuyển động, pha lại màu cho hợp giấy và than ấm: nền `--brain-bg`, mép `--brain-vignette`, nhãn `--brain-ink`, vùng nóng `--brain-ink-hot`, bảng nổi `--brain-glass`. Văn phòng 3D cũng vậy: tường, sàn nâu gỗ, đèn vàng.
+- Thư mục từ năm ghi chú có tên chữ có chân 20px giữa cụm, chìm sau tên ghi chú. Thấy trọn đồ thị thì đậm 60%, thu nhỏ thì rõ lên, phóng gấp đôi thì tắt hẳn. Tên cụm đang hiện thì chỉ còn chừng sáu tên ghi chú.
+
+### Điện thoại của khách (thành phần riêng)
+- Bước Thử của Tạo chatbot, màn từ 1100px: cuộc thử nằm trong khung điện thoại cao tối đa 560px, bày đúng điều khách thấy ở kênh đã chọn. Màu của từng kênh ở `[data-kenh]` trong `web/mau.css`, giữ nguyên ở hai tông vì là màu của hãng. Nguồn câu trả lời và chỗ dạy nằm ngoài điện thoại, cạnh câu thử.
 
 ## Do's and Don'ts
 

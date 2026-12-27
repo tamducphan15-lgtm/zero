@@ -30,6 +30,7 @@ def _ten_mien(chu: str) -> str:
 
 class Web(Kenh):
     ma, ten, nhan, tran = "web", "Khung chat website", "nhung", 4000
+    phut, can = 5, ["tên miền", "website của tiệm"]
     o = [("ten_mien", "Địa chỉ website của tiệm", "Ví dụ tiemcuatoi.vn. Khung chat chỉ mở được trên website này."), ("loi_chao", "Câu chào hiện sẵn", "Ví dụ: Dạ em chào anh chị, em giúp được gì ạ?")]
     hien = {"ten_mien", "loi_chao"}
     cac_buoc = ["Điền hai ô dưới đây rồi bấm Nối. Thử khung chat được ngay trên máy này."]

@@ -1,4 +1,18 @@
 {
+ "sepay": {
+  "tep": "sepay.png",
+  "lay_o": "https://sepay.vn/assets/img/logo/favicon.png",
+  "trang": "https://sepay.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "pancake": {
+  "tep": "pancake.svg",
+  "lay_o": "https://pancake.vn/static/images/landing-v2/pancake_logo_bold.svg",
+  "trang": "https://pancake.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
  "pancake-pos": {
   "tep": "pancake-pos.svg",
   "lay_o": "https://pancake.vn/static/images/landing-v2/new_pos_logo.svg",
@@ -10,6 +24,69 @@
   "tep": "kiotviet.png",
   "lay_o": "https://cdn-kvweb.kiotviet.vn/kiotviet-website/wp-content/uploads/2023/10/31095822/64x64.png",
   "trang": "https://www.kiotviet.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "haravan": {
+  "tep": "haravan.png",
+  "lay_o": "https://docs.haravan.com/img/favicon-haravan.png",
+  "trang": "https://docs.haravan.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "ghn": {
+  "tep": "ghn.svg",
+  "lay_o": "https://developer.ghn.vn/ghn-icon.svg",
+  "trang": "https://developer.ghn.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "ghtk": {
+  "tep": "ghtk.png",
+  "lay_o": "https://ghtk.vn/assets/favicon.ico",
+  "trang": "https://ghtk.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "sapo": {
+  "tep": "sapo.png",
+  "lay_o": "https://www.sapo.vn/favicon.ico?v3",
+  "trang": "https://www.sapo.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "vietqr": {
+  "tep": "vietqr.png",
+  "lay_o": "https://www.vietqr.io/favicon.png",
+  "trang": "https://www.vietqr.io",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "casso": {
+  "tep": "casso.png",
+  "lay_o": "https://casso.vn/apple-icon.png",
+  "trang": "https://casso.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "getfly": {
+  "tep": "getfly.png",
+  "lay_o": "https://getfly.vn/site/images/favicon.ico",
+  "trang": "https://getfly.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "pancake-crm": {
+  "tep": "pancake-crm.svg",
+  "lay_o": "https://crm.pancake.vn/images/logo.svg",
+  "trang": "https://crm.pancake.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "base-vn": {
+  "tep": "base-vn.png",
+  "lay_o": "https://base.vn/apps-base/logo-base.png",
+  "trang": "https://base.vn",
   "ngay": "2026-12-26",
   "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
  },
@@ -27,55 +104,6 @@
   "trang": "https://stripe.com/newsroom/information",
   "ngay": "2026-12-26",
   "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng."
- },
- "meta-ads": {
-  "bo": "meta",
-  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/meta.svg",
-  "trang": "https://www.meta.com",
-  "ngay": "2026-12-26",
-  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://www.facebook.com/brand/resources/meta/company-brand"
- },
- "tiktok-ads": {
-  "bo": "tiktok",
-  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/tiktok.svg",
-  "trang": "https://tiktok.com",
-  "ngay": "2026-12-26",
-  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng."
- },
- "hubspot": {
-  "bo": "hubspot",
-  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/hubspot.svg",
-  "trang": "https://www.hubspot.com/style-guide",
-  "ngay": "2026-12-26",
-  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://www.hubspot.com/style-guide"
- },
- "mailchimp": {
-  "bo": "mailchimp",
-  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/mailchimp.svg",
-  "trang": "https://mailchimp.com/about/brand-assets",
-  "ngay": "2026-12-26",
-  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://mailchimp.com/about/brand-assets"
- },
- "mailerlite": {
-  "tep": "mailerlite.png",
-  "lay_o": "https://www.mailerlite.com/site/themes/new/img/favicons/apple-touch-icon.png",
-  "trang": "https://www.mailerlite.com",
-  "ngay": "2026-12-26",
-  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này. Bộ nhận diện: https://www.mailerlite.com/brand-assets"
- },
- "klaviyo": {
-  "tep": "klaviyo.png",
-  "lay_o": "https://www.klaviyo.com/icons/icon-192x192.png",
-  "trang": "https://www.klaviyo.com",
-  "ngay": "2026-12-26",
-  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
- },
- "intercom": {
-  "bo": "intercom",
-  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/intercom.svg",
-  "trang": "https://www.intercom.com/press",
-  "ngay": "2026-12-26",
-  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://www.intercom.com/press"
  },
  "gmail": {
   "tep": "gmail.svg",
@@ -109,6 +137,27 @@
   "ngay": "2026-12-26",
   "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này. Nhãn hiệu của Google. Dùng để chỉ phần nối với đúng sản phẩm đó, không sửa hình: https://developers.google.com/workspace/drive/api/guides/branding"
  },
+ "google-tai-lieu": {
+  "tep": "google-tai-lieu.svg",
+  "lay_o": "https://www.gstatic.com/images/branding/productlogos/docs_2026/v2/web/192px.svg",
+  "trang": "https://workspace.google.com/products/docs/",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này. Nhãn hiệu của Google. Dùng để chỉ phần nối với đúng sản phẩm đó, không sửa hình: https://developers.google.com/workspace/drive/api/guides/branding"
+ },
+ "google-trang-chieu": {
+  "tep": "google-trang-chieu.svg",
+  "lay_o": "https://www.gstatic.com/images/branding/productlogos/slides_2026/v2/web/192px.svg",
+  "trang": "https://workspace.google.com/products/slides/",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này. Nhãn hiệu của Google. Dùng để chỉ phần nối với đúng sản phẩm đó, không sửa hình: https://developers.google.com/workspace/drive/api/guides/branding"
+ },
+ "google-viec": {
+  "tep": "google-viec.svg",
+  "lay_o": "https://www.gstatic.com/images/branding/productlogos/tasks_2026/v2/web/192px.svg",
+  "trang": "https://workspace.google.com/products/tasks/",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này. Nhãn hiệu của Google. Dùng để chỉ phần nối với đúng sản phẩm đó, không sửa hình: https://developers.google.com/workspace/drive/api/guides/branding"
+ },
  "google-maps": {
   "tep": "google-maps.png",
   "bo": "googlemaps",
@@ -117,33 +166,27 @@
   "ngay": "2026-12-26",
   "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này. Nhãn hiệu của Google. Dùng để chỉ phần nối với đúng sản phẩm đó, không sửa hình: https://developers.google.com/workspace/drive/api/guides/branding"
  },
- "composio": {
-  "tep": "composio.svg",
-  "lay_o": "https://composio.dev/favicon.svg",
-  "trang": "https://composio.dev",
-  "ngay": "2026-12-26",
-  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
- },
- "zapier": {
-  "bo": "zapier",
-  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/zapier.svg",
-  "trang": "https://www.figma.com/file/NQFxTCE5pGR3dHZt0DkOyy/Zapier-Brand-Guidelines-%5BExternal%5D?type=design&node-id=101-9701&mode=design",
-  "ngay": "2026-12-26",
-  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://www.figma.com/file/NQFxTCE5pGR3dHZt0DkOyy/Zapier-Brand-Guidelines-%5BExternal%5D?type=design&node-id=101-9701&mode=design"
- },
- "make": {
-  "bo": "make",
-  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/make.svg",
-  "trang": "https://www.make.com/en/press",
-  "ngay": "2026-12-26",
-  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://www.make.com/en/press"
- },
  "notion": {
   "bo": "notion",
   "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/notion.svg",
   "trang": "https://www.notion.so",
   "ngay": "2026-12-26",
   "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng."
+ },
+ "trello": {
+  "tep": "trello.png",
+  "bo": "trello",
+  "lay_o": "https://www.trello.com/favicon.ico",
+  "trang": "https://trello.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này. Cách dùng nhãn: https://atlassian.design/foundations/logos"
+ },
+ "jotform": {
+  "tep": "jotform.svg",
+  "lay_o": "https://cdn.jotfor.ms/assets/img/favicons/favicon-2021.svg",
+  "trang": "https://www.jotform.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
  },
  "lark": {
   "tep": "lark.png",
@@ -222,6 +265,104 @@
   "ngay": "2026-12-26",
   "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
  },
+ "meta-ads": {
+  "bo": "meta",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/meta.svg",
+  "trang": "https://www.meta.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://www.facebook.com/brand/resources/meta/company-brand"
+ },
+ "tiktok-ads": {
+  "bo": "tiktok",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/tiktok.svg",
+  "trang": "https://tiktok.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng."
+ },
+ "metricool": {
+  "tep": "metricool.png",
+  "lay_o": "https://metricool.com/wp-content/uploads/cropped-web-app-manifest-512x512-1-192x192.png",
+  "trang": "https://metricool.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "hubspot": {
+  "bo": "hubspot",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/hubspot.svg",
+  "trang": "https://www.hubspot.com/style-guide",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://www.hubspot.com/style-guide"
+ },
+ "mailchimp": {
+  "bo": "mailchimp",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/mailchimp.svg",
+  "trang": "https://mailchimp.com/about/brand-assets",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://mailchimp.com/about/brand-assets"
+ },
+ "mailerlite": {
+  "tep": "mailerlite.png",
+  "lay_o": "https://www.mailerlite.com/site/themes/new/img/favicons/apple-touch-icon.png",
+  "trang": "https://www.mailerlite.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này. Bộ nhận diện: https://www.mailerlite.com/brand-assets"
+ },
+ "klaviyo": {
+  "tep": "klaviyo.png",
+  "lay_o": "https://www.klaviyo.com/icons/icon-192x192.png",
+  "trang": "https://www.klaviyo.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "intercom": {
+  "bo": "intercom",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/intercom.svg",
+  "trang": "https://www.intercom.com/press",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://www.intercom.com/press"
+ },
+ "composio": {
+  "tep": "composio.svg",
+  "lay_o": "https://composio.dev/favicon.svg",
+  "trang": "https://composio.dev",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "zapier": {
+  "bo": "zapier",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/zapier.svg",
+  "trang": "https://www.figma.com/file/NQFxTCE5pGR3dHZt0DkOyy/Zapier-Brand-Guidelines-%5BExternal%5D?type=design&node-id=101-9701&mode=design",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://www.figma.com/file/NQFxTCE5pGR3dHZt0DkOyy/Zapier-Brand-Guidelines-%5BExternal%5D?type=design&node-id=101-9701&mode=design"
+ },
+ "make": {
+  "bo": "make",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/make.svg",
+  "trang": "https://www.make.com/en/press",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://www.make.com/en/press"
+ },
+ "recraft": {
+  "tep": "recraft.png",
+  "lay_o": "https://static.recraft.ai/apps/apple-icon.png",
+  "trang": "https://www.recraft.ai",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "krea": {
+  "tep": "krea.png",
+  "lay_o": "https://www.krea.ai/favicon/favicon-192.png",
+  "trang": "https://www.krea.ai",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "fal": {
+  "tep": "fal.png",
+  "lay_o": "https://cdn.prod.website-files.com/6a72ef21c470312422dea9b3/6adae13a70a66b6d479f659e_fal-icon-favicon.png",
+  "trang": "https://fal.ai",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
  "wordpress": {
   "bo": "wordpress",
   "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/wordpress.svg",
@@ -285,32 +426,201 @@
   "ngay": "2026-12-26",
   "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
  },
- "recraft": {
-  "tep": "recraft.png",
-  "lay_o": "https://static.recraft.ai/apps/apple-icon.png",
-  "trang": "https://www.recraft.ai",
-  "ngay": "2026-12-26",
-  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
- },
- "krea": {
-  "tep": "krea.png",
-  "lay_o": "https://www.krea.ai/favicon/favicon-192.png",
-  "trang": "https://www.krea.ai",
-  "ngay": "2026-12-26",
-  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
- },
- "fal": {
-  "tep": "fal.png",
-  "lay_o": "https://cdn.prod.website-files.com/6a72ef21c470312422dea9b3/6adae13a70a66b6d479f659e_fal-icon-favicon.png",
-  "trang": "https://fal.ai",
-  "ngay": "2026-12-26",
-  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
- },
  "telegram": {
   "bo": "telegram",
   "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/telegram.svg",
   "trang": "https://telegram.org/tour/screenshots",
   "ngay": "2026-12-26",
   "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng."
+ },
+ "zalo_oa": {
+  "tep": "zalo_oa.png",
+  "lay_o": "https://stc-oa.zdn.vn/resources/zoa-landing/favicon.ico",
+  "trang": "https://oa.zalo.me/home",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "zalo_bot": {
+  "tep": "zalo_bot.png",
+  "lay_o": "https://h5.zdn.vn/static/zalo-site/favicon.ico",
+  "trang": "https://zalo.me",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này. Zalo Bot chỉ có hình chữ ngang, ở cỡ 16 tới 40px không đọc được, nên dùng hình của Zalo."
+ },
+ "zalo": {
+  "tep": "zalo.png",
+  "bo": "zalo",
+  "lay_o": "https://h5.zdn.vn/static/zalo-site/favicon.ico",
+  "trang": "https://zalo.me",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "messenger": {
+  "bo": "messenger",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/messenger.svg",
+  "trang": "https://about.meta.com/brand/resources/facebook/messenger-icon",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://about.meta.com/brand/resources/facebook/messenger-icon"
+ },
+ "threads": {
+  "bo": "threads",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/threads.svg",
+  "trang": "https://www.meta.com/brand/resources/instagram/threads",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://www.meta.com/brand/resources/instagram/threads"
+ },
+ "shopee": {
+  "bo": "shopee",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/shopee.svg",
+  "trang": "https://shopee.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng."
+ },
+ "lazada": {
+  "tep": "lazada.png",
+  "lay_o": "https://www.lazada.vn/favicon.ico",
+  "trang": "https://www.lazada.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "tiktok-shop": {
+  "bo": "tiktok",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/tiktok.svg",
+  "trang": "https://tiktok.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng."
+ },
+ "tiki": {
+  "tep": "tiki.png",
+  "lay_o": "https://salt.tikicdn.com/ts/upload/29/ca/02/e39713d1b90405fd0d39b8fac676bb0d.png",
+  "trang": "https://tiki.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "shopeefood": {
+  "bo": "shopee",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/shopee.svg",
+  "trang": "https://shopee.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng."
+ },
+ "grab": {
+  "bo": "grab",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/grab.svg",
+  "trang": "https://en.wikipedia.org/wiki/File:Grab_(application)_logo.svg",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng."
+ },
+ "momo": {
+  "tep": "momo.png",
+  "lay_o": "https://homepage.momocdn.net/img/momo-amazone-s3-api-241023152559-638652939595693626.png",
+  "trang": "https://www.momo.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "zalopay": {
+  "tep": "zalopay.png",
+  "lay_o": "https://zalopay.vn/new-zalopay.ico",
+  "trang": "https://zalopay.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "vnpay": {
+  "tep": "vnpay.png",
+  "lay_o": "https://vnpay.vn/apple-touch-icon.png",
+  "trang": "https://vnpay.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "payos": {
+  "tep": "payos.svg",
+  "lay_o": "https://payos.vn/branding/logo.svg",
+  "trang": "https://payos.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "misa": {
+  "tep": "misa.png",
+  "lay_o": "https://www.misa.vn/wp-content/uploads/2026/11/favicon.ico",
+  "trang": "https://www.misa.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "cukcuk": {
+  "tep": "cukcuk.png",
+  "lay_o": "https://www.cukcuk.vn/favicon.ico",
+  "trang": "https://www.cukcuk.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "nhanh-vn": {
+  "tep": "nhanh-vn.svg",
+  "lay_o": "https://pos.static.nvncdn.com/img/logo/favicon.svg",
+  "trang": "https://nhanh.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "bigseller": {
+  "tep": "bigseller.png",
+  "lay_o": "https://www.bigseller.com/favicon.ico",
+  "trang": "https://www.bigseller.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "viettel-post": {
+  "tep": "viettel-post.png",
+  "lay_o": "https://viettelpost.vn/favicon.ico",
+  "trang": "https://viettelpost.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "jt-express": {
+  "tep": "jt-express.png",
+  "lay_o": "https://jtexpress.vn/themes/jtexpress/assets/images/iconjt.png",
+  "trang": "https://jtexpress.vn",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "ahamove": {
+  "tep": "ahamove.png",
+  "lay_o": "https://ahamove.com/static/favicons/apple-touch-icon.png",
+  "trang": "https://ahamove.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "lalamove": {
+  "tep": "lalamove.png",
+  "lay_o": "https://www.lalamove.com/hubfs/template/favicon.ico",
+  "trang": "https://www.lalamove.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "canva": {
+  "tep": "canva.png",
+  "lay_o": "https://www.canva.com/favicon.ico",
+  "trang": "https://www.canva.com",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Nhãn hiệu của hãng, lấy từ trang chính thức, chỉ dùng để chỉ đúng ứng dụng đó. Hãng không ghi giấy phép riêng cho tệp này."
+ },
+ "dropbox": {
+  "bo": "dropbox",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/dropbox.svg",
+  "trang": "https://www.dropbox.com/branding",
+  "ngay": "2026-12-26",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng."
+ },
+ "instagram": {
+  "bo": "instagram",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/instagram.svg",
+  "trang": "https://about.meta.com/brand/resources/instagram/instagram-brand",
+  "ngay": "2026-12-27",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://about.meta.com/brand/resources/instagram/instagram-brand"
+ },
+ "whatsapp": {
+  "bo": "whatsapp",
+  "lay_o": "https://github.com/simple-icons/simple-icons/blob/16.41.0/icons/whatsapp.svg",
+  "trang": "https://about.meta.com/brand/resources/whatsapp/whatsapp-brand",
+  "ngay": "2026-12-27",
+  "ghi_chu": "Bộ Simple Icons bản 16.41.0, CC0 1.0. Nhãn hiệu vẫn thuộc hãng. Cách dùng nhãn: https://about.meta.com/brand/resources/whatsapp/whatsapp-brand"
  }
 }

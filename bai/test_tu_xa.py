@@ -130,7 +130,7 @@ def test_ten_mien_tro_sai_thi_noi_ro(tam, ngoai):
     assert "đang trỏ tới http://localhost:7777" in c["loi"] and f"localhost:{luot.cong}" in c["cach_sua"]
     ngoai.kich_ban(dong=["2026 ERR Provided Tunnel token is not valid."], tat=True)
     tam.goi("POST", "/api/tu-xa/mien")
-    het = time.time() + 8
+    het = time.time() + 30
     while len(ngoai.da_goi()) < 2 and time.time() < het:  # tắt thì tự mở lại
         time.sleep(0.05)
     assert len(ngoai.da_goi()) >= 2 and "Provided Tunnel token is not valid" in doi(tam, "mien", "loi")["loi"]

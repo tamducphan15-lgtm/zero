@@ -11,6 +11,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import contextmanager
 from ctypes import wintypes
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import win32api
@@ -71,7 +72,7 @@ def lenh_claude() -> list[str]:
 def bien_moi_truong(them: dict | None = None) -> dict:
     """Biến môi trường sạch: bỏ dấu vết phiên Claude Code khác, thêm python của Zero vào đầu PATH."""
     bien = {k: v for k, v in os.environ.items()
-            if k in _GIU_BIEN or not (k.startswith(("CLAUDE", "MCP_")) or k in ("ANTHROPIC_BASE_URL", "VIRTUAL_ENV"))}
+            if k in _GIU_BIEN or not (k.startswith(("CLAUDE", "MCP_")) or k in ("ANTHROPIC_BASE_URL", "VIRTUAL_ENV", "OPENBLAS_NUM_THREADS"))}
     doi = str(int(DOI_NGUOI_BAM + 300) * 1000)
     bien |= dict(PATH=f"{_VENV}{os.pathsep}{bien.get('PATH', '')}", PYTHONUTF8="1", PYTHONIOENCODING="utf-8", DISABLE_AUTOUPDATER="1",
                 CLAUDE_CODE_DISABLE_AUTO_MEMORY="1", CLAUDE_CODE_DISABLE_BACKGROUND_TASKS="1", BASH_MAX_TIMEOUT_MS="1800000",
@@ -178,7 +179,7 @@ async def _dong(p, cay, dua, doc_loi) -> None:
 
 def chay(yc: YeuCau) -> AsyncIterator[tuple]:
     """Phát lần lượt: ("phien", mã), ("may_chu", [..]), ("doan",), ("nghi", thêm) khi model đang nghĩ, ("chu", thêm), ("goi", mã, tên, tham số), ("dan", thêm) khi tham số của lời gọi vừa rồi còn đang viết, ("kq", mã, chữ, lỗi?),
-    ("vet", {model, bản, token}), ("xong", chữ cuối). Hỏng thì ném Loi. Huỷ giữa chừng thì giết cả cây. Máy nào cũng phát đúng các sự kiện này, trừ "phien" chỉ Claude Code có."""
+    ("thu_lai", lần mấy, tối đa) khi máy chủ của hãng bận và máy đang tự gọi lại, ("vet", {model, bản, token}), ("xong", chữ cuối). Hỏng thì ném Loi. Huỷ giữa chừng thì giết cả cây. Máy nào cũng phát đúng các sự kiện này, trừ "phien" chỉ Claude Code có."""
     from . import dc_api, dc_codex
     return {"claude": _chay_claude, "chatgpt": dc_codex.chay}.get(yc.chon.may, dc_api.chay)(yc)
 
@@ -228,6 +229,8 @@ def _doc_su_kien(kieu: str, d: dict):
         yield ("phien", d["session_id"])
         yield ("vet", {"model": d.get("model"), "ban_claude": d.get("claude_code_version")})
         yield ("may_chu", d.get("mcp_servers") or [])
+    elif kieu == "system" and d.get("subtype") == "api_retry":
+        yield ("thu_lai", d.get("attempt") or 1, d.get("max_retries") or 0)
     elif kieu == "rate_limit_event":
         _bao_so("chi_phi", "ghi_han", d.get("rate_limit_info") or {})
     elif kieu == "stream_event" and not d.get("parent_tool_use_id"):
@@ -266,12 +269,44 @@ class MatPhien(Loi):
 
 
 class TamNghi(Loi):
-    """Hết lượt, máy chủ Claude trục trặc, mất mạng: đợi rồi chạy lại là được, không phải do việc đang làm."""
-    rieng = False  # chỉ đúng model vừa gọi hết lượt, model khác của cùng máy vẫn dùng được
+    """Hết lượt, máy chủ Claude trục trặc, mất mạng: đợi rồi chạy lại là được, không phải do việc đang làm.
+    `goc`: nguyên lời hãng báo. `rieng`: họ model ("fable") khi chỉ model đó hết lượt, model khác của cùng gói vẫn dùng được. `co_lai`: giờ có lượt lại, trống là hãng không nói hay nói kiểu lạ."""
+
+    def __init__(self, loi: str, cach_sua: str | None = None, ma: int = 400, loai: str = "zero", *, goc: str = "", rieng: str = "", co_lai: datetime | None = None):
+        super().__init__(loi, cach_sua, ma, loai)
+        self.goc, self.rieng, self.co_lai, self.chon = goc, rieng, co_lai, Chon()
 
 
 class ChuaDung(Loi):
     """Máy này chưa dùng được: chưa cài, chưa đăng nhập, khoá sai. Đợi không khỏi, phải sang máy khác hoặc người sửa."""
+
+
+_CO_LAI = re.compile(r"\bresets (?:at )?(?:(?P<thang>[a-z]{3})[a-z]* (?P<ngay>\d{1,2})(?:, (?P<nam>\d{4}))?(?:, | at | )|(?P<thu>mon|tue|wed|thu|fri|sat|sun)[a-z]*(?:, | at | ))?(?P<gio>\d{1,2})(?::(?P<phut>\d\d))? ?(?P<buoi>am|pm)\b", re.I)
+_THANG, _THU = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+def gio_co_lai(goc: str, nay: datetime | None = None) -> datetime | None:
+    """Giờ có lượt lại trong lời Claude báo: "resets 2am", "resets 3:30pm (Asia/Saigon)", "resets Dec 28, 9am". Claude Code in theo giờ của chính máy này. Đọc không ra thì trống, không đoán."""
+    if not (m := _CO_LAI.search(goc)):
+        return None
+    nay = (nay or datetime.now()).replace(tzinfo=None)
+    gio, phut = int(m["gio"]), int(m["phut"] or 0)
+    if not 1 <= gio <= 12 or phut > 59:
+        return None
+    luc = nay.replace(hour=gio % 12 + 12 * (m["buoi"].lower() == "pm"), minute=phut, second=0, microsecond=0)
+    try:
+        if m["thang"]:
+            luc = luc.replace(year=int(m["nam"] or nay.year), month=_THANG.index(m["thang"].lower()) + 1, day=int(m["ngay"]))
+            if not m["nam"] and luc < nay - timedelta(days=180):  # "Jan 2" đọc vào cuối tháng mười hai
+                luc = luc.replace(year=nay.year + 1)
+        elif m["thu"]:
+            luc += timedelta(days=(_THU.index(m["thu"].lower()) - nay.weekday()) % 7)
+            luc += timedelta(days=7 * (luc < nay))
+        elif luc < nay - timedelta(minutes=30):  # vừa qua giờ đó mà Claude chưa kịp mở lại thì vẫn là giờ ấy, không phải mai
+            luc += timedelta(days=1)
+    except ValueError:
+        return None
+    return luc.astimezone()
 
 
 def dich_loi(ket: dict, stderr: str) -> Loi:
@@ -283,18 +318,22 @@ def dich_loi(ket: dict, stderr: str) -> Loi:
         return ChuaDung("Claude Code trên máy này chưa đăng nhập, hoặc đăng nhập đã hết hạn.",
                         "Mở PowerShell, gõ claude, rồi gõ /login và đăng nhập. Xong thì gửi lại câu này.", 503)
     if rieng := re.search(r"hit your (fable|opus|sonnet|haiku)\b", thap):  # chỉ một model hết phần của nó, các model Claude khác trong gói vẫn chạy
-        e = TamNghi(f"{rieng[1].capitalize()} đã hết lượt lúc này. Claude báo: {goc}", "Đợi tới giờ có lượt lại, hoặc chọn một model Claude khác ở trang Model rồi gửi lại câu này.", 503, "model")
-        e.rieng = True
-        return e
+        ten = ham(rieng[1]) if (ham := _mang("ten_ho")) else rieng[1].capitalize()
+        return TamNghi(f"{ten} {_het(goc)}", "Đợi tới giờ có lượt lại, hoặc chọn một model Claude khác ở trang Model rồi gửi lại câu này.", 503, "model", goc=goc, rieng=rieng[1], co_lai=gio_co_lai(goc))
     if ma == 429 or "hit your" in thap or "usage limit" in thap:
-        return TamNghi(f"Gói Claude đã hết lượt lúc này. Claude báo: {goc}", "Đợi tới giờ có lượt lại rồi gửi lại câu này.", 503, "model")
+        return TamNghi(f"Gói Claude {_het(goc)}", "Đợi tới giờ có lượt lại rồi gửi lại câu này.", 503, "model", goc=goc, co_lai=gio_co_lai(goc))
     if ma and ma >= 500:
-        return TamNghi(f"Máy chủ Claude đang trục trặc. Claude báo: {goc}", "Đợi vài phút rồi gửi lại.", 503, "model")
+        return TamNghi("Máy chủ Claude đang trục trặc.", "Đợi vài phút rồi gửi lại.", 503, "model", goc=goc)
     if any(c in thap for c in ("unable to connect", "connection error", "enotfound", "econnrefused", "fetch failed")):
-        return TamNghi(f"Không nối được tới Claude. Claude báo: {goc}", "Kiểm tra mạng của máy rồi gửi lại.", 503, "mang")
+        return TamNghi("Không nối được tới Claude.", "Kiểm tra mạng của máy rồi gửi lại.", 503, "mang", goc=goc)
     if "prompt is too long" in thap:
         return Loi("Cuộc này đã dài quá.", "Bấm Cuộc mới rồi hỏi tiếp.", 503, "model")
     return Loi("Claude dừng giữa chừng." + (f" Lý do: {goc}" if goc else ""), "Gửi lại câu này. Vẫn lỗi thì mở cuộc mới.", 503, "model")
+
+
+def _het(goc: str) -> str:
+    luc = gio_co_lai(goc)
+    return f"đã hết lượt, có lại lúc {luc:%H:%M ngày %d/%m}." if luc else "đã hết lượt lúc này."
 
 
 def model_khac(model_chinh: str | None) -> str:
@@ -380,6 +419,15 @@ async def _lan_luot_nhe(bo_nao: str, model: str, tru: str) -> AsyncIterator[Chon
 def bao_nghi(bo_nao: str, chon: Chon, loi: Loi) -> None:
     if ham := _mang("bao_nghi"):
         ham(bo_nao, chon, loi)
+
+
+def ten_may(chon: Chon) -> str:
+    return ham(chon) if (ham := _mang("ten_may")) else "Claude"
+
+
+def phieu_nghi(l, loi: TamNghi) -> dict:
+    """Điều trang cần để nói rõ đang nghỉ vì gì, bao giờ có lại, model nào thay được ngay."""
+    return ham(l, loi) if (ham := _mang("phieu_nghi")) else {"ly_do": "", "cau": loi.loi.split(". ")[0].rstrip(" ."), "ten": "", "goc": loi.goc, "co_lai": None, "doi": None}
 
 
 async def cho_lai(l, loi: Loi, giay: float) -> None:

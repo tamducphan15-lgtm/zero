@@ -141,6 +141,8 @@ const mepBang = (k) => { k?.classList.toggle("con", k.scrollLeft + k.clientWidth
 
 const VAN_THUONG = /^(text|txt|plain|plaintext|md|markdown)$/i; // khối để chép, không phải mã: đầu khối chỉ có nút Sao chép
 
+const laVan = (ngon, ma) => (!ngon || VAN_THUONG.test(ngon)) && !/[\u2500-\u257f]|\S {3,}\S|\t|[{};]$/m.test(ma); // bài viết để chép thì xuống dòng như văn; hình vẽ bằng chữ, cột canh bằng dấu cách, mã quên ghi tên thì giữ nguyên khuôn
+
 const oBang = (dong) => dong.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|(?![^[\]]*\]\])/).map((o) => o.trim().replace(/\\\|/g, "|"));
 
 function veKhoi(k) {
@@ -153,7 +155,7 @@ function veKhoi(k) {
       const rieng = veKhoiRieng(k.ngon, k.ma, k.xong);
       if (rieng) return rieng;
       const chep = h("button", { type: "button", class: "nut-chu", onclick: () => chepChu(k.ma, chep) }, bieu("chep", 15), "Sao chép");
-      return h("div", { class: "khoi-ma" }, h("div", { class: "khoi-ma-dau" }, h("span", {}, VAN_THUONG.test(k.ngon) ? "" : k.ngon), h("span", { class: "hang" }, k.ngon === "html" && k.xong && nutXemHtml(k.ma), chep)), h("pre", { tabindex: "0" }, h("code", {}, k.ma)));
+      return h("div", { class: "khoi-ma" + (laVan(k.ngon, k.ma) ? " van" : "") }, h("div", { class: "khoi-ma-dau" }, h("span", {}, VAN_THUONG.test(k.ngon) ? "" : k.ngon), h("span", { class: "hang" }, k.ngon === "html" && k.xong && nutXemHtml(k.ma), chep)), h("pre", { tabindex: "0" }, h("code", {}, k.ma)));
     }
     case "bang": {
       const dau = oBang(k.dong[0]), than = k.dong.slice(2).map(oBang), canh = oBang(k.dong[1]).map((o, i) => (/^:-+:$/.test(o) ? "giua" : /-:$/.test(o) || !o.startsWith(":") && cotSo(than.map((d) => d[i] || "")) ? "phai" : ""));

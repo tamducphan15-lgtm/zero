@@ -20,6 +20,11 @@ if co[:2] == ["auth", "status"]:
     sys.exit()
 
 
+def gio_co_lai() -> int:
+    """Giờ có lượt lại mà Claude giả báo. Bài chạy đúng lúc hai giờ sáng thì "2am" là giờ vừa qua, nên lúc đó báo năm giờ."""
+    return 5 if time.localtime().tm_hour in (1, 2) else 2
+
+
 def lay(ten):
     return co[co.index(ten) + 1] if ten in co else None
 
@@ -85,6 +90,17 @@ if "# Kỹ năng cần soạn ca thử" in vao:  # ca thử giả: hỏi "loi da
     (so_phien / "lan-soan-ca").open("a").write("x")
     print(json.dumps({"type": "result", "structured_output": {"lam": [{"cau": "loi dan", "dat_la": "- [mau-bao-cao"}], "mo": ["làm báo cáo tuần"], "khong": ["đọc báo giúp"]}}))
     sys.exit()
+if "# Viết câu nhờ mẫu" in vao:  # câu mẫu giả lấy từ chính câu "khi nào dùng"; "mẫu hỏng" thì model không trả lời được
+    (so_phien / "lan-cau-mau").open("a").write("x")
+    if "mẫu hỏng" in vao:
+        sys.exit("hỏng")
+    khi = vao.split("Khi nào dùng: ")[1].splitlines()[0].removeprefix("Khi nhờ ")
+    print(json.dumps({"type": "result", "structured_output": {"cau": f"“{khi[:1].upper()}{khi[1:]} giúp tôi:”"}}))
+    sys.exit()
+if "# Viết kỹ năng từ cuộc này" in vao:  # kỹ năng giả: đếm bước đã chạy, chép câu người nhờ
+    (so_phien / "vao-tu-tin").write_text(vao, "utf-8")
+    print(json.dumps({"type": "result", "structured_output": {"ten": "Bảng giá tuần", "khi_nao": "Khi nhờ làm bảng giá tuần.", "nhom": "Sổ sách", "noi_dung": f"1. Ghi tệp. Có {vao.count('Người dùng nhờ: ')} việc."}}))
+    sys.exit()
 if "# Kỹ năng vừa tải về" in vao:  # tóm tắt giả: "Việt hoá" cộng tên kỹ năng
     ten = [d.split(". ", 1)[1] for d in vao.splitlines() if d.startswith("## ") and ". " in d]
     print(json.dumps({"type": "result", "structured_output": {"muc": [{"so": i + 1, "tom_tat": f"Làm được {t}", "khi_nao": f"Khi nhờ {t}"} for i, t in enumerate(ten)]}}))
@@ -126,6 +142,21 @@ if "# Đặt tên cuộc trò chuyện" in vao:
     if "đặt tên lâu" in vao:
         time.sleep(30)
     print(json.dumps({"type": "result", "structured_output": {"ten": "Doanh thu ba quán"}}))
+    sys.exit()
+if "# Cuộc chat, đọc ra đơn\n" in vao:  # người đọc đơn giả: khách viết "đọc ra: {json}", hay lấy luôn đơn trong khối JSON của câu "đáp: " cuối cùng
+    (so_phien / "lan-doc-don").open("a").write("x")
+    (so_phien / "vao-doc-don").write_text(vao, "utf-8")
+    chat, ra_ = vao.split("# Cuộc chat, đọc ra đơn\n")[1].split("\n\n# Lưu ý")[0], {"ket": "khong"}
+    if "đọc hỏng" in chat:
+        sys.exit("hỏng")
+    if "đọc chậm" in chat:
+        time.sleep(1.2)
+    for d in chat.splitlines():
+        if "đọc ra: " in d:
+            ra_ = json.loads(d.split("đọc ra: ")[1])
+        elif d.startswith("Khách: ") and "đáp: {" in d and (x := json.loads(d.split("đáp: ")[1])).get("don", {}).get("mon"):
+            ra_ = {"ket": "dat", **x.get("ho_so", {}), **x["don"]}
+    print(json.dumps({"type": "result", "session_id": os.urandom(4).hex(), "total_cost_usd": 0.0004, "usage": {"input_tokens": 9, "output_tokens": 9}, "structured_output": ra_}))
     sys.exit()
 if ", cần đọc\n" in vao:  # người đọc lời hứa giả: "sang 6 giờ chiều mai" là đổi giờ, "trễ 60 phút" là nói vòng, "thêm 2 Bánh su kem" là thêm món
     import re
@@ -259,7 +290,8 @@ def goi_mot(lenh):
 
 def viec_dai():
     """Một phiên của việc dài. Tên mục quyết định việc làm: "hỏng" thì báo hỏng, "lười" thì nói xong mà không làm, "đợi bấm" thì gọi công cụ phải hỏi, "tắt" thì đứng lại một lần sau khi đã
-    làm mà chưa ghi sổ, "hết lượt" thì Claude hết lượt một lần, "kẹt" thì phiên này không làm gì."""
+    làm mà chưa ghi sổ, "hết lượt" thì Claude hết lượt một lần, "hết fable" thì model Fable hết lượt mãi, "dồn" thì làm hết cả đợt rồi mới ghi sổ một lần, "kẹt" thì phiên này không làm gì."""
+    don = []
     for dong in vao.split("# Các mục của phiên này\n")[1].split("\n\n")[0].splitlines():
         so, ten = int(dong[1:].split("]")[0]), dong.split("] ")[1].split(" (lần trước")[0]
         moc = so_phien / f"mot-lan-{ten.replace(' ', '-')}"
@@ -269,6 +301,9 @@ def viec_dai():
             break
         if "hết lượt" in ten and lan_dau:
             xong("You've hit your limit", api_error_status=429)
+        if "hết fable" in ten and "fable" in (lay("--model") or ""):
+            xong(f"You've hit your Fable limit · resets {gio_co_lai()}am. Switch to another model to continue.", api_error_status=429)
+        (so_phien / "dai-model").open("a", encoding="utf-8").write(f"{ten}|{lay('--model')}\n")
         ket = "hong" if "hỏng" in ten else "xong"
         if "đợi bấm" in ten:
             if "KHÔNG gọi lại" in vao:
@@ -279,7 +314,13 @@ def viec_dai():
             goi_may(*("Read", {"file_path": f"{ten}.txt"}) if f"{ten}.txt: ĐÃ XONG" in vao else ("Write", {"file_path": f"{ten}.txt", "content": ten}))
         if "tắt" in ten and lan_dau:
             time.sleep(30)
+        if "dồn" in ten:
+            don.append({"so": so, "ket": ket, "ket_qua": f"kết quả {ten}"})
+            continue
         goi_zero("xong_muc", {"muc": [{"so": so, "ket": ket, "ket_qua": f"kết quả {ten}"}], "quy_uoc": "viết hoa tên" if so == 1 else ""})
+    if don:
+        time.sleep(0.5)  # như model thật: nghĩ một lúc rồi mới gọi xong_muc cho cả đợt
+        goi_zero("xong_muc", {"muc": don})
     noi("Hết đợt.")
     xong("Hết đợt.")
 
@@ -357,6 +398,16 @@ elif viec == "nghi":  # "nghi <tệp>": nghĩ hai câu tới khi có tệp đó 
     while not Path(con).exists():
         time.sleep(0.02)
     noi("Xong bảng giá.")
+elif viec == "im" and con != "lang":  # "im <tệp>": nhận câu rồi không gửi gì về tới khi có tệp đó
+    while not Path(con).exists():
+        time.sleep(0.02)
+    noi("Xong sau lúc im.")
+elif viec == "goi-lai":  # "goi-lai <tệp>": máy chủ của hãng bận, Claude Code tự gọi lại tới lần 3
+    for i in (1, 2, 3):
+        ra(type="system", subtype="api_retry", attempt=i, max_retries=10, retry_delay_ms=500, error_status=529, error="server_error", session_id=phien)
+    while not Path(con).exists():
+        time.sleep(0.02)
+    noi("Gọi lại được rồi.")
 elif viec == "soan":  # "soan <tệp chờ>": viết dần một lệnh máy dài, đứng lại trước dòng mô tả tới khi có tệp chờ. Trước đó có câu báo trước như model thật hay viết
     noi("Em đang kiểm lại giá vốn rồi tính lãi.")
     ma, lenh = "toolu_" + os.urandom(4).hex(), json.dumps({"command": "cat > dem.py\n" + "\n".join(f"x{i} = 'Kế toán/Bảng lương.xlsx'" for i in range(40)), "description": "Đếm lại bảng lương"}, ensure_ascii=False)
@@ -426,7 +477,7 @@ elif "lay_ma" in cau:
 elif cau == "het luot":
     xong("You've hit your limit · resets 3pm", api_error_status=429)
 elif cau == "het fable" and "fable" in (lay("--model") or ""):
-    xong("You've hit your Fable limit · resets 2am. Switch to another model to continue.", api_error_status=429)
+    xong(f"You've hit your Fable limit · resets {gio_co_lai()}am. Switch to another model to continue.", api_error_status=429)
 elif cau == "mat mang":
     xong("Unable to connect to API (ConnectionRefused)", api_error="x")
 elif cau != "im lang":

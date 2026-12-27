@@ -57,7 +57,7 @@ def _noi_toi(goc: Path, bo_nao: str, chu: str, nen: str = "", chi_anh: bool = Fa
     ten = [t.strip() for anh, t, _ in ghi_chu.NOI.findall(chu) if anh or not chi_anh]
     if ten:
         ghi_chu.dong_bo(bo_nao)
-        ra += [_la_tep(goc, d) for t in ten if (d := ghi_chu.tep_khac.get(bo_nao, {}).get(ghi_chu.nfc(t).rsplit("/", 1)[-1].lower()))]
+        ra += [_la_tep(goc, d) for t in ten if (d := ghi_chu.tep_nhung(bo_nao, t))]
     return [t for t in ra if t and (not chi_anh or tep.KIEU.get(Path(t).suffix.lower()) == "anh")]
 
 

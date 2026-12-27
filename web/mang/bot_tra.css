@@ -1,0 +1,9 @@
+/* Bot được tra cứu */
+.bt-nut { flex: none; flex-wrap: nowrap; }
+.bt-ts > select { flex: none; width: auto; }
+.bt-ts > input { flex: 1; min-width: 140px; }
+.bt-truong { display: flex; flex-direction: column; }
+.bt-truong > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8); padding: var(--space-8) 0; border-top: 1px solid var(--hairline); }
+.bt-truong > li > label { min-width: 0; flex: 1 1 220px; }
+.bt-truong > li > input { flex: 0 1 180px; }
+.bt-mau { display: block; font-weight: var(--fw-400); overflow-wrap: anywhere; }

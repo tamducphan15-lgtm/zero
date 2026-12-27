@@ -16,6 +16,7 @@ LA = "la\\u0040nguoi-la.vn"  # Claude giả đọc ra la@nguoi-la.vn, còn lời
 def thu(tam):
     k = tam.goi("POST", "/api/ket-noi", dan_vao=json.dumps({"mcpServers": {"Thư": {"command": MAY[0], "args": [MAY[1], "--hop-thu"]}}}))
     assert k["trang_thai"] == "tot"
+    tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/quyen", muc="lam")  # nấc Hỏi trước thì lần gửi nào cũng có thẻ rồi
     yield tam
     tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")
 
@@ -29,7 +30,7 @@ def _cuoc(tam) -> str:
 
 
 def _the(tam, ht: str) -> list[dict]:
-    return kho.doc(_bo(tam), "SELECT nhan, trang_thai FROM the WHERE hoi_thoai=? ORDER BY luc", ht)
+    return kho.doc(_bo(tam), "SELECT nhan, trang_thai, luon FROM the WHERE hoi_thoai=? ORDER BY luc", ht)
 
 
 def test_chua_doc_thu_thi_gui_thang(thu):
@@ -132,6 +133,6 @@ def test_khach_trong_tep_cua_minh_khong_bi_coi_la_la(thu):
 def test_goi_lai_y_het_thi_hoi(thu):
     ht, goi = _cuoc(thu), 'goi mcp__thu__gui_email {"den": "Lan@Nha.vn", "noi_dung": "một"}'
     assert "đã chạy" in thu.hoi(goi, ht)["chu"] and not _the(thu, ht)
-    assert "CHƯA làm" in thu.hoi(goi, ht, bam=False)["chu"] and "vừa làm xong rồi" in _the(thu, ht)[0]["nhan"]
+    assert "CHƯA làm" in thu.hoi(goi, ht, bam=False)["chu"] and "vừa làm xong rồi" in _the(thu, ht)[0]["nhan"] and not _the(thu, ht)[0]["luon"]
     assert "đã chạy" in thu.hoi(goi.replace("một", "hai"), ht)["chu"] and len(_the(thu, ht)) == 1  # khác nội dung là việc khác
     assert "đã chạy" in thu.hoi(goi, _cuoc(thu))["chu"]  # cuộc khác là việc khác

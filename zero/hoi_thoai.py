@@ -9,7 +9,7 @@ from itertools import takewhile
 from . import cach_lam, hoc, kho, luot, telegram, viec_dai
 from . import nguoi as nguoi_
 from .loi import Loi
-from .mang import cong_su
+from .mang import cong_su, the_gui
 from .xung_ho import anh
 
 TEN_TRONG = "Cuộc trò chuyện mới"
@@ -122,7 +122,7 @@ def mo(bo_nao: str, nguoi: str, ma: str) -> dict:
     if h["loai"] == "ban":  # liên kết cũ trỏ vào một bản không còn xem: trang mở cuộc của nó, tới đúng bản đó
         return kho.mot(bo_nao, "SELECT k.cuoc, t.ma tin FROM ban_cat k JOIN tin t ON t.hoi_thoai=k.ma WHERE k.ma=? ORDER BY t.so LIMIT 1", ma)
     return {"ma": ma, "chia_se": bool(kho.mot("", "SELECT 1 FROM chia_se WHERE bo_nao=? AND loai='chat' AND goc=? AND nguoi=? AND thu_hoi=0 AND het_han>?", bo_nao, ma, nguoi, time.time())), "ten": h["ten"] or TEN_TRONG, "gon": {"chu": c["gon"], "luc": c["gon_luc"], "sau": (kho.mot(bo_nao, "SELECT ma FROM tin WHERE so=?", c["gon_so"]) or {"ma": ""})["ma"]} if c and c["gon"] else None, "chuyen_gia": cong_su.gon(bo_nao, h["chuyen_gia"]), "loai": h["loai"], "du_an": kho.mot(bo_nao, "SELECT d.ma, d.ten, d.hinh FROM phong_con c JOIN du_an d ON d.ma=c.phong WHERE c.con=?", ma), "cua_toi": h["nguoi"] == nguoi, "dau": luot.dau(bo_nao, ma), "tin": [t | luot.hien_tai(t["ma"]) if t["trang_thai"] == "dang" else t for t in tin_ra(bo_nao, *kho.doc(bo_nao, "SELECT * FROM tin WHERE hoi_thoai=? ORDER BY so", ma))],
-            "the": [the_ra(t) for t in kho.doc(bo_nao, "SELECT * FROM the WHERE hoi_thoai=? ORDER BY rowid", ma)]}
+            "the": [the_ra(t, bo_nao) for t in kho.doc(bo_nao, "SELECT * FROM the WHERE hoi_thoai=? ORDER BY rowid", ma)]}
 
 
 def tin_ra(bo_nao: str, *tin: dict) -> list[dict]:
@@ -155,9 +155,9 @@ def _mot_tin(t: dict, vet: dict) -> dict:
             "theo_lich": vet if t["lan"] and t["vai"] == "nguoi" else None}
 
 
-def the_ra(t: dict) -> dict:
+def the_ra(t: dict, bo_nao: str) -> dict:
     het = t["trang_thai"] == "cho_muon" and t["luc"] < luot.moc_the()
-    return {**{k: t[k] for k in ("ma", "tin", "nhan", "cong_cu", "trang_thai", "buoc", "luc")}, "tham_so": json.loads(t["tham_so"]), **({"trang_thai": "het_han"} if het else {})}
+    return {**{k: t[k] for k in ("ma", "tin", "nhan", "cong_cu", "trang_thai", "buoc", "luc", "luon")}, "tham_so": json.loads(t["tham_so"]), "gui": the_gui.cua_the(bo_nao, t), **({"trang_thai": "het_han"} if het else {})}
 
 
 def lay_tin(bo_nao: str, nguoi: str, ma: str) -> dict:

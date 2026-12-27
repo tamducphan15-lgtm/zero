@@ -11,7 +11,7 @@ if os.environ.get("POS_API_KEY") == "sai-khoa-roi":
     sys.exit(f"Invalid key {os.environ['POS_API_KEY']}")
 HINH = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 8%22%3E%3Cpath d=%22M0 0h8v8z%22/%3E%3C/svg%3E"
 TRONG = {"type": "object", "properties": {}}
-CONG_CU = [{"name": "doanh_thu", "description": "Doanh thu theo ngày", "inputSchema": TRONG},
+CONG_CU = [{"name": "doanh_thu", "description": "Doanh thu theo ngày", "inputSchema": TRONG, "annotations": {"readOnlyHint": True}},
            {"name": "xoa_don", "description": "Xoá hẳn một đơn", "inputSchema": TRONG}]
 if "--hop-thu" in sys.argv:
     CONG_CU += [{"name": "hop_thu_moi", "description": "Đọc các thư mới trong hộp thư", "inputSchema": TRONG}, {"name": "gui_email", "description": "Gửi một email", "inputSchema": TRONG},

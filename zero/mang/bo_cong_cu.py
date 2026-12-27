@@ -92,7 +92,7 @@ def ra_soat(bo_nao: str, n: dict) -> dict:
     giau = {}
     for c in kho.doc(bo_nao, "SELECT c.ket_noi, k.ten kn, c.ten FROM cong_cu c JOIN ket_noi k ON k.ma=c.ket_noi WHERE c.giau=1 ORDER BY c.rowid"):
         giau.setdefault(c["ket_noi"], {"ung_dung": c["ket_noi"], "ten_ung_dung": c["kn"], "ten": []})["ten"].append(c["ten"])
-    return {"chu": chu, "tong": sum(c["chu"] for c in chu), "dong": dong[:TOI_DA], "con": max(0, len(dong) - TOI_DA), "giau": list(giau.values())}
+    return {"nhieu": sum(u["so"] for u in chu_ud) > ket_noi.TRAN_TONG, "chu": chu, "tong": sum(c["chu"] for c in chu), "dong": dong[:TOI_DA], "con": max(0, len(dong) - TOI_DA), "giau": list(giau.values())}
 
 
 @router.get("/api/bo-cong-cu")

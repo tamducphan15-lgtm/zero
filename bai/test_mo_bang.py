@@ -27,3 +27,17 @@ def test_vong_nhin_hien_khi_mo_bang_phim_khong_hien_khi_mo_bang_chuot(p, tam, tr
     n.click()  # vừa đóng bằng phím rồi quay lại dùng chuột
     expect(dang).to_have_count(1)
     assert not vong()
+
+
+def test_mo_chuong_truoc_khi_danh_sach_ve_thi_khong_noi_la_trong_va_con_tro_van_vao(p, tam):  # noqa: F811
+    toi = tam.goi("GET", "/api/toi")
+    bao.gui(toi["bo_nao"][0]["ma"], toi["nguoi"]["ma"], "ket_qua", "Báo cáo", "x", ma="mo-chuong-som")
+    p.goto("about:blank")
+    giu, tha = [], []
+    p.route("**/api/bao*", lambda r: r.continue_() if tha else giu.append(r))
+    p.goto("/")
+    p.locator(".nut-chuong").locator("visible=true").first.click()
+    expect(p.locator(".bang-chuong")).to_contain_text("Đang xem có gì mới.")
+    tha.append(1)
+    giu[-1].continue_()  # lời hỏi của cú bấm vừa rồi; các lời trước nó trang đã thôi đợi
+    expect(p.locator(".bang-chuong a:focus")).to_have_count(1)

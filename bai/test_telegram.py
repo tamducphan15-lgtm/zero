@@ -3,7 +3,9 @@ import asyncio
 import json
 import logging
 import sqlite3
+import sys
 import time
+from pathlib import Path
 
 import httpx
 import pytest
@@ -11,7 +13,7 @@ from telegram_gia import Loi as LoiGia
 from telegram_gia import MB, doc_html
 from test_theo_lich import GUI_THU, SANG, chay, gio  # noqa: F401
 
-from zero import chu_tg, kho, luot, may_tieng, telegram, tg_bot
+from zero import bao, chu_tg, kho, luot, may_tieng, telegram, tg_bot, theo_lich
 from zero.loi import Loi
 
 DAI = "x_khong_phai_token_that_" + "abcdefghi"
@@ -228,6 +230,23 @@ def test_nguoi_trong_nhom_theo_dung_quyen_cua_minh(tg, an, may):
     tg.nhan(TOKEN, 601, "@zero_thu_bot xoá đi\n" + XOA % "của An", nhom="Kho hai", ten="An")
     trong_nhom(tg, "Kho hai", "Kết quả")
     assert da_lam() == truoc  # An không phải Chủ nên không có lệnh máy
+
+
+def test_ung_dung_khong_mo_cho_minh_thi_nhan_qua_telegram_hay_trong_nhom_cung_khong_duoc(tg, an, may, tam):
+    dan = json.dumps({"mcpServers": {"Quầy kín": {"command": sys.executable, "args": [str(Path(__file__).with_name("may_mcp.py"))]}}})
+    k = tam.goi("POST", "/api/ket-noi", dan_vao=dan)
+    try:
+        hoi = "goi mcp__quay-kin__doanh_thu {}"
+        tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/quyen", chi_dinh=True)
+        tg.nhan(TOKEN, 601, "@zero_thu_bot xem\n" + hoi, nhom="Kho ba", ten="An")
+        trong_nhom(tg, "Kho ba", "không mở cho")
+        tg.nhan(TOKEN, 601, hoi)
+        doi(lambda: [t for t in tg.tin(TOKEN, 601) if "không mở cho" in t["chu"]])
+        tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/quyen", ai=["nguoi", an], duoc=True)
+        tg.nhan(TOKEN, 601, hoi)
+        doi(lambda: [t for t in tg.tin(TOKEN, 601) if "kết quả doanh_thu" in t["chu"]])
+    finally:
+        tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")
 
 
 def test_go_nguoi_thi_het_cuoc_trong_nhom(may, tam, tg):
@@ -568,6 +587,21 @@ def test_buoc_duyet_cua_quy_trinh_bam_duoc_tu_dien_thoai(may, gio):
     assert "Cho tự gửi" not in str(t["nut"])
     assert "bước kế" in str(may.bam(t, "Nhận, đi tiếp"))
     gio.cho(ma, 1, "xong")
+
+
+def test_chi_chuong_hoi_cho_tu_gui_moi_co_nut_cho_tu_gui(may, gio):
+    """Trước đây chuông cần quyết nào mang mã việc cũng có nút này: bấm ở câu "Còn cần việc này không?" là cho nó tự gửi luôn."""
+    may.da_xem = may.tin()[-1]["message_id"]
+    v = gio.dat("Việc thử")
+    toi = kho.mot(may.bo, "SELECT nguoi FROM viec WHERE ma=?", v["ma"])["nguoi"]
+    bao.gui(may.bo, toi, "can_quyet", f"Còn cần việc \"{v['ten']}\" không?", "Đã chạy 5 lần.", viec=v["ma"])
+    assert "Cho tự gửi" not in str(may.tra("Còn cần việc"))
+    bao.gui(may.bo, toi, "can_quyet", "Lan đang đợi", "Khách cần người.", viec="khach/abc")
+    assert "Cho tự gửi" not in str(may.tra("Lan đang đợi"))
+    bao.gui(may.bo, toi, "can_quyet", theo_lich.loi_hoi_tu_gui(v), "Đã bấm Đồng ý năm lần liền.", viec=v["ma"])
+    kho.sua(may.bo, "viec", v["ma"], bam_lien=theo_lich.DU_BAM, quyen="toan_quyen")
+    assert "tự gửi" in str(may.bam(may.tra("tự gửi từ lần sau"), "Cho tự gửi"))
+    assert gio.viec(v["ma"])["tu_chay"]
 
 
 def test_mat_mang_roi_co_lai_thi_khong_mat_khong_lap(may, tg):

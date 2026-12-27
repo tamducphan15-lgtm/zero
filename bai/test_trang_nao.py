@@ -1,6 +1,9 @@
 """Các trang bộ não trong trình duyệt thật: viết ghi chú ngay ở Wiki, nối bằng `[[`, tìm tệp, thêm trí nhớ một câu."""
+import base64
 import re
+from datetime import datetime
 
+import pytest
 from playwright.sync_api import expect
 from test_trang import p, trinh_duyet, vien  # noqa: F401
 
@@ -114,6 +117,12 @@ def test_tep_loc_theo_loai_chon_tep_thi_hien_viec_lam_duoc_va_thung_rac_lay_lai(
     expect(p.locator(".tep-dong > li", has_text="Lọc")).to_have_count(1)
 
 
+def du_ky_nang(tam):
+    """Từ 12 kỹ năng thì trang mới có hàng viên lọc."""
+    for i in range(12 - len(tam.goi("GET", "/api/ky-nang")["ky_nang"])):
+        tam.goi("POST", "/api/ky-nang", ten=f"Thêm cho đủ {i}", nhom="Khác", khi_nao="Khi cần", chu="Bước một")
+
+
 def test_tri_nho_va_ky_nang_xem_rieng_mot_loai_va_thu_da_xoa(p, tam):  # noqa: F811
     for i in range(9):
         tam.goi("POST", "/api/tri-nho", loai="ua_thich", chu=f"Thích kiểu {i}", ten="", goi_khac=[], ma_ud={})
@@ -127,6 +136,7 @@ def test_tri_nho_va_ky_nang_xem_rieng_mot_loai_va_thu_da_xoa(p, tam):  # noqa: F
     p.get_by_role("region", name="Đã xoá").get_by_role("button", name="Lấy lại").first.click()
     tam.goi("POST", "/api/ky-nang", ten="Gói quà", nhom="Bán hàng", khi_nao="Khi gói quà", chu="Bước một")
     tam.goi("POST", "/api/ky-nang", ten="Chốt sổ", nhom="Kế toán", khi_nao="Khi chốt sổ", chu="Bước một")
+    du_ky_nang(tam)
     p.goto("/#/ky-nang")
     loc = p.get_by_role("group", name="Lọc kỹ năng")
     vien(loc, "Kế toán").click()
@@ -134,8 +144,8 @@ def test_tri_nho_va_ky_nang_xem_rieng_mot_loai_va_thu_da_xoa(p, tam):  # noqa: F
     p.get_by_role("switch", name="Dùng: Chốt sổ").click()
     vien(loc, "Đang tắt").click()
     expect(p.locator(".kn-dong strong")).to_have_text(["Chốt sổ"])
-    p.get_by_role("button", name="Cách thêm khác").click()
-    expect(p.get_by_role("menuitem")).to_have_text(["Nhập tệp zip", "Nhập thư mục"])
+    p.get_by_role("button", name="Thêm kỹ năng").click()
+    expect(p.get_by_role("menuitem")).to_have_text(["Nhờ Zero viết", "Tự viết", "Nhập từ máy"])
 
 
 def test_cac_trang_khung_chung_khong_tran_ngang_o_dien_thoai(p):  # noqa: F811
@@ -162,9 +172,31 @@ def test_wiki_thu_muc_con_dung_thang_o_hang_loc_ghi_chu_le_la_chua_xep(p):  # no
     expect(p.locator(".wiki-ds strong", has_text="Kem muối")).to_have_count(0)
 
 
+def test_so_dem_ve_dung_luc_dang_nhan_vien_loc_thi_khong_mat_cu_bam(p):  # noqa: F811
+    """Hàng viên từng bị tháo ra gắn lại mỗi khi có viên hiện thêm hay ẩn đi. Trúng lúc đang giữ chuột thì trình duyệt bỏ cú bấm, danh sách đứng nguyên."""
+    for d in ("Wiki/Công thức/Kem muối.md", "Wiki/Quy định/Giờ mở cửa.md"):
+        p.request.put(f"/api/tep/len?duong={d}", data="Ghi tạm")
+    p.goto("/#/wiki")
+    loc = p.get_by_role("group", name="Lọc ghi chú")
+    expect(vien(loc, "Công thức")).to_be_visible()
+    p.wait_for_load_state("networkidle")
+    giu = []
+    p.route("**/api/wiki/soat", lambda r: giu.append(r))  # số ở "Cần xem" lần trước là có, lần này về muộn và bằng 0: viên đó ẩn đi
+    p.reload()
+    v = vien(loc, "Công thức")
+    v.hover()
+    p.mouse.down()
+    giu[0].fulfill(json={k: [] for k in ("mau_thuan", "trung", "qua_han", "lien_ket_chet", "khong_nguon", "mo_coi")})
+    p.wait_for_timeout(400)
+    p.mouse.up()
+    expect(p.locator(".wiki-ds strong", has_text="Giờ mở cửa")).to_have_count(0)
+    expect(p.locator(".wiki-ds strong", has_text="Kem muối").first).to_be_visible()
+
+
 def test_dong_loc_nam_o_dia_chi_tai_lai_va_bam_lui_van_dung_cho(p, tam):  # noqa: F811
     for ten, nhom in (("Đóng thùng", "Kho"), ("Tính lương", "Sổ sách")):
         tam.goi("POST", "/api/ky-nang", ten=ten, nhom=nhom, khi_nao="Khi cần", chu="Bước một")
+    du_ky_nang(tam)
     p.goto("/#/ky-nang")
     loc = p.get_by_role("group", name="Lọc kỹ năng")
     kho_, ten = loc.get_by_role("button", name=re.compile("^Kho")), p.locator(".kn-dong strong")
@@ -267,8 +299,7 @@ def test_du_an_dung_hang_dau_chung_va_tim_duoc(p, tam):  # noqa: F811
 def test_dien_thoai_dau_trang_ky_nang_mot_hang_va_cai_dat_vuot_ngang(p):  # noqa: F811
     p.set_viewport_size({"width": 390, "height": 844})
     p.goto("/#/ky-nang")
-    expect(p.get_by_role("button", name="Nhờ viết")).to_be_visible()
-    p.get_by_role("button", name="Cách thêm khác").click()
+    p.get_by_role("button", name="Thêm kỹ năng").click()
     p.get_by_role("menuitem", name="Tự viết").click()
     expect(p.get_by_role("region", name="Viết kỹ năng")).to_be_visible()
     p.goto("/#/cai-dat")
@@ -497,3 +528,81 @@ def test_wiki_trong_co_nut_de_bat_dau_may_khong_ve_duoc_thi_ve_danh_sach(p):  # 
     expect(p).to_have_url(re.compile("#/wiki$"))
     expect(p.get_by_role("group", name="Lọc ghi chú")).to_be_attached()
     expect(p.locator(".khay-bao")).to_contain_text("chưa vẽ được đồ thị")
+
+
+CHU_VE = """() => { window.chuVe = []; const goc = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (chu, ...a) { chuVe.push([chu, +this.globalAlpha.toFixed(2), this.font.includes('Source Serif')]); return goc.call(this, chu, ...a); }; }"""
+
+
+def test_do_thi_ten_thu_muc_giua_cum_ro_khi_thu_nho_nhuong_cho_khi_phong_to(p):  # noqa: F811
+    p.set_viewport_size({"width": 1440, "height": 900})
+    do_thi_gia(p, {"Nguồn": 5, "Công thức": 4, "Lẻ": 1}, 40)
+    p.add_init_script(f"({CHU_VE})()")
+    p.goto("/#/do-thi")
+    p.reload()
+    expect(p.locator(".do-thi.dt-san")).to_be_visible()
+    xem = lambda: p.evaluate("async () => { await new Promise((r) => setTimeout(r, 900)); chuVe.length = 0; await new Promise((r) => setTimeout(r, 200)); return chuVe; }")  # noqa: E731
+    dam = lambda ds: {c: a for c, a, cum in ds if cum}  # noqa: E731
+    ghi_chu = lambda ds: {c for c, _, cum in ds if not cum}  # noqa: E731
+    vua = xem()
+    assert set(dam(vua)) == {"Nguồn", "Công thức"}  # thư mục bốn ghi chú thì chưa thành cụm
+    assert all(0.4 <= a <= 0.7 for a in dam(vua).values()) and 0 < len(ghi_chu(vua)) <= 6
+    lan = lambda d: p.locator(".dt-chu").dispatch_event("wheel", {"deltaY": d, "clientX": 860, "clientY": 500})  # noqa: E731
+    lan(300)
+    nho = dam(xem())
+    assert all(nho[t] > a + 0.1 for t, a in dam(vua).items())
+    lan(-1100)
+    to = xem()
+    assert not dam(to) and len(ghi_chu(to)) > 0
+
+
+def test_ghi_chu_ngay_doc_nhu_nguoi_noi_va_the_trinh_duyet_ghi_wiki(p, tam):  # noqa: F811
+    hom = datetime.now()
+    p.request.put(f"/api/tep/len?duong=Wiki/Nhật ký/{hom:%Y-%m-%d}.md", data="Mở cửa sớm.")
+    ten = f"Ghi chú ngày {hom.day}/{hom.month}"
+    try:
+        p.goto("/#/do-thi")
+        expect(p.locator(".do-thi.dt-san")).to_be_visible()
+        expect(p).to_have_title(re.compile(r"Wiki · Zero$"))
+        p.get_by_role("combobox", name="Tìm ghi chú trong đồ thị").fill("ghi chu ngay")
+        expect(p.get_by_role("option", name=ten)).to_be_visible()
+        p.goto("/#/wiki")
+        expect(p.locator(".wiki-ds").get_by_text(ten, exact=True)).to_be_visible()
+    finally:
+        tam.http.delete("/api/tep", params={"duong": f"Wiki/Nhật ký/{hom:%Y-%m-%d}.md"})
+
+
+def test_lich_su_dung_yen_khi_may_bat_giam_chuyen_dong_va_con_thay_o_tuong_phan_cao(p):  # noqa: F811
+    p.emulate_media(reduced_motion="reduce", forced_colors="active")
+    do_thi_gia(p, NHIEU)
+    p.goto("/#/do-thi")
+    p.reload()
+    expect(p.locator(".do-thi.dt-san")).to_be_visible()
+    p.get_by_role("button", name="Xem lịch sử").click()
+    tua = p.get_by_role("slider", name="Thời điểm")
+    p.wait_for_timeout(700)
+    expect(tua).to_have_value("90")  # mở ra là hình mới nhất, không tự chạy từ đầu
+    expect(p.get_by_role("button", name="Chạy", exact=True)).to_be_visible()
+    tua.fill("40")
+    hop = tua.bounding_box()
+    anh = p.screenshot(clip={"x": hop["x"], "y": hop["y"] + hop["height"] / 2 - 1, "width": hop["width"], "height": 2})
+    mau = p.evaluate("""async (b) => { const i = await createImageBitmap(await (await fetch('data:image/png;base64,' + b)).blob()), c = new OffscreenCanvas(i.width, 1).getContext('2d'); c.drawImage(i, 0, 0); const d = c.getImageData(0, 0, i.width, 1).data, o = (x) => [...d.slice(Math.round(x * i.width) * 4, Math.round(x * i.width) * 4 + 3)].join(); return [o(.1), o(.445), o(.9)]; }""", base64.b64encode(anh).decode())
+    assert len(set(mau)) == 3, mau  # phần đã qua, nút kéo, phần còn lại: ba màu khác nhau
+
+
+@pytest.mark.parametrize("go, trang", [("lich su wiki", "do-thi"), ("moi ghi chu", "wiki")])
+def test_ctrl_k_tim_ra_do_thi_va_danh_sach_ghi_chu(p, go, trang):  # noqa: F811
+    p.keyboard.press("Control+k")
+    p.keyboard.type(go)
+    dau = p.locator(".tim-nhanh [role=option]").first
+    expect(dau).to_contain_text("Đồ thị" if trang == "do-thi" else "Mọi ghi chú")
+    p.keyboard.press("Enter")
+    expect(p).to_have_url(re.compile(f"#/{trang}$"))
+
+
+def test_o_soan_co_con_tro_thi_vien_du_3_1(p):  # noqa: F811
+    p.locator(".soan textarea").focus()
+    p.wait_for_timeout(400)
+    ty = p.evaluate("""() => { const c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+        const sang = (...m) => { c.clearRect(0, 0, 1, 1); for (const x of m) { c.fillStyle = x; c.fillRect(0, 0, 1, 1); } const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].map((x) => (x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const s = getComputedStyle(document.querySelector('.soan-the')), nen = s.backgroundColor, a = sang(nen), b = sang(nen, s.borderTopColor); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }""")
+    assert ty >= 3, ty

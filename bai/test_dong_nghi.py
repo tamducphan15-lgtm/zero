@@ -28,13 +28,14 @@ def test_moi_dong_dung_du_lau_dong_toi_trong_luc_do_thi_chi_giu_dong_moi_nhat(mo
         n.them("năm")
         await asyncio.sleep(0.1)
         assert len(ra) == 2  # dòng dài 40 ký tự đứng 0,4 giây
-        await asyncio.sleep(0.3)
+        while len(ra) < 3:  # đợi đúng lúc "năm" vừa hiện, không đếm giờ: máy bận mà trễ một chút là "sáu" hiện ra thật
+            await asyncio.sleep(0.01)
         n.them("sáu")
         n.bo_cho()  # chữ trả lời tới: dòng đang đợi không bật ra nữa
         await asyncio.sleep(0.3)
     asyncio.run(chay())
     assert [y for _, y in ra] == ["một", "x" * 40, "năm"]
-    assert ra[1][0] - ra[0][0] >= 0.19 and ra[2][0] - ra[1][0] >= 0.39
+    assert ra[1][0] - ra[0][0] >= 0.18 and ra[2][0] - ra[1][0] >= 0.37  # đồng hồ Windows nhảy từng 16 phần nghìn giây
 
 
 # ---------- nội dung ----------

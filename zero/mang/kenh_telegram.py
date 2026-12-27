@@ -44,7 +44,7 @@ def _den(m: dict) -> Den | None:
 
 
 class Telegram(Kenh):
-    ma, ten, tran = "telegram", "Telegram", 4000
+    ma, ten, tran, hinh = "telegram", "Telegram", 4000, "telegram"
     o = [("token", "Mã của bot", "BotFather gọi là token, dạng 1234567890:AAF...")]
     cac_buoc = ["Mở Telegram, tìm BotFather, gõ /newbot rồi đặt tên bot theo tên tiệm.", "Chép mã của bot (token) BotFather vừa gửi, dán vào ô dưới.", "Dùng bot mới, đừng dùng bot đang nói chuyện với người trong nhà."]
 

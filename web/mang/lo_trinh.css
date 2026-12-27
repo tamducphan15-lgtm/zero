@@ -13,6 +13,6 @@
 .dich summary { width: fit-content; padding-left: 0; }
 .dich [open] > summary svg { transform: rotate(90deg); }
 .dich-vong { display: flex; flex-direction: column; gap: var(--space-8); font-size: var(--fs-14); }
-.ds-lenh { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-6) var(--space-16); margin: 0; }
+.ds-lenh { display: grid; grid-template-columns: minmax(0, 148px) minmax(0, 1fr); gap: var(--space-6) var(--space-16); margin: 0; }
 .ds-lenh dt { font-family: var(--mono); font-size: var(--fs-14); color: var(--accent-ink); }
 .ds-lenh dd { margin: 0; }

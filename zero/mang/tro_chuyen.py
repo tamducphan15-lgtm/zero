@@ -253,7 +253,19 @@ def kem_cau(l) -> str:
     truoc = kho.mot(l.bo_nao, "SELECT d.cam_xuc FROM tin t JOIN tin_dau d ON d.tin=t.ma WHERE t.hoi_thoai=? AND t.vai='zero' AND t.so=(SELECT max(so) FROM tin WHERE hoi_thoai=t.hoi_thoai AND vai='zero' AND so<?)", l.hoi_thoai, l.hoi["so"])
     if truoc and truoc["cam_xuc"]:
         ra += f"[{l.nguoi['ten']} đã thả \"{CAM_XUC[truoc['cam_xuc']]}\" cho câu trả lời ngay trước.]\n"
-    return ra + _trich(l.hoi)
+    return ra + _lam_o_ban_khac(l) + _trich(l.hoi)
+
+
+def _lam_o_ban_khac(l) -> str:
+    """Lật về bản cũ thì phiên của bản đó không biết các bản kia đã sửa tệp, đã gửi gì. Không kể ra là Zero chối việc chính mình làm."""
+    da = []
+    for k in kho.doc(l.bo_nao, "SELECT min(t.so) so, t.hoi_thoai FROM ban_cat k JOIN tin t ON t.hoi_thoai=k.ma WHERE k.cuoc=? GROUP BY k.ma ORDER BY so", l.hoi_thoai):
+        for v in (x for nhom in _da_lam(l.bo_nao, k) for x in nhom):
+            da += [v] if v not in da else []
+    if not da:
+        return ""
+    return (f"[Cuộc này có bản khác mà {l.nguoi['ten']} đang không xem. Ở bản đó chính bạn đã làm thật các việc sau, kết quả vẫn còn: {'; '.join(da[-12:])}. "
+            "Hỏi tới thì nói là em làm ở một bản khác của cuộc này, đừng nói không phải mình làm. Không ai hỏi thì đừng nhắc.]\n")
 
 
 # ---------- tua lại từ một câu ----------

@@ -2,12 +2,14 @@
 
 Ai được sang máy dự phòng khi máy chính nghỉ:
 - Câu đang hỏi trong chat và việc nhẹ (chấm, gộp bài học): sang luôn, câu trả lời ghi một dòng là model nào trả lời.
-- Việc nặng (việc dài, việc theo lịch): đợi. Chỉ sang khi người dùng bấm Đồng ý ở thẻ, hoặc đã bật sẵn ở trang Model."""
+- Việc nặng (việc dài, việc theo lịch): đợi. Chỉ sang khi người dùng bấm Đồng ý ở thẻ, hoặc đã bật sẵn ở trang Model.
+Chỉ một model Claude hết lượt thì không tự đổi sang model Claude khác: trang nói model nào còn dùng được, người dùng bấm mới đổi, cho đúng câu hay đúng việc đó (`doi_model` trong vết của câu trả lời)."""
 import asyncio
 import json
 import os
 import secrets
 import time
+from datetime import datetime
 
 import httpx
 import mcp.types as mt
@@ -94,15 +96,36 @@ def _ten_nghi(bo_nao: str, h: dict) -> str:
     return next((m["ten"] for m in CLAUDE if m["ma"] == h["model"]), TEN[h["may"]]) if rieng else TEN[h["may"]]
 
 
+def ten_ho(ho: str) -> str:
+    """Tên đầy đủ của họ model Claude mà lời báo nêu: "fable" là "Fable 5.2"."""
+    return next((m["ten"] for m in CLAUDE if ho in m["ma"]), ho.capitalize())
+
+
+def ten_may(chon: Chon) -> str:
+    return ten_ngan(chon.model) if chon.model else TEN[chon.may]
+
+
+def _ly_do(loi: Loi, may: str) -> str:
+    if isinstance(loi, dong_co.ChuaDung):
+        return "không nhận khoá" if may in CAN_KHOA else "chưa đăng nhập"
+    return "không nối được" if loi.loai == "mang" else "hết lượt" if "hết" in loi.loi else "đang trục trặc"
+
+
+def phieu_nghi(l, loi: dong_co.TamNghi) -> dict:
+    con = [m for m in CLAUDE if loi.rieng and loi.rieng not in m["ma"] and not _dang_nghi(l.bo_nao, "claude", m["ma"])]
+    return {"ly_do": _ly_do(loi, loi.chon.may), "cau": loi.loi.split(". ")[0].rstrip(" ."), "ten": ten_ho(loi.rieng) if loi.rieng else f"Gói {TEN[loi.chon.may]}" if loi.chon.may not in CAN_KHOA else TEN[loi.chon.may], "goc": loi.goc,
+            "co_lai": loi.co_lai.isoformat() if loi.co_lai and loi.co_lai > datetime.now().astimezone() else None, "doi": {k: con[0][k] for k in ("ma", "ten")} if con else None}
+
+
 def _thoi_nghi(bo_nao: str, may: str) -> None:
     for k in [k for k in _nghi if k[:2] == (bo_nao if may in CAN_KHOA else "", may)]:
         del _nghi[k]
 
 
 def bao_nghi(bo_nao: str, chon: Chon, loi: Loi) -> None:
-    ly_do = ("không nhận khoá" if chon.may in CAN_KHOA else "chưa đăng nhập") if isinstance(loi, dong_co.ChuaDung) else "không nối được" if loi.loai == "mang" else "hết lượt" if "hết" in loi.loi else "đang trục trặc"
-    _nghi[(bo_nao if chon.may in CAN_KHOA else "", chon.may, chon.model if getattr(loi, "rieng", False) else None)] = (time.monotonic() + NGHI.get(ly_do, NGHI_NGAN), ly_do)
-    nhat_ky.ghi(bo_nao, f"{TEN[chon.may]} {ly_do}", loi.loi, loi=True)
+    ly_do = _ly_do(loi, chon.may)
+    _nghi[(bo_nao if chon.may in CAN_KHOA else "", chon.may, chon.model if getattr(loi, "rieng", "") else None)] = (time.monotonic() + NGHI.get(ly_do, NGHI_NGAN), ly_do)
+    nhat_ky.ghi(bo_nao, f"{TEN[chon.may]} {ly_do}", f"{loi.loi} {getattr(loi, 'goc', '')}".strip(), loi=True)
 
 
 async def do(chon: Chon) -> dict:
@@ -163,7 +186,7 @@ async def _du_suc(chon: Chon, viec: str) -> bool:
 async def lan_luot(l):
     ds, muc = await _theo_cuoc(l, cac_may(l.bo_nao)), l.muc or _dat(l.bo_nao, "muc")
     chinh = ds[0]
-    if (nhe := chu_dong.model_nhe(l, chinh)) and await _du_suc(_chon({**chinh, "model": nhe}), "goi"):
+    if not l.goc.vet.get("doi_model") and (nhe := chu_dong.model_nhe(l, chinh)) and await _du_suc(_chon({**chinh, "model": nhe}), "goi"):
         chinh = {**chinh, "model": nhe}  # việc nền đã chạy tốt nhiều lần liền
     nang = (l.goc.nen or l.dai) and not l.kiem  # đang soát câu trả lời là việc nhẹ
     nghi, da_phat = _dang_nghi(l.bo_nao, chinh["may"], chinh["model"]), False
@@ -189,8 +212,8 @@ async def lan_luot(l):
 
 
 async def _theo_cuoc(l, ds: list[dict]) -> list[dict]:
-    """Người đang hỏi chọn model riêng cho cuộc này (câu 185): đưa máy đó lên đầu, máy chính của bộ não thành dự phòng. Chỉ trong các máy bộ não đang dùng."""
-    chon = json.loads(l.goc.hoi["vet"]).get("trang", {}).get("cong_su") if l.goc.hoi else None
+    """Người đang hỏi chọn model riêng cho cuộc này (câu 185), hay vừa bấm đổi model cho riêng câu này: đưa máy đó lên đầu, máy chính của bộ não thành dự phòng. Chỉ trong các máy bộ não đang dùng."""
+    chon = l.goc.vet.get("doi_model") or json.loads(l.goc.hoi["vet"]).get("trang", {}).get("cong_su") if l.goc.hoi else None
     for i, h in enumerate(ds):
         if chon and h["may"] == chon.get("may") and (not i or h["bat"]) and any(m["ma"] == chon.get("model") for m in await _cac_model(h)):
             return [{**h, "model": chon["model"]}, *({**x, "bat": 1} if not j else x for j, x in enumerate(ds) if j != i)]
@@ -331,7 +354,7 @@ async def _xin_doi(l) -> bool:
     from .. import luot
     ds = cac_may(l.bo_nao)
     async for h in _du_phong(l.bo_nao, ds[1:]):
-        if _the(l) is None:
+        if _the(l) in (None, "het_han"):
             ten, ly_do = _ten(h["may"], h["model"] or await _model_dau(h["may"])), _dang_nghi(l.bo_nao, ds[0]["may"], ds[0]["model"]) or "chưa trả lời được"
             return (await luot.hien_the(l, f"{_ten_nghi(l.bo_nao, ds[0])} {ly_do}. Làm tiếp việc này bằng {ten}?", dong_co.THE_DOI_MODEL,
                                         {"viec": l.dai["ten"] if l.dai else l.hoi["chu"][:300], "neu_khong": f"Zero đợi {TEN[ds[0]['may']]} có lại rồi tự làm tiếp."}))[0]
@@ -339,14 +362,24 @@ async def _xin_doi(l) -> bool:
     return False
 
 
+async def _dau(l) -> tuple[str, str]:
+    h = (await _theo_cuoc(l, cac_may(l.bo_nao)))[0]
+    return h["may"], h["model"]
+
+
 async def cho_lai(l, loi: Loi, giay: float) -> None:
-    het = time.monotonic() + giay
+    """Đợi hết giờ, hoặc tới khi người dùng cho sang ChatGPT, bấm làm ngay ở thẻ của việc, hay đổi model ở trang Model."""
+    het, dau = time.monotonic() + giay, await _dau(l)
     xin = asyncio.create_task(_xin_doi(l)) if not _duoc_doi(l) else None
     try:
         while time.monotonic() < het:
-            if _duoc_doi(l) and [h async for h in _du_phong(l.bo_nao, cac_may(l.bo_nao)[1:])]:
+            if _duoc_doi(l) and [h async for h in _du_phong(l.bo_nao, cac_may(l.bo_nao)[1:])] or await _dau(l) != dau:
                 return
-            await asyncio.sleep(min(1, max(het - time.monotonic(), 0)))
+            try:
+                await asyncio.wait_for(l.lam_ngay.wait(), min(1, max(het - time.monotonic(), 0)))
+                return
+            except TimeoutError:
+                pass
     finally:
         if xin and not xin.done():
             _giu.add(xin)  # thẻ vẫn chờ người bấm trong lúc máy chính được thử lại
@@ -354,6 +387,22 @@ async def cho_lai(l, loi: Loi, giay: float) -> None:
 
 
 _giu: set = set()
+
+
+@router.post("/api/model/tin/{ma}")
+async def _lam_ngay(ma: str, model: str | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)) -> dict:
+    """Người bấm ở câu đang vướng vì hết lượt. Việc dài đang đợi thì làm tiếp ngay, có `model` thì cả việc theo model đó. Câu đã hỏng thì trả lời lại, chỉ câu này theo `model`. Model của bộ não không đổi."""
+    from .. import hoi_thoai, luot
+    hoi_thoai.lay_tin(b, n["ma"], ma)
+    if model and not (any(m["ma"] == model for m in CLAUDE) and any(h["may"] == "claude" and (not i or h["bat"]) for i, h in enumerate(cac_may(b)))):
+        raise Loi("Không dùng được model này ở đây.", "Chọn model ở trang Model.")
+    if l := luot.dang_chay.get(ma):  # bấm hai lần, hay việc vừa tự chạy lại: không còn gì để làm
+        if l.dai and l.dai["nghi"]:
+            if model:
+                luot.dat_model(l, {"may": "claude", "model": model})
+            l.lam_ngay.set()
+        return {}
+    return await luot.thu_lai(b, n, ma, doi_model={"may": "claude", "model": model} if model else None)
 
 
 # ---------- trang Model ----------

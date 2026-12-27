@@ -183,10 +183,11 @@ def _don_rac(bo_nao: str) -> None:
         kho.ghi(bo_nao, "DELETE FROM chuyen_gia WHERE ma=?", c["ma"])
 
 
-def _bao_quan_ly(bo_nao: str, n: dict, tieu_de: str, chu: str) -> None:
+def bao_quan_ly(bo_nao: str, n: dict, tieu_de: str, chu: str, **kem) -> None:
+    """Báo mọi Quản lý của bộ não, trừ chính người đang nhờ."""
     for v in kho.doc("", "SELECT v.nguoi, v.vai, n.la_chu FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=?", bo_nao):
         if v["nguoi"] != n["ma"] and (v["la_chu"] or v["vai"] == "quan_ly"):
-            bao.gui(bo_nao, v["nguoi"], "can_quyet", tieu_de, chu + " Mở trang Chuyên gia để duyệt.")
+            bao.gui(bo_nao, v["nguoi"], "can_quyet", tieu_de, chu, **kem)
 
 
 def tao(bo_nao: str, n: dict, d: dict) -> dict:
@@ -195,7 +196,7 @@ def tao(bo_nao: str, n: dict, d: dict) -> dict:
     ma = them(bo_nao, **c, anh=_chuan_anh(d.get("anh") or ""), cho="" if duyet else n["ma"])
     nhat_ky.ghi(bo_nao, "Thêm chuyên gia" if duyet else "Đề xuất chuyên gia", c["ten"])
     if not duyet:
-        _bao_quan_ly(bo_nao, n, f"{n['ten']} đề xuất chuyên gia {c['ten']}", c["mo_ta"])
+        bao_quan_ly(bo_nao, n, f"{n['ten']} đề xuất chuyên gia {c['ten']}", c["mo_ta"] + " Mở trang Chuyên gia để duyệt.")
     return _ra(lay(bo_nao, ma))
 
 
@@ -456,7 +457,7 @@ def _sua(ma: str, than: dict = Body(), n: dict = Depends(ai), b: str = Depends(b
             luu_ban(b, ma, moi, n["ma"])
         elif moi != ban_cua(c):
             de_nghi_sua(b, ma, moi, n["ma"], str(than.get("vi_sao") or ""))
-            _bao_quan_ly(b, n, f"{n['ten']} đề nghị sửa chuyên gia {c['ten']}", str(than.get("vi_sao") or ""))
+            bao_quan_ly(b, n, f"{n['ten']} đề nghị sửa chuyên gia {c['ten']}", str(than.get("vi_sao") or "") + " Mở trang Chuyên gia để duyệt.")
     return _mot(ma, n, b)
 
 

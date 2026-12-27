@@ -16,9 +16,10 @@ import yaml
 from fastapi import APIRouter, Body, Depends, UploadFile
 from fastapi.responses import Response
 
-from .. import bao, cach_lam, do, dong_co, hoc, kho, luot, nguoi, nhat_ky, quyen
+from .. import bao, cach_lam, do, dong_co, hoc, hoi_thoai, kho, luot, nguoi, nhat_ky, quyen
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
+from .tro_chuyen import MODEL_RE
 
 BANG = ["""CREATE TABLE ky_nang(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL, nhom TEXT NOT NULL DEFAULT '', trang_thai TEXT NOT NULL, ban INTEGER NOT NULL DEFAULT 1, cho INTEGER NOT NULL DEFAULT 0,
     nguon TEXT NOT NULL DEFAULT '{}', ca TEXT NOT NULL DEFAULT '{}', luc TEXT NOT NULL, xoa_luc TEXT NOT NULL DEFAULT '');
@@ -36,6 +37,7 @@ KICH_BAN = {".py", ".js", ".mjs", ".ts", ".sh", ".bash", ".ps1", ".bat", ".cmd",
 _dang: dict[tuple[str, str], dict] = {}  # lần thử đang chạy hay vừa chạy, theo bộ não và kỹ năng
 _cho_lay: OrderedDict[str, dict] = OrderedDict()  # gói vừa đưa lên, đang đợi người chọn lấy cái nào
 _nen: set[asyncio.Task] = set()
+NHOM_KHO: dict[str, str] = {}  # "kho/thư mục/" -> nhóm, kho_zero điền: bài lấy từ GitHub hầu như không ghi nhóm, thì theo nhóm của bộ nó thuộc về
 _COT = "k.ma, k.nguoi, k.nhom, k.trang_thai, k.ban, k.cho, k.nguon, k.ca, k.luc, k.xoa_luc, b.so, b.ten, b.khi_nao, b.tep"
 
 
@@ -275,10 +277,57 @@ def tim(cau: str, ds: list[dict], so: int = TRAN_KE) -> list[dict]:
 
 
 def kem_cau(l) -> str:
+    hoi_cai_tat(l)
     ds = _dang_bat(l.bo_nao, l.nguoi)
     ds = [*([k | {"mo": "mo_ky_nang"} for k in ds] if len(ds) > TRAN_KE else []), *({**c, "mo": "mo_cach_lam"} for c in cach_lam.ngoai_loi_dan(l.bo_nao, l.nguoi["ma"]))]
     hop = tim(l.hoi["chu"], ds) if ds and l.hoi else []
+    vua = _vua_bat.pop((l.bo_nao, l.hoi["ma"]), None) if l.hoi else None
+    if vua:
+        return f"[Người dùng vừa bật {vua['ten']} để dùng cho chính câu này: gọi `{vua['mo']}` với mã {vua['ma']} trước khi làm.]\n"
     return "[Kỹ năng nghe hợp với câu này. Đúng việc thì mở trước khi làm, không đúng thì bỏ qua, đừng nhắc tới.\n" + "\n".join(f"{_dong(k)} (mở bằng {k['mo']})" for k in hop) + "]\n" if hop else ""
+
+
+# ---------- cái đang tắt mà đúng việc ----------
+CHO_HOI_TAT = 1.5  # giây: để máy trả lời mở xong đã, việc phụ này không được giành máy với nó
+_vua_bat: dict[tuple[str, str], dict] = {}  # (bộ não, câu hỏi) -> kỹ năng vừa bật ngay dưới câu đó, cho lần trả lời lại kế tiếp
+
+
+def _dang_tat(bo_nao: str, nguoi_: str) -> list[dict]:
+    """Kỹ năng và cách làm người đã tắt. Cái thử mà không đạt thì tắt là đúng, không mời lại."""
+    kem = _lan_do(bo_nao, "lam")
+    return [*({"ma": k["ma"], "ten": k["ten"], "khi_nao": k["khi_nao"], "nhom": k["nhom"], "loai": "ky_nang", "mo": "mo_ky_nang"} for k in cac(bo_nao, "k.xoa_luc='' AND k.trang_thai='tat'") if kem.get(k["ma"], {}).get("dat", True)),
+            *({**c, "loai": "cach_lam", "mo": "mo_cach_lam"} for c in kho.doc(bo_nao, "SELECT ma, ten, khi_nao FROM cach_lam WHERE nguoi=? AND trang_thai='tat' AND xoa=0", nguoi_))]
+
+
+def hoi_cai_tat(l) -> None:
+    """Có người ngồi trước trang, câu hỏi nghe hợp một kỹ năng đang tắt: xem kỹ ở phía sau, đúng việc mới hỏi. Lời dẫn không dài thêm chữ nào, câu trả lời không đợi."""
+    if l.thu or l.nen or l.tg or l.thoai or l.phong or not l.hoi:
+        return
+    if hop := tim(l.hoi["chu"], _dang_tat(l.bo_nao, l.nguoi["ma"]), 3):
+        nen(_xem_cai_tat(l, hop))
+
+
+async def _xem_cai_tat(l, hop: list[dict]) -> None:
+    await asyncio.sleep(CHO_HOI_TAT)
+    dang_bat = tim(l.hoi["chu"], _dang_bat(l.bo_nao, l.nguoi), 5)  # cái đang bật hợp hơn thì nó thắng, khỏi hỏi
+    try:
+        ma = (await _chon(l.bo_nao, hop[0], hop[0]["khi_nao"], [*hop[1:], *dang_bat], [l.hoi["chu"][:3000]], MODEL_RE))[0]
+    except Loi as e:
+        return nhat_ky.ghi(l.bo_nao, "Không xem được kỹ năng đang tắt", e.loi)
+    k = next((k for k in hop if k["ma"] == ma), None)
+    if not k or any(k["ma"] == x["ma"] for x in _da_hoi_tat(l)):
+        return
+    du = {"ma": k["ma"], "ten": k["ten"], "loai": k["loai"], "tra": ""}
+    if l.ma in luot.dang_chay:
+        l.ke("ky_nang_tat", du)
+    else:  # câu trả lời xong trước: ghi thẳng vào sổ, trang thấy dấu của cuộc đổi thì đọc lại
+        kho.ghi(l.bo_nao, "UPDATE tin SET vet=json_set(vet, '$.mang.ky_nang_tat', json(?)) WHERE ma=?", json.dumps(du, ensure_ascii=False), l.ma)
+
+
+def _da_hoi_tat(l) -> list[dict]:
+    """Các kỹ năng đang tắt đã hỏi trong cuộc này, kể cả ở bản khác của một câu. Hỏi một lần rồi thôi, dù người có bấm hay không."""
+    ds = kho.doc(l.bo_nao, "SELECT vet -> '$.mang.ky_nang_tat' x FROM tin WHERE (hoi_thoai=?1 OR hoi_thoai IN (SELECT ma FROM ban_cat WHERE cuoc=?1)) AND vet ->> '$.mang.ky_nang_tat.ma' IS NOT NULL", l.hoi_thoai)
+    return [*(json.loads(d["x"]) for d in ds), *(x for o in luot.dang_chay.values() if o.hoi_thoai == l.hoi_thoai and (x := o.vet.get("mang", {}).get("ky_nang_tat")))]
 
 
 # ---------- công cụ ----------
@@ -489,9 +538,9 @@ def bat_dau_thu(bo_nao: str, n: dict, ma: str, tu_quyet: bool = False) -> dict:
     return t
 
 
-async def _chon(bo_nao: str, k: dict, khi_nao: str, khac: list[dict], cau: list[str]) -> list[str]:
+async def _chon(bo_nao: str, k: dict, khi_nao: str, khac: list[dict], cau: list[str], may: str = dong_co.MODEL_CHAM) -> list[str]:
     ds = "\n".join(_dong(x) for x in sorted([*khac, {**k, "khi_nao": khi_nao}], key=lambda x: x["ma"]))
-    r = await dong_co.hoi_json(f"# Kỹ năng đang có\n{ds}\n\n# Các câu cần chọn kỹ năng\n" + "\n".join(f"{i + 1}. {c}" for i, c in enumerate(cau)), LOI_CHON, KHUON_CHON, kho.goc, bo_nao=bo_nao)
+    r = await dong_co.hoi_json(f"# Kỹ năng đang có\n{ds}\n\n# Các câu cần chọn kỹ năng\n" + "\n".join(f"{i + 1}. {c}" for i, c in enumerate(cau)), LOI_CHON, KHUON_CHON, kho.goc, may, bo_nao=bo_nao)
     chon = {d["cau"]: d["ma"].strip("[] ") for d in r["chon"]}
     return [chon.get(i + 1, "") for i in range(len(cau))]
 
@@ -552,9 +601,14 @@ async def chay_nen() -> None:
 
 
 # ---------- đường web ----------
+def _nhom(k: dict, nguon: dict) -> str:
+    cho = f"{nguon.get('repo', '')}/{nguon.get('duong', '')}/".lower()
+    return k["nhom"] or next((n for d, n in NHOM_KHO.items() if cho.startswith(d)), "")
+
+
 def _ra(k: dict, dung: dict, lan: dict | None) -> dict:
-    ca = json.loads(k["ca"])
-    return {**{c: k[c] for c in ("ma", "ten", "khi_nao", "nhom", "trang_thai", "ban", "luc", "xoa_luc")}, "bat": k["trang_thai"] == "dung", "nguon": json.loads(k["nguon"]), "tep": json.loads(k["tep"]), "dung": dung.get(k["ma"]), "co_ca": bool(ca.get("lam")),
+    ca, nguon = json.loads(k["ca"]), json.loads(k["nguon"])
+    return {**{c: k[c] for c in ("ma", "ten", "khi_nao", "trang_thai", "ban", "luc", "xoa_luc")}, "nhom": _nhom(k, nguon), "bat": k["trang_thai"] == "dung", "nguon": nguon, "tep": json.loads(k["tep"]), "dung": dung.get(k["ma"]), "co_ca": bool(ca.get("lam")),
             "thu": lan and {"dat": lan["dat"], "chu": lan["chu"], "cu": lan["ban"] != k["ban"], "luc": lan["luc"]}}
 
 
@@ -644,6 +698,79 @@ async def do_mo_ta(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     t = _mo_viec(b, ma, "mo_ta", "Đang soạn câu hỏi thử")
     nen(_do_mo_ta(b, n, ma))
     return t
+
+
+KHUON_MAU = {"type": "object", "required": ["cau"], "properties": {"cau": {"type": "string"}}}
+LOI_MAU = """\
+Viết MỘT câu mà chủ một tiệm nhỏ sẽ gõ để nhờ trợ lý làm đúng loại việc của kỹ năng dưới đây. Câu này đặt sẵn trong ô soạn cho họ dùng thử: họ đọc lại, thêm vài chữ rồi gửi.
+- Nói như người bận gõ trên điện thoại: dưới 15 chữ, chỉ nói việc cần làm. Không chào, không xưng, không gọi trợ lý, không nhắc chữ "kỹ năng".
+- Trợ lý thuộc bài rồi: tuyệt đối không kể lại quy tắc, các mục, các con số hay khuôn ghi trong bài.
+- Bài chỉ để biết việc này cần người nhờ đưa thứ gì. Cần số, tên hay đoạn chữ của họ thì gọi tên thứ đó rồi kết câu bằng dấu hai chấm cho họ gõ nốt. Không cần gì thêm thì viết trọn câu. Không tự nghĩ ra số, tên, ngày.
+- Chỉ nhờ soạn, tính, xem. Không nhờ gửi, đăng, trả tiền, xoá.
+- Tiếng Việt có dấu. Không ngoặc kép, ngoặc vuông, ngoặc nhọn."""
+
+
+@router.post("/api/ky-nang/{ma}/cau-mau")
+async def cau_mau(ma: str, _: dict = Depends(ai), b: str = Depends(bo)):
+    """Một câu để bấm Dùng ngay là có sẵn trong ô soạn. Trống là chưa nghĩ ra, trang tự đặt câu theo tên. Soạn một lần, đổi câu "khi nào dùng" mới soạn lại."""
+    k = lay(b, ma)
+    ca = json.loads(k["ca"])
+    if ca.get("mo"):
+        return {"cau": ca["mo"][0]}
+    if ca.get("mau", {}).get("khi") == k["khi_nao"]:
+        return {"cau": ca["mau"]["cau"]}
+    try:
+        cau = (await dong_co.hoi_json(f"# Kỹ năng\n{k['ten']}\nKhi nào dùng: {k['khi_nao']}\n\n{k['chu'][:3000]}\n\n# Viết câu nhờ mẫu", LOI_MAU, KHUON_MAU, kho.goc, MODEL_RE, bo_nao=b))["cau"]
+    except Loi as e:
+        nhat_ky.ghi(b, "Không soạn được câu mẫu", e.loi)
+        return {"cau": ""}
+    cau = " ".join(cau.split()).strip("\"“” ")
+    kho.ghi(b, "UPDATE ky_nang SET ca=json_set(ca, '$.mau', json(?)) WHERE ma=?", json.dumps({"khi": k["khi_nao"], "cau": cau}, ensure_ascii=False), ma)
+    return {"cau": cau}
+
+
+KHUON_TU_TIN = {"type": "object", "required": ["ten", "khi_nao", "nhom", "noi_dung"], "properties": {
+    "ten": cach_lam.KHUON["properties"]["ten"], "khi_nao": {"type": "string", "description": "Một hai câu, bắt đầu bằng chữ Khi nhờ: nhờ gì, hay nói chữ nào thì dùng. Đừng nhắc tới người dùng. Có việc nghe giống mà không nên dùng thì nói thêm."},
+    "nhom": {"type": "string", "description": "Nhóm việc, một hai chữ. Có nhóm đang dùng nào hợp thì lấy đúng tên đó."},
+    "noi_dung": {"type": "string", "description": "Bài hướng dẫn, markdown."}}}
+LOI_TU_TIN = """\
+Người dùng ưng cách trợ lý vừa làm trong cuộc dưới đây và muốn lần sau cứ làm đúng như vậy. Viết lại thành một kỹ năng cho loại việc của câu trả lời cuối cùng.
+- Chỉ lấy từ thứ có trong cuộc: các bước đã chạy thật, điều người dùng dặn hay sửa, khuôn của câu trả lời họ đã ưng. Không thêm lời khuyên chung mà trợ lý giỏi nào cũng biết.
+- Bài gồm: các bước đánh số; quy ước phải giữ (cột nào, làm tròn thế nào, giọng văn, thứ tự); khuôn đầu ra. Người dùng đã sửa chỗ nào thì ghi rõ chỗ đó.
+- Thứ đổi theo từng lần (ngày, tên người, tên tệp vào, số tiền) viết thành ô trong ngoặc nhọn như {tháng}, {tệp người dùng gửi}. Số cố định của tiệm, như giá niêm yết hay phụ cấp, thì giữ.
+- Bước gửi, đăng, trả tiền, xoá thì ghi "chỉ khi người dùng bảo trong lần đó".
+- Không ghi cách xưng hô: trợ lý tự theo từng người.
+Tiếng Việt, câu ngắn, không gạch dài, dài nhất 2.500 chữ cái."""
+
+
+@router.post("/api/ky-nang-tu-tin/{ma}")
+async def soan_tu_tin(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    """Soạn kỹ năng từ cuộc trò chuyện, tới câu trả lời này. Chỉ soạn: người đọc lại, bấm Lưu thì đi đường lưu thường."""
+    t = hoi_thoai.lay_tin(b, n["ma"], ma)
+    buoc = [x for x in reversed(cach_lam._viec_cua(b, n["ma"], t["hoi_thoai"])) if x["so"] <= t["so"]][-5:]
+    if t["vai"] != "zero" or t["trang_thai"] != "xong" or not any(x["ma"] == ma for x in buoc):
+        raise Loi("Câu trả lời này chưa có bước nào để lưu thành kỹ năng.", ma=409)
+    cuoc = f"{hoi_thoai.ke_lai(b, t['hoi_thoai'], ma, tran=20_000)}\n\nZero: {t['chu'][:8000]}"
+    nhom = sorted({k["nhom"] for k in cac(b) if k["nhom"]})
+    r = await dong_co.hoi_json(f"# Cuộc trò chuyện\n{cuoc}\n\n# Các bước đã chạy\n" + "\n\n".join(map(cach_lam._ke, buoc)) + f"\n\n# Nhóm đang dùng\n{', '.join(nhom) or '(chưa có)'}\n\n# Viết kỹ năng từ cuộc này", LOI_TU_TIN, KHUON_TU_TIN, kho.goc, bo_nao=b)
+    return {"ten": r["ten"].strip()[:100], "khi_nao": cach_lam.khi_nho(r["khi_nao"])[:1024], "nhom": r["nhom"].strip()[:40], "chu": r["noi_dung"].strip()}
+
+
+@router.post("/api/tin/{ma}/ky-nang-tat")
+def tra_loi_cai_tat(ma: str, bat: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
+    """Người vừa trả lời "Bật và dùng luôn?". Bật thì lần trả lời lại câu này sẽ mở đúng kỹ năng đó."""
+    t = hoi_thoai.lay_tin(b, n["ma"], ma)
+    k = json.loads(t["vet"]).get("mang", {}).get("ky_nang_tat")
+    if not k:
+        raise Loi("Câu này không có gì để bật.", ma=404)
+    if bat:
+        if k["loai"] == "cach_lam":
+            cach_lam.sua(b, n["ma"], k["ma"], bat=True)
+        else:
+            kho.sua(b, "ky_nang", lay(b, k["ma"])["ma"], trang_thai="dung")
+        _vua_bat[b, t["tra_loi_cho"]] = {**k, "mo": "mo_cach_lam" if k["loai"] == "cach_lam" else "mo_ky_nang"}
+    kho.ghi(b, "UPDATE tin SET vet=json_set(vet, '$.mang.ky_nang_tat.tra', ?) WHERE ma=?", "bat" if bat else "khong", ma)
+    return {}
 
 
 @router.get("/api/ky-nang/{ma}/xuat")

@@ -18,7 +18,7 @@ from zero import hinh_ung_dung as hinh, kho_ung_dung  # noqa: E402
 
 RA = Path(__file__).resolve().parents[1] / "zero" / "logo"
 NGAY = "2026-12-26"
-BO = {"meta-ads": "meta", "tiktok-ads": "tiktok", "google-lich": "googlecalendar", "google-trang-tinh": "googlesheets", "google-drive": "googledrive", "google-maps": "googlemaps"}
+BO = {"meta-ads": "meta", "tiktok-ads": "tiktok", "tiktok-shop": "tiktok", "shopeefood": "shopee", "google-lich": "googlecalendar", "google-trang-tinh": "googlesheets", "google-drive": "googledrive", "google-maps": "googlemaps"}
 _G = "https://www.gstatic.com/images/branding/productlogos/"
 _GOOGLE = "Nhãn hiệu của Google. Dùng để chỉ phần nối với đúng sản phẩm đó, không sửa hình: https://developers.google.com/workspace/drive/api/guides/branding"
 # mã trong kho: (tệp tải về, địa chỉ tải, trang của hãng có hình đó, ghi chú riêng)
@@ -27,9 +27,44 @@ HANG = {
     "google-lich": ("google-lich.svg", _G + "calendar_2026/v2/web/192px.svg", "https://workspace.google.com/", _GOOGLE),
     "google-drive": ("google-drive.svg", _G + "drive_2026/v2/web/192px.svg", "https://workspace.google.com/", _GOOGLE),
     "google-trang-tinh": ("google-trang-tinh.svg", _G + "sheets_2026q3/v1/web/192px.svg", "https://workspace.google.com/", _GOOGLE),
+    "google-tai-lieu": ("google-tai-lieu.svg", _G + "docs_2026/v2/web/192px.svg", "https://workspace.google.com/products/docs/", _GOOGLE),
+    "google-trang-chieu": ("google-trang-chieu.svg", _G + "slides_2026/v2/web/192px.svg", "https://workspace.google.com/products/slides/", _GOOGLE),
+    "google-viec": ("google-viec.svg", _G + "tasks_2026/v2/web/192px.svg", "https://workspace.google.com/products/tasks/", _GOOGLE),
     "google-maps": ("google-maps.png", "https://mapsplatform.google.com/static/images/logo_maps_2025_color_1x_web_512dp.png", "https://mapsplatform.google.com/", _GOOGLE),
     "kiotviet": ("kiotviet-64.png", "https://cdn-kvweb.kiotviet.vn/kiotviet-website/wp-content/uploads/2023/10/31095822/64x64.png", "https://www.kiotviet.vn", ""),
     "pancake-pos": ("pancake-pos.svg", "https://pancake.vn/static/images/landing-v2/new_pos_logo.svg", "https://pancake.vn", ""),
+    "sepay": ("sepay.png", "https://sepay.vn/assets/img/logo/favicon.png", "https://sepay.vn", ""),
+    "pancake": ("pancake.svg", "https://pancake.vn/static/images/landing-v2/pancake_logo_bold.svg", "https://pancake.vn", ""),
+    "pancake-crm": ("pancake-crm.svg", "https://crm.pancake.vn/images/logo.svg", "https://crm.pancake.vn", ""),
+    "haravan": ("haravan-fav.png", "https://docs.haravan.com/img/favicon-haravan.png", "https://docs.haravan.com", ""),
+    "ghn": ("ghn-icon.svg", "https://developer.ghn.vn/ghn-icon.svg", "https://developer.ghn.vn", ""),
+    "ghtk": ("ghtk.ico", "https://ghtk.vn/assets/favicon.ico", "https://ghtk.vn", ""),
+    "sapo": ("sapo.ico", "https://www.sapo.vn/favicon.ico?v3", "https://www.sapo.vn", ""),
+    "vietqr": ("vietqr.png", "https://www.vietqr.io/favicon.png", "https://www.vietqr.io", ""),
+    "casso": ("casso.png", "https://casso.vn/apple-icon.png", "https://casso.vn", ""),
+    "getfly": ("getfly.ico", "https://getfly.vn/site/images/favicon.ico", "https://getfly.vn", ""),
+    "base-vn": ("base.png", "https://base.vn/apps-base/logo-base.png", "https://base.vn", ""),
+    "trello": ("trello.ico", "https://www.trello.com/favicon.ico", "https://trello.com", "Cách dùng nhãn: https://atlassian.design/foundations/logos"),
+    "metricool": ("metricool.png", "https://metricool.com/wp-content/uploads/cropped-web-app-manifest-512x512-1-192x192.png", "https://metricool.com", ""),
+    "jotform": ("jotform.svg", "https://cdn.jotfor.ms/assets/img/favicons/favicon-2021.svg", "https://www.jotform.com", ""),
+    "zalo": ("zalo.ico", "https://h5.zdn.vn/static/zalo-site/favicon.ico", "https://zalo.me", ""),
+    "zalo_bot": ("zalo.ico", "https://h5.zdn.vn/static/zalo-site/favicon.ico", "https://zalo.me", "Zalo Bot chỉ có hình chữ ngang, ở cỡ 16 tới 40px không đọc được, nên dùng hình của Zalo."),
+    "zalo_oa": ("zalo_oa.ico", "https://stc-oa.zdn.vn/resources/zoa-landing/favicon.ico", "https://oa.zalo.me/home", ""),
+    "lazada": ("lazada.ico", "https://www.lazada.vn/favicon.ico", "https://www.lazada.vn", ""),
+    "momo": ("momo.png", "https://homepage.momocdn.net/img/momo-amazone-s3-api-241023152559-638652939595693626.png", "https://www.momo.vn", ""),
+    "zalopay": ("zalopay.ico", "https://zalopay.vn/new-zalopay.ico", "https://zalopay.vn", ""),
+    "vnpay": ("vnpay.png", "https://vnpay.vn/apple-touch-icon.png", "https://vnpay.vn", ""),
+    "payos": ("payos.svg", "https://payos.vn/branding/logo.svg", "https://payos.vn", ""),
+    "misa": ("misa.ico", "https://www.misa.vn/wp-content/uploads/2026/11/favicon.ico", "https://www.misa.vn", ""),
+    "cukcuk": ("cukcuk.ico", "https://www.cukcuk.vn/favicon.ico", "https://www.cukcuk.vn", ""),
+    "nhanh-vn": ("nhanh.svg", "https://pos.static.nvncdn.com/img/logo/favicon.svg", "https://nhanh.vn", ""),
+    "bigseller": ("bigseller.ico", "https://www.bigseller.com/favicon.ico", "https://www.bigseller.com", ""),
+    "viettel-post": ("vtp2.ico", "https://viettelpost.vn/favicon.ico", "https://viettelpost.vn", ""),
+    "jt-express": ("jt.png", "https://jtexpress.vn/themes/jtexpress/assets/images/iconjt.png", "https://jtexpress.vn", ""),
+    "ahamove": ("ahamove.png", "https://ahamove.com/static/favicons/apple-touch-icon.png", "https://ahamove.com", ""),
+    "lalamove": ("lalamove.ico", "https://www.lalamove.com/hubfs/template/favicon.ico", "https://www.lalamove.com", ""),
+    "tiki": ("tiki.png", "https://salt.tikicdn.com/ts/upload/29/ca/02/e39713d1b90405fd0d39b8fac676bb0d.png", "https://tiki.vn", ""),
+    "canva": ("canva.ico", "https://www.canva.com/favicon.ico", "https://www.canva.com", ""),
     "woocommerce": ("woocommerce.png", "https://woocommerce.com/wp-content/uploads/2024/12/cropped-logo-w-favicon.png?w=192", "https://woocommerce.com", "Bộ Simple Icons có hình này nhưng là dòng chữ ngang, ở cỡ 16 tới 40px không đọc được."),
     "mailerlite": ("mailerlite.png", "https://www.mailerlite.com/site/themes/new/img/favicons/apple-touch-icon.png", "https://www.mailerlite.com", "Bộ nhận diện: https://www.mailerlite.com/brand-assets"),
     "klaviyo": ("klaviyo.png", "https://www.klaviyo.com/icons/icon-192x192.png", "https://www.klaviyo.com", ""),
@@ -79,7 +114,7 @@ def main() -> None:
     shutil.rmtree(RA / "hang", ignore_errors=True)
     (RA / "hang").mkdir(parents=True)
     bo, ra = goi_bo(goc, ban), {}
-    for ma in [*(m["ma"] for m in kho_ung_dung.KHO), "telegram"]:  # Telegram nối bằng thẻ riêng, không nằm trong kho
+    for ma in dict.fromkeys([*(m["ma"] for m in kho_ung_dung.KHO), "telegram", *(k for k in kho_ung_dung.KENH if k != "web"), *(c["ma"] for c in kho_ung_dung.CHUA)]):  # Telegram nối bằng thẻ riêng; kênh nối ở trang Khách, khung chat website là của chính Zero nên không có logo hãng; ứng dụng chưa nối được chỉ hiện khi tìm
         cung = BO.get(ma, ma)
         if ma in HANG:
             ten, url, trang, chu = HANG[ma]

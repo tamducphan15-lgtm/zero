@@ -31,6 +31,7 @@ async def _token(n: Noi) -> str:
 
 class Threads(Kenh):
     ma, ten, nhan, tran, anh = "threads", "Threads", "goi", 490, False
+    hinh, de, phut, can = "threads", "Khó", 30, ["tên miền", "ứng dụng Meta"]
     nang = "Việc này mất chừng 30 phút và cần tài khoản nhà phát triển của Meta, không mất tiền. Nhờ được người làm web thì bấm Chép hướng dẫn gửi họ, họ lấy giúp các mã để điền."
     o = [("token", "Mã truy cập Threads", "Lấy ở bước 5. Mã sống 60 ngày, Zero tự gia hạn."), ("bi_mat_app", "Threads app secret", "Lấy ở bước 6. Đây là mã riêng của Threads, khác với App secret ở mục Basic.")]
     cac_buoc = ["Mở developers.facebook.com/apps và đăng nhập. Lần đầu, bấm \"Get Started\" rồi làm theo để có tài khoản nhà phát triển.",

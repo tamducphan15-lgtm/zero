@@ -22,4 +22,6 @@ export function hinhUngDung({ ten, hinh, hinh_cho: cho }, co = 40) {
 
 // Bước công cụ chỉ mang tên máy `mcp__<ứng dụng>__<việc>`: trả tên ứng dụng, trống là công cụ của chính Zero
 export const ungDungCua = (congCu) => { const [dau, ten] = (congCu || "").split("__"); return dau === "mcp" && ten !== "zero" ? ten : ""; };
+// Tên máy của việc đó, cho lời rê: chữ người đọc lấy ở lời tả của hãng
+export const tenMay = (congCu) => (ungDungCua(congCu) ? congCu.split("__").slice(2).join("__") : null);
 export const hinhTheoTen = (ten, co = 16) => hinhUngDung({ ten, hinh: phien.chung || !phien.boNao ? "" : `/api/ung-dung/hinh-theo-ten/${encodeURIComponent(ten)}?bo_nao=${encodeURIComponent(phien.boNao)}` }, co);

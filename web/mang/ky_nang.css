@@ -1,37 +1,122 @@
-.kn-ds { padding-block: var(--space-6); }
-.kn-dong { display: flex; align-items: center; gap: var(--space-12); border-top: 1px solid var(--hairline); }
-.kn-dong:first-child { border-top: 0; }
-.kn-dong > a { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-12) 0; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-.kn-dong > a:hover strong { color: var(--accent-ink); }
-.kn-dong.tat :is(.kn-khi, .nho) { color: var(--text3); }
-.kn-dong:not(.tat) .kn-tat { display: none; }
-.kn-ten { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); }
-.kn-ten strong, .kn-chon strong { font-weight: var(--fw-600); }
-.kn-khi { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--text2); }
-.kn-mo > summary { display: flex; align-items: center; gap: var(--space-4); width: fit-content; min-height: 34px; color: var(--text2); font-size: var(--fs-15); cursor: pointer; }
-.kn-mo > summary svg { flex: none; transition: transform var(--nhanh); }
-.kn-mo[open] > summary svg { transform: rotate(90deg); }
+/* Danh sách: tên nhóm đứng ở lề trái như mục lục, mỗi kỹ năng một dòng. Đường kẻ chỉ có giữa hai nhóm */
+.kn-ds { --kn-cot: 116px; }
+.kn-nhom { display: grid; grid-template-columns: var(--kn-cot) minmax(0, 1fr); column-gap: var(--space-14); padding-block: var(--space-6); border-top: 1px solid var(--ke); }
+.kn-nhom:first-child { padding-top: 0; border-top: 0; }
+.kn-nhom > h2 { padding-top: 9px; font-size: var(--fs-14); font-weight: var(--fw-500); line-height: 1.4; color: var(--chu-phu); overflow-wrap: anywhere; }
+.kn-dong { display: flex; align-items: center; gap: var(--space-12); margin-inline: -10px; padding-right: var(--space-10); border-radius: var(--bo-8); }
+.kn-dong:hover { background: var(--mat-re); }
+.kn-dong > a { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--space-12); padding: var(--space-6) 0 var(--space-6) var(--space-10); border-radius: var(--bo-8); color: var(--chu); text-decoration: none; }
+.kn-dong > a:focus-visible { outline-offset: -2px; }
+.kn-dong :is(strong, .kn-khi) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kn-dong strong { flex: 0 0 52%; }
+.kn-dong .kn-khi { flex: 1; font-size: var(--fs-14); color: var(--chu-phu); }
+.kn-dong small { flex: none; color: var(--chu-mo); font-variant-numeric: tabular-nums; }
+.kn-dong.tat strong { color: var(--chu-mo); font-weight: var(--fw-500); }
+.kn-dong.tat .kn-khi { color: var(--chu-mo); }
+.kn-dong .cong-tac { width: 34px; height: 20px; }
+.kn-dong .cong-tac::before { content: ""; position: absolute; inset: -8px -10px; }
+.kn-dong .cong-tac::after { width: 12px; height: 12px; }
+.kn-dong .cong-tac:checked::after { transform: translateX(14px); }
+
+/* Ít kỹ năng thì các nhóm đã nằm gọn trong một màn: chỉ còn ô tìm. Lối tới Đã xoá là một dòng chữ ở cuối danh sách */
+.kd.it > .kd-loc { display: none; }
+.kn-toi-rac { align-self: flex-start; margin-left: calc(-1 * var(--space-8)); color: var(--chu-phu); }
+.kn-rac-dau { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); }
+.kn-tha { display: flex; flex-direction: column; gap: var(--space-14); }
+.the-kinh:has(> .kn-tha) { border: 1px dashed var(--ke-dam); box-shadow: none; }
+.the-kinh:has(> .kn-tha.sang) { background: var(--mat-re); border-color: var(--vong); }
+
+.kn-chon strong { font-weight: var(--fw-600); }
+.kn-mo > summary { display: flex; align-items: center; gap: var(--space-4); width: fit-content; min-height: 34px; color: var(--text2); font-size: var(--fs-14); cursor: pointer; }
+:is(.kn-mo, .kn-gap) > summary svg { flex: none; transition: transform var(--nhanh); }
+:is(.kn-mo, .kn-gap)[open] > summary svg { transform: rotate(90deg); }
 .kn-mo[open] > summary { margin-bottom: var(--space-6); }
 .kn-rac li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); padding: var(--space-4) 0; }
 .kn-rac li > :first-child { min-width: 0; overflow-wrap: anywhere; }
-.kn-chon li[data-tim] { padding: var(--space-12) 0; border-top: 1px solid var(--hairline); }
+
+/* Một kỹ năng, một cách làm: tên và công tắc, rồi tới bài ngay; phần phụ là các dòng gập ở cuối */
+.kn-dau { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-8) var(--space-24); }
+.kn-lam { display: flex; align-items: center; gap: var(--space-10); white-space: nowrap; }
+.kn-bat { display: flex; align-items: center; gap: var(--space-10); font-size: var(--fs-14); color: var(--chu-phu); }
+.kn-noi { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); overflow-wrap: anywhere; }
+.kn-dau > .kn-noi { grid-column: 1 / -1; }
+.kn-ta { color: var(--chu-than); }
+.kn-ta.gon { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.kn-noi > .nut-chu { margin-left: calc(-1 * var(--space-8)); }
+.kn-than { padding-top: var(--space-18); border-top: 1px solid var(--ke); }
+.kn-than.co-muc { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: var(--space-32); }
+.kn-than .nho { margin-bottom: var(--space-10); }
+.kn-bai { max-width: 75ch; }
+.kn-bai.gon { max-height: 460px; overflow: hidden; mask-image: linear-gradient(#000 calc(100% - 90px), transparent); }
+.kn-bai :focus:not(:focus-visible) { outline: none; }
+.kn-bai + .nut { margin-top: var(--space-12); }
+.kn-muc-luc { position: sticky; top: var(--space-18); align-self: start; }
+.kn-muc-luc h3 { padding: 0 var(--space-10) var(--space-4); font-size: var(--fs-12); font-weight: var(--fw-500); color: var(--chu-mo); }
+.kn-muc-luc button { width: 100%; padding: var(--space-6) var(--space-10); background: none; border: 0; border-radius: var(--bo-8); color: var(--chu-phu); font-size: var(--fs-14); text-align: left; overflow-wrap: anywhere; }
+.kn-muc-luc button:hover { background: var(--mat-re); color: var(--chu); }
+.kn-gap { border-top: 1px solid var(--ke); }
+.kn-phu { border-bottom: 1px solid var(--ke); }
+.kn-gap > summary { display: flex; align-items: center; gap: var(--space-8); min-height: 48px; }
+.kn-gap > summary svg { color: var(--chu-mo); }
+.kn-gap > summary h2 { font-size: var(--fs-16); font-weight: var(--fw-500); }
+.kn-gap > summary small { margin-left: auto; font-size: var(--fs-14); color: var(--chu-mo); }
+.kn-gap > .khoi { gap: var(--space-24); padding: var(--space-4) 0 var(--space-24) var(--space-24); }
+.kn-gap section > h3 { font-size: var(--fs-16); font-weight: var(--fw-600); }
+
+/* Chọn bài trong một bộ */
+.kn-chon { display: flex; flex-direction: column; gap: var(--space-10); }
+.kn-chon > h2 { font-family: var(--font-chu-chan); font-size: var(--fs-20); font-weight: var(--fw-500); letter-spacing: var(--ls-lon); }
+.kn-chon > ul + h2 { margin-top: var(--space-14); }
+.kn-chon li[data-tim] { position: relative; padding: var(--space-8) 0 var(--space-10); border-top: 1px solid var(--hairline); }
+.kn-chon .kn-trong > .kn-mo > summary { position: absolute; top: var(--space-6); right: 0; } /* đứng cùng hàng với tên, bài thì mở ra ở dưới */
+.kn-chon :has(> .kn-trong > .kn-mo) > .o-chon { padding-right: 92px; }
 .kn-chon .o-chon { flex-wrap: wrap; }
 .kn-chon code { overflow-wrap: anywhere; }
-.kn-chon { max-height: 62dvh; overflow-y: auto; }
-.kn-trong { display: flex; flex-direction: column; gap: var(--space-6); padding-left: 26px; overflow-wrap: anywhere; }
+.kn-trong { display: flex; flex-direction: column; gap: var(--space-2); padding-left: 26px; overflow-wrap: anywhere; }
+.kn-trong > .kn-khi { color: var(--chu-phu); }
+.kn-trong .kn-mo > :not(summary) { margin-bottom: var(--space-10); }
+.kn-them { position: sticky; bottom: 0; z-index: 2; padding-block: var(--space-12); background: var(--nen); border-top: 1px solid var(--ke); }
+.the-kinh .kn-them { background: var(--mat); }
+
 .kn-biet { padding-left: 18px; list-style: disc; }
 .kn-ve { align-self: flex-start; }
 .kn-lui { display: inline-flex; transform: rotate(180deg); }
-.kn-bang { width: 100%; border-collapse: collapse; font-size: var(--fs-15); }
+.kn-bang { width: 100%; border-collapse: collapse; font-size: var(--fs-14); }
 .kn-bang th, .kn-bang td { padding: var(--space-8) var(--space-8) var(--space-8) 0; border-top: 1px solid var(--hairline); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-.kn-bang th { border-top: 0; color: var(--text2); font-weight: var(--fw-600); font-size: var(--fs-14); }
+.kn-bang th { border-top: 0; color: var(--text2); font-weight: var(--fw-500); }
 .kn-bang :is(th, td):not(:first-child) { width: 84px; font-variant-numeric: tabular-nums; }
 .kn-ca { padding: var(--space-10) 0; }
 .kn-ca li, .kn-do li, .kn-tep-ds li { padding: var(--space-4) 0; overflow-wrap: anywhere; }
 .kn-o-ca { margin: 0; padding: var(--space-12); border: 1px solid var(--border); border-radius: var(--radius-10); display: flex; flex-direction: column; gap: var(--space-10); min-width: 0; }
 .kn-o-ca .nut-chu { align-self: flex-start; }
-.kn-bai { max-height: 460px; overflow-y: auto; }
 .kn-ban { max-height: 55dvh; overflow-y: auto; }
 .kn-tep { max-height: 65dvh; overflow: auto; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--fs-13)/1.5 var(--mono); }
 .ud-dau > div > .hang + :is(h1, h2) { margin-top: var(--space-6); }
-.kn-dong.tat, .kn-dong.tat > * { opacity: 1; }
+
+@media (max-width: 1100px) {
+  .kn-than.co-muc { display: flex; flex-direction: column-reverse; gap: var(--space-14); }
+  .kn-muc-luc { position: static; align-self: stretch; }
+  .kn-muc-luc ul { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); }
+  .kn-muc-luc h3 { padding-inline: 0; }
+  .kn-muc-luc button { width: auto; background: var(--mat-re); border-radius: var(--bo-vien); }
+}
+/* Hẹp thì tên nhóm lên trên, câu "dùng khi nào" xuống dưới tên */
+@media (max-width: 860px) {
+  .kn-nhom { display: block; padding-block: var(--space-10); }
+  .kn-nhom > h2 { padding-top: 0; }
+  .kn-dong { min-height: 56px; }
+  .kn-dong > a { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 var(--space-8); padding-block: var(--space-8); }
+  .kn-dong strong { grid-column: 1; }
+  .kn-dong > a > strong:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+  .kn-bat > span { display: none; } /* công tắc và chữ trên nút đã nói đang bật hay tắt */
+  .kn-dong .kn-khi { grid-row: 2; grid-column: 1 / -1; }
+  .kn-dau { grid-template-columns: minmax(0, 1fr); }
+  .kn-lam { order: 1; }
+  .kn-bat { margin-right: auto; min-height: 44px; }
+  .kn-muc-luc button, .kn-mo > summary { min-height: 44px; }
+  .kn-muc-luc ul { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--le)); padding-inline: var(--le); } /* vuốt ngang như hàng viên lọc, chừa chỗ cho bài */
+  .kn-muc-luc li { flex: none; }
+  .kn-gap > .khoi { padding-left: 0; }
+}
+@media (pointer: coarse) { .kn-thu-muc, .kn-keo { display: none; } } /* điện thoại không chọn được cả thư mục, cũng không kéo thả */
+@media (pointer: coarse) { .kn-dong .cong-tac::before { inset: -12px -8px; } }

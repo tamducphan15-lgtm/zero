@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends
 from .. import bao, cau_lich, hoi_thoai, kho, luot, nhat_ky, telegram, theo_lich, viec_dai
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
-from . import chu_dong, cong_su, quy_trinh, team
+from . import chu_dong, cong_su, quy_trinh, team, ung_dung_hong
 
 BANG = ["""
     CREATE TABLE bv_dat(ten TEXT PRIMARY KEY, gia TEXT NOT NULL);
@@ -192,8 +192,8 @@ _GAN = """SELECT c.*, v.ten, v.loi_giao, v.quy_trinh, v.kieu, v.chuyen_gia, ifnu
 
 
 def _can(bo_nao: str, nguoi_: str, gan: list[dict]) -> list[dict]:
-    """Mọi thứ đang đợi người này, việc gấp nhất đứng trước: thẻ, bước chờ duyệt, việc hỏng, kết quả máy kiểm còn ngờ, hỏi cho tự gửi, việc của team."""
-    ra = [{"kieu": "the", "viec": t["lan"] and theo_lich.cua_lan(bo_nao, t["lan"])["ma"] or "", "ten": (t["lan"] and theo_lich.cua_lan(bo_nao, t["lan"])["ten"]) or t["ten_ht"] or "Trò chuyện", "hoi_thoai": t["hoi_thoai"], "the": hoi_thoai.the_ra(t)}
+    """Mọi thứ đang đợi người này, việc gấp nhất đứng trước: thẻ, bước chờ duyệt, việc hỏng, kết quả máy kiểm còn ngờ, hỏi cho tự gửi, ứng dụng hỏng mà việc sắp cần, việc của team."""
+    ra = [{"kieu": "the", "viec": t["lan"] and theo_lich.cua_lan(bo_nao, t["lan"])["ma"] or "", "ten": (t["lan"] and theo_lich.cua_lan(bo_nao, t["lan"])["ten"]) or t["ten_ht"] or "Trò chuyện", "hoi_thoai": t["hoi_thoai"], "the": hoi_thoai.the_ra(t, bo_nao)}
           for t in kho.doc(bo_nao, """SELECT t.*, h.ten ten_ht FROM the t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE h.nguoi=? AND (t.trang_thai='cho' OR t.trang_thai='cho_muon' AND t.luc>=?)
               ORDER BY t.rowid""", nguoi_, luot.moc_the())]
     for c in gan:
@@ -206,7 +206,7 @@ def _can(bo_nao: str, nguoi_: str, gan: list[dict]) -> list[dict]:
             ra.append({"kieu": "hong", **o, "loi": c["loi"] or "", "loi_giao": c["loi_giao"]})
         elif c["trang_thai"] == "xong" and not c["xem"] and not c["quy_trinh"] and c["kiem"] and (k := json.loads(c["kiem"]))["ket_qua"] == "con_nghi":
             ra.append({"kieu": "nghi", **o, "chu": c["chu"][:20_000], "dieu": [d if isinstance(d, str) else d.get("chi_tiet") or "" for d in k["dieu"]]})
-    return ra + [{"kieu": "tu_gui", "viec": v["ma"], "ten": v["ten"]} for v in kho.doc(bo_nao, "SELECT * FROM viec WHERE nguoi=? AND xoa=0 AND kieu='lam'", nguoi_) if theo_lich.hoi_tu_chay(v)] + chu_dong.can_ra(bo_nao, nguoi_) + [{"kieu": "team", "viec": v["ma"], **v} for v in team.viec_cua(bo_nao, nguoi_, *team.DUNG_LAI)]
+    return ra + [{"kieu": "tu_gui", "viec": v["ma"], "ten": v["ten"]} for v in kho.doc(bo_nao, "SELECT * FROM viec WHERE nguoi=? AND xoa=0 AND kieu='lam'", nguoi_) if theo_lich.hoi_tu_chay(v)] + ung_dung_hong.can_ra(bo_nao, nguoi_) + chu_dong.can_ra(bo_nao, nguoi_) + [{"kieu": "team", "viec": v["ma"], **v} for v in team.viec_cua(bo_nao, nguoi_, *team.DUNG_LAI)]
 
 
 def _sao(bo_nao: str, c: dict) -> str:

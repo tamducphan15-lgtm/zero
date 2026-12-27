@@ -44,7 +44,7 @@ async function ve(goc) {
   async function nap() {
     let r;
     try { r = await lay("/bo-nao"); } catch (e) { return ds.replaceChildren(h("li", {}, khoiLoi(e, nap))); }
-    const cua = r.ds.filter((b) => b.cua_toi), nay = cua.map(({ ma, ten, nguoi }) => ({ ma, ten, rieng: nguoi.length === 1 })), dau = (ds) => JSON.stringify(ds.map((b) => [b.ma, b.ten, b.rieng]));
+    const cua = r.ds.filter((b) => b.cua_toi), nay = cua.map(({ ma, ten, nguoi }) => ({ ma, ten, rieng: nguoi.length === 1, quan_ly: nguoi.some((n) => n.ma === phien.toi.nguoi.ma && n.vai === "quan_ly") })), dau = (ds) => JSON.stringify(ds.map((b) => [b.ma, b.ten, b.rieng]));
     if (dau(nay) !== dau(phien.toi.bo_nao)) {
       const mat = !cua.some((b) => b.ma === phien.boNao);
       phien.napNao(nay);

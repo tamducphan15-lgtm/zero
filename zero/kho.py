@@ -167,6 +167,18 @@ NANG_SO = [
     UPDATE bao SET gop=viec WHERE viec LIKE 'khach/%' AND viec NOT IN ('khach/kenh', 'khach/don') AND tieu_de NOT LIKE '% muốn đặt hàng' AND tieu_de NOT LIKE '% muốn đặt lịch' AND tieu_de NOT LIKE 'Đơn %' AND tieu_de NOT LIKE 'Lịch %';
     UPDATE bao SET da_doc=1 WHERE gop<>'' AND da_doc=0 AND rowid<(SELECT max(rowid) FROM bao x WHERE x.nguoi=bao.nguoi AND x.gop=bao.gop);
     """,
+    # 26/12/2026: quyền của ứng dụng. muc: xem | hoi | lam, xem quyen.NAC; trống là ứng dụng nối trước bản này, giữ nguyên từng công cụ như cũ. chi_dinh: 1 là chỉ những ai có tên ở ket_noi_ai mới dùng được,
+    # bảng trống thì không ai dùng. ket_noi_ai.loai: nguoi | chuyen_gia | bot. the.cg: các chuyên gia đã đưa thẻ này lên, để bấm muộn thì xét lại đúng quyền của họ.
+    # the.luon: duoc là bấm được "Luôn đồng ý việc này", luon_hoi là việc lần nào cũng hỏi. ud_nho: người thường nhờ nối hay mở một ứng dụng; chan là Quản lý đã bảo đừng hỏi lại
+    """
+    ALTER TABLE ket_noi ADD COLUMN muc TEXT NOT NULL DEFAULT 'hoi';
+    UPDATE ket_noi SET muc='';
+    ALTER TABLE ket_noi ADD COLUMN chi_dinh INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE the ADD COLUMN cg TEXT NOT NULL DEFAULT '[]';
+    ALTER TABLE the ADD COLUMN luon TEXT NOT NULL DEFAULT '';
+    CREATE TABLE ud_nho(nguoi TEXT NOT NULL, slug TEXT NOT NULL, ten TEXT NOT NULL, chan INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL, PRIMARY KEY(nguoi, slug));
+    CREATE TABLE ket_noi_ai(ket_noi TEXT NOT NULL REFERENCES ket_noi(ma) ON DELETE CASCADE, loai TEXT NOT NULL, ma TEXT NOT NULL, PRIMARY KEY(ket_noi, loai, ma));
+    """,
 ]
 
 

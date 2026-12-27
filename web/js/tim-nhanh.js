@@ -47,7 +47,8 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
     { hinh: "them", ten: "Cuộc trò chuyện mới", lam: cuocMoi }, { hinh: "sang", ten: "Đổi tông sáng, tối", lam: doiTong },
     ...phien.toi.bo_nao.filter((b) => b.ma !== phien.boNao).map((b) => ({ hinh: "bo_nao", ten: "Sang bộ não " + b.ten, lam: () => doiNao(b.ma) })), { hinh: "ra", ten: "Đăng xuất", lam: dangXuat },
     ...gop.lenh.map((l) => ({ hinh: "chay", ten: l.ten, phu: "/" + l.ma, lam: l.ma === "giup" ? l.chay : () => vaoSoan(`/${l.ma} `, document.body.classList.contains("o-chat")) })),
-    ...(trang.some((t) => t.ma === "chuyen-gia") ? [{ hinh: "them", ten: "Thêm chuyên gia", lam: di("#/chuyen-gia/moi") }] : [])];
+    ...(trang.some((t) => t.ma === "chuyen-gia") ? [{ hinh: "them", ten: "Thêm chuyên gia", lam: di("#/chuyen-gia/moi") }] : []),
+    { hinh: "wiki", ten: "Mọi ghi chú", phu: "Wiki", lam: di("#/wiki") }]; // dòng Wiki mở đồ thị
   // Đưa chữ vào ô soạn của một cuộc mới, `oLai` thì của cuộc đang mở. Đợi cuộc đó mở xong mới điền, vì lúc mở nó bày lại nháp cũ; nháp đang có thì giữ
   function vaoSoan(chu, oLai) {
     if (oLai) return soan.dien(chu);

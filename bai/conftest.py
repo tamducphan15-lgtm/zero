@@ -27,6 +27,7 @@ GIA = Path(__file__).with_name("claude_gia.py")
 os.environ["ZERO_TELEGRAM"] = "http://127.0.0.1:9"  # không có gì ở đó: bài nào cần Telegram thì dùng fixture `tg`, không bài nào tới được Telegram thật
 
 SONG_SONG = 6
+TREO = 900  # giây cho một tệp bài; tệp dài nhất chừng sáu phút lúc máy đông
 
 
 def _giu_duoc(tep) -> bool:
@@ -84,9 +85,14 @@ def pytest_cmdline_main(config):
     co = [a for a in config.invocation_params.args if a not in config.args and a != "-q"]
 
     def mot(tep: Path) -> tuple[Path, int, str]:
-        c = subprocess.run([sys.executable, "-m", "pytest", "-q", "--color=no", *co, str(tep)], cwd=GIA.parent.parent, env={**os.environ, "ZERO_BAI_CON": "1", "PYTHONIOENCODING": "utf-8"},
+        c = subprocess.Popen([sys.executable, "-m", "pytest", "-q", "--color=no", *co, str(tep)], cwd=GIA.parent.parent, env={**os.environ, "ZERO_BAI_CON": "1", "PYTHONIOENCODING": "utf-8"},
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")
-        return tep, c.returncode, c.stdout
+        try:
+            ra, _ = c.communicate(timeout=TREO)
+        except subprocess.TimeoutExpired:  # một bài chờ mãi thì cả bộ đứng im, không ai biết: 27/12/2026 mất hai mươi phút như vậy
+            subprocess.run(["taskkill", "/PID", str(c.pid), "/T", "/F"], capture_output=True)
+            return tep, 1, f"{tep.stem}: TREO quá {TREO // 60} phút, đã tắt.\n"
+        return tep, c.returncode, ra
     hong = 0
     with nullcontext() if rieng else _toi_luot(), ThreadPoolExecutor(1 if rieng else SONG_SONG) as nhom:
         for tep, ma, ra in nhom.map(mot, ds):

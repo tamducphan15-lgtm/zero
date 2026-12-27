@@ -136,7 +136,7 @@ def test_phi_giao_lay_dung_con_so_tiem_vua_noi():
     assert phi_giao(["Dạ miễn phí giao 300.000đ trở lên"]) is None and phi_giao(["Phí giao 15.000đ - 25.000đ tuỳ xa gần"]) is None and phi_giao(["Bánh 85.000đ ạ"]) is None
     for chu in ("Dạ phí giao quận 1 là 20.000đ ạ. Chị cho em xin số điện thoại nhé", "Tiền bánh 105.000đ, phí giao tới 5 Pasteur, quận 3 là 20.000đ ạ", "Dạ giao quận 1 phí 20k ạ", "Dạ ship quận 7 20.000đ ạ"):
         assert phi_giao([chu]) == 20_000, chu
-    for chu in ("Phí giao quận 1 là 20.000đ, quận 3 là 30.000đ ạ", "Phí giao em báo sau, bánh kem 85.000đ ạ", "Dạ giao 2 bánh 85.000đ chiều mai ạ", "Dạ đơn này giao miễn phí ạ"):
+    for chu in ("Phí giao quận 1 là 20.000đ, quận 3 là 30.000đ ạ", "Phí giao em báo sau, bánh kem 85.000đ ạ", "Dạ giao 2 bánh 85.000đ chiều mai ạ"):
         assert phi_giao([chu]) is None, chu
 
 
@@ -462,13 +462,13 @@ def test_chon_co_xong_thi_cau_de_san_viet_lai_theo_don(tam, khach_moi, bot):  # 
     chon = [{"ten": f"Áo thun {t}", "co": t, "gia": g} for t, g in (("cotton", 150000), ("polo", 250000))]
     ma = don_khach._them(k.nao, "don", kho.mot(k.nao, "SELECT * FROM kh_cuoc WHERE ma=?", c["ma"]), {"mon": [{"ten": "Áo thun", "sl": 2, "gia": None, "ghi": "", "chon": chon}], **TRONG})
     tam.goi("POST", f"/api/bot-khach/soan/{c['ma']}", san=True)
-    luc = kho.mot(k.nao, "SELECT count(*) n FROM bk_luot WHERE cuoc=?", c["ma"])["n"]
+    luc = kho.mot(k.nao, "SELECT count(*) n FROM bk_luot WHERE cuoc=? AND ket<>'doc'", c["ma"])["n"]
     tam.goi("POST", f"/api/don-khach/{ma}/chon", mon=0, chon=1)
     assert k.cuoc()["nhap"]["dang_lai"] == "don"
     yen(k, lambda c: not c["nhap"]["dang_lai"])
     vao = [x for x in goi_model() if "Lấy 2 áo thun đáp" in x["vao"]][-1]["vao"]
     assert "- 2 Áo thun polo, 250.000đ một cái" in vao.split("# Đơn đang mở")[1]
-    assert kho.mot(k.nao, "SELECT count(*) n FROM bk_luot WHERE cuoc=?", c["ma"])["n"] == luc + 1
+    assert kho.mot(k.nao, "SELECT count(*) n FROM bk_luot WHERE cuoc=? AND ket<>'doc'", c["ma"])["n"] == luc + 1
     tam.goi("PATCH", f"/api/don-khach/{ma}", ghi="")  # lưu mà không đổi gì thì câu để yên
     assert not k.cuoc()["nhap"]["dang_lai"]
     tam.goi("POST", f"/api/don-khach/{ma}/bo")

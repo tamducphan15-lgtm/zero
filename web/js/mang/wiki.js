@@ -4,7 +4,7 @@ import { goi, lay, phien, dayTep } from "../goi.js";
 import { veVao, nutTep, noiWiki } from "../markdown.js";
 import { thucDon, taoXem, doiTen, chuyenCho, boTep, diaTrang } from "../tep/xem.js";
 import { Anh, anh } from "../xung-ho.js";
-import { ngayGio } from "../ngay-gio.js";
+import { ngayGio, tenGhiChu } from "../ngay-gio.js";
 
 const ngay = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4);
 const dia = (duong) => "#/wiki/" + encodeURIComponent(duong);
@@ -28,10 +28,39 @@ export function duoiTin(tin) {
       await goi("POST", "/wiki/hoan-tac", { ma: tin.ma });
       dong.replaceChildren(bieu("dong", 16), h("span", { class: "ba-dong" }, "Đã đưa Wiki về như trước câu này."));
     }), { kieu: "nut-chu" }));
-    o.replaceChildren(dong);
+    const phieu = h("div", { class: "khoi" });
+    o.className = "khoi"; o.replaceChildren(dong, phieu);
+    vePhieu(phieu, tin.ma).catch(() => {}); // dòng phụ: hỏng thì trang Wiki vẫn liệt kê các chỗ lệch
   };
   setTimeout(xem, 20, 0);
   return o;
+}
+
+// Phiếu chốt: mỗi chỗ bản mới khác điều đang có là một dòng, bấm một bên là Wiki, điều đã dặn, điều bot biết đổi cùng lúc. Trên đó, trang có chuyện riêng thì nói ai đang xem được
+async function vePhieu(o, tin) {
+  const r = await lay("/phieu-chot?tin=" + encodeURIComponent(tin)), P = "/phieu-chot";
+  if (r.kin.length && r.ai.length) {
+    const kin = h("div", { class: "con-nghi pc-kin" }, bieu("canh_bao", 17), h("p", {}, h("strong", {}, `${r.ai.join(", ")} đang xem được bộ não này. `), r.kin.map((t, i) => [i ? ", " : "", noiWiki(t.duong, t.ten)]), " có chuyện riêng."),
+      nut("Để ở bộ não riêng", lamNut(async () => { const x = await goi("POST", P + "/de-rieng", { tin, duong: r.kin.map((t) => t.duong) }); kin.replaceChildren(bieu("xong", 17), h("p", {}, `Đã để ${x.trang} ghi chú${x.tai_lieu ? ` và ${x.tai_lieu} tệp đi kèm` : ""}, cùng mọi bản trước, sang bộ não ${x.bo_nao.ten}, chỉ ${anh()} xem được.` + (x.ve_truoc.length ? ` ${x.ve_truoc.join(", ")} vẫn ở đây, chỉ bỏ phần vừa thêm.` : "") + (x.o_lai.length ? ` Còn ở lại vì chỗ khác đang dùng: ${x.o_lai.join(", ")}.` : ""))); })));
+    o.append(kin);
+  }
+  if (!r.dong.length) return;
+  const the = h("section", { class: "the-kinh khoi", "aria-label": "Chỗ cần chốt" }), ds = h("ul", { class: "tb-bi pc-ds" }), dau = h("h3", {});
+  const demLai = () => { const con = ds.querySelectorAll("[data-cho]").length; dau.textContent = con ? `${con} chỗ khác với điều đang có` : "Đã chốt hết"; };
+  const dong = (x) => {
+    const li = h("li", { "data-cho": x.da ? null : "" });
+    const ben = (nhan, chu) => h("p", {}, h("span", { class: "nho" }, nhan + ": "), chu), cu = x.dan ? `Điều ${anh()} đã dặn` : "Đang có";
+    const chon = (giu) => lamNut(async () => { await goi("POST", P, { tin, khoa: x.khoa, giu }); await veLai(x.khoa); });
+    li.append(h("strong", {}, noiWiki(x.duong, x.ten)), ...(x.da
+      ? [h("p", {}, x.da === "ca_hai" ? "Giữ cả hai: " : x.da === "cu" ? "Giữ bản cũ: " : x.sap ? "Giữ cả hai, bản mới tính từ ngày ghi trong đó: " : "Theo bản mới: ", h("strong", {}, x.da === "ca_hai" ? `${x.cu}; ${x.moi}` : x.da === "cu" ? x.cu : x.moi)),
+        ...(x.con_cu || []).map((c) => h("p", { class: "nhac" }, h("span", {}, "Bot vẫn đọc số cũ ở ", h("a", { href: diaTrang(c.duong) }, c.duong.split("/").pop()), `: “${c.dong}”. Mở tệp để sửa.`))), h("div", { class: "hang" }, h("span", { class: "nho" }, `Đã sửa ${x.da_sua.join(", ")}.`), nut("Hoàn tác", lamNut(async () => { await goi("POST", P + "/hoan-tac", { ma: x.ma }); await veLai(x.khoa); }), { kieu: "nut-chu" }))]
+      : [ben(cu, x.cu), ben("Bản mới", x.moi), h("div", { class: "hang" }, x.hai_dieu && nut("Giữ cả hai", chon("ca_hai")), nut(x.sap ? "Đúng, đổi từ ngày đó" : "Theo bản mới", chon("moi")), nut("Giữ bản cũ", chon("cu")))]));
+    return li;
+  };
+  // Chốt một dòng có thể giải quyết luôn dòng khác nói về cùng câu đã dặn: đọc lại cả phiếu, giữ thứ tự đang đứng
+  const thuTu = r.dong.map((x) => x.khoa), cho_ = (x) => { const i = thuTu.indexOf(x.khoa); return i < 0 ? 1e9 : i; };
+  const veLai = async (khoa) => { const moi = (await lay("/phieu-chot?tin=" + encodeURIComponent(tin))).dong.sort((a, b) => cho_(a) - cho_(b)); ds.replaceChildren(...moi.map(dong)); demLai(); ds.children[moi.findIndex((x) => x.khoa === khoa)]?.querySelector("button")?.focus({ preventScroll: true }); };
+  ds.append(...r.dong.map(dong)); demLai(); the.append(dau, ds); o.append(the);
 }
 
 // ---------- một ghi chú ----------
@@ -73,7 +102,7 @@ async function veMot(goc, ten) {
     gan(than, t.nguon);
     const laNgay = /^Ghi chú ngày\//.test(t.duong), dauTrang = /^# (.+)\n?/.exec(t.chu);
     if (dauTrang) than.firstChild?.remove();
-    return [h("header", { class: "wiki-dau-trang" }, h("h1", { class: "wiki-ten" }, dauTrang ? dauTrang[1] : t.ten),
+    return [h("header", { class: "wiki-dau-trang" }, h("h1", { class: "wiki-ten" }, dauTrang ? dauTrang[1] : tenGhiChu(t.ten)),
       h("p", { class: "nho" }, [thuMuc(t.duong), t.sua ? `sửa ${ngayGio(t.sua)}` : "chưa có chữ nào", t.ten_khac.length && "còn gọi: " + t.ten_khac.join(", ")].filter(Boolean).join(" · "), t.xem_lai && [" · ", h("span", { class: t.qua_han ? "huy cho" : "" }, (t.qua_han ? "Quá hạn xem lại từ " : "xem lại ") + ngay(t.xem_lai))]),
       h("div", { class: "hang" }, !t.chua_co_tep && nut("Sửa", () => sangSua(t.duong), { bt: "sua" }),
         t.qua_han && nut("Vẫn đúng", lamNut(async () => { await goi("POST", "/wiki/xu-ly", { viec: "van_dung", duong: t.duong }); nap(); }), { bt: "xong" }), !t.chua_co_tep && [h("a", { class: "nut", href: "#/do-thi/" + encodeURIComponent(t.duong) }, bieu("do_thi"), "Xem trong đồ thị"),
@@ -83,7 +112,7 @@ async function veMot(goc, ten) {
     laNgay && ghiNhanh(nap),
     nguon.length > 0 && h("section", { class: "wiki-phan", "aria-label": "Nguồn" }, h("h3", {}, "Nguồn"), h("ol", { class: "wiki-nguon" }, nguon)),
     t.nhac_toi.length > 0 && h("section", { class: "wiki-phan", "aria-label": "Được nhắc ở" }, h("h3", {}, `${t.nhac_toi.length} ghi chú khác nhắc tới ghi chú này`),
-      h("ul", { class: "wiki-ds" }, t.nhac_toi.map((n) => h("li", {}, h("a", { href: dia(n.duong) }, h("strong", {}, n.ten), n.doan && h("span", { class: "nho" }, doanVan(n.doan)))))))].filter(Boolean);
+      h("ul", { class: "wiki-ds" }, t.nhac_toi.map((n) => h("li", {}, h("a", { href: dia(n.duong) }, h("strong", {}, tenGhiChu(n.ten)), n.doan && h("span", { class: "nho" }, doanVan(n.doan)))))))].filter(Boolean);
   }
   await nap();
 }
@@ -146,7 +175,7 @@ async function veDanhSach(goc, xemTruoc) {
   // Mọi ghi chú, chỉ tên, thư mục và ngày tạo, mới trước
   const layHet = () => (het ??= lay("/wiki/do-thi").then((d) => d.cham.map(([duong, ten, nhom, tao]) => ({ duong, ten, nhom, sua: tao })).reverse()).catch((e) => { het = null; throw e; }));
 
-  const dong = (t) => h("li", {}, h("a", { href: dia(t.duong) }, h("strong", {}, t.ten), t.qua_han && h("span", { class: "huy cho" }, "Quá hạn"), h("span", { class: "nho phu" }, [thuMuc(t.duong), ngayGio(t.sua, { gon: true })].filter(Boolean).join(" · ")), t.doan && h("span", { class: "nho" }, doanVan(t.doan))));
+  const dong = (t) => h("li", {}, h("a", { href: dia(t.duong) }, h("strong", {}, tenGhiChu(t.ten)), t.qua_han && h("span", { class: "huy cho" }, "Quá hạn"), h("span", { class: "nho phu" }, [thuMuc(t.duong), ngayGio(t.sua, { gon: true })].filter(Boolean).join(" · ")), t.doan && h("span", { class: "nho" }, doanVan(t.doan))));
   // con(): lấy phần chưa hiện, chỉ gọi khi bấm Xem tất cả
   function bayDs(ds, so, con) {
     const ul = h("ul", { class: "wiki-ds" }, ds.map(dong)), xem = nut(`Xem tất cả ${so.toLocaleString("vi-VN")} ghi chú`, lamNut(async () => { ul.append(...(await con()).map(dong)); xem.remove(); }), { kieu: "nut-chu xem-het" });
@@ -177,7 +206,7 @@ async function veDanhSach(goc, xemTruoc) {
     datDem(s);
     if (nay !== lan) return;
     const lam = (chu, than_, bt) => nut(chu, lamNut(async () => { const { ma } = await goi("POST", "/wiki/xu-ly", than_); await napSoat(); bao("Đã xong.", { hoanTac: async () => { await goi("POST", "/wiki/hoan-tac", { ma }); napSoat(); } }); }), { bt });
-    const trang = (d) => h("a", { class: "noi-wiki", href: dia(d.duong) }, d.ten);
+    const trang = (d) => h("a", { class: "noi-wiki", href: dia(d.duong) }, tenGhiChu(d.ten));
     const LOAI = [
       ["mau_thuan", "Hai nguồn nói khác nhau", "Zero giữ cả hai và nói rõ khi trả lời. Chọn bên đúng thì bên kia bị gạch, vẫn xem lại được.", (d) => [h("p", {}, trang(d)), h("ul", { class: "wiki-hai" }, h("li", {}, d.cu), h("li", {}, d.moi)),
         h("div", { class: "hang" }, lam("Dòng trên đúng", { viec: "chon", duong: d.duong, so: d.so, giu: "cu" }), lam("Dòng dưới đúng", { viec: "chon", duong: d.duong, so: d.so, giu: "moi" }), lam("Cả hai đều đúng", { viec: "chon", duong: d.duong, so: d.so, giu: "ca_hai" }))]],

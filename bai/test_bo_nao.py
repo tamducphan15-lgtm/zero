@@ -66,7 +66,7 @@ def test_tao_xep_thu_tu_dung_dau_la_mac_dinh(chu):
     chu.goi("POST", "/api/bo-nao/thu-tu", ds=dau)
     assert cua(chu) == dau
     chu.goi("PATCH", f"/api/bo-nao/{b}", ten="Xưởng may")
-    assert chu.goi("GET", "/api/toi")["bo_nao"][0] == {"ma": b, "ten": "Xưởng may", "rieng": True}
+    assert chu.goi("GET", "/api/toi")["bo_nao"][0] == {"ma": b, "ten": "Xưởng may", "rieng": True, "quan_ly": True}
     ht = chu.goi("POST", "/api/hoi-thoai")["ma"]  # không nói bộ não nào thì vào cái mặc định
     assert kho.mot(b, "SELECT 1 FROM hoi_thoai WHERE ma=?", ht)
     chu.goi("POST", "/api/bo-nao/thu-tu", ds=[*dau[1:], b])

@@ -1,4 +1,5 @@
 """Trang Khách trong trình duyệt thật: sửa đơn không mất món, lùi về danh sách, dấu tin mới trên thanh bên, con trỏ sẵn ở ô trả lời."""
+import json
 import re
 import uuid
 from urllib.parse import quote
@@ -76,6 +77,15 @@ def test_don_con_thieu_gia_thi_khong_xac_nhan_duoc_va_noi_ro_thieu_gi(p, lan, ta
     the.get_by_role("button", name="Gửi khách bản mới").click()
     expect(the).not_to_contain_text("khách chưa có bản mới")
     lan.nhan("Cảm ơn tiệm, còn bánh kem không?")
+
+
+def test_the_don_noi_ro_nhu_don_nao_va_mon_nao_zero_chua_chac(p, lan, tam):  # noqa: F811
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    don_khach._them(nao, "don", kho.mot(nao, "SELECT * FROM kh_cuoc WHERE kenh=?", lan.k["ma"]), {"mon": [{"ten": "Bánh tart", "sl": 1, "gia": 25000, "ghi": ""}], "luc": "", "ten": "Lan", "dien_thoai": "0900000001", "dia_chi": "", "ghi": "", "lay": True, "nhu": 7, "xem": ["Bánh tart"]})
+    p.goto("/#/khach/don")
+    the = p.locator(".ung-dung", has_text="Bánh tart")
+    expect(the).to_contain_text("Như đơn 7")
+    expect(the).to_contain_text("Zero chưa chắc khách lấy Bánh tart hay mới hỏi giá.")
 
 
 def test_don_moi_tu_hien_form_dang_go_khong_mat_va_so_cho_nguoi_o_moi_noi(p, lan, tam):  # noqa: F811
@@ -255,7 +265,7 @@ def test_don_gon_ba_dong_loc_co_so_va_nut_noi_kenh_sat_mep_phai(p, lan, tam):  #
     p.goto("/#/khach/kenh")
     for rong in (1280, 1920):
         p.set_viewport_size({"width": rong, "height": 900})
-        nut, the = p.get_by_role("link", name="Nối kênh").bounding_box(), p.locator(".kh-luoi").bounding_box()
+        nut, the = p.get_by_role("link", name="Tạo chatbot").bounding_box(), p.locator(".kh-luoi").bounding_box()
         assert abs(nut["x"] + nut["width"] - the["x"] - the["width"]) < 2
 
 
@@ -290,10 +300,12 @@ def test_dia_chi_cu_cua_bot_con_mo_duoc_va_form_kenh_co_dia_chi_rieng(p, lan):  
     p.goto("/#/khach/kenh/messenger")
     p.reload()
     expect(p.get_by_role("heading", name="Nối Messenger và bình luận")).to_be_visible()
-    expect(p.get_by_role("link", name="developers.facebook.com/apps")).to_have_attribute("target", "_blank")
+    expect(p.get_by_role("link", name="developers.facebook.com/apps").first).to_have_attribute("target", "_blank")
     p.goto("/#/khach/kenh")
     expect(p.get_by_text("Chưa nhận được tin")).to_be_visible()
-    expect(p.get_by_role("button", name="Chép đoạn mã")).to_have_count(0)
+    p.get_by_role("button", name="Việc với tiembanh.vn").click()
+    expect(p.get_by_role("menuitem", name="Xem thử khung chat")).to_be_visible()
+    expect(p.get_by_role("menuitem", name="Chép đoạn mã")).to_have_count(0)
 
 
 def test_rot_mang_luc_dang_soat_thi_nut_tu_mo_lai_kem_loi_nhac(p, lan, tam):  # noqa: F811
@@ -390,8 +402,8 @@ def test_gui_roi_thi_cau_zero_soan_ve_muon_khong_nhay_vao_o(p, lan, dia_chi, tam
         web.post("/tin", json={"chu": "Có chỗ đậu xe không đáp: Dạ có ạ", "ma_tin": uuid.uuid4().hex}).raise_for_status()
     ma = kho.mot(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], "SELECT ma FROM kh_cuoc ORDER BY rowid DESC LIMIT 1")["ma"]
     p.add_init_script("const cu = window.fetch; window.soan = 0; window.fetch = async (u, ...k) => { const r = await cu(u, ...k); if (String(u).includes('/bot-khach/soan/')) { await new Promise((x) => setTimeout(x, 1500)); window.soan++; } return r; };")
+    p.goto("about:blank")  # chỉ mở trang khách một lần: mở hai lần thì lần đầu có khi đã soạn xong, lần sau không còn gì để đợi
     p.goto("/#/khach/" + ma)
-    p.reload()
     o = p.get_by_role("textbox", name="Trả lời khách")
     expect(p.locator(".kh-ghi")).to_contain_text("đang soạn sẵn")
     o.fill("Dạ có chỗ đậu xe ạ")
@@ -461,12 +473,16 @@ def test_day_mot_dieu_thi_khach_khac_co_cau_tra_loi_ngay_va_noi_ro_ai(p, lan, di
     p.goto("/#/khach/" + ma["Cô Năm"])
     o, dien = p.get_by_role("textbox", name="Trả lời khách"), p.get_by_label("Ghế em bé", exact=True)
     expect(dien).to_be_focused(timeout=15000)
+    viet_lai = p.get_by_role("button", name="Viết lại")
+    expect(viet_lai).to_be_hidden()  # một dòng thôi, gõ mới bung ra: chỗ đó để đọc tin của khách
+    assert p.locator(".kh-dien").bounding_box()["height"] < 60
     p.wait_for_timeout(600)
     o.press("Enter")
     expect(dien).to_be_focused()
     da_gui = lambda: kho.mot(nao, "SELECT count(*) n FROM kh_tin WHERE cuoc IN (?,?) AND vai<>'khach'", *ma.values())["n"]  # noqa: E731
     assert da_gui() == 0
     dien.fill("Có 2 ghế")
+    expect(viet_lai).to_be_visible()
     dien.press("Enter")
     the = p.locator(".kh-vua-day")
     expect(the).to_contain_text("vừa dạy Zero 1 điều, 1 khách đang đợi được trả lời ngay nhờ đó. Chú Sáu", timeout=20000)
@@ -497,7 +513,7 @@ def test_tat_tu_soan_san_thi_mo_khach_o_trong_den_khi_bam(p, lan, dia_chi, tam):
     expect(o).to_be_focused()
     p.wait_for_timeout(3000)
     expect(o).to_have_value("")
-    assert not kho.mot(nao, "SELECT 1 FROM bk_luot WHERE cuoc=?", ma)
+    assert not kho.mot(nao, "SELECT 1 FROM bk_luot WHERE cuoc=? AND ket<>'doc'", ma)  # không soạn câu nào; đọc xem khách có đặt hàng không thì vẫn đọc, kẻo mất đơn
     p.get_by_role("button", name="Zero soạn").click()
     expect(o).to_have_value("Dạ 9 giờ tối ạ", timeout=10000)
     tam.goi("PATCH", "/api/bot-khach/tien/soan-san", bat=True)
@@ -665,3 +681,25 @@ def test_khung_chat_tren_website_cung_dang_giay_va_da_go_thi_ra_trang_tu_te(trin
     assert tra.status == 404 and "text/html" in tra.headers["content-type"]
     expect(t.get_by_role("heading", name="Khung chat này không còn.")).to_be_visible()
     x.close()
+
+
+def test_khach_doi_don_luc_nguoi_dang_sua_tay_thi_khong_bi_de_mat(p, lan, tam):  # noqa: F811
+    """Ô sửa mở ra lúc 3 ly, khách nhắn đổi thành 5 ly, người chỉ đổi giờ rồi Lưu: gửi cả đơn là sổ về lại 3 ly."""
+    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    mon = lambda sl: [{"ten": "Muối Mây lớn", "sl": sl, "gia": 45000, "ghi": ""}]  # noqa: E731
+    ma = don_khach._them(nao, "don", kho.mot(nao, "SELECT * FROM kh_cuoc WHERE kenh=?", lan.k["ma"]), {"mon": mon(3), "luc": "2 giờ chiều mai", "ten": "Minh", "dien_thoai": "0900000017", "dia_chi": "6 Nguyễn Trãi", "phi": 20000, "ghi": ""})
+    khach_doi = lambda **x: kho.sua(nao, "dk_don", ma, nd=json.dumps(json.loads(don_khach.lay(nao, ma)["nd"]) | x, ensure_ascii=False))  # noqa: E731
+    nd = lambda: json.loads(don_khach.lay(nao, ma)["nd"])  # noqa: E731
+    p.goto("/#/khach/don")
+    the = p.locator(f'[data-ma="{ma}"].ung-dung')
+    the.get_by_role("button", name="Sửa", exact=True).click()
+    khach_doi(mon=mon(5), dia_chi="9 Lê Lai")
+    the.get_by_label("Giao lúc").fill("3 giờ chiều mai")
+    the.get_by_role("button", name="Lưu").click()
+    expect(p.get_by_text("Khách cũng vừa đổi đơn trong lúc này")).to_be_visible()
+    assert (nd()["mon"][0]["sl"], nd()["dia_chi"]) == (5, "9 Lê Lai") and nd()["luc"].startswith("3 giờ chiều")
+    khach_doi(mon=mon(7))
+    loi = tam.goi("PATCH", f"/api/don-khach/{ma}", 409, mon=mon(4), nen={"mon": mon(5)})["loi"]
+    assert loi == "Khách vừa đổi trong lúc đang sửa, giờ đơn là: 7 Muối Mây lớn."
+    assert nd()["mon"][0]["sl"] == 7
+    tam.goi("POST", f"/api/don-khach/{ma}/bo")

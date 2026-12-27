@@ -52,7 +52,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, demViec, tinHieu) {
   function ve() {
     nutHet.hidden = !ds.some((b) => !b.da_doc);
     daVe = ds;
-    khung.replaceChildren(...(ds.length ? ds.map(veDong) : [h("li", { class: "nho giua" }, "Chưa có gì. Lời nhắc, kết quả việc theo lịch và thẻ cần bấm sẽ hiện ở đây.")]));
+    khung.replaceChildren(...(ds.length ? ds.map(veDong) : [h("li", { class: "nho giua" }, !daThay ? "Đang xem có gì mới." : "Chưa có gì. Lời nhắc, kết quả việc theo lịch và thẻ cần bấm sẽ hiện ở đây.")]));
   }
   // Bảng đang mở mà vẫn các dòng đó, chỉ đổi chữ như khách đợi thêm một phút: chỉ thay dòng đổi, dòng khác giữ con trỏ và cú bấm dở
   function veLai() {
@@ -75,13 +75,14 @@ export function taoChuong(chat, dangOChat, lamMoiDs, demViec, tinHieu) {
     if (lan === lanHoi && !tinHieu.aborted) hen = setTimeout(hoi, document.hidden ? 20000 : 4000);
   }
   function nhan(r) {
-    const doi = JSON.stringify(ds) !== JSON.stringify(r.ds); let moi = daThay ? r.ds.filter((b) => !daThay.has(b.ma) && !b.da_doc) : [];
+    const doi = JSON.stringify(ds) !== JSON.stringify(r.ds), daThay_ = daThay; let moi = daThay ? r.ds.filter((b) => !daThay.has(b.ma) && !b.da_doc) : [];
     ds = r.ds; daThay = new Set(ds.map((b) => b.ma));
     so.hidden = !r.chua_doc; // chỉ một chấm, con số nằm ở lời rê và tên cho trình đọc
     const nhanNut = r.chua_doc ? `Thông báo, ${r.chua_doc} chưa đọc` : "Thông báo";
     nutChuong.setAttribute("aria-label", nhanNut); nutChuong.title = nhanNut; dispatchEvent(new CustomEvent("chuong-so", { detail: r.chua_doc }));
     datTieuDe({ so: r.chua_doc });
-    if (doi && !bang.hidden) { const o = [...khung.querySelectorAll("a")].indexOf(document.activeElement); veLai(); if (o >= 0) khung.querySelectorAll("a")[o]?.focus(); }
+    if (doi && !bang.hidden) { const o = [...khung.querySelectorAll("a")].indexOf(document.activeElement); veLai(); if (o >= 0) khung.querySelectorAll("a")[o]?.focus(); else if (document.activeElement === nutChuong && khung.querySelector("a")) conTroVao(khung.querySelector("a"), { preventScroll: true }); } // mở chuông trước khi danh sách về: về tới đâu con trỏ vào đó
+    else if (!daThay_ && !bang.hidden) veLai();
     for (const b of ds) if (b.da_doc && noi.has(b.ma)) { noi.get(b.ma)(); noi.delete(b.ma); }
     if (!bang.hidden) return;
     // Nhiều khách cùng đợi thì chỉ một lời báo, bấm là mở hộp thư

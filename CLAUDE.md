@@ -5,6 +5,7 @@ Trợ lý AI riêng của anh Tâm và vài người thân, chạy trên máy an
 **Ưu tiên (câu 310):** làm đúng việc, tự giỏi lên, dễ dùng, nối ứng dụng linh hoạt. Bảo mật chỉ giữ năm thứ ghi ở đầu `THIET-KE.md`.
 
 - Đọc `THIET-KE.md` trước khi viết. Lời anh ở `tai-lieu/phong-van.md`, câu sau thắng câu trước. Giao diện theo `DESIGN.md`, `web/mau.css`.
+- **Trước khi cải thiện bất cứ phần nào (câu 337):** xem Claude, ChatGPT, Meta AI, Gemini, Grok làm phần đó thế nào, chọn cách tối ưu nhất cho Zero, ghi vào `tai-lieu/doi-chieu/<phần>.md`: từng ứng dụng làm gì (kèm nguồn, ngày xem, thấy tận mắt hay chỉ đọc tả), Zero lấy gì, bỏ gì, vì sao. Đã có ghi chép thì đọc lại, chỉ tra phần thiếu. Dáng chính vẫn theo Claude. Chỉ đọc trang công khai, không mở tài khoản của anh Tâm.
 - Chọn cách đơn giản nhất chạy được. Không thêm lớp chống tình huống chưa gặp.
 - Bài kiểm ở `bai/`, nói hành vi người dùng thấy, chạy nhanh, không gọi model: `uv run pytest -q bai`. Chất lượng câu trả lời đo riêng bằng model thật.
 - Xong nghĩa là đã chạy thật bằng trình duyệt hay model thật, không phải chỉ bài xanh.

@@ -72,3 +72,13 @@
   .dt-kq li { min-height: 44px; }
   .dt-gio input { height: 44px; }
 }
+/* Tương phản cao của Windows xoá mọi màu nền: rãnh, phần đã qua, nút kéo và chấm của viên lọc phải vẽ bằng màu của hệ thống */
+@media (forced-colors: active) {
+  .dt-gio input { forced-color-adjust: none; }
+  .dt-gio input::-webkit-slider-runnable-track { background: linear-gradient(90deg, Highlight var(--da, 0%), GrayText var(--da, 0%)); }
+  .dt-gio input::-moz-range-track { background: linear-gradient(90deg, Highlight var(--da, 0%), GrayText var(--da, 0%)); }
+  .dt-gio input::-webkit-slider-thumb { background: ButtonText; box-shadow: 0 0 0 2px Canvas; }
+  .dt-gio input::-moz-range-thumb { background: ButtonText; }
+  .dt-gio input:focus-visible { outline-color: Highlight; }
+  .dt-mau { forced-color-adjust: none; }
+}

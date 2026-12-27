@@ -1,19 +1,22 @@
 """API tự khai: tài liệu OpenAPI, Swagger hay vài lệnh curl mẫu thành công cụ dùng được ở mọi máy trả lời. Khoá chỉ chèn vào lúc gọi, không bao giờ nằm trong công cụ hay lời dẫn.
 
-Bản khai (cột `dong_lenh`): {truyen: "api", goc, viec: [{ten, mo_ta, cach, duong, vao: [{ten, o, khuon, can, san}], kieu_than}], khoa: [{o, ten, khoa}], dau: {...}}
-`o` của tham số: path, query, header, body, than (cả thân). `o` của khoá: header, query, bearer, basic, cap (đổi client_id, client_secret lấy token)."""
+Bản khai (cột `dong_lenh`): {truyen: "api", goc, viec: [{ten, mo_ta, cach, duong, vao: [{ten, o, khuon, can, san, gui}], kieu_than, doc, rieng}], khoa: [{o, ten, khoa, mien}], dau: {...}}
+`o` của tham số: path, query, header, body, than (cả thân); `gui` là tên thật trên đường gửi, khi khác `ten`. `o` của khoá: header, query, bearer, basic, cap (đổi client_id, client_secret lấy token), goc (tên miền của cửa hàng, điền vào chỗ trống trong `goc`, chỉ nhận tên miền con của `mien`).
+`doc`: việc chỉ xem dù hãng bắt gọi bằng POST. `ton_tien`: việc làm phát sinh tiền thật, như lên vận đơn, nên nấc nào cũng hỏi. `rieng`: việc Zero tự làm, xem `_ma_qr`."""
 import base64
 import json
 import re
 import shlex
 import time
-from urllib.parse import parse_qsl, quote, urljoin, urlsplit
+import unicodedata
+from pathlib import Path
+from urllib.parse import parse_qsl, quote, urlencode, urljoin, urlsplit
 
 import httpx
 import mcp.types as mt
 import yaml
 
-from . import goi_web, ket_noi, quyen
+from . import goi_web, hinh_ung_dung, ket_noi, kho_ung_dung, quyen
 from .loi import Loi
 
 CHO, TRAN_CHU, TRAN_TAI_LIEU = 60, 2_000_000, 20_000_000
@@ -366,7 +369,7 @@ def _doan_kieu(b, co_kieu: bool = True) -> dict:
 
 # ---------- thành công cụ ----------
 def cong_cu(m: dict) -> list[mt.Tool]:
-    return [mt.Tool(name=v["ten"], description=v["mo_ta"], annotations=mt.ToolAnnotations(readOnlyHint=v["cach"] == "GET" or None, destructiveHint=True if v["cach"] == "DELETE" else None),
+    return [mt.Tool(name=v["ten"], description=v["mo_ta"], annotations=mt.ToolAnnotations(readOnlyHint=v["cach"] == "GET" or v.get("doc") or None, destructiveHint=True if v["cach"] == "DELETE" or v.get("ton_tien") else None),
                     inputSchema={"type": "object", "properties": {p["ten"]: p["khuon"] for p in v["vao"]}, "required": [p["ten"] for p in v["vao"] if p["can"]]}) for v in m["viec"]]
 
 
@@ -384,9 +387,21 @@ async def _chen_khoa(m: dict, bm: dict, yc: dict) -> None:
             yc["headers"][k["ten"]] = "Bearer " + re.sub(r"(?i)^bearer\s+", "", bm[o[0]])
         elif k["o"] == "cap":
             yc["headers"]["Authorization"] = "Bearer " + await _lay_token(k, bm)
-        else:
+        elif k["o"] != "goc":
             yc["headers" if k["o"] == "header" else "params"][k["ten"]] = bm[o[0]]
-    yc["headers"] |= {k: v for k, v in bm.items() if k not in da and v and re.fullmatch(r"[\w-]+", k)}
+    yc["headers"] |= {k: v for k, v in bm.items() if k not in da and v and k not in kho_ung_dung.CONG_KHAI and re.fullmatch(r"[\w-]+", k)}
+
+
+def _goc_that(m: dict, bm: dict) -> str:
+    """Địa chỉ gốc, tên cửa hàng đã điền. Chặn ở đây nữa vì khoá đi theo địa chỉ này: tên miền lạ là gửi khoá cho người lạ."""
+    goc = m["goc"]
+    for k in m["khoa"]:
+        if k["o"] == "goc":
+            may = bm.get(k["khoa"]) or ""
+            if not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\." + re.escape(k["mien"]), may):
+                raise ket_noi.CanKhoa([k["khoa"]], f"Địa chỉ cửa hàng phải là tên miền của {k['mien']}.", f"Điền phần đứng trước .{k['mien']}, ví dụ tiem-may.")
+            goc = goc.replace("{" + k["khoa"] + "}", may)
+    return goc
 
 
 async def _lay_token(k: dict, bm: dict) -> str:
@@ -417,7 +432,7 @@ async def _gui(m: dict, bm: dict, v: dict, a: dict) -> httpx.Response:
         if p["o"] == "path":
             duong = duong.replace("{" + p["ten"] + "}", quote(_chu(gia), safe=""))
         elif p["o"] == "query":
-            yc["params"][p["ten"]] = [_chu(x) for x in gia] if isinstance(gia, list) else _chu(gia)
+            yc["params"][p.get("gui", p["ten"])] = [_chu(x) for x in gia] if isinstance(gia, list) else _chu(gia)
         elif p["o"] == "header":
             yc["headers"][p["ten"]] = _chu(gia)
         elif p["o"] == "than":
@@ -430,12 +445,13 @@ async def _gui(m: dict, bm: dict, v: dict, a: dict) -> httpx.Response:
         yc["data"] = {k: _chu(x) for k, x in than.items()} if isinstance(than, dict) else than
     elif v["kieu_than"]:
         yc["content"] = than if isinstance(than, str) else json.dumps(than, ensure_ascii=False)
+    goc = _goc_that(m, bm)
     await _chen_khoa(m, bm, yc)
-    may = urlsplit(m["goc"]).netloc
+    may = urlsplit(goc).netloc
     for lan in (1, 2):
         try:
             async with goi_web.khach(timeout=httpx.Timeout(CHO, connect=15), follow_redirects=v["cach"] == "GET") as k:
-                return await k.request(v["cach"], m["goc"] + duong, **yc)
+                return await k.request(v["cach"], goc + duong, **yc)
         except (httpx.ConnectError, httpx.ConnectTimeout) as e:  # chưa gửi được gì nên thử lại là an toàn
             if lan == 2:
                 raise Loi(f"Không nối được tới {may}.", "Kiểm tra mạng, và ứng dụng đó có đang chạy không.", 503, "mang") from e
@@ -450,13 +466,42 @@ def _chu(gia) -> str:
 
 def _sai_khoa(m: dict, bm: dict, ma: int, chu: str) -> Loi:
     o = [t for k in m["khoa"] for t in _o_nhap(k)] or list(bm) or ["Authorization"]
-    return ket_noi.CanKhoa(o, f"{urlsplit(m['goc']).netloc} {'không nhận khoá này' if any(bm.values()) else 'đòi khoá'} (mã {ma}). {chu[:200]}".strip(), "Kiểm lại khoá còn hạn và đủ quyền, rồi dán lại.")
+    return ket_noi.CanKhoa(o, f"{urlsplit(_goc_that(m, bm)).netloc} {'không nhận khoá này' if any(bm.values()) else 'đòi khoá'} (mã {ma}). {chu[:200]}".strip(), "Kiểm lại khoá còn hạn và đủ quyền, rồi dán lại.")
 
 
-async def goi(m: dict, bm: dict, ten: str, a: dict) -> mt.CallToolResult:
+async def _ma_qr(bm: dict, a: dict, cwd: Path | None) -> str:
+    """Mã QR nhận tiền của VietQR. Tài khoản nhận chỉ lấy ở chỗ chủ tiệm đã điền, không phải tham số: tin nhắn của khách không đổi được nơi nhận tiền."""
+    if not bm.get("ngan_hang") or not bm.get("so_tai_khoan"):
+        raise Loi("Chưa điền tài khoản nhận tiền của tiệm.", "Mở trang Ứng dụng, thẻ VietQR, bấm Đổi tên, khoá rồi điền ngân hàng và số tài khoản.")
+    tien = str(a.get("amount") or "")
+    if not re.fullmatch(r"[1-9]\d{0,12}", tien):
+        raise Loi("Số tiền phải là số nguyên lớn hơn 0.", "Gửi số tiền bằng đồng, ví dụ 350000.")
+    khong_dau = lambda chu: "".join(k for k in unicodedata.normalize("NFD", chu.replace("đ", "d").replace("Đ", "D")) if not unicodedata.combining(k))  # noqa: E731
+    noi_dung = re.sub(r"[^A-Za-z0-9]+", " ", khong_dau(str(a.get("content") or ""))).strip()[:50].strip()
+    hoi = {"amount": tien, **({"addInfo": noi_dung} if noi_dung else {}), **({"accountName": khong_dau(bm["chu_tai_khoan"])} if bm.get("chu_tai_khoan") else {})}
+    url = f"https://img.vietqr.io/image/{quote(re.sub(r'\s+', '', khong_dau(bm['ngan_hang'])), safe='')}-{quote(re.sub(r'\W', '', bm['so_tai_khoan']), safe='')}-compact2.svg?{urlencode(hoi, quote_via=quote)}"
+    try:
+        async with goi_web.khach(timeout=20) as k:
+            tra = await k.get(url)
+    except httpx.HTTPError as e:
+        raise Loi("Không nối được tới img.vietqr.io.", "Kiểm tra mạng rồi thử lại.", 503, "mang") from e
+    if tra.status_code != 200 or not hinh_ung_dung.la_svg(tra.content) or not hinh_ung_dung.svg_sach(tra.content):
+        raise Loi(f"VietQR không tạo được mã cho ngân hàng {bm['ngan_hang']}.", "Xem lại tên ngân hàng ở thẻ VietQR, ví dụ Vietcombank, MB, Techcombank.")
+    chu = f"Mã QR nhận {int(tien):,} đồng".replace(",", ".") + (f", nội dung {noi_dung}" if noi_dung else "") + f", vào {bm['ngan_hang']} {bm['so_tai_khoan']}."
+    if cwd:
+        tep = Path("ma-qr") / f"{tien}{'-' + noi_dung.replace(' ', '-') if noi_dung else ''}.svg"
+        (cwd / tep.parent).mkdir(exist_ok=True)
+        (cwd / tep).write_bytes(tra.content)
+        chu += f"\nHiện ảnh cho người dùng bằng đúng dòng này: ![Mã QR]({tep.as_posix()})"
+    return f"{chu}\nGửi khách thì đưa đường dẫn: {url}"
+
+
+async def goi(m: dict, bm: dict, ten: str, a: dict, cwd: Path | None = None) -> mt.CallToolResult:
     v = next((v for v in m["viec"] if v["ten"] == ten), None)
     if not v:
         raise Loi(f"Ứng dụng không có việc {ten}.")
+    if v.get("rieng"):
+        return mt.CallToolResult(content=[mt.TextContent(type="text", text=await _ma_qr(bm, a, cwd))])
     tra = await _gui(m, bm, v, a)
     loai = tra.headers.get("content-type", "")
     if re.search(r"image/(?:png|jpe?g|webp|gif)", loai) and tra.is_success:
@@ -468,7 +513,7 @@ async def goi(m: dict, bm: dict, ten: str, a: dict) -> mt.CallToolResult:
             chu = json.dumps(tra.json(), ensure_ascii=False)
         except ValueError:
             chu = tra.text
-    chu = khoa_ra(chu, bm)[:TRAN_CHU]
+    chu = khoa_ra(chu, {k: v for k, v in bm.items() if k not in kho_ung_dung.CONG_KHAI})[:TRAN_CHU]
     if tra.status_code == 401:
         raise _sai_khoa(m, bm, 401, chu)
     if not tra.is_success:
@@ -485,6 +530,7 @@ def khoa_ra(chu: str, bm: dict) -> str:
 
 async def thu(m: dict, bm: dict) -> None:
     """Gọi một việc chỉ xem, không cần tham số, để biết khoá đúng hay sai. Không có việc nào như vậy thì chỉ kiểm máy chủ có trả lời."""
+    goc = _goc_that(m, bm)
     for t in [t for k in m["khoa"] for t in _o_nhap(k)]:
         if not bm.get(t):
             raise ket_noi.CanKhoa([t for k in m["khoa"] for t in _o_nhap(k)], "Ứng dụng này cần khoá để vào.")
@@ -496,6 +542,6 @@ async def thu(m: dict, bm: dict) -> None:
         return
     try:
         async with goi_web.khach(timeout=15) as k:
-            await k.get(m["goc"])
+            await k.get(goc)
     except httpx.HTTPError as e:
-        raise Loi(f"Không nối được tới {urlsplit(m['goc']).netloc}.", "Kiểm tra địa chỉ và mạng rồi bấm Thử lại.") from e
+        raise Loi(f"Không nối được tới {urlsplit(goc).netloc}.", "Kiểm tra địa chỉ và mạng rồi bấm Thử lại.") from e

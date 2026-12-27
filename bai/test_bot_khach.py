@@ -640,6 +640,21 @@ def test_khong_tich_nho_thi_khong_dung_toi_cau_cua_khach_khac(tam, bot, khach_mo
     assert not tam.goi("GET", f"{B}/day")["dang"] and lan_goi() - dau <= 2 and k.cuoc()["nhap"]["zero"]["thieu_y"]
 
 
+def test_chi_quan_ly_sua_duoc_dieu_bot_da_hoc(tam, nhi, bot, nao):  # noqa: F811
+    kho.them(nao, "bk_hoc", ma="hoc-thu", bot=bot["ma"], hoi="Có ship không", dap="Dạ có ạ", bat=0, luc=kho.bay_gio())
+    ma_nhi = kho.mot("", "SELECT ma FROM nguoi WHERE ten='Nhi'")["ma"]
+    tam.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma_nhi, vao=True)  # Nhi vào tiệm của Tâm với vai dùng thường
+    try:
+        for cach, than in (("PATCH", {"bat": True, "dap": "Dạ miễn phí ạ"}), ("DELETE", {})):
+            r = nhi.http.request(cach, f"{B}/hoc/hoc-thu", json=than, headers={"x-bo-nao": nao})
+            assert r.status_code == 403 and "Chỉ Quản lý" in r.json()["loi"], (cach, r.text)
+    finally:
+        tam.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma_nhi, vao=False)
+    assert dict(kho.mot(nao, "SELECT bat, dap FROM bk_hoc WHERE ma='hoc-thu'")) == {"bat": 0, "dap": "Dạ có ạ"}
+    tam.goi("PATCH", f"{B}/hoc/hoc-thu", bat=True)
+    assert kho.mot(nao, "SELECT bat FROM bk_hoc WHERE ma='hoc-thu'")["bat"] == 1
+
+
 def test_tat_tu_soan_san_thi_chi_soan_khi_bam(tam, bot, khach_moi, nhi):
     tam.goi("PATCH", f"{B}/tien/soan-san", bat=False)
     try:
@@ -660,6 +675,42 @@ def test_bot_da_soan_cho_duyet_thi_zero_khong_soan_them_ban_nua(tam, bot, khach_
     ma = yen(k, lambda c: c["nhap"])["ma"]
     dau = lan_goi()
     assert tam.goi("POST", f"{B}/soan/{ma}", san=True)["chu"] == "Dạ áo thun polo 250.000đ ạ" and lan_goi() == dau
+
+
+def test_khach_hoi_chuyen_chua_cong_bo_thi_cau_soan_noi_chua_co_thong_tin(tam, bot, khach_moi):
+    """"Em chưa chia sẻ được" là khách biết có chuyện. Câu soạn sẵn không bị coi là đẩy việc, cũng không thành điều Zero hỏi lại."""
+    k = khach_moi()
+    hoi = "quán có mở rộng qua căn bên không"
+    k.nhan(f"polo sao, {hoi} đáp: " + json.dumps({"tra_loi": "Dạ áo thun polo 250.000đ ạ. Chuyện mở rộng quán thì em chưa chia sẻ được ạ.", "loai": "hoi", "cau_hoi": [{"hoi": "polo sao", "y": "giá polo", "dap": "áo thun polo 250.000đ"}, {"hoi": hoi, "y": "mở rộng", "dap": "Dạ chuyện này em chưa có thông tin"}]}, ensure_ascii=False))
+    r = tam.goi("POST", f"{B}/soan/{yen(k, lambda c: c['tin'])['ma']}")
+    assert r["chu"] == "Dạ áo thun polo 250.000đ ạ. Dạ chuyện này em chưa có thông tin ạ." and not r["thieu_y"]
+
+
+def test_hai_noi_ghi_khac_nhau_thi_noi_ten_noi_ghi_kem_hai_ben_de_bam(tam, bot, khach_moi, nao):  # noqa: F811
+    goc = kho.thu_muc_tep(nao) / "Wiki" / "Bán hàng"
+    goc.mkdir(parents=True, exist_ok=True)
+    (goc / "Giờ mở cửa.md").write_text("- Chủ nhật mở từ 7 giờ tới 22 giờ 30\n", "utf-8")
+    ghi_chu.dong_bo(nao, True)
+    dan = tam.goi("POST", "/api/tri-nho", loai="kinh_doanh", chu="Chủ nhật tiệm mở từ 6 giờ 30 tới 21 giờ")["ma"]
+    ma = {"N1": {"loai": "tep", "ten": "bang-gia", "chu": "Áo 150.000đ"}, "N2": {"loai": "nho", "ten": "", "chu": "Chủ nhật tiệm mở từ 6 giờ 30 tới 21 giờ"}, "N8": {"loai": "wiki", "ten": "Giờ mở cửa", "chu": "Giờ mở cửa: - Chủ nhật mở từ 7 giờ tới 22 giờ 30"}}
+    kq = {"cau_hoi": [{"hoi": "chủ nhật mấy giờ mở", "y": "", "dap": "x"}]}
+    for vi in ("lệch: giờ Chủ nhật: [N2] và [N8]", "Giờ Chủ nhật bị lệch: N8 ghi 7:00 tới 22:30, N1/N2 ghi 6:30 tới 21:00"):
+        x, = bot_khach._thieu_ro(bot_khach._thieu_y(kq, [], vi), vi, ma, "chủ nhật mấy giờ mở")
+        assert "Chủ nhật" in x["y"] and "N8" not in str(x) and "N2" not in str(x)
+        assert {(c["o"], c["chu"]) for c in x["chon"]} == {("Điều đã dặn", "Chủ nhật tiệm mở từ 6 giờ 30 tới 21 giờ"), ("Trang Giờ mở cửa", "Chủ nhật mở từ 7 giờ tới 22 giờ 30")}
+    (goc / "Giờ mở cửa.md").write_text('- Chủ nhật mở từ 7 giờ tới 22 giờ 30[^1]\n\n## Mâu thuẫn\n\n- "Chủ nhật mở từ 7 giờ tới 21 giờ" [^2] và "Chủ nhật mở từ 7 giờ tới 22 giờ 30" [^1] không khớp nhau. Chưa rõ bên nào đúng, thấy ngày 27/12/2026.\n', "utf-8")
+    ghi_chu.dong_bo(nao, True)
+    ma["N8"] = next(d for d in bot_khach.nguon_them(nao, "", "chủ nhật mấy giờ mở cửa", "", True, bot_khach.lay(nao, bot["ma"])) if d["ten"] == "Giờ mở cửa")
+    x, = bot_khach._thieu_ro([{"hoi": "chủ nhật mấy giờ mở", "y": "giờ Chủ nhật"}], "giờ Chủ nhật", ma, "chủ nhật mấy giờ mở")
+    assert [(c["o"], c["trang"]) for c in x["chon"]] == [("Đang có", "Giờ mở cửa"), ("Bản mới", "Giờ mở cửa")]  # trang ghi sẵn mâu thuẫn thì model không cần nêu mã
+    assert "chon" not in bot_khach._thieu_ro([{"hoi": "có xuất hoá đơn không", "y": "xuất hoá đơn"}], "xuất hoá đơn", ma, "có xuất hoá đơn không")[0]
+    assert bot_khach._bo_ma("có bán khẩu trang N95 không", ma) == "có bán khẩu trang N95 không"
+    assert bot_khach._khong_he_lo("Dạ khi nào chốt món mình nhắn em nha. Dạ khỏi cần báo trước ạ.") == "Dạ khi nào chốt món mình nhắn em nha. Dạ khỏi cần báo trước ạ."
+    assert not bot_khach._HOI_MON.search("minh dung them mon gi khong a") and bot_khach._HOI_MON.search("minh muon dat mon gi a")
+    assert bot_khach._bo_ma("N8 ghi 7 giờ, N1/N2 ghi 6 giờ 30", ma) == "Trang Giờ mở cửa ghi 7 giờ, Tài liệu bang-gia, Điều đã dặn ghi 6 giờ 30"
+    kho.ghi(nao, "DELETE FROM dieu WHERE ma=?", dan)
+    (goc / "Giờ mở cửa.md").unlink()
+    ghi_chu.dong_bo(nao, True)
 
 
 def test_dieu_da_quyet_chi_dua_khi_khach_hoi_dung_chuyen_do(tam, nao):  # noqa: F811
@@ -690,3 +741,9 @@ def test_loi_nhac_xem_lai_noi_nhu_nguoi_va_chi_dung_thu_can_xem(tam, bot, khach_
     r = tam.goi("POST", f"{B}/soan/{yen(k, lambda c: c['tin'])['ma']}")
     assert r["xem"] == "Câu này báo giá 260.000đ mà Zero chưa thấy trong tài liệu của tiệm." and not r["luu_y"]
     assert kiem_khach.nhac_xem(kiem_khach.kiem("Dạ em giao lúc 11 giờ kém ạ", "", N, ho=True)) == "Câu này ghi 11 giờ mà Zero chưa thấy trong tài liệu của tiệm."
+
+
+@pytest.mark.parametrize("chu,khoi", [("", True), ("Không có", True), ("không cần gọi ai", True), ("Hỏi cũng trả lời được", True), ("Không cần gọi người", True), ("None", True),
+                                      ("Không rõ phí giao quận 7", False), ("Khách hỏi giá sỉ, chưa có trong bảng", False), ("Chưa có thông tin về bãi xe", False), ("Khách không trả lời được mã đơn", False)])
+def test_o_goi_nguoi_ghi_khong_co_thi_khong_goi_ai(chu, khoi):
+    assert bool(bot_khach._KHOI_GOI.fullmatch(kiem_khach.gon(chu))) == khoi
