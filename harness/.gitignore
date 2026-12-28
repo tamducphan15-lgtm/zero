@@ -1,0 +1,11 @@
+# Repo này chỉ chứa phần mặc định. Dữ liệu nằm ở ~/tro-ly-ai trên từng máy, không bao giờ vào đây.
+__pycache__/
+mac-dinh/canh-giu/so.jsonl
+mac-dinh/canh-giu/kho.git/
+mac-dinh/canh-giu/noi-sao-luu
+mac-dinh/canh-giu/ten
+mac-dinh/cong-viec/*
+!mac-dinh/cong-viec/CLAUDE.md
+!mac-dinh/cong-viec/QUY-DINH.md
+!mac-dinh/cong-viec/_skill/
+mac-dinh/cong-viec/_skill/rieng/
