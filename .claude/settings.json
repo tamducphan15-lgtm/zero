@@ -27,5 +27,7 @@
         ]
       }
     ]
-  }
+  },
+  "extraKnownMarketplaces": {"agent-harness-local": {"source": {"source": "directory", "path": "D:\\OneDrive\\agent-harness-plugin"}}},
+  "enabledPlugins": {"agent-harness@agent-harness-local": true}
 }
