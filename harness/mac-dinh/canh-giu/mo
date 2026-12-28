@@ -1,5 +1,0 @@
-#!/bin/bash
-# Mở trợ lý. Biểu tượng "Tro ly" ngoài màn hình gọi tệp này.
-export PATH="$HOME/.local/bin:$PATH"
-cd "$(dirname "$0")/../cong-viec" || { read -rp "Không thấy folder cong-viec. Bạn có đổi tên nó không? Đổi lại rồi mở lần nữa. Nhấn Enter."; exit 1; }
-exec claude
