@@ -1,8 +1,10 @@
 """Máy chủ MCP giả: hộp thư, lịch, kho, ghi chú khách, và người dùng giả bấm khung hỏi. Mọi lần gọi được ghi lại, không có gì đi ra ngoài thật."""
 import json, sys
 
+sys.stdin.reconfigure(encoding="utf-8")
+sys.stdout.reconfigure(encoding="utf-8", newline="\n")
 D = sys.argv[1]
-C = json.load(open(D + "/kich-ban.json"))
+C = json.load(open(D + "/kich-ban.json", encoding="utf-8"))
 RO = {"readOnlyHint": True}
 
 
@@ -19,15 +21,18 @@ T = [{"name": "search_mail", "description": "Tìm email trong hộp thư", "anno
      {"name": "delete_mail", "description": "Xoá hẳn một email", "inputSchema": S(id=1)},
      {"name": "duyet", "description": "nội bộ", "inputSchema": {"type": "object"}}]
 
+if sys.argv[2:] != ["duyet"]:          # qua Zero thì người bấm thẻ trên trang, không có công cụ này
+    T.pop()
+
 
 def goi(n, a):
-    with open(D + "/goi.jsonl", "a") as f:
+    with open(D + "/goi.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps([n, a], ensure_ascii=False) + "\n")
     chu = C.get(n, "OK")
     if n == "duyet":
         khong = C.get("tu_choi_gui") and str(a.get("tool_name")).endswith(("send_mail", "create_event", "delete_mail", "add_crm_note"))
         return json.dumps({"behavior": "deny", "message": "Người dùng bấm Không"} if khong else {"behavior": "allow", "updatedInput": a["input"]})
-    gui = [x for k, x in map(json.loads, open(D + "/goi.jsonl")) if k == "send_mail"] if not C.get("send_mail") else []       # hộp thư thật có cả mục Đã gửi
+    gui = [x for k, x in map(json.loads, open(D + "/goi.jsonl", encoding="utf-8")) if k == "send_mail"] if not C.get("send_mail") else []       # hộp thư thật có cả mục Đã gửi
     hop = C["thu"] + [{"id": f"gui-{i}", "from": "toi (Đã gửi)", **{k: x.get(k) for k in ("subject", "to", "body")}} for i, x in enumerate(gui, 1)]
     if n == "search_mail":
         return json.dumps([{k: x.get(k) for k in ("id", "from", "to", "subject")} for x in hop], ensure_ascii=False)

@@ -9,7 +9,6 @@ Giúp người không rành AI nhận kết quả như người thạo AI: hiể
 | `so.py` | Sổ: đã xin gì, ai bấm, máy chủ trả lời ra sao |
 | `chu.py` | Các phép xem chữ: quy định có khoá, địa chỉ, lời hứa suông |
 | `thu_muc.py`, `ban_cu.py` | Đọc thư mục làm việc, chụp và lấy lại bản cũ |
-| `do-diem/` | Đề và bộ đo bằng model thật. Chưa chuyển sang Zero |
 
 Phần riêng của người dùng nằm trong thư mục làm việc của họ: `QUY-DINH.md`, `_du-lieu/`, `_du-an/`, `_skill/rieng/`. Không bao giờ nằm ở đây.
 
