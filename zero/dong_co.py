@@ -53,7 +53,7 @@ class YeuCau:
 
 
 _NHAC_TEP, _LENH_DAU = re.compile(r"(?<![\w\u200b])@"), re.compile(r"\A([\s\ufeff]*)/")
-_NHAC_TEP_XA = re.compile(r"(?<![\w\u200b])@(?=[\"'(]?(?:[A-Za-z]:|[\\/~.])|\S*\.\.)")
+_NHAC_TEP_XA = re.compile(r"(?<![\w\u200b\"'(,])@(?=\"[^\"]*(?:\.\.|:)|[\"'(]?(?:[A-Za-z]:|[\\/~.])|\S*\.\.[\\/])")
 
 
 def chi_la_chu(chu: str) -> str:

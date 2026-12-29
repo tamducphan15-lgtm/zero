@@ -351,11 +351,8 @@ def khoi_phuc(k: KhoLuu, ten: str, bo_nao: str = "") -> dict:
             if bo_nao and "he_thong.db" in d["tep"]:
                 k.ra_tep(d["tep"]["he_thong.db"][0], cho / "he_thong", 0)
                 _nhan_bo_nao(cho / "he_thong", bo_nao)
-                if "khoa.bin" in d["tep"]:  # sang máy mới: khoá ứng dụng của bộ não này do chìa máy cũ giữ
-                    k.ra_tep(d["tep"]["khoa.bin"][0], cho / "chia", 0)
-                    khoa_ung_dung.nhan_chia((cho / "chia").read_bytes())
-                for t in d["tep"]:  # và chìa của các máy trước nữa
-                    if t.startswith("khoa-cu/"):
+                for t in d["tep"]:  # sang máy mới: khoá ứng dụng của bộ não này do chìa của các máy cũ giữ
+                    if t == "khoa.bin" or t.startswith("khoa-cu/"):
                         k.ra_tep(d["tep"][t][0], cho / "chia", 0)
                         khoa_ung_dung.nhan_chia((cho / "chia").read_bytes())
             for t, p in ra.items():

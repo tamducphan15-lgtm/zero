@@ -439,10 +439,16 @@ def xong_luot(l: "luot.Luot", trang_thai: str, loi: str | None) -> None:
     elif l.vet.get("loai_loi") in ("mang", "model") and ((mo := _luc_co_luot(l.vet)) or not c["da_lai"]):
         lai = mo or dong_ho() + LAI_SAU
         kho.sua(l.bo_nao, "lan_chay", l.lan, trang_thai="cho_lai", da_lai=1, loi=loi, lai_luc=lai.isoformat(timespec="seconds"))
-        if json.loads(v["lich"])["kieu"] not in ("su_kien", "lam_ngay", "mot_lan"):  # việc lặp lại chỉ cần làm bù lần mới nhất, còn mỗi sự kiện là một chuyện riêng
-            kho.ghi(l.bo_nao, "UPDATE lan_chay SET trang_thai='dung', loi='Gộp vào lần chạy sau.', lai_luc=NULL WHERE viec=? AND trang_thai='cho_lai' AND ma<>?", v["ma"], l.lan)
+        if mo:
+            gop_lan_lo(l.bo_nao, v, l.lan)
     else:
         _bao_hong(l.bo_nao, v, l.lan, loi or "", l.ma)
+
+
+def gop_lan_lo(bo_nao: str, v: dict, lan: str) -> None:
+    """Các lần lỡ vì hết lượt đều đợi cùng một giờ: việc lặp lại chỉ cần làm bù lần mới nhất. Mỗi sự kiện là một chuyện riêng nên giữ đủ."""
+    if json.loads(v["lich"])["kieu"] not in ("su_kien", "lam_ngay", "mot_lan"):
+        kho.ghi(bo_nao, "UPDATE lan_chay SET trang_thai='dung', loi='Gộp vào lần chạy sau.', lai_luc=NULL WHERE viec=? AND trang_thai='cho_lai' AND ma<>?", v["ma"], lan)
 
 
 def _luc_co_luot(vet: dict) -> datetime | None:
@@ -480,9 +486,10 @@ def bao_xong(bo_nao: str, v: dict, c: dict, tin: str, chu: str) -> None:
     kho.sua(bo_nao, "lan_chay", c["ma"], trang_thai="hong" if hong else "xong", loi=vi)
     if doi or chu.strip().startswith("Không có gì mới"):
         return  # đã có báo "cần bấm", hoặc lời giao dặn chỉ báo khi có gì
-    if hong and (them := _tat_neu_hong_mai(bo_nao, v)):
-        vi += them
-    if kho.mot(bo_nao, "SELECT 1 FROM goi_y WHERE tu_viec=? AND luc>=?", v["ma"], c["luc"]):
+    tat = _tat_neu_hong_mai(bo_nao, v) if hong else ""
+    if tat:
+        vi += tat
+    elif kho.mot(bo_nao, "SELECT 1 FROM goi_y WHERE tu_viec=? AND luc>=?", v["ma"], c["luc"]):
         return  # việc theo dõi vừa đưa gợi ý, gợi ý đã tự báo
     bao.gui(bo_nao, v["nguoi"], "hong" if hong else "chua_lam" if chua_bam else "ket_qua", ("Chưa làm được: " if hong else "Chưa làm: " if chua_bam else "") + v["ten"] + _chu_tre(c["tre"], datetime.fromisoformat(c["hen_luc"])), vi or tron(chu),
             hoi_thoai=v["hoi_thoai"], tin=tin if v["hoi_thoai"] else "", viec=v["ma"])  # quy trình thì mở trang Việc, nơi thấy đủ các bước
@@ -509,7 +516,7 @@ def _tra_ve_chat(bo_nao: str, v: dict, chu: str, sao: str) -> None:
 
 def _tat_neu_hong_mai(bo_nao: str, v: dict) -> str:
     """Hỏng mãi mà cứ chạy thì vừa tốn lượt vừa dồn chuông: tạm tắt, trả về câu báo thêm."""
-    gan = kho.doc(bo_nao, "SELECT trang_thai FROM lan_chay WHERE viec=? ORDER BY rowid DESC LIMIT ?", v["ma"], HONG_LIEN)
+    gan = kho.doc(bo_nao, "SELECT trang_thai FROM lan_chay WHERE viec=? AND trang_thai NOT IN ('dang', 'cho_lai') ORDER BY rowid DESC LIMIT ?", v["ma"], HONG_LIEN)
     if not v["bat"] or lich.mot_lan(json.loads(v["lich"])) or len(gan) < HONG_LIEN or any(g["trang_thai"] != "hong" for g in gan):
         return ""
     kho.sua(bo_nao, "viec", v["ma"], bat=0)

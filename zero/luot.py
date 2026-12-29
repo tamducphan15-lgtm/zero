@@ -830,8 +830,8 @@ def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
         except (OSError, sqlite3.Error) as e:  # ổ đầy, sổ bận: vẫn phải chốt, không thì trang quay mãi và cuộc này kẹt luôn
             nhat_ky.log.exception("Không ghi được câu trả lời %s", l.ma)
             trang_thai, loi = "loi", f"Zero trả lời xong nhưng không ghi được vào ổ đĩa ({e}). Xem ổ còn chỗ không, chép câu này lại rồi gửi lại."
-            _ghi_bu(lambda: kho.ghi(l.bo_nao, "UPDATE tin SET trang_thai='loi', chu=?, loi=? WHERE ma=? AND trang_thai='dang'", tin["chu"], tin["loi"], l.ma))
             tin = {"ma": l.ma, "vai": "zero", "chu": khoa.che(l.chu, l.bi_mat), "buoc": list(l.buoc.values()), "trang_thai": trang_thai, "loi": loi, "ms": ms, "luc": kho.bay_gio(), "tep": [], "mang": {}, "tra_loi_cho": l.hoi["ma"] if l.hoi else None}
+            _ghi_bu(lambda: kho.ghi(l.bo_nao, "UPDATE tin SET trang_thai='loi', chu=?, loi=? WHERE ma=? AND trang_thai='dang'", tin["chu"], tin["loi"], l.ma))
     l.phat("xong", tin=tin)
     if l.hoi and l.goc is l and not l.thu and not tat_may:  # tắt ngang thì để dở, lần sau còn biết là chưa trả lời xong
         try:

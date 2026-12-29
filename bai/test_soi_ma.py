@@ -11,12 +11,12 @@ import httpx
 import pytest
 from test_bot_khach import Khach, bot, cg, kenh_bot, khach_moi  # noqa: F401
 from test_khach import ban, hang, nao, noi  # noqa: F401
-from test_theo_lich import gio  # noqa: F401
+from test_theo_lich import chuong, gio  # noqa: F401
 
 import harness.so as so_harness
 from zero import dong_co, duong, khoa, kho, luot, luu, nguoi, theo_lich
 from zero.kenh import Den
-from zero.mang import khach, tu_xa
+from zero.mang import bot_khach, khach, tu_xa
 
 TEP = r"@C:\Users\Admin\luong.txt"
 
@@ -58,12 +58,12 @@ def test_loi_khach_trong_cau_cua_chu_khong_mo_duoc_tep(tam, nao):
     assert "\u200b" + TEP in vao and " " + TEP not in vao
 
 
-@pytest.mark.parametrize("chu", ["@property\ndef a(self):", "npm i @types/node", "@app.route('/x')", "gửi an@tiem.vn"])
+@pytest.mark.parametrize("chu", ["@property\ndef a(self):", "npm i @types/node", "@app.route('/x')", "gửi an@tiem.vn", 'from "@/components/ui"', "a(@/x)"])
 def test_ma_chu_dan_vao_con_nguyen(chu):
     assert dong_co.chan_tep_xa(chu) == chu
 
 
-@pytest.mark.parametrize("chu", [TEP, "xem @/etc/passwd", "xem @~/a", 'xem @"C:\\a b"', "xem @x/../../a", "xem @\\\\may\\a"])
+@pytest.mark.parametrize("chu", [TEP, "xem @/etc/passwd", "xem @~/a", 'xem @"C:\\a b"', "xem @x/../../a", "xem @\\\\may\\a", 'xem @"a b/../../xa/m.txt"'])
 def test_duong_dan_ra_ngoai_thi_bi_chan(chu):
     assert "\u200b@" in dong_co.chan_tep_xa(chu)
 
@@ -91,6 +91,16 @@ def test_nhan_vien_dang_chat_dap_nhanh_van_la_nguoi(nao):
     for i, (vai, chu, sau) in enumerate([("khach", "Còn phòng không?", 0), ("nguoi", "Dạ còn ạ, mình đi mấy người?", 60), ("khach", "4 người", 90), ("nguoi", "Dạ phòng 4 người 900k ạ", 97)]):
         khach.nhan(nao, h, Den("k", str(i), chu, vai=vai, luc=t0 + sau))
     assert kho.mot(nao, "SELECT cho_luc FROM kh_cuoc WHERE kenh=?", h["ma"])["cho_luc"] == ""
+    kho.sua(nao, "kh_kenh", h["ma"], xoa=1)
+
+
+def test_trang_tu_dap_giua_luc_nhan_vien_chat_thi_khach_van_dang_doi(nao):
+    h, t0, tu = _kenh(nao), time.time() - 1200, "Cảm ơn bạn đã nhắn tin, shop sẽ trả lời ngay."
+    for i, (vai, chu, sau) in enumerate([("khach", "Áo thun giặt máy được không?", 0), ("nguoi", tu, 1), ("nguoi", "Dạ áo thun giặt máy được, lộn trái giúp shop nha", 60), ("khach", "Cho mình đặt 2 cái", 600), ("nguoi", tu, 601)]):
+        khach.nhan(nao, h, Den("k", str(i), chu, vai=vai, luc=t0 + sau))
+    assert kho.mot(nao, "SELECT cho_luc FROM kh_cuoc WHERE kenh=?", h["ma"])["cho_luc"]
+    hoc = [m[-1] for m in bot_khach._da_tra_khach(nao, "khac", lambda *a: a) if "giặt máy" in m[-1]]
+    assert len(hoc) == 1 and "lộn trái" in hoc[0] and tu not in hoc[0]
     kho.sua(nao, "kh_kenh", h["ma"], xoa=1)
 
 
@@ -127,6 +137,30 @@ def test_goi_co_luot_lai_thi_viec_lap_chi_lam_bu_mot_lan(gio, monkeypatch):  # n
         gio.nay += timedelta(minutes=30, seconds=1)
         gio.cho(v["ma"], i, "cho_lai", "hong")
     assert [x["trang_thai"] for x in kho.doc(gio.bo_nao(), "SELECT trang_thai FROM lan_chay WHERE viec=? ORDER BY rowid", v["ma"])] == ["dung", "dung", "cho_lai"]
+
+
+def test_quy_trinh_lap_cung_chi_lam_bu_mot_lan(tam, gio, monkeypatch):  # noqa: F811
+    mo = gio.nay + timedelta(hours=3)
+    monkeypatch.setattr(theo_lich, "_luc_co_luot", lambda vet: mo if mo > theo_lich.dong_ho() else None)
+    q = tam.goi("POST", "/api/quy-trinh", ten="QT " + kho.ma_moi(), mo_ta="x", buoc=[{"ten": "Làm", "loai": "lam", "giao": "het luot"}])
+    v = gio.dat("", {"kieu": "moi", "phut": 30}, quy_trinh=q["ma"])
+    lan = lambda: [x["trang_thai"] for x in kho.doc(gio.bo_nao(), "SELECT trang_thai FROM lan_chay WHERE viec=? ORDER BY rowid", v["ma"])]  # noqa: E731
+    for i in range(1, 4):
+        gio.nay += timedelta(minutes=30, seconds=1)
+        _doi(lambda: lan() == ["dung"] * (i - 1) + ["cho_lai"])  # noqa: B023
+
+
+def test_viec_lap_day_mat_mang_mai_thi_van_bao_va_tam_tat(gio):  # noqa: F811
+    v = gio.dat("mat mang", {"kieu": "moi", "phut": 5})
+    for i in range(1, 12):
+        gio.nay += timedelta(minutes=5, seconds=1)
+        _doi(lambda: gio.so_lan(v["ma"]) >= i or not gio.viec(v["ma"])["bat"])  # noqa: B023
+        _doi(lambda: gio.viec(v["ma"])["gan_nhat"]["trang_thai"] != "dang")
+        time.sleep(0.3)
+        if not gio.viec(v["ma"])["bat"]:
+            break
+    assert not gio.viec(v["ma"])["bat"]
+    assert any("tạm tắt" in c["chu"] for c in chuong(gio.tam, v["ma"]))
 
 
 def test_nguoi_la_go_sai_tu_ngoai_khong_khoa_duoc_chu_tai_may(tam, tu_ngoai):
@@ -177,8 +211,11 @@ def test_zero_tu_bao_khong_lam_duoc_ba_lan_lien_cung_tam_tat(gio):  # noqa: F811
     for i in range(1, theo_lich.HONG_LIEN + 1):
         assert gio.viec(v["ma"])["bat"]
         gio.toi(f"2031-03-{2 + i:02d}T07:00:05")
+        if i == theo_lich.HONG_LIEN - 1:  # lần kế có đưa một gợi ý thì vẫn phải báo là đã tắt
+            kho.them(gio.bo_nao(), "goi_y", ma=(gy := kho.ma_moi()), nguoi="x", ten="x", loi_giao="x", vi_sao="x", nguon="x", khoa=gy, tu_viec=v["ma"], luc="9999")
         gio.cho(v["ma"], i, "hong")
-    _doi(lambda: not gio.viec(v["ma"])["bat"])
+    _doi(lambda: any("tạm tắt" in c["chu"] for c in chuong(gio.tam, v["ma"])))
+    assert not gio.viec(v["ma"])["bat"]
 
 
 def test_quy_trinh_het_luot_thi_doi_dung_gio_co_luot(tam, gio, monkeypatch):  # noqa: F811

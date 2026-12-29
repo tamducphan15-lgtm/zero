@@ -51,7 +51,7 @@ GIU_THANG = 12  # câu 57: tin giữ 12 tháng, hồ sơ và đơn ở lại
 MAC_DINH = {"cho_phut": 15}
 QUA_LAU = 120  # phút: báo lần hai
 TU_DONG = timedelta(seconds=10)  # tin phía tiệm tới trong chừng này sau tin khách là lời tự trả lời của nền tảng, chưa phải người
-DANG_CHAT = timedelta(minutes=30)  # người của tiệm vừa nhắn trong chừng này thì đáp nhanh tới đâu cũng là người
+DANG_CHAT = timedelta(minutes=30)  # người của tiệm vừa nhắn trong chừng này thì đáp nhanh vẫn tính là người
 TIN_CU = timedelta(hours=1)  # tin về trễ hơn chừng này (máy tắt qua đêm) thì bot không tự đáp: có thể chủ đã trả lời ở nơi khác
 TRUNG_TIN = timedelta(minutes=3)  # tin vừa gửi đi được kênh dội lại trong chừng này thì vẫn là tin đó
 HO_SO = ("ten", "dien_thoai", "email", "dia_chi", "ghi")
@@ -382,8 +382,10 @@ def nhan(b: str, h: dict, t: Den) -> dict | None:
                 return None
         ma = kho.ma_moi()
         dang_chat = c["lo"] == "nguoi" and c["nguoi_luc"] and datetime.fromisoformat(luc) - datetime.fromisoformat(c["nguoi_luc"]) < DANG_CHAT
-        truoc = t.vai == "nguoi" and t.luc and not dang_chat and con.execute("SELECT luc FROM kh_tin WHERE cuoc=? AND vai='khach' ORDER BY so DESC LIMIT 1", (c["ma"],)).fetchone()
+        truoc = t.vai == "nguoi" and t.luc and con.execute("SELECT luc FROM kh_tin WHERE cuoc=? AND vai='khach' ORDER BY so DESC LIMIT 1", (c["ma"],)).fetchone()
         tu_dong = bool(truoc) and timedelta(0) <= datetime.fromisoformat(luc) - datetime.fromisoformat(truoc["luc"]) <= TU_DONG
+        if tu_dong and dang_chat:  # người đang chat thì đáp nhanh vẫn là người, trừ khi đúng câu này trang đã từng tự đáp
+            tu_dong = bool(con.execute("SELECT 1 FROM kh_tin t JOIN kh_cuoc c ON c.ma=t.cuoc WHERE c.kenh=? AND t.chu=? AND t.vet ->> '$.tu_dong' IS NOT NULL", (h["ma"], chu)).fetchone())
         con.execute("INSERT INTO kh_tin(ma, cuoc, vai, chu, ngoai, luc, vet) VALUES(?,?,?,?,?,?,?)", (ma, c["ma"], t.vai, chu, t.ngoai, luc, '{"tu_dong": 1}' if tu_dong else "{}"))
         if tu_dong:  # ghi lại cho đủ cuộc, còn khách thì vẫn đang đợi và bot vẫn trực
             return None

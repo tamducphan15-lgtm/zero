@@ -388,8 +388,8 @@ def _da_tra_khach(b: str, cuoc: str, muc) -> list[dict]:
     from . import gia_moi
     tu, noi_gia_cu = (datetime.now().astimezone() - timedelta(days=NGAY_TRA)).isoformat(), gia_moi.loi_gia_cu(b)
     ra = []
-    for t in kho.doc(b, """SELECT t.chu, t.luc, h.ten, h.dia_chi, (SELECT group_concat(chu, char(10)) FROM kh_tin k WHERE k.cuoc=t.cuoc AND k.vai='khach' AND k.so<t.so AND k.so>ifnull((SELECT max(so) FROM kh_tin WHERE cuoc=t.cuoc AND vai<>'khach' AND so<t.so), 0)) hoi
-            FROM kh_tin t JOIN kh_cuoc c ON c.ma=t.cuoc JOIN kh_khach h ON h.ma=c.khach WHERE t.vai='nguoi' AND t.trang_thai='xong' AND t.cuoc<>? AND t.luc>=? AND c.kieu='rieng' ORDER BY t.so DESC LIMIT 300""", cuoc, tu):
+    for t in kho.doc(b, """SELECT t.chu, t.luc, h.ten, h.dia_chi, (SELECT group_concat(chu, char(10)) FROM kh_tin k WHERE k.cuoc=t.cuoc AND k.vai='khach' AND k.so<t.so AND k.so>ifnull((SELECT max(so) FROM kh_tin WHERE cuoc=t.cuoc AND vai<>'khach' AND so<t.so AND vet ->> '$.tu_dong' IS NULL), 0)) hoi
+            FROM kh_tin t JOIN kh_cuoc c ON c.ma=t.cuoc JOIN kh_khach h ON h.ma=c.khach WHERE t.vai='nguoi' AND t.trang_thai='xong' AND t.vet ->> '$.tu_dong' IS NULL AND t.cuoc<>? AND t.luc>=? AND c.kieu='rieng' ORDER BY t.so DESC LIMIT 300""", cuoc, tu):
         hoi, dap = t["hoi"] or "", kiem_khach.gon(t["chu"])
         rieng = [kiem_khach.gon(x) for x in (t["ten"], t["dia_chi"]) if x]
         if not ("?" in hoi or re.search(r"\b(?:khong|ko|hong|sao|gi|may|bao nhieu|nhiu)\b", kiem_khach.gon(hoi))) or len(dap) < 8 or _RIENG_KHACH.search(dap) or kiem_khach._DIEN_THOAI.search(f"{hoi} {t['chu']}") or any(x and x in dap for x in rieng):

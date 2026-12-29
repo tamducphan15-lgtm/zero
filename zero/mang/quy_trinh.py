@@ -295,6 +295,8 @@ def _chot_buoc(bo_nao: str, v: dict, b: dict, t: dict) -> bool:
         if vet.get("loai_loi") in ("mang", "model") and (mo or b["da_thu"] < THU_LAI) and not da_ra_ngoai(bo_nao, t):
             _doi(bo_nao, b, dang, trang_thai="cho", da_thu=b["da_thu"] + (not mo), lam_lai=_nhac_dut(t))
             kho.sua(bo_nao, "lan_chay", b["lan"], trang_thai="cho_lai", loi=t["loi"], lai_luc=(mo or theo_lich.dong_ho() + theo_lich.LAI_SAU).isoformat(timespec="seconds"))
+            if mo:
+                theo_lich.gop_lan_lo(bo_nao, v, b["lan"])
             return False
         _hoi_nguoi(bo_nao, v, b, t["loi"] or "Bước này không làm được.", dang, "hong")
         return True

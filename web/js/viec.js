@@ -121,11 +121,11 @@ export async function trangViec(goc, maTim) {
   // Công tắc này ít khi đụng tới: có việc đợi người bấm thì nhường chỗ, đứng dưới danh sách. Chưa có số thì đứng như lần xem trước
   const datCong = (can) => { const cho = can ? khung.ds : khung.el.querySelector(".kd-loc"); if (oCong.parentNode !== cho && !oCong.contains(document.activeElement)) cho.append(oCong); };
   // Lời nhắc, lịch hẹn nằm ở thẻ Của tôi: đứng ở Mọi việc cũng phải thấy là có, kẻo tưởng Zero chưa ghi
-  const oCuaToi = h("p", { class: "nho bv-cua-toi", hidden: true }); let cuaToi = null;
-  const veCuaToi = () => { oCuaToi.hidden = !cuaToi || Boolean(loc); };
+  const oCuaToi = h("p", { class: "nho bv-cua-toi", hidden: true }); let coCuaToi = false;
+  const veCuaToi = () => { oCuaToi.hidden = !coCuaToi || Boolean(loc); };
   lay("/cua-toi").then((d) => {
     const ds = [...(d.viec || []), ...(d.hen || [])].filter((m) => !m.xong_luc).sort((a, b) => (a.han || "9").localeCompare(b.han || "9"));
-    if (ds.length) { cuaToi = ds; oCuaToi.replaceChildren(bieu("chuong", 15), ` ${Anh()} tự làm: ${ds.length} việc. Gần nhất: `, h("a", { href: "#/cua-toi/" + ds[0].ma }, ds[0].ten + (ds[0].han ? `, ${ngayGio(ds[0].han)}` : "")), ". ", h("a", { class: "nut-chu", href: "#/cua-toi" }, "Xem cả")); }
+    if (ds.length) { coCuaToi = true; oCuaToi.replaceChildren(bieu("chuong", 15), ` ${Anh()} tự làm: ${ds.length} việc. Gần nhất: `, h("a", { href: "#/cua-toi/" + ds[0].ma }, ds[0].ten + (ds[0].han ? `, ${ngayGio(ds[0].han)}` : "")), ". ", h("a", { class: "nut-chu", href: "#/cua-toi" }, "Xem cả")); }
     if (r) bay();
   }, () => {});
   khung.ds.append(oGiao, oCuaToi, P.can.el, P.chay.el, P.goi_y.el, P.toi.el, P.tat.el, P.xong.el, khongCo, trong);

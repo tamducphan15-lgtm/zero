@@ -81,7 +81,8 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
   const tiepTuc = ganDay().map((c) => ({ hinh: "chat", ten: c.ten || "Cuộc trò chuyện mới", phu: ngayGio(c.luc, { gon: true }), lam: di("#/tro-chuyen/" + encodeURIComponent(c.ma)) }));
   const d = dangMo = h("dialog", { class: "tim-nhanh", "aria-label": "Tìm nhanh", onclose: () => { d.remove(); lopDong(); }, onclick: (e) => { if (e.target === d) d.close(); } }, o, khung, chan, dem);
   const KHONG = "Không thấy gì khớp";
-  let muc = [], dong = [], i = 0, lan = 0, hen, bamSom = 0, mangMang = []; // mangMang: cuộc chỉ trúng vài từ, đứng dưới lời mời hỏi Zero nên Enter không bao giờ tự mở nhầm. // bamSom: Enter lúc máy chủ chưa tìm xong, có dòng đầu tiên là chọn
+  let muc = [], dong = [], i = 0, lan = 0, hen, bamSom = 0; // bamSom: Enter lúc máy chủ chưa tìm xong, có dòng đầu tiên là chọn
+  let mangMang = []; // cuộc chỉ trúng vài từ, đứng dưới lời mời hỏi Zero nên Enter không bao giờ tự mở nhầm
   const chon = (x) => { d.close(); x.lam(); };
   const danhDau = () => { muc[i] ? o.setAttribute("aria-activedescendant", muc[i].id) : o.removeAttribute("aria-activedescendant"); muc.forEach((b, j) => { b.setAttribute("aria-selected", String(i === j)); if (i === j) b.scrollIntoView({ block: "nearest" }); }); };
   function ve(nhom, xong = true) {
