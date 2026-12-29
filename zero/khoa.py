@@ -27,14 +27,20 @@ def ma_hoa(bi_mat: dict) -> bytes:
 
 def giai(ban: bytes | None) -> dict:
     """Không chìa nào mở được thì coi như chưa có khoá: ứng dụng đó hiện là cần nối lại, chứ không làm hỏng mọi lượt."""
-    if not ban:
+    try:
+        return mo(ban) if ban else {}
+    except InvalidTag:
         return {}
+
+
+def mo(ban: bytes) -> dict:
+    """Như `giai`, nhưng ném lỗi khi đây không phải khoá do Zero cất."""
     for chia in (_chia(), *(p.read_bytes() for p in sorted(chia_cu().glob("*.bin")))):
         try:
             return json.loads(AESGCM(chia).decrypt(ban[:12], ban[12:], None))
         except InvalidTag:
             continue
-    return {}
+    raise InvalidTag
 
 
 def chia_cu() -> Path:

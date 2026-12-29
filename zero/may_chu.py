@@ -140,7 +140,7 @@ async def lan_dau(yc: Request, ten: str = can(), mat_khau: str = can(), ten_bo_n
 
 @app.post("/api/dang-nhap")
 async def dang_nhap(yc: Request, ten: str = can(), mat_khau: str = can(), ma_so: str | None = tuy()):
-    n = await asyncio.to_thread(nguoi.dang_nhap, ten, mat_khau)
+    n = await asyncio.to_thread(nguoi.dang_nhap, ten, mat_khau, not tu_may_nay(yc))
     await asyncio.to_thread(mang.vao_cua, yc, n, ma_so or "")
     return await _vao(yc, n)
 

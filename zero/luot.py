@@ -8,6 +8,7 @@ import sqlite3
 import threading
 import time
 from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import NamedTuple
@@ -30,6 +31,7 @@ HET_CAU = re.compile(r"(?<=[.!?])\s+|\n+")
 TRAN_Y = 120
 CAU_DAI = 9  # câu hỏi từ chừng này chữ thì mở phiên viết dòng nghĩ ngay lúc câu tới, không đợi model phát ý đầu. Câu ngắn thường có chữ trả lời trước cả dòng đó
 HAN_THE = timedelta(hours=24)
+GHI_LAI = 30  # giây giữa hai lần ghi lại lúc ổ đầy
 BI_TAT = "Zero bị tắt lúc đang trả lời câu này. Xem lại các bước đã chạy, rồi gửi lại nếu cần."
 
 
@@ -525,7 +527,13 @@ async def nghe_claude(l: Luot, yc: dong_co.YeuCau, an_chu: bool = False) -> str:
             try:
                 ra = await _nghe(l, _cho_may(l, yc, chon, bool(loi)), an_chu)
             except dong_co.MatPhien:
-                ra = await _nghe(l, _cho_may(l, replace(yc, phien=None), chon, bool(loi)), an_chu)
+                if l.chu and not an_chu:  # phiên đầy khi đã viết dở
+                    l.chu, l.cac_doan, l.tu_doan = "", [], 0
+                    l.phat("chu_moi")
+                try:
+                    ra = await _nghe(l, _cho_may(l, replace(yc, phien=None), chon, bool(loi or l.buoc)), an_chu)
+                except dong_co.MatPhien:
+                    raise Loi("Cuộc này đã dài quá.", "Bấm Cuộc mới rồi hỏi tiếp.", 503, "model") from None
             if l.chuyen != "xin":
                 return ra
             l.chuyen, yc = "roi", replace(yc, chu=loi_dan.VUA_CHUYEN + yc.chu)
@@ -822,10 +830,14 @@ def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
         except (OSError, sqlite3.Error) as e:  # ổ đầy, sổ bận: vẫn phải chốt, không thì trang quay mãi và cuộc này kẹt luôn
             nhat_ky.log.exception("Không ghi được câu trả lời %s", l.ma)
             trang_thai, loi = "loi", f"Zero trả lời xong nhưng không ghi được vào ổ đĩa ({e}). Xem ổ còn chỗ không, chép câu này lại rồi gửi lại."
+            _ghi_bu(lambda: kho.ghi(l.bo_nao, "UPDATE tin SET trang_thai='loi', chu=?, loi=? WHERE ma=? AND trang_thai='dang'", tin["chu"], tin["loi"], l.ma))
             tin = {"ma": l.ma, "vai": "zero", "chu": khoa.che(l.chu, l.bi_mat), "buoc": list(l.buoc.values()), "trang_thai": trang_thai, "loi": loi, "ms": ms, "luc": kho.bay_gio(), "tep": [], "mang": {}, "tra_loi_cho": l.hoi["ma"] if l.hoi else None}
     l.phat("xong", tin=tin)
     if l.hoi and l.goc is l and not l.thu and not tat_may:  # tắt ngang thì để dở, lần sau còn biết là chưa trả lời xong
-        gan_harness.cua(l.bo_nao).dong_luot(gan_harness.phien(l), tin["chu"])
+        try:
+            gan_harness.cua(l.bo_nao).dong_luot(gan_harness.phien(l), tin["chu"])
+        except (OSError, sqlite3.Error):
+            nhat_ky.log.exception("Không đóng được lượt %s trong sổ harness", l.ma)
     dang_chay.pop(l.ma, None)
     l.du.clear()
     vua_xong[l.ma] = l
@@ -841,12 +853,32 @@ def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
     if l.lan and not tat_may:  # Zero đang tắt thì để dở, lúc mở lại mới quyết
         try:
             theo_lich.xong_luot(l, trang_thai, khoa.che(loi, l.bi_mat))
+        except (OSError, sqlite3.Error):
+            nhat_ky.log.exception("Chưa ghi được lần chạy %s, sẽ ghi lại", l.lan)
+            _ghi_bu(lambda: theo_lich.xong_luot(l, trang_thai, khoa.che(loi, l.bi_mat)))
         except Exception:
             nhat_ky.log.exception("Không chốt được lần chạy %s", l.lan)
     if not l.thu:
         if not l.phong:
             cach_lam.sau_luot(l, trang_thai)
         mang.sau_luot(l, trang_thai)
+
+
+_bu: set = set()
+
+
+def _ghi_bu(ghi: Callable[[], object]) -> None:
+    """Ổ đầy hay sổ bận lúc chốt: ghi lại tới khi được, không thì Thử lại và lịch của việc này kẹt tới lúc mở lại Zero."""
+    async def lam():
+        while True:
+            await asyncio.sleep(GHI_LAI)
+            try:
+                return ghi()
+            except (OSError, sqlite3.Error):
+                continue
+    v = asyncio.get_running_loop().create_task(lam())
+    _bu.add(v)
+    v.add_done_callback(_bu.discard)
 
 
 def hien_tai(ma: str) -> dict:

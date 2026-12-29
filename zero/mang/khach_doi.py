@@ -43,8 +43,8 @@ def bao_gui(cau: str) -> bool:
 def the_ra(b: str, c: dict, che: str) -> dict:
     """Một thẻ. `cho`: khách đang đợi. `mo`: còn việc phải bấm, gồm cả lời người vừa dặn cho một khách không đợi. `vuong` trống là lời soạn đủ dữ kiện, gửi được ngay; `don_mo` thì trang còn so lời với đơn như ở trang Khách."""
     k, kem = khach.cac_kenh().get(c["loai_kenh"]), bot_khach.khach_kem(b, c)
-    cuoi = kho.mot(b, "SELECT * FROM kh_tin WHERE cuoc=? ORDER BY so DESC LIMIT 1", c["ma"])
-    tiem = cuoi if cuoi and cuoi["vai"] != "khach" else kho.mot(b, "SELECT * FROM kh_tin WHERE cuoc=? AND vai<>'khach' ORDER BY so DESC LIMIT 1", c["ma"])
+    cuoi = kho.mot(b, "SELECT * FROM kh_tin WHERE cuoc=? AND vet ->> '$.tu_dong' IS NULL ORDER BY so DESC LIMIT 1", c["ma"])
+    tiem = cuoi if cuoi and cuoi["vai"] != "khach" else kho.mot(b, "SELECT * FROM kh_tin WHERE cuoc=? AND vai<>'khach' AND vet ->> '$.tu_dong' IS NULL ORDER BY so DESC LIMIT 1", c["ma"])
     hoi = kho.mot(b, "SELECT max(so) s FROM kh_tin WHERE cuoc=? AND vai='khach'", c["ma"])["s"] or 0
     noi = c["khach_noi"] or (kho.mot(b, "SELECT CASE WHEN tep<>'[]' AND chu='' THEN '[ảnh]' ELSE chu END chu FROM kh_tin WHERE so=?", hoi) or {"chu": ""})["chu"]
     don, n = mang.tat_ca().get("don_khach"), kem["nhap"]

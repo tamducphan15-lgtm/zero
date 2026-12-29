@@ -19,7 +19,7 @@ function theNho(v) {
     const gio = v.lich.kieu === "lam_ngay" ? "Zero đang làm nền, xong báo ở chuông" : [v.lich_chu, v.lan_toi_chu && lap && `lần tới ${v.lan_toi_chu}${v.le ? `, đúng ${v.le}` : ""}`].filter(Boolean).join(", ");
     o.replaceChildren(h("div", { class: "hang" }, bieu("viec", 16), h("span", {}, h("strong", {}, v.ten), ": ", v.bat || v.lich.kieu === "lam_ngay" ? gio : lap ? "đang tắt" : "đã chạy xong", "."),
       h("a", { class: "nut-chu", href: "#/viec/" + v.ma }, "Xem"), v.lich.kieu !== "lam_ngay" && nut("Sửa giờ", sua, { kieu: "nut-chu" }),
-      lap && v.bat && nut("Bỏ qua lần tới", lam(async () => { v = await boQua(v, (x) => { v = x; ve(); }); ve(); }), { kieu: "nut-chu" }),
+      lap && v.bat && v.lan_toi && nut("Bỏ qua lần tới", lam(async () => { v = await boQua(v, (x) => { v = x; ve(); }); ve(); }), { kieu: "nut-chu" }),
       lap && v.kieu === "lam" && nut("Làm thử ngay", lam(async (b) => { await goi("POST", `/viec/${v.ma}/chay`); b.replaceChildren("Đang làm thử, xong báo ở chuông"); }, true), { kieu: "nut-chu" }),
       lap && nut(v.bat ? "Tắt" : "Bật lại", async (e) => { const b = e.currentTarget; b.disabled = true; try { await doi({ bat: !v.bat }); } catch (x) { b.disabled = false; baoLoi(x); } }, { kieu: "nut-chu" })));
   }

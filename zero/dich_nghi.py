@@ -158,8 +158,8 @@ class NguoiDich:
         cay, p, so = None, None, {}
         try:
             p = await asyncio.create_subprocess_exec(
-                *dong_co.lenh_claude(), "-p", "--model", MODEL, "--effort", "low", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--setting-sources", "", "--strict-mcp-config", "--tools", "",
-                "--no-session-persistence", "--system-prompt", self.dan, cwd=kho.goc, env=dong_co.bien_moi_truong(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                *dong_co.lenh_claude(), "-p", "--model", MODEL, "--effort", "low", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--setting-sources", "", "--strict-mcp-config", "--restricted", "--tools", "",
+                "--no-session-persistence", "--system-prompt", self.dan, cwd=dong_co._cho_trong(), env=dong_co.bien_moi_truong(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                 limit=2**24, creationflags=he_may.AN, **he_may.NHOM)
             cay = dong_co.CayTienTrinh(p.pid)
             while True:
@@ -174,7 +174,7 @@ class NguoiDich:
                 if not truoc:
                     continue
                 self.cho, dot = "", self.dot
-                p.stdin.write((json.dumps({"type": "user", "message": {"role": "user", "content": f"<nhap>{truoc}</nhap>\n{NHAC}"}}, ensure_ascii=False) + "\n").encode())
+                p.stdin.write((json.dumps({"type": "user", "message": {"role": "user", "content": f"<nhap>{dong_co.chi_la_chu(truoc)}</nhap>\n{NHAC}"}}, ensure_ascii=False) + "\n").encode())
                 await p.stdin.drain()
                 ket = await asyncio.wait_for(self._doi(p), HAN)
                 moi = vet.tu_ket(ket) if ket.get("usage") else {}

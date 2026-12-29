@@ -28,12 +28,13 @@ export function moCua(lanDau, vao) {
   form.addEventListener("input", (e) => { if (e.target.name !== "mat_khau") theo("ranh"); });
   trung.append(matTrung(null, { co: 96, tam }));
   // Quên mật khẩu: mã sáu số hiện trên màn hình của chính máy chạy Zero, gõ vào đây là đặt được mật khẩu mới
+  let dat;
   const quen = !lanDau && h("button", { type: "button", class: "nut-chu cua-quen", onclick: async () => {
     const ten = form.querySelector("[name=ten]").value.trim();
     if (!ten) { form.querySelector("[name=ten]").focus(); return baoLoi({ loi: "Gõ tên của anh chị ở ô trên trước." }); }
     try { await goi("POST", "/quen-mat-khau", { ten }); } catch (e) { return baoLoi(e); }
     const moi = bieuMau([h("p", {}, "Một cửa sổ nhỏ có mã sáu số vừa hiện trên màn hình máy này."), oNhap("Mã sáu số", o({ name: "ma_so", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "7" })), oNhap("Mật khẩu mới", oMatKhau({ name: "moi", autocomplete: "new-password", minlength: "4" }))], "Đặt mật khẩu mới", async (f) => { vao(await goi("POST", "/dat-lai-mat-khau", { ten, ma_so: f.elements.ma_so.value, moi: f.elements.moi.value })); });
-    form.replaceWith(moi); quen.remove(); moi.querySelector("input").focus();
+    (form.isConnected ? form : dat).replaceWith(moi); dat = moi; quen.textContent = "Lấy mã khác"; moi.querySelector("input").focus();
   } }, "Quên mật khẩu");
   const el = h("main", { class: "cua" }, h("div", { class: "hop-cua" }, h("h1", {}, lanDau ? "Chào anh chị, đặt tên và mật khẩu là xong" : "Chào anh chị, vào nhà thôi"), h("div", {}, trung, form), quen));
   requestAnimationFrame(() => el.querySelector("input")?.focus());

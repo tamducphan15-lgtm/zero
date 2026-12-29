@@ -117,6 +117,11 @@ def test_quen_mat_khau_thi_dat_lai_tren_chinh_may_nay(trinh_duyet, dia_chi, tam,
     g.get_by_role("button", name="Quên mật khẩu").click()
     o = g.get_by_label("Mã sáu số")
     expect(o).to_be_visible()
+    (tmp_path / "ma.txt").unlink()
+    g.get_by_role("button", name="Lấy mã khác").click()
+    while not (tmp_path / "ma.txt").exists():
+        g.wait_for_timeout(50)
+    expect(o).to_be_visible()
     o.fill(re.search(r": (\d{6})\n", (tmp_path / "ma.txt").read_text("utf-8"))[1])
     g.get_by_label("Mật khẩu mới").fill("moi tinh")
     g.get_by_role("button", name="Đặt mật khẩu mới").click()
@@ -163,9 +168,9 @@ def test_viec_nen_treo_thi_dung_va_lan_sau_van_chay_duoc(tam, monkeypatch):
 def test_goi_het_luot_thi_hen_dung_gio_mo_lai():
     class L:
         vet = {"mang": {"nghi_may": {"co_lai": (datetime.now().astimezone() + timedelta(hours=2)).isoformat()}}}
-    assert timedelta(hours=2) < theo_lich._luc_co_luot(L) - theo_lich.dong_ho() < timedelta(hours=2, minutes=3)
+    assert timedelta(hours=2) < theo_lich._luc_co_luot(L.vet) - theo_lich.dong_ho() < timedelta(hours=2, minutes=3)
     L.vet = {"mang": {"nghi_may": {"co_lai": (datetime.now().astimezone() + timedelta(days=3)).isoformat()}}}
-    assert theo_lich._luc_co_luot(L) is None
+    assert theo_lich._luc_co_luot(L.vet) is None
 
 
 def test_o_day_luc_chot_thi_cau_van_dong_lai(tam, monkeypatch):

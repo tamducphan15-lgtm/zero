@@ -466,8 +466,9 @@ def vao_cua(yc, n: dict, ma_so: str) -> None:
         return
     if not ma_so:
         raise Loi("Nhập mã sáu số trong ứng dụng xác thực trên điện thoại.", ma=428)
+    nguoi._dang_khoa(dem := "hai lớp " + n["ma"])
     if not _dung_ma(khoa.giai(d["khoa"])["khoa"], ma_so):
-        time.sleep(nguoi.CHO_KHI_SAI)
+        nguoi._dem_sai(dem)
         raise Loi("Mã sáu số không đúng hoặc đã hết hạn.", "Xem mã mới nhất trong ứng dụng. Mất điện thoại thì đăng nhập ngay trên máy chạy Zero, ở đó không cần mã.", 403)
 
 

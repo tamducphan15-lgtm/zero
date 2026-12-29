@@ -51,6 +51,7 @@ GIU_THANG = 12  # câu 57: tin giữ 12 tháng, hồ sơ và đơn ở lại
 MAC_DINH = {"cho_phut": 15}
 QUA_LAU = 120  # phút: báo lần hai
 TU_DONG = timedelta(seconds=10)  # tin phía tiệm tới trong chừng này sau tin khách là lời tự trả lời của nền tảng, chưa phải người
+DANG_CHAT = timedelta(minutes=30)  # người của tiệm vừa nhắn trong chừng này thì đáp nhanh tới đâu cũng là người
 TIN_CU = timedelta(hours=1)  # tin về trễ hơn chừng này (máy tắt qua đêm) thì bot không tự đáp: có thể chủ đã trả lời ở nơi khác
 TRUNG_TIN = timedelta(minutes=3)  # tin vừa gửi đi được kênh dội lại trong chừng này thì vẫn là tin đó
 HO_SO = ("ten", "dien_thoai", "email", "dia_chi", "ghi")
@@ -380,7 +381,8 @@ def nhan(b: str, h: dict, t: Den) -> dict | None:
             if con.execute("SELECT 1 FROM kh_tin WHERE cuoc=? AND vai<>'khach' AND luc>? AND (?<>'' AND (chu=? OR length(?)>=20 AND instr(chu, ?)>0) OR ?='' AND tep<>'[]')", (c["ma"], tu, chu, chu, chu, chu, chu)).fetchone():
                 return None
         ma = kho.ma_moi()
-        truoc = t.vai == "nguoi" and t.luc and con.execute("SELECT luc FROM kh_tin WHERE cuoc=? AND vai='khach' ORDER BY so DESC LIMIT 1", (c["ma"],)).fetchone()
+        dang_chat = c["lo"] == "nguoi" and c["nguoi_luc"] and datetime.fromisoformat(luc) - datetime.fromisoformat(c["nguoi_luc"]) < DANG_CHAT
+        truoc = t.vai == "nguoi" and t.luc and not dang_chat and con.execute("SELECT luc FROM kh_tin WHERE cuoc=? AND vai='khach' ORDER BY so DESC LIMIT 1", (c["ma"],)).fetchone()
         tu_dong = bool(truoc) and timedelta(0) <= datetime.fromisoformat(luc) - datetime.fromisoformat(truoc["luc"]) <= TU_DONG
         con.execute("INSERT INTO kh_tin(ma, cuoc, vai, chu, ngoai, luc, vet) VALUES(?,?,?,?,?,?,?)", (ma, c["ma"], t.vai, chu, t.ngoai, luc, '{"tu_dong": 1}' if tu_dong else "{}"))
         if tu_dong:  # ghi lại cho đủ cuộc, còn khách thì vẫn đang đợi và bot vẫn trực
@@ -566,8 +568,8 @@ def lau(phut: float) -> str:
 
 
 # khach_noi: các tin khách nhắn mà tiệm chưa đáp. tiem_noi: câu cuối tiệm đã nói
-_NOI = """CASE WHEN c.cho_luc<>'' THEN (SELECT group_concat(CASE WHEN t.tep<>'[]' THEN '[ảnh]' ELSE t.chu END, char(10)) FROM kh_tin t WHERE t.cuoc=c.ma AND t.vai='khach' AND t.so>ifnull((SELECT max(so) FROM kh_tin WHERE cuoc=c.ma AND vai<>'khach' AND trang_thai='xong'), 0)) END khach_noi,
-    CASE WHEN c.cho_luc<>'' THEN (SELECT chu FROM kh_tin t WHERE t.cuoc=c.ma AND t.vai<>'khach' AND t.trang_thai='xong' ORDER BY so DESC LIMIT 1) END tiem_noi"""
+_NOI = """CASE WHEN c.cho_luc<>'' THEN (SELECT group_concat(CASE WHEN t.tep<>'[]' THEN '[ảnh]' ELSE t.chu END, char(10)) FROM kh_tin t WHERE t.cuoc=c.ma AND t.vai='khach' AND t.so>ifnull((SELECT max(so) FROM kh_tin WHERE cuoc=c.ma AND vai<>'khach' AND trang_thai='xong' AND vet ->> '$.tu_dong' IS NULL), 0)) END khach_noi,
+    CASE WHEN c.cho_luc<>'' THEN (SELECT chu FROM kh_tin t WHERE t.cuoc=c.ma AND t.vai<>'khach' AND t.trang_thai='xong' AND t.vet ->> '$.tu_dong' IS NULL ORDER BY so DESC LIMIT 1) END tiem_noi"""
 _COT = f"SELECT c.*, k.loai loai_kenh, k.ten ten_kenh, k.bot, h.ten, h.dien_thoai, h.email, h.dia_chi, h.ghi, {_NOI} FROM kh_cuoc c JOIN kh_kenh k ON k.ma=c.kenh JOIN kh_khach h ON h.ma=c.khach"
 # Đủ để xếp loại một cuộc, không hơn: đếm và lọc phải đi qua mọi cuộc, còn hồ sơ thì chỉ lấy cho các dòng hiện ra
 _HEP = f"SELECT c.ma, c.kieu, c.lo, c.can, c.cho_luc, c.che_do, c.nhan, c.nguoi_luc, k.bot, EXISTS(SELECT 1 FROM kh_tin t WHERE t.cuoc=c.ma AND t.vai='khach' AND t.so>c.doc_so) con_moi, {_NOI} FROM kh_cuoc c JOIN kh_kenh k ON k.ma=c.kenh"

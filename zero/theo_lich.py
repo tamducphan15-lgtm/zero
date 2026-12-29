@@ -307,6 +307,8 @@ async def ngo() -> None:
             elif lan := _nhan_lan(bo, v, hen, tre, lich.lan_toi(l, nay, hen)):
                 await _chay(bo, v, lan, hen, tre)
         for c in [] if tat else kho.doc(bo, "SELECT * FROM lan_chay WHERE trang_thai='cho_lai' AND lai_luc<=?", moc):
+            if _day():
+                break  # gói vừa có lượt lại: chỗ nào trống mới chạy tiếp, không dồn hết vào một lúc
             await _chay_lai(bo, c)
 
 
@@ -434,16 +436,18 @@ def xong_luot(l: "luot.Luot", trang_thai: str, loi: str | None) -> None:
     elif trang_thai == "dung":
         kho.sua(l.bo_nao, "lan_chay", l.lan, trang_thai="dung")
         ve_bam_tay(l.bo_nao, l.lan)
-    elif l.vet.get("loai_loi") in ("mang", "model") and ((mo := _luc_co_luot(l)) or not c["da_lai"]):
+    elif l.vet.get("loai_loi") in ("mang", "model") and ((mo := _luc_co_luot(l.vet)) or not c["da_lai"]):
         lai = mo or dong_ho() + LAI_SAU
         kho.sua(l.bo_nao, "lan_chay", l.lan, trang_thai="cho_lai", da_lai=1, loi=loi, lai_luc=lai.isoformat(timespec="seconds"))
+        if json.loads(v["lich"])["kieu"] not in ("su_kien", "lam_ngay", "mot_lan"):  # việc lặp lại chỉ cần làm bù lần mới nhất, còn mỗi sự kiện là một chuyện riêng
+            kho.ghi(l.bo_nao, "UPDATE lan_chay SET trang_thai='dung', loi='Gộp vào lần chạy sau.', lai_luc=NULL WHERE viec=? AND trang_thai='cho_lai' AND ma<>?", v["ma"], l.lan)
     else:
         _bao_hong(l.bo_nao, v, l.lan, loi or "", l.ma)
 
 
-def _luc_co_luot(l: "luot.Luot") -> datetime | None:
+def _luc_co_luot(vet: dict) -> datetime | None:
     """Gói hết lượt mà hãng nói giờ mở lại trong nửa ngày tới: hẹn đúng giờ đó, chứ thử lại sau mười phút rồi bỏ thì báo cáo 7 giờ mất cả ngày."""
-    co_lai = (l.vet.get("mang", {}).get("nghi_may") or {}).get("co_lai")
+    co_lai = (vet.get("mang", {}).get("nghi_may") or {}).get("co_lai")
     luc = co_lai and datetime.fromisoformat(co_lai).astimezone().replace(tzinfo=None) + timedelta(minutes=2)  # `dong_ho` là giờ máy, không mang múi giờ
     return luc if luc and dong_ho() < luc < dong_ho() + timedelta(hours=12) else None
 
@@ -476,6 +480,8 @@ def bao_xong(bo_nao: str, v: dict, c: dict, tin: str, chu: str) -> None:
     kho.sua(bo_nao, "lan_chay", c["ma"], trang_thai="hong" if hong else "xong", loi=vi)
     if doi or chu.strip().startswith("Không có gì mới"):
         return  # đã có báo "cần bấm", hoặc lời giao dặn chỉ báo khi có gì
+    if hong and (them := _tat_neu_hong_mai(bo_nao, v)):
+        vi += them
     if kho.mot(bo_nao, "SELECT 1 FROM goi_y WHERE tu_viec=? AND luc>=?", v["ma"], c["luc"]):
         return  # việc theo dõi vừa đưa gợi ý, gợi ý đã tự báo
     bao.gui(bo_nao, v["nguoi"], "hong" if hong else "chua_lam" if chua_bam else "ket_qua", ("Chưa làm được: " if hong else "Chưa làm: " if chua_bam else "") + v["ten"] + _chu_tre(c["tre"], datetime.fromisoformat(c["hen_luc"])), vi or tron(chu),
@@ -501,13 +507,19 @@ def _tra_ve_chat(bo_nao: str, v: dict, chu: str, sao: str) -> None:
             telegram.xep(bo_nao, v["nguoi"], "tra", t["ma"], tg["chat"])
 
 
+def _tat_neu_hong_mai(bo_nao: str, v: dict) -> str:
+    """Hỏng mãi mà cứ chạy thì vừa tốn lượt vừa dồn chuông: tạm tắt, trả về câu báo thêm."""
+    gan = kho.doc(bo_nao, "SELECT trang_thai FROM lan_chay WHERE viec=? ORDER BY rowid DESC LIMIT ?", v["ma"], HONG_LIEN)
+    if not v["bat"] or lich.mot_lan(json.loads(v["lich"])) or len(gan) < HONG_LIEN or any(g["trang_thai"] != "hong" for g in gan):
+        return ""
+    kho.sua(bo_nao, "viec", v["ma"], bat=0)
+    return f" Đã hỏng {HONG_LIEN} lần liền nên Zero tạm tắt việc này. Sửa xong thì bật lại ở trang Việc."
+
+
 def _bao_hong(bo_nao: str, v: dict, lan: str, loi: str, tin: str = "") -> None:
     kho.sua(bo_nao, "lan_chay", lan, trang_thai="hong", loi=loi, lai_luc=None)
     them = " Việc này quay về bấm tay." if ve_bam_tay(bo_nao, lan) else ""
-    gan = kho.doc(bo_nao, "SELECT trang_thai FROM lan_chay WHERE viec=? ORDER BY rowid DESC LIMIT ?", v["ma"], HONG_LIEN)
-    if v["bat"] and not lich.mot_lan(json.loads(v["lich"])) and len(gan) == HONG_LIEN and all(g["trang_thai"] == "hong" for g in gan):
-        kho.sua(bo_nao, "viec", v["ma"], bat=0)  # hỏng mãi mà cứ chạy thì vừa tốn lượt vừa dồn chuông
-        them += f" Đã hỏng {HONG_LIEN} lần liền nên Zero tạm tắt việc này. Sửa xong thì bật lại ở trang Việc."
+    them += _tat_neu_hong_mai(bo_nao, v)
     bao.gui(bo_nao, v["nguoi"], "hong", f"Chưa làm được: {v['ten']}", loi + them, hoi_thoai=v["hoi_thoai"] if tin else "", tin=tin, viec=v["ma"])
 
 

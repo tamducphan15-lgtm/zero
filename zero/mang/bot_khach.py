@@ -906,13 +906,13 @@ async def _lo(b: str, cuoc: str) -> None:
         if not c or not c["cho_luc"] or c["can"] or che == "tat" or c["lo"] == "nguoi" and not _het_nhuong(b, _mo(bot), c):
             return _doc_don(b, cuoc)  # không có bot soạn cho tin này: khách vẫn có khi vừa chốt đơn
         bot = _mo(bot)
-        tin = kho.doc(b, "SELECT * FROM (SELECT * FROM kh_tin WHERE cuoc=? AND trang_thai<>'hong' ORDER BY so DESC LIMIT 40) ORDER BY so", cuoc)
+        tin = kho.doc(b, "SELECT * FROM (SELECT * FROM kh_tin WHERE cuoc=? AND trang_thai<>'hong' AND vet ->> '$.tu_dong' IS NULL ORDER BY so DESC LIMIT 40) ORDER BY so", cuoc)  # lời trang tự đáp không phải lời tiệm
         if not tin or tin[-1]["vai"] != "khach" or tin[-1]["so"] == da:
             return
         im = (datetime.now().astimezone() - datetime.fromisoformat(tin[-1]["luc"])).total_seconds()
         if im < bot["dat"]["gom"]:  # khách hay nhắn vài tin liền: đợi im một chút rồi trả lời một lần
             await asyncio.sleep(bot["dat"]["gom"] - im + 0.05)
-            if kho.mot(b, "SELECT max(so) s FROM kh_tin WHERE cuoc=?", cuoc)["s"] != tin[-1]["so"]:
+            if kho.mot(b, "SELECT max(so) s FROM kh_tin WHERE cuoc=? AND vet ->> '$.tu_dong' IS NULL", cuoc)["s"] != tin[-1]["so"]:
                 continue
         da, lan = tin[-1]["so"], lan + 1
         con_moi = lambda: lan < 5 and kho.mot(b, "SELECT 1 FROM kh_tin WHERE cuoc=? AND vai='khach' AND so>?", cuoc, da)  # noqa: B023, E731
@@ -1158,7 +1158,7 @@ async def chay_nen() -> None:
     """Mở lại Zero: khách nhắn ngay trước lúc tắt thì trả lời tiếp, lâu quá rồi thì để người."""
     for b in kho.moi_bo_nao():
         for c in kho.doc(b, "SELECT ma, cho_luc FROM kh_cuoc WHERE cho_luc<>''"):
-            cuoi = kho.mot(b, "SELECT luc, vai FROM kh_tin WHERE cuoc=? ORDER BY so DESC LIMIT 1", c["ma"])
+            cuoi = kho.mot(b, "SELECT luc, vai FROM kh_tin WHERE cuoc=? AND vet ->> '$.tu_dong' IS NULL ORDER BY so DESC LIMIT 1", c["ma"])
             if cuoi and cuoi["vai"] == "khach" and datetime.now().astimezone() - datetime.fromisoformat(cuoi["luc"]) < CU_QUA and not kho.mot(b, "SELECT 1 FROM bk_nhap WHERE cuoc=?", c["ma"]):
                 khach_toi(b, c["ma"])
 
@@ -1462,7 +1462,7 @@ async def _viet_ho(b: str, cuoc: str, nguoi: str, dien: list[dict], khach_nhan: 
     x = c and kho.mot(b, "SELECT * FROM bk_bot WHERE xoa=0 ORDER BY ma=? DESC, rowid LIMIT 1", c["bot"])
     if not x:
         raise Loi("Chưa có bot nào nên Zero chưa biết bảng giá, chính sách của tiệm.", "Lập một bot ở thẻ Bot trả lời, để chế độ Tắt cũng được.")
-    tin = kho.doc(b, "SELECT so, vai, chu, luc, tep FROM (SELECT * FROM kh_tin WHERE cuoc=? AND trang_thai<>'hong' ORDER BY so DESC LIMIT 40) ORDER BY so", cuoc)
+    tin = kho.doc(b, "SELECT so, vai, chu, luc, tep FROM (SELECT * FROM kh_tin WHERE cuoc=? AND trang_thai<>'hong' AND vet ->> '$.tu_dong' IS NULL ORDER BY so DESC LIMIT 40) ORDER BY so", cuoc)
     tin = [{**t, "tep": json.loads(t["tep"])} for t in tin]
     while c["can"] and tin and tin[-1]["vai"] == "bot":  # bot đã xin người: câu còn nợ khách nằm trước lời hẹn của bot
         tin.pop()

@@ -53,12 +53,18 @@ class YeuCau:
 
 
 _NHAC_TEP, _LENH_DAU = re.compile(r"(?<![\w\u200b])@"), re.compile(r"\A([\s\ufeff]*)/")
+_NHAC_TEP_XA = re.compile(r"(?<![\w\u200b])@(?=[\"'(]?(?:[A-Za-z]:|[\\/~.])|\S*\.\.)")
 
 
 def chi_la_chu(chu: str) -> str:
     """Chữ có thể do người ngoài viết (khách, webhook, thành viên khác). Claude Code tự mở tệp khi thấy `@đường-dẫn`, không qua công cụ nào nên không danh sách nào chặn được: thêm một dấu vô hình trước nó là hết.
     Đã thử 29/12/2026: khách gõ `@đường dẫn` là model đọc ra được nội dung tệp trên máy."""
     return _NHAC_TEP.sub("\u200b@", _LENH_DAU.sub("\\1\u200b/", chu))
+
+
+def chan_tep_xa(chu: str) -> str:
+    """Câu của Chủ cũng mang theo lời khách, webhook, kết quả lần trước. Chỉ chặn `@` dẫn ra ngoài thư mục làm việc, để mã Chủ dán vào như `@property`, `@types/node` còn nguyên. Chủ cần tệp ở xa thì Claude tự mở bằng Read."""
+    return _NHAC_TEP_XA.sub("\u200b@", chu)
 
 
 def _exe_that(duong: str) -> list[str]:
@@ -173,7 +179,7 @@ def chay(yc: YeuCau) -> AsyncIterator[tuple]:
 
 
 async def _chay_claude(yc: YeuCau) -> AsyncIterator[tuple]:
-    p, cay, dua, doc_loi = await _mo(_dung_lenh(yc), yc.cwd, bien_moi_truong(yc.bien), yc.chu if yc.la_chu else chi_la_chu(yc.chu))
+    p, cay, dua, doc_loi = await _mo(_dung_lenh(yc), yc.cwd, bien_moi_truong(yc.bien), chan_tep_xa(yc.chu) if yc.la_chu else chi_la_chu(yc.chu))
     ket = None
     try:
         async for dong in p.stdout:

@@ -63,6 +63,11 @@ def _theo_ten(ten: str) -> list[dict]:
     return next((co for so in (str, str.casefold, kho.bo_dau) if (co := [n for n in ds if so(n["ten"]) == so(ten)])), [])
 
 
+def _ten_khoa(ten: str, tu_ngoai: bool) -> str:
+    """Đếm riêng người ở ngoài và người ngồi ở máy, để người lạ gõ sai mãi cũng không khoá được Chủ trên máy của họ."""
+    return ("ngoài " if tu_ngoai else "") + kho.bo_dau(ten or "").strip()
+
+
 def _dem_sai(khoa: str) -> None:
     _sai[khoa] = [t for t in _sai.get(khoa, []) if t > time.monotonic() - KHOA_SAI] + [time.monotonic()]
     time.sleep(CHO_KHI_SAI)
@@ -73,8 +78,8 @@ def _dang_khoa(khoa: str) -> None:
         raise Loi("Sai nhiều lần liền nên Zero tạm khoá chỗ này năm phút.", "Đợi rồi thử lại. Quên mật khẩu thì đặt lại trên chính máy chạy Zero.", 429)
 
 
-def dang_nhap(ten: str, mat_khau: str) -> dict:
-    khoa = kho.bo_dau(ten or "").strip()
+def dang_nhap(ten: str, mat_khau: str, tu_ngoai: bool = False) -> dict:
+    khoa = _ten_khoa(ten, tu_ngoai)
     _dang_khoa(khoa)
     co = _theo_ten(ten)
     if len(co) > 1:
@@ -150,7 +155,7 @@ def dat_lai(ten: str, ma_so: str, moi: str) -> dict:
         raise Loi("Mã không đúng hoặc đã hết hạn.", "Bấm Quên mật khẩu để lấy mã mới.", 403)
     kho.sua("", "nguoi", n["ma"], mat_khau=bam_mat_khau(moi))
     _ma_quen.pop(n["ma"], None)
-    _sai.pop(kho.bo_dau(ten).strip(), None)
+    _sai.pop(_ten_khoa(ten, False), None)
     kho.ghi("", "DELETE FROM phien WHERE nguoi=?", n["ma"])
     return theo_ma(n["ma"])
 

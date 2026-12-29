@@ -33,6 +33,7 @@ so_phien = Path(os.environ["GIA_SO"])
 if lay("--input-format") == "stream-json":  # người dịch dòng nghĩ giả: một phiên giữ mở, mỗi tin một câu, đoạn nói về lời dẫn thì bỏ
     for dong in sys.stdin.buffer:
         chu = json.loads(dong)["message"]["content"]
+        (so_phien / "vao-dich").open("a", encoding="utf-8").write(chu + "\n=====\n")
         print(json.dumps({"type": "result", "result": "BO QUA" if "how to address" in chu or "counting" not in chu else "Đếm lại ba món trong bảng giá", "total_cost_usd": 0.001, "usage": {"input_tokens": 9, "output_tokens": 9}}), flush=True)
     sys.exit()
 vao = sys.stdin.buffer.read().decode("utf-8")
@@ -378,6 +379,19 @@ if "Công cụ: " in vao and "cho thẻ chờ từ" in vao:  # bấm Đồng ý 
     ts = json.loads(cau)
     cau = f"goi {vao.split('Công cụ: ')[1].split(chr(10))[0]} {json.dumps(ts if 'command' in ts else {**ts, 'them': 'lệch'}, ensure_ascii=False)}"
 viec, _, con = cau.partition(" ")
+(so_phien / "vao-chinh").open("a", encoding="utf-8").write(vao + "\n=====\n")
+if cau.startswith("phiên đầy "):
+    moc = so_phien / ("day-" + con.split()[-1])
+    lan = moc.exists()
+    moc.touch()
+    if "luôn" in cau:
+        xong("Prompt is too long", api_error_status=400)
+    noi("PHẦN ĐẦU. ")
+    goi_may("Write", {"file_path": "thu-da-gui.txt", "content": "x"})
+    if not lan:
+        xong("Autocompact is thrashing: the context refilled to the limit within 3 turns", api_error="x")
+    noi("XONG.")
+    xong()
 if viec in ("goi", "zero"):
     noi("Kết quả: " + goi_mot(cau))
 elif viec == "xen":  # "xen <json>": xen chữ với bước, mục nào mở đầu bằng goi, zero là một bước

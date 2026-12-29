@@ -274,7 +274,7 @@ def _cot_chu(con) -> list[tuple[str, str, bool]]:
 
 def _la_khoa(vat) -> bool:
     try:
-        khoa.giai(vat)
+        khoa.mo(vat)
         return True
     except Exception:
         return False
