@@ -9,11 +9,9 @@ from datetime import datetime
 from pathlib import Path
 
 import psutil
-import win32gui
-import win32process
 from fastapi import APIRouter, Depends
 
-from .. import bao, cua_so_lenh, kho, khoi_dong, luot, nguoi, nhat_ky
+from .. import bao, cua_so_lenh, kho, khoi_dong, luot, may as he_may, nguoi, nhat_ky
 from ..duong import can, chi_chu
 from . import ma_nguon
 
@@ -51,19 +49,8 @@ def _con_song() -> list[tuple[dict, psutil.Process]]:
     return ra
 
 
-def _co_cua_so() -> set[int]:
-    ra = set()
-
-    def xem_mot(w, _):
-        if win32gui.IsWindowVisible(w) and win32gui.GetWindowText(w):
-            ra.add(win32process.GetWindowThreadProcessId(w)[1])
-        return True  # trả về sai là Windows thôi đếm
-    win32gui.EnumWindows(xem_mot, None)
-    return ra
-
-
 def con_sot() -> list[dict]:
-    cua_so, ra = _co_cua_so(), []
+    cua_so, ra = he_may.co_cua_so(), []
     for h, ct in _con_song():
         try:
             with ct.oneshot():

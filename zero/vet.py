@@ -5,7 +5,7 @@ import subprocess
 from functools import cache
 from pathlib import Path
 
-from . import kho
+from . import kho, may as he_may
 from .loi import Loi
 
 TOKEN = ("token_vao", "token_dem", "token_ghi_dem", "token_ra")
@@ -21,7 +21,7 @@ def ban() -> str:
     goc = Path(__file__).parent
 
     def git(*lenh):
-        return subprocess.run(["git", *lenh], cwd=goc, capture_output=True, text=True, creationflags=subprocess.CREATE_NO_WINDOW).stdout.strip()
+        return subprocess.run(["git", *lenh], cwd=goc, capture_output=True, text=True, creationflags=he_may.AN).stdout.strip()
     try:
         ma, sua = git("rev-parse", "--short", "HEAD"), git("status", "--porcelain", "--", ".")
     except OSError:

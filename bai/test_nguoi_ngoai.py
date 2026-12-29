@@ -58,6 +58,39 @@ def test_ung_dung_toan_quyen_van_hoi_khi_gui_cho_nguoi_chua_tung_gui(thu):
     assert "đã chạy" in thu.hoi(_gui("moi@khach.vn", "hai"), ht)["chu"] and len(_the(thu, ht)) == 2  # đã bấm một lần thì lần sau thôi hỏi
 
 
+def test_dan_khong_bao_gio_duoc_hua_thi_may_chan_thu_gui_di_va_nguoi_bam_moi_go(thu):
+    """Dặn bằng một câu nói trong chat. Sau đó dù ai nhờ, kể cả với người ở Toàn quyền, thư có chữ đó cũng không đi."""
+    ht = _cuoc(thu)
+    cau = "từ nay tuyệt đối không hứa bảo hành trọn đời"
+    d = thu.hoi(cau + "\nzero nho_bai_hoc " + json.dumps({"khi_nao": "Khi viết cho khách", "dung_la": "Không hứa bảo hành trọn đời", "loi_nguoi_dung": cau, "cam": ["bảo hành trọn đời"]}, ensure_ascii=False), ht)["chu"]
+    assert "Máy sẽ chặn" in d
+    b = next(x for x in thu.goi("GET", "/api/bai-hoc") if x["khoa"].get("cam"))
+    try:
+        thu.hoi(_gui("tho@cong-ty.vn", "chào"), ht, bam=True)
+        _dat(thu, "tho@cong-ty.vn", "toan_quyen")
+        truoc = len(_the(thu, ht))
+        assert "phạm quy định" in thu.hoi(_gui("tho@cong-ty.vn", "Bên em bảo hành  trọn đời nhé"), ht)["chu"] and len(_the(thu, ht)) == truoc
+        assert "đã chạy" in thu.hoi(_gui("tho@cong-ty.vn", "Bên em bảo hành 12 tháng"), ht)["chu"]
+        thu.hoi("zero bo_bai_hoc " + json.dumps({"ma": b["ma"]}), ht, bam=False)
+        assert next(x for x in thu.goi("GET", "/api/bai-hoc") if x["ma"] == b["ma"])["bat"], "bấm Không thì quy định còn nguyên"
+        assert "Đã tắt" in thu.hoi("zero bo_bai_hoc " + json.dumps({"ma": b["ma"]}), ht, bam=True)["chu"]
+    finally:
+        thu.goi("DELETE", f"/api/bai-hoc/{b['ma']}")
+
+
+def test_the_noi_dia_chi_nam_trong_tep_nao_va_so_chi_ke_viec_cua_chinh_nguoi_hoi(thu):
+    (kho.thu_muc_tep(_bo(thu)) / "danh sach.csv").write_text("Hà,ha@nha-ban.vn\n", "utf-8")
+    ht = _cuoc(thu)
+    thu.hoi(_gui("ha@nha-ban.vn", "báo giá tháng này"), ht, bam=True)
+    cc = kho.mot(_bo(thu), "SELECT can_cu FROM the WHERE hoi_thoai=?", ht)["can_cu"]
+    assert "có trong danh sach.csv" in cc and cc.startswith("Nên gửi")
+    assert "báo giá tháng này" in thu.hoi("zero xem_so " + json.dumps({"tu_khoa": "nha-ban"}), ht)["chu"]
+
+
+def test_mo_bai_ra_dung_quy_trinh(thu):
+    assert "hộp Đã gửi" in thu.hoi('zero mo_bai {"ten": "lam-tiep"}')["chu"]
+
+
 def test_chon_muc_cho_mot_nguoi_thi_zero_lam_dung_theo(thu):
     ht = _cuoc(thu)
     thu.hoi(_gui("tuan@cong-ty.vn", "một"), ht, bam=True)

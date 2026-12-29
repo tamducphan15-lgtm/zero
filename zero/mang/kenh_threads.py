@@ -1,4 +1,4 @@
-"""Kênh Threads (câu 133): bình luận dưới bài Threads của tiệm vào hộp thư, trả lời hiện công khai. Threads không có tin nhắn riêng cho ứng dụng ngoài."""
+"""Kênh Threads: bình luận dưới bài Threads của tiệm vào hộp thư, trả lời hiện công khai. Threads không có tin nhắn riêng cho ứng dụng ngoài."""
 import json
 import os
 import time

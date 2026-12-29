@@ -4,9 +4,9 @@
 
 1. Ghim nội dung hiện tại bằng code: danh sách tệp kèm dấu vân tay, số dòng, tổng từng cột. Chưa ghim thì chưa động vào.
 2. Viết ra cách sắp mới sẽ ra sao nếu làm từ đầu hôm nay, và nó bỏ được điều gì phiền. Theo nguyên lý `thiet-ke-lai-tu-goc`. Đổi lớn, nhiều chặng thì thêm `nham-ket-qua-cuoi`.
-3. Bớt trước, theo nguyên lý `bot-truoc-khi-them`: bản trùng y hệt, folder rỗng.
+3. Bớt trước, theo nguyên lý `bot-truoc-khi-them`: bản trùng y hệt, thư mục rỗng.
 4. Chuyển từng bước nhỏ, theo nguyên lý `chia-phan-kiem-duoc`. Sau mỗi bước so lại với bản ghim.
-5. Theo nguyên lý `chuyen-het-roi-bo-cai-cu`: đổi tên hay đổi chỗ thứ gì thì sửa hết nơi đang nhắc tới nó trong cùng lượt: `QUY-DINH.md`, công thức Excel trỏ sang tệp khác, tờ kiểm.
+5. Theo nguyên lý `chuyen-het-roi-bo-cai-cu`: đổi tên hay đổi chỗ thứ gì thì sửa hết nơi đang nhắc tới nó trong cùng lượt: quy định, công thức Excel trỏ sang tệp khác, tờ kiểm.
 6. So lần cuối: đủ tệp, đủ dòng, tổng không đổi.
 7. Cách mới không làm dễ tìm hơn thì trả lại như cũ và nói vậy.
 

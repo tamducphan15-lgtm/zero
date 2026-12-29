@@ -17,7 +17,7 @@ from pathlib import Path
 import httpx
 from fastapi import APIRouter, Depends
 
-from .. import bao, kho, kho_git, khoi_dong, luot, luu, nguoi, nhat_ky, tien_bo
+from .. import bao, kho, kho_git, khoi_dong, luot, luu, may as he_may, nguoi, nhat_ky, tien_bo
 from ..duong import can, chi_chu, tuy
 from ..loi import Loi
 
@@ -63,7 +63,10 @@ def da_kiem(den: str, ma: Path = GOC_MA) -> dict | None:
         luc, so = (Path(kho_git.git(ma, "rev-parse", "--path-format=absolute", "--git-common-dir")) / "zero-da-kiem" / cay).read_text("utf-8").split()
         return {"luc": int(luc), "so": int(so)}
     except (OSError, ValueError):
-        return None
+        pass
+    if so := re.search(r"Đã qua (\d+) bài kiểm", kho_git.git(ma, "log", "-1", "--format=%b", den)):  # bản công khai không mang theo bài kiểm: dung/phat_hanh.py chỉ xuất bản đã qua, và ghi số bài vào lời ghi
+        return {"luc": int(kho_git.git(ma, "log", "-1", "--format=%ct", den)), "so": int(so[1])}
+    return None
 
 
 def tinh_hinh(ma: Path = GOC_MA) -> dict:
@@ -106,7 +109,7 @@ def kiem(den: str, ma: Path = GOC_MA, buoc=lambda chu: None) -> None:
         for ten, lenh in viec.items():
             buoc(ten)
             p = subprocess.run(lenh, cwd=cho / "ma", env=kho_git.bien_sach() | {"PYTHONUTF8": "1", "UV_CACHE_DIR": str(ma / ".uv-cache")}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                               stderr=subprocess.STDOUT, timeout=3600, creationflags=subprocess.CREATE_NO_WINDOW)
+                               stderr=subprocess.STDOUT, timeout=3600, creationflags=he_may.AN)
             if p.returncode:
                 chu = re.sub(r"(?m)^test_\w+: \d+ passed.*\n?", "", p.stdout.decode("utf-8", "replace")).strip()  # bỏ các tệp bài kiểm đã qua, kẻo che mất bài trượt
                 nhat_ky.ghi("", "Bản mới không đạt", chu[-4000:], loi=True)
@@ -121,7 +124,7 @@ def kiem(den: str, ma: Path = GOC_MA, buoc=lambda chu: None) -> None:
 
 # ---------- chuyển và đường về ----------
 def _tep_ve(ma: Path) -> Path:
-    return ma / "ve-ban-cu.cmd"
+    return ma / he_may.TEP_VE
 
 
 def chuyen(den: str, ma: Path = GOC_MA) -> None:
@@ -131,7 +134,7 @@ def chuyen(den: str, ma: Path = GOC_MA) -> None:
     tu = kho_git.git(ma, "rev-parse", "HEAD")
     ban = luu.chup("truoc_cap_nhat")["ten"]
     _ghi({"trang_thai": "chuyen", "tu": tu, "den": den, "ban": ban, "luc": kho.bay_gio()})
-    _tep_ve(ma).write_text(f'@echo off\r\ngit -C "{ma}" reset -q --hard {tu}\r\n', "utf-8", newline="")
+    he_may.viet_duong_ve(_tep_ve(ma), ma, tu)
     try:
         kho_git.git(ma, "merge", "-q", "--ff-only", den, cho=300)
     except BaseException:

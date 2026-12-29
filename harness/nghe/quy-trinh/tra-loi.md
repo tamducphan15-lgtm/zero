@@ -2,7 +2,7 @@
 
 **Bạn chịu trách nhiệm về câu trả lời.** Quy trình này chỉ đọc, không sửa gì. Tìm ra chỗ cần sửa thì nói, rồi chuyển sang `sua-sai` hoặc `lam-moi` khi người dùng muốn.
 
-1. Tìm nguồn: danh sách nguồn ở đầu phiên, `QUY-DINH.md` của việc, ứng dụng đã nối. Hỏi về chuyện cũ thì dùng kỹ năng **vi-sao**. Hỏi việc đang chạy thế nào thì **hieu-viec**.
+1. Tìm nguồn: danh sách nguồn ở đầu phiên, quy định của việc, ứng dụng đã nối. Hỏi về chuyện cũ thì dùng kỹ năng **vi-sao**. Hỏi việc đang chạy thế nào thì **hieu-viec**.
 2. Đọc nguyên văn chỗ trả lời câu hỏi. Tệp lớn hoặc nhiều tệp thì theo nguyên lý `giu-dau-oc-gon`.
 3. Tìm nguồn thứ hai nói khác. Có thì nêu cả hai kèm ngày.
 4. Hỏi ý kiến, nên chọn gì, đánh giá:

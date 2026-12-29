@@ -45,7 +45,7 @@ mark { background: var(--accent-wash-2); color: var(--accent-ink); font-weight: 
 .ben > :is(.muc, .ben-dau) { flex: none; margin-inline: var(--space-8); }
 .ben-dau { display: flex; align-items: center; justify-content: space-between; min-height: 36px; margin-bottom: var(--space-6); padding-left: var(--space-10); }
 .hieu { position: relative; min-width: 0; display: flex; align-items: center; gap: var(--space-8); color: var(--chu); font-family: var(--font-chu-chan); font-size: var(--fs-20); font-weight: var(--fw-500); letter-spacing: var(--ls-lon); text-decoration: none; }
-.hieu::before { content: ""; flex: none; width: 17px; height: 21px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 50% 61%, var(--nhan) 5px, transparent 5.6px), #F7E6D2; box-shadow: 0 0 0 1px var(--vien-trung); } /* quả trứng của Zero, không vẽ mặt: cỡ này mặt chỉ còn là hạt bụi */
+.hieu::before { content: ""; flex: none; width: 19px; height: 24px; background: url(/web/bieu-tuong.svg) center / 24px no-repeat; }
 .muc, .nhom-ten { position: relative; display: flex; align-items: center; gap: var(--space-12); min-height: var(--dong, 32px); padding: 0 var(--space-10); background: none; border: 0; border-radius: var(--bo-8); color: var(--chu-than);
   font-size: var(--fs-14); font-weight: var(--fw-400); text-align: left; text-decoration: none; white-space: nowrap; }
 :is(.muc, .nhom-ten) > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

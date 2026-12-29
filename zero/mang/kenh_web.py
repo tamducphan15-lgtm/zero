@@ -1,4 +1,4 @@
-"""Khung chat đặt lên website của tiệm (câu 270). Website dán một dòng script; khung chat là một trang của Zero nằm trong khung riêng, nên không đọc được gì của website và ngược lại."""
+"""Khung chat đặt lên website của tiệm. Website dán một dòng script; khung chat là một trang của Zero nằm trong khung riêng, nên không đọc được gì của website và ngược lại."""
 import hashlib
 import html
 import json

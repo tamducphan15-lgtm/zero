@@ -24,7 +24,7 @@ import httpx
 import uvicorn
 from fastapi import APIRouter, Depends, Request
 
-from .. import dong_co, duong, goi_web, kho, khoa, luot, nguoi, nhat_ky
+from .. import dong_co, duong, goi_web, kho, khoa, luot, may as he_may, nguoi, nhat_ky
 from ..duong import BANH, NGOAI, ai, can, chi_chu, tuy
 from ..loi import Loi
 from .thong_bao_day import ten_may
@@ -148,7 +148,7 @@ def cloudflared() -> list[str]:
 
 
 async def _mo_trinh(lenh: list[str], **them) -> asyncio.subprocess.Process:
-    return await asyncio.create_subprocess_exec(*lenh, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, limit=2**20, creationflags=subprocess.CREATE_NO_WINDOW, **them)
+    return await asyncio.create_subprocess_exec(*lenh, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, limit=2**20, creationflags=he_may.AN, **he_may.NHOM, **them)
 
 
 async def _chay(lenh: list[str], han: float = 20) -> tuple[int | None, str]:

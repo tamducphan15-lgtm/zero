@@ -1,7 +1,9 @@
 // Linh vật: bật, tắt, chọn dáng, nối tâm trạng với việc thật. Phần 3D chỉ tải khi trang đã vẽ xong và đang rảnh tay.
-import { h, congTac, bao } from "../dom.js";
-import { phien } from "../goi.js";
-import { MAU_LONG, trungPhang } from "../linh-vat/phang.js";
+import { h, congTac, bao, nut } from "../dom.js";
+import { lay, phien } from "../goi.js";
+import { trungPhang } from "../linh-vat/phang.js";
+import { DO, LOAI, MON, TINH, VO, batTat, cacDo, cacMon } from "../linh-vat/nhan-vat.js";
+import { banNgauNhien, giongToi } from "../linh-vat/no.js";
 import { aoLinhVat } from "../linh-vat/mat.js";
 import { nghe, nhip } from "../linh-vat/nhip.js";
 import { chonAnh } from "../giao-dien/anh.js";
@@ -9,11 +11,17 @@ import { anh } from "../xung-ho.js";
 
 const gd = window.giaoDien, itDong = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tenZero = () => gd.dat.ten || "Zero", bat = () => gd.dat.lv !== "tat";
-const ao = () => ({ ...aoLinhVat(), sang: document.documentElement.dataset.theme === "light" });
+const ao = aoLinhVat;
 
 let than = null, dangTai = null, thoi = null;
 const khuya = () => { const g = new Date().getHours(); return g >= 23 || g < 5; };
-const LOI = { ranh: () => (nhip.can ? `${nhip.can} việc cần ${anh()}` : khuya() ? `Khuya rồi, ${anh()} nghỉ sớm nhé` : "Đang rảnh"), can: () => `Đợi ${anh()} bấm một chỗ`, nghi: () => nhip.buoc || "Đang nghĩ", lam: () => nhip.buoc || "Đang làm" };
+// Tính nết đổi lời nói lúc rảnh, lúc xong và độ nhún nhảy. Câu về việc thật thì giữ nguyên, ai cũng cần rõ
+const TINH_NET = {
+  diu: { ranh: "Đang rảnh", khuya: () => `Khuya rồi, ${anh()} nghỉ sớm nhé`, xong: "Xong", nay: 1 }, vui: { ranh: "Sẵn sàng, có gì vui không", khuya: () => `Khuya rồi, mai làm tiếp cho khoẻ ${anh()} ơi`, xong: "Xong rồi nè!", nay: 1.35 },
+  nghich: { ranh: "Đang đếm vỏ trứng", khuya: () => `Zero ngáp ba cái rồi đó ${anh()}`, xong: "Dễ ợt!", nay: 1.6 }, diem: { ranh: "Đang rảnh", khuya: () => "Khuya rồi", xong: "Xong", nay: 0.5 },
+};
+const tinh = () => TINH_NET[gd.dat.lv_tinh] || TINH_NET.diu;
+const LOI = { ranh: () => (nhip.can ? `${nhip.can} việc cần ${anh()}` : khuya() ? tinh().khuya() : tinh().ranh), can: () => `Đợi ${anh()} bấm một chỗ`, nghi: () => nhip.buoc || "Đang nghĩ", lam: () => nhip.buoc || "Đang làm" };
 const loi = () => LOI[nhip.trang_thai]() + (nhip.dang > 1 ? `, và ${nhip.dang - 1} việc khác` : "");
 
 function menu() {
@@ -34,9 +42,9 @@ function theoNhip(n, { xong, gui, canMoi }) {
   batDau = n.dang ? batDau || performance.now() : 0;
   than.datLoi(tenZero(), loi());
   than.datTam(n.trang_thai === "ranh" ? (khuya() ? "khuya" : "ranh") : n.trang_thai);
-  if (gui) than.nay(3.6);
+  if (gui) than.nay(3.6 * tinh().nay);
   if (canMoi) than.noiChu("Cần bấm");
-  if (xong === "xong") { than.thoangQua("xong", 2600); than.nay(6.5); if (doi > 10000) than.noiChu("Xong"); } // đợi ngắn thì người ta đang nhìn, khỏi nói
+  if (xong === "xong") { than.thoangQua("xong", 2600); than.nay(6.5 * tinh().nay); if (doi > 10000) than.noiChu(tinh().xong); } // đợi ngắn thì người ta đang nhìn, khỏi nói
   else if (xong === "loi") { than.thoangQua("loi", 6000); than.lac(); than.noiChu("Bị lỗi"); }
   else if (xong) than.gat(); // người ta bấm Dừng
 }
@@ -68,23 +76,44 @@ addEventListener("hashchange", () => (than ? xet() : phien.toi && ranhTay()));
 addEventListener("tong", () => { if (!than) return bat() && phien.toi && ranhTay(); than.macAo(ao()); than.datLoi(tenZero(), loi()); xet(); });
 
 // ---------- Cài đặt ----------
-const DANG = [["trung", "Quả trứng"], ["tron", "Tròn"], ["dau", "Hạt đậu"], ["giot", "Giọt nước"]], DA = [["long_do", "Lòng đỏ"], ["dat_nan", "Đất nặn"], ["man_kinh", "Màn kính"]];
-const MAU = [["theo", "Theo màu nhấn"], ["cam", "Cam"], ["hong", "Hồng"], ["la", "Xanh lá"], ["bien", "Xanh biển"], ["nang", "Vàng nắng"], ["muc", "Mực"]];
+const TEN_MAU = { cam: "Cam", kem: "Kem", bien: "Xanh biển", la: "Xanh lá", hong: "Hồng", tim: "Tím", nang: "Vàng nắng", ngoc: "Xanh ngọc" };
+const NHOM = [["lv_loai", "Là ai", LOAI, "loai"], ["lv_mau", "Màu", TEN_MAU, "mau"], ["lv_deo", "Đeo gì", DO, "deo"], ["lv_mon", "Ở cạnh", MON, "mon"], ["lv_vo", "Vỏ trứng", VO, "vo"], ["lv_tinh", "Tính nết", TINH, ""]];
+const TINH_LA = { diu: "Nhẹ nhàng, hay nhắc nghỉ", vui: "Tươi tắn, mừng cùng khi xong", nghich: "Hay đùa một câu", diem: "Ít lời, vào thẳng việc" };
+let nhomMo = "lv_loai";
 
-export const caiDat = [{ ten: "Linh vật", thu: 1, tu: "hình dáng khuôn mặt quả trứng thú cưng", ve() {
-  const goc = h("div", { class: "khoi", id: "linh-vat" });
-  const nhom = (muc, ten, ds, hinh) => h("fieldset", { class: "lv-chon" }, h("legend", {}, ten), ds.map(([m, chu]) => h("label", {}, h("input", { type: "radio", name: muc, value: m, checked: (gd.dat[muc] || ds[0][0]) === m, onchange: () => { gd.doi({ [muc]: m }); than?.nay(3); } }), h("span", {}, hinh(m), chu))));
+export const caiDat = [{ ten: "Linh vật", thu: 1, tu: "hình dáng khuôn mặt quả trứng thú cưng nhân vật avatar mèo gấu con giáp tuổi nghề tính nết hoa văn", ve() {
+  const goc = h("div", { class: "khoi", id: "linh-vat" }), cauDoi = h("p", { class: "nho", role: "status" }), kyNiem = h("p", { class: "nho" });
+  lay("/linh-vat/ky-niem").then((r) => { kyNiem.textContent = r.ngay ? `Ở cùng ${anh()} ${r.ngay} ngày, đã xong ${r.viec.toLocaleString("vi")} câu.` : `Hôm nay là ngày đầu tiên ở cùng ${anh()}.`; }, () => {});
+  const dangChon = (muc, ds) => (gd.dat[muc] in ds ? gd.dat[muc] : Object.keys(ds)[0]);
+  const giong = giongToi((moi, chu) => { gd.doi(moi); cauDoi.textContent = chu; than?.nay(4); });
+  const NHIEU = { lv_deo: cacDo, lv_mon: cacMon }; // đeo, bày được nhiều thứ một lúc
+  const nhom = ([muc, ten, ds, o], a) => {
+    const nhieu = NHIEU[muc]?.(gd.dat[muc]), co = (m) => (nhieu ? (m === "khong" ? !nhieu.length : nhieu.includes(m)) : dangChon(muc, ds) === m);
+    const chon = (m) => { gd.doi({ [muc]: nhieu ? batTat(muc, nhieu.join(","), m) : m }); than?.nay(3 * tinh().nay); };
+    return h("div", { class: "khoi" }, nhieu && h("p", { class: "nho" }, muc === "lv_deo" ? "Chọn được nhiều thứ cùng lúc. Mũ thì đội một chiếc." : "Bày được hai món, mỗi bên một món."),
+      h("fieldset", { class: "lv-chon" }, h("legend", { class: "an-mat" }, ten), Object.entries(ds).map(([m, chu]) => h("label", {}, h("input", { type: nhieu ? "checkbox" : "radio", name: muc, value: m, checked: co(m), onchange: () => chon(m) }),
+        h("span", {}, o ? trungPhang({ loai: a.loai, mau: a.mau, [o]: m, co: 96 }) : null, h("span", {}, chu), o ? null : h("small", {}, TINH_LA[m]))))));
+  };
   const ve = () => {
-    const a = ao(), dang = document.activeElement?.closest?.("#linh-vat") && [document.activeElement.name, document.activeElement.value];
-    goc.replaceChildren(...[h("div", { class: "ud-dau" }, h("p", { class: "nho" }, "Nét mặt đổi theo việc Zero đang làm, bấm vào để mở menu nhanh. Trên máy tính nó đứng ở lề trang, kéo lên xuống hay sang bên kia đều được. Trên điện thoại nó ngồi ở thanh trên. Lúc trò chuyện thì nó vào hẳn trong cuộc. Quả trứng ở thẻ tài khoản, cuối thanh bên, cũng theo hình chọn ở đây, kể cả khi linh vật đang ẩn."), congTac(bat(), "Hiện linh vật", (co) => gd.doi({ lv: co ? "bat" : "tat" }))),
-      nhom("lv_dang", "Dáng", DANG, (m) => trungPhang({ ...a, anh: "", dang: m })), nhom("lv_da", "Kiểu", DA, (m) => trungPhang({ ...a, anh: "", da: m })),
-        nhom("lv_mau", "Màu", MAU, (m) => trungPhang({ ...a, anh: "", long: m === "theo" ? MAU_LONG[gd.dat.mau || "cam"] : MAU_LONG[m], co: 40 })),
-        h("div", { class: "o" }, h("span", { class: "gd-nhan" }, "Khuôn mặt"), h("div", { class: "lv-anh" }, a.anh && trungPhang({ ...a, co: 88 }), chonAnh("linh_vat", `Dùng ảnh của ${anh()}`, true)), a.anh && a.da === "dat_nan" && h("p", { class: "nho" }, "Kiểu Đất nặn không có chỗ cho ảnh. Chọn Lòng đỏ hay Màn kính để thấy ảnh.")),
-        bat() && itDong() && h("p", { class: "nho" }, "Máy đang bật Giảm chuyển động nên linh vật đứng yên, chỉ đổi nét mặt.")].filter(Boolean));
-    if (dang?.[0]) goc.querySelector(`[name=${dang[0]}][value=${dang[1]}]`)?.focus();
+    const a = ao(), dang = document.activeElement?.closest?.("#linh-vat") && document.activeElement, cu = dang && [dang.name, dang.value, dang.dataset.nhom];
+    goc.replaceChildren(h("div", { class: "ud-dau" }, h("p", { class: "nho" }, `Zero của riêng ${anh()}. Nét mặt đổi theo việc đang làm. Bấm vào nó để mở menu nhanh, kéo để đổi chỗ.`), congTac(bat(), "Hiện linh vật", (b) => gd.doi({ lv: b ? "bat" : "tat" }))),
+      h("div", { class: "lv-xem" }, trungPhang({ ...a, co: 190 }), h("div", { class: "khoi" }, h("p", { class: "no-ten" }, moTa(a)), kyNiem, giong, cauDoi,
+        h("div", { class: "hang" }, nut("Nở bạn khác", () => { gd.doi(banNgauNhien(gd.dat)); cauDoi.textContent = ""; than?.nay(5); }, { bt: "thu_lai" }), chonAnh("linh_vat", `Dùng ảnh của ${anh()}`, true)))),
+      h("div", { class: "kd-dong lv-nhom", role: "group", "aria-label": "Phần muốn đổi" }, NHOM.map(([m, ten]) => h("button", { type: "button", "data-nhom": m, "aria-pressed": String(m === nhomMo), onclick: () => { nhomMo = m; ve(); } }, ten))),
+      nhom(NHOM.find((n) => n[0] === nhomMo), a), ...(bat() && itDong() ? [h("p", { class: "nho" }, "Máy đang bật Giảm chuyển động nên linh vật đứng yên, chỉ đổi nét mặt.")] : []));
+    if (cu?.[2]) goc.querySelector(`[data-nhom=${cu[2]}]`)?.focus();
+    else if (cu?.[0]) goc.querySelector(`[name=${cu[0]}][value=${cu[1]}]`)?.focus();
+    else dang?.isConnected && dang.focus();
   };
   ve();
   const doi = () => (goc.isConnected ? ve() : removeEventListener("tong", doi));
   setTimeout(() => addEventListener("tong", doi));
   return goc;
 } }];
+
+// "Hổ vàng nắng, đội mũ bảo hộ, có cờ lê ở cạnh"
+function moTa(a) {
+  const nho = (x) => x[0].toLowerCase() + x.slice(1);
+  const deo = cacDo(a.deo).map((d) => `${/^(mu|non_la|dau_bep|bao_ho|vuong_mien|tot_nghiep)$/.test(d) ? "đội" : d === "hoa" ? "cài" : "đeo"} ${nho(DO[d])}`), mon = cacMon(a.mon).map((m) => nho(MON[m]));
+  return [`${LOAI[a.loai]} ${nho(TEN_MAU[a.mau])}`, ...deo, mon.length && `có ${mon.join(" và ")} ở cạnh`, a.vo !== "tron" && `vỏ ${nho(VO[a.vo])}`].filter(Boolean).join(", ") + ".";
+}

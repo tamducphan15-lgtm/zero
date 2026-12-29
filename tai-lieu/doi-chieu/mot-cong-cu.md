@@ -34,4 +34,6 @@
 4. https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork
 5. https://support.claude.com/en/articles/14116274-organize-your-tasks-with-claude-cowork (Projects)
 
+Duet xem kỹ hơn ở [duet.md](duet.md).
+
 Chưa đọc được: hướng dẫn cho người mới của Cowork, trang báo không còn.

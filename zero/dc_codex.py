@@ -8,7 +8,7 @@ import time
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-from . import dong_co, hop_cong_cu, vet
+from . import dong_co, hop_cong_cu, may as he_may, vet
 from .loi import Loi
 
 _TAT = ("shell_tool", "unified_exec", "apps", "plugins", "remote_plugin", "view_image", "goals", "image_generation", "tool_suggest", "skill_mcp_dependency_install",
@@ -28,19 +28,19 @@ def _lenh() -> list[str]:
         return json.loads(os.environ["ZERO_CODEX"])
     duong = shutil.which("codex")
     if not duong:
-        raise dong_co.ChuaDung("Máy này chưa cài Codex nên chưa dùng được ChatGPT.", "Mở PowerShell, chạy: npm install -g @openai/codex, rồi gõ codex login.", 503)
+        raise dong_co.ChuaDung("Máy này chưa cài Codex nên chưa dùng được ChatGPT.", f"Mở {he_may.CUA_LENH}, chạy: npm install -g @openai/codex, rồi gõ codex login.", 503)
     js = Path(duong).parent / "node_modules/@openai/codex/bin/codex.js"
     return ["node", str(js)] if js.is_file() else [duong]  # tệp .cmd làm hỏng dấu nháy trong tham số
 
 
 async def _hoi_cli(*doi: str) -> tuple[int, str]:
     p = await asyncio.create_subprocess_exec(*_lenh(), *doi, env=dong_co.bien_moi_truong(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                             creationflags=subprocess.CREATE_NO_WINDOW)
+                                             creationflags=he_may.AN, **he_may.NHOM)
     try:
         ra, _ = await asyncio.wait_for(p.communicate(), CHO_CLI)
     except TimeoutError:
         p.kill()
-        raise dong_co.ChuaDung("Codex không trả lời.", "Mở PowerShell, gõ codex xem có chạy không.", 503) from None
+        raise dong_co.ChuaDung("Codex không trả lời.", f"Mở {he_may.CUA_LENH}, gõ codex xem có chạy không.", 503) from None
     return p.returncode, ra.decode("utf-8", "replace")
 
 
@@ -59,7 +59,7 @@ async def tinh_trang() -> str:
             ma, _ = await _hoi_cli("login", "status")
         except dong_co.ChuaDung as e:
             return f"{e.loi} {e.cach_sua}"
-        return "Codex trên máy này chưa đăng nhập ChatGPT. Mở PowerShell, gõ codex login." if ma else ""
+        return f"Codex trên máy này chưa đăng nhập ChatGPT. Mở {he_may.CUA_LENH}, gõ codex login." if ma else ""
     return await _nho_lai("vao", NHO_TINH_TRANG, hoi)
 
 
@@ -70,7 +70,7 @@ async def cac_model() -> list[dict]:
         try:
             ds = json.loads(ra[ra.index("{"):])["models"]
         except (ValueError, KeyError):
-            raise dong_co.ChuaDung("Codex không đưa ra danh sách model.", "Mở PowerShell, gõ codex để xem.", 503) from None
+            raise dong_co.ChuaDung("Codex không đưa ra danh sách model.", f"Mở {he_may.CUA_LENH}, gõ codex để xem.", 503) from None
         return [{"ma": m["slug"], "ten": m.get("display_name") or m["slug"]} for m in sorted(ds, key=lambda m: m.get("priority", 99)) if m.get("visibility") == "list"]
     return await _nho_lai("model", NHO_MODEL, hoi)
 
@@ -140,7 +140,7 @@ def dich_loi(goc: str) -> Loi:
     thap = goc.lower()
     if any(c in thap for c in ("not logged in", "codex login", "401", "log out and sign in", "refresh token")):
         _nho.pop("vao", None)
-        return dong_co.ChuaDung("Codex trên máy này chưa đăng nhập ChatGPT, hoặc đăng nhập đã hết hạn.", "Mở PowerShell, gõ codex login.", 503)
+        return dong_co.ChuaDung("Codex trên máy này chưa đăng nhập ChatGPT, hoặc đăng nhập đã hết hạn.", f"Mở {he_may.CUA_LENH}, gõ codex login.", 503)
     if any(c in thap for c in ("usage limit", "rate limit", "out of credits", "429", "quota")):
         return dong_co.TamNghi(f"Gói ChatGPT đã hết lượt lúc này. ChatGPT báo: {goc}", "Đợi tới giờ có lượt lại rồi gửi lại câu này.", 503, "model")
     if any(c in thap for c in ("stream disconnected", "error sending request", "connection", "timed out", "dns")):

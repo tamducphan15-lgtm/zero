@@ -1,0 +1,23 @@
+# Mỗi lần có bản mới: cài thật bằng đúng lệnh trong README trên ba hệ máy sạch, mở lên, hỏi trang chủ.
+name: Cài thử
+on: [push, workflow_dispatch]
+jobs:
+  cai:
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest, ubuntu-latest] } }
+    runs-on: ${{ matrix.os }}
+    env: { ZERO_KHO: "${{ github.server_url }}/${{ github.repository }}.git", ZERO_KHONG_MO: "1", ZERO_NHA: "${{ github.workspace }}/nha", ZERO_GOC: "${{ github.workspace }}/du-lieu" }
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          Get-Content -Raw -Encoding utf8 cai.ps1 | iex
+          & "$env:ZERO_NHA\ma\Zero.cmd" --khong-mo --cong 7844
+      - if: runner.os != 'Windows'
+        run: |
+          sh cai.sh
+          sh nha/zero.sh --khong-mo --cong 7844
+      - shell: bash
+        run: |
+          for i in $(seq 60); do curl -fs http://127.0.0.1:7844/api/toi | grep -q lan_dau && exit 0; sleep 1; done
+          cat du-lieu/*.log; exit 1

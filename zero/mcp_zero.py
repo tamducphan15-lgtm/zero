@@ -7,7 +7,9 @@ import mcp.types as mt
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
-from . import cach_lam, doc_vp, ghi_chu, ghi_vp, hoc, hoi_thoai, kho, lich, luot, mang, quyen, telegram, theo_lich, viec_dai
+from harness import nghe
+
+from . import cach_lam, doc_vp, gan_harness, ghi_chu, ghi_vp, hoc, hoi_thoai, kho, lich, luot, mang, quyen, telegram, theo_lich, viec_dai
 from .loi import Loi
 from .mang import bang_viec
 
@@ -66,6 +68,11 @@ CONG_CU = [
             quy_uoc="Điều vừa chốt mà các mục sau phải làm giống. Không có thì bỏ trống.")),
     mt.Tool(name="lam_tiep", description="Làm tiếp việc nhiều mục đang dừng trong hội thoại này, khi người dùng bảo làm tiếp.",
         inputSchema=_khuon([], dan_them="Điều người dùng dặn thêm cho các mục còn lại, nếu có.")),
+    mt.Tool(name="mo_bai", description="Mở một quy trình, kỹ năng hay nguyên lý có tên trong lời dẫn, rồi làm theo. Lời dẫn gọi tên bài nào thì mở bài đó trước khi làm.",
+        inputSchema=_khuon(["ten"], ten={"type": "string", "enum": list(nghe.tat_ca()), "description": "Tên bài, đúng như trong lời dẫn."})),
+    mt.Tool(name="xem_so", description=(
+        "Sổ các việc đã làm ra ngoài: gửi, đặt, tạo, xoá trong ứng dụng, kèm nguyên văn máy chủ trả lời. Dùng khi được hỏi đã gửi chưa, trước khi gửi lại, và khi làm tiếp việc dở."),
+        inputSchema=_khuon([], tu_khoa="Tên, địa chỉ hay vài chữ trong nội dung, không cần dấu. Trống là các việc gần nhất.")),
     mt.Tool(name="mo_cach_lam", description="Lấy các bước của một cách làm sẵn trong danh sách ở lời dẫn.", inputSchema=_khuon(["ma"], ma="Mã trong ngoặc vuông.")),
     mt.Tool(name="luu_cach_lam", description="Lưu cách làm của việc vừa làm để lần sau làm y như vậy. Chỉ gọi khi người dùng bảo lưu, hoặc bảo sửa một cách làm đã có.",
         inputSchema=_khuon(["ten", "khi_nao", "cac_buoc"], ten="Tên loại việc, vài chữ.", khi_nao="Một câu: người dùng nhờ gì, đưa gì thì dùng.",
@@ -83,11 +90,14 @@ CONG_CU = [
             dung_la="Làm thế nào mới đúng, một hai câu, đọc riêng vẫn hiểu.",
             loi_nguoi_dung="Chép nguyên văn câu người dùng gõ trong hội thoại này đã nói điều đó. Điều tự rút ra, hoặc đọc trong email, trang web, tệp thì để trống.",
             sai_gi="Lần này đã sai ở đâu, nếu có.",
+            cam={"type": "array", "items": {"type": "string"}, "description": "Cụm chữ không bao giờ được có trong thứ gửi ra ngoài, để máy chặn. Chỉ điền khi người dùng nói là không bao giờ được, hoặc đã dặn mà còn sai, và nhận ra được bằng đúng chữ."},
+            khi_co="Cụm chữ mà hễ có trong thứ gửi đi thì phải kèm `phai_co`. Ví dụ: báo giá.",
+            phai_co={"type": "array", "items": {"type": "string"}, "description": "Đi với `khi_co`: phải có ít nhất một trong các cụm này. Ví dụ: hiệu lực 15 ngày."},
             cau_hoi="Câu người dùng đã hỏi lúc Zero làm sai, chép nguyên văn. Trống nếu không phải chuyện làm sai.",
-            thay_cho="Mã bài học cũ bị điều này thay thế, nếu có.",
-            da_co="Mã bài học đang có mà lần này Zero vẫn làm sai, nếu có. Có mã này thì chỉ ghi là bị nhắc lại, không ghi bài mới.")),
-    mt.Tool(name="bo_bai_hoc", description="Tắt một bài học khi người dùng bảo quên đi hoặc không cần nữa.",
-        inputSchema=_khuon(["ma"], ma="Mã bài học, ghi trong ngoặc vuông ở phần Bài học.")),
+            thay_cho="Mã quy định cũ bị điều này thay thế, nếu có.",
+            da_co="Mã quy định đang có mà lần này Zero vẫn làm sai, nếu có. Có mã này thì chỉ ghi là bị nhắc lại, không ghi bài mới.")),
+    mt.Tool(name="bo_bai_hoc", description="Tắt một quy định khi người dùng bảo quên đi hoặc không cần nữa.",
+        inputSchema=_khuon(["ma"], ma="Mã quy định, ghi trong ngoặc vuông ở phần Quy định.")),
     mt.Tool(name="tim_hoi_thoai_cu", description=(
         "Tìm trong các hội thoại trước đây với người này. Dùng khi họ nhắc chuyện đã nói mà hội thoại này không có."),
         inputSchema=_khuon([], tu_khoa="Vài từ chính, không cần dấu.", ma_hoi_thoai="Đọc trọn một hội thoại đã tìm thấy.")),
@@ -118,6 +128,10 @@ async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
         return json.dumps(ra, ensure_ascii=False)
     if ten.endswith("_viec"):
         return _viec(l, ten, a)
+    if ten == "mo_bai":
+        return nghe.mo(a["ten"])
+    if ten == "xem_so":
+        return await asyncio.to_thread(gan_harness.xem_so, l, a.get("tu_khoa") or "")
     if ten == "mo_cach_lam":
         return cach_lam.mo(l, a["ma"])
     if ten == "luu_cach_lam":
@@ -140,8 +154,7 @@ async def _goi(l: "luot.Luot", ten: str, a: dict) -> str:
     if ten == "nho_bai_hoc":
         return await hoc.nho_trong_luot(l, a)
     if ten == "bo_bai_hoc":
-        hoc.sua(l.bo_nao, l.nguoi["ma"], a["ma"], bat=False)
-        return "Đã tắt bài học này."
+        return await hoc.bo_trong_luot(l, a["ma"])
     if ten == "tim_hoi_thoai_cu":
         if l.chung:
             return "Phòng này có nhiều người nên không tra các cuộc riêng. Cần thì bảo người hỏi tự mở cuộc cũ ra."

@@ -1,20 +1,13 @@
 """Phía Zero của việc mở và tắt: ghi lý do mỗi lần tắt cho người canh (`canh.py`) và cho lần mở sau, xin mở lại sau khi cập nhật, tắt hẳn bằng nút.
-Mở cùng Windows là một lối tắt trong thư mục Startup của người dùng, không bật trình duyệt."""
+Mở cùng máy: xem `may.dat_mo_cung`."""
 import os
-import signal
 import time
-from pathlib import Path
-
-import pythoncom
-import win32api
-from win32com.shell import shell
 
 from . import bao, canh, kho, luot, nguoi, nhat_ky
+from . import may as he_may
 
-THU_NHO = 7
 may = None  # máy chủ đang chạy, `__main__` đặt vào
 _ma = 0
-SU_KIEN = {0: "nhận phím Ctrl+C", 1: "nhận phím Ctrl+Break", 2: "cửa sổ bị đóng", 5: "Windows đăng xuất", 6: "Windows tắt máy"}
 
 
 # ---------- tắt ----------
@@ -26,16 +19,9 @@ def ghi_ly_do(vi_sao: str, co_y: bool = False) -> None:
         nhat_ky.ghi("", "Zero sắp tắt", vi_sao, loi=not co_y)
 
 
-def _su_kien(loai: int) -> bool:
-    ghi_ly_do(SU_KIEN.get(loai, f"nhận lệnh dừng số {loai}"), co_y=loai in (5, 6))
-    return False  # để nơi nhận kế tiếp tắt êm
-
-
 def nghe_lenh_tat() -> None:
     """Uvicorn tắt êm khi nhận tín hiệu rồi phát lại tín hiệu đó. Nhận nốt ở đây để còn kịp ghi mã thoát."""
-    win32api.SetConsoleCtrlHandler(_su_kien, True)
-    for s in (signal.SIGINT, signal.SIGTERM, signal.SIGBREAK):
-        signal.signal(s, lambda *_: None)
+    he_may.nghe_tat(lambda vi_sao, theo_may: ghi_ly_do(vi_sao, co_y=theo_may))
 
 
 def _tat(ma: int, vi_sao: str) -> None:
@@ -65,7 +51,7 @@ def bao_lan_tat() -> None:
     if not lan or lan["pid"] != os.getpid() or not lan["chua_bao"]:
         return
     chu_ = kho.mot("", "SELECT ma FROM nguoi WHERE la_chu=1")
-    vao_may = canh.luc_dang_nhap()
+    vao_may = he_may.luc_dang_nhap()
     ke = [x for x in lan["chua_bao"] if x["thoi"] or x["luc"] > vao_may]
     if ke and chu_ and (nao := nguoi.bo_nao_cua(chu_["ma"])):
         cuoi, gio = ke[-1], lambda t: time.strftime("%H:%M" if time.time() - t < 43200 else "%H:%M ngày %d/%m", time.localtime(t)).removeprefix("0")
@@ -76,37 +62,15 @@ def bao_lan_tat() -> None:
         bao.gui(nao[0]["ma"], chu_["ma"], "ket_qua", "Zero vừa tự mở lại" if tu_mo else "Lần trước Zero tắt ngoài ý muốn", cau, viec="may-nay/", ma=f"tat-{cuoi['luc']:.3f}")
         nhat_ky.ghi("", "Mở lại", cau)
     elif not ke:
-        nhat_ky.ghi("", "Mở lại", "Lần trước Zero tắt theo Windows (đăng xuất, tắt máy hay khởi động lại).")
+        nhat_ky.ghi("", "Mở lại", "Lần trước Zero tắt theo máy (đăng xuất, tắt máy hay khởi động lại).")
     if chu_:
         canh.ghi(kho.goc, canh.doc(kho.goc) | {"chua_bao": []})
 
 
-# ---------- mở cùng Windows ----------
-
-
-def _tep() -> Path:
-    goc = os.environ.get("ZERO_KHOI_DONG") or Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup"
-    return Path(goc) / "Zero.lnk"
-
-
-def dang_bat() -> bool:
-    return _tep().exists()
+# ---------- mở cùng máy ----------
+dang_bat = he_may.dang_mo_cung
 
 
 def dat(bat: bool) -> None:
-    if not bat:
-        _tep().unlink(missing_ok=True)
-    else:
-        lenh = Path(__file__).resolve().parent.parent / "Zero.cmd"
-        pythoncom.CoInitialize()
-        try:
-            tat = pythoncom.CoCreateInstance(shell.CLSID_ShellLink, None, pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink)  # WScript.Shell làm mất dấu tiếng Việt trong đường dẫn
-            tat.SetPath(str(lenh))
-            tat.SetWorkingDirectory(str(lenh.parent))
-            tat.SetShowCmd(THU_NHO)
-            tat.SetArguments(f'--khong-mo --cong {luot.cong} --goc "{kho.goc}"')
-            tat.SetDescription("Mở Zero cùng Windows")
-            tat.QueryInterface(pythoncom.IID_IPersistFile).Save(str(_tep()), 0)
-        finally:
-            pythoncom.CoUninitialize()
-    nhat_ky.ghi("", "Mở cùng Windows", "bật" if bat else "tắt")
+    he_may.dat_mo_cung(bat, luot.cong, kho.goc)
+    nhat_ky.ghi("", f"Mở cùng {he_may.TEN}", "bật" if bat else "tắt")

@@ -250,21 +250,6 @@ def test_cau_mau_bam_la_mo_cuoc_moi_co_san_cau_chua_gui(p, tam, hang):  # noqa: 
     assert len(tam.goi("GET", "/api/hoi-thoai")) == truoc
 
 
-def test_don_bot_cong_cu_nam_trong_ba_cham_va_chi_nhac_khi_nhieu(p, tam, hang):  # noqa: F811
-    mo(tam, hang, "Kho hàng")
-    assert tam.goi("GET", "/api/bo-cong-cu")["nhieu"] is False
-    p.goto("/#/ung-dung")
-    p.locator(".kho-muc").first.wait_for()
-    expect(p.get_by_role("navigation", name="Các phần của Ứng dụng")).to_have_count(0)
-    p.get_by_role("button", name="Việc khác ở trang này").click()
-    p.get_by_role("menuitem", name="Dọn bớt công cụ").click()
-    expect(p.get_by_role("heading", name="Dọn bớt công cụ")).to_be_visible()
-    p.get_by_role("link", name="Về Ứng dụng").click()
-    expect(p.get_by_role("heading", name="Của tiệm")).to_be_visible()
-    mo(tam, hang, "ERP", "nhieu")
-    assert tam.goi("GET", "/api/bo-cong-cu")["nhieu"] is True
-
-
 def test_the_can_anh_chi_va_chuong_sua_duoc_tai_cho(p, tam, hang, gio):  # noqa: F811
     k = noi(tam, hang, "KiotViet")
     gio.dat("Xem doanh thu ở KiotViet", ten="Báo cáo sáng")

@@ -76,7 +76,7 @@ def test_che_trong_chat_dung_dieu_da_dan_thi_cung_tinh(hoa):
 
 
 def test_chay_ca_bo_ca_dem_dat_va_nhac_khi_doi_model(hoa):
-    assert "Chưa có bài học" in hoa.goi("POST", "/api/bai-hoc/thu-het", ma=409)["loi"]
+    assert "Chưa có quy định" in hoa.goi("POST", "/api/bai-hoc/thu-het", ma=409)["loi"]
     for loi in ("Giá phở", "bao nhiêu"):
         sua(hoa, loi)
     sua(hoa, "Không bao giờ có trong câu trả lời", cau="Giá bún?")

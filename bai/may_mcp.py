@@ -14,6 +14,7 @@ TRONG = {"type": "object", "properties": {}}
 CONG_CU = [{"name": "doanh_thu", "description": "Doanh thu theo ngày", "inputSchema": TRONG, "annotations": {"readOnlyHint": True}},
            {"name": "xoa_don", "description": "Xoá hẳn một đơn", "inputSchema": TRONG}]
 if "--hop-thu" in sys.argv:
+    CONG_CU.append({"name": "tim_thu", "description": "Tìm thư trong hộp thư", "inputSchema": {"type": "object", "properties": {"q": {"type": "string"}}}, "annotations": {"readOnlyHint": True}})
     CONG_CU += [{"name": "hop_thu_moi", "description": "Đọc các thư mới trong hộp thư", "inputSchema": TRONG}, {"name": "gui_email", "description": "Gửi một email", "inputSchema": TRONG},
                 {"name": "dang_bai", "description": "Đăng một bài lên trang", "inputSchema": TRONG},
                 {"name": "xuat_hoa_don", "description": "Xuất hóa đơn", "inputSchema": {"type": "object", "properties": {"so_tien": {"type": "number", "description": "đơn vị nghìn đồng"}}}}]

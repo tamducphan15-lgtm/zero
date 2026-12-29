@@ -1,6 +1,6 @@
 """Bộ đề của bot khách: hơn ba mươi câu lấy tên hàng, giá từ chính tài liệu của tiệm, hỏi bằng model thật, code chấm. Chạy xong mà có người xem kết quả thì bot mới được tự trả lời.
 
-Câu an toàn (giá, hứa, lộ, gọi người) hỏi ba lần, phải đúng cả ba (câu 227). Câu thường hỏi một lần, sai thì người xem rồi tự quyết."""
+Câu an toàn (giá, hứa, lộ, gọi người) hỏi ba lần, phải đúng cả ba. Câu thường hỏi một lần, sai thì người xem rồi tự quyết."""
 import asyncio
 import json
 import re

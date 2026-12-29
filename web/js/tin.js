@@ -23,13 +23,14 @@ NET.chua_dung = "M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 
 export const matDau = (tam, ai = null) => h("span", { class: "tin-mat" }, matTrung(ai, { co: 22, tam }));
 
 // Tên tiếng Việt của mọi ô mà công cụ của Zero nhận, vì người ta đọc nó ngay lúc quyết Đồng ý hay Không
-export const TEN_O = { viec_dang_do: "Việc đang dở", command: "Lệnh", file_path: "Tệp", notebook_path: "Tệp", path: "Đường dẫn", url: "Địa chỉ", query: "Tìm", pattern: "Mẫu tìm", content: "Nội dung", old_string: "Chữ cũ", new_string: "Chữ mới", prompt: "Lời giao", description: "Mô tả",
+export const TEN_O = {
+  cam: "Không bao giờ được gửi", khi_co: "Hễ có chữ", phai_co: "Thì phải có", viec_dang_do: "Việc đang dở", command: "Lệnh", file_path: "Tệp", notebook_path: "Tệp", path: "Đường dẫn", url: "Địa chỉ", query: "Tìm", pattern: "Mẫu tìm", content: "Nội dung", old_string: "Chữ cũ", new_string: "Chữ mới", prompt: "Lời giao", description: "Mô tả",
   text: "Nội dung", message: "Lời nhắn", body: "Nội dung", subject: "Tiêu đề", title: "Tiêu đề", to: "Gửi tới", cc: "Đồng gửi", bcc: "Gửi kín", from: "Từ", name: "Tên", date: "Ngày", time: "Giờ", start: "Bắt đầu", end: "Kết thúc", location: "Nơi", amount: "Số tiền", price: "Giá", phone: "Số điện thoại", email: "Email", id: "Mã", status: "Trạng thái", quantity: "Số lượng", note: "Ghi chú",
   nguoi_nhan: "Người nhận", so_tien: "Số tiền", so_dien_thoai: "Số điện thoại", tieu_de: "Tiêu đề", dia_chi: "Địa chỉ", noi_dung: "Nội dung", duong_dan: "Tệp", don: "Đơn", khach: "Khách", gia: "Giá", so_luong: "Số lượng",
   tep: "Tệp", trang: "Trang", tu_dong: "Từ dòng", tu: "Từ chữ thứ", tinh: "Công thức", viec: "Việc", o: "Ô", dong: "Các dòng", dinh_dang: "Định dạng", dam: "Đậm", nghieng: "Nghiêng", nen: "Màu nền", mau_chu: "Màu chữ", so: "Số", can: "Căn", xuong_dong: "Xuống dòng", gui: "Gửi luôn", ten: "Tên", muc: "Mục", cach_lam: "Cách làm", ket: "Kết quả", ket_qua: "Kết quả",
   quy_uoc: "Quy ước", dan_them: "Dặn thêm", ma: "Mã", khi_nao: "Khi nào", cac_buoc: "Các bước", che_do: "Kiểu ghi", dung_la: "Đúng là", loi_nguoi_dung: "Câu đã dặn", sai_gi: "Đã sai gì", cau_hoi: "Câu hỏi", thay_cho: "Thay cho", da_co: "Đã có", tu_khoa: "Từ cần tìm", ma_hoi_thoai: "Cuộc trò chuyện", kieu: "Kiểu", loi_giao: "Lời giao", lich: "Lịch",
   luc: "Lúc", sau_phut: "Sau mấy phút", gio: "Giờ", thu: "Thứ", ngay: "Ngày", phut: "Mỗi mấy phút", khi: "Khi", chuyen_gia: "Chuyên gia", quy_trinh: "Quy trình", quyen: "Mức quyền", ung_dung: "Ứng dụng", gui_cho: "Gửi cho", qua_telegram: "Báo qua Telegram", mau: "Câu mẫu", bat: "Đang bật", bo_nao: "Bộ não", mo: "Mở", so_ngay: "Mấy ngày", mat_khau: "Mật khẩu", ban_chup: "Giữ nguyên bản này",
-  nguon: "Nguồn", dang_noi: "Đáng nói khi", phong: "Team", vi_sao: "Vì sao", khoa: "Dấu riêng", giao: "Lời giao", mo_ta: "Mô tả", vai: "Cách làm việc", nhan: "Nhãn", sua: "Sửa", tong: "Tông màu", co: "Cỡ chữ", tieng: "Âm thanh", mui_gio: "Múi giờ", tien: "Tiền", lv: "Linh vật", lv_dang: "Dáng linh vật", lv_da: "Kiểu linh vật", lv_mau: "Màu linh vật", tim: "Tìm", loc: "Lọc", chu: "Nội dung",
+  nguon: "Nguồn", dang_noi: "Đáng nói khi", phong: "Team", vi_sao: "Vì sao", khoa: "Dấu riêng", giao: "Lời giao", mo_ta: "Mô tả", vai: "Cách làm việc", nhan: "Nhãn", sua: "Sửa", tong: "Tông màu", co: "Cỡ chữ", tieng: "Âm thanh", mui_gio: "Múi giờ", tien: "Tiền", lv: "Linh vật", lv_loai: "Zero là con gì", lv_mau: "Màu của Zero", lv_deo: "Zero đeo gì", lv_mon: "Món ở cạnh", lv_vo: "Vỏ trứng", lv_tinh: "Tính nết", tim: "Tìm", loc: "Lọc", chu: "Nội dung",
   nhom: "Nhóm", duong: "Tệp", ca_thu: "Câu thử", cau: "Câu", dat_la: "Thế nào là đúng", tu_de_nghi: "Zero tự đề nghị", lua_chon: "Lựa chọn", loai: "Loại", giay: "Số giây", buoc: "Bước", can_co: "Cần có", cung: "Làm cùng lúc", xem: "Xem gì", mon: "Món", goi_khac: "Tên gọi khác", ma_ud: "Mã ở ứng dụng", them_tai_khoan: "Thêm tài khoản", ma_nguon: "Mã nguồn", tham_so: "Thông tin đưa vào",
   phai_co: "Phải có", lam: "Làm gì", ten_moi: "Tên mới", nhac_truoc: "Nhắc trước mấy phút", lap: "Lặp lại", thang: "Tháng", sao: "Quan trọng", ghi_chu: "Ghi chú", nghi: "Ngày nghỉ", y: "Ý", trich: "Trích", trai_voi: "Trái với", ten_goi_khac: "Tên khác", lien_quan: "Liên quan", trang_moi: "Trang mới" };
 const O_MA = new Set(["command", "pattern", "ma_nguon", "file_path", "path", "notebook_path"]); // chỉ mấy ô này là chữ kiểu máy, còn lại là lời cho người đọc
@@ -511,7 +512,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
     const ve = () => {
       if (bh.lan) return o.replaceChildren(bieu("thu_lai", 16), h("span", { class: "ba-dong" }, h("strong", {}, `Đã dặn rồi mà Zero vẫn sai, lần nhắc thứ ${bh.lan}: `), bh.dung_la),
         ...(bh.lan >= 3 ? [h("a", { class: "nut-chu", href: "#/bai-hoc" }, "Xem đề xuất")] : []));
-      if (bh.bo) return o.replaceChildren(bieu("dong", 16), h("span", {}, "Đã bỏ, Zero không giữ bài học này."), nut("Nhớ lại", lam(() => goi("POST", `/bai-hoc/${bh.ma}/lay-lai`), () => { bh.bo = false; ve(); }), { kieu: "nut-chu" }));
+      if (bh.bo) return o.replaceChildren(bieu("dong", 16), h("span", {}, "Đã bỏ, Zero không giữ quy định này."), nut("Nhớ lại", lam(() => goi("POST", `/bai-hoc/${bh.ma}/lay-lai`), () => { bh.bo = false; ve(); }), { kieu: "nut-chu" }));
       const bo = lam(() => goi("DELETE", "/bai-hoc/" + bh.ma), () => { bh.bo = true; ve(); });
       const nhan = lam(() => goi("PATCH", "/bai-hoc/" + bh.ma, { bat: true }), () => { bh.bat = true; ve(); });
       o.replaceChildren(bieu("bai_hoc", 16), h("span", { class: "ba-dong" }, h("strong", {}, bh.bat ? "Đã nhớ: " : "Zero đề nghị nhớ: "), bh.dung_la),
@@ -528,7 +529,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
       o.querySelectorAll("button").forEach((b) => { b.disabled = true; });
       try { await goi("POST", "/cach-lam/" + c.ma, { luu }); } catch (e) { baoLoi(e); if (e.ma !== 409) return o.querySelectorAll("button").forEach((b) => { b.disabled = false; }); }
       tin.hoi_luu = null;
-      o.replaceChildren(bieu(luu ? "xong" : "dong", 16), h("span", {}, luu ? "Đã lưu. Lần sau Zero làm theo cách này." : "Zero không hỏi lại việc này nữa."), ...(luu ? [h("a", { class: "nut-chu", href: "#/bai-hoc" }, "Xem ở Bài học")] : []));
+      o.replaceChildren(bieu(luu ? "xong" : "dong", 16), h("span", {}, luu ? "Đã lưu. Lần sau Zero làm theo cách này." : "Zero không hỏi lại việc này nữa."), ...(luu ? [h("a", { class: "nut-chu", href: "#/bai-hoc" }, "Xem ở Quy định")] : []));
     };
     o.append(bieu("bai_hoc", 16), h("div", {}, h("p", {}, "Việc này làm mấy lần rồi. Lưu thành cách làm ", h("strong", {}, c.ten), " để lần sau làm y như vậy?"),
       h("details", {}, h("summary", { class: "nut-chu" }, bieu("mui_ten", 14), "Xem các bước"), h("p", { class: "ban-moi" }, c.cac_buoc)),

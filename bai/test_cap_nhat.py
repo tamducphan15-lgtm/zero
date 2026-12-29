@@ -109,6 +109,18 @@ def test_da_qua_bai_kiem_luc_ghi_thi_khong_chay_lai_chi_mo_thu(hai_kho, hook):
     assert viet.da_chay()[1:] == ["bai", f"mo {sys.prefix}"]
 
 
+def test_ban_cong_khai_khong_mang_bai_kiem_van_cap_nhat_duoc(hai_kho):
+    """Máy người lạ không có bộ bài kiểm: lời ghi của bản phát hành nói đã qua mấy bài, Zero chỉ còn mở thử trên dữ liệu của máy đó."""
+    viet, may = hai_kho
+    viet("bản 2")
+    kho_git.git(viet.xa, "commit", "-q", "--amend", "-m", "Zero 1.1", "-m", "Đã qua 3000 bài kiểm.")
+    t = cap_nhat.tinh_hinh(may)
+    assert t["moi"] == ["Zero 1.1"] and t["da_kiem"]["so"] == 3000
+    buoc = []
+    cap_nhat.kiem(t["den"], may, buoc.append)
+    assert not [b for b in buoc if "bài kiểm" in b]
+
+
 def test_da_qua_bai_kiem_ma_khong_mo_duoc_du_lieu_cua_may_nay_thi_khong_dat(hai_kho, hook):
     viet, may = hai_kho
     hook()

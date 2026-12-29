@@ -412,24 +412,24 @@ def dat_hoi_truoc(ma: str, ten: str, hoi_truoc: bool = can(), _: dict = Depends(
     return {}
 
 
-# ---------- bài học ----------
+# ---------- quy định ----------
 @app.get("/api/bai-hoc")
 def ds_bai_hoc(n: dict = Depends(ai), b: str = Depends(bo)):
     return hoc.danh_sach(b, n["ma"])
 
 
 def _bai_cua(ma: str, n: dict = Depends(ai), b: str = Depends(bo)) -> str:
-    """Bài học chung của bộ não, hay của một chuyên gia, thì chỉ Chủ, Quản lý đổi được. Bài của riêng ai thì người đó đổi."""
+    """Quy định chung của bộ não, hay của một chuyên gia, thì chỉ Chủ, Quản lý đổi được. Bài của riêng ai thì người đó đổi."""
     cua = hoc.lay(b, n["ma"], ma)["nguoi"]
     if not la_quan_ly(b, n) and (not cua or kho.mot(b, "SELECT 1 FROM chuyen_gia WHERE ma=?", cua)):
-        raise Loi("Bài học này áp cho cả bộ não nên chỉ Chủ hay Quản lý đổi được.", "Thấy chưa đúng thì nhắn Chủ xem lại.", 403)
+        raise Loi("Quy định này áp cho cả bộ não nên chỉ Chủ hay Quản lý đổi được.", "Thấy chưa đúng thì nhắn Chủ xem lại.", 403)
     return ma
 
 
 @app.patch("/api/bai-hoc/{ma}")
-def sua_bai_hoc(khi_nao: str | None = tuy(), dung_la: str | None = tuy(), bat: bool | None = tuy(), giu: bool | None = tuy(), ma: str = Depends(_bai_cua), n: dict = Depends(ai),
+def sua_bai_hoc(khi_nao: str | None = tuy(), dung_la: str | None = tuy(), bat: bool | None = tuy(), giu: bool | None = tuy(), khoa: dict | None = tuy(), ma: str = Depends(_bai_cua), n: dict = Depends(ai),
                 b: str = Depends(bo)):
-    return hoc.sua(b, n["ma"], ma, khi_nao=khi_nao, dung_la=dung_la, bat=bat, giu=giu)
+    return hoc.sua(b, n["ma"], ma, khi_nao=khi_nao, dung_la=dung_la, bat=bat, giu=giu, khoa=khoa)
 
 
 @app.delete("/api/bai-hoc/{ma}")

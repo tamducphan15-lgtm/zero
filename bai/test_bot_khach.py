@@ -7,7 +7,8 @@ from datetime import datetime, timedelta
 import pytest
 from test_khach import ban, cuoc, doi, ds, gui, hang, nao, noi  # noqa: F401
 
-from zero import ghi_chu, kho, kiem_khach
+from zero import ghi_chu, hoc, kho, kiem_khach
+from zero.loi import Loi
 from zero.mang import bo_de_bot, bot_khach, cong_su, don_khach, khach
 
 BANG_GIA = """# Bảng giá
@@ -154,6 +155,23 @@ def test_gia_sai_thi_model_chinh_viet_lai_van_sai_thi_khong_gui_ma_goi_nguoi(tam
     x.nhan("alo shop đáp: Dạ em đây ạ")
     time.sleep(0.4)
     assert len(x.tra()) == 1  # đang đợi người thì bot không chen vào
+
+
+def test_quy_dinh_co_khoa_giu_ca_tin_tu_gui_cho_khach(bot, khach_moi, nao):  # noqa: F811
+    """Dặn một lần trong chat là bot khách cũng phải theo: viết lại cho đúng, vẫn phạm thì không gửi mà gọi người."""
+    q = hoc.them(nao, "Khi trả lời khách", "Đừng khoe bán đúng giá niêm yết", khoa={"cam": ["đúng giá niêm yết"]})
+    try:
+        bot["bat"]()
+        k = khach_moi()
+        k.nhan("Áo thun cotton đáp: Dạ áo thun cotton 150.000đ, bán đúng giá niêm yết ạ | Dạ áo thun cotton 150.000đ ạ")
+        assert k.tra()[0].endswith("Dạ áo thun cotton 150.000đ ạ") and "niêm yết" not in k.tra()[0]
+        c = k.cuoc()
+        with pytest.raises(Loi, match="phạm quy định"):  # đường gửi nào của Zero cũng qua cùng một cửa
+            asyncio.run(khach.gui(nao, c["ma"], "Dạ bên em bán đúng giá niêm yết ạ", vai="bot"))
+        with pytest.raises(Loi, match="số thẻ"):
+            asyncio.run(khach.gui(nao, c["ma"], "Dạ chuyển vào thẻ 4111 1111 1111 1111 ạ", vai="bot"))
+    finally:
+        hoc.dat_xoa(nao, "", q["ma"], True)
 
 
 def test_khong_biet_thi_noi_chua_ro_khieu_nai_thi_goi_nguoi_ngay(bot, khach_moi):

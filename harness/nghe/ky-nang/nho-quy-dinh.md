@@ -1,23 +1,18 @@
 # Nhớ quy định
 
-Để người dùng không phải nhắc lần thứ hai. Mọi thứ ghi ở đây là phần riêng, không ghi vào `_skill/mac-dinh/`.
+Để người dùng không phải nhắc lần thứ hai. Ghi bằng `nho_bai_hoc`, người dùng xem và sửa ở trang Quy định.
 
-1. Đọc `QUY-DINH.md` gốc và của việc liên quan, và `../canh-giu/so --chuyen "từ khoá"`: điều này đã được dặn chưa?
+1. Xem danh sách quy định đang có, và `tim_hoi_thoai_cu`: điều này đã được dặn chưa?
 2. **Chọn bậc cao nhất dùng được**, theo nguyên lý `dua-bai-hoc-vao-cau-truc`:
-   1. **Không sai được nữa.** Giá riêng, địa chỉ, hạn mức của một khách: sửa thẳng trong bảng ở `_du-lieu/`, theo nguyên lý `dat-du-lieu-dung-hinh`.
-   2. **Máy chặn.** Nhận ra được bằng chữ, và đã sai lần hai, hoặc người dùng nói là không bao giờ được sai. Thêm khoá vào cuối dòng quy định:
-      - `[khoá: cấm "hoàn tiền 100%", "bao đậu"]`
-      - `[khoá: có "báo giá" thì phải có "hiệu lực 15 ngày"]`
-   3. **Bắt được.** Thêm vào mục kiểm hoặc mục `Hay sai` trong tờ kiểm của việc đó.
-   4. **Dặn.** Một dòng `- ...`, đọc riêng vẫn hiểu, kèm lý do nếu họ có nói. Đã dặn mà còn sai thì thêm một ví dụ sai vào chính dòng đó.
-3. Chỗ đặt: việc nào cần thì ở việc đó. Nhiều việc cùng cần thì ở gốc. Trái một quy định ở trên thì ghi `(thay cho: nguyên văn quy định cũ)`. Quy định ở trên ghi "tuyệt đối" thì không thay được, nói với họ.
-4. Có thời hạn thì ghi đủ ngày, tháng, năm, như `đến hết 31/12/2026`. Nhờ vậy máy tự báo khi qua ngày. Họ nói thiếu năm mà không rõ thì hỏi.
-5. Đã có quy định nói cùng chuyện thì sửa dòng đó, đừng thêm dòng thứ hai.
-6. Quy định do bạn tự nghĩ ra thì hỏi trước khi ghi. Người dùng dặn thì ghi luôn.
-7. Mở lại tệp, đọc dòng vừa ghi.
+   1. **Không sai được nữa.** Giá riêng, địa chỉ, hạn mức của một khách: sửa thẳng trong bảng ở tài liệu gốc, theo nguyên lý `dat-du-lieu-dung-hinh`.
+   2. **Máy chặn.** Nhận ra được bằng chữ, và đã sai lần hai, hoặc người dùng nói là không bao giờ được sai. Điền ô `cam`: các cụm chữ không được có trong thứ gửi đi, như "hoàn tiền 100%", "bao đậu". Hoặc ô `khi_co` và `phai_co`: có "báo giá" thì phải có "hiệu lực 15 ngày".
+   3. **Dặn.** Một câu, đọc riêng vẫn hiểu, kèm lý do nếu họ có nói. Đã dặn mà còn sai thì thêm một ví dụ sai vào chính câu đó.
+3. Có thời hạn thì ghi đủ ngày, tháng, năm, như `đến hết 31/12/2026`. Nhờ vậy Zero tự báo khi qua ngày. Họ nói thiếu năm mà không rõ thì hỏi.
+4. Đã có quy định nói cùng chuyện thì thay dòng đó bằng ô `thay_cho`, đừng thêm dòng thứ hai. Quy định có máy chặn, hay ghi "tuyệt đối", thì thẻ tự hiện để người dùng bấm.
+5. Quy định do bạn tự nghĩ ra thì hỏi trước khi ghi. Người dùng dặn thì ghi luôn.
 
-*Người dùng cho phép gửi thẳng cho ai ("anh Tuấn thì cứ gửi luôn"), hay cấm gửi cho ai: đó là mức quyền của người đó, không phải quy định. Đừng ghi vào tệp. Gọi công cụ đổi mức, thẻ xác nhận tự hiện.
+Người dùng cho phép gửi thẳng cho ai ("anh Tuấn thì cứ gửi luôn"), hay cấm gửi cho ai: đó là mức quyền của người đó, không phải quy định. Gọi `muc_gui`.
 
-Khoá so đúng chữ, không hiểu nghĩa: cấm "hoàn tiền 100%" thì "trả lại toàn bộ" vẫn lọt. Giới hạn bằng số như giảm tối đa 8% không khoá được, người soi trước khi gửi sẽ giữ. Nói điều này khi họ tưởng khoá rồi là yên tâm.
+Máy chặn so đúng chữ, không hiểu nghĩa: cấm "hoàn tiền 100%" thì "trả lại toàn bộ" vẫn lọt. Giới hạn bằng số như giảm tối đa 8% không chặn được bằng chữ, chỉ dặn được. Nói điều này khi họ tưởng chặn rồi là yên tâm.
 
-**Trả lời:** đã nhớ câu gì, dùng cho việc nào, giữ bằng cách nào, thay câu nào.
+**Trả lời:** đã nhớ câu gì, máy có chặn không, thay câu nào.

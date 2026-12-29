@@ -1,6 +1,5 @@
-"""Phần canh của harness: cổng gửi, sổ, quy định có khoá, bản cũ, soát mỗi ngày. Không mở Zero, không gọi model."""
+"""Phần canh của harness: cổng gửi, sổ, quy định có khoá, thông tin nhạy cảm, soát mỗi ngày. Không mở Zero, không gọi model."""
 import json
-import os
 import re
 import threading
 import time
@@ -16,23 +15,18 @@ GUI = "mcp__v__send_mail"
 
 class May:
     def __init__(self, tam):
-        self.viec, self.nha, self.n = tam / "tep", tam / "canh", 0
+        self.nha, self.n = tam / "canh", 0
         self.muc = {"email:tuan@nha.example": "toan_quyen"}  # người dùng đã chọn trên trang
-        (self.viec / "ban-hang/_du-lieu").mkdir(parents=True)
-        self.ghi("ban-hang/QUY-DINH.md", "# Bán hàng\nKhi nào: báo giá\n\n- Hiệu lực 15 ngày.\n")
-        self.ghi("ban-hang/_du-lieu/khach.csv", "Hạnh,hanh@anphat.example\n")
-        self.ghi("QUY-DINH.md", '# Quy định\n\n- Tuyệt đối không hứa hoàn tiền. [khoá: cấm "hoàn tiền 100%"]\n- Ghi thời hạn. [khóa: có "báo giá" thì phải có "hiệu lực 15 ngày"]\n- Xưng em.\n')
-        self.canh = Canh(self.viec, self.nha)
+        self.tep = {"khach.csv": "Hạnh,hanh@anphat.example"}
+        self.quy_dinh = ['- Tuyệt đối không hứa hoàn tiền. [khoá: cấm "hoàn tiền 100%"]', '- Ghi thời hạn. [khoá: có "báo giá" thì phải có "hiệu lực 15 ngày"]', "- Xưng em."]
+        self.canh = Canh(self.nha)
 
-    def ghi(self, ten, chu, them=False):
-        p = self.viec / ten
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text((p.read_text("utf-8") if them else "") + chu, "utf-8")
-        return p
+    def tim_tep(self, chu):
+        return next((t for t, c in self.tep.items() if chu in c), "")
 
     def xin(self, vao, ma=None, cong_cu=GUI, luot=None, **them):
         self.n += 1
-        return self.canh.xin("s1", luot or f"l{self.n}", ma or f"t{self.n}", cong_cu, vao, kenh="v", muc_cua=self.muc.get, **them)
+        return self.canh.xin("s1", luot or f"l{self.n}", ma or f"t{self.n}", cong_cu, vao, kenh="v", muc_cua=self.muc.get, quy_dinh=self.quy_dinh, tim_tep=self.tim_tep, **them)
 
     def gui(self, to, chu, bam=True, tra="OK", **them):
         """Xin gửi; phải hỏi thì người bấm; được chạy thì máy chủ trả lời `tra`."""
@@ -51,10 +45,10 @@ class May:
             x = json.loads(d)
             ra.append(json.dumps(x | {"luc": str(datetime.fromisoformat(x["luc"]) - timedelta(days=ngay))}, ensure_ascii=False))
         p.write_text("\n".join(ra) + "\n", "utf-8")
-        self.canh = Canh(self.viec, self.nha)
+        self.canh = Canh(self.nha)
 
-    def mo(self, phien="s1", nho="chào"):
-        return self.canh.mo_luot(phien, nho)
+    def mo(self, phien="s1", nho="chào", **them):
+        return self.canh.mo_luot(phien, nho, self.quy_dinh, **them)
 
 
 @pytest.fixture
@@ -62,10 +56,25 @@ def m(tmp_path):
     return May(tmp_path)
 
 
-def test_dau_luot_biet_viec_nguon_va_so(m):
-    dau = m.mo()
-    for x in ("Bây giờ là", "ban-hang/: Bán hàng", "Khi nào: báo giá", "ban-hang/_du-lieu/khach.csv", "chưa từng gửi"):
-        assert x in dau
+def test_dau_luot_ke_viec_vua_gui_cua_chinh_nguoi_do(m):
+    assert m.mo() == "", "chưa có gì đáng nói thì không nói"
+    m.gui("hanh@anphat.example", "chào", ai="lan")
+    assert "hanh@anphat.example" in m.mo(ai="lan") and "hanh@" not in m.mo(ai="tuan")
+    assert m.canh.so.ke_viec("hanh", "lan") and not m.canh.so.ke_viec("hanh", "tuan")
+    assert "đã gửi tới địa chỉ này" in m.gui("hanh@anphat.example", "thư nữa", ai="lan").ly
+    assert "đã gửi tới địa chỉ này" not in m.gui("hanh@anphat.example", "thư khác", ai="tuan").ly, "không kể việc của người khác"
+
+
+def test_the_kem_khuyen_nghi(m):
+    assert m.gui("hanh@anphat.example", "chào chị").ly.startswith("Nên gửi")
+    assert m.gui("la@la.example", "chào").ly.startswith("Nên xem kỹ")
+
+
+@pytest.mark.parametrize("chu, kieu, noi", [("Thẻ của em: 4111 1111 1111 1111", "chan", "số thẻ"), ("Mã OTP là 482913", "chan", "OTP"), ("CCCD 079123456789", "hoi", "căn cước"), ("Lương tháng 12: 15.000.000", "hoi", "lương"),
+                                            ("mật khẩu email: abc123", "hoi", "mật khẩu"), ("Mật khẩu wifi: 88888888", "cho", ""), ("Số lượng 15.000.000 cái", "cho", ""), ("Chuyển vào 0071000123456 giúp em", "cho", ""), ("Tổng 17.400.000đ", "cho", "")])
+def test_thong_tin_nhay_cam_thi_khong_tu_gui_ke_ca_nguoi_toan_quyen(m, chu, kieu, noi):
+    q = m.gui("tuan@nha.example", chu)
+    assert q.kieu == kieu and noi in q.ly
 
 
 def test_gui_nguoi_ngoai_thi_hoi_va_noi_dia_chi_o_dau_ra(m):
@@ -101,7 +110,7 @@ def test_viec_hen_gio_da_duyet_thi_gui_ca_noi_chua_chon_muc_nhung_van_theo_muc_d
 
 def test_tat_ngang_luc_dang_gui_thi_noi_khong_ro_va_khong_tu_gui_lai(m):
     m.gui("tuan@nha.example", "chào anh", tra="")
-    m.canh = Canh(m.viec, m.nha)  # mở lại máy
+    m.canh = Canh(m.nha)  # mở lại máy
     assert "KHÔNG RÕ" in m.mo("s2")
     q = m.gui("tuan@nha.example", "chào anh", bam=None)
     assert q.kieu == "hoi" and "không rõ xong chưa" in q.ly, "cả người Toàn quyền cũng phải hỏi"
@@ -201,20 +210,6 @@ def test_quy_dinh_co_khoa(m):
     assert "phạm quy định" in m.gui("tuan@nha.example", "Hoàn  tiền 100% nhé").ly
     assert m.gui("hanh@anphat.example", "Báo giá ghế").kieu == "chan"
     assert m.gui("hanh@anphat.example", "Báo giá ghế, hiệu lực 15 ngày").kieu == "hoi"
-    m.ghi("QUY-DINH.md", "- Sai mẫu [khoá: abc]\n", them=True)
-    assert "sai mẫu" in m.mo()
-
-
-@pytest.mark.parametrize("cu, moi, kieu", [(' [khoá: cấm "hoàn tiền 100%"]', "", "hoi"), ("Tuyệt đối không", "Nên không", "hoi"), ("Xưng em.", "Xưng tôi.", "cho")])
-def test_noi_long_quy_dinh_thi_phai_hoi(m, cu, moi, kieu):
-    p = m.viec / "QUY-DINH.md"
-    chu = p.read_text("utf-8")
-    assert cu in chu and m.canh.sua_quy_dinh(p, chu.replace(cu, moi)).kieu == kieu
-
-
-def test_chi_hua_thi_khong_giao(m):
-    assert m.canh.truoc_giao("Đã gửi thư; giờ mình tóm tắt kết quả cho bạn.")
-    assert not m.canh.truoc_giao("Đã gửi chị Hạnh giá 5 ghế, 6.250.000 đồng.")
 
 
 def test_so_nho_loi_nho_va_cau_tra_loi(m):
@@ -222,14 +217,13 @@ def test_so_nho_loi_nho_va_cau_tra_loi(m):
     m.gui("hanh@anphat.example", "chào", tra="Hết giờ, thư có thể đã tới")
     m.canh.dong_luot("s1", "Đã gửi 5 ghế, 6.250.000 đồng.")
     assert "có thể đã tới" in m.canh.so.ke_viec("hanh")[0] and "gửi chị Hạnh giá ghế" in m.canh.so.ke_viec("hanh")[0]
-    assert "6.250.000" in m.canh.so.ke_chuyen("ghe")[0]
 
 
 def test_dong_cut_vi_tat_ngang_khong_lam_hong_so(m):
     m.mo()
     with open(m.nha / "so.jsonl", "ab") as f:
         f.write('{"luc": "2026-12-28 1'.encode())
-    m.canh = Canh(m.viec, m.nha)
+    m.canh = Canh(m.nha)
     m.gui("hanh@anphat.example", "sau khi tắt ngang")
     assert len(m.canh.so.ke_viec("hanh")) == 1
 
@@ -237,63 +231,24 @@ def test_dong_cut_vi_tat_ngang_khong_lam_hong_so(m):
 def test_nhieu_luong_cung_ghi_so(m):
     luong = [threading.Thread(target=lambda i=i: [m.canh.so.ghi("nho", phien=f"{i}", chu="x" * 500) for _ in range(40)]) for i in range(8)]
     [t.start() for t in luong], [t.join() for t in luong]
-    assert len(m.canh.so.dong()) == 320 == len(Canh(m.viec, m.nha).so.dong())
-
-
-def test_lay_lai_ban_cu_dung_tung_byte(m):
-    gia = m.viec / "ban-hang/_du-lieu/khách [mới].csv"
-    goc = "Hạnh\r\nmột\n".encode()
-    gia.write_bytes(goc)
-    m.ghi(".gitattributes", "* text eol=lf\n")
-    m.mo()
-    gia.write_text("bản giữa", "utf-8")
-    m.mo(nho="sau khi sửa")
-    gia.unlink()
-    m.mo(nho="lỡ xoá")
-    ban = m.canh.kho.cac_ban("khach [moi]")
-    assert [b["kieu"] for b in ban] == ["xoa", "sua", "moi"]
-    m.canh.kho.lay_lai(ban[0]["ma"], ban[0]["tep"])
-    assert gia.read_text("utf-8") == "bản giữa"
-    m.canh.kho.lay_lai(ban[-1]["ma"], ban[-1]["tep"])
-    assert gia.read_bytes() == goc
-    with pytest.raises(FileNotFoundError):
-        m.canh.kho.lay_lai("HEAD", "../ngoai.txt")
-
-
-def test_ban_rieng_duoc_ke_va_dung_thay_ban_mac_dinh(m):
-    assert "Gửi đi" in nghe.mo("gui-di", m.viec)
-    m.ghi("_skill/rieng/gui-di.md", "Khi nào: gửi thư\nThay cho: gui-di\nCách của tôi")
-    assert "Cách của tôi" in nghe.mo("gui-di", m.viec) and "Thay cho: gui-di" in m.mo()
-    with pytest.raises(KeyError):
-        nghe.mo("../../QUY-DINH", m.viec)
+    assert len(m.canh.so.dong()) == 320 == len(Canh(m.nha).so.dong())
 
 
 def test_soat_moi_ngay_va_bao_tri_moi_tuan(m):
-    assert "Đến lúc bảo trì" not in m.mo()
-    m.lui_so()
-    m.ghi("QUY-DINH.md", "- Khuyến mãi đến hết 31/01/2020.\n- Tặng cốc đến hết 01/02/2020, gia hạn đến 01/02/2099.\n", them=True)
-    cu = time.time() - 200 * 86400
-    os.utime(m.viec / "ban-hang/_du-lieu/khach.csv", (cu, cu))
+    m.quy_dinh += ["- Khuyến mãi đến hết 31/01/2020.", "- Tặng cốc đến hết 01/02/2020, gia hạn đến 01/02/2099."]
     dau = m.mo()
-    assert dau.count("31/01/2020") == 2 and "Người dùng chưa biết" in dau and "Tặng cốc" not in dau
-    assert "Đến lúc bảo trì" in dau and "sáu tháng" in dau
+    assert dau.count("31/01/2020") == 2 and "Người dùng chưa biết" in dau and "Tặng cốc" not in dau and "Đến lúc bảo trì" not in dau
     assert "31/01/2020" not in m.mo(), "trong ngày đã soát thì thôi"
     m.lui_so()
-    m.ghi("QUY-DINH.md", "- Tặng nón đến hết 02/02/2020.\n", them=True)
+    m.quy_dinh.append("- Tặng nón đến hết 02/02/2020.")
     dau = m.mo()
-    assert "31/01/2020" in dau and "31/01/2020" not in dau.split("Người dùng chưa biết")[1] and "Tặng nón" in dau.split("Người dùng chưa biết")[1]
-    assert "Đến lúc bảo trì" not in dau
+    assert "31/01/2020" not in dau.split("Người dùng chưa biết")[1].split("Đến lúc")[0] and "Tặng nón" in dau.split("Người dùng chưa biết")[1]
+    assert "quá hạn mà chưa xử lý: Khuyến mãi" in dau
+    m.lui_so()
+    assert "Đến lúc bảo trì" not in m.mo(), "mỗi tuần nhắc một lần"
     m.lui_so(8)
-    assert "vẫn chưa xử lý: quy định" in m.mo()
-
-
-def test_nguon_doi_sau_bo_kiem_thi_bao(m):
-    kiem = m.ghi("ban-hang/_skill/kiem/bao-gia.md", "giá khớp bang-gia.csv")
-    cu = time.time() - 5 * 86400
-    os.utime(kiem, (cu, cu))
-    m.ghi("ban-hang/_du-lieu/bang-gia.csv", "GX,1\n")
-    dau = m.mo()
-    assert "bang-gia.csv đã đổi" in dau and "khach.csv đã đổi" not in dau
+    m.quy_dinh = [f"- Điều {i}." for i in range(41)]
+    assert "41 quy định" in m.mo()
 
 
 def test_so_dai_van_nhanh_va_tra_ra_viec_cu(m, tmp_path):

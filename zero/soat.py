@@ -5,7 +5,7 @@ import json
 import re
 import time
 
-from . import dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, kiem, loi_dan, luot, nhat_ky, quyen
+from . import dong_co, gan_harness, hoc, hoi_thoai, ket_noi, kho, khoa, kiem, loi_dan, luot, nhat_ky, quyen
 from .loi import Loi
 from .nguoi import co_may
 
@@ -190,7 +190,7 @@ def _luot_xong(l: "luot.Luot") -> "kiem.LuotXong":
     if c := l.vet.get("sua_cach"):  # lời sửa nằm ở cách làm, không ở bài học, nên phải kể riêng kẻo tưởng Zero tự bịa
         cau += f"\n(Rồi người dùng sửa câu trả lời, từ nay phải theo: {c['dung_la']})"
     return kiem.LuotXong(cau, khoa.che(l.chu, l.bi_mat), [{**b, "ket_qua": l.du.get(b["ma"], b["ket_qua"])} for b in l.buoc.values()],
-                         l.cwd, nen, [b for hoi, b in buoc_cu if hoi == l.hoi["ma"]], l.nen)
+                         l.cwd, nen, [b for hoi, b in buoc_cu if hoi == l.hoi["ma"]], l.nen, not gan_harness.da_gui(l))
 
 
 async def _cham(l: "luot.Luot", ban: "kiem.LuotXong", nghi: list[dict]) -> dict:
@@ -212,7 +212,7 @@ def _cong_cu_ung_dung(bo_nao: str, buoc: list[dict]) -> str:
     return "\n".join(ra.values())
 
 
-async def nguoi_soat(ban: "kiem.LuotXong", nghi: list[dict], model: str, ke: str = "", bai_hoc: str = "", ten: str = "Tâm", tep_moi: list = (), vao_vet: dict | None = None, them: str = "", da_biet: str = "", trang: str = "", xung: str = "", **may) -> dict:
+async def nguoi_soat(ban: "kiem.LuotXong", nghi: list[dict], model: str, ke: str = "", bai_hoc: str = "", ten: str = "", tep_moi: list = (), vao_vet: dict | None = None, them: str = "", da_biet: str = "", trang: str = "", xung: str = "", **may) -> dict:
     """Model khác đọc câu trả lời cùng bằng chứng, trả về {dat, vi_sao, trich}. `Zero do --cham` gọi thẳng vào đây để đo chính người soát. `may`: bo_nao, vet, tru của `hoi_json`."""
     buoc = "\n".join(f"- {b['nhan']} [{ {'xong': 'xong', 'tu_choi': 'người dùng không cho, CHƯA làm'}.get(b['trang_thai'], 'HỎNG') }] "
                      f"gửi: {gon(json.dumps(b['tham_so'], ensure_ascii=False), 1500)}\n  kết quả: {gon(str(b['ket_qua']), 20_000 if b['ten'] == 'mcp__zero__viec_cua_toi' else 4000)}" for b in [*ban.truoc, *ban.buoc]) + them

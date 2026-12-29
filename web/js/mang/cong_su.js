@@ -107,7 +107,7 @@ async function veDs(goc, con) {
   const lai = async () => { quenDs(); kho = await lay(D); dem(); khung.chon(khung.el.querySelector(`[data-ma="${CSS.escape(loc)}"]`) ? loc : ""); };
   // Bấm vào thẻ là trò chuyện. Việc ít dùng hơn nằm trong nút ba chấm
   const the = (c) => h("li", { class: "the-kinh cg-the bam-duoc" + (c.ghim ? " ghim" : "") }, h("a", { class: "cg-mo", href: "#/tro-chuyen/cg." + c.ma }, anhCg(c), h("div", {}, h("strong", {}, c.ten), h("p", {}, c.mo_ta))),
-    h("div", { class: "hang" }, c.de_nghi && h("span", { class: "huy cho" }, "Có đề nghị sửa"), ...HUY.map((f) => f(c)).filter(Boolean), c.nhan.slice(0, 2).map((n) => h("span", { class: "huy" }, n)), c.nhan.length > 2 && h("span", { class: "huy", title: c.nhan.slice(2).join(", ") }, `+${c.nhan.length - 2}`),
+    h("div", { class: "hang" }, c.de_nghi && h("span", { class: "huy cho" }, "Có đề nghị sửa"), c.nhan.slice(0, 2).map((n) => h("span", { class: "huy" }, n)), c.nhan.length > 2 && h("span", { class: "huy", title: c.nhan.slice(2).join(", ") }, `+${c.nhan.length - 2}`),
       h("span", { class: "day hang" }, c.ghim && h("span", { class: "cg-ghim", title: "Đã ghim" }, bieu("sao", 16)), thucDon("Tuỳ chọn cho " + c.ten, "ba_cham", () => [["chat", "Trò chuyện", () => { location.hash = "#/tro-chuyen/cg." + c.ma; }], ["tep", "Hồ sơ và tài liệu", () => di(c.ma)],
         kho.quan_ly && ["sao", c.ghim ? "Bỏ ghim" : "Ghim lên đầu", () => goi("PATCH", `${D}/${c.ma}`, { ghim: !c.ghim }).then(lai, baoLoi)]]))));
   const theCho = (c) => h("section", { class: "the-kinh ung-dung" }, h("div", { class: "ud-ten" }, h("h2", {}, c.ten), h("span", { class: "huy cho" }, "Đợi duyệt")), h("p", {}, c.mo_ta), h("p", { class: "nho" }, `${c.ai} đề xuất.`),
@@ -128,7 +128,7 @@ async function veDs(goc, con) {
 }
 
 // Thứ các phần khác của trang góp thêm: huy hiệu trên thẻ, khối trong hồ sơ.
-export const HUY = [], KHOI = [(o, c) => khoiRieng(o, "/chuyen-gia/" + c.ma, c.ten, c.quan_ly)];
+export const KHOI = [(o, c) => khoiRieng(o, "/chuyen-gia/" + c.ma, c.ten, c.quan_ly)];
 
 async function veHoSo(goc, ma) {
   const c = await lay(`${D}/${ma}`), lai = () => { goc.replaceChildren(); return ve(goc, ma); };
@@ -142,7 +142,7 @@ async function veHoSo(goc, ma) {
   const dung = (b, co) => bam(async () => { await goi("POST", `${D}/${ma}/ban/${b.ma}`, { dung: co }); await lai(); });
   const khac = (b) => [["Tên", "ten"], ["Làm gì", "mo_ta"], ["Cách làm việc", "vai"]].filter(([, k]) => b.ban[k] !== c[k]).map(([t, k]) => [h("p", { class: "nho" }, t), h("p", { class: "ban-moi" }, b.ban[k])]);
   for (const b of c.ban.filter((x) => x.kieu === "de_nghi")) goc.append(h("section", { class: "the-kinh ung-dung" }, h("div", { class: "ud-ten" }, h("h2", {}, `${b.ai} đề nghị sửa`), h("span", { class: "huy cho" }, "Chưa dùng")), b.vi_sao && h("p", {}, b.vi_sao), khac(b),
-    h("div", { class: "hang" }, ...(KHOI.nutBan ? [KHOI.nutBan(c, b, lai)] : []), nut("Dùng bản này", dung(b, true), { kieu: "nut-xac-nhan" }), nut("Bỏ", dung(b, false)))));
+    h("div", { class: "hang" }, nut("Dùng bản này", dung(b, true), { kieu: "nut-xac-nhan" }), nut("Bỏ", dung(b, false)))));
   // Hỏi máy chủ cùng lúc, khối nào đủ chữ mới đặt vào trang: khối trên về muộn không đẩy khối dưới
   const khoi = KHOI.map((f) => { const o = h("section", { class: "the-kinh ung-dung" }); return f(o, c, lai).catch((e) => o.replaceChildren(khoiLoi(e))).then(() => o); });
   for (const o of khoi) goc.append(await o);

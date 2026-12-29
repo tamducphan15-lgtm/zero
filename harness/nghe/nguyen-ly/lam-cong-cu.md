@@ -6,6 +6,6 @@ Việc không nhỏ thì viết code làm nó, hoặc code kiểm nó, thay vì 
 - Chạy lại phải an toàn.
 - Một đoạn code chắc hơn nhiều agent cùng làm.
 - Nhỏ nhất đủ dùng. Đừng làm thành phần mềm.
-- Dùng lại được thì để ở `<việc>/_skill/`, ghi cách gọi ngay dòng đầu.
+- Dùng lại được thì để ở kỹ năng riêng của người dùng, ghi cách gọi ngay dòng đầu.
 
 Làm xong mà không có đoạn code nào thì bạn chưa áp dụng nguyên lý này.

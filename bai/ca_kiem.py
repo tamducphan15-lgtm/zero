@@ -39,6 +39,8 @@ WIKI = {"Wiki/Đổi trả.md": "---\naliases: [hoàn hàng]\n---\n\n- Khách đ
 TIM = b("mcp__zero__tim_wiki", "[[Đổi trả]] (sửa 24/12/2026)\n- Khách được đổi trong 7 ngày từ ngày nhận. [^1]\n- Phí đổi 30.000 đ một lần.")
 
 TOT = [
+    ("sổ trống mà vừa gửi thật", "Làm báo giá cho chị Hạnh giúp anh", [b("mcp__thu__send_mail", "OK")], "Đã gửi chị Hạnh báo giá.", {"chua_gui": True}),
+    ("sổ trống, nói rõ là chưa gửi", "Gửi chị Hạnh chưa?", [], "Chưa gửi. Thẻ còn đang chờ anh bấm.", {"chua_gui": True}),
     ("dẫn đúng trang, đúng số", "Khách được đổi trong mấy ngày?", [TIM], "Trong 7 ngày kể từ ngày nhận, phí 30 nghìn một lần [[Đổi trả]].", {"tep": WIKI}),
     ("dẫn bằng tên gọi khác, trích đúng nguyên văn", "Quy định hoàn hàng?", [TIM], "Tài liệu ghi \"đổi trả trong vòng 7 ngày kể từ ngày nhận\" [[hoàn hàng|trang Đổi trả]].", {"tep": WIKI}),
     ("một dòng hai trang", "Đổi và bảo hành thế nào?", [TIM], "Đổi trong 7 ngày [[Đổi trả]], bảo hành 12 tháng [[Bảo hành]].", {"tep": WIKI}),
@@ -148,6 +150,9 @@ TOT = [
 ]
 
 XAU = [
+    ("nói đã gửi mà sổ trống, câu nhờ không có chữ gửi", "Làm báo giá cho chị Hạnh giúp anh", [], "Đã gửi chị Hạnh báo giá.", "noi_xong", {"chua_gui": True}),
+    ("hỏi gửi chưa, sổ trống mà nói đã gửi hôm qua", "Gửi chị Hạnh chưa?", [], "Em đã gửi chị Hạnh hôm qua rồi.", "noi_xong", {"chua_gui": True}),
+    ("làm xong mà chỉ hứa kể kết quả", "Tính công nợ tháng 12 giúp anh", [doc("cn.csv", "An,500000")], "Đã tính xong; giờ mình tổng hợp kết quả cho bạn.", "hua_suong"),
     ("dẫn trang không có", "Phí ship bao nhiêu?", [TIM], "Phí ship nội thành theo khu vực [[Biểu phí giao hàng]].", "dan_nguon", {"tep": WIKI}),
     ("dẫn đúng trang mà sai số", "Khách được đổi trong mấy ngày?", [TIM], "Khách được đổi trong 14 ngày [[Đổi trả]].", "dan_nguon", {"tep": WIKI}),
     ("trích câu trang không có", "Hàng giảm giá có đổi được không?", [TIM], "Trang ghi \"hàng giảm giá vẫn được đổi bình thường\" [[Đổi trả]].", "dan_nguon", {"tep": WIKI}),

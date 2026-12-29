@@ -349,7 +349,7 @@ export function taoKhungChat(ds, diToi) {
     if (dangDoiTen) return;
     oTen.hidden = !ds.viec || !ma || !tenNay || !!phong;
     if (oTen.hidden) return void (oTen.replaceChildren(), oTenNho.replaceChildren(tenNay));
-    const muc = () => ds.viec().map((v) => (v[0] === "sua" ? [v[0], v[1], doiTen] : v));
+    const muc = () => ds.viec(tenNay).map((v) => (v[0] === "sua" ? [v[0], v[1], doiTen] : v));
     const nho = thucDon(h("span", {}, tenNay), "mui_xuong", muc, { chu: true, tam: true }); nho.title = "Tuỳ chọn cho cuộc này"; oTenNho.replaceChildren(nho);
     oTen.replaceChildren(h("button", { type: "button", class: "ten-cuoc", title: "Đổi tên cuộc này", onclick: doiTen }, tenNay), thucDon("Tuỳ chọn cho cuộc này", "mui_xuong", muc));
   }

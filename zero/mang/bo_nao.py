@@ -373,7 +373,7 @@ def _nhan_so(duong: Path, co_san: set[str], chu: str) -> None:
         if con.execute("PRAGMA user_version").fetchone()[0] > len(kho.NANG_SO) or any(b > len(khai[t]) for t, b in con.execute("SELECT ten, buoc FROM mang") if t in khai):
             raise Loi("Bộ não này xuất từ bản Zero mới hơn bản đang chạy.", "Cập nhật Zero rồi nhập lại.", 409)
         _bo_khoa(con)
-        rieng = "".join(f" AND nguoi NOT IN (SELECT ma FROM {b})" for b in ("chuyen_gia", "phong", "du_an") if b in bang)  # bài học, trí nhớ của chuyên gia và phòng Team ở nguyên chỗ
+        rieng = "".join(f" AND nguoi NOT IN (SELECT ma FROM {b})" for b in ("chuyen_gia", "phong", "du_an") if b in bang)  # quy định, trí nhớ của chuyên gia và phòng Team ở nguyên chỗ
         for b in {b for b, c, _ in _cot_chu(con) if c == "nguoi"}:  # người không có trên máy này thì phần của họ về tay người nhập
             con.execute(f"UPDATE OR IGNORE \"{b}\" SET nguoi=? WHERE nguoi<>'' AND nguoi NOT IN ({','.join('?' * len(co_san))}) AND nguoi NOT LIKE '%:%'{rieng}", (chu, *co_san))
         if "dieu" in bang:  # "<chuyên gia>:<người>": điều nói riêng với một chuyên gia
@@ -395,7 +395,7 @@ def _nhan_so(duong: Path, co_san: set[str], chu: str) -> None:
 
 # ---------- Chủ hỏi chéo ----------
 CONG_CU = [mt.Tool(name="hoi_bo_nao_khac", description=(
-    "Đọc một bộ não khác trên máy này: tìm trong trí nhớ, bài học, hội thoại, ghi chú và tệp ở đó, hoặc mở đủ một mục đã tìm thấy. Chỉ đọc, không sửa được gì bên đó. "
+    "Đọc một bộ não khác trên máy này: tìm trong trí nhớ, quy định, hội thoại, ghi chú và tệp ở đó, hoặc mở đủ một mục đã tìm thấy. Chỉ đọc, không sửa được gì bên đó. "
     "Câu trả lời phải nói rõ điều này lấy từ bộ não nào, ở mục nào."), inputSchema={"type": "object", "required": ["bo_nao"], "properties": {
         "bo_nao": {"type": "string", "description": "Tên bộ não cần xem."},
         "tu_khoa": {"type": "string", "description": "Vài từ khoá chính, cách nhau bằng dấu cách. Không ra thì thử từ khác."},
@@ -457,7 +457,7 @@ def _tim(ma: str, tu: list[str]) -> str:
     for d in kho.doc(ma, f"SELECT * FROM dieu WHERE xoa_luc='' AND hoi='' AND {tri_nho.BAN_XEM} ORDER BY luc DESC"):
         xet(f"Trí nhớ của {ten.get(d['nguoi'], 'người đã gỡ')}, {d['luc'][:10]}", f"{d['ten']} {d['chu']}".strip())
     for d in kho.doc(ma, "SELECT * FROM bai_hoc WHERE xoa=0 AND bat=1 ORDER BY luc DESC"):
-        xet(f"Bài học, {d['luc'][:10]}", f"{d['khi_nao']}: {d['dung_la']}")
+        xet(f"Quy định, {d['luc'][:10]}", f"{d['khi_nao']}: {d['dung_la']}")
     for d in kho.doc(ma, "SELECT t.chu, t.vai, t.luc, h.ten, h.ma, h.nguoi FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE t.chu<>'' AND h.an=0 ORDER BY t.so DESC"):
         ai_ = ten.get(d["nguoi"], "người đã gỡ")
         xet(f"Hội thoại {d['ma']} \"{d['ten']}\" của {ai_}, {d['luc'][:16].replace('T', ' ')}, {ai_ if d['vai'] == 'nguoi' else 'Zero'} nói", d["chu"])
@@ -468,7 +468,7 @@ def _tim(ma: str, tu: list[str]) -> str:
     thay.sort(key=lambda x: -x[0])
     con += max(len(thay) - 12, 0)
     return ("\n\n".join(c for _, c in thay[:12]) + (f"\n\nCòn {con} chỗ nữa khớp ít hơn hoặc cũ hơn." if con else "")
-            if thay else "Không thấy gì với các từ này. Đã xem trí nhớ, bài học, hội thoại và tệp. Thử từ khác.")
+            if thay else "Không thấy gì với các từ này. Đã xem trí nhớ, quy định, hội thoại và tệp. Thử từ khác.")
 
 
 # ---------- đường web ----------

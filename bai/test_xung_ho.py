@@ -67,7 +67,7 @@ NOI = [  # (trang, chữ phải thấy, có mở nút (i) không)
     ("viec", "Việc Zero làm thay {x}: làm ngay", True),
     ("cua-toi", "Việc {x} tự làm, lịch hẹn", True),
     ("tri-nho", "Điều Zero tự nhớ khi {x} nói ra", True),
-    ("bai-hoc", "khi {x} sửa câu trả lời. Điều về {x} thì ở Trí nhớ", True),
+    ("bai-hoc", "và điều Zero rút ra khi bị sửa. Điều về {x} thì ở Trí nhớ", True),
     ("team", "có người kiểm riêng, {x} nhận kết quả", True),
     ("quy-trinh", "thì dừng chờ {x}.", True),
     ("su-kien", "Zero tự làm việc {x} dặn sẵn", True),

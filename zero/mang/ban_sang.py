@@ -63,8 +63,15 @@ def _phu(c: dict) -> str:
             return "Còn cần việc này không?"
 
 
+def _ten_the(the: dict) -> str:
+    """Thẻ gửi thì gọi tên bằng chính lá thư, để mấy thẻ cùng một ứng dụng không giống hệt nhau."""
+    o = the["gui"]["o"] if the.get("gui") else []
+    chu = the["tham_so"].get(o[0][0]) if len(o) > 1 and len(o[0]) == 1 else ""  # có từ hai ô chữ trở lên thì ô đầu là tiêu đề
+    return bang_viec.tom_tat(chu, 90) if isinstance(chu, str) and chu.strip() else the["nhan"]
+
+
 def can_bam(b: str, nguoi: str, can: list[dict]) -> dict:
-    return {"so": len(can), "ds": [{"ma": (c.get("the") or {}).get("ma") or c.get("lan") or c["viec"], "ten": c["the"]["nhan"] if c["kieu"] == "the" else c["ten"], "phu": bang_viec.tom_tat(_phu(c), 160),
+    return {"so": len(can), "ds": [{"ma": (c.get("the") or {}).get("ma") or c.get("lan") or c["viec"], "ten": _ten_the(c["the"]) if c["kieu"] == "the" else c["ten"], "phu": bang_viec.tom_tat(_phu(c), 160),
                                    "den": f"tro-chuyen/{c['hoi_thoai']}/{c['the']['tin']}" if c["kieu"] == "the" else f"viec/{c['viec']}", "the": c.get("the")} for c in can[:DONG]]}
 
 

@@ -1,4 +1,4 @@
-"""Các phép xem chữ, không đụng tới đĩa: so quy định có khoá, tìm địa chỉ, đoán một công cụ có ra ngoài không, bắt câu trả lời chỉ có lời hứa."""
+"""Các phép xem chữ, không đụng tới đĩa: so quy định có khoá, tìm địa chỉ, đoán một công cụ có ra ngoài không."""
 import contextlib
 import datetime as dt
 import html
@@ -127,15 +127,6 @@ def ra_ngoai(cong_cu):
     return bool(set(tu) & NANG) or not any(DOC.fullmatch(t) for t in tu)
 
 
-def chi_hua(chu):
-    """Câu trả lời ngắn, kết bằng "giờ mình báo lại kết quả" rồi dừng: người dùng không nhận được gì. Đã dặn mà vẫn xảy ra, nên code giữ."""
-    chu = chu.strip()
-    if "\n" in chu or len(chu) > 330:            # có xuống dòng là đã có nội dung thật
-        return False
-    cuoi = re.split(r"[.!?;:]\s+", chu.rstrip(".!…: "))[-1].lower()
-    return bool(re.search(r"\b(đang|giờ|sẽ|xin)\b.{0,60}\b(báo|tóm tắt|tổng kết|tổng hợp|viết|soạn|ghi|trình bày)\b|ngay đây$", cuoi))
-
-
 def pham(chu: str, quy_dinh: list[str]) -> list[str]:
     """Các dòng quy định có khoá mà đoạn chữ này phạm."""
     chu = phang(chu)
@@ -165,3 +156,22 @@ def qua_han(chu: str, nay: dt.date) -> list[str]:
         if d.lstrip().startswith("- ") and han and max(han) < nay:
             ra.append(gon(d.strip("- "), 200))
     return ra
+
+
+_THE = re.compile(r"(?<![\d+])(?:\d[ -]?){12,18}\d(?!\d)")
+_LUONG = re.compile(r"(?<!\w)(?:lương|thu nhập)(?!\w).{0,40}?(?<!\d)\d{1,3}(?:[.,]?\d{3}){2,}")  # đọc chữ có dấu, kẻo "số lượng" thành "lương"
+_OTP = re.compile(r"\b(?:otp|ma xac (?:thuc|nhan|minh)|verification code)\b\D{0,25}\d{4,8}\b")
+_HOI = (("số căn cước", re.compile(r"\b(?:cccd|cmnd|can cuoc|chung minh (?:nhan dan|thu)|ho chieu|passport)\b\D{0,30}[a-z]?\d{7,12}\b")),
+        ("mật khẩu", re.compile(r"\b(?:mat khau|password|passcode)\b(?!.{0,15}wi-?fi)(?: (?:cua|dang nhap|tai khoan|email|mail)\b)*\s*(?:la|:|=)\s*\S+")),
+        ("sức khoẻ", re.compile(r"\b(?:benh an|chan doan|ket qua xet nghiem|don thuoc)\b")))
+
+
+def _luhn(so: str) -> bool:
+    return sum(sum(divmod(int(c) * (1 + i % 2), 10)) for i, c in enumerate(reversed(so))) % 10 == 0
+
+
+def nhay_cam(chu: str) -> tuple[list[str], list[str]]:
+    """(thứ không bao giờ được gửi, thứ phải có người xem rồi mới gửi) có trong đoạn chữ này. Nhận bằng chữ nên có thể sót, vì vậy chỉ là một lớp cùng với thẻ bấm."""
+    kd = khong_dau(chu)
+    cam = ["số thẻ ngân hàng"] * any(len(so := re.sub(r"\D", "", m[0])) >= 13 and so[0] in "3456" and _luhn(so) for m in _THE.finditer(chu)) + ["mã OTP"] * bool(_OTP.search(kd))
+    return cam, [ten for ten, mau in _HOI if mau.search(kd)] + ["lương"] * bool(_LUONG.search(unicodedata.normalize("NFC", chu).lower()))

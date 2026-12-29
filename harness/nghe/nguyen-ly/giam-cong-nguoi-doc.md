@@ -2,7 +2,7 @@
 
 Hai thứ làm người đọc mệt: phải lần qua nhiều nơi, và phải nhớ điều không viết ra. Cắt cả hai.
 
-- Folder chỉ chứa một folder khác thì gộp lại.
+- Thư mục chỉ chứa một thư mục khác thì gộp lại.
 - Con số nào người đọc sẽ hỏi "ở đâu ra" thì ghi nguồn ngay cạnh.
 - Điều kiện áp dụng cho cả bảng thì nói một lần ở đầu bảng.
 

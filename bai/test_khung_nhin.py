@@ -298,11 +298,11 @@ def test_moi_cuoc_ten_thang_mep_voi_ten_trang(p, tam):  # noqa: F811
 def test_ho_so_chuyen_gia_moi_tieu_de_muc_mot_kieu(p, tam):  # noqa: F811
     c = tam.goi("POST", "/api/chuyen-gia", ten="Kế toán thử", mo_ta="Sổ thu chi", vai="Làm từ số trong sổ.")
     p.goto(f"/#/chuyen-gia/{c['ma']}")
-    muc = ["Cách làm việc", "Tài liệu riêng", "Điều đã dặn", "Điều đã nhớ", "Bộ đề"]
+    muc = ["Cách làm việc", "Tài liệu riêng", "Điều đã dặn", "Điều đã nhớ"]
     for ten in muc:
         expect(p.get_by_role("heading", name=ten, exact=True)).to_be_visible()
     kieu = p.evaluate("(muc) => [...document.querySelectorAll('.trang-cot :is(h2, h3)')].filter((e) => muc.includes(e.textContent)).map((e) => { const s = getComputedStyle(e); return [s.fontFamily.split(',')[0], s.fontSize, s.fontWeight].join(); })", muc)
-    assert len(kieu) == 5 and set(kieu) == {'"Source Serif 4",20px,500'}, kieu
+    assert len(kieu) == 4 and set(kieu) == {'"Source Serif 4",20px,500'}, kieu
 
 
 def test_bang_tinh_tien_co_dau_cham_ma_thi_de_nguyen(p, tam):  # noqa: F811
@@ -389,14 +389,8 @@ def test_may_nay_gop_o_nho_va_so_dung_tren_giay(p):  # noqa: F811
     assert len(set(o.evaluate_all("(ds) => ds.map((e) => e.getBoundingClientRect().top)"))) == 1  # một hàng, không ô nào mồ côi
 
 
-@pytest.mark.parametrize("trang", ["may-nay", "chi-phi", "chat-luong"])
+@pytest.mark.parametrize("trang", ["may-nay", "chi-phi"])
 def test_trang_so_nao_so_cung_dung_tren_giay(p, trang):  # noqa: F811
-    if trang == "chat-luong":
-        def tra(r):
-            d = r.fetch().json()
-            t = {"tu": "2026-12-21", "cau": 40, "dung_ngay": 91, "sua": 4, "chan": 6, "tien": 0.44, "dem": 78}
-            r.fulfill(json=d | {"tuan": [t | {"tu": "2026-12-14"}, t], "du_cau": 10})
-        p.route("**/api/chat-luong", tra)
     p.set_viewport_size({"width": 1280, "height": 800})
     p.goto("/#/" + trang)
     so = p.locator(".cac-so")

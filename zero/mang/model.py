@@ -212,7 +212,7 @@ async def lan_luot(l):
 
 
 async def _theo_cuoc(l, ds: list[dict]) -> list[dict]:
-    """Người đang hỏi chọn model riêng cho cuộc này (câu 185), hay vừa bấm đổi model cho riêng câu này: đưa máy đó lên đầu, máy chính của bộ não thành dự phòng. Chỉ trong các máy bộ não đang dùng."""
+    """Người đang hỏi chọn model riêng cho cuộc này, hay vừa bấm đổi model cho riêng câu này: đưa máy đó lên đầu, máy chính của bộ não thành dự phòng. Chỉ trong các máy bộ não đang dùng."""
     chon = l.goc.vet.get("doi_model") or json.loads(l.goc.hoi["vet"]).get("trang", {}).get("cong_su") if l.goc.hoi else None
     for i, h in enumerate(ds):
         if chon and h["may"] == chon.get("may") and (not i or h["bat"]) and any(m["ma"] == chon.get("model") for m in await _cac_model(h)):

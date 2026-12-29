@@ -251,7 +251,7 @@ class Bot:
         elif viec == "k":
             await self._bo_nut(chat, tin_tg)
             cach_lam.quyet(bo, n["ma"], ma, co)
-            return "Đã lưu. Xem và sửa ở trang Bài học." if co else "Zero không hỏi lại việc này nữa."
+            return "Đã lưu. Xem và sửa ở trang Quy định." if co else "Zero không hỏi lại việc này nữa."
         elif viec == "v":
             theo_lich.sua(bo, n["ma"], ma, tu_chay=co)
             await self._bo_nut(chat, tin_tg)
@@ -748,7 +748,7 @@ def _cau_tra_loi(bo_nao: str, t: dict, nghe: str = "") -> list[str]:
         nghi = next((x for x in reversed(k["dieu"]) if x["loai"] == "model"), k["dieu"][-1])
         doan.append(f"<b>Zero chưa chắc chỗ này:</b> {escape(nghi['chi_tiet'], quote=False)}")
     for b in tin["bai_hoc"]:
-        dau = f"Đã dặn rồi mà Zero vẫn sai, lần nhắc thứ {b['lan']}" if b["lan"] else "Đã nhớ" if b["bat"] else "Zero đề nghị nhớ, bật ở trang Bài học thì mới dùng"
+        dau = f"Đã dặn rồi mà Zero vẫn sai, lần nhắc thứ {b['lan']}" if b["lan"] else "Đã nhớ" if b["bat"] else "Zero đề nghị nhớ, bật ở trang Quy định thì mới dùng"
         doan.append(f"<b>{dau}:</b> {escape(b['dung_la'], quote=False)}")
     if c := tin["sua_cach"]:
         doan.append(f"<b>Đã ghi vào cách làm \"{escape(c['ten'], quote=False)}\":</b> {escape(c['dung_la'], quote=False)}")

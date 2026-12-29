@@ -8,7 +8,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from . import kho
+from . import kho, may as he_may
 from .loi import Loi
 
 TRAN_KHAC = 400_000  # chữ khác biệt của một tệp, quá thì cắt
@@ -27,7 +27,7 @@ def chay(lenh: list[str], cwd: Path, vao: str | None = None, cho: float = 120, b
     """Chạy một lệnh, trả về chữ in ra. Hỏng thì ném Loi kèm nguyên văn, `bo_loi` thì trả về trống."""
     try:
         p = subprocess.run(lenh, cwd=cwd, env=bien_sach(), input=vao.encode() if vao is not None else None, stdin=subprocess.DEVNULL if vao is None else None, capture_output=True, timeout=cho,
-                           creationflags=subprocess.CREATE_NO_WINDOW)
+                           creationflags=he_may.AN)
     except subprocess.TimeoutExpired:
         raise Loi(f"Lệnh {Path(lenh[0]).stem} chạy quá {cho:.0f} giây nên đã dừng.") from None
     except OSError as e:
@@ -159,7 +159,7 @@ def lenh_gh() -> list[str]:
 
 def gh(thu_muc: Path, *doi: str, **kem) -> str:
     if not lenh_gh():
-        raise Loi("Máy này chưa có chương trình gh nên Zero chưa làm việc được với GitHub.", "Mở PowerShell, chạy: winget install GitHub.cli, rồi gõ gh auth login. Xong thì thử lại.", 503)
+        raise Loi("Máy này chưa có chương trình gh nên Zero chưa làm việc được với GitHub.", f"Mở {he_may.CUA_LENH}, chạy: winget install GitHub.cli, rồi gõ gh auth login. Xong thì thử lại.", 503)
     return chay([*lenh_gh(), *doi], thu_muc, **kem).strip()
 
 

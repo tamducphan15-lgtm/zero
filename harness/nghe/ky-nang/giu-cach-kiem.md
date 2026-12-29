@@ -8,4 +8,4 @@ Bộ kiểm cũ đi khi bảng giá, mẫu, quy định đổi. Soát lại khi 
 4. Xếp loại: tờ kiểm cũ thì sửa tờ kiểm. Sản phẩm sai thật thì báo người dùng, đừng sửa tờ kiểm cho qua.
 5. Kết luận một trong ba: còn tốt, đã sửa, bị kẹt vì thiếu gì.
 
-Chỉ sửa trong folder `kiem/`.
+Tờ kiểm là các cách làm đã lưu có tên bắt đầu bằng "Kiểm". Sửa bằng `luu_cach_lam` với mã của tờ đó.

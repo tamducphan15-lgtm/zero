@@ -6,7 +6,7 @@ import re
 import subprocess
 import time
 
-from . import dong_co, kho, nhat_ky, vet
+from . import dong_co, kho, may as he_may, nhat_ky, vet
 
 MODEL, GOM, HAN = "haiku", 0.3, 12.0  # giây: đợi đoạn đang tới cho trọn; quá lâu chưa viết xong thì thôi đoạn đó
 SOM = 1.5  # giây: viết sẵn dòng kế trước khi dòng đang hiện hết giờ chừng này
@@ -160,7 +160,7 @@ class NguoiDich:
             p = await asyncio.create_subprocess_exec(
                 *dong_co.lenh_claude(), "-p", "--model", MODEL, "--effort", "low", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--setting-sources", "", "--strict-mcp-config", "--tools", "",
                 "--no-session-persistence", "--system-prompt", self.dan, cwd=kho.goc, env=dong_co.bien_moi_truong(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                limit=2**24, creationflags=subprocess.CREATE_NO_WINDOW)
+                limit=2**24, creationflags=he_may.AN, **he_may.NHOM)
             cay = dong_co.CayTienTrinh(p.pid)
             while True:
                 await self.co.wait()

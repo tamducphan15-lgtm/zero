@@ -2,8 +2,9 @@
 import { h, NET, nut, nutHinh, khoiLoi } from "../dom.js";
 import { lay, phien } from "../goi.js";
 import { trungPhang } from "../linh-vat/phang.js";
-import { mauTrung, nhanNguoi } from "../linh-vat/mat.js";
+import { banCua, mauTrung, nhanNguoi } from "../linh-vat/mat.js";
 import { ngayGio } from "../ngay-gio.js";
+import { diaChiAnh } from "../giao-dien/anh.js";
 
 NET.van_phong = "M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M9 11h.01M15 11h.01";
 export const PHONG = (ma) => (ma ? "#/tro-chuyen/cg." + ma : "#/tro-chuyen"); // phòng chat riêng của một chuyên gia, trống là Zero
@@ -27,7 +28,7 @@ async function ve(goc) {
   const doiKieu = nut("", () => { kieu = kieu === "3d" ? "phang" : "3d"; localStorage.setItem(KHOA, kieu); dung(); }, { kieu: "vp-kieu" });
   goc.append(khung);
 
-  const mauCua = (c) => mauTrung(c.ma);
+  const mauCua = (c) => mauTrung(c.ma), anhZero = () => diaChiAnh("linh_vat");
   const anhCua = (c) => (c.anh ? `/api/chuyen-gia/${c.ma}/anh?bo_nao=${encodeURIComponent(phien.boNao)}&v=${c.anh}` : "");
 
   function dung() {
@@ -65,7 +66,7 @@ async function ve(goc) {
     if (noi.textContent !== chu) noi.textContent = chu;
     if (kieu !== "3d") {
       khung.querySelector(".vp-ds").replaceChildren(...ds.map((c, i) => h("li", { class: c.dang.length ? "dang" : "" }, h("a", { href: PHONG(c.ma) },
-        trungPhang({ long: mauCua(c, i), tam: tam(c, vua), co: 58, anh: anhCua(c), dang: i ? "trung" : gd.dat.lv_dang, da: i ? "long_do" : gd.dat.lv_da }), h("span", {}, h("strong", {}, c.ten), h("span", { class: "vp-viec" }, dongPhu(c)))),
+        trungPhang({ ...banCua(c.ma), tam: tam(c, vua), co: 72, anh: i ? anhCua(c) : anhZero() }), h("span", {}, h("strong", {}, c.ten), h("span", { class: "vp-viec" }, dongPhu(c)))),
         c.dang[0]?.hoi_thoai && h("a", { class: "nut-chu", href: `#/tro-chuyen/${c.dang[0].hoi_thoai}/${c.dang[0].tin}`, "aria-label": "Xem việc " + c.ten + " đang làm" }, "Xem"))));
       return;
     }
@@ -80,7 +81,7 @@ async function ve(goc) {
       n.ten.textContent = c.ten; n.el.dataset.tt = d?.trang_thai || "ranh"; n.viec.textContent = phu; n.viec.title = d?.viec || phu;
       d?.hoi_thoai ? (n.viec.href = `#/tro-chuyen/${d.hoi_thoai}/${d.tin}`) : n.viec.removeAttribute("href");
     }
-    phong.dat(ds.map((c, i) => ({ ma: c.ma, long: mauCua(c, i), anh: i ? anhCua(c) : gd.dat.anh?.linh_vat ? "/api/giao-dien/anh/linh_vat?" + gd.dat.anh.linh_vat : "", phuKien: so(c.ma), dang: i ? "trung" : gd.dat.lv_dang, da: i ? "long_do" : gd.dat.lv_da, tam: tam(c, vua) })));
+    phong.dat(ds.map((c, i) => ({ ma: c.ma, long: mauCua(c, i), ban: banCua(c.ma), anh: i ? anhCua(c) : anhZero(), tam: tam(c, vua) })));
   }
 
   async function nap() {

@@ -4,6 +4,7 @@ import { h, bieu, nut, nutHinh, thuong, bieuMau, oNhap, oMatKhau, hop, bao, baoL
 import { goi, lay, phien } from "./goi.js";
 import { veThe } from "./tin.js";
 import { matTrung } from "./linh-vat/mat.js";
+import { theNo } from "./linh-vat/no.js";
 import { anh, xungTen } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
 
@@ -58,10 +59,10 @@ let dau; // lời chào đang hiện: { nguoi, mat(tam): đổi nét mặt, phu:
 
 export function loiChao(nguoi, doiGoi = () => {}) { // doiGoi: vừa đổi cách gọi thì chữ mờ trong ô soạn cũng đổi
   const ten = h("h1", {}), phu = h("div", { class: "ban-phu" });
-  let mat = matZero(buoiNay()[1] === "khuya" ? "khuya" : "ranh", 36);
+  let mat = matZero(buoiNay()[1] === "khuya" ? "khuya" : "ranh", 52);
   const el = h("div", { class: "mo-dau chao-ban" }, h("div", { class: "chao-hang" }, mat, ten), phu);
   const chao = () => { const [, buoi, cau = "Khuya rồi"] = buoiNay(); el.dataset.buoi = buoi; ten.textContent = `${cau}, ${xungTen(nguoi)}`; doiGoi(); };
-  dau = { nguoi, phu, chao, doi: () => {}, mat: (tam) => { if (mat.dataset.tam !== tam) mat.replaceWith((mat = matZero(tam, 36))); } };
+  dau = { nguoi, phu, chao, doi: () => {}, mat: (tam) => { if (mat.dataset.tam !== tam) mat.replaceWith((mat = matZero(tam, 52))); } };
   chao();
   if (!nguoi.goi && !localStorage.getItem(KHOA_HOI + nguoi.ma)) phu.append(hoiGoi(dau));
   return el;
@@ -205,16 +206,48 @@ function taoBan(d, nguoi, boNao) {
 // Những thứ nằm dưới ô soạn, theo thứ tự hiện. Chỗ của từng thứ có ngay, chữ và số tới sau thì điền vào nên không xô nhau
 export async function goiYDau(phien_, dien) {
   const { nguoi, claude, bo_nao } = phien_.toi, nao = bo_nao.find((b) => b.ma === phien.boNao), chung = !nguoi.la_chu && nao?.rieng && bo_nao.find((b) => !b.rieng); // lấy trước khi đợi: phiên hết giữa chừng thì phien.toi trống, đổi bộ não thì phien.boNao đã khác
-  const vien = h("ul", { class: "goi-y cho" }), choChao = h("div", { class: "ban-cho-chao" }), ban = taoBan(dau, nguoi, phien.boNao);
+  const vien = h("ul", { class: "goi-y cho" }), choThu = h("div", { class: "ban-cho-chao" }), choChao = h("div", { class: "ban-cho-chao" }), ban = taoBan(dau, nguoi, phien.boNao);
   Promise.all([lay("/ket-noi").catch(() => null), lay("/hoi-thoai").catch(() => null)]).then(async ([coNoi, cuoc]) => {
     const chuaTep = cuoc?.length < 6 && nao?.quan_ly && !chung && (await lay(`/bo-nao/${nao.ma}/co`).catch(() => null))?.so_tep === 0; // chỉ người mới dùng mới phải hỏi
     const khoaChao = "zero.da_chao." + nguoi.ma, dong = () => localStorage.setItem(khoaChao, "1");
     if (cuoc?.length) dong();
     ban.cuoc(cuoc?.length !== 0);
-    if (cuoc && claude?.san_sang && !localStorage.getItem(khoaChao)) choChao.append(theChao(nguoi, nao, dong, { chung, chuaTep, dien }));
+    if (cuoc && claude?.san_sang && !localStorage.getItem(khoaChao)) choChao.append(...[theNo(window.giaoDien?.dat.ten || "Zero")].filter(Boolean), theChao(nguoi, nao, dong, { chung, chuaTep, dien }));
     veVien(vien, coNoi, cuoc, dien, chuaTep ? MOI : CHUNG);
+    if (coNoi?.length) moiDocThu(choThu);
   });
-  return [vien, claude && !claude.san_sang && h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"), h("div", { class: "bao-than" }, h("p", {}, "Zero chưa trả lời được: " + (claude.loi || "Claude Code chưa sẵn sàng.")))), choChao, ban.keo, ban.el].filter(Boolean);
+  return [vien, claude && !claude.san_sang && (nguoi.la_chu ? noiClaude() : h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"), h("div", { class: "bao-than" }, h("p", {}, "Zero chưa trả lời được. Nhờ người quản lý máy mở Zero và nối lại Claude.")))), choChao, choThu, ban.keo, ban.el].filter(Boolean);
+}
+
+// Chưa có Claude thì Zero chưa nghĩ được gì: nối ngay ở đây, bấm một nút. Cài và đăng nhập do máy chủ lo (mang/claude_vao.py)
+function noiClaude() {
+  const cau = h("p", { class: "nho", role: "status" }), nutNoi = nut("Nối với Claude", bat, { kieu: "nut-xac-nhan" }), o = h("section", { class: "chao-dau noi-claude", "aria-label": "Nối với Claude" }, h("div", { class: "khoi" }, h("h2", {}, "Còn một bước: nối Zero với Claude"),
+    h("p", {}, `Zero nghĩ bằng Claude của Anthropic. Bấm nút dưới, trang đăng nhập Claude mở ra, ${anh()} đăng nhập là xong. Cần có gói Claude Pro trở lên.`), cau), h("div", { class: "hang" }, nutNoi));
+  async function theo() {
+    if (!o.isConnected) return;
+    const r = await lay("/claude/dang-nhap").catch(() => null);
+    if (r?.san_sang) return location.reload();
+    if (r && !r.buoc) { nutNoi.disabled = false; nutNoi.textContent = "Thử lại"; cau.textContent = r.loi; return; }
+    if (r) cau.replaceChildren(r.buoc === "cai" ? "Đang cài Claude vào máy, chừng một phút." : "Đang đợi đăng nhập ở trang vừa mở. ", ...(r.url ? [h("a", { href: r.url, target: "_blank", rel: "noopener" }, "Trang không tự mở thì bấm đây")] : []));
+    setTimeout(theo, 1500);
+  }
+  async function bat() { nutNoi.disabled = true; try { await goi("POST", "/claude/dang-nhap"); theo(); } catch (e) { nutNoi.disabled = false; baoLoi(e); } }
+  return o;
+}
+
+// Hộp thư vừa nối: mời một câu, bấm một nút. Bật rồi thì thư soạn sẵn tự hiện ở "Cần bấm" ngay dưới
+async function moiDocThu(cho) {
+  const m = (await lay("/doc-thu").catch(() => [])).find((x) => x.moi);
+  if (!m) return;
+  const o = h("section", { class: "chao-dau moi-thu", "aria-label": "Đọc thư, soạn sẵn" });
+  const dat = (bat) => async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    try { await goi("POST", "/doc-thu/" + m.ma, { bat }); } catch (x) { b.disabled = false; return baoLoi(x); }
+    bat ? o.replaceChildren(h("p", { role: "status" }, h("span", { class: "xoay" }), `Zero đang đọc thư. Vài phút nữa thư soạn sẵn hiện ở phần Cần ${anh()} bấm.`)) : o.remove();
+  };
+  o.append(h("div", { class: "khoi" }, h("h2", {}, `Để Zero đọc ${m.ten} và soạn sẵn thư trả lời?`), h("p", { class: "nho" }, `Vài giờ Zero xem thư mới một lần, và nhắc những gì ${anh()} đã hứa trong thư. Không thư nào tự đi: ${anh()} đọc, sửa, rồi bấm Gửi.`)),
+    h("div", { class: "hang" }, nut("Bật", dat(true), { kieu: "nut-xac-nhan" }), nut("Để sau", dat(false))));
+  cho.append(o);
 }
 
 function veVien(vien, coNoi, cuoc, dien, mau) {

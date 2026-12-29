@@ -2,7 +2,6 @@
 import { WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, Vector2, Vector3, Color, Raycaster, Shape, ExtrudeGeometry, CylinderGeometry, SphereGeometry, CircleGeometry, PlaneGeometry, TorusGeometry, ConeGeometry,
   MeshStandardMaterial, MeshBasicMaterial, DirectionalLight, HemisphereLight, CanvasTexture, AdditiveBlending, PCFShadowMap, SRGBColorSpace } from "../../3d/three.js";
 import { taoTrung } from "./trung.js";
-import { TAM } from "./phang.js";
 import { LoXo } from "./lo-xo.js";
 
 const TONG = {
@@ -74,17 +73,6 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
     Object.assign(nang.shadow.camera, { left: -w * 0.8, right: w * 0.8, top: d * 0.85, bottom: -d * 0.85, near: 1, far: 34 }); nang.shadow.camera.updateProjectionMatrix();
   }
 
-  const PHU_KIEN = [null, (g) => { // tai nghe
-    const v = khoi(HINH("vong", () => new TorusGeometry(0.72, 0.045, 10, 40, Math.PI)), vat.ghe, 0, 0.12, 0, g); v.scale.y = 1.24;
-    for (const b of [-1, 1]) khoi(HINH("cup", () => new CylinderGeometry(0.17, 0.17, 0.12, 20).rotateZ(Math.PI / 2)), vat.ghe, b * 0.78, 0.08, 0, g);
-  }, (g, da) => { // nơ
-    for (const b of [-1, 1]) khoi(HINH("no", () => new ConeGeometry(0.13, 0.24, 20).rotateZ(Math.PI / 2)), da, b * 0.13, -0.78, 0.6, g).rotation.set(0.25, b > 0 ? Math.PI : 0, 0);
-    khoi(HINH("nut", () => new SphereGeometry(0.065, 14, 10)), da, 0, -0.78, 0.64, g);
-  }, (g, da) => { // mũ
-    const m = khoi(HINH("mu", () => new SphereGeometry(0.47, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), da, 0, 0.62, -0.02, g); m.scale.set(1, 0.9, 1);
-    const v = khoi(HINH("vanh", () => new CylinderGeometry(0.4, 0.4, 0.04, 32)), da, 0, 0.64, 0.34, g); v.scale.set(1, 1, 0.8);
-  }, null];
-
   function dungBan(c, i, tong, zero) {
     const g = new Group(), to = zero ? 0.7 : 0.6, da = new MeshStandardMaterial({ color: c.long, roughness: 0.6 });
     khoi(hopBo(1.7, 0.08, 0.86, 0.14), vat.go, 0, 0.7, 0.82, g);
@@ -101,16 +89,14 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
     if (i % 2) khoi(hopBo(0.26, 0.05, 0.34, 0.02), vat["sach" + (1 + (i % 3))], -0.6, 0.78, 0.88, g); else { khoi(HINH("chauBe", () => new CylinderGeometry(0.075, 0.055, 0.11, 16)), vat.chau, -0.62, 0.835, 0.92, g); khoi(HINH("laBe", () => new SphereGeometry(0.11, 14, 10)), vat.la, -0.62, 0.97, 0.92, g); }
 
     const trung = taoTrung(), ngoi = new Group(); ngoi.position.set(0, 0.36 + to, 0); ngoi.scale.setScalar(to); ngoi.add(trung.than); g.add(ngoi);
-    trung.than.castShadow = true; trung.than.userData.ma = c.ma;
-    if (!zero) PHU_KIEN[c.phuKien % PHU_KIEN.length]?.(trung.than, da);
+    trung.than.userData.ma = c.ma;
     const tay = [-1, 1].map((b) => khoi(HINH("tay", () => new SphereGeometry(0.085, 18, 14)), vat.trang, b * 0.2, 0.86, 0.66, g));
     const cham = [0, 1, 2].map((k) => { const m = khoi(HINH("cham", () => new SphereGeometry(0.055, 14, 10)), new MeshBasicMaterial({ color: c.long, transparent: true, opacity: 0 }), (k - 1) * 0.19, 0.36 + to * 2 + 0.2, 0, g, false); m.receiveShadow = false; return m; });
-    const mat = Object.fromEntries(["mo", "cuoi", "ma", "sang", "m0", "m1", "m2", "y0", "y1", "y2"].map((k) => [k, new LoXo(0, 1, 0.3)]));
     phong.add(g);
-    return { ma: c.ma, g, ngoi, trung, tay, cham, sang, vong, da, mat, tam: "ranh", to, lo: { quay: new LoXo(0, 1, 0.6), cui: new LoXo(0, 1, 0.6), nhay: new LoXo(0, 0.5, 0.42), nx: new LoXo(0, 1, 0.25), ny: new LoXo(0, 1, 0.25), sang: new LoXo(0, 1, 0.5) }, lech: i * 1.7, chop: 1 + i * 0.7, liec: { x: 0, y: 0, luc: 0 }, dinh: new Vector3() };
+    return { ma: c.ma, g, ngoi, trung, tay, cham, sang, vong, da, tam: "ranh", to, lo: { quay: new LoXo(0, 1, 0.6), cui: new LoXo(0, 1, 0.6), nhay: new LoXo(0, 0.5, 0.42), nx: new LoXo(0, 1, 0.25), ny: new LoXo(0, 1, 0.25), sang: new LoXo(0, 1, 0.5) }, lech: i * 1.7, chop: 1 + i * 0.7, liec: { x: 0, y: 0, luc: 0 }, dinh: new Vector3() };
   }
 
-  // ds: [{ma, long, anh, phuKien, tam}], người đầu là Zero
+  // ds: [{ma, long, ban, anh, tam}], ban: { loai, mau, vo, deo }, người đầu là Zero
   function dat(ds) {
     const moi = JSON.stringify(ds.map(({ tam: _, ...c }) => c)) + toi;
     if (moi !== dau) {
@@ -120,7 +106,7 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
       ds.forEach((c, i) => {
         const b = dungBan(c, i, ds.length, !i), k = i - 1, r = Math.floor(k / cot), trongHang = r === hang - 1 ? n - r * cot : cot;
         i ? b.g.position.set((k % cot - (hang > 1 && trongHang === cot ? cot - 1 : trongHang - 1) / 2 + (hang > 1 && trongHang === cot ? (r % 2 ? 0.25 : -0.25) : 0)) * NGHE, 0, -d / 2 + 4.4 + r * HANG) : b.g.position.set(0, 0, -d / 2 + 1.55);
-        b.trung.mac({ dang: c.dang, da: c.da, long: c.long, sang: !toi, anh: c.anh, ve: thuc }); nguoi.set(c.ma, b); datMat(b, c.tam, true);
+        b.trung.mac({ ...c.ban, anh: c.anh, ve: thuc }); nguoi.set(c.ma, b); datMat(b, c.tam);
       });
       ve.shadowMap.needsUpdate = true;
       // Card hình soạn phần tô màu ở luồng riêng, xong mới vẽ khung đầu: vẽ ngay thì cả trang đứng gần nửa giây
@@ -129,10 +115,7 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
     for (const c of ds) { const b = nguoi.get(c.ma); if (b.tam !== c.tam) { if (c.tam === "xong" || c.tam === "can") b.lo.nhay.toc = 4; datMat(b, c.tam); } }
     thuc();
   }
-  function datMat(b, tam, ngay) {
-    b.tam = tam; const t = TAM[tam], v = { mo: t.mo, cuoi: t.cuoi, ma: t.ma, sang: t.sang, m0: t.mieng[0], m1: t.mieng[1], m2: t.mieng[2], y0: t.may[0], y1: t.may[1], y2: t.may[2] };
-    for (const k in v) ngay ? b.mat[k].ve(v[k]) : (b.mat[k].dich = v[k]);
-  }
+  function datMat(b, tam) { b.tam = tam; b.trung.datTam(tam); }
   function tong(sang, mauNhan) {
     toi = !sang; const t = TONG[sang ? "light" : "dark"]; nhanCam.set(mauNhan);
     for (const k of ["nen", "tuong", "go", "ghe", "kim"]) vat[k].color.set(t[k]);
@@ -177,12 +160,9 @@ export function taoPhong(khung, canvas, { nhan, mo, tinh }) {
       lo.quay.dich = goc.gia * 0.55 + (dung ? 0 : tren === b.ma ? 0 : lam ? Math.sin(t * 1.1 + b.lech) * 0.08 : nghi ? Math.sin(t * 0.8 + b.lech) * 0.25 : b.liec.x * 0.6); lo.cui.dich = lam ? 0 : nghi ? -0.32 : -0.2;
       lo.nx.dich = lam && !dung ? Math.sin(t * 2.6 + b.lech) * 0.5 : nghi ? 0.3 : b.liec.x; lo.ny.dich = lam ? -0.45 : nghi ? 0.7 : b.liec.y; lo.sang.dich = lam ? 1 : nghi ? 0.55 : 0;
       if (tam === "can" && !dung && Math.abs(lo.nhay.toc) < 0.05 && t > (b.nhayLuc || 0)) { b.nhayLuc = t + 2.4; lo.nhay.toc = 3.4; }
-      for (const l of [...Object.values(lo), ...Object.values(b.mat)]) dung ? l.ve(l.dich) : l.buoc(dt);
-      let chop = 0; if (!dung && t > b.chop) { const c = (t - b.chop) / 0.15; chop = c < 1 ? Math.sin(Math.PI * c) : 0; if (c >= 1) b.chop = t + 2 + Math.random() * 4; }
-      const s = dung ? 0 : Math.sin(t * 1.7 + b.lech) * 0.016, g = (k) => b.mat[k].gia, { than, u, mat } = b.trung;
-      than.rotation.set(lo.cui.gia, lo.quay.gia, (tam === "loi" ? 0.14 : 0) + (nghi && !dung ? Math.sin(t * 1.3 + b.lech) * 0.06 : 0)); than.scale.set(1 - s * 0.6, 1 + s, 1 - s * 0.6); than.position.y = Math.max(0, lo.nhay.gia) * 0.5 + s;
-      u.uNhin.value.set(lo.nx.gia, lo.ny.gia); u.uLuot.value = (t * 2.2 + b.lech) % 6.2832;
-      mat({ mo: g("mo"), cuoi: g("cuoi"), mieng: [g("m0"), g("m1"), g("m2")], may: [g("y0"), g("y1"), g("y2")], ma: g("ma"), sang: g("sang") }, chop);
+      for (const l of Object.values(lo)) dung ? l.ve(l.dich) : l.buoc(dt);
+      const s = dung ? 0 : Math.sin(t * 1.7 + b.lech) * 0.016, { than } = b.trung;
+      than.rotation.set(-cao.gia * 0.35, lo.quay.gia * 0.5 + goc.gia * 0.7, (tam === "loi" ? 0.14 : 0) + (nghi && !dung ? Math.sin(t * 1.3 + b.lech) * 0.06 : 0)); than.scale.set(1 - s * 0.6, 1 + s, 1 - s * 0.6); than.position.y = Math.max(0, lo.nhay.gia) * 0.5 + s;
       b.tay.forEach((m, i) => m.position.set((i ? 1 : -1) * (lam ? 0.15 : 0.26), 0.86 + (lam && !dung ? Math.max(0, Math.sin(t * 11 + i * 2.4 + b.lech)) * 0.05 : 0), lam ? 0.72 : 0.6));
       b.cham.forEach((m, i) => { m.material.opacity = nghi ? 0.9 : 0; m.visible = nghi; m.position.y = 0.36 + b.to * 2 + 0.2 + (dung ? 0 : Math.max(0, Math.sin(t * 4 - i * 0.7)) * 0.1); });
       b.sang.material.opacity = lo.sang.gia * (toi ? 0.5 : 0.28); b.vong.material.color.copy(b.da.color).multiplyScalar(0.45 + lo.sang.gia * 0.75);

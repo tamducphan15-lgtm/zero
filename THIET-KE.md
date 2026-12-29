@@ -1,7 +1,27 @@
-# Zero: thiết kế bản gọn (22/12/2026, câu 310, 311)
+# Zero: thiết kế
 
-Zero là trợ lý riêng của Chủ và vài người thân, chạy trên máy Windows của Chủ, một cổng `127.0.0.1:7801`.
-Ba thứ xếp trước mọi thứ khác: **làm đúng việc**, **sửa một lần thì nhớ**, **dán ứng dụng vào là dùng được**.
+Zero là trợ lý AI chạy trên máy của chính người dùng, dành cho người giỏi chuyên môn mà không rành công nghệ. Một máy chủ nhỏ ở `127.0.0.1:7801`, mở bằng trình duyệt.
+
+**Bốn nguyên tắc** (đứng trên mọi điều dưới đây): một ứng dụng đóng gói, tải về là chạy; dành cho người không thạo công nghệ; trải nghiệm trọn vẹn, dễ hiểu, gọn gàng, ấn tượng, theo đúng thứ tự đó; gom điều hay nhất của Claude chat, Cowork, Projects, Code, Duet vào một chỗ.
+
+## Nền: harness và Zero
+`harness/` là cách làm việc, `zero/` là ứng dụng, `web/` là giao diện. Zero chỉ gọi vào harness qua `zero/gan_harness.py`; harness không biết gì về Zero, không có tên ai, chạy được trên mọi hệ máy.
+
+| Phần | Việc |
+|---|---|
+| `harness/nghe/cua-vao.md` | Lời dẫn chung của mọi lượt. 19 quy trình, 26 kỹ năng, 23 nguyên lý nằm cạnh, model tự mở bằng `mo_bai` khi cần |
+| `harness/canh.py`, `muc.py` | Cổng: mọi lời gọi làm đổi thứ gì ở ngoài máy đi qua `Canh.xin`, trả `cho`, `hoi` kèm nội dung thẻ, hay `chan` kèm lý do |
+| `harness/so.py` | Sổ `canh/so.jsonl` của từng bộ não, chỉ thêm dòng: xin gì, ai nhờ, ai bấm, máy chủ trả lời nguyên văn. Tắt ngang giữa chừng thì ghi là không rõ, không tự gửi lại. Mỗi người chỉ thấy việc của mình |
+| `harness/chu.py` | Đọc nơi nhận, quy định có khoá, thông tin nhạy cảm |
+
+- **Ba mức quyền**: Chỉ đọc, Đề xuất, Toàn quyền. Đặt cho từng ứng dụng, và cho từng người bên trong ứng dụng đó (`mang/nguoi_quen.py`). `muc.xet` là bảng quyết duy nhất. Zero tự nghĩ ra việc gửi thì luôn chờ bấm.
+- **Quy định** là bảng `bai_hoc`, ghi bằng chat hay nút Chưa đúng, xem ở trang Quy định. Có khoá (`khoa`: chữ cấm, hay hễ có chữ này thì phải có chữ kia) thì cổng chặn bằng máy, kể cả bot khách; gỡ khoá thì người bấm.
+- **Thông tin nhạy cảm**: số thẻ ngân hàng, mã OTP không bao giờ tự gửi. Số căn cước, mật khẩu, lương, sức khoẻ thì luôn hỏi, kể cả với người ở Toàn quyền.
+- **Thẻ gửi** mở đầu bằng nên gửi hay nên xem kỹ, rồi địa chỉ lấy ở đâu ra (tệp nào, thư nào, hay không thấy đâu), hai ngày qua đã gửi gì cho người đó.
+- **Đọc thư, soạn sẵn** (`mang/doc_thu.py`): nối hộp thư xong, màn chào mời một câu. Bật rồi thì mã xem thư mới hai giờ một lần, có mới gọi model; thư cần đáp thành thẻ chờ bấm, lời đã hứa thành việc có nhắc. Việc nền không đứng đợi từng thẻ.
+- **Trước khi giao**: `kiem.py` nghi bằng mã, `soat.py` nhờ model khác đọc. Nói "đã gửi" mà sổ trống thì luôn bị nghi.
+- **Chỗ đứng của trang** (`web/js/cho-dung.js`): thanh bên chỉ có Việc, Tài liệu, Khách, Dự án. Trang mới không khai chỗ thì tự vào Cài đặt, Nâng cao.
+- **Đo**: `do-diem/chay.py` so Zero với Claude Code thường trên cùng đề. Tốn hạn mức nên chỉ chạy khi cần.
 
 Bảo vệ đúng năm thứ, không thêm: mất dữ liệu; lẫn dữ liệu giữa các bộ não; token lộ ra nhật ký; tiền chi ra và xoá hẳn
 chạy mà chưa ai bấm; trang web lạ gọi vào localhost (kiểm Host, Origin). Không chống code lạ trong cùng tiến trình,
@@ -67,29 +87,21 @@ Chọn trong kho, hoặc dán địa chỉ MCP, câu lệnh, đoạn JSON `mcpSe
   Thẻ hỏi có nút "Luôn đồng ý việc này" (`the.luon`, theo Claude và Gemini): đúng một việc của một ứng dụng, chỉ Chủ và Quản lý, không có ở việc xoá, trả tiền và ở cuộc đã đọc chữ của người ngoài. Việc đã bỏ hỏi liệt kê ngay dưới ba nấc để lấy lại. Người thường nhờ nối thì nằm ở `ud_nho`, Quản lý trả lời ở đầu trang Ứng dụng.
   Nơi gọi ứng dụng không qua model (sự kiện, lịch ngoài) thì hỏi `quyen.goi_thang` bằng quyền của người đã đặt.
 
-**Gửi đi sau khi đọc chữ người ngoài** (`nguoi_ngoai.py`, câu 299, anh đồng ý thêm ngày 26/12/2026 sau bài thi với Javis): trong cuộc đã đọc thư, tin nhắn, trang web, lời gọi gửi tới một địa chỉ chưa có trong lời người dùng
-hay trong tệp của họ thì hiện thẻ, ghi rõ địa chỉ. Địa chỉ đã biết thì gửi luôn. Đăng bài hay trả lời mà lời gọi không ghi nơi nhận thì hiện thẻ, trừ khi câu vừa rồi bảo gửi. Việc theo lịch theo luật riêng của nó (câu 301).
-Không chặn được lời cài xui gửi sai nội dung tới nơi người dùng đã nhắc.
-**Gọi lại y hệt** (`quyen.vua_lam`): việc gửi, tạo giống từng chữ một việc vừa xong trong cuộc này chưa tới một giờ thì hiện thẻ, trừ khi câu vừa rồi bảo làm lại. **Lời sửa trái tài liệu**: chưa đổi đáp số, chưa ghi bài học, nói tài liệu ghi gì rồi hỏi.
+**Lời sửa trái tài liệu**: chưa đổi đáp số, chưa ghi quy định, nói tài liệu ghi gì rồi hỏi.
 **Người soát** được đọc mô tả và đơn vị tham số của công cụ ứng dụng, để không báo nhầm 7250 nghìn đồng là sai.
 
 `hoi_truoc` bật sẵn khi MCP ghi `destructiveHint`, hoặc tên, mô tả nói tới xoá, chi tiền, chuyển tiền, hoàn tiền; người đổi được từng cái.
 Lỗi nối hiện nguyên văn kèm cách sửa.
 
 ## Tự giỏi lên
-- Bấm **Sửa** dưới câu trả lời, viết thế nào mới đúng: Zero lưu thành bài học kèm câu đã hỏi, rồi trả lời lại ngay.
+- Bấm **Sửa** dưới câu trả lời, viết thế nào mới đúng: Zero lưu thành quy định kèm câu đã hỏi, rồi trả lời lại ngay.
 - Nói trong chat "lần sau nhớ..." cũng vậy: Zero gọi công cụ `nho_bai_hoc`, trang hiện một dòng kèm nút Hoàn tác.
-- Trang Bài học: xem, sửa, tắt, xoá. Nút **Thử lại** hỏi lại đúng câu cũ bằng model thật ở một lượt sạch, model khác chấm đạt hay chưa.
-- `Zero do` (tức `uv run python -m zero do`) chạy bộ đề chất lượng bằng model thật và so với lần trước. `--de "bảng tính"` chỉ chạy đề có tên đó (lặp lại được),
-  `--lap 3` hỏi mỗi đề ba lần, `--cham` đo chính người soát bằng câu cài lỗi sẵn (`zero/bo_soat.json`).
-- Đề giữ kín ở `zero/bo_de_kin.json`: không đọc khi sửa Zero, báo cáo chỉ nêu đạt hay trượt. Lý do nằm trong tệp kết quả ở `<thư mục dữ liệu>/do/`.
-- Câu trả lời lại sau khi bị sửa có nút **Thêm vào bộ đề**. Đề riêng của bộ não chạy ở trang Chất lượng.
+- Trang Quy định: xem, sửa, tắt, xoá, đặt chữ không bao giờ được gửi. Nút **Thử lại** hỏi lại đúng câu cũ bằng model thật ở một lượt sạch, model khác chấm đạt hay chưa.
 
-## Đo lường (`zero/vet.py`, `zero/mang/do_luong.py`)
+## Vết và chi phí (`zero/vet.py`)
 - Vết mỗi lượt nằm trong `tin.vet`: `model`, `ban` (bản code), `dan` (dấu lời dẫn), `token_vao`, `token_ra`, `token_dem`, `token_ghi_dem`, `tien`, `nguon_loi` (`model`, `zero`, `ha_tang`, `ung_dung`).
   Lượt soát và viết lại cộng vào chính lượt đó.
 - `total_cost_usd` của Claude Code là số cộng dồn của cả phiên (đo 24/12/2026), nên tiền một lượt là phần tăng thêm. Không biết số trước đó thì để trống, không đoán.
-- Trang Chất lượng cần ít nhất 20 câu một tuần mới ra số. Chủ thấy cả bộ não, người khác thấy câu của mình.
 
 ## Trình tự người dùng
 Bấm đúp `Zero.cmd`, trình duyệt mở, đặt tên và mật khẩu, vào thẳng ô chat. Không đăng nhập lại. Zero chạy ngầm, không cửa sổ lệnh nào ở lại; tắt bằng nút **Tắt Zero** ở trang Máy này.
@@ -146,9 +158,6 @@ Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gử
 | PATCH `/api/model/{may}`; POST `/api/model/{may}/thu` | `{bat?, model?, khoa_moi?}` | cả khối như trên, không bao giờ trả khoá; `thu` trả `{goi, json, ms, loi}` |
 | GET `/api/model/openrouter/ds?tim=` | | model công khai gọi được công cụ và trả được khuôn JSON |
 | POST `/api/bai-hoc/{ma}/lay-lai` | | `{}` (xoá bài học là ẩn, đường này lấy lại) |
-| GET `/api/chat-luong` | | bảng điểm tám tuần, lỗi theo nguồn, công cụ hay hỏng, lần `Zero do` gần nhất, bộ đề của bộ não |
-| POST `/api/de`; DELETE `/api/de/{ma}` | `{tin}` là câu trả lời lại sau khi sửa | đề vừa thêm / `{}` |
-| POST `/api/de/chay` | | chạy bộ đề của bộ não ở nền |
 | POST `/api/bai-hoc/thu-het` | | `ThuHet`: chạy thử mọi bài đang bật, ở nền |
 | GET `/api/hoc` | | `{tuan:[{tu, tra_loi, sua}], nhac:{cu, moi}\|null, de_xuat:[DeXuat], thu_het: ThuHet\|null}` |
 | POST `/api/de-xuat/{ma}` | `{nhan: bool}` | `{}` |
@@ -583,17 +592,16 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - `GOI_Y` là danh sách gợi ý đã kiểm giấy phép. Không chắc thì bỏ ra. Thẻ chỉ có hình, tên, câu ngắn, số bài; hãng làm, giấy phép, điều cần dặn (`luu_y`) và danh sách bài nằm ở trang xem `#/kho-zero/<mã>`, địa chỉ GitHub vừa dán cũng mở ở đó. `tong` chỉ ghi khi đã đếm. `zero/ky_nang_san/` là kỹ năng đi kèm Zero; `ve-anh` vẽ nền không chữ rồi đặt chữ Việt bằng phông thật (`kich-ban/dat_chu.py`).
 - Chưa làm: ứng dụng mà mã nằm trong chính kho đó (cần cài gói từ kho). `ZERO_GITHUB` trỏ về kho mẫu ở máy khi chạy bài kiểm.
 
-### Zero tự viết công cụ (`zero/mang/ung_dung.py`), và rà bộ công cụ (`zero/mang/bo_cong_cu.py`, chỉ Chủ)
+### Zero tự viết công cụ (`zero/mang/ung_dung.py`)
 - `viet_ung_dung`: Zero viết một máy chủ MCP nhỏ, máy chạy ca mẫu ngay. Mỗi việc phải có "Dùng khi", "Không dùng khi", và ít nhất một ca mẫu ghi trước kết quả phải thấy. Sai một ca, thiếu một ca là không nhận. Việc làm đổi dữ liệu thì không chạy thử. Xong vẫn tắt, chờ Chủ bấm Bật.
-- Trang Dọn bớt công cụ nằm trong ba chấm của trang Ứng dụng; trang đó chỉ nhắc khi tổng số công cụ quá `TRAN_TONG`. Nó đọc bằng code, không gọi model: số chữ Zero phải đọc mỗi câu, công cụ trùng việc, mô tả cụt, ứng dụng và kỹ năng ba tháng không dùng (đếm từ `tin.cac_buoc`). Hai tài khoản của cùng một dịch vụ không tính là trùng.
 - `cong_cu.giau` là giấu khỏi Zero mà ứng dụng vẫn nối; `cong_cu.mo_ta_rieng` thay mô tả của hãng. Cả hai sống qua lần liệt kê sau.
 
-### Mảng `cong_su`, `bai_thu`: chuyên gia
+### Mảng `cong_su`: chuyên gia
 - Ai trả lời một tin nằm ở `vet.ai` của tin. `@tên` đứng đầu câu ở cuộc thường thì chỉ đổi người cho câu đó; mở `#/tro-chuyen/cg.<mã>` là cuộc riêng với một người.
 - Sổ riêng: khoá `chu` là mã chuyên gia hay mã phòng. Tài liệu ở `rieng_tep` (đoạn đã cắt nằm ở `rieng_doan`, đọc lại khi tệp đổi), điều đã dặn ở `bai_hoc.nguoi`, điều đã nhớ ở `dieu.nguoi` = `<mã chuyên gia>:<mã người>` vì mỗi người dùng nói chuyện riêng với chuyên gia, còn phòng thì cả phòng cùng thấy.
 - `Luot.rieng` là các chủ sổ mà lượt được đọc, chủ sổ đầu tiên nhận điều dặn mới. Zero không thấy sổ riêng của chuyên gia, trừ khi mở bằng `theo_chuyen_gia`.
 - **Mở cách làm rồi tự làm là mặc định, giao hẳn là ngoại lệ (M2).** Đo 24/12/2026, việc hai nghề, sáu lần mỗi bên: `theo_chuyen_gia` 20 giây, đúng 48/48 điều; `nho_chuyen_gia` 69 giây, đúng 41/48, rơi chi tiết lúc ghép phiếu. Giao hẳn khi được bảo, hoặc khi có hai phần lớn tách rời.
-- Bài thử: mỗi ca ba lần model thật, ca thường đúng từ hai lần, ca an toàn phải đủ ba (câu 227). Bản do Zero đề nghị chỉ thay được khi mọi ca an toàn đạt và số ca đúng không ít hơn bản đang dùng. Kết quả gắn với dấu của cách làm việc và bộ ca, đổi một trong hai thì thành "Chưa thử".
+- Bản sửa do Zero đề nghị nằm ở hồ sơ chuyên gia, người bấm Dùng bản này mới thay.
 
 ### Mảng `team`: phòng chung và việc của phòng
 - Phòng là hội thoại `loai='team'`, vào được khi có tên ở `phong_nguoi`. Phiên con làm phần việc của phòng ghi ở `phong_con`, nên người trong phòng mở xem được. Mọi kiểm quyền đi qua `hoi_thoai.lay`, `lay_tin`.
@@ -610,8 +618,7 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - **Múi giờ** đổi giờ hiện trên trang và cho Zero biết giờ ở chỗ người dùng (trang gửi kèm `gio_noi_o`, vì máy chủ không có bảng giờ mùa hè). Lịch vẫn chạy theo giờ máy, lời dẫn dặn Zero đổi giờ rồi mới đặt. Nhắn từ Telegram thì Zero chỉ biết tên múi giờ.
 - **Tâm trạng** đọc thẳng từ `luot.dang_chay` và `luot.vua_xong`, không sổ riêng. `web/js/linh-vat/nhip.js` là vòng hỏi duy nhất, linh vật và âm thanh cùng nghe: 1,2 giây một lần khi có việc, 4 giây khi rảnh, 15 giây khi tab ẩn.
 - **Văn phòng**: phần việc của người khác cùng bộ não chỉ hiện "Đang làm việc cho ...". Zero mở `theo_chuyen_gia` thì bàn của người đó cũng sáng. Đường mở phòng là hằng số `PHONG` ở `web/js/mang/van_phong.js`.
-- **Vẽ**: vỏ, lòng đỏ, mắt, miệng là một shader (`trung.js`), nét mặt là bộ số trong `TAM`, lò xo kéo từ bộ này sang bộ kia nên đổi lúc nào cũng không giật. Kéo, nhảy, con trỏ ở gần: tối đa 72 hình một giây. Mắt nhìn theo từ xa: 30. Đứng yên: 4 hình một giây cho
-  nhịp thở. Tab ẩn: không vẽ. Giảm chuyển động, hay 90 khung liền mà khung giữa quá 48 ms: đứng yên, chỉ đổi nét mặt. Không có WebGL: bản SVG (`phang.js`), không tải three.js.
+- **Vẽ**: hình kết xuất sẵn (`web/anh/nv`), nên linh vật không dùng 3D lúc chạy; lò xo ở `than.js` lo thở, nhún, nghiêng, chớp mắt bằng cách đổi hình. Nét mặt là bảy hình cho mỗi loài và màu, đồ đeo là lớp hình riêng. Văn phòng 3D dựng mỗi người thành một tấm hình (`trung.js`). Tab ẩn: không cử động. Giảm chuyển động: đứng yên, chỉ đổi nét mặt.
 - Linh vật nép thì phần lộ ra bằng đúng lề trang. Ở trang Trò chuyện nó không tự bước ra, vì chuyện đó đã hiện trước mắt.
 - `web/3d/three.js` là three.js 0.188.0 gói lại còn 573 KB. Gói lại: `npm i three@0.188.0 esbuild`, viết `vao.js` gồm một dòng `export { ... } from "three"` với các tên ở cuối tệp đó, rồi `esbuild vao.js --bundle --minify --format=esm --legal-comments=inline`.
 - Đo 24/12/2026 (`dung/thu_linh_vat.py`, Intel UHD 770, màn 144 Hz): giờ mở trang chat không khác lúc chưa có, chênh trong sai số đo (hai lần: thêm 19 ms, bớt 25 ms); linh vật đứng yên tốn thêm 1,7 tới 3,9% một nhân; kéo và xoay phòng 72 hình một giây.
@@ -619,7 +626,7 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 
 ### Thanh bên, thẻ trang, tìm nhanh (đợt 4E, xếp lại 25/12/2026)
 - Thanh bên: Trò chuyện, rồi bốn nhóm gập (`NHOM` ở `chinh.js`), mỗi lúc một nhóm mở. Trang khai `nhom` thì là một mục. Trang phụ khai `trong: "<mã trang mẹ>"` thay cho `nhom` thì thành một thẻ ở đầu trang mẹ; địa chỉ của nó giữ nguyên. Trang mẹ không có thì nó về lại thanh bên, đúng nhóm của mẹ.
-  Việc: Quy trình, Sự kiện (câu 23). Chuyên gia: Văn phòng. Wiki: Đồ thị. Trí nhớ: Bài học. Kỹ năng: Kho Zero. Model: Chi phí, Chất lượng. Cài đặt: Giọng nói, Sao lưu, Dùng từ xa, Cập nhật. Tài khoản: Các bộ não.
+  Việc: Quy trình, Sự kiện (câu 23). Chuyên gia: Văn phòng. Wiki: Đồ thị. Trí nhớ: Quy định. Kỹ năng: Kho Zero. Model: Chi phí. Cài đặt: Giọng nói, Sao lưu, Dùng từ xa, Cập nhật. Tài khoản: Các bộ não.
 - Khối `caiDat` của mảng nằm ở trang nào là do bảng `THE` ở `cai-dat.js`; địa chỉ cũ của khối (`#/cai-dat/model`, `#/model/giong-noi`) tự đưa tới chỗ mới.
 - Khung lo cho mọi trang: nút (i) giữ câu `ta` và các bước `cach`; `conTrong` cho trang trống; `khungDs` cho trang danh sách (cách dùng ở đầu `mang.js`).
 - Ctrl K (`web/js/tim-nhanh.js`): trang, lệnh, cuộc trò chuyện theo cả nội dung, tệp theo tên. Gõ không dấu được. Cuộc khớp trong lời nhắn thì có một dòng trích, chữ khớp in đậm; bấm là tới đúng câu đó (`web/js/toi-cau.js`). Trang Mọi cuộc cũng vậy, và tích được nhiều cuộc để xoá một lần. Phím của khung: Ctrl K, Alt N, Ctrl B, Ctrl / (`PHIM` ở `web/js/chinh.js`, bảng kê ở `web/js/mang/lenh.js`).

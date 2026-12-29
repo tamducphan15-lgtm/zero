@@ -8,7 +8,9 @@ set ZERO_MO_LAI=1
 :mo
 rem Tep nay chi viet chu khong dau, xuong dong kieu Windows. Lenh duoi tha nguoi canh (zero/canh.py) chay an roi thoat ngay.
 echo Dang mo Zero...
+set "PATH=%PATH%;%USERPROFILE%\.local\bin"
 where uv >nul 2>nul || goto thieu
+set UV_NO_DEV=1
 uv run --locked python -m zero.canh %*
 if %errorlevel%==0 exit /b 0
 rem Ban vua cap nhat khong tha duoc nguoi canh: ve ban cu roi chay Zero.cmd cua ban do. Nam tren mot dong vi tep nay bi thay ngay trong luc chay.

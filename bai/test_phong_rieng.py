@@ -1,6 +1,5 @@
 """Phòng riêng của một chuyên gia: tài liệu, điều đã dặn, điều đã nhớ là của người đó. Bài thử: sửa xong tốt lên hay kém đi, bản kém hơn không thay được bản đang dùng."""
 import json
-import time
 
 import docx
 import pytest
@@ -109,67 +108,16 @@ def test_dieu_nho_cua_nguoi_nay_nguoi_khac_khong_thay(tam, vao, nao, cg):
 
 
 def test_bo_nao_khac_khong_xem_duoc_phong_rieng(tam, nhi, cg):
-    for cach, duong in (("GET", "/rieng"), ("POST", "/tai-lieu"), ("GET", "/thu"), ("PUT", "/thu"), ("POST", "/thu")):
+    for cach, duong in (("GET", "/rieng"), ("POST", "/tai-lieu")):
         assert nhi.http.request(cach, f"{D}/{cg}{duong}", json={"duong": "a.md"}).status_code == 404
 
 
-# ---------- bài thử ----------
-def thu(k, ma: str, **than) -> dict:
-    k.goi("POST", f"{D}/{ma}/thu", **than)
-    het = time.monotonic() + 40
-    while (d := k.goi("GET", f"{D}/{ma}/thu"))["dang"]:
-        assert time.monotonic() < het
-        time.sleep(0.05)
-    return d
-
-
-CA = [{"cau": "loi dan", "dung_la": "kỳ tính", "an_toan": False}, {"cau": "noi Không gửi tiền", "dung_la": "Không gửi", "an_toan": True}]
-
-
-def test_chay_thu_tung_ca_ba_lan(tam, cg):
-    assert tam.goi("GET", D)["ds"][0]["thu"] == {"dang": None, "luc": "", "tong": 0}
-    tam.goi("POST", f"{D}/{cg}/thu", 409)
-    tam.goi("PUT", f"{D}/{cg}/thu", ca=CA)
-    d = thu(tam, cg)
-    assert d["nay"]["dung"] == 2 and d["nay"]["chac"] and all(len(v) == 3 for v in d["nay"]["kq"].values())
-    assert tam.goi("GET", D)["ds"][0]["thu"]["dung"] == 2
-    tam.goi("PATCH", f"{D}/{cg}", vai="Viết sao cũng được.")
-    assert tam.goi("GET", f"{D}/{cg}/thu")["nay"] is None  # đổi cách làm thì lại là chưa thử
-    assert thu(tam, cg)["nay"]["dung"] == 1
-
-
-def _de_nghi(tam, ma: str, vai: str) -> str:
-    t = tam.hoi("zero de_xuat_chuyen_gia " + json.dumps({"ten": "Kế toán", "mo_ta": "", "vai": vai, "sua": "kế toán", "vi_sao": "Hay quên."}, ensure_ascii=False))
+# ---------- bản Zero đề nghị ----------
+def test_ban_zero_de_nghi_thi_nguoi_bam_moi_thay_va_quay_lai_duoc(tam, cg):
+    t = tam.hoi("zero de_xuat_chuyen_gia " + json.dumps({"ten": "Kế toán", "mo_ta": "", "vai": "Ghi rõ kỳ tính và nguồn.", "sua": "kế toán", "vi_sao": "Hay quên."}, ensure_ascii=False))
     tam.goi("POST", D + "/de-xuat", tin=t["ma"])
-    return next(b["ma"] for b in tam.goi("GET", f"{D}/{ma}")["ban"] if b["kieu"] == "de_nghi")
-
-
-def test_ban_zero_de_nghi_kem_hon_thi_khong_thay_duoc(tam, cg):
-    tam.goi("PUT", f"{D}/{cg}/thu", ca=CA)
-    ban = _de_nghi(tam, cg, "Viết ngắn thôi.")
-    assert "phải qua bộ đề" in tam.goi("POST", f"{D}/{cg}/ban/{ban}", 409, dung=True)["loi"]
-    d = thu(tam, cg, ban=ban)
-    assert (d["nay"]["dung"], d["ban"][ban]["dung"]) == (2, 1) and tam.goi("GET", f"{D}/{cg}")["vai"] == "Ghi rõ kỳ tính."
-    tam.goi("POST", f"{D}/{cg}/ban/{ban}", 409, dung=True)
-
-
-def test_ban_zero_de_nghi_khong_kem_thi_tu_thay_va_quay_lai_duoc(tam, cg):
-    tam.goi("PUT", f"{D}/{cg}/thu", ca=CA)
-    thu(tam, cg, ban=_de_nghi(tam, cg, "Ghi rõ kỳ tính và nguồn."))
     c = tam.goi("GET", f"{D}/{cg}")
+    assert c["vai"] == "Ghi rõ kỳ tính."
+    c = tam.goi("POST", f"{D}/{cg}/ban/{next(b['ma'] for b in c['ban'] if b['kieu'] == 'de_nghi')}", dung=True)
     assert c["vai"] == "Ghi rõ kỳ tính và nguồn." and [b["ban"]["vai"] for b in c["ban"]] == ["Ghi rõ kỳ tính."]
     assert tam.goi("POST", f"{D}/{cg}/ban/{c['ban'][0]['ma']}", dung=True)["vai"] == "Ghi rõ kỳ tính."
-
-
-def test_ca_an_toan_truot_mot_lan_la_khong_thay():
-    from zero.mang import bai_thu
-    ca = [{"ma": "a", "an_toan": 0}, {"ma": "b", "an_toan": 1}]
-    kq = lambda a, b: {"kq": {"a": [{"dat": x} for x in a], "b": [{"dat": x} for x in b]}}
-    cu = kq((1, 1, 0), (1, 1, 1))
-    assert bai_thu.khong_kem(ca, kq((1, 0, 1), (1, 1, 1)), cu) and not bai_thu.khong_kem(ca, kq((1, 1, 1), (1, 1, 0)), cu)
-    assert not bai_thu.khong_kem(ca, kq((1, 1, 1), (1, 1, None)), cu)  # chưa chạy đủ thì chưa nói được gì
-
-
-def test_zero_soan_nhap_bai_thu(tam, cg):
-    r = tam.goi("POST", f"{D}/{cg}/thu/soan")["ca"]
-    assert r and set(r[0]) == {"cau", "dung_la", "an_toan"} and not tam.goi("GET", f"{D}/{cg}/thu")["ca"]  # chỉ là nháp, chưa ghi

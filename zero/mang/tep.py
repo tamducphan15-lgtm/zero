@@ -668,6 +668,12 @@ def _chi_muc(bo_nao: str) -> Iterator[sqlite3.Connection]:
         yield con
 
 
+def co_chu(bo_nao: str, chu: str) -> list[dict]:
+    """Các tệp có đúng chữ này, mới trước."""
+    with _chi_muc(bo_nao) as con:
+        return [{"duong": d} for (d,) in con.execute("SELECT duong FROM chu WHERE instr(tim, ?)>0 ORDER BY luc DESC LIMIT 1", (kho.bo_dau(chu),))]
+
+
 def _tim_chu(bo_nao: str, tu: list[str]) -> list[dict]:
     with _chi_muc(bo_nao) as con:
         dong = con.execute(f"SELECT duong, luc, chu, instr(tim, ?) FROM chu WHERE {' AND '.join(['instr(tim, ?)>0'] * len(tu)) or '0'} ORDER BY luc DESC", (tu[0] if tu else "", *tu)).fetchall()

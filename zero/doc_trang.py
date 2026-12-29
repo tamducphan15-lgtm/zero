@@ -91,11 +91,21 @@ async def _tai_js(url: str) -> str:
         raise Loi("Trang này mở quá lâu nên Zero chưa đọc được.", ma=503) from None
 
 
+async def _mo_trinh_duyet(p):
+    """Dùng trình duyệt máy có sẵn, khỏi tải thêm: Windows nào cũng có Edge, Mac và Linux thì hay có Chrome."""
+    for kenh in ("msedge", "chrome", "chromium"):
+        try:
+            return await p.chromium.launch(channel=kenh)
+        except Exception as e:
+            loi = e
+    raise loi
+
+
 async def _mo_edge(url: str, ra: asyncio.Future) -> None:
     from playwright.async_api import async_playwright
     try:
         async with async_playwright() as p:
-            b = await p.chromium.launch(channel="msedge")  # máy Windows nào cũng có sẵn Edge, khỏi tải thêm trình duyệt
+            b = await _mo_trinh_duyet(p)
             chu = await _doc_edge(b, url)
             if not ra.done():
                 ra.set_result(chu)

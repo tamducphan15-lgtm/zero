@@ -1,14 +1,12 @@
-"""Cửa sổ dòng lệnh thật (ConPTY). Cửa sổ sống ở máy chủ, trang chỉ là người xem: đổi trang hay mất mạng thì lệnh vẫn chạy, mở lại thì vẽ lại màn hình."""
+"""Cửa sổ dòng lệnh thật. Cửa sổ sống ở máy chủ, trang chỉ là người xem: đổi trang hay mất mạng thì lệnh vẫn chạy, mở lại thì vẽ lại màn hình."""
 import asyncio
 import json
-import shutil
 import threading
 from pathlib import Path
 
-import winpty
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
-from . import kho_git
+from . import kho_git, may as he_may
 from .dong_co import CayTienTrinh
 
 GIU_CHU = 200_000
@@ -20,7 +18,7 @@ class CuaSo:
     def __init__(self, ma: str, thu_muc: Path):
         self.ma, self.dem, self.xem, self.song = ma, "", set(), True
         self.vong = asyncio.get_running_loop()
-        self.pt = winpty.PtyProcess.spawn([shutil.which("powershell"), "-NoLogo"], cwd=str(thu_muc), env=kho_git.bien_sach(), dimensions=(30, 100))
+        self.pt = he_may.mo_cua_so_lenh(thu_muc, kho_git.bien_sach(), (30, 100))
         self.cay = CayTienTrinh(self.pt.pid)
         _mo[ma] = self
         threading.Thread(target=self._doc, daemon=True).start()

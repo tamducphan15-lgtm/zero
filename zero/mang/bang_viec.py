@@ -23,7 +23,7 @@ BANG = ["""
 # bv_lan.vi_sao: người bấm hay gợi ý được nhận, trống là theo lịch hoặc sự kiện. bv_lan.xem: người đã xem rồi, không đưa lên "Cần anh chị" nữa.
 # goi_y.trang_thai: cho | nhan | khong. khoa: dấu của chuyện, đã bấm Không thì không nêu lại. viec: việc đang có mà gợi ý này chạy khi được nhận, trống là đặt việc mới theo `lich`. tu_viec: việc theo dõi đã nêu gợi ý này.
 CHE_DO = {"tat": "Tắt", "quan_sat": "Chỉ xem", "chay": "Tự làm"}
-GUI_NHIEU, GUI_TRONG = 10, 600  # một việc gửi hay đổi thứ ở ngoài quá chừng này lần trong chừng này giây thì dừng lại hỏi (câu 307)
+GUI_NHIEU, GUI_TRONG = 10, 600  # một việc gửi hay đổi thứ ở ngoài quá chừng này lần trong chừng này giây thì dừng lại hỏi
 NHIEU_DONG = 30
 router = APIRouter()
 

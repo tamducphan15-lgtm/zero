@@ -31,6 +31,7 @@ def test_bam_ten_cuoc_o_dau_cot_la_doi_duoc_ten_esc_thi_thoi(p, tam):  # noqa: F
     expect(ten).to_have_text("Sổ quán hai")
     p.wait_for_load_state("networkidle")
     assert "Sổ quán hai" in [c["ten"] for c in tam.goi("GET", "/api/hoi-thoai")]
+    p.route("**/api/hoi-thoai", lambda r: (p.wait_for_timeout(700), r.continue_()))  # danh sách bên trái về chậm hơn đầu cuộc
     p.reload()
     expect(ten).to_have_text("Sổ quán hai")
     p.get_by_role("button", name="Tuỳ chọn cho cuộc này").click()

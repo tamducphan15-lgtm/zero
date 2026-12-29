@@ -1,4 +1,4 @@
-"""Học có đo: bài học nào bị nhắc lại, đề xuất sửa hẳn, chạy cả bộ ca, số câu phải sửa theo tuần."""
+"""Học có đo: quy định nào bị nhắc lại, đề xuất sửa hẳn, chạy cả bộ ca, số câu phải sửa theo tuần."""
 import asyncio
 import json
 from datetime import date, timedelta
@@ -9,15 +9,15 @@ from .loi import Loi
 LAN_DE_XUAT, SONG_SONG, SO_TUAN = 3, 3, 8
 KHUON_DE_XUAT = {"type": "object", "required": ["kieu", "vi_sao", "khi_nao", "dung_la", "yeu_cau"], "properties": {
     "kieu": {"type": "string", "enum": ["bai_hoc", "code"]},
-    "vi_sao": {"type": "string", "description": "Vì sao bài học cũ chưa đủ. Một hai câu cho người dùng đọc."},
-    "khi_nao": {"type": "string", "description": "Bài học viết lại: khi nào áp dụng."},
-    "dung_la": {"type": "string", "description": "Bài học viết lại: làm thế nào mới đúng, kèm một ví dụ đúng và một ví dụ sai."},
+    "vi_sao": {"type": "string", "description": "Vì sao quy định cũ chưa đủ. Một hai câu cho người dùng đọc."},
+    "khi_nao": {"type": "string", "description": "Quy định viết lại: khi nào áp dụng."},
+    "dung_la": {"type": "string", "description": "Quy định viết lại: làm thế nào mới đúng, kèm một ví dụ đúng và một ví dụ sai."},
     "yeu_cau": {"type": "string", "description": "Chỉ khi kieu=code: yêu cầu cho người viết code, gồm đầu vào, quy tắc, ví dụ đạt và không đạt. Không thì để trống."}}}
 LOI_DE_XUAT = """\
-Một bài học đã nằm sẵn trong lời dẫn của trợ lý mà trợ lý vẫn làm sai nhiều lần. Đọc bài học, các lần sai và lời người dùng nhắc lại, tìm vì sao bài học chưa đủ, rồi soạn cách sửa hẳn.
+Một quy định đã nằm sẵn trong lời dẫn của trợ lý mà trợ lý vẫn làm sai nhiều lần. Đọc quy định, các lần sai và lời người dùng nhắc lại, tìm vì sao quy định chưa đủ, rồi soạn cách sửa hẳn.
 - kieu=bai_hoc: viết lại rõ hơn là đủ. Bao hết các lần sai, nói rõ khi nào áp dụng, có ví dụ đúng và ví dụ sai lấy từ chính các lần đó. Không thêm điều người dùng chưa nói.
 - kieu=code: đúng hay sai kiểm được bằng quy tắc máy (định dạng, phép tính, từ phải có hoặc cấm) mà lời dặn đã rõ rồi vẫn sai, hoặc cần một công cụ trợ lý chưa có. Vẫn điền khi_nao, dung_la bằng bản tốt nhất.
-Không được trái với các bài học khác đang bật. Viết tiếng Việt, câu ngắn, bài học dài nhất 600 chữ cái."""
+Không được trái với các quy định khác đang bật. Viết tiếng Việt, câu ngắn, quy định dài nhất 600 chữ cái."""
 _dang_thu: dict[str, dict] = {}
 _dang_soan: set[str] = set()
 _nen: set[asyncio.Task] = set()
@@ -65,14 +65,14 @@ async def _soan_de_xuat(bo_nao: str, ma: str) -> None:
     _dang_soan.add(ma)
     try:
         khac = "\n".join(f"- {k['khi_nao']}: {k['dung_la']}" for k in kho.doc(bo_nao, "SELECT khi_nao, dung_la FROM bai_hoc WHERE bat=1 AND xoa=0 AND ma<>?", ma))
-        d = await dong_co.hoi_json(f"# Bài học đang có\nKhi nào: {b['khi_nao']}\nThế nào mới đúng: {b['dung_la']}\n\n# Bài học khác đang bật\n{khac or '(không)'}\n\n# Các lần vẫn sai, mới nhất trước\n" + "\n\n".join(lan),
+        d = await dong_co.hoi_json(f"# Quy định đang có\nKhi nào: {b['khi_nao']}\nThế nào mới đúng: {b['dung_la']}\n\n# Quy định khác đang bật\n{khac or '(không)'}\n\n# Các lần vẫn sai, mới nhất trước\n" + "\n\n".join(lan),
                                    LOI_DE_XUAT, KHUON_DE_XUAT, kho.goc, bo_nao=bo_nao)
     except Loi as e:  # lần nhắc sau sẽ thử soạn lại
         return nhat_ky.ghi(bo_nao, "Không soạn được đề xuất", f"{ma}: {e.loi}", loi=True)
     finally:
         _dang_soan.discard(ma)
     kho.them(bo_nao, "de_xuat", ma=kho.ma_moi(), bai_hoc=ma, kieu=d["kieu"], noi_dung=json.dumps(d, ensure_ascii=False), luc=kho.bay_gio())
-    nhat_ky.ghi(bo_nao, "Đề xuất sửa bài học", f"{ma} {d['kieu']}: {d['vi_sao']}")
+    nhat_ky.ghi(bo_nao, "Đề xuất sửa quy định", f"{ma} {d['kieu']}: {d['vi_sao']}")
 
 
 def de_xuat(bo_nao: str, nguoi: str) -> list[dict]:
@@ -98,7 +98,7 @@ def thu_het(bo_nao: str, nguoi: dict) -> dict:
         raise Loi("Bộ đề đang chạy rồi.", ma=409)
     bai = [b for b in hoc.danh_sach(bo_nao, nguoi["ma"]) if b["bat"]]
     if not bai:
-        raise Loi("Chưa có bài học nào đang bật để chạy.", ma=409)
+        raise Loi("Chưa có quy định nào đang bật để chạy.", ma=409)
     t = _dang_thu[bo_nao] = {"dang": True, "tong": len(bai), "xong": 0, "dat": 0, "loi": None}
     cho = asyncio.Semaphore(SONG_SONG)
 

@@ -228,7 +228,7 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
   return {
     trangDuAn(ma) { daMo = ma; toDuAn(); },
     el, duAn: duAn?.el, lamMoi, datTen, ganDay: () => (cua || kho || oTim.value ? [] : ds.filter((c) => !c.viec && c.ma !== chon).sort((a, b) => (a.luc < b.luc ? 1 : -1)).slice(0, 3)), // cho Ctrl K
-    ten: (ma) => tim(ma)?.ten || "", viec: () => (tim(chon) ? viec(tim(chon)) : []),
+    ten: (ma) => tim(ma)?.ten || "", viec: (ten) => (chon ? viec(tim(chon) || { ma: chon, ten }) : []), // vừa mở trang thì danh sách chưa kịp về, mà nút tuỳ chọn đã bấm được
     daDoc(ma) { goi("PATCH", CUOC(ma), { da_doc: true }).catch(() => {}); if (tim(ma)?.chua_doc) doi(ma, { chua_doc: false }); },
     cua(c) {
       if (c?.ma === cua?.ma) return;

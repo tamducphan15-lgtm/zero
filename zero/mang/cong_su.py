@@ -367,12 +367,11 @@ def _nhan_hen(tin: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
 # ---------- trang Chuyên gia ----------
 @router.get("")
 def _ds(n: dict = Depends(ai), b: str = Depends(bo)):
-    from . import bai_thu
     _don_rac(b)
     quan_, ten_nguoi = la_quan_ly(b, n), {x["ma"]: x["ten"] for x in nguoi.danh_sach()}
     ds = [_ra(c) for c in kho.doc(b, "SELECT * FROM chuyen_gia ORDER BY ghim DESC, rowid")]
     co_ban = {h["chuyen_gia"] for h in kho.doc(b, "SELECT DISTINCT chuyen_gia FROM cg_ban WHERE kieu='de_nghi'")} if quan_ else set()
-    return {"quan_ly": quan_, "ds": [{**c, "de_nghi": c["ma"] in co_ban, "thu": bai_thu.tinh_trang(b, c)} for c in ds if not c["bo_luc"] and not c["cho"]], "rac": [c for c in ds if c["bo_luc"]] if quan_ else [],
+    return {"quan_ly": quan_, "ds": [{**c, "de_nghi": c["ma"] in co_ban} for c in ds if not c["bo_luc"] and not c["cho"]], "rac": [c for c in ds if c["bo_luc"]] if quan_ else [],
             "cho": [{**c, "ai": ten_nguoi.get(c["cho"], "")} for c in ds if c["cho"] and not c["bo_luc"] and (quan_ or c["cho"] == n["ma"])]}
 
 
@@ -469,13 +468,10 @@ def de_nghi_sua(b: str, ma: str, moi: dict, nguoi_: str, vi_sao: str) -> str:
 @router.post("/{ma}/ban/{ban}")
 def _dung_ban(ma: str, ban: str, dung: bool = can(), n: dict = Depends(quan), b: str = Depends(bo)):
     """Quay về một bản cũ, hay nhận hoặc bỏ một bản đề nghị."""
-    from . import bai_thu
     h = kho.mot(b, "SELECT * FROM cg_ban WHERE ma=? AND chuyen_gia=?", ban, ma)
     if not h:
         raise Loi("Bản này không còn.", ma=404)
     if dung:
-        if h["kieu"] == "de_nghi" and not bai_thu.duoc_thay(b, _co(b, ma), h):
-            raise Loi("Bản Zero đề nghị phải qua bộ đề, không kém bản đang dùng thì mới thay được.", "Bấm Chạy thử rồi thay.", 409)
         nhan_ban(b, ma, h, n["ma"])
     elif h["kieu"] == "de_nghi":
         kho.ghi(b, "DELETE FROM cg_ban WHERE ma=?", ban)

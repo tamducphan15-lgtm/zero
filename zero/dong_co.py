@@ -1,6 +1,5 @@
 """Động cơ của một lượt: chọn máy nào chạy, và Claude Code (dựng lệnh, đọc luồng sự kiện, giết cả cây tiến trình, dịch lỗi ra lời). ChatGPT ở `dc_codex`, hai máy gọi bằng khoá ở `dc_api`."""
 import asyncio
-import ctypes
 import json
 import os
 import re
@@ -9,16 +8,11 @@ import subprocess
 import tempfile
 from collections.abc import AsyncIterator, Callable
 from contextlib import contextmanager
-from ctypes import wintypes
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
-import win32api
-import win32con
-import win32job
-
-from . import vet
+from . import may as he_may, vet
 from .loi import Loi
 
 CONG_CU_CHU = "Bash,Read,Write,Edit,NotebookEdit,Glob,Grep,WebFetch,WebSearch,Task,TaskStop,ToolSearch"
@@ -28,7 +22,6 @@ MODEL_CHAM = "sonnet"
 THE_DOI_MODEL = "doi_model"  # thẻ xin cho việc nặng sang máy dự phòng
 DOI_NGUOI_BAM = float(os.environ.get("ZERO_DOI_BAM", 600))
 _GIU_BIEN = {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_GIT_BASH_PATH"}
-_VENV = Path(__file__).resolve().parent.parent / ".venv" / "Scripts"
 
 
 @dataclass(frozen=True)
@@ -65,7 +58,7 @@ def lenh_claude() -> list[str]:
     duong = shutil.which("claude") or shutil.which("claude", path=str(Path.home() / ".local" / "bin"))
     if not duong:
         raise ChuaDung("Máy này chưa cài Claude Code nên Zero chưa trả lời được.",
-                       "Mở PowerShell, chạy: irm https://claude.ai/install.ps1 | iex, rồi gõ claude để đăng nhập.", 503)
+                       f"Mở {he_may.CUA_LENH}, chạy: {he_may.CAI_CLAUDE}, rồi gõ claude để đăng nhập.", 503)
     return [duong]
 
 
@@ -74,44 +67,18 @@ def bien_moi_truong(them: dict | None = None) -> dict:
     bien = {k: v for k, v in os.environ.items()
             if k in _GIU_BIEN or not (k.startswith(("CLAUDE", "MCP_")) or k in ("ANTHROPIC_BASE_URL", "VIRTUAL_ENV", "OPENBLAS_NUM_THREADS"))}
     doi = str(int(DOI_NGUOI_BAM + 300) * 1000)
-    bien |= dict(PATH=f"{_VENV}{os.pathsep}{bien.get('PATH', '')}", PYTHONUTF8="1", PYTHONIOENCODING="utf-8", DISABLE_AUTOUPDATER="1",
+    bien |= dict(PATH=f"{he_may.VENV}{os.pathsep}{bien.get('PATH', '')}", PYTHONUTF8="1", PYTHONIOENCODING="utf-8", DISABLE_AUTOUPDATER="1",
                 CLAUDE_CODE_DISABLE_AUTO_MEMORY="1", CLAUDE_CODE_DISABLE_BACKGROUND_TASKS="1", BASH_MAX_TIMEOUT_MS="1800000",
                 MCP_TIMEOUT="60000", MCP_TOOL_TIMEOUT=doi, CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT=doi) | (them or {})
     return bien
 
 
-class _DsTienTrinh(ctypes.Structure):
-    _fields_ = [("gan", wintypes.DWORD), ("co", wintypes.DWORD), ("pid", ctypes.c_size_t * 1024)]
-
-
-class CayTienTrinh:
-    """Nhóm tiến trình của Windows: giết một lần là cả cây, Zero tắt ngang thì cây cũng tắt."""
-
-    def __init__(self, pid: int):
-        self.nhom = win32job.CreateJobObject(None, "")
-        self._dat(win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE)
-        tay = win32api.OpenProcess(win32con.PROCESS_SET_QUOTA | win32con.PROCESS_TERMINATE, False, pid)
-        win32job.AssignProcessToJobObject(self.nhom, tay)
-
-    def _dat(self, co: int) -> None:
-        tin = win32job.QueryInformationJobObject(self.nhom, win32job.JobObjectExtendedLimitInformation)
-        tin["BasicLimitInformation"]["LimitFlags"] = co
-        win32job.SetInformationJobObject(self.nhom, win32job.JobObjectExtendedLimitInformation, tin)
-
-    def giet(self) -> None:
-        win32job.TerminateJobObject(self.nhom, 1)
-
-    def con(self) -> list[int]:
-        """Số hiệu các chương trình còn trong nhóm. Hỏi thẳng Windows với vùng nhớ của mình: hàm cùng việc của pywin32 trả về danh sách hỏng khi nhóm đổi giữa hai lần nó hỏi, đọc tới là sập cả Zero."""
-        ds = _DsTienTrinh()
-        ctypes.windll.kernel32.QueryInformationJobObject(wintypes.HANDLE(int(self.nhom)), 3, ctypes.byref(ds), ctypes.sizeof(ds), None)  # 3: JobObjectBasicProcessIdList. Nhóm quá 1024 thì nhận 1024 cái đầu
-        return list(ds.pid[:min(ds.co, len(ds.pid))])
-
+class CayTienTrinh(he_may.CayTienTrinh):
     def tha(self, l=None) -> None:
         """Lượt xong bình thường: chương trình Zero mở giúp người dùng (Excel, trình duyệt) được sống tiếp, và có tên trong sổ để dọn được ở trang Máy này."""
         if con := self.con():
             _bao_so("may_nay", "ghi_so", con, l)
-        self._dat(0)
+        self.tha_ra()
 
 
 def _dung_lenh(yc: YeuCau) -> list[str]:
@@ -153,9 +120,9 @@ def _dung_lenh(yc: YeuCau) -> list[str]:
 async def _mo(lenh: list[str], cwd: Path, bien: dict, vao: str):
     try:
         p = await asyncio.create_subprocess_exec(*lenh, cwd=cwd, env=bien, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                                 stderr=subprocess.PIPE, limit=2**27, creationflags=subprocess.CREATE_NO_WINDOW)
+                                                 stderr=subprocess.PIPE, limit=2**27, creationflags=he_may.AN, **he_may.NHOM)
     except OSError as e:
-        raise Loi(f"Không mở được Claude Code: {e}", "Mở PowerShell, gõ claude xem có chạy không.", 503) from e
+        raise Loi(f"Không mở được Claude Code: {e}", f"Mở {he_may.CUA_LENH}, gõ claude xem có chạy không.", 503) from e
     cay = CayTienTrinh(p.pid)
 
     async def dua_vao():
@@ -316,7 +283,7 @@ def dich_loi(ket: dict, stderr: str) -> Loi:
         return MatPhien(goc)
     if ket.get("api_error") == "no_credential" or ma == 401 or "/login" in thap:
         return ChuaDung("Claude Code trên máy này chưa đăng nhập, hoặc đăng nhập đã hết hạn.",
-                        "Mở PowerShell, gõ claude, rồi gõ /login và đăng nhập. Xong thì gửi lại câu này.", 503)
+                        f"Mở {he_may.CUA_LENH}, gõ claude, rồi gõ /login và đăng nhập. Xong thì gửi lại câu này.", 503)
     if rieng := re.search(r"hit your (fable|opus|sonnet|haiku)\b", thap):  # chỉ một model hết phần của nó, các model Claude khác trong gói vẫn chạy
         ten = ham(rieng[1]) if (ham := _mang("ten_ho")) else rieng[1].capitalize()
         return TamNghi(f"{ten} {_het(goc)}", "Đợi tới giờ có lượt lại, hoặc chọn một model Claude khác ở trang Model rồi gửi lại câu này.", 503, "model", goc=goc, rieng=rieng[1], co_lai=gio_co_lai(goc))
@@ -496,5 +463,5 @@ async def kiem_claude() -> dict:
     except Loi as l:
         e = l
     except (TimeoutError, ValueError, OSError) as l:
-        return {"san_sang": False, "loi": f"Không kiểm được Claude Code: {l or 'quá 20 giây không trả lời'}. Mở PowerShell, gõ claude để xem."}
+        return {"san_sang": False, "loi": f"Không kiểm được Claude Code: {l or 'quá 20 giây không trả lời'}. Mở {he_may.CUA_LENH}, gõ claude để xem."}
     return {"san_sang": False, "loi": f"{e.loi} {e.cach_sua}"}

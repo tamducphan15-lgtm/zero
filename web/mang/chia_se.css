@@ -15,7 +15,7 @@ input.dia-chi { font-size: var(--fs-15); }
 .chung { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg2); }
 .chung-dau { flex: none; display: flex; align-items: center; gap: var(--space-8); min-height: var(--topbar-h); padding: var(--space-6) var(--space-8) var(--space-6) var(--space-16); padding-top: max(var(--space-6), env(safe-area-inset-top)); border-bottom: 1px solid var(--hairline); }
 .chung-dau h1 { flex: 1; min-width: 0; font-size: var(--fs-16); font-weight: var(--fw-600); line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
-.chung-hieu { flex: none; width: 15px; height: 18px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 50% 61%, var(--nhan) 4.3px, transparent 4.9px), #F7E6D2; box-shadow: 0 0 0 1px var(--vien-trung); } /* quả trứng như .hieu ở nen.css */
+.chung-hieu { flex: none; width: 16px; height: 20px; background: url(/web/bieu-tuong.svg) center / 20px no-repeat; }
 .chung > footer { flex: none; padding: var(--space-6) var(--space-16); padding-bottom: max(var(--space-6), env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); text-align: center; font-size: var(--fs-13); }
 .chung .tep-than.van-ban { padding-top: 28px; padding-bottom: 48px; }
 .chung-chat { display: flex; flex-direction: column; gap: var(--space-18); }

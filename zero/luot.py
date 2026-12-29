@@ -24,6 +24,7 @@ _the_cho: dict[str, asyncio.Future] = {}
 _cho_con, _cho_nen = asyncio.Semaphore(3), asyncio.Semaphore(3)  # mỗi phiên là một chương trình thật trên máy, mở nhiều hơn thì cái nào cũng chậm
 _khoa_hoi_thoai: dict[str, asyncio.Lock] = {}
 CAT_CHU = 6000
+DOI_NEN = 3  # giây việc nền đợi ở một thẻ gửi rồi làm tiếp, thẻ vẫn bấm được trong 24 giờ
 HET_CAU = re.compile(r"(?<=[.!?])\s+|\n+")
 TRAN_Y = 120
 CAU_DAI = 9  # câu hỏi từ chừng này chữ thì mở phiên viết dòng nghĩ ngay lúc câu tới, không đợi model phát ý đầu. Câu ngắn thường có chữ trả lời trước cả dòng đó
@@ -76,7 +77,7 @@ class Luot:
         self.muc = self.vai["muc"] if self.vai else ""  # mức suy luận riêng, trống là theo bộ não
         self.voi = cong_su.voi(bo_nao, hoi_thoai)  # chuyên gia của phòng chat riêng này, trống là cuộc với Zero hay phòng Team
         self.phong, self.chung = cong_su.phong(bo_nao, hoi_thoai)  # phòng Team, và phòng đó có từ hai người trở lên không
-        self.rieng = tuple(x for x in (self.phong, self.chuyen_gia) if x)  # bài học, tài liệu của các mã này đi kèm lượt này; dặn gì thì ghi vào mã đầu
+        self.rieng = tuple(x for x in (self.phong, self.chuyen_gia) if x)  # quy định, tài liệu của các mã này đi kèm lượt này; dặn gì thì ghi vào mã đầu
         self.trong_phong = bool(self.phong) and self.phong == hoi_thoai  # đang trả lời ngay trong chat của phòng
         self.sau: list[asyncio.Task] | None = None  # trong phòng: các câu phải đợi xong trước, thay cho khoá của hội thoại, để vài người trả lời cùng lúc được
         self.phien_moi = False
@@ -228,7 +229,7 @@ def _ai(chuyen_gia: str | dict) -> dict:
 
 
 async def sua_va_tra_loi_lai(bo_nao: str, nguoi: dict, ma_tin: str, dung_la: str, khi_nao: str, tg: dict | None = None) -> dict:
-    """Người bấm Sửa: ghi bài học kèm câu đã hỏi, hoặc ghi là bài cũ bị nhắc lại, rồi trả lời lại chính câu đó."""
+    """Người bấm Sửa: ghi quy định kèm câu đã hỏi, hoặc ghi là bài cũ bị nhắc lại, rồi trả lời lại chính câu đó."""
     hoi_thoai.dua_len(bo_nao, ma_tin)
     tin = hoi_thoai.lay_tin(bo_nao, nguoi["ma"], ma_tin)
     if tin["vai"] != "zero" or tin["trang_thai"] == "dang":
@@ -253,7 +254,7 @@ async def sua_va_tra_loi_lai(bo_nao: str, nguoi: dict, ma_tin: str, dung_la: str
         l.vet["sua_cach"] = cach
     l.kem = mang.kem_cau(l)
     await _bat_dau(l, l.kem + (
-        f"Câu trả lời vừa rồi chưa đúng. Đúng phải là: {dung_la}\n(Đã ghi {'vào cách làm đã dùng' if cach else 'thành bài học'}, không cần ghi lại.)\n\n"
+        f"Câu trả lời vừa rồi chưa đúng. Đúng phải là: {dung_la}\n(Đã ghi {'vào cách làm đã dùng' if cach else 'thành quy định'}, không cần ghi lại.)\n\n"
         f"Trả lời lại từ đầu cho câu này, viết trọn câu trả lời mới, không nhắc lại chuyện vừa sửa:\n{kem_tep(hoi['chu'], json.loads(hoi['tep']))}"))
     return {"bai_hoc": bai, "tin_zero": hoi_thoai.tin_ra(bo_nao, dap)[0]}
 
@@ -430,7 +431,7 @@ async def _chay(l: Luot, vao: str) -> None:
         async with khoa_ht:
             l.bat_dau, l.vao_viec = time.monotonic(), True
             if l.hoi and l.goc is l and not l.thu:
-                await asyncio.to_thread(gan_harness.cua(l.bo_nao).so.ghi, "nho", phien=gan_harness.phien(l), chu=khoa.che(l.hoi["chu"], l.bi_mat)[:3000])
+                vao = await asyncio.to_thread(gan_harness.mo_luot, l, khoa.che(l.hoi["chu"], l.bi_mat)) + vao
             if not l.dai:
                 try:
                     await _hoi_claude(l, vao)
@@ -920,7 +921,7 @@ async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | 
     else:
         telegram.xep(l.bo_nao, l.nguoi["ma"], "the", the["ma"], sau=telegram.CHO_THE)
     try:
-        kq = await asyncio.wait_for(doi, dong_co.DOI_NGUOI_BAM)
+        kq = await asyncio.wait_for(doi, min(DOI_NEN, dong_co.DOI_NGUOI_BAM) if l.nen and the["gui"] else dong_co.DOI_NGUOI_BAM)  # việc nền soạn mấy thư liền: đừng đứng đợi từng thẻ
     except TimeoutError:
         kq = "cho_muon"
         if not l.nen:
@@ -932,7 +933,7 @@ async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | 
     co = "Gửi" if the["gui"] else "Đồng ý"  # đúng chữ trên nút người dùng đang thấy
     return kq == "dong_y", {"dong_y": "", "khong": f"{l.nguoi['ten']} đã bấm Không. Việc này CHƯA làm. Đừng tìm đường khác, nói rõ là chưa làm.",
                             "cho_muon": f"Chưa ai bấm. Việc này CHƯA làm. Thẻ vẫn còn trên trang trong 24 giờ, {l.nguoi['ten']} bấm {co} lúc nào thì Zero làm "
-                                        "đúng việc này lúc đó. Đừng tìm đường khác, đừng gọi lại. Trả lời luôn: nói rõ là chưa làm và đang chờ bấm " + co + "."}.get(kq, "")
+                                        "đúng việc này lúc đó. Đừng tìm đường khác, đừng gọi lại. " + ("Làm tiếp các phần khác, rồi trong câu trả lời nói rõ phần này" if l.nen else "Trả lời luôn: nói rõ là chưa làm và") + " đang chờ bấm " + co + "."}.get(kq, "")
 
 
 def _bao_can_bam(bo_nao: str, nguoi: str, the: dict) -> None:

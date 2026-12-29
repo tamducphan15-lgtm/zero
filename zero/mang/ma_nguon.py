@@ -65,8 +65,8 @@ def kiem_thu_muc(thu_muc: str) -> Path:
     if not thu_muc.strip() or not goc.is_absolute() or not goc.is_dir():
         raise Loi(f"Không thấy thư mục {thu_muc or 'nào được chọn'}.", "Chọn lại thư mục.", 404)
     goc = kho.that(goc)
-    if goc.parent == goc or goc == Path.home() or Path(os.environ["SYSTEMROOT"]) in (goc, *goc.parents) or goc.is_relative_to(kho.goc):
-        vi_sao = "là chỗ Zero giữ dữ liệu của mình" if goc.is_relative_to(kho.goc) else "là của Windows" if Path(os.environ["SYSTEMROOT"]) in (goc, *goc.parents) else "rộng quá, có nhiều thứ không phải mã"
+    if goc.parent == goc or goc == Path.home() or Path(os.environ.get("SYSTEMROOT", "/usr")) in (goc, *goc.parents) or goc.is_relative_to(kho.goc):
+        vi_sao = "là chỗ Zero giữ dữ liệu của mình" if goc.is_relative_to(kho.goc) else "là của hệ máy" if Path(os.environ.get("SYSTEMROOT", "/usr")) in (goc, *goc.parents) else "rộng quá, có nhiều thứ không phải mã"
         raise Loi(f"Thư mục này {vi_sao} nên Zero không viết code ở đây.", "Chọn thư mục của riêng một dự án, ví dụ một thư mục con trong Documents, Desktop hoặc ổ D.")
     return goc
 

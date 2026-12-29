@@ -7,7 +7,6 @@ import { theUngDung, dongCua, lucDong, formNoi, gioiThieu } from "./the-ung-dung
 import { loiDaNoi, khoiLoiNho } from "./quyen-ung-dung.js";
 import { hinhUngDung } from "./hinh-ung-dung.js";
 import { sangCuocMoi } from "./cuoc-moi.js";
-import { thucDon } from "./tep/xem.js";
 import { anh } from "./xung-ho.js";
 
 const CACH = { dang_nhap: "Đăng nhập là xong", khoa: "Cần chép một mã", lenh: "Cần cài thêm trên máy", ma_rieng: "Tạo mã rồi đăng nhập", khong_khoa: "Bấm là dùng được" };
@@ -20,8 +19,7 @@ const TAT_CA = "", DA_NOI = "da-noi", CHUA_NOI = "chua-noi", TELEGRAM = "telegra
 // con: mã một ứng dụng trong kho, từ Ctrl K, thì mở sẵn hộp nối. Mã một ứng dụng đã nối, từ chuông hay trang Việc, thì mở sẵn dòng của nó
 export async function trangUngDung(goc, con) {
   const tim = h("input", { type: "search", placeholder: innerWidth > 860 ? "Tìm ứng dụng, ví dụ Zalo, SePay, Gmail" : "Tìm ứng dụng", "aria-label": "Tìm ứng dụng", oninput: () => khung.chon(TAT_CA) }); // gõ là tìm trong mọi ứng dụng
-  const khung = khungDs({ nhan: "Lọc ứng dụng", tim, nut: [laQuanLy() && nut(h("span", {}, "Thêm", h("span", { class: "chi-may" }, " ứng dụng khác")), moDan, { bt: "them" }),
-    phien.toi.nguoi.la_chu && thucDon("Việc khác ở trang này", "ba_cham", () => [["ra_soat", "Dọn bớt công cụ", () => { location.hash = "#/ra-cong-cu"; }]])].filter(Boolean), doi: (ma) => { loc = ma; if (ma) tim.value = ""; bay(); } });
+  const khung = khungDs({ nhan: "Lọc ứng dụng", tim, nut: [laQuanLy() && nut(h("span", {}, "Thêm", h("span", { class: "chi-may" }, " ứng dụng khác")), moDan, { bt: "them" })].filter(Boolean), doi: (ma) => { loc = ma; if (ma) tim.value = ""; bay(); } });
   const dsCua = h("div", { class: "uc-ds" }), oCua = h("section", { class: "kho-phan" }, h("h2", {}, "Của tiệm"), dsCua), hay = h("div", { class: "kho-luoi" }), oHay = h("section", { class: "kho-phan" }, h("h2", {}, "Hay dùng"), hay), luoi = h("div", { class: "kho-luoi" }), tenLuoi = h("h2", {}, "Mọi ứng dụng"), nutHet = nut("", () => { moHet = true; bay(); }), oLuoi = h("section", { class: "kho-phan" }, tenLuoi, luoi, h("div", {}, nutHet)), oTrong = h("div"), oLe = h("div"), telegram = theTelegram({ doi: () => { if (san) { dem(); bay(); } } });
   const luoiKenh = h("div", { class: "kho-luoi" }), oKenh = h("section", { class: "kho-phan" }, h("h2", {}, KENH), luoiKenh), dsChua = h("div", { class: "kho-ds-chua" }), oChua = h("section", { class: "kho-phan" }, h("h2", {}, "Chưa nối thẳng được"), dsChua);
   let loc = TAT_CA, kho = [], kenh = [], chua = [], moHet = false, san = false, noi = []; // noi: ứng dụng đã nối, mới nhất đứng đầu, kèm dòng của nó
@@ -113,5 +111,4 @@ export async function trangUngDung(goc, con) {
   if (con && goc.isConnected) history.replaceState(history.state, "", "#/ung-dung"); // lần sau tìm lại đúng ứng dụng này vẫn mở
   if (co_) { co_.the.mo(); co_.the.scrollIntoView({ block: "nearest" }); } else if (can) moNoi(can);
   // Trang Dọn bớt công cụ nằm trong ba chấm, ở đây chỉ nhắc khi thật sự có nhiều công cụ
-  if (phien.toi.nguoi.la_chu) lay("/bo-cong-cu").then(({ nhieu, dong, con }) => nhieu && dong.length && khung.ds.append(h("p", { class: "da-nho" }, bieu("hoi", 16), h("span", {}, `Có ${dong.length + con} chỗ nên tắt bớt để Zero chọn đúng hơn.`), h("a", { class: "nut-chu", href: "#/ra-cong-cu" }, "Xem"))), () => {});
 }

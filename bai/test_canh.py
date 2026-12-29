@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from zero import canh, kho, khoi_dong
+from zero import canh, kho, khoi_dong, may
 
 GOC = Path(__file__).parents[1]
 
@@ -40,7 +40,7 @@ def lan_chay(tam, monkeypatch):
         should_exit = False
     monkeypatch.setattr(khoi_dong, "may", May())
     monkeypatch.setattr(khoi_dong, "_ma", 0)
-    monkeypatch.setattr(canh, "luc_dang_nhap", lambda: 0)
+    monkeypatch.setattr(may, "luc_dang_nhap", lambda: 0)
     monkeypatch.setenv("ZERO_TU_MO", "1")
     (kho.goc / "lan_chay.json").unlink(missing_ok=True)
 
@@ -55,7 +55,7 @@ def lan_chay(tam, monkeypatch):
 
 
 def test_cua_so_bi_dong_thi_lan_sau_chuong_noi_ro(lan_chay):
-    khoi_dong._su_kien(2)
+    khoi_dong.ghi_ly_do("cửa sổ bị đóng")
     canh.chot(kho.goc, "đoán từ ngoài")
     lan_chay()
     khoi_dong.bao_lan_tat()
@@ -83,7 +83,7 @@ def test_nguoi_canh_cung_chet_thi_van_biet_lan_truoc_tat_ngang(lan_chay, monkeyp
 
 def test_tat_theo_windows_thi_khong_bao(lan_chay, monkeypatch):
     canh.chot(kho.goc, "bị tắt ngang")
-    monkeypatch.setattr(canh, "luc_dang_nhap", lambda: time.time() + 1)
+    monkeypatch.setattr(may, "luc_dang_nhap", lambda: time.time() + 1)
     lan_chay()
     khoi_dong.bao_lan_tat()
     assert not lan_chay.chuong() and not canh.doc(kho.goc)["chua_bao"]
@@ -94,7 +94,7 @@ def test_bam_tat_zero_chi_chu_duoc_va_khong_bao_la_tat_ngoai_y_muon(tam, nhi, la
     assert not khoi_dong.may.should_exit
     tam.goi("POST", "/api/may-nay/tat")
     assert khoi_dong.may.should_exit and khoi_dong.ma_thoat() == 0
-    khoi_dong._su_kien(2)  # lý do đầu tiên là lý do thật
+    khoi_dong.ghi_ly_do("cửa sổ bị đóng")  # lý do đầu tiên là lý do thật
     lan = canh.chot(kho.goc, "đoán")
     assert lan["co_y"] and lan["vi_sao"] == "Chủ bấm Tắt Zero"
     assert canh.quyet(khoi_dong.ma_thoat(), lan["co_y"], False, True, 1)[0] == "nghi"
@@ -109,16 +109,16 @@ def test_cap_nhat_xong_thi_xin_mo_lai(lan_chay):
 
 
 def test_moi_thu_muc_du_lieu_mot_nguoi_canh(tmp_path):
-    mot = canh._giu_cho(tmp_path)
-    assert mot and canh._giu_cho(Path(str(tmp_path).upper())) is None
-    khac = canh._giu_cho(tmp_path / "khac")
+    mot = may.khoa_mot(tmp_path)
+    assert mot and may.khoa_mot(Path(str(tmp_path).upper())) is None
+    khac = may.khoa_mot(tmp_path / "khac")
     assert khac
-    canh._k32.CloseHandle(mot)
-    lai = canh._giu_cho(tmp_path)
+    may.nha_khoa(mot)
+    lai = may.khoa_mot(tmp_path)
     assert lai
     for x in (khac, lai):
-        canh._k32.CloseHandle(x)
+        may.nha_khoa(x)
 
 
 def test_biet_luc_vao_windows():
-    assert 0 < canh.luc_dang_nhap() < time.time()
+    assert 0 < may.luc_dang_nhap() < time.time()

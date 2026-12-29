@@ -9,7 +9,9 @@ from playwright.sync_api import expect
 from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import kho, luot
-from zero.mang import cong_su
+from zero.mang import cong_su, giao_dien
+
+GOC = Path(__file__).parent.parent
 
 
 def doi(k, dung, duong="/api/linh-vat"):
@@ -102,46 +104,106 @@ def test_viec_cua_nguoi_khac_chi_thay_la_dang_ban(tam, nhi, nao, ke_toan):
         kho.ghi("", "DELETE FROM vai WHERE nguoi=? AND bo_nao=?", ma_nhi["ma"], nao)
 
 
-def test_trung_o_the_tai_khoan_theo_linh_vat_da_chon(p, tam):  # noqa: F811
-    """Đổi dáng, kiểu, màu, ảnh ở Cài đặt thì quả trứng cạnh tên mình đổi ngay, không tải lại trang; tắt linh vật nó vẫn giữ hình đã chọn."""
+def test_ban_da_chon_hien_o_moi_noi_doi_bang_loi_cung_duoc(p, tam):  # noqa: F811
+    """Đổi loài, màu, đồ đeo, ảnh ở Cài đặt hay bằng một câu nói thì thẻ cạnh tên mình đổi ngay, không tải lại trang; ẩn linh vật nó vẫn giữ hình đã chọn."""
     trung = p.locator(".nut-nguoi .trung-phang")
-    vo, long, anh = trung.locator("path").first, trung.locator("circle").first, trung.locator("image")
     try:
-        expect(long).to_have_attribute("fill", "#D97757")  # chưa chọn gì thì là màu của Zero
-        mac_dinh = vo.get_attribute("d")
+        expect(trung).to_have_attribute("data-loai", "ga")  # chưa chọn gì
         p.evaluate("window.chuaTaiLai = true")
         p.locator(".nut-nguoi").click()
         p.locator(".menu-nguoi").get_by_role("link", name="Đổi hình quả trứng").click()
         expect(p.locator("#linh-vat")).to_be_in_viewport()
-        expect(p.locator("#linh-vat")).to_contain_text("Quả trứng ở thẻ tài khoản")
-        chon = lambda ten: p.locator("#linh-vat").get_by_text(ten, exact=True).click()  # noqa: E731
-        chon("Giọt nước")
-        expect(vo).not_to_have_attribute("d", mac_dinh)
-        giot = vo.get_attribute("d")
-        chon("Xanh lá")
-        expect(long).to_have_attribute("fill", "#6FAE7F")
-        chon("Đất nặn")
-        expect(vo).to_have_attribute("fill", "#6FAE7F")  # cả quả một màu, không còn lòng đỏ
-        chon("Tròn")
-        expect(vo).not_to_have_attribute("d", giot)
-        chon("Lòng đỏ")
+        def chon(nhom, ten):
+            p.locator("#linh-vat").get_by_role("button", name=nhom, exact=True).click()
+            p.locator("#linh-vat").get_by_role("group", name=nhom, exact=True).get_by_text(ten, exact=True).click()
+        chon("Là ai", "Cú")
+        chon("Màu", "Xanh lá")
+        chon("Đeo gì", "Kính")
+        for ten in ("Mũ len", "Nón lá"):  # mũ mới thay mũ cũ, kính vẫn còn
+            chon("Đeo gì", ten)
+        chon("Ở cạnh", "Cà phê")
+        chon("Ở cạnh", "Sách")
+        chon("Vỏ trứng", "Trống đồng")
+        chon("Tính nết", "Vui nhộn")
+        for o, gia in {"loai": "cu", "mau": "la", "deo": "kinh,non_la", "mon": "ca_phe,sach", "vo": "trong_dong"}.items():
+            expect(trung).to_have_attribute("data-" + o, gia)
+        p.locator("#linh-vat").get_by_role("button", name="Nở bạn khác").click()
+        expect(trung).not_to_have_attribute("data-loai", "cu")
         p.locator("#linh-vat input[type=file]").set_input_files(Path(__file__).parents[1] / "web/anh/bieu-tuong-192.png")
-        expect(anh).to_have_attribute("href", re.compile(r"^/api/giao-dien/anh/linh_vat\?\w+$"))
-        expect(p.locator("#linh-vat .lv-anh image")).to_have_attribute("href", anh.get_attribute("href"))  # ảnh to để xem thử, ngay cạnh nút đổi ảnh
-        assert p.locator("#linh-vat .lv-anh image").bounding_box()["width"] >= 48 and anh.bounding_box()["width"] >= 18
-        for dang in ("Quả trứng", "Hạt đậu", "Giọt nước", "Tròn"):  # dáng nào ảnh cũng nằm gọn trong vỏ
-            chon(dang)
-            expect(p.locator("#linh-vat input[name=lv_dang]:checked + span")).to_have_text(dang)
-            assert p.evaluate("""() => { const s = document.querySelector('.nut-nguoi .trung-phang'), vo = s.querySelector('path'), o = s.querySelector('clipPath circle'), [x, y, r] = ['cx', 'cy', 'r'].map((k) => +o.getAttribute(k));
-                return Array.from({ length: 60 }, (_, i) => { const g = i * Math.PI / 30, d = s.createSVGPoint(); d.x = x + Math.cos(g) * (r + 1); d.y = y + Math.sin(g) * (r + 1); return vo.isPointInFill(d); }).every(Boolean); }"""), dang
+        expect(trung.locator(".nv-anh")).to_have_attribute("href", re.compile(r"^/api/giao-dien/anh/linh_vat\?\w+$"))
         p.locator("#linh-vat .cong-tac").click()
-        expect(p.locator("#linh-vat .lv-chon")).to_have_count(3)  # ẩn linh vật rồi thì quả trứng ở thẻ tài khoản vẫn đổi được
-        expect(anh).to_have_count(1)
-        expect(long).to_have_attribute("fill", "#6FAE7F")
+        expect(p.locator("#linh-vat .lv-chon")).to_have_count(1)  # ẩn linh vật rồi thì hình ở thẻ tài khoản vẫn đổi được
+        expect(trung.locator(".nv-anh")).to_have_count(1)
         p.locator("#linh-vat .cong-tac").click()
         p.get_by_role("button", name="Bỏ ảnh").click()
-        expect(anh).to_have_count(0)
+        expect(trung.locator(".nv-anh")).to_have_count(0)
         assert p.evaluate("window.chuaTaiLai")
+        tam.hoi('zero doi_giao_dien {"lv_loai": "meo", "lv_deo": "tai_nghe"}')
+        assert {"lv_loai": "meo", "lv_deo": "tai_nghe"}.items() <= tam.goi("GET", "/api/giao-dien").items()
     finally:
         tam.goi("DELETE", "/api/giao-dien/anh/linh_vat")
-        tam.goi("PATCH", "/api/giao-dien", **dict.fromkeys(("lv", "lv_dang", "lv_da", "lv_mau"), ""))
+        tam.goi("PATCH", "/api/giao-dien", **dict.fromkeys(("lv", "lv_loai", "lv_mau", "lv_deo", "lv_mon", "lv_vo", "lv_tinh"), ""))
+
+
+def test_nguoi_moi_thi_logo_no_ra_ban_rieng_va_doi_duoc_ngay(trinh_duyet, dia_chi, tam):  # noqa: F811
+    ten = "Mới " + kho.ma_moi()
+    tam.goi("POST", "/api/nguoi", ten=ten, mat_khau="mat khau", ten_bo_nao=ten)
+    x = trinh_duyet.new_context(viewport={"width": 1280, "height": 800}, base_url=dia_chi)
+    x.request.post("/api/dang-nhap", data={"ten": ten, "mat_khau": "mat khau"})
+    g = x.new_page()
+    g.goto("/")
+    o = g.get_by_role("region", name="Zero vừa nở")
+    cu = o.locator(".trung-phang").first.get_attribute("data-loai")
+    expect(g.locator(".nut-nguoi .trung-phang")).to_have_attribute("data-loai", cu)
+    o.get_by_role("button", name="Nở bạn khác").click()
+    expect(o.locator(".trung-phang").first).not_to_have_attribute("data-loai", cu)
+    o.get_by_label("Năm sinh").fill("1986")
+    expect(o.locator(".trung-phang").first).to_have_attribute("data-loai", "ho")
+    expect(o.get_by_role("status")).to_contain_text("Tuổi Dần")
+    o.get_by_label("Công việc").select_option(label="Y tế, sức khoẻ")
+    expect(o.locator(".trung-phang").first).to_have_attribute("data-mon", "ong_nghe")
+    moi = o.locator(".trung-phang").first.get_attribute("data-loai")
+    expect(g.locator(".nut-nguoi .trung-phang")).to_have_attribute("data-loai", moi)
+    g.reload()
+    expect(g.locator(".nut-nguoi .trung-phang")).to_have_attribute("data-loai", moi)  # mở lại vẫn là bạn đó
+    x.close()
+
+
+def test_moi_hinh_trang_co_the_goi_deu_co_that():
+    """Thiếu một tấm là có người thấy ô trống đúng lúc Zero gặp lỗi."""
+    chu, hinh = (GOC / "web/js/linh-vat/nhan-vat.js").read_text("utf-8"), GOC / "web/anh/nv"
+    bang = lambda ten: re.findall(r"(\w+):", re.search(rf"export const {ten} = {{(.*?)}};", chu)[1])  # noqa: E731
+    tam = re.findall(r'"(\w+)"', re.search(r"export const TAM = \[(.*?)\]", chu)[1])
+    can = {f"{l}-{m}-{t}" for l in bang("LOAI") for m in bang("MAU") for t in [*tam, "chop"]} | {f"{l}-{d}-{t}" for l in bang("LOAI") for d in bang("DO") if d != "khong" for t in tam} \
+        | {f"vo-{v}-{t}" for v in bang("VO") if v != "tron" for t in tam} | {f"mon-{m}" for m in bang("MON") if m != "khong"}
+    assert len(can) == 2450 and not can - {p.stem for p in hinh.glob("*.webp")}
+    for ten, muc in {"LOAI": "lv_loai", "MAU": "lv_mau", "DO": "lv_deo", "MON": "lv_mon", "VO": "lv_vo", "TINH": "lv_tinh"}.items():
+        assert set(bang(ten)) == set(giao_dien.MUC[muc][1])
+
+
+def test_chuyen_gia_mang_do_nghe_cua_minh(p):  # noqa: F811
+    assert p.evaluate("""import("/web/js/linh-vat/nhan-vat.js").then((m) => ["Kế toán", "Bác sĩ Lan", "Trợ lý chăm khách", "Chưa rõ nghề"].map((t) => m.theoTen(t).mon || ""))""") == ["may_tinh,ca_phe", "ong_nghe", "lap_top", ""]
+
+
+def test_noi_deo_nhieu_thu_thi_deo_du_ca(tam):
+    try:
+        tam.hoi('zero doi_giao_dien {"lv_deo": "kinh, mu, non_la, hoa", "lv_mon": "sach,ca_phe,bong"}')
+        assert {"lv_deo": "kinh,non_la,hoa", "lv_mon": "ca_phe,bong"}.items() <= tam.goi("GET", "/api/giao-dien").items()
+        assert tam.http.patch("/api/giao-dien", json={"lv_deo": "kinh,ao_mua"}).status_code == 400
+        tam.goi("PATCH", "/api/giao-dien", lv_deo="khong")
+        assert tam.goi("GET", "/api/giao-dien")["lv_deo"] == "khong"
+    finally:
+        tam.goi("PATCH", "/api/giao-dien", lv_deo="", lv_mon="")
+
+
+def test_tinh_net_vao_loi_dan_con_ky_niem_dem_dung(tam):
+    ma = tam.goi("GET", "/api/toi")["nguoi"]
+    try:
+        tam.goi("PATCH", "/api/giao-dien", lv_tinh="nghich")
+        assert "tinh nghịch" in giao_dien.loi_dan("", ma) and "không đùa" in giao_dien.loi_dan("", ma)
+        cu = tam.goi("GET", "/api/linh-vat/ky-niem")
+        tam.hoi("noi Xong.")
+        assert tam.goi("GET", "/api/linh-vat/ky-niem") == {"ngay": 0, "viec": cu["viec"] + 1}
+    finally:
+        tam.goi("PATCH", "/api/giao-dien", lv_tinh="")
+    assert "Tính nết" not in giao_dien.loi_dan("", ma)

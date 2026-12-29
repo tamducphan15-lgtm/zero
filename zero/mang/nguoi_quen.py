@@ -155,7 +155,7 @@ def dat(bo_nao: str, nguoi: dict, ung: str, khoa: str, moi: str, hien: str = "",
 
 # ---------- nói bằng lời ----------
 CONG_CU = [mt.Tool(name="muc_gui", description="Người dùng nói muốn Zero được gửi thẳng, phải hỏi, hay không được gửi cho một người (\"anh Tuấn thì cứ gửi luôn\", \"Zalo của chị Hạnh thì hỏi tôi trước\"). "
-                   "Mức nằm ở từng ứng dụng. Nới ra thì thẻ xác nhận tự hiện. Mức gửi chỉ nằm ở đây: đừng ghi thêm vào trí nhớ hay bài học. Bỏ trống muc để xem danh sách.", inputSchema={"type": "object", "properties": {
+                   "Mức nằm ở từng ứng dụng. Nới ra thì thẻ xác nhận tự hiện. Mức gửi chỉ nằm ở đây: đừng ghi thêm vào trí nhớ hay quy định. Bỏ trống muc để xem danh sách.", inputSchema={"type": "object", "properties": {
                        "ten": {"type": "string", "description": "Tên hay địa chỉ, để tìm trong danh sách"}, "muc": {"type": "string", "enum": list(muc.TEN)},
                        "ung_dung": {"type": "string", "description": "Tên ứng dụng người dùng nói tới, như Gmail, Zalo. Trống là mọi ứng dụng đang có người đó"}}, "required": ["ten"]})]
 NHAN = {"muc_gui": ("Xem mức gửi", "ten")}

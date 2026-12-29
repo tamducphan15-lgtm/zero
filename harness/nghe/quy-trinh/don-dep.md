@@ -10,6 +10,6 @@
    - **Có điều duy nhất**: giữ, đặt tên lại cho dễ hiểu.
    - **Chưa rõ**: giữ, hỏi.
 4. Làm luôn ba loại đầu. Xoá hẳn thứ không trùng thì chỉ khi người dùng nói rõ là xoá tệp đó.
-5. Đếm lại trên folder thật, theo nguyên lý `chung-minh-bang-vat-that`: tổng số tệp trước bằng tổng còn lại cộng chuyển đi cộng bỏ.
+5. Đếm lại trên thư mục thật, theo nguyên lý `chung-minh-bang-vat-that`: tổng số tệp trước bằng tổng còn lại cộng chuyển đi cộng bỏ.
 
 **Trả lời:** bỏ gì, chuyển gì, giữ gì và vì sao, mỗi thứ một dòng. Tệp nào có điều đáng chú ý thì nêu điều đó. Nhắc là lấy lại được.

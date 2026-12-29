@@ -2,7 +2,7 @@
 
 **Bạn chịu trách nhiệm về điểm nối. Đọc dấu vết cũ, đừng làm lại.**
 
-1. Tìm dấu vết: phần đầu phiên, `../canh-giu/so "từ khoá"`, `../canh-giu/so --chuyen "từ khoá"`, `tien-do.tsv` cạnh việc đó. Đọc cái cuối trước, rồi lần ngược tới chỗ quyết định. Việc sau có thể đã đổi hoặc huỷ việc trước.
+1. Tìm dấu vết: phần đầu phiên, `xem_so`, `tim_hoi_thoai_cu`, `tien-do.tsv` cạnh việc đó. Đọc cái cuối trước, rồi lần ngược tới chỗ quyết định. Việc sau có thể đã đổi hoặc huỷ việc trước.
 2. Theo nguyên lý `chay-lai-khong-hong-them`, xem thứ đang có thật: tệp nào đã lưu, đã đủ chưa, thư nào có trong hộp Đã gửi.
 3. Kẻ hai cột: đã xong, còn thiếu. Việc ghi `KHÔNG RÕ`, hoặc máy chủ trả lời lấp lửng, thì không thuộc cột nào: đừng làm lại, nói ra.
 4. Tin dấu vết cũ, đừng tra lại từ đầu những gì đã quyết.

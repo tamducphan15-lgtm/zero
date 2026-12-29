@@ -1,4 +1,4 @@
-// Tài liệu, bài học, trí nhớ riêng của một chuyên gia hay một phòng Team. Cả hai trang dùng chung khối này.
+// Tài liệu, quy định, trí nhớ riêng của một chuyên gia hay một phòng Team. Cả hai trang dùng chung khối này.
 import { h, bieu, nut, nutHinh, bao, baoLoi, hop, khoiLoi, bieuMau, oNhap } from "./dom.js";
 import { goi, lay, phien, dayTep, tenTep } from "./goi.js";
 import { ngayGio } from "./ngay-gio.js";
@@ -64,7 +64,7 @@ function chonTaiLieu(them) {
     h("div", {}, h("strong", {}, "Tệp đã có trong Zero"), dsChonTep(xongTep, { chonThuMuc: true })));
 }
 
-// duong: đường API của chủ, như "/chuyen-gia/<mã>". ten: tên chủ. quan: được thêm, bỏ tài liệu và bài học
+// duong: đường API của chủ, như "/chuyen-gia/<mã>". ten: tên chủ. quan: được thêm, bỏ tài liệu và quy định
 // dau(co): khối đứng đầu, gọi lại sau mỗi lần đổi; co: đã có tài liệu nào chưa
 export async function khoiRieng(o, duong, ten, quan, dau) {
   const r = await lay(duong + "/rieng"), lai = () => khoiRieng(o, duong, ten, quan, dau).catch(baoLoi);

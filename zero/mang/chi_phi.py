@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends
 
-from .. import bao, cach_lam, do, hoc, kho, nguoi, nhat_ky, soat, tien_bo
+from .. import bao, cach_lam, hoc, kho, nguoi, nhat_ky, soat, tien_bo
 from ..duong import bo, chi_chu, tuy
 from ..loi import Loi
 from . import bang_viec, chu_dong, cong_su, don_khach, model, tri_nho, wiki
@@ -24,7 +24,7 @@ BANG_CHUNG = ["""
 # cp_han: phần đã dùng của gói Claude trong từng cửa sổ, do chính Claude Code báo. cp_dat: ngay, thang là trần tính bằng đô; phanh là chạm trần thì tắt Zero tự làm việc nền; nhac là các mốc đã nhắc
 HAN = {"five_hour": "Cửa sổ 5 giờ", "seven_day": "Cả tuần", "seven_day_opus": "Cả tuần, riêng Opus", "seven_day_sonnet": "Cả tuần, riêng Sonnet"}
 MOC, MOC_GOI = (50, 80, 100), (80, 95)
-VIEC = {cach_lam.LOI_SOAN: "Tìm việc lặp để lưu cách làm", do.LOI_CHAM: "Chấm bộ đề", hoc.LOI_TRUNG: "So lời sửa với bài học cũ", hoc.LOI_CHAM: "Chấm bài học", soat.LOI_SOAT: "Soát câu trả lời",
+VIEC = {cach_lam.LOI_SOAN: "Tìm việc lặp để lưu cách làm", hoc.LOI_TRUNG: "So lời sửa với bài học cũ", hoc.LOI_CHAM: "Chấm bài học", soat.LOI_SOAT: "Soát câu trả lời",
         tien_bo.LOI_DE_XUAT: "Soạn đề xuất sửa bài học", chu_dong.LOI_QT: "Soạn quy trình", tri_nho.LOI_NHAT: "Nhặt điều cần nhớ", wiki.LOI_CHAT: "Chắt tài liệu vào Wiki", don_khach.LOI_DOI: "Xem câu trả lời khách có đổi đơn không"}
 NGUON = {"chat": "Trò chuyện", "telegram": "Telegram", "lich": "Việc theo lịch", "giao": "Phần việc giao", "team": "Team", "code": "Trang Code", "khach": "Bot khách", "soan": "Soạn sẵn cho khách", "nen": "Việc nền"}
 BO_DE = "Chạy bộ đề của bot khách"

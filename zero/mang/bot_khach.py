@@ -12,7 +12,7 @@ from functools import lru_cache
 
 from fastapi import APIRouter, Body, Depends
 
-from .. import dong_co, ghi_chu, hoc, kho, kiem_khach, mang, mon_xin, nhat_ky, tai_lieu
+from .. import dong_co, gan_harness, ghi_chu, hoc, kho, kiem_khach, mang, mon_xin, nhat_ky, tai_lieu
 from ..duong import ai, bo, can, tuy
 from ..kenh import Noi, hen, tron
 from ..loi import Loi
@@ -611,6 +611,8 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
         sai = kiem_khach.kiem(_bo_ngay_gan(chu) if ho else chu, loi_khach, n, quen=quen, mon=[str(m) for m in kq.get("mon") or [] if not (mon_dan and kiem_khach.gon(str(m)) in mon_dan)], loi_dan="" if ho else dan, cong_khai=kieu == "binh_luan", ho=ho, dan_gia=dan_gia) if chu else [{"loai": "trong", "chi_tiet": "không viết gì"}]
         if bt:
             sai = bt.soat(chu, sai, tra)
+        if vi := [] if ho else gan_harness.pham_voi_khach(b, chu):
+            sai = [*sai, {"loai": "quy_dinh", "chi_tiet": "; ".join(vi)}]
         if not ho and (da_chon := _mon_da_chon(tin[:len(tin) - len(cum)], don_mo, n)) and _HOI_MON.search(kiem_khach.gon(chu)):
             sai = [*sai, {"loai": "quen", "chi_tiet": f"hỏi lại món trong khi khách đã chọn {da_chon}"}]
         if day_viec := ho and bool(_DAY_VIEC.search(kiem_khach.gon(chu.replace(CHUA_CO_TIN, "")))):
@@ -864,7 +866,7 @@ def _don_that(d: dict, n: kiem_khach.Nguon | list[kiem_khach.Nguon], hoi: str, l
 
 
 def _noi_ai(bot: dict, c: dict, tin: list[dict], nay: datetime) -> str:
-    """Câu báo là AI (câu 186, 201): tin đầu của bot, khách quay lại sau hơn 24 giờ, và lúc bot nhận lại cuộc chat từ nhân viên."""
+    """Câu báo là AI: tin đầu của bot, khách quay lại sau hơn 24 giờ, và lúc bot nhận lại cuộc chat từ nhân viên."""
     ten, xung = bot["dat"]["shop"] or bot["ten"], bot["dat"]["xung"].capitalize()
     if not c["ai_luc"]:
         return f"{xung} là trợ lý AI của {ten}, có nhân viên hỗ trợ khi cần ạ.\n"

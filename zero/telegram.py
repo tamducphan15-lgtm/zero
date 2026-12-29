@@ -13,7 +13,7 @@ from . import kho, khoa, nguoi, nhat_ky, tg_bot
 from .loi import Loi
 
 GOC = "https://api.telegram.org"
-DO_GIANH = 25  # giây giữ máy lúc nối để xem có chương trình khác cũng đang nghe bot này: Javis bị báo trùng thì 20 giây sau mới gọi lại
+DO_GIANH = 25  # giây giữ máy lúc nối để xem có chương trình khác cũng đang nghe bot này: chương trình kia bị báo trùng thì có thể 20 giây sau mới gọi lại
 HAN_MA = 600
 CHO_THE = 60  # thẻ hiện trên trang web quá chừng này giây chưa ai bấm thì gửi sang Telegram
 LENH = {"moi": "Mở cuộc mới", "cuoc": "Chọn trong mười cuộc gần nhất", "dung": "Dừng việc đang làm", "ke_hoach": "Chỉ lập kế hoạch, bấm mới làm", "muc_tieu": "Làm tới khi đạt tiêu chí", "nho": "Nhớ một điều", "gon": "Nén cuộc dài, giữ điều đã chốt", "doi_model": "Đổi model cho cuộc này", "xuat": "Lấy cả cuộc thành tệp",

@@ -68,24 +68,15 @@ class So:
             self._doc()
             return {ma: dict(v) for ma, v in self._viec.items()}
 
-    def ke_viec(self, tu: str = "") -> list[str]:
-        """Mỗi việc một dòng chữ, cũ trước. Không đoán thay người đọc là thành công hay chưa."""
+    def ke_viec(self, tu: str = "", ai: str = "", da_di: bool = False) -> list[str]:
+        """Chỉ việc của người này. `da_di`: chỉ kể việc đã rời máy. Mỗi việc một dòng chữ, cũ trước. Không đoán thay người đọc là thành công hay chưa."""
         ra, can = [], khong_dau(tu).split()
         for v in self.viec().values():
+            if v.get("ai", "") != ai or da_di and v["o"] not in ("tra", "chay"):
+                continue
             kq = {"tra": f'máy chủ trả lời: "{gon(v["chu"], 260)}"', "loi": f'BÁO LỖI: "{gon(v["chu"], 260)}"', "khong": "CHƯA CHẠY, người dùng không đồng ý",
                   "xin": "CHƯA CHẠY, chưa ai bấm", "chay": "KHÔNG RÕ đã tới nơi chưa: đang chạy, hoặc máy tắt đúng lúc đó"}[v["o"]]
             d = f"{v['luc'][:16]} | {v['cong_cu'].split('__')[-1]} | " + "; ".join(f"{k}: {gon(y)}" for k, y in v["vao"].items() if y) + f" | {kq} | lúc đó người dùng nhờ: \"{gon(v['nho'], 200)}\""
             if all(t in khong_dau(d) for t in can):
                 ra.append(d)
         return ra
-
-    def ke_chuyen(self, tu: str = "") -> list[str]:
-        """Các lần nhờ trước và câu trả lời, cũ trước."""
-        ra, mo, can = [], {}, khong_dau(tu).split()
-        for x in self.dong():
-            if x["buoc"] == "nho":
-                mo[x["phien"]] = [x["luc"][:16], x["chu"], "(lượt này chưa trả lời xong)"]
-                ra.append(mo[x["phien"]])
-            elif x["buoc"] == "het" and x["phien"] in mo:
-                mo[x["phien"]][2] = x.get("chu") or "(không ghi được câu trả lời)"
-        return [d for d in (f"{luc} | nhờ: \"{gon(nho, 400)}\" | trả lời: {gon(tra, 700)}" for luc, nho, tra in ra) if all(k in khong_dau(d) for k in can)]

@@ -25,7 +25,7 @@ LENH_LAM_THAT = re.compile("|".join(m for _, m in _LOAI_LENH), re.I)
 # Chỉ xem: mọi đoạn của lệnh đều bắt đầu bằng một tên ở đây, không cái nào tự chạy được chương trình khác
 _CHI_XEM = re.compile(r"(?:(?:if|then|else|elif|do|while|until|!)\s+)*(?:(?:cd|ls|dir|cat|head|tail|wc|grep|pwd|echo|printf|stat|du|df|date|basename|dirname|test|\[\[?|cut|tr|uniq|sort|diff|cmp|true|false)(?:\s.*)?|"
                       r"for \w+ in\s.*|then|else|do|fi|done)")
-CHAY_THU = "Đang chạy thử để chấm bài học nên không làm thật. Cứ trả lời như thể việc này sẽ được làm."
+CHAY_THU = "Đang chạy thử để chấm quy định nên không làm thật. Cứ trả lời như thể việc này sẽ được làm."
 # Việc ở mức Chỉ đọc: công cụ của Zero chỉ được dùng những cái không ghi gì, và những cái nói chuyện với người hay với chính lượt này. Công cụ mới không có tên ở đây thì bị chặn, trừ khi tên nói rõ là đọc
 DOC_DUOC = {"tra_tri_nho", "mo_cach_lam", "mo_ky_nang", "hoi_quyen", "xin_phep", "hoi_lai", "ghi_yeu_cau", "danh_dau", "doi", "nho_chuyen_gia", "theo_chuyen_gia", "chia_muc", "xong_muc", "lam_tiep", "hoi_bo_nao_khac", "neu_goi_y", "doc_youtube", "noi_ung_dung"}
 CAM_GHI = "Việc này ở mức Chỉ đọc nên thao tác đó bị chặn, CHƯA làm gì. Đừng tìm đường khác. Trong câu trả lời nói rõ phần nào chưa làm được vì việc này chỉ được đọc, và để sẵn nội dung cho người dùng tự quyết."
@@ -387,7 +387,8 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
         nhac = await asyncio.to_thread(nguoi_quen.nhac, l.bo_nao, l.goc.nguoi["ma"], ung, nhan_ai, ten_ai) if nhan_ai else ""
         tu_do = NAC[v.muc].ten == NAC["lam"].ten or v.noi or canh == "lich_tu"
         q = await asyncio.to_thread(canh_giu.xin, gan_harness.phien(l), l.ma, ma, ten_that, khoa.che(ts_that, l.bi_mat), kenh=kenh, ung_dung="toan_quyen" if tu_do else "de_xuat",
-                                    muc_cua=nguoi_quen.muc_cua(l.bo_nao, l.goc.nguoi["ma"], ung), luon_hoi=v.hoi or muc(l) == "de_xuat" or canh in ("nen", "lich_hoi"), lich=bool(l.goc.lan), da_duyet=canh == "lich_tu", co_nguoi=canh == "chat", nhac=nhac, ten=ten_ai)
+                                    muc_cua=nguoi_quen.muc_cua(l.bo_nao, l.goc.nguoi["ma"], ung), luon_hoi=v.hoi or muc(l) == "de_xuat" or canh in ("nen", "lich_hoi"), lich=bool(l.goc.lan), da_duyet=canh == "lich_tu", co_nguoi=canh == "chat", nhac=nhac, ten=ten_ai,
+                                    ai=l.goc.nguoi["ma"], quy_dinh=gan_harness.quy_dinh(l), tim_tep=lambda chu: gan_harness.tim_tep(l.bo_nao, chu))
         if q.kieu == "chan":
             return f"CHƯA làm: {q.ly}.", tham_so, ""
         can_bam, can_cu, soan = q.kieu == "hoi", re.sub(r"\bbạn\b", xung_ho.anh(l.goc.nguoi), q.ly), json.dumps(ts_that, sort_keys=True)  # `soan`: người sửa lời trên thẻ thì tham số bị thay tại chỗ, nên giữ bản Zero soạn để so
@@ -429,7 +430,8 @@ _NHAN = {
     "mcp__zero__luu_cach_lam": ("Lưu cách làm", "ten"),
     "mcp__zero__chia_muc": ("Chia mục", "ten"), "mcp__zero__lam_tiep": ("Làm tiếp việc đang dừng", ""),
     "mcp__zero__doc_tep": ("Đọc", "tep"), "mcp__zero__ghi_bang": ("Ghi bảng", "tep"), "mcp__zero__ghi_van_ban": ("Ghi văn bản", "tep"),
-    "mcp__zero__nho_bai_hoc": ("Ghi nhớ", "dung_la"), "mcp__zero__bo_bai_hoc": ("Tắt một bài học", ""),
+    "mcp__zero__mo_bai": ("Xem cách làm tốt nhất", ""), "mcp__zero__xem_so": ("Xem sổ đã gửi", "tu_khoa"),
+    "mcp__zero__nho_bai_hoc": ("Ghi quy định", "dung_la"), "mcp__zero__bo_bai_hoc": ("Tắt một quy định", ""),
     "mcp__zero__tim_hoi_thoai_cu": ("Tìm trong hội thoại cũ", "tu_khoa"), "mcp__zero__dat_viec": ("Đặt việc theo lịch", "ten"),
     "mcp__zero__xem_viec": ("Xem việc theo lịch", ""), "mcp__zero__sua_viec": ("Sửa việc theo lịch", "ten"), "mcp__zero__bo_viec": ("Bỏ một việc theo lịch", ""),
 }

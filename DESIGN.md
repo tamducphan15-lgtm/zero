@@ -204,7 +204,7 @@ Chữ có chân không đậm quá 500 ở tiêu đề. Số luôn đứng thẳ
 ## Layout
 
 **Thanh bên** rộng 288px (kéo được 240 tới 360, thu còn 52px chỉ hình), từ trên xuống:
-1. Chữ Zero kèm quả trứng nhỏ không vẽ mặt, nút thu.
+1. Logo rồi chữ Zero, nút thu. Logo là quả trứng cũng là số 0, đường nứt lúc nở là chữ Z: `web/bieu-tuong.svg`, mọi cỡ vẽ lại bằng `dung/ve_logo.py`. Đứng một mình trên nền trong suốt, không khung, không viền; chỉ ảnh cho iPhone và Android mới phủ màu kín ô vuông. Mặt trứng có mắt miệng là linh vật, không phải logo.
 2. **Cuộc mới** (dòng cam duy nhất), rồi Tìm (Ctrl K).
 3. Các trang: Trò chuyện (mở danh sách mọi cuộc), Việc, Của tôi, Khách, Chuyên gia (Team và Văn phòng là thẻ của trang này); rồi hai dòng gập Bộ não và Năng lực, mỗi lúc một nhóm mở. Nhóm tự mở theo trang đang xem thì về Trò chuyện là gập lại, nhường chỗ cho Gần đây; nhóm người ta tự bấm mở thì nhớ.
 4. **Dự án**: một dòng gập kèm số, mặc định gập, nhớ trạng thái; dấu cộng hiện khi rê.
@@ -286,9 +286,9 @@ Cao 36px, chữ 14px đậm 500, bo 10px.
 - Chỉ kẻ ngang mảnh, không kẻ dọc, đầu bảng chữ phụ đậm 500 không nền. Số canh phải, không chân, đều cột.
 
 ### Gia đình trứng (thành phần riêng, nét nhận ra Zero)
-- Zero và từng chuyên gia là một quả trứng có lòng đỏ, cũng là số 0. Ở đâu có tên người đó thì ở đó có mặt người đó, cùng một màu, cùng nét mặt: `matTrung(c, { co, tam })` ở `web/js/linh-vat/mat.js`. Không vẽ vòng tròn chữ cái.
+- Logo là quả trứng gốc còn khép. Zero của mỗi người là quả trứng đó đã nở: một bạn có loài (đủ 12 con giáp), màu, đồ đeo (nhiều thứ một lúc, một chiếc mũ), món ở cạnh (hai bên), hoa văn vỏ và tính nết riêng, vỏ in chữ Z. Chuyên gia tự mang đồ nghề theo tên của mình. Mỗi chuyên gia cũng là một bạn, không ai trùng ai. Ở đâu có tên người đó thì ở đó có mặt người đó: `matTrung(c, { co, tam })` ở `web/js/linh-vat/mat.js`. Bảy nét mặt: rảnh, nghĩ, làm, cần bấm, xong, lỗi, khuya. Hình tạc 3D rồi kết xuất sẵn ở `web/anh/nv` bằng `dung/tac_nhan_vat.py`; dưới 44px thì cắt sát mặt.
 - Cỡ: 20px đầu câu trả lời, 22px trong dòng chữ, 30px ở thẻ người dùng, 32px ở danh sách, 48px ở thẻ, 72px ở hồ sơ, 96px ở màn đăng nhập.
-- Màu lòng đỏ gán theo thứ tự lập, hết tám màu mới lặp; màu của Zero để riêng cho Zero. Người có ảnh thì ảnh cắt hình quả trứng.
+- Người mới mở Zero lần đầu thì thấy logo nứt theo chữ Z và nở ra bạn của mình (`linh-vat/no.js`). Đổi bằng một câu nói, hay ở Cài đặt. Người có ảnh thì ảnh nằm ở chỗ khuôn mặt.
 - Nét mặt theo việc thật (bảy tâm trạng `TAM`): đang làm thì cúi mày và khẽ lắc, xong thì cười, hỏng thì mếu, khuya thì lim dim. Đổi nét mặt thì nhún một cái. Rảnh thì đứng yên, không cử động cho vui mắt.
 - Không nét nào chúc lông mày vào giữa (đọc ra cau có). Dưới 40px thì bỏ lông mày. Quả trứng cạnh lời chào chỉ bình thản hay lim dim, dù có bao nhiêu việc đợi bấm.
 
@@ -321,7 +321,7 @@ Cao 36px, chữ 14px đậm 500, bo 10px.
 Bộ màu, cỡ chữ ở trên là mặc định. Người dùng đổi được sáu màu nhấn (cam, hồng, xanh lá, xanh biển, vàng nắng, mực), bốn cỡ chữ, tên và logo; tất cả qua biến ở `web/mau.css` (`data-mau`, `data-co` trên thẻ html). Vì vậy:
 - **Do** viết màu nhấn bằng `--nhan`, `--nhan-chu`, `--nut`, cỡ chữ bằng `--fs-*`. Gõ `16px` hay mã cam trong trang là chỗ đó không đổi theo.
 - **Do** thử màn mới ở cỡ Rất lớn (hệ số 1,25) và một màu nhấn khác cam.
-- Linh vật và người trong văn phòng là một quả trứng có lòng đỏ, cũng là số 0 của Zero. Màu lòng theo màu nhấn; vỏ, mắt, miệng giữ nguyên. Linh vật đứng suốt ở lề trang, cách mép màn 16px và không chạm viền thẻ, lề hẹp thì nhỏ lại; ở Trò chuyện, Văn phòng, đồ thị và phiên code thì nó nghỉ.
+- Linh vật đứng suốt ở lề trang, cách mép màn 16px và không che nội dung; trong văn phòng 3D mỗi người là một tấm hình đứng ở bàn của mình. Nhân vật là gốc của Zero, không mượn nhân vật của hãng nào.
 
 ### Ba điều giữ
 Ba điều anh dặn giữ. Phần tử nào thuộc ba điều này mà bộ quét giao diện kêu thì KHÔNG sửa cho hết kêu; nó thành ngoại lệ hẹp nhất có thể, thêm bằng `impeccable hooks ignore-value`, lý do viết đúng khuôn `Chủ quyết (câu N): <vì sao>`. Mọi chỗ khác bộ quét kêu thì sửa.

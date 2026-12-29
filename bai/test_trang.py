@@ -109,13 +109,12 @@ def test_co_viec_moi_o_trang_nam_trong_cai_dat_thi_van_thay_tu_ngoai(p):
 
 def test_dia_chi_cu_van_mo_dung_trang(p):
     for cu, ten, the in (("kho-zero", "Kỹ năng", "Kho Zero"),
-                         ("bai-hoc", "Trí nhớ", "Bài học"),
+                         ("bai-hoc", "Trí nhớ", "Quy định"),
                          ("bo-nao", "Tài khoản", "Các bộ não"),
                          ("cai-dat/model", "Model, chi phí", "Chọn model"),
                          ("su-kien", "Việc", "Sự kiện"),
                          ("van-phong", "Chuyên gia", "Văn phòng"),
                          ("chi-phi", "Model, chi phí", "Chi phí"),
-                         ("chat-luong", "Model, chi phí", "Chất lượng"),
                          ("model/giong-noi", "Giao diện và báo tin", "Giọng nói"),
                          ("cai-dat/giong-noi", "Giao diện và báo tin", "Giọng nói"),
                          ("cai-dat/cap-nhat-zero", "Giao diện và báo tin", "Cập nhật"),
@@ -313,7 +312,7 @@ def test_gui_ngay_luc_du_an_con_dang_mo_thi_cuoc_van_nam_trong_du_an(p, tam):
 def test_ctrl_k_go_khong_dau_la_toi_trang(p):
     p.keyboard.press("Control+k")
     p.get_by_role("combobox", name="Tìm nhanh").fill("bai hoc")
-    expect(p.locator(".tn-ds [aria-selected=true]")).to_contain_text("Bài học")
+    expect(p.locator(".tn-ds [aria-selected=true]")).to_contain_text("Quy định")
     p.keyboard.press("Enter")
     expect(p).to_have_url(re.compile("#/bai-hoc$"))
 
@@ -759,7 +758,7 @@ def test_nguoi_it_quyen_mo_trang_cua_chu_thi_duoc_noi_ro(trinh_duyet, dia_chi, n
     p = x.new_page()
     p.goto("/")
     expect(p.locator(".mn-trang")).to_have_text(re.compile("Cài đặt"))
-    for trang in ("code", "chi-phi", "model", "cap-nhat", "may-nay", "tu-xa", "sao-luu", "kho-zero", "ra-cong-cu"):
+    for trang in ("code", "chi-phi", "model", "cap-nhat", "may-nay", "tu-xa", "sao-luu", "kho-zero"):
         p.goto("/#/" + trang)
         expect(p.locator(".trang")).to_contain_text("chỉ Chủ mở được")
     p.get_by_role("button", name="Mở danh sách").click()
@@ -1187,13 +1186,11 @@ def test_dien_thoai_man_chao_cuon_chung_mot_dong_o_soan_dung_o_day(p, tam):
     assert day() == dau and p.locator(".chao-ban").bounding_box()["y"] < chao  # lời chào cuộn đi, ô soạn đứng yên
 
 
-def test_qua_trung_chao_khong_bao_gio_mang_mat_can_nguoi_va_khong_net_nao_chuc_may_vao_giua(p):
+def test_mat_zero_o_man_chao_khong_mang_ve_can_nguoi(p):
     p.route("**/api/ban-sang", lambda r: r.fulfill(json={"can": {"so": 2, "ds": [{"ma": "a", "ten": "Xem bản nháp", "phu": "", "den": "viec"}]}, "khach": {"so": 0, "ds": []}, "hom": {"so": 0, "ds": [], "ke": None, "xong": 0}, "vua": {"so": 0, "khach": 0, "ds": [], "tu": "2026-12-25T08:00:00"}}))
     p.reload()
     expect(p.locator(".ban-the.t-can li").first).to_be_visible()
     assert p.locator(".chao-hang .mat-trung").get_attribute("data-tam") in ("ranh", "khuya")
-    may = p.evaluate("import('/web/js/linh-vat/phang.js').then((m) => Object.fromEntries(Object.entries(m.TAM).map(([k, t]) => [k, [t.may[0] * t.may[1], m.trungPhang({ tam: k, co: 36 }).querySelectorAll('[stroke-width=\"1.3\"]').length]])))")
-    assert all(nghieng <= 0 and not net for nghieng, net in may.values()), may
 
 
 MO_BANG = {  # tên: (địa chỉ, cách mở, bảng khi mở)
@@ -1338,13 +1335,13 @@ def test_ctrl_k_tim_ra_khach_chuyen_gia_viec_ghi_chu(p, tam, cuoc_khach):
         expect(p).to_have_url(re.compile(re.escape(dia) + "$"))
 
 
-def test_nguoi_it_quyen_thay_chat_luong_o_the_cua_tri_nho(trinh_duyet, dia_chi, nhi):
+def test_nguoi_it_quyen_thay_quy_dinh_o_the_cua_tri_nho(trinh_duyet, dia_chi, nhi):
     x = trinh_duyet.new_context(viewport={"width": 1280, "height": 800}, base_url=dia_chi)
     x.request.post("/api/dang-nhap", data={"ten": "Nhi", "mat_khau": "mat khau"})
     p = x.new_page()
-    p.goto("/#/chat-luong")
-    expect(p.locator(".the-trang a")).to_have_text(["Điều đã nhớ", "Bài học", "Chất lượng"])
-    expect(p.locator('.muc[href="#/chat-luong"]')).to_have_count(0)
+    p.goto("/#/bai-hoc")
+    expect(p.locator(".the-trang a")).to_have_text(["Điều đã nhớ", "Quy định"])
+    expect(p.locator('.muc[href="#/bai-hoc"]')).to_have_count(0)
     x.close()
 
 

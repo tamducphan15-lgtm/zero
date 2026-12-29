@@ -14,12 +14,11 @@ import subprocess
 from pathlib import Path
 
 import mcp.types as mt
-import pywintypes
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from starlette.responses import Response
 
-from . import cong_ung_dung, dong_co, kho, mang, mcp_zero, nhat_ky, quyen, vong
+from . import cong_ung_dung, dong_co, kho, mang, may as he_may, mcp_zero, nhat_ky, quyen, vong
 from .loi import Loi
 
 CHO_LENH, CAT = 120, 60_000
@@ -214,6 +213,8 @@ def _chu_tep(tep: Path) -> str:
 
 # ---------- lệnh máy ----------
 def _duong_bash() -> str:
+    if not he_may.WIN:
+        return shutil.which("bash") or "/bin/sh"
     git = shutil.which("git")
     ds = [os.environ.get("CLAUDE_CODE_GIT_BASH_PATH", ""), *([str(Path(git).parents[i] / "bin" / "bash.exe") for i in (1, 2)] if git else []), r"C:\Program Files\Git\bin\bash.exe"]
     if duong := next((d for d in ds if d and Path(d).is_file()), None):  # `bash` trong PATH của Windows thường là WSL, không thấy tệp của máy
@@ -223,10 +224,10 @@ def _duong_bash() -> str:
 
 async def _bash(a: dict, cwd: Path, bien: dict | None = None, l=None) -> tuple[list, bool]:
     p = await asyncio.create_subprocess_exec(_duong_bash(), "-c", a["command"], cwd=cwd, env=dong_co.bien_moi_truong(bien), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                             stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
+                                             stderr=subprocess.STDOUT, creationflags=he_may.AN, **he_may.NHOM)
     try:
         cay = dong_co.CayTienTrinh(p.pid)
-    except pywintypes.error:  # lệnh ngắn đã chạy xong trước khi kịp buộc
+    except Exception:  # lệnh ngắn đã chạy xong trước khi kịp buộc
         cay = None
     cho = min(int(a.get("timeout") or CHO_LENH * 1000), 1_800_000) / 1000
     try:

@@ -13,7 +13,7 @@ import time
 from fastapi import APIRouter, Depends
 from mcp import ClientSession, StdioServerParameters, stdio_client
 
-from .. import dong_co, kenh, kho, khoa, nhat_ky
+from .. import dong_co, kenh, kho, khoa, may as he_may, nhat_ky
 from ..duong import bo
 from ..kenh import Den, Kenh, Noi
 from ..loi import Loi
@@ -124,7 +124,7 @@ def _den(m: dict, cuoc: dict) -> Den | None:
 
 
 async def _chay(lenh: list[str], nha: str, han: float) -> tuple[int, str, str]:
-    p = await asyncio.create_subprocess_exec(*lenh, env=_bien(nha), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW)
+    p = await asyncio.create_subprocess_exec(*lenh, env=_bien(nha), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=he_may.AN, **he_may.NHOM)
     cay = dong_co.CayTienTrinh(p.pid)
     try:
         ra, loi = await asyncio.wait_for(p.communicate(), han)
@@ -137,7 +137,7 @@ async def _chay(lenh: list[str], nha: str, han: float) -> tuple[int, str, str]:
 
 async def _quet(b: str, x: dict) -> None:
     """Một lần đăng nhập: chương trình in mã QR, rồi in tên nick khi điện thoại đã đồng ý."""
-    p = await asyncio.create_subprocess_exec(*_lenh(), "login", "--json", env=_bien(x["nha"]), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, limit=2**24, creationflags=subprocess.CREATE_NO_WINDOW)
+    p = await asyncio.create_subprocess_exec(*_lenh(), "login", "--json", env=_bien(x["nha"]), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, limit=2**24, creationflags=he_may.AN, **he_may.NHOM)
     cay = dong_co.CayTienTrinh(p.pid)
     loi = asyncio.create_task(p.stderr.read())
     try:

@@ -16,7 +16,7 @@ import yaml
 from fastapi import APIRouter, Body, Depends, UploadFile
 from fastapi.responses import Response
 
-from .. import bao, cach_lam, do, dong_co, hoc, hoi_thoai, kho, luot, nguoi, nhat_ky, quyen
+from .. import bao, cach_lam, dong_co, hoc, hoi_thoai, kho, luot, nguoi, nhat_ky, quyen
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
 from .tro_chuyen import MODEL_RE
@@ -462,13 +462,19 @@ async def _soan_ca(bo_nao: str, k: dict) -> dict:
     return ca
 
 
+LOI_CHAM = """\
+Bạn chấm câu trả lời của một trợ lý theo tiêu chí có sẵn. Chỉ xét đúng các điều trong tiêu chí; trái hay thiếu một điều là không đạt.
+Các bước công cụ đã chạy là bằng chứng cho việc đã làm; lời trợ lý tự kể thì không. Cùng một ý mà viết cách khác (1,2 triệu với 1.200.000) vẫn đạt, trừ khi tiêu chí đòi cách viết.
+Chỗ dở ngoài tiêu chí thì bỏ qua. vi_sao: một câu tiếng Việt, chỉ ra đúng chỗ đạt hoặc chỗ hỏng."""
+
+
 async def _mot_lan(bo_nao: str, n: dict, ma: str, ban: int, c: dict) -> dict:
     async with _cho_chay:
         try:
             tra, buoc, v = await luot.chay_thu(bo_nao, {**n, "thu_ky_nang": {"ma": ma, "ban": ban}}, c["cau"])
             da_lam = "\n".join(f"- {b['nhan']} [{b['trang_thai']}]: {json.dumps(b['tham_so'], ensure_ascii=False)[:2000]}\n  ra: {str(b['ket_qua'])[:1500]}" for b in buoc if "ky_nang" not in b["ten"]) or "(không dùng công cụ)"
             d = await dong_co.hoi_json(f"# Tiêu chí\nThế nào là đúng: {c['dat_la']}\n\n# Câu hỏi\n{c['cau']}\n\n# Công cụ đã chạy và kết quả\n{da_lam}\n\n# Câu trả lời cần chấm\n{tra}",
-                                       do.LOI_CHAM, hoc.KHUON_CHAM, kho.goc, bo_nao=bo_nao, tru=v.get("model") or "")
+                                       LOI_CHAM, hoc.KHUON_CHAM, kho.goc, bo_nao=bo_nao, tru=v.get("model") or "")
         except Loi as e:
             return {"dat": None, "vi_sao": f"{e.loi} {e.cach_sua or ''}".strip()}
     return {"dat": bool(d["dat"]), "vi_sao": d["vi_sao"], "mo": any(b["ten"].endswith("__mo_ky_nang") and slug(str(b["tham_so"].get("ma"))) == ma for b in buoc), "tra": tra[:4000],

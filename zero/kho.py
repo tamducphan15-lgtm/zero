@@ -11,11 +11,8 @@ from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
-import pywintypes
-import win32con
-import win32file
 
-from . import mang
+from . import mang, may as he_may
 from .loi import Loi
 
 BO_QUA = {".git", "node_modules", "__pycache__", ".venv"}
@@ -188,6 +185,8 @@ NANG_SO = [
     ALTER TABLE the ADD COLUMN nhan_ai TEXT NOT NULL DEFAULT '{}';
     UPDATE ket_noi SET muc='hoi' WHERE muc='';
     """,
+    # 29/12/2026: chữ mà máy giữ giúp một quy định, dạng {cam, khi_co, phai_co}. Trống là chỉ dặn
+    "ALTER TABLE bai_hoc ADD COLUMN khoa TEXT NOT NULL DEFAULT ''",
 ]
 
 
@@ -394,7 +393,7 @@ def thay_so(ds: dict[str, Path | None]) -> None:
                 con = sqlite3.connect(duong, timeout=15)
                 con.execute("PRAGMA wal_checkpoint(TRUNCATE)")  # dồn phần còn trong sổ WAL, rồi đóng là SQLite tự bỏ tệp đó
                 con.close()
-            while duong.exists() and _dang_bi_giu(duong):
+            while duong.exists() and he_may.dang_bi_giu(duong):
                 if time.monotonic() > han:
                     raise Loi(f"Có chương trình khác đang mở sổ {duong.name} của Zero nên chưa khôi phục, dữ liệu giữ nguyên.", "Đóng chương trình đó rồi làm lại.", 409)
                 time.sleep(0.05)
@@ -409,11 +408,3 @@ def thay_so(ds: dict[str, Path | None]) -> None:
             else:
                 duong.unlink(missing_ok=True)
                 _da_bo.add(bo_nao)
-
-
-def _dang_bi_giu(p: Path) -> bool:
-    try:
-        win32file.CreateFile(str(p), win32con.GENERIC_READ, 0, None, win32con.OPEN_EXISTING, 0, None).Close()
-        return False
-    except pywintypes.error:
-        return True

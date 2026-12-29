@@ -169,15 +169,16 @@ def test_ctrl_k_doc_dong_dang_chon_va_tab_la_hoi_zero(p):  # noqa: F811
     expect(p.locator(".soan textarea")).to_have_value("doanh thu hôm qua")
 
 
-def test_tam_chuyen_gia_tam_mau_khac_nhau_va_khac_mau_zero(p):  # noqa: F811
-    mau = p.evaluate("""async () => { const m = await import("/web/js/linh-vat/mat.js"), ds = [...Array(9)].map((_, i) => ({ ma: "cg" + i, ten: "Người " + i, dang: i === 2 ? [{ trang_thai: "lam" }] : [] }));
+def test_moi_chuyen_gia_mot_ban_khac_nhau_va_khac_zero(p):  # noqa: F811
+    ban = p.evaluate("""async () => { const m = await import("/web/js/linh-vat/mat.js"), ds = [...Array(20)].map((_, i) => ({ ma: "cg" + i, ten: "Người " + i, dang: i === 2 ? [{ trang_thai: "lam" }] : [] })), ai = (c) => Object.values(m.banCua(c.ma)).slice(0, 2).join("-");
         const mat = m.matTrung(ds[2], { co: 48 }); document.body.append(mat);
-        m.nhanNguoi([{ ma: "", dang: [] }, ...ds]); const truoc = ds.map((c) => m.mauTrung(c.ma)); const tam = mat.dataset.tam, long = mat.querySelector("circle").getAttribute("fill"); mat.remove();
+        m.nhanNguoi([{ ma: "", dang: [] }, ...ds]); const truoc = ds.map(ai), { loai, mau } = mat.querySelector("svg").dataset, tam = mat.dataset.tam; mat.remove();
         m.nhanNguoi([{ ma: "", dang: [] }, ...ds.slice(0, 5)]);
-        return { truoc, sau: ds.slice(0, 5).map((c) => m.mauTrung(c.ma)), zero: m.mauTrung(""), tam, long }; }""")
-    assert len(set(mau["truoc"][:8])) == 8 and mau["zero"] not in mau["truoc"]  # người thứ chín mới phải trùng màu
-    assert mau["sau"] == mau["truoc"][:5]  # thêm người mới không đổi màu người cũ
-    assert mau["tam"] == "lam" and mau["long"] == mau["truoc"][2]  # mặt đang hiện tự theo việc và màu vừa biết
+        return { truoc, sau: ds.slice(0, 5).map(ai), zero: Object.values(m.banZero()).slice(0, 2).join("-"), tam, dang: loai + "-" + mau }; }""")
+    truoc = ban["truoc"]
+    assert len(set(truoc)) == 20 and ban["zero"] not in truoc and len({x.split("-")[0] for x in truoc[:7]} | {ban["zero"].split("-")[0]}) == 8  # bảy người đầu mỗi người một loài
+    assert ban["sau"] == truoc[:5]  # thêm người mới không đổi hình người cũ
+    assert ban["tam"] == "lam" and ban["dang"] == truoc[2]  # mặt đang hiện tự theo việc và hình vừa biết
 
 
 def test_mat_trung_o_man_dang_nhap_nham_mat_khi_go_mat_khau(trinh_duyet, dia_chi, tam):  # noqa: F811

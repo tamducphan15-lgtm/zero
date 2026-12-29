@@ -20,11 +20,11 @@ BANG = ["""
     """]
 # muc_tieu.phong: mã phòng Team mà gợi ý thuộc về, trống là không gắn phòng nào.
 # cd_viec: sua_luc là lần cuối đổi lời giao hay người làm (đếm lần tốt lại từ đó); ra_moc là mốc rà gần nhất, trống là lúc đặt việc; ra_hoi là lúc đã hỏi "còn cần không", trống là chưa hỏi.
-RA_SAU = timedelta(days=90)  # câu 303
-TOT_LIEN = 10  # câu 224: chạy tốt bấy nhiêu lần liền thì thử model nhẹ hơn
+RA_SAU = timedelta(days=90)
+TOT_LIEN = 10  # chạy tốt bấy nhiêu lần liền thì thử model nhẹ hơn
 NHE = {"": "claude-sonnet-5-6", "claude-opus-5-6": "claude-sonnet-5-6", "claude-fable-5-2": "claude-sonnet-5-6", "claude-sonnet-5-6": "claude-haiku-5-5"}  # đang dùng model nào thì thử model nào
 LAP_QT = 5  # một cách làm mở tới lần này mà có nhiều bước thì Zero soạn thử thành quy trình
-SO_CA, SO_LAN = 3, 3  # câu 228: mỗi ca phải đúng cả ba lần thì mới tự bật
+SO_CA, SO_LAN = 3, 3  # mỗi ca phải đúng cả ba lần thì mới tự bật
 IM = "Không có gì mới"
 router = APIRouter()
 _khoa: dict[str, asyncio.Lock] = {}

@@ -1,4 +1,4 @@
-"""Mở Zero: `uv run python -m zero`. Thêm `do` là chạy bộ đề chất lượng, `kiem` là mở thử mọi sổ rồi thôi (dùng trước khi cập nhật)."""
+"""Mở Zero: `uv run python -m zero`. Thêm `kiem` là mở thử mọi sổ rồi thôi (dùng trước khi cập nhật)."""
 import argparse
 import asyncio
 import gc
@@ -8,7 +8,7 @@ import threading
 
 import uvicorn
 
-from . import canh, kho, khoi_dong, luot, luu, nhat_ky, vet
+from . import canh, kho, may as he_may, khoi_dong, luot, luu, nhat_ky, vet
 
 
 def _giu_so_truoc_ban_moi() -> None:
@@ -31,21 +31,15 @@ def _kiem(goc: str) -> int:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     d = argparse.ArgumentParser(prog="zero", parents=[canh.lua_chon()])
-    d.add_argument("viec", nargs="?", choices=["chay", "do", "kiem"], default="chay")
-    d.add_argument("--de", action="append", metavar="TÊN", help="chỉ đo các đề có tên chứa chữ này, ghi nhiều lần được")
-    d.add_argument("--lap", type=int, default=1, metavar="K", help="mỗi đề chạy K lần để thấy đề nào lúc đạt lúc không")
-    d.add_argument("--cham", action="store_true", help="đo chính người soát bằng các câu trả lời cài lỗi sẵn")
+    d.add_argument("viec", nargs="?", choices=["chay", "kiem"], default="chay")
     v = d.parse_args()
-    if v.viec == "do":
-        from . import do
-        return asyncio.run(do.do_nguoi_soat(v.goc) if v.cham else do.chay(v.goc, v.de, v.lap))
     if v.viec == "kiem":
         return _kiem(v.goc)
     dia_chi = f"http://127.0.0.1:{v.cong}"
     if canh.dang_mo(v.cong):
         print(f"Zero đang mở sẵn ở {dia_chi}")
         if not v.khong_mo:
-            canh.mo_trinh_duyet(v.cong)
+            he_may.mo_trinh_duyet(v.cong)
         return 0
     kho.dat_goc(v.goc)
     nhat_ky.mo_tep()
@@ -73,7 +67,7 @@ def _chay(v: argparse.Namespace, dia_chi: str) -> int:
     from .may_chu import app
     print(f"Zero đang chạy ở {dia_chi}\nDữ liệu ở {kho.goc}", flush=True)
     if not v.khong_mo and not os.environ.get("ZERO_MO_LAI"):
-        threading.Timer(1.5, canh.mo_trinh_duyet, [v.cong]).start()
+        threading.Timer(1.5, he_may.mo_trinh_duyet, [v.cong]).start()
     if vua == "moi":
         cap_nhat.canh_ban_moi(dia_chi)
     khoi_dong.may = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=v.cong, log_level="warning", server_header=False, headers=[("Server", "zero")], timeout_graceful_shutdown=3))

@@ -18,7 +18,7 @@ import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import FileResponse, Response
 
-from .. import bao, duong, hinh_ung_dung, khoa, kho, kiem_khach, luot, mang, nhat_ky, quyen
+from .. import bao, duong, gan_harness, hinh_ung_dung, khoa, kho, kiem_khach, luot, mang, nhat_ky, quyen
 from ..duong import ai, bo, can, tuy
 from ..kenh import Den, Kenh, KhoaHong, Noi, chia, muc, tron
 from ..loi import Loi
@@ -49,7 +49,7 @@ BANG = ["""
 NHIP, NHIP_SOAT = 1.0, 30.0  # giây: xem kênh nào vừa bật tắt, xem khách nào đợi quá giờ
 GIU_THANG = 12  # câu 57: tin giữ 12 tháng, hồ sơ và đơn ở lại
 MAC_DINH = {"cho_phut": 15}
-QUA_LAU = 120  # phút: báo lần hai (câu 203)
+QUA_LAU = 120  # phút: báo lần hai
 TRUNG_TIN = timedelta(minutes=3)  # tin vừa gửi đi được kênh dội lại trong chừng này thì vẫn là tin đó
 HO_SO = ("ten", "dien_thoai", "email", "dia_chi", "ghi")
 THU_KENH = ("telegram", "zalo_bot", "zalo", "web", "messenger", "zalo_oa", "instagram", "whatsapp", "threads")  # nối dễ đứng trước
@@ -473,6 +473,8 @@ async def gui(b: str, cuoc: str, chu: str, tep: list[tuple[str, bytes]] = (), va
     h = _lay_kenh(b, c["kenh"])
     if vai != "nguoi" and nguoi_quen.bi_chan(b, nguoi_quen.ung_khach(c["kenh"]), f"khach:{c['ngoai']}"):
         raise Loi("Khách này đang ở mức Chỉ đọc nên Zero không tự nhắn.", "Nói với Zero nếu muốn đổi, hoặc tự nhắn cho khách.", 403)
+    if vai != "nguoi" and (vi := gan_harness.pham_voi_khach(b, chu)):  # chỗ cuối cùng mọi tin tự gửi đi qua
+        raise Loi("Zero không tự gửi tin này: " + "; ".join(vi) + ".", "Đọc lại rồi tự gửi, hoặc sửa quy định ở trang Quy định.", 403)
     k = cac_kenh()[h["loai"]]
     if tep and not k.anh:
         raise Loi(f"{k.ten} chỉ gửi được chữ từ Zero.", "Bỏ ảnh ra, hoặc gửi ảnh thẳng trong ứng dụng của kênh.")
@@ -754,7 +756,7 @@ async def chay_nen() -> None:
 
 
 def _soat_cho(b: str) -> None:
-    """Khách đợi quá giờ: báo một lần, quá hai giờ thì báo lần nữa và xin lỗi khách (câu 203)."""
+    """Khách đợi quá giờ: báo một lần, quá hai giờ thì báo lần nữa và xin lỗi khách."""
     nay = datetime.now().astimezone()
     for c in kho.doc(b, f"{_COT} WHERE c.cho_luc<>'' AND c.nhac<2 AND k.xoa=0"):
         if xong_chuyen(c):

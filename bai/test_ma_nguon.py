@@ -277,7 +277,7 @@ def test_vao_tu_xa_thi_chi_xem_va_lap_ke_hoach(tam, kho_ma, monkeypatch):
 
 def test_chon_thu_muc_khong_hop_thi_biet_ngay_va_biet_vi_sao(tam):
     xem = lambda d: tam.http.get("/api/ma-nguon/thu-muc-git", params={"duong": str(d)}).json()  # noqa: E731
-    assert "Zero giữ dữ liệu" in xem(kho.goc)["loi"] and "của Windows" in xem(os.environ["SYSTEMROOT"])["loi"]
+    assert "Zero giữ dữ liệu" in xem(kho.goc)["loi"] and "của hệ máy" in xem(os.environ["SYSTEMROOT"])["loi"]
     r = xem(Path.home())
     assert "rộng quá" in r["loi"] and "Documents" in r["cach_sua"]
     assert "Zero giữ dữ liệu" in tam.goi("POST", "/api/ma-nguon", 400, thu_muc=str(kho.goc))["loi"]
