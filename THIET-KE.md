@@ -23,6 +23,8 @@ Zero là trợ lý AI chạy trên máy của chính người dùng, dành cho n
 - **Chỗ đứng của trang** (`web/js/cho-dung.js`): thanh bên chỉ có Việc, Tài liệu, Khách, Dự án. Trang mới không khai chỗ thì tự vào Cài đặt, Nâng cao.
 - **Đo**: `do-diem/chay.py` so Zero với Claude Code thường trên cùng đề. Tốn hạn mức nên chỉ chạy khi cần.
 
+`nen/` là agent-harness nguyên bản, sẽ thay `harness/`. Nền thiếu gì thì sửa ngay trong `nen/`; nó không gọi gì của Zero và vẫn cài riêng được.
+
 Bảo vệ đúng năm thứ, không thêm: mất dữ liệu; lẫn dữ liệu giữa các bộ não; token lộ ra nhật ký; tiền chi ra và xoá hẳn
 chạy mà chưa ai bấm; trang web lạ gọi vào localhost (kiểm Host, Origin). Không chống code lạ trong cùng tiến trình,
 không chống tài khoản Windows khác.
