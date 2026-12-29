@@ -3,9 +3,9 @@
   "permissions": {
     "defaultMode": "acceptEdits",
     "disableBypassPermissionsMode": "disable",
-    "allow": ["Glob", "Grep", "Edit(/{GOC}/cong-viec/**)", "Bash(../canh-giu/so:*)", "Bash(../canh-giu/lay-lai:*)"],
+    "allow": ["Glob", "Grep", "Edit(/{GOC_LUAT}/cong-viec/**)", "Bash(../canh-giu/so:*)", "Bash(../canh-giu/lay-lai:*)"],
     "deny": [
-      "Edit(/{GOC}/canh-giu/**)", "Edit(/{GOC}/cong-viec/.claude/**)", "Edit(/{GOC}/cong-viec/CLAUDE.md)", "Edit(/{GOC}/cong-viec/_skill/mac-dinh/**)"
+      "Edit(/{GOC_LUAT}/canh-giu/**)", "Edit(/{GOC_LUAT}/cong-viec/.claude/**)", "Edit(/{GOC_LUAT}/cong-viec/CLAUDE.md)", "Edit(/{GOC_LUAT}/cong-viec/_skill/mac-dinh/**)"
     ]
   },
   "sandbox": {
@@ -15,10 +15,10 @@
     "autoAllowBashIfSandboxed": true,
     "filesystem": {
       "denyWrite": [
-        "{GOC}/canh-giu", "{GOC}/thu-vien", "{GOC}/cong-viec/.claude", "{GOC}/cong-viec/CLAUDE.md", "{GOC}/cong-viec/QUY-DINH.md", "{GOC}/cong-viec/_skill/mac-dinh"
+        "{GOC}/canh-giu", "{TV}", "{GOC}/cong-viec/.claude", "{GOC}/cong-viec/CLAUDE.md", "{GOC}/cong-viec/QUY-DINH.md", "{GOC}/cong-viec/_skill/mac-dinh"
       ],
       "denyRead": ["~/", "/mnt", "/media", "/Volumes"],
-      "allowRead": ["{GOC}"]
+      "allowRead": ["{GOC}", "{TV}"]
     },
     "network": { "allowedDomains": [], "deniedDomains": ["*"] }
   },

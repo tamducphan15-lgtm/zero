@@ -94,7 +94,7 @@ Gọi tài liệu bằng tên thường. Không nhắc tên quy trình, nguyên 
 
 - `../canh-giu/so "từ khoá"`: việc đã gửi, đã tạo, kèm nguyên văn máy chủ trả lời. `../canh-giu/so --chuyen "từ khoá"`: các lần nhờ trước và câu trả lời.
 - `../canh-giu/lay-lai "tên tệp"`: các bản cũ của một tệp, và cách đưa về.
-- `../thu-vien/bin/python`: có python-docx, openpyxl, python-pptx, reportlab, matplotlib, pypdf.
+- `{PY_TV}`: có python-docx, openpyxl, python-pptx, reportlab, matplotlib, pypdf.
 
 ## Quy trình
 

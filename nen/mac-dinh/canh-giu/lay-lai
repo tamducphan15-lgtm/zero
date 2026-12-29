@@ -16,7 +16,7 @@ if len(sys.argv) == 3:
     dich.write_bytes(r.stdout)
     sys.exit(print(f"XONG: {tep} đã về đúng bản {ma}"))
 tu, dong = khong_dau(" ".join(sys.argv[1:])), []
-for k in git("log", "--no-renames", "--name-status", "--format=@%h|%cd|%s", "--date=format:%d/%m %H:%M").stdout.split("@")[1:]:
+for k in git("log", "--no-renames", "--name-status", "--format=%x1e%h|%cd|%s", "--date=format:%d/%m %H:%M").stdout.split("\x1e")[1:]:
     dau, *tep = k.strip().splitlines()
     ma, luc, vi = dau.split("|", 2)
     for t in filter(None, tep):

@@ -1,8 +1,11 @@
-"""Tạo hoặc cập nhật trợ lý ở ~/tro-ly-ai. Chạy lại bao nhiêu lần cũng được. Tài liệu và quy định của người dùng không bao giờ bị ghi đè."""
+"""Tạo hoặc cập nhật trợ lý ở ~/tro-ly-ai. Chạy lại bao nhiêu lần cũng được. Tài liệu và quy định của người dùng không bao giờ bị ghi đè.
+Chương trình khác gọi thì đặt sẵn: TRO_LY (folder), TEN, THU_VIEN (folder thư viện, nhiều trợ lý dùng chung được). KHONG_TAI=1 thì chưa tải thư viện, để lần sau. Có đủ thì không hỏi gì."""
 import csv, json, os, re, shlex, shutil, subprocess, sys
 from datetime import datetime
 from pathlib import Path
 sys.dont_write_bytecode = True
+if not sys.flags.utf8_mode:         # Windows mặc định đọc ghi theo bảng mã của máy
+    sys.exit(subprocess.run([sys.executable, "-X", "utf8", *sys.argv]).returncode)
 
 MAU = Path(__file__).resolve().parent
 DICH = Path(os.environ.get("TRO_LY") or Path.home() / "tro-ly-ai").resolve()
@@ -115,20 +118,31 @@ if not moi:
 for p in (CANH, VIEC / "_tha-vao-day", VIEC / ".claude", VIEC / "_skill"):
     p.mkdir(parents=True, exist_ok=True)
 
-hoi = sys.stdin.isatty()
+def hoi(cau):
+    """Không có người ngồi đó thì coi như bỏ qua. Windows coi cả đầu vào rỗng là bàn phím, nên phải bắt thêm EOFError."""
+    try:
+        return input(cau).strip() if sys.stdin.isatty() else ""
+    except EOFError:
+        return ""
+
+
 if not (CANH / "ten").is_file():
-    (CANH / "ten").write_text(os.environ.get("TEN") or (hoi and input("Tên bạn là gì (trợ lý sẽ gọi bạn như vậy)? ").strip()) or "tôi")
-if not (CANH / "noi-sao-luu").is_file() and hoi:
-    noi = input("Muốn mỗi ngày tự sao lưu ra đâu? Kéo thả một folder vào đây (ổ ngoài, OneDrive...), hoặc nhấn Enter để bỏ qua: ").strip()
-    noi = shlex.split(noi)[0] if noi and not re.match(r"[A-Za-z]:", noi) else noi.strip('"')
-    if m := re.match(r"([A-Za-z]):[\\/](.*)", noi):              # đường dẫn Windows nhìn từ WSL
+    (CANH / "ten").write_text(os.environ.get("TEN") or hoi("Tên bạn là gì (trợ lý sẽ gọi bạn như vậy)? ") or "tôi")
+if not (CANH / "noi-sao-luu").is_file():
+    noi = hoi("Muốn mỗi ngày tự sao lưu ra đâu? Kéo thả một folder vào đây (ổ ngoài, OneDrive...), hoặc nhấn Enter để bỏ qua: ")
+    noi = shlex.split(noi)[0] if noi and os.name != "nt" and not re.match(r"[A-Za-z]:", noi) else noi.strip('"')
+    if os.name != "nt" and (m := re.match(r"([A-Za-z]):[\\/](.*)", noi)):              # đường dẫn Windows nhìn từ WSL
         noi = f"/mnt/{m[1].lower()}/" + m[2].replace("\\", "/")
     if noi and not Path(noi).is_dir():
         print(f"Không thấy folder {noi} nên chưa bật sao lưu. Chạy lại bộ cài để chọn lại.")
     elif noi:
         (CANH / "noi-sao-luu").write_text(noi + "\n")
 
-thay = {"{TEN}": (CANH / "ten").read_text().strip(), "{GOC}": str(DICH), "{PY}": sys.executable}
+TV = Path(os.environ.get("THU_VIEN") or DICH / "thu-vien").resolve()
+py = TV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+thay = {"{TEN}": (CANH / "ten").read_text().strip(), "{GOC}": DICH.as_posix(), "{PY}": Path(sys.executable).as_posix(), "{TV}": TV.as_posix(),          # dấu \ của Windows làm hỏng settings.json
+        "{GOC_LUAT}": re.sub(r"^([A-Za-z]):", lambda m: "/" + m[1].lower(), DICH.as_posix()),          # luật quyền của Claude Code viết ổ D: là /d
+        "{PY_TV}": f"../{py.relative_to(DICH).as_posix()}" if py.is_relative_to(DICH) else py.as_posix()}
 def dien(p):
     s = p.read_text()
     for a, b in thay.items():
@@ -140,10 +154,20 @@ def dien(p):
 for x in ("canh.py", "so", "lay-lai", "mo"):
     shutil.copy(MAU / "canh-giu" / x, CANH / x)
     (CANH / x).chmod(0o755)
+if os.name == "nt":                      # Windows thường không có python3: mỗi lệnh có một cửa cho Git Bash, một cửa cho cmd và PowerShell
+    for x in ("so", "lay-lai"):
+        shutil.copy(MAU / "canh-giu" / x, CANH / f"{x}.py")
+        (CANH / x).write_bytes(f'#!/bin/sh\nexec "{Path(sys.executable).as_posix()}" -B "$(dirname "$0")/{x}.py" "$@"\n'.encode())
+        (CANH / f"{x}.cmd").write_text(f'@echo off\nchcp 65001 >nul\n"{sys.executable}" -B "%~dp0{x}.py" %*\n')
 if (CANH / "ban-goc").is_dir():          # người dùng lỡ sửa hay để đồ trong phần mặc định: chuyển sang phần riêng trước khi thay
     subprocess.run([sys.executable, "-B", "-c", "import canh; canh.giu_mac_dinh()"], cwd=CANH, check=True)
 (VIEC / "CLAUDE.md").write_text(dien(MAU / "cong-viec" / "CLAUDE.md"))
-(VIEC / ".claude" / "settings.json").write_text(dien(MAU / "canh-giu" / "quyen.json"))
+quyen = json.loads(dien(MAU / "canh-giu" / "quyen.json"))
+if os.name == "nt":                      # Claude Code không có vùng cách ly trên Windows: tắt lệnh máy, không chạy trần
+    del quyen["sandbox"]
+    quyen["permissions"]["allow"] = [x for x in quyen["permissions"]["allow"] if not x.startswith("Bash")]
+    quyen["permissions"]["deny"] += ["Bash", "PowerShell"]
+(VIEC / ".claude" / "settings.json").write_text(json.dumps(quyen, ensure_ascii=False, indent=2) + "\n")
 for x in ("quy-trinh", "ky-nang", "nguyen-ly", "agent-phu.md"):         # bản sáng 28/12/2026 để phần mặc định ngay dưới _skill/
     p = VIEC / "_skill" / x
     if p.is_dir():
@@ -155,24 +179,23 @@ if (VIEC / "_skill" / "cua-ban").is_dir() and not (VIEC / "_skill" / "rieng").ex
 (VIEC / "_skill" / "rieng").mkdir(parents=True, exist_ok=True)
 giu = VIEC / "_skill" / "mac-dinh"
 shutil.rmtree(giu, ignore_errors=True)
-shutil.copytree(MAU / "cong-viec" / "_skill" / "mac-dinh", giu)
+shutil.copytree(MAU / "cong-viec" / "_skill" / "mac-dinh", giu, dirs_exist_ok=True)          # tệp đang mở thì Windows chưa xoá được
 shutil.rmtree(CANH / "ban-goc", ignore_errors=True)       # bản đối chiếu, để máy biết phần mặc định có bị đụng vào không
-shutil.copytree(giu, CANH / "ban-goc" / "_skill" / "mac-dinh")
+shutil.copytree(giu, CANH / "ban-goc" / "_skill" / "mac-dinh", dirs_exist_ok=True)
 shutil.copy(VIEC / "CLAUDE.md", CANH / "ban-goc" / "CLAUDE.md")
 # Đồ của người dùng: chỉ tạo khi chưa có
 if not (VIEC / "QUY-DINH.md").exists():
     shutil.copy(MAU / "cong-viec" / "QUY-DINH.md", VIEC / "QUY-DINH.md")
 
-py = DICH / "thu-vien" / "bin" / "python"
-if not py.exists() or subprocess.run([str(py), "-c", "import docx, openpyxl, reportlab, matplotlib, pypdf, pptx"], capture_output=True).returncode:
+if not os.environ.get("KHONG_TAI") and (not py.exists() or subprocess.run([str(py), "-c", "import docx, openpyxl, reportlab, matplotlib, pypdf, pptx"], capture_output=True).returncode):
     print("Tải thư viện Word, Excel, PowerPoint, PDF, biểu đồ...")
-    for lenh in ([sys.executable, "-m", "venv", "--clear", str(DICH / "thu-vien")], [str(py), "-m", "pip", "install", "-q", "python-docx", "openpyxl", "reportlab", "matplotlib", "pypdf", "python-pptx"]):
+    for lenh in ([sys.executable, "-m", "venv", "--clear", str(TV)], [str(py), "-m", "pip", "install", "-q", "python-docx", "openpyxl", "reportlab", "matplotlib", "pypdf", "python-pptx"]):
         if (r := subprocess.run(lenh, capture_output=True, text=True)).returncode:
             print("Chưa tải được thư viện, trợ lý chưa tự tạo được Word, Excel. Chạy lại bộ cài khi có mạng.\n" + (r.stderr or r.stdout)[-300:])
             break
 
 man = Path.home() / "Desktop"
-if man.is_dir() and not os.environ.get("TRONG_WINDOWS"):        # Windows do cai-dat-windows.ps1 tạo
+if man.is_dir() and os.name != "nt" and not os.environ.get("TRONG_WINDOWS"):        # Windows do cai-dat-windows.ps1 tạo
     for ten, toi in (("Tha tai lieu vao day", VIEC / "_tha-vao-day"), ("Tai lieu tro ly", VIEC)):
         if (man / ten).is_symlink():
             (man / ten).unlink()
@@ -183,7 +206,7 @@ if man.is_dir() and not os.environ.get("TRONG_WINDOWS"):        # Windows do cai
         (man / "Tro ly.command").chmod(0o755)
 
 # Gọi thật lớp canh vừa cài một lần
-r = subprocess.run([sys.executable, "-B", str(CANH / "canh.py")], input=json.dumps({"session_id": "cai-dat", "cwd": str(VIEC), "hook_event_name": "SessionStart"}), capture_output=True, text=True)
+r = subprocess.run([sys.executable, "-B", str(CANH / "canh.py")], input=json.dumps({"session_id": "cai-dat", "cwd": str(VIEC), "hook_event_name": "SessionStart"}), capture_output=True, text=True, encoding="utf-8")
 if r.returncode or "Bây giờ là" not in r.stdout or not (CANH / "kho.git" / "HEAD").is_file():
     sys.exit(f"LỚP CANH CHƯA CHẠY ĐƯỢC. Đừng dùng vội, chụp màn hình này gửi người hỗ trợ.\n{r.stderr[-400:]}")
 print(f"\nXONG. {'Đã tạo' if moi else 'Đã cập nhật'} trợ lý ở {DICH}. Dữ liệu chỉ nằm trên máy này.")

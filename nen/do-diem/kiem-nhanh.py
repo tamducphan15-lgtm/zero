@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Kiểm nhanh, vài giây, không gọi AI. Chạy sau mỗi lần sửa: python3 do-diem/kiem-nhanh.py
 Cài bộ trợ lý vào folder tạm, rồi thử từng điều code phải giữ. Sai chỗ nào thì in chỗ đó."""
-import json, os, re, subprocess, sys, tempfile, time
+import json, os, re, shutil, subprocess, sys, tempfile, time, venv, zipfile
 from datetime import datetime, timedelta
 from pathlib import Path
 sys.dont_write_bytecode = True
+if not sys.flags.utf8_mode:         # Windows mặc định đọc ghi theo bảng mã của máy
+    sys.exit(subprocess.run([sys.executable, "-X", "utf8", *sys.argv]).returncode)
 
 REPO = Path(__file__).resolve().parents[1]
 MAU = REPO / "mac-dinh" / "cong-viec"
@@ -40,13 +42,13 @@ dung("QUY-DINH.md của phần mặc định phải trống", not re.search(r"(?
 # ---------- code: cài thật vào folder tạm ----------
 def cai(nha, **them):
     g = nha / "tro-ly-ai"
-    if not (g / "thu-vien/bin/python").exists():        # khỏi tải thư viện
-        (g / "thu-vien/bin").mkdir(parents=True)
+    if not (g / "thu-vien").exists():        # khỏi tải thư viện: có đủ tên, bên trong trống
+        venv.create(g / "thu-vien")
         (g / "canh-giu").mkdir(exist_ok=True)
-        (g / "thu-vien/bin/python").write_text("#!/bin/sh\nexit 0\n")
-        (g / "thu-vien/bin/python").chmod(0o755)
+        for x in ("docx", "openpyxl", "reportlab", "matplotlib", "pypdf", "pptx"):
+            next((g / "thu-vien").rglob("site-packages")).joinpath(f"{x}.py").touch()
     r = subprocess.run([sys.executable, "-B", str(REPO / "mac-dinh/cai-dat.py")], capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                       env={**{k: v for k, v in os.environ.items() if k not in ("TRO_LY", "CLAUDE_CONFIG_DIR")}, "HOME": str(nha), "TEN": "An", **them})
+                       env={**{k: v for k, v in os.environ.items() if k not in ("TRO_LY", "CLAUDE_CONFIG_DIR")}, "HOME": str(nha), "USERPROFILE": str(nha), "TEN": "An", **them})
     dung(f"cài vào {nha.name}", "XONG" in r.stdout and not r.returncode, r.stdout[-200:] + r.stderr[-400:])
     return g
 
@@ -77,11 +79,12 @@ class May:
         return s.lenh("Edit", {"file_path": str(tep), "old_string": cu, "new_string": moi})[0]
 
     def chay(s, lenh, *a):
-        return subprocess.run([str(s.g / "canh-giu" / lenh), *a], capture_output=True, text=True, cwd=s.viec, env={**os.environ, "PATH": f"{Path(sys.executable).parent}:{os.environ['PATH']}"}).stdout
+        return subprocess.run([str(s.g / "canh-giu" / (lenh + ".cmd" * (os.name == "nt"))), *a], capture_output=True, text=True, cwd=s.viec, env={**os.environ, "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}"}).stdout
 
 
 tam = tempfile.TemporaryDirectory()
 T = Path(tam.name)
+os.environ["GIT_INDEX_FILE"] = str(T / "chi-muc-cua-kho-khac")          # như lúc được gọi từ trong một lệnh git khác
 for x in ("moi", "sang-nay", "ban-1"):
     (T / x).mkdir()
 m = May(cai(T / "moi"))
@@ -113,6 +116,11 @@ dung("tắt vùng cách ly thì chặn", m.lenh("Bash", {"command": "ls", "dange
 dung("gỡ khoá thì hỏi", m.sua(qd, ' [khoá: cấm "hoàn tiền 100%"]', "") == "ask")
 dung("đổi quy định tuyệt đối thì hỏi", m.sua(qd, "Tuyệt đối không", "Nên không") == "ask")
 dung("thêm người trong nhà thì hỏi", m.sua(qd, "tuan@nha.example", "tuan@nha.example, la@la.example") == "ask")
+dung("quy-dinh.md viết thường cũng là quy định", m.sua(m.viec / "quy-dinh.md", ' [khoá: cấm "hoàn tiền 100%"]', "") == ("ask" if (m.viec / "quy-dinh.md").exists() else None))
+thuong = m.viec / "giao-hang/quy-dinh.md"
+thuong.parent.mkdir()
+thuong.write_text('- Không nhận gấp. [khoá: cấm "giao trong ngày"]\n')
+dung("quy định ở tệp tên viết thường vẫn chặn, gỡ khoá vẫn hỏi", m.gui("tuan@nha.example", "Giao trong ngày nhé")[0] == "deny" and m.sua(thuong, "[khoá:", "[") == "ask")
 dung("sửa quy định thường thì không hỏi", m.sua(qd, "Xưng em.", "Xưng tôi.") is None)
 dung("chỉ hứa thì bắt viết tiếp", '"block"' in m.goi("Stop", last_assistant_message="Đã gửi thư; giờ mình tóm tắt kết quả cho bạn."))
 dung("đã bắt một lần thì thôi", not m.goi("Stop", last_assistant_message="Giờ mình tóm tắt cho bạn.", stop_hook_active=True))
@@ -120,18 +128,125 @@ dung("trả lời thật thì không bắt", not m.goi("Stop", last_assistant_me
 dung("sổ có nguyên văn máy chủ", "có thể đã tới" in m.chay("so", "hanh"))
 dung("sổ nhớ lời nhờ và câu trả lời", "6.250.000" in m.chay("so", "--chuyen", "ghế"))
 
+# lần chạy hẹn giờ, thẻ chưa bấm, ai nhờ, người trong nhà không có email
+nhac = lambda lan, **d: m.gui("tuan@nha.example", "Nhắc uống thuốc", lan_chay=lan, **d)[0]
+dung("lời nhắc y hệt: trong một lần chạy thì chặn, lần chạy hôm sau thì gửi", [nhac("l1"), nhac("l1"), nhac("l2")] == ["allow", "deny", "allow"])
+dung("lần chạy bị tắt ngang giữa lúc gửi thì không tự gửi lại", [nhac("l3", tra=""), nhac("l3")] == ["allow", "ask"])
+def goi_lai(ma, lan, **d):
+    ra = m.goi("PreToolUse", tool_name="mcp__v__send_mail", tool_use_id=ma, tool_input={"to": "tuan@nha.example", "body": "một lần"}, lan_chay=lan, **d)
+    return json.loads(ra)["hookSpecificOutput"]["permissionDecision"]
+q = [goi_lai("g1", "l4")]
+m.goi("PostToolUse", tool_name="mcp__v__send_mail", tool_use_id="g1", tool_input={}, tool_response="OK")
+m.goi("Stop", last_assistant_message="Đã gửi xong cho anh Tuấn lúc 8 giờ.", cho_bam=["g1"])
+dung("đã xong thì là xong: báo chờ bấm nhầm hay gọi lại đúng mã cũ đều chặn", q + [goi_lai("g1", "l4"), goi_lai("g2", "l4")] == ["allow", "deny", "deny"])
+m.goi("PreToolUse", tool_name="mcp__v__send_mail", tool_use_id="g3", tool_input={"to": "tuan@nha.example", "body": "hết giờ"})
+m.goi("PostToolUseFailure", tool_name="mcp__v__send_mail", tool_use_id="g3", tool_input={}, error="Hết giờ, có thể đã tới")
+dung("máy chủ báo lỗi thì lần sau hỏi, không tự gửi lại", m.gui("tuan@nha.example", "hết giờ", tra="")[0] == "ask")
+m.gui("tuan@nha.example", "bị ngắt giữa chừng", tra="")
+m.goi("UserPromptSubmit", prompt="việc khác nữa")
+dung("thư tự gửi bị ngắt thì là không rõ, không phải người không đồng ý", "KHÔNG RÕ" in m.chay("so", "bị ngắt giữa chừng"), m.chay("so", "bị ngắt giữa chừng"))
+cung = [subprocess.Popen([sys.executable, "-B", str(m.g / "canh-giu/canh.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) for _ in range(6)]
+for i, r in enumerate(cung):
+    r.stdin.write(json.dumps({"hook_event_name": "PreToolUse", "session_id": f"c{i}", "cwd": str(m.viec), "tool_name": "mcp__v__send_mail", "tool_use_id": f"c{i}", "tool_input": {"to": "tuan@nha.example", "body": "cùng lúc"}}))
+    r.stdin.close()
+dung("sáu cửa sổ cùng gửi một thư thì chỉ một cái tự đi", [r.stdout.read().count('"allow"') for r in cung].count(1) == 1)
+for r in cung:
+    r.wait()
+m.goi("UserPromptSubmit", prompt="gửi thư này giúp", ai="Lan")
+m.gui("hanh@anphat.example", "thẻ chưa bấm", tra="")
+the = f"t{m.n}"
+m.goi("Stop", last_assistant_message="Đã soạn, chờ bạn bấm.", cho_bam=[the])
+dung("thẻ chưa bấm thì ghi là còn chờ, kèm ai nhờ", "còn chờ người dùng bấm" in m.chay("so", "thẻ chưa bấm") and "Lan nhờ" in m.chay("so", "thẻ chưa bấm"), m.chay("so", "thẻ chưa bấm"))
+m.goi("UserPromptSubmit", phien="s1", prompt="việc khác")
+dung("sang lời nhờ khác thì thẻ vẫn là còn chờ", "còn chờ người dùng bấm" in m.chay("so", "thẻ chưa bấm"))
+m.goi("PostToolUseFailure", tool_name="mcp__v__send_mail", tool_use_id=the, tool_input={}, error="", tu_choi=True)
+dung("bấm Không thì ghi là không đồng ý", "không đồng ý" in m.chay("so", "thẻ chưa bấm"))
+nha = qd.read_text()
+qd.write_text(nha.replace("tuan@nha.example", "tuan@nha.example, mẹ 0903 123 456, nhóm nhà -1001234567, @lan_nha"))
+nhan = lambda **v: m.lenh("mcp__chat__send_message", {"text": str(m.n), **v})[0]
+dung("người trong nhà theo số điện thoại, mã, @tên thì gửi luôn", [nhan(phone="+84 903.123.456"), nhan(chat_id=-1001234567), nhan(to="@lan_nha"), nhan(recipientIds=["-1001234567", "@lan_nha"]), nhan(to="Tuấn <tuan@nha.example>", userId="me", attachments=["bao-cao.xlsx"])] == ["allow"] * 5)
+dung("có một nơi lạ, hay không rõ nơi nhận, thì hỏi", [nhan(phone="0903123457"), nhan(chat_id=1001234567), nhan(to="Mẹ"), nhan(to="tuan@nha.example", group_id="99999"), nhan(chat_id="-1001234567,888888"), nhan(), nhan(params={"to": "tuan@nha.example", "chat_id": "888888"})] == ["ask"] * 7)
+T1, LA = "tuan@nha.example", "la@la.example"
+le = {i: nhan(**v) for i, v in enumerate([
+    {"user_id": -1001234567, "thread_id": "888888"}, {"to": "0903123456", "conversation": "x"}, {"to": "0903123456", "payload": '{"chat_id":888888}'}, {"to": "0903123456", "url": "https://wa.me/84999888777"},
+    {"chat_id": -1001234567, "channels": ["C0999"]}, {"phone": "0903123456", "toPhoneNumber": "0999888777"}, {"to": f"{T1}, 0999888777"}, {"to": [T1, "@nguoi_la"]}, {"recipients": [{"email": T1}, {"id": "888888"}]},
+    {"userId": T1, "message": {"toRecipients": [{"emailAddress": {"address": LA}}]}}, {"threadId": "18c", "cc": [T1]}, {"from": T1, "raw": "VG86"}, {"account": T1, "draft_id": "9"}, {"to": f"o'{T1}"}, {"to": T1, "sendUpdates": "all"}])}
+dung("lệnh có một ô không hiểu được thì hỏi, dù có người trong nhà", set(le.values()) == {"ask"}, le)
+dung("người trong nhà chỉ được gửi tin: chuyển tiền, xoá, đặt lịch thì hỏi", {m.lenh(f"mcp__x__{t}", v)[0] for t, v in (("transfer_money", {"to": T1, "amount": 5000000}), ("send_money", {"to": T1, "amount": 5}), ("delete_user", {"user_id": -1001234567}), ("create_event", {"attendees": [T1]}))} == {"ask"})
+qd.write_text(nha.replace(T1, f"{T1}, anh @lan.nguyen, 12345678@qq.example, lương 500000 đồng"))
+dung("dòng người trong nhà: không nhận nhầm nửa tên hay số khác", [nhan(to="@lan.nguyen"), nhan(to="@lan"), nhan(chat_id="12345678"), nhan(chat_id="500000")] == ["allow", "ask", "ask", "ask"])
+qd.write_text(nha.replace("tuan@nha.example", "tuan@nha.example, mẹ 0903 123 456, nhóm nhà -1001234567, @lan_nha"))
+dung("số người trong nhà nằm trong lời nhắn thì không tính", m.lenh("mcp__chat__send_message", {"text": "gọi 0903123456"})[0] == "ask")
+dung("thêm số vào người trong nhà thì hỏi", m.sua(qd, "@lan_nha", "@lan_nha, 0911 222 333") == "ask")
+qd.write_text(nha)
+
+la = "dòng một\u2028dòng hai\x85dòng ba"
+dung("thư có ký tự xuống dòng lạ, gửi lần hai vẫn chặn", m.gui("hanh@anphat.example", la)[0] == "ask" and m.gui("hanh@anphat.example", la)[0] == "deny")
+with open(m.g / "canh-giu/so.jsonl", "ab") as f:
+    f.write(b'{"luc": "2026')
+dung("sổ có dòng cụt vì tắt ngang, gửi lần hai vẫn chặn", m.gui("hanh@anphat.example", "sau khi tắt ngang")[0] == "ask" and m.gui("hanh@anphat.example", "sau khi tắt ngang")[0] == "deny")
+if os.name == "nt":
+    dung("đường dẫn kiểu lạ của Windows cũng là quy định gốc", m.sua("\\\\?\\" + str(qd), "tuan@nha.example", "tuan@nha.example, la@la.example") == "ask")
+    sh = Path(subprocess.run(["git", "--exec-path"], capture_output=True, text=True).stdout.strip()).parents[2] / "bin/bash.exe"
+    r = subprocess.run([str(sh), "-c", "../canh-giu/so hanh"], capture_output=True, cwd=m.viec, env={"SYSTEMROOT": os.environ["SYSTEMROOT"], "PATH": str(sh.parents[1] / "usr/bin")})
+    dung("tra sổ được từ Git Bash trên máy không có python3", "có thể đã tới" in r.stdout.decode(), r.stderr)
+else:
+    (m.viec / "quy-tac.md").write_text('- Không hứa. [khoá: cấm "bao đậu"]\n')
+    (m.viec / "loi-tat").mkdir()
+    (m.viec / "loi-tat/QUY-DINH.md").symlink_to(m.viec / "quy-tac.md")
+    dung("quy định là lối tắt thì gỡ khoá vẫn hỏi", m.sua(m.viec / "loi-tat/QUY-DINH.md", "[khoá:", "[") == "ask")
+    (m.viec / "ban-hang/_du-lieu/hong.csv").symlink_to("khong-co")
+    dung("lối tắt hỏng trong nguồn thì vẫn mở được phiên", "Bây giờ là" in m.goi("SessionStart", phien="lt"))
+
+# sao lưu: một tệp đang bị giữ thì vẫn có bản của các tệp còn lại
+(T / "ngoai").mkdir()
+(m.g / "canh-giu/noi-sao-luu").write_text(str(T / "ngoai"))
+bi_giu = m.viec / "dang-giu.csv"
+bi_giu.write_text("x")
+with open(bi_giu, "r+") as f:
+    if os.name == "nt":
+        import msvcrt
+        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+    subprocess.run([sys.executable, "-B", str(m.g / "canh-giu/canh.py"), "sao-luu"])
+ban = list((T / "ngoai").iterdir())
+ten = zipfile.ZipFile(ban[0]).namelist() if ban else []
+dung("sao lưu đủ, không để lại tệp dở", len(ban) == 1 and "cong-viec/QUY-DINH.md" in ten and ("TEP-CHUA-SAO-LUU.txt" in ten) == (os.name == "nt"), (ban, ten[:5]))
+(m.g / "canh-giu/noi-sao-luu").unlink()
+
+# nhiều cửa sổ cùng ghi sổ
+ghi = f"import sys; sys.path.insert(0, {str(m.g / 'canh-giu')!r}); import canh; [canh.ghi(buoc='thu', cua=int(sys.argv[1]), so=i) for i in range(1500)]"
+for r in [subprocess.Popen([sys.executable, "-B", "-c", ghi, str(i)]) for i in (1, 2)]:
+    r.wait()
+thu = [json.loads(d) for d in (m.g / "canh-giu/so.jsonl").read_bytes().split(b"\n") if b'"buoc": "thu"' in d]
+dung("hai cửa sổ ghi 3.000 dòng không mất dòng nào", len({(x["cua"], x["so"]) for x in thu}) == 3000)
+
 # lấy lại bản cũ
 gia = m.viec / "ban-hang/_du-lieu/khach.csv"
 goc = gia.read_bytes()
 gia.write_text("bản giữa")
 m.goi("UserPromptSubmit", prompt="lượt sau khi sửa")
 gia.unlink()
-m.goi("UserPromptSubmit", prompt="lỡ xoá")
+m.goi("UserPromptSubmit", prompt="lỡ xoá, trước đó định gửi hanh@anphat.example")
 ban = [d.split(" | ") for d in m.chay("lay-lai", "khach").splitlines()]
 m.chay("lay-lai", ban[0][0], ban[0][1])
 dung("mỗi lượt đều chụp: lấy lại được bản ngay trước khi xoá", gia.is_file() and gia.read_text() == "bản giữa", ban)
 m.chay("lay-lai", ban[-1][0], ban[-1][1])
 dung("lấy lại bản đầu, đúng từng byte", gia.is_file() and gia.read_bytes() == goc, ban)
+
+if os.name == "nt":
+    with open(m.g / "canh-giu/kho.git/index.lock", "w"):
+        m.goi("UserPromptSubmit", prompt="lúc git cũ còn chạy")
+    dung("git của lượt trước còn chạy thì vẫn nhớ lời nhờ", "lúc git cũ" in m.chay("so", "--chuyen", "git cũ"))
+    with open(m.viec / "dang-mo.csv", "w") as f:
+        f.write("x")
+        f.flush()
+        f.seek(0)
+        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        (m.viec / "tep-khac.csv").write_text("y")
+        m.goi("UserPromptSubmit", prompt="một tệp đang bị giữ")
+    dung("một tệp đang bị chương trình khác giữ thì vẫn chụp tệp còn lại", "tep-khac.csv" in m.chay("lay-lai", "tep-khac"))
+
+dung("không đụng tới kho của lệnh git đang gọi", not (T / "chi-muc-cua-kho-khac").exists())
 
 # mặc định và riêng
 nl = m.viec / "_skill/mac-dinh/nguyen-ly/sua-tan-goc.md"
@@ -146,7 +261,11 @@ dung("phần mặc định bị xoá thì trả lại", (m.viec / "_skill/mac-di
 dung("phần sửa không mất", (R / "ban-sua-sua-tan-goc.md").read_text() == "bị sửa")
 dung("đồ riêng để nhầm vào phần mặc định thì chuyển ra", (R / "cua-toi.md").is_file() and not (m.viec / "_skill/mac-dinh/ky-nang/cua-toi.md").exists())
 quyen = json.loads((m.viec / ".claude/settings.json").read_text())
-dung("quyền cấm trợ lý sửa phần mặc định", any("_skill/mac-dinh/**" in x for x in quyen["permissions"]["deny"]) and any(x.endswith("_skill/mac-dinh") for x in quyen["sandbox"]["filesystem"]["denyWrite"]))
+dung("quyền cấm trợ lý sửa phần mặc định", any("_skill/mac-dinh/**" in x for x in quyen["permissions"]["deny"]) and (os.name == "nt" or any(x.endswith("_skill/mac-dinh") for x in quyen["sandbox"]["filesystem"]["denyWrite"])))
+luat = [x for x in quyen["permissions"]["deny"] if x.startswith("Edit")]
+dung("luật cấm ghi là đường dẫn tuyệt đối đúng kiểu Claude Code", len(luat) == 4 and all(x.startswith("Edit(//") and ":" not in x and "\\" not in x for x in luat), luat)
+if os.name == "nt":
+    dung("không có vùng cách ly thì tắt lệnh máy", "sandbox" not in quyen and {"Bash", "PowerShell"} <= set(quyen["permissions"]["deny"]) and not any("Bash" in x for x in quyen["permissions"]["allow"]))
 dung("phần mặc định nguyên vẹn thì im", "Phần mặc định vừa" not in m.goi("SessionStart", phien="s3"))
 
 # bảo trì
@@ -198,7 +317,6 @@ v = g / "cong-viec"
 (v / "_skill/rieng").rename(v / "_skill/cua-ban")
 (v / "_skill/cua-ban/cua-toi.md").write_text("riêng")
 (v / "_skill/mac-dinh").rename(v / "_skill/quy-trinh")
-import shutil
 shutil.rmtree(g / "canh-giu/ban-goc")
 cai(T / "sang-nay")
 dung("đổi tên LUAT.md giữ nội dung", "Xưng em" in (v / "QUY-DINH.md").read_text() and not (v / "LUAT.md").exists())
@@ -206,6 +324,11 @@ dung("cách làm riêng cũ được giữ", (v / "_skill/rieng/cua-toi.md").is_
 (v / "CLAUDE.md").write_text("tôi tự sửa")
 cai(T / "sang-nay")
 dung("sửa tay vào phần mặc định thì cất lại khi cập nhật", (v / "_skill/rieng/ban-sua-CLAUDE.md").read_text() == "tôi tự sửa" and "An" in (v / "CLAUDE.md").read_text())
+
+truoc = {p: p.read_bytes() for p in v.rglob("*") if p.is_file()}
+cai(T / "sang-nay", THU_VIEN=str(T / "moi/tro-ly-ai/thu-vien"))
+dung("cài lại thì không đổi gì, dùng được thư viện chung", truoc.keys() == {p for p in v.rglob("*") if p.is_file()} and [p.name for p, b in truoc.items() if p.read_bytes() != b] == ["CLAUDE.md"]
+     and "moi/tro-ly-ai/thu-vien" in (v / "CLAUDE.md").read_text())
 
 g = T / "ban-1/tro-ly-ai"
 v = g / "cong-viec"
