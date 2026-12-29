@@ -16,6 +16,7 @@ from . import mang
 from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, tu_may_nay, tuy, tu_may_nay
 from .loi import Loi
 from .mang import bo_nao as cac_nao
+from .mang import thu_muc
 from .mang.cong_su import la_quan_ly, quan
 
 WEB = trang_tinh.WEB
@@ -182,6 +183,8 @@ def them_nguoi(ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None =
     ma = nguoi.tao(ten, mat_khau, ten_bo_nao, False)["ma"]
     if dung_chung:
         cac_nao.cho_vao_truoc(dung_chung, ma)
+    if thu_muc.dang_dung(n["ma"]):  # Chủ đã chuyển sang thư mục trợ lý thì người mới vào thẳng đó
+        thu_muc.dung(ma)
     return next(x for x in nguoi.danh_sach() if x["ma"] == ma)
 
 

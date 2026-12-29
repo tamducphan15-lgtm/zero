@@ -25,6 +25,10 @@ Zero là trợ lý AI chạy trên máy của chính người dùng, dành cho n
 
 `nen/` là agent-harness nguyên bản, sẽ thay `harness/`. Nền thiếu gì thì sửa ngay trong `nen/`; nó không gọi gì của Zero và vẫn cài riêng được.
 
+**Đang chuyển sang.** Ai bật công tắc ở trang Tài khoản thì có một thư mục trợ lý ở `<dữ liệu>/tro-ly/<người>/` do bộ cài trong `nen/` dựng (`zero/mang/thu_muc.py`), và lượt của họ mang `l.nha`. Lúc đó `zero/chu_nha.py` báo sáu sự kiện cho `canh-giu/canh.py` của thư mục ấy, đúng dạng Claude Code báo. Ba mức quyền xét trước, bên nào chặt hơn thì thắng. Người bấm Gửi thì qua cổng lần nữa, để hai thẻ y hệt chỉ một thẻ chạy. Lớp canh hỏng thì không gửi gì.
+
+**Hộp công cụ của thư mục trợ lý** (`zero/hop_nha.py`): mọi model dùng chung, không dùng công cụ tệp hay lệnh của hãng. Đường dẫn nào cũng qua `that`: chỉ trong `cong-viec/`, phần mặc định chỉ đọc. Sửa quy định thì lớp canh quyết có hỏi người không, và bản được xét đúng là bản được ghi. Mở một trang web mà địa chỉ không có trong lời người dùng hay kết quả tìm thì người bấm. `run` chạy Python trong AppContainer của Windows (`zero/cach_ly.py`): chỉ đọc tài liệu, không mạng, không thấy màn hình, ghi vào chỗ nháp rồi Zero chép ra qua cùng `that`. Mac, Linux chưa có `run`.
+
 Bảo vệ đúng năm thứ, không thêm: mất dữ liệu; lẫn dữ liệu giữa các bộ não; token lộ ra nhật ký; tiền chi ra và xoá hẳn
 chạy mà chưa ai bấm; trang web lạ gọi vào localhost (kiểm Host, Origin). Không chống code lạ trong cùng tiến trình,
 không chống tài khoản Windows khác.

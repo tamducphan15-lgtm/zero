@@ -142,6 +142,10 @@ dung("đã xong thì là xong: báo chờ bấm nhầm hay gọi lại đúng m�
 m.goi("PreToolUse", tool_name="mcp__v__send_mail", tool_use_id="g3", tool_input={"to": "tuan@nha.example", "body": "hết giờ"})
 m.goi("PostToolUseFailure", tool_name="mcp__v__send_mail", tool_use_id="g3", tool_input={}, error="Hết giờ, có thể đã tới")
 dung("máy chủ báo lỗi thì lần sau hỏi, không tự gửi lại", m.gui("tuan@nha.example", "hết giờ", tra="")[0] == "ask")
+hai = lambda ma, **d: json.loads(m.goi("PreToolUse", tool_name="mcp__v__send_mail", tool_use_id=ma, tool_input={"to": "hanh@anphat.example", "body": "hai khung hỏi"}, **d))["hookSpecificOutput"]["permissionDecision"]
+dung("hai khung hỏi y hệt cùng được bấm Có thì chỉ một cái chạy", [hai("k1"), hai("k2"), hai("k1", da_bam=True), hai("k2", da_bam=True)] == ["ask", "ask", "allow", "deny"])
+m.goi("UserPromptSubmit", prompt="lời nhờ kế")
+dung("đã bấm Có mà chưa có kết quả thì là không rõ", "KHÔNG RÕ" in m.chay("so", "hai khung hỏi").splitlines()[0], m.chay("so", "hai khung hỏi"))
 m.gui("tuan@nha.example", "bị ngắt giữa chừng", tra="")
 m.goi("UserPromptSubmit", prompt="việc khác nữa")
 dung("thư tự gửi bị ngắt thì là không rõ, không phải người không đồng ý", "KHÔNG RÕ" in m.chay("so", "bị ngắt giữa chừng"), m.chay("so", "bị ngắt giữa chừng"))

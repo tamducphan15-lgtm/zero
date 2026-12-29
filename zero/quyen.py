@@ -236,7 +236,7 @@ def _da_doc_chu_la(l: "luot.Luot") -> bool:
 
 def luon_dong_y(l: "luot.Luot", h: dict | None, v: "ket_noi.Viec", canh: str) -> str:
     """Thẻ này có nút "Luôn đồng ý việc này" không: `duoc`, `luon_hoi` (xoá, trả tiền: lần nào cũng hỏi), trống là không nói gì. Chỉ mời khi bỏ hỏi thật sự có tác dụng, và người bấm được quyền nới."""
-    if not h:
+    if not h or l.nha:  # trong thư mục trợ lý, gửi cho người ngoài thì lần nào cũng hỏi: mời bỏ hỏi là hứa suông
         return ""
     if v.nang:
         return "luon_hoi"
@@ -275,7 +275,7 @@ async def qua_cua(l: "luot.Luot", cong_cu: str, tham_so: dict) -> tuple[str, dic
     l.da_cho.remove(cho)
     cam = _chan(l.bo_nao, l.nguoi, l.cac_cg, ten)
     if cam and cho[1]:
-        gan_harness.cua(l.bo_nao).ket_qua(cho[1], cam, loi=True)
+        await asyncio.to_thread(gan_harness.cua(l).ket_qua, cho[1], cam, loi=True)
     return cam, gan_harness.tach_biet(tham_so)[0], cho[1]
 
 
@@ -376,20 +376,20 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
     if kq in CAM:
         return CAM[kq].format(ung_dung=v.ung_dung), tham_so, ""
     can_the = kq == "the" or the_gui.khac_ban_duyet(l, cong_cu, tham_so) or bool(that) and cong_cu == "Bash" and that == _LOAI_LENH[-1][0] and not re.search(r"\bgit push\b", tham_so.get("command", ""))  # đẩy nhánh riêng thì làm luôn, bản chính thì `gop` đã hỏi
-    canh_giu, ma, can_cu, nhan_ai, chua_ro = gan_harness.cua(l.bo_nao), "", "", {}, False
+    canh_giu, ma, can_cu, nhan_ai, chua_ro = gan_harness.cua(l), "", "", {}, False
     ra_ngoai_ = cong_cu.startswith("mcp__") and (v.doi or v.hoi)
     duyet = luot.dung_the(l, cong_cu, buoc) if can_the or cong_cu.startswith("mcp__") else None  # thẻ bấm muộn: người đã đọc và đồng ý đúng bản này
     if duyet is not None:
         tham_so, ts_that = duyet, ket_noi.mo_goi(cong_cu, duyet)[1]
     if ra_ngoai_:
-        ma, kenh, ung = kho.ma_moi(), cong_cu.split("__")[1], h["ma"] if h else ""
+        ma, kenh, ung = duyet is not None and l.nha and l.the_duyet["canh"] or kho.ma_moi(), cong_cu.split("__")[1], h["ma"] if h else ""
         nhan_ai, chua_ro = gan_harness.nguoi_nhan(ten_that, ts_that, kenh)
         ten_ai = await asyncio.to_thread(_ten_nguoi, l, ung, nhan_ai) if nhan_ai else {}
         nhac = await asyncio.to_thread(nguoi_quen.nhac, l.bo_nao, l.goc.nguoi["ma"], ung, nhan_ai, ten_ai) if nhan_ai else ""
         tu_do = NAC[v.muc].ten == NAC["lam"].ten or v.noi or canh == "lich_tu"
         q = await asyncio.to_thread(canh_giu.xin, gan_harness.phien(l), l.ma, ma, ten_that, khoa.che(ts_that, l.bi_mat), kenh=kenh, ung_dung="toan_quyen" if tu_do else "de_xuat",
                                     muc_cua=nguoi_quen.muc_cua(l.bo_nao, l.goc.nguoi["ma"], ung), luon_hoi=v.hoi or muc(l) == "de_xuat" or canh in ("nen", "lich_hoi"), lich=bool(l.goc.lan), da_duyet=canh == "lich_tu", co_nguoi=canh == "chat", nhac=nhac, ten=ten_ai,
-                                    ai=l.goc.nguoi["ma"], quy_dinh=gan_harness.quy_dinh(l), tim_tep=lambda chu: gan_harness.tim_tep(l.bo_nao, chu), nen_biet=nen_biet)
+                                    **gan_harness.them(l), quy_dinh=gan_harness.quy_dinh(l), tim_tep=lambda chu: gan_harness.tim_tep(l.bo_nao, chu), nen_biet=nen_biet)
         if q.kieu == "chan":
             return f"CHƯA làm: {q.ly}.", tham_so, ""
         can_bam, can_cu, soan = q.kieu == "hoi", re.sub(r"\bbạn\b", xung_ho.anh(l.goc.nguoi), q.ly), json.dumps(ts_that, sort_keys=True)  # `soan`: người sửa lời trên thẻ thì tham số bị thay tại chỗ, nên giữ bản Zero soạn để so
@@ -399,7 +399,7 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
     if duyet is not None:
         cho, ly_do = True, ""
     elif can_the:
-        cho, ly_do = await luot.hien_the(l, nhan, cong_cu, tham_so, buoc, "luon_hoi" if h and v.nang else "" if don or nhan_ai or chua_ro else luon_dong_y(l, h, v, canh), can_cu, {k: {"ung": ung, "hien": hien, "ten": ten_ai.get(k, "")} for k, hien in nhan_ai.items() if hien != "?"} if ra_ngoai_ else None)
+        cho, ly_do = await luot.hien_the(l, nhan, cong_cu, tham_so, buoc, "luon_hoi" if h and v.nang else "" if don or nhan_ai or chua_ro else luon_dong_y(l, h, v, canh), can_cu, {k: {"ung": ung, "hien": hien, "ten": ten_ai.get(k, "")} for k, hien in nhan_ai.items() if hien != "?"} if ra_ngoai_ else None, ma if l.nha else "")
         if cho and (cam := _chan(l.bo_nao, l.nguoi, l.cac_cg, ten_that)):  # đổi quyền trong lúc thẻ đang đợi bấm
             cho, ly_do = False, cam
     else:
@@ -412,10 +412,10 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
             return f"CHƯA làm: {q.ly}.", tham_so, ""
         if cho and not l.goc.lan:
             await asyncio.to_thread(nguoi_quen.da_gui, l.bo_nao, l.goc.nguoi["ma"], ung, nhan_ai, json.dumps(ket_noi.mo_goi(cong_cu, tham_so)[1], sort_keys=True) != soan, ten_ai)
-            if len(nhan_ai) == 1 and not chua_ro and not _da_doc_chu_la(l) and (moi := nguoi_quen.nen_hoi(l.bo_nao, l.goc.nguoi["ma"], ung, *nhan_ai)):  # cuộc vừa đọc thư lạ thì không mời: thẻ có thể do lời cài trong đó mà ra
+            if not l.nha and len(nhan_ai) == 1 and not chua_ro and not _da_doc_chu_la(l) and (moi := nguoi_quen.nen_hoi(l.bo_nao, l.goc.nguoi["ma"], ung, *nhan_ai)):  # cuộc vừa đọc thư lạ thì không mời: thẻ có thể do lời cài trong đó mà ra
                 l.goc.ke("nguoi_quen", moi)
     elif ra_ngoai_ and not can_bam and not cho:
-        canh_giu.ket_qua(ma, ly_do, loi=True)
+        await asyncio.to_thread(canh_giu.ket_qua, ma, ly_do, loi=True)
     if cho and don:
         l.goc.cho_gui_nhieu = True
     if cho and l.goc.lan and not luon_hoi:

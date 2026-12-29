@@ -1,5 +1,5 @@
 """Tạo hoặc cập nhật trợ lý ở ~/tro-ly-ai. Chạy lại bao nhiêu lần cũng được. Tài liệu và quy định của người dùng không bao giờ bị ghi đè.
-Chương trình khác gọi thì đặt sẵn: TRO_LY (folder), TEN, THU_VIEN (folder thư viện, nhiều trợ lý dùng chung được). KHONG_TAI=1 thì chưa tải thư viện, để lần sau. Có đủ thì không hỏi gì."""
+Chương trình khác gọi thì đặt sẵn: TRO_LY (folder), TEN, THU_VIEN (folder thư viện, nhiều trợ lý dùng chung được). KHONG_TAI=1 thì chưa tải thư viện, CHI_THU_VIEN=1 thì chỉ tải thư viện. Có đủ thì không hỏi gì."""
 import csv, json, os, re, shlex, shutil, subprocess, sys
 from datetime import datetime
 from pathlib import Path
@@ -9,6 +9,8 @@ if not sys.flags.utf8_mode:         # Windows mặc định đọc ghi theo bả
 
 MAU = Path(__file__).resolve().parent
 DICH = Path(os.environ.get("TRO_LY") or Path.home() / "tro-ly-ai").resolve()
+TV = Path(os.environ.get("THU_VIEN") or DICH / "thu-vien").resolve()
+py = TV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 CANH, VIEC = DICH / "canh-giu", DICH / "cong-viec"
 CAT = DICH / "ban-cu" / f"{datetime.now():%Y%m%d-%H%M%S}"
 if str(DICH).startswith("/mnt/") or MAU in (DICH, *DICH.parents):
@@ -23,6 +25,19 @@ def cat_di(p):
         dich.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(p), str(dich))
         return dich
+
+
+def tai_thu_vien():
+    if py.exists() and not subprocess.run([str(py), "-c", "import docx, openpyxl, reportlab, matplotlib, pypdf, pptx"], capture_output=True).returncode:
+        return
+    print("Tải thư viện Word, Excel, PowerPoint, PDF, biểu đồ...")
+    for lenh in ([sys.executable, "-m", "venv", "--clear", str(TV)], [str(py), "-m", "pip", "install", "-q", "python-docx", "openpyxl", "reportlab", "matplotlib", "pypdf", "python-pptx"]):
+        if (r := subprocess.run(lenh, capture_output=True, text=True)).returncode:
+            return print("Chưa tải được thư viện, trợ lý chưa tự tạo được Word, Excel. Chạy lại bộ cài khi có mạng.\n" + (r.stderr or r.stdout)[-300:])
+
+
+if os.environ.get("CHI_THU_VIEN"):
+    sys.exit(tai_thu_vien())
 
 
 def go_hook_cu():
@@ -126,7 +141,7 @@ def hoi(cau):
         return ""
 
 
-if not (CANH / "ten").is_file():
+if os.environ.get("TEN") or not (CANH / "ten").is_file():
     (CANH / "ten").write_text(os.environ.get("TEN") or hoi("Tên bạn là gì (trợ lý sẽ gọi bạn như vậy)? ") or "tôi")
 if not (CANH / "noi-sao-luu").is_file():
     noi = hoi("Muốn mỗi ngày tự sao lưu ra đâu? Kéo thả một folder vào đây (ổ ngoài, OneDrive...), hoặc nhấn Enter để bỏ qua: ")
@@ -138,8 +153,6 @@ if not (CANH / "noi-sao-luu").is_file():
     elif noi:
         (CANH / "noi-sao-luu").write_text(noi + "\n")
 
-TV = Path(os.environ.get("THU_VIEN") or DICH / "thu-vien").resolve()
-py = TV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 thay = {"{TEN}": (CANH / "ten").read_text().strip(), "{GOC}": DICH.as_posix(), "{PY}": Path(sys.executable).as_posix(), "{TV}": TV.as_posix(),          # dấu \ của Windows làm hỏng settings.json
         "{GOC_LUAT}": re.sub(r"^([A-Za-z]):", lambda m: "/" + m[1].lower(), DICH.as_posix()),          # luật quyền của Claude Code viết ổ D: là /d
         "{PY_TV}": f"../{py.relative_to(DICH).as_posix()}" if py.is_relative_to(DICH) else py.as_posix()}
@@ -187,12 +200,8 @@ shutil.copy(VIEC / "CLAUDE.md", CANH / "ban-goc" / "CLAUDE.md")
 if not (VIEC / "QUY-DINH.md").exists():
     shutil.copy(MAU / "cong-viec" / "QUY-DINH.md", VIEC / "QUY-DINH.md")
 
-if not os.environ.get("KHONG_TAI") and (not py.exists() or subprocess.run([str(py), "-c", "import docx, openpyxl, reportlab, matplotlib, pypdf, pptx"], capture_output=True).returncode):
-    print("Tải thư viện Word, Excel, PowerPoint, PDF, biểu đồ...")
-    for lenh in ([sys.executable, "-m", "venv", "--clear", str(TV)], [str(py), "-m", "pip", "install", "-q", "python-docx", "openpyxl", "reportlab", "matplotlib", "pypdf", "python-pptx"]):
-        if (r := subprocess.run(lenh, capture_output=True, text=True)).returncode:
-            print("Chưa tải được thư viện, trợ lý chưa tự tạo được Word, Excel. Chạy lại bộ cài khi có mạng.\n" + (r.stderr or r.stdout)[-300:])
-            break
+if not os.environ.get("KHONG_TAI"):
+    tai_thu_vien()
 
 man = Path.home() / "Desktop"
 if man.is_dir() and os.name != "nt" and not os.environ.get("TRONG_WINDOWS"):        # Windows do cai-dat-windows.ps1 tạo

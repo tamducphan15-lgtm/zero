@@ -187,6 +187,8 @@ NANG_SO = [
     """,
     # 29/12/2026: chữ mà máy giữ giúp một quy định, dạng {cam, khi_co, phai_co}. Trống là chỉ dặn
     "ALTER TABLE bai_hoc ADD COLUMN khoa TEXT NOT NULL DEFAULT ''",
+    # 29/12/2026: mã của việc này trong sổ của lớp canh, để bấm thẻ muộn vẫn là đúng việc đó
+    "ALTER TABLE the ADD COLUMN canh TEXT NOT NULL DEFAULT ''",
 ]
 
 

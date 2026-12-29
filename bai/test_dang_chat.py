@@ -95,6 +95,7 @@ def test_cau_tra_loi_chu_co_chan_khong_khung_bang_chi_ke_ngang_so_canh_phai(p, r
 @pytest.mark.parametrize("chon", [".chao-ban h1", ".zero > .van-ban > p"])
 def test_chu_co_chan_du_dau_tieng_viet_khong_muon_chu_phong_khac(p, chon):  # noqa: F811
     hoi(p, "noi Nếu chắc buổi tối bán được ít nhất 10 ly thì cứ thuê, vốn vẫn đủ.") if "zero" in chon else p.evaluate("document.querySelector('.chao-ban h1').textContent = 'Chào buổi chiều, tối, nếu chắc vốn'")
+    p.evaluate("document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))")  # chưa vẽ thì trình duyệt chưa biết dùng phông nào
     c = p.context.new_cdp_session(p)
     c.send("DOM.enable")
     c.send("CSS.enable")

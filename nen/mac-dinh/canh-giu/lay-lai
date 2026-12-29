@@ -2,12 +2,14 @@
 """lay-lai                      các thay đổi gần đây trong folder
 lay-lai "tên tệp"            các bản cũ của tệp đó, kể cả đã xoá hay đổi tên
 lay-lai <mã> <đường dẫn>     đưa đúng bản đó về chỗ cũ, giống từng byte"""
-import subprocess, sys
+import re, subprocess, sys
 sys.dont_write_bytecode = True
 from canh import KHO, VIEC, git, khong_dau
 
 if len(sys.argv) == 3:
     ma, tep = sys.argv[1:]
+    if not re.fullmatch(r"[0-9a-f]{4,40}(~1)?", ma):          # chữ khác thì git có thể hiểu là một lệnh
+        sys.exit("LỖI: mã bản không đúng. Lấy mã ở đầu dòng trong danh sách")
     r = subprocess.run(["git", "--git-dir", str(KHO), "show", f"{ma}:{tep}"], capture_output=True)
     if r.returncode:
         sys.exit(f"LỖI: bản {ma} không có {tep}. Gõ lay-lai \"tên tệp\" để xem các bản đang có")

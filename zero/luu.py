@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import sqlite3
+import stat
 import threading
 import time
 import zlib
@@ -25,7 +26,7 @@ from . import khoa as khoa_ung_dung
 from .loi import Loi
 
 KHUC = 4 * 2**20
-BO = {"tam", "sao_luu", "cay_code", "giong"}  # dưới thư mục dữ liệu: tạm, chính kho này, cây mã của phiên code, bộ giọng nói tải lại được
+BO = {"tam", "sao_luu", "cay_code", "giong", "thu-vien"}  # dưới thư mục dữ liệu: tạm, chính kho này, cây mã của phiên code, bộ giọng nói và thư viện Word, Excel tải lại được
 BO_NAO = {"tam", "moc_code"}
 CHUA_LAI = 2 * 2**30  # ổ đĩa phải còn trống ít nhất chừng này sau khi chụp
 NGAY, TUAN = 7, 30  # bảy ngày gần nhất mỗi ngày một bản, rồi mỗi tuần một bản tới ba mươi ngày (câu 86: bản cũ tự hết sau 30 ngày)
@@ -362,16 +363,23 @@ def khoi_phuc(k: KhoLuu, ten: str, bo_nao: str = "") -> dict:
             for t, p in ra.items():
                 if not la_so(t):
                     that(t).parent.mkdir(parents=True, exist_ok=True)
-                    _dua(p, that(t))
+                    _dua(p, _mo_ghi(that(t)))
             for t in cu if not bo_nao else []:  # bộ não tạo sau bản này
                 if la_so(t) and t not in d["tep"]:
                     kho.thay_so({t.split("/")[1]: None})
             bo = [] if d["chi_so"] else [t for t in cu if cua(t) and t not in d["tep"] and not la_so(t) and t != "khoa.bin"]
             for t in bo:
-                that(t).unlink(missing_ok=True)
+                _mo_ghi(that(t)).unlink(missing_ok=True)
         finally:
             shutil.rmtree(cho, ignore_errors=True)
         return {"truoc": truoc["ten"], "ghi": len(ra), "bo": len(bo)}
+
+
+def _mo_ghi(p: Path) -> Path:
+    """Kho bản cũ của thư mục trợ lý là kho git, tệp trong đó chỉ đọc: Windows không cho xoá hay đè."""
+    if p.is_file():
+        p.chmod(stat.S_IWRITE | stat.S_IREAD)
+    return p
 
 
 def _dua(tu: Path, den: Path) -> None:

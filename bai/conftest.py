@@ -173,6 +173,7 @@ def dia_chi(tmp_path_factory):
     moi.setattr("zero.hinh_ung_dung._hoi_may_chu", _khong_co_mang)
     (goc / "startup").mkdir()
     moi.setenv("ZERO_KHOI_DONG", str(goc / "startup"))
+    moi.setenv("ZERO_KHONG_TAI", "1")  # không bài nào tải thư viện Word, Excel thật cho thư mục trợ lý
     kho.dat_goc(goc)
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))

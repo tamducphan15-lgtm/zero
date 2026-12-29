@@ -270,19 +270,19 @@ async def goi(l: "luot.Luot", slug: str, ten: str, a: dict) -> tuple[list, bool]
     cam, a, ma = await quyen.qua_cua(l, f"mcp__{slug}__{ten}", a)
     if cam:
         return [_chu(cam)], True
-    canh_giu, chu = gan_harness.cua(l.bo_nao), lambda khoi: khoa.che(" ".join(k.text for k in khoi if isinstance(k, mt.TextContent)), l.bi_mat)
+    canh_giu, chu = gan_harness.cua(l), lambda khoi: khoa.che(" ".join(k.text for k in khoi if isinstance(k, mt.TextContent)), l.bi_mat)
     try:
         kq = await cua(l, slug).goi(ten, a)
     except Loi as e:
         if ma and not isinstance(e, ChuaRo):  # chưa rõ thì để sổ dừng ở "đã cho chạy", lần sau không gửi lại
-            canh_giu.ket_qua(ma, khoa.che(e.loi, l.bi_mat), loi=True)
+            await asyncio.to_thread(canh_giu.ket_qua, ma, khoa.che(e.loi, l.bi_mat), loi=True)
         if isinstance(e, (dang_nhap.CanDangNhap, ket_noi.CanKhoa)) and (h := ket_noi.theo_slug(l.bo_nao, slug)):
             hien(l, {"ma": h["ma"]})
         return [_chu(f"{e.loi} {e.cach_sua or ''}".strip())], True
     khoi = kq.content or [_chu(json.dumps(kq.structuredContent, ensure_ascii=False) if kq.structuredContent else "(xong, không có chữ trả về)")]
     if ma:
-        canh_giu.ket_qua(ma, chu(khoi), loi=bool(kq.isError))
-    canh_giu.vua_doc(gan_harness.phien(l), chu(khoi))
+        await asyncio.to_thread(canh_giu.ket_qua, ma, chu(khoi), loi=bool(kq.isError))
+    await asyncio.to_thread(canh_giu.vua_doc, gan_harness.phien(l), chu(khoi))
     return khoi, bool(kq.isError)
 
 

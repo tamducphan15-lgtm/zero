@@ -65,6 +65,9 @@ class Hop:
                 if t.name != "hoi_quyen":
                     self.cong_cu["mcp__zero__" + t.name] = t
             await self._mo_ung_dung()
+        return self._mo_cua()
+
+    def _mo_cua(self) -> "Hop":
         _mo[self.chia] = self
         return self
 
@@ -120,12 +123,15 @@ class Hop:
             if ly_do:
                 return [_chu(ly_do)], True
         if ten in self.app:
-            return await cong_ung_dung.goi(self.l, *self.app[ten], a)
+            return await self._goi_app(ten, a)
         if self.l and ten in ("Write", "Edit", "Bash"):  # Claude Code báo việc này qua móc, xem dong_co
             await asyncio.to_thread(mang.truoc_buoc, self.l, ten, a)
         if ten == "Bash":
             return await _bash(a, self.cwd, self.yc.bien, self.l)
         return await asyncio.to_thread(getattr(self, "_" + ten.lower()), a), False
+
+    async def _goi_app(self, ten: str, a: dict) -> tuple[list, bool]:
+        return await cong_ung_dung.goi(self.l, *self.app[ten], a)
 
     # ---------- tệp ----------
     def _read(self, a: dict) -> list:
@@ -148,13 +154,8 @@ class Hop:
 
     def _edit(self, a: dict) -> list:
         tep, cu = self._tep(a["file_path"]), a["old_string"]
-        chu = tep.read_bytes().decode("utf-8")
-        if "\r\n" in chu and "\r\n" not in cu:
-            cu, a = cu.replace("\n", "\r\n"), {**a, "new_string": a["new_string"].replace("\n", "\r\n")}
-        n = chu.count(cu) if cu else 0
-        if n == 0 or n > 1 and not a.get("replace_all"):
-            raise Loi("Không thấy đoạn cũ trong tệp." if not n else f"Đoạn cũ khớp {n} chỗ. Đưa đoạn dài hơn, hoặc đặt replace_all.")
-        tep.write_bytes(chu.replace(cu, a["new_string"]).encode("utf-8"))
+        moi, n = thay_doan(tep.read_bytes().decode("utf-8"), cu, a["new_string"], bool(a.get("replace_all")))
+        tep.write_bytes(moi.encode("utf-8"))
         return [_chu(f"Đã sửa {n} chỗ trong {a['file_path']}.")]
 
     def _glob(self, a: dict) -> list:
@@ -187,6 +188,16 @@ class Hop:
 
     def _ten(self, t: Path) -> str:
         return (t.relative_to(self.cwd) if t.is_relative_to(self.cwd) else t).as_posix()
+
+
+def thay_doan(chu: str, cu: str, moi: str, het: bool) -> tuple[str, int]:
+    """Thay một đoạn, trả về (chữ mới, số chỗ). Tệp xuống dòng kiểu Windows mà model đưa kiểu thường thì tự khớp."""
+    if "\r\n" in chu and "\r\n" not in cu:
+        cu, moi = cu.replace("\n", "\r\n"), moi.replace("\n", "\r\n")
+    n = chu.count(cu) if cu else 0
+    if n == 0 or n > 1 and not het:
+        raise Loi("Không thấy đoạn cũ trong tệp." if not n else f"Đoạn cũ khớp {n} chỗ. Đưa đoạn dài hơn, hoặc đặt replace_all.")
+    return chu.replace(cu, moi), n
 
 
 def _chu(chu: str) -> mt.TextContent:

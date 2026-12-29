@@ -147,6 +147,11 @@ def chuyen(den: str, ma: Path = GOC_MA) -> None:
         raise
 
 
+def dang_thu_ban_moi() -> bool:
+    """Bản mới vừa mở mà chưa chắc đã trả lời được: còn có thể phải về bản cũ."""
+    return _doc().get("trang_thai") == "chuyen"
+
+
 def luc_mo(ma: Path = GOC_MA) -> str:
     """Gọi lúc Zero vừa mở, trước khi đụng tới dữ liệu. Trả về "moi" khi đây là lần mở đầu của bản mới, "ve_cu" khi vừa phải quay về."""
     d = _doc()

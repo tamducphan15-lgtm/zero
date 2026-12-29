@@ -74,7 +74,7 @@ LOI = {"chi_xem": "đang ở mức Chỉ đọc", "ngoai": "không mở cho", "t
 def _luot(b: str, n: dict, canh: str, cg_: str, cha: str = "") -> SimpleNamespace:
     """Đủ phần mà cửa quyền nhìn tới."""
     goc = SimpleNamespace(nguoi=n, nen=canh in ("nen", "lich_hoi", "lich_tu"), lan="L" if canh.startswith("lich") else None, quyen=canh if canh in ("doc", "de_xuat") else "toan_quyen", cho_gui_nhieu=True, ma="g", hoi_thoai="", buoc={}, cha=None, hoi=None, bi_mat=[])
-    l = SimpleNamespace(bo_nao=b, nguoi=n, thu=canh == "thu", quyen=goc.quyen, da_cho=[], the_duyet=None, da_duyet=set(), cwd=kho.goc, ma=kho.ma_moi(), cac_cg=frozenset({cg_, cha} - {""}), goc=goc, hoi_thoai="", buoc={}, cha=None, hoi=None, bi_mat=[], chung=False, rieng=())
+    l = SimpleNamespace(bo_nao=b, nguoi=n, thu=canh == "thu", quyen=goc.quyen, da_cho=[], the_duyet=None, da_duyet=set(), cwd=kho.goc, ma=kho.ma_moi(), cac_cg=frozenset({cg_, cha} - {""}), goc=goc, hoi_thoai="", buoc={}, cha=None, hoi=None, bi_mat=[], nha=None, chung=False, rieng=())
     if not cha:
         l.goc = l
         l.__dict__.update({k: v for k, v in goc.__dict__.items() if k not in l.__dict__})

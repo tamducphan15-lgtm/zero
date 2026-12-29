@@ -1,6 +1,6 @@
 """Bốn việc giao cho code, vì lời dặn không bảo đảm được: cổng gửi ra ngoài, sổ việc đã gửi, quy định có khoá, bản chụp folder.
 Claude Code gọi tệp này ở từng sự kiện. Mọi thứ suy ra từ một sổ chỉ thêm dòng (so.jsonl), không có tệp trạng thái nào khác.
-Chương trình khác gọi thì báo thêm được: ai (tên người nhờ), lan_chay (mã của một lần chạy hẹn giờ), tu_choi (PostToolUseFailure: người vừa bấm Không), cho_bam (Stop: mã các lệnh còn chờ người bấm). Bấm muộn thì gọi lại PreToolUse với đúng tool_use_id cũ rồi mới chạy."""
+Chương trình khác gọi thì báo thêm được: ai (tên người nhờ), lan_chay (mã của một lần chạy hẹn giờ), tu_choi (PostToolUseFailure: người vừa bấm Không), cho_bam (Stop: mã các lệnh còn chờ người bấm). Khung hỏi do chương trình đó tự hiện thì khi người bấm Có, gọi lại PreToolUse với đúng tool_use_id kèm da_bam, được allow mới chạy."""
 import contextlib, datetime as dt, hashlib, html, io, json, os, re, subprocess, sys, threading, time, unicodedata, zipfile
 from pathlib import Path
 if os.name == "nt":
@@ -71,7 +71,7 @@ def viec_da_lam(ds, tu="", tu_luc=""):
             cho.setdefault(x["phien"], []).append(viec[x["ma"]])
         elif x["buoc"] in ("tra", "loi") and x["ma"] in viec:
             viec[x["ma"]]["tra"] = (x["buoc"], x["chu"])
-        elif x["buoc"] in ("cho", "khong") and x["ma"] in viec:
+        elif x["buoc"] in ("cho", "khong", "chay") and x["ma"] in viec:
             viec[x["ma"]]["sau"] = x["buoc"]
         elif x["buoc"] in ("nho", "het", "mo"):           # điều đầu tiên xảy ra trong phiên đó, sau lệnh chưa có trả lời
             for v in cho.pop(x["phien"], []):
@@ -232,8 +232,8 @@ DIA_CHI = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 DIEN_THOAI = re.compile(r"(?:\+?84|0)(?:[ .-]?\d){9}")
 MA_NHAN = re.compile(r"@\w+(?:[.-]\w+)*|-?\d{6,}")          # @tên và mã số của các ứng dụng nhắn tin
 O_NHAN = re.compile(r"to|cc|bcc|den|nguoi_nhan|recipients?|attendees|invitees|guests|psid|sdt|so_dien_thoai|phones?|phone_?numbers?|channels?|group|room|conversation|(?:to|recipient|chat|user|customer|zalo|channel|group|room|page|thread|conversation)_?(?:ids?|phones?|numbers?|e?mails?|recipients?)")
-TIN = set("send reply message messages mail email emails gmail sms text chat dm zalo telegram to user".split())          # tên công cụ chỉ gồm các chữ này thì đúng là gửi tin, không phải chuyển tiền
-NOI_DUNG = {"body", "subject", "message", "content", "text", "title", "description", "html", "note"}
+TIN = set("send reply message messages mail email emails gmail sms text chat dm zalo telegram to user gui nhan tin".split())          # tên công cụ chỉ gồm các chữ này thì đúng là gửi tin, không phải chuyển tiền
+NOI_DUNG = {"body", "subject", "message", "content", "text", "title", "description", "html", "note", "caption", "noi_dung", "loi_nhan", "tin_nhan", "tieu_de", "mo_ta"}
 
 
 def dia_chi(x):
@@ -269,7 +269,7 @@ def nguoi_nhan(vao):
 def gui_trong_nha(ten, vao):
     """Chỉ đúng khi hiểu được mọi ô: là công cụ gửi tin, nơi nhận toàn người trong nhà, còn lại là nội dung hay tệp kèm. Có một ô lạ thì để người xem."""
     tu, nha, noi = set(cac_tu(ten)), trong_nha(), []
-    if not tu <= TIN or not tu & {"send", "reply"}:
+    if not tu <= TIN or not tu & {"send", "reply", "gui"}:
         return False
     for k, v in vao.items():
         if v in (None, "", [], {}, False) or la_chu(k, v) or k.lower() in ("attachments", "attachment", "files", "file") or (k.lower() in ("userid", "user_id") and v == "me"):
@@ -427,7 +427,7 @@ def truoc_lenh(d):
     ten, vao = d["tool_name"], d.get("tool_input") or {}
     if ten in ("Write", "Edit") and la_quy_dinh(p := Path(d["cwd"], vao.get("file_path", ""))):          # gỡ khoá là việc của người
         cu = doc(p) if p.is_file() else ""
-        moi = vao["content"] if ten == "Write" else cu.replace(vao["old_string"], vao["new_string"], -1 if vao.get("replace_all") else 1)
+        moi = vao["content"].lstrip("\ufeff") if ten == "Write" else cu.replace(vao["old_string"], vao["new_string"], -1 if vao.get("replace_all") else 1)
         tuyet = lambda chu: [" ".join(d.strip("-* ").split()) for d in chu.splitlines() if "tuyệt đối" in d.lower()]
         noi = [f"Gỡ hoặc đổi quy định đang giữ chặt: {d}" for d in dict.fromkeys([*(k[0] for k in cac_khoa(cu) if k[1:] not in [m[1:] for m in cac_khoa(moi)]), *(d for d in tuyet(cu) if d not in tuyet(moi))])]
         if la_quy_dinh_goc(p) and (them := trong_nha(moi) - trong_nha(cu)):
@@ -450,15 +450,18 @@ def truoc_lenh(d):
         ds = doc_so()
         xong = {}
         for x in ds:
-            if x["buoc"] in ("tra", "loi", "cho", "khong") and xong.get(x["ma"]) != "tra":
+            if x["buoc"] in ("tra", "loi", "cho", "khong", "chay") and xong.get(x["ma"]) != "tra":
                 xong[x["ma"]] = x["buoc"]
         truoc = [xong.get(x["ma"]) for x in ds if x["buoc"] == "xin" and x.get("bam") == ma and x["luc"] > hom_kia and (not lan or x.get("lan_chay") == lan)]          # lời nhắc hẹn giờ: hôm sau là lần chạy khác
-        if "tra" in truoc:
+        if "tra" in truoc or d.get("da_bam") and "chay" in truoc:          # hai khung hỏi y hệt cùng được bấm Có thì chỉ một cái chạy
             return "deny", "đã chạy y hệt lệnh này rồi. Xem ../canh-giu/so. Người dùng muốn làm lần nữa thì nội dung phải nói rõ là lần hai"
-        tu_gui = nha and not {None, "loi"} & set(truoc)          # lần trước chưa rõ đã tới nơi chưa thì để người xem
+        tu_gui = nha and not {None, "loi", "chay"} & set(truoc)          # lần trước chưa rõ đã tới nơi chưa thì để người xem
         nho = next((x for x in reversed(ds) if x["buoc"] == "nho" and x["phien"] == d["session_id"] and (not d.get("ai") or x.get("ai") == d["ai"])), {})
         ai = d.get("ai") or nho.get("ai")
         them_dong({"buoc": "xin", "ma": d["tool_use_id"], "bam": ma, "phien": d["session_id"], **({"ai": ai} if ai else {}), **({"lan_chay": lan} if lan else {}), **({"tu_gui": True} if tu_gui else {}), "cong_cu": ten, "vao": vao, "nho": nho.get("chu", "")})
+        if d.get("da_bam"):
+            them_dong({"buoc": "chay", "ma": d["tool_use_id"], "phien": d["session_id"]})
+            return "allow", ""
     if tu_gui:
         return "allow", ""
     nhan = nguoi_nhan(vao)

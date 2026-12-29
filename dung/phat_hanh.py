@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 GOC = Path(__file__).resolve().parent.parent
-CHO = (".github", "zero", "harness", "web", "gioi-thieu", "Zero.cmd", "zero.sh", "cai.ps1", "cai.sh", "pyproject.toml", "uv.lock", ".gitignore", ".gitattributes", "LICENSE", "README.md")
+CHO = (".github", "zero", "harness", "nen", "web", "gioi-thieu", "Zero.cmd", "zero.sh", "cai.ps1", "cai.sh", "pyproject.toml", "uv.lock", ".gitignore", ".gitattributes", "LICENSE", "README.md")
 TRU = ("web/trang-cu.md",)
 CHU = {".py", ".js", ".md", ".css", ".html", ".json", ".toml", ".cmd", ".sh", ".ps1", ".txt", ".svg", ".frag", ".lock", ""}
 MAU = ((r"[\w.+-]+@(?!2x)[\w-]+\.(?!example\b)[a-z]{2,}", "địa chỉ email"), (r"\b[C-Z]:\\+(?!Program Files|Windows|x\\|Tài liệu|\\?\\?\?)[\w-]+", "đường dẫn của một máy"), (r"/(?:home|Users)/(?!runner\b|\$)[a-z][\w-]+", "thư mục nhà của ai đó"),
@@ -68,7 +68,7 @@ def main() -> int:
     if not cu:
         git("init", "-q", "-b", "main")
     git("add", "-A")
-    git("update-index", "--chmod=+x", "zero.sh", "cai.sh")
+    git("update-index", "--chmod=+x", "zero.sh", "cai.sh", *(d for d in ds if d.startswith("nen/") and (d.endswith(".command") or d.rsplit("/", 1)[1] in ("so", "lay-lai", "mo"))))
     ban = re.search(r'^version = "(.+)"', (GOC / "pyproject.toml").read_text("utf-8"), re.M)[1]
     git("commit", "-q", "-m", f"Zero {ban}", "-m", f"Đã qua {dau['so']} bài kiểm.")
     print(f"Xong: {len(ds)} tệp ở {ra}. Xem lại, rồi tự đẩy lên {kho}.")

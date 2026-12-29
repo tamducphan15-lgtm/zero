@@ -1,0 +1,167 @@
+"""Chủ nhà: báo sáu sự kiện của một lượt cho lớp canh trong thư mục trợ lý (`canh-giu/canh.py`), đúng dạng Claude Code báo, và nghe nó trả lời.
+
+Lớp canh giữ sổ, khoá quy định, chống gửi trùng, bản chụp. Ở đây chỉ thêm ba mức quyền của Zero, xét trước: bên nào chặt hơn thì thắng. Lớp canh hỏng hay quá giờ thì chặn mọi việc gửi ra ngoài."""
+import contextlib
+import json
+import re
+import subprocess
+import sys
+import threading
+from collections.abc import Callable
+from pathlib import Path
+
+from harness import chu as phep
+from harness.muc import Muc, Quyet
+
+from . import kho_git, may, nhat_ky
+from .loi import Loi
+
+CHO = 60  # giây: lần chụp đầu của một thư mục vài nghìn tệp mất chừng mười giây
+HONG = "lớp canh của Zero đang hỏng nên không gửi hay đổi gì ở ngoài. Nói đúng như vậy, để sẵn nội dung cho người dùng"
+
+
+class ChuNha:
+    def __init__(self, nha: Path):
+        self.nha = nha
+        self._da_mo: set[str] = set()  # các cuộc đã báo mở phiên từ lúc Zero chạy
+        self._cho: dict[str, dict] = {}  # việc đã hỏi cổng mà chưa có kết quả: phần chung của sự kiện, theo mã
+
+    def bao(self, su_kien: str, phien: str, **kem) -> str:
+        """Báo một sự kiện, trả về nguyên chữ lớp canh in ra."""
+        d = {"hook_event_name": su_kien, "session_id": phien, "cwd": str(self.nha / "cong-viec"), **{k: v for k, v in kem.items() if v}}
+        try:
+            r = subprocess.run([sys.executable, "-B", str(self.nha / "canh-giu" / "canh.py")], input=json.dumps(d, ensure_ascii=False).encode("utf-8", "replace"), capture_output=True,
+                               timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            nhat_ky.log.error("Lớp canh không chạy được ở %s: %r", su_kien, e)
+            raise Loi("Lớp canh của Zero không chạy được.", "Mở lại Zero.", 503) from e
+        if r.returncode:
+            nhat_ky.log.error("Lớp canh hỏng ở %s: %s", su_kien, r.stderr.decode("utf-8", "replace")[-2000:])
+            raise Loi("Lớp canh của Zero đang hỏng.", "Mở lại Zero để nó tự sửa.", 503)
+        return r.stdout.decode("utf-8", "replace").strip()
+
+    def _bao_sau(self, su_kien: str, phien: str, **kem) -> None:
+        """Việc đã xảy ra rồi: lớp canh hỏng thì vào nhật ký (ở `bao`), không ném lỗi. Ném thì model tưởng việc chưa làm và làm lại."""
+        with contextlib.suppress(Loi):
+            self.bao(su_kien, phien, **kem)
+
+    # ---------- cổng ----------
+    def _hoi_cong(self, ma: str, chung: dict, vao: dict) -> Quyet:
+        try:
+            ra = self.bao("PreToolUse", **chung, tool_use_id=ma, tool_input=vao)
+        except Loi:
+            return Quyet("chan", HONG)
+        try:
+            tra = json.loads(ra)["hookSpecificOutput"]
+            return Quyet({"allow": "cho", "deny": "chan", "ask": "hoi"}[tra["permissionDecision"]], tra.get("permissionDecisionReason", ""))
+        except (ValueError, KeyError, TypeError):  # tệp canh rỗng hay lạ. Chỉ công cụ mở trang web thì lớp canh im thật, để nơi gọi tự hỏi
+            return Quyet("hoi") if not ra and re.search(r"fetch|url|web|brows", chung["tool_name"].split("__")[-1].lower()) else Quyet("chan", HONG)
+
+    def xin(self, phien: str, luot: str, ma: str, cong_cu: str, vao: dict, *, kenh: str, ung_dung: Muc = "de_xuat", muc_cua: Callable[[str], Muc | None] = lambda k: None,
+            luon_hoi: bool = False, nhac: str = "", phu: str = "", ai: str = "", lan: str = "", nen_biet=(), quy_dinh=(), **_) -> Quyet:
+        """Một việc sắp ra khỏi máy. `phu`: mã của phần việc giao riêng, `lan`: mã lần chạy của việc hẹn giờ. `quy_dinh`: quy định còn nằm ở trang Quy định, chưa chuyển sang tệp. Các tham số khác chỉ lớp canh cũ cần."""
+        chu = phep.chu_trong(vao)
+        if loi := phep.pham(chu, quy_dinh):
+            return Quyet("chan", "phạm quy định có khoá: " + "; ".join(loi) + ". Viết lại cho đúng quy định rồi gọi lại ngay")
+        cam_gui, kin = phep.nhay_cam(chu)
+        if cam_gui:
+            return Quyet("chan", f"trong nội dung có {', '.join(cam_gui)}. Zero không gửi thứ này cho ai. Bỏ đi rồi gọi lại, và nói với người dùng là đã bỏ")
+        nhan, _chua_ro = phep.nguoi_nhan(cong_cu, vao, kenh)
+        cac_muc = {k: muc_cua(k) for k in nhan}
+        if ung_dung == "doc" or (cam := [nhan[k] for k, m in cac_muc.items() if m == "doc"]):
+            return Quyet("chan", "ứng dụng này đang ở mức Chỉ đọc. Nói rõ điều đó, để sẵn nội dung cho người dùng" if ung_dung == "doc" else
+                         f"người dùng đã đặt {', '.join(cam)} ở mức Chỉ đọc, nên không gửi gì cho họ. Nói rõ điều đó, và rằng họ đổi được bằng một câu nói với bạn")
+        chung = {"phien": phien, "tool_name": cong_cu, "agent_id": phu, "ai": ai, "lan_chay": lan}
+        q = self._hoi_cong(ma, chung, vao)
+        if q.kieu == "chan":
+            return q
+        self._cho[ma] = {**chung, "vao": vao}
+        luu_y = [*filter(None, [nhac, f"LƯU Ý: trong nội dung có {', '.join(kin)}. Đúng là cần gửi cho người này không" * bool(kin)]), *(f"LƯU Ý: {phep.gon(x, 220)}" for x in nen_biet)]
+        if q.kieu == "cho" and (luon_hoi or luu_y or "de_xuat" in (ung_dung, *cac_muc.values())):
+            q = Quyet("hoi", "Việc này ra khỏi máy bạn và không rút lại được.")
+        return Quyet(q.kieu, "\n".join([*luu_y, q.ly])) if q.kieu == "hoi" else q
+
+    def sua_quy_dinh(self, phien: str, cong_cu: str, vao: dict) -> Quyet:
+        """Sắp ghi một tệp QUY-DINH.md. Lớp canh chỉ nói khi lần sửa nới điều đang giữ chặt, im là được ghi."""
+        try:
+            ra = self.bao("PreToolUse", phien, tool_name=cong_cu, tool_use_id="quy-dinh", tool_input=vao)
+        except Loi:
+            return Quyet("chan", HONG)
+        if not ra:  # im là được, nhưng tệp canh rỗng cũng im: hỏi thêm một câu mà nó luôn trả lời
+            return self._hoi_cong("quy-dinh", {"phien": phien, "tool_name": "mcp__zero__read"}, {})
+        tra = json.loads(ra)["hookSpecificOutput"]
+        return Quyet("hoi" if tra["permissionDecision"] == "ask" else "chan", tra.get("permissionDecisionReason", ""))
+
+    def da_bam(self, ma: str, dong_y: bool, vao: dict | None = None) -> Quyet:
+        """Người vừa trả lời thẻ. Bấm Có thì qua cổng lần nữa, với đúng bản sắp gửi: hai thẻ y hệt chỉ một thẻ được chạy, và sổ biết việc này đã bắt đầu. `vao`: người đã sửa lời ngay trên thẻ."""
+        cu = self._cho.get(ma)
+        if not dong_y:
+            self.tu_choi(ma, cu["phien"] if cu else "")
+            return Quyet("chan", "người dùng không đồng ý. Dừng, không tìm đường khác")
+        if not cu:
+            return Quyet("chan", "thẻ này đã được trả lời rồi, hoặc không còn trong sổ")
+        chung = {k: v for k, v in cu.items() if k != "vao"}
+        if (q := self._hoi_cong(ma, {**chung, "da_bam": True}, vao := cu["vao"] if vao is None else vao)).kieu != "cho":
+            return Quyet("chan", q.ly or HONG)
+        self._cho[ma] = {**chung, "vao": vao}
+        return q
+
+    def tu_choi(self, ma: str, phien: str) -> None:
+        self._cho.pop(ma, None)
+        self._bao_sau("PostToolUseFailure", phien, tool_name="mcp__zero__send", tool_use_id=ma, error="người dùng bấm Không", tu_choi=True)
+
+    def ket_qua(self, ma: str, chu: str, loi: bool = False) -> None:
+        cu = self._cho.pop(ma, None)
+        if cu:
+            self._bao_sau("PostToolUseFailure" if loi else "PostToolUse", cu["phien"], tool_name=cu["tool_name"], tool_use_id=ma, tool_input=cu["vao"], **{"error" if loi else "tool_response": chu or "(trống)"})
+
+    def vua_doc(self, phien: str, chu: str) -> None:
+        """Một công cụ chỉ đọc vừa trả về: lớp canh nhớ các địa chỉ có trong đó, để thẻ gửi nói được địa chỉ ở đâu ra."""
+        if phep.dia_chi(chu):
+            self._bao_sau("PostToolUse", phien, tool_name="mcp__zero__read", tool_use_id="doc", tool_input={}, tool_response=chu)
+
+    # ---------- một lượt ----------
+    def mo_luot(self, phien: str, nho: str, quy_dinh=(), ai: str = "") -> str:
+        """Người vừa nhờ. Lần đầu của một cuộc từ lúc Zero chạy thì mở phiên trước. Trả về điều model cần biết."""
+        ra = []
+        if phien not in self._da_mo:
+            ra.append(self.bao("SessionStart", phien))
+            if "Bây giờ là" not in ra[0]:
+                nhat_ky.log.error("Lớp canh mở phiên mà không nói gì: %s", ra[0][:300])
+                raise Loi("Lớp canh của Zero đang hỏng.", "Mở lại Zero để nó tự sửa.", 503)
+            self._da_mo.add(phien)
+        return "\n\n".join(filter(None, [*ra, self.bao("UserPromptSubmit", phien, prompt=nho or "(không có chữ)", ai=ai)]))
+
+    def dong_luot(self, phien: str, tra_loi: str, cho_bam: list[str] = (), lan_hai: bool = True) -> str:
+        """Câu trả lời đã viết xong. Trả về lý do phải viết tiếp, trống là được. `lan_hai`: đã bắt viết tiếp một lần rồi."""
+        try:
+            ra = self.bao("Stop", phien, last_assistant_message=tra_loi, stop_hook_active=lan_hai, cho_bam=list(cho_bam))
+        except Loi:
+            return ""  # câu trả lời đã xong, lớp canh hỏng không được làm mất nó
+        return json.loads(ra).get("reason", "") if ra else ""
+
+    # ---------- sổ ----------
+    def _lenh(self, ten: str, *a: str) -> str:
+        tep = self.nha / "canh-giu" / f"{ten}.py"  # chỉ Windows có đuôi .py, xem bộ cài
+        r = subprocess.run([sys.executable, "-B", str(tep if tep.exists() else tep.with_suffix("")), *a], capture_output=True, timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)
+        return (r.stdout + r.stderr).decode("utf-8", "replace").strip()
+
+    def xem_so(self, tu_khoa: str, chuyen: bool = False) -> str:
+        return self._lenh("so", *(["--chuyen"] if chuyen else []), *(t for t in tu_khoa.split() if not t.startswith("--")))
+
+    def lay_lai(self, *a: str) -> str:
+        """Một tên tệp: các bản cũ của nó. Mã bản và đường dẫn: đưa bản đó về."""
+        return self._lenh("lay-lai", *filter(None, a))
+
+    def da_gui(self) -> bool:
+        so = self.nha / "canh-giu" / "so.jsonl"
+        return so.is_file() and b'"buoc": "tra"' in so.read_bytes()
+
+
+_dang_mo: dict[Path, ChuNha] = {}
+_khoa_mo = threading.Lock()
+
+
+def cua(nha: Path) -> ChuNha:
+    with _khoa_mo:
+        return _dang_mo.setdefault(nha, ChuNha(nha))
