@@ -145,7 +145,7 @@ _HUA_SAU = re.compile(  # hẹn một lúc khác: thật khi có việc theo l�
     rf"|xong (?:thì )?(?:{_MINH} )?(?:sẽ )?báo", re.I)
 _HUA_NGAY = re.compile(  # hẹn làm nốt ngay sau câu này: không gì đứng sau được
     rf"\b(?:chờ|đợi)\s+(?:{_MINH}\s+)?(?:một|1|chút|tí|xíu|lát|vài|ít)"
-    rf"|\bgiờ (?:thì )?{_MINH}\s+(?:\S+\s+){{0,2}}?(?:tóm tắt|tổng kết|tổng hợp|trình bày|báo cáo)"
+    rf"|\bgiờ (?:thì )?{_MINH}\s+(?:\S+\s+){{0,2}}?(?:tóm tắt|tổng kết|tổng hợp|trình bày|báo cáo|(?:báo|kể|nói|viết) lại [^:]{{0,40}}$)"
     rf"|\bđể {_MINH}\s+(?:\S+\s+){{0,8}}?(?:rồi|xong|và)\s+(?:sẽ )?(?:báo|gửi|trả lời)", re.I)
 _CO_DIEU_KIEN = re.compile(r"\bnếu\b|\bkhi nào\b|khi (?:bạn|anh|chị)|\bmuốn\b|\bcần thì\b|đồng ý|\bbấm\b|lần sau|từ (?:giờ|nay|câu sau)|\bbảo (?:em|tôi|mình|lại)", re.I)
 

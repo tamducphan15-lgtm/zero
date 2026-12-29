@@ -1,13 +1,13 @@
 // Trang Ứng dụng, trang mẫu của khungDs: ô tìm, hàng lọc, mục "Của tiệm" mỗi thứ đã nối một dòng, cái hỏng đứng trên cùng, rồi tới lưới ứng dụng nối được. Thứ ngoài kho thì dán địa chỉ ở nút "Thêm ứng dụng khác".
 // Kênh khách nhắn (Zalo, Messenger...) nối ở trang Khách, dòng và thẻ ở đây chỉ dẫn tới đó. Ứng dụng chưa nối thẳng được chỉ hiện khi gõ đúng tên, kèm lý do và đường khác.
-import { h, nut, bieu, datCon, oNhap, khoiLoi, hop, bao, thuong, khungDs, conTrong, CHUA_BIET } from "./dom.js";
+import { h, nut, bieu, datCon, oNhap, khoiLoi, hop, bao, thuong, khungDs, conTrong, CHUA_BIET, bieuMau } from "./dom.js";
 import { goi, lay, phien, laQuanLy } from "./goi.js";
 import { theTelegram } from "./telegram.js";
 import { theUngDung, dongCua, lucDong, formNoi, gioiThieu } from "./the-ung-dung.js";
 import { loiDaNoi, khoiLoiNho } from "./quyen-ung-dung.js";
 import { hinhUngDung } from "./hinh-ung-dung.js";
 import { sangCuocMoi } from "./cuoc-moi.js";
-import { anh } from "./xung-ho.js";
+import { anh, Anh } from "./xung-ho.js";
 
 const CACH = { dang_nhap: "Đăng nhập là xong", khoa: "Cần chép một mã", lenh: "Cần cài thêm trên máy", ma_rieng: "Tạo mã rồi đăng nhập", khong_khoa: "Bấm là dùng được" };
 const HAY = ["sepay", "pancake-pos", "kiotviet", "gmail", "google-lich", "ghn"]; // hàng đầu: thứ người bán hàng hay nối trước
@@ -94,8 +94,13 @@ export async function trangUngDung(goc, con) {
       try { const moi = [].concat(await goi("POST", "/ket-noi", { dan_vao: o.value.trim() })); d.close(); moi.forEach(moiNoi); } catch (x) { loi.replaceChildren(khoiLoi(x)); }
       nutNoi.disabled = o.disabled = false; tt.replaceChildren();
     }
-    const d = hop("Thêm ứng dụng khác", f);
-    o.focus();
+    // Người thường biết tên phần mềm mình dùng, không biết "địa chỉ MCP": hỏi tên trước, chỗ dán mã để sau cho người cần
+    const oTen = h("input", { type: "text", required: true, placeholder: "Ví dụ: MISA, Haravan, Base", autocomplete: "off" }), hoi = bieuMau([oNhap(`${Anh()} đang dùng phần mềm gì?`, oTen, "Zero tìm xem nối được không và chỉ từng bước. Chưa nối được thì chỉ cách khác, như xuất tệp Excel rồi gửi vào đây.")], "Tìm cách nối", async () => {
+      const q = thuong(oTen.value.trim()), co = kho.find((m) => thuong(`${m.ten} ${m.ten_khac}`).includes(q)); d.close();
+      if (co) moNoi(co); else sangCuocMoi(`Tìm giúp tôi cách nối ${oTen.value.trim()} với Zero. Chưa nối được thì chỉ cách khác để Zero làm việc với dữ liệu trong đó.`);
+    });
+    const d = hop("Thêm ứng dụng khác", hoi, h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Nâng cao: dán mã nối của hãng"), f));
+    oTen.focus();
   }
 
   const loiNho = laQuanLy() && khoiLoiNho((ten) => { const m = kho.find((x) => x.ten === ten); m ? moNoi(m) : moDan(); });

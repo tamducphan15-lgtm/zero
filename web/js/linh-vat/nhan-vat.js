@@ -14,7 +14,7 @@ export function batTat(muc, gia, m) {
   if (ds.includes(m)) return ds.filter((x) => x !== m).join(",") || "khong";
   return [...ds.filter((x) => !(MU.includes(m) && MU.includes(x))), m].slice(muc === "lv_mon" ? -2 : -6).join(",");
 }
-export const MON = { khong: "Không có gì", lap_top: "Laptop", may_tinh: "Máy tính", ca_phe: "Cà phê", sach: "Sách", ong_nghe: "Ống nghe", co_le: "Cờ lê", may_anh: "Máy ảnh", dan: "Đàn guitar", bong: "Bóng đá", cay: "Chậu cây", dao: "Cành đào" };
+export const MON = { khong: "Không có gì", lap_top: "Máy tính xách tay", may_tinh: "Máy tính bỏ túi", ca_phe: "Cà phê", sach: "Sách", ong_nghe: "Ống nghe", co_le: "Cờ lê", may_anh: "Máy ảnh", dan: "Đàn guitar", bong: "Bóng đá", cay: "Chậu cây", dao: "Cành đào" };
 export const VO = { tron: "Trơn", sao: "Ngôi sao", soc: "Sọc", hoa: "Hoa", tim: "Trái tim", song: "Sóng nước", trong_dong: "Trống đồng" };
 export const TINH = { diu: "Dịu dàng", vui: "Vui nhộn", nghich: "Tinh nghịch", diem: "Điềm đạm" };
 // Con giáp theo năm sinh dương lịch. Sinh trước Tết thì thuộc năm liền trước

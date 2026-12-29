@@ -112,7 +112,7 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
     const san = [["Trang", cacTrang], ["Trong Cài đặt", caiDat], ["Lệnh", viec]];
     clearTimeout(hen); hen = 0; i = 0; ve(q ? xep(san, q) : [["Tiếp tục", tiepTuc], ["Lệnh", viec], ["Trang", cacTrang.filter((t) => !t.phu)]], q.length < 2);
     if (q.length < 2) return;
-    const [ungDung, nguoi, viecLam, khach, cuoc, tep] = await Promise.all([cacUngDung, cacNguoi, cacViec, co("khach") ? lay("/khach/cuoc?tim=" + encodeURIComponent(bot(q))).then((r) => r.ds, () => []) : [], timCuoc(khop).then((r) => (r.length || bot(q) === q ? r : timCuoc(khop = bot(q)))), lay("/tep/tim?trong=ten&q=" + encodeURIComponent(bot(q))).then((r) => r.thay, () => [])]);
+    const [ungDung, nguoi, viecLam, khach, cuoc, tep] = await Promise.all([cacUngDung, cacNguoi, cacViec, co("khach") ? lay("/khach/cuoc?tim=" + encodeURIComponent(bot(q))).then((r) => r.ds, () => []) : [], timCuoc(khop).then((r) => (r.length || bot(q) === q ? r : timCuoc(khop = bot(q)))), lay("/tep/tim?trong=ten&q=" + encodeURIComponent(bot(q))).then(async ({ thay }) => (thay.length > 2 || q.length < 3 ? thay : [...new Map([...thay, ...(await lay("/tep/tim?trong=chu&q=" + encodeURIComponent(bot(q)))).thay.slice(0, 5)].map((x) => [x.duong, x])).values()]), () => [])]);
     if (nay !== lan) return;
     const tuMay = (x) => { const k = hang({ ten: x.ten }, q); return { ...x, hang: k < 0 ? LONG - 1 : k + 0.5 }; }; // máy chủ đã tìm cả trong lời nhắn; tên khớp ngang nhau thì trang đứng trước
     let duoi = 0; // các cuộc giữ đúng thứ tự máy chủ xếp, như trang Mọi cuộc

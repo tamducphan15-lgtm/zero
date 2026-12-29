@@ -48,10 +48,12 @@ function cotLoc(khung) {
   return hoi;
 }
 
+const TEN_HIEN = { "gui-len": "Đã gửi lên" }; // tên thư mục do máy đặt, hiện bằng chữ người đọc
+const tenHien = (p) => TEN_HIEN[p] || p, choHien = (duong) => duong.split("/").slice(0, -1).map(tenHien).join("/");
 function duongDi(duong) {
   const phan = duong.split("/").filter(Boolean);
-  return h("nav", { class: "tep-duong", "aria-label": "Đang ở" }, h("a", { href: diaTrang("") }, "Tệp"),
-    phan.map((p, i) => [h("span", { "aria-hidden": "true" }, "/"), i < phan.length - 1 ? h("a", { href: diaTrang(phan.slice(0, i + 1).join("/")) }, p) : h("span", { "aria-current": "page" }, p)]));
+  return h("nav", { class: "tep-duong", "aria-label": "Đang ở" }, h("a", { href: diaTrang("") }, "Tài liệu"),
+    phan.map((p, i) => [h("span", { "aria-hidden": "true" }, "/"), i < phan.length - 1 ? h("a", { href: diaTrang(phan.slice(0, i + 1).join("/")) }, tenHien(p)) : h("span", { "aria-current": "page" }, tenHien(p))]));
 }
 
 async function trangTep(goc) {
@@ -91,7 +93,7 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen } = {}) {
   const dong = ([ten, thuMuc, kb, luc, duong = ghep(t.duong, ten)], { doan, tim } = {}) => {
     const kemCha = tim || (loc && duong.includes("/")), o = !tim && h("input", { type: "checkbox", "aria-label": "Chọn " + ten, checked: chon.has(duong), onchange: () => { chon[o.checked ? "add" : "delete"](duong); li.classList.toggle("dang-chon", o.checked); veThanh(); } });
     const li = h("li", { class: [chon.has(duong) && "dang-chon", !tim && !loc && vuaLen?.has(ten) && "vua-len"].filter(Boolean).join(" ") }, o && h("label", { class: "tep-o" }, o),
-      h("a", { href: diaTrang(duong) }, bieu(hinhCua(ten, thuMuc), 20), h("span", { class: "tep-chinh" }, h("span", { class: "tep-ten-dong" }, ten), kemCha && h("small", {}, duong.includes("/") ? duong.slice(0, duong.lastIndexOf("/")) : "Tệp"), doan && h("small", { class: "tep-doan" }, toChu(doan, oTim.value.trim().split(/\s+/)))),
+      h("a", { href: diaTrang(duong) }, bieu(hinhCua(ten, thuMuc), 20), h("span", { class: "tep-chinh" }, h("span", { class: "tep-ten-dong" }, duong.includes("/") ? ten : tenHien(ten)), kemCha && h("small", {}, choHien(duong) || "Tài liệu"), doan && h("small", { class: "tep-doan" }, toChu(doan, oTim.value.trim().split(/\s+/)))),
         !doan && h("span", { class: "tep-co" }, thuMuc ? "" : co(kb)), h("time", {}, ngayGio(luc, { gon: true }))),
       thucDon("Tuỳ chọn cho " + ten, "ba_cham", () => [["sua", "Đổi tên", () => doiTen(duong, napLai)], ["thu_muc", "Chuyển chỗ", () => chuyenCho([duong], napLai)], ["tai_ve", thuMuc ? "Tải về dạng zip" : "Tải về", diaTai([duong])], ...(thuMuc ? [] : gop.viecTep.map((f) => f({ duong, ten }))), ["xoa", "Xoá", () => boTep([duong], napLai)]]));
     return li;
@@ -99,8 +101,13 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen } = {}) {
 
   // Thư mục hàng nghìn tệp: vẽ dần từng khúc khi cuộn tới
   let canh;
+  const oMoi = h("div", { class: "khoi", hidden: true });
+  if (!t.duong) lay("/tep/gan-day").then((r) => { // người ta nhớ vừa làm gì, không nhớ nó nằm ở đâu. Chỉ bày khi có tệp nằm sâu trong thư mục
+    if (r.some((x) => x.duong.includes("/"))) { oMoi.replaceChildren(h("h2", { class: "tep-muc" }, "Mới nhất"), h("ul", { class: "tep-dong" }, r.map((x) => dong([tenTep(x.duong), false, x.co, x.luc, x.duong], { tim: true }))), h("h2", { class: "tep-muc" }, "Tất cả")); anMoi(); }
+  }, () => {});
+  const anMoi = () => { oMoi.hidden = !oMoi.children.length || Boolean(loc || oTim.value.trim()); };
   function ve() {
-    canh?.disconnect(); veThanh();
+    canh?.disconnect(); veThanh(); anMoi();
     if (!muc.length) return oDs.replaceChildren(conTrong(loc ? "Không còn tệp nào thuộc loại này." : (t.duong ? "Thư mục trống." : "Chưa có tệp nào.") + " Kéo tệp thả vào đây, hay chọn từ máy.", !loc && nut("Chọn tệp", () => cTep.click(), { bt: "tai_len" })));
     const [cot, chieu] = sap, so = { ten: (a, b) => sapTen(a[0], b[0]), co: (a, b) => a[2] - b[2], luc: (a, b) => a[3] - b[3] }[cot];
     const ds = [...muc].sort((a, b) => b[1] - a[1] || so(a, b) * chieu || sapTen(a[0], b[0])), ul = h("ul", { class: "tep-dong" }), moc = h("div", { class: "tep-moc" });
@@ -126,6 +133,7 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen } = {}) {
   async function timNgay() {
     const q = oTim.value.trim(), luot = ++lan;
     if (!goc.isConnected) return;
+    anMoi();
     history.replaceState(history.state, "", diaTrang(t.duong) + (q ? "?tim=" + encodeURIComponent(q) : ""));
     if (oDuong) oDuong.hidden = !!q; // kết quả tới từ mọi thư mục
     if (!q) return ve();
@@ -155,7 +163,7 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen } = {}) {
   const vung = h("section", { class: "tep-trang", "aria-label": "Tệp" }, khung.el, cTep, cThuMuc);
   const hoiDem = cotLoc(khung), loaiDau = !t.duong && !tim && LOAI.find(([ma]) => location.hash.endsWith("?loc=" + ma))?.[0];
   if (t.duong) khung.sang(TRONG_THU_MUC);
-  khung.ds.append(...[oDuong, oDs].filter(Boolean));
+  khung.ds.append(...[oDuong, oMoi, oDs].filter(Boolean));
   let sau = 0;
   const coTep = (e) => e.dataTransfer?.types.includes("Files");
   vung.addEventListener("dragenter", (e) => { if (coTep(e)) { e.preventDefault(); sau++; vung.classList.add("tha"); } });

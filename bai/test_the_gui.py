@@ -259,3 +259,24 @@ def test_the_tien_viet_so_de_doc_con_ma_va_so_dien_thoai_giu_nguyen(p, tam, hop,
     p.keyboard.press("Enter")
     the.get_by_role("button", name="Không").click()
     assert hop() == []
+
+
+# ---------- đọc hết rồi mới gửi ----------
+@pytest.mark.parametrize("rong,cao", [(1366, 620), (390, 844)])
+def test_thu_dai_thi_phai_thay_het_moi_co_nut_gui(p, tam, hop, rong, cao):  # noqa: F811
+    """Thư đi rồi không rút lại được: phần dưới còn khuất thì nút là Xem hết thư, bấm chỉ cuộn, không gửi."""
+    p.set_viewport_size({"width": rong, "height": cao})
+    ht, tin = tam.gui(cau(to="Chị Hà", text="\n".join(f"Dòng {i} của bảng công nợ." for i in range(60))))
+    doi_the(tam, ht)
+    p.goto("/#/tro-chuyen/" + ht)
+    the = p.locator(".the-hoi")
+    expect(the.get_by_text("Chị Hà", exact=True)).to_be_in_viewport()  # mở cuộc ra là đứng ở đầu thẻ, không ở hàng nút
+    xem = the.get_by_role("button", name="Xem hết thư")
+    expect(xem).to_be_visible()
+    xem.click()
+    gui = the.get_by_role("button", name="Gửi", exact=True)
+    expect(gui).to_be_visible()
+    assert hop() == []
+    gui.click()
+    tam.nghe(tin)
+    assert len(hop()) == 1

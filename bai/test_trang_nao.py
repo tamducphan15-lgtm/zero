@@ -86,7 +86,7 @@ def test_tep_loc_theo_loai_chon_tep_thi_hien_viec_lam_duoc_va_thung_rac_lay_lai(
     for d in ("Lọc/thu.csv", "Lọc/chi.csv", "Lọc/ý.md"):
         p.request.put(f"/api/tep/len?duong={d}", data="a,b")
     p.goto("/#/tep/" + "Lọc")
-    loc, dong = p.get_by_role("group", name="Lọc tệp"), p.locator(".tep-dong > li")
+    loc, dong = p.get_by_role("group", name="Lọc tệp"), p.locator(".tep-ds .tep-dong > li")
     expect(dong).to_have_count(3)
     vien(loc, "Bảng tính").click()  # lọc trong mọi thư mục
     expect(p.get_by_label("Chọn chi.csv")).to_be_visible()
@@ -114,7 +114,7 @@ def test_tep_loc_theo_loai_chon_tep_thi_hien_viec_lam_duoc_va_thung_rac_lay_lai(
     li.get_by_role("button", name="Lấy lại").click()
     expect(li).to_have_count(0)
     vien(loc, "Tất cả").click()
-    expect(p.locator(".tep-dong > li", has_text="Lọc")).to_have_count(1)
+    expect(p.locator(".tep-ds .tep-dong > li", has_text="Lọc")).to_have_count(1)
 
 
 def du_ky_nang(tam):

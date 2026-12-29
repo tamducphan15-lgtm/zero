@@ -219,11 +219,15 @@
 .xem-buoc svg { transition: transform var(--nhanh); }
 .xem-buoc[aria-expanded="true"] svg { transform: rotate(90deg); }
 .the-hoi { display: flex; flex-direction: column; gap: var(--space-10); padding: var(--space-16) var(--space-18); background: var(--mat); border: 1px solid var(--ke); border-radius: var(--bo-12); }
+.the-hoi { scroll-margin-top: 64px; }
 .the-muon { color: var(--warn-ink); font-size: var(--fs-14); }
 /* Thẻ dài hơn màn thì hàng nút vẫn nằm trong tầm mắt, không phải cuộn đi tìm */
 .the-hoi > .the-nut { position: sticky; bottom: var(--cao-soan, 0px); z-index: 1; margin: 0 calc(-1 * var(--space-18)) calc(-1 * var(--space-16)); padding: var(--space-10) var(--space-18) var(--space-16); background: var(--mat); border-radius: 0 0 var(--bo-12) var(--bo-12); }
+.the-hoi > .the-nut:not(:last-child) { margin-bottom: 0; padding-bottom: var(--space-10); }
 .the-can-cu { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; color: var(--chu-phu); font-size: var(--fs-14); overflow-wrap: anywhere; }
-.the-can-cu .lo { color: var(--vang); background: var(--vang-nhat); border: 1px solid var(--vang-ke); border-radius: 8px; padding: 6px 10px; }
+.the-lo { padding: var(--space-10) var(--space-14); color: var(--vang); background: var(--vang-nhat); border: 1px solid var(--vang-ke); border-radius: var(--bo-10); font-size: var(--fs-14); }
+.the-lo strong { font-weight: var(--fw-600); }
+.the-lo ul { margin: var(--space-4) 0 0; padding-left: 18px; display: grid; gap: 4px; overflow-wrap: anywhere; }
 .tin-lich { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-6); margin-bottom: var(--space-4); font-size: var(--fs-13); color: var(--text2); }
 .the-dau { display: flex; gap: var(--space-10); overflow-wrap: anywhere; }
 .the-dau svg { flex: none; margin-top: 2px; color: var(--nhan); }
@@ -231,7 +235,7 @@
 .the-hoi :is(.tham-so, .the-noi) { padding: var(--space-10) var(--space-14); background: var(--mat-re); border-radius: var(--bo-10); }
 .loi-gui { display: flex; flex-direction: column; gap: var(--space-12); }
 .loi-gui .o > label { font-size: var(--fs-13); color: var(--text2); }
-.loi-gui textarea { max-height: 50dvh; resize: none; line-height: 1.5; }
+.loi-gui textarea { resize: none; overflow: hidden; line-height: 1.5; }
 .the-hoi .nut { min-width: 96px; }
 .nut-dong-y { min-width: 112px !important; }
 .nut-dong-y:disabled { opacity: 1; }

@@ -677,3 +677,4 @@ progress::-moz-progress-bar { background: var(--accent2); }
 .cd-ds li:hover .cd-ghim, .cd-ghim:focus-visible { opacity: 1; }
 @media (hover: none) { .cd-ghim { opacity: 1; } }
 @media (max-width: 720px) { .cd-ghim { display: none; } }
+.ban-sau { margin: var(--space-12) 0 0; }

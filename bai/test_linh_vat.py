@@ -111,7 +111,7 @@ def test_ban_da_chon_hien_o_moi_noi_doi_bang_loi_cung_duoc(p, tam):  # noqa: F81
         expect(trung).to_have_attribute("data-loai", "ga")  # chưa chọn gì
         p.evaluate("window.chuaTaiLai = true")
         p.locator(".nut-nguoi").click()
-        p.locator(".menu-nguoi").get_by_role("link", name="Đổi hình quả trứng").click()
+        p.locator(".menu-nguoi").get_by_role("link", name="Đổi linh vật").click()
         expect(p.locator("#linh-vat")).to_be_in_viewport()
         def chon(nhom, ten):
             p.locator("#linh-vat").get_by_role("button", name=nhom, exact=True).click()
@@ -179,6 +179,7 @@ def test_moi_hinh_trang_co_the_goi_deu_co_that():
     assert len(can) == 2450 and not can - {p.stem for p in hinh.glob("*.webp")}
     for ten, muc in {"LOAI": "lv_loai", "MAU": "lv_mau", "DO": "lv_deo", "MON": "lv_mon", "VO": "lv_vo", "TINH": "lv_tinh"}.items():
         assert set(bang(ten)) == set(giao_dien.MUC[muc][1])
+    assert set(re.findall(r"(\w+): \[\"", re.search(r"export const NGHE = {(.*?)\n};", chu, re.S)[1])) == set(giao_dien.MUC["nghe"][1])
 
 
 def test_chuyen_gia_mang_do_nghe_cua_minh(p):  # noqa: F811

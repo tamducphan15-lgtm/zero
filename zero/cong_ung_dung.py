@@ -28,6 +28,7 @@ GOP = [
     mt.Tool(name=ket_noi.LAM, description="Chạy một việc của ứng dụng này, tên và khuôn tham số lấy từ `tim_viec`.",
             inputSchema={"type": "object", "properties": {"viec": {"type": "string", "description": "Tên việc, đúng như tim_viec trả về."}, "tham_so": {"type": "object", "description": "Tham số của việc đó, đúng khuôn."}}, "required": ["viec", "tham_so"]}),
 ]
+GOP[1].inputSchema["properties"][gan_harness.O_BIET] = gan_harness.KHUON_BIET
 for c in GOP:
     c.meta = {"anthropic/alwaysLoad": True}
 
@@ -138,7 +139,9 @@ class UngDung:
     async def cong_cu_ra(self) -> list[mt.Tool]:
         """Công cụ như model thấy: tên đã làm sạch, ứng dụng nhiều việc thì gộp còn hai."""
         ds = await self.cong_cu()
-        return GOP if self.hang()["ma"] in ket_noi.cac_app_gop(self.bo_nao) else [t.model_copy(update={"name": ket_noi.lam_sach(t.name)}) for t in ds]
+        if self.hang()["ma"] in ket_noi.cac_app_gop(self.bo_nao):
+            return GOP
+        return [t.model_copy(update={"name": ket_noi.lam_sach(t.name)} | ({} if quyen.chac_xem(*ket_noi.khai(t)) else {"inputSchema": _them_o_biet(t.inputSchema)})) for t in ds]
 
     async def goi(self, ten: str, a: dict) -> mt.CallToolResult:
         """`ten` là tên model thấy. Hỏng thì ném Loi với lời cho người đọc."""
@@ -218,6 +221,10 @@ class UngDung:
         self.da_dong = True
         if self.phien:
             await self.phien.dong()
+
+
+def _them_o_biet(k: dict) -> dict:
+    return {**k, "properties": {**(k.get("properties") or {}), gan_harness.O_BIET: gan_harness.KHUON_BIET}}
 
 
 def _chu(chu: str) -> mt.TextContent:

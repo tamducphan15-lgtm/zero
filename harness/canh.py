@@ -27,11 +27,11 @@ class Canh:
     # ---------- cổng ----------
     def xin(self, phien: str, luot: str, ma: str, cong_cu: str, vao: dict, *, kenh: str, ung_dung: Muc = "de_xuat", muc_cua: Callable[[str], Muc | None] = lambda k: None,
             luon_hoi: bool = False, lich: bool = False, da_duyet: bool = False, co_nguoi: bool = False, nhac: str = "", ten: dict[str, str] | None = None, phu: bool = False,
-            ai: str = "", quy_dinh: Sequence[str] = (), tim_tep: Callable[[str], str] = lambda chu: "") -> Quyet:
+            ai: str = "", quy_dinh: Sequence[str] = (), tim_tep: Callable[[str], str] = lambda chu: "", nen_biet: Sequence[str] = ()) -> Quyet:
         """Một lời gọi sắp làm đổi thứ gì ở ngoài máy: gửi, đặt, tạo, xoá. Trả `hoi` thì phải gọi `da_bam` khi người trả lời.
         `kenh`: mã của ứng dụng, để mã người bên này không lẫn với bên kia. `lich`: việc hẹn giờ, mỗi lần chạy là một lần mới. `da_duyet`: người dùng đã duyệt cho chính việc hẹn giờ này tự gửi, nên nơi chưa chọn mức cũng gửi. Ai ở Chỉ đọc hay Đề xuất thì vẫn theo mức của họ.
         `co_nguoi`: có người ngồi đó vừa nhờ, nên gửi cho người đang bị cấm thì hỏi riêng lần này thay vì chặn. `nhac`: điều nơi gọi biết thêm về người nhận, có thì luôn hỏi. `ten`: tên của nơi nhận, đã biết từ trước.
-        `ai`: người nhờ. Gửi trùng thì so với cả bộ não, còn ai đã gửi gì cho ai thì chỉ kể cho chính người đó. `quy_dinh`: quy định đang dùng. `tim_tep`: tên một tệp có chữ này, trống là không tệp nào."""
+        `ai`: người nhờ. Gửi trùng thì so với cả bộ não, còn ai đã gửi gì cho ai thì chỉ kể cho chính người đó. `quy_dinh`: quy định đang dùng. `tim_tep`: tên một tệp có chữ này, trống là không tệp nào. `nen_biet`: điều Zero thấy người dùng nên biết trước khi việc này đi, có thì luôn hỏi."""
         if phu:
             return Quyet("chan", "agent phụ không được gửi hay ghi gì ra ngoài. Trả kết quả về cho phiên chính")
         if loi := phep.pham(phep.chu_trong(vao), quy_dinh):
@@ -41,6 +41,8 @@ class Canh:
             return Quyet("chan", f"trong nội dung có {', '.join(cam)}. Zero không gửi thứ này cho ai. Bỏ đi rồi gọi lại, và nói với người dùng là đã bỏ")
         if kin:
             nhac = f"LƯU Ý: trong nội dung có {', '.join(kin)}. Đúng là cần gửi cho người này không" + ("\n" + nhac if nhac else "")
+        if luu_y := [f"LƯU Ý: {phep.gon(x, 220)}" for x in (*phep.ngo(phep.chu_trong(vao), quy_dinh)[:2], *nen_biet)]:
+            nhac = "\n".join([nhac] * bool(nhac) + luu_y)
         nhan, chua_ro = phep.nguoi_nhan(cong_cu, vao, kenh)
         cac_muc = {k: muc_cua(k) or ("toan_quyen" if da_duyet else None) for k in nhan}
         chua_ro = chua_ro and not da_duyet
@@ -76,8 +78,8 @@ class Canh:
         the += [f"{_goi(nhan[k], (ten or {}).get(k))}: {'có tên trong thứ vừa tra' if (d := self._tu_dau(k, nhan[k], ds, tim_tep, biet)).startswith(('KHÔNG', 'Zero KHÔNG')) and (ten or {}).get(k) else d}" for k in sorted(nhan)[:6] if nhan[k] != "?"]
         the += [_ke_gan(v) for v in gan] if not lap else []
         chat = [phep.gon(re.sub(r"\[kh.{1,3}:.*?\]", "", d), 160) for q in quy_dinh for d in phep.tuyet_doi(q)]
-        ngo = [d for d in the if d.startswith("LƯU Ý") or "KHÔNG THẤY" in d]
-        the.insert(0, f"Nên xem kỹ trước khi bấm: có {len(ngo)} điều cần để ý." if ngo else "Nên gửi: nơi nhận có nguồn rõ, không trùng việc cũ, không phạm quy định có khoá." if nhan else "Nên xem lại nội dung rồi bấm.")
+        ngo = [d for d in "\n".join(the).split("\n") if d.startswith("LƯU Ý") or "KHÔNG THẤY" in d]
+        the.insert(0, f"Nên xem kỹ trước khi bấm: có {len(ngo)} điều cần để ý." if ngo else "Nên gửi: đã biết rõ nơi nhận, chưa gửi lần nào giống vậy, không trái điều bạn đã dặn." if nhan else "Nên xem lại nội dung rồi bấm.")
         return Quyet("hoi", "\n".join(the + (["Quy định tuyệt đối của bạn: " + " / ".join(chat[:4])] if chat else [])))
 
     def da_bam(self, ma: str, dong_y: bool, vao: dict | None = None) -> Quyet:

@@ -30,7 +30,7 @@ export const TEN_O = {
   tep: "Tệp", trang: "Trang", tu_dong: "Từ dòng", tu: "Từ chữ thứ", tinh: "Công thức", viec: "Việc", o: "Ô", dong: "Các dòng", dinh_dang: "Định dạng", dam: "Đậm", nghieng: "Nghiêng", nen: "Màu nền", mau_chu: "Màu chữ", so: "Số", can: "Căn", xuong_dong: "Xuống dòng", gui: "Gửi luôn", ten: "Tên", muc: "Mục", cach_lam: "Cách làm", ket: "Kết quả", ket_qua: "Kết quả",
   quy_uoc: "Quy ước", dan_them: "Dặn thêm", ma: "Mã", khi_nao: "Khi nào", cac_buoc: "Các bước", che_do: "Kiểu ghi", dung_la: "Đúng là", loi_nguoi_dung: "Câu đã dặn", sai_gi: "Đã sai gì", cau_hoi: "Câu hỏi", thay_cho: "Thay cho", da_co: "Đã có", tu_khoa: "Từ cần tìm", ma_hoi_thoai: "Cuộc trò chuyện", kieu: "Kiểu", loi_giao: "Lời giao", lich: "Lịch",
   luc: "Lúc", sau_phut: "Sau mấy phút", gio: "Giờ", thu: "Thứ", ngay: "Ngày", phut: "Mỗi mấy phút", khi: "Khi", chuyen_gia: "Chuyên gia", quy_trinh: "Quy trình", quyen: "Mức quyền", ung_dung: "Ứng dụng", gui_cho: "Gửi cho", qua_telegram: "Báo qua Telegram", mau: "Câu mẫu", bat: "Đang bật", bo_nao: "Bộ não", mo: "Mở", so_ngay: "Mấy ngày", mat_khau: "Mật khẩu", ban_chup: "Giữ nguyên bản này",
-  nguon: "Nguồn", dang_noi: "Đáng nói khi", phong: "Team", vi_sao: "Vì sao", khoa: "Dấu riêng", giao: "Lời giao", mo_ta: "Mô tả", vai: "Cách làm việc", nhan: "Nhãn", sua: "Sửa", tong: "Tông màu", co: "Cỡ chữ", tieng: "Âm thanh", mui_gio: "Múi giờ", tien: "Tiền", lv: "Linh vật", lv_loai: "Zero là con gì", lv_mau: "Màu của Zero", lv_deo: "Zero đeo gì", lv_mon: "Món ở cạnh", lv_vo: "Vỏ trứng", lv_tinh: "Tính nết", tim: "Tìm", loc: "Lọc", chu: "Nội dung",
+  nguon: "Nguồn", dang_noi: "Đáng nói khi", phong: "Team", vi_sao: "Vì sao", khoa: "Dấu riêng", giao: "Lời giao", mo_ta: "Mô tả", vai: "Cách làm việc", nhan: "Nhãn", sua: "Sửa", tong: "Tông màu", co: "Cỡ chữ", tieng: "Âm thanh", mui_gio: "Múi giờ", tien: "Tiền", lv: "Linh vật", nen_biet_truoc_khi_gui: "Nên biết trước khi gửi", nghe: "Công việc", lv_loai: "Zero là con gì", lv_mau: "Màu của Zero", lv_deo: "Zero đeo gì", lv_mon: "Món ở cạnh", lv_vo: "Vỏ trứng", lv_tinh: "Tính nết", tim: "Tìm", loc: "Lọc", chu: "Nội dung",
   nhom: "Nhóm", duong: "Tệp", ca_thu: "Câu thử", cau: "Câu", dat_la: "Thế nào là đúng", tu_de_nghi: "Zero tự đề nghị", lua_chon: "Lựa chọn", loai: "Loại", giay: "Số giây", buoc: "Bước", can_co: "Cần có", cung: "Làm cùng lúc", xem: "Xem gì", mon: "Món", goi_khac: "Tên gọi khác", ma_ud: "Mã ở ứng dụng", them_tai_khoan: "Thêm tài khoản", ma_nguon: "Mã nguồn", tham_so: "Thông tin đưa vào",
   phai_co: "Phải có", lam: "Làm gì", ten_moi: "Tên mới", nhac_truoc: "Nhắc trước mấy phút", lap: "Lặp lại", thang: "Tháng", sao: "Quan trọng", ghi_chu: "Ghi chú", nghi: "Ngày nghỉ", y: "Ý", trich: "Trích", trai_voi: "Trái với", ten_goi_khac: "Tên khác", lien_quan: "Liên quan", trang_moi: "Trang mới" };
 const O_MA = new Set(["command", "pattern", "ma_nguon", "file_path", "path", "notebook_path"]); // chỉ mấy ô này là chữ kiểu máy, còn lại là lời cho người đọc
@@ -80,14 +80,33 @@ const XU_LY = { dong_y: "Đã đồng ý", khong: "Đã từ chối", het_han: "
 const xuLy = (t) => (t.gui && t.trang_thai === "dong_y" ? "Đã bấm Gửi" : XU_LY[t.trang_thai]);
 const conBam = (t) => t.trang_thai === "cho" || t.trang_thai === "cho_muon";
 
-// Điều phần canh muốn người bấm biết: dòng nào đáng lo thì đứng riêng, có dấu
+// Điều phần canh muốn người bấm biết. Dòng đáng lo đứng trên lời sẽ gửi, có dấu; dòng để yên tâm thì nằm dưới hàng nút, không chen giữa người đọc và lá thư
 const LO = /^(LƯU Ý|.*KHÔNG THẤY)/;
-const veCanCu = (chu, nhan = {}) => chu && h("ul", { class: "the-can-cu", "aria-label": "Nên biết trước khi bấm" }, chu.split("\n").map((d) => {
+const veDong = (d, nhan) => {
   const ai = Object.entries(nhan).find(([, x]) => d.startsWith(x.hien + ":") || d.includes(`(${x.hien}): `)); // dòng nói về một người thì đổi được mức của họ ngay đây
-  return h("li", LO.test(d) ? { class: "lo" } : {}, d, ai && [" ", nut("Mức gửi", async () => {
+  return h("li", {}, d.replace(/^LƯU Ý: (.)/, (_, c) => c.toUpperCase()), ai && [" ", nut("Mức gửi", async () => {
     try { const co = (await lay("/nguoi-quen?ung=" + encodeURIComponent(ai[1].ung))).find((x) => x.khoa === ai[0]), k = (await lay("/ket-noi")).find((x) => x.ma === ai[1].ung); moNguoi(co || { ...ai[1], khoa: ai[0], ten: ai[1].ten || ai[1].hien, hien: ai[1].ten ? ai[1].hien : "", ten_ung: k?.ten || "ứng dụng này", muc: "" }); } catch (e) { baoLoi(e); }
   }, { kieu: "nut-chu", "aria-label": "Mức gửi cho " + (ai[1].ten || ai[1].hien) })]);
-}));
+};
+const veCanCu = (chu, nhan = {}) => {
+  const ds = (chu || "").split("\n").filter(Boolean), lo = ds.filter((d) => LO.test(d)), yen = ds.filter((d) => !LO.test(d) && !/^Nên xem kỹ/.test(d));
+  return { lo: lo.length > 0 && h("div", { class: "the-lo" }, h("strong", {}, `Trước khi bấm, ${anh()} nên biết`), h("ul", { "aria-label": "Nên biết trước khi bấm" }, lo.map((d) => veDong(d, nhan)))),
+    yen: yen.length > 0 && h("ul", { class: "the-can-cu", "aria-label": "Zero đã soát" }, yen.map((d) => veDong(d, nhan))) };
+};
+
+// Thư đi rồi không rút lại được: phải thấy cả đầu thẻ (điều nên biết, người nhận) lẫn cuối thư thì nút chính mới là Gửi. Trước đó nút là "Xem hết thư", bấm là cuộn tới phần chưa thấy
+function doiDocHet(the, cuoi, hang, xong) {
+  let dau = false, het = false;
+  const xem = () => {
+    const n = hang.getBoundingClientRect();
+    if (!the.isConnected || !n.height || [...the.querySelectorAll("textarea")].some((o) => o.scrollHeight > o.clientHeight + 4)) return; // ô chữ chưa kịp nới đủ cao thì thẻ còn ngắn, đo lúc này là nhầm
+    dau ||= the.getBoundingClientRect().top >= 40; het ||= cuoi.getBoundingClientRect().bottom <= n.top + 6;
+    if (dau && het) { thoi(); xong(); }
+  };
+  const doi = new ResizeObserver(xem), thoi = () => { doi.disconnect(); removeEventListener("scroll", xem, true); };
+  doi.observe(the); addEventListener("scroll", xem, true);
+  return () => (dau ? cuoi.scrollIntoView({ block: "center", behavior: "smooth" }) : the.scrollIntoView({ block: "start", behavior: "smooth" }));
+}
 
 // coLuon: nơi gọi nhận được lời "từ giờ thôi hỏi việc này" (đối số thứ ba của traLoi)
 export function veThe(t, traLoi, { coLuon } = {}) {
@@ -101,14 +120,18 @@ export function veThe(t, traLoi, { coLuon } = {}) {
     if (dongY) nutCo.replaceChildren(bieu("xong", 16), gui ? "Đang gửi" : "Đã đồng ý");
     try { await traLoi(dongY && gui ? { ...t, tham_so: gui.sau(), sua: gui.lay() } : t, dongY, luon); quenLoiSua(t.ma); } catch (e) { khoa(false); nutCo.replaceChildren(CO); baoLoi(e); }
   };
-  const nutCo = nut(CO, bam(true), { kieu: "nut-xac-nhan nut-dong-y" }), nutKhong = nut("Không", bam(false)), nutLuon = coLuon && t.luon === "duoc" && laQuanLy() && nut("Luôn đồng ý việc này", bam(true, true), { kieu: "nut-luon" });
+  let doc = !gui, toi;
+  const nutCo = nut(doc ? CO : "Xem hết thư", () => (doc ? bam(true)() : toi()), { kieu: "nut-xac-nhan nut-dong-y" }), nutKhong = nut("Không", bam(false)), nutLuon = coLuon && t.luon === "duoc" && laQuanLy() && nut("Luôn đồng ý việc này", bam(true, true), { kieu: "nut-luon" });
   const khoa = (k) => { nutCo.disabled = nutKhong.disabled = k; if (nutLuon) nutLuon.disabled = k; gui?.khoa(k); };
-  return h("section", { class: "the-hoi", "aria-label": "Zero hỏi trước khi làm", "data-the": t.ma },
+  const { lo, yen } = veCanCu(t.can_cu, t.nhan_ai), cuoi = h("span", { class: "the-cuoi", "aria-hidden": "true" }), hang = h("div", { class: "hang the-nut" }, nutCo, nutLuon, nutKhong);
+  const the = h("section", { class: "the-hoi", "aria-label": "Zero hỏi trước khi làm", "data-the": t.ma },
     h("div", { class: "the-dau" }, bieu("hoi", 20), h("strong", { title: tenMay(t.cong_cu) }, gui?.ten || t.nhan)),
     t.trang_thai === "cho_muon" && h("p", { class: "the-muon" }, `Chưa làm. Bấm được tới ${ngayGio(+new Date(t.luc) + 864e5)}.`),
-    veCanCu(t.can_cu, t.nhan_ai),
+    lo,
     ...(t.cong_cu === "Bash" ? [h("p", { class: "nho" }, "Đồng ý là cho làm đúng một lần này."), h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Xem lệnh máy"), veThamSo(t.tham_so))]
-      : gui ? [gui.el] : [h("p", { class: "nho" }, "Đồng ý thì Zero làm đúng việc này:"), veSapLam(t.tham_so)]), t.luon === "luon_hoi" && h("p", { class: "nho" }, "Việc này lần nào cũng hỏi."), h("div", { class: "hang the-nut" }, nutCo, nutLuon, nutKhong));
+      : gui ? [gui.el, cuoi] : [h("p", { class: "nho" }, "Đồng ý thì Zero làm đúng việc này:"), veSapLam(t.tham_so)]), hang, yen, t.luon === "luon_hoi" && h("p", { class: "nho" }, "Việc này lần nào cũng hỏi."));
+  if (gui) toi = doiDocHet(the, cuoi, hang, () => { doc = true; if (!nutCo.disabled || !gui.du()) nutCo.replaceChildren(CO); });
+  return the;
 }
 
 // Đoạn dán dài đi trong câu như một khối có rào: hiện gọn thành thẻ, bấm mới mở ra

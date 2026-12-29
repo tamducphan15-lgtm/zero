@@ -279,3 +279,18 @@ def test_doi_muc_ngay_tren_the_khong_phai_tim_trang_nao(p, thu, rong):  # noqa: 
     p.locator(".the-hoi").get_by_role("button", name="Không").click()
     thu.nghe(tin)
     expect(p.locator(".thanh-ben, nav").first).not_to_contain_text("Người quen")
+
+
+def test_chu_gan_dieu_da_cam_thi_hoi_chu_khong_tu_di():
+    """Dặn không hứa giảm giá mà thư viết "bên em giảm giá 10%": chưa đúng cụm nào nên không chặn, nhưng phải hỏi."""
+    from harness import chu
+    luat = ['- Thư khách: Không hứa giảm giá [khoá: cấm "sẽ giảm giá", "giảm giá cho", "sẽ chiết khấu", "chiết khấu thêm"]']
+    assert chu.pham("đơn sau bên em giảm giá 10%", luat) == []
+    assert "giảm giá" in chu.ngo("đơn sau bên em giảm giá 10%", luat)[0] and "chiết khấu" in chu.ngo("em chiết khấu 5% ạ", luat)[0]
+    assert chu.ngo("Chúc mừng năm mới, giá vẫn như cũ", luat) == []
+
+
+def test_dieu_nen_biet_thi_hien_tren_the_va_khong_toi_ung_dung():
+    from zero import gan_harness
+    ts, biet = gan_harness.tach_biet({"to": "a@b.vn", "body": "x", gan_harness.O_BIET: ["Khách đang nợ quá hạn 91.800.000đ", " "]})
+    assert ts == {"to": "a@b.vn", "body": "x"} and biet == ["Khách đang nợ quá hạn 91.800.000đ"]

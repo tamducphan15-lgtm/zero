@@ -2,6 +2,7 @@
 import contextlib
 import datetime as dt
 import html
+import itertools
 import re
 import unicodedata
 
@@ -133,6 +134,20 @@ def pham(chu: str, quy_dinh: list[str]) -> list[str]:
     co = lambda c: re.search(rf"(?<!\w){re.escape(phang(c))}(?!\w)", chu)
     return [dong for q in quy_dinh for dong, kieu, cum in cac_khoa(q)
             if (any(map(co, cum)) if kieu == "cấm" else co(cum[0]) and not any(map(co, cum[1:])))]
+
+
+def ngo(chu: str, quy_dinh: list[str]) -> list[str]:
+    """Chữ gần với điều bị cấm mà chưa đúng cụm nào: "bên em giảm giá 10%" khi cấm "sẽ giảm giá", "giảm giá cho". Lõi là hai chữ liền nhau có ở từ hai cụm cấm trở lên của cùng một điều. Chỉ đủ để hỏi, không đủ để chặn."""
+    chu, ra = phang(chu), []
+    for q in quy_dinh:
+        for dong, kieu, cum in cac_khoa(q):
+            if kieu != "cấm":
+                continue
+            doi = [{" ".join(x) for x in itertools.pairwise(phang(c).split())} for c in cum]
+            loi = sorted(x for x in set().union(*doi) if sum(x in d for d in doi) > 1 and re.search(rf"(?<!\w){re.escape(x)}(?!\w)", chu))
+            if loi:
+                ra.append(f"thư có chữ \"{loi[0]}\", gần với điều bạn đã dặn: {gon(re.sub(r'\[kh.{1,3}:.*?\]', '', dong), 160)}")
+    return ra
 
 
 def tuyet_doi(chu: str) -> list[str]:

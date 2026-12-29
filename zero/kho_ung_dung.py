@@ -109,8 +109,8 @@ VIETQR = {"truyen": "api", "goc": "https://api.vietqr.io", "nguon": "", "dau": {
     _kv("lookup_tax_code", "Tên, địa chỉ của doanh nghiệp theo mã số thuế. Dùng khi cần thông tin xuất hoá đơn.", "/v2/business/{tax_code}", ("tax_code", "s", "Mã số thuế 10 số, chi nhánh thì 10-3 số.")),
     _kv("get_payment_qr", "Ảnh mã QR để khách chuyển khoản vào tài khoản của tiệm, điền sẵn số tiền và nội dung. Tài khoản nhận do chủ tiệm điền ở trang Ứng dụng, không đổi được từ đây.", "", ("amount", "i", "Số tiền, đồng.", _CAN), ("content", "s", "Nội dung chuyển khoản, ví dụ mã đơn. Tối đa 50 chữ, không dấu."), rieng="qr"),
 ]}
-_GG = ("Composio là dịch vụ trung gian: giữ hộ phép đăng nhập Google, và dữ liệu {0} đi qua máy chủ của họ. Gói miễn phí được 10.000 lần gọi mỗi tháng. "
-       "Lần đầu dùng {0}, Composio đưa đường dẫn để cho phép tài khoản Google.")
+_GG = ("Đăng nhập Google qua Composio, một dịch vụ trung gian: dữ liệu {0} đi qua máy chủ của họ. Miễn phí với mức dùng thường ngày. "
+       "Lần đầu, họ hỏi cho phép tài khoản Google.")
 _COMPOSIO = "https://docs.composio.dev/docs/composio-connect.md"
 _LAY_GG = ["Bấm Mở trang của hãng, đăng nhập Google. Để nguyên Create a new project.", "Kiểm hai dòng đã chọn sẵn: Web application, và Use this client for an AI-powered agent.", "Ở Authorized redirect URIs bấm Add URI, dán địa chỉ quay về ở dưới.",
            "Tích ô đồng ý, bấm Continue, đợi chừng một phút.", "Chép Client ID và Client Secret vào đây, bấm Đăng nhập."]

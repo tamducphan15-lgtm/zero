@@ -16,6 +16,19 @@ def phien(l) -> str:
     return l.goc.hoi_thoai or l.goc.ma
 
 
+O_BIET = "nen_biet_truoc_khi_gui"  # ô thêm vào mọi việc gửi, đổi ở ứng dụng. Model điền, người đọc trên thẻ, ứng dụng không bao giờ nhận
+KHUON_BIET = {"type": "array", "maxItems": 3, "items": {"type": "string"}, "description": "Không gửi đi, chỉ hiện cho người dùng đọc TRƯỚC khi bấm. Mỗi điều một câu ngắn, chỉ khi có điều thật mà biết rồi họ có thể đổi ý: "
+              "người nhận đang nợ quá hạn, số hay giá chưa chắc, thiếu VAT, thiếu hạn dùng, lời hứa về tiền chưa có giới hạn. Biết điều đó thì ghi ở đây, đừng đợi gửi xong mới nói. Không có thì bỏ trống."}
+
+
+def tach_biet(ts: dict) -> tuple[dict, list[str]]:
+    """Tham số thật của ứng dụng, và những điều nên biết trước khi gửi."""
+    if O_BIET not in ts:
+        return ts, []
+    x = ts[O_BIET]
+    return {k: v for k, v in ts.items() if k != O_BIET}, [" ".join(str(y).split()) for y in (x if isinstance(x, list) else [x]) if str(y).strip()][:3]
+
+
 def quy_dinh(l) -> list[str]:
     """Quy định áp cho lượt này, mỗi điều một dòng, kèm khoá để cổng giữ được bằng máy."""
     from . import hoc  # hoc cần luot, luot cần quyen, quyen cần tệp này

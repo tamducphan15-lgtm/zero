@@ -3,15 +3,15 @@ import { h, nut, bao, baoLoi, hop, thuong } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { anh, Anh } from "./xung-ho.js";
 
-const MUC = [["doc", "Chỉ đọc"], ["de_xuat", "Đề xuất"], ["toan_quyen", "Toàn quyền"]];
-const LAM = { doc: () => "không bao giờ gửi", de_xuat: () => `soạn sẵn, ${anh()} bấm mới gửi`, toan_quyen: () => "gửi luôn, không hỏi", "": () => "theo mức chung ở trên" };
+const MUC = [["doc", "Chỉ đọc", "không gửi"], ["de_xuat", "Đề xuất", "hỏi trước"], ["toan_quyen", "Toàn quyền", "gửi luôn"]];
+const LAM = { doc: () => "không bao giờ gửi", de_xuat: () => `soạn sẵn, ${anh()} bấm mới gửi`, toan_quyen: () => "gửi luôn, không hỏi", "": () => "chưa chọn riêng, đang theo mức của cả ứng dụng" };
 const dat = (d, muc) => goi("PATCH", "/nguoi-quen", { ung: d.ung, khoa: d.khoa, muc, hien: d.hien || d.ten, ten: d.hien ? d.ten : "" });
 let so = 0;
 
 // Một dòng: tên và ba mức. Bấm lại mức đang chọn là trả về mức chung
 export function dongNguoi(d, doi = () => {}) {
   const ten = "nq-" + ++so, nghia = h("span", { class: "nho nq-nghia" });
-  const o = MUC.map(([ma, chu]) => h("label", {}, h("input", { type: "radio", name: ten, value: ma, onclick: () => d.muc === ma && chon(""), onchange: () => chon(ma) }), h("span", {}, chu)));
+  const o = MUC.map(([ma, chu, la]) => h("label", {}, h("input", { type: "radio", name: ten, value: ma, onclick: () => d.muc === ma && chon(""), onchange: () => chon(ma) }), h("span", {}, h("span", {}, chu), h("small", {}, la))));
   const ve = () => { for (const l of o) l.firstChild.checked = l.firstChild.value === d.muc; nghia.textContent = LAM[d.muc](); };
   async function chon(ma) {
     const truoc = d.muc;
@@ -22,7 +22,7 @@ export function dongNguoi(d, doi = () => {}) {
   }
   ve();
   return h("li", { class: "nq-dong" }, h("div", { class: "nq-ten" }, h("strong", {}, d.ten), d.hien && h("span", { class: "nho" }, d.hien), nghia),
-    h("div", { class: "chon-tong", role: "radiogroup", "aria-label": `Zero được gửi cho ${d.ten} tới đâu` }, o));
+    h("div", { class: "chon-tong nq-muc", role: "radiogroup", "aria-label": `Zero được gửi cho ${d.ten} tới đâu` }, o));
 }
 
 // Danh sách người ở trang của một ứng dụng

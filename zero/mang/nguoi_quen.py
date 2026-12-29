@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends
 
 from harness import chu, muc
 
-from .. import kho, luot, nhat_ky
+from .. import ket_noi, kho, luot, nhat_ky
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
 
@@ -157,6 +157,7 @@ def dat(bo_nao: str, nguoi: dict, ung: str, khoa: str, moi: str, hien: str = "",
 CONG_CU = [mt.Tool(name="muc_gui", description="Người dùng nói muốn Zero được gửi thẳng, phải hỏi, hay không được gửi cho một người (\"anh Tuấn thì cứ gửi luôn\", \"Zalo của chị Hạnh thì hỏi tôi trước\"). "
                    "Mức nằm ở từng ứng dụng. Nới ra thì thẻ xác nhận tự hiện. Mức gửi chỉ nằm ở đây: đừng ghi thêm vào trí nhớ hay quy định. Bỏ trống muc để xem danh sách.", inputSchema={"type": "object", "properties": {
                        "ten": {"type": "string", "description": "Tên hay địa chỉ, để tìm trong danh sách"}, "muc": {"type": "string", "enum": list(muc.TEN)},
+                       "dia_chi": {"type": "string", "description": "Địa chỉ email, số điện thoại hay mã của người đó, lấy từ thư hay danh bạ vừa đọc. Có thì đặt được cho cả người chưa từng gửi"},
                        "ung_dung": {"type": "string", "description": "Tên ứng dụng người dùng nói tới, như Gmail, Zalo. Trống là mọi ứng dụng đang có người đó"}}, "required": ["ten"]})]
 NHAN = {"muc_gui": ("Xem mức gửi", "ten")}
 
@@ -166,8 +167,13 @@ async def goi(l, ten: str, a: dict) -> str:
     if m and m not in muc.TEN:
         raise Loi("Chọn doc, de_xuat hoặc toan_quyen.")
     khop = [d for d in danh_sach(l.bo_nao, l.nguoi["ma"]) if all(t in chu.khong_dau(f"{d['ten']} {d['hien']}") for t in tim) and o in chu.khong_dau(d["ten_ung"])]
+    if not khop and (noi := str(a.get("dia_chi") or "").strip()):
+        ung = [h for h in kho.doc(l.bo_nao, "SELECT * FROM ket_noi WHERE bat=1") if o in chu.khong_dau(h["ten"])]
+        if len(ung) != 1:
+            return f"Ở ứng dụng nào? Đang nối: {', '.join(h['ten'] for h in ung) or 'chưa có ứng dụng nào'}. Gọi lại với ung_dung."
+        khop = [mot(l.bo_nao, l.nguoi["ma"], ung[0]["ma"], chu.khoa_noi(noi, ket_noi.slug_cua(ung[0]["ten"])), noi, str(a.get("ten") or "")[:80])]
     if not khop:
-        return "Chưa có ai khớp. Danh sách chỉ có những người mà người dùng đã từng bấm gửi. Nói: gửi cho người đó một lần rồi chọn được ngay trên thẻ."
+        return "Chưa có ai khớp. Tìm địa chỉ của người đó trong thư hay danh bạ rồi gọi lại với dia_chi. Không tìm ra thì hỏi người dùng địa chỉ."
     ke = lambda ds: "\n".join(f"- {d['ten']}{' ' + d['hien'] if d['hien'] else ''} ở {d['ten_ung']}: {muc.TEN.get(d['muc'], 'chưa chọn, theo mức của ứng dụng')}" for d in ds)  # noqa: E731
     if not m:
         return ke(khop[:20])
@@ -178,10 +184,10 @@ async def goi(l, ten: str, a: dict) -> str:
         return f"Đang đúng mức đó rồi, không phải đổi.\n{ke(khop)}"
     if m == "toan_quyen" or any(d["muc"] == "doc" for d in doi):  # siết lại thì làm luôn: người dùng vừa nói, và nhầm thì cũng không gửi nhầm cho ai
         noi = ", ".join(f"{d['ten_ung']} (đang {muc.TEN.get(d['muc'], 'chưa chọn')})" for d in doi)
-        cho, ly = await luot.hien_the(l, f"Gửi cho {doi[0]['ten']}: đổi thành {muc.TEN[m]}?", "mcp__zero__muc_gui", {"Người": doi[0]["ten"], "Ở": noi, "Mức mới": muc.TEN[m]})
+        cho, ly = await luot.hien_the(l, f"Gửi cho {doi[0]['ten']}: đổi thành {muc.TEN[m]}?", "mcp__zero__muc_gui", {"Người": " ".join(dict.fromkeys(x for x in (doi[0]["ten"], doi[0]["hien"]) if x)), "Ở": noi, "Mức mới": muc.TEN[m]})
         if not cho:
             return ly
-    return "Đã đổi.\n" + ke([dat(l.bo_nao, l.nguoi, d["ung"], d["khoa"], m) for d in doi])
+    return "Đã đổi.\n" + ke([dat(l.bo_nao, l.nguoi, d["ung"], d["khoa"], m, d["hien"] or d["ten"], d["ten"] if d["hien"] else "") for d in doi])
 
 
 # ---------- đường web ----------

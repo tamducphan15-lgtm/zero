@@ -13,7 +13,7 @@ import { ngayGio } from "./ngay-gio.js";
 const THU = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
 const RA_SAO = { dang: ["Đang làm", ""], xong: ["Xong", "tot"], hong: ["Chưa làm được", "loi"], chua_lam: ["Chưa làm", "cho"], dung: ["Đã dừng", ""], cho_lai: ["Chưa được, sẽ thử lại", "cho"], get cho_nguoi() { return [`Đợi ${anh()}`, "cho"]; } };
 const CHE_DO = { tat: ["Tắt", "Việc nền và việc theo lịch nằm đợi. Trò chuyện, lời nhắc vẫn chạy."], quan_sat: ["Chỉ xem", "Tới giờ thì Zero chỉ xem và gợi ý, không tự làm."], chay: ["Tự làm", "Tới giờ là làm. Thứ gửi ra ngoài vẫn hỏi theo từng việc."] };
-const QUYEN = { doc: ["Chỉ đọc", "Không ghi tệp, không gửi, không sửa gì."], de_xuat: ["Đề xuất", "Làm được, nhưng gửi hay đổi gì ở ngoài cũng luôn hỏi trước."], toan_quyen: ["Toàn quyền", "Làm trọn việc được giao. Lỡ cần gửi ra ngoài thì vẫn hiện thẻ hỏi trước."] };
+const QUYEN = { doc: ["Chỉ đọc", "Không ghi tệp, không gửi, không sửa gì."], de_xuat: ["Đề xuất", "Làm được, nhưng gửi hay đổi gì ở ngoài cũng luôn hỏi trước."], toan_quyen: ["Toàn quyền", "Làm trọn việc được giao. Lỡ cần gửi ra ngoài thì vẫn hỏi trước."] };
 const guiRa = () => `Việc có gửi ra ngoài: 5 lần đầu Zero soạn, ${anh()} bấm gửi. Đủ 5 lần liền Zero mới hỏi có cho tự gửi không.`;
 const MOT_LAN = ["mot_lan", "lam_ngay"], DANG = ["dang", "cho_lai"];
 const xongHan = (v) => !v.bat && MOT_LAN.includes(v.lich.kieu) && v.gan_nhat;
@@ -360,10 +360,10 @@ function the(v, nap, coTelegram) {
       h("span", { class: "bv-phai" }, trangThai()), bieu("mui_ten", 16));
     than.replaceChildren(...[
       h("p", { class: "viec-lich" }, bieu(v.kieu === "nhac" ? "chuong" : "viec", 15), v.lich.kieu === "lam_ngay" ? "Giao làm ngay" : lichChu(v), !MOT_LAN.includes(v.lich.kieu) && v.bat && v.lan_toi && !v.dang_doi && `. Lần tới: ${ngayGio(v.lan_toi)}`),
-      h("p", { class: "nho nhieu-dong" }, v.kieu === "nhac" ? "Câu nhắc: " : "Việc giao: ", v.loi_giao),
-      v.kieu === "lam" && h("p", { class: "nho" }, [`Quyền: ${QUYEN[v.quyen][0]}`, v.qua_telegram && "báo kết quả qua Telegram", v.tu_chay && (v.gui_cho === "khach" ? "đang tự gửi khi đúng câu mẫu" : "đang tự gửi, không hỏi trước"), v.model_nhe && `chạy tốt 10 lần liền nên đang dùng model nhẹ hơn (${v.model_nhe})`].filter(Boolean).join(", ")),
-      v.gui_cho === "khach" && !v.mau && v.bam_lien >= 5 && h("p", { class: "nho" }, "Muốn việc này tự gửi cho khách thì bấm Sửa rồi thêm câu mẫu."),
       lanGanNhat(),
+      v.kieu === "nhac" ? h("p", { class: "nho nhieu-dong" }, "Câu nhắc: ", v.loi_giao) : v.loi_giao.length < 160 && !v.loi_giao.includes("\n") ? h("p", { class: "nho" }, "Việc giao: ", v.loi_giao) : h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Xem lời giao cho Zero"), h("p", { class: "nho nhieu-dong" }, v.loi_giao)),
+      v.kieu === "lam" && h("p", { class: "nho" }, [v.tu_chay ? (v.gui_cho === "khach" ? "Đang tự gửi khi đúng câu mẫu." : "Đang tự gửi, không hỏi trước.") : QUYEN[v.quyen][1], v.qua_telegram && "Báo kết quả qua Telegram.", v.model_nhe && `Chạy tốt 10 lần liền nên đang dùng model nhẹ hơn (${v.model_nhe}).`].filter(Boolean).join(" ")),
+      v.gui_cho === "khach" && !v.mau && v.bam_lien >= 5 && h("p", { class: "nho" }, "Muốn việc này tự gửi cho khách thì bấm Sửa rồi thêm câu mẫu."),
       h("div", { class: "hang" }, v.kieu === "lam" && !dangChay(v) && !vuaGiao(v) && !v.dang_doi && nut("Chạy ngay", bam(() => goi("POST", duong + "/chay")), { bt: "chay" }), nutSua,
         !MOT_LAN.includes(v.lich.kieu) && nut(v.bat ? "Tạm tắt" : "Bật lại", bam(() => vaCap({ bat: !v.bat }))), v.tu_chay && nut("Hỏi lại trước khi gửi", bam(() => vaCap({ tu_chay: false }))),
         nut("Xoá", (e) => xoa(e.currentTarget), { bt: "xoa", kieu: "nut-nguy" })),

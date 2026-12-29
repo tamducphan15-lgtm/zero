@@ -83,6 +83,7 @@ def test_mo_phien_trong_trinh_duyet_viec_go_o_form_chay_ngay(p, kho_ma):  # noqa
     p.get_by_label("Việc gì").fill(ghi("chao.txt", "Xin chào\n"))
     expect(p.get_by_label("Hỏi khi cần")).to_be_checked()
     p.get_by_text("Thêm lựa chọn").click()
+    expect(p.get_by_label("Làm trên bản nháp riêng")).to_be_checked()  # trang dò thư mục xong mới tích sẵn: bỏ tích trước lúc đó thì không có gì để bỏ
     p.get_by_label("Làm trên bản nháp riêng").uncheck()
     p.get_by_role("button", name="Mở phiên").click()
     expect(p.get_by_text("Đã đổi 1 tệp", exact=True)).to_be_visible(timeout=20000)

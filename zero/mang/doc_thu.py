@@ -25,6 +25,15 @@ GIAO = """\
 4. Lời hứa: xem thư người dùng đã gửi trong hai ngày qua. Chỗ nào hứa làm gì trước một lúc cụ thể mà chưa thấy làm thì ghi vào `viec_cua_toi`, tên bắt đầu bằng "Đã hứa:", nhắc trước hạn một tiếng. Xem danh sách trước, có rồi thì thôi. Hạn trong hôm nay mà là gửi thư thì soạn sẵn luôn như mục 2.
 5. Trả lời dưới sáu dòng: đã soạn cho ai về việc gì, điều cần người dùng quyết, và một dòng "Để sau được:" kể các thư còn lại. Không có thư nào cần đáp và không có lời hứa nào thì trả lời đúng một câu: Không có gì mới."""
 LAN_DAU = "Lần đầu, chưa có thư mới tới. Tự mở hộp thư, xem các thư nhận trong hai ngày gần đây, rồi làm đúng như lời giao. Nhiều thì chọn năm thư đáng trả lời nhất."
+GIO_HEN = "06:30"
+TEN_HEN = "Chuẩn bị cho các cuộc hẹn"
+GIAO_HEN = """\
+Mở lịch của người dùng, xem các cuộc hẹn hôm nay. Mục đích: trước mỗi cuộc họ đã có đủ điều cần biết mà không phải tự lục.
+1. Bỏ qua việc riêng, giờ nghỉ, sinh nhật, cuộc đã huỷ hay đã qua giờ.
+2. Mỗi cuộc còn lại: tra thư, tài liệu, sổ, cuộc trò chuyện cũ về đúng người và đúng việc đó.
+3. Ghi vào `viec_cua_toi` thành lịch hẹn, tên và giờ như trong lịch, nhắc trước 15 phút. Ghi chú dưới sáu dòng: gặp ai; lần trước chốt gì; họ đang đợi gì ở mình; con số hay tệp cần cầm theo; một câu nên hỏi. Dòng nào không tra ra thì bỏ, đừng đoán. Xem danh sách trước, cuộc nào có rồi thì chỉ bổ sung ghi chú.
+4. Trả lời dưới năm dòng: hôm nay có mấy cuộc, cuộc nào cần chuẩn bị thêm gì. Không có cuộc nào thì trả lời đúng một câu: Không có gì mới."""
+_LICH = re.compile(r"\b(?:calendars?|events?|lich|cuoc hen|su kien)\b")
 _THU = re.compile(r"\b(?:e?mails?|gmail|outlook|inbox|threads?|thu|hop thu)\b")
 _NHIEU = re.compile(r"\b(?:list|search|query|find|fetch|recent|new|doc|xem|tim|liet ke|hop thu|moi)\b")
 _KHAC = re.compile(r"\b(?:labels?|drafts?|attachments?|filters?|folders?|nhan|nhap|thu muc|slack|channel)\b")
@@ -49,6 +58,15 @@ def cach_xem(bo_nao: str, h: dict) -> dict | None:
     return None
 
 
+def la_lich(bo_nao: str, h: dict) -> bool:
+    """Ứng dụng này có xem được danh sách cuộc hẹn không."""
+    return any(_LICH.search(t := quyen.tach_tu(c["ten"])) and _NHIEU.search(t) and su_kien.doc_duoc(c) for c in kho.doc(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? ORDER BY rowid", h["ma"]))
+
+
+def _viec_hen(bo_nao: str, nguoi_: str) -> dict | None:
+    return kho.mot(bo_nao, "SELECT * FROM viec WHERE nguoi=? AND loi_giao=? AND xoa=0", nguoi_, GIAO_HEN)
+
+
 def _nguon(bo_nao: str, nguoi_: str, ung: str) -> dict | None:
     return kho.mot(bo_nao, "SELECT n.* FROM sk_nguon n JOIN viec v ON v.ma=n.dich ->> '$.viec' WHERE n.nguoi=? AND n.loai='ung_dung' AND n.canh ->> '$.ung_dung'=? AND v.loi_giao=? AND v.xoa=0", nguoi_, ung, GIAO)
 
@@ -64,8 +82,11 @@ def _ds(n: dict = Depends(ai), b: str = Depends(bo)):
     for h in _hop(b, n):
         if cach_xem(b, h):
             s = _nguon(b, n["ma"], h["ma"])
-            ra.append({"ma": h["ma"], "ten": h["ten"], "bat": bool(s and s["bat"]), "viec": json.loads(s["dich"])["viec"] if s else "",
+            ra.append({"ma": h["ma"], "loai": "thu", "ten": h["ten"], "bat": bool(s and s["bat"]), "viec": json.loads(s["dich"])["viec"] if s else "",
                        "moi": not s and not kho.mot(b, "SELECT 1 FROM dt_thoi WHERE nguoi=? AND ung=?", n["ma"], h["ma"])})
+        elif la_lich(b, h) and not any(x["loai"] == "hen" for x in ra):
+            v = _viec_hen(b, n["ma"])
+            ra.append({"ma": h["ma"], "loai": "hen", "ten": h["ten"], "bat": bool(v and v["bat"]), "viec": v["ma"] if v else "", "moi": not v and not kho.mot(b, "SELECT 1 FROM dt_thoi WHERE nguoi=? AND ung=?", n["ma"], h["ma"])})
     return ra
 
 
@@ -73,6 +94,8 @@ def _ds(n: dict = Depends(ai), b: str = Depends(bo)):
 async def _dat(ma: str, bat: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
     h = next((h for h in _hop(b, n) if h["ma"] == ma), None)
     cach = h and cach_xem(b, h)
+    if h and not cach and la_lich(b, h):
+        return await _dat_hen(b, n, ma, bat)
     if not cach:
         raise Loi("Zero chưa đọc được hộp thư này.", "Xem lại kết nối ở trang Ứng dụng.", 404)
     s = _nguon(b, n["ma"], ma)
@@ -94,3 +117,29 @@ async def _dat(ma: str, bat: bool = can(), n: dict = Depends(ai), b: str = Depen
     chay.add_done_callback(_nen.discard)
     nhat_ky.ghi(b, "Bật đọc thư, soạn sẵn", h["ten"])
     return {"viec": viec}
+
+
+async def _dat_hen(b: str, n: dict, ma: str, bat: bool) -> dict:
+    """Việc hằng sáng, dùng đúng máy hẹn giờ như mọi việc khác, nên xem, sửa giờ, tắt đều ở trang Việc."""
+    v = _viec_hen(b, n["ma"])
+    if not bat:
+        if v:
+            theo_lich.sua(b, n["ma"], v["ma"], bat=False)
+        kho.ghi(b, "INSERT OR IGNORE INTO dt_thoi(nguoi, ung) VALUES(?,?)", n["ma"], ma)
+        return {"viec": ""}
+    if bang_viec.dang_tat(b):
+        raise Loi("Zero đang được đặt là không tự làm việc nền.", "Bật lại công tắc đó ở trang Việc rồi bấm lần nữa.", 409)
+    if v:
+        theo_lich.sua(b, n["ma"], v["ma"], bat=True)
+        return {"viec": v["ma"]}
+    v = theo_lich.dat(b, n["ma"], ten=TEN_HEN, loi_giao=GIAO_HEN, lich={"kieu": "ngay", "gio": GIO_HEN}, quyen="de_xuat")
+    await theo_lich.chay_ngay(b, n["ma"], v["ma"], "Vừa bật")
+    return {"viec": v["ma"]}
+
+
+def de_sau(bo_nao: str, nguoi_: str) -> dict | None:
+    """Dòng "Để sau được" của lần đọc thư gần nhất trong hôm nay: thư đã xem mà không gấp, để người dùng biết là có người đã nhìn tới."""
+    t = kho.mot(bo_nao, """SELECT t.chu, t.ma, t.hoi_thoai FROM lan_chay c JOIN viec v ON v.ma=c.viec JOIN tin t ON t.ma=c.tin
+        WHERE v.nguoi=? AND v.loi_giao=? AND v.xoa=0 AND c.trang_thai='xong' AND c.luc>=? ORDER BY c.rowid DESC LIMIT 1""", nguoi_, GIAO, theo_lich.dong_ho().strftime("%Y-%m-%d"))
+    m = t and re.search(r"(?im)^[\s>*_-]*để sau được\s*:?[\s*_]*(.+)$", t["chu"])
+    return {"chu": re.sub(r"[*_`]", "", m[1]).strip()[:200], "den": f"tro-chuyen/{t['hoi_thoai']}/{t['ma']}"} if m else None

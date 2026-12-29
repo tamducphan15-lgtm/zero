@@ -8,12 +8,13 @@ const mot = (o) => { const k = Object.keys(o); return k[Math.floor(Math.random()
 const itDong = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const it = (o, khong, ti) => (Math.random() < ti ? khong : mot(o));
 export const banNgauNhien = (cu = {}) => { let b; do b = { lv_loai: mot(LOAI), lv_mau: mot(MAU), lv_deo: Math.random() < 0.3 ? batTat("lv_deo", mot(DO), mot(DO)) : it(DO, "khong", 0.4), lv_mon: it(MON, "khong", 0.4), lv_vo: it(VO, "tron", 0.4) }; while (b.lv_loai === cu.lv_loai); return b; };
+export const banDangCo = () => Object.fromEntries(["lv_loai", "lv_mau", "lv_deo", "lv_mon", "lv_vo"].map((k) => [k, window.giaoDien.dat[k] || ""]));
 export const banCua1 = (b) => ({ loai: b.lv_loai, mau: b.lv_mau, deo: b.lv_deo, mon: b.lv_mon, vo: b.lv_vo });
 const hinh = (b, tam, co) => trungPhang({ ...banCua1(b), tam, co });
 // Hai ô để bạn nở ra giống chủ: tuổi cho con giáp, nghề cho đồ đeo và món. doi(mục, câu nói)
 export function giongToi(doi) {
-  const nam = h("input", { type: "number", inputmode: "numeric", min: "1920", max: String(new Date().getFullYear()), placeholder: "Ví dụ 1988", "aria-label": "Năm sinh", oninput() { const n = +this.value; if (n >= 1920 && n <= new Date().getFullYear()) { const [loai, ten] = conGiap(n); doi({ lv_loai: loai }, `Tuổi ${ten}, là ${LOAI[loai].toLowerCase()}. Sinh trước Tết thì gõ năm liền trước.`); } } });
-  const nghe = h("select", { "aria-label": "Công việc", onchange() { const n = NGHE[this.value]; if (n) doi({ lv_deo: n[1], lv_mon: n[2] }, "Đã mang đồ nghề."); } }, h("option", { value: "" }, "Chọn công việc"), Object.entries(NGHE).map(([k, n]) => h("option", { value: k }, n[0])));
+  const nam = h("input", { type: "number", inputmode: "numeric", min: "1920", max: String(new Date().getFullYear()), placeholder: "Ví dụ 1988", "aria-label": "Năm sinh", value: localStorage.getItem("zero.nam_sinh") || "", oninput() { const n = +this.value; if (n >= 1920 && n <= new Date().getFullYear()) { const [loai, ten] = conGiap(n); localStorage.setItem("zero.nam_sinh", n); doi({ lv_loai: loai }, `Tuổi ${ten}, là ${LOAI[loai].toLowerCase()}. Sinh trước Tết thì gõ năm liền trước.`); } } });
+  const nghe = h("select", { "aria-label": "Công việc", onchange() { const n = NGHE[this.value]; if (n) doi({ lv_deo: n[1], lv_mon: n[2], nghe: this.value }, "Đã mang đồ nghề. Câu mẫu và cách giúp cũng theo nghề này."); else doi({ nghe: "" }, ""); } }, h("option", { value: "" }, "Chọn công việc"), Object.entries(NGHE).map(([k, n]) => h("option", { value: k, selected: window.giaoDien?.dat.nghe === k }, n[0])));
   return h("div", { class: "giong-toi" }, h("label", {}, h("span", { class: "nho" }, "Năm sinh"), nam), h("label", {}, h("span", { class: "nho" }, "Công việc"), nghe));
 }
 
@@ -30,7 +31,8 @@ export function theNo(ten) {
   let b = banNgauNhien();
   const o = h("div", { class: "no-o", "aria-hidden": "true" }), cau = h("p", { class: "no-ten", role: "status" });
   const lam = (chu) => { gd.doi(b); no(o, b); cau.textContent = chu || `${ten} vừa nở ra ${LOAI[b.lv_loai].toLowerCase()}. Đây là Zero của riêng ${anh()}.`; };
+  const nutLui = h("button", { type: "button", class: "nut nut-chu", hidden: true }, "Lấy lại bạn cũ");
   lam();
   return h("section", { class: "the-no", "aria-label": "Zero vừa nở" }, o, h("div", { class: "khoi" }, cau, h("p", { class: "nho" }, `Muốn giống ${anh()} hơn thì cho biết tuổi và nghề. Đổi lúc nào cũng được, chỉ cần nói: “cho Zero thành mèo đội nón lá”.`),
-    giongToi((moi, chu) => { b = { ...b, ...moi }; lam(chu); }), h("div", { class: "hang" }, nut("Nở bạn khác", () => { b = banNgauNhien(b); lam(); }, { bt: "thu_lai" }))));
+    giongToi((moi, chu) => { b = { ...b, ...moi }; lam(chu); }), h("div", { class: "hang" }, nut("Nở bạn khác", () => { const cu = b; b = banNgauNhien(b); lam(); nutLui.hidden = false; nutLui.onclick = () => { b = cu; lam("Đã lấy lại bạn cũ."); nutLui.hidden = true; }; }, { bt: "thu_lai" }), nutLui)));
 }

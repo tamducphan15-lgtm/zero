@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 
 from .. import kho, theo_lich
 from ..duong import ai, bo
-from . import bang_viec, khach, team, viec_toi
+from . import bang_viec, doc_thu, khach, team, viec_toi
 
 # cuoi: lần cuối người này làm gì trên trang. vang: họ rời đi lúc nào trước lần quay lại gần nhất
 BANG_CHUNG = ["CREATE TABLE bs_mat(nguoi TEXT PRIMARY KEY, cuoi TEXT NOT NULL, vang TEXT NOT NULL)"]
@@ -109,7 +109,7 @@ def hom_nay(b: str, nguoi: str) -> dict:
     hom, (ds, xong) = f"{nay:%Y-%m-%d}", _muc_hom_nay(b, nguoi, nay)
     ke = kho.mot(b, "SELECT ma, ten, kieu, lan_toi luc FROM viec WHERE nguoi=? AND xoa=0 AND bat=1 AND lan_toi>? AND lan_toi<? ORDER BY lan_toi LIMIT 1", nguoi, nay.isoformat(timespec="seconds"), (nay + timedelta(days=1)).isoformat(timespec="seconds"))
     ke = ke and {"ma": ke["ma"], "ten": ke["ten"], "kieu": ke["kieu"], "gio": ke["luc"][11:16], "mai": ke["luc"][:10] > hom}
-    return {"so": len(ds), "xong": len(xong), "ke": ke, "ds": [{"ma": m["ma"], "loai": m["loai"], "ten": m["ten"], "gio": (m["han"] or "")[11:16], "tre": _tre(m, nay), "qua": m["qua"], "chuoi": m.get("chuoi", 0)}
+    return {"so": len(ds), "xong": len(xong), "ke": ke, "ds": [{"ma": m["ma"], "loai": m["loai"], "ten": m["ten"], "gio": (m["han"] or "")[11:16], "tre": _tre(m, nay), "qua": m["qua"], "co_ghi": m["loai"] == "hen" and bool(m.get("ghi_chu")), "chuoi": m.get("chuoi", 0)}
                                                          for m in ds[:DONG - bool(ke)]]}
 
 
@@ -132,4 +132,4 @@ def ban(n: dict = Depends(ai), b: str = Depends(bo)):
     vang = _doc_mat(n["ma"], nay)[1]
     can = bang_viec._can(b, n["ma"], kho.doc(b, bang_viec._GAN, n["ma"]))
     vua = vua_lam(b, n["ma"], vang or (nay - LAN_DAU).isoformat(timespec="seconds"), {c["lan"] for c in can if c.get("lan")})
-    return {"can": can_bam(b, n["ma"], can), "khach": khach_doi(b), "hom": hom_nay(b, n["ma"]), "vua": vua}
+    return {"can": can_bam(b, n["ma"], can), "khach": khach_doi(b), "hom": hom_nay(b, n["ma"]), "vua": vua, "sau": doc_thu.de_sau(b, n["ma"])}

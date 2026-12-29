@@ -54,7 +54,9 @@ export function taoKhungChat(ds, diToi) {
   const choGhim = () => dem0 + cachDinh(ghim) + lech - HO; // theo bố cục, không theo mắt: lúc đang trượt vẫn đúng
   const veDem = () => { const c = ghim?.isConnected ? Math.max(0, Math.ceil(choGhim() + cuon.clientHeight - dem0 - trong.offsetHeight)) : 0; if (dem.offsetHeight !== c) dem.style.height = c + "px"; };
   const hienXuong = () => { nutXuong.hidden = bam || conLai() < 80; nutXuong.classList.toggle("con-chu", cung.size > 0); };
-  const veCuoi = () => { cuon.scrollTop = cuon.scrollHeight; cuoi = cuon.scrollTop; nutXuong.hidden = true; };
+  // Về đáy. Có thẻ đang đợi mà cao hơn màn thì dừng ở đầu thẻ: đáy là hàng nút, đầu mới là điều phải đọc trước
+  const dauThe = () => { const the = cuon.querySelector(".the-hoi"); return the ? cuon.scrollTop + the.getBoundingClientRect().top - cuon.getBoundingClientRect().top - 64 : Infinity; };
+  const veCuoi = () => { cuon.scrollTop = Math.min(cuon.scrollHeight, dauThe()); cuoi = cuon.scrollTop; nutXuong.hidden = true; };
   let yen = false; // người chưa tự cuộn kể từ lúc ghim: thứ gì phía trên cao thêm thì câu ghim vẫn ở đúng chỗ
   const veGhim = () => { cuon.scrollTop = choGhim(); cuoi = cuon.scrollTop; };
   const theo = () => { if (!cuon.clientHeight) return; /* đang ở trang khác: giữ chỗ cuộn */ veDem(); if (bam) veCuoi(); else { if (yen && ghim?.isConnected) veGhim(); hienXuong(); } };

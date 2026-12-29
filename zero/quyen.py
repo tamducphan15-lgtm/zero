@@ -276,7 +276,7 @@ async def qua_cua(l: "luot.Luot", cong_cu: str, tham_so: dict) -> tuple[str, dic
     cam = _chan(l.bo_nao, l.nguoi, l.cac_cg, ten)
     if cam and cho[1]:
         gan_harness.cua(l.bo_nao).ket_qua(cho[1], cam, loi=True)
-    return cam, tham_so, cho[1]
+    return cam, gan_harness.tach_biet(tham_so)[0], cho[1]
 
 
 def ra_ngoai(bo_nao: str, b: dict) -> bool:
@@ -349,6 +349,7 @@ async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | Non
 
 async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) -> tuple[str, dict, str]:
     """`hoi_quyen`, kèm mã của việc trong sổ harness khi nó ra khỏi máy."""
+    tham_so, nen_biet = gan_harness.tach_biet(tham_so)
     ten_that, ts_that = ket_noi.mo_goi(cong_cu, tham_so)
     doc = muc(l) == "doc"
     if doc and cong_cu in ("Write", "Edit", "NotebookEdit", "Bash"):
@@ -388,7 +389,7 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
         tu_do = NAC[v.muc].ten == NAC["lam"].ten or v.noi or canh == "lich_tu"
         q = await asyncio.to_thread(canh_giu.xin, gan_harness.phien(l), l.ma, ma, ten_that, khoa.che(ts_that, l.bi_mat), kenh=kenh, ung_dung="toan_quyen" if tu_do else "de_xuat",
                                     muc_cua=nguoi_quen.muc_cua(l.bo_nao, l.goc.nguoi["ma"], ung), luon_hoi=v.hoi or muc(l) == "de_xuat" or canh in ("nen", "lich_hoi"), lich=bool(l.goc.lan), da_duyet=canh == "lich_tu", co_nguoi=canh == "chat", nhac=nhac, ten=ten_ai,
-                                    ai=l.goc.nguoi["ma"], quy_dinh=gan_harness.quy_dinh(l), tim_tep=lambda chu: gan_harness.tim_tep(l.bo_nao, chu))
+                                    ai=l.goc.nguoi["ma"], quy_dinh=gan_harness.quy_dinh(l), tim_tep=lambda chu: gan_harness.tim_tep(l.bo_nao, chu), nen_biet=nen_biet)
         if q.kieu == "chan":
             return f"CHƯA làm: {q.ly}.", tham_so, ""
         can_bam, can_cu, soan = q.kieu == "hoi", re.sub(r"\bbạn\b", xung_ho.anh(l.goc.nguoi), q.ly), json.dumps(ts_that, sort_keys=True)  # `soan`: người sửa lời trên thẻ thì tham số bị thay tại chỗ, nên giữ bản Zero soạn để so

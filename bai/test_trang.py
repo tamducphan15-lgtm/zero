@@ -485,6 +485,7 @@ def test_linh_vat_khong_de_len_nut_hay_chu_ca_luc_mo_menu(p, tam, cuoc_khach, ro
             p.locator(".lv-nut").click()
             expect(p.locator(".lv-menu.mo")).to_be_visible()
             p.wait_for_timeout(250)
+            p.wait_for_function("() => new Promise((xong) => { const o = () => JSON.stringify(document.querySelector('.lv-menu').getBoundingClientRect()), cu = o(); setTimeout(() => xong(cu === o()), 120); })")  # trang vừa về thêm dữ liệu thì bảng còn dịch chỗ
             assert p.evaluate(DE) == [], (ben, tu, trang, "đang mở menu")
             p.keyboard.press("Escape")
 
@@ -691,7 +692,8 @@ def test_trang_ung_dung_loc_bang_hang_vien_nhieu_qua_thi_vao_thuc_don_them(p):
     expect(loc.get_by_role("button", name="Tất cả")).to_have_attribute("aria-pressed", "true")
     p.get_by_role("button", name="Thêm ứng dụng khác").click()
     expect(p.get_by_role("dialog").get_by_role("textbox")).to_be_focused()
-    p.get_by_role("dialog").get_by_role("textbox").fill(json.dumps({"mcpServers": {"Sổ quán": {"command": sys.executable, "args": [str(Path(__file__).with_name("may_mcp.py"))]}}}))
+    p.get_by_role("dialog").get_by_text("Nâng cao: dán mã nối của hãng").click()
+    p.get_by_role("dialog").locator(".o-dan").fill(json.dumps({"mcpServers": {"Sổ quán": {"command": sys.executable, "args": [str(Path(__file__).with_name("may_mcp.py"))]}}}))
     p.get_by_role("dialog").get_by_role("button", name="Nối", exact=True).click()
     the = p.locator(".ung-dung", has_text="Sổ quán")
     expect(the).to_be_visible(timeout=20_000)
@@ -1347,7 +1349,7 @@ def test_nguoi_it_quyen_thay_quy_dinh_o_the_cua_tri_nho(trinh_duyet, dia_chi, nh
 
 def test_doi_hinh_qua_trung_thi_con_tro_vao_muc_linh_vat(p):
     p.get_by_role("button", name=re.compile("^Tài khoản Tâm")).press("Enter")
-    p.get_by_role("link", name="Đổi hình quả trứng").press("Enter")
+    p.get_by_role("link", name="Đổi linh vật").press("Enter")
     expect(p.get_by_role("heading", name="Linh vật")).to_be_focused()
 
 

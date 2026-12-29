@@ -104,19 +104,43 @@ def moi(tam, trinh_duyet, dia_chi):  # noqa: F811
     t.context.close()
 
 
-def test_nguoi_moi_duoc_mach_gui_bang_gia_va_vien_mau_la_viec_cua_tiem(moi):
+@pytest.fixture
+def nghe(tam):
+    yield lambda ma: tam.goi("PATCH", "/api/giao-dien", nghe=ma)
+    tam.goi("PATCH", "/api/giao-dien", nghe="")
+
+
+def test_cau_mau_va_loi_mach_theo_cong_viec(moi, nghe):
+    """Chưa biết nghề thì câu nào ai cũng dùng được. Chọn nghề ở thẻ nở là câu mẫu đổi ngay, và Zero biết nghề khi trả lời."""
+    from zero.mang import giao_dien
+    chao, vien = moi.locator(".chao-dau"), moi.locator(".goi-y li")
+    expect(vien.first).to_have_text("Tóm tắt một tệp")
+    expect(chao).to_contain_text("Gửi một tệp đang làm dở")
+    moi.evaluate("window.giaoDien.doi({ nghe: 'so_sach' })")
+    expect(vien.first).to_have_text("Soát bảng công nợ")
+    expect(chao).to_contain_text("chỉ ra dòng lệch")
+    expect(chao).to_have_count(1)
+    ma = moi.evaluate("fetch('/api/toi').then((r) => r.json()).then((d) => d.nguoi)")
+    assert "làm nghề kế toán" in giao_dien.loi_dan("", ma)
+
+
+def test_nguoi_ban_hang_moi_duoc_mach_gui_bang_gia_va_vien_mau_la_viec_cua_tiem(moi, nghe):
+    nghe("bep")
+    moi.reload()
     chao = moi.locator(".chao-dau")
     expect(chao).to_contain_text("Chụp menu hay gửi bảng giá, từ đó Zero trả lời đúng giá của tiệm.")
     expect(chao).not_to_contain_text("Ứng dụng")
     expect(moi.locator(".goi-y li")).to_have_text(["Gửi menu, bảng giá", "Kéo khách buổi chiều", "Trả lời khách chê", "Lập bảng chi tiêu"])
     (kho.thu_muc_tep(moi.nao) / "gia.txt").write_text("Bạc xỉu 32.000", "utf-8")
     moi.reload()
-    expect(moi.locator(".goi-y li").first).to_have_text("Tóm tắt một tệp")
+    expect(moi.locator(".goi-y li").first).to_have_text("Gửi menu, bảng giá")
     expect(chao).to_contain_text("Ứng dụng")
 
 
 @pytest.mark.parametrize("nut", ["Gửi bảng giá", "Gửi menu, bảng giá"])
-def test_bam_vien_can_tep_thi_mo_cho_chon_tep_huy_thi_o_soan_nhu_cu(moi, nut):
+def test_bam_vien_can_tep_thi_mo_cho_chon_tep_huy_thi_o_soan_nhu_cu(moi, nghe, nut):
+    nghe("bep")
+    moi.reload()
     o = moi.locator(".soan textarea")
     o.fill("đang gõ dở")
     with moi.expect_file_chooser() as cho:

@@ -626,6 +626,13 @@ def ds_thu_muc(b: str = Depends(bo)):
     return sorted((t for t, _ in _moi_tep(_goc(b), thu_muc=True)), key=kho.bo_dau)
 
 
+@router.get("/api/tep/gan-day")
+def gan_day(b: str = Depends(bo)):
+    """Năm tệp mới sửa nhất ở mọi thư mục, trừ ghi chú Wiki: người dùng nhớ vừa làm gì, không nhớ nó nằm đâu."""
+    ds = sorted(((e.stat().st_mtime, ten, e.stat().st_size) for ten, e in _moi_tep(_goc(b), thu_muc=False) if not ten.lower().endswith(".md")), reverse=True)[:5]
+    return [{"duong": ten, "thu_muc": False, "co": co, "luc": luc} for luc, ten, co in ds]
+
+
 @router.get("/api/tep/tim")
 def tim(q: str, trong: str = "ten", b: str = Depends(bo)):
     """`ten`: mọi từ đều có trong đường dẫn, từ nằm ngay ở tên thì lên trước. `chu`: mọi từ đều có trong nội dung, kể cả Excel, Word, PowerPoint, PDF."""

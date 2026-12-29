@@ -3,7 +3,7 @@ import { h, congTac, bao, nut } from "../dom.js";
 import { lay, phien } from "../goi.js";
 import { trungPhang } from "../linh-vat/phang.js";
 import { DO, LOAI, MON, TINH, VO, batTat, cacDo, cacMon } from "../linh-vat/nhan-vat.js";
-import { banNgauNhien, giongToi } from "../linh-vat/no.js";
+import { banDangCo, banNgauNhien, giongToi } from "../linh-vat/no.js";
 import { aoLinhVat } from "../linh-vat/mat.js";
 import { nghe, nhip } from "../linh-vat/nhip.js";
 import { chonAnh } from "../giao-dien/anh.js";
@@ -98,7 +98,7 @@ export const caiDat = [{ ten: "Linh vật", thu: 1, tu: "hình dáng khuôn mặ
     const a = ao(), dang = document.activeElement?.closest?.("#linh-vat") && document.activeElement, cu = dang && [dang.name, dang.value, dang.dataset.nhom];
     goc.replaceChildren(h("div", { class: "ud-dau" }, h("p", { class: "nho" }, `Zero của riêng ${anh()}. Nét mặt đổi theo việc đang làm. Bấm vào nó để mở menu nhanh, kéo để đổi chỗ.`), congTac(bat(), "Hiện linh vật", (b) => gd.doi({ lv: b ? "bat" : "tat" }))),
       h("div", { class: "lv-xem" }, trungPhang({ ...a, co: 190 }), h("div", { class: "khoi" }, h("p", { class: "no-ten" }, moTa(a)), kyNiem, giong, cauDoi,
-        h("div", { class: "hang" }, nut("Nở bạn khác", () => { gd.doi(banNgauNhien(gd.dat)); cauDoi.textContent = ""; than?.nay(5); }, { bt: "thu_lai" }), chonAnh("linh_vat", `Dùng ảnh của ${anh()}`, true)))),
+        h("div", { class: "hang" }, nut("Nở bạn khác", () => { const cu = banDangCo(); gd.doi(banNgauNhien(gd.dat)); cauDoi.textContent = ""; than?.nay(5); bao("Đã nở bạn khác.", { hoanTac: () => gd.doi(cu) }); }, { bt: "thu_lai" }), chonAnh("linh_vat", `Dùng ảnh của ${anh()}`, true)))),
       h("div", { class: "kd-dong lv-nhom", role: "group", "aria-label": "Phần muốn đổi" }, NHOM.map(([m, ten]) => h("button", { type: "button", "data-nhom": m, "aria-pressed": String(m === nhomMo), onclick: () => { nhomMo = m; ve(); } }, ten))),
       nhom(NHOM.find((n) => n[0] === nhomMo), a), ...(bat() && itDong() ? [h("p", { class: "nho" }, "Máy đang bật Giảm chuyển động nên linh vật đứng yên, chỉ đổi nét mặt.")] : []));
     if (cu?.[2]) goc.querySelector(`[data-nhom=${cu[2]}]`)?.focus();

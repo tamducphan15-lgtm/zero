@@ -25,6 +25,8 @@ MAU_LV = {"cam": "cam", "kem": "kem trắng", "bien": "xanh biển", "la": "xanh
 # tên: (câu người đọc, các giá trị được chọn kèm chữ người đọc). Trống là chọn tự do.
 MUC = {"tong": ("Tông màu", {"toi": "tối", "sang": "sáng", "may": "tự động"}), "mau": ("Màu nhấn", MAU), "co": ("Cỡ chữ", {"nho": "nhỏ", "vua": "vừa", "lon": "lớn", "rat_lon": "rất lớn"}),
        "ten": ("Tên", None), "tieng": ("Âm thanh", {"bat": "bật", "tat": "tắt"}), "mui_gio": ("Múi giờ", {"": "theo máy", **MUI_GIO}), "tien": ("Tiền tệ", {"": "không đặt", **{t: t for t in TIEN}}),
+       "nghe": ("Công việc", {"so_sach": "kế toán, tài chính", "van_phong": "văn phòng, hành chính", "ban_hang": "bán hàng, chăm khách", "y_te": "y tế, sức khoẻ", "day_hoc": "dạy học, nghiên cứu", "bep": "bếp, quán ăn", "ky_thuat": "kỹ thuật, công trình",
+                               "sang_tao": "thiết kế, chụp ảnh", "vuon": "trồng trọt, làm vườn", "nhac": "âm nhạc, biểu diễn", "the_thao": "thể thao"}),
        "lv": ("Linh vật", {"bat": "hiện", "tat": "ẩn"}), "lv_loai": ("Zero là con gì", {"ga": "gà con", "meo": "mèo", "gau": "gấu", "cao": "cáo", "tho": "thỏ", "cu": "cú", "rong": "rồng con", "may": "người máy", "chuot": "chuột", "trau": "trâu", "ho": "hổ", "ran": "rắn", "ngua": "ngựa", "de": "dê", "khi": "khỉ", "cho": "chó", "heo": "heo"}),
        "lv_mau": ("Màu của con vật", MAU_LV),
        "lv_deo": ("Zero đeo gì", {"khong": "không đeo gì", "kinh": "kính", "tai_nghe": "tai nghe", "no": "nơ", "mu": "mũ len", "hoa": "bông hoa", "non_la": "nón lá", "dau_bep": "mũ đầu bếp", "bao_ho": "mũ bảo hộ", "kinh_ram": "kính râm", "vuong_mien": "vương miện", "tot_nghiep": "mũ tốt nghiệp"}),
@@ -135,7 +137,8 @@ def goi(l, ten_cong_cu: str, a: dict) -> str:
 
 def loi_dan(bo_nao: str, nguoi: dict) -> str:
     d = cua(nguoi["ma"])
-    dong = [f"- Tính nết {nguoi['ten']} chọn cho bạn: {MUC['lv_tinh'][1][d['lv_tinh']]}. {TINH[d['lv_tinh']]} Chỉ ở lời trò chuyện, không ở tệp hay thư soạn hộ. Lúc báo lỗi, tin xấu hay việc gấp thì không đùa." if d.get("lv_tinh") in TINH else "",
+    dong = [f"- {nguoi['ten']} làm nghề {MUC['nghe'][1][d['nghe']]}. Lấy ví dụ, chữ dùng và cách trình bày quen với nghề đó. Đừng giảng lại điều người trong nghề đã biết." if d.get("nghe") else "",
+            f"- Tính nết {nguoi['ten']} chọn cho bạn: {MUC['lv_tinh'][1][d['lv_tinh']]}. {TINH[d['lv_tinh']]} Chỉ ở lời trò chuyện, không ở tệp hay thư soạn hộ. Lúc báo lỗi, tin xấu hay việc gấp thì không đùa." if d.get("lv_tinh") in TINH else "",
             f"- {nguoi['ten']} đặt tên cho bạn là {d['ten']}. Nói về mình thì dùng tên này." if d.get("ten") else "",
             f"- Tiền không nói rõ loại nào thì hiểu là {TIEN[d['tien']]}." if d.get("tien") else "",
             f"- {nguoi['ten']} sống theo giờ {MUI_GIO[d['mui_gio']]} ({d['mui_gio']}). Giờ họ nói là giờ ở đó. Lịch của Zero chạy theo giờ của máy: đổi giờ rồi mới đặt, và nói lại cả hai." if d.get("mui_gio") else ""]

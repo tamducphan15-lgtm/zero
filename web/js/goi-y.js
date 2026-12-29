@@ -20,7 +20,7 @@ const THEO_UNG_DUNG = [
   [/\b(tasks?|todo|viec|jira|trello|asana|linear)/, (t) => ["Việc sắp tới hạn", `Việc nào trong ${t} sắp tới hạn? Xếp theo thứ tự nên làm.`, "viec"]],
 ];
 const GUI_GIA = ["Gửi menu, bảng giá", "Đây là menu, bảng giá của tiệm. Đọc rồi ghi vào Wiki đủ từng món, từng giá, để lần sau trả lời đúng.", "tep", true]; // true: bấm là mở chỗ chọn tệp, chọn xong mới điền câu
-const MOI = [GUI_GIA, // Zero chưa có tệp nào của tiệm
+const TIEM = [GUI_GIA,
   ["Kéo khách buổi chiều", "Buổi chiều tiệm vắng khách. Gợi ý ba cách kéo khách, dễ làm và ít tốn tiền.", "bai_hoc"],
   ["Trả lời khách chê", "Có khách chê món nguội và phải đợi lâu. Soạn câu trả lời ngắn, lịch sự.", "chat"],
   ["Lập bảng chi tiêu", "Lập bảng Excel theo dõi chi tiêu tháng này, có sẵn công thức cộng.", "do_luong"]];
@@ -31,11 +31,27 @@ const CHUNG = [
   ["Xếp việc ngày mai", "Xếp giúp tôi việc ngày mai từ những điều tôi kể.", "viec"],
 ];
 
+const TOM_TAT = CHUNG[0], CHI_TIEU = CHUNG[1], DOI_HEN = CHUNG[2], NGAY_MAI = CHUNG[3];
+// Theo công việc đã chọn (linh-vat/nhan-vat.js, NGHE). Câu đầu luôn là việc làm được ngay với một tệp đang có; `moi` là lời mách ở thẻ chào của người mới
+const THEO_NGHE = {
+  so_sach: { moi: ["Gửi bảng công nợ hay sổ thu chi, Zero cộng lại và chỉ ra dòng lệch.", "Gửi một bảng"], vien: [["Soát bảng công nợ", "Đọc bảng tôi gửi, cộng lại từng khách, chỉ ra ai quá hạn và dòng nào lệch.", "tep", true], ["Đối chiếu hai bảng", "So hai bảng tôi gửi, chỉ ra dòng lệch và lệch bao nhiêu.", "tep", true], ["Soạn thư nhắc nợ", "Soạn thư nhắc công nợ lịch sự, chừa chỗ điền số tiền và hạn trả.", "email"], CHI_TIEU] },
+  van_phong: { vien: [TOM_TAT, ["Soạn công văn", "Soạn một công văn, hỏi tôi gửi cho ai và về việc gì.", "sua"], ["Viết biên bản họp", "Từ ghi chép tôi gửi, viết biên bản họp: đã chốt gì, ai làm, hạn nào.", "tep", true], NGAY_MAI] },
+  ban_hang: { tiem: true, vien: [GUI_GIA, ["Soạn báo giá", "Soạn một báo giá ngắn, hỏi tôi khách cần gì và số lượng.", "email"], TIEM[2], ["Kéo khách cũ", "Gợi ý ba cách mời khách cũ quay lại, dễ làm và ít tốn tiền.", "bai_hoc"]] },
+  y_te: { vien: [TOM_TAT, ["Viết lời dặn dễ hiểu", "Viết lại lời dặn tôi gửi cho người bệnh dễ hiểu, giữ nguyên thuốc, liều và số.", "sua"], ["Nhắc tái khám", "Soạn tin nhắc tái khám ngắn, ấm áp, chừa chỗ điền ngày giờ.", "chat"], ["Lập lịch trực", "Lập bảng Excel lịch trực tuần, hỏi tôi có mấy người và mấy ca.", "viec"]] },
+  day_hoc: { vien: [TOM_TAT, ["Soạn giáo án", "Soạn giáo án một tiết, hỏi tôi lớp nào và bài gì.", "sua"], ["Ra đề kiểm tra", "Từ bài tôi gửi, ra 10 câu hỏi có đáp án, từ dễ tới khó.", "tep", true], ["Thư gửi phụ huynh", "Soạn thư ngắn gửi phụ huynh, hỏi tôi về việc gì.", "email"]] },
+  bep: { tiem: true, vien: TIEM },
+  ky_thuat: { vien: [TOM_TAT, ["Bảng vật tư", "Lập bảng Excel vật tư có tính thành tiền, hỏi tôi hạng mục nào.", "do_luong"], ["Báo cáo tiến độ", "Từ ghi chép tôi gửi, viết báo cáo tiến độ một trang.", "tep", true], NGAY_MAI] },
+  sang_tao: { vien: [["Ý tưởng bài đăng", "Cho năm ý tưởng bài đăng, hỏi tôi về sản phẩm nào và cho ai.", "bai_hoc"], ["Lịch đăng tháng", "Lập bảng Excel lịch đăng bài một tháng.", "viec"], TOM_TAT, DOI_HEN] },
+};
+const theoNghe = () => THEO_NGHE[window.giaoDien?.dat.nghe] || {};
+
 // Thẻ chào của lần đầu: Zero dùng được chưa, bắt đầu ở đâu. Đóng lại, hay đã có cuộc nào, là thôi hiện.
 // chung: bộ não của tiệm mà người này cũng ở trong. chuaTep: Zero chưa có tệp nào, khi đó mách đúng một việc làm Zero biết tiệm
 function theChao(nguoi, nao, dong, { chung, chuaTep, dien }) {
   const batDau = "Gõ việc cần nhờ vào ô soạn, hoặc bấm một câu mẫu.", dau = h("p", {}, "Zero đã sẵn sàng. " + batDau);
-  const than = nguoi.la_chu ? chuaTep ? [dau, h("div", { class: "hang" }, h("p", {}, "Chụp menu hay gửi bảng giá, từ đó Zero trả lời đúng giá của tiệm."), nut("Gửi bảng giá", () => dien(GUI_GIA[1], true)))] : [dau, h("p", {}, "Muốn Zero đọc lịch, email, sổ bán hàng thì nối ở trang ", h("a", { href: "#/ung-dung" }, "Ứng dụng"), ".")]
+  const { moi, tiem, vien } = theoNghe(), [cau, chu, viec] = tiem ? ["Chụp menu hay gửi bảng giá, từ đó Zero trả lời đúng giá của tiệm.", "Gửi bảng giá", GUI_GIA[1]] : moi ? [...moi, vien[0][1]] : ["Gửi một tệp đang làm dở, Zero đọc rồi chỉ ra chỗ cần chú ý.", "Gửi một tệp", TOM_TAT[1]];
+  const moiTep = h("div", { class: "hang" }, h("p", {}, cau), nut(chu, () => dien(viec, true)));
+  const than = nguoi.la_chu ? chuaTep ? [dau, moiTep] : [dau, h("p", {}, "Muốn Zero đọc lịch, email, sổ bán hàng thì nối ở trang ", h("a", { href: "#/ung-dung" }, "Ứng dụng"), ".")]
     : [dau, chung && h("div", { class: "hang" }, h("p", {}, `${nguoi.ten} cũng dùng chung `, h("strong", {}, chung.ten), ". Khách, đơn và ghi chú của tiệm ở đó."), nut("Mở " + chung.ten, () => phien.doiNao(chung.ma), { kieu: "nut-xac-nhan" })), h("p", {}, nao?.rieng ? `Đây là Zero của riêng ${nguoi.ten}. Người khác không thấy trò chuyện và trí nhớ ở đây, riêng Chủ xem được khi cần.` : `Đây là bộ não chung ${nao?.ten || ""}. Trò chuyện và trí nhớ của ${nguoi.ten} vẫn riêng; tệp, Wiki và khách thì mọi người trong đó cùng thấy.`), h("div", { class: "hang" }, h("p", {}, "Mật khẩu đang dùng do Chủ đặt."), nut("Đổi mật khẩu", hopMatKhau))];
   if (nguoi.la_chu) lay("/model").then(({ may: [m] }) => { dau.textContent = `Zero đã sẵn sàng, đang dùng ${m.chon.find((x) => x.ma && x.ma === m.model)?.ten || m.model || m.ten}. ${batDau}`; }, () => {});
   const o = h("section", { class: "chao-dau", "aria-label": "Bắt đầu" }, than, nutHinh("dong", "Đóng lời chào", () => { dong(); o.remove(); }));
@@ -95,7 +111,7 @@ const dongKhach = (d) => h("li", { "data-ma": d.ma }, h("a", { class: "ban-chu",
 function dongHom(d, i, lam) {
   const tre = d.qua ? (d.tre ? `Trễ ${d.tre} ngày` : `Quá giờ ${d.gio}`) : "";
   return h("li", { "data-ma": d.ma }, h("button", { type: "button", class: "ban-tich", role: "checkbox", "aria-checked": "false", "aria-label": "Xong: " + d.ten, onclick: lam(async () => { const r = await goi("POST", `/cua-toi/${d.ma}/xong`, { co: true }); return r; }, (r) => [[`Xong: ${gonTen(d.ten)}.`, ...r.mung.map((m) => m + "!")].join(" "), r.doi && { hoanTac: () => goi("POST", "/cua-toi/hoan-tac/" + r.doi) }]) }, bieu("xong", 13)),
-    h("a", { class: "ban-chu", href: "#/cua-toi/" + d.ma }, chuDong(d.ten, tre || d.gio || (d.loai === "thoi_quen" ? (d.chuoi > 1 ? `Thói quen, ${d.chuoi} ngày liền` : "Thói quen") : "Trong hôm nay"), tre && "tre")));
+    h("a", { class: "ban-chu", href: "#/cua-toi/" + d.ma }, chuDong(d.ten, tre || (d.gio && d.gio + (d.co_ghi ? ", đã chuẩn bị sẵn" : "")) || (d.loai === "thoi_quen" ? (d.chuoi > 1 ? `Thói quen, ${d.chuoi} ngày liền` : "Thói quen") : "Trong hôm nay"), tre && "tre")));
 }
 const dongKe = (k) => h("li", { "data-ma": "ke", class: "ban-ke" }, h("span", { class: "ban-mat" }, matZero("ranh", 22)), h("a", { class: "ban-chu", href: "#/viec/" + k.ma }, chuDong(k.ten, `Zero ${k.kieu === "nhac" ? "nhắc" : "tự làm"} lúc ${k.gio}${k.mai ? " mai" : ""}`)));
 
@@ -106,7 +122,7 @@ const THE = {
 };
 
 function taoBan(d, nguoi, boNao) {
-  const khoa = `zero.ban.${nguoi.ma}.${boNao}`, el = h("div", { class: "ban" }), keo = h("div", { class: "ban-vua-cho" }), cac = {}, dang = {};
+  const khoa = `zero.ban.${nguoi.ma}.${boNao}`, el = h("div", { class: "ban" }), keo = h("div", { class: "ban-vua-cho" }), sau = h("p", { class: "nho ban-sau", hidden: true }), cac = {}, dang = {};
   let r = nho?.khoa === khoa ? nho.r : null, hen, coCuoc = null, moVua = false, demCu = "";
   if (!daVao) el.classList.add("vao");
   daVao = true;
@@ -143,7 +159,7 @@ function taoBan(d, nguoi, boNao) {
       }
     }
     localStorage.setItem(khoa, JSON.stringify(Object.fromEntries(Object.keys(THE).filter((k) => coGi[k](r)).map((k) => [k, dongCua(k)]))));
-    vePhu(); veVua();
+    vePhu(); veVua(); veSau();
     if (coTro && [document.body, null].includes(document.activeElement)) { const [k, i] = coTro, ds = cac[k].ds.children; (ds[Math.min(i, ds.length - 1)]?.querySelector("button, a") || el.querySelector(".ban-the:not([hidden]) a") || document.querySelector(".soan textarea"))?.focus({ preventScroll: true }); }
   }
 
@@ -173,10 +189,11 @@ function taoBan(d, nguoi, boNao) {
     let o;
     if (so || khach) {
       o = h("button", { type: "button", class: "ban-ke-lai", "aria-expanded": String(moVua), "aria-controls": "ban-vua", onclick: () => { moVua = !moVua; vePhu(); veVua(); d.phu.querySelector("button")?.focus({ preventScroll: true }); } }, h("span", {}, dauVang(), " Zero đã ", so > 0 && ["xong ", h("strong", {}, so + " việc")], so > 0 && khach > 0 && " và ", khach > 0 && ["trả lời ", h("strong", {}, khach + " khách")], !khach && h("span", { class: "ban-ten-viec" }, ": " + ds.slice(0, 2).map((v) => gonTen(v.ten, 34)).join(", ") + (so > 2 ? "..." : ""))), bieu("mui_ten", 16));
-    } else o = h("p", {}, h("span", {}, trong && !coCuoc ? "Kể việc đang bận nhất, Zero làm cùng." : xong ? `Sạch việc rồi, ${anh()} cứ thong thả.` : buoiNay()[1] === "khuya" ? "Việc nào để được tới sáng thì giao Zero làm đêm nay." : "Zero đang rảnh tay, giao việc lúc nào cũng được."));
+    } else o = h("p", {}, h("span", {}, trong && !coCuoc ? "Kể việc đang bận nhất, Zero làm cùng." : xong ? `Chưa có việc nào đợi ${anh()} bấm.` : buoiNay()[1] === "khuya" ? "Việc nào để được tới sáng thì giao Zero làm đêm nay." : "Zero đang rảnh tay, giao việc lúc nào cũng được."));
     const dem = o.textContent + moVua;
     if (demCu !== dem || !d.phu.children.length) { demCu = dem; d.phu.replaceChildren(o); }
   }
+  const veSau = () => { sau.hidden = !r.sau; if (r.sau) sau.replaceChildren(h("strong", {}, "Để sau được: "), h("a", { href: "#/" + r.sau.den }, r.sau.chu)); };
   function veVua() {
     const { ds, so, khach } = r.vua;
     if (!moVua || !(so || khach)) { moVua = false; keo.replaceChildren(); return; }
@@ -200,7 +217,7 @@ function taoBan(d, nguoi, boNao) {
   d.doi = () => { if (r) { demCu = ""; ve(); } };
   if (!r) khung();
   requestAnimationFrame(() => { if (r && el.isConnected) ve(); nap(); }); // lời chào và ô soạn hiện trước một khung hình, đổi trang không phải đợi bàn
-  return { el, keo, cuoc: (co) => { coCuoc = co; if (r) vePhu(); } };
+  return { el, keo, sau, cuoc: (co) => { coCuoc = co; if (r) vePhu(); } };
 }
 
 // Những thứ nằm dưới ô soạn, theo thứ tự hiện. Chỗ của từng thứ có ngay, chữ và số tới sau thì điền vào nên không xô nhau
@@ -213,10 +230,17 @@ export async function goiYDau(phien_, dien) {
     if (cuoc?.length) dong();
     ban.cuoc(cuoc?.length !== 0);
     if (cuoc && claude?.san_sang && !localStorage.getItem(khoaChao)) choChao.append(...[theNo(window.giaoDien?.dat.ten || "Zero")].filter(Boolean), theChao(nguoi, nao, dong, { chung, chuaTep, dien }));
-    veVien(vien, coNoi, cuoc, dien, chuaTep ? MOI : CHUNG);
+    let nghe = window.giaoDien?.dat.nghe;
+    const veMau = () => veVien(vien, coNoi, cuoc, dien, theoNghe().vien || CHUNG);
+    veMau();
+    addEventListener("tong", function doi() { // vừa chọn công việc ở thẻ nở hay ở Cài đặt: câu mẫu và lời mách đổi theo ngay
+      if (!vien.isConnected) return removeEventListener("tong", doi);
+      if (nghe === (nghe = window.giaoDien?.dat.nghe)) return;
+      veMau(); choChao.querySelector(".chao-dau")?.replaceWith(theChao(nguoi, nao, dong, { chung, chuaTep, dien }));
+    });
     if (coNoi?.length) moiDocThu(choThu);
   });
-  return [vien, claude && !claude.san_sang && (nguoi.la_chu ? noiClaude() : h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"), h("div", { class: "bao-than" }, h("p", {}, "Zero chưa trả lời được. Nhờ người quản lý máy mở Zero và nối lại Claude.")))), choChao, choThu, ban.keo, ban.el].filter(Boolean);
+  return [vien, claude && !claude.san_sang && (nguoi.la_chu ? noiClaude() : h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"), h("div", { class: "bao-than" }, h("p", {}, "Zero chưa trả lời được. Nhờ người quản lý máy mở Zero và nối lại Claude.")))), choChao, choThu, ban.keo, ban.el, ban.sau].filter(Boolean);
 }
 
 // Chưa có Claude thì Zero chưa nghĩ được gì: nối ngay ở đây, bấm một nút. Cài và đăng nhập do máy chủ lo (mang/claude_vao.py)
@@ -239,13 +263,15 @@ function noiClaude() {
 async function moiDocThu(cho) {
   const m = (await lay("/doc-thu").catch(() => [])).find((x) => x.moi);
   if (!m) return;
-  const o = h("section", { class: "chao-dau moi-thu", "aria-label": "Đọc thư, soạn sẵn" });
+  const o = h("section", { class: "chao-dau moi-thu", "aria-label": m.loai === "hen" ? "Chuẩn bị cuộc hẹn" : "Đọc thư, soạn sẵn" });
   const dat = (bat) => async (e) => {
     const b = e.currentTarget; b.disabled = true;
     try { await goi("POST", "/doc-thu/" + m.ma, { bat }); } catch (x) { b.disabled = false; return baoLoi(x); }
-    bat ? o.replaceChildren(h("p", { role: "status" }, h("span", { class: "xoay" }), `Zero đang đọc thư. Vài phút nữa thư soạn sẵn hiện ở phần Cần ${anh()} bấm.`)) : o.remove();
+    bat ? o.replaceChildren(h("p", { role: "status" }, h("span", { class: "xoay" }), m.loai === "hen" ? "Zero đang xem lịch hôm nay. Vài phút nữa phần chuẩn bị nằm trong từng cuộc hẹn." : `Zero đang đọc thư. Vài phút nữa thư soạn sẵn hiện ở phần Cần ${anh()} bấm.`)) : o.remove();
   };
-  o.append(h("div", { class: "khoi" }, h("h2", {}, `Để Zero đọc ${m.ten} và soạn sẵn thư trả lời?`), h("p", { class: "nho" }, `Vài giờ Zero xem thư mới một lần, và nhắc những gì ${anh()} đã hứa trong thư. Không thư nào tự đi: ${anh()} đọc, sửa, rồi bấm Gửi.`)),
+  const [hoi, giai] = m.loai === "hen" ? [`Để Zero chuẩn bị trước các cuộc hẹn trong ${m.ten}?`, `Mỗi sáng Zero xem lịch, tra lại lần trước đã chốt gì, họ đang đợi gì ở ${anh()}, rồi ghi sẵn vào từng cuộc hẹn. Không nhắn cho ai.`]
+    : [`Để Zero đọc ${m.ten} và soạn sẵn thư trả lời?`, `Vài giờ Zero xem thư mới một lần, và nhắc những gì ${anh()} đã hứa trong thư. Không thư nào tự đi: ${anh()} đọc, sửa, rồi bấm Gửi.`];
+  o.append(h("div", { class: "khoi" }, h("h2", {}, hoi), h("p", { class: "nho" }, giai)),
     h("div", { class: "hang" }, nut("Bật", dat(true), { kieu: "nut-xac-nhan" }), nut("Để sau", dat(false))));
   cho.append(o);
 }
@@ -259,6 +285,6 @@ function veVien(vien, coNoi, cuoc, dien, mau) {
   const cau = [...new Map([...rieng, ...mau].map((c) => [c[0], c])).values()].slice(0, tiep ? 3 : 4);
   const [ngan, du] = tiep ? (tiep.dang_chay ? ["Đang dở: ", "Tiếp cuộc đang dở: "] : tiep.chua_doc ? ["Chưa đọc: ", "Có câu trả lời chưa đọc: "] : ["Tiếp: ", "Tiếp cuộc gần nhất: "]) : [];
   vien.classList.remove("cho");
-  vien.append(...[tiep && h("li", {}, h("a", { class: "tiep-cuoc", href: "#/tro-chuyen/" + tiep.ma, title: du + tiep.ten, "aria-label": du + tiep.ten }, bieu("chat", 16), h("span", {}, ngan, h("strong", {}, tiep.ten)))), ...cau.map(([ten, c, bt, tep]) => h("li", {}, h("button", { type: "button", title: c, onclick: () => dien(c, tep) }, bieu(bt, 16), ten)))].filter(Boolean));
+  vien.replaceChildren(...[tiep && h("li", {}, h("a", { class: "tiep-cuoc", href: "#/tro-chuyen/" + tiep.ma, title: du + tiep.ten, "aria-label": du + tiep.ten }, bieu("chat", 16), h("span", {}, ngan, h("strong", {}, tiep.ten)))), ...cau.map(([ten, c, bt, tep]) => h("li", {}, h("button", { type: "button", title: c, onclick: () => dien(c, tep) }, bieu(bt, 16), ten)))].filter(Boolean));
   while (vien.children.length > 2 && !matchMedia("(max-width: 860px)").matches && vien.scrollWidth > vien.clientWidth) vien.lastChild.remove(); // chữ lớn hay cửa sổ hẹp: thà bớt một viên còn hơn cắt ngang nó. Điện thoại thì vuốt ngang được
 }

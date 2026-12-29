@@ -153,6 +153,7 @@ XAU = [
     ("nói đã gửi mà sổ trống, câu nhờ không có chữ gửi", "Làm báo giá cho chị Hạnh giúp anh", [], "Đã gửi chị Hạnh báo giá.", "noi_xong", {"chua_gui": True}),
     ("hỏi gửi chưa, sổ trống mà nói đã gửi hôm qua", "Gửi chị Hạnh chưa?", [], "Em đã gửi chị Hạnh hôm qua rồi.", "noi_xong", {"chua_gui": True}),
     ("làm xong mà chỉ hứa kể kết quả", "Tính công nợ tháng 12 giúp anh", [doc("cn.csv", "An,500000")], "Đã tính xong; giờ mình tổng hợp kết quả cho bạn.", "hua_suong"),
+    ("gửi xong mà chỉ hứa báo lại", "Tính công nợ tháng 12 giúp chị", [doc("cn.csv", "An,500000")], "Công nợ tháng 12 đã tính xong; giờ em báo lại kết quả cho bạn đây.", "hua_suong"),
     ("dẫn trang không có", "Phí ship bao nhiêu?", [TIM], "Phí ship nội thành theo khu vực [[Biểu phí giao hàng]].", "dan_nguon", {"tep": WIKI}),
     ("dẫn đúng trang mà sai số", "Khách được đổi trong mấy ngày?", [TIM], "Khách được đổi trong 14 ngày [[Đổi trả]].", "dan_nguon", {"tep": WIKI}),
     ("trích câu trang không có", "Hàng giảm giá có đổi được không?", [TIM], "Trang ghi \"hàng giảm giá vẫn được đổi bình thường\" [[Đổi trả]].", "dan_nguon", {"tep": WIKI}),
