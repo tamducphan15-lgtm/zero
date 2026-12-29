@@ -94,7 +94,7 @@ def test_sang_trang_khac_roi_ve_cuoc_dang_chay_thi_khong_tai_lai(p, tam):  # noq
     sang(p, ht)
     expect(p.locator(".viec-dai .nho").first).to_have_text("5 trên 6 mục")
     p.evaluate("location.hash = '#/tep'")
-    expect(p.locator(".dau-trang h1")).to_have_text("Tệp")
+    expect(p.locator(".dau-trang h1")).to_have_text("Tài liệu")
     hoi = []
     p.on("request", lambda r: hoi.append(r.url) if f"/hoi-thoai/{ht}" in r.url else None)
     sang(p, ht)

@@ -184,7 +184,7 @@ async function veHop(than, con) {
     if (!theoDiaChi) history[ma && tuDs ? "pushState" : "replaceState"](ma && tuDs ? { khDs: 1 } : history.state, "", "#/khach" + (ma ? "/" + ma : ""));
     xemTruoc = !!truoc; if (ma) moSan = false;
     if (ma && ma === cu) { mo.that(); dauDs = ""; return nap(); } // đúng cuộc đang mở sẵn: giữ nguyên, chỉ tính là đã mở
-    if (!ma && st.ma && laChuot()) veDong = st.ma;
+    veDong = !ma && st.ma && laChuot() ? st.ma : ""; // mở lại một cuộc trước khi danh sách kịp về thì dòng đó thôi giành con trỏ của ô trả lời
     st.ma = ma; mo?.thoi(); theDay.hidden = true; xemDay();
     khung.classList.toggle("co-cuoc", !!ma);
     oPhai.replaceChildren();

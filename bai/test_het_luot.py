@@ -201,7 +201,7 @@ def test_di_trang_khac_roi_ve_thi_dong_ho_dung_ngay_va_chay_tiep(p, tam, tmp_pat
     lau = p.locator(".dang-chay .nho")
     expect(lau).to_have_text(re.compile(r"[5-9] giây"))
     p.evaluate("location.hash = '#/tep'")
-    expect(p.locator(".dau-trang h1")).to_have_text("Tệp")
+    expect(p.locator(".dau-trang h1")).to_have_text("Tài liệu")
     p.wait_for_timeout(4000)
     sang(p, ht)
     expect(lau).to_be_visible()

@@ -18,7 +18,7 @@ def test_them_ghi_chu_la_go_ngay_noi_toi_ghi_chu_khac_va_xong_thi_doc(p):  # noq
     p.keyboard.press("Enter")
     o = p.get_by_role("textbox", name="Nội dung")
     expect(o).to_be_focused()
-    expect(p.locator(".ben [aria-current]")).to_have_text("Wiki")
+    expect(p.locator(".ben [aria-current]")).to_have_text("Tài liệu")
     o.press_sequentially("Bán thêm [[ca phe")
     expect(p.locator(".tep-goi-ten li").first).to_have_text("Cà phê muối")
     o.press("Enter")
@@ -326,19 +326,17 @@ def ghi_chu_noi_vong(tam, so=12):
 def mo_do_thi(p):
     p.add_init_script(KHUNG_VE)
     p.reload()
-    p.locator('.muc[data-trang="wiki"]').evaluate("(e) => e.click()")
+    p.evaluate("location.hash = '#/do-thi'")
     p.wait_for_function("khungVe.length > 20")
 
 
-def test_bam_wiki_la_do_thi_the_dau_roi_toi_moi_ghi_chu(p, tam):  # noqa: F811
+def test_tep_wiki_do_thi_chia_se_nam_chung_o_tai_lieu(p, tam):  # noqa: F811
     ghi_chu_noi_vong(tam)
-    p.locator(".nhom-ten", has_text="Bộ não").click()
-    p.locator(".ben").get_by_role("link", name="Wiki", exact=True).click()
+    p.locator(".ben").get_by_role("link", name="Tài liệu", exact=True).click()
     the = p.locator(".the-trang a")
-    expect(the).to_have_text(["Đồ thị", "Mọi ghi chú"])
-    expect(p.locator(".the-trang [aria-current]")).to_have_text("Đồ thị")
-    expect(p.locator(".do-thi.dt-san")).to_be_visible()
-    the.last.click()
+    expect(the).to_have_text(["Tệp", "Wiki", "Đồ thị", "Chia sẻ"])
+    expect(p.locator(".the-trang [aria-current]")).to_have_text("Tệp")
+    the.nth(1).click()
     p.locator(".wiki-ds a", has_text="Mục 3").first.click()
     expect(p.get_by_role("heading", name="Mục 3")).to_be_visible()
     p.get_by_role("link", name="Xem trong đồ thị").click()
@@ -367,7 +365,7 @@ def test_nut_dau_ghi_chu_dua_ve_dung_noi_vua_mo_no(p, tam):  # noqa: F811
     expect(ve).to_have_text("Đồ thị")
     ve.click()
     expect(p.locator(".do-thi.dt-san")).to_be_visible()
-    p.locator(".the-trang a", has_text="Mọi ghi chú").click()
+    p.locator(".the-trang a", has_text="Wiki").click()
     vien(p.get_by_role("group", name="Lọc ghi chú"), "Khác").click()
     p.locator(".wiki-ds a", has_text="Một mình").click()
     expect(ve).to_have_text("Mọi ghi chú")
@@ -384,7 +382,7 @@ def test_do_thi_mo_ra_la_du_moi_cham_va_dung_yen(p, tam):  # noqa: F811
         assert all(hien == tong for hien, tong, *_ in khung), khung[0][:2]
         assert len({(may, cho) for *_, may, cho in khung}) == 1
         cho = khung[0][3]
-    p.locator(".the-trang a", has_text="Mọi ghi chú").click()
+    p.locator(".the-trang a", has_text="Wiki").click()
     p.evaluate("khungVe.length = 0")
     p.locator(".the-trang a", has_text="Đồ thị").click()
     p.wait_for_function("khungVe.length > 5")

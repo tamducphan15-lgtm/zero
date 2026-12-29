@@ -61,7 +61,7 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
     cuocMoi(); if (dungCho) dien();
   }
   const THEM_TU = { khach: "khách đang đợi chưa trả lời tin nhắn hộp thư" }; // màn chào đã là lệnh "Cuộc trò chuyện mới" nên không đứng thêm ở đây dưới tên Trò chuyện
-  const cacTrang = trang.filter((t) => t.ma !== "tro-chuyen").map((t) => { const phu = trang.find((m) => m.ma === t.trong)?.ten; return { hinh: t.bt, ten: t.ten, phu: phu === t.ten ? null : phu, lam: di("#/" + t.ma), tu: [t.tu, THEM_TU[t.ma]].filter(Boolean).join(" "), ta: t.ta }; }), caiDat = mucCaiDat().map((c) => ({ ...c, hinh: "cai_dat", lam: di("#/" + c.den) }));
+  const cacTrang = trang.filter((t) => t.ma !== "tro-chuyen").map((t) => { const phu = trang.find((m) => m.ma === t.trong)?.ten; return { hinh: t.bt, ten: t.ten, phu: phu === t.ten ? null : phu, lam: () => { t.mo?.(); di("#/" + t.ma)(); }, tu: [t.tu, THEM_TU[t.ma]].filter(Boolean).join(" "), ta: t.ta }; }), caiDat = mucCaiDat().map((c) => ({ ...c, hinh: "cai_dat", lam: di("#/" + c.den) }));
   // Tên từng ứng dụng nối được: bấm là mở hộp nối của nó
   const cacUngDung = trang.some((t) => t.ma === "ung-dung") ? lay("/ung-dung/kho").then((r) => r.map((m) => ({ ud: m, ten: m.ten, phu: "Ứng dụng", tu: m.ten_khac, lam: di("#/ung-dung/" + m.ma) })), () => []) : [];
   // Người và việc: hỏi máy chủ sau khi ô đã hiện, gõ thì lọc tại chỗ. Trang nào người này không mở được thì thôi

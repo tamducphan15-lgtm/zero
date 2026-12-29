@@ -4,6 +4,17 @@ Trợ lý AI riêng của anh Tâm và vài người thân, chạy trên máy an
 
 **Ưu tiên (câu 310):** làm đúng việc, tự giỏi lên, dễ dùng, nối ứng dụng linh hoạt. Bảo mật chỉ giữ năm thứ ghi ở đầu `THIET-KE.md`.
 
+## Bốn nguyên tắc xuyên suốt
+
+1. **Một ứng dụng đóng gói được.** Agent-harness và Zero là một. Ai cũng tải về, cài một lệnh, chạy localhost trên máy mình, như Javis cài từ repo của Minh Quý. Không kèm dữ liệu riêng của ai.
+2. **Cho người không thạo công nghệ.** Họ giỏi chuyên môn, muốn dùng AI, nhưng không giỏi thiết lập, không hiểu AI vận hành ra sao và không có thời gian học.
+3. **Trải nghiệm xuất sắc:** dễ hiểu, gọn gàng, hợp lý.
+4. **Theo Claude, gom điều hay nhất** của Claude chat, Cowork, Projects, Claude Code và Claude Duet vào một công cụ.
+
+Thước đo mỗi luồng: trọn vẹn, dễ hiểu, gọn gàng, ấn tượng, theo đúng thứ tự đó. Tính năng mới không thành mục mới trên thanh bên (`web/js/cho-dung.js`). Hệ nhìn đang có thì giữ. Mỗi chặng có agent `nguoi-van-phong` dùng thử bằng Playwright.
+
+## Khi viết
+
 - Đọc `THIET-KE.md` trước khi viết. Lời anh ở `tai-lieu/phong-van.md`, câu sau thắng câu trước. Giao diện theo `DESIGN.md`, `web/mau.css`.
 - **Trước khi cải thiện bất cứ phần nào (câu 337):** xem Claude, ChatGPT, Meta AI, Gemini, Grok làm phần đó thế nào, chọn cách tối ưu nhất cho Zero, ghi vào `tai-lieu/doi-chieu/<phần>.md`: từng ứng dụng làm gì (kèm nguồn, ngày xem, thấy tận mắt hay chỉ đọc tả), Zero lấy gì, bỏ gì, vì sao. Đã có ghi chép thì đọc lại, chỉ tra phần thiếu. Dáng chính vẫn theo Claude. Chỉ đọc trang công khai, không mở tài khoản của anh Tâm.
 - Chọn cách đơn giản nhất chạy được. Không thêm lớp chống tình huống chưa gặp.

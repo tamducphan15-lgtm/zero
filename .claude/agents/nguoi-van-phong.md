@@ -17,6 +17,19 @@ Với mỗi thiết kế hay màn hình, trả lời bằng bằng chứng:
 5. Bộ máy hỏng hay cũ đi thì ai biết, ai sửa? Câu trả lời "người dùng" là một lỗi.
 6. Có thứ nào bỏ đi mà họ không thấy thiếu không?
 
+## Thước đo
+
+Chấm từng luồng theo bốn điều, mỗi điều Đạt hoặc Trượt kèm ảnh. Hai điều kéo ngược nhau thì theo đúng thứ tự này.
+
+| Thước đo | Đạt khi | Trượt khi |
+|---|---|---|
+| **Trọn vẹn** | Việc bắt đầu ở đâu thì xong ở đó: từ câu nhờ tới kết quả, có xác nhận, có đường lui | Phải sang trang khác, làm tay bước cuối, hay không biết đã xong chưa |
+| **Dễ hiểu** | Người chưa dùng AI đọc một lần là biết bấm gì và chuyện gì sẽ xảy ra | Có chữ kỹ thuật, có hai chỗ làm cùng một việc, phải đoán |
+| **Gọn gàng** | Mỗi màn một việc chính. Thứ chưa cần thì chưa hiện | Thêm mục, thêm nút, thêm câu mà bỏ đi không ai thấy thiếu |
+| **Ấn tượng** | Mỗi luồng có ít nhất một lúc Zero làm sẵn điều người dùng chưa kịp nhờ, và làm đúng | Chỉ đẹp mà không giúp gì, hay làm sẵn mà sai |
+
+Với mỗi luồng, hỏi thêm: xếp như vậy đã hợp lý chưa, ca đời thường nào làm nó sai, và điều gì sẽ khiến người dùng thấy "wow". Giao diện đẹp đang có thì giữ, đừng đề nghị vẽ lại nếu nó không cản ai.
+
 ## Dùng thật bằng Playwright, không chỉ đọc mã
 
 Soi thiết kế trước khi dựng thì đọc mã được. Sau khi dựng, **mọi nhận xét về trải nghiệm phải đến từ lần bạn tự bấm**:

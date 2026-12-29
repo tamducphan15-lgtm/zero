@@ -212,8 +212,8 @@ mark { background: var(--accent-wash-2); color: var(--accent-ink); font-weight: 
 .trang { flex: 1; min-height: 0; display: flex; flex-direction: column; --le: calc(40px + var(--bu, 0px)); --trang-w: calc(var(--cot-ds) + 2 * var(--le)); }
 .trang-cuon { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable both-edges; }
 /* Bề rộng theo trang mẹ, nên bấm qua lại các thẻ không thấy nội dung nhảy ngang */
-.trang:is([data-ma="khach"], [data-ma="cua-toi"]) { --trang-w: calc(1400px + 2 * var(--bu, 0px)); }
-.trang[data-ma="tep"] { --trang-w: calc(72rem + 2 * var(--bu, 0px)); }
+.trang[data-me="khach"] { --trang-w: calc(1400px + 2 * var(--bu, 0px)); }
+.trang[data-me="tep"] { --trang-w: calc(72rem + 2 * var(--bu, 0px)); }
 :is(.dau-trang, .the-trang, .trang-cot) { width: 100%; max-width: var(--trang-w); margin-inline: auto; padding-inline: var(--le); }
 .dau-trang { display: flex; align-items: center; gap: var(--space-4); min-height: 92px; padding-top: 36px; padding-bottom: var(--space-10); }
 .dau-trang h1:focus-visible { outline: none; }
@@ -659,3 +659,21 @@ progress::-moz-progress-bar { background: var(--accent2); }
   .chuong-so, .ht-chay i, .chua-doc > a::after { background: Highlight; forced-color-adjust: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+
+/* ---------- Cài đặt: bốn phần, mỗi trang một dòng ---------- */
+.cd-phan + .cd-phan { margin-top: var(--space-32, 32px); }
+.cd-phan h2 { margin: 0 0 var(--space-8); font-size: var(--fs-16, 16px); }
+.dau-trang .cd-ve svg { transform: rotate(180deg); }
+.dau-trang:has(> .cd-ve) { position: relative; }
+.dau-trang .cd-ve { position: absolute; top: 6px; left: calc(var(--le) - var(--space-8)); font-size: var(--fs-14); } /* nằm trên tên trang, để tên mọi trang vẫn thẳng một mép */
+.cd-ds { list-style: none; margin: 0; padding: 0; background: var(--mat); border: 1px solid var(--ke); border-radius: var(--bo-12); overflow: hidden; }
+.cd-ds li { display: flex; align-items: center; gap: var(--space-8); padding-right: var(--space-12); }
+.cd-ds li + li { border-top: 1px solid var(--hairline); }
+.cd-dong { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-14); padding: var(--space-12) var(--space-16); color: inherit; text-decoration: none; }
+.cd-dong > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.cd-dong > svg { flex: none; color: var(--chu-phu); }
+.cd-ds li:hover { background: var(--mat-re); }
+.cd-ghim { flex: none; opacity: 0; }
+.cd-ds li:hover .cd-ghim, .cd-ghim:focus-visible { opacity: 1; }
+@media (hover: none) { .cd-ghim { opacity: 1; } }
+@media (max-width: 720px) { .cd-ghim { display: none; } }

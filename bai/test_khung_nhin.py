@@ -567,7 +567,7 @@ def test_may_nay_quay_lai_thi_co_so_ngay(p):  # noqa: F811
 
 # ---------- gọi tên, tìm, tương phản, vùng chạm ----------
 def test_tro_chuyen_mot_ten_mot_noi(p, trinh_duyet, dia_chi, mit):  # noqa: F811
-    p.locator(".cac-muc .muc").first.click()
+    p.goto("/#/cac-cuoc")
     expect(p.locator(".dau-trang h1")).to_have_text("Trò chuyện")
     expect(p).to_have_title(re.compile("Trò chuyện · Zero$"))
     p.keyboard.press("Control+k")

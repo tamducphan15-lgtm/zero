@@ -178,6 +178,7 @@ def test_dien_thoai_ngan_keo_bang_chon_va_loc_deu_dong_bang_nut_lui(dt):
     dt.get_by_role("button", name="Mở danh sách").tap()
     dt.locator(".nut-nguoi").tap()
     expect(dt.locator(".menu-nguoi")).to_be_visible()
+    dt.wait_for_function("history.state?.nac === 2")  # bảng hiện trước khi trình duyệt báo là đã mở: tay người không lùi kịp trong khoảng đó
     lui(dt)
     expect(dt.locator(".menu-nguoi")).to_be_hidden()
     assert dt.evaluate("document.body.classList.contains('mo-ngan')")
@@ -189,8 +190,8 @@ def test_dien_thoai_ngan_keo_bang_chon_va_loc_deu_dong_bang_nut_lui(dt):
     assert not dt.evaluate("document.body.classList.contains('mo-ngan')") and dt.evaluate(dung_yen)
     # Từ ngăn kéo sang trang khác: lùi về đúng trang cũ, ngăn vẫn đóng
     dt.get_by_role("button", name="Mở danh sách").tap()
-    dt.locator(".cac-muc").get_by_role("link", name="Của tôi").tap()
-    expect(dt.locator(".trang")).to_have_attribute("data-ma", "cua-toi")
+    dt.locator(".cac-muc").get_by_role("link", name="Tài liệu").tap()
+    expect(dt.locator(".trang")).to_have_attribute("data-ma", "tep")
     dt.wait_for_timeout(250)
     lui(dt)
     assert dt.evaluate("location.hash") == "#/viec" and not dt.evaluate("document.body.classList.contains('mo-ngan')")
