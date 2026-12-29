@@ -235,7 +235,7 @@
 .the-hoi :is(.tham-so, .the-noi) { padding: var(--space-10) var(--space-14); background: var(--mat-re); border-radius: var(--bo-10); }
 .loi-gui { display: flex; flex-direction: column; gap: var(--space-12); }
 .loi-gui .o > label { font-size: var(--fs-13); color: var(--text2); }
-.loi-gui textarea { resize: none; overflow: hidden; line-height: 1.5; }
+.loi-gui textarea { field-sizing: content; resize: none; overflow: hidden; line-height: 1.5; }
 .the-hoi .nut { min-width: 96px; }
 .nut-dong-y { min-width: 112px !important; }
 .nut-dong-y:disabled { opacity: 1; }
@@ -574,3 +574,4 @@ th[aria-sort="ascending"] .xep-cot svg { transform: rotate(180deg); }
 .bang-ud-dong small.can { color: var(--warn-ink); }
 .bang-ud-dong .bang-ud-vao { flex: none; padding: 0 var(--space-10); font-size: var(--fs-13); color: var(--chu-phu); text-decoration: underline; text-underline-offset: 3px; }
 .bang-ud > .bang-ud-noi { border-top: 1px solid var(--ke); border-radius: 0 0 var(--radius-6) var(--radius-6); margin-top: var(--space-4); }
+.viec-tiep { display: flex; flex-wrap: wrap; gap: var(--space-8); margin: var(--space-12) 0; }

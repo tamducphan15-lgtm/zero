@@ -183,8 +183,8 @@ async def goi(l, ten: str, a: dict) -> str:
     if not doi:
         return f"Đang đúng mức đó rồi, không phải đổi.\n{ke(khop)}"
     if m == "toan_quyen" or any(d["muc"] == "doc" for d in doi):  # siết lại thì làm luôn: người dùng vừa nói, và nhầm thì cũng không gửi nhầm cho ai
-        noi = ", ".join(f"{d['ten_ung']} (đang {muc.TEN.get(d['muc'], 'chưa chọn')})" for d in doi)
-        cho, ly = await luot.hien_the(l, f"Gửi cho {doi[0]['ten']}: đổi thành {muc.TEN[m]}?", "mcp__zero__muc_gui", {"Người": " ".join(dict.fromkeys(x for x in (doi[0]["ten"], doi[0]["hien"]) if x)), "Ở": noi, "Mức mới": muc.TEN[m]})
+        noi = ", ".join(d["ten_ung"] + (f" (đang {muc.TEN[d['muc']]})" if d["muc"] else "") for d in doi)
+        cho, ly = await luot.hien_the(l, f"Từ nay gửi cho {doi[0]['ten']}: {({'toan_quyen': 'gửi luôn, không hỏi', 'de_xuat': 'hỏi trước rồi mới gửi', 'doc': 'không gửi'})[m]}?", "mcp__zero__muc_gui", {"Người": " ".join(dict.fromkeys(x for x in (doi[0]["ten"], doi[0]["hien"]) if x)), "Ở": noi, "Mức mới": muc.TEN[m]})
         if not cho:
             return ly
     return "Đã đổi.\n" + ke([dat(l.bo_nao, l.nguoi, d["ung"], d["khoa"], m, d["hien"] or d["ten"], d["ten"] if d["hien"] else "") for d in doi])

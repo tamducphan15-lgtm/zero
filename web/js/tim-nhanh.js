@@ -81,12 +81,12 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
   const tiepTuc = ganDay().map((c) => ({ hinh: "chat", ten: c.ten || "Cuộc trò chuyện mới", phu: ngayGio(c.luc, { gon: true }), lam: di("#/tro-chuyen/" + encodeURIComponent(c.ma)) }));
   const d = dangMo = h("dialog", { class: "tim-nhanh", "aria-label": "Tìm nhanh", onclose: () => { d.remove(); lopDong(); }, onclick: (e) => { if (e.target === d) d.close(); } }, o, khung, chan, dem);
   const KHONG = "Không thấy gì khớp";
-  let muc = [], dong = [], i = 0, lan = 0, hen, bamSom = 0; // bamSom: Enter lúc máy chủ chưa tìm xong, có dòng đầu tiên là chọn
+  let muc = [], dong = [], i = 0, lan = 0, hen, bamSom = 0, mangMang = []; // mangMang: cuộc chỉ trúng vài từ, đứng dưới lời mời hỏi Zero nên Enter không bao giờ tự mở nhầm. // bamSom: Enter lúc máy chủ chưa tìm xong, có dòng đầu tiên là chọn
   const chon = (x) => { d.close(); x.lam(); };
   const danhDau = () => { muc[i] ? o.setAttribute("aria-activedescendant", muc[i].id) : o.removeAttribute("aria-activedescendant"); muc.forEach((b, j) => { b.setAttribute("aria-selected", String(i === j)); if (i === j) b.scrollIntoView({ block: "nearest" }); }); };
   function ve(nhom, xong = true) {
     const chu = o.value.trim();
-    if (xong && chu && !nhom.some(([, ds]) => ds.length)) nhom = [[KHONG, [{ hinh: "chat", ten: `Hỏi Zero: ${chu}`, lam: () => vaoSoan(chu) }]]];
+    if (xong && chu && !nhom.some(([, ds]) => ds.length)) nhom = [[KHONG, [{ hinh: "chat", ten: `Hỏi Zero: ${chu}`, lam: () => vaoSoan(chu) }]], ["Có thể là", mangMang]];
     const giu = i && dong[i]; // đã bấm mũi tên tới dòng nào thì kết quả tới sau không làm nhảy dòng đó
     dong = nhom.flatMap(([, ds]) => ds); i = Math.max(0, dong.indexOf(giu));
     khung.replaceChildren(...nhom.filter(([, ds]) => ds.length).flatMap(([ten, ds]) => [h("h3", {}, ten), ...ds.map((x) => h("button", { type: "button", role: "option", id: "tn-" + dong.indexOf(x), tabindex: "-1", onclick: () => chon(x) }, x.ud ? hinhUngDung(x.ud, 20) : bieu(x.hinh, 17), h("span", {}, x.ten), x.phu && h("small", {}, x.phu), x.doan && h("span", { class: "tn-doan" }, toChu(x.doan, x.khop, choTim))))]));
@@ -109,17 +109,26 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
     const q = thuong(o.value.trim()), nay = ++lan, tho = coDau(o.value.trim()); goDau = /[\u0300-\u036f]/.test(tho) || tho.includes("đ") ? tho : "";
     let khop = o.value.trim(); // tìm cuộc thì gửi nguyên chữ đang gõ, như trang Mọi cuộc; không ra gì mới bỏ chữ đệm ("duyệt bảng giá"), vì bỏ trước thì "đổi sữa" chỉ còn "sữa"
     const timCuoc = (chu) => lay("/hoi-thoai?tim=" + encodeURIComponent(chu)).catch(() => []);
+    // Nhớ mang máng: cả cụm không ra gì thì tìm từng từ, cuộc nào trúng nhiều từ hơn đứng trước
+    const timRoi = async () => {
+      const tu = [...new Set(khop.split(/\s+/).filter((x) => x.length > 1))].slice(0, 5); if (tu.length < 2) return [];
+      const dem = new Map(); (await Promise.all(tu.map(timCuoc))).forEach((r) => r.slice(0, 40).forEach((c) => { const x = dem.get(c.ma) || { c, n: 0 }; x.n++; dem.set(c.ma, x); }));
+      return [...dem.values()].filter((x) => x.n >= Math.ceil(tu.length / 2)).sort((a, b) => b.n - a.n).slice(0, 5).map((x) => x.c);
+    };
     const san = [["Trang", cacTrang], ["Trong Cài đặt", caiDat], ["Lệnh", viec]];
     clearTimeout(hen); hen = 0; i = 0; ve(q ? xep(san, q) : [["Tiếp tục", tiepTuc], ["Lệnh", viec], ["Trang", cacTrang.filter((t) => !t.phu)]], q.length < 2);
     if (q.length < 2) return;
     const [ungDung, nguoi, viecLam, khach, cuoc, tep] = await Promise.all([cacUngDung, cacNguoi, cacViec, co("khach") ? lay("/khach/cuoc?tim=" + encodeURIComponent(bot(q))).then((r) => r.ds, () => []) : [], timCuoc(khop).then((r) => (r.length || bot(q) === q ? r : timCuoc(khop = bot(q)))), lay("/tep/tim?trong=ten&q=" + encodeURIComponent(bot(q))).then(async ({ thay }) => (thay.length > 2 || q.length < 3 ? thay : [...new Map([...thay, ...(await lay("/tep/tim?trong=chu&q=" + encodeURIComponent(bot(q)))).thay.slice(0, 5)].map((x) => [x.duong, x])).values()]), () => [])]);
+    mangMang = [];
+    const roi = cuoc.length || tep.length ? [] : await timRoi();
     if (nay !== lan) return;
     const tuMay = (x) => { const k = hang({ ten: x.ten }, q); return { ...x, hang: k < 0 ? LONG - 1 : k + 0.5 }; }; // máy chủ đã tìm cả trong lời nhắn; tên khớp ngang nhau thì trang đứng trước
     let duoi = 0; // các cuộc giữ đúng thứ tự máy chủ xếp, như trang Mọi cuộc
     const tuCuoc = (c) => { const k = hang({ ten: c.ten }, q); duoi = Math.max(duoi, (c.tin || k < 0 ? LONG - 1 : (k % LECH_DAU) + 0.5) + (c.lech_dau ? LECH_DAU : 0)); return { hinh: "chat", ten: c.ten, phu: ngayGio(c.luc, { gon: true }), doan: c.doan, khop, hang: duoi, lam: di(`#/tro-chuyen/${c.ma}` + (c.tin ? `/${c.tin}?tim=${encodeURIComponent(khop)}` : "")) }; };
+    mangMang = roi.map(tuCuoc);
     ve(xep([...san, ["Khách", khach.slice(0, 6).map((k) => tuMay({ hinh: "khach", ten: k.ten || "Khách chưa có tên", phu: k.ai === "cho" ? "Đang đợi" : k.ten_kenh, lam: di("#/khach/" + k.ma) }))], ["Chuyên gia", nguoi], ["Việc", viecLam], ["Ứng dụng nối được", ungDung], ["Cuộc trò chuyện", cuoc.slice(0, 8).map(tuCuoc)],
       ["Ghi chú", tep.filter(laGhiChu).slice(0, 8).map((t) => tuMay({ hinh: "wiki", ten: t.duong.split("/").pop().slice(0, -3), phu: t.duong.split("/").slice(1, -1).join("/"), lam: di("#/wiki/" + encodeURIComponent(t.duong)) }))],
-      ["Tệp", tep.filter((t) => !laGhiChu(t)).slice(0, 8).map((t) => tuMay({ hinh: t.thu_muc ? "thu_muc" : "tep", ten: t.duong.split("/").pop(), phu: t.duong.split("/").slice(0, -1).join("/"), lam: di("#/tep/" + encodeURIComponent(t.duong)) }))]], q));
+      ["Tệp", tep.filter((t) => !laGhiChu(t)).slice(0, 8).map((t) => tuMay({ hinh: t.thu_muc ? "thu_muc" : "tep", ten: t.duong.split("/").pop(), phu: t.duong.split("/").slice(0, -1).join("/").replace(/^gui-len/, "Đã gửi lên"), lam: di("#/tep/" + encodeURIComponent(t.duong)) }))]], q));
   }
   o.addEventListener("input", () => { giuCo(); clearTimeout(hen); hen = setTimeout(tim, 90); });
   o.addEventListener("keydown", (e) => {

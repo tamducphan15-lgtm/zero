@@ -23,7 +23,7 @@ TAM={"ranh":dict(uMat=0,uMieng=1,uHa=.105,uRong=.15,tay="vin"),"chop":dict(uMat=
 TAY={"vin":((-.56,-.44,.92),(.56,-.44,.92)),"cam":((-.56,-.44,.92),(.27,-.40,1.02)),"go":((-.32,-.42,1.05),(.32,-.42,1.05)),"vay":((-.56,-.44,.92),(1.20,.34,.40)),"gio":((-1.20,.36,.34),(1.20,.36,.34)),"ma":((-.70,-.16,.84),(.70,-.16,.84))}
 DEO={"khong":0,"kinh":1,"tai_nghe":2,"no":3,"mu":4,"hoa":5,"non_la":6,"dau_bep":7,"bao_ho":8,"kinh_ram":9,"vuong_mien":10,"tot_nghiep":11}
 VO=["tron","sao","soc","hoa","tim","song","trong_dong"]
-MON=["khong","lap_top","may_tinh","ca_phe","sach","ong_nghe","dan","bong","cay","may_anh","dao","co_le"]
+MON=["khong","lap_top","may_tinh","ca_phe","sach","ong_nghe","dan","bong","cay","may_anh","dao","co_le","to_pho","chao","mic"]
 def so(loai,mau,tam="ranh",deo="khong",chi=0,vo="tron",mon="khong"): # chi: 0 cả con, 1 chỉ đồ đeo, 2 chỉ hoa văn vỏ, 3 chỉ món bên cạnh
     a,b,c,v,v2,m=map(x,MAU[mau]); t=dict(uHa=0,uRong=.1,uTai=0,uMay=0,uMayCao=-1,uMa=0,uNhin=(0,0),uDau=(0,0,0))|TAM[tam]; T=TAY[t.pop("tay")]
     if loai=="kem": pass

@@ -1,5 +1,6 @@
 """Phía Zero của việc mở và tắt: ghi lý do mỗi lần tắt cho người canh (`canh.py`) và cho lần mở sau, xin mở lại sau khi cập nhật, tắt hẳn bằng nút.
 Mở cùng máy: xem `may.dat_mo_cung`."""
+import asyncio
 import os
 import time
 
@@ -11,6 +12,9 @@ _ma = 0
 
 
 # ---------- tắt ----------
+GO_CUA = 30  # giây
+
+
 def ghi_ly_do(vi_sao: str, co_y: bool = False) -> None:
     """Ghi ngay lúc biết mình sắp tắt: vài giây nữa có thể không kịp. Lý do đầu tiên là lý do thật."""
     lan = canh.doc(kho.goc)
@@ -29,6 +33,24 @@ def _tat(ma: int, vi_sao: str) -> None:
     _ma = ma
     ghi_ly_do(vi_sao, co_y=True)
     may.should_exit = True
+
+
+async def giu_cong() -> None:
+    """Trên Windows, một kết nối rớt đúng lúc (hay gặp khi máy vừa thức dậy) làm Python đóng luôn cổng nghe: Zero còn chạy mà không trang nào vào được. Cứ nửa phút tự gõ cửa mình, đóng rồi thì mở lại, lượt đang chạy không mất."""
+    while True:
+        await asyncio.sleep(GO_CUA)
+        if not may or may.should_exit or not may.started:
+            continue
+        try:
+            _, ghi = await asyncio.wait_for(asyncio.open_connection("127.0.0.1", may.config.port), 5)
+            ghi.close()
+        except ConnectionRefusedError:
+            c = may.config
+            moi = await asyncio.get_running_loop().create_server(lambda: c.http_protocol_class(config=c, server_state=may.server_state, app_state=may.lifespan.state), "127.0.0.1", c.port, backlog=c.backlog)
+            may.servers.append(moi)
+            nhat_ky.ghi("", "Mở lại cổng nghe", f"cổng {c.port} đã bị đóng ngoài ý muốn", loi=True)
+        except (TimeoutError, OSError):
+            pass  # máy đang bận hay vừa thức: lần sau gõ lại
 
 
 def mo_lai() -> None:

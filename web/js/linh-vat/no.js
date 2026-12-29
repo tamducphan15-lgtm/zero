@@ -30,9 +30,10 @@ export function theNo(ten) {
   if (gd.dat.lv_loai) return null;
   let b = banNgauNhien();
   const o = h("div", { class: "no-o", "aria-hidden": "true" }), cau = h("p", { class: "no-ten", role: "status" });
+  const cac = [], ke = h("p", { class: "nho" }), veKe = () => { ke.textContent = `Muốn giống ${anh()} hơn thì cho biết tuổi và nghề. Đổi lúc nào cũng được, chỉ cần nói: “cho Zero thành mèo đội nón lá”.`; }; // cac: các bạn đã nở, để lùi từng bước
   const lam = (chu) => { gd.doi(b); no(o, b); cau.textContent = chu || `${ten} vừa nở ra ${LOAI[b.lv_loai].toLowerCase()}. Đây là Zero của riêng ${anh()}.`; };
-  const nutLui = h("button", { type: "button", class: "nut nut-chu", hidden: true }, "Lấy lại bạn cũ");
-  lam();
-  return h("section", { class: "the-no", "aria-label": "Zero vừa nở" }, o, h("div", { class: "khoi" }, cau, h("p", { class: "nho" }, `Muốn giống ${anh()} hơn thì cho biết tuổi và nghề. Đổi lúc nào cũng được, chỉ cần nói: “cho Zero thành mèo đội nón lá”.`),
-    giongToi((moi, chu) => { b = { ...b, ...moi }; lam(chu); }), h("div", { class: "hang" }, nut("Nở bạn khác", () => { const cu = b; b = banNgauNhien(b); lam(); nutLui.hidden = false; nutLui.onclick = () => { b = cu; lam("Đã lấy lại bạn cũ."); nutLui.hidden = true; }; }, { bt: "thu_lai" }), nutLui)));
+  const nutLui = h("button", { type: "button", class: "nut nut-chu", hidden: true, onclick: () => { b = cac.pop(); lam("Đã lấy lại bạn cũ."); nutLui.hidden = !cac.length; } }, "Lấy lại bạn cũ");
+  lam(); veKe(); addEventListener("doi-goi", () => { veKe(); lam(); });
+  return h("section", { class: "the-no", "aria-label": "Zero vừa nở" }, o, h("div", { class: "khoi" }, cau, ke,
+    giongToi((moi, chu) => { b = { ...b, ...moi }; lam(chu); }), h("div", { class: "hang" }, nut("Nở bạn khác", () => { cac.push(b); b = banNgauNhien(b); lam(); nutLui.hidden = false; }, { bt: "thu_lai" }), nutLui)));
 }

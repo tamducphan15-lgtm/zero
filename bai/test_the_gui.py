@@ -280,3 +280,25 @@ def test_thu_dai_thi_phai_thay_het_moi_co_nut_gui(p, tam, hop, rong, cao):  # no
     gui.click()
     tam.nghe(tin)
     assert len(hop()) == 1
+
+
+def test_da_cuon_toi_cuoi_thu_thi_man_dung_yen_ca_luc_go_them(p, tam, hop):  # noqa: F811
+    """Bấm Xem hết thư xong mà màn tự giật về đầu thì nút Gửi nằm sẵn dưới ngón tay, còn thư thì khuất."""
+    p.set_viewport_size({"width": 390, "height": 844})
+    ht, tin = tam.gui(cau(to="Chị Hà", text="\n".join(f"Dòng {i} của bảng công nợ." for i in range(26))))
+    doi_the(tam, ht)
+    p.goto("/#/tro-chuyen/" + ht)
+    the = p.locator(".the-hoi")
+    the.get_by_role("button", name="Xem hết thư").click()
+    expect(the.get_by_role("button", name="Gửi", exact=True)).to_be_visible()
+    cho = lambda: the.evaluate("(e) => Math.round(e.getBoundingClientRect().top)")  # noqa: E731
+    p.wait_for_timeout(700)
+    truoc = cho()
+    p.evaluate("document.querySelector('.the-hoi').parentElement.append(Object.assign(document.createElement('p'), { textContent: 'thêm một dòng' }))")  # nội dung đổi cao, như khi bước vừa xong
+    p.wait_for_timeout(400)
+    assert truoc < 0 and abs(cho() - truoc) < 5
+    o = the.get_by_role("textbox", name="Nội dung")
+    o.press("Control+End")
+    o.type("\nSố điện thoại 0900\nLan")
+    assert o.evaluate("(e) => e.getBoundingClientRect().bottom <= document.querySelector('.the-nut').getBoundingClientRect().top + 2")
+    tam.goi("POST", f"/api/tin/{tin}/dung")

@@ -1,7 +1,7 @@
 // Mỗi trang đứng ở đâu, xếp theo bước người dùng đang ở: nhờ việc, theo dõi việc, tìm lại tài liệu, trả lời khách. Còn lại nằm trong Cài đặt.
 // Trang mới không khai ở đây thì tự rơi vào "Nâng cao": thêm tính năng không bao giờ làm thanh bên dài ra.
 import { h, bieu, nut } from "./dom.js";
-import { anh } from "./xung-ho.js";
+import { anh, goiDung } from "./xung-ho.js";
 
 // nhom "lam": bày trên thanh bên. trong: là một thẻ ở đầu trang đó. phan: phần nào của Cài đặt
 const CHO = {
@@ -38,7 +38,7 @@ export function xepCho(ds) {
 export function trangTatCa(cacTrang, doi) {
   return (goc) => {
     const ve = () => goc.replaceChildren(...PHAN.map(([ma, ten]) => [ten, cacTrang().filter((t) => t.phan === ma).sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50))]).filter(([, ds]) => ds.length).map(([ten, ds]) => h("section", { class: "cd-phan" }, h("h2", {}, ten),
-      h("ul", { class: "cd-ds" }, ds.map((t) => h("li", {}, h("a", { href: "#/" + t.ma, class: "cd-dong" }, bieu(t.bt, 20), h("span", {}, h("strong", {}, t.ten), h("span", { class: "nho" }, (t.ta || "").split(/(?<=[.!?])\s/)[0]))),
+      h("ul", { class: "cd-ds" }, ds.map((t) => h("li", {}, h("a", { href: "#/" + t.ma, class: "cd-dong" }, bieu(t.bt, 20), h("span", {}, h("strong", {}, t.ten), h("span", { class: "nho" }, goiDung(t.ta || "").split(/(?<=[.!?])\s/)[0]))),
         nut(laGhim(t.ma) ? "Bỏ khỏi thanh bên" : "Để ở thanh bên", () => { datGhim(t.ma, !laGhim(t.ma)); doi(); ve(); }, { kieu: "nut-chu cd-ghim", "aria-label": `${laGhim(t.ma) ? "Bỏ khỏi" : "Để ở"} thanh bên: ${t.ten}` })))))));
     ve();
   };

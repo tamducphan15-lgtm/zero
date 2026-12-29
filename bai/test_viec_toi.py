@@ -7,7 +7,9 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import expect
 from test_telegram import TOKEN, doi, gan
+from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import kho, kiem, soat, theo_lich
 from zero.mang import viec_toi
@@ -325,3 +327,14 @@ def test_xem_kem_lich_ung_dung_chi_doc(tam, nao, monkeypatch):
     tam.goi("PATCH", "/api/cua-toi/cai", lich_ngoai="")
     kho.ghi(nao, "DELETE FROM cong_cu WHERE ket_noi='lichgia'")
     kho.ghi(nao, "DELETE FROM ket_noi WHERE ma='lichgia'")
+
+
+def test_dat_nhac_ma_may_chua_bao_duoc_thi_co_nut_bat_ngay_duoi_cau_tra_loi(p, tam):  # noqa: F811
+    """Nhắc 6 giờ sáng mà chỉ báo trong trang thì người không mở trang lỡ việc: nói ra và đưa nút bật ngay đó. Mọi việc cũng phải thấy lời nhắc này."""
+    ht = tam.goi("POST", "/api/hoi-thoai")["ma"]
+    ma = tam.goi("POST", f"/api/hoi-thoai/{ht}/tin", chu='zero viec_cua_toi {"lam": "them", "loai": "viec", "ten": "Lấy hàng sớm", "luc": "2030-01-02T06:00"}', tep=[])["tin_zero"]["ma"]
+    tam.nghe(ma)
+    p.goto("/#/tro-chuyen/" + ht)
+    expect(p.locator(".moi-bao")).to_contain_text("Tới giờ Zero")
+    p.goto("/#/viec")
+    expect(p.locator(".bv-cua-toi")).to_contain_text("tự làm")

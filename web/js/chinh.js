@@ -166,7 +166,7 @@ function dungKhung() {
 
   const veNao = () => {
     const ds = phien.toi.bo_nao, tenDang = ds.find((b) => String(b.ma) === phien.boNao)?.ten;
-    tenNao.textContent = tenNao.title = tenDang; nutNguoi.setAttribute("aria-label", `Tài khoản ${nguoi.ten}, bộ não ${tenDang}`);
+    tenNao.textContent = ds.length > 1 || !/^bộ não/i.test(tenDang) ? tenDang : "Tài khoản và cài đặt"; tenNao.title = tenDang; nutNguoi.setAttribute("aria-label", `Tài khoản ${nguoi.ten}, bộ não ${tenDang}`);
     dsNao.replaceChildren(h("h3", {}, "Bộ não"), ...ds.map((b) => { const day = String(b.ma) === phien.boNao; return h("button", { type: "button", class: "muc", "aria-pressed": String(day), title: b.ten, onclick: () => { if (!day) phien.doiNao(String(b.ma)); } }, h("span", {}, b.ten), day && bieu("xong", 16)); }), h("a", { class: "muc", href: "#/bo-nao" }, h("span", {}, "Quản lý các bộ não")));
   };
   veNao();

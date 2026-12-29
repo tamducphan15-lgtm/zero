@@ -35,7 +35,11 @@ class Canh:
         if phu:
             return Quyet("chan", "agent phụ không được gửi hay ghi gì ra ngoài. Trả kết quả về cho phiên chính")
         if loi := phep.pham(phep.chu_trong(vao), quy_dinh):
-            return Quyet("chan", "phạm quy định có khoá: " + "; ".join(loi) + ". Viết lại cho đúng quy định rồi gọi lại ngay")
+            bam = _bam(cong_cu, vao)
+            if not (co_nguoi and any(x["buoc"] == "cam" and x["bam"] == bam and x["phien"] == phien for x in self.so.dong())):
+                self.so.ghi("cam", bam=bam, phien=phien)
+                return Quyet("chan", "phạm quy định có khoá: " + "; ".join(loi) + ". Viết lại cho đúng quy định rồi gọi lại ngay. Chỉ khi người dùng vừa nói rõ là vẫn muốn gửi đúng như vậy lần này thì gọi lại y nguyên: thẻ sẽ hiện để chính họ bấm cho phép riêng một lần")
+            nhac = "\n".join(filter(None, [nhac, *(f"LƯU Ý: Trái điều bạn đã dặn: {phep.gon(_bo_khoa(d), 160)}. Bấm là cho phép riêng lần này, quy định vẫn giữ" for d in loi[:2])]))
         cam, kin = phep.nhay_cam(phep.chu_trong(vao))
         if cam:
             return Quyet("chan", f"trong nội dung có {', '.join(cam)}. Zero không gửi thứ này cho ai. Bỏ đi rồi gọi lại, và nói với người dùng là đã bỏ")
@@ -77,7 +81,7 @@ class Canh:
         the += ["LƯU Ý: Zero chưa rõ việc này tới tay ai. Xem kỹ trước khi bấm"] if chua_ro else []
         the += [f"{_goi(nhan[k], (ten or {}).get(k))}: {'có tên trong thứ vừa tra' if (d := self._tu_dau(k, nhan[k], ds, tim_tep, biet)).startswith(('KHÔNG', 'Zero KHÔNG')) and (ten or {}).get(k) else d}" for k in sorted(nhan)[:6] if nhan[k] != "?"]
         the += [_ke_gan(v) for v in gan] if not lap else []
-        chat = [phep.gon(re.sub(r"\[kh.{1,3}:.*?\]", "", d), 160) for q in quy_dinh for d in phep.tuyet_doi(q)]
+        chat = [phep.gon(_bo_khoa(d), 160) for q in quy_dinh for d in phep.tuyet_doi(q)]
         ngo = [d for d in "\n".join(the).split("\n") if d.startswith("LƯU Ý") or "KHÔNG THẤY" in d]
         the.insert(0, f"Nên xem kỹ trước khi bấm: có {len(ngo)} điều cần để ý." if ngo else "Nên gửi: đã biết rõ nơi nhận, chưa gửi lần nào giống vậy, không trái điều bạn đã dặn." if nhan else "Nên xem lại nội dung rồi bấm.")
         return Quyet("hoi", "\n".join(the + (["Quy định tuyệt đối của bạn: " + " / ".join(chat[:4])] if chat else [])))
@@ -208,3 +212,8 @@ def cua(nha: Path) -> Canh:
     """Mỗi bộ não một phần canh cho cả tiến trình, vì sổ được giữ bằng khoá trong bộ nhớ."""
     with _khoa_mo:
         return _dang_mo.setdefault(nha.resolve(), Canh(nha))
+
+
+def _bo_khoa(d: str) -> str:
+    """Quy định như người dùng viết, bỏ phần dành cho máy."""
+    return re.sub(r"\[kh.{1,3}:.*?\]", "", d).strip()

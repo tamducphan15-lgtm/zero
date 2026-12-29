@@ -1,7 +1,10 @@
 """Giữ khoá của ứng dụng: mã hoá khi cất, che khi hiện."""
+import hashlib
 import json
 import os
+from pathlib import Path
 
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from . import kho
@@ -23,7 +26,26 @@ def ma_hoa(bi_mat: dict) -> bytes:
 
 
 def giai(ban: bytes | None) -> dict:
-    return json.loads(AESGCM(_chia()).decrypt(ban[:12], ban[12:], None)) if ban else {}
+    """Không chìa nào mở được thì coi như chưa có khoá: ứng dụng đó hiện là cần nối lại, chứ không làm hỏng mọi lượt."""
+    if not ban:
+        return {}
+    for chia in (_chia(), *(p.read_bytes() for p in sorted(chia_cu().glob("*.bin")))):
+        try:
+            return json.loads(AESGCM(chia).decrypt(ban[:12], ban[12:], None))
+        except InvalidTag:
+            continue
+    return {}
+
+
+def chia_cu() -> Path:
+    """Chìa của các máy trước, theo bản sao lưu về đây khi khôi phục một bộ não sang máy mới."""
+    return kho.goc / "khoa-cu"
+
+
+def nhan_chia(chia: bytes) -> None:
+    if chia != _chia():
+        chia_cu().mkdir(exist_ok=True)
+        (chia_cu() / f"{hashlib.sha256(chia).hexdigest()[:12]}.bin").write_bytes(chia)
 
 
 def che(vat, bi_mat):

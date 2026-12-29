@@ -176,7 +176,7 @@ def test_moi_hinh_trang_co_the_goi_deu_co_that():
     tam = re.findall(r'"(\w+)"', re.search(r"export const TAM = \[(.*?)\]", chu)[1])
     can = {f"{l}-{m}-{t}" for l in bang("LOAI") for m in bang("MAU") for t in [*tam, "chop"]} | {f"{l}-{d}-{t}" for l in bang("LOAI") for d in bang("DO") if d != "khong" for t in tam} \
         | {f"vo-{v}-{t}" for v in bang("VO") if v != "tron" for t in tam} | {f"mon-{m}" for m in bang("MON") if m != "khong"}
-    assert len(can) == 2450 and not can - {p.stem for p in hinh.glob("*.webp")}
+    assert len(can) == 2453 and not can - {p.stem for p in hinh.glob("*.webp")}
     for ten, muc in {"LOAI": "lv_loai", "MAU": "lv_mau", "DO": "lv_deo", "MON": "lv_mon", "VO": "lv_vo", "TINH": "lv_tinh"}.items():
         assert set(bang(ten)) == set(giao_dien.MUC[muc][1])
     assert set(re.findall(r"(\w+): \[\"", re.search(r"export const NGHE = {(.*?)\n};", chu, re.S)[1])) == set(giao_dien.MUC["nghe"][1])

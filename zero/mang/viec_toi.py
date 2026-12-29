@@ -14,7 +14,7 @@ from fastapi import APIRouter, Body, Depends
 from .. import bao, ket_noi, kho, lich, luot, nguoi, nhat_ky, quyen, telegram, theo_lich
 from ..duong import ai, bo, can
 from ..loi import Loi
-from . import su_kien
+from . import su_kien, thong_bao_day
 
 BANG = ["""
     CREATE TABLE vt_muc(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL, loai TEXT NOT NULL, ten TEXT NOT NULL, ghi_chu TEXT NOT NULL DEFAULT '', sao INTEGER NOT NULL DEFAULT 0, han TEXT, lap TEXT NOT NULL DEFAULT '',
@@ -608,11 +608,18 @@ NHAN = {"viec_cua_toi": ("Ghi vào sổ của bạn", "ten")}
 GHI = HEN = {"viec_cua_toi"}
 
 
+def _noi_keu(nguoi_: str) -> str:
+    may = [d["ten"] for d in thong_bao_day.cac_may(nguoi_)]
+    return f", và thông báo đẩy trên {', '.join(may)}." if may else (". Chưa thiết bị nào bật Thông báo đẩy, nên không mở trang thì không nghe. Đặt nhắc xong thì nói đúng một câu là bấm nút Báo ra điện thoại này "
+        "ngay dưới câu trả lời để máy kêu cả khi không mở Zero (về sau bật ở Cài đặt, Thông báo đẩy). Đừng khuyên đặt báo thức riêng.")
+
+
 def loi_dan(bo_nao: str, nguoi_: dict) -> str:
     t = nguoi_["ten"]
     return (f"\n## Việc của {t} và việc của Zero\n- Hỏi trước hết: tới lúc đó AI làm? {t} làm, {t} có mặt, {t} muốn nhớ: `viec_cua_toi`. Zero phải tự làm ra thứ gì: `dat_viec`. Có chữ \"nhắc\" hay có giờ không nói lên điều này.\n"
             f"- {t} kể đã làm xong một điều có trong sổ, muốn dời, muốn bỏ: `viec_cua_toi` luôn, không hỏi lại. Kết quả nói có mấy mục giống nhau thì mới hỏi.\n"
-            f"- Hỏi \"hôm nay tôi có gì\", \"tuần này bận gì\": `viec_cua_toi` với lam là xem. Câu về người thân, quà, ngày kỷ niệm, giấy tờ, việc đang dở, còn thiếu gì cũng xem sổ này trước khi trả lời, dù trí nhớ hay cuộc cũ đã nói tới: chỉ sổ ghi bước nào đã xong.\n")
+            f"- Hỏi \"hôm nay tôi có gì\", \"tuần này bận gì\": `viec_cua_toi` với lam là xem. Câu về người thân, quà, ngày kỷ niệm, giấy tờ, việc đang dở, còn thiếu gì cũng xem sổ này trước khi trả lời, dù trí nhớ hay cuộc cũ đã nói tới: chỉ sổ ghi bước nào đã xong.\n"
+            f"- Lời nhắc kêu ở: chuông trong trang{_noi_keu(nguoi_['ma'])}\n")
 
 
 def mot_dong(r: dict, ma: bool = False) -> str:
@@ -703,4 +710,4 @@ def goi(l, ten: str, a: dict) -> str:
 
 
 def _ke(l, doi: str, chu: str, r: dict, mung: list[str] = []) -> None:
-    l.ke("viec_toi", [*(l.vet.get("mang", {}).get("viec_toi") or []), {"doi": doi, "ma": r["ma"], "loai": r["loai"], "chu": chu, "dong": mot_dong(r), "mung": mung}])
+    l.ke("viec_toi", [*(l.vet.get("mang", {}).get("viec_toi") or []), {"doi": doi, "ma": r["ma"], "loai": r["loai"], "chu": chu, "dong": mot_dong(r), "mung": mung, "nhac": chu in ("Đã thêm", "Đã sửa") and r["loai"] != "thoi_quen" and len(r["han"] or "") > 10}])

@@ -60,10 +60,12 @@ def _bang(dong: list[str]) -> str:
 
 def _khoi_rieng(loai: str, chu: str) -> str:
     """Biểu đồ, biểu mẫu của trang (web/js/the-hien.js) thành chữ đọc được. Trống là khối mã thường."""
-    if loai not in ("bieu-do", "bieu-mau"):
+    if loai not in ("bieu-do", "bieu-mau", "viec-tiep"):
         return ""
     try:
         d = json.loads(chu)
+        if loai == "viec-tiep":
+            return "<i>Có thể nhắn tiếp:</i>\n" + "\n".join(f"• {escape(str(x['cau']), quote=False)}" for x in d[:3])
         dau = f"<b>{escape(str(d.get('tieu_de') or ''), quote=False)}</b>\n" if d.get("tieu_de") else ""
         if loai == "bieu-mau":
             return dau + "\n".join(f"• {escape(str(o['ten']), quote=False)}" + (f" ({escape(', '.join(map(str, o['chon'])), quote=False)})" if o.get("chon") else "") for o in d["o"]) + "\n<i>Nhắn lại các mục trên trong một tin.</i>"

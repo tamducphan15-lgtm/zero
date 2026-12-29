@@ -44,6 +44,8 @@ def test_mo_lai_giua_viec_dai_la_dung_cho_dang_lam_khong_chay_lai_tu_dau(p, tam)
         sang(p, khac)
         expect(p.locator(".viec-dai")).to_have_count(0)
     sang(p, ht)
+    expect(p.locator(".viec-dai .nho").first).to_have_text("10 trên 12 mục")
+    p.wait_for_timeout(700)  # trang vẽ xong mới bấm, như các lượt ở trên
     p.locator(".xem-buoc").click()
     p.locator(".buoc", has_text="Ghi quay 3.txt").locator("summary").click()
     expect(p.locator(".buoc[open] .buoc-than")).to_contain_text("đã chạy Write")  # ruột của bước mở ra mới vẽ

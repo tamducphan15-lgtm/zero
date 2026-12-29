@@ -13,7 +13,7 @@ from starlette.routing import Route
 
 from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, luot, mcp_zero, nguoi, nhat_ky, telegram, tg_bot, theo_lich, tien_bo, trang_tinh, viec_dai
 from . import mang
-from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, tuy
+from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, tu_may_nay, tuy, tu_may_nay
 from .loi import Loi
 from .mang import bo_nao as cac_nao
 from .mang.cong_su import la_quan_ly, quan
@@ -55,7 +55,7 @@ async def _vao(yc: Request, n: dict) -> JSONResponse:
 @asynccontextmanager
 async def _song(app: FastAPI):
     app.state.mcp = mcp_zero.quan_ly()
-    nen = [asyncio.create_task(v) for v in (*(ham() for _, ham in mang.gop("chay_nen")), tinh_trang_claude(), theo_lich.canh_gio())]
+    nen = [asyncio.create_task(v) for v in (*(ham() for _, ham in mang.gop("chay_nen")), tinh_trang_claude(), khoi_dong.giu_cong(), theo_lich.canh_gio())]
     async with app.state.mcp.run():
         await tg_bot.mo_het()
         await viec_dai.mo_lai()
@@ -145,6 +145,22 @@ async def dang_nhap(yc: Request, ten: str = can(), mat_khau: str = can(), ma_so:
     return await _vao(yc, n)
 
 
+@app.post("/api/quen-mat-khau")
+def quen_mat_khau(yc: Request, ten: str = can()):
+    """Chỉ ngồi trước chính máy chạy Zero mới lấy được mã: mã hiện trên màn hình máy đó, không đi qua mạng."""
+    if not tu_may_nay(yc):
+        raise Loi("Đặt lại mật khẩu phải làm trên chính máy đang chạy Zero.", "Hoặc nhờ người quản lý máy đặt mật khẩu mới.", 403)
+    nguoi.quen(ten)
+    return {}
+
+
+@app.post("/api/dat-lai-mat-khau")
+async def dat_lai_mat_khau(yc: Request, ten: str = can(), ma_so: str = can(), moi: str = can()):
+    if not tu_may_nay(yc):
+        raise Loi("Đặt lại mật khẩu phải làm trên chính máy đang chạy Zero.", ma=403)
+    return await _vao(yc, await asyncio.to_thread(nguoi.dat_lai, ten, ma_so, moi))
+
+
 @app.post("/api/dang-xuat")
 def dang_xuat(yc: Request):
     nguoi.dong_phien(yc.cookies.get(BANH, ""))
@@ -176,8 +192,8 @@ def xoa_nguoi(ma: str, n: dict = Depends(chi_chu)):
 
 
 @app.post("/api/mat-khau")
-def mat_khau(cu: str = can(), moi: str = can(), n: dict = Depends(ai)):
-    nguoi.doi_mat_khau(n["ma"], cu, moi)
+def mat_khau(yc: Request, cu: str = can(), moi: str = can(), n: dict = Depends(ai)):
+    nguoi.doi_mat_khau(n["ma"], cu, moi, giu=yc.cookies.get(BANH, ""))
     return {}
 
 
@@ -299,6 +315,12 @@ def xoa_viec(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 def lay_lai_viec(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     theo_lich.dat_xoa(b, n["ma"], ma, False)
     return {}
+
+
+@app.post("/api/viec/{ma}/bo-qua")
+def bo_qua_viec(ma: str, lay_lai: str | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+    """`lay_lai`: giờ của lần vừa bỏ qua, để đổi ý."""
+    return theo_lich.giu_lai(b, n["ma"], ma, lay_lai) if lay_lai else theo_lich.bo_qua(b, n["ma"], ma)
 
 
 @app.post("/api/viec/{ma}/chay")

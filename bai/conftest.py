@@ -26,7 +26,7 @@ from zero import kho, luot
 GIA = Path(__file__).with_name("claude_gia.py")
 os.environ["ZERO_TELEGRAM"] = "http://127.0.0.1:9"  # không có gì ở đó: bài nào cần Telegram thì dùng fixture `tg`, không bài nào tới được Telegram thật
 
-SONG_SONG = 6
+SONG_SONG = int(os.environ.get("ZERO_SONG_SONG", 6))
 TREO = 900  # giây cho một tệp bài; tệp dài nhất chừng sáu phút lúc máy đông
 
 

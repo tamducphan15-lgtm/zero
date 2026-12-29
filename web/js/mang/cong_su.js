@@ -1,4 +1,5 @@
 // Chuyên gia: trang xem, tạo, sửa; bảng Nhịp; phần việc họ làm hiện trên câu trả lời; gọi bằng @tên; model riêng cho một cuộc.
+import { matTrung } from "../linh-vat/mat.js";
 import { boSau, conTroVao, datNutDau, h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, thuong, escDong, khungDs, conTrong, NET } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { anhCg, theoLuong } from "../luong.js";
@@ -91,6 +92,15 @@ async function ve(goc, con) {
 }
 
 // Cột lọc: mọi người, ai đang làm gì (địa chỉ #/chuyen-gia/nhip), rồi các nhãn; ghim, đợi duyệt, thùng rác chỉ có khi có gì
+// Người làm sẵn cho việc văn phòng và cửa tiệm hay gặp: bấm một cái là có, sửa lại được như mọi chuyên gia
+const LAM_SAN = [
+  ["Kế toán công nợ", "Soát công nợ, nhắc hạn, soạn thư nhắc nợ.", "Lo công nợ phải thu. Luôn mở tệp mới nhất rồi mới nói số, tính lại từng khách, tách phần quá hạn và quá hạn mấy ngày. Thư nhắc nợ: lịch sự, nêu số hoá đơn, số tiền, hạn trả, cách thanh toán. Số nào hai nơi lệch nhau thì chỉ ra cả hai, không tự chọn."],
+  ["Báo giá và đơn hàng", "Lập báo giá, theo đơn tới lúc giao.", "Lập báo giá từ bảng giá đang có. Ghi rõ số lượng, đơn giá, thành tiền, đã gồm VAT chưa, giao trong bao lâu, báo giá có hạn tới ngày nào. Thiếu điều nào thì hỏi, không tự điền. Không hứa giảm giá khi chưa được đồng ý."],
+  ["Trợ lý chăm khách", "Trả lời khách, xử lý lời chê, mời quay lại.", "Trả lời khách ấm áp, ngắn, đúng điều họ hỏi. Khách chê: nhận phần đúng, xin lỗi một lần, nói cách xử lý cụ thể, không đổ lỗi. Đền bù hay ưu đãi thì để người quản lý quyết. Giá, giờ mở cửa, chính sách phải lấy từ tài liệu."],
+  ["Viết bài đăng", "Bài Facebook, Zalo, lời chào hàng.", "Viết bài đăng tiếng Việt tự nhiên, câu ngắn, mở đầu bằng điều khách quan tâm, một lời mời làm ở cuối. Mỗi lần đưa một bài hoàn chỉnh. Không phóng đại, không hứa điều sản phẩm không có, không dùng quá hai biểu tượng cảm xúc."],
+  ["Thư ký hành chính", "Công văn, biên bản họp, lịch hẹn.", "Soạn công văn đúng thể thức, biên bản họp gồm: đã chốt gì, ai làm, hạn nào. Giữ giọng trang trọng, chính xác. Tên, chức danh, ngày tháng chưa chắc thì để chỗ trống có ghi chú, không đoán."],
+  ["Nhân sự", "Tin tuyển người, lịch làm, thông báo nội bộ.", "Viết tin tuyển dụng rõ việc, giờ làm, quyền lợi. Xếp lịch làm công bằng, chỉ ra ca thiếu người. Lương, hồ sơ cá nhân là thông tin kín: không đưa vào thư hay tệp gửi nhiều người."],
+];
 async function veDs(goc, con) {
   let kho = null, loc = con || "";
   const tim = h("input", { type: "search", placeholder: "Tìm chuyên gia", "aria-label": "Tìm chuyên gia", oninput: () => khung.chon("") }), nutThem = nut(chuGon("Thêm", "chuyên gia"), () => di("moi"), { bt: "them", kieu: "nut-xac-nhan" });
@@ -114,12 +124,17 @@ async function veDs(goc, con) {
     h("details", { class: "nho" }, h("summary", {}, "Xem cách làm việc"), h("p", { class: "ban-moi" }, c.vai)), kho.quan_ly && h("div", { class: "hang" }, nut("Duyệt", bam(async () => { await goi("POST", `${D}/${c.ma}/duyet`, { dong_y: true }); await lai(); }), { kieu: "nut-xac-nhan" }), nut("Không", bam(async () => { await goi("POST", `${D}/${c.ma}/duyet`, { dong_y: false }); await lai(); }))));
   const theRac = (c) => h("li", {}, h("div", {}, h("strong", {}, c.ten), h("p", { class: "nho" }, `Bỏ ${ngayGio(c.bo_luc)}, giữ 30 ngày.`)), nut("Lấy lại", bam(async () => { await goi("POST", `${D}/${c.ma}/lay-lai`); await lai(); })));
   const mauCau = () => { localStorage.setItem(`zero.nhap.${phien.boNao}.moi`, JSON.stringify({ chu: "Lập cho tôi một chuyên gia lo báo giá", tep: [] })); location.hash = "#/tro-chuyen"; };
+  function lamSan() {
+    const con_ = LAM_SAN.filter(([ten]) => !kho.ds.some((c) => c.ten === ten) && !kho.rac.some((c) => c.ten === ten)); // đã bỏ rồi thì đừng mời lại
+    return con_.length > 0 && h("section", { class: "khoi cg-san" }, h("h2", {}, "Có sẵn, bấm là dùng"), h("ul", { class: "cg-luoi" }, con_.map(([ten, mo_ta, vai]) => h("li", { class: "the-kinh cg-the san" }, h("div", { class: "cg-mo" }, matTrung({ ten }, { co: 48, tam: "ranh" }), h("div", {}, h("strong", {}, ten), h("p", {}, mo_ta))),
+      h("div", { class: "hang" }, nut("Thêm", bam(async () => { await goi("POST", D, { ten, mo_ta, vai }); bao(`Đã thêm ${ten}.`); await lai(); }), { kieu: "day" }))))));
+  }
   function bay() {
     if (loc === "nhip") return veNhip(khung.ds);
     if (loc === "rac") return khung.ds.replaceChildren(h("ul", { class: "ds-gan" }, kho.rac.map(theRac)));
     const t = thuong(tim.value.trim()), ds = kho.ds.filter((c) => (loc === "ghim" ? c.ghim : !loc.startsWith("nhan:") || c.nhan.includes(loc.slice(5))) && thuong([c.ten, c.mo_ta, ...c.nhan].join(" ")).includes(t));
     khung.ds.replaceChildren(...(t || !["", "cho"].includes(loc) ? [] : kho.cho.map(theCho)), ...(loc === "cho" ? [] : ds.length ? [h("ul", { class: "cg-luoi" }, ds.map(the))]
-      : [t ? conTrong("Không có chuyên gia nào khớp.") : conTrong("Chưa có chuyên gia nào. Nói với Zero:", nut("Lập cho tôi một chuyên gia lo báo giá", mauCau))]));
+      : [t ? conTrong("Không có chuyên gia nào khớp.") : conTrong("Chưa có chuyên gia nào. Chọn người làm sẵn bên dưới, hoặc nói với Zero:", nut("Lập cho tôi một chuyên gia lo báo giá", mauCau))]), ...(loc || t || !kho.quan_ly ? [] : [lamSan()].filter(Boolean)));
   }
   dem(); goc.append(khung.el);
   kho = await lay(D);

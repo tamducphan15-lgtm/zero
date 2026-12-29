@@ -118,6 +118,11 @@ def _thiet_bi(nguoi: str, loai: str = "") -> list[dict]:
     return [t for t in ds if not loai or loai in json.loads(t["loai"])]
 
 
+def cac_may(nguoi: str) -> list[dict]:
+    """Thiết bị của người này đang nhận lời nhắc."""
+    return [t for t in _thiet_bi(nguoi) if not t["loi"]]
+
+
 def _tin(t: dict, loai: str, tieu_de: str, chu: str, di: str, bo_nao: str, nhan: str) -> dict:
     """`nhan` giống nhau thì tin sau thay tin trước trên màn khoá, không xếp chồng."""
     kin = {"tieu_de": "Zero", "chu": KIN[loai].format(anh(t["nguoi"]))} if t["kin"] else {"tieu_de": tieu_de[:120], "chu": " ".join(re.sub(r"[*_`#>|]+|\[([^\]]*)\]\([^)]*\)", r"\1", chu).split())[:220]}

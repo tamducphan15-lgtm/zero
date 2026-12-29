@@ -199,7 +199,7 @@ def test_chuyen_gia_mot_hang_the_loc_theo_nhan_va_xem_ai_dang_lam_gi(p, tam):  #
     ma = [tam.goi("POST", "/api/chuyen-gia", ten=t, mo_ta=f"Lo {t}", vai="Làm kỹ.", nhan=n)["ma"] for t, n in (("Kế toán", ["sổ sách"]), ("Thu mua", ["sổ sách"]), ("Viết bài", ["chữ"]))]
     p.reload()
     expect(p.locator(".trang nav")).to_have_count(1)
-    expect(p.locator(".cg-the")).to_have_count(3)
+    expect(p.locator(".cg-the:not(.san)")).to_have_count(3)
     expect(loc(p, "Lọc chuyên gia", "chữ")).to_have_count(0)  # nhãn chỉ một người mang thì lọc ra cũng chính người đó
     loc(p, "Lọc chuyên gia", "sổ sách").click()
     expect(p.locator(".cg-the strong")).to_have_text(["Kế toán", "Thu mua"])

@@ -109,7 +109,7 @@ def test_gui_hai_cau_lien_thi_tra_loi_theo_thu_tu(tam):
 
 def test_claude_hong_thi_noi_dung_ly_do_va_cach_sua(tam):
     het = tam.hoi("het luot")
-    assert het["trang_thai"] == "loi" and "có lại lúc 15:00" in het["loi"] and "resets" not in het["loi"] and "Đợi" in het["loi"]
+    assert het["trang_thai"] == "loi" and any(f"có lại lúc {g}:00" in het["loi"] for g in (15, 18)) and "resets" not in het["loi"] and "Đợi" in het["loi"]
     mang = tam.hoi("mat mang")
     assert "Kiểm tra mạng" in mang["loi"]
     assert "không viết câu trả lời" in tam.hoi("im lang")["loi"]

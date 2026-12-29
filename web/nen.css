@@ -678,3 +678,5 @@ progress::-moz-progress-bar { background: var(--accent2); }
 @media (hover: none) { .cd-ghim { opacity: 1; } }
 @media (max-width: 720px) { .cd-ghim { display: none; } }
 .ban-sau { margin: var(--space-12) 0 0; }
+.moi-bao { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); margin: var(--space-10) 0 0; }
+.cua-quen { justify-self: center; margin-top: var(--space-12); }

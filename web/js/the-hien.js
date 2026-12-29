@@ -127,7 +127,18 @@ export function bieuMauChat(d) {
 }
 
 // ---------- khối có rào: thuộc loại nào thì vẽ loại đó, trống là khối mã thường ----------
-const VE = { "bieu-do": [bieuDo, "Đang vẽ biểu đồ"], "bieu-mau": [bieuMauChat, "Đang soạn biểu mẫu"] };
+// ---------- bước tiếp theo: bấm là gửi câu đó. Việc gửi ra ngoài thì vẫn qua thẻ như thường ----------
+export function viecTiep(d) {
+  const ds = (Array.isArray(d) ? d : []).filter((x) => x?.nhan && x?.cau).slice(0, 3);
+  if (!ds.length) return null;
+  const o = h("div", { class: "viec-tiep", role: "group", "aria-label": "Làm tiếp" }, ds.map((x) => h("button", { type: "button", class: "nut", title: chu(x.cau, 300), disabled: Boolean(phien.chung), onclick: () => {
+    const cac = o.querySelectorAll("button"); cac.forEach((b) => { b.disabled = true; });
+    o.dispatchEvent(new CustomEvent("gui-cau", { bubbles: true, detail: { cau: chu(x.cau, 1000), hong: (l) => { cac.forEach((b) => { b.disabled = false; }); baoLoi(l); } } }));
+  } }, chu(x.nhan, 40))));
+  return o;
+}
+
+const VE = { "viec-tiep": [viecTiep, "Đang nghĩ bước tiếp theo"], "bieu-do": [bieuDo, "Đang vẽ biểu đồ"], "bieu-mau": [bieuMauChat, "Đang soạn biểu mẫu"] };
 export function veKhoiRieng(ngon, ma, xong) {
   const co = VE[ngon];
   if (!co) return null;

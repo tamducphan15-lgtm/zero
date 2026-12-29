@@ -50,6 +50,8 @@ NHIP, NHIP_SOAT = 1.0, 30.0  # giây: xem kênh nào vừa bật tắt, xem khá
 GIU_THANG = 12  # câu 57: tin giữ 12 tháng, hồ sơ và đơn ở lại
 MAC_DINH = {"cho_phut": 15}
 QUA_LAU = 120  # phút: báo lần hai
+TU_DONG = timedelta(seconds=10)  # tin phía tiệm tới trong chừng này sau tin khách là lời tự trả lời của nền tảng, chưa phải người
+TIN_CU = timedelta(hours=1)  # tin về trễ hơn chừng này (máy tắt qua đêm) thì bot không tự đáp: có thể chủ đã trả lời ở nơi khác
 TRUNG_TIN = timedelta(minutes=3)  # tin vừa gửi đi được kênh dội lại trong chừng này thì vẫn là tin đó
 HO_SO = ("ten", "dien_thoai", "email", "dia_chi", "ghi")
 THU_KENH = ("telegram", "zalo_bot", "zalo", "web", "messenger", "zalo_oa", "instagram", "whatsapp", "threads")  # nối dễ đứng trước
@@ -205,19 +207,27 @@ def _dia_chi(b: str, h: dict) -> str:
 async def _khai(b: str, h: dict, **them) -> None:
     """Báo hãng gửi tin về địa chỉ hiện tại của Zero, và nhớ địa chỉ đã khai để biết lúc nào phải khai lại."""
     dia_chi = _dia_chi(b, h)
-    kho.ghi(b, "UPDATE kh_kenh SET moc=json_set(moc, '$.dia_chi', ?) WHERE ma=?", dia_chi, h["ma"])
     try:
         await cac_kenh()[h["loai"]].sau_khi_noi(Noi(b, h), dia_chi, **them)
+        kho.ghi(b, "UPDATE kh_kenh SET moc=json_remove(json_set(moc, '$.dia_chi', ?), '$.khai_hong') WHERE ma=?", dia_chi, h["ma"])
         _tot(b, h["ma"])
     except Loi as e:
+        lan = (json.loads(h["moc"]).get("khai_hong") or [0])[0] + 1
+        kho.ghi(b, "UPDATE kh_kenh SET moc=json_set(moc, '$.khai_hong', json(?)) WHERE ma=?", json.dumps([lan, dia_chi, time.time()]), h["ma"])  # chưa khai được thì tin khách không về: thử lại thưa dần, đừng coi là đã xong
+        if e.loai == "mang" and lan >= 3:
+            e = Loi(e.loi, e.cach_sua)  # mạng chập một lần thì thôi, hỏng mãi thì phải reo chuông
         hong_kenh(b, h["ma"], e)
 
 
+def _toi_luot_khai(hong: list | None, dia_chi: str) -> bool:
+    return not hong or hong[1] != dia_chi or time.time() - hong[2] > min(3600, 60 * 2 ** hong[0])
+
+
 async def _khai_lai() -> None:
-    """Tên miền vừa bật hay vừa đổi: các hãng cho khai bằng máy thì khai lại ngay, chủ tiệm không phải dán gì. Mỗi địa chỉ chỉ thử một lần."""
+    """Tên miền vừa bật hay vừa đổi: các hãng cho khai bằng máy thì khai lại ngay, chủ tiệm không phải dán gì. Hỏng thì thử lại thưa dần, chậm nhất mỗi giờ một lần."""
     for b in kho.moi_bo_nao():
         for h in kho.doc(b, "SELECT * FROM kh_kenh WHERE xoa=0 AND bat=1 AND bi_mat IS NOT NULL"):
-            if (k := cac_kenh().get(h["loai"])) and k.tu_khai and (d := _dia_chi(b, h)) and d != json.loads(h["moc"]).get("dia_chi") and Noi(b, h).bi_mat.get("app"):
+            if (k := cac_kenh().get(h["loai"])) and k.tu_khai and (d := _dia_chi(b, h)) and d != json.loads(h["moc"]).get("dia_chi") and _toi_luot_khai(json.loads(h["moc"]).get("khai_hong"), d) and Noi(b, h).bi_mat.get("app"):
                 await _khai(b, h)
 
 
@@ -328,7 +338,9 @@ async def co_tin(b: str, h: dict, t: Den) -> None:
         _reo(b, tin["cuoc"], t.chu)
         for _, ham in mang.gop("khach_nhan"):
             ham(b, tin["cuoc"], kho.mot(b, "SELECT * FROM kh_tin WHERE ma=?", tin["ma"]))
-        if ham := _bot("khach_toi"):
+        if t.luc and datetime.now().astimezone() - datetime.fromtimestamp(t.luc).astimezone() > TIN_CU:
+            bao_nguoi(b, tin["cuoc"], "Khách nhắn lúc Zero đang tắt", t.chu or "Đã gửi ảnh", f"cu{tin['ma']}")
+        elif ham := _bot("khach_toi"):
             ham(b, tin["cuoc"])
     if t.kieu == "rieng" and not t.ten and not (k := kho.mot(b, "SELECT ma, ten FROM kh_khach WHERE ma=(SELECT khach FROM kh_cuoc WHERE ma=?)", tin["cuoc"]))["ten"]:
         if ten := await cac_kenh()[h["loai"]].ten_khach(Noi(b, h), t.cuoc):
@@ -365,10 +377,14 @@ def nhan(b: str, h: dict, t: Den) -> dict | None:
             return None
         if t.vai == "nguoi":
             tu = (datetime.now().astimezone() - TRUNG_TIN).isoformat(timespec="seconds")
-            if con.execute("SELECT 1 FROM kh_tin WHERE cuoc=? AND vai<>'khach' AND luc>? AND (?<>'' AND instr(chu, ?)>0 OR ?='' AND tep<>'[]')", (c["ma"], tu, chu, chu, chu)).fetchone():
+            if con.execute("SELECT 1 FROM kh_tin WHERE cuoc=? AND vai<>'khach' AND luc>? AND (?<>'' AND (chu=? OR length(?)>=20 AND instr(chu, ?)>0) OR ?='' AND tep<>'[]')", (c["ma"], tu, chu, chu, chu, chu, chu)).fetchone():
                 return None
         ma = kho.ma_moi()
-        con.execute("INSERT INTO kh_tin(ma, cuoc, vai, chu, ngoai, luc) VALUES(?,?,?,?,?,?)", (ma, c["ma"], t.vai, chu, t.ngoai, luc))
+        truoc = t.vai == "nguoi" and t.luc and con.execute("SELECT luc FROM kh_tin WHERE cuoc=? AND vai='khach' ORDER BY so DESC LIMIT 1", (c["ma"],)).fetchone()
+        tu_dong = bool(truoc) and timedelta(0) <= datetime.fromisoformat(luc) - datetime.fromisoformat(truoc["luc"]) <= TU_DONG
+        con.execute("INSERT INTO kh_tin(ma, cuoc, vai, chu, ngoai, luc, vet) VALUES(?,?,?,?,?,?,?)", (ma, c["ma"], t.vai, chu, t.ngoai, luc, '{"tu_dong": 1}' if tu_dong else "{}"))
+        if tu_dong:  # ghi lại cho đủ cuộc, còn khách thì vẫn đang đợi và bot vẫn trực
+            return None
         if t.vai == "khach":
             con.execute("UPDATE kh_cuoc SET luc=?, nhac=CASE WHEN cho_luc='' THEN 0 ELSE nhac END, cho_luc=CASE WHEN cho_luc='' THEN ? ELSE cho_luc END WHERE ma=?", (luc, luc, c["ma"]))
             _tu_ghi(con, c["khach"], t.ten, chu)
@@ -495,13 +511,14 @@ async def gui(b: str, cuoc: str, chu: str, tep: list[tuple[str, bytes]] = (), va
 
 
 async def _day(b: str, c: dict, h: dict, ma: str) -> None:
-    k, n, t, cac_ma = cac_kenh()[h["loai"]], Noi(b, h), kho.mot(b, "SELECT * FROM kh_tin WHERE ma=?", ma), []
+    k, n, t = cac_kenh()[h["loai"]], Noi(b, h), kho.mot(b, "SELECT * FROM kh_tin WHERE ma=?", ma)
+    cac_ma = list(json.loads(t["vet"] or "{}").get("da_toi") or [])  # lần trước đứt giữa chừng: phần khách đã nhận thì không gửi lại
+    phan = [*(("anh", x) for x in json.loads(t["tep"])), *(("chu", d) for d in chia(t["chu"], k.tran))]
     try:
-        for x in json.loads(t["tep"]):
-            cac_ma.append(await k.gui_anh(n, c["ngoai"], x["ten"], (kho.goc / "bo_nao" / b / "khach" / x["duong"]).read_bytes()))
-        for doan in chia(t["chu"], k.tran):
-            cac_ma.append(await k.gui_chu(n, c["ngoai"], doan))
+        for loai, x in phan[len(cac_ma):]:
+            cac_ma.append(await k.gui_anh(n, c["ngoai"], x["ten"], (kho.goc / "bo_nao" / b / "khach" / x["duong"]).read_bytes()) if loai == "anh" else await k.gui_chu(n, c["ngoai"], x))
     except Loi as e:
+        kho.ghi(b, "UPDATE kh_tin SET vet=json_set(vet, '$.da_toi', json(?)) WHERE ma=?", json.dumps(cac_ma), ma)
         kho.sua(b, "kh_tin", ma, trang_thai="hong", loi=" ".join(filter(None, (e.loi, e.cach_sua, "Phần đầu đã tới khách." if cac_ma else ""))))
         if isinstance(e, KhoaHong):
             hong_kenh(b, h["ma"], e)

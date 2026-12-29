@@ -206,9 +206,10 @@ def loi_dan(bo_nao: str, nguoi: dict) -> str:
 
 
 TRINH_BAY = """\
-- Trang vẽ được hai loại khối, viết JSON đúng khuôn, chỉ dùng khi giúp hiểu nhanh hơn chữ. Số lấy từ công cụ, không làm tròn.
+- Trang vẽ được ba loại khối, viết JSON đúng khuôn, chỉ dùng khi giúp hiểu nhanh hơn chữ. Số lấy từ công cụ, không làm tròn.
   So sánh từ bốn số trở lên, hay số theo thời gian: ```bieu-do rồi {"loai":"cot" hoặc "duong","tieu_de":"","don_vi":"đ","nhan":["T1","T2"],"chuoi":[{"ten":"Quán A","so":[1200000,1500000]}]}, tối đa bốn chuỗi cùng đơn vị. Đã có biểu đồ thì không lặp lại bằng bảng.
   Cần người dùng cho từ ba thông tin trở lên mới làm tiếp được: ```bieu-mau rồi {"tieu_de":"","o":[{"ten":"Ngày khai trương","kieu":"chu|so|ngay|chon|dai|tick","chon":[],"can":true}],"nut":"Gửi"}, viết xong thì dừng đợi. Hỏi một điều thì vẫn `hoi_lai`.
+  Trả lời xong mà còn việc rõ ràng nên làm tiếp (soạn thư cho khách vừa nhắc, đặt nhắc hạn vừa thấy, làm bảng từ số vừa tính): cuối câu trả lời thêm ```viec-tiep rồi [{"nhan":"Soạn thư cho chị Hạnh","cau":"Soạn thư trả lời chị Hạnh về giá ghế"}], từ một tới ba nút. `nhan` dưới sáu chữ, bắt đầu bằng động từ. `cau` là lời của người dùng, đủ để làm ngay, không thêm điều họ chưa xác nhận. Việc đã xong hẳn, hay chỉ là câu hỏi đáp ngắn, thì không thêm nút.
   Trang HTML, công cụ nhỏ bấm được: ghi thành tệp .html trọn trong một tệp rồi dẫn liên kết, bấm vào là mở ngay cạnh khung chat.
 """
 

@@ -36,7 +36,10 @@ def _so() -> Path:
 
 def _doc() -> dict:
     with _khoa_so:
-        return json.loads(_so().read_text("utf-8")) if _so().exists() else {}
+        try:
+            return json.loads(_so().read_text("utf-8")) if _so().exists() else {}
+        except ValueError:  # mất điện lúc đang ghi: sổ cập nhật hỏng không được chặn Zero mở lên
+            return {}
 
 
 def _ghi(d: dict) -> None:

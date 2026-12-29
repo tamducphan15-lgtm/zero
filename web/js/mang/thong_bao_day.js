@@ -81,6 +81,19 @@ async function batDay(khoa) {
   return guiLen(await (await tho.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k }));
 }
 
+// Chỗ vừa đặt lời nhắc: thiết bị này chưa nhận thông báo thì đưa ngay nút bật. Trống là đã bật rồi, hay không có gì làm được ở đây
+export async function moiBao() {
+  const r = await lay("/day").catch(() => null);
+  if (!r || r.ds.some((t) => t.may_nay)) return null;
+  const o = h("p", { class: "nho moi-bao" }), cach = () => h("a", { class: "nut-chu", href: "#/cai-dat/thong-bao-day" }, "Xem cách bật"), ten = laIPhone || laAndroid ? "điện thoại" : "máy";
+  if (!duoc() || Notification.permission === "denied") o.append(`Tới giờ Zero chỉ báo trong trang, ${ten} này chưa kêu. `, cach());
+  else o.append(`Tới giờ Zero mới chỉ báo trong trang. `, nut(`Báo ra ${ten} này`, async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    try { await batDay(r.khoa); o.replaceChildren(bieu("xong", 15), ` Xong. Tới giờ ${ten} này sẽ báo, kể cả khi không mở Zero.`); } catch (x) { b.disabled = false; baoLoi(x); }
+  }, { bt: "chuong", kieu: "nut-xac-nhan" }));
+  return o;
+}
+
 function khoiDay() {
   const goc = h("div", { class: "khoi day" });
   const lam = (viec) => async (e) => { const n = e?.currentTarget; if (n) n.disabled = true; try { ve(await viec()); } catch (x) { baoLoi(x); if (n) n.disabled = false; } };

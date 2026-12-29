@@ -478,7 +478,7 @@ elif "lay_ma" in cau:
         xong("Error: MCP tool mcp__zero__hoi_quyen (passed via --permission-prompt-tool) not found.", api_error="x")
     xong(goi_zero("lay_ma", {"ten": "zero"})[0])
 elif cau == "het luot":
-    xong("You've hit your limit · resets 3pm", api_error_status=429)
+    xong(f"You've hit your limit · resets {6 if time.localtime().tm_hour in (14, 15) else 3}pm", api_error_status=429)
 elif cau == "het fable" and "fable" in (lay("--model") or ""):
     xong(f"You've hit your Fable limit · resets {gio_co_lai()}am. Switch to another model to continue.", api_error_status=429)
 elif cau == "mat mang":

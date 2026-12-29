@@ -1,5 +1,6 @@
 """Tệp của trang web. Trong trang gốc, địa chỉ mỗi tệp JS và CSS mang dấu của chính nội dung tệp (`?v=`), nên trình duyệt giữ mãi, mở lần sau không hỏi lại tệp nào. Tệp đổi thì dấu đổi: sang bản mới là trang tự nạp đúng tệp mới, tệp không đổi thì khỏi tải lại.
 Mã trong `web/` vẫn viết `import "./goi.js"` như thường: bảng `importmap` ở đầu trang dịch sang địa chỉ có dấu. Trang gốc cũng gọi trước mọi tệp màn đầu cần, để trình duyệt tải một lượt thay vì mở tệp này mới biết tệp kia."""
+import gzip
 import hashlib
 import json
 import mimetypes
@@ -27,6 +28,16 @@ def _doc(tep: str, st: os.stat_result) -> tuple[str, bytes]:
     return _nho[tep][1:]
 
 
+_da_nen: dict[str, tuple[str, bytes]] = {}  # đường tệp -> (dấu, nội dung đã nén)
+
+
+def _nen(tep: str, dau: str, du: bytes) -> bytes:
+    if (cu := _da_nen.get(tep)) and cu[0] == dau:
+        return cu[1]
+    _da_nen[tep] = dau, gzip.compress(du, 6)
+    return _da_nen[tep][1]
+
+
 def tra(duong: str, yc: Request) -> Response | None:
     tep = (WEB / duong).resolve()
     if not tep.is_relative_to(WEB) or not tep.is_file():
@@ -37,6 +48,8 @@ def tra(duong: str, yc: Request) -> Response | None:
     chung = {"Cache-Control": GIU_MAI if giu else HOI_LAI, "ETag": f'"{dau}"'}
     if yc.headers.get("if-none-match", "").removeprefix("W/") == chung["ETag"]:
         return Response(status_code=304, headers=chung)
+    if tep.suffix in (".js", ".css") and "gzip" in yc.headers.get("accept-encoding", ""):  # mở từ điện thoại qua mạng: nhẹ còn chừng một phần ba
+        du, chung = _nen(str(tep), dau, du), chung | {"Content-Encoding": "gzip", "Vary": "Accept-Encoding"}
     return Response(du, media_type=KIEU.get(tep.suffix) or mimetypes.guess_type(tep.name)[0] or "application/octet-stream", headers=chung)
 
 

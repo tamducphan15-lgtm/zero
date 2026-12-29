@@ -120,7 +120,15 @@ export async function trangViec(goc, maTim) {
   const veCong = dungCong(); veCong();
   // Công tắc này ít khi đụng tới: có việc đợi người bấm thì nhường chỗ, đứng dưới danh sách. Chưa có số thì đứng như lần xem trước
   const datCong = (can) => { const cho = can ? khung.ds : khung.el.querySelector(".kd-loc"); if (oCong.parentNode !== cho && !oCong.contains(document.activeElement)) cho.append(oCong); };
-  khung.ds.append(oGiao, P.can.el, P.chay.el, P.goi_y.el, P.toi.el, P.tat.el, P.xong.el, khongCo, trong);
+  // Lời nhắc, lịch hẹn nằm ở thẻ Của tôi: đứng ở Mọi việc cũng phải thấy là có, kẻo tưởng Zero chưa ghi
+  const oCuaToi = h("p", { class: "nho bv-cua-toi", hidden: true }); let cuaToi = null;
+  const veCuaToi = () => { oCuaToi.hidden = !cuaToi || Boolean(loc); };
+  lay("/cua-toi").then((d) => {
+    const ds = [...(d.viec || []), ...(d.hen || [])].filter((m) => !m.xong_luc).sort((a, b) => (a.han || "9").localeCompare(b.han || "9"));
+    if (ds.length) { cuaToi = ds; oCuaToi.replaceChildren(bieu("chuong", 15), ` ${Anh()} tự làm: ${ds.length} việc. Gần nhất: `, h("a", { href: "#/cua-toi/" + ds[0].ma }, ds[0].ten + (ds[0].han ? `, ${ngayGio(ds[0].han)}` : "")), ". ", h("a", { class: "nut-chu", href: "#/cua-toi" }, "Xem cả")); }
+    if (r) bay();
+  }, () => {});
+  khung.ds.append(oGiao, oCuaToi, P.can.el, P.chay.el, P.goi_y.el, P.toi.el, P.tat.el, P.xong.el, khongCo, trong);
   datCong(localStorage.getItem(KHOA_VAI) === "1");
   goc.append(khung.el);
 
@@ -202,8 +210,9 @@ export async function trangViec(goc, maTim) {
     dem_(so);
     if (loc === "tat") P.tat.el.open = true;
     oDoi.hidden = !r.doi_duoc || !r.viec.some((v) => v.dang_doi);
-    trong.hidden = Object.values(so).some(Boolean);
-    khongCo.hidden = !trong.hidden || Object.values(P).some((p) => !p.el.hidden);
+    veCuaToi();
+    trong.hidden = Object.values(so).some(Boolean) || !oCuaToi.hidden;
+    khongCo.hidden = !trong.hidden || (!oCuaToi.hidden && !tim.value.trim()) || Object.values(P).some((p) => !p.el.hidden);
     khongCo.firstChild.textContent = tim.value.trim() ? "Không có việc nào khớp." : "Không có việc nào ở mục này.";
     if (maTim) {
       const e = [...P.can.ds.children].find((x) => x.dataset.viec === maTim) || [...cac].filter(([k, c]) => k.slice(1) === maTim && c.el.isConnected).map(([, c]) => c.el)[0] || [...goc.querySelectorAll("[data-viec]")].find((x) => x.dataset.viec === maTim);
@@ -359,12 +368,13 @@ function the(v, nap, coTelegram) {
     dau.replaceChildren(h("span", { class: "bv-ten" }, h("strong", {}, v.ten), h("span", { class: "nho bv-mot" }, v.kieu === "nhac" ? `Nhắc ${anh()}` : [v.nguoi_lam + (v.theo_doi ? " theo dõi, có gì mới thì gợi ý" : " làm"), v.ten_quy_trinh && "theo quy trình " + v.ten_quy_trinh].filter(Boolean).join(" "))),
       h("span", { class: "bv-phai" }, trangThai()), bieu("mui_ten", 16));
     than.replaceChildren(...[
-      h("p", { class: "viec-lich" }, bieu(v.kieu === "nhac" ? "chuong" : "viec", 15), v.lich.kieu === "lam_ngay" ? "Giao làm ngay" : lichChu(v), !MOT_LAN.includes(v.lich.kieu) && v.bat && v.lan_toi && !v.dang_doi && `. Lần tới: ${ngayGio(v.lan_toi)}`),
+      h("p", { class: "viec-lich" }, bieu(v.kieu === "nhac" ? "chuong" : "viec", 15), v.lich.kieu === "lam_ngay" ? "Giao làm ngay" : lichChu(v), !MOT_LAN.includes(v.lich.kieu) && v.bat && v.lan_toi && !v.dang_doi && `. Lần tới: ${ngayGio(v.lan_toi)}${v.le ? `, đúng ${v.le}` : ""}`),
       lanGanNhat(),
       v.kieu === "nhac" ? h("p", { class: "nho nhieu-dong" }, "Câu nhắc: ", v.loi_giao) : v.loi_giao.length < 160 && !v.loi_giao.includes("\n") ? h("p", { class: "nho" }, "Việc giao: ", v.loi_giao) : h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Xem lời giao cho Zero"), h("p", { class: "nho nhieu-dong" }, v.loi_giao)),
       v.kieu === "lam" && h("p", { class: "nho" }, [v.tu_chay ? (v.gui_cho === "khach" ? "Đang tự gửi khi đúng câu mẫu." : "Đang tự gửi, không hỏi trước.") : QUYEN[v.quyen][1], v.qua_telegram && "Báo kết quả qua Telegram.", v.model_nhe && `Chạy tốt 10 lần liền nên đang dùng model nhẹ hơn (${v.model_nhe}).`].filter(Boolean).join(" ")),
       v.gui_cho === "khach" && !v.mau && v.bam_lien >= 5 && h("p", { class: "nho" }, "Muốn việc này tự gửi cho khách thì bấm Sửa rồi thêm câu mẫu."),
       h("div", { class: "hang" }, v.kieu === "lam" && !dangChay(v) && !vuaGiao(v) && !v.dang_doi && nut("Chạy ngay", bam(() => goi("POST", duong + "/chay")), { bt: "chay" }), nutSua,
+        !MOT_LAN.includes(v.lich.kieu) && v.bat && v.lan_toi && nut("Bỏ qua lần tới", bam(async () => { v = await boQua(v); })),
         !MOT_LAN.includes(v.lich.kieu) && nut(v.bat ? "Tạm tắt" : "Bật lại", bam(() => vaCap({ bat: !v.bat }))), v.tu_chay && nut("Hỏi lại trước khi gửi", bam(() => vaCap({ tu_chay: false }))),
         nut("Xoá", (e) => xoa(e.currentTarget), { bt: "xoa", kieu: "nut-nguy" })),
       v.kieu === "lam" && v.gan_nhat && h("details", { class: "viec-xong", open: moLan, ontoggle: (e) => { if (e.target !== e.currentTarget) return; moLan = e.target.open; if (moLan && e.target.children.length < 2) e.target.append(cacLan(v.ma, nap)); } }, h("summary", {}, bieu("mui_ten", 16), "Các lần đã chạy")),
@@ -453,4 +463,11 @@ export function oLich(l, nguon) {
   const ve = () => than.replaceChildren(...O[kieu.value]);
   kieu.addEventListener("change", ve); ve();
   return { oKhi: oNhap("Khi nào chạy", kieu), than, ghi: l.kieu !== "su_kien" && h("p", { class: "nho" }, "Zero chạy theo giờ chọn ở đây, không theo giờ viết trong câu. Muốn chạy khi nơi khác có tin thì thêm ở ", h("a", { href: "#/su-kien" }, "thẻ Sự kiện"), "."), doc: () => ({ kieu: kieu.value, ...DOC[kieu.value]() }) };
+}
+
+// Bỏ đúng lần sắp tới, các lần sau giữ nguyên. Đổi ý thì hoàn tác
+export async function boQua(v, xong = () => {}) {
+  const r = await goi("POST", `/viec/${v.ma}/bo-qua`);
+  bao(`Đã bỏ qua lần ${ngayGio(r.cu)}. Lần tới: ${r.lan_toi_chu}.`, { hoanTac: async () => xong(await goi("POST", `/viec/${v.ma}/bo-qua`, { lay_lai: r.cu })) });
+  return r;
 }

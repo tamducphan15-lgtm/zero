@@ -14,9 +14,16 @@ export function oLoiGui(t, tenO, veKhac, doi) {
   const goc = (d) => d.reduce((x, k) => x[k], t.tham_so), khoa = (d) => d.join("\u0000"), trong = (d) => (nho.get(khoa(d)) ?? goc(d));
   const bo = (o, duong) => Object.fromEntries(Object.entries(o).filter(([k]) => !t.gui.o.some((d) => khoa(d) === khoa([...duong, k]))).map(([k, v]) => [k, v && typeof v === "object" && !Array.isArray(v) ? bo(v, [...duong, k]) : v]).filter(([, v]) => !(v && typeof v === "object" && !Object.keys(v).length)));
   const xep = [...t.gui.o].sort((a, b) => TIEU_DE.test(b.at(-1)) - TIEU_DE.test(a.at(-1))); // tiêu đề đứng trên nội dung
-  const cao = (o) => { if (o.matches("textarea")) { o.style.height = "auto"; o.style.height = o.scrollHeight + 2 + "px"; } };
+  const cao = (o) => { if (o.matches("textarea") && !CSS.supports("field-sizing", "content")) { o.style.height = "auto"; o.style.height = o.scrollHeight + 2 + "px"; } };
+  // Đang gõ ở cuối ô mà hàng nút dính đáy che mất dòng đó thì cuộn thêm vừa đủ
+  const hienDong = (o) => {
+    const hang = o.closest(".the-hoi")?.querySelector(".the-nut")?.getBoundingClientRect(), lech = hang && o.selectionStart === o.value.length ? o.getBoundingClientRect().bottom + 10 - hang.top : 0;
+    if (lech <= 0) return;
+    let c = o.parentElement; while (c && !/auto|scroll/.test(getComputedStyle(c).overflowY)) c = c.parentElement;
+    (c || document.scrollingElement).scrollTop += lech;
+  };
   const cac = xep.map((d) => {
-    const mot = TIEU_DE.test(d.at(-1)), o = h(mot ? "input" : "textarea", { ...(mot ? { type: "text" } : { rows: "2" }), value: trong(d), oninput: () => { o.value === goc(d) ? nho.delete(khoa(d)) : nho.set(khoa(d), o.value); ghi(t.ma, Object.fromEntries(nho)); cao(o); doi(); } });
+    const mot = TIEU_DE.test(d.at(-1)), o = h(mot ? "input" : "textarea", { ...(mot ? { type: "text" } : { rows: "2" }), value: trong(d), oninput: () => { o.value === goc(d) ? nho.delete(khoa(d)) : nho.set(khoa(d), o.value); ghi(t.ma, Object.fromEntries(nho)); cao(o); doi(); hienDong(o); } });
     return [d, o];
   });
   const khac = bo(t.tham_so, []);

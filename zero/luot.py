@@ -4,6 +4,7 @@ import json
 import re
 import secrets
 import shutil
+import sqlite3
 import threading
 import time
 from collections import OrderedDict
@@ -112,6 +113,7 @@ class Luot:
         self.cac_doan, self.tu_doan = [], 0  # [đoạn chữ viết trước một bước, bước đó có phải để làm việc không]; đoạn đang viết bắt đầu từ chữ thứ mấy của `chu`
         self.bat_dau = self.luu_luc = time.monotonic()
         self.ly_do_dung = ("dung", None)
+        self.treo = False  # việc nền im quá lâu nên bị dừng: hỏng thật, không phải máy đang tắt
         self.viec: asyncio.Task | None = None
         self.bien: dict[str, str] = {}  # biến môi trường thêm cho Claude Code
         mang.dung_luot(self)
@@ -785,7 +787,7 @@ def luu(l: Luot, chay: bool = True, **cot):
 
 
 def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
-    tat_may = l.ly_do_dung[0] == "loi"
+    tat_may = l.ly_do_dung[0] == "loi" and not l.treo
     for ma in l.the:
         _dong_the(l, ma, "cho_muon" if tat_may else "het_han")
     for b in list(l.buoc.values()):
@@ -816,8 +818,11 @@ def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
         try:
             luu(l, trang_thai=trang_thai, loi=khoa.che(loi, l.bi_mat), ms=ms, vet=json.dumps(l.vet))
             kho.sua(l.bo_nao, "hoi_thoai", l.hoi_thoai, luc=kho.bay_gio())
-        finally:
             tin = hoi_thoai.tin_ra(l.bo_nao, kho.mot(l.bo_nao, "SELECT * FROM tin WHERE ma=?", l.ma))[0]
+        except (OSError, sqlite3.Error) as e:  # ổ đầy, sổ bận: vẫn phải chốt, không thì trang quay mãi và cuộc này kẹt luôn
+            nhat_ky.log.exception("Không ghi được câu trả lời %s", l.ma)
+            trang_thai, loi = "loi", f"Zero trả lời xong nhưng không ghi được vào ổ đĩa ({e}). Xem ổ còn chỗ không, chép câu này lại rồi gửi lại."
+            tin = {"ma": l.ma, "vai": "zero", "chu": khoa.che(l.chu, l.bi_mat), "buoc": list(l.buoc.values()), "trang_thai": trang_thai, "loi": loi, "ms": ms, "luc": kho.bay_gio(), "tep": [], "mang": {}, "tra_loi_cho": l.hoi["ma"] if l.hoi else None}
     l.phat("xong", tin=tin)
     if l.hoi and l.goc is l and not l.thu and not tat_may:  # tắt ngang thì để dở, lần sau còn biết là chưa trả lời xong
         gan_harness.cua(l.bo_nao).dong_luot(gan_harness.phien(l), tin["chu"])

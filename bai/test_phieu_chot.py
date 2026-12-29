@@ -1,5 +1,6 @@
 """Phiếu chốt sau khi nạp: mỗi chỗ lệch bấm một lần là Wiki, điều đã dặn, điều bot biết đổi cùng lúc, hoàn tác một lần. Chuyện riêng thì nói ai đang xem được, để sang bộ não riêng; câu trả lời đã từ chối kể thì bước cũng không hiện."""
 import json
+import time
 import threading
 from pathlib import Path
 
@@ -278,7 +279,12 @@ def test_hai_dieu_khac_nhau_thi_co_nut_giu_ca_hai_va_khong_dung_dieu_da_dan(p, t
     assert nho == [GIAO, "Muối Mây: bán chạy thứ hai, giá 39.000 đ, Muối Mây giá vốn 12.300 đ"]
     chu = (goc / d).read_text("utf-8")
     assert "không khớp" not in chu and "~~" not in chu and xa in chu
-    (goc / d).unlink()
+    for _ in range(50):  # chỉ mục đọc tệp này ở nền, Windows không cho xoá đúng lúc đó
+        try:
+            (goc / d).unlink()
+            break
+        except PermissionError:
+            time.sleep(0.1)
     kho.ghi(nao, f"DELETE FROM dieu WHERE ma IN ('{dan[0]}','{dan[1]}')")
     ghi_chu.dong_bo(nao, True)
 

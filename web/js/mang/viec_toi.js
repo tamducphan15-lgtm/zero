@@ -279,7 +279,10 @@ export function duoiTin(tin) {
       xong && !lui && h("span", { class: "huy tot" }, "Xong"),
       nut(lui ? "Làm lại" : "Hoàn tác", bam(async () => { doi = (await goi("POST", "/cua-toi/hoan-tac/" + doi)).doi; lui = !lui; }), { kieu: "nut-chu" }), h("a", { class: "nut-chu", href: "#/cua-toi/" + c.ma }, "Xem")].filter(Boolean));
     ve();
-    return o;
+    if (!c.nhac || lui) return o;
+    const nhom = h("div", {}, o); // có giờ nhắc: nhắc mà không ai nghe thì như không nhắc
+    import("./thong_bao_day.js").then((m) => m.moiBao()).then((x) => x && nhom.append(x), () => {});
+    return nhom;
   })) : null;
 }
 

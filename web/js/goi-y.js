@@ -89,7 +89,7 @@ function hoiGoi(d) {
   const { nguoi } = d, thoi = () => { localStorage.setItem(KHOA_HOI + nguoi.ma, "1"); o.remove(); d.doi(); };
   const chon = (goi_) => async () => {
     for (const b of o.querySelectorAll("button")) b.disabled = true;
-    try { nguoi.goi = (await goi("PUT", "/toi", { goi: goi_ })).goi; d.chao(); thoi(); document.querySelector(".soan textarea")?.focus({ preventScroll: true }); } catch (e) { for (const b of o.querySelectorAll("button")) b.disabled = false; baoLoi(e); }
+    try { nguoi.goi = (await goi("PUT", "/toi", { goi: goi_ })).goi; d.chao(); dispatchEvent(new Event("doi-goi")); thoi(); document.querySelector(".soan textarea")?.focus({ preventScroll: true }); } catch (e) { for (const b of o.querySelectorAll("button")) b.disabled = false; baoLoi(e); }
   };
   const o = h("div", { class: "hoi-goi", role: "group", "aria-label": "Zero gọi anh chị là gì?" }, h("span", {}, "Zero gọi anh chị là gì?"), h("div", {}, ["anh", "chị", "bạn", nguoi.ten].map((x) => h("button", { type: "button", onclick: chon(x) }, x)), nutHinh("dong", "Để sau", thoi)));
   return o;

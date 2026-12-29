@@ -8,11 +8,14 @@ import sqlite3
 import time
 import unicodedata
 
-from . import kho, xung_ho
+from . import kho, may, xung_ho
 from .loi import Loi
 
 HAN_PHIEN = 90 * 86400
 CHO_KHI_SAI = 1.0
+SAI_TOI_DA, KHOA_SAI = 8, 300  # sai chừng này lần liền thì nghỉ chừng này giây
+_sai: dict[str, list[float]] = {}  # tên gõ vào -> các lúc sai
+_ma_quen: dict[str, tuple[str, float]] = {}  # người -> (mã đặt lại, hết hạn)
 
 
 def _bam(mat_khau: str, muoi: bytes) -> bytes:
@@ -60,13 +63,25 @@ def _theo_ten(ten: str) -> list[dict]:
     return next((co for so in (str, str.casefold, kho.bo_dau) if (co := [n for n in ds if so(n["ten"]) == so(ten)])), [])
 
 
+def _dem_sai(khoa: str) -> None:
+    _sai[khoa] = [t for t in _sai.get(khoa, []) if t > time.monotonic() - KHOA_SAI] + [time.monotonic()]
+    time.sleep(CHO_KHI_SAI)
+
+
+def _dang_khoa(khoa: str) -> None:
+    if len([t for t in _sai.get(khoa, []) if t > time.monotonic() - KHOA_SAI]) >= SAI_TOI_DA:
+        raise Loi("Sai nhiều lần liền nên Zero tạm khoá chỗ này năm phút.", "Đợi rồi thử lại. Quên mật khẩu thì đặt lại trên chính máy chạy Zero.", 429)
+
+
 def dang_nhap(ten: str, mat_khau: str) -> dict:
+    khoa = kho.bo_dau(ten or "").strip()
+    _dang_khoa(khoa)
     co = _theo_ten(ten)
     if len(co) > 1:
         raise Loi("Có mấy người tên giống nhau, chỉ khác dấu.", "Gõ tên đủ dấu, đúng chữ hoa chữ thường.", 403)
     n = co[0] if co else None
     if not n or not dung_mat_khau(mat_khau or "", n["mat_khau"]):
-        time.sleep(CHO_KHI_SAI)
+        _dem_sai(khoa)
         raise Loi("Sai tên hoặc mật khẩu.", "Tên là tên gọi đặt lúc tạo tài khoản, gõ không dấu cũng được.", 403)
     return n
 
@@ -105,11 +120,39 @@ def bo_nao_cua(nguoi: str) -> list[dict]:
     return [{**b, "rieng": b["rieng"] == 1} for b in kho.doc("", "SELECT b.ma, b.ten, (SELECT COUNT(*) FROM vai k WHERE k.bo_nao=b.ma) rieng FROM vai v JOIN bo_nao b ON b.ma=v.bo_nao WHERE v.nguoi=? AND b.xoa_luc='' ORDER BY v.thu, b.luc, b.rowid", nguoi)]
 
 
-def doi_mat_khau(nguoi: str, cu: str, moi: str) -> None:
+def doi_mat_khau(nguoi: str, cu: str, moi: str, giu: str = "") -> None:
+    """Đổi xong thì mọi thiết bị khác phải đăng nhập lại, trừ chỗ vừa đổi (`giu`)."""
     if not dung_mat_khau(cu or "", kho.mot("", "SELECT mat_khau FROM nguoi WHERE ma=?", nguoi)["mat_khau"]):
         time.sleep(CHO_KHI_SAI)
         raise Loi("Mật khẩu cũ không đúng.", ma=403)
     kho.sua("", "nguoi", nguoi, mat_khau=bam_mat_khau(moi))
+    kho.ghi("", "DELETE FROM phien WHERE nguoi=? AND bam<>?", nguoi, hashlib.sha256(giu.encode()).hexdigest())
+
+
+def quen(ten: str) -> None:
+    """Hiện mã sáu số trên màn hình của máy chạy Zero. Ai mở được máy đó thì vốn đã mở được mọi dữ liệu nằm trên nó."""
+    co = _theo_ten(ten)
+    if len(co) != 1:
+        raise Loi("Không có người tên này.", "Gõ đúng tên lúc tạo tài khoản, đủ dấu.", 404)
+    ma = f"{secrets.randbelow(10**6):06d}"
+    _ma_quen[co[0]["ma"]] = (ma, time.monotonic() + 600)
+    may.hien_chu(f"Mã đặt lại mật khẩu Zero cho {co[0]['ten']}: {ma}\n\nGõ mã này vào trang Zero trong 10 phút. Không phải bạn bấm Quên mật khẩu thì đóng cửa sổ này lại.")
+
+
+def dat_lai(ten: str, ma_so: str, moi: str) -> dict:
+    co = _theo_ten(ten)
+    n = co[0] if len(co) == 1 else None
+    khoa = "quen " + (n["ma"] if n else "")
+    _dang_khoa(khoa)
+    ma, han = _ma_quen.get(n["ma"], ("", 0)) if n else ("", 0)
+    if not ma or time.monotonic() > han or not hmac.compare_digest(ma, re.sub(r"\D", "", ma_so)):
+        _dem_sai(khoa)
+        raise Loi("Mã không đúng hoặc đã hết hạn.", "Bấm Quên mật khẩu để lấy mã mới.", 403)
+    kho.sua("", "nguoi", n["ma"], mat_khau=bam_mat_khau(moi))
+    _ma_quen.pop(n["ma"], None)
+    _sai.pop(kho.bo_dau(ten).strip(), None)
+    kho.ghi("", "DELETE FROM phien WHERE nguoi=?", n["ma"])
+    return theo_ma(n["ma"])
 
 
 def doi_goi(nguoi: str, goi: str) -> str:

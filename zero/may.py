@@ -234,6 +234,22 @@ def mo_trinh_duyet(cong: int) -> None:
         subprocess.Popen([lenh, f"http://127.0.0.1:{cong}"], creationflags=AN, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **NHOM)
 
 
+def hien_chu(chu: str) -> None:
+    """Hiện một mẩu chữ trên màn hình của máy này rồi trả về ngay."""
+    if os.environ.get("ZERO_HIEN_CHU"):  # bài kiểm đọc ở tệp, không bật cửa sổ
+        Path(os.environ["ZERO_HIEN_CHU"]).write_text(chu, "utf-8")
+        return
+    if WIN:
+        import threading
+        threading.Thread(target=lambda: ctypes.WinDLL("user32").MessageBoxW(None, chu, "Zero", 0x40 | 0x10000 | 0x40000), daemon=True).start()
+    elif MAC:
+        subprocess.Popen(["osascript", "-e", "on run a", "-e", 'display dialog (item 1 of a) with title "Zero" buttons {"OK"}', "-e", "end run", chu], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **NHOM)
+    elif shutil.which("zenity"):
+        subprocess.Popen(["zenity", "--info", "--no-markup", "--title=Zero", f"--text={chu}"], stderr=subprocess.DEVNULL, **NHOM)
+    else:
+        print(chu, file=sys.stderr, flush=True)
+
+
 def bao_loi(chu: str) -> None:
     """Hộp lỗi trên màn hình. Không có màn hình thì in ra."""
     if WIN:
@@ -314,8 +330,20 @@ def _tep_mo_cung() -> Path:
     return Path.home() / ("Library/LaunchAgents/com.zero.trolyai.plist" if MAC else ".config/autostart/zero.desktop")
 
 
+_DUYET = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder"  # nơi Task Manager ghi việc người dùng tắt một lối tắt
+
+
+def _bi_tat_o_windows() -> bool:
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _DUYET) as k:
+            return bool(winreg.QueryValueEx(k, "Zero.lnk")[0][0] & 1)
+    except (OSError, IndexError, TypeError):
+        return False
+
+
 def dang_mo_cung() -> bool:
-    return _tep_mo_cung().exists()
+    return _tep_mo_cung().exists() and not (WIN and not os.environ.get("ZERO_KHOI_DONG") and _bi_tat_o_windows())
 
 
 def dat_mo_cung(bat: bool, cong: int, goc: Path) -> None:
@@ -332,6 +360,10 @@ def dat_mo_cung(bat: bool, cong: int, goc: Path) -> None:
         tep.write_text("[Desktop Entry]\nType=Application\nName=Zero\nExec=" + " ".join(["/bin/sh", nhay(str(MA / TEP_MO)), *map(nhay, tham)]) + f"\nPath={MA}\nTerminal=false\n", "utf-8")
     else:
         loi_tat(tep, tham, 7)
+        if not os.environ.get("ZERO_KHOI_DONG"):
+            import winreg
+            with contextlib.suppress(OSError), winreg.OpenKey(winreg.HKEY_CURRENT_USER, _DUYET, 0, winreg.KEY_SET_VALUE) as k:
+                winreg.DeleteValue(k, "Zero.lnk")  # từng bị tắt ở Task Manager thì lần bật này phải có tác dụng
 
 
 def loi_tat(tep: Path, tham: list[str], cua_so: int = 1) -> None:

@@ -52,6 +52,27 @@ class YeuCau:
     them: list = field(default_factory=list)  # [(mt.Tool, hàm)] thêm vào hộp công cụ, dùng khi đo khả năng của máy
 
 
+_NHAC_TEP, _LENH_DAU = re.compile(r"(?<![\w\u200b])@"), re.compile(r"\A([\s\ufeff]*)/")
+
+
+def chi_la_chu(chu: str) -> str:
+    """Chữ có thể do người ngoài viết (khách, webhook, thành viên khác). Claude Code tự mở tệp khi thấy `@đường-dẫn`, không qua công cụ nào nên không danh sách nào chặn được: thêm một dấu vô hình trước nó là hết.
+    Đã thử 29/12/2026: khách gõ `@đường dẫn` là model đọc ra được nội dung tệp trên máy."""
+    return _NHAC_TEP.sub("\u200b@", _LENH_DAU.sub("\\1\u200b/", chu))
+
+
+def _exe_that(duong: str) -> list[str]:
+    """Claude cài bằng npm là tệp .cmd: cmd.exe cắt lời dẫn ở dấu xuống dòng đầu tiên nên việc phụ hỏng hết. Tìm chương trình thật đứng sau nó."""
+    if not duong.lower().endswith((".cmd", ".bat")):
+        return [duong]
+    goc = Path(duong).parent / "node_modules/@anthropic-ai/claude-code"
+    if exe := next((e for e in (goc / "bin/claude.exe", goc / "claude.exe") if e.is_file()), None):
+        return [str(exe)]
+    if (goc / "cli.js").is_file() and (node := shutil.which("node")):
+        return [node, str(goc / "cli.js")]
+    return [duong]
+
+
 def lenh_claude() -> list[str]:
     if os.environ.get("ZERO_CLAUDE"):
         return json.loads(os.environ["ZERO_CLAUDE"])
@@ -59,7 +80,7 @@ def lenh_claude() -> list[str]:
     if not duong:
         raise ChuaDung("Máy này chưa cài Claude Code nên Zero chưa trả lời được.",
                        f"Mở {he_may.CUA_LENH}, chạy: {he_may.CAI_CLAUDE}, rồi gõ claude để đăng nhập.", 503)
-    return [duong]
+    return _exe_that(duong)
 
 
 def bien_moi_truong(them: dict | None = None) -> dict:
@@ -152,7 +173,7 @@ def chay(yc: YeuCau) -> AsyncIterator[tuple]:
 
 
 async def _chay_claude(yc: YeuCau) -> AsyncIterator[tuple]:
-    p, cay, dua, doc_loi = await _mo(_dung_lenh(yc), yc.cwd, bien_moi_truong(yc.bien), yc.chu)
+    p, cay, dua, doc_loi = await _mo(_dung_lenh(yc), yc.cwd, bien_moi_truong(yc.bien), yc.chu if yc.la_chu else chi_la_chu(yc.chu))
     ket = None
     try:
         async for dong in p.stdout:
@@ -293,8 +314,8 @@ def dich_loi(ket: dict, stderr: str) -> Loi:
         return TamNghi("Máy chủ Claude đang trục trặc.", "Đợi vài phút rồi gửi lại.", 503, "model", goc=goc)
     if any(c in thap for c in ("unable to connect", "connection error", "enotfound", "econnrefused", "fetch failed")):
         return TamNghi("Không nối được tới Claude.", "Kiểm tra mạng của máy rồi gửi lại.", 503, "mang", goc=goc)
-    if "prompt is too long" in thap:
-        return Loi("Cuộc này đã dài quá.", "Bấm Cuộc mới rồi hỏi tiếp.", 503, "model")
+    if "prompt is too long" in thap or "autocompact is thrashing" in thap:
+        return MatPhien(goc)  # phiên đầy: mở phiên mới rồi kể lại phần cần, như lúc phiên cũ mất
     return Loi("Claude dừng giữa chừng." + (f" Lý do: {goc}" if goc else ""), "Gửi lại câu này. Vẫn lỗi thì mở cuộc mới.", 503, "model")
 
 
@@ -426,10 +447,17 @@ async def hoi_json_may(chon: Chon, cau: str, loi_dan: str, khuon: dict, cwd: Pat
     return await {"claude": _json_claude, "chatgpt": dc_codex.hoi_json}.get(chon.may, dc_api.hoi_json)(chon, cau, loi_dan, khuon, cwd, vao_vet)
 
 
+def _cho_trong() -> Path:
+    """Thư mục trống cho việc phụ: chữ của khách có chỉ đường dẫn nào thì ở đây cũng không có gì."""
+    p = Path(tempfile.gettempdir()) / "zero-trong"
+    p.mkdir(exist_ok=True)
+    return p
+
+
 async def _json_claude(chon: Chon, cau: str, loi_dan: str, khuon: dict, cwd: Path, vao_vet: dict | None = None) -> dict:
-    lenh = [*lenh_claude(), "-p", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config", "--tools", "",
+    lenh = [*lenh_claude(), "-p", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config", "--restricted", "--tools", "",
             "--model", chon.model or MODEL_CHAM, "--system-prompt", loi_dan, "--json-schema", json.dumps(khuon)]
-    p, cay, dua, doc_loi = await _mo(lenh, cwd, bien_moi_truong(), cau)
+    p, cay, dua, doc_loi = await _mo(lenh, _cho_trong(), bien_moi_truong(), chi_la_chu(cau))  # không cần tệp nào, nên chạy ở chỗ không có tệp nào
     try:
         async with asyncio.timeout(180):  # cả đoạn: tiến trình cháu còn giữ ống lỗi thì đọc ống đó cũng đợi mãi
             ra = await p.stdout.read()

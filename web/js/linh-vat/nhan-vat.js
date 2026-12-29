@@ -14,7 +14,7 @@ export function batTat(muc, gia, m) {
   if (ds.includes(m)) return ds.filter((x) => x !== m).join(",") || "khong";
   return [...ds.filter((x) => !(MU.includes(m) && MU.includes(x))), m].slice(muc === "lv_mon" ? -2 : -6).join(",");
 }
-export const MON = { khong: "Không có gì", lap_top: "Máy tính xách tay", may_tinh: "Máy tính bỏ túi", ca_phe: "Cà phê", sach: "Sách", ong_nghe: "Ống nghe", co_le: "Cờ lê", may_anh: "Máy ảnh", dan: "Đàn guitar", bong: "Bóng đá", cay: "Chậu cây", dao: "Cành đào" };
+export const MON = { khong: "Không có gì", lap_top: "Máy tính xách tay", may_tinh: "Máy tính bỏ túi", ca_phe: "Cà phê", sach: "Sách", ong_nghe: "Ống nghe", co_le: "Cờ lê", may_anh: "Máy ảnh", dan: "Đàn guitar", bong: "Bóng đá", cay: "Chậu cây", dao: "Cành đào", to_pho: "Tô phở", chao: "Chảo trứng", mic: "Micro" };
 export const VO = { tron: "Trơn", sao: "Ngôi sao", soc: "Sọc", hoa: "Hoa", tim: "Trái tim", song: "Sóng nước", trong_dong: "Trống đồng" };
 export const TINH = { diu: "Dịu dàng", vui: "Vui nhộn", nghich: "Tinh nghịch", diem: "Điềm đạm" };
 // Con giáp theo năm sinh dương lịch. Sinh trước Tết thì thuộc năm liền trước
@@ -24,9 +24,9 @@ export const conGiap = (nam) => GIAP[(nam - 4) % 12];
 export const NGHE = {
   so_sach: ["Kế toán, tài chính", "kinh", "may_tinh,ca_phe", /kế toán|tài chính|thuế|sổ sách|thủ quỹ|kiểm toán|lương/i], van_phong: ["Văn phòng, hành chính", "khong", "lap_top", /hành chính|văn phòng|thư ký|trợ lý|nhân sự|dữ liệu|phân tích/i],
   ban_hang: ["Bán hàng, chăm khách", "tai_nghe", "ca_phe", /bán hàng|chăm|khách|tư vấn|sale|tổng đài/i], y_te: ["Y tế, sức khoẻ", "khong", "ong_nghe", /y tế|bác sĩ|dược|sức kho|phòng khám|điều dưỡng/i],
-  day_hoc: ["Dạy học, nghiên cứu", "kinh,tot_nghiep", "sach", /giáo viên|dạy|gia sư|đào tạo|nghiên cứu|luật|pháp|biên tập|viết/i], bep: ["Bếp, quán ăn", "dau_bep", "ca_phe", /bếp|quán|nhà hàng|món|pha chế|cà phê/i],
+  day_hoc: ["Dạy học, nghiên cứu", "kinh,tot_nghiep", "sach", /giáo viên|dạy|gia sư|đào tạo|nghiên cứu|luật|pháp|biên tập|viết/i], bep: ["Bếp, quán ăn", "dau_bep", "to_pho,chao", /bếp|quán|nhà hàng|món|pha chế|cà phê/i],
   ky_thuat: ["Kỹ thuật, công trình", "bao_ho", "co_le", /kỹ thuật|công trình|xây|sửa|kho|vận hành|sản xuất|máy móc/i], sang_tao: ["Thiết kế, chụp ảnh", "kinh_ram", "may_anh", /thiết kế|ảnh|video|nội dung|marketing|truyền thông|quảng cáo/i],
-  vuon: ["Trồng trọt, làm vườn", "non_la", "cay", /vườn|nông|trồng|cây|hoa/i], nhac: ["Âm nhạc, biểu diễn", "kinh_ram", "dan", /nhạc|biểu diễn|sự kiện/i], the_thao: ["Thể thao", "mu", "bong", /thể thao|huấn luyện|gym/i],
+  vuon: ["Trồng trọt, làm vườn", "non_la", "cay", /vườn|nông|trồng|cây|hoa/i], nhac: ["Âm nhạc, biểu diễn", "kinh_ram", "dan,mic", /nhạc|biểu diễn|sự kiện/i], the_thao: ["Thể thao", "mu", "bong", /thể thao|huấn luyện|gym/i],
 };
 export const theoTen = (ten) => { const n = Object.values(NGHE).find((x) => x[3].test(ten || "")); return n ? { deo: n[1], mon: n[2] } : {}; };
 export const TAM = ["ranh", "nghi", "lam", "can", "xong", "loi", "khuya"]; // thêm `chop`: lúc rảnh chớp mắt
