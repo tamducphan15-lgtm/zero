@@ -11,7 +11,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import NamedTuple
 
-from . import bao, cach_lam, cong_ung_dung, dich_nghi, dong_co, hoc, hoi_thoai, ket_noi, kho, khoa, kiem_khach, loi_dan, mang, nhat_ky, quyen, sinh_tep, soat, telegram, theo_lich, tien_bo, tra_truoc, vet, viec_dai, vong
+from . import bao, cach_lam, cong_ung_dung, dich_nghi, dong_co, gan_harness, hoc, hoi_thoai, ket_noi, kho, khoa, kiem_khach, loi_dan, mang, nhat_ky, quyen, sinh_tep, soat, telegram, theo_lich, tien_bo, tra_truoc, vet, viec_dai, vong
 from .loi import Loi
 from .mang import cong_su, the_gui
 from .nguoi import co_may
@@ -71,7 +71,7 @@ class Luot:
         self.con: dict[str, dict] = {}  # bước đã được bấm Đồng ý ở các lượt con
         self.chuyen_gia = cong_su.ai_lam(bo_nao, hoi_thoai, ma) if chuyen_gia is None else chuyen_gia  # ai trả lời, trống là Zero
         self.cac_cg = frozenset({self.chuyen_gia} - {""}) | (cha.cac_cg if cha else frozenset())  # mọi chuyên gia trên đường giao việc tới đây: ứng dụng phải mở cho đủ từng người
-        self.da_cho: list[str] = []  # việc của ứng dụng đã qua `quyen.xin_cua` mà cổng chưa chạy
+        self.da_cho: list[tuple[str, str]] = []  # việc của ứng dụng đã qua `quyen.xin_cua` mà cổng chưa chạy, kèm mã của nó trong sổ harness, trống là việc chỉ đọc
         self.vai = cong_su.lay(bo_nao, self.chuyen_gia)  # tên, cách làm việc, mức suy luận của người đó, trống là Zero
         self.muc = self.vai["muc"] if self.vai else ""  # mức suy luận riêng, trống là theo bộ não
         self.voi = cong_su.voi(bo_nao, hoi_thoai)  # chuyên gia của phòng chat riêng này, trống là cuộc với Zero hay phòng Team
@@ -429,6 +429,8 @@ async def _chay(l: Luot, vao: str) -> None:
             await asyncio.wait(l.sau)
         async with khoa_ht:
             l.bat_dau, l.vao_viec = time.monotonic(), True
+            if l.hoi and l.goc is l and not l.thu:
+                await asyncio.to_thread(gan_harness.cua(l.bo_nao).so.ghi, "nho", phien=gan_harness.phien(l), chu=khoa.che(l.hoi["chu"], l.bi_mat)[:3000])
             if not l.dai:
                 try:
                     await _hoi_claude(l, vao)
@@ -816,6 +818,8 @@ def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
         finally:
             tin = hoi_thoai.tin_ra(l.bo_nao, kho.mot(l.bo_nao, "SELECT * FROM tin WHERE ma=?", l.ma))[0]
     l.phat("xong", tin=tin)
+    if l.hoi and l.goc is l and not l.thu and not tat_may:  # tắt ngang thì để dở, lần sau còn biết là chưa trả lời xong
+        gan_harness.cua(l.bo_nao).dong_luot(gan_harness.phien(l), tin["chu"])
     dang_chay.pop(l.ma, None)
     l.du.clear()
     vua_xong[l.ma] = l
@@ -893,7 +897,7 @@ def moc_the() -> str:
     return (datetime.now().astimezone() - HAN_THE).isoformat(timespec="seconds")
 
 
-async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | None = None, luon: str = "") -> tuple[bool, str]:
+async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | None = None, luon: str = "", can_cu: str = "", nhan_ai: dict | None = None) -> tuple[bool, str]:
     """Hiện thẻ, đợi người bấm tối đa mười phút. Trả về (được làm, lời nói lại cho model). Không ai bấm thì thẻ còn bấm được trong 24 giờ. `luon`: xem `quyen.luon_dong_y`.
     Người sửa lời trên thẻ thì `tham_so` được thay ngay tại chỗ."""
     if l.thu:
@@ -902,8 +906,8 @@ async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | 
     if con is not l:
         nhan = f"{cong_su.ten(l.bo_nao, con.chuyen_gia) or 'Phần việc giao riêng'}: {nhan}"
     the = {"ma": kho.ma_moi(), "tin": l.ma, "nhan": nhan, "cong_cu": cong_cu, "tham_so": khoa.che(_cat(ket_noi.mo_goi(cong_cu, tham_so)[1], the_gui.TRAN if the_gui.o_chu(cong_cu, tham_so, nhan) else CAT_CHU), l.bi_mat), "trang_thai": "cho", "buoc": buoc if con is l else None,
-           "luc": kho.bay_gio(), "luon": luon}
-    kho.them(l.bo_nao, "the", **{**the, "tham_so": json.dumps(the["tham_so"], ensure_ascii=False)}, hoi_thoai=l.hoi_thoai, lan=l.lan, du=khoa.ma_hoa(tham_so), cg=json.dumps(sorted(con.cac_cg)))
+           "luc": kho.bay_gio(), "luon": luon, "can_cu": can_cu, "nhan_ai": nhan_ai or {}}
+    kho.them(l.bo_nao, "the", **{**the, "tham_so": json.dumps(the["tham_so"], ensure_ascii=False), "nhan_ai": json.dumps(the["nhan_ai"], ensure_ascii=False)}, hoi_thoai=l.hoi_thoai, lan=l.lan, du=khoa.ma_hoa(tham_so), cg=json.dumps(sorted(con.cac_cg)))
     doi = _the_cho[the["ma"]] = asyncio.get_running_loop().create_future()
     the["gui"] = the_gui.cho_trang(l.bo_nao, cong_cu, tham_so, the["tham_so"], nhan)
     l.the[the["ma"]] = the
@@ -1032,6 +1036,11 @@ async def _chay_the(bo_nao: str, nguoi: dict, t: dict, tg: dict | None = None, t
     await _bat_dau(l, f"[{nguoi['ten']} vừa bấm Đồng ý cho thẻ chờ từ {t['luc'][:16].replace('T', ' ')}. {lam}\n"
                       f"Xong thì làm nốt phần còn thiếu của câu hỏi cũ, nếu có. Trả lời ngắn: việc vừa làm và kết quả, không lặp lại câu trả lời trước.]\n{viec}")
     return hoi_thoai.tin_ra(bo_nao, dap)[0]
+
+
+def con_bam_muon(l: Luot, buoc: str | None) -> bool:
+    """Thẻ của bước này chưa ai bấm và vẫn bấm được sau khi lượt xong."""
+    return any(t["buoc"] == buoc and t["trang_thai"] == "cho_muon" for t in l.goc.the.values()) if buoc else False
 
 
 def dung_the(l: Luot, cong_cu: str, buoc: str | None) -> dict | None:

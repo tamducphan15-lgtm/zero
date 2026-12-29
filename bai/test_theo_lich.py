@@ -225,8 +225,8 @@ def test_gui_di_thi_hien_the_va_chuong_bao_ngay(tam, gio):
 
 
 def test_viec_chi_doc_thi_tu_chay(tam, gio):
-    v = gio.dat('goi mcp__pos__doanh_thu {"ngay": "2031-03-02"}')
-    assert "đã chạy mcp__pos__doanh_thu" in chay(gio, v, 1, None)["gan_nhat"]["chu"]
+    v = gio.dat('goi mcp__pos__xem_doanh_thu {"ngay": "2031-03-02"}')
+    assert "đã chạy mcp__pos__xem_doanh_thu" in chay(gio, v, 1, None)["gan_nhat"]["chu"]
 
 
 @pytest.mark.parametrize("lenh", ["python -c 'import uiautomation'", "python gui.py"])

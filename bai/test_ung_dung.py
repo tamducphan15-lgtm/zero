@@ -177,7 +177,7 @@ def test_ket_noi_cu_van_chay(tam, hang):
     k = tam.goi("POST", "/api/ket-noi", dan_vao=hang.goc + "/hay-tat/mcp", ten="Kho")
     so = _so(tam)
     kho.ghi(so, "UPDATE cong_cu SET khuon='' WHERE ket_noi=?", k["ma"])
-    kho.ghi(so, "UPDATE ket_noi SET liet_ke_luc='', muc='' WHERE ma=?", k["ma"])
+    kho.ghi(so, "UPDATE ket_noi SET liet_ke_luc='', muc='lam' WHERE ma=?", k["ma"])
     assert "đã chạy doanh_thu" in tam.hoi("goi mcp__kho__doanh_thu {}")["chu"]
     assert all(h["khuon"] for h in kho.doc(so, "SELECT khuon FROM cong_cu WHERE ket_noi=?", k["ma"]))
 

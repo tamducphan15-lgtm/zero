@@ -16,6 +16,7 @@ class So:
     def __init__(self, tep: Path):
         self.tep, self.khoa = tep, threading.RLock()
         self._dong: list[dict] = []
+        self._viec: dict[str, dict] = {}
         self._toi = 0  # đã đọc tới byte thứ mấy
 
     def ghi(self, buoc: str, **x) -> None:
@@ -28,33 +29,44 @@ class So:
                         f.write(b"\n")
                 f.write((json.dumps({"luc": f"{dt.datetime.now():{LUC}}", "buoc": buoc, **x}, ensure_ascii=False) + "\n").encode())
 
+    def _doc(self) -> None:
+        """Đọc phần mới thêm từ lần trước. Sổ dài tới đâu thì mỗi lần cũng chỉ đọc vài dòng cuối."""
+        co = self.tep.stat().st_size if self.tep.exists() else 0
+        if co < self._toi:  # sổ vừa được thay bằng bản sao lưu
+            self._dong, self._viec, self._toi = [], {}, 0
+        if co == self._toi:
+            return
+        with open(self.tep, "rb") as f:
+            f.seek(self._toi)
+            moi = f.read()
+        tron = moi[:moi.rfind(b"\n") + 1]
+        self._toi += len(tron)
+        for d in tron.decode("utf-8", "replace").splitlines():
+            with contextlib.suppress(ValueError):
+                x = json.loads(d)
+                self._dong.append(x)
+                self._vao_viec(x, len(self._dong) - 1)
+
+    def _vao_viec(self, x: dict, thu: int) -> None:
+        if x["buoc"] == "xin":
+            self._viec[x["ma"]] = {**x, "o": "xin", "chu": "", "xin_thu": thu, "chay_thu": -1, "nguoi_bam": False}
+        elif x["buoc"] in ("khong", "chay", "tra", "loi") and x["ma"] in self._viec:
+            v = self._viec[x["ma"]]
+            v |= {"o": x["buoc"], "chu": x.get("chu", ""), **{k: x[k] for k in ("vao", "bam", "nguoi_bam") if k in x}}
+            if x["buoc"] == "chay":
+                v["chay_thu"] = thu
+
     def dong(self) -> list[dict]:
-        """Mọi dòng, cũ trước. Chỉ đọc phần mới thêm từ lần trước."""
+        """Mọi dòng, cũ trước."""
         with self.khoa:
-            if not self.tep.exists():
-                self._dong, self._toi = [], 0
-                return []
-            if self.tep.stat().st_size < self._toi:  # sổ vừa được thay bằng bản sao lưu
-                self._dong, self._toi = [], 0
-            with open(self.tep, "rb") as f:
-                f.seek(self._toi)
-                moi = f.read()
-            tron = moi[:moi.rfind(b"\n") + 1]
-            self._toi += len(tron)
-            for d in tron.decode("utf-8", "replace").splitlines():
-                with contextlib.suppress(ValueError):
-                    self._dong.append(json.loads(d))
+            self._doc()
             return list(self._dong)
 
     def viec(self) -> dict[str, dict]:
-        """Các việc ra ngoài theo mã, mỗi việc kèm `o`: bước cuối nó tới, và `chu`: nguyên văn máy chủ trả lời."""
-        ra: dict[str, dict] = {}
-        for x in self.dong():
-            if x["buoc"] == "xin":
-                ra[x["ma"]] = {**x, "o": "xin", "chu": ""}
-            elif x["buoc"] in ("khong", "chay", "tra", "loi") and x["ma"] in ra:
-                ra[x["ma"]] |= {"o": x["buoc"], "chu": x.get("chu", "")}
-        return ra
+        """Các việc ra ngoài theo mã, cũ trước. Mỗi việc kèm `o`: bước cuối nó tới; `chu`: nguyên văn máy chủ trả lời; `xin_thu`, `chay_thu`: dòng thứ mấy trong sổ."""
+        with self.khoa:
+            self._doc()
+            return {ma: dict(v) for ma, v in self._viec.items()}
 
     def ke_viec(self, tu: str = "") -> list[str]:
         """Mỗi việc một dòng chữ, cũ trước. Không đoán thay người đọc là thành công hay chưa."""

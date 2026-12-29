@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from harness import nghe
+from harness import chu, nghe
 from harness.canh import Canh
 
 GUI = "mcp__v__send_mail"
@@ -17,10 +17,11 @@ GUI = "mcp__v__send_mail"
 class May:
     def __init__(self, tam):
         self.viec, self.nha, self.n = tam / "tep", tam / "canh", 0
+        self.muc = {"email:tuan@nha.example": "toan_quyen"}  # người dùng đã chọn trên trang
         (self.viec / "ban-hang/_du-lieu").mkdir(parents=True)
         self.ghi("ban-hang/QUY-DINH.md", "# Bán hàng\nKhi nào: báo giá\n\n- Hiệu lực 15 ngày.\n")
         self.ghi("ban-hang/_du-lieu/khach.csv", "Hạnh,hanh@anphat.example\n")
-        self.ghi("QUY-DINH.md", '# Quy định\nNgười trong nhà: tuan@nha.example\n\n- Tuyệt đối không hứa hoàn tiền. [khoá: cấm "hoàn tiền 100%"]\n- Ghi thời hạn. [khóa: có "báo giá" thì phải có "hiệu lực 15 ngày"]\n- Xưng em.\n')
+        self.ghi("QUY-DINH.md", '# Quy định\n\n- Tuyệt đối không hứa hoàn tiền. [khoá: cấm "hoàn tiền 100%"]\n- Ghi thời hạn. [khóa: có "báo giá" thì phải có "hiệu lực 15 ngày"]\n- Xưng em.\n')
         self.canh = Canh(self.viec, self.nha)
 
     def ghi(self, ten, chu, them=False):
@@ -29,11 +30,14 @@ class May:
         p.write_text((p.read_text("utf-8") if them else "") + chu, "utf-8")
         return p
 
+    def xin(self, vao, ma=None, cong_cu=GUI, luot=None, **them):
+        self.n += 1
+        return self.canh.xin("s1", luot or f"l{self.n}", ma or f"t{self.n}", cong_cu, vao, kenh="v", muc_cua=self.muc.get, **them)
+
     def gui(self, to, chu, bam=True, tra="OK", **them):
         """Xin gửi; phải hỏi thì người bấm; được chạy thì máy chủ trả lời `tra`."""
-        self.n += 1
+        q = self.xin({"to": to, "body": chu}, **them)
         ma = f"t{self.n}"
-        q = self.canh.xin("s1", ma, GUI, {"to": to, "body": chu}, **them)
         if q.kieu == "hoi" and bam is not None:
             assert self.canh.da_bam(ma, bam).kieu == ("cho" if bam else "chan")
         if tra and (q.kieu == "cho" or q.kieu == "hoi" and bam):
@@ -74,46 +78,122 @@ def test_gui_nguoi_ngoai_thi_hoi_va_noi_dia_chi_o_dau_ra(m):
     assert "vừa đọc" in m.gui("thu@den.example", "x").ly
 
 
-def test_khong_gui_trung(m):
-    assert m.gui("hanh@anphat.example", "chào chị").kieu == "hoi"
-    q = m.gui("hanh@anphat.example", "chào chị")
-    assert q.kieu == "chan" and "đã chạy y hệt" in q.ly
+def test_model_tu_goi_lai_thi_chan_nguoi_nho_lai_thi_hoi(m):
+    assert m.gui("hanh@anphat.example", "chào chị", luot="a").kieu == "hoi"
+    assert m.gui("hanh@anphat.example", "chào chị", luot="a").kieu == "chan"
+    q = m.gui("hanh@anphat.example", "chào chị", luot="b")
+    assert q.kieu == "hoi" and "đã làm y hệt" in q.ly
     q = m.gui("hanh@anphat.example", "chào lần hai")
-    assert q.kieu == "hoi" and "LƯU Ý" in q.ly
+    assert q.kieu == "hoi" and "đã gửi tới địa chỉ này" in q.ly
 
 
-def test_tat_ngang_luc_dang_gui_thi_noi_khong_ro_va_khong_gui_lai(m):
-    m.gui("hanh@anphat.example", "chào chị", tra="")
+def test_viec_hen_gio_moi_ngay_gui_mot_cau_giong_nhau_thi_khong_tinh_la_trung(m):
+    for ngay in range(3):
+        assert m.gui("tuan@nha.example", "Nhắc nộp báo cáo", lich=True, luot=f"ngay{ngay}").kieu == "cho"
+    assert m.gui("tuan@nha.example", "Nhắc nộp báo cáo", lich=True, luot="ngay2").kieu == "chan"
+
+
+def test_viec_hen_gio_da_duyet_thi_gui_ca_noi_chua_chon_muc_nhung_van_theo_muc_da_chon(m):
+    m.muc = {"email:mai@k.example": "de_xuat"}
+    xin = lambda **v: m.xin({**v, "body": "x"}, lich=True, da_duyet=True, ung_dung="toan_quyen").kieu  # noqa: E731
+    assert (xin(to="moi@k.example"), xin(), xin(to="mai@k.example")) == ("cho", "cho", "hoi")
+
+
+def test_tat_ngang_luc_dang_gui_thi_noi_khong_ro_va_khong_tu_gui_lai(m):
+    m.gui("tuan@nha.example", "chào anh", tra="")
     m.canh = Canh(m.viec, m.nha)  # mở lại máy
     assert "KHÔNG RÕ" in m.mo("s2")
-    q = m.gui("hanh@anphat.example", "chào chị")
-    assert q.kieu == "chan" and "chưa rõ" in q.ly
+    q = m.gui("tuan@nha.example", "chào anh", bam=None)
+    assert q.kieu == "hoi" and "không rõ xong chưa" in q.ly, "cả người Toàn quyền cũng phải hỏi"
 
 
 def test_bam_khong_hay_may_chu_bao_loi_thi_xin_lai_duoc(m):
     m.gui("hanh@anphat.example", "a", bam=False)
     assert "không đồng ý" in m.canh.so.ke_viec("hanh")[0]
-    assert m.gui("hanh@anphat.example", "a").kieu == "hoi"
-    m.n += 1
-    m.canh.xin("s1", "loi", GUI, {"to": "hanh@anphat.example", "body": "b"})
+    q = m.gui("hanh@anphat.example", "a")
+    assert q.kieu == "hoi" and "LƯU Ý" not in q.ly
+    m.xin({"to": "hanh@anphat.example", "body": "b"}, ma="loi")
     m.canh.da_bam("loi", True)
     m.canh.ket_qua("loi", "sai địa chỉ", loi=True)
-    assert m.gui("hanh@anphat.example", "b").kieu == "hoi"
+    assert "y hệt" not in m.gui("hanh@anphat.example", "b").ly
 
 
 def test_hai_the_y_het_thi_chi_mot_the_chay(m):
     for ma in ("a", "b"):
-        assert m.canh.xin("s1", ma, GUI, {"to": "hanh@anphat.example", "body": "x"}).kieu == "hoi"
-    ra, luong = [], []
-    for ma in ("a", "b", "a"):
-        luong.append(threading.Thread(target=lambda ma=ma: ra.append(m.canh.da_bam(ma, True).kieu)))
+        assert m.xin({"to": "hanh@anphat.example", "body": "x"}, ma=ma).kieu == "hoi"
+    ra = []
+    luong = [threading.Thread(target=lambda ma=ma: ra.append(m.canh.da_bam(ma, True).kieu)) for ma in ("a", "b", "a")]
     [t.start() for t in luong], [t.join() for t in luong]
     assert sorted(ra) == ["chan", "chan", "cho"]
 
 
-def test_nguoi_trong_nha_thi_gui_luon_tru_khi_kem_nguoi_ngoai(m):
-    assert m.gui("tuan@nha.example", "x").kieu == "cho"
-    assert m.canh.xin("s1", "cc", GUI, {"to": "tuan@nha.example", "cc": "la@la.example", "body": "y"}).kieu == "hoi"
+HANH, TUAN = "hanh@anphat.example", "tuan@nha.example"
+
+
+@pytest.mark.parametrize("ung_dung, muc, to, kieu", [
+    ("de_xuat", {}, HANH, "hoi"), ("toan_quyen", {}, HANH, "hoi"),  # chưa ai từng gửi cho chị Hạnh
+    ("toan_quyen", {HANH: "de_xuat"}, HANH, "hoi"), ("de_xuat", {TUAN: "toan_quyen"}, TUAN, "cho"),  # mức của người thắng
+    ("de_xuat", {TUAN: "toan_quyen"}, [TUAN, HANH], "hoi"), ("toan_quyen", {TUAN: "toan_quyen", HANH: "doc"}, [TUAN, HANH], "chan"),
+    ("doc", {TUAN: "toan_quyen"}, TUAN, "chan"), ("toan_quyen", {HANH: "doc"}, HANH, "chan"),
+])
+def test_bang_muc_ung_dung_gap_muc_nguoi(m, ung_dung, muc, to, kieu):
+    m.muc = {"email:" + k: v for k, v in muc.items()}
+    assert m.xin({"to": to, "body": "x"}, ung_dung=ung_dung).kieu == kieu
+
+
+def test_ung_dung_toan_quyen_thi_gui_luon_cho_nguoi_da_tung_bam_gui_ma_thoi(m):
+    m.canh.vua_doc("s1", f"Từ: {HANH}")
+    assert m.xin({"to": HANH, "body": "a"}, ung_dung="toan_quyen").kieu == "hoi", "vừa nhắn tới một câu thì chưa phải người quen"
+    m.gui(HANH, "b", bam=True)
+    assert m.xin({"to": HANH, "body": "c"}, ung_dung="toan_quyen").kieu == "cho"
+
+
+def test_xoa_va_chi_tien_thi_luon_hoi_viec_khong_gui_ai_thi_theo_ung_dung(m):
+    assert m.xin({"to": TUAN, "body": "x"}, ung_dung="toan_quyen", luon_hoi=True).kieu == "hoi"
+    for muc, kieu in (("toan_quyen", "cho"), ("de_xuat", "hoi")):
+        assert m.xin({"sheet": "Doanh thu", "row": ["1"], "muc": muc}, cong_cu="mcp__v__append_row", ung_dung=muc).kieu == kieu
+
+
+@pytest.mark.parametrize("cong_cu, vao, noi, chua_ro", [
+    ("sendMessage", {"chat_id": 84912345678, "text": "x"}, {"v:84912345678"}, False),
+    ("send_sms", {"phone": "+84 912 345 678", "text": "x"}, {"dt:912345678"}, False), ("send_sms", {"phone": "0912.345.678", "text": "x"}, {"dt:912345678"}, False),
+    ("reply", {"thread_id": "18c", "body": "x"}, set(), True), ("reply", {"threadId": "18c", "to": "a@a.example", "body": "x"}, {"email:a@a.example"}, True),
+    ("send_mail", {"replyTo": TUAN, "message": {"toRecipients": "la@la.example"}}, {"email:la@la.example"}, False),
+    ("send_mail", {"message": {"toRecipients": [{"emailAddress": {"address": "La@La.example", "name": "La"}}], "body": {"content": "gửi " + TUAN}}}, {"email:la@la.example"}, False),
+    ("sendMessage", {"from": TUAN, "chat_id": 999}, {"v:999"}, False), ("send_email", {"to": f"Tuấn <{TUAN}>, la@la.example", "cc": "", "body": "x"}, {"email:" + TUAN, "email:la@la.example"}, False),
+    ("send_message", {"text": "x"}, set(), True), ("post_to_page", {"page_id": "1", "message": "x"}, set(), True), ("create_event", {"title": "Họp", "attendees": [HANH]}, {"email:" + HANH}, False),
+    ("create_event", {"title": "Họp", "description": "gọi " + HANH}, set(), False), ("send", {"to": [{"name": "Lan"}]}, {"v:?"}, True),
+])
+def test_nhan_ra_noi_nhan_moi_kenh(cong_cu, vao, noi, chua_ro):
+    ra, ro = chu.nguoi_nhan("mcp__v__" + cong_cu, vao, "v")
+    assert (set(ra), ro) == (noi, chua_ro)
+
+
+@pytest.mark.parametrize("ten, vao, chua_ro", [("hop_thu_moi", {}, False), ("moi_hop", {}, True), ("nhan_tin", {"chu": "x"}, True), ("dang_nhap", {}, False), ("dang_bai", {"chu": "x"}, True), ("dong_bo_so", {}, False)])
+def test_ten_viec_khong_dau_khong_bi_hieu_nham_la_gui(ten, vao, chua_ro):
+    assert chu.nguoi_nhan(f"mcp__v__{ten}", vao, "v") == ({}, chua_ro)
+
+
+def test_viec_khong_gui_cho_ai_o_toan_quyen_thi_lam_lai_khong_hoi(m):
+    for _ in range(2):
+        assert m.xin({}, cong_cu="mcp__v__dong_bo_so", ung_dung="toan_quyen").kieu == "cho"
+        m.canh.ket_qua(f"t{m.n}", "xong")
+
+
+def test_nguoi_dang_bi_cam_ma_chinh_nguoi_dung_nho_thi_hoi_rieng_lan_nay(m):
+    m.muc = {"email:" + HANH: "doc"}
+    q = m.xin({"to": HANH, "body": "x"}, co_nguoi=True, ung_dung="toan_quyen")
+    assert q.kieu == "hoi" and "ở Chỉ đọc" in q.ly
+    assert m.xin({"to": HANH, "body": "y"}).kieu == "chan" == m.xin({"to": HANH, "body": "z"}, co_nguoi=True, ung_dung="doc").kieu
+
+
+def test_thu_qua_lai_cung_tieu_de_voi_nguoi_toan_quyen_thi_khong_hoi_lai(m):
+    for i in range(3):
+        assert m.xin({"to": TUAN, "subject": "Re: Lịch họp", "body": f"câu {i}"}).kieu == "cho"
+        m.canh.ket_qua(f"t{m.n}", "đã gửi")
+
+
+def test_agent_phu_khong_gui_duoc(m):
     assert m.gui("tuan@nha.example", "z", phu=True).kieu == "chan"
 
 
@@ -125,7 +205,7 @@ def test_quy_dinh_co_khoa(m):
     assert "sai mẫu" in m.mo()
 
 
-@pytest.mark.parametrize("cu, moi, kieu", [(' [khoá: cấm "hoàn tiền 100%"]', "", "hoi"), ("Tuyệt đối không", "Nên không", "hoi"), ("tuan@nha.example", "tuan@nha.example, la@la.example", "hoi"), ("Xưng em.", "Xưng tôi.", "cho")])
+@pytest.mark.parametrize("cu, moi, kieu", [(' [khoá: cấm "hoàn tiền 100%"]', "", "hoi"), ("Tuyệt đối không", "Nên không", "hoi"), ("Xưng em.", "Xưng tôi.", "cho")])
 def test_noi_long_quy_dinh_thi_phai_hoi(m, cu, moi, kieu):
     p = m.viec / "QUY-DINH.md"
     chu = p.read_text("utf-8")
@@ -216,17 +296,22 @@ def test_nguon_doi_sau_bo_kiem_thi_bao(m):
     assert "bang-gia.csv đã đổi" in dau and "khach.csv đã đổi" not in dau
 
 
-def test_so_dai_van_nhanh_va_tra_ra_viec_cu(m):
+def test_so_dai_van_nhanh_va_tra_ra_viec_cu(m, tmp_path):
+    """So với chính một sổ ngắn trên cùng máy, xen kẽ từng lần: máy đang bận thì cả hai cùng chậm."""
+    ngan = May(tmp_path / "ngan")
     m.nha.mkdir(parents=True)
     xua = {"luc": "2024-01-02 08:00:00", "buoc": "xin", "ma": "x", "bam": "", "phien": "x", "cong_cu": GUI, "vao": {"to": "xua@xua.example"}, "nho": "gửi"}
     (m.nha / "so.jsonl").write_text("\n".join(json.dumps(x) for x in [xua, *[{"luc": "2024-02-02 08:00:00", "buoc": "nho", "phien": "y", "chu": "x" * 900}] * 3500]) + "\n", "utf-8")
-    m.mo()
-    lan = []
-    for i in range(9):
-        t = time.perf_counter()
-        m.gui("tuan@nha.example", f"lần {i}")
-        lan.append(time.perf_counter() - t)
-    assert sorted(lan)[4] < 0.05, lan
+    lan = {m: [], ngan: []}
+    for x in lan:
+        x.gui("tuan@nha.example", "lần đầu còn phải đọc cả sổ")
+    for i in range(15):
+        for x, ds in lan.items():
+            t = time.perf_counter()
+            x.gui("tuan@nha.example", f"lần {i}")
+            ds.append(time.perf_counter() - t)
+    dai, vua = sorted(lan[m])[7], sorted(lan[ngan])[7]
+    assert dai < vua * 2 + 0.005, (dai, vua)
     assert "xua@xua.example" in m.canh.so.ke_viec("xua")[0]
 
 

@@ -247,7 +247,7 @@ def test_chon_ca_dai_bang_shift_esc_la_bo_chon_va_cat_nhieu_cuoc(p, tam, cuoc): 
     expect(p.locator(".ht-day .tep-o input:checked")).to_have_count(0)
     expect(p.get_by_placeholder("Tìm trong các cuộc")).to_have_value("doan dai thu")  # Esc chỉ bỏ chọn, chữ đang tìm còn nguyên
     p.get_by_placeholder("Tìm trong các cuộc").fill("")
-    expect(p.get_by_role("link", name="Dải 1")).to_be_visible()
+    expect(p.locator(".ht-day").get_by_role("link", name="Dải 1")).to_be_visible()  # thanh bên cũng có cuộc này
     for t in ("Dải 1", "Dải 2"):
         p.locator(".ht-day .ht-dong", has_text=t).hover()
         p.get_by_role("checkbox", name="Chọn " + t).check()

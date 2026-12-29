@@ -1285,6 +1285,7 @@ def test_thanh_ben_ghi_model_chi_phi_vua_mot_dong_va_dau_trang_khong_lap_ten(p):
 def test_so_dem_trong_cong_tac_khong_cao_theo_nhan(p):
     p.set_viewport_size({"width": 390, "height": 844})
     p.goto("/#/cai-dat")
+    p.wait_for_load_state("networkidle")  # cài đặt từ máy chủ về thì khối này vẽ lại: đo trên phần tử vừa bị thay thì chiều cao là 0
     nhan = p.locator(".trang-cot .chon-tong label > span").first
     # gắn và đo trong một nhịp: khối Giao diện vẽ lại khi cài đặt từ máy chủ về, đo qua hai lời gọi thì có lúc số đếm vừa gắn đã bị vẽ đè
     truoc, sau, huy = nhan.evaluate("e => { const cao = () => e.getBoundingClientRect().height, truoc = cao(); const huy = e.appendChild(Object.assign(document.createElement('span'), { className: 'huy', textContent: '1' })); return [truoc, cao(), huy.getBoundingClientRect().height]; }")

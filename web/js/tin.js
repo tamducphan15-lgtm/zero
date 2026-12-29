@@ -1,4 +1,5 @@
 // Một tin trong cuộc trò chuyện: bước đã làm, thẻ hỏi, chữ chạy dần, dòng "Đã nhớ", nút Sao chép và Chưa đúng.
+import { moNguoi } from "./nguoi-quen.js";
 import { h, boSau, bieu, NET, nut, nutHinh, khoiLoi, chepChu, baoLoi, baoLau } from "./dom.js";
 import { goi, lay, laAnh } from "./goi.js";
 import { veVao, anhTep, nutTep } from "./markdown.js";
@@ -27,7 +28,7 @@ export const TEN_O = { viec_dang_do: "Việc đang dở", command: "Lệnh", fil
   nguoi_nhan: "Người nhận", so_tien: "Số tiền", so_dien_thoai: "Số điện thoại", tieu_de: "Tiêu đề", dia_chi: "Địa chỉ", noi_dung: "Nội dung", duong_dan: "Tệp", don: "Đơn", khach: "Khách", gia: "Giá", so_luong: "Số lượng",
   tep: "Tệp", trang: "Trang", tu_dong: "Từ dòng", tu: "Từ chữ thứ", tinh: "Công thức", viec: "Việc", o: "Ô", dong: "Các dòng", dinh_dang: "Định dạng", dam: "Đậm", nghieng: "Nghiêng", nen: "Màu nền", mau_chu: "Màu chữ", so: "Số", can: "Căn", xuong_dong: "Xuống dòng", gui: "Gửi luôn", ten: "Tên", muc: "Mục", cach_lam: "Cách làm", ket: "Kết quả", ket_qua: "Kết quả",
   quy_uoc: "Quy ước", dan_them: "Dặn thêm", ma: "Mã", khi_nao: "Khi nào", cac_buoc: "Các bước", che_do: "Kiểu ghi", dung_la: "Đúng là", loi_nguoi_dung: "Câu đã dặn", sai_gi: "Đã sai gì", cau_hoi: "Câu hỏi", thay_cho: "Thay cho", da_co: "Đã có", tu_khoa: "Từ cần tìm", ma_hoi_thoai: "Cuộc trò chuyện", kieu: "Kiểu", loi_giao: "Lời giao", lich: "Lịch",
-  luc: "Lúc", sau_phut: "Sau mấy phút", gio: "Giờ", thu: "Thứ", ngay: "Ngày", phut: "Mỗi mấy phút", khi: "Khi", chuyen_gia: "Chuyên gia", quy_trinh: "Quy trình", quyen: "Mức quyền", gui_cho: "Gửi cho", qua_telegram: "Báo qua Telegram", mau: "Câu mẫu", bat: "Đang bật", bo_nao: "Bộ não", mo: "Mở", so_ngay: "Mấy ngày", mat_khau: "Mật khẩu", ban_chup: "Giữ nguyên bản này",
+  luc: "Lúc", sau_phut: "Sau mấy phút", gio: "Giờ", thu: "Thứ", ngay: "Ngày", phut: "Mỗi mấy phút", khi: "Khi", chuyen_gia: "Chuyên gia", quy_trinh: "Quy trình", quyen: "Mức quyền", ung_dung: "Ứng dụng", gui_cho: "Gửi cho", qua_telegram: "Báo qua Telegram", mau: "Câu mẫu", bat: "Đang bật", bo_nao: "Bộ não", mo: "Mở", so_ngay: "Mấy ngày", mat_khau: "Mật khẩu", ban_chup: "Giữ nguyên bản này",
   nguon: "Nguồn", dang_noi: "Đáng nói khi", phong: "Team", vi_sao: "Vì sao", khoa: "Dấu riêng", giao: "Lời giao", mo_ta: "Mô tả", vai: "Cách làm việc", nhan: "Nhãn", sua: "Sửa", tong: "Tông màu", co: "Cỡ chữ", tieng: "Âm thanh", mui_gio: "Múi giờ", tien: "Tiền", lv: "Linh vật", lv_dang: "Dáng linh vật", lv_da: "Kiểu linh vật", lv_mau: "Màu linh vật", tim: "Tìm", loc: "Lọc", chu: "Nội dung",
   nhom: "Nhóm", duong: "Tệp", ca_thu: "Câu thử", cau: "Câu", dat_la: "Thế nào là đúng", tu_de_nghi: "Zero tự đề nghị", lua_chon: "Lựa chọn", loai: "Loại", giay: "Số giây", buoc: "Bước", can_co: "Cần có", cung: "Làm cùng lúc", xem: "Xem gì", mon: "Món", goi_khac: "Tên gọi khác", ma_ud: "Mã ở ứng dụng", them_tai_khoan: "Thêm tài khoản", ma_nguon: "Mã nguồn", tham_so: "Thông tin đưa vào",
   phai_co: "Phải có", lam: "Làm gì", ten_moi: "Tên mới", nhac_truoc: "Nhắc trước mấy phút", lap: "Lặp lại", thang: "Tháng", sao: "Quan trọng", ghi_chu: "Ghi chú", nghi: "Ngày nghỉ", y: "Ý", trich: "Trích", trai_voi: "Trái với", ten_goi_khac: "Tên khác", lien_quan: "Liên quan", trang_moi: "Trang mới" };
@@ -78,6 +79,15 @@ const XU_LY = { dong_y: "Đã đồng ý", khong: "Đã từ chối", het_han: "
 const xuLy = (t) => (t.gui && t.trang_thai === "dong_y" ? "Đã bấm Gửi" : XU_LY[t.trang_thai]);
 const conBam = (t) => t.trang_thai === "cho" || t.trang_thai === "cho_muon";
 
+// Điều phần canh muốn người bấm biết: dòng nào đáng lo thì đứng riêng, có dấu
+const LO = /^(LƯU Ý|.*KHÔNG THẤY)/;
+const veCanCu = (chu, nhan = {}) => chu && h("ul", { class: "the-can-cu", "aria-label": "Nên biết trước khi bấm" }, chu.split("\n").map((d) => {
+  const ai = Object.entries(nhan).find(([, x]) => d.startsWith(x.hien + ":") || d.includes(`(${x.hien}): `)); // dòng nói về một người thì đổi được mức của họ ngay đây
+  return h("li", LO.test(d) ? { class: "lo" } : {}, d, ai && [" ", nut("Mức gửi", async () => {
+    try { const co = (await lay("/nguoi-quen?ung=" + encodeURIComponent(ai[1].ung))).find((x) => x.khoa === ai[0]), k = (await lay("/ket-noi")).find((x) => x.ma === ai[1].ung); moNguoi(co || { ...ai[1], khoa: ai[0], ten: ai[1].ten || ai[1].hien, hien: ai[1].ten ? ai[1].hien : "", ten_ung: k?.ten || "ứng dụng này", muc: "" }); } catch (e) { baoLoi(e); }
+  }, { kieu: "nut-chu", "aria-label": "Mức gửi cho " + (ai[1].ten || ai[1].hien) })]);
+}));
+
 // coLuon: nơi gọi nhận được lời "từ giờ thôi hỏi việc này" (đối số thứ ba của traLoi)
 export function veThe(t, traLoi, { coLuon } = {}) {
   if (!conBam(t)) {
@@ -95,8 +105,9 @@ export function veThe(t, traLoi, { coLuon } = {}) {
   return h("section", { class: "the-hoi", "aria-label": "Zero hỏi trước khi làm", "data-the": t.ma },
     h("div", { class: "the-dau" }, bieu("hoi", 20), h("strong", { title: tenMay(t.cong_cu) }, gui?.ten || t.nhan)),
     t.trang_thai === "cho_muon" && h("p", { class: "the-muon" }, `Chưa làm. Bấm được tới ${ngayGio(+new Date(t.luc) + 864e5)}.`),
+    veCanCu(t.can_cu, t.nhan_ai),
     ...(t.cong_cu === "Bash" ? [h("p", { class: "nho" }, "Đồng ý là cho làm đúng một lần này."), h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Xem lệnh máy"), veThamSo(t.tham_so))]
-      : gui ? [gui.el] : [h("p", { class: "nho" }, "Đồng ý thì Zero làm đúng việc này:"), veSapLam(t.tham_so)]), t.luon === "luon_hoi" && h("p", { class: "nho" }, "Việc này lần nào cũng hỏi."), h("div", { class: "hang" }, nutCo, nutLuon, nutKhong));
+      : gui ? [gui.el] : [h("p", { class: "nho" }, "Đồng ý thì Zero làm đúng việc này:"), veSapLam(t.tham_so)]), t.luon === "luon_hoi" && h("p", { class: "nho" }, "Việc này lần nào cũng hỏi."), h("div", { class: "hang the-nut" }, nutCo, nutLuon, nutKhong));
 }
 
 // Đoạn dán dài đi trong câu như một khối có rào: hiện gọn thành thẻ, bấm mới mở ra

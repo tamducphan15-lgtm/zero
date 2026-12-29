@@ -2,24 +2,25 @@
 import { h, nut, bao, baoLoi } from "./dom.js";
 import { goi, lay, phien } from "./goi.js";
 import { anh } from "./xung-ho.js";
+import { khoiNguoi } from "./nguoi-quen.js";
 
-const NAC = [["xem", "Chỉ xem"], ["hoi", "Hỏi trước"], ["lam", "Làm luôn"]];
+const NAC = [["xem", "Chỉ đọc"], ["hoi", "Đề xuất"], ["lam", "Toàn quyền"]];
 const LOI = {
   xem: () => "Zero chỉ tra cứu. Tạo, sửa, gửi, xoá đều bị chặn.",
-  hoi: () => `Tra cứu thì làm luôn. Tạo, sửa, gửi, xoá thì ${anh()} bấm Đồng ý mới làm.`,
-  lam: () => "Zero làm luôn, không hỏi. Riêng xoá, trả tiền, chuyển tiền, hoàn tiền thì vẫn hỏi.",
+  hoi: () => `Tra cứu thì làm luôn. Tạo, sửa, gửi, xoá thì Zero soạn sẵn, ${anh()} bấm mới làm.`,
+  lam: () => "Zero tự làm, không hỏi. Vẫn hỏi khi xoá, khi chi tiền, và khi gửi cho người chưa từng gửi.",
 };
 const daBo = (k) => k.cong_cu.filter((c) => c.se === "chay" && k.muc === "hoi" && c.loai !== "xem");
 
 // Một câu: nấc đang chọn làm được gì
-export const noiNac = (k) => (k.muc ? LOI[k.muc]() : "Đang theo cài đặt cũ: Zero làm luôn, trừ những việc đang bật Hỏi trước ở dưới.");
-export const tenNac = (k) => (k.muc ? NAC.find(([m]) => m === k.muc)[1] : "Cài đặt cũ");
+export const noiNac = (k) => LOI[k.muc]();
+export const tenNac = (k) => NAC.find(([m]) => m === k.muc)[1];
 export const huyNac = (k) => h("span", { class: "huy huy-nac" }, tenNac(k));
 // Việc mà nấc này vốn hỏi nhưng đã được cho làm luôn, từng cái một, để thấy là việc nào và lấy lại được
 export const boHoi = (k, hoiLai) => h("div", { class: "ud-bo-hoi" }, daBo(k).length > 0 && [h("p", {}, "Việc đã bỏ hỏi"), h("ul", { class: "ds-gan" }, daBo(k).map((c) => h("li", {}, h("div", { title: c.ten }, c.viec), nut("Hỏi lại", () => hoiLai(c), { kieu: "nut-chu", "aria-label": "Hỏi lại: " + c.viec }))))]);
 // Vừa bấm "Luôn đồng ý việc này" ở một thẻ
 export const baoLuon = (x) => bao(`Từ giờ Zero tự làm việc "${x.viec}" trong ${x.ung_dung}. Đổi lại ở Ứng dụng.`, { hoanTac: async () => { await goi("PATCH", `/ket-noi/${x.ma}/cong-cu/${encodeURIComponent(x.cong_cu)}`, { hoi_truoc: true }); } });
-export const loiDaNoi = (k) => (k.muc === "hoi" ? `Đã nối ${k.ten}, đang ở nấc Hỏi trước: tạo, sửa, gửi thì Zero hỏi ${anh()} đã.` : `Đã nối ${k.ten}. Dùng được ngay trong Trò chuyện.`);
+export const loiDaNoi = (k) => (k.muc === "hoi" ? `Đã nối ${k.ten}, đang ở mức Đề xuất: tạo, sửa, gửi thì Zero hỏi ${anh()} đã.` : `Đã nối ${k.ten}. Dùng được ngay trong Trò chuyện.`);
 
 // Luật "phải đủ cả người lẫn chuyên gia" nói bằng tên thật của tiệm, đọc là hiểu ngay
 function viDu({ nguoi, chuyen_gia }, co) {
@@ -36,7 +37,7 @@ const layAi = async () => { const b = phien.boNao; if (!cacAi.has(b)) { cacAi.se
 // Đi bằng phím thì mũi tên đổi nấc và lưu luôn: nới rộng hơn thì nói ra và cho lấy lại, kể cả những việc đã bỏ hỏi ở nấc cũ
 function baoNoi(k, moi, xong) {
   const thu = (m) => NAC.findIndex(([x]) => x === m), bo = daBo(k);
-  if (k.muc && thu(moi) > thu(k.muc)) bao(`${k.ten} sang nấc ${NAC[thu(moi)][1]}.`, { hoanTac: async () => { await goi("PATCH", `/ket-noi/${k.ma}/quyen`, { muc: k.muc }); for (const c of bo) await goi("PATCH", `/ket-noi/${k.ma}/cong-cu/${encodeURIComponent(c.ten)}`, { hoi_truoc: false }); xong((await lay("/ket-noi")).find((x) => x.ma === k.ma)); } });
+  if (thu(moi) > thu(k.muc)) bao(`${k.ten} sang mức ${NAC[thu(moi)][1]}.`, { hoanTac: async () => { await goi("PATCH", `/ket-noi/${k.ma}/quyen`, { muc: k.muc }); for (const c of bo) await goi("PATCH", `/ket-noi/${k.ma}/cong-cu/${encodeURIComponent(c.ten)}`, { hoi_truoc: false }); xong((await lay("/ket-noi")).find((x) => x.ma === k.ma)); } });
 }
 
 // xong(k): vẽ lại cả thẻ bằng dữ liệu máy chủ vừa trả
@@ -47,8 +48,7 @@ export function khoiQuyen(k, xong, hoiLai) {
     document.querySelector(giu)?.focus(); // thẻ vừa vẽ lại: người dùng phím vẫn đứng đúng chỗ
   };
   const cau = h("p", { class: "nho ud-cau" }, noiNac(k));
-  const nac = h("div", { class: "ud-muc" }, h("span", { class: "gd-nhan" }, "Zero được làm gì"), chon("Zero được làm gì với " + k.ten, ten, NAC, k.muc, (m) => gui({ muc: m }, `[name="${ten}"][value="${m}"]`)), cau,
-    !k.muc && h("ul", { class: "nho ud-ba-nac" }, NAC.map(([m, chu]) => h("li", {}, h("strong", {}, chu + ": "), LOI[m]()))), boHoi(k, hoiLai));
+  const nac = h("div", { class: "ud-muc" }, h("span", { class: "gd-nhan" }, "Zero được làm gì ở đây"), chon("Zero được làm gì với " + k.ten, ten, NAC, k.muc, (m) => gui({ muc: m }, `[name="${ten}"][value="${m}"]`)), cau, boHoi(k, hoiLai));
   const nguoi = h("div", { class: "ud-ai" });
   const ai = h("div", { class: "ud-muc" }, h("span", { class: "gd-nhan" }, "Ai dùng được"), chon("Ai dùng được " + k.ten, "ai-" + k.ma, [["0", "Mọi người"], ["1", `Chỉ ai ${anh()} chọn`]], k.chi_dinh ? "1" : "0", (m) => gui({ chi_dinh: m === "1" }, `[name="ai-${k.ma}"][value="${m}"]`)), nguoi);
   const veAi = (r) => {
@@ -63,7 +63,7 @@ export function khoiQuyen(k, xong, hoiLai) {
   const veHet = (r) => { if (k.chi_dinh) veAi(r); veBot(r); };
   ai.append(oBot);
   cacAi.has(phien.boNao) ? veHet(cacAi.get(phien.boNao)) : layAi().then(veHet, baoLoi);
-  o.append(nac, ai);
+  o.append(nac, khoiNguoi(k), ai);
   return o;
 }
 

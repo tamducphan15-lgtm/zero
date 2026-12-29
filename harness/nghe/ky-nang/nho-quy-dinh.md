@@ -16,7 +16,7 @@
 6. Quy định do bạn tự nghĩ ra thì hỏi trước khi ghi. Người dùng dặn thì ghi luôn.
 7. Mở lại tệp, đọc dòng vừa ghi.
 
-**Người trong nhà.** Họ bảo thư cho ai đó khỏi hỏi: thêm địa chỉ vào dòng `Người trong nhà:` ở `QUY-DINH.md` gốc. Họ sẽ phải bấm đồng ý một lần.
+*Người dùng cho phép gửi thẳng cho ai ("anh Tuấn thì cứ gửi luôn"), hay cấm gửi cho ai: đó là mức quyền của người đó, không phải quy định. Đừng ghi vào tệp. Gọi công cụ đổi mức, thẻ xác nhận tự hiện.
 
 Khoá so đúng chữ, không hiểu nghĩa: cấm "hoàn tiền 100%" thì "trả lại toàn bộ" vẫn lọt. Giới hạn bằng số như giảm tối đa 8% không khoá được, người soi trước khi gửi sẽ giữ. Nói điều này khi họ tưởng khoá rồi là yên tâm.
 

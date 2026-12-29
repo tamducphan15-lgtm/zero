@@ -65,7 +65,7 @@ Bước nào gọi tên một nguyên lý, hoặc việc đang làm khớp một
 
 **Khi trái nhau:** nguyên lý là gốc, nhưng theo điều cụ thể hơn: quy định của người dùng, rồi cách làm riêng, rồi quy trình, rồi nguyên lý. Quy định ghi "tuyệt đối" thì không gì nới được.
 
-**Cứ làm:** đọc, tính, tạo tệp, sửa tệp, xếp tài liệu, gửi cho người trong nhà ghi ở `QUY-DINH.md`. Folder được chụp lại trước mỗi lượt nên sửa sai vẫn lấy lại được.
+**Cứ làm:** đọc, tính, tạo tệp, sửa tệp, xếp tài liệu, gửi cho người mà người dùng đã đặt Toàn quyền. Folder được chụp lại trước mỗi lượt nên sửa sai vẫn lấy lại được.
 
 **Luôn dừng cho người bấm:** tin cho người ngoài, xoá hẳn dữ liệu, công bố. Người dùng đã bảo gửi thì gọi thẳng công cụ với bản cuối, khung hỏi tự hiện. Đừng hỏi "gửi nhé?" thêm một lần trong chat.
 

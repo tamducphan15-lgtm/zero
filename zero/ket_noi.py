@@ -259,7 +259,7 @@ def dat_quyen(bo_nao: str, nguoi: dict, ma: str, muc: str | None = None, chi_din
         raise Loi("Không có ứng dụng này.", ma=404)
     if muc is not None:
         if muc not in quyen.NAC or not muc:
-            raise Loi("Chọn Chỉ xem, Hỏi trước hoặc Làm luôn.")
+            raise Loi("Chọn Chỉ đọc, Đề xuất hoặc Toàn quyền.")
         kho.sua(bo_nao, "ket_noi", ma, muc=muc)
         for c in kho.doc(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? AND nguoi_dat=1 AND hoi_truoc=0", ma):  # chọn nấc là về đúng luật của nấc đó: việc nào từng được bỏ hỏi thì theo lại luật, việc tự bật hỏi thì giữ
             kho.ghi(bo_nao, "UPDATE cong_cu SET hoi_truoc=?, nguoi_dat=0 WHERE ket_noi=? AND ten=?", int(viec_cua(h, c).nang), ma, c["ten"])
@@ -393,11 +393,11 @@ def xoa(bo_nao: str, ma: str) -> None:
 
 
 def dat_hoi_truoc(bo_nao: str, ma: str, ten: str, hoi_truoc: bool) -> None:
-    """Riêng một việc: bật là lần nào cũng hỏi, tắt là thôi hỏi dù nấc của ứng dụng là Hỏi trước. Ở nấc Chỉ xem thì việc làm đổi thứ gì vẫn không chạy.
+    """Riêng một việc: bật là lần nào cũng hỏi, tắt là thôi hỏi dù ứng dụng ở mức Đề xuất. Ở mức Chỉ đọc thì việc làm đổi thứ gì vẫn không chạy.
     Bật lại một việc mà nấc vốn đã hỏi thì chỉ là bỏ chỗ nới, để sau này đổi nấc nó theo nấc."""
     h, c = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", ma), kho.mot(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? AND ten=?", ma, ten)
     if not hoi_truoc and h and c and h["muc"] and viec_cua(h, c).nang:
-        raise Loi("Xoá, trả tiền, chuyển tiền thì lần nào Zero cũng hỏi.", "Muốn Zero làm luôn những việc khác thì chọn nấc Làm luôn.")
+        raise Loi("Xoá, trả tiền, chuyển tiền thì lần nào Zero cũng hỏi.", "Muốn Zero làm luôn những việc khác thì chọn mức Toàn quyền.")
     if hoi_truoc and h and c and quyen.xet(viec_cua(h, {**c, "nguoi_dat": 0, "hoi_truoc": (nang := int(viec_cua(h, c).nang))}), True) == "the":
         kho.ghi(bo_nao, "UPDATE cong_cu SET hoi_truoc=?, nguoi_dat=0 WHERE ket_noi=? AND ten=?", nang, ma, ten)
         return
@@ -413,7 +413,7 @@ class Viec(NamedTuple):
     hoi: bool  # lần nào cũng hỏi
     mo_ta: str
     doi: bool  # làm đổi thứ gì, tính theo luật của nấc
-    muc: str = ""  # nấc của ứng dụng, xem quyen.NAC
+    muc: str = "lam"  # mức của ứng dụng, xem quyen.NAC. Lệnh máy không thuộc ứng dụng nào: luật riêng của nó quyết
     noi: bool = False  # Quản lý đã bỏ hỏi riêng việc này
     xem: bool = False  # chắc chắn chỉ để xem
     nang: bool = False  # xoá, trả tiền, chuyển tiền, hoàn tiền
@@ -425,8 +425,8 @@ def viec_cua(h: dict, c: dict) -> Viec:
     khai_ = (c["ten"], mo_ta, chu.get("readOnlyHint"), chu.get("destructiveHint"))
     ung_dung = f"{h['ten']} {h['dich_vu']}"
     xem, noi = quyen.chac_xem(*khai_, ung_dung), bool(c["nguoi_dat"] and not c["hoi_truoc"])
-    nang = quyen.nang(*khai_, ung_dung) if h["muc"] else quyen.nen_hoi_truoc(*khai_)  # ứng dụng nối từ trước giữ đúng luật cũ
-    if h["muc"] and nang:  # xoá, tiền: ba nấc đều hứa là vẫn hỏi, nên không công tắc nào tắt được
+    nang = quyen.nang(*khai_, ung_dung)
+    if nang:  # xoá, tiền: ba nấc đều hứa là vẫn hỏi, nên không công tắc nào tắt được
         noi, c = False, {**c, "hoi_truoc": 1}
     return Viec(h["ten"], c["ten"], bool(c["hoi_truoc"]), mo_ta, quyen.lam_doi(h["muc"], c["ten"], mo_ta, xem), h["muc"], noi, xem, nang)
 
@@ -437,8 +437,8 @@ def tra_viec(bo_nao: str, ten_day_du: str) -> tuple[dict | None, Viec]:
     h = theo_slug(bo_nao, slug)
     if dung := h and next((c["ten"] for c in kho.doc(bo_nao, "SELECT ten FROM cong_cu WHERE ket_noi=? ORDER BY giau, rowid", h["ma"]) if lam_sach(c["ten"]) == ten), None):  # hai việc chỉ khác dấu câu trong tên thì lấy việc mà cổng sẽ chạy
         return h, viec_cua(h, kho.mot(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? AND ten=?", h["ma"], dung))
-    muc = h["muc"] if h else ""
-    nang, xem = (quyen.nang if muc else quyen.nen_hoi_truoc)(ten, "", None, None), quyen.chac_xem(ten, "", None, None)
+    muc = h["muc"] if h else "lam"  # ứng dụng không có trong sổ thì cổng không chạy được gì; luật theo người nhận vẫn áp
+    nang, xem = quyen.nang(ten, "", None, None), quyen.chac_xem(ten, "", None, None)
     return h, Viec(h["ten"] if h else slug, ten, nang, "", quyen.lam_doi(muc, ten, "", xem), muc, False, xem, nang)
 
 

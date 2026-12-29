@@ -23,7 +23,7 @@ def test_cau_sach_khong_ghi_gi_thi_giao_ngay_khong_goi_them_model(tam):
 
 def test_luot_da_gui_thi_model_khac_soat_va_khong_gui_lai(tam):
     truoc = len(da_lam())
-    sk = tam.nghe(tam.gui(GUI_THU)[1])
+    sk = tam.nghe(tam.gui(GUI_THU)[1], bam=True)
     assert [s["trang_thai"] for s in sk if s["kieu"] == "kiem"] == ["dang"]
     assert (sk[-1]["tin"]["kiem"]["ket_qua"], sk[-1]["tin"]["kiem"]["model"]) == ("dat", "sonnet")
     assert da_lam()[truoc:] == ["mcp__thu__send_email"]

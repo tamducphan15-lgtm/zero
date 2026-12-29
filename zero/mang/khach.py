@@ -23,6 +23,7 @@ from ..duong import ai, bo, can, tuy
 from ..kenh import Den, Kenh, KhoaHong, Noi, chia, muc, tron
 from ..loi import Loi
 from ..nguoi import bo_nao_cua
+from . import nguoi_quen
 from .cong_su import la_quan_ly, quan
 
 # kh_ung: ứng dụng của tiệm ở Meta, Zalo, dùng chung cho mọi Trang. Xem noi_kenh.py.
@@ -470,6 +471,8 @@ async def gui(b: str, cuoc: str, chu: str, tep: list[tuple[str, bytes]] = (), va
     if not chu and not tep:
         raise Loi("Chưa có gì để gửi.")
     h = _lay_kenh(b, c["kenh"])
+    if vai != "nguoi" and nguoi_quen.bi_chan(b, nguoi_quen.ung_khach(c["kenh"]), f"khach:{c['ngoai']}"):
+        raise Loi("Khách này đang ở mức Chỉ đọc nên Zero không tự nhắn.", "Nói với Zero nếu muốn đổi, hoặc tự nhắn cho khách.", 403)
     k = cac_kenh()[h["loai"]]
     if tep and not k.anh:
         raise Loi(f"{k.ten} chỉ gửi được chữ từ Zero.", "Bỏ ảnh ra, hoặc gửi ảnh thẳng trong ứng dụng của kênh.")
@@ -1062,8 +1065,17 @@ async def goi(l, ten: str, a: dict) -> str:
             ham(b, a["ma"], tron(a["chu"]), "Zero soạn trong một việc chạy nền")
             return f"Đã để sẵn câu trả lời trong cuộc chat với {c['ten'] or 'khách'}. CHƯA gửi: người mở hộp thư bấm Gửi."
         raise Loi("Lượt này không có người ngồi xem nên không gửi cho khách được.")
-    if (x := mang.tat_ca().get("khach_doi")) and (x.co_the(l) and not (a.get("gui") and l.hoi and x.bao_gui(l.hoi["chu"])) or l.hoi and x.hoi_hang(l.hoi["chu"])):  # nhờ chung chung "trả lời khách giúp anh" thì ở đâu Zero cũng chỉ soạn
+    khach_ = nguoi_quen.ung_khach(c["kenh"]), f"khach:{c['ngoai']}"
+    muc_, x = nguoi_quen.muc_cua(b, l.nguoi["ma"], khach_[0])(khach_[1]), mang.tat_ca().get("khach_doi")
+    bao_gui = bool(a.get("gui") and l.hoi and x and x.bao_gui(l.hoi["chu"]) and not x.hoi_hang(l.hoi["chu"]))
+    if x and not nguoi_quen.bi_chan(b, *khach_) and (x.co_the(l) and not (bao_gui and muc_ == "toan_quyen") or l.hoi and x.hoi_hang(l.hoi["chu"])):  # khách là người ngoài: lời nằm sẵn trên thẻ, người bấm mới đi, trừ khách đã cho gửi luôn
         return x.dat_loi(l, c, tron(a["chu"]))
+    if nguoi_quen.bi_chan(b, *khach_):
+        raise Loi("CHƯA gửi: khách này đang ở mức Chỉ đọc. Nói rõ điều đó, để sẵn lời nhắn cho người dùng tự gửi, và nói họ đổi được bằng một câu nói với bạn.")
+    if muc_ != "toan_quyen":  # đang ở Telegram hay gọi thoại, không có thẻ của khách: hỏi bằng thẻ thường
+        cho, ly = await luot.hien_the(l, f"Gửi cho {c['ten'] or 'khách'} qua {c['ten_kenh']}", "mcp__zero__tra_loi_khach", {"noi_dung": a["chu"]})
+        if not cho:
+            return ly
     t = await gui(b, a["ma"], a["chu"], nguoi=l.nguoi["ma"])
     if t["trang_thai"] != "xong":
         raise Loi(f"CHƯA gửi được cho khách. {t['loi']}")

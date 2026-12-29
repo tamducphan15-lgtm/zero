@@ -181,6 +181,13 @@ NANG_SO = [
     """,
     # 27/12/2026: mục của việc dài xong lúc nào, tới phần nghìn giây, để kể lại "từ lúc anh đi" đã xong gì. Mục xong trước bản này thì trống
     "ALTER TABLE muc ADD COLUMN luc TEXT NOT NULL DEFAULT ''",
+    # 28/12/2026, nền harness: điều người bấm cần biết trước khi việc này ra khỏi máy, do phần canh viết
+    # Ba mức quyền. Ứng dụng đang theo cài đặt cũ thì về Đề xuất: không mức nào được nới mà người dùng chưa chọn
+    """
+    ALTER TABLE the ADD COLUMN can_cu TEXT NOT NULL DEFAULT '';
+    ALTER TABLE the ADD COLUMN nhan_ai TEXT NOT NULL DEFAULT '{}';
+    UPDATE ket_noi SET muc='hoi' WHERE muc='';
+    """,
 ]
 
 

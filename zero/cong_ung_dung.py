@@ -18,7 +18,7 @@ from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.shared.exceptions import McpError
 from starlette.responses import Response
 
-from . import api_khai, dang_nhap, ket_noi, kho, khoa, luot, nhat_ky, quyen
+from . import api_khai, dang_nhap, gan_harness, ket_noi, kho, khoa, luot, nhat_ky, quyen
 from .loi import Loi
 
 CHO_MO, CHO_GOI, NGHI = 60, timedelta(seconds=1800), 0.4
@@ -30,6 +30,10 @@ GOP = [
 ]
 for c in GOP:
     c.meta = {"anthropic/alwaysLoad": True}
+
+
+class ChuaRo(Loi):
+    """Mất nối đúng lúc đang làm: có thể đã xong, có thể chưa."""
 
 
 class _Dut(Exception):
@@ -180,7 +184,7 @@ class UngDung:
                 if self.da_dong:
                     raise Loi("Lượt này đã dừng.") from None
                 if not e.chua_chay and not chi_doc:
-                    raise Loi(f"{h['ten']} mất nối đúng lúc đang làm việc này, chưa chắc đã làm xong hay chưa.", "Xem lại trong ứng dụng xem việc đã có chưa rồi mới làm lại, để không làm hai lần.") from None
+                    raise ChuaRo(f"{h['ten']} mất nối đúng lúc đang làm việc này, chưa chắc đã làm xong hay chưa.", "Xem lại trong ứng dụng xem việc đã có chưa rồi mới làm lại, để không làm hai lần.") from None
                 if lan == 1:
                     await asyncio.sleep(NGHI)
         # Đã nối lại một lần mà vẫn hỏng: thử nối để có lý do thật, trang Ứng dụng cũng thấy
@@ -256,16 +260,22 @@ async def dong_het(l: "luot.Luot") -> None:
 
 async def goi(l: "luot.Luot", slug: str, ten: str, a: dict) -> tuple[list, bool]:
     """Lời gọi từ một máy trả lời: kết quả hay lỗi đều thành chữ cho model. Cần đăng nhập lại thì hiện luôn nút dưới câu trả lời."""
-    cam, a = await quyen.qua_cua(l, f"mcp__{slug}__{ten}", a)
+    cam, a, ma = await quyen.qua_cua(l, f"mcp__{slug}__{ten}", a)
     if cam:
         return [_chu(cam)], True
+    canh_giu, chu = gan_harness.cua(l.bo_nao), lambda khoi: khoa.che(" ".join(k.text for k in khoi if isinstance(k, mt.TextContent)), l.bi_mat)
     try:
         kq = await cua(l, slug).goi(ten, a)
     except Loi as e:
+        if ma and not isinstance(e, ChuaRo):  # chưa rõ thì để sổ dừng ở "đã cho chạy", lần sau không gửi lại
+            canh_giu.ket_qua(ma, khoa.che(e.loi, l.bi_mat), loi=True)
         if isinstance(e, (dang_nhap.CanDangNhap, ket_noi.CanKhoa)) and (h := ket_noi.theo_slug(l.bo_nao, slug)):
             hien(l, {"ma": h["ma"]})
         return [_chu(f"{e.loi} {e.cach_sua or ''}".strip())], True
     khoi = kq.content or [_chu(json.dumps(kq.structuredContent, ensure_ascii=False) if kq.structuredContent else "(xong, không có chữ trả về)")]
+    if ma:
+        canh_giu.ket_qua(ma, chu(khoi), loi=bool(kq.isError))
+    canh_giu.vua_doc(gan_harness.phien(l), chu(khoi))
     return khoi, bool(kq.isError)
 
 

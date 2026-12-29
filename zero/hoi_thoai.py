@@ -205,7 +205,7 @@ def _mot_tin(t: dict, vet: dict) -> dict:
 
 def the_ra(t: dict, bo_nao: str) -> dict:
     het = t["trang_thai"] == "cho_muon" and t["luc"] < luot.moc_the()
-    return {**{k: t[k] for k in ("ma", "tin", "nhan", "cong_cu", "trang_thai", "buoc", "luc", "luon")}, "tham_so": json.loads(t["tham_so"]), "gui": the_gui.cua_the(bo_nao, t), **({"trang_thai": "het_han"} if het else {})}
+    return {**{k: t[k] for k in ("ma", "tin", "nhan", "cong_cu", "trang_thai", "buoc", "luc", "luon", "can_cu")}, "tham_so": json.loads(t["tham_so"]), "nhan_ai": json.loads(t["nhan_ai"]), "gui": the_gui.cua_the(bo_nao, t), **({"trang_thai": "het_han"} if het else {})}
 
 
 def lay_tin(bo_nao: str, nguoi: str, ma: str) -> dict:

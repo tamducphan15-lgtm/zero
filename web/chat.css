@@ -220,6 +220,10 @@
 .xem-buoc[aria-expanded="true"] svg { transform: rotate(90deg); }
 .the-hoi { display: flex; flex-direction: column; gap: var(--space-10); padding: var(--space-16) var(--space-18); background: var(--mat); border: 1px solid var(--ke); border-radius: var(--bo-12); }
 .the-muon { color: var(--warn-ink); font-size: var(--fs-14); }
+/* Thẻ dài hơn màn thì hàng nút vẫn nằm trong tầm mắt, không phải cuộn đi tìm */
+.the-hoi > .the-nut { position: sticky; bottom: var(--cao-soan, 0px); z-index: 1; margin: 0 calc(-1 * var(--space-18)) calc(-1 * var(--space-16)); padding: var(--space-10) var(--space-18) var(--space-16); background: var(--mat); border-radius: 0 0 var(--bo-12) var(--bo-12); }
+.the-can-cu { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; color: var(--chu-phu); font-size: var(--fs-14); overflow-wrap: anywhere; }
+.the-can-cu .lo { color: var(--vang); background: var(--vang-nhat); border: 1px solid var(--vang-ke); border-radius: 8px; padding: 6px 10px; }
 .tin-lich { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-6); margin-bottom: var(--space-4); font-size: var(--fs-13); color: var(--text2); }
 .the-dau { display: flex; gap: var(--space-10); overflow-wrap: anywhere; }
 .the-dau svg { flex: none; margin-top: 2px; color: var(--nhan); }

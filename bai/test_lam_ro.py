@@ -68,7 +68,7 @@ def test_telegram_bam_nut_la_tra_loi_tiep_trong_cung_cuoc(may):  # noqa: F811
 
 # ---------- đủ mọi phần ----------
 def test_danh_dau_du_thi_khong_nhac(nhi):
-    sk = nhi.nghe(nhi.gui(nhieu(BA, 'goi Write {"file_path": "a.txt", "content": "x"}', 'goi mcp__thu__send {"to": "Lan"}', dau((1, "xong"), (2, "xong"), (3, "xong"))))[1])
+    sk = nhi.nghe(nhi.gui(nhieu(BA, 'goi Write {"file_path": "a.txt", "content": "x"}', 'goi mcp__thu__send {"to": "Lan"}', dau((1, "xong"), (2, "xong"), (3, "xong"))))[1], bam=True)
     assert [y["ket"] for y in sk[-1]["tin"]["mang"]["yeu_cau"]] == ["xong"] * 3 and not [s for s in sk if s.get("trang_thai") == "lam_not"]
     assert "Đã đủ mọi phần" in sk[-1]["tin"]["chu"]
 
@@ -80,7 +80,7 @@ def test_viec_gui_khong_co_buoc_lam_chung_thi_khong_tinh(nhi):
 
 
 def test_buoc_gui_khong_lam_chung_cho_phan_ghi(nhi):
-    tin = nhi.hoi(nhieu(BA, 'goi mcp__thu__send {"to": "Lan"}', dau((1, "xong"), (2, "xong"), (3, "xong"))))
+    tin = nhi.hoi(nhieu(BA, 'goi mcp__thu__send {"to": "Lan"}', dau((1, "xong"), (2, "xong"), (3, "xong"))), bam=True)
     assert [y["ket"] for y in tin["mang"]["yeu_cau"]] == ["xong", "cho", "xong"]
 
 

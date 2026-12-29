@@ -156,9 +156,9 @@ export async function trangViec(goc, maTim) {
   }
   const viecO = (v) => { const c = cac.get("v" + v.ma); if (c) { c.moi(v); return c.el; } const m = the(v, nap, () => r.co_telegram); cac.set("v" + v.ma, m); return m.el; };
   // Bấm xong một thẻ ở "Cần anh chị" hay "Gợi ý" thì chỗ đó đứng yên một nhịp và nói vừa làm gì, rồi thu còn một dòng, rồi mới nhường chỗ: thẻ kế không trượt tới ngay dưới ngón tay
-  const DA = { "Nhận": "Đã nhận", "Đồng ý": "Đã đồng ý, Zero đang làm", "Không": "Đã bỏ", "Bỏ qua": "Đã bỏ qua", "Bỏ việc": "Đã bỏ việc", "Chạy lại": "Đang chạy lại", "Thử lại": "Đang thử lại", "Làm lại phần đã tích": "Đã giao làm lại", "Cho làm lại": "Đã giao làm lại", "Để tôi tự làm": "Đã ghi vào Của tôi", "Vẫn cần": "Việc này vẫn chạy", "Tắt việc này": "Đã tắt việc này", "Cho tự gửi": "Từ lần sau việc này tự gửi", "Vẫn hỏi trước": "Lần sau vẫn hỏi trước", "Gửi": "Đã giao làm lại" };
+  const DA = { "Gửi thẻ": "Đã bấm Gửi", "Nhận": "Đã nhận", "Đồng ý": "Đã đồng ý, Zero đang làm", "Không": "Đã bỏ", "Bỏ qua": "Đã bỏ qua", "Bỏ việc": "Đã bỏ việc", "Chạy lại": "Đang chạy lại", "Thử lại": "Đang thử lại", "Làm lại phần đã tích": "Đã giao làm lại", "Cho làm lại": "Đã giao làm lại", "Để tôi tự làm": "Đã ghi vào Của tôi", "Vẫn cần": "Việc này vẫn chạy", "Tắt việc này": "Đã tắt việc này", "Cho tự gửi": "Từ lần sau việc này tự gửi", "Vẫn hỏi trước": "Lần sau vẫn hỏi trước", "Gửi": "Đã giao làm lại" };
   let vuaBam = null; const giuCho = []; // vuaBam: thẻ vừa có nút được bấm. giuCho: các chỗ đang đứng yên {khoa, i, el}
-  goc.addEventListener("click", (e) => { const b = e.target.closest("button"), t = b?.closest(".bv-can, #bv-goi-y .viec"); if (t && b.textContent.trim() in DA) vuaBam = { luc: performance.now(), el: t, chu: b.textContent.trim(), ten: t.querySelector("h2")?.textContent || "" }; }, true);
+  goc.addEventListener("click", (e) => { const b = e.target.closest("button"), t = b?.closest(".bv-can, #bv-goi-y .viec"); if (t && b.textContent.trim() in DA) vuaBam = { luc: performance.now(), el: t, chu: b.closest(".the-hoi") && b.textContent.trim() === "Gửi" ? "Gửi thẻ" : b.textContent.trim(), ten: t.querySelector("h2")?.textContent || "" }; }, true);
   function giuLai(khoa, cu, els, lan) {
     const v = vuaBam, i = v && performance.now() - v.luc < 15000 ? cu.indexOf(v.el) : -1;
     if (i >= 0 && !els.includes(v.el)) {

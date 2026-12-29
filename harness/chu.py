@@ -41,7 +41,7 @@ def khoa_hong(chu):
 
 
 DIA_CHI = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-NOI_DUNG = {"body", "subject", "message", "content", "text", "title", "description", "html", "note"}
+NOI_DUNG = {"body", "subject", "message", "content", "text", "title", "description", "html", "note", "caption", "noi_dung", "chu", "loi_nhan", "tin_nhan", "tieu_de", "mo_ta"}
 
 
 def chu_trong(x):
@@ -52,8 +52,67 @@ def dia_chi(x):
     return set(DIA_CHI.findall(chu_trong(x).lower()))
 
 
-def nguoi_nhan(vao):
-    return dia_chi({k: v for k, v in vao.items() if k.lower() not in NOI_DUNG})
+# Ô ghi nơi nhận. Ô của người gửi thì không bao giờ là nơi nhận
+_O_NHAN = re.compile(r"^(?:to|cc|bcc|den|nguoi_nhan|noi_nhan|recipients?|to_?recipients|cc_?recipients|bcc_?recipients|to_?(?:e?mails?|address(?:es)?|numbers?|phones?|users?|ids?)|recipient_?(?:ids?|e?mails?|phones?)|attendees|invitees|guests|"
+                     r"e?mails?|e?mail_?address(?:es)?|phones?|phone_?numbers?|so_dien_thoai|dien_thoai|sdt|chat_?ids?|user_?ids?|customer_?ids?|psid|zalo_?ids?|khach|with)$")
+_O_GUI = re.compile(r"^(?:from|sender|reply_?to|nguoi_gui|tu)$")
+_O_LUONG = re.compile(r"^(?:thread|conversation|message|mail|email|in_?reply_?to|reply_?to_?message|comment|post|channel|group|room|page)_?ids?$|^(?:channel|group|nhom|kenh|in_reply_to)$")
+_GUI = re.compile(r"\b(?:send|reply|forward|post|publish|share|invite|message|sms|gui|nhan tin|dang bai|tra loi|chia se)\b|^(?:nhan|moi|dang(?! nhap| ky| xuat))\b")  # không dấu thì "mời" với "mới", "nhắn" với "nhãn" là một, nên chỉ tính khi đứng đầu
+_SO = re.compile(r"(?:\+?84|0)(?:[ .()-]?\d){8,10}")
+
+
+def tach_ten(ten: str) -> str:
+    return khong_dau(re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", ten).replace("_", " ").replace("-", " "))
+
+
+def khoa_noi(gia: str, kenh: str, la_ma: bool = False) -> str:
+    """Một nơi nhận thành một khoá, viết kiểu nào cũng ra một: email, điện thoại, hay mã riêng của từng ứng dụng. `la_ma`: ô này ghi mã, đừng đọc thành số điện thoại."""
+    gia = gia.strip()
+    if e := DIA_CHI.search(gia):
+        return "email:" + e[0].lower()
+    if not la_ma and _SO.fullmatch(gia):
+        return "dt:" + re.sub(r"^(?:84|0)", "", re.sub(r"\D", "", gia))
+    return f"{kenh}:{gia.lower()}"
+
+
+def nguoi_nhan(cong_cu: str, vao: dict, kenh: str) -> tuple[dict[str, str], bool]:
+    """Nơi nhận của một lời gọi: {khoá: chữ hiện cho người đọc}, và có chỗ nào chưa rõ không. Thà nói chưa rõ, vì đoán sai là gửi nhầm người mà không ai hay."""
+    ra, luong = {}, False
+
+    def lay(gia, la_ma: bool = False) -> None:
+        for x in gia if isinstance(gia, list) else [gia]:
+            if isinstance(x, dict):  # {"emailAddress": {"address": ...}}, {"email": ..., "name": ...}
+                con = [y for y in _la(x) if DIA_CHI.search(y) or _SO.fullmatch(y.strip())]
+                ra.update({khoa_noi(y, kenh): y.strip() for y in con} if con else {f"{kenh}:?": "?"})
+            elif isinstance(x, (str, int)) and str(x).strip():
+                nhieu = DIA_CHI.findall(str(x))
+                ra.update({khoa_noi(y, kenh, la_ma): y.strip() for y in (nhieu or re.split(r"\s*[,;]\s*", str(x).strip())) if y})
+
+    def di(x: dict) -> None:
+        nonlocal luong
+        for k, v in x.items():
+            o = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", k).replace("-", "_").lower()
+            if v in (None, "", [], {}) or _O_GUI.match(o):
+                continue
+            if _O_NHAN.match(o) and not (o in ("email", "mail") and isinstance(v, dict)):
+                lay(v, bool(re.search(r"(?:id|ids|psid)$", o)))
+            elif _O_LUONG.match(o):
+                luong = True
+            elif isinstance(v, dict):
+                di(v)
+            elif isinstance(v, list):
+                for y in v:
+                    if isinstance(y, dict):
+                        di(y)
+            elif isinstance(v, str) and o not in NOI_DUNG and (DIA_CHI.fullmatch(v.strip()) or _SO.fullmatch(v.strip())):
+                lay(v)  # ô tên lạ mà chỉ gồm một địa chỉ
+    di(vao)
+    gui = bool(_GUI.search(tach_ten(cong_cu.split("__")[-1])))
+    return ra, gui and (luong or not ra) or f"{kenh}:?" in ra
+
+
+def _la(x) -> list[str]:
+    return [z for y in (x.values() if isinstance(x, dict) else x) for z in _la(y)] if isinstance(x, (dict, list)) else [str(x)]
 
 
 DOC = re.compile(r"get|list|search|read|find|fetch|query|view|download|lookup|check|describe|count")
@@ -89,17 +148,10 @@ def tuyet_doi(chu: str) -> list[str]:
     return [" ".join(d.strip("-* ").split()) for d in chu.splitlines() if "tuyệt đối" in d.lower()]
 
 
-def trong_nha(chu: str) -> set[str]:
-    return set().union(*(dia_chi(d) for d in chu.splitlines() if d.lstrip("- *").lower().startswith("người trong nhà")))
-
-
-def noi_long(cu: str, moi: str, goc: bool) -> list[str]:
-    """Đổi quy định từ `cu` sang `moi` có nới điều đang giữ chặt không. Trống là không. `goc`: đây là quy định chung, nơi duy nhất ghi người trong nhà."""
+def noi_long(cu: str, moi: str) -> list[str]:
+    """Đổi quy định từ `cu` sang `moi` có nới điều đang giữ chặt không. Trống là không."""
     con = [k[1:] for k in cac_khoa(moi)]
-    ra = [f"Gỡ hoặc đổi quy định đang giữ chặt: {d}" for d in dict.fromkeys([*(k[0] for k in cac_khoa(cu) if k[1:] not in con), *(d for d in tuyet_doi(cu) if d not in tuyet_doi(moi))])]
-    if goc and (them := trong_nha(moi) - trong_nha(cu)):
-        ra.append("Thư cho các địa chỉ này từ nay gửi luôn, không hỏi bạn: " + ", ".join(sorted(them)))
-    return ra
+    return [f"Gỡ hoặc đổi quy định đang giữ chặt: {d}" for d in dict.fromkeys([*(k[0] for k in cac_khoa(cu) if k[1:] not in con), *(d for d in tuyet_doi(cu) if d not in tuyet_doi(moi))])]
 
 
 def qua_han(chu: str, nay: dt.date) -> list[str]:

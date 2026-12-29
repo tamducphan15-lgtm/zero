@@ -58,24 +58,23 @@ def da_lam(hang) -> list[str]:
 # ---------- bảng quyết: kết quả mong đợi ghi tay ----------
 VIEC = {"xem": ("doanh_thu", {"readOnlyHint": True}), "doi": ("gui_tin", {}), "xoa": ("xoa_don", {}), "khong_ro": ("dong_bo_so", {})}
 C, T, X, H, D = "chay", "the", "chi_xem", "thu", "doc"
-# nấc → cảnh → (xem, đổi, xoá, không rõ)
+# mức → cảnh → (xem, gửi mà không ghi gửi cho ai, xoá, không rõ)
 BANG = {
-    "": {"chat": (C, C, T, C), "nen": (C, T, T, C), "lich_hoi": (C, T, T, C), "lich_tu": (C, C, T, C), "thu": (C, H, H, C), "doc": (C, D, D, C), "de_xuat": (C, T, T, C)},
     "xem": dict.fromkeys(("chat", "nen", "lich_hoi", "lich_tu", "thu", "doc", "de_xuat"), (C, X, X, X)),
     "hoi": {"chat": (C, T, T, T), "nen": (C, T, T, T), "lich_hoi": (C, T, T, T), "lich_tu": (C, C, T, C), "thu": (C, H, H, H), "doc": (C, D, D, D), "de_xuat": (C, T, T, T)},
-    "lam": {"chat": (C, C, T, C), "nen": (C, T, T, T), "lich_hoi": (C, T, T, T), "lich_tu": (C, C, T, C), "thu": (C, H, H, H), "doc": (C, D, D, D), "de_xuat": (C, T, T, T)},
+    "lam": {"chat": (C, T, T, C), "nen": (C, T, T, T), "lich_hoi": (C, T, T, T), "lich_tu": (C, C, T, C), "thu": (C, H, H, H), "doc": (C, D, D, D), "de_xuat": (C, T, T, T)},
 }
 # chỉ định: (vai, người có tên trong danh sách) → (không qua chuyên gia, chuyên gia có tên, chuyên gia không có tên, việc giao xuống: cha không có tên mà con có tên)
 AI = {("chu", False): (True, True, False, False), ("chu", True): (True, True, False, False), ("quan_ly", False): (False, False, False, False), ("quan_ly", True): (True, True, False, False),
       ("thuong", False): (False, False, False, False), ("thuong", True): (True, True, False, False)}
 QUA = ("khong", "co_ten", "khong_ten", "cha_khong_ten")
-LOI = {"chi_xem": "Chỉ xem", "ngoai": "không mở cho", "thu": "chạy thử", "doc": "mức Chỉ đọc"}
+LOI = {"chi_xem": "đang ở mức Chỉ đọc", "ngoai": "không mở cho", "thu": "chạy thử", "doc": "mức Chỉ đọc"}
 
 
 def _luot(b: str, n: dict, canh: str, cg_: str, cha: str = "") -> SimpleNamespace:
     """Đủ phần mà cửa quyền nhìn tới."""
-    goc = SimpleNamespace(nen=canh in ("nen", "lich_hoi", "lich_tu"), lan="L" if canh.startswith("lich") else None, quyen=canh if canh in ("doc", "de_xuat") else "toan_quyen", cho_gui_nhieu=True, ma="g", hoi_thoai="", buoc={}, cha=None, hoi=None, bi_mat=[])
-    l = SimpleNamespace(bo_nao=b, nguoi=n, thu=canh == "thu", quyen=goc.quyen, da_cho=[], the_duyet=None, da_duyet=set(), cwd=kho.goc, ma="t", cac_cg=frozenset({cg_, cha} - {""}), goc=goc, hoi_thoai="", buoc={}, cha=None, hoi=None, bi_mat=[])
+    goc = SimpleNamespace(nguoi=n, nen=canh in ("nen", "lich_hoi", "lich_tu"), lan="L" if canh.startswith("lich") else None, quyen=canh if canh in ("doc", "de_xuat") else "toan_quyen", cho_gui_nhieu=True, ma="g", hoi_thoai="", buoc={}, cha=None, hoi=None, bi_mat=[])
+    l = SimpleNamespace(bo_nao=b, nguoi=n, thu=canh == "thu", quyen=goc.quyen, da_cho=[], the_duyet=None, da_duyet=set(), cwd=kho.goc, ma=kho.ma_moi(), cac_cg=frozenset({cg_, cha} - {""}), goc=goc, hoi_thoai="", buoc={}, cha=None, hoi=None, bi_mat=[])
     if not cha:
         l.goc = l
         l.__dict__.update({k: v for k, v in goc.__dict__.items() if k not in l.__dict__})
@@ -88,12 +87,12 @@ _VONG = asyncio.Runner()  # một vòng cho cả nghìn lần xét. Mỗi `async
 def _quyet(l, viec: str, monkeypatch, phai_bam: bool = False) -> str:
     the = []
 
-    async def hien(*a):
+    async def hien(*a, **k):
         the.append(a)
         return False, "không"
     monkeypatch.setattr(luot, "hien_the", hien)
     monkeypatch.setattr(theo_lich, "phai_bam", lambda *a: phai_bam)
-    ly_do, _ = _VONG.run(quyen.hoi_quyen(l, f"mcp__may-thu__{viec}", {}))
+    ly_do, _ = _VONG.run(quyen.hoi_quyen(l, f"mcp__may-thu__{viec}", {"lan_thu": l.ma}))
     if the:
         return "the"
     return next((k for k, chu in LOI.items() if chu in ly_do), ly_do) if ly_do else "chay"
@@ -118,7 +117,7 @@ def test_bang_quyet_du_moi_to_hop(nao, monkeypatch):
             mong = BANG[nac][canh][loai] if not chi_dinh or AI[vai, co][qua] else "ngoai"
             assert _quyet(l, VIEC[dung][0], monkeypatch, canh == "lich_hoi") == mong, (nac, canh, dung, vai, co, chi_dinh, QUA[qua])
             so += 1
-    assert so == 6 * 2 * 4 * 4 * 7 * 4
+    assert so == 6 * 2 * 4 * 3 * 7 * 4
 
 
 def test_danh_sach_trong_hay_xoa_nguoi_thi_khong_mo_cho_ai_them(nao, app):
@@ -138,29 +137,7 @@ def test_danh_sach_trong_hay_xoa_nguoi_thi_khong_mo_cho_ai_them(nao, app):
 
 
 # ---------- dữ liệu cũ ----------
-def _luat_cu(ten: str, mo_ta: str, hoi: bool, canh: str) -> str:
-    """Luật của bản trước, chép nguyên từ `hoi_quyen` lúc chưa có nấc."""
-    that = quyen.lam_that(ten, mo_ta)
-    if canh in ("thu", "doc") and (that or hoi):
-        return canh
-    return "the" if hoi or that and canh in ("de_xuat", "nen", "lich_hoi") else "chay"
-
-
-def test_ung_dung_noi_truoc_ban_nay_hanh_xu_y_nhu_truoc(nao, monkeypatch):
-    b, ma = nao.ma, "cu"
-    kho.them(b, "ket_noi", ma=ma, ten="Máy thử", kieu="http", dia_chi="x", dong_lenh="{}", luc="", trang_thai="tot", muc="")
-    ds = [*hang_gia.NHIEU, *hang_gia.CO_BAN, *({"name": t, "description": m, "inputSchema": {}} for t, m in (("run", "Hoàn tiền cho khách"), ("notion-update-page", "Sửa trang"), ("GMAIL_SEND_EMAIL", ""), ("doanh_thu_ngay", ""), ("find_and_update", ""), ("x", "Gửi thư")))]
-    ds = list({d["name"]: d for d in ds}.values())
-    import mcp.types as mt
-    ket_noi.luu_cong_cu(b, ma, [mt.Tool.model_validate(d) for d in ds])
-    kho.ghi(b, "UPDATE cong_cu SET hoi_truoc=0, nguoi_dat=1 WHERE ten IN ('delete_order', 'xoa_don')")
-    kho.ghi(b, "UPDATE cong_cu SET hoi_truoc=1, nguoi_dat=1 WHERE ten IN ('create_order', 'list_order')")
-    n, co = {"ma": "a", "ten": "A", "goi": "", "la_chu": 0}, {c["ten"]: c for c in kho.doc(b, "SELECT * FROM cong_cu")}
-    for ten, canh in product(co, ("chat", "nen", "lich_hoi", "lich_tu", "thu", "doc", "de_xuat")):
-        assert _quyet(_luot(b, n, canh, "ai-do"), ket_noi.lam_sach(ten), monkeypatch, canh == "lich_hoi") == _luat_cu(ten, co[ten]["mo_ta"], bool(co[ten]["hoi_truoc"]), canh), (ten, canh)
-
-
-def test_nang_so_cu_thi_ung_dung_da_noi_giu_nguyen_con_noi_sau_do_la_hoi_truoc(tmp_path):
+def test_nang_so_cu_thi_ung_dung_theo_cai_dat_cu_ve_de_xuat(tmp_path):
     tep = tmp_path / "so.db"
     con = sqlite3.connect(tep, isolation_level=None)
     truoc = next(i for i, b in enumerate(kho.NANG_SO) if "ket_noi_ai" in b)
@@ -170,6 +147,9 @@ def test_nang_so_cu_thi_ung_dung_da_noi_giu_nguyen_con_noi_sau_do_la_hoi_truoc(t
     con.executescript(kho.NANG_SO[truoc])
     con.execute("INSERT INTO ket_noi(ma, ten, kieu, dia_chi, dong_lenh, luc) VALUES('b','B','http','y','{}','')")
     assert con.execute("SELECT ma, muc, chi_dinh FROM ket_noi ORDER BY ma").fetchall() == [("a", "", 0), ("b", "hoi", 0)]
+    for b in kho.NANG_SO[truoc + 1:]:
+        con.executescript(b)
+    assert con.execute("SELECT ma, muc FROM ket_noi ORDER BY ma").fetchall() == [("a", "hoi"), ("b", "hoi")]
     con.close()
 
 
@@ -233,10 +213,10 @@ def test_ba_nac_chay_that(nao, app, hang):
     assert [c["se"] for c in dat(nao, app, muc="xem")["cong_cu"]] == ["chay", "chi_xem", "chi_xem"]
     for viec in ("tao_don", "xoa_don"):
         sk = nao.tam.nghe(nao.tam.gui(f"goi mcp__kho__{viec} {{}}")[1])
-        assert not [s for s in sk if s["kieu"] == "the"] and "đang ở nấc Chỉ xem" in sk[-1]["tin"]["chu"], viec
-    assert "đang ở nấc Chỉ xem" in nao.tam.hoi("loi dan")["chu"] and da_lam(hang) == []
+        assert not [s for s in sk if s["kieu"] == "the"] and "đang ở mức Chỉ đọc" in sk[-1]["tin"]["chu"], viec
+    assert "đang ở mức Chỉ đọc" in nao.tam.hoi("loi dan")["chu"] and da_lam(hang) == []
     assert [c["se"] for c in dat(nao, app, muc="lam")["cong_cu"]] == ["chay", "chay", "the"]
-    assert "đã chạy tao_don" in nao.tam.hoi("goi mcp__kho__tao_don {}")["chu"]
+    assert "đã chạy tao_don" in nao.tam.hoi('goi mcp__kho__tao_don {"don": 2}')["chu"]
     assert "CHƯA làm" in nao.tam.hoi("goi mcp__kho__xoa_don {}", bam=False)["chu"] and da_lam(hang) == ["tao_don"]
     nao.tam.goi("PATCH", f"/api/ket-noi/{app['ma']}/quyen", 400, muc="")
     nao.tam.goi("PATCH", f"/api/ket-noi/{app['ma']}/quyen", 400, muc="tat_ca")
@@ -284,7 +264,7 @@ def test_luon_dong_y_chi_phu_dung_mot_viec_va_lay_lai_duoc(nao, app, hang):
     assert the["luon"] == "duoc" and dap["luon"] == {"ma": app["ma"], "ung_dung": "Kho", "cong_cu": "tao_don", "viec": "Tạo một đơn hàng"} and da_lam(hang) == ["tao_don"]
     k, = nao.tam.goi("GET", "/api/ket-noi")
     assert k["muc"] == "hoi" and {c["ten"]: c["se"] for c in k["cong_cu"]} == {"doanh_thu": "chay", "tao_don": "chay", "xoa_don": "the"}
-    assert "đã chạy tao_don" in nao.tam.hoi("goi mcp__kho__tao_don {}")["chu"] and "đã chạy tao_don" in nao.nhi.hoi("goi mcp__kho__tao_don {}")["chu"]
+    assert "đã chạy tao_don" in nao.tam.hoi('goi mcp__kho__tao_don {"don": 2}')["chu"] and "đã chạy tao_don" in nao.nhi.hoi('goi mcp__kho__tao_don {"don": 3}')["chu"]
     nao.tam.goi("PATCH", f"/api/ket-noi/{app['ma']}/cong-cu/tao_don", hoi_truoc=True)  # Hỏi lại
     assert "CHƯA làm" in nao.tam.hoi("goi mcp__kho__tao_don {}", bam=False)["chu"]
     assert {c["ten"]: c["se"] for c in dat(nao, app, muc="lam")["cong_cu"]}["tao_don"] == "chay"  # hỏi lại là về luật của nấc, không phải siết thêm
@@ -417,7 +397,7 @@ def test_goi_thang_vao_cong_cua_luot_van_qua_dung_cua(nao, app, hang):
                          headers={"Accept": "application/json, text/event-stream"}, timeout=20)
         return json.loads(next(d for d in tra.text.splitlines() if d.startswith("data: {"))[6:])["result"]
     tra = thang("kho", "tao_don", {})
-    assert tra["isError"] and "Chỉ xem" in tra["content"][0]["text"] and da_lam(hang) == []
+    assert tra["isError"] and "Chỉ đọc" in tra["content"][0]["text"] and da_lam(hang) == []
     nao.tam.goi("DELETE", f"/api/ket-noi/{app['ma']}")
     dat(nao, k2, chi_dinh=True)
     assert "list_order" in thang("kho-hai", "lam_viec", {"viec": "list_order", "tham_so": {}})["content"][0]["text"]  # Chủ được xem
@@ -448,7 +428,7 @@ def test_co_tin_moi_thi_goi_ung_dung_theo_nac_va_nguoi_dat(nao, app, hang):
     dich = {"ung_dung": app["ma"], "cong_cu": "tao_don", "tham_so": {}}
     assert "bấm Đồng ý" in nao.nhi.goi("POST", "/api/su-kien", 400, loai="webhook", ten="Đơn", lam="cong_cu", dich=dich)["loi"]
     dat(nao, app, muc="xem")
-    assert "Chỉ xem" in nao.nhi.goi("POST", "/api/su-kien", 400, loai="webhook", ten="Đơn", lam="cong_cu", dich=dich)["loi"]
+    assert "Chỉ đọc" in nao.nhi.goi("POST", "/api/su-kien", 400, loai="webhook", ten="Đơn", lam="cong_cu", dich=dich)["loi"]
     dat(nao, app, muc="lam")
     n = nao.nhi.goi("POST", "/api/su-kien", loai="webhook", ten="Đơn", lam="cong_cu", dich=dich)
     dat(nao, app, chi_dinh=True)
@@ -571,18 +551,18 @@ def test_mui_ten_doi_sang_nac_rong_hon_thi_bao_va_hoan_tac_ve_dung_nhu_cu(p, tam
         expect(p.get_by_text("Kho mũi tên").first).to_be_visible()
         if not nac.is_visible():  # danh sách gọn: mở ứng dụng đó ra
             p.get_by_role("button", name=re.compile("Kho mũi tên")).first.click()
-        nac.get_by_role("radio", name="Hỏi trước").focus()
+        nac.get_by_role("radio", name="Đề xuất").focus()
         p.keyboard.press("ArrowRight")
-        expect(p.get_by_text("Kho mũi tên sang nấc Làm luôn.")).to_be_visible()
+        expect(p.get_by_text("Kho mũi tên sang mức Toàn quyền.")).to_be_visible()
         assert nay()["muc"] == "lam"
         with p.expect_response(lambda r: "/cong-cu/tao_don" in r.url):
             p.get_by_role("button", name="Hoàn tác").click()
-        expect(nac.get_by_role("radio", name="Hỏi trước")).to_be_checked()
+        expect(nac.get_by_role("radio", name="Đề xuất")).to_be_checked()
         assert nay()["muc"] == "hoi" and se() == dau  # việc đã bỏ hỏi trước đó cũng còn
-        nac.get_by_role("radio", name="Hỏi trước").focus()
+        nac.get_by_role("radio", name="Đề xuất").focus()
         with p.expect_response("**/quyen"):
             p.keyboard.press("ArrowLeft")
         p.wait_for_timeout(300)
-        expect(p.get_by_text("sang nấc Chỉ xem")).to_have_count(0)  # hẹp lại thì không cần nói
+        expect(p.get_by_text("sang mức Chỉ đọc")).to_have_count(0)  # hẹp lại thì không cần nói
     finally:
         tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")

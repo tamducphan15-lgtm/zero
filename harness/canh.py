@@ -5,19 +5,15 @@ import json
 import re
 import threading
 from pathlib import Path
-from typing import Literal, NamedTuple
+from typing import Callable
 
 from . import chu as phep
-from . import thu_muc
+from . import muc, thu_muc
 from .ban_cu import KhoCu
+from .muc import Muc, Quyet
 from .so import LUC, So
 
 NGAY_TRUNG = 2  # lệnh y hệt trong chừng này ngày là gửi trùng
-
-
-class Quyet(NamedTuple):
-    kieu: Literal["cho", "hoi", "chan"]
-    ly: str = ""  # hỏi thì là chữ trên thẻ, chặn thì là lý do cho model
 
 
 class Canh:
@@ -27,43 +23,69 @@ class Canh:
         self.viec, self.so, self.kho = viec, So(nha / "so.jsonl"), KhoCu(nha / "kho.git", viec)
 
     # ---------- cổng ----------
-    def xin(self, phien: str, ma: str, cong_cu: str, vao: dict, *, phu: bool = False) -> Quyet:
-        """Một lời gọi sắp ra khỏi máy: gửi, đặt, tạo, xoá ở ứng dụng ngoài. Trả `hoi` thì phải gọi `da_bam` khi người trả lời."""
+    def xin(self, phien: str, luot: str, ma: str, cong_cu: str, vao: dict, *, kenh: str, ung_dung: Muc = "de_xuat", muc_cua: Callable[[str], Muc | None] = lambda k: None,
+            luon_hoi: bool = False, lich: bool = False, da_duyet: bool = False, co_nguoi: bool = False, nhac: str = "", ten: dict[str, str] | None = None, phu: bool = False) -> Quyet:
+        """Một lời gọi sắp làm đổi thứ gì ở ngoài máy: gửi, đặt, tạo, xoá. Trả `hoi` thì phải gọi `da_bam` khi người trả lời.
+        `kenh`: mã của ứng dụng, để mã người bên này không lẫn với bên kia. `lich`: việc hẹn giờ, mỗi lần chạy là một lần mới. `da_duyet`: người dùng đã duyệt cho chính việc hẹn giờ này tự gửi, nên nơi chưa chọn mức cũng gửi. Ai ở Chỉ đọc hay Đề xuất thì vẫn theo mức của họ.
+        `co_nguoi`: có người ngồi đó vừa nhờ, nên gửi cho người đang bị cấm thì hỏi riêng lần này thay vì chặn. `nhac`: điều nơi gọi biết thêm về người nhận, có thì luôn hỏi. `ten`: tên của nơi nhận, đã biết từ trước."""
         if phu:
             return Quyet("chan", "agent phụ không được gửi hay ghi gì ra ngoài. Trả kết quả về cho phiên chính")
         cay = thu_muc.xem(self.viec)
         quy_dinh = [thu_muc.doc(t.duong) for t in cay.quy_dinh()]
         if loi := phep.pham(phep.chu_trong(vao), quy_dinh):
             return Quyet("chan", "phạm quy định có khoá: " + "; ".join(loi) + ". Viết lại cho đúng quy định rồi gọi lại ngay")
-        nha = phep.trong_nha(thu_muc.doc(self.viec / "QUY-DINH.md"))
-        nhan = phep.nguoi_nhan(vao)
+        nhan, chua_ro = phep.nguoi_nhan(cong_cu, vao, kenh)
+        cac_muc = {k: muc_cua(k) or ("toan_quyen" if da_duyet else None) for k in nhan}
+        chua_ro = chua_ro and not da_duyet
+        chi_doc = [nhan[k] for k, m in cac_muc.items() if m == "doc"]
+        if chi_doc and co_nguoi and ung_dung != "doc":
+            nhac = f"LƯU Ý: bạn đang đặt {', '.join(chi_doc)} ở Chỉ đọc. Bấm là chỉ gửi riêng lần này" + ("\n" + nhac if nhac else "")
+            cac_muc = {k: "de_xuat" if m == "doc" else m for k, m in cac_muc.items()}
+        elif chi_doc:
+            return Quyet("chan", f"người dùng đã đặt {', '.join(chi_doc)} ở mức Chỉ đọc, nên không gửi gì cho họ. " +
+                         ("Nói rõ điều đó và hỏi có gửi cho những người còn lại không" if len(nhan) > 1 else "Nói rõ điều đó, và rằng họ đổi được bằng một câu nói với bạn"))
         with self.so.khoa:
-            if trung := self._trung(cong_cu, vao):
-                return trung
+            cac = list(self.so.viec().values())
+            lap = self._lap(cac, cong_cu, vao, luot, lich)
+            if lap and lap.kieu == "chan":
+                return lap
+            biet = {k for v in cac if v["o"] == "tra" and v["nguoi_bam"] for k in v.get("nhan", ())}
+            gan = [v for v in cac if v["luc"] > self._truoc() and v["o"] in ("tra", "chay") and set(v.get("nhan", ())) & nhan.keys()][-3:]
+            if lap and lap.ly.startswith("LƯU Ý: đã làm y hệt") and not nhan and not chua_ro and ung_dung == "toan_quyen":
+                lap = None  # như đồng bộ sổ: không gửi cho ai, làm lại theo lời nhờ thì không hại gì
+            k = muc.xet(ung_dung, cac_muc, biet, chua_ro=chua_ro, luon_hoi=luon_hoi)
+            if k == "chan":
+                return Quyet("chan", "ứng dụng này đang ở mức Chỉ đọc. Nói rõ điều đó, để sẵn nội dung cho người dùng")
+            if k == "cho" and (lap or nhac or not lich and any(v["o"] == "chay" for v in gan)):  # lần trước chưa rõ đã tới nơi chưa
+                k = "hoi"  # không có thẻ thì không ai thấy là vừa gửi rồi
             ds = self.so.dong()
-            gan = [x for x in self.so.ke_viec() if x[:16] > self._truoc()[:16] and any(e in x.lower() for e in nhan)][-3:]
-            self.so.ghi("xin", ma=ma, bam=_bam(cong_cu, vao), phien=phien, cong_cu=cong_cu, vao=vao, nho=next((x["chu"] for x in reversed(ds) if x["buoc"] == "nho" and x["phien"] == phien), ""))
-            if nhan and nhan <= nha:
+            self.so.ghi("xin", ma=ma, bam=_bam(cong_cu, vao), phien=phien, luot=luot, cong_cu=cong_cu, vao=vao, nhan=list(nhan), nho=next((x["chu"] for x in reversed(ds) if x["buoc"] == "nho" and x["phien"] == phien), ""))
+            if k == "cho":
                 self.so.ghi("chay", ma=ma)
                 return Quyet("cho")
-        the = ["Việc này ra khỏi máy bạn và không rút lại được."] + [f"{e}: {self._tu_dau(e, ds, cay, nha)}" for e in sorted(nhan)[:6]]
-        the += [f"LƯU Ý, hai ngày qua đã có: {phep.gon(x, 420)}" for x in gan]
+        the = [nhac] * bool(nhac) + ["Việc này ra khỏi máy bạn và không rút lại được."] + ([lap.ly] if lap else [])
+        the += ["LƯU Ý: Zero chưa rõ việc này tới tay ai. Xem kỹ trước khi bấm"] if chua_ro else []
+        the += [f"{_goi(nhan[k], (ten or {}).get(k))}: {'có tên trong thứ vừa tra' if (d := self._tu_dau(k, nhan[k], ds, cay, biet)).startswith(('KHÔNG', 'Zero KHÔNG')) and (ten or {}).get(k) else d}" for k in sorted(nhan)[:6] if nhan[k] != "?"]
+        the += [_ke_gan(v) for v in gan] if not lap else []
         chat = [phep.gon(re.sub(r"\[kh.{1,3}:.*?\]", "", d), 160) for q in quy_dinh for d in phep.tuyet_doi(q)]
         return Quyet("hoi", "\n".join(the + (["Quy định tuyệt đối của bạn: " + " / ".join(chat[:4])] if chat else [])))
 
-    def da_bam(self, ma: str, dong_y: bool) -> Quyet:
-        """Người vừa trả lời thẻ. Hai thẻ y hệt cùng chờ thì chỉ thẻ bấm trước được chạy."""
+    def da_bam(self, ma: str, dong_y: bool, vao: dict | None = None) -> Quyet:
+        """Người vừa trả lời thẻ. Hai thẻ y hệt cùng chờ thì chỉ thẻ bấm trước được chạy. `vao`: người đã sửa lời ngay trên thẻ thì đây là bản họ duyệt."""
         with self.so.khoa:
-            v = self.so.viec().get(ma)
+            cac = self.so.viec()
+            v = cac.get(ma)
             if not v or v["o"] != "xin":
                 return Quyet("chan", "thẻ này đã được trả lời rồi, hoặc không còn trong sổ")
             if not dong_y:
                 self.so.ghi("khong", ma=ma)
                 return Quyet("chan", "người dùng không đồng ý. Dừng, không tìm đường khác")
-            if trung := self._trung(v["cong_cu"], v["vao"]):
+            vao = v["vao"] if vao is None else vao
+            bam = _bam(v["cong_cu"], vao)
+            if any(x["bam"] == bam and x["chay_thu"] > v["xin_thu"] and x["o"] in ("chay", "tra") for x in cac.values()):
                 self.so.ghi("khong", ma=ma)
-                return trung
-            self.so.ghi("chay", ma=ma)
+                return Quyet("chan", "việc y hệt vừa được làm ở một thẻ khác rồi")
+            self.so.ghi("chay", ma=ma, vao=vao, bam=bam, nguoi_bam=True)
             return Quyet("cho")
 
     def ket_qua(self, ma: str, chu: str, loi: bool = False) -> None:
@@ -75,32 +97,38 @@ class Canh:
             self.so.ghi("thay", phien=phien, dia_chi=e)
 
     def sua_quy_dinh(self, tep: Path, moi: str) -> Quyet:
-        """Trợ lý sắp ghi một tệp quy định. Gỡ khoá, đổi quy định tuyệt đối, thêm người trong nhà là việc của người."""
-        noi = phep.noi_long(thu_muc.doc(tep), moi, tep.resolve() == (self.viec / "QUY-DINH.md").resolve())
+        """Trợ lý sắp ghi một tệp quy định. Gỡ khoá, đổi quy định tuyệt đối là việc của người."""
+        noi = phep.noi_long(thu_muc.doc(tep), moi)
         return Quyet("hoi", "\n".join(noi)) if noi else Quyet("cho")
 
     def _truoc(self) -> str:
         return f"{dt.datetime.now() - dt.timedelta(days=NGAY_TRUNG):{LUC}}"
 
-    def _trung(self, cong_cu: str, vao: dict) -> Quyet | None:
+    def _lap(self, cac: list[dict], cong_cu: str, vao: dict, luot: str, lich: bool) -> Quyet | None:
+        """Lệnh y hệt đã chạy trong hai ngày qua. Model tự lặp trong cùng một lượt thì chặn. Người nhờ lại ở câu sau thì để người quyết."""
         bam, tu = _bam(cong_cu, vao), self._truoc()
-        o = {v["o"] for v in self.so.viec().values() if v["bam"] == bam and v["luc"] > tu}
-        if "tra" in o:
-            return Quyet("chan", "đã chạy y hệt lệnh này rồi. Xem sổ. Người dùng muốn làm lần nữa thì nội dung phải nói rõ là lần hai")
-        if "chay" in o:
-            return Quyet("chan", "lệnh y hệt này đã được cho chạy mà chưa rõ kết quả. Đừng gửi lại. Nói là chưa rõ, và chỉ cách kiểm, như xem hộp Đã gửi")
-        return None
+        cu = [v for v in cac if v["bam"] == bam and v["luc"] > tu and v["o"] in ("tra", "chay")]
+        if any(v.get("luot") == luot for v in cu):
+            return Quyet("chan", "đã chạy y hệt lệnh này trong lượt này rồi. Đừng gọi lại. Kết quả lần đầu chưa rõ thì nói là chưa rõ, và chỉ cách kiểm")
+        if not cu or lich:
+            return None
+        luc = f"{dt.datetime.strptime(cu[-1]['luc'], LUC):%H:%M ngày %d/%m}"
+        return Quyet("hoi", f"LƯU Ý: đã làm y hệt việc này lúc {luc} rồi. Bấm là làm thêm một lần nữa" if cu[-1]["o"] == "tra" else
+                     f"LƯU Ý: lúc {luc} đã làm y hệt việc này mà không rõ xong chưa. Xem lại trong ứng dụng trước khi bấm, kẻo thành hai lần")
 
-    def _tu_dau(self, e: str, ds: list[dict], cay: thu_muc.Cay, nha: set[str]) -> str:
-        """Địa chỉ này lấy ở đâu ra, để người bấm khỏi phải tự nhớ."""
-        if e in nha:
-            return "người trong nhà"
+    def _tu_dau(self, k: str, e: str, ds: list[dict], cay: thu_muc.Cay, biet: set[str]) -> str:
+        """Nơi nhận này lấy ở đâu ra, để người bấm khỏi phải tự nhớ."""
+        if k in biet:
+            return "bạn đã từng gửi"
+        e = e.lower()
         if t := next((t for t in cay.nguon() if thu_muc.co_chu(t, e)), None):
             return f"có trong {t.duong.name}"
         if any(x["buoc"] == "nho" and e in x["chu"].lower() for x in ds):
             return "bạn đã nhắn"
         if any(x["buoc"] == "thay" and e in x["dia_chi"] for x in ds):
             return "nằm trong thư hoặc ứng dụng vừa đọc"
+        if "@" not in e and not re.search(r"\d{8}", e) and k.split(":")[0] not in ("email", "dt"):
+            return "Zero KHÔNG THẤY đây là ai. Tìm tên trước khi bấm"
         return "KHÔNG THẤY trong tài liệu, thư hay lời bạn. Kiểm kỹ trước khi bấm"
 
     # ---------- một lượt ----------
@@ -186,6 +214,22 @@ class Canh:
         if ra:
             self.so.ghi("nhac-bao-tri")
         return ra[:8]
+
+
+def _goi(hien: str, ten: str | None) -> str:
+    return f"{ten} ({hien})" if ten and ten != hien else hien
+
+
+def _tua(vao: dict) -> str:
+    """Tiêu đề, không có thì đoạn đầu của lời gửi."""
+    chu = {k.lower(): x for k, x in vao.items() if isinstance(x, str) and k.lower() in phep.NOI_DUNG}
+    return phep.gon(next((chu[k] for k in ("subject", "title", "body", "message", "text", "content") if chu.get(k)), ""), 90)
+
+
+def _ke_gan(v: dict) -> str:
+    """Một việc gần đây với cùng người nhận, kể cho người sắp bấm thẻ."""
+    luc = f"{dt.datetime.strptime(v['luc'], LUC):%H:%M ngày %d/%m}"
+    return f"LƯU Ý: lúc {luc} " + ("đã gửi tới địa chỉ này" if v["o"] == "tra" else "có gửi tới địa chỉ này mà không rõ đã tới nơi chưa") + (f", nói về \"{t}\"" if (t := _tua(v["vao"])) else "")
 
 
 def _bam(cong_cu: str, vao: dict) -> str:

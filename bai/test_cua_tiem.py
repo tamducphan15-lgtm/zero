@@ -167,7 +167,7 @@ def test_cua_tiem_dung_dau_moi_ung_dung_mot_dong_hong_len_tren(p, nam):  # noqa:
     assert o[-1]["y"] + o[-1]["height"] - o[0]["y"] <= 400 and all(x["y"] + x["height"] <= 800 for x in o)  # năm cái gọn trong nửa màn, thấy trọn không phải cuộn
     expect(dong.first).to_contain_text("Hãng không nhận lần đăng nhập cũ nữa.")
     expect(dong.first.get_by_role("button", name="Đăng nhập lại", exact=True)).to_be_visible()
-    for chu in ("Đang chạy", "Hỏi trước", "Chưa dùng"):
+    for chu in ("Đang chạy", "Đề xuất", "Chưa dùng"):
         expect(dong.nth(1)).to_contain_text(chu)
     chu = p.locator(".trang-cot").inner_text()
     assert not re.search(r"127\.0\.0\.1|Client ID|tao[_ ]don|create_order", chu)

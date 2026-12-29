@@ -108,18 +108,17 @@ def test_bam_muon_van_gui_dung_loi_da_sua_dung_mot_lan(tam, hop, monkeypatch):
 
 def test_xin_phep_ma_nguoi_sua_loi_thi_model_nhan_loi_moi_va_gui_khac_di_thi_phai_hoi_lai(tam, hop):
     xin = {"viec": "Nhắn chị Hà báo bánh xong", "noi_dung": LOI}
-    gui = lambda chu: f'goi mcp__hop-thu__send_message {json.dumps({"to": "Chị Hà", "text": chu}, ensure_ascii=False)}'  # noqa: E731
+    gui = lambda chu: f'goi mcp__hop-thu__send_message {json.dumps({"to": "Cô Nga", "text": chu}, ensure_ascii=False)}'  # noqa: E731
     k = tam.goi("GET", "/api/ket-noi")[0]
-    tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/cong-cu/send_message", hoi_truoc=False)  # đã bấm ở thẻ xin phép rồi thì bình thường không hỏi lần nữa
-    for chu, hoi_lai in ((SUA.replace("\n", " "), False), (LOI, True)):
+    tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/cong-cu/send_message", hoi_truoc=False)
+    for chu, gui_di in ((SUA.replace("\n", " "), True), (LOI, False)):  # lần đầu: chưa từng gửi cho cô Nga. Lần sau: khác bản đã duyệt
         ht, tin = tam.gui("nhieu " + json.dumps(["zero xin_phep " + json.dumps(xin, ensure_ascii=False), gui(chu)], ensure_ascii=False))
         t = doi_the(tam, ht)
         assert t["gui"] == {"qua": "", "o": [["noi_dung"]]}
         tam.goi("POST", f"/api/the/{t['ma']}", dong_y=True, sua=[{"o": ["noi_dung"], "chu": SUA}])
-        if hoi_lai:  # model gửi bản cũ: thẻ của đúng lời sắp gửi hiện ra, chưa gửi gì
-            t2 = doi_the(tam, ht)
-            assert t2["tham_so"]["text"] == LOI and len(hop()) == 1
-            tam.goi("POST", f"/api/the/{t2['ma']}", dong_y=False)
+        t2 = doi_the(tam, ht)  # thẻ xin phép không ghi gửi tới đâu, nên lần gửi thật vẫn hiện đúng lời và đúng nơi nhận
+        assert t2["tham_so"]["text"] == chu and ("Cô Nga" in t2["can_cu"]) == gui_di
+        tam.goi("POST", f"/api/the/{t2['ma']}", dong_y=gui_di)
         tam.nghe(tin)
     assert [g["text"] for g in hop()] == [SUA.replace("\n", " ")]
 
@@ -180,11 +179,12 @@ def test_dang_sua_do_ma_trang_ve_lai_thi_chu_van_con(p, hop):  # noqa: F811
 @pytest.mark.parametrize("rong,cao", [(1440, 900), (390, 844)])
 def test_the_o_trang_viec_va_ban_sang_cung_sua_duoc(p, tam, hop, monkeypatch, rong, cao):  # noqa: F811
     monkeypatch.setattr(dong_co, "DOI_NGUOI_BAM", 0.05)
+    kho.ghi(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], "UPDATE the SET trang_thai='khong' WHERE trang_thai='cho_muon'")  # thẻ bài trước để lại
     ht, tin = tam.gui(cau())
     tam.nghe(tin)
     p.set_viewport_size({"width": rong, "height": cao})
     p.goto("/#/viec")
-    the = p.locator(".bv-can .the-hoi", has_text="Chị Hà")
+    the = p.locator(".bv-can .the-hoi", has_text="Chị Hà").filter(has_text="Gửi qua Hộp thư").first
     the.get_by_role("textbox", name="Nội dung").fill(SUA)
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     p.goto("/#/tro-chuyen")
