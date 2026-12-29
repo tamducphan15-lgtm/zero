@@ -55,7 +55,7 @@ Mỗi việc đo một lần, nên lệch vài giây không nói lên gì.
 
 Mỗi sự cố có một bài kiểm.
 
-**Lỗ nặng nhất:** khách nhắn `@` kèm đường dẫn là model đọc được tệp trên máy và nói ra nội dung. Đã thử thật bằng tệp giả, đã vá, thử lại không còn.
+**Lỗ nặng nhất:** khách nhắn `@` kèm đường dẫn là model đọc được tệp trên máy và nói ra nội dung. Bản vá đầu mới chặn khi khách nói chuyện với bot. Hai lượt soi độc lập tìm thêm ba đường khác: lời khách nằm trong câu của Chủ, phiên viết dòng nghĩ, đường dẫn trong ngoặc kép có dấu cách. Đã vá cả, thử lại bằng Claude Code thật với API giả trên 13 dạng, chỉ còn tệp nằm trong chính thư mục làm việc của Chủ là vẫn mở, đó là chủ ý.
 
 **Chịu sự cố tốt hơn**
 - Máy thức dậy mà không vào được Zero: tự mở lại cổng.
@@ -90,7 +90,32 @@ Tôi khuyên làm số 3 trước khi quảng bá, và số 1 sau khi có số �
 - Bộ máy tự cải tiến 40 nghìn dòng, bằng cả máy chủ Zero.
 - 12 hãng model và xoay nhiều tài khoản: mỗi hãng thêm một họ lỗi, chính Javis cảnh báo có thể bị khoá tài khoản.
 
-## 6. Giới hạn của lần so này
+## 6. Vì sao mã Javis dày hơn (đo lại 29/12/2026, bản 0.814.0)
+
+Đếm mã máy chủ Python bằng token, không tính bài kiểm, công cụ dựng và tài liệu: Javis 2,63 triệu, Zero 0,50 triệu, gấp 5,2 lần.
+
+| Mảng | Javis | Zero | Phần của khoảng chênh |
+|---|---|---|---|
+| Tự cải tiến | 376 nghìn | 8 nghìn | 17% |
+| Tệp `main.py` | 309 nghìn | không có tệp tương tự | 15% |
+| Team nhiều agent | 247 nghìn | 14 nghìn | 11% |
+| Máy AI (Claude, Codex, Grok, Cloud, tài khoản) | 245 nghìn | 40 nghìn | 10% |
+| Mục tiêu dài hạn, điều phối | 196 nghìn | 16 nghìn | 8% |
+| Bot khách, kênh nhắn tin | 265 nghìn | 125 nghìn | 7% |
+| Plugin, kỹ năng, kết nối | 207 nghìn | 58 nghìn | 7% |
+| Chat, trí nhớ, wiki, tệp | 183 nghìn | 60 nghìn | 6% |
+| Webhook, việc, lịch | 153 nghìn | 41 nghìn | 5% |
+| Giọng nói, trình duyệt | 80 nghìn | 5 nghìn | 4% |
+| Lập trình, GitHub | 80 nghìn | 8 nghìn | 3% |
+| Còn lại | 288 nghìn | 129 nghìn | 7% |
+
+Xếp mảng theo tên tệp nên có sai số ở ranh giới. Bỏ hẳn năm mảng Zero chỉ làm mỏng (tự cải tiến, mục tiêu dài hạn, Team, lập trình, giọng nói) thì Javis vẫn gấp 3,6 lần.
+
+- Loại trừ: dòng ngắn dài (52 và 59 ký tự một dòng), hàm chép y nguyên (991 dòng trong 369 nghìn), hàm không ai gọi (khoảng 1.200 dòng).
+- Chịu lỗi: Javis 18,7 chỗ bắt lỗi trên 1.000 dòng, Zero 10,5.
+- Hai hàm lớn nhất của `main.py` dài 3.100 và 1.777 dòng, có 302 và 196 nhánh rẽ.
+
+## 7. Giới hạn của lần so này
 - Người đọc mã quét cấu trúc toàn bộ máy chủ Javis bằng công cụ, đọc kỹ các đường chính. Phần lớn 45 nghìn dòng của tệp chính và các mảng Team, thoại, tự cải tiến chỉ quét.
 - Chưa thử ở cả hai: đăng nhập Gmail thật, gọi thoại, điện thoại thật, nhiều người dùng, chatbot khách.
 - Lúc thử, bản Javis thử đã tìm trong Gmail thật của tài khoản Claude trên máy hai lần, chỉ tìm, không gửi. Đã chặn sau đó.
