@@ -37,7 +37,7 @@ export function taoChoDoi() {
     nut.replaceChildren(...[matTroLy(b, 28), h("span", { class: "tl-chu" }, h("strong", {}, b.ten), (ds.length > 1 || b.loai === "khach") && h("small", {}, nhanKhach(b) || aiDung(b))),
       khac > 0 && h("span", { class: "tl-so" }, String(khac)), bieu("mui_xuong", 16)].filter(Boolean));
     menu.replaceChildren(...(ds.length > 1 ? [h("div", { class: "tl-ds", role: "group", "aria-label": "Đổi trợ lý" }, ds.map(dong))] : []),
-      h("nav", { class: ds.length > 1 ? "tl-them" : null, "aria-label": "Thêm và sửa" }, h("button", { type: "button", class: "muc", onclick: () => taoTroLy() }, bieu("them", 18), h("span", {}, "Tạo trợ lý")), h("a", { class: "muc", href: "#/bo-nao" }, bieu("cai_dat", 18), h("span", {}, "Quản lý trợ lý"))));
+      h("nav", { class: ds.length > 1 ? "tl-them" : null, "aria-label": "Thêm và sửa" }, h("button", { type: "button", class: "muc", onclick: () => taoTroLy() }, bieu("them", 18), h("span", {}, "Tạo trợ lý")), h("a", { class: "muc", href: "#/tro-ly" }, bieu("tai_khoan", 18), h("span", {}, "Trang của trợ lý này"))));
   }
   ve();
   return { el: h("div", { class: "cho-tl" }, nut, menu), ve, khac: tongKhac, datSo(moi) { if (JSON.stringify(moi) === JSON.stringify(so)) return; so = moi; ve(); } };

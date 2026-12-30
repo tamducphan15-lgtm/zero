@@ -3,7 +3,7 @@ import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, hoiXoa, oNhap, b
 import { goi, lay, phien } from "../goi.js";
 import { taoKhungChat } from "../khung-chat.js";
 import { oSua, veKhac } from "../to-mau.js";
-import { chonThuMuc } from "./bo_nao.js";
+import { chonThuMuc } from "../chon-thu-muc.js";
 import { anh } from "../xung-ho.js";
 import { ngayGio } from "../ngay-gio.js";
 

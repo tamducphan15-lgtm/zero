@@ -115,20 +115,18 @@ def test_co_viec_moi_o_trang_nam_trong_cai_dat_thi_van_thay_tu_ngoai(p):
 
 def test_dia_chi_cu_van_mo_dung_trang(p):
     p.request.put("/api/tep/len?duong=Giá.md", data="# Giá")
-    for cu, ten, the in (("bo-nao", "Tài khoản", "Các bộ não"),
-                         ("cai-dat/model", "Model, chi phí", "Chọn model"),
+    for cu, ten, the in (("cai-dat/model", "Model, chi phí", "Chọn model"),
                          ("su-kien", "Việc", "Sự kiện"),
                          ("chi-phi", "Model, chi phí", "Chi phí"),
                          ("model/giong-noi", "Giao diện và báo tin", "Giọng nói"),
                          ("cai-dat/giong-noi", "Giao diện và báo tin", "Giọng nói"),
                          ("cai-dat/cap-nhat-zero", "Giao diện và báo tin", "Cập nhật"),
                          ("sao-luu", "Giao diện và báo tin", "Sao lưu"),
-                         ("tu-xa", "Giao diện và báo tin", "Dùng từ xa"),
-                         ("cai-dat/dang-nhap-va-thiet-bi", "Tài khoản", "Người dùng")):
+                         ("tu-xa", "Giao diện và báo tin", "Dùng từ xa")):
         p.goto("/#/" + cu)
         expect(p.locator(".the-trang [aria-current]")).to_have_text(the)
         expect(p.locator(".dau-trang h1")).to_have_text(ten)
-    for cu, moi in (("wiki", "tep"), ("wiki/Gi%C3%A1.md", "tep/Gi%C3%A1.md"), ("do-thi", "tep"), ("du-an/x", "tep"), ("team/x", "viec"), ("quy-trinh/x", "viec"), ("chuyen-gia/x", "ky-nang"), ("van-phong", "ky-nang"), ("kho-zero", "ky-nang"), ("tri-nho", "bai-hoc")):
+    for cu, moi in (("bo-nao", "tro-ly"), ("cai-dat/dang-nhap-va-thiet-bi", "nguoi/dang-nhap-va-thiet-bi"), ("wiki", "tep"), ("wiki/Gi%C3%A1.md", "tep/Gi%C3%A1.md"), ("do-thi", "tep"), ("du-an/x", "tep"), ("team/x", "viec"), ("quy-trinh/x", "viec"), ("chuyen-gia/x", "ky-nang"), ("van-phong", "ky-nang"), ("kho-zero", "ky-nang"), ("tri-nho", "bai-hoc")):
         p.goto("/#/" + cu)  # trang đã bỏ, địa chỉ còn trong lời nhắn và chuông cũ
         expect(p).to_have_url(re.compile(f"#/{re.escape(moi)}$"))
 
@@ -691,7 +689,7 @@ def test_trang_ung_dung_loc_bang_hang_vien_nhieu_qua_thi_vao_thuc_don_them(p):
 
 def test_ctrl_k_tim_ra_muc_trong_cai_dat_va_trang_nam_trong_the(p):
     p.keyboard.press("Control+k")
-    for go, ra in (("them nguoi", "Thêm người"), ("người thân", "Thêm người"), ("tài khoản", "Tài khoản"), ("người dùng", "Tài khoản"), ("cập nhật", "Cập nhật"), ("mật khẩu", "Đổi mật khẩu"), ("bộ não", "Các bộ não"), ("su kien", "Sự kiện")):
+    for go, ra in (("them nguoi", "Thêm người"), ("người thân", "Thêm người"), ("tài khoản", "Tài khoản"), ("người dùng", "Tài khoản"), ("cập nhật", "Cập nhật"), ("mật khẩu", "Đổi mật khẩu"), ("bộ não", "Trợ lý này"), ("su kien", "Sự kiện")):
         p.get_by_role("combobox", name="Tìm nhanh").fill(go)
         expect(p.locator(".tn-ds").get_by_role("option", name=ra).first).to_be_visible()
 

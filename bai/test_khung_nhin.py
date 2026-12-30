@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 import openpyxl
 import pytest
 from playwright.sync_api import expect
+from conftest import Khach
 from test_trang import doi_tro_ly, p, trinh_duyet  # noqa: F401
 
 from zero import kho
@@ -65,12 +66,12 @@ def test_cau_zero_cua_rieng_chi_o_tro_ly_mot_minh_nguoi_do(trinh_duyet, dia_chi,
     expect(chao).not_to_contain_text("của riêng")
     # Người khác vào trợ lý của Mít thì chỗ đó cũng thôi là của riêng
     rieng = next(b["ma"] for b in tam.goi("GET", "/api/tro-ly")["ds"] if b["ten"] == "Sổ của Mít")
-    toi = tam.goi("GET", "/api/toi")["nguoi"]["ma"]
-    tam.goi("POST", f"/api/tro-ly/{rieng}/nguoi", nguoi=toi, vao=True)
+    m, toi = Khach(dia_chi, "Mít"), tam.goi("GET", "/api/toi")["nguoi"]["ma"]
+    m.goi("POST", f"/api/tro-ly/{rieng}/nguoi", nguoi=toi, vao=True)
     t.evaluate("(m) => localStorage.setItem('zero.bo_nao', m)", rieng)
     t.reload()
     expect(chao).to_contain_text("trợ lý dùng chung Sổ của Mít")
-    tam.goi("POST", f"/api/tro-ly/{rieng}/nguoi", nguoi=toi, vao=False)
+    m.goi("POST", f"/api/tro-ly/{rieng}/nguoi", nguoi=toi, vao=False)
     t.context.close()
 
 

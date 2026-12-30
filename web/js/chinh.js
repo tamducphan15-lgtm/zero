@@ -39,7 +39,7 @@ const xepTrang = () => { // các nhóm theo thứ tự cố định, trong nhóm
   TRANG = [...MUC.flatMap((m) => [m, ...ds.filter((t) => !t.an && t.trong === m.ma)]), ...ds.filter((t) => t.an)];
 };
 // Địa chỉ của trang đã bỏ, còn nằm trong lời nhắn, chuông và dấu trang cũ: dẫn sang trang thay nó
-const SANG = { "do-thi": "tep", "du-an": "tep", team: "viec", "quy-trinh": "viec", "chuyen-gia": "ky-nang", "van-phong": "ky-nang", "kho-zero": "ky-nang", "tri-nho": "bai-hoc", wiki: (con) => "tep" + (!con ? "" : /\.\w+$/.test(con) ? "/" + con : "?tim=" + con) };
+const SANG = { "bo-nao": "tro-ly", "do-thi": "tep", "du-an": "tep", team: "viec", "quy-trinh": "viec", "chuyen-gia": "ky-nang", "van-phong": "ky-nang", "kho-zero": "ky-nang", "tri-nho": "bai-hoc", wiki: (con) => "tep" + (!con ? "" : /\.\w+$/.test(con) ? "/" + con : "?tim=" + con) };
 // Địa chỉ không mở được thì nói vì sao, không lẳng lặng đưa về màn chào
 const khongVao = (ma) => {
   const co = khai(ma);

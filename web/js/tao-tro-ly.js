@@ -13,6 +13,14 @@ const batKy = (ds, tru) => { const con = ds.filter((x) => !tru.includes(x)); ret
 const hinhMoi = (tru = []) => { const ds = [...phien.toi.bo_nao, ...tru]; return { hinh: batKy(Object.keys(LOAI), ds.map((b) => b.hinh)), mau: batKy(Object.keys(MAU), ds.map((b) => b.mau)) }; };
 const tenTu = (viec) => { const c = viec.trim().replace(/\s+/g, " "); return hoaDau(c.length <= 40 ? c : c.slice(0, 41).replace(/\s+\S*$/, "")); };
 
+// Đổi hình của một trợ lý đang có: bấm tới khi ưng rồi lưu
+export function chonHinh(b, luu) {
+  let moi = b.hinh ? { hinh: b.hinh, mau: b.mau } : hinhMoi();
+  const mat = h("div", { class: "tl-chon-hinh" }), ve = () => mat.replaceChildren(matTrung({ ma: b.ma, ten: b.ten, ...moi }, { co: 96, tam: "ranh" }));
+  const d = hop("Đổi hình", bieuMau([mat, nut("Hình khác", () => { moi = hinhMoi([moi]); ve(); }, { bt: "thu_lai" })], "Dùng hình này", async () => { await luu(moi); d.close(); }, nut("Thôi", () => d.close())));
+  ve();
+}
+
 export function taoTroLy() {
   let ve = hinhMoi(), tep = [], cacNguoi = [];
   const mat = h("span", { class: "tl-mat" }), viec = h("input", { type: "text", name: "viec", required: true, maxlength: "200", autocomplete: "off", placeholder: "Ví dụ: theo dõi công nợ" });

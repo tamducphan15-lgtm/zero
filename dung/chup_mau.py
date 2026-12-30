@@ -29,7 +29,7 @@ async def cac_trang(yc) -> list[tuple[str, str]]:
     dau = lambda ds, dk=lambda x: True: next(x["ma"] for x in ds if dk(x))  # noqa: E731
     cuoc, khach = await lay("/hoi-thoai"), (await lay("/khach/cuoc"))["ds"]
     chinh = ["tro-chuyen", "cac-cuoc", "viec", "su-kien", "cua-toi", "khach", "khach/don", "khach/bot", "khach/kenh", "khach/so-lieu", "tep", "bai-hoc", "chia-se",
-             "ky-nang", "ung-dung", "code", "model", "chi-phi", "may-nay", "cai-dat", "giong-noi", "sao-luu", "tu-xa", "cap-nhat", "nguoi", "bo-nao"]
+             "ky-nang", "ung-dung", "code", "model", "chi-phi", "may-nay", "cai-dat", "giong-noi", "sao-luu", "tu-xa", "cap-nhat", "nguoi", "tro-ly"]
     return [(t.replace("/", "-"), t) for t in chinh] + [
         ("cuoc-dai", "tro-chuyen/" + dau(cuoc, lambda c: "Đà Lạt" in c["ten"])), ("cuoc-the", "tro-chuyen/" + dau(cuoc, lambda c: c["ten"] == "Bảng giá Tết")),
         ("khach-mo", "khach/" + dau(khach, lambda k: k["don_cho"])),

@@ -175,7 +175,7 @@ def ds_nguoi(n: dict = Depends(chi_chu)):
 def them_nguoi(ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None = tuy(), dung_chung: str | None = tuy(), n: dict = Depends(chi_chu)):
     """dung_chung: mã trợ lý cho người này vào chung, mở Zero là vào đó trước."""
     if dung_chung:
-        tro_ly.lay(dung_chung)  # trợ lý không có thì báo trước khi lập người
+        tro_ly.quan_nguoi(dung_chung, n)  # không có, hay không ở trong đó, thì báo trước khi lập người
     ma = nguoi.tao(ten, mat_khau, ten_bo_nao, False)["ma"]
     if dung_chung:
         tro_ly.cho_vao_truoc(dung_chung, ma)

@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends
 from .. import kho, luot, nguoi, nhat_ky, tg_bot
 from ..duong import ai, can, chi_chu, tuy
 from ..loi import Loi
-from ..xung_ho import anh
+from ..xung_ho import Anh
 from . import thu_muc as nha_tro_ly
 
 GIU_XOA = 30  # ngày
@@ -30,30 +30,71 @@ def lay(ma: str, rac: bool = False) -> dict:
     return b
 
 
+def vai_cua(ma: str, n: dict) -> str:
+    """"quan_ly", "dung", hay trống là không ở trong. Chủ của máy ở trong trợ lý nào thì quản trợ lý đó."""
+    v = kho.mot("", "SELECT vai FROM vai WHERE bo_nao=? AND nguoi=?", ma, n["ma"])
+    return "" if not v else "quan_ly" if n["la_chu"] else v["vai"]
+
+
+def trong(ma: str, n: dict = Depends(ai)) -> dict:
+    """Người ở trong trợ lý này. Chủ của máy mà không ở trong thì cũng không mở được."""
+    if not vai_cua(ma, n):
+        raise Loi(f"{Anh(n)} không ở trong trợ lý này.", ma=403)
+    return lay(ma)
+
+
 def quan(ma: str, n: dict = Depends(ai)) -> dict:
-    """Đổi tên, xoá, xuất: Chủ, hoặc người quản mà trong đó chỉ có mình họ, vì tệp xuất mang theo hội thoại của mọi người."""
-    b = lay(ma)
-    trong = kho.doc("", "SELECT nguoi, vai FROM vai WHERE bo_nao=?", ma)
-    if not n["la_chu"] and [(v["nguoi"], v["vai"]) for v in trong] != [(n["ma"], "quan_ly")]:
-        raise Loi("Chỉ Chủ làm được việc này.", ma=403)
+    b = trong(ma, n)
+    if vai_cua(ma, n) != "quan_ly":
+        raise Loi("Chỉ người quản lý trợ lý này làm được việc này.", ma=403)
     return b
 
 
+def quan_nguoi(ma: str, n: dict = Depends(ai)) -> dict:
+    """Thêm bớt người: người quản lý. Trợ lý không còn ai thì Chủ nhận về được."""
+    if n["la_chu"] and not kho.mot("", "SELECT 1 FROM vai WHERE bo_nao=?", ma):
+        return lay(ma)
+    return quan(ma, n)
+
+
+def _xoa_duoc(ma: str, n: dict) -> None:
+    if not n["la_chu"] and vai_cua(ma, n) != "quan_ly":
+        raise Loi("Chỉ người quản lý trợ lý này hay Chủ xoá được.", ma=403)
+
+
+def _xuat_duoc(ma: str, n: dict) -> bool:
+    """Tệp xuất mang theo trò chuyện của mọi người trong đó: Chủ, hoặc người quản lý khi chỉ có mình họ."""
+    return vai_cua(ma, n) == "quan_ly" and (bool(n["la_chu"]) or len(kho.doc("", "SELECT 1 FROM vai WHERE bo_nao=?", ma)) == 1)
+
+
+def xuat(ma: str, n: dict = Depends(ai)) -> dict:
+    b = quan(ma, n)
+    if not _xuat_duoc(ma, n):
+        raise Loi("Trong này có trò chuyện của người khác nên chỉ Chủ xuất ra được.", ma=403)
+    return b
+
+
+def _cac_nguoi(ma: str) -> list[dict]:
+    return kho.doc("", "SELECT n.ma, n.ten, v.vai FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=? ORDER BY n.luc, n.rowid", ma)
+
+
 def danh_sach(n: dict) -> dict:
-    trong: dict[str, list] = {}
-    for v in kho.doc("", "SELECT v.bo_nao, v.vai, n.ma, n.ten FROM vai v JOIN nguoi n ON n.ma=v.nguoi ORDER BY n.luc, n.rowid"):
-        trong.setdefault(v.pop("bo_nao"), []).append(v)
+    """Trợ lý của người này. Chủ thấy thêm các trợ lý khác, chỉ tên và ai dùng."""
     cua = [b["ma"] for b in nguoi.bo_nao_cua(n["ma"])]
-    moi = {b["ma"]: b for b in kho.doc("", "SELECT * FROM bo_nao ORDER BY luc, rowid")}
+    moi = {b["ma"]: b for b in kho.doc("", "SELECT ma, ten, loai, hinh, mau, xoa_luc FROM bo_nao ORDER BY luc, rowid")}
 
     def ra(b: dict) -> dict:
-        ng = trong.get(b["ma"], [])
-        return {**{c: b[c] for c in b if c != "thu_muc"}, "nguoi": ng, "cua_toi": b["ma"] in cua, "quan": bool(n["la_chu"]) or [(v["ma"], v["vai"]) for v in ng] == [(n["ma"], "quan_ly")]}
-    ds = [ra(moi[m]) for m in cua]
-    if n["la_chu"]:
-        ds += [ra(b) for m, b in moi.items() if m not in cua and not b["xoa_luc"]]
-    return {"ds": ds, "rac": [{**ra(b), "bo_han": _han(b["xoa_luc"])} for b in moi.values() if b["xoa_luc"]] if n["la_chu"] else [],
+        return {**{c: b[c] for c in ("ma", "ten", "loai", "hinh", "mau")}, "nguoi": _cac_nguoi(b["ma"]), "cua_toi": b["ma"] in cua}
+    return {"ds": [ra(moi[m]) for m in cua] + ([ra(b) for m, b in moi.items() if m not in cua and not b["xoa_luc"]] if n["la_chu"] else []),
+            "rac": [{**ra(b), "bo_han": _han(b["xoa_luc"])} for b in moi.values() if b["xoa_luc"] and (n["la_chu"] or vai_cua(b["ma"], n) == "quan_ly")],
             "nguoi": kho.doc("", "SELECT ma, ten FROM nguoi ORDER BY luc, rowid")}
+
+
+def chi_tiet(b: dict, n: dict) -> dict:
+    """Trang của trợ lý. `ung_dung`: người mới vào dùng được ngay, nên ứng dụng chỉ mở cho vài người thì không kể."""
+    ma = b["ma"]
+    return {**{c: b[c] for c in ("ma", "ten", "loai", "hinh", "mau")}, "nguoi": _cac_nguoi(ma), **co(b), "quan": vai_cua(ma, n) == "quan_ly", "xuat": _xuat_duoc(ma, n),
+            "ung_dung": [x["ten"] for x in kho.doc(ma, "SELECT ten FROM ket_noi WHERE bat=1 AND chi_dinh=0 ORDER BY rowid")]}
 
 
 def _han(luc: str) -> str:
@@ -79,11 +120,17 @@ def _cho_vao(con, ma: str, nguoi_: str, vai: str) -> None:
     con.execute("INSERT OR IGNORE INTO vai(nguoi, bo_nao, vai, thu) SELECT ?, ?, ?, ifnull(max(thu), 0)+1 FROM vai WHERE nguoi=?", (nguoi_, ma, vai, nguoi_))
 
 
+def _xet_hinh(hinh: str | None, mau: str | None) -> None:
+    if hinh and hinh not in HINH or mau and mau not in MAU:
+        raise Loi("Hình hay màu của trợ lý không đúng.")
+
+
 def tao(n: dict, ten: str | None, thu_muc: str | None = None, *, loai: str = "nha", hinh: str = "", mau: str = "", viec: str = "", cac_nguoi: list[str] = ()) -> dict:
     """`viec`: câu người dùng tả trợ lý này làm gì, thành dòng quy định đầu tiên. `cac_nguoi`: ai dùng chung ngay từ đầu."""
     ngoai = str(_thu_muc_ngoai(thu_muc)) if thu_muc else ""
-    if loai not in LOAI or hinh and hinh not in HINH or mau and mau not in MAU:
-        raise Loi("Loại, hình hay màu của trợ lý không đúng.")
+    if loai not in LOAI:
+        raise Loi("Loại trợ lý không đúng.")
+    _xet_hinh(hinh, mau)
     if not all(map(nguoi.theo_ma, cac_nguoi)):
         raise Loi("Có người vừa bị gỡ khỏi máy này.", "Mở lại hộp Tạo trợ lý rồi chọn lại.", 404)
     ma = kho.ma_moi()
@@ -169,7 +216,10 @@ async def dat_nguoi(ma: str, nguoi_: str, vao: bool) -> None:
     with kho.mo() as con:
         con.execute("BEGIN IMMEDIATE")
         if vao:
-            return _cho_vao(con, ma, nguoi_, "dung")
+            co_ai = con.execute("SELECT 1 FROM vai WHERE bo_nao=?", (ma,)).fetchone()
+            return _cho_vao(con, ma, nguoi_, "dung" if co_ai else "quan_ly")
+        if not con.execute("SELECT 1 FROM vai WHERE bo_nao=? AND nguoi<>? AND vai='quan_ly'", (ma, nguoi_)).fetchone():
+            raise Loi(f"{ten} là người quản lý duy nhất ở đây.", "Không dùng nữa thì xoá trợ lý.", 409)
         if not _con_cho_khac(con, nguoi_, ma):
             raise Loi(f"{ten} chỉ có trợ lý này.", f"Cho {ten} vào một trợ lý khác trước.", 409)
         con.execute("DELETE FROM vai WHERE nguoi=? AND bo_nao=?", (nguoi_, ma))
@@ -224,21 +274,31 @@ def _xep(ds: list[str] = can(), n: dict = Depends(ai)):
     return {}
 
 
+@router.get("/api/tro-ly/{ma}")
+def _mot(b: dict = Depends(trong), n: dict = Depends(ai)):
+    return chi_tiet(b, n)
+
+
 @router.patch("/api/tro-ly/{ma}")
-def _doi_ten(ma: str, ten: str = can(), b: dict = Depends(quan)):
-    kho.sua("", "bo_nao", ma, ten=ten_gon(ten))
+def _sua(ma: str, ten: str | None = tuy(), hinh: str | None = tuy(), mau: str | None = tuy(), b: dict = Depends(quan)):
+    _xet_hinh(hinh, mau)
+    if moi := {c: v for c, v in (("ten", ten is not None and ten_gon(ten)), ("hinh", hinh), ("mau", mau)) if v}:
+        kho.sua("", "bo_nao", ma, **moi)
     return {}
 
 
 @router.delete("/api/tro-ly/{ma}")
-async def _xoa(ma: str, b: dict = Depends(quan)):
+async def _xoa(ma: str, n: dict = Depends(ai)):
+    _xoa_duoc(ma, n)
+    b = lay(ma)
     await xoa(ma)
     nhat_ky.ghi("", "Bỏ trợ lý vào thùng rác", b["ten"])
     return {}
 
 
 @router.post("/api/tro-ly/{ma}/lay-lai")
-async def _lay_lai(ma: str, n: dict = Depends(chi_chu)):
+async def _lay_lai(ma: str, n: dict = Depends(ai)):
+    _xoa_duoc(ma, n)
     lay(ma, rac=True)
     kho.sua("", "bo_nao", ma, xoa_luc="")
     tg_bot.mo(ma)
@@ -246,17 +306,14 @@ async def _lay_lai(ma: str, n: dict = Depends(chi_chu)):
 
 
 @router.post("/api/tro-ly/{ma}/nguoi")
-async def _dat_nguoi(ma: str, nguoi: str = can(), vao: bool = can(), n: dict = Depends(chi_chu)):
-    lay(ma)
+async def _dat_nguoi(ma: str, nguoi: str = can(), vao: bool = can(), b: dict = Depends(quan_nguoi)):
     await dat_nguoi(ma, nguoi, vao)
     return {}
 
 
 @router.get("/api/tro-ly/{ma}/co")
-def _co(ma: str, n: dict = Depends(ai)):
-    if not n["la_chu"] and ma not in {b["ma"] for b in nguoi.bo_nao_cua(n["ma"])}:
-        raise Loi(f"Trợ lý này không phải của {anh(n)}.", ma=403)
-    return co(lay(ma))
+def _co(b: dict = Depends(trong)):
+    return co(b)
 
 
 @router.get("/api/thu-muc")

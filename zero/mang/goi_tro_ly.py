@@ -176,7 +176,7 @@ def _nhap(tep: UploadFile, n: dict = Depends(chi_chu)):
 
 
 @router.get("/api/tro-ly/{ma}/xuat")
-def _xuat(ma: str, b: dict = Depends(tro_ly.quan), n: dict = Depends(ai)):
+def _xuat(ma: str, b: dict = Depends(tro_ly.xuat), n: dict = Depends(ai)):
     kho.thu_muc_tep(ma)
     ten = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", b["ten"]) + datetime.now().strftime(" %Y-%m-%d.zip")
     return StreamingResponse(xuat(b, n["ma"]), media_type="application/zip", headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(ten)}"})

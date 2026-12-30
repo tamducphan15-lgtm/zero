@@ -127,3 +127,42 @@ def test_tro_ly_tra_loi_khach_co_hang_trang_rieng_va_nhan_ro(trinh_duyet, dia_ch
     expect(t.locator(".soan-nhan")).to_contain_text("khách không thấy")
     assert t.evaluate("document.documentElement.scrollWidth") <= rong
     t.context.close()
+
+
+def test_trang_tro_ly_them_nguoi_noi_truoc_ho_thay_gi_doi_ten_va_xoa_lay_lai(trinh_duyet, dia_chi, an, nhi):  # noqa: F811
+    ma = tao(an, "Kho hàng")
+    (thu_muc.nha(ma) / "cong-viec" / "tồn.txt").write_text("40 áo", "utf-8")
+    for ten, chi in (("KiotViet", 0), ("Sổ lương", 1)):
+        kho.them(ma, "ket_noi", ma=ten, ten=ten, kieu="http", dia_chi="http://127.0.0.1:9", dong_lenh="", trang_thai="tot", chi_dinh=chi, luc=kho.bay_gio())
+    t = trang_cua(trinh_duyet, dia_chi, an.ten)
+    doi_tro_ly(t, "Kho hàng")
+    t.locator(".nut-tl").click()
+    t.get_by_role("link", name="Trang của trợ lý này").click()
+    trang = t.locator(".trang-cot")
+    expect(trang.locator(".tl-ten h2")).to_have_text("Kho hàng")
+    trang.get_by_role("button", name="Thêm người").click()
+    hop = t.get_by_role("dialog", name="Thêm người")
+    hop.get_by_label("Ai?").select_option(label="Nhi")
+    expect(hop).to_contain_text(re.compile(r"Nhi sẽ thấy \d+ tài liệu và mọi quy định ở đây, và dùng được KiotViet đã nối\."))  # ứng dụng chỉ mở cho vài người thì không kể
+    expect(hop).to_contain_text("Nhi không thấy trò chuyện riêng của anh chị.")
+    hop.get_by_role("button", name="Thêm", exact=True).click()
+    expect(trang.get_by_role("region", name="Ai dùng được")).to_contain_text("Nhi")
+    expect(t.locator(".nut-tl")).to_contain_text("Cùng Nhi")
+    assert ma in [b["ma"] for b in nhi.goi("GET", "/api/toi")["bo_nao"]]
+    nhi.goi("PATCH", f"/api/tro-ly/{ma}", ma=403, ten="Lén")  # dùng chung không phải là quản lý
+    trang.get_by_role("button", name="Bỏ Nhi").click()
+    t.get_by_role("dialog").get_by_role("button", name="Bỏ", exact=True).click()
+    expect(t.locator(".nut-tl")).to_contain_text("Chỉ mình anh chị")
+    assert ma not in [b["ma"] for b in nhi.goi("GET", "/api/toi")["bo_nao"]]
+    trang.get_by_role("button", name="Đổi tên").click()
+    t.get_by_role("dialog").get_by_label("Tên").fill("Kho chính")
+    t.get_by_role("dialog").get_by_role("button", name="Lưu").click()
+    expect(t.locator(".nut-tl strong")).to_have_text("Kho chính")
+    trang.get_by_role("button", name="Xoá", exact=True).click()
+    t.get_by_role("dialog").get_by_role("button", name="Xoá").click()
+    expect(t.locator(".nut-tl strong")).to_have_text("Của tôi")
+    expect(trang).to_contain_text("Bỏ hẳn ngày")
+    trang.get_by_role("button", name="Lấy lại Kho chính").click()
+    expect(trang.get_by_role("region", name="Thùng rác")).to_have_count(0)
+    assert [b["ten"] for b in an.goi("GET", "/api/toi")["bo_nao"]] == ["Của tôi", "Kho chính"]
+    t.context.close()

@@ -145,7 +145,7 @@ def test_lenh_may_cho_bam_cua_ban_truoc_thi_het_han(cu):
 def test_ai_chung_mot_tro_ly_thi_chung_thu_muc_va_so_ghi_ten_nguoi_nho(cu, tam, vao):
     ten = f"Vy {kho.ma_moi()}"
     ma = tam.goi("POST", "/api/nguoi", ten=ten, mat_khau="mat khau")["ma"]
-    tam.goi("POST", f"/api/tro-ly/{cu.bo}/nguoi", nguoi=ma, vao=True)
+    cu.goi("POST", f"/api/tro-ly/{cu.bo}/nguoi", nguoi=ma, vao=True)
     vy = vao(ten)
     vy.http.headers["X-Bo-Nao"] = cu.bo
     cu.hoi("goi Write " + json.dumps({"file_path": "chung.md", "content": "Mở cửa 8 giờ"}))

@@ -2,7 +2,7 @@
 import { h, bieu, nut, NET, khoiLoi, bao, hop, oNhap, bieuMau, oMatKhau, hoiXoa } from "../dom.js";
 import { goi, lay, tenTep } from "../goi.js";
 import { co } from "../tep/xem.js";
-import { chonThuMuc } from "./bo_nao.js";
+import { chonThuMuc } from "../chon-thu-muc.js";
 import { ngayGio } from "../ngay-gio.js";
 
 NET.sao_luu = "M12 13v8M8 17l4 4 4-4M4.4 15.3A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.4 8.3";

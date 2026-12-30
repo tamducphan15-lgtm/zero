@@ -1,8 +1,0 @@
-.hang-lien { display: flex; gap: var(--space-8); }
-.hang-lien > input { flex: 1; min-width: 0; }
-.tm-ds { max-height: 44dvh; overflow-y: auto; display: flex; flex-direction: column; }
-.tm-dong { display: flex; align-items: center; gap: var(--space-8); flex: none; min-height: 36px; padding: var(--space-4) var(--space-8); background: none; border: 0; border-radius: var(--radius-6); color: var(--text); text-align: left; overflow-wrap: anywhere; }
-.tm-dong:hover { background: var(--surface-3); }
-.tm-dong svg { flex: none; color: var(--text2); }
-.bn .ds-nguoi { margin-top: var(--space-6); color: var(--text); }
-.bn-vao { flex-direction: column; }

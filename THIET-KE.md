@@ -289,7 +289,8 @@ Bảng của mảng nâng cấp theo số bước riêng, nên hai mảng làm s
 ### Nhiều trợ lý (`zero/mang/tro_ly.py`, xuất nhập ở `goi_tro_ly.py`)
 - Mỗi bản ghi `bo_nao` là một trợ lý có thư mục riêng (xem phần Nền). `loai` là `nha` (làm việc với người trong nhà) hay `khach` (trả lời người ngoài); `hinh`, `mau` là con vật và màu, trống thì hiện linh vật của người đang xem. `xoa_luc` là đang ở thùng rác, `vai.thu` là thứ tự của riêng từng người, đứng đầu là mặc định.
   `kho.moi_bo_nao()` không trả trợ lý trong thùng rác, nên việc theo lịch và Telegram của nó tự ngừng. Quá 30 ngày thì xoá thư mục trợ lý, bản dự phòng và vùng cách ly (`thu_muc.bo_han`). Tạo từ một thư mục có sẵn thì chép vào, thư mục đó để yên.
-- Ai cũng tạo được trợ lý, và chọn người dùng chung ngay lúc tạo; tạo từ một thư mục trên máy thì chỉ Chủ. Câu "Làm gì?" thành dòng đầu trong `QUY-DINH.md`. Đổi tên, xoá, xuất: Chủ, hoặc người quản khi trong đó chỉ có mình họ. Cho người vào, rút ra, nhập, lấy lại: chỉ Chủ. Không ai bị bỏ lại mà không còn trợ lý nào.
+- Ai cũng tạo được trợ lý, và chọn người dùng chung ngay lúc tạo; tạo từ một thư mục trên máy thì chỉ Chủ. Câu "Làm gì?" thành dòng đầu trong `QUY-DINH.md`. Đổi tên, hình, thêm bớt người: người quản lý (`quan_ly`, hay Chủ khi Chủ ở trong đó). Xoá, lấy lại: người quản lý hay Chủ. Xuất: Chủ ở trong đó, hoặc người quản lý khi chỉ có mình họ. Nhập: chỉ Chủ. Chủ không ở trong thì chỉ thấy tên và ai dùng, không tự cho mình vào được; trợ lý không còn ai thì Chủ nhận về. Không ai bị bỏ lại mà không còn trợ lý nào.
+- **Tách** (`bai/test_tach_tro_ly.py`): bài dò mọi đường web từ chính ứng dụng, gọi bằng người ngoài và bằng Chủ không ở trong. Đường mới lấy trợ lý qua `duong.bo`, không thì bài trượt tới khi khai lý do. Công cụ của model thì `bai/test_thu_muc.py` quét.
 - Đổi trợ lý (`phien.doiNao`, `web/js/doi-tro-ly.js`) không tải lại trang. Chữ gõ dở ở lại trợ lý cũ, quay về đúng địa chỉ lúc rời đi. Số việc chờ từng trợ lý đi trong `noi_khac` của `GET /api/bang-viec/dem`.
 - Tệp xuất là zip gồm `zero.json`, `so.db`, `tep/`. Mọi ô mà khoá máy này mở được thì bỏ, bảng `tg_*` để trống, chỗ giống khoá hay mật khẩu trong chữ thành dấu chấm, tệp có vẻ chứa khoá thì để lại và ghi tên vào
   `khong_kem`. Nhập vào luôn là trợ lý mới, việc theo lịch và ứng dụng để tắt.
@@ -297,13 +298,13 @@ Bảng của mảng nâng cấp theo số bước riêng, nên hai mảng làm s
 | Đường | Thân | Ghi |
 |---|---|---|
 | GET, POST `/api/tro-ly` | `{ten?, viec?, loai?, hinh?, mau?, cac_nguoi?, thu_muc?}` | GET trả `{ds, rac, nguoi}` |
-| PATCH, DELETE `/api/tro-ly/{ma}`; POST `/lay-lai`, `/nguoi` | `{ten}`; `{nguoi, vao}` | |
+| GET, PATCH, DELETE `/api/tro-ly/{ma}`; POST `/lay-lai`, `/nguoi` | `{ten?, hinh?, mau?}`; `{nguoi, vao}` | GET cho trang `#/tro-ly` |
 | POST `/api/tro-ly/thu-tu` | `{ds: [mã]}` | |
 | GET `/api/tro-ly/{ma}/co`, `/xuat`; POST `/api/tro-ly/nhap` | tệp `tep` | |
 | GET `/api/thu-muc?duong=` | | duyệt thư mục trên máy, chỉ Chủ |
 
 ### Tải thư mục lên (câu 315)
-Zero là ứng dụng độc lập, không có trang nhập từ Javis. Trang Các bộ não có nút **Tải thư mục lên**: trình duyệt đưa cả thư mục, người dùng chọn thành bộ não mới hay vào bộ não đang mở. Đường gửi là `PUT /api/tep/len` như trang Tệp, `luc` giữ giờ sửa gốc. 
+Zero là ứng dụng độc lập, không có trang nhập từ Javis. Hộp Tạo trợ lý và trang Tài liệu nhận cả thư mục từ trình duyệt. Đường gửi là `PUT /api/tep/len` như trang Tệp, `luc` giữ giờ sửa gốc. 
 
 ### Bảng lỗi LLM
 Cột cuối: **có** là đã chạy, **đợt** là phần sẽ làm. "Đo" là con số chứng tỏ cơ chế có tác dụng; không đo được thì ghi cách thử.
@@ -496,7 +497,7 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 
 ### Thanh bên, thẻ trang, tìm nhanh (đợt 4E, xếp lại 25/12/2026)
 - Thanh bên: Trò chuyện, rồi bốn nhóm gập (`NHOM` ở `chinh.js`), mỗi lúc một nhóm mở. Trang khai `nhom` thì là một mục. Trang phụ khai `trong: "<mã trang mẹ>"` thay cho `nhom` thì thành một thẻ ở đầu trang mẹ; địa chỉ của nó giữ nguyên. Trang mẹ không có thì nó về lại thanh bên, đúng nhóm của mẹ.
-  Việc: Sự kiện (câu 23). Model: Chi phí. Cài đặt: Giọng nói, Sao lưu, Dùng từ xa, Cập nhật. Tài khoản: Các bộ não.
+  Việc: Sự kiện (câu 23). Model: Chi phí. Cài đặt: Giọng nói, Sao lưu, Dùng từ xa, Cập nhật. Trang của trợ lý (`#/tro-ly`) mở từ chỗ đổi trợ lý.
 - Khối `caiDat` của mảng nằm ở trang nào là do bảng `THE` ở `cai-dat.js`; địa chỉ cũ của khối (`#/cai-dat/model`, `#/model/giong-noi`) tự đưa tới chỗ mới.
 - Khung lo cho mọi trang: nút (i) giữ câu `ta` và các bước `cach`; `conTrong` cho trang trống; `khungDs` cho trang danh sách (cách dùng ở đầu `mang.js`).
 - Ctrl K (`web/js/tim-nhanh.js`): trang, lệnh, cuộc trò chuyện theo cả nội dung, tệp theo tên. Gõ không dấu được. Cuộc khớp trong lời nhắn thì có một dòng trích, chữ khớp in đậm; bấm là tới đúng câu đó (`web/js/toi-cau.js`). Trang Mọi cuộc cũng vậy, và tích được nhiều cuộc để xoá một lần. Phím của khung: Ctrl K, Alt N, Ctrl B, Ctrl / (`PHIM` ở `web/js/chinh.js`, bảng kê ở `web/js/mang/lenh.js`).

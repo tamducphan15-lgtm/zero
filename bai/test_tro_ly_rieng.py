@@ -74,7 +74,7 @@ def test_nguoi_khac_khong_thay_khong_dung_toi_bo_nao_cua_chu(chu, ba):
     a = moi(chu)
     ds = ba.goi("GET", "/api/tro-ly")
     assert [b["ma"] for b in ds["ds"]] == [ba.bo] and ds["rac"] == []
-    for cach, duong, than in (("GET", "/co", {}), ("GET", "/xuat", {}), ("PATCH", "", {"ten": "x"}), ("DELETE", "", {}), ("POST", "/nguoi", {"nguoi": ba.ma, "vao": True}), ("POST", "/lay-lai", {})):
+    for cach, duong, than in (("GET", "/co", {}), ("GET", "/xuat", {}), ("PATCH", "", {"ten": "x"}), ("DELETE", "", {}), ("POST", "/nguoi", {"nguoi": ba.ma, "vao": True}), ("GET", "", {}), ("POST", "/lay-lai", {})):
         ba.goi(cach, f"/api/tro-ly/{a}{duong}", ma=403, **than)
     ba.goi("POST", "/api/tro-ly", ma=403, ten="Lén", thu_muc="C:\\Users")  # đọc ổ đĩa của máy thì chỉ Chủ
     ba.goi("GET", "/api/thu-muc", ma=403)
@@ -93,7 +93,7 @@ def test_cho_nguoi_vao_roi_rut_ra_thi_het_duong_vao(chu, ba):
     ba.goi("GET", "/api/hoi-thoai", ma=403)
     assert dang not in luot.dang_chay
     assert kho.mot(a, "SELECT bat FROM viec WHERE ma=?", v["ma"])["bat"] == 0 and not kho.doc(a, "SELECT 1 FROM tg_nguoi")
-    assert "chỉ có trợ lý này" in chu.goi("POST", f"/api/tro-ly/{ba.bo}/nguoi", ma=409, nguoi=ba.ma, vao=False)["loi"]
+    assert "quản lý duy nhất" in ba.goi("POST", f"/api/tro-ly/{ba.bo}/nguoi", ma=409, nguoi=ba.ma, vao=False)["loi"]
 
 
 def test_xoa_vao_thung_rac_viec_ngung_chay_lay_lai_du(chu, ba):

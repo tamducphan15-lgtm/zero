@@ -8,7 +8,7 @@ const CHO = {
   viec: { nhom: "lam", thu: 1 }, "cua-toi": { trong: "viec", thu: 2 },
   tep: { nhom: "lam", thu: 3, ten: "Tài liệu", tenThe: "Tệp", tenTim: "Tệp", tu: "tài liệu file excel word pdf ảnh thư mục" }, "chia-se": { trong: "tep", thu: 5 },
   khach: { nhom: "lam", thu: 5 }, "da-gui": { nhom: "lam", thu: 4 },
-  "cac-cuoc": { an: true, timRa: true },
+  "cac-cuoc": { an: true, timRa: true }, "tro-ly": { an: true, timRa: true, nhom: "rieng" },
   "ung-dung": { phan: "lam-gi", thu: 1 },
   "bai-hoc": { phan: "nho-gi", thu: 1 },
   "cai-dat": { phan: "cua-toi", thu: 1, ten: "Giao diện và báo tin", tenThe: "Giao diện" }, nguoi: { phan: "cua-toi", thu: 2 },
