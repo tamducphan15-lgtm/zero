@@ -474,7 +474,7 @@ def _dong_moi(b: str, tin: str, duong: str) -> list[str]:
 
 
 # ---------- các chỗ còn số cũ ----------
-def _xet_cho(tim: list[Tim], doi: list[dict], bot: dict[str, bool], phep: set[str]) -> list[dict]:
+def _xet_cho(tim: list[Tim], doi: list[dict], bot: dict[str, bool]) -> list[dict]:
     """Mỗi nơi một dòng: {khoa, noi, ten, duong, san, ngo, tay, dong: [{cho, truoc, cu, moi, sau}]}. `san`: chắc nên tích sẵn. Cùng một tệp mà có chỗ chắc, chỗ chưa thì là hai dòng."""
     gom: dict[tuple, dict] = {}
     for t in tim:
@@ -494,7 +494,7 @@ def _xet_cho(tim: list[Tim], doi: list[dict], bot: dict[str, bool], phep: set[st
             else:
                 ngo = f"đang ghi {_viet(d, s.gia)}, khác số cũ"
             moi = so_gia.viet_gio(so_gia.cac_gio(t.dong[t.a:t.z])[0][3], d["moi"]) if d["loai"] == "gio" else so_gia.viet_tien(t.dong[t.a:t.z], t.dong[t.z:], d["moi"] * (nhieu or 1))
-            g = gom.setdefault((t.noi, t.ma, ngo if nhieu else bool(ngo), t.khong_sua), {"noi": t.noi, "ma": t.ma, "ngo": ngo, "tay": t.khong_sua, "bot": bot.get(t.ma, t.ma in phep or t.noi == "hoc"), "cua": t.cho if t.noi != "tep" else "", "dong": [], "tim": []})
+            g = gom.setdefault((t.noi, t.ma, ngo if nhieu else bool(ngo), t.khong_sua), {"noi": t.noi, "ma": t.ma, "ngo": ngo, "tay": t.khong_sua, "bot": bot.get(t.ma, t.noi == "hoc"), "cua": t.cho if t.noi != "tep" else "", "dong": [], "tim": []})
             a = max(0, t.a - 90)
             g["dong"].append({"cho": t.cho if t.noi == "tep" else ghi_chu.cat_ngan(t.dong, 40) if t.noi == "nho" else f"khách hỏi: {t.cho}", "truoc": ("…" if a else "") + t.dong[a:t.a], "cu": t.dong[t.a:t.z], "moi": moi, "sau": t.dong[t.z:t.z + 60]})
             g["tim"].append((t, moi))
@@ -524,7 +524,7 @@ def cac_cho(b: str, nguoi: str, doi: list[dict]) -> list[dict]:
     for d in doi:
         if d["loai"] == "gia":
             d["co_khac"] = [t.so.gia for t in tim if t.so.ten == d["ten"] and t.so.co and t.so.co != d["co"] and t.so.gia not in d["cu"]]
-    return _xet_cho(tim, doi, cac, {h["duong"] for h in kho.doc(b, "SELECT duong FROM bk_trang")})
+    return _xet_cho(tim, doi, cac)
 
 
 def _don_giu(b: str, doi: list[dict], mon: so_gia.SoMon | None = None) -> int:
@@ -707,15 +707,9 @@ def _da_ghi(tim: list[tuple[Tim, str]]) -> list[list[str]]:
     return [[t.so.loai, t.so.ten, t.so.co, t.dong[t.a:t.z], moi] for t, moi in sorted(tim, key=lambda x: x[0].vi_tri)]
 
 
-def _ghi_trang_bot(b: str, tep_: dict[str, bytes]) -> list[dict]:
-    """Ghi các tệp, và giữ phép của bot với các trang Wiki trong đó: bấm đổi giá là đã cho phép bot nói dòng ấy với số mới, các dòng khác vẫn y như đã cho."""
-    phep = {h["duong"]: h["chu"] for h in kho.doc(b, "SELECT duong, chu FROM bk_trang") if h["duong"] in tep_}
-    dong = lambda d: bot_khach._dong_trang(ghi_chu._thu_doc(ghi_chu.goc_tep(b) / d) or "")  # noqa: E731
-    cu = {d: dong(d) for d in phep}
+def _ghi_theo_kip(b: str, tep_: dict[str, bytes]) -> list[dict]:
+    """Ghi các tệp, ghi chú Wiki trong đó thì chỉ mục theo ngay."""
     ra = _dat_nhieu(b, tep_)
-    for d, chu in phep.items():
-        moi = dict(zip(cu[d], dong(d)))
-        kho.ghi(b, "UPDATE bk_trang SET chu=? WHERE duong=?", "\n".join(moi.get(x, x) for x in chu.split("\n")), d)
     for d in tep_:
         if d.lower().endswith(".md"):
             ghi_chu.theo_kip(b, d)
@@ -734,7 +728,7 @@ def ap(b: str, n: dict, cho: list[dict], cau: str, ma: str) -> dict:
     for g in cho:
         if g["noi"] == "tep":
             theo.setdefault(g["ma"], []).extend(g["tim"])
-    lui = {"tep": [x | {"so": _da_ghi(theo[x["duong"]])} for x in _ghi_trang_bot(b, {d: _tep_moi(b, d, ds, cau) for d, ds in theo.items()})], "nho": [], "hoc": []}
+    lui = {"tep": [x | {"so": _da_ghi(theo[x["duong"]])} for x in _ghi_theo_kip(b, {d: _tep_moi(b, d, ds, cau) for d, ds in theo.items()})], "nho": [], "hoc": []}
     dieu = {x["ma"]: x for x in _dieu(b, n["ma"])}
     for noi, m in dict.fromkeys((g["noi"], g["ma"]) for g in cho if g["noi"] != "tep"):
         tim = [t for g in cho if (g["noi"], g["ma"]) == (noi, m) for t in g["tim"]]
@@ -803,7 +797,7 @@ def tinh_lui(b: str, lui: dict, doi: list[dict]) -> dict:
 
 def lui_lai(b: str, ma: str, ve: dict) -> None:
     """Đưa hết về như trước, theo `tinh_lui`. Gọi khi đang giữ khoá ghi."""
-    _ghi_trang_bot(b, ve["tep"])
+    _ghi_theo_kip(b, ve["tep"])
     for m, nguoi, chu in ve["nho"]:
         h = kho.mot(b, "SELECT tin FROM dieu WHERE ma=?", m)
         cu = kho.mot(b, "SELECT ban FROM dieu_cu WHERE dieu=? ORDER BY so DESC LIMIT 1", m)

@@ -58,9 +58,6 @@ def test_tien_tra_loi_khach_nam_trong_chi_phi(tam, nao):
     s = tam.goi("GET", "/api/chi-phi?ngay=7")
     assert s["tong"] - r["tong"] == pytest.approx(0.064) == pytest.approx(s["ca_may"] - r["ca_may"]) == pytest.approx(s["hom_nay"] - r["hom_nay"])
     assert "Bot khách" in {x["ten"] for x in s["nguon"]}
-    from zero.mang import chi_phi
-    kho.ghi(nao, "UPDATE bk_luot SET vi_sao='35 câu', tien=9 WHERE bot='b' AND ket='thu'")
-    assert chi_phi.tong_hop(nao, 7)["ton"][0]["gom"] in ("Trả lời khách 1 câu, chạy bộ đề của bot khách 1 lượt (35 câu mỗi lượt)", "Chạy bộ đề của bot khách 1 lượt (35 câu mỗi lượt), trả lời khách 1 câu")
     kho.ghi(nao, "DELETE FROM bk_luot WHERE bot='b'")
 
 

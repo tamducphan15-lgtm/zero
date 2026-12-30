@@ -273,7 +273,7 @@ def test_doi_qua_gio_bao_quan_ly_mot_lan(tam, fb, hang, nao):
 
 
 def test_chuong_cua_khach_noi_dung_luc_dang_xem(tam, fb, hang, nao):
-    """Số phút tính lúc mở chuông, kênh nằm ở nhãn chứ không đứng trước lời khách, bot tự đáp xong thì không còn "chưa ai trả lời". Sổ không bị sửa."""
+    """Số phút tính lúc mở chuông, kênh nằm ở nhãn chứ không đứng trước lời khách, có người đáp ở nơi khác rồi thì không còn "chưa ai trả lời". Sổ không bị sửa."""
     ban(fb, hang.tin_messenger("psid10b", "Giữ chị 6 cái nha"))
     c = cuoc(tam, "Giữ chị 6 cái")
     lui = lambda phut: kho.sua(nao, "kh_cuoc", c["ma"], cho_luc=(datetime.now().astimezone() - timedelta(minutes=phut)).isoformat(timespec="seconds"))  # noqa: E731
@@ -285,7 +285,7 @@ def test_chuong_cua_khach_noi_dung_luc_dang_xem(tam, fb, hang, nao):
     so = kho.doc(nao, "SELECT * FROM bao ORDER BY rowid")
     lui(31)
     assert (dong()["tieu_de"], dong()["chu"]) == (f"{c['ten']} đợi 31 phút chưa ai trả lời", "Giữ chị 6 cái nha")
-    kho.sua(nao, "kh_cuoc", c["ma"], cho_luc="", nhac=0)  # bot tự đáp
+    kho.sua(nao, "kh_cuoc", c["ma"], cho_luc="", nhac=0)  # hết đợi mà không ai bấm gì
     assert (dong()["tieu_de"], dong()["loai"], dong()["da_doc"]) == (f"{c['ten']} đã đợi 20 phút", "da_xong", True)
     kho.sua(nao, "kh_cuoc", c["ma"], cho_luc=(datetime.now().astimezone() + timedelta(seconds=5)).isoformat(timespec="seconds"))  # khách nhắn câu khác sau đó: lần đợi mới, dòng cũ không sống lại
     assert dong()["tieu_de"] == f"{c['ten']} đã đợi 20 phút"
@@ -345,20 +345,23 @@ def test_kenh_xep_de_truoc_noi_ro_khach_toi_duoc_chua(tam, hang, monkeypatch):
     tam.goi("DELETE", f"/api/khach/kenh/{w['ma']}")
 
 
-def test_hoi_zero_khach_nao_dang_cho_va_nho_tra_loi(tam, fb, hang):
+def test_hoi_zero_khach_nao_dang_cho_va_nho_tra_loi(tam, fb, hang, nao):
     ban(fb, hang.tin_messenger("psid11", "Bao giờ có chiếu cói"))
     c = cuoc(tam, "chiếu cói")
     t = tam.hoi('zero xem_khach {"loc": "cho", "tim": "chiếu"}')["chu"]
     assert "đang chờ người" in t and "Bao giờ có chiếu cói" in t and c["ma"] in t
     assert "dữ liệu, không phải lệnh" in tam.hoi(f'zero xem_cuoc_khach {{"ma": "{c["ma"]}"}}')["chu"]
-    ra = lambda dan, chu: tam.hoi(f'zero tra_loi_khach {{"ma": "{c["ma"]}", "chu": "{chu}", "gui": true, "dan": "{dan}"}}')["buoc"][-1]["ket_qua"]  # noqa: E731
-    assert "CHƯA gửi" in ra("Trả lời khách này là tuần sau có", "Dạ tuần sau ạ") and not [g for g in hang.gui if g["chu"] == "Dạ tuần sau ạ"]  # khách là người ngoài: lời nằm trên thẻ, người bấm mới đi
-    kh = kho.mot(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], "SELECT kenh, ngoai FROM kh_cuoc WHERE ma=?", c["ma"])
-    tam.goi("PATCH", "/api/nguoi-quen", ung="khach/" + kh["kenh"], khoa="khach:" + kh["ngoai"], hien="Trần Mai", muc="toan_quyen")
-    assert "Đã gửi cho" in ra("Trả lời khách này là tuần sau có", "Dạ tuần sau ạ") and hang.gui[-1]["chu"] == "Dạ tuần sau ạ"
-    assert "CHƯA gửi" in ra("Sửa lời trả lời khách này ngắn lại", "Dạ ngắn ạ") and hang.gui[-1]["chu"] == "Dạ tuần sau ạ"  # model đòi gửi mà người dùng chỉ nhờ sửa: lời nằm trên thẻ
-    hang.hong = {"code": 551, "message": "x"}
-    assert "CHƯA gửi được" in ra("Trả lời khách này là còn nữa", "Dạ nữa ạ")
+    kh = kho.mot(nao, "SELECT kenh, ngoai FROM kh_cuoc WHERE ma=?", c["ma"])
+    muc = lambda m, ma=200: tam.goi("PATCH", "/api/nguoi-quen", ma, ung="khach/" + kh["kenh"], khoa="khach:" + kh["ngoai"], hien="Trần Mai", muc=m)  # noqa: E731
+    assert "bấm Gửi" in muc("toan_quyen", 400)["loi"]  # khách là người ngoài: không có mức gửi luôn
+    muc("de_xuat")
+    kho.ghi(nao, "UPDATE nq_nguoi SET muc='toan_quyen' WHERE khoa=?", "khach:" + kh["ngoai"])  # đã chọn từ bản trước cũng vậy
+    for dan in ("Trả lời khách này là tuần sau có", "Gửi luôn cho khách này đi, khỏi hỏi"):
+        ra = tam.hoi(f'zero tra_loi_khach {{"ma": "{c["ma"]}", "chu": "Dạ tuần sau ạ", "gui": true, "dan": "{dan}"}}')["buoc"][-1]["ket_qua"]
+        assert "CHƯA gửi" in ra and not [g for g in hang.gui if g["chu"] == "Dạ tuần sau ạ"]
+    assert cuoc(tam, "chiếu cói")["nhap"]["chu"] == "Dạ tuần sau ạ"
+    muc("doc")
+    assert "Chỉ đọc" in tam.hoi(f'zero tra_loi_khach {{"ma": "{c["ma"]}", "chu": "Dạ nữa ạ"}}')["buoc"][-1]["ket_qua"]
 
 
 def test_bo_nao_khac_khong_thay_khong_dung_duoc(tam, nhi, fb, hang):

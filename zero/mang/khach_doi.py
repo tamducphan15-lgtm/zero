@@ -30,17 +30,8 @@ def hoi_hang(cau: str) -> bool:
     return len(cau) <= 200 and bool(_HOI.search(" ".join(cau.split())))
 
 
-_BAO_GUI = re.compile(r"\b(?:trả lời|tra loi|nhắn|nhan|gửi|gui|báo|bao|rep|đáp|bảo|nói với|noi voi)\b", re.I)
-_SOAN = re.compile(r"\b(?:soạn|soan|viết|viet|sửa|sua|đừng gửi|dung gui|chưa gửi|chua gui|khoan|xem thử|gợi ý|goi y|nháp|nhap)\b", re.I)
-
-
-def bao_gui(cau: str) -> bool:
-    """Câu vừa rồi có thật là bảo gửi cho khách, chứ không phải nhờ soạn hay sửa lời trên thẻ. Model nói gửi mà câu này không có thì lời chỉ nằm trên thẻ."""
-    return bool(_BAO_GUI.search(cau)) and not _SOAN.search(cau) and not hoi_hang(cau)
-
-
 # ---------- tình trạng lúc này ----------
-def the_ra(b: str, c: dict, che: str) -> dict:
+def the_ra(b: str, c: dict) -> dict:
     """Một thẻ. `cho`: khách đang đợi. `mo`: còn việc phải bấm, gồm cả lời người vừa dặn cho một khách không đợi. `vuong` trống là lời soạn đủ dữ kiện, gửi được ngay; `don_mo` thì trang còn so lời với đơn như ở trang Khách."""
     k, kem = khach.cac_kenh().get(c["loai_kenh"]), bot_khach.khach_kem(b, c)
     cuoi = kho.mot(b, "SELECT * FROM kh_tin WHERE cuoc=? AND vet ->> '$.tu_dong' IS NULL ORDER BY so DESC LIMIT 1", c["ma"])
@@ -48,9 +39,9 @@ def the_ra(b: str, c: dict, che: str) -> dict:
     hoi = kho.mot(b, "SELECT max(so) s FROM kh_tin WHERE cuoc=? AND vai='khach'", c["ma"])["s"] or 0
     noi = c["khach_noi"] or (kho.mot(b, "SELECT CASE WHEN tep<>'[]' AND chu='' THEN '[ảnh]' ELSE chu END chu FROM kh_tin WHERE so=?", hoi) or {"chu": ""})["chu"]
     don, n = mang.tat_ca().get("don_khach"), kem["nhap"]
-    dung = bool(n and not n["cu"] and not n["dang_lai"] and (n["zero"] or not n["cua_bot"] or not n["vi_sao"] and not kem["tu_soan"]))  # như trang Khách: bản cũ của bot thì soạn lại theo giọng tiệm
-    ra = {"ma": c["ma"], "ten": c["ten"], "loai_kenh": c["loai_kenh"], "cho": khach.trang_thai(c, che) == "cho", "mo": khach.trang_thai(c, che) == "cho" or dung and not n["zero"] and not n["cua_bot"], "cho_luc": c["cho_luc"] or c["luc"], "can": c["can"], "noi": noi, "hoi_so": hoi, "moc": khach.moc_cuoc(b, c),
-          "nhap": {"chu": n["gui"], "luc": n["luc"], "vi_sao": n["vi_sao"], "zero": n["zero"]} if dung else None, "dang_lai": n["dang_lai"] if n else "", "soan": kem["soan"], "co_bot": kem["co_bot"], "tu_soan": kem["tu_soan"],
+    dung = bool(n and not n["cu"] and not n["dang_lai"])
+    ra = {"ma": c["ma"], "ten": c["ten"], "loai_kenh": c["loai_kenh"], "cho": (cho := khach.trang_thai(c) == "cho"), "mo": cho or dung and not n["zero"], "cho_luc": c["cho_luc"] or c["luc"], "can": c["can"], "noi": noi, "hoi_so": hoi, "moc": khach.moc_cuoc(b, c),
+          "nhap": {"chu": n["chu"], "luc": n["luc"], "vi_sao": n["vi_sao"], "zero": n["zero"]} if dung else None, "dang_lai": n["dang_lai"] if n else "", "co_bot": kem["co_bot"], "tu_soan": kem["tu_soan"],
           "don_mo": bool(don and don._dang_mo(b, c["ma"])), "het_han": khach._het_han(b, c, k), "tra": tiem and {**khach.tin_ra(b, tiem), "sau_khach": tiem["so"] > hoi}}
     return ra | {"vuong": _vuong(ra)}
 
@@ -69,13 +60,11 @@ def _vuong(t: dict) -> str:
         return "Zero chưa biết: " + ", ".join(x["y"].rstrip(" .?") for x in z["thieu_y"])
     if z["thieu"] or z["sot"]:
         return z["luu_y"] or "Lời soạn chưa trả lời hết điều khách hỏi."
-    chua = [x for x in z["nguon"] if x.get("chua")]
-    return " ".join(filter(None, (z["luu_y"], z["xem"], chua and "Có ý lấy từ ghi chú bot chưa được dùng, đọc kỹ trước khi gửi.")))
+    return " ".join(filter(None, (z["luu_y"], z.get("nhac"), z["xem"])))
 
 
 def _cac_the(b: str, ma: list[str]) -> list[dict]:
-    che = khach._che(b)
-    cac = {c["ma"]: the_ra(b, c, che(c)) for c in kho.doc(b, f"{khach._COT} WHERE k.xoa=0 AND c.ma IN (SELECT value FROM json_each(?))", json.dumps(ma))}
+    cac = {c["ma"]: the_ra(b, c) for c in kho.doc(b, f"{khach._COT} WHERE k.xoa=0 AND c.ma IN (SELECT value FROM json_each(?))", json.dumps(ma))}
     return [cac[m] for m in ma if m in cac]
 
 
@@ -94,7 +83,7 @@ def _xem(ma: str = "", n: dict = Depends(ai), b: str = Depends(bo)):
 CONG_CU = [mt.Tool(name="xem_khach_doi", description="Bày hàng khách đang đợi trả lời ngay dưới câu trả lời: mỗi khách một thẻ có lời khách vừa nhắn, lời soạn sẵn và nút Gửi cho người dùng bấm. Gọi khi người dùng hỏi khách nào đang đợi, hay nhờ trả lời khách mà chưa nói trả lời gì.",
                    inputSchema={"type": "object", "properties": {"ma": {"type": "array", "items": {"type": "string"}, "description": "Chỉ các cuộc chat này, mã lấy từ xem_khach. Trống là mọi khách đang đợi."}}})]
 NHAN = {"xem_khach_doi": ("Xem khách đang đợi", "")}
-CO_THE = "Thẻ của từng khách đã nằm ngay dưới câu trả lời này, có lời soạn sẵn và nút Gửi. Bạn KHÔNG gửi hộ, người dùng bấm. Tự viết một lời khác cho khách nào thì gọi `tra_loi_khach`, `gui` là false, để đặt nó lên thẻ, đừng để người dùng phải chép. "
+CO_THE = "Thẻ của từng khách đã nằm ngay dưới câu trả lời này, có lời soạn sẵn và nút Gửi. Bạn KHÔNG gửi hộ, người dùng bấm. Tự viết một lời khác cho khách nào thì gọi `tra_loi_khach` để đặt nó lên thẻ, đừng để người dùng phải chép. "
 KE = "Kể về hàng khách trong một hay hai câu ngắn: mấy khách đang đợi, ai đợi lâu nhất, ai đang vướng điều gì. Không bảng, không kể hết từng khách, không chép lời soạn sẵn, không hỏi có gửi không."
 
 

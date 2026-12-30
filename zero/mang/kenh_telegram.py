@@ -92,8 +92,5 @@ class Telegram(Kenh):
                 raise Loi("Telegram không đưa ảnh.") from None
             return p.read_bytes()
 
-    async def dang_soan(self, n: Noi, cuoc: str) -> None:
-        await _goi(n.bi_mat["token"], "sendChatAction", chat_id=cuoc, action="typing")
-
 
 KENH = Telegram()

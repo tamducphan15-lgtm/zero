@@ -1,11 +1,11 @@
-"""Tạo chatbot một mạch: chọn nơi trực, nối kênh, bot nói gì, thử, chọn cách trả lời. Chỉ giữ chỗ đang làm dở và ghép ba thứ đã có: kênh (`khach.py`), chuyên gia kèm tài liệu (`cong_su.py`), bot (`bot_khach.py`)."""
+"""Tạo chatbot một mạch: chọn nơi trực, bot nói gì, thử, nối kênh, bật. Chỉ giữ chỗ đang làm dở và ghép ba thứ đã có: kênh (`khach.py`), chuyên gia kèm tài liệu (`cong_su.py`), bot (`bot_khach.py`)."""
 import re
 from collections import defaultdict
 
 from fastapi import APIRouter, Body, Depends
 
 from .. import ghi_chu, kho, kiem_khach, nhat_ky, so_gia, tai_lieu
-from ..duong import bo, can, tuy
+from ..duong import bo
 from ..loi import Loi
 from . import bot_khach, cong_su, khach
 
@@ -15,7 +15,7 @@ O_TIEM = (("ban", "Bảng giá"), ("gio", "Giờ mở cửa"), ("dia_chi", "Đ�
 
 
 def _dang_tao(b: str) -> dict:
-    """Bản dở, bỏ thứ không còn, kèm bước phải làm tiếp: 1 chọn nơi trực, 2 bot nói gì, 3 thử, 4 nối kênh, 5 chọn cách trả lời. Thấy bot nói đúng giá tiệm mình rồi thì mới có sức qua chỗ nối khó."""
+    """Bản dở, bỏ thứ không còn, kèm bước phải làm tiếp: 1 chọn nơi trực, 2 bot nói gì, 3 thử, 4 nối kênh, 5 bật. Thấy bot nói đúng giá tiệm mình rồi thì mới có sức qua chỗ nối khó."""
     t = khach.dat(b, "tao_bot") or {}
     k = t.get("kenh") and kho.mot(b, "SELECT ma, loai, ten, bot FROM kh_kenh WHERE ma=? AND xoa=0", t["kenh"])
     x = t.get("bot") and kho.mot(b, "SELECT ma, ten FROM bk_bot WHERE ma=? AND xoa=0", t["bot"])
@@ -71,7 +71,7 @@ def _tao_mot_mach(t: dict = Body(), b: str = Depends(bo)):
     dien = {k: str(t.get(k) or "").strip()[:6000 if k == "ban" else 1000] for k, _ in O_TIEM}
     cg = str(t.get("chuyen_gia") or "")
     if not shop:
-        raise Loi("Chưa ghi tên tiệm.", "Bot giới thiệu mình là trợ lý AI của tiệm này.")
+        raise Loi("Chưa ghi tên tiệm.", "Bot viết câu trả lời theo giọng của tiệm này.")
     if not cg and not any(dien.values()):
         raise Loi("Bot chưa có gì để nói.", "Viết ít nhất vài món kèm giá, hoặc chọn một chuyên gia đã có tài liệu.")
     x = dang.get("lap") and dang["lap"] == dang.get("bot") and kho.mot(b, "SELECT * FROM bk_bot WHERE ma=? AND xoa=0", dang["bot"])  # chỉ ghi đè bot do chính mạch này lập
@@ -100,19 +100,29 @@ def _tao_mot_mach(t: dict = Body(), b: str = Depends(bo)):
 
 
 @router.post("/xong", dependencies=[Depends(cong_su.quan)])
-async def _xong_tao(kieu: str = can(), gio: dict | None = tuy(), b: str = Depends(bo)):
-    """Bước 5: bot bắt đầu trực. Chọn cách nào thì lúc này cũng mới là soạn chờ duyệt: tự trả lời, cả ngày hay chỉ ngoài giờ, phải qua bộ đề và có người xem kết quả ở trang của bot."""
+async def _xong_tao(b: str = Depends(bo)):
+    """Bước 5: bot bắt đầu soạn sẵn cho khách ở các kênh đã giao."""
     r = _dang_tao(b)
     if not r["bot"] or not r["kenh"]:
         raise Loi("Chưa có bot nào để bật." if not r["bot"] else "Chưa nối kênh nên bot chưa có chỗ trực.", ma=409)
-    if kieu not in ("soan", "ngoai_gio", "tu"):
-        raise Loi("Chọn một cách trả lời.")
-    await bot_khach._sua(r["bot"], {"dat": {"ngoai_gio": gio if kieu == "ngoai_gio" else None}, **({"che_do": "soan"} if bot_khach.lay(b, r["bot"])["che_do"] == "tat" else {})}, b)
+    await bot_khach._sua(r["bot"], {"che_do": "soan"}, b)
     khach.ghi_dat(b, "tao_bot", {})
     return {"bot": r["bot"], "kenh": r["kenh"]}
 
 
 # ---------- điền hộ ----------
+def _dong_trang(chu: str) -> list[str]:
+    """Các dòng của một ghi chú Wiki, bỏ phần đầu trang, số nguồn, phần nguồn, mục "Liên quan", "Mâu thuẫn" và ý đã gạch."""
+    ra, phu = [], False
+    for d in ghi_chu.CHAN.sub("", ghi_chu.tach_dau(chu)[1]).split("\n"):
+        if d.startswith("#"):
+            phu = d.strip() in ghi_chu.PHU
+        d = " ".join(bot_khach.NOI_WIKI.sub(r"\1", ghi_chu.nfc(d)).split())
+        if d and not phu and not re.match(r"[-*] ~~", d):
+            ra.append(d)
+    return ra
+
+
 O_CUA = {"giờ mở cửa": "gio", "địa chỉ": "dia_chi", "giao hàng": "giao", "khuyến mãi": "khac", "đặt bàn": "khac", "thanh toán": "khac", "chỗ để xe": "khac", "món và dị ứng": "khac", "đổi trả": "khac"}  # chuyện khách hay hỏi → ô nào ở bước 2
 _DAN_NHAU = re.compile(r"\b(xin loi|goi y|bao gia|nghe het|khach neu|khi khach|hoi truoc|nhan vien)\b")  # câu dặn người làm cách tiếp khách, không phải câu nói với khách
 _CHUYEN_BAN = re.compile(r"\b(ban thu|thu ban|ket qua|so voi (?:tuan|thang|hom)|doanh thu|ban chay|chay thu|hieu qua)\b|(?<!mua )(?<!lay )\b(?:them|tang|giam) \d+ (?:ly|phan|cai|don|khach|luot)\b")  # số liệu tiệm tự xem, không phải lời mời khách
@@ -152,11 +162,11 @@ TRAN_O = {"gio": 2, "dia_chi": 2, "giao": 4, "khac": 8}
 
 @router.get("/dien-ho", dependencies=[Depends(cong_su.quan)])
 def _dien_ho(b: str = Depends(bo)):
-    """Chữ để sẵn trong các ô, lấy từ điều Zero đã biết về tiệm, cho người soát rồi mới lưu. Không cho bot dùng thêm trang Wiki nào.
-    Qua đúng bộ xét đang chặn bot nói chuyện trong nhà: dòng nào có dấu hiệu thì bỏ dòng đó cùng chỗ nó nói tới (`kiem_khach.loc_dong`), dòng còn lại vẫn phải nói đúng chuyện khách hay hỏi. `bo`: mỗi ô, trang nào có dòng chưa lấy và vì sao. `lech`: hai nơi ghi hai giá, hai phí, hai giờ thì không để cái nào vào ô, người chọn một."""
+    """Chữ để sẵn trong các ô, lấy từ điều Zero đã biết về tiệm, cho người soát rồi mới lưu. 
+    Chuyện trong nhà thì không lấy: dòng nào có dấu hiệu thì bỏ dòng đó cùng chỗ nó nói tới (`kiem_khach.loc_dong`), dòng còn lại vẫn phải nói đúng chuyện khách hay hỏi. `bo`: mỗi ô, trang nào có dòng chưa lấy và vì sao. `lech`: hai nơi ghi hai giá, hai phí, hai giờ thì không để cái nào vào ô, người chọn một."""
     ghi_chu.dong_bo(b)
     goc = ghi_chu.goc_tep(b)
-    trang = [(h["ten"], h["duong"], "\n".join(bot_khach._dong_trang(ghi_chu._thu_doc(goc / h["duong"]) or ""))) for h in kho.doc(b, "SELECT ten, duong FROM ghi_chu WHERE duong LIKE ? ORDER BY duong", ghi_chu.WIKI + "/%")]
+    trang = [(h["ten"], h["duong"], "\n".join(_dong_trang(ghi_chu._thu_doc(goc / h["duong"]) or ""))) for h in kho.doc(b, "SELECT ten, duong FROM ghi_chu WHERE duong LIKE ? ORDER BY duong", ghi_chu.WIKI + "/%")]
     for x in kho.doc(b, "SELECT DISTINCT chuyen_gia FROM bk_bot WHERE xoa=0"):  # tài liệu đang giao cho bot khác
         tep: dict[str, str] = {}
         for d in tai_lieu._cac_doan(b, x["chuyen_gia"]):

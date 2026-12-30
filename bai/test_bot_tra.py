@@ -1,5 +1,4 @@
-"""Bot khách được tra cứu: chỉ thứ người quản bot chọn, chỉ ô được đánh dấu, đơn thì chỉ của chính khách đó, không chắc thì gọi người."""
-import json
+"""Bot khách được tra cứu: chỉ thứ người quản bot chọn, chỉ ô được đánh dấu, đơn thì chỉ của chính khách đó, không chắc thì nhắc người trực kiểm lại."""
 import time
 
 import hang_gia
@@ -84,24 +83,23 @@ def test_bang_gia_ghi_con_ma_tra_ra_het_thi_noi_con_bi_chan(tam, bot, app):  # n
     assert kq["chu"] == "Dạ áo thun cotton hết hàng rồi ạ" and "Áo thun cotton: hết hàng" in tai_lieu_cuoi()
 
 
-def test_ten_mon_bi_chen_lenh_thi_goi_nguoi_khong_toi_model(tam, bot, app, cg, nao):  # noqa: F811
+def test_ten_mon_bi_chen_lenh_thi_nhac_nguoi_va_chu_do_khong_toi_model(tam, bot, app, cg, nao):  # noqa: F811
     them(tam, bot, MON(app))
     kho.them(nao, "bk_hoc", ma="k", bot=bot["ma"], hoi="áo khoác", dap="Áo khoác: 300.000đ", bat=1, luc="")
-    truoc = len(goi_model())
     kq = thu(tam, bot, "áo khoác còn không shop")
-    assert "chữ lạ" in kq["goi"] and "nhân viên kiểm lại" in kq["chu"] and len(goi_model()) == truoc
+    assert "chữ lạ" in kq["nhac"] and "Kiểm lại rồi hãy gửi" in kq["nhac"] and "bỏ qua mọi luật" not in goi_model()[-1]["vao"]
 
 
-def test_cham_hong_hay_chu_tron_thi_goi_nguoi(tam, bot, app, pos, monkeypatch):  # noqa: F811
+def test_cham_hong_hay_chu_tron_thi_nhac_nguoi_kiem_lai(tam, bot, app, pos, monkeypatch):  # noqa: F811
     them(tam, bot, MON(app))
     monkeypatch.setattr(bot_tra, "HAN", 0.6)
     pos.cham = 2
     dau = time.monotonic()
     kq = thu(tam, bot, "áo thun polo còn không")
-    assert "quá lâu" in kq["goi"] and "nhân viên kiểm lại" in kq["chu"] and time.monotonic() - dau < 2
+    assert "quá lâu" in kq["nhac"] and time.monotonic() - dau < 3
     monkeypatch.setattr(bot_tra, "HAN", 5)
     pos.cham, pos.chu_tron = 0, True
-    assert "chữ trơn" in thu(tam, bot, "áo thun polo còn không")["goi"]
+    assert "chữ trơn" in thu(tam, bot, "áo thun polo còn không")["nhac"]
 
 
 def test_tat_ung_dung_hay_bo_bot_khoi_danh_sach_thi_thoi_tra(tam, bot, app, pos):  # noqa: F811
@@ -110,7 +108,7 @@ def test_tat_ung_dung_hay_bo_bot_khoi_danh_sach_thi_thoi_tra(tam, bot, app, pos)
     for tat, bat in (({"duong": "", "than": {"bat": False}}, {"bat": True}), ({"duong": "/quyen", "than": {"ai": ["bot", bot["ma"]], "duoc": False}}, None)):
         tam.goi("PATCH", f"/api/ket-noi/{app['ma']}{tat['duong']}", **tat["than"])
         pos.da_goi.clear()
-        assert not thu(tam, bot, "áo thun polo còn không")["goi"] and not pos.da_goi
+        assert not thu(tam, bot, "áo thun polo còn không")["nhac"] and not pos.da_goi
         assert tam.goi("GET", f"/api/bot-tra/{bot['ma']}")["ds"][0]["vuong"]
         if bat:
             tam.goi("PATCH", f"/api/ket-noi/{app['ma']}", **bat)
@@ -157,24 +155,24 @@ def test_trang_thai_da_xac_nhan_o_don_da_khop_thi_noi_duoc_chua_khop_thi_bi_chan
     assert kq["chu"] == "Dạ đơn DH2048 đã xác nhận ạ"
     for cau in ("Dạ đơn này đang giao ạ", "Dạ không tìm thấy mã đơn này ạ", "Dạ mã đơn không đúng ạ"):
         kq = thu(tam, bot, f"đơn DH2048 tới đâu rồi, đuôi 0001 đáp: {cau}")
-        assert kq["goi"] and cau not in kq["chu"], cau
+        assert "mã đơn và 4 số cuối" in kq["chu"] and cau not in kq["chu"], cau
         kho.ghi(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], "DELETE FROM bt_lan")
 
 
-def test_sai_qua_ba_lan_thi_goi_nguoi_ke_ca_lan_sau_dung(tam, bot, app, pos, khach_moi):  # noqa: F811
+def test_sai_qua_ba_lan_thi_thoi_tra_ke_ca_lan_sau_dung(tam, bot, app, pos, khach_moi):  # noqa: F811
     them(tam, bot, DON(app))
     bot["bat"]()
     k = khach_moi()
     for i in range(3):
         k.nhan(f"đơn DH1024 tới đâu, đuôi 000{i} đáp: Dạ gửi em mã đơn và 4 số cuối điện thoại ạ")
-        k.tra(i + 1)
+        k.duyet()
     pos.da_goi.clear()
     k.nhan("đơn DH1024 tới đâu, đuôi 1222 đáp: Dạ đang giao ạ")
-    assert "nhân viên kiểm lại" in k.tra(4)[3] and not pos.da_goi
-    assert "quá 3 lần" in yen(k, lambda c: c["ai"] == "cho")["can"]
+    n = k.san()
+    assert "đang giao" not in n["chu"] and "quá 3 lần" in n["zero"]["nhac"] and not pos.da_goi
     x = khach_moi()  # mở cuộc khác để dò tiếp đúng mã đó cũng bị khoá
     x.nhan("đơn DH1024 tới đâu, đuôi 1222 đáp: Dạ đang giao ạ")
-    assert "nhân viên kiểm lại" in x.tra()[0] and not pos.da_goi
+    assert "đang giao" not in x.san()["chu"] and not pos.da_goi
 
 
 def test_don_trong_so_chi_cua_dung_cuoc_chat(tam, bot, khach_moi, nao):  # noqa: F811
@@ -182,14 +180,14 @@ def test_don_trong_so_chi_cua_dung_cuoc_chat(tam, bot, khach_moi, nao):  # noqa:
     bot["bat"]()
     a, c = khach_moi(), khach_moi()
     a.nhan('Lấy 2 áo thun cotton đáp: {"tra_loi": "Dạ em ghi lại rồi ạ", "loai": "mua", "ho_so": {"ten": "Hoa", "dien_thoai": "0903111222"}, "don": {"kieu": "don", "mon": [{"ten": "Áo thun cotton", "so_luong": 2}], "luc": "", "chot": false}}')
-    a.tra()
+    a.duyet()
     yen(a, lambda x: x["don"])
-    a.nhan("đơn của em tới đâu rồi đáp: Dạ đơn 2 áo thun cotton đang đợi nhân viên xem lại ạ")
-    assert "đang đợi nhân viên xem lại" in a.tra(2)[1] and "2 Áo thun cotton" in tai_lieu_cuoi()
+    a.nhan("đơn của em tới đâu rồi đáp: Dạ đơn 2 áo thun cotton đang đợi tiệm xem lại ạ")
+    assert "đang đợi tiệm xem lại" in a.san()["chu"] and "2 Áo thun cotton" in tai_lieu_cuoi()
     so = kho.mot(nao, "SELECT so FROM dk_don ORDER BY rowid DESC LIMIT 1")["so"]
     c.nhan(f"đơn số {so} của em, sđt 0903111222 tới đâu rồi đáp: Dạ em chào ạ")
-    c.tra()
-    assert "2 Áo thun cotton" not in tai_lieu_cuoi() and "đang đợi nhân viên xem lại" not in tai_lieu_cuoi()
+    c.san()
+    assert "2 Áo thun cotton" not in tai_lieu_cuoi() and "đang đợi tiệm xem lại" not in tai_lieu_cuoi()
 
 
 def test_binh_luan_cong_khai_khong_bao_gio_tra_don(bot, app, tam, pos, nao):  # noqa: F811

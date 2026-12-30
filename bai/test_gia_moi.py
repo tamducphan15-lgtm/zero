@@ -105,16 +105,14 @@ def tiem(tam, nao):
     for d in ("Thực đơn/Bảng giá.csv", "Tài liệu/Thông tin tiệm.txt", "Tài liệu/Giới thiệu món.docx"):
         tai_lieu.them(nao, cg, d)
     bot = tam.goi("POST", "/api/bot-khach", ten="Bot giá", chuyen_gia=cg, dat={"shop": "Tiệm"})["ma"]
-    t = next(x for x in tam.goi("GET", "/api/bot-khach/trang")["ds"] if x["ten"] == "Giá Muối Mây")
-    tam.goi("PUT", "/api/bot-khach/trang", bat=[{"duong": t["duong"], "dau": t["dau"]}])
     dan = tam.goi("POST", "/api/tri-nho", loai="san_pham", ten="Muối Mây", chu="Món bán chạy, giá 39.000 đ, giá vốn 11.400 đ.")["ma"]
     kho.them(nao, "bk_hoc", ma=(hoc := kho.ma_moi()), bot=bot, hoi="Muối Mây nhiêu em", dap="Dạ 39k ạ", bat=1, luc=kho.bay_gio())
     for so, (gia, tt) in enumerate(((39000, "nhap"), (39000, "bo"), (45000, "nhap")), 9001):
         kho.them(nao, "dk_don", ma=kho.ma_moi(), so=so, kieu="don", cuoc="", khach="", nd=json.dumps({"mon": [{"ten": "Muối Mây cỡ vừa", "sl": 2, "gia": gia, "ghi": ""}], "luc": "", "dia_chi": "", "phi": None}), trang_thai=tt, luc=kho.bay_gio())
-    biet = lambda: "\n".join([bot_khach.nguon(nao, bot_khach.lay(nao, bot), "")[0], *(d["chu"] for d in bot_khach.nguon_them(nao, "", "muối mây bao nhiêu", tra=False, bot=bot_khach.lay(nao, bot)))])  # noqa: E731
+    biet = lambda: "\n".join([bot_khach.nguon(nao, bot_khach.lay(nao, bot), ""), *(d["chu"] for d in bot_khach.nguon_them(nao, "", "muối mây bao nhiêu"))])  # noqa: E731
     yield {"goc": goc, "cac": cac, "bot": bot, "dan": dan, "hoc": hoc, "biet": biet, "nho": lambda: kho.mot(nao, "SELECT chu FROM dieu WHERE ma=?", dan)["chu"], "byte": lambda: {d: (goc / d).read_bytes() for d in cac}}
     tam.goi("DELETE", f"/api/bot-khach/{bot}")
-    for lenh in ("DELETE FROM dieu", "DELETE FROM bk_trang", "DELETE FROM bk_hoc", "DELETE FROM dk_don", "DELETE FROM gia_moi", "DELETE FROM gia_da_doi"):
+    for lenh in ("DELETE FROM dieu", "DELETE FROM bk_hoc", "DELETE FROM dk_don", "DELETE FROM gia_moi", "DELETE FROM gia_da_doi"):
         kho.ghi(nao, lenh)
     for d in cac:
         (goc / d).unlink(missing_ok=True)

@@ -125,11 +125,11 @@ def test_nhieu_don_cu_khac_nhau_thi_hoi_lai_khach_chi_ro_moi_len_don(tam, bot, k
     bot["bat"]()
     k = khach_moi()
     k.nhan("chào shop")
-    k.tra()
+    k.duyet()
     don_xong(k, tam)
     don_xong(k, tam, 5, "9 Hàng Gai")
     k.nhan("như lần trước nha đáp: Dạ mình muốn giống đơn nào ạ?")
-    assert k.tra(2)[1] == "Dạ mình muốn giống đơn nào ạ?"
+    assert k.duyet() == "Dạ mình muốn giống đơn nào ạ?"
     vao = [x for x in goi_model() if "như lần trước nha đáp" in x["vao"]][-1]["vao"]
     assert "5 Hàng Bông" in vao and "9 Hàng Gai" in vao and "Đừng đoán" in vao
     doi_xong(k)
@@ -160,19 +160,19 @@ def test_giao_cho_cu_thi_don_ghi_dia_chi_that(tam, bot, khach_moi):  # noqa: F81
     assert don(k)[0] == ("Áo thun polo", 4, 250_000, "5 Hàng Bông")
 
 
-def test_bam_xac_nhan_bao_khach_thi_bot_van_truc(tam, bot, khach_moi):  # noqa: F811
-    """Tin xác nhận là câu soạn sẵn của Zero. Trước đây bấm nút đó là bot nhường 60 phút, khách đặt tiếp mà không ai đáp."""
+def test_bam_xac_nhan_bao_khach_thi_cau_ke_van_duoc_soan(tam, bot, khach_moi):  # noqa: F811
+    """Tin xác nhận là câu soạn sẵn của Zero, không phải người tự nhận cuộc."""
     bot["bat"]()
     k = khach_moi()
     k.nhan(CHOT)
-    k.tra()
+    k.duyet()
     ma = yen(k, lambda c: c["don"])["don"][0]["ma"]
     tam.goi("PATCH", f"/api/don-khach/{ma}", phi=0)
     yen(k, lambda c: not c["don"][0]["soat"])
     tam.goi("POST", f"/api/don-khach/{ma}/chot", bao=True)
-    assert k.cuoc()["ai"] == "bot"
+    assert not k.cuoc()["ai"]
     k.nhan("shop còn mở không đáp: Dạ còn ạ")
-    assert k.tra(3)[2] == "Dạ còn ạ"
+    assert k.duyet() == "Dạ còn ạ" and len(k.toi()) == 3
 
 
 def test_hoi_gia_mon_khac_roi_cam_on_thi_don_trong_so_khong_them_mon(tam, bot, khach_moi, monkeypatch):  # noqa: F811
@@ -281,22 +281,21 @@ def test_noi_ghe_la_toi_lay(loi, lay):
     assert _tu_lay(loi) == lay
 
 
-def test_khach_huy_roi_doi_y_thi_dau_xin_huy_het_va_bot_dap_tiep(tam, bot, khach_moi):  # noqa: F811
+def test_khach_huy_roi_doi_y_thi_dau_xin_huy_het_va_co_cau_san_moi(tam, bot, khach_moi):  # noqa: F811
     bot["bat"]()
     k = khach_moi()
     k.nhan(CHOT)
     ma = yen(k, lambda c: c["don"])["don"][0]["ma"]
-    k.tra()
+    k.duyet()
     tam.goi("PATCH", f"/api/don-khach/{ma}", dien_thoai="0911000222")  # người đã sửa đơn: khách huỷ thì chỉ nhắc
     k.nhan('thôi cho mình huỷ đơn nha đáp: {"tra_loi": "Dạ vâng", "loai": "huy_doi_hoan"}')
-    k.tra(2)
-    yen(k, lambda c: c["can"])
+    assert "nhận lời" in k.san()["zero"]["nhac"]
     don_khach.khach_huy(k.nao, k.cuoc()["ma"], 10**9)
     kho.ghi(k.nao, "UPDATE dk_don SET hua=json_set(hua, '$.tin', 0), tin=0 WHERE ma=?", ma)
     assert k.cuoc()["don"][0]["xin_huy"]
     k.nhan("à thôi chị vẫn lấy nha em đáp: Dạ em giữ đơn cho mình ạ")
-    c = yen(k, lambda c: not c["don"][0]["xin_huy"] and not c["can"])
-    assert c["don"][0]["trang_thai"] == "nhap" and k.tra(3)[2] == "Dạ em giữ đơn cho mình ạ"
+    c = yen(k, lambda c: not c["don"][0]["xin_huy"])
+    assert c["don"][0]["trang_thai"] == "nhap" and k.san()["chu"] == "Dạ em giữ đơn cho mình ạ"
 
 
 def test_ten_tiem_trong_cau_chao_khong_phai_la_mon():
@@ -305,24 +304,16 @@ def test_ten_tiem_trong_cau_chao_khong_phai_la_mon():
     assert not loi.lay and loi.chua_ten and mon_xin.loc([], [{"ten": "Cà phê sữa đá", "sl": 5, "gia": None}], loi)[0][0]["ten"] == mon_xin.CHUA_RO
 
 
-def test_don_chua_chac_thi_khong_tu_chot_va_dau_con_toi_khi_khach_noi_ro(tam, bot, khach_moi, monkeypatch):  # noqa: F811
-    bot["bat"]()
+def test_don_chua_chac_thi_dau_xem_con_toi_khi_khach_noi_ro(tam, bot, khach_moi):  # noqa: F811
     k = khach_moi()
-    monkeypatch.setattr(don_khach, "tu_chot", lambda b, kieu: True)
-    monkeypatch.setattr(don_khach, "DAU_TAY", 0)
     k.nhan("chào shop đáp: Dạ em chào ạ")
-    k.tra()
-    c = kho.mot(k.nao, "SELECT * FROM kh_cuoc WHERE ngoai=?", k.ma)
-    b = kho.mot(k.nao, "SELECT * FROM bk_bot")
-    b = {**b, "dat": json.loads(b["dat"])}
-    monkeypatch.setattr(don_khach.khach, "chay", lambda viec: viec.close())  # gọi thẳng ngoài vòng chạy: không gửi tin xác nhận
+    c = yen(k, lambda c: c["tin"])
     day_du = {"kieu": "don", "mon": [{"ten": "Áo thun polo", "sl": 1, "gia": 250_000, "ghi": ""}], "luc": "", "chot": True, "lay": True, "tong": 0, "uoc": 0, "ten": "Hoa", "dien_thoai": "0912000111", "dia_chi": ""}
-    ma = don_khach.tu_bot(k.nao, b, c["ma"], {**day_du, "xem": ["Áo thun polo"]}, 10**6)
-    assert don_khach.lay(k.nao, ma)["trang_thai"] == "nhap"
-    don_khach.tu_bot(k.nao, b, c["ma"], day_du, 10**6 + 1)  # tin sau không nói gì tới món: dấu còn
-    assert don_khach.lay(k.nao, ma)["trang_thai"] == "nhap" and k.cuoc()["don"][0]["xem"] == ["Áo thun polo"]
-    don_khach.tu_bot(k.nao, b, c["ma"], {**day_du, "xem": []}, 10**6 + 2)  # khách nói lấy rõ ràng
-    assert don_khach.lay(k.nao, ma)["trang_thai"] == "chot"
+    don_khach.tu_bot(k.nao, c["ma"], {**day_du, "xem": ["Áo thun polo"]}, 10**6)
+    don_khach.tu_bot(k.nao, c["ma"], day_du, 10**6 + 1)  # tin sau không nói gì tới món: dấu còn
+    assert k.cuoc()["don"][0]["xem"] == ["Áo thun polo"]
+    don_khach.tu_bot(k.nao, c["ma"], {**day_du, "xem": []}, 10**6 + 2)  # khách nói lấy rõ ràng
+    assert not k.cuoc()["don"][0].get("xem") and k.cuoc()["don"][0]["trang_thai"] == "nhap"
 
 
 # ---------- khách chỉ ừ sau khi nghe giá ----------
@@ -345,13 +336,13 @@ def test_tiem_moi_bao_gia_ma_khach_u_thi_khach_con_doi_chua_phai_xong_chuyen():
     assert all(ket_chuyen("ok em", t) for t in ("Dạ phí giao 20.000đ ạ", "Dạ em ghi đơn rồi ạ, tổng 90.000đ", "Dạ tiệm mở tới 22 giờ ạ"))
 
 
-def test_bot_thay_khach_u_sau_gia_thi_duoc_dan_hoi_so_luong_nhan_dan_khong_goi_nguoi(tam, bot, khach_moi):  # noqa: F811
+def test_bot_thay_khach_u_sau_gia_thi_duoc_dan_hoi_so_luong_nhan_dan_van_soan_duoc(tam, bot, khach_moi):  # noqa: F811
     bot["bat"]()
     k = khach_moi()
     k.nhan("polo nhiu đáp: Dạ áo thun polo 250.000đ ạ")
-    k.tra()
+    k.duyet()
     k.nhan("", dan=369239263222822)  # nút 👍 của Messenger
-    k.tra(2)
+    k.san()
     vao = [x["vao"] for x in goi_model() if "[Khách gửi nhãn dán]" in x["vao"]]
     assert vao and "chỉ hỏi đúng một điều còn thiếu" in vao[-1] and not k.cuoc()["can"] and not k.cuoc()["don"]
 

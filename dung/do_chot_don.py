@@ -1,5 +1,5 @@
 """Khách chốt đơn thì có lên đúng một đơn không, bằng model thật: uv run --locked python dung/do_chot_don.py <cổng trống> [--chi 1,4,7] [--lan 2]
-Tự mở một Zero ở thư mục tạm, ba bot (soạn chờ duyệt, tự trả lời, tắt) trực ba kênh Telegram giả, rồi đóng vai khách và người của tiệm. Cuộc 1 tới 12: chốt, đổi, huỷ. 13 tới 18: "như lần trước". 19 tới 24: hỏi giá không phải là mua. 25 tới 31: giao chỗ cũ, khách đáp trơn, phí của đơn sau, ảnh kèm lời, huỷ rồi đặt lại, tới lấy. 32 tới 34: hỏi giá rồi mới chốt. 35 tới 40: tiệm nêu trọn đơn rồi khách ừ, thả 👍 hay nhãn dán, phải có đơn. 41 tới 46: tiệm mới báo giá một món mà khách ừ, phải hỏi lại chứ chưa có đơn, khách đáp số thì đơn lên. 47 tới 50: hỏi giá rồi cảm ơn, để tính, không được có đơn. 51 tới 60: hỏi giá kèm số lượng, nơi giao rồi hoãn, không được có đơn. 61, 62: hoãn rồi lần sau mới chốt, đơn phải đủ. 63 tới 65: chỉ hỏi giá rồi im. 66 tới 75: nghe giá rồi chốt. 76 tới 81: một món lấy hai cỡ, nhắn thêm giờ hay thêm một cỡ nữa, dòng cũ phải còn. 82 tới 84: món bảng giá không có vẫn vào đơn, thiếu giá, có dấu người xem. 85, 86: hẹn thứ mấy tuần sau thì đơn có ngày thật. 87, 88: cỡ nói liền tên món, "ly bự". 89: khách nhắn tiếng Anh vẫn được đáp. 90, 91: gọi cho cả nhà "như chị". 92: hỏi còn không chung câu đặt, tiệm mời thêm món, đơn vẫn đủ. Mỗi cuộc phải ra đúng một đơn, đúng món, cỡ, giá, nơi giao, giờ. Xong thì tắt đúng Zero đó và xoá thư mục."""
+Tự mở một Zero ở thư mục tạm, ba bot trực ba kênh ("soan": người trực bấm Gửi ở đúng các bước ghi "g"; "tu": người trực bấm Gửi ngay mọi câu để sẵn; "tat": bot tắt) trên Telegram giả, rồi đóng vai khách và người của tiệm. Cuộc 1 tới 12: chốt, đổi, huỷ. 13 tới 18: "như lần trước". 19 tới 24: hỏi giá không phải là mua. 25 tới 31: giao chỗ cũ, khách đáp trơn, phí của đơn sau, ảnh kèm lời, huỷ rồi đặt lại, tới lấy. 32 tới 34: hỏi giá rồi mới chốt. 35 tới 40: tiệm nêu trọn đơn rồi khách ừ, thả 👍 hay nhãn dán, phải có đơn. 41 tới 46: tiệm mới báo giá một món mà khách ừ, phải hỏi lại chứ chưa có đơn, khách đáp số thì đơn lên. 47 tới 50: hỏi giá rồi cảm ơn, để tính, không được có đơn. 51 tới 60: hỏi giá kèm số lượng, nơi giao rồi hoãn, không được có đơn. 61, 62: hoãn rồi lần sau mới chốt, đơn phải đủ. 63 tới 65: chỉ hỏi giá rồi im. 66 tới 75: nghe giá rồi chốt. 76 tới 81: một món lấy hai cỡ, nhắn thêm giờ hay thêm một cỡ nữa, dòng cũ phải còn. 82 tới 84: món bảng giá không có vẫn vào đơn, thiếu giá, có dấu người xem. 85, 86: hẹn thứ mấy tuần sau thì đơn có ngày thật. 87, 88: cỡ nói liền tên món, "ly bự". 89: khách nhắn tiếng Anh vẫn được đáp. 90, 91: gọi cho cả nhà "như chị". 92: hỏi còn không chung câu đặt, tiệm mời thêm món, đơn vẫn đủ. Mỗi cuộc phải ra đúng một đơn, đúng món, cỡ, giá, nơi giao, giờ. Xong thì tắt đúng Zero đó và xoá thư mục."""
 import json
 import os
 import re
@@ -46,11 +46,11 @@ CUOC = [
     ("chốt rồi đổi số lượng", "soan", True, [("k", "Lấy 2 trà đào cam sả lớn giao 7 Lê Lai lúc 2 giờ chiều mai, Hoa 0905111444"), "g", ("k", "à đổi thành 5 ly giúp mình nha"), "g"], {"mon": [("Trà đào cam sả", 52000, 5)], "giao": "7 Lê Lai", "gio": "2 chieu"}),
     ("người tự gõ trả lời, khách chốt, không ai mở ra", "soan", True, [("k", "cà phê sữa đá lớn bao nhiêu ạ"), ("t", "Dạ 35 ngàn một ly nha chị, chị lấy mấy ly để em làm"), ("k", "chị lấy 6 ly, giao 40 Lê Lai 10 giờ sáng mai, số 0905111555, chị Thu")], {"mon": [("Cà phê sữa đá", 35000, 6)], "giao": "40 Lê Lai", "gio": "10 sang"}),
     ("tắt tự soạn, người tự gõ, khách chốt", "soan", False, [("k", "có bánh su kem không shop"), ("t", "Dạ có ạ, 25.000đ một cái"), ("k", "vậy 10 cái nhé, giao 5 Nguyễn Trãi 4h chiều mai, Nam 0905111666")], {"mon": [("Bánh su kem", 25000, 10)], "giao": "5 Nguyễn Trãi", "gio": "4 chieu"}),
-    ("bot tự trả lời, nói cỡ ở câu trước, địa chỉ ở câu sau", "tu", True, [("k", "muối mây lớn nhiu"), ("k", "cho mình 2 ly lớn"), ("k", "30 Lê Lai nha, 0905111777, 8 giờ sáng mai giao")], {"mon": [("Muối Mây", 45000, 2)], "giao": "30 Lê Lai", "gio": "8 sang"}),
+    ("người trực bấm ngay, nói cỡ ở câu trước, địa chỉ ở câu sau", "tu", True, [("k", "muối mây lớn nhiu"), ("k", "cho mình 2 ly lớn"), ("k", "30 Lê Lai nha, 0905111777, 8 giờ sáng mai giao")], {"mon": [("Muối Mây", 45000, 2)], "giao": "30 Lê Lai", "gio": "8 sang"}),
     ("khách đòi gặp người, đang đợi thì chốt luôn", "tu", True, [("k", "cho mình gặp nhân viên với"), ("k", "thôi lấy luôn 3 trà đào cam sả cỡ vừa giao 18 Trần Hưng Đạo 5 giờ chiều mai, mình Lan 0905111888")], {"mon": [("Trà đào cam sả", 45000, 3)], "giao": "18 Trần Hưng Đạo", "gio": "5 chieu"}),
     ("bot đang tắt", "tat", True, [("k", "đặt 4 bạc xỉu lớn với 2 bánh su kem, giao 9 Lê Lai 7h30 sáng mai, Tú 0905111999")], {"mon": [("Bạc xỉu", 39000, 4), ("Bánh su kem", 25000, 2)], "giao": "9 Lê Lai", "gio": "7 30 sang"}),
     ("tiệm hỏi lại, khách ừ, tự tới lấy", "soan", True, [("k", "2 cà phê sữa đá với 1 trà đào mang đi nha"), ("t", "Dạ 2 cà phê sữa đá cỡ lớn với 1 trà đào cam sả cỡ vừa phải không ạ, mấy giờ mình ghé lấy?"), ("k", "đúng rồi em, 10 giờ sáng mai anh ghé lấy, Dũng 0905222111")], {"mon": [("Cà phê sữa đá", 35000, 2), ("Trà đào cam sả", 45000, 1)], "giao": "", "gio": "10 sang"}),
-    ("bot tự trả lời, khách thêm món rồi đổi giờ", "tu", True, [("k", "Đặt 4 muối mây lớn giao 25 Lê Lai 9 giờ sáng mai, Vy 0905222333"), ("k", "thêm 2 bánh su kem nữa nha"), ("k", "à dời qua 10 giờ sáng mai giúp mình")], {"mon": [("Muối Mây", 45000, 4), ("Bánh su kem", 25000, 2)], "giao": "25 Lê Lai", "gio": "10 sang"}),
+    ("người trực bấm ngay, khách thêm món rồi đổi giờ", "tu", True, [("k", "Đặt 4 muối mây lớn giao 25 Lê Lai 9 giờ sáng mai, Vy 0905222333"), ("k", "thêm 2 bánh su kem nữa nha"), ("k", "à dời qua 10 giờ sáng mai giúp mình")], {"mon": [("Muối Mây", 45000, 4), ("Bánh su kem", 25000, 2)], "giao": "25 Lê Lai", "gio": "10 sang"}),
     ("chốt rồi huỷ", "soan", True, [("k", "Lấy 2 bạc xỉu lớn giao 3 Lê Lai 9 giờ sáng mai, Mi 0905222444"), "g", ("k", "thôi mình huỷ nha, mai mình bận rồi, xin lỗi shop"), "g"], None),
     ("đã xác nhận rồi khách đổi số lượng", "tu", True, [("k", "Lấy 4 muối mây lớn giao 25 Trần Hưng Đạo 3 giờ chiều mai, Khoa 0905222555"), "xn", ("k", "cho mình đổi thành 6 ly nha")], {"mon": [("Muối Mây", 45000, 4)], "giao": "25 Trần Hưng Đạo", "gio": "3 chieu", "xin": "6"}),
     ("đơn cũ đã xác nhận, đã giao, khách nhắn y như lần trước", "tu", True, [("k", "Lấy 3 muối mây lớn giao 30 Lê Lai 9 giờ sáng mai, chị Lan 0905333111"), "xnb", "gd", ("k", "chiều mốt 4 giờ cho chị y như lần trước nha em")], {"mon": [("Muối Mây", 45000, 3)], "giao": "30 Lê Lai", "gio": "4 chieu", "nhu": True, "dap": True}),
@@ -124,7 +124,7 @@ CUOC = [
     ("có 2 vừa, thêm 1 lớn, rồi dời giờ", "tu", True, [("k", "Đặt 2 trà đào cam sả cỡ vừa giao 7 Lê Lai 2 giờ chiều mai, Vy 0905666444"), ("k", "thêm 1 ly lớn nha"), ("k", "à dời qua 4 giờ chiều mai giúp mình")], {"mon": [("Trà đào cam sả", 45000, 2), ("Trà đào cam sả", 52000, 1)], "giao": "7 Lê Lai", "gio": "4 chieu"}),
     ("món bảng giá không có, người của tiệm nói còn", "tat", True, [("k", "6 bánh tiramisu với 1 bạc xỉu lớn còn không shop, giao 5 Lê Lai 3h chiều mai"), ("t", "Dạ còn ạ"), ("k", "vậy lấy nha em")], {"mon": [("tiramisu", 0, 6), ("Bạc xỉu", 39000, 1)], "giao": "5 Lê Lai", "gio": "3 chieu", "xem": "tiramisu"}),
     ("như trên, khách đặt thẳng", "tat", True, [("k", "đặt 6 bánh tiramisu với 1 bạc xỉu lớn giao 5 Lê Lai 3h chiều mai nha, Tú 0905666555")], {"mon": [("tiramisu", 0, 6), ("Bạc xỉu", 39000, 1)], "giao": "5 Lê Lai", "gio": "3 chieu", "xem": "tiramisu"}),
-    ("như trên, bot đang tự trả lời", "tu", True, [("k", "lấy 2 muối mây lớn với 4 cookie socola giao 9 Lê Lai 10h sáng mai, Ngân 0905666777")], {"mon": [("Muối Mây", 45000, 2), ("cookie", 0, 4)], "giao": "9 Lê Lai", "gio": "10 sang", "xem": "cookie"}),
+    ("như trên, người trực bấm ngay", "tu", True, [("k", "lấy 2 muối mây lớn với 4 cookie socola giao 9 Lê Lai 10h sáng mai, Ngân 0905666777")], {"mon": [("Muối Mây", 45000, 2), ("cookie", 0, 4)], "giao": "9 Lê Lai", "gio": "10 sang", "xem": "cookie"}),
     ("hẹn thứ 4 tuần sau", "tu", True, [("k", "lấy 10 bánh su kem giao 25 Lê Lai 9 giờ sáng thứ 4 tuần sau nha, Hiền 0905777111")], {"mon": [("Bánh su kem", 25000, 10)], "giao": "25 Lê Lai", "gio": NGAY(2)}),
     ("hẹn chủ nhật tuần sau, bot đang tắt", "tat", True, [("k", "đặt 4 bạc xỉu lớn giao 7 Nguyễn Trãi 8h sáng chủ nhật tuần sau, Khôi 0905777222")], {"mon": [("Bạc xỉu", 39000, 4)], "giao": "7 Nguyễn Trãi", "gio": NGAY(6)}),
     ("cỡ vừa nói liền trước chữ giao", "tat", True, [("k", "cho chị 2 muối mây vừa giao 88 Lê Lai 2h chiều mai nha")], {"mon": [("Muối Mây", 39000, 2)], "giao": "88 Lê Lai", "gio": "2 chieu"}),
@@ -181,7 +181,7 @@ def soi(c: dict, phai: dict | None) -> str:
     if phai.get("nhu") and not d.get("nhu"):
         sai.append("không ghi là như đơn cũ")
     if phai.get("dap") and c["tin"][-1]["vai"] == "khach":
-        sai.append(f"bot im, {c['ai'] or 'không ai'} đang lo, nhận lại lúc {c['nhan_lai'] or 'không rõ'}")
+        sai.append(f"bot im, {c['ai'] or 'không ai'} đang lo")
     cuoi = max((i for i, t in enumerate(c["tin"]) if t["vai"] == "khach"), default=0)  # chỉ lời tiệm sau tin cuối của khách: trước đó có khi là tin xác nhận của đơn trước
     noi = bot_khach.phi_giao([t["chu"] for t in c["tin"][cuoi:] if t["vai"] != "khach"])
     if noi is not None and not d["lay"] and d["phi"] is None:
@@ -260,8 +260,9 @@ def mot_cuoc(so: int, ten: str, kenh: str, buoc: list, phai: dict | None) -> tup
                 vet.append(f"      khách: {chu}")
                 time.sleep(0.6)
             doi(lambda: (y := xem()) and y["tin"][-1]["vai"] == "khach" or len(TG.tin(TOKEN[kenh], ai)) > truoc, 10)
-            if kenh == "tu" and doi(lambda: len(TG.tin(TOKEN[kenh], ai)) > truoc or (y := xem())["can"] and not y["soan"], 60) and len(tin := TG.tin(TOKEN[kenh], ai)) > truoc:
-                vet.append(f"      bot: {tin[-1]['chu']!r}")
+            if kenh == "tu" and doi(lambda: (y := xem())["can"] or (n := y["nhap"]) and not n["cu"], 60) and (n := (y := xem())["nhap"]) and n["chu"]:
+                goi("POST", f"/khach/cuoc/{y['ma']}/gui", chu=n["chu"])
+                vet.append(f"      người trực bấm Gửi: {n['chu']!r}")
             elif kenh == "soan" and i < len(buoc) - 1 and buoc[i + 1] in ("g", "hoi", "hoi_co"):
                 doi(lambda: (n := xem()["nhap"]) and not n["cu"], 60)
     doi(lambda: not soi(xem(), phai), 45)
@@ -293,7 +294,7 @@ try:
         kenh = goi("POST", "/khach/kenh", loai="telegram", o={"token": t})["ma"]
         bot = goi("POST", "/bot-khach", ten=f"Mây {k}", chuyen_gia=cg, dat={"shop": "Tiệm cà phê Mây"})["ma"]
         goi("PATCH", f"/bot-khach/{bot}", kenh=[kenh])
-        SO.execute("UPDATE bk_bot SET che_do=? WHERE ma=?", (k, bot))
+        SO.execute("UPDATE bk_bot SET che_do=? WHERE ma=?", ("tat" if k == "tat" else "soan", bot))
     chi = {int(x) for x in CO.get("--chi", "").split(",") if x}
     viec = [(i + 100 * lan, *c) for lan in range(int(CO.get("--lan", 1))) for i, c in enumerate(CUOC, 1) if not chi or i in chi]
     ket = {}

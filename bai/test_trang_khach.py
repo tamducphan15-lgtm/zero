@@ -9,7 +9,7 @@ import pytest
 from playwright.sync_api import expect
 from test_trang import p, trinh_duyet  # noqa: F401
 
-from zero import ghi_chu, kho
+from zero import kho
 from zero.mang import don_khach, khach
 
 
@@ -156,16 +156,6 @@ def test_vua_gui_cau_hua_thi_nut_xac_nhan_khoa_ngay_va_tin_cuoi_con_thay(p, lan,
     o.fill("")
     tam.goi("POST", f"/api/don-khach/{ma}/bo")
     lan.nhan("Cảm ơn tiệm nhé")
-
-
-def test_bam_them_tai_lieu_o_dai_cac_buoc_luc_khoi_tai_lieu_chua_nap_thi_hop_van_mo(p):  # noqa: F811
-    p.route("**/api/chuyen-gia/*/rieng", lambda r: (p.wait_for_timeout(1500), r.continue_()))
-    p.goto("/#/khach/bot/moi")
-    p.get_by_label("Tên bot").fill("Bot sớm")
-    p.get_by_label("Tên tiệm").fill("Tiệm Sớm")
-    p.get_by_role("button", name="Lập bot").click()
-    p.get_by_role("region", name="Các bước để bot tự trả lời").get_by_role("button", name="Thêm tài liệu").click()
-    expect(p.get_by_role("dialog")).to_contain_text("thư mục Tài liệu")
 
 
 def test_dan_tai_lieu_phai_tu_dat_ten_nam_o_thu_muc_tai_lieu_trung_ten_thi_hoi(p, tam):  # noqa: F811
@@ -397,7 +387,7 @@ def test_tra_loi_xong_thi_moi_sang_khach_dang_doi_ke_tiep(p, lan, dia_chi, tam):
 def test_gui_roi_thi_cau_zero_soan_ve_muon_khong_nhay_vao_o(p, lan, dia_chi, tam):  # noqa: F811
     """Người tự gõ và gửi trước khi Zero soạn xong: ô phải trống, Enter kế tiếp không gửi thêm câu nào."""
     import httpx
-    tam.goi("POST", "/api/bot-khach", ten="Bot chậm", chuyen_gia="moi", dat={"shop": "Tiệm Chậm"})
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot chậm", chuyen_gia="moi", dat={"shop": "Tiệm Chậm"})["ma"]
     with httpx.Client(base_url=f"{dia_chi}/s/khung/{lan.k['ngoai']}") as web:
         web.headers["X-Phien"] = web.post("/vao").json()["phien"]
         web.post("/tin", json={"chu": "Có chỗ đậu xe không đáp: Dạ có ạ", "ma_tin": uuid.uuid4().hex}).raise_for_status()
@@ -412,6 +402,20 @@ def test_gui_roi_thi_cau_zero_soan_ve_muon_khong_nhay_vao_o(p, lan, dia_chi, tam
     p.wait_for_function("window.soan > 0")
     p.wait_for_timeout(300)
     assert o.input_value() == ""  # đúng lúc này, không đợi lượt hỏi máy chủ kế tiếp dọn hộ
+    tam.goi("DELETE", f"/api/bot-khach/{bot}")
+
+
+def test_bot_chi_co_bat_tat_va_noi_ro_nguoi_bam_moi_gui(p, lan, tam):  # noqa: F811
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot công tắc", chuyen_gia="moi", dat={"shop": "Tiệm Tắc"})["ma"]
+    p.goto("/#/khach/bot/" + bot)
+    nut = p.get_by_role("switch", name="Bật bot Bot công tắc")
+    expect(nut).not_to_be_checked()
+    nut.check()
+    expect(p.get_by_text("Bot soạn sẵn trong từng cuộc chat, người bấm Gửi thì khách mới nhận.")).to_be_visible()
+    assert next(x for x in tam.goi("GET", "/api/bot-khach")["ds"] if x["ma"] == bot)["che_do"] == "soan"
+    for chu in ("Tự trả lời", "bộ đề", "Chọn ghi chú"):
+        expect(p.get_by_text(chu)).to_have_count(0)
+    tam.goi("DELETE", f"/api/bot-khach/{bot}")
 
 
 def test_khach_dang_doi_thi_cau_soan_san_trong_o_enter_la_gui_roi_khach_ke_troi_len(p, lan, dia_chi, tam):  # noqa: F811
@@ -592,63 +596,6 @@ def test_enter_gap_loi_nhac_xem_lai_thi_lan_dau_chi_dua_mat_toi_do_lan_sau_moi_g
     expect(p.get_by_role("button", name="Gửi", exact=True)).to_be_visible()
     p.wait_for_timeout(500)
     assert da_gui() == 1
-    tam.goi("DELETE", f"/api/bot-khach/{bot}")
-
-
-def _viet_wiki(nao: str, ten: str, chu: str) -> str:
-    p = kho.thu_muc_tep(nao) / "Wiki" / f"{ten}.md"
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(chu, "utf-8")
-    ghi_chu._soat_luc.pop(nao, None)
-    return f"Wiki/{ten}.md"
-
-
-def test_bat_ghi_chu_cho_bot_o_dau_trang_va_chon_nhieu_trang_mot_luot(p, lan, tam):  # noqa: F811
-    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
-    giao = _viet_wiki(nao, "Giao bánh", "Giao trong 3 km phí 15.000 đ.\n")
-    _viet_wiki(nao, "Nhà kho/Bột mì", "Bột mì 22.000 đ một ký, anh Lộc giao thứ Năm.\n")
-    _viet_wiki(nao, "Chỗ để xe", "Có bãi để xe hơi bên hông.\n")
-    p.set_viewport_size({"width": 1280, "height": 800})
-    bot = tam.goi("POST", "/api/bot-khach", ten="Bot Wiki", chuyen_gia="moi", dat={"shop": "Tiệm Wiki"})["ma"]
-    p.goto("/#/wiki/" + quote(giao, safe=""))
-    nut = p.get_by_role("switch", name="Bot được dùng ghi chú này")
-    expect(nut).not_to_be_checked()
-    nut.click()
-    expect(nut).to_be_checked()
-    expect(p.locator(".wiki-bot")).to_contain_text("Bot nói được với khách")
-    _viet_wiki(nao, "Giao bánh", "Giao trong 3 km phí 15.000 đ.\nTrả xe ôm 9.700 đ một cuốc.\n")
-    p.reload()
-    expect(p.locator(".wiki-bot")).to_contain_text("1 dòng mới, bot chưa dùng")
-    expect(p.locator(".wiki-bot-moi li")).to_have_text("Trả xe ôm 9.700 đ một cuốc.")
-    p.goto("/#/khach/bot/" + bot)
-    p.get_by_role("link", name="Chọn ghi chú").click()
-    expect(p.locator(".bk-tr-moi")).to_contain_text("9.700")
-    p.get_by_label("Tìm ghi chú").fill("bot mi")
-    dong = p.locator(".bk-tr > li", has_text="Bột mì")
-    expect(dong).to_contain_text("Cân nhắc: nhắc tên anh Lộc, giống giá mua")
-    p.get_by_label("Tìm ghi chú").fill("")
-    p.locator(".bk-tr > li", has_text="Chỗ để xe").get_by_role("checkbox").check()
-    p.locator(".bk-tr > li", has_text="Giao bánh").get_by_role("checkbox").uncheck()
-    expect(p.locator(".bk-tr-thanh")).to_contain_text("Thêm 1 ghi chú, bỏ 1 ghi chú")
-    p.get_by_role("button", name="Lưu cho bot").click()
-    expect(p.get_by_text("Bot đang dùng 1 ghi chú.")).to_be_visible()
-    assert [t["ten"] for t in tam.goi("GET", "/api/bot-khach/trang")["ds"] if t["bat"]] == ["Chỗ để xe"]
-    tam.goi("DELETE", f"/api/bot-khach/{bot}")
-
-
-def test_cau_soan_dung_trang_bot_chua_duoc_dung_thi_nhac_ngay_cho_ghi_nguon_va_enter_dau_chua_gui(p, lan, dia_chi, tam):  # noqa: F811
-    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
-    _viet_wiki(nao, "Tiệc trà", "Tiệc trà 85.000 đ một người.\n")
-    bot = tam.goi("POST", "/api/bot-khach", ten="Bot tiệc", chuyen_gia="moi", dat={"shop": "Tiệm Tiệc"})["ma"]
-    ma = khach_hoi(dia_chi, lan, tam, "Cô Tám", 'Tiệc trà sao đáp: Dạ tiệm xem lại ạ biết rồi [Tiệc trà]: {"tra_loi": "Dạ tiệc trà 85.000đ một người ạ", "loai": "hoi", "cau_hoi": [{"hoi": "Tiệc trà sao", "y": "giá tiệc", "dap": "tiệc trà 85.000đ một người", "nguon": "{nguon}"}]}')
-    p.set_viewport_size({"width": 1280, "height": 800})
-    p.goto("/#/khach/" + ma)
-    o, nhac = p.get_by_role("textbox", name="Trả lời khách"), p.locator(".kh-nguon .nhac")
-    expect(nhac).to_have_text("Giá tiệc: ý này lấy từ trang Tiệc trà, bot chưa được dùng. Đọc kỹ trước khi gửi.", timeout=15000)
-    p.wait_for_timeout(600)
-    o.press("Enter")
-    expect(p.get_by_role("button", name="Gửi dù vậy")).to_be_visible()
-    assert kho.mot(nao, "SELECT count(*) n FROM kh_tin WHERE cuoc=? AND vai<>'khach'", ma)["n"] == 0
     tam.goi("DELETE", f"/api/bot-khach/{bot}")
 
 

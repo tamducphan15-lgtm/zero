@@ -104,9 +104,6 @@ class Kenh:
     async def tai(self, n: Noi, anh: str) -> bytes:
         return await tai(anh)
 
-    async def dang_soan(self, n: Noi, cuoc: str) -> None:
-        """Hiện "đang soạn tin" ở máy khách. Hỏng thì thôi."""
-
 
 def muc(ten: str, dat: bool | None, sua: str = "") -> dict:
     """Một dòng của bảng kiểm. `dat`: True là được, False là phải sửa, None là không xem được hay chỉ nên biết. `sua`: phải làm gì."""

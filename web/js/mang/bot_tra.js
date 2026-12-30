@@ -6,7 +6,7 @@ import { ngayGio } from "../ngay-gio.js";
 import { chonO } from "./cong_su.js";
 
 const D = "/bot-tra/";
-const KET = { thay: (l) => l.thay.replace(/^- /gm, ""), khong_thay: () => "Không thấy món này", thieu: () => "Khách chưa nhắn đủ mã đơn và 4 số cuối điện thoại", sai: () => "Mã đơn và 4 số cuối không khớp, bot không nói gì về đơn", hong: (l) => `Không tra được: ${l.thay}. Đã gọi người` };
+const KET = { thay: (l) => l.thay.replace(/^- /gm, ""), khong_thay: () => "Không thấy món này", thieu: () => "Khách chưa nhắn đủ mã đơn và 4 số cuối điện thoại", sai: () => "Mã đơn và 4 số cuối không khớp, bot không nói gì về đơn", hong: (l) => `Không tra được: ${l.thay}. Người trực tự kiểm lại` };
 export const dongLan = (l) => h("p", {}, h("strong", {}, `Đã tra ${l.ten}${l.hoi ? ": " + l.hoi : ""}. `), KET[l.ket](l));
 
 export async function veTra(o, bot) {

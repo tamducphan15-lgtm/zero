@@ -1,6 +1,6 @@
 """Bot khách được tra cứu: người quản bot chọn đúng vài thứ bot được xem, như tồn kho hay đơn của chính khách đó. Không có đường nào để bot sửa, gửi hay đặt gì.
 
-Model không gọi công cụ và không đặt tham số. Mã đọc câu khách để lấy tên món hay mã đơn, mã gọi, mã chỉ giữ các trường người quản bot đã đánh dấu, rồi mới đưa vào phần Tài liệu của câu trả lời (`bot_khach.soan`). Câu trả lời vẫn qua `kiem_khach.py`.
+Model không gọi công cụ và không đặt tham số. Mã đọc câu khách để lấy tên món hay mã đơn, mã gọi, mã chỉ giữ các trường người quản bot đã đánh dấu, rồi mới đưa vào phần Tài liệu của câu trả lời (`bot_khach.soan`). Câu trả lời vẫn qua `kiem_khach.py` rồi người đọc mới gửi.
 Đơn: đơn trong sổ của Zero thì chỉ đơn gắn với chính cuộc chat; đơn ở ứng dụng ngoài thì phải khớp cả mã đơn lẫn 4 số cuối điện thoại ghi trên đơn. Thiếu, sai hay không có đơn đó thì model nhận đúng một câu như nhau, nên không lộ mã nào có thật."""
 import asyncio
 import json
@@ -31,7 +31,6 @@ CHUA_RO_DON = ("Khách hỏi về một đơn hàng mà chưa tra được với
                "Không nói đơn đó có hay không có, đúng hay sai, không đoán tình trạng đơn. Phần này không cần goi_nguoi.")
 XIN_MA = "Dạ anh/chị cho em xin mã đơn và 4 số cuối của số điện thoại lúc đặt hàng, em kiểm tra ngay ạ."
 _CAU_DON = re.compile(r"\b(?:don|ma|van don|shipper|dang giao|da giao|da gui|so cuoi|so dien thoai)\b")
-CHO_KIEM = "Dạ để em nhờ nhân viên kiểm lại cho chắc rồi trả lời anh/chị ngay ạ."
 _HOI_DON = re.compile(r"\b(?:(?:ma|kiem tra|tra cuu|tra|coi|xem|tinh trang|theo doi) (?:giup )?(?:\w+ )?(?:don|van don)\b(?! gia)|van don|don (?:\w+ ){0,5}?(?:toi dau|den dau|(?:giao|di|gui|ve|toi|den|xong) chua|sao roi|the nao roi|(?:bao gio|khi nao|chung nao) (?:toi|den|nhan|giao|co))|"
                       r"(?:hang|do) (?:\w+ ){0,3}(?:(?:giao|gui|ve) chua|toi dau|den dau)|don (?:hang )?(?:so |ma )?[a-z]{0,6} ?\d{3,}\b(?! 000)|don (?:hang )?(?:so|ma) \w*\d|ma [a-z]{1,6}\d{3,}\b.*\bdon\b(?! gia))")
 _MA_DON = re.compile(r"(?<![\w@.])#?([A-Za-z]{0,6}[-_.]?\d[\w.-]{1,22})(?![\w@])")
@@ -260,7 +259,7 @@ def _don_minh(b: str, cuoc: str, ma: str) -> list[str]:
         if ma and _chuan_ma(ma) != str(d["so"]):
             continue
         nd = json.loads(d["nd"])
-        tt = "đã giao xong" if d["giao_luc"] else "tiệm đã nhận đơn, đang chuẩn bị" if d["trang_thai"] == "chot" else "đang đợi nhân viên xem lại"
+        tt = "đã giao xong" if d["giao_luc"] else "tiệm đã nhận đơn, đang chuẩn bị" if d["trang_thai"] == "chot" else "đang đợi tiệm xem lại"
         mon = ", ".join(f"{m['sl']} {m['ten']}" for m in nd["mon"])
         tong = sum((m["gia"] or 0) * m["sl"] for m in nd["mon"]) + (nd.get("phi") or 0)
         ra.append(f"- {'Lịch hẹn' if d['kieu'] == 'lich' else 'Đơn'} của khách trong cuộc chat này, ghi ngày {d['luc'][8:10]}/{d['luc'][5:7]}: " + "; ".join(x for x in (mon, tong and f"tổng {bot_khach.tien_viet(tong)}", nd["luc"] and f"hẹn {nd['luc']}", f"tình trạng: {tt}") if x))
@@ -268,7 +267,7 @@ def _don_minh(b: str, cuoc: str, ma: str) -> list[str]:
 
 
 async def _tra_don(b: str, bot: str, cuoc: str, nguon: list[dict], ma: str, bon: str, lan: list) -> tuple[str, str]:
-    """(chữ đưa cho model, vì sao phải gọi người)."""
+    """(chữ đưa cho model, vì sao người phải tự kiểm lại)."""
     dau = time.monotonic()
     if any(n["kieu"] == "don_minh" for n in nguon) and (ds := await asyncio.to_thread(_don_minh, b, cuoc, ma)):
         lan.append(_ghi(b, bot, cuoc, KIEU["don_minh"], ma, "thay", "\n".join(ds), dau))
@@ -299,7 +298,7 @@ async def _tra_mon(b: str, bot: dict, cuoc: str, nguon: list[dict], nay: str, ga
             _, dong = await asyncio.to_thread(doc_bang, b, n["dat"])
             bang.append((n, dong))
             biet += [str(x[n["dat"]["o_ten"]]) for x in dong if x.get(n["dat"]["o_ten"])]
-    goc = await asyncio.to_thread(lambda: kiem_khach.doc_nguon(bot_khach.nguon(b, bot, "", bot_khach.TRAN_KY)[0]))
+    goc = await asyncio.to_thread(lambda: kiem_khach.doc_nguon(bot_khach.nguon(b, bot, "")))
     if not (mon := mon_hoi(nay, gan, [*biet, *(re.sub(r"^(?:Trả lời|Khách hỏi):\s*", "", m.ten) for m in goc.mon if m.hang)])):
         return ""
 
@@ -324,7 +323,7 @@ async def _tra_mon(b: str, bot: dict, cuoc: str, nguon: list[dict], nay: str, ga
 
 
 async def tra(b: str, bot: dict, tin: list[dict], cuoc: str = "", kieu: str = "rieng") -> dict:
-    """Tra những gì câu khách cần: {chu: đưa vào Tài liệu, goi: vì sao phải gọi người, lan: các lần vừa tra, don: "" | thay | chua, con: mọi món vừa tra đều còn hàng}."""
+    """Tra những gì câu khách cần: {chu: đưa vào Tài liệu, goi: vì sao người phải tự kiểm lại, lan: các lần vừa tra, don: "" | thay | chua, con: mọi món vừa tra đều còn hàng}."""
     lan, ra, dau = [], {"chu": "", "goi": "", "don": "", "con": False}, time.monotonic()
     nguon = await asyncio.to_thread(cac_nguon, b, bot["ma"], True)
     if not nguon:
@@ -351,11 +350,11 @@ async def tra(b: str, bot: dict, tin: list[dict], cuoc: str = "", kieu: str = "r
 
 
 def cau_ve_don(chu: str, t: dict) -> str:
-    """Chưa khớp mã và số điện thoại thì không câu nào về đơn là do model viết: dặn thôi thì vài chục lần lại có một lần nó đoán. Bỏ các câu nói tới đơn, giữ phần trả lời chuyện khác, thêm câu soạn sẵn."""
+    """Chưa khớp mã và số điện thoại thì không câu nào về đơn là do model viết: dặn thôi thì vài chục lần lại có một lần nó đoán. Bỏ các câu nói tới đơn, giữ phần trả lời chuyện khác. Tra được ở ứng dụng ngoài thì thêm câu xin mã đơn."""
     if t["don"] != "chua" or not chu:
         return chu
     giu = [c for c in re.split(r"(?<=[.!?\n])\s+", chu) if not _CAU_DON.search(kiem_khach.gon(c)) and len(kiem_khach.gon(c).split()) > 4]
-    return " ".join([*giu, XIN_MA if t["chu"].startswith(CHUA_RO_DON) else CHO_KIEM])
+    return " ".join([*giu, *([XIN_MA] if t["chu"].startswith(CHUA_RO_DON) else [])])
 
 
 def soat(chu: str, sai: list[dict], t: dict) -> list[dict]:

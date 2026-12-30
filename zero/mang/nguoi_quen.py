@@ -16,7 +16,7 @@ from ..loi import Loi
 
 # ung: mã ứng dụng trong ket_noi, hay "khach/<mã kênh>". lan: số lần liền bấm gửi mà không sửa chữ nào
 BANG = ["""CREATE TABLE nq_nguoi(nguoi TEXT NOT NULL, ung TEXT NOT NULL, khoa TEXT NOT NULL, ten TEXT NOT NULL DEFAULT '', hien TEXT NOT NULL, muc TEXT NOT NULL DEFAULT '', lan INTEGER NOT NULL DEFAULT 0,
-    da_moi INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL, PRIMARY KEY(nguoi, ung, khoa))"""]
+    da_moi INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL, PRIMARY KEY(nguoi, ung, khoa))""", "UPDATE nq_nguoi SET muc='' WHERE ung LIKE 'khach/%' AND muc='toan_quyen'"]
 router = APIRouter(prefix="/api/nguoi-quen")
 HOI_KHI = 3  # đã bấm gửi cho cùng một người từ chừng này lần liền mà không sửa chữ nào thì hỏi một câu, đúng một lần
 
@@ -32,7 +32,7 @@ def ung_khach(kenh: str) -> str:
 
 
 def bi_chan(bo_nao: str, ung: str, khoa: str) -> bool:
-    """Có ai trong bộ não đặt người này ở Chỉ đọc không. Dùng cho tin tự động của tiệm, thứ không thuộc về riêng ai."""
+    """Có ai trong bộ não đặt người này ở Chỉ đọc không. Khách là của cả tiệm, không thuộc về riêng ai."""
     return bool(kho.mot(bo_nao, "SELECT 1 FROM nq_nguoi WHERE ung=? AND khoa=? AND muc='doc'", ung, khoa))
 
 
@@ -142,6 +142,8 @@ def dat(bo_nao: str, nguoi: dict, ung: str, khoa: str, moi: str, hien: str = "",
         from .cong_su import la_quan_ly
         if not la_quan_ly(bo_nao, nguoi):
             raise Loi("Khách của cả tiệm thì Quản lý mới đổi được.", ma=403)
+        if moi == "toan_quyen":
+            raise Loi("Tin cho khách luôn có người đọc rồi bấm Gửi.", "Chọn Đề xuất hoặc Chỉ đọc.")
     cu = kho.mot(bo_nao, "SELECT muc FROM nq_nguoi WHERE nguoi=? AND ung=? AND khoa=?", nguoi["ma"], ung, khoa)
     if not cu:
         if not re.fullmatch(r"[^\s:]{1,80}:.{1,200}", khoa) or not hien.strip() or ten_ung(bo_nao, ung) == "ứng dụng đã gỡ":
@@ -182,6 +184,8 @@ async def goi(l, ten: str, a: dict) -> str:
     doi = [d for d in khop if d["muc"] != m]
     if not doi:
         return f"Đang đúng mức đó rồi, không phải đổi.\n{ke(khop)}"
+    if m == "toan_quyen" and any(d["ung"].startswith("khach/") for d in doi):
+        return "Khách của tiệm thì không gửi luôn được: tin nào cũng có người đọc rồi bấm Gửi. Nói đúng như vậy."
     if m == "toan_quyen" or any(d["muc"] == "doc" for d in doi):  # siết lại thì làm luôn: người dùng vừa nói, và nhầm thì cũng không gửi nhầm cho ai
         noi = ", ".join(d["ten_ung"] + (f" (đang {muc.TEN[d['muc']]})" if d["muc"] else "") for d in doi)
         cho, ly = await luot.hien_the(l, f"Từ nay gửi cho {doi[0]['ten']}: {({'toan_quyen': 'gửi luôn, không hỏi', 'de_xuat': 'hỏi trước rồi mới gửi', 'doc': 'không gửi'})[m]}?", "mcp__zero__muc_gui", {"Người": " ".join(dict.fromkeys(x for x in (doi[0]["ten"], doi[0]["hien"]) if x)), "Ở": noi, "Mức mới": muc.TEN[m]})

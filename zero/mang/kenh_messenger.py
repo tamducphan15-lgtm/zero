@@ -209,10 +209,6 @@ class Messenger(Kenh):
         d = await goi(n, "GET", cuoc, params={"fields": "first_name,last_name,name"})
         return d.get("name") or " ".join(filter(None, (d.get("last_name"), d.get("first_name"))))
 
-    async def dang_soan(self, n: Noi, cuoc: str) -> None:
-        if not cuoc.startswith(BL):
-            await goi(n, "POST", f"{n.ngoai}/messages", json={"recipient": {"id": cuoc}, "sender_action": "typing_on"})
-
 
 def _tin(m: dict, trang: str) -> Den | None:
     t = m.get("message") or {}

@@ -475,13 +475,11 @@ def luu_chu(duong: str = can(), chu: str = can(), moc_cu: str | None = Body(None
     """`moc` trống là cứ ghi: người đã chọn giữ bản của mình."""
     try:
         p = luot.duong_tep(b, duong)
-        truoc = _giai(p.read_bytes())[0].replace("\r\n", "\n") if p.is_file() else ""
         if moc_cu is None:
             _chan_ve_chung(b, _ten(b, p), chu)
         if time.monotonic() - _vua_luu.get((b, _ten(b, p)), ("", -GOP_LUU))[1] >= GOP_LUU:  # tự lưu liên tục thì chỉ chụp ở lần đầu
             _chup(b, "sửa tệp trên trang")
         dau = ghi_tep(b, duong, chu, moc_cu, "nguoi")
-        _chu("nguoi_luu", b, n, _ten(b, p), truoc)
         return {"moc": dau}
     except Lech as e:
         p = luot.duong_tep(b, duong)

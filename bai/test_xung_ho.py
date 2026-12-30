@@ -23,7 +23,6 @@ DE_NGUYEN = {
     "web/js/chay-buoc.js": (1, "nhãn ở hằng số, thay lúc vẽ"),
     "web/js/tep/xem.js": (2, "nhãn ở hằng số, thay lúc vẽ"),
     "web/js/chinh.js": (1, "câu ở trang chỉ Chủ mở được, thay lúc vẽ"),
-    "web/js/khung-khach.js": (1, "nói với khách của tiệm"),
     "zero/mang/kenh_web.py": (2, "nói với khách của tiệm"),
     "zero/mang/chia_se.py": (1, "người ngoài mở liên kết"),
     "zero/mang/don_khach.py": (1, "danh sách từ xã giao của khách"),

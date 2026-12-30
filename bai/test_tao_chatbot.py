@@ -1,7 +1,6 @@
-"""Tạo chatbot một mạch: nối, viết vài điều về tiệm, thử, bật. Bỏ dở thì quay lại đúng bước; bot mới luôn soạn chờ duyệt; câu bot chưa biết gom một chỗ, dạy một lần dùng mãi."""
+"""Tạo chatbot một mạch: nối, viết vài điều về tiệm, thử, bật. Bỏ dở thì quay lại đúng bước; bật rồi mới soạn; câu bot chưa biết gom một chỗ, dạy một lần dùng mãi."""
 import re
 import shutil
-from datetime import datetime
 
 import pytest
 from playwright.sync_api import expect
@@ -48,10 +47,10 @@ def test_di_het_mach_thi_bot_truc_va_soan_cho_duyet_bo_do_thi_ve_dung_buoc(tam, 
     assert r2["bot"] == r["bot"] and r2["tep"] == r["tep"] and "390.000" not in tep.read_text("utf-8") and len(tam.goi("GET", B)["ds"]) == 1
     tam.goi("PUT", T, thu=True)
     assert buoc() == 4  # bot đã lập và thử được, chỉ còn nối
-    assert "Chưa nối kênh" in tam.goi("POST", T + "/xong", 409, kieu="soan")["loi"]
+    assert "Chưa nối kênh" in tam.goi("POST", T + "/xong", 409)["loi"]
     k = noi(tam, "zalo_bot", token="12:dung")
     assert tam.goi("PUT", T, kenh=k["ma"])["buoc"] == 5
-    assert tam.goi("POST", T + "/xong", kieu="soan") == {"bot": r["bot"], "kenh": k["ma"]}
+    assert tam.goi("POST", T + "/xong") == {"bot": r["bot"], "kenh": k["ma"]}
     x = tam.goi("GET", B)["ds"][0]
     assert x["che_do"] == "soan" and [y["ma"] for y in x["kenh"]] == [k["ma"]] and buoc() == 1
 
@@ -67,35 +66,7 @@ def test_bot_co_san_thi_chi_gan_them_kenh_khong_bi_ghi_de(tam, hang, kenh_zbot, 
     assert moi["bot"] != x["ma"] and ds_[x["ma"]]["ten"] == "Bé Lan" and ds_[x["ma"]]["dat"]["shop"] == "Tiệm cũ" and ds_[moi["bot"]]["chuyen_gia"]["ma"] != cg
 
 
-def test_chon_tu_tra_loi_o_buoc_cuoi_thi_van_phai_qua_bo_de(tam, hang, kenh_zbot):  # noqa: F811
-    tam.goi("PUT", T, 404, loai="khong-co")
-    tam.goi("PUT", T, kenh=kenh_zbot["ma"])
-    ma = tam.goi("POST", T + "/bot", **TIEM)["bot"]
-    gio = {"thu": [0, 1, 2, 3, 4], "tu": "08:00", "den": "21:00"}
-    tam.goi("POST", T + "/xong", 400, kieu="ngoai_gio", gio={"thu": [], "tu": "08:00", "den": "21:00"})
-    tam.goi("POST", T + "/xong", kieu="ngoai_gio", gio=gio)
-    x = tam.goi("GET", B)["ds"][0]
-    assert x["che_do"] == "soan" and x["dat"]["ngoai_gio"] == gio
-    assert "bộ đề" in str(tam.goi("GET", B)["ds"][0]["chua_tu"]).lower()
-    assert tam.http.patch(f"{B}/{ma}", json={"che_do": "tu"}).status_code >= 400 and tam.goi("GET", B)["ds"][0]["che_do"] == "soan"
-
-
-@pytest.mark.parametrize(("luc", "che"), [(datetime(2026, 12, 28, 10), "soan"), (datetime(2026, 12, 28, 23), "tu"), (datetime(2026, 12, 27, 10), "tu")])  # thứ Hai trong giờ, thứ Hai khuya, Chủ nhật
-def test_tu_tra_loi_ngoai_gio_thi_trong_gio_chi_soan(tam, hang, kenh_zbot, nao, monkeypatch, luc, che):  # noqa: F811
-    tam.goi("PUT", T, kenh=kenh_zbot["ma"])
-    ma = tam.goi("POST", T + "/bot", **TIEM)["bot"]
-    tam.goi("PATCH", f"{B}/{ma}", dat={"ngoai_gio": {"thu": [0, 1, 2, 3, 4], "tu": "08:00", "den": "21:00"}})
-    kho.sua(nao, "bk_bot", ma, che_do="tu")
-
-    class Gio(datetime):
-        @classmethod
-        def now(cls, tz=None):
-            return luc
-    monkeypatch.setattr(bot_khach, "datetime", Gio)
-    assert bot_khach.che_do_cua(nao)({"bot": ma, "che_do": "", "kieu": "rieng", "nhan": "[]", "nguoi_luc": ""}) == che
-
-
-def test_dien_ho_chi_lay_dieu_noi_duoc_voi_khach_va_khong_bat_trang_nao(tam, hang, nao):  # noqa: F811
+def test_dien_ho_chi_lay_dieu_noi_duoc_voi_khach(tam, hang, nao):  # noqa: F811
     wiki = {"Giờ mở cửa": "- Mở 6 giờ 30 tới 22 giờ, Chủ nhật đóng lúc 21 giờ", "Bảng giá đồ uống": "| Món | Cỡ vừa | Cỡ lớn |\n|---|---|---|\n| Cà phê sữa đá | 29.000đ | 35.000đ |", "Hạt Robusta Buôn Hồ": "- Sàng 18, 86.000 đ một ký\n- Đặt tối thiểu 20 ký, anh Lộc giao thứ Năm",
             "Bảng giá nhập": "- Sữa tươi 31.500 đ một lít", "Phụ cấp 2027": "- Ca tối thêm 25.000 đ một ca", "Cold brew cam": "- 60 g cà phê với 600 ml nước, ủ 16 giờ", "Giao hàng": "- Miễn phí trong 2 km với đơn từ 150.000 đ\n- Trả anh Bảy xe ôm 12.500 đ một cuốc", "Địa chỉ": "- Số 48 đường Nguyễn Văn Trỗi"}
     wiki |= {"Phí giao": "- Đơn từ 150.000 đ thì miễn phí trong 2 km", "Khách than phiền": "- Nghe hết, xin lỗi đúng điều khách nêu, đổi món hoặc hoàn tiền", "Bảng dán": "1\tMón\tCỡ vừa\tCỡ lớn\n4\tMuối Mây\t39000\t45000"}
@@ -110,7 +81,6 @@ def test_dien_ho_chi_lay_dieu_noi_duoc_voi_khach_va_khong_bat_trang_nao(tam, han
         assert not [x for x in ("86.000", "31.500", "25.000", "600 ml", "12.500", "Lộc", "anh Bảy") if x in str(r["o"])]
         assert not [x for x in ("\t", "39000", "xin lỗi", "khách nêu") if x in "".join(o["chu"] for o in r["o"].values())]  # dòng bảng dán, câu dặn người làm
         assert r["o"]["giao"]["chu"].count("150.000") == 1  # một ý ghi ở hai trang
-        assert kho.doc(nao, "SELECT * FROM bk_trang WHERE duong LIKE '%Điền hộ%'") == []
     finally:
         shutil.rmtree(goc)
         ghi_chu.dong_bo(nao)
@@ -168,7 +138,7 @@ def test_nhan_vien_khong_tao_duoc_bot_khong_day_duoc(tam, nhi, hang):  # noqa: F
 
 # ---------- câu bot chưa biết ----------
 def _kq(goi: str = "", **them) -> dict:
-    return {"goi": goi, "nhom": "", "sot": [], "thieu_y": [], "model": "", "ms": 1, "tien": 0, **them}
+    return {"goi": goi, "nhom": "", "nhac": "", "kiem": [], "sot": [], "thieu_y": [], "model": "", "ms": 1, "tien": 0, **them}
 
 
 def khach_hoi(tam, nao, ai: str, chu: str) -> dict:  # noqa: F811
@@ -186,12 +156,12 @@ def bot_lan(tam, kenh_zbot):
 def test_cau_bot_chua_biet_gom_theo_dieu_day_mot_lan_thi_bot_biet(tam, nhi, hang, bot_lan, nao):  # noqa: F811
     for i, hoi in enumerate(("À mà có xuất hoá đơn được không em?", "xuất hoá đơn được không shop")):
         c = khach_hoi(tam, nao, f"bi{i}", hoi)
-        bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], "goi", "", _kq(f"Bot chưa rõ: {hoi}"))
-        bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], "goi", "", _kq(f"Bot chưa rõ: {hoi}"))  # hỏi lại trong cùng cuộc thì vẫn là một khách
-    bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], "goi", "", _kq("Khách phàn nàn", nhom="khieu_nai"))
+        bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "xuất hoá đơn", "hoi": hoi}]))
+        bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "xuất hoá đơn", "hoi": hoi}]))  # hỏi lại trong cùng cuộc thì vẫn là một khách
+    bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("Khách phàn nàn", nhom="khieu_nai"))
     b = tam.goi("GET", B + "/bi")
     assert [(x["y"], x["lan"]) for x in b] == [("xuất hoá đơn", 2)] and b[0]["cuoc"] == c["ma"]
-    nho = lambda: "\n".join(d["chu"] for d in bot_khach.nguon_them(nao, "", "xuất hoá đơn được không", tra=False, bot=bot_khach.lay(nao, bot_lan)))  # noqa: E731
+    nho = lambda: "\n".join(d["chu"] for d in bot_khach.nguon_them(nao, "", "xuất hoá đơn được không"))  # noqa: E731
     assert "mã số thuế" not in nho()
     assert tam.goi("POST", f"{B}/bi/{b[0]['ma']}", dap="Dạ có, khách gửi mã số thuế qua tin nhắn ạ") == {"toi_bot": True}
     assert "mã số thuế" in nho() and tam.goi("GET", B + "/bi") == []
@@ -200,13 +170,13 @@ def test_cau_bot_chua_biet_gom_theo_dieu_day_mot_lan_thi_bot_biet(tam, nhi, hang
 
 def test_day_chuyen_trong_nha_thi_bot_van_khong_noi_bo_qua_lay_lai_duoc(tam, hang, bot_lan, nao):  # noqa: F811
     c = khach_hoi(tam, nao, "bi9", "Sỉ thì shop lấy giá sao")
-    bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], "ho", "", _kq("thiếu", thieu_y=[{"y": "giá sỉ", "hoi": "Sỉ thì shop lấy giá sao"}]))
+    bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "giá sỉ", "hoi": "Sỉ thì shop lấy giá sao"}]))
     ma = tam.goi("GET", B + "/bi")[0]["ma"]
     tam.goi("DELETE", f"{B}/bi/{ma}")
     assert tam.goi("GET", B + "/bi") == []
     tam.goi("POST", f"{B}/bi/{ma}/lay-lai")
     assert tam.goi("POST", f"{B}/bi/{ma}", dap="Giá vốn 86.000đ, nhà cung cấp là anh Lộc") == {"toi_bot": False}
-    assert "86.000" not in "\n".join(d["chu"] for d in bot_khach.nguon_them(nao, "", "giá sỉ", tra=False, bot=bot_khach.lay(nao, bot_lan)))
+    assert "86.000" not in "\n".join(d["chu"] for d in bot_khach.nguon_them(nao, "", "giá sỉ"))
 
 
 def test_sua_cau_ngay_luc_thu_thi_bot_biet_chuyen_trong_nha_thi_khong(tam, nhi, hang, bot_lan, nao):  # noqa: F811
@@ -219,19 +189,9 @@ def test_sua_cau_ngay_luc_thu_thi_bot_biet_chuyen_trong_nha_thi_khong(tam, nhi, 
     assert bot_khach._lay_o_dau(nao, b, "alo", "Dạ em chào anh chị ạ") == []
 
 
-def test_nguoi_vua_tra_loi_thi_noi_bot_nhan_lai_luc_nao(tam, hang, bot_lan, nao):  # noqa: F811
-    tam.goi("PATCH", f"{B}/{bot_lan}", che_do="soan")
-    c = khach_hoi(tam, nao, "bi30", "Áo linen còn không ạ")
-    gui(tam, c, "Dạ còn ạ")
-    c = tam.goi("GET", f"/api/khach/cuoc/{c['ma']}")
-    assert re.fullmatch(r"\d+:\d\d (hôm nay|ngày \d+/\d+)", c["nhan_lai"])
-    tam.goi("PATCH", f"{B}/{bot_lan}", dat={"nhuong": 0})
-    assert tam.goi("GET", f"/api/khach/cuoc/{c['ma']}")["nhan_lai"] == ""
-
-
 def test_khach_xin_xoa_thi_loi_cua_ho_khong_con_trong_cau_bot_chua_biet(tam, hang, bot_lan, nao):  # noqa: F811
     c = khach_hoi(tam, nao, "bi10", "Nhà chị Hạnh số 8 có giao không")
-    bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], "ho", "", _kq("thiếu", thieu_y=[{"y": "khu vực giao hàng", "hoi": "Nhà chị Hạnh số 8 có giao không"}]))
+    bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "khu vực giao hàng", "hoi": "Nhà chị Hạnh số 8 có giao không"}]))
     tam.goi("DELETE", f"/api/khach/ho-so/{c['ho_so']['ma']}")
     x = tam.goi("GET", B + "/bi")
     assert x[0]["y"] == "khu vực giao hàng" and x[0]["hoi"] == "" and x[0]["cuoc"] is None
@@ -274,39 +234,17 @@ def test_tao_chatbot_tren_trang_tu_kenh_trong_toi_luc_bot_truc(p, tam, hang):  #
     p.get_by_role("link", name="Làm tiếp").click()
     p.get_by_label("Mã của bot").fill("12:dung")
     p.get_by_role("button", name="Nối", exact=True).click()
-    expect(p.get_by_role("radio", name="Nên bắt đầu bằng cách này")).to_be_checked()
-    p.get_by_text("Chỉ tự trả lời ngoài giờ").click()
-    expect(p.get_by_text("Giờ có người ngồi trả lời")).to_be_visible()
-    p.get_by_role("radio", name="Nên bắt đầu bằng cách này").check()
-    p.get_by_role("button", name="Cho bot trực").click()
+    p.get_by_role("button", name="Bật bot").click()
     expect(p.get_by_role("heading", name="Bot Tiệm May Lan đang trực ở Bot May Lan")).to_be_visible()
     p.goto("/#/khach/kenh")
-    expect(p.get_by_role("link", name="Bot Tiệm May Lan trực, soạn chờ duyệt")).to_be_visible()
-
-
-def test_chon_trang_wiki_giua_mach_thi_luu_xong_ve_dung_buoc_thu(p, tam, hang, nao):  # noqa: F811
-    f = kho.thu_muc_tep(nao) / ghi_chu.WIKI / "Giờ mở cửa.md"
-    f.parent.mkdir(exist_ok=True)
-    f.write_text("- Mở 7 giờ tới 22 giờ\n", "utf-8")
-    ghi_chu.dong_bo(nao, True)
-    tam.goi("PUT", T, loai="zalo_bot")
-    tam.goi("POST", T + "/bot", **TIEM)
-    p.goto("/#/khach/tao")
-    p.get_by_role("link", name="Cho bot đọc thêm Wiki").click()
-    p.get_by_role("checkbox", name="Giờ mở cửa").check()
-    p.get_by_role("button", name="Lưu cho bot").click()
-    expect(p.get_by_role("button", name="Bot nói ổn, tiếp")).to_be_visible()
-    expect(p.get_by_text("Cho bot đọc thêm Wiki (1 trên")).to_be_visible()
-    f.unlink()
-    kho.ghi(nao, "DELETE FROM bk_trang")
-    ghi_chu.dong_bo(nao, True)
+    expect(p.get_by_role("link", name="Bot Tiệm May Lan trực", exact=True)).to_be_visible()
 
 
 def test_kenh_chua_co_bot_giao_mot_cu_bam_va_day_cau_bot_chua_biet_tren_trang(p, tam, hang, bot_lan, nao, kenh_zbot):  # noqa: F811
     tam.goi("DELETE", T)
     tam.goi("PATCH", f"/api/khach/kenh/{kenh_zbot['ma']}", bot="")
     c = khach_hoi(tam, nao, "bi20", "Có gói quà không shop")
-    bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], "ho", "", _kq("thiếu", thieu_y=[{"y": "gói quà", "hoi": "Có gói quà không shop"}]))
+    bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "gói quà", "hoi": "Có gói quà không shop"}]))
     p.goto("/#/khach/kenh")
     p.get_by_role("button", name="Giao cho Bot Tiệm May Lan").click()
     expect(p.get_by_role("link", name="Bot Tiệm May Lan trực, đang tắt")).to_be_visible()
@@ -344,8 +282,7 @@ def _dap(p, **theo) -> None:  # noqa: F811
     """Bot trả lời thử theo sẵn: chữ có trong câu khách → phần đè lên câu trả lời thường."""
     def tra(r):
         cau = r.request.post_data_json["tin"][-1]["chu"]
-        r.fulfill(json={"chu": "Dạ tiệm mở 8 giờ tới 21 giờ mỗi ngày ạ.", "goi": "", "nhom": "", "chua_biet": False, "dung_vay": False, "lay_o": ["Thông tin Tiệm May Lan"], "nhap": "", "don": None, "tra": None,
-                        "mo_dau": "Em là trợ lý AI của Tiệm May Lan, có nhân viên hỗ trợ khi cần ạ.\n"} | next((v for k, v in theo.items() if k in cau), {}))
+        r.fulfill(json={"chu": "Dạ tiệm mở 8 giờ tới 21 giờ mỗi ngày ạ.", "goi": "", "nhom": "", "nhac": "", "xem": "", "thieu_y": [], "dung_vay": False, "lay_o": ["Thông tin Tiệm May Lan"], "don": None, "tra": None} | next((v for k, v in theo.items() if k in cau), {}))
     p.route("**/thu", tra)
 
 
@@ -375,7 +312,7 @@ def test_kenh_chua_co_ten_mien_thi_khong_noi_bot_dang_truc(p, tam, hang, nao, co
     tiep = p.get_by_role("link", name="Tiếp", exact=True)
     expect(tiep).not_to_have_class(re.compile("nut-xac-nhan"))  # việc chính lúc này là bật tên miền
     tiep.click()
-    p.get_by_role("button", name="Cho bot trực").click()
+    p.get_by_role("button", name="Bật bot").click()
     expect(p.get_by_role("heading", name="Bot đã sẵn sàng, còn thiếu tên miền")).to_be_visible()
     expect(p.get_by_text("đang trực ở")).to_have_count(0)
     expect(p.get_by_role("link", name="Để sau")).to_be_visible()
@@ -405,7 +342,7 @@ def test_di_bang_phim_thi_moi_buoc_con_tro_o_ten_buoc_va_bam_cau_mau_xong_o_o_go
     p.get_by_label("Mã của bot").fill("12:dung")
     p.get_by_label("Mã của bot").press("Enter")
     expect(ten("Bước 5 trên 5: Bật.")).to_be_focused()
-    p.get_by_role("button", name="Cho bot trực").press("Enter")
+    p.get_by_role("button", name="Bật bot").press("Enter")
     expect(ten("Bot Tiệm May Lan đang trực")).to_be_focused()
 
 
@@ -428,23 +365,22 @@ def test_o_day_bot_chu_vua_doc_va_esc_la_thoi(p, tam, hang, rong):  # noqa: F811
     expect(o).to_have_value("Dạ tiệm mở từ 9 giờ ạ")  # đã gõ dở thì không mất
 
 
-def test_cau_mau_ma_goi_nguoi_moi_dung_thi_bao_la_dung(tam, hang, bot_lan, monkeypatch):  # noqa: F811
-    async def soan(b, bot, ds):
-        return _kq("Bot chưa rõ") | {"chu": "Dạ câu này em chưa rõ ạ."} | ({"nhom": "gap_nguoi"} if "nhân viên" in ds[-1]["chu"] else {"nhom": "hong"} if len(ds) > 1 else {})
+def test_cau_mau_ma_hoi_nguoi_truc_moi_dung_thi_bao_la_dung(tam, hang, bot_lan, monkeypatch):  # noqa: F811
+    async def soan(b, bot, ds, **_):
+        return {**_kq("thiếu"), "chu": ""} if "nhân viên" not in ds[-1]["chu"] else {**_kq(nhom="gap_nguoi"), "chu": "Dạ em nghe ạ"}
     monkeypatch.setattr(bot_khach, "soan", soan)
     thu = lambda *chu: tam.goi("POST", f"{B}/{bot_lan}/thu", tin=[{"vai": "khach", "chu": c} for c in chu])  # noqa: E731
     lop, nguoi = tam.goi("GET", f"{B}/{bot_lan}/cau-thu")[-2:]
     assert thu(lop)["dung_vay"] and thu(nguoi)["dung_vay"]
     assert not thu("Có gói quà không shop")["dung_vay"]  # câu khách hỏi thật mà bot chưa biết thì vẫn phải dạy
-    assert not thu("alo", lop)["dung_vay"]  # máy hỏng nên gọi người thì không phải là bot làm đúng
 
 
-def test_bot_goi_nguoi_o_cau_ngoai_tai_lieu_la_dung_khong_bat_day(p, tam, hang):  # noqa: F811
-    _dap(p, lốp={"chu": "Dạ câu này em chưa rõ ạ.", "goi": "Bot chưa rõ", "chua_biet": True, "dung_vay": True, "lay_o": []})
+def test_bot_hoi_nguoi_truc_o_cau_ngoai_tai_lieu_la_dung_khong_bat_day(p, tam, hang):  # noqa: F811
+    _dap(p, lốp={"chu": "", "goi": "lốp xe tải", "thieu_y": [{"y": "lốp xe tải", "hoi": "x"}], "dung_vay": True, "lay_o": []})
     _toi_buoc_thu(p, tam)
     p.get_by_role("button", name="Shop có bán lốp xe tải không?").click()
-    expect(p.get_by_text("Đúng rồi: bot không biết thì gọi người, không bịa.")).to_be_visible()
-    expect(p.get_by_text("Bot chưa biết câu này")).to_have_count(0)
+    expect(p.get_by_text("Đúng rồi: bot không biết thì hỏi người trực, không bịa.")).to_be_visible()
+    expect(p.get_by_text("Bot chưa biết:")).to_have_count(0)
     expect(p.get_by_label("Câu trả lời đúng")).to_have_count(0)
     p.get_by_role("button", name="Vẫn muốn dạy").click()
     expect(p.get_by_label("Câu trả lời đúng")).to_be_focused()
@@ -465,14 +401,14 @@ def test_thu_may_cau_thi_nut_di_tiep_van_trong_man(p, tam, hang, rong, cao):  # 
 
 
 def test_man_rong_thi_cuoc_thu_nam_trong_dien_thoai_dung_nhu_khach_thay(p, tam, hang):  # noqa: F811
-    _dap(p, quà={"chu": "Dạ câu này em chưa rõ ạ.", "goi": "Bot chưa rõ", "chua_biet": True, "lay_o": []})
+    _dap(p, quà={"chu": "", "goi": "gói quà", "thieu_y": [{"y": "gói quà", "hoi": "x"}], "lay_o": []})
     p.set_viewport_size({"width": 1280, "height": 800})
     _toi_buoc_thu(p, tam, "zalo_oa")
     may, cau = p.get_by_role("region", name="Khách nhìn thấy ở Zalo OA"), p.get_by_role("list", name="Câu thử")
     expect(may).to_be_in_viewport(ratio=1)
     expect(may.locator("header")).to_contain_text("Tiệm May Lan")
     cau.get_by_role("button", name="Shop mở cửa mấy giờ?").click()
-    expect(may).to_contain_text("Em là trợ lý AI của Tiệm May Lan")  # khách thật nhận câu này ở tin đầu
+    expect(may).to_contain_text("Dạ tiệm mở 8 giờ tới 21 giờ")
     giua = lambda q: (lambda k: k["x"] + k["width"] / 2)(may.locator(q).first.bounding_box())  # noqa: E731
     assert giua(".kh-bong.vao .kh-than-bong") > giua(".kh-bong.ra .kh-than-bong")  # khách cầm máy nên lời của họ ở bên phải
     expect(may.get_by_text("Lấy từ")).to_have_count(0)  # khách không thấy nguồn, không thấy nút sửa
@@ -490,14 +426,6 @@ def test_man_rong_thi_cuoc_thu_nam_trong_dien_thoai_dung_nhu_khach_thay(p, tam, 
     expect(may).to_have_count(0)
     expect(p.locator(".bk-thu > li")).to_have_count(4)
     expect(p.locator(".bk-thu").get_by_label("Câu trả lời đúng")).to_have_count(2)
-
-
-def test_cau_mo_dau_o_ban_thu_la_dung_cau_khach_that_nhan(tam, hang, bot_lan, monkeypatch):  # noqa: F811
-    async def soan(b, bot, ds):
-        return _kq() | {"chu": "Dạ 8 giờ ạ."}
-    monkeypatch.setattr(bot_khach, "soan", soan)
-    r = tam.goi("POST", f"{B}/{bot_lan}/thu", tin=[{"vai": "khach", "chu": "mấy giờ mở cửa"}])
-    assert r["mo_dau"] == "Em là trợ lý AI của Tiệm May Lan, có nhân viên hỗ trợ khi cần ạ.\n" and r["chu"] == "Dạ 8 giờ ạ."
 
 
 def test_dien_ho_khong_lay_cau_noi_gia_khac_bang_gia_va_so_lieu_ban_hang(tam, hang, nao):  # noqa: F811

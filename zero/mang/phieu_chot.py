@@ -14,7 +14,7 @@ from fastapi import APIRouter, Body, Depends
 from .. import ghi_chu, kho, kiem_khach, nhat_ky, tai_lieu
 from ..duong import ai, bo, can
 from ..loi import Loi
-from . import bo_nao, bot_khach, chia_se, cong_su, gia_moi, tep, tri_nho, wiki
+from . import bo_nao, chia_se, cong_su, gia_moi, tep, tri_nho, wiki
 
 # phieu_chot.lui: {nho: [mã điều], trang: [{duong, chu}]} để đưa về như cũ; phần tệp nằm ở wiki_ban với đúng mã của phiếu.
 BANG = ["CREATE TABLE phieu_chot(ma TEXT PRIMARY KEY, tin TEXT NOT NULL, khoa TEXT NOT NULL, giu TEXT NOT NULL, dong TEXT NOT NULL, lui TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL, UNIQUE(tin, khoa))"]
@@ -131,21 +131,16 @@ def _sua_dan(b: str, nguoi_: str, thua: str, thang: str, ma: str) -> list[str]:
     return doi
 
 
-def _sua_bot(b: str, thua: str, thang: str, ma: str) -> tuple[list[dict], bool]:
-    """Tài liệu đã giao cho bot, và các dòng Wiki bot đang được phép nói. Bên thắng chỉ tới bot khi bot đang nói bên thua: bấm ở phiếu không cho bot biết thêm chuyện mới nào."""
-    doi, cu = False, []
+def _sua_bot(b: str, thua: str, thang: str, ma: str) -> bool:
+    """Tài liệu đã giao cho bot mà đang nói bên thua thì theo bên thắng. Trả lời có sửa gì không."""
+    doi = False
     for d in {h["duong"] for x in kho.doc(b, "SELECT DISTINCT chuyen_gia FROM bk_bot WHERE xoa=0") for h in tai_lieu.cac(b, x["chuyen_gia"]) if h["kieu"] == "tep" and h["duong"].endswith((".md", ".txt")) and not h["duong"].startswith(ghi_chu.WIKI + "/")}:
         chu = _chu(b, d)
         moi = _thay_ve(chu, thua, thang)
         if moi != chu and "\ufffd" not in chu:  # bảng mã lạ: ghi lại là hỏng chữ, để chỗ đổi số lo
             ghi_chu.ghi_tep(b, d, moi, ma)
             doi = True
-    for t in kho.doc(b, "SELECT duong, chu FROM bk_trang"):
-        dong = t["chu"].split("\n")
-        if any(_nhu(x.lstrip("-* "), thua) for x in dong) and (them := [x for x in bot_khach._dong_trang(_chu(b, t["duong"])) if x not in dong and _nhu(x.lstrip("-* "), thang)]):
-            cu.append(dict(t))
-            kho.ghi(b, "UPDATE bk_trang SET chu=? WHERE duong=?", "\n".join([*(x for x in dong if not _nhu(x.lstrip("-* "), thua)), *them]), t["duong"])
-    return cu, doi or bool(cu)
+    return doi
 
 
 def chot(b: str, n: dict, tin: str, khoa: str, giu: str) -> dict:
@@ -165,14 +160,14 @@ def _chot_mot(b: str, n: dict, tin: str, khoa: str, giu: str) -> dict:
     chi_wiki = sap or giu == "ca_hai" or x["hai_dieu"]  # hai điều khác nhau: thay câu này bằng câu kia trong điều đã dặn là mất hẳn một điều
     _sua_wiki(b, x, "ca_hai" if sap else giu, ma)
     nho = [] if chi_wiki else _sua_dan(b, n["ma"], thua, thang, ma)
-    trang, bot = ([], False) if chi_wiki or not quan or not bot_khach.co_bot(b) else _sua_bot(b, thua, thang, ma)
+    bot = not chi_wiki and quan and _sua_bot(b, thua, thang, ma)
     try:
         khac = [] if chi_wiki or not quan else gia_moi.theo_phieu(b, n, thua, thang, x["ten"], ma, tin)  # bảng giá, thực đơn, trang khác cũng đang ghi số cũ đó
     except Loi:  # một tệp đang mở ở Excel: chưa chốt gì cả, kẻo tiệm có hai số
-        _dua_ve(b, n["ma"], ma, nho, trang)
+        _dua_ve(b, n["ma"], ma, nho)
         raise
     x |= {"da_sua": list(dict.fromkeys(["Wiki", *(["điều đã dặn"] if nho or any(g["noi"] == "nho" for g in khac) else []), *(["điều bot biết"] if bot else []), *(g["ten"] for g in khac if g["noi"] == "tep")]))}
-    kho.them(b, "phieu_chot", ma=ma, tin=tin, khoa=khoa, giu=giu, dong=json.dumps(x, ensure_ascii=False), lui=json.dumps({"nho": nho, "trang": trang}, ensure_ascii=False), nguoi=n["ma"], luc=kho.bay_gio())
+    kho.them(b, "phieu_chot", ma=ma, tin=tin, khoa=khoa, giu=giu, dong=json.dumps(x, ensure_ascii=False), lui=json.dumps({"nho": nho}, ensure_ascii=False), nguoi=n["ma"], luc=kho.bay_gio())
     nhat_ky.ghi(b, "Chốt chỗ lệch sau khi nạp", f"{x['ten']}: {thang[:200]}")
     return {**x, "da": giu, "ma": ma}
 
@@ -190,16 +185,14 @@ def lui(b: str, n: dict, ma: str) -> None:
             if x["duong"] not in khac and ghi_chu.bam_chu(_chu(b, x["duong"])) != x["sau"]:
                 raise Loi(f"Ghi chú {Path(x['duong']).stem} đã được sửa sau lần đó nên không hoàn tác được.", "Mở ghi chú để sửa tay.", 409)
         gia_moi.lui_phieu(b, ma, False)
-        _dua_ve(b, n["ma"], ma, cu["nho"], cu["trang"])
+        _dua_ve(b, n["ma"], ma, cu["nho"])
         kho.ghi(b, "DELETE FROM phieu_chot WHERE ma=?", ma)
 
 
-def _dua_ve(b: str, nguoi_: str, ma: str, nho: list[str], trang: list[dict]) -> None:
+def _dua_ve(b: str, nguoi_: str, ma: str, nho: list[str]) -> None:
     ghi_chu.hoan_tac(b, ma)
     for d in nho:
         tri_nho.hoan_tac(b, nguoi_, d, ma)
-    for t in trang:
-        kho.ghi(b, "UPDATE bk_trang SET chu=? WHERE duong=?", t["chu"], t["duong"])
 
 
 # ---------- chuyện riêng ----------
@@ -301,7 +294,6 @@ def _doi_so(b: str, toi: str, d: str, den: str, tin: str, sach: bool) -> None:
             kho.them(toi, "wiki_ban", **{k: v for k, v in x.items() if k != "so"} | {"duong": den})
             kho.ghi(b, "DELETE FROM wiki_ban WHERE so=?", x["so"])
     kho.ghi(b, "DELETE FROM wiki_ban WHERE duong=? AND ma=?", d, tin)
-    kho.ghi(b, "DELETE FROM bk_trang WHERE duong=?", d)
     kho.ghi(b, "DELETE FROM phieu_chot WHERE dong ->> '$.duong'=?", d)
 
 

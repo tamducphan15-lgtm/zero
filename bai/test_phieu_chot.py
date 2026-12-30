@@ -33,19 +33,16 @@ def nap(tam, nao):
     cg = cong_su.them(nao, f"Tư vấn {kho.ma_moi()}", "Trả lời khách.", "Ngắn gọn.")
     tai_lieu.them(nao, cg, "Tài liệu/Thông tin tiệm.md")
     bot = tam.goi("POST", "/api/bot-khach", ten="Bot giờ", chuyen_gia=cg, dat={"shop": "Tiệm"})["ma"]
-    t = next(x for x in tam.goi("GET", "/api/bot-khach/trang")["ds"] if x["ten"] == "Giờ mở cửa")
-    tam.goi("PUT", "/api/bot-khach/trang", bat=[{"duong": t["duong"], "dau": t["dau"]}])
     dan = tam.goi("POST", "/api/tri-nho", loai="cua_hang", ten="Tiệm", chu="Có hai tầng. Tiệm mở cửa Chủ nhật từ 6 giờ 30 tới 21 giờ")["ma"]
     tin = kho.ma_moi()
     y = "Tiệm mở cửa Chủ nhật từ 7 giờ tới 22 giờ"
     wiki.ghi_trang(nao, tin, "Giờ mở cửa", "quy_dinh", [{"chu": y, "trich": y}], "[moi.md](<gui-len/moi.md>)", None, tu_dong=True)
-    yield {"tin": tin, "bot": bot, "dan": dan, "tep": tep, "biet": lambda: "\n".join([bot_khach.nguon(nao, bot_khach.lay(nao, bot), "")[0], *(d["chu"] for d in bot_khach.nguon_them(nao, "", "chủ nhật mấy giờ mở cửa", tra=False, bot=bot_khach.lay(nao, bot)))]),
+    yield {"tin": tin, "bot": bot, "dan": dan, "tep": tep, "biet": lambda: "\n".join([bot_khach.nguon(nao, bot_khach.lay(nao, bot), ""), *(d["chu"] for d in bot_khach.nguon_them(nao, "", "chủ nhật mấy giờ mở cửa") if d["loai"] == "nho")]),
            "nho": lambda: kho.mot(nao, "SELECT chu FROM dieu WHERE ma=?", dan)["chu"]}
     tam.goi("DELETE", f"/api/bot-khach/{bot}")
     kho.ghi(nao, "DELETE FROM dieu WHERE ma=?", dan)
     for f in tep:
         f.unlink(missing_ok=True)
-    kho.ghi(nao, "DELETE FROM bk_trang")
     ghi_chu.dong_bo(nao, True)
 
 

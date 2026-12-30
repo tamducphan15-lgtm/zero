@@ -73,7 +73,7 @@ def _trang(ma: str):
         tin = json.dumps({"loi": e.loi, "cach_sua": "Tiệm đã gỡ hoặc đang tắt khung này. Số điện thoại và địa chỉ của tiệm có trên website ạ."}, ensure_ascii=False)
         return HTMLResponse((WEB / "xem-chung.html").read_text("utf-8").replace("{TEN}", "Khung chat không còn").replace("{TIN}", tin), e.ma, {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
     k = Noi(b, h).bi_mat
-    tin = {"ma": ma, "chao": k["loi_chao"], "bot": khach._bot("che_do_cua")(b)({"bot": h["bot"], "che_do": "", "kieu": "rieng", "nhan": "[]", "nguoi_luc": ""}) == "tu" if khach._bot("che_do_cua") else False, "ten": khach._bot("ten_tiem")(b, h["bot"]) if khach._bot("ten_tiem") and h["bot"] else k["ten_mien"]}
+    tin = {"ma": ma, "chao": k["loi_chao"], "ten": khach._bot("ten_tiem")(b, h["bot"]) if khach._bot("ten_tiem") and h["bot"] else k["ten_mien"]}
     trang = (WEB / "khung-khach.html").read_text("utf-8").replace("{TEN}", html.escape(tin["ten"])).replace("{TIN}", json.dumps(tin, ensure_ascii=False).replace("<", "\\u003c"))
     noi = " ".join(f"{g}://{m}" for g in ("http", "https") for m in (k["ten_mien"], "*." + k["ten_mien"]) if not (m.startswith("*") and re.search(r"localhost|\d+\.\d+\.\d+\.\d+", m)))
     return HTMLResponse(trang, headers={"Content-Security-Policy": f"frame-ancestors 'self' {noi}", "Cache-Control": "no-cache"})
@@ -114,10 +114,9 @@ def _doc(ma: str, tu: int = 0, x_phien: str = Header("")):
     b, h = _kenh(ma)
     c = kho.mot(b, "SELECT ma FROM kh_cuoc WHERE kenh=? AND ngoai=?", h["ma"], _cuoc(x_phien))
     if not c:
-        return {"tin": [], "soan": False}
+        return {"tin": []}
     ds = kho.doc(b, "SELECT so, ma, vai, chu, tep, ngoai, luc FROM kh_tin WHERE cuoc=? AND so>? AND trang_thai='xong' ORDER BY so LIMIT 200", c["ma"], tu)
-    return {"tin": [{"so": t["so"], "ma": t["ma"], "vai": t["vai"], "chu": t["chu"], "anh": len(json.loads(t["tep"])), "ma_tin": t["ngoai"] if t["vai"] == "khach" else "", "luc": t["luc"]} for t in ds],
-            "soan": (khach._bot("sap_tra") or (lambda *_: False))(b, c["ma"])}
+    return {"tin": [{"so": t["so"], "ma": t["ma"], "vai": t["vai"], "chu": t["chu"], "anh": len(json.loads(t["tep"])), "ma_tin": t["ngoai"] if t["vai"] == "khach" else "", "luc": t["luc"]} for t in ds]}
 
 
 @router.get("/{ma}/anh/{tin}/{i}")

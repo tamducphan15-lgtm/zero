@@ -1,5 +1,5 @@
 // Wiki: xem, tìm ghi chú; chỗ cần người xem; dòng "Đã ghi vào Wiki" dưới câu trả lời.
-import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, khungDs, conTrong, congTac, CHUA_BIET } from "../dom.js";
+import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, khungDs, conTrong, CHUA_BIET } from "../dom.js";
 import { goi, lay, phien, dayTep } from "../goi.js";
 import { veVao, nutTep, noiWiki } from "../markdown.js";
 import { thucDon, taoXem, doiTen, chuyenCho, boTep, diaTrang } from "../tep/xem.js";
@@ -109,7 +109,7 @@ async function veMot(goc, ten) {
       h("div", { class: "hang" }, !t.chua_co_tep && nut("Sửa", () => sangSua(t.duong), { bt: "sua" }),
         t.qua_han && nut("Vẫn đúng", lamNut(async () => { await goi("POST", "/wiki/xu-ly", { viec: "van_dung", duong: t.duong }); nap(); }), { bt: "xong" }), !t.chua_co_tep && [h("a", { class: "nut", href: "#/do-thi/" + encodeURIComponent(t.duong) }, bieu("do_thi"), "Xem trong đồ thị"),
           thucDon("Tuỳ chọn cho ghi chú này", "ba_cham", () => [["sua", "Đổi tên", () => doiTen(t.duong, (d) => location.replace(dia(d)))], ["thu_muc", "Chuyển chỗ", () => chuyenCho(dc, (d) => location.replace(dia(d)))],
-            ["tep", "Mở ở trang Tệp", () => { location.hash = diaTrang(t.duong); }], ["xoa", "Xoá", () => boTep(dc, (coLai) => { location.hash = coLai ? dia(t.duong) : ve; })]])]), oBot(t, nap)),
+            ["tep", "Mở ở trang Tệp", () => { location.hash = diaTrang(t.duong); }], ["xoa", "Xoá", () => boTep(dc, (coLai) => { location.hash = coLai ? dia(t.duong) : ve; })]])])),
     t.chu.trim() ? than : h("p", { class: "nho" }, "Ghi chú còn trống. Bấm Sửa để viết."),
     laNgay && ghiNhanh(nap),
     nguon.length > 0 && h("section", { class: "wiki-phan", "aria-label": "Nguồn" }, h("h3", {}, "Nguồn"), h("ol", { class: "wiki-nguon" }, nguon)),
@@ -118,21 +118,6 @@ async function veMot(goc, ten) {
   }
   await nap();
 }
-
-// Dấu "Bot được dùng": bot tự trả lời khách chỉ đọc ghi chú có dấu này. Người không quản bot thì chỉ thấy là đang bật
-function oBot(t, nap) {
-  const b = t.bot;
-  if (!b || !b.quan && !b.bat) return null;
-  const dat = async (than) => { try { await goi("PUT", "/bot-khach/trang", than); } finally { await nap(); document.querySelector(".wiki-bot input")?.focus({ preventScroll: true }); } }, phep = () => dat({ bat: [{ duong: t.duong, dau: b.dau }] });
-  const canNhac = b.nhac.length > 0 && h("p", { class: "nhac nho" }, bieu("canh_bao", 15), h("span", {}, `Cân nhắc trước khi bật: ${b.nhac.join(", ")}.`));
-  return h("section", { class: "wiki-bot", "aria-label": "Bot trả lời khách" },
-    h("label", { class: "wiki-bot-dau" }, bieu("bot", 18), h("strong", {}, "Bot được dùng"), h("span", { class: "nho" }, b.bat ? "Bot nói được với khách điều ghi ở đây." : "Đang tắt, bot tự trả lời khách không thấy ghi chú này."), b.quan && congTac(b.bat, "Bot được dùng ghi chú này", (bat) => (bat ? phep() : dat({ tat: [t.duong] })))),
-    b.bo > 0 && h("p", { class: "nho" }, `${b.bo} dòng có chữ về chuyện trong nhà, bot vẫn bỏ qua.`),
-    !b.bat && canNhac,
-    b.trai > 0 && h("p", { class: "nhac nho" }, bieu("canh_bao", 15), h("span", {}, `Có ${b.trai} ý đang trái nhau, bot không nói tới khi ${anh()} chọn bên đúng ở mục Cần xem.`)),
-    b.moi.length > 0 && h("div", { class: "wiki-bot-moi" }, h("p", {}, h("strong", {}, `${b.moi.length} dòng mới, bot chưa dùng`)), h("ul", {}, b.moi.slice(0, 6).map((d) => h("li", {}, dongTron(d)))), b.moi.length > 6 && h("p", { class: "nho" }, `và ${b.moi.length - 6} dòng nữa ở dưới`), canNhac, b.quan && nut("Cho bot dùng cả phần mới", lamNut(phep), { bt: "xong" })));
-}
-export const dongTron = (d) => d.replace(/^([-*]|\d+\.) /, "").replace(/\*\*|__|`/g, ""); // một dòng ghi chú để đọc lướt, bỏ dấu định dạng
 
 const doanVan = (s) => s.replace(/!?\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g, (_, a, b) => b || a).replace(/\*\*|__|`/g, "");
 

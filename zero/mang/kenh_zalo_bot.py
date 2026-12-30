@@ -54,8 +54,5 @@ class ZaloBot(Kenh):
     async def gui_chu(self, n: Noi, cuoc: str, chu: str) -> str:
         return str((await _goi(n.bi_mat["token"], "sendMessage", chat_id=cuoc, text=chu)).get("message_id") or "")
 
-    async def dang_soan(self, n: Noi, cuoc: str) -> None:
-        await _goi(n.bi_mat["token"], "sendChatAction", chat_id=cuoc, action="typing")
-
 
 KENH = ZaloBot()

@@ -114,7 +114,7 @@ def hom_nay(b: str, nguoi: str) -> dict:
 
 
 def vua_lam(b: str, nguoi: str, tu: str, dang_can: set[str]) -> dict:
-    """Việc Zero làm xong từ lúc đó: việc nền, việc của team, khách bot đã trả lời. Việc còn đợi người, hay chạy mà không có gì mới, thì không kể. Việc chạy nhiều lần thì kể lần cuối."""
+    """Việc Zero làm xong từ lúc đó: việc nền, việc của team. Việc còn đợi người, hay chạy mà không có gì mới, thì không kể. Việc chạy nhiều lần thì kể lần cuối."""
     viec: dict[str, dict] = {}
     for c in kho.doc(b, """SELECT c.ma, c.viec, c.luc, c.tin, v.ten, t.chu, t.hoi_thoai FROM lan_chay c JOIN viec v ON v.ma=c.viec LEFT JOIN tin t ON t.ma=c.tin
             WHERE v.nguoi=? AND v.xoa=0 AND v.kieu='lam' AND c.trang_thai='xong' AND c.luc>? ORDER BY c.rowid DESC""", nguoi, tu):
@@ -122,8 +122,7 @@ def vua_lam(b: str, nguoi: str, tu: str, dang_can: set[str]) -> dict:
         if c["viec"] not in viec and c["ma"] not in dang_can and not chu.startswith("Không có gì mới") and not theo_lich.chua_dong_y(b, c["ma"]):
             viec[c["viec"]] = {"ten": c["ten"], "chu": chu, "luc": c["luc"], "den": f"tro-chuyen/{c['hoi_thoai']}/{c['tin']}" if c["hoi_thoai"] else f"viec/{c['viec']}"}
     ds = [*viec.values(), *({"ten": v["ten"], "chu": bang_viec.tom_tat(v["ket"]), "luc": v["xong_luc"], "den": f"team/{v['phong']}"} for v in team.viec_cua(b, nguoi, "xong") if v["xong_luc"] > tu)]
-    tra = kho.mot(b, "SELECT count(DISTINCT cuoc) n FROM kh_tin WHERE vai='bot' AND trang_thai='xong' AND luc>? AND vet ->> '$.goi' IS NULL", tu)["n"]
-    return {"tu": tu, "so": len(ds), "khach": tra, "ds": sorted(ds, key=lambda x: x["luc"], reverse=True)[:5]}
+    return {"tu": tu, "so": len(ds), "ds": sorted(ds, key=lambda x: x["luc"], reverse=True)[:5]}
 
 
 @router.get("/api/ban-sang")

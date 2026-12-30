@@ -658,8 +658,7 @@ def xem_trang(ten: str, nguoi: dict = Depends(ai), b: str = Depends(bo)):
             dong = (d for (g,) in con.execute("SELECT goc FROM ghi_chu_doan WHERE rowid>=? AND rowid<?", (n["so"] * MOI_TRANG, (n["so"] + 1) * MOI_TRANG)) for d in g.split("\n"))
             n["doan"] = next((cat_ngan(re.sub(r"\s*\[\^\d+\]|(?:^|(?<=: ))- ", "", d), 160) for d in dong if any(khoa_ten(m[2]) in khoa for m in NOI.finditer(d))), "")
     return {"co": True, **_bay(b, t), "chu": CHAN.sub("", than).strip(), "nguon": [{**n, "con": bool(re.match("https?:", n["tep"])) or not n["tep"] or (goc_tep(b) / n["tep"]).is_file()} for n in nguon_cua(chu)],
-            "ten_khac": bi_danh(dau), "xem_lai": t["xem_lai"], "nhac_toi": [{k: x.get(k, "") for k in ("duong", "ten", "doan")} for x in nhac], "thieu": [c for d, c in noi if not tim_trang(b, d)],
-            "bot": bk.cua_trang(b, t, nguoi) if (bk := mang.tat_ca().get("bot_khach")) else None}
+            "ten_khac": bi_danh(dau), "xem_lai": t["xem_lai"], "nhac_toi": [{k: x.get(k, "") for k in ("duong", "ten", "doan")} for x in nhac], "thieu": [c for d, c in noi if not tim_trang(b, d)]}
 
 
 @router.get("/api/wiki/ten")

@@ -184,22 +184,21 @@ function taoBan(d, nguoi, boNao) {
   }
   function vePhu() {
     if (d.phu.querySelector(".hoi-goi")) return;
-    const { so, khach, ds } = r.vua, trong = !Object.values(coGi).some((f) => f(r)), xong = !r.can.so && !r.khach.so && !r.hom.so;
+    const { so, ds } = r.vua, trong = !Object.values(coGi).some((f) => f(r)), xong = !r.can.so && !r.khach.so && !r.hom.so;
     if (trong && coCuoc === null) return; // người mới hay người vừa sạch việc: đợi biết đã
     let o;
-    if (so || khach) {
-      o = h("button", { type: "button", class: "ban-ke-lai", "aria-expanded": String(moVua), "aria-controls": "ban-vua", onclick: () => { moVua = !moVua; vePhu(); veVua(); d.phu.querySelector("button")?.focus({ preventScroll: true }); } }, h("span", {}, dauVang(), " Zero đã ", so > 0 && ["xong ", h("strong", {}, so + " việc")], so > 0 && khach > 0 && " và ", khach > 0 && ["trả lời ", h("strong", {}, khach + " khách")], !khach && h("span", { class: "ban-ten-viec" }, ": " + ds.slice(0, 2).map((v) => gonTen(v.ten, 34)).join(", ") + (so > 2 ? "..." : ""))), bieu("mui_ten", 16));
+    if (so) {
+      o = h("button", { type: "button", class: "ban-ke-lai", "aria-expanded": String(moVua), "aria-controls": "ban-vua", onclick: () => { moVua = !moVua; vePhu(); veVua(); d.phu.querySelector("button")?.focus({ preventScroll: true }); } }, h("span", {}, dauVang(), " Zero đã xong ", h("strong", {}, so + " việc"), h("span", { class: "ban-ten-viec" }, ": " + ds.slice(0, 2).map((v) => gonTen(v.ten, 34)).join(", ") + (so > 2 ? "..." : ""))), bieu("mui_ten", 16));
     } else o = h("p", {}, h("span", {}, trong && !coCuoc ? "Kể việc đang bận nhất, Zero làm cùng." : xong ? `Chưa có việc nào đợi ${anh()} bấm.` : buoiNay()[1] === "khuya" ? "Việc nào để được tới sáng thì giao Zero làm đêm nay." : "Zero đang rảnh tay, giao việc lúc nào cũng được."));
     const dem = o.textContent + moVua;
     if (demCu !== dem || !d.phu.children.length) { demCu = dem; d.phu.replaceChildren(o); }
   }
   const veSau = () => { sau.hidden = !r.sau; if (r.sau) sau.replaceChildren(h("strong", {}, "Để sau được: "), h("a", { href: "#/" + r.sau.den }, r.sau.chu)); };
   function veVua() {
-    const { ds, so, khach } = r.vua;
-    if (!moVua || !(so || khach)) { moVua = false; keo.replaceChildren(); return; }
+    const { ds, so } = r.vua;
+    if (!moVua || !so) { moVua = false; keo.replaceChildren(); return; }
     if (keo.children.length) return;
-    keo.append(h("section", { class: "ban-vua", id: "ban-vua", "aria-label": "Zero đã làm" }, h("ul", {}, ds.map((v) => h("li", {}, h("a", { class: "ban-chu", href: "#/" + v.den }, chuDong(v.ten, v.chu)), h("span", { class: "ban-luc" }, ngayGio(v.luc, { gon: true })))),
-      khach > 0 && h("li", {}, h("a", { class: "ban-chu", href: "#/khach" }, chuDong(`Trả lời ${khach} khách`, "Đọc lại từng cuộc ở trang Khách")))),
+    keo.append(h("section", { class: "ban-vua", id: "ban-vua", "aria-label": "Zero đã làm" }, h("ul", {}, ds.map((v) => h("li", {}, h("a", { class: "ban-chu", href: "#/" + v.den }, chuDong(v.ten, v.chu)), h("span", { class: "ban-luc" }, ngayGio(v.luc, { gon: true }))))),
       so > ds.length && h("a", { class: "nut-chu", href: "#/viec" }, `Xem cả ${so} việc`, bieu("mui_ten", 14))));
   }
 

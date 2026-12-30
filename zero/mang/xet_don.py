@@ -1,4 +1,4 @@
-"""Chỗ duy nhất xét xem khách có đặt hàng, đổi hay huỷ không. Mọi tin khách nhắn tới đều qua đây, dù bot đang tự trả lời, soạn chờ duyệt, đang tắt, hay người đang lo cuộc đó.
+"""Chỗ duy nhất xét xem khách có đặt hàng, đổi hay huỷ không. Mọi tin khách nhắn tới đều qua đây, dù bot đang bật hay tắt, hay người đang lo cuộc đó.
 Lượt soạn câu trả lời đã nghe ra trọn đơn thì dùng luôn (`tu_cau`). Không ai soạn, hay lượt soạn chưa nghe ra, thì một model nhẹ đọc lại cả cuộc (`doc_nen`): câu "chốt 4 ly" mà rơi mất là tiệm mất một đơn.
 Model chỉ nghe. Tên món, cỡ, giá do code tra trong tài liệu, địa chỉ và giờ phải có thật trong lời khách, như mọi đơn bot lên; ghi vào sổ thế nào là việc của `don_khach.tu_bot`."""
 import asyncio
@@ -80,7 +80,7 @@ def _dang_doc(b: str, bot: dict, cuoc: str, tin: list[dict]) -> bool:
 
 
 def _ten_mon(b: str, bot: dict) -> list[str]:
-    return [m.ten for m in kiem_khach.doc_nguon(bot_khach.nguon(b, bot, "", bot_khach.TRAN_KY)[0]).mon if m.hang and m.gia]
+    return [m.ten for m in kiem_khach.doc_nguon(bot_khach.nguon(b, bot, "")).mon if m.hang and m.gia]
 
 
 def lan_truoc(b: str, c: dict, tin: list[dict]) -> dict | None:
@@ -198,7 +198,6 @@ def _ghi(b: str, bot: dict, c: dict, tin: list[dict], kq: dict, chu: str = "", h
         don_khach.khach_huy(b, c["ma"], _cuoi(tin))
     elif kq.get("ket") != "huy" and _doi_y(b, bot, c, tin, kq):
         don_khach.thoi_huy(b, c["ma"], _cuoi(tin))
-        _het_can_huy(b, c)
     noi = {k: kq["ho_so"].get(k, "") for k in ("ten", "dien_thoai", "dia_chi")}
     mo = (so := don_khach._dang_mo(b, c["ma"])) and so["trang_thai"] == "nhap"
     y = "" if het else mon_xin.xet_y(kq.get("y") or "", tin, _ten_mon(b, bot), bot["dat"]["shop"])
@@ -220,7 +219,7 @@ def _ghi(b: str, bot: dict, c: dict, tin: list[dict], kq: dict, chu: str = "", h
             return ""
     if not mo and y == "xem":
         d = {**d, "xem": [m["ten"] for m in d["mon"]]}
-    ma = don_khach.tu_bot(b, bot, c["ma"], {**noi, **d, "phi": bot_khach.phi_giao([*don_khach.loi_ve_phi(b, c["ma"]), chu])}, _cuoi(tin), them=kq.get("ket") == "them", lai=het)
+    ma = don_khach.tu_bot(b, c["ma"], {**noi, **d, "phi": bot_khach.phi_giao([*don_khach.loi_ve_phi(b, c["ma"]), chu])}, _cuoi(tin), them=kq.get("ket") == "them", lai=het)
     if ma and xin:
         don_khach.khach_xin_mon(b, ma, xin, _cuoi(tin))
     return ma
@@ -233,16 +232,6 @@ def _doi_y(b: str, bot: dict, c: dict, tin: list[dict], kq: dict) -> bool:
         return False
     loi = mon_xin.doc(tin, cuoi["so"] - 1, _ten_mon(b, bot), bot["dat"]["shop"])
     return bool(kq["don"] or loi.lay or loi.la or re.search(r"\b(?:van (?:lay|giao|giu|nhan|dat)|lay lai|dat lai|khoi huy|khong huy)\b", g))
-
-
-def _het_can_huy(b: str, c: dict) -> None:
-    """Bot gọi người chỉ vì khách xin huỷ mà nay khách lấy lại: hết việc cho người, bot đáp tiếp."""
-    x = kho.mot(b, "SELECT * FROM kh_cuoc WHERE ma=?", c["ma"])
-    goi = x and x["can"] and kho.mot(b, "SELECT vet ->> '$.nhom' nhom FROM kh_tin WHERE cuoc=? AND vai='bot' AND vet ->> '$.goi' IS NOT NULL ORDER BY so DESC LIMIT 1", c["ma"])
-    if goi and goi["nhom"] == bot_khach.NHOM["huy_doi_hoan"]:
-        kho.sua(b, "kh_cuoc", c["ma"], can="")
-        if x["cho_luc"]:
-            bot_khach.khach_toi(b, c["ma"])
 
 
 def _loi_ve_mon(b: str, bot: dict, c: dict, tin: list[dict], mon: list[dict]) -> mon_xin.Loi:
@@ -327,10 +316,9 @@ async def _theo(b: str, cuoc: str) -> None:
 
 
 def _bao_hoi_lai(b: str, c: dict, ds: list[dict]) -> None:
-    """Khách muốn như lần trước mà chưa rõ lần nào. Bot đang tự trả lời thì bot đã hỏi; còn lại thì người phải biết, kẻo khách đợi một đơn không ai lên."""
-    x = kho.mot(b, f"{khach._COT} WHERE c.ma=?", c["ma"])
-    if khach._che(b)(x) != "tu" or x["lo"] == "nguoi" or x["can"]:
-        khach.bao_nguoi(b, c["ma"], f"{x['ten'] or 'Một khách'} muốn đặt như lần trước", "Hỏi lại khách muốn giống đơn nào. " + ("; ".join(don_khach.ke_mot_don(d) for d in ds) if ds else "Sổ chưa có đơn nào của khách này."), f"nhu{_cuoi(_tin(b, c['ma']))}", rieng=True)
+    """Khách muốn như lần trước mà chưa rõ lần nào: người phải biết, kẻo khách đợi một đơn không ai lên."""
+    ten = kho.mot(b, "SELECT ten FROM kh_khach WHERE ma=?", c["khach"])["ten"] or "Một khách"
+    khach.bao_nguoi(b, c["ma"], f"{ten} muốn đặt như lần trước", "Hỏi lại khách muốn giống đơn nào. " + ("; ".join(don_khach.ke_mot_don(d) for d in ds) if ds else "Sổ chưa có đơn nào của khách này."), f"nhu{_cuoi(_tin(b, c['ma']))}", rieng=True)
 
 
 router = APIRouter(prefix="/api/xet-don")
@@ -343,7 +331,7 @@ async def _len_don(cuoc: str = can(), b: str = Depends(bo)):
     if (so := don_khach.dang_mo(b, cuoc)) and so["trang_thai"] == "nhap":
         return {"ma": so["ma"], "so": so["so"], "co_san": True}
     if not bot:
-        raise Loi("Chưa có bot nào nên Zero chưa biết bảng giá của tiệm.", "Lập một bot ở thẻ Bot trả lời, để chế độ Tắt cũng được.")
+        raise Loi("Chưa có bot nào nên Zero chưa biết bảng giá của tiệm.", "Lập một bot ở thẻ Bot soạn sẵn, để tắt cũng được.")
     try:
         kq = await _doc_cuoc(b, bot, cuoc, tin := _tin(b, cuoc, True), True)
     except TimeoutError:

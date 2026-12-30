@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from test_bot_khach import B, bot, cg, goi_model, kenh_bot, khach_moi, yen  # noqa: F401
 from playwright.sync_api import expect
-from test_khach import hang, nao  # noqa: F401
+from test_khach import doi, hang, nao  # noqa: F401
 from test_trang import p, trinh_duyet  # noqa: F401
 
 import pytest
@@ -38,14 +38,14 @@ def test_khach_chot_sau_khi_nguoi_bam_gui_cau_zero_soan_thi_co_don_va_khong_tinh
     k = khach_moi()
     k.nhan("polo sao đáp: Dạ áo thun polo 250.000đ ạ")
     c = yen(k, lambda c: c["nhap"])
-    gui(tam, c, c["nhap"]["gui"])
+    gui(tam, c, c["nhap"]["chu"])
     c = k.cuoc()
-    assert c["ai"] != "nguoi" and not c["nhan_lai"]  # bấm Gửi câu Zero soạn là duyệt câu đó, bot không phải nhường
+    assert c["ai"] != "nguoi"  # bấm Gửi câu Zero soạn là duyệt câu đó
     don_ = json.loads(dat())
     k.nhan("Chốt 2 áo thun polo, mình Hoa 0912000111, 5 Hàng Bông đáp: " + json.dumps({"tra_loi": "Dạ em ghi nhận 2 áo thun polo ạ", "loai": "mua", "ho_so": {k_: don_[k_] for k_ in ("ten", "dien_thoai", "dia_chi")}, "don": {"kieu": "don", "mon": don_["mon"], "luc": "", "chot": True}}, ensure_ascii=False))
     c = yen(k, lambda c: c["don"] and c["nhap"])
-    assert don(k) == MOT and c["nhap"]["gui"].startswith("Dạ em ghi nhận")
-    gui(tam, c, c["nhap"]["gui"])
+    assert don(k) == MOT and c["nhap"]["chu"].startswith("Dạ em ghi nhận")
+    gui(tam, c, c["nhap"]["chu"])
     assert don(k) == MOT
 
 
@@ -54,15 +54,15 @@ def test_nguoi_tu_go_tra_loi_thi_van_la_nguoi_nhan_cuoc(tam, bot, khach_moi):  #
     k = khach_moi()
     k.nhan("polo sao đáp: Dạ áo thun polo 250.000đ ạ")
     gui(tam, yen(k, lambda c: c["nhap"]), "Chị đợi em xíu, em ra kho xem còn màu nào")
-    assert k.cuoc()["ai"] == "nguoi" and k.cuoc()["nhan_lai"]
+    assert k.cuoc()["ai"] == "nguoi"
 
 
-@pytest.mark.parametrize("che, truoc", [("soan", "nguoi"), ("tu", "nguoi"), ("tat", ""), ("tu", "can")])
+@pytest.mark.parametrize("che, truoc", [("soan", "nguoi"), ("tat", "nguoi"), ("tat", ""), ("soan", "can")])
 def test_khach_chot_luc_khong_ai_soan_thi_van_co_mot_don(tam, bot, khach_moi, che, truoc):  # noqa: F811
-    """Người đang lo cuộc, bot tắt, hay cuộc đang đợi người: không có câu nào được soạn, đơn vẫn lên."""
+    """Người đang lo cuộc, bot tắt, hay lần trước Zero không soạn được: đơn vẫn lên."""
     bot["bat"](che)
     k = khach_moi()
-    k.nhan("cho mình gặp nhân viên" if truoc == "can" else "chào shop")
+    k.nhan("model chết rồi" if truoc == "can" else "chào shop")
     c = yen(k, lambda c: c["can"] if truoc == "can" else c["tin"])
     if truoc == "nguoi":
         gui(tam, c, "Dạ chị là chủ tiệm đây ạ, mình cần gì")
@@ -89,7 +89,8 @@ def test_nguoi_vao_tra_loi_dung_luc_bot_dang_soan_thi_don_khong_mat(tam, bot, kh
     bot["bat"]()
     k, d = khach_moi(), json.loads(dat())
     k.nhan("soạn chậm, chốt 2 áo thun polo, 0912000111, 5 Hàng Bông đáp: " + json.dumps({"tra_loi": "Dạ em ghi lại ạ", "loai": "mua", "ho_so": {"dia_chi": "5 Hàng Bông"}, "don": {"kieu": "don", "mon": d["mon"], "luc": "", "chot": True}}, ensure_ascii=False))
-    gui(tam, yen(k, lambda c: c["soan"]), "Để chị lo khách này")
+    doi(lambda: any("soạn chậm, chốt 2" in x["vao"] for x in goi_model()[-1:]))
+    gui(tam, k.cuoc(), "Để chị lo khách này")
     yen(k, lambda c: c["don"])
     assert don(k) == MOT and len(k.tra()) == 1
 
@@ -216,11 +217,11 @@ def test_bot_nho_don_dang_noi_khi_khach_chi_gui_dia_chi(bot, khach_moi):  # noqa
     bot["bat"]()
     k, d = khach_moi(), json.loads(dat())
     k.nhan("lấy 2 áo thun polo đáp: " + json.dumps({"tra_loi": "Dạ 2 áo thun polo là 500.000đ, mình cho em xin địa chỉ ạ", "loai": "mua", "don": {"kieu": "don", "mon": d["mon"], "luc": "", "chot": False}}, ensure_ascii=False))
-    k.tra()
+    k.duyet()
     k.nhan('5 Hàng Bông nha, 0912000111 đáp: {"tra_loi": "Dạ mình muốn đặt món gì ạ?", "ho_so": {"dia_chi": "5 Hàng Bông", "dien_thoai": "0912000111"}} | {"tra_loi": "Dạ em ghi nhận giao tới 5 Hàng Bông ạ", "ho_so": {"dia_chi": "5 Hàng Bông", "dien_thoai": "0912000111"}}')
-    assert k.tra(2)[1] == "Dạ em ghi nhận giao tới 5 Hàng Bông ạ"  # hỏi lại món là câu bị chặn, viết lại
+    assert k.duyet() == "Dạ em ghi nhận giao tới 5 Hàng Bông ạ"  # hỏi lại món là câu bị chặn, viết lại
     vao = [x for x in goi_model() if "0912000111 đáp" in x["vao"].split("cần trả lời")[-1]][0]["vao"]
-    assert "2 Áo thun polo, 250.000đ" in vao.split("# Đơn đang mở")[1] and "đừng hỏi lại món" in vao
+    assert "2 Áo thun polo, 250.000đ" in vao.split("# Đơn đang mở")[1]
     assert yen(k, lambda c: c["don"][0]["dia_chi"]) and don(k) == MOT
 
 

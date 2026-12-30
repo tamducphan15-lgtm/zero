@@ -77,13 +77,13 @@ def test_thanh_vien_khong_mo_tep_qua_phien_viet_dong_nghi(nhi, tmp_path):
     assert "\u200b" + TEP in vao and " " + TEP not in vao
 
 
-def test_trang_co_loi_tu_dap_thi_bot_van_tra_loi_khach(bot, khach_moi):  # noqa: F811
+def test_trang_co_loi_tu_dap_thi_khach_van_co_cau_san(bot, khach_moi):  # noqa: F811
     bot["bat"](gom=1)
     k = khach_moi()
     k.nhan("Áo thun cotton nhiêu shop đáp: Dạ áo thun cotton 150.000đ ạ")
     time.sleep(0.3)
     ban(k.k, k.hang.tin_messenger(k.ma, "Cảm ơn bạn đã nhắn tin, shop sẽ trả lời ngay.", trang="303", echo=True))
-    assert "150.000" in _doi(lambda: [g for g in k.hang.gui if g["toi"] == k.ma])[0]["chu"]
+    assert "150.000" in k.san()["chu"] and k.cuoc()["ai"] == "cho"
 
 
 def test_nhan_vien_dang_chat_dap_nhanh_van_la_nguoi(nao):

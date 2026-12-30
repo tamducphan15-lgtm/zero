@@ -337,11 +337,8 @@ def khach(z: Zero, tu_van: str) -> None:
             if vai == "K":
                 z_khach.post(goc + "/tin", json={"chu": chu, "ma_tin": f"t{i}"}, headers={"X-Phien": phien}).raise_for_status()
                 ma = ma or kho.mot(z.bo, "SELECT ma FROM kh_cuoc ORDER BY rowid DESC LIMIT 1")["ma"]
-            elif vai == "T":
-                z.goi("POST", f"/api/khach/cuoc/{ma}/gui", chu=chu)
             else:
-                kho.them(z.bo, "kh_tin", ma=kho.ma_moi(), cuoc=ma, vai="bot", chu=chu, vet=chu_so({"bot": "Bé Mây", "model": "haiku"}), luc=kho.bay_gio())
-                kho.sua(z.bo, "kh_cuoc", ma, cho_luc="")
+                z.goi("POST", f"/api/khach/cuoc/{ma}/gui", chu=chu)
         cac.append((k, ma))
     for i, k in enumerate(sorted(KHACH, key=lambda k: -k["gio"])):
         if i % 5 == 0:
@@ -372,10 +369,10 @@ def khach(z: Zero, tu_van: str) -> None:
         if cho is None:
             z.goi("GET", f"/api/khach/cuoc/{ma}")  # đã trả lời thì đã đọc
         elif k.get("nhap"):
-            bot_khach.dat_nhap(z.bo, ma, k["nhap"], bot=bot)
+            bot_khach.dat_nhap(z.bo, ma, k["nhap"], bot=bot, kem=bot_khach.KHONG_KEM)
         kho.sua(z.bo, "kh_cuoc", ma, luc=luc(k["gio"]), cho_luc=luc(cho) if cho is not None else "", can=k.get("can", ""))
         kho.sua(z.bo, "kh_khach", ho_so, luc=luc(gio_tin[0]))
-        kho.them(z.bo, "bk_luot", bot=bot, cuoc=ma, ket="gui", model="haiku", ms=3_900, tien=0.0004, luc=luc(k["gio"]))
+        kho.them(z.bo, "bk_luot", bot=bot, cuoc=ma, ket="ho", model="sonnet", ms=3_500, tien=0.008, luc=luc(k["gio"]))
     kho.sua(z.bo, "bk_bot", bot, xoa=0)
     z.goi("PATCH", f"/api/bot-khach/{bot}", kenh=[kenh["ma"]], che_do="soan")
 

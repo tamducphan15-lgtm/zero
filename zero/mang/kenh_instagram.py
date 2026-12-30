@@ -63,10 +63,6 @@ class Instagram(Kenh):
         d = await goi(n, "GET", cuoc, params={"fields": "name,username"})
         return d.get("name") or (f"@{d['username']}" if d.get("username") else "")
 
-    async def dang_soan(self, n: Noi, cuoc: str) -> None:
-        if not cuoc.startswith(BL):
-            await goi(n, "POST", f"{n.bi_mat['trang']}/messages", json={"recipient": {"id": cuoc}, "sender_action": "typing_on"})
-
 
 def _binh_luan(v: dict, toi: str, luc) -> Den | None:
     if not v.get("id"):
