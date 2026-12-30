@@ -156,7 +156,7 @@ def test_day_kem_dung_mon_khach_hoi_mon_khac_thi_khong_nghe_dieu_do(tiem, nao, k
     p.get_by_role("button", name="Viết lại").click()
     tep = tiem.goc / V / "_du-lieu/dieu-da-day.md"
     doi(lambda: tep.exists() and "- Khách hỏi may đồ cưới bao lâu: khoảng 3 tuần\n" in tep.read_text("utf-8"))
-    assert not [x for x in tiem.goi("GET", B + "/bi") if "đồ cưới" in x["y"]], "dạy rồi thì thôi nằm ở mục chưa biết"
+    doi(lambda: not [x for x in tiem.goi("GET", B + "/bi") if "đồ cưới" in x["y"]])  # dạy rồi thì thôi nằm ở mục chưa biết
     b.nhan("À mà may đồ cưới thì bao lâu đáp: Dạ khoảng 3 tuần ạ")
     assert b.san()["zero"]["xem"] == "" and "3 tuần" in thay("À mà may đồ cưới thì bao lâu")
 

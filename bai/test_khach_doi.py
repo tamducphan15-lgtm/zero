@@ -139,6 +139,8 @@ def test_bo_nao_khac_khong_thay_the(nhi, tiem):
 # ---------- trong trình duyệt ----------
 def hoi(p, cau: str = "Khách nào đang đợi"):  # noqa: F811
     p.set_viewport_size({"width": 1440, "height": 900})
+    if not p.locator(".soan textarea").is_visible():
+        p.goto("/#/tro-chuyen")  # trợ lý khách mở ra là trang Khách
     o = p.get_by_role("textbox", name="Nhắn cho Zero")
     o.fill(cau)
     o.press("Enter")

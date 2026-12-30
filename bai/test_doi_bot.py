@@ -13,8 +13,8 @@ V = "_du-an/ban-hang"
 @pytest.fixture
 def cu(tam, nhi):
     """Một trợ lý nhà có bot kiểu mới, bot đọc chuyên gia kiểu cũ, một kênh, một khách đã đặt đơn, và chuyện trong nhà."""
-    b = tam.goi("POST", "/api/bo-nao", ten="Tiệm Lan")["ma"]
-    tam.goi("POST", f"/api/bo-nao/{b}/nguoi", nguoi=kho.mot("", "SELECT ma FROM nguoi WHERE ten='Nhi'")["ma"], vao=True)
+    b = tam.goi("POST", "/api/tro-ly", ten="Tiệm Lan")["ma"]
+    tam.goi("POST", f"/api/tro-ly/{b}/nguoi", nguoi=kho.mot("", "SELECT ma FROM nguoi WHERE ten='Nhi'")["ma"], vao=True)
     goc = thu_muc.nha(b) / "cong-viec"
     for d, chu in {"QUY-DINH.md": "- Xưng em với khách.\n- Người trong nhà: nhi@tiem.example\n", f"{V}/QUY-DINH.md": "# Bán hàng\nKhi nào: trả lời khách\n\n- Giữ đúng giá.\n\n## Nguồn\n- Phí giao: `_du-lieu/giao.md`\n",
                    f"{V}/_du-lieu/gia.md": "- Áo linen: 390.000đ\n", "_du-lieu/giao.md": "- Phí giao 25.000đ\n", "_du-lieu/luong.md": "Lương Hoa 12.000.000đ", f"{V}/bao-gia-an-phat.md": "Báo giá riêng cho An Phát", "Tài liệu/menu.md": "- Trà gừng: 30.000đ\n"}.items():

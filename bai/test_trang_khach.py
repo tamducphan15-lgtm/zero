@@ -182,6 +182,7 @@ def test_may_tinh_mo_san_cuoc_doi_lau_nhat_ma_chua_tinh_la_da_doc(p, lan, tam): 
     c = kho.mot(nao, "SELECT ma FROM kh_cuoc WHERE kenh=?", lan.k["ma"])["ma"]
     chua_doc = lambda: next(x for x in tam.goi("GET", "/api/khach/cuoc")["ds"] if x["ma"] == c)["chua_doc"]  # noqa: E731
     p.set_viewport_size({"width": 1280, "height": 800})
+    p.goto("/#/viec")
     p.goto("/#/khach")
     expect(p.locator(".kh-tin")).to_contain_text("Bánh còn không ạ")
     o = p.get_by_role("textbox", name="Trả lời khách")
@@ -518,6 +519,7 @@ def test_nut_tiep_tren_dien_thoai_mot_dong_ten_dai_cat_o_cuoi(p, lan, dia_chi, t
     tam.goi("GET", "/api/toi")
     dau = khach_hoi(dia_chi, lan, tam, "Em Út", "Cho hỏi chút")
     khach_hoi(dia_chi, lan, tam, "Công ty Tổ chức Sự kiện và Truyền thông Hoa Nắng Phương Nam", "Báo giá tiệc giúp mình?")
+    p.goto("/#/viec")
     p.set_viewport_size({"width": 390, "height": 844})
     p.goto("/#/khach")
     p.locator(f'.kh-dong[data-ma="{dau}"]').click()
@@ -652,6 +654,7 @@ def test_nhieu_khach_thi_danh_sach_hoi_so_mot_lan_va_nguoi_doi_lau_nhat_khong_lo
 
 def test_cuon_toi_dau_danh_sach_dai_toi_do_va_cot_ho_so_giu_cho_san(p, lan, dong_khach):  # noqa: F811
     p.set_viewport_size({"width": 1440, "height": 900})
+    p.goto("/#/viec")
     p.goto("/#/khach")
     ds, giua = p.locator(".kh-ds"), p.locator(".kh-giua")
     expect(p.locator(".kh-dong").first).to_be_visible()

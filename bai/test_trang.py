@@ -51,7 +51,7 @@ def p(trinh_duyet, dia_chi):
     trang.on("pageerror", lambda e: loi.append(str(e)))
     with trang.expect_response("**/api/bang-viec/dem"), trang.expect_response("**/api/bao*"):  # số ở thanh bên và chuông về lần đầu rồi mới vào bài: bài tự đặt số hay tạo chuyện mới thì không bị lần đầu đó đè lên
         trang.goto("/")
-    trang.wait_for_selector(".soan textarea")
+    trang.wait_for_selector(".soan textarea, .muc[data-trang=khach][aria-current]")  # trợ lý trả lời khách thì mở ra là trang Khách
     yield trang
     assert loi == []
     x.close()
@@ -422,6 +422,7 @@ def cuoc_khach(tam, dia_chi) -> str:
     """Một khách nhắn qua khung chat website: Hộp thư hiện đủ ba cột."""
     from test_khach import noi  # tệp đó cần tệp này
     k = noi(tam, "web", ten_mien="tiembanh.vn", loi_chao="Dạ em chào anh chị")
+    kho.ghi("", "UPDATE bo_nao SET loai='nha' WHERE ma=?", tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"])  # các bài trò chuyện chung trợ lý này vẫn mở ra ô soạn
     with httpx.Client(base_url=f"{dia_chi}/s/khung/{k['ngoai']}") as web:
         web.headers["X-Phien"] = web.post("/vao").json()["phien"]
         web.post("/tin", json={"chu": "Cho mình hai hộp bông lan", "ma_tin": "a1b2c3"}).raise_for_status()
