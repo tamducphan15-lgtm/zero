@@ -31,3 +31,5 @@
 .mv-gui dl { display: grid; grid-template-columns: minmax(72px, auto) minmax(0, 1fr); gap: var(--space-6) var(--space-12); font-size: var(--fs-14); }
 .mv-gui dt { color: var(--chu-phu); }
 .mv-gui dd { margin: 0; overflow-wrap: anywhere; }
+.mv-so { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.mv-so .nho { margin-left: 8px; }

@@ -2,10 +2,12 @@
 
 **Bạn chịu trách nhiệm để phần riêng gọn, đúng, và khôn lên. Không đụng vào phần mặc định.** Rà rồi trình. Người dùng chọn xong mới sửa.
 
-1. **Gom.** Danh sách máy nhắc ở đầu phiên, `../canh-giu/so --chuyen --tat-ca` từ lần bảo trì trước (dòng cuối của `_skill/rieng/bao-tri.tsv`, chưa có thì 30 ngày), mọi `QUY-DINH.md`, `_skill/rieng/`, `_skill/` của từng việc, `_tha-vao-day/`. Nhiều thì chia cho agent phụ, mỗi agent một mảng, chỉ đọc.
+1. **Gom.** Danh sách máy nhắc ở đầu phiên, `../canh-giu/so --chuyen --tat-ca` từ lần bảo trì trước (dòng cuối của `_skill/rieng/bao-tri.tsv`, chưa có thì 30 ngày), mọi `QUY-DINH.md`, `_skill/rieng/`, `_skill/` của từng việc, `_tha-vao-day/`. Biết có những gì thì đọc các `_MUC-LUC.md`, đừng tự đếm. Nhiều thì chia cho agent phụ, mỗi agent một mảng, chỉ đọc.
 2. **Dọn thứ cũ.**
    - Quy định: gom các dòng nói cùng một chuyện lại cạnh nhau, rồi hỏi từng nhóm có trùng, có trái nhau không. Thêm dòng hết hạn, dòng đã có khoá giữ. Theo kỹ năng **bo-chu-thua**.
-   - Nguồn lâu không cập nhật: hỏi còn đúng không, đừng tự kết luận là cũ.
+   - Mục `## Nguồn` của từng việc: việc nào chưa có, dòng nào trỏ tới tệp đã mất, dòng ghi ứng dụng `...` nào nay không mở được, hai việc lấy cùng một số từ hai tệp khác nhau, việc thực tế dùng tệp chưa ghi. Đọc tệp rồi đề nghị dòng cần ghi.
+   - Nguồn đang dùng mà lâu không cập nhật: hỏi còn đúng không, đừng tự kết luận là cũ.
+   - Cách làm riêng chưa ghi `Khi nào:`, hoặc ghi mà hai cách trùng nhau: đề nghị dòng mới.
    - Bộ kiểm cũ hơn nguồn hay quy định: theo kỹ năng **giu-cach-kiem**.
    - Folder bừa: ghi lại, làm bằng `don-dep` nếu họ chọn.
 3. **Học thêm**, theo nguyên lý `dua-bai-hoc-vao-cau-truc`. Mỗi điều phải thấy ít nhất hai lần, kèm ngày và lời nguyên văn:

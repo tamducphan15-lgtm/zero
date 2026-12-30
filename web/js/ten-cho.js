@@ -1,4 +1,4 @@
-// Tên thư mục của thư mục trợ lý, nói cho người đọc: "ban-hang/_du-lieu" là "Bán hàng › Nguồn"
+// Tên thư mục của thư mục trợ lý, nói cho người đọc: "_du-an/ban-hang/_du-lieu" là "Bán hàng › Nguồn"
 import { phien, tenTep } from "./goi.js";
 
 const PHAN = { "_du-lieu": "Nguồn", "_du-an": "Đã làm ra", _skill: "Cách làm riêng", "_tha-vao-day": "Chưa xếp", "gui-len": "Đã gửi lên", "luu-tru": "Bản cũ đã cất" };
@@ -7,4 +7,4 @@ export const datTen = (moi) => { ten = moi; cua = phien.boNao; };
 export const coTen = () => cua === phien.boNao;
 export const cacMang = () => (coTen() && Object.keys(ten).length ? Object.keys(ten) : null); // đường dẫn các mảng việc, trống là còn theo cách cũ
 export const tenMuc = (duong) => (coTen() && (ten[duong] || PHAN[tenTep(duong)])) || tenTep(duong);
-export const tenCho = (duong) => duong.split("/").filter(Boolean).map((_, i, p) => tenMuc(p.slice(0, i + 1).join("/"))).join(" › ");
+export const tenCho = (duong) => duong.split("/").filter(Boolean).map((_, i, p) => (!i && coTen() && ten[p.slice(0, 2).join("/")] && p[0] === "_du-an" ? "" : tenMuc(p.slice(0, i + 1).join("/")))).filter(Boolean).join(" › ");

@@ -713,13 +713,14 @@ def _ds(n: dict = Depends(ai), b: str = Depends(bo)):
 @router.get("/api/su-kien/telegram")
 def _co_telegram(n: dict = Depends(ai), b: str = Depends(bo)):
     """Người này đã gắn Telegram chưa, để trang không hứa điều chưa có."""
-    return {"co": bool(telegram.chat_cua(b, n["ma"]))}
+    return {"co": bool(telegram.chat_cua(b, n["ma"])), "ngoai": dia_chi_gui()[0] == "mien"}  # ngoai: dịch vụ trên mạng gọi vào được
 
 
 @router.get("/api/su-kien/ung-dung")
 def _ung_dung(n: dict = Depends(ai), b: str = Depends(bo)):
-    """Ứng dụng và việc gọi được, để chọn trong biểu mẫu."""
-    return [{"ma": h["ma"], "ten": h["ten"], "cong_cu": [{"ten": c["ten"], "mo_ta": c["mo_ta"], "hoi_truoc": bool(quyen.goi_thang(b, n, h, c)), "chi_doc": doc_duoc(c), "khuon": json.loads(c["khuon"] or "{}").get("inputSchema") or {}}
+    """Ứng dụng và việc gọi được, để chọn trong biểu mẫu. `thu`: ứng dụng là hộp thư, và xem thư mới bằng việc nào."""
+    from . import doc_thu  # doc_thu cần tệp này
+    return [{"ma": h["ma"], "ten": h["ten"], "thu": doc_thu.cach_xem(b, h), "cong_cu": [{"ten": c["ten"], "mo_ta": c["mo_ta"], "hoi_truoc": bool(quyen.goi_thang(b, n, h, c)), "chi_doc": doc_duoc(c), "khuon": json.loads(c["khuon"] or "{}").get("inputSchema") or {}}
              for c in kho.doc(b, "SELECT * FROM cong_cu WHERE ket_noi=? ORDER BY rowid", h["ma"])]} for h in kho.doc(b, "SELECT * FROM ket_noi WHERE bat=1 AND trang_thai='tot' ORDER BY rowid") if ket_noi.duoc_dung(b, h, n)]
 
 

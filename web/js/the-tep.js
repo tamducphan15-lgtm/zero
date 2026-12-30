@@ -65,8 +65,8 @@ export function taoTheTep(duong, moi) {
       const dem = donVi && soCuoi > 1 ? `, ${soCuoi} ${donVi}` : "";
       const lam = () => {
         el.classList.remove("dang"); xem.hidden = true; trong.replaceChildren();
-        phu.textContent = quyDinh ? "Zero đã ghi quy định" : tu ? (vao ? "Đã xếp vào " + vao : "Zero đã dời chỗ") : `${moi ? "Zero đã tạo" : "Zero đã sửa"} · ${tenLoai}${dem}`;
-        const mo = phien.coTep(duong) && nut("Mở", () => { if (quyDinh) location.hash = "#/bai-hoc"; else noRa(el, duong); }, { kieu: "tt-mo", title: "Mở " + ten }), tra = (tu || ban && !moi && !quyDinh) && !chiXem && nut("Hoàn tác", () => (tu ? veCho(tra) : hoanTac(tra)), { kieu: "nut-chu", bt: "thu_lai" });
+        phu.textContent = quyDinh ? "Zero đã ghi quy định, nơi lấy số" : tu ? (vao ? "Đã xếp vào " + vao : "Zero đã dời chỗ") : `${moi ? "Zero đã tạo" : "Zero đã sửa"} · ${tenLoai}${dem}`;
+        const mo = phien.coTep(duong) && nut("Mở", () => { if (quyDinh) location.hash = duong.includes("/") ? "#/tep/" + duong.split("/").slice(0, -1).map(encodeURIComponent).join("/") : "#/bai-hoc"; else noRa(el, duong); }, { kieu: "tt-mo", title: "Mở " + ten }), tra = (tu || ban && !moi && !quyDinh) && !chiXem && nut("Hoàn tác", () => (tu ? veCho(tra) : hoanTac(tra)), { kieu: "nut-chu", bt: "thu_lai" });
         if (!nutCho.childElementCount || tra && !nutCho.querySelector(".nut-chu")) nutCho.replaceChildren(...[tra, mo].filter(Boolean));
       };
       async function veCho(n) {

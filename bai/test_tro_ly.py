@@ -212,3 +212,16 @@ def test_loi_dan_toi_trang_quy_dinh_bam_duoc(tl, qd, p):  # noqa: F811
     p.goto(f"/#/tro-chuyen/{ht}")
     p.get_by_role("link", name="trang Quy định").click()
     expect(p.get_by_role("heading", name="Người trong nhà")).to_be_visible()
+
+
+def test_bi_nhac_don_thi_nguoi_dung_chi_thay_ban_viet_lai_va_the_noi_dung_cho(tl, p):  # noqa: F811
+    ht = tl.goi("POST", "/api/hoi-thoai")["ma"]
+    (tl.v / "_du-an").mkdir(exist_ok=True)
+    chu = tl.hoi("zero write_file " + json.dumps({"path": "_du-an/lạc.txt", "content": "x"}, ensure_ascii=False), ht)["chu"]
+    assert "viết lại trọn câu trả lời" in chu, "Claude giả đọc lại lời lớp canh vừa bảo"
+    (tl.v / "_du-an/don-hang").mkdir()
+    (tl.v / "_du-an/don-hang/QUY-DINH.md").write_text("# Đơn hàng\n", "utf-8")
+    tl.hoi("zero move_file " + json.dumps({"path": "_du-an/lạc.txt", "new_path": "_du-an/don-hang/lạc.txt"}, ensure_ascii=False), ht)
+    p.goto(f"/#/tro-chuyen/{ht}")
+    expect(p.get_by_text("Đã xếp vào Đơn hàng")).to_be_visible()
+    assert "x" in tl.hoi('zero sent_log {"talks": true, "full": true}', ht)["chu"] and "## " in tl.hoi('zero sent_log {"talks": true, "full": true}', ht)["chu"]

@@ -7,7 +7,7 @@ import { chuGon } from "./cong_su.js";
 import { anh } from "../xung-ho.js";
 import { ngayGio } from "../ngay-gio.js";
 
-const LOAI = { webhook: ["nhap_vao", "Dịch vụ khác gọi vào"], trang: ["hoi", "Canh một trang web"], ung_dung: ["ung_dung", "Canh dòng mới trong ứng dụng"] };
+const LOAI = { trang: ["hoi", "Canh một trang web"], ung_dung: ["ung_dung", "Canh thư, dòng mới trong ứng dụng"], webhook: ["nhap_vao", "Dịch vụ khác gọi vào"] };
 const XEM = [["doi", "Có gì đổi"], ["chu", "Có chữ này"], ["gia", "Giá"]];
 // 45 là "45 phút", 720 là "12 giờ", 2880 là "2 ngày"
 const phutChu = (p) => (p % 1440 === 0 ? `${p / 1440} ngày` : p % 60 === 0 ? `${p / 60} giờ` : p > 60 ? `${Math.floor(p / 60)} giờ ${p % 60} phút` : `${p} phút`);
@@ -29,12 +29,13 @@ function chonViec(duoc, co, ghi) {
   let oVao = null;
   const app = h("select", { required: true, onchange: () => veViec() }), viec = h("select", { required: true, onchange: () => veTham() }), oTham = h("div", { class: "khoi" }), el = h("div", { class: "khoi" });
   const cacViec = () => khoUngDung.find((u) => u.ma === app.value)?.cong_cu.filter(duoc) || [];
+  const thuCua = () => (duoc.canh && khoUngDung.find((u) => u.ma === app.value)?.thu) || null; // hộp thư: Zero biết sẵn phải xem bằng việc nào, điền gì
   function veViec() {
-    viec.replaceChildren(...cacViec().map((c) => h("option", { value: c.ten, selected: c.ten === co?.cong_cu }, c.mo_ta ? `${c.ten}: ${c.mo_ta.slice(0, 60)}` : c.ten)));
+    viec.replaceChildren(...cacViec().map((c) => h("option", { value: c.ten, selected: c.ten === (co?.cong_cu || thuCua()?.cong_cu) }, thuCua()?.cong_cu === c.ten ? "Có thư mới" : c.mo_ta ? c.mo_ta.slice(0, 70) : c.ten)));
     veTham();
   }
   function veTham() {
-    const k = cacViec().find((c) => c.ten === viec.value)?.khuon || {}, cu = co?.ung_dung === app.value && co.cong_cu === viec.value ? co.tham_so : {}, can = k.required || [];
+    const k = cacViec().find((c) => c.ten === viec.value)?.khuon || {}, cu = co?.ung_dung === app.value && co.cong_cu === viec.value ? co.tham_so : thuCua()?.cong_cu === viec.value ? thuCua().tham_so : {}, can = k.required || [];
     const ds = Object.entries(k.properties || {}).sort(([a], [b]) => can.includes(b) - can.includes(a));
     oTham.replaceChildren(...(ds.length ? ds.map(([ten, p]) => oNhap(ten + (can.includes(ten) ? "" : " (không bắt buộc)"), h("input", { type: "text", name: ten, value: cu[ten] || "", required: can.includes(ten), onfocus: (e) => { oVao = e.target; } }), p.description?.slice(0, 160)))
       : [h("p", { class: "nho" }, "Việc này không cần điền gì thêm.")]));
@@ -59,7 +60,7 @@ function chonViec(duoc, co, ghi) {
 function phanCanh(loai, c) {
   const phut = h("select", {}, (PHUT.some(([p]) => p === c?.phut) || !c ? PHUT : [[c.phut, phutChu(c.phut)], ...PHUT]).filter(([p]) => p >= (loai === "trang" ? 15 : 5)).map(([p, t]) => h("option", { value: String(p), selected: p === (c?.phut || 60) }, t))), oPhut = oNhap("Bao lâu xem một lần", phut);
   if (loai === "ung_dung") {
-    const v = chonViec((x) => x.chi_doc, c, "Chỉ những việc xem, không làm đổi gì.");
+    const v = chonViec(Object.assign((x) => x.chi_doc, { canh: true }), c, "Chỉ những việc xem, không làm đổi gì.");
     v.ve().catch(baoLoi);
     return { el: h("div", { class: "khoi" }, v.el, h("p", { class: "nho" }, "Lần đầu Zero chỉ ghi nhớ các dòng đang có, sau đó có dòng mới mới báo. Ô ngày thì gõ {hôm nay}."), oPhut), doc: () => ({ ...v.doc(), phut: Number(phut.value) }) };
   }
@@ -221,13 +222,14 @@ async function ve(goc, maTim) {
   escDong(oThem, () => dong());
   function dong() { const trongO = oThem.contains(document.activeElement); oThem.hidden = true; oThem.replaceChildren(); nutThem.setAttribute("aria-expanded", "false"); if (trongO) nutThem.focus({ preventScroll: true }); }
 
-  async function moThem(loai = "webhook") {
+  async function moThem(loai = "trang") {
     let coTelegram;
-    try { coTelegram = (await lay("/su-kien/telegram")).co; } catch (e) { return baoLoi(e); }
+    let ngoai;
+    try { ({ co: coTelegram, ngoai } = await lay("/su-kien/telegram")); } catch (e) { return baoLoi(e); }
     const khungO = h("div");
     function ve() {
       const web = loai === "webhook", ten = h("input", { type: "text", required: web, maxlength: "80", placeholder: web ? "Ví dụ: Đơn mới từ trang bán hàng" : "Để trống thì Zero tự đặt" }), lam = phanLam(null, coTelegram, web ? "viec" : "bao"), canh = web ? null : phanCanh(loai);
-      khungO.replaceChildren(bieuMau([canh?.el, oNhap("Tên", ten), lam.el], web ? "Tạo địa chỉ" : "Bắt đầu canh", async () => {
+      khungO.replaceChildren(bieuMau([web && h("p", { class: "nho" }, `Dành cho lúc có người dựng trang bán hàng hay phần mềm cho ${anh()}: Zero tạo một địa chỉ, họ dán vào bên đó. `, !ngoai && ["Zero đang chỉ mở trên máy này nên dịch vụ trên mạng chưa gọi vào được. ", h("a", { href: "#/tu-xa" }, "Mở ra ngoài")]), canh?.el, oNhap("Tên", ten), lam.el], web ? "Tạo địa chỉ" : "Bắt đầu canh", async () => {
         const n = await goi("POST", "/su-kien", { loai, ten: ten.value, ...lam.doc(), ...(canh ? { canh: canh.doc() } : {}) });
         dong(); khung.chon(""); tim.value = ""; await nap();
         if (web) cac.get(n.ma).diaChi(n.dia_chi); else bao(n.thay);

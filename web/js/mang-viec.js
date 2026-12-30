@@ -21,17 +21,17 @@ export const choTaiLen = (mv) => (mv.duong ? mv.duong + "/_du-lieu" : "_tha-vao-
 
 const khi = (x) => "khi " + x.replace(/^khi\s+/i, "").replace(/^./, (c) => c.toLowerCase()); // "Khi nào: Khi viết bảng hiệu" thì không nói "khi" hai lần
 const dem = (n, chu) => n > 0 && `${n} ${chu}`;
-const keSo = (m) => [dem(m.nguon, "nguồn"), dem(m.da_lam, "thứ đã làm"), dem(m.quy_dinh, "quy định"), dem(m.cach_lam, "cách làm riêng"), dem(m.khac, "tệp khác")].filter(Boolean).join(", ") || "Chưa có gì";
+const keSo = (m) => [dem(m.nguon + (m.lay_so || 0), "nguồn"), dem(m.da_lam, "thứ đã làm"), dem(m.quy_dinh, "quy định"), dem(m.cach_lam, "cách làm riêng"), dem(m.khac, "tệp khác")].filter(Boolean).join(", ") || "Chưa có gì";
 
 // ---------- trang đầu ----------
 const dongMang = (m) => h("li", {}, h("a", { class: "cd-dong mv-dong", href: diaTrang(m.duong) }, bieu("thu_muc", 20), h("span", {}, h("strong", {}, m.ten), h("span", { class: "nho" }, keSo(m)), m.khi_nao && h("span", { class: "nho mot-dong" }, "Dùng " + khi(m.khi_nao))),
   m.luc > 0 && h("time", { class: "nho" }, ngayGio(m.luc, { gon: true }))));
 
 const HIEN = 8; // tệp bày sẵn mỗi phần
-function phan(tieu, ds, dong, { trong, nut: cacNut, tong = ds.length, bt } = {}) {
+function phan(tieu, ds, dong, { trong, nut: cacNut, tong = ds.length, bt, tren } = {}) {
   const ul = h("ul", { class: "tep-dong" }, ds.slice(0, HIEN).map(dong)), con = ds.length - HIEN;
   const them = con > 0 && nut(`Xem thêm ${con}`, () => { ul.append(...ds.slice(HIEN).map(dong)); them.replaceWith(tong > ds.length ? h("p", { class: "nho" }, `Còn ${tong - ds.length} tệp cũ hơn, gõ tên ở ô Tìm để thấy.`) : ""); }, { kieu: "nut-chu" });
-  return h("section", { class: "mv-phan", "aria-label": tieu }, h("div", { class: "ud-dau" }, h("h2", {}, bieu(bt, 18), tieu, tong > 0 && h("small", {}, tong)), cacNut), ds.length ? [ul, them] : h("p", { class: "nho" }, trong));
+  return h("section", { class: "mv-phan", "aria-label": tieu }, h("div", { class: "ud-dau" }, h("h2", {}, bieu(bt, 18), tieu, tong > 0 && h("small", {}, tong)), cacNut), tren, ds.length ? [ul, them] : trong && h("p", { class: "nho" }, trong));
 }
 
 // Bấm là nhờ luôn: câu đã đủ ý, bắt bấm Gửi thêm một lần thì người ta tưởng đã xong mà bỏ đi
@@ -52,7 +52,7 @@ export function veGoc(mv, dong, napLai) {
     oMat,
     mv.so_chua_xep > 0 && phan("Chưa xếp", mv.chua_xep, dong, { tong: mv.so_chua_xep, bt: "nhap_vao", nut: nut("Nhờ Zero xếp", (e) => { e.currentTarget.disabled = true; nhoXep(mv.so_chua_xep, tenTep(mv.chua_xep[0].duong)); }, { kieu: "nut-xac-nhan" }) }),
     h("section", { class: "mv-phan", "aria-label": "Mảng việc" }, h("div", { class: "ud-dau" }, h("h2", {}, bieu("thu_muc", 18), "Mảng việc"), nutMoi), mv.mang.length ? h("ul", { class: "cd-ds" }, mv.mang.map(dongMang)) :
-      h("div", { class: "mv-dau" }, h("p", {}, `Chưa có mảng việc nào. ${Anh()} thả bảng giá, danh sách khách, mẫu thư vào đây, Zero đọc rồi tự chia theo việc như Bán hàng, Kế toán.`))),
+      h("div", { class: "mv-dau" }, h("p", {}, mv.nguon.length ? `Chưa có mảng việc nào. ${Anh()} nhờ một việc, như làm báo giá, thì Zero tự mở mảng cho việc đó.` : `Chưa có mảng việc nào. ${Anh()} thả bảng giá, danh sách khách, mẫu thư vào đây, Zero đọc rồi tự chia theo việc như Bán hàng, Kế toán.`))),
     (mv.nguon.length > 0 || mv.da_lam.length > 0) && phan("Dùng chung cho mọi việc", [...mv.nguon, ...mv.da_lam], dong, { bt: "tep" }),
   ].filter(Boolean);
 }
@@ -68,6 +68,9 @@ function formMang(mv, xong) {
 }
 
 // ---------- một mảng ----------
+// Zero lấy số nào ở đâu, nó tự ghi khi làm việc. Muốn đổi thì nói với Zero
+const dongSo = (x) => h("li", {}, x.khong ? h("strong", {}, "Không dùng: ") : [h("strong", {}, x.nhan), x.nhan && ": "], x.duong ? h("a", { href: diaTrang(x.duong) }, x.ten) : x.ten, x.con && `${x.ten ? ", " : ""}${x.con}`, x.mat && !x.khong && h("span", { class: "nho nhac" }, bieu("canh_bao", 14), "Không thấy tệp này nữa"));
+
 export function veMang(mv, dong, napLai) {
   const oQuyDinh = h("div", { class: "mv-cach" }), xoa = () => hoiXoa(`Xoá mảng ${mv.ten_mang}?`, `Mọi tài liệu, quy định và cách làm trong đó vào thùng rác, giữ 30 ngày. Từ câu sau Zero thôi theo các quy định này.`, "Xoá", async () => {
     await boTep([mv.duong], (lai, ve) => { location.hash = diaTrang(lai ? ve[0] : ""); }); // về tên khác khi chỗ cũ đã có mảng trùng tên
@@ -77,7 +80,7 @@ export function veMang(mv, dong, napLai) {
     h("div", { class: "ud-dau mv-ten" }, h("div", {}, h("h1", {}, mv.ten_mang), mv.khi_nao && h("p", { class: "nho" }, "Zero dùng phần này " + khi(mv.khi_nao))),
       h("div", { class: "hang" }, nut("Nhờ Zero", () => sangCuocMoi(`Việc ${mv.ten_mang}: `), { kieu: "nut-xac-nhan", bt: "chat" }), thucDon("Tuỳ chọn cho " + mv.ten_mang, "ba_cham", () => [["sua", "Đổi tên", () => formMang(mv, napLai)], ["xoa", "Xoá mảng việc", xoa, "nguy"]]))),
     mv.con.length > 0 && h("section", { class: "mv-phan", "aria-label": "Việc con" }, h("h2", {}, "Việc con"), h("ul", { class: "cd-ds" }, mv.con.map(dongMang))),
-    phan("Nguồn", mv.nguon, dong, { tong: mv.so.nguon, bt: "tep", trong: "Chưa có nguồn nào. Thả bảng giá, danh sách khách, mẫu thư vào đây, Zero tra ở đó trước khi nói một con số." }),
+    phan("Nguồn", mv.nguon, dong, { tong: mv.so.nguon, bt: "tep", tren: mv.lay_so.length > 0 && h("ul", { class: "mv-so" }, mv.lay_so.map(dongSo)), trong: mv.lay_so.length ? "" : "Chưa có nguồn nào. Thả bảng giá, danh sách khách, mẫu thư vào đây, Zero tra ở đó trước khi nói một con số." }),
     phan("Đã làm ra", mv.da_lam, dong, { tong: mv.so.da_lam, bt: "xong", trong: "Chưa có gì. Báo giá, thư, bảng tính Zero làm cho việc này sẽ nằm ở đây.", nut: h("a", { class: "nut-chu", href: "#/da-gui" }, "Thư đã gửi") }),
     mv.khac.length > 0 && phan("Tệp khác", mv.khac, dong, { tong: mv.so.khac, bt: "tep" }),
     oQuyDinh,
@@ -142,8 +145,8 @@ export async function trangDaGui(goc) {
   if (!r.ds.length) return goc.append(conTrong("Chưa có gì ra khỏi máy. Thư, lịch, ghi chú Zero gửi đi ở ứng dụng khác sẽ được ghi lại ở đây."));
   ul.append(...r.ds.map((v) => {
     const [chu, mau] = v.gui && v.tinh_trang === "tra" ? ["Đã gửi", "tot"] : RA_SAO[v.tinh_trang], tieu = tieuCua(v.vao);
-    return Object.assign(h("li", { class: "the-kinh" }, h("details", {}, h("summary", {}, h("span", { class: "mv-gui-ten" }, h("strong", {}, v.nhan.join(", ") || v.ten), h("span", { class: "nho mot-dong" }, tieu || v.nho)), h("span", { class: "huy " + mau }, chu), h("time", { class: "nho" }, ngayGio(v.luc.replace(" ", "T"), { gon: true }))),
-      veThamSo(v.vao), GIAI[v.tinh_trang] && h("p", { class: "nho" }, GIAI[v.tinh_trang]), v.tra && h("p", { class: "nho" }, "Ứng dụng trả lời: ", v.tra), v.nho && h("p", { class: "nho" }, `Lúc đó ${v.ai || anh()} nhờ: "${v.nho}"`)))
+    return Object.assign(h("li", { class: "the-kinh" }, h("details", {}, h("summary", {}, h("span", { class: "mv-gui-ten" }, h("strong", {}, v.nhan.join(", ") || v.ten), h("span", { class: "nho mot-dong" }, tieu || v.nho.replace(/^(Việc hẹn giờ "[^"]*").*/s, "$1"))), h("span", { class: "huy " + mau }, chu), h("time", { class: "nho" }, ngayGio(v.luc.replace(" ", "T"), { gon: true }))),
+      veThamSo(v.vao), GIAI[v.tinh_trang] && h("p", { class: "nho" }, GIAI[v.tinh_trang]), v.tra && h("p", { class: "nho" }, "Ứng dụng trả lời: ", v.tra), v.nho && h("p", { class: "nho" }, /^Việc hẹn giờ "/.test(v.nho) ? v.nho.match(/^Việc hẹn giờ "[^"]*"/)[0] : `Lúc đó ${v.ai || anh()} nhờ: "${v.nho}"`)))
       , { tim: thuong([v.nhan, v.ten, v.nho, JSON.stringify(v.vao)].join(" ")) });
   }));
   goc.append(h("div", { class: "kd-dau" }, o), ul);

@@ -61,7 +61,7 @@ def test_sua_bang_explorer_thi_lan_mo_sau_trang_doi_theo(cay):
 
 
 def test_tao_doi_ten_mang_chi_dung_hai_dong(cay):
-    assert cay.goi("POST", "/api/mang-viec", ten="Nhập hàng: Đà Nẵng", khi_nao="đặt hàng xưởng") == {"duong": "nhap-hang-da-nang"}
+    assert cay.goi("POST", "/api/mang-viec", ten="Nhập hàng: Đà Nẵng", khi_nao="đặt hàng xưởng") == {"duong": "_du-an/nhap-hang-da-nang"}
     cay.goi("POST", "/api/mang-viec", 409, ten="Nhập hàng: Đà Nẵng")
     (cay.v / "ban-hang/QUY-DINH.md").write_bytes(QD.replace("\n", "\r\n").encode())
     assert cay.http.patch("/api/mang-viec", json={"duong": "ban-hang", "ten": "Bán hàng online", "khi_nao": "chốt đơn"}).status_code == 200
@@ -222,7 +222,7 @@ def test_goi_mang_quy_dinh_hay_hong_giua_chung_thi_khong_de_lai_gi(cay):
 
 
 def test_ten_mang_trung_ten_cua_may_va_tep_bi_khoa_khong_lam_hong_trang(cay, monkeypatch):
-    assert cay.goi("POST", "/api/mang-viec", ten="Lưu trữ")["duong"] == "luu-tru-viec" and "Lưu trữ" in {m["ten"] for m in _mang(cay)["mang"]}
+    assert cay.goi("POST", "/api/mang-viec", ten="Lưu trữ")["duong"] == "_du-an/luu-tru-viec" and "Lưu trữ" in {m["ten"] for m in _mang(cay)["mang"]}
     that = tep.doc_chu
     monkeypatch.setattr(tep, "doc_chu", lambda p: (_ for _ in ()).throw(PermissionError()) if "ban-hang" in str(p) else that(p))
     assert "Ban hang" in {m["ten"] for m in _mang(cay)["mang"]} and _mang(cay, "ban-hang")["cach_lam"]
@@ -272,3 +272,95 @@ def test_thung_rac_goi_mang_viec_bang_ten_nguoi_dat(cay, p):  # noqa: F811
     cay.http.post("/api/tep/xoa", json={"duong": ["ban-hang"]})
     p.goto("/#/tep/" + ":rac".replace(":", "%3A"))
     expect(p.locator(".tep-rac").first).to_contain_text("Bán hàng")
+
+
+# ---------- cách sắp của harness 30/12/2026: việc nằm trong _du-an, mục Nguồn chỉ chỗ lấy số ----------
+def test_viec_trong_du_an_bay_nguon_da_lam_va_cho_lay_so(tl, p):  # noqa: F811
+    v = tl.v
+    for d, chu in {"_du-lieu/02 Giá/bang-gia.csv": "Ghế,1", "_du-an/bao-gia/QUY-DINH.md": "# Báo giá\nKhi nào: khách hỏi giá\n\n- Hiệu lực 15 ngày.\n\n## Nguồn\n- Giá bán: `_du-lieu/02 Giá/bang-gia.csv`, bản từ 01/12/2026\n"
+                   "- Tồn kho: ứng dụng `Google Drive`, bảng Kho\n- Không dùng: `_du-lieu/gia-cu.csv`, đã hết hạn\n- Khách: `_du-lieu/khach.csv`\n",
+                   "_du-an/bao-gia/an-phat.docx": "x", "_du-an/bao-gia/2026/le.docx": "x", "_du-an/bao-gia/_du-lieu/rieng.csv": "a", "_du-an/_MUC-LUC.md": "<!-- Máy tự viết -->"}.items():
+        (v / d).parent.mkdir(parents=True, exist_ok=True)
+        (v / d).write_text(chu, "utf-8")
+    m = tl.goi("GET", "/api/mang-viec?duong=_du-an/bao-gia")
+    assert (m["ten_mang"], [x["duong"] for x in m["nguon"]], sorted(x["duong"] for x in m["da_lam"]), m["khac"]) == ("Báo giá", ["_du-an/bao-gia/_du-lieu/rieng.csv"], ["_du-an/bao-gia/2026/le.docx", "_du-an/bao-gia/an-phat.docx"], [])
+    assert [(x["nhan"], x["ten"], x["duong"], x["con"], x["mat"], x["khong"]) for x in m["lay_so"]] == [
+        ("Giá bán", "bang-gia.csv", "_du-lieu/02 Giá/bang-gia.csv", "bản từ 01/12/2026", False, False), ("Tồn kho", "", "", "ứng dụng Google Drive, bảng Kho", False, False),
+        ("Không dùng", "gia-cu.csv", "", "đã hết hạn", True, True), ("Khách", "khach.csv", "", "", True, False)]
+    dau = tl.goi("GET", "/api/mang-viec")
+    assert next(x for x in dau["mang"] if x["duong"] == "_du-an/bao-gia")["quy_dinh"] == 1 and not any("_MUC-LUC" in x["duong"] for k in ("chua_xep", "da_lam", "nguon") for x in dau[k])
+    p.goto("/#/tep/_du-an/bao-gia")
+    khoi = p.get_by_role("region", name="Nguồn", exact=True)
+    expect(khoi.get_by_role("link", name="bang-gia.csv")).to_be_visible()
+    expect(khoi.get_by_text("Không thấy tệp này nữa")).to_have_count(1)
+    expect(p.get_by_role("region", name="Quy định").get_by_text("Giá bán")).to_have_count(0)
+
+
+def test_them_quy_dinh_nam_tren_muc_nguon(tl):
+    r = tl.goi("POST", "/api/mang-viec", ten="Vận chuyển", khi_nao="giao hàng")
+    assert r["duong"] == "_du-an/van-chuyen"
+    q = tl.v / "_du-an/van-chuyen/QUY-DINH.md"
+    q.write_text(q.read_text("utf-8") + "- Phí: `_du-lieu/phi.csv`\n", "utf-8")
+    for chu in ("Giao trong tuần.", "Gọi trước khi giao."):
+        tl.goi("POST", "/api/quy-dinh", tep="_du-an/van-chuyen/QUY-DINH.md", chu=chu, cam=[])
+    assert q.read_text("utf-8") == "# Vận chuyển\nKhi nào: giao hàng\n\n- Giao trong tuần.\n- Gọi trước khi giao.\n\n## Nguồn\n- Phí: `_du-lieu/phi.csv`\n"
+    nhom = next(n for n in tl.goi("GET", "/api/quy-dinh")["nhom"] if n["cho"] == "_du-an/van-chuyen")
+    assert [d["chu"] for d in nhom["dong"]] == ["Giao trong tuần.", "Gọi trước khi giao."]
+
+
+def test_xoa_viec_trong_du_an_bang_explorer_thi_ke_mot_dong(tl):
+    import shutil
+    from zero import chu_nha
+    c = chu_nha.cua(tl.v.parent)
+    (tl.v / "_du-an/mua-hang").mkdir(parents=True)
+    (tl.v / "_du-an/mua-hang/QUY-DINH.md").write_text("# Mua hàng\n\n- A.\n", "utf-8")
+    (tl.v / "_du-an/mua-hang/don.txt").write_text("đơn", "utf-8")
+    c.chup("có")
+    shutil.rmtree(tl.v / "_du-an/mua-hang")
+    assert [(x["ten"], x["so"], x["mang"]) for x in tl.goi("GET", "/api/tep/mat") if "mua-hang" in x["duong"]] == [("Mua hàng", 2, True)]
+    tl.http.post("/api/tep/mat/lay-lai", json={"duong": "_du-an/mua-hang"})
+    assert (tl.v / "_du-an/mua-hang/don.txt").is_file()
+
+
+def test_doi_ten_nguon_bang_explorer_thi_mo_trang_la_thay_ten_moi(tl, p):  # noqa: F811
+    from zero import chu_nha
+    for d, chu in {"_du-lieu/giá thuê.csv": "Bàn,90000", "_du-an/thue-ban/QUY-DINH.md": "# Thuê bàn\nKhi nào: thuê\n\n## Nguồn\n- Giá thuê: `_du-lieu/giá thuê.csv`\n"}.items():
+        (tl.v / d).parent.mkdir(parents=True, exist_ok=True)
+        (tl.v / d).write_text(chu, "utf-8")
+    chu_nha.cua(tl.v.parent).chup("trước khi đổi tên")
+    (tl.v / "_du-lieu/giá thuê.csv").rename(tl.v / "_du-lieu/giá thuê 2027.csv")
+    [x] = tl.goi("GET", "/api/mang-viec?duong=_du-an/thue-ban")["lay_so"]
+    assert (x["ten"], x["mat"]) == ("giá thuê 2027.csv", False)
+    p.goto("/#/tep/_du-an/thue-ban")
+    duong = p.get_by_role("navigation", name="Đang ở")
+    expect(duong.get_by_role("link", name="Tài liệu")).to_be_visible()
+    expect(duong.get_by_text("Đã làm ra")).to_have_count(0)
+
+
+def test_lay_lai_quy_dinh_cu_thi_giu_muc_nguon_dang_co(tl):
+    q = tl.v / "_du-an/nguon-hang/QUY-DINH.md"
+    q.parent.mkdir(parents=True)
+    from zero import chu_nha
+    c = chu_nha.cua(tl.v.parent)
+    q.write_text("# Nguồn hàng\nKhi nào: nhập\n\n- Hỏi hai nơi.\n- Trả sau.\n", "utf-8")
+    c.chup("cũ")
+    q.write_text("# Nguồn hàng\nKhi nào: nhập\n\n- Hỏi hai nơi.\n\n## Nguồn\n- `_du-lieu/phi.csv`: phí giao\n- **Giá**: `_du-lieu/a.csv` và `_du-lieu/b.csv`\n---\n", "utf-8")
+    nhom = next(n for n in tl.goi("GET", "/api/quy-dinh")["nhom"] if n["cho"] == "_du-an/nguon-hang")
+    assert [d["chu"] for d in nhom["dong"]] == ["Hỏi hai nơi."], "tiêu đề Nguồn hàng không phải mục Nguồn"
+    assert [(x["nhan"], x["ten"], x["con"], x["mat"]) for x in tl.goi("GET", "/api/mang-viec?duong=_du-an/nguon-hang")["lay_so"]] == [("phí giao", "phi.csv", "", True), ("Giá", "a.csv", "và b.csv", True)]
+    [ban] = tl.goi("GET", "/api/quy-dinh/ban?tep=_du-an/nguon-hang/QUY-DINH.md")
+    assert tl.http.post("/api/quy-dinh/ban", json={"tep": "_du-an/nguon-hang/QUY-DINH.md", "ma": ban["ma"]}).status_code == 200
+    chu = q.read_text("utf-8")
+    assert "- Trả sau.\n\n## Nguồn\n- `_du-lieu/phi.csv`" in chu
+
+
+def test_chuyen_tep_va_ten_cho_theo_cach_sap_moi(tl, p):  # noqa: F811
+    tl.goi("POST", "/api/mang-viec", ten="Tuyển người")
+    (tl.v / "_du-an/tuyen-nguoi/tin tuyển.docx").write_text("x", "utf-8")
+    tl.goi("POST", "/api/mang-viec", ten="Đào tạo")
+    p.goto("/#/tep/_du-an/tuyen-nguoi")
+    p.get_by_role("button", name="Tuỳ chọn cho tin tuyển.docx").click()
+    p.get_by_role("menuitem", name="Chuyển").click()
+    p.get_by_role("dialog").get_by_role("button", name="Đào tạo", exact=True).click()
+    expect(p.get_by_text("Đã chuyển vào Đào tạo.")).to_be_visible()
+    assert (tl.v / "_du-an/dao-tao/tin tuyển.docx").is_file()

@@ -43,12 +43,12 @@ GHI = [
     _cc("write_doc", "Tạo hay viết thêm tệp Word .docx từ markdown: tiêu đề, đậm, nghiêng, gạch đầu dòng, bảng. Trả về nội dung đọc lại từ đĩa.", ["path", "content"], path="Đường dẫn tệp .docx.", content="Nội dung, viết bằng markdown.", mode=_van_ban["che_do"]),
 ]
 RUN = _cc("run", "Chạy một đoạn Python: tính toán, xử lý nhiều tệp, vẽ biểu đồ, làm PDF. Có openpyxl, python-docx, python-pptx, reportlab, matplotlib, pypdf. Không có mạng. Đọc tài liệu qua biến VIEC có sẵn, như open(VIEC / 'ban-hang/_du-lieu/gia.csv'). "
-          "Tài liệu chỉ đọc được. Muốn tạo hay sửa tệp thì lưu theo đường dẫn tương đối, như wb.save('ban-hang/_du-an/bao-gia.xlsx') sau khi os.makedirs: chạy xong không lỗi thì tệp được chép vào đúng đường dẫn đó trong thư mục làm việc. In kết quả bằng print.",
+          "Tài liệu chỉ đọc được. Muốn tạo hay sửa tệp thì lưu theo đường dẫn tương đối, như wb.save('_du-an/bao-gia/bao-gia-an-phat.xlsx') sau khi os.makedirs: chạy xong không lỗi thì tệp được chép vào đúng đường dẫn đó trong thư mục làm việc. In kết quả bằng print.",
           ["description", "code"], description="Vài chữ tiếng Việt nói đoạn này làm gì, người dùng đọc được: Soạn báo giá cho anh Minh.", code="Đoạn Python trọn vẹn.")
 WEB = _cc("fetch_url", "Mở một trang web và đọc chữ trên trang. Chỉ mở địa chỉ người dùng đưa, hay địa chỉ có trong kết quả tìm và trang vừa đọc. Địa chỉ khác thì người dùng phải bấm cho phép.", ["url"], url="Địa chỉ đầy đủ, bắt đầu bằng https://")
 SO = [
     _cc("sent_log", "Tra sổ: đã gửi, đã tạo gì ở ngoài, kèm nguyên văn máy chủ trả lời. Đây là lệnh `../canh-giu/so`. Hỏi gửi chưa, gửi gì cho ai thì tra ở đây trước khi trả lời.", [], query="Từ khoá, không cần dấu.",
-        talks={"type": "boolean", "description": "true: tra các lần nhờ trước và câu trả lời, thay cho việc đã gửi."}),
+        talks={"type": "boolean", "description": "true: tra các lần nhờ trước và câu trả lời, thay cho việc đã gửi."}, full={"type": "boolean", "description": "Đi với talks. true: câu trả lời in nguyên văn."}),
     _cc("old_versions", "Các bản cũ của một tệp, kể cả đã xoá, và đưa một bản về chỗ cũ. Đây là lệnh `../canh-giu/lay-lai`.", [], name="Tên tệp để tìm bản cũ.", version="Mã bản muốn đưa về, lấy từ danh sách.", path="Đường dẫn đúng như trong danh sách, đi cùng version."),
     _cc("agent", "Giao một phần việc cho một agent phụ và đợi kết quả: đọc nhiều tệp, hay soi lại việc vừa làm bằng con mắt khác. Nó không gửi gì ra ngoài được. Gọi nhiều lần cùng lúc được.", ["description", "task"], description="Vài chữ tiếng Việt, người dùng đọc được: Soát lại số trong báo giá.", task="Lời giao trọn vẹn: mục tiêu, phần việc, cách kiểm, chỗ ghi. Nó không thấy cuộc trò chuyện này."),
 ]
@@ -363,7 +363,7 @@ class HopNha(Hop):
         return bool(url) and any(url.rstrip("/") in c for c in cu)
 
     def _sent_log(self, a: dict) -> str:
-        return self.canh.xem_so(a.get("query") or "", chuyen=bool(a.get("talks")))
+        return self.canh.xem_so(a.get("query") or "", chuyen=bool(a.get("talks")), day_du=bool(a.get("full")))
 
     def _old_versions(self, a: dict) -> str:
         if not a.get("version"):

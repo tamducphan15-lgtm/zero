@@ -277,6 +277,7 @@ def test_su_kien_cau_mau_mo_dung_loai_va_loc_theo_bat_tat(p, tam):  # noqa: F811
     expect(p.get_by_label("Địa chỉ trang")).to_be_focused()
     p.keyboard.press("Escape")
     p.get_by_role("button", name="Thêm nơi báo tin").click()
+    p.get_by_role("radiogroup", name="loai").get_by_text("Dịch vụ khác gọi vào").click()
     p.get_by_label("Tên", exact=True).fill("Đơn mới")
     p.get_by_text("Chỉ báo cho tôi").click()
     p.get_by_role("button", name="Tạo địa chỉ").click()

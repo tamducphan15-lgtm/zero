@@ -53,15 +53,15 @@ const baoDoiTen = (r, hoanTac) => bao([`Đã đổi tên thành "${tenTep(r.duon
 
 export async function chuyenCho(ds, xong) {
   let moi;
-  const mang = cacMang(), phan = ds.every((d) => d.includes("_du-an/")) ? "_du-an" : "_du-lieu"; // thư mục trợ lý: chọn mảng việc là đủ, nguồn vẫn là nguồn, thứ đã làm vẫn là thứ đã làm
-  try { moi = mang ? [...mang.map((m) => m + "/" + phan), phan] : ["", ...await lay("/tep/thu-muc")].filter((t) => !ds.some((d) => t === d || t.startsWith(d + "/"))); } catch (e) { return baoLoi(e); }
+  const mang = cacMang(), daLam = ds.every((d) => /(^|\/)_du-an\//.test(d) && !d.includes("/_du-lieu/")); // thư mục trợ lý: chọn mảng việc là đủ, nguồn vẫn là nguồn, thứ đã làm vẫn là thứ đã làm
+  try { moi = mang ? (daLam ? mang.map((m) => (m.startsWith("_du-an/") ? m : m + "/_du-an")) : [...mang.map((m) => m + "/_du-lieu"), "_du-lieu"]) : ["", ...await lay("/tep/thu-muc")].filter((t) => !ds.some((d) => t === d || t.startsWith(d + "/"))); } catch (e) { return baoLoi(e); }
   const loc = h("input", { type: "search", placeholder: mang ? "Tìm mảng việc" : "Tìm thư mục", "aria-label": mang ? "Tìm mảng việc" : "Tìm thư mục", oninput: ve }), ul = h("ul", { class: "tep-chon" });
   const d = hop(ds.length === 1 ? `Chuyển ${tenTep(ds[0])} tới` : `Chuyển ${ds.length} món tới`, loc, ul);
   function ve() {
     const tu = thuong(loc.value.trim());
     ul.replaceChildren(...moi.filter((t) => thuong(t + " " + tenCho(t)).includes(tu)).slice(0, 300).map((t) => h("li", {}, h("button", { type: "button", disabled: ds.every((x) => chaCua(x) === t), onclick: async () => {
       try { const r = await goi("POST", "/tep/chuyen", { duong: ds, toi: t }); d.close(); bao(`Đã chuyển vào ${t ? tenCho(t) : "Tệp"}.`); xong(r.duong[0]); } catch (e) { baoLoi(e); }
-    } }, bieu("thu_muc"), t === phan && mang ? "Dùng chung cho mọi việc" : t ? tenCho(t) : "Tệp (ngoài cùng)"))));
+    } }, bieu("thu_muc"), t === "_du-lieu" && mang ? "Dùng chung cho mọi việc" : t ? tenCho(t) : "Tệp (ngoài cùng)"))));
   }
   ve();
 }

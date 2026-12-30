@@ -464,7 +464,7 @@ class Bot:
         for d in kho.doc(self.bo_nao, """SELECT d.chat, d.so, d.tin_tg, t.*, h.nguoi FROM tg_di d JOIN the t ON t.ma=d.khoa JOIN hoi_thoai h ON h.ma=t.hoi_thoai
                 WHERE d.loai='the' AND d.con_nut=1 AND (t.trang_thai NOT IN ('cho', 'cho_muon') OR t.trang_thai='cho_muon' AND t.luc<?)""", luot.moc_the()):
             ten = (nguoi.theo_ma(d["nguoi"]) or {"ten": ""})["ten"]
-            await self._sua_tin(d["chat"], d["tin_tg"], chu_tg.the(d["nhan"], json.loads(d["tham_so"]))[-1] + chu_tg.da_bam(d["trang_thai"], ten, d["bam_luc"]))
+            await self._sua_tin(d["chat"], d["tin_tg"], chu_tg.the(d["nhan"], json.loads(d["tham_so"]), d["can_cu"])[-1] + chu_tg.da_bam(d["trang_thai"], ten, d["bam_luc"]))
             kho.ghi(self.bo_nao, "UPDATE tg_di SET con_nut=0 WHERE so=?", d["so"])
         for d in kho.doc(self.bo_nao, "SELECT * FROM tg_di WHERE loai='tra' AND con_nut>=?", XEM_NHO):
             await self._them_da_nho(d)
@@ -598,7 +598,7 @@ class Bot:
             return self._het(d)
         from .mang import the_gui
         ts = json.loads(t["tham_so"])
-        (*dau, cuoi), dong_y = chu_tg.the(t["nhan"], ts), "Gửi" if the_gui.o_chu(t["cong_cu"], ts, t["nhan"]) else "Đồng ý"  # đúng chữ nút trên trang, vì câu trả lời gọi nút theo tên đó
+        (*dau, cuoi), dong_y = chu_tg.the(t["nhan"], ts, t["can_cu"]), "Gửi" if the_gui.o_chu(t["cong_cu"], ts, t["nhan"]) else "Đồng ý"  # đúng chữ nút trên trang, vì câu trả lời gọi nút theo tên đó
 
         async def tin_cuoi():
             ma = await self.noi(d["chat"], cuoi, [[(dong_y, f"t:{t['ma']}:1"), ("Không", f"t:{t['ma']}:0")]])

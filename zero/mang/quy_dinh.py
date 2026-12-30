@@ -59,7 +59,7 @@ def xem(n: dict = Depends(ai), b: str = Depends(bo)):
         if chung:
             trong_nha = next((d.split(":", 1)[-1].strip("* \r\n") for d in dong if _la_nha(d)), "")
         ten = "Mọi việc" if chung else thu_muc.ten_mang(p.parent)
-        nhom.append({"tep": p.relative_to(goc).as_posix(), "ten": ten, "cho": "" if chung else p.parent.relative_to(goc).as_posix(), "dong": [_ra(i, d) for i, d in enumerate(dong) if d.startswith("- ") and not (chung and _la_nha(d))]})
+        nhom.append({"tep": p.relative_to(goc).as_posix(), "ten": ten, "cho": "" if chung else p.parent.relative_to(goc).as_posix(), "dong": [_ra(i, dong[i]) for i in thu_muc.tach_nguon(dong)[0] if not (chung and _la_nha(dong[i]))]})
     cu = [{"ma": q["ma"], "chu": f"{q['khi_nao']}: {q['dung_la']}"} for q in hoc.danh_sach(b, n["ma"]) if q["bat"]]
     return {"nhom": nhom, "trong_nha": trong_nha, "cu": cu}
 
@@ -75,17 +75,21 @@ def _khoa_hong(dong: str) -> bool:
     return True
 
 
+def _cac_dong(dong: list[str]) -> tuple[str, ...]:
+    return tuple(dong[i].strip() for i in thu_muc.tach_nguon(dong)[0])
+
+
 @router.get("/ban")
 def cac_ban(tep: str, nha: Path = Depends(_nha)):
     """[{ma, luc, dong}] các bản trước của một tệp quy định, mới trước, chỉ bản có nội dung khác bản đang dùng."""
     p = hop_nha.that(nha, tep, ghi=True)
     if not hop_nha.la_quy_dinh(p):
         raise Loi("Đây không phải tệp quy định.")
-    c, ra, da = chu_nha.cua(nha), [], {tuple(d.strip() for d in _doc(p)[0] if d.startswith("- "))}
+    c, ra, da = chu_nha.cua(nha), [], {_cac_dong(_doc(p)[0])}
     c.chup("xem các bản trước của quy định")
     for b in c.cac_ban([p.relative_to(kho.that(nha / "cong-viec")).as_posix()]):
         chu = (c.doc_theo_dau([b["dau"]]).get(b["dau"]) or b"").decode("utf-8-sig", "replace")
-        dong = tuple(d.strip() for d in chu.splitlines() if d.startswith("- "))
+        dong = _cac_dong(chu.splitlines())
         if dong and dong not in da:
             da.add(dong)
             ra.append({"ma": b["ma"], "luc": b["luc"], "dong": [_ra(0, d)["chu"] for d in dong]})
@@ -101,8 +105,23 @@ def ve_ban(tep: str = can(), ma: str = can(), nha: Path = Depends(_nha), b: str 
     with ghi_chu.khoa_ghi[b]:
         chu_nha.cua(nha).chup("lấy lại quy định trên trang")
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(tho)
+        p.write_bytes(_giu_nguon(tho.decode("utf-8-sig", "replace"), p) if p.is_file() else tho)
     return {}
+
+
+def _giu_nguon(cu: str, p: Path) -> bytes:
+    """Trang chỉ bày các dòng quy định, nên lấy lại bản cũ thì mục Nguồn vẫn là của bản đang dùng."""
+    def chia(dong: list[str]) -> tuple[list[str], list[str], list[str]]:
+        dau = thu_muc.tach_nguon(dong)[2]
+        if dau is None:
+            return dong, [], []
+        het = next((i for i in range(dau + 1, len(dong)) if dong[i].startswith("#")), len(dong))
+        return dong[:dau], dong[dau:het], dong[het:]
+    nay, ma = _doc(p)
+    (tren, _, duoi), nguon = chia(cu.splitlines(keepends=True)), chia(nay)[1]
+    if nguon and tren and not tren[-1].endswith("\n"):
+        tren = [*tren[:-1], tren[-1] + "\n"]
+    return mang_tep.chu_ra_byte("".join([*tren, *(["\n"] if nguon and tren and tren[-1].strip() else []), *nguon, *duoi]), ma)
 
 
 def _viet(chu: str, cam: list[str] | None) -> str:
@@ -144,7 +163,13 @@ def them(tep: str = can(), chu: str = can(), cam: list[str] | None = tuy(), nha:
         duoi = "\r\n" if any(d.endswith("\r\n") for d in dong) else "\n"
         if dong and not dong[-1].endswith("\n"):
             dong[-1] += duoi
-        dong.append(moi + duoi)
+        cho = dau = thu_muc.tach_nguon(dong)[2]
+        if dau is None:
+            return dong.append(moi + duoi)
+        while cho and not dong[cho - 1].strip():
+            cho -= 1
+        them_ = [moi + duoi] if cho and dong[cho - 1].startswith("- ") else [duoi, moi + duoi]  # quy định nằm trên mục Nguồn, không nối vào cuối tệp
+        dong[cho:cho] = them_ + ([duoi] if cho == dau else [])
     _ghi(nha, b, tep, doi)
     return {}
 

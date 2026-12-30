@@ -374,4 +374,4 @@ def test_mat_quy_dinh_thi_bao_chuong_dung_mot_lan(n):
 
 
 def test_ten_mang_trung_ten_phan_canh_van_tao_duoc(n):
-    assert n.goi("POST", "/api/mang-viec", ten="Canh giữ")["duong"] == "canh-giu-viec"
+    assert n.goi("POST", "/api/mang-viec", ten="Canh giữ")["duong"] == "_du-an/canh-giu-viec"

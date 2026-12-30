@@ -2,4 +2,39 @@
 # Mở trợ lý. Biểu tượng "Tro ly" ngoài màn hình gọi tệp này.
 export PATH="$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/../cong-viec" || { read -rp "Không thấy folder cong-viec. Bạn có đổi tên nó không? Đổi lại rồi mở lần nữa. Nhấn Enter."; exit 1; }
-exec claude
+
+da_tin() { python3 -I - "$(pwd -P)" <<'E' 2>/dev/null
+import json, os, pathlib, sys
+goc, day = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~"), pathlib.Path(sys.argv[1])
+viec = json.load(open(os.path.join(goc, ".claude.json"))).get("projects", {})
+sys.exit(not any(viec.get(str(p), {}).get("hasTrustDialogAccepted") for p in [day, *day.parents]))
+E
+}
+
+while ! da_tin; do
+  cat <<'E'
+
+=== LẦN ĐẦU MỞ TRỢ LÝ ===
+Máy sẽ hỏi vài câu bằng tiếng Anh, có thể thiếu câu nào đó:
+
+  1. Choose the text style      Nhấn Enter.
+  2. Login                      Nhấn Enter, đăng nhập Claude trong trình duyệt, rồi quay lại đây.
+  3. Security notes             Nhấn Enter.
+  4. Trust this folder?         Hỏi bạn có tin folder của trợ lý không. ĐỪNG nhấn Enter ngay, vì đang chọn sẵn "No, exit".
+                                Đồng ý thì nhấn phím mũi tên XUỐNG để chọn "Yes, I trust this folder", rồi Enter.
+
+Khi làm việc, có lúc máy hỏi "Do you want to proceed?":
+  1. Yes                        Đồng ý lần này.
+  2. ... don't ask again        Từ nay không hỏi nữa. Đừng chọn khi đang gửi thư.
+  3. No, hoặc phím Esc          Không đồng ý.
+
+E
+  read -rp "Đọc xong thì nhấn Enter để mở. " || exit 1
+  claude && exit
+  da_tin && break
+  echo; read -rp "Trợ lý chưa mở được vì folder chưa được chọn tin tưởng. Nhấn Enter để thử lại, hoặc đóng cửa sổ này. " || exit 1
+done
+claude
+ma=$?
+[ $ma = 0 ] || read -rp "Trợ lý dừng bất thường (mã $ma). Chụp màn hình nếu cần nhờ người xem. Nhấn Enter để đóng."
+exit $ma

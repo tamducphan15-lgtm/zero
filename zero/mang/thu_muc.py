@@ -4,6 +4,7 @@ Tới khi bỏ hẳn cách cũ, chỉ ai có `bat` trong `tl_moi` mới chạy k
 import asyncio
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -54,6 +55,30 @@ def doc(p: Path) -> str:
         return tep.doc_chu(p)[0]
     except OSError:
         return ""
+
+
+def goc_viec(duong: str) -> str:
+    """Mảng việc ngoài cùng chứa đường dẫn này: `_du-an/<việc>`, hay một thư mục ở gốc như cách sắp trước 30/12/2026. Trống là không thuộc mảng nào."""
+    phan = duong.split("/")
+    n = 2 if phan[0] == "_du-an" else 1
+    return "/".join(phan[:n]) if len(phan) > n and phan[n - 1][0] not in "._" else ""
+
+
+_NGUON = re.compile(r"##+[ \t]*nguồn[ \t]*:?\s*$", re.I)  # cùng luật với `DAU_NGUON` của lớp canh
+
+
+def tach_nguon(dong: list[str]) -> tuple[list[int], list[int], int | None]:
+    """Một tệp quy định gồm gì: số thứ tự các dòng quy định, các dòng trong mục `## Nguồn`, và chỗ mục đó bắt đầu."""
+    qd, nguon, dau, trong = [], [], None, False
+    for i, d in enumerate(dong):
+        if d.startswith("#"):
+            trong = bool(_NGUON.match(d))
+            dau = i if trong and dau is None else dau
+        elif trong and re.match(r"\s*[-*]\s+\S", d):
+            nguon.append(i)
+        elif not trong and d.startswith("- "):
+            qd.append(i)
+    return qd, nguon, dau
 
 
 def ten_mang(p: Path) -> str:

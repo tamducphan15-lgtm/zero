@@ -129,10 +129,11 @@ def test_ung_dung_moi_noi_van_gui_luon_cho_nguoi_trong_nha_nguoi_ngoai_thi_hoi(n
 def test_bam_muon_tren_telegram_thi_gui_dung_mot_lan(nen, gio, may, monkeypatch):  # noqa: F811
     monkeypatch.setattr(luot, "DOI_NEN", 0.3)
     may.da_xem = may.tin()[-1]["message_id"]
-    v = gio.dat(GUI % (KHACH, "bấm muộn"))
+    v = gio.dat("goi mcp__thu__send_email " + json.dumps({"to": KHACH, "subject": "Nhắc", "body": "bấm muộn", "attachments": ["_du-an/bao-gia/báo giá.docx"]}, ensure_ascii=False), ten="Nhắc khách")
     nen.goi("POST", f"/api/viec/{v['ma']}/chay")
     assert gio.cho(v["ma"])["gan_nhat"]["trang_thai"] == "xong" and not _so(nen, "bấm muộn")[0]["tinh_trang"] == "tra"
     t = may.tra("bấm muộn")
+    assert "Tệp kèm:\nbáo giá.docx" in t["chu"] and "_du-an" not in t["chu"] and "Nên biết trước khi bấm" in t["chu"], "thẻ trên điện thoại nói đủ như thẻ trên trang"
     may.bam(t, "Gửi" if any(n["text"] == "Gửi" for h in t["nut"] for n in h) else "Đồng ý")
     doi(lambda: [v for v in _so(nen, "bấm muộn") if v["tinh_trang"] == "tra"])
     assert len([v for v in _so(nen, "bấm muộn") if v["tinh_trang"] == "tra"]) == 1
@@ -159,7 +160,25 @@ def test_trang_viec_noi_dung_luat_moi_khong_con_nam_lan(nen, gio, p):  # noqa: F
     v = gio.dat("noi xong", ten="Nhắc khách", gui_cho="khach")
     p.goto(f"/#/viec/{v['ma']}")
     p.get_by_role("button", name="Sửa").first.click()
-    expect(p.get_by_text("Gửi cho người khác thì Zero soạn")).to_be_visible()
+    expect(p.get_by_text("Người trong nhà thì gửi luôn, người ngoài thì hỏi trước.").last).to_be_visible()
+    expect(p.get_by_label("Có gửi chữ cho ai khác không")).to_be_hidden()
     expect(p.get_by_text("5 lần")).to_have_count(0)
     expect(p.get_by_label("Ai làm")).to_be_hidden()
     expect(p.get_by_label("Quy trình")).to_be_hidden()
+
+
+def test_trang_da_gui_ke_ten_viec_khong_ke_loi_giao_dai(nen, gio, p):  # noqa: F811
+    v = gio.dat(GUI % (NHA, "Mẹ nhớ tưới cây"), ten="Nhắc mẹ tưới cây")
+    chay(gio, v, 1, bam=None)
+    p.goto("/#/da-gui")
+    dong = p.get_by_role("listitem").filter(has_text="Nhắc mẹ tưới cây").first
+    dong.locator("summary").click()
+    expect(dong.get_by_text("goi mcp__")).to_have_count(0)
+
+
+def test_them_noi_bao_tin_mac_dinh_la_trang_web_va_noi_truoc_khi_chua_mo_ra_mang(nen, p):  # noqa: F811
+    p.goto("/#/su-kien")
+    p.get_by_role("button", name="Thêm nơi báo tin").click()
+    expect(p.get_by_label("Địa chỉ trang")).to_be_visible()
+    p.get_by_role("radiogroup", name="loai").get_by_text("Dịch vụ khác gọi vào").click()
+    expect(p.get_by_text("Zero đang chỉ mở trên máy này")).to_be_visible()

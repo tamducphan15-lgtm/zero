@@ -20,7 +20,7 @@ def lan(tam):
 def ban_do(goc) -> dict:
     """Đồ của người dùng: mọi tệp trong cong-viec trừ phần mặc định."""
     v = goc / "cong-viec"
-    return {p.relative_to(v).as_posix(): p.read_bytes() for p in v.rglob("*") if p.is_file() and "mac-dinh" not in p.parts and p.name not in ("CLAUDE.md", "settings.json")}
+    return {p.relative_to(v).as_posix(): p.read_bytes() for p in v.rglob("*") if p.is_file() and p.name != "_MUC-LUC.md" and "mac-dinh" not in p.parts and p.name not in ("CLAUDE.md", "settings.json")}
 
 
 def test_bat_len_la_co_du_cay_ten_minh_va_lop_canh_chay(tam, lan):

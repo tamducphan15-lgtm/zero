@@ -484,7 +484,7 @@ def test_dong_y_tren_dien_thoai_thi_chay_dung_mot_lan(may):
     assert "đồng ý" in may.bam(t, "Đồng ý")["text"]
     may.tra("Kết quả: đã chạy")
     sau = doi(lambda: [x for x in may.tin() if x["message_id"] == t["message_id"] and not x["nut"]])[0]
-    assert "Tâm đã bấm Đồng ý" in sau["chu"] and "ảnh & <cũ>" in sau["chu"]
+    assert "Tâm đã đồng ý" in sau["chu"] and "ảnh & <cũ>" in sau["chu"]
     may.bam(t, "Đồng ý")  # bấm lại nút cũ
     may.yen()
     assert da_lam() == truoc + 1

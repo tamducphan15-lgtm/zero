@@ -57,6 +57,9 @@ def mo_luot(l, cau: str) -> str:
     if l.nha:
         from .mang import thu_muc  # mảng nạp sau
         thu_muc.giu(l.nha.name)
+        if l.lan:  # sổ và trang Đã gửi kể theo tên việc, lời giao dài do Zero viết chỉ để cổng biết địa chỉ nào là người dùng đưa
+            from . import theo_lich
+            cau = f'Việc hẹn giờ "{theo_lich.cua_lan(l.bo_nao, l.lan)["ten"]}": {cau}'
     l.vua_mo_phien = bool(l.nha) and not cua(l).da_mo(phien(l))
     try:
         chu = cua(l).mo_luot(phien(l), cau, quy_dinh(l), "" if l.chung else l.nguoi["ten"] if l.nha else l.nguoi["ma"])

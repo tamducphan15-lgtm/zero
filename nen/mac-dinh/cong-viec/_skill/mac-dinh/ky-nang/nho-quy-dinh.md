@@ -10,7 +10,7 @@
       - `[khoá: có "báo giá" thì phải có "hiệu lực 15 ngày"]`
    3. **Bắt được.** Thêm vào mục kiểm hoặc mục `Hay sai` trong tờ kiểm của việc đó.
    4. **Dặn.** Một dòng `- ...`, đọc riêng vẫn hiểu, kèm lý do nếu họ có nói. Đã dặn mà còn sai thì thêm một ví dụ sai vào chính dòng đó.
-3. Chỗ đặt: việc nào cần thì ở việc đó. Nhiều việc cùng cần thì ở gốc. Trái một quy định ở trên thì ghi `(thay cho: nguyên văn quy định cũ)`. Quy định ở trên ghi "tuyệt đối" thì không thay được, nói với họ.
+3. Chỗ đặt: việc nào cần thì ở việc đó. Nhiều việc cùng cần thì ở gốc. Dòng quy định nằm **trên** mục `## Nguồn`, đừng nối vào cuối tệp. Họ dặn lấy số ở tệp nào, hay đừng dùng tệp nào, thì đó là một dòng trong mục `## Nguồn`. Trái một quy định ở trên thì ghi `(thay cho: nguyên văn quy định cũ)`. Quy định ở trên ghi "tuyệt đối" thì không thay được, nói với họ.
 4. Có thời hạn thì ghi đủ ngày, tháng, năm, như `đến hết 31/12/2026`. Nhờ vậy máy tự báo khi qua ngày. Họ nói thiếu năm mà không rõ thì hỏi.
 5. Đã có quy định nói cùng chuyện thì sửa dòng đó, đừng thêm dòng thứ hai.
 6. Quy định do bạn tự nghĩ ra thì hỏi trước khi ghi. Người dùng dặn thì ghi luôn.

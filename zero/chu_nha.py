@@ -147,7 +147,7 @@ class ChuNha:
     def dong_luot(self, phien: str, tra_loi: str, cho_bam: list[str] = (), lan_hai: bool = True) -> str:
         """Câu trả lời đã viết xong. Trả về lý do phải viết tiếp, trống là được. `lan_hai`: đã bắt viết tiếp một lần rồi."""
         try:
-            ra = self.bao("Stop", phien, last_assistant_message=tra_loi, stop_hook_active=lan_hai, cho_bam=list(cho_bam))
+            ra = self.bao("Stop", phien, last_assistant_message=tra_loi, stop_hook_active=lan_hai, cho_bam=list(cho_bam), chua_thay=True)
         except Loi:
             return ""  # câu trả lời đã xong, lớp canh hỏng không được làm mất nó
         return json.loads(ra).get("reason", "") if ra else ""
@@ -156,14 +156,18 @@ class ChuNha:
         """Giữ lại thư mục như lúc này, trước khi người dùng sửa trên trang."""
         subprocess.run([sys.executable, "-B", str(self.nha / "canh-giu" / "canh.py"), "chup", vi], capture_output=True, timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)
 
+    def sua_nguon(self) -> None:
+        """Nguồn chỉ đổi tên, đổi chỗ thì harness sửa đường dẫn trong mục Nguồn ngay, không đợi lời nhờ sau."""
+        subprocess.run([sys.executable, "-B", str(self.nha / "canh-giu" / "canh.py"), "nguon"], capture_output=True, timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)
+
     # ---------- sổ ----------
     def _lenh(self, ten: str, *a: str) -> str:
         tep = self.nha / "canh-giu" / f"{ten}.py"  # chỉ Windows có đuôi .py, xem bộ cài
         r = subprocess.run([sys.executable, "-B", str(tep if tep.exists() else tep.with_suffix("")), *a], capture_output=True, timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)
         return (r.stdout + r.stderr).decode("utf-8", "replace").strip()
 
-    def xem_so(self, tu_khoa: str, chuyen: bool = False) -> str:
-        return self._lenh("so", *(["--chuyen"] if chuyen else []), *(t for t in tu_khoa.split() if not t.startswith("--")))
+    def xem_so(self, tu_khoa: str, chuyen: bool = False, day_du: bool = False) -> str:
+        return self._lenh("so", *(["--chuyen"] if chuyen else []), *(["--day-du"] if chuyen and day_du else []), *(t for t in tu_khoa.split() if not t.startswith("--")))
 
     def viec_ra_ngoai(self) -> list[dict]:
         """500 việc đã ra khỏi máy gần nhất, mới trước."""

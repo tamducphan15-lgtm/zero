@@ -55,7 +55,7 @@ const tenHien = (p) => TEN_HIEN[p] || p, choHien = (duong) => laMoi() ? tenCho(d
 function duongDi(duong, boCuoi) { // boCuoi: trang bên dưới đã có tên của chỗ này
   const phan = duong.split("/").filter(Boolean), bay = boCuoi ? phan.slice(0, -1) : phan, nhan = (p, i) => (laMoi() ? tenMuc(phan.slice(0, i + 1).join("/")) : tenHien(p));
   return h("nav", { class: "tep-duong", "aria-label": "Đang ở" }, h("a", { href: diaTrang("") }, boCuoi ? "‹ Tài liệu" : "Tài liệu"),
-    bay.map((p, i) => [h("span", { "aria-hidden": "true" }, "/"), boCuoi || i < phan.length - 1 ? h("a", { href: diaTrang(phan.slice(0, i + 1).join("/")) }, nhan(p, i)) : h("span", { "aria-current": "page" }, nhan(p, i))]));
+    bay.map((p, i) => laMoi() && !i && p === "_du-an" && phan.length > 1 ? null : [h("span", { "aria-hidden": "true" }, "/"), boCuoi || i < phan.length - 1 ? h("a", { href: diaTrang(phan.slice(0, i + 1).join("/")) }, nhan(p, i)) : h("span", { "aria-current": "page" }, nhan(p, i))]));
 }
 
 async function trangTep(goc) {

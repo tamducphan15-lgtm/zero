@@ -163,19 +163,26 @@ def lien_ket_tep(chu: str) -> list[str]:
 
 
 _TEN_O = {"command": "Lệnh", "description": "Mô tả", "file_path": "Tệp", "noi_dung": "Nội dung", "to": "Gửi cho", "subject": "Tiêu đề", "body": "Nội dung", "content": "Nội dung",
-          "message": "Nội dung", "text": "Nội dung"}
+          "message": "Nội dung", "text": "Nội dung", "cc": "Đồng gửi", "attachments": "Tệp kèm", "attachment": "Tệp kèm", "files": "Tệp kèm"}
 
 
-def the(nhan: str, tham_so: dict) -> list[str]:
-    """Thẻ hỏi: đủ mọi chữ sẽ gửi, dài quá thì thành nhiều tin, nút nằm ở tin cuối."""
-    o = [f"<b>{escape(_TEN_O.get(k, k.replace('_', ' ')), quote=False)}:</b>\n{escape(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, indent=2), quote=False)}"
-         for k, v in tham_so.items() if v not in ("", None)]
-    return cat("\n\n".join([f"<b>Zero hỏi trước khi làm</b>\n{escape(nhan, quote=False)}", *o]))
+def _gia_o(k: str, v) -> str:
+    if isinstance(v, list) and v and all(isinstance(x, str) for x in v):
+        return ", ".join(x.replace("\\", "/").rsplit("/", 1)[-1] if _TEN_O.get(k) == "Tệp kèm" else x for x in v)
+    return v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, indent=2)
+
+
+def the(nhan: str, tham_so: dict, can_cu: str = "") -> list[str]:
+    """Thẻ hỏi: đủ mọi chữ sẽ gửi, dài quá thì thành nhiều tin, nút nằm ở tin cuối. `can_cu`: điều lớp canh nói, dòng nào đáng lo thì đứng trên thư, như thẻ trên trang."""
+    lo = [d.removeprefix("LƯU Ý: ") for d in can_cu.split("\n") if re.match(r"LƯU Ý|.*KHÔNG THẤY", d)]
+    o = [f"<b>{escape(_TEN_O.get(k, k.replace('_', ' ')), quote=False)}:</b>\n{escape(_gia_o(k, v), quote=False)}" for k, v in tham_so.items() if v not in ("", None, [])]
+    biet = ["<b>Nên biết trước khi bấm:</b>\n" + "\n".join("• " + escape(d[:1].upper() + d[1:], quote=False) for d in lo)] if lo else []
+    return cat("\n\n".join([f"<b>Zero hỏi trước khi làm</b>\n{escape(nhan, quote=False)}", *biet, *o]))
 
 
 def da_bam(trang_thai: str, ten: str, luc: str | None) -> str:
     gio = f" lúc {luc[11:16]}" if luc else ""
-    return "\n\n<b>" + {"dong_y": f"✅ {escape(ten)} đã bấm Đồng ý{gio}.", "khong": f"✖️ {escape(ten)} đã bấm Không{gio}. Việc này không làm."}.get(
+    return "\n\n<b>" + {"dong_y": f"✅ {escape(ten)} đã đồng ý{gio}.", "khong": f"✖️ {escape(ten)} đã bấm Không{gio}. Việc này không làm."}.get(
         trang_thai, "Đã hết hạn, việc này chưa làm. Cần thì nhắn Zero làm lại.") + "</b>"
 
 

@@ -52,7 +52,7 @@ LOAI = {d: k for k, ds in {  # các dòng Loại ở cột lọc của trang, t�
     "ghi": ".md", "van": ".doc .docx .pdf .txt .ppt .pptx .rtf .odt .htm .html", "bang": ".xls .xlsx .xlsm .csv .tsv",
     "anh": ".png .jpg .jpeg .gif .webp .bmp .svg .avif .ico", "phim": ".mp4 .webm .mov .m4v .mp3 .wav .m4a .ogg"}.items() for d in ds.split()}
 CO_CHU = {"md", "html", "", "bang"}  # các loại mà bản chất có thể là chữ, sửa thô được
-_AN = re.compile(r"~\$|(?:desktop\.ini|thumbs\.db)$", re.I)
+_AN = re.compile(r"~\$|(?:desktop\.ini|thumbs\.db|_muc-luc\.md)$", re.I)
 _CAM = re.compile(r'[<>:"/\\|?*\x00-\x1f]|[. ]$|^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)', re.I)
 _vua_luu: dict[tuple[str, str], tuple[str, float]] = {}  # tệp người đang sửa trên trang: mốc sau lần lưu cuối, lúc giữ bản trước gần nhất
 
@@ -324,7 +324,7 @@ def zero_doi_cho(l: "luot.Luot", p: Path, dich: Path) -> None:
         dich.parent.mkdir(parents=True, exist_ok=True)
         moi = _doi(l.bo_nao, p, dich)
     if dich.is_file():
-        _ke(l, moi, tu=cu, vao=thu_muc.ten_mang(_goc(l.bo_nao) / moi.split("/")[0]) if "/" in moi else "")
+        _ke(l, moi, tu=cu, vao=thu_muc.ten_mang(_goc(l.bo_nao) / m) if (m := thu_muc.goc_viec(moi)) else "chỗ dùng chung cho mọi việc" if moi.startswith("_du-lieu/") else "")
 
 
 def zero_da_tao(l: "luot.Luot", p: Path) -> None:
@@ -596,8 +596,8 @@ def _cac_mat(b: str) -> list[dict]:
             and not any(trong(x["duong"], d) and con <= luc + timedelta(seconds=1) for d, luc in trong_zero) and not any(trong(x["duong"], d) and gio(x["luc"]) <= luc for d, luc in co_y)  # còn thấy nó sau lần xoá trong Zero: đã tạo lại rồi mới mất
     ra, lan_mat = [x for x in chu_nha.cua(nha).da_mat() if tinh(x)], {}  # mới trước
     for x in ra:  # `mang`: tệp này mất cùng lúc với cả mảng việc. Thứ đã bỏ từ trước thì vẫn là tệp lẻ
-        dau = x["duong"].split("/")[0]
-        x["mang"] = dau if "/" in x["duong"] and dau[0] not in "._" and not (nha / "cong-viec" / dau).exists() else ""
+        dau = thu_muc.goc_viec(x["duong"])
+        x["mang"] = dau if dau and not (nha / "cong-viec" / dau).exists() else ""
         lan_mat.setdefault(x["mang"], x["lan"])
     return [x | {"mang": x["mang"] if x["lan"] == lan_mat[x["mang"]] else ""} for x in ra]
 

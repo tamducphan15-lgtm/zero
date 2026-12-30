@@ -13,9 +13,9 @@ import { ngayGio } from "./ngay-gio.js";
 
 const THU = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
 const RA_SAO = { dang: ["Đang làm", ""], xong: ["Xong", "tot"], hong: ["Chưa làm được", "loi"], chua_lam: ["Chưa làm", "cho"], dung: ["Đã dừng", ""], cho_lai: ["Chưa được, sẽ thử lại", "cho"], get cho_nguoi() { return [`Đợi ${anh()}`, "cho"]; } };
-const CHE_DO = { tat: ["Tắt", "Việc nền và việc theo lịch nằm đợi. Trò chuyện, lời nhắc vẫn chạy."], quan_sat: ["Chỉ xem", "Tới giờ thì Zero chỉ xem và gợi ý, không tự làm."], chay: ["Tự làm", "Tới giờ là làm. Thứ gửi ra ngoài vẫn hỏi theo từng việc."] };
-const QUYEN = { doc: ["Chỉ đọc", "Không ghi tệp, không gửi, không sửa gì."], de_xuat: ["Đề xuất", "Làm được, nhưng gửi hay đổi gì ở ngoài cũng luôn hỏi trước."], toan_quyen: ["Toàn quyền", "Làm trọn việc được giao. Lỡ cần gửi ra ngoài thì vẫn hỏi trước."] };
-const guiRa = () => laMoi() ? `Gửi cho người trong nhà thì Zero gửi luôn. Gửi cho người khác thì Zero soạn, ${anh()} bấm gửi.` : `Việc có gửi ra ngoài: 5 lần đầu Zero soạn, ${anh()} bấm gửi. Đủ 5 lần liền Zero mới hỏi có cho tự gửi không.`;
+const CHE_DO = { tat: ["Tắt", "Việc nền và việc theo lịch nằm đợi. Trò chuyện, lời nhắc vẫn chạy."], quan_sat: ["Chỉ xem", "Tới giờ thì Zero chỉ xem và gợi ý, không tự làm."], chay: ["Tự làm", "Tới giờ là làm. Gửi cho người ngoài thì vẫn hỏi trước."] };
+const QUYEN = { doc: ["Chỉ đọc", "Không ghi tệp, không gửi, không sửa gì."], de_xuat: ["Đề xuất", "Làm được, nhưng gửi hay đổi gì ở ngoài cũng luôn hỏi trước."], get toan_quyen() { return ["Toàn quyền", laMoi() ? "Làm trọn việc được giao. Người trong nhà thì gửi luôn, người ngoài thì hỏi trước." : "Làm trọn việc được giao. Lỡ cần gửi ra ngoài thì vẫn hỏi trước."]; } };
+const guiRa = () => `Việc có gửi ra ngoài: 5 lần đầu Zero soạn, ${anh()} bấm gửi. Đủ 5 lần liền Zero mới hỏi có cho tự gửi không.`;
 const MOT_LAN = ["mot_lan", "lam_ngay"], DANG = ["dang", "cho_lai"];
 const xongHan = (v) => !v.bat && MOT_LAN.includes(v.lich.kieu) && v.gan_nhat;
 const dangChay = (v) => DANG.includes(v.gan_nhat?.trang_thai);
@@ -426,8 +426,8 @@ function mauViec(v, { nguoiLam, quyTrinh }, coTelegram, nhanNut, gui_, thoi, moi
     h("p", { class: "nho" }, coTelegram ? "Không chọn thì kết quả chỉ hiện ở chuông." : [`${Anh()} chưa nối Telegram nên kết quả báo ở chuông. `, h("a", { href: "#/ung-dung" }, "Nối ở trang Ứng dụng"), "."]));
   const oGui = oNhap("Có gửi chữ cho ai khác không", gui), oAi = oNhap("Ai làm", ai), oQt = oNhap("Quy trình", qt), oQuyen = oNhap("Quyền", quyen, " ");
   const oMau = oNhap("Câu mẫu gửi khách", mau, "Chỗ thay đổi để trong ngoặc { }." + (laMoi() ? "" : " Bấm Đồng ý 5 lần liền thì Zero được tự gửi, chỉ khi đúng câu này."));
-  const anHien = () => { const nhac = kieu.value === "nhac"; [oGui, oTg, oQt, oQuyen].forEach((o) => { o.hidden = nhac; }); oAi.hidden = nhac || !!qt.value || !nguoiLam.length; oQt.hidden ||= !quyTrinh.length; oMau.hidden = oGui.hidden || gui.value !== "khach";
-    oQuyen.lastChild.textContent = quyen.value === "toan_quyen" && gui.value ? guiRa() : QUYEN[quyen.value][1]; };
+  const anHien = () => { const nhac = kieu.value === "nhac"; [oGui, oTg, oQt, oQuyen].forEach((o) => { o.hidden = nhac; }); oAi.hidden = nhac || !!qt.value || !nguoiLam.length; oQt.hidden ||= !quyTrinh.length; oGui.hidden ||= laMoi(); oMau.hidden = nhac || gui.value !== "khach";
+    oQuyen.lastChild.replaceChildren(quyen.value === "toan_quyen" && gui.value && !laMoi() ? guiRa() : QUYEN[quyen.value][1], laMoi() && quyen.value === "toan_quyen" ? h("a", { href: "#/bai-hoc" }, " Xem, thêm người trong nhà") : ""); };
   [kieu, gui, qt, quyen].forEach((x) => x.addEventListener("change", anHien)); anHien();
   const l = oLich(v.lich, v.nguon), oTen = oNhap("Tên việc", ten), oKieu = oNhap("Tới giờ thì", kieu);
   return bieuMau(moi ? [h("div", { class: "bv-hai" }, l.oKhi, oKieu), l.than, h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Lựa chọn khác"), h("div", { class: "khoi" }, oTen, oQuyen, oQt, oAi, oGui, oMau, oTg, l.ghi))]

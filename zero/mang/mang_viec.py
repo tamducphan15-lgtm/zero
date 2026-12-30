@@ -1,4 +1,4 @@
-"""Các mảng việc trong thư mục trợ lý: mỗi thư mục ở ngoài cùng là một mảng, trong đó có quy định, nguồn (`_du-lieu`), thứ đã làm ra (`_du-an`), cách làm riêng (`_skill`). Trang Tài liệu, trang Kỹ năng và mục Đã gửi đọc từ đây.
+"""Các mảng việc trong thư mục trợ lý: mỗi thư mục trong `_du-an/` là một mảng, trong đó có quy định, chỗ lấy số (mục `## Nguồn`), nguồn riêng (`_du-lieu`), cách làm riêng (`_skill`), còn lại là thứ đã làm ra. Mảng nằm thẳng ở gốc là cách sắp trước 30/12/2026, vẫn nhận. Trang Tài liệu, trang Kỹ năng và mục Đã gửi đọc từ đây.
 
 Đọc thẳng thư mục và sổ của harness mỗi lần mở, không có bản nào trong sổ dữ liệu: người dùng sửa bằng Explorer thì lần mở sau trang đổi theo."""
 import asyncio
@@ -47,7 +47,22 @@ def _khi_nao(p: Path) -> str:
 
 
 def _quy_dinh(p: Path) -> int:
-    return sum(d.startswith("- ") for d in thu_muc.doc(p / "QUY-DINH.md").splitlines())
+    return len(thu_muc.tach_nguon(thu_muc.doc(p / "QUY-DINH.md").splitlines())[0])
+
+
+def _lay_so(goc: Path, duong: str) -> list[dict]:
+    """Mục Nguồn của một mảng: Zero lấy số nào ở đâu. [{nhan, ten, duong, con, mat, khong}], `mat` là tệp ghi ở đó nay không thấy, `khong` là dòng dặn đừng dùng."""
+    dong, ra = thu_muc.doc(goc / duong / "QUY-DINH.md").splitlines(), []
+    for i in thu_muc.tach_nguon(dong)[1]:
+        tho = dong[i].strip().lstrip("-* ").replace("**", "")
+        ds = re.findall(r"`([^`]*_du-lieu/[^`]*)`", tho)
+        cho = [next((x.relative_to(goc).as_posix() for c in [goc / duong, *(goc / duong).parents] if c.is_relative_to(goc) and (x := c / d).is_file()), "") for d in ds]
+        for d in ds[1:]:
+            tho = tho.replace(f"`{d}`", d.rsplit("/", 1)[-1])
+        nhan, _, con = (tho.replace(f"`{ds[0]}`", "", 1) if ds else tho).replace("`", "").partition(":")
+        nhan, con = nhan.strip(" ,"), " ".join(con.split()).strip(" ,")
+        ra.append({"nhan": nhan or con, "ten": ds[0].rsplit("/", 1)[-1] if ds else "", "duong": cho[0] if ds else "", "mat": "" in cho, "con": con if nhan else "", "khong": kho.bo_dau(nhan).startswith("khong dung")})
+    return ra
 
 
 def _la_mang(ten: str) -> bool:
@@ -68,8 +83,9 @@ def _xep(goc: Path, cho: Path) -> tuple[dict[str, dict[str, list]], list, list]:
             continue
         s = m.stat()
         x = {"duong": m.path[goc_:].replace(os.sep, "/"), "co": s.st_size, "luc": s.st_mtime}
-        mang = phan[0] if len(phan) > 1 and _la_mang(phan[0]) else ""
-        loai = next((PHAN[t] for t in phan[:-1] if t in PHAN), "khac")
+        mang = thu_muc.goc_viec("/".join(phan)) if cho == goc else phan[0] if len(phan) > 1 else ""
+        mang = mang if mang and _la_mang(mang.rsplit("/", 1)[-1]) else ""
+        loai = next((PHAN[t] for t in phan[mang.count("/") + 1 if mang else 0:-1] if t in PHAN), "da_lam" if x["duong"].startswith("_du-an/") else "khac")
         if cho == goc and (phan[0] in CHUA_XEP or loai == "khac" and not mang):
             chua.append(x)
         elif loai != "cach_lam" or m.name.lower().endswith(".md"):
@@ -82,13 +98,14 @@ def _xep(goc: Path, cho: Path) -> tuple[dict[str, dict[str, list]], list, list]:
 
 def _ten_cho(goc: Path) -> dict[str, str]:
     """Đường dẫn của mỗi mảng, cả mảng con, và tên cho người đọc."""
-    ra, cho = {}, [goc]
+    ngoai = (goc, goc / "_du-an")
+    ra, cho = {}, [*ngoai]
     while cho:
         with suppress(OSError), os.scandir(cho.pop()) as ds:
             for e in ds:
                 if e.is_dir(follow_symlinks=False) and not e.is_junction() and _la_mang(e.name):
                     p = Path(e.path)
-                    if p.parent == goc or (p / "QUY-DINH.md").is_file():
+                    if p.parent in ngoai or (p / "QUY-DINH.md").is_file():
                         ra[p.relative_to(goc).as_posix()] = thu_muc.ten_mang(p)
                         cho.append(p)
     return ra
@@ -96,7 +113,7 @@ def _ten_cho(goc: Path) -> dict[str, str]:
 
 def _gon(goc: Path, duong: str, ten: str, d: dict[str, list]) -> dict:
     p = goc / duong
-    return {"duong": duong, "ten": ten, "khi_nao": _khi_cua(p, ten), "quy_dinh": _quy_dinh(p), "nguon": len(d.get("nguon", [])), "da_lam": len(d.get("da_lam", [])), "cach_lam": len(_moi_goi_mot(d.get("cach_lam", []))), "khac": len(d.get("khac", [])),
+    return {"duong": duong, "ten": ten, "khi_nao": _khi_cua(p, ten), "quy_dinh": _quy_dinh(p), "lay_so": sum(not x["khong"] for x in _lay_so(goc, duong)), "nguon": len(d.get("nguon", [])), "da_lam": len(d.get("da_lam", [])), "cach_lam": len(_moi_goi_mot(d.get("cach_lam", []))), "khac": len(d.get("khac", [])),
             "luc": max((ds[0]["luc"] for ds in d.values() if ds), default=0)}
 
 
@@ -132,18 +149,23 @@ def xem(duong: str = "", nha: Path | None = Depends(_nha)):
     if not duong:
         cac, chua, _ = _xep(goc, goc)
         chung = cac.pop("")
-        return {"ten": ten, "mang": sorted((_gon(goc, d, t, cac.get(d, {})) for d, t in ten.items() if "/" not in d), key=lambda x: (-x["luc"], x["ten"])),
+        return {"ten": ten, "mang": sorted((_gon(goc, d, t, cac.get(d, {})) for d, t in ten.items() if thu_muc.goc_viec(d + "/x") == d), key=lambda x: (-x["luc"], x["ten"])),
                 "nguon": chung.get("nguon", [])[:TRAN], "da_lam": chung.get("da_lam", [])[:TRAN], "chua_xep": chua[:TRAN], "so_chua_xep": len(chua)}
     if duong not in ten:
         return None
     cac, _, cat = _xep(goc, goc / duong)
+    so = _lay_so(goc, duong)
+    if any(x["mat"] and not x["khong"] for x in so):  # vừa đổi tên bằng Explorer: tìm ra ngay, kẻo người xem tưởng mất
+        chu_nha.cua(nha).sua_nguon()
+        so = _lay_so(goc, duong)
     cua = cac.pop("")
     con = [_gon(goc, d, t, cac.get(d.rsplit("/", 1)[1], {})) for d, t in ten.items() if d.rpartition("/")[0] == duong]
     da_ke = {x["duong"].rsplit("/", 1)[1] for x in con}
     for k, d in cac.items():  # thư mục thường trong một mảng, chưa có quy định riêng
         if k not in da_ke:
-            cua["khac"] = sorted([*cua.get("khac", []), *(x for ds in d.values() for x in ds)], key=lambda x: -x["luc"])
-    return {"ten": ten, "duong": duong, "ten_mang": ten[duong], "khi_nao": _khi_cua(goc / duong, ten[duong]), "con": con, "cat": cat, "cach_lam": _cach_lam(goc, cua.get("cach_lam", [])),
+            loai = "da_lam" if duong.startswith("_du-an/") else "khac"
+            cua[loai] = sorted([*cua.get(loai, []), *(x for ds in d.values() for x in ds)], key=lambda x: -x["luc"])
+    return {"ten": ten, "duong": duong, "ten_mang": ten[duong], "khi_nao": _khi_cua(goc / duong, ten[duong]), "con": con, "cat": cat, "lay_so": so, "cach_lam": _cach_lam(goc, cua.get("cach_lam", [])),
             **{k: cua.get(k, [])[:TRAN] for k in ("nguon", "da_lam", "khac")}, "so": {k: len(cua.get(k, [])) for k in ("nguon", "da_lam", "khac")}}
 
 
@@ -162,13 +184,13 @@ def tao(ten: str = can(), khi_nao: str = Body("", embed=True), nha: Path = Depen
     if not _la_mang(ma) or ma in hop_nha.CAM_GHI or tep._CAM.search(ma):  # tên thư mục mà harness hay Windows đã dùng vào việc khác
         ma += "-viec"
     with ghi_chu.khoa_ghi[b]:
-        if ten.lower() in {t.lower() for t in _ten_cho(goc).values()} or (goc / ma).exists():
+        if ten.lower() in {t.lower() for t in _ten_cho(goc).values()} or (goc / ma).exists() or (goc / "_du-an" / ma).exists():
             raise Loi(f"Đã có mảng việc {ten}.", "Đặt tên khác.", 409)
         chu_nha.cua(nha).chup("tạo mảng việc trên trang")
-        p = hop_nha.that(nha, ma, ghi=True)
-        p.mkdir()
-        (p / "QUY-DINH.md").write_text(f"# {ten}\nKhi nào: {' '.join(khi_nao.split())[:200] or ten.lower()}\n\n", "utf-8", newline="\n")
-    return {"duong": ma}
+        p = hop_nha.that(nha, f"_du-an/{ma}", ghi=True)
+        p.mkdir(parents=True)
+        (p / "QUY-DINH.md").write_text(f"# {ten}\nKhi nào: {' '.join(khi_nao.split())[:200] or ten.lower()}\n\n## Nguồn\n", "utf-8", newline="\n")
+    return {"duong": f"_du-an/{ma}"}
 
 
 @router.patch("/api/mang-viec")

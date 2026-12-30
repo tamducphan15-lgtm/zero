@@ -278,14 +278,20 @@ async def goi(l: "luot.Luot", slug: str, ten: str, a: dict) -> tuple[list, bool]
             await asyncio.to_thread(canh_giu.ket_qua, ma, khoa.che(e.loi, l.bi_mat), loi=True)
         if isinstance(e, (dang_nhap.CanDangNhap, ket_noi.CanKhoa)) and (h := ket_noi.theo_slug(l.bo_nao, slug)):
             hien(l, {"ma": h["ma"]})
-        return [_chu(f"{e.loi} {e.cach_sua or ''}".strip())], True
+        return [_chu(f"{e.loi} {e.cach_sua or ''}".strip()), *([_chu(CHUA_XEM)] if l.nha and not ma else [])], True
     khoi = kq.content or [_chu(json.dumps(kq.structuredContent, ensure_ascii=False) if kq.structuredContent else "(xong, không có chữ trả về)")]
     if ma:
         await asyncio.to_thread(canh_giu.ket_qua, ma, chu(khoi), loi=bool(kq.isError))
     await asyncio.to_thread(canh_giu.vua_doc, gan_harness.phien(l), chu(khoi))
+    if l.nha and not ma and kq.isError:
+        khoi = [*khoi, _chu(CHUA_XEM)]
     if l.nha and ma in l.nguoi_bam and not kq.isError:  # ứng dụng chỉ trả "OK": không nói thì model tưởng việc tự chạy mà chưa ai duyệt
         khoi = [*khoi, _chu(f"(Zero: {l.goc.nguoi['ten']} vừa đọc thẻ và bấm Đồng ý cho việc này.)")]
     return khoi, bool(kq.isError)
+
+
+# Cùng lời với lớp canh khi một ứng dụng chỉ đọc báo lỗi
+CHUA_XEM = "(Zero: ứng dụng báo lỗi nên chưa xem được. Đừng kết luận là không có. Thử lại một lần, vẫn lỗi thì nói rõ ứng dụng nào không xem được và phần nào của câu trả lời còn thiếu vì vậy.)"
 
 
 def hien(l: "luot.Luot", the: dict) -> None:

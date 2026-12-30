@@ -1,5 +1,6 @@
 {
   "autoMemoryEnabled": false,
+  "env": { "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1" },
   "permissions": {
     "defaultMode": "acceptEdits",
     "disableBypassPermissionsMode": "disable",
@@ -26,7 +27,7 @@
     "SessionStart": [{ "hooks": [{ "type": "command", "command": "{PY}", "args": ["-B", "{GOC}/canh-giu/canh.py"], "timeout": 60 }] }],
     "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "{PY}", "args": ["-B", "{GOC}/canh-giu/canh.py"], "timeout": 60 }] }],
     "PreToolUse": [{ "matcher": "mcp__.*|Write|Edit|Bash", "hooks": [{ "type": "command", "command": "{PY}", "args": ["-B", "{GOC}/canh-giu/canh.py"], "timeout": 30, "onFailure": "block" }] }],
-    "PostToolUse": [{ "matcher": "mcp__.*", "hooks": [{ "type": "command", "command": "{PY}", "args": ["-B", "{GOC}/canh-giu/canh.py"], "timeout": 30 }] }],
+    "PostToolUse": [{ "matcher": "mcp__.*|Skill", "hooks": [{ "type": "command", "command": "{PY}", "args": ["-B", "{GOC}/canh-giu/canh.py"], "timeout": 30 }] }],
     "PostToolUseFailure": [{ "matcher": "mcp__.*", "hooks": [{ "type": "command", "command": "{PY}", "args": ["-B", "{GOC}/canh-giu/canh.py"], "timeout": 30 }] }],
     "Stop": [{ "hooks": [{ "type": "command", "command": "{PY}", "args": ["-B", "{GOC}/canh-giu/canh.py"], "timeout": 30 }] }]
   }

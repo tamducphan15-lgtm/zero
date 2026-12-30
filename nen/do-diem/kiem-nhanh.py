@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Kiểm nhanh, vài giây, không gọi AI. Chạy sau mỗi lần sửa: python3 do-diem/kiem-nhanh.py
 Cài bộ trợ lý vào folder tạm, rồi thử từng điều code phải giữ. Sai chỗ nào thì in chỗ đó."""
+import shutil
 import json, os, re, shutil, subprocess, sys, tempfile, time, venv, zipfile
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -37,6 +38,52 @@ for p, s in [(MAU / "CLAUDE.md", cua), *buoc.items()]:
     rieng = [m for m in re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+|\b0\d{9}\b|/home/\w+|/root/|/Users/\w+", s) if ".example" not in m]
     dung(f"{p.name} có vẻ lẫn thông tin riêng", not rieng, rieng)
 dung("QUY-DINH.md của phần mặc định phải trống", not re.search(r"(?m)^- ", (MAU / "QUY-DINH.md").read_text()))
+
+
+# ---------- đồng bộ: đổi một chỗ mà quên chỗ khác thì lộ ra ở đây ----------
+# Cơ chế: mọi nơi phải biết tới nó. Thêm cơ chế mới thì thêm một dòng.
+DOC, QT, KN = "README.md", "quy-trinh/", "ky-nang/"
+DONG_BO = {
+    "_MUC-LUC.md": ["CLAUDE.md", DOC, "canh.py", "chay.py", "agent-phu.md", QT + "xep-tai-lieu", QT + "don-dep", QT + "sap-xep-lai", QT + "bao-tri", QT + "tra-loi", KN + "hieu-viec"],
+    "## Nguồn": ["CLAUDE.md", QT + "lam-moi", QT + "tra-loi", QT + "xep-tai-lieu", QT + "don-dep", QT + "sap-xep-lai", QT + "bao-tri", KN + "nho-quy-dinh", KN + "bo-chu-thua", KN + "tao-cach-kiem", KN + "giu-cach-kiem", KN + "hieu-viec"],
+    "Zone.Identifier": ["canh.py", QT + "xep-tai-lieu"],
+    "--day-du": ["CLAUDE.md", "so", KN + "vi-sao"],
+    "luu-tru": ["canh.py", QT + "xep-tai-lieu", QT + "don-dep"],
+    "SKILL.md": ["canh.py", QT + "cai-ky-nang"],
+    "ứng dụng `": ["CLAUDE.md", DOC, "canh.py", QT + "bao-tri"],
+    "ỹ năng có sẵn của Claude": ["CLAUDE.md", DOC, "canh.py", QT + "cai-ky-nang", QT + "lam-moi"],
+    "không xem được": ["CLAUDE.md", "canh.py", "agent-phu.md", QT + "tra-loi", QT + "theo-doi"],
+    "bao-tri.tsv": ["canh.py", QT + "bao-tri"],
+}
+CG = REPO / "mac-dinh/canh-giu"
+cho = lambda x: {"CLAUDE.md": MAU / "CLAUDE.md", DOC: REPO / DOC, "canh.py": CG / "canh.py", "so": CG / "so", "chay.py": REPO / "do-diem/chay.py", "agent-phu.md": MAU / "_skill/mac-dinh/agent-phu.md"}.get(x) or MAU / "_skill/mac-dinh" / f"{x}.md"
+for x, noi_biet in DONG_BO.items():
+    for n in noi_biet:
+        dung(f"đồng bộ: {n} chưa nhắc tới {x}", x in cho(n).read_text())
+doc = (REPO / DOC).read_text()
+for ten, k in (("quy trình", "quy-trinh"), ("kỹ năng", "ky-nang"), ("nguyên lý", "nguyen-ly")):
+    so_ghi = re.findall(rf"(?i)\*\*{ten}\*\* \((\d+)\)|(\d+) {ten}", doc)
+    dung(f"README ghi đúng số {ten}", len(so_ghi) >= 2 and all(int(a or b) == len(nhom[k]) for a, b in so_ghi), so_ghi)
+canh, so_lenh, quyen = (CG / "canh.py").read_text(), (CG / "so").read_text(), json.loads((CG / "quyen.json").read_text())
+for p, s in [(REPO / DOC, doc), (MAU / "CLAUDE.md", cua), *buoc.items()]:
+    dung(f"{p.name}: folder việc phải viết là _du-an/<việc>/", not re.search(r"(?<!_du-an/)<(?:tên )?việc>/", s))
+    for x in re.findall(r"\.\./canh-giu/([\w.-]+)", s):
+        dung(f"{p.name} gọi {x} không có thật", (CG / x).is_file())
+    for x in re.findall(r"canh-giu/so[^`\n]*?(--[\w-]+)(?: (--[\w-]+))?", s):
+        dung(f"{p.name} gọi so với {x} không có thật", all(f'"{y}"' in so_lenh for y in x if y))
+    for a, b, x in re.findall(r"bước (\d+)(?: và (\d+))? của `([a-z-]+)`", s):
+        t = (MAU / f"_skill/mac-dinh/quy-trinh/{x}.md").read_text()
+        dung(f"{p.name} nhắc bước không có trong {x}", all(f"\n{n}. " in t for n in (a, b) if n))
+for p, s in buoc.items():
+    so_buoc = [int(n) for n in re.findall(r"(?m)^(\d+)\. ", s)]
+    dung(f"{p.name} đánh số bước không liền", all(b in (a + 1, 1) for a, b in zip(so_buoc, so_buoc[1:])), so_buoc)
+for x in set(re.findall(r'ghi\(buoc="([\w-]+)"', canh)) | {"tra", "loi"}:
+    dung(f"sổ ghi {x} mà không ai đọc", len(re.findall(rf'(?<!buoc=)"{x}"', canh)) >= 1)
+for x in quyen["hooks"]:
+    for y in quyen["hooks"][x]:
+        for z in y.get("matcher", "").split("|"):
+            dung(f"canh.py chưa biết {z} ở {x}", z in ("", "mcp__.*") or f'"{z}"' in canh)
+    dung(f"canh.py chưa xử lý sự kiện {x}", f'"{x}"' in canh or x.startswith("PostToolUse") and "PostToolUse" in canh)
 
 
 # ---------- code: cài thật vào folder tạm ----------
@@ -90,7 +137,7 @@ for x in ("moi", "sang-nay", "ban-1"):
 m = May(cai(T / "moi"))
 qd = m.viec / "QUY-DINH.md"
 (m.viec / "ban-hang/_du-lieu").mkdir(parents=True)
-(m.viec / "ban-hang/QUY-DINH.md").write_text("# Bán hàng\nKhi nào: báo giá\n\n- Hiệu lực 15 ngày.\n")
+(m.viec / "ban-hang/QUY-DINH.md").write_text("# Bán hàng\nKhi nào: báo giá\n\n- Hiệu lực 15 ngày.\n\n## Nguồn\n- Khách: `_du-lieu/khach.csv`\n")
 (m.viec / "ban-hang/_du-lieu/khach.csv").write_text("Hạnh,hanh@anphat.example\n")
 qd.write_text(qd.read_text().rstrip() + ' tuan@nha.example\n\n- Tuyệt đối không hứa hoàn tiền. [khoá: cấm "hoàn tiền 100%"]\n- Ghi thời hạn. [khóa: có "báo giá" thì phải có "hiệu lực 15 ngày"]\n- Xưng em.\n')
 dau = m.goi("SessionStart")
@@ -275,8 +322,10 @@ if os.name == "nt":
 dung("phần mặc định nguyên vẹn thì im", "Phần mặc định vừa" not in m.goi("SessionStart", phien="s3"))
 
 # bảo trì
+shutil.rmtree(m.viec / "giao-hang")          # việc thử ở trên, không có mục Nguồn nên sẽ bị nhắc
 SO = m.g / "canh-giu/so.jsonl"
 SO.write_text("".join(d + "\n" for d in SO.read_text().splitlines() if "nhac-bao-tri" not in d))
+(R / "cua-toi.md").write_text("Khi nào: x\n")
 (R / "bao-gia-si.md").write_text("Khi nào: khách mua sỉ\nThay cho: lam-moi\n")
 dung("không có gì đáng làm thì không nhắc", "Đến lúc bảo trì" not in m.goi("SessionStart", phien="s4"))
 qd.write_text(qd.read_text() + "- Khuyến mãi đến hết 31/01/2020.\n")
@@ -313,6 +362,259 @@ xua = json.dumps({"luc": "2024-01-02 08:00:00", "buoc": "xin", "ma": "x", "bam":
 SO.write_text(xua + (json.dumps({"luc": "2024-02-02 08:00:00", "buoc": "nho", "phien": "y", "chu": "x" * 900}) + "\n") * 4000 + SO.read_text())
 dung("sổ dài thì nói còn bao nhiêu dòng chưa in", "--tat-ca" in m.chay("so", "--chuyen") and len(m.chay("so", "--chuyen", "--tat-ca").splitlines()) >= 4000)
 dung("sổ rất dài vẫn tra ra việc cũ", "xua@xua.example" in m.chay("so", "xua"))
+
+# lỗi gặp khi dùng thật, 30/12/2026
+DA = m.viec / "_du-an"
+for x in ("mo-hinh/_du-lieu", "mo-hinh/luu-tru", "mo-hinh/ban-ve", "chua-dat-ten"):
+    (DA / x).mkdir(parents=True)
+(DA / "mo-hinh/QUY-DINH.md").write_text("# Mô hình\nKhi nào: tính hiệu quả\n")
+(DA / "mo-hinh/_du-lieu/gia.csv").write_text("x\n")
+(m.viec / "ban-hang/_du-lieu/khach.csv:Zone.Identifier").write_text("[ZoneTransfer]\n")
+(R / "tai-chinh/soi-bang/them").mkdir(parents=True)
+(R / "tai-chinh/soi-bang/SKILL.md").write_text("---\nname: soi\ndescription: x\n---\nKhi nào: soi bảng tính\n")
+(R / "tai-chinh/soi-bang/them/phu-luc.md").write_text("tài liệu kèm")
+dau = m.goi("SessionStart", phien="t1")
+dung("việc trong _du-an được liệt kê, kể cả thiếu QUY-DINH.md", "_du-an/mo-hinh/: Mô hình | Khi nào: tính hiệu quả" in dau and "_du-an/chua-dat-ten/: chưa có" in dau, dau[:900])
+dung("folder con của sản phẩm và luu-tru không bị coi là việc", "mo-hinh/ban-ve" not in dau and "mo-hinh/luu-tru" not in dau, dau[:900])
+dung("việc xếp kiểu cũ ở gốc vẫn thấy", "- ban-hang/: Bán hàng" in dau)
+dung("nguồn riêng của việc vẫn là nguồn", "_du-an/mo-hinh/_du-lieu/gia.csv" in dau)
+dung("tệp rác của Windows không vào danh sách nguồn", "Zone.Identifier" not in dau)
+dung("kỹ năng đã cài thì chỉ kể tệp chính", "soi-bang/SKILL.md" in dau and "Khi nào: soi bảng tính" in dau and "phu-luc.md" not in dau)
+
+(DA / "mo-hinh/cua-nguoi-dung.py").write_text("có sẵn từ trước")
+m.goi("UserPromptSubmit", phien="t1", prompt="tải giúp bộ mẫu")
+dung("tệp có sẵn của người dùng thì không nhắc", not m.goi("Stop", phien="t1", last_assistant_message="Đã xem xong, có 3 mẫu."))
+(DA / "~$bang.xlsx").write_text("khoá tạm của Excel")
+(DA / ".DS_Store").write_text("x")
+dung("tệp bản chụp bỏ qua thì không nhắc", not m.goi("Stop", phien="t1", last_assistant_message="Xong rồi."))
+m.goi("UserPromptSubmit", phien="t1", prompt="tải tiếp")
+(m.viec / "tai.sh").write_text("x")
+(DA / "bang.xlsx").write_text("x")
+(R / "tai-chinh/soi-bang/soi.py").write_text("x")
+ra = m.goi("Stop", phien="t1", last_assistant_message="CÂU ĐẦU: đã soạn lệnh và bảng.")
+dung("tệp lệnh và tệp rải trong _du-an thì bắt dọn, kỹ năng thì không", '"block"' in ra and "tai.sh" in ra and "_du-an/bang.xlsx" in ra and "soi.py" not in ra and "cua-nguoi-dung" not in ra, ra)
+dung("nhắc một lần rồi cho dừng", not m.goi("Stop", phien="t1", last_assistant_message="CÂU HAI: giữ tai.sh cho bạn chạy.", stop_hook_active=True))
+ra = m.chay("so", "--chuyen", "tải tiếp")
+dung("sổ giữ cả câu trả lời trước khi bị nhắc dọn", "CÂU ĐẦU" in ra and "CÂU HAI" in ra, ra)
+dung("máy báo agent phụ xong thì không làm mất lời nhắc", not m.goi("UserPromptSubmit", phien="t1", prompt="<task-notification>\nxong"))
+dung("lượt sau nhắc tệp lệnh còn sót", "tai.sh" in m.goi("UserPromptSubmit", phien="t1", prompt="chạy xong rồi"))
+dung("rồi thôi, không nhắc mãi", "tai.sh" not in m.goi("UserPromptSubmit", phien="t1", prompt="nhắn thêm lúc đang làm"))
+m.goi("Stop", phien="t1", last_assistant_message="Dài " + "a" * 5000 + " cuối-câu-dài")
+dung("thông báo của máy không thành lời nhờ", "task-notification" not in m.chay("so", "--chuyen", "--tat-ca"))
+dung("nhắn thêm khi đang làm thì lần trước không bị ghi là bỏ dở", "xem lần nhờ kế tiếp" in m.chay("so", "--chuyen", "chạy xong rồi"))
+dung("câu trả lời dài được giữ và tìm được", "cuối-câu-dài" in m.chay("so", "--chuyen", "--day-du", "cuối-câu-dài"))
+dung("đang chờ soi mà bị bắt viết thì không bị ép nêu kết luận", "chưa nêu con số" in m.goi("Stop", phien="t1", last_assistant_message="Đang soi, giờ mình tóm tắt cho bạn."))
+
+# mục lục do máy viết
+DL = m.viec / "_du-lieu"
+(DL / "01 Pháp lý/luu-tru").mkdir(parents=True)
+(DL / "01 Pháp lý/dieu-le.pdf").write_text("x")
+(DL / "01 Pháp lý/luu-tru/cu.pdf").write_text("x")
+ML = DL / "_MUC-LUC.md"
+m.goi("UserPromptSubmit", phien="u1", prompt="xem")
+chu = ML.read_text()
+dung("mục lục có tệp thật, không kể bản cũ", "Tổng: 1 tệp" in chu and "dieu-le.pdf" in chu and "cu.pdf" not in chu, chu)
+luc = ML.stat().st_mtime_ns
+m.goi("UserPromptSubmit", phien="u1", prompt="xem nữa")
+dung("không đổi gì thì không ghi lại mục lục", ML.stat().st_mtime_ns == luc)
+(DL / "01 Pháp lý/dieu-le.pdf").rename(DL / "moi.pdf")
+ra = m.goi("Stop", phien="u1", last_assistant_message="Đã đổi chỗ.")
+chu = ML.read_text()
+dung("đổi chỗ, đổi tên thì cuối lượt mục lục khớp ngay", "moi.pdf" in chu and "dieu-le.pdf" not in chu and "Pháp lý" not in chu and not ra, chu + ra)
+ML.write_text(chu + "sửa tay")
+m.goi("UserPromptSubmit", phien="u1", prompt="x")
+dung("sửa tay vào mục lục thì viết lại", ML.read_text() == chu)
+(DL / "moi.pdf").unlink()
+m.goi("Stop", phien="u1", last_assistant_message="Đã xoá.")
+dung("xoá hết thì mục lục ghi 0", "Tổng: 0 tệp" in ML.read_text())
+rieng_ml = m.viec / "ban-hang/_du-lieu/_MUC-LUC.md"
+rieng_ml.write_text("của người dùng")
+(DL / "05 Thị trường").mkdir()
+for i in range(70):
+    (DL / f"05 Thị trường/t{i}.txt").write_text("x")
+dau = m.goi("SessionStart", phien="u2")
+dung("mục lục người dùng tự viết thì không đè", rieng_ml.read_text() == "của người dùng")
+dung("nhiều nguồn thì đầu phiên cho số tệp từng folder", "_du-lieu/05 Thị trường: 70 tệp" in dau and dau.count("05 Thị trường/t") == 20, dau[:1500])
+dung("mục lục không bị tính là nguồn", "- _du-lieu/_MUC-LUC.md" not in dau)
+
+# mục Nguồn của từng việc
+dung("việc chưa ghi nguồn thì nói", "_du-an/mo-hinh/: Mô hình | Khi nào: tính hiệu quả | chưa có mục Nguồn" in dau, dau[:900])
+(DA / "mo-hinh/QUY-DINH.md").write_text("# Mô hình\nKhi nào: tính hiệu quả\n\n## Nguồn\n- Giá: `_du-lieu/05 Thị trường/t1.txt`\n- Riêng: `_du-lieu/gia.csv`\n- Lương: `_du-lieu/05 Thị trường/luong.xlsx`\n- Mẫu: `_du-lieu/<tên>.csv`\n")
+dau = m.goi("SessionStart", phien="u3")
+mat = dau.split("không còn ở chỗ đó")[-1].split("Cả thảy")[0]
+dung("nguồn đã mất thì báo", "không còn ở chỗ đó" in dau and "luong.xlsx" in mat, dau[:1500])
+dung("nguồn còn, ở gốc hay ở việc, thì không báo", not any(x in mat for x in ("t1.txt", "gia.csv", "<tên>")), mat)
+dung("đã ghi nguồn thì không nhắc nữa", "tính hiệu quả | chưa có mục Nguồn" not in dau)
+(DL / "05 Thị trường/luong.xlsx").write_text("x")
+dung("nguồn đủ cả thì im", "không còn ở chỗ đó" not in m.goi("SessionStart", phien="u4"))
+
+# đường dẫn nguồn tự đi theo tệp
+QM = DA / "mo-hinh/QUY-DINH.md"
+noi = lambda chu="x": m.goi("UserPromptSubmit", phien="v1", prompt=chu)
+(DL / "giá [1].csv").write_text("GX,125\n")
+(DA / "mo-hinh/_du-lieu/gia.csv").write_text("riêng của việc\n")
+dau_qd = b"# M\r\nKhi n\xc3\xa0o: x\r\n- Xem `_du-lieu/gi\xc3\xa1 [1].csv`\r\n\r\n## Ngu\xe1\xbb\x93n\r\n- A: `_du-lieu/gi\xc3\xa1 [1].csv`, b\xe1\xba\xa3n 1\r\n- B: `_du-lieu/gia.csv`\r\n"
+QM.write_bytes(dau_qd)
+noi()
+(DL / "02 Giá/sâu").mkdir(parents=True)
+(DL / "giá [1].csv").rename(DL / "02 Giá/sâu/bảng giá.csv")
+(DA / "mo-hinh/_du-lieu/gia.csv").rename(DA / "mo-hinh/_du-lieu/gia-moi.csv")
+ra, chu = noi(), QM.read_bytes()
+truoc, sau = chu.split("## Nguồn".encode())
+dung("đổi chỗ, đổi tên thì sửa đúng đường dẫn, ở lời nhờ ngay sau", "`_du-lieu/02 Giá/sâu/bảng giá.csv`, bản 1\r\n" in sau.decode() and "`_du-lieu/gia-moi.csv`" in sau.decode() and "→" in ra, ra + chu.decode())
+dung("ngoài mục Nguồn thì không đụng chữ nào", truoc == dau_qd.split("## Nguồn".encode())[0], truoc)
+dung("chỗ ngoài mục Nguồn thì vẫn báo", "giá [1].csv" in ra.split("không còn ở chỗ đó")[-1] and "không còn ở chỗ đó" in ra, ra)
+dung("đã báo trong phiên thì thôi", not noi())
+QM.write_text("# M\nKhi nào: x\n\n## Nguồn\n- A: `_du-lieu/02 Giá/sâu/bảng giá.csv`\n")
+noi()
+goc_a = DL / "02 Giá/sâu/bảng giá.csv"
+for x in ("ban-1.csv", "ban-2.csv"):
+    (DL / x).write_bytes(goc_a.read_bytes())
+goc_a.unlink()
+ra = noi()
+dung("hai tệp giống hệt thì không tự chọn", "bảng giá.csv`" in QM.read_text() and "không còn ở chỗ đó" in ra, ra)
+(DL / "ban-2.csv").unlink()
+(DL / "luu-tru").mkdir()
+(DL / "ban-1.csv").rename(DL / "luu-tru/ban-1.csv")
+noi()
+dung("tệp đã cất vào luu-tru thì không trỏ theo", "luu-tru" not in QM.read_text())
+(DL / "gan-giong.csv").write_text("GX,126\n")
+noi()
+dung("cùng cỡ mà khác nội dung thì không nhận", "gan-giong" not in QM.read_text())
+(DL / "tro-lai.csv").write_text("GX,125\n")
+dung("tệp xuất hiện lại sau, qua phiên khác, vẫn tìm ra", "tro-lai.csv" in m.goi("SessionStart", phien="v2") and "`_du-lieu/tro-lai.csv`" in QM.read_text())
+
+# mục lục của _du-an, từng việc, _skill
+noi = lambda: m.goi("UserPromptSubmit", phien="w1", prompt="x")
+(DA / "mo-hinh/bao-cao/thang 1").mkdir(parents=True)
+(DA / "mo-hinh/bao-cao/thang 1/ket-qua.xlsx").write_text("x")
+(DA / "mo-hinh/luu-tru/ban-cu.xlsx").write_text("x")
+(DA / "mo-hinh/_skill").mkdir()
+(DA / "mo-hinh/_skill/cach-tinh.md").write_text("Khi nào: tính lãi vay\n")
+(R / "khong-ghi.md").write_text("chỉ có chữ\n")
+noi()
+mv, md, ms = ((x / "_MUC-LUC.md").read_text() for x in (DA / "mo-hinh", DA, m.viec / "_skill"))
+dung("mục lục của việc kê thứ đã làm ra, mọi lớp", "## bao-cao/thang 1" in mv and "ket-qua.xlsx" in mv, mv)
+dung("mục lục của việc không lẫn nguồn, cách làm, bản cũ", not any(x in mv for x in ("gia-moi.csv", "cach-tinh.md", "ban-cu.xlsx", "QUY-DINH.md")), mv)
+dung("mục lục các việc có lúc dùng và số tệp", "_du-an/mo-hinh/: M | Khi nào: x | 2 tệp" in md and "_du-an/chua-dat-ten/" in md and "- ban-hang/" in md, md)
+dung("mục lục cách làm có cả riêng, của việc, và mặc định", all(x in ms for x in ("_du-an/mo-hinh/_skill/cach-tinh.md Khi nào: tính lãi vay", "soi-bang/SKILL.md", "- gui-di: ")) and "phu-luc.md" not in ms, ms[:900])
+dung("cách làm chưa ghi lúc dùng thì mục lục nói", "khong-ghi.md (chưa ghi khi nào dùng)" in ms, ms[:900])
+(DA / "viec-moi").mkdir()
+ra = m.goi("Stop", phien="w1", last_assistant_message="Đã tạo.")
+dung("việc mới vào mục lục ngay cuối lượt, mục lục không bị coi là tệp để rải", "viec-moi" in (DA / "_MUC-LUC.md").read_text() and not ra, ra)
+luc = [(x / "_MUC-LUC.md").stat().st_mtime_ns for x in (DA, DA / "mo-hinh", m.viec / "_skill")]
+noi()
+dung("không đổi gì thì không ghi lại mục lục nào", luc == [(x / "_MUC-LUC.md").stat().st_mtime_ns for x in (DA, DA / "mo-hinh", m.viec / "_skill")])
+for i in range(90):
+    (DA / f"viec {i:02}").mkdir()
+    (R / f"cach-{i:02}.md").write_text("Khi nào: x\n")
+dau = m.goi("SessionStart", phien="w2")
+dung("quá nhiều thì đầu phiên chỉ tới mục lục, mục lục thì đủ", "mục nữa, xem _du-an/_MUC-LUC.md" in dau and "mục nữa, xem _skill/_MUC-LUC.md" in dau and "viec 89" in (DA / "_MUC-LUC.md").read_text() and "cach-89.md" in (m.viec / "_skill/_MUC-LUC.md").read_text())
+dung("mục lục không bị tính là cách làm riêng hay đồ lạ trong phần mặc định", "- _skill/_MUC-LUC.md" not in dau and "Phần mặc định vừa" not in dau)
+
+# ứng dụng và kỹ năng có sẵn của Claude
+ra = m.goi("PostToolUseFailure", tool_name="mcp__v__search_mail", tool_use_id="e1", tool_input={}, error="401 hết hạn")
+dung("ứng dụng đọc bị lỗi thì nhắc đừng nói là không có", "Đừng kết luận là không có" in json.loads(ra or "{}").get("hookSpecificOutput", {}).get("additionalContext", ""), ra)
+dung("gửi bị lỗi thì không nhắc kiểu đó, sổ vẫn ghi", not m.goi("PostToolUseFailure", tool_name="mcp__v__send_mail", tool_use_id="e2", tool_input={}, error="hỏng"))
+dung("đọc được thì im", not m.goi("PostToolUse", tool_name="mcp__v__search_mail", tool_use_id="e3", tool_input={}, tool_response="không có thư"))
+ra = m.goi("PostToolUse", tool_name="Skill", tool_use_id="e4", tool_input={"skill": "xlsx"}, tool_response={"success": True})
+dung("mở kỹ năng của Claude thì nhắc theo quy trình", "chỉ là đồ nghề" in ra and json.loads(ra)["hookSpecificOutput"]["hookEventName"] == "PostToolUse", ra)
+
+# lỗi gặp khi giả lập với Claude thật, 30/12/2026
+dung("hứa kiểu 'giờ gửi bạn kết quả' cũng bị bắt", '"block"' in m.goi("Stop", last_assistant_message="Mình đã làm xong bảng tính, thử công thức thì khớp, giờ gửi bạn kết quả."))
+dung("gửi xong thật thì không bị bắt oan", '"block"' not in m.goi("Stop", last_assistant_message="Đã gửi chị Hạnh báo giá 5 ghế, tổng 5.937.500 đồng."))
+dung("hứa kiểu 'soi xong mình gửi bạn' cũng bị bắt", '"block"' in m.goi("Stop", last_assistant_message="Mình đang soi lại báo giá. Soi xong mình gửi bạn kết quả."))
+dung("nói đã làm xong thì không bị bắt oan", '"block"' not in m.goi("Stop", last_assistant_message="Đã sửa xong giá ghế, mình ghi thêm vào quy định của việc Báo giá."))
+# hook đổi run_in_background không có tác dụng với cửa sổ thật (thử 30/12/2026), chỉ biến này mới giữ được agent phụ chạy trong lượt
+dung("agent phụ không chạy nền", json.loads((m.viec / ".claude/settings.json").read_text())["env"]["CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"] == "1")
+(DA / "trong").mkdir()
+(DA / "trong/QUY-DINH.md").write_text("# Trống\nKhi nào: x\n\n## Nguồn\n\n## Khác\n- không phải nguồn\n")
+m.goi("UserPromptSubmit", phien="x1", prompt="gửi")
+dung("mục Nguồn để trống thì vẫn là chưa có", "_du-an/trong/: Trống | Khi nào: x | chưa có mục Nguồn" in (DA / "_MUC-LUC.md").read_text())
+m.lenh("mcp__v__send_mail", {"to": "tu-choi@la.example", "body": "a"})
+m.goi("UserPromptSubmit", prompt="thôi")
+dung("lần bị từ chối không bị kể là đã có", "LƯU Ý" not in m.lenh("mcp__v__send_mail", {"to": "tu-choi@la.example", "body": "b"})[1])
+SL = m.viec / ".claude/settings.local.json"
+SL.write_text(json.dumps({"permissions": {"allow": ["WebSearch", "mcp__v__search_mail", "mcp__v__send_mail"]}}))
+dau = m.goi("SessionStart", phien="x2")
+dung("lỡ cho gửi luôn thì báo, quyền đọc thì thôi", "không hỏi: mcp__v__send_mail." in dau, dau[-900:])
+SL.unlink()
+
+# tệp mo: chưa tin folder thì chỉ dẫn, thoát ra thì cho thử lại, không tự chọn thay người
+import shutil
+if os.name != "nt":          # tệp mo là của Mac, Linux
+    (T / "bin").mkdir()
+    (T / "bin/claude").write_text('#!/bin/bash\necho GOI >> "$HOME/goi"\n[ "$(wc -l < "$HOME/goi")" -lt 2 ] && exit 1\nprintf \'{"projects":{"%s":{"hasTrustDialogAccepted":true}}}\' "$PWD" > "$HOME/.claude.json"\n')
+    (T / "bin/claude").chmod(0o755)
+    mo = lambda vao: subprocess.run([str(m.g / "canh-giu/mo")], input=vao, capture_output=True, text=True, timeout=20, env={"HOME": str(T), "PATH": f"{T}/bin:{os.environ['PATH']}"})
+    r = mo("\n\n\n")
+    dung("lần đầu có chỉ dẫn tiếng Việt, thoát nhầm thì mở lại được", r.stdout.count("LẦN ĐẦU MỞ TRỢ LÝ") == 2 and r.returncode == 0 and (T / "goi").read_text().count("GOI") == 2, r.stdout[-300:] + r.stderr)
+    dung("đã tin rồi thì mở thẳng", "LẦN ĐẦU" not in mo("").stdout)
+
+# chương trình khác gọi, tệp đang bị giữ, tên việc dễ nhầm
+(T / "kh").mkdir()
+k = May(cai(T / "kh"))
+KD = k.viec / "_du-an"
+(KD / "nguon-hang").mkdir(parents=True)
+(k.viec / "_du-lieu").mkdir(exist_ok=True)
+(k.viec / "_du-lieu/gia.csv").write_text("a,1")
+QN = KD / "nguon-hang/QUY-DINH.md"
+QN.write_text("# Nguồn hàng\nKhi nào: nhập hàng\n\n- Hỏi giá hai nơi.\n\n## Nguồn\n- Giá: `_du-lieu/gia.csv`\n")
+k.goi("UserPromptSubmit", prompt="chụp")
+dung("việc tên Nguồn hàng không bị nhầm là mục Nguồn", "chưa có mục Nguồn" not in (KD / "_MUC-LUC.md").read_text())
+QN.write_text("# Nguồn hàng\nKhi nào: nhập hàng\n\n- Hỏi giá hai nơi, xem `_du-lieu/gia.csv`.\n")
+k.goi("UserPromptSubmit", prompt="chụp")
+dung("chỉ có tiêu đề Nguồn hàng thì vẫn là chưa có mục Nguồn", "chưa có mục Nguồn" in (KD / "_MUC-LUC.md").read_text())
+QN.write_text("# Nguồn hàng\n\n## Nguồn\n- Giá: `_du-lieu/gia.csv`\n")
+k.goi("UserPromptSubmit", prompt="chụp")
+(k.viec / "_du-lieu/gia.csv").rename(k.viec / "_du-lieu/gia moi.csv")
+os.chmod(QN, 0o444)
+os.chmod(k.viec / "_du-lieu/_MUC-LUC.md", 0o444)
+k.goi("UserPromptSubmit", phien="kh1", prompt="tệp đang bị giữ")
+dung("tệp quy định và mục lục không ghi được thì lượt vẫn chạy, lời nhờ vẫn vào sổ", "tệp đang bị giữ" in k.chay("so", "--chuyen", "bị giữ"))
+os.chmod(QN, 0o644)
+os.chmod(k.viec / "_du-lieu/_MUC-LUC.md", 0o644)
+k.goi("UserPromptSubmit", phien="kh1", prompt="hết giữ")
+dung("hết bị giữ thì sửa đường dẫn", "`_du-lieu/gia moi.csv`" in QN.read_text(), QN.read_text())
+(KD / "~WRL0001.tmp").write_text("x")
+dung("tệp tạm của Word không bị coi là rác của trợ lý", not k.goi("Stop", last_assistant_message="Đã xong báo giá, tổng 6.250.000 đồng."))
+(KD / "le.docx").write_text("x")
+ra = k.goi("Stop", phien="kh2", last_assistant_message="Bản nháp chưa ai thấy.", chua_thay=True)
+dung("người dùng chưa thấy thì bảo viết lại trọn, sổ không ghi bản nháp", "viết lại trọn câu trả lời" in ra and "Bản nháp" not in k.chay("so", "--chuyen", "--day-du"), ra)
+dung("người dùng đã thấy thì bảo đừng chép lại", "đừng chép lại" in k.goi("Stop", phien="kh2", last_assistant_message="Bản đã thấy."))
+
+# mục Nguồn không bị coi là quy định, bảo trì biết tới nguồn và mục lục
+import shutil
+(T / "bt").mkdir()
+b = May(cai(T / "bt"))
+V, TU = b.viec, "Đến lúc bảo trì"
+(V / "_du-lieu").mkdir()
+(V / "_du-an/viec").mkdir(parents=True)
+for i in range(50):
+    (V / f"_du-lieu/n{i}.csv").write_text(str(i))
+    os.utime(V / f"_du-lieu/n{i}.csv", (cu, cu))
+QV = V / "_du-an/viec/QUY-DINH.md"
+nguon_moi = "".join(f"- Số {i}: `_du-lieu/n{i}.csv`\n- Kho {i}: ứng dụng `Google Drive`, bảng {i}\n" for i in range(45))
+QV.write_text("# Việc\nKhi nào: x\n\n- Quy định A.\n\n## Nguồn\n" + nguon_moi + "- Giá: `_du-lieu/n1.csv`, dùng đến 31/12/2020\n")
+dau = b.goi("SessionStart", phien="b1")
+dung("nhiều dòng nguồn không bị nhắc là nhiều quy định", TU in dau and "đã dài" not in dau, dau[-900:])
+dung("nguồn quá ngày thì nói là nguồn", "nguồn đã qua ngày ghi trong đó" in dau and "quy định đã qua ngày" not in dau, dau[-900:])
+dung("nhắc nguồn cũ thì chỉ kể nguồn đang dùng", "45 nguồn đang dùng hơn sáu tháng" in dau, dau[-900:])
+SB = b.g / "canh-giu/so.jsonl"
+SB.write_text("")
+QV.write_text("# Việc\nKhi nào: x\n\n## Nguồn\n- Không dùng: `_du-lieu/n1.csv`, vì cũ\n")
+dung("kho nhiều giấy tờ cũ mà không việc nào dùng thì không nhắc", TU not in b.goi("SessionStart", phien="b2"))
+QV.write_text("# Việc\nKhi nào: x\n")
+(V / "_skill/rieng/abc.md").write_text("chữ\n")
+dau = b.goi("SessionStart", phien="b3")
+dung("bảo trì nhắc việc thiếu nguồn và cách làm thiếu lúc dùng", "1 việc thiếu QUY-DINH.md hoặc mục Nguồn: viec" in dau and "1 cách làm riêng chưa ghi khi nào dùng: abc.md" in dau, dau[-700:])
+(V / "_du-an/viec/_skill/kiem").mkdir(parents=True)
+(V / "_du-an/viec/_du-lieu").mkdir()
+(V / "_du-an/viec/_du-lieu/con.csv").write_text("x")
+(V / "_du-an/viec/_skill/kiem/bao-gia.md").write_text("## Làm ra bằng đường nào\nTừ `_du-lieu/mat.csv` và `_du-lieu/con.csv`\n")
+ra = b.goi("UserPromptSubmit", phien="b3", prompt="x")
+dung("tờ kiểm trỏ tới tệp đã mất thì báo, tệp riêng của việc còn thì thôi", "kiem/bao-gia.md ghi _du-lieu/mat.csv" in ra and "con.csv" not in ra, ra)
+dung("tờ kiểm không bị đòi ghi lúc dùng", "bao-gia.md (chưa ghi" not in (V / "_skill/_MUC-LUC.md").read_text())
 
 # nâng cấp: đồ của người dùng không được mất
 g = T / "sang-nay/tro-ly-ai"
