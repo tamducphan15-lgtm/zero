@@ -116,7 +116,6 @@
 .nghi-may summary svg { transition: transform var(--nhanh); }
 .nghi-may [open] > summary svg { transform: rotate(90deg); }
 .nghi-goc { color: var(--chu-phu); }
-.viec-dai .nghi-may { border: 0; }
 .dong-nghi { max-width: 100%; min-height: calc(24px * var(--co)); margin-top: calc(-1 * var(--space-4)); }
 .y-nghi { font-family: var(--font-chu-chan); font-style: italic; font-size: var(--fs-16); line-height: calc(24px * var(--co)); font-variant-numeric: lining-nums; color: var(--chu-phu); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .gom { margin-bottom: var(--space-8); font-size: var(--fs-14); }
@@ -246,8 +245,6 @@
 .hoi-luu summary { width: fit-content; padding-left: 0; }
 .hoi-luu summary svg { transition: transform var(--nhanh); }
 .hoi-luu [open] > summary svg { transform: rotate(90deg); }
-.da-nho.nhac-lai { background: var(--warn-wash); border-color: transparent; }
-.da-nho.nhac-lai > svg { color: var(--warn-ink); }
 .o-sua { display: flex; flex-direction: column; gap: var(--space-8); margin-top: var(--space-6); padding: var(--space-14); background: var(--mat); border: 1px solid var(--ke); border-radius: var(--bo-12); }
 /* Sửa một câu đã gửi: ô sửa thế chỗ bong bóng, các tin sẽ viết lại thì mờ đi */
 .dang-sua-cau > :not(.o-sua) { display: none !important; }
@@ -259,20 +256,6 @@
 .o-sua label { font-weight: var(--fw-500); }
 .o-sua textarea { margin-top: var(--space-6); font-weight: var(--fw-400); }
 .zero .con-nghi { margin-bottom: var(--space-8); }
-.dau-kiem { color: var(--chu-mo); }
-.dau-kiem:is(.con_nghi, .bo_qua):not(.da-dung) svg { color: var(--warn-ink); }
-.kiem-than { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-10) var(--space-12); background: var(--mat-re); border-radius: var(--bo-10); font-size: var(--fs-14); color: var(--chu-phu); overflow-wrap: anywhere; }
-.kiem-than ul { padding-left: 18px; list-style: disc; display: flex; flex-direction: column; gap: var(--space-4); }
-.viec-dai { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-12) var(--space-14); margin-bottom: var(--space-8); background: var(--mat); border: 1px solid var(--ke); border-radius: var(--bo-12); }
-.dai-dau { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-4) var(--space-12); overflow-wrap: anywhere; }
-.dai-tu { margin: 0; font-size: var(--fs-14); color: var(--chu-than); text-wrap: pretty; }
-.dai-tu strong { font-weight: var(--fw-500); }
-.viec-dai.mat-noi .dai-dau > :last-child::after { content: ", đang nối lại"; color: var(--warn-ink); }
-.viec-dai.mat-noi progress { opacity: 0.4; }
-.viec-dai.dung progress::-webkit-progress-value { background: var(--text2); }
-.viec-dai summary { width: fit-content; padding-left: 0; }
-.viec-dai summary svg { transition: transform var(--nhanh); }
-.viec-dai [open] > summary svg { transform: rotate(90deg); }
 .ds-muc { max-height: 320px; overflow-y: auto; list-style: none; padding: 0; margin: var(--space-4) 0 0; }
 .ds-muc li { display: flex; gap: var(--space-8); padding: var(--space-6) 0; border-top: 1px solid var(--hairline); overflow-wrap: anywhere; }
 .ds-muc li > svg { flex: none; margin-top: 4px; color: var(--text2); }
@@ -280,9 +263,6 @@
 .ds-muc .bo > svg { color: var(--danger-ink); }
 .ds-muc li > span { min-width: 0; }
 .ds-muc .nho:last-child { display: block; }
-.kiem-than summary { display: flex; align-items: center; gap: var(--space-4); width: fit-content; min-height: 28px; }
-.kiem-than [open] > summary svg { transform: rotate(90deg); }
-.kiem-than .van-ban { margin-top: var(--space-6); padding: var(--space-10) var(--space-12); border: 1px solid var(--ke); border-radius: var(--bo-8); }
 /* Bài viết xong, Zero đang soát: hàng này đứng đúng chỗ hàng nút sẽ hiện, xong thì chỉ đổi ruột */
 .hang-soat { display: flex; align-items: center; gap: var(--space-4); align-self: stretch; min-height: 32px; margin: var(--space-6) 0 0 calc(-1 * var(--space-8)); }
 .hang-soat .nut-chu { flex: none; min-height: 32px; font-size: var(--fs-14); color: var(--chu-mo); }

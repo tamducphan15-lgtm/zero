@@ -15,7 +15,7 @@ const kemDan = (chu, dan) => [chu, ...dan.map((d) => { const rao = "`".repeat(Ma
 
 // viec: {gui(chu, tep, {trich, noi}) -> hứa, dung(), noiDuoc() -> có nhắn thêm vào câu đang làm được không, loiMoi() -> chữ mờ riêng ở màn chào, trống là "Nhắn cho ..."}
 export function taoSoan(viec) {
-  let khoa = "", tep = [], dan = [], trich = "", goiYCau = "", ten = "Zero", dangChay = false, dangSoat = false, dangGui = false, choGhep = false;
+  let khoa = "", tep = [], dan = [], trich = "", goiYCau = "", ten = "Zero", dangChay = false, dangGui = false, choGhep = false;
   const o = h("textarea", { rows: "1", placeholder: "Nhắn cho Zero", "aria-label": "Nhắn cho Zero", enterkeyhint: chamTay.matches ? "enter" : "send" });
   const chon = h("input", { type: "file", multiple: true, class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhanTep(chon.files); chon.value = ""; if (cauKem) ra.dien([o.value.trim(), cauKem].filter(Boolean).join("\n")); cauKem = ""; } });
   let cauKem = ""; // câu đợi điền sau khi chọn xong tệp. Bấm huỷ thì ô soạn như cũ
@@ -40,13 +40,13 @@ export function taoSoan(viec) {
     caoLen();
     const tai = tep.some((t) => t.dangTai);
     const co = o.value.trim() || dan.length || tep.some((t) => t.duong_dan);
-    cach.hidden = !(dangChay && !dangSoat && co && viec.noiDuoc?.());
+    cach.hidden = !(dangChay && co && viec.noiDuoc?.());
     oTrich.hidden = !trich;
     if (trich) oTrich.replaceChildren(bieu("trich_doan", 15), h("span", {}, trich.replace(/\s+/g, " ")), nutHinh("dong", "Thôi trích đoạn này", () => { trich = ""; luu(); ve(); o.focus(); }));
-    nutDung.hidden = !dangChay || dangSoat; nutGui.hidden = !nutDung.hidden && !co && !tai;
+    nutDung.hidden = !dangChay; nutGui.hidden = !nutDung.hidden && !co && !tai;
     nutGui.disabled = dangGui || tai || !co;
     const mo = goiYCau && !co && !dangChay;
-    ghi.replaceChildren(...(mo ? (hep.matches || chamTay.matches ? [nut("Dùng câu gợi ý", nhanGoiY, { kieu: "nut-chu" })] : [phim("Tab để dùng câu gợi ý")]) : [tai ? "Đang tải tệp lên" : dangChay && !dangSoat && !chamTay.matches && !hep.matches ? phim("Esc để dừng") : ""]));
+    ghi.replaceChildren(...(mo ? (hep.matches || chamTay.matches ? [nut("Dùng câu gợi ý", nhanGoiY, { kieu: "nut-chu" })] : [phim("Tab để dùng câu gợi ý")]) : [tai ? "Đang tải tệp lên" : dangChay && !chamTay.matches && !hep.matches ? phim("Esc để dừng") : ""]));
     oTep.replaceChildren(...dan.map((d) => h("div", { class: "tep-the dan-the" }, h("button", { type: "button", class: "dan-xem", title: "Xem và sửa đoạn dán", onclick: () => xemDan(d) }, bieu("chep", 16), h("span", { class: "tep-ten" }, d.trim().split("\n")[0], h("small", {}, `Đoạn dán, ${d.length.toLocaleString("vi-VN")} chữ`))), nutHinh("dong", "Bỏ đoạn dán", () => { dan = dan.filter((x) => x !== d); luu(); ve(); o.focus(); }))),
       ...tep.map((t) => h("div", { class: "tep-the" + (t.loi ? " loi" : "") }, t.dangTai ? h("span", { class: "xoay" }) : t.anh ? h("img", { src: t.anh, alt: "" }) : bieu(t.loi ? "canh_bao" : "tep", 16),
       h("span", { class: "tep-ten" }, t.ten, t.loi && h("small", {}, t.loi)), nutHinh("dong", "Bỏ " + t.ten, () => { tep = tep.filter((x) => x !== t); luu(); ve(); o.focus(); }))));
@@ -139,8 +139,7 @@ export function taoSoan(viec) {
 
   const ra = {
     el: h("div", { class: "soan" }, bang, the), nhanTep, viec, o, go, mucThem, veLoiMoi: datCho,
-    soat() { if (dangChay && !dangSoat) { dangSoat = true; ve(); } }, // chữ đã viết xong, Zero chỉ còn soát: ô soạn trở lại như lúc rảnh, Esc vẫn thôi soát được
-    chay(c) { dangChay = c; dangSoat = false; if (c) boGoiY(); nutDung.disabled = false; ve(); },
+    chay(c) { dangChay = c; if (c) boGoiY(); nutDung.disabled = false; ve(); },
     doiKhoa(k, mo = false) { const cu = khoa; khoa = "zero.nhap." + k; o.dispatchEvent(new CustomEvent("doi-cuoc", { detail: { cu, moi: khoa, mo } })); }, // mo: mở cuộc khác; không thì là cuộc mới vừa có mã
     moNhap(k) {
       this.doiKhoa(k, true);
