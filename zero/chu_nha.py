@@ -20,6 +20,8 @@ CHO = 60  # giây: lần chụp đầu của một thư mục vài nghìn tệp 
 HONG = "lớp canh của Zero đang hỏng nên không gửi hay đổi gì ở ngoài. Nói đúng như vậy, để sẵn nội dung cho người dùng"
 
 
+KHOA = re.compile(r"\s*\[kh(?:oá|óa):[^\]]*\]", re.I)  # phần khoá trong một dòng quy định, máy đọc chứ người không cần đọc
+KHACH = "mcp__khach__send_message"  # tên việc trong sổ của mọi tin trả lời khách
 TRONG_NHA = "người trong nhà"  # lý do canh.py nói khi cho gửi luôn
 
 
@@ -110,6 +112,17 @@ class ChuNha:
         self._cho[ma] = {**chung, "vao": vao}
         giu_nha.chep(self.nha, chi_so=True)  # sổ mất đúng lúc thư đang đi thì vẫn biết là đã xin gửi
         return q
+
+    def gui_khach(self, ma: str, phien: str, vao: dict, ai: str) -> None:
+        """Nhân viên đã đọc câu trả lời khách và bấm Gửi: qua cổng đúng một lần, không hỏi lại. Không qua thì ném lỗi. `ma` là mã của lần bấm này, cũng là `lan_chay`: hai câu "Dạ vâng ạ" cho cùng một khách là hai lần gửi, không phải gửi trùng."""
+        chung = {"phien": phien, "tool_name": KHACH, "ai": ai, "lan_chay": ma}
+        q = self._hoi_cong(ma, {**chung, "da_bam": True}, vao)
+        if q.kieu == "cho":
+            self._cho[ma] = {**chung, "vao": vao}
+        elif m := re.match(r"phạm quy định có khoá: (.+)\. Viết lại cho đúng quy định", q.ly, re.S):
+            raise Loi(f"Chưa gửi, câu này phạm quy định: {KHOA.sub('', m[1]).rstrip('.')}.", "Sửa câu rồi bấm Gửi lại. Muốn đổi quy định thì người quản lý sửa ở trang Quy định.", 409)
+        else:
+            raise Loi("Chưa gửi được vì phần giữ an toàn của Zero đang hỏng.", "Mở lại Zero để nó tự sửa, rồi bấm Gửi lại.", 503)
 
     def tu_choi(self, ma: str, phien: str) -> None:
         self._cho.pop(ma, None)

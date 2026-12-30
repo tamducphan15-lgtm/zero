@@ -144,9 +144,9 @@ export async function trangDaGui(goc) {
   const r = (await lay("/da-gui")) || { ds: [] }, ul = h("ul", { class: "ds-the mv-gui" }), o = h("input", { type: "search", placeholder: "Tìm người nhận, nội dung", "aria-label": "Tìm trong những gì đã gửi", oninput: () => { const q = thuong(o.value.trim()); for (const li of ul.children) li.hidden = !li.tim.includes(q); } });
   if (!r.ds.length) return goc.append(conTrong("Chưa có gì ra khỏi máy. Thư, lịch, ghi chú Zero gửi đi ở ứng dụng khác sẽ được ghi lại ở đây."));
   ul.append(...r.ds.map((v) => {
-    const [chu, mau] = v.gui && v.tinh_trang === "tra" ? ["Đã gửi", "tot"] : RA_SAO[v.tinh_trang], tieu = tieuCua(v.vao);
+    const [chu, mau] = v.gui && v.tinh_trang === "tra" ? ["Đã gửi", "tot"] : RA_SAO[v.tinh_trang], tieu = v.khach ? `${v.ai} gửi: ${v.vao.body}` : tieuCua(v.vao);
     return Object.assign(h("li", { class: "the-kinh" }, h("details", {}, h("summary", {}, h("span", { class: "mv-gui-ten" }, h("strong", {}, v.nhan.join(", ") || v.ten), h("span", { class: "nho mot-dong" }, tieu || v.nho.replace(/^(Việc hẹn giờ "[^"]*").*/s, "$1"))), h("span", { class: "huy " + mau }, chu), h("time", { class: "nho" }, ngayGio(v.luc.replace(" ", "T"), { gon: true }))),
-      veThamSo(v.vao), GIAI[v.tinh_trang] && h("p", { class: "nho" }, GIAI[v.tinh_trang]), v.tra && h("p", { class: "nho" }, "Ứng dụng trả lời: ", v.tra), v.nho && h("p", { class: "nho" }, /^Việc hẹn giờ "/.test(v.nho) ? v.nho.match(/^Việc hẹn giờ "[^"]*"/)[0] : `Lúc đó ${v.ai || anh()} nhờ: "${v.nho}"`)))
+      v.khach ? [h("p", { class: "nhieu-dong" }, v.vao.body), h("p", { class: "nho" }, `${v.ai} đọc rồi bấm gửi qua ${v.vao.kenh}.${v.vao.files ? ` Kèm ảnh ${v.vao.files.join(", ")}.` : ""}`)] : veThamSo(v.vao), GIAI[v.tinh_trang] && h("p", { class: "nho" }, GIAI[v.tinh_trang]), v.tra && (!v.khach || v.tinh_trang === "loi") && h("p", { class: "nho" }, "Ứng dụng trả lời: ", v.tra), v.nho && h("p", { class: "nho" }, /^Việc hẹn giờ "/.test(v.nho) ? v.nho.match(/^Việc hẹn giờ "[^"]*"/)[0] : `Lúc đó ${v.ai || anh()} nhờ: "${v.nho}"`)))
       , { tim: thuong([v.nhan, v.ten, v.nho, JSON.stringify(v.vao)].join(" ")) });
   }));
   goc.append(h("div", { class: "kd-dau" }, o), ul);

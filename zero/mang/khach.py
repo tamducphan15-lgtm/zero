@@ -11,6 +11,7 @@ import secrets
 import shutil
 import time
 from collections import Counter
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -18,12 +19,12 @@ import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import FileResponse, Response
 
-from .. import bao, duong, hinh_ung_dung, khoa, kho, kiem_khach, luot, mang, nhat_ky, quyen
+from .. import bao, chu_nha, duong, hinh_ung_dung, khoa, kho, kiem_khach, luot, mang, nhat_ky, quyen
 from ..duong import ai, bo, can, tuy
 from ..kenh import Den, Kenh, KhoaHong, Noi, chia, muc, tron
 from ..loi import Loi
 from ..nguoi import bo_nao_cua
-from . import nguoi_quen
+from . import nguoi_quen, thu_muc
 from .cong_su import la_quan_ly, quan
 
 # kh_ung: ứng dụng của tiệm ở Meta, Zalo, dùng chung cho mọi Trang. Xem noi_kenh.py.
@@ -486,7 +487,7 @@ def _da_tra(b: str, cuoc: str, tin: dict) -> None:
 
 
 async def gui(b: str, cuoc: str, chu: str, tep: list[tuple[str, bytes]] = (), *, nguoi: str, vet: dict | None = None) -> dict:
-    """Gửi cho khách và ghi vào sổ. `nguoi`: người vừa bấm, không có ai bấm thì không gửi được gì. Kênh không nhận thì tin nằm lại, kèm lý do và nút Gửi lại."""
+    """Gửi cho khách và ghi vào sổ. `nguoi`: người vừa bấm, không có ai bấm thì không gửi được gì. Cổng không cho thì không có tin nào. Kênh không nhận thì tin nằm lại, kèm lý do và nút Gửi lại."""
     c, chu = lay_cuoc(b, cuoc), tron(chu)
     if not chu and not tep:
         raise Loi("Chưa có gì để gửi.")
@@ -494,19 +495,39 @@ async def gui(b: str, cuoc: str, chu: str, tep: list[tuple[str, bytes]] = (), *,
     k = cac_kenh()[h["loai"]]
     if tep and not k.anh:
         raise Loi(f"{k.ten} chỉ gửi được chữ từ Zero.", "Bỏ ảnh ra, hoặc gửi ảnh thẳng trong ứng dụng của kênh.")
-    if (ham := _bot("la_cau_san")) and ham(b, cuoc, chu):
-        vet = {**(vet or {}), "san": 1}
-    elif not (vet or {}).get("don"):  # tự gõ mới là nhận cuộc. Bấm Gửi câu để sẵn hay câu xác nhận đơn chỉ là duyệt câu đó
-        kho.sua(b, "kh_cuoc", cuoc, lo="nguoi", nguoi=nguoi, nguoi_luc=kho.bay_gio())
+    vet = {**(vet or {}), **({"san": 1} if (ham := _bot("la_cau_san")) and ham(b, cuoc, chu) else {})}
     ma = kho.ma_moi()
-    kho.them(b, "kh_tin", ma=ma, cuoc=cuoc, vai="nguoi", nguoi=nguoi, chu=chu, tep=json.dumps([_cat_tep(b, cuoc, t, du) for t, du in tep], ensure_ascii=False), trang_thai="dang", vet=json.dumps(vet or {}, ensure_ascii=False), luc=kho.bay_gio())
-    await _day(b, c, h, ma)
+    kho.them(b, "kh_tin", ma=ma, cuoc=cuoc, vai="nguoi", nguoi=nguoi, chu=chu, tep=json.dumps([_cat_tep(b, cuoc, t, du) for t, du in tep], ensure_ascii=False), trang_thai="dang", vet=json.dumps(vet, ensure_ascii=False), luc=kho.bay_gio())
+    try:
+        await _qua_cong_roi_day(b, c, h, ma, nguoi)
+    except Loi:
+        kho.ghi(b, "DELETE FROM kh_tin WHERE ma=?", ma)
+        raise
+    if not vet.keys() & {"san", "don"}:  # tự gõ mới là nhận cuộc. Bấm Gửi câu để sẵn hay câu xác nhận đơn chỉ là duyệt câu đó
+        kho.sua(b, "kh_cuoc", cuoc, lo="nguoi", nguoi=nguoi, nguoi_luc=kho.bay_gio())
     t = kho.mot(b, "SELECT * FROM kh_tin WHERE ma=?", ma)
     xong = t["trang_thai"] == "xong"
     if xong and (ham := _bot("nguoi_tra")):
         ham(b, cuoc, t)
     _da_lo(b, c, chu if xong else "", t["so"])
     return tin_ra(b, t)
+
+
+async def qua_cong(b: str, c: dict, chu: str, tep: list[str], nguoi: str) -> Callable[[str], None]:
+    """Mọi tin cho khách hỏi cổng của thư mục trợ lý ngay trước khi đi, và nằm trong sổ của Chủ kèm tên người bấm. Cổng không cho thì ném lỗi. Trả về hàm ghi kết quả: trống là kênh đã nhận, không thì là lỗi của kênh. Bộ não còn theo cách cũ thì không có cổng."""
+    if not (nha := thu_muc.cua_bo_nao(b)):
+        return lambda loi: None
+    x = kho.mot(b, "SELECT h.ten, k.loai FROM kh_khach h, kh_kenh k WHERE h.ma=? AND k.ma=?", c["khach"], c["kenh"])
+    cong, ma, kenh = chu_nha.cua(nha), kho.ma_moi(), cac_kenh()[x["loai"]].ten
+    await asyncio.to_thread(cong.gui_khach, ma, f"khach-{c['ma']}", {"to": f"{x['ten'] or 'Khách chưa rõ tên'} ({kenh})", "kenh": kenh, "body": chu, "files": tep}, _ten_nguoi(nguoi))
+    return lambda loi: chay(asyncio.to_thread(cong.ket_qua, ma, loi or f"{kenh} đã nhận", bool(loi)))
+
+
+async def _qua_cong_roi_day(b: str, c: dict, h: dict, ma: str, nguoi: str) -> None:
+    t = kho.mot(b, "SELECT chu, tep FROM kh_tin WHERE ma=?", ma)
+    ghi_so = await qua_cong(b, c, t["chu"], [x["ten"] for x in json.loads(t["tep"])], nguoi)
+    await _day(b, c, h, ma)
+    ghi_so(kho.mot(b, "SELECT loi FROM kh_tin WHERE ma=?", ma)["loi"])
 
 
 async def _day(b: str, c: dict, h: dict, ma: str) -> None:
@@ -872,14 +893,18 @@ async def _gui(ma: str, chu: str | None = tuy(), tep: list[str] | None = tuy(), 
 
 
 @router.post("/tin/{ma}/gui-lai")
-async def _gui_lai(ma: str, moc: dict | None = tuy(), b: str = Depends(bo)):
+async def _gui_lai(ma: str, moc: dict | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
     t = kho.mot(b, "SELECT * FROM kh_tin WHERE ma=? AND trang_thai='hong'", ma)
     if t and moc:
         con_moi(b, t["cuoc"], moc)
     if not t or not kho.ghi(b, "UPDATE kh_tin SET trang_thai='dang' WHERE ma=? AND trang_thai='hong'", ma):
         raise Loi("Tin này không còn chờ gửi lại.", ma=409)
     c = lay_cuoc(b, t["cuoc"])
-    await _day(b, c, _lay_kenh(b, c["kenh"]), ma)
+    try:
+        await _qua_cong_roi_day(b, c, _lay_kenh(b, c["kenh"]), ma, n["ma"])
+    except Loi as e:
+        kho.sua(b, "kh_tin", ma, trang_thai="hong", loi=" ".join(filter(None, (e.loi, e.cach_sua))))
+        raise
     return tin_ra(b, kho.mot(b, "SELECT * FROM kh_tin WHERE ma=?", ma))
 
 

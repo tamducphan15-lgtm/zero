@@ -249,7 +249,13 @@ async def nhan_rieng(ma: str, chu: str = can(), n: dict = Depends(ai), b: str = 
     if not chu.strip():
         raise Loi("Chưa viết gì.")
     k = Noi(b, h)
-    d = await goi(k, "POST", f"{k.bi_mat['trang']}/messages", json={"recipient": {"comment_id": c["ngoai"][3:]}, "message": {"text": kenh.tron(chu)[:khach.cac_kenh()[h["loai"]].tran]} | ({"metadata": CUA_ZERO} if h["loai"] == "messenger" else {})})
+    ghi_so = await khach.qua_cong(b, c, chu, [], n["ma"])
+    try:
+        d = await goi(k, "POST", f"{k.bi_mat['trang']}/messages", json={"recipient": {"comment_id": c["ngoai"][3:]}, "message": {"text": kenh.tron(chu)[:khach.cac_kenh()[h["loai"]].tran]} | ({"metadata": CUA_ZERO} if h["loai"] == "messenger" else {})})
+    except Loi as e:
+        ghi_so(e.loi)
+        raise
+    ghi_so("")
     ten = kho.mot(b, "SELECT ten FROM kh_khach WHERE ma=?", c["khach"])["ten"]
     moi = khach.nhan(b, h, Den(str(d["recipient_id"]), str(d["message_id"]), kenh.tron(chu), ten, "nguoi", luc=0))
     if moi:

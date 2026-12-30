@@ -1,7 +1,7 @@
 """Chỗ Zero gọi vào lớp canh. Lượt chạy trong thư mục trợ lý (`l.nha`) thì canh là `canh.py` của thư mục đó, qua `chu_nha`. Còn theo cách cũ thì mỗi bộ não một phần canh ở `harness/`."""
 import asyncio
 import threading
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 from harness import canh
 from harness.chu import nguoi_nhan  # noqa: F401, để nơi gọi khỏi biết bên trong harness có gì
@@ -125,5 +125,8 @@ def da_gui(l) -> bool:
 def pham_voi_khach(bo_nao: str, chu: str) -> list[str]:
     """Vì sao đoạn chữ này không được tự gửi cho khách: phạm quy định có khoá của bộ não, hay có thông tin nhạy cảm. Trống là được."""
     from . import hoc
+    from .mang import thu_muc
     cam, kin = canh.phep.nhay_cam(chu)
-    return [*(f"phạm quy định: {d}" for d in canh.phep.pham(chu, hoc.quy_dinh(bo_nao, ""))), *(f"có {x}" for x in [*cam, *kin])]
+    nha = thu_muc.cua_bo_nao(bo_nao)  # cùng các tệp quy định mà cổng của thư mục trợ lý sẽ đọc lúc bấm Gửi
+    quy_dinh = [thu_muc.doc(Path(t.path)) for t in kho.cac_tep(nha / "cong-viec") if t.name.upper() == "QUY-DINH.MD"] if nha else hoc.quy_dinh(bo_nao, "")
+    return [*(f"phạm quy định: {d}" for d in canh.phep.pham(chu, quy_dinh)), *(f"có {x}" for x in [*cam, *kin])]
