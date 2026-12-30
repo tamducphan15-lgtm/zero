@@ -7,7 +7,7 @@ import { trangQuyDinh } from "./quy-dinh.js";
 import { anh, Anh } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
 import { veThamSo } from "./tin.js";
-import { datTen, coTen, tenCho } from "./ten-cho.js";
+import { datTen, coTen, tenCho, tenMuc } from "./ten-cho.js";
 
 export const laMoi = () => !!phien.toi?.bo_nao.find((b) => b.ma === phien.boNao)?.moi; // người này đã chuyển sang thư mục trợ lý
 
@@ -44,9 +44,12 @@ async function nhoXep(so, ten) {
 }
 export const daNhan = (n) => bao(`Đã nhận ${n === 1 ? "một tệp" : n + " tệp"}. Zero sẽ tự xếp ở lần nhờ việc tới.`, { nutThem: ["Xếp ngay", () => nhoXep(n)] });
 
-export function veGoc(mv, dong) {
+export function veGoc(mv, dong, napLai) {
   const nutMoi = nut("Mảng việc mới", () => formMang(), { bt: "them", kieu: "nut-chu" });
+  const oMat = h("div", { class: "mv-cach" });
+  setTimeout(() => baoMat(oMat, napLai));
   return [
+    oMat,
     mv.so_chua_xep > 0 && phan("Chưa xếp", mv.chua_xep, dong, { tong: mv.so_chua_xep, bt: "nhap_vao", nut: nut("Nhờ Zero xếp", (e) => { e.currentTarget.disabled = true; nhoXep(mv.so_chua_xep, tenTep(mv.chua_xep[0].duong)); }, { kieu: "nut-xac-nhan" }) }),
     h("section", { class: "mv-phan", "aria-label": "Mảng việc" }, h("div", { class: "ud-dau" }, h("h2", {}, bieu("thu_muc", 18), "Mảng việc"), nutMoi), mv.mang.length ? h("ul", { class: "cd-ds" }, mv.mang.map(dongMang)) :
       h("div", { class: "mv-dau" }, h("p", {}, `Chưa có mảng việc nào. ${Anh()} thả bảng giá, danh sách khách, mẫu thư vào đây, Zero đọc rồi tự chia theo việc như Bán hàng, Kế toán.`))),
@@ -67,7 +70,7 @@ function formMang(mv, xong) {
 // ---------- một mảng ----------
 export function veMang(mv, dong, napLai) {
   const oQuyDinh = h("div", { class: "mv-cach" }), xoa = () => hoiXoa(`Xoá mảng ${mv.ten_mang}?`, `Mọi tài liệu, quy định và cách làm trong đó vào thùng rác, giữ 30 ngày. Từ câu sau Zero thôi theo các quy định này.`, "Xoá", async () => {
-    await boTep([mv.duong], (lai) => { location.hash = diaTrang(lai ? mv.duong : ""); });
+    await boTep([mv.duong], (lai, ve) => { location.hash = diaTrang(lai ? ve[0] : ""); }); // về tên khác khi chỗ cũ đã có mảng trùng tên
   });
   lay("/quy-dinh").then((d) => trangQuyDinh(oQuyDinh, d, mv.duong), (e) => oQuyDinh.append(khoiLoi(e)));
   return [
@@ -94,6 +97,18 @@ function dongCachLam(x, napLai) {
   return h("li", { class: "qd-dong" }, h("div", {}, h("button", { type: "button", class: "nut-chu mv-mo", onclick: mo }, h("strong", {}, x.ten)), x.khi_nao && h("p", { class: "nho" }, (x.kiem ? "Soát lại " : "Dùng ") + khi(x.khi_nao))),
     h("div", { class: "hang" }, nut("Xem", mo, { "aria-label": "Xem " + x.ten }), nut("Bỏ", () => boTep([x.xoa], napLai), { bt: "xoa", kieu: "nut-nguy", "aria-label": "Bỏ " + x.ten })));
 }
+// Thứ bị xoá ngoài Zero, như bằng Explorer: harness đã chụp nên còn lấy lại được
+export function dongMat(x, xong) {
+  const ten = x.ten || (x.mang ? tenMuc(x.duong) : tenTep(x.duong)), lam = (duong, noi) => async (e) => { const o = e.currentTarget; o.disabled = true; try { await goi("POST", duong, { duong: x.duong }); bao(noi); xong(); } catch (er) { o.disabled = false; baoLoi(er); } };
+  return h("li", { class: "qd-dong" }, h("div", {}, h("strong", {}, /^QUY-DINH\.md$/i.test(ten) ? "Quy định " + (x.duong.includes("/") ? tenCho(x.duong.replace(/\/[^/]*$/, "")) : "chung") : ten), h("p", { class: "nho" }, `${x.mang ? `Cả mảng việc, ${x.so} tệp` : tenCho(x.duong.split("/").slice(0, -1).join("/")) || "Tài liệu"}. Không còn từ ${ngayGio(x.luc)}.`)),
+    h("div", { class: "hang" }, nut("Lấy lại", lam("/tep/mat/lay-lai", `${ten} đã về chỗ cũ.`), { kieu: "nut-xac-nhan", "aria-label": "Lấy lại " + ten }), nut("Tôi cố ý xoá", lam("/tep/mat/bo", "Đã hiểu, Zero không nhắc nữa."), { kieu: "nut-chu" })));
+}
+// Mất cả mảng hay mất quy định thì nói ngay ở trang đầu. Mất một tệp lẻ thì nằm trong Thùng rác, kẻo dọn dẹp bình thường cũng bị hỏi
+export async function baoMat(o, xong) {
+  const ds = (await lay("/tep/mat").catch(() => [])).filter((x) => x.mang || /(^|\/)QUY-DINH\.md$/i.test(x.duong));
+  if (ds.length && o.isConnected) o.replaceChildren(h("section", { class: "mv-phan mv-mat", "aria-label": "Vừa bị xoá" }, h("div", { class: "ud-dau" }, h("h2", {}, bieu("canh_bao", 18), "Không thấy trên máy nữa"), ds.length > 1 && nut("Lấy lại tất cả", async (e) => { e.currentTarget.disabled = true; try { for (const x of ds) await goi("POST", "/tep/mat/lay-lai", { duong: x.duong }); bao("Đã lấy lại tất cả."); } catch (er) { baoLoi(er); } xong(); }, { kieu: "nut-xac-nhan" })), h("ul", { class: "qd-ds" }, ds.map((x) => dongMat(x, xong)))));
+}
+
 const khoiCachLam = (ds, napLai) => h("section", { class: "mv-phan", "aria-label": "Cách làm riêng" }, h("h2", {}, bieu("ky_nang", 18), "Cách làm riêng", ds.length > 0 && h("small", {}, ds.length)),
   ds.length ? h("ul", { class: "qd-ds" }, ds.map((x) => dongCachLam(x, napLai))) : h("p", { class: "nho" }, CHUA_CO()));
 

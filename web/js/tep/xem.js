@@ -70,7 +70,7 @@ export const layLai = async (ma) => (await goi("POST", "/tep/lay-lai", { ma })).
 export async function boTep(ds, xong) {
   try {
     const { ma } = await goi("POST", "/tep/xoa", { duong: ds });
-    bao(`${ds.length === 1 ? tenMuc(ds[0]) : ds.length + " món"} đã vào thùng rác, giữ 30 ngày.`, { hoanTac: async () => { await layLai(ma); xong(true); } });
+    bao(`${ds.length === 1 ? tenMuc(ds[0]) : ds.length + " món"} đã vào thùng rác, giữ 30 ngày.`, { hoanTac: async () => { const ve = await layLai(ma); xong(true, ve); } });
     xong(false);
   } catch (e) { baoLoi(e); }
 }

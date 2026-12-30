@@ -26,7 +26,9 @@ _KHI_NAO = re.compile(r"(?im)^\W*(?:khi nào|description)[ \t]*:[ \t]*(\S.*)$")
 
 
 def _nha(n: dict = Depends(ai), b: str = Depends(bo)) -> Path | None:
-    return thu_muc.nha(n["ma"], b)
+    if nha := thu_muc.nha(n["ma"], b):
+        thu_muc.giu(n["ma"])
+    return nha
 
 
 def _can(nha: Path | None = Depends(_nha)) -> Path:
@@ -157,7 +159,7 @@ def _ten_sach(ten: str) -> str:
 def tao(ten: str = can(), khi_nao: str = Body("", embed=True), nha: Path = Depends(_can), b: str = Depends(bo)):
     ten, goc = _ten_sach(ten), nha / "cong-viec"
     ma = re.sub(r"[^a-z0-9]+", "-", kho.bo_dau(ten)).strip("-") or "viec"
-    if not _la_mang(ma) or tep._CAM.search(ma):  # tên thư mục mà harness hay Windows đã dùng vào việc khác
+    if not _la_mang(ma) or ma in hop_nha.CAM_GHI or tep._CAM.search(ma):  # tên thư mục mà harness hay Windows đã dùng vào việc khác
         ma += "-viec"
     with ghi_chu.khoa_ghi[b]:
         if ten.lower() in {t.lower() for t in _ten_cho(goc).values()} or (goc / ma).exists():

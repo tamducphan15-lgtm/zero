@@ -2,6 +2,7 @@
 
 Người bấm trên trang là chính chủ nên không qua cổng hỏi. Trước khi ghi thì chụp lại, để còn bản cũ."""
 import re
+import unicodedata
 from pathlib import Path
 
 from fastapi import APIRouter, Depends
@@ -34,7 +35,7 @@ def _ra(so: int, dong: str) -> dict:
     goc = dong.strip()
     cam = [x for m in _CAM.finditer(goc) for x in re.findall(r'["“”]([^"“”]+)["“”]', m[1])]
     con = _CAM.sub("", goc.removeprefix("- ")).strip()
-    return {"so": so, "goc": goc, "chu": con, "cam": cam, "may_giu": bool(re.search(r"\[kh(?:oá|óa):", con, re.I))}
+    return {"so": so, "goc": goc, "chu": con, "cam": cam, "may_giu": bool(re.search(r"\[kh(?:oá|óa):", con, re.I)), "hong": _khoa_hong(goc)}
 
 
 def _la_nha(dong: str) -> bool:
@@ -58,9 +59,50 @@ def xem(n: dict = Depends(ai), b: str = Depends(bo)):
         if chung:
             trong_nha = next((d.split(":", 1)[-1].strip("* \r\n") for d in dong if _la_nha(d)), "")
         ten = "Mọi việc" if chung else thu_muc.ten_mang(p.parent)
-        nhom.append({"tep": p.relative_to(goc).as_posix(), "ten": ten, "cho": "" if chung else p.parent.relative_to(goc).as_posix(), "dong": [_ra(i, d) for i, d in enumerate(dong) if d.startswith("- ") and not _la_nha(d)]})
+        nhom.append({"tep": p.relative_to(goc).as_posix(), "ten": ten, "cho": "" if chung else p.parent.relative_to(goc).as_posix(), "dong": [_ra(i, d) for i, d in enumerate(dong) if d.startswith("- ") and not (chung and _la_nha(d))]})
     cu = [{"ma": q["ma"], "chu": f"{q['khi_nao']}: {q['dung_la']}"} for q in hoc.danh_sach(b, n["ma"]) if q["bat"]]
     return {"nhom": nhom, "trong_nha": trong_nha, "cu": cu}
+
+
+def _khoa_hong(dong: str) -> bool:
+    """Có viết khoá mà lớp canh đọc không ra, nên nó không chặn gì. Cùng luật với `cac_khoa` của lớp canh."""
+    if not re.search(r"\[khoa\b", kho.bo_dau(dong)):
+        return False
+    for k in re.findall(r"(?i)\[kh(?:oá|óa):\s*(.+?)\]", unicodedata.normalize("NFC", dong)):
+        cum = re.findall(r'["“”]([^"“”]+)["“”]', k)
+        if k.lower().startswith("cấm") and cum or len(cum) > 1:
+            return False
+    return True
+
+
+@router.get("/ban")
+def cac_ban(tep: str, nha: Path = Depends(_nha)):
+    """[{ma, luc, dong}] các bản trước của một tệp quy định, mới trước, chỉ bản có nội dung khác bản đang dùng."""
+    p = hop_nha.that(nha, tep, ghi=True)
+    if not hop_nha.la_quy_dinh(p):
+        raise Loi("Đây không phải tệp quy định.")
+    c, ra, da = chu_nha.cua(nha), [], {tuple(d.strip() for d in _doc(p)[0] if d.startswith("- "))}
+    c.chup("xem các bản trước của quy định")
+    for b in c.cac_ban([p.relative_to(kho.that(nha / "cong-viec")).as_posix()]):
+        chu = (c.doc_theo_dau([b["dau"]]).get(b["dau"]) or b"").decode("utf-8-sig", "replace")
+        dong = tuple(d.strip() for d in chu.splitlines() if d.startswith("- "))
+        if dong and dong not in da:
+            da.add(dong)
+            ra.append({"ma": b["ma"], "luc": b["luc"], "dong": [_ra(0, d)["chu"] for d in dong]})
+    return ra[:20]
+
+
+@router.post("/ban")
+def ve_ban(tep: str = can(), ma: str = can(), nha: Path = Depends(_nha), b: str = Depends(bo)):
+    p = hop_nha.that(nha, tep, ghi=True)
+    tho = hop_nha.la_quy_dinh(p) and chu_nha.cua(nha).doc_ban(ma, [p.relative_to(kho.that(nha / "cong-viec")).as_posix()])
+    if not tho:
+        raise Loi("Bản này không còn nữa.", ma=404)
+    with ghi_chu.khoa_ghi[b]:
+        chu_nha.cua(nha).chup("lấy lại quy định trên trang")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(tho)
+    return {}
 
 
 def _viet(chu: str, cam: list[str] | None) -> str:
@@ -68,6 +110,8 @@ def _viet(chu: str, cam: list[str] | None) -> str:
     if not chu:
         raise Loi("Quy định chưa có chữ nào.")
     sach = [c for x in cam or [] if (c := " ".join(re.sub(r'["“”\[\]]', "", x).split()))]
+    if _khoa_hong(chu):
+        raise Loi("Phần khoá trong quy định này viết dở nên máy không chặn được gì.", 'Xoá phần trong ngoặc vuông, rồi ghi chữ cần cấm vào "Thêm chữ cấm gửi ra ngoài".')
     return "- " + chu + (" [khoá: cấm " + ", ".join(f'"{c}"' for c in sach) + "]" if sach else "")
 
 

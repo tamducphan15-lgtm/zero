@@ -501,6 +501,7 @@ def _thu_nen(bo_nao: str, ma: str) -> None:
 
 
 _viec_nen: set = set()
+vong: asyncio.AbstractEventLoop | None = None  # vòng sự kiện của máy chủ, để luồng khác nhờ nối lại
 
 
 def hong_luc_chay(bo_nao: str, slug: str) -> str:

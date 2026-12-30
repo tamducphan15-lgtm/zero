@@ -13,7 +13,7 @@ from pathlib import Path
 from harness import chu as phep
 from harness.muc import Muc, Quyet
 
-from . import kho_git, may, nhat_ky
+from . import giu_nha, kho_git, may, nhat_ky
 from .loi import Loi
 
 CHO = 60  # giây: lần chụp đầu của một thư mục vài nghìn tệp mất chừng mười giây
@@ -48,6 +48,7 @@ class ChuNha:
     # ---------- cổng ----------
     def _hoi_cong(self, ma: str, chung: dict, vao: dict) -> Quyet:
         try:
+            giu_nha.can_nguyen(self.nha)
             ra = self.bao("PreToolUse", **chung, tool_use_id=ma, tool_input=vao)
         except Loi:
             return Quyet("chan", HONG)
@@ -104,6 +105,7 @@ class ChuNha:
         if (q := self._hoi_cong(ma, {**chung, "da_bam": True}, vao := cu["vao"] if vao is None else vao)).kieu != "cho":
             return Quyet("chan", q.ly or HONG)
         self._cho[ma] = {**chung, "vao": vao}
+        giu_nha.chep(self.nha, chi_so=True)  # sổ mất đúng lúc thư đang đi thì vẫn biết là đã xin gửi
         return q
 
     def tu_choi(self, ma: str, phien: str) -> None:
@@ -114,6 +116,7 @@ class ChuNha:
         cu = self._cho.pop(ma, None)
         if cu:
             self._bao_sau("PostToolUseFailure" if loi else "PostToolUse", cu["phien"], tool_name=cu["tool_name"], tool_use_id=ma, tool_input=cu["vao"], **{"error" if loi else "tool_response": chu or "(trống)"})
+            giu_nha.chep(self.nha, chi_so=True)  # không đợi hết lượt: sổ mất ngay sau đây thì vẫn nhớ là đã gửi
 
     def vua_doc(self, phien: str, chu: str) -> None:
         """Một công cụ chỉ đọc vừa trả về: lớp canh nhớ các địa chỉ có trong đó, để thẻ gửi nói được địa chỉ ở đâu ra."""
@@ -168,20 +171,54 @@ class ChuNha:
 
     def cac_ban(self, cac_duong: list[str]) -> list[dict]:
         """Các bản cũ của một tệp trong kho của harness, mới trước: {ma, luc, dau}. `cac_duong`: chỗ đang nằm và những chỗ nó từng nằm. `dau` là dấu nội dung kiểu git, giống nhau là cùng một bản."""
-        ra = []
-        for k in (self._git("log", "--no-renames", "--raw", "--no-abbrev", "--format=%x1e%h|%cI", "-n", "60", "--", *cac_duong) or b"").decode("utf-8", "replace").split("\x1e")[1:]:
-            dau, *dong = k.strip().splitlines()
+        ra, lenh = [], lambda *nhanh: self._git("log", *nhanh, "--no-renames", "--raw", "--no-abbrev", "--format=%x1e%h|%cI", "-n", "60", "--", *cac_duong)
+        phu = [ma for p in (self.nha / "canh-giu" / "kho.git" / "refs" / "heads").glob("truoc-*") if re.fullmatch(r"[0-9a-f]{40}", ma := p.read_text("utf-8", "replace").strip())]  # lịch sử của lần kho bị mất, xem giu_nha
+        for k in (lenh("HEAD", *phu) or lenh("HEAD") or b"").decode("utf-8", "replace").split("\x1e")[1:]:
+            dau, *dong = k.strip().split("\n")
             ma, luc = dau.split("|")
             for d in dong[1:]:
                 if (p := d.split()) and p[4][0] != "D":
                     ra.append({"ma": f"git-{ma}", "luc": luc, "dau": p[3]})
         return ra
 
-    def doc_ban(self, ma: str, cac_duong: list[str]) -> bytes | None:
-        """Nội dung một bản cũ, None là không có."""
+    def doc_ban(self, ma: str, cac_duong: list[str], truoc: bool = False) -> bytes | None:
+        """Nội dung một bản cũ, None là không có. `truoc`: ở lần chụp ngay trước đó."""
         if not re.fullmatch(r"git-[0-9a-f]{4,40}", ma):
             return None
-        return next((tho for d in cac_duong if (tho := self._git("cat-file", "blob", f"{ma.removeprefix('git-')}:{d}")) is not None), None)
+        return next((tho for d in cac_duong if (tho := self._git("cat-file", "blob", f"{ma.removeprefix('git-')}{'~1' if truoc else ''}:{d}")) is not None), None)
+
+    def da_mat(self) -> list[dict]:
+        """Các tệp biến mất trong 30 ngày qua mà nội dung không dời sang chỗ khác, mới trước: {duong, luc, dau, con_luc, lan}. `con_luc`: lần chụp cuối còn thấy nó. `lan`: lần chụp thấy nó mất. Dời chỗ hay đổi tên bằng Explorer thì không kể."""
+        ds, con = self._git("log", "--since=30.days", "--find-renames=50%", "--diff-filter=AMD", "--raw", "--no-abbrev", "--format=%x1e%cI|%h") or b"", self._git("ls-tree", "-r", "HEAD") or b""
+        con = {d.split("\t", 1)[1] for d in con.decode("utf-8", "replace").split("\n") if d}
+        ra, qua, toi = {}, set(), set()  # qua: đường dẫn đã rõ số phận. toi: nội dung mới tới một chỗ khác và còn ở đó, tính từ nay ngược về lần chụp đang xem
+        for k in ds.decode("utf-8", "replace").split("\x1e")[1:]:
+            dau_, *dong = k.strip().split("\n")
+            luc, lan = dau_.split("|")
+            toi |= {d.split()[3] for d in dong if d and d.split("\t", 1)[0].endswith(" A") and d.split("\t", 1)[1] in con}
+            for d in filter(None, dong):
+                dau, duong = d.split("\t", 1)
+                o = dau.split()
+                if duong in ra and not ra[duong]["con_luc"]:
+                    ra[duong]["con_luc"] = luc
+                elif duong not in qua:
+                    qua.add(duong)
+                    if o[4] == "D" and o[2] not in toi and not (self.nha / "cong-viec" / duong).exists():
+                        ra[duong] = {"duong": duong, "luc": luc, "dau": o[2], "con_luc": "", "lan": lan}
+        return list(ra.values())
+
+    def doc_theo_dau(self, cac_dau: list[str]) -> dict[str, bytes]:
+        """Nội dung của nhiều mảnh trong một lần gọi git."""
+        r = subprocess.run(["git", "--git-dir", str(self.nha / "canh-giu" / "kho.git"), "cat-file", "--batch"], input="".join(d + "\n" for d in cac_dau).encode(), capture_output=True, timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN).stdout
+        ra, vt = {}, 0
+        for dau in cac_dau:
+            het = r.find(b"\n", vt)
+            o = r[vt:het].split()
+            if len(o) != 3:  # "<dấu> missing"
+                vt = het + 1
+                continue
+            ra[dau], vt = r[het + 1: het + 1 + int(o[2])], het + 2 + int(o[2])
+        return ra
 
     def _git(self, *a: str) -> bytes | None:
         r = subprocess.run(["git", "--git-dir", str(self.nha / "canh-giu" / "kho.git"), "-c", "core.quotepath=off", "--literal-pathspecs", *a], capture_output=True, timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)

@@ -2,6 +2,7 @@
 import { h, conTrong, thuong, bieu, nut, bieuMau, oNhap, hop, bao, baoLoi } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { anh } from "./xung-ho.js";
+import { ngayGio } from "./ngay-gio.js";
 
 // Zero hay ghi "làm theo `ban-hang/_skill/bao-gia.md`": người đọc chỉ cần tên tờ đó
 const choDoc = (chu) => chu.replace(/`?(?:[\w.-]+\/)*_(skill|du-lieu|du-an)\/(?:[^\s`\/]+\/)*([^\s`\/]+?)(\.md)?`?(?=[\s.,;)]|$)/g, (_, loai, ten, md) => (loai === "skill" ? `cách làm "${ten.replaceAll("-", " ")}"` : `"${ten}"`));
@@ -32,7 +33,7 @@ export function trangQuyDinh(goc, dau, chi) {
       bao("Đã bỏ quy định.", { hoanTac: async () => { await goi("POST", "/quy-dinh", { tep: nhom.tep, chu: q.chu, cam: q.cam }); await nap(); } });
     };
     return h("li", { class: "qd-dong" }, h("div", {}, h("p", {}, choDoc(q.chu.replace(/\s*\[kh[^\]]*\]/i, ""))),
-      (q.cam.length || q.may_giu) && h("p", { class: "nho nhac" }, bieu("khoa", 14), q.cam.length ? `Máy chặn, không gửi thứ gì có chữ ${kep(q.cam)}.` : "Máy đang giữ quy định này.")),
+      q.hong ? h("p", { class: "nho nhac" }, bieu("canh_bao", 14), "Khoá của quy định này viết dở nên máy chưa chặn được gì. Bấm Sửa để ghi lại.") : (q.cam.length || q.may_giu) && h("p", { class: "nho nhac" }, bieu("khoa", 14), q.cam.length ? `Máy chặn, không gửi thứ gì có chữ ${kep(q.cam)}.` : "Máy đang giữ quy định này.")),
       h("div", { class: "hang" }, nut("Sửa", () => moHop("Sửa quy định", nhom, q), { bt: "sua" }), nut("Bỏ", xoa, { bt: "xoa", kieu: "nut-nguy" })));
   }
 
@@ -49,7 +50,14 @@ export function trangQuyDinh(goc, dau, chi) {
       bieuMau([oNhap("Email, số điện thoại, hay tên dạng @ten", o, "Cách nhau bằng dấu phẩy.")], "Lưu", async () => { await goi("PUT", "/quy-dinh/trong-nha", { chu: o.value }); await nap(); bao("Đã lưu người trong nhà."); }));
   }
 
-  const khoiNhom = (n, ds, lop, tieu) => h("section", { class: lop, "aria-label": chi ? "Quy định" : n.ten }, h("div", { class: "ud-dau" }, h("div", {}, tieu, h("p", { class: "nho" }, n.cho ? "Chỉ áp dụng cho mảng việc này." : "Áp dụng cho mọi việc.")), nut("Thêm", () => moHop("Thêm quy định", n), { bt: "them", "aria-label": "Thêm quy định cho " + n.ten })),
+  // Bỏ nhầm mấy quy định liền, hay tệp bị đè ở ngoài: quay về được cả nhóm
+  async function cacBan(n) {
+    let ds;
+    try { ds = await lay("/quy-dinh/ban?tep=" + encodeURIComponent(n.tep)); } catch (e) { return baoLoi(e); }
+    const d = hop("Quy định " + (n.ten || "của mảng này") + " trước đây", ds.length ? h("ul", { class: "tep-ban" }, ds.map((b) => h("li", {}, h("div", {}, h("strong", {}, ngayGio(b.luc)), h("ul", { class: "nho" }, b.dong.map((x) => h("li", {}, x)))),
+      nut("Dùng lại bản này", async () => { try { await goi("POST", "/quy-dinh/ban", { tep: n.tep, ma: b.ma }); d.close(); await nap(); bao("Đã dùng lại bản cũ. Bản vừa thay vẫn nằm trong Các bản trước."); } catch (e) { baoLoi(e); } })))) : h("p", {}, "Chưa có bản nào khác bản đang dùng."));
+  }
+  const khoiNhom = (n, ds, lop, tieu) => h("section", { class: lop, "aria-label": chi ? "Quy định" : n.ten }, h("div", { class: "ud-dau" }, h("div", {}, tieu, h("p", { class: "nho" }, n.cho ? "Chỉ áp dụng cho mảng việc này." : "Áp dụng cho mọi việc.")), h("div", { class: "hang" }, nut("Các bản trước", () => cacBan(n), { kieu: "nut-chu", "aria-label": "Các bản trước của quy định " + n.ten }), nut("Thêm", () => moHop("Thêm quy định", n), { bt: "them", "aria-label": "Thêm quy định cho " + n.ten }))),
     ds.length ? h("ul", { class: "qd-ds" }, ds.map((x) => dong(n, x))) : h("p", { class: "nho" }, `Chưa có quy định nào. ${Anh} nói "từ nay..." trong lúc trò chuyện, Zero tự ghi vào đây.`));
 
   function ve(d) {

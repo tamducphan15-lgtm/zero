@@ -198,7 +198,7 @@ async def gui(bo_nao: str, nguoi: dict, ma_ht: str, chu: str, tep: list[str], tg
     if h["loai"] == "team":
         return await _gui_phong(bo_nao, nguoi, h, chu, tep, trang, ma)
     ai = _ai(cong_su.goi_dau(bo_nao, chu) or h["chuyen_gia"])
-    with hoi_thoai.ghi_lien(bo_nao) as con:  # câu hỏi và câu trả lời vào sổ cùng một lúc: lật bản chen vào giữa thì mỗi tin nằm một bản
+    with hoi_thoai.ghi_lien(bo_nao, tra_loi=True) as con:  # câu hỏi và câu trả lời vào sổ cùng một lúc: lật bản chen vào giữa thì mỗi tin nằm một bản
         if theo:
             hoi_thoai.dua_len(bo_nao, theo, con)
         hoi = hoi_thoai.them_tin(bo_nao, ma_ht, "nguoi", chu, tep, vet={**({"trang": trang} if trang else {}), **({"nguoi": nguoi["ma"]} if h["nguoi"] != nguoi["ma"] else {})}, thay=thay, ma=ma, con=con)  # nguoi: người khác nhắn trong cuộc của dự án
@@ -315,7 +315,7 @@ def dat_model(l: Luot, doi: dict) -> None:
 
 def _noi_tiep(bo_nao: str, tin: dict, hoi: dict, tg: dict | None, bo: str = "", **vet) -> dict:
     """Thêm một câu trả lời nữa cho câu `hoi`, trong đúng bản có câu trả lời `tin`."""
-    with hoi_thoai.ghi_lien(bo_nao) as con:
+    with hoi_thoai.ghi_lien(bo_nao, tra_loi=True) as con:
         hoi_thoai.dua_len(bo_nao, tin["ma"], con)
         return hoi_thoai.them_tin(bo_nao, tin["hoi_thoai"], "zero", tra_loi_cho=hoi["ma"], lan=tin["lan"], tg=tg, vet={**vet, **_ai(tin)}, bo=bo, con=con)
 
@@ -324,7 +324,7 @@ async def tra_loi_lai(bo_nao: str, nguoi: dict, tin: dict, da_lam: str = "", ma:
     """Một câu trả lời khác cho đúng câu đã hỏi, câu trả lời cũ thành bản trước. Lời nhắn thêm lúc nó đang làm thì đi theo sang bản mới. `da_lam`: điều cần biết về việc lần trước đã làm thật. `ma`: mã trang đặt sẵn, xem `da_nhan`."""
     hoi = hoi_thoai.lay_tin(bo_nao, nguoi["ma"], tin["tra_loi_cho"])
     them = kho.doc(bo_nao, "SELECT * FROM tin WHERE hoi_thoai=? AND vet ->> '$.noi'=? ORDER BY so", tin["hoi_thoai"], tin["ma"])
-    with hoi_thoai.ghi_lien(bo_nao) as con:
+    with hoi_thoai.ghi_lien(bo_nao, tra_loi=True) as con:
         dap = hoi_thoai.them_tin(bo_nao, tin["hoi_thoai"], "zero", tra_loi_cho=hoi["ma"], vet=_ai(tin), thay=tin, ma=ma, con=con)
         them = [hoi_thoai.them_tin(bo_nao, tin["hoi_thoai"], "nguoi", t["chu"], json.loads(t["tep"]), vet={**json.loads(t["vet"]), "noi": dap["ma"], "noi_doc": 1}, con=con) for t in them]
     chu = "\n\n[Nhắn thêm giữa chừng] ".join([hoi["chu"], *(kem_tep(t["chu"], json.loads(t["tep"])) for t in them)])
@@ -336,7 +336,7 @@ async def tra_loi_lai(bo_nao: str, nguoi: dict, tin: dict, da_lam: str = "", ma:
 
 async def chay_viec(bo_nao: str, nguoi: dict, ma_ht: str, loi_giao: str, vao: str, lan: str, vet: dict) -> None:
     """Một lần chạy của việc theo lịch: phiên Claude mới, trong hội thoại riêng của việc đó."""
-    with hoi_thoai.ghi_lien(bo_nao) as con:
+    with hoi_thoai.ghi_lien(bo_nao, tra_loi=True) as con:
         hoi = hoi_thoai.them_tin(bo_nao, ma_ht, "nguoi", loi_giao, lan=lan, vet=vet, con=con)
         dap = hoi_thoai.them_tin(bo_nao, ma_ht, "zero", tra_loi_cho=hoi["ma"], lan=lan, con=con)
     l = Luot(bo_nao, nguoi, ma_ht, dap["ma"], hoi=hoi, lan=lan)

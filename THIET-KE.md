@@ -37,6 +37,8 @@ Zero là trợ lý AI chạy trên máy của chính người dùng, dành cho n
 
 **ChatGPT, Claude API, OpenRouter trên cùng nền.** Lời dẫn, hộp công cụ và cổng gửi là một. Ba đường này không giữ phiên, nên câu nào cũng nghe kể lại cuộc và nghe lại phần đầu phiên của lớp canh (`gan_harness.dau_phien`). Codex bị bỏ phần kỹ năng riêng của máy. Công cụ sửa tệp của nó không tắt được, chỉ bị chế độ chỉ đọc chặn, nên Codex lên bản mới thì chạy `dung/soi_codex.py`.
 
+**Lỡ tay không phá hỏng được** (`zero/giu_nha.py`). Sổ đã gửi và kho bản cũ có bản thứ hai ở `<dữ liệu>/du-phong/<mã người>`, chép sau mỗi lượt, riêng sổ thì chép ngay trước và sau mỗi lần gửi. Đầu mỗi lượt và mỗi lần mở trang thì soát: phần canh, sổ, kho hay cả `cong-viec/` bị xoá, đổi tên, sửa hỏng thì dựng lại rồi báo chuông. Sổ chỉ gộp, không bao giờ chép đè. Tệp lẻ hay một mảng việc mất ngoài Zero thì không tự đưa về, vì có khi là cố ý: trang Tài liệu hỏi, mất quy định thì thêm chuông. Mất cả hai bản cùng lúc là chỗ còn lại không tự cứu được: Zero dựng thư mục trống và nói thẳng là phải lấy từ bản sao lưu. Dựng lại phải ghi sổ của Zero, nên không gọi khi đang mở giao dịch (`hoi_thoai.ghi_lien`). `ZERO_PHA=200` chạy bài phá ngẫu nhiên 200 lần.
+
 **Trang và tệp của thư mục đó.** Trang Quy định đọc, ghi thẳng `QUY-DINH.md`, mỗi lần đổi đúng một dòng. Bấm Chưa đúng thì chính lượt trả lời lại ghi quy định vào tệp. Trang Tài liệu không bày và không cho đổi phần của máy (`kho.cua_nha`). Tệp Zero dời đi thì `tep_cho` nhớ chỗ mới, nên thẻ và tệp đính kèm cũ vẫn mở được. Khôi phục bản sao lưu không bao giờ lùi `canh-giu/` đang có, vì lùi sổ là gửi lại thư đã gửi.
 
 Bảo vệ đúng năm thứ, không thêm: mất dữ liệu; lẫn dữ liệu giữa các bộ não; token lộ ra nhật ký; tiền chi ra và xoá hẳn

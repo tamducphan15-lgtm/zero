@@ -365,7 +365,10 @@ class HopNha(Hop):
         if not re.fullmatch(r"[0-9a-f]{4,40}(~1)?", a["version"]):
             raise Loi("Mã bản không đúng.", "Lấy mã ở đầu dòng trong danh sách bản cũ.")
         if la_quy_dinh(p):
-            raise Loi("Quy định cũ thì xem lại nội dung rồi sửa bằng edit_file, để lớp canh còn hỏi người dùng.")
+            cu = self.canh.doc_ban("git-" + a["version"].removesuffix("~1"), [p.relative_to(self.cwd).as_posix()], truoc=a["version"].endswith("~1"))
+            if cu is None:
+                raise Loi("Không có bản này.", "Lấy mã ở đầu dòng trong danh sách bản cũ.")
+            return f"Nội dung bản cũ của {a['path']} dưới đây, CHƯA đưa về. Muốn lấy lại dòng nào thì ghi dòng đó bằng edit_file, máy sẽ hỏi người dùng khi cần.\n\n{cu.decode('utf-8-sig', 'replace')}"
         return self.canh.lay_lai(a["version"], p.relative_to(self.cwd).as_posix())
 
     async def _agent(self, a: dict) -> str:

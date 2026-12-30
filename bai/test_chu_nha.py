@@ -81,7 +81,8 @@ def test_ba_muc_quyen_dung_truoc_lop_canh_ben_nao_chat_hon_thi_thang(thu):
     assert len(_the(thu, ht)) == 1 and "đã chạy" in thu.hoi(_gui(NHA, "muc toan quyen"), ht)["chu"] and len(_the(thu, ht)) == 1
 
 
-def test_lop_canh_hong_thi_khong_gui_gi_nhung_van_tra_loi(thu):
+def test_lop_canh_hong_thi_khong_gui_gi_nhung_van_tra_loi(thu, monkeypatch):
+    monkeypatch.setattr("zero.giu_nha.soat", lambda *a: [])  # hỏng tới mức không tự chữa được
     ht, canh = _cuoc(thu), thu.goc / "canh-giu/canh.py"
     goc = canh.read_bytes()
     try:

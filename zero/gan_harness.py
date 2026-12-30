@@ -1,11 +1,12 @@
 """Chỗ Zero gọi vào lớp canh. Lượt chạy trong thư mục trợ lý (`l.nha`) thì canh là `canh.py` của thư mục đó, qua `chu_nha`. Còn theo cách cũ thì mỗi bộ não một phần canh ở `harness/`."""
 import asyncio
+import threading
 from pathlib import PurePosixPath
 
 from harness import canh
 from harness.chu import nguoi_nhan  # noqa: F401, để nơi gọi khỏi biết bên trong harness có gì
 
-from . import chu_nha, kho
+from . import chu_nha, giu_nha, kho, nhat_ky
 from .loi import Loi
 
 
@@ -53,6 +54,9 @@ CANH = "[Lớp canh của Zero, không phải lời người dùng]"
 
 def mo_luot(l, cau: str) -> str:
     """Đầu một lượt có người nhờ: ghi sổ, trả về điều model cần biết thêm. Phòng nhiều người thì không kể sổ của riêng ai."""
+    if l.nha:
+        from .mang import thu_muc  # mảng nạp sau
+        thu_muc.giu(l.nha.name)
     l.vua_mo_phien = bool(l.nha) and not cua(l).da_mo(phien(l))
     try:
         chu = cua(l).mo_luot(phien(l), cau, quy_dinh(l), "" if l.chung else l.nguoi["ten"] if l.nha else l.nguoi["ma"])
@@ -81,7 +85,18 @@ def khep(l, tra_loi: str, lan_hai: bool) -> str:
         return ""
     ly = cua(l).dong_luot(phien(l), tra_loi, [l.the_canh[m] for m, t in l.the.items() if t["trang_thai"] == "cho_muon" and l.the_canh.get(m)], lan_hai)
     l.da_khep = not ly
+    if l.da_khep:
+        threading.Thread(target=_sau_luot, args=(l.nha,), daemon=True).start()  # lần chép kho đầu tiên của một thư mục lớn mất vài giây
     return ly
+
+
+def _sau_luot(nha) -> None:
+    from .mang import thu_muc
+    giu_nha.chep(nha)
+    try:
+        thu_muc.bao_mat(nha.name)
+    except Exception:
+        nhat_ky.log.exception("Chưa xem được tệp nào vừa mất")
 
 
 async def tu_choi_muon(nha, the: dict) -> None:

@@ -216,8 +216,11 @@ def lay_tin(bo_nao: str, nguoi: str, ma: str) -> dict:
 
 
 @contextmanager
-def ghi_lien(bo_nao: str):
-    """Đọc rồi ghi trong một giao dịch, giữ quyền ghi từ câu đọc đầu tiên: tab khác, luồng khác hay chương trình khác không chen vào giữa được."""
+def ghi_lien(bo_nao: str, tra_loi: bool = False):
+    """Đọc rồi ghi trong một giao dịch, giữ quyền ghi từ câu đọc đầu tiên: tab khác, luồng khác hay chương trình khác không chen vào giữa được.
+    `tra_loi`: sắp mở một câu trả lời. Thư mục tài liệu phải có đó, và dựng lại nó thì phải ghi sổ, nên xem trước khi mở giao dịch."""
+    if tra_loi:
+        kho.thu_muc_tep(bo_nao)  # ổ đang rút ra thì báo ngay, đừng để lại một câu "đang trả lời" mà không ai chạy
     with kho.mo(bo_nao) as con:
         con.execute("BEGIN IMMEDIATE")
         yield con
@@ -228,9 +231,7 @@ def them_tin(bo_nao: str, hoi_thoai: str, vai: str, chu: str = "", tep: list | N
     """`tg`: {chat, so} khi câu trả lời này phải gửi về Telegram, `so` là các tin nhắn tới đã gom thành câu hỏi. `thay`: tin mà tin này là bản mới của nó, bản cũ cất đi cùng mọi tin sau nó.
     `bo`: tin hỏng bỏ hẳn, tin này đứng vào đúng chỗ của nó. `ma`: mã trang đã đặt sẵn. `con`: đang ở trong `ghi_lien` của nơi gọi."""
     ma, luc, so = ma or kho.ma_moi(), kho.bay_gio(), None
-    if vai == "zero":
-        kho.thu_muc_tep(bo_nao)  # ổ chứa tệp đang rút ra thì báo ngay, đừng để lại một câu "đang trả lời" mà không ai chạy
-    with nullcontext(con) if con else ghi_lien(bo_nao) as con:
+    with nullcontext(con) if con else ghi_lien(bo_nao, vai == "zero") as con:
         if thay:
             dua_len(bo_nao, thay["ma"], con)
             cu = con.execute("SELECT so, hoi_thoai FROM tin WHERE ma=?", (thay["ma"],)).fetchone()

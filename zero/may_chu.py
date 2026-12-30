@@ -56,6 +56,7 @@ async def _vao(yc: Request, n: dict) -> JSONResponse:
 @asynccontextmanager
 async def _song(app: FastAPI):
     app.state.mcp = mcp_zero.quan_ly()
+    ket_noi.vong = asyncio.get_running_loop()
     nen = [asyncio.create_task(v) for v in (*(ham() for _, ham in mang.gop("chay_nen")), tinh_trang_claude(), khoi_dong.giu_cong(), theo_lich.canh_gio())]
     async with app.state.mcp.run():
         await tg_bot.mo_het()

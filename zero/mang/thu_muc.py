@@ -13,7 +13,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends
 
-from .. import cach_ly, kho, kho_git, may, nhat_ky
+from .. import cach_ly, giu_nha, kho, kho_git, may, nhat_ky
 from .. import nguoi as cac_nguoi
 from ..duong import can, chi_chu
 from ..loi import Loi
@@ -84,16 +84,78 @@ def _cai(cho: int, **bien: str) -> None:
         raise Loi("Chưa dựng được thư mục trợ lý.", "Thử lại sau vài phút. Vẫn hỏng thì gửi tệp zero.log cho người hỗ trợ.", 500)
 
 
+def _dau_ban(ten: str) -> str:
+    return hashlib.sha256(f"{ban_nen()} {ten}".encode()).hexdigest()  # tên nằm trong phần mặc định, đổi tên thì cũng cài lại
+
+
 def dung(ma: str) -> Path:
     """Có đủ thư mục trợ lý, phần mặc định đúng bản đang chạy. Gọi bao nhiêu lần cũng được."""
     ten = cac_nguoi.theo_ma(ma)["ten"]
-    ban = hashlib.sha256(f"{ban_nen()} {ten}".encode()).hexdigest()  # tên nằm trong phần mặc định, đổi tên thì cũng cài lại
+    ban = _dau_ban(ten)
+    if not cu_nguyen(ma):
+        giu(ma)
+    moi = False
     with _khoa:
         cu = kho.mot("", "SELECT ban FROM tl_moi WHERE nguoi=?", ma)
         if not cu or cu["ban"] != ban or not (cua(ma) / "canh-giu" / "canh.py").is_file():
             _cai(120, TRO_LY=str(cua(ma)), TEN=ten, KHONG_TAI="1")
+            giu_nha.giau(cua(ma) / "canh-giu")
+            moi = True
             kho.ghi("", "INSERT INTO tl_moi(nguoi, ban) VALUES(?,?) ON CONFLICT(nguoi) DO UPDATE SET ban=excluded.ban", ma, ban)
+    if moi:  # ngoài `_khoa`: `giu` khoá theo người trước rồi mới tới `_khoa`, làm ngược lại là hai bên đợi nhau mãi
+        giu_nha.chep(cua(ma))
     return cua(ma)
+
+
+def cu_nguyen(ma: str) -> bool:
+    """Chưa từng dựng, hay hai phần đều còn đó."""
+    return not (kho.goc / "du-phong" / ma / "so.jsonl").is_file() or (cua(ma) / "canh-giu").is_dir() and (cua(ma) / "cong-viec").is_dir()
+
+
+def giu(ma: str) -> None:
+    """Thư mục trợ lý có bị xoá, đổi tên, sửa hỏng thì tự dựng lại, rồi kể cho người dùng. Gọi trước mỗi lượt và mỗi lần mở trang: còn đủ thì mất vài mili giây."""
+    def cai() -> bool:
+        ten = cac_nguoi.theo_ma(ma)["ten"]
+        cu = kho.mot("", "SELECT ban FROM tl_moi WHERE nguoi=?", ma)
+        with _khoa:
+            _cai(120, TRO_LY=str(cua(ma)), TEN=ten, KHONG_TAI="1")
+        giu_nha.giau(cua(ma) / "canh-giu")
+        return not cu or cu["ban"] != _dau_ban(ten)
+    if not (kho.goc / "du-phong" / ma / "so.jsonl").is_file() and not cua(ma).is_dir() and dang_dung(ma):
+        dung(ma)  # mất cả bản thứ hai: dựng cái trống để Zero còn chạy, và nói thẳng là phải lấy từ bản sao lưu
+        ke = ["Thư mục trợ lý và bản dự phòng đều không còn. Zero đã dựng thư mục trống. Vào Cài đặt, Sao lưu để lấy lại tài liệu và sổ đã gửi. Trước khi lấy lại, Zero không nhớ đã gửi gì"]
+    elif not (ke := giu_nha.soat(ma, cai)):
+        return
+    from .. import bao
+    h = kho.mot("", "SELECT bo_nao FROM tl_moi WHERE nguoi=?", ma)
+    nhat_ky.ghi(h["bo_nao"] if h else "", "Tự dựng lại thư mục trợ lý", ". ".join(ke), loi=True)
+    if h and h["bo_nao"]:
+        bao.gui(h["bo_nao"], ma, "nhac", "Zero vừa tự sửa thư mục trợ lý", ". ".join(ke) + ".")
+        _noi_lai(h["bo_nao"])
+
+
+def _noi_lai(bo_nao: str) -> None:
+    """Ứng dụng đang chạy đứng trong thư mục vừa mất thì tắt theo: thử nối lại, không đợi người mở lại Zero."""
+    from .. import ket_noi
+    if (vong := ket_noi.vong) and vong.is_running():
+        for h in kho.doc(bo_nao, "SELECT ma FROM ket_noi WHERE bat=1 AND trang_thai<>'tot'"):
+            vong.call_soon_threadsafe(ket_noi._thu_nen, bo_nao, h["ma"])
+
+
+def bao_mat(ma: str) -> None:
+    """Cả mảng việc hay một tệp quy định mất ngoài Zero: báo chuông, vì khoá trong đó thôi chặn mà người chỉ trò chuyện thì không thấy. Mỗi lần mất báo một lần."""
+    from .. import bao
+    from . import tep
+    if not (h := kho.mot("", "SELECT bo_nao FROM tl_moi WHERE nguoi=? AND bat=1", ma)):
+        return
+    for x in tep._cac_mat(h["bo_nao"]):
+        if Path(x["duong"]).name.upper() == "QUY-DINH.MD":
+            mang = ten_goi(x["duong"])
+            bao.gui(h["bo_nao"], ma, "hong", f"Không thấy {'cả mảng việc' if x['mang'] else 'quy định của'} {mang} nữa", "Có thể vừa bị xoá trong Explorer. Từ giờ Zero không theo các quy định đó. Mở trang Tài liệu, bấm Lấy lại.", ma=f"mat-{x['lan']}-{hashlib.sha256(x['duong'].encode()).hexdigest()[:8]}")
+
+
+def ten_goi(duong: str) -> str:
+    return duong.split("/")[-2].replace("-", " ").capitalize() if "/" in duong else "chung"
 
 
 def _don_do() -> None:

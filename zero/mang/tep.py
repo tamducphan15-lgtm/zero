@@ -40,7 +40,7 @@ BANG = ["""
     CREATE TABLE tep_rac(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, thu_muc INTEGER NOT NULL, co INTEGER NOT NULL, luc TEXT NOT NULL);
     CREATE TABLE tep_ban(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, moc TEXT NOT NULL, co INTEGER NOT NULL, vi TEXT NOT NULL, tin TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL);
     CREATE INDEX tep_ban_theo_duong ON tep_ban(duong);
-""", "CREATE TABLE tep_doi_rieng(duong TEXT PRIMARY KEY, dong TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL)", "CREATE TABLE tep_cho(cu TEXT PRIMARY KEY, moi TEXT NOT NULL)"]  # tep_cho: tệp Zero đã dời đi đâu, để thẻ và lời cũ vẫn mở được. tep_doi_rieng: trang đã sang bộ não riêng: dấu của các dòng đã đi, không giữ chữ
+""", "CREATE TABLE tep_doi_rieng(duong TEXT PRIMARY KEY, dong TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL)", "CREATE TABLE tep_cho(cu TEXT PRIMARY KEY, moi TEXT NOT NULL, luc TEXT NOT NULL)", "CREATE TABLE tep_co_y(duong TEXT PRIMARY KEY, luc TEXT NOT NULL)"]  # tep_co_y: tệp mất ngoài Zero mà người dùng nói là cố ý xoá. tep_cho: tệp Zero đã dời đi đâu, để thẻ và lời cũ vẫn mở được. tep_doi_rieng: trang đã sang bộ não riêng: dấu của các dòng đã đi, không giữ chữ
 GIU_RAC = timedelta(days=30)
 TRAN_CHU = 2 * 1024 * 1024  # tệp chữ lớn hơn thì chỉ xem phần đầu, không sửa trên trang
 TRAN_BAN, SO_BAN, TRAN_CAC_BAN = 30 * 1024 * 1024, 50, 500 * 1024 * 1024  # một bản, mỗi tệp, cả bộ não
@@ -310,7 +310,7 @@ def _doi(bo_nao: str, p: Path, dich: Path) -> str:
     moi = dich.relative_to(_goc(bo_nao)).as_posix()
     kho.ghi(bo_nao, "UPDATE tep_ban SET duong=?||substr(duong, ?) WHERE duong=? OR substr(duong, 1, ?)=?", moi, len(cu) + 1, cu, len(cu) + 1, cu + "/")
     kho.ghi(bo_nao, "UPDATE tep_cho SET moi=?1 || substr(moi, ?2) WHERE moi=?3 OR substr(moi, 1, ?2)=?3 || '/'", moi, len(cu) + 1, cu)
-    kho.ghi(bo_nao, "INSERT OR REPLACE INTO tep_cho(cu, moi) VALUES(?,?)", cu, moi)
+    kho.ghi(bo_nao, "INSERT OR REPLACE INTO tep_cho(cu, moi, luc) VALUES(?,?,?)", cu, moi, kho.bay_gio())
     kho.ghi(bo_nao, "DELETE FROM tep_cho WHERE cu=moi")
     ghi_chu.can_soat(bo_nao)
     _chu("doi_tep", bo_nao, cu, moi)
@@ -579,6 +579,70 @@ def ds_rac(b: str = Depends(bo)):
         p = _rieng(b, "thung_rac") / r["ma"] / Path(r["duong"]).name
         r["ten"] = thu_muc.ten_mang(p) if r["thu_muc"] and (p / "QUY-DINH.md").is_file() else ""
     return ds
+
+
+def _cac_mat(b: str) -> list[dict]:
+    """Tệp bị xoá ngoài Zero, như bằng Explorer. Xoá, dời trong Zero thì đã có thùng rác và `tep_cho`."""
+    if not (nha := thu_muc.cua_bo_nao(b)):
+        return []
+    gio = datetime.fromisoformat
+    trong_zero = [(h["duong"], gio(h["luc"])) for h in kho.doc(b, "SELECT duong, luc FROM tep_rac UNION ALL SELECT cu, luc FROM tep_cho")]
+    co_y = [(h["duong"], gio(h["luc"])) for h in kho.doc(b, "SELECT duong, luc FROM tep_co_y")]
+    trong = lambda d, cha: d == cha or d.startswith(cha + "/")  # noqa: E731
+
+    def tinh(x: dict) -> bool:
+        ten, con = Path(x["duong"]).name, gio(x["con_luc"] or x["luc"])
+        return (ten.upper() == "QUY-DINH.MD" or kho.cua_nha(nha / "cong-viec" / x["duong"]) != "khoa") and not _AN.match(ten) and ten[0] != "~" and not ten.lower().endswith(".tmp") \
+            and not any(trong(x["duong"], d) and con <= luc + timedelta(seconds=1) for d, luc in trong_zero) and not any(trong(x["duong"], d) and gio(x["luc"]) <= luc for d, luc in co_y)  # còn thấy nó sau lần xoá trong Zero: đã tạo lại rồi mới mất
+    ra, lan_mat = [x for x in chu_nha.cua(nha).da_mat() if tinh(x)], {}  # mới trước
+    for x in ra:  # `mang`: tệp này mất cùng lúc với cả mảng việc. Thứ đã bỏ từ trước thì vẫn là tệp lẻ
+        dau = x["duong"].split("/")[0]
+        x["mang"] = dau if "/" in x["duong"] and dau[0] not in "._" and not (nha / "cong-viec" / dau).exists() else ""
+        lan_mat.setdefault(x["mang"], x["lan"])
+    return [x | {"mang": x["mang"] if x["lan"] == lan_mat[x["mang"]] else ""} for x in ra]
+
+
+@router.get("/api/tep/mat")
+def ds_mat(b: str = Depends(bo)):
+    """[{duong, ten, so, luc, mang}] thứ đã mất ngoài Zero mà còn lấy lại được. Mất cả một mảng việc thì kể một dòng, `mang` là đúng."""
+    if not (nha := thu_muc.cua_bo_nao(b)):
+        return []
+    c, ra = chu_nha.cua(nha), {}
+    c.chup("xem tệp bị mất")
+    for x in _cac_mat(b):
+        mang = x["mang"]
+        o = ra.setdefault(mang or x["duong"], {"duong": mang or x["duong"], "ten": "", "so": 0, "luc": x["luc"], "mang": bool(mang)})
+        o["so"] += 1
+        if mang and x["duong"] == f"{mang}/QUY-DINH.md":
+            o["ten"] = next((d.strip("# ") for d in _giai(c.doc_theo_dau([x["dau"]]).get(x["dau"], b""))[0].splitlines() if d.startswith("#")), "")
+    return sorted(ra.values(), key=lambda o: (not o["mang"], o["duong"]))[:200]
+
+
+@router.post("/api/tep/mat/lay-lai")
+def lay_lai_mat(duong: str = can(), b: str = Depends(bo)):
+    if not (nha := thu_muc.cua_bo_nao(b)):
+        raise Loi("Không có gì để lấy lại.", ma=404)
+    c, so = chu_nha.cua(nha), 0
+    with _sua(b):
+        ds = [x for x in _cac_mat(b) if duong in (x["duong"], x["mang"])]
+        tho = c.doc_theo_dau([x["dau"] for x in ds])
+        for x in ds:
+            p = kho.that(nha / "cong-viec" / x["duong"])
+            if x["dau"] in tho and not p.exists() and p.is_relative_to(kho.that(nha / "cong-viec")):
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(tho[x["dau"]])
+                so += 1
+        ghi_chu.can_soat(b)
+    if not so:
+        raise Loi("Món này không còn lấy lại được, hoặc đã có lại rồi.", "Tải lại trang.", 404)
+    return {"so": so}
+
+
+@router.post("/api/tep/mat/bo")
+def bo_mat(duong: str = can(), b: str = Depends(bo)):
+    """Người dùng cố ý xoá: thôi nhắc. Mất lần nữa sau này thì vẫn nhắc."""
+    kho.ghi(b, "INSERT OR REPLACE INTO tep_co_y(duong, luc) VALUES(?,?)", duong, kho.bay_gio())
+    return {}
 
 
 @router.post("/api/tep/lay-lai")

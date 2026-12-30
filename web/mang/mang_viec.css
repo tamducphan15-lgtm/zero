@@ -14,6 +14,9 @@
 .qd-dong > .hang { flex: none; flex-wrap: nowrap; }
 @media (max-width: 640px) { .qd-dong { flex-wrap: wrap; } }
 .mv-dong > time { margin-left: auto; flex: none; }
+.mv-mat { padding: var(--space-14) var(--space-18); background: var(--mat); border: 1px solid var(--vang); border-radius: var(--bo-12); }
+.mv-mat h2 svg { color: var(--vang); }
+.mv-cach:empty { display: none; }
 .mv-dau { padding: var(--space-18); background: var(--mat); border: 1px dashed var(--ke-dam); border-radius: var(--bo-12); }
 .mv-ten h1 { font-size: var(--fs-24, 24px); }
 .mv-ten .hang { flex: none; flex-wrap: nowrap; }

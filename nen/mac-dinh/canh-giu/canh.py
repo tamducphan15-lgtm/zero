@@ -181,7 +181,10 @@ def chup(vi):
             (KHO / "index.lock").unlink(missing_ok=True)        # đang giữ khoá ở trên, nên tệp này chỉ có thể là đồ sót
         except PermissionError:         # Windows: lệnh git của lượt bị tắt ngang vẫn còn chạy. Lần sau chụp
             return
-        git("add", "-A", "--ignore-errors")          # một tệp đang bị chương trình khác giữ thì vẫn chụp các tệp còn lại
+        if git("add", "-A", "--ignore-errors").returncode not in (0, 1):          # 1: một tệp đang bị chương trình khác giữ, các tệp còn lại vẫn được chụp. Khác nữa là chỉ mục hỏng, có khi git sập luôn: bỏ đi, git tự lập lại
+            for x in ("index", "index.lock"):
+                (KHO / x).unlink(missing_ok=True)
+            git("add", "-A", "--ignore-errors")
         if git("diff", "--cached", "--quiet").returncode:
             git("commit", "-qm", gon(vi, 80) or "chụp")
 

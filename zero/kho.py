@@ -252,6 +252,9 @@ def doi_cho(tu: Path | str, den: Path, cho: float = 1.0) -> None:
 def thu_muc_tep(bo_nao: str) -> Path:
     ngoai = mot("", "SELECT thu_muc FROM bo_nao WHERE ma=?", bo_nao)
     if ngoai and ngoai["thu_muc"]:
+        if not (cho := Path(ngoai["thu_muc"])).is_dir() and cho.parent.parent == goc / "tro-ly":  # vừa bị xoá hay đổi tên: dựng lại rồi làm tiếp
+            from .mang import thu_muc
+            thu_muc.giu(cho.parent.name)
         if not Path(ngoai["thu_muc"]).is_dir():
             raise Loi(f"Không thấy thư mục {ngoai['thu_muc']} của bộ não này.", "Cắm lại ổ đĩa, hoặc trả thư mục về chỗ cũ rồi thử lại.", 409)
         return Path(ngoai["thu_muc"])

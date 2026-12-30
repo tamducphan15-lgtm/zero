@@ -7,7 +7,7 @@ import { diaTrang, diaTai, co, thucDon, taoXem, boTep, doiTen, chuyenCho, layLai
 import { anh } from "../xung-ho.js";
 import { ngayGio } from "../ngay-gio.js";
 import { lopMo, lopDong } from "../nac.js";
-import { laMoi, layMang, veGoc, veMang, choTaiLen, daNhan } from "../mang-viec.js";
+import { laMoi, layMang, veGoc, veMang, choTaiLen, daNhan, dongMat } from "../mang-viec.js";
 import { tenMuc, tenCho } from "../ten-cho.js";
 
 Object.assign(NET, { // nét của Lucide như các hình ở dom.js
@@ -110,7 +110,7 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen, mv } = {}) { // mv: đang ở
   const anMoi = () => { oMoi.hidden = !oMoi.children.length || Boolean(loc || oTim.value.trim()); };
   function ve() {
     canh?.disconnect(); veThanh(); anMoi();
-    if (mv && !loc) { const cua = (x) => dong([tenTep(x.duong), false, x.co, x.luc, x.duong], { gon: true }); return oDs.replaceChildren(oThanh, ...(mv.duong ? veMang(mv, cua, napLai) : veGoc(mv, cua))); }
+    if (mv && !loc) { const cua = (x) => dong([tenTep(x.duong), false, x.co, x.luc, x.duong], { gon: true }); return oDs.replaceChildren(oThanh, ...(mv.duong ? veMang(mv, cua, napLai) : veGoc(mv, cua, napLai))); }
     if (!muc.length) return oDs.replaceChildren(conTrong(loc ? "Không còn tệp nào thuộc loại này." : (t.duong ? "Thư mục trống." : "Chưa có tệp nào.") + " Kéo tệp thả vào đây, hay chọn từ máy.", !loc && nut("Chọn tệp", () => cTep.click(), { bt: "tai_len" })));
     const [cot, chieu] = sap, so = { ten: (a, b) => sapTen(a[0], b[0]), co: (a, b) => a[2] - b[2], luc: (a, b) => a[3] - b[3] }[cot];
     const ds = [...muc].sort((a, b) => b[1] - a[1] || so(a, b) * chieu || sapTen(a[0], b[0])), ul = h("ul", { class: "tep-dong" }), moc = h("div", { class: "tep-moc" });
@@ -199,10 +199,11 @@ async function veRac(goc) {
   goc.append(khung.el);
   const hoiDem = cotLoc(khung), dem = () => hoiDem().catch(() => {});
   khung.chon(RAC);
-  const bay = () => khung.ds.replaceChildren(...(so ? [h("p", { class: "nho" }, "Mỗi món nằm đây 30 ngày kể từ lúc xoá, sau đó máy bỏ hẳn."), ul] : [conTrong("Thùng rác trống.")]));
+  const oMat = h("div"), xetMat = () => laMoi() && lay("/tep/mat").then((ds) => oMat.replaceChildren(...(ds.length ? [h("section", { class: "mv-phan", "aria-label": "Xoá ngoài Zero" }, h("h2", {}, "Xoá ngoài Zero"), h("p", { class: "nho" }, "Các tệp này mất đi trong Explorer hay ở chương trình khác. Zero còn giữ bản cuối."), h("ul", { class: "qd-ds" }, ds.map((x) => dongMat(x, xetMat))))] : [])), () => {});
+  const bay = () => khung.ds.replaceChildren(...(so ? [h("p", { class: "nho" }, "Mỗi món nằm đây 30 ngày kể từ lúc xoá, sau đó máy bỏ hẳn."), ul] : [conTrong("Thùng rác trống.")]), oMat);
   try {
     const [ds] = await Promise.all([lay("/tep/rac"), layMang()]);
-    so = ds.length; dem(); bay();
+    so = ds.length; dem(); bay(); xetMat();
     ul.append(...ds.map((r) => {
       const con = Math.max(0, Math.ceil(30 - (Date.now() - new Date(r.luc)) / 864e5));
       const li = h("li", {}, h("div", { class: "tep-rac" }, bieu(hinhCua(r.duong, r.thu_muc), 20), h("span", { class: "tep-chinh" }, h("span", { class: "tep-ten-dong" }, r.ten || tenMuc(r.duong)), h("small", {}, `${r.duong.includes("/") ? choHien(r.duong) + " · " : ""}${co(r.co)} · còn ${con} ngày`))),
