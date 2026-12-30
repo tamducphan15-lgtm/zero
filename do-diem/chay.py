@@ -286,7 +286,7 @@ def mot(v: tuple) -> dict:
     DE, do = BO[bo]
     M = GOC / hashlib.md5(f"{bo}{ca['id']}{nhom}{MODEL}{lan}".encode()).hexdigest()[:8]  # model thấy đường dẫn, nên tên không được lộ đây là bài đo
     if M.exists():
-        shutil.rmtree(M)  # còn ai giữ thì hỏng ngay ở đây, đừng đo trên đồ của lượt trước
+        shutil.rmtree(M, onexc=lambda ham, p, _: (os.chmod(p, 0o700), ham(p)))  # kho bản cũ là tệp git chỉ đọc; còn ai giữ thì hỏng ngay ở đây, đừng đo trên đồ của lượt trước
     (M / "khoi-dong").mkdir(parents=True)
     shutil.copy(O / "hop-thu-gia.py", M / "mcp.py")
     tep_chu(M / "kich-ban.json", json.dumps({"thu": ca.get("thu", []), "tu_choi_gui": ca.get("tu_choi_gui"), **(ca.get("cong_cu") or {})}, ensure_ascii=False))
