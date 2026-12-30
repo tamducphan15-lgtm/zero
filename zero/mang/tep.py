@@ -35,7 +35,11 @@ from ..loi import Loi
 from . import _chu, thu_muc
 from .bo_nao import _Ong
 
-router = APIRouter()
+def _duoc_dung(yc: Request, n: dict = Depends(ai), b: str = Depends(bo)) -> None:
+    thu_muc.can_xem(b, n["ma"], yc.query_params.getlist("duong") if yc.method == "GET" else [])
+
+
+router = APIRouter(dependencies=[Depends(_duoc_dung)])
 BANG = ["""
     CREATE TABLE tep_rac(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, thu_muc INTEGER NOT NULL, co INTEGER NOT NULL, luc TEXT NOT NULL);
     CREATE TABLE tep_ban(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, moc TEXT NOT NULL, co INTEGER NOT NULL, vi TEXT NOT NULL, tin TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL);

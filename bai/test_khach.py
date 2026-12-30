@@ -70,7 +70,7 @@ def cuoc(k, chu: str) -> dict:
 
 
 def gui(k, c: dict, chu: str = "", tep=()) -> dict:
-    return k.goi("POST", f"/api/khach/cuoc/{c['ma']}/gui", chu=chu, tep=list(tep))
+    return k.gui_khach(c['ma'], chu=chu, tep=list(tep))
 
 
 # ---------- khuôn chung ----------
@@ -143,7 +143,7 @@ def test_anh_vao_va_ra(tam, fb, hang):
     d = tam.http.post("/api/tep", files={"tep": ("mau.png", kenh_gia.PNG)}).json()["duong_dan"]
     assert gui(tam, c, tep=[d])["trang_thai"] == "xong" and hang.gui[-1]["anh"] == kenh_gia.PNG
     x = tam.http.post("/api/tep", files={"tep": ("so.txt", b"abc")}).json()["duong_dan"]
-    tam.goi("POST", f"/api/khach/cuoc/{c['ma']}/gui", 400, tep=[x])
+    tam.gui_khach(c['ma'], ma=400, tep=[x])
 
 
 def test_khoa_sai_thi_noi_ro_va_khong_ghi_gi(tam, hang):
@@ -369,7 +369,7 @@ def test_bo_nao_khac_khong_thay_khong_dung_duoc(tam, nhi, fb, hang):
     c = cuoc(tam, "mành tre")
     assert not ds(nhi) and not nhi.goi("GET", "/api/khach/kenh")["ds"]
     nhi.goi("GET", f"/api/khach/cuoc/{c['ma']}", 404)
-    nhi.goi("POST", f"/api/khach/cuoc/{c['ma']}/gui", 404, chu="x")
+    nhi.goi("POST", f"/api/khach/cuoc/{c['ma']}/gui", 404, chu="x", moc={"so": 0, "don": {}})
     nhi.goi("PATCH", f"/api/khach/ho-so/{c['khach']}", 404, ten="x")
     nhi.goi("DELETE", f"/api/khach/kenh/{fb['ma']}", 404)
     assert "mành tre" not in nhi.hoi('zero xem_khach {"tim": "mành"}')["chu"]

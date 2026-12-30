@@ -46,7 +46,7 @@ def test_bam_gui_thi_vao_so_ten_khach_kenh_va_ai_bam(tiem, hang):  # noqa: F811
     gui(tiem, c, "Dạ còn ạ")
     assert toi(hang, "c1") == ["Dạ còn ạ"]
     v = doi(lambda: (x := so(tiem)[0]) and x["tinh_trang"] == "tra" and x)
-    assert (v["ai"], v["vao"]) == ("Tâm", {"to": "Ngọc (Messenger và bình luận)", "kenh": "Messenger và bình luận", "body": "Dạ còn ạ", "files": []})
+    assert (v["ai"], v["vao"]) == ("Tâm", {"to": c["ma"], "kenh": "Messenger và bình luận", "body": "Dạ còn ạ", "files": []})
     d = tiem.goi("GET", "/api/da-gui")["ds"][0]
     assert d["khach"] and d["gui"] and d["ai"] == "Tâm" and d["nhan"] == ["Ngọc (Messenger và bình luận)"]
 
@@ -61,7 +61,7 @@ def test_hai_lan_tra_loi_y_het_cho_mot_khach_van_di_ca_hai(tiem, hang):  # noqa:
 
 def test_pham_quy_dinh_co_khoa_thi_khong_gui_noi_ro_pham_gi_khach_van_doi(tiem, hang):  # noqa: F811
     c, truoc = nhan(tiem, hang, "c3", "Trả hàng được không"), len(so(tiem))
-    r = tiem.goi("POST", f"/api/khach/cuoc/{c['ma']}/gui", 409, chu="Dạ em hoàn tiền cho mình ngay ạ")
+    r = tiem.gui_khach(c['ma'], ma=409, chu="Dạ em hoàn tiền cho mình ngay ạ")
     assert "Không hứa hoàn tiền" in r["loi"] and "[kho" not in r["loi"] and "Quy định" in r["cach_sua"]
     c = tiem.goi("GET", f"/api/khach/cuoc/{c['ma']}")
     assert toi(hang, "c3") == [] and c["ai"] == "cho" and len(c["tin"]) == 1 and len(so(tiem)) == truoc
@@ -74,7 +74,7 @@ def test_lop_canh_hong_thi_khong_gui_gi(tiem, hang, monkeypatch):  # noqa: F811
         raise Loi("Lớp canh hỏng.")
     with monkeypatch.context() as m:
         m.setattr(chu_nha.ChuNha, "bao", hong)
-        assert "đang hỏng" in tiem.goi("POST", f"/api/khach/cuoc/{c['ma']}/gui", 503, chu="Dạ 75 phân ạ")["loi"]
+        assert "đang hỏng" in tiem.gui_khach(c['ma'], ma=503, chu="Dạ 75 phân ạ")["loi"]
     assert toi(hang, "c4") == [] and len(tiem.goi("GET", f"/api/khach/cuoc/{c['ma']}")["tin"]) == 1
 
 

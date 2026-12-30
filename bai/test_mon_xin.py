@@ -169,7 +169,7 @@ def test_bam_xac_nhan_bao_khach_thi_cau_ke_van_duoc_soan(tam, bot, khach_moi):  
     ma = yen(k, lambda c: c["don"])["don"][0]["ma"]
     tam.goi("PATCH", f"/api/don-khach/{ma}", phi=0)
     yen(k, lambda c: not c["don"][0]["soat"])
-    tam.goi("POST", f"/api/don-khach/{ma}/chot", bao=True)
+    tam.bao_don(ma)
     assert not k.cuoc()["ai"]
     k.nhan("shop còn mở không đáp: Dạ còn ạ")
     assert k.duyet() == "Dạ còn ạ" and len(k.toi()) == 3
@@ -221,7 +221,7 @@ def test_khach_dap_tron_cau_tiem_hoi_thi_van_doc(tam, bot, khach_moi, monkeypatc
     k = khach_moi()
     k.nhan("giao 5 Hàng Bông 3h chiều mai được không")
     doi_xong(k)
-    tam.goi("POST", f"/api/khach/cuoc/{k.cuoc()['ma']}/gui", chu=hoi)
+    tam.gui_khach(k.cuoc()['ma'], chu=hoi)
     doc_ra(monkeypatch, ("Áo thun polo", 5))
     k.nhan(dap)
     yen(k, lambda c: c["don"])
@@ -245,14 +245,14 @@ def test_mien_phi_giao_cua_don_truoc_khong_sang_don_sau(tam, bot, khach_moi):  #
     k = khach_moi()
     k.nhan(CHOT)
     ma = yen(k, lambda c: c["don"])["don"][0]["ma"]
-    tam.goi("POST", f"/api/khach/cuoc/{k.cuoc()['ma']}/gui", chu="Dạ đơn này em giao miễn phí ạ")
+    tam.gui_khach(k.cuoc()['ma'], chu="Dạ đơn này em giao miễn phí ạ")
     assert yen(k, lambda c: c["don"][0]["phi"] == 0 and not c["don"][0]["soat"])
-    tam.goi("POST", f"/api/don-khach/{ma}/chot", bao=True)
+    tam.bao_don(ma)
     time.sleep(1.1)  # giờ trong sổ tính tới giây
     k.nhan("đặt thêm một đơn nữa, 4 áo thun polo giao 7 Hàng Mã đọc ra: " + dat(4, "7 Hàng Mã", ket="them"))
     d = yen(k, lambda c: len(c["don"]) == 2)["don"][0]
     assert d["dia_chi"] == "7 Hàng Mã" and d["phi"] is None
-    tam.goi("POST", f"/api/khach/cuoc/{k.cuoc()['ma']}/gui", chu="Dạ phí giao tới Hàng Mã 20.000đ ạ")
+    tam.gui_khach(k.cuoc()['ma'], chu="Dạ phí giao tới Hàng Mã 20.000đ ạ")
     assert yen(k, lambda c: c["don"][0]["phi"] == 20_000)
 
 
@@ -352,7 +352,7 @@ def test_tiem_neu_tron_don_ma_chi_tiem_goi_ten_mon_khach_dc_thi_van_doc_ra_don(t
     k = khach_moi()
     k.nhan("phần hai người trên fanpage tính sao shop")
     doi_xong(k)
-    tam.goi("POST", f"/api/khach/cuoc/{k.cuoc()['ma']}/gui", chu="Dạ phần đó là 2 áo thun polo, tổng 500.000đ ạ")
+    tam.gui_khach(k.cuoc()['ma'], chu="Dạ phần đó là 2 áo thun polo, tổng 500.000đ ạ")
     doc_ra(monkeypatch, ("Áo thun polo", 2))
     k.nhan("đc")
     yen(k, lambda c: c["don"])
@@ -400,7 +400,7 @@ def test_hoan_thi_so_khong_co_don_chot_sau_thi_don_du_tu_doan_truoc(tam, bot, kh
     k.nhan("2 áo thun polo giao 5 Hàng Bông bao nhiêu shop")
     doi_xong(k)
     assert not k.cuoc()["don"]
-    tam.goi("POST", f"/api/khach/cuoc/{k.cuoc()['ma']}/gui", chu="Dạ 2 áo thun polo là 500.000đ ạ")
+    tam.gui_khach(k.cuoc()['ma'], chu="Dạ 2 áo thun polo là 500.000đ ạ")
     doc_ra(monkeypatch, ("Áo thun polo", 2), y=y)
     k.nhan(dap)
     doi_xong(k)

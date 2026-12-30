@@ -84,7 +84,7 @@ def test_model_goi_tra_loi_khach_thi_loi_nam_tren_the_nguoi_bam_moi_gui(tam, tie
 
 def test_nhan_tu_telegram_nho_tra_loi_khach_chung_chung_thi_zero_cung_chi_soan(tiem):
     ma = tiem.nhan("Ngọc", "Trà đào còn không đáp: Dạ còn ạ")
-    l = SimpleNamespace(bo_nao=tiem.bo, nguoi={"ma": "x"}, nen=False, thu=False, thoai=False, tg={"chat": 1}, hoi={"chu": "Trả lời khách giúp anh"})
+    l = SimpleNamespace(bo_nao=tiem.bo, nguoi={"ma": "x"}, nen=False, thu=False, thoai=False, tg={"chat": 1}, hoi={"chu": "Trả lời khách giúp anh"}, the_duyet=None)
     assert "CHƯA gửi" in asyncio.run(khach.goi(l, "tra_loi_khach", {"ma": ma, "chu": "Dạ còn ạ"}))
     assert tiem.toi("Ngọc") == [] and tiem.the(ma)[0]["nhap"]["chu"] == "Dạ còn ạ"
 
@@ -217,7 +217,7 @@ def test_dang_mo_the_ma_khach_nhan_them_hay_nguoi_khac_tra_thi_the_tu_noi(p, tam
     expect(the_cua(hk, "Vy")).to_contain_text("Khách vừa nhắn thêm. Zero đã soạn lại.")
     hk.get_by_role("button", name="Lấy lại để sửa tiếp").click()  # chữ người đã gõ không mất
     expect(o).to_have_value("Dạ em giữ 2 bánh cho Vy nha")
-    tam.goi("POST", f"/api/khach/cuoc/{tu}/gui", chu="Dạ còn hai bàn ạ")
+    tam.gui_khach(tu, chu="Dạ còn hai bàn ạ")
     expect(the_cua(hk, "Tư")).to_contain_text("Đã trả lời", timeout=10000)
     expect(the_cua(hk, "Tư")).to_contain_text("Tâm: Dạ còn hai bàn ạ")
     assert tiem.toi("Vy") == [] and tiem.toi("Tư") == ["Dạ còn hai bàn ạ"]

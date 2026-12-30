@@ -9,6 +9,7 @@ import { daiDo, khoiBi } from "./tao_chatbot.js";
 import { veTra, dongLan } from "./bot_tra.js";
 import { anh, Anh } from "../xung-ho.js";
 import { ngayGio } from "../ngay-gio.js";
+import { diaTai } from "../tep/xem.js";
 import { trungPhang } from "../linh-vat/phang.js";
 
 NET.bot = "M12 8V4H8M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2ZM2 14h2M20 14h2M15 13v2M9 13v2";
@@ -44,8 +45,8 @@ function veDs(goc, r, lai) {
   const oBi = h("section", { class: "the-kinh khoi", "aria-label": "Câu bot chưa biết", hidden: true });
   goc.append(dauDs(`${r.ds.length} bot`, ds, "Tìm bot", nutLap), ds, oBi); khoiBi(oBi, r.quan_ly); if (r.quan_ly) daiDo(goc);
   const t = r.tien, o = h("input", { type: "number", min: "1", step: "1", value: String(t.tran), disabled: !r.quan_ly, onchange: async () => { try { await goi("PATCH", D + "/tien/tran", { tran: Number(o.value) }); bao("Đã lưu."); await lai(); } catch (e) { baoLoi(e); } } });
-  goc.append(h("section", { class: "the-kinh khoi", "aria-label": "Soạn sẵn" }, h("div", { class: "ud-dau" }, h("h2", {}, "Tự soạn sẵn khi mở một khách đang đợi"), r.quan_ly && congTac(t.tu_soan, "Tự soạn sẵn khi mở một khách đang đợi", (bat) => goi("PATCH", D + "/tien/soan-san", { bat }))),
-    h("p", {}, "Bật thì khách vừa nhắn là bot soạn, mở khách nào ra câu trả lời cũng đã nằm sẵn trong ô. Tắt thì chỉ soạn khi bấm Zero soạn. Không câu nào tự gửi."), t.san.lan > 0 && h("p", { class: "nho" }, `Tháng này ${t.san.lan} câu, ${viet(t.san.tien, 2)} đô, chừng ${viet(t.san.tien / t.san.lan, 3)} đô một câu.`)));
+  goc.append(h("section", { class: "the-kinh khoi", "aria-label": "Soạn sẵn" }, h("div", { class: "ud-dau" }, h("h2", {}, "Soạn sẵn ngay khi khách nhắn"), r.quan_ly && congTac(t.tu_soan, "Soạn sẵn ngay khi khách nhắn", (bat) => goi("PATCH", D + "/tien/soan-san", { bat }))),
+    h("p", {}, "Bật thì mở khách nào ra cũng có sẵn câu trả lời trong ô. Tắt thì chỉ soạn khi bấm Zero soạn. Không câu nào tự gửi."), t.san.lan > 0 && h("p", { class: "nho" }, `Tháng này ${t.san.lan} câu, ${viet(t.san.tien, 2)} đô, chừng ${viet(t.san.tien / t.san.lan, 3)} đô một câu.`)));
   goc.append(h("section", { class: "the-kinh khoi" }, h("h2", {}, "Tiền AI cho khách tháng này"), h("p", {}, `Đã dùng ${t.thang.toLocaleString("vi-VN")} đô trên ${t.tran.toLocaleString("vi-VN")} đô. Tới 80% thì báo, chạm trần thì bot thôi soạn sẵn.`), h("progress", { max: String(t.tran), value: String(t.thang), "aria-label": "Đã dùng" }), h("div", { class: "kh-hen" }, oNhap("Trần mỗi tháng, đô", o))));
 }
 
@@ -90,13 +91,21 @@ async function veBot(goc, x, r, lai) {
   veHoc(oHoc, x, quan);
 }
 
+// Ngồi ở máy chạy Zero thì tệp mở bằng Excel, Word ngay trên máy, sửa rồi lưu là xong. Ở máy khác thì tải về
+async function moTepBot(x, t) {
+  const r = await goi("POST", `${D}/${x.ma}/mo-tep`, { duong: t.duong });
+  if (r.mo) return bao(`Đang mở ${t.ten}. Sửa rồi lưu, câu kế tiếp bot dùng bản mới.`);
+  h("a", { href: diaTai([t.duong]), download: "" }).click();
+}
+
 // Bot đọc gì ở thư mục trợ lý. Thêm tài liệu, sửa quy định thì làm ở trang của việc đó
 function veViec(o, x, quan) {
   const v = x.viec;
   if (!quan) return o.remove();
   o.replaceChildren(...[h("h2", {}, "Bot đọc việc " + v.ten), v.con ? h("p", {}, h("strong", {}, `Bot đọc được ${x.mon} món có giá.`), !x.mon && " Thả bảng giá vào việc này, hoặc viết mỗi dòng một món kèm giá.") : h("p", { class: "nhac" }, bieu("canh_bao", 15), h("span", {}, "Không thấy việc này nữa. Bấm Sửa ở trên để chọn việc khác.")),
     v.tep?.some((t) => t.thieu) && h("p", { class: "nhac" }, bieu("canh_bao", 15), h("span", {}, "Có tệp dài quá, bot chưa đọc hết. Tách tệp đó ra thành vài tệp ngắn hơn.")),
-    v.tep?.length > 0 && h("ul", { class: "ds-gan" }, v.tep.map((t) => h("li", {}, h("div", { class: "rieng-dong" }, bieu(t.bang ? "bang" : "tep", 18), h("span", {}, t.ten, t.thieu && h("span", { class: "nho" }, " dài quá nên bot mới đọc phần đầu")))))),
+    v.tep?.length > 0 && h("ul", { class: "ds-gan" }, v.tep.map((t) => h("li", {}, h("button", { type: "button", class: "rieng-dong", title: "Mở " + t.ten, onclick: bam(() => moTepBot(x, t)) }, bieu(t.bang ? "bang" : "tep", 18), h("span", {}, t.ten, t.thieu && h("span", { class: "nho" }, " dài quá nên bot mới đọc phần đầu")))))),
+    v.tep?.some((t) => t.bang) && h("div", {}, nut("Mở bảng giá", bam(() => moTepBot(x, v.tep.find((t) => t.bang && /giá/i.test(t.ten)) || v.tep.find((t) => t.bang))), { bt: "bang" })),
     v.con && h("p", { class: "nho" }, "Sửa bảng giá bằng Excel thì câu kế tiếp dùng giá mới. Dòng nào giống chuyện trong nhà như giá vốn, lương thì bot bỏ qua."), v.con && h("div", {}, h("a", { class: "nut", href: "#/tep/" + v.duong.split("/").map(encodeURIComponent).join("/") }, bieu("them"), "Thêm tài liệu, quy định"))].filter(Boolean));
 }
 

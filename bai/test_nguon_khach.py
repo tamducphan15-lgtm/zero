@@ -4,7 +4,7 @@ import time
 import openpyxl
 import pytest
 from playwright.sync_api import expect
-from test_bot_khach import Khach, yen
+from test_bot_khach import yen
 from test_bot_viec import B, V, bang_gia, khach_moi, lan, thay, tiem  # noqa: F401
 from test_khach import doi, hang, nao  # noqa: F401
 from test_trang import p, trinh_duyet  # noqa: F401

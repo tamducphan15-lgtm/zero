@@ -9,6 +9,8 @@
 .tep-ds > .tep-thanh[hidden] + .mv-phan { margin-top: var(--space-8); }
 .qd-ds { list-style: none; margin: 0; padding: 0; }
 .qd-dong { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8) var(--space-16); padding: var(--space-10) 0; border-top: 1px solid var(--hairline); }
+.qd-goi { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-8) var(--space-12); }
+.qd-goi:empty { display: none; }
 .qd-dong:first-child { border-top: 0; }
 .qd-dong > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .qd-dong > .hang { flex: none; flex-wrap: nowrap; }

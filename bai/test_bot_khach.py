@@ -418,9 +418,9 @@ def test_zero_soan_dung_dieu_da_dan_wiki_va_cau_da_tra_khach_khac_va_noi_lay_o_d
     ghi_chu.dong_bo(nao, True)
     cu, rieng = khach_moi(), khach_moi()
     cu.nhan("Shop có chỗ để xe hơi không")
-    tam.goi("POST", f"/api/khach/cuoc/{yen(cu, lambda c: c['tin'])['ma']}/gui", chu="Dạ có bãi bên hông, để được 4 xe ạ.")
+    tam.gui_khach(yen(cu, lambda c: c['tin'])['ma'], chu="Dạ có bãi bên hông, để được 4 xe ạ.")
     rieng.nhan("Mai chị lấy áo được không")
-    tam.goi("POST", f"/api/khach/cuoc/{yen(rieng, lambda c: c['tin'])['ma']}/gui", chu="Dạ em giữ áo cho chị, số 0909111222 nha.")
+    tam.gui_khach(yen(rieng, lambda c: c['tin'])['ma'], chu="Dạ em giữ áo cho chị, số 0909111222 nha.")
     k = khach_moi()
     k.nhan('Có sửa áo, có chỗ đậu ô tô, trưa có mở không đáp: ' + json.dumps({"tra_loi": "Dạ sửa áo miễn phí, có bãi xe bên hông ạ", "loai": "hoi", "cau_hoi": [
         {"hoi": "Có sửa áo", "y": "sửa áo", "dap": "sửa áo miễn phí", "nguon": "N3"}, {"hoi": "có chỗ đậu ô tô", "y": "chỗ đậu xe", "dap": "có bãi xe bên hông", "nguon": "[N4]"}, {"hoi": "Có mở trưa", "y": "bịa", "dap": "Dạ sửa áo", "nguon": "N99"}]}, ensure_ascii=False))
@@ -507,7 +507,7 @@ def test_mo_khach_dang_doi_thi_cau_soan_de_san_dung_lai_toi_khi_khach_nhan_them(
     k.nhan("cotton sao đáp: Dạ áo thun cotton 150.000đ ạ")
     yen(k, lambda c: len(c["tin"]) == 2)
     assert "150.000đ" in tam.goi("POST", f"{B}/soan/{ma}", san=True)["chu"]
-    tam.goi("POST", f"/api/khach/cuoc/{ma}/gui", chu="Dạ áo thun cotton 150.000đ ạ")
+    tam.gui_khach(ma, chu="Dạ áo thun cotton 150.000đ ạ")
     assert k.cuoc()["nhap"] is None
     assert tam.goi("POST", f"{B}/soan/{ma}", san=True)["chu"] == ""  # trang nhờ soạn sẵn mà người đã kịp trả lời: không phải là lỗi
 

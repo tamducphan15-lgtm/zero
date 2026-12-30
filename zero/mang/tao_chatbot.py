@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import APIRouter, Body, Depends
 
 from .. import ghi_chu, kho, kiem_khach, nhat_ky, so_gia, tai_lieu
-from ..duong import bo, can
+from ..duong import ai, bo, can
 from ..loi import Loi
 from . import bot_khach, cong_su, khach, thu_muc, viec_khach
 
@@ -26,8 +26,8 @@ def _dang_tao(b: str) -> dict:
 
 
 @router.get("")
-def _xem_tao(b: str = Depends(bo)):
-    return _dang_tao(b)
+def _xem_tao(n: dict = Depends(ai), b: str = Depends(bo)):
+    return _dang_tao(b) if cong_su.la_quan_ly(b, n) else {"buoc": 1, "dang_do": False}  # nhân viên không thấy thư mục của Chủ
 
 
 @router.put("", dependencies=[Depends(cong_su.quan)])

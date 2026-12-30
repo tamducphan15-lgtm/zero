@@ -268,9 +268,14 @@ def _ghi_goi(nha: Path, b: str, ds: list[dict]) -> None:
 
 # ---------- đã gửi ----------
 @router.get("/api/da-gui")
-def da_gui(nha: Path | None = Depends(_nha)):
+def da_gui(nha: Path | None = Depends(_nha), b: str = Depends(bo)):
     """Sổ của harness: mọi việc đã ra khỏi máy, mới trước. None là còn theo cách cũ."""
     if not nha:
         return None
+    from . import khach  # nó nạp cả lượt chat, còn bot khách trong lượt chat thì cần tệp này
+    cac = chu_nha.cua(nha).viec_ra_ngoai()
+    for v in cac:
+        if v["cong_cu"] == chu_nha.KHACH:
+            v["nhan"] = [khach.ten_trong_so(b, v["vao"].get("to", ""))]
     return {"ds": [{**{k: v[k] for k in ("luc", "tinh_trang", "tra", "nho", "ai", "nhan")}, "ten": quyen.ten_viec(v["cong_cu"].split("__")[-1]), "gui": bool(re.search(r"send|reply|forward|gui", v["cong_cu"].split("__")[-1], re.I)), "khach": v["cong_cu"] == chu_nha.KHACH, "ung_dung": v["cong_cu"].split("__")[1] if "__" in v["cong_cu"] else "",
-                    "vao": {k: x for k, x in v["vao"].items() if x not in ("", None, [], {})}} for v in chu_nha.cua(nha).viec_ra_ngoai()]}
+                    "vao": {k: x for k, x in v["vao"].items() if x not in ("", None, [], {})}} for v in cac]}

@@ -208,7 +208,7 @@ def mot_cuoc(so: int, ten: str, kenh: str, buoc: list, phai: dict | None) -> tup
         c = xem()
         if x == "g":
             r = goi("POST", f"/bot-khach/soan/{c['ma']}", san=True)
-            goi("POST", f"/khach/cuoc/{c['ma']}/gui", chu=r["chu"] or "Dạ em nhận được rồi ạ")
+            goi("POST", f"/khach/cuoc/{c['ma']}/gui", moc=goi("GET", f"/khach/cuoc/{c['ma']}")["moc"], chu=r["chu"] or "Dạ em nhận được rồi ạ")
             vet.append(f"      người bấm Gửi: {r['chu']!r}")
         elif x == "chua":  # hai đơn cũ khác nhau: chưa được có đơn nháp nào, và phải có câu hỏi lại
             time.sleep(8)
@@ -248,10 +248,10 @@ def mot_cuoc(so: int, ten: str, kenh: str, buoc: list, phai: dict | None) -> tup
             d = doi(lambda: (y := con_song(xem())) and not y[0]["soat"] and y[0])
             if d:
                 goi("PATCH", f"/don-khach/{d['ma']}", phi=0)
-                goi("POST", f"/don-khach/{d['ma']}/chot", bao=x == "xnb")
+                goi("POST", f"/don-khach/{d['ma']}/chot", bao=x == "xnb", **(goi("GET", f"/don-khach/{d['ma']}/tin-xac-nhan") if x == "xnb" else {}))
             vet.append("      người xác nhận đơn")
         elif x[0] == "t":
-            goi("POST", f"/khach/cuoc/{c['ma']}/gui", chu=x[1])
+            goi("POST", f"/khach/cuoc/{c['ma']}/gui", moc=goi("GET", f"/khach/cuoc/{c['ma']}")["moc"], chu=x[1])
             vet.append(f"      người tự gõ: {x[1]}")
         else:
             truoc = len(TG.tin(TOKEN[kenh], ai))
@@ -261,7 +261,7 @@ def mot_cuoc(so: int, ten: str, kenh: str, buoc: list, phai: dict | None) -> tup
                 time.sleep(0.6)
             doi(lambda: (y := xem()) and y["tin"][-1]["vai"] == "khach" or len(TG.tin(TOKEN[kenh], ai)) > truoc, 10)
             if kenh == "tu" and doi(lambda: (y := xem())["can"] or (n := y["nhap"]) and not n["cu"], 60) and (n := (y := xem())["nhap"]) and n["chu"]:
-                goi("POST", f"/khach/cuoc/{y['ma']}/gui", chu=n["chu"])
+                goi("POST", f"/khach/cuoc/{y['ma']}/gui", moc=goi("GET", f"/khach/cuoc/{y['ma']}")["moc"], chu=n["chu"])
                 vet.append(f"      người trực bấm Gửi: {n['chu']!r}")
             elif kenh == "soan" and i < len(buoc) - 1 and buoc[i + 1] in ("g", "hoi", "hoi_co"):
                 doi(lambda: (n := xem()["nhap"]) and not n["cu"], 60)

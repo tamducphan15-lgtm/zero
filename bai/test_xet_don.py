@@ -23,7 +23,7 @@ CHOT = "Chốt 2 áo thun polo, mình Hoa 0912000111, 5 Hàng Bông đọc ra: "
 
 
 def gui(tam, c, chu):  # noqa: F811
-    return tam.goi("POST", f"/api/khach/cuoc/{c['ma']}/gui", chu=chu)
+    return tam.gui_khach(c['ma'], chu=chu)
 
 
 def don(k) -> list[tuple]:

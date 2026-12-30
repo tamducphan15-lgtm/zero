@@ -108,7 +108,7 @@ def test_cau_pham_quy_dinh_co_khoa_thi_nhac_truoc_khi_bam_va_bam_thi_cong_chan(t
     k.nhan("áo lỗi thì sao đáp: Dạ tiệm hoàn tiền 100% ạ")
     n = k.san()
     assert "Không hứa hoàn tiền" in n["zero"]["xem"]
-    assert "Không hứa hoàn tiền" in tiem.goi("POST", f"/api/khach/cuoc/{k.cuoc()['ma']}/gui", 409, chu="Dạ tiệm hoàn tiền 100% ạ")["loi"]
+    assert "Không hứa hoàn tiền" in tiem.gui_khach(k.cuoc()['ma'], ma=409, chu="Dạ tiệm hoàn tiền 100% ạ")["loi"]
     assert k.toi() == []
 
 

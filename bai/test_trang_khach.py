@@ -68,6 +68,7 @@ def test_don_con_thieu_gia_thi_khong_xac_nhan_duoc_va_noi_ro_thieu_gi(p, lan, ta
     gia.fill("25k")
     p.get_by_role("button", name="Lưu").click()
     the.get_by_role("button", name="Xác nhận, báo khách").click()
+    p.locator(".kh-hop-tin").get_by_role("button", name="Gửi").click()
     expect(p.get_by_text("Đã xác nhận đơn của Lan và nhắn khách.")).to_be_visible()
     expect(p.locator(".bao-noi", has_text="Đã lưu.")).to_have_count(0)  # hai lần bấm liền nhau không để lại hai lời báo chồng nhau
     p.get_by_role("group", name="Lọc đơn").get_by_role("button", name="Đã xác nhận").click()
@@ -76,6 +77,7 @@ def test_don_con_thieu_gia_thi_khong_xac_nhan_duoc_va_noi_ro_thieu_gi(p, lan, ta
     p.get_by_role("button", name="Lưu").click()
     expect(the).to_contain_text("khách chưa có bản mới")
     the.get_by_role("button", name="Gửi khách bản mới").click()
+    p.locator(".kh-hop-tin").get_by_role("button", name="Gửi").click()
     expect(the).not_to_contain_text("khách chưa có bản mới")
     lan.nhan("Cảm ơn tiệm, còn bánh kem không?")
 
@@ -335,6 +337,7 @@ def test_xac_nhan_luon_sau_giu_nhu_cu_thi_cau_soan_san_tu_don_va_chuong_het_doi_
     expect(the).to_contain_text("Khách còn nghĩ là lấy lúc 2 giờ chiều 1/1")
     expect(o).to_have_value(re.compile("vẫn giữ lấy lúc 10 giờ sáng 1/1"))
     the.get_by_role("button", name="Xác nhận, báo khách").click()
+    p.locator(".kh-hop-tin").get_by_role("button", name="Gửi").click()
     expect(p.locator(".kh-bong").last).to_contain_text("lấy lúc 10 giờ sáng 1/1, không phải lấy lúc 2 giờ chiều 1/1")
     expect(o).to_have_value("")
     p.get_by_role("button", name=re.compile("^Thông báo")).click()
@@ -490,17 +493,17 @@ def test_day_mot_dieu_thi_khach_khac_co_cau_tra_loi_ngay_va_noi_ro_ai(p, lan, di
     expect(viet_lai).to_be_visible()
     dien.press("Enter")
     the = p.locator(".kh-vua-day")
-    expect(the).to_contain_text("vừa dạy Zero 1 điều, 1 khách đang đợi được trả lời ngay nhờ đó. Chú Sáu", timeout=20000)
+    expect(the).to_contain_text("vừa dạy Zero 1 điều, 1 khách đang đợi có sẵn câu trả lời nhờ đó. Chú Sáu", timeout=20000)
     the.get_by_role("button", name="Chú Sáu").click()
     expect(o).to_have_value("Dạ có 2 ghế em bé ạ", timeout=5000)
-    expect(the).to_contain_text("Trả lời được ngay nhờ điều")
+    expect(the).to_contain_text("Có sẵn câu trả lời nhờ điều")
     assert da_gui() == 0
     tam.goi("PATCH", "/api/khach/cuoc/" + ma["Cô Năm"], xong=True)
     p.reload()
     expect(o).to_have_value("Dạ có 2 ghế em bé ạ")
     p.wait_for_timeout(600)
     o.press("Enter")
-    expect(p.locator(".kh-ke")).to_contain_text("dạy Zero 1 điều, 1 khách được trả lời ngay nhờ đó", timeout=10000)
+    expect(p.locator(".kh-ke")).to_contain_text("dạy Zero 1 điều, 1 khách có sẵn câu trả lời nhờ đó", timeout=10000)
     tam.goi("DELETE", f"/api/bot-khach/{bot}")
 
 
@@ -508,7 +511,7 @@ def test_tat_tu_soan_san_thi_mo_khach_o_trong_den_khi_bam(p, lan, dia_chi, tam):
     nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     bot = tam.goi("POST", "/api/bot-khach", ten="Bot tắt soạn", chuyen_gia="moi", dat={"shop": "Tiệm Sẵn"})["ma"]
     p.goto("/#/khach/bot")
-    nut = p.get_by_role("switch", name="Tự soạn sẵn khi mở một khách đang đợi")
+    nut = p.get_by_role("switch", name="Soạn sẵn ngay khi khách nhắn")
     expect(nut).to_be_checked()
     nut.uncheck()
     expect(nut).to_be_enabled()

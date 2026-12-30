@@ -22,6 +22,7 @@ from ..ghi_chu import (
     BO_TU, CHAN, MAU_THUAN, MOI_TRANG, NGAY, NOI, PHU, WIKI, Y, bi_danh, cac_so, cat_ngan, chi_chu, dat_dau, doc_tep, doi_noi, dong_bo, ghi_tep, goc_tep, hoan_tac, khoa_ghi, khoa_ten, nen_dong_bo, nfc, ngay_viet, nguon_cua, nhan_trang, phan_mau_thuan, phan_tich, qua_han, tach_dau, tach_doan, ten_tep, tep_nhung, tep_trang, theo_kip, tim, tim_trang, trang_de_ghi, tu_chinh)
 from ..ghi_chu import bo_dau as bo_dau_ten
 from ..loi import Loi
+from . import thu_muc
 from .cong_su import la_quan_ly
 
 BANG = ["""
@@ -601,7 +602,12 @@ def _chon(bo_nao: str, duong: str, so: int, giu: str, chu: str, ma: str) -> None
 
 
 # ---------- đường web ----------
-router = APIRouter()
+def _duoc_dung(yc: Request, n: dict = Depends(ai), b: str = Depends(bo)) -> None:
+    if not yc.url.path.endswith("/cua-tin"):  # điều vừa ghi từ chính câu của họ thì vẫn thấy
+        thu_muc.can_xem(b, n["ma"], [])
+
+
+router = APIRouter(dependencies=[Depends(_duoc_dung)])
 
 
 def _gan_ten(b: str, ten: str) -> list[dict]:

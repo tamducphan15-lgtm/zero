@@ -71,6 +71,8 @@
 /* tài liệu, bài học, trí nhớ riêng; bài thử */
 .rieng-dong { display: flex; gap: var(--space-8); align-items: flex-start; }
 .rieng-dong > svg { flex: none; margin-top: 3px; color: var(--text2); }
+button.rieng-dong { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.rieng-dong:hover > span { text-decoration: underline; }
 .rieng-dong > div { min-width: 0; overflow-wrap: anywhere; }
 .rieng-chon { max-height: 50dvh; overflow-y: auto; }
 .rieng-chon .cg-chon { align-items: center; border-top: 0; min-height: 40px; color: var(--text); }

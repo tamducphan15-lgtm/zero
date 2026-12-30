@@ -6,5 +6,7 @@ let ten = {}, cua = null; // cua: các tên này của bộ não nào
 export const datTen = (moi) => { ten = moi; cua = phien.boNao; };
 export const coTen = () => cua === phien.boNao;
 export const cacMang = () => (coTen() && Object.keys(ten).length ? Object.keys(ten) : null); // đường dẫn các mảng việc, trống là còn theo cách cũ
+// Tên tệp cho người đọc ở trang của một mảng việc: tệp Zero tự ghi thì gọi bằng lời, ghi chú thì bỏ đuôi
+export const tenGon = (ten) => (ten === "dieu-da-day.md" ? "Điều đã dạy" : ten.replace(/\.md$/i, ""));
 export const tenMuc = (duong) => (coTen() && (ten[duong] || PHAN[tenTep(duong)])) || tenTep(duong);
 export const tenCho = (duong) => duong.split("/").filter(Boolean).map((_, i, p) => (!i && coTen() && ten[p.slice(0, 2).join("/")] && p[0] === "_du-an" ? "" : tenMuc(p.slice(0, i + 1).join("/")))).filter(Boolean).join(" › ");

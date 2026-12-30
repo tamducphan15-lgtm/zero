@@ -41,7 +41,7 @@ def p(trinh_duyet, dia_chi):
     x = trinh_duyet.new_context(viewport={"width": 1280, "height": 720}, base_url=dia_chi)
     x.request.post("/api/dang-nhap", data={"ten": "Tâm", "mat_khau": "mat khau"})
     trang, loi = x.new_page(), []
-    trang.on("console", lambda m: m.type == "error" and loi.append(m.text))
+    trang.on("console", lambda m: m.type == "error" and "409 (Conflict)" not in m.text and loi.append(m.text))  # 409 là máy chủ từ chối đúng lúc, như câu vừa có người gửi
     trang.on("pageerror", lambda e: loi.append(str(e)))
     with trang.expect_response("**/api/bang-viec/dem"), trang.expect_response("**/api/bao*"):  # số ở thanh bên và chuông về lần đầu rồi mới vào bài: bài tự đặt số hay tạo chuyện mới thì không bị lần đầu đó đè lên
         trang.goto("/")

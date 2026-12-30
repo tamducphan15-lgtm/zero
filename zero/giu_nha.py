@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from . import kho, kho_git, may, nhat_ky
@@ -104,6 +104,35 @@ def _viec_cua(dong: bytes) -> object:
         return (d["ma"], d["buoc"]) if d.get("ma") else (d.get("luc"), d.get("phien"), d["buoc"])
     except (ValueError, KeyError, TypeError, AttributeError):
         return dong
+
+
+DA_XOA = "(đã xoá theo yêu cầu)"
+
+
+def xoa_loi_khach(nha: Path, trung: Callable[[dict], bool]) -> None:
+    """Khách xin xoá dữ liệu: ở các dòng của họ trong sổ, tên, lời nhắn, tệp thành `DA_XOA`, còn giờ, ai bấm, mã thì giữ. Sửa cả bản thứ hai trong một lần khoá, bản đó trước: đứt giữa chừng thì `giu_so` gộp theo nó, lời cũ không về được. `trung`: dòng nào phải xoá, chỉ được hỏi về dòng của khách."""
+    if not (nha / "canh-giu" / "so.jsonl").is_file():
+        return
+
+    def sach(dong: bytes) -> bytes:
+        try:
+            d = json.loads(dong)
+            if not d["phien"].startswith("khach-") or not trung(d):
+                return dong
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return dong
+        if "vao" in d:
+            d |= {"vao": {"to": DA_XOA, "kenh": d["vao"].get("kenh", ""), "body": DA_XOA, "files": [DA_XOA] if d["vao"].get("files") else []}, "nho": ""}
+        elif "chu" in d:
+            d["chu"] = DA_XOA
+        return json.dumps(d, ensure_ascii=False).encode()
+    with _khoa.setdefault(nha.name, threading.Lock()):
+        giu_so(nha)
+        with _khoa_so(nha / "canh-giu"):
+            for p in filter(None, ((giu := cho_giu(nha)) and giu / "so.jsonl", nha / "canh-giu" / "so.jsonl")):
+                tam = p.with_name("so.jsonl.moi")
+                tam.write_bytes(b"\n".join(map(sach, p.read_bytes().split(b"\n"))))
+                kho.doi_cho(tam, p, cho=5)
 
 
 def so_bi_ngan(nha: Path) -> bool:

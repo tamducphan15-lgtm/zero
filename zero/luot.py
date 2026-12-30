@@ -968,15 +968,15 @@ def moc_the() -> str:
     return (datetime.now().astimezone() - HAN_THE).isoformat(timespec="seconds")
 
 
-async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | None = None, luon: str = "", can_cu: str = "", nhan_ai: dict | None = None, canh: str = "") -> tuple[bool, str]:
-    """Hiện thẻ, đợi người bấm tối đa mười phút. Trả về (được làm, lời nói lại cho model). Không ai bấm thì thẻ còn bấm được trong 24 giờ. `luon`: xem `quyen.luon_dong_y`.
+async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | None = None, luon: str = "", can_cu: str = "", nhan_ai: dict | None = None, canh: str = "", an: tuple[str, ...] = ()) -> tuple[bool, str]:
+    """Hiện thẻ, đợi người bấm tối đa mười phút. Trả về (được làm, lời nói lại cho model). Không ai bấm thì thẻ còn bấm được trong 24 giờ. `luon`: xem `quyen.luon_dong_y`. `an`: tham số chỉ máy cần, thẻ không bày ra.
     Người sửa lời trên thẻ thì `tham_so` được thay ngay tại chỗ."""
     if l.thu:
         return False, quyen.CHAY_THU
     con, l = l, l.goc
     if con is not l:
         nhan = f"{cong_su.ten(l.bo_nao, con.chuyen_gia) or 'Phần việc giao riêng'}: {nhan}"
-    the = {"ma": kho.ma_moi(), "tin": l.ma, "nhan": nhan, "cong_cu": cong_cu, "tham_so": khoa.che(_cat(ket_noi.mo_goi(cong_cu, tham_so)[1], the_gui.TRAN if the_gui.o_chu(cong_cu, tham_so, nhan) else CAT_CHU), l.bi_mat), "trang_thai": "cho", "buoc": buoc if con is l else None,
+    the = {"ma": kho.ma_moi(), "tin": l.ma, "nhan": nhan, "cong_cu": cong_cu, "tham_so": khoa.che(_cat({k: v for k, v in ket_noi.mo_goi(cong_cu, tham_so)[1].items() if k not in an}, the_gui.TRAN if the_gui.o_chu(cong_cu, tham_so, nhan) else CAT_CHU), l.bi_mat), "trang_thai": "cho", "buoc": buoc if con is l else None,
            "luc": kho.bay_gio(), "luon": luon, "can_cu": can_cu, "nhan_ai": nhan_ai or {}}
     kho.them(l.bo_nao, "the", **{**the, "tham_so": json.dumps(the["tham_so"], ensure_ascii=False), "nhan_ai": json.dumps(the["nhan_ai"], ensure_ascii=False)}, hoi_thoai=l.hoi_thoai, lan=l.lan, du=khoa.ma_hoa(tham_so), cg=json.dumps(sorted(con.cac_cg)), canh=canh)
     l.the_canh[the["ma"]] = canh

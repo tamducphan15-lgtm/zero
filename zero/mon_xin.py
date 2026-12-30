@@ -116,7 +116,19 @@ Y_MUA = """y: ý mới nhất của khách về chuyện mua, chọn một. "hoi
 Y = {"type": "string", "enum": ["hoi", "hoan", "lay", "khac"]}
 
 
-def xet_y(y: str, tin: list[dict], mon: list[str], ten_tiem: str = "") -> str:
+_BOT_GIA = re.compile(r"\b(?:bot|giam)(?: gia)? (?:di|chut|xiu|ti|them|gia|cho (?:minh|em|anh|chi|toi|to|chau|co|chu|bac|xin)(?! (?:\d|mot|hai|ba)))\b")
+
+
+def mac_ca(chu: str, n: kiem_khach.Nguon | None = None) -> bool:
+    """Các tin vừa rồi của khách đang trả giá: xin bớt, hay nêu một giá tiệm không bán mà hỏi được không. "250k được không, mình lấy liền 2 cái" chưa phải là đặt, tiệm giữ giá thì khách còn nghĩ."""
+    if _BOT_GIA.search(gon(chu)):
+        return True
+    mon = [m for *_, ds in kiem_khach.nhac_toi(chu, n) for m in ds if m.hang] or [m for m in n.mon if m.hang] if n else []
+    la = [t for t in kiem_khach.tien(chu) if not any(t[0] == g * q for m in mon for g in m.gia for q in kiem_khach._so_luong(chu))]
+    return any(re.match(r"\s*(?:/?\s*(?:cái|ly|một|1)\s*)*(?:có )?(?:được|đc|dc|ok|nha|nhé|nhe|thôi|đi|bán)\b", chu[t[3]:], re.I) for t in la)
+
+
+def xet_y(y: str, tin: list[dict], mon: list[str], ten_tiem: str = "", n: kiem_khach.Nguon | None = None) -> str:
     """Model nghe ra đơn, mà khách đã đặt thật chưa. "hoi": mới hỏi giá, "hoan": đang hoãn, cả hai chưa lên đơn. "xem": lên đơn nhưng model và chữ của khách không khớp nhau, phải có người xem. Trống là đặt thật."""
     j = max((k + 1 for k, t in enumerate(tin) if t["vai"] == "khach"), default=0)  # tiệm có khi đã đáp trong lúc Zero đọc
     i = j
@@ -128,7 +140,7 @@ def xet_y(y: str, tin: list[dict], mon: list[str], ten_tiem: str = "") -> str:
     hoi = bool(_HOI_GIA.search(g) or "nhiêu" in chu.lower()) and not _LAY.search(re.sub(r"\bship\b", "", g)) and not _NHO_LAM.search(g) and not (truoc.lay or truoc.la or truoc.tron or truoc.chua_ten or truoc.ro or truoc.dap)
     if y == "hoan" or y != "lay" and hoan:
         return "hoan"
-    if hoi:  # cả tin chỉ là hỏi giá, dù model nghe ra là lấy: khách nói thêm lời nào thì Zero đọc lại từ đầu
+    if hoi or mac_ca(chu, n):  # cả tin chỉ là hỏi giá, dù model nghe ra là lấy: khách nói thêm lời nào thì Zero đọc lại từ đầu
         return "hoi"
     return "xem" if hoan or y == "hoi" else ""
 

@@ -144,6 +144,11 @@ class Khach:
         moc = self.goi("GET", f"/api/khach/cuoc/{cuoc}?xem_truoc=true")["moc"]
         return self.goi("POST", f"/api/khach/cuoc/{cuoc}/gui", ma, **{"chu": chu, "moc": moc, **them})
 
+    def bao_don(self, don: str, viec: str = "chot", ma: int = 200, **them) -> dict:
+        """Như trang Đơn: xem tin sẽ gửi khách rồi bấm Gửi. Đơn chưa xem tin được thì bấm thẳng, để thấy máy chủ nói gì."""
+        tin = self.http.get(f"/api/don-khach/{don}/tin-xac-nhan")
+        return self.goi("POST", f"/api/don-khach/{don}/{viec}", ma, **{"bao": True, **(tin.json() if tin.status_code == 200 else {}), **them})
+
     def nghe(self, tin: str, tu: int = 1, bam: bool | None = None) -> list[dict]:
         sk = []
         with self.http.stream("GET", f"/api/tin/{tin}/dong?tu={tu}") as r:

@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import time
+from collections.abc import Callable
 from datetime import datetime, timedelta
 
 import mcp.types as mt
@@ -48,6 +49,7 @@ _CO_THE_DOI = re.compile(r"\b(?:doi|chuyen|sang|qua|them|bot|giam|bo|thay|som|mu
 _CUM_XA_GIAO = re.compile(r"\b(?:(?:một|1) (?:chút|xíu|lát|tí)(?: xíu| thôi)?|(?:buổi (?:sáng|trưa|chiều|tối)|ngày(?: mới)?|cuối tuần) (?:vui vẻ|tốt lành|an lành)|ngon miệng|đã (?:đặt|mua|ủng hộ)(?: bánh| hàng)?|không có (?:gì|chi))\b")
 _XA_GIAO = set("dạ em mình anh chị bạn cô chú bác quý khách ạ nha nhé nhá nhe nè ơi à xin chào cảm cám ơn lỗi rất nhiều bên tiệm shop quán đợi chờ giúp chúc vui vẻ".split())
 _UNG = set("vâng dạ được ok oke okie okê ừ ừm rồi đồng ý nhất trí ghi nhận biết hiểu".split())  # nhận lời trơn: nhận điều gì thì nằm ở tin ngay trước
+router = APIRouter(prefix="/api/don-khach")
 _vua_doc: dict[tuple[str, str], tuple[tuple, asyncio.Task]] = {}  # (bộ não, cuộc) → câu vừa đọc, của ai, tin khách nó trả lời, và kết quả: Zero soạn xong là đọc luôn, bấm Gửi đúng câu đó thì khỏi đọc lại
 _dang_doc: dict[tuple[str, str], dict] = {}  # (bộ não, khách) → {so: mấy câu đang được so, hong: có câu nào không so được, khach: chỉ là tin khách nhắn, tiệm chưa gõ câu nào, don: các đơn đợi kết quả}
 _xem_don: dict[tuple[str, str], float] = {}  # (bộ não, người) → lần cuối trang Đơn và lịch của họ hỏi danh sách
@@ -224,7 +226,8 @@ def ke_so(d: dict) -> str:
 def _cung(k: str, a, b) -> bool:
     """Hai giá trị của cùng một ô có như nhau không, không kể cách viết hoa, dấu câu."""
     if k == "mon":
-        return sorted((kiem_khach.gon(m["ten"]), m["sl"]) for m in a) == sorted((kiem_khach.gon(m["ten"]), m["sl"]) for m in b)
+        x, y = (sorted((sorted({*kiem_khach.gon(f"{m['ten']} {m.get('ghi') or ''}").split()}), m["sl"]) for m in ds) for ds in (a, b))  # "Áo polo size L" và "Áo polo" ghi size L là một
+        return x == y
     if k == "luc" and (_bo_ngay(a) == a or _bo_ngay(b) == b):  # một bên chưa ghi ngày
         a, b = _bo_ngay(a), _bo_ngay(b)
     x, y = (sorted(t for t in kiem_khach.gon(v).split() if k != "luc" or t not in ("ngay", "hom", "nay", "mai", "mot", "kia", "luc", "vao")) for v in (a, b))
@@ -358,7 +361,7 @@ async def doi_trong_cau(b: str, d: dict, chu: str, vai: str = "nguoi", so: int |
 def khach_da_tra(b: str, cuoc: str, tin: dict) -> None:
     """Tiệm vừa nói với khách một câu: ghi phí giao đã báo, rồi so câu đó với đơn."""
     vet = json.loads(tin["vet"])
-    d = None if vet.get("don") or not tin["chu"] else _dang_mo(b, cuoc)
+    d = None if vet.get("don") and not vet.get("sua") or not tin["chu"] else _dang_mo(b, cuoc)
     if not d:
         return
     from .bot_khach import phi_giao
@@ -421,8 +424,8 @@ async def _ghi_hua(b: str, d: dict, tin: dict, khoa: tuple[str, str]) -> None:
     try:
         if doi := _bo_mon_hoi(b, d, tin, await doi_trong_cau(b, d, tin["chu"], tin["vai"], tin["so"])):
             nay = lay(b, d["ma"])
-            if tin["vai"] == "khach" and nay["trang_thai"] == "nhap" and not nay["sua"] and nay["tin"] >= tin["so"]:
-                return  # đơn đã tự đổi theo đúng tin này rồi
+            if tin["vai"] == "khach" and nay["tin"] >= tin["so"]:
+                return  # đơn đã ghi theo đúng tin này rồi, dù sau đó người đã sửa hay xác nhận
             giu = {k: v for k, v in json.loads(nay["giu"] or "{}").items() if k not in doi}  # lời mới thay lời cũ
             kho.sua(b, "dk_don", d["ma"], hua=json.dumps({**json.loads(nay["hua"] or "{}"), **doi, "tin": tin["so"]}, ensure_ascii=False), giu=json.dumps(giu, ensure_ascii=False))
     finally:
@@ -580,38 +583,60 @@ def mot_dong(nd: dict) -> str:
     return ". ".join(filter(None, (f"Như đơn {nd['nhu']}" if nd.get("nhu") else "", mon, "" if not (t := _tong(nd)) else f"Tổng {tien_viet(_phai_tra(nd))}, gồm phí giao {tien_viet(nd['phi'])}" if nd.get("phi") else f"Tiền hàng {tien_viet(t)}, chưa có phí giao" if nd["dia_chi"] and not _lay(nd) and nd.get("phi") is None else f"Tổng {tien_viet(t)}", f"Hẹn {nd['luc']}" if nd["luc"] else "", "Khách tới lấy" if _lay(nd) else "", nd["dien_thoai"], nd["dia_chi"])))
 
 
-def _goi_khach(b: str, cuoc: str) -> str:
-    """Tiệm đang gọi khách là anh hay chị thì tin xác nhận gọi đúng như vậy. Chưa rõ, hay gọi lẫn cả hai, thì gọi tên, chưa biết tên thì anh/chị."""
+def _goi_khach(b: str, cuoc: str, ten: str = "") -> str:
+    """Tiệm đang gọi khách là anh hay chị thì tin xác nhận gọi đúng như vậy. Chưa rõ, hay gọi lẫn cả hai, thì gọi tên: `ten` khách để lại trong đơn, rồi tên ở kênh. Chưa biết tên thì anh/chị."""
     dem = {"anh": 0, "chị": 0}
     for t in kho.doc(b, "SELECT chu FROM kh_tin WHERE cuoc=? AND vai<>'khach' ORDER BY so DESC LIMIT 8", cuoc):
         for x in re.findall(r"\b(anh|chị)\b", re.sub(r"\banh\s*(?:/|,|hay|hoặc|\()?\s*chị\b", "", t["chu"].lower())):
             dem[x] += 1
     if bool(dem["anh"]) != bool(dem["chị"]):
         return max(dem, key=dem.get)
-    return kho.mot(b, "SELECT h.ten FROM kh_cuoc c JOIN kh_khach h ON h.ma=c.khach WHERE c.ma=?", cuoc)["ten"] or "anh/chị"
+    return ten or kho.mot(b, "SELECT h.ten FROM kh_cuoc c JOIN kh_khach h ON h.ma=c.khach WHERE c.ma=?", cuoc)["ten"] or "anh/chị"
 
 
-async def _bao_khach(b: str, ma: str, nguoi: str) -> dict:
+def _tin_xac_nhan(b: str, d: dict) -> str:
     """Câu xác nhận soạn sẵn, chỉ điền từ đơn: không qua model nên không có chữ nào ngoài đơn. Khách đã có một bản trước thì nói là bản cập nhật."""
     from .bot_khach import tien_viet
-    d = lay(b, ma)
     nd = json.loads(d["nd"])
-    mon = "\n".join(f"- {m['sl']} {m['ten']}" + ("" if m["gia"] is None else f": {tien_viet(m['gia'] * m['sl'])}" if m["gia"] else ": tặng") for m in nd["mon"])
+    mon = "\n".join(f"- {m['sl']} {m['ten']}" + (f" ({m['ghi']})" if m["ghi"] else "") + ("" if m["gia"] is None else f": {tien_viet(m['gia'] * m['sl'])}" if m["gia"] else ": tặng") for m in nd["mon"])
     tong, phi = _tong(nd), nd.get("phi")
     tien = ([f"Tiền hàng: {tien_viet(tong)}"] if tong else []) + ([] if phi is None else [f"Phí giao: {tien_viet(phi)}" if phi else "Phí giao: miễn phí"]) + ([f"Tổng: {tien_viet(_phai_tra(nd))}"] if tong and phi else [])
     nghi, ke = _khach_nghi(b, d), lambda x: ", ".join(("gồm " if k == "mon" else "") + _ke(d["kieu"], nd, {k: x[k]}) for k in nghi)
-    viec, goi, lay_ = "cập nhật" if d["bao_nd"] else "xác nhận", _goi_khach(b, d["cuoc"]), _lay(nd)
+    viec, goi, lay_ = "cập nhật" if d["bao_nd"] else "xác nhận", _goi_khach(b, d["cuoc"], nd["ten"]), _lay(nd)
+    cua = f"{goi} {nd['ten']}" if nd["ten"] and goi in ("anh", "chị") and not re.match(r"(?:anh|chị)\b", nd["ten"], re.I) else goi
     gio = _TOI_LAY.sub("", nd["luc"]) if lay_ else nd["luc"]
-    chu = ("\n".join([f"Dạ bên em {viec} đơn của {goi} ạ:", mon, *tien, *([f"Lấy tại tiệm: {gio}" if gio else "Lấy tại tiệm"] if lay_ else [f"Giao lúc: {gio}"] if gio else []), *([f"Giao tới: {nd['dia_chi']}"] if nd["dia_chi"] and not lay_ else [])]) if d["kieu"] == "don"
-           else f"Dạ bên em {viec} lịch của {goi} ạ: {nd['luc']}" + (f"\n{mon}" if mon else ""))
+    chu = ("\n".join([f"Dạ bên em {viec} đơn của {cua} ạ:", mon, *tien, *([f"Lấy tại tiệm: {gio}" if gio else "Lấy tại tiệm"] if lay_ else [f"Giao lúc: {gio}"] if gio else []), *([f"Giao tới: {nd['dia_chi']}"] if nd["dia_chi"] and not lay_ else [])]) if d["kieu"] == "don"
+           else f"Dạ bên em {viec} lịch của {cua} ạ: {nd['luc']}" + (f"\n{mon}" if mon else ""))
     if nd["ghi"]:
         chu += f"\nGhi chú: {nd['ghi']}"
     if nghi:  # khách đang tin điều khác: nói rõ ngay đầu tin, không để hai tin trái nhau mà không ai giải thích
         chu = f"Dạ em xin lỗi {goi}, {TEN[d['kieu']]} của mình {ke(nd)}, không phải {ke(nghi)} như đã nhắn lúc trước ạ.\nBên em" + chu.removeprefix("Dạ bên em")
-    tin = await khach.gui(b, d["cuoc"], chu + f"\nCần đổi gì {goi} nhắn em nhé.", nguoi=nguoi, vet={"don": ma})
+    return chu + f"\nCần đổi gì {goi} nhắn em nhé."
+
+
+async def _bao_khach(b: str, d: dict, chu: str | None, moc: dict | None, nguoi: str, khi_qua: Callable[[], None] | None = None) -> dict:
+    """Gửi đúng tin người vừa đọc, có khi đã sửa. `khi_qua`: việc xác nhận đơn, chỉ làm khi cổng cho tin đi."""
+    if not (chu or "").strip() or not moc:
+        raise Loi("Chưa xem tin sẽ gửi khách.", "Tải lại trang rồi bấm lại.")
+    khach.con_moi(b, d["cuoc"], moc)  # hai nơi cùng bấm thì chỉ một tin đi
+    try:
+        tin = await khach.gui(b, d["cuoc"], chu, nguoi=nguoi, vet={"don": d["ma"], **({} if chu.split() == _tin_xac_nhan(b, d).split() else {"sua": 1})}, khi_qua=khi_qua)
+    except Loi as e:
+        if khi_qua and lay(b, d["ma"])["trang_thai"] == "nhap":
+            raise Loi(f"{TEN[d['kieu']].capitalize()} chưa xác nhận. {e.loi}", "Sửa tin rồi bấm Gửi lại, hoặc bấm Chỉ xác nhận rồi báo khách sau. Muốn đổi quy định thì người quản lý sửa ở trang Quy định.", e.ma) from e
+        raise
     if tin["trang_thai"] == "xong":
-        kho.sua(b, "dk_don", ma, bao_nd=d["nd"], phi_bao=phi, giu="")
+        kho.sua(b, "dk_don", d["ma"], bao_nd=d["nd"], phi_bao=json.loads(d["nd"]).get("phi"), giu="")
     return tin
+
+
+@router.get("/{ma}/tin-xac-nhan")
+def _xem_tin(ma: str, b: str = Depends(bo)):
+    """Tin sẽ gửi khách, cho người đọc và sửa trước khi bấm. `moc`: xem `khach.moc_cuoc`."""
+    d = lay(b, ma)
+    _doi_du(d)
+    _doi_soat(b, d)
+    return {"chu": _tin_xac_nhan(b, d), "moc": khach.moc_cuoc(b, khach.lay_cuoc(b, d["cuoc"]))}
 
 
 def khach_cho(b: str) -> dict:
@@ -661,9 +686,6 @@ def khach_thong_ke(b: str, tu: str) -> dict:
 
 
 # ---------- đường web ----------
-router = APIRouter(prefix="/api/don-khach")
-
-
 @router.get("")
 def _ds(loc: str = "nhap", tim: str = "", so: int = 200, n: dict = Depends(ai), b: str = Depends(bo)):
     """`tim`: tên, số điện thoại, địa chỉ, ghi chú, món, số đơn; tìm trong mọi đơn của mục, không chỉ các đơn đang hiện. `con`: còn đơn cũ hơn."""
@@ -795,23 +817,30 @@ def _bo_hua(ma: str, b: str = Depends(bo)):
 
 
 @router.post("/{ma}/chot")
-async def _chot(ma: str, bao: bool = can(), van_nhan: bool | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+async def _chot(ma: str, bao: bool = can(), van_nhan: bool | None = tuy(), chu: str | None = tuy(), moc: dict | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
+    """`bao`: nhắn khách luôn, `chu` là đúng tin người vừa đọc. Tin không qua được cổng thì đơn cũng chưa xác nhận."""
     d = lay(b, ma)
     if d["trang_thai"] == "nhap":
         _doi_du(d)
         _doi_soat(b, d)
         if (qua := _qua_gio(json.loads(d["nd"]))) and not van_nhan:
             raise Loi(f"Giờ khách hẹn là {qua}, đã qua rồi.", "Hỏi lại khách giờ mới, hoặc bấm Vẫn xác nhận.", 409)
-    if not kho.ghi(b, "UPDATE dk_don SET chua_soat=0, trang_thai='chot', nguoi=?, chot_luc=? WHERE ma=? AND trang_thai='nhap'", n["ma"], kho.bay_gio(), ma):
-        raise Loi("Đơn này đã xử lý rồi.", ma=409)
-    _doi_chuong(b, ma)
-    nhat_ky.ghi(b, "Xác nhận đơn khách", f"{d['kieu']} {d['so']}")
-    tin = await _bao_khach(b, ma, n["ma"]) if bao and d["cuoc"] else None
+
+    def nhan() -> None:
+        if not kho.ghi(b, "UPDATE dk_don SET chua_soat=0, trang_thai='chot', nguoi=?, chot_luc=? WHERE ma=? AND trang_thai='nhap'", n["ma"], kho.bay_gio(), ma):
+            raise Loi("Đơn này đã xử lý rồi.", ma=409)
+        _doi_chuong(b, ma)
+        nhat_ky.ghi(b, "Xác nhận đơn khách", f"{d['kieu']} {d['so']}")
+    tin = None
+    if bao and d["cuoc"] and d["trang_thai"] == "nhap":
+        tin = await _bao_khach(b, d, chu, moc, n["ma"], nhan)
+    else:
+        nhan()
     return {**ra(b, lay(b, ma)), "tin": tin}
 
 
 @router.post("/{ma}/bao")
-async def _bao(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
+async def _bao(ma: str, chu: str | None = tuy(), moc: dict | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
     """Gửi khách bản mới nhất của một đơn đã xác nhận."""
     d = lay(b, ma)
     if d["trang_thai"] != "chot" or not d["cuoc"]:
@@ -821,7 +850,7 @@ async def _bao(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     _doi_du(d)
     _doi_soat(b, d)
     kho.sua(b, "dk_don", ma, chua_soat=0)
-    tin = await _bao_khach(b, ma, n["ma"])
+    tin = await _bao_khach(b, d, chu, moc, n["ma"])
     return {**ra(b, lay(b, ma)), "tin": tin}
 
 

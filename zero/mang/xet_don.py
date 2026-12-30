@@ -200,7 +200,7 @@ def _ghi(b: str, bot: dict, c: dict, tin: list[dict], kq: dict, chu: str = "", h
         don_khach.thoi_huy(b, c["ma"], _cuoi(tin))
     noi = {k: kq["ho_so"].get(k, "") for k in ("ten", "dien_thoai", "dia_chi")}
     mo = (so := don_khach._dang_mo(b, c["ma"])) and so["trang_thai"] == "nhap"
-    y = "" if het else mon_xin.xet_y(kq.get("y") or "", tin, _ten_mon(b, bot), bot["dat"]["shop"])
+    y = "" if het else mon_xin.xet_y(kq.get("y") or "", tin, _ten_mon(b, bot), bot["dat"]["shop"], kiem_khach.doc_nguon(bot_khach.nguon(b, bot, "")))
     if y == "hoan" and mo:  # đơn đang có thì giữ, chỉ thôi tự xác nhận
         don_khach.khach_hoan(b, c["ma"])
         return ""

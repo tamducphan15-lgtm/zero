@@ -415,3 +415,11 @@ def dich_loi_tat(tep: Path) -> str:
         return t.GetPath(shell.SLGP_RAWPATH)[0]
     finally:
         pythoncom.CoUninitialize()
+
+
+def mo_tep(p: Path) -> None:
+    """Mở tệp bằng chương trình quen dùng trên máy này, như bấm đúp vào nó."""
+    if WIN:
+        os.startfile(p)
+    else:
+        subprocess.Popen(["open" if MAC else "xdg-open", str(p)], **NHOM)

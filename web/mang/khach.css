@@ -264,6 +264,7 @@ article:has(> .ud-ten > .kh-luc) > .hang { margin-top: var(--space-6); }
 .tb-che input { flex: none; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--accent2-solid); }
 .tb-che > span { display: flex; flex-direction: column; gap: 2px; }
 .tb-che strong { font-weight: var(--fw-600); }
+.kh-hop-tin textarea { width: 100%; resize: vertical; line-height: 1.5; }
 .tb-bi > li { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-12) 0; border-top: 1px solid var(--ke); }
 .tb-bi > li:first-child { border-top: 0; padding-top: 0; }
 .tb-bi strong { font-weight: var(--fw-600); }

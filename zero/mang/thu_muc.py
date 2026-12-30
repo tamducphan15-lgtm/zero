@@ -48,6 +48,21 @@ def cua_bo_nao(bo_nao: str) -> Path | None:
     return cua(h["nguoi"]) if h else None
 
 
+def tai_lieu_cua(bo_nao: str, nguoi: str) -> str:
+    """Tên người giữ tài liệu khi bộ não này chạy trên thư mục trợ lý của người khác. Trống là người này xem, sửa được."""
+    h = kho.mot("", "SELECT nguoi FROM tl_moi WHERE bo_nao=? AND bat=1", bo_nao)
+    return cac_nguoi.theo_ma(h["nguoi"])["ten"] if h and h["nguoi"] != nguoi else ""
+
+
+def can_xem(bo_nao: str, nguoi: str, cac: list[str]) -> None:
+    """Người không giữ thư mục chỉ mở được tệp họ gửi trong cuộc trò chuyện của chính họ, hay tệp Zero làm ra cho họ ở đó."""
+    if not (chu := tai_lieu_cua(bo_nao, nguoi)):
+        return
+    if not cac or any(not kho.mot(bo_nao, """SELECT 1 FROM tin t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE h.nguoi=?1 AND (EXISTS(SELECT 1 FROM json_each(t.tep) WHERE value=?2)
+            OR EXISTS(SELECT 1 FROM json_each(t.vet, '$.mang.tep') WHERE value ->> '$.duong'=?2 AND value ->> '$.moi'))""", nguoi, d) for d in cac):
+        raise Loi(f"Tài liệu này là của {chu}.", f"Cần xem tệp nào thì nhờ {chu} chia sẻ.", 403)
+
+
 def doc(p: Path) -> str:
     """Chữ của một tệp, bảng mã nào cũng đọc. Không có, hay chương trình khác đang giữ, thì trống: một tệp hỏng không được làm hỏng cả trang."""
     from . import tep  # tep cần tệp này

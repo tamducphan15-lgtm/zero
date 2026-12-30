@@ -16,11 +16,13 @@ from starlette.applications import Starlette
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+TEN = ("Trần Mai", "Lê Hạnh", "Phạm Vy", "Võ Khoa", "Bùi Thảo", "Đỗ Phúc", "Ngô Trâm", "Hồ Bình", "Đặng Yến", "Lý Quân", "Đinh Ngân", "Mạc Sơn")  # mỗi khách một tên, theo thứ tự nhắn tới
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 40
 
 
 class KenhGia:
     def __init__(self):
+        self.ten_khach: dict[str, str] = {}
         self.gui: list[dict] = []  # mọi tin Zero đã gửi: {kenh, toi, chu, anh}
         self.hong: dict | None = None  # lỗi trả cho lần gửi kế tiếp
         self.so, self.cho_bot, self.lam_moi, self.token_oa, self.lan_cap = itertools.count(1), [], {"lam-moi-1"}, "tk0", 0
@@ -85,7 +87,8 @@ class KenhGia:
                 return JSONResponse({"data": [{"id": "77", "subscribed_fields": self.gan[m].split(",")}] if (m := duong.split("/")[0]) in self.gan else []})
             if duong == "media1":
                 return JSONResponse({"url": f"{str(yc.base_url).rstrip('/')}/anh.png"})
-            return JSONResponse({"first_name": "Mai", "last_name": "Trần", "id": duong})
+            ho, ten = self.ten_khach.setdefault(duong, TEN[len(self.ten_khach) % len(TEN)]).split()
+            return JSONResponse({"first_name": ten, "last_name": ho, "id": duong})
         if duong.endswith("subscribed_apps"):
             self.gan[duong.split("/")[0]] = yc.query_params.get("subscribed_fields", "messages")
             return JSONResponse({"success": True})

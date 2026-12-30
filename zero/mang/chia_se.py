@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from .. import ghi_chu, hoi_thoai, kho, luot, mcp_zero, nguoi, nhat_ky, xem_vp
 from ..duong import BANH, ai, bo, can, dia_chi_gui, tuy
 from ..loi import Loi
-from . import cong_cu, tep
+from . import cong_cu, tep, thu_muc
 
 router = APIRouter()
 BANG_CHUNG = ["""
@@ -138,6 +138,7 @@ def _dia_chi(bo_nao: str, chu: str) -> str:
 def _xem_truoc(bo_nao: str, nguoi_: str, duong: str = "", tin: str = "", cuoc: str = "", het_cuoc: bool = True) -> dict:
     """Sắp chia sẻ cái gì, kèm những tệp nào. Trang tạo và thẻ bấm hiện đúng thứ này."""
     if duong:
+        thu_muc.can_xem(bo_nao, nguoi_, [duong])
         goc = kho.thu_muc_tep(bo_nao).resolve()
         p = tep._co(bo_nao, duong)
         if not p.is_file():

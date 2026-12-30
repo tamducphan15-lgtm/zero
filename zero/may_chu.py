@@ -43,7 +43,7 @@ async def tinh_trang_claude() -> dict | None:
 
 
 async def _toi(n: dict) -> dict:
-    return {"nguoi": {"ma": n["ma"], "ten": n["ten"], "la_chu": bool(n["la_chu"]), "goi": n["goi"]}, "bo_nao": [{**b, "moi": bool(thu_muc.nha(n["ma"], b["ma"])), "quan_ly": la_quan_ly(b["ma"], n), "co_khach": bool(kho.mot(b["ma"], "SELECT 1 FROM kh_kenh WHERE xoa=0"))} for b in nguoi.bo_nao_cua(n["ma"])],
+    return {"nguoi": {"ma": n["ma"], "ten": n["ten"], "la_chu": bool(n["la_chu"]), "goi": n["goi"]}, "bo_nao": [{**b, "moi": bool(thu_muc.nha(n["ma"], b["ma"])), "tai_lieu_cua": thu_muc.tai_lieu_cua(b["ma"], n["ma"]), "quan_ly": la_quan_ly(b["ma"], n), "co_khach": bool(kho.mot(b["ma"], "SELECT 1 FROM kh_kenh WHERE xoa=0"))} for b in nguoi.bo_nao_cua(n["ma"])],
             "claude": await tinh_trang_claude()}
 
 
@@ -393,7 +393,8 @@ def gui_tep(tep: UploadFile, b: str = Depends(bo)):
 
 
 @app.get("/api/tep")
-def lay_tep(duong_dan: str, b: str = Depends(bo)):
+def lay_tep(duong_dan: str, n: dict = Depends(ai), b: str = Depends(bo)):
+    thu_muc.can_xem(b, n["ma"], [duong_dan])
     tep = luot.duong_tep(b, duong_dan)
     if not tep.is_file():
         raise Loi(f"Không thấy tệp {duong_dan}.", ma=404)

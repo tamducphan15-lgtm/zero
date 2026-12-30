@@ -338,7 +338,7 @@ def khach(z: Zero, tu_van: str) -> None:
                 z_khach.post(goc + "/tin", json={"chu": chu, "ma_tin": f"t{i}"}, headers={"X-Phien": phien}).raise_for_status()
                 ma = ma or kho.mot(z.bo, "SELECT ma FROM kh_cuoc ORDER BY rowid DESC LIMIT 1")["ma"]
             else:
-                z.goi("POST", f"/api/khach/cuoc/{ma}/gui", chu=chu)
+                z.goi("POST", f"/api/khach/cuoc/{ma}/gui", chu=chu, moc=z.goi("GET", f"/api/khach/cuoc/{ma}")["moc"])
         cac.append((k, ma))
     for i, k in enumerate(sorted(KHACH, key=lambda k: -k["gio"])):
         if i % 5 == 0:

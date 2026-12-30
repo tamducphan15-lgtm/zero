@@ -5,7 +5,7 @@ import { hinhUngDung } from "../hinh-ung-dung.js";
 import { bam } from "./cong_su.js";
 
 NET.website = "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z";
-const D = "/khach", HAY_DUNG = ["messenger", "zalo_oa"]; // thứ chủ tiệm Việt hay tìm nhất đứng trước, còn lại theo thứ tự dễ trước của máy chủ
+const D = "/khach", NOI_NGAY = ["telegram", "zalo_bot", "web", "zalo"]; // tự nối được, đứng trước. Các nơi còn lại cần tên miền và tài khoản nhà phát triển của hãng
 
 // Địa chỉ web trong lời hướng dẫn thành liên kết mở thẻ mới
 const coLienKet = (chu) => chu.split(/((?:[\w-]+\.)+(?:com|me|solutions)(?:\/[\w/-]*)?)/).map((x, i) => (i % 2 ? h("a", { href: "https://" + x, target: "_blank", rel: "noopener noreferrer" }, x) : x));
@@ -16,11 +16,11 @@ const oChep = (ten, chu) => h("div", { class: "nk-chep" }, h("span", { class: "n
 
 // Lưới mọi nơi nối được. di: địa chỉ mở ra khi bấm, hay việc phải làm
 export function luoiKenh(loai, di) {
-  const thu = (l) => (HAY_DUNG.includes(l.ma) ? 0 : 1);
-  return h("ul", { class: "nk-luoi" }, [...loai].sort((a, b) => thu(a) - thu(b)).map((l) => {
-    const than = [hinhKenh(l), h("span", { class: "nk-than" }, h("span", { class: "ud-ten" }, h("strong", {}, l.ten), HAY_DUNG.includes(l.ma) ? h("span", { class: "huy" }, "Hay dùng") : l.phut <= 5 && !l.can.includes("tên miền") && h("span", { class: "huy tot" }, "Xong trong 5 phút")), h("span", { class: "nho" }, `${l.de} · ${l.phut} phút · ${l.phi}`), h("span", { class: "nho" }, l.can.length ? "Cần " + l.can.join(", ") : "Không cần gì thêm"))], d = di(l);
+  const the = (l) => {
+    const than = [hinhKenh(l), h("span", { class: "nk-than" }, h("span", { class: "ud-ten" }, h("strong", {}, l.ten), l.phut <= 5 && !l.can.includes("tên miền") && h("span", { class: "huy tot" }, "Xong trong 5 phút")), h("span", { class: "nho" }, `${l.de} · ${l.phut} phút · ${l.phi}`), h("span", { class: "nho" }, l.can.length ? "Cần " + l.can.join(", ") : "Không cần gì thêm"))], d = di(l);
     return h("li", {}, typeof d === "string" ? h("a", { class: "nk-the bam-duoc", href: d }, than) : h("button", { type: "button", class: "nk-the bam-duoc", onclick: bam(d) }, than));
-  }));
+  }, luoi = (ds) => h("ul", { class: "nk-luoi" }, ds.map(the)), ngay = NOI_NGAY.map((ma) => loai.find((l) => l.ma === ma)).filter(Boolean), sau = loai.filter((l) => !NOI_NGAY.includes(l.ma));
+  return h("div", { class: "khoi" }, luoi(ngay), sau.length > 0 && [h("p", { class: "nho" }, "Các nơi dưới đây cần có tên miền và tài khoản nhà phát triển."), luoi(sau)]);
 }
 
 // ---------- bảng kiểm ----------

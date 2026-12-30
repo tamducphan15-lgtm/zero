@@ -7,6 +7,12 @@ import { ngayGio } from "./ngay-gio.js";
 // Zero hay ghi "làm theo `ban-hang/_skill/bao-gia.md`": người đọc chỉ cần tên tờ đó
 const choDoc = (chu) => chu.replace(/`?(?:[\w.-]+\/)*_(skill|du-lieu|du-an)\/(?:[^\s`\/]+\/)*([^\s`\/]+?)(\.md)?`?(?=[\s.,;)]|$)/g, (_, loai, ten, md) => (loai === "skill" ? `cách làm "${ten.replaceAll("-", " ")}"` : `"${ten}"`));
 const kep = (ds) => ds.map((x) => `"${x}"`).join(", ");
+// "Tuyệt đối không hứa hoàn tiền cho khách" thì chữ đáng cấm là "hoàn tiền": bỏ lời cấm, động từ dẫn và phần nói cho ai
+const goiCam = (chu) => {
+  const m = /^\s*(?:tuyệt đối\s+)?(?:không(?:\s+(?:được|bao giờ|nên))?|cấm|đừng)\s+(.+)/i.exec(chu.split(/[.;,\n]/)[0]);
+  const x = m?.[1].replace(/^(?:(?:hứa|nói|nhắc|nhận|cam kết|báo|kể|viết|dùng|gửi|ghi|chữ|từ|là|về|tới|đến|tự|chuyện|câu)\s+)+/i, "").replace(/\s+(?:cho|với|khi|nếu|ngoài|trước|sau|vì|mà|ở)(?:\s.*)?$/i, "").replace(/["“”[\]]/g, "").trim();
+  return x && x.split(/\s+/).length <= 6 && x.length > 2 ? x : "";
+};
 const tach = (o) => o.value.split("\n").map((x) => x.trim()).filter(Boolean);
 
 // chi: chỉ bày quy định của mảng việc này, khi khối nằm trong trang của chính mảng đó
@@ -17,9 +23,16 @@ export function trangQuyDinh(goc, dau, chi) {
 
   function mau(nhom, q, xong) {
     const chu = h("textarea", { name: "chu", rows: "3", required: true, maxlength: "1000", value: q?.chu || "" }), cam = h("textarea", { name: "cam", rows: "2", maxlength: "500", placeholder: "hoàn tiền 100%", value: (q?.cam || []).join("\n") });
-    const o = [oNhap("Quy định", chu, "Viết như dặn một người mới vào làm."), h("details", { class: "viec-xong", open: !!q?.cam.length }, h("summary", {}, bieu("mui_ten", 16), "Thêm chữ cấm gửi ra ngoài"), oNhap("Chữ cấm", cam, "Mỗi dòng một chữ hay một câu. Tin nhắn, thư nào có chữ này thì Zero không gửi."))];
+    // Câu cấm thì mời chặn luôn bằng máy. Người bấm mới nhận, không tự thêm
+    const oGoi = h("div", { class: "qd-goi", role: "status" }), veGoi = () => {
+      const x = goiCam(chu.value), roi = tach(cam).some((c) => c.toLowerCase() === x.toLowerCase());
+      oGoi.replaceChildren(...(x && !roi ? [h("span", {}, `Chặn luôn tin nào có chữ «${x}»?`), nut("Chặn", () => { cam.value = [...tach(cam), x].join("\n"); cam.closest("details").open = true; veGoi(); cam.focus(); }, { bt: "khoa" })] : []));
+    };
+    chu.addEventListener("input", veGoi); cam.addEventListener("input", veGoi);
+    const o = [oNhap("Quy định", chu, "Viết như dặn một người mới vào làm."), oGoi, h("details", { class: "viec-xong", open: !!q?.cam.length }, h("summary", {}, bieu("mui_ten", 16), "Thêm chữ cấm gửi ra ngoài"), oNhap("Chữ cấm", cam, "Mỗi dòng một chữ hay một câu. Tin nhắn, thư nào có chữ này thì Zero không gửi."))];
     const chon = !q && !chi && dau.nhom.length > 1 && h("select", { name: "tep" }, dau.nhom.map((n) => h("option", { value: n.tep, selected: n === nhom }, n.ten)));
     if (chon) o.unshift(oNhap("Áp dụng cho", chon));
+    veGoi();
     return bieuMau(o, q ? "Lưu" : "Thêm", async () => {
       await goi(q ? "PATCH" : "POST", "/quy-dinh", { tep: chon ? chon.value : nhom.tep, ...(q && { so: q.so, goc: q.goc }), chu: chu.value, cam: tach(cam) });
       xong(); await nap(); bao(q ? "Đã sửa quy định." : "Đã thêm quy định. Zero theo từ câu kế tiếp.");
