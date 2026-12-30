@@ -1,4 +1,6 @@
-"""ChatGPT qua Codex CLI đã cài và đã đăng nhập bằng gói ChatGPT. Codex chỉ được dùng model và tìm trên mạng: mọi công cụ khác của nó bị tắt, thay bằng `hop_cong_cu`."""
+"""ChatGPT qua Codex CLI đã cài và đã đăng nhập bằng gói ChatGPT. Codex chỉ được dùng model và tìm trên mạng: mọi công cụ khác của nó bị tắt, thay bằng `hop_cong_cu`.
+
+Riêng `apply_patch` không có cờ tắt, chỉ bị chặn bởi `-s read-only`. Codex lên bản mới thì chạy `dung/soi_codex.py`, nó gọi thử thật."""
 import asyncio
 import json
 import os
@@ -16,7 +18,7 @@ _TAT = ("shell_tool", "unified_exec", "apps", "plugins", "remote_plugin", "view_
 CHO_CLI, CHO_JSON, NHO_TINH_TRANG, NHO_MODEL = 20, 180, 60, 3600
 DAN = """
 ## Công cụ ở máy này
-Mọi công cụ nói ở trên gọi trong `exec`, tên có thêm `mcp__zero__` ở đầu, ví dụ `await tools.mcp__zero__doc_tep({{tep: "so.xlsx"}})`. Tìm trên mạng bằng `web__run`. Không dùng công cụ nào khác, không hỏi người dùng bằng công cụ. Nơi chạy có ghi "read-only" là nói riêng công cụ sẵn của Codex, các công cụ dưới đây vẫn đọc và ghi bình thường trong thư mục làm việc.
+Mọi công cụ nói ở trên gọi trong `exec`, tên có thêm `mcp__zero__` ở đầu, ví dụ `await tools.{vi_du}`. Tìm trên mạng bằng `web__run`. Không dùng công cụ nào khác, không hỏi người dùng bằng công cụ. Nơi chạy có ghi "read-only" là nói riêng công cụ sẵn của Codex, các công cụ dưới đây vẫn đọc và ghi bình thường trong thư mục làm việc.
 Tên và tham số (dấu ? là không bắt buộc):
 {ds}
 """
@@ -75,11 +77,11 @@ async def cac_model() -> list[dict]:
     return await _nho_lai("model", NHO_MODEL, hoi)
 
 
-def _co(tam: Path, model: str, muc: str, loi_dan: str, mang: bool) -> list[str]:
+def _co(tam: Path, model: str, muc: str, loi_dan: str, mang: str) -> list[str]:
     tam.mkdir(parents=True, exist_ok=True)
     (tam / "loi_dan_codex.txt").write_text(loi_dan, "utf-8")
-    dat = {"model_instructions_file": (tam / "loi_dan_codex.txt").as_posix(), "project_doc_max_bytes": 0, "web_search": "live" if mang else "disabled",
-           "approval_policy": "never", **({"model_reasoning_effort": muc} if muc else {})}
+    dat = {"model_instructions_file": (tam / "loi_dan_codex.txt").as_posix(), "project_doc_max_bytes": 0, "web_search": mang,
+           "approval_policy": "never", "skills.include_instructions": False, "include_environment_context": False, **({"model_reasoning_effort": muc} if muc else {})}
     return [*_lenh(), "exec", "--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--no-subagents", "-s", "read-only", "-C", str(tam), "-m", model,
             *(x for f in _TAT for x in ("--disable", f)), *(x for k, v in dat.items() for x in ("-c", f"{k}={json.dumps(v, ensure_ascii=False)}"))]
 
@@ -93,10 +95,12 @@ async def _than(yc: "dong_co.YeuCau", hop: "hop_cong_cu.Hop", phat) -> None:
     from . import luot
     model = yc.chon.model or (await cac_model())[0]["ma"]
     phat(("vet", {"model": model}))
-    loi_dan = yc.loi_dan + DAN.format(ds="\n".join(f"- {hop_cong_cu.ten_ngoai(ten)}({_chu_ky(t.inputSchema)})" for ten, t in hop.cong_cu.items()))
+    vi_du = 'mcp__zero__read_file({path: "so.xlsx"})' if "read_file" in hop.cong_cu else 'mcp__zero__doc_tep({tep: "so.xlsx"})'
+    loi_dan = yc.loi_dan + DAN.format(vi_du=vi_du, ds="\n".join(f"- {hop_cong_cu.ten_ngoai(ten)}({_chu_ky(t.inputSchema)})" for ten, t in hop.cong_cu.items()))
     dat = {"url": f"http://127.0.0.1:{luot.cong}/mcp-hop/{hop.chia}", "default_tools_approval_mode": "approve", "startup_timeout_sec": 60, "tool_timeout_sec": 3600}
     co = [x for k, v in dat.items() for x in ("-c", f"mcp_servers.zero.{k}={json.dumps(v)}")]
-    ra = await _nghe([*_co(yc.tam / "codex", model, yc.chon.muc, loi_dan, not yc.chi_doc), *co, "-"], yc.tam / "codex", yc.chu, phat)
+    mang = "disabled" if yc.chi_doc else "cached" if yc.l and yc.l.nha else "live"  # "live" thì ChatGPT tự mở được địa chỉ nó ghép ra, không qua thẻ của `fetch_url`
+    ra = await _nghe([*_co(yc.tam / "codex", model, yc.chon.muc, loi_dan, mang), *co, "-"], yc.tam / "codex", yc.chu, phat)
     phat(("xong", ra))
 
 
@@ -158,7 +162,7 @@ def _chu_ky(khuon: dict) -> str:
 async def hoi_json(chon: "dong_co.Chon", cau: str, loi_dan: str, khuon: dict, cwd: Path, vao_vet: dict | None = None) -> dict:
     with dong_co.thu_muc_tam() as tam:
         (tam / "khuon.json").write_text(json.dumps(dong_co.khuon_chat(khuon)), "utf-8")
-        lenh = [*_co(tam, chon.model or (await cac_model())[0]["ma"], chon.muc, loi_dan, False), "--output-schema", str(tam / "khuon.json"), "-"]
+        lenh = [*_co(tam, chon.model or (await cac_model())[0]["ma"], chon.muc, loi_dan, "disabled"), "--output-schema", str(tam / "khuon.json"), "-"]
         try:
             return json.loads(await asyncio.wait_for(_nghe(lenh, tam, cau, lambda sk: vet.cong(vao_vet, sk[1]) if vao_vet is not None and sk[0] == "vet" else None), CHO_JSON))
         except TimeoutError:

@@ -19,6 +19,8 @@ if co[:2] == ["debug", "models"]:
 vao = sys.stdin.buffer.read().decode("utf-8")
 dat = dict(co[i + 1].split("=", 1) for i, c in enumerate(co) if c == "-c")
 (so / "codex-co").write_text(json.dumps(co), "utf-8")
+(so / "codex-vao-chu").write_text(vao, "utf-8")
+(so / "codex-dan").write_text(Path(json.loads(dat["model_instructions_file"])).read_text("utf-8"), "utf-8")
 
 
 def ra(**d):

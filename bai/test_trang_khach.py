@@ -1,6 +1,7 @@
 """Trang Khách trong trình duyệt thật: sửa đơn không mất món, lùi về danh sách, dấu tin mới trên thanh bên, con trỏ sẵn ở ô trả lời."""
 import json
 import re
+import threading
 import uuid
 from urllib.parse import quote
 
@@ -720,9 +721,9 @@ def dong_khach(tam, lan):
 
 
 def test_nhieu_khach_thi_danh_sach_hoi_so_mot_lan_va_nguoi_doi_lau_nhat_khong_lot(tam, dong_khach, monkeypatch):
-    lan_hoi, that = [], kho.doc
+    lan_hoi, that, luong = [], kho.doc, threading.get_ident()  # trang của bài khác còn mở cũng hỏi sổ, ở luồng của nó
     with monkeypatch.context() as m:
-        m.setattr(kho, "doc", lambda *a: lan_hoi.append(a[1]) or that(*a))
+        m.setattr(kho, "doc", lambda *a: (threading.get_ident() == luong and lan_hoi.append(a[1])) or that(*a))
         khach.danh_sach(dong_khach)
     assert len(lan_hoi) < 20  # không hỏi sổ riêng cho từng cuộc
     r = tam.goi("GET", "/api/khach/cuoc?loc=cho")

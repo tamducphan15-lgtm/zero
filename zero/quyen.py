@@ -262,14 +262,27 @@ async def xin_cua(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None 
     """`hoi_quyen` cho lời gọi của model. Việc của ứng dụng được cho thì ghi vào `l.da_cho`, để cổng ứng dụng biết việc này đã qua cửa."""
     ly_do, ts, ma = await _hoi(l, cong_cu, tham_so, buoc)
     if not ly_do and cong_cu.startswith("mcp__"):
-        l.da_cho.append((ket_noi.mo_goi(cong_cu, ts)[0], ma))
+        l.da_cho.append((ket_noi.mo_goi(cong_cu, ts)[0], ma, _dau(cong_cu, ts)))
     return ly_do, ts
+
+
+def _dau(cong_cu: str, ts: dict) -> str:
+    return json.dumps(ket_noi.mo_goi(cong_cu, ts)[1], sort_keys=True, ensure_ascii=False)
+
+
+async def bo_viec_chua_chay(l: "luot.Luot") -> None:
+    """Máy trả lời đứt sau khi việc được cho mà trước khi gọi ứng dụng: máy làm tiếp phải xin lại, và sổ biết việc này chưa chạy."""
+    cu, l.da_cho = l.da_cho, []
+    for _, ma, _ in cu:
+        if ma:
+            await asyncio.to_thread(gan_harness.cua(l).ket_qua, ma, "chưa chạy: máy trả lời ngắt trước khi gọi ứng dụng", loi=True)
 
 
 async def qua_cua(l: "luot.Luot", cong_cu: str, tham_so: dict) -> tuple[str, dict, str]:
     """Cổng ứng dụng gọi ngay trước khi chạy. Trả thêm mã của việc này trong sổ harness. Lời gọi đi thẳng tới cổng mà chưa qua cửa (như một lệnh máy gọi vào địa chỉ của lượt) thì hỏi ở đây, cùng một luật."""
     ten = ket_noi.mo_goi(cong_cu, tham_so)[0]
-    cho = next((c for c in l.da_cho if c[0] == ten), None)
+    dau = _dau(cong_cu, gan_harness.tach_biet(tham_so)[0])
+    cho = next((c for c in l.da_cho if c[0] == ten and c[2] == dau), None)
     if not cho:
         return await _hoi(l, cong_cu, tham_so, None)
     l.da_cho.remove(cho)
@@ -422,6 +435,8 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
         l.goc.cho_gui_nhieu = True
     if cho and l.goc.lan and not luon_hoi:
         l.da_duyet.add(buoc)
+    if cho and ma:
+        l.nguoi_bam.add(ma)
     return ly_do, tham_so, ma if cho else ""
 
 

@@ -245,7 +245,7 @@ def goi_zero(ten, tham_so, qua="zero"):
     for dong in tra.decode().splitlines():
         if dong.startswith("data: {"):
             kq = json.loads(dong[6:])["result"]
-            return kq["content"][0]["text"], kq.get("isError", False)
+            return "\n".join(k["text"] for k in kq["content"] if "text" in k), kq.get("isError", False)
     sys.exit("Zero không trả lời công cụ: " + tra.decode()[:500])
 
 

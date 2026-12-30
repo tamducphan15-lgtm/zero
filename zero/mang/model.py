@@ -417,7 +417,7 @@ async def xem(_: dict = Depends(chi_chu), b: str = Depends(bo)) -> dict:
             "nghi": _dang_nghi(b, h["may"], h["model"]), "do": do_.get((h["may"], h["model"])), "chon": chon[h["may"]]} for h, v in zip(ds, vi_sao)]
     ke = await _may_ke(b, ds)
     dang = await _ten_dang(b, ke)
-    return {"muc": _dat(b, "muc"), "nang": _dat(b, "nang") == "1", "may": may, "moi_cau": _moi_cau(b), "dang": {"ten": dang, "nghia": next((m["nghia"] for m in CLAUDE if m["ten"] == dang), ""), "biet": dang != TEN[ke["may"]], "thay": f"{TEN[ds[0]['may']]} {_dang_nghi(b, ds[0]['may'])}" if ke is not ds[0] else ""}}
+    return {"muc": _dat(b, "muc"), "nang": _dat(b, "nang") == "1", "may": may, "moi_cau": _moi_cau(b), "dang": {"ten": dang, "nghia": next((m["nghia"] for m in CLAUDE if m["ten"] == dang), ""), "biet": dang != TEN[ke["may"]], "thay": f"{TEN[ds[0]['may']]} {_dang_nghi(b, ds[0]['may'], ds[0]['model'])}" if ke is not ds[0] else ""}}
 
 
 @router.patch("/api/model")

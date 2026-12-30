@@ -228,10 +228,10 @@ async def truoc_giao(l) -> None:
     """Lời nhắn tới sau bước cuối cùng thì chưa ai đưa cho model: làm nốt trong cùng phiên rồi mới giao."""
     try:
         while nhac := nhac_buoc(l):
-            cu = l.chu
+            cu, ke = l.chu, luot.ke_ca_luot(l)  # `nghe_claude` xoá chữ đang có trước khi hỏi
             yc = luot.yeu_cau(l, nhac + "\n\nLàm theo lời đó rồi viết lại trọn câu trả lời, giữ phần đã đúng, không nhắc tới việc viết lại.",
                               kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"])
-            yc.ke = lambda: luot.ke_ca_luot(l)
+            yc.ke = lambda ke=ke: ke
             try:
                 await luot.nghe_claude(l, yc)
             finally:

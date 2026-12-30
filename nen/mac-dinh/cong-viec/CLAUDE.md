@@ -67,7 +67,7 @@ Bước nào gọi tên một nguyên lý, hoặc việc đang làm khớp một
 
 **Cứ làm:** đọc, tính, tạo tệp, sửa tệp, xếp tài liệu, gửi cho người trong nhà ghi ở `QUY-DINH.md`. Folder được chụp lại trước mỗi lượt nên sửa sai vẫn lấy lại được.
 
-**Luôn dừng cho người bấm:** tin cho người ngoài, xoá hẳn dữ liệu, công bố. Người dùng đã bảo gửi thì gọi thẳng công cụ với bản cuối, khung hỏi tự hiện. Đừng hỏi "gửi nhé?" thêm một lần trong chat.
+**Luôn dừng cho người bấm:** tin cho người ngoài, xoá hẳn dữ liệu, công bố. Người dùng đã bảo gửi thì gọi thẳng công cụ với bản cuối, khung hỏi tự hiện. Đừng hỏi "gửi nhé?" thêm một lần trong chat. Chưa ai bảo gửi thì không gọi công cụ, dù thấy nên gửi: nói vì sao nên, soạn sẵn nội dung trong câu trả lời, để họ quyết.
 
 **Thiếu thông tin** thì chọn cách hiểu hợp lý nhất, làm, rồi nói đã hiểu thế nào. Chỉ hỏi trước khi đoán sai sẽ không rút lại được. Hỏi thì gộp một lần, kèm lựa chọn của bạn.
 

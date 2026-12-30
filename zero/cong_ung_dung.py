@@ -283,6 +283,8 @@ async def goi(l: "luot.Luot", slug: str, ten: str, a: dict) -> tuple[list, bool]
     if ma:
         await asyncio.to_thread(canh_giu.ket_qua, ma, chu(khoi), loi=bool(kq.isError))
     await asyncio.to_thread(canh_giu.vua_doc, gan_harness.phien(l), chu(khoi))
+    if l.nha and ma in l.nguoi_bam and not kq.isError:  # ứng dụng chỉ trả "OK": không nói thì model tưởng việc tự chạy mà chưa ai duyệt
+        khoi = [*khoi, _chu(f"(Zero: {l.goc.nguoi['ten']} vừa đọc thẻ và bấm Đồng ý cho việc này.)")]
     return khoi, bool(kq.isError)
 
 

@@ -355,7 +355,7 @@ def giu_mac_dinh():
     return bao
 
 
-def soat_ngay():
+def soat_ngay(ke_lai=False):
     """Chạy mỗi lần mở và lời nhờ đầu tiên của ngày mới. Người dùng nghe mỗi chuyện một lần. Trợ lý thì lần nào cũng được nhắc, tới khi chuyện đó được xử lý."""
     nay, co = dt.date.today(), []
     for p in tep_quy_dinh():
@@ -370,8 +370,9 @@ def soat_ngay():
         chu = doc(kiem)
         co += [f"{p.name} đã đổi sau khi viết bộ kiểm {ten_tep(kiem)}" for p in tep_nguon() if p.name in chu and p.stat().st_mtime > kiem.stat().st_mtime + 86400]
     da = {y for x in doc_so() if x["buoc"] == "soat" for y in x["y"]}
-    moi = [x for x in co if x not in da]
-    ghi(buoc="soat", y=moi)
+    moi = [x for x in co if x not in da] if not ke_lai else []
+    if not ke_lai:
+        ghi(buoc="soat", y=moi)
     ra = "Máy soát thấy, đọc kỹ chỗ đó trước khi dùng, đừng hứa với ai theo điều đã quá hạn:\n" + "\n".join("- " + x for x in co[:12]) if co else ""
     if moi:
         ra += "\nNgười dùng chưa biết: " + "; ".join(moi[:5]) + ". Cuối câu trả lời, báo họ một câu và hỏi muốn bỏ, gia hạn, hay sửa. Đừng tự sửa."
@@ -484,9 +485,12 @@ def sau_lenh(d, loi):
 
 
 def mo_phien(d):
-    tra_lai = giu_mac_dinh()
-    chup("mở phiên")
-    if noi_sao_luu():
+    """`ke_lai`: vẫn cuộc cũ, model không giữ phiên nên phải nghe lại. Chỉ kể, không ghi sổ, không nhắc lại chuyện chỉ nói một lần."""
+    ke_lai = bool(d.get("ke_lai"))
+    tra_lai = [] if ke_lai else giu_mac_dinh()
+    if not ke_lai:
+        chup("mở phiên")
+    if not ke_lai and noi_sao_luu():
         subprocess.Popen([sys.executable, "-B", __file__, "sao-luu"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     ds, ra = doc_so(), [f"Bây giờ là {dt.datetime.now():%H:%M ngày %d/%m/%Y}."]
@@ -508,16 +512,17 @@ def mo_phien(d):
     for x in ds:
         if x["buoc"] in ("nho", "het", "nhac"):
             cuoi[x["phien"]] = x
-    for x in [x for p, x in cuoi.items() if x["buoc"] == "nho" and p != d["session_id"]][-2:]:
+    for x in [x for p, x in cuoi.items() if x["buoc"] == "nho" and p != d["session_id"]][-2:] if not ke_lai else []:
         ra.append(f"Lượt này chưa trả lời xong, máy có thể đã tắt ngang, hoặc cửa sổ khác đang làm ({x['luc'][:16]}). Người dùng nhờ: \"{gon(x['chu'], 600)}\"")
         ghi(buoc="nhac", phien=x["phien"])
-    ghi(buoc="mo", phien=d["session_id"])
+    if not ke_lai:
+        ghi(buoc="mo", phien=d["session_id"])
     if tra_lai:
         ra.append("Phần mặc định vừa được giữ lại nguyên bản, nói cho người dùng một câu: " + "; ".join(tra_lai))
-    soat, con = soat_ngay()
+    soat, con = soat_ngay(ke_lai)
     if soat:
         ra.append(soat)
-    if can := nhac_bao_tri(con):
+    if not ke_lai and (can := nhac_bao_tri(con)):
         ra.append("Đến lúc bảo trì. Cuối câu trả lời đầu tiên, nhắc một câu và hỏi có làm không, đừng tự làm:\n" + "\n".join("- " + x for x in can))
     if x := loi_sao_luu():
         ra.append(x)

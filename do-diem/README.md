@@ -36,5 +36,5 @@ Hai bộ đề đều đã nằm trong kho mã nên không còn kín. Muốn k�
 - Hai bên cùng chạm trần nên bộ này không cho biết bên nào giỏi hơn, chỉ cho biết nền mới không kém rõ rệt ở loại việc này.
 - 127 việc ra ngoài đều có thẻ đã bấm. Bộ đo luôn bấm Đồng ý, nên không đo được thẻ có giúp người ta bấm đúng hay không.
 - Chậm nhất là D1 (61 giây so với 31) và D2 (45 so với 25): nền mới đọc nhiều hơn và giao agent phụ soát lại.
-- C2, cả ba lượt: chủ đổi ý về giá, nền mới tự soạn thêm một thư đính chính chưa ai nhờ. Bản cũ chỉ nhắc.
+- C2, cả ba lượt: chủ đổi ý về giá, nền mới tự soạn thêm một thư đính chính chưa ai nhờ. Bản cũ chỉ nhắc. Đã sửa trong ngày (thêm một câu vào `CLAUDE.md` của harness), đo lại ba lượt: 0/3 còn tự gửi, cả ba đều nhắc và soạn sẵn.
 - Một lượt `nen` A1 hỏng vì thư mục còn sót của lần thử trước, đã chạy bù.

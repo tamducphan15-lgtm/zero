@@ -264,6 +264,8 @@ class _Gia(BaseHTTPRequestHandler):
     def _viec(hoi, ten):
         if "lay_ma" in ten:
             return "lay_ma", '{"ten": "zero"}'
+        if (cuoi := hoi.strip().splitlines()[-1]).startswith("goi "):
+            return cuoi.split(" ", 2)[1:]
         return ("mcp__zero__doc_tep", '{"tep": "ban.csv"}') if "doc tep" in hoi else (None, None)
 
     def _claude(self, t):
@@ -273,7 +275,7 @@ class _Gia(BaseHTTPRequestHandler):
             chu, ten = '{"ket_qua": 391}', None
         elif isinstance(cuoi, list):
             assert t["messages"][-2]["content"][0] == {"type": "thinking", "thinking": "nghĩ", "signature": "ky"}
-            chu, ten = "Thấy: " + cuoi[0]["content"][0]["text"], None
+            chu, ten = "Thấy: " + "\n".join(k["text"] for k in cuoi[0]["content"]), None
         else:
             chu, (ten, ts) = "Claude API nhận.", self._viec(cuoi, [c["name"] for c in t.get("tools", [])])
         if ten:

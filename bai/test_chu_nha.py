@@ -65,6 +65,12 @@ def test_nguoi_trong_nha_thi_gui_luon_nhung_quy_dinh_co_khoa_van_chan(thu):
     assert "phạm quy định" in thu.hoi(_gui(NHA, "hoàn tiền 100% nhé"), ht)["chu"] and not _the(thu, ht)
 
 
+def test_model_biet_viec_vua_chay_la_do_nguoi_bam_hay_tu_di(thu):
+    ht = _cuoc(thu)
+    assert "vừa đọc thẻ và bấm Đồng ý" in thu.hoi(_gui(KHACH, "bam hay tu di"), ht, bam=True)["chu"]
+    assert "bấm Đồng ý" not in thu.hoi(_gui(NHA, "bam hay tu di"), ht)["chu"]
+
+
 def test_ba_muc_quyen_dung_truoc_lop_canh_ben_nao_chat_hon_thi_thang(thu):
     ht, dat = _cuoc(thu), lambda muc: thu.goi("PATCH", "/api/nguoi-quen", ung=thu.ud, khoa="email:" + NHA, hien=NHA, muc=muc)
     dat("doc")

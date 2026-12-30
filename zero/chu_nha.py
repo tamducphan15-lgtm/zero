@@ -121,15 +121,21 @@ class ChuNha:
             self._bao_sau("PostToolUse", phien, tool_name="mcp__zero__read", tool_use_id="doc", tool_input={}, tool_response=chu)
 
     # ---------- một lượt ----------
+    def da_mo(self, phien: str) -> bool:
+        return phien in self._da_mo
+
+    def mo_phien(self, phien: str, ke_lai: bool = False) -> str:
+        """Điều model cần biết khi chưa nhớ gì: giờ, các mảng việc, nguồn, cách làm riêng, sổ. `ke_lai`: vẫn cuộc cũ, nhưng máy trả lời không giữ phiên nên phải nghe lại."""
+        ra = self.bao("SessionStart", phien, ke_lai=ke_lai)
+        if "Bây giờ là" not in ra:
+            nhat_ky.log.error("Lớp canh mở phiên mà không nói gì: %s", ra[:300])
+            raise Loi("Lớp canh của Zero đang hỏng.", "Mở lại Zero để nó tự sửa.", 503)
+        self._da_mo.add(phien)
+        return ra
+
     def mo_luot(self, phien: str, nho: str, quy_dinh=(), ai: str = "") -> str:
         """Người vừa nhờ. Lần đầu của một cuộc từ lúc Zero chạy thì mở phiên trước. Trả về điều model cần biết."""
-        ra = []
-        if phien not in self._da_mo:
-            ra.append(self.bao("SessionStart", phien))
-            if "Bây giờ là" not in ra[0]:
-                nhat_ky.log.error("Lớp canh mở phiên mà không nói gì: %s", ra[0][:300])
-                raise Loi("Lớp canh của Zero đang hỏng.", "Mở lại Zero để nó tự sửa.", 503)
-            self._da_mo.add(phien)
+        ra = [] if self.da_mo(phien) else [self.mo_phien(phien)]
         return "\n\n".join(filter(None, [*ra, self.bao("UserPromptSubmit", phien, prompt=nho or "(không có chữ)", ai=ai)]))
 
     def dong_luot(self, phien: str, tra_loi: str, cho_bam: list[str] = (), lan_hai: bool = True) -> str:

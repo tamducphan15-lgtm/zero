@@ -33,6 +33,8 @@ Zero là trợ lý AI chạy trên máy của chính người dùng, dành cho n
 
 **Một lượt trong thư mục trợ lý.** Lời dẫn là `CLAUDE.md` và `QUY-DINH.md` của thư mục cộng một đoạn nói trang Zero có gì (`zero/dan_nha.py`). Claude Code chỉ giữ công cụ tìm trên mạng, đứng ở một thư mục trống. Không tra trước, không chèn trí nhớ, không lớp soát cũ (`mang.CACH_CU`). `tl_moi` nhớ công tắc bật cho bộ não nào. Vẫn theo cách cũ: phòng Team, chuyên gia, phiên code, việc dài đang dở, lượt chạy thử, người khác trong cùng bộ não.
 
+**ChatGPT, Claude API, OpenRouter trên cùng nền.** Lời dẫn, hộp công cụ và cổng gửi là một. Ba đường này không giữ phiên, nên câu nào cũng nghe kể lại cuộc và nghe lại phần đầu phiên của lớp canh (`gan_harness.dau_phien`). Codex bị bỏ phần kỹ năng riêng của máy. Công cụ sửa tệp của nó không tắt được, chỉ bị chế độ chỉ đọc chặn, nên Codex lên bản mới thì chạy `dung/soi_codex.py`.
+
 **Trang và tệp của thư mục đó.** Trang Quy định đọc, ghi thẳng `QUY-DINH.md`, mỗi lần đổi đúng một dòng. Bấm Chưa đúng thì chính lượt trả lời lại ghi quy định vào tệp. Trang Tài liệu không bày và không cho đổi phần của máy (`kho.cua_nha`). Tệp Zero dời đi thì `tep_cho` nhớ chỗ mới, nên thẻ và tệp đính kèm cũ vẫn mở được. Khôi phục bản sao lưu không bao giờ lùi `canh-giu/` đang có, vì lùi sổ là gửi lại thư đã gửi.
 
 Bảo vệ đúng năm thứ, không thêm: mất dữ liệu; lẫn dữ liệu giữa các bộ não; token lộ ra nhật ký; tiền chi ra và xoá hẳn

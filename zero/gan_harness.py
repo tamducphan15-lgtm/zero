@@ -48,13 +48,27 @@ def tim_tep(bo_nao: str, chu: str) -> str:
     return PurePosixPath(ds[0]["duong"]).name if (ds := tep.co_chu(bo_nao, chu)) else ""
 
 
+CANH = "[Lớp canh của Zero, không phải lời người dùng]"
+
+
 def mo_luot(l, cau: str) -> str:
     """Đầu một lượt có người nhờ: ghi sổ, trả về điều model cần biết thêm. Phòng nhiều người thì không kể sổ của riêng ai."""
+    l.vua_mo_phien = bool(l.nha) and not cua(l).da_mo(phien(l))
     try:
         chu = cua(l).mo_luot(phien(l), cau, quy_dinh(l), "" if l.chung else l.nguoi["ten"] if l.nha else l.nguoi["ma"])
     except Loi:
         chu = chu_nha.HONG[0].upper() + chu_nha.HONG[1:]
-    return f"[Lớp canh của Zero, không phải lời người dùng]\n{chu}\n\n" if chu else ""
+    return f"{CANH}\n{chu}\n\n" if chu else ""
+
+
+def dau_phien(l) -> str:
+    """Phần đầu phiên cho máy phải nghe kể lại cuộc này. Trống là `mo_luot` của chính câu này vừa kể rồi."""
+    if not l.nha or not l.hoi or l.goc is not l or l.thu or l.vua_mo_phien:
+        return ""
+    try:
+        return f"{CANH}\n{cua(l).mo_phien(phien(l), ke_lai=True)}\n\n"
+    except Loi:
+        return f"{CANH}\n{chu_nha.HONG[0].upper()}{chu_nha.HONG[1:]}\n\n"
 
 
 def khep(l, tra_loi: str, lan_hai: bool) -> str:

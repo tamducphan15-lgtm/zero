@@ -20,7 +20,7 @@ Tệp này gọi đồ nghề theo tên lệnh. Trong Zero chúng là các công
 {run}
 - `../canh-giu/so` là `sent_log`. `../canh-giu/lay-lai` là `old_versions`.
 - Agent phụ là `agent`. Dòng đầu lời giao vẫn như trên.
-- Trang web: tìm bằng `WebSearch`, mở bằng `fetch_url`.
+- Trang web: tìm bằng công cụ tìm trên mạng có sẵn (`WebSearch`, `web_search` hay `web__run`), mở bằng `fetch_url`.
 - Gửi, đặt lịch, tạo, xoá ở ứng dụng đã nối: gọi thẳng công cụ của ứng dụng với bản cuối. Cần bấm thì thẻ tự hiện dưới câu trả lời, kể cả khi người dùng đã đi chỗ khác.
 - Làm vào một giờ, hay lặp lại: `dat_viec`. Lời nhắc, lịch hẹn, việc người dùng tự làm: `viec_cua_toi`. Để ý một trang web: `canh_trang`. Đừng hứa sẽ làm sau mà không đặt.
 - Hiểu được hai cách mà chọn sai thì hại: `hoi_lai`, trang hiện nút cho họ chọn.

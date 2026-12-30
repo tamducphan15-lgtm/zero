@@ -76,7 +76,8 @@ class Luot:
         self.con: dict[str, dict] = {}  # bước đã được bấm Đồng ý ở các lượt con
         self.chuyen_gia = cong_su.ai_lam(bo_nao, hoi_thoai, ma) if chuyen_gia is None else chuyen_gia  # ai trả lời, trống là Zero
         self.cac_cg = frozenset({self.chuyen_gia} - {""}) | (cha.cac_cg if cha else frozenset())  # mọi chuyên gia trên đường giao việc tới đây: ứng dụng phải mở cho đủ từng người
-        self.da_cho: list[tuple[str, str]] = []  # việc của ứng dụng đã qua `quyen.xin_cua` mà cổng chưa chạy, kèm mã của nó trong sổ harness, trống là việc chỉ đọc
+        self.nguoi_bam: set[str] = set()  # mã trong sổ harness của các việc vừa được người bấm Đồng ý
+        self.da_cho: list[tuple[str, str, str]] = []  # việc của ứng dụng đã qua `quyen.xin_cua` mà cổng chưa chạy, kèm mã của nó trong sổ harness (trống là việc chỉ đọc) và dấu của tham số
         self.vai = cong_su.lay(bo_nao, self.chuyen_gia)  # tên, cách làm việc, mức suy luận của người đó, trống là Zero
         self.muc = self.vai["muc"] if self.vai else ""  # mức suy luận riêng, trống là theo bộ não
         self.voi = cong_su.voi(bo_nao, hoi_thoai)  # chuyên gia của phòng chat riêng này, trống là cuộc với Zero hay phòng Team
@@ -84,6 +85,7 @@ class Luot:
         self.rieng = tuple(x for x in (self.phong, self.chuyen_gia) if x)  # quy định, tài liệu của các mã này đi kèm lượt này; dặn gì thì ghi vào mã đầu
         self.trong_phong = bool(self.phong) and self.phong == hoi_thoai  # đang trả lời ngay trong chat của phòng
         self.nha = cha.nha if cha else None if self.phong or self.chuyen_gia or thu else thu_muc.nha(nguoi["ma"], bo_nao, hoi_thoai)  # thư mục trợ lý mà lượt này chạy trong đó, None là theo cách cũ
+        self.vua_mo_phien = False  # lời đang gửi cho model đã có phần đầu phiên của lớp canh
         self.da_khep, self.the_canh = False, {}  # đã báo lớp canh là viết xong; mã trong sổ của lớp canh, theo mã thẻ
         self.sau: list[asyncio.Task] | None = None  # trong phòng: các câu phải đợi xong trước, thay cho khoá của hội thoại, để vài người trả lời cùng lúc được
         self.phien_moi = False
@@ -518,8 +520,10 @@ async def _hoi_claude(l: Luot, vao: str) -> None:
         vao = _da_sua_sau_do(l) + vao
     yc = yeu_cau(l, loi_dan.kem_gio((loi_dan.TU_TELEGRAM + l.tg.get("kem", "") if l.tg else "") + vao + ("" if l.nen or l.the_duyet or l.nha else loi_dan.DAP_SOM)), phien)
     if not (l.thu or l.phien_moi):
-        yc.ke = lambda: hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma, bo="" if l.the_duyet else l.hoi["ma"])
+        da = f"\n\n[Các bước đã chạy cho câu này, dùng luôn kết quả]\n{ke_buoc(l)}" if l.buoc else ""  # lớp canh bắt viết tiếp: máy không giữ phiên thì chưa biết mình vừa tra được gì
+        yc.ke = lambda: hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma, bo="" if l.the_duyet else l.hoi["ma"]) + da
     await nghe_claude(l, yc)
+    l.vua_mo_phien = False
     _xep_loi_do(l)
     if not l.chu.strip():
         raise Loi("Model chạy xong nhưng không viết câu trả lời nào.", "Gửi lại câu này.", loai="model")
@@ -549,13 +553,13 @@ async def nghe_claude(l: Luot, yc: dong_co.YeuCau, an_chu: bool = False) -> str:
             l.vet["thay"] = chon.thay
         try:
             try:
-                ra = await _nghe(l, _cho_may(l, yc, chon, bool(loi)), an_chu)
+                ra = await _nghe(l, await _cho_may(l, yc, chon, bool(loi)), an_chu)
             except dong_co.MatPhien:
                 if l.chu and not an_chu:  # phiên đầy khi đã viết dở
                     l.chu, l.cac_doan, l.tu_doan = "", [], 0
                     l.phat("chu_moi")
                 try:
-                    ra = await _nghe(l, _cho_may(l, replace(yc, phien=None), chon, bool(loi or l.buoc)), an_chu)
+                    ra = await _nghe(l, await _cho_may(l, replace(yc, phien=None), chon, bool(loi or l.buoc)), an_chu)
                 except dong_co.MatPhien:
                     raise Loi("Cuộc này đã dài quá.", "Bấm Cuộc mới rồi hỏi tiếp.", 503, "model") from None
             if l.chuyen != "xin":
@@ -563,11 +567,12 @@ async def nghe_claude(l: Luot, yc: dong_co.YeuCau, an_chu: bool = False) -> str:
             l.chuyen, yc = "roi", replace(yc, chu=loi_dan.VUA_CHUYEN + yc.chu)
         except (dong_co.TamNghi, dong_co.ChuaDung) as e:
             e.chon, loi = chon, loi or e
+            await quyen.bo_viec_chua_chay(l)
             dong_co.bao_nghi(l.bo_nao, chon, e)
     raise loi
 
 
-def _cho_may(l: Luot, yc: dong_co.YeuCau, chon: dong_co.Chon, lam_do: bool) -> dong_co.YeuCau:
+async def _cho_may(l: Luot, yc: dong_co.YeuCau, chon: dong_co.Chon, lam_do: bool) -> dong_co.YeuCau:
     """Máy không giữ phiên của hội thoại này thì nghe kể lại. `lam_do`: máy trước đứt giữa lượt, kể cả bước đã chạy để không làm lần nữa."""
     if chon.may == "claude" and yc.phien:
         return replace(yc, chon=chon)
@@ -576,6 +581,7 @@ def _cho_may(l: Luot, yc: dong_co.YeuCau, chon: dong_co.Chon, lam_do: bool) -> d
         chu = f"[Lượt này đã chạy các bước sau rồi đứt giữa chừng. Bước đã xong thì không làm lại, dùng luôn kết quả.]\n{da}\n\n{chu}"
     if cu:
         chu = f"[Hội thoại trước đó, chép lại]\n{cu}\n\n[Câu cần trả lời bây giờ]\n{chu}"
+    chu = await asyncio.to_thread(gan_harness.dau_phien, l) + chu
     return replace(yc, chon=chon, phien=None, chu=chu)
 
 
