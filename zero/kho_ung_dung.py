@@ -263,7 +263,7 @@ GIOI = {
     "ghn": (("Đơn LADH94 đang ở đâu?", "Gửi 2 kg về Đà Nẵng hết bao nhiêu?", "Tạo đơn giao cho chị Lan, thu hộ 285.000."), "vận đơn, phí giao, ngày giao dự kiến, tiền thu hộ", "tạo vận đơn, huỷ vận đơn"),
     "ghtk": (("Đơn của chị Lan giao tới đâu rồi?", "Gửi 1 kg từ Hà Nội vào Cần Thơ hết bao nhiêu?"), "trạng thái đơn, tiền thu hộ, phí giao, kho lấy hàng", ""),
     "sapo": (("Hôm nay website có mấy đơn mới?", "Liệt kê sản phẩm đang bán và giá."), "đơn hàng, sản phẩm, khách", ""),
-    "vietqr": (("Tạo mã QR 350.000 cho đơn DH12.", "Mã số thuế 0316794479 là công ty nào?"), "thông tin doanh nghiệp theo mã số thuế, danh sách ngân hàng, mã QR nhận tiền", ""),
+    "vietqr": (("Tạo mã QR 350.000 cho đơn DH12.", "Mã số thuế 0100109106 là công ty nào?"), "thông tin doanh nghiệp theo mã số thuế, danh sách ngân hàng, mã QR nhận tiền", ""),
     "casso": (("Hôm nay có những khoản tiền vào nào?", "Chị Lan chuyển khoản chưa?"), "giao dịch và tài khoản ngân hàng đã liên kết", ""),
     "getfly": (("Tháng này thêm bao nhiêu khách mới?", "Việc nào sắp tới hạn?"), "khách hàng, đơn bán, công việc, sản phẩm", ""),
     "pancake-crm": (("Khách tiềm năng mới tuần này là ai?", "Cơ hội nào đang thương lượng?"), "khách tiềm năng, liên hệ, cơ hội, vấn đề, đơn, sản phẩm", "tạo, sửa và xoá những thứ đó"),

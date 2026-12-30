@@ -6,6 +6,7 @@ dung/doi_ten_cong_cu.json -text
 dung/hang_da_duyet.json -text
 *.cmd text eol=crlf
 *.sh text eol=lf
+.githooks/* text eol=lf
 *.webp binary
 *.icns binary
 *.ico binary

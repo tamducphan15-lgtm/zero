@@ -2,6 +2,7 @@
 # Chạy cả bộ bài kiểm trước mỗi lần ghi git, trượt thì không ghi. Không gọi model.
 # Qua thì để lại dấu cho đúng cây mã vừa kiểm (giờ, số bài): nút Cập nhật thấy dấu thì không chạy lại, xem zero/mang/cap_nhat.py.
 cd "$(git rev-parse --show-toplevel)" || exit 1
+uv run --no-project python dung/soi_rieng.py --sap-ghi || exit 1  # dữ liệu riêng của ai cũng không vào phần sẽ công khai
 [ -d bai ] || exit 0
 
 # Bài kiểm chạy trên tệp trong thư mục, dấu ghi cho cây sắp commit: hai bên phải y hệt, kể cả tệp mới quên đưa vào.
