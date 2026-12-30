@@ -2,15 +2,13 @@
 import { h, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, datTieuDe } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { nutTaiTep } from "../rieng.js";
-import { chonO, bam } from "./cong_su.js";
+import { bam } from "./cong_su.js";
 import { khungThu, chonViec } from "./bot_khach.js";
-import { veTra } from "./bot_tra.js";
 import { TEN_KENH } from "./khach.js";
 import { luoiKenh, hinhKenh, bangKiem, formDien } from "./noi_kenh.js";
 import { Anh } from "../xung-ho.js";
 
 const D = "/bot-khach", T = "/tao-chatbot", BUOC = ["Nơi trực", "Bot nói gì", "Thử", "Nối kênh", "Bật"];
-let veMoTra = false; // vừa bấm "Lưu rồi chọn thứ bot được tra": vẽ lại bước này với phần đó mở sẵn
 const dat = (t) => goi("PUT", T, t);
 const boDo = () => goi("DELETE", T);
 
@@ -85,11 +83,8 @@ export async function veTao(goc, con, noiKenh) {
       cho.append(bieu("hoi", 16), h("div", { class: "khoi" }, h("p", {}, h("strong", {}, `${x.ten} đang ghi hai kiểu. Bot nói theo số nào?`)), h("div", { class: "hang" }, x.chon.map((c) => h("button", { type: "button", class: "nut", onclick: () => chon(c) }, c.chu.startsWith(x.ten + ": ") ? c.chu.slice(x.ten.length + 2) : c.chu, h("span", { class: "nho" }, ` theo ${c.tu}`))))));
       return cho;
     });
-    const cg = chonO([["", "Dùng các ô ở trên"], ...b.chuyen_gia.map((c) => [c.ma, c.ten])], d.chuyen_gia || "");
-    const viec = b.viec && chonViec(b.viec, d.viec), daThem = h("p", { class: "nho", role: "status" });
-    // Tra cứu gắn với một bot đã có, nên bot chưa lưu thì lưu luôn các ô vừa điền rồi mới chọn
-    const luu = (co_tep) => goi("POST", T + "/bot", { co_tep, ...(viec && { viec: viec.value }), shop: shop.value, ban: ban.value, gio: gio.value, dia_chi: dc.value, giao: giao.value, khac: khac.value, ten: ten.value, chuyen_gia: cg.value });
-    const coBot = Boolean(t.bot && !t.co_san), moTra = coBot && veMoTra; veMoTra = false;
+    const viec = chonViec(b.viec, d.viec), daThem = h("p", { class: "nho", role: "status" });
+    const luu = (co_tep) => goi("POST", T + "/bot", { co_tep, viec: viec.value, shop: shop.value, ban: ban.value, gio: gio.value, dia_chi: dc.value, giao: giao.value, khac: khac.value, ten: ten.value });
     // Tệp thả vào thì nằm trong việc bot đọc, nên bot phải có trước
     const catTep = async (tep) => {
       if (!shop.value.trim()) { shop.focus(); throw { loi: "Ghi tên tiệm trước đã." }; }
@@ -103,15 +98,12 @@ export async function veTao(goc, con, noiKenh) {
       }
       return ds;
     }, daCat = (ds) => { daThem.textContent = [daThem.textContent.replace(/^Đã thêm |\.$/g, ""), ...ds].filter(Boolean).join(", ").replace(/^/, "Đã thêm ") + "."; };
-    const oTep = viec && h("div", { class: "khoi tb-tha", role: "group", "aria-label": "Tài liệu có sẵn", ondragover: (e) => e.preventDefault(), ondrop: async (e) => { e.preventDefault(); e.stopPropagation(); try { daCat(await catTep([...e.dataTransfer.files])); } catch (x) { baoLoi(x); } } },
+    const oTep = h("div", { class: "khoi tb-tha", role: "group", "aria-label": "Tài liệu có sẵn", ondragover: (e) => e.preventDefault(), ondrop: async (e) => { e.preventDefault(); e.stopPropagation(); try { daCat(await catTep([...e.dataTransfer.files])); } catch (x) { baoLoi(x); } } },
       h("p", {}, "Có sẵn bảng giá Excel, Word, PDF thì thả vào đây, khỏi gõ lại."), nutTaiTep(daCat, { nhieu: true, kieu: "", cat: catTep }), daThem);
-    const oTra = h("div", { class: "khoi" }, !coBot && [h("p", { class: "nho" }, "Không bắt buộc. Bot chỉ xem đúng thứ được chọn, không sửa, không gửi, không đặt gì thay khách."), h("div", {}, nut("Lưu rồi chọn thứ bot được tra", bam(async () => { if (!shop.value.trim()) return shop.focus(); await luu(); veMoTra = true; lai(2); })))]);
     const tren = [oNhap("Tên tiệm", shop), oNhap("Bán gì, giá bao nhiêu", ban, tu("ban", "Mỗi dòng một món kèm giá.")), ...lech("ban", ban), oNhap("Giờ mở cửa", gio, tu("gio")), ...lech("gio", gio), oNhap("Địa chỉ", dc, tu("dia_chi")), oNhap("Giao hàng", giao, tu("giao")), ...lech("giao", giao)];
     than.append(...[san, bieuMau([h("h2", {}, san ? "Hoặc lập bot mới" : "Bot soạn theo điều gì?"), h("p", { class: "nho" }, "Khách sẽ được nghe những điều này. Đừng ghi giá vốn hay chuyện trong nhà."), oTep, ...tren,
-      h("details", { class: "cong-cu", open: !!(v("khac") || d.chuyen_gia) }, h("summary", {}, bieu("mui_ten", 16), "Thêm"), h("div", { class: "khoi" }, oNhap("Khách hay hỏi gì nữa", khac, tu("khac")), oNhap("Tên bot", ten, "Chỉ người trong nhà thấy."), viec ? oNhap("Việc bot đọc", viec, "Tài liệu ở đây cất vào việc này. Bot theo cả quy định của việc.") : b.chuyen_gia.length > 0 && oNhap("Lấy tài liệu của chuyên gia", cg, "Chọn thì bot đọc tài liệu của người đó, bỏ qua các ô ở trên."))),
-      h("details", { class: "cong-cu", open: moTra }, h("summary", {}, bieu("mui_ten", 16), "Cho bot tra tồn kho, đơn hàng"), oTra)],
+      h("details", { class: "cong-cu", open: !!v("khac") }, h("summary", {}, bieu("mui_ten", 16), "Thêm"), h("div", { class: "khoi" }, oNhap("Khách hay hỏi gì nữa", khac, tu("khac")), oNhap("Tên bot", ten, "Chỉ người trong nhà thấy."), oNhap("Việc bot đọc", viec, "Tài liệu ở đây cất vào việc này. Bot theo cả quy định của việc.")))],
     "Lưu và thử", async () => { await luu(!!daThem.textContent); lai(3); })].filter(Boolean));
-    if (coBot) veTra(oTra, t.bot);
   }
 
   async function veThu() {

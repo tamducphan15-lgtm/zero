@@ -21,7 +21,7 @@ HOI_DON = "Tiệm có xuất hoá đơn không đáp: " + THIEU % ("hoá đơn",
 def tiem(tam, fb, hang, nao):  # noqa: F811
     """Tiệm có một bot để Tắt, nối Messenger giả. `khach(tên, câu)`: một khách mới nhắn tới, trả mã cuộc. `toi(tên)`: các câu kênh giả đã nhận cho khách đó."""
     kho.ghi(nao, "UPDATE kh_cuoc SET cho_luc='', can=''")
-    bot, so = tam.goi("POST", "/api/bot-khach", ten="Bé Mây", chuyen_gia="moi", dat={"shop": "Tiệm Mây"})["ma"], {}
+    bot, so = tam.goi("POST", "/api/bot-khach", ten="Bé Mây", dat={"viec": "moi", "shop": "Tiệm Mây"})["ma"], {}
 
     class Tiem:
         bo = nao
@@ -165,7 +165,7 @@ def test_tra_loi_ca_hang_khach_ngay_trong_chat(p, tam, tiem):  # noqa: F811
     dien.press("Enter")
     expect(hk.get_by_role("textbox", name="Trả lời Anh Bảo")).to_have_value("Dạ tiệm có xuất hoá đơn trong ngày ạ", timeout=20000)
     expect(the_cua(hk, "Cô Năm")).to_contain_text("Gửi được", timeout=20000)
-    assert any("xuất hoá đơn: Có, trong ngày" in x["chu"] for x in kho.doc(tiem.bo, "SELECT chu FROM dieu"))  # đúng sổ mà ô "Zero chưa biết" ở trang Khách ghi
+    assert any("xuất hoá đơn: Có, trong ngày" in t.read_text("utf-8") for t in kho.thu_muc_tep(tiem.bo).rglob("dieu-da-day.md"))  # đúng tệp mà ô "Zero chưa biết" ở trang Khách ghi
     hk.get_by_role("button", name="Gửi 3 câu đã đủ").click()
     hop = hk.get_by_role("group", name="Sẽ gửi cho ai")
     expect(hop.locator("li")).to_have_count(3)

@@ -129,15 +129,15 @@ def test_nguoi_thuong_khong_dung_duoc_duong_nao_doi_ung_dung(nao, app):
     from zero.may_chu import app as may
     da = []
     for r in _moi_duong(may.routes):
-        if r.path.startswith(("/api/ket-noi", "/api/ung-dung", "/api/kho-zero", "/api/telegram", "/api/khach/noi", "/api/tao-chatbot", "/api/bot-tra")):
+        if r.path.startswith(("/api/ket-noi", "/api/ung-dung", "/api/kho-zero", "/api/telegram", "/api/khach/noi", "/api/tao-chatbot")):
             for cach in r.methods - {"GET", "HEAD"}:
                 if (cach, r.path) not in MO_CHO_NGUOI_THUONG:
                     than = {"dan_vao": "https://a.vn/mcp", "ten": "x", "hoi_truoc": False, "bat": False, "muc": "lam", "token": "1:x", "dia_chi": "https://github.com/a/b"}
-                    tra = nao.nhi.http.request(cach, r.path.replace("{ma}", app["ma"]).replace("{ten:path}", "xoa_don").replace("{ten}", "x").replace("{cho}", "x").replace("{bot}", "x").replace("{hang}", "meta").replace("{nguoi_}", "x").replace("{slug}", "x"), json=than)
+                    tra = nao.nhi.http.request(cach, r.path.replace("{ma}", app["ma"]).replace("{ten:path}", "xoa_don").replace("{ten}", "x").replace("{cho}", "x").replace("{hang}", "meta").replace("{nguoi_}", "x").replace("{slug}", "x"), json=than)
                     assert tra.status_code == 403, (cach, r.path, tra.text)
                     da.append(r.path)
     assert nao.nhi.goi("GET", "/api/ung-dung/ngoai-kho")["chua"]  # danh sách chỉ để đọc thì ai cũng xem được
-    assert len(da) >= 22 and "/api/ket-noi/{ma}/quyen" in da
+    assert len(da) >= 20 and "/api/ket-noi/{ma}/quyen" in da
     k = nao.tam.goi("GET", "/api/ket-noi")[0]
     assert k["bat"] and k["muc"] == "hoi" and nao.nhi.goi("GET", "/api/ket-noi/ai", 403)
 

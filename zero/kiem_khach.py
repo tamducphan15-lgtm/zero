@@ -359,13 +359,6 @@ def kiem(tra: str, khach: str, n: Nguon, *, quen: str = "", mon: list[str] = (),
     return [{"loai": k, "chi_tiet": f"{ten}: {', '.join(dict.fromkeys(ds))}", "cac": list(dict.fromkeys(ds))} for k, (ten, ds) in phan.items() if ds]
 
 
-def trai_nguon(dap: str, hoi: str, n: Nguon) -> bool:
-    """Câu tiệm nói từ trước có con số khác với tài liệu đang dùng: món, khoản phí nằm trong bảng mà giá khác, hay giờ mở cửa khác."""
-    if any(m.gia for _, _, ds in [*nhac_toi(dap, n), *nhac_toi(hoi, n)] for m in ds) and _gia_la(dap, hoi, n):
-        return True
-    return bool(_gio_la(dap, hoi, n, True)) and all("giờ mở cửa" in khach_hay_hoi(x) for x in (f"{hoi}\n{dap}", n.chu))
-
-
 _NHAC = {"gia": "Câu này báo giá {}", "gio": "Câu này ghi {}", "lien_lac": "Câu này có số liên lạc {}", "ten": "Câu này nhắc tới {}", "phan_tram": "Câu này nói {}", "hua": "Câu này hứa {}"}
 
 
@@ -390,12 +383,6 @@ def _hai_kieu(mau: str) -> tuple[re.Pattern, re.Pattern]:
 
 # Chữ chỉ có ở chuyện trong nhà: vế mang chữ này không tới tay bot dù trang đã được phép
 NOI_BO = re.compile(r"giá vốn|giá nhập|chi phí|lãi|lỗ vốn|lợi nhuận|doanh thu|doanh số|trung bình|mục tiêu|ngân sách|tăng giá|công nợ|trả tiền trong|tiền thuê|mặt bằng|lương|thưởng|nhân viên|ca trưởng|sổ (?:chi|thu|đầu ca|cuối ca)|mật khẩu|nội bộ|số ly|ly một ngày|khoảng \d+ (?:ly|đơn|khách)|tủ tiền|két sắt|đếm tiền|chìa khoá|gửi vào nhóm|nhà cung cấp|\d%\s+số", re.I)
-
-
-def cho_khach(chu: str) -> str:
-    """Bỏ các vế nói chuyện trong nhà của tiệm."""
-    chu = "\n".join(d for d in chu.split("\n") if not (re.search(r"\||^\s*[-*]", d) and NOI_BO.search(d)))
-    return re.sub(r"[^\n.;,]*(?:[.,]\d[^\n.;,]*)*(?:[.;,](?!\d)|(?=\n)|\Z)", lambda m: "" if NOI_BO.search(m[0]) else m[0], unicodedata.normalize("NFC", chu)).strip(" ,;\n")
 
 
 _THU_NGAY = r"thứ (?:hai|ba|tư|năm|sáu|bảy|[2-7])\b"
@@ -518,9 +505,3 @@ def tu_choi_ke(cau: str) -> bool:
     return bool(_TU_CHOI.search(gon(cau)))
 
 
-def noi_duoc_voi_khach(cau: str, mon: list[str] = ()) -> bool:
-    """Một câu tiệm dặn Zero có tự nói với khách được không. Mặc định là không: phải nói đúng chuyện khách hay hỏi và không có dấu hiệu chuyện trong nhà. Câu có tiền thì phải rõ đó là tiền khách trả: giá bán, phí giao, ưu đãi, hay một món có tên trong bảng giá (`mon`)."""
-    if chuyen_trong_nha(cau):
-        return False
-    hoi, g = set(khach_hay_hoi(cau)), f" {gon(cau)} "
-    return bool(hoi & _NOI_GIA) or any(f" {m} " in g for m in mon) if tien(cau) else bool(hoi)

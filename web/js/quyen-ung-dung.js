@@ -50,11 +50,7 @@ export function khoiQuyen(k, xong, hoiLai) {
     const nhom = (chu, loai, ds) => ds.length > 0 && h("fieldset", { class: "ud-nhom" }, h("legend", { class: "nho" }, chu), ds.map(nut(loai)));
     nguoi.replaceChildren(...[nhom("Người", "nguoi", r.nguoi)].filter(Boolean));
   };
-  // Bot khách đứng riêng: "Mọi người" không gồm bot, chỉ hiện khi đã có bot được chọn để tra ở ứng dụng này
-  const oBot = h("div", { class: "ud-ai" }), veBot = (r) => { const ds = r.bot.filter((x) => x.ung_dung.includes(k.ma)); if (ds.length) oBot.replaceChildren(h("fieldset", { class: "ud-nhom" }, h("legend", { class: "nho" }, "Bot khách tra được"), ds.map((x) => h("label", { class: "o-thu" }, h("input", { type: "checkbox", id: `ai-${k.ma}-bot-${x.ma}`, checked: k.ai.some(([l, m]) => l === "bot" && m === x.ma), onchange: (e) => gui({ ai: ["bot", x.ma], duoc: e.target.checked }, `#ai-${k.ma}-bot-${x.ma}`) }), h("span", {}, x.ten))))); };
-  const veHet = (r) => { if (k.chi_dinh) veAi(r); veBot(r); };
-  ai.append(oBot);
-  cacAi.has(phien.boNao) ? veHet(cacAi.get(phien.boNao)) : layAi().then(veHet, baoLoi);
+  if (k.chi_dinh) cacAi.has(phien.boNao) ? veAi(cacAi.get(phien.boNao)) : layAi().then(veAi, baoLoi);
   o.append(nac, khoiNguoi(k), ai);
   return o;
 }

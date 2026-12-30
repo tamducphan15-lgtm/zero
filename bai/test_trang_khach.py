@@ -359,7 +359,7 @@ def test_tra_loi_xong_thi_moi_sang_khach_dang_doi_ke_tiep(p, lan, dia_chi, tam):
 def test_gui_roi_thi_cau_zero_soan_ve_muon_khong_nhay_vao_o(p, lan, dia_chi, tam):  # noqa: F811
     """Người tự gõ và gửi trước khi Zero soạn xong: ô phải trống, Enter kế tiếp không gửi thêm câu nào."""
     import httpx
-    bot = tam.goi("POST", "/api/bot-khach", ten="Bot chậm", chuyen_gia="moi", dat={"shop": "Tiệm Chậm"})["ma"]
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot chậm", dat={"viec": "moi", "shop": "Tiệm Chậm"})["ma"]
     with httpx.Client(base_url=f"{dia_chi}/s/khung/{lan.k['ngoai']}") as web:
         web.headers["X-Phien"] = web.post("/vao").json()["phien"]
         web.post("/tin", json={"chu": "Có chỗ đậu xe không đáp: Dạ có ạ", "ma_tin": uuid.uuid4().hex}).raise_for_status()
@@ -378,7 +378,7 @@ def test_gui_roi_thi_cau_zero_soan_ve_muon_khong_nhay_vao_o(p, lan, dia_chi, tam
 
 
 def test_bot_chi_co_bat_tat_va_noi_ro_nguoi_bam_moi_gui(p, lan, tam):  # noqa: F811
-    bot = tam.goi("POST", "/api/bot-khach", ten="Bot công tắc", chuyen_gia="moi", dat={"shop": "Tiệm Tắc"})["ma"]
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot công tắc", dat={"viec": "moi", "shop": "Tiệm Tắc"})["ma"]
     p.goto("/#/khach/bot/" + bot)
     nut = p.get_by_role("switch", name="Bật bot Bot công tắc")
     expect(nut).not_to_be_checked()
@@ -395,7 +395,7 @@ def test_khach_dang_doi_thi_cau_soan_san_trong_o_enter_la_gui_roi_khach_ke_troi_
     import httpx
     for d in tam.goi("GET", "/api/don-khach")["ds"]:
         tam.goi("POST", f"/api/don-khach/{d['ma']}/bo")
-    bot = tam.goi("POST", "/api/bot-khach", ten="Bot sẵn", chuyen_gia="moi", dat={"shop": "Tiệm Sẵn"})["ma"]
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot sẵn", dat={"viec": "moi", "shop": "Tiệm Sẵn"})["ma"]
     nao, ma = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], {}
     dai = "Dạ quán có chỗ ngồi ngoài hiên ạ. " * 12
     for ten, hoi in (("Chị Ba", "Có bàn ngoài trời không đáp: Dạ có bàn ngoài hiên ạ"), ("Anh Tư", f"Ngồi đâu mát em đáp: {dai}")):
@@ -478,7 +478,7 @@ def test_day_mot_dieu_thi_khach_khac_co_cau_tra_loi_ngay_va_noi_ro_ai(p, lan, di
 
 def test_tat_tu_soan_san_thi_mo_khach_o_trong_den_khi_bam(p, lan, dia_chi, tam):  # noqa: F811
     nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
-    bot = tam.goi("POST", "/api/bot-khach", ten="Bot tắt soạn", chuyen_gia="moi", dat={"shop": "Tiệm Sẵn"})["ma"]
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot tắt soạn", dat={"viec": "moi", "shop": "Tiệm Sẵn"})["ma"]
     p.goto("/#/khach/bot")
     nut = p.get_by_role("switch", name="Soạn sẵn ngay khi khách nhắn")
     expect(nut).to_be_checked()
@@ -549,7 +549,7 @@ def test_dien_thoai_loi_moi_cai_nam_cuoi_man_chao_khong_che_trang_khach(trinh_du
 
 def test_enter_gap_loi_nhac_xem_lai_thi_lan_dau_chi_dua_mat_toi_do_lan_sau_moi_gui(p, lan, dia_chi, tam):  # noqa: F811
     nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
-    bot = tam.goi("POST", "/api/bot-khach", ten="Bot nhắc", chuyen_gia="moi", dat={"shop": "Tiệm Nhắc"})["ma"]
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot nhắc", dat={"viec": "moi", "shop": "Tiệm Nhắc"})["ma"]
     ma = khach_hoi(dia_chi, lan, tam, "Cậu Tám", "Hộp quà sao đáp: Dạ hộp quà 260.000đ ạ")
     p.set_viewport_size({"width": 1280, "height": 800})
     p.goto("/#/khach/" + ma)
@@ -689,7 +689,7 @@ def test_tim_don_trong_moi_don_va_don_doi_xac_nhan_cu_nhat_van_toi_duoc(p, lan, 
 def test_roi_cuoc_dang_cho_cau_soan_thi_nha_duong_noi(p, lan, dia_chi, tam):  # noqa: F811
     """Trình duyệt chỉ có sáu đường tới Zero: mỗi khách vừa lật qua mà giữ một đường đợi model viết xong thì trang mở sau phải xếp hàng."""
     import httpx
-    bot = tam.goi("POST", "/api/bot-khach", ten="Bot sẵn", chuyen_gia="moi", dat={"shop": "Tiệm Sẵn"})["ma"]
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot sẵn", dat={"viec": "moi", "shop": "Tiệm Sẵn"})["ma"]
     dang, bo = [], []
     p.on("requestfailed", lambda r: "/bot-khach/soan/" in r.url and bo.append(r.url))
     p.route("**/api/bot-khach/soan/**", dang.append)  # model viết mãi chưa xong

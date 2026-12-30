@@ -1,13 +1,5 @@
 """Phần chữ của du_lieu_mau.py: tiệm cà phê Mây sau vài tuần dùng Zero. Dài ngắn cố ý lệch nhau để lộ chỗ vỡ bố cục. `gio` là cách đây mấy giờ."""
 
-CHUYEN_GIA = [
-    {"ten": "Kế toán Mây", "mo_ta": "Sổ thu chi, công nợ, thuế khoán của tiệm.", "vai": "Làm từ số trong tệp Kế toán, không ước lượng. Số nào chưa có thì nói rõ là chưa có. Tổng luôn tính lại một lần trước khi đưa.", "nhan": ["tiền", "thuế"], "ghim": True, "tai_lieu": ["Kế toán/Sổ chi hằng ngày.csv"]},
-    {"ten": "Tư vấn khách", "mo_ta": "Trả lời khách nhắn hỏi món, giá, đặt bàn, giao hàng.", "vai": "Trả lời đúng điều khách hỏi trước, rồi gợi ý thêm một món. Giá lấy ở Bảng giá, không tự nhớ.", "nhan": ["khách", "bán hàng"], "ghim": True, "tai_lieu": ["Thực đơn/Bảng giá.csv", "Thực đơn/Định lượng.txt"]},
-    {"ten": "Viết bài", "mo_ta": "Bài đăng Facebook, mô tả món, thư cảm ơn khách.", "vai": "Câu ngắn, giọng ấm, kể một chi tiết thật của tiệm. Không dùng quá một dấu chấm than. Đưa hai bản để chọn.", "nhan": ["tiếp thị"]},
-    {"ten": "Pha chế trưởng kiêm người nghĩ món mới theo mùa", "mo_ta": "Công thức, định lượng, giá vốn từng ly và việc thử món mới trước khi đưa lên thực đơn. Biết rõ nguyên liệu nào đang có, nguyên liệu nào phải đặt trước.", "vai": "Công thức ghi theo gam và mililit. Mỗi món mới kèm giá vốn, giá bán gợi ý và cách pha dưới hai phút.", "nhan": ["món mới", "giá vốn", "công thức", "nguyên liệu"]},
-    {"ten": "Nhân sự", "mo_ta": "Xếp ca, tính lương, nhận người mới.", "vai": "Xếp ca không ai làm quá 6 ngày một tuần. Tính lương theo giờ thật trong bảng.", "nhan": []},
-    {"ten": "Luật", "mo_ta": "Đọc hợp đồng, chỉ chỗ bất lợi.", "vai": "Chỉ ra điều khoản bất lợi, viết lại câu dễ hiểu. Chuyện lớn thì khuyên hỏi luật sư.", "nhan": ["hợp đồng"]},
-]
 
 _DAI = [
     "N:Tôi muốn mở quán thứ hai ở Đà Lạt, bắt đầu nghĩ từ đâu?",

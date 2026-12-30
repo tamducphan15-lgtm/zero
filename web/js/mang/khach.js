@@ -245,12 +245,9 @@ export function anhTin(t, i) {
   return h("button", { type: "button", class: "kh-anh", "aria-label": "Xem ảnh lớn", onclick: () => hop("Ảnh", h("img", { class: "anh-lon", src: dc, alt: "Ảnh trong cuộc chat" })) }, h("img", { src: dc, alt: "Ảnh trong cuộc chat", loading: "lazy" }));
 }
 
-// Dưới câu Zero soạn: ý nào lấy ở đâu, gom theo nguồn, để người đọc tin rồi mới gửi
-const TU_DAU = { dien: () => ["Điều vừa điền"], tep: (x) => [x.ten], wiki: (x) => ["Wiki ", h("a", { href: "#/wiki/" + encodeURIComponent(x.duong) }, x.ten)], tra: (x) => [`Đã trả lời ${x.ten || "một khách"} ${ngayGio(x.luc, { gio: false })}`],
-  nho: (x) => [x.nguoi === phien.toi?.nguoi.ma ? `Điều ${anh()} đã dặn` : `Điều ${x.ten_nguoi} đã dặn`] };
+// Dưới câu Zero soạn: ý nào lấy ở tệp nào, để người đọc tin rồi mới gửi
 export function nguonCau(ds) {
-  const gom = Map.groupBy(ds, (x) => [x.loai, x.loai === "nho" ? x.nguoi : x.ten + x.duong].join());
-  return [...gom.values()].map((n) => h("li", {}, h("span", {}, TU_DAU[n[0].loai](n[0])), ": " + n.map((x) => x.y).join(", ")));
+  return [...Map.groupBy(ds, (x) => x.ten).entries()].map(([ten, n]) => h("li", {}, h("span", {}, ten), ": " + n.map((x) => x.y).join(", ")));
 }
 const daSoanTruoc = new Set(); let soDay = 0; // khách kế đã nhờ Zero soạn trước rồi: mỗi tin mới của họ một lần, dạy thêm điều gì (soDay) thì hỏi lại
 
@@ -312,7 +309,7 @@ function cuocChat(ma, oGiua, oPhai, napDs, dong, xemTruoc, ke) {
     oCuoi = true; datO(chu); requestAnimationFrame(() => { o.scrollTop = 0; }); cauSan = chu; tuZero = !!chu; soThieu = z?.thieu_y.length || 0; khoaEnter = performance.now() + 500; // câu vừa hiện dưới ngón tay đang bấm Enter thì chưa gửi
     oNguon.replaceChildren(...nguonCau(z?.nguon || [])); veDien(z?.thieu_y || []); const xem = z?.xem && `${z.xem} ${Anh()} xem lại giúp.`, nhac = [soThieu ? "" : z?.luu_y, z?.nhac, xem].filter(Boolean).join(" "); ghiChu(ghi ?? nhac, !!nhac); // điều còn thiếu đã nằm ở ô điền, khỏi nhắc lần nữa
     if (soThieu && laChuot() && document.activeElement === o) vaoO();
-    if (chu) xemDoi(chu, !!z?.sot.length).catch(() => {});
+    if (chu) xemDoi(chu, !!z?.thieu_y.length).catch(() => {});
   }
   // Điều Zero chưa biết: điền ngay tại đây, Zero viết lại cả câu, và nhớ thì khách sau hỏi là có sẵn
   function veDien(ds) {

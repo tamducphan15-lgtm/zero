@@ -285,29 +285,27 @@ try:
         except httpx.HTTPError:
             time.sleep(0.5)
     b = goi("POST", "/lan-dau", ten="Tâm", mat_khau=MK, ten_bo_nao="Tiệm cà phê Mây")["bo_nao"][0]["ma"]
-    CHU.put("/api/tep/len", params={"duong": "Bảng giá.md", "thay": True}, content=GIA.encode()).raise_for_status()
-    goi("POST", "/tri-nho", loai="san_pham", ten="Muối Mây", chu="Muối Mây, giá 39.000 đ")
-    cg = goi("POST", "/chuyen-gia", ten="Tư vấn khách", mo_ta="Trả lời khách.", vai="Trả lời đúng điều khách hỏi trước, ngắn gọn.")["ma"]
-    CHU.post(f"/api/chuyen-gia/{cg}/tai-lieu", json={"duong": "Bảng giá.md"}).raise_for_status()
+    viec = goi("POST", "/mang-viec", ten="Bán hàng", khi_nao="trả lời khách")["duong"]
+    CHU.put("/api/tep/len", params={"duong": f"{viec}/_du-lieu/Bảng giá.md", "thay": True}, content=GIA.encode()).raise_for_status()
     SO = sqlite3.connect(THU / "du-lieu" / "bo_nao" / b / "so.db", timeout=20, check_same_thread=False, isolation_level=None)
     for k, t in TOKEN.items():
         kenh = goi("POST", "/khach/kenh", loai="telegram", o={"token": t})["ma"]
-        bot = goi("POST", "/bot-khach", ten=f"Mây {k}", chuyen_gia=cg, dat={"shop": "Tiệm cà phê Mây"})["ma"]
+        bot = goi("POST", "/bot-khach", ten=f"Mây {k}", dat={"shop": "Tiệm cà phê Mây", "viec": viec})["ma"]
         goi("PATCH", f"/bot-khach/{bot}", kenh=[kenh])
         SO.execute("UPDATE bk_bot SET che_do=? WHERE ma=?", ("tat" if k == "tat" else "soan", bot))
     chi = {int(x) for x in CO.get("--chi", "").split(",") if x}
-    viec = [(i + 100 * lan, *c) for lan in range(int(CO.get("--lan", 1))) for i, c in enumerate(CUOC, 1) if not chi or i in chi]
+    cac_cuoc = [(i + 100 * lan, *c) for lan in range(int(CO.get("--lan", 1))) for i, c in enumerate(CUOC, 1) if not chi or i in chi]
     ket = {}
     for tu_soan in (True, False):
         goi("PATCH", "/bot-khach/tien/soan-san", bat=tu_soan)
         with ThreadPoolExecutor(5) as nhom:
-            for so, r in [(v[0], nhom.submit(mot_cuoc, v[0], v[1], v[2], v[4], v[5])) for v in viec if v[3] == tu_soan]:
+            for so, r in [(v[0], nhom.submit(mot_cuoc, v[0], v[1], v[2], v[4], v[5])) for v in cac_cuoc if v[3] == tu_soan]:
                 try:
                     ket[so] = r.result()
                 except Exception as e:  # một cuộc hỏng không làm mất kết quả các cuộc kia
                     ket[so] = f"kịch bản hỏng: {e!r}"[:200], ""
                 print(f"  xong {so}: {ket[so][0] or 'đúng'}", file=sys.stderr, flush=True)
-    for so, ten, kenh, *_ in viec:
+    for so, ten, kenh, *_ in cac_cuoc:
         sai, vet = ket[so]
         print(f"{'ĐÚNG' if not sai else 'SAI '} {so}. {ten} [{kenh}]{': ' + sai if sai else ''}\n{vet}", flush=True)
     dung = sum(not s for s, _ in ket.values())

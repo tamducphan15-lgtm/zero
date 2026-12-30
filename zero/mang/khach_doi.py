@@ -58,7 +58,7 @@ def _vuong(t: dict) -> str:
         return f"{n['vi_sao']}. Đọc lại rồi hãy gửi." if n["vi_sao"] else ""
     if z["thieu_y"]:
         return "Zero chưa biết: " + ", ".join(x["y"].rstrip(" .?") for x in z["thieu_y"])
-    if z["thieu"] or z["sot"]:
+    if z["thieu"]:
         return z["luu_y"] or "Lời soạn chưa trả lời hết điều khách hỏi."
     return " ".join(filter(None, (z["luu_y"], z.get("nhac"), z["xem"])))
 

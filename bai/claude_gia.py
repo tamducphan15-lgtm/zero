@@ -144,56 +144,6 @@ if "# Đặt tên cuộc trò chuyện" in vao:
         time.sleep(30)
     print(json.dumps({"type": "result", "structured_output": {"ten": "Doanh thu ba quán"}}))
     sys.exit()
-if "# Cuộc chat, đọc ra đơn\n" in vao:  # người đọc đơn giả: khách viết "đọc ra: {json}", hay lấy luôn đơn trong khối JSON của câu "đáp: " cuối cùng
-    (so_phien / "lan-doc-don").open("a").write("x")
-    (so_phien / "vao-doc-don").write_text(vao, "utf-8")
-    chat, ra_ = vao.split("# Cuộc chat, đọc ra đơn\n")[1].split("\n\n# Lưu ý")[0], {"ket": "khong"}
-    if "đọc hỏng" in chat:
-        sys.exit("hỏng")
-    if "đọc chậm" in chat:
-        time.sleep(1.2)
-    for d in chat.splitlines():
-        if "đọc ra: " in d:
-            ra_ = json.loads(d.split("đọc ra: ")[1])
-        elif d.startswith("Khách: ") and "đáp: {" in d and (x := json.loads(d.split("đáp: ")[1])).get("don", {}).get("mon"):
-            ra_ = {"ket": "dat", **x.get("ho_so", {}), **x["don"]}
-    print(json.dumps({"type": "result", "session_id": os.urandom(4).hex(), "total_cost_usd": 0.0004, "usage": {"input_tokens": 9, "output_tokens": 9}, "structured_output": ra_}))
-    sys.exit()
-if ", cần đọc\n" in vao:  # người đọc lời hứa giả: "sang 6 giờ chiều mai" là đổi giờ, "trễ 60 phút" là nói vòng, "thêm 2 Bánh su kem" là thêm món
-    import re
-    cau, mon = vao.split(", cần đọc\n")[1], [{"ten": t, "so_luong": int(n)} for n, t in re.findall(r"^- (\d+) ([^,\n]+)", vao, re.M)]
-    lech, luc, them = re.search(r"trễ (\d+) phút", cau), re.search(r"sang ([^.,]*?) ạ", cau), re.search(r"thêm (\d+) ([^.,]*?) ạ", cau)
-    if "soát chậm" in cau:
-        time.sleep(2)
-    if "soát hỏng" in cau:
-        sys.exit("hỏng")
-    doi = {**({"luc": luc[1]} if luc else {}), **({"lech_phut": int(lech[1])} if lech else {}), **({"mon": [*mon, {"ten": them[2], "so_luong": int(them[1])}]} if them else {})}
-    print(json.dumps({"type": "result", "structured_output": {"ket": "khong" if not doi else "xin" if "ghi nhận" in cau else "hua", **doi}}))
-    sys.exit()
-if "# Tin của khách, cần trả lời\n" in vao:  # người trực giả: khách viết luôn câu đáp sau "đáp: ", câu có " | " thì model nhẹ nói vế đầu, model chính nói vế sau; {…} là cả khối JSON
-    so_ = os.open(so_phien / "vao-khach", os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0))
-    import msvcrt
-    os.lseek(so_, 2**30, 0)
-    msvcrt.locking(so_, msvcrt.LK_LOCK, 1)  # nối vào cuối tệp trên Windows là hai bước, hai lượt giả ghi cùng lúc thì đè lên nhau: giữ khoá tới khi đóng tệp
-    os.write(so_, (json.dumps({"dan": lay("--system-prompt"), "vao": vao, "model": lay("--model"), "co": co}, ensure_ascii=False) + "\n").encode())
-    os.close(so_)
-    tin = vao.split("# Tin của khách, cần trả lời\n")[1].split("\n\n# Bản nháp vừa rồi")[0].split("\n\n# Lưu ý")[0]
-    if "model chết" in tin:
-        sys.exit("hỏng")
-    if "model treo" in tin and (lay("--model") == "haiku" or "treo cả hai" in tin):
-        time.sleep(20)
-    if "soạn chậm" in tin:
-        time.sleep(1.2)
-    dap = tin.split("đáp: ")[-1].strip() if "đáp: " in tin else "Dạ em chào anh/chị ạ"
-    import re
-    if m := re.search(r" biết rồi \[(.+?)\]: ", dap):  # "đáp: A biết rồi [X]: B": tài liệu đưa vào có X thì đáp B, chưa có thì A. X có "~" đứng trước là ở đâu trong đoạn cũng được. {nguon} trong B là mã của đoạn có X
-        co_x = re.search(rf"\[(N\d+)\] {'[^[]*?' if m[1][0] == '~' else ''}{re.escape(m[1].lstrip('~'))}", vao.split("# Các tin trước đó")[0])
-        dap = dap[m.end():].replace("{nguon}", co_x[1]) if co_x else dap[:m.start()]
-    dap = dap.split(" | ")[-1 if lay("--model") != "haiku" else 0]
-    ra_ = json.loads(dap) if dap.startswith("{") else {"tra_loi": dap}
-    print(json.dumps({"type": "result", "session_id": os.urandom(4).hex(), "total_cost_usd": 0.001 if lay("--model") == "haiku" else 0.01, "usage": {"input_tokens": 9, "output_tokens": 9},
-                      "structured_output": {"cau_hoi": [{"hoi": tin, "dap": ra_["tra_loi"]}], "loai": "hoi", "goi_nguoi": "", "mon": [], "ho_so": {}, "don": {"kieu": ""}, **ra_}}))
-    sys.exit()
 if lay("--json-schema"):
     dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
     tra = vao.split("# Câu trả lời cần chấm\n")[1]
@@ -305,6 +255,65 @@ def goi_hop(ten, ts):
     return kq, hong
 
 
+def ghi_doi():
+    """Người đọc lời hứa giả: "sang 6 giờ chiều mai" là đổi giờ, "trễ 60 phút" là nói vòng, "thêm 2 Bánh su kem" là thêm món."""
+    import re
+    cau, mon = vao.split(", cần đọc\n")[1], [{"ten": t, "so_luong": int(n)} for n, t in re.findall(r"^- (\d+) ([^,\n]+)", vao, re.M)]
+    lech, luc, them = re.search(r"trễ (\d+) phút", cau), re.search(r"sang ([^.,]*?) ạ", cau), re.search(r"thêm (\d+) ([^.,]*?) ạ", cau)
+    if "soát chậm" in cau:
+        time.sleep(2)
+    if "soát hỏng" in cau:
+        sys.exit("hỏng")
+    doi = {**({"luc": luc[1]} if luc else {}), **({"lech_phut": int(lech[1])} if lech else {}), **({"mon": [*mon, {"ten": them[2], "so_luong": int(them[1])}]} if them else {})}
+    goi_hop("ghi_doi", {"ket": "khong" if not doi else "xin" if "ghi nhận" in cau else "hua", **doi})
+    xong()
+
+
+def tra_loi_khach():
+    """Người trực giả: mở mọi tệp nguồn được kê rồi nộp. Khách viết luôn câu đáp sau "đáp: ", {…} là cả khối JSON; "đọc ra: {…}" là đơn nghe được. "đáp: A biết rồi [X]: B": tệp nào có X thì đáp B, chưa có thì A; {nguon} trong B là tệp đó."""
+    import msvcrt
+    import re
+    tin = vao.split("# Tin của khách, cần trả lời\n")[-1].split("\n\n# Lưu ý")[0]
+    if "model chết" in tin.split("\n")[-1]:
+        sys.exit("hỏng")
+    if "model treo" in tin and (not (so_phien / "da-treo").exists() or "treo cả hai" in tin):
+        (so_phien / "da-treo").touch()
+        time.sleep(20)
+    if "soạn chậm" in tin or "đọc chậm" in tin:
+        time.sleep(1.2)
+    tep = {d: goi_hop("read_file", {"path": d})[0] for d in re.findall(r"(?m)^- `([^`]+)`$", loi_dan.split("## Nguồn được mở")[1].split("\n## ")[0]) if "không mở tệp" not in tin}
+    don_ = goi_hop("xem_don", {})[0] if "xem bằng xem_don" in vao else ""
+    la = {d: goi_hop("read_file", {"path": d}) for d in re.findall(r"mở thử \[([^\]]+)\]", tin)}
+    so_ = os.open(so_phien / "vao-khach", os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0))
+    os.lseek(so_, 2**30, 0)
+    msvcrt.locking(so_, msvcrt.LK_LOCK, 1)  # nối vào cuối tệp trên Windows là hai bước, hai lượt giả ghi cùng lúc thì đè lên nhau: giữ khoá tới khi đóng tệp
+    os.write(so_, (json.dumps({"dan": loi_dan, "vao": vao, "tep": tep, "don": don_, "la": la, "model": lay("--model"), "co": co}, ensure_ascii=False) + "\n").encode())
+    os.close(so_)
+    nghe = tin if "đọc ra: " in tin or "đáp: " in tin else vao if "vừa bấm lên đơn" in vao else ""
+    dap = tin.split("đáp: ")[-1].split("\n")[0].split(" đọc ra: ")[0].strip() if "đáp: " in tin else "Dạ em chào mình ạ"
+    if m := re.search(r" biết rồi \[(.+?)\]: ", dap):
+        co_x = next((d for d, chu in tep.items() if m[1].lstrip("~") in chu), "")
+        dap = dap[m.end():].replace("{nguon}", co_x) if co_x else dap[:m.start()]
+    cac = [json.loads(v) if v.startswith("{") else {"tra_loi": v} for v in dap.split(" | ")]  # "A | B": nộp A, bị trả lại thì nộp B
+    x = cac[0]
+    hoi = x.get("cau_hoi") or []
+    don = dict(x.get("don") or {})
+    if don.get("kieu"):
+        don = {"viec": "dat", "mon": [], **don}
+    for d in nghe.splitlines():
+        if "đọc ra: " in d and (n := json.loads(d.split("đọc ra: ")[1])):
+            x["y"] = n.get("y", x.get("y", ""))
+            x["ho_so"] = {**x.get("ho_so", {}), **{k: n[k] for k in ("ten", "dien_thoai", "dia_chi") if n.get(k)}}
+            don = {"viec": n["ket"], "kieu": n.get("kieu", "don"), "mon": [{**m, "ghi": ", ".join(filter(None, (m.get("co"), m.get("ghi"))))} for m in n.get("mon", [])], **{k: n[k] for k in ("luc", "tu_lay", "nhu_don") if n.get(k)}} if n["ket"] != "khong" else {}
+        elif nghe is vao and "đáp: {" in d and (n := json.loads(d.split("đáp: ")[1])).get("don", {}).get("mon"):
+            don, x["ho_so"] = {"viec": "dat", **n["don"]}, n.get("ho_so", {})
+    nop = {"cau": x["tra_loi"], "loai": x.get("loai", "hoi"), "y_mua": x.get("y", ""), "ho_so": x.get("ho_so", {}), "nguon": [{"y": c.get("y", ""), "tep": c["nguon"]} for c in hoi if c.get("dap") and c.get("nguon")],
+           "thieu": x.get("thieu") or [{"hoi": c["hoi"], "y": c.get("y", "")} for c in hoi if not c.get("dap")] or ([{"hoi": "", "y": x["goi_nguoi"]}] if x.get("goi_nguoi") else []), **({"don": don} if don.get("kieu") else {})}
+    if goi_hop("tra_loi", nop)[1]:
+        goi_hop("tra_loi", {**nop, "cau": cac[-1]["tra_loi"]})
+    xong()
+
+
 def viec_dai():
     """Một phiên của việc dài. Tên mục quyết định việc làm: "hỏng" thì báo hỏng, "lười" thì nói xong mà không làm, "đợi bấm" thì gọi công cụ phải hỏi, "tắt" thì đứng lại một lần sau khi đã
     làm mà chưa ghi sổ, "hết lượt" thì Claude hết lượt một lần, "hết fable" thì model Fable hết lượt mãi, "dồn" thì làm hết cả đợt rồi mới ghi sổ một lần, "kẹt" thì phiên này không làm gì."""
@@ -346,7 +355,7 @@ if lay("--output-format") == "stream-json" and not lay("--mcp-config"):  # Zero 
     ra(type="system", subtype="init", session_id="", model="gia-1")
     sys.exit()
 may = json.loads(Path(lay("--mcp-config")).read_text("utf-8"))["mcpServers"]
-loi_dan = Path(lay("--append-system-prompt-file")).read_text("utf-8")
+loi_dan = Path(lay("--append-system-prompt-file") or lay("--system-prompt-file")).read_text("utf-8")
 phien = lay("--resume")
 if phien and not (so_phien / phien).exists():
     ra(type="result", is_error=True, errors=["No conversation found with session ID: " + phien], startup_failure_reason="resume_target_not_found")
@@ -357,6 +366,10 @@ if "--no-session-persistence" not in co:
     (so_phien / phien).write_text(cu + vao + "\n", "utf-8")
 ra(type="system", subtype="init", session_id=phien, model="gia-1", claude_code_version="9.9",
    mcp_servers=[{"name": t, "status": "failed" if "hong" in t else "connected"} for t in may])
+if ", cần đọc\n" in vao:
+    ghi_doi()
+if "## Nguồn được mở" in loi_dan:
+    tra_loi_khach()
 if vao.startswith("[Zero tự nhắc"):  # "làm nốt" thì làm phần còn lại, "quên dấu" thì chỉ đánh dấu, còn lại thì vẫn ì ra
     if "làm nốt\n" in vao:
         goi_mot('goi Write {"file_path": "ba.txt", "content": "x"}')

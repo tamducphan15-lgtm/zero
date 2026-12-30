@@ -99,7 +99,7 @@ async def _than(yc: "dong_co.YeuCau", hop: "hop_cong_cu.Hop", phat) -> None:
     loi_dan = yc.loi_dan + DAN.format(vi_du=vi_du, ds="\n".join(f"- {hop_cong_cu.ten_ngoai(ten)}({_chu_ky(t.inputSchema)})" for ten, t in hop.cong_cu.items()))
     dat = {"url": f"http://127.0.0.1:{luot.cong}/mcp-hop/{hop.chia}", "default_tools_approval_mode": "approve", "startup_timeout_sec": 60, "tool_timeout_sec": 3600}
     co = [x for k, v in dat.items() for x in ("-c", f"mcp_servers.zero.{k}={json.dumps(v)}")]
-    mang = "live" if yc.l and yc.l.ma_nguon else "cached"  # "live" thì ChatGPT tự mở được địa chỉ nó ghép ra, không qua thẻ của `fetch_url`
+    mang = "disabled" if yc.hop else "live" if yc.l and yc.l.ma_nguon else "cached"  # "live" thì ChatGPT tự mở được địa chỉ nó ghép ra, không qua thẻ của `fetch_url`
     ra = await _nghe([*_co(yc.tam / "codex", model, yc.chon.muc, loi_dan, mang), *co, "-"], yc.tam / "codex", yc.chu, phat)
     phat(("xong", ra))
 

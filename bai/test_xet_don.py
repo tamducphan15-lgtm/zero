@@ -4,7 +4,7 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from test_bot_khach import B, bot, cg, goi_model, kenh_bot, khach_moi, yen  # noqa: F401
+from test_bot_khach import B, bot, goi_model, kenh_bot, khach_moi, yen, viec_bh  # noqa: F401
 from playwright.sync_api import expect
 from test_khach import doi, hang, nao  # noqa: F401
 from test_trang import p, trinh_duyet  # noqa: F401
@@ -155,13 +155,13 @@ def test_da_giao_hay_nguoi_da_bo_thi_loi_dat_cu_khong_thanh_don_moi(tam, bot, kh
     k.nhan("shop có giao sang quận 7 không")
     doi_xong(k)
     assert not don(k)
-    tin = (kho.goc / "phien-gia" / "vao-doc-don").read_text("utf-8").split("# Cuộc chat, đọc ra đơn\n")[1]
+    tin = goi_model()[-1]["vao"]
     assert "quận 7" in tin and "Chốt 2" not in tin
 
 
 def test_model_nghe_mua_ma_khach_chi_hoi_gia_thi_khong_doc_va_khong_co_don(tam, bot, khach_moi):  # noqa: F811
     bot["bat"]("tat")
-    lan = lambda: len(p.read_text()) if (p := kho.goc / "phien-gia" / "lan-doc-don").exists() else 0  # noqa: E731
+    lan = lambda: len(goi_model())  # noqa: E731
     k, truoc = khach_moi(), lan()
     for chu in ("chào shop", "polo sao shop", "cảm ơn nha"):
         k.nhan(chu)
@@ -218,21 +218,20 @@ def test_bot_nho_don_dang_noi_khi_khach_chi_gui_dia_chi(bot, khach_moi):  # noqa
     k, d = khach_moi(), json.loads(dat())
     k.nhan("lấy 2 áo thun polo đáp: " + json.dumps({"tra_loi": "Dạ 2 áo thun polo là 500.000đ, mình cho em xin địa chỉ ạ", "loai": "mua", "don": {"kieu": "don", "mon": d["mon"], "luc": "", "chot": False}}, ensure_ascii=False))
     k.duyet()
-    k.nhan('5 Hàng Bông nha, 0912000111 đáp: {"tra_loi": "Dạ mình muốn đặt món gì ạ?", "ho_so": {"dia_chi": "5 Hàng Bông", "dien_thoai": "0912000111"}} | {"tra_loi": "Dạ em ghi nhận giao tới 5 Hàng Bông ạ", "ho_so": {"dia_chi": "5 Hàng Bông", "dien_thoai": "0912000111"}}')
-    assert k.duyet() == "Dạ em ghi nhận giao tới 5 Hàng Bông ạ"  # hỏi lại món là câu bị chặn, viết lại
-    vao = [x for x in goi_model() if "0912000111 đáp" in x["vao"].split("cần trả lời")[-1]][0]["vao"]
-    assert "2 Áo thun polo, 250.000đ" in vao.split("# Đơn đang mở")[1]
+    k.nhan('5 Hàng Bông nha, 0912000111 đáp: {"tra_loi": "Dạ áo thun polo 99.000đ ạ", "ho_so": {"dia_chi": "5 Hàng Bông", "dien_thoai": "0912000111"}} | {"tra_loi": "Dạ em ghi nhận giao tới 5 Hàng Bông ạ", "ho_so": {"dia_chi": "5 Hàng Bông", "dien_thoai": "0912000111"}}')
+    assert k.duyet() == "Dạ em ghi nhận giao tới 5 Hàng Bông ạ"  # giá sai là câu bị trả lại
+    vao = [x for x in goi_model() if "0912000111 đáp" in x["vao"].split("cần trả lời")[-1]][0]["don"]
+    assert "2 Áo thun polo, 250.000đ" in vao
     assert yen(k, lambda c: c["don"][0]["dia_chi"]) and don(k) == MOT
 
 
-@pytest.mark.parametrize("them", ["", "Muối Mây, giá 39.000 đ", "Tiệm đã trả lời một khách khác. Khách hỏi: bớt không\nTrả lời: Dạ Muối Mây cỡ lớn 40.000đ ạ"])
+@pytest.mark.parametrize("them", ["", "Muối Mây, giá 39.000 đ"])
 def test_mon_ghi_o_hai_noi_thi_don_khong_mat_co_va_gia(them):
-    """Khách hỏi "muối mây lớn nhiu" rồi "cho mình 2 ly lớn": trí nhớ có thêm một dòng giá thì đơn vẫn có cỡ và giá."""
+    """Khách hỏi "muối mây lớn nhiu" rồi "cho mình 2 ly lớn": tệp khác có thêm một dòng giá thì đơn vẫn có cỡ và giá."""
     bang = "| Món | Cỡ vừa | Cỡ lớn |\n|---|---|---|\n| Muối Mây | 39.000đ | 45.000đ |\n| Bạc xỉu | 32.000đ | 39.000đ |"
     d = lambda nguon: bot_khach._don_that({"kieu": "don", "mon": [{"ten": "Muối Mây", "so_luong": 2, "ghi": "cỡ lớn"}]}, nguon, "cho mình 2 ly lớn", "muối mây lớn nhiu\ncho mình 2 ly lớn")["mon"][0]  # noqa: E731
-    loai = "tra" if "khách khác" in them else "nho"
-    cac = [d(bot_khach._tach_nguon(bang, [{"loai": loai, "chu": them}])), *([d(kiem_khach.doc_nguon(f"{bang}\n\n{them}"))] if loai == "nho" else [])]
-    assert [(m["ten"], m["gia"]) for m in cac] == [("Muối Mây cỡ lớn", 45_000)] * len(cac)
+    m = d(kiem_khach.doc_nguon(f"{bang}\n\n{them}"))
+    assert (m["ten"], m["gia"]) == ("Muối Mây cỡ lớn", 45_000)
 
 
 @pytest.mark.parametrize("chu, phi", [("Dạ em giao miễn phí tới 30 Lê Lai ạ", 0), ("Tổng 207.000đ, được miễn phí giao ạ", 0), ("Lê Lai trong 2 km nên mình được miễn phí giao ạ", 0), ("Đơn của chị nên em freeship ạ", 0), ("Đơn 180.000đ trong 2 km nên em không tính phí giao ạ", 0),

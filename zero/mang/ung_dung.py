@@ -2,7 +2,6 @@
 import asyncio
 import copy
 import html
-import json
 import re
 
 import mcp.types as mt
@@ -153,9 +152,8 @@ def dat_quyen(ma: str, muc: str | None = tuy(), chi_dinh: bool | None = tuy(), a
 
 @router.get("/api/ket-noi/ai")
 def ai_chon_duoc(_: dict = Depends(quan), b: str = Depends(bo)):
-    """Người, và bot khách có dùng ứng dụng, để chọn ai dùng được. `ung_dung` của bot: các ứng dụng nó được chọn để tra, xem mảng bot_tra."""
-    return {"nguoi": kho.doc("", "SELECT n.ma, n.ten, n.la_chu FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=? ORDER BY n.la_chu DESC, n.luc, n.rowid", b),
-            "bot": [{"ma": x["ma"], "ten": x["ten"], "ung_dung": json.loads(x["ud"])} for x in kho.doc(b, "SELECT x.ma, x.ten, json_group_array(DISTINCT n.dat ->> '$.ung_dung') ud FROM bk_bot x JOIN bt_nguon n ON n.bot=x.ma AND n.kieu IN ('mon', 'don') WHERE x.xoa=0 GROUP BY x.ma")]}
+    """Người trong trợ lý, để chọn ai dùng được."""
+    return {"nguoi": kho.doc("", "SELECT n.ma, n.ten, n.la_chu FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=? ORDER BY n.la_chu DESC, n.luc, n.rowid", b)}
 
 
 @router.get("/api/ung-dung/nho")

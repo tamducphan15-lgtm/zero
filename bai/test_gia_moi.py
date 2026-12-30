@@ -9,9 +9,10 @@ from docx import Document
 from openpyxl.styles import Font, PatternFill
 from test_trang import p, trinh_duyet  # noqa: F401
 
-from zero import ghi_chu, kho, so_gia, tai_lieu
-from zero.mang import bot_khach, cong_su, don_khach, gia_moi
+from zero import kho, so_gia
+from zero.mang import bot_khach, don_khach, gia_moi, viec_khach
 
+VIEC = "_du-an/ban-hang"
 G = "/api/gia-moi"
 MON = so_gia.SoMon({t: t for t in ("Cà phê sữa đá", "Bạc xỉu", "Muối Mây", "Trà đào cam sả")} | {"cà phê muối": "Muối Mây"})
 
@@ -60,7 +61,6 @@ def test_doi_so_giu_nguyen_bang_ma_va_dau_xuong_dong(tmp_path, ma):
 # ---------- một tiệm đủ mọi chỗ ----------
 CSV = "Món;Cỡ vừa;Cỡ lớn\r\nCà phê sữa đá;29.000;35.000\r\nMuối Mây;39.000;45.000\r\n\"Trà đào; cam sả\";39.000;52.000\r\n"
 TXT = "Tiệm cà phê Mây\r\nMở cửa 6 giờ 30 tới 21 giờ\r\nPhí giao 20.000đ, đơn từ 200.000đ miễn phí\r\nMuối Mây: cỡ vừa 39.000đ, cỡ lớn 45.000đ\r\n"
-HTML = "<!doctype html>\n<title>Thực đơn</title>\n<ul><li><span>Cà phê sữa đá</span><b>29.000&nbsp;đ</b></li><li><span>Mu&#7889;i Mây</span><b>39.000&nbsp;đ</b><i>39k</i></li><li><span>Bánh</span><b>39.000 đ</b></li></ul>\n<script>const mon = [[\"Muối Mây\", 39000], [\"Bạc xỉu\", 39000]];</script>\n<p>Mở cửa 6h30 - 21h</p>\n"
 TRANG = "---\naliases: []\n---\n\n- Muối Mây cỡ vừa bán 39.000 đ[^1]\n- ~~Muối Mây 35.000 đ~~ (không còn đúng) [^1]\n- Muối Mây dừa 39.000 đ\n\n[^1]: Lời Tâm trong trò chuyện, ngày 01/11/2026: \"Muối Mây 39.000 đ\"\n"
 
 
@@ -93,28 +93,23 @@ def nao(tam) -> str:
 @pytest.fixture
 def tiem(tam, nao):
     goc = kho.thu_muc_tep(nao)
-    cac = {"Thực đơn/Bảng giá.csv": b"\xef\xbb\xbf" + CSV.encode(), "Tài liệu/Thông tin tiệm.txt": TXT.encode("utf-8-sig"), "Thực đơn/Bảng giá quầy.xlsx": _excel(), "Thực đơn/Trang thực đơn.html": HTML.encode(),
-           "Tài liệu/Giới thiệu món.docx": _word(), "Wiki/Giá Muối Mây.md": TRANG.encode(), "Nháp/Bảng giá cũ 2024.csv": "Món,Giá\nMuối Mây,39000\n".encode(), "Kế toán/Doanh thu.csv": "Ngày,Món,Giá\n1/12,Muối Mây,39000\n".encode()}
+    if not (goc / VIEC).is_dir():
+        tam.goi("POST", "/api/mang-viec", ten="Bán hàng", khi_nao="trả lời khách")
+    nguon = {"Bảng giá.csv": b"\xef\xbb\xbf" + CSV.encode(), "Thông tin tiệm.txt": TXT.encode("utf-8-sig"), "Bảng giá quầy.xlsx": _excel(), "Giới thiệu món.docx": _word()}
+    cac = {**{f"{VIEC}/_du-lieu/{d}": t for d, t in nguon.items()}, "Wiki/Giá Muối Mây.md": TRANG.encode(), "Nháp/Bảng giá cũ 2024.csv": "Món,Giá\nMuối Mây,39000\n".encode(), "Kế toán/Doanh thu.csv": "Ngày,Món,Giá\n1/12,Muối Mây,39000\n".encode()}
     for d, tho in cac.items():
         (goc / d).parent.mkdir(parents=True, exist_ok=True)
         (goc / d).write_bytes(tho)
-    ghi_chu.dong_bo(nao, True)
-    cg = cong_su.them(nao, f"Tư vấn {kho.ma_moi()}", "Trả lời khách.", "Ngắn gọn.")
-    for d in ("Thực đơn/Bảng giá.csv", "Tài liệu/Thông tin tiệm.txt", "Tài liệu/Giới thiệu món.docx"):
-        tai_lieu.them(nao, cg, d)
-    bot = tam.goi("POST", "/api/bot-khach", ten="Bot giá", chuyen_gia=cg, dat={"shop": "Tiệm"})["ma"]
-    dan = tam.goi("POST", "/api/tri-nho", loai="san_pham", ten="Muối Mây", chu="Món bán chạy, giá 39.000 đ, giá vốn 11.400 đ.")["ma"]
-    kho.them(nao, "bk_hoc", ma=(hoc := kho.ma_moi()), bot=bot, hoi="Muối Mây nhiêu em", dap="Dạ 39k ạ", bat=1, luc=kho.bay_gio())
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot giá", dat={"shop": "Tiệm", "viec": VIEC})["ma"]
     for so, (gia, tt) in enumerate(((39000, "nhap"), (39000, "bo"), (45000, "nhap")), 9001):
         kho.them(nao, "dk_don", ma=kho.ma_moi(), so=so, kieu="don", cuoc="", khach="", nd=json.dumps({"mon": [{"ten": "Muối Mây cỡ vừa", "sl": 2, "gia": gia, "ghi": ""}], "luc": "", "dia_chi": "", "phi": None}), trang_thai=tt, luc=kho.bay_gio())
-    biet = lambda: "\n".join([bot_khach.nguon(nao, bot_khach.lay(nao, bot), ""), *(d["chu"] for d in bot_khach.nguon_them(nao, bot_khach.lay(nao, bot), "", "muối mây bao nhiêu"))])  # noqa: E731
-    yield {"goc": goc, "cac": cac, "bot": bot, "dan": dan, "hoc": hoc, "biet": biet, "nho": lambda: kho.mot(nao, "SELECT chu FROM dieu WHERE ma=?", dan)["chu"], "byte": lambda: {d: (goc / d).read_bytes() for d in cac}}
+    byte = lambda: {d.removeprefix(f"{VIEC}/_du-lieu/"): (goc / d).read_bytes() for d in cac}  # noqa: E731
+    yield {"goc": goc / VIEC / "_du-lieu", "cac": nguon, "byte": byte, "biet": lambda: viec_khach.nguon(nao, bot_khach.lay(nao, bot)).chu}
     tam.goi("DELETE", f"/api/bot-khach/{bot}")
-    for lenh in ("DELETE FROM dieu", "DELETE FROM bk_hoc", "DELETE FROM dk_don", "DELETE FROM gia_moi", "DELETE FROM gia_da_doi"):
+    for lenh in ("DELETE FROM dk_don", "DELETE FROM gia_moi", "DELETE FROM gia_da_doi"):
         kho.ghi(nao, lenh)
     for d in cac:
         (goc / d).unlink(missing_ok=True)
-    ghi_chu.dong_bo(nao, True)
 
 
 def _noi(tam, cau: str) -> tuple[str, dict]:
@@ -123,54 +118,47 @@ def _noi(tam, cau: str) -> tuple[str, dict]:
     return tin, tam.goi("GET", f"{G}?tin={tin}")
 
 
-DU = {"Bảng giá.csv", "Thông tin tiệm.txt", "Bảng giá quầy.xlsx", "Trang thực đơn.html", "Giới thiệu món.docx", "Wiki: Giá Muối Mây", "Điều đã nhớ về Muối Mây", "Câu bot đã học"}
+DU = {"Bảng giá.csv", "Thông tin tiệm.txt", "Bảng giá quầy.xlsx", "Giới thiệu món.docx"}  # nguồn của việc là nơi duy nhất nói giá
 
 
 def test_noi_mot_lan_thi_moi_noi_cung_doi_lay_lai_la_het_nhu_cu(tam, nao, tiem):
-    truoc, nho = tiem["byte"](), tiem["nho"]()
+    truoc = tiem["byte"]()
     assert "39.000" in tiem["biet"]() and "42.000" not in tiem["biet"]()
     tin, r = _noi(tam, "Muối Mây cỡ vừa lên 42 nghìn")
     assert [(d["nhan"], d["cu"], d["moi"]) for d in r["doi"]] == [("Muối Mây cỡ vừa", "39.000 đ", "42.000 đ")]
     assert {x["ten"] for x in r["cho"] if x["san"]} == DU and r["don"] == 1  # đơn đã bỏ, đơn giá khác thì không kể
-    ngo = [x for x in r["cho"] if not x["san"]]
-    assert [(x["ten"], x["ngo"]) for x in ngo] == [("Wiki: Giá Muối Mây", "tên món gần giống")]  # "Muối Mây dừa" cũng 39.000 đ thì để người quyết
     r = tam.goi("POST", G, tin=tin, cho=[x["khoa"] for x in r["cho"] if x["san"]])
-    assert len(r["da"]["cho"]) == 8 and not [x for x in r["cho"] if x["san"]]
+    assert len(r["da"]["cho"]) == 4 and not [x for x in r["cho"] if x["san"]]
 
     sau = tiem["byte"]()
-    assert sau["Thực đơn/Bảng giá.csv"] == b"\xef\xbb\xbf" + CSV.replace("Muối Mây;39.000", "Muối Mây;42.000").encode()
-    assert sau["Tài liệu/Thông tin tiệm.txt"] == TXT.replace("vừa 39.000", "vừa 42.000").encode("utf-8-sig")
-    assert sau["Thực đơn/Trang thực đơn.html"].decode() == HTML.replace("<b>39.000&nbsp;đ</b><i>39k", "<b>42.000&nbsp;đ</b><i>42k").replace('Mây", 39000', 'Mây", 42000')
-    t = openpyxl.load_workbook(tiem["goc"] / "Thực đơn/Bảng giá quầy.xlsx")["Giá"]
+    assert sau["Bảng giá.csv"] == b"\xef\xbb\xbf" + CSV.replace("Muối Mây;39.000", "Muối Mây;42.000").encode()
+    assert sau["Thông tin tiệm.txt"] == TXT.replace("vừa 39.000", "vừa 42.000").encode("utf-8-sig")
+    t = openpyxl.load_workbook(tiem["goc"] / "Bảng giá quầy.xlsx")["Giá"]
     assert (t["C2"].value, t["C3"].value, t["E2"].value, t["C2"].number_format, t["C2"].fill.fgColor.rgb, t["C2"].font.b) == (42000, 39000, "=C2-B2", '#,##0" đ"', "00FFF2CC", True)
-    assert openpyxl.load_workbook(tiem["goc"] / "Thực đơn/Bảng giá quầy.xlsx", data_only=True)["Giá"]["E2"].value == 30600  # lãi tính lại theo giá mới
-    assert [q.text for q in Document(tiem["goc"] / "Tài liệu/Giới thiệu món.docx").paragraphs][1] == "Cà phê đậm, kem muối. 42.000 đ một ly."
-    w = sau["Wiki/Giá Muối Mây.md"].decode()
-    assert "cỡ vừa bán 42.000 đ[^1] [^2]" in w and '[^2]: Lời Tâm trong trò chuyện' in w and '01/11/2026: "Muối Mây 39.000 đ"' in w and "~~Muối Mây 35.000 đ~~" in w and "Muối Mây dừa 39.000 đ" in w
-    assert tiem["nho"]() == "Món bán chạy, giá 42.000 đ, giá vốn 11.400 đ."
-    assert all(sau[d] == truoc[d] for d in ("Nháp/Bảng giá cũ 2024.csv", "Kế toán/Doanh thu.csv"))
+    assert openpyxl.load_workbook(tiem["goc"] / "Bảng giá quầy.xlsx", data_only=True)["Giá"]["E2"].value == 30600  # lãi tính lại theo giá mới
+    assert [q.text for q in Document(tiem["goc"] / "Giới thiệu món.docx").paragraphs][1] == "Cà phê đậm, kem muối. 42.000 đ một ly."
+    assert all(sau[d] == truoc[d] for d in ("Wiki/Giá Muối Mây.md", "Nháp/Bảng giá cũ 2024.csv", "Kế toán/Doanh thu.csv"))
     biet = tiem["biet"]()
-    assert "42.000" in biet and "42k" in biet and "vừa 39.000" not in biet and "39k" not in biet and "Muối Mây cỡ vừa bán 42.000 đ" in biet
-    assert tam.goi("GET", "/api/tep/ban?duong=Thực đơn/Bảng giá.csv")  # vẫn có bản trước ở trang Tệp
+    assert "42.000" in biet and "vừa 39.000" not in biet
+    assert tam.goi("GET", f"/api/tep/ban?duong={VIEC}/_du-lieu/Bảng giá.csv")  # vẫn có bản trước ở trang Tệp
 
     assert tam.http.post(G + "/lay-lai", json={"ma": r["da"]["ma"]}).status_code == 200
-    assert (tiem["byte"](), tiem["nho"]()) == (truoc, nho) and "42.000" not in tiem["biet"]() and "39k" in tiem["biet"]()
+    assert tiem["byte"]() == truoc and "42.000" not in tiem["biet"]()
     assert {x["ten"] for x in tam.goi("GET", f"{G}?tin={tin}")["cho"] if x["san"]} == DU
 
 
 def test_bo_tich_mot_cho_thi_cho_do_giu_nguyen(tam, tiem):
     tin, r = _noi(tam, "Muối Mây cỡ vừa lên 42 nghìn")
-    tam.goi("POST", G, tin=tin, cho=[x["khoa"] for x in r["cho"] if x["san"] and x["ten"] != "Trang thực đơn.html"])
-    assert tiem["byte"]()["Thực đơn/Trang thực đơn.html"].decode() == HTML and "42.000" in tiem["nho"]()
+    tam.goi("POST", G, tin=tin, cho=[x["khoa"] for x in r["cho"] if x["san"] and x["ten"] != "Giới thiệu món.docx"])
+    assert tiem["byte"]()["Giới thiệu món.docx"] == tiem["cac"]["Giới thiệu món.docx"] and "42.000" in tiem["byte"]()["Bảng giá.csv"].decode()
 
 
-def test_gio_va_phi_cung_doi_ca_o_thuc_don(tam, tiem):
+def test_gio_va_phi_cung_doi(tam, tiem):
     tin, r = _noi(tam, "từ nay mở cửa 7 giờ tới 22 giờ, phí giao lên 25 nghìn")
     assert {(d["nhan"], d["cu"], d["moi"]) for d in r["doi"]} == {("Giờ mở cửa", "6 giờ 30", "7 giờ"), ("Giờ đóng cửa", "21 giờ", "22 giờ"), ("Phí giao", "20.000 đ", "25.000 đ")}
     tam.goi("POST", G, tin=tin, cho=[x["khoa"] for x in r["cho"] if x["san"]])
     b = tiem["byte"]()
-    assert b["Tài liệu/Thông tin tiệm.txt"].decode("utf-8-sig").split("\r\n")[1:3] == ["Mở cửa 7 giờ tới 22 giờ", "Phí giao 25.000đ, đơn từ 200.000đ miễn phí"]
-    assert "Mở cửa 7h - 22h" in b["Thực đơn/Trang thực đơn.html"].decode()
+    assert b["Thông tin tiệm.txt"].decode("utf-8-sig").split("\r\n")[1:3] == ["Mở cửa 7 giờ tới 22 giờ", "Phí giao 25.000đ, đơn từ 200.000đ miễn phí"]
 
 
 def test_mon_hai_co_khong_noi_co_nao_thi_hoi_mot_cau(tam, tiem):
@@ -189,52 +177,52 @@ def test_chi_hoi_hay_khong_co_gi_cu_thi_khong_hien_the(tam, tiem, cau):
 
 
 def test_mot_tep_dang_mo_o_excel_thi_khong_cho_nao_doi(tam, tiem):
-    truoc, nho = tiem["byte"](), tiem["nho"]()
+    truoc = tiem["byte"]()
     tin, r = _noi(tam, "Muối Mây cỡ vừa lên 42 nghìn")
-    khoa_ = tiem["goc"] / "Thực đơn/~$Bảng giá quầy.xlsx"
+    khoa_ = tiem["goc"] / "~$Bảng giá quầy.xlsx"
     khoa_.write_bytes(b"x")
     try:
         l = tam.http.post(G, json={"tin": tin, "cho": [x["khoa"] for x in r["cho"] if x["san"]]})
     finally:
         khoa_.unlink()
-    assert l.status_code == 409 and "Bảng giá quầy.xlsx đang mở" in l.json()["loi"] and (tiem["byte"](), tiem["nho"]()) == (truoc, nho)
+    assert l.status_code == 409 and "Bảng giá quầy.xlsx đang mở" in l.json()["loi"] and tiem["byte"]() == truoc
 
 
 def test_nguoi_khac_vua_sua_tep_thi_khong_de_len(tam, tiem):
     tin, r = _noi(tam, "Muối Mây cỡ vừa lên 42 nghìn")
-    f = tiem["goc"] / "Thực đơn/Bảng giá.csv"
+    f = tiem["goc"] / "Bảng giá.csv"
     f.write_bytes(f.read_bytes().replace("Muối Mây;39.000".encode(), "Muối Mây;40.000".encode()))
     l = tam.http.post(G, json={"tin": tin, "cho": [x["khoa"] for x in r["cho"] if x["san"]]})
     assert l.status_code == 409 and "vừa được sửa ở nơi khác" in l.json()["loi"] and "40.000" in f.read_text("utf-8-sig")
-    f.write_bytes(tiem["cac"]["Thực đơn/Bảng giá.csv"])
+    f.write_bytes(tiem["cac"]["Bảng giá.csv"])
     da = tam.goi("POST", G, tin=tin, cho=[x["khoa"] for x in tam.goi("GET", f"{G}?tin={tin}")["cho"] if x["san"]])["da"]
     f.write_bytes(f.read_bytes() + "Trà gừng;30.000;\r\n".encode())
     assert tam.http.post(G + "/lay-lai", json={"ma": da["ma"]}).status_code == 200
-    assert f.read_bytes() == tiem["cac"]["Thực đơn/Bảng giá.csv"] + "Trà gừng;30.000;\r\n".encode() and "39.000" in tiem["nho"]()  # dòng Nhi viết thêm còn nguyên
+    assert f.read_bytes() == tiem["cac"]["Bảng giá.csv"] + "Trà gừng;30.000;\r\n".encode()  # dòng Nhi viết thêm còn nguyên
 
 
 def test_chinh_con_so_do_da_doi_tiep_thi_khong_lay_lai_mot_nua(tam, tiem):
     tin, r = _noi(tam, "Muối Mây cỡ vừa lên 42 nghìn")
     da = tam.goi("POST", G, tin=tin, cho=[x["khoa"] for x in r["cho"] if x["san"]])["da"]
-    f = tiem["goc"] / "Thực đơn/Bảng giá.csv"
+    f = tiem["goc"] / "Bảng giá.csv"
     f.write_bytes(f.read_bytes().replace(b"42.000", b"43.000"))
     truoc = tiem["byte"]()
     l = tam.http.post(G + "/lay-lai", json={"ma": da["ma"]})
-    assert l.status_code == 409 and "Bảng giá.csv đã được sửa tiếp" in l.json()["loi"] and tiem["byte"]() == truoc and "42.000" in tiem["nho"]()
+    assert l.status_code == 409 and "Bảng giá.csv đã được sửa tiếp" in l.json()["loi"] and tiem["byte"]() == truoc
 
 
 def test_doi_gia_roi_doi_gio_van_lay_lai_rieng_duoc_gia(tam, tiem):
     """Hai lần đổi cùng đụng một tệp: lấy lại lần đầu không được kéo theo lần sau, cũng không bị kẹt."""
-    truoc, nho = tiem["byte"](), tiem["nho"]()
+    truoc = tiem["byte"]()
     ma = []
     for cau in ("Muối Mây cỡ vừa lên 42 nghìn", "từ nay mở cửa 7 giờ tới 22 giờ"):
         tin, r = _noi(tam, cau)
         ma.append(tam.goi("POST", G, tin=tin, cho=[x["khoa"] for x in r["cho"] if x["san"]])["da"]["ma"])
     assert tam.http.post(G + "/lay-lai", json={"ma": ma[0]}).status_code == 200
     b = tiem["byte"]()
-    assert "39.000&nbsp;đ</b><i>39k" in b["Thực đơn/Trang thực đơn.html"].decode() and "Mở cửa 7h - 22h" in b["Thực đơn/Trang thực đơn.html"].decode() and "vừa 39.000đ" in b["Tài liệu/Thông tin tiệm.txt"].decode("utf-8-sig")
-    assert b["Wiki/Giá Muối Mây.md"] == truoc["Wiki/Giá Muối Mây.md"] and "Mở cửa 7 giờ tới 22 giờ" in tiem["biet"]() and "42.000" not in tiem["biet"]()
-    assert tam.http.post(G + "/lay-lai", json={"ma": ma[1]}).status_code == 200 and (tiem["byte"](), tiem["nho"]()) == (truoc, nho)
+    assert "vừa 39.000đ" in b["Thông tin tiệm.txt"].decode("utf-8-sig")
+    assert "Mở cửa 7 giờ tới 22 giờ" in tiem["biet"]() and "42.000" not in tiem["biet"]()
+    assert tam.http.post(G + "/lay-lai", json={"ma": ma[1]}).status_code == 200 and tiem["byte"]() == truoc
 
 
 def test_noi_gia_khac_o_cau_sau_thi_the_cu_het_tac_dung(tam, tiem):

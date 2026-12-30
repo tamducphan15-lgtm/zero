@@ -9,7 +9,7 @@ from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import ghi_chu, kho, kiem_khach
 from zero.kenh import Den
-from zero.mang import bot_khach, cong_su, khach
+from zero.mang import bot_khach, khach, viec_khach
 
 T, B = "/api/tao-chatbot", "/api/bot-khach"
 TIEM = {"shop": "Tiệm May Lan", "ban": "Áo linen 390.000đ\nVáy lụa 650.000đ", "gio": "8 giờ tới 21 giờ mỗi ngày", "dia_chi": "12 Lê Lợi", "giao": "Nội thành 25.000đ"}
@@ -57,14 +57,13 @@ def test_di_het_mach_thi_bot_truc_va_soan_cho_duyet_bo_do_thi_ve_dung_buoc(tam, 
 
 
 def test_bot_co_san_thi_chi_gan_them_kenh_khong_bi_ghi_de(tam, hang, kenh_zbot, nao):  # noqa: F811
-    cg = cong_su.them(nao, "Tư vấn Tiệm May Lan", "", "Mềm mỏng.")
-    x = tam.goi("POST", B, ten="Bé Lan", chuyen_gia=cg, dat={"shop": "Tiệm cũ"})
+    x = tam.goi("POST", B, ten="Bé Lan", dat={"shop": "Tiệm cũ", "viec": "moi"})
     tam.goi("PUT", T, kenh=kenh_zbot["ma"])
     r = tam.goi("PUT", T, bot=x["ma"], thu=True)
     assert r["buoc"] == 5 and r["co_san"] and [k["ma"] for k in tam.goi("GET", B)["ds"][0]["kenh"]] == [kenh_zbot["ma"]]
-    moi = tam.goi("POST", T + "/bot", **TIEM)  # đổi ý, viết bot mới: bot cũ và chuyên gia trùng tên không bị đụng
+    moi = tam.goi("POST", T + "/bot", **TIEM)  # đổi ý, viết bot mới: bot cũ không bị đụng
     ds_ = {y["ma"]: y for y in tam.goi("GET", B)["ds"]}
-    assert moi["bot"] != x["ma"] and ds_[x["ma"]]["ten"] == "Bé Lan" and ds_[x["ma"]]["dat"]["shop"] == "Tiệm cũ" and ds_[moi["bot"]]["viec"] and not ds_[moi["bot"]]["chuyen_gia"]
+    assert moi["bot"] != x["ma"] and ds_[x["ma"]]["ten"] == "Bé Lan" and ds_[x["ma"]]["dat"]["shop"] == "Tiệm cũ" and ds_[moi["bot"]]["viec"]
 
 
 def _dien_ho(tam, nao, wiki: dict) -> dict:  # noqa: F811
@@ -107,7 +106,7 @@ def test_nhan_vien_khong_tao_duoc_bot_khong_day_duoc(tam, nhi, hang):  # noqa: F
 
 # ---------- câu bot chưa biết ----------
 def _kq(goi: str = "", **them) -> dict:
-    return {"goi": goi, "nhom": "", "nhac": "", "kiem": [], "sot": [], "thieu_y": [], "model": "", "ms": 1, "tien": 0, **them}
+    return {"goi": goi, "nhom": "", "nhac": "", "kiem": [], "nguon": [], "thieu_y": [], "model": "", "ms": 1, "tien": 0, **them}
 
 
 def khach_hoi(tam, nao, ai: str, chu: str) -> dict:  # noqa: F811
@@ -130,7 +129,7 @@ def test_cau_bot_chua_biet_gom_theo_dieu_day_mot_lan_thi_bot_biet(tam, nhi, hang
     bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("Khách phàn nàn", nhom="khieu_nai"))
     b = tam.goi("GET", B + "/bi")
     assert [(x["y"], x["lan"]) for x in b] == [("xuất hoá đơn", 2)] and b[0]["cuoc"] == c["ma"]
-    nho = lambda: "\n".join(d["chu"] for d in bot_khach._doan_giao(nao, bot_khach.lay(nao, bot_lan)))  # noqa: E731
+    nho = lambda: viec_khach.nguon(nao, bot_khach.lay(nao, bot_lan)).chu  # noqa: E731
     assert "mã số thuế" not in nho()
     assert tam.goi("POST", f"{B}/bi/{b[0]['ma']}", dap="Dạ có, khách gửi mã số thuế qua tin nhắn ạ") == {"toi_bot": True}
     assert "mã số thuế" in nho() and tam.goi("GET", B + "/bi") == []
@@ -145,17 +144,15 @@ def test_day_chuyen_trong_nha_thi_bot_van_khong_noi_bo_qua_lay_lai_duoc(tam, han
     assert tam.goi("GET", B + "/bi") == []
     tam.goi("POST", f"{B}/bi/{ma}/lay-lai")
     assert tam.goi("POST", f"{B}/bi/{ma}", dap="Giá vốn 86.000đ, nhà cung cấp là anh Lộc") == {"toi_bot": False}
-    assert "86.000" not in "\n".join(d["chu"] for d in bot_khach.nguon_them(nao, bot_khach.lay(nao, bot_lan), "", "giá sỉ"))
+    assert "86.000" not in viec_khach.nguon(nao, bot_khach.lay(nao, bot_lan)).chu
 
 
 def test_sua_cau_ngay_luc_thu_thi_bot_biet_chuyen_trong_nha_thi_khong(tam, nhi, hang, bot_lan, nao):  # noqa: F811
     assert tam.goi("POST", f"{B}/{bot_lan}/day", hoi="Shop có gói quà không?", dap="Dạ có, gói quà 15.000đ một hộp ạ") == {"toi_bot": True}
     assert tam.goi("POST", f"{B}/{bot_lan}/day", hoi="Lương nhân viên bao nhiêu?", dap="Lương nhân viên 7 triệu") == {"toi_bot": False}
     tam.goi("POST", f"{B}/{bot_lan}/day", 400, hoi="Còn hàng không", dap=" ")
-    b = bot_khach.lay(nao, bot_lan)
-    assert bot_khach._lay_o_dau(nao, b, "Áo linen giá bao nhiêu?", "Dạ áo linen 390.000đ ạ")[0].startswith("Thông tin Tiệm May Lan")
-    assert bot_khach._lay_o_dau(nao, b, "Có gói quà không", "Dạ có gói quà, 15.000đ một hộp ạ") == ["Điều đã dạy"]
-    assert bot_khach._lay_o_dau(nao, b, "alo", "Dạ em chào anh chị ạ") == []
+    r = tam.goi("POST", f"{B}/{bot_lan}/thu", tin=[{"vai": "khach", "chu": 'Có gói quà không đáp: {"tra_loi": "Dạ có gói quà, 15.000đ một hộp ạ", "cau_hoi": [{"hoi": "Có gói quà không", "y": "gói quà", "dap": "x", "nguon": "_du-an/ban-hang/_du-lieu/dieu-da-day.md"}, {"hoi": "y", "y": "bịa", "dap": "x", "nguon": "khong-co.md"}]}'}])
+    assert r["lay_o"] == ["Điều đã dạy"] and not r["xem"]  # chỉ kể tệp mà lượt đó thật sự đã mở
 
 
 def test_khach_xin_xoa_thi_loi_cua_ho_khong_con_trong_cau_bot_chua_biet(tam, hang, bot_lan, nao):  # noqa: F811
@@ -265,8 +262,7 @@ def _toi_buoc_thu(p, tam, loai: str = "zalo_bot"):  # noqa: F811
 @pytest.mark.parametrize("co_san", [False, True])
 def test_kenh_chua_co_ten_mien_thi_khong_noi_bot_dang_truc(p, tam, hang, nao, co_san):  # noqa: F811
     if co_san:
-        cg = cong_su.them(nao, "Tư vấn Tiệm May Lan", "", "Mềm mỏng.")
-        tam.goi("PATCH", f"{B}/{tam.goi('POST', B, ten='Bé Lan', chuyen_gia=cg, dat={'shop': 'Tiệm May Lan'})['ma']}", che_do="soan")
+        tam.goi("PATCH", f"{B}/{tam.goi('POST', B, ten='Bé Lan', dat={'shop': 'Tiệm May Lan', 'viec': 'moi'})['ma']}", che_do="soan")
     tam.goi("PUT", T, kenh=noi(tam, "web", ten_mien="maylan.vn", loi_chao="Dạ em chào anh chị")["ma"])
     if co_san:
         p.goto("/#/khach/tao")

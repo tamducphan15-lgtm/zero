@@ -24,19 +24,15 @@ from lxml import etree
 from .. import doc_vp, ghi_chu, ghi_vp, kho, kiem_khach, nhat_ky, so_gia, tai_lieu
 from ..duong import ai, bo, can
 from ..loi import Loi
-from . import bot_khach, cong_su, don_khach, khach, tep, tri_nho, viec_khach, wiki
+from . import bot_khach, cong_su, don_khach, tep, tri_nho, viec_khach, wiki
 
 # gia_moi: điều vừa nói là đổi, mỗi câu trả lời một dòng. doi: [{loai, ten, co, moi, cu: [các số cũ], nguon, cau, tu, ngay}]. gia_da_doi: một lần bấm. nd: {cho, doi} để vẽ lại thẻ, `goc` là điều đã đổi; lui: đủ để đưa hết về như cũ. Chốt ở phiếu sau khi nạp cũng ghi vào đây, mã là mã của lần chốt.
 BANG = ["""CREATE TABLE gia_moi(tin TEXT PRIMARY KEY, nguoi TEXT NOT NULL, doi TEXT NOT NULL, luc TEXT NOT NULL);
     CREATE TABLE gia_da_doi(ma TEXT PRIMARY KEY, tin TEXT NOT NULL, nguoi TEXT NOT NULL, nd TEXT NOT NULL, lui TEXT NOT NULL, luc TEXT NOT NULL);
     CREATE INDEX gia_da_doi_theo_tin ON gia_da_doi(tin)"""]
-_LA_BANG_GIA = re.compile(r"bang gia|thuc don|menu|gia ban|price")
-_BO_QUA = re.compile(r"\b(?:cu|old|nhap|sao luu|backup|copy|ban sao|tet|khuyen mai|si|grab\w*|shopee\w*|19\d\d|20\d\d)\b")  # "Bảng giá cũ 2024", "Bảng giá Tết" là thứ khác
-_DA_CHOT = re.compile(r"\b(?:don|hoa don|phieu|bien ban|hop dong|bao gia|so quy|cong no|nhat ky|lich su|doanh thu|bao cao|ke toan)\b")  # giấy tờ ghi chuyện đã xảy ra: đổi giá không có nghĩa là sửa nó
 _CHU = {".md", ".markdown", ".txt", ".html", ".htm", ".csv", ".tsv"}
 _DOC = _CHU | {".xlsx", ".xlsm", ".docx", ".pdf"}
-_CHU_CHAY = _CHU - {".csv", ".tsv"} | {".docx"}
-TRAN_CO, TRAN_TEP = 5 * 1024 * 1024, 60
+TRAN_TEP = 60
 CON_HOI = timedelta(days=1)  # câu trả lời cũ hơn chừng này mà chưa từng có thẻ thì thôi: số trong tiệm hôm nay không còn là "số cũ" của câu đó
 _CO_GI = re.compile(r"\d")
 
@@ -282,44 +278,19 @@ def _tim_html(duong: str, s: so_gia.So, van: str, cho: list[int], chu: str) -> T
 
 
 # ---------- tệp nào ----------
-def _tep_bot(b: str) -> set[str]:
-    goc, ra = ghi_chu.goc_tep(b), set()
-    for x in map(bot_khach._mo, kho.doc(b, "SELECT * FROM bk_bot WHERE xoa=0")):
-        if viec := viec_khach.cua(b, x):
-            ra |= set(viec_khach.cac_tep(b, viec))
-            continue
-        for h in tai_lieu.cac(b, x["chuyen_gia"]):
-            if h["kieu"] == "tep" and h["con"]:
-                ra.add(h["duong"])
-            elif h["kieu"] == "thu_muc" and h["con"]:
-                ra |= {Path(t.path).relative_to(goc).as_posix() for t in kho.cac_tep(goc / h["duong"])}
-    return {d for d in ra if Path(d).suffix.lower() in _DOC}
 
 
 def _cac_tep(b: str) -> dict[str, bool]:
-    """Tệp có thể đang ghi giá, giờ, phí của tiệm → bot có đang đọc nó không. Tài liệu gốc người gửi lên thì không đụng tới."""
-    bot = _tep_bot(b)
-    ra = dict.fromkeys(sorted(bot), True)
-    if not viec_khach.con_bot_cu(b):  # nguồn của việc là nơi duy nhất nói giá
-        return dict(list(ra.items())[:TRAN_TEP])
-    for d, e in tep._moi_tep(tep._goc(b)):
-        ten = " ".join(re.findall(r"[a-z0-9]+", kho.bo_dau(Path(d).stem).lower()))
-        if d not in ra and Path(d).suffix.lower() in _DOC and not d.startswith((*ghi_chu.KHONG_PHAI, ghi_chu.WIKI + "/", ".")) and _LA_BANG_GIA.search(ten) and not _BO_QUA.search(" ".join(re.findall(r"[a-z0-9]+", kho.bo_dau(d).lower()))) and e.stat().st_size < TRAN_CO:
-            ra[d] = False
-    return dict(list(ra.items())[:TRAN_TEP])
-
-
-def _wiki(b: str) -> str:
-    """Mẫu đường dẫn các trang Wiki phải soát. Ở thư mục trợ lý thì không trang nào khớp: Wiki không phải nguồn."""
-    return ghi_chu.WIKI + "/%" if viec_khach.con_bot_cu(b) else ""
+    """Tệp nguồn của việc mà bot khách đọc: nơi duy nhất nói giá, giờ, phí của tiệm."""
+    ra = {d for x in map(bot_khach._mo, kho.doc(b, "SELECT * FROM bk_bot WHERE xoa=0")) if x["dat"]["viec"] for d in viec_khach.cac_tep(b, x["dat"]["viec"])}
+    return dict.fromkeys(sorted(d for d in ra if Path(d).suffix.lower() in _DOC)[:TRAN_TEP], True)
 
 
 def _so_mon(b: str, nguoi: str, cac: dict[str, bool]) -> so_gia.SoMon:
-    """Tên các món đang có giá ở bảng giá, tài liệu của bot, trang Wiki về giá, và các món đã dặn."""
+    """Tên các món đang có giá ở tệp nguồn của bot."""
     ten: dict[str, str] = {}
     goc = ghi_chu.goc_tep(b)
-    wiki_ = [h["duong"] for h in kho.doc(b, "SELECT duong, ten FROM ghi_chu WHERE duong LIKE ?", _wiki(b)) if "giá bán" in kiem_khach.khach_hay_hoi(h["ten"]) or _LA_BANG_GIA.search(kho.bo_dau(h["ten"]).lower())]
-    for d in [*cac, *wiki_]:
+    for d in cac:
         p = goc / d
         if p.suffix.lower() in tai_lieu.CHU | tai_lieu.VAN_PHONG and p.is_file():
             try:
@@ -330,11 +301,6 @@ def _so_mon(b: str, nguoi: str, cac: dict[str, bool]) -> so_gia.SoMon:
             for m in kiem_khach.doc_nguon(chu).mon:
                 if m.hang and m.gia:
                     _them_ten(ten, m.ten)
-    for x in tri_nho._song(b, *dict.fromkeys([nguoi, *khach.quan_ly(b)])) if viec_khach.con_bot_cu(b) else ():
-        if x["loai"] == "san_pham":
-            _them_ten(ten, x["ten"])
-            for g in x["goi_khac"]:
-                ten.setdefault(g, ten.get(x["ten"], x["ten"]))
     return so_gia.SoMon(ten)
 
 
@@ -355,60 +321,21 @@ def _them_ten(ten: dict[str, str], goi: str) -> None:
 
 
 # ---------- tìm khắp nơi ----------
-def _tep_khac(b: str, cum: list[str], cac: dict[str, bool]) -> dict[str, str]:
-    """Tệp chữ khác có nhắc tới một trong các cụm này → loại, xem `Tim.phu`. Bảng tính ngoài bảng giá là sổ bán hàng, có giá của ngày hôm đó, nên không kể."""
-    if not cum:
-        return {}
-    with tep._chi_muc(b) as con:
-        ds = [d for d, in con.execute(f"SELECT duong FROM chu WHERE {' OR '.join(['instr(tim, ?)>0'] * len(cum))} ORDER BY luc DESC", cum)]
-    ra = {}
-    for d in ds:
-        ten = " ".join(re.findall(r"[a-z0-9]+", kho.bo_dau(d).lower()))
-        if d not in cac and Path(d).suffix.lower() in _CHU_CHAY and not d.startswith((*ghi_chu.KHONG_PHAI, f"{ghi_chu.WIKI}/", f"{ghi_chu.NGAY}/", ".")) and not _BO_QUA.search(ten):
-            ra[d] = "chot" if _DA_CHOT.search(ten) and not re.search(r"\bmau\b", ten) else "chu"
-    return dict(list(ra.items())[:TRAN_TEP])
 
 
-def _khap_noi(b: str, nguoi: str, mon: so_gia.SoMon, cac: dict[str, bool], can_ten: set[str], loai: set[str], gia_cu: Callable[[str], set[int]] = lambda _: set(), ca_tep_khac: bool = False) -> list[Tim]:
-    """Mọi con số nói về các món này, hay về giờ và phí giao, ở mọi nơi của tiệm. `ca_tep_khac`: kể cả tệp không phải bảng giá. Lúc tìm số đang bán thì không, vì bài đăng cũ không nói được giá hôm nay."""
+def _khap_noi(b: str, nguoi: str, mon: so_gia.SoMon, cac: dict[str, bool], can_ten: set[str], loai: set[str], gia_cu: Callable[[str], set[int]] = lambda _: set()) -> list[Tim]:
+    """Mọi con số nói về các món này, hay về giờ và phí giao, trong các tệp nguồn."""
     goc, ra = ghi_chu.goc_tep(b), []
     can_ = {x for t in can_ten for x in [t] if t}
     hop = lambda s: s.loai in loai and (s.loai != "gia" or s.ten in can_)  # noqa: E731
-    cum = [f'"{" ".join(k)}"' for k in {tuple(kho.bo_dau(w) for w in t) for ds in mon._theo.values() for t, k in ds.items() if k in can_}]
-    cum += ['"mo cua"', '"dong cua"', '"gio mo"'] if "gio" in loai else []
-    cum += ['"giao hang"', '"phi giao"', '"ship"', '"mien phi"'] if "phi" in loai else []
-    trang = [h["duong"] for h in kho.doc(b, "SELECT DISTINCT g.duong FROM ghi_chu_doan d JOIN ghi_chu g ON g.so=d.rowid/? WHERE ghi_chu_doan MATCH ? AND g.duong LIKE ?", ghi_chu.MOI_TRANG, " OR ".join(cum), _wiki(b))] if cum else []
-    for d in dict.fromkeys([*cac, *(t for t in trang if not t.startswith(f"{ghi_chu.WIKI}/{ghi_chu.NGAY}/"))]):
+    for d in cac:
         p = goc / d
         try:
             if p.is_file() and not kho.chua_tai_ve(p.stat()):
                 ra += [t for t in _trong_tep(p, d, mon, gia_cu) if hop(t.so)]
         except Exception:  # tệp hỏng, đang khoá: nói ở nhật ký, các nơi khác vẫn tìm
             nhat_ky.log.warning("Không soát được giá trong %s", d, exc_info=True)
-    for d, phu in (_tep_khac(b, [c.strip('"') for c in cum], cac) if ca_tep_khac and viec_khach.con_bot_cu(b) else {}).items():
-        p = goc / d
-        try:
-            if p.is_file() and not kho.chua_tai_ve(st := p.stat()) and st.st_size < TRAN_CO:
-                ra += [replace(t, phu=phu) for t in _trong_tep(p, d, mon, gia_cu) if hop(t.so)]
-        except Exception:
-            nhat_ky.log.warning("Không soát được giá trong %s", d, exc_info=True)
-    for x in _dieu(b, nguoi):
-        dau = f"{x['ten']}: " if x["ten"] else ""
-        ra += [Tim("nho", x["ma"], s, x["chu"], s.a, s.z, " ".join(filter(None, [x["cua"], x["ten"] and f"về {x['ten']}"])), (s.a, s.z)) for s in _mot_dong(x["chu"], mon, dau.rstrip(": ")) if hop(s)]
-    for x in kho.doc(b, "SELECT h.ma, h.hoi, h.dap FROM bk_hoc h JOIN bk_bot k ON k.ma=h.bot WHERE h.bat=1 AND k.xoa=0"):
-        ra += [Tim("hoc", x["ma"], s, x["dap"], s.a, s.z, x["hoi"][:60], (s.a, s.z)) for s in _mot_dong(x["dap"], mon, x["hoi"]) if hop(s)]
     return ra
-
-
-def _dieu(b: str, nguoi: str) -> list[dict]:
-    """Điều đã nhớ của người này, và điều các Quản lý đã dặn về tiệm mà bot cũng đang đọc."""
-    if not viec_khach.con_bot_cu(b):
-        return []
-    ra = {x["ma"]: {**x, "nguoi": nguoi, "cua": ""} for x in tri_nho._song(b, nguoi)}
-    for x in bot_khach._dieu_tiem(b, nguoi) if bot_khach.co_bot(b) else ():
-        if x["loai"] in bot_khach.CHO_KHACH:
-            ra.setdefault(x["ma"], {**x, "cua": f"của {khach._ten_nguoi(x['nguoi'])}" if x["nguoi"] != nguoi else ""})
-    return list(ra.values())
 
 
 # ---------- điều nào đổi, từ bao nhiêu ----------
@@ -500,8 +427,8 @@ def _xet_cho(tim: list[Tim], doi: list[dict], bot: dict[str, bool]) -> list[dict
             if nhieu:
                 ngo = f"giá {nhieu} phần, có khi là giá ưu đãi"
             elif s.gia in d["cu"]:
-                ngo = s.ngo or ("giống đơn hay giấy tờ đã chốt" if t.phu == "chot" else "")
-            elif t.phu or s.ngo or not s.co and s.gia in khac_co:
+                ngo = s.ngo
+            elif s.ngo or not s.co and s.gia in khac_co:
                 continue
             else:
                 ngo = f"đang ghi {_viet(d, s.gia)}, khác số cũ"
@@ -532,7 +459,7 @@ def cac_cho(b: str, nguoi: str, doi: list[dict]) -> list[dict]:
         if d["loai"] == "gia" and d["ten"] not in mon.nhan:
             mon = so_gia.SoMon({**{t: t for t in mon.nhan.values()}, d["nhan"]: d["nhan"]})
     cu = {d["ten"]: {c for x in doi if x["ten"] == d["ten"] for c in x["cu"]} for d in doi if d["loai"] == "gia"}
-    tim = _khap_noi(b, nguoi, mon, cac, set(cu), {d["loai"] for d in doi}, lambda k: cu.get(k, set()), ca_tep_khac=True)
+    tim = _khap_noi(b, nguoi, mon, cac, set(cu), {d["loai"] for d in doi}, lambda k: cu.get(k, set()))
     for d in doi:
         if d["loai"] == "gia":
             d["co_khac"] = [t.so.gia for t in tim if t.so.ten == d["ten"] and t.so.co and t.so.co != d["co"] and t.so.gia not in d["cu"]]
@@ -741,13 +668,6 @@ def ap(b: str, n: dict, cho: list[dict], cau: str, ma: str) -> dict:
         if g["noi"] == "tep":
             theo.setdefault(g["ma"], []).extend(g["tim"])
     lui = {"tep": [x | {"so": _da_ghi(theo[x["duong"]])} for x in _ghi_theo_kip(b, {d: _tep_moi(b, d, ds, cau) for d, ds in theo.items()})], "nho": [], "hoc": []}
-    dieu = {x["ma"]: x for x in _dieu(b, n["ma"])}
-    for noi, m in dict.fromkeys((g["noi"], g["ma"]) for g in cho if g["noi"] != "tep"):
-        tim = [t for g in cho if (g["noi"], g["ma"]) == (noi, m) for t in g["tim"]]
-        cu = dieu[m]["chu"] if noi == "nho" else kho.mot(b, "SELECT dap FROM bk_hoc WHERE ma=?", m)["dap"]
-        moi = _thay_chu(cu, tim)
-        lui[noi].append({"ma": m, "nguoi": dieu[m]["nguoi"] if noi == "nho" else "", "cu": cu, "moi": moi, "so": _da_ghi(tim)})
-        tri_nho.thay(b, dieu[m]["nguoi"], m, tin=ma, chu=moi) if noi == "nho" else kho.sua(b, "bk_hoc", m, dap=moi)
     return lui
 
 

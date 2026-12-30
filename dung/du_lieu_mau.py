@@ -21,7 +21,6 @@ import psutil
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from du_lieu_mau_chu import (  # noqa: E402
     CAU_THAT,
-    CHUYEN_GIA,
     CODE,
     CUA_TOI,
     CUOC,
@@ -37,7 +36,7 @@ from du_lieu_mau_chu import (  # noqa: E402
 )
 
 from zero import kho  # noqa: E402
-from zero.mang import bot_khach, cong_su, don_khach, thu_muc  # noqa: E402
+from zero.mang import bot_khach, don_khach, thu_muc  # noqa: E402
 
 MAT_KHAU = "mat khau thu"  # giá trị thử, chỉ dùng cho Zero thử
 CHU, NGUOI_NHA, TEN_NAO = "Tâm", "Nhi", "Tiệm cà phê Mây"
@@ -276,19 +275,10 @@ def cua_toi(z: Zero) -> None:
             z.goi("POST", f"/api/cua-toi/{ma}/xong")
 
 
-def nguoi_dung_sau_bot(z: Zero) -> str:
-    """Bot khách còn đọc vai và tài liệu ở đây."""
-    c = next(c for c in CHUYEN_GIA if c["ten"] == "Tư vấn khách")
-    ma = cong_su.them(z.bo, c["ten"], c["mo_ta"], c["vai"])
-    for d in c.get("tai_lieu", []):
-        z.goi("POST", f"/api/chuyen-gia/{ma}/tai-lieu", duong=d)
-    return ma
-
-
 # ---------- khách ----------
-def khach(z: Zero, tu_van: str) -> None:
+def khach(z: Zero) -> None:
     kenh = z.goi("POST", "/api/khach/kenh", loai="web", o={"ten_mien": "tiemcaphemay.vn", "loi_chao": "Dạ Mây chào anh chị, anh chị cần em giúp gì ạ?"})
-    bot = z.goi("POST", "/api/bot-khach", ten="Bé Mây", chuyen_gia=tu_van, dat={"shop": TEN_NAO})["ma"]
+    bot = z.goi("POST", "/api/bot-khach", ten="Bé Mây", dat={"shop": TEN_NAO, "viec": "moi"})["ma"]
     kho.sua(z.bo, "bk_bot", bot, xoa=1)  # chưa có bot thì tin khách mẫu không làm Zero đọc ra đơn: đơn mẫu tự ghi ở dưới, khỏi gọi model
     goc, z_khach, cac = f"/s/khung/{kenh['ngoai']}", httpx.Client(base_url=z.http.base_url, timeout=60, trust_env=False), []
 
@@ -437,7 +427,7 @@ def main() -> None:
         z.len(ten, tho, gio=i * 23 % 600 + 1)
     z.goi("POST", "/api/tep/xoa", duong=["Nháp/Bảng giá cũ 2024.csv", "Nháp/Ảnh mờ.jpg", "Nháp/Ghi vội.txt"])
     ghi_chu(z)
-    khach(z, nguoi_dung_sau_bot(z))  # trước khi Nhi vào chung bộ não, để chuông của Nhi không đầy tin khách
+    khach(z)  # trước khi Nhi vào chung bộ não, để chuông của Nhi không đầy tin khách
     z.goi("POST", f"/api/tro-ly/{z.bo}/nguoi", nguoi=nhi, vao=True)
     cuoc = tro_chuyen(z)
     viec(z)

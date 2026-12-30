@@ -2,7 +2,7 @@
 import time
 from datetime import datetime, timedelta
 
-from test_bot_khach import bot, cg, goi_model, kenh_bot, khach_moi, yen  # noqa: F401
+from test_bot_khach import bot, goi_model, kenh_bot, khach_moi, yen, viec_bh  # noqa: F401
 from test_khach import doi, hang, nao  # noqa: F401
 
 import pytest
@@ -16,8 +16,8 @@ DON = '{"tra_loi": "Dạ em ghi lại rồi ạ, tiệm sẽ nhắn xác nhận 
 def test_bot_len_don_nhap_gia_do_code_tra_nguoi_xac_nhan_moi_bao_khach(tam, bot, khach_moi):  # noqa: F811
     bot["bat"]()
     k = khach_moi()
-    k.nhan("Lấy 2 áo thun polo, mình Hoa 0912000111, 5 Hàng Bông, mặc size L đáp: " + DON.replace('"loai"', '"goi_nguoi": "Nhân viên xác nhận đơn", "loai"'))
-    assert not k.san()["zero"]["luu_y"]  # model xin người xác nhận đơn thì không phải là còn thiếu điều gì
+    k.nhan("Lấy 2 áo thun polo, mình Hoa 0912000111, 5 Hàng Bông, mặc size L đáp: " + DON.replace('"loai"', '"goi_nguoi": "", "loai"'))
+    assert not k.san()["zero"]["luu_y"]
     k.duyet()
     c = yen(k, lambda c: c["don"])
     d, = c["don"]
@@ -458,8 +458,8 @@ def test_chon_co_xong_thi_cau_de_san_viet_lai_theo_don(tam, khach_moi, bot):  # 
     tam.goi("POST", f"/api/don-khach/{ma}/chon", mon=0, chon=1)
     assert k.cuoc()["nhap"]["dang_lai"] == "don"
     yen(k, lambda c: not c["nhap"]["dang_lai"])
-    vao = [x for x in goi_model() if "Lấy 2 áo thun đáp" in x["vao"]][-1]["vao"]
-    assert "- 2 Áo thun polo, 250.000đ một cái" in vao.split("# Đơn đang mở")[1]
+    vao = [x for x in goi_model() if "Lấy 2 áo thun đáp" in x["vao"]][-1]["don"]
+    assert "- 2 Áo thun polo, 250.000đ một cái" in vao
     assert kho.mot(k.nao, "SELECT count(*) n FROM bk_luot WHERE cuoc=? AND ket<>'doc'", c["ma"])["n"] == luc + 1
     tam.goi("PATCH", f"/api/don-khach/{ma}", ghi="")  # lưu mà không đổi gì thì câu để yên
     assert not k.cuoc()["nhap"]["dang_lai"]
@@ -471,8 +471,8 @@ def test_model_chep_so_luong_vao_ten_mon_thi_van_la_mon_dang_co(tam, monkeypatch
     import json
 
     async def hoi(*_, **__):
-        return {"ket": "xin", "mon": [{"ten": "3 Muối Mây cỡ lớn", "so_luong": 3}]}
-    monkeypatch.setattr(don_khach.dong_co, "hoi_json", hoi)
+        return {"ket": "xin", "mon": [{"ten": "3 Muối Mây cỡ lớn", "so_luong": 3}]}, set()
+    monkeypatch.setattr(don_khach.luot_khach, "chay", hoi)
     nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     nd = {"mon": [{"ten": "Muối Mây cỡ lớn", "sl": 3, "gia": 45000, "ghi": ""}], "luc": "", "dia_chi": "", "phi": None}
     ra = asyncio.run(don_khach._doc_cau(nao, {"nd": json.dumps(nd), "hua": "", "cuoc": "khong-co", "kieu": "don"}, "ok cảm ơn shop", "khach", None))

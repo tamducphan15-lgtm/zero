@@ -47,6 +47,7 @@ class YeuCau:
     ke: Callable[[], str] | None = None  # kể lại hội thoại, cho máy không còn giữ phiên. Trống là cố ý bắt đầu mới
     l: "object | None" = None  # lượt đang chạy, để hộp công cụ biết hỏi quyền ai
     them: list = field(default_factory=list)  # [(mt.Tool, hàm)] thêm vào hộp công cụ, dùng khi đo khả năng của máy
+    hop: "Callable | None" = None  # hộp công cụ riêng: lượt chỉ có đúng các công cụ trong đó, không tìm trên mạng, và `loi_dan` là toàn bộ lời dẫn. Xem luot_khach
 
 
 _NHAC_TEP, _LENH_DAU = re.compile(r"(?<![\w\u200b])@"), re.compile(r"\A([\s\ufeff]*)/")
@@ -160,7 +161,7 @@ def _lenh_chung(yc: YeuCau, moc: dict, **cai_dat) -> list[str]:
         (yc.tam / ten).write_text(json.dumps(vat, ensure_ascii=False), "utf-8")
     (yc.tam / "loi_dan.txt").write_text(yc.loi_dan, "utf-8")
     return [*lenh_claude(), "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--thinking-display", "summarized", "--setting-sources", "", "--strict-mcp-config", "--mcp-config", str(yc.tam / "mcp.json"),
-            "--append-system-prompt-file", str(yc.tam / "loi_dan.txt"), "--system-prompt-snapshot", "off", "--settings", str(yc.tam / "cai_dat.json"), *([] if yc.them else ["--permission-prompt-tool", "mcp__zero__hoi_quyen"]),  # lúc đo, hộp không có hoi_quyen: Claude Code thấy thiếu là dừng
+            "--system-prompt-file" if yc.hop else "--append-system-prompt-file", str(yc.tam / "loi_dan.txt"), "--system-prompt-snapshot", "off", "--settings", str(yc.tam / "cai_dat.json"), *([] if yc.them or yc.hop else ["--permission-prompt-tool", "mcp__zero__hoi_quyen"]),  # lúc đo, hộp không có hoi_quyen: Claude Code thấy thiếu là dừng
             *(["--model", m] if (m := yc.chon.model or os.environ.get("ZERO_MODEL")) else []), *(["--effort", yc.chon.muc] if yc.chon.muc else []), *(["--resume", yc.phien] if yc.phien else [])]
 
 
@@ -173,7 +174,7 @@ def _lenh_nha(yc: YeuCau) -> list[str]:
     """Claude Code khi trả lời trong thư mục trợ lý: không công cụ sẵn có nào ngoài tìm trên mạng. Tệp, lệnh, web, sổ đều ở hộp của Zero."""
     app = "|".join(re.escape(t) for t in yc.mcp if t != "zero")
     sau = _moc(yc, "moc", app and f"mcp__({app})__.*")
-    return [*_lenh_chung(yc, {"PostToolUse": sau, "PostToolUseFailure": sau}), "--tools", "WebSearch", "--allowedTools", "mcp__zero,WebSearch"]
+    return [*_lenh_chung(yc, {"PostToolUse": sau, "PostToolUseFailure": sau}), *(["--restricted", "--no-session-persistence", "--tools", "", "--allowedTools", "mcp__zero"] if yc.hop else ["--tools", "WebSearch", "--allowedTools", "mcp__zero,WebSearch"])]
 
 
 def _duong_luat(p: Path) -> str:
@@ -354,8 +355,10 @@ def model_khac(model_chinh: str | None) -> str:
 
 
 # ---------- phần chung của các máy khác ----------
-def _hop(yc: YeuCau) -> type:
+def _hop(yc: YeuCau) -> Callable:
     """Hộp công cụ của lượt này: phiên code và bài đo model thì hộp gốc, còn lại là hộp của thư mục trợ lý."""
+    if yc.hop:
+        return yc.hop
     from .hop_cong_cu import Hop
     from .hop_nha import HopNha
     return HopNha if yc.l and not yc.l.ma_nguon else Hop

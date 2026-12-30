@@ -9,14 +9,14 @@ from test_khach import hang, nao, noi  # noqa: F401
 from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import kho
-from zero.mang import bot_khach, gia_moi, thu_muc
+from zero.mang import gia_moi, thu_muc
 
 B, T, V = "/api/bot-khach", "/api/tao-chatbot", "_du-an/ban-hang"
 
 
 def bang_gia(goc, polo: int) -> None:
     s = openpyxl.Workbook()
-    for d in (("Món", "Giá bán", "Giá vốn"), ("Áo thun cotton", 150000, 61300), ("Áo thun polo", polo, 98700)):
+    for d in (("Món", "Giá bán"), ("Áo thun cotton", 150000), ("Áo thun polo", polo)):
         s.active.append(d)
     s.save(goc / V / "_du-lieu/bang-gia.xlsx")
 
@@ -59,15 +59,15 @@ def thay(cau: str) -> str:
     return next(json.dumps(d, ensure_ascii=False) for d in reversed(ds) if cau in d["vao"])
 
 
-def test_bot_doc_nguon_cua_viec_khong_doc_wiki_tri_nho_gia_von_hay_tep_khong_dung(tiem, nao, khach_moi):  # noqa: F811
+def test_bot_doc_nguon_cua_viec_khong_doc_tri_nho_hay_tep_khong_dung(tiem, nao, khach_moi):  # noqa: F811
     k = khach_moi()
     k.nhan("polo sao em, đậu xe đâu đáp: Dạ áo thun polo 250.000đ ạ")
     assert k.san()["chu"] == "Dạ áo thun polo 250.000đ ạ"
     vao = thay("polo sao em, đậu xe đâu")
     assert all(x in vao for x in ("250000", "Nội thành 25.000đ"))
-    assert not any(x in vao for x in ("61300", "98700", "99000", "gửi xe ở hẻm bên"))
-    dan = bot_khach._loi_dan(nao, bot_khach.lay(nao, tiem.bot["ma"]), "rieng", "")
-    assert "Không hứa hoàn tiền." in dan and "Mời khách ghé tiệm thử áo." in dan and "[kho" not in dan and "Phí giao: `" not in dan
+    assert not any(x in vao for x in ("99000", "gửi xe ở hẻm bên"))
+    dan = json.loads(vao)["dan"]
+    assert "Không hứa hoàn tiền." in dan and "Mời khách ghé tiệm thử áo." in dan and '[khoá: cấm "hoàn' not in dan
 
 
 def test_sua_excel_thi_cau_ke_dung_gia_moi(tiem, khach_moi):
@@ -78,6 +78,7 @@ def test_sua_excel_thi_cau_ke_dung_gia_moi(tiem, khach_moi):
     bang_gia(tiem.goc, 270000)
     k.nhan("chắc giá chưa đáp: Dạ áo thun polo 250.000đ ạ")
     assert "250.000" in k.san()["zero"]["xem"]  # giá cũ nay không còn trong tài liệu nên người đọc được nhắc
+    k = khach_moi()
     k.nhan("vậy là đáp: Dạ áo thun polo 270.000đ ạ")
     assert k.san()["zero"]["xem"] == "" and "270000" in thay("vậy là")
     bang_gia(tiem.goc, 250000)
@@ -140,8 +141,8 @@ def test_bao_gia_lech_chi_soat_tep_nguon_cua_viec(tiem, nao):  # noqa: F811
 def test_lap_bot_phai_chon_viec_va_khong_sinh_chuyen_gia(tiem, nao):  # noqa: F811
     truoc = kho.mot(nao, "SELECT count(*) n FROM chuyen_gia")["n"]
     assert "Chọn một việc" in tiem.goi("POST", B, 400, ten="X", dat={"shop": "Y", "viec": "../ngoai"})["loi"]
-    x = tiem.goi("POST", B, ten="Bot mới", chuyen_gia="moi", dat={"shop": "Tiệm", "viec": "moi"})
-    assert x["viec"]["duong"] == V and x["chuyen_gia"] in (None, False)  # đã có việc Bán hàng thì dùng nó
+    x = tiem.goi("POST", B, ten="Bot mới", dat={"shop": "Tiệm", "viec": "moi"})
+    assert x["viec"]["duong"] == V  # đã có việc Bán hàng thì dùng nó
     tiem.goi("DELETE", f"{B}/{x['ma']}")
     assert kho.mot(nao, "SELECT count(*) n FROM chuyen_gia")["n"] == truoc
 
