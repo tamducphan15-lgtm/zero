@@ -3,6 +3,7 @@ import { h, conTrong, thuong, bieu, nut, bieuMau, oNhap, hop, bao, baoLoi } from
 import { goi, lay, laQuanLy } from "./goi.js";
 import { anh } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
+import { mangSang } from "./mang-loi-dan.js";
 
 // Zero hay ghi "làm theo `ban-hang/_skill/bao-gia.md`": người đọc chỉ cần tên tờ đó
 const choDoc = (chu) => chu.replace(/`?(?:[\w.-]+\/)*_(skill|du-lieu|du-an)\/(?:[^\s`\/]+\/)*([^\s`\/]+?)(\.md)?`?(?=[\s.,;)]|$)/g, (_, loai, ten, md) => (loai === "skill" ? `cách làm "${ten.replaceAll("-", " ")}"` : `"${ten}"`));
@@ -74,6 +75,6 @@ export function trangQuyDinh(goc, dau, chi) {
     than.replaceChildren(...nhom.map(([n, ds]) => khoiNhom(n, ds, "the-kinh khoi", h("h2", {}, n.ten))),
       q && !nhom.length ? conTrong("Không có quy định nào khớp.") : q || !sua ? "" : trongNha());
   }
-  goc.append(...(chi ? [] : [h("div", { class: "kd-dau" }, oTim)]), than);
+  goc.append(...(chi ? [] : [h("div", { class: "kd-dau" }, oTim, sua && nut("Mang từ ChatGPT, Claude", () => mangSang(nap), { bt: "nhap_vao" }))]), than);
   ve(dau);
 }

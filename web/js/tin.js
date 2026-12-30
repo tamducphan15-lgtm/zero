@@ -15,6 +15,7 @@ import { ngayGio } from "./ngay-gio.js";
 import { hinhTheoTen, ungDungCua, tenMay } from "./hinh-ung-dung.js";
 import { laQuanLy } from "./goi.js";
 import { oLoiGui, quenLoiSua } from "./the-gui.js";
+import { nutWord } from "./luu-word.js";
 
 NET.dong_ho = "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2";
 NET.chua_dung = "M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"; // ngón tay chỉ xuống, bộ Lucide
@@ -524,7 +525,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
         if (!oKiem.firstChild) oKiem.append(veKiem(k));
         dauKiem.setAttribute("aria-expanded", String(!oKiem.hidden));
       } }, bieu(k.ket_qua === "dat" || k.ket_qua === "da_sua" ? "xong" : tuDung ? "dung" : "canh_bao", 14), tuDung ? `${Anh()} đã dừng soát` : k.ket_qua === "da_sua" && k.sua?.length ? `Đã sửa ${k.sua.length} chỗ` : DAU_KIEM[k.ket_qua]);
-      con.push(h("div", { class: "tin-nut" }, dich && nutChep(), !viec.chiXem && [tin.trang_thai !== "loi" && sua, tin.trang_thai !== "loi" && viec.laiDuoc?.(tin) && nutHinh("thu_lai", "Trả lời lại", () => viec.traLoiLai(tin), { class: "nho-hinh nut-lai", title: "Trả lời lại câu này, câu cũ vẫn xem lại được" }), tin.chu && nutBaCham(tin, viec, () => { if (!el.querySelector(".o-sua")) moSua(sua); }, gop.nutTin.map((f) => f(tin, viec)).filter(Boolean))], h("span", { class: "day" }), dauKiem, viec.chiXem && h("time", {}, ngayGio(tin.luc))), oKiem, ...(viec.chiXem ? [] : gop.duoiTin.map((f) => f(tin, viec)).filter(Boolean)), ...(tin.hoi_luu ? [hoiLuu(tin.hoi_luu)] : []));
+      con.push(h("div", { class: "tin-nut" }, dich && nutChep(), dich && !viec.chiXem && tin.trang_thai !== "loi" && nutWord(tin, (duong) => theCua({ duong, moi: true }).xong({})), !viec.chiXem && [tin.trang_thai !== "loi" && sua, tin.trang_thai !== "loi" && viec.laiDuoc?.(tin) && nutHinh("thu_lai", "Trả lời lại", () => viec.traLoiLai(tin), { class: "nho-hinh nut-lai", title: "Trả lời lại câu này, câu cũ vẫn xem lại được" }), tin.chu && nutBaCham(tin, viec, () => { if (!el.querySelector(".o-sua")) moSua(sua); }, gop.nutTin.map((f) => f(tin, viec)).filter(Boolean))], h("span", { class: "day" }), dauKiem, viec.chiXem && h("time", {}, ngayGio(tin.luc))), oKiem, ...(viec.chiXem ? [] : gop.duoiTin.map((f) => f(tin, viec)).filter(Boolean)), ...(tin.hoi_luu ? [hoiLuu(tin.hoi_luu)] : []));
     }
     oDuoi.replaceChildren(...con);
   }

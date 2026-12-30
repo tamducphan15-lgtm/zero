@@ -36,6 +36,7 @@ CLAUDE = [{"ma": "claude-opus-5-6", "ten": "Opus 5.6", "nghia": "nghĩ sâu, cho
           {"ma": "claude-fable-5-2", "ten": "Fable 5.2", "nghia": "giỏi nhất, chậm và tốn nhất"}]
 SAN = {"claude": (1, ""), "chatgpt": (1, ""), "claude_api": (0, CLAUDE[0]["ma"]), "openrouter": (0, "")}  # bật sẵn không, model đầu tiên
 MUC = ("", "low", "medium", "high", "xhigh", "max")
+BAC = {"low": "nhanh", "high": "ky", "xhigh": "ky", "max": "ky"}  # ba bậc người dùng chọn cho một cuộc; mức còn lại là "vua"
 MAC_DINH = {"muc": "high", "nang": ""}  # đo 24/12/2026: mức cao không chậm hơn mức sẵn có, cả Claude lẫn ChatGPT
 CAN_KHOA = ("claude_api", "openrouter")
 NGHI = {"hết lượt": 300}  # giây bỏ qua một máy vừa nghỉ, để câu sau khỏi mất công thử lại nó
@@ -175,7 +176,7 @@ async def _du_suc(chon: Chon, viec: str) -> bool:
 
 # ---------- xếp máy cho từng việc ----------
 async def lan_luot(l):
-    ds, muc = await _theo_cuoc(l, cac_may(l.bo_nao)), _dat(l.bo_nao, "muc")
+    ds, muc = await _theo_cuoc(l, cac_may(l.bo_nao)), _muc_cuoc(l)
     chinh, nang = ds[0], l.goc.nen
     nghi, da_phat = _dang_nghi(l.bo_nao, chinh["may"], chinh["model"]), False
     if l.thoai and l.chuyen != "roi" and not nghi:
@@ -194,6 +195,13 @@ async def lan_luot(l):
             yield _chon(h, muc, f"{_ten_nghi(l.bo_nao, chinh)} {nghi or 'chưa trả lời được'} nên {'việc' if nang else 'câu'} này {ten} {'làm' if nang else 'trả lời'}.")
     if not da_phat:
         yield _chon(chinh, muc)
+
+
+def _muc_cuoc(l) -> str:
+    """Mức suy luận của lượt: người hỏi chọn Nhanh, Vừa, Kỹ cho cuộc này, không thì theo trợ lý. Kỹ không hạ mức trợ lý đang đặt cao hơn."""
+    nha = _dat(l.bo_nao, "muc")
+    chon = json.loads(l.goc.hoi["vet"]).get("trang", {}).get("muc") if l.goc.hoi else None
+    return nha if chon == "ky" and BAC.get(nha) == "ky" else {"nhanh": "low", "vua": "medium", "ky": "high"}.get(chon, nha)
 
 
 async def _theo_cuoc(l, ds: list[dict]) -> list[dict]:
@@ -289,8 +297,8 @@ def _cua_tin(ma: str, _: dict = Depends(ai), b: str = Depends(bo)) -> dict:
 
 @router.get("/api/model/cuoc")
 async def _cho_cuoc(_: dict = Depends(ai), b: str = Depends(bo)) -> list[dict]:
-    """`dang`: tên model đang trả lời khi cuộc này theo trợ lý, chỉ có ở máy đứng đầu."""
-    return [{"may": h["may"], "ten": TEN[h["may"]], "model": await _cac_model(h), **({} if i else {"dang": await _ten_dang(b, h)})} for i, h in enumerate(cac_may(b)) if not i or h["bat"]]
+    """`dang`, `muc`: tên model và bậc suy luận khi cuộc này theo trợ lý, chỉ có ở máy đứng đầu."""
+    return [{"may": h["may"], "ten": TEN[h["may"]], "model": await _cac_model(h), **({} if i else {"dang": await _ten_dang(b, h), "muc": BAC.get(_dat(b, "muc"), "vua")})} for i, h in enumerate(cac_may(b)) if not i or h["bat"]]
 
 
 async def _du_phong(bo_nao: str, ds: list[dict]):

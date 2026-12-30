@@ -169,7 +169,7 @@ def test_duoi_cau_tra_loi_chi_mot_hang_vai_nut_con_lai_sau_ba_cham(p, rong, cao)
     hoi(p, "noi Xin chào.")
     hang = p.locator(".zero .tin-nut")
     expect(hang).to_be_visible()
-    assert hang.locator("button:visible").count() <= 4 and hang.bounding_box()["height"] < 50
+    assert hang.locator("button:visible").count() <= 5 and hang.bounding_box()["height"] < 50
     ba_cham = p.get_by_role("button", name="Việc khác với câu này")
     ba_cham.click()
     don = p.get_by_role("menu", name="Việc khác với câu này")

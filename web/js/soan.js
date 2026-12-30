@@ -4,6 +4,7 @@ import { dayTep, tenTep } from "./goi.js";
 import { gop } from "./mang.js";
 import { thucDon } from "./tep/xem.js";
 import { bangUngDung, docUngDung } from "./soan-ung-dung.js";
+import { cacLenh, napCachLam } from "./lenh-cach-lam.js";
 
 const chamTay = matchMedia("(hover: none) and (pointer: coarse)"), hep = matchMedia("(max-width: 860px)");
 const DAN_DAI = 1500, DAN_DONG = 25; // dán quá chừng này chữ, chừng này dòng thì thành thẻ
@@ -75,7 +76,7 @@ export function taoSoan(viec) {
   async function gui() {
     if (nutGui.disabled) return;
     const chu = o.value.trim(), gom = tep, khoaCu = khoa, danCu = dan, trichCu = trich, noi = !cach.hidden && cach.querySelector(":checked").value === "noi";
-    const lenh = /^\/([a-z-]+)(?:\s+([\s\S]*))?$/.exec(chu), co = lenh && gop.lenh.find((l) => l.ma === lenh[1] || l.cu === lenh[1]);
+    const lenh = /^\/([a-z0-9-]+)(?:\s+([\s\S]*))?$/.exec(chu), co = lenh && cacLenh().find((l) => l.ma === lenh[1] || l.cu === lenh[1]);
     if (co) {
       o.value = ""; if (co.nhanTep) { tep = []; dan = []; } dong(); luu(); ve();
       try { await co.chay(ra, co.nhanTep ? kemDan(lenh[2] || "", danCu) : lenh[2] || "", co.nhanTep ? gom.filter((t) => t.duong_dan).map((t) => t.duong_dan) : []); } catch (e) { if (!o.value) { ra.dien(chu); tep = gom; dan = danCu; luu(); ve(); } baoLoi(e); }
@@ -96,12 +97,22 @@ export function taoSoan(viec) {
   let khop = [], viTri = 0;
   const dong = () => { bang.hidden = true; khop = []; };
   const lay_ = (l) => { dong(); if (l.goi) ra.dien(`/${l.ma} `); else { o.value = "/" + l.ma; gui(); } };
-  const veBang = () => { bang.hidden = !khop.length; bang.replaceChildren(...khop.map((l, i) => h("li", { role: "option", "aria-selected": String(i === viTri), onpointerdown: (e) => { e.preventDefault(); lay_(l); } }, h("strong", {}, "/" + l.ma), h("span", {}, l.ten, l.goi && h("span", { class: "nho" }, " " + l.goi))))); bang.children[viTri]?.scrollIntoView({ block: "nearest" }); };
-  o.addEventListener("input", () => {
-    const m = /^\/([^\s/]{0,20})$/.exec(o.value), q = m && thuong(m[1]);
-    viTri = 0; khop = m ? gop.lenh.filter((l) => l.ma.startsWith(q) || l.cu?.startsWith(q) || q.length > 1 && thuong(l.ten).includes(q)) : [];
+  const muc = (l, i) => h("li", { role: "option", "aria-selected": String(i === viTri), onpointerdown: (e) => { e.preventDefault(); lay_(l); } },
+    l.cachLam ? [h("strong", { class: "bl-cach" }, l.ten), h("span", { class: "nho" }, l.khi)] : [h("strong", {}, "/" + l.ma), h("span", {}, l.ten, l.goi && h("span", { class: "nho" }, " " + l.goi))]);
+  const veBang = () => {
+    const dau = (chu) => khop.some((l) => l.cachLam) && h("li", { role: "presentation", class: "bl-nhom" }, chu);
+    bang.hidden = !khop.length;
+    bang.replaceChildren(...khop.flatMap((l, i) => [(!i || !!khop[i - 1].cachLam !== !!l.cachLam) && dau(l.cachLam ? "Cách làm của trợ lý" : "Lệnh"), muc(l, i)]).filter(Boolean));
+    const r = the.getBoundingClientRect(), xuong = innerHeight - r.bottom > r.top; // màn chào: ô soạn đứng giữa màn, phía nào rộng hơn thì mở về phía đó
+    bang.classList.toggle("xuong", xuong); bang.style.maxHeight = Math.min(380, (xuong ? innerHeight - r.bottom : r.top) - 24) + "px";
+    bang.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+  };
+  const timLenh = () => {
+    const m = /^\/([^\s/]{0,40})$/.exec(o.value), q = m && thuong(m[1]);
+    viTri = 0; khop = m ? cacLenh().filter((l) => l.ma.startsWith(q) || l.cu?.startsWith(q) || q.length > 1 && thuong(l.ten).includes(q)) : [];
     veBang();
-  });
+  };
+  o.addEventListener("input", () => { timLenh(); if (o.value === "/") napCachLam().then((moi) => { if (moi && document.activeElement === o) timLenh(); }); });
   o.addEventListener("keydown", (e) => {
     if (bang.hidden || e.isComposing) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { viTri = (viTri + (e.key === "ArrowDown" ? 1 : khop.length - 1)) % khop.length; veBang(); } else if (e.key === "Enter" || e.key === "Tab") lay_(khop[viTri]); else if (e.key === "Escape") dong(); else return;
@@ -135,7 +146,7 @@ export function taoSoan(viec) {
       this.doiKhoa(k, true);
       let n = {};
       try { n = JSON.parse(localStorage.getItem(khoa)) || {}; } catch { /* nháp hỏng thì bỏ */ }
-      o.value = n.chu || ""; tep = (n.tep || []).map((d) => ({ ten: tenTep(d), duong_dan: d })); dan = n.dan || []; trich = n.trich || ""; boGoiY(); dong();
+      o.value = n.chu || ""; if (o.value[0] === "/") napCachLam(); tep = (n.tep || []).map((d) => ({ ten: tenTep(d), duong_dan: d })); dan = n.dan || []; trich = n.trich || ""; boGoiY(); dong();
       ve();
       if (!chamTay.matches) o.focus();
     },

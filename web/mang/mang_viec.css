@@ -37,3 +37,12 @@
 .mv-so .nho { margin-left: 8px; }
 .qd-dong.tat strong { color: var(--chu-mo); }
 .ud-dau > div > .hang + :is(h1, h2) { margin-top: var(--space-6); }
+
+/* mang lời dặn từ ứng dụng khác sang */
+.mld-buoc { display: grid; gap: var(--space-8); }
+.mld-buoc blockquote { margin: 0; padding: var(--space-10) var(--space-14); background: var(--mat-re); border-radius: var(--bo-10); font-size: var(--fs-14); color: var(--chu-phu); }
+.mld-ds { max-height: 45vh; overflow-y: auto; border-block: 1px solid var(--ke); }
+.mld-ds .o-chon { align-items: flex-start; padding: var(--space-8) 0; font-weight: var(--fw-400); }
+.mld-ds .o-chon + .o-chon { border-top: 1px solid var(--ke); }
+.mld-ds .o-chon input { flex: none; margin-top: 3px; }
+.mld-ds .o-chon span { min-width: 0; overflow-wrap: anywhere; }

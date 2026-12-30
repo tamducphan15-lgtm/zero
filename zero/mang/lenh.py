@@ -2,13 +2,14 @@
 import io
 import json
 from datetime import datetime
+from pathlib import Path
 
 from fastapi import APIRouter, Depends
 
-from .. import dong_co, hoi_thoai, kho, luot, nhat_ky
+from .. import dong_co, hoi_thoai, hop_nha, kho, luot, nhat_ky
 from ..duong import ai, bo
 from ..loi import Loi
-from . import tro_chuyen
+from . import thu_muc, tro_chuyen
 
 router = APIRouter()
 LAM_THEO = "Làm theo kế hoạch này"
@@ -23,7 +24,17 @@ def _lenh(l) -> dict:
     return (json.loads(l.hoi["vet"]).get("trang") or {}).get("lenh") or {} if l.hoi else {}
 
 
+def _cach_lam(l, duong: str) -> str:
+    """Người dùng gõ / rồi chọn một cách làm của trợ lý."""
+    p = hop_nha.that(thu_muc.nha(l.bo_nao), duong)
+    if "_skill" not in Path(duong).parts or p.suffix.lower() != ".md" or not p.is_file():
+        return "[Cách làm người dùng vừa chọn không còn trong thư mục. Nói cho họ biết trước khi làm.]\n"
+    return f"[Người dùng chọn cách làm `{duong}` cho việc này. Mở tệp đó đọc hết rồi làm theo.]\n"
+
+
 def kem_cau(l) -> str:
+    if duong := _lenh(l).get("cach_lam"):
+        return _cach_lam(l, str(duong))
     if _lenh(l).get("ma") != "plan":
         return ""
     l.quyen = "doc"

@@ -443,6 +443,10 @@ th[aria-sort="ascending"] .xep-cot svg { transform: rotate(180deg); }
 .soan-the { max-width: var(--cot-doc); margin: 0 auto; padding: var(--space-14); background: var(--mat); border: 1px solid var(--ke); border-radius: var(--bo-20); box-shadow: var(--bong-noi); cursor: text; transition: border-color var(--nhanh); }
 .bang-lenh li { display: flex; gap: var(--space-10); align-items: baseline; }
 .bang-lenh strong { flex: none; min-width: 88px; font: var(--fw-600) var(--fs-14) var(--mono); color: var(--accent-ink); }
+.soan .bang-lenh { max-width: var(--cot-doc); width: calc(100% - 2 * var(--space-18)); margin-inline: auto; overflow-y: auto; }
+.soan .bang-lenh.xuong { top: 100%; bottom: auto; margin-top: var(--space-6); }
+.bang-lenh .bl-cach { max-width: 60%; font-family: inherit; color: var(--chu); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bang-lenh li.bl-nhom { min-height: 0; padding-top: var(--space-8); background: none; font-size: var(--fs-12); color: var(--chu-mo); cursor: default; }
 .soan-trich { display: flex; align-items: center; gap: var(--space-8); margin-bottom: var(--space-8); padding: 2px 2px 2px var(--space-10); background: var(--mat-re); border-radius: var(--bo-10); font-size: var(--fs-14); color: var(--chu-phu); cursor: default; }
 .soan-trich span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .soan-trich svg { flex: none; }
@@ -468,6 +472,8 @@ th[aria-sort="ascending"] .xep-cot svg { transform: rotate(180deg); }
 @container (max-width: 11em) { .soan-phim { display: none; } }
 .soan-model { display: inline-flex; align-items: center; gap: var(--space-4); min-width: 0; min-height: 32px; padding: 0 var(--space-8); background: none; border: 0; border-radius: var(--bo-8); color: var(--chu-phu); font-size: var(--fs-14); white-space: nowrap; }
 .soan-model span { min-width: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.soan-model .sm-muc { flex: none; }
+.soan-model .sm-muc:not(:empty)::before { content: "· "; }
 .soan-model svg { flex: none; color: var(--chu-mo); }
 .soan-model:is(:hover, [aria-expanded=true]) { background: var(--mat-re); color: var(--chu); }
 .soan-model.co-model { color: var(--nhan-chu); }
@@ -476,6 +482,13 @@ th[aria-sort="ascending"] .xep-cot svg { transform: rotate(180deg); }
 .don-model small { display: block; color: var(--chu-mo); }
 .don-model svg { flex: none; color: var(--nhan); }
 .don-model > p { min-height: 0; padding-top: var(--space-10); font-size: var(--fs-12); color: var(--chu-mo); pointer-events: none; }
+.don-model > .dm-muc { display: flex; align-items: center; gap: var(--space-10); min-height: 0; padding-block: var(--space-6); }
+.don-model > .dm-muc:hover { background: none; }
+.dm-muc > span { font-size: var(--fs-14); }
+.dm-muc > div { display: flex; flex: 1; gap: 2px; padding: 3px; background: var(--mat-re); border-radius: var(--bo-10); }
+.dm-muc button { flex: 1; min-height: 32px; background: none; border: 0; border-radius: var(--bo-8); font-size: var(--fs-14); color: var(--chu-phu); cursor: pointer; }
+.dm-muc button:hover { color: var(--chu); }
+.dm-muc [aria-checked=true] { background: var(--mat); color: var(--chu); font-weight: var(--fw-500); box-shadow: 0 0 0 1px var(--ke); }
 .don-model > a { margin-top: var(--space-4); border-top: 1px solid var(--ke); border-radius: 0 0 var(--bo-8) var(--bo-8); color: var(--chu-phu); font-size: var(--fs-14); }
 .don-model > a svg { color: var(--chu-mo); }
 .nut-gui { width: 32px; height: 32px; min-height: 0; margin-left: var(--space-4); border-radius: 50%; }
@@ -518,6 +531,7 @@ th[aria-sort="ascending"] .xep-cot svg { transform: rotate(180deg); }
   .soan-nut > .tron { margin-left: calc(-1 * var(--space-12)); }
   .soan-nut .tron, .nut-gui { width: 44px; height: 44px; }
   .soan-model { min-height: 44px; }
+  .dm-muc button { min-height: 44px; }
   .soan-model span { max-width: 130px; }
   .soan-nut .nut-gui { margin: 0; background: none; position: relative; isolation: isolate; }
   .nut-gui::before { content: ""; position: absolute; inset: 5px; z-index: -1; border-radius: 50%; background: var(--nut); }
