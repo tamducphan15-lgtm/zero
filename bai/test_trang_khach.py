@@ -7,6 +7,7 @@ from urllib.parse import quote
 
 import pytest
 from playwright.sync_api import expect
+from test_khach import noi
 from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import kho
@@ -17,7 +18,7 @@ from zero.mang import don_khach, khach
 def lan(tam, dia_chi):
     """Một khách tên Lan vừa nhắn qua khung chat website, kèm một đơn nháp."""
     import httpx
-    k = tam.goi("POST", "/api/khach/kenh", loai="web", o={"ten_mien": "tiembanh.vn", "loi_chao": "Dạ em chào anh chị"})
+    k = noi(tam, "web", ten_mien="tiembanh.vn", loi_chao="Dạ em chào anh chị")
     nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     web = httpx.Client(base_url=f"{dia_chi}/s/khung/{k['ngoai']}")
     web.headers["X-Phien"] = web.post("/vao").json()["phien"]

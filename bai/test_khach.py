@@ -32,10 +32,18 @@ def hang():
 
 @pytest.fixture(scope="module")
 def nao(tam) -> str:
-    return tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    return la_khach(tam)
+
+
+def la_khach(k) -> str:
+    """Trợ lý đang mở của người này thành loại trả lời khách: kênh và bot khách chỉ nối được ở đó."""
+    b = k.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+    kho.ghi("", "UPDATE bo_nao SET loai='khach' WHERE ma=?", b)
+    return b
 
 
 def noi(k, loai: str, ma: int = 200, **o) -> dict:
+    la_khach(k)
     return k.goi("POST", "/api/khach/kenh", ma, loai=loai, o=o)
 
 
@@ -372,7 +380,7 @@ def test_bo_nao_khac_khong_thay_khong_dung_duoc(tam, nhi, fb, hang):
     nhi.goi("PATCH", f"/api/khach/ho-so/{c['khach']}", 404, ten="x")
     nhi.goi("DELETE", f"/api/khach/kenh/{fb['ma']}", 404)
     assert "mành tre" not in nhi.hoi('zero xem_khach {"tim": "mành"}')["chu"]
-    assert "bộ não khác" in nhi.goi("POST", "/api/khach/kenh", 409, loai="messenger", o={"trang": "101", "token": "EAA-dung", "bi_mat_app": "app-mat"})["loi"]
+    assert "bộ não khác" in noi(nhi, "messenger", 409, trang="101", token="EAA-dung", bi_mat_app="app-mat")["loi"]
 
 
 def test_go_kenh_la_quen_khoa_noi_lai_thi_cuoc_cu_con(tam, hang, nao):

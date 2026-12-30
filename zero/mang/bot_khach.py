@@ -723,6 +723,8 @@ def ra(b: str, x: dict) -> dict:
 
 
 def _chuan(b: str, t: dict, cu: dict | None) -> dict:
+    if not cu:
+        khach.chi_tro_ly_khach(b)
     cot, d = {}, dict(cu["dat"] if cu else MAC_DINH)
     if t.get("ten") is not None or not cu:
         cot["ten"] = str(t.get("ten") or "").strip()[:60]
@@ -793,6 +795,7 @@ def _xoa(ma: str, b: str = Depends(bo)):
 
 @router.post("/{ma}/lay-lai", dependencies=[Depends(cong_su.quan)])
 def _lay_lai(ma: str, b: str = Depends(bo)):
+    khach.chi_tro_ly_khach(b)
     kho.sua(b, "bk_bot", ma, xoa=0)
     return ra(b, lay(b, ma))
 

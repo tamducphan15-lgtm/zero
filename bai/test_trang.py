@@ -420,7 +420,8 @@ DE = """() => { const lv = document.querySelector(".lv"), r = lv.querySelector("
 @pytest.fixture(scope="module")
 def cuoc_khach(tam, dia_chi) -> str:
     """Một khách nhắn qua khung chat website: Hộp thư hiện đủ ba cột."""
-    k = tam.goi("POST", "/api/khach/kenh", loai="web", o={"ten_mien": "tiembanh.vn", "loi_chao": "Dạ em chào anh chị"})
+    from test_khach import noi  # tệp đó cần tệp này
+    k = noi(tam, "web", ten_mien="tiembanh.vn", loi_chao="Dạ em chào anh chị")
     with httpx.Client(base_url=f"{dia_chi}/s/khung/{k['ngoai']}") as web:
         web.headers["X-Phien"] = web.post("/vao").json()["phien"]
         web.post("/tin", json={"chu": "Cho mình hai hộp bông lan", "ma_tin": "a1b2c3"}).raise_for_status()

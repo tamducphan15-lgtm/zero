@@ -285,6 +285,7 @@ try:
         except httpx.HTTPError:
             time.sleep(0.5)
     b = goi("POST", "/lan-dau", ten="Tâm", mat_khau=MK, ten_bo_nao="Tiệm cà phê Mây")["bo_nao"][0]["ma"]
+    sqlite3.connect(THU / "du-lieu" / "he_thong.db", timeout=20, isolation_level=None).execute("UPDATE bo_nao SET loai='khach'")
     viec = goi("POST", "/mang-viec", ten="Bán hàng", khi_nao="trả lời khách")["duong"]
     CHU.put("/api/tep/len", params={"duong": f"{viec}/_du-lieu/Bảng giá.md", "thay": True}, content=GIA.encode()).raise_for_status()
     SO = sqlite3.connect(THU / "du-lieu" / "bo_nao" / b / "so.db", timeout=20, check_same_thread=False, isolation_level=None)

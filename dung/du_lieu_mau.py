@@ -277,6 +277,7 @@ def cua_toi(z: Zero) -> None:
 
 # ---------- khách ----------
 def khach(z: Zero) -> None:
+    kho.sua("", "bo_nao", z.bo, loai="khach")  # khách mẫu nằm chung trợ lý như bản trước, lần mở Zero sau thì tự dời sang trợ lý khách riêng
     kenh = z.goi("POST", "/api/khach/kenh", loai="web", o={"ten_mien": "tiemcaphemay.vn", "loi_chao": "Dạ Mây chào anh chị, anh chị cần em giúp gì ạ?"})
     bot = z.goi("POST", "/api/bot-khach", ten="Bé Mây", dat={"shop": TEN_NAO, "viec": "moi"})["ma"]
     kho.sua(z.bo, "bk_bot", bot, xoa=1)  # chưa có bot thì tin khách mẫu không làm Zero đọc ra đơn: đơn mẫu tự ghi ở dưới, khỏi gọi model
@@ -328,6 +329,7 @@ def khach(z: Zero) -> None:
         kho.them(z.bo, "bk_luot", bot=bot, cuoc=ma, ket="ho", model="sonnet", ms=3_500, tien=0.008, luc=luc(k["gio"]))
     kho.sua(z.bo, "bk_bot", bot, xoa=0)
     z.goi("PATCH", f"/api/bot-khach/{bot}", kenh=[kenh["ma"]], che_do="soan")
+    kho.sua("", "bo_nao", z.bo, loai="nha")
 
 
 # ---------- kiến thức ----------

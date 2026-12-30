@@ -3,6 +3,7 @@ import re
 
 import pytest
 from playwright.sync_api import expect
+from test_khach import noi
 from test_trang import p, trinh_duyet, vien  # noqa: F401
 
 from zero import kho
@@ -256,7 +257,7 @@ def test_ctrl_k_tim_ra_tung_the_cua_khach_va_hop_thu_thang_mep_voi_hang_the(p, t
     trai = "document.querySelector('.kh-tab').getBoundingClientRect().left"
     p.wait_for_function("document.querySelector('.ben').getBoundingClientRect().width === (document.body.classList.contains('thu-ben') ? 52 : 288)")  # thanh bên trượt xong
     cu = p.evaluate(trai)
-    k = tam.goi("POST", "/api/khach/kenh", loai="web", o={"ten_mien": "tiembanh.vn", "loi_chao": "Dạ em chào"})
+    k = noi(tam, "web", ten_mien="tiembanh.vn", loi_chao="Dạ em chào")
     p.goto("/#/khach")
     expect(p.locator(".kh")).to_be_visible()
     lech = p.evaluate("(() => { const a = document.querySelector('.kh').getBoundingClientRect(), b = document.querySelector('.kh-the').getBoundingClientRect(); return [a.left - b.left, a.right - b.right, a.width]; })()")

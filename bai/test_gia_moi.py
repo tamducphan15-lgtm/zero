@@ -7,6 +7,7 @@ import openpyxl
 import pytest
 from docx import Document
 from openpyxl.styles import Font, PatternFill
+from test_khach import nao  # noqa: F401
 from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import kho, so_gia
@@ -83,11 +84,6 @@ def _word() -> bytes:
     q.add_run("000 đ một ly.")
     d.save(ra)
     return ra.getvalue()
-
-
-@pytest.fixture(scope="module")
-def nao(tam) -> str:
-    return tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
 
 
 @pytest.fixture

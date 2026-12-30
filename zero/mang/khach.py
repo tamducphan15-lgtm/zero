@@ -164,10 +164,17 @@ def kenh_ra(b: str, h: dict) -> dict:
             "ngoai_duoc": k.nhan == "hoi" or cach == "mien"}  # Tailscale chỉ thiết bị của người nhà vào được, khách và máy chủ của hãng thì không
 
 
+def chi_tro_ly_khach(b: str) -> None:
+    """Người lạ chỉ được nối vào trợ lý lập riêng cho họ: ở đó không có chuyện nào của người trong nhà để hỏi ra."""
+    if kho.mot("", "SELECT loai FROM bo_nao WHERE ma=?", b)["loai"] != "khach":
+        raise Loi("Kênh và bot khách chỉ ở trợ lý trả lời khách.", "Tạo một trợ lý, chọn Trả lời khách, rồi nối kênh ở đó.", 409)
+
+
 async def noi_kenh(b: str, loai: str, o: dict, ma: str = "", them: dict | None = None) -> dict:
     """Nối một tài khoản mới, hay thay khoá của tài khoản đang có. Gọi thử trước, hỏng thì không ghi gì. `them`: thứ hãng vừa cấp mà người không phải điền."""
     if not (k := cac_kenh().get(loai)):
         raise Loi("Không có loại kênh này.", ma=404)
+    chi_tro_ly_khach(b)
     cu = _lay_kenh(b, ma) if ma else None
     bi_mat = {t: str(o.get(t) or "").strip() for t, *_ in k.o}
     if thieu := [nhan for t, nhan, _ in k.o if not bi_mat[t] and t not in k.tuy_o]:

@@ -87,6 +87,7 @@ def _them_tep(duong: str = can(), b: str = Depends(bo)):
 @router.post("/bot", dependencies=[Depends(cong_su.quan)])
 def _tao_mot_mach(t: dict = Body(), b: str = Depends(bo)):
     """Bước 2: từ mấy ô về tiệm thành một tệp thông tin và một bot đọc tệp đó. Quay lại sửa thì ghi đè đúng tệp và bot đó. Tệp chỉ có chữ người vừa viết cho khách đọc."""
+    khach.chi_tro_ly_khach(b)
     dang, shop = khach.dat(b, "tao_bot") or {}, str(t.get("shop") or "").strip()[:80]
     dien = {k: str(t.get(k) or "").strip()[:6000 if k == "ban" else 1000] for k, _ in O_TIEM}
     if not shop:

@@ -7,6 +7,7 @@ import json
 import os
 import secrets
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -115,6 +116,7 @@ try:
             return None
     doi(mo_duoc)
     b = goi("POST", "/lan-dau", ten="Tâm", mat_khau=MK, ten_bo_nao="Tiệm May Lan")["bo_nao"][0]["ma"]
+    sqlite3.connect(THU / "du-lieu" / "he_thong.db", timeout=20, isolation_level=None).execute("UPDATE bo_nao SET loai='khach'")
     NHA = THU / "du-lieu" / "tro-ly" / b
     assert goi("POST", "/mang-viec", ten="Bán hàng", khi_nao="trả lời khách, báo giá")["duong"] == VIEC
     (NHA / "cong-viec" / VIEC / "_du-lieu").mkdir(exist_ok=True)
