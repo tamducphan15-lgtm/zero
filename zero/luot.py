@@ -15,7 +15,8 @@ from typing import NamedTuple
 
 from . import bao, cong_ung_dung, dich_nghi, dong_co, gan_harness, hoi_thoai, ket_noi, kho, khoa, kiem_khach, loi_dan, mang, may, nhat_ky, quyen, sinh_tep, telegram, theo_lich, vet, vong
 from .loi import Loi
-from .mang import cong_su, the_gui, thu_muc
+from .nguoi import la_quan_ly
+from .mang import the_gui, thu_muc
 from .xung_ho import anh
 
 cong = may.cong()
@@ -59,7 +60,6 @@ class Hien(NamedTuple):
 
 
 class Luot:
-    thu = trong_phong = False  # mảng khách còn hỏi tới, bỏ khi mảng đó thôi hỏi
 
     def __init__(self, bo_nao: str, nguoi: dict, hoi_thoai: str, ma: str, hoi: dict, lan: str | None = None, tg: dict | None = None, thoai: bool = False, cha: "Luot | None" = None):
         self.bo_nao, self.nguoi, self.hoi_thoai, self.ma = bo_nao, nguoi, hoi_thoai, ma
@@ -597,7 +597,7 @@ CHE_KIN = "Zero đọc nhưng không hiện ở đây vì có chuyện riêng c�
 def _che_kin(l: Luot, ma: str, ket) -> object:
     """Người hỏi không quản bộ não này mà bước vừa đọc ra chuyện riêng: giữ lại, đợi xem câu trả lời có kể chuyện đó không (`_mo_kin`). Trước đây câu trả lời từ chối khéo mà bấm vào bước là đọc được hết."""
     chu = ket if isinstance(ket, str) else json.dumps(ket, ensure_ascii=False)
-    if cong_su.la_quan_ly(l.bo_nao, l.nguoi) or not (kiem_khach.chuyen_kin(chu) or kiem_khach.chuyen_trong_nha(chu)):
+    if la_quan_ly(l.bo_nao, l.nguoi) or not (kiem_khach.chuyen_kin(chu) or kiem_khach.chuyen_trong_nha(chu)):
         return ket
     l.kin[ma] = ket
     return CHE_KIN
@@ -839,7 +839,7 @@ async def bam(bo_nao: str, nguoi: dict, ma: str, dong_y: bool, tg: dict | None =
             break
         await asyncio.sleep(0)
     t = the_cua(bo_nao, nguoi["ma"], ma)
-    if luon and not (dong_y and t["luon"] == "duoc" and cong_su.la_quan_ly(bo_nao, nguoi)):
+    if luon and not (dong_y and t["luon"] == "duoc" and la_quan_ly(bo_nao, nguoi)):
         raise Loi("Việc này không bỏ hỏi từ thẻ được.", "Bấm Đồng ý để làm đúng lần này.", 403)
     moi = the_gui.soan(bo_nao, t, sua) if dong_y and sua and t["trang_thai"] in ("cho", "cho_muon") else None
     doi, kq = _the_cho.get(ma), "dong_y" if dong_y else "khong"

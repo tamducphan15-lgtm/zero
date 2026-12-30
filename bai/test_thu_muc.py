@@ -76,7 +76,7 @@ def cu(tam, vao):
 def test_nguoi_co_tu_truoc_mo_zero_la_tu_chuyen_do_cu_sang_va_cho_cu_con_nguyen(cu):
     truoc = {p.relative_to(cu.tep).as_posix(): p.read_bytes() for p in cu.tep.rglob("*") if p.is_file()}
     kho.them(cu.bo, "cach_lam", ma="c1", nguoi=cu.ma, ten="Bảng tuần", khi_nao="Khi nhờ làm bảng tuần", cac_buoc="1. Ghi tệp.", trang_thai="dung", luc=kho.bay_gio())
-    cu.goi("POST", "/api/tri-nho", loai="kinh_doanh", chu="Kho ở Gò Vấp")
+    kho.them(cu.bo, "dieu", ma="d1", nguoi=cu.ma, loai="kinh_doanh", chu="Kho ở Gò Vấp", soat="2099-01-01", luc=kho.bay_gio())
     thu_muc.chuyen(cu.bo)
     assert "ghe,900000" in cu.http.get("/api/tep", params={"duong_dan": "gui-len/2026-12-01/bảng giá.csv"}).text, "tệp đính kèm trong cuộc cũ vẫn mở được"
     assert (thu_muc.nha(cu.bo) / "cong-viec/Kế toán/thu chi.md").is_file() and (thu_muc.nha(cu.bo) / "cong-viec/Wiki/Chung.md").is_file(), "trang Wiki không còn, ghi chú phải mở được ở Tài liệu"
@@ -86,6 +86,28 @@ def test_nguoi_co_tu_truoc_mo_zero_la_tu_chuyen_do_cu_sang_va_cho_cu_con_nguyen(
     [b] = [b for b in cu.goi("GET", "/api/bao")["ds"] if b["tieu_de"] == "Zero có cách làm việc mới"]
     assert "đồ cũ đã chép sang đủ" in b["chu"]
     assert "Bạn đang làm việc trong Zero" in cu.hoi("loi dan")["chu"]
+
+
+@pytest.mark.parametrize("bat", [0, 2])
+def test_quy_dinh_cu_trong_so_sang_tep_va_van_chan_ngay_luot_dau(cu, bat):
+    """`bat` 2 là trợ lý đã chuyển sang ở bản trước, lúc quy định còn nằm trong sổ."""
+    if bat:
+        thu_muc.chuyen(cu.bo)
+        kho.ghi("", "UPDATE tl_nha SET bat=2 WHERE bo_nao=?", cu.bo)
+    luat = {"q1": ("", 1, "Khi viết cho khách", "không hứa bảo hành trọn đời", {"cam": ["bảo hành trọn đời"]}), "q2": ("", 1, "Khi báo giá", "ghi hạn", {"khi_co": "báo giá", "phai_co": ["hiệu lực"]}),
+            "q3": (cu.ma, 1, "", "trả lời ngắn", {}), "q4": ("", 0, "", "điều đã tắt", {}), "q5": ("cg1", 1, "", "của chuyên gia", {})}
+    for ma, (ai, bat_, khi, dung, khoa_) in luat.items():
+        kho.them(cu.bo, "bai_hoc", ma=ma, nguoi=ai, bat=bat_, khi_nao=khi, dung_la=dung, khoa=json.dumps(khoa_) if khoa_ else "", luc=kho.bay_gio())
+    tep = thu_muc.nha(cu.bo) / "cong-viec/QUY-DINH.md"
+    ten = kho.mot("", "SELECT ten FROM nguoi WHERE ma=?", cu.ma)["ten"]
+    dong = [d for d in tep.read_text("utf-8").splitlines() if d.startswith("- ")]
+    assert dong[-3:] == ['- Khi viết cho khách: không hứa bảo hành trọn đời [khoá: cấm "bảo hành trọn đời"]', '- Khi báo giá: ghi hạn [khoá: có "báo giá" thì phải có "hiệu lực"]', f"- Riêng {ten}: trả lời ngắn"]
+    c = chu_nha.cua(thu_muc.nha(cu.bo))
+    xin = lambda chu: c.xin("p", "l", kho.ma_moi(), "mcp__thu__send_mail", {"to": "a@b.vn", "body": chu}, kenh="thu").kieu  # noqa: E731
+    assert xin("Shop bảo hành trọn đời ạ") == "chan" == xin("Gửi chị báo giá") and xin("Chào chị") == "hoi"
+    kho.ghi("", "UPDATE tl_nha SET bat=2 WHERE bo_nao=?", cu.bo)  # tắt máy ngay trước lúc ghi là đã xong: chạy lại không thêm dòng nào
+    sau = tep.read_bytes()
+    assert thu_muc.nha(cu.bo) and tep.read_bytes() == sau
 
 
 def test_chuyen_hong_thi_noi_ro_do_cu_con_nguyen_va_khong_chay_kieu_nao_khac(cu, monkeypatch):

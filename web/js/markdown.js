@@ -55,7 +55,7 @@ export const noiWiki = (ten, nhan) => phien.chung ? h("span", {}, nhan || ten) :
 
 function anhTheoTen(ten) { // chỉ ghi tên ảnh, không ghi nó nằm ở đâu
   const o = h("span", {});
-  const tim = phien.chung ? lay("/wiki/tep?ten=" + encodeURIComponent(ten)) : lay("/tep/tim?q=" + encodeURIComponent(tenTep(ten))).then((r) => r.thay.find((t) => tenTep(t.duong).toLowerCase() === tenTep(ten).toLowerCase()));
+  const tim = phien.chung ? lay("/theo-ten?ten=" + encodeURIComponent(ten)) : lay("/tep/tim?q=" + encodeURIComponent(tenTep(ten))).then((r) => r.thay.find((t) => tenTep(t.duong).toLowerCase() === tenTep(ten).toLowerCase()));
   tim.then(({ duong }) => o.replaceWith(anhTep(duong))).catch(() => { o.className = "nho"; o.textContent = `Không mở được ảnh ${tenTep(ten)}`; });
   return o;
 }

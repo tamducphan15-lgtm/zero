@@ -93,7 +93,7 @@ def loi_dan(b: str, nguoi: dict) -> str:
 
 def co_the(l) -> bool:
     """Người đang ngồi ở trang, thấy được thẻ. Telegram và cuộc gọi thoại thì không."""
-    return not (l.nen or l.thu or l.tg or l.thoai)
+    return not (l.nen or l.tg or l.thoai)
 
 
 def _soan_san(l, cac: list[dict]) -> list[asyncio.Task]:
@@ -132,7 +132,7 @@ def _bay(l, ma: list[str]) -> None:
 
 def kem_cau(l) -> str:
     """Hỏi thẳng về hàng khách: thẻ hiện ngay lúc câu vừa gửi, Zero khỏi phải tra rồi mới kể."""
-    if not co_the(l) or l.trong_phong or not l.hoi or not hoi_hang(l.hoi["chu"]) or not kho.mot(l.bo_nao, "SELECT 1 FROM kh_kenh WHERE xoa=0"):
+    if not co_the(l) or not l.hoi or not hoi_hang(l.hoi["chu"]) or not kho.mot(l.bo_nao, "SELECT 1 FROM kh_kenh WHERE xoa=0"):
         return ""
     doi = [x["ma"] for x in khach.dang_doi(l.bo_nao)]
     if not doi:

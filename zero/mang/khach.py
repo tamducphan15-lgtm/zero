@@ -19,13 +19,13 @@ import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import FileResponse, Response
 
-from .. import bao, chu_nha, duong, giu_nha, hinh_ung_dung, hoc, khoa, kho, kiem_khach, luot, mang, nhat_ky, quyen
-from ..duong import ai, bo, can, tuy
+from .. import bao, chu_nha, duong, giu_nha, hinh_ung_dung, khoa, kho, kiem_khach, luot, mang, nhat_ky
+from ..duong import ai, bo, can, quan, tuy
 from ..kenh import Den, Kenh, KhoaHong, Noi, chia, muc, tron
 from ..loi import Loi
+from ..nguoi import la_quan_ly
 from ..nguoi import bo_nao_cua
 from . import nguoi_quen, thu_muc
-from .cong_su import la_quan_ly, quan
 
 # kh_ung: ứng dụng của tiệm ở Meta, Zalo, dùng chung cho mọi Trang. Xem noi_kenh.py.
 # kh_kenh: một tài khoản của một kênh. ngoai: mã của nó ở phía kênh. moc: chỗ đọc dở, kèm lúc hãng gọi tới lần cuối (goi), lần cuối chữ ký sai (ky_sai), địa chỉ đã khai với hãng (dia_chi), hãng thôi nhận mã (khoa_hong). dat: lựa chọn riêng của kênh. khoa_bam: băm của mã trong địa chỉ nhận tin.
@@ -533,7 +533,7 @@ async def qua_cong(b: str, c: dict, chu: str, tep: list[str], nguoi: str) -> Cal
     """Mọi tin cho khách hỏi cổng của thư mục trợ lý ngay trước khi đi, và nằm trong sổ của trợ lý kèm tên người bấm. Cổng không cho thì ném lỗi. Trả về hàm ghi kết quả: trống là kênh đã nhận, không thì là lỗi của kênh. Bộ não còn theo cách cũ thì không có cổng."""
     cong, ma, kenh = chu_nha.cua(thu_muc.nha(b)), kho.ma_moi(), cac_kenh()[_lay_kenh(b, c["kenh"])["loai"]].ten
     # Sổ giữ mã cuộc chat, tên khách thì trang Đã gửi tra lúc hiện (`ten_trong_so`): khoá quy định soi lời nhắn, khách trùng tên với chữ cấm vẫn nhận được tin
-    await asyncio.to_thread(cong.gui_khach, ma, f"khach-{c['ma']}", {"to": c["ma"], "kenh": kenh, "body": chu, "files": tep}, _ten_nguoi(nguoi), hoc.quy_dinh(b, nguoi))
+    await asyncio.to_thread(cong.gui_khach, ma, f"khach-{c['ma']}", {"to": c["ma"], "kenh": kenh, "body": chu, "files": tep}, _ten_nguoi(nguoi))
     return lambda loi: chay(asyncio.to_thread(cong.ket_qua, ma, loi or f"{kenh} đã nhận", bool(loi)))
 
 
@@ -1130,8 +1130,6 @@ async def goi(l, ten: str, a: dict) -> str:
     if ten == "xem_cuoc_khach":
         c = mo_cuoc(b, a["ma"], doc_=False)
         return f"{c['ho_so']['ten'] or 'Khách chưa rõ tên'}, {c['ten_kenh']}, {AI[c['ai']]}" + (f". Cần người vì: {c['can']}" if c["can"] else "") + f"\n{_ke_cuoc(b, a['ma'], 40)}"
-    if l.thu:
-        return quyen.CHAY_THU
     c = kho.mot(b, f"{_COT} WHERE c.ma=?", a["ma"])
     if not c:
         raise Loi("Không có cuộc chat này.", "Gọi xem_khach để lấy đúng mã.", 404)

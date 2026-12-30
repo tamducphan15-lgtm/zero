@@ -66,10 +66,10 @@ def test_bot_co_san_thi_chi_gan_them_kenh_khong_bi_ghi_de(tam, hang, kenh_zbot, 
     assert moi["bot"] != x["ma"] and ds_[x["ma"]]["ten"] == "Bé Lan" and ds_[x["ma"]]["dat"]["shop"] == "Tiệm cũ" and ds_[moi["bot"]]["viec"]
 
 
-def _dien_ho(tam, nao, wiki: dict) -> dict:  # noqa: F811
-    goc = kho.thu_muc_tep(nao) / ghi_chu.WIKI / "Điền hộ"
+def _dien_ho(tam, nao, trang: dict) -> dict:  # noqa: F811
+    goc = kho.thu_muc_tep(nao) / "Điền hộ"
     goc.mkdir(parents=True, exist_ok=True)
-    for ten, chu in wiki.items():
+    for ten, chu in trang.items():
         (goc / f"{ten}.md").write_text(f"# {ten}\n{chu}\n", "utf-8")
     ghi_chu.dong_bo(nao, True)
     try:
@@ -77,18 +77,6 @@ def _dien_ho(tam, nao, wiki: dict) -> dict:  # noqa: F811
     finally:
         shutil.rmtree(goc)
         ghi_chu.dong_bo(nao)
-
-
-@pytest.mark.parametrize("ten, chu, cam", [
-    ("Bảng giá bán", "- Muối Mây 43.000đ\n- Cà phê sữa đá 33.000đ\n- Bánh 20.000đ\nÁp dụng từ 05/01/2099", ["43.000", "33.000"]),  # ngày nằm riêng một dòng: cả đoạn là giá sắp tới
-    ("Bảng giá bán", "## Giá đang bán\n- Muối Mây 39.000đ\n- Bạc xỉu 32.000đ\n## Giá từ 05/01/2099\n- Muối Mây 43.000đ\n- Bạc xỉu 35.000đ", ["43.000", "35.000"]),
-    ("Bảng giá bán", "| Món | Giá vốn |\n|---|---|\n| Muối Mây | 14.000đ |\n| Bạc xỉu | 11.000đ |\n\n| Món | Giá |\n|---|---|\n| Trà đào | 45.000đ |\n| Sữa hạt | 30.000đ |\n| Trà vải | 41.000đ |\n| Trà sen | 42.000đ |", ["14.000", "11.000"]),
-    ("Giờ mở cửa", "- Mở 7 giờ tới 22 giờ\n- Nghỉ mùng 1 Tết\nDự định cho mùa hè:\n- Mở cửa tới 24 giờ", ["24 giờ"]),
-    ("Khuyến mãi", "- Mua 2 tặng 1 từ 14 giờ\n- Sinh nhật giảm 20%\n- Chưa nói với khách", ["Mua 2", "20%"]),
-    ("Giao hàng", "- Trả anh Bảy 12.500 đ một cuốc\n- Lấy của xưởng 9.000 đ một kg\n- Miễn phí trong 2 km", ["Miễn phí"])])  # quá nửa là chuyện trong nhà: cả trang
-def test_bo_tung_dong_ma_dong_con_lai_khong_lot_chuyen_chua_noi_duoc(ten, chu, cam):
-    giu, bo = kiem_khach.loc_dong(ten, chu)
-    assert bo and not [c for c in cam if c in "\n".join(giu)]
 
 
 def test_quy_dinh_co_tien_khong_phai_la_mon():

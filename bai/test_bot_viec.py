@@ -9,7 +9,7 @@ from test_khach import hang, nao, noi  # noqa: F401
 from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import kho
-from zero.mang import gia_moi, thu_muc
+from zero.mang import thu_muc
 
 B, T, V = "/api/bot-khach", "/api/tao-chatbot", "_du-an/ban-hang"
 
@@ -40,7 +40,7 @@ def tiem(lan, nao, hang):  # noqa: F811
     (goc / V / "QUY-DINH.md").write_text("# Bán hàng\nKhi nào: trả lời khách\n\n- Mời khách ghé tiệm thử áo.\n\n## Nguồn\n- Phí giao: `_du-lieu/giao-hang.md`\n"
                                          f"- Không dùng: `{V}/_du-lieu/gia-cu.csv`, giá năm ngoái\n", "utf-8")
     bang_gia(goc, 250000)
-    lan.goi("POST", "/api/tri-nho", loai="kinh_doanh", chu="Tiệm có chỗ gửi xe ở hẻm bên")
+    (goc / "_du-lieu/Điều đã nhớ.md").write_text("- Tiệm có chỗ gửi xe ở hẻm bên\n", "utf-8")
     lan.kenh = noi(lan, "messenger", trang="303", token="EAA-dung", bi_mat_app="app-mat")
     lan.bot = lan.goi("POST", B, ten="Lan", dat={"shop": "Tiệm May Lan", "gom": 0.05, "viec": V})
     lan.goi("PATCH", f"{B}/{lan.bot['ma']}", che_do="soan", kenh=[lan.kenh["ma"]])
@@ -70,7 +70,7 @@ def test_bot_doc_nguon_cua_viec_khong_doc_tri_nho_hay_tep_khong_dung(tiem, nao, 
     assert "Không hứa hoàn tiền." in dan and "Mời khách ghé tiệm thử áo." in dan and '[khoá: cấm "hoàn' not in dan
 
 
-def test_sua_excel_thi_cau_ke_dung_gia_moi(tiem, khach_moi):
+def test_sua_excel_thi_cau_ke_dung_gia_vua_sua(tiem, khach_moi):
     bang_gia(tiem.goc, 250000)
     k = khach_moi()
     k.nhan("polo nhiêu đáp: Dạ áo thun polo 250.000đ ạ")
@@ -122,20 +122,6 @@ def test_nhan_vien_thay_bot_ma_khong_thay_duong_dan_thu_muc(tiem, nhi, nao):  # 
     finally:
         nhi.http.headers.pop("x-bo-nao")
         tiem.goi("POST", f"/api/tro-ly/{nao}/nguoi", nguoi=ma, vao=False)
-
-
-def test_bao_gia_lech_chi_soat_tep_nguon_cua_viec(tiem, nao):  # noqa: F811
-    for d in ("_du-lieu/bảng giá treo tường.csv", f"{V}/_du-lieu/to-roi.csv"):
-        (tiem.goc / d).write_text("Món,Giá\nÁo thun polo,250000\n", "utf-8")
-    try:
-        cac = gia_moi._cac_tep(nao)
-        assert set(cac) == {"_du-lieu/giao-hang.md", *(f"{V}/_du-lieu/{x}" for x in ("bang-gia.xlsx", "to-roi.csv", "dieu-da-day.md") if (tiem.goc / V / "_du-lieu" / x).exists())}
-        mon = gia_moi._so_mon(nao, tiem.ma, cac)
-        doi = [{"loai": "gia", "ten": next(iter(mon.tim("áo thun polo")))[2], "co": "", "nhan": "Áo thun polo", "moi": 270000, "cu": [250000], "nguon": "cau", "cau": "", "tu": "", "ngay": ""}]
-        assert sorted(g["ten"] for g in gia_moi.cac_cho(nao, tiem.ma, doi)) == ["bang-gia.xlsx", "to-roi.csv"]
-    finally:
-        for d in ("_du-lieu/bảng giá treo tường.csv", f"{V}/_du-lieu/to-roi.csv"):
-            (tiem.goc / d).unlink()
 
 
 def test_lap_bot_phai_chon_viec_va_khong_sinh_chuyen_gia(tiem, nao):  # noqa: F811

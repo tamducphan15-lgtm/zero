@@ -19,8 +19,8 @@ import { oLoiGui, quenLoiSua } from "./the-gui.js";
 NET.dong_ho = "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2";
 NET.chua_dung = "M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"; // ngón tay chỉ xuống, bộ Lucide
 
-// Mặt trứng mở đầu câu trả lời, của Zero hay của chuyên gia đang trả lời: đang nghĩ, đang làm thì nó thở và đổi nét mặt theo
-export const matDau = (tam, ai = null) => h("span", { class: "tin-mat" }, matTrung(ai, { co: 22, tam }));
+// Mặt trứng mở đầu câu trả lời: đang nghĩ, đang làm thì nó thở và đổi nét mặt theo
+export const matDau = (tam) => h("span", { class: "tin-mat" }, matTrung(null, { co: 22, tam }));
 
 // Tên tiếng Việt của mọi ô mà công cụ của Zero nhận, vì người ta đọc nó ngay lúc quyết Đồng ý hay Không
 export const TEN_O = {
@@ -340,10 +340,10 @@ function taoDai(bam, tep) { // bam: như của veNghi
 const NGHI_LAI = 5000, LAU = 12, CHUA_DAP = 30, QUA_LAU = 60, DOC = 10_000; // mili giây chữ đứng yên thì là đang nghĩ tiếp; giây im hẳn thì nói thêm một câu; giây im thì nói đúng đang đợi gì; đọc cho trình đọc màn hình thưa nhất chừng này mili giây một lần
 const CHAM = 240, NHANH = 420, KIP = 3.5; // chữ chảy: ít nhất, nhiều nhất bao nhiêu ký tự mỗi giây; tụt sau quá thì trong chừng này giây phải kịp
 
-// viec: {sua(tin, dung_la), thuLai(tin), traLoiThe(the, dong_y, luon) trả về việc làm tiếp nếu bấm muộn, boCho(tin), vietTiep(tin), doi(), voi() mã chuyên gia của cuộc, chiXem: chỉ để đọc}. truoc: câu bị cắt ngang mà câu này viết tiếp, vẽ liền thành một bài
+// viec: {sua(tin, dung_la), thuLai(tin), traLoiThe(the, dong_y, luon) trả về việc làm tiếp nếu bấm muộn, boCho(tin), vietTiep(tin), doi(), chiXem: chỉ để đọc}. truoc: câu bị cắt ngang mà câu này viết tiếp, vẽ liền thành một bài
 export function taoTinZero(tin, the, viec, truoc = null) {
   const oBuoc = h("div", { class: "cac-buoc" }), oThe = h("div", { class: "cac-the" }), oDai = h("div"), oDau = h("div"), oNghi = h("div"), oYc = h("div"), oY = h("ol"), oKhoi = h("div", { class: "tin-khoi" }), oGom = h("details", { class: "gom", hidden: true }, h("summary", {}, h("span"), bieu("mui_ten", 14)), h("div", { class: "gom-than" }, oYc, oY)), oChu = h("div", { class: "van-ban" }), oDuoi = h("div", { class: "tin-duoi" }), oTep = h("div", { class: "cac-tep" });
-  const ten = tin.ai?.ten || "Zero", mat = matDau("ranh", tin.ai), oAi = tin.ai && tin.ai.ma !== viec.voi?.() && h("p", { class: "tin-ai" }, mat, ten);
+  const ten = tin.ai || "Zero", mat = matDau("ranh"), oAi = tin.ai && h("p", { class: "tin-ai" }, mat, ten);
   let lucDoc = -1e9;
   const noi = (chu) => { if (dang() && song() && performance.now() - lucDoc > DOC) { lucDoc = performance.now(); viec.noi?.(chu); } };
   const dongNghi = taoDongNghi((chu) => dangDai() || noi(chu)), theTep = new Map(), cacY = [], vuaBam = new Set(); // vuaBam: thẻ bấm ngay tại đây, để lại một dòng ở đúng chỗ thẻ
@@ -484,7 +484,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
   const veMat = () => { // chỉ vẽ lại khi nét mặt đổi
     const song_ = dang() && !doiLuot && !lucSoat() && !daiNay?.nghi, tam = !song_ ? "ranh" : hoiThat() ? "can" : [...buocCo.values()].some((x) => x.trang_thai === "dang") ? "lam" : "nghi";
     el.classList.toggle("song", song_);
-    if (mat.dataset.tam !== tam) { mat.dataset.tam = tam; mat.replaceChildren(...matDau(tam, tin.ai).childNodes); }
+    if (mat.dataset.tam !== tam) { mat.dataset.tam = tam; mat.replaceChildren(...matDau(tam).childNodes); }
   };
   const chayDongHo = () => { clearInterval(dongHo); demGiay(); dongHo = setInterval(() => (el.isConnected ? demGiay() : clearInterval(dongHo)), 1000); }; // rời trang thì nghỉ, quay lại có `nhip` bật tiếp
   function veDuoi() {

@@ -67,3 +67,9 @@ def bo(yc: Request, n: dict = Depends(ai)) -> str:
     if xin and xin not in cua:
         raise Loi(f"{Anh(n)} không ở trong bộ não này.", ma=403)
     return xin or cua[0]
+
+
+def quan(n: dict = Depends(ai), b: str = Depends(bo)) -> dict:
+    if not nguoi.la_quan_ly(b, n):
+        raise Loi("Chỉ Quản lý của trợ lý này làm được việc này.", ma=403)
+    return n

@@ -25,8 +25,6 @@ DE_NGUYEN = {
     "zero/mang/kenh_web.py": (2, "nói với khách của tiệm"),
     "zero/mang/chia_se.py": (1, "người ngoài mở liên kết"),
     "zero/mang/don_khach.py": (1, "danh sách từ xã giao của khách"),
-    "zero/ghi_chu.py": (1, "danh sách từ bỏ qua"),
-    "zero/hoc.py": (1, "danh sách từ bỏ qua"),
 }
 
 

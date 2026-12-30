@@ -14,7 +14,6 @@ from .loi import Loi
 DONG, COT = 200, 100  # một lần gửi cho trang
 TRAN = 15 * 1024 * 1024  # đọc tệp lớn hơn thì cả máy chủ phải đợi
 _khoa_bang = threading.Lock()
-_R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 
 
 def _vua(p: Path) -> str:

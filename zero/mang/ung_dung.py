@@ -11,11 +11,10 @@ from starlette.routing import Route
 
 from .. import bao, cong_ung_dung, dang_nhap, hinh_ung_dung, ket_noi, kho, kho_ung_dung
 from ..cong_ung_dung import duong_mcp
-from ..duong import ai, bo, can, tuy
+from ..duong import ai, bo, can, quan, tuy
 from ..loi import Loi
+from ..nguoi import la_quan_ly
 from ..nguoi import co_may
-from . import cong_su
-from .cong_su import quan
 
 router = APIRouter()
 router.routes.append(Route("/mcp-ung-dung/{chia}/{slug}", duong_mcp, methods=["GET", "POST", "DELETE"]))
@@ -37,7 +36,7 @@ KHONG_THAY_THE = "\nNgười dùng đang nhắn qua Telegram nên KHÔNG thấy 
 
 async def goi(l, ten: str, a: dict) -> str:
     kq = _noi(l, a)
-    the, quan_ly = l.vet.get("mang", {}).get("ung_dung"), cong_su.la_quan_ly(l.bo_nao, l.nguoi)
+    the, quan_ly = l.vet.get("mang", {}).get("ung_dung"), la_quan_ly(l.bo_nao, l.nguoi)
     if ten == "noi_ung_dung" and a.get("viec_dang_do") and the and quan_ly and not l.tg:  # người thường không tự nối được nên không có gì để làm tiếp
         l.ke("noi_roi_lam_tiep", True)
         kq += " Nối xong thì dưới thẻ tự hiện nút Làm tiếp để chạy lại đúng câu vừa rồi: bảo họ bấm nút đó, đừng bảo họ hỏi lại."
@@ -51,7 +50,7 @@ def _noi(l, a: dict) -> str:
     ngoai = kho_ung_dung.tim_ngoai(ten)
     khoa_ten = kho.bo_dau(ten).lower()
     da = [k for k in co if k["dich_vu"] and k["dich_vu"] in that or khoa_ten in kho.bo_dau(k["ten"]).lower() or len(k["ten"]) > 3 and kho.bo_dau(k["ten"]).lower() in khoa_ten]
-    if not cong_su.la_quan_ly(l.bo_nao, l.nguoi) and (da or not ngoai):  # chưa ai nối thẳng được thì nói thật ở dưới, nhờ Quản lý cũng vô ích
+    if not la_quan_ly(l.bo_nao, l.nguoi) and (da or not ngoai):  # chưa ai nối thẳng được thì nói thật ở dưới, nhờ Quản lý cũng vô ích
         da = [k for k in da if ket_noi.luot_dung_duoc(l, k)]  # ứng dụng họ không được dùng thì coi như chưa có, không kể tên nó ra
         if (duoc := [k for k in da if k["bat"] and k["trang_thai"] == "tot"]) and not a.get("them_tai_khoan"):
             return f"{', '.join(k['ten'] for k in duoc)}: đã nối và chạy tốt, dùng được luôn."
@@ -163,10 +162,17 @@ def cac_loi_nho(_: dict = Depends(quan), b: str = Depends(bo)):
     return [{"nguoi": x["nguoi"], "ai": ten[x["nguoi"]], "ten": x["ten"], "slug": x["slug"], "da_noi": bool(ket_noi.theo_slug(b, x["slug"]))} for x in kho.doc(b, "SELECT * FROM ud_nho WHERE chan=0 ORDER BY rowid") if x["nguoi"] in ten]
 
 
+def _bao_quan_ly(bo_nao: str, n: dict, tieu_de: str, chu: str, **kem) -> None:
+    """Báo mọi Quản lý của trợ lý, trừ chính người đang nhờ."""
+    for v in kho.doc("", "SELECT v.nguoi, v.vai, n.la_chu FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=?", bo_nao):
+        if v["nguoi"] != n["ma"] and (v["la_chu"] or v["vai"] == "quan_ly"):
+            bao.gui(bo_nao, v["nguoi"], "can_quyet", tieu_de, chu, **kem)
+
+
 @router.post("/api/ung-dung/nho")
 def nho_quan_ly(ten: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
     """Người thường nhờ nối hay mở một ứng dụng. Đang đợi trả lời thì nhờ lại không báo thêm."""
-    if cong_su.la_quan_ly(b, n):
+    if la_quan_ly(b, n):
         raise Loi("Quản lý thì nối được luôn, không phải nhờ ai.")
     if not (ten := " ".join(ten.split())[:60]):
         raise Loi("Chưa có tên ứng dụng.")
@@ -176,7 +182,7 @@ def nho_quan_ly(ten: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
             raise Loi(f"Quản lý đã trả lời là không dùng {ten}.", "Cần lắm thì nói thẳng với họ.", 409)
         return {}
     kho.them(b, "ud_nho", nguoi=n["ma"], slug=slug, ten=ten, luc=kho.bay_gio())
-    cong_su.bao_quan_ly(b, n, f"{n['ten']} nhờ nối ứng dụng {ten}", "Mở trang Ứng dụng để trả lời.", viec="ung-dung/", gop=f"nho-noi/{n['ma']}/{slug}")
+    _bao_quan_ly(b, n, f"{n['ten']} nhờ nối ứng dụng {ten}", "Mở trang Ứng dụng để trả lời.", viec="ung-dung/", gop=f"nho-noi/{n['ma']}/{slug}")
     return {}
 
 

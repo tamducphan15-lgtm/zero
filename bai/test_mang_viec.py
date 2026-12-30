@@ -94,6 +94,24 @@ def test_nhan_goi_cach_lam_xem_truoc_roi_moi_ghi(cay):
     assert cay.http.post("/api/cach-lam-rieng/goi", files={"goi": ("g.zip", b"khong phai zip")}).status_code == 400
 
 
+def test_tat_cach_lam_thi_ai_khong_thay_nua_bat_lai_thi_ve_dung_cho(cay):
+    ds = lambda: {x["duong"]: x for x in cay.goi("GET", "/api/cach-lam-rieng")["ds"]}  # noqa: E731
+    ke = lambda: chu_nha.cua(cay.v.parent).mo_phien("tat-bat")  # noqa: E731, điều AI được đọc lúc mở cuộc
+    tat = lambda duong, co: cay.http.post("/api/cach-lam-rieng/tat", json={"duong": duong, "tat": co}).status_code  # noqa: E731
+    (cay.v / "_skill/rieng/goi-anh").mkdir(parents=True, exist_ok=True)
+    (cay.v / "_skill/rieng/goi-anh/SKILL.md").write_text("# Gói ảnh\nKhi nào: cần ảnh\n", "utf-8")
+    (cay.v / "_skill/rieng/goi-anh/kem.md").write_text("kèm", "utf-8")
+    for x, cho in (("_skill/rieng/thu-cam-on.md", "luu-tru/cach-lam-tat/rieng/thu-cam-on.md"), ("ban-hang/_skill/bao-gia-nhanh.md", "ban-hang/luu-tru/cach-lam-tat/bao-gia-nhanh.md"), ("_skill/rieng/goi-anh", "luu-tru/cach-lam-tat/rieng/goi-anh")):
+        chinh = "" if x.endswith(".md") else "/SKILL.md"
+        assert x in ke() and not ds()[x + chinh]["tat"]
+        assert tat(x, True) == 200
+        assert x not in ke() and cho not in ke() and ds()[cho + chinh]["tat"] and x + chinh not in ds()
+        assert tat(cho, False) == 200
+        assert x in ke() and not ds()[x + chinh]["tat"]
+    assert tat("_skill/mac-dinh/ky-nang/viet.md", True) == 400
+    assert "Viết" in [x["ten"] for x in cay.goi("GET", "/api/cach-lam-rieng")["san"]]
+
+
 def test_so_da_gui_noi_dung_tinh_trang(cay):
     c = chu_nha.cua(cay.v.parent)
     xin = lambda ma, chu: c.xin("p1", "l", ma, "mcp__thu__send_mail", {"to": "hanh@anphat.example", "subject": chu, "body": "x"}, kenh="thu", ai="Tâm")  # noqa: E731

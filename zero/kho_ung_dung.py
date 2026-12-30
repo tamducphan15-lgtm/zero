@@ -14,6 +14,8 @@ import re
 from . import kho
 from .loi import Loi
 
+TIM, LAM = "tim_viec", "lam_viec"  # hai công cụ thay cho cả ứng dụng đã gộp, xem cong_ung_dung
+
 _BEARER = "Bearer {}"
 
 

@@ -7,10 +7,10 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends
 
-from .. import chu_nha, ghi_chu, hoc, hop_nha, kho
-from ..duong import ai, bo, can, tuy
+from .. import chu_nha, ghi_chu, hop_nha, kho
+from ..duong import bo, can, quan, tuy
 from ..loi import Loi
-from . import cong_su, thu_muc
+from . import thu_muc
 from . import tep as mang_tep
 
 router = APIRouter()
@@ -42,7 +42,7 @@ def _la_nha(dong: str) -> bool:
 
 
 @router.get("/api/quy-dinh")
-def xem(n: dict = Depends(ai), nha: Path = Depends(_nha), b: str = Depends(bo)):
+def xem(nha: Path = Depends(_nha)):
     """`nhom`: quy định chung trước, rồi từng mảng việc."""
     goc = kho.that(nha / "cong-viec")
     cac = sorted((p for p in goc.rglob("*") if hop_nha.la_quy_dinh(p) and p.is_file() and not {".claude", "luu-tru"} & set(p.parts)), key=lambda p: (len(p.parts), p))
@@ -56,8 +56,7 @@ def xem(n: dict = Depends(ai), nha: Path = Depends(_nha), b: str = Depends(bo)):
             trong_nha = next((d.split(":", 1)[-1].strip("* \r\n") for d in dong if _la_nha(d)), "")
         ten = "Mọi việc" if chung else thu_muc.ten_mang(p.parent)
         nhom.append({"tep": p.relative_to(goc).as_posix(), "ten": ten, "cho": "" if chung else p.parent.relative_to(goc).as_posix(), "dong": [_ra(i, dong[i]) for i in thu_muc.tach_nguon(dong)[0] if not (chung and _la_nha(dong[i]))]})
-    cu = [{"ma": q["ma"], "chu": f"{q['khi_nao']}: {q['dung_la']}"} for q in hoc.danh_sach(b, n["ma"]) if q["bat"]]
-    return {"nhom": nhom, "trong_nha": trong_nha, "cu": cu}
+    return {"nhom": nhom, "trong_nha": trong_nha}
 
 
 def _khoa_hong(dong: str) -> bool:
@@ -92,7 +91,7 @@ def cac_ban(tep: str, nha: Path = Depends(_nha)):
     return ra[:20]
 
 
-@router.post("/api/quy-dinh/ban", dependencies=[Depends(cong_su.quan)])
+@router.post("/api/quy-dinh/ban", dependencies=[Depends(quan)])
 def ve_ban(tep: str = can(), ma: str = can(), nha: Path = Depends(_nha), b: str = Depends(bo)):
     p = hop_nha.that(nha, tep, ghi=True)
     tho = hop_nha.la_quy_dinh(p) and chu_nha.cua(nha).doc_ban(ma, [p.relative_to(kho.that(nha / "cong-viec")).as_posix()])
@@ -151,7 +150,7 @@ def _dung_dong(dong: list[str], so: int, goc: str) -> str:
     return dong[so][len(dong[so].rstrip("\r\n")):]
 
 
-@router.post("/api/quy-dinh", dependencies=[Depends(cong_su.quan)])
+@router.post("/api/quy-dinh", dependencies=[Depends(quan)])
 def them(tep: str = can(), chu: str = can(), cam: list[str] | None = tuy(), nha: Path = Depends(_nha), b: str = Depends(bo)):
     them_dong(nha, b, tep, chu, cam)
     return {}
@@ -159,22 +158,10 @@ def them(tep: str = can(), chu: str = can(), cam: list[str] | None = tuy(), nha:
 
 def them_dong(nha: Path, b: str, tep: str, chu: str, cam: list[str] | None = None) -> None:
     moi = _viet(chu, cam)
-
-    def doi(dong: list[str]) -> None:
-        duoi = "\r\n" if any(d.endswith("\r\n") for d in dong) else "\n"
-        if dong and not dong[-1].endswith("\n"):
-            dong[-1] += duoi
-        cho = dau = thu_muc.tach_nguon(dong)[2]
-        if dau is None:
-            return dong.append(moi + duoi)
-        while cho and not dong[cho - 1].strip():
-            cho -= 1
-        them_ = [moi + duoi] if cho and dong[cho - 1].startswith("- ") else [duoi, moi + duoi]  # quy định nằm trên mục Nguồn, không nối vào cuối tệp
-        dong[cho:cho] = them_ + ([duoi] if cho == dau else [])
-    _ghi(nha, b, tep, doi)
+    _ghi(nha, b, tep, lambda dong: thu_muc.chen_quy_dinh(dong, [moi]))
 
 
-@router.patch("/api/quy-dinh", dependencies=[Depends(cong_su.quan)])
+@router.patch("/api/quy-dinh", dependencies=[Depends(quan)])
 def sua(tep: str = can(), so: int = can(), goc: str = can(), chu: str = can(), cam: list[str] | None = tuy(), nha: Path = Depends(_nha), b: str = Depends(bo)):
     def doi(dong: list[str]) -> None:
         duoi = _dung_dong(dong, so, goc)
@@ -183,7 +170,7 @@ def sua(tep: str = can(), so: int = can(), goc: str = can(), chu: str = can(), c
     return {}
 
 
-@router.delete("/api/quy-dinh", dependencies=[Depends(cong_su.quan)])
+@router.delete("/api/quy-dinh", dependencies=[Depends(quan)])
 def bo_dong(tep: str = can(), so: int = can(), goc: str = can(), nha: Path = Depends(_nha), b: str = Depends(bo)):
     def doi(dong: list[str]) -> None:
         _dung_dong(dong, so, goc)
@@ -192,7 +179,7 @@ def bo_dong(tep: str = can(), so: int = can(), goc: str = can(), nha: Path = Dep
     return {}
 
 
-@router.put("/api/quy-dinh/trong-nha", dependencies=[Depends(cong_su.quan)])
+@router.put("/api/quy-dinh/trong-nha", dependencies=[Depends(quan)])
 def trong_nha(chu: str = can(), nha: Path = Depends(_nha), b: str = Depends(bo)):
     """Người Zero được gửi thẳng, không hỏi."""
     def doi(dong: list[str]) -> None:
@@ -202,23 +189,4 @@ def trong_nha(chu: str = can(), nha: Path = Depends(_nha), b: str = Depends(bo))
         else:
             dong[cu] = moi + dong[cu][len(dong[cu].rstrip("\r\n")):]
     _ghi(nha, b, "QUY-DINH.md", doi)
-    return {}
-
-
-# ---------- điều đã dặn từ bản trước, còn nằm trong sổ ----------
-def _bai_cua(ma: str, n: dict = Depends(ai), b: str = Depends(bo)) -> str:
-    if hoc.lay(b, n["ma"], ma)["nguoi"] != n["ma"] and not cong_su.la_quan_ly(b, n):
-        raise Loi("Quy định này áp cho cả bộ não nên chỉ Chủ hay Quản lý đổi được.", "Thấy chưa đúng thì nhắn Chủ xem lại.", 403)
-    return ma
-
-
-@router.delete("/api/bai-hoc/{ma}")
-def bo_dieu_cu(ma: str = Depends(_bai_cua), n: dict = Depends(ai), b: str = Depends(bo)):
-    hoc.dat_xoa(b, n["ma"], ma, True)
-    return {}
-
-
-@router.post("/api/bai-hoc/{ma}/lay-lai")
-def lay_lai_dieu_cu(ma: str = Depends(_bai_cua), n: dict = Depends(ai), b: str = Depends(bo)):
-    hoc.dat_xoa(b, n["ma"], ma, False)
     return {}

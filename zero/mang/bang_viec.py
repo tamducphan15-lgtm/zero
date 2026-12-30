@@ -11,7 +11,8 @@ from fastapi import APIRouter, Depends
 from .. import bao, cau_lich, hoi_thoai, kho, luot, nguoi, nhat_ky, telegram, theo_lich
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
-from . import cong_su, ung_dung_hong
+from ..nguoi import la_quan_ly
+from . import ung_dung_hong
 
 BANG = ["""
     CREATE TABLE bv_dat(ten TEXT PRIMARY KEY, gia TEXT NOT NULL);
@@ -201,7 +202,7 @@ def bang(n: dict = Depends(ai), b: str = Depends(bo)):
     doi_the = {x["viec"] for x in can_ if x["kieu"] == "the"}
     xong = [{"lan": c["ma"], "viec": c["viec"], "ten": c["ten"], "luc": c["luc"], "trang_thai": _sao(b, c), "chu": tom_tat(c["chu"] or "") or c["loi"] or ""}
             for c in gan if c["trang_thai"] in ("xong", "hong", "dung") and c["ma"] not in o_can and c["viec"] not in doi_the][:NHIEU_DONG]
-    return {"che_do": che_do(b), "doi_duoc": cong_su.la_quan_ly(b, n), "co_telegram": bool(telegram.chat_cua(b, n["ma"])), "can": can_, "viec": viec,
+    return {"che_do": che_do(b), "doi_duoc": la_quan_ly(b, n), "co_telegram": bool(telegram.chat_cua(b, n["ma"])), "can": can_, "viec": viec,
             "goi_y": [{**{k: g[k] for k in ("ma", "ten", "loi_giao", "vi_sao", "nguon", "viec", "luc")},
                        "lich_chu": theo_lich.lich.bang_loi(json.loads(g["lich"])) if g["lich"] else ""} for g in kho.doc(b, "SELECT * FROM goi_y WHERE nguoi=? AND trang_thai='cho' ORDER BY rowid DESC LIMIT 20", n["ma"])],
             "xong": sorted(xong, key=lambda x: x["luc"], reverse=True)[:NHIEU_DONG]}
@@ -268,7 +269,7 @@ def _doc_cau(cau: str = can()):
 async def doi_che_do(che: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
     if che not in CHE_DO:
         raise Loi("Công tắc chỉ có Tắt, Chỉ xem hoặc Tự làm.")
-    if not cong_su.la_quan_ly(b, n):
+    if not la_quan_ly(b, n):
         raise Loi("Chỉ Quản lý của bộ não này đổi được công tắc.", ma=403)
     kho.ghi(b, "INSERT INTO bv_dat(ten, gia) VALUES('che_do', ?) ON CONFLICT(ten) DO UPDATE SET gia=excluded.gia", che)
     nhat_ky.ghi(b, "Đổi công tắc việc nền", CHE_DO[che])

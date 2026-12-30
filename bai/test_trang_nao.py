@@ -5,7 +5,6 @@ from playwright.sync_api import expect
 from test_trang import p, trinh_duyet, vien  # noqa: F401
 
 
-
 def test_tim_tep_gop_ten_va_noi_dung_tai_lai_van_con_va_tep_vua_len_noi_len(p, tmp_path):  # noqa: F811
     for ten, chu in (("Trà đào.md", "Trà đào cam sả"), ("Ghi.txt", "nhớ mua trà đào")):
         (tmp_path / ten).write_text(chu, "utf-8")
@@ -56,12 +55,6 @@ def test_tep_loc_theo_loai_chon_tep_thi_hien_viec_lam_duoc_va_thung_rac_lay_lai(
     expect(li).to_have_count(0)
     vien(loc, "Tất cả").click()
     expect(p.locator("main a").filter(has_text=re.compile("^Lọc")).first).to_be_visible()  # thư mục người dùng tự tạo ở ngoài cùng là một mảng việc
-
-
-def du_ky_nang(tam):
-    """Từ 12 kỹ năng thì trang mới có hàng viên lọc."""
-    for i in range(12 - len(tam.goi("GET", "/api/ky-nang")["ky_nang"])):
-        tam.goi("POST", "/api/ky-nang", ten=f"Thêm cho đủ {i}", nhom="Khác", khi_nao="Khi cần", chu="Bước một")
 
 
 def test_cac_trang_khung_chung_khong_tran_ngang_o_dien_thoai(p):  # noqa: F811
@@ -146,34 +139,6 @@ def test_dien_thoai_bam_lui_lan_dau_chi_dong_ngan_keo(p):  # noqa: F811
 
 # ---------- đồ thị của Wiki ----------
 # Ghi lại từng khung hình đồ thị vẽ ra: mấy chấm đang hiện, máy quay và chỗ đứng của các chấm
-KHUNG_VE = """(() => { const P = WebGL2RenderingContext.prototype, ten = new WeakMap(), u = {}, bo = {}; window.khungVe = [];
-  const nghe = (k, f) => { const g = P[k]; P[k] = function (...a) { const r = g.apply(this, a); f.call(this, a, r); return r; }; };
-  nghe("getUniformLocation", (a, r) => r && ten.set(r, a[1]));
-  for (const k of ["uniform1f", "uniform3f", "uniform4f"]) nghe(k, (a) => { u[ten.get(a[0])] = a.slice(1).join(); });
-  nghe("bufferData", function (a) { if (a[2] === this.DYNAMIC_DRAW) bo[a[1].length] = a[1]; });
-  nghe("drawArrays", function (a) { if (a[0] === this.POINTS) khungVe.push([Math.min(a[2], Math.floor(u.moc)), a[2], u.may, bo[2 * a[2]].join()]); }); })();"""
-
-
-def ghi_chu_noi_vong(tam, so=12):
-    for i in range(so):
-        tam.http.put(f"/api/tep/len?duong=Wiki/Vòng/Mục {i}.md", content=f"Xem [[Mục {(i + 1) % so}]]".encode(), headers={"X-Bo-Nao": str(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"])})
-
-
-def mo_do_thi(p):
-    p.add_init_script(KHUNG_VE)
-    p.reload()
-    p.evaluate("location.hash = '#/do-thi'")
-    p.wait_for_function("khungVe.length > 20")
-
-
-def do_thi_gia(p, nhom: dict[str, int], so: int = 90):  # noqa: F811
-    """Máy chủ trả về từng này ghi chú, chia vào các thư mục theo tỉ lệ, nối nhau trong cùng thư mục."""
-    ds = [t for t, n in nhom.items() for _ in range(n)]
-    cham = [[f"Wiki/{ds[i % len(ds)]}/G{i}.md", f"G{i}", ds[i % len(ds)], 1.7e9 + i * 86400, 10] for i in range(so)]
-    p.route("**/api/wiki/do-thi", lambda r: r.fulfill(json={"cham": cham, "soi": [[i, i + len(ds)] for i in range(so - len(ds) - 1)]}, headers={"ETag": str(len(cham)) + str(ds)}))
-
-
-NHIEU = {t: 1 for t in ("Nguồn", "Khái niệm", "Câu hỏi", "Quy trình", "Nhân vật", "Công thức", "Quy định", "Bán hàng")} | {"": 1}
 
 
 def test_the_tai_khoan_bao_co_thuc_don_dang_mo_hay_dong(p):  # noqa: F811

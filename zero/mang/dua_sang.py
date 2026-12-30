@@ -12,7 +12,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from .. import cot_kin, doc_vp, ghi_chu, kho, luot, nguoi, nhat_ky, tai_lieu
+from .. import cot_kin, doc_vp, ghi_chu, kho, luot, nguoi, nhat_ky
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
 from . import mang_viec, tep, thu_muc, tro_ly, viec_khach
@@ -66,7 +66,7 @@ def _cac_cot(p: Path) -> list[dict]:
     try:
         if (duoi := p.suffix.lower()) in doc_vp.BANG:
             return cot_kin.cac_cot(p)
-        if duoi in tai_lieu.CHU | tai_lieu.VAN_PHONG and (chu := viec_khach._doc(p, p.parent)).strip():
+        if duoi in viec_khach.DOC_DUOC and (chu := viec_khach._doc(p, p.parent)).strip():
             return cot_kin.soi(p, chu)
     except (Loi, OSError, ValueError, KeyError):
         pass

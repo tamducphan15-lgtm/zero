@@ -9,11 +9,9 @@ import sys
 import threading
 from collections.abc import Callable
 from pathlib import Path
+from typing import Literal, NamedTuple
 
-from harness import chu as phep
-from harness.muc import Muc, Quyet
-
-from . import giu_nha, kho_git, may, nhat_ky
+from . import giu_nha, kho_git, may, nhat_ky, phep
 from .loi import Loi
 
 CHO = 60  # giây: lần chụp đầu của một thư mục vài nghìn tệp mất chừng mười giây
@@ -22,7 +20,14 @@ HONG = "lớp canh của Zero đang hỏng nên không gửi hay đổi gì ở 
 
 KHOA = re.compile(r"\s*\[kh(?:oá|óa):[^\]]*\]", re.I)  # phần khoá trong một dòng quy định, máy đọc chứ người không cần đọc
 KHACH = "mcp__khach__send_message"  # tên việc trong sổ của mọi tin trả lời khách
+Muc = Literal["doc", "de_xuat", "toan_quyen"]
+TEN_MUC = {"doc": "Chỉ đọc", "de_xuat": "Đề xuất", "toan_quyen": "Toàn quyền"}
 TRONG_NHA = "người trong nhà"  # lý do canh.py nói khi cho gửi luôn
+
+
+class Quyet(NamedTuple):
+    kieu: Literal["cho", "hoi", "chan"]
+    ly: str = ""  # hỏi thì là chữ trên thẻ, chặn thì là lý do cho model
 
 
 class ChuNha:
@@ -64,11 +69,9 @@ class ChuNha:
             return Quyet("hoi") if not ra and re.search(r"fetch|url|web|brows", chung["tool_name"].split("__")[-1].lower()) else Quyet("chan", HONG)
 
     def xin(self, phien: str, luot: str, ma: str, cong_cu: str, vao: dict, *, kenh: str, ung_dung: Muc = "de_xuat", muc_cua: Callable[[str], Muc | None] = lambda k: None,
-            luon_hoi: bool = False, nhac: str = "", phu: str = "", ai: str = "", lan: str = "", nen_biet=(), quy_dinh=(), **_) -> Quyet:
-        """Một việc sắp ra khỏi máy. `phu`: mã của phần việc giao riêng, `lan`: mã lần chạy của việc hẹn giờ. `quy_dinh`: quy định còn nằm ở trang Quy định, chưa chuyển sang tệp. Các tham số khác chỉ lớp canh cũ cần."""
+            luon_hoi: bool = False, nhac: str = "", phu: str = "", ai: str = "", lan: str = "", nen_biet=()) -> Quyet:
+        """Một việc sắp ra khỏi máy. `phu`: mã của phần việc giao riêng, `lan`: mã lần chạy của việc hẹn giờ."""
         chu = phep.chu_trong(vao)
-        if loi := phep.pham(chu, quy_dinh):
-            return Quyet("chan", "phạm quy định có khoá: " + "; ".join(loi) + ". Viết lại cho đúng quy định rồi gọi lại ngay")
         cam_gui, kin = phep.nhay_cam(chu)
         if cam_gui:
             return Quyet("chan", f"trong nội dung có {', '.join(cam_gui)}. Zero không gửi thứ này cho ai. Bỏ đi rồi gọi lại, và nói với người dùng là đã bỏ")
@@ -113,11 +116,9 @@ class ChuNha:
         giu_nha.chep(self.nha, chi_so=True)  # sổ mất đúng lúc thư đang đi thì vẫn biết là đã xin gửi
         return q
 
-    def gui_khach(self, ma: str, phien: str, vao: dict, ai: str, quy_dinh=()) -> None:
+    def gui_khach(self, ma: str, phien: str, vao: dict, ai: str) -> None:
         """Nhân viên đã đọc câu trả lời khách và bấm Gửi: qua cổng đúng một lần, không hỏi lại. Không qua thì ném lỗi. `ma` là mã của lần bấm này, cũng là `lan_chay`: hai câu "Dạ vâng ạ" cho cùng một khách là hai lần gửi, không phải gửi trùng."""
         chung = {"phien": phien, "tool_name": KHACH, "ai": ai, "lan_chay": ma}
-        if loi := phep.pham(vao["body"], quy_dinh):  # quy định dặn từ trước khi có thư mục trợ lý, lớp canh không đọc tới
-            raise Loi(f"Chưa gửi, câu này phạm quy định: {KHOA.sub('', loi[0]).rstrip('.')}.", "Sửa câu rồi bấm Gửi lại. Muốn bỏ quy định đó thì người quản lý bỏ ở trang Quy định.", 409)
         q = self._hoi_cong(ma, {**chung, "da_bam": True}, vao)
         if q.kieu == "cho":
             self._cho[ma] = {**chung, "vao": vao}
@@ -154,7 +155,7 @@ class ChuNha:
         self._da_mo.add(phien)
         return ra
 
-    def mo_luot(self, phien: str, nho: str, quy_dinh=(), ai: str = "") -> str:
+    def mo_luot(self, phien: str, nho: str, ai: str = "") -> str:
         """Người vừa nhờ. Lần đầu của một cuộc từ lúc Zero chạy thì mở phiên trước. Trả về điều model cần biết."""
         ra = [] if self.da_mo(phien) else [self.mo_phien(phien)]
         return "\n\n".join(filter(None, [*ra, self.bao("UserPromptSubmit", phien, prompt=nho or "(không có chữ)", ai=ai)]))

@@ -4,8 +4,8 @@ import json
 import pytest
 from test_khach import hang, noi  # noqa: F401
 
-from zero import kho, khoa, tai_lieu
-from zero.mang import cong_su, doi_bot, khach, thu_muc, viec_khach
+from zero import kho, khoa
+from zero.mang import doi_bot, khach, thu_muc, viec_khach
 
 V = "_du-an/ban-hang"
 
@@ -20,9 +20,10 @@ def cu(tam, nhi):
                    f"{V}/_du-lieu/gia.md": "- Áo linen: 390.000đ\n", "_du-lieu/giao.md": "- Phí giao 25.000đ\n", "_du-lieu/luong.md": "Lương Hoa 12.000.000đ", f"{V}/bao-gia-an-phat.md": "Báo giá riêng cho An Phát", "Tài liệu/menu.md": "- Trà gừng: 30.000đ\n"}.items():
         (goc / d).parent.mkdir(parents=True, exist_ok=True)
         (goc / d).write_text(chu, "utf-8")
-    cg = cong_su.them(b, "Tư vấn", "Trả lời khách.", "Hỏi khách uống nóng hay lạnh.")
-    tai_lieu.them(b, cg, "Tài liệu/menu.md")
-    luc = kho.bay_gio()
+    luc, cg = kho.bay_gio(), "cg1"
+    kho.them(b, "chuyen_gia", ma=cg, ten="Tư vấn", vai="Hỏi khách uống nóng hay lạnh.", luc=luc)
+    kho.them(b, "bai_hoc", ma="q1", khi_nao="Khách hỏi giảm giá", dung_la="mời mua hai ly", nguoi=cg, luc=luc)
+    kho.ghi(b, "INSERT INTO rieng_tep(chu, duong, luc) VALUES(?,?,?)", cg, "Tài liệu/menu.md", luc)
     kho.them(b, "bk_bot", ma="moi1", ten="Lan", chuyen_gia="", che_do="soan", dat=json.dumps({"shop": "Tiệm Lan", "viec": V}), luc=luc)
     kho.them(b, "bk_bot", ma="cu1", ten="Mây", chuyen_gia=cg, che_do="tat", dat=json.dumps({"shop": "Tiệm Lan"}), luc=luc)
     kho.them(b, "bk_hoc", ma="h1", bot="cu1", hoi="Có gói quà không?", dap="Dạ có ạ", bat=1, luc=luc)
@@ -56,7 +57,7 @@ def test_doi_sang_tro_ly_rieng_chi_mang_theo_nguon_con_kenh_cuoc_don_thi_du(cu, 
     tep = {p.relative_to(goc).as_posix(): p.read_text("utf-8") for p in goc.rglob("*.md") if "mac-dinh" not in p.parts and p.name not in ("CLAUDE.md", "_MUC-LUC.md")}
     assert {f"{V}/_du-lieu/gia.md", "_du-lieu/giao.md", f"{V}/_du-lieu/Tài liệu/menu.md"} <= set(tep)
     tat = "\n".join(tep.values())
-    assert not [x for x in ("12.000.000", "An Phát", "nhi@tiem.example") if x in tat] and "Xưng em" in tat and "Giữ đúng giá" in tat and "nóng hay lạnh" in tat and "- Khách hỏi Có gói quà không: Dạ có ạ" in tat
+    assert not [x for x in ("12.000.000", "An Phát", "nhi@tiem.example") if x in tat] and "Xưng em" in tat and "Giữ đúng giá" in tat and "nóng hay lạnh" in tat and "- Khách hỏi giảm giá: mời mua hai ly" in tat and "- Khách hỏi Có gói quà không: Dạ có ạ" in tat
     assert set(viec_khach.doc_duoc(moi, V)) == {f"{V}/_du-lieu/gia.md", "_du-lieu/giao.md", f"{V}/_du-lieu/Tài liệu/menu.md", f"{V}/_du-lieu/dieu-da-day.md"}
     assert {x["ma"]: (x["che_do"], json.loads(x["dat"])["viec"]) for x in kho.doc(moi, "SELECT * FROM bk_bot")} == {"moi1": ("soan", V), "cu1": ("tat", V)}  # trạng thái như trước khi dời
     assert con_chay(moi) == (2, 1) and con_chay(cu) == (0, 0)  # một kênh chỉ một nơi nghe

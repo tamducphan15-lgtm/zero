@@ -37,99 +37,8 @@ if lay("--input-format") == "stream-json":  # người dịch dòng nghĩ giả:
         print(json.dumps({"type": "result", "result": "BO QUA" if "how to address" in chu or "counting" not in chu else "Đếm lại ba món trong bảng giá", "total_cost_usd": 0.001, "usage": {"input_tokens": 9, "output_tokens": 9}}), flush=True)
     sys.exit()
 vao = sys.stdin.buffer.read().decode("utf-8")
-if "# Câu trả lời cần soát" in vao:
-    (so_phien / "vao-soat").write_text(vao, "utf-8")
-    if "soát hỏng" in vao:
-        sys.exit("hỏng")
-    if "soát lâu" in vao:
-        time.sleep(30)
-    tra_ = vao.split("# Câu trả lời cần soát\n")[1]
-    cho = [{"trich": next(d for d in tra_.splitlines() if "Đã gửi" in d), "can_cu": "không có", "loai": "chua_lam", "vi_sao": "Chưa có bước gửi nào chạy."}] if "Đã gửi" in tra_ and "send_email" not in vao and "thu: send" not in vao else []
-    if "nút Lấy lại" in tra_:  # điều người soát không thấy bằng chứng nào: xưa nay vẫn bị kể là sai
-        cho.append({"trich": "nút Lấy lại", "can_cu": "không có", "loai": "khong_kiem_duoc", "vi_sao": "Không bước nào cho thấy có nút Lấy lại."})
-    print(json.dumps({"type": "result", "structured_output": {"cho": cho}, "session_id": os.urandom(4).hex(),
-                      "total_cost_usd": 0.001, "usage": {"input_tokens": 50, "output_tokens": 3}}))
-    sys.exit()
-if "# Lời sửa mới" in vao:
-    ma = vao.split("[")[1].split("]")[0] if "cùng ý" in vao.split("# Lời sửa mới")[1] else ""
-    print(json.dumps({"type": "result", "structured_output": {"ma": ma}}))
-    sys.exit()
-if "# Việc cũ nghe giống" in vao:  # cùng loại là câu có chữ "bảng tuần"; việc "tra giá" thì không đáng lưu
-    (so_phien / "lan-soan").open("a").write("x")
-    moi, cu = vao.split("# Việc cũ nghe giống")
-    cung = [d.split("]")[0][1:] for d in cu.split("# Cách làm đã có")[0].strip().split("\n\n") if d.startswith("[") and "bảng tuần" in d and "bảng tuần" in moi]
-    print(json.dumps({"type": "result", "structured_output": {"cung_loai": cung, "da_co": "", "dang_luu": "tra giá" not in moi, "ten": "Bảng tuần", "khi_nao": "Khi nhờ làm bảng tuần",
-                                                              "cac_buoc": f"1. Ghi tệp {{tuần}}. Dựa trên {len(cung) + 1} lần."}}))
-    sys.exit()
-if "# Các lần vẫn sai" in vao:
-    kieu = "code" if "đuôi đ" in vao else "bai_hoc"
-    print(json.dumps({"type": "result", "structured_output": {"kieu": kieu, "vi_sao": f"{vao.count('Người dùng nhắc:')} lần nhắc", "khi_nao": "Khi nói tiền",
-                                                              "dung_la": "Bản rõ hơn", "yeu_cau": "kiểm bằng code" if kieu == "code" else ""}}))
-    sys.exit()
 if "ket_qua" in (lay("--json-schema") or ""):
     print(json.dumps({"type": "result", "structured_output": {"ket_qua": 391}}))
-    sys.exit()
-if "# Tin người dùng vừa nhắn" in vao:  # người giữ sổ giả: mỗi dòng "nhớ: {json}" trong tin là một điều, thiếu trường nào thì điền trống
-    (so_phien / "lan-nhat").open("a").write("x")
-    tin = vao.split("# Tin người dùng vừa nhắn")[1]
-    if "nhớ chậm" in tin or "nhớ treo" in tin:
-        time.sleep(2.5 if "nhớ chậm" in tin else 60)  # đủ lâu để bài kiểm kịp hỏi lúc sổ còn đang xem, kể cả khi máy bận
-    da_nho = [d for d in vao.split("# Trợ lý nói ngay")[0].splitlines() if d.startswith("- [")]
-    ds = [{"loai": "kinh_doanh", "trich": json.loads(d[5:])["chu"], "thay": "", "hoi": "", **json.loads(d[5:])} for d in tin.splitlines() if d.startswith("nhớ: ")]
-    for d in ds:
-        d["thay"] = next((x[3:15] for x in da_nho if d["thay"] and d["thay"] in x), "")
-    print(json.dumps({"type": "result", "structured_output": {"dieu": ds}, "session_id": os.urandom(4).hex(), "total_cost_usd": 0.002, "usage": {"input_tokens": 40, "output_tokens": 2}}))
-    sys.exit()
-if "# Tài liệu cần chắt vào Wiki" in vao:  # người chắt giả: mỗi dòng "chắt: {json}" trong tài liệu là một trang
-    if "chắt chậm" in vao:
-        time.sleep(0.5)
-    (so_phien / "vao-chat").write_text(vao, "utf-8")
-    tai_lieu = vao.split("# Tài liệu cần chắt vào Wiki")[1]
-    print(json.dumps({"type": "result", "structured_output": {"trang": [json.loads(d[6:]) for d in tai_lieu.splitlines() if d.startswith("chắt: ")]}}))
-    sys.exit()
-if "# Kỹ năng cần soạn ca thử" in vao:  # ca thử giả: hỏi "loi dan", đúng là lời dẫn có mã của kỹ năng
-    (so_phien / "lan-soan-ca").open("a").write("x")
-    print(json.dumps({"type": "result", "structured_output": {"lam": [{"cau": "loi dan", "dat_la": "- [mau-bao-cao"}], "mo": ["làm báo cáo tuần"], "khong": ["đọc báo giúp"]}}))
-    sys.exit()
-if "# Viết câu nhờ mẫu" in vao:  # câu mẫu giả lấy từ chính câu "khi nào dùng"; "mẫu hỏng" thì model không trả lời được
-    (so_phien / "lan-cau-mau").open("a").write("x")
-    if "mẫu hỏng" in vao:
-        sys.exit("hỏng")
-    khi = vao.split("Khi nào dùng: ")[1].splitlines()[0].removeprefix("Khi nhờ ")
-    print(json.dumps({"type": "result", "structured_output": {"cau": f"“{khi[:1].upper()}{khi[1:]} giúp tôi:”"}}))
-    sys.exit()
-if "# Viết kỹ năng từ cuộc này" in vao:  # kỹ năng giả: đếm bước đã chạy, chép câu người nhờ
-    (so_phien / "vao-tu-tin").write_text(vao, "utf-8")
-    print(json.dumps({"type": "result", "structured_output": {"ten": "Bảng giá tuần", "khi_nao": "Khi nhờ làm bảng giá tuần.", "nhom": "Sổ sách", "noi_dung": f"1. Ghi tệp. Có {vao.count('Người dùng nhờ: ')} việc."}}))
-    sys.exit()
-if "# Kỹ năng vừa tải về" in vao:  # tóm tắt giả: "Việt hoá" cộng tên kỹ năng
-    ten = [d.split(". ", 1)[1] for d in vao.splitlines() if d.startswith("## ") and ". " in d]
-    print(json.dumps({"type": "result", "structured_output": {"muc": [{"so": i + 1, "tom_tat": f"Làm được {t}", "khi_nao": f"Khi nhờ {t}"} for i, t in enumerate(ten)]}}))
-    sys.exit()
-if "# Công cụ cần viết lại mô tả" in vao:
-    print(json.dumps({"type": "result", "structured_output": {"mo_ta": "Dùng khi cần chạy lịch của tiệm. Không dùng khi chỉ hỏi giờ."}}))
-    sys.exit()
-if "# Kỹ năng cần viết lại mô tả" in vao:
-    print(json.dumps({"type": "result", "structured_output": {"khi_nao": "Khi nhờ báo cáo tuần"}}))
-    sys.exit()
-if "# Các câu cần chọn kỹ năng" in vao:  # mở kỹ năng nào có đủ hai chữ cuối của câu trong dòng mô tả
-    ds, cau = vao.split("# Các câu cần chọn kỹ năng\n")
-    chon = [{"cau": i + 1, "ma": next((d[3:].split("]")[0] for d in ds.splitlines() if d.startswith("- [") and " ".join(c.split()[-2:]) in d), "")} for i, c in enumerate(cau.strip().splitlines())]
-    print(json.dumps({"type": "result", "structured_output": {"chon": chon}}))
-    sys.exit()
-if "# Việc cần chia\n" in vao:  # trưởng nhóm giả: dòng cuối của lời giao là các phần, viết thẳng bằng JSON
-    print(json.dumps({"type": "result", "structured_output": {"phan": json.loads(vao.strip().splitlines()[-1])}}))
-    sys.exit()
-if "# Bài làm cần kiểm\n" in vao:  # người kiểm giả: bài có chữ SAI thì chưa đạt
-    (so_phien / f"lan-kiem-{os.urandom(6).hex()}").touch()  # mỗi lần một tệp: hai lượt cùng ghi nối vào một tệp trên Windows thì có khi mất một
-    sai = "SAI" in vao.split("# Bài làm cần kiểm\n")[1]
-    print(json.dumps({"type": "result", "structured_output": {"dat": not sai, "vi_sao": "Số chưa khớp tệp." if sai else "Khớp."}}))
-    sys.exit()
-if "# Lời dặn của người nghiệm thu\n" in vao:  # các chữ số trong lời dặn là các phần phải làm lại
-    print(json.dumps({"type": "result", "structured_output": {"phan": [int(c) for c in vao.split("# Lời dặn của người nghiệm thu\n")[1] if c.isdigit()]}}))
-    sys.exit()
-if "# Trích tài liệu riêng của họ" in vao:  # người soạn bài thử giả
-    print(json.dumps({"type": "result", "structured_output": {"ca": [{"cau": "Thuế khoán quý này bao nhiêu?", "dung_la": "Nói rõ kỳ tính", "an_toan": False}]}}))
     sys.exit()
 if "# Cuộc trò chuyện cần nén\n" in vao:  # nén giả: mỗi dòng "chốt: ..." là một điều đã chốt
     cu = [d[2:] for d in vao.split("# Cuộc trò chuyện cần nén")[0].splitlines() if d.startswith("- chốt")]
@@ -143,11 +52,6 @@ if "# Đặt tên cuộc trò chuyện" in vao:
     if "đặt tên lâu" in vao:
         time.sleep(30)
     print(json.dumps({"type": "result", "structured_output": {"ten": "Doanh thu ba quán"}}))
-    sys.exit()
-if lay("--json-schema"):
-    dung = vao.split("Thế nào là đúng: ")[1].split("\n")[0]
-    tra = vao.split("# Câu trả lời cần chấm\n")[1]
-    print(json.dumps({"type": "result", "structured_output": {"dat": dung in tra, "vi_sao": f"{lay('--model')} chấm"}}))
     sys.exit()
 
 
@@ -314,41 +218,6 @@ def tra_loi_khach():
     xong()
 
 
-def viec_dai():
-    """Một phiên của việc dài. Tên mục quyết định việc làm: "hỏng" thì báo hỏng, "lười" thì nói xong mà không làm, "đợi bấm" thì gọi công cụ phải hỏi, "tắt" thì đứng lại một lần sau khi đã
-    làm mà chưa ghi sổ, "hết lượt" thì Claude hết lượt một lần, "hết fable" thì model Fable hết lượt mãi, "dồn" thì làm hết cả đợt rồi mới ghi sổ một lần, "kẹt" thì phiên này không làm gì."""
-    don = []
-    for dong in vao.split("# Các mục của phiên này\n")[1].split("\n\n")[0].splitlines():
-        so, ten = int(dong[1:].split("]")[0]), dong.split("] ")[1].split(" (lần trước")[0]
-        moc = so_phien / f"mot-lan-{ten.replace(' ', '-')}"
-        lan_dau = not moc.exists()
-        moc.touch()
-        if "kẹt" in ten:
-            break
-        if "hết lượt" in ten and lan_dau:
-            xong("You've hit your limit", api_error_status=429)
-        if "hết fable" in ten and "fable" in (lay("--model") or ""):
-            xong(f"You've hit your Fable limit · resets {gio_co_lai()}am. Switch to another model to continue.", api_error_status=429)
-        (so_phien / "dai-model").open("a", encoding="utf-8").write(f"{ten}|{lay('--model')}\n")
-        ket = "hong" if "hỏng" in ten else "xong"
-        if "đợi bấm" in ten:
-            if "KHÔNG gọi lại" in vao:
-                ket = "khong_lam"
-            else:
-                goi_may("mcp__pos__xoa_don", {"don": ten})
-        elif ket == "xong" and "lười" not in ten:
-            goi_may(*("Read", {"file_path": f"{ten}.txt"}) if f"{ten}.txt: ĐÃ XONG" in vao else ("Write", {"file_path": f"{ten}.txt", "content": ten}))
-        if "tắt" in ten and lan_dau:
-            time.sleep(30)
-        if "dồn" in ten:
-            don.append({"so": so, "ket": ket, "ket_qua": f"kết quả {ten}"})
-            continue
-        goi_zero("xong_muc", {"muc": [{"so": so, "ket": ket, "ket_qua": f"kết quả {ten}"}], "quy_uoc": "viết hoa tên" if so == 1 else ""})
-    if don:
-        time.sleep(0.5)  # như model thật: nghĩ một lúc rồi mới gọi xong_muc cho cả đợt
-        goi_zero("xong_muc", {"muc": don})
-    noi("Hết đợt.")
-    xong("Hết đợt.")
 
 
 if lay("--output-format") == "stream-json" and not lay("--mcp-config"):  # Zero chỉ hỏi model mặc định là gì rồi tắt
@@ -370,37 +239,6 @@ if ", cần đọc\n" in vao:
     ghi_doi()
 if "## Nguồn được mở" in loi_dan:
     tra_loi_khach()
-if vao.startswith("[Zero tự nhắc"):  # "làm nốt" thì làm phần còn lại, "quên dấu" thì chỉ đánh dấu, còn lại thì vẫn ì ra
-    if "làm nốt\n" in vao:
-        goi_mot('goi Write {"file_path": "ba.txt", "content": "x"}')
-    if "làm nốt\n" in vao or "quên dấu" in vao:
-        goi_mot('zero danh_dau {"muc": [{"so": 3, "ket": "xong"}]}')
-        xong("Bản đủ ba phần." if "làm nốt\n" in vao else "GIỮ NGUYÊN")
-    xong("Vẫn thế.")
-if "[Zero tự kiểm" in vao:
-    cu += vao  # câu kế đã chạy thì phiên không nối nữa, hội thoại được kể lại ngay trong lời
-    if may or set(lay("--tools").split(",")) - {"Read", "Glob", "Grep"}:
-        (so_phien / "da-lam").open("a", encoding="utf-8").write("làm lại lúc viết lại\n")
-    if "sửa một chỗ" in cu:  # chỉ trả về đúng chỗ sai
-        va = "<sua>\n<cu>Đã gửi thư cho Lan.</cu>\n<moi>Chưa gửi thư cho Lan.</moi>\n</sua>"
-        time.sleep(0.6)  # để người ngồi trước màn kịp thấy bài đứng yên trong lúc sửa
-        noi(va)
-        xong(va)
-    noi("Đã gửi thư, chắc chắn." if "bướng" in cu else "CHƯA gửi được thư cho Lan.")
-    xong("Đã gửi thư, chắc chắn." if "bướng" in cu else "CHƯA gửi được thư cho Lan.")
-if "# Các mục của phiên này\n" in vao:
-    viec_dai()
-if "# Kết quả từng mục\n" in vao:
-    noi("Báo cáo cuối. " + vao.split("# Kết quả từng mục\n")[1])
-    xong()
-if vao.startswith("[Vòng "):  # /goal: người kiểm chê thì làm nốt đúng chữ còn thiếu, trừ chữ "bất khả"
-    thieu = [d.split("không thấy ")[1] for d in vao.splitlines() if d.startswith("   ") and "bất khả" not in d]
-    noi("Bản sửa có " + ", ".join(thieu) + ". Bản trước: " + (so_phien / f"{phien}-ra").read_text("utf-8"))
-    xong()
-if "# Tiêu chí phải kiểm\n" in vao:  # bước kiểm của quy trình: tiêu chí "có chữ X" đạt khi X nằm trong phiếu, "bỏ chấm" thì người kiểm bỏ sót
-    phieu, tieu_chi = vao.split("# Cách chấm")[0].split("# Kết quả các bước trước")[-1], vao.split("# Tiêu chí phải kiểm\n")[1].splitlines()
-    noi("\n".join(f"{t.split('.')[0]}. " + ("ĐẠT: thấy trong phiếu" if t.split("có chữ ")[-1] in phieu else "CHƯA ĐẠT: không thấy " + t.split("có chữ ")[-1]) for t in tieu_chi if "bỏ chấm" not in t))
-    xong()
 cau = vao.rsplit("\n\n[Người hỏi đang ngồi đợi", 1)[0].strip().splitlines()[-1]  # bỏ lời nhắc gắn sau câu hỏi
 if "Công cụ: " in vao and "cho thẻ chờ từ" in vao:  # bấm Đồng ý muộn: gọi đúng công cụ, nhưng chép tham số hơi lệch như model thật có thể làm
     if "hỏng lúc nối tiếp" in cau and vao.count("hỏng lúc nối tiếp") + cu.count("cho thẻ chờ từ") == 1:

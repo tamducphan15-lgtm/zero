@@ -1,8 +1,9 @@
 """Lời dẫn khi trả lời trong thư mục trợ lý: cửa vào và quy định của chính thư mục đó, rồi một đoạn ngắn nói trang Zero có gì. Cách làm việc là của harness, ở đây không dạy lại."""
 from pathlib import Path
 
-from . import cach_ly, hoc, ket_noi, loi_dan
-from .mang import cong_su, giao_dien, khach, khach_doi, tro_chuyen
+from . import cach_ly, ket_noi, loi_dan
+from .nguoi import la_quan_ly
+from .mang import giao_dien, khach, khach_doi, tro_chuyen
 
 TRAN_QUY_DINH = 40_000  # chữ
 ZERO = """
@@ -90,8 +91,6 @@ def cua(l) -> str:
     dan = _tep(l.nha / "cong-viec" / "CLAUDE.md").replace("@QUY-DINH.md", _quy_dinh(l))
     dan += ZERO.format(xung=loi_dan.xung(l.nguoi), run=CO_RUN if cach_ly.co() else KHONG_RUN)
     dan += _ung_dung(l)
-    if not cong_su.la_quan_ly(l.bo_nao, l.nguoi):
+    if not la_quan_ly(l.bo_nao, l.nguoi):
         dan += IT_QUYEN.format(ten=l.nguoi["ten"])
-    if cu := hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"])[0]:  # dặn từ trước khi có thư mục trợ lý, còn nằm trong sổ
-        dan += f"\n## Quy định đã dặn từ trước\n\n{cu}\n"
     return dan + "\n## Khối vẽ được trên trang\n\n" + tro_chuyen.TRINH_BAY + "".join(m.loi_dan(l.bo_nao, l.nguoi) for m in (giao_dien, khach, khach_doi))

@@ -514,7 +514,7 @@ export function taoKhungChat(ds, diToi) {
   function lamTiep() { const sau = dsCho.shift(); sau.xepHang(false); theoDoi(sau); }
   async function theoDoi(v) {
     if (dangLam().length) { v.xepHang(true); dsCho.push(v); return; }
-    const huy = (cung.size && dangXem) || (dangXem = new AbortController()), cuoc = ma, ten = v.tin.ai?.ten || "Zero";
+    const huy = (cung.size && dangXem) || (dangXem = new AbortController()), cuoc = ma, ten = v.tin.ai || "Zero";
     tuMinh = true;
     luot = v; cung.add(v); soan.chay(true); ds.dangChay(cuoc, true); noi.textContent = ten + " đang trả lời";
     const cho = v.tin.tiep && theTheo.get(v.tin.ma)?.find((t) => t.trang_thai === "cho"); // mở lại đúng lúc Zero đang hỏi hay đang soát

@@ -16,10 +16,9 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import HTMLResponse
 
 from .. import duong, kho, khoa, nhat_ky
-from ..duong import bo, can, tuy
+from ..duong import bo, can, quan, tuy
 from ..loi import Loi
 from . import khach, kenh_messenger as meta, kenh_zalo_oa as zalo
-from .cong_su import quan
 from .ung_dung import _TRANG
 
 HAN = 900  # giây từ lúc bấm nút tới lúc chọn xong Trang

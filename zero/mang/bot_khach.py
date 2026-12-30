@@ -12,11 +12,12 @@ import mcp.types as mt
 from fastapi import APIRouter, Body, Depends
 
 from .. import chu_nha, gan_harness, ghi_chu, kho, kiem_khach, luot_khach, mang, may, mon_xin, nhat_ky
-from ..duong import ai, bo, can, tuy
+from ..duong import ai, bo, can, quan, tuy
 from ..kenh import tron
 from ..loi import Loi
+from ..nguoi import la_quan_ly
 from ..xung_ho import Anh, anh
-from . import cong_su, don_khach, khach, thu_muc, tri_nho, viec_khach
+from . import don_khach, khach, thu_muc, viec_khach
 
 # bk_bot.dat: các lựa chọn của bot, xem MAC_DINH. bk_nhap: mỗi cuộc một câu đang đợi người bấm gửi; kem: nguồn từng ý, điều còn thiếu, chỗ phải đọc kỹ, trống là lời người dặn Zero nói. bk_hoc: câu trả lời của nhân viên dùng lại được; bat 1 đang dùng, 0 đang đợi người cho phép.
 # bk_luot: mỗi lần bot soạn, để đếm tiền và xem vì sao người phải đọc kỹ.
@@ -623,12 +624,12 @@ def can_soan_lai(b: str, cuoc: str, chu: str) -> bool:
 
 def _cung_cau(a: str, c: str) -> bool:
     """Hai cách viết của cùng một câu hỏi: đúng từng chữ, hay cùng nói về một món và phần lớn chữ giống nhau."""
-    x, y = tri_nho._tu(a), tri_nho._tu(c)
+    x, y = viec_khach.tu(a), viec_khach.tu(c)
     return kiem_khach.gon(a) == kiem_khach.gon(c) or viec_khach.tu_rieng(a) == viec_khach.tu_rieng(c) != set() and len(x & y) >= 0.6 * max(len(x), len(y))
 
 
 def _cung_dieu(thieu: list[dict], y: str) -> bool:
-    doc = viec_khach.tu_rieng if viec_khach.tu_rieng(y) else tri_nho._tu  # so món trước: dạy may đồ cưới thì câu hỏi may áo dài không phải viết lại
+    doc = viec_khach.tu_rieng if viec_khach.tu_rieng(y) else viec_khach.tu  # so món trước: dạy may đồ cưới thì câu hỏi may áo dài không phải viết lại
     return any(doc(f"{x['y']} {x['hoi']}") & doc(y) for x in thieu)
 
 
@@ -752,14 +753,14 @@ def _chuan(b: str, t: dict, cu: dict | None) -> dict:
 
 @router.get("")
 def _ds(n: dict = Depends(ai), b: str = Depends(bo)):
-    quan, ds = cong_su.la_quan_ly(b, n), [ra(b, _mo(x)) for x in kho.doc(b, "SELECT * FROM bk_bot WHERE xoa=0 ORDER BY rowid")]
+    quan, ds = la_quan_ly(b, n), [ra(b, _mo(x)) for x in kho.doc(b, "SELECT * FROM bk_bot WHERE xoa=0 ORDER BY rowid")]
     if not quan:  # nhân viên trực chung thấy khách và đơn, không thấy đường dẫn trong thư mục
         ds = [{**x, "dat": {**x["dat"], "viec": ""}, "viec": x["viec"] and {"ten": x["viec"]["ten"]}} for x in ds]
     return {"ds": ds, "quan_ly": quan, "viec": [{"duong": d, "ten": t} for d, t in viec_khach.cac(b).items()] if quan else None,
             "kenh": kho.doc(b, "SELECT ma, loai, ten, bot FROM kh_kenh WHERE xoa=0 ORDER BY rowid"), "tien": {"thang": round(tien_thang(b), 3), "tran": tran_tien(b), "san": kho.mot(b, "SELECT count(*) lan, round(ifnull(sum(tien), 0), 3) tien FROM bk_luot WHERE ket='ho' AND luc>=?", datetime.now().astimezone().strftime("%Y-%m-01")), "tu_soan": tu_soan(b)}, "nhan": [h["value"] for h in kho.doc(b, "SELECT DISTINCT value FROM kh_cuoc, json_each(kh_cuoc.nhan)")]}
 
 
-@router.post("", dependencies=[Depends(cong_su.quan)])
+@router.post("", dependencies=[Depends(quan)])
 def _tao(t: dict = Body(), b: str = Depends(bo)):
     ma = kho.ma_moi()
     kho.them(b, "bk_bot", ma=ma, luc=kho.bay_gio(), **_chuan(b, t, None))
@@ -767,7 +768,7 @@ def _tao(t: dict = Body(), b: str = Depends(bo)):
     return ra(b, lay(b, ma))
 
 
-@router.patch("/{ma}", dependencies=[Depends(cong_su.quan)])
+@router.patch("/{ma}", dependencies=[Depends(quan)])
 async def _sua(ma: str, t: dict = Body(), b: str = Depends(bo)):
     x = lay(b, ma)
     cot = _chuan(b, t, x) if any(k in t for k in ("ten", "dat")) else {}
@@ -785,7 +786,7 @@ async def _sua(ma: str, t: dict = Body(), b: str = Depends(bo)):
     return ra(b, lay(b, ma))
 
 
-@router.delete("/{ma}", dependencies=[Depends(cong_su.quan)])
+@router.delete("/{ma}", dependencies=[Depends(quan)])
 def _xoa(ma: str, b: str = Depends(bo)):
     lay(b, ma)
     kho.sua(b, "bk_bot", ma, xoa=1, che_do="tat")
@@ -793,7 +794,7 @@ def _xoa(ma: str, b: str = Depends(bo)):
     return {}
 
 
-@router.post("/{ma}/lay-lai", dependencies=[Depends(cong_su.quan)])
+@router.post("/{ma}/lay-lai", dependencies=[Depends(quan)])
 def _lay_lai(ma: str, b: str = Depends(bo)):
     khach.chi_tro_ly_khach(b)
     kho.sua(b, "bk_bot", ma, xoa=0)
@@ -811,7 +812,7 @@ async def _thu(ma: str, tin: list = can(), n: dict = Depends(ai), b: str = Depen
     return {**kq, "xem": kiem_khach.nhac_xem(kq["kiem"]), "lay_o": list(dict.fromkeys(x["ten"] for x in kq["nguon"])), "dung_vay": ds[-1]["chu"].strip() in CAU_PHAI_GOI and bool(kq["goi"] or kq["nhom"])}
 
 
-@router.post("/{ma}/mo-tep", dependencies=[Depends(cong_su.quan)])
+@router.post("/{ma}/mo-tep", dependencies=[Depends(quan)])
 def _mo_tep(ma: str, duong: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
     """Mở một tệp bot đang đọc bằng chương trình trên máy chạy Zero. `mo` sai là người bấm ngồi ở máy khác, trang tải tệp về."""
     if duong not in viec_khach.cac_tep(b, lay(b, ma)["dat"]["viec"]):
@@ -821,7 +822,7 @@ def _mo_tep(ma: str, duong: str = can(), n: dict = Depends(ai), b: str = Depends
     return {"mo": not n["tu_xa"]}
 
 
-@router.post("/{ma}/tep-kin", dependencies=[Depends(cong_su.quan)])
+@router.post("/{ma}/tep-kin", dependencies=[Depends(quan)])
 def _tep_kin(ma: str, tep: str = can(), bo_cot: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
     """Tệp có cột giống giá vốn hay danh sách người: bỏ các cột đó, hay nói là khách nghe được. Chưa bấm thì bot không mở tệp này."""
     viec = lay(b, ma)["dat"]["viec"]
@@ -836,7 +837,7 @@ def _tep_kin(ma: str, tep: str = can(), bo_cot: bool = can(), n: dict = Depends(
 
 
 @router.post("/{ma}/day")
-async def _day_luc_thu(ma: str, hoi: str = can(), dap: str = can(), day: str | None = tuy(), n: dict = Depends(cong_su.quan), b: str = Depends(bo)):
+async def _day_luc_thu(ma: str, hoi: str = can(), dap: str = can(), day: str | None = tuy(), n: dict = Depends(quan), b: str = Depends(bo)):
     """Sửa một câu ngay lúc thử: thành điều đã dạy, cùng đường với ô "Zero chưa biết" lúc trả lời khách."""
     if not hoi.strip() or not dap.strip():
         raise Loi("Chưa viết câu trả lời.")
@@ -1041,7 +1042,7 @@ def _cac_bi(b: str = Depends(bo)):
 
 
 @router.post("/bi/{ma}")
-async def _day_bi(ma: str, dap: str = can(), day: str | None = tuy(), n: dict = Depends(cong_su.quan), b: str = Depends(bo)):
+async def _day_bi(ma: str, dap: str = can(), day: str | None = tuy(), n: dict = Depends(quan), b: str = Depends(bo)):
     """Dạy một lần, mọi khách sau dùng. Đi đúng đường của ô "Zero chưa biết" lúc trả lời khách, câu đang để sẵn cho khách khác được viết lại."""
     x = kho.mot(b, "SELECT * FROM bk_bi WHERE ma=? AND xong=0", ma)
     if not x:
@@ -1060,13 +1061,13 @@ async def _day(b: str, bot: dict, cuoc: str, n: dict, y: str, hoi: str, dap: str
     return kiem_khach.gon(dap.strip()[:400]) in viec_khach.nguon(b, bot).gon
 
 
-@router.delete("/bi/{ma}", dependencies=[Depends(cong_su.quan)])
+@router.delete("/bi/{ma}", dependencies=[Depends(quan)])
 def _bo_bi(ma: str, b: str = Depends(bo)):
     kho.sua(b, "bk_bi", ma, xong=2)
     return {}
 
 
-@router.post("/bi/{ma}/lay-lai", dependencies=[Depends(cong_su.quan)])
+@router.post("/bi/{ma}/lay-lai", dependencies=[Depends(quan)])
 def _lay_lai_bi(ma: str, b: str = Depends(bo)):
     kho.sua(b, "bk_bi", ma, xong=0)
     return {}
@@ -1084,27 +1085,27 @@ def _ap_hoc(b: str, ma: str, **cot) -> None:
     kho.sua(b, "bk_hoc", ma, **cot)
 
 
-@router.patch("/hoc/{ma}", dependencies=[Depends(cong_su.quan)])
+@router.patch("/hoc/{ma}", dependencies=[Depends(quan)])
 def _sua_hoc(ma: str, t: dict = Body(), b: str = Depends(bo)):
     if cot := {k: str(t[k]).strip()[:1500] for k in ("hoi", "dap") if t.get(k)} | ({"bat": int(bool(t["bat"]))} if t.get("bat") is not None else {}):
         _ap_hoc(b, ma, **cot)
     return {}
 
 
-@router.delete("/hoc/{ma}", dependencies=[Depends(cong_su.quan)])
+@router.delete("/hoc/{ma}", dependencies=[Depends(quan)])
 def _xoa_hoc(ma: str, b: str = Depends(bo)):
     _ap_hoc(b, ma, bat=0)
     kho.ghi(b, "DELETE FROM bk_hoc WHERE ma=?", ma)
     return {}
 
 
-@router.patch("/tien/tran", dependencies=[Depends(cong_su.quan)])
+@router.patch("/tien/tran", dependencies=[Depends(quan)])
 def _dat_tran(tran: float = can(), b: str = Depends(bo)):
     khach.ghi_dat(b, "tran_tien", max(0.01, min(tran, 100_000)))
     return {}
 
 
-@router.patch("/tien/soan-san", dependencies=[Depends(cong_su.quan)])
+@router.patch("/tien/soan-san", dependencies=[Depends(quan)])
 def _dat_soan_san(bat: bool = can(), b: str = Depends(bo)):
     khach.ghi_dat(b, "tu_soan", bat)
     return {}

@@ -9,7 +9,7 @@ from html import escape
 
 import httpx
 
-from . import bao, chu_tg, hoi_thoai, kho, kiem, luot, may_tieng, nguoi, nhat_ky, telegram, theo_lich
+from . import bao, chu_tg, buoc, hoi_thoai, kho, luot, may_tieng, nguoi, nhat_ky, telegram, theo_lich
 from .loi import Loi
 from .xung_ho import anh
 
@@ -59,7 +59,7 @@ async def _lam_tiep(bo_nao: str) -> None:
     for d in kho.doc(bo_nao, """SELECT d.*, t.cac_buoc, h.nguoi FROM tg_di d JOIN tin t ON t.ma=d.khoa JOIN hoi_thoai h ON h.ma=t.hoi_thoai
             WHERE d.loai='tra' AND d.xong=0 AND t.lan IS NULL AND t.trang_thai='loi' AND t.loi=? ORDER BY d.so""", luot.BI_TAT):
         n = nguoi.theo_ma(d["nguoi"])
-        if not n or any(kiem.la_ghi(b) for b in json.loads(d["cac_buoc"])):
+        if not n or any(buoc.la_ghi(b) for b in json.loads(d["cac_buoc"])):
             continue
         moi = (await luot.thu_lai(bo_nao, n, d["khoa"], {"chat": d["chat"], "tra_loi": d["tra_loi"], "nghe": d["nghe"]}))["tin_zero"]["ma"]
         kho.ghi(bo_nao, "UPDATE tg_di SET tien_do=? WHERE chat=? AND loai='tra' AND khoa=?", d["tien_do"], d["chat"], moi)
@@ -492,7 +492,7 @@ class Bot:
         from .mang import giong_noi
         if not (viec := self.dang_doc.get(d["so"])):
             t = kho.mot(self.bo_nao, "SELECT * FROM tin WHERE ma=?", d["khoa"])
-            self.dang_doc[d["so"]] = asyncio.create_task(giong_noi.tin_thoai(self.bo_nao, self._cua(t), t["chu"], json.loads(t["vet"]).get("ai", "")))
+            self.dang_doc[d["so"]] = asyncio.create_task(giong_noi.tin_thoai(self.bo_nao, self._cua(t), t["chu"]))
             return
         if not viec.done():
             return
@@ -678,12 +678,9 @@ def _cau_tra_loi(bo_nao: str, t: dict, nghe: str = "") -> list[str]:
     if t["lan"]:
         doan.append(f"<b>{escape(theo_lich.cua_lan(bo_nao, t['lan'])['ten'], quote=False)}</b>")
     if tin["ai"]:
-        doan.append(f"<b>{escape(tin['ai']['ten'], quote=False)}</b>")
+        doan.append(f"<b>{escape(tin['ai'], quote=False)}</b>")
     if t["chu"].strip():
         doan.append(chu_tg.html(t["chu"]))
-    if (k := tin["kiem"]) and k["dieu"] and k["ket_qua"] in ("con_nghi", "bo_qua"):
-        nghi = next((x for x in reversed(k["dieu"]) if x["loai"] == "model"), k["dieu"][-1])
-        doan.append(f"<b>Zero chưa chắc chỗ này:</b> {escape(nghi['chi_tiet'], quote=False)}")
     if t["trang_thai"] != "xong":
         doan.append("Đã dừng." if t["trang_thai"] == "dung" else f"<b>Chưa làm xong.</b> {escape(t['loi'] or 'Lượt này bị lỗi.', quote=False)}")
     return chu_tg.cat("\n\n".join(doan)) or ["Zero không viết gì cho câu này."]

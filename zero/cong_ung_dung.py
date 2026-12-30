@@ -19,13 +19,14 @@ from mcp.shared.exceptions import McpError
 from starlette.responses import Response
 
 from . import api_khai, dang_nhap, gan_harness, ket_noi, kho, khoa, luot, nhat_ky, quyen
+from .kho_ung_dung import LAM, TIM
 from .loi import Loi
 
 CHO_MO, CHO_GOI, NGHI = 60, timedelta(seconds=1800), 0.4
 GOP = [
-    mt.Tool(name=ket_noi.TIM, description="Tìm việc làm được trong ứng dụng này. Trả về tên việc, mô tả và khuôn tham số để gọi `lam_viec`. Gọi trước khi dùng một việc lần đầu.", annotations=mt.ToolAnnotations(readOnlyHint=True),
+    mt.Tool(name=TIM, description="Tìm việc làm được trong ứng dụng này. Trả về tên việc, mô tả và khuôn tham số để gọi `lam_viec`. Gọi trước khi dùng một việc lần đầu.", annotations=mt.ToolAnnotations(readOnlyHint=True),
             inputSchema={"type": "object", "properties": {"tu_khoa": {"type": "string", "description": "Vài từ về việc cần làm, bằng thứ tiếng của tên việc (thường là tiếng Anh), ví dụ: order list. Trống thì trả về tên mọi việc."}}}),
-    mt.Tool(name=ket_noi.LAM, description="Chạy một việc của ứng dụng này, tên và khuôn tham số lấy từ `tim_viec`.",
+    mt.Tool(name=LAM, description="Chạy một việc của ứng dụng này, tên và khuôn tham số lấy từ `tim_viec`.",
             inputSchema={"type": "object", "properties": {"viec": {"type": "string", "description": "Tên việc, đúng như tim_viec trả về."}, "tham_so": {"type": "object", "description": "Tham số của việc đó, đúng khuôn."}}, "required": ["viec", "tham_so"]}),
 ]
 GOP[1].inputSchema["properties"][gan_harness.O_BIET] = gan_harness.KHUON_BIET
@@ -133,7 +134,7 @@ class UngDung:
             if not self._ds and h["kieu"] != "api":
                 await self._mo(h)
                 self._ds = ket_noi.cong_cu_da_luu(self.bo_nao, h["ma"])
-            self._ds = [t for t in self._ds if ket_noi.lam_sach(t.name) not in (ket_noi.TIM, ket_noi.LAM)]  # sổ ghi từ trước còn có thể mang hai tên của cổng
+            self._ds = [t for t in self._ds if ket_noi.lam_sach(t.name) not in (TIM, LAM)]  # sổ ghi từ trước còn có thể mang hai tên của cổng
         return self._ds
 
     async def cong_cu_ra(self) -> list[mt.Tool]:
@@ -146,9 +147,9 @@ class UngDung:
     async def goi(self, ten: str, a: dict) -> mt.CallToolResult:
         """`ten` là tên model thấy. Hỏng thì ném Loi với lời cho người đọc."""
         ds = await self.cong_cu()
-        if ten == ket_noi.TIM:
+        if ten == TIM:
             return mt.CallToolResult(content=[_chu(_tim(ds, str(a.get("tu_khoa") or "")))])
-        if ten == ket_noi.LAM:
+        if ten == LAM:
             ten, a = ket_noi.lam_sach(str(a.get("viec") or "")), a.get("tham_so") or {}
         cc = next((t for t in ds if ket_noi.lam_sach(t.name) == ten), None)
         if not cc:

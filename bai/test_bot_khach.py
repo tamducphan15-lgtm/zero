@@ -7,9 +7,9 @@ from datetime import datetime, timedelta
 import pytest
 from test_khach import ban, cuoc, doi, ds, gui, hang, nao, noi  # noqa: F401
 
-from zero import hoc, kho, kiem_khach
+from zero import kho, kiem_khach
 from zero.kenh import Den
-from zero.mang import bot_khach, don_khach, khach, viec_khach
+from zero.mang import bot_khach, don_khach, khach, thu_muc, viec_khach
 
 BANG_GIA = """# Bảng giá
 
@@ -217,8 +217,10 @@ def test_gia_sai_thi_viet_lai_van_sai_thi_nhac_nguoi_dung_con_so_do(tam, bot, kh
     assert any(b["viec"] == f"khach/{x.cuoc()['ma']}" and b["loai"] == "can_quyet" for b in tam.goi("GET", "/api/bao")["ds"]) and x.toi() == []
 
 
-def test_cau_soan_pham_quy_dinh_co_khoa_thi_viet_lai_van_pham_thi_noi_ro(bot, khach_moi, nao):  # noqa: F811
-    q = hoc.them(nao, "Khi trả lời khách", "Đừng khoe bán đúng giá niêm yết", khoa={"cam": ["đúng giá niêm yết"]})
+def test_cau_soan_pham_quy_dinh_co_khoa_thi_viet_lai_van_pham_thi_noi_ro(tam, bot, khach_moi, nao):  # noqa: F811
+    tep = thu_muc.nha(nao) / "cong-viec/QUY-DINH.md"
+    truoc = tep.read_bytes()
+    tam.goi("POST", "/api/quy-dinh", tep="QUY-DINH.md", chu="Đừng khoe bán đúng giá niêm yết", cam=["đúng giá niêm yết"])
     try:
         bot["bat"]()
         k, x, y = khach_moi(), khach_moi(), khach_moi()
@@ -229,7 +231,7 @@ def test_cau_soan_pham_quy_dinh_co_khoa_thi_viet_lai_van_pham_thi_noi_ro(bot, kh
         y.nhan("Chuyển khoản sao đáp: Dạ chuyển vào thẻ 4111 1111 1111 1111 ạ")
         assert "số thẻ" in y.san()["zero"]["xem"]
     finally:
-        hoc.dat_xoa(nao, "", q["ma"], True)
+        tep.write_bytes(truoc)
 
 
 def test_khong_biet_khieu_nai_doi_gap_nguoi_thi_cau_san_va_chuong_deu_noi_ro(tam, bot, khach_moi):

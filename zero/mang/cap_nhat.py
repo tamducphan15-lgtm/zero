@@ -17,7 +17,7 @@ from pathlib import Path
 import httpx
 from fastapi import APIRouter, Depends
 
-from .. import bao, kho, kho_git, khoi_dong, luot, luu, may as he_may, nguoi, nhat_ky, tien_bo
+from .. import bao, kho, kho_git, khoi_dong, luot, luu, may as he_may, nguoi, nhat_ky, viec_nen
 from ..duong import can, chi_chu, tuy
 from ..loi import Loi
 
@@ -244,7 +244,7 @@ def _bat_dau(t: dict, can_kiem: bool, sang: bool) -> dict:
         raise Loi("Đang cập nhật rồi.", ma=409)
     _luc_bam.update(moc=time.monotonic(), tinh_hinh=t)
     _viec.update(dang=True, buoc="", thu=0, tong=(2 if t.get("da_kiem") else 3) * can_kiem + (1 + bool(os.environ.get("ZERO_CMD"))) * sang, loi="", cach_sua="", san="" if can_kiem else t["den"], sang=sang, da_chuyen=False)
-    tien_bo.chay_nen(asyncio.to_thread(_lam, t["den"], can_kiem, sang))
+    viec_nen.chay_nen(asyncio.to_thread(_lam, t["den"], can_kiem, sang))
     return _viec
 
 

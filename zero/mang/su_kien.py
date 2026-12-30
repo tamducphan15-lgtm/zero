@@ -38,7 +38,6 @@ NHIP = 1
 TRAN_THAN = 1024 * 1024
 GIU_NGAY = 30
 GOM_CHO, GOM_TOI_DA = 10, 20  # giây đợi thêm cho đủ chuyện giống nhau, và số chuyện nhiều nhất trong một lượt
-GIAN = (30, 120, 600, 3600)  # giây giữa các lần thử lại
 HONG_LIEN = 5
 TRUNG_CHU = timedelta(minutes=10)  # không có mã sự kiện thì hai lời gọi y hệt nhau trong chừng này là một: bên gửi gọi lại vì tưởng chưa tới
 IT_NHAT = {"trang": 15, "ung_dung": 5}  # phút giữa hai lần tự đi xem
@@ -783,7 +782,7 @@ CONG_CU = [
     mt.Tool(name="bo_canh_trang", description="Thôi canh một trang. Mã lấy từ xem_canh_trang. Lấy lại được.", inputSchema={"type": "object", "required": ["ma"], "properties": {"ma": _chu("Mã nguồn.")}}),
 ]
 NHAN = {"canh_trang": ("Canh trang", "dia_chi"), "xem_canh_trang": ("Xem các trang đang canh", ""), "bo_canh_trang": ("Thôi canh một trang", "")}
-GHI, HEN = {"canh_trang", "bo_canh_trang"}, {"canh_trang", "xem_canh_trang"}
+GHI = {"canh_trang", "bo_canh_trang"}
 
 
 async def goi(l, ten: str, a: dict) -> str:

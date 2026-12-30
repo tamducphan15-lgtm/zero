@@ -661,10 +661,9 @@ def test_cuon_toi_dau_danh_sach_dai_toi_do_va_cot_ho_so_giu_cho_san(p, lan, dong
     if "co-cuoc" in p.locator(".kh").get_attribute("class"):  # có khách đang đợi thì trang mở sẵn cuộc đó
         p.evaluate("document.querySelector('.kh').classList.remove('co-cuoc')")
     truoc = giua.bounding_box()
-    for _ in range(12):
+    while (n := p.locator(".kh-dong").count()) <= 500:  # đợi đúng mẻ kế tới, máy bận thì lâu hơn
         ds.evaluate("(o) => { o.scrollTop = o.scrollHeight; }")
-        p.wait_for_timeout(150)
-    assert p.locator(".kh-dong").count() > 500
+        p.wait_for_function("(n) => document.querySelectorAll('.kh-dong').length > n", arg=n)
     p.locator(".kh-dong[data-ma=dk0005]").click()
     expect(p.locator(".kh-phai")).not_to_be_empty()
     assert giua.bounding_box() == truoc

@@ -70,7 +70,7 @@ def test_ghi_chu_kem_anh_va_khong_gi_khac(tam, la, o):
     assert set(nd["kem"]) == {"chung/ghi chú.md", "chung/anh/quầy hàng.png", "nhung.png"}
     goc = "/s/quay-hang-tet/mo"
     assert la.get(f"{goc}/tep/chung/anh/quầy hàng.png").content == b"\x89PNG anh"
-    assert la.get(f"{goc}/api/wiki/tep?ten=nhung.png").json() == {"duong": "nhung.png"}
+    assert la.get(f"{goc}/api/theo-ten?ten=nhung.png").json() == {"duong": "nhung.png"}
     for d in ("chung/mat.txt", "chung/anh/khac.png", "chung/anh/../mat.txt", "../so.db", "..%2fso.db", "chung", "", "C:/Windows/win.ini", "chung/ghi chú.md/../mat.txt", "chung/mat.txt::$DATA", "chung/gia.xlsx"):
         assert ma(la, f"{goc}/tep/{d}") >= 400, d
         assert la.get(f"{goc}/api/tep/mo", params={"duong": d}).status_code >= 400, d

@@ -1,8 +1,5 @@
-"""Các phép xem chữ, không đụng tới đĩa: so quy định có khoá, tìm địa chỉ, đoán một công cụ có ra ngoài không."""
-import contextlib
-import datetime as dt
+"""Các phép xem chữ, không đụng tới đĩa: so quy định có khoá, tìm địa chỉ, tìm nơi nhận, nhận ra thông tin nhạy cảm."""
 import html
-import itertools
 import re
 import unicodedata
 
@@ -35,10 +32,6 @@ def cac_khoa(chu):
             elif len(cum) > 1:
                 ra.append((d.strip("- "), "phải có", cum))
     return ra
-
-
-def khoa_hong(chu):
-    return [d.strip()[:150] for d in chu.splitlines() if re.search(r"\[khoa\b", khong_dau(d)) and not cac_khoa(d)]
 
 
 DIA_CHI = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -116,61 +109,12 @@ def _la(x) -> list[str]:
     return [z for y in (x.values() if isinstance(x, dict) else x) for z in _la(y)] if isinstance(x, (dict, list)) else [str(x)]
 
 
-DOC = re.compile(r"get|list|search|read|find|fetch|query|view|download|lookup|check|describe|count")
-NANG = set("send forward reply create update delete remove trash archive move add set write post publish pay transfer refund invite share cancel submit execute run replace book and or then".split())
-
-
-def ra_ngoai(cong_cu):
-    """Công cụ của ứng dụng đã nối mà không chắc là chỉ đọc. Phân vân thì coi như có ghi, có gửi."""
-    if not cong_cu.startswith("mcp__"):
-        return False
-    tu = re.sub(r"([a-z])([A-Z])", r"\1_\2", cong_cu.split("__")[-1]).lower().replace("-", "_").split("_")
-    return bool(set(tu) & NANG) or not any(DOC.fullmatch(t) for t in tu)
-
-
 def pham(chu: str, quy_dinh: list[str]) -> list[str]:
     """Các dòng quy định có khoá mà đoạn chữ này phạm."""
     chu = phang(chu)
     co = lambda c: re.search(rf"(?<!\w){re.escape(phang(c))}(?!\w)", chu)
     return [dong for q in quy_dinh for dong, kieu, cum in cac_khoa(q)
             if (any(map(co, cum)) if kieu == "cấm" else co(cum[0]) and not any(map(co, cum[1:])))]
-
-
-def ngo(chu: str, quy_dinh: list[str]) -> list[str]:
-    """Chữ gần với điều bị cấm mà chưa đúng cụm nào: "bên em giảm giá 10%" khi cấm "sẽ giảm giá", "giảm giá cho". Lõi là hai chữ liền nhau có ở từ hai cụm cấm trở lên của cùng một điều. Chỉ đủ để hỏi, không đủ để chặn."""
-    chu, ra = phang(chu), []
-    for q in quy_dinh:
-        for dong, kieu, cum in cac_khoa(q):
-            if kieu != "cấm":
-                continue
-            doi = [{" ".join(x) for x in itertools.pairwise(phang(c).split())} for c in cum]
-            loi = sorted(x for x in set().union(*doi) if sum(x in d for d in doi) > 1 and re.search(rf"(?<!\w){re.escape(x)}(?!\w)", chu))
-            if loi:
-                ra.append(f"thư có chữ \"{loi[0]}\", gần với điều bạn đã dặn: {gon(re.sub(r'\[kh.{1,3}:.*?\]', '', dong), 160)}")
-    return ra
-
-
-def tuyet_doi(chu: str) -> list[str]:
-    return [" ".join(d.strip("-* ").split()) for d in chu.splitlines() if "tuyệt đối" in d.lower()]
-
-
-def noi_long(cu: str, moi: str) -> list[str]:
-    """Đổi quy định từ `cu` sang `moi` có nới điều đang giữ chặt không. Trống là không."""
-    con = [k[1:] for k in cac_khoa(moi)]
-    return [f"Gỡ hoặc đổi quy định đang giữ chặt: {d}" for d in dict.fromkeys([*(k[0] for k in cac_khoa(cu) if k[1:] not in con), *(d for d in tuyet_doi(cu) if d not in tuyet_doi(moi))])]
-
-
-def qua_han(chu: str, nay: dt.date) -> list[str]:
-    """Các dòng quy định mà ngày cuối cùng ghi trong đó đã qua."""
-    ra = []
-    for d in chu.splitlines():
-        han = []
-        for n, t, m in re.findall(r"(?:hết|đến|tới|hạn)\s+(?:ngày\s+)?(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})", d.lower()):
-            with contextlib.suppress(ValueError):
-                han.append(dt.date(int(m), int(t), int(n)))
-        if d.lstrip().startswith("- ") and han and max(han) < nay:
-            ra.append(gon(d.strip("- "), 200))
-    return ra
 
 
 _THE = re.compile(r"(?<![\d+])(?:\d[ -]?){12,18}\d(?!\d)")

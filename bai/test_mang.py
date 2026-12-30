@@ -3,7 +3,7 @@ import types
 
 import mcp.types as mt
 
-from zero import kho, kiem, mang, mcp_zero, quyen
+from zero import buoc, kho, mang, mcp_zero, quyen
 
 
 def _cai(monkeypatch, **co):
@@ -37,7 +37,7 @@ def test_cong_cu_co_nhan_va_tinh_la_ghi(monkeypatch):
     _cai(monkeypatch, CONG_CU=[mt.Tool(name="lam_o", inputSchema={})], goi=lambda l, ten, a: f"đã {a['gi']}", NHAN={"lam_o": ("Làm", "gi")}, GHI={"lam_o"})
     assert asyncio.run(_chay("lam_o")) == "đã ổ"
     assert quyen.nhan_buoc("", "mcp__zero__lam_o", {"gi": "ổ"}) == "Làm: ổ"
-    assert kiem.la_ghi({"ten": "mcp__zero__lam_o", "tham_so": {}})
+    assert buoc.la_ghi({"ten": "mcp__zero__lam_o", "tham_so": {}})
 
 
 def test_mot_mang_hong_khong_chan_mang_khac(monkeypatch):

@@ -13,10 +13,9 @@ from test_bot_khach import Khach, bot, kenh_bot, khach_moi, viec_bh  # noqa: F40
 from test_khach import ban, hang, nao, noi  # noqa: F401
 from test_theo_lich import chuong, gio  # noqa: F401
 
-import harness.so as so_harness
 from zero import dong_co, duong, khoa, kho, luot, luu, nguoi, theo_lich
 from zero.kenh import Den
-from zero.mang import bot_khach, khach, tu_xa
+from zero.mang import khach, tu_xa
 
 TEP = r"@C:\Users\Admin\luong.txt"
 
@@ -169,7 +168,7 @@ def test_ma_hai_lop_sai_nhieu_lan_cung_bi_khoa(tam, tu_ngoai):
 
 
 def test_o_day_luc_chot_thi_co_cho_lai_la_thu_lai_duoc(tam, nao, monkeypatch):
-    that, ghi_that, day = luot.luu, so_harness.So.ghi, [False]
+    that, day = luot.luu, [False]
 
     def luu_(l, **cot):
         day[0] = day[0] or bool(cot.get("trang_thai"))
@@ -177,18 +176,12 @@ def test_o_day_luc_chot_thi_co_cho_lai_la_thu_lai_duoc(tam, nao, monkeypatch):
             raise OSError(28, "No space left on device")
         return that(l, **cot)
 
-    def ghi(self, buoc, **x):
-        if day[0]:
-            raise OSError(28, "No space left on device")
-        return ghi_that(self, buoc, **x)
     monkeypatch.setattr(luot, "GHI_LAI", 0.2)
     monkeypatch.setattr(luot, "luu", luu_)
-    monkeypatch.setattr(so_harness.So, "ghi", ghi)
     ma = tam.gui("noi Xong rồi.")[1]
     assert tam.nghe(ma)[-1]["tin"]["trang_thai"] == "loi"
     _doi(lambda: ma not in luot.dang_chay)
     monkeypatch.setattr(luot, "luu", that)
-    monkeypatch.setattr(so_harness.So, "ghi", ghi_that)
     _doi(lambda: kho.mot(nao, "SELECT 1 FROM tin WHERE ma=? AND trang_thai='loi'", ma))
     assert tam.http.post(f"/api/tin/{ma}/thu-lai").status_code == 200
 

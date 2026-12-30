@@ -14,8 +14,8 @@ from fastapi import APIRouter, Body, Depends
 from .. import kho, kiem_khach, lich, luot_khach, mon_xin, nhat_ky
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
+from ..nguoi import la_quan_ly
 from . import khach, thu_muc
-from .cong_su import la_quan_ly
 
 # dk_don.trang_thai: nhap | chot | bo. dung: thôi dùng. tu_chot: đơn bản trước tự xác nhận. nd: {mon: [{ten, sl, gia, ghi}], luc, ten, dien_thoai, dia_chi, ghi, phi, lay}; phi là tiền giao, 0 là miễn phí, trống là chưa biết; lay là khách tự tới lấy, khỏi địa chỉ và phí giao; gia 0 là tặng, trống là chưa biết. giao_luc: đã giao hay khách đã tới lúc nào. bao_nd: nd lần cuối khách nhận được, trống là chưa báo. hua: {luc, dia_chi, mon} tiệm vừa nhận lời đổi mà đơn chưa ghi, xin là khách mới xin, tiệm ghi nhận chứ chưa nhận lời, tin là số của tin nói ra điều đó. giu: {ô: {v, tin}} điều đã nói với khách mà người quyết giữ đơn khác đi. phi_bao: phí giao tiệm nói với khách lần cuối. chua_soat: có câu chưa so được với đơn, 1 là câu tiệm gửi, 2 là tin khách nhắn. tin: đơn đã ghi theo lời khách tới tin số mấy; xét lại đúng các tin đó thì không đẻ thêm đơn. Đơn bỏ mà nguoi trống là khách tự huỷ; hua có huy là khách xin huỷ đơn người đã sửa hay xác nhận
 BANG = ["""

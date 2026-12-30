@@ -399,32 +399,11 @@ _TRONG_NHA = {ten: _hai_kieu(mau) for ten, mau in {
     "giống kế hoạch chưa công bố": r"kế hoạch|dự định|dự kiến|đang tính|sắp (?:tăng|đổi|mở|bỏ|thử)|(?:định|tính|chốt) (?:tăng|mở|bỏ|giảm|đổi|lên)|tháng sau|sang năm|năm sau|lên giá|đối thủ"}.items()}
 _XUNG_TEN = re.compile(rf"(?i:(?<!\w)(?:anh|chị|cô|chú|bác|em|ông|bà|cậu|dì|thợ|khách|bạn)|(?<!\w)(?:cho|nhờ|gọi|hỏi|trả))[ \t]+({_HOA}[^\W\d_A-Z]+)")
 _SAU_DUONG = re.compile(r"(?i:đường|phố|chợ|hẻm|ngõ|cầu|quận|phường|\d\w?)\s*$")
-# Điều khách hay hỏi. Điều nhớ chỉ tới bot tự gửi khi nói về một trong các chuyện này
-_KHACH_HOI = {ten: _hai_kieu(mau) for ten, mau in {
-    "giờ mở cửa": r"mở cửa|đóng cửa|giờ (?:mở|đóng|phục vụ|làm việc)|\b(?:mở|đóng|phục vụ|nghỉ)\b[^.;\n]*?\b\d{1,2}\s?(?:giờ|h|:)|\bmở (?:cả|xuyên|hằng|tất cả)|\bnghỉ (?:lễ|tết|trưa|chủ nhật|thứ)",
-    "địa chỉ": r"địa chỉ|\bsố \d+\w?(?:/\d+\w?)*,? (?:đường|hẻm|ngõ|phố)|\bở (?:số|tầng) \d|\btầng \d|chi nhánh|chỗ ngồi|\d+ bàn\b|đối diện",
-    "giá bán": r"giá bán|bảng giá|thực đơn|\bmenu\b|\b(?:có|còn|không|chỉ|tiệm|quán|shop) bán\b|\bbán (?:lẻ|theo|mang|(?:với )?(?:giá )?\d[\d.,]*\s?(?:đ|k|nghìn|ngàn|triệu)(?!\w))|\bmón (?:bán|mới|theo mùa)\b",
-    "khuyến mãi": r"khuyến mãi|ưu đãi|\bgiảm (?:giá|\d)|\btặng\b|voucher|mã giảm|tích điểm|đổi điểm|thẻ (?:thành viên|khách|quen|tích)|miễn phí|sinh nhật|\bcombo\b",
-    "đặt bàn": r"đặt (?:bàn|chỗ|tiệc|lịch|hẹn|cọc)|giữ (?:bàn|chỗ)|\btiệc\b|phòng riêng|nhóm đông|cọc (?:trước|\d)",
-    "giao hàng": r"giao hàng|giao (?:tận|trong|tới|đến|miễn phí|ngoài|nội|ngoại|xa|quanh)|phí (?:giao|ship|vận chuyển)|\bship\b|\bgiao\b[^.;\n]*\bkm\b|\bkm\b[^.;\n]*\b(?:không|chưa) giao\b",
-    "thanh toán": r"thanh toán|chuyển khoản|quẹt thẻ|trả thẻ|tiền mặt|\bmomo\b|vnpay|zalopay|mã qr|xuất h(?:oá|óa) đơn|số tài khoản",
-    "chỗ để xe": r"(?:để|đậu|đỗ|gửi|giữ) xe|bãi (?:xe|đậu|đỗ|giữ)|hầm xe|\d+ xe\b",
-    "tiện nghi": r"wi-?fi|máy lạnh|điều hoà|ổ cắm|nhà vệ sinh|hút thuốc|thú cưng|chó mèo|ghế (?:em bé|trẻ)|trẻ em|ngoài (?:hiên|trời)|sân vườn",
-    "món và dị ứng": r"dị ứng|ăn chay|thuần chay|sữa (?:hạt|yến mạch|đậu nành|hạnh nhân)|ít (?:đường|ngọt|đá)|không (?:đường|đá|ca)|uống nóng|cỡ (?:vừa|lớn|nhỏ)|\bsize\b|ống hút|mang (?:đi|về)",
-    "đổi trả": r"đổi (?:trả|hàng|món|size|ly)|trả hàng|hoàn tiền|bảo hành|huỷ (?:đơn|lịch)|hủy (?:đơn|lịch)",
-    "liên hệ": r"hotline|số điện thoại (?:tiệm|quán|shop|cửa hàng|đặt|liên hệ)|liên hệ|fanpage|website"}.items()}
-_NOI_GIA = {"giá bán", "khuyến mãi", "đặt bàn", "giao hàng", "thanh toán", "chỗ để xe", "đổi trả"}  # câu có tiền mà nói chuyện này thì đó là tiền khách trả
 
 
 def _co_mau(chu: str, cac: dict) -> list[str]:
     thap = unicodedata.normalize("NFC", chu).lower()
     return [ten for ten, (dau, khong) in cac.items() if (khong if kho.bo_dau(chu) == thap else dau).search(thap)]
-
-
-def khach_hay_hoi(chu: str) -> list[str]:
-    """Các chuyện khách hay hỏi mà đoạn này nói tới: ["giờ mở cửa", "địa chỉ"]."""
-    dia_chi = [] if (ds := _co_mau(chu, _KHACH_HOI)) and "địa chỉ" in ds or not any(" " in m[2] and not tien(m[0]) for m in _SO_NHA.finditer(chu)) else ["địa chỉ"]
-    return [*ds, *dia_chi]
 
 
 def _gia_chua_toi(chu: str) -> bool:
@@ -450,39 +429,6 @@ def chuyen_trong_nha(chu: str) -> list[str]:
     return [*ra, *(["giá chưa tới ngày áp dụng"] if _gia_chua_toi(chu) and tien(chu) else [])]
 
 
-# Dòng cho biết cả đoạn quanh nó chưa nói được với khách, dù từng dòng kia trông vô hại
-_CA_DOAN = re.compile(r"(?:chưa|đừng|không) (?:nói|báo|kể|công bố|cho)(?: với| cho| ra)? ?(?:khách|ai|ngoài)|chưa công bố|kế hoạch|dự định|dự kiến|đang tính|bản nháp", re.I)
-
-
-def loc_dong(ten: str, chu: str) -> tuple[list[str], list[tuple[str, str]]]:
-    """Bỏ từng dòng giống chuyện trong nhà thay vì cả trang: (các dòng còn lại, [(dòng bỏ, vì sao)]). Còn lại chưa phải là nói được với khách, nơi gọi vẫn xét từng dòng như thường.
-    Vẫn bỏ cả trang khi tên trang hay quá nửa số dòng là chuyện trong nhà. Dòng không tự đủ nghĩa kéo theo chỗ nó nói tới: đầu bảng thì cả bảng, đề mục hay câu dẫn thì phần dưới nó, "áp dụng từ 05/01", "chưa nói với khách" thì cả đoạn dưới một đề mục."""
-    dong = [d for d in chu.split("\n") if d.strip()]
-    ly_do = lambda d: ghep if (ghep := chuyen_trong_nha(d)) else ["giá chưa tới ngày áp dụng"] if _gia_chua_toi(d) else ["chưa nói với khách"] if _CA_DOAN.search(unicodedata.normalize("NFC", d)) else []  # noqa: E731
-    vi = [ly_do(d) for d in dong]
-    if ca := chuyen_trong_nha(ten) or (["giá chưa tới ngày áp dụng"] if _gia_chua_toi(ten) else []) or (next(v for v in vi if v) if sum(map(bool, vi)) * 2 > len(dong) else []):
-        return [], [(d, ca[0]) for d in dong]
-    bo: dict[int, str] = {i: v[0] for i, v in enumerate(vi) if v}
-    muc = lambda i: re.match(r"#", dong[i].strip()) is not None  # noqa: E731
-    for i, v in enumerate(vi):
-        if not v:
-            continue
-        dau = next((j for j in range(i, -1, -1) if muc(j)), 0)
-        cuoi = next((j for j in range(i + 1, len(dong)) if muc(j)), len(dong))
-        la_bang = "|" in dong[i] or "\t" in dong[i]
-        if la_bang and not tien(dong[i]):  # đầu bảng có cột giá vốn
-            pham_vi = range(i, next((j for j in range(i + 1, cuoi) if "|" not in dong[j] and "\t" not in dong[j]), cuoi))
-        elif not tien(dong[i]) and (_gia_chua_toi(dong[i]) or _CA_DOAN.search(unicodedata.normalize("NFC", dong[i]))):
-            pham_vi = range(dau, cuoi)
-        elif muc(i) or not tien(dong[i]) and dong[i].rstrip(" *").endswith(":"):
-            pham_vi = range(i, cuoi)
-        else:
-            continue
-        for j in pham_vi:
-            bo.setdefault(j, v[0])
-    return [d for i, d in enumerate(dong) if i not in bo], [(dong[i], bo[i]) for i in sorted(bo)]
-
-
 # Chuyện mà người trong nhà cũng không phải ai cũng nên biết. Hẹp hơn hẳn chuyện trong nhà với khách: giá vốn, công thức thì cả tiệm cùng dùng
 _KIN = {ten: re.compile(mau, re.I | re.M) for ten, mau in {
     "có ghi là chưa nói ra": r"(?:chưa|đừng|không|khoan) (?:nói|kể|báo|cho)(?: \w+){0,4} (?:biết|đội|nhân viên|ai|nhà)|giữ kín|giữ riêng|bí mật|chỉ (?:mình )?(?:anh|chị|em|tôi|chủ)(?: \w+)? biết",
@@ -503,5 +449,3 @@ _TU_CHOI = re.compile(r"\b(?:khong|chua|ko) (?:\w+ ){0,4}?(?:ke|noi|chia se|tiet
 def tu_choi_ke(cau: str) -> bool:
     """Câu trả lời vừa nói là chuyện này không kể được cho người đang hỏi."""
     return bool(_TU_CHOI.search(gon(cau)))
-
-

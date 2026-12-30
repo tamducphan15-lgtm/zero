@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlparse
 
-from . import gan_harness, ket_noi, kho, kho_git, khoa, lenh_xoa, luot, mang, nhat_ky, sinh_tep, theo_lich, vong, xung_ho
+from . import gan_harness, ket_noi, kho, kho_git, kho_ung_dung, khoa, lenh_xoa, luot, mang, nhat_ky, phep, sinh_tep, theo_lich, vong, xung_ho
 from .mang import bang_viec, nguoi_quen
 from .nguoi import co_may
 
@@ -262,16 +262,6 @@ async def qua_cua(l: "luot.Luot", cong_cu: str, tham_so: dict) -> tuple[str, dic
     return cam, gan_harness.tach_biet(tham_so)[0], cho[1]
 
 
-def ra_ngoai(bo_nao: str, b: dict) -> bool:
-    """Bước đã ghi trong sổ này có gửi hay đổi thứ gì ở ngoài thư mục làm việc không."""
-    if b["ten"] == "Bash":
-        return bool(lenh_lam_that(str(b["tham_so"].get("command", "")), kho.thu_muc_tep(bo_nao)))
-    if not b["ten"].startswith("mcp__") or b["ten"].startswith("mcp__zero__"):
-        return False
-    v = ket_noi.tra_cong_cu(bo_nao, b["ten"])
-    return v.hoi or v.doi
-
-
 def co_hau_qua(bo_nao: str, b: dict) -> bool:
     """Bước đã ghi trong sổ này có để lại gì không: ghi tệp, gửi ra ngoài, đặt việc, ghi sổ của Zero. Làm lại nó là thành hai lần.
     Khác với lúc xin phép ở `hoi_quyen`: chỉ thứ chắc là để xem mới coi là không, vì hỏi thừa một câu nhẹ hơn gửi hai lá thư."""
@@ -394,12 +384,12 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
         tham_so, ts_that = duyet, ket_noi.mo_goi(cong_cu, duyet)[1]
     if ra_ngoai_:
         ma, kenh, ung = duyet is not None and l.the_duyet["canh"] or kho.ma_moi(), cong_cu.split("__")[1], h["ma"] if h else ""
-        nhan_ai, chua_ro = gan_harness.nguoi_nhan(ten_that, ts_that, kenh)
+        nhan_ai, chua_ro = phep.nguoi_nhan(ten_that, ts_that, kenh)
         ten_ai = await asyncio.to_thread(_ten_nguoi, l, ung, nhan_ai) if nhan_ai else {}
         nhac = await asyncio.to_thread(nguoi_quen.nhac, l.bo_nao, l.goc.nguoi["ma"], ung, nhan_ai, ten_ai) if nhan_ai else ""
         tu_do = NAC[v.muc].ten == NAC["lam"].ten or v.noi
         q = await asyncio.to_thread(canh_giu.xin, gan_harness.phien(l), l.ma, ma, ten_that, khoa.che(ts_that, l.bi_mat), kenh=kenh, ung_dung="toan_quyen" if tu_do else "de_xuat",
-                                    muc_cua=nguoi_quen.muc_cua(l.bo_nao, l.goc.nguoi["ma"], ung), luon_hoi=v.hoi or muc(l) == "de_xuat" or canh == "lich_hoi", nhac=nhac, **gan_harness.them(l), quy_dinh=gan_harness.quy_dinh(l), nen_biet=nen_biet)
+                                    muc_cua=nguoi_quen.muc_cua(l.bo_nao, l.goc.nguoi["ma"], ung), luon_hoi=v.hoi or muc(l) == "de_xuat" or canh == "lich_hoi", nhac=nhac, **gan_harness.them(l), nen_biet=nen_biet)
         if q.kieu == "chan":
             return f"CHƯA làm: {q.ly}.", tham_so, ""
         can_bam, can_cu, soan = q.kieu == "hoi", re.sub(r"\bbạn\b", xung_ho.anh(l.goc.nguoi), q.ly), json.dumps(ts_that, sort_keys=True)  # `soan`: người sửa lời trên thẻ thì tham số bị thay tại chỗ, nên giữ bản Zero soạn để so
@@ -490,12 +480,6 @@ def nhan_soan(cong_cu: str, tho: str) -> str:
 
 def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
     """Một câu người đọc được cho một bước."""
-    if cong_cu == "mcp__zero__mo_cach_lam":
-        c = kho.mot(bo_nao, "SELECT ten FROM cach_lam WHERE ma=?", str(tham_so.get("ma")))
-        return f"Theo cách làm: {c['ten']}" if c else "Mở cách làm sẵn"
-    if cong_cu == "mcp__zero__mo_ky_nang":
-        k = kho.mot(bo_nao, "SELECT b.ten FROM ky_nang k JOIN ky_nang_ban b ON b.ky_nang=k.ma AND b.so=k.ban WHERE k.ma=?", str(tham_so.get("ma", "")).strip().strip("[]"))
-        return f"Mở kỹ năng: {k['ten']}" if k else "Mở kỹ năng"
     if co := _NHAN.get(cong_cu) or mang.nhan().get(cong_cu):
         viec, truong = co
         gi = str(tham_so.get(truong) or "")
@@ -517,5 +501,5 @@ def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
         return f"{viec} {gi[:120]}".strip() if la_tep else f"{viec}: {gi[:120]}" if gi else viec
     if cong_cu.startswith("mcp__"):
         v = ket_noi.tra_cong_cu(bo_nao, cong_cu)
-        return f"{v.ung_dung}: {'tìm việc' if v.ten == ket_noi.TIM else ten_viec(v.ten, v.mo_ta)}"
+        return f"{v.ung_dung}: {'tìm việc' if v.ten == kho_ung_dung.TIM else ten_viec(v.ten, v.mo_ta)}"
     return cong_cu

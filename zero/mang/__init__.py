@@ -1,12 +1,11 @@
 """Khung cắm: mỗi tính năng là một tệp zero/mang/<ten>.py, tự khai những gì nó góp vào Zero. Bỏ tệp đi là bỏ tính năng, không phải sửa chỗ khác.
 
 Một mảng khai được các tên sau, đều không bắt buộc:
-- BANG, BANG_CHUNG: danh sách lệnh SQL nâng cấp dần sổ của bộ não, sổ chung. Đã giao rồi thì chỉ thêm vào cuối, không sửa bước cũ.
+- BANG, BANG_CHUNG: danh sách lệnh SQL nâng cấp dần sổ của trợ lý, sổ chung. Đã giao rồi thì chỉ thêm vào cuối, không sửa bước cũ.
 - router: APIRouter của FastAPI (đường bắt đầu bằng /api; trang công khai thì bắt đầu bằng /s). Người, bộ não lấy bằng Depends ở `duong.py`.
 - CONG_CU: danh sách mt.Tool; `goi(l, ten, tham_so)` chạy công cụ, trả chữ (hàm thường chạy ở luồng riêng, hàm async chạy thẳng).
 - CHI_CHU: tập tên công cụ chỉ lượt của Chủ mới có.
-- NHAN: {tên công cụ: (câu người đọc, trường tham số hiện kèm)}. GHI: tập tên công cụ làm đổi thứ người dùng thấy, để bước kiểm lấy làm chứng.
-- HEN: tập tên công cụ đặt một chuyện sẽ tự tới sau (nhắc hẹn, canh trang), để lời "sẽ báo" của Zero không bị coi là hứa suông.
+- NHAN: {tên công cụ: (câu người đọc, trường tham số hiện kèm)}. GHI: tập tên công cụ làm đổi thứ người dùng thấy, để biết lượt đã làm đổi gì.
 - dung_luot(l): lượt vừa dựng xong, trước khi chạy. Đổi được `l.cwd` (thư mục làm), `l.quyen`, `l.bien` (biến môi trường của Claude Code).
 - kem_cau(l): đoạn đi kèm riêng câu này, đứng trước câu hỏi. Chỗ này mới đặt thứ tìm theo câu hỏi.
 - truoc_giao(l): hàm async, chạy khi Claude đã viết xong, trước khi soát. Sửa được `l.chu`.
@@ -33,13 +32,9 @@ def tat_ca() -> dict[str, ModuleType]:
     return {m.name: importlib.import_module(f"{__name__}.{m.name}") for m in sorted(pkgutil.iter_modules(__path__), key=lambda m: m.name)}
 
 
-DA_NGHI = {"tri_nho", "wiki", "team", "quy_trinh", "chu_dong", "kho_zero", "phieu_chot", "du_an", "lo_trinh", "ky_nang"}  # cách làm việc cũ, nay thư mục trợ lý lo: chỉ còn giữ bảng trong sổ để dữ liệu cũ không mất
-_CON = {("tri_nho", "router")}  # bot khách còn đọc trí nhớ cho tới khi nó chạy bằng lượt của thư mục trợ lý
-
-
 def gop(ten: str) -> list[tuple[str, object]]:
     """Các mảng có khai tên này, kèm thứ nó khai."""
-    return [(m, getattr(mo, ten)) for m, mo in tat_ca().items() if hasattr(mo, ten) and (m not in DA_NGHI or ten in ("BANG", "BANG_CHUNG") or (m, ten) in _CON)]
+    return [(m, getattr(mo, ten)) for m, mo in tat_ca().items() if hasattr(mo, ten)]
 
 
 @cache
@@ -60,11 +55,6 @@ def nhan() -> dict[str, tuple[str, str]]:
 @cache
 def ghi() -> frozenset[str]:
     return frozenset(f"mcp__zero__{t}" for _, d in gop("GHI") for t in d)
-
-
-@cache
-def hen() -> frozenset[str]:
-    return frozenset(f"mcp__zero__{t}" for _, d in gop("HEN") for t in d)
 
 
 @cache

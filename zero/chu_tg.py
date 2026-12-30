@@ -189,12 +189,6 @@ def da_bam(trang_thai: str, ten: str, luc: str | None) -> str:
 _DAU = {"dang": "▸", "xong": "✓", "loi": "✗", "tu_choi": "✗"}
 
 
-def _thanh(d: dict) -> str:
-    xong = d["xong"] + len(d["bo"])
-    o = round(10 * xong / d["tong"])
-    return "▓" * o + "░" * (10 - o) + f" {d['xong']}/{d['tong']} mục" + (f", bỏ {len(d['bo'])}" if d["bo"] else "")
-
-
 def tien_do(l) -> str:
     """Tin tiến độ của lượt đang chạy: vài bước cuối và đang ở khúc nào."""
     if not l.vao_viec:

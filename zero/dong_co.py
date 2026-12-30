@@ -349,11 +349,6 @@ def _het(goc: str) -> str:
     return f"đã hết lượt, có lại lúc {luc:%H:%M ngày %d/%m}." if luc else "đã hết lượt lúc này."
 
 
-def model_khac(model_chinh: str | None) -> str:
-    """Model chấm phải khác model làm, vì cùng model mang cùng điểm mù."""
-    return "opus" if MODEL_CHAM in (model_chinh or "") else MODEL_CHAM
-
-
 # ---------- phần chung của các máy khác ----------
 def _hop(yc: YeuCau) -> Callable:
     """Hộp công cụ của lượt này: phiên code và bài đo model thì hộp gốc, còn lại là hộp của thư mục trợ lý."""

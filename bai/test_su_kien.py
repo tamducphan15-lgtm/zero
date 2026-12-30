@@ -20,7 +20,6 @@ DON = {"khach": {"ten": "Lan"}, "tong": 1250000, "mon": [{"ma": "AO01", "sl": 2}
 def _nhanh(monkeypatch):
     monkeypatch.setattr(su_kien, "NHIP", 0.03)
     monkeypatch.setattr(su_kien, "GOM_CHO", 1)
-    monkeypatch.setattr(su_kien, "GIAN", (0.05, 0.05, 0.05, 0.05))
 
 
 @pytest.fixture(scope="module")

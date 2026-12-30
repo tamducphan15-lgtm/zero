@@ -88,14 +88,6 @@ def _tre(m: dict, nay: datetime) -> int:
     return (nay.date() - date.fromisoformat(m["han"][:10])).days if m["han"] else 0
 
 
-def ke_hom_nay(b: str, nguoi: str) -> str:
-    """Phần Hôm nay của màn chào bằng lời, để câu trả lời khớp đúng với màn chào."""
-    nay = theo_lich.dong_ho()
-    ds, xong = _muc_hom_nay(b, nguoi, nay)
-    dau = lambda m: f"quá hạn {t} ngày" if (t := _tre(m, nay)) > 0 else "thói quen, hôm nay chưa làm" if m["loai"] == "thoi_quen" else ("hẹn" if m["loai"] == "hen" else "việc") + " hôm nay" + (f" {m['han'][11:16]}" if len(m["han"]) > 10 else "")
-    return f"Màn chào đã xếp sẵn lúc {nay:%H:%M}. Hôm nay còn {len(ds)}: " + ("; ".join(f"{m['ten']} ({dau(m)})" for m in ds) or "không có gì") + f". Hôm nay đã xong: {'; '.join(xong) or 'chưa có'}."
-
-
 def hom_nay(b: str, nguoi: str) -> dict:
     nay = theo_lich.dong_ho()
     hom, (ds, xong) = f"{nay:%Y-%m-%d}", _muc_hom_nay(b, nguoi, nay)

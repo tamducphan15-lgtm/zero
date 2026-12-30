@@ -3,14 +3,35 @@ import contextlib
 import hashlib
 import os
 import re
+from functools import lru_cache
 from pathlib import Path
 from typing import NamedTuple
 
-from .. import chu_nha, cot_kin, doc_vp, ghi_chu, kho, kiem_khach, tai_lieu
+from .. import chu_nha, cot_kin, doc_vp, ghi_chu, kho, kiem_khach
 from ..loi import Loi
-from . import mang_viec, tep, thu_muc, tri_nho
+from . import mang_viec, tep, thu_muc
 
 DA_DAY, TEN_DA_DAY = "dieu-da-day.md", "Điều đã dạy"  # điều người dạy ngay trong lúc trả lời khách, nằm ở `_du-lieu/` của việc
+
+CHU, VAN_PHONG = {".md", ".markdown", ".txt"}, {".docx", ".pptx", ".xlsx", ".xlsm", ".csv", ".pdf"}
+DOC_DUOC = CHU | VAN_PHONG
+_BO = set("la va thi ma cho cua voi nhe nha a oi di phai can nen hay duoc roi moi cung mot cac nhung nay do kia khi luc trong ngoai chu nua lai vao ra nhu theo se dang da co cau tra "
+          "loi anh chi em toi ban minh zero gi nao sao the bao nhieu ai dau may khong biet giup hoi xem noi lam viec o tu den toi ngay thang nam hom con bi tai".split())
+
+
+@lru_cache(8192)
+def tu(chu: str) -> set[str]:
+    """Các chữ nói lên điều gì trong câu, không dấu."""
+    return {t for t in re.findall(r"\w+", kho.bo_dau(chu)) if t not in _BO}
+
+
+def doc_tep(p: Path, goc: Path) -> str:
+    duoi = p.suffix.lower()
+    if duoi in CHU:
+        return ghi_chu.tach_dau(ghi_chu.doc_tep(p))[1]
+    if duoi == ".pdf":
+        return "\n\n".join(f"[Trang {i}] {t}" for i, t in enumerate(doc_vp.doc_pdf(p), 1) if t)
+    return "\n".join((doc_vp.doc_docx if duoi == ".docx" else doc_vp._doc_pptx)(p)) if duoi in doc_vp.VAN_BAN else doc_vp.doc(goc, p)
 
 
 def cac(b: str) -> dict[str, str]:
@@ -39,7 +60,7 @@ def cac_tep(b: str, viec: str) -> dict[str, os.stat_result]:
     ghi, rieng = mang_viec._lay_so(goc, viec), {t.path[len(str(goc)) + 1:].replace(os.sep, "/"): t.stat() for t in kho.cac_tep(goc / viec / "_du-lieu") if not tep._AN.match(t.name)}
     thoi, ra = {d for x in ghi if x["khong"] for d in x["cac"]}, {}
     for d in dict.fromkeys([*(d for x in ghi if not x["khong"] for d in x["cac"]), *sorted(rieng)]):
-        if d not in thoi and "/luu-tru/" not in d and os.path.splitext(d)[1].lower() in tai_lieu.CHU | tai_lieu.VAN_PHONG:
+        if d not in thoi and "/luu-tru/" not in d and os.path.splitext(d)[1].lower() in DOC_DUOC:
             with contextlib.suppress(OSError):  # vừa bị xoá
                 ra[d] = rieng.get(d) or (goc / d).stat()
     return ra
@@ -75,7 +96,7 @@ _da_doc: dict[str, dict[str, Tep]] = {}  # thư mục của việc → {đườn
 def _doc(p: Path, goc: Path) -> str:
     """Trọn chữ của tệp. Bảng tính thì mọi trang không ẩn, mọi dòng, không kèm lời nhắc của bộ đọc và công thức."""
     if p.suffix.lower() not in doc_vp.BANG:
-        return tai_lieu._doc(p, goc)
+        return doc_tep(p, goc)
     t, ra = doc_vp.Tep(p), []
     for trang, o in t.so.o.items():
         r, cuoi = 1, t.so.cuoi[trang] if o and not doc_vp._an(t, trang) else 0
@@ -148,7 +169,7 @@ _CHUNG = set("thoi gian gia tien bao lau gio ngay cach loai size co so luong con
 
 def tu_rieng(cau: str) -> set[str]:
     """Các chữ cho biết câu này hỏi về món gì, điều gì: "may đồ cưới bao lâu" là {do, cuoi}."""
-    return {t for t in tri_nho._tu(cau) if len(t) > 1} - _CHUNG
+    return {t for t in tu(cau) if len(t) > 1} - _CHUNG
 
 
 def ghi_nguon(b: str, viec: str, nhan: str, duong: str) -> None:

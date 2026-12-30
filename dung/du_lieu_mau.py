@@ -338,6 +338,11 @@ def ghi_chu(z: Zero) -> None:
         z.len(f"Ghi chú/{thu_muc_}/{ten}.md", (chu.strip() + (f"\n\nXem thêm: {', '.join(noi)}." if noi else "") + "\n").encode(), gio=i * 17 % 500 + 2)
 
 
+def dieu_da_nho(z: Zero) -> None:
+    chu = "\n".join(f"- {x['ten'] + ': ' if x.get('ten') else ''}{x['chu']}" for x in TRI_NHO)
+    z.len("_du-lieu/Điều đã nhớ.md", f"# Điều đã nhớ\n\n{chu}\n".encode(), gio=5)
+
+
 def quy_dinh(z: Zero) -> None:
     for b in QUY_DINH:
         z.goi("POST", "/api/quy-dinh", tep="QUY-DINH.md", chu=b, cam=[])
@@ -399,7 +404,7 @@ def dem(z: Zero) -> dict[str, int]:
     return {"Trò chuyện": len(xem("/api/hoi-thoai")), "Đã cất": len(xem("/api/hoi-thoai?kho=cat")), "Thùng rác trò chuyện": len(xem("/api/hoi-thoai?kho=rac")),
             "Việc": len(bang["viec"]), "Việc cần người": len(bang["can"]), "Việc đã xong": len(bang["xong"]), "Sự kiện": len(xem("/api/su-kien")),
             "Của tôi": sum(len(ct[k]) for k in ("viec", "hen", "thoi_quen", "xong")), "Khách": len(xem("/api/khach/cuoc")["ds"]), "Đơn và lịch": len(don["ds"]),
-            "Tệp": sum(1 for t in kho.cac_tep(kho.thu_muc_tep(z.bo))), "Tệp trong thùng rác": len(xem("/api/tep/rac")), "Trí nhớ": kho.mot(z.bo, "SELECT count(*) n FROM dieu WHERE xoa_luc=''")["n"],
+            "Tệp": sum(1 for t in kho.cac_tep(kho.thu_muc_tep(z.bo))), "Tệp trong thùng rác": len(xem("/api/tep/rac")), "Điều đã nhớ": (kho.thu_muc_tep(z.bo) / "_du-lieu/Điều đã nhớ.md").read_text("utf-8").count("\n- "),
             "Quy định": sum(len(n["dong"]) for n in xem("/api/quy-dinh")["nhom"]), "Chia sẻ": len(xem("/api/chia-se")["ds"]), "Kỹ năng": len(kn), "Code": len(xem("/api/ma-nguon")["phien"]), "Chuông": len(xem("/api/bao")["ds"])}
 
 
@@ -435,8 +440,7 @@ def main() -> None:
     viec(z)
     su_kien(z)
     cua_toi(z)
-    for i, x in enumerate(TRI_NHO):
-        kho.sua(z.bo, "dieu", z.goi("POST", "/api/tri-nho", **x)["ma"], luc=luc(i * 31 + 5))
+    dieu_da_nho(z)
     quy_dinh(z)
     cach_lam(z)
     chia_se(z, cuoc)

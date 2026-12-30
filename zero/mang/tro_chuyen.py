@@ -13,7 +13,7 @@ from .. import dong_co, hoi_thoai, kho, luot, nhat_ky, quyen, sinh_tep
 from ..duong import ai, bo, can
 from ..loi import Loi
 from ..xung_ho import anh
-from . import tep, tri_nho
+from . import tep
 
 # cuoc: phần của chính cuộc đó. rac_luc: vào thùng rác lúc nào (hoi_thoai.an=1). may: model riêng của cuộc khi chọn bằng lệnh, JSON. gon: bản tóm tắt thay cho mọi tin tới gon_so.
 # ban, ban_cat: các bản của một câu, xem `hoi_thoai.py`.
@@ -91,7 +91,6 @@ def _xoa(con, *cuoc: str) -> None:
     """Các bản đã cất đứng trước cuộc của chúng."""
     tin = "(SELECT ma FROM tin WHERE hoi_thoai=?)"
     for m in cuoc:
-        tri_nho.bo_cua_ban(con, m)
         for lenh in (f"DELETE FROM tin_dau WHERE tin IN {tin}", f"DELETE FROM ban WHERE tin IN {tin}", "DELETE FROM viec_dai WHERE hoi_thoai=?", "DELETE FROM the WHERE hoi_thoai=?", "DELETE FROM bao WHERE hoi_thoai=?", "UPDATE viec SET hoi_thoai='' WHERE hoi_thoai=?",
                      "DELETE FROM phong_con WHERE con=?", "DELETE FROM cuoc WHERE ma=?", "DELETE FROM cuoc_cua WHERE cuoc=?", "DELETE FROM tin WHERE hoi_thoai=?", "DELETE FROM ban_cat WHERE ma=?", "DELETE FROM hoi_thoai WHERE ma=?"):
             con.execute(lenh, (m,))
@@ -118,7 +117,6 @@ def _noi_lai(con, k: dict) -> bool:
     the_cho = dau["vai"] == "zero" and con.execute("SELECT ma FROM tin WHERE hoi_thoai=? AND vai='zero' AND tra_loi_cho=? AND so>? AND ma NOT IN (SELECT tin FROM ban) ORDER BY so LIMIT 1", (k["cuoc"], dau["tra_loi_cho"], dau["so"])).fetchone()
     if the_cho and con.execute("INSERT INTO ban(tin, nhom) SELECT ?, nhom FROM ban WHERE tin=?", (the_cho["ma"], dau["ma"])).rowcount:
         return True
-    tri_nho.bo_cua_ban(con, k["ma"])
     con.execute("UPDATE hoi_thoai SET loai='', an=0, ten=ten||', bản trước' WHERE ma=?", (k["ma"],))
     con.execute("INSERT OR REPLACE INTO cuoc_cua(cuoc, nguoi, cat_luc, doc_so) SELECT h.ma, h.nguoi, ?, (SELECT max(so) FROM tin WHERE hoi_thoai=h.ma) FROM hoi_thoai h WHERE h.ma=?", (kho.bay_gio(), k["ma"]))
     con.execute("DELETE FROM ban_cat WHERE ma=?", (k["ma"],))
@@ -265,12 +263,10 @@ def _lam_o_ban_khac(l) -> str:
 
 # ---------- tua lại từ một câu ----------
 def _lam_tu(bo_nao: str, tin: dict) -> Iterator[tuple[list[dict], list[dict]]]:
-    """(các bước đã chạy hay có thể đã chạy, các tệp đã đổi) của từng câu trả lời từ tin này trở đi, kể cả phần chuyên gia được nhờ đã làm. Thẻ chưa được bấm Đồng ý thì việc của nó chắc chắn chưa chạy."""
+    """(các bước đã chạy hay có thể đã chạy, các tệp đã đổi) của từng câu trả lời từ tin này trở đi. Thẻ chưa được bấm Đồng ý thì việc của nó chắc chắn chưa chạy."""
     for t in kho.doc(bo_nao, "SELECT ma, vet, cac_buoc FROM tin WHERE hoi_thoai=? AND vai='zero' AND so>=? ORDER BY so", tin["hoi_thoai"], tin["so"]):
-        nho = [c for v in json.loads(t["vet"]).get("mang", {}).get("cong_su", []) if v["tin"] and (c := kho.mot(bo_nao, "SELECT ma, vet, cac_buoc FROM tin WHERE ma=?", v["tin"]))]
-        for x in (t, *nho):
-            chua = {c["buoc"] for c in kho.doc(bo_nao, "SELECT buoc FROM the WHERE tin=? AND trang_thai<>'dong_y'", x["ma"])}
-            yield [b for b in json.loads(x["cac_buoc"]) if b["trang_thai"] != "tu_choi" and b["ma"] not in chua], json.loads(x["vet"]).get("mang", {}).get("tep", [])
+        chua = {c["buoc"] for c in kho.doc(bo_nao, "SELECT buoc FROM the WHERE tin=? AND trang_thai<>'dong_y'", t["ma"])}
+        yield [b for b in json.loads(t["cac_buoc"]) if b["trang_thai"] != "tu_choi" and b["ma"] not in chua], json.loads(t["vet"]).get("mang", {}).get("tep", [])
 
 
 def _tep_sau(bo_nao: str, tin: dict) -> dict[str, dict]:

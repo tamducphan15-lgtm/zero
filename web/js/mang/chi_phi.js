@@ -9,7 +9,7 @@ const so = (n) => (n > 0 && n < 0.01 ? "dưới 0,01" : n.toLocaleString("vi-VN"
 const chu = (n) => (n >= 1e6 ? (n / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + " triệu" : n >= 1e3 ? Math.round(n / 1e3).toLocaleString("vi-VN") + " nghìn" : String(n));
 const ngayThang = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
 const KY = [[1, "Hôm nay"], [7, "7 ngày"], [30, "30 ngày"], [90, "90 ngày"]];
-const CHIEU = [["nguon", "Nguồn"], ["viec", "Việc"], ["chuyen_gia", "Ai làm"], ["model", "Model"], ["bo_nao", "Bộ não"]];
+const CHIEU = [["nguon", "Nguồn"], ["viec", "Việc"], ["model", "Model"], ["bo_nao", "Bộ não"]];
 
 async function ve(goc) {
   let ky = 30, chieu = "nguon", r;

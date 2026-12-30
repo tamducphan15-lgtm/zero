@@ -68,9 +68,9 @@ def nguon(e: Loi, vet: dict) -> str:
 
 def _ung_dung_hong(buoc: list[dict]) -> bool:
     """Ứng dụng đã nối không làm được một bước, và không bước nào sau đó làm lại được."""
-    from . import kiem
-    return any(b["ten"].startswith("mcp__") and not b["ten"].startswith("mcp__zero__") and b["trang_thai"] != "tu_choi" and kiem.hong(b)
-               and not kiem.da_lam_lai(b, [s for s in buoc[i + 1:] if not kiem.hong(s)]) for i, b in enumerate(buoc))
+    from . import buoc as xem
+    return any(b["ten"].startswith("mcp__") and not b["ten"].startswith("mcp__zero__") and b["trang_thai"] != "tu_choi" and xem.hong(b)
+               and not xem.da_lam_lai(b, [s for s in buoc[i + 1:] if not xem.hong(s)]) for i, b in enumerate(buoc))
 
 
 def chot(l, trang_thai: str, tat_may: bool) -> None:

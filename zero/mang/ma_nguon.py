@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 import mcp.types as mt
 from fastapi import APIRouter, Depends, WebSocket
 
-from .. import bao, cua_so_lenh, hoi_thoai, kho, kho_git, luot, nguoi, nhat_ky, phien_claude, tien_bo
+from .. import bao, cua_so_lenh, hoi_thoai, kho, kho_git, luot, nguoi, nhat_ky, phien_claude, viec_nen
 from ..duong import ai, bo, can, chi_chu, tu_may_nay, tuy
 from ..loi import Loi
 from ..xung_ho import anh
@@ -170,7 +170,7 @@ def _ke_doi(l) -> None:
 
 def sau_luot(l, trang_thai: str) -> None:
     if getattr(l, "ma_nguon", None) and l.hoi and trang_thai == "xong" and kho.ghi(l.bo_nao, "UPDATE ma_phien SET tu_sua='' WHERE hoi_thoai=? AND tu_sua=?", l.hoi_thoai, l.hoi["ma"]):
-        tien_bo.chay_nen(_day_sau_khi_sua(l.bo_nao, l.nguoi, l.hoi_thoai))
+        viec_nen.chay_nen(_day_sau_khi_sua(l.bo_nao, l.nguoi, l.hoi_thoai))
 
 
 # ---------- mốc và khác biệt ----------

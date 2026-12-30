@@ -10,7 +10,7 @@ import secrets
 import shutil
 import sqlite3
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -230,30 +230,6 @@ def doi_tep(bo_nao: str, cu: str, moi: str) -> None:
     kho.ghi("", "UPDATE chia_se SET goc=?||substr(goc, ?) WHERE bo_nao=? AND song=1 AND (goc=? OR substr(goc, 1, ?)=?)", moi, len(cu) + 1, bo_nao, cu, len(cu) + 1, cu + "/")
 
 
-def bo_tep(bo_nao: str, duong: str, chi_kin: Callable[[str], object] | None = None) -> int:
-    """Tệp này không còn là chuyện chung: liên kết tới chính nó bị xoá cùng bản chụp, liên kết khác chỉ mất tệp này. Bản chụp nhận ra cả theo nội dung, vì tệp đổi tên thì bản chụp vẫn mang tên cũ.
-
-    `chi_kin`: tệp còn ở đây, chỉ bỏ bản chụp nào có chữ khiến hàm này trả lời có."""
-    p, tat = kho.thu_muc_tep(bo_nao) / duong, 0
-    nay = p.read_bytes() if p.is_file() else None
-    for c in kho.doc("", "SELECT * FROM chia_se WHERE bo_nao=?", bo_nao):
-        if c["song"]:
-            trung = [duong] if c["goc"] == duong and not chi_kin else []
-        else:
-            cho = _cho(c) / "tep"
-            trung = [d for d in ([c["goc"]] if c["loai"] == "tep" else []) + json.loads(c["kem"]) if (f := cho / d).is_file() and (d == duong or f.read_bytes() == nay) and not (chi_kin and not chi_kin(f.read_text("utf-8", "replace")))]
-        if not trung:
-            continue
-        if c["loai"] == "tep" and c["goc"] in trung:
-            _bo_han([c])
-            tat += 1
-            continue
-        kho.sua("", "chia_se", c["ma"], kem=json.dumps([d for d in json.loads(c["kem"]) if d not in trung], ensure_ascii=False))
-        for d in trung:
-            (_cho(c) / "tep" / d).unlink(missing_ok=True)
-    return tat
-
-
 async def chay_nen() -> None:
     while True:
         moc = time.time() - GIU
@@ -378,7 +354,7 @@ def _xem_tep(viec: str, duong: str, trang: str = "", tu: int = 1, ten: str = "",
     raise Loi("Không có đường này.", ma=404)
 
 
-@router.get("/s/{dia_chi}/{khoa}/api/wiki/tep", dependencies=[Depends(_dat_dau)])
+@router.get("/s/{dia_chi}/{khoa}/api/theo-ten", dependencies=[Depends(_dat_dau)])
 def _theo_ten(ten: str, c: dict = Depends(_da_mo)):
     ten = ghi_chu.nfc(ten).rsplit("/", 1)[-1].lower()
     for d in _cac_tep(c):

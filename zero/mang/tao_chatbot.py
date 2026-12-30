@@ -5,9 +5,10 @@ from pathlib import Path
 from fastapi import APIRouter, Body, Depends
 
 from .. import kho, kiem_khach, nhat_ky
-from ..duong import ai, bo, can
+from ..duong import ai, bo, can, quan
 from ..loi import Loi
-from . import bot_khach, cong_su, khach, viec_khach
+from ..nguoi import la_quan_ly
+from . import bot_khach, khach, viec_khach
 
 router = APIRouter(prefix="/api/tao-chatbot")
 # Đang làm dở tới đâu, một bản cho cả bộ não, ở kh_dat: {loai, kenh, kenh_them, bot, lap, dien, tep, thu}. lap: bot do chính mạch này lập. kenh_them: các Trang nối cùng lúc, cùng về bot đó. dien: các ô về tiệm. tep: tệp Zero đã viết từ các ô đó.
@@ -26,10 +27,10 @@ def _dang_tao(b: str) -> dict:
 
 @router.get("")
 def _xem_tao(n: dict = Depends(ai), b: str = Depends(bo)):
-    return _dang_tao(b) if cong_su.la_quan_ly(b, n) else {"buoc": 1, "dang_do": False}  # nhân viên không thấy thư mục của Chủ
+    return _dang_tao(b) if la_quan_ly(b, n) else {"buoc": 1, "dang_do": False}  # nhân viên không thấy thư mục của Chủ
 
 
-@router.put("", dependencies=[Depends(cong_su.quan)])
+@router.put("", dependencies=[Depends(quan)])
 def _dat_tao(t: dict = Body(), b: str = Depends(bo)):
     """Ghi lại một bước. Đổi nơi trực thì kênh của nơi cũ bỏ ra khỏi mạch, kênh đó vẫn còn nối."""
     cu = khach.dat(b, "tao_bot") or {}
@@ -58,7 +59,7 @@ def _giao_kenh(b: str) -> dict:
     return r
 
 
-@router.delete("", dependencies=[Depends(cong_su.quan)])
+@router.delete("", dependencies=[Depends(quan)])
 def _bo_tao(b: str = Depends(bo)):
     khach.ghi_dat(b, "tao_bot", {})
     return {}
@@ -74,7 +75,7 @@ def _viet_tep(p: Path, shop: str, dien: dict[str, str]) -> None:
     p.write_text(f"---\nghi chú: Bot đọc tệp này để trả lời khách. Đừng ghi chuyện trong nhà ở đây.\n---\n# {shop}\n" + "".join(f"\n## {ten}\n{_gach(dien[k])}\n" for k, ten in O_TIEM if dien[k]), "utf-8")
 
 
-@router.post("/tep", dependencies=[Depends(cong_su.quan)])
+@router.post("/tep", dependencies=[Depends(quan)])
 def _them_tep(duong: str = can(), b: str = Depends(bo)):
     """Tệp vừa thả vào `_du-lieu/` của việc trong mạch này: ghi vào mục Nguồn, để Zero cũng biết lấy giá ở đó."""
     viec = bot_khach.lay(b, _dang_tao(b)["bot"])["dat"]["viec"]
@@ -84,7 +85,7 @@ def _them_tep(duong: str = can(), b: str = Depends(bo)):
     return {}
 
 
-@router.post("/bot", dependencies=[Depends(cong_su.quan)])
+@router.post("/bot", dependencies=[Depends(quan)])
 def _tao_mot_mach(t: dict = Body(), b: str = Depends(bo)):
     """Bước 2: từ mấy ô về tiệm thành một tệp thông tin và một bot đọc tệp đó. Quay lại sửa thì ghi đè đúng tệp và bot đó. Tệp chỉ có chữ người vừa viết cho khách đọc."""
     khach.chi_tro_ly_khach(b)
@@ -114,7 +115,7 @@ def _tao_mot_mach(t: dict = Body(), b: str = Depends(bo)):
     return _giao_kenh(b)
 
 
-@router.post("/xong", dependencies=[Depends(cong_su.quan)])
+@router.post("/xong", dependencies=[Depends(quan)])
 async def _xong_tao(b: str = Depends(bo)):
     """Bước 5: bot bắt đầu soạn sẵn cho khách ở các kênh đã giao."""
     r = _dang_tao(b)
@@ -132,7 +133,7 @@ def _ten_shop(b: str) -> str:
     return (kho.mot(b, "SELECT dat ->> '$.shop' shop FROM bk_bot WHERE xoa=0 ORDER BY rowid LIMIT 1") or kho.mot("", "SELECT ten shop FROM bo_nao WHERE ma=?", b))["shop"]
 
 
-@router.get("/dien-ho", dependencies=[Depends(cong_su.quan)])
+@router.get("/dien-ho", dependencies=[Depends(quan)])
 def _dien_ho(b: str = Depends(bo)):
     """Tên tiệm để sẵn. Bot đọc thẳng tài liệu của việc nên không có gì phải chép sang ô."""
     return {"shop": _ten_shop(b), "o": {}, "bo": {}, "lech": []}

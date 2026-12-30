@@ -12,10 +12,10 @@ from starlette.exceptions import HTTPException
 
 from . import bao, dong_co, hoi_thoai, ket_noi, kho, khoi_dong, luot, nguoi, nhat_ky, telegram, tg_bot, theo_lich, trang_tinh
 from . import mang
-from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, tu_may_nay, tuy, tu_may_nay
+from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, quan, tu_may_nay, tuy
 from .loi import Loi
+from .nguoi import la_quan_ly
 from .mang import tro_ly
-from .mang.cong_su import la_quan_ly, quan
 
 WEB = trang_tinh.WEB
 TRAN_TEP = 50 * 1024 * 1024

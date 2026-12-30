@@ -1,6 +1,5 @@
 """Mở Zero: `uv run python -m zero`. Thêm `kiem` là mở thử mọi sổ rồi thôi (dùng trước khi cập nhật)."""
 import argparse
-import asyncio
 import gc
 import os
 import sys

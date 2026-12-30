@@ -19,7 +19,6 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager, suppress
 from datetime import datetime, timedelta
 from functools import lru_cache
-from itertools import islice
 from pathlib import Path
 from urllib.parse import quote, unquote
 
@@ -28,7 +27,7 @@ from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.requests import ClientDisconnect
 
-from .. import chu_nha, doc_vp, ghi_chu, kho, kiem_khach, luot, nhat_ky, quyen, xem_vp
+from .. import chu_nha, doc_vp, ghi_chu, kho, luot, nhat_ky, quyen, xem_vp
 from ..duong import ai, bo, can
 from ..loi import Loi
 from . import _chu, thu_muc
@@ -40,7 +39,7 @@ BANG = ["""
     CREATE TABLE tep_rac(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, thu_muc INTEGER NOT NULL, co INTEGER NOT NULL, luc TEXT NOT NULL);
     CREATE TABLE tep_ban(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, moc TEXT NOT NULL, co INTEGER NOT NULL, vi TEXT NOT NULL, tin TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL);
     CREATE INDEX tep_ban_theo_duong ON tep_ban(duong);
-""", "CREATE TABLE tep_doi_rieng(duong TEXT PRIMARY KEY, dong TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL)", "CREATE TABLE tep_cho(cu TEXT PRIMARY KEY, moi TEXT NOT NULL, luc TEXT NOT NULL)", "CREATE TABLE tep_co_y(duong TEXT PRIMARY KEY, luc TEXT NOT NULL)"]  # tep_co_y: tệp mất ngoài Zero mà người dùng nói là cố ý xoá. tep_cho: tệp Zero đã dời đi đâu, để thẻ và lời cũ vẫn mở được. tep_doi_rieng: trang đã sang bộ não riêng: dấu của các dòng đã đi, không giữ chữ
+""", "CREATE TABLE tep_doi_rieng(duong TEXT PRIMARY KEY, dong TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL)", "CREATE TABLE tep_cho(cu TEXT PRIMARY KEY, moi TEXT NOT NULL, luc TEXT NOT NULL)", "CREATE TABLE tep_co_y(duong TEXT PRIMARY KEY, luc TEXT NOT NULL)"]  # tep_co_y: tệp mất ngoài Zero mà người dùng nói là cố ý xoá. tep_cho: tệp Zero đã dời đi đâu, để thẻ và lời cũ vẫn mở được. tep_doi_rieng: không còn dùng
 GIU_RAC = timedelta(days=30)
 TRAN_CHU = 2 * 1024 * 1024  # tệp chữ lớn hơn thì chỉ xem phần đầu, không sửa trên trang
 TRAN_BAN, SO_BAN, TRAN_CAC_BAN = 30 * 1024 * 1024, 50, 500 * 1024 * 1024  # một bản, mỗi tệp, cả bộ não
@@ -458,25 +457,11 @@ def tao(duong: str = can(), thu_muc: bool = Body(False, embed=True), b: str = De
         return {"duong": _ten(b, p)}
 
 
-def _chan_ve_chung(b: str, duong: str, chu: str) -> None:
-    """Trang vừa sang bộ não riêng: bản cũ còn mở ở máy người khác mà lưu lại thì chuyện riêng về đúng chỗ ai cũng đọc được."""
-    x = kho.mot(b, "SELECT * FROM tep_doi_rieng WHERE duong=?", duong)
-    if x and kiem_khach.chuyen_kin(chu) and (not (_goc(b) / duong).is_file() or set(json.loads(x["dong"])) & dau_dong(chu)):
-        ai_ = (kho.mot("", "SELECT ten FROM nguoi WHERE ma=?", x["nguoi"]) or {"ten": "Chủ"})["ten"]
-        raise Loi(f"{ai_} vừa để {Path(duong).stem} sang bộ não riêng vì có chuyện riêng, nên Zero không lưu bản này lại chỗ chung.", "Phần đang viết vẫn còn ở đây. Chép đoạn cần giữ sang một ghi chú khác, bỏ phần riêng ra.", 409)
-
-
-def dau_dong(chu: str) -> set[str]:
-    return {ghi_chu.bam_chu(c)[:12] for d in chu.split("\n") if len((c := ghi_chu.chi_chu(d)).split()) > 2}
-
-
 @router.put("/api/tep/chu")
 def luu_chu(duong: str = can(), chu: str = can(), moc_cu: str | None = Body(None, embed=True, alias="moc"), n: dict = Depends(ai), b: str = Depends(bo)):
     """`moc` trống là cứ ghi: người đã chọn giữ bản của mình."""
     try:
         p = luot.duong_tep(b, duong)
-        if moc_cu is None:
-            _chan_ve_chung(b, _ten(b, p), chu)
         if time.monotonic() - _vua_luu.get((b, _ten(b, p)), ("", -GOP_LUU))[1] >= GOP_LUU:  # tự lưu liên tục thì chỉ chụp ở lần đầu
             _chup(b, "sửa tệp trên trang")
         dau = ghi_tep(b, duong, chu, moc_cu, "nguoi")
@@ -682,7 +667,6 @@ def _tho_ban(b: str, ma: str, duong: str) -> bytes:
 def cat_ban(duong: str = can(), chu: str = can(), b: str = Depends(bo)):
     """Người chọn lấy bản ở nơi khác: phần mình đang gõ vẫn được cất thành một bản."""
     p, ma = luot.duong_tep(b, duong), kho.ma_moi()
-    _chan_ve_chung(b, _ten(b, p), chu)
     with _sua(b):
         tho = chu.encode("utf-8")
         (_rieng(b, "ban_cu") / ma).write_bytes(tho)
@@ -834,12 +818,6 @@ def _chi_muc(bo_nao: str) -> Iterator[sqlite3.Connection]:
         yield con
 
 
-def co_chu(bo_nao: str, chu: str) -> list[dict]:
-    """Các tệp có đúng chữ này, mới trước."""
-    with _chi_muc(bo_nao) as con:
-        return [{"duong": d} for (d,) in con.execute("SELECT duong FROM chu WHERE instr(tim, ?)>0 ORDER BY luc DESC LIMIT 1", (kho.bo_dau(chu),))]
-
-
 def _tim_chu(bo_nao: str, tu: list[str]) -> list[dict]:
     with _chi_muc(bo_nao) as con:
         dong = con.execute(f"SELECT duong, luc, chu, instr(tim, ?) FROM chu WHERE {' AND '.join(['instr(tim, ?)>0'] * len(tu)) or '0'} ORDER BY luc DESC", (tu[0] if tu else "", *tu)).fetchall()
@@ -882,25 +860,6 @@ def _cac_dong(p: Path, _moc: int) -> list[tuple[str, int, str, str]]:
                 if chu := ", ".join(c for o in hang if o.value is not None and (c := doc_vp.chu_gia(o.value, o.number_format).strip())):
                     ra.append((ws.title, so, chu, kho.bo_dau(chu)))
     return ra
-
-
-def tim_doan(bo_nao: str, tu: list[str], so: int = 12) -> tuple[list[dict], int]:
-    """Tệp có từ một nửa số từ trở lên ở tên hay nội dung, khớp nhiều đứng trước, kèm đoạn dày từ nhất và số trang nếu là PDF. Trả thêm số tệp khớp còn lại."""
-    ten = {t: e for t, e in _moi_tep(_goc(bo_nao))}
-    khop = lambda chu: sum(t in chu for t in tu)
-    can_ = (len(tu) + 1) // 2
-    with _chi_muc(bo_nao) as con:
-        dem = " + ".join(["(instr(tim, ?)>0)"] * len(tu))
-        trong = dict(con.execute(f"SELECT duong, {dem} n FROM chu WHERE n>0", tu))
-        ds = [(max(trong.get(t, 0), khop(kho.bo_dau(t))), trong.get(t, 0), e.stat().st_mtime, t) for t, e in ten.items()]
-        ds = sorted((d for d in ds if d[0] >= can_), key=lambda d: (-d[0], -d[1], -d[2]))
-        ra = []
-        for diem, co, luc, t in ds[:so]:
-            chu, gon = con.execute("SELECT chu, tim FROM chu WHERE duong=?", (t,)).fetchone() if co else ("", "")
-            cho = max((m.start() for x in tu for m in islice(re.finditer(re.escape(x), gon), 300)), key=lambda i: khop(gon[i:i + 500]), default=0)
-            o = max(cho - 80, 0)
-            ra.append({"duong": t, "khop": diem, "luc": luc, "trang": chu.count("\f", 0, cho) + 1 if t.lower().endswith(".pdf") and co else 0, "doan": " ".join(chu[o:o + 600].split())})
-    return ra, max(len(ds) - so, 0)
 
 
 def _cap_nhat(con: sqlite3.Connection, bo_nao: str) -> None:

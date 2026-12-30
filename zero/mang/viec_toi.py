@@ -14,7 +14,7 @@ from fastapi import APIRouter, Body, Depends
 from .. import bao, kho, lich, luot, nguoi, nhat_ky, quyen, telegram, theo_lich
 from ..duong import ai, bo, can
 from ..loi import Loi
-from . import su_kien, thong_bao_day
+from . import su_kien
 
 BANG = ["""
     CREATE TABLE vt_muc(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL, loai TEXT NOT NULL, ten TEXT NOT NULL, ghi_chu TEXT NOT NULL DEFAULT '', sao INTEGER NOT NULL DEFAULT 0, han TEXT, lap TEXT NOT NULL DEFAULT '',
@@ -605,13 +605,7 @@ CONG_CU = [mt.Tool(name="viec_cua_toi", description=(
         "nghi": _o("Với thoi_quen: mỗi tháng được nghỉ mấy ngày mà không đứt chuỗi.", "integer"),
         "ngay": _o("Khi xong một thói quen của hôm trước: ngày đó, 2026-12-24.")}})]
 NHAN = {"viec_cua_toi": ("Ghi vào sổ của bạn", "ten")}
-GHI = HEN = {"viec_cua_toi"}
-
-
-def _noi_keu(nguoi_: str) -> str:
-    may = [d["ten"] for d in thong_bao_day.cac_may(nguoi_)]
-    return f", và thông báo đẩy trên {', '.join(may)}." if may else (". Chưa thiết bị nào bật Thông báo đẩy, nên không mở trang thì không nghe. Đặt nhắc xong thì nói đúng một câu là bấm nút Báo ra điện thoại này "
-        "ngay dưới câu trả lời để máy kêu cả khi không mở Zero (về sau bật ở Cài đặt, Thông báo đẩy). Đừng khuyên đặt báo thức riêng.")
+GHI = {"viec_cua_toi"}
 
 
 def mot_dong(r: dict, ma: bool = False) -> str:

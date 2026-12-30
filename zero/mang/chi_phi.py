@@ -9,10 +9,10 @@ from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends
 
-from .. import bao, kho, nguoi, nhat_ky, tien_bo
+from .. import bao, kho, nguoi, nhat_ky, viec_nen
 from ..duong import bo, chi_chu, tuy
 from ..loi import Loi
-from . import cong_su, don_khach, model, tro_chuyen
+from . import don_khach, model, tro_chuyen
 
 BANG_CHUNG = ["""
     CREATE TABLE cp_nen(so INTEGER PRIMARY KEY AUTOINCREMENT, nao TEXT NOT NULL, viec TEXT NOT NULL, may TEXT NOT NULL, model TEXT NOT NULL, token_vao INTEGER NOT NULL, token_dem INTEGER NOT NULL,
@@ -59,7 +59,7 @@ def _nhac(tieu_de: str, chu: str) -> None:
 
 
 def sau_luot(l, trang_thai: str) -> None:
-    tien_bo.chay_nen(asyncio.to_thread(xem_tran))
+    viec_nen.chay_nen(asyncio.to_thread(xem_tran))
 
 
 # ---------- trần ----------
@@ -105,16 +105,16 @@ def tong_tien(tu: date) -> float:
 def _cac_luot(bo_nao: str, tu: str) -> list[dict]:
     """Mọi câu trả lời và lời gọi nền của một bộ não từ ngày đó, cùng một khuôn."""
     ds = kho.doc(bo_nao, """SELECT substr(t.luc, 1, 10) ngay, json_extract(t.vet, '$.tien') tien, ifnull(json_extract(t.vet, '$.token_vao'), 0) vao, ifnull(json_extract(t.vet, '$.token_dem'), 0) dem,
-            ifnull(json_extract(t.vet, '$.token_ra'), 0) ra, ifnull(json_extract(t.vet, '$.model'), '') model, h.loai, h.chuyen_gia, h.ma hoi_thoai, h.ten cuoc, v.ma viec, v.ten ten_viec, t.chu LIKE ? im,
-            EXISTS(SELECT 1 FROM tg_di WHERE loai='tra' AND khoa=t.ma) tg, (SELECT count(*) FROM json_each(t.cac_buoc) WHERE value ->> '$.ten' IN ('Read', 'Grep', 'Glob', 'doc_tep')) mo_tep
+            ifnull(json_extract(t.vet, '$.token_ra'), 0) ra, ifnull(json_extract(t.vet, '$.model'), '') model, h.loai, h.ma hoi_thoai, h.ten cuoc, v.ma viec, v.ten ten_viec, t.chu LIKE ? im,
+            EXISTS(SELECT 1 FROM tg_di WHERE loai='tra' AND khoa=t.ma) tg, (SELECT count(*) FROM json_each(t.cac_buoc) WHERE value ->> '$.ten' IN ('Read', 'Grep', 'Glob')) mo_tep
         FROM tin t LEFT JOIN ban_cat k ON k.ma=t.hoi_thoai JOIN hoi_thoai h ON h.ma=ifnull(k.cuoc, t.hoi_thoai) LEFT JOIN lan_chay c ON c.ma=t.lan LEFT JOIN viec v ON v.ma=c.viec
         WHERE t.vai='zero' AND t.trang_thai<>'dang' AND t.luc>=? AND json_extract(t.vet, '$.token_vao')>0""", "Không có gì mới%", tu)
     for x in ds:
         x["nguon"] = "lich" if x["viec"] else {"nen": "giao", "": "telegram" if x["tg"] else "chat"}.get(x["loai"], x["loai"])
-    khach_ = {"vao": 0, "dem": 0, "ra": 0, "nguon": "khach", "chuyen_gia": "", "hoi_thoai": "", "cuoc": "Bot khách", "viec": "", "im": 0}
+    khach_ = {"vao": 0, "dem": 0, "ra": 0, "nguon": "khach", "hoi_thoai": "", "cuoc": "Bot khách", "viec": "", "im": 0}
     ds += [{**khach_, "ngay": x["luc"][:10], "tien": x["tien"], "model": x["model"], "ten_viec": {"doc": "Đọc tin khách tìm đơn", "ho": "Soạn sẵn câu trả lời khách"}.get(x["ket"], "Bot trả lời và chạy bộ đề, bản trước"), **({"nguon": "soan", "cuoc": "Soạn sẵn cho khách"} if x["ket"] == "ho" else {})}
            for x in kho.doc(bo_nao, "SELECT luc, tien, model, ket FROM bk_luot WHERE luc>=? AND (tien>0 OR model<>'')", tu)]
-    return ds + [{"ngay": x["luc"][:10], "tien": x["tien"], "vao": x["token_vao"], "dem": x["token_dem"], "ra": x["token_ra"], "model": x["model"] or x["may"], "nguon": "nen", "chuyen_gia": "", "hoi_thoai": "", "cuoc": "",
+    return ds + [{"ngay": x["luc"][:10], "tien": x["tien"], "vao": x["token_vao"], "dem": x["token_dem"], "ra": x["token_ra"], "model": x["model"] or x["may"], "nguon": "nen", "hoi_thoai": "", "cuoc": "",
                   "viec": "", "ten_viec": x["viec"], "im": 0} for x in kho.doc("", "SELECT * FROM cp_nen WHERE nao=? AND luc>=?", bo_nao, tu)]
 
 
@@ -129,18 +129,18 @@ def _nhom(ds: list[dict], khoa) -> list[dict]:
 def tong_hop(bo_nao: str, ngay: int) -> dict:
     """`tong` và `bo_nao` tính cả máy; phần còn lại là của bộ não đang mở."""
     tu = date.today() - timedelta(days=ngay - 1)
-    ds, ten = _cac_luot(bo_nao, tu.isoformat()), {c["ma"]: c["ten"] for c in cong_su.danh_sach(bo_nao)}
+    ds = _cac_luot(bo_nao, tu.isoformat())
     theo_ngay = {x["ten"]: x for x in _nhom(ds, lambda x: x["ngay"])}
     cac_nao = []
     for b in kho.doc("", "SELECT ma, ten FROM bo_nao WHERE xoa_luc=''"):
         x = _nhom(ds if b["ma"] == bo_nao else _cac_luot(b["ma"], tu.isoformat()), lambda _: b["ten"])
         cac_nao += x
-    ngoai = _nhom([{**dict(x), "vao": x["token_vao"], "ra": x["token_ra"]} for x in kho.doc("", "SELECT * FROM cp_nen WHERE luc>=? AND nao NOT IN (SELECT ma FROM bo_nao WHERE xoa_luc='')", tu.isoformat())], lambda _: "Không thuộc bộ não nào")
+    ngoai = _nhom([{**dict(x), "vao": x["token_vao"], "ra": x["token_ra"]} for x in kho.doc("", "SELECT * FROM cp_nen WHERE luc>=? AND nao NOT IN (SELECT ma FROM bo_nao WHERE xoa_luc='')", tu.isoformat())], lambda _: "Không thuộc trợ lý nào")
     khong_tien = [x for x in ds if x["tien"] is None]
     return {"tu": tu.isoformat(), "tong": round(sum(x["tien"] or 0 for x in ds), 4), "lan": len(ds), "vao": sum(x["vao"] for x in ds), "dem": sum(x["dem"] for x in ds), "ra": sum(x["ra"] for x in ds),
             "khong_tien": {"lan": len(khong_tien), "chu": sum(x["vao"] + x["ra"] for x in khong_tien)}, "ca_may": round(sum(x["tien"] for x in cac_nao + ngoai), 4),
             "ngay": [{"ngay": (n := (tu + timedelta(days=i)).isoformat()), **{k: theo_ngay.get(n, {}).get(k, 0) for k in ("tien", "chu", "lan")}} for i in range(ngay)],
-            "nguon": _nhom(ds, lambda x: NGUON.get(x["nguon"], x["nguon"])), "chuyen_gia": _nhom(ds, lambda x: "Zero" if not x["chuyen_gia"] else ten.get(x["chuyen_gia"], "Chuyên gia đã xoá")),
+            "nguon": _nhom(ds, lambda x: NGUON.get(x["nguon"], x["nguon"])),
             "viec": _nhom(ds, lambda x: x["ten_viec"])[:12], "model": _nhom(ds, lambda x: x["model"] or "không rõ"), "bo_nao": sorted(cac_nao + ngoai, key=lambda x: -x["tien"]), "ton": ton_nhat(ds, ngay)}
 
 
@@ -172,7 +172,7 @@ def ton_nhat(ds: list[dict], ngay: int) -> list[dict]:
         if loai == "viec":
             cach = (f"{im} trong {n} lần chạy không có gì mới. Giãn lịch ra, hoặc đổi sang chạy khi có sự kiện." if im * 2 > n else
                     f"Chạy {n} lần trong {ngay} ngày. Giãn lịch ra nếu không cần dày như vậy." if n > 2 * ngay else "Ghi rõ trong lời giao chỉ đọc nguồn nào, để mỗi lần khỏi đọc rộng." if doc > 150_000 else
-                    "Giao cho một chuyên gia có mức suy luận thấp hơn, xem vài lần kết quả còn tốt thì giữ.")
+                    "Ghi rõ trong lời giao cần tới đâu thì dừng, để mỗi lần khỏi làm dư.")
         elif loai == "nen":
             cach = f"Chạy {n} lần phía sau, dùng model nhẹ rồi. Phần này giảm khi số câu hỏi và tài liệu mới giảm."
         elif loai == "khach":

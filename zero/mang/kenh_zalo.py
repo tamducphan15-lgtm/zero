@@ -14,10 +14,9 @@ from fastapi import APIRouter, Depends
 from mcp import ClientSession, StdioServerParameters, stdio_client
 
 from .. import dong_co, kenh, kho, khoa, may as he_may, nhat_ky
-from ..duong import bo
+from ..duong import bo, quan
 from ..kenh import Den, Kenh, Noi
 from ..loi import Loi
-from .cong_su import quan
 
 GOI = "https://git.javisos.com/javis-zalo/archive/v1.16.0.tar.gz"
 NHIP, HAN_QR = 2.0, 180

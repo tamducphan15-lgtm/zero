@@ -51,13 +51,6 @@ export function trangQuyDinh(goc, dau, chi) {
       sua && h("div", { class: "hang" }, nut("Sửa", () => moHop("Sửa quy định", nhom, q), { bt: "sua" }), nut("Bỏ", xoa, { bt: "xoa", kieu: "nut-nguy" })));
   }
 
-  // Dặn từ hồi trước khi có thư mục trợ lý: Zero vẫn theo, còn nằm ở sổ cũ nên chỉ bỏ được, không sửa
-  const daDan = (ds) => h("section", { class: "the-kinh khoi" }, h("h2", {}, "Đã dặn từ trước"), h("p", { class: "nho" }, "Zero vẫn theo các điều này trong mọi việc."), h("ul", { class: "qd-ds" }, ds.map((x) => h("li", { class: "qd-dong" }, h("p", {}, x.chu),
-    h("div", { class: "hang" }, nut("Bỏ", async () => {
-      try { await goi("DELETE", "/bai-hoc/" + x.ma); await nap(); } catch (e) { return baoLoi(e); }
-      bao("Đã bỏ quy định.", { hoanTac: async () => { await goi("POST", `/bai-hoc/${x.ma}/lay-lai`); await nap(); } });
-    }, { bt: "xoa", kieu: "nut-nguy" }))))));
-
   function trongNha() {
     const o = h("input", { type: "text", name: "ds", maxlength: "2000", value: dau.trong_nha, placeholder: "ten@cua-hang.vn, mẹ 0903 123 456" });
     return h("section", { class: "the-kinh khoi" }, h("h2", {}, "Người trong nhà"), h("p", { class: "nho" }, `Zero gửi cho những người này luôn, không hỏi ${anh()}. Người ngoài thì lần nào cũng hỏi.`),
@@ -78,9 +71,8 @@ export function trangQuyDinh(goc, dau, chi) {
     if (chi) { const n = d.nhom.find((x) => x.cho === chi) || { tep: chi + "/QUY-DINH.md", ten: "", cho: chi, dong: [] }; return than.replaceChildren(khoiNhom(n, n.dong, "mv-phan", h("h2", {}, bieu("bai_hoc", 18), "Quy định", n.dong.length > 0 && h("small", {}, n.dong.length)))); }
     const q = thuong(oTim.value.trim()), khop = (x) => thuong(x.chu + " " + x.cam.join(" ")).includes(q);
     const nhom = d.nhom.map((n) => [n, n.dong.filter(khop)]).filter(([, ds]) => ds.length || !q);
-    const cu = d.cu.filter((x) => thuong(x.chu).includes(q));
     than.replaceChildren(...nhom.map(([n, ds]) => khoiNhom(n, ds, "the-kinh khoi", h("h2", {}, n.ten))),
-      cu.length ? daDan(cu) : "", q && !nhom.length && !cu.length ? conTrong("Không có quy định nào khớp.") : q || !sua ? "" : trongNha());
+      q && !nhom.length ? conTrong("Không có quy định nào khớp.") : q || !sua ? "" : trongNha());
   }
   goc.append(...(chi ? [] : [h("div", { class: "kd-dau" }, oTim)]), than);
   ve(dau);

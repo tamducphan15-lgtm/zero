@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from zero import dc_codex, dong_co, ket_noi, kho, viec_dai
+from zero import dc_codex, dong_co, ket_noi, kho
 from zero.mang import model
 
 MAY_MCP = f'"{sys.executable}" "{Path(__file__).with_name("may_mcp.py")}"'
@@ -24,7 +24,6 @@ def noi_san(khach, lenh: str, ten: str) -> None:
 @pytest.fixture
 def so(dia_chi, monkeypatch):
     """Thư mục điều khiển Codex giả. Mỗi bài bắt đầu với ChatGPT đã đăng nhập, không máy nào đang nghỉ."""
-    monkeypatch.setattr(viec_dai, "NGHI", (3, 3))
     so = kho.goc / "phien-gia"
     (so / "codex-vao").touch()
     model._nghi.clear()

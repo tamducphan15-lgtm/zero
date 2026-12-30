@@ -60,6 +60,10 @@ def tao(ten: str, mat_khau: str, ten_bo_nao: str, la_chu: bool) -> dict:
     return {"ma": ma, "ten": ten, "la_chu": la_chu, "goi": ""}
 
 
+def la_quan_ly(bo_nao: str, n: dict) -> bool:
+    return bool(n["la_chu"] or kho.mot("", "SELECT 1 FROM vai WHERE nguoi=? AND bo_nao=? AND vai='quan_ly'", n["ma"], bo_nao))
+
+
 def _theo_ten(ten: str) -> list[dict]:
     """Người có tên này. Gõ đúng từng chữ thì đúng người đó, không thì so không kể hoa thường, rồi không kể dấu."""
     ds, ten = kho.doc("", "SELECT * FROM nguoi"), unicodedata.normalize("NFC", ten or "").strip()

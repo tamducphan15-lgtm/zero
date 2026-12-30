@@ -7,8 +7,8 @@ import pytest
 from playwright.sync_api import expect
 from test_trang import p, trinh_duyet  # noqa: F401
 
-from zero import ghi_chu, kho, soat
-from zero.mang import nguoi_quen, tep_doi, wiki
+from zero import kho
+from zero.mang import nguoi_quen, tep_doi
 
 MAY = [sys.executable, str(Path(__file__).with_name("may_mcp.py"))]
 LA = "la\\u0040nguoi-la.vn"  # Claude giả đọc ra la@nguoi-la.vn, còn lời người dùng thì không có địa chỉ này
@@ -96,25 +96,6 @@ def test_biet_buoc_nao_da_doc_tep_nao(b, ra):
     assert [t for t in tep_doi._tep_cua(b)] == ra
 
 
-def test_trang_dai_noi_ro_chua_het_va_doc_tiep_duoc(tam):
-    goc = kho.thu_muc_tep(_bo(tam))
-    (goc / "Hợp đồng khung.md").write_text("# Hợp đồng khung\n\n" + "Điều khoản chung của hai bên. " * 1200 + "\n\n## Phụ lục 02\n\nMức phạt là 0,6%.\n", "utf-8")
-    (goc / "Ngắn.md").write_text("# Ngắn\n\nMột câu.\n", "utf-8")
-    ghi_chu.dong_bo(_bo(tam), ngay=True)
-    dau = wiki.tra_wiki(_bo(tam), "phạt", "Hợp đồng khung")
-    assert "CHƯA HẾT TRANG" in dau and "0,6%" not in dau
-    tu = int(dau.split("tu=")[1].split(" ")[0])
-    sau = wiki.tra_wiki(_bo(tam), "phạt", "Hợp đồng khung", tu)
-    assert "Mức phạt là 0,6%." in sau and "CHƯA HẾT TRANG" not in sau
-    assert "CHƯA HẾT" not in wiki.tra_wiki(_bo(tam), "câu", "Ngắn")
-
-
-def test_nguoi_soat_biet_don_vi_cua_cong_cu(thu):
-    buoc = [{"ten": "mcp__thu__xuat_hoa_don", "tham_so": {"so_tien": 7250}}, {"ten": "Read", "tham_so": {"file_path": "a.txt"}}]
-    assert soat._cong_cu_ung_dung(_bo(thu), buoc) == "- xuat_hoa_don: Xuất hóa đơn Tham số: so_tien: đơn vị nghìn đồng"
-    assert soat._cong_cu_ung_dung(_bo(thu), buoc[1:]) == ""
-
-
 # ---------- người ở trong từng ứng dụng ----------
 def _them_app(tam, ten: str) -> str:
     return tam.goi("POST", "/api/ket-noi", ten=ten, dan_vao=json.dumps({"mcpServers": {ten: {"command": MAY[0], "args": [MAY[1], "--hop-thu", ten]}}}))["ma"]  # lệnh y hệt thì Zero coi là cùng một ứng dụng
@@ -169,15 +150,6 @@ def test_doi_muc_ngay_tren_the_khong_phai_tim_trang_nao(p, thu, rong):  # noqa: 
     p.locator(".the-hoi").get_by_role("button", name="Không").click()
     thu.nghe(tin)
     expect(p.locator(".thanh-ben, nav").first).not_to_contain_text("Người quen")
-
-
-def test_chu_gan_dieu_da_cam_thi_hoi_chu_khong_tu_di():
-    """Dặn không hứa giảm giá mà thư viết "bên em giảm giá 10%": chưa đúng cụm nào nên không chặn, nhưng phải hỏi."""
-    from harness import chu
-    luat = ['- Thư khách: Không hứa giảm giá [khoá: cấm "sẽ giảm giá", "giảm giá cho", "sẽ chiết khấu", "chiết khấu thêm"]']
-    assert chu.pham("đơn sau bên em giảm giá 10%", luat) == []
-    assert "giảm giá" in chu.ngo("đơn sau bên em giảm giá 10%", luat)[0] and "chiết khấu" in chu.ngo("em chiết khấu 5% ạ", luat)[0]
-    assert chu.ngo("Chúc mừng năm mới, giá vẫn như cũ", luat) == []
 
 
 def test_dieu_nen_biet_thi_hien_tren_the_va_khong_toi_ung_dung():

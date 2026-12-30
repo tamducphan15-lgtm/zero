@@ -17,7 +17,8 @@ import mcp.types as mt
 from . import cach_ly, chu_nha, doc_trang, doc_vp, dong_co, gan_harness, ghi_chu, ghi_vp, kho, luot, mang, mcp_zero, quyen, vong
 from .hop_cong_cu import ANH, Hop, _cc, _chu, _gon, thay_doan
 from .loi import Loi
-from .mang import cong_su, tep
+from .nguoi import la_quan_ly
+from .mang import tep
 
 CAM_GHI = {"claude.md", ".claude", "canh-giu", ".git", ".gitignore", ".gitattributes"}  # tên ở bất cứ tầng nào trong cong-viec. Ba tên git thì làm bản chụp bỏ sót tệp
 VAN_PHONG = {".xlsx", ".xlsm", ".xls", ".docx", ".doc", ".pptx", ".ppt", ".pdf"}
@@ -210,7 +211,7 @@ class HopNha(Hop):
     # ---------- ghi ----------
     async def _duoc_sua_quy_dinh(self, p: Path, moi: str) -> None:
         """Lớp canh xem bản mới của quy định này có nới điều đang giữ chặt không, có thì người bấm. Không được thì ném lỗi."""
-        if not cong_su.la_quan_ly(self.l.bo_nao, self.l.goc.nguoi):  # ai cũng dặn được thì một nhân viên đổi được cách làm với mọi người, kể cả ai là người trong nhà
+        if not la_quan_ly(self.l.bo_nao, self.l.goc.nguoi):  # ai cũng dặn được thì một nhân viên đổi được cách làm với mọi người, kể cả ai là người trong nhà
             raise Loi(f"CHƯA sửa: {self.l.goc.nguoi['ten']} không phải Chủ hay Quản lý nên không đổi được quy định dùng chung.", "Câu này cứ làm theo lời họ nếu không trái quy định. Muốn thành quy định thì họ nhắn Chủ hay Quản lý.")
         if _da_duyet.get():
             return

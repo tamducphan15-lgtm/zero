@@ -15,7 +15,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, UploadFile
 from fastapi.responses import StreamingResponse
 
-from .. import chu_kin, kho, khoa, mang, nhat_ky
+from .. import chu_kin, kho, khoa, nhat_ky
 from ..duong import ai, chi_chu
 from ..loi import Loi
 from . import thu_muc, tro_ly, viec_toi
@@ -145,7 +145,7 @@ def _nhan_so(duong: Path, co_san: set[str], chu: str) -> None:
     con = sqlite3.connect(duong)
     try:
         bang = {b[1] for b in con.execute("PRAGMA table_list")}
-        khai = dict(mang.gop("BANG"))
+        khai = dict(kho.cac_bang())
         if con.execute("PRAGMA user_version").fetchone()[0] > len(kho.NANG_SO) or any(b > len(khai[t]) for t, b in con.execute("SELECT ten, buoc FROM mang") if t in khai):
             raise Loi("Trợ lý này xuất từ bản Zero mới hơn bản đang chạy.", "Cập nhật Zero rồi nhập lại.", 409)
         _bo_khoa(con)

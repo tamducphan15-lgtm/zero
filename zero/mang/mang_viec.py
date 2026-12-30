@@ -12,7 +12,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Body, Depends, Form, UploadFile
 
-from .. import chu_nha, ghi_chu, hop_nha, kho, quyen
+from .. import chu_nha, ghi_chu, goi_ky_nang, hop_nha, kho, quyen
 from ..duong import bo, can
 from ..loi import Loi
 from . import tep, thu_muc
@@ -21,6 +21,7 @@ router = APIRouter()
 PHAN = {"_du-lieu": "nguon", "_du-an": "da_lam", "_skill": "cach_lam"}
 CHUA_XEP = {"_tha-vao-day", "gui-len"}  # chỗ thả tài liệu mới, và tệp gửi trong chat
 CUA_MAY = {"quy-dinh.md", "claude.md", ".claude", ".git", ".gitignore", ".gitattributes"}  # tên mà gói cách làm không được mang vào
+TAT = "luu-tru/cach-lam-tat"  # cách làm đang tắt nằm ở đây thay cho `_skill`: lớp canh không kể tới nên AI không dùng, bật lại thì về đúng chỗ cũ
 TRAN = 200  # tệp mỗi phần trên một trang, mới trước
 _KHI_NAO = re.compile(r"(?im)^\W*(?:khi nào|description)[ \t]*:[ \t]*(\S.*)$")
 
@@ -70,6 +71,8 @@ def _xep(goc: Path, cho: Path) -> tuple[dict[str, dict[str, list]], list, list]:
     chua, dau, goc_ = [], len(str(cho)) + 1, len(str(goc)) + 1
     for m in kho.cac_tep(cho):
         phan = m.path[dau:].split(os.sep)
+        if TAT in "/".join(phan):
+            continue
         if "luu-tru" in phan[:-1]:
             cat[m.path[goc_:].replace(os.sep, "/").split("/luu-tru/")[0] + "/luu-tru"] += 1
             continue
@@ -114,7 +117,7 @@ def _gon(goc: Path, duong: str, ten: str, d: dict[str, list]) -> dict:
 def _la_goi(duong: str) -> bool:
     """Tệp SKILL.md nằm trong thư mục riêng của một gói. Nằm thẳng trong `_skill/` thì chỉ là một tờ như mọi tờ khác."""
     phan = duong.split("/")
-    return phan[-1] == "SKILL.md" and phan[-2] not in ("_skill", "rieng")
+    return phan[-1] == "SKILL.md" and phan[-2] not in ("_skill", "rieng", "cach-lam-tat")
 
 
 def _moi_goi_mot(ds: list[dict]) -> list[dict]:
@@ -129,7 +132,7 @@ def _cach_lam(goc: Path, ds: list[dict]) -> list[dict]:
         (cha, ten), goi = x["duong"].rsplit("/", 1), _la_goi(x["duong"])
         dau = next((d.strip("# ") for d in thu_muc.doc(goc / x["duong"]).splitlines() if d.startswith("# ")), "")
         ra.append({**x, "ten": dau or (cha.rsplit("/", 1)[-1] if goi else ten[:-3]).replace("-", " ").capitalize(), "khi_nao": _khi_nao(goc / x["duong"]), "xoa": cha if goi else x["duong"],
-                   "kiem": "/_skill/kiem/" in "/" + x["duong"]})
+                   "kiem": "/_skill/kiem/" in "/" + x["duong"], "tat": TAT in x["duong"]})
     return ra
 
 
@@ -211,20 +214,38 @@ def sua(duong: str = can(), ten: str = can(), khi_nao: str = can(), nha: Path = 
 # ---------- cách làm riêng ----------
 @router.get("/api/cach-lam-rieng")
 def cach_lam(nha: Path = Depends(_nha)):
-    """Mọi cách làm riêng, theo mảng."""
+    """Mọi cách làm riêng, theo mảng, và các kỹ năng có sẵn."""
     goc = kho.that(nha / "cong-viec")
     ten = _ten_cho(goc)
     ds = [{"duong": Path(m.path).relative_to(goc).as_posix(), "co": m.stat().st_size, "luc": m.stat().st_mtime} for m in kho.cac_tep(goc)
-          if m.name.lower().endswith(".md") and not tep._AN.match(m.name) and os.sep + "_skill" + os.sep in m.path and "luu-tru" not in m.path and kho.cua_nha(Path(m.path)) != "khoa"]
+          if m.name.lower().endswith(".md") and not tep._AN.match(m.name) and (f"{os.sep}_skill{os.sep}" in m.path and "luu-tru" not in m.path or f"{os.sep}{TAT}{os.sep}".replace("/", os.sep) in m.path) and kho.cua_nha(Path(m.path)) != "khoa"]
     ra = [{**x, "mang": next((ten[m] for m in sorted(ten, key=len, reverse=True) if x["duong"].startswith(m + "/")), "")} for x in _cach_lam(goc, ds)]
-    return {"ds": sorted(ra, key=lambda x: (x["mang"], x["ten"]))}
+    san = [(d[0].strip("# "), next((x for x in d[1:] if x.strip()), "")) for p in sorted((goc / "_skill" / "mac-dinh" / "ky-nang").glob("*.md")) if (d := thu_muc.doc(p).splitlines())]
+    return {"ds": sorted(ra, key=lambda x: (x["mang"], x["ten"])), "san": [{"ten": t, "khi_nao": k} for t, k in san]}
+
+
+@router.post("/api/cach-lam-rieng/tat")
+def tat_cach_lam(duong: str = can(), tat: bool = can(), nha: Path = Depends(_nha), b: str = Depends(bo)):
+    """Tắt hay bật lại một cách làm riêng, một tờ hay cả gói. `duong` là `xoa` của nó."""
+    tu, sang = ("_skill", TAT) if tat else (TAT, "_skill")
+    dau, giua, cuoi = f"/{duong}".partition(f"/{tu}/")
+    if not giua or not cuoi:
+        raise Loi("Đây không phải một cách làm riêng.")
+    with ghi_chu.khoa_ghi[b]:
+        cu = hop_nha.that(nha, duong, ghi=True)
+        if not cu.exists():
+            raise Loi("Cách làm này không còn nữa.", "Tải lại trang.", 404)
+        chu_nha.cua(nha).chup("tắt, bật cách làm trên trang")
+        moi = tep._khong_trung(hop_nha.that(nha, f"{dau}/{sang}/{cuoi}".strip("/"), ghi=True))
+        moi.parent.mkdir(parents=True, exist_ok=True)
+        kho.doi_cho(cu, moi)
+    return {}
 
 
 @router.post("/api/cach-lam-rieng/goi")
 async def nhan_goi(goi: UploadFile, ghi: bool = Form(False), nha: Path = Depends(_nha), b: str = Depends(bo)):
     """Nhận một gói cách làm dạng zip. `ghi` tắt thì chỉ kể trong gói có gì để người xem trước."""
-    from . import ky_nang  # nó nạp cả lượt chat, còn bot khách trong lượt chat thì cần tệp này
-    ds = ky_nang.doc_goi(ky_nang.giai_nen(await goi.read()))
+    ds = goi_ky_nang.doc_goi(goi_ky_nang.giai_nen(await goi.read()))
     if not ds:
         raise Loi("Trong tệp này không có cách làm nào.", "Gói đúng kiểu có tệp SKILL.md bên trong.")
     if hong := next((k for k in ds if k["loi"]), None):

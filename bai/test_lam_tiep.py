@@ -5,7 +5,6 @@ from datetime import datetime, timedelta
 from playwright.sync_api import expect
 from test_trang import p, trinh_duyet  # noqa: F401
 
-from harness import canh
 from zero import chu_tg, kho, theo_lich
 
 
@@ -33,15 +32,6 @@ def test_bo_qua_dung_mot_lan_roi_hoan_tac_duoc(tam):
     kho.sua(b, "viec", v["ma"], lan_toi="2030-01-01T07:00:00+07:00")
     assert next(x for x in tam.goi("GET", "/api/viec") if x["ma"] == v["ma"])["le"] == "Tết Dương lịch"
     tam.goi("DELETE", f"/api/viec/{v['ma']}")
-
-
-def test_quy_dinh_bi_chan_lan_dau_nguoi_noi_ro_thi_cho_bam_rieng_lan_nay(tmp_path):
-    c, luat = canh.Canh(tmp_path), ['- Thư khách: không hứa giảm giá [khoá: cấm "giảm giá cho"]']
-    xin = lambda ma, **k: c.xin("p", "l", ma, "mcp__thu__send_mail", {"to": "a@b.vn", "body": "Em giảm giá cho chị 10%"}, kenh="thu", quy_dinh=luat, **k)  # noqa: E731
-    assert xin("1", co_nguoi=True).kieu == "chan"
-    q = xin("2", co_nguoi=True)
-    assert q.kieu == "hoi" and "Trái điều bạn đã dặn" in q.ly and "[khoá" not in q.ly
-    assert xin("3").kieu == "chan", "việc nền không có người ngồi đó thì không có ngoại lệ"
 
 
 def test_nho_mang_mang_van_tim_ra_cuoc(p, tam):  # noqa: F811

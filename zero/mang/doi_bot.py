@@ -7,12 +7,12 @@ import re
 import shutil
 from pathlib import Path
 
-from .. import bao, hoc, kho, nhat_ky, tai_lieu
-from . import cong_su, khach, thu_muc, viec_khach
+from .. import bao, kho, nhat_ky
+from . import khach, thu_muc, viec_khach
 
 BANG_CHUNG = ["CREATE TABLE db_doi(tu TEXT PRIMARY KEY, sang TEXT NOT NULL, xong INTEGER NOT NULL DEFAULT 0, luc TEXT NOT NULL)"]  # trợ lý nào đã dời bot sang trợ lý nào. xong 0: đang chép dở
 _BANG = ("kh_", "bk_", "dk_")  # hộp thư, bot, đơn
-_NGUOI_NHA = re.compile(r"người trong nhà", re.I)  # địa chỉ thư của người nhà không phải chuyện của lượt khách
+_NGUOI_NHA = re.compile(r"người trong nhà|^- Riêng ", re.I)  # địa chỉ thư của người nhà, lời dặn của riêng một người: không phải chuyện của lượt khách
 
 
 def khach_xoa(b: str, ma: str, _cuoc: list[str]) -> None:
@@ -75,18 +75,18 @@ def _chep_nguon(tu: str, moi: str, bot: dict) -> str:
         (b / viec).mkdir(parents=True, exist_ok=True)
     else:  # bot lập trước 30/12/2026 đọc tài liệu của một chuyên gia
         viec, cac = viec_khach.chon(moi, "moi"), []
-        for h in tai_lieu.cac(tu, bot["chuyen_gia"]):
-            if h["con"]:
-                cac += [h["duong"]] if h["kieu"] == "tep" else [Path(t.path).relative_to(a).as_posix() for t in kho.cac_tep(a / h["duong"])]
-        cg = cong_su.lay(tu, bot["chuyen_gia"]) or {"vai": ""}
-        dong = [" ".join(d.split()) for d in cg["vai"].splitlines() if d.strip()] + [f"{h['khi_nao'].rstrip('.:')}: {h['dung_la']}" for h in reversed(hoc.cua(tu, bot["chuyen_gia"])) if h["bat"]]
+        for h in kho.doc(tu, "SELECT duong FROM rieng_tep WHERE chu=? ORDER BY luc, rowid", bot["chuyen_gia"]):
+            if (a / h["duong"]).exists():
+                cac += [Path(t.path).relative_to(a).as_posix() for t in kho.cac_tep(a / h["duong"])] if (a / h["duong"]).is_dir() else [h["duong"]]
+        cg = kho.mot(tu, "SELECT vai FROM chuyen_gia WHERE ma=?", bot["chuyen_gia"]) or {"vai": ""}
+        dong = [" ".join(d.split()) for d in cg["vai"].splitlines() if d.strip()] + [f"{h['khi_nao'].rstrip('.:')}: {h['dung_la']}" for h in kho.doc(tu, "SELECT khi_nao, dung_la FROM bai_hoc WHERE nguoi=? AND bat=1 AND xoa=0 ORDER BY rowid", bot["chuyen_gia"])]
         p = b / viec / "QUY-DINH.md"
         san = thu_muc.doc(p).rstrip().splitlines()
         nguon = thu_muc.tach_nguon(san)[2]
         cho = len(san) if nguon is None else nguon
         p.write_text("\n".join([*san[:cho], "", *(f"- {d.lstrip('-* ')}" for d in dong), "", *san[cho:]]).rstrip() + "\n", "utf-8")
     for d in cac:
-        if (a / d).is_file() and Path(d).suffix.lower() in tai_lieu.CHU | tai_lieu.VAN_PHONG:
+        if (a / d).is_file() and Path(d).suffix.lower() in viec_khach.DOC_DUOC:
             den = b / d if d.startswith(("_du-an/", "_du-lieu/")) else b / viec / "_du-lieu" / d
             den.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(a / d, den)

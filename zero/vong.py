@@ -4,7 +4,7 @@ import re
 import time
 from pathlib import Path
 
-from . import kho, kiem
+from . import buoc, kho
 from .loi import Loi
 
 NHAC, DUNG = 3, 5  # lần thứ mấy thì nhắc, thì dừng
@@ -30,7 +30,7 @@ def dem(l, ma: str, ten: str, tham_so: dict, kq: str, hong: bool, ms: float = 0)
         l.lap = {k: v for k, v in l.lap.items() if k[-1]}
         lan = 0
     else:
-        if not lan and not hong and (ten in _TIEN or kiem.la_ghi({"ten": ten, "tham_so": tham_so, "ket_qua": kq})):
+        if not lan and not hong and (ten in _TIEN or buoc.la_ghi({"ten": ten, "tham_so": tham_so, "ket_qua": kq})):
             l.lap.clear()  # vừa đổi được thứ gì đó: xem lại chỗ cũ là hợp lý
         lan = 1 if not hong and nay - ms / 1000 - luc > CACH_QUANG else lan + 1
         l.lap[khoa] = lan, nay

@@ -98,14 +98,14 @@ def test_cho_nguoi_vao_roi_rut_ra_thi_het_duong_vao(chu, ba):
 
 def test_xoa_vao_thung_rac_viec_ngung_chay_lay_lai_du(chu, ba):
     a = moi(chu, "Sổ tạm")
-    o(chu, a).goi("POST", "/api/tri-nho", loai="kinh_doanh", chu="Kho ở Gò Vấp")
+    o(chu, a).goi("POST", "/api/quy-dinh", tep="QUY-DINH.md", chu="Kho ở Gò Vấp")
     chu.goi("DELETE", f"/api/tro-ly/{a}")
     assert a not in cua(chu) and a not in kho.moi_bo_nao()  # đồng hồ và Telegram chỉ đi qua danh sách này
-    chu.goi("GET", "/api/tri-nho", ma=403)
+    chu.goi("GET", "/api/quy-dinh", ma=403)
     rac = next(b for b in chu.goi("GET", "/api/tro-ly")["rac"] if b["ma"] == a)
     assert rac["ten"] == "Sổ tạm" and rac["bo_han"][:10] == (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d")
     chu.goi("POST", f"/api/tro-ly/{a}/lay-lai")
-    assert [d["chu"] for d in chu.goi("GET", "/api/tri-nho")["dieu"]] == ["Kho ở Gò Vấp"]
+    assert "Kho ở Gò Vấp" in [d["chu"] for d in chu.goi("GET", "/api/quy-dinh")["nhom"][0]["dong"]]
     assert "chỉ có trợ lý này" in o(ba, ba.bo).goi("DELETE", f"/api/tro-ly/{ba.bo}", ma=409)["loi"]
 
 
@@ -163,7 +163,7 @@ def test_tao_tu_thu_muc_co_san_thi_chep_vao_thu_muc_goc_de_yen(chu, tmp_path):
 
 def test_xuat_roi_nhap_lai_giu_du_va_khong_kem_khoa(chu, ba):
     a = moi(chu, "Kho gốc")
-    o(chu, a).goi("POST", "/api/tri-nho", loai="kinh_doanh", chu="Xưởng Minh Phát giao thứ Ba")
+    o(chu, a).goi("POST", "/api/quy-dinh", tep="QUY-DINH.md", chu="Xưởng Minh Phát giao thứ Ba")
     chu.goi("POST", f"/api/tro-ly/{a}/nguoi", nguoi=ba.ma, vao=True)
     ht, tin = chu.gui("noi Chào shop")
     chu.nghe(tin)
@@ -188,7 +188,7 @@ def test_xuat_roi_nhap_lai_giu_du_va_khong_kem_khoa(chu, ba):
     r = nhap(chu, goi)
     assert r["ten"] == "Kho gốc 2" and sorted(r["khong_kem"]) == [".env", "Ghi chú/bot.md"]
     o(chu, r["ma"])
-    assert [d["chu"] for d in chu.goi("GET", "/api/tri-nho")["dieu"]] == ["Xưởng Minh Phát giao thứ Ba"]
+    assert "Xưởng Minh Phát giao thứ Ba" in [d["chu"] for d in chu.goi("GET", "/api/quy-dinh")["nhom"][0]["dong"]]
     chu_tin = [t["chu"] for t in chu.goi("GET", f"/api/hoi-thoai/{ht}")["tin"]]
     assert chu_tin[1] == "Chào shop" and "token của bot là •••" in chu_tin[3]
     assert chu.http.get("/api/tep?duong_dan=Ghi chú/nhập hàng.md").text == "Nhập 40 áo"

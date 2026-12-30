@@ -1,4 +1,4 @@
-"""Linh vật và văn phòng 3D: nét mặt theo việc thật, mỗi bộ não kín, việc của người khác không lộ nội dung."""
+"""Linh vật: nét mặt theo việc thật, việc của người khác không lộ, đổi hình là đổi khắp nơi."""
 import re
 import time
 from pathlib import Path
@@ -8,7 +8,7 @@ from playwright.sync_api import expect
 from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import kho
-from zero.mang import cong_su, giao_dien
+from zero.mang import giao_dien
 
 GOC = Path(__file__).parent.parent
 
@@ -25,16 +25,6 @@ def doi(k, dung, duong="/api/linh-vat"):
 @pytest.fixture(scope="module")
 def nao(tam) -> str:
     return tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
-
-
-@pytest.fixture
-def ke_toan(nao) -> str:
-    kho.ghi(nao, "DELETE FROM chuyen_gia")
-    return cong_su.them(nao, "Kế toán", "Xem sổ, tính thuế.")
-
-
-def ban(k, ma):
-    return next(c for c in k.goi("GET", "/api/van-phong") if c["ma"] == ma)
 
 
 def test_net_mat_theo_viec_that(tam, nhi):

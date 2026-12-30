@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from zero import chu_nha, dong_co, hoc, kho
+from zero import chu_nha, dong_co, kho
 from zero.mang import thu_muc
 
 NHA, KHACH = "tuan@nha.example", "hanh@anphat.example"
@@ -137,7 +137,7 @@ def test_hai_the_y_het_cung_bam_dong_y_thi_chi_gui_mot_thu(thu):
 
 def test_quy_dinh_o_trang_quy_dinh_va_ma_otp_van_bi_chan(thu):
     ht = _cuoc(thu)
-    hoc.them(thu.goi("GET", "/api/toi")["bo_nao"][0]["ma"], "Khi viết cho khách", "Tuyệt đối không hứa bảo hành trọn đời", chu=thu.ma, khoa={"cam": ["bảo hành trọn đời"]})  # dặn từ hồi cách cũ
+    thu.goi("POST", "/api/quy-dinh", tep="QUY-DINH.md", chu="Tuyệt đối không hứa bảo hành trọn đời", cam=["bảo hành trọn đời"])
     assert "phạm quy định" in thu.hoi(_gui(NHA, "bảo hành trọn đời nhé"), ht)["chu"]
     assert "OTP" in thu.hoi(_gui(NHA, "Mã OTP là 482913"), ht)["chu"] and not _the(thu, ht)
 

@@ -55,7 +55,7 @@ def test_moi_duong_cua_tro_ly_deu_chan_nguoi_ngoai_ke_ca_chu(hai):
                 r = k.http.request(cach, dia(duong), **them, **({} if cach == "GET" else {"json": {}}))
                 if r.status_code != 403:
                     lot.append((ai_, cach, duong, r.status_code))
-    assert not lot and so > 250
+    assert not lot and so > 200
 
 
 def test_duong_khong_lay_tro_ly_thi_phai_khai_vi_sao(hai):

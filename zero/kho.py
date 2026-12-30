@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 
-from . import mang, may as he_may
+from . import mang, may as he_may, so_cu
 from .loi import Loi
 
 BO_QUA = {".git", "node_modules", "__pycache__", ".venv"}
@@ -326,7 +326,7 @@ def _nang(duong: Path, bo_nao: str) -> None:
                 con.executescript(f"BEGIN;{buoc[i]};PRAGMA user_version={i + 1};COMMIT;")
             con.execute("CREATE TABLE IF NOT EXISTS mang(ten TEXT PRIMARY KEY, buoc INTEGER NOT NULL)")
             da = dict(con.execute("SELECT ten, buoc FROM mang"))
-            for ten, ds in mang.gop("BANG" if bo_nao else "BANG_CHUNG"):  # mỗi mảng đếm bước riêng nên thêm mảng không đụng số thứ tự của nhau
+            for ten, ds in cac_bang() if bo_nao else mang.gop("BANG_CHUNG"):  # mỗi mảng đếm bước riêng nên thêm mảng không đụng số thứ tự của nhau
                 for i in range(da.get(ten, 0), len(ds)):
                     con.executescript(f"BEGIN;{ds[i]};INSERT INTO mang VALUES('{ten}',{i + 1}) ON CONFLICT(ten) DO UPDATE SET buoc=excluded.buoc;COMMIT;")
         except BaseException:
@@ -334,6 +334,11 @@ def _nang(duong: Path, bo_nao: str) -> None:
             raise
         con.close()
         _da_nang[str(duong)] = [_noi(duong)]  # luôn còn một kết nối ngỏ: đóng cái cuối là SQLite dồn sổ WAL, ghi chậm gấp ba
+
+
+def cac_bang() -> list[tuple[str, list[str]]]:
+    """Bảng trong sổ của một trợ lý, theo mảng, kể cả bảng của cách làm việc cũ."""
+    return sorted([*so_cu.BANG.items(), *mang.gop("BANG")])
 
 
 def _noi(duong: Path) -> sqlite3.Connection:

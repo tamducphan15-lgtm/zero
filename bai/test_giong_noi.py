@@ -182,10 +182,6 @@ def test_cai_dat_rieng_tung_nguoi_sai_thi_tu_choi(tam, nhi):
     assert tam.goi("GET", "/api/giong")["dat"]["nghe"] == "may" and nhi.goi("GET", "/api/giong")["dat"]["nghe"] == ""
     for sai in ({"nghe": "x"}, {"toc": 9}, {"la": 1}, {"giong": "la"}):
         tam.goi("PATCH", "/api/giong", 400, moi=sai)
-    from zero.mang import giong_noi
-    bo, ma = (d := tam.goi("GET", "/api/toi"))["bo_nao"][0]["ma"], d["nguoi"]["ma"]
-    giong_noi.dat_lai(bo, ma, rieng={"thu_kho": "nam_minh"}, giong="hoai_my")
-    assert giong_noi.giong_cua(bo, ma, "thu_kho")[0] == "nam_minh" and giong_noi.giong_cua(bo, ma, "ke_toan")[0] == "hoai_my"
 
 
 @pytest.mark.parametrize("ms, may, ra", [(0.01, 0.01, b"ms"), (9, 0.01, b"may"), (None, 0.01, b"may")])

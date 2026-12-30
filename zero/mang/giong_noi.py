@@ -15,8 +15,8 @@ from ..xung_ho import anh
 
 BANG = ["CREATE TABLE giong_dat(nguoi TEXT PRIMARY KEY, dat TEXT NOT NULL)"]
 router = APIRouter()
-# nghe: trống là chưa chọn, trinh_duyet, may. telegram: khi nào trả lời bằng tin thoại. rieng: {mã chuyên gia: giọng}, trống là theo giọng chung
-MAC_DINH = {"nghe": "", "giong": "hoai_my", "toc": 1.0, "telegram": "khi_thoai", "rieng": {}}
+# nghe: trống là chưa chọn, trinh_duyet, may. telegram: khi nào trả lời bằng tin thoại.
+MAC_DINH = {"nghe": "", "giong": "hoai_my", "toc": 1.0, "telegram": "khi_thoai"}
 CHON = {"nghe": ("", "trinh_duyet", "may"), "giong": tuple(g["ma"] for g in may_tieng.GIONG), "telegram": ("khi_thoai", "luon", "khong")}
 THU = "Chào {}. Hôm nay bán được 12.500.000 đ, tăng 8% so với hôm qua."
 TRAN_THOAI, TRAN_TIN_THOAI = 700, 1500  # số chữ đọc ra trong một câu trả lời lúc gọi, trong một tin thoại Telegram
@@ -44,10 +44,10 @@ def dat(bo_nao: str, nguoi: str) -> dict:
     return MAC_DINH | (json.loads(h["dat"]) if h else {})
 
 
-def giong_cua(bo_nao: str, nguoi: str, chuyen_gia: str = "") -> tuple[str, float]:
+def giong_cua(bo_nao: str, nguoi: str) -> tuple[str, float]:
     """Giọng và tốc độ để đọc cho người này nghe. Chuyên gia nào có giọng riêng thì dùng giọng đó."""
     d = dat(bo_nao, nguoi)
-    return d["rieng"].get(chuyen_gia) or d["giong"], d["toc"]
+    return d["giong"], d["toc"]
 
 
 def dat_lai(bo_nao: str, nguoi: str, **moi) -> dict:
@@ -114,7 +114,7 @@ async def _doc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     cau = [c for c in doc_loi.tach(t["chu"])[0] if doc_loi.loi(c)]
     if t["vai"] != "zero" or not cau:
         raise Loi("Câu này không có gì để đọc.", ma=404)
-    giong, toc = giong_cua(b, n["ma"], json.loads(t["vet"]).get("ai", ""))
+    giong, toc = giong_cua(b, n["ma"])
     dau = await may_tieng.doc(cau[0], giong, toc)  # câu đầu hỏng thì trang nhận được lời giải thích, thay vì một tệp tiếng trống
     tra = _tieng(cau[1:], giong, toc)
     than = tra.body_iterator
@@ -127,9 +127,9 @@ async def _doc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     return tra
 
 
-async def tin_thoai(bo_nao: str, nguoi: str, chu: str, chuyen_gia: str = "") -> tuple[bytes, int] | None:
+async def tin_thoai(bo_nao: str, nguoi: str, chu: str) -> tuple[bytes, int] | None:
     """Cả câu trả lời thành một tin thoại Telegram. Dài quá thì đọc phần đầu."""
-    giong, toc = giong_cua(bo_nao, nguoi, chuyen_gia)
+    giong, toc = giong_cua(bo_nao, nguoi)
     tieng = [t async for t in _lan_luot(_vua_nghe(doc_loi.tach(chu)[0], TRAN_TIN_THOAI, CON_NUA.format(anh(nguoi))), giong, toc) if t]
     return await asyncio.to_thread(may_tieng.tin_thoai, tieng) if tieng else None
 
@@ -214,10 +214,10 @@ class _Cuoc:
     async def _doc(self, tin: str) -> None:
         """Đọc câu trả lời ngay khi nó đang được viết ra. Hai câu được chuẩn bị cùng lúc, tiếng gửi đi đúng thứ tự."""
         try:
-            t = hoi_thoai.lay_tin(self.b, self.n["ma"], tin)
+            hoi_thoai.lay_tin(self.b, self.n["ma"], tin)
         except Loi as e:
             return await self.bao("loi", loi=e.loi, cach_sua=e.cach_sua)
-        giong, toc = giong_cua(self.b, self.n["ma"], json.loads(t["vet"]).get("ai", ""))
+        giong, toc = giong_cua(self.b, self.n["ma"])
         hang: asyncio.Queue = asyncio.Queue()
         lam, song_song = [], asyncio.Semaphore(2)
 
@@ -249,9 +249,6 @@ class _Cuoc:
                         continue
                     elif not het:
                         continue
-                    if het and dai and (sk["tin"]["kiem"] or {}).get("ket_qua") == "da_sua":
-                        xep("Khoan, Zero sửa lại câu vừa rồi.")
-                        con, dai = sk["tin"]["chu"], 0
                     if not lam:
                         dau, con = doc_loi.doan_dau(con)
                         dai += len(dau)

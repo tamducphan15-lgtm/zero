@@ -21,11 +21,11 @@ from mcp.client.sse import sse_client
 from mcp.client.streamable_http import streamable_http_client
 
 from . import api_khai, dang_nhap, dong_co, goi_web, hinh_ung_dung, kho, kho_ung_dung, khoa, nhat_ky, quyen
+from .kho_ung_dung import LAM, TIM
 from .loi import Loi
 
 CHO_LENH, CHO_HTTP, NGHI_THU_LAI = 180, 30, 300
 NHIEU, TRAN_TONG, IT = 40, 120, 10  # số công cụ: quá mức đầu thì gộp ứng dụng đó, mọi ứng dụng cộng lại quá mức sau thì gộp dần từ ứng dụng nhiều nhất
-TIM, LAM = "tim_viec", "lam_viec"  # hai công cụ thay cho cả ứng dụng đã gộp, xem cong_ung_dung
 CHUA_DIEN = "<chưa điền>"  # ô khoá đang đợi người điền, dù tên ô không giống tên một khoá
 LAM_MOI_SAU = timedelta(days=1)  # danh sách công cụ cũ hơn chừng này thì lần mở tới lấy lại
 CACH_DAN = "Dán một trong bốn: địa chỉ (https://...), câu lệnh (npx ..., uvx ..., python ...), đoạn JSON có mcpServers, hoặc lệnh mẫu bắt đầu bằng curl."

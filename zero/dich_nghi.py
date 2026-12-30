@@ -6,7 +6,7 @@ import re
 import subprocess
 import time
 
-from . import dong_co, kho, may as he_may, nhat_ky, vet
+from . import dong_co, may as he_may, nhat_ky, vet
 
 MODEL, GOM, HAN = "haiku", 0.3, 12.0  # giây: đợi đoạn đang tới cho trọn; quá lâu chưa viết xong thì thôi đoạn đó
 SOM = 1.5  # giây: viết sẵn dòng kế trước khi dòng đang hiện hết giờ chừng này

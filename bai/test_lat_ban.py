@@ -19,7 +19,7 @@ from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import hoi_thoai, kho, luot, nguoi, quyen
 from zero.loi import Loi
-from zero.mang import tri_nho, tro_chuyen
+from zero.mang import tro_chuyen
 
 
 @pytest.fixture(scope="module")
@@ -475,33 +475,19 @@ def test_bam_nut_chon_o_telegram_cua_cau_thuoc_ban_da_cat_thi_cuoc_ve_ban_do(may
     assert [t["ma"] for t in tin(tam, ht)][0] == cau and chu(tam, ht)[2] == "Hùng xe" and may.cuoc() == ht
 
 
-# ---------- trí nhớ ----------
-@pytest.fixture
-def hai_dieu(tam, bo, toi):  # noqa: F811
-    """Câu nói 20 gam đã sửa thành 25 gam, mỗi bản để lại một điều nhớ."""
-    ht, a = tam.gui("noi hạt pha máy 20 gam")
-    tam.nghe(a)
-    cu = tin(tam, ht)[0]["ma"]
-    moi = sua(tam, cu, "noi hạt pha máy 25 gam")["tin_nguoi"]["ma"]
-    ds = [tri_nho.them(bo, toi["ma"], "kinh_doanh", f"Hạt pha máy {g} gam một ly", nguon=n)["ma"] for g, n in ((20, cu), (25, moi))]
-    yield ht, cu, moi
-    for m in ds:
-        kho.ghi(bo, "DELETE FROM dieu WHERE ma=?", m)
-
-
-def dang_nho(tam) -> list[str]:
-    return [re.search(r"\d+ gam", d["chu"])[0] for d in tam.goi("GET", "/api/tri-nho")["dieu"] if "Hạt pha máy" in d["chu"]]
 
 
 # ---------- lùi về bản Zero đời trước rồi lên lại ----------
-def test_ban_doi_truoc_xoa_han_cuoc_thi_luc_mo_lai_phan_an_cung_duoc_don(tam, bo, hai_dieu):  # noqa: F811
-    ht, cu, moi = hai_dieu
+def test_ban_doi_truoc_xoa_han_cuoc_thi_luc_mo_lai_phan_an_cung_duoc_don(tam, bo):  # noqa: F811
+    ht, a = tam.gui("noi hạt pha máy 20 gam")
+    tam.nghe(a)
+    cu = tin(tam, ht)[0]["ma"]
+    sua(tam, cu, "noi hạt pha máy 25 gam")
     an = kho.mot(bo, "SELECT hoi_thoai FROM tin WHERE ma=?", cu)["hoi_thoai"]
     for lenh in ("DELETE FROM cuoc WHERE ma=?", "DELETE FROM cuoc_cua WHERE cuoc=?", "DELETE FROM tin WHERE hoi_thoai=?", "DELETE FROM hoi_thoai WHERE ma=?"):  # bản đó không biết `ban_cat`
         kho.ghi(bo, lenh, ht)
     luot.don_sau_khi_tat()
     assert not kho.doc(bo, "SELECT 1 FROM tin WHERE hoi_thoai=?", an) and not kho.doc(bo, "SELECT 1 FROM hoi_thoai WHERE ma=?", an) and not kho.doc(bo, "SELECT 1 FROM ban_cat WHERE cuoc=?", ht)
-    assert dang_nho(tam) == ["25 gam"]
 
 
 def doi_truoc_sua(bo: str, toi: dict, ht: str, tu: str) -> str:  # noqa: F811
