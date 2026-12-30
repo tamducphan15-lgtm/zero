@@ -92,7 +92,7 @@ def test_tim_khong_bao_gio_tra_ve_doan_lien_quan_va_trang_ngan_thi_dua_ca_trang(
     viet(tiem, "Bảng giá bán", "Bạc xỉu 32.000 đ.\n")
     ghi_chu.dong_bo(tiem.bo, True)
     assert not [d for d in ghi_chu.tim(tiem.bo, "thẻ Mây dùng sao", 9) if d["goc"].startswith("Liên quan")]
-    d = next(d for d in bot_khach.nguon_them(tiem.bo, tiem.ma, "Thẻ Mây dùng sao shop") if d["loai"] == "wiki" and d["ten"] == "Thẻ Mây")
+    d = next(d for d in bot_khach.nguon_them(tiem.bo, bot_khach.lay(tiem.bo, tiem.bot), tiem.ma, "Thẻ Mây dùng sao shop") if d["loai"] == "wiki" and d["ten"] == "Thẻ Mây")
     assert "Tích 1 điểm" in d["chu"] and "50 điểm đổi" in d["chu"] and "Bánh Lò Nhỏ" not in d["chu"]
 
 

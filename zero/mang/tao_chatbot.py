@@ -1,13 +1,14 @@
-"""Tạo chatbot một mạch: chọn nơi trực, bot nói gì, thử, nối kênh, bật. Chỉ giữ chỗ đang làm dở và ghép ba thứ đã có: kênh (`khach.py`), chuyên gia kèm tài liệu (`cong_su.py`), bot (`bot_khach.py`)."""
+"""Tạo chatbot một mạch: chọn nơi trực, bot nói gì, thử, nối kênh, bật. Chỉ giữ chỗ đang làm dở và ghép ba thứ đã có: kênh (`khach.py`), tài liệu trong một việc của thư mục trợ lý (`viec_khach.py`) hay của một chuyên gia ở cách cũ (`cong_su.py`), bot (`bot_khach.py`)."""
 import re
 from collections import defaultdict
+from pathlib import Path
 
 from fastapi import APIRouter, Body, Depends
 
 from .. import ghi_chu, kho, kiem_khach, nhat_ky, so_gia, tai_lieu
-from ..duong import bo
+from ..duong import bo, can
 from ..loi import Loi
-from . import bot_khach, cong_su, khach
+from . import bot_khach, cong_su, khach, thu_muc, viec_khach
 
 router = APIRouter(prefix="/api/tao-chatbot")
 # Đang làm dở tới đâu, một bản cho cả bộ não, ở kh_dat: {loai, kenh, kenh_them, bot, lap, dien, tep, thu}. lap: bot do chính mạch này lập. kenh_them: các Trang nối cùng lúc, cùng về bot đó. dien: các ô về tiệm. tep: tệp Zero đã viết từ các ô đó.
@@ -64,30 +65,54 @@ def _bo_tao(b: str = Depends(bo)):
     return {}
 
 
+def _ten_tep(goc: Path, cho: str, shop: str) -> str:
+    ten = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "-", f"Thông tin {shop}").strip(". ")
+    return next(d for i in range(1, 1000) if not (goc / (d := f"{cho}/{ten}{f' {i}' if i > 1 else ''}.md")).exists())
+
+
+def _viet_tep(p: Path, shop: str, dien: dict[str, str]) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(f"---\nghi chú: Bot đọc tệp này để trả lời khách. Đừng ghi chuyện trong nhà ở đây.\n---\n# {shop}\n" + "".join(f"\n## {ten}\n{_gach(dien[k])}\n" for k, ten in O_TIEM if dien[k]), "utf-8")
+
+
+@router.post("/tep", dependencies=[Depends(cong_su.quan)])
+def _them_tep(duong: str = can(), b: str = Depends(bo)):
+    """Tệp vừa thả vào `_du-lieu/` của việc trong mạch này: ghi vào mục Nguồn, để Zero cũng biết lấy giá ở đó."""
+    viec = viec_khach.cua(b, bot_khach.lay(b, _dang_tao(b)["bot"]))
+    if duong not in viec_khach.cac_tep(b, viec):
+        raise Loi("Bot chưa đọc được loại tệp này.", "Dùng Word, Excel, PDF, csv hoặc tệp chữ.")
+    viec_khach.ghi_nguon(b, viec, Path(duong).stem, duong)
+    return {}
+
+
 @router.post("/bot", dependencies=[Depends(cong_su.quan)])
 def _tao_mot_mach(t: dict = Body(), b: str = Depends(bo)):
-    """Bước 3: từ mấy ô về tiệm thành một chuyên gia, một tệp thông tin và một bot. Quay lại sửa thì ghi đè đúng tệp và bot đó. Tệp chỉ có chữ người vừa viết cho khách đọc."""
+    """Bước 2: từ mấy ô về tiệm thành một tệp thông tin và một bot đọc tệp đó. Quay lại sửa thì ghi đè đúng tệp và bot đó. Tệp chỉ có chữ người vừa viết cho khách đọc."""
     dang, shop = khach.dat(b, "tao_bot") or {}, str(t.get("shop") or "").strip()[:80]
     dien = {k: str(t.get(k) or "").strip()[:6000 if k == "ban" else 1000] for k, _ in O_TIEM}
-    cg = str(t.get("chuyen_gia") or "")
+    cg, nen = str(t.get("chuyen_gia") or ""), thu_muc.cua_bo_nao(b)
     if not shop:
         raise Loi("Chưa ghi tên tiệm.", "Bot viết câu trả lời theo giọng của tiệm này.")
-    if not cg and not any(dien.values()):
-        raise Loi("Bot chưa có gì để nói.", "Viết ít nhất vài món kèm giá, hoặc chọn một chuyên gia đã có tài liệu.")
+    if not cg and not any(dien.values()) and not (nen and (t.get("viec") not in (None, "", "moi") or t.get("co_tep"))):
+        raise Loi("Bot chưa có gì để nói.", f"Viết ít nhất vài món kèm giá, hoặc {'thêm tệp bảng giá' if nen else 'chọn một chuyên gia đã có tài liệu'}.")
     x = dang.get("lap") and dang["lap"] == dang.get("bot") and kho.mot(b, "SELECT * FROM bk_bot WHERE ma=? AND xoa=0", dang["bot"])  # chỉ ghi đè bot do chính mạch này lập
-    if not cg:
+    goc = kho.thu_muc_tep(b)
+    if nen:
+        viec = viec_khach.chon(b, str(t.get("viec") or "moi"))
+        if any(dien.values()):
+            tep = dang["tep"] if x and str(dang.get("tep")).startswith(viec + "/") else _ten_tep(goc, f"{viec}/_du-lieu", shop)
+            _viet_tep(goc / tep, shop, dien)
+            viec_khach.ghi_nguon(b, viec, "Thông tin tiệm", tep)
+            dang |= {"tep": tep}
+    elif not cg:
         ten_cg = next(t_ for i in range(1, 1000) if not cong_su.tim(b, t_ := f"Tư vấn {shop}"[:50] + (f" {i}" if i > 1 else "")))  # không mượn chuyên gia trùng tên: tài liệu riêng của người đó sẽ tới tay bot
         cg = x["chuyen_gia"] if x and dang.get("tep") else cong_su.them(b, ten_cg, "Trả lời khách của tiệm.", bot_khach.VAI_SAN)
         tep = dang.get("tep") if x and dang.get("tep") else ""
-        goc = kho.thu_muc_tep(b)
-        if not tep:
-            ten = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "-", f"Thông tin {shop}").strip(". ")
-            tep = next(d for i in range(1, 1000) if not (goc / (d := f"Tài liệu/{ten}{f' {i}' if i > 1 else ''}.md")).exists())
-        (goc / tep).parent.mkdir(parents=True, exist_ok=True)
-        (goc / tep).write_text(f"---\nghi chú: Bot đọc tệp này để trả lời khách. Đừng ghi chuyện trong nhà ở đây.\n---\n# {shop}\n" + "".join(f"\n## {ten}\n{_gach(dien[k])}\n" for k, ten in O_TIEM if dien[k]), "utf-8")
+        tep = tep or _ten_tep(goc, "Tài liệu", shop)
+        _viet_tep(goc / tep, shop, dien)
         tai_lieu.them(b, cg, tep)
         dang |= {"tep": tep}
-    than = {"ten": str(t.get("ten") or "").strip() or f"Bot {shop}"[:60], "chuyen_gia": cg, "dat": {"shop": shop}}
+    than = {"ten": str(t.get("ten") or "").strip() or f"Bot {shop}"[:60], **({"dat": {"shop": shop, "viec": viec}} if nen else {"chuyen_gia": cg, "dat": {"shop": shop}})}
     if x:
         kho.sua(b, "bk_bot", x["ma"], **bot_khach._chuan(b, than, bot_khach._mo(x)))
         ma = x["ma"]
@@ -95,7 +120,7 @@ def _tao_mot_mach(t: dict = Body(), b: str = Depends(bo)):
         ma = kho.ma_moi()
         kho.them(b, "bk_bot", ma=ma, luc=kho.bay_gio(), **bot_khach._chuan(b, than, None))
         nhat_ky.ghi(b, "Thêm bot khách", than["ten"])
-    khach.ghi_dat(b, "tao_bot", dang | {"bot": ma, "lap": ma, "dien": {**dien, "shop": shop, "ten": than["ten"], "chuyen_gia": "" if dang.get("tep") and not t.get("chuyen_gia") else cg}, "thu": False})
+    khach.ghi_dat(b, "tao_bot", dang | {"bot": ma, "lap": ma, "dien": {**dien, "shop": shop, "ten": than["ten"], "viec": viec if nen else "", "chuyen_gia": "" if dang.get("tep") and not t.get("chuyen_gia") else cg}, "thu": False})
     return _giao_kenh(b)
 
 
@@ -160,10 +185,16 @@ def _trai_so(a: str, b: str) -> bool:
 TRAN_O = {"gio": 2, "dia_chi": 2, "giao": 4, "khac": 8}
 
 
+def _ten_shop(b: str) -> str:
+    return (kho.mot(b, "SELECT dat ->> '$.shop' shop FROM bk_bot WHERE xoa=0 ORDER BY rowid LIMIT 1") or kho.mot("", "SELECT ten shop FROM bo_nao WHERE ma=?", b))["shop"]
+
+
 @router.get("/dien-ho", dependencies=[Depends(cong_su.quan)])
 def _dien_ho(b: str = Depends(bo)):
     """Chữ để sẵn trong các ô, lấy từ điều Zero đã biết về tiệm, cho người soát rồi mới lưu. 
     Chuyện trong nhà thì không lấy: dòng nào có dấu hiệu thì bỏ dòng đó cùng chỗ nó nói tới (`kiem_khach.loc_dong`), dòng còn lại vẫn phải nói đúng chuyện khách hay hỏi. `bo`: mỗi ô, trang nào có dòng chưa lấy và vì sao. `lech`: hai nơi ghi hai giá, hai phí, hai giờ thì không để cái nào vào ô, người chọn một."""
+    if thu_muc.cua_bo_nao(b):  # bot ở thư mục trợ lý đọc thẳng tài liệu của việc, không có gì phải chép sang ô
+        return {"shop": _ten_shop(b), "o": {}, "bo": {}, "lech": []}
     ghi_chu.dong_bo(b)
     goc = ghi_chu.goc_tep(b)
     trang = [(h["ten"], h["duong"], "\n".join(_dong_trang(ghi_chu._thu_doc(goc / h["duong"]) or ""))) for h in kho.doc(b, "SELECT ten, duong FROM ghi_chu WHERE duong LIKE ? ORDER BY duong", ghi_chu.WIKI + "/%")]
@@ -237,5 +268,4 @@ def _dien_ho(b: str = Depends(bo)):
                 continue
             if cho := next(iter(cua_trang)) if len(cua_trang) == 1 else next((O_CUA[h] for h in kiem_khach.khach_hay_hoi(dong) if h in O_CUA), ""):  # "Miễn phí trong 2 km" ở trang Giao hàng là chuyện giao hàng, không phải khuyến mãi
                 them(cho, dong[:200], ten)
-    x = kho.mot(b, "SELECT dat ->> '$.shop' shop FROM bk_bot WHERE xoa=0 ORDER BY rowid LIMIT 1") or kho.mot("", "SELECT ten shop FROM bo_nao WHERE ma=?", b)
-    return {"shop": x["shop"], "o": {k: {"chu": ("\n" if k in ("ban", "khac") else ". ").join(v["chu"]), "tu": v["tu"][:2]} for k, v in o.items() if v["chu"]}, "bo": bo_, "lech": lech}
+    return {"shop": _ten_shop(b), "o": {k: {"chu": ("\n" if k in ("ban", "khac") else ". ").join(v["chu"]), "tu": v["tu"][:2]} for k, v in o.items() if v["chu"]}, "bo": bo_, "lech": lech}

@@ -161,7 +161,7 @@ def test_cau_bot_chua_biet_gom_theo_dieu_day_mot_lan_thi_bot_biet(tam, nhi, hang
     bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("Khách phàn nàn", nhom="khieu_nai"))
     b = tam.goi("GET", B + "/bi")
     assert [(x["y"], x["lan"]) for x in b] == [("xuất hoá đơn", 2)] and b[0]["cuoc"] == c["ma"]
-    nho = lambda: "\n".join(d["chu"] for d in bot_khach.nguon_them(nao, "", "xuất hoá đơn được không"))  # noqa: E731
+    nho = lambda: "\n".join(d["chu"] for d in bot_khach.nguon_them(nao, bot_khach.lay(nao, bot_lan), "", "xuất hoá đơn được không"))  # noqa: E731
     assert "mã số thuế" not in nho()
     assert tam.goi("POST", f"{B}/bi/{b[0]['ma']}", dap="Dạ có, khách gửi mã số thuế qua tin nhắn ạ") == {"toi_bot": True}
     assert "mã số thuế" in nho() and tam.goi("GET", B + "/bi") == []
@@ -176,7 +176,7 @@ def test_day_chuyen_trong_nha_thi_bot_van_khong_noi_bo_qua_lay_lai_duoc(tam, han
     assert tam.goi("GET", B + "/bi") == []
     tam.goi("POST", f"{B}/bi/{ma}/lay-lai")
     assert tam.goi("POST", f"{B}/bi/{ma}", dap="Giá vốn 86.000đ, nhà cung cấp là anh Lộc") == {"toi_bot": False}
-    assert "86.000" not in "\n".join(d["chu"] for d in bot_khach.nguon_them(nao, "", "giá sỉ"))
+    assert "86.000" not in "\n".join(d["chu"] for d in bot_khach.nguon_them(nao, bot_khach.lay(nao, bot_lan), "", "giá sỉ"))
 
 
 def test_sua_cau_ngay_luc_thu_thi_bot_biet_chuyen_trong_nha_thi_khong(tam, nhi, hang, bot_lan, nao):  # noqa: F811

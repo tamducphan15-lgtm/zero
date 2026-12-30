@@ -37,7 +37,7 @@ def nap(tam, nao):
     tin = kho.ma_moi()
     y = "Tiệm mở cửa Chủ nhật từ 7 giờ tới 22 giờ"
     wiki.ghi_trang(nao, tin, "Giờ mở cửa", "quy_dinh", [{"chu": y, "trich": y}], "[moi.md](<gui-len/moi.md>)", None, tu_dong=True)
-    yield {"tin": tin, "bot": bot, "dan": dan, "tep": tep, "biet": lambda: "\n".join([bot_khach.nguon(nao, bot_khach.lay(nao, bot), ""), *(d["chu"] for d in bot_khach.nguon_them(nao, "", "chủ nhật mấy giờ mở cửa") if d["loai"] == "nho")]),
+    yield {"tin": tin, "bot": bot, "dan": dan, "tep": tep, "biet": lambda: "\n".join([bot_khach.nguon(nao, bot_khach.lay(nao, bot), ""), *(d["chu"] for d in bot_khach.nguon_them(nao, bot_khach.lay(nao, bot), "", "chủ nhật mấy giờ mở cửa") if d["loai"] == "nho")]),
            "nho": lambda: kho.mot(nao, "SELECT chu FROM dieu WHERE ma=?", dan)["chu"]}
     tam.goi("DELETE", f"/api/bot-khach/{bot}")
     kho.ghi(nao, "DELETE FROM dieu WHERE ma=?", dan)

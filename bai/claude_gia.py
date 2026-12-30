@@ -186,8 +186,8 @@ if "# Tin của khách, cần trả lời\n" in vao:  # người trực giả: k
         time.sleep(1.2)
     dap = tin.split("đáp: ")[-1].strip() if "đáp: " in tin else "Dạ em chào anh/chị ạ"
     import re
-    if m := re.search(r" biết rồi \[(.+?)\]: ", dap):  # "đáp: A biết rồi [X]: B": tài liệu đưa vào có X thì đáp B, chưa có thì A. {nguon} trong B là mã của đoạn có X
-        co_x = re.search(rf"\[(N\d+)\] {re.escape(m[1])}", vao.split("# Các tin trước đó")[0])
+    if m := re.search(r" biết rồi \[(.+?)\]: ", dap):  # "đáp: A biết rồi [X]: B": tài liệu đưa vào có X thì đáp B, chưa có thì A. X có "~" đứng trước là ở đâu trong đoạn cũng được. {nguon} trong B là mã của đoạn có X
+        co_x = re.search(rf"\[(N\d+)\] {'[^[]*?' if m[1][0] == '~' else ''}{re.escape(m[1].lstrip('~'))}", vao.split("# Các tin trước đó")[0])
         dap = dap[m.end():].replace("{nguon}", co_x[1]) if co_x else dap[:m.start()]
     dap = dap.split(" | ")[-1 if lay("--model") != "haiku" else 0]
     ra_ = json.loads(dap) if dap.startswith("{") else {"tra_loi": dap}

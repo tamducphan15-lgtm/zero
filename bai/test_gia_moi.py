@@ -109,7 +109,7 @@ def tiem(tam, nao):
     kho.them(nao, "bk_hoc", ma=(hoc := kho.ma_moi()), bot=bot, hoi="Muối Mây nhiêu em", dap="Dạ 39k ạ", bat=1, luc=kho.bay_gio())
     for so, (gia, tt) in enumerate(((39000, "nhap"), (39000, "bo"), (45000, "nhap")), 9001):
         kho.them(nao, "dk_don", ma=kho.ma_moi(), so=so, kieu="don", cuoc="", khach="", nd=json.dumps({"mon": [{"ten": "Muối Mây cỡ vừa", "sl": 2, "gia": gia, "ghi": ""}], "luc": "", "dia_chi": "", "phi": None}), trang_thai=tt, luc=kho.bay_gio())
-    biet = lambda: "\n".join([bot_khach.nguon(nao, bot_khach.lay(nao, bot), ""), *(d["chu"] for d in bot_khach.nguon_them(nao, "", "muối mây bao nhiêu"))])  # noqa: E731
+    biet = lambda: "\n".join([bot_khach.nguon(nao, bot_khach.lay(nao, bot), ""), *(d["chu"] for d in bot_khach.nguon_them(nao, bot_khach.lay(nao, bot), "", "muối mây bao nhiêu"))])  # noqa: E731
     yield {"goc": goc, "cac": cac, "bot": bot, "dan": dan, "hoc": hoc, "biet": biet, "nho": lambda: kho.mot(nao, "SELECT chu FROM dieu WHERE ma=?", dan)["chu"], "byte": lambda: {d: (goc / d).read_bytes() for d in cac}}
     tam.goi("DELETE", f"/api/bot-khach/{bot}")
     for lenh in ("DELETE FROM dieu", "DELETE FROM bk_hoc", "DELETE FROM dk_don", "DELETE FROM gia_moi", "DELETE FROM gia_da_doi"):

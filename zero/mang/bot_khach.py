@@ -1,4 +1,4 @@
-"""Bot soạn sẵn câu trả lời khách: đọc tài liệu của một chuyên gia, viết bằng model chính, code kiểm (`kiem_khach.py`), rồi để trong cuộc chat cho người đọc và bấm Gửi. Không có câu nào tự đi.
+"""Bot soạn sẵn câu trả lời khách: đọc tài liệu của một việc trong thư mục trợ lý, hay của một chuyên gia ở bộ não còn theo cách cũ (`_doan_giao`, `_loi_dan`), viết bằng model chính, code kiểm (`kiem_khach.py`), rồi để trong cuộc chat cho người đọc và bấm Gửi. Không có câu nào tự đi.
 
 Lượt của khách là một lời hỏi không công cụ: không lệnh máy, không đọc tệp, không cuộc chat khác. Model thấy tài liệu đã giao cho bot, đúng cuộc chat này, và điều tiệm biết về chính mình (`nguon_them`), đã qua bộ lọc bỏ chuyện trong nhà.
 Câu trượt bước kiểm thì viết lại một lần. Vẫn trượt thì vẫn để sẵn, kèm lời nhắc đúng chỗ phải đọc kỹ.
@@ -16,7 +16,7 @@ from ..duong import ai, bo, can, tuy
 from ..kenh import tron
 from ..loi import Loi
 from ..xung_ho import Anh, anh
-from . import cong_su, khach, tri_nho
+from . import cong_su, khach, thu_muc, tri_nho, viec_khach
 
 # bk_bot.dat: các lựa chọn của bot, xem MAC_DINH. bk_nhap: mỗi cuộc một câu đang đợi người bấm gửi; kem: nguồn từng ý, điều còn thiếu, chỗ phải đọc kỹ, trống là lời người dặn Zero nói. bk_hoc: câu trả lời của nhân viên dùng lại được; bat 1 đang dùng, 0 đang đợi người cho phép.
 # bk_luot: mỗi lần bot soạn, để đếm tiền và xem vì sao người phải đọc kỹ.
@@ -37,7 +37,7 @@ BANG = ["""
         "UPDATE bk_bot SET che_do='soan', dat=json_set(dat, '$.bao_doi', 1) WHERE che_do='tu'; DELETE FROM bk_nhap WHERE bot<>'' AND kem=''"]
 # bk_bi: điều khách hỏi mà bot chưa biết, gom theo điều chứ không theo khách. y: tên ngắn. lan: bao nhiêu khách đã hỏi. bk_bi_cuoc: những cuộc nào. xong: 1 đã dạy, 2 người bỏ qua.
 CHE_DO = ("tat", "soan")
-MAC_DINH = {"shop": "", "gio": None, "ai": "tat_ca", "nhan": "", "binh_luan": False, "muc_tien": 5_000_000, "gom": 1.5, "xung": "em"}
+MAC_DINH = {"shop": "", "gio": None, "ai": "tat_ca", "nhan": "", "binh_luan": False, "muc_tien": 5_000_000, "gom": 1.5, "xung": "em", "viec": ""}
 TRAN_TIEN = 50.0  # đô một tháng cho cả bộ não (câu 59)
 MODEL, HAN = "sonnet", 30  # chừng 3,5 giây và 0,008 đô một câu (24/12/2026). HAN: giây đợi một lần soạn, thỉnh thoảng một lời gọi treo nửa phút, giữ chỗ của cả khách khác
 TRAN_KY, NHO_LAI, CU_QUA = 80_000, 16, timedelta(minutes=10)
@@ -171,10 +171,17 @@ def _cuoc(b: str, ma: str) -> dict | None:
 
 
 # ---------- nguồn ----------
-def nguon(b: str, bot: dict, cau: str) -> str:
-    """Chữ bot được dựa vào: tài liệu của chuyên gia và câu nhân viên đã trả lời. Ngắn thì đưa hết; dài thì đưa đoạn khớp câu hỏi."""
+def _doan_giao(b: str, bot: dict) -> list[dict]:
+    """Các đoạn tài liệu bot được đọc: của việc đã gắn, hay của chuyên gia ở cách cũ."""
+    if viec := viec_khach.cua(b, bot):
+        return viec_khach.doan(b, viec)
     giao = {h["duong"] for h in tai_lieu.cac(b, bot["chuyen_gia"]) if h["kieu"] == "tep"}
-    doan = [d for d in tai_lieu._cac_doan(b, bot["chuyen_gia"]) if not d["duong"].startswith(ghi_chu.WIKI + "/") or d["duong"] in giao]  # giao cả thư mục Wiki thì các trang đi đường `_wiki_soan`, nơi chuyện trong nhà bị lọc
+    return [d for d in tai_lieu._cac_doan(b, bot["chuyen_gia"]) if not d["duong"].startswith(ghi_chu.WIKI + "/") or d["duong"] in giao]  # giao cả thư mục Wiki thì các trang đi đường `_wiki_soan`, nơi chuyện trong nhà bị lọc
+
+
+def nguon(b: str, bot: dict, cau: str) -> str:
+    """Chữ bot được dựa vào: tài liệu của bot và câu nhân viên đã trả lời. Ngắn thì đưa hết; dài thì đưa đoạn khớp câu hỏi."""
+    doan = _doan_giao(b, bot)
     hoc_ = [{"duong": "Đã trả lời", "ten": "", "goi_khac": [], "chu": f"Khách hỏi: {h['hoi']}\nTrả lời: {h['dap']}"} for h in kho.doc(b, "SELECT hoi, dap FROM bk_hoc WHERE bot=? AND bat=1 ORDER BY rowid DESC LIMIT 200", bot["ma"])]
     ca = [*doan, *hoc_]
     if sum(len(d["chu"]) + 2 for d in ca) <= TRAN_KY:
@@ -191,12 +198,6 @@ CHO_KHACH = ("kinh_doanh", "cua_hang", "san_pham")  # loại điều nhớ nói 
 _RIENG_KHACH = re.compile(r"\b(?:hom nay|chieu nay|toi nay|sang nay|trua nay|ngay mai|sang mai|chieu mai|toi mai|mai|tong|em ghi|ghi don|em giu|de san|con \d+|giao lien|chuyen khoan)\b")  # câu nói riêng cho đơn, cho giờ của khách kia
 TRAN_THEM, TRAN_WIKI, NGAY_TRA = 4000, 8000, 60  # điều nhớ, câu đã trả lời, và Wiki: mỗi loại chừng này chữ; câu đã trả lời khách trong chừng này ngày
 TRANG_NGAN = 1500  # ghi chú ngắn hơn thì đưa cả trang, khỏi phải đoán đoạn nào
-
-
-def _cho_khach(chu: str) -> str:
-    """Bỏ các vế nói chuyện trong nhà của tiệm."""
-    chu = "\n".join(d for d in chu.split("\n") if not (re.search(r"\||^\s*[-*]", d) and kiem_khach.NOI_BO.search(d)))
-    return re.sub(r"[^\n.;,]*(?:[.,]\d[^\n.;,]*)*(?:[.;,](?!\d)|(?=\n)|\Z)", lambda m: "" if kiem_khach.NOI_BO.search(m[0]) else m[0], ghi_chu.nfc(chu)).strip(" ,;\n")
 
 
 def _cac_cau(cau: str) -> list[str]:
@@ -223,19 +224,22 @@ def _dieu_tiem(b: str, nguoi: str) -> list[dict]:
     return sorted(({**d, "nguoi": s} for s in dict.fromkeys([*so, *day.values()]) for d in reversed(tri_nho._song(b, s)) if s in so or d["ma"] in day), key=lambda d: d["luc"], reverse=True)
 
 
-def nguon_them(b: str, nguoi: str, cau: str, cuoc: str = "") -> list[dict]:
-    """Điều tiệm biết mà tài liệu của bot chưa có: điều đã dặn về tiệm, ghi chú Wiki khớp câu hỏi, câu tiệm đã trả lời khách khác. Mỗi đoạn: {loai: nho | wiki | tra, ten, luc, chu}."""
+def nguon_them(b: str, bot: dict, nguoi: str, cau: str, cuoc: str = "") -> list[dict]:
+    """Điều tiệm biết mà tài liệu của bot chưa có: câu tiệm đã trả lời khách khác, và ở cách cũ thì thêm điều đã dặn về tiệm, ghi chú Wiki khớp câu hỏi. Mỗi đoạn: {loai: nho | wiki | tra, ten, luc, chu}."""
     muc = lambda loai, ten, luc, chu: {"loai": loai, "ten": ten, "luc": luc, "goi_khac": [], "chu": chu, "duong": ""}  # noqa: E731
+    da_tra = _vua(_da_tra_khach(b, cuoc, muc), cau)
+    if viec_khach.cua(b, bot):
+        return da_tra
     nho, hoi = [], tri_nho._tu(cau)
     for d in _dieu_tiem(b, nguoi):
-        if d["loai"] not in (*CHO_KHACH, "quyet_dinh") or not (chu := _cho_khach(d["chu"])):
+        if d["loai"] not in (*CHO_KHACH, "quyet_dinh") or not (chu := kiem_khach.cho_khach(d["chu"])):
             continue
         chu = f"{d['ten']}: {chu}" if d["ten"] else chu
         if d["loai"] == "quyet_dinh" and len(tri_nho._tu(chu) & hoi) < 2:  # điều đã quyết là chuyện của chủ: chỉ đưa khi khách hỏi đúng chuyện đó, như ống hút nhựa
             continue
         nho.append(muc("nho", d["ten"], d["luc"], chu) | {"ma": d["ma"], "nguoi": d["nguoi"], "ten_nguoi": khach._ten_nguoi(d["nguoi"])})
     ghi_chu.dong_bo(b)
-    return [*_vua(nho, cau), *_vua(_wiki_soan(b, cau, muc), cau, TRAN_WIKI), *_vua(_da_tra_khach(b, cuoc, muc), cau)]
+    return [*_vua(nho, cau), *_vua(_wiki_soan(b, cau, muc), cau, TRAN_WIKI), *da_tra]
 
 
 def _wiki_soan(b: str, cau: str, muc) -> list[dict]:
@@ -251,7 +255,7 @@ def _wiki_soan(b: str, cau: str, muc) -> list[dict]:
     for duong, t in trang.items():
         van = _chu_trang(b, t["so"]) if t["dai"] <= TRANG_NGAN else "\n".join(t["doan"])
         van = "\n".join(d for d in van.split("\n") if not re.search(r"[-*] ~~", d))  # ý đã gạch bỏ
-        if chu := _cho_khach(NOI_WIKI.sub(r"\1", van)):
+        if chu := kiem_khach.cho_khach(NOI_WIKI.sub(r"\1", van)):
             ra.append(muc("wiki", t["ten"], "", f"{t['ten']}: {chu}") | {"duong": duong})
     return ra
 
@@ -281,7 +285,7 @@ def _da_tra_khach(b: str, cuoc: str, muc) -> list[dict]:
             continue
         if noi_gia_cu(f"{hoi}\n{t['chu']}", t["luc"]):
             continue
-        if chu := _cho_khach(t["chu"]):
+        if chu := kiem_khach.cho_khach(t["chu"]):
             ra.append(muc("tra", t["ten"], t["luc"], f"Tiệm đã trả lời một khách khác. Khách hỏi: {hoi[:300]}\nTrả lời: {chu[:500]}"))
     return ra
 
@@ -292,13 +296,12 @@ def _tach_nguon(chu_nguon: str, them: list[dict]) -> list[kiem_khach.Nguon]:
 
 
 def nguon_gia(b: str, bot: dict, cau: str) -> list[kiem_khach.Nguon]:
-    return _tach_nguon(nguon(b, bot, cau), nguon_them(b, "", cau))
+    return _tach_nguon(nguon(b, bot, cau), nguon_them(b, bot, "", cau))
 
 
 def _danh_so(b: str, bot: dict, chu_nguon: str, them: list[dict]) -> tuple[str, dict[str, dict]]:
     """Đánh số từng nguồn để model nói câu nào dựa vào đâu. Tài liệu của bot là N1."""
-    ten = ", ".join(dict.fromkeys(re.sub(r"\.\w+$", "", h["duong"].rsplit("/", 1)[-1]) for h in tai_lieu.cac(b, bot["chuyen_gia"]) if h["con"]))
-    ma = {f"N{i}": d for i, d in enumerate([{"loai": "tep", "ten": ten, "luc": "", "chu": chu_nguon}, *them], 1) if d["chu"]}
+    ma = {f"N{i}": d for i, d in enumerate([{"loai": "tep", "ten": "", "luc": "", "chu": chu_nguon, "doan": _doan_giao(b, bot)}, *them], 1) if d["chu"]}
     return "\n\n".join(f"[{k}] {d['chu']}" for k, d in ma.items()), ma
 
 
@@ -308,14 +311,21 @@ def _nguon_that(kq: dict, ma: dict[str, dict], sot: list[str]) -> list[dict]:
     for x in kq.get("cau_hoi") or []:
         d, hoi = ma.get(str(x.get("nguon") or "").strip("[] ")), str(x.get("hoi") or "").strip()
         if d and x.get("dap") and hoi not in sot and tu(f"{hoi} {x['dap']}") & tu(d["chu"]):
+            if doan := d.get("doan"):  # nói đúng tệp nào, không kể hết các tệp bot được đọc
+                d = {**d, "ten": max(doan, key=lambda t: len(tu(f"{hoi} {x['dap']}") & tu(f"{t['ten']} {t['chu']}")))["ten"]}
             ra.append({"y": str(x.get("y") or hoi).strip()[:60], **{k: d.get(k, "") for k in ("loai", "ten", "luc", "duong")}, **{k: d[k] for k in ("ma", "nguoi", "ten_nguoi") if d.get(k)}})
     return ra
 
 
 def _loi_dan(b: str, bot: dict, kieu: str, bai: str) -> str:
-    c, d = cong_su.lay(b, bot["chuyen_gia"]) or {"vai": ""}, bot["dat"]
-    dan = "\n".join(f"- {h['khi_nao'].rstrip('.:')}: {h['dung_la']}" for h in reversed(hoc.cua(b, bot["chuyen_gia"])) if h["bat"])
-    return LUAT.format(y_mua=mon_xin.Y_MUA, shop=d["shop"] or bot["ten"], xung=d["xung"], vai=c["vai"][:6000], dan=dan and f"Đã dặn thêm:\n{dan[:3000]}\n", cong_khai=CONG_KHAI.format(bai=f' "{bai[:200]}"' if bai else "") if kieu == "binh_luan" else "")
+    """Luật cứng, kèm cách làm: quy định của thư mục trợ lý và của việc, hay lời dặn chuyên gia ở cách cũ."""
+    d = bot["dat"]
+    if viec := viec_khach.cua(b, bot):
+        vai, ten, dan = VAI_SAN, "Quy định của tiệm", viec_khach.quy_dinh(b, viec)[:6000]
+    else:
+        vai, ten = (cong_su.lay(b, bot["chuyen_gia"]) or {"vai": ""})["vai"][:6000], "Đã dặn thêm"
+        dan = "\n".join(f"- {h['khi_nao'].rstrip('.:')}: {h['dung_la']}" for h in reversed(hoc.cua(b, bot["chuyen_gia"])) if h["bat"])[:3000]
+    return LUAT.format(y_mua=mon_xin.Y_MUA, shop=d["shop"] or bot["ten"], xung=d["xung"], vai=vai, dan=dan and f"{ten}:\n{dan}\n", cong_khai=CONG_KHAI.format(bai=f' "{bai[:200]}"' if bai else "") if kieu == "binh_luan" else "")
 
 
 # ---------- soạn một câu ----------
@@ -427,7 +437,7 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
            + (f"# Đơn đang mở\n{don_mo}\n\n" if don_mo else "") + (f"# Lần trước của khách này\n{lan_truoc}\n\n" if lan_truoc else "") + "# Tin của khách, cần trả lời\n" + (hoi if len(cum) < 2 else f"{hoi}\n\n# Lưu ý\nKhách nhắn liền {len(cum)} tin, mỗi dòng một tin, có khi một câu ngắt làm mấy dòng. Trả lời đủ mọi điều khách hỏi trong các tin đó, và mở đầu bằng điều hỏi ở tin cuối: {cum[-1]['chu'] or '(ảnh)'}"))
     sai: list[dict] = []
     nhap = ""  # câu lần đầu trượt bước kiểm
-    them = [*({"loai": "dien", "ten": "", "luc": "", "chu": f"{x['y']}: {x['dap']}"} for x in dien), *await asyncio.to_thread(nguon_them, b, nguoi, f"{hoi}\n{loi_khach[-600:]}", cuoc)]
+    them = [*({"loai": "dien", "ten": "", "luc": "", "chu": f"{x['y']}: {x['dap']}"} for x in dien), *await asyncio.to_thread(nguon_them, b, bot, nguoi, f"{hoi}\n{loi_khach[-600:]}", cuoc)]
     if bt := mang.tat_ca().get("bot_tra"):  # đơn của khách, tồn kho: mã tra, model chỉ nhận chữ đã lọc
         ra["tra"] = tra = await bt.tra(b, bot, tin, cuoc, kieu)
         them = [*([{"loai": "tep", "ten": "Vừa tra cứu", "luc": "", "chu": tra["chu"]}] if tra["chu"] else []), *them]
@@ -435,7 +445,7 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
         cau += f"\n\n# Lưu ý về giờ\nBây giờ là {nay:%H:%M}, giờ khách xin (\"{qua.strip()}\") đã qua rồi. Đừng ghi nhận giờ đó, ô don bỏ trống luc. Nói nhẹ là giờ đó đã qua và hỏi khách muốn tối nay hay ngày mai. Đừng nêu bây giờ là mấy giờ."
     tai_lieu_ = await asyncio.to_thread(nguon, b, bot, f"{hoi}\n{loi_khach[-600:]}")
     n = kiem_khach.doc_nguon("\n\n".join(filter(None, [tai_lieu_, *(d["chu"] for d in them)])))
-    chu_nguon, ma_nguon = _danh_so(b, bot, tai_lieu_, them)
+    chu_nguon, ma_nguon = await asyncio.to_thread(_danh_so, b, bot, tai_lieu_, them)
     if u := "" if don_mo else U_SAU_GIA.get(mon_xin.sau_gia(tin, [m.ten for m in n.mon if m.hang and m.gia]), ""):
         cau += f"\n\n# Lưu ý\n{u}"
     for lan in range(2):
@@ -461,7 +471,7 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
         sai = kiem_khach.kiem(_bo_ngay_gan(chu), loi_khach, n, quen=quen, mon=[str(m) for m in kq.get("mon") or [] if not (mon_dan and kiem_khach.gon(str(m)) in mon_dan)], loi_dan=dan, cong_khai=kieu == "binh_luan", ho=True, dan_gia=dan_gia) if chu else [] if vi_sao else [{"loai": "trong", "chi_tiet": "không viết gì"}]
         if bt:
             sai = bt.soat(chu, sai, tra)
-        if vi := gan_harness.pham_voi_khach(b, chu):
+        if vi := await asyncio.to_thread(gan_harness.pham_voi_khach, b, chu):
             sai = [*sai, {"loai": "quy_dinh", "chi_tiet": "; ".join(vi), "cac": vi}]
         if (da_chon := _mon_da_chon(tin[:len(tin) - len(cum)], don_mo, n)) and _HOI_MON.search(kiem_khach.gon(chu)):
             sai = [*sai, {"loai": "quen", "chi_tiet": f"hỏi lại món trong khi khách đã chọn {da_chon}", "cac": [da_chon]}]
@@ -847,7 +857,7 @@ def _giong(a: str, b: str) -> bool:
 def hoc_cau(b: str, c: dict, hoi: str, dap: str, biet: bool) -> str:
     """Câu sửa chỉ khác cách nói thì dùng ngay. Có giá, giờ, số, tên hay thông tin riêng của khách mà tài liệu không có thì đợi người cho phép: giảm giá cho một khách không phải là giảm cho mọi khách. `biet`: câu để sẵn đã có đủ điều khách hỏi."""
     bot = lay(b, c["bot"])
-    n = kiem_khach.doc_nguon("\n\n".join([nguon(b, bot, hoi), *(d["chu"] for d in nguon_them(b, "", hoi, c["ma"]) if d["loai"] != "tra")]))
+    n = kiem_khach.doc_nguon("\n\n".join([nguon(b, bot, hoi), *(d["chu"] for d in nguon_them(b, bot, "", hoi, c["ma"]) if d["loai"] != "tra")]))
     hs = kho.mot(b, "SELECT * FROM kh_khach WHERE ma=?", c["khach"])
     rieng = [ten for ten, k in (("tên khách", "ten"), ("số điện thoại khách", "dien_thoai"), ("địa chỉ khách", "dia_chi")) if hs[k] and kiem_khach.gon(hs[k]) in kiem_khach.gon(dap)]
     vi = [*(x["chi_tiet"] for x in kiem_khach.kiem(dap, "", n, quen=bot["dat"]["shop"])), *(["có " + ", ".join(rieng)] if rieng else []), *([] if biet else ["bot chưa biết câu này, xem có đúng cho mọi khách không"])]
@@ -894,9 +904,10 @@ router = APIRouter(prefix="/api/bot-khach")
 
 
 def ra(b: str, x: dict) -> dict:
-    c = cong_su.lay(b, x["chuyen_gia"])
-    return {**{k: x[k] for k in ("ma", "ten", "che_do", "dat", "luc")}, "chuyen_gia": c and {"ma": c["ma"], "ten": c["ten"], "bo": bool(c["bo"])}, "kenh": kho.doc(b, "SELECT ma, loai, ten FROM kh_kenh WHERE bot=? AND xoa=0", x["ma"]),
-            "tai_lieu": len(tai_lieu.cac(b, x["chuyen_gia"])), "mon": len([m for m in kiem_khach.doc_nguon(nguon(b, x, "")).mon if m.hang]),
+    c, viec = cong_su.lay(b, x["chuyen_gia"]), viec_khach.cua(b, x)
+    ten_tep = sorted({d["ten"] for d in _doan_giao(b, x)}) if viec else []
+    return {"viec": {"duong": viec, "ten": thu_muc.ten_mang(ghi_chu.goc_tep(b) / viec), "tep": ten_tep, "con": (ghi_chu.goc_tep(b) / viec).is_dir()} if viec else None, **{k: x[k] for k in ("ma", "ten", "che_do", "dat", "luc")}, "chuyen_gia": c and not viec and {"ma": c["ma"], "ten": c["ten"], "bo": bool(c["bo"])}, "kenh": kho.doc(b, "SELECT ma, loai, ten FROM kh_kenh WHERE bot=? AND xoa=0", x["ma"]),
+            "tai_lieu": len(ten_tep) if viec else len(tai_lieu.cac(b, x["chuyen_gia"])), "mon": len([m for m in kiem_khach.doc_nguon(nguon(b, x, "")).mon if m.hang]),
             "hoc": kho.doc(b, "SELECT ma, hoi, dap, bat, vi_sao, luc FROM bk_hoc WHERE bot=? ORDER BY bat, rowid DESC LIMIT 100", x["ma"])}
 
 
@@ -906,11 +917,14 @@ def _chuan(b: str, t: dict, cu: dict | None) -> dict:
         cot["ten"] = str(t.get("ten") or "").strip()[:60]
         if not cot["ten"]:
             raise Loi("Bot chưa có tên.")
-    if t.get("chuyen_gia") is not None or not cu:
+    m, nen = t.get("dat") or {}, thu_muc.cua_bo_nao(b)
+    if nen and (not cu or m.get("viec")):
+        m["viec"] = viec_khach.chon(b, str(m.get("viec") or ""))
+        cot |= {} if cu else {"chuyen_gia": ""}
+    elif t.get("chuyen_gia") is not None or not cu:
         if not (c := cong_su.lay(b, t.get("chuyen_gia") or "")) or c["bo"] or c["cho"]:
             raise Loi("Chọn một chuyên gia để bot làm theo cách của họ và đọc tài liệu của họ.")
         cot["chuyen_gia"] = c["ma"]
-    m = t.get("dat") or {}
     if (g := m.get("gio")) and (not g.get("thu") or not all(re.fullmatch(r"[0-2]\d:[0-5]\d", str(g.get(k))) for k in ("tu", "den")) or g["tu"] == g["den"]):
         raise Loi("Giờ trực chưa đủ.", "Chọn ít nhất một ngày trong tuần, giờ bắt đầu và giờ kết thúc.")
     if m.get("ai") and m["ai"] not in ("tat_ca", "moi", "nhan", "tru_nhan") or m.get("ai") in ("nhan", "tru_nhan") and not str(m.get("nhan") or "").strip():
@@ -929,7 +943,10 @@ def _chuan(b: str, t: dict, cu: dict | None) -> dict:
 
 @router.get("")
 def _ds(n: dict = Depends(ai), b: str = Depends(bo)):
-    return {"ds": [ra(b, _mo(x)) for x in kho.doc(b, "SELECT * FROM bk_bot WHERE xoa=0 ORDER BY rowid")], "quan_ly": cong_su.la_quan_ly(b, n), "chuyen_gia": [{"ma": c["ma"], "ten": c["ten"]} for c in cong_su.danh_sach(b)],
+    quan, ds = cong_su.la_quan_ly(b, n), [ra(b, _mo(x)) for x in kho.doc(b, "SELECT * FROM bk_bot WHERE xoa=0 ORDER BY rowid")]
+    if not quan:  # nhân viên trực chung thấy khách và đơn, không thấy thư mục của Chủ
+        ds = [{**x, "dat": {**x["dat"], "viec": ""}, "viec": x["viec"] and {"ten": x["viec"]["ten"]}} for x in ds]
+    return {"ds": ds, "quan_ly": quan, "viec": [{"duong": d, "ten": t} for d, t in viec_khach.cac(b).items()] if quan and thu_muc.cua_bo_nao(b) else None, "chuyen_gia": [{"ma": c["ma"], "ten": c["ten"]} for c in cong_su.danh_sach(b)],
             "kenh": kho.doc(b, "SELECT ma, loai, ten, bot FROM kh_kenh WHERE xoa=0 ORDER BY rowid"), "tien": {"thang": round(tien_thang(b), 3), "tran": tran_tien(b), "san": kho.mot(b, "SELECT count(*) lan, round(ifnull(sum(tien), 0), 3) tien FROM bk_luot WHERE ket='ho' AND luc>=?", datetime.now().astimezone().strftime("%Y-%m-01")), "tu_soan": tu_soan(b)}, "nhan": [h["value"] for h in kho.doc(b, "SELECT DISTINCT value FROM kh_cuoc, json_each(kh_cuoc.nhan)")]}
 
 
@@ -938,7 +955,7 @@ VAI_SAN = "Trả lời đúng điều khách hỏi trước, rồi mới gợi �
 
 @router.post("", dependencies=[Depends(cong_su.quan)])
 def _tao(t: dict = Body(), b: str = Depends(bo)):
-    if t.get("chuyen_gia") == "moi":  # chưa có chuyên gia nào hợp: tạo luôn một người, sửa sau ở trang Chuyên gia
+    if t.get("chuyen_gia") == "moi" and not thu_muc.cua_bo_nao(b):  # chưa có chuyên gia nào hợp: tạo luôn một người, sửa sau ở trang Chuyên gia
         ten = f"Tư vấn {str(t.get('ten') or 'khách')[:40]}"
         t = {**t, "chuyen_gia": (cong_su.tim(b, ten) or {}).get("ma") or cong_su.them(b, ten, "Trả lời khách của tiệm.", VAI_SAN)}
     ma = kho.ma_moi()
@@ -997,9 +1014,9 @@ def _lay_o_dau(b: str, bot: dict, hoi: str, chu: str) -> list[str]:
     so = {x[0] for x in kiem_khach.tien(chu)}
     if not tu and not so:
         return []
-    cac = [(d["duong"].rsplit("/", 1)[-1].removesuffix(".md"), d["chu"]) for d in tai_lieu._cac_doan(b, bot["chuyen_gia"])]
+    cac = [(d["duong"].rsplit("/", 1)[-1].removesuffix(".md"), d["chu"]) for d in _doan_giao(b, bot)]
     cac += [("câu đã dạy", h["dap"]) for h in kho.doc(b, "SELECT dap FROM bk_hoc WHERE bot=? AND bat=1", bot["ma"])]
-    cac += [("điều đã dặn Zero" if d["loai"] == "nho" else d["ten"], d["chu"]) for d in nguon_them(b, "", f"{hoi}\n{chu}") if d["loai"] != "tra"]
+    cac += [("điều đã dặn Zero" if d["loai"] == "nho" else d["ten"], d["chu"]) for d in nguon_them(b, bot, "", f"{hoi}\n{chu}") if d["loai"] != "tra"]
     diem: dict[str, float] = {}
     for ten, van in cac:
         for dong in van.split("\n"):
@@ -1011,11 +1028,11 @@ def _lay_o_dau(b: str, bot: dict, hoi: str, chu: str) -> list[str]:
 
 
 @router.post("/{ma}/day")
-def _day_luc_thu(ma: str, hoi: str = can(), dap: str = can(), n: dict = Depends(cong_su.quan), b: str = Depends(bo)):
+async def _day_luc_thu(ma: str, hoi: str = can(), dap: str = can(), n: dict = Depends(cong_su.quan), b: str = Depends(bo)):
     """Sửa một câu ngay lúc thử: thành điều đã dạy, cùng đường với ô "Zero chưa biết" lúc trả lời khách."""
     if not hoi.strip() or not dap.strip():
         raise Loi("Chưa viết câu trả lời.")
-    return {"toi_bot": _day(b, "", n, _ten_dieu(hoi.strip()[:200]), hoi, dap)}
+    return {"toi_bot": await _day(b, lay(b, ma), "", n, _ten_dieu(hoi.strip()[:200]), hoi, dap)}
 
 
 CAU_PHAI_GOI = ("Shop có bán lốp xe tải không?", "Cho mình gặp nhân viên")  # hai câu mẫu mà nhắc người mới là đúng: món tiệm không bán, khách đòi gặp người
@@ -1059,7 +1076,7 @@ async def _soan_ho(cuoc: str, san: bool | None = tuy(), dien: list[dict] | None 
             return {"chu": "", **KHONG_KEM}
         if not tu_soan(b):
             raise Loi("Đang tắt tự soạn sẵn.", "Bấm Zero soạn khi cần.", 409)
-    day = _nho_dieu(b, cuoc, n, dien) if nho else []
+    day = await _nho_dieu(b, _bot_soan(b, _cuoc(b, cuoc)), cuoc, n, dien) if nho else []
     if dien or not (t := _ho.get((b, cuoc))) or t.done():
         t = _soan_moi(b, cuoc, n["ma"], dien)
     try:
@@ -1076,12 +1093,20 @@ def _soan_moi(b: str, cuoc: str, nguoi: str, dien: list[dict], khach_nhan: bool 
     return t
 
 
-def _nho_dieu(b: str, cuoc: str, n: dict, dien: list[dict]) -> list[str]:
+def _ghi_dieu(b: str, bot: dict, n: dict, y: str, dap: str) -> str:
+    """Cất vào tệp điều đã dạy của việc, hay vào trí nhớ ở cách cũ. Trả mã của điều."""
+    if viec := viec_khach.cua(b, bot):
+        viec_khach.day(b, viec, y, dap)
+        return kho.ma_moi()
+    return tri_nho.them(b, n["ma"], "kinh_doanh", f"{y}: {dap}")["ma"]
+
+
+async def _nho_dieu(b: str, bot: dict, cuoc: str, n: dict, dien: list[dict]) -> list[str]:
     """Nhớ điều người vừa điền, rồi viết lại ngầm mọi câu để sẵn còn báo chưa biết: dạy một lần thì không khách nào đang đợi còn bị hẹn lại vì điều đó."""
     day = []
     for x in dien:
         y = x["y"].rstrip("?:. ")
-        day.append(ma := tri_nho.them(b, n["ma"], "kinh_doanh", f"{y}: {x['dap']}")["ma"])
+        day.append(ma := await asyncio.to_thread(_ghi_dieu, b, bot, n, y, x["dap"]))
         kho.them(b, "bk_day", ma=ma, nguoi=n["ma"], cuoc=cuoc, y=y, dap=x["dap"], luc=kho.bay_gio())
     if not day:
         return []
@@ -1143,19 +1168,24 @@ def _xem_day(n: dict = Depends(ai), b: str = Depends(bo)):
             "khach": {h["ma"]: {"ten": h["ten"], "cho": bool(h["cho_luc"] or h["can"])} for h in kho.doc(b, "SELECT DISTINCT c.ma, k.ten, c.cho_luc, c.can FROM bk_giup g JOIN kh_cuoc c ON c.ma=g.cuoc JOIN kh_khach k ON k.ma=c.khach")}}
 
 
-async def _viet_ho(b: str, cuoc: str, nguoi: str, dien: list[dict], khach_nhan: bool) -> dict:
-    """Soạn, và để sẵn trong cuộc chat. Kênh chưa có bot thì mượn cách làm của bot đầu tiên. `khach_nhan`: khách vừa nhắn, chưa ai ngồi đó, nên báo người."""
-    c = _cuoc(b, cuoc)
+def _bot_soan(b: str, c: dict | None) -> dict:
+    """Bot soạn cho cuộc này. Kênh chưa có bot thì mượn cách làm của bot đầu tiên."""
     x = c and kho.mot(b, "SELECT * FROM bk_bot WHERE xoa=0 ORDER BY ma=? DESC, rowid LIMIT 1", c["bot"])
     if not x:
         raise Loi("Chưa có bot nào nên Zero chưa biết bảng giá, chính sách của tiệm.", "Lập một bot ở thẻ Bot soạn sẵn, để tắt cũng được.")
+    return _mo(x)
+
+
+async def _viet_ho(b: str, cuoc: str, nguoi: str, dien: list[dict], khach_nhan: bool) -> dict:
+    """Soạn, và để sẵn trong cuộc chat. `khach_nhan`: khách vừa nhắn, chưa ai ngồi đó, nên báo người."""
+    c = _cuoc(b, cuoc)
+    x = _bot_soan(b, c)
     tin = kho.doc(b, "SELECT so, vai, chu, luc, tep FROM (SELECT * FROM kh_tin WHERE cuoc=? AND trang_thai<>'hong' AND vet ->> '$.tu_dong' IS NULL ORDER BY so DESC LIMIT 40) ORDER BY so", cuoc)
     tin = [{**t, "tep": json.loads(t["tep"])} for t in tin]
     while c["can"] and tin and tin[-1]["vai"] == "bot":  # tin của bản trước, khi bot còn tự gửi lời hẹn: câu còn nợ khách nằm trước lời hẹn đó
         tin.pop()
     if not tin or tin[-1]["vai"] != "khach":
         raise _ChuaHoi("Khách chưa hỏi gì mới, Zero chưa có gì để soạn.")
-    x = _mo(x)
     kq = await soan(b, x, tin, kho.mot(b, "SELECT * FROM kh_khach WHERE ma=?", c["khach"]), c["kieu"], c["bai"], don_mo=don.don_mo(b, cuoc) if (don := mang.tat_ca().get("don_khach")) else "", nguoi=nguoi, cuoc=cuoc, dien=dien, lan_truoc=await _lan_truoc(b, x, c, tin))
     kq["chu"] = _giong_tiem(kq["chu"], c["ten"])
     _ghi_luot(b, x, cuoc, kq)
@@ -1192,8 +1222,8 @@ def _cac_bi(b: str = Depends(bo)):
 
 
 @router.post("/bi/{ma}")
-def _day_bi(ma: str, dap: str = can(), n: dict = Depends(cong_su.quan), b: str = Depends(bo)):
-    """Dạy một lần, mọi khách sau dùng. Đi đúng đường của ô "Zero chưa biết" lúc trả lời khách: vào trí nhớ, câu đang để sẵn cho khách khác được viết lại."""
+async def _day_bi(ma: str, dap: str = can(), n: dict = Depends(cong_su.quan), b: str = Depends(bo)):
+    """Dạy một lần, mọi khách sau dùng. Đi đúng đường của ô "Zero chưa biết" lúc trả lời khách, câu đang để sẵn cho khách khác được viết lại."""
     x = kho.mot(b, "SELECT * FROM bk_bi WHERE ma=? AND xong=0", ma)
     if not x:
         raise Loi("Điều này đã dạy hoặc đã bỏ qua rồi.", ma=409)
@@ -1201,13 +1231,13 @@ def _day_bi(ma: str, dap: str = can(), n: dict = Depends(cong_su.quan), b: str =
         raise Loi("Chưa viết câu trả lời.")
     cuoi = kho.mot(b, "SELECT cuoc FROM bk_bi_cuoc WHERE bi=? ORDER BY rowid DESC LIMIT 1", ma)
     kho.sua(b, "bk_bi", ma, xong=1)
-    return {"toi_bot": _day(b, cuoi["cuoc"] if cuoi else "", n, x["y"], x["hoi"] or x["y"], dap)}
+    return {"toi_bot": await _day(b, lay(b, x["bot"]), cuoi["cuoc"] if cuoi else "", n, x["y"], x["hoi"] or x["y"], dap)}
 
 
-def _day(b: str, cuoc: str, n: dict, y: str, hoi: str, dap: str) -> bool:
+async def _day(b: str, bot: dict, cuoc: str, n: dict, y: str, hoi: str, dap: str) -> bool:
     """Nhớ một điều, trả lời xem câu soạn sẵn có dùng được điều đó không."""
-    nho = _nho_dieu(b, cuoc, n, [{"y": y, "dap": dap.strip()[:400]}])
-    return any(d.get("ma") in nho for d in nguon_them(b, "", f"{hoi}\n{y}"))
+    nho = await _nho_dieu(b, bot, cuoc, n, [{"y": y, "dap": dap.strip()[:400]}])
+    return any(d.get("ma") in nho for d in nguon_them(b, bot, "", f"{hoi}\n{y}")) or kiem_khach.gon(f"{y}: {dap.strip()[:400]}") in kiem_khach.gon(nguon(b, bot, hoi))
 
 
 @router.delete("/bi/{ma}", dependencies=[Depends(cong_su.quan)])

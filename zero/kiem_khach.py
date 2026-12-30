@@ -383,6 +383,14 @@ def _hai_kieu(mau: str) -> tuple[re.Pattern, re.Pattern]:
 
 # Chữ chỉ có ở chuyện trong nhà: vế mang chữ này không tới tay bot dù trang đã được phép
 NOI_BO = re.compile(r"giá vốn|giá nhập|chi phí|lãi|lỗ vốn|lợi nhuận|doanh thu|doanh số|trung bình|mục tiêu|ngân sách|tăng giá|công nợ|trả tiền trong|tiền thuê|mặt bằng|lương|thưởng|nhân viên|ca trưởng|sổ (?:chi|thu|đầu ca|cuối ca)|mật khẩu|nội bộ|số ly|ly một ngày|khoảng \d+ (?:ly|đơn|khách)|tủ tiền|két sắt|đếm tiền|chìa khoá|gửi vào nhóm|nhà cung cấp|\d%\s+số", re.I)
+
+
+def cho_khach(chu: str) -> str:
+    """Bỏ các vế nói chuyện trong nhà của tiệm."""
+    chu = "\n".join(d for d in chu.split("\n") if not (re.search(r"\||^\s*[-*]", d) and NOI_BO.search(d)))
+    return re.sub(r"[^\n.;,]*(?:[.,]\d[^\n.;,]*)*(?:[.;,](?!\d)|(?=\n)|\Z)", lambda m: "" if NOI_BO.search(m[0]) else m[0], unicodedata.normalize("NFC", chu)).strip(" ,;\n")
+
+
 _THU_NGAY = r"thứ (?:hai|ba|tư|năm|sáu|bảy|[2-7])\b"
 # Câu không mang chữ cấm nào mà vẫn giống chuyện trong nhà: tên để người đọc hiểu vì sao phải cân nhắc
 _TRONG_NHA = {ten: _hai_kieu(mau) for ten, mau in {

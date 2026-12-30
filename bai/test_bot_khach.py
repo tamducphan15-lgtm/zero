@@ -709,7 +709,7 @@ def test_hai_noi_ghi_khac_nhau_thi_noi_ten_noi_ghi_kem_hai_ben_de_bam(tam, bot, 
         assert {(c["o"], c["chu"]) for c in x["chon"]} == {("Điều đã dặn", "Chủ nhật tiệm mở từ 6 giờ 30 tới 21 giờ"), ("Trang Giờ mở cửa", "Chủ nhật mở từ 7 giờ tới 22 giờ 30")}
     (goc / "Giờ mở cửa.md").write_text('- Chủ nhật mở từ 7 giờ tới 22 giờ 30[^1]\n\n## Mâu thuẫn\n\n- "Chủ nhật mở từ 7 giờ tới 21 giờ" [^2] và "Chủ nhật mở từ 7 giờ tới 22 giờ 30" [^1] không khớp nhau. Chưa rõ bên nào đúng, thấy ngày 27/12/2026.\n', "utf-8")
     ghi_chu.dong_bo(nao, True)
-    ma["N8"] = next(d for d in bot_khach.nguon_them(nao, "", "chủ nhật mấy giờ mở cửa") if d["ten"] == "Giờ mở cửa")
+    ma["N8"] = next(d for d in bot_khach.nguon_them(nao, bot_khach.lay(nao, bot["ma"]), "", "chủ nhật mấy giờ mở cửa") if d["ten"] == "Giờ mở cửa")
     x, = bot_khach._thieu_ro([{"hoi": "chủ nhật mấy giờ mở", "y": "giờ Chủ nhật"}], "giờ Chủ nhật", ma, "chủ nhật mấy giờ mở")
     assert [(c["o"], c["trang"]) for c in x["chon"]] == [("Đang có", "Giờ mở cửa"), ("Bản mới", "Giờ mở cửa")]  # trang ghi sẵn mâu thuẫn thì model không cần nêu mã
     assert "chon" not in bot_khach._thieu_ro([{"hoi": "có xuất hoá đơn không", "y": "xuất hoá đơn"}], "xuất hoá đơn", ma, "có xuất hoá đơn không")[0]
@@ -722,10 +722,10 @@ def test_hai_noi_ghi_khac_nhau_thi_noi_ten_noi_ghi_kem_hai_ben_de_bam(tam, bot, 
     ghi_chu.dong_bo(nao, True)
 
 
-def test_dieu_da_quyet_chi_dua_khi_khach_hoi_dung_chuyen_do(tam, nao):  # noqa: F811
+def test_dieu_da_quyet_chi_dua_khi_khach_hoi_dung_chuyen_do(tam, bot, nao):  # noqa: F811
     tam.goi("POST", "/api/tri-nho", loai="quyet_dinh", chu="Bỏ ống hút nhựa từ ngày 01/11, chỉ dùng ống hút giấy.")
     nguoi = tam.goi("GET", "/api/toi")["nguoi"]["ma"]
-    co = lambda cau: any("ống hút giấy" in d["chu"] for d in bot_khach.nguon_them(nao, nguoi, cau))  # noqa: E731
+    co = lambda cau: any("ống hút giấy" in d["chu"] for d in bot_khach.nguon_them(nao, bot_khach.lay(nao, bot["ma"]), nguoi, cau))  # noqa: E731
     assert co("Có ống hút nhựa không shop") and not co("Áo polo giá sao shop")
 
 

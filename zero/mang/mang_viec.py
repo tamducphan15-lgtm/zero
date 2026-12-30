@@ -15,7 +15,7 @@ from fastapi import APIRouter, Body, Depends, Form, UploadFile
 from .. import chu_nha, ghi_chu, hop_nha, kho, quyen
 from ..duong import ai, bo, can
 from ..loi import Loi
-from . import ky_nang, tep, thu_muc
+from . import tep, thu_muc
 
 router = APIRouter()
 PHAN = {"_du-lieu": "nguon", "_du-an": "da_lam", "_skill": "cach_lam"}
@@ -61,7 +61,7 @@ def _lay_so(goc: Path, duong: str) -> list[dict]:
             tho = tho.replace(f"`{d}`", d.rsplit("/", 1)[-1])
         nhan, _, con = (tho.replace(f"`{ds[0]}`", "", 1) if ds else tho).replace("`", "").partition(":")
         nhan, con = nhan.strip(" ,"), " ".join(con.split()).strip(" ,")
-        ra.append({"nhan": nhan or con, "ten": ds[0].rsplit("/", 1)[-1] if ds else "", "duong": cho[0] if ds else "", "mat": "" in cho, "con": con if nhan else "", "khong": kho.bo_dau(nhan).startswith("khong dung")})
+        ra.append({"nhan": nhan or con, "ten": ds[0].rsplit("/", 1)[-1] if ds else "", "duong": cho[0] if ds else "", "cac": [d for d in cho if d], "mat": "" in cho, "con": con if nhan else "", "khong": kho.bo_dau(nhan).startswith("khong dung")})
     return ra
 
 
@@ -233,6 +233,7 @@ def cach_lam(nha: Path | None = Depends(_nha)):
 @router.post("/api/cach-lam-rieng/goi")
 async def nhan_goi(goi: UploadFile, ghi: bool = Form(False), nha: Path = Depends(_can), b: str = Depends(bo)):
     """Nhận một gói cách làm dạng zip. `ghi` tắt thì chỉ kể trong gói có gì để người xem trước."""
+    from . import ky_nang  # nó nạp cả lượt chat, còn bot khách trong lượt chat thì cần tệp này
     ds = ky_nang.doc_goi(ky_nang.giai_nen(await goi.read()))
     if not ds:
         raise Loi("Trong tệp này không có cách làm nào.", "Gói đúng kiểu có tệp SKILL.md bên trong.")
