@@ -1,0 +1,27 @@
+/* Hộp Đưa sang trợ lý khác, và dòng "Bản gốc đã đổi" */
+.ds-cac { display: flex; flex-direction: column; gap: var(--space-4); max-height: 40dvh; overflow-y: auto; }
+.ds-ben { display: flex; align-items: center; gap: var(--space-10); flex: none; min-height: 48px; padding: var(--space-6) var(--space-10); border: 1px solid var(--ke); border-radius: var(--bo-10); }
+.ds-ben:hover { background: var(--mat-re); }
+.ds-ben:has(:checked) { background: var(--mat-re); border-color: var(--accent2-solid); }
+.ds-ben input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent2-solid); }
+.ds-ben .mat-trung { border-radius: var(--bo-8); overflow: hidden; }
+.ds-cot { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; padding: var(--space-12) var(--space-14); border: 0; border-radius: var(--bo-10); background: var(--warn-wash); min-width: 0; }
+.ds-cot legend { float: left; width: 100%; padding: 0; margin-bottom: var(--space-4); font-size: var(--fs-14); font-weight: var(--fw-500); }
+.ds-cot .o-chon { font-weight: var(--fw-400); }
+.ds-cot small, .ds-dong small { margin-left: var(--space-8); font-size: var(--fs-13); color: var(--chu-phu); }
+.ds-dong { display: flex; flex-direction: column; gap: var(--space-4); }
+.ds-gi h3 { margin-bottom: var(--space-8); font-size: var(--fs-14); font-weight: var(--fw-500); }
+.ds-xem { max-height: 220px; border: 1px solid var(--ke); border-radius: var(--bo-10); }
+.ds-xem.kin { height: 220px; }
+.ds-bao { display: flex; flex-direction: column; gap: var(--space-6); margin: 0 0 var(--space-12); }
+.ds-bao[hidden] { display: none; }
+.ds-bao > li { display: flex; align-items: center; gap: var(--space-10); padding: var(--space-8) var(--space-12); border-radius: var(--bo-10); background: var(--warn-wash); font-size: var(--fs-14); }
+.ds-bao svg { flex: none; color: var(--warn-ink); }
+.ds-bao span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ds-bao .nut { flex: none; }
+.tep-xem > .ds-bao { flex: none; margin: var(--space-8) var(--space-16); }
+
+@media (max-width: 600px) {
+  .ds-bao > li { flex-wrap: wrap; }
+  .ds-bao span { flex-basis: calc(100% - 40px); }
+}

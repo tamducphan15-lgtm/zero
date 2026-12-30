@@ -115,9 +115,9 @@ def doc_duoc(b: str, viec: str) -> dict[str, str]:
     return {d: t.chu for d, t in _gom(b, viec).items() if not _con_kin(b, d, t)}
 
 
-def cho_doc(b: str, viec: str, duong: str, nguoi: str) -> None:
+def cho_doc(b: str, duong: str, kin: list[dict], nguoi: str) -> None:
     """Người vừa xem và nói các chỗ này khách nghe được."""
-    for x in _gom(b, viec)[duong].kin:
+    for x in kin:
         kho.ghi(b, "INSERT OR REPLACE INTO bk_cho_doc(duong, trang, cot, nguoi, luc) VALUES(?,?,?,?,?)", duong, x["trang"], x["cot"], nguoi, kho.bay_gio())
 
 

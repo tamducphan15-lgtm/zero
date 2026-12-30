@@ -15,6 +15,7 @@
 //   kemGui  = () => ({ ten: du }) hoặc hứa của nó         gửi kèm mỗi câu hỏi; phía máy chủ nằm ở json.loads(l.hoi["vet"])["trang"]
 //   viecTep = (tep) => [hình, tên, việc] hoặc null       dòng thêm trong bảng "Tuỳ chọn cho tệp này" của tệp đang xem
 //   viecCuoc = (cuoc) => [hình, tên, việc] hoặc null     dòng thêm trong thực đơn của một cuộc, ở thanh bên và ở tên cuộc; cũng là nút ở góc phải đầu cuộc
+//   dauTep  = (tep, napLai) => phần tử hoặc null          khối hiện trên một tệp đang xem, và trên trang Tài liệu (tep.kieu là "thu_muc")
 //   duoiTep = (tep) => phần tử hoặc null                  khối hiện dưới một tệp đang xem, tep là thứ GET /api/tep/mo trả về
 //   nutChuong = (b) => phần tử hoặc null                 nút làm ngay tại chỗ ở một dòng của chuông và ở thông báo nổi của nó
 //   roiNao  = () => hứa                                   chạy xong mới đổi sang bộ não khác: lưu nốt phần đang gõ, buông thứ của bộ não cũ
@@ -30,7 +31,7 @@
 //   khung.chon("");                                                                                        chọn một viên, có gọi doi(). Lúc chưa có số thì để so: CHUA_BIET
 import { lay } from "./goi.js";
 
-export const gop = { trang: [], caiDat: [], nutTin: [], dauTin: [], duoiTin: [], khoiTin: [], oSoan: [], lenh: [], moTep: [], kemGui: [], viecTep: [], viecCuoc: [], duoiTep: [], nutChuong: [], roiNao: [] };
+export const gop = { trang: [], caiDat: [], nutTin: [], dauTin: [], duoiTin: [], khoiTin: [], oSoan: [], lenh: [], moTep: [], kemGui: [], viecTep: [], viecCuoc: [], dauTep: [], duoiTep: [], nutChuong: [], roiNao: [] };
 let dang;
 export const napMang = () => (dang ??= (async () => {
   const { js, css } = await lay("/mang");

@@ -75,7 +75,7 @@ export async function boTep(ds, xong) {
   } catch (e) { baoLoi(e); }
 }
 
-const VI = { nguoi: "Trước khi anh chị sửa", zero: "Trước khi Zero sửa", doi_ten: "Trước khi sửa liên kết theo tên mới", tai_len: "Trước khi tải bản mới lên", lay_lai: "Trước khi quay về bản cũ", cua_toi: "Phần anh chị gõ lúc hai nơi cùng sửa", harness: "Zero tự chụp lại" };
+const VI = { nguoi: "Trước khi anh chị sửa", zero: "Trước khi Zero sửa", doi_ten: "Trước khi sửa liên kết theo tên mới", tai_len: "Trước khi tải bản mới lên", dua_sang: "Trước khi nhận bản mới từ trợ lý khác", lay_lai: "Trước khi quay về bản cũ", cua_toi: "Phần anh chị gõ lúc hai nơi cùng sửa", harness: "Zero tự chụp lại" };
 const CO_CHU = /\.(md|markdown|txt|csv|tsv|html?|json|js|py|css|xml|ya?ml|log)$/i; // bản cũ của loại này đọc được ngay thành chữ
 async function cacBan(duong, xong) {
   let ds;
@@ -181,7 +181,7 @@ export function taoXem(t, kq) {
     ten.textContent = kq.xong ? t.ten.replace(/\.md$/i, "") : t.ten; ten.title = t.duong;
     nutDoi.hidden = !suaDuoc() || !!kq.xong;
     nutDoi.replaceChildren(...[["Đọc", false], ["Sửa", true]].map(([chu, v]) => h("label", {}, h("input", { type: "radio", name: "doi" + t.duong, checked: v === dangSua, onchange: async () => { dangSua = v; if (!v) await sua?.luu(); veThan(v); } }), h("span", {}, chu))));
-    el.replaceChildren(h("div", { class: "tep-xem-dau" }, ten, nutDoi, kq.xong && nut("Xong", async (e) => { e.currentTarget.disabled = true; await xem.luuNgay(); kq.xong(); }, { bt: "xong", kieu: "nut-xac-nhan" }), kq.hoiZero && nut("Hỏi Zero", () => kq.hoiZero(), { bt: "chat", kieu: "tep-hoi", title: "Hỏi Zero về tệp này" }), !kq.trongNgan && gop.viecTep.map((f) => f(t)).filter((v) => v?.[0] === "chia_se").map(([bt, , lam]) => nut("Chia sẻ", lam, { bt, kieu: "tep-hoi", title: "Chia sẻ tệp này bằng liên kết" })), thucDon("Tuỳ chọn cho tệp này", "ba_cham", viec), kq.dong && nutHinh("dong", "Đóng", kq.dong)), noi, bao_, el.querySelector(":scope > .tep-than") || h("div", { class: "tep-than" }));
+    el.replaceChildren(h("div", { class: "tep-xem-dau" }, ten, nutDoi, kq.xong && nut("Xong", async (e) => { e.currentTarget.disabled = true; await xem.luuNgay(); kq.xong(); }, { bt: "xong", kieu: "nut-xac-nhan" }), kq.hoiZero && nut("Hỏi Zero", () => kq.hoiZero(), { bt: "chat", kieu: "tep-hoi", title: "Hỏi Zero về tệp này" }), !kq.trongNgan && gop.viecTep.map((f) => f(t)).filter((v) => v?.[0] === "chia_se").map(([bt, , lam]) => nut("Chia sẻ", lam, { bt, kieu: "tep-hoi", title: "Chia sẻ tệp này bằng liên kết" })), thucDon("Tuỳ chọn cho tệp này", "ba_cham", viec), kq.dong && nutHinh("dong", "Đóng", kq.dong)), noi, ...gop.dauTep.map((f) => f(t, napLai)).filter(Boolean), bao_, el.querySelector(":scope > .tep-than") || h("div", { class: "tep-than" }));
     veThan(vao);
     vao = false;
   }

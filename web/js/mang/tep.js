@@ -165,7 +165,7 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen, mv } = {}) { // mv: đang ở
   const vung = h("section", { class: "tep-trang", "aria-label": "Tệp" }, khung.el, cTep, cThuMuc);
   const hoiDem = cotLoc(khung), loaiDau = !t.duong && !tim && LOAI.find(([ma]) => location.hash.endsWith("?loc=" + ma))?.[0];
   if (t.duong) khung.sang(TRONG_THU_MUC);
-  khung.ds.append(...(mv ? [oDuong, oDs, oMoi] : [oDuong, oMoi, oDs]).filter(Boolean));
+  khung.ds.append(...[oDuong, ...gop.dauTep.map((f) => f(t, napLai)), ...(mv ? [oDs, oMoi] : [oMoi, oDs])].filter(Boolean));
   let sau = 0;
   const coTep = (e) => e.dataTransfer?.types.includes("Files");
   vung.addEventListener("dragenter", (e) => { if (coTep(e)) { e.preventDefault(); sau++; vung.classList.add("tha"); } });

@@ -40,32 +40,39 @@ def bang(p: Path) -> dict[str, Bang]:
     return ra
 
 
-def _tieu(b: Bang) -> dict[int, list[str]]:
-    """Các chữ đứng trên mỗi cột, tới dòng đầu tiên có một ô chỉ là số. Ô đầu có khi là số thứ tự nên không tính."""
+def _tieu(b: Bang) -> tuple[dict[int, list[str]], dict[int, str]]:
+    """Các chữ đứng trên mỗi cột, tới dòng đầu tiên có một ô chỉ là số, và dòng tên cột trong đó. Ô đầu có khi là số thứ tự nên không tính."""
     ra: dict[int, list[str]] = {}
+    ten: dict[int, str] = {}
     for i, o in enumerate(b.values()):
         if i and any(re.fullmatch(r"[+\d][\d.,\s]+(?:đ|k|vnđ|vnd|đồng)?", x, re.I) for x in list(o.values())[1:]):
             break
+        ten = max(ten, o, key=len)  # dòng nhiều ô nhất, dòng trên thắng: tiêu đề bảng chỉ có một ô, còn bảng toàn chữ thì mọi dòng dài bằng nhau
         for c, x in o.items():
             if len(x) < 40:
                 ra.setdefault(c, []).append(x)
-    return ra
+    return ra, ten
+
+
+def _ten_cot(b: Bang) -> dict[int, str]:
+    """Tên mỗi cột. Thêm bớt dòng thì tên vẫn vậy, để lần sau nhận ra đúng cột đó."""
+    tieu, ten = _tieu(b)
+    return {c: next((x for x in tieu.get(c, ()) if _la_von(x)), "") or ten.get(c) or tieu.get(c, [""])[0] or f"Cột {openpyxl.utils.get_column_letter(c)}" for c in sorted({c for o in b.values() for c in o})}
 
 
 def _cot_kin(b: Bang) -> dict[int, tuple[str, str]]:
     """{số cột: (tên cột, "gia_von" | "nguoi")}."""
-    tieu, may = _tieu(b), {}
+    (tieu, _), ten, may = _tieu(b), _ten_cot(b), {}
     for o in b.values():
         for c, x in o.items():
             if so := _cua_nguoi(x):
                 may.setdefault(c, set()).add(so)
     gon = {c: [kiem_khach.gon(x) for x in ds] for c, ds in tieu.items()}
     co = lambda mau: any(mau.search(x) for ds in gon.values() for x in ds)  # noqa: E731
-    ten = lambda c: tieu[c][-1] if c in tieu else f"Cột {openpyxl.utils.get_column_letter(c)}"  # noqa: E731
     la_nguoi = co(_KHACH) and (co(_LIEN_LAC) or co(_DIA_CHI)) or not co(_CUA_TIEM) and (any(_TEN.fullmatch(x) for ds in gon.values() for x in ds) and co(_LIEN_LAC) or any(len(s) > 2 for s in may.values()))
-    ra = {c: (ten(c), "gia_von") for c, ds in tieu.items() if any(map(_la_von, ds))}
+    ra = {c: (ten[c], "gia_von") for c, ds in tieu.items() if any(map(_la_von, ds))}
     if la_nguoi:
-        ra |= {c: (ten(c), "nguoi") for c in sorted({*gon, *may}) if len(may.get(c, ())) > 2 or any(m.search(x) for m in (_KHACH, _LIEN_LAC, _DIA_CHI) for x in gon.get(c, ())) or any(_TEN.fullmatch(x) for x in gon.get(c, ()))}
+        ra |= {c: (ten[c], "nguoi") for c in sorted({*gon, *may}) if len(may.get(c, ())) > 2 or any(m.search(x) for m in (_KHACH, _LIEN_LAC, _DIA_CHI) for x in gon.get(c, ())) or any(_TEN.fullmatch(x) for x in gon.get(c, ()))}
     return ra
 
 
@@ -79,9 +86,18 @@ def soi(p: Path, chu: str = "") -> list[dict]:
     return ra + ([{"trang": "", "cot": d.strip(" -*|#")[:60], "vi": "nguoi"} for d in nguoi.values()] if len(nguoi) > 2 else [])
 
 
+def cac_cot(p: Path) -> list[dict]:
+    """Mọi cột của một bảng tính: [{trang, cot, vi}], `vi` trống là cột thường."""
+    ra = []
+    for trang, b in bang(p).items():
+        kin = _cot_kin(b)
+        ra += [{"trang": trang, "cot": ten, "vi": kin.get(c, ("", ""))[1]} for c, ten in _ten_cot(b).items()]
+    return ra
+
+
 def bo_cot(p: Path, bo: list[dict]) -> None:
     """Xoá hẳn các cột này khỏi bảng tính. Công thức thành con số đang hiện, vì công thức còn trỏ vào cột vừa xoá thì ra số sai."""
-    cot = {trang: {c for c, (ten, _) in _cot_kin(b).items() if any(x["cot"] == ten and x["trang"] == trang for x in bo)} for trang, b in bang(p).items()}
+    cot = {trang: {c for c, ten in _ten_cot(b).items() if any(x["cot"] == ten and x["trang"] == trang for x in bo)} for trang, b in bang(p).items()}
     if p.suffix.lower() in (".csv", ".tsv"):
         kieu = doc_vp._doc_csv(p)
         ra = StringIO()

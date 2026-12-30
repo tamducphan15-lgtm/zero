@@ -825,12 +825,12 @@ def _mo_tep(ma: str, duong: str = can(), n: dict = Depends(ai), b: str = Depends
 def _tep_kin(ma: str, tep: str = can(), bo_cot: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
     """Tệp có cột giống giá vốn hay danh sách người: bỏ các cột đó, hay nói là khách nghe được. Chưa bấm thì bot không mở tệp này."""
     viec = lay(b, ma)["dat"]["viec"]
-    if not next((x for x in viec_khach.ke_tep(b, viec) if x["duong"] == tep and x["kin"]), None):
+    if not (x := next((x for x in viec_khach.ke_tep(b, viec) if x["duong"] == tep and x["kin"]), None)):
         raise Loi("Tệp này không còn gì phải xem.", "Tải lại trang.", 409)
     if bo_cot:
         viec_khach.bo_cot(b, viec, tep)
     else:
-        viec_khach.cho_doc(b, viec, tep, n["ma"])
+        viec_khach.cho_doc(b, tep, x["kin"], n["ma"])
     nhat_ky.ghi(b, "Bỏ cột kín khỏi tệp bot khách đọc" if bo_cot else "Cho bot khách đọc tệp có cột kín", tep)
     return ra(b, lay(b, ma))
 
