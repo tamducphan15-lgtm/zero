@@ -95,7 +95,8 @@ function veViec(o, x, quan) {
   const v = x.viec;
   if (!quan) return o.remove();
   o.replaceChildren(...[h("h2", {}, "Bot đọc việc " + v.ten), v.con ? h("p", {}, h("strong", {}, `Bot đọc được ${x.mon} món có giá.`), !x.mon && " Thả bảng giá vào việc này, hoặc viết mỗi dòng một món kèm giá.") : h("p", { class: "nhac" }, bieu("canh_bao", 15), h("span", {}, "Không thấy việc này nữa. Bấm Sửa ở trên để chọn việc khác.")),
-    v.tep?.length > 0 && h("ul", { class: "ds-gan" }, v.tep.map((t) => h("li", {}, h("div", { class: "rieng-dong" }, bieu("tep", 18), h("span", {}, t))))),
+    v.tep?.some((t) => t.thieu) && h("p", { class: "nhac" }, bieu("canh_bao", 15), h("span", {}, "Có tệp dài quá, bot chưa đọc hết. Tách tệp đó ra thành vài tệp ngắn hơn.")),
+    v.tep?.length > 0 && h("ul", { class: "ds-gan" }, v.tep.map((t) => h("li", {}, h("div", { class: "rieng-dong" }, bieu(t.bang ? "bang" : "tep", 18), h("span", {}, t.ten, t.thieu && h("span", { class: "nho" }, " dài quá nên bot mới đọc phần đầu")))))),
     v.con && h("p", { class: "nho" }, "Sửa bảng giá bằng Excel thì câu kế tiếp dùng giá mới. Dòng nào giống chuyện trong nhà như giá vốn, lương thì bot bỏ qua."), v.con && h("div", {}, h("a", { class: "nut", href: "#/tep/" + v.duong.split("/").map(encodeURIComponent).join("/") }, bieu("them"), "Thêm tài liệu, quy định"))].filter(Boolean));
 }
 
@@ -118,15 +119,15 @@ export function khungThu(o, D_, { hoi, quan, may } = {}) {
   const them = (vai, chu, phu) => { const li = h("li", { class: "kh-bong " + (vai === "khach" ? "vao" : "ra") }, h("div", { class: "kh-than-bong" }, h("p", { class: "kh-chu" }, chu)), phu); ds.append(li); ds.scrollTop = ds.scrollHeight; return li; };
   // Dạy một câu rồi hỏi lại đúng câu đó: người thấy ngay bot đã nói khác chưa
   const oDay = (cau, san, thoi) => {
-    const a = h("textarea", { rows: "2", required: true, maxlength: "400", "aria-label": "Câu trả lời đúng", placeholder: "Câu trả lời đúng" }, san);
+    const d = h("input", { type: "text", maxlength: "200", value: cau.replace(/[\s?!.]+$/, "") }), a = h("textarea", { rows: "2", required: true, maxlength: "400", "aria-label": "Câu trả lời đúng", placeholder: "Câu trả lời đúng" }, san);
     const f = h("form", { class: "bk-day", novalidate: true, onsubmit: async (e) => {
       e.preventDefault(); if (!a.value.trim()) return a.focus(); const b = e.submitter || e.target.querySelector("[type=submit]"); b.disabled = true;
       try {
-        const r = await goi("POST", D_ + "/day", { hoi: cau, dap: a.value });
+        const r = await goi("POST", D_ + "/day", { hoi: cau, dap: a.value, day: d.value });
         e.target.replaceWith(h("p", { class: "bk-da-day " + (r.toi_bot ? "nho" : "nhac") }, r.toi_bot ? "Đã dạy. Bot trả lời lại:" : `Zero đã nhớ, nhưng bot không dùng vì câu này giống chuyện trong nhà. ${Anh()} viết lại cho khách đọc thì bot dùng được.`));
         if (r.toi_bot) { const i = tin.findLastIndex((t) => t.chu === cau && t.vai === "khach"); if (i >= 0) tin = tin.slice(0, i + 1); else tin.push({ vai: "khach", chu: cau }); await tra(cau); }
       } catch (x) { baoLoi(x); b.disabled = false; }
-    } }, a, h("div", { class: "hang" }, h("button", { type: "submit", class: "nut" }, "Dạy"), thoi && nut("Thôi", thoi, { kieu: "nut-chu" })));
+    } }, a, oNhap("Nhớ khi khách hỏi", d), h("div", { class: "hang" }, h("button", { type: "submit", class: "nut" }, "Dạy"), thoi && nut("Thôi", thoi, { kieu: "nut-chu" })));
     return thoi ? escForm(f, thoi) : f;
   };
   let dang = false; // một câu một lúc: bấm liền ba câu gợi ý thì câu trả lời lẫn vào nhau

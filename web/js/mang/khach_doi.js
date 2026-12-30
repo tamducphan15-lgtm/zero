@@ -1,6 +1,6 @@
 // Hàng khách đang đợi ngay trong chat: mỗi khách một thẻ, thẻ đầu mở, thẻ sau gập còn ba dòng. Đọc, sửa, bấm Gửi. Đường gửi và đường soạn là của trang Khách.
 // Sổ của câu trả lời chỉ có mã cuộc chat (tin.mang.khach_doi.ma), còn thẻ hỏi máy chủ tình trạng lúc này, nên mở lại hôm sau vẫn đúng.
-import { h, bieu, nut, baoLoi } from "../dom.js";
+import { h, bieu, nut, oNhap, baoLoi } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { ngayGio, hoaDau } from "../ngay-gio.js";
 import { anh } from "../xung-ho.js";
@@ -165,13 +165,13 @@ function taoThe(ma, hang) {
     dauHoi = dauMoi;
     if (!x) return oHoi.replaceChildren();
     const con = co.zero.thieu_y.length, lech = x.chon?.length === 2;
-    const dap = (chu) => { if (!chu.trim()) return oDap.focus(); const nho = ghiNho && !dien.length, them = { y: x.y, dap: chu }; if (!nho) dien.push(them); hang.vuaDay = ma; bao(`Zero đang viết lại với điều ${anh()} vừa trả lời.`); soan({ dien: nho ? [them] : dien, nho }).then(() => bao("")); };
-    const oDap = h("input", { type: "text", maxlength: "400", "aria-label": tenDieu(x.y), placeholder: "Đáp một lần, Zero viết lại" });
+    const dap = (chu) => { if (!chu.trim()) return oDap.focus(); const nho = ghiNho && !dien.length, them = { y: x.y, dap: chu, day: oDay.value.trim() || x.day || x.y }; if (!nho) dien.push(them); hang.vuaDay = ma; bao(`Zero đang viết lại với điều ${anh()} vừa trả lời.`); soan({ dien: nho ? [them] : dien, nho }).then(() => bao("")); };
+    const oDap = h("input", { type: "text", maxlength: "400", "aria-label": tenDieu(x.y), placeholder: "Đáp một lần, Zero viết lại" }), oDay = h("input", { type: "text", maxlength: "200", value: x.day || x.y }), oNho = oNhap("Nhớ khi khách hỏi", oDay); oNho.hidden = !ghiNho;
     oHoi.replaceChildren(h("form", { class: "hk-hoi", onsubmit: (e) => { e.preventDefault(); dap(oDap.value); }, onkeydown: (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); o.focus(); } } },
       h("p", {}, h("strong", {}, tenDieu(x.y) + "?"), con > 1 && h("span", { class: "nho" }, ` Còn ${con - 1} điều nữa sau câu này.`)),
       lech && h("div", { class: "hang", role: "group", "aria-label": "Chọn bên đúng" }, x.chon.map((c) => nut(`${c.o}: ${c.chu}`, () => dap(c.chu)))),
       h("div", { class: "hang" }, oDap, h("button", { class: "nut" }, "Trả lời")),
-      !dien.length && h("label", { class: "o-chon" }, h("input", { type: "checkbox", checked: ghiNho, onchange: (e) => { ghiNho = e.currentTarget.checked; } }), "Nhớ cho lần sau, bot cũng biết")));
+      !dien.length && h("label", { class: "o-chon" }, h("input", { type: "checkbox", checked: ghiNho, onchange: (e) => { ghiNho = e.currentTarget.checked; oNho.hidden = !ghiNho; } }), "Nhớ cho lần sau, bot cũng biết"), !dien.length && oNho));
     if (mo && laChuot() && (document.activeElement === o || document.activeElement === document.body) && el.closest(".hk")?.contains(document.activeElement)) oDap.focus({ preventScroll: true });
   }
   async function veCa() {

@@ -94,12 +94,12 @@ def test_dieu_vua_day_vao_tep_cua_viec_va_cau_dang_doi_duoc_viet_lai(tiem, nao, 
     r = tiem.goi("POST", f"{B}/soan/{c['ma']}", dien=[{"y": "xuất hoá đơn", "dap": "Có, khách gửi mã số thuế"}], nho=True)
     assert r["chu"] == "Dạ có, mình gửi mã số thuế ạ"
     tep = tiem.goc / V / "_du-lieu/dieu-da-day.md"
-    assert "- xuất hoá đơn: Có, khách gửi mã số thuế\n" in tep.read_text("utf-8")
+    assert "- Khách hỏi xuất hoá đơn: Có, khách gửi mã số thuế\n" in tep.read_text("utf-8")
     assert yen(hai[1], lambda c: c["nhap"] and not c["nhap"]["dang_lai"] and c["nhap"]["chu"])["nhap"]["chu"] == "Dạ có, mình gửi mã số thuế ạ"
     assert kho.mot(nao, "SELECT count(*) n FROM dieu WHERE chu LIKE '%mã số thuế%'")["n"] == 0
     assert tiem.goi("POST", f"{B}/{tiem.bot['ma']}/day", hoi="xuất hoá đơn", dap="Có, từ 200.000đ")["toi_bot"]
     chu = tep.read_text("utf-8")
-    assert chu.lower().count("- xuất hoá đơn:") == 1 and "từ 200.000đ" in chu, "dạy lại thì thay dòng cũ"
+    assert chu.lower().count("xuất hoá đơn:") == 1 and "từ 200.000đ" in chu, "dạy lại thì thay dòng cũ"
     assert not tiem.goi("POST", f"{B}/{tiem.bot['ma']}/day", hoi="giá sỉ", dap="Giá vốn 61.300đ")["toi_bot"]
 
 

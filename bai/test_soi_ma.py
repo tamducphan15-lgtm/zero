@@ -99,7 +99,7 @@ def test_trang_tu_dap_giua_luc_nhan_vien_chat_thi_khach_van_dang_doi(nao):
     for i, (vai, chu, sau) in enumerate([("khach", "Áo thun giặt máy được không?", 0), ("nguoi", tu, 1), ("nguoi", "Dạ áo thun giặt máy được, lộn trái giúp shop nha", 60), ("khach", "Cho mình đặt 2 cái", 600), ("nguoi", tu, 601)]):
         khach.nhan(nao, h, Den("k", str(i), chu, vai=vai, luc=t0 + sau))
     assert kho.mot(nao, "SELECT cho_luc FROM kh_cuoc WHERE kenh=?", h["ma"])["cho_luc"]
-    hoc = [m[-1] for m in bot_khach._da_tra_khach(nao, "khac", lambda *a: a) if "giặt máy" in m[-1]]
+    hoc = [m["chu"] for m in bot_khach._da_tra_khach(nao, "khac", lambda loai, ten, luc, chu: {"chu": chu}) if "giặt máy" in m["chu"]]
     assert len(hoc) == 1 and "lộn trái" in hoc[0] and tu not in hoc[0]
     kho.sua(nao, "kh_kenh", h["ma"], xoa=1)
 

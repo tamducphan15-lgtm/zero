@@ -658,7 +658,7 @@ def mo_cuoc(b: str, ma: str, truoc: int = 0, doc_: bool = True) -> dict:
     if doc_ and tin and tin[-1]["so"] > c["doc_so"]:
         kho.sua(b, "kh_cuoc", ma, doc_so=tin[-1]["so"])
     k = cac_kenh().get(c["loai_kenh"])
-    ra = {**cuoc_ra(b, _xep_loai(b, [c]), don_cho(b))[0], "tin": [tin_ra(b, t) for t in tin], "con_cu": len(tin) == 60, "ho_so": ho_so(b, c["khach"]), "gui_anh": bool(k and k.anh), "het_han": (qua := _het_han(b, c, k)), "luat": "" if qua else _luat(b, c, k)}
+    ra = {**cuoc_ra(b, _xep_loai(b, [c]), don_cho(b))[0], "tin": [tin_ra(b, t) for t in tin], "con_cu": len(tin) == 60, "ho_so": ho_so(b, c["khach"]), "gui_anh": bool(k and k.anh), "het_han": (qua := _het_han(b, c, k)), "luat": "" if qua else _luat(b, c, k), "moc": moc_cuoc(b, c)}
     for _, ham in mang.gop("khach_kem"):
         ra |= ham(b, c)
     return ra
@@ -887,6 +887,8 @@ async def _gui(ma: str, chu: str | None = tuy(), tep: list[str] | None = tuy(), 
         if not p.is_file() or not (mimetypes.guess_type(p.name)[0] or "").startswith("image/"):
             raise Loi(f"{Path(d).name} không phải ảnh.", "Ở đây chỉ gửi được ảnh cho khách.")
         cac.append((p.name, p.read_bytes()))
+    if (ham := _bot("can_soan_lai")) and ham(b, ma, chu or ""):
+        raise Loi("Bảng giá hay quy định của tiệm vừa đổi nên câu này đã cũ, chưa gửi.", "Đợi câu mới hiện ra rồi hãy gửi.", 409)
     if moc:
         con_moi(b, ma, moc)  # từ đây tới lúc tin vào sổ không nhường luồng, nên hai lần bấm liền nhau chỉ một lần qua
     return await gui(b, ma, chu or "", cac, nguoi=n["ma"])

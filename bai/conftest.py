@@ -139,6 +139,11 @@ class Khach:
         ht = ht or self.goi("POST", "/api/hoi-thoai")["ma"]
         return ht, self.goi("POST", f"/api/hoi-thoai/{ht}/tin", chu=chu, tep=list(tep))["tin_zero"]["ma"]
 
+    def gui_khach(self, cuoc: str, chu: str = "", ma: int = 200, **them) -> dict:
+        """Như trang Khách: mở cuộc chat ra đọc rồi bấm Gửi."""
+        moc = self.goi("GET", f"/api/khach/cuoc/{cuoc}?xem_truoc=true")["moc"]
+        return self.goi("POST", f"/api/khach/cuoc/{cuoc}/gui", ma, **{"chu": chu, "moc": moc, **them})
+
     def nghe(self, tin: str, tu: int = 1, bam: bool | None = None) -> list[dict]:
         sk = []
         with self.http.stream("GET", f"/api/tin/{tin}/dong?tu={tu}") as r:

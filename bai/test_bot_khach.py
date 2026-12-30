@@ -526,7 +526,7 @@ def test_dien_dieu_zero_chua_biet_thi_cau_soan_dung_no_va_nho_cho_lan_sau(tam, b
     k.nhan('Có gói quà không đáp: {"tra_loi": "Dạ chuyện gói quà em xem rồi nhắn mình ạ", "loai": "hoi", "goi_nguoi": "gói quà", "cau_hoi": [{"hoi": "Có gói quà không", "y": "gói quà", "dap": ""}]}')
     ma = yen(k, lambda c: c["tin"])["ma"]
     r = tam.goi("POST", f"{B}/soan/{ma}")
-    assert r["thieu_y"] == [{"hoi": "Có gói quà không", "y": "gói quà"}] and "chưa biết: gói quà" in r["luu_y"]
+    assert r["thieu_y"] == [{"hoi": "Có gói quà không", "y": "gói quà", "day": "gói quà"}] and "chưa biết: gói quà" in r["luu_y"]
     tam.goi("POST", f"{B}/soan/{ma}", dien=[{"y": "gói quà", "dap": "Có, 15.000đ một hộp"}], nho=True)
     assert "gói quà: Có, 15.000đ một hộp" in [x for x in goi_model() if "Có gói quà không" in x["vao"]][-1]["vao"]
     assert any(d["chu"] == "gói quà: Có, 15.000đ một hộp" and d["loai"] == "kinh_doanh" for d in tam.goi("GET", "/api/tri-nho")["dieu"])
@@ -710,9 +710,9 @@ def test_hai_noi_ghi_khac_nhau_thi_noi_ten_noi_ghi_kem_hai_ben_de_bam(tam, bot, 
     (goc / "Giờ mở cửa.md").write_text('- Chủ nhật mở từ 7 giờ tới 22 giờ 30[^1]\n\n## Mâu thuẫn\n\n- "Chủ nhật mở từ 7 giờ tới 21 giờ" [^2] và "Chủ nhật mở từ 7 giờ tới 22 giờ 30" [^1] không khớp nhau. Chưa rõ bên nào đúng, thấy ngày 27/12/2026.\n', "utf-8")
     ghi_chu.dong_bo(nao, True)
     ma["N8"] = next(d for d in bot_khach.nguon_them(nao, bot_khach.lay(nao, bot["ma"]), "", "chủ nhật mấy giờ mở cửa") if d["ten"] == "Giờ mở cửa")
-    x, = bot_khach._thieu_ro([{"hoi": "chủ nhật mấy giờ mở", "y": "giờ Chủ nhật"}], "giờ Chủ nhật", ma, "chủ nhật mấy giờ mở")
+    x, = bot_khach._thieu_ro([{"hoi": "chủ nhật mấy giờ mở", "y": "giờ Chủ nhật", "day": "giờ Chủ nhật"}], "giờ Chủ nhật", ma, "chủ nhật mấy giờ mở")
     assert [(c["o"], c["trang"]) for c in x["chon"]] == [("Đang có", "Giờ mở cửa"), ("Bản mới", "Giờ mở cửa")]  # trang ghi sẵn mâu thuẫn thì model không cần nêu mã
-    assert "chon" not in bot_khach._thieu_ro([{"hoi": "có xuất hoá đơn không", "y": "xuất hoá đơn"}], "xuất hoá đơn", ma, "có xuất hoá đơn không")[0]
+    assert "chon" not in bot_khach._thieu_ro([{"hoi": "có xuất hoá đơn không", "y": "xuất hoá đơn", "day": "xuất hoá đơn"}], "xuất hoá đơn", ma, "có xuất hoá đơn không")[0]
     assert bot_khach._bo_ma("có bán khẩu trang N95 không", ma) == "có bán khẩu trang N95 không"
     assert bot_khach._khong_he_lo("Dạ khi nào chốt món mình nhắn em nha. Dạ khỏi cần báo trước ạ.") == "Dạ khi nào chốt món mình nhắn em nha. Dạ khỏi cần báo trước ạ."
     assert not bot_khach._HOI_MON.search("minh dung them mon gi khong a") and bot_khach._HOI_MON.search("minh muon dat mon gi a")

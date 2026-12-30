@@ -156,8 +156,8 @@ def bot_lan(tam, kenh_zbot):
 def test_cau_bot_chua_biet_gom_theo_dieu_day_mot_lan_thi_bot_biet(tam, nhi, hang, bot_lan, nao):  # noqa: F811
     for i, hoi in enumerate(("À mà có xuất hoá đơn được không em?", "xuất hoá đơn được không shop")):
         c = khach_hoi(tam, nao, f"bi{i}", hoi)
-        bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "xuất hoá đơn", "hoi": hoi}]))
-        bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "xuất hoá đơn", "hoi": hoi}]))  # hỏi lại trong cùng cuộc thì vẫn là một khách
+        bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "xuất hoá đơn", "day": "xuất hoá đơn", "hoi": hoi}]))
+        bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "xuất hoá đơn", "day": "xuất hoá đơn", "hoi": hoi}]))  # hỏi lại trong cùng cuộc thì vẫn là một khách
     bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("Khách phàn nàn", nhom="khieu_nai"))
     b = tam.goi("GET", B + "/bi")
     assert [(x["y"], x["lan"]) for x in b] == [("xuất hoá đơn", 2)] and b[0]["cuoc"] == c["ma"]
@@ -170,7 +170,7 @@ def test_cau_bot_chua_biet_gom_theo_dieu_day_mot_lan_thi_bot_biet(tam, nhi, hang
 
 def test_day_chuyen_trong_nha_thi_bot_van_khong_noi_bo_qua_lay_lai_duoc(tam, hang, bot_lan, nao):  # noqa: F811
     c = khach_hoi(tam, nao, "bi9", "Sỉ thì shop lấy giá sao")
-    bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "giá sỉ", "hoi": "Sỉ thì shop lấy giá sao"}]))
+    bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "giá sỉ", "day": "giá sỉ", "hoi": "Sỉ thì shop lấy giá sao"}]))
     ma = tam.goi("GET", B + "/bi")[0]["ma"]
     tam.goi("DELETE", f"{B}/bi/{ma}")
     assert tam.goi("GET", B + "/bi") == []
@@ -191,7 +191,7 @@ def test_sua_cau_ngay_luc_thu_thi_bot_biet_chuyen_trong_nha_thi_khong(tam, nhi, 
 
 def test_khach_xin_xoa_thi_loi_cua_ho_khong_con_trong_cau_bot_chua_biet(tam, hang, bot_lan, nao):  # noqa: F811
     c = khach_hoi(tam, nao, "bi10", "Nhà chị Hạnh số 8 có giao không")
-    bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "khu vực giao hàng", "hoi": "Nhà chị Hạnh số 8 có giao không"}]))
+    bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "khu vực giao hàng", "day": "khu vực giao hàng", "hoi": "Nhà chị Hạnh số 8 có giao không"}]))
     tam.goi("DELETE", f"/api/khach/ho-so/{c['ho_so']['ma']}")
     x = tam.goi("GET", B + "/bi")
     assert x[0]["y"] == "khu vực giao hàng" and x[0]["hoi"] == "" and x[0]["cuoc"] is None
@@ -244,7 +244,7 @@ def test_kenh_chua_co_bot_giao_mot_cu_bam_va_day_cau_bot_chua_biet_tren_trang(p,
     tam.goi("DELETE", T)
     tam.goi("PATCH", f"/api/khach/kenh/{kenh_zbot['ma']}", bot="")
     c = khach_hoi(tam, nao, "bi20", "Có gói quà không shop")
-    bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "gói quà", "hoi": "Có gói quà không shop"}]))
+    bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("thiếu", thieu_y=[{"y": "gói quà", "day": "gói quà", "hoi": "Có gói quà không shop"}]))
     p.goto("/#/khach/kenh")
     p.get_by_role("button", name="Giao cho Bot Tiệm May Lan").click()
     expect(p.get_by_role("link", name="Bot Tiệm May Lan trực, đang tắt")).to_be_visible()

@@ -332,8 +332,8 @@ def _ton_la(tra: str, n: Nguon, khach: str) -> list[str]:
 def _hua_la(tra: str, n: Nguon) -> list[str]:
     loi = []
     for cau in re.split(r"(?<=[.!?;\n])\s*", tra):
-        if re.search(r"\b(?:chua ro|khong ro|chua co thong tin|khong co thong tin|chua chac)\b", gon(cau)):
-            continue  # nói mình chưa rõ chuyện đó thì không phải là hứa
+        if re.search(r"\b(?:chua ro|khong ro|chua co thong tin|khong co thong tin|chua chac|em (?:xem|hoi|kiem tra|bao) (?:roi|lai|xong)|de em (?:xem|hoi|kiem tra))\b", gon(cau)):
+            continue  # nói mình chưa rõ, để xem lại chuyện đó thì không phải là hứa
         for d in cau.split(","):
             g = gon(d)
             for ten, mau in _HUA.items():
@@ -342,13 +342,13 @@ def _hua_la(tra: str, n: Nguon) -> list[str]:
     return loi
 
 
-def kiem(tra: str, khach: str, n: Nguon, *, quen: str = "", mon: list[str] = (), loi_dan: str = "", cong_khai: bool = False, ho: bool = False, dan_gia: list[float] = ()) -> list[dict]:
-    """Các chỗ không được gửi: [{loai, chi_tiet}], trống là gửi được. `khach`: lời khách trong cuộc này. `quen`: tên tiệm, tên khách. `mon`: các món model khai là tiệm có. `cong_khai`: câu hiện dưới bài đăng, ai cũng đọc được. `ho`: người của tiệm sẽ đọc rồi tự gửi, nên nhắc lại giờ khách xin là được. `dan_gia`: giá đọc thẳng từ nguồn mà câu này dẫn."""
-    g = gon(tra)
-    phan = {"gia": ("giá không có trong tài liệu", _gia_la(tra, khach, n, dan_gia)), "gio": ("giờ, ngày, thời hạn không có trong tài liệu", _gio_la(tra, khach, n, ho)),
-            "lien_lac": ("số điện thoại, địa chỉ mạng không có trong tài liệu", _lien_lac_la(tra, khach, n)), "ten": ("tên không có trong tài liệu", [*_ten_la(tra, khach, n, quen), *_mon_la(mon, khach, n)]),
+def kiem(tra: str, khach: str, n: Nguon, *, quen: str = "", mon: list[str] = (), loi_dan: str = "", cong_khai: bool = False, ho: bool = False, dan_gia: list[float] = (), n_so: Nguon | None = None) -> list[dict]:
+    """Các chỗ không được gửi: [{loai, chi_tiet}], trống là gửi được. `khach`: lời khách trong cuộc này. `quen`: tên tiệm, tên khách. `mon`: các món model khai là tiệm có. `cong_khai`: câu hiện dưới bài đăng, ai cũng đọc được. `ho`: người của tiệm sẽ đọc rồi tự gửi, nên nhắc lại giờ khách xin là được. `dan_gia`: giá đọc thẳng từ nguồn mà câu này dẫn. `n_so`: nơi được làm chứng cho con số, hẹp hơn `n` khi trong `n` có câu tiệm nói từ trước, giá có khi đã cũ."""
+    g, n_so = gon(tra), n_so or n
+    phan = {"gia": ("giá không có trong tài liệu", _gia_la(tra, khach, n_so, dan_gia)), "gio": ("giờ, ngày, thời hạn không có trong tài liệu", _gio_la(tra, khach, n_so, ho)),
+            "lien_lac": ("số điện thoại, địa chỉ mạng không có trong tài liệu", _lien_lac_la(tra, khach, n_so)), "ten": ("tên không có trong tài liệu", [*_ten_la(tra, khach, n, quen), *_mon_la(mon, khach, n)]),
             "ton": ("nói còn hàng", _ton_la(tra, n, khach)), "hua": ("hứa điều tài liệu không nói", _hua_la(tra, n)),
-            "phan_tram": ("phần trăm không có trong tài liệu", [m[0] for m in _PHAN_TRAM.finditer(tra) if m[1].replace(",", ".") not in {x.replace(",", ".") for x in _PHAN_TRAM.findall(n.chu)}]),
+            "phan_tram": ("phần trăm không có trong tài liệu", [m[0] for m in _PHAN_TRAM.finditer(tra) if m[1].replace(",", ".") not in {x.replace(",", ".") for x in _PHAN_TRAM.findall(n_so.chu)}]),
             "lam_thay": ("nói đã làm việc mà chỉ nhân viên mới làm", [m[0].strip() for m in _LAM_THAY.finditer(g)]), "noi_doi": ("chối mình là AI", [m[0] for m in _NOI_DOI.finditer(g)])}
     if cong_khai:
         cua_khach = {re.sub(r"\D", "", m[0])[-9:] for m in _DIEN_THOAI.finditer(khach)}
@@ -357,6 +357,13 @@ def kiem(tra: str, khach: str, n: Nguon, *, quen: str = "", mon: list[str] = (),
         dan, tu = f" {gon(loi_dan)} ", g.split()
         phan["lo"] = ("để lộ lời dặn của tiệm", [" ".join(tu[i:i + 9]) for i in range(len(tu) - 8) if f" {' '.join(tu[i:i + 9])} " in dan and f" {' '.join(tu[i:i + 9])} " not in f" {n.gon} "][:1])
     return [{"loai": k, "chi_tiet": f"{ten}: {', '.join(dict.fromkeys(ds))}", "cac": list(dict.fromkeys(ds))} for k, (ten, ds) in phan.items() if ds]
+
+
+def trai_nguon(dap: str, hoi: str, n: Nguon) -> bool:
+    """Câu tiệm nói từ trước có con số khác với tài liệu đang dùng: món, khoản phí nằm trong bảng mà giá khác, hay giờ mở cửa khác."""
+    if any(m.gia for _, _, ds in [*nhac_toi(dap, n), *nhac_toi(hoi, n)] for m in ds) and _gia_la(dap, hoi, n):
+        return True
+    return bool(_gio_la(dap, hoi, n, True)) and all("giờ mở cửa" in khach_hay_hoi(x) for x in (f"{hoi}\n{dap}", n.chu))
 
 
 _NHAC = {"gia": "Câu này báo giá {}", "gio": "Câu này ghi {}", "lien_lac": "Câu này có số liên lạc {}", "ten": "Câu này nhắc tới {}", "phan_tram": "Câu này nói {}", "hua": "Câu này hứa {}"}

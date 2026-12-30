@@ -298,7 +298,7 @@ async def _tra_mon(b: str, bot: dict, cuoc: str, nguon: list[dict], nay: str, ga
             _, dong = await asyncio.to_thread(doc_bang, b, n["dat"])
             bang.append((n, dong))
             biet += [str(x[n["dat"]["o_ten"]]) for x in dong if x.get(n["dat"]["o_ten"])]
-    goc = await asyncio.to_thread(lambda: kiem_khach.doc_nguon(bot_khach.nguon(b, bot, "")))
+    goc = await asyncio.to_thread(lambda: kiem_khach.doc_nguon("\n\n".join([bot_khach.nguon(b, bot, ""), *(h["dap"] for h in bot_khach.da_hoc(b, bot))])))
     if not (mon := mon_hoi(nay, gan, [*biet, *(re.sub(r"^(?:Trả lời|Khách hỏi):\s*", "", m.ten) for m in goc.mon if m.hang)])):
         return ""
 
