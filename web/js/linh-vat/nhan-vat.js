@@ -20,7 +20,7 @@ export const TINH = { diu: "Dịu dàng", vui: "Vui nhộn", nghich: "Tinh ngh�
 // Con giáp theo năm sinh dương lịch. Sinh trước Tết thì thuộc năm liền trước
 const GIAP = [["chuot", "Tý"], ["trau", "Sửu"], ["ho", "Dần"], ["meo", "Mão"], ["rong", "Thìn"], ["ran", "Tỵ"], ["ngua", "Ngọ"], ["de", "Mùi"], ["khi", "Thân"], ["ga", "Dậu"], ["cho", "Tuất"], ["heo", "Hợi"]];
 export const conGiap = (nam) => GIAP[(nam - 4) % 12];
-// Nghề: [nhãn, đồ đeo, món, chữ nhận ra nghề trong tên một chuyên gia]
+// Nghề: [nhãn, đồ đeo, món, chữ nhận ra nghề trong tên]
 export const NGHE = {
   so_sach: ["Kế toán, tài chính", "kinh", "may_tinh,ca_phe", /kế toán|tài chính|thuế|sổ sách|thủ quỹ|kiểm toán|lương/i], van_phong: ["Văn phòng, hành chính", "khong", "lap_top", /hành chính|văn phòng|thư ký|trợ lý|nhân sự|dữ liệu|phân tích/i],
   ban_hang: ["Bán hàng, chăm khách", "tai_nghe", "ca_phe", /bán hàng|chăm|khách|tư vấn|sale|tổng đài/i], y_te: ["Y tế, sức khoẻ", "khong", "ong_nghe", /y tế|bác sĩ|dược|sức kho|phòng khám|điều dưỡng/i],

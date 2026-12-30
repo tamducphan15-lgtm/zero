@@ -188,6 +188,18 @@ def test_trang_da_gui_va_cach_lam(cay, p):  # noqa: F811
     expect(p.get_by_role("heading", name="Bán hàng")).to_be_visible()
 
 
+def test_tat_bat_ky_nang_ngay_tren_trang(cay, p):  # noqa: F811
+    p.goto("/#/ky-nang")
+    p.get_by_role("button", name="Tắt Thư cảm ơn").click()
+    tat = p.locator("section", has=p.get_by_role("heading", name="Đang tắt"))
+    expect(tat).to_contain_text("Thư cảm ơn")
+    tat.get_by_role("button", name="Bật lại Thư cảm ơn").click()
+    expect(tat).to_have_count(0)
+    expect(p.get_by_role("button", name="Tắt Thư cảm ơn")).to_be_visible()
+    p.get_by_text(re.compile(r"^Zero có sẵn \d+ kỹ năng$")).click()
+    expect(p.get_by_text("Nhớ quy định", exact=True)).to_be_visible()
+
+
 # ---------- không mất, không hỏng ----------
 def test_lay_lai_ban_cu_khong_lan_tep_khac_va_theo_duoc_tep_da_doi_ten(cay):
     v, c = cay.v / "ban-hang/_du-lieu", chu_nha.cua(cay.v.parent)

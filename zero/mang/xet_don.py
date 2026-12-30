@@ -22,7 +22,7 @@ _TRUOC = r"(?:(?:lan|hom|bua|don|dot|ngay) (?:truoc|bua|no|roi|qua|kia|cu)|truoc
 _CHO_CU = re.compile(rf"\b(?:cho|dia chi|nha|noi|giao)(?: \w+)? {_TRUOC}\b")
 _NHU_CU = re.compile(rf"\b(?:nhu|giong|y|y het|y chang|y nhu|lay lai|dat lai|lam lai|theo)(?: \w+){{0,2}}? {_TRUOC}\b|\b(?:mon|don) (?:cu|lan truoc|hom bua|hom truoc)\b|\by (?:vay|cu|chang)\b")
 _doc: dict[tuple[str, str], asyncio.Task] = {}  # mỗi cuộc một lượt đọc, có tin mới thì lượt đó tự đọc lại
-_da_xet: dict[tuple[str, str], int] = {}  # (bộ não, cuộc) → đã xét tới tin khách số mấy
+_da_xet: dict[tuple[str, str], int] = {}  # (trợ lý, cuộc) → đã xét tới tin khách số mấy
 
 
 def _tin(b: str, cuoc: str, het: bool = False) -> list[dict]:

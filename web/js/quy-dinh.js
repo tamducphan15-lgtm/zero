@@ -17,7 +17,7 @@ const tach = (o) => o.value.split("\n").map((x) => x.trim()).filter(Boolean);
 
 // chi: chỉ bày quy định của mảng việc này, khi khối nằm trong trang của chính mảng đó
 export function trangQuyDinh(goc, dau, chi) {
-  const sua = laQuanLy(); // quy định áp cho mọi người dùng chung bộ não này
+  const sua = laQuanLy(); // quy định áp cho mọi người dùng chung trợ lý này
   const Anh = anh()[0].toUpperCase() + anh().slice(1);
   const oTim = h("input", { type: "search", placeholder: "Tìm quy định", "aria-label": "Tìm quy định", oninput: () => ve(dau) }), than = h("div", { class: "ds-the" });
   const nap = async () => { dau = await lay("/quy-dinh"); ve(dau); };

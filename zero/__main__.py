@@ -23,7 +23,7 @@ def _kiem(goc: str) -> int:
     for b in ["", *nao]:
         kho.doc(b, "SELECT count(*) FROM sqlite_master")
     from .may_chu import app
-    print(f"Mở được {len(nao)} bộ não, {len(app.routes)} đường.")
+    print(f"Mở được {len(nao)} trợ lý, {len(app.routes)} đường.")
     return 0
 
 

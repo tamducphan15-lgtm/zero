@@ -29,7 +29,7 @@ CONG_CU = [
             "dia_chi": {"type": "string", "description": "Địa chỉ MCP hay tài liệu OpenAPI chính thức của hãng, đã tra trên mạng. Chỉ đưa khi ứng dụng không có trong kho. Không kèm khoá."}}}),
 ]
 NHAN = {"noi_ung_dung": ("Tìm cách nối", "ten")}
-CHO_QUAN_LY = "Chỉ Chủ hay Quản lý của bộ não này nối và mở ứng dụng được. Dưới câu trả lời đã hiện nút để người dùng nhờ họ, bấm thì họ mới được báo. Nói ngắn điều đó, đừng nói là đã nhờ."
+CHO_QUAN_LY = "Chỉ Chủ hay Quản lý của trợ lý này nối và mở ứng dụng được. Dưới câu trả lời đã hiện nút để người dùng nhờ họ, bấm thì họ mới được báo. Nói ngắn điều đó, đừng nói là đã nhờ."
 KHONG_THAY_NUT = "\nNgười dùng đang nhắn qua Telegram nên KHÔNG thấy nút: bảo họ mở Zero, vào trang Ứng dụng rồi bấm Nhờ quản lý, hoặc nhắn thẳng Chủ."
 KHONG_THAY_THE = "\nNgười dùng đang nhắn qua Telegram nên KHÔNG thấy thẻ: bảo họ mở Zero trên máy tính, vào trang Ứng dụng để nối."
 

@@ -1,4 +1,4 @@
-// Tìm nhanh bằng Ctrl K: mọi trang, từng mục trong Cài đặt, lệnh, khách, chuyên gia, việc, cuộc trò chuyện, ghi chú, tệp, ở một ô.
+// Tìm nhanh bằng Ctrl K: mọi trang, từng mục trong Cài đặt, lệnh, khách, việc, cuộc trò chuyện, ghi chú, tệp, ở một ô.
 import { h, bieu, thuong, toChu, choTim, moHop } from "./dom.js";
 import { lopDong } from "./nac.js";
 import { lay, phien } from "./goi.js";
@@ -8,7 +8,7 @@ import { ngayGio } from "./ngay-gio.js";
 import { hinhUngDung } from "./hinh-ung-dung.js";
 
 // Khớp tới đâu: số nhỏ đứng trước, -1 là không khớp. Tên có trọn cụm vừa gõ thắng tên chỉ có đủ chữ, rồi mới tới từ khác hay gõ và câu giới thiệu
-// Gõ có dấu mà tên chỉ khớp khi bỏ dấu ("giá" với "Chuyên gia") thì đứng sau mọi tên khớp đúng dấu: cộng thêm LECH_DAU
+// Gõ có dấu mà tên chỉ khớp khi bỏ dấu ("giá" với "Gia đình") thì đứng sau mọi tên khớp đúng dấu: cộng thêm LECH_DAU
 const LECH_DAU = 10, DAU = "\u0300\u0301\u0303\u0309\u0323", coDau = (chu) => chu.normalize("NFD").toLowerCase().replace(new RegExp(`(o)([${DAU}])([ae])(?![a-z])|(u)([${DAU}])(y)(?![a-z])`, "g"), "$1$3$2$4$6$5"); // "khóa" và "khoá" là một
 let goDau = ""; // chữ đang gõ còn nguyên dấu, trống nếu gõ không dấu
 const lech = (...chu) => goDau && !goDau.split(/\s+/).filter((c) => bot(thuong(c)) !== "" && !DEM_MOT.test(thuong(c))).every((c) => coDau(chu.join(" ")).includes(c)) ? LECH_DAU : 0;

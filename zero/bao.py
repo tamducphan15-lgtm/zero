@@ -45,7 +45,7 @@ def danh_sach(bo_nao: str, nguoi: str) -> dict:
     ds = kho.doc(bo_nao, """SELECT ma, nguoi, loai, tieu_de, chu, hoi_thoai, tin, viec, the, da_doc, luc, gop FROM bao b WHERE nguoi=?
         AND (gop='' OR rowid=(SELECT max(rowid) FROM bao x WHERE x.nguoi=b.nguoi AND x.gop=b.gop)) ORDER BY rowid DESC LIMIT ?""", nguoi, GIU)
     ds = [{**viet(d), "da_doc": bool(d["da_doc"])} for d in ds]
-    for _, ham in mang.gop("chuong_hien"):  # (bộ não, các dòng): mảng nào có dòng nói về thứ còn đang đổi thì sửa câu theo lúc này, sổ giữ nguyên
+    for _, ham in mang.gop("chuong_hien"):  # (trợ lý, các dòng): mảng nào có dòng nói về thứ còn đang đổi thì sửa câu theo lúc này, sổ giữ nguyên
         ham(bo_nao, ds)
     dem = kho.mot(bo_nao, f"SELECT count(*) n FROM bao WHERE nguoi=? AND da_doc=0 AND NOT ({CUA_KHACH})", nguoi)["n"]
     return {"chua_doc": dem, "ds": ds}

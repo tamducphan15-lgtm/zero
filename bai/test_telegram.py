@@ -115,7 +115,7 @@ def da_lam() -> int:
 def test_token_sai_bot_dang_co_cho_dung_thi_tu_choi_va_chi_cach(tam, nhi, tg):
     assert "không có token" in nhi.goi("POST", "/api/telegram", 400, token="xin chào")["loi"]
     assert "không nhận token" in nhi.goi("POST", "/api/telegram", 400, token="7000000009:" + DAI)["loi"]
-    assert "bộ não khác" in nhi.goi("POST", "/api/telegram", 409, token=TOKEN)["loi"]
+    assert "trợ lý khác" in nhi.goi("POST", "/api/telegram", 409, token=TOKEN)["loi"]
     ban = tg.them_bot("7000000002:" + DAI)
     tg.bot[ban]["webhook"] = "https://vidu.vn"
     loi = nhi.goi("POST", "/api/telegram", 409, token=ban)
@@ -162,7 +162,7 @@ def test_ma_gan_go_tay_duoc_dung_mot_lan_va_go_ra_thi_thoi(tam, tg):
 # ---------- nhóm ----------
 @pytest.fixture(scope="module")
 def an(tg, tam, vao):
-    """An cùng bộ não với Tâm, có quyền Người nhà, đã gắn điện thoại."""
+    """An cùng trợ lý với Tâm, có quyền Người nhà, đã gắn điện thoại."""
     bo = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     an = tam.goi("POST", "/api/nguoi", ten="An", mat_khau="mat khau", ten_bo_nao="Nhà An")
     ma = next(n["ma"] for n in tam.goi("GET", "/api/nguoi") if n["ten"] == "An") if not an.get("ma") else an["ma"]

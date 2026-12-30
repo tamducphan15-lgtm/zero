@@ -19,7 +19,7 @@ const xemNgay = (goc, con) => {
 // Mọi khối tìm được ở Ctrl K. `tu`: những từ khác người ta hay gõ
 export function mucCaiDat() {
   const chu = phien.toi.nguoi.la_chu, m = (ten, den, tu = "") => ({ ten, den, tu });
-  return [...(chu ? [m("Thêm người", "nguoi/them", "người thân người dùng tài khoản thành viên mật khẩu"), m("Mở cùng Windows", "cai-dat/mo-cung-windows", "khởi động tự mở")] : []), m("Zero gọi tôi là", "nguoi/xung-ho", "xưng hô anh chị cô bạn tên gọi"), m("Đổi mật khẩu", "nguoi/mat-khau", "tài khoản đăng nhập"), ...(chu ? [m("Tự soạn sẵn", "khach/bot", "soạn sẵn câu trả lời cho khách")] : []), m("Tạo bộ não", "bo-nao", "thêm bộ não mới"),
+  return [...(chu ? [m("Thêm người", "nguoi/them", "người thân người dùng tài khoản thành viên mật khẩu"), m("Mở cùng Windows", "cai-dat/mo-cung-windows", "khởi động tự mở")] : []), m("Zero gọi tôi là", "nguoi/xung-ho", "xưng hô anh chị cô bạn tên gọi"), m("Đổi mật khẩu", "nguoi/mat-khau", "tài khoản đăng nhập"), ...(chu ? [m("Tự soạn sẵn", "khach/bot", "soạn sẵn câu trả lời cho khách")] : []), m("Tạo trợ lý", "bo-nao", "thêm trợ lý mới"),
     ...["cai-dat", ...Object.values(THE)].flatMap((the) => cua(the).flatMap((c) => [m(c.ten, `${the}/${maMuc(c.ten)}`, c.tu), ...(c.o || []).map(([ten, tu]) => m(ten, `${the}/${maMuc(ten)}`, tu))]))];
 }
 

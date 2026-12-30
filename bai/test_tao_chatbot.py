@@ -7,7 +7,7 @@ from playwright.sync_api import expect
 from test_khach import cuoc, gui, hang, nao, noi  # noqa: F401
 from test_trang import p, trinh_duyet  # noqa: F401
 
-from zero import ghi_chu, kho, kiem_khach
+from zero import kho, kiem_khach
 from zero.kenh import Den
 from zero.mang import bot_khach, khach, viec_khach
 
@@ -64,19 +64,6 @@ def test_bot_co_san_thi_chi_gan_them_kenh_khong_bi_ghi_de(tam, hang, kenh_zbot, 
     moi = tam.goi("POST", T + "/bot", **TIEM)  # đổi ý, viết bot mới: bot cũ không bị đụng
     ds_ = {y["ma"]: y for y in tam.goi("GET", B)["ds"]}
     assert moi["bot"] != x["ma"] and ds_[x["ma"]]["ten"] == "Bé Lan" and ds_[x["ma"]]["dat"]["shop"] == "Tiệm cũ" and ds_[moi["bot"]]["viec"]
-
-
-def _dien_ho(tam, nao, trang: dict) -> dict:  # noqa: F811
-    goc = kho.thu_muc_tep(nao) / "Điền hộ"
-    goc.mkdir(parents=True, exist_ok=True)
-    for ten, chu in trang.items():
-        (goc / f"{ten}.md").write_text(f"# {ten}\n{chu}\n", "utf-8")
-    ghi_chu.dong_bo(nao, True)
-    try:
-        return tam.goi("GET", T + "/dien-ho")
-    finally:
-        shutil.rmtree(goc)
-        ghi_chu.dong_bo(nao)
 
 
 def test_quy_dinh_co_tien_khong_phai_la_mon():
@@ -156,7 +143,7 @@ def test_tao_chatbot_tren_trang_tu_kenh_trong_toi_luc_bot_truc(p, tam, hang):  #
     p.goto("/#/khach/kenh")
     expect(p.locator(".nk-the")).to_have_count(9)
     expect(p.locator(".nk-the img").first).to_be_visible()
-    p.get_by_role("link", name="Tạo chatbot").click()
+    p.get_by_role("link", name="Nối kênh khách").click()
     p.get_by_role("button", name="Zalo Bot").click()
     p.get_by_label("Tên tiệm").fill("Tiệm May Lan")
     p.get_by_label("Bán gì, giá bao nhiêu").fill(TIEM["ban"])
@@ -278,7 +265,7 @@ def test_di_bang_phim_thi_moi_buoc_con_tro_o_ten_buoc_va_bam_cau_mau_xong_o_o_go
     ten = lambda chu: p.get_by_role("heading", name=re.compile(rf"^{re.escape(chu)}"))  # noqa: E731
     p.goto("/#/khach/tao")
     expect(ten("Bước 1 trên 5: Nơi trực.")).to_be_focused()
-    expect(p).to_have_title(re.compile("Tạo chatbot · Khách"))
+    expect(p).to_have_title(re.compile("Nối kênh khách · Khách"))
     expect(p.locator("h1")).to_have_count(1)
     p.get_by_role("button", name="Zalo Bot").press("Enter")
     expect(ten("Bước 2 trên 5: Bot nói gì.")).to_be_focused()

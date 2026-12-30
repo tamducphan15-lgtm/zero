@@ -388,7 +388,7 @@ def hoi_that(z: Zero) -> None:
         with z.http.stream("GET", f"/api/tin/{tin}/dong?tu=1") as r:
             for dong in r.iter_lines():
                 cuoi = json.loads(dong)
-                if cuoi["kieu"] == "the" and cuoi["the"]["trang_thai"] == "cho":  # mọi câu đều chỉ cần chữ và tệp trong bộ não
+                if cuoi["kieu"] == "the" and cuoi["the"]["trang_thai"] == "cho":  # mọi câu đều chỉ cần chữ và tệp trong trợ lý
                     z.goi("POST", f"/api/the/{cuoi['the']['ma']}", dong_y=False)
         t = cuoi["tin"]
         return f"  {c[0]}: {t['trang_thai']}, {(t['ms'] or 0) / 1000:.0f} giây, {len(t['chu'])} chữ" + (f", {t['loi']}" if t["loi"] else "")
@@ -434,7 +434,7 @@ def main() -> None:
         z.len(ten, tho, gio=i * 23 % 600 + 1)
     z.goi("POST", "/api/tep/xoa", duong=["Nháp/Bảng giá cũ 2024.csv", "Nháp/Ảnh mờ.jpg", "Nháp/Ghi vội.txt"])
     ghi_chu(z)
-    khach(z)  # trước khi Nhi vào chung bộ não, để chuông của Nhi không đầy tin khách
+    khach(z)  # trước khi Nhi vào chung trợ lý, để chuông của Nhi không đầy tin khách
     z.goi("POST", f"/api/tro-ly/{z.bo}/nguoi", nguoi=nhi, vao=True)
     cuoc = tro_chuyen(z)
     viec(z)

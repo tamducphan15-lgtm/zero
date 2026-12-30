@@ -16,7 +16,7 @@ KHOA = "sk-khoa-that-cua-anh"
 
 
 def noi_san(khach, lenh: str, ten: str) -> None:
-    """Ứng dụng chạy bằng câu lệnh đã có sẵn trong bộ não của người này. Người không phải Chủ không tự dán câu lệnh được."""
+    """Ứng dụng chạy bằng câu lệnh đã có sẵn trong trợ lý của người này. Người không phải Chủ không tự dán câu lệnh được."""
     ma = ket_noi.cat(khach.goi("GET", "/api/toi")["bo_nao"][0]["ma"], ket_noi.hieu(lenh)[0] | {"ten": ten}, {})
     assert khach.goi("POST", f"/api/ket-noi/{ma}/thu")["trang_thai"] == "tot"
 
@@ -187,7 +187,7 @@ def test_dat_chatgpt_lam_model_chinh_va_muc_suy_luan(so, tam, nhi):
     tin = tam.hoi("chào")
     assert tin["chu"] == "ChatGPT nhận: chào" and vet(tam, tin)["muc"] == "max"
     assert 'model_reasoning_effort="max"' in json.loads((so / "codex-co").read_text("utf-8"))
-    assert nhi.hoi("chào")["chu"] == "Đã nhận: chào"  # bộ não khác không đổi theo
+    assert nhi.hoi("chào")["chu"] == "Đã nhận: chào"  # trợ lý khác không đổi theo
     nhi.goi("GET", "/api/model", 403)
     (so / "codex-het").touch()
     assert tam.hoi("chào lại")["chu"].startswith("*ChatGPT hết lượt nên câu này Claude trả lời.*")

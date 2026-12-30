@@ -545,7 +545,7 @@ def _mo_nen(bo_nao: str, khoa_: str, viec) -> None:
 
 async def _lam(bo_nao: str, n: dict) -> None:
     if bo_nao not in [b["ma"] for b in nguoi.bo_nao_cua(n["nguoi"])]:
-        return kho.sua(bo_nao, "sk_nguon", n["ma"], bat=0, dung_vi="Người tạo nguồn này không còn ở bộ não này.")
+        return kho.sua(bo_nao, "sk_nguon", n["ma"], bat=0, dung_vi="Người tạo nguồn này không còn ở trợ lý này.")
     while n := kho.mot(bo_nao, "SELECT * FROM sk_nguon WHERE ma=? AND bat=1 AND xoa=0", n["ma"]):
         if n["lam"] == "cong_cu":  # nguồn đặt từ hồi còn gọi thẳng ứng dụng
             _thanh_viec(bo_nao, n)

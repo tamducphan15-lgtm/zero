@@ -38,7 +38,7 @@ export function theTelegram({ doi: doiHang } = {}) {
     h("div", { class: "hang" }, h("a", { class: "nut nut-xac-nhan", href: ma.dia_chi, target: "_blank", rel: "noopener" }, "Mở Telegram"), nut("Chép đường dẫn", (e) => chepChu(ma.dia_chi, e.currentTarget), { bt: "chep" })),
     h("p", { class: "nho", role: "status" }, h("span", { class: "xoay" }), ` Đang đợi. Mã dùng một lần, trong ${ma.phut} phút.`));
 
-  const chuaNoi = () => !laQuanLy() ? [khoiNho("Telegram", "Bộ não này chưa có bot Telegram. Chỉ Chủ hay Quản lý tạo bot được.")] : [
+  const chuaNoi = () => !laQuanLy() ? [khoiNho("Telegram", "Trợ lý này chưa có bot Telegram. Chỉ Chủ hay Quản lý tạo bot được.")] : [
     h("p", { class: "nho" }, "Hỏi Zero, nhắn tin thoại, gửi ảnh, gửi tệp, bấm Đồng ý ngay trên điện thoại. Làm một lần, chừng ba phút."),
     h("ol", { class: "cac-buoc" },
       buoc("1", h("p", {}, "Trong Telegram, mở ", h("a", { href: BOTFATHER, target: "_blank", rel: "noopener" }, "BotFather"), " và nhắn ", h("code", {}, "/newbot"), ". Nó hỏi tên, đặt gì cũng được. Nó hỏi tiếp tên đăng nhập, viết liền không dấu và kết thúc bằng ", h("code", {}, "bot"), ".")),

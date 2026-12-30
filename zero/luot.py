@@ -284,7 +284,7 @@ def duong_tep(bo_nao: str, duong: str):
     goc = kho.thu_muc_tep(bo_nao).resolve()
     tep = kho.that(goc / duong)
     if not tep.is_relative_to(goc):
-        raise Loi("Tệp này nằm ngoài bộ não đang mở.", ma=403)
+        raise Loi("Tệp này nằm ngoài trợ lý đang mở.", ma=403)
     if kho.cua_nha(tep) == "khoa":
         raise Loi("Đây là phần Zero tự giữ nên không mở hay đổi ở đây được.", "Quy định thì xem và sửa ở trang Quy định.", 403)
     return tep
@@ -375,7 +375,7 @@ async def _hoi_claude(l: Luot, vao: str) -> None:
 
 
 async def nghe_claude(l: Luot, yc: dong_co.YeuCau) -> str:
-    """Hỏi máy chính của bộ não, nó nghỉ hay chưa dùng được thì sang máy dự phòng. Trả về đoạn chữ cuối."""
+    """Hỏi máy chính của trợ lý, nó nghỉ hay chưa dùng được thì sang máy dự phòng. Trả về đoạn chữ cuối."""
     loi = None
     async for chon in dong_co.lan_luot(l):
         if l.chu or l.chuyen:  # máy trước đứt giữa câu hay vừa giao lại: bỏ phần dở
@@ -595,7 +595,7 @@ CHE_KIN = "Zero đọc nhưng không hiện ở đây vì có chuyện riêng c�
 
 
 def _che_kin(l: Luot, ma: str, ket) -> object:
-    """Người hỏi không quản bộ não này mà bước vừa đọc ra chuyện riêng: giữ lại, đợi xem câu trả lời có kể chuyện đó không (`_mo_kin`). Trước đây câu trả lời từ chối khéo mà bấm vào bước là đọc được hết."""
+    """Người hỏi không quản trợ lý này mà bước vừa đọc ra chuyện riêng: giữ lại, đợi xem câu trả lời có kể chuyện đó không (`_mo_kin`). Trước đây câu trả lời từ chối khéo mà bấm vào bước là đọc được hết."""
     chu = ket if isinstance(ket, str) else json.dumps(ket, ensure_ascii=False)
     if la_quan_ly(l.bo_nao, l.nguoi) or not (kiem_khach.chuyen_kin(chu) or kiem_khach.chuyen_trong_nha(chu)):
         return ket
@@ -941,7 +941,7 @@ def don_sau_khi_tat() -> None:
         try:
             tro_chuyen.noi_lai_ban(bo_nao)
         except Exception:  # sổ lạ tới mức nào thì Zero cũng phải mở được
-            nhat_ky.log.exception("Không nối lại được các bản của bộ não %s", bo_nao)
+            nhat_ky.log.exception("Không nối lại được các bản của trợ lý %s", bo_nao)
         n = _bo_viec_dai(bo_nao) + kho.ghi(bo_nao, "UPDATE tin SET trang_thai='loi', loi=?, vet=json_set(vet, '$.nguon_loi', 'ha_tang') WHERE trang_thai='dang'", BI_TAT)
         kho.ghi(bo_nao, "UPDATE the SET trang_thai=CASE WHEN du IS NULL THEN 'het_han' ELSE 'cho_muon' END WHERE trang_thai='cho'")
         for t in kho.doc(bo_nao, "SELECT ma, cong_cu, hoi_thoai FROM the WHERE trang_thai='cho_muon'"):

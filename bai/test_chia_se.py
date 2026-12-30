@@ -1,4 +1,4 @@
-"""Chia sẻ bằng liên kết: người ngoài xem đúng thứ được chia sẻ và chỉ thứ đó, thu hồi là hết ngay, bộ não nào thấy liên kết của bộ não đó."""
+"""Chia sẻ bằng liên kết: người ngoài xem đúng thứ được chia sẻ và chỉ thứ đó, thu hồi là hết ngay, trợ lý nào thấy liên kết của trợ lý đó."""
 import hashlib
 import json
 import shutil

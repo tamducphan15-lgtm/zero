@@ -59,7 +59,7 @@ class Nguon:
     so: list[float]
 
 
-SO_NGUON = re.compile(r"\s*\[(?:\^\d+|N\d+)\]")  # dấu nguồn của Wiki, mã đoạn tài liệu trong máy: không bao giờ là chữ cho khách
+SO_NGUON = re.compile(r"\s*\[(?:\^\d+|N\d+)\]")  # dấu nguồn, mã đoạn tài liệu trong máy: không bao giờ là chữ cho khách
 
 
 def gon(chu: str) -> str:

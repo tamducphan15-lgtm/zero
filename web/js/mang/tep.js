@@ -1,4 +1,4 @@
-// Tệp của bộ não: trang duyệt, thùng rác, ngăn xem cạnh chat, nút hoàn tác dưới câu trả lời. Phần xem và sửa một tệp ở tep/xem.js.
+// Tệp của trợ lý: trang duyệt, thùng rác, ngăn xem cạnh chat, nút hoàn tác dưới câu trả lời. Phần xem và sửa một tệp ở tep/xem.js.
 import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, thuong, toChu, khungDs, conTrong, CHUA_BIET } from "../dom.js";
 import { goi, lay, phien, tenTep, LoiGoi } from "../goi.js";
 import { nutTep } from "../markdown.js";
@@ -24,7 +24,7 @@ Object.assign(NET, { // nét của Lucide như các hình ở dom.js
 });
 const HINH = [[/\.(png|jpe?g|gif|webp|bmp|svg|avif|ico)$/i, "anh"], [/\.(xlsx|xlsm|csv|tsv)$/i, "bang"], [/\.(mp4|webm|mov|m4v|mp3|wav|m4a|ogg)$/i, "phim"]];
 const hinhCua = (ten, thuMuc) => (thuMuc ? "thu_muc" : HINH.find(([m]) => m.test(ten))?.[1] || "tep");
-const LOAI = [["thu_muc", "Thư mục", "thu_muc"], ["ghi", "Ghi chú", "wiki"], ["van", "Văn bản", "tep"], ["bang", "Bảng tính", "bang"], ["anh", "Ảnh", "anh"], ["phim", "Phim, âm thanh", "phim"], ["khac", "Loại khác", "tep"]]; // đuôi nào thuộc loại nào: máy chủ xếp, /tep/loai
+const LOAI = [["thu_muc", "Thư mục", "thu_muc"], ["ghi", "Ghi chú", "ghi_chu_tep"], ["van", "Văn bản", "tep"], ["bang", "Bảng tính", "bang"], ["anh", "Ảnh", "anh"], ["phim", "Phim, âm thanh", "phim"], ["khac", "Loại khác", "tep"]]; // đuôi nào thuộc loại nào: máy chủ xếp, /tep/loai
 const layTep = (duong) => lay("/tep/mo?duong=" + encodeURIComponent(duong));
 const ghep = (cha, ten) => (cha ? cha + "/" : "") + ten;
 const sapTen = new Intl.Collator("vi", { numeric: true }).compare;
@@ -38,7 +38,7 @@ const TRONG_THU_MUC = ":day"; // đang đứng trong một thư mục: không d�
 const diaLoai = (ma) => diaTrang("") + (ma && "?loc=" + ma);
 
 // Cột lọc đếm và lọc trong mọi thư mục, ở thư mục nào hay trong thùng rác cũng vẫn các dòng đó. Trả về hàm hỏi lại số đếm
-let demCu = {}; // bộ não → số đếm lần trước, để đi qua lại các thư mục không thấy cột nhấp nháy
+let demCu = {}; // trợ lý → số đếm lần trước, để đi qua lại các thư mục không thấy cột nhấp nháy
 function cotLoc(khung) {
   const bo = phien.boNao, bay = (r) => {
     const cac = LOAI.filter(([ma]) => (!r || r.dem[ma]) && ma !== "thu_muc");
@@ -253,7 +253,7 @@ const hoiTrung = (trung) => new Promise((tra) => {
 const rac = /(^|\/)(\.git|node_modules|__pycache__|\.venv)\/|(^|\/)(~\$[^/]*|desktop\.ini|thumbs\.db|\.DS_Store)$/i; // máy tự sinh, không phải của người dùng
 export const tepThat = (duong) => !rac.test(duong);
 
-// `xong(số tệp, đường dẫn các tệp đã lên)` trả về đúng khi đã tự báo cho người dùng. `boMoi`: mã một bộ não còn trống để nhận, bỏ trống là bộ não đang mở. Đổi bộ não giữa chừng thì tệp vẫn vào đúng chỗ ban đầu.
+// `xong(số tệp, đường dẫn các tệp đã lên)` trả về đúng khi đã tự báo cho người dùng. `boMoi`: mã một trợ lý còn trống để nhận, bỏ trống là trợ lý đang mở. Đổi trợ lý giữa chừng thì tệp vẫn vào đúng chỗ ban đầu.
 export async function taiLen(ds, xong, boMoi = "") {
   const bo = boMoi || phien.boNao;
   ds = ds.filter((v) => tepThat(v.duong));

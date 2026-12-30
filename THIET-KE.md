@@ -9,16 +9,18 @@ Mọi lượt trò chuyện, việc hẹn giờ, sự kiện, Telegram và phiê
 
 **Một trợ lý, một thư mục.** Mỗi bản ghi `bo_nao` là một trợ lý, có đúng một thư mục ở `<dữ liệu>/tro-ly/<tên>/`: `cong-viec/` AI thấy, `canh-giu/` AI không đụng được. Ai ở chung một trợ lý thì chung thư mục và chung sổ, vì chung dữ liệu; sổ ghi tên người nhờ. Cần tách quyền xem thì lập trợ lý khác: lượt của trợ lý này không đọc, tìm, ghi được tệp, trò chuyện cũ, ứng dụng hay sổ gửi của trợ lý kia. Không có công cụ nào hỏi sang trợ lý khác, kể cả lượt của Chủ. Phiên ở trang Code có công cụ đọc và lệnh máy của Claude Code nên chặn riêng: `quyen.cho_kin` cho công cụ tệp, `quyen._lenh_vao_cho_kin` cho lệnh, luật quyền trong `_lenh_code` cho Claude Code. `thu_muc.nha(bo_nao)` là chỗ tra duy nhất. Bảng `tl_nha` nhớ tên thư mục; thư mục dựng trước 30/12/2026 mang mã người và để nguyên chỗ.
 
-**Trợ lý có từ bản trước tự chuyển** lúc mở Zero (`thu_muc.chuyen`): dựng thư mục, chép tài liệu cũ sang đúng đường dẫn cũ, cả ghi chú Wiki, cách làm và kỹ năng đang dùng thành tờ trong `_skill/rieng`, báo chuông. Chỗ cũ để nguyên. Hỏng giữa chừng thì báo chuông, câu hỏi nào tới cũng thử chuyển lại và nói rõ vì sao chưa được, không chạy kiểu khác. Quá 2 GB thì chỉ chép tệp mà bot khách và liên kết chia sẻ đang dùng. Trợ lý từng làm trên một thư mục có sẵn thì chép vào, thư mục gốc để yên. Việc giao cho chuyên gia hay theo quy trình thì vai và các bước nhập vào lời giao (`theo_lich.bo_cach_cu`); việc dài đang dở thì báo nhắn lại.
+**Trợ lý có từ bản trước tự chuyển** lúc mở Zero (`thu_muc.chuyen`): dựng thư mục, chép tài liệu cũ sang đúng đường dẫn cũ, cách làm và kỹ năng đang dùng thành tờ trong `_skill/rieng`, điều đã nhớ thành `_du-lieu/Điều đã nhớ.md`, quy định đang bật thành dòng trong `QUY-DINH.md` kèm khoá (lời dặn của riêng một người thì ghi tên người đó), báo chuông. Chỗ cũ để nguyên. Hỏng giữa chừng thì báo chuông, câu hỏi nào tới cũng thử chuyển lại và nói rõ vì sao chưa được, không chạy kiểu khác. Quá 2 GB thì chỉ chép tệp mà bot khách và liên kết chia sẻ đang dùng. Trợ lý từng làm trên một thư mục có sẵn thì chép vào, thư mục gốc để yên. Việc giao cho chuyên gia hay theo quy trình thì vai và các bước nhập vào lời giao (`theo_lich.bo_cach_cu`); việc dài đang dở thì báo nhắn lại.
 
 - **Ba mức quyền**: Chỉ đọc, Đề xuất, Toàn quyền. Đặt cho từng ứng dụng, và cho từng người bên trong ứng dụng đó (`mang/nguoi_quen.py`). Zero tự nghĩ ra việc gửi thì luôn chờ bấm.
-- **Quy định** là tờ `QUY-DINH.md` của trợ lý và của từng mảng việc. Quy định đã dặn trước khi chuyển (`bai_hoc`) vẫn được kể trong lời dẫn. Có khoá thì cổng chặn bằng máy.
+- **Quy định** là tờ `QUY-DINH.md` của trợ lý và của từng mảng việc. Có khoá thì cổng chặn bằng máy.
 - **Thông tin nhạy cảm**: số thẻ ngân hàng, mã OTP không bao giờ tự gửi. Số căn cước, mật khẩu, lương, sức khoẻ thì luôn hỏi, kể cả với người ở Toàn quyền.
 - **Đọc thư, soạn sẵn** (`mang/doc_thu.py`): nối hộp thư xong, màn chào mời một câu. Bật rồi thì mã xem thư mới hai giờ một lần, có mới gọi model; thư cần đáp thành thẻ chờ bấm, lời đã hứa thành việc có nhắc. Việc nền không đứng đợi từng thẻ.
 - **Chỗ đứng của trang** (`web/js/cho-dung.js`): trang mới không khai chỗ thì tự vào Cài đặt, Nâng cao. Địa chỉ của trang đã bỏ thì `SANG` trong `web/js/chinh.js` dẫn sang trang thay nó.
 - **Đo**: `do-diem/chay.py` so Zero với Claude Code thường trên cùng đề. Tốn hạn mức nên chỉ chạy khi cần.
 
-**Đồ của cách cũ còn trong mã.** `mang.DA_NGHI` là các mảng không còn nạp, chỉ bảng dữ liệu còn mở để không mất gì. Bot trả lời khách vẫn tự gọi model với tài liệu, trí nhớ và Wiki cũ, chưa qua nền. `harness/chu.py`, `harness/muc.py` còn dùng để đọc nơi nhận và mức quyền, phần còn lại của `harness/` không ai gọi.
+**Một đường cho mọi việc dùng AI.** Lượt của người nhờ, việc hẹn giờ, sự kiện, phần việc giao (`luot.py`) và câu soạn cho khách (`luot_khach.py`) đều chạy trong thư mục trợ lý, qua lớp canh. Ngoài ra chỉ còn việc của giao diện gọi model thẳng: đặt tên cuộc, nén cuộc, gợi ý câu kế, dịch dòng nghĩ, và phép thử một model vừa nối. Không việc nào trong đó có công cụ. `bai/test_mot_duong.py` dò cả `zero/`, thêm chỗ gọi model là bài trượt.
+
+**Sổ của cách làm việc trước.** `zero/so_cu.py` khai bảng của các mảng đã bỏ, để sổ cũ và tệp xuất cũ vẫn mở được và chép sang được. Không trang nào đọc chúng. Riêng ba bảng `ghi_chu*` còn giữ tệp nào nối tới tệp nào, để đổi tên tệp mà liên kết không gãy.
 
 **Dữ liệu riêng không vào phần công khai.** `dung/soi_rieng.py` quét ở ba chỗ: hook trước mỗi lần ghi git, lúc `dung/phat_hanh.py` dựng bản công khai, và GitHub quét lại. Tên người, tên khách nằm trong `.git/ten-rieng.txt`, chỉ có trên máy người giữ kho. Ảnh mới thì mở ra xem rồi ghi dấu vào `dung/anh-da-xem.txt`.
 
@@ -26,7 +28,7 @@ Mọi lượt trò chuyện, việc hẹn giờ, sự kiện, Telegram và phiê
 
 **Hộp công cụ của thư mục trợ lý** (`zero/hop_nha.py`): mọi model dùng chung, không dùng công cụ tệp hay lệnh của hãng. Đường dẫn nào cũng qua `that`: chỉ trong `cong-viec/`, phần mặc định chỉ đọc. Sửa quy định thì lớp canh quyết có hỏi người không, và bản được xét đúng là bản được ghi. Mở một trang web mà địa chỉ không có trong lời người dùng hay kết quả tìm thì người bấm. `run` chạy Python trong AppContainer của Windows (`zero/cach_ly.py`): chỉ đọc tài liệu, không mạng, không thấy màn hình, ghi vào chỗ nháp rồi Zero chép ra qua cùng `that`. Mac, Linux chưa có `run`.
 
-**Một lượt trong thư mục trợ lý.** Lời dẫn là `CLAUDE.md` và `QUY-DINH.md` của thư mục cộng một đoạn nói trang Zero có gì (`zero/dan_nha.py`). Claude Code chỉ giữ công cụ tìm trên mạng, đứng ở một thư mục trống. Không tra trước, không chèn trí nhớ, không gọi model thứ hai để soát. Phiên code đứng ở kho mã và giữ công cụ của Claude Code, nhưng cổng gửi, sổ và quy định vẫn là của trợ lý.
+**Một lượt trong thư mục trợ lý.** Lời dẫn là `CLAUDE.md` và `QUY-DINH.md` của thư mục cộng một đoạn nói trang Zero có gì (`zero/dan_nha.py`). Claude Code chỉ giữ công cụ tìm trên mạng, đứng ở một thư mục trống. Không tra trước, không chèn thêm tài liệu, không gọi model thứ hai để soát. Phiên code đứng ở kho mã và giữ công cụ của Claude Code, nhưng cổng gửi, sổ và quy định vẫn là của trợ lý.
 
 **Kéo harness mới.** Kho agent-harness vẫn được sửa riêng. `dung/keo_nen.py <kho>` gộp ba chiều vào `nen/`, giữ phần Zero đã sửa, mã bản đang dùng nằm ở `nen/NGUON.txt`. Gộp xong thì chạy `nen/do-diem/kiem-nhanh.py`, đo lại lớp canh với 5.000 tệp, rồi trọn bộ kiểm. Đọc để kể hay nhắc thì dùng `doc_nhe`, cổng gửi và khoá quy định thì dùng `doc`: tệp đang bị giữ mà coi như trống là khoá thôi chặn. Câu nào trong `CLAUDE.md` của harness không đúng trong Zero (nối ứng dụng, dán lệnh, xưng hô) thì nói lại ở `zero/dan_nha.py`.
 
@@ -40,7 +42,7 @@ Mọi lượt trò chuyện, việc hẹn giờ, sự kiện, Telegram và phiê
 
 **Trang và tệp của thư mục đó.** Trang Quy định đọc, ghi thẳng `QUY-DINH.md`, mỗi lần đổi đúng một dòng. Bấm Chưa đúng thì chính lượt trả lời lại ghi quy định vào tệp. Trang Tài liệu không bày và không cho đổi phần của máy (`kho.cua_nha`). Tệp Zero dời đi thì `tep_cho` nhớ chỗ mới, nên thẻ và tệp đính kèm cũ vẫn mở được. Khôi phục bản sao lưu không bao giờ lùi `canh-giu/` đang có, vì lùi sổ là gửi lại thư đã gửi.
 
-Bảo vệ đúng năm thứ, không thêm: mất dữ liệu; lẫn dữ liệu giữa các bộ não; token lộ ra nhật ký; tiền chi ra và xoá hẳn
+Bảo vệ đúng năm thứ, không thêm: mất dữ liệu; lẫn dữ liệu giữa các trợ lý; token lộ ra nhật ký; tiền chi ra và xoá hẳn
 chạy mà chưa ai bấm; trang web lạ gọi vào localhost (kiểm Host, Origin). Không chống code lạ trong cùng tiến trình,
 không chống tài khoản Windows khác.
 
@@ -54,7 +56,7 @@ không chống tài khoản Windows khác.
 ```
 <goc>/khoa.bin                 chìa mã hoá token, nằm cùng dữ liệu để sao lưu là đủ
 <goc>/he_thong.db              nguoi, phien, bo_nao, vai, loi_moi
-<goc>/bo_nao/<ma>/so.db        hoi_thoai, tin, bai_hoc, lan_thu, ket_noi, cong_cu, the, nhat_ky
+<goc>/bo_nao/<ma>/so.db        hoi_thoai, tin, ket_noi, cong_cu, the, nhat_ky
 <goc>/tro-ly/<tên>/            thư mục của một trợ lý: cong-viec/ và canh-giu/
 <goc>/du-phong/<tên>/          bản thứ hai của sổ đã gửi và kho bản cũ
 <goc>/bo_nao/<ma>/tep/         tài liệu từ bản trước, để nguyên sau khi chép sang
@@ -62,8 +64,6 @@ không chống tài khoản Windows khác.
 <goc>/cay_code/<phiên>/        cây làm việc riêng của phiên code
 ```
 - `tin`: vai (nguoi|zero), chu, cac_buoc (JSON: công cụ đã gọi, tham số, kết quả rút gọn, lỗi), ms, trang_thai (dang|xong|loi|dung).
-- `bai_hoc`: khi_nao, dung_la, sai_gi, cau_hoi (câu đã hỏi lúc sai), tin_sai, nguoi (trống là cả bộ não), bat, luc.
-- `lan_thu`: bai_hoc, luc, tra_loi, dat (0|1), vi_sao.
 - `ket_noi`: một dòng một tài khoản: ten, kieu (http|lenh|api), dich_vu (mã trong kho), dia_chi, dong_lenh (JSON), bi_mat và dang_nhap (mã hoá), bat, trang_thai, loi, goi_luc, goi_loi, liet_ke_luc.
 - `cong_cu`: ket_noi, ten, mo_ta, hoi_truoc (0|1), nguoi_dat (0|1), khuon (JSON trọn công cụ, làm mới mỗi ngày một lần khi có lời gọi).
 - `the`: hoi_thoai, cong_cu, tham_so, trang_thai (cho|dong_y|khong|het_han).
@@ -109,11 +109,10 @@ Lỗi nối hiện nguyên văn kèm cách sửa.
 
 ## Tự giỏi lên
 - Bấm **Chưa đúng** dưới câu trả lời, viết thế nào mới đúng: lượt trả lời lại ghi điều đó vào `QUY-DINH.md`. Nói trong chat "lần sau nhớ..." cũng vậy.
-- **Lưu cách làm này** dưới câu trả lời: Zero ghi một tờ vào `_skill/rieng`, lần sau gặp việc như vậy thì mở ra làm theo. Trang Kỹ năng liệt kê các tờ đó.
+- **Lưu cách làm này** dưới câu trả lời: Zero ghi một tờ vào `_skill/rieng`, lần sau gặp việc như vậy thì mở ra làm theo. Trang Kỹ năng liệt kê các tờ đó: xem, sửa, thêm từ gói zip, tắt, bỏ. Tắt là dời tờ sang `luu-tru/cach-lam-tat/`, lớp canh không kể tới nên AI không dùng; bật lại thì về đúng chỗ cũ. Kỹ năng có sẵn của harness (`_skill/mac-dinh`) chỉ để xem.
 
 ## Vết và chi phí (`zero/vet.py`)
 - Vết mỗi lượt nằm trong `tin.vet`: `model`, `ban` (bản code), `dan` (dấu lời dẫn), `token_vao`, `token_ra`, `token_dem`, `token_ghi_dem`, `tien`, `nguon_loi` (`model`, `zero`, `ha_tang`, `ung_dung`).
-  Lượt soát và viết lại cộng vào chính lượt đó.
 - `total_cost_usd` của Claude Code là số cộng dồn của cả phiên (đo 24/12/2026), nên tiền một lượt là phần tăng thêm. Không biết số trước đó thì để trống, không đoán.
 
 ## Trình tự người dùng
@@ -137,7 +136,7 @@ một chỗ đăng nhập (Zalo) dễ bị đá ra, và hai hội thoại sẽ d
 
 ## Đường web (giao kèo giữa `zero/` và `web/`)
 JSON UTF-8. Lỗi: mã 4xx/5xx, thân `{"loi": "câu tiếng Việt nói rõ lý do", "cach_sua": "..."|null}`. 401 là chưa đăng nhập.
-Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gửi ở tiêu đề `X-Bo-Nao` (trống thì bộ não đầu tiên của người đó).
+Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Trợ lý đang mở gửi ở tiêu đề `X-Bo-Nao` (trống thì trợ lý đầu tiên của người đó).
 
 | Đường | Vào | Ra |
 |---|---|---|
@@ -170,7 +169,7 @@ Bánh `zero_phien`, HttpOnly, SameSite=Lax, 90 ngày. Bộ não đang dùng gử
 | GET `/api/model/openrouter/ds?tim=` | | model công khai gọi được công cụ và trả được khuôn JSON |
 | GET `/api/quy-dinh`; POST, PATCH, DELETE `/api/quy-dinh`; PUT `/api/quy-dinh/trong-nha` | `{tep, chu, cam, so?, goc?}` | `{nhom, trong_nha, cu}`; đổi thì chỉ Chủ, Quản lý |
 | DELETE `/api/bai-hoc/{ma}`; POST `/api/bai-hoc/{ma}/lay-lai` | | bỏ, lấy lại một điều đã dặn từ bản trước (`cu` ở trên) |
-| GET, POST `/api/nguoi`; DELETE `/api/nguoi/{ma}` | `{ten, mat_khau, ten_bo_nao}` | chỉ Chủ; mỗi người một bộ não riêng |
+| GET, POST `/api/nguoi`; DELETE `/api/nguoi/{ma}` | `{ten, mat_khau, ten_bo_nao}` | chỉ Chủ; mỗi người một trợ lý riêng |
 | POST `/api/mat-khau` | `{cu, moi}` | `{}` |
 
 - `Tin`: `{ma, vai:"nguoi"|"zero", chu, buoc:[Buoc], trang_thai:"dang"|"xong"|"loi"|"dung", loi, ms, luc, tep:[], tra_loi_cho, kiem, bai_hoc:[BaiHoc + lan]}`;
@@ -193,26 +192,7 @@ Làm rõ, không đổi bảng trên:
 - GET `/api/tep` nhận thêm `bo_nao=` trên địa chỉ, cho thẻ ảnh và liên kết không gửi được tiêu đề. `duong_dan` tính từ `tep/`.
 - `/api/nguoi` trả `{ma, ten, la_chu, luc, bo_nao:[{ma, ten}]}`.
 
-Trang tĩnh: `/` trả `web/index.html`, tệp khác dưới `/web/`. `trang_tinh.py` gắn dấu nội dung (`?v=`) vào địa chỉ mọi tệp JS, CSS của trang gốc nên trình duyệt giữ mãi, đổi tệp là đổi dấu; mã trong `web/` vẫn viết đường dẫn trơn, `importmap` dịch. Một trang, bốn chỗ: Trò chuyện, Ứng dụng, Bài học, Cài đặt.
-
-## Lấy gì từ Agent Harness 2.0 (câu 312)
-Bản chữ: `tai-lieu/nguyen-ly-2-0-ban-word.md`. Tham khảo phần chất lượng; bỏ qua mảng B2 và các điều an toàn. Hai quy tắc của nó giữ cho Zero gọn:
-chỉ thêm một cơ chế khi có lỗi thật đòi nó (Q6), và cơ chế không tự trả được phí thì bỏ (Q7).
-
-| Điều 2.0 | Zero làm thế nào | Khi nào |
-|---|---|---|
-| Q1 sửa ở tầng thấp nhất; Q2 script trước, AI sau | Thứ code kiểm được thì không viết thành lời dặn | luôn |
-| B1.c1 giao việc đủ phần, phần ổn định xếp trước | Lời dẫn: cách làm, bài học, rồi mới tới ngày giờ và câu hỏi | bản chat |
-| B1.3 mơ hồ thì hỏi; không nói "không có" trước khi tra | Trong lời dẫn, có ca đo | bản chat |
-| B1.6 kết quả dài có trần, phần còn lại ra tệp | Kết quả công cụ quá dài lưu thành tệp trong `tep/`, báo đường dẫn | bản chat |
-| B4.3, B4.c2, B4.c4 mỗi lượt một vết, giữ đầu vào để chạy lại | `tin` giữ thêm: model, bản Claude Code, token, bài học đã nạp, loại lỗi (model, Zero, mạng) | bản chat |
-| B5.4 chỉ học từ nguồn tin cậy | Lời người dùng sửa thì áp ngay. Điều AI tự rút ra chỉ là nháp, người bấm nhận mới dùng | bản chat |
-| B3.1, B3.2, B3.5 kiểm trước khi giao, code trước, model khác sau | Bộ kiểm câu trả lời: nói "đã làm" thì phải có bước chạy được làm chứng; tệp nhắc tới phải có thật; số phải có trong dữ liệu đã đọc. Trượt thì Zero tự sửa một lần, vẫn trượt thì nói rõ cho người | đợt 2, ngay sau bản chat |
-| B5.5, B5.c7 lỗi thành ca kiểm, đỏ trước, xanh sau | Mỗi lần sửa thành một ca; nút Thử lại; bộ ca chạy khi đổi lời dẫn hay model | đợt 2 |
-| B5.6 lỗi lặp lần ba phải thành phép kiểm bằng code | Đếm lần tái phạm của từng bài học; lần ba thì báo và soạn đề xuất sửa | đợt 2 |
-| B4.c8 đo tỷ lệ người phải sửa | Số lần sửa trên 100 câu trả lời, theo tuần, hiện ở trang Bài học | đợt 2 |
-| B5.c3, B5.c4 việc lặp thành script, dọn lời dặn thừa | Việc làm lần ba thì đề nghị lưu thành cách làm sẵn; bài học lâu không dùng thì đề nghị bỏ | đợt 3 |
-| N1.c3 việc lớn làm theo từng mục, tiến độ nằm trong sổ | Việc dài nhiều phiên | đợt 3 |
+Trang tĩnh: `/` trả `web/index.html`, tệp khác dưới `/web/`. `trang_tinh.py` gắn dấu nội dung (`?v=`) vào địa chỉ mọi tệp JS, CSS của trang gốc nên trình duyệt giữ mãi, đổi tệp là đổi dấu; mã trong `web/` vẫn viết đường dẫn trơn, `importmap` dịch.
 
 ## Đợt 3: việc theo lịch, Telegram (câu 313)
 
@@ -254,13 +234,13 @@ công cụ có ô tiền thì không phải thẻ loại này. Bước ghi `nguo
 - Biến môi trường cho bài kiểm: `ZERO_DOI_BAM` (giây đợi bấm), `ZERO_KHOI_DONG` (thư mục đặt lối tắt).
 
 ### 3B. Telegram
-Mỗi bộ não một bot riêng (câu 25). Người dùng tạo bot ở BotFather, dán token vào trang Ứng dụng; Zero gọi thử, nói tên bot. Token mã hoá như ứng dụng khác. Bot đang được
+Mỗi trợ lý một bot riêng (câu 25). Người dùng tạo bot ở BotFather, dán token vào trang Ứng dụng; Zero gọi thử, nói tên bot. Token mã hoá như ứng dụng khác. Bot đang được
 chương trình khác dùng (Telegram báo 409, hay đang có webhook) thì từ chối và bảo tạo bot mới, để không giành bot của Javis.
 - Gắn người: trang đưa đường dẫn `t.me/<bot>?start=<mã một lần, 10 phút>`; bấm Start là xong. Người chưa gắn nhắn vào thì bot trả một câu "bot riêng", không gọi model.
 - Nhắn chữ, ảnh, tệp, video vào; tệp Zero làm ra mà câu trả lời có dẫn thì bot gửi kèm. Cùng hội thoại với trang web: `/moi` mở cuộc mới, `/cuoc` chọn trong mười cuộc
   gần nhất, `/dung` dừng, `/viec` xem việc theo lịch. Nhắn liền nhiều tin, gửi một album thì gom thành một câu.
 - Lúc làm có một tin tiến độ im lặng, sửa tại chỗ theo bước đang chạy, xong thì thay bằng câu trả lời (câu 171). Câu dài thì cắt ở chỗ xuống đoạn. Bảng thành dòng đọc được.
-- Thẻ hiện thành nút Đồng ý, Không. Thẻ từ trang web chờ quá một phút thì cũng gửi sang Telegram; bấm ở đâu thì nơi kia đổi theo. Dưới câu trả lời có nút Sửa: nhắn lời đúng, thành bài học.
+- Thẻ hiện thành nút Đồng ý, Không. Thẻ từ trang web chờ quá một phút thì cũng gửi sang Telegram; bấm ở đâu thì nơi kia đổi theo. Dưới câu trả lời có nút Sửa: nhắn lời đúng, thành quy định.
 - Mất mạng thì tự nối lại, không trả lời hai lần cho một tin, không mất tin gửi lúc Zero tắt.
 Thử bằng máy chủ Telegram giả (`ZERO_TELEGRAM`), không gọi Telegram thật.
 
@@ -273,7 +253,7 @@ Làm xong 22/12/2026. Mã ở `telegram.py` (gọi API, nối, gắn, hàng đ�
 - Việc theo lịch có ô "Báo kết quả qua Telegram" (`qua_telegram`); dặn bằng lời cũng được. Bật thì cả câu trả lời và tệp tới điện thoại, không chỉ dòng tóm tắt.
 - Đường web: GET, POST, DELETE `/api/telegram`; POST `/api/telegram/thu` (nối lại), `/api/telegram/ma`; DELETE `/api/telegram/nguoi/{ma}`. GET `/api/bao` thêm `dau_ds`, đổi là danh sách cuộc có gì mới.
 
-## Đợt 4: đủ tính năng, theo Agent Harness 2.0 (câu 314, 24/12/2026)
+## Đợt 4: đủ tính năng (câu 314, 24/12/2026)
 Đích: Zero thay được Javis ở mọi việc anh đang dùng, và ít mắc các lỗi thường gặp của LLM hơn. Phần an toàn (S1 tới S12, mảng B2) để sau; năm thứ bảo vệ ở đầu tệp giữ nguyên.
 
 ### Khung cắm
@@ -309,80 +289,8 @@ Bảng của mảng nâng cấp theo số bước riêng, nên hai mảng làm s
 ### Tải thư mục lên (câu 315)
 Zero là ứng dụng độc lập, không có trang nhập từ Javis. Hộp Tạo trợ lý và trang Tài liệu nhận cả thư mục từ trình duyệt. Đường gửi là `PUT /api/tep/len` như trang Tệp, `luc` giữ giờ sửa gốc. 
 
-### Bảng lỗi LLM
-Cột cuối: **có** là đã chạy, **đợt** là phần sẽ làm. "Đo" là con số chứng tỏ cơ chế có tác dụng; không đo được thì ghi cách thử.
-
-| Lỗi | Zero chặn bằng gì | Đo | Tình trạng |
-|---|---|---|---|
-| T1 đoán thay vì hỏi | phiếu việc thiếu ô thì code đánh dấu, model hỏi một câu có nút chọn | đề mơ hồ trong bộ đo | có |
-| T2 trái ràng buộc đã giao | bài học trong lời dẫn, soát lại theo bài học trước khi giao | số lần tái phạm | có |
-| T3 làm thiếu | danh sách yêu cầu tách từ câu hỏi, soát từng dòng | tỷ lệ câu bị sửa vì thiếu | có |
-| T4 nhầm người, nhầm tài nguyên | sổ thực thể: tên gọi, mã thật; trùng tên thì hỏi | đề hai người trùng tên | có |
-| T5 cam kết ngoài quyền | bot khách: code soi giá, lời hứa, việc làm thay người, nhắc người đọc trước khi bấm gửi (`kiem_khach.py`) | `test_bot_khach.py` | có |
-| P1 hết ngữ cảnh giữa chừng | việc dài làm theo mục | đủ mục, không trùng | có |
-| P2 báo xong sớm | mục không có bước làm chứng thì không tính xong | phép `noi_xong` | có |
-| P3 lặp vòng | đếm bước giống hệt nhau: lần ba nhắc, lần năm dừng và nói | số lượt bị dừng vì lặp | có |
-| P4 trôi mục tiêu | phiên mới của việc dài và quy trình luôn mang lời giao gốc | bộ đo việc dài | có, 4D |
-| P5 làm trái kế hoạch | kế hoạch là dữ liệu, bước xong được đánh dấu bằng code | bước bỏ sót | 4D |
-| P6 lỗi sớm lan ra | kiểm ở cuối từng bước quy trình, không đợi tới cuối | bước bị chặn | 4D |
-| P7 đầu ra chỉ là vỏ | tiêu chí nội dung do người đặt, có thể trượt | tỷ lệ trượt khác 0 | có một phần, 4D |
-| P8 phiên để lại dở dang | trạng thái nằm trong sổ, mở lại làm tiếp | tắt ngang giữa việc | có |
-| V1 tự chấm dễ | model khác chấm | tỷ lệ bắt đúng trên đề cài lỗi | có |
-| V2 kiểm hời hợt | code đối chiếu số và bước thật trước | phép kiểm bằng code | có |
-| V3 kiểm sai thứ, tự biện hộ | người chấm chỉ thấy dữ liệu, không thấy lời biện hộ | đề cài lỗi | có |
-| V4, V6 lách cách chấm | đề và tiêu chí nằm ngoài tầm sửa của lượt; có đề giữ kín | chênh giữa đề thường và đề kín | có |
-| V5 điểm mù | lỗi có loại `khong_thay_duoc`, nói rõ cho người | số lần gắn loại | có |
-| V7 bịa đã làm | đối chiếu lời "đã" với bước thật | phép `noi_xong` | có |
-| C1 ngữ cảnh đầy | trần độ dài từng phần lời dẫn, kết quả công cụ dài thì ra tệp | số chữ lời dẫn mỗi câu | có, còn thiếu trần chung cho cả lời dẫn |
-| C2 nén mất chi tiết | trạng thái ở sổ, cuộc dài thì tóm tắt có dẫn về tin gốc | hỏi lại chi tiết cũ | 4A |
-| C3 chỉ dẫn phình | trần số bài học, tự đề xuất gộp, bỏ điều không dùng 90 ngày | số bài học đang bật | có |
-| C4 tri thức cũ | mỗi điều nhớ, mỗi trang Wiki có nguồn, ngày, hạn; quá hạn thì đánh dấu | điều quá hạn được dùng | có |
-| C5 bịa tự tin | số phải có trong bước; tìm trước khi nói "không có"; dẫn trang có thật | phép kiểm số, `dan_nguon` | có |
-| E1 nhiều công cụ | công cụ ít dùng để sau ToolSearch; mảng khai công cụ nào luôn hiện | số công cụ luôn hiện | có: chỉ công cụ của Zero luôn hiện |
-| E2 công cụ khó dùng | lỗi nói luôn cách sửa | tỷ lệ gọi hỏng theo công cụ | có |
-| E3 kết quả dài | cắt, phần đủ ra tệp để tra | chữ kết quả lớn nhất | có |
-| E4 phải tự mò môi trường | cách làm sẵn, sổ thực thể | số bước trước bước có ích | có |
-| E5 lẫn lỗi model với hạ tầng | nguồn lỗi: `model`, `zero`, `ha_tang`, `ung_dung` | bảng điểm chia theo nguồn | có |
-| M1, M3 cộng sự giấu, tin nhau quá | kết quả bàn giao là phiếu có nguồn, bước sau thấy cả nguồn | đề cài sai ở bước đầu | có |
-| M2 dùng nhiều khi một là đủ | chỉ mở nhiều cộng sự khi các phần độc lập; code đếm | số cộng sự mỗi việc | có, đã đo (mảng `cong_su`) |
-| M4 cùng điểm mù | người chấm luôn khác model | model làm, model chấm | có |
-| H1 bấm mà không hiểu | thẻ dựng từ tham số thật | thời gian bấm | có |
-| H2 tin quá mức | dấu kiểm dưới câu trả lời, nói rõ chỗ chưa chắc | tỷ lệ "chưa chắc" đúng | có |
-| H3 mất tri thức | tài liệu chắt thành Wiki, xuất bộ não | xuất rồi nhập lại, đếm đủ | có |
-| H4 chiều lòng, tái phạm | bài học đếm lần tái phạm, lần ba thành luật code; đề nài ép | số lần tái phạm | có |
-| D1 model đổi tính | đo lại bộ đề khi đổi model | điểm theo model | có |
-| D2 mẹo cũ thành gánh | thử tắt từng phần lời dẫn, không tụt điểm thì đề nghị bỏ | điểm khi tắt | chưa: chưa có nút tắt từng phần lời dẫn khi đo |
-| D3 nhiều thay đổi chồng | mỗi lần đo ghi bản code, lời dẫn, model; đổi một thứ một lần | sổ đo | có |
-| D4 lỗi hạ tầng lọt bộ đo | số đo lúc chạy thật, tách nguồn lỗi | bảng điểm | có |
-| D5, D6 mẫu xấu, tài liệu cũ | rà việc lặp 90 ngày, soát Wiki | mục quá hạn | soát Wiki có, việc lặp ở 4D |
-| D7, D8 bộ đo cũ, chấm sai | câu bị sửa thành đề mới; anh chấm lại vài câu để đo người chấm | mức trùng giữa anh và máy | có một phần: chưa đo mức anh và máy chấm trùng nhau |
-| D9 dính chùm | khung cắm | tắt mảng, bài kiểm khác vẫn xanh | có |
-| D10 thiếu vết | vết từng lượt: model, bản, token, tiền, nguồn lỗi | lượt thiếu vết | có, việc nền chưa tính token |
-| D11 biết đang bị thử | đề đi đúng đường như chat thật, không lộ chữ "thử" | | có |
-| D12 suy luận không thật | hiện bước đã chạy, không hiện lời tự kể | | có |
-| K1, K3 tốn, rò | token, tiền, tỷ lệ dùng lại đệm theo lượt và theo việc | tiền mỗi câu đúng | có |
-| K2 giảm suy luận tụt chất | mức suy luận là tham số có ghi vết; chat với anh luôn mức cao | điểm theo mức | có |
-
-### Mảng `tri_nho`: điều nhớ và sổ thực thể
-Ba loại trí nhớ khác nhau: **bài học** là cách làm, cách trả lời (`hoc.py`); **điều nhớ** là chuyện có thật về người dùng và công việc; **mục sổ** là người, cửa hàng, nhà cung cấp, sản phẩm, tài khoản quảng cáo.
-- Điều nhớ và mục sổ chung bảng `dieu`, mục sổ là dòng có `ten`. Đổi thì mã giữ nguyên, bản cũ vào `dieu_cu`. Riêng từng người trong bộ não. Mỗi loại có hạn xem lại: công việc 90 ngày, quyết định và sản phẩm 180, còn lại 365.
-- Tự ghi: `dang_xem` lọc bằng code, qua rồi mới gọi model chấm ở nền, sau khi câu trả lời đã giao. Điều model chọn phải kèm đoạn chép nguyên văn từ tin người dùng, code không thấy đoạn đó thì bỏ. Quá 60 giây thì bỏ tin đó.
-- Điều mới trái điều cũ thì thay. Không rõ thì điều mới chưa được dùng cho tới khi người chọn: thay, cả hai đều đúng, hay bỏ.
-- Lời dẫn mang tối đa 2.500 chữ cái, xếp theo lúc ghi để đệm dùng lại được. Phần còn lại, tên trong sổ và bài học vượt trần đi theo câu hỏi qua `kem_cau`, tìm bằng code. Một tên khớp hai mục thì đưa cả hai và dặn hỏi lại.
-- Bài học: trần lời dẫn giữ 16.000 chữ cái, quá thì ưu tiên bài đã phải nhắc lại. Có từ 20 câu hỏi trong 90 ngày thì bài không khớp câu nào được đề nghị tắt; bài gần giống bài cũ được đề nghị gộp. Người bấm mới đổi.
-- Dòng "Đã nhớ" tới muộn: trang hỏi `cua-tin` với `doi: true`, máy chủ giữ lời gọi tới khi xem xong. Không thêm sự kiện vào lượt.
-
-| Đường | Thân | Trả |
-|---|---|---|
-| GET `/api/tri-nho` | | `{dieu:[Dieu + cu, hoi_thoai], da_xoa, loai, loai_so}` |
-| POST `/api/tri-nho`; PATCH, DELETE `/api/tri-nho/{ma}` | `{loai, chu, ten?, goi_khac?, ma_ud?}`, PATCH nhận thêm `{van_dung: true}` | `Dieu` / `{}` |
-| POST `/api/tri-nho/cua-tin` | `{tin:[ma], doi: bool}` | `{dieu:[Dieu + truoc], dang:[ma]}` |
-| POST `/api/tri-nho/{ma}/lay-lai`, `/hoan-tac` `{tin}`, `/quyet` `{chon: "thay"\|"giu"\|"bo"}` | | `{}`, `{con}`, `{con}` |
-
-Đo bằng model thật: `uv run python dung/do_tri_nho.py`. Thử cả đường: `uv run python dung/thu_tri_nho.py <cổng> <thư mục tạm>`.
-
-### Mảng `tep`: tệp của bộ não trên trang
-- Tệp thật ở `bo_nao/<mã>/tep`. Cạnh đó, ngoài thư mục làm việc của model: `ban_cu` (bản trước, 50 bản mỗi tệp, 500 MB cả bộ não), `thung_rac` (30 ngày), `tim.db` (chỉ mục tìm trong nội dung, mất thì tự dựng lại), `tam`. Sao lưu chụp cả `tep`, `ban_cu`, `thung_rac`, không chụp `tim.db` và `tam`.
+### Mảng `tep`: tệp của trợ lý trên trang
+- Tệp thật ở `tro-ly/<tên>/cong-viec`. Phần trang tự giữ ở `bo_nao/<mã>/`. Cạnh đó, ngoài thư mục làm việc của model: `ban_cu` (bản trước, 50 bản mỗi tệp, 500 MB cả trợ lý), `thung_rac` (30 ngày), `tim.db` (chỉ mục tìm trong nội dung, mất thì tự dựng lại), `tam`. Sao lưu chụp cả `tep`, `ban_cu`, `thung_rac`, không chụp `tim.db` và `tam`.
 - Mỗi tệp có một mốc (giờ ghi và cỡ). Lưu thì gửi kèm mốc đã đọc, lệch thì máy chủ không ghi và trả bản kia để người chọn; bản không được chọn vẫn nằm trong các bản trước. Tự lưu lúc gõ thì mười phút giữ một bản.
 - Zero sửa tệp: chỗ cắm `truoc_buoc` chạy trước Write, Edit, Bash, `ghi_bang`, `ghi_van_ban` ở mọi máy (Claude Code báo qua móc `/api/truoc-buoc/<chìa của lượt>`). Lệnh máy không nói rõ sẽ ghi tệp nào, nên chỉ cất được tệp có tên trong lệnh, và tệp trong thư mục có tên khi lệnh là lệnh xoá.
 - Mảng khác dùng: `ghi_tep`, `vao_thung_rac` ở `tep.py`; `moTep` ở `tep.js`; `duoiTep` để góp một khối dưới tệp đang xem.
@@ -394,20 +302,19 @@ Ba loại trí nhớ khác nhau: **bài học** là cách làm, cách trả lờ
   mất chín giây một câu lúc máy bận. Bản zipformer 30M nhẹ hơn nhưng giấy phép cấm thương mại nên không dùng.
 - Đọc: giọng Microsoft (không cần khoá, chữ gửi đi) là mặc định; giọng trên máy Supertonic 3 tải 129 MB. Microsoft có lúc trả lời dưới một giây, có lúc hỏng liền chục câu, nên khi đã
   có giọng trên máy thì hai bên đọc đua: Microsoft quá 2 giây là giọng trên máy vào, vừa hỏng thì năm phút sau đó đua ngay từ đầu. `doc_loi.py` bỏ Markdown, đọc số, tiền, ngày giờ.
-- Gọi thoại do trang điều khiển: câu nghe được gửi như chat thường, thêm `thoai: true`, nên trí nhớ, quyền, thẻ, lưu hội thoại y như chat. Model nhanh (Sonnet mức thấp) đáp trước; việc
+- Gọi thoại do trang điều khiển: câu nghe được gửi như chat thường, thêm `thoai: true`, nên quyền, thẻ, lưu hội thoại y như chat. Model nhanh (Sonnet mức thấp) đáp trước; việc
   thật thì nó gọi `giao_lai`, luồng của nó bị cắt và model chính làm tiếp trong chính câu trả lời đó. Câu đầu cắt ở dấu phẩy để có tiếng sớm; đọc tối đa 700 chữ rồi bảo xem màn hình.
 - Chen ngang: hai chữ trở lên, không trùng chữ Zero vừa nói (tiếng lọt từ loa), thì loa im ngay. Chưa kịp trả lời mà nói tiếp thì ghép thành một câu. Việc đã giao model chính thì câu
   sau xếp hàng, chỉ "dừng", "thôi", "khoan" mới cắt.
 - Ổ cắm `/api/giong/noi` kiểm nguồn gọi và phiên đăng nhập như đường web. Lệnh gửi lên và trả về ghi ở đầu lớp `_Cuoc`.
 - Đường web: GET, PATCH `/api/giong` (`{moi}`); POST `/api/giong/tai/{nghe|doc}`; GET `/api/giong/doc/{tin}` và `/api/giong/thu` trả MP3 dần. POST gửi tin nhận thêm `thoai`.
-- Giọng riêng từng chuyên gia (câu 177): `dat.rieng` = {mã chuyên gia: giọng}, đọc bằng `giong_cua(bo_nao, nguoi, chuyen_gia)`; chưa có chỗ chọn trên trang vì chưa có chuyên gia.
 - Telegram, tin thoại: câu trả lời mở đầu bằng "Zero nghe: ..." để thấy ngay chỗ nghe sai; bản tiếng đi sau bản chữ, im lặng, hỏng thì thôi. `/thoai` bật tắt.
 - Telegram, nhóm: `tg_` nào cũng ghi `chat` là "nhóm:người", mỗi người một cuộc riêng, chạy bằng quyền của chính họ. Chỉ nhận tin nhắc @, trả lời vào tin của Zero, hay gọi tên; tin
   khác và tin của người chưa gắn không được đọc, không vào sổ. Thẻ Đồng ý về chat riêng, kết quả về nhóm.
 - Điều vừa tự nhớ được thêm vào chính tin trả lời đã gửi (`tg_di.con_nut` = 2 lúc còn đang xem), kèm nút Hoàn tác, không thành tin mới.
 
 ### Mảng `chia_se`: đưa một tệp hay một cuộc chat ra ngoài bằng liên kết
-- Bảng `chia_se` nằm ở sổ chung vì người mở không có bộ não nào; mọi câu hỏi của người dùng đều lọc theo `bo_nao`. Trang người tạo xem: `#/chia-se`. Trang người ngoài xem: `/s/<địa chỉ>`.
+- Bảng `chia_se` nằm ở sổ chung vì người mở không có trợ lý nào; mọi câu hỏi của người dùng đều lọc theo `bo_nao`. Trang người tạo xem: `#/chia-se`. Trang người ngoài xem: `/s/<địa chỉ>`.
 - Trang ngoài (`xem-chung.html`, `xem-chung.js`) dùng lại nguyên phần xem tệp và câu chat của Zero: `phien` ở `goi.js` đổi `goc`, `chung`, `coTep` là mọi lời gọi đi vào `/s/<địa chỉ>/<khoá>/...`. Khoá là `mo`, hay băm của mật khẩu;
   nằm trong đường dẫn vì trang HTML chạy trong hộp riêng không gửi được bánh.
 - Chỉ những tệp trong danh sách kèm mới lấy được. Ghi chú kèm ảnh mà nó nhúng. Trang HTML kèm mọi tệp trong thư mục của nó, trừ tệp ẩn; trang nằm ở thư mục gốc hay `gui-len/` thì chỉ kèm tệp mà trang gọi tên.
@@ -422,7 +329,7 @@ Ba loại trí nhớ khác nhau: **bài học** là cách làm, cách trả lờ
 | POST `/api/chia-se/xem-truoc`, `/api/chia-se` | `{duong}` hoặc `{tin, het_cuoc, kem_tep}`; `{ten?, song?, so_ngay?, mat_khau?, dia_chi?}` | `{ten, kem}`; `LienKet` |
 | PATCH `/api/chia-se/{ma}` | `{ten?, so_ngay?, mat_khau?, dia_chi?, bat?}` | `LienKet` |
 | GET `/s/{dia}`; POST `/s/{dia}/mo` | `{mat_khau}` | trang xem; `{khoa}` |
-| GET `/s/{dia}/{khoa}/noi-dung`, `/tep/{duong}`, `/api/tep/...`, `/api/wiki/tep` | | không cần đăng nhập |
+| GET `/s/{dia}/{khoa}/noi-dung`, `/tep/{duong}`, `/api/tep/...`, `/api/theo-ten` | | không cần đăng nhập |
 
 Thử cả đường với model thật: `uv run python dung/thu_chia_se.py <cổng> <thư mục tạm> <thư mục ảnh>`.
 
@@ -460,7 +367,7 @@ Thử bằng Chrome, không cần model: `uv run python dung/thu_ung_dung.py <th
 Thử bằng Chrome với chương trình giả: `uv run python dung/thu_tu_xa.py <thư mục tạm> <cổng trống> <thư mục ảnh>`.
 
 ### Trang Việc, gợi ý (`bang_viec.py`)
-- **Công tắc AI tự vận hành** (`bv_dat.che_do`, mỗi bộ não một cái): Tắt thì `theo_lich.ngo` bỏ qua việc `lam`, `lan_toi` ở lại quá khứ nên bật lại là chạy; sự kiện trả về trống để nơi gọi giữ lại. Quan sát thì việc tới giờ thành gợi ý,
+- **Công tắc AI tự vận hành** (`bv_dat.che_do`, mỗi trợ lý một cái): Tắt thì `theo_lich.ngo` bỏ qua việc `lam`, `lan_toi` ở lại quá khứ nên bật lại là chạy; sự kiện trả về trống để nơi gọi giữ lại. Quan sát thì việc tới giờ thành gợi ý,
   trừ việc chỉ đọc và việc người vừa bấm. Lời nhắc và trò chuyện không theo công tắc.
 - **Ba mức quyền** thi hành ở `quyen.hoi_quyen` và `mcp_zero.goi`, Ở mức Chỉ đọc, công cụ của Zero phải có tên trong `quyen.DOC_DUOC` hay tên bắt đầu bằng chữ chỉ việc đọc thì mới chạy:
   mảng mới thêm công cụ chỉ đọc mà tên không nói lên điều đó thì thêm vào đấy.
@@ -477,7 +384,7 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - Đường web: `GET/POST /api/su-kien`, `PATCH/DELETE /api/su-kien/{ma}`, `POST /api/su-kien/{ma}/lay-lai | doi-ma | thu | xem`, `GET /api/su-kien/{ma}/tin`, `POST /api/su-kien/tin/{ma}/chay-lai`, `GET /api/su-kien/ung-dung`. Trong chat: `canh_trang`, `xem_canh_trang`, `bo_canh_trang`.
 
 ### Mảng `viec_toi`: việc của người, lịch hẹn, thói quen (`zero/mang/viec_toi.py`)
-- Khác `viec`: ở đây người tự làm, Zero chỉ ghi và nhắc. Mỗi mục một dòng `vt_muc` của đúng một người; mọi câu truy vấn lọc theo người, Chủ cũng không xem được, nhật ký không ghi tên mục, bản xuất bộ não chỉ mang sổ của người bấm xuất.
+- Khác `viec`: ở đây người tự làm, Zero chỉ ghi và nhắc. Mỗi mục một dòng `vt_muc` của đúng một người; mọi câu truy vấn lọc theo người, Chủ cũng không xem được, nhật ký không ghi tên mục, bản xuất trợ lý chỉ mang sổ của người bấm xuất.
 - `loai`: `viec` (hạn, sao, lặp, bước nhỏ), `hen` (luôn có giờ, mặc định nhắc trước 30 phút), `thoi_quen` (thứ nào phải làm, mỗi tháng nghỉ được mấy ngày; chỉ ở trang, không nhắn nhắc).
 - Nhắc: vòng nền so `nhac_luc` với đồng hồ, không qua AI, không theo công tắc nào của AI. Mã dòng chuông là `nhac-<mã>/<lần sửa>-<hạn>` nên tắt máy lúc nào cũng chỉ một lời nhắc. Mở lại mà giờ hẹn chưa qua thì nhắc ngay, qua rồi thì nói đã lỡ.
 - Mọi thay đổi qua `_ghi`, bản trước nằm ở `vt_doi` 30 ngày. Hoàn tác chỉ khi mục chưa bị sửa tiếp, và hoàn tác rồi làm lại được.
@@ -487,7 +394,7 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - Đường web: `GET/POST /api/cua-toi`, `PATCH/DELETE /api/cua-toi/{ma}`, `POST /api/cua-toi/{ma}/xong | giao | lay-ve`, `POST /api/cua-toi/hoan-tac/{doi}`, `POST /api/cua-toi/nhac {khoa}`, `PATCH /api/cua-toi/cai`, `GET /api/cua-toi/cac-lich | lich-ngoai`. Trong chat: một công cụ `viec_cua_toi`. Telegram: nút Xong dưới lời nhắc (`x:<khoá>`).
 
 ### Mảng `giao_dien`, `linh_vat`: giao diện riêng, linh vật
-- **Lựa chọn theo người**, nằm ở sổ chung (`gd_dat`, `gd_anh`), không theo bộ não. Danh sách mục và giá trị hợp lệ chỉ khai một chỗ: `giao_dien.MUC`; công cụ `doi_giao_dien` và lời báo lỗi đọc từ đó. Thêm màu thì thêm ở `MAU`,
+- **Lựa chọn theo người**, nằm ở sổ chung (`gd_dat`, `gd_anh`), không theo trợ lý. Danh sách mục và giá trị hợp lệ chỉ khai một chỗ: `giao_dien.MUC`; công cụ `doi_giao_dien` và lời báo lỗi đọc từ đó. Thêm màu thì thêm ở `MAU`,
   bốn biến cho mỗi tông ở `mau.css`, và `MAU_LONG` ở `web/js/linh-vat/phang.js`.
 - `web/js/tong.js` chạy trước khi trang vẽ, dùng bản nhớ ở trình duyệt nên không nháy; sau đó hỏi máy chủ. Đổi gì cũng qua `window.giaoDien.doi({...})`, mọi nơi nghe sự kiện `tong`. Đổi ở nơi khác (Telegram, máy khác): `dau` của `/api/linh-vat` đổi thì trang đọc lại.
   Bề rộng cột và chỗ đứng của linh vật thì mỗi trình duyệt nhớ riêng.
@@ -495,7 +402,7 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - **Tâm trạng** đọc thẳng từ `luot.dang_chay` và `luot.vua_xong`, không sổ riêng. `web/js/linh-vat/nhip.js` là vòng hỏi duy nhất, linh vật và âm thanh cùng nghe: 1,2 giây một lần khi có việc, 4 giây khi rảnh, 15 giây khi tab ẩn.
 - **Vẽ**: hình kết xuất sẵn (`web/anh/nv`), nên linh vật không dùng 3D lúc chạy; lò xo ở `than.js` lo thở, nhún, nghiêng, chớp mắt bằng cách đổi hình. Nét mặt là bảy hình cho mỗi loài và màu, đồ đeo là lớp hình riêng. Tab ẩn: không cử động. Giảm chuyển động: đứng yên, chỉ đổi nét mặt.
 - Linh vật nép thì phần lộ ra bằng đúng lề trang. Ở trang Trò chuyện nó không tự bước ra, vì chuyện đó đã hiện trước mắt.
-- Đo 24/12/2026 (`dung/thu_linh_vat.py`, Intel UHD 770, màn 144 Hz): giờ mở trang chat không khác lúc chưa có, chênh trong sai số đo (hai lần: thêm 19 ms, bớt 25 ms); linh vật đứng yên tốn thêm 1,7 tới 3,9% một nhân.
+- Đo 24/12/2026 (Intel UHD 770, màn 144 Hz): giờ mở trang chat không khác lúc chưa có, chênh trong sai số đo (hai lần: thêm 19 ms, bớt 25 ms); linh vật đứng yên tốn thêm 1,7 tới 3,9% một nhân.
 - Đường web: GET, PATCH `/api/giao-dien`; GET, POST, DELETE `/api/giao-dien/anh/{logo|linh_vat}`; GET `/api/linh-vat`.
 
 ### Thanh bên, thẻ trang, tìm nhanh (đợt 4E, xếp lại 25/12/2026)
@@ -512,18 +419,18 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
   `l.hoi` được nối thêm lời đó để lần kể lại cũng thấy. Lượt bị dừng trước khi đọc thì câu sau kể lại. Không còn câu nào đang làm thì thành câu mới như thường.
 - **Các bản của một câu** (`hoi_thoai.py`, 26/12/2026). Sửa một câu đã gửi (`/hoi-lai`) hay bảo Zero trả lời lại (`/tra-loi-lai`) là câu đó có thêm một bản, dưới nó có "‹ 2/2 ›". `ban(tin, nhom)` giữ tin đứng đầu của từng bản.
   Mã cuộc luôn chỉ chứa tin của bản đang xem; bản khác nằm ở một dòng `hoi_thoai` có `loai='ban'`, `an=1`, `ban_cat` nói nó thuộc cuộc nào. Lật (`/xem-ban`) là hai bản đổi chỗ trong một giao dịch, thẻ, việc dài, bản nén và phiên Claude đi theo. Vì vậy nơi nào đọc tin theo mã cuộc đều thấy đúng bản đang xem mà không tự lọc.
-  Nơi quét tin của mọi cuộc thì phải có `h.loai=''` hoặc `h.an=0`. Chi phí và số liệu thì cố ý đếm cả bản đã cất, vì tiền đã tốn thật. Điều nhớ rút từ một câu đã sửa thì theo bản đang xem (`tri_nho.BAN_XEM`), xoá hẳn cuộc thì điều đang ẩn vào thùng rác.
+  Nơi quét tin của mọi cuộc thì phải có `h.loai=''` hoặc `h.an=0`. Chi phí và số liệu thì cố ý đếm cả bản đã cất, vì tiền đã tốn thật.
   Đọc rồi ghi các bản luôn nằm trong một `hoi_thoai.ghi_lien` (giữ quyền ghi từ câu đọc đầu): hai tab, hai luồng cùng lật hay vừa gửi vừa lật vẫn đúng. Câu hỏi và câu trả lời vào sổ cùng một giao dịch; còn tin `dang` trong cuộc thì chưa lật. Thử lại một câu hỏng chưa làm gì thì câu mới lấy đúng `so` của nó, nên trong một bản, tin đầu luôn có `so` nhỏ nhất.
   Bản Zero trước 26/12/2026 không biết các bản. Lùi về đó sửa, thử lại hay xoá hẳn rồi lên lại thì `tro_chuyen.noi_lai_ban` nối lại lúc mở.
 - **Gửi lại khi mất lời đáp.** Trang đặt sẵn mã cho tin sắp tạo (`goiMotLan` ở `goi.js`; `trang.ma_tin` khi gửi và nối, `ma_tin` khi sửa và trả lời lại). Gặp lại mã đã có thì máy chủ trả về tin đã nhận kèm `da_nhan`, không chạy lần hai. Nối lại thì trang hỏi bằng mã đó rồi mới nói câu đã tới hay chưa gửi.
-- **Tệp và việc đã làm.** Sửa câu mà Zero đã sửa tệp sau câu đó (`vet.mang.tep`, kể cả của chuyên gia được nhờ) thì hỏi có trả về bản trước không; tệp Zero mới tạo thì để nguyên. Trả lời lại thì hỏi cả khi lần trước chỉ ghi tệp mới, gửi đi hay đặt việc, sửa câu thì hỏi khi đã gửi đi hay đặt việc; model được dặn về các việc đó. Riêng ở đây `quyen.co_hau_qua` coi mọi thứ là có hậu quả, trừ công cụ tên mở đầu bằng từ chỉ đọc và lệnh máy chỉ xem. Bước báo lỗi hay bị dừng ngang thì ghi "có thể đã chạy". "Tách thành cuộc mới" (`/tua-lai`) vẫn chép các tin trước câu đó sang một cuộc khác.
+- **Tệp và việc đã làm.** Sửa câu mà Zero đã sửa tệp sau câu đó (`vet.mang.tep`) thì hỏi có trả về bản trước không; tệp Zero mới tạo thì để nguyên. Trả lời lại thì hỏi cả khi lần trước chỉ ghi tệp mới, gửi đi hay đặt việc, sửa câu thì hỏi khi đã gửi đi hay đặt việc; model được dặn về các việc đó. Riêng ở đây `quyen.co_hau_qua` coi mọi thứ là có hậu quả, trừ công cụ tên mở đầu bằng từ chỉ đọc và lệnh máy chỉ xem. Bước báo lỗi hay bị dừng ngang thì ghi "có thể đã chạy". "Tách thành cuộc mới" (`/tua-lai`) vẫn chép các tin trước câu đó sang một cuộc khác.
 - **Đoạn trích** nằm ở `vet.trang.trich` của tin người, đoạn dán dài đi ngay trong `chu` như một khối có rào nên tìm, xuất, kể lại đều thấy.
 - **Gợi ý câu tiếp theo**: trang chỉ xin khi đang mở và ô soạn trống, mỗi câu trả lời gọi model nhỏ một lần, tắt ở Cài đặt.
 - **Cuộc dài**: trang chỉ vẽ 24 tin cuối, cuộn lên tới đâu vẽ tới đó. Đo 24/12/2026, 500 tin có bảng và bước: mở dưới 0,25 giây.
 
 ### Hết lượt và đợi lâu (26/12/2026, `bai/test_het_luot.py`)
 - **Hết lượt.** `dong_co.dich_loi` đọc lời Claude báo ra ba điều: họ model nào hết (`rieng`), giờ có lại (`gio_co_lai`, đọc không ra thì trống, không đoán), nguyên văn (`goc`, chỉ hiện trong phần xem thêm). `model.phieu_nghi` thêm model cùng gói còn dùng được, gửi cho trang ở `tin.mang.nghi_may`.
-- **Zero không tự đổi model Claude này sang model Claude khác.** Người bấm mới đổi: `POST /api/model/tin/{ma}` ghi `vet.doi_model`, chỉ câu này theo. Model của bộ não giữ nguyên. Dự phòng sang ChatGPT như cũ.
+- **Zero không tự đổi model Claude này sang model Claude khác.** Người bấm mới đổi: `POST /api/model/tin/{ma}` ghi `vet.doi_model`, chỉ câu này theo. Model của trợ lý giữ nguyên. Dự phòng sang ChatGPT như cũ.
 - **Đợi lâu.** `Luot.dang_cho` gửi `tin.mang.cho` khi điều đang đợi đổi: `hang` (sau câu trước), `goi` (đã hỏi, chưa đáp gì), `nghi` (đang nghĩ), `thu_lai` (Claude Code báo `api_retry`). Im quá 60 giây thì trang nói đúng điều đó kèm nút Dừng. Xong lượt thì bỏ.
 - Cuộc đang chạy cũng được cất khi rời đi, quay lại thấy ngay khung cũ rồi thay một lần bằng khung mới từ máy chủ.
 
@@ -574,7 +481,7 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 - **Khách đang đợi** chỉ có một nghĩa, `khach.dang_doi`: khách chưa được trả lời. Bộ lọc, thanh bên, màn chào cùng số đó. Đơn đợi xác nhận đếm riêng ở thẻ Đơn và lịch, số ở chuông không tính dòng về khách.
 - **Kiểm trước khi gửi** (`zero/kiem_khach.py`, hàm thuần): giá phải là giá của đúng món đang nói, hay nhân số lượng, cộng, bớt theo phần trăm có trong tài liệu; giờ, hạn, số điện thoại, địa chỉ, tên hàng, còn hàng, lời hứa phải có trong tài liệu; không nói đã chốt, đã đặt; không chối là AI; không lộ lời dặn. Giá khách ép thì không được nhắc lại.
 - **Học**: người sửa câu để sẵn rồi gửi thì thành `bk_hoc`. Chỉ khác cách nói thì dùng ngay; có giá, giờ, tên hay thông tin riêng của khách thì đợi bấm.
-- **Câu bot chưa biết** (`bk_bi`): gom theo điều khách hỏi, đếm số khách. Dạy ở đó là đi đúng đường của ô "Zero chưa biết" (`_nho_dieu`): vào tệp điều đã dạy của việc, hay trí nhớ ở cách cũ. Dạy ở đâu thì điều đó và các cách viết khác của cùng câu hỏi cũng ra khỏi mục này. Chuyện trong nhà thì trang nói rõ là bot không dùng. Khách xin xoá thì lời của họ bị xoá, tên điều ở lại.
+- **Câu bot chưa biết** (`bk_bi`): gom theo điều khách hỏi, đếm số khách. Dạy ở đó là đi đúng đường của ô "Zero chưa biết" (`_nho_dieu`): vào tệp điều đã dạy của việc. Dạy ở đâu thì điều đó và các cách viết khác của cùng câu hỏi cũng ra khỏi mục này. Chuyện trong nhà thì trang nói rõ là bot không dùng. Khách xin xoá thì lời của họ bị xoá, tên điều ở lại.
 - **Khách chốt thì có đơn** (`xet_don.py`). Mọi tin khách nhắn tới đều qua đúng một chỗ xét, không kể chế độ bot hay ai đang lo cuộc.
   Lượt soạn câu trả lời nghe luôn đơn (`tu_cau`). Không ai soạn thì chạy đúng lượt đó bằng model nhẹ và chỉ giữ phần đơn (`doc_nen`); code tra giá và so lời khách. `dk_don.tin` là tin khách cuối cùng đơn đã nghe theo: xét lại đúng các tin đó không đẻ thêm đơn.
   Khách đổi thì bản nháp chưa ai sửa đổi theo; huỷ thì tự bỏ, có Lấy lại. Đơn người đã sửa hay xác nhận thì chỉ nhắc. Chỉ khi khách đặt hẳn một đơn nữa mới có đơn thứ hai. Ba chấm của cuộc chat có "Lên đơn từ cuộc này".
@@ -584,8 +491,6 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
   **Hỏi giá không phải là mua** (`zero/mon_xin.py`, hàm thuần): món mới chỉ vào đơn đang có khi khách nói lấy, thêm, cho, đặt món đó, hay ừ đúng câu tiệm hỏi lấy thêm. Chưa chắc thì nằm ở "Khách xin", người quyết. Món đang có không tự mất, không tự đổi số. Món khách chưa hề gọi tên mà model tự nghĩ ra thì không vào đơn; khách gọi tắt ("2 mm lớn") thì vẫn lên. Lời khách xin đổi cũng qua cái chốt này.
   **"Như lần trước"** (`lan_truoc`): món, cỡ, nơi giao lấy ở đơn cũ của đúng khách đó, giờ lấy ở lời mới, giá tra theo hôm nay, đơn ghi "Như đơn N". Khách có mấy đơn cũ khác nhau mà không chỉ rõ thì hỏi lại, có câu soạn sẵn phòng khi câu của model không dùng được, và chuông báo. "Giao chỗ cũ" là địa chỉ của đơn gần nhất, rồi tới hồ sơ, không có thì để trống. Chỗ bình luận công khai thì không nhắc đơn cũ.
   Phí giao chỉ lấy ở lời tiệm nói sau khi đơn trước xong (`don_khach.loi_ve_phi`). Khách huỷ rồi đổi ý thì dấu "Khách xin huỷ" tự hết.
-- **Phiếu chốt sau khi nạp** (`phieu_chot.py`, 27/12/2026), nằm dưới dòng "Đã bổ sung Wiki": mỗi chỗ bản mới khác điều đang có là một dòng, hai nút. Bấm là Wiki, điều đã dặn của người bấm, tài liệu giao cho bot đổi cùng lúc, hoàn tác một lần cho cả. Bên thắng chỉ tới bot khi bot đang nói bên thua, và chỉ khi người bấm là Quản lý. Bản mới chưa tới ngày áp dụng thì giữ cả hai, bot vẫn nói bản đang dùng. Chỗ lệch do code tìm, không hỏi model.
-- **Chuyện riêng trong bộ não có người khác** (`kiem_khach.chuyen_kin`, hẹp hơn chuyện trong nhà với khách): lúc nạp nói thẳng ai đang xem được, nút Để ở bộ não riêng chuyển cả trang lẫn tài liệu gốc. Người không quản bộ não hỏi mà bước đọc ra chuyện đó thì kết quả bước bị giữ lại tới lúc trả lời xong; câu trả lời từ chối kể thì bước cũng không hiện (`luot._che_kin`). Trang chỉ Chủ và Quản lý xem: chưa làm, đợi anh quyết. Ghi chú vẫn mở được thẳng ở trang Wiki nếu chưa chuyển đi.
 - **Đơn, lịch**: giá do code tra, không lấy số của model. Đơn nào cũng có người bấm xác nhận. Tin báo khách về đơn hiện ra trước, sửa được, bấm Gửi mới đi; cổng cho qua thì đơn mới đổi trạng thái, không qua thì đơn còn nguyên. Khách đang trả giá (`mon_xin.mac_ca`) thì chưa phải là đặt.
 - **Zalo cá nhân**: Zero mở một chương trình Node riêng (`javis-zalo`, ghim bản) cho mỗi nick, nói chuyện bằng MCP. Tải về máy lần đầu khi người bấm Hiện mã QR và tích đã đọc rủi ro.
 - **Khung chat website**: website dán một thẻ script, khung là trang `/s/khung/<mã>` của Zero trong iframe, chỉ website đã khai mới nhúng được.
@@ -603,22 +508,19 @@ Ba loại nguồn, một đường xử lý: `webhook` (dịch vụ khác gọi 
 | GET `/api/bot-khach/{ma}/cau-thu`; POST `/api/bot-khach/{ma}/day` (`{hoi, dap}`) | câu nên thử, dạy lúc thử |
 | GET `/api/bot-khach/bi`; POST, DELETE `/api/bot-khach/bi/{ma}`; POST `.../lay-lai` | câu bot chưa biết |
 | GET, POST `/api/bot-khach`; PATCH, DELETE `/api/bot-khach/{ma}`; POST `.../thu`, `.../bo-de`, `.../bo-de/da-xem`, `/api/bot-khach/soan/{cuoc}` | bot |
-| GET, PUT `/api/bot-khach/trang` (`{bat: [{duong, dau}], tat: [duong]}`) | ghi chú Wiki bot được dùng |
 | GET `/api/don-khach?loc=`; PATCH `/api/don-khach/{ma}`; POST `.../chot`, `.../bo`, `.../lay-lai`; PUT `/api/don-khach/tu-chot/{don\|lich}`; POST `/api/xet-don` (`{cuoc}`) | đơn, lịch, lên đơn từ một cuộc |
 
 Thử thật bằng Claude, mọi kênh là máy chủ giả: `uv run python dung/thu_khach.py <cổng> [--bo-de] [--anh <thư mục>]`.
 
 ### Các đợt
-- **4A nền chất lượng** (xong 24/12/2026, mốc `dot-4a`). `do_luong` (vết, nguồn lỗi, bảng điểm, bộ đề), `model` (chọn model, mức suy luận, model dự phòng: ChatGPT qua Codex, Claude API, OpenRouter), `tri_nho` (điều nhớ,
-  sổ thực thể, hạn, hoàn tác), `lam_ro` (phiếu việc, hỏi có nút, chặn lặp vòng, kết quả dài ra tệp).
-- **4B bộ não** (xong 24/12/2026). `tep` (cây tệp, xem Excel, Word, PDF, sửa, thùng rác 30 ngày), `wiki` (ghi chú, liên kết hai chiều, đồ thị, chưng cất có nguồn, soát, ghi chú ngày),
-  `bo_nao` (tạo, đổi tên, xếp, xoá, xuất, nhập bộ não, tải cả thư mục lên). Ghi chú là tệp `.md` thật trong thư mục làm việc của bộ não; sổ chỉ giữ chỉ mục dựng lại được.
+Ghi lại để biết vì sao có từng phần. Thứ đã bỏ ngày 31/12/2026 khi mọi việc về agent-harness: trí nhớ, Wiki, chuyên gia, phòng AI, dự án, quy trình, Kho Zero, soát bằng model thứ hai, phiếu chốt, nói giá mới một lần.
+
 - **4C kết nối** (xong 24/12/2026, mốc `dot-4c`). `ket_noi.py`: đăng nhập OAuth, nhiều tài khoản một dịch vụ, ứng dụng qua HTTP, kho ứng dụng; `giong_noi`: gọi thoại, đọc to, tin thoại; Telegram thoại và nhóm.
   - Logo ứng dụng (26/12/2026, anh dặn: bắt buộc có logo với mọi ứng dụng nối qua MCP về sau, nếu hãng có logo chính thức). `hinh_ung_dung.py` là nơi duy nhất trả lời. Mục trong kho và Telegram có logo cất sẵn ở `zero/logo`, nguồn từng cái ở `zero/logo/nguon.json`.
     Ứng dụng khác tìm lúc nối, ở nền: (a) `icons` trong `serverInfo`, (b) trọn bộ Simple Icons cất sẵn, khớp tên miền rồi tên, (c) biểu tượng trên trang của tên miền gốc, (d) chữ cái. Kết quả ở bảng `ud_hinh`; vướng mạng thì thử lại khi mở trang Ứng dụng hoặc mỗi ngày. Kết nối cũ được bù lúc Zero mở.
     Thêm ứng dụng vào kho thì thêm logo: tải tệp ra ngoài cây mã, xem, khai ở `dung/dong_goi_logo.py` rồi chạy nó. Thiếu thì `bai/test_hinh_ung_dung.py` trượt.
-- **4D làm việc nhóm** (xong 24/12/2026, mốc `dot-4d`). `cong_su`, `team`, `quy_trinh`, `bang_viec`, `chu_dong`, `su_kien` (webhook, canh trang), `viec_toi` (việc, lịch hẹn, thói quen), `ky_nang`, `kho_zero`, `chia_se`, `thong_bao_day`, `tu_xa`.
-- **4E phần còn lại** (xong 24/12/2026, mốc `dot-4e`, 1.001 bài kiểm). `ma_nguon`, `chi_phi`, `may_nay`, `sao_luu`, `cap_nhat`, `youtube`; `linh_vat`, `van_phong`, `giao_dien`; `tro_chuyen`, `lenh`, `lo_trinh`, `du_an`; `khach`, `bot_khach`, `don_khach` và bảy kênh. Đo trên bản cuối: chữ đầu câu thường 1,80 giây (mốc `dot-4d` 1,86), bộ đề 22/22 hai lần mỗi đề.
+- **4D làm việc nhóm** (xong 24/12/2026, mốc `dot-4d`). `bang_viec`, `su_kien` (webhook, canh trang), `viec_toi` (việc, lịch hẹn, thói quen), `chia_se`, `thong_bao_day`, `tu_xa`.
+- **4E phần còn lại** (xong 24/12/2026, mốc `dot-4e`, 1.001 bài kiểm). `ma_nguon`, `chi_phi`, `may_nay`, `sao_luu`, `cap_nhat`, `youtube`; `linh_vat`, `giao_dien`; `tro_chuyen`, `lenh`; `khach`, `bot_khach`, `don_khach` và bảy kênh. Đo trên bản cuối: chữ đầu câu thường 1,80 giây (mốc `dot-4d` 1,86), bộ đề 22/22 hai lần mỗi đề.
 - **Đợt 5 dễ dùng** (đêm 24 rạng 25/12/2026, mốc `dot-5a` tới `dot-5d`). Bốn lượt người dùng thử độc lập (vai ở `.claude/agents/nguoi-dung-thu.md`: mở Zero bằng trình duyệt thật, tự xem ảnh, chỉ ghi phiếu) xen bốn đợt sửa. Người dùng thử không bao giờ là người sửa.
   - Giao kèo của khung, ghi ở đầu `web/js/mang.js`: trang khai `ta` (một câu nói trang để làm gì, nay nằm sau nút (i)), `tenThe` (tên thẻ đầu), `tu` (từ khác để tìm ở Ctrl K); mảng đặt `data-moi` lên mục thanh bên khi có thứ mới; thanh soạn ở đáy mang `data-o-day` để lời báo nổi tránh nó. Lỗi ô nhập bằng tiếng Việt và vùng chạm 44px do khung lo cho mọi trang.
   - Linh vật có dải riêng ở mép (`--dai-lv`); `tong.js` chừa dải đó trước khi vẽ để trang không xô ngang.
@@ -627,8 +529,8 @@ Thử thật bằng Claude, mọi kênh là máy chủ giả: `uv run python dun
   - Đăng nhập và mở trang không đợi `claude auth status` (hỏi ở nền). Bộ kiểm: mỗi tệp một Zero riêng; trình lái Playwright chạy ở nhân nhanh.
   - Số đo trên `dot-5d`: 1.147 bài kiểm, bộ đề 22/22, chữ đầu câu thường 1,60 giây (trước đợt này 1,62). Mức suy luận vẫn là cao theo lời anh; ở mức vừa bộ đề cũng 22/22 và bài 600 chữ ra chữ đầu sau 1,7 giây thay vì 46 giây.
 
-- **Vòng 15** (27/12/2026, dừng ở đây theo lời anh). Ba người soát độc lập rồi sáu phần sửa: chữ đầu câu hằng ngày từ 11,8 còn 4,0 giây (`tra_truoc.py`), thẻ hàng khách trong chat (`khach_doi.py`), nói giá mới một lần (`gia_moi.py`, `so_gia.py`), đơn khách ghép từng dòng (`mon_xin.py`), đọc lệnh xoá như máy đọc (`lenh_xoa.py`), nút lùi đóng lớp nổi (`web/js/nac.js`), nhân viên vào thẳng tiệm.
-  - Bản cuối chưa có người soát độc lập chấm lại. Hỏi lại trước khi làm tiếp: bộ lọc đơn bằng chữ hay để model chép nguyên lời khách cho từng món; người ít quyền còn sửa thẳng được trang quy định ở Wiki; ý chụp hoá đơn một nút là lo xong.
+- **Vòng 15** (27/12/2026, dừng ở đây theo lời anh). Ba người soát độc lập rồi sáu phần sửa, nay còn: thẻ hàng khách trong chat (`khach_doi.py`), đơn khách ghép từng dòng (`mon_xin.py`), đọc lệnh xoá như máy đọc (`lenh_xoa.py`), nút lùi đóng lớp nổi (`web/js/nac.js`), nhân viên vào thẳng tiệm.
+  - Bản cuối chưa có người soát độc lập chấm lại. Hỏi lại trước khi làm tiếp: bộ lọc đơn bằng chữ hay để model chép nguyên lời khách cho từng món; ý chụp hoá đơn một nút là lo xong.
 
 Mỗi đợt xong khi: bài kiểm xanh, tôi tự chạy lại bằng Claude thật, xem ảnh màn hình hai cỡ hai tông, mở dữ liệu của bản trước không mất gì, câu hỏi thường không chậm đi quá 0,3 giây.
 Bản anh đang dùng ở `D:\Zero-chay` chỉ đổi khi anh đóng Zero.
@@ -644,16 +546,16 @@ Chỉ Chủ. Cửa sổ lệnh thêm một điều: chỉ khi mở Zero từ ch�
 
 ### Chi phí và Máy này (`chi_phi.py`, `may_nay.py`)
 Chỉ Chủ.
-- Số của từng câu trả lời lấy thẳng từ `tin.vet`. Lời gọi model chạy nền không thuộc câu nào (nhặt điều nhớ, chắt Wiki, chấm bài học, chạy thử) vào sổ chung `cp_nen`, ghi ở `dong_co.hoi_json` và `vet.chot`. Vì vậy tổng của trang luôn bằng tổng vết cộng sổ nền. ChatGPT và máy gọi bằng khoá không báo giá: trang nói rõ bao nhiêu lần chưa có giá, không đoán.
-- Tổng tính cả máy, phần bóc tách (nguồn, việc, ai làm, model) chỉ của bộ não đang mở.
+- Số của từng câu trả lời lấy thẳng từ `tin.vet`. Lời gọi model không thuộc câu nào (đặt tên cuộc, gợi ý câu kế, nén cuộc, dịch dòng nghĩ) vào sổ chung `cp_nen`, ghi ở `dong_co.hoi_json` và `vet.chot`. Vì vậy tổng của trang luôn bằng tổng vết cộng sổ nền. ChatGPT và máy gọi bằng khoá không báo giá: trang nói rõ bao nhiêu lần chưa có giá, không đoán.
+- Tổng tính cả máy, phần bóc tách (nguồn, việc, model) chỉ của trợ lý đang mở.
 - Gói tháng: Claude Code gửi `rate_limit_event` ở mỗi lượt, `cp_han` giữ cửa sổ 5 giờ và cả tuần. Tới 80 và 95% thì nhắc, mỗi mốc một lần cho mỗi cửa sổ.
-- Trần ngày, tháng: nhắc ở 50, 80, 100%, mỗi mốc một lần. Bật phanh thì chạm trần là đưa công tắc AI tự vận hành của mọi bộ não về Tắt; người bật lại thì trong kỳ đó không tắt nữa.
+- Trần ngày, tháng: nhắc ở 50, 80, 100%, mỗi mốc một lần. Bật phanh thì chạm trần là đưa công tắc AI tự vận hành của mọi trợ lý về Tắt; người bật lại thì trong kỳ đó không tắt nữa.
 - **Chương trình còn sót**: lúc một lượt hay một lệnh máy xong, `CayTienTrinh.tha` hỏi Windows trong nhóm tiến trình của nó còn ai sống và ghi vào `mn_ct` (số hiệu kèm giờ bắt đầu). Chỉ dừng được thứ có trong sổ này, không dò theo tên.
 - **Tệp tạm**: chỉ nhìn trong thư mục dữ liệu, xem trước rồi mới dọn, lúc dọn thì xét lại từng món.
 
 ### Sao lưu và cập nhật (`luu.py`, `sao_luu.py`, `cap_nhat.py`)
 Chỉ Chủ.
-- **Kho sao lưu** (`luu.KhoLuu`): nội dung tệp nằm theo dấu sha256 nên tệp không đổi chỉ chiếm chỗ một lần; mỗi lần chụp là một danh sách tệp. Chụp mọi thứ trong thư mục dữ liệu và thư mục có sẵn của các bộ não, trừ thứ tạm, bộ giọng nói, chỉ mục tìm, cây và mốc của phiên code.
+- **Kho sao lưu** (`luu.KhoLuu`): nội dung tệp nằm theo dấu sha256 nên tệp không đổi chỉ chiếm chỗ một lần; mỗi lần chụp là một danh sách tệp. Chụp mọi thứ trong thư mục dữ liệu và thư mục có sẵn của các trợ lý, trừ thứ tạm, bộ giọng nói, chỉ mục tìm, cây và mốc của phiên code.
 - **Bản ở ngoài** là cùng khuôn đó, mã hoá AES-GCM, chìa lấy từ mật khẩu qua scrypt, tên khối là HMAC nên nhìn vào thư mục không biết có tệp gì. Muối nằm trong kho, vì vậy chỉ cần thư mục và mật khẩu là mở được ở máy mới. Zero giữ chìa đã mã hoá bằng `khoa.bin`, không giữ mật khẩu.
 - **Nhịp**: từ hai giờ sáng, hôm nay chưa có bản đầy đủ thì chụp; máy tắt đêm thì lúc mở chụp bù. Bảy ngày mỗi ngày một bản, rồi mỗi tuần một bản tới 30 ngày (câu 86). Mỗi tuần đọc lại trọn bản mới nhất, so dấu, mở thật từng sổ. Mã đổi thì lúc mở chụp các sổ trước khi nâng cấp.
 - **Khôi phục**: chụp lúc này trước, đọc ra và so dấu hết, rồi mới thay. `kho.thay_so` chặn mọi nơi mở sổ trong lúc thay; có chương trình khác giữ sổ thì không thay gì. Chỉ bỏ tệp đã có trong bản chụp trước khi khôi phục. Xong thì công tắc AI tự vận hành về Tắt và tin Telegram chưa gửi coi như đã gửi, để không làm lại việc đã làm.

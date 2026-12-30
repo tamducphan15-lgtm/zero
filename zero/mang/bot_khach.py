@@ -21,7 +21,7 @@ from . import don_khach, khach, thu_muc, viec_khach
 
 # bk_bot.dat: các lựa chọn của bot, xem MAC_DINH. bk_nhap: mỗi cuộc một câu đang đợi người bấm gửi; kem: nguồn từng ý, điều còn thiếu, chỗ phải đọc kỹ, trống là lời người dặn Zero nói. bk_hoc: câu trả lời của nhân viên dùng lại được; bat 1 đang dùng, 0 đang đợi người cho phép.
 # bk_luot: mỗi lần bot soạn, để đếm tiền và xem vì sao người phải đọc kỹ.
-# bk_day: điều người vừa dạy ngay trong lúc trả lời khách, `ma` là mã của điều đó trong trí nhớ. bk_giup: cuộc nào nhờ điều đó mà có câu trả lời đủ.
+# bk_day: điều người vừa dạy ngay trong lúc trả lời khách, `ma` là mã của điều đó. bk_giup: cuộc nào nhờ điều đó mà có câu trả lời đủ.
 # bk_trang: thôi dùng từ 30/12/2026.
 # bk_cho_doc: cột giống giá vốn hay danh sách người mà người quản lý đã xem và cho bot đọc.
 BANG = ["""
@@ -41,7 +41,7 @@ BANG = ["""
 # bk_bi: điều khách hỏi mà bot chưa biết, gom theo điều chứ không theo khách. y: tên ngắn. lan: bao nhiêu khách đã hỏi. bk_bi_cuoc: những cuộc nào. xong: 1 đã dạy, 2 người bỏ qua.
 CHE_DO = ("tat", "soan")
 MAC_DINH = {"shop": "", "gio": None, "ai": "tat_ca", "nhan": "", "binh_luan": False, "muc_tien": 5_000_000, "gom": 1.5, "xung": "em", "viec": ""}
-TRAN_TIEN = 50.0  # đô một tháng cho cả bộ não (câu 59)
+TRAN_TIEN = 50.0  # đô một tháng cho cả trợ lý (câu 59)
 NHO_LAI, CU_QUA = 16, timedelta(minutes=10)
 MODEL, HAN = "sonnet", 45  # HAN: giây đợi một lượt. Thỉnh thoảng một lời gọi treo, giữ chỗ của cả khách khác
 _CHUOI = {"type": "string"}
@@ -859,12 +859,12 @@ def tu_soan(b: str) -> bool:
     return khach.dat(b, "tu_soan") is not False
 
 
-_lai: dict[tuple[str, str], asyncio.Task] = {}  # (bộ não, cuộc) → câu để sẵn đang được viết lại vì người vừa dạy thêm một điều, hay vừa sửa đơn
+_lai: dict[tuple[str, str], asyncio.Task] = {}  # (trợ lý, cuộc) → câu để sẵn đang được viết lại vì người vừa dạy thêm một điều, hay vừa sửa đơn
 _lai_vi: dict[tuple[str, str], str] = {}  # các cuộc đó vì sao phải viết lại: day, don, nguon
 KHONG_KEM = {"thieu": False, "thieu_y": [], "luu_y": "", "nhac": "", "xem": "", "nguon": []}
 TRAN_VIET_LAI = 8  # dạy một điều thì viết lại ngay nhiều nhất chừng này câu
 _viet_lai_cung_luc = asyncio.Semaphore(3)
-_ho: dict[tuple[str, str], asyncio.Task] = {}  # (bộ não, cuộc) → câu Zero đang soạn hộ: mở hai lần, hay soạn trước rồi mở, thì vẫn chỉ hỏi model một lần
+_ho: dict[tuple[str, str], asyncio.Task] = {}  # (trợ lý, cuộc) → câu Zero đang soạn hộ: mở hai lần, hay soạn trước rồi mở, thì vẫn chỉ hỏi model một lần
 
 
 class _ChuaHoi(Loi):

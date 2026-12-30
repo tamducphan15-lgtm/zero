@@ -1,6 +1,6 @@
 """Hộp thư khách: tin từ mọi kênh về một chỗ, ai đang lo cuộc nào, trả lời, hồ sơ khách. Kênh ở `kenh_*.py` theo khuôn `zero/kenh.py`, bot ở `bot_khach.py`; bỏ bot đi thì hộp thư vẫn chạy.
 
-Hộp thư là của cả bộ não: ai vào được bộ não thì đọc và trả lời khách được. Nối kênh, xoá khách thì chỉ Quản lý.
+Hộp thư là của cả trợ lý: ai vào được trợ lý thì đọc và trả lời khách được. Nối kênh, xoá khách thì chỉ Quản lý.
 Mảng khác góp vào bằng cách khai: khach_kem(b, cuoc), khach_thong_ke(b, tu), khach_xoa(b, khach, cuoc); khach_cho(b) trả {cuộc: mấy thứ đang đợi người xác nhận}; khach_da_tra(b, cuoc, tin) chạy sau mỗi câu tiệm gửi được cho khách, khach_nhan(b, cuoc, tin) sau mỗi tin khách nhắn tới."""
 import asyncio
 import hashlib
@@ -30,7 +30,7 @@ from . import nguoi_quen, thu_muc
 # kh_ung: ứng dụng của tiệm ở Meta, Zalo, dùng chung cho mọi Trang. Xem noi_kenh.py.
 # kh_kenh: một tài khoản của một kênh. ngoai: mã của nó ở phía kênh. moc: chỗ đọc dở, kèm lúc hãng gọi tới lần cuối (goi), lần cuối chữ ký sai (ky_sai), địa chỉ đã khai với hãng (dia_chi), hãng thôi nhận mã (khoa_hong). dat: lựa chọn riêng của kênh. khoa_bam: băm của mã trong địa chỉ nhận tin.
 # kh_cuoc.lo: nguoi là có người tự tay trả lời gần đây. can: vì sao phải có người, trống là không. cho_luc: khách đợi từ lúc nào, trống là đã trả lời. nhac: đã báo quá giờ mấy lần. ai_luc: thôi dùng.
-# kh_tin.vai: khach | nguoi | bot, bot chỉ còn ở tin trước 30/12/2026. trang_thai: dang | xong | hong. tep: [{ten, duong}] trong thư mục khach/ của bộ não, ngoài chỗ model đọc được.
+# kh_tin.vai: khach | nguoi | bot, bot chỉ còn ở tin trước 30/12/2026. trang_thai: dang | xong | hong. tep: [{ten, duong}] trong thư mục khach/ của trợ lý, ngoài chỗ model đọc được.
 BANG = ["""
     CREATE TABLE kh_kenh(ma TEXT PRIMARY KEY, loai TEXT NOT NULL, ten TEXT NOT NULL, ngoai TEXT NOT NULL DEFAULT '', bi_mat BLOB, moc TEXT NOT NULL DEFAULT '{}', dat TEXT NOT NULL DEFAULT '{}',
         bot TEXT NOT NULL DEFAULT '', khoa_bam TEXT NOT NULL DEFAULT '', bat INTEGER NOT NULL DEFAULT 1, trang_thai TEXT NOT NULL DEFAULT 'tot', loi TEXT NOT NULL DEFAULT '', cach_sua TEXT NOT NULL DEFAULT '',
@@ -61,9 +61,9 @@ THU_KENH = ("telegram", "zalo_bot", "zalo", "web", "messenger", "zalo_oa", "inst
 DANG_XEM = 10  # giây: ai vừa thấy danh sách khách trên trang thì khỏi reo chuông cho người đó
 DANG_MO = 5  # giây: trang đang mở một cuộc thì hỏi lại 2,5 giây một lần, quá chừng này là đã sang chỗ khác
 NHAC_THEM = 60  # giây: khách đợi lâu hơn chừng này mà nhắn thêm thì báo lại
-_xem: dict[tuple[str, str], float] = {}  # (bộ não, người) → lần cuối trang Hộp thư của họ hỏi danh sách
-_dang_mo: dict[tuple[str, str, str], float] = {}  # (bộ não, người, cuộc) → lần cuối trang của họ đọc cuộc chat này
-_vong: dict[tuple[str, str], tuple[asyncio.Task, str]] = {}  # (bộ não, kênh) đang nghe, kèm dấu của khoá lúc mở
+_xem: dict[tuple[str, str], float] = {}  # (trợ lý, người) → lần cuối trang Hộp thư của họ hỏi danh sách
+_dang_mo: dict[tuple[str, str, str], float] = {}  # (trợ lý, người, cuộc) → lần cuối trang của họ đọc cuộc chat này
+_vong: dict[tuple[str, str], tuple[asyncio.Task, str]] = {}  # (trợ lý, kênh) đang nghe, kèm dấu của khoá lúc mở
 _nen: set[asyncio.Task] = set()
 
 
@@ -184,7 +184,7 @@ async def noi_kenh(b: str, loai: str, o: dict, ma: str = "", them: dict | None =
     bi_mat, ngoai = bi_mat | tra.get("bi_mat", {}), str(tra["ngoai"])
     for khac in kho.moi_bo_nao():
         if khac != b and kho.mot(khac, "SELECT 1 FROM kh_kenh WHERE loai=? AND ngoai=? AND xoa=0", loai, ngoai):
-            raise Loi(f"{tra['ten']} đang nối ở bộ não khác.", "Mỗi tài khoản chỉ về một hộp thư. Gỡ ở bộ não kia trước.", 409)
+            raise Loi(f"{tra['ten']} đang nối ở trợ lý khác.", "Mỗi tài khoản chỉ về một hộp thư. Gỡ ở trợ lý kia trước.", 409)
     cu = cu or kho.mot(b, "SELECT * FROM kh_kenh WHERE loai=? AND ngoai=? ORDER BY xoa LIMIT 1", loai, ngoai)  # nối lại đúng tài khoản cũ, kể cả đã gỡ: các cuộc chat cũ còn nguyên
     if cu and cu["ngoai"] != ngoai:
         raise Loi(f"Mã này là của {tra['ten']}, không phải {cu['ten']}.", "Muốn nối thêm tài khoản khác thì bấm Nối kênh.", 409)
@@ -298,7 +298,7 @@ def _dau(h: dict) -> str:
 
 
 async def _khop_vong() -> None:
-    """Mở vòng nghe cho kênh vừa bật, tắt vòng của kênh vừa tắt, vừa gỡ, vừa đổi khoá, hay bộ não vào thùng rác."""
+    """Mở vòng nghe cho kênh vừa bật, tắt vòng của kênh vừa tắt, vừa gỡ, vừa đổi khoá, hay trợ lý vào thùng rác."""
     can_ = {(b, h["ma"]): h for b in kho.moi_bo_nao() for h in kho.doc(b, "SELECT * FROM kh_kenh WHERE bat=1 AND xoa=0 AND bi_mat IS NOT NULL") if (k := cac_kenh().get(h["loai"])) and k.nhan == "hoi"}
     for khoa_, (t, dau) in list(_vong.items()):
         if khoa_ not in can_ or dau != _dau(can_[khoa_]):
@@ -530,7 +530,7 @@ async def gui(b: str, cuoc: str, chu: str, tep: list[tuple[str, bytes]] = (), *,
 
 
 async def qua_cong(b: str, c: dict, chu: str, tep: list[str], nguoi: str) -> Callable[[str], None]:
-    """Mọi tin cho khách hỏi cổng của thư mục trợ lý ngay trước khi đi, và nằm trong sổ của trợ lý kèm tên người bấm. Cổng không cho thì ném lỗi. Trả về hàm ghi kết quả: trống là kênh đã nhận, không thì là lỗi của kênh. Bộ não còn theo cách cũ thì không có cổng."""
+    """Mọi tin cho khách hỏi cổng của thư mục trợ lý ngay trước khi đi, và nằm trong sổ của trợ lý kèm tên người bấm. Cổng không cho thì ném lỗi. Trả về hàm ghi kết quả: trống là kênh đã nhận, không thì là lỗi của kênh. Trợ lý còn theo cách cũ thì không có cổng."""
     cong, ma, kenh = chu_nha.cua(thu_muc.nha(b)), kho.ma_moi(), cac_kenh()[_lay_kenh(b, c["kenh"])["loai"]].ten
     # Sổ giữ mã cuộc chat, tên khách thì trang Đã gửi tra lúc hiện (`ten_trong_so`): khoá quy định soi lời nhắn, khách trùng tên với chữ cấm vẫn nhận được tin
     await asyncio.to_thread(cong.gui_khach, ma, f"khach-{c['ma']}", {"to": c["ma"], "kenh": kenh, "body": chu, "files": tep}, _ten_nguoi(nguoi))
@@ -902,7 +902,7 @@ def _dem(b: str = Depends(bo)):
 
 @router.get("/noi-khac")
 def _noi_khac(n: dict = Depends(ai), b: str = Depends(bo)):
-    """Bộ não khác mà chính người này vào được và đang có khách đợi, nhiều khách nhất đứng trước."""
+    """Trợ lý khác mà chính người này vào được và đang có khách đợi, nhiều khách nhất đứng trước."""
     ds = [{"ma": x["ma"], "ten": x["ten"], "cho": len(dang_doi(x["ma"]))} for x in bo_nao_cua(n["ma"]) if x["ma"] != b]
     return sorted((x for x in ds if x["cho"]), key=lambda x: -x["cho"])
 

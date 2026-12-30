@@ -278,7 +278,7 @@ def _dat_ai(bo_nao: str, ma: str, ai: list[str], duoc: bool) -> None:
         return
     co = {"nguoi": lambda: kho.mot("", "SELECT 1 FROM vai WHERE nguoi=? AND bo_nao=?", ai[1], bo_nao), "bot": lambda: kho.mot(bo_nao, "SELECT 1 FROM bk_bot WHERE ma=? AND xoa=0", ai[1])}
     if not co[ai[0]]():
-        raise Loi("Người hay bot này không có trong bộ não.", ma=404)
+        raise Loi("Người hay bot này không có trong trợ lý.", ma=404)
     kho.ghi(bo_nao, "INSERT OR IGNORE INTO ket_noi_ai(ket_noi, loai, ma) VALUES(?,?,?)", ma, *ai)
 
 

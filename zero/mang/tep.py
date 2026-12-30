@@ -1,4 +1,4 @@
-"""Tệp của bộ não trên trang: duyệt, tìm, xem, sửa, tải lên, tải về, thùng rác 30 ngày, các bản trước.
+"""Tệp của trợ lý trên trang: duyệt, tìm, xem, sửa, tải lên, tải về, thùng rác 30 ngày, các bản trước.
 Tệp thật ở `kho.thu_muc_tep`. Bản trước (`ban_cu`), thùng rác (`thung_rac`) và chỉ mục tìm (`tim.db`) nằm cạnh đó, ngoài thư mục làm việc của model. Phần đổi Office thành thứ trang vẽ được ở `zero/xem_vp.py`."""
 import asyncio
 import hashlib
@@ -42,7 +42,7 @@ BANG = ["""
 """, "CREATE TABLE tep_doi_rieng(duong TEXT PRIMARY KEY, dong TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL)", "CREATE TABLE tep_cho(cu TEXT PRIMARY KEY, moi TEXT NOT NULL, luc TEXT NOT NULL)", "CREATE TABLE tep_co_y(duong TEXT PRIMARY KEY, luc TEXT NOT NULL)"]  # tep_co_y: tệp mất ngoài Zero mà người dùng nói là cố ý xoá. tep_cho: tệp Zero đã dời đi đâu, để thẻ và lời cũ vẫn mở được. tep_doi_rieng: không còn dùng
 GIU_RAC = timedelta(days=30)
 TRAN_CHU = 2 * 1024 * 1024  # tệp chữ lớn hơn thì chỉ xem phần đầu, không sửa trên trang
-TRAN_BAN, SO_BAN, TRAN_CAC_BAN = 30 * 1024 * 1024, 50, 500 * 1024 * 1024  # một bản, mỗi tệp, cả bộ não
+TRAN_BAN, SO_BAN, TRAN_CAC_BAN = 30 * 1024 * 1024, 50, 500 * 1024 * 1024  # một bản, mỗi tệp, cả trợ lý
 GOP_LUU = 600  # giây: tự lưu liên tục của một người thì mỗi mười phút giữ một bản trước
 KIEU = {d: k for k, ds in {
     "md": ".md .markdown", "html": ".html .htm", "bang": ".xlsx .xlsm .csv .tsv", "word": ".docx", "slide": ".pptx", "pdf": ".pdf",
@@ -114,7 +114,7 @@ def moc(p: Path) -> str:
 
 @contextmanager
 def _sua(bo_nao: str = ""):
-    """Mọi chỗ đổi tệp của một bộ não đi lần lượt, chung một khoá với chỗ ghi Wiki và chốt phiếu: hai khoá riêng thì người bấm Lưu đúng lúc người kia chốt là mất dòng vừa viết. Lỗi của máy thành lời người đọc được."""
+    """Mọi chỗ đổi tệp của một trợ lý đi lần lượt, chung một khoá với chỗ ghi quy định và mảng việc: hai khoá riêng thì người bấm Lưu đúng lúc người kia ghi là mất dòng vừa viết. Lỗi của máy thành lời người đọc được."""
     with ghi_chu.khoa_ghi[bo_nao]:
         try:
             yield
@@ -176,7 +176,7 @@ def _la_chu(tho: bytes) -> bool:
 
 
 def _dua(tu: Path, den: Path) -> bool:
-    """Dời một tệp hay thư mục, đè tệp đang có. Trả về đúng khi chỉ là đổi tên. Bộ não mở từ thư mục có sẵn có thể nằm ở ổ khác: chép sang cạnh chỗ đến rồi mới đổi chỗ một nhát."""
+    """Dời một tệp hay thư mục, đè tệp đang có. Trả về đúng khi chỉ là đổi tên. Trợ lý mở từ thư mục có sẵn có thể nằm ở ổ khác: chép sang cạnh chỗ đến rồi mới đổi chỗ một nhát."""
     try:
         kho.doi_cho(tu, den)
         return True
@@ -371,7 +371,7 @@ def _moi_tep(goc: Path, het: bool = False, thu_muc: bool | None = False) -> Iter
                 if not het and trong_nha and kho.cua_nha(Path(e.path)):
                     continue
                 if e.is_dir(follow_symlinks=False):
-                    if (het or e.name not in kho.BO_QUA) and not e.is_junction():  # lối tắt có thể dẫn ra ngoài bộ não
+                    if (het or e.name not in kho.BO_QUA) and not e.is_junction():  # lối tắt có thể dẫn ra ngoài trợ lý
                         cho.append((f"{truoc}{e.name}/", e.path))
                         if thu_muc is not False:
                             yield truoc + e.name, e
@@ -771,7 +771,7 @@ def ds_thu_muc(b: str = Depends(bo)):
 
 @router.get("/api/tep/gan-day")
 def gan_day(b: str = Depends(bo)):
-    """Năm tệp mới sửa nhất ở mọi thư mục, trừ ghi chú Wiki: người dùng nhớ vừa làm gì, không nhớ nó nằm đâu."""
+    """Năm tệp mới sửa nhất ở mọi thư mục, trừ ghi chú .md: người dùng nhớ vừa làm gì, không nhớ nó nằm đâu."""
     ds = sorted(((e.stat().st_mtime, ten, e.stat().st_size) for ten, e in _moi_tep(_goc(b), thu_muc=False) if not ten.lower().endswith(".md")), reverse=True)[:5]
     return [{"duong": ten, "thu_muc": False, "co": co, "luc": luc} for luc, ten, co in ds]
 

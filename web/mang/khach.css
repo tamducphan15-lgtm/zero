@@ -158,7 +158,6 @@ article:has(> .ud-ten > .kh-luc) > .hang { margin-top: var(--space-6); }
 .kh-tien input { padding-right: 28px; font-variant-numeric: tabular-nums; }
 .kh-tien span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text2); pointer-events: none; }
 .ung-dung a[href="#/tu-xa"]:not(.nut) { display: inline-block; padding-block: 12px; margin-block: -12px; }
-.kh-dai { flex: 1 1 260px; }
 .kh-than > div:empty, .kh-than .kd-ds > .khoi:empty { display: none; }
 .kh-buoc { padding-left: 22px; list-style: decimal; display: flex; flex-direction: column; gap: var(--space-6); max-width: 75ch; }
 .o-chon input { flex: none; }
@@ -259,11 +258,6 @@ article:has(> .ud-ten > .kh-luc) > .hang { margin-top: var(--space-6); }
 .tb-do > p { flex: 1 1 200px; max-width: none; }
 .bk-soan { display: inline-flex; align-items: center; gap: var(--space-8); color: var(--text2); }
 .tb-do svg { margin-top: 0; }
-.tb-che { display: flex; align-items: flex-start; gap: var(--space-12); padding: var(--space-14); border: 1px solid var(--ke-nut); border-radius: var(--bo-12); cursor: pointer; }
-.tb-che:has(:checked) { border-color: var(--vong); background: var(--nhan-nhat); }
-.tb-che input { flex: none; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--accent2-solid); }
-.tb-che > span { display: flex; flex-direction: column; gap: 2px; }
-.tb-che strong { font-weight: var(--fw-600); }
 .kh-hop-tin textarea { width: 100%; resize: vertical; line-height: 1.5; }
 .tb-bi > li { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-12) 0; border-top: 1px solid var(--ke); }
 .tb-bi > li:first-child { border-top: 0; padding-top: 0; }

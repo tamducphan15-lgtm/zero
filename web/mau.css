@@ -66,15 +66,6 @@
   --tok-a: #7A5518;
 
   /* Đồ thị tri thức: chấm sao trên giấy */
-  --brain-bg: radial-gradient(ellipse 60% 56% at 50% 45%, rgba(217, 119, 87, 0.07), transparent 72%), var(--nen);
-  --brain-vignette: radial-gradient(ellipse 76% 76% at 50% 45%, transparent 50%, rgba(232, 230, 220, 0.55) 100%);
-  --brain-glass: var(--mat);
-  --brain-glass-brd: var(--ke);
-  --brain-glass-shadow: var(--bong-noi);
-  --brain-halo: 0 0 6px var(--nen), 0 0 2px var(--nen);
-  --brain-ink: #3D3D3A;
-  --brain-ink2: #5E5D59;
-  --brain-ink-hot: #A34A26;
 }
 
 /* ---------- Tông TỐI, than ấm ---------- */
@@ -120,12 +111,6 @@
   --tok-k: #D7A6C6;
   --tok-t: #A3C4E0;
   --tok-a: #E0B060;
-  --brain-bg: radial-gradient(ellipse 58% 56% at 50% 47%, rgba(217, 119, 87, 0.1), transparent 74%), #1F1E1D;
-  --brain-vignette: radial-gradient(ellipse 72% 72% at 50% 46%, transparent 48%, rgba(20, 20, 19, 0.5) 100%);
-  --brain-halo: 0 0 8px #1F1E1D, 0 0 3px #1F1E1D;
-  --brain-ink: #E5E3DA;
-  --brain-ink2: #C2C0B6;
-  --brain-ink-hot: #E89273;
 }
 
 /* ---------- Màu nhấn người dùng tự chọn, mặc định là cam đất nung ở trên ---------- */

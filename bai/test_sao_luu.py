@@ -1,4 +1,4 @@
-"""Sao lưu rồi khôi phục: từng tệp giống hệt, bộ não khác không đụng, bản ở ngoài không mật khẩu thì không đọc được, hỏng thì báo chứ không khôi phục nửa chừng."""
+"""Sao lưu rồi khôi phục: từng tệp giống hệt, trợ lý khác không đụng, bản ở ngoài không mật khẩu thì không đọc được, hỏng thì báo chứ không khôi phục nửa chừng."""
 import json
 import sqlite3
 from contextlib import closing

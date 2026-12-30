@@ -1,4 +1,4 @@
-"""Phần dùng chung của mọi đường web: ai đang gọi, bộ não nào, trường nào bắt buộc."""
+"""Phần dùng chung của mọi đường web: ai đang gọi, trợ lý nào, trường nào bắt buộc."""
 import re
 from urllib.parse import urlparse
 
@@ -65,7 +65,7 @@ def bo(yc: Request, n: dict = Depends(ai)) -> str:
     cua = [b["ma"] for b in nguoi.bo_nao_cua(n["ma"])]
     xin = yc.headers.get("x-bo-nao") or yc.query_params.get("bo_nao")
     if xin and xin not in cua:
-        raise Loi(f"{Anh(n)} không ở trong bộ não này.", ma=403)
+        raise Loi(f"{Anh(n)} không ở trong trợ lý này.", ma=403)
     return xin or cua[0]
 
 

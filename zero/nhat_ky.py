@@ -1,4 +1,4 @@
-"""Nhật ký: mỗi việc một dòng trong sổ của bộ não và trong zero.log. Hỏng thì báo, không chặn việc."""
+"""Nhật ký: mỗi việc một dòng trong sổ của trợ lý và trong zero.log. Hỏng thì báo, không chặn việc."""
 import logging
 from logging.handlers import RotatingFileHandler
 
@@ -21,4 +21,4 @@ def ghi(bo_nao: str, viec: str, chi_tiet: str = "", loi: bool = False) -> None:
     try:
         kho.them(bo_nao, "nhat_ky", luc=kho.bay_gio(), viec=viec, chi_tiet=chi_tiet[:4000])
     except Exception:
-        log.exception("Không ghi được nhật ký của bộ não %s", bo_nao)
+        log.exception("Không ghi được nhật ký của trợ lý %s", bo_nao)

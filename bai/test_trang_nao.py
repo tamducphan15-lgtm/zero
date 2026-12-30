@@ -1,4 +1,4 @@
-"""Các trang bộ não trong trình duyệt thật: viết ghi chú ngay ở Wiki, nối bằng `[[`, tìm tệp, thêm trí nhớ một câu."""
+"""Các trang tài liệu trong trình duyệt thật: lọc, tìm, xoá rồi lấy lại, không tràn ở điện thoại."""
 import re
 
 from playwright.sync_api import expect
@@ -135,10 +135,6 @@ def test_dien_thoai_bam_lui_lan_dau_chi_dong_ngan_keo(p):  # noqa: F811
     mo.click()
     p.evaluate("location.hash = '#/bai-hoc'")
     expect(p.locator("body")).to_have_class(dong)
-
-
-# ---------- đồ thị của Wiki ----------
-# Ghi lại từng khung hình đồ thị vẽ ra: mấy chấm đang hiện, máy quay và chỗ đứng của các chấm
 
 
 def test_the_tai_khoan_bao_co_thuc_don_dang_mo_hay_dong(p):  # noqa: F811

@@ -2,7 +2,7 @@
 import { h, bieu, nut, NET, khoiLoi, bao, baoLoi, hop, oNhap, oMatKhau, bieuMau, chepChu, thuong, khungDs, conTrong } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { veQr } from "../qr.js";
-import { dsChonTep, nutTaiTep } from "../rieng.js";
+import { dsChonTep, nutTaiTep } from "../chon-tep.js";
 import { thucDon } from "../tep/xem.js";
 import { anh } from "../xung-ho.js";
 import { ngayGio } from "../ngay-gio.js";

@@ -50,7 +50,7 @@ _TEN_MUC = {"da_chot": "Đã chốt", "dang_do": "Còn dở", "du_kien": "Số l
 async def gon(bo_nao: str, nguoi: str, ma: str) -> dict:
     h = hoi_thoai.lay(bo_nao, nguoi, ma)
     if h["loai"] == "team":
-        raise Loi("Team tự đọc lại phần cần thiết nên không phải nén.")
+        raise Loi("Phòng này thuộc cách làm việc cũ nên chỉ còn xem lại được.", ma=409)
     if any(l.hoi_thoai == ma for l in luot.dang_chay.values()):
         raise Loi("Zero còn đang trả lời.", "Đợi xong rồi nén.", 409)
     hoi = kho.doc(bo_nao, "SELECT so FROM tin WHERE hoi_thoai=? AND vai='nguoi' AND so>ifnull((SELECT gon_so FROM cuoc WHERE ma=?), 0) ORDER BY so DESC LIMIT ?", ma, ma, GIU_CUOI + 1)
@@ -108,10 +108,10 @@ async def _dat_model(bo_nao: str, cuoc: str, ten: str) -> str:
     ds = [(m["may"], x) for m in await model._cho_cuoc(None, bo_nao) for x in m["model"]]
     nay, ke = model_cua(bo_nao, cuoc), ", ".join(x["ten"] for _, x in ds)
     if not ten:
-        return f"Cuộc này đang dùng {nay['ten'] if nay else 'model của bộ não'}. Đổi bằng /doi_model kèm tên: {ke}. Gõ /doi_model bo nao để theo bộ não."
-    if kho.bo_dau(ten).strip() in ("bo nao", "theo bo nao", "mac dinh"):
+        return f"Cuộc này đang dùng {nay['ten'] if nay else 'model của trợ lý'}. Đổi bằng /doi_model kèm tên: {ke}. Gõ /doi_model tro ly để về model của trợ lý."
+    if kho.bo_dau(ten).strip() in ("tro ly", "theo tro ly", "bo nao", "theo bo nao", "mac dinh"):
         tro_chuyen.dat_cuoc(bo_nao, cuoc, may="")
-        return "Cuộc này lại dùng model của bộ não."
+        return "Cuộc này lại dùng model của trợ lý."
     chon = next(((may, x) for may, x in ds if kho.bo_dau(ten).strip() in kho.bo_dau(f"{x['ten']} {x['ma']}")), None)
     if not chon:
         return f"Không có model {ten}. Đang có: {ke}."

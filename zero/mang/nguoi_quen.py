@@ -31,7 +31,7 @@ def ung_khach(kenh: str) -> str:
 
 
 def bi_chan(bo_nao: str, ung: str, khoa: str) -> bool:
-    """Có ai trong bộ não đặt người này ở Chỉ đọc không. Khách là của cả tiệm, không thuộc về riêng ai."""
+    """Có ai trong trợ lý đặt người này ở Chỉ đọc không. Khách là của cả tiệm, không thuộc về riêng ai."""
     return bool(kho.mot(bo_nao, "SELECT 1 FROM nq_nguoi WHERE ung=? AND khoa=? AND muc='doc'", ung, khoa))
 
 
@@ -149,7 +149,7 @@ def dat(bo_nao: str, nguoi: dict, ung: str, khoa: str, moi: str, hien: str = "",
 
 # ---------- nói bằng lời ----------
 CONG_CU = [mt.Tool(name="muc_gui", description="Người dùng nói muốn Zero được gửi thẳng, phải hỏi, hay không được gửi cho một người (\"anh Tuấn thì cứ gửi luôn\", \"Zalo của chị Hạnh thì hỏi tôi trước\"). "
-                   "Mức nằm ở từng ứng dụng. Nới ra thì thẻ xác nhận tự hiện. Mức gửi chỉ nằm ở đây: đừng ghi thêm vào trí nhớ hay quy định. Bỏ trống muc để xem danh sách.", inputSchema={"type": "object", "properties": {
+                   "Mức nằm ở từng ứng dụng. Nới ra thì thẻ xác nhận tự hiện. Mức gửi chỉ nằm ở đây: đừng ghi thêm vào quy định. Bỏ trống muc để xem danh sách.", inputSchema={"type": "object", "properties": {
                        "ten": {"type": "string", "description": "Tên hay địa chỉ, để tìm trong danh sách"}, "muc": {"type": "string", "enum": list(chu_nha.TEN_MUC)},
                        "dia_chi": {"type": "string", "description": "Địa chỉ email, số điện thoại hay mã của người đó, lấy từ thư hay danh bạ vừa đọc. Có thì đặt được cho cả người chưa từng gửi"},
                        "ung_dung": {"type": "string", "description": "Tên ứng dụng người dùng nói tới, như Gmail, Zalo. Trống là mọi ứng dụng đang có người đó"}}, "required": ["ten"]})]

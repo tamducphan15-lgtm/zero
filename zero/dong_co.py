@@ -447,7 +447,7 @@ def phieu_nghi(l, loi: TamNghi) -> dict:
 
 
 async def hoi_json(cau: str, loi_dan: str, khuon: dict, cwd: Path, model: str = MODEL_CHAM, vao_vet: dict | None = None, bo_nao: str = "", vet: dict | None = None, tru: str = "") -> dict:
-    """Việc nhẹ: một câu hỏi không công cụ, trả về đúng khuôn JSON. `model` là model Claude theo loại việc, Claude nghỉ thì sang máy dự phòng của bộ não.
+    """Việc nhẹ: một câu hỏi không công cụ, trả về đúng khuôn JSON. `model` là model Claude theo loại việc, Claude nghỉ thì sang máy dự phòng của trợ lý.
     `vet["model"]` nhận model đã làm thật. `tru`: model vừa trả lời, việc chấm không được dùng lại nó. `vao_vet`: cộng token, tiền vào vết này."""
     loi = None
     async for chon in _lan_luot_nhe(bo_nao, model, tru):

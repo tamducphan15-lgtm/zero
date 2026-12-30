@@ -23,7 +23,7 @@ web, chạy trên máy của người dùng (Windows; Mac và Linux là bản th
 ## Positioning
 
 - Một ứng dụng đóng gói, dán một dòng là cài xong. Không sửa tệp cấu hình, không điền mã số.
-- `harness/` là cách làm việc duy nhất: cổng gửi, sổ, quy định có khoá, 19 quy trình.
+- `nen/` (agent-harness) là cách làm việc duy nhất: cổng gửi, sổ, quy định có khoá, cách làm có sẵn.
 - Lấy điều hay nhất của Claude chat, Cowork, Projects, Code và Duet, gói lại cho người không rành công nghệ.
 
 ## Operating Context

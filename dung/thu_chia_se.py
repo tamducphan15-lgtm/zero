@@ -106,7 +106,7 @@ async def main() -> None:
             ms = (time.time() - t) * 1000
             if ten == "ghi-chu":
                 await p.wait_for_function("document.querySelector('.tep-than img')?.naturalWidth === 900")
-                xem(f"Ghi chú {rong} {tong}: ảnh hiện, liên kết tới tệp riêng chỉ còn chữ", await p.locator(".noi-wiki, .nut-tep").count() == 0)
+                xem(f"Ghi chú {rong} {tong}: ảnh hiện, liên kết tới tệp riêng chỉ còn chữ", await p.locator(".noi-ten, .nut-tep").count() == 0)
             if ten == "excel":
                 xem(f"Excel {rong} {tong}", "Túi mẫu 40" in await p.inner_text(".tep-bang") and await p.locator(".tep-the-trang button").count() == 2)
             if ten == "html":

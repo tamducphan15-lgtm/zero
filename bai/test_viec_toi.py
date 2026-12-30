@@ -272,7 +272,7 @@ def test_giao_cho_zero_roi_lay_ve(tam, nao):
 def test_khong_ai_xem_duoc_cua_ai_ke_ca_chu(tam, nhi, nao, tmp_path):
     m = them(nhi, "viec", "Mua quà bí mật cho ba")
     ma_nhi = kho.mot(nhi.goi("GET", "/api/toi")["bo_nao"][0]["ma"], "SELECT nguoi FROM vt_muc WHERE ma=?", m["ma"])["nguoi"]
-    kho.ghi(nao, "INSERT INTO vt_muc(ma, nguoi, loai, ten, luc) VALUES('cuanhi', ?, 'viec', 'Chuyện riêng của Nhi', '2026')", ma_nhi)  # cùng một bộ não với Chủ
+    kho.ghi(nao, "INSERT INTO vt_muc(ma, nguoi, loai, ten, luc) VALUES('cuanhi', ?, 'viec', 'Chuyện riêng của Nhi', '2026')", ma_nhi)  # cùng một trợ lý với Chủ
     assert not xem(tam)["viec"] and "Chuyện riêng" not in noi(tam, lam="xem")["chu"]
     for ma in (m["ma"], "cuanhi"):
         for cach, duong in (("PATCH", ""), ("DELETE", ""), ("POST", "/xong"), ("POST", "/giao"), ("POST", "/lay-ve")):

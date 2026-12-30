@@ -47,13 +47,6 @@
 .dau-cot { position: relative; z-index: 2; }
 .dau-cot::after { content: ""; position: absolute; inset: 100% 0 auto; height: 16px; background: linear-gradient(var(--nen), transparent); pointer-events: none; } /* chữ cuộn lên thì tan dần chứ không bị cắt ngang */
 .man-chao > .dau-cot, .dau-cot:not(:has(> :not([hidden]))) { display: none; }
-.dau-cuoc { min-width: 0; }
-.dau-cuoc > a { display: flex; align-items: center; gap: var(--space-8); min-height: 32px; padding: 0 var(--space-8); border-radius: var(--bo-8); color: var(--chu-phu); text-decoration: none; }
-.dau-cuoc strong { flex: none; font-weight: var(--fw-500); }
-.dau-cuoc :is(.dau-ai, .hang-mat) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dau-cuoc .hang-mat { flex: none; overflow: visible; }
-.dau-ai { color: var(--chu-mo); }
-.dau-cuoc:not([hidden]) + .dau-ten-cuoc::before { content: "/"; padding: 0 var(--space-2); color: var(--chu-mo); }
 .dau-ten-cuoc { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; }
 .ten-cuoc { min-width: 0; min-height: 32px; padding: 0 var(--space-8); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: 0; border-radius: var(--bo-8); color: var(--chu); font-weight: var(--fw-500); }
 .dau-ten-cuoc .nut-hinh { width: 28px; height: 32px; min-height: 0; color: var(--chu-mo); }
@@ -327,9 +320,9 @@
 .van-ban li.tick { list-style: none; margin-left: -22px; }
 .van-ban li.tick input { margin: 0 var(--space-8) 0 0; accent-color: var(--accent2); vertical-align: -1px; }
 .van-ban blockquote { padding: 0 0 0 var(--space-16); border-left: 3px solid var(--mat-chon); color: var(--chu-phu); }
-.zero .van-ban .noi-wiki { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-left: 2px; padding: 0 var(--space-8); background: var(--mat-re); border: 0; border-radius: var(--radius-vien); font: var(--fs-12)/20px var(--font); color: var(--chu-phu); text-decoration: none; vertical-align: 1px; }
-.zero .van-ban .noi-wiki:hover { background: var(--mat-chon); color: var(--chu); }
-.noi-wiki svg { flex: none; }
+.zero .van-ban .noi-ten { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-left: 2px; padding: 0 var(--space-8); background: var(--mat-re); border: 0; border-radius: var(--radius-vien); font: var(--fs-12)/20px var(--font); color: var(--chu-phu); text-decoration: none; vertical-align: 1px; }
+.zero .van-ban .noi-ten:hover { background: var(--mat-chon); color: var(--chu); }
+.noi-ten svg { flex: none; }
 .gap-them > summary { width: fit-content; padding-left: 0; font-family: var(--font); }
 .gap-them > summary svg { transition: transform var(--nhanh); }
 .gap-them[open] > summary svg { transform: rotate(90deg); }

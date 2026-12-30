@@ -1,4 +1,4 @@
-"""Hộp thư khách: tin từ kênh nào cũng về một chỗ, không lặp, không lẫn bộ não; trả lời đi đúng kênh; người trả lời ở đâu cũng thấy; khách xin xoá thì sạch."""
+"""Hộp thư khách: tin từ kênh nào cũng về một chỗ, không lặp, không lẫn trợ lý; trả lời đi đúng kênh; người trả lời ở đâu cũng thấy; khách xin xoá thì sạch."""
 import json
 import sys
 from datetime import datetime, timedelta
@@ -314,7 +314,7 @@ def test_khach_cam_on_hay_thoi_thi_khong_tinh_la_dang_doi(tam, fb, hang, tiem, n
     assert (c["ai"] == "cho", c["xong_chuyen"], c["ma"] in [x["ma"] for x in d["doi"]], d["cho"] - truoc) == (doi_, not doi_, doi_, int(doi_))
 
 
-# ---------- trong chat, giữa các bộ não ----------
+# ---------- trong chat, giữa các trợ lý ----------
 def test_khach_nhan_luc_khong_ai_xem_hop_thu_thi_thanh_ben_va_chuong_co_dau(tam, fb, hang, nao, monkeypatch):
     dem = lambda: tam.goi("GET", "/api/khach/dem")["cho"]  # noqa: E731
     chuong = lambda: [x for x in tam.goi("GET", "/api/bao")["ds"] if "vừa nhắn" in x["tieu_de"] and not x["da_doc"]]  # noqa: E731
@@ -380,7 +380,7 @@ def test_bo_nao_khac_khong_thay_khong_dung_duoc(tam, nhi, fb, hang):
     nhi.goi("PATCH", f"/api/khach/ho-so/{c['khach']}", 404, ten="x")
     nhi.goi("DELETE", f"/api/khach/kenh/{fb['ma']}", 404)
     assert "mành tre" not in nhi.hoi('zero xem_khach {"tim": "mành"}')["chu"]
-    assert "bộ não khác" in noi(nhi, "messenger", 409, trang="101", token="EAA-dung", bi_mat_app="app-mat")["loi"]
+    assert "trợ lý khác" in noi(nhi, "messenger", 409, trang="101", token="EAA-dung", bi_mat_app="app-mat")["loi"]
 
 
 def test_go_kenh_la_quen_khoa_noi_lai_thi_cuoc_cu_con(tam, hang, nao):

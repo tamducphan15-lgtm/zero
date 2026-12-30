@@ -66,7 +66,7 @@ async function xet() {
 }
 const ranhTay = () => (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => xet().catch((e) => { dangTai = null; console.warn("Linh vật không mở được", e); }), { timeout: 4000 });
 
-// Khung trang dựng lại khi đăng nhập, hết phiên hay đổi bộ não
+// Khung trang dựng lại khi đăng nhập, hết phiên hay đổi trợ lý
 new MutationObserver(() => {
   if (!document.querySelector(".than, .cua")) return;
   than?.theoThan();

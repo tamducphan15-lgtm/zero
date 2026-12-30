@@ -100,7 +100,7 @@ def test_loi_may_chu_goi_dung_cach_da_chon(tam, nhi, dat_goi, goi):
     x = goi or "anh chị"
     hoa = x[0].upper() + x[1:]
     la = nhi.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
-    assert tam.http.get("/api/viec", headers={"x-bo-nao": la}).json()["loi"] == f"{hoa} không ở trong bộ não này."
+    assert tam.http.get("/api/viec", headers={"x-bo-nao": la}).json()["loi"] == f"{hoa} không ở trong trợ lý này."
     _, ma = tam.gui('goi mcp__pos__xoa_don {"don": "7"}')
     with tam.http.stream("GET", f"/api/tin/{ma}/dong?tu=1") as r:
         next(d for d in r.iter_lines() if json.loads(d)["kieu"] == "the")

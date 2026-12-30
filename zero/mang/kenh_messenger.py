@@ -78,7 +78,7 @@ async def _dang_khai(n: Noi, vat: str) -> dict:
 
 
 def _cua_minh(n: Noi, url: str) -> bool:
-    """Địa chỉ này là của một kênh cùng loại trong bộ não này, kể cả khi tên miền đã đổi."""
+    """Địa chỉ này là của một kênh cùng loại trong trợ lý này, kể cả khi tên miền đã đổi."""
     return bool(kho.mot(n.bo_nao, "SELECT 1 FROM kh_kenh WHERE khoa_bam=? AND xoa=0", khach._bam(urlsplit(url).path.rsplit("/", 1)[-1])))
 
 

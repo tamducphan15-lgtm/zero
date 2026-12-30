@@ -1,4 +1,4 @@
-"""Tin cho khách ở bộ não chạy trên thư mục trợ lý: qua cổng một lần, vào sổ kèm tên người bấm, phạm quy định có khoá thì không đi."""
+"""Tin cho khách ở trợ lý chạy trên thư mục trợ lý: qua cổng một lần, vào sổ kèm tên người bấm, phạm quy định có khoá thì không đi."""
 
 
 import pytest

@@ -2,7 +2,7 @@
 
 Một mảng khai được các tên sau, đều không bắt buộc:
 - BANG, BANG_CHUNG: danh sách lệnh SQL nâng cấp dần sổ của trợ lý, sổ chung. Đã giao rồi thì chỉ thêm vào cuối, không sửa bước cũ.
-- router: APIRouter của FastAPI (đường bắt đầu bằng /api; trang công khai thì bắt đầu bằng /s). Người, bộ não lấy bằng Depends ở `duong.py`.
+- router: APIRouter của FastAPI (đường bắt đầu bằng /api; trang công khai thì bắt đầu bằng /s). Người, trợ lý lấy bằng Depends ở `duong.py`.
 - CONG_CU: danh sách mt.Tool; `goi(l, ten, tham_so)` chạy công cụ, trả chữ (hàm thường chạy ở luồng riêng, hàm async chạy thẳng).
 - CHI_CHU: tập tên công cụ chỉ lượt của Chủ mới có.
 - NHAN: {tên công cụ: (câu người đọc, trường tham số hiện kèm)}. GHI: tập tên công cụ làm đổi thứ người dùng thấy, để biết lượt đã làm đổi gì.

@@ -2,7 +2,7 @@
 import { h, bieu, nut, nutHinh, congTac, khoiLoi, oMatKhau, bieuMau, oNhap, bao, baoLoi, hop, hoiXoa, chepChu, datTieuDe, nutI, khungDs, conTrong, thuong, NET } from "../dom.js";
 import { goi, lay, phien, dayTep } from "../goi.js";
 import { thucDon } from "../tep/xem.js";
-import { chonO, bam, hangDau } from "./cong_su.js";
+import { chonO, bam, hangDau } from "./model_cuoc.js";
 import { luoiKenh, hinhKenh, cacBuoc, bangKiem, formDien, noiBangNut, veHuongDan } from "./noi_kenh.js";
 import { daiDo, veTao } from "./tao_chatbot.js";
 import { cacSo, voiTruoc } from "../o-so.js";
@@ -19,14 +19,14 @@ const D = "/khach", AI = { cho: ["Chờ trả lời", "cho"], nguoi: ["Người 
 export const TEN_KENH = { telegram: "Telegram", messenger: "Messenger", zalo_oa: "Zalo OA", zalo_bot: "Zalo Bot", zalo: "Zalo", instagram: "Instagram", whatsapp: "WhatsApp", threads: "Threads", web: "Website" };
 export const tien = (v) => Math.round(v).toLocaleString("vi-VN") + "\u00a0đ";
 export const doiLau = (luc) => { const p = Math.max(0, Math.round((Date.now() - new Date(luc)) / 6e4)); return p < 1 ? "vừa xong" : p < 60 ? `${p} phút` : p < 2880 ? `${Math.floor(p / 60)} giờ` + (p % 60 && p < 600 ? ` ${p % 60} phút` : "") : `${Math.floor(p / 1440)} ngày`; };
-const TAB = [["", "Hộp thư"], ["don", "Đơn và lịch"], ["bot", "Bot soạn sẵn"], ["kenh", "Kênh"], ["so-lieu", "Số liệu"]];
+const TAB = [["", "Hộp thư"], ["don", "Đơn và lịch"], ["bot", "Cách trả lời"], ["kenh", "Kênh"], ["so-lieu", "Số liệu"]];
 // Lời sau nút (i) của từng thẻ: thẻ này để làm gì, rồi cách bắt đầu
 const TA = {
-  "": ["Tin khách nhắn từ mọi kênh về đây.", ["Nối một kênh ở thẻ Kênh.", "Khách nhắn thì cuộc chat hiện ở cột trái. Bấm vào để đọc và trả lời.", "Muốn có sẵn câu trả lời để đọc rồi gửi thì lập bot ở thẻ Bot soạn sẵn."]],
+  "": ["Tin khách nhắn từ mọi kênh về đây.", ["Nối một kênh ở thẻ Kênh.", "Khách nhắn thì cuộc chat hiện ở cột trái. Bấm vào để đọc và trả lời.", "Muốn Zero viết sẵn câu trả lời để đọc rồi gửi thì vào thẻ Cách trả lời."]],
   don: ["Bot lên bản nháp từ cuộc chat, giá lấy ở bảng giá. Xem rồi xác nhận."],
-  bot: ["Bot soạn sẵn câu trả lời theo bảng giá và điều đã dặn Zero về tiệm. Người đọc rồi bấm Gửi, khách mới nhận.", ["Bấm Tạo chatbot, chọn nơi khách nhắn vào.", "Ghi vài điều về tiệm, nhắn thử.", "Nối kênh rồi bật."]],
+  bot: ["Zero soạn sẵn câu trả lời theo bảng giá và quy định của việc đã chọn. Người đọc rồi bấm Gửi, khách mới nhận.", ["Bấm Nối kênh khách, chọn nơi khách nhắn vào.", "Ghi vài điều về tiệm, nhắn thử.", "Nối kênh rồi bật."]],
   kenh: ["Nối nơi khách hay nhắn, tin sẽ về chung một hộp thư. Máy tắt thì không nhận được tin.", ["Dễ nhất là Telegram hoặc Zalo Bot: tạo bot, dán mã của bot là xong, không cần tên miền.", "Messenger, Instagram, Zalo OA và khung chat website cần tên miền riêng."]],
-  tao: ["Chọn nơi khách nhắn vào, nối, thử rồi cho bot trực."],
+  tao: ["Chọn nơi khách nhắn vào, thử vài câu, nối rồi bật."],
   "so-lieu": ["Khách nhắn nhiều hay ít, đợi bao lâu, câu nào người phải tự xem kỹ."],
 };
 const RIENG = { tao: "bot", "huong-dan": "kenh" }; // trang mở riêng, nằm dưới một thẻ
@@ -130,9 +130,9 @@ async function veHop(than, con) {
     oLoc.replaceChildren(...bay.map(vien(dem)), nutThem); dsThem.replaceChildren(...LOC.filter((x) => !bay.includes(x)).map(vien(dem)));
   }
   veLoc({});
-  const chuaKenh = conTrong("Chưa nối kênh nào nên chưa có tin khách.", h("a", { class: "nut nut-xac-nhan", href: "#/khach/tao" }, bieu("them"), "Tạo chatbot"));
+  const chuaKenh = conTrong("Chưa nối kênh nào nên chưa có tin khách.", h("a", { class: "nut nut-xac-nhan", href: "#/khach/tao" }, bieu("them"), "Nối kênh khách"));
   khung.classList.add("cho"); chuaKenh.hidden = true;
-  // Người của tiệm vào nhầm bộ não riêng: chỉ đường sang nơi đang có khách đợi, thay cho lời mời tạo bot trong sổ riêng
+  // Người của tiệm vào nhầm trợ lý riêng: chỉ đường sang nơi đang có khách đợi, thay cho lời mời tạo bot trong sổ riêng
   let noiKhac = null;
   const xemNoiKhac = () => noiKhac ??= lay(D + "/noi-khac").then(([x]) => x && chuaKenh.replaceChildren(...conTrong(["Khách của tiệm nằm ở ", h("strong", {}, x.ten), `, đang có ${x.cho} người đợi.`], nut("Sang " + x.ten, () => phien.doiNao(x.ma), { kieu: "nut-xac-nhan" })).childNodes), () => {});
   than.append(chuaKenh, khung);
@@ -157,7 +157,7 @@ async function veHop(than, con) {
       const r = await lay(`${D}/cuoc?` + new URLSearchParams({ tim: st.tim, loc: st.loc, kenh: st.kenh, nhan: st.nhan, so: st.so }));
       if (dangNap !== lan) return; // đã hỏi câu mới hơn, câu này về muộn thì bỏ
       dangNap = null; conNua = r.con;
-      const oNut = document.getElementById("dau-nut"); if (r.quan_ly && khung.isConnected && oNut && !oNut.childElementCount) oNut.append(h("a", { class: "nut", href: "#/khach/tao" }, bieu("bot"), "Tạo chatbot"));
+      const oNut = document.getElementById("dau-nut"); if (r.quan_ly && khung.isConnected && oNut && !oNut.childElementCount) oNut.append(h("a", { class: "nut", href: "#/khach/tao" }, bieu("bot"), "Nối kênh khách"));
       const dau = JSON.stringify([r, st.ma, Math.floor(Date.now() / 6e4)]);
       if (dau !== dauDs) {
         dauDs = dau; cacCuoc = r.ds;
@@ -662,7 +662,7 @@ async function veKenh(than, mo) {
     const xong = async (ds) => { if (choBot) for (const m of ds) await goi("PATCH", `${D}/kenh/${m}`, { bot: decodeURIComponent(choBot) }); location.hash = ve_; };
     return than.append(quay, h("section", { class: "the-kinh khoi" }, l ? [h("div", { class: "tb-ten" }, hinhKenh(l), h("h1", { tabindex: "-1" }, "Nối " + l.ten)), ...noi(l, xong, () => { location.hash = ve_; })] : [h("h1", {}, "Khách nhắn vào đâu?"), luoiKenh(r.loai, (x) => "#/khach/kenh/" + x.ma + duoi)]));
   }
-  const ds = h("div", { class: "ds-the kh-luoi" }, r.ds.map((k) => theKenh(k, loai[k.loai], r, lai))), nutTao = r.quan_ly && h("a", { class: "nut nut-xac-nhan", href: "#/khach/tao" }, bieu("them"), "Tạo chatbot");
+  const ds = h("div", { class: "ds-the kh-luoi" }, r.ds.map((k) => theKenh(k, loai[k.loai], r, lai))), nutTao = r.quan_ly && h("a", { class: "nut nut-xac-nhan", href: "#/khach/tao" }, bieu("them"), "Nối kênh khách");
   if (r.ds.length) than.append(dauDs(`${r.ds.length} kênh đã nối`, ds, "Tìm kênh", nutTao), ds); else if (r.quan_ly) than.append(hangDau(h("p", { class: "nho" }, "Chưa nối kênh nào."), nutTao)); else return than.append(conTrong("Chưa nối kênh nào."));
   if (r.quan_ly) { daiDo(than); than.append(h("section", { class: "khoi", "aria-label": "Nối thêm kênh" }, h("h2", { class: "nk-tieu" }, r.ds.length ? "Nối thêm" : "Nối được những nơi này"), luoiKenh(r.loai, (x) => "#/khach/kenh/" + x.ma))); }
   const cho = h("input", { type: "number", min: "1", max: "1440", value: String(r.cho_phut), onchange: async () => { try { await goi("PATCH", D + "/dat", { cho_phut: Number(cho.value) }); bao("Đã lưu."); } catch (e) { baoLoi(e); } }, disabled: !r.quan_ly });
@@ -707,7 +707,7 @@ function theKenh(k, l, r, lai) {
       bot ? h("a", { href: "#/khach/bot/" + bot.ma }, `${bot.ten} trực${bot.che_do === "tat" ? ", đang tắt" : ""}`) : "Chưa có bot trực.")),
     r.quan_ly && congTac(k.bat, "Nhận tin từ " + k.ten, async (bat) => { await goi("PATCH", D_, { bat }); await lai(); }), them),
   k.bat && nhac && h("div", { class: "con-nghi nk-nhac" }, bieu("canh_bao", 16), h("p", {}, nhac[0]), r.quan_ly && nhac[1]),
-  !bot && r.quan_ly && h("div", { class: "hang" }, r.bot.slice(0, 2).map((b) => nut(`Giao cho ${b.ten}`, bam(() => giao(b.ma)), { bt: "bot" })), !r.bot.length && nut("Tạo bot trực kênh này", bam(async () => { await goi("PUT", "/tao-chatbot", { kenh: k.ma }); location.hash = "#/khach/tao"; }), { bt: "bot" })), oDuoi);
+  !bot && r.quan_ly && h("div", { class: "hang" }, r.bot.slice(0, 2).map((b) => nut(`Giao cho ${b.ten}`, bam(() => giao(b.ma)), { bt: "bot" })), !r.bot.length && nut("Soạn sẵn cho kênh này", bam(async () => { await goi("PUT", "/tao-chatbot", { kenh: k.ma }); location.hash = "#/khach/tao"; }), { bt: "bot" })), oDuoi);
 }
 
 // ---------- số liệu ----------
@@ -726,6 +726,6 @@ async function veSoLieu(than) {
   await nap(7);
 }
 
-// Các thẻ khai thêm ở đây để ô tìm nhanh (Ctrl K) ra được; hàng thẻ thì trang này tự vẽ. Thẻ Bot soạn sẵn khai ở bot_khach.js
-const THE_TIM = [["", "Hộp thư", "email", "tin nhắn khách chat inbox trả lời"], ["don", "Đơn và lịch", "viec", "đơn hàng đặt hàng xác nhận lịch hẹn khách"], ["kenh", "Kênh", "lien_ket", "nối telegram zalo oa messenger facebook fanpage instagram whatsapp website nhắn tin"], ["so-lieu", "Số liệu", "do_luong", "thống kê khách nhắn bao nhiêu"], ["tao", "Tạo chatbot", "bot", "lập bot trực fanpage zalo oa messenger soạn sẵn câu trả lời"]];
+// Các thẻ khai thêm ở đây để ô tìm nhanh (Ctrl K) ra được; hàng thẻ thì trang này tự vẽ. Thẻ Cách trả lời khai ở bot_khach.js
+const THE_TIM = [["", "Hộp thư", "email", "tin nhắn khách chat inbox trả lời"], ["don", "Đơn và lịch", "viec", "đơn hàng đặt hàng xác nhận lịch hẹn khách"], ["kenh", "Kênh", "lien_ket", "nối telegram zalo oa messenger facebook fanpage instagram whatsapp website nhắn tin"], ["so-lieu", "Số liệu", "do_luong", "thống kê khách nhắn bao nhiêu"], ["tao", "Nối kênh khách", "bot", "tạo chatbot lập bot trực fanpage zalo oa messenger soạn sẵn câu trả lời"]];
 export const trang = [...THE_TIM.map(([m, ten, bt, tu], i) => ({ ma: "khach/" + m, ten, bt, tu, ta: TA[m][0], trong: "khach", thu: i })), { ma: "khach", ten: "Khách", bt: "khach", nhom: "lam", thu: 5, rong: true, tuThe: true, ve }];

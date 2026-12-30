@@ -19,7 +19,7 @@ BO_QUA = {".git", "node_modules", "__pycache__", ".venv"}
 goc = Path(".")
 _da_nang: dict[str, list[sqlite3.Connection]] = {}  # sổ đã nâng cấp, kèm các kết nối đang rảnh. Mở kết nối mới tốn gấp mấy lần một câu đọc
 _khoa_nang = threading.Lock()
-_da_bo: set[str] = set()  # bộ não vừa bỏ hẳn: nơi còn cầm danh sách cũ thì không mở lại được sổ, kẻo giữ thư mục đang dời đi hay đẻ ra một bộ não trống
+_da_bo: set[str] = set()  # trợ lý vừa bỏ hẳn: nơi còn cầm danh sách cũ thì không mở lại được sổ, kẻo giữ thư mục đang dời đi hay đẻ ra một trợ lý trống
 
 NANG_HE_THONG = [
     """
@@ -30,7 +30,7 @@ NANG_HE_THONG = [
     CREATE TABLE vai(nguoi TEXT NOT NULL REFERENCES nguoi(ma) ON DELETE CASCADE, bo_nao TEXT NOT NULL REFERENCES bo_nao(ma),
         vai TEXT NOT NULL, PRIMARY KEY(nguoi, bo_nao));
     """,
-    # 24/12/2026, đợt 4: nhiều bộ não. thu: thứ tự của riêng từng người, số nhỏ đứng trước, đứng đầu là mặc định. xoa_luc: đang ở thùng rác
+    # 24/12/2026, đợt 4: nhiều trợ lý. thu: thứ tự của riêng từng người, số nhỏ đứng trước, đứng đầu là mặc định. xoa_luc: đang ở thùng rác
     """
     ALTER TABLE bo_nao ADD COLUMN thu_muc TEXT NOT NULL DEFAULT '';
     ALTER TABLE bo_nao ADD COLUMN xoa_luc TEXT NOT NULL DEFAULT '';
@@ -38,7 +38,7 @@ NANG_HE_THONG = [
     """,
     # 25/12/2026, vòng 8: Zero gọi người này là gì, như "anh", "chị", "cô". Trống là chưa chọn
     "ALTER TABLE nguoi ADD COLUMN goi TEXT NOT NULL DEFAULT '';",
-    # 30/12/2026: mỗi bộ não là một trợ lý. loai: "nha" làm việc với người trong nhà, "khach" trả lời người ngoài. hinh, mau: con vật và màu của nó, trống là linh vật của người đang xem (chỗ đầu tiên của mỗi người)
+    # 30/12/2026: mỗi dòng là một trợ lý. loai: "nha" làm việc với người trong nhà, "khach" trả lời người ngoài. hinh, mau: con vật và màu của nó, trống là linh vật của người đang xem (chỗ đầu tiên của mỗi người)
     """
     ALTER TABLE bo_nao ADD COLUMN loai TEXT NOT NULL DEFAULT 'nha';
     ALTER TABLE bo_nao ADD COLUMN hinh TEXT NOT NULL DEFAULT '';
@@ -307,14 +307,14 @@ def _duong(bo_nao: str) -> Path:
     if not bo_nao:
         return goc / "he_thong.db"
     if not re.fullmatch(r"[0-9a-z]+", bo_nao):
-        raise ValueError(f"mã bộ não không hợp lệ: {bo_nao!r}")
+        raise ValueError(f"mã trợ lý không hợp lệ: {bo_nao!r}")
     return goc / "bo_nao" / bo_nao / "so.db"
 
 
 def _nang(duong: Path, bo_nao: str) -> None:
     with _khoa_nang:
         if bo_nao in _da_bo:
-            raise Loi("Không có bộ não này.", ma=404)
+            raise Loi("Không có trợ lý này.", ma=404)
         if str(duong) in _da_nang and duong.exists():
             return
         duong.parent.mkdir(parents=True, exist_ok=True)
@@ -392,7 +392,7 @@ def sua(bo_nao: str, bang: str, ma: str, **cot) -> int:
 
 
 def bo_han(bo_nao: str, den: Path) -> None:
-    """Dời cả thư mục của một bộ não ra khỏi chỗ dùng."""
+    """Dời cả thư mục của một trợ lý ra khỏi chỗ dùng."""
     with _khoa_nang:
         _da_bo.add(bo_nao)
     dong(bo_nao)
@@ -404,7 +404,7 @@ def bo_han(bo_nao: str, den: Path) -> None:
 
 
 def thay_so(ds: dict[str, Path | None]) -> None:
-    """Thay sổ của từng bộ não (trống là sổ chung) bằng tệp khác lúc khôi phục, `None` là bỏ hẳn sổ đó. Trong lúc thay không nơi nào mở được sổ mới, nơi đang đọc dở thì đợi nó xong.
+    """Thay sổ của từng trợ lý (trống là sổ chung) bằng tệp khác lúc khôi phục, `None` là bỏ hẳn sổ đó. Trong lúc thay không nơi nào mở được sổ mới, nơi đang đọc dở thì đợi nó xong.
     Có chương trình khác giữ một sổ thì chưa sổ nào bị thay."""
     with _khoa_nang:
         for bo_nao in ds:

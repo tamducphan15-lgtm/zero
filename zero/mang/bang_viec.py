@@ -1,4 +1,4 @@
-"""Một trang cho mọi thứ chạy phía sau: cần người, đang chạy, sắp tới, gợi ý, đã xong. Kèm công tắc "Zero tự làm việc nền" của từng bộ não.
+"""Một trang cho mọi thứ chạy phía sau: cần người, đang chạy, sắp tới, gợi ý, đã xong. Kèm công tắc "Zero tự làm việc nền" của từng trợ lý.
 
 Sổ gốc vẫn là `viec`, `lan_chay`, `the`, `qt_buoc`; ở đây chỉ giữ thêm công tắc, gợi ý, và vì sao một lần chạy bắt đầu."""
 import json
@@ -49,7 +49,7 @@ def loi_cong_tac(bo_nao: str, v: dict) -> str:
     if v["kieu"] != "lam":
         return ""
     if dang_tat(bo_nao):
-        return " Việc này CHƯA chạy và sẽ nằm đợi, vì công tắc \"Zero tự làm việc nền\" của bộ não này đang Tắt. Nói rõ điều đó, và chỉ chỗ bật lại ở đầu [trang Việc](#/viec)."
+        return " Việc này CHƯA chạy và sẽ nằm đợi, vì công tắc \"Zero tự làm việc nền\" của trợ lý này đang Tắt. Nói rõ điều đó, và chỉ chỗ bật lại ở đầu [trang Việc](#/viec)."
     if chi_goi_y(bo_nao, v):
         return " Công tắc \"Zero tự làm việc nền\" đang ở Chỉ xem, nên tới giờ việc này chỉ thành một gợi ý để bấm chứ không tự làm. Nói rõ điều đó."
     return ""
@@ -240,7 +240,7 @@ def cac_lan(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 def tep_ghi(bo_nao: str, t: dict) -> list[str]:
-    """Các tệp trong bộ não mà lần chạy này đã ghi và nay còn đó."""
+    """Các tệp trong trợ lý mà lần chạy này đã ghi và nay còn đó."""
     goc, ra = kho.thu_muc_tep(bo_nao).resolve(), {}
     for x in json.loads(t["cac_buoc"]):
         if x["trang_thai"] == "xong" and x["ten"].removeprefix("mcp__zero__") in ("write_file", "edit_file", "edit_sheet", "write_doc"):
@@ -270,7 +270,7 @@ async def doi_che_do(che: str = can(), n: dict = Depends(ai), b: str = Depends(b
     if che not in CHE_DO:
         raise Loi("Công tắc chỉ có Tắt, Chỉ xem hoặc Tự làm.")
     if not la_quan_ly(b, n):
-        raise Loi("Chỉ Quản lý của bộ não này đổi được công tắc.", ma=403)
+        raise Loi("Chỉ Quản lý của trợ lý này đổi được công tắc.", ma=403)
     kho.ghi(b, "INSERT INTO bv_dat(ten, gia) VALUES('che_do', ?) ON CONFLICT(ten) DO UPDATE SET gia=excluded.gia", che)
     nhat_ky.ghi(b, "Đổi công tắc việc nền", CHE_DO[che])
     return {"che_do": che}

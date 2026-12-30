@@ -1,5 +1,5 @@
 // Khung cắm phía trang. Mỗi mảng là một tệp web/js/mang/<ten>.js, xuất những thứ nó góp, đều không bắt buộc:
-//   trang   = [{ ma, ten, bt, nhom, thu, ve(goc, con) }]  trang mới trên thanh bên; nhom: "lam" (bày thẳng) | "nao" | "nang" (hai nhóm gập Bộ não, Năng lực) | "may" (thực đơn của thẻ người dùng); thu: số nhỏ đứng trước.
+//   trang   = [{ ma, ten, bt, nhom, thu, ve(goc, con) }]  trang mới trên thanh bên; nhom: "lam" (bày thẳng) | "nao" | "nang" (hai nhóm gập Trợ lý, Năng lực) | "may" (thực đơn của thẻ người dùng); thu: số nhỏ đứng trước.
 //             `trong`: mã trang khác thay cho nhom, khi đó trang này là một thẻ ở đầu trang kia, thanh bên không dài thêm. `an`: chỉ mở bằng địa chỉ, không hiện ở đâu; kèm `timRa` thì Ctrl K vẫn tìm ra. `tuThe`: trang mẹ tự vẽ hàng thẻ của mình, kể cả cho các trang con
 //             `ta`: một câu, tối đa khoảng 90 chữ cái, nói trang để làm gì và khác trang hàng xóm ở đâu. Khung để nó sau nút (i) cạnh tên trang. Trang mẹ khai `tuThe` thì tự lo. Có `con` là đang mở riêng một mục: đầu trang chỉ còn đường về danh sách. `taCaCon`: `con` chỉ là chỗ cần xem ngay trong đúng trang đó nên đầu trang giữ nguyên; `dsCon`: [mã] những `con` như vậy khi các `con` khác vẫn là một mục
 //             `cach`: ["bước 1", "bước 2"], cách bắt đầu, nằm cùng chỗ sau nút (i). Trang còn trống thì chỉ một dòng kèm một nút: conTrong(chu, nut) ở dom.js
@@ -11,14 +11,14 @@
 //   khoiTin = (tin, khung) => phần tử hoặc null            khối có việc phải làm, đứng cuối câu trả lời ngay từ lúc `l.ke` gửi tới, không đợi viết xong. Trả về đúng phần tử cũ ở lần gọi sau thì chữ đang gõ trong đó còn nguyên
 //   oSoan   = (soan) => phần tử hoặc null                  nút thêm ở ô soạn, đứng cạnh nút gửi; việc ít dùng thì soan.mucThem.push([hình, tên, việc]) để nằm trong thực đơn dấu cộng
 //   lenh    = [{ ma, ten, goi, chay(soan, chu, tep) }]     lệnh gõ bằng dấu / ở ô soạn; `goi` là lời gợi phần gõ sau, không có thì chọn là chạy luôn. tep: tệp đang đính, chỉ khi có nhanTep
-//   moTep   = (duong) => hứa                             mở một tệp của bộ não ngay trên trang; không mảng nào khai thì tệp mở ở thẻ mới
+//   moTep   = (duong) => hứa                             mở một tệp của trợ lý ngay trên trang; không mảng nào khai thì tệp mở ở thẻ mới
 //   kemGui  = () => ({ ten: du }) hoặc hứa của nó         gửi kèm mỗi câu hỏi; phía máy chủ nằm ở json.loads(l.hoi["vet"])["trang"]
 //   viecTep = (tep) => [hình, tên, việc] hoặc null       dòng thêm trong bảng "Tuỳ chọn cho tệp này" của tệp đang xem
 //   viecCuoc = (cuoc) => [hình, tên, việc] hoặc null     dòng thêm trong thực đơn của một cuộc, ở thanh bên và ở tên cuộc; cũng là nút ở góc phải đầu cuộc
 //   dauTep  = (tep, napLai) => phần tử hoặc null          khối hiện trên một tệp đang xem, và trên trang Tài liệu (tep.kieu là "thu_muc")
 //   duoiTep = (tep) => phần tử hoặc null                  khối hiện dưới một tệp đang xem, tep là thứ GET /api/tep/mo trả về
 //   nutChuong = (b) => phần tử hoặc null                 nút làm ngay tại chỗ ở một dòng của chuông và ở thông báo nổi của nó
-//   roiNao  = () => hứa                                   chạy xong mới đổi sang bộ não khác: lưu nốt phần đang gõ, buông thứ của bộ não cũ
+//   roiNao  = () => hứa                                   chạy xong mới đổi sang trợ lý khác: lưu nốt phần đang gõ, buông thứ của trợ lý cũ
 // Bốn điều khung lo sẵn cho mọi mảng:
 //   ô điền sai  báo bằng tiếng Việt ngay dưới ô, kể cả biểu mẫu tự gọi reportValidity(). Muốn lời riêng thì đặt data-loi="..." trên ô
 //   data-moi    đặt data-moi="<số>" lên liên kết thanh bên của trang (.muc[href="#/<ma>"]) khi có thứ mới chưa xem, bỏ thuộc tính khi hết: khung vẽ số đó cạnh tên trang, nhóm đang gập thì tên nhóm mang tổng

@@ -62,7 +62,7 @@ def test_ten_model_canh_nut_gui_doi_rieng_cho_cuoc_nay(p):  # noqa: F811
     m = p.locator(".soan-model")
     m.click()
     don = p.get_by_role("menu", name="Model cho cuộc này")
-    expect(don.get_by_role("menuitemradio", name="Theo bộ não")).to_have_attribute("aria-checked", "true")
+    expect(don.get_by_role("menuitemradio", name="Theo trợ lý")).to_have_attribute("aria-checked", "true")
     chon = don.get_by_role("menuitemradio").nth(1)
     ten = chon.locator("span").first.evaluate("e => e.firstChild.textContent")
     chon.click()

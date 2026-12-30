@@ -372,7 +372,7 @@ def dat_khoi_dong(bat: bool = can(), n: dict = Depends(chi_chu)):
 @app.post("/api/tep")
 def gui_tep(tep: UploadFile, b: str = Depends(bo)):
     if (tep.size or 0) > TRAN_TEP:
-        raise Loi("Tệp lớn hơn 50 MB.", "Chép thẳng tệp vào thư mục của bộ não rồi nói tên cho Zero.", 413)
+        raise Loi("Tệp lớn hơn 50 MB.", "Chép thẳng tệp vào thư mục của trợ lý rồi nói tên cho Zero.", 413)
     dich = luot.cho_tep(b, tep.filename or "")
     with open(dich, "wb") as f:
         while khuc := tep.file.read(1024 * 1024):

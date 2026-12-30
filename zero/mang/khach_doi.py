@@ -16,7 +16,7 @@ from . import bot_khach, khach
 TRAN = 12  # số thẻ mở sẵn, đông hơn thì trang mời bày thêm
 DOI = 12.0  # giây: lâu nhất Zero đợi các lời soạn xong để kể được ai còn vướng gì. Một câu thường 4 giây
 CUNG_LUC = 4
-_soan: dict[tuple[str, str], asyncio.Task] = {}  # (bộ não, cuộc) → đang nhờ soạn sẵn cho thẻ
+_soan: dict[tuple[str, str], asyncio.Task] = {}  # (trợ lý, cuộc) → đang nhờ soạn sẵn cho thẻ
 _luot = asyncio.Semaphore(CUNG_LUC)
 
 _AI = r"(?:khách|khach)"

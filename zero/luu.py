@@ -1,4 +1,4 @@
-"""Kho sao lưu: chụp trọn dữ liệu của Zero, giữ theo tầng, mở lại thử, khôi phục một bộ não hay cả máy. Bản để ở nơi khác thì mã hoá.
+"""Kho sao lưu: chụp trọn dữ liệu của Zero, giữ theo tầng, mở lại thử, khôi phục một trợ lý hay cả máy. Bản để ở nơi khác thì mã hoá.
 
 Một kho là một thư mục: `khoi/` giữ nội dung tệp theo dấu sha256 nên tệp không đổi chỉ nằm đó một lần, `ban/` giữ danh sách tệp của từng lần chụp. Kho mã hoá y hệt, chỉ khác là nội dung, danh sách và cả tên khối đều không đọc được khi
 không có mật khẩu. Khôi phục đọc ra và so dấu xong hết rồi mới đụng tới dữ liệu đang dùng."""
@@ -185,7 +185,7 @@ def _nguon(chi_so: bool) -> Iterator[tuple[str, Path, bool]]:
 
 
 def _nao_ngoai() -> list[dict]:
-    """Bộ não mở từ một thư mục có sẵn trên máy."""
+    """Trợ lý mở từ một thư mục có sẵn trên máy."""
     return [b for b in kho.doc("", "SELECT ma, thu_muc FROM bo_nao WHERE thu_muc<>''") if not Path(b["thu_muc"]).is_relative_to(kho.goc)]  # thư mục trợ lý nằm trong thư mục dữ liệu, đã có trong bản chụp rồi
 
 
@@ -319,19 +319,19 @@ def thu_mo(k: KhoLuu, ten: str) -> dict:
 
 # ---------- khôi phục ----------
 def khoi_phuc(k: KhoLuu, ten: str, bo_nao: str = "") -> dict:
-    """Đưa một bộ não, hay cả máy khi `bo_nao` trống, về đúng một bản. Lúc này được chụp lại trước. Trả về {truoc, ghi, bo}.
+    """Đưa một trợ lý, hay cả máy khi `bo_nao` trống, về đúng một bản. Lúc này được chụp lại trước. Trả về {truoc, ghi, bo}.
     Chỉ tệp khác nhau mới bị ghi, tệp có sau bản đó bị bỏ. Tệp không vào được bản chụp trước khi khôi phục thì không bao giờ bị bỏ."""
     with khoa_kho:
         d = k.lay(ten)
         if bo_nao and f"bo_nao/{bo_nao}/so.db" not in d["tep"]:
-            raise Loi("Bản sao lưu này không có bộ não đó.", ma=404)
+            raise Loi("Bản sao lưu này không có trợ lý đó.", ma=404)
         if bo_nao and any(b["ma"] == bo_nao and not Path(b["thu_muc"]).is_dir() for b in _nao_ngoai()):
-            raise Loi("Không thấy thư mục có sẵn của bộ não này.", "Cắm lại ổ đĩa rồi khôi phục.", 409)
+            raise Loi("Không thấy thư mục có sẵn của trợ lý này.", "Cắm lại ổ đĩa rồi khôi phục.", 409)
         truoc = chup("truoc_khoi_phuc")
         cu = trong_may().lay(truoc["ten"])["tep"]
-        tl = next((f"tro-ly/{p.parent.name}/cong-viec/" for b in d["bo_nao"] if b["ma"] == bo_nao and (p := Path(b["thu_muc"])).parent.parent.name == "tro-ly"), "") if bo_nao else ""  # tài liệu của bộ não này nằm trong thư mục trợ lý
+        tl = next((f"tro-ly/{p.parent.name}/cong-viec/" for b in d["bo_nao"] if b["ma"] == bo_nao and (p := Path(b["thu_muc"])).parent.parent.name == "tro-ly"), "") if bo_nao else ""  # tài liệu của trợ lý này nằm trong thư mục trợ lý
         nay = kho.mot("", "SELECT thu_muc FROM bo_nao WHERE ma=?", bo_nao) if tl else None
-        tl_nay = f"{Path(nay['thu_muc']).relative_to(kho.goc).as_posix()}/" if nay and nay["thu_muc"] and Path(nay["thu_muc"]).is_relative_to(kho.goc) else f"bo_nao/{bo_nao}/tep/"  # đã tắt cách mới, hay sang máy khác: tệp về chỗ bộ não đang mở
+        tl_nay = f"{Path(nay['thu_muc']).relative_to(kho.goc).as_posix()}/" if nay and nay["thu_muc"] and Path(nay["thu_muc"]).is_relative_to(kho.goc) else f"bo_nao/{bo_nao}/tep/"  # đã tắt cách mới, hay sang máy khác: tệp về chỗ trợ lý đang mở
         cua = (lambda t: t.startswith((f"bo_nao/{bo_nao}/", f"ngoai/{bo_nao}/", *([tl] if tl else [])))) if bo_nao else (lambda t: True)
         so_gui = lambda t: bool(re.match(r"tro-ly/[^/]+/canh-giu/", t)) and (kho.goc / "/".join(t.split("/")[:3]) / "so.jsonl").is_file()  # sổ đã gửi chỉ dài ra: lùi về bản cũ thì thư đã gửi thành chưa gửi, rồi gửi hai lần
         noi = {b["ma"]: Path(b["thu_muc"]) for b in [*d["bo_nao"], *kho.doc("", "SELECT ma, thu_muc FROM bo_nao")] if b["thu_muc"] and Path(b["thu_muc"]).is_dir()}
@@ -358,7 +358,7 @@ def khoi_phuc(k: KhoLuu, ten: str, bo_nao: str = "") -> dict:
             if bo_nao and "he_thong.db" in d["tep"]:
                 k.ra_tep(d["tep"]["he_thong.db"][0], cho / "he_thong", 0)
                 _nhan_bo_nao(cho / "he_thong", bo_nao)
-                for t in d["tep"]:  # sang máy mới: khoá ứng dụng của bộ não này do chìa của các máy cũ giữ
+                for t in d["tep"]:  # sang máy mới: khoá ứng dụng của trợ lý này do chìa của các máy cũ giữ
                     if t == "khoa.bin" or t.startswith("khoa-cu/"):
                         k.ra_tep(d["tep"][t][0], cho / "chia", 0)
                         khoa_ung_dung.nhan_chia((cho / "chia").read_bytes())
@@ -370,7 +370,7 @@ def khoi_phuc(k: KhoLuu, ten: str, bo_nao: str = "") -> dict:
                 if not la_so(t):
                     that(t).parent.mkdir(parents=True, exist_ok=True)
                     _dua(p, _mo_ghi(that(t)))
-            for t in cu if not bo_nao else []:  # bộ não tạo sau bản này
+            for t in cu if not bo_nao else []:  # trợ lý tạo sau bản này
                 if la_so(t) and t not in d["tep"]:
                     kho.thay_so({t.split("/")[1]: None})
             bo = [] if d["chi_so"] else [t for t in cu if cua(t) and not so_gui(t) and t not in d["tep"] and not la_so(t) and t != "khoa.bin"]
@@ -389,7 +389,7 @@ def _mo_ghi(p: Path) -> Path:
 
 
 def _dua(tu: Path, den: Path) -> None:
-    """Đổi chỗ một nhát. Bộ não ở ổ khác thì chép sang cạnh chỗ đến trước."""
+    """Đổi chỗ một nhát. Trợ lý ở ổ khác thì chép sang cạnh chỗ đến trước."""
     if tu.drive.lower() == den.drive.lower():
         return kho.doi_cho(tu, den, cho=5)
     ben = den.with_name(f"~${kho.ma_moi()}")
@@ -419,7 +419,7 @@ def _truoc_khi_dung(p: Path, t: str, noi: dict[str, Path]) -> None:
 
 
 def _nhan_bo_nao(he_thong: Path, ma: str) -> None:
-    """Bộ não đã bị xoá hẳn hay đang ở thùng rác thì có lại trong danh sách, kèm những người còn đó."""
+    """Trợ lý đã bị xoá hẳn hay đang ở thùng rác thì có lại trong danh sách, kèm những người còn đó."""
     if kho.ghi("", "UPDATE bo_nao SET xoa_luc='' WHERE ma=?", ma):
         return
     with closing(sqlite3.connect(he_thong)) as con:
@@ -431,7 +431,7 @@ def _nhan_bo_nao(he_thong: Path, ma: str) -> None:
         if kho.mot("", "SELECT 1 FROM nguoi WHERE ma=?", n):
             kho.ghi("", "INSERT INTO vai(nguoi, bo_nao, vai) VALUES(?,?,?)", n, ma, v)
     if not kho.mot("", "SELECT 1 FROM vai WHERE bo_nao=?", ma) and (chu := kho.mot("", "SELECT ma FROM nguoi WHERE la_chu=1")):
-        kho.ghi("", "INSERT INTO vai(nguoi, bo_nao, vai) VALUES(?,?,'quan_ly')", chu["ma"], ma)  # máy mới, người của máy cũ không có ở đây: Chủ nhận, không thì chẳng ai thấy bộ não này
+        kho.ghi("", "INSERT INTO vai(nguoi, bo_nao, vai) VALUES(?,?,'quan_ly')", chu["ma"], ma)  # máy mới, người của máy cũ không có ở đây: Chủ nhận, không thì chẳng ai thấy trợ lý này
 
 
 def tra_so(ten: str) -> None:

@@ -4,10 +4,10 @@ import { diaChiTep, moTep, tenTep, laAnh, lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
 import { xepDuoc, veKhoiRieng, nutXemHtml } from "./the-hien.js";
 
-// `thay`: chỗ thử tiếp khi `duong` không có, vì liên kết trong ghi chú có khi tính từ gốc bộ não
+// `thay`: chỗ thử tiếp khi `duong` không có, vì liên kết trong ghi chú có khi tính từ gốc trợ lý
 const mo = (duong, thay) => (gop.moTep[0] || moTep)(duong, thay).catch(baoLoi);
 let nguon_ = false; // đang vẽ câu trả lời trong chat: tên ghi chú là nguồn, vẽ thành viên nhỏ có hình quyển sách, không lẫn vào lời
-let nen = ""; // thư mục của ghi chú đang vẽ; trống là chữ trong chat, đường dẫn tính từ gốc bộ não
+let nen = ""; // thư mục của ghi chú đang vẽ; trống là chữ trong chat, đường dẫn tính từ gốc trợ lý
 const tuNen = (dia) => dia.split(/[\\/]/).reduce((ra, p) => (p === ".." ? ra.slice(0, -1) : p && p !== "." ? [...ra, p] : ra), nen.split("/").filter(Boolean)).join("/");
 
 // ---------- trong một dòng ----------
@@ -43,7 +43,7 @@ function trongDong(chu) {
       ra.push(ngoai(dia, dia));
       cuoi -= m[0].length - m[0].indexOf(dia) - dia.length;
       if (m[0].startsWith("<") && chu[cuoi] === ">") cuoi++;
-    } else if (m[15]) ra.push(m[14] && laAnh(m[15].trim()) ? anhTheoTen(m[15].trim()) : noiWiki(m[15].trim(), m[16]?.trim()));
+    } else if (m[15]) ra.push(m[14] && laAnh(m[15].trim()) ? anhTheoTen(m[15].trim()) : noiTen(m[15].trim(), m[16]?.trim()));
     else ra.push(h("br"));
   }
   if (cuoi < chu.length) ra.push(lienTien(chu.slice(cuoi)));
@@ -51,7 +51,7 @@ function trongDong(chu) {
 }
 
 // [[tên]] trong ghi chú cũ: mở trang Tài liệu, tìm sẵn tên đó
-export const noiWiki = (ten, nhan) => phien.chung ? h("span", {}, nhan || ten) : h("a", { class: "noi-wiki", href: "#/tep?tim=" + encodeURIComponent(ten.replace(/#.*/, "") || ten), "data-ten": ten }, nguon_ && bieu("wiki", 12), nhan || ten.replace(/#\^?/, ", "));
+export const noiTen = (ten, nhan) => phien.chung ? h("span", {}, nhan || ten) : h("a", { class: "noi-ten", href: "#/tep?tim=" + encodeURIComponent(ten.replace(/#.*/, "") || ten), "data-ten": ten }, nguon_ && bieu("ghi_chu_tep", 12), nhan || ten.replace(/#\^?/, ", "));
 
 function anhTheoTen(ten) { // chỉ ghi tên ảnh, không ghi nó nằm ở đâu
   const o = h("span", {});

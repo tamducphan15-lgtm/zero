@@ -1,4 +1,4 @@
-"""Bot khách ở bộ não chạy trên thư mục trợ lý: đọc nguồn và theo quy định của một việc, sửa bảng giá bằng Excel thì câu kế đúng giá mới, điều vừa dạy nằm trong tệp của việc."""
+"""Bot khách ở trợ lý chạy trên thư mục trợ lý: đọc nguồn và theo quy định của một việc, sửa bảng giá bằng Excel thì câu kế đúng giá mới, điều vừa dạy nằm trong tệp của việc."""
 import json
 
 import openpyxl

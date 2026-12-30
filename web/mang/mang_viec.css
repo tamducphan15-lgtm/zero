@@ -35,3 +35,5 @@
 .mv-gui dd { margin: 0; overflow-wrap: anywhere; }
 .mv-so { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; overflow-wrap: anywhere; }
 .mv-so .nho { margin-left: 8px; }
+.qd-dong.tat strong { color: var(--chu-mo); }
+.ud-dau > div > .hang + :is(h1, h2) { margin-top: var(--space-6); }

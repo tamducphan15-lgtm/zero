@@ -24,7 +24,7 @@ export const loiDaNoi = (k) => (k.muc === "hoi" ? `Đã nối ${k.ten}, đang �
 
 const chon = (nhan, ten, ds, dang, doi) => h("div", { class: "chon-tong", role: "radiogroup", "aria-label": nhan }, ds.map(([ma, chu]) => h("label", {}, h("input", { type: "radio", name: ten, value: ma, checked: ma === dang, onchange: () => doi(ma) }), h("span", {}, chu))));
 
-const cacAi = new Map(); // (bộ não) → những người dùng được, nhớ một phút: thẻ vẽ lại sau mỗi cú bấm thì danh sách có ngay, không chớp, con trỏ không rơi mất
+const cacAi = new Map(); // (trợ lý) → những người dùng được, nhớ một phút: thẻ vẽ lại sau mỗi cú bấm thì danh sách có ngay, không chớp, con trỏ không rơi mất
 const layAi = async () => { const b = phien.boNao; if (!cacAi.has(b)) { cacAi.set(b, await lay("/ket-noi/ai")); setTimeout(() => cacAi.delete(b), 60000); } return cacAi.get(b); };
 
 // Đi bằng phím thì mũi tên đổi nấc và lưu luôn: nới rộng hơn thì nói ra và cho lấy lại, kể cả những việc đã bỏ hỏi ở nấc cũ

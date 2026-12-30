@@ -1,4 +1,4 @@
-"""Sao lưu (câu 62): mỗi đêm chụp một bản trong máy và chép một bản mã hoá ra thư mục người chọn, mỗi tuần mở lại thử, khôi phục một bộ não hay cả máy bằng nút. Phần chụp, giữ, khôi phục ở `zero/luu.py`."""
+"""Sao lưu (câu 62): mỗi đêm chụp một bản trong máy và chép một bản mã hoá ra thư mục người chọn, mỗi tuần mở lại thử, khôi phục một trợ lý hay cả máy bằng nút. Phần chụp, giữ, khôi phục ở `zero/luu.py`."""
 import asyncio
 import json
 from datetime import datetime, timedelta

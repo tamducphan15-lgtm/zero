@@ -20,7 +20,7 @@ from ..loi import Loi
 
 GOI = "https://git.javisos.com/javis-zalo/archive/v1.16.0.tar.gz"
 NHIP, HAN_QR = 2.0, 180
-_dang_nhap: dict[str, dict] = {}  # bộ não: lần quét mã đang chạy {trang_thai, qr, loi, nha, viec}
+_dang_nhap: dict[str, dict] = {}  # trợ lý: lần quét mã đang chạy {trang_thai, qr, loi, nha, viec}
 _song: dict[str, ClientSession] = {}  # kênh: phiên đang mở, để gửi tin đi cùng đường với chỗ nghe
 
 
@@ -171,7 +171,7 @@ def luu(b: str, ma: str, ten: str, nha: str) -> str:
     """Quét lại đúng nick cũ thì thay phiên, các cuộc chat cũ còn nguyên."""
     for khac in kho.moi_bo_nao():
         if khac != b and kho.mot(khac, "SELECT 1 FROM kh_kenh WHERE loai='zalo' AND ngoai=? AND xoa=0", ma):
-            raise Loi("Nick này đang nối ở bộ não khác.", "Gỡ ở bộ não kia trước.", 409)
+            raise Loi("Nick này đang nối ở trợ lý khác.", "Gỡ ở trợ lý kia trước.", 409)
     cu = kho.mot(b, "SELECT * FROM kh_kenh WHERE loai='zalo' AND ngoai=? ORDER BY xoa LIMIT 1", ma)
     cot = {"ten": ten[:80], "bi_mat": khoa.ma_hoa({"nha": nha}), "bat": 1, "xoa": 0, "trang_thai": "tot", "loi": "", "cach_sua": ""}
     k = cu["ma"] if cu else kho.ma_moi()

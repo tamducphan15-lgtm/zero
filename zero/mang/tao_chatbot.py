@@ -11,7 +11,7 @@ from ..nguoi import la_quan_ly
 from . import bot_khach, khach, viec_khach
 
 router = APIRouter(prefix="/api/tao-chatbot")
-# Đang làm dở tới đâu, một bản cho cả bộ não, ở kh_dat: {loai, kenh, kenh_them, bot, lap, dien, tep, thu}. lap: bot do chính mạch này lập. kenh_them: các Trang nối cùng lúc, cùng về bot đó. dien: các ô về tiệm. tep: tệp Zero đã viết từ các ô đó.
+# Đang làm dở tới đâu, một bản cho cả trợ lý, ở kh_dat: {loai, kenh, kenh_them, bot, lap, dien, tep, thu}. lap: bot do chính mạch này lập. kenh_them: các Trang nối cùng lúc, cùng về bot đó. dien: các ô về tiệm. tep: tệp Zero đã viết từ các ô đó.
 O_TIEM = (("ban", "Bảng giá"), ("gio", "Giờ mở cửa"), ("dia_chi", "Địa chỉ"), ("giao", "Giao hàng"), ("khac", "Khách hay hỏi gì nữa"))
 
 
@@ -126,14 +126,11 @@ async def _xong_tao(b: str = Depends(bo)):
     return {"bot": r["bot"], "kenh": r["kenh"]}
 
 
-# ---------- điền hộ ----------
-
-
 def _ten_shop(b: str) -> str:
     return (kho.mot(b, "SELECT dat ->> '$.shop' shop FROM bk_bot WHERE xoa=0 ORDER BY rowid LIMIT 1") or kho.mot("", "SELECT ten shop FROM bo_nao WHERE ma=?", b))["shop"]
 
 
 @router.get("/dien-ho", dependencies=[Depends(quan)])
 def _dien_ho(b: str = Depends(bo)):
-    """Tên tiệm để sẵn. Bot đọc thẳng tài liệu của việc nên không có gì phải chép sang ô."""
-    return {"shop": _ten_shop(b), "o": {}, "bo": {}, "lech": []}
+    """Tên tiệm để sẵn trong ô. Giá, giờ mở cửa thì bot đọc thẳng ở tài liệu của việc."""
+    return {"shop": _ten_shop(b)}

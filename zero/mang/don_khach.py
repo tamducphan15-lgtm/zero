@@ -50,9 +50,9 @@ _CUM_XA_GIAO = re.compile(r"\b(?:(?:một|1) (?:chút|xíu|lát|tí)(?: xíu| th
 _XA_GIAO = set("dạ em mình anh chị bạn cô chú bác quý khách ạ nha nhé nhá nhe nè ơi à xin chào cảm cám ơn lỗi rất nhiều bên tiệm shop quán đợi chờ giúp chúc vui vẻ".split())
 _UNG = set("vâng dạ được ok oke okie okê ừ ừm rồi đồng ý nhất trí ghi nhận biết hiểu".split())  # nhận lời trơn: nhận điều gì thì nằm ở tin ngay trước
 router = APIRouter(prefix="/api/don-khach")
-_vua_doc: dict[tuple[str, str], tuple[tuple, asyncio.Task]] = {}  # (bộ não, cuộc) → câu vừa đọc, của ai, tin khách nó trả lời, và kết quả: Zero soạn xong là đọc luôn, bấm Gửi đúng câu đó thì khỏi đọc lại
-_dang_doc: dict[tuple[str, str], dict] = {}  # (bộ não, khách) → {so: mấy câu đang được so, hong: có câu nào không so được, khach: chỉ là tin khách nhắn, tiệm chưa gõ câu nào, don: các đơn đợi kết quả}
-_xem_don: dict[tuple[str, str], float] = {}  # (bộ não, người) → lần cuối trang Đơn và lịch của họ hỏi danh sách
+_vua_doc: dict[tuple[str, str], tuple[tuple, asyncio.Task]] = {}  # (trợ lý, cuộc) → câu vừa đọc, của ai, tin khách nó trả lời, và kết quả: Zero soạn xong là đọc luôn, bấm Gửi đúng câu đó thì khỏi đọc lại
+_dang_doc: dict[tuple[str, str], dict] = {}  # (trợ lý, khách) → {so: mấy câu đang được so, hong: có câu nào không so được, khach: chỉ là tin khách nhắn, tiệm chưa gõ câu nào, don: các đơn đợi kết quả}
+_xem_don: dict[tuple[str, str], float] = {}  # (trợ lý, người) → lần cuối trang Đơn và lịch của họ hỏi danh sách
 
 
 def lay(b: str, ma: str) -> dict:

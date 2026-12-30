@@ -45,7 +45,7 @@ def dat(bo_nao: str, nguoi: str) -> dict:
 
 
 def giong_cua(bo_nao: str, nguoi: str) -> tuple[str, float]:
-    """Giọng và tốc độ để đọc cho người này nghe. Chuyên gia nào có giọng riêng thì dùng giọng đó."""
+    """Giọng và tốc độ để đọc cho người này nghe."""
     d = dat(bo_nao, nguoi)
     return d["giong"], d["toc"]
 

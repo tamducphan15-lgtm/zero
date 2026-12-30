@@ -83,11 +83,6 @@ a.nut-chu { text-decoration: none; }
 .tep-sua textarea { flex: 1; min-height: 0; padding: var(--space-16) max(var(--space-18), calc(50% - 380px)); background: none; border: 0; border-radius: 0; line-height: 1.7; resize: none; }
 .tep-sua textarea:focus-visible { outline: none; }
 .tep-sua textarea.mono { font: var(--fs-14)/1.6 var(--mono); padding-inline: var(--space-18); tab-size: 4; }
-.tep-goi-ten { flex: none; max-height: 216px; overflow-y: auto; padding: var(--space-4) max(var(--space-8), calc(50% - 390px)); border-top: 1px solid var(--border); background: var(--bg3); }
-.tep-goi-ten li { display: flex; align-items: center; gap: var(--space-10); min-height: 40px; padding: 0 var(--space-10); border-radius: var(--radius-6); cursor: pointer; }
-.tep-goi-ten li > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tep-goi-ten [aria-selected=true] { background: var(--mat-chon); }
-.tep-goi-ten svg { flex: none; color: var(--chu-phu); }
 .tep-cong-cu { flex: none; display: flex; justify-content: center; gap: var(--space-2); padding: var(--space-4) var(--space-8); border-top: 1px solid var(--hairline); overflow-x: auto; scrollbar-width: none; }
 .tep-cong-cu .nut-hinh { width: 40px; height: 40px; }
 

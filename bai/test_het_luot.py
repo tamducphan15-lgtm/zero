@@ -22,7 +22,7 @@ GIO = 5 if time.localtime().tm_hour in (1, 2) else 2  # cùng luật với `gio_
 
 @pytest.fixture
 def fable(so, tam):  # noqa: F811
-    """Bộ não của Tâm dùng Fable, Claude giả báo Fable hết lượt tới 2 giờ sáng. Máy không có ChatGPT nào để thay."""
+    """Trợ lý của Tâm dùng Fable, Claude giả báo Fable hết lượt tới 2 giờ sáng. Máy không có ChatGPT nào để thay."""
     (so / "codex-vao").unlink()
     dc_codex._nho.pop("vao", None)
     for m in (FABLE, OPUS):
@@ -72,7 +72,7 @@ def test_mot_model_het_thi_noi_gio_va_loi_di_khong_tu_doi_bam_thi_chi_cau_do_doi
     dap = tam.nghe(moi)[-1]["tin"]
     assert dap["trang_thai"] == "xong" and dap["chu"] == "Đã nhận: het fable"
     assert [t["vai"] for t in tam.goi("GET", f"/api/hoi-thoai/{ht}")["tin"]] == ["nguoi", "zero"]  # đúng câu đó, không hỏi lại lần hai
-    assert model_nao(tam) == FABLE and "Fable" in tam.hoi("het fable", ht)["loi"]  # câu sau vẫn theo model của bộ não
+    assert model_nao(tam) == FABLE and "Fable" in tam.hoi("het fable", ht)["loi"]  # câu sau vẫn theo model của trợ lý
 
 
 def test_ca_goi_het_thi_khong_moi_doi_model_va_khong_nhan_model_la(fable, tam):

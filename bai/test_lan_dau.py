@@ -54,7 +54,7 @@ def test_nhan_vien_mo_khach_thay_duong_sang_tiem_bam_la_thay_khach(trinh_duyet, 
     expect(chao.get_by_role("button", name="Mở Tiệm Mận")).to_be_visible()
     t.evaluate("location.hash = '#/khach'")
     expect(t.locator(".kh-than")).to_contain_text("Khách của tiệm nằm ở Tiệm Mận, đang có 3 người đợi.")
-    expect(t.get_by_role("link", name="Tạo chatbot")).to_have_count(0)
+    expect(t.get_by_role("link", name="Nối kênh khách")).to_have_count(0)
     t.get_by_role("button", name="Sang Tiệm Mận").click()
     expect(t.locator(".kh-dong")).to_have_count(3)
     t.context.close()
@@ -93,7 +93,7 @@ def test_them_nguoi_dung_chung_mac_dinh_tat_bat_thi_vao_thang_tiem(p, tam, vao, 
 # ---------- mách đúng một việc ----------
 @pytest.fixture
 def moi(tam, trinh_duyet, dia_chi):  # noqa: F811
-    """Chủ mở một bộ não chưa có tệp, chưa có cuộc nào."""
+    """Chủ mở một trợ lý chưa có tệp, chưa có cuộc nào."""
     ma = _nao(tam, f"Tiệm mới {kho.ma_moi()}")
     t = trang_cua(trinh_duyet, dia_chi, "Tâm")
     t.evaluate("(m) => { localStorage.clear(); localStorage.setItem('zero.bo_nao', m); }", ma)

@@ -2,7 +2,7 @@
 import { phien, tenTep } from "./goi.js";
 
 const PHAN = { "_du-lieu": "Nguồn", "_du-an": "Đã làm ra", _skill: "Cách làm riêng", "_tha-vao-day": "Chưa xếp", "gui-len": "Đã gửi lên", "luu-tru": "Bản cũ đã cất" };
-let ten = {}, cua = null; // cua: các tên này của bộ não nào
+let ten = {}, cua = null; // cua: các tên này của trợ lý nào
 export const datTen = (moi) => { ten = moi; cua = phien.boNao; };
 export const coTen = () => cua === phien.boNao;
 export const cacMang = () => (coTen() && Object.keys(ten).length ? Object.keys(ten) : null); // đường dẫn các mảng việc, trống là còn theo cách cũ

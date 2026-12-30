@@ -70,7 +70,7 @@ class _Tim:
 
 
 def _cuoc_khop(bo_nao: str, tim: str) -> dict[str, tuple[tuple[bool, int], dict | None]]:
-    """Cuộc nào khớp: (thứ hạng, tin khớp nhất, trống khi khớp ngay ở tên). Đúng dấu đứng trên lệch dấu. Chỉ xét cuộc thường: phòng Team, phiên Code, và bản đã cất của một câu hỏi thì không."""
+    """Cuộc nào khớp: (thứ hạng, tin khớp nhất, trống khi khớp ngay ở tên). Đúng dấu đứng trên lệch dấu. Chỉ xét cuộc thường: phòng của cách cũ, phiên Code, và bản đã cất của một câu hỏi thì không."""
     q, ra, rai = _Tim(tim), {}, {}
     for h in kho.doc(bo_nao, "SELECT ma, ten FROM hoi_thoai WHERE loai=''"):
         hang, co = q.hang(h["ten"], True)
@@ -130,7 +130,7 @@ def tao(bo_nao: str, nguoi: str, loai: str = "", ten: str = "") -> str:
 
 
 LA_BAN_CAT = "Đây là một bản đã cất của một câu, không phải một cuộc riêng.", "Mở cuộc của nó, lật tới bản này rồi làm tiếp.", 409
-# Cuộc của mình, phòng Team mình ở, và phiên riêng làm phần việc của phòng đó. Ba dấu hỏi là cùng một người.
+# Cuộc của mình, phòng của cách cũ mình từng ở, và phiên riêng làm phần việc của phòng đó. Ba dấu hỏi là cùng một người.
 _DUOC = "(h.nguoi=? AND h.loai<>'team' OR h.ma IN (SELECT phong FROM phong_nguoi WHERE nguoi=?) OR h.ma IN (SELECT c.con FROM phong_con c JOIN phong_nguoi n ON n.phong=c.phong WHERE n.nguoi=?))"
 
 

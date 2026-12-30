@@ -124,7 +124,7 @@ async def noi(bo_nao: str, dan_vao: str) -> dict:
         raise Loi("Trong chữ vừa dán không có token.", "Token có dạng 1234567890:AAF... Chép nguyên tin nhắn BotFather gửi rồi dán vào đây cũng được.")
     token, ma = m[0], m[1]
     if any(ma == b["ma"] for bo in kho.moi_bo_nao() if bo != bo_nao and (b := cua(bo))):
-        raise Loi("Bot này đang dùng cho bộ não khác.", TAO_MOI, 409)
+        raise Loi("Bot này đang dùng cho trợ lý khác.", TAO_MOI, 409)
     cu = cua(bo_nao)
     try:
         async with may_goi() as may:

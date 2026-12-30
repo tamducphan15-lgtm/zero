@@ -229,7 +229,7 @@ def test_don_gon_ba_dong_loc_co_so_va_nut_noi_kenh_sat_mep_phai(p, lan, tam):  #
     p.goto("/#/khach/kenh")
     for rong in (1280, 1920):
         p.set_viewport_size({"width": rong, "height": 900})
-        nut, the = p.get_by_role("link", name="Tạo chatbot").bounding_box(), p.locator(".kh-luoi").bounding_box()
+        nut, the = p.get_by_role("link", name="Nối kênh khách").bounding_box(), p.locator(".kh-luoi").bounding_box()
         assert abs(nut["x"] + nut["width"] - the["x"] - the["width"]) < 2
 
 
@@ -660,6 +660,7 @@ def test_cuon_toi_dau_danh_sach_dai_toi_do_va_cot_ho_so_giu_cho_san(p, lan, dong
     expect(p.locator(".kh-dong").first).to_be_visible()
     if "co-cuoc" in p.locator(".kh").get_attribute("class"):  # có khách đang đợi thì trang mở sẵn cuộc đó
         p.evaluate("document.querySelector('.kh').classList.remove('co-cuoc')")
+    giua.element_handle().wait_for_element_state("stable")  # vừa từ trang khác sang, thanh bên còn đang thu lại
     truoc = giua.bounding_box()
     while (n := p.locator(".kh-dong").count()) <= 500:  # đợi đúng mẻ kế tới, máy bận thì lâu hơn
         ds.evaluate("(o) => { o.scrollTop = o.scrollHeight; }")

@@ -25,7 +25,7 @@ BANG_CHUNG = ["""
 HAN = {"five_hour": "Cửa sổ 5 giờ", "seven_day": "Cả tuần", "seven_day_opus": "Cả tuần, riêng Opus", "seven_day_sonnet": "Cả tuần, riêng Sonnet"}
 MOC, MOC_GOI = (50, 80, 100), (80, 95)
 VIEC = {don_khach.LOI_DOI: "Xem câu trả lời khách có đổi đơn không", tro_chuyen.LOI_TEN: "Đặt tên cuộc trò chuyện", tro_chuyen.LOI_GOI_Y: "Gợi ý câu tiếp theo"}
-NGUON = {"chat": "Trò chuyện", "telegram": "Telegram", "lich": "Việc theo lịch", "giao": "Phần việc giao", "team": "Team", "code": "Trang Code", "khach": "Bot khách", "soan": "Soạn sẵn cho khách", "nen": "Việc nền"}
+NGUON = {"chat": "Trò chuyện", "telegram": "Telegram", "lich": "Việc theo lịch", "giao": "Phần việc giao", "team": "Phòng cũ", "code": "Trang Code", "khach": "Bot khách", "soan": "Soạn sẵn cho khách", "nen": "Việc nền"}
 router = APIRouter()
 
 
@@ -73,7 +73,7 @@ def _ghi_dat(ten: str, gia) -> None:
 
 
 def xem_tran() -> None:
-    """Qua một mốc thì nhắc đúng một lần cho mốc cao nhất. Chạm trần mà có bật phanh thì tắt Zero tự làm việc nền ở mọi bộ não."""
+    """Qua một mốc thì nhắc đúng một lần cho mốc cao nhất. Chạm trần mà có bật phanh thì tắt Zero tự làm việc nền ở mọi trợ lý."""
     d, nay = dat(), date.today()
     for ky, tu, ten in (("ngay", nay, "hôm nay"), ("thang", nay.replace(day=1), "tháng này")):
         if not d[ky]:
@@ -89,7 +89,7 @@ def xem_tran() -> None:
             for b in kho.moi_bo_nao():
                 kho.ghi(b, "INSERT INTO bv_dat(ten, gia) VALUES('che_do', 'tat') ON CONFLICT(ten) DO UPDATE SET gia='tat'")
                 nhat_ky.ghi(b, "Tắt Zero tự làm việc nền", "chạm trần chi phí")
-        _nhac(f"Chi phí {ten} đã tới {moc}% mức trần", f"Đã tốn {_do(tien)} trên trần {_do(d[ky])}." + (" Đã tắt Zero tự làm việc nền ở mọi bộ não, bật lại ở trang Việc. Trò chuyện và lời nhắc vẫn chạy." if phanh else ""))
+        _nhac(f"Chi phí {ten} đã tới {moc}% mức trần", f"Đã tốn {_do(tien)} trên trần {_do(d[ky])}." + (" Đã tắt Zero tự làm việc nền ở mọi trợ lý, bật lại ở trang Việc. Trò chuyện và lời nhắc vẫn chạy." if phanh else ""))
 
 
 def _do(tien: float) -> str:
@@ -103,7 +103,7 @@ def tong_tien(tu: date) -> float:
 
 
 def _cac_luot(bo_nao: str, tu: str) -> list[dict]:
-    """Mọi câu trả lời và lời gọi nền của một bộ não từ ngày đó, cùng một khuôn."""
+    """Mọi câu trả lời và lời gọi nền của một trợ lý từ ngày đó, cùng một khuôn."""
     ds = kho.doc(bo_nao, """SELECT substr(t.luc, 1, 10) ngay, json_extract(t.vet, '$.tien') tien, ifnull(json_extract(t.vet, '$.token_vao'), 0) vao, ifnull(json_extract(t.vet, '$.token_dem'), 0) dem,
             ifnull(json_extract(t.vet, '$.token_ra'), 0) ra, ifnull(json_extract(t.vet, '$.model'), '') model, h.loai, h.ma hoi_thoai, h.ten cuoc, v.ma viec, v.ten ten_viec, t.chu LIKE ? im,
             EXISTS(SELECT 1 FROM tg_di WHERE loai='tra' AND khoa=t.ma) tg, (SELECT count(*) FROM json_each(t.cac_buoc) WHERE value ->> '$.ten' IN ('Read', 'Grep', 'Glob')) mo_tep
@@ -127,7 +127,7 @@ def _nhom(ds: list[dict], khoa) -> list[dict]:
 
 
 def tong_hop(bo_nao: str, ngay: int) -> dict:
-    """`tong` và `bo_nao` tính cả máy; phần còn lại là của bộ não đang mở."""
+    """`tong` và `bo_nao` tính cả máy; phần còn lại là của trợ lý đang mở."""
     tu = date.today() - timedelta(days=ngay - 1)
     ds = _cac_luot(bo_nao, tu.isoformat())
     theo_ngay = {x["ten"]: x for x in _nhom(ds, lambda x: x["ngay"])}

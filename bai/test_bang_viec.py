@@ -205,7 +205,7 @@ def test_cong_tac_tat_thi_viec_nam_doi_loi_nhac_van_toi_bat_lai_thi_chay(tam, nh
     gio.cho(n["ma"], 1, "xong")
     assert gio.viec(v["ma"])["gan_nhat"] is None and gio.viec(v["ma"])["dang_doi"]
     assert "đang Tắt" in tam.goi("POST", f"/api/viec/{v['ma']}/chay", ma=409)["loi"]
-    assert "\"Zero tự làm việc nền\" đang Tắt" in tam.hoi("zero xem_viec {}")["chu"] and bang_viec.che_do(nhi_bo) == "chay"  # mỗi bộ não một công tắc
+    assert "\"Zero tự làm việc nền\" đang Tắt" in tam.hoi("zero xem_viec {}")["chu"] and bang_viec.che_do(nhi_bo) == "chay"  # mỗi trợ lý một công tắc
     tam.goi("PUT", "/api/bang-viec/che-do", che="chay")
     gio.cho(v["ma"], 1, "xong")
 
@@ -224,7 +224,7 @@ def test_quan_sat_thi_toi_gio_chi_thanh_goi_y_bam_moi_lam(tam, gio):  # noqa: F8
 
 
 def test_chi_quan_ly_doi_duoc_cong_tac(tam, nhi, gio):  # noqa: F811
-    assert bang(nhi)["doi_duoc"]  # Nhi là Quản lý ở bộ não của mình
+    assert bang(nhi)["doi_duoc"]  # Nhi là Quản lý ở trợ lý của mình
     bo = nhi.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     kho.ghi("", "UPDATE vai SET vai='nhan_vien' WHERE bo_nao=? AND nguoi=(SELECT ma FROM nguoi WHERE ten='Nhi')", bo)
     try:

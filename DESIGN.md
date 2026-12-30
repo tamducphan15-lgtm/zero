@@ -287,15 +287,13 @@ Cao 36px, chữ 14px đậm 500, bo 10px.
 - Chỉ kẻ ngang mảnh, không kẻ dọc, đầu bảng chữ phụ đậm 500 không nền. Số canh phải, không chân, đều cột.
 
 ### Gia đình trứng (thành phần riêng, nét nhận ra Zero)
-- Logo là quả trứng gốc còn khép. Zero của mỗi người là quả trứng đó đã nở: một bạn có loài (đủ 12 con giáp), màu, đồ đeo (nhiều thứ một lúc, một chiếc mũ), món ở cạnh (hai bên), hoa văn vỏ và tính nết riêng, vỏ in chữ Z. Chuyên gia tự mang đồ nghề theo tên của mình. Mỗi chuyên gia cũng là một bạn, không ai trùng ai. Ở đâu có tên người đó thì ở đó có mặt người đó: `matTrung(c, { co, tam })` ở `web/js/linh-vat/mat.js`. Bảy nét mặt: rảnh, nghĩ, làm, cần bấm, xong, lỗi, khuya. Hình tạc 3D rồi kết xuất sẵn ở `web/anh/nv` bằng `dung/tac_nhan_vat.py`; dưới 44px thì cắt sát mặt.
+- Logo là quả trứng gốc còn khép. Zero của mỗi người là quả trứng đó đã nở: một bạn có loài (đủ 12 con giáp), màu, đồ đeo (nhiều thứ một lúc, một chiếc mũ), món ở cạnh (hai bên), hoa văn vỏ và tính nết riêng, vỏ in chữ Z. Ở đâu có tên người đó thì ở đó có mặt người đó: `matTrung(c, { co, tam })` ở `web/js/linh-vat/mat.js`. Bảy nét mặt: rảnh, nghĩ, làm, cần bấm, xong, lỗi, khuya. Hình tạc 3D rồi kết xuất sẵn ở `web/anh/nv` bằng `dung/tac_nhan_vat.py`; dưới 44px thì cắt sát mặt.
 - Cỡ: 20px đầu câu trả lời, 22px trong dòng chữ, 30px ở thẻ người dùng, 32px ở danh sách, 48px ở thẻ, 72px ở hồ sơ, 96px ở màn đăng nhập.
 - Người mới mở Zero lần đầu thì thấy logo nứt theo chữ Z và nở ra bạn của mình (`linh-vat/no.js`). Đổi bằng một câu nói, hay ở Cài đặt. Người có ảnh thì ảnh nằm ở chỗ khuôn mặt.
 - Nét mặt theo việc thật (bảy tâm trạng `TAM`): đang làm thì cúi mày và khẽ lắc, xong thì cười, hỏng thì mếu, khuya thì lim dim. Đổi nét mặt thì nhún một cái. Rảnh thì đứng yên, không cử động cho vui mắt.
 - Không nét nào chúc lông mày vào giữa (đọc ra cau có). Dưới 40px thì bỏ lông mày. Quả trứng cạnh lời chào chỉ bình thản hay lim dim, dù có bao nhiêu việc đợi bấm.
 
 ### Đồ thị tri thức (thành phần riêng)
-- Khoang não kiểu galaxy (câu 79, câu 135) giữ hình và chuyển động, pha lại màu cho hợp giấy và than ấm: nền `--brain-bg`, mép `--brain-vignette`, nhãn `--brain-ink`, vùng nóng `--brain-ink-hot`, bảng nổi `--brain-glass`. Văn phòng 3D cũng vậy: tường, sàn nâu gỗ, đèn vàng.
-- Thư mục từ năm ghi chú có tên chữ có chân 20px giữa cụm, chìm sau tên ghi chú. Thấy trọn đồ thị thì đậm 60%, thu nhỏ thì rõ lên, phóng gấp đôi thì tắt hẳn. Tên cụm đang hiện thì chỉ còn chừng sáu tên ghi chú.
 
 ### Điện thoại của khách (thành phần riêng)
 - Bước Thử của Tạo chatbot, màn từ 1100px: cuộc thử nằm trong khung điện thoại cao tối đa 560px, bày đúng điều khách thấy ở kênh đã chọn. Màu của từng kênh ở `[data-kenh]` trong `web/mau.css`, giữ nguyên ở hai tông vì là màu của hãng. Nguồn câu trả lời và chỗ dạy nằm ngoài điện thoại, cạnh câu thử.
@@ -322,7 +320,7 @@ Cao 36px, chữ 14px đậm 500, bo 10px.
 Bộ màu, cỡ chữ ở trên là mặc định. Người dùng đổi được sáu màu nhấn (cam, hồng, xanh lá, xanh biển, vàng nắng, mực), bốn cỡ chữ, tên và logo; tất cả qua biến ở `web/mau.css` (`data-mau`, `data-co` trên thẻ html). Vì vậy:
 - **Do** viết màu nhấn bằng `--nhan`, `--nhan-chu`, `--nut`, cỡ chữ bằng `--fs-*`. Gõ `16px` hay mã cam trong trang là chỗ đó không đổi theo.
 - **Do** thử màn mới ở cỡ Rất lớn (hệ số 1,25) và một màu nhấn khác cam.
-- Linh vật đứng suốt ở lề trang, cách mép màn 16px và không che nội dung; trong văn phòng 3D mỗi người là một tấm hình đứng ở bàn của mình. Nhân vật là gốc của Zero, không mượn nhân vật của hãng nào.
+- Linh vật đứng suốt ở lề trang, cách mép màn 16px và không che nội dung. Nhân vật là gốc của Zero, không mượn nhân vật của hãng nào.
 
 ### Ba điều giữ
 Ba điều anh dặn giữ. Phần tử nào thuộc ba điều này mà bộ quét giao diện kêu thì KHÔNG sửa cho hết kêu; nó thành ngoại lệ hẹp nhất có thể, thêm bằng `impeccable hooks ignore-value`, lý do viết đúng khuôn `Chủ quyết (câu N): <vì sao>`. Mọi chỗ khác bộ quét kêu thì sửa.

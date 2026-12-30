@@ -238,7 +238,7 @@ const dangSuaHet = new Set();
 export const luuHet = () => Promise.all([...dangSuaHet].map((s) => s.luu()));
 
 function taoSua(t, { noi, bao_, xoaMat, doi }) {
-  const laMd = t.kieu === "md", o = h("textarea", { class: laMd ? "" : "mono", spellcheck: "false", "aria-label": "Nội dung " + t.ten, placeholder: laMd ? "Viết ở đây. Tự lưu khi ngừng gõ. Gõ [[ để nối tới ghi chú khác." : "" });
+  const laMd = t.kieu === "md", o = h("textarea", { class: laMd ? "" : "mono", spellcheck: "false", "aria-label": "Nội dung " + t.ten, placeholder: laMd ? "Viết ở đây. Tự lưu khi ngừng gõ." : "" });
   let moc = t.moc, daLuu = t.chu, hen, dang = null, lech = false, song = true;
   o.value = t.chu;
   const nhap = docNhap(t.duong);
@@ -305,9 +305,8 @@ function taoSua(t, { noi, bao_, xoaMat, doi }) {
   }
   const chon = h("input", { type: "file", accept: "image/*", multiple: true, class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { chenAnh([...chon.files]); chon.value = ""; } });
   const lienKet = () => { const a = o.selectionStart, chu = o.value.slice(a, o.selectionEnd) || "tên liên kết"; thayChu(a, o.selectionEnd, `[${chu}](https://)`, a + chu.length + 3, a + chu.length + 11); };
-  const goiTen = laMd && goiYTen(o, tenTep(t.duong).replace(/\.md$/i, ""), thayChu);
   const thanh = laMd && h("div", { class: "tep-cong-cu", role: "toolbar", "aria-label": "Định dạng" }, [["tieu_de", "Tiêu đề", dauDong("## ")], ["dam", "Đậm", boc("**", "chữ đậm")], ["nghieng", "Nghiêng", boc("*", "chữ nghiêng")], ["ds", "Danh sách", dauDong("- ")], ["ds_so", "Danh sách đánh số", dauDong("1. ")],
-    ["tick", "Việc cần làm", dauDong("- [ ] ")], ["trich", "Trích dẫn", dauDong("> ")], ["wiki", "Nối tới ghi chú khác", goiTen.mo], ["lien_ket", "Liên kết tới trang web", lienKet], ["anh", "Chèn ảnh", () => chon.click()]].map(([b, ten, lam]) => nutHinh(b, ten, lam, { onmousedown: (e) => e.preventDefault() })), chon); // giữ con trỏ và bàn phím điện thoại
+    ["tick", "Việc cần làm", dauDong("- [ ] ")], ["trich", "Trích dẫn", dauDong("> ")], ["lien_ket", "Liên kết tới trang web", lienKet], ["anh", "Chèn ảnh", () => chon.click()]].map(([b, ten, lam]) => nutHinh(b, ten, lam, { onmousedown: (e) => e.preventDefault() })), chon); // giữ con trỏ và bàn phím điện thoại
 
   o.addEventListener("input", () => { ghiNhap(); if (lech) return; noiRa("Đang gõ"); clearTimeout(hen); hen = setTimeout(luu, 900); });
   o.addEventListener("select", () => document.dispatchEvent(new Event("tep-boi")));
@@ -335,7 +334,7 @@ function taoSua(t, { noi, bao_, xoaMat, doi }) {
   const vung = window.visualViewport, chua = () => el.style.setProperty("--ban-phim", Math.max(0, innerHeight - vung.height - vung.offsetTop) + "px");
   vung?.addEventListener("resize", chua);
 
-  const el = h("div", { class: "tep-sua" }, o, goiTen && goiTen.el, thanh);
+  const el = h("div", { class: "tep-sua" }, o, thanh);
   const ra = {
     el, luu, ban: () => o.value !== daLuu || !!dang, doan: () => (o.isConnected ? o.value.slice(o.selectionStart, o.selectionEnd) : null),
     nhan(chu, m) { const [a, b, c] = [o.selectionStart, o.selectionEnd, o.scrollTop]; if (o.value !== chu) { o.value = chu; o.setSelectionRange(a, b); o.scrollTop = c; } daLuu = chu; moc = m; ghiNhap(); },
@@ -345,37 +344,4 @@ function taoSua(t, { noi, bao_, xoaMat, doi }) {
   };
   dangSuaHet.add(ra);
   return ra;
-}
-// Gõ `[[` thì hiện tên các ghi chú, lọc theo chữ gõ tiếp. Bảng nằm sát trên thanh định dạng nên trên điện thoại không bị bàn phím che.
-function goiYTen(o, tenNay, thayChu) {
-  const ul = h("ul", { class: "tep-goi-ten", role: "listbox", "aria-label": "Nối tới ghi chú", hidden: true });
-  let ds = null, thay = [], chon = 0, bo = -1; // bo: chỗ `[[` người dùng đã bấm Esc
-  const cho = () => { const a = o.selectionStart; if (a !== o.selectionEnd) return null; const m = /\[\[([^[\]\n|#]*)$/.exec(o.value.slice(0, a)); return m && { tu: a - m[1].length, den: a, chu: m[1] }; };
-  const dong = () => { ul.hidden = true; ul.replaceChildren(); };
-  const dat = (ten) => { const c = cho(); if (!c) return dong(); const du = o.value.startsWith("]]", c.den) ? 2 : 0; dong(); thayChu(c.tu, c.den + du, ten + "]]"); };
-  const danhDau = () => [...ul.children].forEach((li, i) => { li.setAttribute("aria-selected", String(i === chon)); if (i === chon) li.scrollIntoView({ block: "nearest" }); });
-  async function xem() {
-    const c = cho();
-    if (!c || c.tu === bo) return dong();
-    if (!ds) { ds = []; try { ds = (await lay("/tep/tim?q=.md")).thay.map((t) => tenTep(t.duong).replace(/\.md$/i, "")); } catch { ds = null; return; } return xem(); }
-    const tim = thuong(c.chu.trim()), la = (t) => thuong(t).startsWith(tim);
-    thay = ds.filter((t) => t !== tenNay && thuong(t).includes(tim)).sort((a, b) => la(b) - la(a)).slice(0, 20);
-    if (tim && !thay.some((t) => thuong(t) === tim)) thay.push(c.chu.trim());
-    chon = 0;
-    ul.hidden = !thay.length;
-    ul.replaceChildren(...thay.map((t) => h("li", { role: "option", onmousedown: (e) => e.preventDefault(), onclick: () => dat(t) }, bieu(ds.includes(t) ? "wiki" : "them", 16), h("span", {}, t), !ds.includes(t) && h("span", { class: "nho" }, "chưa có, tạo sau"))));
-    danhDau();
-  }
-  o.addEventListener("input", () => { if (!cho()) bo = -1; xem(); });
-  o.addEventListener("click", xem);
-  o.addEventListener("blur", dong);
-  o.addEventListener("keydown", (e) => {
-    if (ul.hidden || e.isComposing) return;
-    const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (d) { chon = (chon + d + thay.length) % thay.length; danhDau(); }
-    else if (e.key === "Enter" || e.key === "Tab") dat(thay[chon]);
-    else if (e.key === "Escape") { bo = cho()?.tu ?? -1; dong(); } else return;
-    e.preventDefault(); e.stopImmediatePropagation();
-  });
-  return { el: ul, mo: () => { const a = o.selectionStart, chu = o.value.slice(a, o.selectionEnd).replace(/[[\]\n|#]/g, ""); bo = -1; thayChu(a, o.selectionEnd, "[[" + chu); xem(); } };
 }

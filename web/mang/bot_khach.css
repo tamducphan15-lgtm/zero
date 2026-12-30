@@ -72,3 +72,9 @@
 .bk-may .bk-go svg { display: block; rotate: -90deg; }
 .bk-may .bk-go .nut > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .tb-tha { padding: var(--space-14) var(--space-16); border: 1px dashed var(--ke-dam); border-radius: var(--bo-12); }
+.tm-nhom { border: 0; padding: 0; margin: 0; min-width: 0; }
+.tm-nhom legend { padding: 0; margin-bottom: var(--space-6); font-weight: var(--fw-600); font-size: var(--fs-15); }
+.tm-chon { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.tm-chon label { display: inline-flex; align-items: center; gap: var(--space-8); min-height: 40px; max-width: 100%; padding: 0 var(--space-12); border: 1px solid var(--border); border-radius: var(--radius-vien); cursor: pointer; overflow-wrap: anywhere; }
+.tm-chon label:has(:checked) { background: var(--accent-wash-2); border-color: var(--accent-line); }
+.tm-chon input { accent-color: var(--accent); }

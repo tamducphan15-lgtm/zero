@@ -1,7 +1,7 @@
 """Logo của ứng dụng: một nơi trả lời "ứng dụng này mang logo gì" cho mọi chỗ vẽ. Ứng dụng trong kho có logo cất sẵn ở `zero/logo`, không gọi mạng.
 
 Ứng dụng nối ngoài kho thì tìm theo thứ tự, có là dừng: (a) biểu tượng máy chủ MCP tự khai trong serverInfo, (b) logo cất sẵn khớp tên hay tên miền, (c) biểu tượng trên trang của chính tên miền đó.
-Không có cái nào thì trang vẽ chữ cái đầu, không đoán. Kết quả nằm ở bảng `ud_hinh` trong sổ của bộ não, kèm nơi lấy.
+Không có cái nào thì trang vẽ chữ cái đầu, không đoán. Kết quả nằm ở bảng `ud_hinh` trong sổ của trợ lý, kèm nơi lấy.
 
 Hình từ mạng là dữ liệu lạ: chỉ https tới đúng tên miền của kết nối, địa chỉ IP phải là công khai và được ghim lúc gọi, đọc tối đa 300 KB, nhận loại tệp theo ruột. Ảnh điểm được vẽ lại thành PNG, SVG chỉ ra trang qua thẻ img."""
 import asyncio
@@ -436,7 +436,7 @@ async def chay_nen() -> None:
             try:
                 bu(b, LAI_MOI_NGAY)
             except Exception:
-                nhat_ky.log.exception("Không bù được logo cho bộ não %s", b)
+                nhat_ky.log.exception("Không bù được logo cho trợ lý %s", b)
         await asyncio.sleep(3600)
 
 

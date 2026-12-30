@@ -4,7 +4,7 @@ import { lay, phien } from "./goi.js";
 import { hinhUngDung } from "./hinh-ung-dung.js";
 
 const TT = { tot: ["Đang chạy", ""], dang_nhap: ["Cần đăng nhập", "can"], can_khoa: ["Cần điền khoá", "can"], loi: ["Chưa nối được", "can"] };
-const nho = new Map(); // bộ não → danh sách đọc lần trước, để mở ra là thấy ngay
+const nho = new Map(); // trợ lý → danh sách đọc lần trước, để mở ra là thấy ngay
 let dangDoc = null;
 export const docUngDung = () => (dangDoc ??= lay("/ket-noi").then((ds) => { nho.set(phien.boNao, ds); return ds; }).finally(() => { dangDoc = null; }));
 

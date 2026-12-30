@@ -35,7 +35,7 @@ export function vuaGui() {
   lan++; clearTimeout(hen); hen = setTimeout(hoi, 700);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) hoi(); });
-// Khung trang dựng lại khi đăng nhập hay đổi bộ não: hỏi lại từ đầu
+// Khung trang dựng lại khi đăng nhập hay đổi trợ lý: hỏi lại từ đầu
 let cua = "";
 new MutationObserver(() => {
   const nay = phien.toi ? phien.toi.nguoi.ma + phien.boNao : "";

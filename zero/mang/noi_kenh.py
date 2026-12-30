@@ -26,7 +26,7 @@ QUYEN = {"tin": ("pages_show_list", "pages_messaging", "pages_manage_metadata", 
 HANG = {"meta": "Facebook", "zalo": "Zalo"}
 TRAN_TRANG = 500
 _cho: dict[str, dict] = {}  # state → {hang, b, nguoi, ung, ve, pkce, het}
-_ket: dict[tuple[str, str, str], dict] = {}  # (bộ não, người, hãng) → lần cấp quyền gần nhất: {trang_thai: cho | chon | xong | loi, loi, trang, het}
+_ket: dict[tuple[str, str, str], dict] = {}  # (trợ lý, người, hãng) → lần cấp quyền gần nhất: {trang_thai: cho | chon | xong | loi, loi, trang, het}
 
 
 def _ung(b: str, hang: str) -> dict:

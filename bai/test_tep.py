@@ -1,4 +1,4 @@
-"""Tệp của bộ não trên trang: duyệt, tìm, xem, sửa, tải lên, tải về; không lần xoá hay ghi đè nào làm mất thứ cũ."""
+"""Tệp của trợ lý trên trang: duyệt, tìm, xem, sửa, tải lên, tải về; không lần xoá hay ghi đè nào làm mất thứ cũ."""
 import _winapi
 import io
 import json
@@ -402,7 +402,7 @@ def test_dem_loai_di_qua_moi_thu_muc_mot_lan_va_khong_theo_loi_tat(tam, nao, o, 
     assert [Path(t.path).name for t in kho.cac_tep(o)] == ["a.png"]
 
 
-# ---------- kín giữa các bộ não ----------
+# ---------- kín giữa các trợ lý ----------
 def test_nguoi_khac_khong_dung_toi_duoc(tam, nhi, nao, o):
     (o / "kín.txt").write_text("bí mật kín đáo", "utf-8")
     d, b_nhi = f"{o.name}/kín.txt", _nao(nhi)
@@ -422,7 +422,7 @@ def test_nguoi_khac_khong_dung_toi_duoc(tam, nhi, nao, o):
     goi(nhi, "POST", "/api/tep/lay-lai", 404, ma=[rac])
     assert not _tim(nhi, "bi mat kin dao", "chu") and not _tim(nhi, o.name, "ten") and all(r["ma"] != rac for r in goi(nhi, "GET", "/api/tep/rac"))
     assert nhi.http.get(f"/api/tep/mo?duong={quote(d)}&bo_nao={nao}").status_code in (403, 404)
-    assert (kho.thu_muc_tep(b_nhi) / _len(nhi, that, b"x")).is_file()  # dấu lạ trong tên đổi thành gạch dưới, tệp rơi vào bộ não của chính Nhi
+    assert (kho.thu_muc_tep(b_nhi) / _len(nhi, that, b"x")).is_file()  # dấu lạ trong tên đổi thành gạch dưới, tệp rơi vào trợ lý của chính Nhi
     assert mo(tam, d)["moc"] == m
 
 

@@ -2,7 +2,7 @@
 import { h, bieu, nut, khoiLoi, oMatKhau, bieuMau, oNhap, bao, baoLoi, chepChu, hoiXoa, NET } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { hinhUngDung } from "../hinh-ung-dung.js";
-import { bam } from "./cong_su.js";
+import { bam } from "./model_cuoc.js";
 
 NET.website = "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z";
 const D = "/khach", NOI_NGAY = ["telegram", "zalo_bot", "web", "zalo"]; // tự nối được, đứng trước. Các nơi còn lại cần tên miền và tài khoản nhà phát triển của hãng

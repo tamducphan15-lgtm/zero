@@ -9,7 +9,7 @@ const so = (n) => (n > 0 && n < 0.01 ? "dưới 0,01" : n.toLocaleString("vi-VN"
 const chu = (n) => (n >= 1e6 ? (n / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + " triệu" : n >= 1e3 ? Math.round(n / 1e3).toLocaleString("vi-VN") + " nghìn" : String(n));
 const ngayThang = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
 const KY = [[1, "Hôm nay"], [7, "7 ngày"], [30, "30 ngày"], [90, "90 ngày"]];
-const CHIEU = [["nguon", "Nguồn"], ["viec", "Việc"], ["model", "Model"], ["bo_nao", "Bộ não"]];
+const CHIEU = [["nguon", "Nguồn"], ["viec", "Việc"], ["model", "Model"], ["bo_nao", "Trợ lý"]];
 
 async function ve(goc) {
   let ky = 30, chieu = "nguon", r;
@@ -22,9 +22,9 @@ async function ve(goc) {
   }
 
   const tong = () => { const khach = r.nguon.find((x) => x.ten === "Bot khách"), san = r.nguon.find((x) => x.ten === "Soạn sẵn cho khách"); return h("section", { class: "the-kinh khoi tren-giay chat-luong", "aria-label": "Tổng" }, cacSo([
-    { ten: "Bộ não này", so: so(r.tong), dv: "đô", giai: `${r.lan.toLocaleString("vi-VN")} lượt dùng AI, kể cả việc nền.${khach ? ` Bot khách ${tien(khach.tien)}.` : ""}${san ? ` Soạn sẵn cho khách ${tien(san.tien)}, chừng ${tien(san.tien / san.lan)} một câu.` : ""}` },
+    { ten: "Trợ lý này", so: so(r.tong), dv: "đô", giai: `${r.lan.toLocaleString("vi-VN")} lượt dùng AI, kể cả việc nền.${khach ? ` Bot khách ${tien(khach.tien)}.` : ""}${san ? ` Soạn sẵn cho khách ${tien(san.tien)}, chừng ${tien(san.tien / san.lan)} một câu.` : ""}` },
     { ten: "Hôm nay, cả máy", so: so(r.hom_nay), dv: "đô", giai: `Tháng này ${tien(r.thang_nay)}.` },
-    r.ca_may !== r.tong && { ten: `Cả máy, ${KY.find(([m]) => m === ky)[1].toLowerCase()}`, so: so(r.ca_may), dv: "đô", giai: "Cộng mọi bộ não." },
+    r.ca_may !== r.tong && { ten: `Cả máy, ${KY.find(([m]) => m === ky)[1].toLowerCase()}`, so: so(r.ca_may), dv: "đô", giai: "Cộng mọi trợ lý." },
     { ten: "Chữ AI đã đọc", so: chu(r.vao), giai: r.vao ? `${Math.round((r.dem / r.vao) * 100)}% là phần nhớ sẵn, rẻ hơn nhiều.` : null }]),
     h("p", { class: "nho" }, "Tính theo giá bán lẻ của Claude. Dùng gói tháng thì không phải trả thêm: con số này cho biết gói đang được dùng nhiều hay ít.",
       r.khong_tien.lan > 0 && ` ${r.khong_tien.lan} lượt không kèm giá (ChatGPT, hay máy gọi bằng khoá), ${chu(r.khong_tien.chu)} chữ, chưa cộng vào đây.`)); };

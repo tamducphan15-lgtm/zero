@@ -1,5 +1,5 @@
 """Liên kết chia sẻ: đưa một tệp hay một cuộc chat cho người không có tài khoản xem, qua `/s/<địa chỉ>`.
-Người xem chỉ mở được đúng những tệp trong `_cac_tep` của liên kết đó: tệp được chia sẻ và thứ đi cùng nó. Bản chụp nằm ở `chia_se/<mã>` của bộ não, ngoài thư mục làm việc của model."""
+Người xem chỉ mở được đúng những tệp trong `_cac_tep` của liên kết đó: tệp được chia sẻ và thứ đi cùng nó. Bản chụp nằm ở `chia_se/<mã>` của trợ lý, ngoài thư mục làm việc của model."""
 import asyncio
 import hashlib
 import html
@@ -48,7 +48,7 @@ def _la_tep(goc: Path, duong: str) -> str:
 
 
 def _noi_toi(goc: Path, bo_nao: str, chu: str, nen: str = "", chi_anh: bool = False) -> list[str]:
-    """Tệp mà một đoạn markdown trỏ tới. Đường dẫn tính từ thư mục `nen`, không có thì từ gốc bộ não, y như trang vẽ."""
+    """Tệp mà một đoạn markdown trỏ tới. Đường dẫn tính từ thư mục `nen`, không có thì từ gốc trợ lý, y như trang vẽ."""
     ra = []
     for anh, a, b in _NOI.findall(chu):
         d = unquote((a or b).strip())
@@ -87,7 +87,7 @@ def _gom(goc: Path, bo_nao: str, ds: Iterable[str]) -> list[str]:
 
 # ---------- cuộc chat ----------
 def _cat_chat(bo_nao: str, nguoi_: str, ma: str, toi: str) -> tuple[list[dict], list[str]]:
-    """Câu hỏi, câu trả lời và các tệp được nhắc tới. Bước làm, đường dẫn máy, tên công cụ, trí nhớ không đi theo."""
+    """Câu hỏi, câu trả lời và các tệp được nhắc tới. Bước làm, đường dẫn máy, tên công cụ không đi theo."""
     hoi_thoai.lay(bo_nao, nguoi_, ma)
     goc, tin, het = kho.thu_muc_tep(bo_nao).resolve(), [], []
     ten_cc = re.compile(r"\bmcp__\w+|\b(?:" + "|".join(sorted(t for t in [c.name for c in mcp_zero.CONG_CU] + [*cong_cu()] if "_" in t)) + r")\b")
@@ -182,7 +182,7 @@ def _chup(c: dict, x: dict) -> None:
         (cho / "chat.json").write_text(json.dumps(x["tin"], ensure_ascii=False), "utf-8")
 
 
-_CUA = "bo_nao=? AND (loai='tep' OR nguoi=?)"  # tệp là của chung bộ não, chat là của riêng từng người
+_CUA = "bo_nao=? AND (loai='tep' OR nguoi=?)"  # tệp là của chung trợ lý, chat là của riêng từng người
 
 
 def _cua(bo_nao: str, nguoi_: str, ma: str) -> dict:

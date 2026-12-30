@@ -28,7 +28,7 @@ def hang():
 
 @pytest.fixture
 def nao(tam, nhi, vao):
-    """Một bộ não mới của Tâm, có Nhi là người thường. Trả về (mã, lời gọi của Tâm, lời gọi của Nhi, mã của Nhi)."""
+    """Một trợ lý mới của Tâm, có Nhi là người thường. Trả về (mã, lời gọi của Tâm, lời gọi của Nhi, mã của Nhi)."""
     b = tam.goi("POST", "/api/tro-ly", ten=f"Quyền {time.monotonic_ns()}")["ma"]
     ma_nhi = nhi.goi("GET", "/api/toi")["nguoi"]["ma"]
     tam.goi("POST", f"/api/tro-ly/{b}/nguoi", nguoi=ma_nhi, vao=True)

@@ -1,4 +1,4 @@
-"""Người dùng, mật khẩu, phiên đăng nhập, bộ não của từng người."""
+"""Người dùng, mật khẩu, phiên đăng nhập, trợ lý của từng người."""
 import base64
 import contextlib
 import hashlib
@@ -183,7 +183,7 @@ def danh_sach() -> list[dict]:
 
 
 def xoa(ma: str) -> None:
-    """Chỉ gỡ lối vào. Bộ não và tệp của người đó còn nguyên trên máy."""
+    """Chỉ gỡ lối vào. Trợ lý và tệp của người đó còn nguyên trên máy."""
     n = kho.mot("", "SELECT la_chu FROM nguoi WHERE ma=?", ma)
     if not n:
         raise Loi("Không có người này.", ma=404)

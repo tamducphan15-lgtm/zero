@@ -1,4 +1,4 @@
-"""Chọn model cho từng bộ não: máy chính, mức suy luận, các máy dự phòng theo thứ tự. Máy nào cũng phải làm đúng bài đo (gọi được công cụ, trả đúng khuôn JSON) mới được nhận việc.
+"""Chọn model cho từng trợ lý: máy chính, mức suy luận, các máy dự phòng theo thứ tự. Máy nào cũng phải làm đúng bài đo (gọi được công cụ, trả đúng khuôn JSON) mới được nhận việc.
 
 Ai được sang máy dự phòng khi máy chính nghỉ:
 - Câu đang hỏi trong chat và việc nhẹ (chấm, gộp bài học): sang luôn, câu trả lời ghi một dòng là model nào trả lời.
@@ -42,7 +42,7 @@ NGHI = {"hết lượt": 300}  # giây bỏ qua một máy vừa nghỉ, để c
 NGHI_NGAN = 60
 NHANH = {"claude": CLAUDE[1]["ma"]}  # model đáp lời lúc gọi thoại, đo 24/12/2026: Sonnet mức thấp ra chữ đầu nhanh bằng Haiku. Máy khác thì vẫn model của nó, mức thấp
 DO_JSON = {"type": "object", "properties": {"ket_qua": {"type": "integer"}}, "required": ["ket_qua"]}
-_nghi: dict[tuple[str, str, str | None], tuple[float, str]] = {}  # (bộ não, máy, model). Model là None: cả máy nghỉ
+_nghi: dict[tuple[str, str, str | None], tuple[float, str]] = {}  # (trợ lý, máy, model). Model là None: cả máy nghỉ
 _khoa_do: dict[tuple[str, str], asyncio.Lock] = {}
 
 
@@ -197,7 +197,7 @@ async def lan_luot(l):
 
 
 async def _theo_cuoc(l, ds: list[dict]) -> list[dict]:
-    """Người đang hỏi chọn model riêng cho cuộc này, hay vừa bấm đổi model cho riêng câu này: đưa máy đó lên đầu, máy chính của bộ não thành dự phòng. Chỉ trong các máy bộ não đang dùng."""
+    """Người đang hỏi chọn model riêng cho cuộc này, hay vừa bấm đổi model cho riêng câu này: đưa máy đó lên đầu, máy chính của trợ lý thành dự phòng. Chỉ trong các máy trợ lý đang dùng."""
     chon = l.goc.vet.get("doi_model") or json.loads(l.goc.hoi["vet"]).get("trang", {}).get("cong_su") if l.goc.hoi else None
     for i, h in enumerate(ds):
         if chon and h["may"] == chon.get("may") and (not i or h["bat"]) and any(m["ma"] == chon.get("model") for m in await _cac_model(h)):
@@ -289,7 +289,7 @@ def _cua_tin(ma: str, _: dict = Depends(ai), b: str = Depends(bo)) -> dict:
 
 @router.get("/api/model/cuoc")
 async def _cho_cuoc(_: dict = Depends(ai), b: str = Depends(bo)) -> list[dict]:
-    """`dang`: tên model đang trả lời khi cuộc này theo bộ não, chỉ có ở máy đứng đầu."""
+    """`dang`: tên model đang trả lời khi cuộc này theo trợ lý, chỉ có ở máy đứng đầu."""
     return [{"may": h["may"], "ten": TEN[h["may"]], "model": await _cac_model(h), **({} if i else {"dang": await _ten_dang(b, h)})} for i, h in enumerate(cac_may(b)) if not i or h["bat"]]
 
 
@@ -349,7 +349,7 @@ async def _xin_doi(l) -> bool:
 
 @router.post("/api/model/tin/{ma}")
 async def _lam_ngay(ma: str, model: str | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)) -> dict:
-    """Người bấm ở câu hỏng vì hết lượt: trả lời lại, chỉ câu này theo `model`. Model của bộ não không đổi."""
+    """Người bấm ở câu hỏng vì hết lượt: trả lời lại, chỉ câu này theo `model`. Model của trợ lý không đổi."""
     from .. import hoi_thoai, luot
     hoi_thoai.lay_tin(b, n["ma"], ma)
     if model and not (any(m["ma"] == model for m in CLAUDE) and any(h["may"] == "claude" and (not i or h["bat"]) for i, h in enumerate(cac_may(b)))):

@@ -16,7 +16,7 @@ TOKEN = "1234567890:AAFabcdefghijklmnopqrstuvwxyz0123456"
 
 @pytest.fixture
 def ba(tam, vao):
-    """Một người mới, bộ não riêng còn trống."""
+    """Một người mới, trợ lý riêng còn trống."""
     ten = f"Ba {kho.ma_moi()}"
     tam.goi("POST", "/api/nguoi", ten=ten, mat_khau="mat khau", ten_bo_nao="Nhà " + ten)
     k = vao(ten)
@@ -34,14 +34,14 @@ def cua(k) -> list[str]:
 
 
 def o(k, bo: str):
-    """Mở bộ não này: mọi lời gọi sau đó là của nó."""
+    """Mở trợ lý này: mọi lời gọi sau đó là của nó."""
     k.http.headers["X-Bo-Nao"] = bo
     return k
 
 
 @pytest.fixture
 def chu(vao):
-    """Chủ, trên một kết nối riêng để đổi bộ não không ảnh hưởng bài khác."""
+    """Chủ, trên một kết nối riêng để đổi trợ lý không ảnh hưởng bài khác."""
     return vao("Tâm")
 
 
@@ -65,7 +65,7 @@ def test_tao_xep_thu_tu_dung_dau_la_mac_dinh(chu):
     assert cua(chu) == dau
     chu.goi("PATCH", f"/api/tro-ly/{b}", ten="Xưởng may")
     assert chu.goi("GET", "/api/toi")["bo_nao"][0] ["ten"] == "Xưởng may"
-    ht = chu.goi("POST", "/api/hoi-thoai")["ma"]  # không nói bộ não nào thì vào cái mặc định
+    ht = chu.goi("POST", "/api/hoi-thoai")["ma"]  # không nói trợ lý nào thì vào cái mặc định
     assert kho.mot(b, "SELECT 1 FROM hoi_thoai WHERE ma=?", ht)
     chu.goi("POST", "/api/tro-ly/thu-tu", ds=[*dau[1:], b])
 
@@ -123,7 +123,7 @@ def test_qua_30_ngay_thi_bo_han_thu_muc_co_san_van_con(chu, tmp_path):
 
 
 def test_bo_han_xong_du_noi_khac_con_cam_danh_sach_cu(chu):
-    """Đồng hồ hay Telegram lấy danh sách bộ não từ trước rồi mới ngó tới bộ não này: không giữ được thư mục đang dọn, cũng không đẻ lại nó."""
+    """Đồng hồ hay Telegram lấy danh sách trợ lý từ trước rồi mới ngó tới trợ lý này: không giữ được thư mục đang dọn, cũng không đẻ lại nó."""
     a, thoi = moi(chu), threading.Event()
     kho.sua("", "bo_nao", a, xoa_luc="2026-01-01")
 

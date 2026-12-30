@@ -2,7 +2,7 @@
 import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, conTrong, congTac, datCon, NET } from "../dom.js";
 import { escForm } from "../esc-form.js";
 import { goi, lay } from "../goi.js";
-import { chonO, bam, dongTron } from "./cong_su.js";
+import { chonO, bam } from "./model_cuoc.js";
 import { TEN_KENH, tien, viet, oTien, soTien, dauDs } from "./khach.js";
 import { daiDo, khoiBi } from "./tao_chatbot.js";
 import { anh, Anh } from "../xung-ho.js";
@@ -14,7 +14,7 @@ NET.bot = "M12 8V4H8M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2
 const D = "/bot-khach", THU = ["Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "CN"];
 const di = (con) => { location.hash = "#/khach/bot" + (con ? "/" + con : ""); };
 
-// Thẻ Bot soạn sẵn của trang Khách
+// Thẻ Cách trả lời của trang Khách
 export async function veBotKhach(goc, con) {
   try {
     const r = await lay(D), lai = () => { goc.replaceChildren(); return veBotKhach(goc, con); };
@@ -24,7 +24,7 @@ export async function veBotKhach(goc, con) {
     goc.classList.toggle("trang-con", !!x); x ? await veBot(goc, x, r, lai) : veDs(goc, r, lai);
   } catch (e) { goc.replaceChildren(khoiLoi(e, () => { goc.replaceChildren(); veBotKhach(goc, con); })); }
 }
-const veQuay = () => h("a", { class: "nut-chu cg-ve", href: "#/khach/bot" }, bieu("mui_ten", 14), "Mọi bot");
+const veQuay = () => h("a", { class: "nut-chu cg-ve", href: "#/khach/bot" }, bieu("mui_ten", 14), "Cách trả lời");
 // Các ngày trong tuần và hai mốc giờ. lay(): {thu, tu, den} như máy chủ cất
 function khungGio(g, ten, ghi) {
   g ||= { thu: [0, 1, 2, 3, 4, 5, 6], tu: "08:00", den: "22:00" };
@@ -36,8 +36,8 @@ export const chonViec = (ds, dang) => chonO([...ds.map((v) => [v.duong, v.ten]),
 const huyChe = (x) => h("span", { class: "huy " + (x.che_do === "tat" ? "" : "tot") }, x.che_do === "tat" ? "Đang tắt" : "Đang bật");
 
 function veDs(goc, r, lai) {
-  const nutLap = r.quan_ly && h("a", { class: "nut nut-xac-nhan", href: "#/khach/tao" }, bieu("them"), "Tạo chatbot");
-  if (!r.ds.length) { goc.append(conTrong("Chưa có bot nào.", nutLap)); return r.quan_ly && daiDo(goc); }
+  const nutLap = r.quan_ly && h("a", { class: "nut nut-xac-nhan", href: "#/khach/tao" }, bieu("them"), "Nối kênh khách");
+  if (!r.ds.length) { goc.append(conTrong("Chưa nối kênh nào để soạn sẵn câu trả lời.", nutLap)); return r.quan_ly && daiDo(goc); }
   const ds = h("ul", { class: "ds-the kh-luoi" }, r.ds.map((x) => h("li", { class: "the-kinh ung-dung" }, h("div", { class: "ud-ten" }, h("h2", {}, h("a", { class: "bk-ten", href: "#/khach/bot/" + x.ma }, x.ten)), huyChe(x)),
     h("p", {}, `${x.dat.shop}. ${x.viec ? `Đọc tài liệu của việc ${x.viec.ten}` : "Chưa chọn việc nào để đọc tài liệu"}, đọc được ${x.mon} món có giá.`), h("p", { class: "nho" }, x.kenh.length ? "Trực ở " + x.kenh.map((k) => `${TEN_KENH[k.loai]} ${k.ten}`).join(", ") : "Chưa trực kênh nào"))));
   const oBi = h("section", { class: "the-kinh khoi", "aria-label": "Câu bot chưa biết", hidden: true });
@@ -203,4 +203,4 @@ function veHoc(o, x, quan) {
 }
 
 // Địa chỉ cũ, còn trong chuông và trang đã đánh dấu
-export const trang = [{ ta: "Bot soạn sẵn câu trả lời khách theo bảng giá của tiệm.", ma: "bot-khach", ten: "Bot soạn câu trả lời khách", bt: "bot", trong: "khach", thu: 7, ve: (_, con) => location.replace("#/khach/bot" + (con ? "/" + con : "")) }];
+export const trang = [{ ta: "Zero soạn sẵn câu trả lời khách theo bảng giá của tiệm.", ma: "bot-khach", ten: "Cách trả lời khách", bt: "bot", trong: "khach", thu: 7, ve: (_, con) => location.replace("#/khach/bot" + (con ? "/" + con : "")) }];

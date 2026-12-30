@@ -53,7 +53,7 @@ function formThang(m, xong) {
 }
 
 // Người thường không tự nối được: nhờ Quản lý bằng một cú bấm, họ thấy ở chuông
-export function khoiNho(ten, dan = "Chỉ Chủ hay Quản lý nối được ứng dụng cho bộ não này.") {
+export function khoiNho(ten, dan = "Chỉ Chủ hay Quản lý nối được ứng dụng cho trợ lý này.") {
   const o = h("div", { class: "khoi" }, h("p", {}, dan), h("div", { class: "hang" }, nut("Nhờ quản lý nối", async (e) => {
     const b = e.currentTarget; b.disabled = true;
     try { await goi("POST", "/ung-dung/nho", { ten }); o.replaceChildren(h("p", { role: "status" }, `Đã nhờ. Quản lý nối ${ten} xong là ${anh()} dùng được.`)); } catch (x) { baoLoi(x); b.disabled = false; }

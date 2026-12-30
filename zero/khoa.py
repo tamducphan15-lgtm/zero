@@ -44,7 +44,7 @@ def mo(ban: bytes) -> dict:
 
 
 def chia_cu() -> Path:
-    """Chìa của các máy trước, theo bản sao lưu về đây khi khôi phục một bộ não sang máy mới."""
+    """Chìa của các máy trước, theo bản sao lưu về đây khi khôi phục một trợ lý sang máy mới."""
     return kho.goc / "khoa-cu"
 
 

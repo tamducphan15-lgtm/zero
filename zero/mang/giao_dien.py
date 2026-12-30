@@ -1,4 +1,4 @@
-"""Mỗi người một bộ lựa chọn giao diện: tông, màu nhấn, cỡ chữ, tên và logo riêng, âm thanh, múi giờ, tiền tệ, hình dáng linh vật. Theo người chứ không theo bộ não, nằm ở sổ chung.
+"""Mỗi người một bộ lựa chọn giao diện: tông, màu nhấn, cỡ chữ, tên và logo riêng, âm thanh, múi giờ, tiền tệ, hình dáng linh vật. Theo người chứ không theo trợ lý, nằm ở sổ chung.
 Trang giữ một bản ở trình duyệt để vẽ đúng ngay từ đầu, xem web/js/tong.js."""
 import hashlib
 import json

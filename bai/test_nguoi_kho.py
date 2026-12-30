@@ -1,4 +1,4 @@
-"""Đăng nhập, bộ não riêng, khoá mã hoá, sao lưu."""
+"""Đăng nhập, trợ lý riêng, khoá mã hoá, sao lưu."""
 
 import pytest
 

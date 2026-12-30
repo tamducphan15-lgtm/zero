@@ -352,7 +352,7 @@ def thanh_tich(bo_nao: str, nguoi_: str) -> dict:
 
 
 def chi_giu(con, nguoi_: str) -> None:
-    """Bản xuất của một bộ não chỉ mang sổ của người bấm xuất, sổ của người khác ở lại."""
+    """Bản xuất của một trợ lý chỉ mang sổ của người bấm xuất, sổ của người khác ở lại."""
     for bang in ("vt_muc", "vt_doi", "vt_sach", "vt_cai"):
         con.execute(f"DELETE FROM {bang} WHERE nguoi<>?", (nguoi_,))
     con.execute("DELETE FROM vt_xong WHERE muc NOT IN (SELECT ma FROM vt_muc)")

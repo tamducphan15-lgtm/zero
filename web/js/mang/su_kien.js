@@ -2,7 +2,7 @@
 import { h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, chepChu, gonTen, thuong, escDong, khungDs, conTrong } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { thucDon } from "../tep/xem.js";
-import { chuGon } from "./cong_su.js";
+import { chuGon } from "./model_cuoc.js";
 import { anh } from "../xung-ho.js";
 import { ngayGio } from "../ngay-gio.js";
 

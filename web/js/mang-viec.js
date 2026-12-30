@@ -97,8 +97,12 @@ function dongCachLam(x, napLai) {
     d.classList.add("mv-hop");
     try { o.append(taoXem(await lay("/tep/mo?duong=" + encodeURIComponent(x.duong)), { trongNgan: true, dong: () => d.close(), dia: () => {}, ve: "" }).el); d.addEventListener("close", napLai); } catch (e) { o.append(khoiLoi(e)); }
   };
-  return h("li", { class: "qd-dong" }, h("div", {}, h("button", { type: "button", class: "nut-chu mv-mo", onclick: mo }, h("strong", {}, x.ten)), x.khi_nao && h("p", { class: "nho" }, (x.kiem ? "Soát lại " : "Dùng ") + khi(x.khi_nao))),
-    h("div", { class: "hang" }, nut("Xem", mo, { "aria-label": "Xem " + x.ten }), nut("Bỏ", () => boTep([x.xoa], napLai), { bt: "xoa", kieu: "nut-nguy", "aria-label": "Bỏ " + x.ten })));
+  return h("li", { class: "qd-dong" + (x.tat ? " tat" : "") }, h("div", {}, h("button", { type: "button", class: "nut-chu mv-mo", onclick: mo }, h("strong", {}, x.ten)), x.khi_nao && h("p", { class: "nho" }, (x.kiem ? "Soát lại " : "Dùng ") + khi(x.khi_nao))),
+    h("div", { class: "hang" }, nut("Xem", mo, { "aria-label": "Xem " + x.ten }), nut(x.tat ? "Bật lại" : "Tắt", async (e) => {
+      e.currentTarget.disabled = true;
+      try { await goi("POST", "/cach-lam-rieng/tat", { duong: x.xoa, tat: !x.tat }); bao(x.tat ? `Zero dùng lại ${x.ten}.` : `Đã tắt ${x.ten}. Zero không dùng tới khi bật lại.`); } catch (er) { baoLoi(er); }
+      napLai();
+    }, { "aria-label": (x.tat ? "Bật lại " : "Tắt ") + x.ten }), nut("Bỏ", () => boTep([x.xoa], napLai), { bt: "xoa", kieu: "nut-nguy", "aria-label": "Bỏ " + x.ten })));
 }
 // Thứ bị xoá ngoài Zero, như bằng Explorer: harness đã chụp nên còn lấy lại được
 export function dongMat(x, xong) {
@@ -118,8 +122,10 @@ const khoiCachLam = (ds, napLai) => h("section", { class: "mv-phan", "aria-label
 export async function trangCachLam(goc) {
   const than = h("div", { class: "ds-the" }), nap = async () => {
     try {
-      const { ds } = await lay("/cach-lam-rieng"), nhom = [...new Set(ds.map((x) => x.mang))].sort((a, b) => (a !== "") - (b !== "") || a.localeCompare(b, "vi"));
-      than.replaceChildren(...(ds.length ? nhom.map((m) => h("section", { class: "the-kinh khoi" }, h("h2", {}, m || "Mọi việc"), h("ul", { class: "qd-ds" }, ds.filter((x) => x.mang === m).map((x) => dongCachLam(x, nap))))) : [conTrong(CHUA_CO())]));
+      const { ds, san } = await lay("/cach-lam-rieng"), dung = ds.filter((x) => !x.tat), tat = ds.filter((x) => x.tat), nhom = [...new Set(dung.map((x) => x.mang))].sort((a, b) => (a !== "") - (b !== "") || a.localeCompare(b, "vi"));
+      than.replaceChildren(...(dung.length ? nhom.map((m) => h("section", { class: "the-kinh khoi" }, h("h2", {}, m || "Mọi việc"), h("ul", { class: "qd-ds" }, dung.filter((x) => x.mang === m).map((x) => dongCachLam(x, nap))))) : [conTrong(CHUA_CO())]),
+        tat.length ? h("section", { class: "the-kinh khoi" }, h("h2", {}, "Đang tắt"), h("ul", { class: "qd-ds" }, tat.map((x) => dongCachLam(x, nap)))) : "",
+        h("details", { class: "the-kinh khoi" }, h("summary", {}, `Zero có sẵn ${san.length} kỹ năng`), h("ul", { class: "qd-ds" }, san.map((x) => h("li", { class: "qd-dong" }, h("div", {}, h("strong", {}, x.ten), h("p", { class: "nho" }, x.khi_nao)))))));
     } catch (e) { than.replaceChildren(khoiLoi(e, nap)); }
   };
   const cTep = h("input", { type: "file", accept: ".zip,.skill", class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { const f = cTep.files[0]; cTep.value = ""; if (f) nhan(f); } });

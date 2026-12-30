@@ -1,9 +1,9 @@
-// Mọi lời gọi tới máy chủ đi qua đây: tiêu đề bộ não, lỗi đọc được, luồng NDJSON, tệp.
+// Mọi lời gọi tới máy chủ đi qua đây: tiêu đề trợ lý, lỗi đọc được, luồng NDJSON, tệp.
 
 // goc: nơi nhận lời gọi. chung: gốc của liên kết chia sẻ khi đang ở trang xem công khai, coTep: tệp nào mở được ở đó (js/xem-chung.js)
 export const phien = { toi: null, boNao: null, hetPhien: () => {}, goc: "/api", chung: "", coTep: () => true };
 
-// Chủ, hay Quản lý của bộ não đang mở. Chỉ để giấu nút cho gọn, máy chủ mới là nơi chặn
+// Chủ, hay Quản lý của trợ lý đang mở. Chỉ để giấu nút cho gọn, máy chủ mới là nơi chặn
 export const laQuanLy = () => Boolean(phien.toi?.nguoi.la_chu || phien.toi?.bo_nao.find((b) => b.ma === phien.boNao)?.quan_ly);
 
 export class LoiGoi extends Error {
@@ -88,7 +88,7 @@ export async function* dongSuKien(duong, tinHieu) {
   }
 }
 
-// ---------- tệp trong bộ não ----------
+// ---------- tệp trong trợ lý ----------
 export const tenTep = (duong) => duong.split(/[\\/]/).pop();
 export const laAnh = (duong) => /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(duong);
 
