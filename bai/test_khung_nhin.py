@@ -382,6 +382,7 @@ def test_may_nay_gop_o_nho_va_so_dung_tren_giay(p):  # noqa: F811
     p.route("**/api/may-nay", tra)
     p.set_viewport_size({"width": 1280, "height": 800})
     p.goto("/#/may-nay")
+    p.reload()  # số thật trang đã tải từ trước thì bỏ, chỉ còn số của bài
     o = p.locator(".cac-so .o-so")
     expect(o).to_have_count(5)
     expect(o.locator("dt")).to_have_text(["Ổ C:", "Ổ D:", "Ổ khác", "Bộ nhớ", "Bộ xử lý"])
@@ -653,4 +654,14 @@ def test_dien_thoai_ten_team_va_nut_xep_cot_du_44px(trinh_duyet, dia_chi, tam): 
     cot = t.locator(".xep-cot").first
     expect(cot).to_be_visible()
     assert cot.bounding_box()["height"] >= 44
+    t.context.close()
+
+
+def test_ngan_keo_dien_thoai_cac_muc_xep_mot_cot_thang_hang(dia_chi, trinh_duyet, mit):  # noqa: F811
+    t = trang_cua(trinh_duyet, dia_chi, "Mít", 390, 844, has_touch=True, is_mobile=True)
+    t.evaluate("document.body.classList.add('mo-ngan')")
+    o = t.evaluate("""() => [...document.querySelectorAll('.ben .muc-moi, .ben .muc-tim, .cac-muc .muc, .cac-muc .nhom-ten')].filter((x) => x.checkVisibility())
+        .map((x) => ({ chu: Math.round(x.querySelector('span').getBoundingClientRect().x), y: Math.round(x.getBoundingClientRect().y) }))""")
+    assert len(o) >= 4 and len({x["chu"] for x in o}) == 1, o
+    assert [x["y"] for x in o] == sorted({x["y"] for x in o}), o
     t.context.close()
