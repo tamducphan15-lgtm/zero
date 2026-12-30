@@ -14,9 +14,10 @@ from pathlib import Path
 
 import mcp.types as mt
 
-from . import cach_ly, chu_nha, doc_trang, doc_vp, dong_co, gan_harness, ghi_chu, ghi_vp, kho, luot, mang, mcp_zero, quyen
+from . import cach_ly, chu_nha, doc_trang, doc_vp, dong_co, gan_harness, ghi_chu, ghi_vp, kho, luot, mang, mcp_zero, quyen, vong
 from .hop_cong_cu import ANH, Hop, _cc, _chu, _gon, thay_doan
 from .loi import Loi
+from .mang import tep
 
 CAM_GHI = {"claude.md", ".claude", "canh-giu", ".git", ".gitignore", ".gitattributes"}  # tên ở bất cứ tầng nào trong cong-viec. Ba tên git thì làm bản chụp bỏ sót tệp
 VAN_PHONG = {".xlsx", ".xlsm", ".xls", ".docx", ".doc", ".pptx", ".ppt", ".pdf"}
@@ -43,13 +44,13 @@ GHI = [
 ]
 RUN = _cc("run", "Chạy một đoạn Python: tính toán, xử lý nhiều tệp, vẽ biểu đồ, làm PDF. Có openpyxl, python-docx, python-pptx, reportlab, matplotlib, pypdf. Không có mạng. Đọc tài liệu qua biến VIEC có sẵn, như open(VIEC / 'ban-hang/_du-lieu/gia.csv'). "
           "Tài liệu chỉ đọc được. Muốn tạo hay sửa tệp thì lưu theo đường dẫn tương đối, như wb.save('ban-hang/_du-an/bao-gia.xlsx') sau khi os.makedirs: chạy xong không lỗi thì tệp được chép vào đúng đường dẫn đó trong thư mục làm việc. In kết quả bằng print.",
-          ["code", "description"], code="Đoạn Python trọn vẹn.", description="Vài chữ nói đoạn này làm gì.")
+          ["description", "code"], description="Vài chữ tiếng Việt nói đoạn này làm gì, người dùng đọc được: Soạn báo giá cho anh Minh.", code="Đoạn Python trọn vẹn.")
 WEB = _cc("fetch_url", "Mở một trang web và đọc chữ trên trang. Chỉ mở địa chỉ người dùng đưa, hay địa chỉ có trong kết quả tìm và trang vừa đọc. Địa chỉ khác thì người dùng phải bấm cho phép.", ["url"], url="Địa chỉ đầy đủ, bắt đầu bằng https://")
 SO = [
     _cc("sent_log", "Tra sổ: đã gửi, đã tạo gì ở ngoài, kèm nguyên văn máy chủ trả lời. Đây là lệnh `../canh-giu/so`. Hỏi gửi chưa, gửi gì cho ai thì tra ở đây trước khi trả lời.", [], query="Từ khoá, không cần dấu.",
         talks={"type": "boolean", "description": "true: tra các lần nhờ trước và câu trả lời, thay cho việc đã gửi."}),
     _cc("old_versions", "Các bản cũ của một tệp, kể cả đã xoá, và đưa một bản về chỗ cũ. Đây là lệnh `../canh-giu/lay-lai`.", [], name="Tên tệp để tìm bản cũ.", version="Mã bản muốn đưa về, lấy từ danh sách.", path="Đường dẫn đúng như trong danh sách, đi cùng version."),
-    _cc("agent", "Giao một phần việc cho một agent phụ và đợi kết quả: đọc nhiều tệp, hay soi lại việc vừa làm bằng con mắt khác. Nó không gửi gì ra ngoài được. Gọi nhiều lần cùng lúc được.", ["task"], task="Lời giao trọn vẹn: mục tiêu, phần việc, cách kiểm, chỗ ghi. Nó không thấy cuộc trò chuyện này."),
+    _cc("agent", "Giao một phần việc cho một agent phụ và đợi kết quả: đọc nhiều tệp, hay soi lại việc vừa làm bằng con mắt khác. Nó không gửi gì ra ngoài được. Gọi nhiều lần cùng lúc được.", ["description", "task"], description="Vài chữ tiếng Việt, người dùng đọc được: Soát lại số trong báo giá.", task="Lời giao trọn vẹn: mục tiêu, phần việc, cách kiểm, chỗ ghi. Nó không thấy cuộc trò chuyện này."),
 ]
 # Công cụ của Zero vẫn dùng: việc hẹn giờ, việc của người, chia sẻ, khách, ứng dụng, chuyện cũ. Quy định, kỹ năng, tài liệu, chia việc thì theo cách của harness nên bỏ
 CON_DUNG = {"dat_viec", "xem_viec", "sua_viec", "bo_viec", "viec_cua_toi", "tim_hoi_thoai_cu", "tao_lien_ket", "xem_lien_ket", "thu_hoi_lien_ket", "xem_don", "xem_khach", "xem_cuoc_khach", "tra_loi_khach", "xem_khach_doi",
@@ -110,6 +111,8 @@ class HopNha(Hop):
         self.nha = self.l.nha
         self.cwd = kho.that(self.nha / "cong-viec")
         self.canh = chu_nha.cua(self.nha)
+        self.claude = yc.chon.may == "claude"  # Claude Code tự nối ứng dụng qua cổng của Zero và tự kể các bước, hộp này chỉ lo phần còn lại
+        self.da_nhan: set[str] = set()
 
     async def __aenter__(self) -> "HopNha":
         doc = quyen.muc(self.l) == "doc"
@@ -120,11 +123,22 @@ class HopNha(Hop):
         if not self.yc.chi_doc:
             ds += [t for t in [*mcp_zero.CONG_CU, *mang.cong_cu_cho(bool(self.l.nguoi["la_chu"]))] if t.name in CON_DUNG]
         self.cong_cu = {t.name: t for t in ds}
-        if not self.yc.chi_doc:
+        if self.claude:
+            self.cong_cu["hoi_quyen"] = next(t for t in mcp_zero.CONG_CU if t.name == "hoi_quyen")
+        elif not self.yc.chi_doc:
             await self._mo_ung_dung()
         return self._mo_cua()
 
+    def _ma_buoc(self, ten: str) -> str:
+        """Claude Code tự báo bước nó sắp chạy, lấy đúng mã đó để thẻ gắn vào đúng bước."""
+        return self.claude and next((m for m, b in self.l.buoc.items() if b["trang_thai"] == "dang" and b["ten"] == self._ten_buoc(ten) and m not in self.da_nhan and not self.da_nhan.add(m)), "") or super()._ma_buoc(ten)
+
+    def _ten_buoc(self, ten: str) -> str:
+        return ten if ten in self.app else "mcp__zero__" + ten
+
     async def goi(self, ten: str, a: dict) -> tuple[list, bool]:
+        if ten == "hoi_quyen":
+            return await mcp_zero.goi(self.l, ten, a)
         return await super().goi(ten if ten in self.cong_cu else ten.removeprefix("mcp__zero__"), a)
 
     async def _lam(self, ten: str, a: dict, ma: str) -> tuple[list, bool]:
@@ -141,7 +155,7 @@ class HopNha(Hop):
         if ten in ("canh_trang", "dat_viec", "sua_viec"):  # việc hẹn giờ mang theo địa chỉ, lúc chạy thì không còn ai để hỏi
             for url in dict.fromkeys(re.findall(r"https?://[^\s\"'<>\\]+", json.dumps(a, ensure_ascii=False))):
                 await self._hoi_dia_chi(url)
-        if ten in CON_DUNG:
+        if ten in CON_DUNG:  # các công cụ này nằm ở bộ nhớ của Zero
             return await mcp_zero.goi(self.l, ten, a)
         ham = getattr(self, "_" + ten)
         try:
@@ -155,7 +169,14 @@ class HopNha(Hop):
         return kq if isinstance(kq, list) else [_chu(kq)], False
 
     # ---------- đọc ----------
+    def _ket_qua_dai(self, duong: str) -> Path | None:
+        """Bản đủ của kết quả dài mà chính lượt này vừa nhận, nằm ngoài thư mục làm việc. Xem `vong.rut_gon`."""
+        p = Path(duong)
+        return p if p.is_file() and p.parent == vong.cho_kq(self.l.bo_nao) and p.name.startswith(f"{self.l.ma}-") else None
+
     def _read_file(self, a: dict) -> list | str:
+        if p := self._ket_qua_dai(a["path"]):
+            return self._read({"file_path": p, "offset": a.get("from_line")})
         p = that(self.nha, a["path"])
         if not p.is_file():
             raise Loi(f"Không có tệp {a['path']}.", "Dùng list_files để xem tên đúng.")
@@ -180,7 +201,7 @@ class HopNha(Hop):
     def _search_files(self, a: dict) -> list:
         if re.search(r"\)\s*[+*{]", a["pattern"]):  # như (a+)+$: một dòng dài là đứng cả Zero
             raise Loi("Mẫu tìm này quá nặng.", "Bỏ dấu lặp đứng sau dấu ngoặc.")
-        return self._grep({"path": that(self.nha, a.get("path") or "."), "pattern": a["pattern"], "glob": a.get("glob")})
+        return self._grep({"path": self._ket_qua_dai(a.get("path") or "") or that(self.nha, a.get("path") or "."), "pattern": a["pattern"], "glob": a.get("glob")})
 
     # ---------- ghi ----------
     async def _duoc_sua_quy_dinh(self, p: Path, moi: str) -> None:
@@ -235,9 +256,7 @@ class HopNha(Hop):
             await self._duoc_sua_quy_dinh(tu, "")
         if la_quy_dinh(den):
             await self._duoc_sua_quy_dinh(den, tu.read_text("utf-8-sig"))
-        await asyncio.to_thread(mang.truoc_buoc, self.l, "Write", {"file_path": str(tu)})
-        den.parent.mkdir(parents=True, exist_ok=True)
-        await asyncio.to_thread(kho.doi_cho, tu, den)
+        await asyncio.to_thread(tep.zero_doi_cho, self.l, tu, den)
         return f"Đã dời {a['path']} sang {a['new_path']}."
 
     def _giu_quy_dinh_goc(self, p: Path) -> None:
@@ -251,11 +270,7 @@ class HopNha(Hop):
             raise Loi(f"Không có {a['path']}.", "Dùng list_files để xem tên đúng.")
         for q in _cac_quy_dinh(p):
             await self._duoc_sua_quy_dinh(q, "")
-        await asyncio.to_thread(mang.truoc_buoc, self.l, "Write", {"file_path": str(p)})
-        rac = kho.goc / "tam" / f"xoa-{kho.ma_moi()}"
-        rac.parent.mkdir(exist_ok=True)
-        await asyncio.to_thread(kho.doi_cho, p, rac)  # dời cả cụm trước: trong thư mục có một tệp đang mở thì không mất tệp nào
-        await asyncio.to_thread(shutil.rmtree if rac.is_dir() else Path.unlink, rac)
+        await asyncio.to_thread(tep.zero_xoa, self.l, p)
         return f"Đã xoá {a['path']}."
 
     def _van_phong(self, a: dict, ham) -> str:
@@ -299,8 +314,11 @@ class HopNha(Hop):
                 if la_quy_dinh(den):
                     raise Loi("Quy định thì sửa bằng edit_file.")
                 mang.truoc_buoc(self.l, "Write", {"file_path": str(den)})
+                moi = not den.exists()
                 den.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(p, den)
+                if moi:
+                    tep.zero_da_tao(self.l, den)
                 xong.append(ten)
             except PermissionError:
                 hong.append(f"{ten}: đang mở ở chương trình khác")

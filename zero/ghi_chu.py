@@ -149,7 +149,7 @@ def _di(goc: Path):
 def _di_trong(goc: Path, cho: Path):
     dau = len(str(goc).rstrip("\\")) + 1
     for m in kho.cac_tep(cho):
-        if not _an(duong := m.path[dau:].replace("\\", "/")):
+        if not _an(duong := m.path[dau:].replace("\\", "/")) and not kho.cua_nha(Path(m.path)):
             yield duong, m
 
 

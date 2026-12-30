@@ -28,7 +28,7 @@ async function noRa(the, duong) {
 }
 
 export function taoTheTep(duong, moi) {
-  const ten = tenTep(duong), [, kieu, tenLoai, donVi] = loaiCua(ten);
+  const quyDinh = /(^|\/)QUY-DINH\.md$/i.test(duong), ten = quyDinh ? "Quy định" : tenTep(duong), [, kieu, tenLoai, donVi] = loaiCua(ten);
   const phu = h("span", { class: "tt-phu" }), xem = h("div", { class: "tt-xem", "aria-hidden": "true", hidden: true }), trong = h("div", { class: "tt-trong" }), nutCho = h("div", { class: "hang" });
   xem.append(trong);
   const el = h("section", { class: "the-tep dang", "aria-label": "Tệp " + ten, "data-duong": duong }, h("div", { class: "tt-dau" }, hinhTep(kieu), h("div", { class: "tt-chu" }, h("strong", { title: duong }, ten), phu), nutCho), xem);
@@ -56,16 +56,21 @@ export function taoTheTep(duong, moi) {
     },
     dang() { if (!phu.textContent) phu.textContent = "Zero đang ghi"; },
     // song: người ta đang nhìn nó xong, không phải mở lại cuộc cũ. ban: mã bản trước để hoàn tác, chỉ có khi tệp đã có từ trước
-    xong({ so, song, ban, chiXem }) {
+    // tu, vao: tệp chỉ được dời chỗ, từ đường dẫn nào, vào mảng việc nào
+    xong({ so, song, ban, tu, vao, chiXem }) {
       const lanDau = !xong; xong = true;
       soCuoi = so || soCuoi;
       const dem = donVi && soCuoi > 1 ? `, ${soCuoi} ${donVi}` : "";
       const lam = () => {
         el.classList.remove("dang"); xem.hidden = true; trong.replaceChildren();
-        phu.textContent = `${moi ? "Zero đã tạo" : "Zero đã sửa"} · ${tenLoai}${dem}`;
-        const mo = phien.coTep(duong) && nut("Mở", () => noRa(el, duong), { kieu: "tt-mo", title: "Mở " + ten }), tra = ban && !moi && !chiXem && nut("Hoàn tác", () => hoanTac(tra), { kieu: "nut-chu", bt: "thu_lai" });
+        phu.textContent = quyDinh ? "Zero đã ghi quy định" : tu ? (vao ? "Đã xếp vào " + vao : "Zero đã dời chỗ") : `${moi ? "Zero đã tạo" : "Zero đã sửa"} · ${tenLoai}${dem}`;
+        const mo = phien.coTep(duong) && nut("Mở", () => { if (quyDinh) location.hash = "#/bai-hoc"; else noRa(el, duong); }, { kieu: "tt-mo", title: "Mở " + ten }), tra = (tu || ban && !moi && !quyDinh) && !chiXem && nut("Hoàn tác", () => (tu ? veCho(tra) : hoanTac(tra)), { kieu: "nut-chu", bt: "thu_lai" });
         if (!nutCho.childElementCount || tra && !nutCho.querySelector(".nut-chu")) nutCho.replaceChildren(...[tra, mo].filter(Boolean));
       };
+      async function veCho(n) {
+        n.disabled = true;
+        try { await goi("POST", "/tep/ve-cho", { duong, ve: tu }); n.replaceChildren(bieu("xong", 15), "Đã về chỗ cũ"); } catch (e) { n.disabled = false; baoLoi(e); }
+      }
       async function hoanTac(n) {
         n.disabled = true;
         try {

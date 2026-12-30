@@ -184,7 +184,7 @@ def them_nguoi(ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None =
     if dung_chung:
         cac_nao.cho_vao_truoc(dung_chung, ma)
     if thu_muc.dang_dung(n["ma"]):  # Chủ đã chuyển sang thư mục trợ lý thì người mới vào thẳng đó
-        thu_muc.dung(ma)
+        thu_muc.dat(ma, True, n)
     return next(x for x in nguoi.danh_sach() if x["ma"] == ma)
 
 

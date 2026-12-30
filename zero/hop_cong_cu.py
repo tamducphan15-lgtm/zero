@@ -86,12 +86,18 @@ class Hop:
     async def __aexit__(self, *_) -> None:
         _mo.pop(self.chia, None)
 
+    def _ma_buoc(self, ten: str) -> str:
+        return "hop_" + secrets.token_hex(6)
+
+    def _ten_buoc(self, ten: str) -> str:
+        return ten
+
     async def goi(self, ten: str, a: dict) -> tuple[list, bool]:
         """Chạy một công cụ. Trả về (các khối nội dung MCP, có lỗi không)."""
         if ten not in self.cong_cu:
             return [_chu(f"Không có công cụ {ten}.")], True
-        ma = "hop_" + secrets.token_hex(6)
-        self.phat(("goi", ma, ten, a))
+        ma = self._ma_buoc(ten)
+        self.phat(("goi", ma, self._ten_buoc(ten), a))
         try:
             khoi, loi = await self._lam(ten, a, ma)
         except asyncio.CancelledError:

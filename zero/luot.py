@@ -83,7 +83,7 @@ class Luot:
         self.phong, self.chung = cong_su.phong(bo_nao, hoi_thoai)  # phòng Team, và phòng đó có từ hai người trở lên không
         self.rieng = tuple(x for x in (self.phong, self.chuyen_gia) if x)  # quy định, tài liệu của các mã này đi kèm lượt này; dặn gì thì ghi vào mã đầu
         self.trong_phong = bool(self.phong) and self.phong == hoi_thoai  # đang trả lời ngay trong chat của phòng
-        self.nha = cha.nha if cha else None if self.phong else thu_muc.nha(nguoi["ma"])  # thư mục trợ lý mà lượt này chạy trong đó, None là theo cách cũ
+        self.nha = cha.nha if cha else None if self.phong or self.chuyen_gia or thu else thu_muc.nha(nguoi["ma"], bo_nao, hoi_thoai)  # thư mục trợ lý mà lượt này chạy trong đó, None là theo cách cũ
         self.da_khep, self.the_canh = False, {}  # đã báo lớp canh là viết xong; mã trong sổ của lớp canh, theo mã thẻ
         self.sau: list[asyncio.Task] | None = None  # trong phòng: các câu phải đợi xong trước, thay cho khoá của hội thoại, để vài người trả lời cùng lúc được
         self.phien_moi = False
@@ -244,6 +244,8 @@ async def sua_va_tra_loi_lai(bo_nao: str, nguoi: dict, ma_tin: str, dung_la: str
     hoi = hoi_thoai.lay_tin(bo_nao, nguoi["ma"], tin["tra_loi_cho"])
     if not dung_la.strip():
         raise Loi("Chưa viết thế nào mới đúng.")
+    if thu_muc.nha(nguoi["ma"], bo_nao, tin["hoi_thoai"]):
+        return await _sua_trong_nha(bo_nao, nguoi, tin, hoi, dung_la, tg)
     cach = cach_lam.ghi_loi_sua(bo_nao, nguoi["ma"], ma_tin, dung_la)
     rieng = tuple(x for x in (cong_su.phong(bo_nao, tin["hoi_thoai"])[0], _ai(tin).get("ai")) if x)
     trung = None if cach else await hoc.tim_trung(bo_nao, nguoi["ma"], dung_la, hoi["chu"], rieng=rieng)
@@ -264,6 +266,19 @@ async def sua_va_tra_loi_lai(bo_nao: str, nguoi: dict, ma_tin: str, dung_la: str
         f"Câu trả lời vừa rồi chưa đúng. Đúng phải là: {dung_la}\n(Đã ghi {'vào cách làm đã dùng' if cach else 'thành quy định'}, không cần ghi lại.)\n\n"
         f"Trả lời lại từ đầu cho câu này, viết trọn câu trả lời mới, không nhắc lại chuyện vừa sửa:\n{kem_tep(hoi['chu'], json.loads(hoi['tep']))}"))
     return {"bai_hoc": bai, "tin_zero": hoi_thoai.tin_ra(bo_nao, dap)[0]}
+
+
+async def _sua_trong_nha(bo_nao: str, nguoi: dict, tin: dict, hoi: dict, dung_la: str, tg: dict | None) -> dict:
+    """Trong thư mục trợ lý, quy định thuộc mảng việc nào là do harness xếp, nên chính lượt trả lời lại ghi nó vào tệp."""
+    kho.sua(bo_nao, "tin", tin["ma"], bi_sua=1)
+    theo_lich.ve_bam_tay(bo_nao, tin["lan"])
+    dap = _noi_tiep(bo_nao, tin, hoi, tg)
+    l = Luot(bo_nao, nguoi, tin["hoi_thoai"], dap["ma"], hoi=hoi, lan=tin["lan"], tg=tg)
+    l.kem = mang.kem_cau(l)
+    await _bat_dau(l, l.kem + (
+        f"Câu trả lời vừa rồi chưa đúng. Đúng phải là: {dung_la}\nTừ nay cũng vậy: ghi điều này vào QUY-DINH.md của đúng mảng việc trước, quy định cũ nói ngược lại thì sửa dòng đó.\n\n"
+        f"Rồi trả lời lại từ đầu cho câu này, viết trọn câu trả lời mới, cuối câu nói đã ghi quy định gì:\n{kem_tep(hoi['chu'], json.loads(hoi['tep']))}"))
+    return {"bai_hoc": None, "tin_zero": hoi_thoai.tin_ra(bo_nao, dap)[0]}
 
 
 async def thu_lai(bo_nao: str, nguoi: dict, ma_tin: str, tg: dict | None = None, doi_model: dict | None = None) -> dict:
@@ -395,6 +410,8 @@ def duong_tep(bo_nao: str, duong: str):
     tep = kho.that(goc / duong)
     if not tep.is_relative_to(goc):
         raise Loi("Tệp này nằm ngoài bộ não đang mở.", ma=403)
+    if kho.cua_nha(tep) == "khoa":
+        raise Loi("Đây là phần Zero tự giữ nên không mở hay đổi ở đây được.", "Quy định thì xem và sửa ở trang Quy định.", 403)
     return tep
 
 
@@ -457,12 +474,12 @@ async def _chay(l: Luot, vao: str) -> None:
                 if not l.thu:
                     await mang.truoc_giao(l)
                     theo_lich.doc_cham(l)
-                    if l.tg:  # bên Telegram câu trả lời chỉ tới sau khi soát, câu kế mà xong trước thì hai câu đảo chỗ
+                    if l.tg and not l.nha:  # bên Telegram câu trả lời chỉ tới sau khi soát, câu kế mà xong trước thì hai câu đảo chỗ
                         await soat.truoc_khi_giao(l)
         if l.dai:
             await viec_dai.chay(l, khoa_ht, hong)
             trang_thai = "xong"
-        elif not l.thu and not l.tg:  # người dùng đã đọc được bài: soát ngoài hàng, câu kế khỏi đợi
+        elif not l.thu and not l.tg and not l.nha:  # người dùng đã đọc được bài: soát ngoài hàng, câu kế khỏi đợi
             await soat.truoc_khi_giao(l)
     except asyncio.CancelledError:
         trang_thai, loi = l.ly_do_dung
@@ -493,13 +510,13 @@ def yeu_cau(l: Luot, vao: str, phien: str | None) -> dong_co.YeuCau:
 
 
 async def _hoi_claude(l: Luot, vao: str) -> None:
-    vao = await tra_truoc.chay(l) + vao
+    vao = ("" if l.nha else await tra_truoc.chay(l)) + vao
     phien = None if l.thu or l.phien_moi or l.trong_phong else kho.mot(l.bo_nao, "SELECT phien FROM hoi_thoai WHERE ma=?", l.hoi_thoai)["phien"]
     if phien and (do := hoi_thoai.phan_do(l.bo_nao, l.hoi_thoai, l.ma, l.hoi["ma"])):
         vao = loi_dan.PHAN_DO.format(ten=l.nguoi["ten"], do=do) + vao
     if phien:
         vao = _da_sua_sau_do(l) + vao
-    yc = yeu_cau(l, loi_dan.kem_gio((loi_dan.TU_TELEGRAM + l.tg.get("kem", "") if l.tg else "") + vao + ("" if l.nen or l.the_duyet else loi_dan.DAP_SOM)), phien)
+    yc = yeu_cau(l, loi_dan.kem_gio((loi_dan.TU_TELEGRAM + l.tg.get("kem", "") if l.tg else "") + vao + ("" if l.nen or l.the_duyet or l.nha else loi_dan.DAP_SOM)), phien)
     if not (l.thu or l.phien_moi):
         yc.ke = lambda: hoi_thoai.ke_lai(l.bo_nao, l.hoi_thoai, l.ma, bo="" if l.the_duyet else l.hoi["ma"])
     await nghe_claude(l, yc)
@@ -869,7 +886,7 @@ def _chot(l: Luot, trang_thai: str, loi: str | None) -> None:
         except Exception:
             nhat_ky.log.exception("Không chốt được lần chạy %s", l.lan)
     if not l.thu:
-        if not l.phong:
+        if not l.phong and not l.nha:
             cach_lam.sau_luot(l, trang_thai)
         mang.sau_luot(l, trang_thai)
 
@@ -1077,7 +1094,7 @@ async def _chay_the(bo_nao: str, nguoi: dict, t: dict, tg: dict | None = None, t
     dap = _noi_tiep(bo_nao, {**cu, "ma": theo or cu["ma"], "lan": t["lan"]}, hoi, tg, bo, the=t["ma"])
     l = Luot(bo_nao, nguoi, t["hoi_thoai"], dap["ma"], hoi=hoi, lan=t["lan"], tg=tg)
     l.cac_cg |= frozenset(json.loads(t["cg"]))
-    if t["canh"]:
+    if t["canh"] or t["cong_cu"] in ("mcp__zero__write_file", "mcp__zero__fetch_url"):
         l.nha = thu_muc.cua(nguoi["ma"])  # thẻ của sổ nào thì khép ở sổ đó, dù công tắc vừa tắt
     l.vet["the"], l.the_duyet = t["ma"], {**t, "tham_so": khoa.giai(t["du"])}
     if t.get("nguoi_sua") and t["cong_cu"] == "xin_phep":

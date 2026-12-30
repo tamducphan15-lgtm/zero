@@ -47,7 +47,7 @@ _BAO_LOI = re.compile(r"^\W*(?:error|lỗi|failed|failure|[45]\d\d [A-Z]\w+)\b|\
 _LOI_TAM = re.compile(r"time ?out|timed out|quá (?:hạn|lâu)|\b(?:429|500|502|503|504)\b|rate limit|temporar|econn|connection", re.I)
 GHI_TEP = {"mcp__zero__ghi_bang", "mcp__zero__ghi_van_ban"}
 TEP_VP = {"mcp__zero__doc_tep"} | GHI_TEP  # đọc ghi tệp thật của người dùng, nên tính như Read và Write chứ không như việc riêng của Zero
-FILE_TOOL = {"Write", "Edit", "NotebookEdit"} | GHI_TEP
+FILE_TOOL = {"Write", "Edit", "NotebookEdit"} | GHI_TEP | {f"mcp__zero__{t}" for t in ("write_file", "edit_file", "edit_sheet", "write_doc", "move_file", "delete_file")}
 DAT_VIEC = {"mcp__zero__dat_viec", "mcp__zero__sua_viec"}
 SUA_VIEC = DAT_VIEC | {"mcp__zero__bo_viec"}
 LUU_CACH = {"mcp__zero__luu_cach_lam", "mcp__zero__nho_dieu", "mcp__zero__quen_dieu"}
@@ -71,6 +71,8 @@ def la_ghi(b: dict) -> bool:
     ten = b["ten"]
     if ten in FILE_TOOL or ten in mang.ghi():
         return True
+    if ten == "mcp__zero__run":
+        return "\nĐã lưu: " in str(b.get("ket_qua"))
     if ten == "Bash":
         lenh = str(b["tham_so"].get("command", ""))
         return bool(_LENH_GHI.search(lenh) or quyen.LENH_LAM_THAT.search(lenh))

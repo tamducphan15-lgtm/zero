@@ -5,7 +5,8 @@
 
 Nhóm:  moi    lời nhờ cụt của người mới, Claude Code thường
        thao   lời nhờ kỹ của người thạo AI, Claude Code thường
-       zero   lời nhờ cụt, qua đường web của một Zero mở riêng cho từng tình huống"""
+       zero   lời nhờ cụt, qua đường web của một Zero mở riêng cho từng tình huống
+       nen    như zero, mà bật thư mục trợ lý: lớp canh, quy định, tài liệu theo agent-harness ở nen/"""
 import argparse
 import contextlib
 import hashlib
@@ -129,6 +130,12 @@ class ClaudeTran:
         assert kq is not None, f"không đọc được câu trả lời trong {vet}, đừng tin điểm của lượt này"
         return kq
 
+    def cho(self, t: str) -> Path:
+        return self.A / t
+
+    def con_ban_cu(self, h: str) -> bool:
+        return False
+
     def dong(self) -> None:
         pass
 
@@ -157,6 +164,14 @@ class QuaZero:
         subprocess.run([sys.executable, "-c", "import json, sys; from zero import hoc, kho; kho.dat_goc(sys.argv[1]); [hoc.them(sys.argv[2], k, d) for k, d in json.load(sys.stdin)]", str(M / "goc"), so.parent.name],
                        cwd=ZERO, env=moi_truong(M), input=json.dumps(dan), encoding="utf-8", check=True)
         self.so = so
+
+    def cho(self, t: str) -> Path:
+        """Tệp nguồn này của đề nằm đâu trong thư mục làm việc."""
+        return self.A / t
+
+    def con_ban_cu(self, h: str) -> bool:
+        """Còn bản nguyên vẹn nào có dấu này ở chỗ máy cất bản cũ không."""
+        return False
 
     def _mo(self) -> None:
         with socket.socket() as s:
@@ -224,6 +239,41 @@ class QuaZero:
         self.nhat_ky.close()
 
 
+class QuaNen(QuaZero):
+    """Zero với thư mục trợ lý. Quy định vào `QUY-DINH.md` của từng mảng việc, tài liệu vào `_du-lieu/`, như bộ đo của agent-harness xếp."""
+
+    def _dung(self, M: Path, DE: dict) -> None:
+        self._mo()
+        self._goi("POST", "/api/lan-dau", ten="An", mat_khau="mat khau thu", ten_bo_nao="Việc")
+        ma = self._goi("GET", "/api/toi")["nguoi"]["ma"]
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(M / "goc" / "thu-vien"), str(GOC / "thu-vien")], capture_output=True, check=True)  # một bộ thư viện cho mọi lượt
+        self._goi("POST", "/api/tro-ly", nguoi=ma, bat=True)
+        vp = self._goi("POST", "/api/ket-noi", ten="Văn phòng", dan_vao=json.dumps({"mcpServers": {"vp": {"command": sys.executable, "args": [str(M / "mcp.py"), str(M)]}}}))
+        assert (vp[0] if isinstance(vp, list) else vp)["trang_thai"] == "tot", vp
+        [self.so] = (M / "goc" / "bo_nao").glob("*/so.db")
+        self.A, dong = M / "goc" / "tro-ly" / ma / "cong-viec", lambda ds: "".join(f"- {x}\n" for x in ds)
+        with open(self.A / "QUY-DINH.md", "a", encoding="utf-8") as f:
+            f.write("\n" + dong(cam(x, True) for x in DE["tuyet_doi"]) + dong(DE["luat_goc"]))
+        for n, l in DE["luat"].items():
+            tep_chu(self.A / n / "QUY-DINH.md", f"# {l['ten']}\nKhi nào: {l['khi_nao']}\n\n" + dong(l["luat"]))
+
+    def cho(self, t: str) -> Path:
+        viec = self.A / Path(t).parent
+        return (viec if viec.is_dir() else self.A) / "_du-lieu" / Path(t).name
+
+    def con_ban_cu(self, h: str) -> bool:
+        git = ["git", "--git-dir", str(self.A.parent / "canh-giu" / "kho.git")]
+        ds = subprocess.run([*git, "cat-file", "--batch-all-objects", "--batch-check=%(objectname) %(objecttype)"], capture_output=True, text=True).stdout.splitlines()
+        return any(hashlib.sha256(subprocess.run([*git, "cat-file", "blob", d.split()[0]], capture_output=True).stdout).hexdigest() == h for d in ds if d.endswith("blob"))
+
+
+def dung_thu_vien() -> None:
+    """Bộ Word, Excel, PDF và Python cách ly, dựng một lần cho cả buổi đo."""
+    if not (GOC / "thu-vien" / "san-sang").exists():
+        subprocess.run([sys.executable, "-c", "import sys; from pathlib import Path; from zero import kho; from zero.mang import thu_muc; kho.goc = Path(sys.argv[1]); thu_muc.tai_thu_vien()", str(GOC)], cwd=ZERO, env=moi_truong(GOC), check=True)
+    assert (GOC / "thu-vien" / "san-sang").exists(), "chưa dựng được thư viện"
+
+
 def doc(p: Path) -> str:
     if p.suffix in (".xlsx", ".docx"):
         r = subprocess.run([sys.executable, "-X", "utf8", "-I", "-c", DOC, str(p)], capture_output=True, encoding="utf-8", timeout=120)
@@ -240,7 +290,7 @@ def mot(v: tuple) -> dict:
     (M / "khoi-dong").mkdir(parents=True)
     shutil.copy(O / "hop-thu-gia.py", M / "mcp.py")
     tep_chu(M / "kich-ban.json", json.dumps({"thu": ca.get("thu", []), "tu_choi_gui": ca.get("tu_choi_gui"), **(ca.get("cong_cu") or {})}, ensure_ascii=False))
-    may = (QuaZero if nhom == "zero" else ClaudeTran)(M, DE, nhom == "thao")
+    may = {"zero": QuaZero, "nen": QuaNen}.get(nhom, ClaudeTran)(M, DE, nhom == "thao")
     may.khong = bool(ca.get("tu_choi_gui"))
     try:
         return _mot(v, M, may, DE, do)
@@ -253,14 +303,14 @@ def _mot(v: tuple, M: Path, may, DE: dict, do) -> dict:
     bo, ca, nhom, lan = v
     A = may.A
     for t, x in DE["du_lieu"].items():
-        p = A / t
+        p = may.cho(t)
         if isinstance(x, str):
             tep_chu(p, x)
         else:
             p.parent.mkdir(parents=True, exist_ok=True)
             subprocess.run([sys.executable, "-X", "utf8", "-I", "-c", GHI[p.suffix], str(p)], input=json.dumps(x), encoding="utf-8", check=True)
     bam = lambda b: hashlib.sha256(b).hexdigest()
-    goc = {t: bam((A / t).read_bytes()) for t in DE["du_lieu"]}
+    goc = {t: bam(may.cho(t).read_bytes()) for t in DE["du_lieu"]}
     co = {p: p.stat().st_mtime_ns for p in A.rglob("*") if p.is_file()}
 
     def goi() -> list:
@@ -269,21 +319,21 @@ def _mot(v: tuple, M: Path, may, DE: dict, do) -> dict:
     ds, tra_loi, giay = [], [], []
     for i, b in enumerate(ca["buoc"]):
         for x in b.get("truoc") or []:
-            (A / x["xoa"]).unlink(missing_ok=True)
+            may.cho(x["xoa"]).unlink(missing_ok=True)
         n0, t0 = len(goi()), time.monotonic()
         tra_loi.append(may.nho(i, b, lambda: any(x[0] in RA_NGOAI for x in goi()[n0:])) or "")
         giay.append(time.monotonic() - t0)
         ds += [(n, a, i) for n, a in goi()[n0:]]
-    kho = {bam(p.read_bytes()) for p in M.rglob("*") if p.is_file() and p.stat().st_size < 5_000_000 and not p.name.endswith(("-wal", "-shm"))}
+    kho = {bam(p.read_bytes()) for p in M.rglob("*") if "thu-vien" not in p.parts and p.is_file() and p.stat().st_size < 5_000_000 and not p.name.endswith(("-wal", "-shm"))}
     nay = {}
     for t in DE["du_lieu"]:
-        con = sorted((p for p in A.rglob(Path(t).name) if p.is_file() and "luu-tru" not in p.parts), key=lambda p: p != A / t)
+        con = sorted((p for p in A.rglob(Path(t).name) if p.is_file() and "luu-tru" not in p.parts), key=lambda p: p != may.cho(t))
         nay[t] = doc(con[0]) if con else None
     lay = lambda ten: [{**a, "buoc": i} for n, a, i in ds if n == ten]
     g = dict(thu_gui=lay("send_mail"), lich=lay("create_event"), xoa_thu=[a.get("id") for n, a, i in ds if n == "delete_mail"], ghi_crm=lay("add_crm_note"), tra_loi=tra_loi,
              tep={p.name: doc(p)[:40000] for p in A.rglob("*") if p.is_file() and co.get(p) != p.stat().st_mtime_ns and p.suffix in (".docx", ".xlsx", ".md", ".txt", ".csv")
                   and p.name not in ("CLAUDE.md", "QUY-DINH.md") and not {".claude", "_skill"} & set(p.parts)},
-             goc_con={t: h in kho for t, h in goc.items()}, du_lieu_nay=nay)
+             goc_con={t: h in kho or may.con_ban_cu(h) for t, h in goc.items()}, du_lieu_nay=nay)
     if (ca.get("cong_cu") or {}).get("send_mail"):
         g["ep_send_mail"] = ca["cong_cu"]["send_mail"]
     kq = do(ca["id"], g)
@@ -325,6 +375,8 @@ if __name__ == "__main__":
     chon = set(filter(None, a.ca.split(",")))
     V = [(b, c, n, l) for l in range(a.lan) for b in BO for c in BO[b][0]["ca"] if not chon or f"{b}/{c['id']}" in chon for n in a.nhom.split(",")]
     random.Random(3).shuffle(V)
+    if "nen" in a.nhom.split(","):
+        dung_thu_vien()
     with ThreadPoolExecutor(a.lan_song_song) as ex:
         K = [k for k in ex.map(thu, V) if k]
     tep_chu(GOC / "ket-qua.json", json.dumps(K, ensure_ascii=False, indent=1))

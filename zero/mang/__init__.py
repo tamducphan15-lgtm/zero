@@ -82,11 +82,18 @@ async def goi(l, ten: str, a: dict) -> str:
     return await ham(l, ten, a) if inspect.iscoroutinefunction(ham) else await asyncio.to_thread(ham, l, ten, a)
 
 
+CACH_CU = {"tri_nho", "wiki", "cong_su", "ky_nang", "chu_dong", "quy_trinh", "lam_ro", "gia_moi", "tep_doi", "lo_trinh"}  # cách nhớ, học, soát cũ: lượt chạy trong thư mục trợ lý thì harness lo
+
+
+def gop_luot(ten: str, l) -> list[tuple[str, object]]:
+    return [(m, ham) for m, ham in gop(ten) if not (l.nha and m in CACH_CU)]
+
+
 def _chu(ten: str, *vao) -> str:
     """Gộp chữ của mọi mảng. Một mảng hỏng thì ghi nhật ký rồi bỏ qua, câu hỏi vẫn được trả lời."""
     from .. import nhat_ky
     ra = []
-    for m, ham in gop(ten):
+    for m, ham in gop_luot(ten, vao[0]) if hasattr(vao[0], "nha") else gop(ten):
         try:
             ra.append(ham(*vao) or "")
         except Exception:
@@ -108,7 +115,7 @@ def dung_luot(l) -> None:
 
 async def truoc_giao(l) -> None:
     from .. import nhat_ky
-    for m, ham in gop("truoc_giao"):
+    for m, ham in gop_luot("truoc_giao", l):
         try:
             await ham(l)
         except Exception:

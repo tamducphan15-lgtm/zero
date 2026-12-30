@@ -260,6 +260,17 @@ def thu_muc_tep(bo_nao: str) -> Path:
     return duong
 
 
+def cua_nha(p: Path) -> str:
+    """Phần của máy trong thư mục trợ lý: "khoa" là trang không mở, không đổi được, "an" là chỉ không bày ra, trống là tài liệu thường."""
+    chu, goc_ = str(p), str(goc / "tro-ly") + os.sep
+    if not chu.startswith(goc_):
+        return ""
+    phan = [x.lower() for x in chu[len(goc_):].split(os.sep)[2:]]  # bỏ <mã người>/cong-viec
+    if phan[:2] == ["_skill", "mac-dinh"] or {".claude", "claude.md", "quy-dinh.md", ".gitignore", ".gitattributes"} & set(phan):
+        return "khoa"
+    return "an" if phan[:1] in (["_skill"], ["_tha-vao-day"]) else ""
+
+
 def cac_tep(goc_: Path) -> Iterator[os.DirEntry]:
     """Mọi tệp trong một thư mục, không theo đường tắt, bỏ thư mục máy tự sinh. Cỡ và giờ sửa có sẵn trong `stat()` của từng mục, không phải mở tệp."""
     cho = [str(goc_)]

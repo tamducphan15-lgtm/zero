@@ -114,6 +114,7 @@ a.nut-chu { text-decoration: none; }
 .canh-giua { text-align: center; }
 .canh-phai { text-align: right; }
 .tep-word p { white-space: pre-wrap; }
+.tep-word :is(th, td) { min-width: 0; padding-right: var(--space-8); }
 .tep-word .con-nghi { white-space: normal; }
 .tep-word .w-muc { display: flex; gap: var(--space-8); padding-left: calc(var(--lui) * 22px + 6px); }
 .tep-word .w-muc + .w-muc { margin-top: var(--space-4); }

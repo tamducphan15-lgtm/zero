@@ -4,6 +4,7 @@ import { goi, lay } from "./goi.js";
 import { veVao } from "./markdown.js";
 import { anh } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
+import { trangQuyDinh } from "./quy-dinh.js";
 
 const TAT_CA = "", CAN_XEM = "can-xem";
 const DU_CAU = 20; // tuần có ít câu hơn thì tỷ lệ chưa nói lên điều gì
@@ -37,6 +38,8 @@ const kep = (ds) => ds.map((x) => `"${x}"`).join(", ");
 const mayGiu = (k) => (k.cam?.length || k.khi_co) && h("p", { class: "nho nhac" }, bieu("khoa", 14), [k.cam?.length && `Không gửi đi thứ gì có chữ ${kep(k.cam)}.`, k.khi_co && `Có "${k.khi_co}" thì phải có ${kep(k.phai_co)}.`].filter(Boolean).join(" "));
 
 export async function trangBaiHoc(goc) {
+  const moi = await lay("/quy-dinh").catch(() => null); // ai đã chuyển sang thư mục trợ lý thì quy định nằm trong tệp
+  if (moi) return trangQuyDinh(goc, moi);
   const ds = h("div", { class: "ds-the" }), tienBo = h("section", { class: "the-kinh khoi", "aria-label": "Zero đang giỏi lên tới đâu" }), deXuat = h("div", { class: "ds-the" }), cac = new Map();
   let loc = TAT_CA, soDeXuat = 0;
   const oTim = h("input", { type: "search", placeholder: "Tìm quy định", "aria-label": "Tìm quy định", oninput: () => khung.chon(TAT_CA) }), oKhong = h("div");

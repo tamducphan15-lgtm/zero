@@ -6,7 +6,8 @@ from pathlib import Path
 
 from . import kho
 
-GHI = {"Write": ("file_path", "content"), "mcp__zero__ghi_van_ban": ("tep", "noi_dung"), "mcp__zero__ghi_bang": ("tep", ""), "Edit": ("file_path", ""), "NotebookEdit": ("notebook_path", "")}
+GHI = {"Write": ("file_path", "content"), "mcp__zero__ghi_van_ban": ("tep", "noi_dung"), "mcp__zero__ghi_bang": ("tep", ""), "Edit": ("file_path", ""), "NotebookEdit": ("notebook_path", ""),
+       "mcp__zero__write_file": ("path", "content"), "mcp__zero__edit_file": ("path", ""), "mcp__zero__write_doc": ("path", "content"), "mcp__zero__edit_sheet": ("path", "")}
 NHIP, TRAN_DONG, TRAN_O, TRAN_CHU = 0.2, 60, 8, 6000  # giây giữa hai lần báo; tệp dài hơn thì trang chỉ còn đếm dòng
 _DONG = re.compile(r'\[(?:"(?:[^"\\]|\\.)*"|[^\[\]{}"])*\]')  # mảng trong cùng, chính là một dòng của bảng
 
@@ -62,6 +63,6 @@ class DangGhi:
 
 def so_dong(ten: str, tham_so: dict, ket_qua: str) -> int:
     """Tệp vừa ghi có mấy dòng, theo chính lần đọc lại từ đĩa. 0 là không đếm được."""
-    if ten == "mcp__zero__ghi_bang":
+    if ten in ("mcp__zero__ghi_bang", "mcp__zero__edit_sheet"):
         return int(m[1]) if (m := re.search(r'^- Trang ".*?": (\d+) dòng', ket_qua, re.M)) else 0
-    return len([d for d in str(tham_so.get("content") or "").splitlines() if d.strip()]) if ten == "Write" else 0
+    return len([d for d in str(tham_so.get("content") or "").splitlines() if d.strip()]) if ten in ("Write", "mcp__zero__write_file") else 0

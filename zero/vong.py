@@ -30,7 +30,7 @@ def dem(l, ma: str, ten: str, tham_so: dict, kq: str, hong: bool, ms: float = 0)
         l.lap = {k: v for k, v in l.lap.items() if k[-1]}
         lan = 0
     else:
-        if not lan and not hong and (ten in _TIEN or kiem.la_ghi({"ten": ten, "tham_so": tham_so})):
+        if not lan and not hong and (ten in _TIEN or kiem.la_ghi({"ten": ten, "tham_so": tham_so, "ket_qua": kq})):
             l.lap.clear()  # vừa đổi được thứ gì đó: xem lại chỗ cũ là hợp lý
         lan = 1 if not hong and nay - ms / 1000 - luc > CACH_QUANG else lan + 1
         l.lap[khoa] = lan, nay
@@ -78,7 +78,7 @@ def rut_gon(l, ten: str, kq: str) -> str | None:
         tep.parent.mkdir(parents=True, exist_ok=True)
         tep.write_text(kq, "utf-8", newline="")
     return (f"[Kết quả dài {len(kq)} chữ, {kq.count(chr(10)) + 1} dòng nên dưới đây chỉ có đoạn đầu và đoạn cuối. Bản đủ ở: {tep}\n"
-            f"Cần dòng nào thì Grep trong tệp đó, hoặc Read với offset, limit. Đừng kết luận về cả danh sách khi mới xem hai đoạn này.]\n"
+            f"Cần dòng nào thì {'search_files với path là tệp đó, hoặc read_file với from_line' if l.nha else 'Grep trong tệp đó, hoặc Read với offset, limit'}. Đừng kết luận về cả danh sách khi mới xem hai đoạn này.]\n"
             f"{kq[:DAU]}\n\n… (còn {len(kq) - DAU - CUOI} chữ) …\n\n{kq[-CUOI:]}")
 
 

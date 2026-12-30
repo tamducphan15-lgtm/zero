@@ -118,7 +118,7 @@ def test_ghi_duoc_thu_moi_thi_doc_lai_cho_cu_khong_phai_lap(nhi):
 
 @pytest.fixture
 def l():
-    return types.SimpleNamespace(lap={}, lap_ma={}, du={}, ma="abc", bo_nao="aa", bi_mat=[])
+    return types.SimpleNamespace(lap={}, lap_ma={}, du={}, ma="abc", bo_nao="aa", bi_mat=[], nha=None)
 
 
 def test_doi_that_thi_khong_bi_chan_oan(l, monkeypatch):

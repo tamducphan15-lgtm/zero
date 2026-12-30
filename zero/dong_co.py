@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 from collections.abc import AsyncIterator, Callable
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -179,7 +179,36 @@ def chay(yc: YeuCau) -> AsyncIterator[tuple]:
 
 
 async def _chay_claude(yc: YeuCau) -> AsyncIterator[tuple]:
-    p, cay, dua, doc_loi = await _mo(_dung_lenh(yc), yc.cwd, bien_moi_truong(yc.bien), chan_tep_xa(yc.chu) if yc.la_chu else chi_la_chu(yc.chu))
+    if not (yc.l and yc.l.nha):
+        async for sk in _nghe_claude(yc, _dung_lenh(yc), yc.cwd, bien_moi_truong(yc.bien), chan_tep_xa(yc.chu) if yc.la_chu else chi_la_chu(yc.chu)):
+            yield sk
+        return
+    from . import kho, luot
+    from .hop_nha import HopNha
+    trong = kho.goc / "phien-claude"  # chỗ đứng trống: Claude Code khỏi tự nạp CLAUDE.md, và phiên cũ chỉ tìm lại được khi chỗ đứng không đổi
+    trong.mkdir(exist_ok=True)
+    async with HopNha(yc, lambda _: None) as hop:
+        yc = replace(yc, mcp={**yc.mcp, "zero": {"type": "http", "url": f"http://127.0.0.1:{luot.cong}/mcp-hop/{hop.chia}", "alwaysLoad": True}})
+        async for sk in _nghe_claude(yc, _lenh_nha(yc), trong, bien_moi_truong({**yc.bien, "MAX_MCP_OUTPUT_TOKENS": "60000"}), chi_la_chu(yc.chu)):
+            yield sk
+
+
+def _lenh_nha(yc: YeuCau) -> list[str]:
+    """Claude Code khi trả lời trong thư mục trợ lý: không công cụ sẵn có nào ngoài tìm trên mạng, không móc nào. Tệp, lệnh, web, sổ đều ở hộp của Zero."""
+    from . import luot
+    yc.tam.mkdir(parents=True, exist_ok=True)
+    (yc.tam / "loi_dan.txt").write_text(yc.loi_dan, "utf-8")
+    (yc.tam / "mcp.json").write_text(json.dumps({"mcpServers": yc.mcp}, ensure_ascii=False), "utf-8")
+    app = "|".join(re.escape(t) for t in yc.mcp if t != "zero")
+    moc = [{"matcher": f"mcp__({app})__.*", "hooks": [{"type": "http", "url": f"http://127.0.0.1:{luot.cong}/api/moc/{yc.l.chia}", "timeout": 20}]}] if app else []
+    (yc.tam / "cai_dat.json").write_text(json.dumps({"hooks": {"PostToolUse": moc, "PostToolUseFailure": moc}}), "utf-8")
+    return [*lenh_claude(), "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--thinking-display", "summarized", "--setting-sources", "", "--strict-mcp-config", "--mcp-config", str(yc.tam / "mcp.json"),
+            "--append-system-prompt-file", str(yc.tam / "loi_dan.txt"), "--system-prompt-snapshot", "off", "--settings", str(yc.tam / "cai_dat.json"), "--tools", "" if yc.chi_doc else "WebSearch", "--allowedTools", "mcp__zero,WebSearch", "--permission-prompt-tool", "mcp__zero__hoi_quyen",
+            *(["--model", m] if (m := yc.chon.model or os.environ.get("ZERO_MODEL")) else []), *(["--effort", yc.chon.muc] if yc.chon.muc else []), *(["--resume", yc.phien] if yc.phien else [])]
+
+
+async def _nghe_claude(yc: YeuCau, lenh: list[str], cwd: Path, bien: dict, vao: str) -> AsyncIterator[tuple]:
+    p, cay, dua, doc_loi = await _mo(lenh, cwd, bien, vao)
     ket = None
     try:
         async for dong in p.stdout:
@@ -339,10 +368,11 @@ def model_khac(model_chinh: str | None) -> str:
 async def chay_voi_hop(yc: YeuCau, than) -> AsyncIterator[tuple]:
     """Mở hộp công cụ rồi chạy `than(yc, hop, phat)`. Sự kiện của máy và của hộp ra chung một luồng, đúng thứ tự xảy ra."""
     from .hop_cong_cu import Hop
+    from .hop_nha import HopNha
     hang: asyncio.Queue = asyncio.Queue()
 
     async def ca() -> None:
-        async with Hop(yc, hang.put_nowait) as hop:
+        async with (HopNha if yc.l and yc.l.nha else Hop)(yc, hang.put_nowait) as hop:
             await than(yc, hop, hang.put_nowait)
     viec = asyncio.create_task(ca())
     viec.add_done_callback(lambda _: hang.put_nowait(None))

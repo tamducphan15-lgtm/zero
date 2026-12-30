@@ -25,7 +25,7 @@ def ban_do(goc) -> dict:
 
 def test_bat_len_la_co_du_cay_ten_minh_va_lop_canh_chay(tam, lan):
     goc = thu_muc.cua(lan)
-    assert {"nguoi": lan, "thu_muc": str(goc / "cong-viec")} in tam.goi("GET", "/api/tro-ly")
+    assert lan in tam.goi("GET", "/api/tro-ly")
     assert all((goc / p).exists() for p in ("cong-viec/QUY-DINH.md", "cong-viec/_tha-vao-day", "cong-viec/_skill/rieng", "cong-viec/_skill/mac-dinh/quy-trinh/gui-di.md", "canh-giu/ban-goc"))
     assert "Lan & Hà" in (goc / "cong-viec/CLAUDE.md").read_text("utf-8")
     r = subprocess.run([sys.executable, "-B", goc / "canh-giu/canh.py"], input=json.dumps({"hook_event_name": "SessionStart", "session_id": "a", "cwd": str(goc / "cong-viec")}).encode(), capture_output=True)

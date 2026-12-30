@@ -60,8 +60,8 @@ function khoiKhoiDong() {
 function phanNguoi(moThem) {
   const ds = h("ul", { class: "ds-nguoi" });
   const tenNao = (n) => [].concat(n.bo_nao || n.ten_bo_nao || []).map((b) => b.ten || b).join(", ");
-  let moi = new Map(); // ai đang chạy trong thư mục trợ lý, và thư mục đó. Bỏ cùng công tắc khi mọi người đã chuyển sang
-  const oMoi = (n) => n.ma && h("label", { class: "hang nho" }, congTac(moi.has(n.ma), "Dùng thư mục trợ lý cho " + n.ten, async (bat) => { await goi("POST", "/tro-ly", { nguoi: n.ma, bat }); await taiLai(); bao(bat ? `${n.ten} chuyển sang cách mới, tính từ câu kế tiếp.` : `${n.ten} về cách cũ. Tài liệu trong thư mục vẫn còn.`); }), h("span", {}, "Thử cách làm việc mới", moi.has(n.ma) && h("span", { class: "nho" }, ". Quy định và tài liệu của cách này nằm ở " + moi.get(n.ma))));
+  let moi = new Set(); // ai đang chạy trong thư mục trợ lý. Bỏ cùng công tắc khi mọi người đã chuyển sang
+  const oMoi = (n) => n.ma && h("label", { class: "hang nho" }, congTac(moi.has(n.ma), "Dùng thư mục trợ lý cho " + n.ten, async (bat) => { await goi("POST", "/tro-ly", { nguoi: n.ma, bat }); await taiLai(); bao(bat ? `${n.ten} chuyển sang cách mới, tính từ câu kế tiếp.` : `${n.ten} về cách cũ. Tài liệu trong thư mục vẫn còn.`); }), h("span", {}, "Thử cách làm việc mới: Zero tự xếp tài liệu theo từng mảng việc, và nhớ quy định riêng của mỗi mảng"));
   const dong = (n) => {
     const li = h("li", {}, h("div", {}, h("strong", {}, n.ten), h("p", { class: "nho" }, [n.la_chu && "Chủ", tenNao(n)].filter(Boolean).join(" · ")), oMoi(n)),
       !n.la_chu && nut("Gỡ", () => hoiXoa(`Gỡ ${n.ten}?`, `${n.ten} sẽ không đăng nhập được nữa. Chat và tệp của ${n.ten} vẫn còn trên máy.`, "Gỡ", async () => { await goi("DELETE", "/nguoi/" + n.ma); li.remove(); }), { kieu: "nut-nguy", "aria-label": "Gỡ " + n.ten }));
@@ -69,7 +69,7 @@ function phanNguoi(moThem) {
   };
   const NHO = "zero.so_nguoi"; // giữ sẵn đủ số dòng như lần trước, danh sách về không đẩy ô mật khẩu xuống
   for (let i = Math.min(8, +localStorage.getItem(NHO) || 2); i > 0; i--) ds.append(i === 1 ? dong({ ten: phien.toi.nguoi.ten, la_chu: true, bo_nao: "\u00a0" }) : h("li", { style: "visibility:hidden" }, h("div", {}, h("strong", {}, "\u00a0"), h("p", { class: "nho" }, "\u00a0")), nut("\u00a0")));
-  const taiLai = () => Promise.all([lay("/nguoi"), lay("/tro-ly")]).then(([r, m]) => { moi = new Map(m.map((x) => [x.nguoi, x.thu_muc])); localStorage.setItem(NHO, r.length); ds.replaceChildren(...r.map(dong)); }, (e) => ds.replaceChildren(h("li", {}, khoiLoi(e, taiLai))));
+  const taiLai = () => Promise.all([lay("/nguoi"), lay("/tro-ly")]).then(([r, m]) => { moi = new Set(m); localStorage.setItem(NHO, r.length); ds.replaceChildren(...r.map(dong)); }, (e) => ds.replaceChildren(h("li", {}, khoiLoi(e, taiLai))));
   taiLai();
   // Cho vào chung là cho người khác xem chuyện của tiệm nên mặc định tắt, và nói rõ bộ não nào, ai đang xem được
   const nao = phien.toi.bo_nao.find((b) => b.ma === phien.boNao);

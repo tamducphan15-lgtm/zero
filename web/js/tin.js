@@ -69,7 +69,7 @@ function veBuoc(b, cu, the) {
   else el.children[0].replaceChildren(b.trang_thai === "dang" ? h("span", { class: "xoay" }) : bieu(loi ? "canh_bao" : khong ? "dong" : "xong", 14),
     ...(ungDungCua(b.ten) ? [hinhTheoTen(ungDungCua(b.ten))] : []), h("span", { class: "buoc-nhan", title: tenMay(b.ten) }, b.nhan), ...(ghi ? [h("span", { class: "buoc-ghi" }, ghi)] : []), bieu("mui_ten", 14));
   el.className = "buoc " + b.trang_thai;
-  const than = el.children[1], veThan = () => than.replaceChildren(h("h4", {}, "Đã gửi"), veThamSo(b.tham_so), ...(b.trang_thai === "dang" ? [] : [h("h4", {}, loi ? "Lỗi" : "Kết quả"), typeof b.ket_qua === "object" ? veThamSo(b.ket_qua) : h("pre", { tabindex: "0" }, b.ket_qua || "Không có gì trả về.")]));
+  const than = el.children[1], mayLam = b.ten === "mcp__zero__run", veThan = () => than.replaceChildren(...(b.nhan === "Xem cách làm tốt nhất" ? [h("p", { class: "nho" }, "Zero đọc lại cách làm có sẵn cho loại việc này trước khi bắt tay.")] : [...(mayLam ? [] : [h("h4", {}, "Đã gửi"), veThamSo(b.tham_so)]), ...(b.trang_thai === "dang" ? [] : [h("h4", {}, loi ? "Lỗi" : "Kết quả"), typeof b.ket_qua === "object" ? veThamSo(b.ket_qua) : h("pre", { tabindex: "0" }, b.ket_qua || "Không có gì trả về.")]), ...(mayLam ? [h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Xem lệnh máy"), veThamSo(b.tham_so))] : [])]));
   el.ontoggle = () => { if (el.open) veThan(); }; // việc dài có cả nghìn bước: ruột bước nào thì mở ra mới vẽ
   if (el.open) veThan();
   return el;
@@ -415,7 +415,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
     const ds = tin.mang?.tep;
     if (!ds?.length) return;
     tin.tep_da_doi = ds;
-    for (const x of ds) if (!x.rac) { if (!theTep.has(x.duong)) { const v = taoTheTep(x.duong, !!x.moi); theTep.set(x.duong, v); oTep.append(v.el); } theTep.get(x.duong).xong({ ban: x.ban, chiXem: viec.chiXem }); } // tệp đổi bằng lệnh máy không có bước ghi riêng, vẫn có thẻ như mọi tệp khác
+    for (const x of ds) if (!x.rac) { if (!theTep.has(x.duong)) { const v = taoTheTep(x.duong, !!x.moi); theTep.set(x.duong, v); oTep.append(v.el); } theTep.get(x.duong).xong({ ban: x.ban, tu: x.tu, vao: x.vao, chiXem: viec.chiXem }); } // tệp đổi bằng lệnh máy không có bước ghi riêng, vẫn có thẻ như mọi tệp khác
     tin.mang = { ...tin.mang, tep: ds.filter((x) => x.rac || !theTep.has(x.duong)) };
   }
 
@@ -582,7 +582,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
   const yTruoc = truoc?.nghi?.y || [], msTruoc = truoc?.nghi?.ms || 0;
   if (truoc) { // phần đã làm trước khi dừng nằm sẵn trong dòng gập, không diễn lại
     kip = Infinity; (truoc.buoc || []).forEach(themBuoc); kip = 0;
-    for (const x of truoc.tep_da_doi || truoc.mang?.tep || []) if (!x.rac) { const v = theTep.get(x.duong) || taoTheTep(x.duong, !!x.moi); if (!theTep.has(x.duong)) { theTep.set(x.duong, v); oTep.append(v.el); } v.xong({ ban: x.ban, chiXem: viec.chiXem }); }
+    for (const x of truoc.tep_da_doi || truoc.mang?.tep || []) if (!x.rac) { const v = theTep.get(x.duong) || taoTheTep(x.duong, !!x.moi); if (!theTep.has(x.duong)) { theTep.set(x.duong, v); oTep.append(v.el); } v.xong({ ban: x.ban, tu: x.tu, vao: x.vao, chiXem: viec.chiXem }); }
   }
   // Bày trọn trạng thái của `tin` trong một lần vẽ. Câu đang chạy thì máy chủ gửi kèm `tiep`: trạng thái này đã gồm mọi sự kiện tới số `den`, luồng chỉ còn kể phần sau đó
   function bay() {

@@ -257,7 +257,7 @@ def goi_may(ten, ts):
     ma = "toolu_" + os.urandom(4).hex()
     ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": ten, "input": ts}]})
     moc = json.loads(Path(lay("--settings")).read_text("utf-8"))["hooks"]
-    for m in moc["PreToolUse"]:
+    for m in moc.get("PreToolUse", []):
         if ten in m["matcher"].split("|"):
             gui_http(m["hooks"][0]["url"], {"hook_event_name": "PreToolUse", "tool_name": ten, "tool_input": ts, "tool_use_id": ma})
     quyet = {"behavior": "allow", "updatedInput": ts} if ten in lay("--allowedTools").split(",") and ten != "WebFetch" else json.loads(goi_zero("hoi_quyen", {"tool_name": ten, "input": ts, "tool_use_id": ma})[0])
@@ -270,8 +270,9 @@ def goi_may(ten, ts):
     if not hong and ten.startswith("mcp__") and (app := ten.split("__")[1]) in may:  # ứng dụng thật sự đã nối thì gọi thật
         chu, hong = goi_zero(ten.split("__", 2)[2], quyet["updatedInput"], app)
         kq += " => " + chu
-    tra = gui_http(moc["PostToolUse"][0]["hooks"][0]["url"], {"hook_event_name": "PostToolUse", "tool_name": ten, "tool_input": ts, "tool_use_id": ma, "tool_response": kq})
-    nhac.append((json.loads(tra.split(b"\r\n\r\n", 1)[1]).get("hookSpecificOutput") or {}).get("additionalContext", ""))
+    if moc["PostToolUse"]:
+        tra = gui_http(moc["PostToolUse"][0]["hooks"][0]["url"], {"hook_event_name": "PostToolUse", "tool_name": ten, "tool_input": ts, "tool_use_id": ma, "tool_response": kq})
+        nhac.append((json.loads(tra.split(b"\r\n\r\n", 1)[1]).get("hookSpecificOutput") or {}).get("additionalContext", ""))
     ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": ma, "content": kq, "is_error": hong}]})
     return kq, hong
 

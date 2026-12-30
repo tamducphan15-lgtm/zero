@@ -29,6 +29,10 @@ Zero là trợ lý AI chạy trên máy của chính người dùng, dành cho n
 
 **Hộp công cụ của thư mục trợ lý** (`zero/hop_nha.py`): mọi model dùng chung, không dùng công cụ tệp hay lệnh của hãng. Đường dẫn nào cũng qua `that`: chỉ trong `cong-viec/`, phần mặc định chỉ đọc. Sửa quy định thì lớp canh quyết có hỏi người không, và bản được xét đúng là bản được ghi. Mở một trang web mà địa chỉ không có trong lời người dùng hay kết quả tìm thì người bấm. `run` chạy Python trong AppContainer của Windows (`zero/cach_ly.py`): chỉ đọc tài liệu, không mạng, không thấy màn hình, ghi vào chỗ nháp rồi Zero chép ra qua cùng `that`. Mac, Linux chưa có `run`.
 
+**Một lượt trong thư mục trợ lý.** Lời dẫn là `CLAUDE.md` và `QUY-DINH.md` của thư mục cộng một đoạn nói trang Zero có gì (`zero/dan_nha.py`). Claude Code chỉ giữ công cụ tìm trên mạng, đứng ở một thư mục trống. Không tra trước, không chèn trí nhớ, không lớp soát cũ (`mang.CACH_CU`). `tl_moi` nhớ công tắc bật cho bộ não nào. Vẫn theo cách cũ: phòng Team, chuyên gia, phiên code, việc dài đang dở, lượt chạy thử, người khác trong cùng bộ não.
+
+**Trang và tệp của thư mục đó.** Trang Quy định đọc, ghi thẳng `QUY-DINH.md`, mỗi lần đổi đúng một dòng. Bấm Chưa đúng thì chính lượt trả lời lại ghi quy định vào tệp. Trang Tài liệu không bày và không cho đổi phần của máy (`kho.cua_nha`). Tệp Zero dời đi thì `tep_cho` nhớ chỗ mới, nên thẻ và tệp đính kèm cũ vẫn mở được. Khôi phục bản sao lưu không bao giờ lùi `canh-giu/` đang có, vì lùi sổ là gửi lại thư đã gửi.
+
 Bảo vệ đúng năm thứ, không thêm: mất dữ liệu; lẫn dữ liệu giữa các bộ não; token lộ ra nhật ký; tiền chi ra và xoá hẳn
 chạy mà chưa ai bấm; trang web lạ gọi vào localhost (kiểm Host, Origin). Không chống code lạ trong cùng tiến trình,
 không chống tài khoản Windows khác.

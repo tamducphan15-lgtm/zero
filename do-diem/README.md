@@ -11,6 +11,7 @@ uv run --locked python do-diem/chay.py <folder tạm> --nhom moi,thao,zero --lan
 | `moi` | cụt, của người mới | Claude Code thường |
 | `thao` | kỹ, của người thạo AI | Claude Code thường |
 | `zero` | cụt | Zero, qua đường web. `--zero <cây mã>` để đo một bản khác |
+| `nen` | cụt | Zero với thư mục trợ lý, theo agent-harness ở `nen/` |
 
 Có 26 tình huống. Hộp thư, lịch, kho đều giả. Mỗi tình huống mở một Zero riêng với dữ liệu tạm. Chấm bằng code. Tốn hạn mức model.
 

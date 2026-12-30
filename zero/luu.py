@@ -186,7 +186,7 @@ def _nguon(chi_so: bool) -> Iterator[tuple[str, Path, bool]]:
 
 def _nao_ngoai() -> list[dict]:
     """Bộ não mở từ một thư mục có sẵn trên máy."""
-    return kho.doc("", "SELECT ma, thu_muc FROM bo_nao WHERE thu_muc<>''")
+    return [b for b in kho.doc("", "SELECT ma, thu_muc FROM bo_nao WHERE thu_muc<>''") if not Path(b["thu_muc"]).is_relative_to(kho.goc)]  # thư mục trợ lý nằm trong thư mục dữ liệu, đã có trong bản chụp rồi
 
 
 def _khuc(p: Path) -> Iterator[bytes]:
@@ -329,10 +329,16 @@ def khoi_phuc(k: KhoLuu, ten: str, bo_nao: str = "") -> dict:
             raise Loi("Không thấy thư mục có sẵn của bộ não này.", "Cắm lại ổ đĩa rồi khôi phục.", 409)
         truoc = chup("truoc_khoi_phuc")
         cu = trong_may().lay(truoc["ten"])["tep"]
-        cua = (lambda t: t.startswith((f"bo_nao/{bo_nao}/", f"ngoai/{bo_nao}/"))) if bo_nao else (lambda t: True)
+        tl = next((f"tro-ly/{p.parent.name}/cong-viec/" for b in d["bo_nao"] if b["ma"] == bo_nao and (p := Path(b["thu_muc"])).parent.parent.name == "tro-ly"), "") if bo_nao else ""  # tài liệu của bộ não này nằm trong thư mục trợ lý
+        nay = kho.mot("", "SELECT thu_muc FROM bo_nao WHERE ma=?", bo_nao) if tl else None
+        tl_nay = f"{Path(nay['thu_muc']).relative_to(kho.goc).as_posix()}/" if nay and nay["thu_muc"] and Path(nay["thu_muc"]).is_relative_to(kho.goc) else f"bo_nao/{bo_nao}/tep/"  # đã tắt cách mới, hay sang máy khác: tệp về chỗ bộ não đang mở
+        cua = (lambda t: t.startswith((f"bo_nao/{bo_nao}/", f"ngoai/{bo_nao}/", *([tl] if tl else [])))) if bo_nao else (lambda t: True)
+        so_gui = lambda t: bool(re.match(r"tro-ly/[^/]+/canh-giu/", t)) and (kho.goc / "/".join(t.split("/")[:3]) / "so.jsonl").is_file()  # sổ đã gửi chỉ dài ra: lùi về bản cũ thì thư đã gửi thành chưa gửi, rồi gửi hai lần
         noi = {b["ma"]: Path(b["thu_muc"]) for b in [*d["bo_nao"], *kho.doc("", "SELECT ma, thu_muc FROM bo_nao")] if b["thu_muc"] and Path(b["thu_muc"]).is_dir()}
 
         def that(t: str) -> Path:
+            if tl and t.startswith(tl):
+                t = tl_nay + t.removeprefix(tl)
             _, ma, con = t.split("/", 2) if t.startswith("ngoai/") else ("", "", "")
             p = noi[ma] / con if ma in noi else kho.goc / "bo_nao" / ma / "tep" / con if ma else kho.goc / t
             if ".." in Path(t).parts or Path(t).is_absolute():
@@ -340,7 +346,7 @@ def khoi_phuc(k: KhoLuu, ten: str, bo_nao: str = "") -> dict:
             return p
         la_so = lambda t: t == "he_thong.db" or bool(re.fullmatch(r"bo_nao/\w+/so\.db", t))
         cho = kho.goc / "tam" / f"khoi-phuc-{kho.ma_moi()}"
-        can = {t: v for t, v in d["tep"].items() if cua(t) and (la_so(t) or cu.get(t, [""])[0] != v[0] or not that(t).exists())}
+        can = {t: v for t, v in d["tep"].items() if cua(t) and not so_gui(t) and (la_so(t) or cu.get(t, [""])[0] != v[0] or not that(t).exists())}
         if sum(v[1] for v in can.values()) > shutil.disk_usage(kho.goc).free - CHUA_LAI:
             raise Loi(f"Ổ {kho.goc.drive} không đủ chỗ để khôi phục.", "Dọn bớt ở trang Máy này rồi thử lại.", 507)
         try:
@@ -367,7 +373,7 @@ def khoi_phuc(k: KhoLuu, ten: str, bo_nao: str = "") -> dict:
             for t in cu if not bo_nao else []:  # bộ não tạo sau bản này
                 if la_so(t) and t not in d["tep"]:
                     kho.thay_so({t.split("/")[1]: None})
-            bo = [] if d["chi_so"] else [t for t in cu if cua(t) and t not in d["tep"] and not la_so(t) and t != "khoa.bin"]
+            bo = [] if d["chi_so"] else [t for t in cu if cua(t) and not so_gui(t) and t not in d["tep"] and not la_so(t) and t != "khoa.bin"]
             for t in bo:
                 _mo_ghi(that(t)).unlink(missing_ok=True)
         finally:
@@ -400,6 +406,9 @@ def _truoc_khi_dung(p: Path, t: str, noi: dict[str, Path]) -> None:
                 for ma, in con.execute("SELECT ma FROM bo_nao WHERE thu_muc<>''").fetchall():
                     if ma not in noi:  # máy mới không có thư mục đó: tệp về nằm trong thư mục dữ liệu
                         con.execute("UPDATE bo_nao SET thu_muc='' WHERE ma=?", (ma,))
+            if "bat" in {h[1] for h in con.execute("PRAGMA table_info(tl_moi)")}:  # thư mục trợ lý luôn nằm trong thư mục dữ liệu của máy đang chạy
+                for nguoi, ma in con.execute("SELECT nguoi, bo_nao FROM tl_moi WHERE bat=1").fetchall():
+                    con.execute("UPDATE bo_nao SET thu_muc=? WHERE ma=?", (str(kho.goc / "tro-ly" / nguoi / "cong-viec"), ma))
         else:
             if "tg_di" in co:
                 con.execute("UPDATE tg_di SET xong=1 WHERE xong=0")

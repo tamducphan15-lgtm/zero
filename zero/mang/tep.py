@@ -31,7 +31,7 @@ from starlette.requests import ClientDisconnect
 from .. import doc_vp, ghi_chu, kho, kiem_khach, luot, nhat_ky, quyen, xem_vp
 from ..duong import ai, bo, can
 from ..loi import Loi
-from . import _chu
+from . import _chu, thu_muc
 from .bo_nao import _Ong
 
 router = APIRouter()
@@ -39,7 +39,7 @@ BANG = ["""
     CREATE TABLE tep_rac(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, thu_muc INTEGER NOT NULL, co INTEGER NOT NULL, luc TEXT NOT NULL);
     CREATE TABLE tep_ban(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, moc TEXT NOT NULL, co INTEGER NOT NULL, vi TEXT NOT NULL, tin TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL);
     CREATE INDEX tep_ban_theo_duong ON tep_ban(duong);
-""", "CREATE TABLE tep_doi_rieng(duong TEXT PRIMARY KEY, dong TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL)"]  # trang đã sang bộ não riêng: dấu của các dòng đã đi, không giữ chữ
+""", "CREATE TABLE tep_doi_rieng(duong TEXT PRIMARY KEY, dong TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL)", "CREATE TABLE tep_cho(cu TEXT PRIMARY KEY, moi TEXT NOT NULL)"]  # tep_cho: tệp Zero đã dời đi đâu, để thẻ và lời cũ vẫn mở được. tep_doi_rieng: trang đã sang bộ não riêng: dấu của các dòng đã đi, không giữ chữ
 GIU_RAC = timedelta(days=30)
 TRAN_CHU = 2 * 1024 * 1024  # tệp chữ lớn hơn thì chỉ xem phần đầu, không sửa trên trang
 TRAN_BAN, SO_BAN, TRAN_CAC_BAN = 30 * 1024 * 1024, 50, 500 * 1024 * 1024  # một bản, mỗi tệp, cả bộ não
@@ -79,8 +79,10 @@ def _rieng(bo_nao: str, ten: str) -> Path:
 def _co(bo_nao: str, duong: str, goc: bool = False) -> Path:
     """Tệp hay thư mục phải đang có. `goc`: cho phép chính thư mục gốc."""
     p = luot.duong_tep(bo_nao, duong)
+    if not p.exists() and (da := kho.mot(bo_nao, "SELECT moi || substr(?1, length(cu) + 1) d FROM tep_cho WHERE cu=?1 OR substr(?1, 1, length(cu) + 1)=cu || '/' ORDER BY length(cu) DESC LIMIT 1", duong)):
+        p = luot.duong_tep(bo_nao, da["d"])
     if not p.exists():
-        raise Loi(f"Không thấy {Path(duong).name}. Có thể đã đổi tên, chuyển chỗ hoặc bị xoá.", "Tìm theo tên ở trang Tệp.", 404)
+        raise Loi(f"Không thấy {Path(duong).name}. Có thể đã đổi tên, chuyển chỗ hoặc bị xoá.", "Tìm theo tên ở trang Tài liệu.", 404)
     if not goc and p == _goc(bo_nao):
         raise Loi("Không làm việc này được với thư mục gốc.")
     return p
@@ -158,6 +160,17 @@ def _giai(tho: bytes) -> tuple[str, str]:
     return tho.decode("latin-1"), "latin-1"
 
 
+def doc_chu(p: Path) -> tuple[str, str]:
+    return _giai(p.read_bytes())
+
+
+def chu_ra_byte(chu: str, ma: str) -> bytes:
+    try:
+        return chu.encode(ma)
+    except UnicodeEncodeError:  # bảng mã cũ không có chữ vừa gõ
+        return chu.encode("utf-8")
+
+
 def _la_chu(tho: bytes) -> bool:
     return b"\0" not in tho[:8000] or tho[:2] in (b"\xff\xfe", b"\xfe\xff")
 
@@ -230,11 +243,7 @@ def ghi_tep(bo_nao: str, duong: str, chu: str, moc_cu: str | None = None, vi: st
 
 
 def _ma_hoa(chu: str, ma: str, crlf: bool) -> bytes:
-    chu = re.sub(r"\r?\n", "\r\n" if crlf else "\n", chu)
-    try:
-        return chu.encode(ma)
-    except UnicodeEncodeError:  # bảng mã cũ không có chữ vừa gõ
-        return chu.encode("utf-8")
+    return chu_ra_byte(re.sub(r"\r?\n", "\r\n" if crlf else "\n", chu), ma)
 
 
 def _ve_ban(bo_nao: str, ma: str) -> dict:
@@ -297,9 +306,33 @@ def _doi(bo_nao: str, p: Path, dich: Path) -> str:
     os.rename(p, dich)
     moi = dich.relative_to(_goc(bo_nao)).as_posix()
     kho.ghi(bo_nao, "UPDATE tep_ban SET duong=?||substr(duong, ?) WHERE duong=? OR substr(duong, 1, ?)=?", moi, len(cu) + 1, cu, len(cu) + 1, cu + "/")
+    kho.ghi(bo_nao, "UPDATE tep_cho SET moi=?1 || substr(moi, ?2) WHERE moi=?3 OR substr(moi, 1, ?2)=?3 || '/'", moi, len(cu) + 1, cu)
+    kho.ghi(bo_nao, "INSERT OR REPLACE INTO tep_cho(cu, moi) VALUES(?,?)", cu, moi)
+    kho.ghi(bo_nao, "DELETE FROM tep_cho WHERE cu=moi")
     ghi_chu.can_soat(bo_nao)
     _chu("doi_tep", bo_nao, cu, moi)
     return moi
+
+
+def zero_doi_cho(l: "luot.Luot", p: Path, dich: Path) -> None:
+    """Zero xếp lại tệp trong lượt: thẻ nói đã xếp vào đâu, Hoàn tác là dời về."""
+    with _sua(l.bo_nao):
+        cu = _ten(l.bo_nao, p)
+        dich.parent.mkdir(parents=True, exist_ok=True)
+        moi = _doi(l.bo_nao, p, dich)
+    if dich.is_file():
+        _ke(l, moi, tu=cu, vao=thu_muc.ten_mang(_goc(l.bo_nao) / moi.split("/")[0]) if "/" in moi else "")
+
+
+def zero_da_tao(l: "luot.Luot", p: Path) -> None:
+    """Tệp mới do một đoạn mã làm ra: lời gọi không nói tên tệp nên phải kể riêng, để có thẻ mở và tải."""
+    _ke(l, _ten(l.bo_nao, p), moi=True)
+
+
+def zero_xoa(l: "luot.Luot", p: Path) -> None:
+    """Zero xoá trong lượt: vào thùng rác như người bấm xoá."""
+    duong = _ten(l.bo_nao, p)
+    _ke(l, duong, rac=vao_thung_rac(l.bo_nao, duong))
 
 
 async def chay_nen() -> None:
@@ -328,11 +361,13 @@ def don_rac() -> None:
 # ---------- duyệt, mở ----------
 def _moi_tep(goc: Path, het: bool = False, thu_muc: bool | None = False) -> Iterator[tuple[str, os.DirEntry]]:
     """Mọi tệp nằm dưới `goc`, kèm đường dẫn tính từ đó. `thu_muc`: True thì mọi thư mục, None thì cả hai. `het`: kể cả thư mục của chương trình."""
-    cho = [("", goc)]
+    cho, trong_nha = [("", goc)], goc.is_relative_to(kho.goc / "tro-ly")
     while cho:
         truoc, p = cho.pop()
         with suppress(OSError), os.scandir(p) as ds:  # thư mục vừa bị xoá, hay không được phép vào
             for e in ds:
+                if not het and trong_nha and kho.cua_nha(Path(e.path)):
+                    continue
                 if e.is_dir(follow_symlinks=False):
                     if (het or e.name not in kho.BO_QUA) and not e.is_junction():  # lối tắt có thể dẫn ra ngoài bộ não
                         cho.append((f"{truoc}{e.name}/", e.path))
@@ -349,7 +384,7 @@ def mo(duong: str = "", b: str = Depends(bo)):
     ra = {"duong": _ten(b, p), "ten": p.name if _ten(b, p) else ""}
     if p.is_dir():
         with os.scandir(p) as ds:
-            muc = [[e.name, e.is_dir(follow_symlinks=False), (s := e.stat(follow_symlinks=False)).st_size, s.st_mtime] for e in ds if not _AN.match(e.name)]
+            muc = [[e.name, e.is_dir(follow_symlinks=False), (s := e.stat(follow_symlinks=False)).st_size, s.st_mtime] for e in ds if not _AN.match(e.name) and not kho.cua_nha(Path(e.path))]
         return JSONResponse(ra | {"kieu": "thu_muc", "muc": muc})  # trả thẳng: FastAPI soi lại từng dòng của 5.000 tệp mất 80 ms
     return mo_tep(p, ra["duong"]) | {"ban": kho.mot(b, "SELECT count(*) n FROM tep_ban WHERE duong=?", ra["duong"])["n"]}
 
@@ -505,6 +540,14 @@ def chuyen(duong: list[str] = can(), toi: str = can(), b: str = Depends(bo)):
             if (dich / p.name).exists() and p.parent != dich:
                 raise Loi(f"Ở đó đã có {p.name}.", "Đổi tên một trong hai rồi làm lại.", 409)
         return {"duong": [_doi(b, p, dich / p.name) for p in ds]}
+
+
+@router.post("/api/tep/ve-cho")
+def ve_cho(duong: str = can(), ve: str = can(), b: str = Depends(bo)):
+    with _sua(b):
+        p, dich = _co(b, duong), luot.duong_tep(b, ve)
+        dich.parent.mkdir(parents=True, exist_ok=True)
+        return {"duong": _doi(b, p, dich)}
 
 
 @router.post("/api/tep/xoa")

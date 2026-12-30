@@ -354,6 +354,8 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
     doc = muc(l) == "doc"
     if doc and cong_cu in ("Write", "Edit", "NotebookEdit", "Bash"):
         return CAM_GHI, tham_so, ""
+    if cong_cu in ("Write", "Edit") and kho.cua_nha(kho.that(l.cwd / str(tham_so.get("file_path")))) == "khoa":  # người khác trong bộ não này còn theo cách cũ, không qua lớp canh của thư mục
+        return "Đây là phần của Zero trong thư mục trợ lý, lượt này không sửa được. Nói người dùng sửa ở trang Quy định.", tham_so, ""
     if cong_cu.startswith("mcp__"):
         h, v = ket_noi.tra_viec(l.bo_nao, ten_that)
         that, luon_hoi = v.doi, v.hoi
@@ -435,6 +437,9 @@ _NHAN = {
     "mcp__zero__nho_bai_hoc": ("Ghi quy định", "dung_la"), "mcp__zero__bo_bai_hoc": ("Tắt một quy định", ""),
     "mcp__zero__tim_hoi_thoai_cu": ("Tìm trong hội thoại cũ", "tu_khoa"), "mcp__zero__dat_viec": ("Đặt việc theo lịch", "ten"),
     "mcp__zero__xem_viec": ("Xem việc theo lịch", ""), "mcp__zero__sua_viec": ("Sửa việc theo lịch", "ten"), "mcp__zero__bo_viec": ("Bỏ một việc theo lịch", ""),
+    "mcp__zero__read_file": ("Đọc", "path"), "mcp__zero__list_files": ("Tìm tệp", "pattern"), "mcp__zero__search_files": ("Tìm trong các tệp", "pattern"), "mcp__zero__write_file": ("Ghi", "path"),
+    "mcp__zero__edit_file": ("Sửa", "path"), "mcp__zero__edit_sheet": ("Ghi bảng", "path"), "mcp__zero__write_doc": ("Ghi văn bản", "path"), "mcp__zero__move_file": ("Dời", "path"), "mcp__zero__delete_file": ("Xoá", "path"),
+    "mcp__zero__run": ("Tính toán", "description"), "mcp__zero__fetch_url": ("Mở trang", "url"), "mcp__zero__sent_log": ("Xem sổ đã gửi", "query"), "mcp__zero__old_versions": ("Tìm bản cũ", "name"), "mcp__zero__agent": ("Giao việc phụ", "description"),
 }
 BUOC_AN = {"ToolSearch", "TaskStop", "mcp__zero__hoi_quyen", "mcp__zero__xin_phep", "mcp__zero__xong_muc", "mcp__zero__hoi_lai", "mcp__zero__ghi_yeu_cau", "mcp__zero__danh_dau", "mcp__zero__giao_lai"}
 
@@ -466,6 +471,8 @@ _TEN_TEP = re.compile(r"[\"'/]([^\\/\"'`\n<>|:*?]{1,60}\.(?:xlsx|docx|pptx|csv|p
 
 def nhan_soan(cong_cu: str, tho: str) -> str:
     """Nhãn của một bước lúc lời gọi còn đang được viết ra, để người đợi thấy nó dài dần. `tho` là phần tham số đã viết, dạng JSON còn dở. Trống là còn ngắn, giữ nhãn cũ."""
+    if cong_cu == "mcp__zero__run" and (m := re.search(r'"description"\s*:\s*("(?:[^"\\]|\\.)*")', tho)):
+        return (viec := json.loads(m[1]))[:1].upper() + viec[1:160]
     if cong_cu == "Bash" and len(tho) > 200:
         ten = _TEN_TEP.search(tho)
         return f"Đang chuẩn bị{f' tệp {ten[1].strip()}' if ten else ''}, đã viết {tho.count(chr(92) + 'n') + 1} dòng"
@@ -485,16 +492,20 @@ def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
     if co := _NHAN.get(cong_cu) or mang.nhan().get(cong_cu):
         viec, truong = co
         gi = str(tham_so.get(truong) or "")
-        la_tep = truong == "tep" or truong.endswith("_path")
+        la_tep = truong in ("tep", "path") or truong.endswith("_path")
+        if la_tep and "/_skill/mac-dinh/" in f"/{gi}".replace("\\", "/"):
+            return "Xem cách làm tốt nhất"
+        if la_tep and Path(gi).name.upper() == "QUY-DINH.MD":
+            return f"{'Xem' if viec == 'Đọc' else viec} quy định"
         if la_tep:
             gi = Path(gi).name
         elif truong == "url":
             gi = urlparse(gi).netloc
-        if cong_cu == "Glob":
+        if cong_cu in ("Glob", "mcp__zero__list_files"):
             return _tim_tep(gi)
-        if cong_cu == "Grep":
+        if cong_cu in ("Grep", "mcp__zero__search_files"):
             return _tim_chu(gi)
-        if cong_cu == "Bash":
+        if cong_cu in ("Bash", "mcp__zero__run", "mcp__zero__agent"):
             return gi[:1].upper() + gi[1:160] if gi else viec if tham_so else "Đang chuẩn bị"
         return f"{viec} {gi[:120]}".strip() if la_tep else f"{viec}: {gi[:120]}" if gi else viec
     if cong_cu.startswith("mcp__"):

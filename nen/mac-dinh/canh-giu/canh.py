@@ -283,7 +283,7 @@ def gui_trong_nha(ten, vao):
 def trong_nha(chu=None):
     """Chỉ dòng ở QUY-DINH.md gốc mới tính."""
     chu = doc(VIEC / "QUY-DINH.md") if chu is None and (VIEC / "QUY-DINH.md").is_file() else chu or ""
-    dong = [d for d in chu.splitlines() if d.lstrip("- *").lower().startswith("người trong nhà")]
+    dong = [d for d in chu.splitlines() if re.match(r"[-*\s]*người trong nhà[*\s]*:", d, re.I)]          # có dấu hai chấm: "Người trong nhà được giảm 10%" là một quy định khác
     cum = [x.strip() for d in dong for x in re.split(r"[,;]", d.split(":", 1)[-1])]
     return set().union(*map(dia_chi, dong)) | {mot_noi(m[1]) for x in cum if not dia_chi(x) and (m := re.search(rf"(?:^|\s)({DIEN_THOAI.pattern}|{MA_NHAN.pattern})$", x))}          # "mẹ 0903 123 456": số đứng cuối cụm
 
@@ -538,6 +538,8 @@ def chi_hua(chu):
 def main():
     if sys.argv[1:] == ["sao-luu"]:
         return sao_luu()
+    if sys.argv[1:2] == ["chup"]:          # chương trình khác sắp sửa folder: chụp trước, kèm lý do
+        return chup(" ".join(sys.argv[2:]))
     d = json.load(sys.stdin)
     sk = d["hook_event_name"]
     if sk == "PreToolUse":

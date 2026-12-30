@@ -1,6 +1,6 @@
 """Mỗi người một thư mục trợ lý do bộ cài trong `nen/` dựng ra: `<dữ liệu>/tro-ly/<mã người>/`, trong đó `cong-viec/` AI thấy, `canh-giu/` AI không đụng được.
 
-Tới khi bỏ hẳn cách cũ, chỉ ai có dòng trong `tl_moi` mới chạy kiểu này. `ban` là dấu của phần mặc định đã cài: khác với `nen/` đang có, dù là lên bản mới hay về bản cũ, thì cài lại. Đồ của người dùng thì bộ cài không đụng."""
+Tới khi bỏ hẳn cách cũ, chỉ ai có `bat` trong `tl_moi` mới chạy kiểu này, và chỉ ở bộ não ghi trong dòng đó. `ban` là dấu của phần mặc định đã cài: khác với `nen/` đang có, dù là lên bản mới hay về bản cũ, thì cài lại. Đồ của người dùng thì bộ cài không đụng."""
 import asyncio
 import hashlib
 import os
@@ -19,7 +19,7 @@ from ..duong import can, chi_chu
 from ..loi import Loi
 
 NEN = Path(__file__).resolve().parents[2] / "nen" / "mac-dinh"
-BANG_CHUNG = ["CREATE TABLE tl_moi(nguoi TEXT PRIMARY KEY REFERENCES nguoi(ma) ON DELETE CASCADE, ban TEXT NOT NULL DEFAULT '')"]
+BANG_CHUNG = ["CREATE TABLE tl_moi(nguoi TEXT PRIMARY KEY REFERENCES nguoi(ma) ON DELETE CASCADE, ban TEXT NOT NULL DEFAULT '', bo_nao TEXT NOT NULL DEFAULT '', bat INTEGER NOT NULL DEFAULT 0)"]
 router = APIRouter(prefix="/api/tro-ly")
 _khoa = threading.Lock()  # bộ cài thay cả phần mặc định: hai lần cài chồng nhau thì phá nhau
 _khoa_tai = threading.Lock()
@@ -30,12 +30,22 @@ def cua(ma: str) -> Path:
 
 
 def dang_dung(ma: str) -> bool:
-    return bool(kho.mot("", "SELECT 1 FROM tl_moi WHERE nguoi=?", ma))
+    return bool(kho.mot("", "SELECT 1 FROM tl_moi WHERE nguoi=? AND bat=1", ma))
 
 
-def nha(ma: str) -> Path | None:
-    """Thư mục trợ lý mà lượt của người này chạy trong đó. None là còn theo cách cũ."""
-    return cua(ma) if dang_dung(ma) else None
+def nha(ma: str, bo_nao: str, hoi_thoai: str = "") -> Path | None:
+    """Thư mục trợ lý mà lượt của người này chạy trong đó. None là còn theo cách cũ. Bộ não khác của họ, và người khác trong chính bộ não này, thì cũng còn theo cách cũ. Phiên code làm trong kho mã của nó, việc dài đang dở thì làm nốt theo cách đã chia mục: hai cuộc đó cũng thế."""
+    if not kho.mot("", "SELECT 1 FROM tl_moi WHERE nguoi=? AND bo_nao=? AND bat=1", ma, bo_nao):
+        return None
+    cu = hoi_thoai and kho.mot(bo_nao, "SELECT 1 FROM ma_phien WHERE hoi_thoai=?1 UNION ALL SELECT 1 FROM viec_dai WHERE hoi_thoai=?1 AND trang_thai IN ('dang', 'dung')", hoi_thoai)
+    return None if cu else cua(ma)
+
+
+def ten_mang(p: Path) -> str:
+    """Tên một mảng việc cho người đọc: dòng tiêu đề trong quy định của nó, chưa có thì suy từ tên thư mục."""
+    qd = p / "QUY-DINH.md"
+    dong = qd.read_text("utf-8-sig", "replace").splitlines() if qd.is_file() else []
+    return next((d.strip("# ") for d in dong if d.startswith("#")), "") or p.name.replace("-", " ").capitalize()
 
 
 @cache
@@ -87,7 +97,7 @@ async def chay_nen() -> None:
     while cap_nhat.dang_thu_ban_moi():
         await asyncio.sleep(1)
     await asyncio.to_thread(_don_do)
-    ds = [h["nguoi"] for h in kho.doc("", "SELECT nguoi FROM tl_moi")]
+    ds = [h["nguoi"] for h in kho.doc("", "SELECT nguoi FROM tl_moi WHERE bat=1")]
     for ma in ds:
         try:
             await asyncio.to_thread(dung, ma)
@@ -109,9 +119,24 @@ def tai_thu_vien() -> None:
         nhat_ky.log.exception("Chưa dựng xong thư viện")  # đã vào nhật ký, lần mở Zero sau tải lại
 
 
+def _mang_tai_lieu_sang(bo_nao: str, viec: Path) -> None:
+    """Tệp mà bot khách, chuyên gia hay một liên kết chia sẻ đang dùng: người ngoài đang trông vào nó nên phải có ngay ở chỗ mới, đúng đường dẫn cũ. Tệp đã có ở đó thì để nguyên."""
+    cu = kho.goc / "bo_nao" / bo_nao / "tep"
+    dang = [h["duong"] for h in kho.doc(bo_nao, "SELECT duong FROM rieng_tep")] + [h["goc"] for h in kho.doc("", "SELECT goc FROM chia_se WHERE bo_nao=? AND song=1", bo_nao)]
+    for duong in dang:
+        p = kho.that(cu / duong)
+        if not p.is_relative_to(kho.that(cu)) or p == kho.that(cu):
+            continue
+        for t in (Path(t.path) for t in kho.cac_tep(p)) if p.is_dir() else [p] if p.is_file() else []:
+            den = viec / t.relative_to(kho.that(cu))
+            if not den.exists():
+                den.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(t, den)
+
+
 @router.get("")
 def xem(n: dict = Depends(chi_chu)):
-    return [{"nguoi": h["nguoi"], "thu_muc": str(cua(h["nguoi"]) / "cong-viec")} for h in kho.doc("", "SELECT nguoi FROM tl_moi")]
+    return [h["nguoi"] for h in kho.doc("", "SELECT nguoi FROM tl_moi WHERE bat=1")]
 
 
 @router.post("")
@@ -119,9 +144,19 @@ def dat(nguoi: str = can(), bat: bool = can(), n: dict = Depends(chi_chu)):
     """Tắt chỉ là quay về cách cũ, thư mục để nguyên."""
     if not cac_nguoi.theo_ma(nguoi):
         raise Loi("Không có người này.", ma=404)
+    viec = str(cua(nguoi) / "cong-viec")
     if bat:
+        cu = (kho.mot("", "SELECT bo_nao FROM tl_moi WHERE nguoi=?", nguoi) or {"bo_nao": ""})["bo_nao"]
+        cac = cac_nguoi.bo_nao_cua(nguoi)
+        cho = next((b["ma"] for b in cac if b["ma"] == cu), None) or next((b["ma"] for b in cac if b["rieng"]), None)
+        if not cho or kho.mot("", "SELECT 1 FROM bo_nao WHERE ma=? AND thu_muc NOT IN ('', ?)", cho, viec):
+            raise Loi("Người này chưa có bộ não nào của riêng mình, hoặc bộ não đó đang làm việc trên một thư mục có sẵn.", "Tạo cho họ một bộ não mới rồi bật lại.", 409)
         dung(nguoi)
+        _mang_tai_lieu_sang(cho, Path(viec))
+        kho.ghi("", "UPDATE tl_moi SET bo_nao=?, bat=1 WHERE nguoi=?", cho, nguoi)
+        kho.sua("", "bo_nao", cho, thu_muc=viec)
         threading.Thread(target=tai_thu_vien, daemon=True).start()
     else:
-        kho.ghi("", "DELETE FROM tl_moi WHERE nguoi=?", nguoi)
+        kho.ghi("", "UPDATE tl_moi SET bat=0 WHERE nguoi=?", nguoi)
+        kho.ghi("", "UPDATE bo_nao SET thu_muc='' WHERE thu_muc=?", viec)
     return {}

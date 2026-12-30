@@ -140,6 +140,10 @@ class ChuNha:
             return ""  # câu trả lời đã xong, lớp canh hỏng không được làm mất nó
         return json.loads(ra).get("reason", "") if ra else ""
 
+    def chup(self, vi: str) -> None:
+        """Giữ lại thư mục như lúc này, trước khi người dùng sửa trên trang."""
+        subprocess.run([sys.executable, "-B", str(self.nha / "canh-giu" / "canh.py"), "chup", vi], capture_output=True, timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)
+
     # ---------- sổ ----------
     def _lenh(self, ten: str, *a: str) -> str:
         tep = self.nha / "canh-giu" / f"{ten}.py"  # chỉ Windows có đuôi .py, xem bộ cài

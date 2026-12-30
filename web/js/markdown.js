@@ -63,6 +63,7 @@ const ngoai = (dia, than) => h("a", { href: dia, target: "_blank", rel: "noopene
 
 function lienKet(dia, nhan, anh) {
   const than = anh ? nhan || tenTep(dia) : trongDong(nhan);
+  if (dia === "#/bai-hoc" && !phien.chung) return h("a", { href: dia }, than); // trang Quy định, Zero dẫn tới sau khi ghi một điều vừa dặn
   if (/^(https?:|mailto:|tel:)/i.test(dia)) return ngoai(dia, than); // ảnh ở trang ngoài chỉ hiện thành liên kết
   if (/^#|^[a-z][a-z0-9+.-]+:/i.test(dia) && !/^file:/i.test(dia)) return h("span", {}, than);
   let duong = dia.replace(/^file:\/+/i, "");

@@ -182,6 +182,8 @@ dung("dòng người trong nhà: không nhận nhầm nửa tên hay số khác"
 qd.write_text(nha.replace("tuan@nha.example", "tuan@nha.example, mẹ 0903 123 456, nhóm nhà -1001234567, @lan_nha"))
 dung("số người trong nhà nằm trong lời nhắn thì không tính", m.lenh("mcp__chat__send_message", {"text": "gọi 0903123456"})[0] == "ask")
 dung("thêm số vào người trong nhà thì hỏi", m.sua(qd, "@lan_nha", "@lan_nha, 0911 222 333") == "ask")
+qd.write_text("- Người trong nhà được giảm 10%, như tuan@nha.example.\n")
+dung("quy định nhắc tới người trong nhà mà không có dấu hai chấm thì không phải danh sách", (r := m.gui("tuan@nha.example", "thư chưa gửi bao giờ"))[0] == "ask", r)
 qd.write_text(nha)
 
 la = "dòng một\u2028dòng hai\x85dòng ba"

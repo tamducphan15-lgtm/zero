@@ -89,6 +89,9 @@ KHI_THU = ("[Lượt thử lại một câu cũ để chấm. Được đọc, t
 
 def cua(l) -> tuple[str, list[str]]:
     """Lời dẫn của một lượt: phần chung, rồi vai của người đang trả lời."""
+    if l.nha:
+        from . import dan_nha
+        return dan_nha.cua(l), []
     dan, bai = dung(l.bo_nao, _nguoi(l), l.rieng, lambda h: ket_noi.luot_dung_duoc(l, h))
     chua = "" if cong_su.la_quan_ly(l.bo_nao, l.nguoi) else CHUA_CHOT.format(ten=l.nguoi["ten"], ai=_nguoi_chot(l.bo_nao))
     return dan + chua + cong_su.loi_vai(l.vai, l.nguoi["ten"]) + cong_su.loi_rieng(l), bai
