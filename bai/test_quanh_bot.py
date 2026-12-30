@@ -1,9 +1,8 @@
-"""Tài liệu trong thư mục trợ lý là của Chủ: người khác trong bộ não trực khách được mà không mở, sửa, tải được. Và các trang của Chủ quanh bot: mời chặn chữ cấm, mở bảng giá, kênh dễ nối đứng trước."""
+"""Các trang quanh bot khách: mời chặn chữ cấm, bày nguồn của việc, mở bảng giá trên máy, xếp kênh, dấu khiếu nại."""
 import pytest
 from playwright.sync_api import expect
 from test_bot_khach import Khach  # noqa: F401
 from test_bot_viec import B, V, bang_gia, khach_moi, lan, tiem  # noqa: F401
-from test_gui_khach import nhi_o_tiem  # noqa: F401
 from test_khach import doi, hang, nao  # noqa: F401
 from test_trang import p, trinh_duyet  # noqa: F401
 
@@ -12,53 +11,6 @@ from zero import may
 EXCEL = f"{V}/_du-lieu/bang-gia.xlsx"
 
 
-@pytest.mark.parametrize("cach, duong, than", [
-    ("GET", "/api/tep/mo?duong=" + V, None), ("GET", "/api/tep/bang?duong=" + EXCEL, None), ("GET", "/api/tep/tai?duong=" + EXCEL, None), ("GET", "/api/tep?duong_dan=" + EXCEL, None), ("GET", "/api/tep/mo", None),
-    ("GET", "/api/tep/tim?trong=chu&q=polo", None), ("GET", "/api/tep/gan-day", None), ("GET", "/api/tep/rac", None), ("PUT", "/api/tep/chu", {"duong": V + "/QUY-DINH.md", "chu": "x"}), ("POST", "/api/tep/tao", {"duong": V + "/a.md"}),
-    ("POST", "/api/tep/doi-ten", {"duong": EXCEL, "ten": "x.xlsx"}), ("POST", "/api/tep/xoa", {"duong": [EXCEL]}), ("PUT", f"/api/tep/len?duong={V}/_du-lieu/x.csv", {}), ("POST", "/api/chia-se/xem-truoc", {"duong": EXCEL}), ("GET", "/api/wiki?q=giao", None), ("GET", "/api/wiki/trang?ten=giao-hang", None), ("GET", "/api/wiki/tep?ten=bang-gia.xlsx", None)])
-def test_nguoi_khac_khong_mo_tim_tai_sua_xoa_duoc_tai_lieu_cua_chu(tiem, nhi_o_tiem, cach, duong, than):  # noqa: F811
-    r = nhi_o_tiem.http.request(cach, duong, json=than)
-    assert r.status_code == 403 and "của Tâm" in r.json()["loi"], r.text
-    assert (tiem.goc / EXCEL).is_file()
-
-
-def test_mang_viec_quy_dinh_cung_kin_con_chinh_chu_thi_van_mo(tiem, nhi_o_tiem):  # noqa: F811
-    for d in ("/api/mang-viec", "/api/quy-dinh", "/api/da-gui"):
-        assert nhi_o_tiem.goi("GET", d) is None
-    assert tiem.goi("GET", "/api/tep/mo?duong=" + EXCEL)["ten"] == "bang-gia.xlsx"
-    assert nhi_o_tiem.goi("GET", "/api/tao-chatbot") == {"buoc": 1, "dang_do": False}
-
-
-def test_nguoi_khac_van_mo_duoc_tep_cua_cuoc_minh_va_anh_khach_gui(tiem, nhi_o_tiem, khach_moi, hang):  # noqa: F811
-    r = nhi_o_tiem.http.post("/api/tep", files={"tep": ("anh.png", b"\x89PNG cua Nhi", "image/png")}).json()["duong_dan"]
-    assert nhi_o_tiem.http.get("/api/tep", params={"duong_dan": r}).status_code == 403  # chưa nằm trong cuộc nào của mình
-    nhi_o_tiem.nghe(nhi_o_tiem.gui("xem ảnh này", tep=[r])[1])
-    assert nhi_o_tiem.http.get("/api/tep", params={"duong_dan": r}).content == b"\x89PNG cua Nhi"
-    k = khach_moi()
-    (tiem.goc / V / "anh-kin.png").write_bytes(b"\x89PNG")
-    k.nhan("gửi mẫu cho mình xem đáp: Dạ em gửi ạ")
-    k.san()
-    assert "của Tâm" in nhi_o_tiem.gui_khach(k.cuoc()["ma"], ma=403, tep=[f"{V}/anh-kin.png"])["loi"]
-    k.nhan("", anh=hang.dia + "/anh.png")
-    t = doi(lambda: (c := k.cuoc()) and c["tin"][-1]["tep"] and c["tin"][-1])
-    assert nhi_o_tiem.http.get(f"/api/khach/tep/{t['ma']}/0").status_code == 200
-
-
-def test_trang_tai_lieu_cua_nguoi_khac_noi_mot_cau(tiem, nhi_o_tiem, trinh_duyet, dia_chi, nao):  # noqa: F811
-    x = trinh_duyet.new_context(viewport={"width": 1280, "height": 720}, base_url=dia_chi)
-    x.request.post("/api/dang-nhap", data={"ten": "Nhi", "mat_khau": "mat khau"})
-    x.add_init_script(f"localStorage.setItem('zero.nao', '{nao}'); localStorage.setItem('zero.boNao', '{nao}')")
-    q = x.new_page()
-    q.goto("/")
-    q.wait_for_selector(".soan textarea")
-    q.evaluate("(ma) => import('/web/js/goi.js').then((m) => m.phien.doiNao(ma))", nao)
-    q.wait_for_timeout(800)
-    q.goto("/#/tep")
-    expect(q.get_by_text("Tài liệu ở đây là của Tâm. Cần xem tệp nào thì nhờ Tâm chia sẻ.")).to_be_visible()
-    x.close()
-
-
-# ---------- trang của Chủ ----------
 @pytest.mark.parametrize("cau, chu", [("Tuyệt đối không hứa hoàn tiền cho khách", "hoàn tiền"), ("Không nói giao trong ngày", "giao trong ngày"), ("Cấm nhắc tên đối thủ", "tên đối thủ"), ("Trả lời ngắn gọn", ""), ("Không tự bớt giá", "bớt giá")])
 def test_them_quy_dinh_cam_thi_moi_chan_luon_chu_do(tiem, p, cau, chu):  # noqa: F811
     p.goto("/#/tep/" + V)

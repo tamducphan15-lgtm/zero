@@ -242,18 +242,6 @@ def _dang_bat(bo_nao: str, nguoi_: dict) -> list[dict]:
     return ds
 
 
-def loi_dan(bo_nao: str, nguoi_: dict) -> str:
-    ds = _dang_bat(bo_nao, nguoi_)
-    if not ds:
-        return ""
-    chu = "\n## Kỹ năng\nBản hướng dẫn cho từng loại việc. Việc đang làm khớp dòng nào thì gọi `mo_ky_nang` với mã đó TRƯỚC khi bắt đầu rồi làm theo. Không khớp thì thôi, đừng mở thử.\n"
-    if len(ds) <= TRAN_KE:
-        return chu + "\n".join(map(_dong, ds)) + "\n"
-    if nguoi_.get("thu_ky_nang", {}).get("ban"):
-        chu += _dong(ds[0]) + "\n"
-    return chu + f"Đang có {len(ds)} kỹ năng, không kể hết ở đây. Cái nào nghe hợp với câu hỏi thì ghi kèm ngay trên câu đó. Không thấy ghi kèm mà việc cần soạn, dựng, tính theo một khuôn riêng thì gọi `tim_ky_nang` một lần trước khi làm. Hỏi đáp thường thì không cần tìm.\n"
-
-
 def _tu(chu: str, co_dau: bool) -> set[str]:
     """Chữ để so. Giữ dấu để "mấy giờ" không thành "thợ may"; dấu xếp riêng một chỗ để "hoá" với "hóa" là một."""
     if not co_dau:
@@ -274,17 +262,6 @@ def tim(cau: str, ds: list[dict], so: int = TRAN_KE) -> list[dict]:
             diem.append((sum(math.log(1 + len(ds) / dem[t]) for t in chung) / math.sqrt(4 + len(tu)), k))
     diem.sort(key=lambda x: -x[0])
     return [k for s, k in diem[:so] if s >= diem[0][0] * 0.35]
-
-
-def kem_cau(l) -> str:
-    hoi_cai_tat(l)
-    ds = _dang_bat(l.bo_nao, l.nguoi)
-    ds = [*([k | {"mo": "mo_ky_nang"} for k in ds] if len(ds) > TRAN_KE else []), *({**c, "mo": "mo_cach_lam"} for c in cach_lam.ngoai_loi_dan(l.bo_nao, l.nguoi["ma"]))]
-    hop = tim(l.hoi["chu"], ds) if ds and l.hoi else []
-    vua = _vua_bat.pop((l.bo_nao, l.hoi["ma"]), None) if l.hoi else None
-    if vua:
-        return f"[Người dùng vừa bật {vua['ten']} để dùng cho chính câu này: gọi `{vua['mo']}` với mã {vua['ma']} trước khi làm.]\n"
-    return "[Kỹ năng nghe hợp với câu này. Đúng việc thì mở trước khi làm, không đúng thì bỏ qua, đừng nhắc tới.\n" + "\n".join(f"{_dong(k)} (mở bằng {k['mo']})" for k in hop) + "]\n" if hop else ""
 
 
 # ---------- cái đang tắt mà đúng việc ----------
@@ -422,12 +399,6 @@ def _luu(l, a: dict) -> str:
     if tu:
         return f"Đã lưu \"{ten}\" nhưng CHƯA dùng: Zero đang tự thử có và không có nó, đạt mới bật. Nói đúng như vậy, một câu."
     return f"Đã lưu kỹ năng \"{ten}\", dùng được từ câu sau. Chưa thử xem nó có ích thật không: người dùng bấm Thử ngay dưới câu trả lời hay ở trang Kỹ năng."
-
-
-def sau_luot(l, trang_thai: str) -> None:
-    for k in l.vet.get("mang", {}).get("ky_nang", []):
-        if k["cho"]:
-            bat_dau_thu(l.bo_nao, l.nguoi, k["ma"], tu_quyet=True)
 
 
 # ---------- thử ----------

@@ -16,7 +16,7 @@ from pathlib import Path
 GOC = Path(__file__).resolve().parent.parent
 CHO = (".github", ".githooks/pre-commit", "dung/soi_rieng.py", "dung/anh-da-xem.txt", "zero", "harness", "nen", "web", "gioi-thieu", "Zero.cmd", "zero.sh", "cai.ps1", "cai.sh", "pyproject.toml", "uv.lock", ".gitignore", ".gitattributes", "LICENSE", "README.md")
 TRU = ("web/trang-cu.md",)
-NGUOI_KHAC = re.compile(r"/ngoai/|^web/3d/|^uv\.lock$")  # thư viện của người khác, có tên và email của chính họ
+NGUOI_KHAC = re.compile(r"/ngoai/|^uv\.lock$")  # thư viện của người khác, có tên và email của chính họ
 ANH, ANH_MAY_VE = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif"}, "web/anh/nv/"  # linh vật do máy vẽ hàng loạt, không phải ảnh chụp
 NEN = {".zip", ".docx", ".xlsx", ".pptx", ".xlsm"}
 BI_MAT = (re.compile(r"(?<![\w/])\d{6,10}:[\w-]{35}\b|\bsk-[\w-]{20,}|\bgh[pousr]_\w{30,}|\bgithub_pat_\w{30,}|\bxox[abprs]-[\w-]{20,}|\bAIza[\w-]{35}|\bAKIA[0-9A-Z]{16}\b|\bya29\.[\w-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY"), "khoá bí mật")

@@ -7,8 +7,8 @@ import pytest
 from playwright.sync_api import expect
 from test_trang import p, trinh_duyet  # noqa: F401
 
-from zero import hoi_thoai, kho, luot, soat
-from zero.mang import chi_phi, tri_nho, tro_chuyen
+from zero import hoi_thoai, kho, luot
+from zero.mang import chi_phi, tro_chuyen
 
 
 @pytest.fixture
@@ -108,58 +108,27 @@ def test_moi_noi_doc_cuoc_chi_thay_ban_dang_xem(tam, bo, ly):
     assert [h["ma"] for h in ds].count(ht) == 1 and not {x["ma"] for x in kho.doc(bo, "SELECT ma FROM ban_cat")} & {h["ma"] for h in ds}
 
 
-def test_dieu_da_nho_tu_cau_da_sua_thi_theo_ban_dang_xem(tam, bo):
-    def nho(so: str) -> bool:
-        """Sổ ghi ở nền, đợi nó một lát."""
-        for _ in range(200):
-            if (co := [d["chu"] for d in tam.goi("GET", "/api/tri-nho")["dieu"] if "hạt phin" in d["chu"]]) == [f"Mỗi ly hạt phin {so} gam"]:
-                return True
-            time.sleep(0.02)
-        raise AssertionError(co)
-    ht, a = tam.gui('Bên shop mình mỗi ly dùng 20 gam\nnhớ: {"chu": "Mỗi ly hạt phin 20 gam"}')
-    tam.nghe(a)
-    cu = tin(tam, ht)[0]["ma"]
-    assert nho("20")
-    moi = sua(tam, cu, 'Bên shop mình mỗi ly dùng 25 gam\nnhớ: {"chu": "Mỗi ly hạt phin 25 gam"}')["tin_nguoi"]["ma"]
-    assert nho("25")
-    lat(tam, cu)
-    assert nho("20")
-    lat(tam, moi)
-    assert nho("25")
-    for d in tam.goi("GET", "/api/tri-nho")["dieu"]:
-        tam.goi("DELETE", f"/api/tri-nho/{d['ma']}")
-
-
-def test_viec_lap_va_chi_phi(tam, bo):
-    """Ba bản của một câu không thành ba lần làm cùng một việc; tiền của cả ba bản vẫn tính, vào đúng cuộc đó."""
-    from zero import cach_lam
-    ma = tam.goi("GET", "/api/toi")["nguoi"]["ma"]
+def test_chi_phi_tinh_du_moi_ban(tam, bo):
+    """Tiền của cả ba bản của một câu đều tính, vào đúng cuộc đó."""
     ht, a = tam.gui('goi Write {"file_path": "lap.txt", "content": "x"}')
     tam.nghe(a)
     for _ in range(2):
         sua(tam, tin(tam, ht)[0]["ma"], 'goi Write {"file_path": "lap.txt", "content": "x"}')
-    assert sum(t["hoi"].startswith("goi Write") and "lap.txt" in t["hoi"] for t in cach_lam._viec_cua(bo, ma)) == 1
     assert [x["nguon"] for x in chi_phi._cac_luot(bo, "2000-01-01") if x["hoi_thoai"] == ht] == ["chat"] * 3
 
 
 # ---------- trả lời lại ----------
 def test_tra_loi_lai_mot_cu_bam_cau_hoi_giu_nguyen_cau_tra_loi_cu_thanh_ban_truoc(tam, bo):
-    ht, a = tam.gui('gợi ý tên món. Bên shop mình chuộng tên thuần Việt\nnhớ: {"chu": "Shop chuộng tên món thuần Việt"}\nnhac lai')
+    ht, a = tam.gui('gợi ý tên món. Bên shop mình chuộng tên thuần Việt\nnhac lai')
     tam.nghe(a)
-    while not (nho := tam.goi("GET", "/api/tri-nho")["dieu"]):  # sổ ghi ở nền
-        time.sleep(0.02)
-    hoc = tam.goi("GET", "/api/bai-hoc")
     assert tam.goi("GET", f"/api/tin/{a}/tra-loi-lai") == {"tep": [], "da_lam": []}
     r = tam.goi("POST", f"/api/tin/{a}/tra-loi-lai", tra_tep=False)
     moi = xong(tam, r)
     ds = tin(tam, ht)
     assert [t["vai"] for t in ds] == ["nguoi", "zero"] and ds[1]["ma"] == moi["ma"] and ds[1]["ban"] == [a, moi["ma"]] and not ds[0]["ban"]
     assert "gợi ý tên món" in moi["chu"] and "bấm Trả lời lại" not in moi["chu"]  # chưa làm gì thật thì hỏi lại đúng câu đó, không thêm lời nào
-    assert a not in tri_nho._dang and tam.goi("GET", "/api/tri-nho")["dieu"] == nho and tam.goi("GET", "/api/bai-hoc") == hoc
     lat(tam, a)
     assert tin(tam, ht)[1]["ma"] == a
-    for d in nho:
-        tam.goi("DELETE", f"/api/tri-nho/{d['ma']}")
 
 
 def test_lan_truoc_da_lam_that_thi_trang_phai_hoi_va_zero_duoc_dan_khong_lam_lai(tam, bo):
@@ -173,7 +142,6 @@ def test_lan_truoc_da_lam_that_thi_trang_phai_hoi_va_zero_duoc_dan_khong_lam_lai
     xong(tam, r)
     vao = kho.mot(bo, "SELECT phien FROM hoi_thoai WHERE ma=?", ht)["phien"]
     assert "không làm lại việc nào" in (kho.goc / "phien-gia" / vao).read_text("utf-8")
-    assert any(b["nhan"] == "Ghi gia-ly.txt" for b in soat._luot_xong(luot.vua_xong[r["tin_zero"]["ma"]]).truoc)  # người soát biết tệp đã ghi ở bản trước, không bắt lỗi oan câu "đã ghi"
     r = tam.goi("POST", f"/api/tin/{r['tin_zero']['ma']}/tra-loi-lai", tra_tep=True)  # lần hai này đã ghi đè, trả về bản nó thấy lúc đầu
     assert r["da_tra"] == ["gia-ly.txt"]
     xong(tam, r)
@@ -365,7 +333,7 @@ def test_dien_thoai_cham_ten_cuoc_ra_du_viec_cua_cuoc_do(p):  # noqa: F811
     ten = p.locator(".dau .ten-nho button")
     ten.click()
     muc = p.locator(".tep-don > *")
-    expect(muc).to_have_text(["Đổi tên", "Ghim lên đầu", re.compile("^Đánh dấu"), "Đưa vào dự án", "Chia sẻ", "Xuất ra tệp", "Cất đi", "Xoá"])
+    expect(muc).to_have_text(["Đổi tên", "Ghim lên đầu", re.compile("^Đánh dấu"), "Chia sẻ", "Xuất ra tệp", "Cất đi", "Xoá"])
     p.wait_for_timeout(300)
     o = p.locator(".tep-don").bounding_box()
     assert all(x["height"] >= 44 for x in [m.bounding_box() for m in muc.all()]) and round(o["width"]) == 375 and round(o["y"] + o["height"]) == 812

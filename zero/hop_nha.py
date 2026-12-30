@@ -17,7 +17,7 @@ import mcp.types as mt
 from . import cach_ly, chu_nha, doc_trang, doc_vp, dong_co, gan_harness, ghi_chu, ghi_vp, kho, luot, mang, mcp_zero, quyen, vong
 from .hop_cong_cu import ANH, Hop, _cc, _chu, _gon, thay_doan
 from .loi import Loi
-from .mang import tep
+from .mang import cong_su, tep
 
 CAM_GHI = {"claude.md", ".claude", "canh-giu", ".git", ".gitignore", ".gitattributes"}  # tên ở bất cứ tầng nào trong cong-viec. Ba tên git thì làm bản chụp bỏ sót tệp
 VAN_PHONG = {".xlsx", ".xlsm", ".xls", ".docx", ".doc", ".pptx", ".ppt", ".pdf"}
@@ -26,11 +26,19 @@ CHO_CHAY = 120  # giây cho một lần `run`
 _buoc: ContextVar[str] = ContextVar("buoc")  # bước đang chạy. Nhiều công cụ chạy cùng lúc nên không để ở hộp
 _da_duyet: ContextVar[bool] = ContextVar("da_duyet", default=False)  # đang chạy đúng thứ người vừa bấm trên thẻ muộn
 _SO = {"type": "integer"}
-_bang, _van_ban, _doc = (next(t for t in mcp_zero.CONG_CU if t.name == ten).inputSchema["properties"] for ten in ("ghi_bang", "ghi_van_ban", "doc_tep"))
+_VIEC_BANG = {"type": "array", "description": "Các việc, làm lần lượt.", "items": {"type": "object", "properties": {
+    "trang": {"type": "string", "description": "Tên trang tính. Tên chưa có thì tạo trang mới, dòng đầu thành dòng tên cột."},
+    "o": {"type": "string", "description": "Ô bắt đầu ghi, như B12. Trống thì ghi ngay dưới dòng cuối. Chỉ đổi định dạng thì đưa vùng, như A1:F1, và bỏ `dong`."},
+    "dong": {"type": "array", "items": {"type": "array", "items": {}}, "description": (
+        "Các dòng, mỗi dòng là danh sách ô. Số viết là số, ngày viết 2026-12-24, công thức bắt đầu bằng =, null là để nguyên ô đó, \"\" là xoá chữ trong ô.")},
+    "dinh_dang": {"type": "object", "description": "Áp cho mọi ô của việc này.", "properties": {
+        "dam": {"type": "boolean"}, "nghieng": {"type": "boolean"}, "nen": {"type": "string", "description": "Màu nền, như FFF2CC."}, "mau_chu": {"type": "string"},
+        "so": {"type": "string", "description": "Dạng số của Excel: #,##0 hoặc 0.0% hoặc dd/mm/yyyy."}, "can": {"type": "string", "enum": ["trai", "giua", "phai"]}, "xuong_dong": {"type": "boolean"}}}}}}
 
 TEP = [
     _cc("read_file", "Đọc một tệp: chữ, ảnh, Word, Excel, PowerPoint, PDF, csv. Bảng tính thì kể mọi trang, công thức, dòng trùng. Tệp dài đọc từng phần, cuối phần nói còn bao nhiêu.", ["path"], path="Đường dẫn, tính từ thư mục làm việc.",
-        from_line={**_SO, "description": "Đọc từ dòng này."}, page=_doc["trang"], calculate=_doc["tinh"]),
+        from_line={**_SO, "description": "Đọc từ dòng này."}, page="Tên trang tính, trống thì xem tổng quát và đọc các trang đang hiện. Với PDF là số trang muốn nhìn, như 3 hay 3-6.",
+        calculate={"type": "array", "items": {"type": "string"}, "description": "Công thức Excel để tính ngay trên tệp mà không ghi gì, thay cho cộng nhẩm. Ví dụ: =SUMIFS(E:E,F:F,\"Xong\"), =SUM(E2:E90)-E17. Trang csv tên là csv."}),
     _cc("list_files", "Tìm tệp theo tên.", ["pattern"], pattern="Mẫu tên như **/*.xlsx.", path="Thư mục bắt đầu, trống là thư mục làm việc."),
     _cc("search_files", "Tìm chữ trong các tệp chữ.", ["pattern"], pattern="Biểu thức chính quy, không phân biệt hoa thường.", path="Tệp hoặc thư mục, trống là thư mục làm việc.", glob="Chỉ tìm trong tệp có tên khớp mẫu này."),
 ]
@@ -39,8 +47,11 @@ GHI = [
     _cc("delete_file", "Xoá một tệp hay một thư mục. Bản có từ trước câu này thì lấy lại được bằng old_versions.", ["path"], path="Đường dẫn."),
     _cc("write_file", "Ghi trọn một tệp chữ, đè tệp cũ nếu có.", ["path", "content"], path="Đường dẫn, tính từ thư mục làm việc.", content="Nội dung trọn vẹn."),
     _cc("edit_file", "Thay một đoạn chữ trong tệp chữ.", ["path", "old_string", "new_string"], path="Đường dẫn.", old_string="Đoạn cũ, phải khớp đúng một chỗ.", new_string="Đoạn mới.", replace_all={"type": "boolean", "description": "Thay mọi chỗ khớp."}),
-    _cc("edit_sheet", next(t for t in mcp_zero.CONG_CU if t.name == "ghi_bang").description, ["path", "changes"], path="Đường dẫn tệp .xlsx.", changes=_bang["viec"]),
-    _cc("write_doc", "Tạo hay viết thêm tệp Word .docx từ markdown: tiêu đề, đậm, nghiêng, gạch đầu dòng, bảng. Trả về nội dung đọc lại từ đĩa.", ["path", "content"], path="Đường dẫn tệp .docx.", content="Nội dung, viết bằng markdown.", mode=_van_ban["che_do"]),
+    _cc("edit_sheet", "Tạo hoặc sửa tệp Excel .xlsx: ghi ô, thêm dòng, công thức, trang mới, định dạng cơ bản. Tệp đang có thì chỉ đổi đúng ô được ghi, định dạng, công thức và trang khác giữ nguyên. "
+        "Trả về những dòng vừa ghi, đọc lại từ đĩa, kèm kết quả công thức. Tổng, tỷ lệ thì viết công thức, đừng ghi số tính nhẩm. Không xoá, không chèn dòng giữa bảng: cần bỏ dòng thì ghi bảng sạch ra trang mới.",
+        ["path", "changes"], path="Đường dẫn tệp .xlsx.", changes=_VIEC_BANG),
+    _cc("write_doc", "Tạo hay viết thêm tệp Word .docx từ markdown: tiêu đề, đậm, nghiêng, gạch đầu dòng, bảng. Trả về nội dung đọc lại từ đĩa.", ["path", "content"], path="Đường dẫn tệp .docx.", content="Nội dung, viết bằng markdown.", 
+        mode={"type": "string", "enum": ["moi", "noi_tiep", "thay"], "description": "moi: tệp mới. noi_tiep: viết thêm vào cuối tệp đang có, giữ phần cũ. thay: bỏ nội dung cũ, chỉ khi người dùng muốn thế."}),
 ]
 RUN = _cc("run", "Chạy một đoạn Python: tính toán, xử lý nhiều tệp, vẽ biểu đồ, làm PDF. Có openpyxl, python-docx, python-pptx, reportlab, matplotlib, pypdf. Không có mạng. Đọc tài liệu qua biến VIEC có sẵn, như open(VIEC / 'ban-hang/_du-lieu/gia.csv'). "
           "Tài liệu chỉ đọc được. Muốn tạo hay sửa tệp thì lưu theo đường dẫn tương đối, như wb.save('_du-an/bao-gia/bao-gia-an-phat.xlsx') sau khi os.makedirs: chạy xong không lỗi thì tệp được chép vào đúng đường dẫn đó trong thư mục làm việc. In kết quả bằng print.",
@@ -52,9 +63,6 @@ SO = [
     _cc("old_versions", "Các bản cũ của một tệp, kể cả đã xoá, và đưa một bản về chỗ cũ. Đây là lệnh `../canh-giu/lay-lai`.", [], name="Tên tệp để tìm bản cũ.", version="Mã bản muốn đưa về, lấy từ danh sách.", path="Đường dẫn đúng như trong danh sách, đi cùng version."),
     _cc("agent", "Giao một phần việc cho một agent phụ và đợi kết quả: đọc nhiều tệp, hay soi lại việc vừa làm bằng con mắt khác. Nó không gửi gì ra ngoài được. Gọi nhiều lần cùng lúc được.", ["description", "task"], description="Vài chữ tiếng Việt, người dùng đọc được: Soát lại số trong báo giá.", task="Lời giao trọn vẹn: mục tiêu, phần việc, cách kiểm, chỗ ghi. Nó không thấy cuộc trò chuyện này."),
 ]
-# Công cụ của Zero vẫn dùng: việc hẹn giờ, việc của người, chia sẻ, khách, ứng dụng, chuyện cũ. Quy định, kỹ năng, tài liệu, chia việc thì theo cách của harness nên bỏ
-CON_DUNG = {"dat_viec", "xem_viec", "sua_viec", "bo_viec", "viec_cua_toi", "tim_hoi_thoai_cu", "tao_lien_ket", "xem_lien_ket", "thu_hoi_lien_ket", "xem_don", "xem_khach", "xem_cuoc_khach", "tra_loi_khach", "xem_khach_doi",
-            "canh_trang", "xem_canh_trang", "bo_canh_trang", "muc_gui", "noi_ung_dung", "doc_youtube", "doi_giao_dien", "hoi_lai", "giao_lai", "nhan_phien_claude_code"}
 
 
 def _duong_la(duong: str) -> bool:
@@ -105,36 +113,23 @@ def _doi_ten(chu: str) -> str:
     return chu
 
 
-def _bot(t: mt.Tool) -> mt.Tool:
-    """Công cụ đặt việc không còn mời chuyên gia, quy trình, mục tiêu theo dõi: đó là cách cũ."""
-    if t.name not in ("dat_viec", "sua_viec"):
-        return t
-    o = {k: v for k, v in t.inputSchema["properties"].items() if k not in ("chuyen_gia", "quy_trinh")}
-    return t.model_copy(update={"inputSchema": {**t.inputSchema, "properties": o}, "description": t.description.replace(", khi có sự kiện, và để chạy một quy trình", " và khi có sự kiện")
-                                .replace("Chỉ xem đều đặn, có gì đáng nói mới báo: `dat_muc_tieu` cho tệp hay ứng dụng, `canh_trang` cho một trang web.", "Để ý một trang web thì `canh_trang`. Để ý tệp hay ứng dụng thì đặt việc lặp lại, lời giao nói rõ chỉ báo khi có gì mới.")})
-
-
 class HopNha(Hop):
     def __init__(self, yc: "dong_co.YeuCau", phat):
         super().__init__(yc, phat)
         self.nha = self.l.nha
         self.cwd = kho.that(self.nha / "cong-viec")
         self.canh = chu_nha.cua(self.nha)
-        self.claude = yc.chon.may == "claude"  # Claude Code tự nối ứng dụng qua cổng của Zero và tự kể các bước, hộp này chỉ lo phần còn lại
         self.da_nhan: set[str] = set()
 
     async def __aenter__(self) -> "HopNha":
-        doc = quyen.muc(self.l) == "doc"
-        self.chi_doc = self.yc.chi_doc or doc
+        self.chi_doc = quyen.muc(self.l) == "doc"
         ds = [*TEP, WEB, *SO] + ([] if self.chi_doc else GHI) + ([RUN] if cach_ly.co() and not self.chi_doc else [])
         if self.l.cha:
             ds = [t for t in ds if t.name != "agent"]
-        if not self.yc.chi_doc:
-            ds += [_bot(t) for t in [*mcp_zero.CONG_CU, *mang.cong_cu_cho(bool(self.l.nguoi["la_chu"]))] if t.name in CON_DUNG]
-        self.cong_cu = {t.name: t for t in ds}
-        if self.claude:
-            self.cong_cu["hoi_quyen"] = next(t for t in mcp_zero.CONG_CU if t.name == "hoi_quyen")
-        elif not self.yc.chi_doc:
+        cua_zero = {t.name: t for t in mcp_zero.cong_cu(self.l) if t.name != "sent_log" and (self.claude or t.name != "hoi_quyen")}  # sổ thì hộp này có bản đủ hơn
+        self.cong_cu = {**{t.name: t for t in ds}, **cua_zero}
+        self.cua_zero = cua_zero.keys()
+        if not self.claude:
             await self._mo_ung_dung()
         return self._mo_cua()
 
@@ -164,7 +159,7 @@ class HopNha(Hop):
         if ten in ("canh_trang", "dat_viec", "sua_viec"):  # việc hẹn giờ mang theo địa chỉ, lúc chạy thì không còn ai để hỏi
             for url in dict.fromkeys(re.findall(r"https?://[^\s\"'<>\\]+", json.dumps(a, ensure_ascii=False))):
                 await self._hoi_dia_chi(url)
-        if ten in CON_DUNG:  # các công cụ này nằm ở bộ nhớ của Zero
+        if ten in self.cua_zero:
             return await mcp_zero.goi(self.l, ten, a)
         ham = getattr(self, "_" + ten)
         try:
@@ -215,6 +210,8 @@ class HopNha(Hop):
     # ---------- ghi ----------
     async def _duoc_sua_quy_dinh(self, p: Path, moi: str) -> None:
         """Lớp canh xem bản mới của quy định này có nới điều đang giữ chặt không, có thì người bấm. Không được thì ném lỗi."""
+        if not cong_su.la_quan_ly(self.l.bo_nao, self.l.goc.nguoi):  # ai cũng dặn được thì một nhân viên đổi được cách làm với mọi người, kể cả ai là người trong nhà
+            raise Loi(f"CHƯA sửa: {self.l.goc.nguoi['ten']} không phải Chủ hay Quản lý nên không đổi được quy định dùng chung.", "Câu này cứ làm theo lời họ nếu không trái quy định. Muốn thành quy định thì họ nhắn Chủ hay Quản lý.")
         if _da_duyet.get():
             return
         q = await asyncio.to_thread(self.canh.sua_quy_dinh, gan_harness.phien(self.l), "Write", {"file_path": str(p), "content": moi})
@@ -381,5 +378,5 @@ class HopNha(Hop):
         return self.canh.lay_lai(a["version"], p.relative_to(self.cwd).as_posix())
 
     async def _agent(self, a: dict) -> str:
-        tin = await luot.giao(self.l.bo_nao, self.l.nguoi, a["task"], cha=self.l)
+        tin = await luot.giao(self.l, a["task"])
         return tin["chu"] if tin["trang_thai"] == "xong" else f"Agent phụ chưa làm xong: {tin.get('loi') or 'bị dừng'}\n{tin['chu']}"

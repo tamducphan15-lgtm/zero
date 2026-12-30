@@ -1,17 +1,15 @@
 """Nhiều bộ não: ai thấy cái nào, xoá rồi lấy lại, xuất rồi nhập vẫn đủ mà không kèm khoá, thư mục có sẵn, Chủ hỏi chéo được còn người khác thì không."""
 import io
 import json
-import os
 import threading
 import time
 import zipfile
 from datetime import datetime, timedelta
-from pathlib import Path
 
 import pytest
 
 from zero import kho, khoa, luot
-from zero.mang import bo_nao, tri_nho
+from zero.mang import bo_nao
 
 TOKEN = "1234567890:AAFabcdefghijklmnopqrstuvwxyz0123456"
 
@@ -66,7 +64,7 @@ def test_tao_xep_thu_tu_dung_dau_la_mac_dinh(chu):
     chu.goi("POST", "/api/bo-nao/thu-tu", ds=dau)
     assert cua(chu) == dau
     chu.goi("PATCH", f"/api/bo-nao/{b}", ten="Xưởng may")
-    assert chu.goi("GET", "/api/toi")["bo_nao"][0] == {"ma": b, "ten": "Xưởng may", "rieng": True, "moi": False, "tai_lieu_cua": "", "quan_ly": True, "co_khach": False}
+    assert chu.goi("GET", "/api/toi")["bo_nao"][0] == {"ma": b, "ten": "Xưởng may", "rieng": True, "quan_ly": True, "co_khach": False}
     ht = chu.goi("POST", "/api/hoi-thoai")["ma"]  # không nói bộ não nào thì vào cái mặc định
     assert kho.mot(b, "SELECT 1 FROM hoi_thoai WHERE ma=?", ht)
     chu.goi("POST", "/api/bo-nao/thu-tu", ds=[*dau[1:], b])
@@ -146,7 +144,7 @@ def test_bo_han_xong_du_noi_khac_con_cam_danh_sach_cu(chu):
     assert not (kho.goc / "bo_nao" / a).exists() and a not in kho.moi_bo_nao()
 
 
-def test_lam_viec_thang_tren_thu_muc_co_san(chu, tmp_path):
+def test_tao_tu_thu_muc_co_san_thi_chep_vao_thu_muc_goc_de_yen(chu, tmp_path):
     ngoai = tmp_path / "Cửa hàng"
     (ngoai / "con").mkdir(parents=True)
     (ngoai / "con" / "ghi.md").write_text("Nhập 40 áo", "utf-8")
@@ -156,36 +154,10 @@ def test_lam_viec_thang_tren_thu_muc_co_san(chu, tmp_path):
     assert next(b for b in chu.goi("GET", "/api/bo-nao")["ds"] if b["ma"] == a)["ten"]
     assert o(chu, a).http.get("/api/tep?duong_dan=con/ghi.md").text == "Nhập 40 áo"
     assert chu.goi("GET", f"/api/bo-nao/{a}/co")["so_tep"] == 1
-    for sai in (str(ngoai / "con"), str(tmp_path), "C:\\", str(kho.goc), "cho-nao"):  # lồng nhau, cả ổ, chỗ của Zero, không có
-        chu.goi("POST", "/api/bo-nao", ma=409 if sai in (str(ngoai / "con"), str(tmp_path)) else 400, ten="x", thu_muc=sai)
-    ngoai.rename(tmp_path / "Đã dời")
-    assert "Không thấy thư mục" in chu.goi("POST", f"/api/hoi-thoai/{chu.goi('POST', '/api/hoi-thoai')['ma']}/tin", ma=409, chu="chào")["loi"]
-    assert not ngoai.exists()  # không tự tạo thư mục trống rồi làm như không có gì
-    chu.goi("DELETE", f"/api/bo-nao/{a}")
-
-
-def test_thu_muc_co_san_o_dia_khac_van_luu_xoa_lay_lai_duoc(chu, tmp_path, monkeypatch):
-    """Windows không đổi tên được từ ổ này sang ổ kia. Bản cất và thùng rác nằm ở ổ của Zero."""
-    ngoai, that = tmp_path / "Ổ khác", os.replace
-    (ngoai / "Hoá đơn").mkdir(parents=True)
-    (ngoai / "Hoá đơn" / "a.txt").write_text("100", "utf-8")
-
-    def khac_o(tu, den):
-        if Path(tu).is_relative_to(ngoai) != Path(den).is_relative_to(ngoai):
-            raise OSError(18, "The system cannot move the file to a different disk drive", str(tu), 17)
-        that(tu, den)
-    monkeypatch.setattr(os, "replace", khac_o)
-    a = moi(chu, "", thu_muc=str(ngoai))
-    goi = lambda cach, viec, **than: o(chu, a).http.request(cach, "/api/tep/" + viec, json=than).json()  # noqa: E731
-    moc = goi("PUT", "chu", duong="ghi.md", chu="một")["moc"]
-    moc = goi("PUT", "chu", duong="ghi.md", chu="hai", moc=moc)["moc"]
-    assert "moc" in goi("PUT", "chu", duong="ghi.md", chu="ba", moc=moc)  # mốc trả về là mốc trên đĩa, lưu tiếp không bị báo lệch
-    assert chu.http.put("/api/tep/len?duong=b.txt", content=b"len").json() == {"duong": "b.txt"}
-    rac = goi("POST", "xoa", duong=["Hoá đơn", "ghi.md"])["ma"]
-    assert sorted(p.name for p in ngoai.iterdir()) == ["b.txt"]
-    goi("POST", "lay-lai", ma=rac)
-    assert (ngoai / "Hoá đơn" / "a.txt").read_text("utf-8") == "100" and (ngoai / "ghi.md").read_text("utf-8") == "ba"
-    assert {p.name for p in ngoai.iterdir()} == {"Hoá đơn", "b.txt", "ghi.md"}  # không để lại tệp tạm
+    for sai in ("C:\\", str(kho.goc), "cho-nao"):  # cả ổ, chỗ của Zero, không có
+        chu.goi("POST", "/api/bo-nao", ma=400, ten="x", thu_muc=sai)
+    chu.hoi("goi Write " + json.dumps({"file_path": "con/ghi.md", "content": "Zero sửa"}))
+    assert (ngoai / "con" / "ghi.md").read_text("utf-8") == "Nhập 40 áo" and o(chu, a).http.get("/api/tep?duong_dan=con/ghi.md").text == "Zero sửa"
     chu.goi("DELETE", f"/api/bo-nao/{a}")
 
 
@@ -209,7 +181,7 @@ def test_xuat_roi_nhap_lai_giu_du_va_khong_kem_khoa(chu, ba):
 
     goi = tai_ve(chu, a)
     z = zipfile.ZipFile(io.BytesIO(goi))
-    assert sorted(z.namelist()) == ["so.db", "tep/Ghi chú/nhập hàng.md", "zero.json"]
+    assert sorted(z.namelist()) == ["so.db", "tep/Ghi chú/nhập hàng.md", "tep/QUY-DINH.md", "zero.json"]
     assert TOKEN.encode() not in b"".join(z.read(t) for t in z.namelist()) and bi_mat not in z.read("so.db")
     assert kho.mot(a, "SELECT bi_mat FROM ket_noi")["bi_mat"] == bi_mat  # bản đang dùng còn nguyên khoá
 
@@ -242,31 +214,6 @@ def test_tep_nhap_hong_thi_noi_ro_va_khong_de_lai_gi(chu):
         z.writestr("tep/../../../thoat.txt", "x")
     assert "mới hơn" in nhap(chu, moi_hon.getvalue(), 409)["loi"]
     assert set((kho.goc / "bo_nao").iterdir()) == truoc and not list(kho.goc.rglob("thoat.txt"))
-
-
-def test_chu_hoi_cheo_thay_du_bon_cho_va_noi_ro_tu_dau(chu, ba):
-    tri_nho.them(ba.bo, ba.ma, "kinh_doanh", "Xưởng Đại Cát giao vải thứ Năm")
-    ba.hoi("noi Đại Cát vừa báo tăng giá vải")
-    (kho.thu_muc_tep(ba.bo) / "đối tác.md").write_text("Đại Cát: vải thun, trả sau 15 ngày", "utf-8")
-    a = o(chu, moi(chu))
-    assert ba.ten_bo in a.hoi("loi dan")["chu"]
-    tra = a.hoi(f'zero hoi_bo_nao_khac {json.dumps({"bo_nao": ba.ten_bo, "tu_khoa": "đại cát"}, ensure_ascii=False)}')["chu"]
-    for can in (f'Từ bộ não "{ba.ten_bo}"', f"Trí nhớ của {ba.ten}", "giao vải thứ Năm", "tăng giá vải", "Tệp đối tác.md", "trả sau 15 ngày"):
-        assert can in tra
-    du = a.hoi(f'zero hoi_bo_nao_khac {json.dumps({"bo_nao": ba.ten_bo, "mo": "đối tác.md"}, ensure_ascii=False)}')["chu"]
-    assert "vải thun" in du
-    ngoai = a.hoi(f'zero hoi_bo_nao_khac {json.dumps({"bo_nao": ba.ten_bo, "mo": "../so.db"}, ensure_ascii=False)}')["chu"]
-    assert "nằm ngoài" in ngoai
-
-
-def test_nguoi_khac_khong_co_cong_cu_hoi_cheo(chu, ba):
-    ten = f"Két {kho.ma_moi()}"
-    tri_nho.them(moi(chu, ten), "x", "kinh_doanh", "Lãi quý ba 90 triệu")
-    assert ten not in ba.hoi("loi dan")["chu"]
-    tra = ba.hoi(f'zero hoi_bo_nao_khac {json.dumps({"bo_nao": ten, "tu_khoa": "lãi quý"}, ensure_ascii=False)}')["chu"]
-    assert "Không có công cụ" in tra and "90 triệu" not in tra
-    from zero import mang
-    assert "hoi_bo_nao_khac" not in {c.name for c in mang.cong_cu_cho(False)} and "hoi_bo_nao_khac" in {c.name for c in mang.cong_cu_cho(True)}
 
 
 def test_nhan_ra_khoa_mat_khau_va_khong_cham_voi_tep_lon():

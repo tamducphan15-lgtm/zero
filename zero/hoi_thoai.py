@@ -6,7 +6,7 @@ import unicodedata
 from contextlib import contextmanager, nullcontext
 from itertools import islice, takewhile
 
-from . import cach_lam, hoc, kho, luot, telegram, viec_dai
+from . import kho, luot, telegram
 from . import nguoi as nguoi_
 from .loi import Loi
 from .mang import cong_su, the_gui
@@ -15,25 +15,20 @@ from .xung_ho import anh
 TEN_TRONG = "Cuộc trò chuyện mới"
 
 
-def danh_sach(bo_nao: str, nguoi: str, tim: str = "", chuyen_gia: str = "", kho_: str = "", du_an: str = "") -> list[dict]:
-    """Các cuộc với Zero, hay với một chuyên gia, hay của mọi người trong một dự án. Tìm ở chỗ Zero thì thấy cả cuộc với chuyên gia và cuộc đã cất. `viec`: cuộc của một việc Zero tự chạy. `kho_`: cat (đã cất) | rac (thùng rác)."""
-    lenh = """SELECT h.ma, h.ten, h.luc, ifnull(c.ten, '') chuyen_gia, ifnull(x.ghim, 0) ghim, ifnull(x.cat_luc, '') cat_luc, ifnull(r.rac_luc, '') rac_luc, ifnull(d.ma, '') du_an, ifnull(d.ten, '') ten_du_an, h.nguoi,
+def danh_sach(bo_nao: str, nguoi: str, tim: str = "", kho_: str = "") -> list[dict]:
+    """Các cuộc của một người. Tìm thì thấy cả cuộc đã cất. `viec`: cuộc của một việc Zero tự chạy. `kho_`: cat (đã cất) | rac (thùng rác)."""
+    lenh = """SELECT h.ma, h.ten, h.luc, ifnull(x.ghim, 0) ghim, ifnull(x.cat_luc, '') cat_luc, ifnull(r.rac_luc, '') rac_luc,
         EXISTS(SELECT 1 FROM tin WHERE hoi_thoai=h.ma AND trang_thai='dang') dang_chay, EXISTS(SELECT 1 FROM tin WHERE hoi_thoai=h.ma AND vai='zero' AND trang_thai<>'dang' AND so>ifnull(x.doc_so, 0)) chua_doc, EXISTS(SELECT 1 FROM viec WHERE hoi_thoai=h.ma) viec
-        FROM hoi_thoai h LEFT JOIN chuyen_gia c ON c.ma=h.chuyen_gia LEFT JOIN cuoc_cua x ON x.cuoc=h.ma AND x.nguoi=? LEFT JOIN cuoc r ON r.ma=h.ma LEFT JOIN phong_con pc ON pc.con=h.ma LEFT JOIN du_an d ON d.ma=pc.phong WHERE h.loai='' AND h.an=?
+        FROM hoi_thoai h LEFT JOIN cuoc_cua x ON x.cuoc=h.ma AND x.nguoi=? LEFT JOIN cuoc r ON r.ma=h.ma WHERE h.loai='' AND h.an=? AND h.nguoi=?
         AND (h.ten<>'' OR ifnull(x.ghim, 0) OR EXISTS(SELECT 1 FROM tin WHERE hoi_thoai=h.ma))"""  # mở ra mà câu đầu chưa gửi được thì chưa phải là một cuộc
-    tham, tu = [nguoi, int(kho_ == "rac")], kho.bo_dau(tim.strip())
-    lenh += " AND d.ma=?" if du_an else " AND h.nguoi=?"  # nơi gọi đã xem người này có trong dự án
-    tham.append(du_an or nguoi)
-    if not du_an and (chuyen_gia or not tu and not kho_):
-        lenh += " AND h.chuyen_gia=?"
-        tham.append(chuyen_gia)
+    tham, tu = [nguoi, int(kho_ == "rac"), nguoi], kho.bo_dau(tim.strip())
     if kho_ == "cat" or not tu and not kho_:
         lenh += f" AND ifnull(x.cat_luc, ''){'<>' if kho_ else '='}''"
     khop = _cuoc_khop(bo_nao, tim) if tu else {}
     if tu:
         lenh += " AND h.ma IN (SELECT value FROM json_each(?))"
         tham.append(json.dumps([*khop]))
-    ra = [{**h, "ten": h["ten"] or TEN_TRONG, **{k: bool(h[k]) for k in ("dang_chay", "chua_doc", "ghim", "viec")}, "nguoi": "" if h["nguoi"] == nguoi else (nguoi_.theo_ma(h["nguoi"]) or {"ten": "Người đã gỡ"})["ten"]} for h in kho.doc(bo_nao, lenh + " ORDER BY ifnull(x.ghim, 0) DESC, h.luc DESC, h.rowid DESC", *tham)]
+    ra = [{**h, "ten": h["ten"] or TEN_TRONG, **{k: bool(h[k]) for k in ("dang_chay", "chua_doc", "ghim", "viec")}} for h in kho.doc(bo_nao, lenh + " ORDER BY ifnull(x.ghim, 0) DESC, h.luc DESC, h.rowid DESC", *tham)]
     if tu:
         ra = sorted(({**h, "lech_dau": khop[h["ma"]][0][0]} for h in ra), key=lambda h: khop[h["ma"]][0])
     for i, h in enumerate([h for h in ra if tu and khop[h["ma"]][1]]):  # chỗ khớp trong nội dung, bấm là mở đúng tin đó. Chữ thường gặp ra hàng trăm cuộc: chỉ cắt đoạn cho 100 cuộc đầu
@@ -128,9 +123,9 @@ def _doan(chu: str, tim: str) -> str:
     return ("…" if dau or i > 90 else "") + (ra.rsplit(" ", 1)[0] if con and " " in ra[k - dau + dai:] else ra) + ("…" if con else "")
 
 
-def tao(bo_nao: str, nguoi: str, chuyen_gia: str = "", loai: str = "", ten: str = "") -> str:
+def tao(bo_nao: str, nguoi: str, loai: str = "", ten: str = "") -> str:
     ma = kho.ma_moi()
-    kho.them(bo_nao, "hoi_thoai", ma=ma, nguoi=nguoi, chuyen_gia=chuyen_gia, loai=loai, ten=ten, luc=kho.bay_gio())
+    kho.them(bo_nao, "hoi_thoai", ma=ma, nguoi=nguoi, loai=loai, ten=ten, luc=kho.bay_gio())
     return ma
 
 
@@ -150,7 +145,7 @@ def cua_minh(bo_nao: str, nguoi: str, ma: str) -> dict:
     """Cuộc do chính người này mở: đổi tên, xoá thì chỉ họ làm được."""
     h = lay(bo_nao, nguoi, ma)
     if h["loai"] == "team":
-        raise Loi("Đổi tên hay bỏ team thì làm ở trang Team.", ma=409)
+        raise Loi("Phòng này thuộc cách làm việc cũ nên chỉ còn xem lại được.", ma=409)
     if h["loai"] == "ban":
         raise Loi(*LA_BAN_CAT)
     if h["nguoi"] != nguoi:
@@ -175,7 +170,6 @@ def mo(bo_nao: str, nguoi: str, ma: str) -> dict:
 
 def tin_ra(bo_nao: str, *tin: dict) -> list[dict]:
     ma = [t["ma"] for t in tin]
-    bai, dai, cach = hoc.cua_tin(bo_nao, ma), viec_dai.cua_tin(bo_nao, ma), cach_lam.cua_tin(bo_nao, ma)
     dau = {d["tin"]: d for d in kho.doc(bo_nao, f"SELECT tin, cam_xuc, ghim_luc FROM tin_dau WHERE tin IN ({','.join('?' * len(ma))})", *ma)}
     ban: dict[str, list[str]] = {}
     for x in kho.doc(bo_nao, f"SELECT b.tin, b.nhom FROM ban b JOIN tin t ON t.ma=b.tin WHERE b.nhom IN (SELECT nhom FROM ban WHERE tin IN ({','.join('?' * len(ma))})) ORDER BY t.so", *ma):
@@ -188,7 +182,7 @@ def tin_ra(bo_nao: str, *tin: dict) -> list[dict]:
     for t in tin:
         v, d = vet[t["ma"]], dau.get(t["ma"], {"cam_xuc": "", "ghim_luc": ""})
         trang = v.get("trang") or {}
-        ra.append({**_mot_tin(t, v), "nguoi": ten.get(v.get("nguoi"), ""), "ai": ai.get(v.get("ai")), "bai_hoc": bai.get(t["ma"], []), "dai": dai.get(t["ma"]), "hoi_luu": cach.get(t["ma"]), "sua_cach": v.get("sua_cach"),
+        ra.append({**_mot_tin(t, v), "nguoi": ten.get(v.get("nguoi"), ""), "ai": ai.get(v.get("ai")),
                    "cam_xuc": d["cam_xuc"], "ghim": bool(d["ghim_luc"]), "trich": trang.get("trich") or "", "lenh": (trang.get("lenh") or {}).get("ma", ""), "noi": v.get("noi", ""), "cat_cut": bool(v.get("cat_cut")), "ban": cac_ban.get(t["ma"], [])})
     return ra
 

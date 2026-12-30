@@ -44,16 +44,6 @@ def test_quy_dinh_bi_chan_lan_dau_nguoi_noi_ro_thi_cho_bam_rieng_lan_nay(tmp_pat
     assert xin("3").kieu == "chan", "việc nền không có người ngồi đó thì không có ngoại lệ"
 
 
-def test_chuyen_gia_lam_san_bam_la_co(p, tam):  # noqa: F811
-    p.goto("/#/chuyen-gia")
-    o = p.locator(".cg-san li", has_text="Kế toán công nợ")
-    o.get_by_role("button", name="Thêm").click()
-    expect(p.locator(".cg-luoi").first).to_contain_text("Kế toán công nợ")
-    expect(p.locator(".cg-san li", has_text="Kế toán công nợ")).to_have_count(0)
-    c = next(c for c in tam.goi("GET", "/api/chuyen-gia")["ds"] if c["ten"] == "Kế toán công nợ")
-    tam.goi("DELETE", f"/api/chuyen-gia/{c['ma']}")
-
-
 def test_nho_mang_mang_van_tim_ra_cuoc(p, tam):  # noqa: F811
     dau = kho.ma_moi()[:5]
     tam.nghe(tam.gui(f"noi Khách Sao Mai còn nợ {dau} đồng tiền hàng.")[1])

@@ -2,6 +2,7 @@
 import json
 import os
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 from .loi import Loi
@@ -39,17 +40,21 @@ def _ten(ds: list[dict]) -> str:
     return re.sub(r"\s+", " ", dat or next((c for d in ds if d.get("type") == "user" and (c := _chu(d))), "Phiên chưa có tên"))[:120]
 
 
-def danh_sach(n: int = 30) -> list[dict]:
-    """[{ma, ten, thu_muc, luc}] mới dùng trước. Chỉ đọc đầu và cuối mỗi tệp, vì tệp có khi hàng chục MB."""
+def danh_sach(bo: Callable[[str], bool], n: int = 30) -> list[dict]:
+    """[{ma, ten, thu_muc, luc}] mới dùng trước. `bo(thư mục)`: phiên này không được kể. Chỉ đọc đầu và cuối mỗi tệp, vì tệp có khi hàng chục MB."""
     tep = sorted((p for p in _cho().glob("*/*.jsonl") if _MA.fullmatch(p.stem)), key=lambda p: -p.stat().st_mtime)
-    ra = []
+    ra, chan = [], set()  # mỗi thư mục phiên là một chỗ làm: một phiên không được kể thì cả thư mục thôi, khỏi đọc hàng nghìn lượt của chính Zero
     for p in tep:
+        if p.parent in chan:
+            continue
         with open(p, "rb") as f:
             dau = f.read(200_000)
             f.seek(max(len(dau), p.stat().st_size - 100_000))
             ds = _dong(dau) + _dong(f.read())
         thu_muc = next((d["cwd"] for d in ds if d.get("cwd")), "")
-        if thu_muc and any(d.get("type") == "user" for d in ds):
+        if thu_muc and bo(thu_muc):
+            chan.add(p.parent)
+        elif thu_muc and any(d.get("type") == "user" for d in ds):
             ra.append({"ma": p.stem, "ten": _ten(ds), "thu_muc": thu_muc, "luc": p.stat().st_mtime})
         if len(ra) >= n:
             break

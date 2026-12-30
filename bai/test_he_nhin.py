@@ -100,7 +100,7 @@ def test_hai_trang_khong_dat_trung_ten_lop():
 
 def test_chu_chi_co_cac_bac_da_dinh(p):  # noqa: F811
     thay = """() => [...new Set([...document.querySelectorAll('.ben *, .dau *, .dau-trang *, .the-trang *, .trang-cot *')].filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => getComputedStyle(e).fontSize))]"""
-    for trang in ("viec", "ung-dung", "cai-dat", "chi-phi", "tri-nho", "nguoi"):
+    for trang in ("viec", "ung-dung", "cai-dat", "chi-phi", "bai-hoc", "nguoi"):
         p.goto("/#/" + trang)
         expect(p.locator(".trang-cot > *").first).to_be_visible()
         p.wait_for_timeout(200)
@@ -151,8 +151,8 @@ def test_tieu_de_the_trinh_duyet_theo_trang_va_ten_cuoc(p, tam):  # noqa: F811
     tam.goi("PATCH", f"/api/hoi-thoai/{cuoc['ma']}", ten="Kế hoạch Tết")
     p.goto(f"/#/tro-chuyen/{cuoc['ma']}")
     expect(p).to_have_title(re.compile(r"Kế hoạch Tết · Zero$"))
-    p.goto("/#/wiki")
-    expect(p).to_have_title(re.compile(r"Wiki · Zero$"))
+    p.goto("/#/bai-hoc")
+    expect(p).to_have_title(re.compile(r"Quy định · Zero$"))
 
 
 def test_ctrl_k_doc_dong_dang_chon_va_tab_la_hoi_zero(p):  # noqa: F811
@@ -161,24 +161,12 @@ def test_ctrl_k_doc_dong_dang_chon_va_tab_la_hoi_zero(p):  # noqa: F811
     p.keyboard.press("ArrowDown")
     dong = p.locator(".tn-ds [aria-selected=true]")
     assert o.get_attribute("aria-activedescendant") == dong.get_attribute("id")
-    o.fill("wiki")
-    expect(dong).to_contain_text("Wiki")
+    o.fill("quy định")
+    expect(dong).to_contain_text("Quy định")
     assert o.get_attribute("aria-activedescendant") == dong.get_attribute("id")
     o.fill("doanh thu hôm qua")
     p.keyboard.press("Tab")
     expect(p.locator(".soan textarea")).to_have_value("doanh thu hôm qua")
-
-
-def test_moi_chuyen_gia_mot_ban_khac_nhau_va_khac_zero(p):  # noqa: F811
-    ban = p.evaluate("""async () => { const m = await import("/web/js/linh-vat/mat.js"), ds = [...Array(20)].map((_, i) => ({ ma: "cg" + i, ten: "Người " + i, dang: i === 2 ? [{ trang_thai: "lam" }] : [] })), ai = (c) => Object.values(m.banCua(c.ma)).slice(0, 2).join("-");
-        const mat = m.matTrung(ds[2], { co: 48 }); document.body.append(mat);
-        m.nhanNguoi([{ ma: "", dang: [] }, ...ds]); const truoc = ds.map(ai), { loai, mau } = mat.querySelector("svg").dataset, tam = mat.dataset.tam; mat.remove();
-        m.nhanNguoi([{ ma: "", dang: [] }, ...ds.slice(0, 5)]);
-        return { truoc, sau: ds.slice(0, 5).map(ai), zero: Object.values(m.banZero()).slice(0, 2).join("-"), tam, dang: loai + "-" + mau }; }""")
-    truoc = ban["truoc"]
-    assert len(set(truoc)) == 20 and ban["zero"] not in truoc and len({x.split("-")[0] for x in truoc[:7]} | {ban["zero"].split("-")[0]}) == 8  # bảy người đầu mỗi người một loài
-    assert ban["sau"] == truoc[:5]  # thêm người mới không đổi hình người cũ
-    assert ban["tam"] == "lam" and ban["dang"] == truoc[2]  # mặt đang hiện tự theo việc và hình vừa biết
 
 
 def test_mat_trung_o_man_dang_nhap_nham_mat_khi_go_mat_khau(trinh_duyet, dia_chi, tam):  # noqa: F811

@@ -125,15 +125,15 @@ def test_hoi_mot_lan_goi_la_gi_chon_xong_loi_chao_doi_ngay(p, tam):  # noqa: F81
 
 
 def test_dong_y_va_danh_dau_xong_ngay_tren_ban(p, tam, the_muon):  # noqa: F811
-    the_muon('zero xin_phep {"viec": "Ghi bảng giá Tết", "noi_dung": "Ghi tệp gia-tet.csv"}')
+    the_muon('goi mcp__pos__xoa_don {"don": "Đơn Tết 99"}')
     tam.goi("POST", "/api/cua-toi", loai="viec", ten="Mua cốc giấy", luc=f"{datetime.now():%Y-%m-%d}")
     p.reload()
     can, hom = p.locator(".t-can"), p.locator(".t-hom")
-    dong = can.locator("li", has_text="Ghi bảng giá Tết")
+    dong = can.locator("li", has_text="Đơn Tết 99")
     expect(dong).to_be_visible()
     so = int(can.locator(".ban-so").inner_text())
     dong.locator(".ban-chu").click()  # muốn đọc đủ trước khi bấm
-    expect(p.get_by_role("dialog")).to_contain_text("Ghi tệp gia-tet.csv")
+    expect(p.get_by_role("dialog")).to_contain_text("Đơn Tết 99")
     p.keyboard.press("Escape")
     dong.get_by_role("button", name=re.compile("^Đồng ý")).click()
     expect(p.get_by_text("Đã đồng ý, Zero đang làm.")).to_be_visible()

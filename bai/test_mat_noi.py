@@ -19,11 +19,12 @@ def t(trinh_duyet, dia_chi):  # noqa: F811
     x.close()
 
 
-def tat(t):
-    t.route("**/api/**", lambda r: r.abort())
+def tat(t):  # chặn ở cả ngữ cảnh: máy đông thì thợ nền của trang vào việc giữa bài, và `page.route` không thấy lời gọi đi qua nó
+    t.context.route("**/api/**", lambda r: r.abort())
 
 
 def len_lai(t):
+    t.context.unroute("**/api/**")
     t.unroute("**/api/**")
 
 
@@ -148,7 +149,8 @@ def test_mo_trang_luc_zero_dang_mo_lai_thi_thanh_ben_khong_noi_la_chua_co_cuoc_n
 
 def test_hai_noi_gui_cung_luc_thi_noi_nao_cung_thay_cau_cua_noi_kia(trinh_duyet, dia_chi, tam):  # noqa: F811
     """Trang vừa tự gửi thì coi lần đổi kế tiếp là của mình, nên câu của máy kia lọt vào đúng lúc đó là mất khỏi màn tới khi mở lại cuộc."""
-    ht, _ = tam.gui("noi mở đầu")
+    ht = tam.goi("POST", "/api/hoi-thoai")["ma"]
+    tam.hoi("noi mở đầu", ht)  # đợi xong: nhắn lúc câu trước còn đang làm thì chữ vào thẳng câu đó, không thành câu mới
     x = trinh_duyet.new_context(viewport={"width": 1280, "height": 720}, base_url=dia_chi)
     x.request.post("/api/dang-nhap", data={"ten": "Tâm", "mat_khau": "mat khau"})
     t = x.new_page()

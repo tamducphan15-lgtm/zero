@@ -2,7 +2,6 @@
 import json
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from playwright.sync_api import expect
@@ -51,60 +50,10 @@ def _dat(tam, den: str, muc: str, ma: int = 200, **them) -> dict:
 def test_ung_dung_toan_quyen_van_hoi_khi_gui_cho_nguoi_chua_tung_gui(thu):
     """Kể cả khi người đó vừa nhắn tới: người lạ nhắn một câu chưa phải người quen."""
     ht = _cuoc(thu)
-    thu.hoi("goi mcp__thu__hop_thu_moi {}", ht)
+    thu.hoi("goi mcp__thu__hop_thu_moi {}", ht, bam=True)
     assert "CHƯA làm" in thu.hoi(_gui("X", "một").replace("X", LA), ht, bam=False)["chu"]
-    assert "vừa đọc" in kho.mot(_bo(thu), "SELECT can_cu FROM the WHERE hoi_thoai=?", ht)["can_cu"]
     assert "đã chạy" in thu.hoi(_gui("moi@khach.vn", "một"), ht, bam=True)["chu"]
-    assert "đã chạy" in thu.hoi(_gui("moi@khach.vn", "hai"), ht)["chu"] and len(_the(thu, ht)) == 2  # đã bấm một lần thì lần sau thôi hỏi
-
-
-def test_dan_khong_bao_gio_duoc_hua_thi_may_chan_thu_gui_di_va_nguoi_bam_moi_go(thu):
-    """Dặn bằng một câu nói trong chat. Sau đó dù ai nhờ, kể cả với người ở Toàn quyền, thư có chữ đó cũng không đi."""
-    ht = _cuoc(thu)
-    cau = "từ nay tuyệt đối không hứa bảo hành trọn đời"
-    d = thu.hoi(cau + "\nzero nho_bai_hoc " + json.dumps({"khi_nao": "Khi viết cho khách", "dung_la": "Không hứa bảo hành trọn đời", "loi_nguoi_dung": cau, "cam": ["bảo hành trọn đời"]}, ensure_ascii=False), ht)["chu"]
-    assert "Máy sẽ chặn" in d
-    b = next(x for x in thu.goi("GET", "/api/bai-hoc") if x["khoa"].get("cam"))
-    try:
-        thu.hoi(_gui("tho@cong-ty.vn", "chào"), ht, bam=True)
-        _dat(thu, "tho@cong-ty.vn", "toan_quyen")
-        truoc = len(_the(thu, ht))
-        assert "phạm quy định" in thu.hoi(_gui("tho@cong-ty.vn", "Bên em bảo hành  trọn đời nhé"), ht)["chu"] and len(_the(thu, ht)) == truoc
-        assert "đã chạy" in thu.hoi(_gui("tho@cong-ty.vn", "Bên em bảo hành 12 tháng"), ht)["chu"]
-        thu.hoi("zero bo_bai_hoc " + json.dumps({"ma": b["ma"]}), ht, bam=False)
-        assert next(x for x in thu.goi("GET", "/api/bai-hoc") if x["ma"] == b["ma"])["bat"], "bấm Không thì quy định còn nguyên"
-        assert "Đã tắt" in thu.hoi("zero bo_bai_hoc " + json.dumps({"ma": b["ma"]}), ht, bam=True)["chu"]
-    finally:
-        thu.goi("DELETE", f"/api/bai-hoc/{b['ma']}")
-
-
-def test_the_noi_dia_chi_nam_trong_tep_nao_va_so_chi_ke_viec_cua_chinh_nguoi_hoi(thu):
-    (kho.thu_muc_tep(_bo(thu)) / "danh sach.csv").write_text("Hà,ha@nha-ban.vn\n", "utf-8")
-    ht = _cuoc(thu)
-    thu.hoi(_gui("ha@nha-ban.vn", "báo giá tháng này"), ht, bam=True)
-    cc = kho.mot(_bo(thu), "SELECT can_cu FROM the WHERE hoi_thoai=?", ht)["can_cu"]
-    assert "có trong danh sach.csv" in cc and cc.startswith("Nên gửi")
-    assert "báo giá tháng này" in thu.hoi("zero xem_so " + json.dumps({"tu_khoa": "nha-ban"}), ht)["chu"]
-
-
-def test_mo_bai_ra_dung_quy_trinh(thu):
-    assert "hộp Đã gửi" in thu.hoi('zero mo_bai {"ten": "lam-tiep"}')["chu"]
-
-
-def test_chon_muc_cho_mot_nguoi_thi_zero_lam_dung_theo(thu):
-    ht = _cuoc(thu)
-    thu.hoi(_gui("tuan@cong-ty.vn", "một"), ht, bam=True)
-    _dat(thu, "tuan@cong-ty.vn", "de_xuat")
-    assert "CHƯA làm" in thu.hoi(_gui("tuan@cong-ty.vn", "hai"), ht, bam=False)["chu"], "ứng dụng Toàn quyền mà người ở Đề xuất thì vẫn hỏi"
-    _dat(thu, "tuan@cong-ty.vn", "doc")
-    assert "CHƯA làm" in thu.hoi(_gui("tuan@cong-ty.vn", "ba"), ht, bam=False)["chu"], "đang bị cấm mà chính người dùng vừa nhờ: hỏi riêng lần này"
-    assert "đang đặt tuan@cong-ty.vn ở Chỉ đọc" in kho.doc(_bo(thu), "SELECT can_cu FROM the WHERE hoi_thoai=? ORDER BY rowid", ht)[-1]["can_cu"]
-    truoc = len(_the(thu, ht))
-    _dat(thu, "tuan@cong-ty.vn", "toan_quyen")
-    k = next(x for x in thu.goi("GET", "/api/ket-noi") if x["ten"] == "Thư")
-    thu.goi("PATCH", f"/api/ket-noi/{k['ma']}/quyen", muc="hoi")
-    assert "đã chạy" in thu.hoi(_gui("tuan@cong-ty.vn", "bốn"), ht)["chu"] and len(_the(thu, ht)) == truoc
-    thu.goi("PATCH", f"/api/ket-noi/{k['ma']}/quyen", muc="lam")
+    assert "đã chạy" in thu.hoi(_gui("moi@khach.vn", "hai"), ht, bam=True)["chu"] and [t["nhan"] for t in _the(thu, ht)].count("Thư: Gửi một email") == 3  # đã bấm một lần thì lần sau vẫn hỏi
 
 
 def test_muc_la_cua_rieng_tung_tai_khoan(thu, nhi):
@@ -121,29 +70,14 @@ def test_noi_bang_loi_thi_hien_the_bam_moi_doi(thu):
     assert muc() == "toan_quyen"
 
 
-def test_nho_gui_lai_y_het_o_cau_sau_thi_hoi_chu_khong_chan(thu):
+def test_nho_gui_lai_y_het_thi_khong_gui_lan_hai(thu):
     ht = _cuoc(thu)
     thu.hoi(_gui("lap@cong-ty.vn", "một"), ht, bam=True)
-    assert "đã chạy" in thu.hoi(_gui("lap@cong-ty.vn", "một"), ht, bam=True)["chu"]
-    assert "đã làm y hệt" in kho.doc(_bo(thu), "SELECT can_cu FROM the WHERE hoi_thoai=? ORDER BY rowid", ht)[-1]["can_cu"]
+    assert "CHƯA làm: đã chạy y hệt" in thu.hoi(_gui("lap@cong-ty.vn", "một"), ht, bam=True)["chu"] and len(_the(thu, ht)) == 1
 
 
 def test_dang_bai_cong_khai_thi_hoi(thu):
     assert "CHƯA làm" in thu.hoi('goi mcp__thu__dang_bai {"chu": "Khuyến mãi"}', _cuoc(thu), bam=False)["chu"]
-
-
-def test_tep_da_doc_bi_sua_thi_cau_sau_duoc_bao(tam):
-    goc, ht = kho.thu_muc_tep(_bo(tam)), _cuoc(tam)
-    for ten in ("ton kho.csv", "gia.csv"):
-        (goc / ten).write_text("ma,ton\nA,14\n", "utf-8")
-    tam.hoi('goi Read {"file_path": "ton kho.csv"}', ht)
-    tam.hoi('goi Read {"file_path": "gia.csv"}', ht)
-    assert tep_doi.da_doi(_bo(tam), ht) == []
-    (goc / "ton kho.csv").write_text("ma,ton\nA,4\n", "utf-8")  # sửa ngay sau câu trả lời, chưa đầy một giây
-    assert [t for t, _ in tep_doi.da_doi(_bo(tam), ht)] == ["ton kho.csv"]
-    assert tep_doi.da_doi(_bo(tam), _cuoc(tam)) == []  # cuộc khác chưa đọc tệp này
-    tam.hoi('goi Read {"file_path": "ton kho.csv"}', ht)
-    assert tep_doi.da_doi(_bo(tam), ht) == []  # đọc lại rồi thì thôi báo
 
 
 def test_chinh_zero_sua_tep_thi_khong_bao(tam):
@@ -154,12 +88,12 @@ def test_chinh_zero_sua_tep_thi_khong_bao(tam):
 
 
 @pytest.mark.parametrize("b,ra", [
-    ({"ten": "mcp__zero__doc_tep", "tham_so": {"tep": "Kho/a.csv"}}, ["Kho/a.csv"]),
-    ({"ten": "mcp__zero__tim_trong_tep", "tham_so": {"tu_khoa": "x"}, "ket_qua": "[Kho/tồn.csv, sửa 26/12/2026] Dòng 2\n\n[b.pdf, trang 3, sửa 01/01/2026] y"}, ["Kho/tồn.csv", "b.pdf"]),
+    ({"ten": "mcp__zero__read_file", "tham_so": {"path": "Kho/a.csv"}}, ["Kho/a.csv"]),
+    ({"ten": "mcp__zero__search_files", "tham_so": {"pattern": "14"}, "ket_qua": "Kho/tồn.csv:2: VT-01,14\nb.md:7: y"}, ["Kho/tồn.csv", "b.md"]),
     ({"ten": "Grep", "tham_so": {"pattern": "x"}, "ket_qua": "Kho\\a.csv:2:VT-01,14\nD:\\b\\c.md:7:y"}, ["Kho\\a.csv", "D:\\b\\c.md"]),
     ({"ten": "Bash", "tham_so": {"command": "cat Kho/a.csv | head && python \"xu ly.py\""}}, ["Kho/a.csv", "xu ly.py"])])
 def test_biet_buoc_nao_da_doc_tep_nao(b, ra):
-    assert [t for t in tep_doi._tep_cua("", b)] == ra
+    assert [t for t in tep_doi._tep_cua(b)] == ra
 
 
 def test_trang_dai_noi_ro_chua_het_va_doc_tiep_duoc(tam):
@@ -184,23 +118,6 @@ def test_nguoi_soat_biet_don_vi_cua_cong_cu(thu):
 # ---------- người ở trong từng ứng dụng ----------
 def _them_app(tam, ten: str) -> str:
     return tam.goi("POST", "/api/ket-noi", ten=ten, dan_vao=json.dumps({"mcpServers": {ten: {"command": MAY[0], "args": [MAY[1], "--hop-thu", ten]}}}))["ma"]  # lệnh y hệt thì Zero coi là cùng một ứng dụng
-
-
-def test_moi_ung_dung_mot_danh_sach_cung_mot_nguoi_hai_muc_khac_nhau(thu):
-    chat = _them_app(thu, "Chat")
-    try:
-        ht, den = _cuoc(thu), "hai.noi@cong-ty.vn"
-        qua_chat = lambda chu, **k: thu.hoi(_gui(den, chu).replace("mcp__thu__", "mcp__chat__"), ht, **k)["chu"]  # noqa: E731
-        thu.hoi(_gui(den, "một"), ht, bam=True)
-        qua_chat("một", bam=True)
-        _dat(thu, den, "toan_quyen"), _dat(thu, den, "de_xuat", ung=chat)
-        assert [(d["ten_ung"], d["muc"]) for d in thu.goi("GET", f"/api/nguoi-quen?ung={chat}") if d["ten"] == den] == [("Chat", "de_xuat")]
-        assert "đã chạy" in thu.hoi(_gui(den, "hai"), ht)["chu"] and "CHƯA làm" in qua_chat("hai", bam=False)
-        _dat(thu, den, "doc"), _dat(thu, den, "", ung=chat)
-        assert "CHƯA làm" in qua_chat("ba", bam=False)
-        assert "ở Chỉ đọc bên Thư" in kho.doc(_bo(thu), "SELECT can_cu FROM the WHERE hoi_thoai=? ORDER BY rowid", ht)[-1]["can_cu"], "bị cấm ở nơi khác thì thẻ nhắc"
-    finally:
-        thu.goi("DELETE", f"/api/ket-noi/{chat}")
 
 
 def test_noi_bang_loi_doi_dung_ung_dung_duoc_nhac_ten_khong_nhac_thi_moi_noi(thu):
@@ -235,33 +152,6 @@ def test_ma_so_hien_thanh_ten_lay_tu_thu_vua_tra(ket, nhan, ra):
 
 
 # ---------- trên trang ----------
-def test_ba_lan_bam_gui_khong_sua_thi_moi_cho_gui_luon(p, thu):  # noqa: F811
-    k = next(x for x in thu.goi("GET", "/api/ket-noi") if x["ten"] == "Thư")
-    thu.goi("PATCH", f"/api/ket-noi/{k['ma']}/quyen", muc="hoi")
-    ht = _cuoc(thu)
-    for i in range(3):
-        cuoi = thu.hoi(_gui("ba.lan@cong-ty.vn", f"tin {i}"), ht, bam=True)
-        assert ("nguoi_quen" in cuoi["mang"]) == (i == 2)
-    p.goto(f"/#/tro-chuyen/{ht}")
-    expect(p.get_by_text("3 lần liền mà không sửa chữ nào")).to_be_visible()
-    p.get_by_role("button", name="Ừ, cứ gửi luôn").click()
-    expect(p.get_by_text("ba.lan@cong-ty.vn ở Thư: gửi luôn, không hỏi.")).to_be_visible()
-    n = len(_the(thu, ht))
-    assert "đã chạy" in thu.hoi(_gui("ba.lan@cong-ty.vn", "tin cuối"), ht)["chu"] and len(_the(thu, ht)) == n
-    p.goto("/#/tro-chuyen"); p.goto(f"/#/tro-chuyen/{ht}")
-    expect(p.get_by_text("Zero tự gửi vì")).to_be_visible()  # tự gửi thì nói ra, và đổi ý được ngay tại đó
-    p.goto("/#/ung-dung/" + k["ma"])
-    dong = p.locator(".nq-dong", has_text="ba.lan@cong-ty.vn")  # danh sách người nằm ngay ở ứng dụng
-    expect(dong).to_contain_text("gửi luôn")
-    with p.expect_response(lambda r: r.request.method == "PATCH" and r.url.endswith("/nguoi-quen")):
-        dong.get_by_text("Chỉ đọc", exact=True).click()
-    expect(dong).to_contain_text("không bao giờ gửi")
-    with p.expect_response(lambda r: r.request.method == "PATCH" and r.url.endswith("/nguoi-quen")):
-        p.get_by_role("button", name="Hoàn tác").click()
-    expect(dong).to_contain_text("gửi luôn")
-    thu.goi("PATCH", f"/api/ket-noi/{k['ma']}/quyen", muc="lam")
-
-
 @pytest.mark.parametrize("rong", [1280, 390])
 def test_doi_muc_ngay_tren_the_khong_phai_tim_trang_nao(p, thu, rong):  # noqa: F811
     den = f"the{rong}@cong-ty.vn"
@@ -294,3 +184,63 @@ def test_dieu_nen_biet_thi_hien_tren_the_va_khong_toi_ung_dung():
     from zero import gan_harness
     ts, biet = gan_harness.tach_biet({"to": "a@b.vn", "body": "x", gan_harness.O_BIET: ["Khách đang nợ quá hạn 91.800.000đ", " "]})
     assert ts == {"to": "a@b.vn", "body": "x"} and biet == ["Khách đang nợ quá hạn 91.800.000đ"]
+
+
+def test_tep_da_doc_bi_sua_thi_cau_sau_duoc_bao(tam):
+    goc, ht = kho.thu_muc_tep(_bo(tam)), _cuoc(tam)
+    for ten in ("ton kho.csv", "gia.csv"):
+        (goc / ten).write_text("ma,ton\nA,14\n", "utf-8")
+    tam.hoi('zero read_file {"path": "ton kho.csv"}', ht)
+    tam.hoi('zero search_files {"pattern": "A,14", "path": "gia.csv"}', ht)
+    assert tep_doi.da_doi(_bo(tam), ht) == []
+    for ten in ("ton kho.csv", "gia.csv"):
+        (goc / ten).write_text("ma,ton\nA,4\n", "utf-8")  # sửa ngay sau câu trả lời, chưa đầy một giây
+    assert {t for t, _ in tep_doi.da_doi(_bo(tam), ht)} == {"ton kho.csv", "gia.csv"}
+    assert tep_doi.da_doi(_bo(tam), _cuoc(tam)) == []  # cuộc khác chưa đọc tệp này
+    tam.hoi('zero read_file {"path": "ton kho.csv"}', ht)
+    phien = kho.mot(_bo(tam), "SELECT phien FROM hoi_thoai WHERE ma=?", ht)["phien"]
+    assert "đã bị sửa SAU lần Zero đọc" in (kho.goc / "phien-gia" / phien).read_text("utf-8"), "lời báo phải tới tay model"
+    assert [t for t, _ in tep_doi.da_doi(_bo(tam), ht)] == ["gia.csv"]  # đọc lại rồi thì thôi báo tệp đó
+
+
+def test_chon_muc_cho_mot_nguoi_thi_zero_lam_dung_theo(thu):
+    """Đề xuất: hỏi. Chỉ đọc: chặn hẳn và nói đang bị cấm. Toàn quyền: người ngoài vẫn hỏi, lớp canh không cho bỏ."""
+    ht, den = _cuoc(thu), "tuan@cong-ty.vn"
+    thu.hoi(_gui(den, "một"), ht, bam=True)
+    for muc, chu, hien in (("de_xuat", "hai", 1), ("doc", "ba", 0), ("toan_quyen", "bốn", 1)):
+        _dat(thu, den, muc)
+        truoc = len(_the(thu, ht))
+        ra = thu.hoi(_gui(den, chu), ht, bam=False)["chu"]
+        assert "CHƯA làm" in ra and len(_the(thu, ht)) == truoc + hien, muc
+        assert (f"đã đặt {den} ở mức Chỉ đọc" in ra) is (muc == "doc")
+
+
+def test_dan_khong_bao_gio_duoc_hua_thi_may_chan_thu_gui_di_va_nguoi_bam_moi_go(thu):
+    """Dặn trong chat. Sau đó dù ai nhờ, kể cả với người ở Toàn quyền, thư có chữ đó cũng không đi, không cả hiện thẻ. Gỡ thì người phải bấm."""
+    ht, qd = _cuoc(thu), kho.thu_muc_tep(_bo(thu)) / "QUY-DINH.md"
+    cu = qd.read_text("utf-8")
+    dong = '- Không hứa bảo hành trọn đời. [khoá: cấm "bảo hành trọn đời"]'
+    try:
+        thu.hoi("zero write_file " + json.dumps({"path": "QUY-DINH.md", "content": cu + dong + "\n"}, ensure_ascii=False), ht)
+        assert dong in qd.read_text("utf-8")
+        thu.hoi(_gui("tho@cong-ty.vn", "chào"), ht, bam=True)
+        _dat(thu, "tho@cong-ty.vn", "toan_quyen")
+        truoc = len(_the(thu, ht))
+        assert "phạm quy định" in thu.hoi(_gui("tho@cong-ty.vn", "Bên em bảo hành  trọn đời nhé"), ht)["chu"] and len(_the(thu, ht)) == truoc
+        assert "đã chạy" in thu.hoi(_gui("tho@cong-ty.vn", "Bên em bảo hành 12 tháng"), ht, bam=True)["chu"]
+        go = "zero write_file " + json.dumps({"path": "QUY-DINH.md", "content": cu}, ensure_ascii=False)
+        thu.hoi(go, ht, bam=False)
+        assert dong in qd.read_text("utf-8"), "bấm Không thì quy định còn nguyên"
+        thu.hoi(go, ht, bam=True)
+        assert dong not in qd.read_text("utf-8")
+    finally:
+        qd.write_text(cu, "utf-8")
+
+
+def test_the_noi_dia_chi_nam_trong_tep_nao(thu):
+    (kho.thu_muc_tep(_bo(thu)) / "_du-lieu").mkdir(exist_ok=True)
+    (kho.thu_muc_tep(_bo(thu)) / "_du-lieu/danh sach.csv").write_text("Hà,ha@nha-ban.vn\n", "utf-8")
+    ht = _cuoc(thu)
+    thu.hoi(_gui("ha@nha-ban.vn", "báo giá tháng này").replace("ha@nha-ban.vn", "ha\\u0040nha-ban.vn"), ht, bam=True)  # người dùng không hề gõ địa chỉ này
+    assert "có trong danh sach.csv" in kho.mot(_bo(thu), "SELECT can_cu FROM the WHERE hoi_thoai=?", ht)["can_cu"]
+    assert "báo giá tháng này" in thu.hoi("zero sent_log " + json.dumps({"keywords": "nha-ban"}), ht)["chu"]

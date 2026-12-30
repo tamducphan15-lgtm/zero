@@ -113,9 +113,11 @@ class ChuNha:
         giu_nha.chep(self.nha, chi_so=True)  # sổ mất đúng lúc thư đang đi thì vẫn biết là đã xin gửi
         return q
 
-    def gui_khach(self, ma: str, phien: str, vao: dict, ai: str) -> None:
+    def gui_khach(self, ma: str, phien: str, vao: dict, ai: str, quy_dinh=()) -> None:
         """Nhân viên đã đọc câu trả lời khách và bấm Gửi: qua cổng đúng một lần, không hỏi lại. Không qua thì ném lỗi. `ma` là mã của lần bấm này, cũng là `lan_chay`: hai câu "Dạ vâng ạ" cho cùng một khách là hai lần gửi, không phải gửi trùng."""
         chung = {"phien": phien, "tool_name": KHACH, "ai": ai, "lan_chay": ma}
+        if loi := phep.pham(vao["body"], quy_dinh):  # quy định dặn từ trước khi có thư mục trợ lý, lớp canh không đọc tới
+            raise Loi(f"Chưa gửi, câu này phạm quy định: {KHOA.sub('', loi[0]).rstrip('.')}.", "Sửa câu rồi bấm Gửi lại. Muốn bỏ quy định đó thì người quản lý bỏ ở trang Quy định.", 409)
         q = self._hoi_cong(ma, {**chung, "da_bam": True}, vao)
         if q.kieu == "cho":
             self._cho[ma] = {**chung, "vao": vao}

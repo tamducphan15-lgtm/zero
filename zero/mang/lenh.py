@@ -1,4 +1,4 @@
-"""Lệnh gạch chéo dùng chung cho trang và Telegram: kế hoạch, nén cuộc, nhớ, đổi model, xuất. Mục tiêu nằm ở lo_trinh.py. Trong sổ và trong mã, lệnh giữ tên cũ: plan, goal, model."""
+"""Lệnh gạch chéo dùng chung cho trang và Telegram: kế hoạch, nén cuộc, nhớ, đổi model, xuất. Trong sổ và trong mã, lệnh giữ tên cũ: plan, goal, model."""
 import io
 import json
 from datetime import datetime
@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends
 from .. import dong_co, hoi_thoai, kho, luot, nhat_ky
 from ..duong import ai, bo
 from ..loi import Loi
-from . import lo_trinh, tro_chuyen
+from . import tro_chuyen
 
 router = APIRouter()
 LAM_THEO = "Làm theo kế hoạch này"
@@ -91,10 +91,9 @@ def _bo_gon(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
 
 
 # ---------- Telegram ----------
-TEN_MOI = {"ke_hoach": "plan", "muc_tieu": "goal", "doi_model": "model"}  # Telegram không nhận gạch ngang trong tên lệnh
-TREN_TG = ("plan", "goal", "nho", "gon", "model", "xuat", *TEN_MOI)
+TEN_MOI = {"ke_hoach": "plan", "doi_model": "model"}  # Telegram không nhận gạch ngang trong tên lệnh
+TREN_TG = ("plan", "nho", "gon", "model", "xuat", *TEN_MOI)
 _DUNG = {"plan": "Ví dụ: /ke_hoach dời cửa hàng sang mặt bằng mới trong tháng 1",
-         "goal": "Dòng đầu là việc, mỗi dòng sau bắt đầu bằng dấu gạch là một tiêu chí. Ví dụ:\n/muc_tieu Viết bài giới thiệu quán vào bai.md\n- dưới 200 chữ\n- có địa chỉ và giờ mở cửa\ntối đa 3 vòng",
          "nho": "Ví dụ: /nho quán nghỉ chiều Chủ nhật"}
 
 
@@ -132,11 +131,6 @@ async def tren_telegram(bot, chat: str, d: dict, n: dict, lenh: str, con: str, n
         await bot._hoi(chat, n, con, [], nhom, trang={"lenh": {"ma": "plan"}})
     elif lenh == "nho":
         await bot._hoi(chat, n, f"Nhớ giúp tôi: {con}", [], nhom, trang={"lenh": {"ma": "nho"}})
-    elif lenh == "goal":
-        g = lo_trinh.doc(con)
-        if not g["viec"] or not g["tieu_chi"]:
-            return await noi("Mục tiêu cần cả việc lẫn tiêu chí để biết lúc nào là đạt.\n\n" + _DUNG["goal"])
-        await bot._hoi(chat, n, lo_trinh.cau(g), [], nhom, trang={"lenh": {"ma": "goal", **g}})
     elif lenh == "gon":
         try:
             kq = await gon(b, n["ma"], cuoc)

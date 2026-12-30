@@ -17,9 +17,8 @@ import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Request
 
 from .. import bao, cong_ung_dung, doc_trang, ket_noi, kho, khoa, luot, mang, nguoi, nhat_ky, quyen, so_lieu, telegram, theo_lich
-from ..duong import ai, bo, can, dia_chi_gui, tuy
+from ..duong import ai, bo, dia_chi_gui, tuy
 from ..loi import Loi
-from . import thu_muc
 
 BANG = ["""
     CREATE TABLE sk_nguon(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL, loai TEXT NOT NULL, ten TEXT NOT NULL, bat INTEGER NOT NULL DEFAULT 1, dung_vi TEXT NOT NULL DEFAULT '',
@@ -44,7 +43,7 @@ HONG_LIEN = 5
 TRUNG_CHU = timedelta(minutes=10)  # không có mã sự kiện thì hai lời gọi y hệt nhau trong chừng này là một: bên gửi gọi lại vì tưởng chưa tới
 IT_NHAT = {"trang": 15, "ung_dung": 5}  # phút giữa hai lần tự đi xem
 TRAN_NHO = 5000  # số dòng cũ của ứng dụng còn nhớ để biết dòng nào mới
-LAM = ("viec", "cong_cu", "bao")
+LAM = ("viec", "bao")
 PHEP = {"bang": "bằng", "chua": "có chữ", "lon_hon": "lớn hơn", "nho_hon": "nhỏ hơn"}
 MOI, NOI = "mỗi mục", " › "
 _dang: set[tuple[str, str]] = set()  # nguồn đang có một vòng làm
@@ -222,14 +221,12 @@ def _cot(bo_nao: str, nguoi_: str, n: dict, t: dict) -> dict:
         lam, d, cu = t.get("lam") or n.get("lam"), t.get("dich") or {}, json.loads(n.get("dich") or "{}")
         if lam not in LAM:
             raise Loi("Chọn việc cần làm khi có sự kiện.")
-        if lam == "cong_cu" and thu_muc.nha(nguoi_, bo_nao):
-            raise Loi("Zero không gọi thẳng ứng dụng khi có tin nữa.", "Chọn Giao cho Zero làm: Zero soạn sẵn, cần gửi ra ngoài thì hiện thẻ để bấm.")
         c["lam"] = lam
         if lam == "viec":
             c["dich"] = json.dumps(_dat_viec(bo_nao, nguoi_, c.get("ten") or n["ten"], str(d.get("giao") or ""), cu.get("viec")), ensure_ascii=False)
         else:
             _bo_viec(bo_nao, nguoi_, cu)
-            c["dich"] = json.dumps(_chon_cong_cu(bo_nao, nguoi_, d) if lam == "cong_cu" else {}, ensure_ascii=False)
+            c["dich"] = "{}"
     return c
 
 
@@ -245,16 +242,6 @@ def _dat_viec(bo_nao: str, nguoi_: str, ten: str, giao: str, viec: str | None) -
 def _bo_viec(bo_nao: str, nguoi_: str, dich: dict, xoa: bool = True) -> None:
     if dich.get("viec") and kho.mot(bo_nao, "SELECT 1 FROM viec WHERE ma=? AND nguoi=?", dich["viec"], nguoi_):
         theo_lich.dat_xoa(bo_nao, nguoi_, dich["viec"], xoa)
-
-
-def _chon_cong_cu(bo_nao: str, nguoi_: str, d: dict) -> dict:
-    h = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", str(d.get("ung_dung") or ""))
-    c = h and kho.mot(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? AND ten=?", h["ma"], str(d.get("cong_cu") or ""))
-    if not c:
-        raise Loi("Chưa chọn ứng dụng và việc cần gọi.")
-    if vi := quyen.goi_thang(bo_nao, nguoi.theo_ma(nguoi_), h, c):
-        raise Loi(vi, "Chọn Giao cho Zero làm: Zero chuẩn bị xong thì hiện thẻ để bấm.")
-    return {"ung_dung": h["ma"], "cong_cu": c["ten"], "tham_so": {k: str(v) for k, v in (d.get("tham_so") or {}).items() if str(v).strip()}}
 
 
 def _dia_chi(ma: str) -> str:
@@ -561,16 +548,16 @@ async def _lam(bo_nao: str, n: dict) -> None:
     if bo_nao not in [b["ma"] for b in nguoi.bo_nao_cua(n["nguoi"])]:
         return kho.sua(bo_nao, "sk_nguon", n["ma"], bat=0, dung_vi="Người tạo nguồn này không còn ở bộ não này.")
     while n := kho.mot(bo_nao, "SELECT * FROM sk_nguon WHERE ma=? AND bat=1 AND xoa=0", n["ma"]):
-        gom = n["gom"] and n["lam"] != "cong_cu"
+        if n["lam"] == "cong_cu":  # nguồn đặt từ hồi còn gọi thẳng ứng dụng
+            _thanh_viec(bo_nao, n)
+            continue
+        gom = n["gom"]
         ds = kho.doc(bo_nao, "SELECT * FROM su_kien WHERE nguon=? AND trang_thai='cho' AND sau<=? ORDER BY so LIMIT ?", n["ma"], time.time(), GOM_TOI_DA if gom else 1)
         if not ds or gom and len(ds) < GOM_TOI_DA and datetime.now().astimezone() - datetime.fromisoformat(ds[-1]["luc"]) < timedelta(seconds=GOM_CHO):
             return
         if n["lam"] == "viec":
             return await _giao(bo_nao, n, ds)  # việc chạy lâu, tin sau đợi lần ngó sau
-        if n["lam"] == "cong_cu" and thu_muc.nha(n["nguoi"], bo_nao):
-            _thanh_viec(bo_nao, n)
-            continue
-        await (_goi_thang if n["lam"] == "cong_cu" else _bao)(bo_nao, n, ds)
+        await _bao(bo_nao, n, ds)
 
 
 def _doi(bo_nao: str, ds: list[dict], **cot) -> None:
@@ -649,32 +636,6 @@ def _thanh_viec(bo_nao: str, n: dict) -> None:
         f"\n- {o}: {mau.replace('{hôm nay}', 'ngày hôm nay, dạng năm-tháng-ngày')}" for o, mau in d["tham_so"].items()) + ("\nChỗ trong ngoặc nhọn là tên ô, lấy giá trị ở tin vừa tới." if d["tham_so"] else "")
     kho.sua(bo_nao, "sk_nguon", n["ma"], lam="viec", chon="[]", dich=json.dumps(_dat_viec(bo_nao, n["nguoi"], n["ten"], giao, None), ensure_ascii=False))
     bao.gui(bo_nao, n["nguoi"], "nhac", f"{n['ten']}: từ nay Zero hỏi trước khi gửi", "Trước đây có tin là Zero gọi thẳng ứng dụng. Từ nay Zero soạn sẵn, cần gửi hay sửa ở ngoài thì hiện thẻ để bấm. Việc này chạy theo công tắc Zero tự làm việc nền ở trang Việc.", viec=f"su-kien/{n['ma']}")
-
-
-async def _goi_thang(bo_nao: str, n: dict, ds: list[dict]) -> None:
-    s, d = ds[0], json.loads(n["dich"])
-    h = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", d["ung_dung"])
-    if not h or not h["bat"]:
-        return _tam_dung(bo_nao, n, "Ứng dụng cần gọi đã bị gỡ hoặc đang tắt.")
-    c = kho.mot(bo_nao, "SELECT * FROM cong_cu WHERE ket_noi=? AND ten=?", h["ma"], d["cong_cu"])
-    if c and (vi := quyen.goi_thang(bo_nao, nguoi.theo_ma(n["nguoi"]), h, c)):
-        return _tam_dung(bo_nao, n, vi)
-    _doi(bo_nao, ds, trang_thai="dang", lan_thu=s["lan_thu"] + 1, loi="")
-    loi, chac = "", True
-    try:
-        kq = await goi_ung_dung(bo_nao, n["nguoi"], d, json.loads(s["du"]))
-        chu = " ".join(getattr(k, "text", "") for k in kq.content)[:500]
-        loi = kq.isError and (chu or "Ứng dụng báo lỗi.")
-    except Loi as e:
-        loi, chac = e.loi, "chưa chắc" not in e.loi  # đứt giữa chừng: có thể đã làm rồi, gọi lại là làm hai lần
-    if not loi:
-        _doi(bo_nao, ds, trang_thai="xong", ra=chu)
-        _dem(bo_nao, n, "")
-        return
-    het = not chac or s["lan_thu"] >= len(GIAN)
-    _doi(bo_nao, ds, loi=loi[:500], **({"trang_thai": "hong"} if het else {"trang_thai": "cho", "sau": time.time() + GIAN[s["lan_thu"]]}))
-    if not _dem(bo_nao, n, loi) and het:
-        bao.gui(bo_nao, n["nguoi"], "hong", f"Không gọi được: {n['ten']}", loi, viec=f"su-kien/{n['ma']}")
 
 
 async def _bao(bo_nao: str, n: dict, ds: list[dict]) -> None:
@@ -825,17 +786,11 @@ NHAN = {"canh_trang": ("Canh trang", "dia_chi"), "xem_canh_trang": ("Xem các tr
 GHI, HEN = {"canh_trang", "bo_canh_trang"}, {"canh_trang", "xem_canh_trang"}
 
 
-def loi_dan(bo_nao: str, nguoi_: dict) -> str:
-    return "\n## Canh trang web\n- Theo dõi một trang web cụ thể (đổi, có hàng lại, giảm giá): `canh_trang`, không dùng `dat_viec`. Theo dõi thứ khác (doanh thu, tin tức chung) thì vẫn là `dat_viec`.\n"
-
-
 async def goi(l, ten: str, a: dict) -> str:
     b, ai_ = l.bo_nao, l.nguoi["ma"]
     if ten == "xem_canh_trang":
         ds = [ra(b, n) for n in kho.doc(b, "SELECT * FROM sk_nguon WHERE nguoi=? AND xoa=0 ORDER BY rowid DESC", ai_)]
         return "\n".join(f"[{n['ma']}] {n['ten']}: {n['canh'].get('url') or 'nguồn khác'}. {'Đang canh' if n['bat'] else 'Đang tắt'}, {n['thay'] or n['loi']} Tin gần nhất: {n['cuoi']['luc'][:16].replace('T', ' ') if n['cuoi'] else 'chưa có'}." for n in ds) or "Chưa canh trang nào."
-    if l.thu:
-        return quyen.CHAY_THU
     if ten == "bo_canh_trang":
         n = _lay(b, ai_, a["ma"])
         dat_xoa(b, ai_, n["ma"], True)

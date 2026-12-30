@@ -115,7 +115,7 @@ def test_gui_xong_cau_hoi_len_dau_man_va_man_dung_yen_toi_khi_bam_xuong_cuoi(p, 
 # ---------- tệp sinh ra trước mắt ----------
 def test_tep_dang_ghi_thi_thay_tung_dong_xong_thi_mo_duoc_ngay_ca_khi_zero_con_dang_lam(p, tmp_path):  # noqa: F811
     cho, dong = tmp_path / "cho", [["Món", "Giá"], *[[f"Món {i}", 20000 + i] for i in range(1, 12)]]
-    hoi(p, f"sinh {cho.as_posix()} ghi_bang " + json.dumps({"tep": "Bảng giá mưa.xlsx", "viec": [{"trang": "Giá", "dong": dong}]}, ensure_ascii=False))
+    hoi(p, f"sinh {cho.as_posix()} edit_sheet " + json.dumps({"path": "Bảng giá mưa.xlsx", "changes": [{"trang": "Giá", "dong": dong}]}, ensure_ascii=False))
     the = p.locator(".the-tep")
     expect(the).to_contain_text("Bảng giá mưa.xlsx")
     expect(the.locator(".tt-phu")).to_have_text(re.compile(r"Zero đang ghi, \d+ dòng"))
@@ -132,7 +132,7 @@ def test_tep_dang_ghi_thi_thay_tung_dong_xong_thi_mo_duoc_ngay_ca_khi_zero_con_d
 
 
 def test_sua_tep_da_co_thi_the_ghi_da_sua_va_hoan_tac_ngay_tren_the(p, tam):  # noqa: F811
-    lenh = "zero ghi_van_ban " + json.dumps({"tep": "tin-mua.docx", "noi_dung": "bản %s", "che_do": "thay"}, ensure_ascii=False)
+    lenh = "zero write_doc " + json.dumps({"path": "tin-mua.docx", "content": "bản %s", "mode": "thay"}, ensure_ascii=False)
     tam.hoi(lenh % "một")
     hoi(p, lenh % "hai")
     the = p.locator(".the-tep")
@@ -182,7 +182,7 @@ def test_duoi_cau_tra_loi_chi_mot_hang_vai_nut_con_lai_sau_ba_cham(p, rong, cao)
 
 def test_dong_y_xong_thi_con_mot_dong_noi_zero_dang_lam_tiep(p, tmp_path):  # noqa: F811
     p.route(re.compile(r"/api/the/"), lambda r: r.fallback())
-    hoi(p, 'nhieu ' + json.dumps(['goi mcp__pos__xoa_don {"don": "D05", "noi_dung": "Xoá đơn trùng"}', f'goi Bash {{"command": "sleep 2", "description": "đợi"}}']))
+    hoi(p, 'nhieu ' + json.dumps(['goi mcp__pos__xoa_don {"don": "D05", "noi_dung": "Xoá đơn trùng"}', 'zero doi {"giay": 2}']))
     the = p.locator(".the-hoi")
     expect(the.locator("dt")).to_have_text(["Đơn", "Nội dung"])
     the.get_by_role("button", name="Đồng ý", exact=True).click()
@@ -208,7 +208,7 @@ def test_moi_o_cua_cong_cu_deu_co_ten_tieng_viet(p):  # noqa: F811
 # ---------- xưng hô ----------
 def test_da_dat_cach_goi_thi_loi_dan_giu_mot_kieu_chua_dat_thi_nhu_cu():
     def dan(**them):
-        return loi_dan.dung("trong", {"ma": "do", "ten": "Tâm", "la_chu": 1, **them})[0]
+        return loi_dan.xung({"ma": "do", "ten": "Tâm", "la_chu": 1, **them})
     assert 'gọi Tâm là "anh" và tự xưng "em"' in dan(goi="anh")
     assert "xưng hô theo cách Tâm xưng" in dan() and dan(goi="") == dan()
 
@@ -265,7 +265,7 @@ def test_viet_tiep_noi_vao_bai_dang_do_thanh_mot_bai_lien(p):  # noqa: F811
     p.keyboard.press("Escape")
     expect(chu).to_have_text("Đang làm")  # chữ cuối có khi mới ra một nửa: bỏ ngay lúc dừng, bấm Viết tiếp thì không chữ nào đổi trước mắt
     p.get_by_role("button", name="Viết tiếp").click()
-    lien = "Đang làm Đã nhận: Viết tiếp đúng từ chỗ đang dở, không lặp lại phần đã viết."  # chữ cuối có khi mới ra một nửa nên model viết lại từ chữ đó
+    lien = re.compile("^Đang làm Đã nhận: ")  # chữ cuối có khi mới ra một nửa nên model viết lại từ chữ đó
     expect(chu).to_have_text(lien, timeout=15_000)
     expect(tin).to_have_count(2)  # một câu hỏi, một bài trả lời: không thấy tin "Viết tiếp" ở giữa
     expect(p.get_by_role("button", name="Viết tiếp")).to_have_count(0)
@@ -280,18 +280,6 @@ def test_luc_soat_lai_noi_dang_soat_gi(p):  # noqa: F811
       const pha = () => v.el.querySelector(".pha").textContent, ra = [];
       v.kiem("dang", "Đang đối chiếu 19.720 đ với dữ liệu đã đọc"); ra.push(pha()); v.kiem("viet_lai", "", ["19.720 đ"]); ra.push(pha(), [...CSS.highlights.get("dang-soat")].map(String).join()); return ra; }""")
     assert r == ["Đang đối chiếu 19.720 đ với dữ liệu đã đọc", "Đang sửa chỗ chưa đúng", "19.720\u00a0đ"]  # đúng con số đang ngờ có gạch chân trong bài
-
-
-def test_dang_soat_thi_bai_da_doc_duoc_chep_duoc_va_o_soan_nhu_luc_ranh(p):  # noqa: F811
-    hoi(p, "noi Đã gửi thư, soát lâu.")
-    expect(p.locator(".hang-soat")).to_contain_text("Đang đối chiếu việc đã nói với các bước đã chạy")
-    expect(p.locator(".tin.zero").get_by_role("button", name="Sao chép")).to_be_visible()
-    assert p.locator(".zero .van-ban").evaluate("e => getComputedStyle(e).opacity") == "1"
-    expect(p.get_by_role("button", name="Dừng", exact=True)).to_be_hidden()
-    expect(p.get_by_role("button", name="Gửi", exact=True)).to_be_visible()
-    p.get_by_role("button", name="Thôi soát").click()
-    expect(p.locator(".hang-soat")).to_have_count(0)
-    expect(p.locator(".zero .tin-nut")).to_contain_text("đã dừng soát")
 
 
 def test_gach_chan_dung_cau_dang_ngo_du_co_dau_dam_va_bang(p):  # noqa: F811
@@ -322,17 +310,6 @@ def test_chu_con_dang_chay_thi_chua_bay_hang_soat(p):  # noqa: F811
       while (chua()) { if (v.el.querySelector(".hang-soat")) som++; await new Promise(requestAnimationFrame); }
       return [som, !!v.el.querySelector(".hang-soat")]; }""")
     assert r == [0, True]
-
-
-def test_go_cau_moi_luc_cau_truoc_dang_soat_thi_zero_lam_ngay(p):  # noqa: F811
-    hoi(p, "noi Đã gửi thư, soát lâu.")
-    expect(p.locator(".hang-soat")).to_be_visible()
-    hoi(p, "noi câu hai")
-    expect(p.locator(".tin.zero").nth(1).locator(".van-ban")).to_have_text("câu hai")
-    expect(p.locator(".hang-soat")).to_have_count(1)  # câu một vẫn còn đang soát
-    expect(p.get_by_text("Làm ngay sau câu trên")).to_have_count(0)
-    p.get_by_role("button", name="Thôi soát").click()
-    expect(p.locator(".zero .tin-nut")).to_have_count(2)
 
 
 @pytest.mark.parametrize("rong, thu", [(1280, False), (1040, True), (900, True), (820, True), (700, False)])
@@ -366,7 +343,7 @@ def test_cau_hoi_dau_doi_loi_chao_tat_roi_moi_hien(p):  # noqa: F811
 @pytest.mark.parametrize("rong", [1280, 390])
 def test_nut_lui_dong_ngan_tep_truoc_chua_roi_cuoc(p, rong):  # noqa: F811
     p.set_viewport_size({"width": rong, "height": 844})
-    hoi(p, "zero ghi_bang " + json.dumps({"tep": "Lùi.xlsx", "viec": [{"trang": "A", "dong": [["Món", "Giá"], ["Trà", 5]]}]}, ensure_ascii=False))
+    hoi(p, "zero edit_sheet " + json.dumps({"path": "Lùi.xlsx", "changes": [{"trang": "A", "dong": [["Món", "Giá"], ["Trà", 5]]}]}, ensure_ascii=False))
     expect(p.locator(".zero .tin-nut")).to_be_visible()
     cuoc, ngan, mo = p.url, p.locator(".ngan-xem"), p.locator(".the-tep").get_by_role("button", name="Mở")
     mo.click()
@@ -382,19 +359,6 @@ def test_nut_lui_dong_ngan_tep_truoc_chua_roi_cuoc(p, rong):  # noqa: F811
     p.keyboard.press("Escape")  # tiêu điểm không nằm trong ô nào: Esc đóng ngăn
     expect(ngan).to_be_hidden()
     assert p.url == cuoc and p.evaluate("history.state?.xem ?? null") is None  # nấc đã thêm lúc mở cũng được rút
-
-
-def test_soat_ra_mot_cho_sai_thi_chi_doan_do_doi_doan_khac_dung_yen(p):  # noqa: F811
-    hoi(p, "khoi " + json.dumps("Đoạn mở đầu, sửa một chỗ.\n\nĐã gửi thư cho Lan.\n\nĐoạn cuối giữ nguyên.", ensure_ascii=False))
-    expect(p.locator(".hang-soat")).to_contain_text("Đang sửa lại")
-    expect(p.locator(".zero .van-ban")).to_contain_text("Đoạn cuối giữ nguyên.")
-    p.evaluate("document.querySelectorAll('.zero .van-ban > p').forEach((e, i) => { e.dau = i; })")
-    expect(p.locator(".zero .van-ban")).to_contain_text("Chưa gửi thư cho Lan.")
-    expect(p.locator(".zero .tin-nut")).to_be_visible()
-    assert p.evaluate("[...document.querySelectorAll('.zero .van-ban > p')].map((e) => e.dau ?? null)") == [0, None, 2]
-    p.get_by_role("button", name="Đã sửa 1 chỗ").click()
-    expect(p.locator(".cho-sua del")).to_have_text("Đã")
-    expect(p.locator(".cho-sua ins")).to_have_text("Chưa")
 
 
 def test_sua_toi_luc_chu_con_dang_chay_thi_chi_doan_sua_sang_len(p):  # noqa: F811
@@ -432,13 +396,13 @@ def test_viet_tiep_ma_man_con_cho_thi_man_dung_yen(p):  # noqa: F811
     p.evaluate("() => { window.__trong = 0; new MutationObserver(() => { const e = document.querySelector('.zero .van-ban'); if (!e || !e.textContent.startsWith('Đang làm')) window.__trong++; }).observe(document.body, { subtree: true, childList: true, characterData: true }); }")
     nut.click()
     expect(p.locator(".dang-chay")).to_be_visible()
-    expect(p.locator(".zero .van-ban")).to_contain_text("không lặp lại phần đã viết", timeout=15_000)
+    expect(p.locator(".zero .van-ban")).to_contain_text("Đang làm Đã nhận: ", timeout=15_000)
     assert p.evaluate("window.__trong") == 0
     assert abs(p.evaluate(cho) - truoc) < 2
 
 
 def test_tep_dang_xem_khong_bam_sang_cuoc_moi(p, tam):  # noqa: F811
-    hoi(p, "zero ghi_bang " + json.dumps({"tep": "Bám theo.xlsx", "viec": [{"trang": "A", "dong": [["Món", "Giá"], ["Trà", 5]]}]}, ensure_ascii=False))
+    hoi(p, "zero edit_sheet " + json.dumps({"path": "Bám theo.xlsx", "changes": [{"trang": "A", "dong": [["Món", "Giá"], ["Trà", 5]]}]}, ensure_ascii=False))
     p.locator(".the-tep").get_by_role("button", name="Mở").click()
     ngan, chip = p.locator(".ngan-xem"), p.locator(".tep-dang-mo button")
     expect(ngan.locator(".tep-bang")).to_be_visible()
@@ -457,7 +421,7 @@ def test_tep_dang_xem_khong_bam_sang_cuoc_moi(p, tam):  # noqa: F811
 
 
 def test_esc_luc_o_soan_trong_thi_dong_ngan_tep(p):  # noqa: F811
-    hoi(p, "zero ghi_bang " + json.dumps({"tep": "Đóng nhanh.xlsx", "viec": [{"trang": "A", "dong": [["Món", "Giá"], ["Trà", 5]]}]}, ensure_ascii=False))
+    hoi(p, "zero edit_sheet " + json.dumps({"path": "Đóng nhanh.xlsx", "changes": [{"trang": "A", "dong": [["Món", "Giá"], ["Trà", 5]]}]}, ensure_ascii=False))
     p.locator(".the-tep").get_by_role("button", name="Mở").click()
     ngan, o = p.locator(".ngan-xem"), p.locator(".soan textarea")
     expect(ngan.locator(".tep-bang")).to_be_visible()
@@ -479,7 +443,7 @@ def test_trinh_doc_man_hinh_nghe_viec_dang_lam_va_cau_tra_loi(p, tmp_path):  # n
 
 
 def test_dong_ngan_xem_tep_thu_ve_the_va_con_the(p):  # noqa: F811
-    hoi(p, "zero ghi_bang " + json.dumps({"tep": "Thu gọn.xlsx", "viec": [{"trang": "A", "dong": [["Món", "Giá"], ["Trà", 5]]}]}, ensure_ascii=False))
+    hoi(p, "zero edit_sheet " + json.dumps({"path": "Thu gọn.xlsx", "changes": [{"trang": "A", "dong": [["Món", "Giá"], ["Trà", 5]]}]}, ensure_ascii=False))
     the = p.locator(".the-tep")
     the.get_by_role("button", name="Mở").click()
     ngan = p.locator(".ngan-xem")

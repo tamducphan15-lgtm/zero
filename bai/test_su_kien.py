@@ -1,5 +1,4 @@
 """Chuyện bên ngoài vào Zero: nhận là ghi ngay, không mất, không làm hai lần, hỏng thì thử lại rồi tự dừng, của ai người nấy thấy."""
-import asyncio
 import hashlib
 import hmac
 import json
@@ -11,7 +10,7 @@ import httpx
 import pytest
 from test_telegram import doi
 
-from zero import kho, luot, theo_lich
+from zero import kho
 from zero.mang import su_kien
 
 DON = {"khach": {"ten": "Lan"}, "tong": 1250000, "mon": [{"ma": "AO01", "sl": 2}, {"ma": "QU02", "sl": 1}]}
@@ -197,64 +196,6 @@ def kho_hang(tam):
     yield hg, k
     tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")
     may.should_exit = True
-
-
-def test_goi_thang_ung_dung_bang_du_lieu_cua_su_kien_khong_qua_ai(tam, nguon, kho_hang, nao):
-    hg, k = kho_hang
-    _, tao = tam.goi("GET", "/api/su-kien/ung-dung")[0]["cong_cu"]
-    truoc = kho.mot(nao, "SELECT count(*) n FROM tin")["n"]
-    n = nguon(lam="cong_cu", dich={"ung_dung": k["ma"], "cong_cu": tao["ten"], "tham_so": {"ma_hang": "{don › ma}", "so_luong": "{don › sl}"}})
-    ban(n, {"don": {"ma": "QU02", "sl": "9"}})
-    s, = xong(tam, n)
-    assert s["trang_thai"] == "xong" and "PN-1" in s["ra"] and hg.da_goi[-1][3] == {"ma_hang": "QU02", "so_luong": 9}
-    assert kho.mot(nao, "SELECT count(*) n FROM tin")["n"] == truoc
-    kho.ghi(nao, "UPDATE cong_cu SET hoi_truoc=1 WHERE ten=?", tao["ten"])
-    r = tam.goi("PATCH", f"/api/su-kien/{n['ma']}", 400, lam="cong_cu", dich=n["dich"])
-    assert "phải có người bấm Đồng ý" in r["loi"]
-    ban(n, {"don": {"ma": "QU02", "sl": 1}})
-    assert "bấm Đồng ý" in doi(lambda: tam.goi("GET", "/api/su-kien")[0]["dung_vi"])
-    kho.ghi(nao, "UPDATE cong_cu SET hoi_truoc=0 WHERE ten=?", tao["ten"])
-
-
-def test_hong_lien_thi_thu_lai_roi_tam_dung_bat_lai_thi_lam_tiep(tam, nguon, monkeypatch, kho_hang):
-    hg, k = kho_hang
-    from zero import cong_ung_dung
-    from zero.loi import Loi
-    goi_that, dem = cong_ung_dung.UngDung.goi, []
-
-    async def hong(self, ten, a):
-        dem.append(a)
-        raise Loi("Kho đang bảo trì.")
-    monkeypatch.setattr(cong_ung_dung.UngDung, "goi", hong)
-    _, tao = tam.goi("GET", "/api/su-kien/ung-dung")[0]["cong_cu"]
-    n = nguon(lam="cong_cu", dich={"ung_dung": k["ma"], "cong_cu": tao["ten"], "tham_so": {"ma_hang": "{ma}", "so_luong": "1"}})
-    ban(n, {"ma": "AO01"})
-    assert "Hỏng 5 lần liền. Lần cuối: Kho đang bảo trì." in doi(lambda: tam.goi("GET", "/api/su-kien")[0]["dung_vi"]) and len(dem) == 5
-    assert [b["loai"] for b in chuong(tam, n)] == ["hong"]
-    ban(n, {"ma": "QU02"})  # tới lúc đang tạm dừng vẫn được giữ
-    monkeypatch.setattr(cong_ung_dung.UngDung, "goi", goi_that)
-    time.sleep(0.1)
-    assert tin(tam, n)[0]["trang_thai"] == "cho"
-    tam.goi("PATCH", f"/api/su-kien/{n['ma']}", bat=True)
-    ds = doi(lambda: (d := tin(tam, n)) and d[0]["trang_thai"] == "xong" and d, 20)
-    assert ds[0]["trang_thai"] == "xong"
-
-
-def test_dut_giua_chung_thi_khong_goi_lai(tam, nguon, monkeypatch, kho_hang):
-    from zero import cong_ung_dung
-    from zero.loi import Loi
-    dem = []
-
-    async def dut(self, ten, a):
-        dem.append(a)
-        raise Loi("Kho mất nối đúng lúc đang làm việc này, chưa chắc đã làm xong hay chưa.")
-    monkeypatch.setattr(cong_ung_dung.UngDung, "goi", dut)
-    k = kho_hang[1]
-    n = nguon(lam="cong_cu", dich={"ung_dung": k["ma"], "cong_cu": k["cong_cu"][1]["ten"], "tham_so": {}})
-    ban(n, {"ma": "AO01"})
-    s, = xong(tam, n)
-    time.sleep(0.15)
-    assert s["trang_thai"] == "hong" and len(dem) == 1 and "chưa chắc" in chuong(tam, n)[0]["chu"]
 
 
 # ---------- tay người ----------

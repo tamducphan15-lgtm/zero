@@ -1,7 +1,6 @@
 """Hộp thư khách: tin từ kênh nào cũng về một chỗ, không lặp, không lẫn bộ não; trả lời đi đúng kênh; người trả lời ở đâu cũng thấy; khách xin xoá thì sạch."""
 import json
 import sys
-import time
 from datetime import datetime, timedelta
 from pathlib import Path
 

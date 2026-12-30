@@ -18,14 +18,12 @@ def thu(tam):
     tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/quyen", muc="lam")
     tam.ma = tam.goi("GET", "/api/toi")["nguoi"]["ma"]
     tam.ud = k["ma"]
-    tam.goi("POST", "/api/tro-ly", nguoi=tam.ma, bat=True)
-    tam.goc = thu_muc.cua(tam.ma)
+    tam.goc = thu_muc.nha(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"])
     viec = tam.goc / "cong-viec"
     (viec / "QUY-DINH.md").write_text(f'Người trong nhà: {NHA}\n\n- Tuyệt đối không hứa hoàn tiền. [khoá: cấm "hoàn tiền 100%"]\n', "utf-8")
     (viec / "ban-hang/_du-lieu").mkdir(parents=True)
     (viec / "ban-hang/_du-lieu/khach.csv").write_text(f"Hạnh,{KHACH}\n", "utf-8")
     yield tam
-    tam.goi("POST", "/api/tro-ly", nguoi=tam.ma, bat=False)
     tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")
 
 
@@ -156,19 +154,6 @@ def test_lop_canh_treo_thi_zero_van_tra_loi_noi_khac(thu, monkeypatch):
         assert time.monotonic() - t < 1
         time.sleep(0.1)
     thu.nghe(tin)
-
-
-def test_tat_cong_tac_roi_moi_bam_the_cu_thi_so_van_dung(thu, monkeypatch):
-    ht = _cuoc(thu)
-    monkeypatch.setattr(dong_co, "DOI_NGUOI_BAM", 0.05)
-    thu.hoi(_gui(KHACH, "thu gamma"), ht)
-    monkeypatch.undo()
-    thu.goi("POST", "/api/tro-ly", nguoi=thu.ma, bat=False)
-    try:
-        thu.nghe(thu.goi("POST", f"/api/the/{_the(thu, ht)[0]['ma']}", dong_y=True)["tin_zero"]["ma"])
-    finally:
-        thu.goi("POST", "/api/tro-ly", nguoi=thu.ma, bat=True)
-    assert "máy chủ trả lời" in _so(thu, "gamma")
 
 
 def test_khoi_phuc_ca_may_dua_thu_muc_tro_ly_ve_nhu_luc_chup(thu):

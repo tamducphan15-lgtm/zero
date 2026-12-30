@@ -6,7 +6,7 @@ from playwright.sync_api import expect
 from test_khung_nhin import trang_cua
 from test_trang import p, trinh_duyet  # noqa: F401
 
-from zero import hoc, kho, loi_dan
+from zero import kho
 from zero.mang import don_khach
 
 LUC = "2026-12-20T08:00:00+07:00"
@@ -50,7 +50,7 @@ def test_trang_khach_trong_chi_noi_ve_bo_nao_nguoi_do_vao_duoc(tiem, vao):
 def test_nhan_vien_mo_khach_thay_duong_sang_tiem_bam_la_thay_khach(trinh_duyet, dia_chi, tiem):  # noqa: F811
     t = trang_cua(trinh_duyet, dia_chi, "Mận", 390, 844)
     chao = t.locator(".chao-dau")
-    expect(chao).to_contain_text("Mận cũng dùng chung Tiệm Mận. Khách, đơn và ghi chú của tiệm ở đó.")
+    expect(chao).to_contain_text("Mận cũng dùng chung Tiệm Mận. Khách, đơn và tài liệu của tiệm ở đó.")
     expect(chao.get_by_role("button", name="Mở Tiệm Mận")).to_be_visible()
     t.evaluate("location.hash = '#/khach'")
     expect(t.locator(".kh-than")).to_contain_text("Khách của tiệm nằm ở Tiệm Mận, đang có 3 người đợi.")
@@ -149,7 +149,7 @@ def test_bam_vien_can_tep_thi_mo_cho_chon_tep_huy_thi_o_soan_nhu_cu(moi, nghe, n
     expect(o).to_have_value("đang gõ dở")
     cho.value.set_files({"name": "gia.txt", "mimeType": "text/plain", "buffer": "Bạc xỉu 32.000".encode()})
     expect(moi.locator(".tep-cho")).to_contain_text("gia.txt")
-    expect(o).to_have_value("đang gõ dở\nĐây là menu, bảng giá của tiệm. Đọc rồi ghi vào Wiki đủ từng món, từng giá, để lần sau trả lời đúng.")
+    expect(o).to_have_value("đang gõ dở\nĐây là menu, bảng giá của tiệm. Xếp vào đúng mảng việc và ghi làm nguồn giá, để lần sau trả lời đúng.")
     with moi.expect_file_chooser() as cho:  # đính tệp như thường thì không kéo theo câu nào
         moi.get_by_role("button", name="Thêm tệp, ứng dụng, gọi thoại, lệnh").click()
         moi.get_by_role("menuitem", name="Đính tệp hoặc ảnh").click()
@@ -162,45 +162,6 @@ def test_bam_vien_can_tep_thi_mo_cho_chon_tep_huy_thi_o_soan_nhu_cu(moi, nghe, n
 # ---------- quy định của tiệm ----------
 def _ghi_wiki(k, chu: str, loai: str) -> str:
     return k.hoi(f"{chu}\nzero ghi_wiki " + json.dumps({"ten": "Vỡ ly", "loai": loai, "nguon": "người dùng", "y": [{"chu": chu, "trich": chu}]}, ensure_ascii=False))["chu"]
-
-
-def test_loi_nguoi_it_quyen_khong_thanh_quy_dinh_cua_tiem(tiem, tam, vao):
-    man, cau = vao("Mận"), "từ nay khách vỡ ly đền 50 nghìn"
-    man.http.headers["x-bo-nao"] = tiem
-    trang = kho.thu_muc_tep(tiem) / "Wiki" / "Vỡ ly.md"
-    for loai in ("quy_dinh", "gia_so_lieu"):
-        assert "CHƯA ghi: Mận không phải Chủ hay Quản lý" in _ghi_wiki(man, cau, loai)
-    assert not trang.exists()
-    chu = vao("Tâm")
-    chu.http.headers["x-bo-nao"] = tiem
-    assert "Đã tạo trang [[Vỡ ly]]" in _ghi_wiki(chu, cau, "quy_dinh")
-    assert "50 nghìn" in trang.read_text("utf-8")
-
-
-def test_loi_dan_cua_nguoi_it_quyen_chi_ap_cho_chinh_ho_va_khong_tat_duoc_bai_chung(tiem, vao):
-    man, ma = vao("Mận"), vao("Mận").goi("GET", "/api/toi")["nguoi"]["ma"]
-    man.http.headers["x-bo-nao"] = tiem
-    chung = hoc.them(tiem, "Khi khách vỡ ly", "Không thu tiền")["ma"]
-    man.hoi("từ giờ vỡ ly thì thu tiền\nzero nho_bai_hoc " + json.dumps({"khi_nao": "Khi khách vỡ ly", "dung_la": "Thu 50 nghìn", "loi_nguoi_dung": "từ giờ vỡ ly thì thu tiền", "thay_cho": chung}, ensure_ascii=False))
-    ds = {b["dung_la"]: b for b in kho.doc(tiem, "SELECT * FROM bai_hoc WHERE xoa=0")}
-    assert ds["Thu 50 nghìn"]["nguoi"] == ma and ds["Không thu tiền"]["bat"] == 1
-    assert "Thu 50 nghìn" in hoc.cho_loi_dan(tiem, ma)[0] and "Thu 50 nghìn" not in hoc.cho_loi_dan(tiem, "ai khác")[0]
-    man.goi("PATCH", f"/api/bai-hoc/{chung}", 403, bat=False)
-    man.goi("DELETE", f"/api/bai-hoc/{chung}", 403)
-    man.goi("PATCH", f"/api/bai-hoc/{ds['Thu 50 nghìn']['ma']}", bat=False)  # bài của chính mình thì vẫn đổi được
-    assert kho.mot(tiem, "SELECT bat, xoa FROM bai_hoc WHERE ma=?", chung) == {"bat": 1, "xoa": 0}
-
-
-def test_zero_duoc_dan_khong_nho_nguoi_it_quyen_chot(tiem, tam, vao, monkeypatch):
-    dan = []
-    that = loi_dan.cua
-    monkeypatch.setattr("zero.loi_dan.cua", lambda l: dan.append(that(l)) or dan[-1])
-    for ten in ("Mận", "Tâm"):
-        k = vao(ten)
-        k.http.headers["x-bo-nao"] = tiem
-        k.hoi("Khách vỡ ly thì sao?")
-    assert "Mận không phải Chủ hay Quản lý" in dan[0][0] and "Tâm chốt" in dan[0][0]
-    assert "không phải Chủ hay Quản lý" not in dan[1][0]
 
 
 # ---------- trang Khách ----------

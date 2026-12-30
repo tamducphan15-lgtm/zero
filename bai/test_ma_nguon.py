@@ -282,3 +282,25 @@ def test_chon_thu_muc_khong_hop_thi_biet_ngay_va_biet_vi_sao(tam):
     r = xem(Path.home())
     assert "rộng quá" in r["loi"] and "Documents" in r["cach_sua"]
     assert "Zero giữ dữ liệu" in tam.goi("POST", "/api/ma-nguon", 400, thu_muc=str(kho.goc))["loi"]
+
+
+LAN = "Dọn"
+
+
+@pytest.mark.parametrize("lenh, nhan", [("rm -rf 'D:/Khac/anh'", "nằm ngoài thư mục làm việc"), ("python -c 'import uiautomation'", "Zero muốn"), ("python gui.py", "Zero muốn")])
+def test_xoa_ngoai_kho_va_dieu_khien_cua_so_hien_the_bam_khong_thi_khong_chay(tam, kho_ma, lenh, nhan):
+    (kho_ma / "gui.py").write_text("import pyautogui\n", "utf-8")
+    ht = mo(tam, kho_ma)
+    _, tin = tam.gui("goi Bash " + json.dumps({"command": lenh, "description": LAN}), ht)
+    sk = tam.nghe(tin, bam=False)
+    the = [s["the"] for s in sk if s["kieu"] == "the"]
+    assert [t["trang_thai"] for t in the] == ["cho", "khong"] and nhan in the[0]["nhan"]
+    b = next(b for b in sk[-1]["tin"]["buoc"] if b["ma"] == the[0]["buoc"])  # trang gộp thẻ vào đúng bước của nó
+    assert "CHƯA làm" in sk[-1]["tin"]["chu"] and b["trang_thai"] == "tu_choi"
+    assert "đã bấm rồi" in tam.goi("POST", f"/api/the/{the[0]['ma']}", ma=409, dong_y=True)["loi"]
+
+
+def test_lenh_thuong_cua_chu_trong_kho_chay_luon(tam, kho_ma):
+    _, tin = tam.gui("goi Bash " + json.dumps({"command": "rm -rf nhap && ls", "description": LAN}), mo(tam, kho_ma))
+    sk = tam.nghe(tin)
+    assert "đã chạy" in sk[-1]["tin"]["chu"] and not [s for s in sk if s["kieu"] == "the"]

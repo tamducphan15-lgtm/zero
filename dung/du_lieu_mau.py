@@ -20,18 +20,15 @@ import psutil
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from du_lieu_mau_chu import (  # noqa: E402
-    BAI_HOC,
     CAU_THAT,
     CHUYEN_GIA,
     CODE,
     CUA_TOI,
     CUOC,
-    DU_AN,
     KHACH,
     KY_NANG,
-    QUY_TRINH,
+    QUY_DINH,
     SU_KIEN,
-    TEAM,
     TRI_NHO,
     VAN_BAN,
     VIEC_CU,
@@ -39,8 +36,8 @@ from du_lieu_mau_chu import (  # noqa: E402
     WIKI,
 )
 
-from zero import hoc, kho, khoa  # noqa: E402
-from zero.mang import bot_khach, don_khach  # noqa: E402
+from zero import kho  # noqa: E402
+from zero.mang import bot_khach, cong_su, don_khach, thu_muc  # noqa: E402
 
 MAT_KHAU = "mat khau thu"  # giá trị thử, chỉ dùng cho Zero thử
 CHU, NGUOI_NHA, TEN_NAO = "Tâm", "Nhi", "Tiệm cà phê Mây"
@@ -193,15 +190,15 @@ def cac_tep() -> list[tuple[str, bytes]]:
 
 
 # ---------- trò chuyện ----------
-def nhet_tin(z: Zero, ht: str, tin: list[str], gio: float, nguoi: str = "", lan: str | None = None, ai: dict | None = None, kiem: dict | None = None, hong: str = "") -> str:
-    """Câu cũ vào sổ, mỗi câu cách nhau vài phút, câu cuối cách đây `gio` giờ. `N:` là người, `Z:` là Zero, `Z@tên:` là một chuyên gia. Trả về mã câu cuối của Zero."""
+def nhet_tin(z: Zero, ht: str, tin: list[str], gio: float, nguoi: str = "", lan: str | None = None, kiem: dict | None = None, hong: str = "") -> str:
+    """Câu cũ vào sổ, mỗi câu cách nhau vài phút, câu cuối cách đây `gio` giờ. `N:` là người, `Z:` là Zero. Trả về mã câu cuối của Zero."""
     cuoi, truoc = "", ""
     with kho.mo(z.bo) as con:
         for i, t in enumerate(tin):
             dau, chu = t.split(":", 1)
             la_nguoi, ma, khi = dau == "N", kho.ma_moi(), luc(gio + (len(tin) - 1 - i) * 0.04)
             hong_nay = hong if i == len(tin) - 1 else ""
-            vet = ({"nguoi": nguoi} if nguoi else {}) if la_nguoi else {"dong_co": "claude", "model": MODEL, "token_vao": 9_000 + i * 700, "token_dem": 7_000, "token_ra": 60 + len(chu) // 3, "tien": round(0.006 + len(chu) / 60_000, 4), **({"ai": ai[dau[2:]]} if "@" in dau else {})}
+            vet = ({"nguoi": nguoi} if nguoi else {}) if la_nguoi else {"dong_co": "claude", "model": MODEL, "token_vao": 9_000 + i * 700, "token_dem": 7_000, "token_ra": 60 + len(chu) // 3, "tien": round(0.006 + len(chu) / 60_000, 4)}
             con.execute("INSERT INTO tin(ma, hoi_thoai, vai, chu, trang_thai, loi, ms, luc, tra_loi_cho, lan, vet, kiem) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                         (ma, ht, "nguoi" if la_nguoi else "zero", chu.strip(), "loi" if hong_nay else "xong", hong_nay or None, None if la_nguoi else 2_400 + len(chu) * 9, khi, None if la_nguoi else truoc, lan, chu_so(vet), chu_so(kiem) if kiem and i == len(tin) - 1 else None))
             truoc, cuoi = (ma, cuoi) if la_nguoi else (truoc, ma)
@@ -209,22 +206,16 @@ def nhet_tin(z: Zero, ht: str, tin: list[str], gio: float, nguoi: str = "", lan:
     return cuoi
 
 
-def tro_chuyen(z: Zero, cg: dict, nhi: str) -> dict[str, tuple[str, str]]:
+def tro_chuyen(z: Zero) -> dict[str, tuple[str, str]]:
     """{tên cuộc: (mã, câu cuối của Zero)}"""
-    da, ra = {}, {}
-    for d in DU_AN:
-        da[d["ten"]] = z.goi("POST", "/api/du-an", **{**d, "chuyen_gia": cg.get(d["chuyen_gia"], ""), "nguoi": [nhi] if d["nguoi"] else []})["ma"]
+    ra = {}
     for c in sorted(CUOC, key=lambda c: -c["gio"]):
-        ht = z.goi("POST", f"/api/du-an/{da[c['du_an']]}/cuoc" if "du_an" in c else f"/api/chuyen-gia/{cg[c['cg']]}/cuoc" if "cg" in c else "/api/hoi-thoai")["ma"]
+        ht = z.goi("POST", "/api/hoi-thoai")["ma"]
         z.goi("PATCH", f"/api/hoi-thoai/{ht}", ten=c["ten"])
-        ra[c["ten"]] = ht, nhet_tin(z, ht, c["tin"], c["gio"], ai=cg, hong=c.get("hong", ""))
+        ra[c["ten"]] = ht, nhet_tin(z, ht, c["tin"], c["gio"], hong=c.get("hong", ""))
         z.goi("PATCH", f"/api/cuoc/{ht}", da_doc=not c.get("moi"), **{k: True for k in ("ghim", "cat") if c.get(k)})
         if c.get("rac"):
             z.goi("DELETE", f"/api/hoi-thoai/{ht}")
-    ht, tin = ra["Bảng giá Tết"]  # thẻ đang chờ bấm: bấm Đồng ý thì Zero chỉ ghi một tệp trong thư mục làm việc
-    lam = {"noi_dung": "Tạo tệp Thực đơn/Bảng giá Tết.csv gồm ba cột Món, Giá thường, Giá Tết. Giá Tết bằng giá thường cộng 5.000 đ, lấy giá thường ở Thực đơn/Bảng giá.csv."}
-    kho.them(z.bo, "the", ma=(the := kho.ma_moi()), tin=tin, hoi_thoai=ht, nhan="Ghi bảng giá Tết vào thư mục Thực đơn", cong_cu="xin_phep", tham_so=chu_so(lam), trang_thai="cho_muon", luc=luc(0.4), du=khoa.ma_hoa(lam))
-    kho.them(z.bo, "bao", ma=kho.ma_moi(), nguoi=z.toi, loai="can_quyet", tieu_de="Cần bấm: Ghi bảng giá Tết", chu="Zero soạn xong bảng giá Tết, bấm Đồng ý thì mới ghi tệp.", hoi_thoai=ht, tin=tin, the=the, luc=luc(0.4))
     return ra
 
 
@@ -243,10 +234,10 @@ def lan_cu(z: Zero, viec: str, ten: str, giao: str, gio: float, ket: str, hong: 
     z.goi("PATCH", f"/api/cuoc/{ht}", da_doc=gio > 5)
 
 
-def viec(z: Zero, cg: dict) -> None:
+def viec(z: Zero) -> None:
     for v in VIEC_TOI:
         cu = v.get("lan", [])
-        ma = z.goi("POST", "/api/viec", **{k: x for k, x in v.items() if k not in ("lan", "tat", "cg")}, chuyen_gia=cg.get(v.get("cg"), ""))["ma"]
+        ma = z.goi("POST", "/api/viec", **{k: x for k, x in v.items() if k not in ("lan", "tat")})["ma"]
         for gio, ket in cu:
             lan_cu(z, ma, v["ten"], v["loi_giao"], gio, ket)
         if v.get("tat"):
@@ -257,20 +248,6 @@ def viec(z: Zero, cg: dict) -> None:
         lan_cu(z, ma, v["ten"], v["giao"], v["gio"], v["ket"], v.get("hong", ""), v.get("kiem"))
     kho.them(z.bo, "goi_y", ma=kho.ma_moi(), nguoi=z.toi, ten="Đặt thêm sữa tươi trước cuối tuần", loi_giao="Xem sổ chi và lịch ca, ước lượng số sữa tươi cần cho thứ Bảy và Chủ nhật rồi viết danh sách đặt hàng.",
              vi_sao="Hai cuối tuần liền tiệm hết sữa trước 8 giờ tối, theo sổ chi hằng ngày.", nguon="Sổ chi hằng ngày", khoa="sua cuoi tuan", luc=luc(3))
-
-
-def quy_trinh(z: Zero, cg: dict) -> None:
-    ma = [z.goi("POST", "/api/quy-trinh", ten=q["ten"], mo_ta=q["mo_ta"], buoc=[{**b, "chuyen_gia": cg.get(b.get("chuyen_gia"), "")} for b in q["buoc"]])["ma"] for q in QUY_TRINH]
-    buoc = json.loads(kho.mot(z.bo, "SELECT buoc FROM quy_trinh WHERE ma=?", ma[1])["buoc"])  # một lần đã chạy trọn
-    v, lan = kho.ma_moi(), kho.ma_moi()
-    kho.them(z.bo, "viec", ma=v, nguoi=z.toi, ten=QUY_TRINH[1]["ten"], loi_giao="Tuần từ 15 tới 21 tháng 12.", kieu="lam", lich='{"kieu": "lam_ngay"}', bat=0, quy_trinh=ma[1], luc=luc(30))
-    kho.them(z.bo, "lan_chay", ma=lan, viec=v, hen_luc=luc(30)[:19], luc=luc(30), trang_thai="xong", da_dem=1)
-    for i, b in enumerate(buoc):
-        ht = kho.ma_moi()
-        kho.them(z.bo, "hoi_thoai", ma=ht, nguoi=z.toi, ten=f"{QUY_TRINH[1]['ten']}: {b['ten']}", loai="nen", luc=luc(30))
-        tin = nhet_tin(z, ht, [f"N:{b['giao'] or b['ten']}", f"Z:{QUY_TRINH[1]['ket'][i]}"], 29.5 - i * 0.1, lan=lan)
-        kho.them(z.bo, "qt_buoc", ma=kho.ma_moi(), lan=lan, thu=i + 1, chang=i, buoc=chu_so(b), trang_thai="xong", hoi_thoai=ht, tin=tin, luc=luc(29.6 - i * 0.1), xong_luc=luc(29.5 - i * 0.1))
-    z.goi("POST", f"/api/quy-trinh/{ma[0]}/chay", dau_vao="Bài giới thiệu ca cao quế, bản nháp ở Tiếp thị/Bài đăng nháp.txt.")  # bước đầu là duyệt nên dừng ngay ở đó, chưa gọi model
 
 
 def su_kien(z: Zero) -> None:
@@ -299,27 +276,13 @@ def cua_toi(z: Zero) -> None:
             z.goi("POST", f"/api/cua-toi/{ma}/xong")
 
 
-# ---------- chuyên gia, team ----------
-def chuyen_gia(z: Zero) -> dict[str, str]:
-    ra = {}
-    for c in CHUYEN_GIA:
-        ra[c["ten"]] = ma = z.goi("POST", "/api/chuyen-gia", **{k: c[k] for k in ("ten", "mo_ta", "vai", "nhan")})["ma"]
-        if c.get("ghim"):
-            z.goi("PATCH", f"/api/chuyen-gia/{ma}", ghim=True)
-        for d in c.get("tai_lieu", []):
-            z.goi("POST", f"/api/chuyen-gia/{ma}/tai-lieu", duong=d)
-    return ra
-
-
-def team(z: Zero, cg: dict, nhi: str) -> None:
-    for t in TEAM:
-        p = z.goi("POST", "/api/team", ten=t["ten"], muc_dich=t["muc_dich"], cach=t["cach"], truong=cg[t["cg"][0]], chuyen_gia=[cg[c] for c in t["cg"]], nguoi=[nhi] if t["nhi"] else [])["ma"]
-        nhet_tin(z, p, t["tin"], t["gio"], nguoi=z.toi, ai=cg)
-        for v in t.get("viec", []):  # giao qua trang thì team gọi model làm ngay
-            ma = kho.ma_moi()
-            kho.them(z.bo, "phong_viec", ma=ma, phong=p, nguoi=z.toi, de=v["de"], trang_thai=v["sao"], ket=v["ket"], luc=luc(v["gio"] + 1), xong_luc=luc(v["gio"]) if v["sao"] == "xong" else "")
-            for i, (ai, giao, tieu_chi) in enumerate(v["phan"], 1):
-                kho.them(z.bo, "phong_phan", ma=kho.ma_moi(), viec=ma, so=i, chuyen_gia=cg[ai], giao=giao, tieu_chi=tieu_chi, can="[]" if i == 1 else "[1]", trang_thai="dat", lan=int(i == 2), nhan_xet="Khớp các tiêu chí.")
+def nguoi_dung_sau_bot(z: Zero) -> str:
+    """Bot khách còn đọc vai và tài liệu ở đây."""
+    c = next(c for c in CHUYEN_GIA if c["ten"] == "Tư vấn khách")
+    ma = cong_su.them(z.bo, c["ten"], c["mo_ta"], c["vai"])
+    for d in c.get("tai_lieu", []):
+        z.goi("POST", f"/api/chuyen-gia/{ma}/tai-lieu", duong=d)
+    return ma
 
 
 # ---------- khách ----------
@@ -378,26 +341,21 @@ def khach(z: Zero, tu_van: str) -> None:
 
 
 # ---------- kiến thức ----------
-def wiki(z: Zero) -> None:
-    for i, (thu_muc, ten, chu, noi) in enumerate(WIKI):
-        z.len(f"Wiki/{thu_muc}/{ten}.md", (chu.strip() + ("\n\n## Liên quan\n\n" + "\n".join(f"- [[{n}]]" for n in noi) if noi else "") + "\n").encode(), gio=i * 17 % 500 + 2)
+def ghi_chu(z: Zero) -> None:
+    for i, (thu_muc_, ten, chu, noi) in enumerate(WIKI):
+        z.len(f"Ghi chú/{thu_muc_}/{ten}.md", (chu.strip() + (f"\n\nXem thêm: {', '.join(noi)}." if noi else "") + "\n").encode(), gio=i * 17 % 500 + 2)
 
 
-def bai_hoc(z: Zero) -> None:
-    for b in BAI_HOC:
-        ma = hoc.them(z.bo, b["khi_nao"], b["dung_la"], b["sai_gi"], b["cau_hoi"])["ma"]
-        kho.sua(z.bo, "bai_hoc", ma, luc=luc(b["gio"]))
-        if "dat" in b:
-            kho.them(z.bo, "lan_thu", ma=kho.ma_moi(), bai_hoc=ma, luc=luc(b["gio"] - 1), tra_loi="Doanh thu hôm qua là 7.245.000 đ.", dat=int(b["dat"]), vi_sao=b["vi_sao"])
-        if b.get("tat"):
-            z.goi("PATCH", f"/api/bai-hoc/{ma}", bat=False)
+def quy_dinh(z: Zero) -> None:
+    for b in QUY_DINH:
+        z.goi("POST", "/api/quy-dinh", tep="QUY-DINH.md", chu=b, cam=[])
 
 
-def ky_nang(z: Zero) -> None:
-    for k in KY_NANG:
-        ma = z.goi("POST", "/api/ky-nang", **{x: k[x] for x in ("ten", "khi_nao", "chu", "nhom")})["ma"]
-        if k.get("tat"):
-            z.goi("PATCH", f"/api/ky-nang/{ma}", bat=False)
+def cach_lam(z: Zero) -> None:
+    rieng = thu_muc.nha(z.bo) / "cong-viec/_skill/rieng"
+    rieng.mkdir(parents=True, exist_ok=True)
+    for i, k in enumerate(KY_NANG):
+        (rieng / f"cach-{i + 1}.md").write_text(f"# {k['ten']}\n\nKhi nào: {k['khi_nao']}\n\n{k['chu']}\n", "utf-8")
 
 
 def chia_se(z: Zero, cuoc: dict) -> None:
@@ -445,12 +403,12 @@ def hoi_that(z: Zero) -> None:
 def dem(z: Zero) -> dict[str, int]:
     """Mỗi trang đang có bao nhiêu dòng, hỏi lại qua đường web."""
     xem = lambda d: z.goi("GET", d)  # noqa: E731
-    bang, ct, kn, don = xem("/api/bang-viec"), xem("/api/cua-toi"), xem("/api/ky-nang"), z.http.get("/api/don-khach", params={"loc": ""}).json()
-    return {"Trò chuyện": len(xem("/api/hoi-thoai")), "Đã cất": len(xem("/api/hoi-thoai?kho=cat")), "Thùng rác trò chuyện": len(xem("/api/hoi-thoai?kho=rac")), "Dự án": len(xem("/api/du-an")["ds"]),
-            "Việc": len(bang["viec"]), "Việc cần người": len(bang["can"]), "Việc đã xong": len(bang["xong"]), "Quy trình": len(xem("/api/quy-trinh")), "Sự kiện": len(xem("/api/su-kien")),
-            "Của tôi": sum(len(ct[k]) for k in ("viec", "hen", "thoi_quen", "xong")), "Chuyên gia": len(xem("/api/chuyen-gia")["ds"]), "Team": len(xem("/api/team")["ds"]), "Khách": len(xem("/api/khach/cuoc")["ds"]), "Đơn và lịch": len(don["ds"]),
-            "Ghi chú": xem("/api/wiki")["tong"], "Tệp": sum(1 for t in kho.cac_tep(kho.thu_muc_tep(z.bo)) if not t.name.endswith(".md")), "Tệp trong thùng rác": len(xem("/api/tep/rac")), "Trí nhớ": kho.mot(z.bo, "SELECT count(*) n FROM dieu WHERE xoa_luc=''")["n"],
-            "Bài học": len(xem("/api/bai-hoc")), "Chia sẻ": len(xem("/api/chia-se")["ds"]), "Kỹ năng": len(kn["ky_nang"]), "Code": len(xem("/api/ma-nguon")["phien"]), "Chuông": len(xem("/api/bao")["ds"])}
+    bang, ct, kn, don = xem("/api/bang-viec"), xem("/api/cua-toi"), xem("/api/cach-lam-rieng")["ds"], z.http.get("/api/don-khach", params={"loc": ""}).json()
+    return {"Trò chuyện": len(xem("/api/hoi-thoai")), "Đã cất": len(xem("/api/hoi-thoai?kho=cat")), "Thùng rác trò chuyện": len(xem("/api/hoi-thoai?kho=rac")),
+            "Việc": len(bang["viec"]), "Việc cần người": len(bang["can"]), "Việc đã xong": len(bang["xong"]), "Sự kiện": len(xem("/api/su-kien")),
+            "Của tôi": sum(len(ct[k]) for k in ("viec", "hen", "thoi_quen", "xong")), "Khách": len(xem("/api/khach/cuoc")["ds"]), "Đơn và lịch": len(don["ds"]),
+            "Tệp": sum(1 for t in kho.cac_tep(kho.thu_muc_tep(z.bo))), "Tệp trong thùng rác": len(xem("/api/tep/rac")), "Trí nhớ": kho.mot(z.bo, "SELECT count(*) n FROM dieu WHERE xoa_luc=''")["n"],
+            "Quy định": sum(len(n["dong"]) for n in xem("/api/quy-dinh")["nhom"]), "Chia sẻ": len(xem("/api/chia-se")["ds"]), "Kỹ năng": len(kn), "Code": len(xem("/api/ma-nguon")["phien"]), "Chuông": len(xem("/api/bao")["ds"])}
 
 
 def main() -> None:
@@ -478,28 +436,19 @@ def main() -> None:
     for i, (ten, tho) in enumerate(cac_tep()):
         z.len(ten, tho, gio=i * 23 % 600 + 1)
     z.goi("POST", "/api/tep/xoa", duong=["Nháp/Bảng giá cũ 2024.csv", "Nháp/Ảnh mờ.jpg", "Nháp/Ghi vội.txt"])
-    wiki(z)
-    z.goi("POST", "/api/wiki/hom-nay", chu="Máy xay kêu to, gọi anh Lực qua xem.")
-    cg = chuyen_gia(z)
-    khach(z, cg["Tư vấn khách"])  # trước khi Nhi vào chung bộ não, để chuông của Nhi không đầy tin khách
+    ghi_chu(z)
+    khach(z, nguoi_dung_sau_bot(z))  # trước khi Nhi vào chung bộ não, để chuông của Nhi không đầy tin khách
     z.goi("POST", f"/api/bo-nao/{z.bo}/nguoi", nguoi=nhi, vao=True)
-    cuoc = tro_chuyen(z, cg, nhi)
-    team(z, cg, nhi)
-    viec(z, cg)
-    quy_trinh(z, cg)
+    cuoc = tro_chuyen(z)
+    viec(z)
     su_kien(z)
     cua_toi(z)
     for i, x in enumerate(TRI_NHO):
         kho.sua(z.bo, "dieu", z.goi("POST", "/api/tri-nho", **x)["ma"], luc=luc(i * 31 + 5))
-    bai_hoc(z)
-    ky_nang(z)
+    quy_dinh(z)
+    cach_lam(z)
     chia_se(z, cuoc)
     code(z, goc)
-    het = time.time() + 20
-    while not any(c["kieu"] == "buoc" for c in z.goi("GET", "/api/bang-viec")["can"]):  # quy trình vừa chạy tới bước duyệt
-        if time.time() > het:
-            dung_lai("Quy trình chưa dừng ở bước duyệt sau 20 giây.")
-        time.sleep(0.2)
     print(f"Dựng xong dữ liệu mẫu sau {time.time() - dau:.0f} giây.", flush=True)
     if not v.nhanh:
         print("Hỏi model thật:", flush=True)

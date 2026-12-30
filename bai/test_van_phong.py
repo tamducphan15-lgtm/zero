@@ -54,32 +54,32 @@ def tep_that(khach, duong: str):
 
 
 def test_doc_excel_ban_thay_du_thu_lam_tinh_sai(nhi, don):
-    ra = lam(nhi, "doc_tep", tep=don)
+    ra = lam(nhi, "read_file", path=don)
     for co in ('"Đơn hàng"', "ô gộp A1:G1", '"Cũ": trống; ĐANG ẨN', "3\tD01\t01/11/2026\tLan\t10\t55000\tXong\t550000", "G3:G7 như G3 =D3*E3", "số ghi bằng chữ: E7",
                "dòng trùng hoàn toàn: 6 giống 5", "Zero tính", "B4 =SUM(B2:B3) ra 3850000"):
         assert co in ra, co
-    assert nhi.hoi(f'zero doc_tep {{"tep": "{don}"}}')["buoc"][0]["nhan"] == "Đọc " + don.rsplit("/", 1)[-1]
+    assert nhi.hoi(f'zero read_file {{"path": "{don}"}}')["buoc"][0]["nhan"] == "Đọc " + don.rsplit("/", 1)[-1]
 
 
 def test_tinh_tren_tep_dung_va_ham_la_thi_noi_khong_tinh_duoc(nhi, don):
-    ra = lam(nhi, "doc_tep", tep=don, tinh=['=SUMIFS(G3:G7,F3:F7,"Xong")-G6', "SUM('Chi phí'!B:B)", "=XIRR(G3:G7,B3:B7)", "=G3/0"])
+    ra = lam(nhi, "read_file", path=don, calculate=['=SUMIFS(G3:G7,F3:F7,"Xong")-G6', "SUM('Chi phí'!B:B)", "=XIRR(G3:G7,B3:B7)", "=G3/0"])
     assert f"ra {THAT}" in ra and "ra 7700000" in ra and "không tính được, hàm XIRR" in ra and "ra #DIV/0!" in ra
 
 
 def test_tep_dai_doc_tung_phan_noi_ro_con_bao_nhieu(nhi):
     dong = "\n".join(["ma;tien", *(f"0{i};{i}000" for i in range(1, 1501))])
     tep = nhi.http.post("/api/tep", files={"tep": ("dài.csv", dong.encode("utf-8-sig"))}).json()["duong_dan"]
-    ra = lam(nhi, "doc_tep", tep=tep, tinh=["=SUM(B:B)", "=COUNTA(A:A)-1"])
+    ra = lam(nhi, "read_file", path=tep, calculate=["=SUM(B:B)", "=COUNTA(A:A)-1"])
     assert f"ra {sum(range(1, 1501)) * 1000}" in ra and "ra 1500" in ra
-    dau = lam(nhi, "doc_tep", tep=tep)
+    dau = lam(nhi, "read_file", path=tep)
     assert "… còn " in kho.mot(nhi.goi("GET", "/api/toi")["bo_nao"][0]["ma"], "SELECT chu FROM tin WHERE vai='zero' ORDER BY so DESC LIMIT 1")["chu"]
     assert "2\t01\t1000" in dau  # mã có số 0 ở đầu không bị mất số 0
-    assert "1501\t01500\t1500000" in lam(nhi, "doc_tep", tep=tep, trang="csv", tu_dong=1490)
+    assert "1501\t01500\t1500000" in lam(nhi, "read_file", path=tep, page="csv", from_line=1490)
 
 
 def test_them_dong_tong_ma_phan_con_lai_cua_tep_con_nguyen(nhi, don):
     truoc = tep_that(nhi, don).read_bytes()
-    ra = lam(nhi, "ghi_bang", tep=don, viec=[{"dong": [["Tổng", None, None, None, None, None, '=SUMIFS(G3:G7,F3:F7,"Xong")-G6']], "dinh_dang": {"dam": True}},
+    ra = lam(nhi, "edit_sheet", path=don, changes=[{"dong": [["Tổng", None, None, None, None, None, '=SUMIFS(G3:G7,F3:F7,"Xong")-G6']], "dinh_dang": {"dam": True}},
                                              {"trang": "Chi phí", "o": "B2", "dong": [[900000]]}])
     assert f"8\tTổng\t\t\t\t\t\t{THAT}" in ra and "B4 =SUM(B2:B3) ra 3900000" in ra
     sau = tep_that(nhi, don).read_bytes()
@@ -96,7 +96,7 @@ def test_them_dong_tong_ma_phan_con_lai_cua_tep_con_nguyen(nhi, don):
 
 
 def test_tao_excel_moi_nhieu_trang(nhi):
-    ra = lam(nhi, "ghi_bang", tep="bao-cao/chi tiêu.xlsx", viec=[
+    ra = lam(nhi, "edit_sheet", path="bao-cao/chi tiêu.xlsx", changes=[
         {"trang": "Chi", "dong": [["Ngày", "Khoản", "Tiền"], ["2026-12-01", "Chợ", 350000], ["2026-12-02", "Điện", 850000], [None, "Tổng", "=SUM(C2;C3)"]], "dinh_dang": {"so": "#,##0"}},
         {"trang": "Tóm tắt", "dong": [["Tổng chi"], ["=Chi!C4"]]}])
     assert "Đã tạo" in ra and "2\t01/12/2026\tChợ\t350000" in ra and "2\t1200000" in ra and "Dạng số ở Chi!A1 đọc lại từ đĩa: #,##0" in ra
@@ -106,13 +106,13 @@ def test_tao_excel_moi_nhieu_trang(nhi):
 
 def test_word_tao_viet_them_va_khong_de_mat_tep_cu(nhi):
     md = "# Thông báo\n\nKính gửi **chị Lan**:\n\n- nghỉ Tết\n\n| Món | Giá |\n|---|---:|\n| Phở | 55.000 |"
-    assert "| Phở | 55.000 |" in lam(nhi, "ghi_van_ban", tep="thong-bao.docx", noi_dung=md)
-    assert "Đã có tệp" in lam(nhi, "ghi_van_ban", tep="thong-bao.docx", noi_dung="khác")
-    assert "viết thêm" in lam(nhi, "ghi_van_ban", tep="thong-bao.docx", noi_dung="Đoạn thêm", che_do="noi_tiep")
+    assert "| Phở | 55.000 |" in lam(nhi, "write_doc", path="thong-bao.docx", content=md)
+    assert "Đã có tệp" in lam(nhi, "write_doc", path="thong-bao.docx", content="khác")
+    assert "viết thêm" in lam(nhi, "write_doc", path="thong-bao.docx", content="Đoạn thêm", mode="noi_tiep")
     tl = docx.Document(str(tep_that(nhi, "thong-bao.docx")))
     assert tl.paragraphs[0].style.name == "Heading 1" and tl.tables[0].cell(1, 1).text == "55.000" and tl.paragraphs[-1].text == "Đoạn thêm"
     assert any(r.bold and r.text == "chị Lan" for p in tl.paragraphs for r in p.runs)
-    assert "# Thông báo" in lam(nhi, "doc_tep", tep="thong-bao.docx")
+    assert "# Thông báo" in lam(nhi, "read_file", path="thong-bao.docx")
 
 
 def test_doc_powerpoint(nhi):
@@ -124,14 +124,14 @@ def test_doc_powerpoint(nhi):
     tep = io.BytesIO()
     tl.save(tep)
     duong = nhi.http.post("/api/tep", files={"tep": ("k.pptx", tep.getvalue())}).json()["duong_dan"]
-    ra = lam(nhi, "doc_tep", tep=duong)
+    ra = lam(nhi, "read_file", path=duong)
     assert "## Trang chiếu 1\nKế hoạch Tết\nNghỉ từ 28\n[Ghi chú] nhớ nói chậm" in ra
 
 
 @pytest.mark.parametrize("cong_cu,ts,noi", [
-    ("doc_tep", {"tep": "../so.db"}, "ngoài thư mục làm việc"), ("ghi_bang", {"tep": "C:/Windows/x.xlsx", "viec": [{"dong": [[1]]}]}, "ngoài thư mục làm việc"),
-    ("ghi_van_ban", {"tep": "../../x.docx", "noi_dung": "x"}, "ngoài thư mục làm việc"), ("doc_tep", {"tep": "khong-co.xlsx"}, "Không có tệp khong-co.xlsx"),
-    ("ghi_bang", {"tep": "a.csv", "viec": [{"dong": [[1]]}]}, "chỉ ghi tệp .xlsx"), ("ghi_bang", {"tep": "{don}", "viec": [{"o": "C1", "dong": [["x"]]}]}, "nằm trong ô gộp A1:G1"),
-    ("doc_tep", {"tep": "{don}", "trang": "Tháng 12"}, "Các trang: Đơn hàng, Chi phí, Cũ")])
+    ("read_file", {"path": "../so.db"}, "ngoài thư mục làm việc"), ("edit_sheet", {"path": "C:/Windows/x.xlsx", "changes": [{"dong": [[1]]}]}, "ngoài thư mục làm việc"),
+    ("write_doc", {"path": "../../x.docx", "content": "x"}, "ngoài thư mục làm việc"), ("read_file", {"path": "khong-co.xlsx"}, "Không có tệp khong-co.xlsx"),
+    ("edit_sheet", {"path": "a.csv", "changes": [{"dong": [[1]]}]}, "chỉ ghi tệp .xlsx"), ("edit_sheet", {"path": "{don}", "changes": [{"o": "C1", "dong": [["x"]]}]}, "nằm trong ô gộp A1:G1"),
+    ("read_file", {"path": "{don}", "page": "Tháng 12"}, "Các trang: Đơn hàng, Chi phí, Cũ")])
 def test_khong_lam_duoc_thi_noi_ly_do(nhi, don, cong_cu, ts, noi):
-    assert noi in lam(nhi, cong_cu, **{**ts, "tep": ts["tep"].replace("{don}", don)})
+    assert noi in lam(nhi, cong_cu, **{**ts, "path": ts["path"].replace("{don}", don)})

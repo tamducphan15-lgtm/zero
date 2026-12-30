@@ -7,12 +7,11 @@ Một mảng khai được các tên sau, đều không bắt buộc:
 - CHI_CHU: tập tên công cụ chỉ lượt của Chủ mới có.
 - NHAN: {tên công cụ: (câu người đọc, trường tham số hiện kèm)}. GHI: tập tên công cụ làm đổi thứ người dùng thấy, để bước kiểm lấy làm chứng.
 - HEN: tập tên công cụ đặt một chuyện sẽ tự tới sau (nhắc hẹn, canh trang), để lời "sẽ báo" của Zero không bị coi là hứa suông.
-- loi_dan(bo_nao, nguoi): đoạn thêm vào lời dẫn hệ thống. Ít đổi giữa các câu, để bộ nhớ đệm dùng lại được.
 - dung_luot(l): lượt vừa dựng xong, trước khi chạy. Đổi được `l.cwd` (thư mục làm), `l.quyen`, `l.bien` (biến môi trường của Claude Code).
 - kem_cau(l): đoạn đi kèm riêng câu này, đứng trước câu hỏi. Chỗ này mới đặt thứ tìm theo câu hỏi.
 - truoc_giao(l): hàm async, chạy khi Claude đã viết xong, trước khi soát. Sửa được `l.chu`.
 - nhac_buoc(l): đoạn kèm ngay sau kết quả một bước, model đọc trước khi đi tiếp. Thường là trống.
-- truoc_buoc(l, ten, tham_so): ngay trước khi một công cụ ghi tệp hay lệnh máy chạy, dù máy nào đang trả lời. Tên là Write, Edit, NotebookEdit, Bash, ghi_bang, ghi_van_ban.
+- truoc_buoc(l, ten, tham_so): ngay trước khi một công cụ ghi tệp hay lệnh máy chạy, dù máy nào đang trả lời. Tên là Write, Edit, NotebookEdit, Bash, ghi_bang.
 - sau_luot(l, trang_thai): chạy ngay khi câu trả lời đã giao. Việc lâu thì tự mở việc nền.
 - doi_tep(bo_nao, cu, moi): một tệp hay thư mục vừa đổi tên hoặc chuyển chỗ trên trang.
 
@@ -34,9 +33,13 @@ def tat_ca() -> dict[str, ModuleType]:
     return {m.name: importlib.import_module(f"{__name__}.{m.name}") for m in sorted(pkgutil.iter_modules(__path__), key=lambda m: m.name)}
 
 
+DA_NGHI = {"tri_nho", "wiki", "team", "quy_trinh", "chu_dong", "kho_zero", "phieu_chot", "du_an", "lo_trinh", "ky_nang"}  # cách làm việc cũ, nay thư mục trợ lý lo: chỉ còn giữ bảng trong sổ để dữ liệu cũ không mất
+_CON = {("tri_nho", "router")}  # bot khách còn đọc trí nhớ cho tới khi nó chạy bằng lượt của thư mục trợ lý
+
+
 def gop(ten: str) -> list[tuple[str, object]]:
     """Các mảng có khai tên này, kèm thứ nó khai."""
-    return [(m, getattr(mo, ten)) for m, mo in tat_ca().items() if hasattr(mo, ten)]
+    return [(m, getattr(mo, ten)) for m, mo in tat_ca().items() if hasattr(mo, ten) and (m not in DA_NGHI or ten in ("BANG", "BANG_CHUNG") or (m, ten) in _CON)]
 
 
 @cache
@@ -82,27 +85,16 @@ async def goi(l, ten: str, a: dict) -> str:
     return await ham(l, ten, a) if inspect.iscoroutinefunction(ham) else await asyncio.to_thread(ham, l, ten, a)
 
 
-CACH_CU = {"tri_nho", "wiki", "cong_su", "ky_nang", "chu_dong", "quy_trinh", "lam_ro", "gia_moi", "tep_doi", "lo_trinh"}  # cách nhớ, học, soát cũ: lượt chạy trong thư mục trợ lý thì harness lo
-
-
-def gop_luot(ten: str, l) -> list[tuple[str, object]]:
-    return [(m, ham) for m, ham in gop(ten) if not (l.nha and m in CACH_CU)]
-
-
 def _chu(ten: str, *vao) -> str:
     """Gộp chữ của mọi mảng. Một mảng hỏng thì ghi nhật ký rồi bỏ qua, câu hỏi vẫn được trả lời."""
     from .. import nhat_ky
     ra = []
-    for m, ham in gop_luot(ten, vao[0]) if hasattr(vao[0], "nha") else gop(ten):
+    for m, ham in gop(ten):
         try:
             ra.append(ham(*vao) or "")
         except Exception:
             nhat_ky.log.exception("Mảng %s hỏng ở %s", m, ten)
     return "".join(ra)
-
-
-def loi_dan(bo_nao: str, nguoi: dict) -> str:
-    return _chu("loi_dan", bo_nao, nguoi)
 
 
 def kem_cau(l) -> str:
@@ -115,7 +107,7 @@ def dung_luot(l) -> None:
 
 async def truoc_giao(l) -> None:
     from .. import nhat_ky
-    for m, ham in gop_luot("truoc_giao", l):
+    for m, ham in gop("truoc_giao"):
         try:
             await ham(l)
         except Exception:

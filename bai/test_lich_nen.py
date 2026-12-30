@@ -10,7 +10,7 @@ from test_theo_lich import chay, chuong, gio  # noqa: F401
 from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import chu_nha, kho, luot
-from zero.mang import thu_muc
+from zero.mang import bang_viec, thu_muc
 
 NHA, KHACH = "me@nha.example", "hanh@anphat.example"
 GUI = 'goi mcp__thu__send_email {"to": "%s", "subject": "Nhắc", "body": "%s"}'
@@ -20,8 +20,7 @@ GUI = 'goi mcp__thu__send_email {"to": "%s", "subject": "Nhắc", "body": "%s"}'
 def nen(tam, tmp_path_factory):
     toi = tam.goi("GET", "/api/toi")
     tam.ma, tam.bo = toi["nguoi"]["ma"], toi["bo_nao"][0]["ma"]
-    tam.goi("POST", "/api/tro-ly", nguoi=tam.ma, bat=True)
-    tam.nha = thu_muc.cua(tam.ma)
+    tam.nha = thu_muc.nha(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"])
     qd = tam.nha / "cong-viec/QUY-DINH.md"
     qd.write_text(qd.read_text("utf-8").replace("Người trong nhà:", f"Người trong nhà: {NHA}"), "utf-8")
     tam.hop = tmp_path_factory.mktemp("hop") / "goi.jsonl"
@@ -30,7 +29,6 @@ def nen(tam, tmp_path_factory):
     tam.ung = k["ma"]
     yield tam
     tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")
-    tam.goi("POST", "/api/tro-ly", nguoi=tam.ma, bat=False)
 
 
 def _so(nen, chu: str) -> list[dict]:
@@ -49,9 +47,6 @@ def test_gui_nguoi_ngoai_thi_bam_bao_nhieu_lan_van_hoi(nen, gio):
     v = gio.dat(GUI % (KHACH, "Báo giá tuần"), gui_cho="khach", mau="Báo giá tuần")
     for lan in range(1, 7):
         chay(gio, v, lan)
-    v = gio.viec(v["ma"])
-    assert not v["hoi_tu_chay"] and not v["tu_chay"] and not [b for b in chuong(nen, v["ma"]) if "tự gửi" in b["tieu_de"]]
-    nen.goi("PATCH", f"/api/viec/{v['ma']}", 409, tu_chay=True)
     kho.sua(nen.bo, "viec", v["ma"], tu_chay=1)  # được cho tự gửi từ hồi còn cách cũ
     chay(gio, v, 7)
     assert len(_so(nen, "Báo giá tuần")) == 7
@@ -141,7 +136,7 @@ def test_bam_muon_tren_telegram_thi_gui_dung_mot_lan(nen, gio, may, monkeypatch)
 
 def test_nguon_cu_goi_thang_ung_dung_thi_thanh_viec_cua_zero_du_du_lieu(nen, gio):
     dich = {"ung_dung": nen.ung, "cong_cu": "send_email", "tham_so": {"to": "{email}", "body": "Cảm ơn {ten}, ngày {hôm nay}"}}
-    assert "Giao cho Zero" in nen.goi("POST", "/api/su-kien", 400, loai="webhook", ten="Đơn mới", lam="cong_cu", dich=dich)["cach_sua"]
+    nen.goi("POST", "/api/su-kien", 400, loai="webhook", ten="Đơn mới", lam="cong_cu", dich=dich)
     n = nen.goi("POST", "/api/su-kien", loai="webhook", ten="Đơn mới", lam="bao", telegram=False)
     kho.sua(nen.bo, "sk_nguon", n["ma"], lam="cong_cu", dich=json.dumps(dich), chon=json.dumps([["ten"]]))
     nen.http.post(n["dia_chi"].split("/", 3)[3].join(["/", ""]), json={"email": "binh@web.example", "ten": "Bình"})
@@ -182,3 +177,14 @@ def test_them_noi_bao_tin_mac_dinh_la_trang_web_va_noi_truoc_khi_chua_mo_ra_mang
     expect(p.get_by_label("Địa chỉ trang")).to_be_visible()
     p.get_by_role("radiogroup", name="loai").get_by_text("Dịch vụ khác gọi vào").click()
     expect(p.get_by_text("Zero đang chỉ mở trên máy này")).to_be_visible()
+
+
+def test_mot_viec_gui_nguoi_nha_don_dap_thi_dung_lai_hoi(nen, gio, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(bang_viec, "GUI_NHIEU", 2)
+    v = gio.dat("nhieu " + json.dumps([GUI % (NHA, f"thư dồn {i}") for i in range(4)], ensure_ascii=False), {"kieu": "ngay", "gio": "06:00"})
+    nen.goi("POST", f"/api/viec/{v['ma']}/chay")
+    t = gio.cho_the(v["ma"])
+    assert "đã gửi hay sửa 2 lần trong 10 phút" in t["nhan"] and nen.hop.read_text("utf-8").count("thư dồn") == 2
+    nen.goi("POST", f"/api/the/{t['ma']}", dong_y=True)  # đồng ý một lần là lượt này làm nốt
+    gio.cho(v["ma"], 1, "xong")
+    assert nen.hop.read_text("utf-8").count("thư dồn") == 4

@@ -13,7 +13,7 @@ from pathlib import Path
 from fastapi import APIRouter, Body, Depends, Form, UploadFile
 
 from .. import chu_nha, ghi_chu, hop_nha, kho, quyen
-from ..duong import ai, bo, can
+from ..duong import bo, can
 from ..loi import Loi
 from . import tep, thu_muc
 
@@ -25,15 +25,9 @@ TRAN = 200  # tệp mỗi phần trên một trang, mới trước
 _KHI_NAO = re.compile(r"(?im)^\W*(?:khi nào|description)[ \t]*:[ \t]*(\S.*)$")
 
 
-def _nha(n: dict = Depends(ai), b: str = Depends(bo)) -> Path | None:
-    if nha := thu_muc.nha(n["ma"], b):
-        thu_muc.giu(n["ma"])
-    return nha
-
-
-def _can(nha: Path | None = Depends(_nha)) -> Path:
-    if not nha:
-        raise Loi("Chỗ này còn theo cách cũ.", ma=404)
+def _nha(b: str = Depends(bo)) -> Path:
+    nha = thu_muc.nha(b)
+    thu_muc.giu(b)
     return nha
 
 
@@ -140,10 +134,8 @@ def _cach_lam(goc: Path, ds: list[dict]) -> list[dict]:
 
 
 @router.get("/api/mang-viec")
-def xem(duong: str = "", nha: Path | None = Depends(_nha)):
-    """None là người này còn theo cách cũ, hoặc `duong` không phải một mảng việc: trang vẽ như thư mục thường."""
-    if not nha:
-        return None
+def xem(duong: str = "", nha: Path = Depends(_nha)):
+    """None là `duong` không phải một mảng việc: trang vẽ như thư mục thường."""
     goc = kho.that(nha / "cong-viec")
     ten = _ten_cho(goc)
     if not duong:
@@ -178,7 +170,7 @@ def _ten_sach(ten: str) -> str:
 
 
 @router.post("/api/mang-viec")
-def tao(ten: str = can(), khi_nao: str = Body("", embed=True), nha: Path = Depends(_can), b: str = Depends(bo)):
+def tao(ten: str = can(), khi_nao: str = Body("", embed=True), nha: Path = Depends(_nha), b: str = Depends(bo)):
     ten, goc = _ten_sach(ten), nha / "cong-viec"
     ma = re.sub(r"[^a-z0-9]+", "-", kho.bo_dau(ten)).strip("-") or "viec"
     if not _la_mang(ma) or ma in hop_nha.CAM_GHI or tep._CAM.search(ma):  # tên thư mục mà harness hay Windows đã dùng vào việc khác
@@ -194,7 +186,7 @@ def tao(ten: str = can(), khi_nao: str = Body("", embed=True), nha: Path = Depen
 
 
 @router.patch("/api/mang-viec")
-def sua(duong: str = can(), ten: str = can(), khi_nao: str = can(), nha: Path = Depends(_can), b: str = Depends(bo)):
+def sua(duong: str = can(), ten: str = can(), khi_nao: str = can(), nha: Path = Depends(_nha), b: str = Depends(bo)):
     """Chỉ đổi dòng tên và dòng Khi nào. Thư mục trên đĩa giữ tên cũ, để mọi chỗ đang trỏ tới nó còn đúng."""
     ten, khi, goc = _ten_sach(ten), " ".join(khi_nao.split())[:200], kho.that(nha / "cong-viec")
     cac = _ten_cho(goc)
@@ -218,20 +210,18 @@ def sua(duong: str = can(), ten: str = can(), khi_nao: str = can(), nha: Path = 
 
 # ---------- cách làm riêng ----------
 @router.get("/api/cach-lam-rieng")
-def cach_lam(nha: Path | None = Depends(_nha)):
-    """Mọi cách làm riêng, theo mảng. None là còn theo cách cũ."""
-    if not nha:
-        return None
+def cach_lam(nha: Path = Depends(_nha)):
+    """Mọi cách làm riêng, theo mảng."""
     goc = kho.that(nha / "cong-viec")
     ten = _ten_cho(goc)
     ds = [{"duong": Path(m.path).relative_to(goc).as_posix(), "co": m.stat().st_size, "luc": m.stat().st_mtime} for m in kho.cac_tep(goc)
-          if m.name.lower().endswith(".md") and os.sep + "_skill" + os.sep in m.path and "luu-tru" not in m.path and kho.cua_nha(Path(m.path)) != "khoa"]
+          if m.name.lower().endswith(".md") and not tep._AN.match(m.name) and os.sep + "_skill" + os.sep in m.path and "luu-tru" not in m.path and kho.cua_nha(Path(m.path)) != "khoa"]
     ra = [{**x, "mang": next((ten[m] for m in sorted(ten, key=len, reverse=True) if x["duong"].startswith(m + "/")), "")} for x in _cach_lam(goc, ds)]
     return {"ds": sorted(ra, key=lambda x: (x["mang"], x["ten"]))}
 
 
 @router.post("/api/cach-lam-rieng/goi")
-async def nhan_goi(goi: UploadFile, ghi: bool = Form(False), nha: Path = Depends(_can), b: str = Depends(bo)):
+async def nhan_goi(goi: UploadFile, ghi: bool = Form(False), nha: Path = Depends(_nha), b: str = Depends(bo)):
     """Nhận một gói cách làm dạng zip. `ghi` tắt thì chỉ kể trong gói có gì để người xem trước."""
     from . import ky_nang  # nó nạp cả lượt chat, còn bot khách trong lượt chat thì cần tệp này
     ds = ky_nang.doc_goi(ky_nang.giai_nen(await goi.read()))
@@ -268,8 +258,8 @@ def _ghi_goi(nha: Path, b: str, ds: list[dict]) -> None:
 
 # ---------- đã gửi ----------
 @router.get("/api/da-gui")
-def da_gui(nha: Path | None = Depends(_nha), b: str = Depends(bo)):
-    """Sổ của harness: mọi việc đã ra khỏi máy, mới trước. None là còn theo cách cũ."""
+def da_gui(nha: Path = Depends(_nha), b: str = Depends(bo)):
+    """Sổ của harness: mọi việc đã ra khỏi máy, mới trước."""
     if not nha:
         return None
     from . import khach  # nó nạp cả lượt chat, còn bot khách trong lượt chat thì cần tệp này

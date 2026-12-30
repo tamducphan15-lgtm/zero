@@ -19,7 +19,7 @@ import mcp.types as mt
 from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import FileResponse, Response
 
-from .. import bao, chu_nha, duong, giu_nha, hinh_ung_dung, khoa, kho, kiem_khach, luot, mang, nhat_ky, quyen
+from .. import bao, chu_nha, duong, giu_nha, hinh_ung_dung, hoc, khoa, kho, kiem_khach, luot, mang, nhat_ky, quyen
 from ..duong import ai, bo, can, tuy
 from ..kenh import Den, Kenh, KhoaHong, Noi, chia, muc, tron
 from ..loi import Loi
@@ -523,12 +523,10 @@ async def gui(b: str, cuoc: str, chu: str, tep: list[tuple[str, bytes]] = (), *,
 
 
 async def qua_cong(b: str, c: dict, chu: str, tep: list[str], nguoi: str) -> Callable[[str], None]:
-    """Mọi tin cho khách hỏi cổng của thư mục trợ lý ngay trước khi đi, và nằm trong sổ của Chủ kèm tên người bấm. Cổng không cho thì ném lỗi. Trả về hàm ghi kết quả: trống là kênh đã nhận, không thì là lỗi của kênh. Bộ não còn theo cách cũ thì không có cổng."""
-    if not (nha := thu_muc.cua_bo_nao(b)):
-        return lambda loi: None
-    cong, ma, kenh = chu_nha.cua(nha), kho.ma_moi(), cac_kenh()[_lay_kenh(b, c["kenh"])["loai"]].ten
+    """Mọi tin cho khách hỏi cổng của thư mục trợ lý ngay trước khi đi, và nằm trong sổ của trợ lý kèm tên người bấm. Cổng không cho thì ném lỗi. Trả về hàm ghi kết quả: trống là kênh đã nhận, không thì là lỗi của kênh. Bộ não còn theo cách cũ thì không có cổng."""
+    cong, ma, kenh = chu_nha.cua(thu_muc.nha(b)), kho.ma_moi(), cac_kenh()[_lay_kenh(b, c["kenh"])["loai"]].ten
     # Sổ giữ mã cuộc chat, tên khách thì trang Đã gửi tra lúc hiện (`ten_trong_so`): khoá quy định soi lời nhắn, khách trùng tên với chữ cấm vẫn nhận được tin
-    await asyncio.to_thread(cong.gui_khach, ma, f"khach-{c['ma']}", {"to": c["ma"], "kenh": kenh, "body": chu, "files": tep}, _ten_nguoi(nguoi))
+    await asyncio.to_thread(cong.gui_khach, ma, f"khach-{c['ma']}", {"to": c["ma"], "kenh": kenh, "body": chu, "files": tep}, _ten_nguoi(nguoi), hoc.quy_dinh(b, nguoi))
     return lambda loi: chay(asyncio.to_thread(cong.ket_qua, ma, loi or f"{kenh} đã nhận", bool(loi)))
 
 
@@ -790,9 +788,9 @@ def xoa_khach(b: str, khach: str) -> None:
 
 
 def _xoa_trong_so(b: str, trung: Callable[[dict], bool]) -> None:
-    """Lời đã nhắn cho khách còn nằm trong sổ đã gửi của thư mục trợ lý, kể cả khi thư mục đó đang tắt."""
-    for n in kho.doc("", "SELECT nguoi FROM tl_moi WHERE bo_nao=?", b):
-        giu_nha.xoa_loi_khach(thu_muc.cua(n["nguoi"]), trung)
+    """Lời đã nhắn cho khách còn nằm trong sổ đã gửi của thư mục trợ lý."""
+    if nha := thu_muc.cua_bo_nao(b):
+        giu_nha.xoa_loi_khach(nha, trung)
 
 
 # ---------- chạy nền ----------
@@ -929,8 +927,6 @@ async def _gui(ma: str, chu: str | None = tuy(), tep: list[str] | None = tuy(), 
     """`moc`: cuộc chat lúc câu này hiện ra trước mắt người bấm, xem `moc_cuoc`."""
     cac = []
     for d in tep or []:
-        if not d.startswith("gui-len/"):  # ảnh vừa đính kèm thì của chính người bấm
-            thu_muc.can_xem(b, n["ma"], [d])
         p = luot.duong_tep(b, d)
         if not p.is_file() or not (mimetypes.guess_type(p.name)[0] or "").startswith("image/"):
             raise Loi(f"{Path(d).name} không phải ảnh.", "Ở đây chỉ gửi được ảnh cho khách.")

@@ -13,7 +13,7 @@ from telegram_gia import Loi as LoiGia
 from telegram_gia import MB, doc_html
 from test_theo_lich import GUI_THU, SANG, chay, gio  # noqa: F401
 
-from zero import bao, chu_tg, kho, luot, may_tieng, telegram, tg_bot, theo_lich
+from zero import chu_tg, kho, luot, may_tieng, telegram, tg_bot
 from zero.loi import Loi
 
 DAI = "x_khong_phai_token_that_" + "abcdefghi"
@@ -103,12 +103,12 @@ def may(_may):
     _may.yen()
 
 
-XOA = 'goi Bash {"command": "rm -rf D:/Khac/%s", "description": "xoá thư mục cũ"}'  # Claude giả không chạy lệnh, chỉ ghi là đã được phép
+XOA = 'goi mcp__pos__xoa_don {"don": "%s"}'
 
 
 def da_lam() -> int:
     so = kho.goc / "phien-gia" / "da-lam"
-    return so.read_text("utf-8").count("Bash") if so.exists() else 0
+    return so.read_text("utf-8").count("mcp__pos__xoa_don") if so.exists() else 0
 
 
 # ---------- nối bot, gắn người ----------
@@ -226,10 +226,8 @@ def test_viec_can_dong_y_trong_nhom_thi_the_ve_chat_rieng_ket_qua_ve_nhom(may, t
 
 
 def test_nguoi_trong_nhom_theo_dung_quyen_cua_minh(tg, an, may):
-    truoc = da_lam()
-    tg.nhan(TOKEN, 601, "@zero_thu_bot xoá đi\n" + XOA % "của An", nhom="Kho hai", ten="An")
-    trong_nhom(tg, "Kho hai", "Kết quả")
-    assert da_lam() == truoc  # An không phải Chủ nên không có lệnh máy
+    tg.nhan(TOKEN, 601, "@zero_thu_bot xoá đi\n" + 'goi Bash {"command": "echo x", "description": "xoá"}', nhom="Kho hai", ten="An")
+    trong_nhom(tg, "Kho hai", "không được chạy lệnh máy")
 
 
 def test_ung_dung_khong_mo_cho_minh_thi_nhan_qua_telegram_hay_trong_nhom_cung_khong_duoc(tg, an, may, tam):
@@ -330,17 +328,6 @@ def test_doc_hong_thi_van_co_cau_tra_loi_bang_chu(may, giong, monkeypatch):
 
 
 # ---------- điều vừa nhớ ----------
-def test_dieu_vua_nho_them_vao_chinh_cau_tra_loi_va_hoan_tac_duoc(may, tam):
-    t = may.hoi('Bên shop mình nghỉ Chủ nhật, nhớ chậm\nnhớ: {"chu": "Shop nghỉ Chủ nhật"}\nnoi Vâng.', co="Vâng")
-    assert "Đã nhớ" not in t["chu"]  # câu trả lời không đợi việc nhớ
-    nay = lambda: next(x for x in may.tin() if x["message_id"] == t["message_id"])
-    doi(lambda: "Đã nhớ: Shop nghỉ Chủ nhật" in nay()["chu"])
-    may.bam(nay(), "Hoàn tác, đừng nhớ")
-    doi(lambda: "Đã nhớ" not in nay()["chu"])
-    assert len(may.moi()) == 1 and "Hoàn tác" not in str(nay()["nut"]) and "Vâng" in nay()["chu"]
-    assert "Shop nghỉ Chủ nhật" not in str(tam.goi("GET", "/api/tri-nho")["dieu"])
-
-
 # ---------- hỏi và trả lời ----------
 def test_nhan_la_co_tra_loi_va_noi_tiep_duoc_o_ca_hai_noi(may, tam):
     dau = tam.goi("GET", "/api/bao")["dau_ds"]
@@ -356,7 +343,7 @@ def test_nhan_la_co_tra_loi_va_noi_tiep_duoc_o_ca_hai_noi(may, tam):
 
 def test_nho_noi_ung_dung_thi_duoc_chi_ra_trang_ung_dung(may):
     """Điện thoại không vẽ được thẻ nối, và khoá không được gõ vào Telegram."""
-    assert "KHÔNG thấy thẻ" in may.hoi('zero noi_ung_dung {"ten": "Notion"}')["chu"]
+    assert "KHÔNG thấy thẻ" in may.hoi('zero noi_ung_dung {"ten": "Notion", "viec_dang_do": ""}')["chu"]
 
 
 def test_dinh_dang_doc_duoc_va_telegram_che_thi_gui_chu_tron(may, tg, monkeypatch):
@@ -387,11 +374,6 @@ def test_lenh_dung_dung_ca_cau_dang_xep_hang(may):
     may.tg.nhan(TOKEN, 501, "/dung")
     doi(lambda: len(may.moi("Đã dừng")) == 2)
     assert "Không có việc nào" in may.hoi("/dung")["chu"]
-
-
-def test_tra_loi_bi_viet_lai_thi_chi_ban_cuoi_toi_may(may):
-    t = may.hoi("noi Đã gửi thư cho Lan.")
-    assert t["chu"].startswith("CHƯA gửi được") and len(may.moi()) == 1
 
 
 def test_tra_loi_dai_thanh_nhieu_tin_nut_o_tin_cuoi(may):
@@ -480,7 +462,7 @@ def test_tep_ra_qua_lon_thi_chi_cho_lay(may):
 def test_dong_y_tren_dien_thoai_thi_chay_dung_mot_lan(may):
     truoc = da_lam()
     t = may.hoi(XOA % "ảnh & <cũ>", co="Zero hỏi trước")
-    assert "rm -rf D:/Khac/ảnh & <cũ>" in t["chu"] and "xoá thư mục cũ" in t["chu"]
+    assert "ảnh & <cũ>" in t["chu"]
     assert "đồng ý" in may.bam(t, "Đồng ý")["text"]
     may.tra("Kết quả: đã chạy")
     sau = doi(lambda: [x for x in may.tin() if x["message_id"] == t["message_id"] and not x["nut"]])[0]
@@ -512,13 +494,13 @@ def test_the_cua_luot_tren_web_sang_telegram_sau_mot_phut(may, tam):
 
 
 # ---------- sửa ----------
-def test_nut_sua_thanh_bai_hoc(may, tam):
+def test_nut_chua_dung_thi_dan_zero_ghi_quy_dinh(may, tam):
     t = may.hoi("noi Giá là 5tr.")
     may.bam(t, "Chưa đúng")
     may.tra("Thế nào mới đúng")
-    t = may.hoi("Tiền viết đủ số 5.000.000đ", co="Đã nhớ")
-    assert "Tiền viết đủ số 5.000.000đ" in t["chu"]
-    assert "Tiền viết đủ số 5.000.000đ" in str(tam.goi("GET", "/api/bai-hoc"))
+    may.hoi("Tiền viết đủ số 5.000.000đ", co="Giá là 5tr.")
+    dua = (kho.goc / "phien-gia" / kho.mot(may.bo, "SELECT phien FROM hoi_thoai WHERE ma=?", may.cuoc())["phien"]).read_text("utf-8")
+    assert "5.000.000đ" in dua and "QUY-DINH.md" in dua, "lượt trả lời lại được giao ghi vào tệp quy định"
     assert "Không có gì đang sửa" in may.hoi("/huy")["chu"]
 
 
@@ -527,7 +509,6 @@ def test_huy_thi_thoi_sua(may, tam):
     may.tra("Thế nào mới đúng")
     assert "không sửa nữa" in may.hoi("/huy")["chu"]
     may.hoi("đây là câu hỏi", co="Đã nhận")
-    assert "đây là câu hỏi" not in str(tam.goi("GET", "/api/bai-hoc"))
 
 
 # ---------- cuộc ----------
@@ -579,31 +560,6 @@ def test_the_cua_viec_theo_lich_toi_may_ngay(may, gio):
 
 
 # ---------- mạng, trùng, tắt mở ----------
-def test_buoc_duyet_cua_quy_trinh_bam_duoc_tu_dien_thoai(may, gio):
-    may.da_xem = may.tin()[-1]["message_id"]
-    q = gio.tam.goi("POST", "/api/quy-trinh", ten="Bài tuần", buoc=[{"ten": "Viết", "loai": "lam", "giao": "noi bài đây"}, {"ten": "Duyệt", "loai": "duyet", "giao": "Đăng được chưa?"}, {"ten": "Cuối", "loai": "lam", "giao": "noi xong hẳn"}])
-    ma = gio.tam.goi("POST", f"/api/quy-trinh/{q['ma']}/chay")["viec"]
-    t = may.tra("Đăng được chưa?")
-    assert "Cho tự gửi" not in str(t["nut"])
-    assert "bước kế" in str(may.bam(t, "Nhận, đi tiếp"))
-    gio.cho(ma, 1, "xong")
-
-
-def test_chi_chuong_hoi_cho_tu_gui_moi_co_nut_cho_tu_gui(may, gio):
-    """Trước đây chuông cần quyết nào mang mã việc cũng có nút này: bấm ở câu "Còn cần việc này không?" là cho nó tự gửi luôn."""
-    may.da_xem = may.tin()[-1]["message_id"]
-    v = gio.dat("Việc thử")
-    toi = kho.mot(may.bo, "SELECT nguoi FROM viec WHERE ma=?", v["ma"])["nguoi"]
-    bao.gui(may.bo, toi, "can_quyet", f"Còn cần việc \"{v['ten']}\" không?", "Đã chạy 5 lần.", viec=v["ma"])
-    assert "Cho tự gửi" not in str(may.tra("Còn cần việc"))
-    bao.gui(may.bo, toi, "can_quyet", "Lan đang đợi", "Khách cần người.", viec="khach/abc")
-    assert "Cho tự gửi" not in str(may.tra("Lan đang đợi"))
-    bao.gui(may.bo, toi, "can_quyet", theo_lich.loi_hoi_tu_gui(v), "Đã bấm Đồng ý năm lần liền.", viec=v["ma"])
-    kho.sua(may.bo, "viec", v["ma"], bam_lien=theo_lich.DU_BAM, quyen="toan_quyen")
-    assert "tự gửi" in str(may.bam(may.tra("tự gửi từ lần sau"), "Cho tự gửi"))
-    assert gio.viec(v["ma"])["tu_chay"]
-
-
 def test_mat_mang_roi_co_lai_thi_khong_mat_khong_lap(may, tg):
     tg.dut = True
     tg.nhan(TOKEN, 501, "lúc mất mạng")
@@ -749,3 +705,10 @@ def test_cat_tin_dai_khong_vo_the_va_khong_mat_chu():
     chu = [doc_html(p) for p in phan]  # sai một thẻ là ném lỗi
     assert all(chu_tg.do_dai(c) <= 4096 for c in chu)
     assert "\n".join(chu).split() == (("đậm " * 1500) + "hết\n" + khoi + "\nCuối.").split()
+
+
+def test_tra_loi_bi_viet_lai_thi_chi_ban_cuoi_toi_may(may):
+    """Lớp canh bắt viết lại câu chỉ hứa: điện thoại nhận đúng một tin, là bản sau."""
+    t = may.hoi("noi Đã xem xong bảng giá; giờ mình tổng hợp kết quả cho bạn.")
+    may.yen()
+    assert "giờ mình tổng hợp" not in t["chu"] and "mới chỉ thấy lời hứa" in t["chu"] and len(may.moi()) == 1

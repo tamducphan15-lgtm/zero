@@ -4,7 +4,6 @@ import json
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
 
 import pytest
 from cryptography.hazmat.primitives import hashes, serialization
@@ -13,7 +12,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from zero import bao, kho
+from zero import bao
 from zero.mang import thong_bao_day as day
 
 
@@ -151,9 +150,9 @@ def test_the_can_bam_va_chuong(vao, nhi, hang):
     nao, nguoi = toi["bo_nao"][0]["ma"], toi["nguoi"]["ma"]
     bao.gui(nao, nguoi, "nhac", "Nhắc: uống nước", "Đứng dậy đi lại", viec="v1")
     assert may.nhan()[0] | {"nhan": ""} == {"tieu_de": "Nhắc: uống nước", "chu": "Đứng dậy đi lại", "di": "#/viec/v1", "nao": nao, "nhan": "", "giu": True}
-    ma_tin = khach.gui('zero xin_phep {"viec": "Gửi báo giá cho khách", "noi_dung": "x"}')[1]
+    ma_tin = khach.gui('goi mcp__thu__send_email {"to": "lan@vidu.vn", "subject": "Gửi báo giá", "body": "x"}')[1]
     the = may.nhan()[0]
-    assert the["tieu_de"] == "Zero đang chờ bấm Đồng ý" and "Gửi báo giá" in the["chu"]
+    assert the["tieu_de"] == "Zero đang chờ bấm Đồng ý" and "send email" in the["chu"]
     khach.nghe(ma_tin, bam=False)
     may.nhan()
     assert not hang.tin.get("nhi")  # thông báo của người này không sang máy người khác

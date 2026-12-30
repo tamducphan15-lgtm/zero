@@ -1,5 +1,5 @@
 // Khởi động: hỏi máy chủ mình là ai, dựng khung, đổi trang theo địa chỉ.
-import { h, bieu, nut, nutHinh, nutI, khoiLoi, bao, datTieuDe, conTroVao } from "./dom.js";
+import { h, bieu, nutHinh, nutI, khoiLoi, bao, datTieuDe, conTroVao } from "./dom.js";
 import { matTrung } from "./linh-vat/mat.js";
 import { lay, phien } from "./goi.js";
 import { moCua } from "./cua.js";
@@ -8,8 +8,7 @@ import { taoKhungChat } from "./khung-chat.js";
 import { trangUngDung } from "./ung-dung.js";
 import { trangViec } from "./viec.js";
 import { taoChuong } from "./chuong.js";
-import { trangBaiHoc } from "./bai-hoc.js";
-import { laMoi } from "./mang-viec.js";
+import { trangQuyDinh } from "./quy-dinh.js";
 import { trangCaiDat, trangNguoi, trangKhoi, dangXuat } from "./cai-dat.js";
 import { gop, napMang } from "./mang.js";
 import { timNhanh } from "./tim-nhanh.js";
@@ -21,8 +20,8 @@ const CO_SAN = [
   { ma: "viec", ten: "Việc", tenThe: "Mọi việc", ta: "Việc Zero làm thay anh chị: làm ngay, tới giờ, lặp lại, hay khi có chuyện xảy ra.", cach: ["Bấm Giao việc, gõ việc cần làm. Zero làm nền, xong báo ở chuông. Câu có giờ như \"7 giờ tối mỗi ngày\" thì Zero mời đặt lịch.", "Muốn có giờ thì bấm Đặt theo giờ: một lần, mỗi ngày, mỗi tuần.", "Nhắc một câu cũng được, như \"15 phút nữa nhắc tôi gọi lại cho kho\"."], bt: "viec", nhom: "lam", thu: 1, taCaCon: true, ve: trangViec },
   { ma: "cac-cuoc", ten: "Trò chuyện", ta: "Mọi cuộc trò chuyện với Zero. Tìm được cả trong lời nhắn. Cuộc đã cất và đã xoá cũng nằm ở đây.", tu: "danh sách đã cất thùng rác lịch sử", bt: "chat", trong: "tro-chuyen", an: true, timRa: true, ve: (goc) => veCacCuoc(goc) },
   { ma: "ung-dung", ten: "Ứng dụng", tenThe: "Mọi ứng dụng", ta: "Nối lịch, email, phần mềm bán hàng, bảng tính. Nối xong, hỏi câu sau là Zero dùng được.", tu: "kết nối tài khoản ngoài liên kết", taCaCon: true, bt: "ung_dung", nhom: "nang", thu: 2, ve: trangUngDung },
-  { ma: "bai-hoc", ten: "Quy định", tu: "bài học luật dặn từ nay không bao giờ", ta: "Điều anh chị đã dặn, và điều Zero rút ra khi bị sửa. Điều về anh chị thì ở Trí nhớ, cách làm sẵn cho việc lặp lại thì ở Kỹ năng.", cach: ["Khi Zero trả lời chưa đúng, bấm Chưa đúng ngay dưới câu đó.", "Viết thế nào mới đúng, ví dụ: Giá phải viết 1.250.000 đ.", "Zero trả lời lại và nhớ cho lần sau. Nói thẳng trong chat cũng được."], bt: "bai_hoc", trong: "tri-nho", thu: 10, ve: trangBaiHoc },
-  { ma: "model", ten: "Model, chi phí", tenThe: "Chọn model", tu: "tiền tốn claude chatgpt trí tuệ", ta: "Bộ máy Zero dùng để nghĩ. Đổi lúc nào cũng được, trí nhớ và tệp giữ nguyên.", bt: "model", nhom: "may", thu: 1, taCaCon: true, chiChu: true, ve: trangKhoi("model") },
+  { ma: "bai-hoc", ten: "Quy định", tu: "bài học luật dặn từ nay không bao giờ", ta: "Điều anh chị đã dặn, và điều Zero rút ra khi bị sửa. Cách làm cho việc lặp lại thì ở Kỹ năng.", cach: ["Khi Zero trả lời chưa đúng, bấm Chưa đúng ngay dưới câu đó.", "Viết thế nào mới đúng, ví dụ: Giá phải viết 1.250.000 đ.", "Zero trả lời lại và nhớ cho lần sau. Nói thẳng trong chat cũng được."], bt: "bai_hoc", trong: "tri-nho", thu: 10, ve: async (goc) => trangQuyDinh(goc, await lay("/quy-dinh")) },
+  { ma: "model", ten: "Model, chi phí", tenThe: "Chọn model", tu: "tiền tốn claude chatgpt trí tuệ", ta: "Bộ máy Zero dùng để nghĩ. Đổi lúc nào cũng được, quy định và tệp giữ nguyên.", bt: "model", nhom: "may", thu: 1, taCaCon: true, chiChu: true, ve: trangKhoi("model") },
   { ma: "cai-dat", ten: "Cài đặt", tenThe: "Chung", ta: "Màu sắc, cỡ chữ, linh vật và cách Zero báo tin.", bt: "cai_dat", nhom: "may", thu: 3, taCaCon: true, ve: trangCaiDat },
   { ma: "giong-noi", ten: "Giọng nói", ta: "Giọng Zero dùng để đọc và để nghe anh chị nói.", bt: "mic", trong: "cai-dat", thu: 10, tu: "đổi giọng đọc nghe nói", taCaCon: true, ve: trangKhoi("giong-noi") },
   { ma: "cap-nhat", ten: "Cập nhật", ta: "Xem Zero có bản mới không, kiểm trước rồi mới chuyển. Dữ liệu giữ nguyên.", tu: "phiên bản mới nâng cấp", bt: "thu_lai", trong: "cai-dat", thu: 40, taCaCon: true, chiChu: true, ve: trangKhoi("cap-nhat") },
@@ -33,12 +32,12 @@ const LA_CD = "cai-dat-chung"; // trang Cài đặt: bốn phần, liệt kê m�
 let TRANG = [], MUC = []; // TRANG: mọi trang mở được. MUC: các mục trên thanh bên, trang có `trong` thì nằm ở thẻ đầu trang mẹ
 const khai = (ma) => [...CO_SAN, ...gop.trang].find((t) => t.ma === ma), nhomCua = (t) => t.nhom || khai(t.trong)?.nhom || "cd"; // người ít quyền không có trang mẹ thì thẻ con lên thanh bên, đúng nhóm của mẹ
 const xepTrang = () => { // các nhóm theo thứ tự cố định, trong nhóm theo số thứ tự của từng trang
-  // chiCu, chiMoi: trang chỉ có ở một trong hai cách làm việc. Ở cách kia nó không hiện, địa chỉ cũ thì dẫn sang trang thay nó
-  const doi = (t) => (laMoi() ? t.chiCu : t.chiMoi) ? { ...t, an: true, timRa: false, ve: (_, con) => location.replace((laMoi() ? t.chiCu : t.chiMoi)(con)) } : laMoi() && t.cachMoi ? { ...t, cach: t.cachMoi } : t;
-  const ds = xepCho([...CO_SAN, ...gop.trang]).filter((t) => !t.chiChu || phien.toi.nguoi.la_chu).map(doi).sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50)), la = (t) => !ds.some((m) => m.ma === t.trong);
+  const ds = xepCho([...CO_SAN, ...gop.trang]).filter((t) => !t.chiChu || phien.toi.nguoi.la_chu).sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50)), la = (t) => !ds.some((m) => m.ma === t.trong);
   MUC = [{ ma: "tro-chuyen", ten: "Trò chuyện", bt: "chat", dia: "#/cac-cuoc" }, ...["lam", "cd"].flatMap((n) => ds.filter((t) => !t.an && la(t) && nhomCua(t) === n)), { ma: LA_CD, ten: "Cài đặt", bt: "cai_dat", nhom: "goc", ta: TA_CAI_DAT(), ve: trangTatCa(() => MUC.filter((t) => t.phan), () => veGhim()) }];
   TRANG = [...MUC.flatMap((m) => [m, ...ds.filter((t) => !t.an && t.trong === m.ma)]), ...ds.filter((t) => t.an)];
 };
+// Địa chỉ của trang đã bỏ, còn nằm trong lời nhắn, chuông và dấu trang cũ: dẫn sang trang thay nó
+const SANG = { "do-thi": "tep", "du-an": "tep", team: "viec", "quy-trinh": "viec", "chuyen-gia": "ky-nang", "van-phong": "ky-nang", "kho-zero": "ky-nang", "tri-nho": "bai-hoc", wiki: (con) => "tep" + (!con ? "" : /\.\w+$/.test(con) ? "/" + con : "?tim=" + con) };
 // Địa chỉ không mở được thì nói vì sao, không lẳng lặng đưa về màn chào
 const khongVao = (ma) => {
   const co = khai(ma);
@@ -79,7 +78,7 @@ function dungKhung() {
   const ghim = h("div", { class: "cac-muc" }), khoCd = h("div", { hidden: true });
   veGhim = () => { const [ngoai, trong] = [true, false].map((co) => cua("cd").filter((m) => laGhim(m.dataset.trang) === co)); ghim.replaceChildren(...ngoai); khoCd.replaceChildren(...trong); };
   veGhim();
-  const cacMuc = h("nav", { class: "cac-muc", "aria-label": "Các trang" }, cua("lam"), ghim, khoCd, ds.duAn);
+  const cacMuc = h("nav", { class: "cac-muc", "aria-label": "Các trang" }, cua("lam"), ghim, khoCd);
   // Khách chỉ có chỗ ở thanh bên khi đã nối một kênh, hay đang mở trang đó
   const mucKhach = muc[MUC.findIndex((m) => m.ma === "khach")];
   if (mucKhach) mucKhach.hidden = !phien.toi.bo_nao.find((b) => String(b.ma) === phien.boNao)?.co_khach;
@@ -223,9 +222,10 @@ function dungKhung() {
     const [, ma_, con, tin_] = location.hash.replace(/[?&]loc=[^&]*$/, "").split("/"), [tin, chuTim] = tin_?.split("?tim=") || [], ma = ma_?.split("?")[0] || "tro-chuyen"; // "#/" trơ cũng là Trò chuyện
     if (ma !== maTruoc) document.querySelectorAll("dialog[open]:not(.tim-nhanh)").forEach((d) => d.close()); // sang trang khác thì hộp thoại của trang cũ không được che trang mới. Trừ ô tìm nhanh: Ctrl K bấm ngay sau một cú đổi trang thì ô tìm mở trước khi tới dòng này, đóng nó là chữ đang gõ rơi vào ô soạn
     if (ma !== maTruoc) datThu(ma);
+    if (SANG[ma]) return location.replace("#/" + (SANG[ma].call ? SANG[ma](con) : SANG[ma]));
     maTruoc = ma; dongNgan(); // tới bằng đường nào ngăn kéo cũng không che trang mới
     const t = TRANG.find((x) => x.ma === ma) || khongVao(ma), laChat = t === TRANG[0], me = meCua(t), the = TRANG.filter((x) => !x.an && meCua(x) === me).sort((a, b) => (b.ma === me.moDau) - (a.ma === me.moDau));
-    muc.forEach((m, i) => (MUC[i] === me && !laChat && ma !== "du-an" ? m.setAttribute("aria-current", "page") : m.removeAttribute("aria-current")));
+    muc.forEach((m, i) => (MUC[i] === me && !laChat ? m.setAttribute("aria-current", "page") : m.removeAttribute("aria-current")));
     if (mucKhach && me.ma === "khach") mucKhach.hidden = false;
     if (nhomCua(me) === "cd") mucCd.setAttribute("aria-current", "page");
     meTruoc = me;
@@ -236,8 +236,8 @@ function dungKhung() {
     if (docTrang.textContent !== t.ten) docTrang.textContent = t.ten;
     datTieuDe({ trang: t.ten, muc: "" });
     const ht = laChat && con ? decodeURIComponent(con) : null;
-    h1Cuoc.hidden = ht === null; ds.chon(laChat ? ht : null); ds.trangDuAn(ma === "du-an" ? con || "moi" : null);
-    if (!laChat) { ds.cua(null); trang.dataset.ma = t.dang?.ma || me.ma; trang.dataset.me = me.ma; } else { delete trang.dataset.ma; delete trang.dataset.me; }
+    h1Cuoc.hidden = ht === null; ds.chon(laChat ? ht : null);
+    if (!laChat) { trang.dataset.ma = t.dang?.ma || me.ma; trang.dataset.me = me.ma; } else { delete trang.dataset.ma; delete trang.dataset.me; }
     if (laChat) { if (chat.el.parentNode !== trang || ht === null || chat.ma !== ht || tin) {
       trang.replaceChildren(h1Cuoc, chat.el); chat.mo(ht, { tin, chu: chuTim && decodeURIComponent(chuTim) });
       if (tin) history.replaceState(history.state, "", "#/tro-chuyen/" + con); // bấm lại đúng dòng đó ở chuông vẫn mở được

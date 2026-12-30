@@ -269,10 +269,10 @@ def test_ghim_mot_cuoc_thi_dong_truot_len_dau(p, tam):  # noqa: F811
 
 
 # ---------- trang danh sách ----------
-def test_ba_trang_cua_nguoi_moi_co_trung_mot_cau_mot_nut(trinh_duyet, dia_chi, mit):  # noqa: F811
+def test_hai_trang_cua_nguoi_moi_co_trung_mot_cau_mot_nut(trinh_duyet, dia_chi, mit):  # noqa: F811
     t = trang_cua(trinh_duyet, dia_chi, "Mít")
     t.evaluate("localStorage.removeItem('zero.bo_nao')")
-    for trang, nut, dau in (("cac-cuoc", "Cuộc mới", ".ht-ds"), ("du-an", "Dự án mới", ".kd-ds"), ("chia-se", "Chia sẻ một tệp", ".kd-ds")):
+    for trang, nut, dau in (("cac-cuoc", "Cuộc mới", ".ht-ds"), ("chia-se", "Chia sẻ một tệp", ".kd-ds")):
         t.goto("/#/" + trang)
         trong = t.locator(f".trang-cot {dau} .trong.moi")
         expect(trong.locator(".mat-trung")).to_be_visible()
@@ -293,16 +293,6 @@ def test_moi_cuoc_ten_thang_mep_voi_ten_trang(p, tam):  # noqa: F811
     dong.hover()
     nen = dong.locator("a").bounding_box()
     assert abs(nen["x"] - (h1 - 10)) <= 1  # nền rê tràn ra ngoài chữ
-
-
-def test_ho_so_chuyen_gia_moi_tieu_de_muc_mot_kieu(p, tam):  # noqa: F811
-    c = tam.goi("POST", "/api/chuyen-gia", ten="Kế toán thử", mo_ta="Sổ thu chi", vai="Làm từ số trong sổ.")
-    p.goto(f"/#/chuyen-gia/{c['ma']}")
-    muc = ["Cách làm việc", "Tài liệu riêng", "Điều đã dặn", "Điều đã nhớ"]
-    for ten in muc:
-        expect(p.get_by_role("heading", name=ten, exact=True)).to_be_visible()
-    kieu = p.evaluate("(muc) => [...document.querySelectorAll('.trang-cot :is(h2, h3)')].filter((e) => muc.includes(e.textContent)).map((e) => { const s = getComputedStyle(e); return [s.fontFamily.split(',')[0], s.fontSize, s.fontWeight].join(); })", muc)
-    assert len(kieu) == 4 and set(kieu) == {'"Source Serif 4",20px,500'}, kieu
 
 
 def test_bang_tinh_tien_co_dau_cham_ma_thi_de_nguyen(p, tam):  # noqa: F811
@@ -355,22 +345,6 @@ def test_bieu_do_nhan_cuoi_khong_cut_cot_cao_nhat_thap_nhat_co_so(p, rong):  # n
     assert {"2,1 tr", "3,2 tr"} <= set(ghi)
 
 
-def test_do_thi_o_tim_thang_mep_voi_hang_the(p):  # noqa: F811
-    p.request.put("/api/tep/len?duong=Wiki/Giờ mở cửa.md", data="7 giờ")  # Wiki trống thì đồ thị không có ô tìm
-    for rong in (1280, 1920, 390):
-        p.set_viewport_size({"width": rong, "height": 800})
-        p.goto("/#/tep")
-        p.goto("/#/do-thi")
-        expect(p.locator(".dt-tren")).to_be_visible()
-        expect(p.locator(".dt-loc button").first).to_be_visible()
-        the, tren, duoi = p.evaluate("(() => { const r = (q) => { const x = document.querySelector(q).getBoundingClientRect(); return [x.left, x.right]; }, n = document.querySelector('.the-trang'), s = getComputedStyle(n), b = r('.the-trang'); return [[document.querySelector('.the-trang a').getBoundingClientRect().left, b[1] - parseFloat(s.paddingRight)], r('.dt-tren'), r('.dt-duoi')]; })()")
-        assert duoi == tren, (rong, duoi, tren)
-        if rong == 390:
-            assert tren == [14, 376]
-        else:
-            assert abs(the[0] - tren[0]) <= 1 and abs(the[1] - tren[1]) <= 1, (rong, the, tren)
-
-
 # ---------- trang số ----------
 def test_may_nay_gop_o_nho_va_so_dung_tren_giay(p):  # noqa: F811
     gb = 1024 ** 3
@@ -410,13 +384,6 @@ def test_model_dang_dung_dung_tren_giay(p):  # noqa: F811
 
 
 # ---------- quả trứng ----------
-def test_sau_chuyen_gia_dau_khong_ai_mau_xam(p):  # noqa: F811
-    xam = p.evaluate("""async () => { const m = await import("/web/js/linh-vat/mat.js"), { MAU_LONG } = await import("/web/js/linh-vat/phang.js"); let dem = 0;
-        for (let t = 0; t < 40; t++) { const ds = [...Array(6)].map((_, i) => ({ ma: `k${t}-${i}`, ten: "Người " + i, dang: [] })); m.nhanNguoi([{ ma: "", dang: [] }, ...ds]); dem += ds.filter((c) => m.mauTrung(c.ma) === MAU_LONG.muc).length; }
-        return dem; }""")
-    assert xam == 0
-
-
 def test_trang_cho_nguoi_ngoai_mang_dau_qua_trung_canh_giua(trinh_duyet, dia_chi, tam):  # noqa: F811
     ht, ma = tam.gui("noi Kế hoạch mở quán.")
     tam.nghe(ma)
@@ -451,7 +418,7 @@ def test_linh_vat_dung_suot_o_le_cach_mep_va_khong_cham_vien_the(p, rong, cao): 
     expect(lv).to_be_visible(timeout=15_000)  # tự ra, không đợi việc nào xong
     p.wait_for_timeout(8000)
     expect(lv).to_be_visible()
-    for trang in ("viec", "khach", "du-an"):  # sang trang khác nó vẫn đứng đó, trang trống cũng vậy
+    for trang in ("viec", "khach", "tep"):  # sang trang khác nó vẫn đứng đó, trang trống cũng vậy
         p.goto("/#/" + trang)
         expect(p.locator(".trang-cot > *").first).to_be_visible()
         expect(lv).to_be_visible()
@@ -498,8 +465,8 @@ def test_ctrl_k_khop_dung_dau_dung_tren(p, tam):  # noqa: F811
     co = [i for i, x in enumerate(ten) if "giá" in x.lower()]
     khong = [i for i, x in enumerate(ten) if "gia" in x.lower() and "giá" not in x.lower()]
     assert co and khong and max(co) < min(khong), ten
-    o.fill("chuyen gia")  # gõ không dấu thì vẫn như trước
-    expect(dau).to_contain_text("Chuyên gia")
+    o.fill("quy dinh")  # gõ không dấu thì vẫn như trước
+    expect(dau).to_contain_text("Quy định")
     o.fill("khóa")  # kiểu bỏ dấu cũ và mới là một
     p.wait_for_timeout(400)
     cu = p.locator(".tn-ds button > span").all_inner_texts()
@@ -530,11 +497,10 @@ def test_ctrl_k_khung_khong_co_gian_luc_dang_go(p, tam):  # noqa: F811
 
 def test_nhan_xuong_thi_sam_hon_luc_re(p, tam):  # noqa: F811
     goc = kho.thu_muc_tep(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"])
-    (goc / "Wiki").mkdir(exist_ok=True)
-    (goc / "Wiki" / "Pha phin.md").write_text("# Pha phin\n\n20 gam.", "utf-8")
+    (goc / "Pha phin.md").write_text("# Pha phin\n\n20 gam.", "utf-8")
     tam.goi("POST", "/api/viec", ten="Ghi nhịp", loi_giao="ghi nhịp đi", kieu="lam", lich={"kieu": "ngay", "gio": "07:00"})
     nen = "(q) => { for (let e = document.querySelector(q); e && !e.matches('.kd-ds, .kd-dong, main'); e = e.parentElement) { const m = getComputedStyle(e).backgroundColor; if (m !== 'rgba(0, 0, 0, 0)') return m; } return ''; }"
-    for trang, q in (("wiki", ".wiki-ds a"), ("viec", ".kd-dong button[data-ma]:not([aria-pressed=true], [hidden])"), ("tep", ".tep-dong > li > a")):
+    for trang, q in (("viec", ".kd-dong button[data-ma]:not([aria-pressed=true], [hidden])"), ("tep", ".tep-dong > li > a")):
         p.goto("/#/" + trang)
         expect(p.locator(q).first).to_be_visible()
         o = p.locator(q).first.bounding_box()
@@ -588,26 +554,6 @@ def test_ctrl_k_hieu_cau_hai_ba_chu_nhu_loi_noi(p, tam, go, ra):  # noqa: F811
     expect(p.locator(".tn-ds [aria-selected=true] > span")).to_have_text(ra)
 
 
-def test_trang_chi_tiet_co_ten_the_va_mot_h1(p, tam):  # noqa: F811
-    goc = kho.thu_muc_tep(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"])
-    (goc / "Wiki").mkdir(exist_ok=True)
-    (goc / "Wiki" / "Ủ trà.md").write_text("# Ủ trà\n\nBảy phút.", "utf-8")
-    cg = tam.goi("POST", "/api/chuyen-gia", ten="Pha chế thử", mo_ta="Pha", vai="Pha.")["ma"]
-    da = tam.goi("POST", "/api/du-an", ten="Quán hai")["ma"]
-    team = tam.goi("POST", "/api/team", ten="Nhóm Tết", muc_dich="Tết", chuyen_gia=[cg])["ma"]
-    ht, ma = tam.gui("noi Xong.")
-    tam.nghe(ma)
-    tam.goi("PATCH", f"/api/hoi-thoai/{ht}", ten="Xếp ca tuần sau")
-    for dia, ten, trang in ((f"chuyen-gia/{cg}", "Pha chế thử", "Chuyên gia"), (f"du-an/{da}", "Quán hai", "Dự án"), (f"team/{team}", "Nhóm Tết", "Team"), ("wiki/Wiki%2F%E1%BB%A6%20tr%C3%A0.md", "Ủ trà", "Wiki")):
-        p.goto("/#/" + dia)
-        expect(p).to_have_title(re.compile(rf"^(\(\d+\) )?{ten} · {trang} · Zero$"))
-        expect(p.get_by_role("heading", level=1)).to_have_text(ten)
-    p.goto("/#/tro-chuyen/" + ht)
-    expect(p.get_by_role("heading", level=1)).to_have_text("Xếp ca tuần sau")
-    p.goto("/#/tro-chuyen")
-    expect(p.get_by_role("heading", level=1)).to_have_count(1)  # lời chào
-
-
 def test_tuong_phan_cao_van_thay_dang_chon_va_nut_chinh(trinh_duyet, dia_chi, tam):  # noqa: F811
     x = trinh_duyet.new_context(viewport={"width": 1280, "height": 800}, base_url=dia_chi, forced_colors="active")
     x.request.post("/api/dang-nhap", data={"ten": "Tâm", "mat_khau": "mat khau"})
@@ -640,14 +586,8 @@ def test_cong_tac_va_vong_nhin_o_tong_toi_du_3_1(p):  # noqa: F811
         assert cong >= 3 and vong >= 3, (mau or "cam", cong, vong)
 
 
-def test_dien_thoai_ten_team_va_nut_xep_cot_du_44px(trinh_duyet, dia_chi, tam):  # noqa: F811
-    cg = tam.goi("POST", "/api/chuyen-gia", ten="Chạm thử", mo_ta="Chạm", vai="Chạm.")["ma"]
-    tam.goi("POST", "/api/team", ten="Nhóm chạm", muc_dich="Chạm", chuyen_gia=[cg])
+def test_dien_thoai_nut_xep_cot_du_44px(trinh_duyet, dia_chi, tam):  # noqa: F811
     t = trang_cua(trinh_duyet, dia_chi, "Tâm", 390, 844, is_mobile=True, has_touch=True)
-    t.goto("/#/team")
-    o = t.locator(".cg-mo", has_text="Nhóm chạm")
-    expect(o).to_be_visible()
-    assert o.bounding_box()["height"] >= 44
     ht, ma = tam.gui("khoi " + json.dumps("| Món | Giá |\n|---|---:|\n| Sữa | 12.000 |\n| Trà | 9.000 |\n| Hạt | 7.000 |"))
     tam.nghe(ma)
     t.goto("/#/tro-chuyen/" + ht)
@@ -665,3 +605,14 @@ def test_ngan_keo_dien_thoai_cac_muc_xep_mot_cot_thang_hang(dia_chi, trinh_duyet
     assert len(o) >= 4 and len({x["chu"] for x in o}) == 1, o
     assert [x["y"] for x in o] == sorted({x["y"] for x in o}), o
     t.context.close()
+
+
+def test_ten_the_va_mot_h1_o_cuoc_tro_chuyen(p, tam):  # noqa: F811
+    ht, ma = tam.gui("noi Xong.")
+    tam.nghe(ma)
+    tam.goi("PATCH", f"/api/hoi-thoai/{ht}", ten="Xếp ca tuần sau")
+    p.goto("/#/tro-chuyen/" + ht)
+    expect(p).to_have_title(re.compile(r"^(\(\d+\) )?Xếp ca tuần sau · Zero$"))
+    expect(p.get_by_role("heading", level=1)).to_have_text("Xếp ca tuần sau")
+    p.goto("/#/tro-chuyen")
+    expect(p.get_by_role("heading", level=1)).to_have_count(1)  # lời chào

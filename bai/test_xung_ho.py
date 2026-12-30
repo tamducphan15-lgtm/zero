@@ -20,7 +20,6 @@ DE_NGUYEN = {
     "web/manifest.json": (1, "lúc cài, chưa biết là ai"),
     "web/js/goi-y.js": (3, "câu hỏi cách gọi, chỉ hỏi người chưa chọn, và phép so với mặc định"),
     "web/js/cai-dat.js": (4, "ô chọn cách gọi: từ khoá tìm, chữ mờ, và lời nói để trống thì ra gì"),
-    "web/js/chay-buoc.js": (1, "nhãn ở hằng số, thay lúc vẽ"),
     "web/js/tep/xem.js": (2, "nhãn ở hằng số, thay lúc vẽ"),
     "web/js/chinh.js": (1, "câu ở trang chỉ Chủ mở được, thay lúc vẽ"),
     "zero/mang/kenh_web.py": (2, "nói với khách của tiệm"),
@@ -62,16 +61,11 @@ def dat_goi(tam):
 
 I = "Trang này để làm gì"  # noqa: E741
 NOI = [  # (trang, chữ phải thấy, có mở nút (i) không)
-    ("bo-nao", "Chỉ {x} hỏi chéo được", False),
     ("viec", "Việc Zero làm thay {x}: làm ngay", True),
     ("cua-toi", "Việc {x} tự làm, lịch hẹn", True),
-    ("tri-nho", "Điều Zero tự nhớ khi {x} nói ra", True),
-    ("bai-hoc", "và điều Zero rút ra khi bị sửa. Điều về {x} thì ở Trí nhớ", True),
-    ("team", "có người kiểm riêng, {x} nhận kết quả", True),
-    ("quy-trinh", "thì dừng chờ {x}.", True),
+    ("bai-hoc", "Điều {x} đã dặn", True),
     ("su-kien", "Zero tự làm việc {x} dặn sẵn", True),
-    ("ky-nang", "kèm một bản mẫu {x} ưng ý", True),
-    ("tep", "Điều về {x} thì cứ nói trong trò chuyện", True),
+    ("ky-nang", "kể cho Zero cách {x} vẫn làm", True),
     ("nguoi", "mật khẩu của {x}, và những máy", True),
     ("cai-dat", "là tên {x} gọi khi trò chuyện", False),
 ]
@@ -109,26 +103,11 @@ def test_loi_may_chu_goi_dung_cach_da_chon(tam, nhi, dat_goi, goi):
     hoa = x[0].upper() + x[1:]
     la = nhi.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     assert tam.http.get("/api/viec", headers={"x-bo-nao": la}).json()["loi"] == f"{hoa} không ở trong bộ não này."
-    assert tam.goi("GET", "/api/du-an/khong-co", ma=404)["loi"] == f"Không có dự án này, hoặc {x} chưa được mời."
-    assert tam.goi("GET", "/api/van-phong")[0]["mo_ta"] == f"Trợ lý của {x}"
     _, ma = tam.gui('goi mcp__pos__xoa_don {"don": "7"}')
     with tam.http.stream("GET", f"/api/tin/{ma}/dong?tu=1") as r:
         next(d for d in r.iter_lines() if json.loads(d)["kieu"] == "the")
     assert tam.goi("GET", "/api/linh-vat")["buoc"] == f"Đợi {x} bấm"
     tam.nghe(ma, bam=False)
-
-
-def test_loi_moi_goi_theo_nguoi_duoc_moi_khong_theo_nguoi_moi(tam, nhi, dat_goi):
-    dat_goi("anh")
-    nhi.goi("PUT", "/api/toi", goi="chị")
-    try:
-        bo, n = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], nhi.goi("GET", "/api/toi")["nguoi"]["ma"]
-        tam.goi("POST", f"/api/bo-nao/{bo}/nguoi", nguoi=n, vao=True)
-        tam.goi("POST", "/api/du-an", ten="Tết", nguoi=[n])
-        assert nhi.http.get("/api/bao", headers={"x-bo-nao": bo}).json()["ds"][0]["tieu_de"] == "Tâm mời chị vào dự án Tết"
-    finally:
-        nhi.goi("PUT", "/api/toi", goi="")
-        tam.goi("POST", f"/api/bo-nao/{bo}/nguoi", nguoi=n, vao=False)
 
 
 CACH_GOI = [  # (gõ vào, Zero gọi là, tự xưng, gọi kèm tên ở lời chào)

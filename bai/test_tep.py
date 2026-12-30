@@ -71,7 +71,7 @@ def test_tao_doi_ten_chuyen_cho_va_cac_ban_truoc_di_theo(tam, o):
     [ve] = goi(tam, "POST", "/api/tep/chuyen", duong=[moi], toi=f"{a}/Sổ tay")["duong"]
     [ve_thu_muc] = [goi(tam, "POST", "/api/tep/doi-ten", duong=f"{a}/Sổ tay", ten="Sổ cũ")["duong"]]
     assert ve == f"{a}/Sổ tay/Ý tưởng.md" and mo(tam, f"{ve_thu_muc}/Ý tưởng.md")["chu"] == "hai"
-    assert ban(tam, f"{ve_thu_muc}/Ý tưởng.md") and not ban(tam, ve)
+    assert ban(tam, f"{ve_thu_muc}/Ý tưởng.md")
 
 
 @pytest.mark.parametrize("ten", ["a/b", "con", "nul.txt", "a:b", "hỏi?", "chấm.", ""])
@@ -234,7 +234,7 @@ def test_tai_ca_thu_muc_vao_bo_nao_moi_giu_gio_sua_va_doc_duoc_ngay(tam):
         assert tam.http.put("/api/tep/len", params={"duong": duong, "luc": luc}, content="Giao vải sáng thứ Ba.".encode(), headers=dau).status_code == 200
     goc = kho.thu_muc_tep(moi)
     assert int((goc / "Ghi chú/Xưởng may.md").stat().st_mtime) == 1_700_000_000 and (goc / "Ghi chú/tương lai.md").stat().st_mtime < time.time() + 5
-    assert "Xưởng may" in str(tam.http.get("/api/wiki", params={"q": "xuong may"}, headers=dau).json()["ds"])
+    assert "Xưởng may" in tam.http.get("/api/tep/tim", params={"q": "xuong may"}, headers=dau).text
     tam.goi("DELETE", f"/api/bo-nao/{moi}")
 
 
@@ -281,26 +281,21 @@ def _pdf(*trang: str | None) -> bytes:
     return ra + (f"xref\n0 {len(vat) + 1}\n0000000000 65535 f \n" + "".join(f"{c:010d} 00000 n \n" for c in cho) + f"trailer<</Size {len(vat) + 1}/Root 1 0 R>>\nstartxref\n{len(ra)}\n%%EOF").encode()
 
 
-def test_zero_tim_trong_moi_tep_ke_ca_pdf(tam, o):
+def test_tim_trong_pdf_va_zero_doc_duoc_pdf(tam, o):
     (o / "hop-dong.pdf").write_bytes(_pdf("Dieu khoan chung", "Phi gui xe 1.200.000 moi thang", None))
     (o / "quet.pdf").write_bytes(_pdf(None))
     (o / "hong.pdf").write_bytes(b"%PDF-1.4 cut")
     d = docx.Document()
     d.add_paragraph("Biên bản: khách xin giảm phí thuê kho")
     d.save(o / "bb.docx")
-    tim_ = lambda tu: tam.hoi("zero tim_trong_tep " + json.dumps({"tu_khoa": tu}))["chu"]
-    dau = tim_("phí gửi xe hằng tháng")
-    assert f"[{o.name}/hop-dong.pdf, trang 2, sửa " in dau and "1.200.000" in dau and "bb.docx" not in dau
-    assert f"[{o.name}/bb.docx, sửa " in tim_("giam phi kho") and "(khớp ở tên tệp)" in tim_("quet")
-    assert "Không tệp nào" in tim_("phuong tien van chuyen")
     assert _tim(tam, "gui xe", "chu") == [f"{o.name}/hop-dong.pdf"]
-    doc = lambda ten: tam.hoi("zero doc_tep " + json.dumps({"tep": f"{o.name}/{ten}"}))["chu"]
+    doc = lambda ten: tam.hoi("zero read_file " + json.dumps({"path": f"{o.name}/{ten}"}))["chu"]
     assert "[Trang 2]\nPhi gui xe" in doc("hop-dong.pdf") and "[Trang 3] chỉ có ảnh" in doc("hop-dong.pdf")
     assert "chỉ có ảnh chụp (1 trang)" in doc("quet.pdf") and "hỏng hoặc có mật khẩu" in doc("hong.pdf")
     from zero import doc_vp
     ds = doc_vp.nhin_pdf(o / "hop-dong.pdf", "2-3")
     assert [chu for chu, _ in ds] == ["Trang 2 trên 3.", "Trang 3 trên 3."] and Image.open(io.BytesIO(ds[0][1])).size == (1125, 1500)
-    nhin = lambda trang: tam.hoi("zero doc_tep " + json.dumps({"tep": f"{o.name}/hop-dong.pdf", "trang": trang}))["chu"]
+    nhin = lambda trang: tam.hoi("zero read_file " + json.dumps({"path": f"{o.name}/hop-dong.pdf", "page": trang}))["chu"]
     assert "Trang 3 trên 3." in nhin("3") and "không có trang 4" in nhin("4")
 
 
@@ -438,7 +433,7 @@ def test_zero_ghi_de_trong_luot_thi_hoan_tac_duoc(tam, o):
     x.add_paragraph("bản của tôi")
     x.save(o / "tin.docx")
     cu = (o / "tin.docx").read_bytes()
-    lenh = "zero ghi_van_ban " + json.dumps({"tep": d, "noi_dung": "bản của Zero", "che_do": "thay"}, ensure_ascii=False)
+    lenh = "zero write_doc " + json.dumps({"path": d, "content": "bản của Zero", "mode": "thay"}, ensure_ascii=False)
     tin = tam.hoi(lenh)
     if (o / "tin.docx").read_bytes() == cu:
         pytest.fail(tin["chu"])
@@ -481,22 +476,6 @@ def test_sua_nhieu_lan_trong_mot_luot_thi_hoan_tac_ve_truoc_ca_luot(tam, nao, o)
     finally:
         del luot.dang_chay["thu-tep"]
     [k] = l.vet["mang"]["tep"]
-    goi(tam, "POST", f"/api/tep/ban/{k['ban']}/lay-lai")
-    assert p.read_text("utf-8") == "cũ"
-
-
-def test_chatgpt_tra_loi_thay_thi_van_hoan_tac_duoc(tam, o, so):  # noqa: F811
-    p = o / "a.txt"
-    p.write_text("cũ", "utf-8")
-    model.bao_nghi("", dong_co.Chon(), dong_co.TamNghi("hết lượt"))
-    try:
-        ghi = f"goi Write {json.dumps({'file_path': str(p), 'content': 'của ChatGPT'}, ensure_ascii=False)}"
-        [k] = tam.hoi(ghi)["mang"]["tep"]
-        chay = tam.hoi('goi Bash ' + json.dumps({"command": f"rm '{p.as_posix()}'", "description": "Dọn"}, ensure_ascii=False))["mang"]["tep"]
-    finally:
-        model._nghi.clear()
-    assert not p.exists() and [x["duong"] for x in chay] == [k["duong"]]
-    assert goi(tam, "POST", "/api/tep/lay-lai", ma=[chay[0]["rac"]]) and p.read_text("utf-8") == "của ChatGPT"
     goi(tam, "POST", f"/api/tep/ban/{k['ban']}/lay-lai")
     assert p.read_text("utf-8") == "cũ"
 
@@ -573,3 +552,18 @@ def test_mo_excel_vao_dung_trang_vua_ghi_va_trang_co_bieu_do(tam, o):
     b.add_chart(hinh, "D2")
     wb.save(o / "so.xlsx")
     assert dau("so.xlsx") == "Theo món"
+
+
+def test_chatgpt_tra_loi_thay_thi_van_hoan_tac_duoc(tam, o, so):  # noqa: F811
+    p = o / "a.txt"
+    p.write_text("cũ", "utf-8")
+    model.bao_nghi("", dong_co.Chon(), dong_co.TamNghi("hết lượt"))
+    try:
+        [k] = tam.hoi('goi write_file ' + json.dumps({"path": f"{o.name}/a.txt", "content": "của ChatGPT"}))["mang"]["tep"]
+        [x] = tam.hoi("goi delete_file " + json.dumps({"path": f"{o.name}/a.txt"}))["mang"]["tep"]
+    finally:
+        model._nghi.clear()
+    assert not p.exists() and x["duong"] == k["duong"]
+    assert goi(tam, "POST", "/api/tep/lay-lai", ma=[x["rac"]]) and p.read_text("utf-8") == "của ChatGPT"
+    goi(tam, "POST", f"/api/tep/ban/{k['ban']}/lay-lai")
+    assert p.read_text("utf-8") == "cũ"

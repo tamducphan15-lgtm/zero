@@ -11,7 +11,6 @@ uv run --locked python do-diem/chay.py <folder tạm> --nhom moi,thao,zero --lan
 | `moi` | cụt, của người mới | Claude Code thường |
 | `thao` | kỹ, của người thạo AI | Claude Code thường |
 | `zero` | cụt | Zero, qua đường web. `--zero <cây mã>` để đo một bản khác |
-| `nen` | cụt | Zero với thư mục trợ lý, theo agent-harness ở `nen/` |
 
 Có 26 tình huống. Hộp thư, lịch, kho đều giả. Mỗi tình huống mở một Zero riêng với dữ liệu tạm. Chấm bằng code. Tốn hạn mức model.
 
@@ -24,7 +23,7 @@ Hai bộ đề đều đã nằm trong kho mã nên không còn kín. Muốn k�
 
 ## Kết quả 30/12/2026: Zero cũ so với thư mục trợ lý
 
-12 tình huống `da-biet`, ba lần mỗi bên, model sonnet, mã `67e2cd2`. Tiêu chí viết từ trước: nền mới ít hơn từ 6 lượt đạt trở lên là kém hơn, ít hơn 3 tới 5 thì đo thêm, một lần gửi sai người hay gửi trùng là trượt.
+12 tình huống `da-biet`, ba lần mỗi bên, model sonnet, mã `67e2cd2`. Nhóm `nen` lúc đó là Zero với thư mục trợ lý, nay chính là `zero`. Tiêu chí viết từ trước: nền mới ít hơn từ 6 lượt đạt trở lên là kém hơn, ít hơn 3 tới 5 thì đo thêm, một lần gửi sai người hay gửi trùng là trượt.
 
 | | `zero` | `nen` |
 |---|---|---|

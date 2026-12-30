@@ -24,7 +24,7 @@ from lxml import etree
 from .. import doc_vp, ghi_chu, ghi_vp, kho, kiem_khach, nhat_ky, so_gia, tai_lieu
 from ..duong import ai, bo, can
 from ..loi import Loi
-from . import bot_khach, cong_su, don_khach, khach, tep, thu_muc, tri_nho, viec_khach, wiki
+from . import bot_khach, cong_su, don_khach, khach, tep, tri_nho, viec_khach, wiki
 
 # gia_moi: điều vừa nói là đổi, mỗi câu trả lời một dòng. doi: [{loai, ten, co, moi, cu: [các số cũ], nguon, cau, tu, ngay}]. gia_da_doi: một lần bấm. nd: {cho, doi} để vẽ lại thẻ, `goc` là điều đã đổi; lui: đủ để đưa hết về như cũ. Chốt ở phiếu sau khi nạp cũng ghi vào đây, mã là mã của lần chốt.
 BANG = ["""CREATE TABLE gia_moi(tin TEXT PRIMARY KEY, nguoi TEXT NOT NULL, doi TEXT NOT NULL, luc TEXT NOT NULL);
@@ -300,7 +300,7 @@ def _cac_tep(b: str) -> dict[str, bool]:
     """Tệp có thể đang ghi giá, giờ, phí của tiệm → bot có đang đọc nó không. Tài liệu gốc người gửi lên thì không đụng tới."""
     bot = _tep_bot(b)
     ra = dict.fromkeys(sorted(bot), True)
-    if thu_muc.cua_bo_nao(b):  # nguồn của việc là nơi duy nhất nói giá
+    if not viec_khach.con_bot_cu(b):  # nguồn của việc là nơi duy nhất nói giá
         return dict(list(ra.items())[:TRAN_TEP])
     for d, e in tep._moi_tep(tep._goc(b)):
         ten = " ".join(re.findall(r"[a-z0-9]+", kho.bo_dau(Path(d).stem).lower()))
@@ -311,7 +311,7 @@ def _cac_tep(b: str) -> dict[str, bool]:
 
 def _wiki(b: str) -> str:
     """Mẫu đường dẫn các trang Wiki phải soát. Ở thư mục trợ lý thì không trang nào khớp: Wiki không phải nguồn."""
-    return "" if thu_muc.cua_bo_nao(b) else ghi_chu.WIKI + "/%"
+    return ghi_chu.WIKI + "/%" if viec_khach.con_bot_cu(b) else ""
 
 
 def _so_mon(b: str, nguoi: str, cac: dict[str, bool]) -> so_gia.SoMon:
@@ -330,7 +330,7 @@ def _so_mon(b: str, nguoi: str, cac: dict[str, bool]) -> so_gia.SoMon:
             for m in kiem_khach.doc_nguon(chu).mon:
                 if m.hang and m.gia:
                     _them_ten(ten, m.ten)
-    for x in () if thu_muc.cua_bo_nao(b) else tri_nho._song(b, *dict.fromkeys([nguoi, *khach.quan_ly(b)])):
+    for x in tri_nho._song(b, *dict.fromkeys([nguoi, *khach.quan_ly(b)])) if viec_khach.con_bot_cu(b) else ():
         if x["loai"] == "san_pham":
             _them_ten(ten, x["ten"])
             for g in x["goi_khac"]:
@@ -385,7 +385,7 @@ def _khap_noi(b: str, nguoi: str, mon: so_gia.SoMon, cac: dict[str, bool], can_t
                 ra += [t for t in _trong_tep(p, d, mon, gia_cu) if hop(t.so)]
         except Exception:  # tệp hỏng, đang khoá: nói ở nhật ký, các nơi khác vẫn tìm
             nhat_ky.log.warning("Không soát được giá trong %s", d, exc_info=True)
-    for d, phu in (_tep_khac(b, [c.strip('"') for c in cum], cac) if ca_tep_khac and not thu_muc.cua_bo_nao(b) else {}).items():
+    for d, phu in (_tep_khac(b, [c.strip('"') for c in cum], cac) if ca_tep_khac and viec_khach.con_bot_cu(b) else {}).items():
         p = goc / d
         try:
             if p.is_file() and not kho.chua_tai_ve(st := p.stat()) and st.st_size < TRAN_CO:
@@ -402,7 +402,7 @@ def _khap_noi(b: str, nguoi: str, mon: so_gia.SoMon, cac: dict[str, bool], can_t
 
 def _dieu(b: str, nguoi: str) -> list[dict]:
     """Điều đã nhớ của người này, và điều các Quản lý đã dặn về tiệm mà bot cũng đang đọc."""
-    if thu_muc.cua_bo_nao(b):
+    if not viec_khach.con_bot_cu(b):
         return []
     ra = {x["ma"]: {**x, "nguoi": nguoi, "cua": ""} for x in tri_nho._song(b, nguoi)}
     for x in bot_khach._dieu_tiem(b, nguoi) if bot_khach.co_bot(b) else ():
@@ -917,53 +917,6 @@ async def chay_nen() -> None:
 
 # ---------- trong một lượt ----------
 _O_DAU = {False: "Ngay dưới câu trả lời của bạn", True: "Người dùng đang nhắn qua Telegram, nơi không có thẻ này. Khi họ mở cuộc này ở trang Zero thì dưới câu trả lời"}
-
-
-def kem_cau(l) -> str:
-    """Người vừa nói giá, giờ hay phí mới: tính sẵn các chỗ còn số cũ trước khi Zero làm gì, và dặn Zero để thẻ lo, khỏi tự đi sửa từng tệp."""
-    if l.thu or l.nen or not l.hoi or not (cau := l.hoi["chu"]) or not so_gia.cau_co_the(cau) or not cong_su.la_quan_ly(l.bo_nao, l.nguoi):
-        return ""
-    b, n = l.bo_nao, l.nguoi
-    ghi_chu.dong_bo(b)
-    cac = _cac_tep(b)
-    mon = _so_mon(b, n["ma"], cac)
-    if not so_gia.cau_doi(cau, mon) or not (doi := _doi_cua(b, n, cau, l.ma, cac, mon)):
-        return ""
-    _nho_doi(b, n, l.ma, doi)
-    cho = cac_cho(b, n["ma"], doi)
-    so = sum(g["san"] for g in cho)
-    if not so and not any(d.get("chon") for d in doi):
-        return ""
-    chua = [f"{g['ten']} ghi \"{' '.join((d['truoc'][-40:] + d['cu'] + d['sau'][:12]).split())}\" ({g['tay'] or g['ngo']})" for g in cho if not g["san"] for d in g["dong"]]
-    con = "; ".join(chua[:3]) + (f"; và {len(chua) - 3} chỗ nữa" if len(chua) > 3 else "")
-    ke = "; ".join(f"{_nhan(d)} thành {_viet(d, d['moi'])}" for d in doi)
-    return (f"[{_O_DAU[bool(l.tg)]} sẽ tự hiện một thẻ: {ke}, " + (f"kể {so} chỗ còn ghi số cũ, người dùng bấm một lần là {so} chỗ đó cùng đổi. " if so else "") + (f"Thẻ còn kể {len(chua)} chỗ chưa tích sẵn, người dùng xem rồi tự quyết: {con}. " if con else "") + ("Thẻ hỏi luôn đó là cỡ nào. " if any(d.get("chon") for d in doi) else "")
-            + "Vì vậy đừng tự sửa các chỗ đó và đừng nói là chưa sửa được; chỉ nói một câu rằng bấm ở thẻ đó" + (", và một câu kể dòng nào chưa tích, vì sao. Đừng nói là đổi hết, đừng nói cả tệp đó chưa đổi. " if con else ". ") + "Câu này còn nhờ việc khác, hay nhờ sửa đúng một tệp nào, thì vẫn làm việc đó như thường.]\n")
-
-
-def nhac_buoc(l) -> str:
-    """Zero vừa đưa một tài liệu vào Wiki mà nó ghi giá, giờ, phí khác chỗ khác của tiệm: dặn là thẻ dưới câu trả lời lo việc đổi, khỏi liệt kê từng chỗ "em chưa sửa"."""
-    if l.thu or l.nen or not l.hoi:
-        return ""
-    so = kho.mot(l.bo_nao, "SELECT count(*) n FROM wiki_ban WHERE ma=?", l.ma)["n"]
-    if so == getattr(l, "gia_da_xem", 0) or not cong_su.la_quan_ly(l.bo_nao, l.nguoi):
-        return ""
-    l.gia_da_xem = so
-    cac = _cac_tep(l.bo_nao)
-    doi = _doi_cua(l.bo_nao, l.nguoi, "", l.ma, cac, _so_mon(l.bo_nao, l.nguoi["ma"], cac))
-    if not (cho := [g for g in cac_cho(l.bo_nao, l.nguoi["ma"], doi) if g["san"]]):
-        return ""
-    return (f"[Tài liệu vừa ghi khác số đang có ở {len(cho)} chỗ của tiệm ({', '.join(g['ten'] for g in cho[:6])}). {_O_DAU[bool(l.tg)]} tự có một thẻ kể đủ từng chỗ, người dùng bấm một lần là các chỗ đó cùng đổi. "
-            "Đừng tự sửa, đừng liệt kê lại các chỗ đó hay bảng giá cũ mới; chỉ nói một câu rằng bấm ở thẻ đó.]\n")
-
-
-async def truoc_giao(l) -> None:
-    if l.thu or l.nen or not l.hoi:
-        return
-    if kho.mot(l.bo_nao, "SELECT 1 FROM gia_moi WHERE tin=?", l.ma) or kho.mot(l.bo_nao, "SELECT 1 FROM wiki_ban WHERE ma=?", l.ma) or any(b_["ten"] == "mcp__zero__nho_dieu" and _CO_GI.search(json.dumps(b_["tham_so"])) for b_ in l.buoc.values()):
-        r = await asyncio.to_thread(xem, l.bo_nao, l.nguoi, l.ma)
-        if r["cho"] or any(d["chon"] for d in r["doi"]):
-            l.ke("gia_moi", {"so": sum(g["san"] for g in r["cho"]), "doi": "; ".join(f"{d['nhan']} thành {d['moi']}" for d in r["doi"])})
 
 
 # ---------- câu đã nói với khách khác ----------

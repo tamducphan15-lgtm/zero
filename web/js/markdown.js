@@ -50,12 +50,13 @@ function trongDong(chu) {
   return ra;
 }
 
-// Máy chủ tìm ghi chú theo tên, tên gọi khác hay đường dẫn; chưa có thì trang đó mời tạo.
-export const noiWiki = (ten, nhan) => phien.chung ? h("span", {}, nhan || ten) : h("a", { class: "noi-wiki", href: "#/wiki/" + encodeURIComponent(ten.replace(/#.*/, "") || ten), "data-ten": ten }, nguon_ && bieu("wiki", 12), nhan || ten.replace(/#\^?/, ", "));
+// [[tên]] trong ghi chú cũ: mở trang Tài liệu, tìm sẵn tên đó
+export const noiWiki = (ten, nhan) => phien.chung ? h("span", {}, nhan || ten) : h("a", { class: "noi-wiki", href: "#/tep?tim=" + encodeURIComponent(ten.replace(/#.*/, "") || ten), "data-ten": ten }, nguon_ && bieu("wiki", 12), nhan || ten.replace(/#\^?/, ", "));
 
 function anhTheoTen(ten) { // chỉ ghi tên ảnh, không ghi nó nằm ở đâu
   const o = h("span", {});
-  lay("/wiki/tep?ten=" + encodeURIComponent(ten)).then(({ duong }) => o.replaceWith(anhTep(duong)), () => { o.className = "nho"; o.textContent = `Không mở được ảnh ${tenTep(ten)}`; });
+  const tim = phien.chung ? lay("/wiki/tep?ten=" + encodeURIComponent(ten)) : lay("/tep/tim?q=" + encodeURIComponent(tenTep(ten))).then((r) => r.thay.find((t) => tenTep(t.duong).toLowerCase() === tenTep(ten).toLowerCase()));
+  tim.then(({ duong }) => o.replaceWith(anhTep(duong))).catch(() => { o.className = "nho"; o.textContent = `Không mở được ảnh ${tenTep(ten)}`; });
   return o;
 }
 

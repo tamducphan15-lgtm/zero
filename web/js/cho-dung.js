@@ -6,13 +6,13 @@ import { anh, goiDung } from "./xung-ho.js";
 // nhom "lam": bày trên thanh bên. trong: là một thẻ ở đầu trang đó. phan: phần nào của Cài đặt
 const CHO = {
   viec: { nhom: "lam", thu: 1 }, "cua-toi": { trong: "viec", thu: 2 },
-  tep: { nhom: "lam", thu: 3, ten: "Tài liệu", tenThe: "Tệp", tenTim: "Tệp", tu: "tài liệu file excel word pdf ảnh thư mục" }, wiki: { trong: "tep", thu: 1, tenThe: "Wiki", moDau: undefined }, "do-thi": { trong: "tep", thu: 4 }, "chia-se": { trong: "tep", thu: 5 },
+  tep: { nhom: "lam", thu: 3, ten: "Tài liệu", tenThe: "Tệp", tenTim: "Tệp", tu: "tài liệu file excel word pdf ảnh thư mục" }, "chia-se": { trong: "tep", thu: 5 },
   khach: { nhom: "lam", thu: 5 },
   "cac-cuoc": { an: true, timRa: true },
   "ung-dung": { phan: "lam-gi", thu: 1 },
-  "tri-nho": { phan: "nho-gi", thu: 1 },
+  "bai-hoc": { phan: "nho-gi", thu: 1 },
   "cai-dat": { phan: "cua-toi", thu: 1, ten: "Giao diện và báo tin", tenThe: "Giao diện" }, nguoi: { phan: "cua-toi", thu: 2 },
-  "chuyen-gia": { thu: 1 }, "ky-nang": { thu: 2 }, model: { thu: 3 }, "may-nay": { thu: 4 }, code: { thu: 5 },
+  "ky-nang": { thu: 2 }, model: { thu: 3 }, "may-nay": { thu: 4 }, code: { thu: 5 },
 };
 const PHAN = [["lam-gi", "Zero được làm gì"], ["nho-gi", "Zero nhớ gì"], ["cua-toi", "Của tôi"], ["nang-cao", "Nâng cao"]];
 const KHOA = "zero.hay_dung", DU_LAN = 2; // mở từ ô Tìm chừng này lần thì trang đó tự lên thanh bên

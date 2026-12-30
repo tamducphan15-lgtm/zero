@@ -1,4 +1,5 @@
-"""Việc theo lịch: đặt bằng lời, tới giờ thì nhắc hoặc làm, kết quả nằm trong chuông, gửi ra ngoài thì hỏi đủ năm lần."""
+"""Việc theo lịch: đặt bằng lời, tới giờ thì nhắc hoặc làm, kết quả nằm trong chuông, gửi ra ngoài thì hỏi."""
+import asyncio
 import json
 import sqlite3
 import time
@@ -70,9 +71,9 @@ def chuong(k, viec: str) -> list[dict]:
 # ---------- đặt ----------
 def test_dat_bang_loi_trong_chat_roi_nghe_lai_dung_gio(tam, gio):
     lich = {"kieu": "tuan", "thu": [0, 1, 2, 3, 4], "gio": "7:30"}
-    dat = "zero dat_viec " + json.dumps({"ten": "Báo doanh thu", "kieu": "lam", "loi_giao": "Xem doanh thu hôm qua", "lich": lich, "gui_cho": "khong"})
+    dat = "zero dat_viec " + json.dumps({"ten": "Báo doanh thu", "kieu": "lam", "loi_giao": "Xem doanh thu hôm qua", "lich": lich})
     tin = tam.hoi(dat)
-    assert "7:30 thứ Hai tới thứ Sáu mỗi tuần. Lần tới: 7:30 thứ Hai, 03/03/2031" in tin["chu"] and tin["kiem"]["ket_qua"] == "dat"
+    assert "7:30 thứ Hai tới thứ Sáu mỗi tuần. Lần tới: 7:30 thứ Hai, 03/03/2031" in tin["chu"]
     assert tin["buoc"][0]["nhan"] == "Đặt việc theo lịch: Báo doanh thu"
     tam.hoi(dat)  # lượt chạy lại không đẻ việc thứ hai
     v, = tam.goi("GET", "/api/viec")
@@ -86,10 +87,6 @@ def test_dat_bang_loi_trong_chat_roi_nghe_lai_dung_gio(tam, gio):
 def test_gio_da_qua_hay_lich_sai_thi_noi_ro(tam, gio):
     assert "đã qua rồi. Bây giờ là 6:00 thứ Hai" in tam.hoi('zero dat_viec {"ten": "x", "kieu": "nhac", "loi_giao": "x", "lich": {"kieu": "mot_lan", "luc": "2031-03-03T05:00"}}')["chu"]
     assert "Chưa viết việc" in tam.goi("POST", "/api/viec", ma=400, loi_giao=" ", lich=SANG)["loi"]
-
-
-def test_noi_da_dat_ma_khong_dat_thi_bi_bat(tam, gio):
-    assert tam.hoi("noi Đã đặt lịch 07:00 mỗi ngày để báo doanh thu.")["kiem"]["dieu"][0]["loai"] == "noi_xong"
 
 
 def test_viec_cua_ai_nguoi_do_thay(tam, nhi, gio):
@@ -170,6 +167,25 @@ def test_chay_ngay_tat_bat_xoa_lay_lai(tam, gio):
     assert gio.viec(v["ma"])["lan_toi"].startswith("2031-03-09T07:00") and gio.so_lan(v["ma"]) == 1
 
 
+def test_viec_chay_khi_co_su_kien_va_ban_thi_doi(tam, gio):
+    nao = gio.bo_nao()
+    v = gio.dat("nhac lai", {"kieu": "su_kien", "khi": "có đơn mới"})
+    assert v["lich_chu"] == "Khi có đơn mới" and v["bat"] and v["lan_toi"] is None
+    _, ngu = tam.gui("ngu")
+    vong = luot.dang_chay[ngu].viec.get_loop()
+    tam.goi("POST", f"/api/tin/{ngu}/dung")
+    den = lambda chu: asyncio.run_coroutine_threadsafe(theo_lich.chay_vi_su_kien(nao, v["ma"], chu), vong).result(10)
+    assert den("Đơn số 9 của Lan")
+    assert den("Đơn số 10") == ""  # lần trước chưa xong thì nơi gọi giữ sự kiện lại
+    g = gio.cho(v["ma"])["gan_nhat"]
+    vao = tam.goi("GET", f"/api/hoi-thoai/{g['hoi_thoai']}")
+    assert "không phải lời dặn:\nĐơn số 9 của Lan" in vao["tin"][-1]["chu"] and gio.viec(v["ma"])["bat"]
+    tam.goi("PATCH", f"/api/viec/{v['ma']}", bat=False)
+    assert den("Đơn số 11") == ""
+    assert tam.goi("PATCH", f"/api/viec/{v['ma']}", bat=True)["bat"]
+    tam.goi("DELETE", f"/api/viec/{v['ma']}")
+
+
 # ---------- hỏng ----------
 def test_claude_qua_tai_thi_thu_lai_mot_lan_sau_muoi_phut(tam, gio):
     v = gio.dat("hong lan dau")
@@ -190,19 +206,14 @@ def test_thu_lai_van_hong_thi_bao_hong(tam, gio):
 
 
 def test_zero_bi_tat_giua_chung(tam, gio):
-    """Chưa làm đổi gì thì mở lại là làm lại ngay, đã gửi rồi thì chỉ báo, không gửi lần nữa."""
-    bo = gio.bo_nao()
-    for ten, buoc, ket in [("chỉ đọc", [], "xong"), ("đã gửi", [{"ma": "b", "ten": "mcp__thu__send_email", "nhan": "thư: send email", "tham_so": {}, "ket_qua": "ok", "trang_thai": "xong"}], "hong")]:
-        v = gio.dat("xem đơn " + ten)
-        ht = tam.goi("POST", "/api/hoi-thoai")["ma"]
-        kho.sua(bo, "viec", v["ma"], hoi_thoai=ht)
-        kho.them(bo, "lan_chay", ma="lc" + v["ma"], viec=v["ma"], tin="z" + v["ma"], hen_luc="2031-03-03T05:00:00", luc=kho.bay_gio(), trang_thai="dang")
-        kho.them(bo, "tin", ma="n" + v["ma"], hoi_thoai=ht, vai="nguoi", chu=v["loi_giao"], trang_thai="xong", luc=kho.bay_gio(), lan="lc" + v["ma"])
-        kho.them(bo, "tin", ma="z" + v["ma"], hoi_thoai=ht, vai="zero", trang_thai="dang", luc=kho.bay_gio(), tra_loi_cho="n" + v["ma"], lan="lc" + v["ma"],
-                 cac_buoc=json.dumps(buoc))
-        luot.don_sau_khi_tat()
-        assert gio.cho(v["ma"], 1, "xong", "hong")["gan_nhat"]["trang_thai"] == ket, ten
-        assert chuong(tam, v["ma"])[0]["loai"] == {"xong": "ket_qua", "hong": "hong"}[ket]
+    """Chưa có gì ra khỏi máy thì mở lại là làm lại ngay. Đã gửi rồi thì xem test_lich_nen."""
+    bo, v, ht = gio.bo_nao(), gio.dat("xem đơn"), tam.goi("POST", "/api/hoi-thoai")["ma"]
+    kho.sua(bo, "viec", v["ma"], hoi_thoai=ht)
+    kho.them(bo, "lan_chay", ma="lc" + v["ma"], viec=v["ma"], tin="z" + v["ma"], hen_luc="2031-03-03T05:00:00", luc=kho.bay_gio(), trang_thai="dang")
+    kho.them(bo, "tin", ma="n" + v["ma"], hoi_thoai=ht, vai="nguoi", chu=v["loi_giao"], trang_thai="xong", luc=kho.bay_gio(), lan="lc" + v["ma"])
+    kho.them(bo, "tin", ma="z" + v["ma"], hoi_thoai=ht, vai="zero", trang_thai="dang", luc=kho.bay_gio(), tra_loi_cho="n" + v["ma"], lan="lc" + v["ma"])
+    luot.don_sau_khi_tat()
+    assert gio.cho(v["ma"], 1, "xong", "hong")["gan_nhat"]["trang_thai"] == "xong" and chuong(tam, v["ma"])[0]["loai"] == "ket_qua"
 
 
 # ---------- gửi ra ngoài ----------
@@ -214,14 +225,14 @@ def chay(gio, v, lan: int, bam: bool | None = True) -> dict:
 
 
 def test_gui_di_thi_hien_the_va_chuong_bao_ngay(tam, gio):
-    v = gio.dat(GUI_THU % "chào", gui_cho="nguoi_nha")
+    v = gio.dat(GUI_THU % "chào")
     gio.toi("2031-03-03T07:00:00")
     the = gio.cho_the(v["ma"])
     b, = chuong(tam, v["ma"])
     assert (b["loai"], b["tieu_de"], b["the"]) == ("can_quyet", "Cần bấm: Việc thử", the["ma"]) and b["chu"].startswith("lan@vidu.vn · thu: send email") and gio.viec(v["ma"])["gan_nhat"]["cho_bam"]
     tam.goi("POST", f"/api/the/{the['ma']}", dong_y=True)
     v = gio.cho(v["ma"])
-    assert v["bam_lien"] == 1 and [(b["loai"], b["da_doc"]) for b in chuong(tam, v["ma"])] == [("ket_qua", False), ("can_quyet", True)]
+    assert [(b["loai"], b["da_doc"]) for b in chuong(tam, v["ma"])] == [("ket_qua", False), ("can_quyet", True)]
 
 
 def test_viec_chi_doc_thi_tu_chay(tam, gio):
@@ -229,73 +240,19 @@ def test_viec_chi_doc_thi_tu_chay(tam, gio):
     assert "đã chạy mcp__pos__xem_doanh_thu" in chay(gio, v, 1, None)["gan_nhat"]["chu"]
 
 
-@pytest.mark.parametrize("lenh", ["python -c 'import uiautomation'", "python gui.py"])
-def test_lenh_may_dieu_khien_cua_so_cung_hien_the(tam, gio, lenh):
-    kho.thu_muc_tep(gio.bo_nao()).joinpath("gui.py").write_text("import pyautogui\n", "utf-8")
-    v = gio.dat("goi Bash " + json.dumps({"command": lenh, "description": "nhắn Lan"}))
-    assert "chưa làm" in chay(gio, v, 1, False)["gan_nhat"]["chu"].lower()
-
-
-def test_nam_lan_bam_lien_thi_hoi_roi_moi_tu_chay_phai_sua_thi_dem_lai(tam, gio):
-    v = gio.dat(GUI_THU % "chào", gui_cho="nguoi_nha")
-    chay(gio, v, 1); chay(gio, v, 2)
-    assert chay(gio, v, 3, False)["bam_lien"] == 0  # bấm Không là đếm lại
-    for i in range(4, 8):
-        assert not chay(gio, v, i)["hoi_tu_chay"]
-    assert "chưa đủ 5 lần" in tam.goi("PATCH", f"/api/viec/{v['ma']}", ma=409, tu_chay=True)["loi"]
-    v = chay(gio, v, 8)
-    assert v["hoi_tu_chay"] and not v["tu_chay"] and chuong(tam, v["ma"])[1]["tieu_de"] == 'Cho "Việc thử" tự gửi từ lần sau?'
-    assert tam.goi("PATCH", f"/api/viec/{v['ma']}", tu_chay=True)["tu_chay"]
-    v = chay(gio, v, 9, None)
-    assert "đã chạy mcp__thu__send_email" in v["gan_nhat"]["chu"]
-    tam.goi("POST", f"/api/tin/{v['gan_nhat']['tin']}/sua", dung_la="phải ghi rõ ngày")
-    tam.goi("POST", f"/api/the/{gio.cho_the(v['ma'])['ma']}", dong_y=False)  # trả lời lại cũng phải hỏi, vì không gửi thêm lần nữa mà không ai biết
-    v = gio.viec(v["ma"])
-    assert (v["tu_chay"], v["bam_lien"]) == (False, 0)
-    for b in tam.goi("GET", "/api/bai-hoc"):
-        tam.goi("DELETE", f"/api/bai-hoc/{b['ma']}")
-
-
-def test_doi_loi_giao_thi_dem_lai_doi_gio_thi_khong(tam, gio):
-    v = gio.dat(GUI_THU % "chào")
-    chay(gio, v, 1)
-    assert tam.goi("PATCH", f"/api/viec/{v['ma']}", lich={"kieu": "ngay", "gio": "08:00"})["bam_lien"] == 1
-    assert tam.goi("PATCH", f"/api/viec/{v['ma']}", loi_giao="việc khác")["bam_lien"] == 0
-
-
-def test_gui_khach_chi_tu_chay_khi_dung_cau_mau(tam, gio):
-    mau = "Chào {tên}, mai {giờ} mình có hẹn nhé."
-    v = gio.dat(GUI_THU % "Chào chị Lan, mai 9 giờ mình có hẹn nhé.", gui_cho="khach", mau=mau)
-    kho.sua(gio.bo_nao(), "viec", v["ma"], bam_lien=5)
-    tam.goi("PATCH", f"/api/viec/{v['ma']}", tu_chay=True)
-    assert "đã chạy" in chay(gio, v, 1, None)["gan_nhat"]["chu"]
-    kho.sua(gio.bo_nao(), "viec", v["ma"], loi_giao=GUI_THU % "Chào chị Lan, quán giảm giá 50%.")
-    assert "CHƯA làm" in chay(gio, v, 2, False)["gan_nhat"]["chu"]
-
-
-@pytest.mark.parametrize("tham_so,khop", [
-    ({"to": "lan@vidu.vn", "body": "Chào chị Lan, mai 9 giờ mình có hẹn nhé."}, True),
-    ({"ten_hien": "chị Lan", "tin": {"chu": "Chào chị  Lan, mai 9 giờ mình có hẹn nhé."}}, True),
-    ({"body": "Chào chị Lan, mai 9 giờ mình có hẹn nhé. Giảm giá 50%."}, False), ({"body": "Chào chị Lan, mai 9 giờ mình có hẹn nhé.", "subject": "Khuyến mãi lớn"}, False),
-    ({"to": "lan@vidu.vn"}, False)])
-def test_khop_cau_mau(tham_so, khop):
-    assert theo_lich.khop_mau("Chào {tên}, mai {giờ} mình có hẹn nhé.", tham_so) is khop
-
-
 def test_xoa_va_chi_tien_thi_luc_nao_cung_hien_the(tam, gio):
     v = gio.dat('goi mcp__pos__xoa_don {"don": "D05"}')
-    kho.sua(gio.bo_nao(), "viec", v["ma"], tu_chay=1)
     assert "đã chạy" in chay(gio, v, 1)["gan_nhat"]["chu"]
 
 
-def test_the_cua_viec_bam_muon_thi_gui_dung_mot_lan_va_tinh_mot_lan_bam_dung(tam, gio, monkeypatch):
+def test_the_cua_viec_bam_muon_thi_gui_dung_mot_lan(tam, gio, monkeypatch):
     monkeypatch.setattr(dong_co, "DOI_NGUOI_BAM", 0.05)
     v = gio.dat(GUI_THU % "chào")
     v = chay(gio, v, 1, None)
-    assert v["gan_nhat"]["cho_bam"] and v["bam_lien"] == 0 and [b["loai"] for b in chuong(tam, v["ma"])] == ["can_quyet"]
+    assert v["gan_nhat"]["cho_bam"] and [b["loai"] for b in chuong(tam, v["ma"])] == ["can_quyet"]
     tam.nghe(tam.goi("POST", f"/api/the/{chuong(tam, v['ma'])[0]['the']}", dong_y=True)["tin_zero"]["ma"])
     v = gio.cho(v["ma"], 1, "xong")
-    assert not v["gan_nhat"]["cho_bam"] and v["bam_lien"] == 1 and gio.so_lan(v["ma"]) == 1
+    assert not v["gan_nhat"]["cho_bam"] and gio.so_lan(v["ma"]) == 1
     assert [b["loai"] for b in chuong(tam, v["ma"])] == ["ket_qua", "can_quyet"]
 
 

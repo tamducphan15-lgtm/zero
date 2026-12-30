@@ -14,10 +14,10 @@ from pathlib import Path
 
 from . import may as he_may, vet
 from .loi import Loi
+from .nguoi import co_may
 
 CONG_CU_CHU = "Bash,Read,Write,Edit,NotebookEdit,Glob,Grep,WebFetch,WebSearch,Task,TaskStop,ToolSearch"
-CONG_CU_NGUOI_NHA = "Read,Write,Edit,Glob,Grep,WebSearch,ToolSearch"
-CONG_CU_DOC = "Read,Glob,Grep"
+CONG_CU_XA = "Read,Write,Edit,Glob,Grep,WebSearch,ToolSearch"  # Chủ mở trang Code từ xa: không có lệnh máy
 MODEL_CHAM = "sonnet"
 THE_DOI_MODEL = "doi_model"  # thẻ xin cho việc nặng sang máy dự phòng
 DOI_NGUOI_BAM = float(os.environ.get("ZERO_DOI_BAM", 600))
@@ -42,10 +42,7 @@ class YeuCau:
     tam: Path
     mcp: dict
     bien: dict
-    la_chu: bool
     phien: str | None = None
-    cho_kq: Path | None = None  # chỗ để kết quả công cụ quá dài, model đọc được
-    chi_doc: bool = False  # viết lại câu trả lời: không có công cụ nào làm đổi được thứ gì
     chon: Chon = Chon()
     ke: Callable[[], str] | None = None  # kể lại hội thoại, cho máy không còn giữ phiên. Trống là cố ý bắt đầu mới
     l: "object | None" = None  # lượt đang chạy, để hộp công cụ biết hỏi quyền ai
@@ -108,42 +105,6 @@ class CayTienTrinh(he_may.CayTienTrinh):
         self.tha_ra()
 
 
-def _dung_lenh(yc: YeuCau) -> list[str]:
-    from . import quyen
-    yc.tam.mkdir(parents=True, exist_ok=True)
-    (yc.tam / "loi_dan.txt").write_text(yc.loi_dan, "utf-8")
-    (yc.tam / "mcp.json").write_text(json.dumps({"mcpServers": yc.mcp}, ensure_ascii=False), "utf-8")
-    cho = [f"mcp__{ten}" for ten in yc.mcp if ten == "zero"]
-    if yc.chi_doc:
-        co = ["--tools", CONG_CU_DOC] + ([] if yc.la_chu else ["--restricted"])
-        cho = CONG_CU_DOC.split(",") if yc.la_chu else []
-    elif yc.la_chu:  # Bash để ngoài: từng lệnh máy đi qua hoi_quyen để chặn xoá hẳn ngoài thư mục làm việc. Việc chỉ đọc thì ghi tệp cũng đi qua đó để bị chặn
-        co = ["--tools", CONG_CU_CHU]
-        cho += [c for c in CONG_CU_CHU.split(",") if c != "Bash" and not (quyen.muc(yc.l) == "doc" and c in ("Write", "Edit", "NotebookEdit"))]
-    else:
-        co = ["--restricted", "--tools", CONG_CU_NGUOI_NHA]
-        cho += ["WebSearch", "ToolSearch"]
-    if model := yc.chon.model or os.environ.get("ZERO_MODEL"):
-        co += ["--model", model]
-    if yc.chon.muc:
-        co += ["--effort", yc.chon.muc]
-    if yc.phien:
-        co += ["--resume", yc.phien] + (["--fork-session", "--no-session-persistence"] if yc.chi_doc else [])  # viết lại là việc bên lề: câu kế có khi đang chạy trong chính phiên đó
-    if "zero" in yc.mcp and not yc.them:  # lúc đo, hộp không có hoi_quyen: Claude Code thấy thiếu là dừng
-        co += ["--permission-prompt-tool", "mcp__zero__hoi_quyen"]
-        moc, truoc = ([{"hooks": [{"type": "http", "url": yc.mcp["zero"]["url"].replace("/mcp/", d), "timeout": 20}]}] for d in ("/api/moc/", "/api/truoc-buoc/"))
-        truoc[0]["matcher"] = "Write|Edit|NotebookEdit|Bash"
-        (yc.tam / "cai_dat.json").write_text(json.dumps({"hooks": {"PreToolUse": truoc, "PostToolUse": moc, "PostToolUseFailure": moc}}), "utf-8")
-        co += ["--settings", str(yc.tam / "cai_dat.json")]
-    if yc.cho_kq:
-        yc.cho_kq.mkdir(parents=True, exist_ok=True)
-        co += ["--add-dir", str(yc.cho_kq)]
-    return [*lenh_claude(), "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--thinking-display", "summarized",
-            "--setting-sources", "", "--strict-mcp-config", "--mcp-config", str(yc.tam / "mcp.json"),
-            "--append-system-prompt-file", str(yc.tam / "loi_dan.txt"), "--system-prompt-snapshot", "off",
-            "--allowedTools", ",".join(cho), *co]
-
-
 async def _mo(lenh: list[str], cwd: Path, bien: dict, vao: str):
     try:
         p = await asyncio.create_subprocess_exec(*lenh, cwd=cwd, env=bien, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -179,32 +140,60 @@ def chay(yc: YeuCau) -> AsyncIterator[tuple]:
 
 
 async def _chay_claude(yc: YeuCau) -> AsyncIterator[tuple]:
-    if not (yc.l and yc.l.nha):
-        async for sk in _nghe_claude(yc, _dung_lenh(yc), yc.cwd, bien_moi_truong(yc.bien), chan_tep_xa(yc.chu) if yc.la_chu else chi_la_chu(yc.chu)):
-            yield sk
-        return
     from . import kho, luot
-    from .hop_nha import HopNha
-    trong = kho.goc / "phien-claude"  # chỗ đứng trống: Claude Code khỏi tự nạp CLAUDE.md, và phiên cũ chỉ tìm lại được khi chỗ đứng không đổi
-    trong.mkdir(exist_ok=True)
-    async with HopNha(yc, lambda _: None) as hop:
+    async with _hop(yc)(yc, lambda _: None) as hop:
         yc = replace(yc, mcp={**yc.mcp, "zero": {"type": "http", "url": f"http://127.0.0.1:{luot.cong}/mcp-hop/{hop.chia}", "alwaysLoad": True}})
+        if yc.l and yc.l.ma_nguon:
+            vao = chan_tep_xa(yc.chu) if co_may(yc.l.nguoi) else chi_la_chu(yc.chu)
+            async for sk in _nghe_claude(yc, _lenh_code(yc), yc.cwd, bien_moi_truong(yc.bien), vao):
+                yield sk
+            return
+        trong = kho.goc / "phien-claude"  # chỗ đứng trống: Claude Code khỏi tự nạp CLAUDE.md, và phiên cũ chỉ tìm lại được khi chỗ đứng không đổi
+        trong.mkdir(exist_ok=True)
         async for sk in _nghe_claude(yc, _lenh_nha(yc), trong, bien_moi_truong({**yc.bien, "MAX_MCP_OUTPUT_TOKENS": "60000"}), chi_la_chu(yc.chu)):
             yield sk
 
 
-def _lenh_nha(yc: YeuCau) -> list[str]:
-    """Claude Code khi trả lời trong thư mục trợ lý: không công cụ sẵn có nào ngoài tìm trên mạng, không móc nào. Tệp, lệnh, web, sổ đều ở hộp của Zero."""
-    from . import luot
+def _lenh_chung(yc: YeuCau, moc: dict, **cai_dat) -> list[str]:
     yc.tam.mkdir(parents=True, exist_ok=True)
+    for ten, vat in (("mcp.json", {"mcpServers": yc.mcp}), ("cai_dat.json", {"hooks": moc, **cai_dat})):
+        (yc.tam / ten).write_text(json.dumps(vat, ensure_ascii=False), "utf-8")
     (yc.tam / "loi_dan.txt").write_text(yc.loi_dan, "utf-8")
-    (yc.tam / "mcp.json").write_text(json.dumps({"mcpServers": yc.mcp}, ensure_ascii=False), "utf-8")
-    app = "|".join(re.escape(t) for t in yc.mcp if t != "zero")
-    moc = [{"matcher": f"mcp__({app})__.*", "hooks": [{"type": "http", "url": f"http://127.0.0.1:{luot.cong}/api/moc/{yc.l.chia}", "timeout": 20}]}] if app else []
-    (yc.tam / "cai_dat.json").write_text(json.dumps({"hooks": {"PostToolUse": moc, "PostToolUseFailure": moc}}), "utf-8")
     return [*lenh_claude(), "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--thinking-display", "summarized", "--setting-sources", "", "--strict-mcp-config", "--mcp-config", str(yc.tam / "mcp.json"),
-            "--append-system-prompt-file", str(yc.tam / "loi_dan.txt"), "--system-prompt-snapshot", "off", "--settings", str(yc.tam / "cai_dat.json"), "--tools", "" if yc.chi_doc else "WebSearch", "--allowedTools", "mcp__zero,WebSearch", "--permission-prompt-tool", "mcp__zero__hoi_quyen",
+            "--append-system-prompt-file", str(yc.tam / "loi_dan.txt"), "--system-prompt-snapshot", "off", "--settings", str(yc.tam / "cai_dat.json"), *([] if yc.them else ["--permission-prompt-tool", "mcp__zero__hoi_quyen"]),  # lúc đo, hộp không có hoi_quyen: Claude Code thấy thiếu là dừng
             *(["--model", m] if (m := yc.chon.model or os.environ.get("ZERO_MODEL")) else []), *(["--effort", yc.chon.muc] if yc.chon.muc else []), *(["--resume", yc.phien] if yc.phien else [])]
+
+
+def _moc(yc: YeuCau, duong: str, mau: str) -> list[dict]:
+    from . import luot
+    return [{"matcher": mau, "hooks": [{"type": "http", "url": f"http://127.0.0.1:{luot.cong}/api/{duong}/{yc.l.chia}", "timeout": 20}]}] if mau else []
+
+
+def _lenh_nha(yc: YeuCau) -> list[str]:
+    """Claude Code khi trả lời trong thư mục trợ lý: không công cụ sẵn có nào ngoài tìm trên mạng. Tệp, lệnh, web, sổ đều ở hộp của Zero."""
+    app = "|".join(re.escape(t) for t in yc.mcp if t != "zero")
+    sau = _moc(yc, "moc", app and f"mcp__({app})__.*")
+    return [*_lenh_chung(yc, {"PostToolUse": sau, "PostToolUseFailure": sau}), "--tools", "WebSearch", "--allowedTools", "mcp__zero,WebSearch"]
+
+
+def _duong_luat(p: Path) -> str:
+    """Đường dẫn tuyệt đối theo kiểu luật quyền của Claude Code: `//d/dữ-liệu/tro-ly/**`."""
+    chu = p.as_posix()
+    return "//" + (chu[0].lower() + chu[2:] if chu[1:2] == ":" else chu.lstrip("/"))
+
+
+def _lenh_code(yc: YeuCau) -> list[str]:
+    """Phiên ở trang Code đứng ngay trong kho mã và dùng công cụ sẵn có của Claude Code. Lệnh máy, và việc gửi ở ứng dụng, vẫn qua `hoi_quyen` rồi qua cổng của thư mục trợ lý."""
+    from . import kho, quyen, vong
+    chu, doc = co_may(yc.l.nguoi), quyen.muc(yc.l) == "doc"
+    ten = CONG_CU_CHU if chu else CONG_CU_XA
+    cho = [c for c in ten.split(",") if c != "Bash" and not (doc and c in ("Write", "Edit", "NotebookEdit"))] if chu else ["WebSearch", "ToolSearch"]
+    ket = vong.cho_kq(yc.l.bo_nao)
+    ket.mkdir(parents=True, exist_ok=True)
+    kin = [f"{c}({_duong_luat(kho.that(kho.goc) / d)})" for d in quyen.cac_cho_kin(yc.l) for c in ("Read", "Edit")]
+    sau = _moc(yc, "moc", "|".join([ten.replace(",", "|"), *(f"mcp__{re.escape(t)}__.*" for t in yc.mcp if t != "zero")]))
+    return [*_lenh_chung(yc, {"PreToolUse": _moc(yc, "truoc-buoc", "Write|Edit|NotebookEdit|Bash"), "PostToolUse": sau, "PostToolUseFailure": sau}, permissions={"deny": kin}),
+            *([] if chu else ["--restricted"]), "--tools", ten, "--add-dir", str(ket), "--allowedTools", ",".join(["mcp__zero", *cho])]
 
 
 async def _nghe_claude(yc: YeuCau, lenh: list[str], cwd: Path, bien: dict, vao: str) -> AsyncIterator[tuple]:
@@ -365,14 +354,19 @@ def model_khac(model_chinh: str | None) -> str:
 
 
 # ---------- phần chung của các máy khác ----------
-async def chay_voi_hop(yc: YeuCau, than) -> AsyncIterator[tuple]:
-    """Mở hộp công cụ rồi chạy `than(yc, hop, phat)`. Sự kiện của máy và của hộp ra chung một luồng, đúng thứ tự xảy ra."""
+def _hop(yc: YeuCau) -> type:
+    """Hộp công cụ của lượt này: phiên code và bài đo model thì hộp gốc, còn lại là hộp của thư mục trợ lý."""
     from .hop_cong_cu import Hop
     from .hop_nha import HopNha
+    return HopNha if yc.l and not yc.l.ma_nguon else Hop
+
+
+async def chay_voi_hop(yc: YeuCau, than) -> AsyncIterator[tuple]:
+    """Mở hộp công cụ rồi chạy `than(yc, hop, phat)`. Sự kiện của máy và của hộp ra chung một luồng, đúng thứ tự xảy ra."""
     hang: asyncio.Queue = asyncio.Queue()
 
     async def ca() -> None:
-        async with (HopNha if yc.l and yc.l.nha else Hop)(yc, hang.put_nowait) as hop:
+        async with _hop(yc)(yc, hang.put_nowait) as hop:
             await than(yc, hop, hang.put_nowait)
     viec = asyncio.create_task(ca())
     viec.add_done_callback(lambda _: hang.put_nowait(None))
@@ -452,11 +446,6 @@ def ten_may(chon: Chon) -> str:
 def phieu_nghi(l, loi: TamNghi) -> dict:
     """Điều trang cần để nói rõ đang nghỉ vì gì, bao giờ có lại, model nào thay được ngay."""
     return ham(l, loi) if (ham := _mang("phieu_nghi")) else {"ly_do": "", "cau": loi.loi.split(". ")[0].rstrip(" ."), "ten": "", "goc": loi.goc, "co_lai": None, "doi": None}
-
-
-async def cho_lai(l, loi: Loi, giay: float) -> None:
-    """Việc nặng đợi máy chính có lại, xong sớm hơn nếu người dùng cho sang máy dự phòng."""
-    await (ham(l, loi, giay) if (ham := _mang("cho_lai")) else asyncio.sleep(giay))
 
 
 async def hoi_json(cau: str, loi_dan: str, khuon: dict, cwd: Path, model: str = MODEL_CHAM, vao_vet: dict | None = None, bo_nao: str = "", vet: dict | None = None, tru: str = "") -> dict:

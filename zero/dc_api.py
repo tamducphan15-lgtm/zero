@@ -24,7 +24,7 @@ async def chay(yc: "dong_co.YeuCau") -> AsyncIterator[tuple]:
 
 async def _than(yc: "dong_co.YeuCau", hop, phat) -> None:
     hoi = _LOAI[yc.chon.may](yc.chon, yc.loi_dan, yc.chu, hop.cong_cu)
-    hoi.tim_mang = not yc.chi_doc
+    hoi.tim_mang = True
     phat(("vet", {"model": yc.chon.model}))
     async with _khach() as k:
         for _ in range(VONG):

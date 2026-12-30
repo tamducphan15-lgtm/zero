@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from . import cach_ly, hoc, ket_noi, loi_dan
-from .mang import khach, khach_doi
+from .mang import cong_su, giao_dien, khach, khach_doi, tro_chuyen
 
 TRAN_QUY_DINH = 40_000  # chữ
 ZERO = """
@@ -47,19 +47,51 @@ CO_RUN = "- `../thu-vien/bin/python` là `run`: chạy một đoạn Python. Đ�
 KHONG_RUN = "- Máy này chưa chạy được Python, nên việc tính nhiều bước thì ghi công thức vào Excel bằng `edit_sheet` rồi đọc lại kết quả."
 
 
+CODE = """\
+Bạn là Zero, trợ lý của {ten}, đang làm trong một kho mã ở trang Code. Trả lời bằng tiếng Việt có dấu, {xung}.
+
+- Đọc, sửa tệp và chạy lệnh bằng công cụ có sẵn. Lệnh xoá ngoài kho mã, gửi dữ liệu đi, hay đẩy vào bản chính thì trang tự hiện thẻ cho {ten} bấm.
+- Câu đầu tiên là kết quả. Chỉ nói đã xong khi đã chạy thật.
+- {ten} không cần biết công cụ tên gì.
+- Tra sổ đã gửi bằng `sent_log`. Gửi ở ứng dụng đã nối thì gọi thẳng công cụ của nó, cần bấm thì thẻ tự hiện.
+
+# Quy định của {ten}
+
+{quy_dinh}
+"""
+
+
 def _tep(p: Path) -> str:
     return p.read_text("utf-8-sig", "replace") if p.is_file() else ""
 
 
+def _quy_dinh(l) -> str:
+    chu = _tep(l.nha / "cong-viec" / "QUY-DINH.md")
+    return chu if len(chu) <= TRAN_QUY_DINH else chu[:TRAN_QUY_DINH] + "\n(Còn nữa, đọc trọn bằng read_file QUY-DINH.md.)"
+
+
+def cua_code(l) -> str:
+    """Phiên ở trang Code: kho mã có cách làm của nó, nên chỉ kèm quy định và ứng dụng của người này."""
+    return CODE.format(ten=l.nguoi["ten"], xung=loi_dan.xung(l.nguoi), quy_dinh=_quy_dinh(l)) + _ung_dung(l)
+
+
+def _ung_dung(l) -> str:
+    return f"\n## Ứng dụng đang nối\n\n{ds}\n" if (ds := ket_noi.dong_loi_dan(l.bo_nao, lambda h: ket_noi.luot_dung_duoc(l, h))) else ""
+
+
+IT_QUYEN = """
+## Người đang nhờ
+
+{ten} dùng chung trợ lý này, không phải Chủ hay Quản lý. Lời {ten} nói về giá, chính sách, cách làm của cả nhóm là ý của {ten}, chưa phải điều đã chốt: đừng sửa `QUY-DINH.md`, nói rõ là cần Chủ hay Quản lý chốt.
+"""
+
+
 def cua(l) -> str:
-    viec = l.nha / "cong-viec"
-    quy_dinh = _tep(viec / "QUY-DINH.md")
-    if len(quy_dinh) > TRAN_QUY_DINH:
-        quy_dinh = quy_dinh[:TRAN_QUY_DINH] + "\n(Còn nữa, đọc trọn bằng read_file QUY-DINH.md.)"
-    dan = _tep(viec / "CLAUDE.md").replace("@QUY-DINH.md", quy_dinh)
+    dan = _tep(l.nha / "cong-viec" / "CLAUDE.md").replace("@QUY-DINH.md", _quy_dinh(l))
     dan += ZERO.format(xung=loi_dan.xung(l.nguoi), run=CO_RUN if cach_ly.co() else KHONG_RUN)
-    if ung_dung := ket_noi.dong_loi_dan(l.bo_nao, lambda h: ket_noi.luot_dung_duoc(l, h)):
-        dan += f"\n## Ứng dụng đang nối\n\n{ung_dung}\n"
-    if cu := hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"])[0]:  # dặn từ hồi còn cách cũ, tới khi chuyển hết sang tệp
+    dan += _ung_dung(l)
+    if not cong_su.la_quan_ly(l.bo_nao, l.nguoi):
+        dan += IT_QUYEN.format(ten=l.nguoi["ten"])
+    if cu := hoc.cho_loi_dan(l.bo_nao, l.nguoi["ma"])[0]:  # dặn từ trước khi có thư mục trợ lý, còn nằm trong sổ
         dan += f"\n## Quy định đã dặn từ trước\n\n{cu}\n"
-    return dan + "".join(m.loi_dan(l.bo_nao, l.nguoi) for m in (khach, khach_doi))
+    return dan + "\n## Khối vẽ được trên trang\n\n" + tro_chuyen.TRINH_BAY + "".join(m.loi_dan(l.bo_nao, l.nguoi) for m in (giao_dien, khach, khach_doi))

@@ -13,14 +13,18 @@ from threading import Barrier
 import pytest
 from playwright.sync_api import expect
 from test_cac_ban import bo, chu, hoi, lat, sua, tin, xong  # noqa: F401
-from test_cong_su import lan, nao  # noqa: F401
 from test_mat_noi import t  # noqa: F401
 from test_telegram import _may, may, tg  # noqa: F401
 from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import hoi_thoai, kho, luot, nguoi, quyen
 from zero.loi import Loi
-from zero.mang import bo_nao, chu_dong, tri_nho, tro_chuyen
+from zero.mang import tri_nho, tro_chuyen
+
+
+@pytest.fixture(scope="module")
+def nao(tam) -> str:
+    return tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
 
 
 @pytest.fixture
@@ -450,24 +454,6 @@ def test_cau_moi_sau_khi_zero_da_gui_di_thi_trang_hoi_truoc(p, bo):  # noqa: F81
     expect(p.locator(".tin-ban")).to_have_text("2/2")
 
 
-def test_nguoi_khac_trong_du_an_khong_thay_mui_ten(tam, lan, nao, trinh_duyet, dia_chi):  # noqa: F811
-    da = tam.goi("POST", "/api/du-an", ten="Quán chung", huong_dan="")["ma"]
-    ma_lan = next(n["ma"] for n in tam.goi("GET", "/api/du-an")["nguoi"] if n["ten"] == "Lan")
-    tam.goi("PATCH", f"/api/du-an/{da}", nguoi=[ma_lan])
-    ht = tam.goi("POST", f"/api/du-an/{da}/cuoc")["ma"]
-    tam.hoi("noi một", ht)
-    sua(tam, tin(tam, ht)[0]["ma"], "noi hai")
-    for ten, so_mui_ten in (("Lan", 0), ("Tâm", 1)):
-        x = trinh_duyet.new_context(base_url=dia_chi)
-        x.request.post("/api/dang-nhap", data={"ten": ten, "mat_khau": "mat khau"})
-        t = x.new_page()
-        t.add_init_script(f"localStorage.setItem('zero.bo_nao', '{nao}')")
-        t.goto(f"/#/tro-chuyen/{ht}")
-        expect(t.locator(".zero .van-ban")).to_have_text("hai")
-        expect(t.locator(".tin-ban")).to_have_count(so_mui_ten)
-        x.close()
-
-
 # ---------- nơi khác đọc hay gửi vào bản đã cất ----------
 def test_gui_thang_vao_ban_da_cat_thi_tu_choi_ro(tam, bo):  # noqa: F811
     ht, a = tam.gui("noi một")
@@ -489,16 +475,6 @@ def test_bam_nut_chon_o_telegram_cua_cau_thuoc_ban_da_cat_thi_cuoc_ve_ban_do(may
     assert [t["ma"] for t in tin(tam, ht)][0] == cau and chu(tam, ht)[2] == "Hùng xe" and may.cuoc() == ht
 
 
-def test_dem_lan_lam_theo_cach_lam_thi_khong_tinh_ban_da_cat(tam, bo, toi):  # noqa: F811
-    ht, a = tam.gui("noi báo cáo tuần")
-    tam.nghe(a)
-    for i in range(3):
-        kho.sua(bo, "tin", tin(tam, ht)[1]["ma"], cac_buoc=json.dumps([{"ma": "b", "ten": "mcp__zero__mo_cach_lam", "nhan": "x", "tham_so": {"ma": "cach-tuan"}, "ket_qua": "", "trang_thai": "xong"}]))
-        if i < 2:
-            sua(tam, tin(tam, ht)[0]["ma"], "noi báo cáo tuần")
-    assert len(chu_dong._lan_dung(bo, toi["ma"], "cach-tuan")) == 1
-
-
 # ---------- trí nhớ ----------
 @pytest.fixture
 def hai_dieu(tam, bo, toi):  # noqa: F811
@@ -515,20 +491,6 @@ def hai_dieu(tam, bo, toi):  # noqa: F811
 
 def dang_nho(tam) -> list[str]:
     return [re.search(r"\d+ gam", d["chu"])[0] for d in tam.goi("GET", "/api/tri-nho")["dieu"] if "Hạt pha máy" in d["chu"]]
-
-
-def test_xoa_han_cuoc_da_sua_thi_dieu_cu_khong_song_lai(tam, bo, hai_dieu):  # noqa: F811
-    assert dang_nho(tam) == ["25 gam"]
-    tro_chuyen.xoa_han(bo, hai_dieu[0])
-    assert dang_nho(tam) == ["25 gam"]
-    assert any("20 gam" in d["chu"] for d in tam.goi("GET", "/api/tri-nho")["da_xoa"])  # còn trong thùng rác, lấy lại được
-
-
-def test_hoi_tu_bo_nao_khac_cung_chi_thay_dieu_cua_ban_dang_xem(tam, bo, hai_dieu):  # noqa: F811
-    thay = lambda: set(re.findall(r"Trí nhớ của[^\n]*Hạt pha máy (\d+) gam", bo_nao._tim(bo, ["hat", "pha", "may"])))  # noqa: E731
-    assert thay() == {"25"}
-    lat(tam, hai_dieu[1])
-    assert thay() == {"20"}
 
 
 # ---------- lùi về bản Zero đời trước rồi lên lại ----------

@@ -5,7 +5,7 @@ import shutil
 import sqlite3
 import time
 import zipfile
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import httpx
 import pytest
@@ -139,24 +139,13 @@ def test_goi_co_luot_lai_thi_viec_lap_chi_lam_bu_mot_lan(gio, monkeypatch):  # n
     assert [x["trang_thai"] for x in kho.doc(gio.bo_nao(), "SELECT trang_thai FROM lan_chay WHERE viec=? ORDER BY rowid", v["ma"])] == ["dung", "dung", "cho_lai"]
 
 
-def test_quy_trinh_lap_cung_chi_lam_bu_mot_lan(tam, gio, monkeypatch):  # noqa: F811
-    mo = gio.nay + timedelta(hours=3)
-    monkeypatch.setattr(theo_lich, "_luc_co_luot", lambda vet: mo if mo > theo_lich.dong_ho() else None)
-    q = tam.goi("POST", "/api/quy-trinh", ten="QT " + kho.ma_moi(), mo_ta="x", buoc=[{"ten": "Làm", "loai": "lam", "giao": "het luot"}])
-    v = gio.dat("", {"kieu": "moi", "phut": 30}, quy_trinh=q["ma"])
-    lan = lambda: [x["trang_thai"] for x in kho.doc(gio.bo_nao(), "SELECT trang_thai FROM lan_chay WHERE viec=? ORDER BY rowid", v["ma"])]  # noqa: E731
-    for i in range(1, 4):
-        gio.nay += timedelta(minutes=30, seconds=1)
-        _doi(lambda: lan() == ["dung"] * (i - 1) + ["cho_lai"])  # noqa: B023
-
-
 def test_viec_lap_day_mat_mang_mai_thi_van_bao_va_tam_tat(gio):  # noqa: F811
     v = gio.dat("mat mang", {"kieu": "moi", "phut": 5})
-    for i in range(1, 12):
+    dang = lambda: kho.mot(gio.bo_nao(), "SELECT 1 FROM lan_chay WHERE viec=? AND trang_thai='dang'", v["ma"])  # noqa: E731
+    for _ in range(30):  # lần thử lại của lần trước có khi đang chạy đúng lúc tới giờ, khi đó lần ấy bỏ qua
         gio.nay += timedelta(minutes=5, seconds=1)
-        _doi(lambda: gio.so_lan(v["ma"]) >= i or not gio.viec(v["ma"])["bat"])  # noqa: B023
-        _doi(lambda: gio.viec(v["ma"])["gan_nhat"]["trang_thai"] != "dang")
         time.sleep(0.3)
+        _doi(lambda: not dang())
         if not gio.viec(v["ma"])["bat"]:
             break
     assert not gio.viec(v["ma"])["bat"]
@@ -216,15 +205,6 @@ def test_zero_tu_bao_khong_lam_duoc_ba_lan_lien_cung_tam_tat(gio):  # noqa: F811
         gio.cho(v["ma"], i, "hong")
     _doi(lambda: any("tạm tắt" in c["chu"] for c in chuong(gio.tam, v["ma"])))
     assert not gio.viec(v["ma"])["bat"]
-
-
-def test_quy_trinh_het_luot_thi_doi_dung_gio_co_luot(tam, gio, monkeypatch):  # noqa: F811
-    mo = gio.nay + timedelta(hours=3)
-    monkeypatch.setattr(theo_lich, "_luc_co_luot", lambda vet: mo)
-    q = tam.goi("POST", "/api/quy-trinh", ten="QT " + kho.ma_moi(), mo_ta="x", buoc=[{"ten": "Làm", "loai": "lam", "giao": "het luot"}])
-    v = tam.goi("POST", f"/api/quy-trinh/{q['ma']}/chay", dau_vao="")["viec"]
-    c = _doi(lambda: kho.mot(gio.bo_nao(), "SELECT lai_luc FROM lan_chay WHERE viec=? AND trang_thai='cho_lai'", v))
-    assert datetime.fromisoformat(c["lai_luc"]) == mo.replace(microsecond=0)
 
 
 def test_chuyen_may_hai_lan_van_con_khoa_ung_dung(tmp_path):

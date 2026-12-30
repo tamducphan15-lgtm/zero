@@ -240,16 +240,13 @@ def ai_dung(bo_nao: str, ma: str) -> set[tuple[str, str]]:
     return {(x["loai"], x["ma"]) for x in kho.doc(bo_nao, "SELECT loai, ma FROM ket_noi_ai WHERE ket_noi=?", ma)}
 
 
-def duoc_dung(bo_nao: str, h: dict, nguoi: dict, cac_cg=()) -> bool:
-    """Người này, qua các chuyên gia này, có được dùng ứng dụng `h` không. Phải đủ cả người lẫn từng chuyên gia. Chủ thì luôn được, chuyên gia làm cho Chủ thì vẫn theo danh sách."""
-    if not h["chi_dinh"]:
-        return True
-    co = ai_dung(bo_nao, h["ma"])
-    return bool(nguoi["la_chu"] or ("nguoi", nguoi["ma"]) in co) and all(("chuyen_gia", c) in co for c in cac_cg)
+def duoc_dung(bo_nao: str, h: dict, nguoi: dict) -> bool:
+    """Người này có được dùng ứng dụng `h` không. Chủ thì luôn được."""
+    return bool(not h["chi_dinh"] or nguoi["la_chu"] or ("nguoi", nguoi["ma"]) in ai_dung(bo_nao, h["ma"]))
 
 
 def luot_dung_duoc(l, h: dict) -> bool:
-    return duoc_dung(l.bo_nao, h, l.nguoi, l.cac_cg)
+    return duoc_dung(l.bo_nao, h, l.nguoi)
 
 
 def dat_quyen(bo_nao: str, nguoi: dict, ma: str, muc: str | None = None, chi_dinh: bool | None = None, ai: list[str] | None = None, duoc: bool | None = None) -> dict:
@@ -274,14 +271,14 @@ def dat_quyen(bo_nao: str, nguoi: dict, ma: str, muc: str | None = None, chi_din
 
 
 def _dat_ai(bo_nao: str, ma: str, ai: list[str], duoc: bool) -> None:
-    if len(ai) != 2 or ai[0] not in ("nguoi", "chuyen_gia", "bot"):
-        raise Loi("Chưa chọn người hay chuyên gia nào.")
+    if len(ai) != 2 or ai[0] not in ("nguoi", "bot"):
+        raise Loi("Chưa chọn ai.")
     if not duoc:
         kho.ghi(bo_nao, "DELETE FROM ket_noi_ai WHERE ket_noi=? AND loai=? AND ma=?", ma, *ai)
         return
-    co = {"nguoi": lambda: kho.mot("", "SELECT 1 FROM vai WHERE nguoi=? AND bo_nao=?", ai[1], bo_nao), "chuyen_gia": lambda: kho.mot(bo_nao, "SELECT 1 FROM chuyen_gia WHERE ma=? AND cho=''", ai[1]), "bot": lambda: kho.mot(bo_nao, "SELECT 1 FROM bk_bot WHERE ma=? AND xoa=0", ai[1])}
+    co = {"nguoi": lambda: kho.mot("", "SELECT 1 FROM vai WHERE nguoi=? AND bo_nao=?", ai[1], bo_nao), "bot": lambda: kho.mot(bo_nao, "SELECT 1 FROM bk_bot WHERE ma=? AND xoa=0", ai[1])}
     if not co[ai[0]]():
-        raise Loi("Người, chuyên gia hay bot này không có trong bộ não.", ma=404)
+        raise Loi("Người hay bot này không có trong bộ não.", ma=404)
     kho.ghi(bo_nao, "INSERT OR IGNORE INTO ket_noi_ai(ket_noi, loai, ma) VALUES(?,?,?)", ma, *ai)
 
 

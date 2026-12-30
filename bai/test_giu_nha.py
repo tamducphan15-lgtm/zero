@@ -33,9 +33,9 @@ CAY = {"ban-hang/QUY-DINH.md": '# Bán hàng\n\n- Giữ giá. [khoá: cấm "bao
 @pytest.fixture
 def n(tam):
     """Một thư mục trợ lý đã gửi một thư, có tài liệu, đã có bản thứ hai."""
-    tam.ma = tam.goi("GET", "/api/toi")["nguoi"]["ma"]
-    tam.goi("POST", "/api/tro-ly", nguoi=tam.ma, bat=True)
-    tam.nha = thu_muc.cua(tam.ma)
+    toi = tam.goi("GET", "/api/toi")
+    tam.ma, tam.bo = toi["nguoi"]["ma"], toi["bo_nao"][0]["ma"]
+    tam.nha = thu_muc.nha(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"])
     tam.v = tam.nha / "cong-viec"
     for d, chu in CAY.items():
         (tam.v / d).parent.mkdir(parents=True, exist_ok=True)
@@ -46,7 +46,7 @@ def n(tam):
     c.chup("sẵn sàng")
     giu_nha.chep(tam.nha)
     yield tam
-    thu_muc.giu(tam.ma)
+    thu_muc.giu(tam.bo)
 
 
 def _gui(n, ma: str) -> str:
@@ -59,7 +59,7 @@ def _gui(n, ma: str) -> str:
 
 
 def _con_du(n) -> None:
-    thu_muc.giu(n.ma)
+    thu_muc.giu(n.bo)
     assert _gui(n, "lai" + str(time.monotonic_ns())) == "chan", "quên thư đã gửi là gửi lần hai"
     assert (n.v / "ban-hang/_du-lieu/giá.csv").read_text("utf-8") == "Ghế,1250000\n" and "Không thương lượng" in (n.v / "CLAUDE.md").read_text("utf-8")
 
@@ -132,16 +132,16 @@ def test_kho_moi_tinh_do_harness_tao_lai_thi_lich_su_cu_van_ve(n):
     for chu in ("ba", "bốn"):
         (n.v / d).write_text(chu, "utf-8")
         c.chup("harness đã tự tạo kho trống")
-    thu_muc.giu(n.ma)
+    thu_muc.giu(n.bo)
     con = {c.doc_ban(b["ma"], [d]).decode() for b in c.cac_ban([d])}
     assert {"một", "hai", "ba"} <= con, "bản trước khi mất kho và bản ở giữa đều tra được"
 
 
 def test_con_nguyen_thi_soat_nhanh(n):
-    thu_muc.giu(n.ma)
+    thu_muc.giu(n.bo)
     luc = time.perf_counter()
     for _ in range(5):
-        assert giu_nha.soat(n.ma, lambda: pytest.fail("còn nguyên mà lại cài")) == []
+        assert giu_nha.soat(n.nha.name, lambda: pytest.fail("còn nguyên mà lại cài")) == []
     assert (time.perf_counter() - luc) / 5 < 0.2
 
 
@@ -166,15 +166,15 @@ def test_so_mat_dung_luc_thu_dang_di(n):
     assert c.da_bam("dang-di", True).kieu == "cho"
     xoa(n.nha / "canh-giu/so.jsonl")
     c.ket_qua("dang-di", "OK")
-    thu_muc.giu(n.ma)
+    thu_muc.giu(n.bo)
     assert "Đang đi" in c.xem_so("Đang đi") and c.xin("p", "l", "lai", "mcp__thu__send_mail", {"to": KHACH, "subject": "Đang đi"}, kenh="thu").kieu == "chan"
 
 
 def test_mo_trang_dung_luc_len_ban_moi_thi_khong_treo(n):
     """Hai khoá lấy ngược thứ tự nhau là đợi nhau mãi."""
-    kho.ghi("", "UPDATE tl_moi SET ban='cu' WHERE nguoi=?", n.ma)
+    kho.ghi("", "UPDATE tl_nha SET ban='cu' WHERE bo_nao=?", n.bo)
     (n.nha / "canh-giu/canh.py").write_text("", "utf-8")
-    viec = [threading.Thread(target=f, args=(n.ma,), daemon=True) for f in (thu_muc.dung, thu_muc.giu, thu_muc.giu, thu_muc.dung)]
+    viec = [threading.Thread(target=f, args=(n.bo,), daemon=True) for f in (thu_muc.dung, thu_muc.giu, thu_muc.giu, thu_muc.dung)]
     for v in viec:
         v.start()
     for v in viec:
@@ -186,7 +186,7 @@ def test_so_bi_chuong_trinh_khac_giu_thi_bao_chu_khong_treo(n, monkeypatch):
     monkeypatch.setattr(giu_nha, "CHO_SO", .3)
     with giu_nha._khoa_so(n.nha / "canh-giu"):
         with pytest.raises(Loi):
-            giu_nha.soat(n.ma, lambda: True)
+            giu_nha.soat(n.nha.name, lambda: True)
 
 
 def test_tao_lai_tep_tung_xoa_trong_zero_roi_mat_thi_van_bao(n):
@@ -227,7 +227,7 @@ def test_nhieu_lan_pha_ngau_nhien(n):
                         p.write_bytes(p.read_bytes()[: p.stat().st_size // 2])
             except OSError:
                 continue
-        thu_muc.giu(n.ma)
+        thu_muc.giu(n.bo)
         assert n.v.is_dir() and giu_nha._canh_con_nguyen(n.nha / "canh-giu"), i
         if i % 10 == 0:
             (n.v / "dấu.txt").write_text(str(i), "utf-8")
@@ -296,7 +296,7 @@ def test_khoa_go_do_thi_khong_luu_viet_sai_ngoai_zero_thi_bao(n, p):  # noqa: F8
 def test_mat_ca_ban_du_phong_thi_noi_thang_chu_khong_im(n):
     xoa(n.nha)
     xoa(giu_nha.cho_giu(n.nha))
-    thu_muc.giu(n.ma)
+    thu_muc.giu(n.bo)
     assert (n.v / "CLAUDE.md").is_file() and "Sao lưu để lấy lại" in json.dumps(n.goi("GET", "/api/bao"), ensure_ascii=False)
 
 
@@ -305,7 +305,7 @@ def test_sua_tay_mot_dong_trong_so_thi_theo_ban_du_phong(n):
     giu_nha.chep(n.nha)
     dung_ = so.read_bytes()
     so.write_bytes(dung_.replace(b"OK", b"KO", 1).replace(b'"buoc": "tra"', b'"buoc":  "tra"', 1))
-    thu_muc.giu(n.ma)
+    thu_muc.giu(n.bo)
     assert so.read_bytes() == dung_ and next(v for v in c.viec_ra_ngoai() if v["vao"].get("subject") == "Báo giá ghế" and v["tinh_trang"] == "tra")
 
 
@@ -335,7 +335,7 @@ def test_windows_de_lai_thu_muc_rong_thi_van_coi_la_mat(n):
     for p in [p for p in n.v.rglob("*") if p.is_file()]:
         os.chmod(p, stat.S_IWRITE)
         p.unlink()
-    thu_muc.giu(n.ma)
+    thu_muc.giu(n.bo)
     assert (n.v / "ban-hang/_du-lieu/giá.csv").is_file()
 
 
@@ -368,8 +368,8 @@ def test_mat_quy_dinh_thi_bao_chuong_dung_mot_lan(n):
     chu_nha.cua(n.nha).chup("mất")
     dem = lambda: json.dumps(n.goi("GET", "/api/bao"), ensure_ascii=False).count("Không thấy quy định của Ban hang nữa")  # noqa: E731
     truoc = dem()
-    thu_muc.bao_mat(n.ma)
-    thu_muc.bao_mat(n.ma)
+    thu_muc.bao_mat(n.bo)
+    thu_muc.bao_mat(n.bo)
     assert dem() == truoc + 1
 
 

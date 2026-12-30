@@ -1,10 +1,9 @@
 // Thẻ nối ứng dụng ngay dưới câu trả lời. Khoá chỉ nhập ở đây, không đi qua chat.
-import { h, nut, khoiLoi, bieuMau, congTac, baoLoi, gonTen } from "../dom.js";
+import { h, nut, khoiLoi, bieuMau, baoLoi, gonTen } from "../dom.js";
 import { goi, lay, laQuanLy } from "../goi.js";
 import { hinhUngDung } from "../hinh-ung-dung.js";
 import { theUngDung, formNoi, formTaiKhoan, khoiNho, nutSuaHong } from "../the-ung-dung.js";
 import { huyNac } from "../quyen-ung-dung.js";
-import { KHOI } from "./cong_su.js";
 
 const khung = (ten, than, ud = { ten }) => h("article", { class: "the-kinh ung-dung", "aria-label": "Nối " + ten }, h("div", { class: "ud-ten" }, hinhUngDung(ud), h("h2", {}, "Nối " + ten)), than);
 
@@ -24,15 +23,6 @@ async function ve(goc, cac) {
 
 // Dòng chuông "KiotViet hết đăng nhập": sửa được ngay tại chỗ
 export const nutChuong = (b) => (b.ung_dung && laQuanLy() ? nutSuaHong(b.ung_dung, undefined, "uc-chuong") : null);
-
-// Trang của một chuyên gia: họ dùng được ứng dụng nào. Ứng dụng mở cho mọi người thì thu hẹp ở chính thẻ ứng dụng, ở đây chỉ gạt được ứng dụng đang chọn từng người
-KHOI.push(async (o, c) => {
-  const ds = await lay(`/chuyen-gia/${c.ma}/ung-dung`), quan = laQuanLy(), thay = quan ? ds : ds.filter((k) => k.duoc);
-  if (!ds.length) return;
-  o.replaceChildren(h("div", { class: "ud-ten" }, h("h2", {}, "Ứng dụng dùng được")), thay.length ? h("ul", { class: "ds-gan" }, thay.map((k) => h("li", {}, h("div", { class: "ud-ten" }, hinhUngDung(k, 24), h("strong", {}, k.ten), huyNac(k)),
-    quan && k.chi_dinh ? congTac(k.duoc, `Cho ${c.ten} dùng ${k.ten}`, (b) => goi("PATCH", `/ket-noi/${k.ma}/quyen`, { ai: ["chuyen_gia", c.ma], duoc: b })) : h("span", { class: "nho cc-chan" }, k.chi_dinh ? "" : "Ai cũng dùng được")))) : h("p", { class: "nho" }, "Chưa được dùng ứng dụng nào."),
-  h("p", { class: "nho" }, `Nhờ ${c.ten} thì người nhờ cũng phải được dùng ứng dụng đó.`, quan && [" ", h("a", { href: "#/ung-dung" }, "Đổi mức, đổi ai dùng được")]));
-});
 
 // Thẻ hiện ra vì việc đang nhờ cần ứng dụng này: nối xong thì mời chạy lại đúng câu vừa hỏi, một lần, câu cũ thành bản trước
 function choLamTiep(goc, tin, khung) {

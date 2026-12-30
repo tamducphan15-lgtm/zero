@@ -30,6 +30,13 @@ def hop(tam, tmp_path):
     tam.goi("DELETE", f"/api/ket-noi/{k['ma']}")
 
 
+@pytest.fixture(autouse=True)
+def loi_rieng(monkeypatch):
+    """Cổng chặn gửi y hệt lần hai, nên mỗi bài một lời."""
+    monkeypatch.setitem(globals(), "LOI", f"{LOI} Đơn {kho.ma_moi()}.")
+    monkeypatch.setitem(globals(), "SUA", f"{SUA} Đơn {kho.ma_moi()}.")
+
+
 def cau(ten: str = "send_message", **ts) -> str:
     return f"goi mcp__hop-thu__{ten} " + json.dumps(ts or {"to": "Chị Hà", "text": LOI}, ensure_ascii=False)
 
@@ -106,23 +113,6 @@ def test_bam_muon_van_gui_dung_loi_da_sua_dung_mot_lan(tam, hop, monkeypatch):
     assert hop() == [{"to": "Chị Hà", "text": SUA}] and cuoi["buoc"][0]["nguoi_sua"]
 
 
-def test_xin_phep_ma_nguoi_sua_loi_thi_model_nhan_loi_moi_va_gui_khac_di_thi_phai_hoi_lai(tam, hop):
-    xin = {"viec": "Nhắn chị Hà báo bánh xong", "noi_dung": LOI}
-    gui = lambda chu: f'goi mcp__hop-thu__send_message {json.dumps({"to": "Cô Nga", "text": chu}, ensure_ascii=False)}'  # noqa: E731
-    k = tam.goi("GET", "/api/ket-noi")[0]
-    tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/cong-cu/send_message", hoi_truoc=False)
-    for chu, gui_di in ((SUA.replace("\n", " "), True), (LOI, False)):  # lần đầu: chưa từng gửi cho cô Nga. Lần sau: khác bản đã duyệt
-        ht, tin = tam.gui("nhieu " + json.dumps(["zero xin_phep " + json.dumps(xin, ensure_ascii=False), gui(chu)], ensure_ascii=False))
-        t = doi_the(tam, ht)
-        assert t["gui"] == {"qua": "", "o": [["noi_dung"]]}
-        tam.goi("POST", f"/api/the/{t['ma']}", dong_y=True, sua=[{"o": ["noi_dung"], "chu": SUA}])
-        t2 = doi_the(tam, ht)  # thẻ xin phép không ghi gửi tới đâu, nên lần gửi thật vẫn hiện đúng lời và đúng nơi nhận
-        assert t2["tham_so"]["text"] == chu and ("Cô Nga" in t2["can_cu"]) == gui_di
-        tam.goi("POST", f"/api/the/{t2['ma']}", dong_y=gui_di)
-        tam.nghe(tin)
-    assert [g["text"] for g in hop()] == [SUA.replace("\n", " ")]
-
-
 # ---------- trên trang ----------
 def gui_trang(p, chu: str):  # noqa: F811
     p.locator(".soan textarea").fill(chu)
@@ -190,13 +180,13 @@ def test_the_o_trang_viec_va_ban_sang_cung_sua_duoc(p, tam, hop, monkeypatch, ro
     p.goto("/#/tro-chuyen")
     p.get_by_role("button", name=re.compile("^Xem lời sẽ gửi")).last.click()  # ở bàn sáng lời bị cắt một dòng: phải mở ra xem đủ rồi mới gửi được
     hop_ = p.get_by_role("dialog")
-    hop_.get_by_role("textbox", name="Nội dung").fill("Bản sửa ở bàn sáng")
+    hop_.get_by_role("textbox", name="Nội dung").fill(f"Bản sửa ở bàn sáng {rong}")
     hop_.get_by_role("button", name="Gửi", exact=True).click()
     het = time.monotonic() + 15
     while not hop():
         assert time.monotonic() < het
         time.sleep(0.05)
-    assert hop() == [{"to": "Chị Hà", "text": "Bản sửa ở bàn sáng"}]
+    assert hop() == [{"to": "Chị Hà", "text": f"Bản sửa ở bàn sáng {rong}"}]
 
 
 # ---------- quá hạn ----------
@@ -266,11 +256,11 @@ def test_the_tien_viet_so_de_doc_con_ma_va_so_dien_thoai_giu_nguyen(p, tam, hop,
 def test_thu_dai_thi_phai_thay_het_moi_co_nut_gui(p, tam, hop, rong, cao):  # noqa: F811
     """Thư đi rồi không rút lại được: phần dưới còn khuất thì nút là Xem hết thư, bấm chỉ cuộn, không gửi."""
     p.set_viewport_size({"width": rong, "height": cao})
-    ht, tin = tam.gui(cau(to="Chị Hà", text="\n".join(f"Dòng {i} của bảng công nợ." for i in range(60))))
+    ht, tin = tam.gui(cau(to=f"Cô Sen {rong}", text="\n".join(f"Dòng {i} của bảng công nợ {rong}." for i in range(60))))
     doi_the(tam, ht)
     p.goto("/#/tro-chuyen/" + ht)
     the = p.locator(".the-hoi")
-    expect(the.get_by_text("Chị Hà", exact=True)).to_be_in_viewport()  # mở cuộc ra là đứng ở đầu thẻ, không ở hàng nút
+    expect(the.get_by_text(f"Cô Sen {rong}", exact=True)).to_be_in_viewport()  # mở cuộc ra là đứng ở đầu thẻ, không ở hàng nút
     xem = the.get_by_role("button", name="Xem hết thư")
     expect(xem).to_be_visible()
     xem.click()

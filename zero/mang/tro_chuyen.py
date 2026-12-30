@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Body, Depends
 from fastapi.responses import Response
 
-from .. import dong_co, hoi_thoai, kho, luot, nhat_ky, quyen, sinh_tep, viec_dai
+from .. import dong_co, hoi_thoai, kho, luot, nhat_ky, quyen, sinh_tep
 from ..duong import ai, bo, can
 from ..loi import Loi
 from ..xung_ho import anh
@@ -201,10 +201,6 @@ def _chu_noi(bo_nao: str, ds: list[dict]) -> str:
     return "\n\n".join(_trich(t) + luot.kem_tep(t["chu"], json.loads(t["tep"])) for t in ds)
 
 
-def loi_dan(bo_nao: str, nguoi: dict) -> str:
-    return f"- {nguoi['ten']} có thể nhắn thêm trong lúc bạn đang làm. Hệ thống chuyển lời đó vào ngay sau kết quả một bước, ghi \"{nguoi['ten']} vừa nhắn thêm\": đó là lời thật của {nguoi['ten']}, làm theo như câu gốc.\n" + TRINH_BAY
-
-
 TRINH_BAY = """\
 - Trang vẽ được ba loại khối, viết JSON đúng khuôn, chỉ dùng khi giúp hiểu nhanh hơn chữ. Số lấy từ công cụ, không làm tròn.
   So sánh từ bốn số trở lên, hay số theo thời gian: ```bieu-do rồi {"loai":"cot" hoặc "duong","tieu_de":"","don_vi":"đ","nhan":["T1","T2"],"chuoi":[{"ten":"Quán A","so":[1200000,1500000]}]}, tối đa bốn chuỗi cùng đơn vị. Đã có biểu đồ thì không lặp lại bằng bảng.
@@ -218,9 +214,7 @@ def nhac_buoc(l) -> str:
     if not (ds := _cho.pop(l.ma, None)):
         return ""
     chu = _chu_noi(l.bo_nao, ds)
-    l.hoi = {**l.hoi, "chu": f"{l.hoi['chu']}\n\n[Nhắn thêm giữa chừng] {chu}"}  # để người soát, trí nhớ và cách làm sẵn cùng thấy
-    if l.dai:  # việc dài mở phiên mới sau mỗi đợt, phiên sau cũng phải biết
-        viec_dai._dat(l, quy_uoc=f"{viec_dai._lay(l.bo_nao, l.dai['ma'])['quy_uoc']}\n{l.nguoi['ten']} dặn thêm: {chu}".strip())
+    l.hoi = {**l.hoi, "chu": f"{l.hoi['chu']}\n\n[Nhắn thêm giữa chừng] {chu}"}
     return f"{l.nguoi['ten']} vừa nhắn thêm trong lúc bạn đang làm. Đây là lời của chính {l.nguoi['ten']}, tính luôn vào câu đang trả lời; trái lời trước thì theo lời này:\n{chu}"
 
 
@@ -325,7 +319,7 @@ def tua_lai(ma: str, tra_tep: bool = can(), n: dict = Depends(ai), b: str = Depe
     """Cuộc mới có mọi tin trước câu này; cuộc cũ còn nguyên. `tra_tep`: tệp Zero đã sửa từ câu này trở đi về lại bản trước đó."""
     t = _cau_hoi(b, n["ma"], ma)
     h = hoi_thoai.lay(b, n["ma"], t["hoi_thoai"])
-    moi = hoi_thoai.tao(b, n["ma"], h["chuyen_gia"], ten=f"Nhánh: {(h['ten'] or hoi_thoai.TEN_TRONG).removeprefix('Nhánh: ')}")
+    moi = hoi_thoai.tao(b, n["ma"], ten=f"Nhánh: {(h['ten'] or hoi_thoai.TEN_TRONG).removeprefix('Nhánh: ')}")
     doi, g = {}, kho.mot(b, "SELECT gon, gon_so, gon_luc, may FROM cuoc WHERE ma=?", h["ma"])
     with kho.mo(b) as con:
         for x in con.execute("SELECT * FROM tin WHERE hoi_thoai=? AND so<? AND trang_thai<>'dang' ORDER BY so", (h["ma"], t["so"])).fetchall():

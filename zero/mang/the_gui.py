@@ -12,10 +12,8 @@ from ..loi import Loi
 
 router = APIRouter()
 TRAN = 60_000  # chữ của tin, thư hiện trọn trên thẻ, không cắt như các thẻ khác
-THUA = 30  # số chữ dẫn được phép thừa ở bản đã duyệt so với lời gửi đi
 _GUI = re.compile(r"\b(?:send|reply|forward|gui|nhan tin|tra loi)\b|\b(?:post|create|add)\b.*\b(?:messages?|comments?|mail|email|sms)\b")
 _NHAP = re.compile(r"\b(?:draft|nhap)\b")  # lưu nháp thì chưa gửi cho ai
-_GUI_LOI = re.compile(r"\b(?:gui|nhan|tra loi|bao cho)\b")  # câu "việc định làm" của xin_phep
 _CHU = {"text", "message", "body", "content", "caption", "html", "message_text", "body_text", "body_html", "text_body", "html_body", "message_body", "noi_dung", "loi_nhan", "tin_nhan", "subject", "title", "tieu_de"}
 _BOC = {"payload", "data", "params", "email", "mail"}  # hãng bọc phần chữ trong một lớp nữa
 _TIEN = {"amount", "price", "money", "total", "tien", "so_tien", "gia"}
@@ -41,10 +39,8 @@ def _lay(ts: dict, duong: list[str]):
     return ts
 
 
-def o_chu(cong_cu: str, tham_so: dict, viec: str = "") -> list[list[str]]:
+def o_chu(cong_cu: str, tham_so: dict) -> list[list[str]]:
     """Đường tới từng ô chữ sửa được của một lời gọi gửi tin, gửi thư. Trống là không phải việc gửi chữ cho ai."""
-    if cong_cu == "xin_phep":
-        return [["noi_dung"]] if _GUI_LOI.search(kho.bo_dau(viec)) else []
     ten, ts = ket_noi.mo_goi(cong_cu, tham_so)
     viec_ = quyen.tach_tu(ten.split("__", 2)[-1])
     if not ten.startswith("mcp__") or ten.startswith("mcp__zero__") or not _GUI.search(viec_) or _NHAP.search(viec_) or any(_khoa(k) in _TIEN for k in ts):
@@ -52,15 +48,15 @@ def o_chu(cong_cu: str, tham_so: dict, viec: str = "") -> list[list[str]]:
     return list(_duong(ts))
 
 
-def cho_trang(bo_nao: str, cong_cu: str, tham_so: dict, hien: dict, viec: str) -> dict | None:
+def cho_trang(bo_nao: str, cong_cu: str, tham_so: dict, hien: dict) -> dict | None:
     """{qua: tên ứng dụng, o: các ô sửa được}. `hien` là thứ thẻ bày ra: chỗ nào bị che hay cắt thì không cho sửa, vì sửa trên bản cắt là gửi thiếu."""
-    o = [d for d in o_chu(cong_cu, tham_so, viec) if _lay(hien, d) == _lay(ket_noi.mo_goi(cong_cu, tham_so)[1], d)]
-    return {"qua": "" if cong_cu == "xin_phep" else ket_noi.tra_cong_cu(bo_nao, ket_noi.mo_goi(cong_cu, tham_so)[0])[0], "o": o} if o else None
+    o = [d for d in o_chu(cong_cu, tham_so) if _lay(hien, d) == _lay(ket_noi.mo_goi(cong_cu, tham_so)[1], d)]
+    return {"qua": ket_noi.tra_cong_cu(bo_nao, ket_noi.mo_goi(cong_cu, tham_so)[0])[0], "o": o} if o else None
 
 
 def cua_the(bo_nao: str, t: dict) -> dict | None:
     """Như trên, cho một dòng ở bảng `the`."""
-    return cho_trang(bo_nao, t["cong_cu"], khoa.giai(t["du"]), json.loads(t["tham_so"]), t["nhan"]) if t["du"] and t["trang_thai"] in ("cho", "cho_muon") else None
+    return cho_trang(bo_nao, t["cong_cu"], khoa.giai(t["du"]), json.loads(t["tham_so"])) if t["du"] and t["trang_thai"] in ("cho", "cho_muon") else None
 
 
 # ---------- người sửa rồi bấm Gửi ----------
@@ -102,9 +98,6 @@ def nhan(l, goc, the: dict, tham_so: dict, buoc: str | None) -> None:
 
 def da_sua(l, cong_cu: str, du: dict, buoc: str | None) -> None:
     """Ghi vào bước là người đã sửa, và nói cho model biết bản thật sự gửi đi."""
-    if cong_cu == "xin_phep":
-        l.loi_duyet = du["noi_dung"]
-        return
     if buoc in l.buoc:
         luot._doi_buoc(l, buoc, tham_so=luot._cat(ket_noi.mo_goi(cong_cu, du)[1], TRAN), nguoi_sua=True)
     _ke.setdefault(l.ma, []).append("\n".join(_lay(ket_noi.mo_goi(cong_cu, du)[1], o) for o in o_chu(cong_cu, du)))
@@ -112,19 +105,6 @@ def da_sua(l, cong_cu: str, du: dict, buoc: str | None) -> None:
 
 def nhac_buoc(l) -> str:
     return "".join(f"[{l.nguoi['ten']} đã sửa lời ngay trên thẻ rồi mới bấm Gửi. Bản đã gửi đi là bản dưới đây, không phải bản bạn soạn; kể lại thì kể đúng bản này.\n{chu}]\n" for chu in _ke.pop(l.ma, []))
-
-
-def khac_ban_duyet(l, cong_cu: str, tham_so: dict) -> bool:
-    """Người đã sửa lời ở thẻ xin phép mà lời model sắp gửi khác bản đó: phải hiện thẻ của chính lời sắp gửi. Bản đã duyệt được phép thừa vài chữ dẫn như "Tiêu đề:", "Nội dung:"."""
-    duyet = getattr(l, "loi_duyet", None)
-    if duyet is None or not (o := o_chu(cong_cu, tham_so)):
-        return False
-    con, ts = " ".join(duyet.lower().split()), ket_noi.mo_goi(cong_cu, tham_so)[1]
-    for chu in sorted((" ".join(_lay(ts, d).lower().split()) for d in o), key=len, reverse=True):
-        if chu not in con:
-            return True
-        con = con.replace(chu, "", 1)
-    return len(re.sub(r"\W", "", con)) > THUA
 
 
 def sau_luot(l, trang_thai: str) -> None:
@@ -138,6 +118,8 @@ def mo_lai(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     t = luot.the_cua(b, n["ma"], ma)
     if t["trang_thai"] != "het_han" and not (t["trang_thai"] == "cho_muon" and t["luc"] < luot.moc_the()):
         raise Loi("Thẻ này đã bấm rồi hoặc vẫn còn hạn.", "Tải lại trang để thấy đúng.", 409)
+    if luot.the_cu(b, t):
+        raise Loi("Thẻ này từ bản Zero trước nên không chạy lại được.", "Nhắn lại việc đó trong cuộc này.", 409)
     if not t["du"] or t["cong_cu"] == dong_co.THE_DOI_MODEL:
         raise Loi("Thẻ này không mở lại được.", "Nhắn Zero làm lại việc đó.", 409)
     if not kho.ghi(b, "UPDATE the SET trang_thai='cho_muon', da_chay=0, bam_luc=NULL, luc=? WHERE ma=? AND trang_thai=? AND luc=?", kho.bay_gio(), ma, t["trang_thai"], t["luc"]):

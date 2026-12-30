@@ -183,7 +183,7 @@ def the_moi(l, the: dict) -> None:
 
 
 def sau_luot(l, trang_thai: str) -> None:
-    if trang_thai in ("xong", "loi") and not (l.nen or l.tg or l.thu or l.thoai or l.dai):  # việc nền và việc dài đã có dòng riêng ở chuông
+    if trang_thai in ("xong", "loi") and not (l.nen or l.tg or l.thoai):  # việc nền đã có dòng riêng ở chuông
         ten = kho.mot(l.bo_nao, "SELECT ten FROM hoi_thoai WHERE ma=?", l.hoi_thoai)
         chu = l.chu if trang_thai == "xong" else "Câu này bị lỗi, mở ra để thử lại."
         _mo_viec(_day(l.nguoi["ma"], "tra_loi", (ten and ten["ten"]) or "Zero đã trả lời", chu, _cho(l), l.bo_nao, l.ma, time.monotonic()))

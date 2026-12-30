@@ -43,8 +43,8 @@ def test_cong_cu_co_nhan_va_tinh_la_ghi(monkeypatch):
 def test_mot_mang_hong_khong_chan_mang_khac(monkeypatch):
     def hong(*_):
         raise RuntimeError
-    _cai(monkeypatch, loi_dan=hong)
-    assert mang.loi_dan("", {}) == ""
+    _cai(monkeypatch, kem_cau=hong)
+    assert mang.kem_cau(None) == ""
 
 
 def test_khong_hai_mang_khai_cung_mot_duong():

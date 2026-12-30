@@ -6,7 +6,7 @@ import pytest
 from playwright.sync_api import expect
 from test_trang import p, trinh_duyet  # noqa: F401
 
-from zero import hoc, kho
+from zero import kho
 from zero.mang import thu_muc
 
 QD = '# Quy định của bạn\r\n\r\nNgười trong nhà:\r\n\r\n- Tuyệt đối không hứa hoàn tiền. [khoá: cấm "hoàn tiền 100%"]\r\n- Xưng em.\r\n'
@@ -16,12 +16,10 @@ QD = '# Quy định của bạn\r\n\r\nNgười trong nhà:\r\n\r\n- Tuyệt đ�
 def tl(tam):
     toi = tam.goi("GET", "/api/toi")
     tam.ma, tam.bo = toi["nguoi"]["ma"], toi["bo_nao"][0]["ma"]
-    tam.goi("POST", "/api/tro-ly", nguoi=tam.ma, bat=True)
-    tam.v = thu_muc.cua(tam.ma) / "cong-viec"
+    tam.v = thu_muc.nha(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]) / "cong-viec"
     (tam.v / "ban-hang/_du-lieu").mkdir(parents=True)
     (tam.v / "ban-hang/QUY-DINH.md").write_text("# Bán hàng\nKhi nào: báo giá\n\n- Hiệu lực 15 ngày.\n", "utf-8")
     yield tam
-    tam.goi("POST", "/api/tro-ly", nguoi=tam.ma, bat=False)
 
 
 @pytest.fixture
@@ -98,14 +96,6 @@ def test_dung_trang_quy_dinh_nhu_nguoi_that(tl, qd, p):  # noqa: F811
     assert "- Xưng em." in qd.read_text("utf-8") and "Luôn chào" in qd.read_text("utf-8")
 
 
-def test_bo_nao_chung_va_nguoi_chua_bat_thi_nhu_cu(tl, nhi):
-    chung = tl.goi("POST", "/api/bo-nao", ten="Chung")["ma"]
-    assert thu_muc.nha(tl.ma, tl.bo) and not thu_muc.nha(tl.ma, chung)
-    tl.goi("POST", "/api/tro-ly", nguoi=nhi.goi("GET", "/api/toi")["nguoi"]["ma"], bat=False)  # người thêm sau khi Chủ đã bật thì vào thẳng cách mới
-    assert nhi.goi("GET", "/api/quy-dinh") is None and "mo_bai" in nhi.hoi("loi dan")["chu"]
-    kho.ghi("", "UPDATE bo_nao SET xoa_luc='x' WHERE ma=?", chung)
-
-
 def test_tep_da_xep_cho_khac_thi_the_va_loi_cu_van_mo_duoc(tl, qd, p):  # noqa: F811
     (tl.v / "bảng giá.csv").write_text("Sofa,9500000\n", "utf-8")
     ht = tl.goi("POST", "/api/hoi-thoai")["ma"]
@@ -137,26 +127,9 @@ def test_trang_tai_lieu_khong_bay_va_khong_cho_dung_phan_cua_may(tl, qd):
         assert tl.http.post("/api/tep/xoa", json={"duong": [duong]}).status_code == 403
 
 
-def test_thu_mot_cau_khong_dung_tep_that(tl, qd):
-    (tl.v / "thư.md").write_text("bản thật", "utf-8")
-    ma = hoc.them(tl.bo, "Khi viết thư", "Viết ngắn.", cau_hoi="zero write_file " + json.dumps({"path": "thư.md", "content": "đè"}), chu=tl.ma)["ma"]
-    tl.http.post(f"/api/bai-hoc/{ma}/thu")
-    kho.ghi(tl.bo, "UPDATE bai_hoc SET xoa=1 WHERE ma=?", ma)
-    assert (tl.v / "thư.md").read_text("utf-8") == "bản thật"
-
-
-def test_phien_code_va_viec_dai_dang_do_van_theo_cach_cu(tl, qd):
-    ht = tl.goi("POST", "/api/hoi-thoai")["ma"]
-    assert thu_muc.nha(tl.ma, tl.bo, ht)
-    kho.them(tl.bo, "ma_phien", hoi_thoai=ht, goc="x", thu_muc="x")
-    assert not thu_muc.nha(tl.ma, tl.bo, ht)
-    kho.ghi(tl.bo, "DELETE FROM ma_phien WHERE hoi_thoai=?", ht)
-
-
 def test_bam_sua_thi_loi_dung_vao_tep_quy_dinh(tl, qd):
     tin = tl.hoi("vao")
     r = tl.goi("POST", f"/api/tin/{tin['ma']}/sua", dung_la="Giá đã gồm VAT.")
-    assert r["bai_hoc"] is None
     cau = tl.nghe(r["tin_zero"]["ma"])[-1]["tin"]["chu"]
     assert "Giá đã gồm VAT." in cau and "QUY-DINH.md" in cau, "lượt trả lời lại được giao ghi vào tệp"
 
@@ -178,19 +151,6 @@ def test_mat_tep_quy_dinh_chung_van_them_lai_duoc(tl, qd):
     tl.goi("POST", "/api/quy-dinh", 404, tep="khong-co/QUY-DINH.md", chu="x", cam=[])
 
 
-def test_bat_lai_van_dung_bo_nao_cu_va_tep_dang_cho_khach_di_theo(tl, qd):
-    tl.goi("POST", "/api/tro-ly", nguoi=tl.ma, bat=False)
-    cu = kho.goc / "bo_nao" / tl.bo / "tep"
-    (cu / "khách").mkdir(parents=True, exist_ok=True)
-    (cu / "khách/bảng giá.md").write_text("Sofa 9.500.000", "utf-8")
-    kho.ghi(tl.bo, "INSERT INTO rieng_tep(chu, duong, luc) VALUES('bot', 'khách', 'x')")
-    khac = tl.goi("POST", "/api/bo-nao", ten="Mới hơn")["ma"]
-    tl.goi("POST", "/api/tro-ly", nguoi=tl.ma, bat=True)
-    assert thu_muc.nha(tl.ma, tl.bo) and not thu_muc.nha(tl.ma, khac) and (tl.v / "khách/bảng giá.md").is_file()
-    kho.ghi(tl.bo, "DELETE FROM rieng_tep WHERE chu='bot'")
-    kho.ghi("", "UPDATE bo_nao SET xoa_luc='x' WHERE ma=?", khac)
-
-
 def test_khoi_phuc_rieng_mot_bo_nao_thi_tai_lieu_ve_theo_con_so_da_gui_thi_khong_lui(tl, qd):
     from zero import luu
     (tl.v / "hợp đồng.md").write_text("bản đầu", "utf-8")
@@ -203,7 +163,7 @@ def test_khoi_phuc_rieng_mot_bo_nao_thi_tai_lieu_ve_theo_con_so_da_gui_thi_khong
     assert (tl.v / "hợp đồng.md").read_text("utf-8") == "bản đầu"
     luu.khoi_phuc(luu.trong_may(), ban)
     assert "sau-ban-chup" in so.read_text("utf-8"), "lùi sổ là quên thư đã gửi, rồi gửi lần hai"
-    assert thu_muc.nha(tl.ma, tl.bo) and kho.thu_muc_tep(tl.bo) == tl.v
+    assert kho.thu_muc_tep(tl.bo) == tl.v
 
 
 def test_loi_dan_toi_trang_quy_dinh_bam_duoc(tl, qd, p):  # noqa: F811

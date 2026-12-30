@@ -35,6 +35,6 @@ Vài phút sau Zero mở trong trình duyệt. Đặt tên, mật khẩu, bấm 
 - **Gỡ**: xoá thư mục Zero. Trên Windows là `%LOCALAPPDATA%\Zero`. Trong đó `du-lieu` là dữ liệu của bạn.
 
 ## Cho người viết mã
-Python 3.12, FastAPI, SQLite, web không khung. `harness/` là cách Zero làm việc: 19 quy trình, cổng gửi, sổ, quy định có khoá. `zero/` là máy chủ, mỗi tính năng một tệp trong `zero/mang/`. `web/` là giao diện. Chạy từ mã: `uv sync` rồi `uv run python -m zero`.
+Python 3.12, FastAPI, SQLite, web không khung. `nen/` là agent-harness, nền của mọi lượt: lớp canh, cổng gửi, sổ, quy định có khoá. Mỗi trợ lý một thư mục riêng. `zero/` là máy chủ, mỗi tính năng một tệp trong `zero/mang/`. `web/` là giao diện. Chạy từ mã: `uv sync` rồi `uv run python -m zero`.
 
 Giấy phép MIT. Logo, nhân vật của Zero vẽ riêng cho dự án này. Logo các ứng dụng là của hãng đó, chỉ dùng để chỉ đúng ứng dụng.

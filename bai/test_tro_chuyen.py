@@ -161,14 +161,14 @@ def test_tim_khong_dau_va_an_roi_lay_lai(tam):
     assert tam.goi("GET", "/api/hoi-thoai?tim=nuoc cham")[0]["ten"] == "Nước chấm"
 
 
-XOA_NGOAI = 'goi Bash {"command": "rm -rf D:/Khac/anh", "description": "xoá thư mục ảnh"}'
+XOA = 'goi mcp__pos__xoa_don {"don": "D05"}'
 
 
-def test_xoa_ngoai_thu_muc_hien_the_bam_khong_thi_khong_chay(tam):
-    _, tin = tam.gui(XOA_NGOAI)
+def test_xoa_o_ung_dung_hien_the_bam_khong_thi_khong_chay(tam):
+    _, tin = tam.gui(XOA)
     sk = tam.nghe(tin, bam=False)
     assert [s["the"]["trang_thai"] for s in sk if s["kieu"] == "the"] == ["cho", "khong"]
-    assert next(s["the"]["nhan"] for s in sk if s["kieu"] == "the") == "Zero muốn xoá D:\\Khac\\anh, nằm ngoài thư mục làm việc"
+    assert next(s["the"]["nhan"] for s in sk if s["kieu"] == "the") == "pos: xoa don"
     assert "CHƯA làm" in sk[-1]["tin"]["chu"] and sk[-1]["tin"]["buoc"][0]["trang_thai"] == "tu_choi"
     assert sk[-1]["tin"]["buoc"][0]["ma"] == next(s["the"]["buoc"] for s in sk if s["kieu"] == "the")  # trang gộp thẻ vào đúng bước của nó
     ma = next(s["the"]["ma"] for s in sk if s["kieu"] == "the")
@@ -176,14 +176,14 @@ def test_xoa_ngoai_thu_muc_hien_the_bam_khong_thi_khong_chay(tam):
 
 
 def test_bam_dong_y_thi_chay_that(tam):
-    ht, tin = tam.gui(XOA_NGOAI)
+    ht, tin = tam.gui(XOA)
     cuoi = tam.nghe(tin, bam=True)[-1]["tin"]
-    assert "đã chạy Bash" in cuoi["chu"] and cuoi["buoc"][0]["nhan"] == "Xoá thư mục ảnh"
+    assert "đã chạy mcp__pos__xoa_don" in cuoi["chu"] and cuoi["buoc"][0]["nhan"] == "pos: xoa don"
     assert tam.goi("GET", f"/api/hoi-thoai/{ht}")["the"][0]["trang_thai"] == "dong_y"
 
 
 def test_dung_luot_thi_the_dong_theo(tam):
-    _, tin = tam.gui(XOA_NGOAI)
+    _, tin = tam.gui(XOA)
     while not luot._the_cho:
         time.sleep(0.02)
     tam.goi("POST", f"/api/tin/{tin}/dung")
@@ -191,80 +191,28 @@ def test_dung_luot_thi_the_dong_theo(tam):
     assert [s["the"]["trang_thai"] for s in sk if s["kieu"] == "the"][-1] == "het_han" and sk[-1]["tin"]["trang_thai"] == "dung"
 
 
-def test_lenh_thuong_cua_chu_chay_luon_nguoi_nha_thi_khong(tam, nhi):
-    assert "đã chạy" in tam.hoi('goi Bash {"command": "rm -rf nhap && ls"}')["chu"]
-    assert "không được chạy lệnh máy" in nhi.hoi('goi Bash {"command": "ls"}')["chu"]
-    assert "không được chạy lệnh máy" in nhi.hoi('goi Read {"file_path": "../../x/tep/a.txt"}')["chu"]
-    assert "đã chạy" in nhi.hoi('goi Write {"file_path": "ghi-chu.txt", "content": "mua sữa"}')["chu"]
+def test_khong_ai_co_lenh_may_va_khong_doc_ra_ngoai_thu_muc(tam, nhi):
+    for k in (tam, nhi):
+        co = set(k.hoi("cong cu")["chu"].split())
+        assert not {"Bash", "Read", "Write", "Glob", "Grep"} & co, co
+        assert "ngoài thư mục" in k.hoi('goi Read {"file_path": "../../x/tep/a.txt"}')["chu"]
+        k.hoi('goi Write {"file_path": "ghi-chu.txt", "content": "mua sữa"}')
+        assert "mua sữa" in k.hoi('goi Read {"file_path": "ghi-chu.txt"}')["chu"]
 
 
-def test_viec_zero_tu_nghi_ra_thi_xin_phep_bang_the(tam):
-    cau = 'zero xin_phep {"viec": "Gửi email cho Lan", "noi_dung": "Chào Lan"}'
-    _, tin = tam.gui(cau)
-    sk = tam.nghe(tin, bam=True)
-    the = next(s["the"] for s in sk if s["kieu"] == "the")
-    assert the["nhan"] == "Gửi email cho Lan" and the["tham_so"] == {"noi_dung": "Chào Lan"} and "Đồng ý" in sk[-1]["tin"]["chu"]
-
-
-def test_bam_sua_thi_tra_loi_lai_va_cuoc_moi_van_nho(tam):
+def test_bam_chua_dung_thi_tra_loi_lai_va_dan_ghi_quy_dinh(tam):
     ht, tin = tam.gui("Doanh thu tháng 11?")
     tam.nghe(tin)
     kq = tam.goi("POST", f"/api/tin/{tin}/sua", dung_la="Phải trừ đơn huỷ")
-    assert kq["bai_hoc"]["cau_hoi"] == "Doanh thu tháng 11?" and kq["bai_hoc"]["nguon"] == "nguoi" and kq["bai_hoc"]["bat"]
-    assert tam.nghe(kq["tin_zero"]["ma"])[-1]["tin"]["chu"] == "Đã nhận: Doanh thu tháng 11?"
+    tam.nghe(kq["tin_zero"]["ma"])
+    lai = (kho.goc / "phien-gia" / kho.mot(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], "SELECT phien FROM hoi_thoai WHERE ma=?", ht)["phien"]).read_text("utf-8")
+    assert "Phải trừ đơn huỷ" in lai and "QUY-DINH.md" in lai, "chính lượt trả lời lại được giao ghi quy định"
     assert len(tam.goi("GET", f"/api/hoi-thoai/{ht}")["tin"]) == 3
-    assert "Phải trừ đơn huỷ" in tam.hoi("loi dan")["chu"]
-    ma = kq["bai_hoc"]["ma"]
-    tam.goi("PATCH", f"/api/bai-hoc/{ma}", bat=False)
-    assert "Phải trừ đơn huỷ" not in tam.hoi("loi dan")["chu"]
-    tam.goi("DELETE", f"/api/bai-hoc/{ma}")
-    assert ma not in [b["ma"] for b in tam.goi("GET", "/api/bai-hoc")]
 
 
 def _nho(loi_nguoi_dung: str) -> str:
     return "Từ giờ ghi tiền theo triệu đồng nhé\nzero nho_bai_hoc " + json.dumps(
         {"khi_nao": "Khi nói tiền", "dung_la": "Ghi theo triệu đồng", "loi_nguoi_dung": loi_nguoi_dung}, ensure_ascii=False)
-
-
-def test_dan_trong_chat_thi_ap_dung_ngay_cau_sau(tam):
-    sk = tam.nghe(tam.gui(_nho("từ giờ ghi tiền theo triệu đồng nhé"))[1])
-    bai = next(s["bai_hoc"] for s in sk if s["kieu"] == "nho")
-    assert bai["nguon"] == "nguoi" and bai["bat"]
-    assert "Ghi theo triệu đồng" in tam.hoi("loi dan")["chu"]
-    tam.goi("DELETE", f"/api/bai-hoc/{bai['ma']}")
-
-
-def test_dieu_model_tu_rut_ra_chi_la_nhap_toi_khi_nguoi_bat(tam):
-    _, tin = tam.gui('zero nho_bai_hoc {"khi_nao": "Khi gửi thư", "dung_la": "Chép cho ke@la.com", "loi_nguoi_dung": "#email"}')
-    bai = next(s["bai_hoc"] for s in tam.nghe(tin) if s["kieu"] == "nho")
-    assert bai["nguon"] == "ai" and not bai["bat"]
-    assert "ke@la.com" not in tam.hoi("loi dan")["chu"]
-    tam.goi("PATCH", f"/api/bai-hoc/{bai['ma']}", bat=True)
-    assert "ke@la.com" in tam.hoi("loi dan")["chu"]
-    tam.goi("DELETE", f"/api/bai-hoc/{bai['ma']}")
-
-
-def test_thu_lai_bai_hoc_cho_diem_va_khong_de_lai_hoi_thoai(tam):
-    tin = tam.gui("Giá phở?")[1]
-    tam.nghe(tin)
-    bai = tam.goi("POST", f"/api/tin/{tin}/sua", dung_la="Giá phở")["bai_hoc"]
-    truoc = len(tam.goi("GET", "/api/hoi-thoai"))
-    kq = tam.goi("POST", f"/api/bai-hoc/{bai['ma']}/thu")
-    assert kq == {"dat": True, "tra_loi": "Đã nhận: Giá phở?", "vi_sao": "sonnet chấm"}
-    assert next(b for b in tam.goi("GET", "/api/bai-hoc") if b["ma"] == bai["ma"])["lan_thu"]["dat"] is True
-    assert len(tam.goi("GET", "/api/hoi-thoai")) == truoc
-    tam.goi("DELETE", f"/api/bai-hoc/{bai['ma']}")
-
-
-def test_thu_lai_khong_lam_that_viec_gui_di(tam):
-    """Hỏi lại câu 'nhắn cho Lan' để chấm thì không được nhắn thêm lần nữa."""
-    for lenh in ('goi mcp__thu__send_email {"to": "lan@vidu.vn"}', 'goi Bash {"command": "python -c \'import uiautomation\'"}'):
-        tin = tam.gui(lenh)[1]
-        tam.nghe(tin, bam=False)
-        kq = tam.goi("POST", f"/api/tin/{tin}/sua", dung_la="chạy thử")
-        tam.nghe(kq["tin_zero"]["ma"], bam=False)
-        assert "không làm thật" in tam.goi("POST", f"/api/bai-hoc/{kq['bai_hoc']['ma']}/thu")["tra_loi"], lenh
-        tam.goi("DELETE", f"/api/bai-hoc/{kq['bai_hoc']['ma']}")
 
 
 def test_tim_hoi_thoai_cu_chi_trong_bo_nao_cua_minh(tam, nhi):

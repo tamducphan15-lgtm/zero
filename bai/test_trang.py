@@ -76,7 +76,7 @@ def test_thanh_ben_chi_co_viec_hang_ngay_phan_con_lai_o_cai_dat(p):
     p.locator(".menu-nguoi").get_by_role("link", name="Cài đặt", exact=True).click()
     expect(p.locator(".cd-phan h2")).to_have_text(["Zero được làm gì", "Zero nhớ gì", "Của tôi", "Nâng cao"])
     co = p.evaluate("Object.fromEntries([...document.querySelectorAll('.cd-phan')].map((x) => [x.querySelector('h2').textContent, [...x.querySelectorAll('.cd-dong')].map((a) => a.hash.slice(2))]))")
-    assert co["Zero được làm gì"] == ["ung-dung"] and {"chuyen-gia", "ky-nang", "model", "may-nay", "code"} <= set(co["Nâng cao"])
+    assert co["Zero được làm gì"] == ["ung-dung"] and {"ky-nang", "model", "may-nay", "code"} <= set(co["Nâng cao"])
     p.get_by_role("link", name="Ứng dụng").first.click()
     expect(p.locator(".dau-trang h1")).to_have_text("Ứng dụng")
     p.locator(".dau-trang").get_by_role("link", name="Cài đặt").click()
@@ -84,36 +84,34 @@ def test_thanh_ben_chi_co_viec_hang_ngay_phan_con_lai_o_cai_dat(p):
 
 
 def test_trang_hay_tim_thi_tu_len_thanh_ben_go_ra_thi_thoi(p):
-    chuyen_gia = p.locator(".cac-muc").get_by_role("link", name="Chuyên gia", exact=True)
+    ung_dung = p.locator(".cac-muc").get_by_role("link", name="Ứng dụng", exact=True)
     for i in range(2):
-        expect(chuyen_gia).to_be_hidden()
+        expect(ung_dung).to_be_hidden()
         p.goto("/#/tro-chuyen")
         p.keyboard.press("Control+k")
-        p.keyboard.type("chuyen gia")
-        p.locator(".tim-nhanh").get_by_role("option", name="Chuyên gia", exact=True).click()
-        expect(p.locator(".dau-trang h1")).to_have_text("Chuyên gia")
-    expect(chuyen_gia).to_be_visible()
+        p.keyboard.type("ung dung")
+        p.locator(".tim-nhanh").get_by_role("option", name="Ứng dụng", exact=True).click()
+        expect(p.locator(".dau-trang h1")).to_have_text("Ứng dụng")
+    expect(ung_dung).to_be_visible()
     p.reload()
-    expect(chuyen_gia).to_be_visible()
+    expect(ung_dung).to_be_visible()
     p.goto("/#/cai-dat-chung")
-    p.locator(".cd-ds li", has_text="Chuyên gia").hover()
-    p.get_by_role("button", name="Bỏ khỏi thanh bên: Chuyên gia").click()
-    expect(chuyen_gia).to_be_hidden()
+    p.locator(".cd-ds li", has_text="Ứng dụng").first.hover()
+    p.get_by_role("button", name="Bỏ khỏi thanh bên: Ứng dụng").click()
+    expect(ung_dung).to_be_hidden()
 
 
 def test_co_viec_moi_o_trang_nam_trong_cai_dat_thi_van_thay_tu_ngoai(p):
-    p.evaluate("document.querySelector('.muc[data-trang=\"tri-nho\"]').dataset.moi = '2'")
+    p.evaluate("document.querySelector('.muc[data-trang=\"bai-hoc\"]').dataset.moi = '2'")
     expect(p.locator('.muc[data-trang="cai-dat-chung"]')).to_have_attribute("data-moi", "2")
     expect(p.locator(".nut-nguoi")).to_have_class(re.compile("co-moi"))
 
 
 def test_dia_chi_cu_van_mo_dung_trang(p):
-    for cu, ten, the in (("kho-zero", "Kỹ năng", "Kho Zero"),
-                         ("bai-hoc", "Trí nhớ", "Quy định"),
-                         ("bo-nao", "Tài khoản", "Các bộ não"),
+    p.request.put("/api/tep/len?duong=Giá.md", data="# Giá")
+    for cu, ten, the in (("bo-nao", "Tài khoản", "Các bộ não"),
                          ("cai-dat/model", "Model, chi phí", "Chọn model"),
                          ("su-kien", "Việc", "Sự kiện"),
-                         ("van-phong", "Chuyên gia", "Văn phòng"),
                          ("chi-phi", "Model, chi phí", "Chi phí"),
                          ("model/giong-noi", "Giao diện và báo tin", "Giọng nói"),
                          ("cai-dat/giong-noi", "Giao diện và báo tin", "Giọng nói"),
@@ -124,6 +122,9 @@ def test_dia_chi_cu_van_mo_dung_trang(p):
         p.goto("/#/" + cu)
         expect(p.locator(".the-trang [aria-current]")).to_have_text(the)
         expect(p.locator(".dau-trang h1")).to_have_text(ten)
+    for cu, moi in (("wiki", "tep"), ("wiki/Gi%C3%A1.md", "tep/Gi%C3%A1.md"), ("do-thi", "tep"), ("du-an/x", "tep"), ("team/x", "viec"), ("quy-trinh/x", "viec"), ("chuyen-gia/x", "ky-nang"), ("van-phong", "ky-nang"), ("kho-zero", "ky-nang"), ("tri-nho", "bai-hoc")):
+        p.goto("/#/" + cu)  # trang đã bỏ, địa chỉ còn trong lời nhắn và chuông cũ
+        expect(p).to_have_url(re.compile(f"#/{re.escape(moi)}$"))
 
 
 def test_cuoc_gan_day_co_o_moi_trang_va_xem_tat_ca_tim_duoc_ca_cuoc_da_cat(p, tam):
@@ -225,18 +226,16 @@ def test_dan_dai_thanh_the_trich_doan_ghim_va_goi_y(p):
     expect(p.locator(".tin-trich")).to_be_visible()
 
 
-def test_go_gach_cheo_hien_lenh_goal_thieu_tieu_chi_thi_hoi(p):
+def test_go_gach_cheo_hien_lenh_chon_bang_phim(p):
     o = p.locator(".soan textarea")
     o.fill("/")
     expect(p.locator(".bang-lenh li").first).to_contain_text("/ke-hoach")
-    o.fill("/goa")  # tên cũ vẫn dùng được
+    o.fill("/pla")  # tên cũ vẫn dùng được
     o.press("Enter")
-    expect(o).to_have_value("/muc-tieu ")
+    expect(o).to_have_value("/ke-hoach ")
     o.press_sequentially("noi Có chữ mèo.")
     o.press("Enter")
-    p.get_by_label("Đạt khi").fill("có chữ mèo")
-    p.get_by_role("button", name="Bắt đầu").click()
-    expect(p.locator(".dich")).to_contain_text("Đã tới đích", timeout=20_000)  # hai tiến trình nối nhau (làm, rồi người kiểm riêng chấm): 5 giây mặc định không đủ khi cả bộ cùng chạy
+    expect(p.locator(".zero .van-ban")).to_contain_text("Có chữ mèo.")
     o.fill("/giup")
     o.press("Enter")
     expect(p.get_by_role("dialog")).to_contain_text("Nén cuộc dài")
@@ -278,37 +277,6 @@ def test_sua_mot_doan_cua_bai_thi_doan_vua_doi_co_nen_ma_chep_ra_van_sach(p):
         p.reload()
 
 
-def test_lap_du_an_roi_tro_chuyen_trong_do(p):
-    p.goto("/#/du-an/moi")
-    expect(p.get_by_label("Tên dự án")).to_be_focused()
-    expect(p.locator(".ht-du-an > .nhom-ten")).to_have_class(re.compile("co-trang"))
-    expect(p.locator(".the-trang")).to_have_count(0)  # không thành một thẻ lạ ở đầu Trò chuyện
-    p.keyboard.type("Mở quán hai")
-    p.get_by_label("Hướng dẫn riêng").fill("Tính bằng triệu.")
-    p.get_by_role("button", name="Tạo dự án").click()
-    p.get_by_role("link", name="Trò chuyện trong dự án").click()
-    o = p.locator(".soan textarea")
-    o.fill("câu trong dự án")
-    o.press("Enter")
-    expect(p.locator(".zero .van-ban")).to_contain_text("Đã nhận")
-    expect(p.locator(".dau-cuoc")).to_contain_text("Mở quán hai")
-    expect(p.locator(".ht-cua")).to_contain_text("Mở quán hai")
-    expect(p.locator(".ht-ds")).to_contain_text("câu trong dự án", ignore_case=True)
-    p.get_by_role("link", name="Về Zero").click()
-    expect(p.locator(".ht-du-an")).to_contain_text("Mở quán hai")
-
-
-def test_gui_ngay_luc_du_an_con_dang_mo_thi_cuoc_van_nam_trong_du_an(p, tam):
-    d = tam.goi("POST", "/api/du-an", ten="Gửi sớm")["ma"]
-    p.route(f"**/api/du-an/{d}", lambda r: (p.wait_for_timeout(600), r.continue_()))
-    p.goto(f"/#/tro-chuyen/da.{d}")
-    o = p.locator(".soan textarea")
-    o.fill("câu gửi sớm")
-    o.press("Enter")
-    expect(p.locator(".zero .van-ban")).to_contain_text("Đã nhận")
-    expect(p.locator(".dau-cuoc")).to_contain_text("Gửi sớm")
-
-
 def test_ctrl_k_go_khong_dau_la_toi_trang(p):
     p.keyboard.press("Control+k")
     p.get_by_role("combobox", name="Tìm nhanh").fill("bai hoc")
@@ -336,7 +304,7 @@ def test_go_ngay_sau_ctrl_k_thi_chu_vao_o_tim_ke_ca_luc_dang_doi_trang(p):
     expect(p.locator(".soan textarea")).to_have_value("")
 
 
-@pytest.mark.parametrize("go, trang", [("quy trình", "quy-trinh"), ("văn phòng", "van-phong"), ("việc", "viec"), ("wiki", "wiki"), ("tep", "tep")])
+@pytest.mark.parametrize("go, trang", [("sự kiện", "su-kien"), ("việc", "viec"), ("tep", "tep")])
 def test_ctrl_k_sang_trang_thi_con_tro_vao_trang_moi(p, go, trang):
     p.goto("/#/tep")
     p.keyboard.press("Control+k")
@@ -719,7 +687,7 @@ def test_trang_ung_dung_loc_bang_hang_vien_nhieu_qua_thi_vao_thuc_don_them(p):
 
 def test_ctrl_k_tim_ra_muc_trong_cai_dat_va_trang_nam_trong_the(p):
     p.keyboard.press("Control+k")
-    for go, ra in (("them nguoi", "Thêm người"), ("người thân", "Thêm người"), ("tài khoản", "Tài khoản"), ("người dùng", "Tài khoản"), ("cập nhật", "Cập nhật"), ("mật khẩu", "Đổi mật khẩu"), ("bộ não", "Các bộ não"), ("quy trinh", "Quy trình"), ("su kien", "Sự kiện"), ("team", "Team"), ("van phong", "Văn phòng")):
+    for go, ra in (("them nguoi", "Thêm người"), ("người thân", "Thêm người"), ("tài khoản", "Tài khoản"), ("người dùng", "Tài khoản"), ("cập nhật", "Cập nhật"), ("mật khẩu", "Đổi mật khẩu"), ("bộ não", "Các bộ não"), ("su kien", "Sự kiện")):
         p.get_by_role("combobox", name="Tìm nhanh").fill(go)
         expect(p.locator(".tn-ds").get_by_role("option", name=ra).first).to_be_visible()
 
@@ -760,7 +728,7 @@ def test_nguoi_it_quyen_mo_trang_cua_chu_thi_duoc_noi_ro(trinh_duyet, dia_chi, n
     p = x.new_page()
     p.goto("/")
     expect(p.locator(".mn-trang")).to_have_text(re.compile("Cài đặt"))
-    for trang in ("code", "chi-phi", "model", "cap-nhat", "may-nay", "tu-xa", "sao-luu", "kho-zero"):
+    for trang in ("code", "chi-phi", "model", "cap-nhat", "may-nay", "tu-xa", "sao-luu"):
         p.goto("/#/" + trang)
         expect(p.locator(".trang")).to_contain_text("chỉ Chủ mở được")
     p.get_by_role("button", name="Mở danh sách").click()
@@ -831,17 +799,6 @@ def test_esc_dung_zero_va_tra_con_tro_ve_o_soan(p):
     p.get_by_role("button", name="Dừng", exact=True).press("Enter")
     expect(dang).to_have_count(0)
     expect(o).to_be_focused()
-
-
-def test_tu_bam_dung_luc_dang_kiem_thi_ghi_la_nguoi_dung(p):
-    o = p.locator(".soan textarea")
-    o.fill("noi Đã gửi thư, soát lâu.")
-    o.press("Enter")
-    expect(p.locator(".dang-chay")).to_contain_text("Đang đối chiếu việc đã nói với các bước đã chạy")  # nói đang soát gì, không chỉ "đang soát"
-    p.keyboard.press("Escape")
-    nut = p.get_by_role("button", name="Anh chị đã dừng soát")
-    nut.click()
-    expect(p.locator(".kiem-than")).to_contain_text("Câu trả lời đã viết xong và giữ nguyên")
 
 
 def test_mo_lai_zero_thay_ngay_cuoc_vua_lam_du_da_doc(p, tam):
@@ -917,8 +874,6 @@ def test_mo_trang_thi_noi_dung_dung_yen_khong_tut_xuong_khi_du_lieu_ve(trinh_duy
     x.request.post("/api/dang-nhap", data={"ten": "Tâm", "mat_khau": "mat khau"})
     x.add_init_script(XO)
     p = x.new_page()
-    if trang == "tro-chuyen" and not tam.goi("GET", "/api/du-an")["ds"]:
-        tam.goi("POST", "/api/du-an", ten="Mở quán hai")  # khối Dự án nằm trên danh sách cuộc
     p.route("**/api/bang-viec", lambda r: (p.wait_for_timeout(300), r.continue_()))  # máy chủ chậm thì chỗ giữ sẵn mới lộ là đủ hay thiếu
     for _ in range(2):
         p.goto("about:blank")
@@ -957,13 +912,6 @@ def test_ctrl_k_khong_khop_thi_hoi_zero_cau_vua_go(p, tu_trang):
     expect(p.locator(".soan textarea")).to_be_focused()
     expect(p.locator("dialog")).to_have_count(0)
     p.locator(".soan textarea").fill("")
-
-
-def test_ctrl_k_them_chuyen_gia(p):
-    p.keyboard.press("Control+k")
-    p.keyboard.type("thêm chuyên gia")
-    p.keyboard.press("Enter")
-    expect(p.get_by_role("heading", name="Thêm chuyên gia")).to_be_visible()
 
 
 @pytest.mark.parametrize("rong, cao", [(1280, 800), (390, 844)])
@@ -1034,44 +982,6 @@ def test_muc_viec_cho_thay_may_viec_can_nguoi_va_mo_dung_cho(p):
     expect(dong).not_to_have_attribute("data-moi", re.compile("."))  # chỉ có việc kế thì không có số
     dong.click()
     expect(p).to_have_url(re.compile("#/viec$"))
-
-
-def test_team_la_mot_the_cua_chuyen_gia_dia_chi_cu_va_ctrl_k_van_toi_duoc(p, tam):
-    cg = tam.goi("POST", "/api/chuyen-gia", ten="Lo sổ sách", mo_ta="Sổ", vai="Làm sổ.")["ma"]
-    ma = tam.goi("POST", "/api/team", ten="Khai trương", muc_dich="Lo ngày mở cửa.", chuyen_gia=[cg], truong="", nguoi=[])["ma"]
-    expect(p.locator('.muc[data-trang="team"]')).to_have_count(0)
-    p.goto("/#/team")
-    expect(p.locator(".the-trang a")).to_have_text(["Mọi chuyên gia", "Team", "Văn phòng"])
-    expect(p.locator('.muc[data-trang="chuyen-gia"]')).to_have_attribute("aria-current", "page")
-    p.goto(f"/#/team/{ma}")
-    expect(p.get_by_role("heading", name="Khai trương", level=1)).to_be_visible()
-    p.get_by_role("link", name="Team", exact=True).click()  # đường về đúng danh sách team
-    expect(p).to_have_url(re.compile("#/team$"))
-    p.goto("/#/viec")
-    p.keyboard.press("Control+k")
-    p.get_by_role("combobox", name="Tìm nhanh").fill("team")
-    p.keyboard.press("Enter")
-    expect(p).to_have_url(re.compile("#/team$"))
-
-
-def test_du_an_la_mot_dong_gap_nho_trang_thai_mo_ra_thi_danh_sach_ngay_duoi(p, tam):
-    tam.goi("POST", "/api/du-an", ten="Sửa nhà kho")
-    p.reload()
-    dong, muc = p.locator(".ht-du-an > .nhom-ten"), p.locator(".ht-du-an").get_by_role("link", name="Sửa nhà kho")
-    expect(dong).to_have_attribute("aria-expanded", "false")
-    expect(dong.locator("small")).to_have_text(re.compile(r"^\d+$"))
-    expect(muc).to_be_hidden()
-    dong.click()
-    expect(muc).to_be_visible()
-    p.reload()
-    expect(muc).to_be_visible()
-    muc.click()
-    expect(p.locator(".ht-cua")).to_contain_text("Sửa nhà kho")
-    expect(muc).to_have_attribute("aria-current", "page")
-    dong.click()
-    p.locator(".ht-du-an").hover()
-    p.get_by_role("button", name="Dự án mới").click()
-    expect(p).to_have_url(re.compile("#/du-an/moi$"))
 
 
 @pytest.mark.parametrize("rong, cao, it_nhat", [(1536, 776, 8), (1280, 800, 9), (1366, 768, 7), (1280, 600, 5)])
@@ -1255,17 +1165,6 @@ def test_thu_thanh_ben_thi_hinh_dung_yen_mot_cho(p):
     assert p.evaluate(chay) <= 1.5
 
 
-def test_trang_con_ten_lon_tren_giay_khong_dong_the(p, tam):
-    cg = tam.goi("POST", "/api/chuyen-gia", ten="Người viết bài", mo_ta="Bài đăng", vai="Viết ngắn.")["ma"]
-    da = tam.goi("POST", "/api/du-an", ten="Mở kho mới")["ma"]
-    for duong, ten in ((f"chuyen-gia/{cg}", "Người viết bài"), (f"du-an/{da}", "Mở kho mới")):
-        p.goto("/#/" + duong)
-        dau = p.get_by_role("heading", name=ten, level=1)
-        expect(dau).to_be_visible()
-        assert dau.evaluate("(e) => { const s = getComputedStyle(e), t = getComputedStyle(e.closest('section')); return [s.fontSize, s.fontFamily.includes('Source Serif 4'), t.backgroundColor, t.boxShadow]; }") == ["28px", True, "rgba(0, 0, 0, 0)", "none"]
-        expect(p.locator(".dau-trang.ve a")).to_be_visible()
-
-
 def test_nut_i_dung_canh_ten_trang(p):
     for rong in (1280, 390):
         p.set_viewport_size({"width": rong, "height": 800})
@@ -1277,8 +1176,8 @@ def test_nut_i_dung_canh_ten_trang(p):
             assert 0 <= cach[0] <= 12 and cach[1] <= 3, (rong, trang, cach)
 
 
-def test_ctrl_k_go_ten_ung_dung_thi_mo_hop_noi_va_ra_trang_du_an_trang_ung_dung(p):
-    for go, ra in (("dự án", "Dự án"), ("kết nối", "Ứng dụng"), ("tài khoản ngoài", "Ứng dụng"), ("tiền", "Chi phí"), ("gmail", "Gmail")):
+def test_ctrl_k_go_ten_ung_dung_thi_mo_hop_noi(p):
+    for go, ra in (("kết nối", "Ứng dụng"), ("tài khoản ngoài", "Ứng dụng"), ("tiền", "Chi phí"), ("gmail", "Gmail")):
         p.keyboard.press("Control+k")
         p.get_by_role("combobox", name="Tìm nhanh").fill(go)
         expect(p.locator(".tn-ds").get_by_role("option", name=ra).first).to_be_visible()
@@ -1321,15 +1220,14 @@ def test_lam_bang_phim_thi_con_tro_khong_roi_ve_dau_trang(p, tam):
     expect(p.get_by_role("checkbox", name="Xong: Lau máy")).to_have_count(0)
     p.wait_for_function("document.querySelector('.trang-cot').contains(document.activeElement)")
     p.goto("/#/viec")
-    p.locator(".the-trang").get_by_role("link", name="Quy trình").press("Enter")
+    p.locator(".the-trang").get_by_role("link", name="Sự kiện").press("Enter")
     expect(p.locator(".the-trang [aria-current]")).to_be_focused()  # sang thẻ khác thì con trỏ ở lại hàng thẻ
 
 
-def test_ctrl_k_tim_ra_khach_chuyen_gia_viec_ghi_chu(p, tam, cuoc_khach):
-    cg = tam.goi("POST", "/api/chuyen-gia", ten="Kế toán Mây", mo_ta="Sổ thu chi", vai="Làm từ số trong tệp.")
+def test_ctrl_k_tim_ra_khach_viec_tep(p, tam, cuoc_khach):
     v = tam.goi("POST", "/api/viec", ten="Nhắc xả nước máy pha", loi_giao="xả nước", kieu="nhac", lich={"kieu": "ngay", "gio": "21:30"})
     ten = next(c["ten"] for c in tam.goi("GET", "/api/khach/cuoc")["ds"] if c["ma"] == cuoc_khach)
-    for go, dong, dia in (("bong lan", ten or "Khách chưa có tên", f"#/khach/{cuoc_khach}"), ("ke toan may", "Kế toán Mây", f"#/tro-chuyen/cg.{cg['ma']}"), ("xa nuoc", "Nhắc xả nước máy pha", f"#/viec/{v['ma']}")):
+    for go, dong, dia in (("bong lan", ten or "Khách chưa có tên", f"#/khach/{cuoc_khach}"), ("xa nuoc", "Nhắc xả nước máy pha", f"#/viec/{v['ma']}")):
         p.goto("/#/tro-chuyen")
         p.keyboard.press("Control+k")
         p.get_by_role("combobox", name="Tìm nhanh").fill(go)
@@ -1337,13 +1235,12 @@ def test_ctrl_k_tim_ra_khach_chuyen_gia_viec_ghi_chu(p, tam, cuoc_khach):
         expect(p).to_have_url(re.compile(re.escape(dia) + "$"))
 
 
-def test_nguoi_it_quyen_thay_quy_dinh_o_the_cua_tri_nho(trinh_duyet, dia_chi, nhi):
+def test_nguoi_it_quyen_xem_duoc_quy_dinh(trinh_duyet, dia_chi, nhi):
     x = trinh_duyet.new_context(viewport={"width": 1280, "height": 800}, base_url=dia_chi)
     x.request.post("/api/dang-nhap", data={"ten": "Nhi", "mat_khau": "mat khau"})
     p = x.new_page()
     p.goto("/#/bai-hoc")
-    expect(p.locator(".the-trang a")).to_have_text(["Điều đã nhớ", "Quy định"])
-    expect(p.locator('.muc[href="#/bai-hoc"]')).to_have_count(0)
+    expect(p.locator(".dau-trang h1")).to_have_text("Quy định")
     x.close()
 
 

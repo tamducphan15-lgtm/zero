@@ -1,5 +1,4 @@
 // Trang Sự kiện: nơi chuyện bên ngoài đi vào Zero. Người chỉ bấm chọn ô của sự kiện mẫu, không phải viết đường dẫn.
-import { laMoi } from "../mang-viec.js";
 import { h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, chepChu, gonTen, thuong, escDong, khungDs, conTrong } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { thucDon } from "../tep/xem.js";
@@ -12,7 +11,7 @@ const XEM = [["doi", "Có gì đổi"], ["chu", "Có chữ này"], ["gia", "Giá
 // 45 là "45 phút", 720 là "12 giờ", 2880 là "2 ngày"
 const phutChu = (p) => (p % 1440 === 0 ? `${p / 1440} ngày` : p % 60 === 0 ? `${p / 60} giờ` : p > 60 ? `${Math.floor(p / 60)} giờ ${p % 60} phút` : `${p} phút`);
 const PHUT = [[5, "5 phút"], [15, "15 phút"], [30, "30 phút"], [60, "1 giờ"], [180, "3 giờ"], [1440, "1 ngày"]];
-const LAM = [["viec", "Giao cho Zero làm"], ["cong_cu", "Gọi thẳng một việc của ứng dụng"], ["bao", "Chỉ báo cho tôi"]];
+const LAM = [["viec", "Giao cho Zero làm"], ["bao", "Chỉ báo cho tôi"]];
 const PHEP = [["bang", "bằng"], ["chua", "có chữ"], ["lon_hon", "lớn hơn"], ["nho_hon", "nhỏ hơn"]];
 const RA_SAO = { cho: ["Đang đợi", "cho"], dang: ["Đang làm", ""], xong: ["Xong", "tot"], hong: ["Hỏng", "loi"], bo_qua: ["Bỏ qua", ""], chua_lam: ["Chưa làm", "cho"] };
 const duong = (n) => "/su-kien/" + n.ma;
@@ -78,32 +77,29 @@ function phanCanh(loai, c) {
 
 // ---------- khi có sự kiện thì làm gì ----------
 function phanLam(n, coTelegram, san = "viec") {
-  let lam = (laMoi() && n?.lam === "cong_cu" ? "" : n?.lam) || san;
+  let lam = (n?.lam === "cong_cu" ? "" : n?.lam) || san;
   const giao = h("textarea", { rows: "3", required: true, maxlength: "4000", value: n?.dich.giao || "", placeholder: "Ví dụ: Xem đơn này còn đủ hàng không, thiếu thì nói rõ mã nào." });
   const gom = danhDau(n?.gom, "Nhiều tin tới gần nhau thì gom làm một lần"), telegram = danhDau(coTelegram && (n ? n.telegram : true), "Nhắn cả qua Telegram");
   telegram.firstChild.disabled = !coTelegram; telegram.classList.toggle("sk-mo", !coTelegram);
-  const than = h("div", { class: "khoi" }), v = chonViec((c) => !c.hoi_truoc, n?.lam === "cong_cu" ? n.dich : null, "Chạy ngay, không qua AI. Việc tiêu tiền hoặc xoá hẳn thì không có ở đây.");
-  async function ve() {
+  const than = h("div", { class: "khoi" });
+  function ve() {
     if (lam === "viec") than.replaceChildren(oNhap("Zero làm gì với sự kiện đó?", giao, "Kết quả hiện ở chuông. Việc này cũng nằm ở trang Việc."), gom);
-    else if (lam === "bao") than.replaceChildren(telegram, coTelegram ? "" : h("p", { class: "nho" }, NOI_TG()), gom);
-    else { than.replaceChildren(v.el); await v.ve(); }
+    else than.replaceChildren(telegram, coTelegram ? "" : h("p", { class: "nho" }, NOI_TG()), gom);
   }
-  ve().catch(baoLoi);
+  ve();
   return {
-    el: h("div", { class: "khoi" }, h("p", { class: "sk-nhan" }, "Khi có tin mới thì"), chonMot("lam" + (n?.ma || ""), laMoi() ? LAM.filter(([m]) => m !== "cong_cu") : LAM, lam, (m) => { lam = m; ve().catch(baoLoi); }), than),
-    doc: () => ({ lam, gom: gom.firstChild.checked, ...(coTelegram ? { telegram: telegram.firstChild.checked } : {}), dich: lam === "viec" ? { giao: giao.value } : lam === "cong_cu" ? v.doc() : {} }),
-    dien: (ten) => lam === "cong_cu" && v.dien(ten),
-    dangGoi: () => lam === "cong_cu",
+    el: h("div", { class: "khoi" }, h("p", { class: "sk-nhan" }, "Khi có tin mới thì"), chonMot("lam" + (n?.ma || ""), LAM, lam, (m) => { lam = m; ve(); }), than),
+    doc: () => ({ lam, gom: gom.firstChild.checked, ...(coTelegram ? { telegram: telegram.firstChild.checked } : {}), dich: lam === "viec" ? { giao: giao.value } : {} }),
   };
 }
 
 // ---------- chọn ô của sự kiện mẫu ----------
-function phanO(n, mau, lam) {
+function phanO(n, mau) {
   const loc = n.loc.map((d) => ({ ...d })), chon = new Map(n.chon.map((c) => [c.ten, c.o])), dsLoc = h("div", { class: "khoi" });
   const veLoc = () => dsLoc.replaceChildren(...loc.map((d, i) => h("div", { class: "sk-loc" }, h("span", {}, d.ten), h("select", { "aria-label": "Cách so", onchange: (e) => { d.phep = e.target.value; } }, PHEP.map(([m, c]) => h("option", { value: m, selected: m === d.phep }, c))),
     h("input", { type: "text", required: true, "aria-label": "Giá trị của " + d.ten, value: d.gia, oninput: (e) => { d.gia = e.target.value; } }), nutHinh("dong", "Bỏ điều kiện này", () => { loc.splice(i, 1); veLoc(); }))));
   veLoc();
-  const dong = (t) => h("li", {}, h("button", { type: "button", class: "sk-o", title: "Điền vào ô đang chọn", onclick: () => { if (!lam.dien(t.ten)) bao("Bấm vào một ô của việc cần gọi trước, rồi bấm tên này để điền."); }, disabled: !lam.dangGoi() }, t.ten),
+  const dong = (t) => h("li", {}, h("strong", { class: "sk-o" }, t.ten),
     h("span", { class: "nho" }, t.gia.slice(0, 80)), h("span", { class: "sk-o-nut" }, danhDau(chon.has(t.ten), "Lấy", (c) => (c ? chon.set(t.ten, t.o) : chon.delete(t.ten))),
       nut("Đặt điều kiện", () => { loc.push({ o: t.o, ten: t.ten, phep: "bang", gia: t.gia }); veLoc(); dsLoc.lastChild.querySelector("input").focus(); }, { kieu: "nut-chu" })));
   return {
@@ -122,7 +118,6 @@ function hienDiaChi(dc) {
 
 function tomTat(n) {
   if (n.lam === "viec") return ["Giao Zero: ", n.dich.giao];
-  if (n.lam === "cong_cu") return ["Gọi thẳng: ", n.dich.cong_cu];
   return [n.telegram && n.co_telegram ? "Báo ở chuông và Telegram" : "Báo ở chuông"];
 }
 // Tin vừa tới thì Zero đang làm gì với nó, bấm là tới đúng việc đó.
@@ -192,7 +187,7 @@ function the(n, napHet) {
   async function sua() {
     const [mau] = await lay(duong(n) + "/tin");
     dangSua = true;
-    const ten = h("input", { type: "text", required: true, maxlength: "80", value: n.ten }), lamGi = phanLam(n, n.co_telegram), o = n.loai === "trang" ? null : phanO(n, mau, lamGi), canh = n.loai === "webhook" ? null : phanCanh(n.loai, n.canh);
+    const ten = h("input", { type: "text", required: true, maxlength: "80", value: n.ten }), lamGi = phanLam(n, n.co_telegram), o = n.loai === "trang" ? null : phanO(n, mau), canh = n.loai === "webhook" ? null : phanCanh(n.loai, n.canh);
     const ky = h("input", { type: "password", autocomplete: "off", placeholder: n.co_ky ? "Đang kiểm chữ ký. Gõ khoá mới để thay" : "" }), boKy = danhDau(false, "Thôi kiểm chữ ký");
     el.replaceChildren(bieuMau([oNhap("Tên", ten), canh?.el, lamGi.el, o?.el, n.loai === "webhook" && h("details", { class: "cong-cu" }, h("summary", {}, bieu("mui_ten", 16), "Kiểm chữ ký (không bắt buộc)"),
       oNhap("Khoá ký của dịch vụ kia", ky, "Dịch vụ có cho khoá ký (secret) thì dán vào đây, Zero chỉ nhận tin ký đúng."), n.co_ky && boKy)], "Lưu", async () => {

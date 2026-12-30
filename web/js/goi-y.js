@@ -19,7 +19,7 @@ const THEO_UNG_DUNG = [
   [/\b(drive|notion|docs?|tai lieu)/, (t) => ["Tài liệu vừa sửa", `Tìm trong ${t} tài liệu sửa gần đây nhất và tóm tắt.`, "tep"]],
   [/\b(tasks?|todo|viec|jira|trello|asana|linear)/, (t) => ["Việc sắp tới hạn", `Việc nào trong ${t} sắp tới hạn? Xếp theo thứ tự nên làm.`, "viec"]],
 ];
-const GUI_GIA = ["Gửi menu, bảng giá", "Đây là menu, bảng giá của tiệm. Đọc rồi ghi vào Wiki đủ từng món, từng giá, để lần sau trả lời đúng.", "tep", true]; // true: bấm là mở chỗ chọn tệp, chọn xong mới điền câu
+const GUI_GIA = ["Gửi menu, bảng giá", "Đây là menu, bảng giá của tiệm. Xếp vào đúng mảng việc và ghi làm nguồn giá, để lần sau trả lời đúng.", "tep", true]; // true: bấm là mở chỗ chọn tệp, chọn xong mới điền câu
 const TIEM = [GUI_GIA,
   ["Kéo khách buổi chiều", "Buổi chiều tiệm vắng khách. Gợi ý ba cách kéo khách, dễ làm và ít tốn tiền.", "bai_hoc"],
   ["Trả lời khách chê", "Có khách chê món nguội và phải đợi lâu. Soạn câu trả lời ngắn, lịch sự.", "chat"],
@@ -52,7 +52,7 @@ function theChao(nguoi, nao, dong, { chung, chuaTep, dien }) {
   const { moi, tiem, vien } = theoNghe(), [cau, chu, viec] = tiem ? ["Chụp menu hay gửi bảng giá, từ đó Zero trả lời đúng giá của tiệm.", "Gửi bảng giá", GUI_GIA[1]] : moi ? [...moi, vien[0][1]] : ["Gửi một tệp đang làm dở, Zero đọc rồi chỉ ra chỗ cần chú ý.", "Gửi một tệp", TOM_TAT[1]];
   const moiTep = h("div", { class: "hang" }, h("p", {}, cau), nut(chu, () => dien(viec, true)));
   const than = nguoi.la_chu ? chuaTep ? [dau, moiTep] : [dau, h("p", {}, "Muốn Zero đọc lịch, email, sổ bán hàng thì nối ở trang ", h("a", { href: "#/ung-dung" }, "Ứng dụng"), ".")]
-    : [dau, chung && h("div", { class: "hang" }, h("p", {}, `${nguoi.ten} cũng dùng chung `, h("strong", {}, chung.ten), ". Khách, đơn và ghi chú của tiệm ở đó."), nut("Mở " + chung.ten, () => phien.doiNao(chung.ma), { kieu: "nut-xac-nhan" })), h("p", {}, nao?.rieng ? `Đây là Zero của riêng ${nguoi.ten}. Người khác không thấy trò chuyện và trí nhớ ở đây, riêng Chủ xem được khi cần.` : `Đây là bộ não chung ${nao?.ten || ""}. Trò chuyện và trí nhớ của ${nguoi.ten} vẫn riêng; tệp, Wiki và khách thì mọi người trong đó cùng thấy.`), h("div", { class: "hang" }, h("p", {}, "Mật khẩu đang dùng do Chủ đặt."), nut("Đổi mật khẩu", hopMatKhau))];
+    : [dau, chung && h("div", { class: "hang" }, h("p", {}, `${nguoi.ten} cũng dùng chung `, h("strong", {}, chung.ten), ". Khách, đơn và tài liệu của tiệm ở đó."), nut("Mở " + chung.ten, () => phien.doiNao(chung.ma), { kieu: "nut-xac-nhan" })), h("p", {}, nao?.rieng ? `Đây là Zero của riêng ${nguoi.ten}. Người khác không thấy trò chuyện và tài liệu ở đây, riêng Chủ xem được khi cần.` : `Đây là bộ não chung ${nao?.ten || ""}. Trò chuyện của ${nguoi.ten} vẫn riêng; tài liệu, quy định và khách thì mọi người trong đó cùng thấy.`), h("div", { class: "hang" }, h("p", {}, "Mật khẩu đang dùng do Chủ đặt."), nut("Đổi mật khẩu", hopMatKhau))];
   if (nguoi.la_chu) lay("/model").then(({ may: [m] }) => { dau.textContent = `Zero đã sẵn sàng, đang dùng ${m.chon.find((x) => x.ma && x.ma === m.model)?.ten || m.model || m.ten}. ${batDau}`; }, () => {});
   const o = h("section", { class: "chao-dau", "aria-label": "Bắt đầu" }, than, nutHinh("dong", "Đóng lời chào", () => { dong(); o.remove(); }));
   return o;

@@ -9,25 +9,6 @@ CHUYEN_GIA = [
     {"ten": "Luật", "mo_ta": "Đọc hợp đồng, chỉ chỗ bất lợi.", "vai": "Chỉ ra điều khoản bất lợi, viết lại câu dễ hiểu. Chuyện lớn thì khuyên hỏi luật sư.", "nhan": ["hợp đồng"]},
 ]
 
-TEAM = [
-    {"ten": "Mở quán thứ hai", "muc_dich": "Tính xem có nên mở thêm một quán ở Đà Lạt trong năm tới, chọn mặt bằng, lập ngân sách và kế hoạch tuyển người.", "cach": "cung_luc", "cg": ["Kế toán Mây", "Nhân sự", "Luật"], "nhi": True, "gio": 5,
-     "tin": ["N:@Kế toán Mây @Luật xem giúp hai mặt bằng ở đường Trần Hưng Đạo và Hồ Tùng Mậu, nên chọn chỗ nào?",
-             "Z@Kế toán Mây:Theo giá thuê và lượng khách ước chừng:\n\n| | Trần Hưng Đạo | Hồ Tùng Mậu |\n|---|---:|---:|\n| Tiền thuê một tháng | 38.000.000 đ | 26.000.000 đ |\n| Đặt cọc | 114.000.000 đ | 52.000.000 đ |\n| Số ly để hoà vốn mỗi ngày | 165 | 118 |\n\nHồ Tùng Mậu nhẹ vốn hơn **74 triệu** ở tháng đầu.",
-             "Z@Luật:Hợp đồng ở Trần Hưng Đạo cho chủ nhà lấy lại mặt bằng sau 60 ngày báo trước, không đền tiền sửa sang. Nên xin đổi thành 6 tháng, hoặc ghi rõ mức đền.", "N:Vậy nghiêng về Hồ Tùng Mậu. Cuối tuần đi xem lại."],
-     "viec": [{"de": "Lập ngân sách sáu tháng đầu cho quán ở Hồ Tùng Mậu, gồm cả tiền sửa sang và lương", "sao": "nghiem_thu", "gio": 4,
-               "ket": "Sáu tháng đầu cần **486 triệu**, trong đó 210 triệu là sửa sang và máy móc.\n\n| Khoản | Số tiền |\n|---|---:|\n| Đặt cọc và thuê | 208.000.000 đ |\n| Sửa sang, máy móc | 210.000.000 đ |\n| Lương ba người | 68.000.000 đ |\n\nTháng thứ năm bắt đầu có lãi nếu bán đủ 130 ly một ngày.",
-               "phan": [("Kế toán Mây", "Tính tiền thuê, sửa sang, máy móc sáu tháng đầu.", "Có tổng từng khoản\nTổng cộng khớp các dòng"), ("Nhân sự", "Tính lương ba người theo ca của quán mới.", "Ghi rõ số giờ mỗi người\nLương giờ lấy từ bảng lương")]},
-              {"de": "So giấy phép cần có khi mở quán ở Đà Lạt", "sao": "xong", "gio": 50, "ket": "Cần ba giấy: đăng ký hộ kinh doanh, an toàn thực phẩm, cam kết phòng cháy. Làm xong trong khoảng 20 ngày.", "phan": [("Luật", "Liệt kê giấy phép và nơi nộp.", "Đủ tên giấy và thời hạn")]}]},
-    {"ten": "Thực đơn mùa", "muc_dich": "Mỗi tháng ba món mới.", "cach": "lan_luot", "cg": ["Pha chế trưởng kiêm người nghĩ món mới theo mùa", "Viết bài"], "nhi": True, "gio": 27,
-     "tin": ["N:Tháng sau nghĩ món gì hợp trời lạnh?", "Z:Ba món gợi ý: ca cao quế, trà gừng mật ong, latte khoai lang tím. Giá vốn đều dưới 14.000 đ một ly, pha dưới hai phút."]},
-    {"ten": "Tết", "muc_dich": "", "cach": "cung_luc", "cg": ["Viết bài", "Kế toán Mây"], "nhi": False, "gio": 74, "tin": ["N:Quà Tết cho khách quen năm nay làm gì?", "Z:Gói 100 gam cà phê rang kèm thiệp viết tay. Giá vốn khoảng 32.000 đ một phần, 60 phần hết 1.920.000 đ."]},
-]
-
-DU_AN = [
-    {"ten": "Quán thứ hai ở Đà Lạt", "hinh": "cua_hang", "huong_dan": "Tính tiền theo đồng, làm tròn tới nghìn. Mỗi lần so mặt bằng thì kèm số ly hoà vốn.", "thu_muc": "Hợp đồng", "chuyen_gia": "", "nguoi": True},
-    {"ten": "Tết", "hinh": "dich", "huong_dan": "", "chuyen_gia": "Viết bài", "nguoi": False},
-]
-
 _DAI = [
     "N:Tôi muốn mở quán thứ hai ở Đà Lạt, bắt đầu nghĩ từ đâu?",
     "Z:Nên đi theo thứ tự này, xong bước trước mới tốn tiền cho bước sau.\n\n## 1. Tính xem quán hiện tại nuôi nổi không\n\nMỗi tháng tiệm đang dư khoảng **38 triệu**. Quán mới thường lỗ ba tới năm tháng đầu, nên cần sẵn ít nhất 180 triệu ngoài tiền sửa sang.\n\n## 2. Chọn khách trước, chọn chỗ sau\n\n- Khách du lịch: đông cuối tuần, vắng ngày thường, thích chỗ chụp ảnh.\n- Khách ở lâu và sinh viên: đều hơn, ngồi lâu, giá phải mềm.\n\n## 3. Xem mặt bằng vào ba buổi khác nhau\n\nĐếm người đi ngang lúc 8 giờ sáng, 3 giờ chiều, 8 giờ tối. Cùng một chỗ có thể lệch nhau bốn lần.",
@@ -43,19 +24,19 @@ _DAI = [
 ]
 
 CUOC = [
-    {"ten": "Kế hoạch mở quán thứ hai ở Đà Lạt", "gio": 3, "ghim": True, "du_an": "Quán thứ hai ở Đà Lạt", "tin": _DAI},
-    {"ten": "Soát hợp đồng thuê nhà bà Hạnh, điều khoản tăng giá và lấy lại mặt bằng trước hạn", "gio": 21, "du_an": "Quán thứ hai ở Đà Lạt", "tin": ["N:Hợp đồng thuê có chỗ nào bất lợi không?", "Z:Có hai chỗ. Giá thuê tăng 10% mỗi năm mà không cần báo trước, và tiền cọc không nói rõ ngày trả lại."]},
-    {"ten": "Thiệp cảm ơn khách quen", "gio": 30, "du_an": "Tết", "tin": ["N:Viết câu ghi thiệp, dưới 20 chữ", "Z@Viết bài:Cảm ơn anh chị đã ghé Mây suốt một năm. Tết ấm, và hẹn gặp lại bên ly cà phê đầu xuân."]},
+    {"ten": "Kế hoạch mở quán thứ hai ở Đà Lạt", "gio": 3, "ghim": True, "tin": _DAI},
+    {"ten": "Soát hợp đồng thuê nhà bà Hạnh, điều khoản tăng giá và lấy lại mặt bằng trước hạn", "gio": 21, "tin": ["N:Hợp đồng thuê có chỗ nào bất lợi không?", "Z:Có hai chỗ. Giá thuê tăng 10% mỗi năm mà không cần báo trước, và tiền cọc không nói rõ ngày trả lại."]},
+    {"ten": "Thiệp cảm ơn khách quen", "gio": 30, "tin": ["N:Viết câu ghi thiệp, dưới 20 chữ", "Z:Cảm ơn anh chị đã ghé Mây suốt một năm. Tết ấm, và hẹn gặp lại bên ly cà phê đầu xuân."]},
     {"ten": "Bảng giá Tết", "gio": 0.4, "moi": True, "ghim": True, "tin": ["N:Làm bảng giá Tết, mỗi món cộng thêm 5.000 đ", "Z:Bảng giá Tết đã soạn xong, bấm Đồng ý thì Zero ghi vào tệp.\n\n| Món | Giá thường | Giá Tết |\n|---|---:|---:|\n| Cà phê sữa đá | 29.000 đ | 34.000 đ |\n| Bạc xỉu | 32.000 đ | 37.000 đ |\n| Muối Mây | 39.000 đ | 44.000 đ |\n| Trà đào cam sả | 45.000 đ | 50.000 đ |"]},
     {"ten": "Doanh thu tuần này", "gio": 1.5, "moi": True, "tin": ["N:Tuần này bán được bao nhiêu?", "Z:Tuần này được **48.735.000 đ**, tăng 6,2% so với tuần trước. Thứ Bảy cao nhất, 9.120.000 đ. Buổi chiều các ngày trong tuần còn thấp.", "N:Chiều thấp vì sao?", "Z:Từ 14 tới 17 giờ chỉ bán được 21% số ly, trong khi giờ này thuê hai người. Có thể thử combo trà và bánh 59.000 đ trong hai tuần rồi so lại."]},
     {"ten": "Công thức Muối Mây", "gio": 6, "tin": ["N:Muối Mây pha thế nào nhỉ?", "Z:Cho một ly:\n\n1. 25 ml cà phê phin đậm, 20 ml sữa đặc, đá đầy ly.\n2. Đánh 40 ml kem béo với 1 gam muối tới khi vừa sánh.\n3. Rót kem lên mặt, rắc chút ca cao.\n\nGiá vốn 11.400 đ, bán 39.000 đ."]},
     {"ten": "Mã giảm giá trong Excel", "gio": 9, "tin": ["N:Viết công thức Excel: hoá đơn trên 200 nghìn giảm 10%, trên 500 nghìn giảm 15%", "Z:Hoá đơn ở ô B2 thì dùng:\n\n```excel\n=B2*(1-IF(B2>500000;15%;IF(B2>200000;10%;0)))\n```\n\nMáy để kiểu tiếng Anh thì thay dấu chấm phẩy bằng dấu phẩy."]},
-    {"ten": "Trả lời đánh giá một sao", "gio": 23, "cg": "Viết bài", "tin": ["N:Khách chê đợi 25 phút, viết câu trả lời giúp", "Z@Viết bài:Dạ Mây xin lỗi anh vì đã để anh đợi lâu hôm đó. Chiều thứ Bảy tiệm thiếu một người đứng quầy, và đó là lỗi của tiệm. Lần tới anh ghé, cho Mây mời anh một ly ạ."]},
-    {"ten": "Xếp ca khi Vy nghỉ", "gio": 26, "cg": "Nhân sự", "tin": ["N:Vy nghỉ thứ Năm và thứ Bảy, ai thay?", "Z@Nhân sự:Thứ Năm Khoa nhận ca chiều, thứ Bảy Nhi làm cả ngày. Tuần đó Khoa làm 44 giờ, chưa quá mức."]},
+    {"ten": "Trả lời đánh giá một sao", "gio": 23, "tin": ["N:Khách chê đợi 25 phút, viết câu trả lời giúp", "Z:Dạ Mây xin lỗi anh vì đã để anh đợi lâu hôm đó. Chiều thứ Bảy tiệm thiếu một người đứng quầy, và đó là lỗi của tiệm. Lần tới anh ghé, cho Mây mời anh một ly ạ."]},
+    {"ten": "Xếp ca khi Vy nghỉ", "gio": 26, "tin": ["N:Vy nghỉ thứ Năm và thứ Bảy, ai thay?", "Z:Thứ Năm Khoa nhận ca chiều, thứ Bảy Nhi làm cả ngày. Tuần đó Khoa làm 44 giờ, chưa quá mức."]},
     {"ten": "Mấy giờ tiệm mở cửa mùng 2", "gio": 28, "tin": ["N:mùng 2 mình mở mấy giờ ta", "Z:Năm ngoái mở 8 giờ. Năm nay chưa thấy ghi, có muốn giữ như cũ không?"]},
     {"ten": "Đổi nhà cung cấp sữa", "gio": 33, "tin": ["N:So sữa Bảo Lộc với chỗ mới giúp tôi", "Z:Chỗ mới rẻ hơn 1.500 đ một lít nhưng giao hai ngày một lần, còn Bảo Lộc giao mỗi sáng. Tiệm dùng 18 lít một ngày nên tiết kiệm được khoảng 810.000 đ một tháng, đổi lại phải có thêm một tủ mát."]},
     {"ten": "Đọc hoá đơn điện", "gio": 47, "hong": "Mất kết nối với Claude giữa chừng. Kiểm tra mạng rồi bấm Thử lại.", "tin": ["N:Hoá đơn điện tháng này sao cao vậy?", "Z:Đang mở hoá đơn tháng 12"]},
-    {"ten": "Tính lương tháng 12", "gio": 50, "cg": "Kế toán Mây", "tin": ["N:Lương Khoa tháng này bao nhiêu?", "Z@Kế toán Mây:Khoa làm 168 giờ, 27.000 đ một giờ, thưởng 500.000 đ. Thực nhận **5.036.000 đ**."]},
+    {"ten": "Tính lương tháng 12", "gio": 50, "tin": ["N:Lương Khoa tháng này bao nhiêu?", "Z:Khoa làm 168 giờ, 27.000 đ một giờ, thưởng 500.000 đ. Thực nhận **5.036.000 đ**."]},
     {"ten": "Bài đăng cuối tuần", "gio": 55, "tin": ["N:Viết bài đăng cho cuối tuần, có nhắc góc đọc sách", "Z:**Bản 1**\nMưa thì ghé Mây. Góc đọc sách vừa thêm hai kệ, đèn vàng, ghế êm, và một ly Muối Mây để cả buổi chiều.\n\n**Bản 2**\nCó người đến Mây chỉ để đọc nốt chương cuối. Cuối tuần này góc sách có thêm 40 cuốn mới."]},
     {"ten": "Ý tưởng tên món", "gio": 71, "tin": ["N:tên cho món latte khoai lang tím", "Z:Tím Mây, Chiều Tím, Khoai Khói. Hợp nhất với tiệm là Tím Mây."]},
     {"ten": "Sửa máy xay kêu to", "gio": 76, "tin": ["N:Máy xay kêu to, làm gì trước?", "Z:Tắt máy, tháo phễu, xem có sỏi hay hạt vỡ kẹt giữa hai lưỡi không. Vệ sinh rồi vẫn kêu thì lưỡi đã mòn, thường sau 400 tới 600 kg hạt."]},
@@ -71,14 +52,14 @@ CUOC = [
 ]
 
 VIEC_TOI = [
-    {"ten": "Báo doanh thu mỗi sáng", "loi_giao": "Đọc tệp doanh thu tháng này, báo doanh thu hôm qua và so với cùng ngày tuần trước, ba dòng.", "kieu": "lam", "lich": {"kieu": "ngay", "gio": "07:00"}, "cg": "Kế toán Mây", "quyen": "doc",
+    {"ten": "Báo doanh thu mỗi sáng", "loi_giao": "Đọc tệp doanh thu tháng này, báo doanh thu hôm qua và so với cùng ngày tuần trước, ba dòng.", "kieu": "lam", "lich": {"kieu": "ngay", "gio": "07:00"}, "quyen": "doc",
      "lan": [(54, "Hôm kia bán 212 ly, được 8.119.600 đ, tăng 4% so với cùng ngày tuần trước."), (30, "Hôm qua bán 187 ly, được 7.162.100 đ, giảm 3% so với cùng ngày tuần trước."), (6, "Hôm qua bán 201 ly, được **7.698.300 đ**, tăng 7,5% so với cùng ngày tuần trước. Món chạy nhất là cà phê sữa đá, 84 ly.")]},
     {"ten": "Tổng kết tuần, công nợ nhà cung cấp và những khoản phải trả trong bảy ngày tới", "loi_giao": "Từ tệp công nợ và sổ chi, viết một trang tổng kết tuần, khoản nào sắp tới hạn thì để lên đầu.", "kieu": "lam", "lich": {"kieu": "tuan", "thu": [6], "gio": "20:30"}, "quyen": "doc",
      "lan": [(110, "Tuần này chi 31.480.000 đ. Còn nợ Cà phê Cầu Đất **12.000.000 đ**, hạn trả thứ Tư.\n\n| Nhà cung cấp | Còn nợ | Hạn |\n|---|---:|---|\n| Cà phê Cầu Đất | 12.000.000 đ | thứ Tư |\n| Bao bì Tín Phát | 4.840.000 đ | cuối tháng |")]},
     {"ten": "Nộp thuế khoán", "loi_giao": "Tới hạn nộp thuế khoán của quý, xem lại giấy báo rồi nộp.", "kieu": "nhac", "lich": {"kieu": "thang", "ngay": 28, "gio": "09:00"}},
     {"ten": "Xem tồn kho cà phê hạt", "loi_giao": "Đọc sổ chi, ước lượng số cà phê hạt còn lại. Dưới 5 kg thì báo, còn đủ thì trả lời Không có gì mới.", "kieu": "lam", "lich": {"kieu": "moi", "phut": 720}, "quyen": "doc", "lan": [(12, "Còn khoảng 9 kg, đủ bốn ngày.")]},
     {"ten": "Nhắc lau máy pha", "loi_giao": "Xả nước vòi hơi, thay nước khay.", "kieu": "nhac", "lich": {"kieu": "tuan", "thu": [0, 2, 4], "gio": "21:30"}},
-    {"ten": "Soạn bài đăng Muối Mây trở lại", "loi_giao": "Viết hai bản nháp bài đăng về Muối Mây, để vào thư mục Tiếp thị.", "kieu": "lam", "lich": {"kieu": "mot_lan", "sau_phut": 2900}, "cg": "Viết bài"},
+    {"ten": "Soạn bài đăng Muối Mây trở lại", "loi_giao": "Viết hai bản nháp bài đăng về Muối Mây, để vào thư mục Tiếp thị.", "kieu": "lam", "lich": {"kieu": "mot_lan", "sau_phut": 2900}},
     {"ten": "Đếm khách theo giờ", "loi_giao": "Tổng hợp số khách theo giờ từ sổ bán hàng.", "kieu": "lam", "lich": {"kieu": "ngay", "gio": "22:15"}, "tat": True, "quyen": "doc"},
 ]
 
@@ -92,19 +73,6 @@ VIEC_CU = [
     {"ten": "Tính giá vốn Tím Mây", "giao": "Tính giá vốn món latte khoai lang tím.", "gio": 75, "ket": "Giá vốn 13.650 đ một ly. Bán 45.000 đ thì lãi gộp 69,7%."},
 ]
 
-
-def _b(loai: str, ten: str, giao: str = "", can: str = "", cg: str = "") -> dict:
-    return {"loai": loai, "ten": ten, "giao": giao, "can_co": can, "chuyen_gia": cg}
-
-
-QUY_TRINH = [
-    {"ten": "Đăng bài lên trang", "mo_ta": "Chủ xem bản nháp trước, rồi mới chuẩn bị bản để đăng.", "buoc": [_b("duyet", "Chủ xem bản nháp", "Đọc bản nháp ở Tiếp thị/Bài đăng nháp.txt. Được thì bấm Nhận, chưa ưng thì ghi chỗ cần sửa."), _b("lam", "Chỉnh câu chữ", "Sửa lỗi chính tả, rút còn dưới 80 chữ.", "Dưới 80 chữ\nKhông lỗi chính tả", "Viết bài"), _b("kiem", "Soát lại giá", can="Giá khớp Bảng giá.csv")]},
-    {"ten": "Tổng kết tuần", "mo_ta": "", "buoc": [_b("lam", "Cộng doanh thu", "Cộng doanh thu bảy ngày từ tệp tháng này.", "Có tổng tuần\nCó ngày cao nhất", "Kế toán Mây"), _b("lam", "Viết nhận xét", "Viết ba nhận xét ngắn, mỗi nhận xét một việc nên làm."), _b("kiem", "Kiểm số", can="Tổng khớp tệp doanh thu")],
-     "ket": ["Bảy ngày được **48.735.000 đ**, 1.276 ly. Cao nhất là thứ Bảy, 9.120.000 đ.", "Chiều trong tuần vắng: thử combo trà và bánh. Muối Mây tăng 22%: đặt thêm kem béo. Thứ Hai thấp nhất: nên bớt một người ca chiều.", "1. ĐẠT: cộng lại bảy dòng trong tệp doanh thu ra đúng 48.735.000 đ."]},
-    {"ten": "Nhận người mới, từ lúc đọc đơn xin việc tới hết tuần làm thử đầu tiên", "mo_ta": "Dùng cho cả pha chế lẫn phục vụ.", "buoc": [_b("lam", "Đọc đơn", "Tóm tắt đơn, chỉ ra kinh nghiệm liên quan.", cg="Nhân sự"), _b("duyet", "Chọn người hẹn gặp"), _b("lam", "Soạn câu hỏi", "Soạn tám câu hỏi theo vị trí.", "Đủ tám câu", "Nhân sự"), _b("lam", "Lập lịch tuần đầu", "Lập lịch học việc bảy ngày."), _b("duyet", "Chủ chốt lịch")]},
-    {"ten": "Món mới", "mo_ta": "Từ ý tưởng tới thực đơn.", "buoc": [_b("lam", "Công thức và giá vốn", "Viết công thức theo gam, tính giá vốn.", "Có giá vốn từng nguyên liệu", "Pha chế trưởng kiêm người nghĩ món mới theo mùa"), _b("duyet", "Nếm thử"), _b("lam", "Viết mô tả món", "Một câu dưới 15 chữ.", cg="Viết bài")]},
-    {"ten": "Trả công nợ", "mo_ta": "", "buoc": [_b("lam", "Liệt kê khoản tới hạn", "Từ tệp công nợ, liệt kê khoản phải trả trong bảy ngày.", "Có tên, số tiền, ngày", "Kế toán Mây"), _b("duyet", "Chủ duyệt danh sách")]},
-]
 
 SU_KIEN = [
     {"ten": "Đơn mới từ phần mềm bán hàng", "lam": "bao", "tin": [{"ma_don": "MB-1042", "khach": {"ten": "Chị Hoà"}, "tong_tien": 186_000, "mon": "2 Muối Mây, 2 Bạc xỉu"}, {"ma_don": "MB-1043", "khach": {"ten": "Anh Dũng"}, "tong_tien": 1_250_000, "mon": "25 cà phê sữa đá, giao văn phòng tầng 6"}]},
@@ -149,13 +117,13 @@ TRI_NHO = [
     {"loai": "san_pham", "ten": "Muối Mây", "goi_khac": ["cà phê muối"], "chu": "Món bán chạy thứ hai, giá 39.000 đ, giá vốn 11.400 đ."},
 ]
 
-BAI_HOC = [
-    {"khi_nao": "Khi báo doanh thu", "dung_la": "Ghi đủ số tới hàng nghìn, có dấu chấm, không làm tròn thành triệu.", "sai_gi": "Viết 7,2 triệu", "cau_hoi": "Hôm qua bán được bao nhiêu?", "gio": 60, "dat": True, "vi_sao": "Số viết đủ 7.245.000 đ."},
-    {"khi_nao": "Khi viết bài đăng", "dung_la": "Không mở đầu bằng câu hỏi, không quá một dấu chấm than.", "sai_gi": "Mở bài bằng Bạn đã thử chưa?", "cau_hoi": "Viết bài đăng cho Muối Mây", "gio": 130},
-    {"khi_nao": "Khi khách hỏi giao hàng", "dung_la": "Hỏi địa chỉ trước rồi mới nói phí. Trong 2 km và đơn từ 150.000 đ thì miễn phí, xa hơn thu 20.000 đ, ngoài 6 km thì không giao mà gợi ý khách tự đặt xe.", "sai_gi": "Nói phí ngay khi chưa biết địa chỉ", "cau_hoi": "Ship bao nhiêu?", "gio": 200, "dat": False, "vi_sao": "Câu trả lời thử vẫn báo phí trước khi hỏi địa chỉ."},
-    {"khi_nao": "Khi xếp ca", "dung_la": "Vy không làm ca sáng ngày thứ Tư.", "sai_gi": "Xếp Vy sáng thứ Tư", "cau_hoi": "Xếp lịch ca tuần sau", "gio": 260},
-    {"khi_nao": "Khi tính giá vốn", "dung_la": "Cộng cả ly, nắp và ống hút, 1.900 đ một bộ.", "sai_gi": "Quên tiền ly nắp", "cau_hoi": "Giá vốn bạc xỉu?", "gio": 320, "tat": True},
-    {"khi_nao": "Khi nói ngày", "dung_la": "Kèm thứ trong tuần.", "sai_gi": "Chỉ ghi ngày", "cau_hoi": "Hẹn thợ hôm nào?", "gio": 400, "tat": True},
+QUY_DINH = [
+    "Khi báo doanh thu: ghi đủ số tới hàng nghìn, có dấu chấm, không làm tròn thành triệu.",
+    "Khi viết bài đăng: không mở đầu bằng câu hỏi, không quá một dấu chấm than.",
+    "Khi khách hỏi giao hàng: hỏi địa chỉ trước rồi mới nói phí. Trong 2 km và đơn từ 150.000 đ thì miễn phí, xa hơn thu 20.000 đ, ngoài 6 km thì không giao mà gợi ý khách tự đặt xe.",
+    "Khi xếp ca: vy không làm ca sáng ngày thứ Tư.",
+    "Khi tính giá vốn: cộng cả ly, nắp và ống hút, 1.900 đ một bộ.",
+    "Khi nói ngày: kèm thứ trong tuần.",
 ]
 
 KY_NANG = [

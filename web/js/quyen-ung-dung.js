@@ -22,16 +22,9 @@ export const boHoi = (k, hoiLai) => h("div", { class: "ud-bo-hoi" }, daBo(k).len
 export const baoLuon = (x) => bao(`Từ giờ Zero tự làm việc "${x.viec}" trong ${x.ung_dung}. Đổi lại ở Ứng dụng.`, { hoanTac: async () => { await goi("PATCH", `/ket-noi/${x.ma}/cong-cu/${encodeURIComponent(x.cong_cu)}`, { hoi_truoc: true }); } });
 export const loiDaNoi = (k) => (k.muc === "hoi" ? `Đã nối ${k.ten}, đang ở mức Đề xuất: tạo, sửa, gửi thì Zero hỏi ${anh()} đã.` : `Đã nối ${k.ten}. Dùng được ngay trong Trò chuyện.`);
 
-// Luật "phải đủ cả người lẫn chuyên gia" nói bằng tên thật của tiệm, đọc là hiểu ngay
-function viDu({ nguoi, chuyen_gia }, co) {
-  const chu = nguoi.find((x) => x.la_chu), duoc = nguoi.find((x) => !x.la_chu && co("nguoi", x.ma)), ai = (duoc || chu)?.ten || "Chủ", thoi = nguoi.find((x) => !x.la_chu && !co("nguoi", x.ma));
-  const vao = chuyen_gia.find((x) => co("chuyen_gia", x.ma)), ngoai = chuyen_gia.find((x) => !co("chuyen_gia", x.ma));
-  return [vao ? `${ai} nhờ ${vao.ten} thì được.` : `${ai} hỏi thẳng Zero thì được.`, ngoai && `${ai} nhờ ${ngoai.ten} thì không.`, thoi && `${thoi.ten} thì chưa dùng được, nhờ ai cũng vậy.`].filter(Boolean).join(" ");
-}
-
 const chon = (nhan, ten, ds, dang, doi) => h("div", { class: "chon-tong", role: "radiogroup", "aria-label": nhan }, ds.map(([ma, chu]) => h("label", {}, h("input", { type: "radio", name: ten, value: ma, checked: ma === dang, onchange: () => doi(ma) }), h("span", {}, chu))));
 
-const cacAi = new Map(); // (bộ não) → người và chuyên gia, nhớ một phút: thẻ vẽ lại sau mỗi cú bấm thì danh sách có ngay, không chớp, con trỏ không rơi mất
+const cacAi = new Map(); // (bộ não) → những người dùng được, nhớ một phút: thẻ vẽ lại sau mỗi cú bấm thì danh sách có ngay, không chớp, con trỏ không rơi mất
 const layAi = async () => { const b = phien.boNao; if (!cacAi.has(b)) { cacAi.set(b, await lay("/ket-noi/ai")); setTimeout(() => cacAi.delete(b), 60000); } return cacAi.get(b); };
 
 // Đi bằng phím thì mũi tên đổi nấc và lưu luôn: nới rộng hơn thì nói ra và cho lấy lại, kể cả những việc đã bỏ hỏi ở nấc cũ
@@ -55,8 +48,7 @@ export function khoiQuyen(k, xong, hoiLai) {
     const co = (loai, ma) => k.ai.some(([l, m]) => l === loai && m === ma), id = (loai, ma) => `ai-${k.ma}-${loai}-${ma}`;
     const nut = (loai) => (x) => h("label", { class: "o-thu" }, h("input", { type: "checkbox", id: id(loai, x.ma), checked: Boolean(x.la_chu) || co(loai, x.ma), disabled: Boolean(x.la_chu), onchange: (e) => gui({ ai: [loai, x.ma], duoc: e.target.checked }, "#" + id(loai, x.ma)) }), h("span", {}, x.ten, x.la_chu ? " (Chủ)" : ""));
     const nhom = (chu, loai, ds) => ds.length > 0 && h("fieldset", { class: "ud-nhom" }, h("legend", { class: "nho" }, chu), ds.map(nut(loai)));
-    nguoi.replaceChildren(...[nhom("Người", "nguoi", r.nguoi), nhom("Chuyên gia", "chuyen_gia", r.chuyen_gia),
-      h("p", { class: "nho" }, viDu(r, co))].filter(Boolean));
+    nguoi.replaceChildren(...[nhom("Người", "nguoi", r.nguoi)].filter(Boolean));
   };
   // Bot khách đứng riêng: "Mọi người" không gồm bot, chỉ hiện khi đã có bot được chọn để tra ở ứng dụng này
   const oBot = h("div", { class: "ud-ai" }), veBot = (r) => { const ds = r.bot.filter((x) => x.ung_dung.includes(k.ma)); if (ds.length) oBot.replaceChildren(h("fieldset", { class: "ud-nhom" }, h("legend", { class: "nho" }, "Bot khách tra được"), ds.map((x) => h("label", { class: "o-thu" }, h("input", { type: "checkbox", id: `ai-${k.ma}-bot-${x.ma}`, checked: k.ai.some(([l, m]) => l === "bot" && m === x.ma), onchange: (e) => gui({ ai: ["bot", x.ma], duoc: e.target.checked }, `#ai-${k.ma}-bot-${x.ma}`) }), h("span", {}, x.ten))))); };

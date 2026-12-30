@@ -83,7 +83,7 @@ let chat = null, dang = null; // khung trò chuyện dùng chung cho mọi phiê
 // Trang này có danh sách phiên riêng, nên mọi việc khung trò chuyện nhờ cột bên trái làm (xem taoKhungChat) đều để trống, trừ lúc một lượt xong
 function layChat() {
   if (chat) return chat;
-  chat = taoKhungChat({ lamMoi() {}, datTen() {}, daDoc() {}, cua() {}, dangChay(ma, chay) { if (!chay && dang?.ma === ma) dang.lamMoi(); } }, () => {});
+  chat = taoKhungChat({ lamMoi() {}, datTen() {}, daDoc() {}, dangChay(ma, chay) { if (!chay && dang?.ma === ma) dang.lamMoi(); } }, () => {});
   chat.soan.el.setAttribute("data-o-day", "");
   return chat;
 }

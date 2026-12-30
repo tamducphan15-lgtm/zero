@@ -50,10 +50,7 @@ def test_ten_tien_mui_gio_di_vao_loi_dan(tam, nhi):
 def test_trang_gui_kem_gio_o_mui_gio_da_chon(tam):
     ht = tam.goi("POST", "/api/hoi-thoai")["ma"]
     ma = tam.goi("POST", f"/api/hoi-thoai/{ht}/tin", chu="nhac lai", tep=[], trang={"gio_noi_o": "09:12 thứ Năm, 24/12/2026"})["tin_zero"]["ma"]
-    from zero import luot
-    l = luot.dang_chay.get(ma) or luot.vua_xong[ma]
-    assert "[Ở chỗ Tâm đang là 09:12 thứ Năm, 24/12/2026]" in l.kem
-    tam.nghe(ma)
+    assert "[Ở chỗ Tâm đang là 09:12 thứ Năm, 24/12/2026]" in tam.nghe(ma)[-1]["tin"]["chu"]
 
 
 def test_anh_rieng_cua_ai_nguoi_do_thay(tam, nhi):

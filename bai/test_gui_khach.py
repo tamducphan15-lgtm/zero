@@ -49,7 +49,7 @@ def len_don(k, tiem, chu: str = DON) -> dict:  # noqa: F811
 
 
 def so_cua(tiem, cuoc: str) -> list[dict]:  # noqa: F811
-    tho = (giu_nha.kho.goc / "tro-ly" / tiem.ma / "canh-giu" / "so.jsonl").read_text("utf-8")
+    tho = (tiem.goc.parent / "canh-giu" / "so.jsonl").read_text("utf-8")
     return [d for d in map(json.loads, tho.splitlines()) if d.get("phien") == f"khach-{cuoc}"]
 
 
@@ -220,7 +220,7 @@ def test_khach_xin_xoa_thi_loi_cua_ho_khong_con_trong_so_va_ban_du_phong_khong_d
     ma, giu = a.cuoc()["ma"], b.cuoc()["ma"]
     doi(lambda: any(d["buoc"] == "tra" for d in so_cua(tiem, ma)) and any(d["buoc"] == "tra" for d in so_cua(tiem, giu)))
     xin = next(d for d in so_cua(tiem, ma) if d["buoc"] == "xin")
-    nha = kho.goc / "tro-ly" / tiem.ma
+    nha = tiem.goc.parent
     giu_nha.chep(nha)
     tiem.goi("DELETE", f"/api/khach/ho-so/{a.cuoc()['ho_so']['ma']}")
     giu_nha.chep(nha)

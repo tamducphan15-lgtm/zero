@@ -357,7 +357,7 @@ function goiYTen(o, tenNay, thayChu) {
   async function xem() {
     const c = cho();
     if (!c || c.tu === bo) return dong();
-    if (!ds) { ds = []; try { ds = await lay("/wiki/ten"); } catch { ds = null; return; } return xem(); }
+    if (!ds) { ds = []; try { ds = (await lay("/tep/tim?q=.md")).thay.map((t) => tenTep(t.duong).replace(/\.md$/i, "")); } catch { ds = null; return; } return xem(); }
     const tim = thuong(c.chu.trim()), la = (t) => thuong(t).startsWith(tim);
     thay = ds.filter((t) => t !== tenNay && thuong(t).includes(tim)).sort((a, b) => la(b) - la(a)).slice(0, 20);
     if (tim && !thay.some((t) => thuong(t) === tim)) thay.push(c.chu.trim());

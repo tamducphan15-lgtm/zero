@@ -2,17 +2,15 @@
 import io
 import json
 from datetime import date
-from types import SimpleNamespace
 
 import openpyxl
 import pytest
 from docx import Document
 from openpyxl.styles import Font, PatternFill
-from playwright.sync_api import expect
 from test_trang import p, trinh_duyet  # noqa: F401
 
 from zero import ghi_chu, kho, so_gia, tai_lieu
-from zero.mang import bot_khach, cong_su, don_khach, gia_moi, wiki
+from zero.mang import bot_khach, cong_su, don_khach, gia_moi
 
 G = "/api/gia-moi"
 MON = so_gia.SoMon({t: t for t in ("Cà phê sữa đá", "Bạc xỉu", "Muối Mây", "Trà đào cam sả")} | {"cà phê muối": "Muối Mây"})
@@ -160,37 +158,6 @@ def test_noi_mot_lan_thi_moi_noi_cung_doi_lay_lai_la_het_nhu_cu(tam, nao, tiem):
     assert {x["ten"] for x in tam.goi("GET", f"{G}?tin={tin}")["cho"] if x["san"]} == DU
 
 
-def test_bai_dang_mau_tin_cung_doi_con_combo_va_don_cu_thi_ke_ra_cho_nguoi_quyet(tam, nao, tiem):
-    """Trước 27/12/2026 thẻ chỉ xem tệp tên giống bảng giá, nói "đổi hết" trong khi bài đăng và mẫu trả lời khách vẫn ghi giá cũ."""
-    them = {"Bài đăng.md": "Nóng quá, ghé làm ly Muối Mây 39k nha!\nBạc xỉu cũng 39k luôn.\n", "Mẫu tin/Báo giá khách.txt": "Dạ Muối Mây bên em 39 nghìn một ly ạ.\r\nCombo 2 Muối Mây 78.000đ ạ.\r\n",
-            "Đơn hàng/Đơn 0311.txt": "Muối Mây cỡ vừa 39.000đ\n", "Nháp/Bài đăng cũ.md": "Muối Mây 39k\n"}
-    for d, chu in them.items():
-        (tiem["goc"] / d).parent.mkdir(parents=True, exist_ok=True)
-        (tiem["goc"] / d).write_bytes(chu.encode())
-    doc = lambda: {d: (tiem["goc"] / d).read_bytes().decode() for d in them}  # noqa: E731
-    try:
-        l = SimpleNamespace(thu=False, nen=False, bo_nao=nao, nguoi={"ma": tam.goi("GET", "/api/toi")["nguoi"]["ma"], "ten": "Tâm", "la_chu": 1}, ma=kho.ma_moi(), tg=None, hoi={"chu": "Muối Mây cỡ vừa lên 42 nghìn"})
-        dan = gia_moi.kem_cau(l)
-        assert "10 chỗ" in dan and "Đừng nói là đổi hết" in dan and 'Báo giá khách.txt ghi "Combo 2 Muối Mây 78.000đ ạ." (giá 2 phần, có khi là giá ưu đãi)' in dan and "Đơn 0311.txt" in dan
-
-        tin, r = _noi(tam, "Muối Mây cỡ vừa lên 42 nghìn")
-        assert {x["ten"] for x in r["cho"] if x["san"]} == DU | {"Bài đăng.md", "Báo giá khách.txt"}
-        ngo = {x["ten"]: (x["ngo"], x["dong"][0]["moi"]) for x in r["cho"] if not x["san"]}
-        assert ngo.pop("Wiki: Giá Muối Mây") and ngo == {"Báo giá khách.txt": ("giá 2 phần, có khi là giá ưu đãi", "84.000"), "Đơn 0311.txt": ("giống đơn hay giấy tờ đã chốt", "42.000")}
-        r = tam.goi("POST", G, tin=tin, cho=[x["khoa"] for x in r["cho"] if x["san"]])
-        assert doc() == them | {"Bài đăng.md": them["Bài đăng.md"].replace("Mây 39k", "Mây 42k"), "Mẫu tin/Báo giá khách.txt": them["Mẫu tin/Báo giá khách.txt"].replace("39 nghìn", "42 nghìn")}
-        assert {x["ten"] for x in r["cho"]} >= {"Báo giá khách.txt", "Đơn 0311.txt"}  # chưa đổi thì vẫn còn trên thẻ
-        combo = next(x["khoa"] for x in r["cho"] if x["ngo"].startswith("giá 2 phần"))
-        sau = tam.goi("POST", G, tin=tin, cho=[combo])
-        assert "Combo 2 Muối Mây 84.000đ" in doc()["Mẫu tin/Báo giá khách.txt"]
-        for ma in (sau["da"]["ma"], r["da"]["ma"]):
-            assert tam.http.post(G + "/lay-lai", json={"ma": ma}).status_code == 200
-        assert doc() == them
-    finally:
-        for d in them:
-            (tiem["goc"] / d).unlink(missing_ok=True)
-
-
 def test_bo_tich_mot_cho_thi_cho_do_giu_nguyen(tam, tiem):
     tin, r = _noi(tam, "Muối Mây cỡ vừa lên 42 nghìn")
     tam.goi("POST", G, tin=tin, cho=[x["khoa"] for x in r["cho"] if x["san"] and x["ten"] != "Trang thực đơn.html"])
@@ -294,33 +261,6 @@ def test_nguoi_khong_quan_thi_khong_thay_the(tam, nhi, nao, tiem):
         tam.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma, vao=False)
 
 
-def test_nap_tai_lieu_moi_khong_trai_y_nao_trong_wiki_van_chi_ra_bang_gia_con_gia_cu(tam, nao, tiem):
-    """Lỗi của vòng 15: tài liệu ghi 42.000 đ, phiếu không có dòng nào về giá, bot vẫn nói 39.000 đ."""
-    tin = _noi(tam, "nạp bảng giá mới này giúp anh")[0]
-    y = "Muối Mây cỡ vừa giá 42.000 đ"
-    wiki.ghi_trang(nao, tin, "Bảng giá từ hôm nay", "gia_so_lieu", [{"chu": y, "trich": y}], "[moi.docx](<gui-len/moi.docx>)", None, trang_moi=True)
-    r = tam.goi("GET", f"{G}?tin={tin}")
-    assert {x["ten"] for x in r["cho"] if x["san"]} == DU and r["doi"][0]["nguon"] == "wiki"
-    assert not tam.goi("GET", f"/api/phieu-chot?tin={tin}")["dong"]  # thẻ đã kể cả điều đã nhớ: phiếu không hỏi lại lần nữa
-    tam.goi("POST", G, tin=tin, cho=[x["khoa"] for x in r["cho"] if x["san"]])
-    assert "vừa 39.000" not in tiem["biet"]() and "42.000" in tiem["biet"]()
-    (tiem["goc"] / "Wiki/Bảng giá từ hôm nay.md").unlink()
-
-
-def test_chot_o_phieu_thi_bang_gia_excel_thuc_don_doi_theo_hoan_tac_ve_het(tam, nao, tiem):
-    truoc, nho, tin = tiem["byte"](), tiem["nho"](), kho.ma_moi()
-    y = "Muối Mây cỡ vừa bán 42.000 đ"
-    wiki.ghi_trang(nao, tin, "Giá Muối Mây", "gia_so_lieu", [{"chu": y, "trich": y, "trai_voi": "Muối Mây cỡ vừa bán 39.000 đ"}], "[moi.docx](<gui-len/moi.docx>)", None)
-    trang = (tiem["goc"] / "Wiki/Giá Muối Mây.md").read_bytes()
-    x = next(x for x in tam.goi("GET", f"/api/phieu-chot?tin={tin}")["dong"] if not x["dan"])
-    assert {"Bảng giá.csv", "Bảng giá quầy.xlsx", "Trang thực đơn.html"} <= {c["ten"] for c in x["se_doi"]}  # nói trước khi bấm
-    r = tam.goi("POST", "/api/phieu-chot", tin=tin, khoa=x["khoa"], giu="moi")
-    b = tiem["byte"]()
-    assert b"M\xc3\xa2y;42.000" in b["Thực đơn/Bảng giá.csv"] and "<b>42.000&nbsp;đ" in b["Thực đơn/Trang thực đơn.html"].decode() and "42.000" in tiem["nho"]() and "vừa 39.000" not in tiem["biet"]()
-    assert tam.http.post("/api/phieu-chot/hoan-tac", json={"ma": r["ma"]}).status_code == 200
-    assert {**tiem["byte"](), "Wiki/Giá Muối Mây.md": b""} == {**truoc, "Wiki/Giá Muối Mây.md": b""} and (tiem["goc"] / "Wiki/Giá Muối Mây.md").read_bytes() == trang and tiem["nho"]() == nho
-
-
 def test_doi_gia_xong_thi_cau_da_noi_voi_khach_cu_khong_con_lam_mau(tam, nao, tiem):
     tin, r = _noi(tam, "Muối Mây cỡ vừa lên 42 nghìn")
     luc = kho.bay_gio()
@@ -336,23 +276,3 @@ def test_don_da_bao_gia_cu_thi_khach_nhan_them_van_giu_gia_do():
     mon = lambda gia, sl=2: {"ten": "Muối Mây cỡ vừa", "sl": sl, "gia": gia, "ghi": ""}  # noqa: E731
     assert don_khach._giu_gia([mon(42000, 3)], [mon(39000)], [mon(39000)]) == [mon(39000, 3)]
     assert don_khach._giu_gia([mon(42000)], [mon(39000)]) == [mon(42000)]  # đơn mới hẳn thì theo giá mới
-
-
-def test_the_nam_duoi_cau_tra_loi_xem_truoc_sau_bam_doi_roi_lay_lai(p, tam, tiem):  # noqa: F811
-    ht, tin = tam.gui("Muối Mây cỡ vừa lên 42 nghìn")
-    tam.nghe(tin)
-    p.goto(f"/#/tro-chuyen/{ht}")
-    o = p.get_by_role("region", name="Đổi giá mọi nơi")
-    expect(o).to_contain_text("Muối Mây cỡ vừa 39.000 đ thành 42.000 đ")
-    expect(o).to_contain_text("Còn ghi giá cũ ở 8 chỗ")
-    expect(o).to_contain_text("1 đơn đã báo giá cũ, giữ nguyên.")
-    o.get_by_text("Bảng giá.csv").click()
-    expect(o.get_by_text("Muối Mây, 42.000, 45.000")).to_be_visible()
-    o.get_by_role("checkbox", name="Đổi ở Trang thực đơn.html").uncheck()
-    o.get_by_role("button", name="Đổi 7 chỗ đã chọn").click()
-    expect(o).to_contain_text("Đã đổi 7 chỗ.")
-    assert "42.000" in tiem["nho"]()
-    expect(o).to_contain_text("Vẫn còn ghi giá cũ ở 1 chỗ")
-    o.get_by_role("button", name="Lấy lại").click()
-    expect(o).to_contain_text("Còn ghi giá cũ ở 8 chỗ")
-    assert "39.000" in tiem["nho"]()

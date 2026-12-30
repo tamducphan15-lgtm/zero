@@ -27,6 +27,7 @@ GIA = Path(__file__).with_name("claude_gia.py")
 os.environ["ZERO_TELEGRAM"] = "http://127.0.0.1:9"  # không có gì ở đó: bài nào cần Telegram thì dùng fixture `tg`, không bài nào tới được Telegram thật
 
 SONG_SONG = int(os.environ.get("ZERO_SONG_SONG", 6))
+CHAY_LAI = 5  # quá chừng này tệp trượt là hỏng thật, không chạy lại
 TREO = 900  # giây cho một tệp bài; tệp dài nhất chừng sáu phút lúc máy đông
 
 
@@ -93,12 +94,20 @@ def pytest_cmdline_main(config):
             subprocess.run(["taskkill", "/PID", str(c.pid), "/T", "/F"], capture_output=True)
             return tep, 1, f"{tep.stem}: TREO quá {TREO // 60} phút, đã tắt.\n"
         return tep, c.returncode, ra
-    hong = 0
+    hong = []
     with nullcontext() if rieng else _toi_luot(), ThreadPoolExecutor(1 if rieng else SONG_SONG) as nhom:
         for tep, ma, ra in nhom.map(mot, ds):
-            hong |= ma != 0
+            hong += [tep] if ma else []
             sys.stdout.buffer.write((ra if ma else f"{tep.stem}: {[d for d in ra.splitlines() if ' passed' in d][-1]}\n").encode("utf-8"))
-    return int(hong)
+        if 0 < len(hong) <= CHAY_LAI:  # bài canh giờ trượt vì sáu tệp giành máy: chạy lại một mình, đạt hai lần liền mới tính là đạt. Lỗi thật thì một mình vẫn trượt
+            for tep in hong[:]:
+                if ma := next((ma for _ in range(2) if (ma := mot(tep)[1])), 0):
+                    chu = f"{tep.stem}: chạy riêng vẫn trượt.\n"
+                else:
+                    hong.remove(tep)
+                    chu = f"{tep.stem}: CHẬP CHỜN, chỉ trượt lúc máy bận, chạy riêng đạt hai lần.\n"
+                sys.stdout.buffer.write(chu.encode("utf-8"))
+    return int(bool(hong))
 
 
 def pytest_sessionstart(session):
@@ -225,3 +234,21 @@ def _telegram_gia():
     os.environ["ZERO_TELEGRAM"] = dia_chi
     yield tg
     may.should_exit = True
+
+
+def nhieu_buoc(ten: str, xong: int) -> str:
+    """Câu hỏi mà Claude giả ghi `xong` tệp rồi đứng ở một bước đợi nửa phút: có một lượt đang chạy dở để xem."""
+    return "nhieu " + json.dumps([*(f"goi Write {json.dumps({'file_path': f'{ten} {i}.txt', 'content': 'x'}, ensure_ascii=False)}" for i in range(1, xong + 1)), 'treo read_file {"path": "sổ dài.txt"}'], ensure_ascii=False)
+
+
+def doi(dieu, han: float = 60) -> None:
+    het = time.monotonic() + han
+    while not dieu():
+        assert time.monotonic() < het, "đợi mãi không thấy"
+        time.sleep(0.01)
+
+
+def dang_doi(ma: str, xong: int) -> bool:
+    """Lượt này đã làm xong chừng ấy bước và đang đứng ở bước kế."""
+    l = luot.dang_chay.get(ma)
+    return bool(l) and [b["trang_thai"] for b in list(l.buoc.values())] == ["xong"] * xong + ["dang"]

@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 import mcp.types as mt
 from fastapi import APIRouter, Body, Depends
 
-from .. import bao, ket_noi, kho, lich, luot, nguoi, nhat_ky, quyen, telegram, theo_lich
+from .. import bao, kho, lich, luot, nguoi, nhat_ky, quyen, telegram, theo_lich
 from ..duong import ai, bo, can
 from ..loi import Loi
 from . import su_kien, thong_bao_day
@@ -614,14 +614,6 @@ def _noi_keu(nguoi_: str) -> str:
         "ngay dưới câu trả lời để máy kêu cả khi không mở Zero (về sau bật ở Cài đặt, Thông báo đẩy). Đừng khuyên đặt báo thức riêng.")
 
 
-def loi_dan(bo_nao: str, nguoi_: dict) -> str:
-    t = nguoi_["ten"]
-    return (f"\n## Việc của {t} và việc của Zero\n- Hỏi trước hết: tới lúc đó AI làm? {t} làm, {t} có mặt, {t} muốn nhớ: `viec_cua_toi`. Zero phải tự làm ra thứ gì: `dat_viec`. Có chữ \"nhắc\" hay có giờ không nói lên điều này.\n"
-            f"- {t} kể đã làm xong một điều có trong sổ, muốn dời, muốn bỏ: `viec_cua_toi` luôn, không hỏi lại. Kết quả nói có mấy mục giống nhau thì mới hỏi.\n"
-            f"- Hỏi \"hôm nay tôi có gì\", \"tuần này bận gì\": `viec_cua_toi` với lam là xem. Câu về người thân, quà, ngày kỷ niệm, giấy tờ, việc đang dở, còn thiếu gì cũng xem sổ này trước khi trả lời, dù trí nhớ hay cuộc cũ đã nói tới: chỉ sổ ghi bước nào đã xong.\n"
-            f"- Lời nhắc kêu ở: chuông trong trang{_noi_keu(nguoi_['ma'])}\n")
-
-
 def mot_dong(r: dict, ma: bool = False) -> str:
     """Một mục bằng lời, dùng cho biên nhận và cho model."""
     chu = f"{LOAI[r['loai']]}: {r['ten']}"
@@ -665,7 +657,7 @@ def _tim(bo_nao: str, nguoi_: str, a: dict, ds: list[dict]) -> list[dict]:
 
 def goi(l, ten: str, a: dict) -> str:
     b, ai_, lam = l.bo_nao, l.nguoi["ma"], a["lam"]
-    mo_cua, dong_nguoi = _mo_cua(b, ai_), l.chung or bool(l.tg and ":" in l.tg["chat"])
+    mo_cua, dong_nguoi = _mo_cua(b, ai_), bool(l.tg and ":" in l.tg["chat"])
     if dong_nguoi and lam == "xem":
         return "Đang ở chỗ nhiều người thấy nên không đọc sổ riêng ra đây. Bảo người dùng hỏi trong khung chat riêng với Zero hoặc mở trang Của tôi."
     if lam == "xem":
@@ -674,8 +666,6 @@ def goi(l, ten: str, a: dict) -> str:
         vua = kho.doc(b, "SELECT * FROM vt_muc WHERE nguoi=? AND xoa=0 AND xong_luc>? ORDER BY xong_luc DESC LIMIT 20", ai_, (_nay() - timedelta(days=GIU_XONG)).isoformat())
         return "\n".join([*(_ca_muc(r, (" (quá hạn)" if r["han"] and r["loai"] == "viec" and r["han"][:10] < hom else "") + (" (hôm nay đã làm)" if r["ma"] in xong_nay else "")) for r in mo_cua[:100]),
                           *(_ca_muc(r, f" (đã xong {noi_han(r['xong_luc'][:10])})") for r in vua)]) or "Sổ đang trống."
-    if l.thu:
-        return quyen.CHAY_THU
     if lam == "them":
         r, doi = them(b, ai_, {k: v for k, v in a.items() if k not in ("ma", "ten_moi", "ngay")})
         if not doi:

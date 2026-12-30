@@ -27,13 +27,13 @@ async def cac_trang(yc) -> list[tuple[str, str]]:
         assert r.ok, f"{d}: {r.status}"
         return await r.json()
     dau = lambda ds, dk=lambda x: True: next(x["ma"] for x in ds if dk(x))  # noqa: E731
-    cuoc, khach, team = await lay("/hoi-thoai"), (await lay("/khach/cuoc"))["ds"], (await lay("/team"))["ds"]
-    chinh = ["tro-chuyen", "cac-cuoc", "viec", "quy-trinh", "su-kien", "cua-toi", "chuyen-gia", "van-phong", "team", "khach", "khach/don", "khach/bot", "khach/kenh", "khach/so-lieu", "wiki", "do-thi", "tep", "tri-nho", "bai-hoc", "chia-se",
-             "ky-nang", "kho-zero", "ung-dung", "code", "model", "chi-phi", "may-nay", "cai-dat", "giong-noi", "sao-luu", "tu-xa", "cap-nhat", "nguoi", "bo-nao"]
+    cuoc, khach = await lay("/hoi-thoai"), (await lay("/khach/cuoc"))["ds"]
+    chinh = ["tro-chuyen", "cac-cuoc", "viec", "su-kien", "cua-toi", "khach", "khach/don", "khach/bot", "khach/kenh", "khach/so-lieu", "tep", "bai-hoc", "chia-se",
+             "ky-nang", "ung-dung", "code", "model", "chi-phi", "may-nay", "cai-dat", "giong-noi", "sao-luu", "tu-xa", "cap-nhat", "nguoi", "bo-nao"]
     return [(t.replace("/", "-"), t) for t in chinh] + [
-        ("cuoc-dai", "tro-chuyen/" + dau(cuoc, lambda c: "Đà Lạt" in c["ten"])), ("cuoc-the", "tro-chuyen/" + dau(cuoc, lambda c: c["ten"] == "Bảng giá Tết")), ("du-an-mo", "du-an/" + dau((await lay("/du-an"))["ds"], lambda d: "Đà Lạt" in d["ten"])),
-        ("khach-mo", "khach/" + dau(khach, lambda k: k["don_cho"])), ("chuyen-gia-mo", "chuyen-gia/" + dau((await lay("/chuyen-gia"))["ds"])), ("team-mo", "team/" + dau(team, lambda t: t["can"])), ("quy-trinh-mo", "quy-trinh/" + dau(await lay("/quy-trinh"), lambda q: q["so_lan"])),
-        ("wiki-mo", "wiki/" + quote("Wiki/Công thức/Pha phin chuẩn.md", safe="")), ("tep-mo", "tep/" + quote("Kế toán", safe="")), ("ky-nang-mo", "ky-nang/" + dau((await lay("/ky-nang"))["ky_nang"])), ("code-mo", "code/" + dau((await lay("/ma-nguon"))["phien"]))] + [
+        ("cuoc-dai", "tro-chuyen/" + dau(cuoc, lambda c: "Đà Lạt" in c["ten"])), ("cuoc-the", "tro-chuyen/" + dau(cuoc, lambda c: c["ten"] == "Bảng giá Tết")),
+        ("khach-mo", "khach/" + dau(khach, lambda k: k["don_cho"])),
+        ("tep-mo", "tep/" + quote("Kế toán", safe="")), ("code-mo", "code/" + dau((await lay("/ma-nguon"))["phien"]))] + [
         (f"cuoc-{i}", "tro-chuyen/" + c["ma"]) for i, c in enumerate([c for c in cuoc if not c["ghim"]][:6], 1)]  # có hỏi model thật thì sáu cuộc mới nhất chính là các câu đó
 
 

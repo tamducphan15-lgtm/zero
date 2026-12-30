@@ -128,8 +128,6 @@ def _chu(ten: str, gia: str) -> str:
 
 
 def goi(l, ten_cong_cu: str, a: dict) -> str:
-    if l.thu:
-        return "Đây là lượt chạy thử nên giao diện giữ nguyên."
     cu, truoc = dat(l.nguoi["ma"], a), l.vet.get("mang", {}).get("giao_dien", {"cu": {}})["cu"]
     l.ke("giao_dien", {"cu": {**cu, **truoc}, "moi": ra(l.nguoi["ma"])})  # đổi hai lần trong một lượt thì Hoàn tác về trước lần đầu
     return "Đã đổi trên trang: " + "; ".join(f"{MUC[t][0].lower()} {_chu(t, g)} (trước là {_chu(t, cu[t])})" for t, g in a.items()) + "."

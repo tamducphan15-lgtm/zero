@@ -19,12 +19,10 @@ def nao(tam) -> str:
 @pytest.fixture(scope="module")
 def tiem(tam, nao, hang):  # noqa: F811
     tam.ma = tam.goi("GET", "/api/toi")["nguoi"]["ma"]
-    tam.goi("POST", "/api/tro-ly", nguoi=tam.ma, bat=True)
-    tam.nha = thu_muc.cua(tam.ma)
+    tam.nha = thu_muc.nha(nao)
     (tam.nha / "cong-viec/QUY-DINH.md").write_text('- Không hứa hoàn tiền. [khoá: cấm "hoàn tiền"]\n', "utf-8")
     tam.fb = noi(tam, "messenger", trang="101", token="EAA-dung", bi_mat_app="app-mat")
-    yield tam
-    tam.goi("POST", "/api/tro-ly", nguoi=tam.ma, bat=False)
+    return tam
 
 
 def nhan(tiem, hang, ai: str, chu: str) -> dict:  # noqa: F811
@@ -92,7 +90,6 @@ def test_kenh_bao_loi_thi_so_ghi_loi_nguoi_khac_bam_gui_lai_thi_so_ghi_ten_ho(ti
         assert nhi.goi("POST", f"/api/khach/tin/{tin['ma']}/gui-lai")["trang_thai"] == "xong" and toi(hang, "c5") == ["Dạ được ạ"]
         v = doi(lambda: (x := so(tiem)[0]) and x["tinh_trang"] == "tra" and x)
         assert (v["ai"], v["vao"]["body"]) == ("Nhi", "Dạ được ạ")
-        assert nhi.goi("GET", "/api/da-gui") is None  # sổ là của Chủ
     finally:
         hang.hong = None
         nhi.http.headers.pop("x-bo-nao")

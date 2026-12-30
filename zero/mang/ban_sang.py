@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 
 from .. import kho, theo_lich
 from ..duong import ai, bo
-from . import bang_viec, doc_thu, khach, team, viec_toi
+from . import bang_viec, doc_thu, khach, viec_toi
 
 # cuoi: lần cuối người này làm gì trên trang. vang: họ rời đi lúc nào trước lần quay lại gần nhất
 BANG_CHUNG = ["CREATE TABLE bs_mat(nguoi TEXT PRIMARY KEY, cuoi TEXT NOT NULL, vang TEXT NOT NULL)"]
@@ -49,16 +49,8 @@ def _phu(c: dict) -> str:
     match c["kieu"]:
         case "the":
             return "Một lệnh trên máy, bấm vào để xem" if c["the"]["cong_cu"] == "Bash" else " ".join(str(v) for v in c["the"]["tham_so"].values() if isinstance(v, str | int | float))
-        case "buoc":
-            return next(b["ten"] for b in c["cac_buoc"] if b["trang_thai"] in ("hoi", "hong"))
         case "hong":
             return "Chưa làm được. " + c["loi"]
-        case "nghi":
-            return "Cần xem lại. " + " ".join(c["dieu"][:1])
-        case "team":
-            return c["ten_team"] + {"nghiem_thu": " đã làm xong, đợi nhận", "hoi": " có phần chưa đạt", "loi": " gặp lỗi"}[c["trang_thai"]]
-        case "tu_gui":
-            return "Đã Đồng ý năm lần liền. Cho tự gửi luôn không?"
         case _:
             return "Còn cần việc này không?"
 
@@ -114,14 +106,14 @@ def hom_nay(b: str, nguoi: str) -> dict:
 
 
 def vua_lam(b: str, nguoi: str, tu: str, dang_can: set[str]) -> dict:
-    """Việc Zero làm xong từ lúc đó: việc nền, việc của team. Việc còn đợi người, hay chạy mà không có gì mới, thì không kể. Việc chạy nhiều lần thì kể lần cuối."""
+    """Việc Zero làm xong từ lúc đó: việc nền. Việc còn đợi người, hay chạy mà không có gì mới, thì không kể. Việc chạy nhiều lần thì kể lần cuối."""
     viec: dict[str, dict] = {}
     for c in kho.doc(b, """SELECT c.ma, c.viec, c.luc, c.tin, v.ten, t.chu, t.hoi_thoai FROM lan_chay c JOIN viec v ON v.ma=c.viec LEFT JOIN tin t ON t.ma=c.tin
             WHERE v.nguoi=? AND v.xoa=0 AND v.kieu='lam' AND c.trang_thai='xong' AND c.luc>? ORDER BY c.rowid DESC""", nguoi, tu):
         chu = bang_viec.tom_tat(c["chu"] or "")
         if c["viec"] not in viec and c["ma"] not in dang_can and not chu.startswith("Không có gì mới") and not theo_lich.chua_dong_y(b, c["ma"]):
             viec[c["viec"]] = {"ten": c["ten"], "chu": chu, "luc": c["luc"], "den": f"tro-chuyen/{c['hoi_thoai']}/{c['tin']}" if c["hoi_thoai"] else f"viec/{c['viec']}"}
-    ds = [*viec.values(), *({"ten": v["ten"], "chu": bang_viec.tom_tat(v["ket"]), "luc": v["xong_luc"], "den": f"team/{v['phong']}"} for v in team.viec_cua(b, nguoi, "xong") if v["xong_luc"] > tu)]
+    ds = list(viec.values())
     return {"tu": tu, "so": len(ds), "ds": sorted(ds, key=lambda x: x["luc"], reverse=True)[:5]}
 
 

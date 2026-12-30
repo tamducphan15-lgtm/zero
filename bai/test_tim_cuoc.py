@@ -81,11 +81,6 @@ def test_ctrl_k_va_trang_moi_cuoc_ra_cung_thu_tu_va_boi_dam_tung_tu(p, sua_bao_l
     assert [t for t, thay in p.evaluate(KHOP) if thay] == ["đổi", "sữa"]
 
 
-def test_tim_wiki_cung_khong_can_lien_nhau(tam):
-    tam.http.put("/api/tep/len?duong=Wiki/Cách đổi vị cho sữa chua.md", content="Nội dung khác hẳn.")
-    assert [t["ten"] for t in tam.goi("GET", "/api/wiki?q=đổi sữa")["ds"]] == ["Cách đổi vị cho sữa chua"]
-
-
 def test_ban_da_cat_cua_mot_cau_hoi_khong_lot_vao_ket_qua(tam, cuoc):
     ma = cuoc("Cuộc đang xem", "Hỏi", "Bản mới nói về trà lài.")
     cu = cuoc("Cuộc đang xem", "Hỏi", "Bản cũ nói về trà atisô.")
@@ -213,9 +208,8 @@ def test_tai_lieu_khong_cao_hon_man_nen_ung_dung_khong_troi_len(p, cuoc):  # noq
 
 @pytest.mark.parametrize("rong", [1000, 1280, 1920])
 def test_sang_the_ben_canh_thi_ten_trang_va_hang_the_dung_yen(p, rong):  # noqa: F811
-    p.request.put("/api/tep/len?duong=Wiki/Giờ mở cửa.md", data="7 giờ")
     p.set_viewport_size({"width": rong, "height": 800})
-    for me in ("do-thi", "chuyen-gia", "khach", "viec"):
+    for me in ("tep", "khach", "viec"):
         p.goto("/#/" + me)
         expect(p.locator(".trang-cot > *").first).to_be_attached()
         p.wait_for_timeout(250)

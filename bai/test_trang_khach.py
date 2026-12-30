@@ -160,37 +160,6 @@ def test_vua_gui_cau_hua_thi_nut_xac_nhan_khoa_ngay_va_tin_cuoi_con_thay(p, lan,
     lan.nhan("Cảm ơn tiệm nhé")
 
 
-def test_dan_tai_lieu_phai_tu_dat_ten_nam_o_thu_muc_tai_lieu_trung_ten_thi_hoi(p, tam):  # noqa: F811
-    nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
-    p.goto("/#/khach/bot/moi")
-    p.get_by_label("Tên bot").fill("Bot dán")
-    p.get_by_label("Tên tiệm").fill("Tiệm Dán")
-    p.get_by_role("button", name="Lập bot").click()
-
-    def dan(chu: str) -> None:
-        expect(p.get_by_role("dialog")).to_have_count(0)  # hộp lần trước còn mờ đi chừng một phần năm giây
-        p.get_by_role("button", name="Thêm tài liệu").last.click()
-        expect(p.get_by_role("dialog")).to_contain_text("thư mục Tài liệu")
-        p.get_by_role("dialog").get_by_text("Dán chữ vào đây").click()
-        p.get_by_role("textbox", name="Nội dung").fill(chu)
-        expect(p.get_by_label("Đặt tên")).to_have_value("")
-        p.get_by_label("Đặt tên").fill("Giờ giao hàng")
-        p.get_by_role("button", name="Lưu và thêm").click()
-    dan("8 giờ tới 20 giờ")
-    tep, ds = kho.thu_muc_tep(nao) / "Tài liệu" / "Giờ giao hàng.md", p.locator(".rieng-dong")
-    expect(ds).to_have_count(1)
-    assert tep.read_text("utf-8") == "8 giờ tới 20 giờ"
-    dan("9 giờ tới 21 giờ")
-    p.get_by_role("button", name="Thay bản cũ").click()
-    expect(p.get_by_role("dialog")).to_have_count(0)
-    expect(ds).to_have_count(1)
-    assert tep.read_text("utf-8") == "9 giờ tới 21 giờ"
-    dan("Chủ nhật nghỉ")
-    p.get_by_role("button", name="Giữ cả hai").click()
-    expect(ds).to_have_count(2)
-    tam.goi("DELETE", "/api/bot-khach/" + p.url.split("/")[-1])
-
-
 def test_dang_mo_dung_cuoc_thi_loi_bao_ve_cuoc_do_tu_tat(p, lan, tam, monkeypatch):  # noqa: F811
     nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     c = kho.mot(nao, "SELECT ma FROM kh_cuoc WHERE kenh=?", lan.k["ma"])["ma"]
@@ -472,10 +441,10 @@ def test_day_mot_dieu_thi_khach_khac_co_cau_tra_loi_ngay_va_noi_ro_ai(p, lan, di
     from test_bot_khach import THIEU
     nao = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     kho.ghi(nao, "UPDATE kh_cuoc SET cho_luc='', can=''")
-    bot = tam.goi("POST", "/api/bot-khach", ten="Bot dạy", chuyen_gia="moi", dat={"shop": "Tiệm Sẵn"})["ma"]
+    bot = tam.goi("POST", "/api/bot-khach", ten="Bot dạy", dat={"shop": "Tiệm Sẵn", "viec": "moi"})["ma"]
     chua, hoi = THIEU % ("ghế em bé", "ghế em bé", "Có ghế em bé không", "ghế em bé"), "Có ghế em bé không đáp: "
     roi = '{"tra_loi": "Dạ có 2 ghế em bé ạ", "loai": "hoi", "cau_hoi": [{"hoi": "Có ghế em bé không", "y": "ghế em bé", "dap": "Dạ có 2 ghế", "nguon": "{nguon}"}]}'
-    ma = {t: khach_hoi(dia_chi, lan, tam, t, hoi + chua + " biết rồi [ghế em bé: Có 2 ghế]: " + roi) for t in ("Cô Năm", "Chú Sáu")}
+    ma = {t: khach_hoi(dia_chi, lan, tam, t, hoi + chua + " biết rồi [~ghế em bé: Có 2 ghế]: " + roi) for t in ("Cô Năm", "Chú Sáu")}
     tam.goi("POST", f"/api/bot-khach/soan/{ma['Chú Sáu']}", san=True)
     p.set_viewport_size({"width": 1280, "height": 800})
     p.goto("/#/khach/" + ma["Cô Năm"])

@@ -18,6 +18,7 @@ TIEM = {"shop": "Tiệm May Lan", "ban": "Áo linen 390.000đ\nVáy lụa 650.00
 @pytest.fixture(autouse=True)
 def don(tam):
     yield
+    shutil.rmtree(kho.thu_muc_tep(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]) / "_du-an/ban-hang", ignore_errors=True)  # việc của bài này, kẻo bài sau đọc cả bảng giá cũ
     tam.goi("DELETE", T)
     for x in tam.goi("GET", B)["ds"]:
         tam.goi("DELETE", f"{B}/{x['ma']}")
@@ -42,7 +43,7 @@ def test_di_het_mach_thi_bot_truc_va_soan_cho_duyet_bo_do_thi_ve_dung_buoc(tam, 
     assert x["che_do"] == "tat" and x["mon"] == 2 and x["kenh"] == []
     assert tam.goi("GET", f"{B}/{x['ma']}/cau-thu") == ["Áo linen giá bao nhiêu shop?", "Shop mở cửa mấy giờ?", "Giao hàng phí bao nhiêu?", "Shop có bán lốp xe tải không?", "Cho mình gặp nhân viên"]
     tep = kho.thu_muc_tep(nao) / r["tep"]
-    assert "Áo linen 390.000đ" in tep.read_text("utf-8") and tep.parent.name == "Tài liệu"
+    assert "Áo linen 390.000đ" in tep.read_text("utf-8") and tep.parent.name == "_du-lieu"
     r2 = tam.goi("POST", T + "/bot", **(TIEM | {"ban": "Áo linen 420.000đ"}))  # quay lại sửa: vẫn đúng bot và tệp đó
     assert r2["bot"] == r["bot"] and r2["tep"] == r["tep"] and "390.000" not in tep.read_text("utf-8") and len(tam.goi("GET", B)["ds"]) == 1
     tam.goi("PUT", T, thu=True)
@@ -63,27 +64,7 @@ def test_bot_co_san_thi_chi_gan_them_kenh_khong_bi_ghi_de(tam, hang, kenh_zbot, 
     assert r["buoc"] == 5 and r["co_san"] and [k["ma"] for k in tam.goi("GET", B)["ds"][0]["kenh"]] == [kenh_zbot["ma"]]
     moi = tam.goi("POST", T + "/bot", **TIEM)  # đổi ý, viết bot mới: bot cũ và chuyên gia trùng tên không bị đụng
     ds_ = {y["ma"]: y for y in tam.goi("GET", B)["ds"]}
-    assert moi["bot"] != x["ma"] and ds_[x["ma"]]["ten"] == "Bé Lan" and ds_[x["ma"]]["dat"]["shop"] == "Tiệm cũ" and ds_[moi["bot"]]["chuyen_gia"]["ma"] != cg
-
-
-def test_dien_ho_chi_lay_dieu_noi_duoc_voi_khach(tam, hang, nao):  # noqa: F811
-    wiki = {"Giờ mở cửa": "- Mở 6 giờ 30 tới 22 giờ, Chủ nhật đóng lúc 21 giờ", "Bảng giá đồ uống": "| Món | Cỡ vừa | Cỡ lớn |\n|---|---|---|\n| Cà phê sữa đá | 29.000đ | 35.000đ |", "Hạt Robusta Buôn Hồ": "- Sàng 18, 86.000 đ một ký\n- Đặt tối thiểu 20 ký, anh Lộc giao thứ Năm",
-            "Bảng giá nhập": "- Sữa tươi 31.500 đ một lít", "Phụ cấp 2027": "- Ca tối thêm 25.000 đ một ca", "Cold brew cam": "- 60 g cà phê với 600 ml nước, ủ 16 giờ", "Giao hàng": "- Miễn phí trong 2 km với đơn từ 150.000 đ\n- Trả anh Bảy xe ôm 12.500 đ một cuốc", "Địa chỉ": "- Số 48 đường Nguyễn Văn Trỗi"}
-    wiki |= {"Phí giao": "- Đơn từ 150.000 đ thì miễn phí trong 2 km", "Khách than phiền": "- Nghe hết, xin lỗi đúng điều khách nêu, đổi món hoặc hoàn tiền", "Bảng dán": "1\tMón\tCỡ vừa\tCỡ lớn\n4\tMuối Mây\t39000\t45000"}
-    goc = kho.thu_muc_tep(nao) / ghi_chu.WIKI / "Điền hộ"
-    goc.mkdir(parents=True, exist_ok=True)
-    for ten, chu in wiki.items():
-        (goc / f"{ten}.md").write_text(f"# {ten}\n{chu}\n", "utf-8")
-    try:
-        r = tam.goi("GET", T + "/dien-ho")
-        assert r["o"]["ban"] == {"chu": "Cà phê sữa đá: cỡ vừa 29.000đ, cỡ lớn 35.000đ", "tu": ["Bảng giá đồ uống"]}
-        assert "6 giờ 30" in r["o"]["gio"]["chu"] and r["o"]["gio"]["tu"] == ["Giờ mở cửa"] and "48 đường Nguyễn Văn Trỗi" in r["o"]["dia_chi"]["chu"]
-        assert not [x for x in ("86.000", "31.500", "25.000", "600 ml", "12.500", "Lộc", "anh Bảy") if x in str(r["o"])]
-        assert not [x for x in ("\t", "39000", "xin lỗi", "khách nêu") if x in "".join(o["chu"] for o in r["o"].values())]  # dòng bảng dán, câu dặn người làm
-        assert r["o"]["giao"]["chu"].count("150.000") == 1  # một ý ghi ở hai trang
-    finally:
-        shutil.rmtree(goc)
-        ghi_chu.dong_bo(nao)
+    assert moi["bot"] != x["ma"] and ds_[x["ma"]]["ten"] == "Bé Lan" and ds_[x["ma"]]["dat"]["shop"] == "Tiệm cũ" and ds_[moi["bot"]]["viec"] and not ds_[moi["bot"]]["chuyen_gia"]
 
 
 def _dien_ho(tam, nao, wiki: dict) -> dict:  # noqa: F811
@@ -97,18 +78,6 @@ def _dien_ho(tam, nao, wiki: dict) -> dict:  # noqa: F811
     finally:
         shutil.rmtree(goc)
         ghi_chu.dong_bo(nao)
-
-
-def test_dien_ho_bo_tung_dong_chu_khong_bo_ca_trang_va_noi_da_bo_gi(tam, hang, nao):  # noqa: F811
-    r = _dien_ho(tam, nao, {"Giao hàng": "- Miễn phí trong 2 km với đơn từ 150.000 đ[^1]\n- Ngoài 6 km không giao\n- Từ 02/01/2099 phí giao xa là 25.000 đ\n\n[^1]: Nguồn/giao.md",
-                            "Giờ mở cửa": "- Mở 6 giờ 30 tới 22 giờ [^3]\n- Mật khẩu két ở quầy: 2468\n- Nghỉ Tết từ mùng 1",
-                            "Bảng giá bán": "| Món | Cỡ vừa | Cỡ lớn |\n|---|---|---|\n| Muối Mây | 39.000đ | 45.000đ |\n\nXem thêm [[Tính giá vốn]].\n\nMỗi ly từ 30.000 đ được một dấu"})
-    giao, gio = r["o"]["giao"]["chu"], r["o"]["gio"]["chu"]
-    assert "Ngoài 6 km không giao" in giao and "150.000" in giao and "25.000" not in giao
-    assert "6 giờ 30" in gio and "Nghỉ Tết" in gio and "2468" not in str(r)
-    assert r["o"]["ban"]["chu"] == "Muối Mây: cỡ vừa 39.000đ, cỡ lớn 45.000đ" and "[^" not in str(r["o"])
-    assert [(k, [(x["ten"], x["so"], x["ca"]) for x in r["bo"][k]]) for k in ("giao", "gio", "ban")] == [("giao", [("Giao hàng", 1, False)]), ("gio", [("Giờ mở cửa", 1, False)]), ("ban", [("Bảng giá bán", 1, False)])]
-    assert r["bo"]["giao"][0]["vi_sao"] == "giá chưa tới ngày áp dụng" and r["bo"]["giao"][0]["duong"].endswith("Giao hàng.md")
 
 
 @pytest.mark.parametrize("ten, chu, cam", [
@@ -161,7 +130,7 @@ def test_cau_bot_chua_biet_gom_theo_dieu_day_mot_lan_thi_bot_biet(tam, nhi, hang
     bot_khach._ghi_luot(nao, bot_khach.lay(nao, bot_lan), c["ma"], _kq("Khách phàn nàn", nhom="khieu_nai"))
     b = tam.goi("GET", B + "/bi")
     assert [(x["y"], x["lan"]) for x in b] == [("xuất hoá đơn", 2)] and b[0]["cuoc"] == c["ma"]
-    nho = lambda: "\n".join(d["chu"] for d in bot_khach.nguon_them(nao, bot_khach.lay(nao, bot_lan), "", "xuất hoá đơn được không"))  # noqa: E731
+    nho = lambda: "\n".join(d["chu"] for d in bot_khach._doan_giao(nao, bot_khach.lay(nao, bot_lan)))  # noqa: E731
     assert "mã số thuế" not in nho()
     assert tam.goi("POST", f"{B}/bi/{b[0]['ma']}", dap="Dạ có, khách gửi mã số thuế qua tin nhắn ạ") == {"toi_bot": True}
     assert "mã số thuế" in nho() and tam.goi("GET", B + "/bi") == []
@@ -185,7 +154,7 @@ def test_sua_cau_ngay_luc_thu_thi_bot_biet_chuyen_trong_nha_thi_khong(tam, nhi, 
     tam.goi("POST", f"{B}/{bot_lan}/day", 400, hoi="Còn hàng không", dap=" ")
     b = bot_khach.lay(nao, bot_lan)
     assert bot_khach._lay_o_dau(nao, b, "Áo linen giá bao nhiêu?", "Dạ áo linen 390.000đ ạ")[0].startswith("Thông tin Tiệm May Lan")
-    assert bot_khach._lay_o_dau(nao, b, "Có gói quà không", "Dạ có gói quà, 15.000đ một hộp ạ") == ["điều đã dặn Zero"]
+    assert bot_khach._lay_o_dau(nao, b, "Có gói quà không", "Dạ có gói quà, 15.000đ một hộp ạ") == ["Điều đã dạy"]
     assert bot_khach._lay_o_dau(nao, b, "alo", "Dạ em chào anh chị ạ") == []
 
 
@@ -426,31 +395,3 @@ def test_man_rong_thi_cuoc_thu_nam_trong_dien_thoai_dung_nhu_khach_thay(p, tam, 
     expect(may).to_have_count(0)
     expect(p.locator(".bk-thu > li")).to_have_count(4)
     expect(p.locator(".bk-thu").get_by_label("Câu trả lời đúng")).to_have_count(2)
-
-
-def test_dien_ho_khong_lay_cau_noi_gia_khac_bang_gia_va_so_lieu_ban_hang(tam, hang, nao):  # noqa: F811
-    r = _dien_ho(tam, nao, {
-        "Bảng giá thử": "| Món | Giá |\n|---|---|\n| Kem trứng muối | 39.000 đ |",
-        "Khuyến mãi thử": "- Kem trứng muối giảm còn 42.000 đ dịp Tết\n- Tặng bánh nhỏ khi mua hai ly kem trứng muối: thêm 17 ly một tuần\n- Mua thêm 2 ly kem trứng muối được tặng một bánh nhỏ",
-    })["o"]
-    chu = "\n".join(x["chu"] for x in r.values())
-    assert "39.000" in chu and "42.000" not in chu and "17 ly" not in chu and "Mua thêm 2 ly" in chu
-
-
-def test_dien_ho_hai_noi_ghi_hai_gia_thi_hoi_khong_dua_ca_hai(tam, hang, nao):  # noqa: F811
-    r = _dien_ho(tam, nao, {
-        "Bảng giá bán": "| Món | Cỡ vừa | Cỡ lớn |\n|---|---|---|\n| Kem muối | 39.000đ | 45.000đ |\n| Trà vải | 41.000đ | 47.000đ |",
-        "Bảng giá mới": "- Kem muối cỡ vừa giá 42.000 đ, cỡ lớn giá 45.000 đ.\n- Trà vải cỡ vừa: 41.000đ",
-        "Giao hàng": "- Phí giao 20.000 đ ngoài 2 km",
-        "Giao hàng mới": "- Phí giao 25.000 đ ngoài 2 km\n- Trong 2 km miễn phí"})
-    assert "Kem muối" not in r["o"]["ban"]["chu"] and "Trà vải: cỡ vừa 41.000đ, cỡ lớn 47.000đ" in r["o"]["ban"]["chu"]
-    ban, giao = (next(x for x in r["lech"] if x["o"] == k) for k in ("ban", "giao"))
-    assert ban["ten"] == "Kem muối" and [(c["chu"], c["tu"]) for c in ban["chon"]] == [("Kem muối: cỡ vừa 39.000đ, cỡ lớn 45.000đ", "Bảng giá bán"), ("Kem muối: cỡ vừa 42.000đ, cỡ lớn 45.000đ", "Bảng giá mới")]
-    assert {c["chu"][9:15] for c in giao["chon"]} == {"20.000", "25.000"} and "000" not in r["o"]["giao"]["chu"]
-
-
-def test_dien_ho_dieu_da_dan_noi_gia_khac_bang_gia_thi_cung_hoi(tam, hang, nao):  # noqa: F811
-    dan = [tam.goi("POST", "/api/tri-nho", loai="san_pham", ten=t, chu=c)["ma"] for t, c in (("Kem muối", "Món bán chạy, giá 42.000 đ."), ("Trà vải", "Giá 41.000 đ."))]
-    r = _dien_ho(tam, nao, {"Bảng giá bán": "| Món | Cỡ vừa | Cỡ lớn |\n|---|---|---|\n| Kem muối | 39.000đ | 45.000đ |\n| Trà vải | 41.000đ | 47.000đ |"})
-    kho.ghi(nao, f"DELETE FROM dieu WHERE ma IN ('{dan[0]}', '{dan[1]}')")
-    assert [(x["ten"], [c["tu"] for c in x["chon"]]) for x in r["lech"]] == [("Kem muối", ["Bảng giá bán", "điều đã dặn Zero"])] and "Trà vải" in r["o"]["ban"]["chu"]

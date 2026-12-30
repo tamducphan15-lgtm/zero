@@ -8,7 +8,7 @@ import pytest
 from playwright.sync_api import expect
 from test_trang import p, trinh_duyet  # noqa: F401
 
-from zero import chu_nha, kho
+from zero import chu_nha
 from zero.mang import tep, thu_muc
 
 QD = "# Bán hàng\nKhi nào: Báo giá, trả lời khách\n\n- Giảm tối đa 5%.\n"
@@ -18,10 +18,8 @@ QD = "# Bán hàng\nKhi nào: Báo giá, trả lời khách\n\n- Giảm tối đ
 def tl(tam):
     tam.ma = tam.goi("GET", "/api/toi")["nguoi"]["ma"]
     tam.bo = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
-    tam.goi("POST", "/api/tro-ly", nguoi=tam.ma, bat=True)
-    tam.v = thu_muc.cua(tam.ma) / "cong-viec"
+    tam.v = thu_muc.nha(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]) / "cong-viec"
     yield tam
-    tam.goi("POST", "/api/tro-ly", nguoi=tam.ma, bat=False)
 
 
 @pytest.fixture
@@ -123,14 +121,6 @@ def test_nam_nghin_tep_van_nhanh(cay):
         (d / f"hoá đơn {i}.txt").unlink()
 
 
-def test_nguoi_chua_chuyen_thi_trang_nhu_cu(tl):
-    khac = tl.goi("POST", "/api/bo-nao", ten="Khác")["ma"]
-    for duong in ("/api/mang-viec", "/api/cach-lam-rieng", "/api/da-gui"):
-        assert tl.http.get(duong, headers={"X-Bo-Nao": khac}).json() is None
-    assert [b["moi"] for b in tl.goi("GET", "/api/toi")["bo_nao"] if b["ma"] in (tl.bo, khac)] == [True, False]
-    kho.ghi("", "UPDATE bo_nao SET xoa_luc='x' WHERE ma=?", khac)
-
-
 # ---------- như người dùng ----------
 RUOT = re.compile(r"_du-|_skill|_tha-vao|ban-hang|ke-toan|QUY-DINH|CLAUDE|\.md\b(?! )")
 
@@ -226,18 +216,6 @@ def test_ten_mang_trung_ten_cua_may_va_tep_bi_khoa_khong_lam_hong_trang(cay, mon
     that = tep.doc_chu
     monkeypatch.setattr(tep, "doc_chu", lambda p: (_ for _ in ()).throw(PermissionError()) if "ban-hang" in str(p) else that(p))
     assert "Ban hang" in {m["ten"] for m in _mang(cay)["mang"]} and _mang(cay, "ban-hang")["cach_lam"]
-
-
-def test_dia_chi_cu_dan_sang_trang_thay_no_va_doi_bo_nao_thi_the_doi_theo(cay, p):  # noqa: F811
-    p.goto("/#/wiki")
-    expect(p.get_by_role("region", name="Mảng việc")).to_be_visible()
-    khac = cay.goi("POST", "/api/bo-nao", ten="Theo cách cũ")["ma"]
-    p.reload()
-    expect(p.get_by_role("region", name="Mảng việc")).to_be_visible()
-    p.evaluate("(ma) => import('/web/js/goi.js').then((m) => m.phien.doiNao(ma))", khac)
-    p.goto("/#/tep")
-    expect(p.get_by_role("link", name="Wiki")).to_be_visible()
-    kho.ghi("", "UPDATE bo_nao SET xoa_luc='x' WHERE ma=?", khac)
 
 
 def test_xoa_mang_thi_bien_ngay_hoan_tac_thi_ve(cay, p):  # noqa: F811

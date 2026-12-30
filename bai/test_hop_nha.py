@@ -17,8 +17,7 @@ QD = '- Không hứa hoàn tiền. [khoá: cấm "hoàn tiền 100%"]\n- Xưng e
 @pytest.fixture(scope="module")
 def h(tam):
     ma = tam.goi("GET", "/api/toi")["nguoi"]["ma"]
-    tam.goi("POST", "/api/tro-ly", nguoi=ma, bat=True)
-    v = thu_muc.cua(ma) / "cong-viec"
+    v = thu_muc.nha(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]) / "cong-viec"
     (v / "QUY-DINH.md").write_text(QD, "utf-8")
     (v / "ban-hang/_du-lieu").mkdir(parents=True)
     (v / "ban-hang/_du-lieu/gia.csv").write_text("Ghế,1250000\n", "utf-8")
@@ -27,14 +26,13 @@ def h(tam):
     tam.v, tam.nguoi = v, nguoi.theo_ma(ma)
     tam.bo = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     yield tam
-    tam.goi("POST", "/api/tro-ly", nguoi=ma, bat=False)
 
 
 def goi(h, ten, /, bam=None, cha=False, cau="chào", la_chu=True, **a):
     """Mở hộp cho một lượt rồi gọi một công cụ. `bam`: thẻ hiện ra thì trả lời vậy."""
     async def chay():
         n = h.nguoi if la_chu else {**h.nguoi, "la_chu": 0}
-        l = luot.Luot(h.bo, n, hoi={"ma": "x", "chu": cau})
+        l = luot.Luot(h.bo, n, "", kho.ma_moi(), {"ma": "x", "chu": cau})
         the = []
 
         async def hien(l_, nhan, cong_cu, ts, *_, **kem):
@@ -42,7 +40,7 @@ def goi(h, ten, /, bam=None, cha=False, cau="chào", la_chu=True, **a):
             return bool(bam), "" if bam else "Người dùng bấm Không."
         cu, luot.hien_the = luot.hien_the, hien
         try:
-            yc = dong_co.YeuCau("", l.cwd, "", l.tam, {}, {}, la_chu, l=l)
+            yc = dong_co.YeuCau("", l.cwd, "", l.tam, {}, {}, l=l)
             async with hop_nha.HopNha(yc, lambda _: None) as hop:
                 if ten is None:
                     return set(hop.cong_cu), the

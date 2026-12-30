@@ -7,16 +7,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import Body, Depends, FastAPI, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from starlette.exceptions import HTTPException
-from starlette.routing import Route
 
-from . import bao, cach_lam, dong_co, hoc, hoi_thoai, ket_noi, kho, khoi_dong, luot, mcp_zero, nguoi, nhat_ky, telegram, tg_bot, theo_lich, tien_bo, trang_tinh, viec_dai
+from . import bao, dong_co, hoi_thoai, ket_noi, kho, khoi_dong, luot, nguoi, nhat_ky, telegram, tg_bot, theo_lich, trang_tinh
 from . import mang
 from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, tu_may_nay, tuy, tu_may_nay
 from .loi import Loi
 from .mang import bo_nao as cac_nao
-from .mang import thu_muc
 from .mang.cong_su import la_quan_ly, quan
 
 WEB = trang_tinh.WEB
@@ -43,7 +41,7 @@ async def tinh_trang_claude() -> dict | None:
 
 
 async def _toi(n: dict) -> dict:
-    return {"nguoi": {"ma": n["ma"], "ten": n["ten"], "la_chu": bool(n["la_chu"]), "goi": n["goi"]}, "bo_nao": [{**b, "moi": bool(thu_muc.nha(n["ma"], b["ma"])), "tai_lieu_cua": thu_muc.tai_lieu_cua(b["ma"], n["ma"]), "quan_ly": la_quan_ly(b["ma"], n), "co_khach": bool(kho.mot(b["ma"], "SELECT 1 FROM kh_kenh WHERE xoa=0"))} for b in nguoi.bo_nao_cua(n["ma"])],
+    return {"nguoi": {"ma": n["ma"], "ten": n["ten"], "la_chu": bool(n["la_chu"]), "goi": n["goi"]}, "bo_nao": [{**b, "quan_ly": la_quan_ly(b["ma"], n), "co_khach": bool(kho.mot(b["ma"], "SELECT 1 FROM kh_kenh WHERE xoa=0"))} for b in nguoi.bo_nao_cua(n["ma"])],
             "claude": await tinh_trang_claude()}
 
 
@@ -55,16 +53,13 @@ async def _vao(yc: Request, n: dict) -> JSONResponse:
 
 @asynccontextmanager
 async def _song(app: FastAPI):
-    app.state.mcp = mcp_zero.quan_ly()
     ket_noi.vong = asyncio.get_running_loop()
     nen = [asyncio.create_task(v) for v in (*(ham() for _, ham in mang.gop("chay_nen")), tinh_trang_claude(), khoi_dong.giu_cong(), theo_lich.canh_gio())]
-    async with app.state.mcp.run():
-        await tg_bot.mo_het()
-        await viec_dai.mo_lai()
-        yield
-        nen[-1].cancel()  # đang tắt thì thôi mở việc mới
-        await tg_bot.tat_het()
-        await luot.dung_het(luot.BI_TAT)
+    await tg_bot.mo_het()
+    yield
+    nen[-1].cancel()  # đang tắt thì thôi mở việc mới
+    await tg_bot.tat_het()
+    await luot.dung_het(luot.BI_TAT)
     for v in nen:
         v.cancel()
 
@@ -184,8 +179,6 @@ def them_nguoi(ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None =
     ma = nguoi.tao(ten, mat_khau, ten_bo_nao, False)["ma"]
     if dung_chung:
         cac_nao.cho_vao_truoc(dung_chung, ma)
-    if thu_muc.dang_dung(n["ma"]):  # Chủ đã chuyển sang thư mục trợ lý thì người mới vào thẳng đó
-        thu_muc.dat(ma, True, n)
     return next(x for x in nguoi.danh_sach() if x["ma"] == ma)
 
 
@@ -257,19 +250,14 @@ async def dung_tin(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     return {}
 
 
-@app.get("/api/viec-dai/{ma}/muc")
-def cac_muc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
-    return viec_dai.cac_muc(b, n["ma"], ma)
-
-
 @app.post("/api/tin/{ma}/thu-lai")
 async def thu_lai_tin(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     return await luot.thu_lai(b, n, ma)
 
 
 @app.post("/api/tin/{ma}/sua")
-async def sua_tin(ma: str, dung_la: str = can(), khi_nao: str | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
-    return await luot.sua_va_tra_loi_lai(b, n, ma, dung_la, khi_nao or "")
+async def sua_tin(ma: str, dung_la: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
+    return await luot.sua_va_tra_loi_lai(b, n, ma, dung_la)
 
 
 @app.post("/api/the/{ma}")
@@ -302,11 +290,11 @@ def dat_viec(than: dict = Body(), n: dict = Depends(ai), b: str = Depends(bo)):
 
 @app.patch("/api/viec/{ma}")
 def sua_viec(ma: str, than: dict = Body(), n: dict = Depends(ai), b: str = Depends(bo)):
-    return theo_lich.ra(b, theo_lich.sua(b, n["ma"], ma, **_truong_viec(than, "bat", "tu_chay")))
+    return theo_lich.ra(b, theo_lich.sua(b, n["ma"], ma, **_truong_viec(than, "bat")))
 
 
 def _truong_viec(than: dict, *them: str) -> dict:
-    return {k: than.get(k) for k in ("ten", "loi_giao", "kieu", "lich", "gui_cho", "mau", "qua_telegram", "chuyen_gia", "quy_trinh", "quyen", *them)}
+    return {k: than.get(k) for k in ("ten", "loi_giao", "kieu", "lich", "gui_cho", "mau", "qua_telegram", "quyen", *them)}
 
 
 @app.delete("/api/viec/{ma}")
@@ -393,8 +381,7 @@ def gui_tep(tep: UploadFile, b: str = Depends(bo)):
 
 
 @app.get("/api/tep")
-def lay_tep(duong_dan: str, n: dict = Depends(ai), b: str = Depends(bo)):
-    thu_muc.can_xem(b, n["ma"], [duong_dan])
+def lay_tep(duong_dan: str, b: str = Depends(bo)):
     tep = luot.duong_tep(b, duong_dan)
     if not tep.is_file():
         raise Loi(f"Không thấy tệp {duong_dan}.", ma=404)
@@ -439,86 +426,6 @@ def dat_hoi_truoc(ma: str, ten: str, hoi_truoc: bool = can(), _: dict = Depends(
     return {}
 
 
-# ---------- quy định ----------
-@app.get("/api/bai-hoc")
-def ds_bai_hoc(n: dict = Depends(ai), b: str = Depends(bo)):
-    return hoc.danh_sach(b, n["ma"])
-
-
-def _bai_cua(ma: str, n: dict = Depends(ai), b: str = Depends(bo)) -> str:
-    """Quy định chung của bộ não, hay của một chuyên gia, thì chỉ Chủ, Quản lý đổi được. Bài của riêng ai thì người đó đổi."""
-    cua = hoc.lay(b, n["ma"], ma)["nguoi"]
-    if not la_quan_ly(b, n) and (not cua or kho.mot(b, "SELECT 1 FROM chuyen_gia WHERE ma=?", cua)):
-        raise Loi("Quy định này áp cho cả bộ não nên chỉ Chủ hay Quản lý đổi được.", "Thấy chưa đúng thì nhắn Chủ xem lại.", 403)
-    return ma
-
-
-@app.patch("/api/bai-hoc/{ma}")
-def sua_bai_hoc(khi_nao: str | None = tuy(), dung_la: str | None = tuy(), bat: bool | None = tuy(), giu: bool | None = tuy(), khoa: dict | None = tuy(), ma: str = Depends(_bai_cua), n: dict = Depends(ai),
-                b: str = Depends(bo)):
-    return hoc.sua(b, n["ma"], ma, khi_nao=khi_nao, dung_la=dung_la, bat=bat, giu=giu, khoa=khoa)
-
-
-@app.delete("/api/bai-hoc/{ma}")
-def xoa_bai_hoc(ma: str = Depends(_bai_cua), n: dict = Depends(ai), b: str = Depends(bo)):
-    hoc.dat_xoa(b, n["ma"], ma, True)
-    return {}
-
-
-@app.post("/api/bai-hoc/{ma}/lay-lai")
-def lay_lai_bai_hoc(ma: str = Depends(_bai_cua), n: dict = Depends(ai), b: str = Depends(bo)):
-    hoc.dat_xoa(b, n["ma"], ma, False)
-    return {}
-
-
-@app.post("/api/bai-hoc/{ma}/thu")
-async def thu_bai_hoc(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
-    return await hoc.thu(b, n, ma)
-
-
-@app.get("/api/hoc")
-def tong_hoc(n: dict = Depends(ai), b: str = Depends(bo)):
-    return tien_bo.tong(b, n["ma"])
-
-
-@app.post("/api/bai-hoc/thu-het")
-async def thu_het(n: dict = Depends(ai), b: str = Depends(bo)):
-    return tien_bo.thu_het(b, n)
-
-
-@app.post("/api/de-xuat/{ma}")
-def quyet_de_xuat(ma: str, nhan: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
-    tien_bo.quyet_de_xuat(b, n["ma"], ma, nhan)
-    return {}
-
-
-@app.get("/api/cach-lam")
-def ds_cach_lam(n: dict = Depends(ai), b: str = Depends(bo)):
-    return cach_lam.danh_sach(b, n["ma"])
-
-
-@app.patch("/api/cach-lam/{ma}")
-def sua_cach_lam(ma: str, ten: str | None = tuy(), khi_nao: str | None = tuy(), cac_buoc: str | None = tuy(), bat: bool | None = tuy(), n: dict = Depends(ai), b: str = Depends(bo)):
-    return cach_lam.sua(b, n["ma"], ma, bat=bat, ten=ten, khi_nao=khi_nao, cac_buoc=cac_buoc)
-
-
-@app.post("/api/cach-lam/{ma}")
-def quyet_cach_lam(ma: str, luu: bool = can(), n: dict = Depends(ai), b: str = Depends(bo)):
-    return cach_lam.quyet(b, n["ma"], ma, luu)
-
-
-@app.delete("/api/cach-lam/{ma}")
-def xoa_cach_lam(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
-    cach_lam.dat_xoa(b, n["ma"], ma, True)
-    return {}
-
-
-@app.post("/api/cach-lam/{ma}/lay-lai")
-def lay_lai_cach_lam(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
-    cach_lam.dat_xoa(b, n["ma"], ma, False)
-    return {}
-
-
 # ---------- mảng cắm thêm ----------
 for _, r in mang.gop("router"):
     app.include_router(r)
@@ -536,13 +443,3 @@ def truoc_buoc(chia: str, d: dict = Body()):
 def ds_mang():
     """Tệp giao diện của từng mảng, để trang tự nạp."""
     return {"js": sorted(f"/web/js/mang/{p.name}" for p in WEB.glob("js/mang/*.js")), "css": sorted(f"/web/mang/{p.name}" for p in WEB.glob("mang/*.css"))}
-
-
-class _MCP:
-    async def __call__(self, scope, receive, send):
-        if not luot.theo_chia(scope["path_params"]["chia"]):
-            return await Response(status_code=404)(scope, receive, send)
-        await scope["app"].state.mcp.handle_request(scope, receive, send)
-
-
-app.router.routes.append(Route("/mcp/{chia}", _MCP(), methods=["GET", "POST", "DELETE"]))

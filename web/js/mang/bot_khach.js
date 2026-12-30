@@ -3,7 +3,7 @@ import { h, bieu, nut, nutHinh, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, co
 import { escForm } from "../esc-form.js";
 import { goi, lay } from "../goi.js";
 import { khoiRieng } from "../rieng.js";
-import { chonO, bam } from "./cong_su.js";
+import { chonO, bam, dongTron } from "./cong_su.js";
 import { TEN_KENH, tien, viet, oTien, soTien, dauDs } from "./khach.js";
 import { daiDo, khoiBi } from "./tao_chatbot.js";
 import { veTra, dongLan } from "./bot_tra.js";

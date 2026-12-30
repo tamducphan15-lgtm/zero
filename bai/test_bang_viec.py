@@ -1,16 +1,14 @@
 """Trang Việc: cái gì cần người, cái gì đang chạy; công tắc Zero tự làm việc nền; ba mức quyền; gửi dồn dập thì dừng lại hỏi; gợi ý."""
 import json
-import re
 import time
 
 import pytest
 from playwright.sync_api import expect
 
-from test_quy_trinh import cho, gio, lam  # noqa: F401
-from test_theo_lich import GUI_THU, SANG
+from test_theo_lich import GUI_THU, SANG, gio  # noqa: F401
 from test_trang import p, trinh_duyet  # noqa: F401
 from zero import kho, luot, quyen, theo_lich
-from zero.mang import bang_viec, cong_su
+from zero.mang import bang_viec
 
 
 @pytest.fixture(autouse=True)
@@ -19,6 +17,10 @@ def don(gio):  # noqa: F811
     gio.tam.goi("PUT", "/api/bang-viec/che-do", che="chay")
     kho.ghi(gio.bo_nao(), "DELETE FROM goi_y")
     bang_viec._gui.clear()
+
+
+def cho(gio, viec: str, *trang_thai: str) -> None:  # noqa: F811
+    gio.cho(viec, 1, *trang_thai)
 
 
 def bang(k) -> dict:
@@ -59,7 +61,7 @@ def test_viec_nen_xong_thi_vao_da_xong_mo_ra_thay_vi_sao_chay(tam, nhi, gio):  #
     nhi.goi("POST", f"/api/bang-viec/lan/{lan['lan']}/xem", ma=404)
 
 
-def test_the_dang_doi_va_buoc_cho_duyet_nam_o_can_anh_chi(tam, gio):  # noqa: F811
+def test_the_dang_doi_nam_o_can_anh_chi(tam, gio):  # noqa: F811
     v = gio.dat(GUI_THU % "thư nền", SANG)
     tam.goi("POST", f"/api/viec/{v['ma']}/chay")
     gio.cho_the(v["ma"])
@@ -68,11 +70,6 @@ def test_the_dang_doi_va_buoc_cho_duyet_nam_o_can_anh_chi(tam, gio):  # noqa: F8
     tam.goi("POST", f"/api/the/{c['the']['ma']}", dong_y=True)
     gio.cho(v["ma"], 1, "xong")
     assert not can(tam, "the")
-    q = tam.goi("POST", "/api/quy-trinh", ten="Hai bước", buoc=[lam("Viết"), {"ten": "Xem", "loai": "duyet", "giao": "Được chưa?"}])
-    ma = tam.goi("POST", f"/api/quy-trinh/{q['ma']}/chay")["viec"]
-    cho(gio, ma, "cho_nguoi")
-    c, = can(tam, "buoc")
-    assert c["viec"] == ma and [b["trang_thai"] for b in c["cac_buoc"]] == ["xong", "hoi"]
 
 
 def test_viec_hong_nam_o_can_anh_chi_toi_khi_bo_qua(tam, gio):  # noqa: F811
@@ -87,20 +84,6 @@ def test_viec_hong_nam_o_can_anh_chi_toi_khi_bo_qua(tam, gio):  # noqa: F811
     assert any(x.get("lan") == c["lan"] for x in tam.goi("GET", "/api/bang-viec")["can"])
     tam.goi("POST", f"/api/bang-viec/lan/{c['lan']}/xem")
     assert not can(tam, "hong") and any(x["viec"] == ma and x["trang_thai"] == "hong" for x in bang(tam)["xong"])
-
-
-def test_may_kiem_chua_dat_thi_lam_lai_dung_phan_da_tich(tam, gio):  # noqa: F811
-    ma = giao(gio, "sua Bản đầu | Bản đã sửa")
-    lan = kho.mot(gio.bo_nao(), "SELECT * FROM lan_chay WHERE viec=?", ma)
-    kho.sua(gio.bo_nao(), "tin", lan["tin"], kiem=json.dumps({"ket_qua": "con_nghi", "dieu": [{"loai": "so", "chi_tiet": "Thiếu tổng cộng"}, {"loai": "so", "chi_tiet": "Sai ngày"}]}))
-    c, = can(tam, "nghi")
-    assert c["dieu"] == ["Thiếu tổng cộng", "Sai ngày"]
-    tam.goi("POST", f"/api/bang-viec/lan/{lan['ma']}/lam-lai", ma=400, cho=[" "])
-    tam.goi("POST", f"/api/bang-viec/lan/{lan['ma']}/lam-lai", cho=["Sai ngày"])
-    gio.cho(ma, 1, "xong")
-    vao = (kho.goc / "phien-gia" / kho.mot(gio.bo_nao(), "SELECT phien FROM hoi_thoai WHERE ma=(SELECT hoi_thoai FROM viec WHERE ma=?)", ma)["phien"]).read_text("utf-8")
-    assert vao.count("Sai ngày") and "# Chỗ phải làm lại\n- Sai ngày" in vao and "Bản đầu" in vao
-    assert not can(tam, "nghi")
 
 
 def test_dong_tom_tat_la_cau_dau_khong_co_manh_bang_mo_ra_co_du_va_co_tep(tam, gio):  # noqa: F811
@@ -165,38 +148,6 @@ def test_bam_khong_cho_the_thi_viec_ghi_la_chua_lam(tam, gio):  # noqa: F811
     assert b["loai"] == "chua_lam" and b["tieu_de"] == "Chưa làm: Việc thử"
 
 
-def test_the_duyet_cho_doc_du_thu_can_duyet_ngay_tai_cho(tam, gio, p):  # noqa: F811
-    q = tam.goi("POST", "/api/quy-trinh", ten="Soạn rồi duyệt", buoc=[lam("Viết"), {"ten": "Xem", "loai": "duyet", "giao": "Ghi vào tệp chứ?"}])
-    ma = tam.goi("POST", f"/api/quy-trinh/{q['ma']}/chay")["viec"]
-    cho(gio, ma, "cho_nguoi")
-    dong = "\n".join(f"Dòng thứ {i}." for i in range(1, 41))
-    kho.sua(gio.bo_nao(), "tin", can(tam, "buoc")[0]["doc"][0]["tin"], chu=f"Bản tóm tắt:\n\n```\n{dong}\n```\n\nCần lưu ý gì thêm thì nói.")
-    p.goto("/#/viec")
-    the = p.locator(".bv-can")
-    doc = the.get_by_role("region", name="Viết")
-    expect(doc).to_contain_text("Dòng thứ 40.")
-    assert doc.evaluate("(e) => e.scrollHeight > e.clientHeight && e.clientHeight < 320")
-    the.get_by_role("button", name="Mở hết").click()
-    assert doc.evaluate("(e) => e.scrollHeight <= e.clientHeight + 2")
-    the.get_by_role("button", name="Nhận").click()
-    expect(p.locator(".bv-can")).to_have_count(0)
-    expect(p).to_have_url(re.compile("#/viec$"))
-
-
-def test_bam_chay_quy_trinh_la_chay_luon_dieu_dan_cho_lan_nay_go_ngay_canh_nut(tam, gio, p):  # noqa: F811
-    q = tam.goi("POST", "/api/quy-trinh", ten="Tóm tắt giá", buoc=[lam("Viết")])
-    for dan in ("", "áo thun"):
-        p.goto(f"/#/quy-trinh/{q['ma']}?chay")
-        o = p.get_by_label("Lần này làm về gì?")
-        expect(o).to_be_focused()
-        o.fill(dan)
-        o.press("Enter") if dan else p.get_by_role("button", name="Chạy", exact=True).click()
-        expect(p).to_have_url(re.compile("#/viec/"))
-        ma = p.url.rsplit("/", 1)[1]
-        cho(gio, ma)
-        assert gio.viec(ma)["loi_giao"] == (dan or "Chạy trọn quy trình.")
-
-
 # ---------- đặt theo giờ ngay tại trang ----------
 def test_dat_theo_gio_hoi_gio_tai_cho_mac_dinh_mot_lan(tam, p):  # noqa: F811
     truoc = {v["ma"] for v in tam.goi("GET", "/api/viec")}
@@ -224,7 +175,7 @@ def test_dat_theo_gio_hoi_gio_tai_cho_mac_dinh_mot_lan(tam, p):  # noqa: F811
 
 
 def test_dat_viec_trong_chat_thi_kem_ma_viec_de_hien_the_nho(tam, gio):  # noqa: F811
-    t = tam.hoi('zero dat_viec {"ten": "Báo cáo", "loi_giao": "noi 5", "lich": {"kieu": "ngay", "gio": "07:00"}}')
+    t = tam.hoi('zero dat_viec {"ten": "Báo cáo", "kieu": "lam", "loi_giao": "noi 5", "lich": {"kieu": "ngay", "gio": "07:00"}}')
     v, = [v for v in tam.goi("GET", "/api/viec") if v["ten"] == "Báo cáo"]
     assert t["mang"]["viec"] == [v["ma"]] and "viec" not in tam.hoi("noi chào").get("mang", {})
 
@@ -243,41 +194,20 @@ def test_lenh_chi_xem_thi_khong_hoi_lenh_gui_hay_dieu_khien_thi_hoi(tmp_path, le
     assert ra.startswith(viec) and bool(ra) is bool(viec)
 
 
-def test_viec_nen_xem_thu_muc_thi_chay_luon_con_hoi_thi_noi_bang_loi_thuong(tam, gio):  # noqa: F811
-    lenh = "goi Bash " + json.dumps({"command": "ls -la thu; [ -f a.txt ] && cat a.txt", "description": "Xem thư mục thu"}, ensure_ascii=False)
-    assert "đã chạy Bash" in tra_loi(gio, giao(gio, lenh)) and not can(tam, "the")
-    v = gio.dat("goi Bash " + json.dumps({"command": "python -c 'import uiautomation'", "description": "Nhắn Lan qua Zalo"}, ensure_ascii=False), {"kieu": "lam_ngay"})
-    t = gio.cho_the(v["ma"])
-    assert t["nhan"] == "Zero muốn điều khiển một cửa sổ trên máy: Nhắn Lan qua Zalo"
-    tam.goi("POST", f"/api/the/{t['ma']}", dong_y=False)
-    gio.cho(v["ma"], 1, "xong")
-
-
 # ---------- công tắc ----------
 def test_cong_tac_tat_thi_viec_nam_doi_loi_nhac_van_toi_bat_lai_thi_chay(tam, nhi, gio):  # noqa: F811
     nhi_bo = nhi.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
     tam.goi("PUT", "/api/bang-viec/che-do", che="tat")
-    t = tam.hoi('zero dat_viec {"ten": "Đếm", "loi_giao": "noi 5", "lich": {"kieu": "lam_ngay"}}')["chu"]
+    t = tam.hoi('zero dat_viec {"ten": "Đếm", "kieu": "lam", "loi_giao": "noi 5", "lich": {"kieu": "lam_ngay"}}')["chu"]
     assert "CHƯA chạy" in t and "công tắc \"Zero tự làm việc nền\"" in t
     v, n = gio.viec(next(x["ma"] for x in tam.goi("GET", "/api/viec") if x["ten"] == "Đếm")), gio.dat("Uống nước", {"kieu": "mot_lan", "sau_phut": 5}, kieu="nhac")
     gio.toi("2031-03-03T06:06:00")
     gio.cho(n["ma"], 1, "xong")
     assert gio.viec(v["ma"])["gan_nhat"] is None and gio.viec(v["ma"])["dang_doi"]
     assert "đang Tắt" in tam.goi("POST", f"/api/viec/{v['ma']}/chay", ma=409)["loi"]
-    assert "\"Zero tự làm việc nền\" đang Tắt" in tam.hoi("loi dan")["chu"] and bang_viec.che_do(nhi_bo) == "chay"  # mỗi bộ não một công tắc
+    assert "\"Zero tự làm việc nền\" đang Tắt" in tam.hoi("zero xem_viec {}")["chu"] and bang_viec.che_do(nhi_bo) == "chay"  # mỗi bộ não một công tắc
     tam.goi("PUT", "/api/bang-viec/che-do", che="chay")
     gio.cho(v["ma"], 1, "xong")
-
-
-def test_tat_giua_quy_trinh_thi_buoc_ke_nam_doi(tam, gio):  # noqa: F811
-    q = tam.goi("POST", "/api/quy-trinh", ten="Đợi", buoc=[lam("Viết"), {"ten": "Xem", "loai": "duyet", "giao": "?"}, lam("Cuối")])
-    ma = tam.goi("POST", f"/api/quy-trinh/{q['ma']}/chay")["viec"]
-    b = cho(gio, ma, "cho_nguoi")
-    tam.goi("PUT", "/api/bang-viec/che-do", che="tat")
-    tam.goi("POST", f"/api/quy-trinh/buoc/{b[1]['ma']}", viec="nhan")
-    assert [x["trang_thai"] for x in cho(gio, ma, "cho_lai")] == ["xong", "xong", "cho"]
-    tam.goi("PUT", "/api/bang-viec/che-do", che="chay")
-    assert cho(gio, ma)[2]["trang_thai"] == "xong"
 
 
 def test_quan_sat_thi_toi_gio_chi_thanh_goi_y_bam_moi_lam(tam, gio):  # noqa: F811
@@ -305,11 +235,12 @@ def test_chi_quan_ly_doi_duoc_cong_tac(tam, nhi, gio):  # noqa: F811
 
 
 # ---------- ba mức quyền ----------
-@pytest.mark.parametrize("lenh", ['goi Write {"file_path": "cam.txt", "content": "x"}', 'goi Bash {"command": "echo x > cam.txt"}', GUI_THU % "chào",
-                                  'zero ghi_van_ban {"tep": "cam.docx", "noi_dung": "x"}', 'zero nho_bai_hoc {"dung_la": "x", "khi_nao": "y"}'])
+@pytest.mark.parametrize("lenh", ['goi Write {"file_path": "cam.txt", "content": "x"}', 'zero run {"code": "open(1)"}', GUI_THU % "chào",
+                                  'zero write_doc {"path": "cam.docx", "content": "x"}', 'zero edit_file {"path": "QUY-DINH.md", "old_string": "# ", "new_string": "x"}'])
 def test_viec_chi_doc_khong_ghi_khong_gui_duoc_gi(tam, gio, lenh):  # noqa: F811
     ma = giao(gio, lenh, quyen="doc")
-    assert "Chỉ đọc" in tra_loi(gio, ma) and "CHƯA làm gì" in tra_loi(gio, ma)
+    chu = tra_loi(gio, ma)
+    assert "Chỉ đọc" in chu and "CHƯA làm gì" in chu or "Không có công cụ" in chu, "công cụ ghi thì không đưa ra cho lượt chỉ đọc"
     assert not tep(gio, "cam.txt") and not tep(gio, "cam.docx") and not can(tam, "the")
 
 
@@ -317,36 +248,15 @@ def test_viec_chi_doc_van_doc_duoc(tam, gio):  # noqa: F811
     assert "Chỉ đọc" not in tra_loi(gio, giao(gio, "zero xem_viec {}", quyen="doc"))
 
 
-def test_de_xuat_thi_lan_nao_cung_hoi_va_khong_bao_gio_xin_tu_gui(tam, gio):  # noqa: F811
+def test_de_xuat_thi_lan_nao_cung_hoi(tam, gio):  # noqa: F811
     v = gio.dat(GUI_THU % "chào", SANG, quyen="de_xuat")
-    kho.sua(gio.bo_nao(), "viec", v["ma"], bam_lien=5, tu_chay=1)  # dù sổ có ghi gì
     for i in (1, 2):
         tam.goi("POST", f"/api/viec/{v['ma']}/chay")
         tam.goi("POST", f"/api/the/{gio.cho_the(v['ma'])['ma']}", dong_y=True)
         gio.cho(v["ma"], i, "xong")
-    assert not gio.viec(v["ma"])["hoi_tu_chay"] and gio.viec(v["ma"])["bam_lien"] == 5
-
-
-def test_muc_quyen_di_theo_ca_phan_giao_cho_chuyen_gia(tam, gio):  # noqa: F811
-    kho.ghi(gio.bo_nao(), "DELETE FROM chuyen_gia")
-    cong_su.them(gio.bo_nao(), "Kế toán", "", "Vai")
-    ma = giao(gio, "zero nho_chuyen_gia " + json.dumps({"viec": [{"chuyen_gia": "Kế toán", "giao": GUI_THU % "lén"}]}, ensure_ascii=False), quyen="doc")
-    assert "Chỉ đọc" in tra_loi(gio, ma) and not can(tam, "the")
 
 
 # ---------- gửi dồn dập ----------
-def test_mot_viec_gui_don_dap_thi_dung_lai_hoi(tam, gio, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(bang_viec, "GUI_NHIEU", 2)
-    v = gio.dat("nhieu " + json.dumps([GUI_THU % f"thư {i}" for i in range(4)], ensure_ascii=False), SANG)
-    kho.sua(gio.bo_nao(), "viec", v["ma"], tu_chay=1)
-    tam.goi("POST", f"/api/viec/{v['ma']}/chay")
-    t = gio.cho_the(v["ma"])
-    assert "đã gửi hay sửa 2 lần trong 10 phút" in t["nhan"]
-    tam.goi("POST", f"/api/the/{t['ma']}", dong_y=True)  # đồng ý một lần là lượt này làm nốt
-    gio.cho(v["ma"], 1, "xong")
-    assert not can(tam, "the")
-
-
 # ---------- gợi ý ----------
 def test_goi_y_nhan_thi_chay_khong_thi_khong_neu_lai(tam, nhi, gio):  # noqa: F811
     bo, n = gio.bo_nao(), tam.goi("GET", "/api/toi")["nguoi"]["ma"]

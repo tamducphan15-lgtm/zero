@@ -1,6 +1,6 @@
 // Mảng việc trong thư mục trợ lý: trang đầu của Tài liệu, trang của một mảng, danh sách cách làm riêng và sổ đã gửi. Đọc thẳng thư mục, không giữ bản nào ở trang.
 import { h, bieu, nut, hop, hoiXoa, bieuMau, oNhap, bao, baoLoi, khoiLoi, conTrong, thuong } from "./dom.js";
-import { goi, lay, phien, tenTep } from "./goi.js";
+import { goi, lay, tenTep } from "./goi.js";
 import { sangCuocMoi } from "./cuoc-moi.js";
 import { diaTrang, thucDon, boTep, taoXem } from "./tep/xem.js";
 import { trangQuyDinh } from "./quy-dinh.js";
@@ -9,10 +9,7 @@ import { ngayGio } from "./ngay-gio.js";
 import { veThamSo } from "./tin.js";
 import { datTen, coTen, tenCho, tenGon, tenMuc } from "./ten-cho.js";
 
-export const laMoi = () => !!phien.toi?.bo_nao.find((b) => b.ma === phien.boNao)?.moi; // người này đã chuyển sang thư mục trợ lý
-
 export async function layMang(duong = "") {
-  if (!laMoi()) return null;
   const mv = await lay("/mang-viec?duong=" + encodeURIComponent(duong));
   if (mv) datTen(mv.ten); else if (!coTen()) await layMang(); // mở thẳng một thư mục con: vẫn cần tên của các mảng
   return mv;

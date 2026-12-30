@@ -304,7 +304,7 @@ def test_logo_o_buoc_cong_cu_the_noi_trong_chat_va_ctrl_k(p, tam, so):
     _doi(lambda: (x := doc(tam, k["ma"]))["hinh"] and not x["hinh_cho"])
     ht, ma = tam.gui("goi mcp__pos__doanh_thu {}")
     tam.nghe(ma)
-    tam.nghe(tam.gui('zero noi_ung_dung {"ten": "Notion"}', ht)[1])
+    tam.nghe(tam.gui('zero noi_ung_dung {"ten": "Notion", "viec_dang_do": ""}', ht)[1])
     p.goto(f"/#/tro-chuyen/{ht}")
     gom = p.locator(".zero").first.locator(".gom > summary")
     _co_logo(gom.locator(".gom-ud .hinh-ud"))  # dòng gập nói ngay đã dùng ứng dụng nào

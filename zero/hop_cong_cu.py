@@ -1,6 +1,6 @@
-"""Hộp công cụ cho động cơ không phải Claude Code: công cụ của Zero, của ứng dụng đang nối, và đọc, ghi, tìm tệp, chạy lệnh. Mọi lời gọi qua đúng cửa `quyen.hoi_quyen`.
+"""Hộp công cụ gốc: công cụ của Zero, của ứng dụng đang nối. Ở phiên trang Code, máy không phải Claude Code có thêm đọc, ghi, tìm tệp, chạy lệnh ngay trong kho mã. Lượt trò chuyện thường dùng `HopNha` ở `hop_nha.py`.
 
-ChatGPT lấy hộp qua MCP ở /mcp-hop/{chìa}, còn Claude API và OpenRouter thì Zero tự gọi hộp giữa hai lần hỏi model."""
+Claude Code và ChatGPT lấy hộp qua MCP ở /mcp-hop/{chìa}, còn Claude API và OpenRouter thì Zero tự gọi hộp giữa hai lần hỏi model. Mọi lời gọi qua đúng cửa `quyen.hoi_quyen`."""
 import asyncio
 import base64
 import fnmatch
@@ -20,6 +20,7 @@ from starlette.responses import Response
 
 from . import cong_ung_dung, dong_co, kho, mang, may as he_may, mcp_zero, nhat_ky, quyen, vong
 from .loi import Loi
+from .nguoi import co_may
 
 CHO_LENH, CAT = 120, 60_000
 ANH = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
@@ -48,22 +49,22 @@ class Hop:
         self.yc, self.l, self.phat = yc, yc.l, phat
         self.chia = secrets.token_urlsafe(24)
         self.cwd = yc.cwd.resolve()
+        self.la_chu = bool(yc.l) and co_may(yc.l.nguoi)
         self.cong_cu: dict[str, mt.Tool] = {}
         self.rieng = {t.name: ham for t, ham in yc.them}
         self.app: dict[str, tuple[str, str]] = {}  # tên đầy đủ thành (ứng dụng, tên công cụ)
+        self.claude = yc.chon.may == "claude"  # Claude Code tự nối ứng dụng qua cổng của Zero, có sẵn công cụ tệp và tự kể các bước, hộp này chỉ lo phần còn lại
 
     async def __aenter__(self) -> "Hop":
         for t, _ in self.yc.them:
             self.cong_cu[t.name] = t
         if self.l:
-            for t in MAY if not self.yc.chi_doc else [c for c in MAY if c.name in dong_co.CONG_CU_DOC]:
-                self.cong_cu[t.name] = t
-        if self.l and not self.yc.chi_doc:
-            if self.yc.la_chu:
-                self.cong_cu["Bash"] = LENH
-            for t in [*mcp_zero.CONG_CU, *mang.cong_cu_cho(bool(self.l.nguoi["la_chu"]))]:
-                if t.name != "hoi_quyen":
+            for t in mcp_zero.cong_cu(self.l):
+                if self.claude or t.name != "hoi_quyen":
                     self.cong_cu["mcp__zero__" + t.name] = t
+        if self.l and not self.claude:
+            for t in [*MAY, *([LENH] if self.la_chu else [])]:
+                self.cong_cu[t.name] = t
             await self._mo_ung_dung()
         return self._mo_cua()
 
@@ -108,7 +109,7 @@ class Hop:
             khoi, loi = [_chu(f"{type(e).__name__}: {e}")], True
         chu, nhac = "\n".join(k.text if isinstance(k, mt.TextContent) else f"[{k.type}]" for k in khoi), ""
         if self.l:  # Claude Code làm hai việc này qua móc, xem mảng lam_ro
-            nhac = vong.loi_nhac(vong.dem(self.l, ma, ten, a, chu, loi)) + await asyncio.to_thread(mang.nhac_buoc, self.l)
+            nhac = vong.loi_nhac(vong.dem(self.l, ma, self._ten_buoc(ten), a, chu, loi)) + await asyncio.to_thread(mang.nhac_buoc, self.l)
             if ten in self.app and not loi and all(isinstance(k, mt.TextContent) for k in khoi) and (ngan := vong.rut_gon(self.l, ten, chu)):
                 khoi, chu = [_chu(ngan)], ngan
         self.phat(("kq", ma, chu, loi))
@@ -124,12 +125,14 @@ class Hop:
             return await mcp_zero.goi(self.l, ten.removeprefix("mcp__zero__"), a)
         if ten in ("Glob", "Grep"):
             a = {**a, "path": a.get("path") or "."}
-        if ten in self.app or ten == "Bash" or not self.yc.la_chu or quyen.muc(self.l) == "doc":  # Chủ đọc, ghi tệp thì khỏi hỏi, y như Claude Code đang chạy
+        if ten in self.app or ten == "Bash" or not self.la_chu or quyen.muc(self.l) == "doc":  # Chủ đọc, ghi tệp thì khỏi hỏi, y như Claude Code đang chạy
             ly_do, a = await quyen.xin_cua(self.l, ten, a, ma)
             if ly_do:
                 return [_chu(ly_do)], True
         if ten in self.app:
             return await self._goi_app(ten, a)
+        if ten != "Bash" and quyen.cho_kin(self.l, self.cwd / (a.get("file_path") or a["path"])):
+            raise Loi("Chỗ này là dữ liệu của Zero, phiên code không đọc, ghi được.", "Chỉ làm trong kho mã.")
         if self.l and ten in ("Write", "Edit", "Bash"):  # Claude Code báo việc này qua móc, xem dong_co
             await asyncio.to_thread(mang.truoc_buoc, self.l, ten, a)
         if ten == "Bash":
@@ -189,7 +192,7 @@ class Hop:
 
     def _khop(self, tu: str, mau: str) -> list[Path]:
         """Người không phải Chủ chỉ thấy tệp trong thư mục làm việc, kể cả khi mẫu tên có `..`."""
-        ds = [t for m in _mo_ngoac(mau) for t in (self.cwd / tu).glob(m) if t.is_file() and not kho.BO_QUA & set(t.parts) and (self.yc.la_chu or t.resolve().is_relative_to(self.cwd))]
+        ds = [t for m in _mo_ngoac(mau) for t in (self.cwd / tu).glob(m) if t.is_file() and not kho.BO_QUA & set(t.parts) and (self.la_chu and not quyen.cho_kin(self.l, t) or t.resolve().is_relative_to(self.cwd))]
         return sorted(set(ds), key=lambda t: -t.stat().st_mtime)
 
     def _ten(self, t: Path) -> str:

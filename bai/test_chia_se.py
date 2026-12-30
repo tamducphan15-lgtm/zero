@@ -31,9 +31,9 @@ def o(nao) -> Path:
     (goc / "nhung.png").write_bytes(b"\x89PNG nhung")
     (goc / "chung" / "ghi chú.md").write_text("# Quầy\n![q](<anh/quầy hàng.png>) ![[nhung.png]] [mật](mat.txt) ![x](../../../so.db)", "utf-8")
     (goc / "chung" / "mat.txt").write_text("BI MAT", "utf-8")
-    (goc / "trang" / "con").mkdir(parents=True)
-    (goc / "trang" / "index.html").write_text("<script src=./con/a.js></script>", "utf-8")
-    (goc / "trang" / "con" / "a.js").write_text("1", "utf-8")
+    (goc / "trang" / "phan").mkdir(parents=True)
+    (goc / "trang" / "index.html").write_text("<script src=./phan/a.js></script>", "utf-8")
+    (goc / "trang" / "phan" / "a.js").write_text("1", "utf-8")
     (goc / "trang" / ".env").write_text("K=1", "utf-8")
     (goc / "goc.html").write_text('<script>fetch("./so-lieu.json")</script>', "utf-8")
     (goc / "so-lieu.json").write_text("{}", "utf-8")
@@ -108,7 +108,7 @@ def test_mat_khau(tam, la, o):
 
 def test_trang_html_doc_duoc_tep_canh_no(tam, la, o):
     dia = f"/s/{post(tam, '/api/chia-se', duong='trang/index.html')['dia_chi']}/mo/tep"
-    tra = la.get(dia + "/trang/con/a.js", headers={"Origin": "null"})  # trang chạy trong hộp riêng nên trình duyệt gửi nguồn là null
+    tra = la.get(dia + "/trang/phan/a.js", headers={"Origin": "null"})  # trang chạy trong hộp riêng nên trình duyệt gửi nguồn là null
     assert tra.status_code == 200 and tra.headers["access-control-allow-origin"] == "*"
     assert la.get(dia + "/trang/index.html").headers["content-security-policy"] == "sandbox allow-scripts"
     assert ma(la, dia + "/trang/.env") == 404 and ma(la, dia + "/chung/mat.txt") == 404

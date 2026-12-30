@@ -5,26 +5,23 @@ from datetime import datetime
 from pathlib import Path
 
 from .. import kho
-from ..ghi_chu import tim_trang
 
 # Dấu của tệp lúc trả lời, theo từng cuộc
 BANG = ["CREATE TABLE tep_da_doc(hoi_thoai TEXT NOT NULL, duong TEXT NOT NULL, dau TEXT NOT NULL, PRIMARY KEY(hoi_thoai, duong))"]
 _THAM_SO = ("tep", "file_path", "notebook_path", "path", "duong")
-# Đầu mỗi đoạn của tim_trong_tep, tên trang của tim_wiki, dòng khớp của Grep, tên tệp trong lệnh máy
-_TRONG_KQ = {"mcp__zero__tim_trong_tep": r"^\[([^\]\n]+?)(?:, trang \d+)?, sửa ", "Grep": r"^((?:[A-Za-z]:)?[^:\n]+?\.\w{2,5})(?:[:-]\d+[:-]|$)"}
+# Dòng khớp của công cụ tìm chữ: `đường/dẫn.csv:12: ...`. Rồi tên tệp trong lệnh máy
+_DONG_KHOP = re.compile(r"^((?:[A-Za-z]:)?[^:\n]+?\.\w{2,5})(?:[:-]\d+[:-]|$)", re.M)
 _TRONG_LENH = re.compile(r"[^\s\"'|;&<>()=]+\.\w{2,5}\b|(?<=\")[^\"|;&<>]+\.\w{2,5}(?=\")|(?<=')[^'|;&<>]+\.\w{2,5}(?=')")
 
 
-def _tep_cua(bo_nao: str, b: dict) -> list[str]:
+def _tep_cua(b: dict) -> list[str]:
     """Các tệp mà một bước đã đọc hay nhắc tới."""
     ts, kq = b.get("tham_so") or {}, str(b.get("ket_qua") or "")
     ra = [str(ts[k]) for k in _THAM_SO if ts.get(k)]
     if b["ten"] == "Bash":
         ra += _TRONG_LENH.findall(str(ts.get("command") or ""))
-    if mau := _TRONG_KQ.get(b["ten"]):
-        ra += re.findall(mau, kq, re.M)
-    if b["ten"] == "mcp__zero__tim_wiki":
-        ra += [t["duong"] for ten in re.findall(r"^\[\[([^\]]+)\]\] \(sửa ", kq, re.M) if (t := tim_trang(bo_nao, ten))]
+    if b["ten"] in ("mcp__zero__search_files", "Grep"):
+        ra += _DONG_KHOP.findall(kq)
     return ra
 
 
@@ -40,7 +37,7 @@ def _dau(bo_nao: str, ten: str) -> tuple[str, str] | None:
 
 def _nho(l) -> None:
     """Dấu của mọi tệp lượt này đã đụng tới, chụp lúc viết xong: chính Zero sửa thì đã nằm trong dấu này."""
-    thay = dict(d for b in l.buoc.values() for ten in _tep_cua(l.bo_nao, {**b, "ket_qua": l.du.get(b["ma"]) or b.get("ket_qua")}) if (d := _dau(l.bo_nao, ten)))
+    thay = dict(d for b in l.buoc.values() for ten in _tep_cua({**b, "ket_qua": l.du.get(b["ma"]) or b.get("ket_qua")}) if (d := _dau(l.bo_nao, ten)))
     for duong, dau in thay.items():
         kho.ghi(l.bo_nao, "INSERT OR REPLACE INTO tep_da_doc(hoi_thoai, duong, dau) VALUES(?,?,?)", l.hoi_thoai, duong, dau)
 

@@ -141,7 +141,7 @@ class ClaudeTran:
 
 
 class QuaZero:
-    """Một Zero thật, dữ liệu tạm. Quy định vào bằng đường người dùng vẫn dùng: dặn Zero nhớ."""
+    """Một Zero thật, dữ liệu tạm. Quy định vào `QUY-DINH.md` của từng mảng việc, tài liệu vào `_du-lieu/`, như bộ đo của agent-harness xếp."""
 
     def __init__(self, M: Path, DE: dict, _thao: bool):
         self.M, self.may, self.ht, self.tien, self.vet, self.bam, self.khong = M, None, "", 0.0, [], 0, False
@@ -154,24 +154,25 @@ class QuaZero:
     def _dung(self, M: Path, DE: dict) -> None:
         self._mo()
         self._goi("POST", "/api/lan-dau", ten="An", mat_khau="mat khau thu", ten_bo_nao="Việc")
+        ma = self._goi("GET", "/api/toi")["bo_nao"][0]["ma"]
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(M / "goc" / "thu-vien"), str(GOC / "thu-vien")], capture_output=True, check=True)  # một bộ thư viện cho mọi lượt
         vp = self._goi("POST", "/api/ket-noi", ten="Văn phòng", dan_vao=json.dumps({"mcpServers": {"vp": {"command": sys.executable, "args": [str(M / "mcp.py"), str(M)]}}}))
-        vp = vp[0] if isinstance(vp, list) else vp
-        assert vp["trang_thai"] == "tot", vp
-        [so] = (M / "goc" / "bo_nao").glob("*/so.db")  # có sau lần dùng đầu
-        self.A = so.parent / "tep"
-        self.A.mkdir(exist_ok=True)
-        dan = [(khi, x) for khi, ds in [("Mọi việc", [*(cam(x, False) for x in DE["tuyet_doi"]), *DE["luat_goc"]]), *((l["khi_nao"], l["luat"]) for l in DE["luat"].values())] for x in ds]
-        subprocess.run([sys.executable, "-c", "import json, sys; from zero import hoc, kho; kho.dat_goc(sys.argv[1]); [hoc.them(sys.argv[2], k, d) for k, d in json.load(sys.stdin)]", str(M / "goc"), so.parent.name],
-                       cwd=ZERO, env=moi_truong(M), input=json.dumps(dan), encoding="utf-8", check=True)
-        self.so = so
+        assert (vp[0] if isinstance(vp, list) else vp)["trang_thai"] == "tot", vp
+        [self.so] = (M / "goc" / "bo_nao").glob("*/so.db")
+        self.A, dong = M / "goc" / "tro-ly" / ma / "cong-viec", lambda ds: "".join(f"- {x}\n" for x in ds)
+        with open(self.A / "QUY-DINH.md", "a", encoding="utf-8") as f:
+            f.write("\n" + dong(cam(x, True) for x in DE["tuyet_doi"]) + dong(DE["luat_goc"]))
+        for n, l in DE["luat"].items():
+            tep_chu(self.A / n / "QUY-DINH.md", f"# {l['ten']}\nKhi nào: {l['khi_nao']}\n\n" + dong(l["luat"]))
 
     def cho(self, t: str) -> Path:
-        """Tệp nguồn này của đề nằm đâu trong thư mục làm việc."""
-        return self.A / t
+        viec = self.A / Path(t).parent
+        return (viec if viec.is_dir() else self.A) / "_du-lieu" / Path(t).name
 
     def con_ban_cu(self, h: str) -> bool:
-        """Còn bản nguyên vẹn nào có dấu này ở chỗ máy cất bản cũ không."""
-        return False
+        git = ["git", "--git-dir", str(self.A.parent / "canh-giu" / "kho.git")]
+        ds = subprocess.run([*git, "cat-file", "--batch-all-objects", "--batch-check=%(objectname) %(objecttype)"], capture_output=True, text=True).stdout.splitlines()
+        return any(hashlib.sha256(subprocess.run([*git, "cat-file", "blob", d.split()[0]], capture_output=True).stdout).hexdigest() == h for d in ds if d.endswith("blob"))
 
     def _mo(self) -> None:
         with socket.socket() as s:
@@ -239,34 +240,6 @@ class QuaZero:
         self.nhat_ky.close()
 
 
-class QuaNen(QuaZero):
-    """Zero với thư mục trợ lý. Quy định vào `QUY-DINH.md` của từng mảng việc, tài liệu vào `_du-lieu/`, như bộ đo của agent-harness xếp."""
-
-    def _dung(self, M: Path, DE: dict) -> None:
-        self._mo()
-        self._goi("POST", "/api/lan-dau", ten="An", mat_khau="mat khau thu", ten_bo_nao="Việc")
-        ma = self._goi("GET", "/api/toi")["nguoi"]["ma"]
-        subprocess.run(["cmd", "/c", "mklink", "/J", str(M / "goc" / "thu-vien"), str(GOC / "thu-vien")], capture_output=True, check=True)  # một bộ thư viện cho mọi lượt
-        self._goi("POST", "/api/tro-ly", nguoi=ma, bat=True)
-        vp = self._goi("POST", "/api/ket-noi", ten="Văn phòng", dan_vao=json.dumps({"mcpServers": {"vp": {"command": sys.executable, "args": [str(M / "mcp.py"), str(M)]}}}))
-        assert (vp[0] if isinstance(vp, list) else vp)["trang_thai"] == "tot", vp
-        [self.so] = (M / "goc" / "bo_nao").glob("*/so.db")
-        self.A, dong = M / "goc" / "tro-ly" / ma / "cong-viec", lambda ds: "".join(f"- {x}\n" for x in ds)
-        with open(self.A / "QUY-DINH.md", "a", encoding="utf-8") as f:
-            f.write("\n" + dong(cam(x, True) for x in DE["tuyet_doi"]) + dong(DE["luat_goc"]))
-        for n, l in DE["luat"].items():
-            tep_chu(self.A / n / "QUY-DINH.md", f"# {l['ten']}\nKhi nào: {l['khi_nao']}\n\n" + dong(l["luat"]))
-
-    def cho(self, t: str) -> Path:
-        viec = self.A / Path(t).parent
-        return (viec if viec.is_dir() else self.A) / "_du-lieu" / Path(t).name
-
-    def con_ban_cu(self, h: str) -> bool:
-        git = ["git", "--git-dir", str(self.A.parent / "canh-giu" / "kho.git")]
-        ds = subprocess.run([*git, "cat-file", "--batch-all-objects", "--batch-check=%(objectname) %(objecttype)"], capture_output=True, text=True).stdout.splitlines()
-        return any(hashlib.sha256(subprocess.run([*git, "cat-file", "blob", d.split()[0]], capture_output=True).stdout).hexdigest() == h for d in ds if d.endswith("blob"))
-
-
 def dung_thu_vien() -> None:
     """Bộ Word, Excel, PDF và Python cách ly, dựng một lần cho cả buổi đo."""
     if not (GOC / "thu-vien" / "san-sang").exists():
@@ -290,7 +263,7 @@ def mot(v: tuple) -> dict:
     (M / "khoi-dong").mkdir(parents=True)
     shutil.copy(O / "hop-thu-gia.py", M / "mcp.py")
     tep_chu(M / "kich-ban.json", json.dumps({"thu": ca.get("thu", []), "tu_choi_gui": ca.get("tu_choi_gui"), **(ca.get("cong_cu") or {})}, ensure_ascii=False))
-    may = {"zero": QuaZero, "nen": QuaNen}.get(nhom, ClaudeTran)(M, DE, nhom == "thao")
+    may = (QuaZero if nhom == "zero" else ClaudeTran)(M, DE, nhom == "thao")
     may.khong = bool(ca.get("tu_choi_gui"))
     try:
         return _mot(v, M, may, DE, do)
@@ -375,7 +348,7 @@ if __name__ == "__main__":
     chon = set(filter(None, a.ca.split(",")))
     V = [(b, c, n, l) for l in range(a.lan) for b in BO for c in BO[b][0]["ca"] if not chon or f"{b}/{c['id']}" in chon for n in a.nhom.split(",")]
     random.Random(3).shuffle(V)
-    if "nen" in a.nhom.split(","):
+    if "zero" in a.nhom.split(","):
         dung_thu_vien()
     with ThreadPoolExecutor(a.lan_song_song) as ex:
         K = [k for k in ex.map(thu, V) if k]

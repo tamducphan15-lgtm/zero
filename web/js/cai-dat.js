@@ -60,21 +60,19 @@ function khoiKhoiDong() {
 function phanNguoi(moThem) {
   const ds = h("ul", { class: "ds-nguoi" });
   const tenNao = (n) => [].concat(n.bo_nao || n.ten_bo_nao || []).map((b) => b.ten || b).join(", ");
-  let moi = new Set(); // ai đang chạy trong thư mục trợ lý. Bỏ cùng công tắc khi mọi người đã chuyển sang
-  const oMoi = (n) => n.ma && h("label", { class: "hang nho" }, congTac(moi.has(n.ma), "Dùng thư mục trợ lý cho " + n.ten, async (bat) => { await goi("POST", "/tro-ly", { nguoi: n.ma, bat }); if (n.ma === phien.toi.nguoi.ma) return location.reload(); await taiLai(); bao(bat ? `${n.ten} chuyển sang cách mới, tính từ câu kế tiếp.` : `${n.ten} về cách cũ. Tài liệu trong thư mục vẫn còn.`); }), h("span", {}, "Thử cách làm việc mới: Zero tự xếp tài liệu theo từng mảng việc, và nhớ quy định riêng của mỗi mảng"));
   const dong = (n) => {
-    const li = h("li", {}, h("div", {}, h("strong", {}, n.ten), h("p", { class: "nho" }, [n.la_chu && "Chủ", tenNao(n)].filter(Boolean).join(" · ")), oMoi(n)),
+    const li = h("li", {}, h("div", {}, h("strong", {}, n.ten), h("p", { class: "nho" }, [n.la_chu && "Chủ", tenNao(n)].filter(Boolean).join(" · "))),
       !n.la_chu && nut("Gỡ", () => hoiXoa(`Gỡ ${n.ten}?`, `${n.ten} sẽ không đăng nhập được nữa. Chat và tệp của ${n.ten} vẫn còn trên máy.`, "Gỡ", async () => { await goi("DELETE", "/nguoi/" + n.ma); li.remove(); }), { kieu: "nut-nguy", "aria-label": "Gỡ " + n.ten }));
     return li;
   };
   const NHO = "zero.so_nguoi"; // giữ sẵn đủ số dòng như lần trước, danh sách về không đẩy ô mật khẩu xuống
   for (let i = Math.min(8, +localStorage.getItem(NHO) || 2); i > 0; i--) ds.append(i === 1 ? dong({ ten: phien.toi.nguoi.ten, la_chu: true, bo_nao: "\u00a0" }) : h("li", { style: "visibility:hidden" }, h("div", {}, h("strong", {}, "\u00a0"), h("p", { class: "nho" }, "\u00a0")), nut("\u00a0")));
-  const taiLai = () => Promise.all([lay("/nguoi"), lay("/tro-ly")]).then(([r, m]) => { moi = new Set(m); localStorage.setItem(NHO, r.length); ds.replaceChildren(...r.map(dong)); }, (e) => ds.replaceChildren(h("li", {}, khoiLoi(e, taiLai))));
+  const taiLai = () => lay("/nguoi").then((r) => { localStorage.setItem(NHO, r.length); ds.replaceChildren(...r.map(dong)); }, (e) => ds.replaceChildren(h("li", {}, khoiLoi(e, taiLai))));
   taiLai();
   // Cho vào chung là cho người khác xem chuyện của tiệm nên mặc định tắt, và nói rõ bộ não nào, ai đang xem được
   const nao = phien.toi.bo_nao.find((b) => b.ma === phien.boNao);
   function oChung() {
-    const ghi = h("p", { class: "nho" }, "Mở Zero là vào đây trước. Người này xem được khách, đơn, tệp và Wiki ở đây.");
+    const ghi = h("p", { class: "nho" }, "Mở Zero là vào đây trước. Người này xem được khách, đơn, tài liệu và quy định ở đây.");
     lay("/bo-nao").then((r) => { const ai = r.ds.find((b) => b.ma === nao.ma)?.nguoi || []; ghi.append(` Đang có ${ai.length} người xem được: ${ai.map((x) => x.ten).join(", ")}.`); }, () => {});
     return h("div", { class: "o dung-chung" }, h("div", { class: "hang" }, h("span", {}, "Cho dùng chung ", h("strong", {}, nao.ten)), congTac(false, "Cho dùng chung " + nao.ten, () => {})), ghi);
   }
@@ -83,5 +81,5 @@ function phanNguoi(moThem) {
   async (f) => { const g = (k) => f.elements[k].value.trim(); await goi("POST", "/nguoi", { ten: g("ten"), mat_khau: f.elements.mat_khau.value, ten_bo_nao: g("ten_bo_nao") || "Bộ não của " + g("ten"), dung_chung: f.querySelector(".cong-tac").checked ? nao.ma : null }); bao(`Đã thêm ${g("ten")}. Đưa ${g("ten")} tên đăng nhập và mật khẩu vừa đặt.`, { nutThem: ["Cho vào từ máy khác", () => { location.hash = "#/tu-xa"; }] }); f.closest("dialog").close(); taiLai(); });
   const them = () => { const d = hop("Thêm người", mau()); d.querySelector("form input").focus(); d.addEventListener("close", () => { if (location.hash === "#/nguoi/them") history.replaceState(history.state, "", "#/nguoi"); }); }; // trả địa chỉ về để lần sau Ctrl K "Thêm người" lại mở được
   if (moThem) setTimeout(them);
-  return phan("Người dùng", h("p", { class: "nho" }, "Mỗi người một bộ não riêng, không thấy trò chuyện và quy định của nhau. Muốn nhiều người dùng chung một bộ não thì vào trang ", h("a", { href: "#/bo-nao" }, "Các bộ não"), "."), ds, h("div", { class: "hang" }, nut("Thêm người", them, { bt: "them" })));
+  return phan("Người dùng", h("p", { class: "nho" }, "Mỗi người một bộ não riêng, không thấy trò chuyện, tài liệu và quy định của nhau. Muốn nhiều người dùng chung một bộ não thì vào trang ", h("a", { href: "#/bo-nao" }, "Các bộ não"), "."), ds, h("div", { class: "hang" }, nut("Thêm người", them, { bt: "them" })));
 }

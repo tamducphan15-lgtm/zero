@@ -8,10 +8,10 @@ from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends
 
-from .. import bao, cau_lich, hoi_thoai, kho, luot, nhat_ky, telegram, theo_lich, viec_dai
+from .. import bao, cau_lich, hoi_thoai, kho, luot, nhat_ky, telegram, theo_lich
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
-from . import chu_dong, cong_su, quy_trinh, team, ung_dung_hong
+from . import cong_su, ung_dung_hong
 
 BANG = ["""
     CREATE TABLE bv_dat(ten TEXT PRIMARY KEY, gia TEXT NOT NULL);
@@ -57,7 +57,7 @@ def loi_cong_tac(bo_nao: str, v: dict) -> str:
 def goi_y_thay_vi_chay(bo_nao: str, v: dict, lan: str) -> None:
     sk = kho.mot(bo_nao, "SELECT su_kien FROM lan_chay WHERE ma=?", lan)["su_kien"]
     if not kho.mot(bo_nao, "SELECT 1 FROM goi_y WHERE viec=? AND trang_thai='cho'", v["ma"]):
-        goi_y(bo_nao, v["nguoi"], v["ten"], v["loi_giao"], f"Có chuyện mới: {sk[:300]}" if sk else "Việc này tới giờ nhưng công tắc đang ở Chỉ xem.", "Việc đã đặt", v["chuyen_gia"], lan, v["ma"])
+        goi_y(bo_nao, v["nguoi"], v["ten"], v["loi_giao"], f"Có chuyện mới: {sk[:300]}" if sk else "Việc này tới giờ nhưng công tắc đang ở Chỉ xem.", "Việc đã đặt", lan, v["ma"])
     ghi_vi_sao(bo_nao, lan, "Đang Chỉ xem nên chỉ gợi ý, chưa làm")
     kho.sua(bo_nao, "lan_chay", lan, trang_thai="xong")
 
@@ -86,7 +86,7 @@ def don_dap(l: "luot.Luot") -> bool:
 
 
 # ---------- gợi ý ----------
-def goi_y(bo_nao: str, nguoi_: str, ten: str, loi_giao: str, vi_sao: str, nguon: str, chuyen_gia: str = "", khoa: str = "", viec: str = "", lich: dict | None = None, tu_viec: str = "") -> str:
+def goi_y(bo_nao: str, nguoi_: str, ten: str, loi_giao: str, vi_sao: str, nguon: str, khoa: str = "", viec: str = "", lich: dict | None = None) -> str:
     """Thêm một việc nên làm vào bảng gợi ý, người bấm mới chạy. `vi_sao` là bằng chứng đã thấy, `nguon` là thấy ở đâu, `khoa` là dấu của chuyện này (mã đơn, tên khách kèm ngày...).
     Trả về mã gợi ý, trống là chuyện này đã nêu rồi."""
     ten, loi_giao = ten.strip()[:120], loi_giao.strip()
@@ -95,14 +95,14 @@ def goi_y(bo_nao: str, nguoi_: str, ten: str, loi_giao: str, vi_sao: str, nguon:
     khoa = kho.bo_dau(khoa or ten).strip()[:200]
     if kho.mot(bo_nao, "SELECT 1 FROM goi_y WHERE nguoi=? AND khoa=?", nguoi_, khoa):
         return ""
-    kho.them(bo_nao, "goi_y", ma=(ma := kho.ma_moi()), nguoi=nguoi_, ten=ten, loi_giao=loi_giao, vi_sao=vi_sao.strip()[:2000], nguon=nguon.strip()[:300], chuyen_gia=chuyen_gia, khoa=khoa, viec=viec, tu_viec=tu_viec,
+    kho.them(bo_nao, "goi_y", ma=(ma := kho.ma_moi()), nguoi=nguoi_, ten=ten, loi_giao=loi_giao, vi_sao=vi_sao.strip()[:2000], nguon=nguon.strip()[:300], khoa=khoa, viec=viec,
              lich=json.dumps(lich) if lich else "", luc=kho.bay_gio())
     bao.gui(bo_nao, nguoi_, "ket_qua", f"Gợi ý: {ten}", vi_sao.strip()[:300], viec=viec or ma)
     return ma
 
 
 async def quyet_goi_y(bo_nao: str, nguoi_: str, ma: str, nhan: bool, loi_giao: str = "") -> str:
-    """Trả về mã việc vừa chạy, trống khi bấm Không hay khi một team nhận việc."""
+    """Trả về mã việc vừa chạy, trống khi bấm Không."""
     g = kho.mot(bo_nao, "SELECT * FROM goi_y WHERE ma=? AND nguoi=?", ma, nguoi_)
     if not g:
         raise Loi("Không có gợi ý này.", ma=404)
@@ -114,45 +114,16 @@ async def quyet_goi_y(bo_nao: str, nguoi_: str, ma: str, nhan: bool, loi_giao: s
     if not nhan:
         return ""
     try:
-        if phong := (g["tu_viec"] and kho.mot(bo_nao, "SELECT phong FROM muc_tieu WHERE viec=?", g["tu_viec"]) or {}).get("phong"):
-            team.giao_viec(bo_nao, nguoi_, phong, f"{loi_giao.strip() or g['loi_giao']}\n\nVì sao có việc này: {g['vi_sao']}")
-            return ""
         if g["viec"]:
             await theo_lich.chay_ngay(bo_nao, nguoi_, g["viec"], "Nhận gợi ý: " + g["vi_sao"][:200])
             return g["viec"]
-        return theo_lich.dat(bo_nao, nguoi_, ten=g["ten"], loi_giao=loi_giao.strip() or g["loi_giao"], chuyen_gia=g["chuyen_gia"], lich=json.loads(g["lich"] or '{"kieu": "lam_ngay"}'))["ma"]
+        return theo_lich.dat(bo_nao, nguoi_, ten=g["ten"], loi_giao=loi_giao.strip() or g["loi_giao"], lich=json.loads(g["lich"] or '{"kieu": "lam_ngay"}'))["ma"]
     except Loi:
         kho.sua(bo_nao, "goi_y", ma, trang_thai="cho")
         raise
 
 
 TAT = ("Công tắc \"Zero tự làm việc nền\" đang Tắt nên việc chưa chạy.", "Bật lại ở trang Việc rồi bấm lần nữa.", 409)
-
-
-# ---------- làm lại đúng chỗ chưa đạt ----------
-LAM_LAI = """\
-[Việc nền "{ten}": lần trước còn chỗ chưa đạt. Chỉ làm lại các chỗ ghi ở cuối, phần đã đúng giữ nguyên, thứ đã gửi hay đã ghi xong thì không làm lần nữa. Trả lời bằng trọn kết quả sau khi sửa.]
-
-# Việc đã giao
-{giao}
-
-{phieu}
-
-# Chỗ phải làm lại
-{cho}"""
-
-
-async def lam_lai(bo_nao: str, n: dict, lan: str, cho: list[str]) -> None:
-    c = _lan(bo_nao, n["ma"], lan)
-    v, t = theo_lich.cua_lan(bo_nao, lan), kho.mot(bo_nao, "SELECT * FROM tin WHERE ma=?", c["tin"])
-    if not cho or not t or v["quy_trinh"]:
-        raise Loi("Chưa chọn chỗ nào để làm lại.")
-    if not kho.ghi(bo_nao, "UPDATE lan_chay SET trang_thai='dang' WHERE ma=? AND trang_thai IN ('xong', 'hong', 'dung')", lan):
-        raise Loi("Việc này đang chạy rồi.", ma=409)
-    theo_lich.ve_bam_tay(bo_nao, lan)
-    sua = "\n".join(f"- {x.strip()}" for x in cho)
-    await luot.chay_viec(bo_nao, n, t["hoi_thoai"], f"Làm lại các chỗ chưa đạt:\n{sua}", LAM_LAI.format(ten=v["ten"], giao=v["loi_giao"], phieu=luot.phieu(hoi_thoai.tin_ra(bo_nao, t)[0], "Kết quả lần trước"), cho=sua),
-                         lan, {"hen": c["luc"], "tre": False})
 
 
 # ---------- cho trang xem ----------
@@ -187,26 +158,20 @@ def _lan(bo_nao: str, nguoi_: str, lan: str) -> dict:
     return c
 
 
-_GAN = """SELECT c.*, v.ten, v.loi_giao, v.quy_trinh, v.kieu, v.chuyen_gia, ifnull(x.xem, 0) xem, t.chu, t.kiem, t.hoi_thoai ht FROM viec v JOIN lan_chay c ON c.rowid=(SELECT max(rowid) FROM lan_chay WHERE viec=v.ma)
+_GAN = """SELECT c.*, v.ten, v.loi_giao, v.kieu, ifnull(x.xem, 0) xem, t.chu, t.hoi_thoai ht FROM viec v JOIN lan_chay c ON c.rowid=(SELECT max(rowid) FROM lan_chay WHERE viec=v.ma)
     LEFT JOIN bv_lan x ON x.lan=c.ma LEFT JOIN tin t ON t.ma=c.tin WHERE v.nguoi=? AND v.xoa=0 AND v.kieu='lam' ORDER BY c.rowid DESC"""
 
 
 def _can(bo_nao: str, nguoi_: str, gan: list[dict]) -> list[dict]:
-    """Mọi thứ đang đợi người này, việc gấp nhất đứng trước: thẻ, bước chờ duyệt, việc hỏng, kết quả máy kiểm còn ngờ, hỏi cho tự gửi, ứng dụng hỏng mà việc sắp cần, việc của team."""
+    """Mọi thứ đang đợi người này, việc gấp nhất đứng trước: thẻ, việc hỏng, ứng dụng hỏng mà việc sắp cần."""
     ra = [{"kieu": "the", "viec": t["lan"] and theo_lich.cua_lan(bo_nao, t["lan"])["ma"] or "", "ten": (t["lan"] and theo_lich.cua_lan(bo_nao, t["lan"])["ten"]) or t["ten_ht"] or "Trò chuyện", "hoi_thoai": t["hoi_thoai"], "the": hoi_thoai.the_ra(t, bo_nao)}
           for t in kho.doc(bo_nao, """SELECT t.*, h.ten ten_ht FROM the t JOIN hoi_thoai h ON h.ma=t.hoi_thoai WHERE h.nguoi=? AND (t.trang_thai='cho' OR t.trang_thai='cho_muon' AND t.luc>=?)
               ORDER BY t.rowid""", nguoi_, luot.moc_the())]
     for c in gan:
         o = {"lan": c["ma"], "viec": c["viec"], "ten": c["ten"], "luc": c["luc"], "hoi_thoai": c["ht"] or "", "tin": c["tin"], "chu": tom_tat(c["chu"] or "")}
-        if c["trang_thai"] == "cho_nguoi":
-            buoc = quy_trinh.cac_buoc(bo_nao, c["ma"])
-            if any(b["trang_thai"] in ("hoi", "hong") and not b["loi"].startswith(quy_trinh.DOI_THE) for b in buoc):
-                ra.append({"kieu": "buoc", **o, "cac_buoc": buoc, "doc": quy_trinh.can_doc(bo_nao, c["ma"])})
-        elif c["trang_thai"] == "hong" and not c["xem"]:
+        if c["trang_thai"] == "hong" and not c["xem"]:
             ra.append({"kieu": "hong", **o, "loi": c["loi"] or "", "loi_giao": c["loi_giao"]})
-        elif c["trang_thai"] == "xong" and not c["xem"] and not c["quy_trinh"] and c["kiem"] and (k := json.loads(c["kiem"]))["ket_qua"] == "con_nghi":
-            ra.append({"kieu": "nghi", **o, "chu": c["chu"][:20_000], "dieu": [d if isinstance(d, str) else d.get("chi_tiet") or "" for d in k["dieu"]]})
-    return ra + [{"kieu": "tu_gui", "viec": v["ma"], "ten": v["ten"]} for v in kho.doc(bo_nao, "SELECT * FROM viec WHERE nguoi=? AND xoa=0 AND kieu='lam'", nguoi_) if theo_lich.hoi_tu_chay(bo_nao, v)] + ung_dung_hong.can_ra(bo_nao, nguoi_) + chu_dong.can_ra(bo_nao, nguoi_) + [{"kieu": "team", "viec": v["ma"], **v} for v in team.viec_cua(bo_nao, nguoi_, *team.DUNG_LAI)]
+    return ra + ung_dung_hong.can_ra(bo_nao, nguoi_)
 
 
 def _sao(bo_nao: str, c: dict) -> str:
@@ -236,10 +201,8 @@ def bang(n: dict = Depends(ai), b: str = Depends(bo)):
     doi_the = {x["viec"] for x in can_ if x["kieu"] == "the"}
     xong = [{"lan": c["ma"], "viec": c["viec"], "ten": c["ten"], "luc": c["luc"], "trang_thai": _sao(b, c), "chu": tom_tat(c["chu"] or "") or c["loi"] or ""}
             for c in gan if c["trang_thai"] in ("xong", "hong", "dung") and c["ma"] not in o_can and c["viec"] not in doi_the][:NHIEU_DONG]
-    xong += [{"lan": v["ma"], "viec": v["ma"], "ten": v["ten"], "luc": v["xong_luc"], "trang_thai": "xong", "chu": tom_tat(v["ket"]), "phong": v["phong"], "ten_team": v["ten_team"]} for v in team.viec_cua(b, n["ma"], "xong")[:NHIEU_DONG]]
-    return {"che_do": che_do(b), "doi_duoc": quy_trinh.quan_ly(b, n), "co_telegram": bool(telegram.chat_cua(b, n["ma"])), "can": can_, "viec": viec, "team": team.viec_cua(b, n["ma"], *team.DANG),
-            "dai": [{**viec_dai._xem(b, d), "hoi_thoai": d["hoi_thoai"], "tin": d["tin"]} for d in kho.doc(b, "SELECT * FROM viec_dai WHERE nguoi=? AND trang_thai='dang' ORDER BY rowid DESC", n["ma"])],
-            "goi_y": [{**{k: g[k] for k in ("ma", "ten", "loi_giao", "vi_sao", "nguon", "viec", "luc")}, "nguoi_lam": cong_su.ten(b, g["chuyen_gia"]) or "Zero",
+    return {"che_do": che_do(b), "doi_duoc": cong_su.la_quan_ly(b, n), "co_telegram": bool(telegram.chat_cua(b, n["ma"])), "can": can_, "viec": viec,
+            "goi_y": [{**{k: g[k] for k in ("ma", "ten", "loi_giao", "vi_sao", "nguon", "viec", "luc")},
                        "lich_chu": theo_lich.lich.bang_loi(json.loads(g["lich"])) if g["lich"] else ""} for g in kho.doc(b, "SELECT * FROM goi_y WHERE nguoi=? AND trang_thai='cho' ORDER BY rowid DESC LIMIT 20", n["ma"])],
             "xong": sorted(xong, key=lambda x: x["luc"], reverse=True)[:NHIEU_DONG]}
 
@@ -251,9 +214,9 @@ def dem(n: dict = Depends(ai), b: str = Depends(bo)):
     toi = kho.mot(b, "SELECT ma, ten, lan_toi FROM viec WHERE nguoi=? AND xoa=0 AND bat=1 AND lan_toi>? AND lan_toi<? ORDER BY lan_toi LIMIT 1",
                   n["ma"], nay.isoformat(timespec="seconds"), (nay + timedelta(days=1)).isoformat(timespec="seconds"))
     chay = kho.mot(b, "SELECT count(*) n FROM lan_chay c JOIN viec v ON v.ma=c.viec WHERE v.nguoi=? AND v.xoa=0 AND c.trang_thai='dang' AND NOT EXISTS(SELECT 1 FROM the t WHERE t.lan=c.ma AND t.trang_thai='cho')", n["ma"])["n"]  # đang đợi bấm thẻ thì đếm ở "cần anh chị"
-    if not dang_tat(b):  # vừa bấm làm ngay, chưa tới nhịp ngó đồng hồ, và việc team đang làm
-        chay += kho.mot(b, "SELECT count(*) n FROM viec WHERE nguoi=? AND xoa=0 AND bat=1 AND lich ->> '$.kieu'='lam_ngay' AND lan_toi<=?", n["ma"], nay.isoformat(timespec="seconds"))["n"] + len(team.viec_cua(b, n["ma"], *team.DANG))
-    return {"chay": chay + kho.mot(b, "SELECT count(*) n FROM viec_dai WHERE nguoi=? AND trang_thai='dang'", n["ma"])["n"], "can": len(_can(b, n["ma"], kho.doc(b, _GAN, n["ma"]))),
+    if not dang_tat(b):  # vừa bấm làm ngay, chưa tới nhịp ngó đồng hồ
+        chay += kho.mot(b, "SELECT count(*) n FROM viec WHERE nguoi=? AND xoa=0 AND bat=1 AND lich ->> '$.kieu'='lam_ngay' AND lan_toi<=?", n["ma"], nay.isoformat(timespec="seconds"))["n"]
+    return {"chay": chay, "can": len(_can(b, n["ma"], kho.doc(b, _GAN, n["ma"]))),
             "toi": toi and {"ten": toi["ten"], "con": round((datetime.fromisoformat(toi["lan_toi"]) - nay).total_seconds())}}
 
 
@@ -263,8 +226,8 @@ def cac_lan(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     v, ra = theo_lich._lay(b, n["ma"], ma), []
     for c in kho.doc(b, "SELECT * FROM lan_chay WHERE viec=? ORDER BY rowid DESC LIMIT 10", ma):
         t = kho.mot(b, "SELECT * FROM tin WHERE ma=?", c["tin"]) if c["tin"] else None
-        ra.append({"lan": c["ma"], "luc": c["luc"], "trang_thai": _sao(b, c), "loi": c["loi"] or "", "vi_sao": _vi_sao(b, c, v), "cac_buoc": quy_trinh.cac_buoc(b, c["ma"]) if v["quy_trinh"] else [],
-                   "buoc": [{"nhan": x["nhan"], "xong": x["trang_thai"] == "xong"} for x in json.loads(t["cac_buoc"])][-30:] if t and not v["quy_trinh"] else [],
+        ra.append({"lan": c["ma"], "luc": c["luc"], "trang_thai": _sao(b, c), "loi": c["loi"] or "", "vi_sao": _vi_sao(b, c, v),
+                   "buoc": [{"nhan": x["nhan"], "xong": x["trang_thai"] == "xong"} for x in json.loads(t["cac_buoc"])][-30:] if t else [],
                    "chu": t["chu"] if t else "", "tep": tep_ghi(b, t) if t else [], "ms": t and t["ms"], "hoi_thoai": t["hoi_thoai"] if t else "", "tin": c["tin"]})
     return ra
 
@@ -273,16 +236,10 @@ def tep_ghi(bo_nao: str, t: dict) -> list[str]:
     """Các tệp trong bộ não mà lần chạy này đã ghi và nay còn đó."""
     goc, ra = kho.thu_muc_tep(bo_nao).resolve(), {}
     for x in json.loads(t["cac_buoc"]):
-        if x["trang_thai"] == "xong" and x["ten"] in ("Write", "Edit", "NotebookEdit", "mcp__zero__ghi_bang", "mcp__zero__ghi_van_ban"):
-            tep = kho.that(goc / str(x["tham_so"].get("file_path") or x["tham_so"].get("notebook_path") or x["tham_so"].get("tep") or ""))
+        if x["trang_thai"] == "xong" and x["ten"].removeprefix("mcp__zero__") in ("write_file", "edit_file", "edit_sheet", "write_doc"):
+            tep = kho.that(goc / str(x["tham_so"].get("path") or ""))
             if tep.is_file() and tep.is_relative_to(goc):
                 ra[tep.relative_to(goc).as_posix()] = 1
-        elif x["ten"] == "Bash" and x["trang_thai"] == "xong":  # lệnh máy không khai tệp nào: lấy tệp được gọi tên và đổi đúng lúc lượt này chạy
-            tu = datetime.fromisoformat(t["luc"]).timestamp()
-            for ten in re.findall(r"[^\s\"'<>;|&()]+\.\w{1,5}\b", str(x["tham_so"].get("command", "")))[:20]:
-                tep = kho.that(goc / ten)
-                if tep.is_relative_to(goc) and tep.is_file() and tu <= tep.stat().st_mtime <= tu + (t["ms"] or 0) / 1000 + 2:
-                    ra[tep.relative_to(goc).as_posix()] = 1
     for x in json.loads(t["vet"] or "{}").get("mang", {}).get("tep") or []:
         if (goc / x["duong"]).is_file():
             ra[x["duong"]] = 1
@@ -305,12 +262,10 @@ def _doc_cau(cau: str = can()):
 async def doi_che_do(che: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
     if che not in CHE_DO:
         raise Loi("Công tắc chỉ có Tắt, Chỉ xem hoặc Tự làm.")
-    if not quy_trinh.quan_ly(b, n):
+    if not cong_su.la_quan_ly(b, n):
         raise Loi("Chỉ Quản lý của bộ não này đổi được công tắc.", ma=403)
     kho.ghi(b, "INSERT INTO bv_dat(ten, gia) VALUES('che_do', ?) ON CONFLICT(ten) DO UPDATE SET gia=excluded.gia", che)
     nhat_ky.ghi(b, "Đổi công tắc việc nền", CHE_DO[che])
-    if che != "tat":
-        team.chay_het(b)  # việc của team nằm đợi thì làm tiếp
     return {"che_do": che}
 
 
@@ -319,12 +274,6 @@ def xem_lan(lan: str, bo_dau: bool | None = tuy(), n: dict = Depends(ai), b: str
     """Dùng kết quả, hay bỏ qua lần hỏng: cất khỏi phần Cần anh chị. `bo_dau`: Hoàn tác, đưa lại lên đó."""
     _lan(b, n["ma"], lan)
     kho.ghi(b, "INSERT INTO bv_lan(lan, xem) VALUES(?,?) ON CONFLICT(lan) DO UPDATE SET xem=excluded.xem", lan, int(not bo_dau))
-    return {}
-
-
-@router.post("/api/bang-viec/lan/{lan}/lam-lai")
-async def lam_lai_lan(lan: str, cho: list = can(), n: dict = Depends(ai), b: str = Depends(bo)):
-    await lam_lai(b, n, lan, [str(x) for x in cho if str(x).strip()])
     return {}
 
 
@@ -338,9 +287,3 @@ def lay_lai_goi_y(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
     if not kho.ghi(b, "UPDATE goi_y SET trang_thai='cho' WHERE ma=? AND nguoi=? AND trang_thai='khong'", ma, n["ma"]):
         raise Loi("Không có gợi ý này.", ma=404)
     return {}
-
-
-def loi_dan(bo_nao: str, nguoi_: dict) -> str:
-    """Chỉ nói khi công tắc không ở Tự làm, để Zero không hứa thứ sẽ không chạy."""
-    return {"tat": "\n## Công tắc \"Zero tự làm việc nền\" đang Tắt\nViệc nền, việc theo lịch, việc theo sự kiện đều nằm đợi, trừ lời nhắc. Nhận việc loại đó thì nói rõ là chưa chạy và vì sao.\n",
-            "quan_sat": "\n## Công tắc \"Zero tự làm việc nền\" đang ở Chỉ xem\nViệc tới giờ hay có sự kiện chỉ thành gợi ý để bấm, trừ lời nhắc và việc chỉ đọc. Nhận việc loại đó thì nói rõ.\n"}.get(che_do(bo_nao), "")

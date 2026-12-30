@@ -1,18 +1,16 @@
 """Nối ứng dụng: kho có sẵn, đăng nhập qua trang của hãng, thẻ nối ngay trong chat, và ứng dụng do Zero tự viết. Phần chạy nằm ở `ket_noi`, `cong_ung_dung`, `dang_nhap`, `api_khai`."""
-import ast
 import asyncio
 import copy
 import html
 import json
 import re
-import tempfile
 
 import mcp.types as mt
 from fastapi import APIRouter, Body, Depends
 from fastapi.responses import HTMLResponse, Response
 from starlette.routing import Route
 
-from .. import bao, cong_ung_dung, dang_nhap, hinh_ung_dung, ket_noi, kho, kho_ung_dung, khoa, quyen
+from .. import bao, cong_ung_dung, dang_nhap, hinh_ung_dung, ket_noi, kho, kho_ung_dung
 from ..cong_ung_dung import duong_mcp
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
@@ -23,21 +21,6 @@ from .cong_su import quan
 router = APIRouter()
 router.routes.append(Route("/mcp-ung-dung/{chia}/{slug}", duong_mcp, methods=["GET", "POST", "DELETE"]))
 BANG = hinh_ung_dung.BANG
-_MAU = '''import os
-import httpx
-from mcp.server.fastmcp import FastMCP
-
-may = FastMCP("ten")
-
-@may.tool()
-def xem_don(ngay: str) -> str:
-    """Danh sách đơn của một ngày, dạng 2026-12-24. Dùng khi hỏi đơn hàng, doanh số trong ngày. Không dùng khi hỏi tồn kho."""
-    r = httpx.get("https://...", params={"ngay": ngay}, headers={"X-Key": os.environ["TEN_KHOA"]}, timeout=30)
-    r.raise_for_status()
-    return r.text
-
-if __name__ == "__main__":
-    may.run()'''
 CONG_CU = [
     mt.Tool(name="noi_ung_dung", description=(
         "Hiện thẻ để người dùng nối một ứng dụng, thêm tài khoản, hay đăng nhập lại, ngay dưới câu trả lời. Dùng khi họ nhờ nối (Notion, Gmail, phần mềm bán hàng...), hoặc khi việc đang làm cần một ứng dụng chưa nối."),
@@ -46,33 +29,15 @@ CONG_CU = [
             "viec_dang_do": {"type": "boolean", "description": "true khi họ nhờ một việc khác (xem doanh thu, đọc thư...) mà việc đó cần ứng dụng này mới làm được. false khi điều họ nhờ chính là nối."},
             "them_tai_khoan": {"type": "boolean", "description": "true khi họ muốn thêm một tài khoản nữa của ứng dụng đã nối."},
             "dia_chi": {"type": "string", "description": "Địa chỉ MCP hay tài liệu OpenAPI chính thức của hãng, đã tra trên mạng. Chỉ đưa khi ứng dụng không có trong kho. Không kèm khoá."}}}),
-    mt.Tool(name="viet_ung_dung", description=(
-        "Tự viết một công cụ nhỏ bằng Python (máy chủ MCP), chạy ca mẫu, rồi hiện thẻ để Chủ bấm Bật. Dùng khi Chủ nhờ làm một công cụ để dùng đi dùng lại: tính theo công thức riêng, tra một bảng, đổi định dạng; "
-        "hoặc nối phần mềm mà đã tra là không có MCP hay OpenAPI chính thức. Không dùng cho việc tính một lần (chạy lệnh luôn), hay cho quy ước, khuôn mẫu viết lách (luu_ky_nang). "
-        "Ít hàm thôi, mỗi hàm một việc. Lời tả trong mỗi hàm phải có đủ: làm gì, \"Dùng khi ...\", \"Không dùng khi ...\". Tên việc bắt đầu bằng xem, tìm, lấy, tính nếu chỉ đọc; tạo, sửa, gửi, xoá nếu làm đổi thứ gì. "
-        "Đầu vào sai thì báo lỗi bằng tiếng Việt, đừng trả số đoán. Khoá đọc từ biến môi trường, không viết trong mã. Gọi lại với cùng tên là thay bản cũ. Khung:\n" + _MAU),
-        inputSchema={"type": "object", "required": ["ten", "ma_nguon", "ca_thu"], "properties": {
-            "ten": {"type": "string", "description": "Tên công cụ cho người đọc."}, "ma_nguon": {"type": "string", "description": "Trọn tệp Python, theo khung trên."},
-            "khoa": {"type": "array", "items": {"type": "string"}, "description": "Tên các biến môi trường cần khoá. Người dùng điền ở thẻ."},
-            "ca_thu": {"type": "array", "description": "Ca mẫu chạy ngay, mỗi việc chỉ đọc ít nhất một ca, thêm một ca ở mép (số 0, đúng ngưỡng) nếu có công thức. Việc làm đổi dữ liệu thì không cần.",
-                       "items": {"type": "object", "required": ["viec", "phai_co"], "properties": {"viec": {"type": "string"}, "tham_so": {"type": "object"},
-                                 "phai_co": {"type": "array", "items": {"type": "string"}, "description": "Những chữ, số phải thấy trong kết quả. Tự tính trước theo lời người dùng, đừng chép từ mã."}}}}}}),
 ]
-NHAN = {"noi_ung_dung": ("Tìm cách nối", "ten"), "viet_ung_dung": ("Viết công cụ", "ten")}
-GHI = {"viet_ung_dung"}
+NHAN = {"noi_ung_dung": ("Tìm cách nối", "ten")}
 CHO_QUAN_LY = "Chỉ Chủ hay Quản lý của bộ não này nối và mở ứng dụng được. Dưới câu trả lời đã hiện nút để người dùng nhờ họ, bấm thì họ mới được báo. Nói ngắn điều đó, đừng nói là đã nhờ."
 KHONG_THAY_NUT = "\nNgười dùng đang nhắn qua Telegram nên KHÔNG thấy nút: bảo họ mở Zero, vào trang Ứng dụng rồi bấm Nhờ quản lý, hoặc nhắn thẳng Chủ."
 KHONG_THAY_THE = "\nNgười dùng đang nhắn qua Telegram nên KHÔNG thấy thẻ: bảo họ mở Zero trên máy tính, vào trang Ứng dụng để nối."
 
 
-def loi_dan(bo_nao: str, nguoi: dict) -> str:
-    return ("\n## Nối ứng dụng\n- Người dùng muốn nối, thêm tài khoản hay đăng nhập lại một ứng dụng: gọi `noi_ung_dung`, thẻ hiện ngay dưới câu trả lời. Khoá và mật khẩu chỉ nhập ở thẻ, không bao giờ xin trong chat. Họ lỡ gõ khoá vào chat thì "
-            "không dùng khoá đó, bảo họ nhập ở thẻ và nên đổi khoá khác.\n- Không có trong kho thì tìm trên mạng địa chỉ MCP hay tài liệu OpenAPI chính thức của hãng rồi gọi lại với `dia_chi`."
-            + (" Không có cả hai thì `viet_ung_dung`.\n- Được nhờ làm một công cụ để dùng đi dùng lại, như tính theo công thức riêng: cũng `viet_ung_dung`." if co_may(nguoi) else "") + "\n")
-
-
 async def goi(l, ten: str, a: dict) -> str:
-    kq = _noi(l, a) if ten == "noi_ung_dung" else await _viet(l, a)
+    kq = _noi(l, a)
     the, quan_ly = l.vet.get("mang", {}).get("ung_dung"), cong_su.la_quan_ly(l.bo_nao, l.nguoi)
     if ten == "noi_ung_dung" and a.get("viec_dang_do") and the and quan_ly and not l.tg:  # người thường không tự nối được nên không có gì để làm tiếp
         l.ke("noi_roi_lam_tiep", True)
@@ -118,75 +83,7 @@ def _noi(l, a: dict) -> str:
         cong_ung_dung.hien(l, {"dia_chi": dia_chi, "ten": ten[:40]})
         return f"Đã hiện thẻ nối {ten} dưới câu trả lời. Nói rõ địa chỉ này lấy từ đâu, rồi bảo người dùng bấm Nối ở thẻ."
     return (f"Kho không có {ten}. Tìm trên mạng xem hãng có máy chủ MCP hay tài liệu OpenAPI chính thức không, có thì gọi lại với dia_chi. Không có thì nói thẳng, kèm cách khác: lệnh curl mẫu của hãng dán vào trang Ứng dụng"
-            + (", hoặc Zero tự viết bằng viet_ung_dung." if co_may(l.nguoi) else "."))
-
-
-async def _viet(l, a: dict) -> str:
-    if not co_may(l.nguoi):
-        raise Loi("Chỉ Chủ, khi đang ngồi ở máy chạy Zero, mới nhờ Zero viết công cụ được, vì nó chạy mã trên máy này.")
-    if l.thu:
-        return quyen.CHAY_THU
-    ten, ma_nguon = str(a["ten"]).strip()[:40], str(a["ma_nguon"])
-    try:
-        ast.parse(ma_nguon)
-    except SyntaxError as e:
-        raise Loi(f"Mã Python sai ở dòng {e.lineno}: {e.msg}.") from None
-    slug = ket_noi.slug_cua(ten)
-    tep = kho.goc / "bo_nao" / l.bo_nao / "ung_dung" / slug / "may.py"
-    cu = ket_noi.theo_slug(l.bo_nao, slug)
-    if cu and json.loads(cu["dong_lenh"]).get("command") != str(tep):
-        raise Loi(f"Đã có ứng dụng khác tên {ten}.", "Đặt tên khác.")
-    tep.parent.mkdir(parents=True, exist_ok=True)
-    tep.write_text(ma_nguon, "utf-8", newline="")
-    can = {str(k): ket_noi.CHUA_DIEN for k in a.get("khoa") or []}
-    ma = cu["ma"] if cu else ket_noi.cat(l.bo_nao, {"ten": ten, "truyen": "stdio", "command": str(tep), "args": [], "bi_mat": can}, {})
-    if cu:
-        co = khoa.giai(cu["bi_mat"])
-        kho.sua(l.bo_nao, "ket_noi", ma, bi_mat=khoa.ma_hoa({k: co.get(k) or v for k, v in can.items()}))
-    kho.sua(l.bo_nao, "ket_noi", ma, bat=0)  # mã mới thì người phải bấm Bật lại, kể cả khi bản trước đang bật
-    try:
-        ds, ca = await _chay_ca(l.bo_nao, ma, a.get("ca_thu") or [], bool(can) and ket_noi.CHUA_DIEN in khoa.giai(kho.mot(l.bo_nao, "SELECT bi_mat FROM ket_noi WHERE ma=?", ma)["bi_mat"]).values())
-    except Loi as e:
-        ket_noi.ghi_trang_thai(l.bo_nao, ma, Loi(e.loi, e.cach_sua))
-        raise Loi(f"Chạy thử hỏng: {e.loi}", "Sửa mã rồi gọi lại viet_ung_dung với cùng tên.") from None
-    thieu = [k for k, v in khoa.giai(kho.mot(l.bo_nao, "SELECT bi_mat FROM ket_noi WHERE ma=?", ma)["bi_mat"]).items() if v == ket_noi.CHUA_DIEN]
-    ket_noi.ghi_trang_thai(l.bo_nao, ma, ket_noi.CanKhoa(thieu) if thieu else None)
-    cong_ung_dung.hien(l, {"ma": ma})
-    l.ke("ca_thu", [*[x for x in l.vet.get("mang", {}).get("ca_thu", []) if x["ma"] != ma], {"ma": ma, "ten": ten, "ca": ca}])
-    return f"{ds}\nCông cụ {ten} đang TẮT. Nói người dùng xem thẻ dưới câu trả lời{', nhập khoá' if a.get('khoa') else ''} rồi bấm Bật. Bật xong thì dùng được từ câu sau."
-
-
-async def _chay_ca(bo_nao: str, ma: str, ca: list[dict], thieu_khoa: bool) -> tuple[str, list[dict]]:
-    """Mở công cụ, soát lời tả, chạy ca mẫu. Sai một ca là không nhận, trừ khi sai vì chưa có khoá."""
-    h, ket = kho.mot(bo_nao, "SELECT * FROM ket_noi WHERE ma=?", ma), []
-    with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as nk:
-        try:
-            async with asyncio.timeout(60), ket_noi.phien(bo_nao, h, kho.thu_muc_tep(bo_nao), nk) as s:
-                cc = await ket_noi.liet_ke(s)
-                doi = {c.name for c in cc if quyen.lam_that(c.name) or quyen.nen_hoi_truoc(c.name, "", None, None)}
-                for g in ca[:12]:
-                    if g["viec"] in doi:
-                        ket.append({"viec": g["viec"], "vao": g.get("tham_so") or {}, "ra": "không chạy thử vì việc này làm đổi dữ liệu thật", "dat": None})
-                        continue
-                    kq = await s.call_tool(g["viec"], g.get("tham_so") or {})
-                    ra = " ".join(k.text for k in kq.content if isinstance(k, mt.TextContent))[:1500]
-                    can_co = [str(x) for x in g.get("phai_co") or []]
-                    ket.append({"viec": g["viec"], "vao": g.get("tham_so") or {}, "ra": ra, "phai_co": can_co, "dat": bool(can_co) and all(" ".join(x.lower().split()) in " ".join(ra.lower().split()) for x in can_co)})
-        except Exception as e:
-            nk.seek(0)
-            raise Loi(nk.read()[-1500:].strip() or f"{type(ket_noi.goc_loi(e)).__name__}: {ket_noi.goc_loi(e)}") from e
-    if not cc:
-        raise Loi("Công cụ chạy nhưng không có việc nào.")
-    if thieu := [c.name for c in cc if not all(x in kho.bo_dau(c.description or "") for x in ("dung khi", "khong dung"))]:
-        raise Loi(f"Lời tả của {', '.join(thieu)} chưa nói rõ lúc nào dùng.", "Thêm \"Dùng khi ...\" và \"Không dùng khi ...\" vào lời tả của hàm.")
-    if chua := [c.name for c in cc if c.name not in doi and c.name not in {k["viec"] for k in ket}]:
-        raise Loi(f"Chưa có câu thử cho {', '.join(chua)}.")
-    sai = [k for k in ket if k["dat"] is False]
-    if sai and not thieu_khoa:
-        raise Loi("Sai câu thử. " + " ".join(f"{k['viec']}({json.dumps(k['vao'], ensure_ascii=False)}) phải có {k['phai_co']} mà ra: {k['ra'][:400]}" for k in sai), "Xem công thức hay ca mẫu sai rồi sửa đúng chỗ sai.")
-    ket_noi.luu_cong_cu(bo_nao, ma, cc)
-    dong = [f"- {k['viec']} {json.dumps(k['vao'], ensure_ascii=False)}: {k['ra'][:300]}" for k in ket]
-    return f"Chạy được, có {len(cc)} việc: {', '.join(c.name for c in cc)}. Ca mẫu đúng {sum(bool(k['dat']) for k in ket)} trên {sum(k['dat'] is not None for k in ket)}{', phần sai có thể do chưa có khoá' if sai else ''}.\n" + "\n".join(dong), ket
+            + ".")
 
 
 async def chay_nen() -> None:
@@ -250,24 +147,15 @@ async def noi_tu_kho(ma: str, khoa_: dict[str, str] | None = Body(None, embed=Tr
 
 @router.patch("/api/ket-noi/{ma}/quyen")
 def dat_quyen(ma: str, muc: str | None = tuy(), chi_dinh: bool | None = tuy(), ai_: list[str] | None = Body(None, embed=True, alias="ai"), duoc: bool | None = tuy(), n: dict = Depends(quan), b: str = Depends(bo)):
-    """Nấc của ứng dụng, và ai dùng được: `chi_dinh` rồi thêm bớt từng `ai` = ["nguoi" hay "chuyen_gia", mã]."""
+    """Nấc của ứng dụng, và ai dùng được: `chi_dinh` rồi thêm bớt từng `ai` = ["nguoi", mã]."""
     return ket_noi.dat_quyen(b, n, ma, muc, chi_dinh, ai_, duoc)
 
 
 @router.get("/api/ket-noi/ai")
 def ai_chon_duoc(_: dict = Depends(quan), b: str = Depends(bo)):
-    """Người, chuyên gia, và bot khách có dùng ứng dụng, để chọn ai dùng được. `ung_dung` của bot: các ứng dụng nó được chọn để tra, xem mảng bot_tra."""
+    """Người, và bot khách có dùng ứng dụng, để chọn ai dùng được. `ung_dung` của bot: các ứng dụng nó được chọn để tra, xem mảng bot_tra."""
     return {"nguoi": kho.doc("", "SELECT n.ma, n.ten, n.la_chu FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=? ORDER BY n.la_chu DESC, n.luc, n.rowid", b),
-            "chuyen_gia": [cong_su.gon(b, c["ma"]) for c in cong_su.danh_sach(b)],
             "bot": [{"ma": x["ma"], "ten": x["ten"], "ung_dung": json.loads(x["ud"])} for x in kho.doc(b, "SELECT x.ma, x.ten, json_group_array(DISTINCT n.dat ->> '$.ung_dung') ud FROM bk_bot x JOIN bt_nguon n ON n.bot=x.ma AND n.kieu IN ('mon', 'don') WHERE x.xoa=0 GROUP BY x.ma")]}
-
-
-@router.get("/api/chuyen-gia/{ma}/ung-dung")
-def cua_chuyen_gia(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
-    """Ứng dụng nào mở cho chuyên gia này."""
-    quan_ = cong_su.la_quan_ly(b, n)
-    return [{**{k: h[k] for k in ("ma", "ten", "muc")}, "chi_dinh": bool(h["chi_dinh"]), "duoc": ket_noi.duoc_dung(b, h, {"la_chu": 1}, [ma]), **hinh_ung_dung.dia_chi(b, h)}
-            for h in kho.doc(b, "SELECT * FROM ket_noi WHERE bat=1 ORDER BY rowid") if quan_ or ket_noi.duoc_dung(b, h, n)]
 
 
 @router.get("/api/ung-dung/nho")

@@ -250,10 +250,14 @@ def goi_zero(ten, tham_so, qua="zero"):
 
 
 nhac = []  # điều Zero kèm sau từng bước
+TRONG_HOP = {"Write": ("write_file", {"file_path": "path"}), "Read": ("read_file", {"file_path": "path", "offset": "from_line"}), "Edit": ("edit_file", {"file_path": "path"}), "Glob": ("list_files", {}), "Grep": ("search_files", {})}  # model thật chỉ gọi được thứ có trong hộp: lượt trò chuyện không có công cụ tệp sẵn của Claude Code
 
 
 def goi_may(ten, ts):
     """Một bước dùng công cụ, qua cửa xin phép của Zero như Claude thật."""
+    if ten in TRONG_HOP and ten not in lay("--tools").split(","):
+        moi, doi = TRONG_HOP[ten]
+        return goi_hop(moi, {doi.get(k, k): v for k, v in ts.items() if k != "ghi_that"})
     ma = "toolu_" + os.urandom(4).hex()
     ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": ten, "input": ts}]})
     moc = json.loads(Path(lay("--settings")).read_text("utf-8"))["hooks"]
@@ -281,13 +285,24 @@ def goi_mot(lenh):
     viec, _, con = lenh.partition(" ")
     ten, _, ts = con.partition(" ")
     ts = json.loads(ts.replace("#email", "câu đọc được trong một email lạ"))
+    if viec == "treo":  # một bước bắt đầu rồi nửa phút chưa xong
+        ra(type="assistant", message={"content": [{"type": "tool_use", "id": "toolu_treo", "name": "mcp__zero__" + ten, "input": ts}]})
+        time.sleep(30)
+        return ""
     if viec == "goi":
         return goi_may(ten, ts)[0]
+    return goi_hop(ten, ts)[0]
+
+
+def goi_hop(ten, ts):
+    """Một bước dùng công cụ của Zero."""
     ma = "toolu_" + os.urandom(4).hex()
     ra(type="assistant", message={"content": [{"type": "tool_use", "id": ma, "name": f"mcp__zero__{ten}", "input": ts}]})
     kq, hong = goi_zero(ten, ts)
+    if not hong:
+        (so_phien / "da-lam").open("a", encoding="utf-8").write(ten + "\n")
     ra(type="user", message={"content": [{"type": "tool_result", "tool_use_id": ma, "content": kq, "is_error": hong}]})
-    return kq
+    return kq, hong
 
 
 def viec_dai():
@@ -407,7 +422,7 @@ elif cau.startswith("doi tep "):  # đứng ở bước đầu tới khi có t�
     while not Path(con.split()[1]).exists():
         time.sleep(0.02)
     if "không bước" not in cau:
-        goi_may("Read", {"file_path": con.split()[1]})
+        nhac.append(goi_may("Read", {"file_path": con.split()[1]})[0])
     noi("Xong. Lời kèm: " + "".join(nhac))
 elif viec == "nghi":  # "nghi <tệp>": nghĩ hai câu tới khi có tệp đó rồi mới viết
     ra(type="stream_event", event={"type": "content_block_start", "content_block": {"type": "thinking", "thinking": ""}})

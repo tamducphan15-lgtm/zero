@@ -16,7 +16,7 @@ GOC = "https://api.telegram.org"
 DO_GIANH = 25  # giây giữ máy lúc nối để xem có chương trình khác cũng đang nghe bot này: chương trình kia bị báo trùng thì có thể 20 giây sau mới gọi lại
 HAN_MA = 600
 CHO_THE = 60  # thẻ hiện trên trang web quá chừng này giây chưa ai bấm thì gửi sang Telegram
-LENH = {"moi": "Mở cuộc mới", "cuoc": "Chọn trong mười cuộc gần nhất", "dung": "Dừng việc đang làm", "ke_hoach": "Chỉ lập kế hoạch, bấm mới làm", "muc_tieu": "Làm tới khi đạt tiêu chí", "nho": "Nhớ một điều", "gon": "Nén cuộc dài, giữ điều đã chốt", "doi_model": "Đổi model cho cuộc này", "xuat": "Lấy cả cuộc thành tệp",
+LENH = {"moi": "Mở cuộc mới", "cuoc": "Chọn trong mười cuộc gần nhất", "dung": "Dừng việc đang làm", "ke_hoach": "Chỉ lập kế hoạch, bấm mới làm", "nho": "Nhớ một điều", "gon": "Nén cuộc dài, giữ điều đã chốt", "doi_model": "Đổi model cho cuộc này", "xuat": "Lấy cả cuộc thành tệp",
         "viec": "Xem việc theo lịch", "thoai": "Bật hay tắt trả lời bằng tin thoại", "huy": "Thôi không sửa nữa", "giup": "Cách dùng"}
 LENH_NHOM = ("moi", "dung", "giup")
 TAO_MOI = "Mở BotFather, gõ /newbot để tạo một bot mới riêng cho Zero, rồi dán token của bot đó vào đây."

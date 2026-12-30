@@ -77,7 +77,7 @@ def test_chi_chep_phan_moi_va_mo_lai_thu_duoc(tam, du_lieu):
 def test_ban_hong_thi_bao_va_khong_khoi_phuc_nua_chung(tam, nao, du_lieu):
     tep, *_ = du_lieu
     ban = luu.chup("tay")["ten"]
-    dau = luu.trong_may().lay(ban)["tep"][f"bo_nao/{nao}/tep/lon.bin"][0]
+    dau = luu.trong_may().lay(ban)["tep"][f"tro-ly/{nao}/cong-viec/lon.bin"][0]
     khoi = luu.trong_may()._cho(dau)
     lanh = khoi.read_bytes()
     khoi.write_bytes(lanh[:-40] + bytes(40))
@@ -113,8 +113,8 @@ def test_ban_ngoai_ma_hoa_va_mo_duoc_o_may_moi(tam, nhi, nao, du_lieu, tmp_path,
         n = nguoi.tao("Tâm", "khac", "Mới", la_chu=True)
         moi = nguoi.bo_nao_cua(n["ma"])[0]["ma"]
         luu.khoi_phuc(luu.KhoLuu(noi, luu.khoa_tu_mat_khau(noi, "mat khau dai")), ban)
-        assert chup_tep(kho.goc / "bo_nao" / nao / "tep") == truoc
-        assert any(chup_tep(p) == truoc_nhi for p in kho.goc.glob("bo_nao/*/tep"))
+        assert chup_tep(kho.goc / "tro-ly" / nao / "cong-viec") == truoc
+        assert any(chup_tep(p) == truoc_nhi for p in kho.goc.glob("tro-ly/*/cong-viec"))
         assert nguoi.dang_nhap("Tâm", "mat khau") and {x["ten"] for x in nguoi.danh_sach()} == {"Tâm", "Nhi"}
         assert (kho.goc / "khoa.bin").read_bytes() == bi_mat and moi not in kho.moi_bo_nao()
         assert kho.mot(nao, "SELECT 1 FROM hoi_thoai WHERE ma=?", ht)
@@ -135,22 +135,6 @@ def test_chuong_trinh_khac_dang_giu_so_thi_chua_doi_gi(tam, nao, du_lieu, monkey
     assert (tep / "trong.txt").read_text("utf-8") == "đang dùng" and tam.goi("GET", "/api/hoi-thoai")
     phuc(tam, ban, bo_nao=nao)
     assert (tep / "trong.txt").read_bytes() == b""
-
-
-def test_bo_nao_mo_tu_thu_muc_co_san(tam, tmp_path):
-    (tmp_path / "ghi.md").write_text("bản đầu", "utf-8")
-    ma = tam.goi("POST", "/api/bo-nao", thu_muc=str(tmp_path))["ma"]
-    ban = luu.chup("tay")["ten"]
-    (tmp_path / "ghi.md").write_text("bản sai", "utf-8")
-    phuc(tam, ban, bo_nao=ma)
-    assert (tmp_path / "ghi.md").read_text("utf-8") == "bản đầu"
-    # Ổ đĩa chưa cắm lúc chụp: phần đã chụp lần trước vẫn theo sang bản mới, và nói ra
-    ben = tmp_path.with_name("rut-ra")
-    tmp_path.rename(ben)
-    b = luu.chup("tay")
-    assert f"ngoai/{ma}/ghi.md" in luu.trong_may().lay(b["ten"])["tep"] and str(tmp_path) in [x[0] for x in b["bo_lai"]]
-    phuc(tam, ban, 409, bo_nao=ma)
-    ben.rename(tmp_path)
 
 
 def test_lay_lai_bo_nao_da_xoa_han(tam, nao):

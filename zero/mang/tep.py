@@ -23,7 +23,6 @@ from itertools import islice
 from pathlib import Path
 from urllib.parse import quote, unquote
 
-import mcp.types as mt
 import openpyxl
 from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
@@ -35,11 +34,8 @@ from ..loi import Loi
 from . import _chu, thu_muc
 from .bo_nao import _Ong
 
-def _duoc_dung(yc: Request, n: dict = Depends(ai), b: str = Depends(bo)) -> None:
-    thu_muc.can_xem(b, n["ma"], yc.query_params.getlist("duong") if yc.method == "GET" else [])
 
-
-router = APIRouter(dependencies=[Depends(_duoc_dung)])
+router = APIRouter()
 BANG = ["""
     CREATE TABLE tep_rac(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, thu_muc INTEGER NOT NULL, co INTEGER NOT NULL, luc TEXT NOT NULL);
     CREATE TABLE tep_ban(ma TEXT PRIMARY KEY, duong TEXT NOT NULL, moc TEXT NOT NULL, co INTEGER NOT NULL, vi TEXT NOT NULL, tin TEXT NOT NULL DEFAULT '', luc TEXT NOT NULL);
@@ -542,7 +538,7 @@ def chuyen(duong: list[str] = can(), toi: str = can(), b: str = Depends(bo)):
     _chup(b, "chuyển chỗ trên trang")
     with _sua(b):
         dich = luot.duong_tep(b, toi)
-        if dich.name in ("_du-lieu", "_du-an") and dich.parent.is_dir() and thu_muc.cua_bo_nao(b):
+        if dich.name in ("_du-lieu", "_du-an") and dich.parent.is_dir():
             dich.mkdir(exist_ok=True)  # mảng việc chưa có tệp nào
         dich = _co(b, toi, goc=True)
         if not dich.is_dir():
@@ -585,8 +581,7 @@ def ds_rac(b: str = Depends(bo)):
 
 def _cac_mat(b: str) -> list[dict]:
     """Tệp bị xoá ngoài Zero, như bằng Explorer. Xoá, dời trong Zero thì đã có thùng rác và `tep_cho`."""
-    if not (nha := thu_muc.cua_bo_nao(b)):
-        return []
+    nha = thu_muc.cua_bo_nao(b)
     gio = datetime.fromisoformat
     trong_zero = [(h["duong"], gio(h["luc"])) for h in kho.doc(b, "SELECT duong, luc FROM tep_rac UNION ALL SELECT cu, luc FROM tep_cho")]
     co_y = [(h["duong"], gio(h["luc"])) for h in kho.doc(b, "SELECT duong, luc FROM tep_co_y")]
@@ -607,9 +602,7 @@ def _cac_mat(b: str) -> list[dict]:
 @router.get("/api/tep/mat")
 def ds_mat(b: str = Depends(bo)):
     """[{duong, ten, so, luc, mang}] thứ đã mất ngoài Zero mà còn lấy lại được. Mất cả một mảng việc thì kể một dòng, `mang` là đúng."""
-    if not (nha := thu_muc.cua_bo_nao(b)):
-        return []
-    c, ra = chu_nha.cua(nha), {}
+    c, ra = chu_nha.cua(thu_muc.cua_bo_nao(b)), {}
     c.chup("xem tệp bị mất")
     for x in _cac_mat(b):
         mang = x["mang"]
@@ -622,8 +615,7 @@ def ds_mat(b: str = Depends(bo)):
 
 @router.post("/api/tep/mat/lay-lai")
 def lay_lai_mat(duong: str = can(), b: str = Depends(bo)):
-    if not (nha := thu_muc.cua_bo_nao(b)):
-        raise Loi("Không có gì để lấy lại.", ma=404)
+    nha = thu_muc.cua_bo_nao(b)
     c, so = chu_nha.cua(nha), 0
     with _sua(b):
         ds = [x for x in _cac_mat(b) if duong in (x["duong"], x["mang"])]
@@ -656,10 +648,8 @@ def lay_lai_tep(ma: list[str] = can(), b: str = Depends(bo)):
 def ds_ban(duong: str, b: str = Depends(bo)):
     p = luot.duong_tep(b, duong)
     ds = kho.doc(b, "SELECT ma, co, vi, luc FROM tep_ban WHERE duong=? ORDER BY rowid DESC", _ten(b, p))
-    if not (nha := thu_muc.cua_bo_nao(b)):
-        return ds
     da = {_dau_git(x) for x in [p, *(_rieng(b, "ban_cu") / h["ma"] for h in ds)] if x.is_file()}  # bản đang dùng, và bản đã kể ở trên
-    for h in chu_nha.cua(nha).cac_ban(_cho_cu(b, _ten(b, p))):
+    for h in chu_nha.cua(thu_muc.cua_bo_nao(b)).cac_ban(_cho_cu(b, _ten(b, p))):
         if h["dau"] not in da:
             da.add(h["dau"])
             ds.append({"ma": h["ma"], "co": None, "vi": "harness", "luc": h["luc"]})
@@ -681,8 +671,7 @@ def _cho_cu(b: str, duong: str) -> list[str]:
 
 def _tho_ban(b: str, ma: str, duong: str) -> bytes:
     if ma.startswith("git-"):
-        nha = thu_muc.cua_bo_nao(b)
-        if (tho := nha and chu_nha.cua(nha).doc_ban(ma, _cho_cu(b, _ten(b, luot.duong_tep(b, duong))))) is None:
+        if (tho := chu_nha.cua(thu_muc.cua_bo_nao(b)).doc_ban(ma, _cho_cu(b, _ten(b, luot.duong_tep(b, duong))))) is None:
             raise Loi("Bản này không còn nữa.", ma=404)
         return tho
     _ban(b, ma)
@@ -914,22 +903,6 @@ def tim_doan(bo_nao: str, tu: list[str], so: int = 12) -> tuple[list[dict], int]
     return ra, max(len(ds) - so, 0)
 
 
-CONG_CU = [mt.Tool(name="tim_trong_tep", description=(
-    "Tìm trong nội dung mọi tệp của thư mục làm việc cùng lúc, cả Word, Excel, PowerPoint, PDF. Dùng khi chưa biết điều cần tìm nằm ở tệp nào, thay cho mở từng tệp; Grep không đọc được tệp văn phòng và PDF. "
-    "Trả về tên tệp, trang, đoạn khớp. Đoạn chỉ là trích ngắn: cần số liệu hay điều khoản chính xác thì mở tệp ra đọc. PDF chỉ có ảnh chụp thì không tìm được chữ bên trong."),
-    inputSchema={"type": "object", "required": ["tu_khoa"], "properties": {"tu_khoa": {"type": "string", "description": "Hai tới sáu từ chính, không cần dấu. Không thấy thì thử cách nói khác."}}})]
-NHAN = {"tim_trong_tep": ("Tìm trong các tệp", "tu_khoa")}
-
-
-def goi(l: "luot.Luot", ten: str, a: dict) -> str:
-    tu = list(dict.fromkeys(re.findall(r"\w+", kho.bo_dau(a["tu_khoa"]))))[:12]
-    if not tu:
-        return "Cần vài từ khoá."
-    ds, con = tim_doan(l.bo_nao, tu)
-    return ("\n\n".join(f"[{d['duong']}{', trang ' + str(d['trang']) if d['trang'] else ''}, sửa {datetime.fromtimestamp(d['luc']):%d/%m/%Y}]" + (f" {d['doan']}" if d["doan"] else " (khớp ở tên tệp)") for d in ds)
-            + (f"\n\nCòn {con} tệp khớp ít hơn hoặc cũ hơn." if con else "")) or "Không tệp nào có các từ này. Thử từ khác, ít từ hơn."
-
-
 def _cap_nhat(con: sqlite3.Connection, bo_nao: str) -> None:
     cu, moi = dict(con.execute("SELECT duong, moc FROM chu")), {}
     for ten, e in _moi_tep(_goc(bo_nao)):
@@ -971,8 +944,6 @@ _lenh_dung: dict[str, dict[str, str]] = {}  # lượt → {tệp có tên trong 
 
 def truoc_buoc(l: "luot.Luot", ten: str, a: dict) -> None:
     """Cất tệp sắp bị ghi đè. Lệnh máy không nói rõ sẽ ghi tệp nào, nên cất mọi tệp được gọi tên trong lệnh, sau lượt mới biết tệp nào đổi thật."""
-    if l.thu:
-        return
     if ten == "Bash":
         if l.ma not in _truoc_lenh:
             _truoc_lenh[l.ma] = {t for t, _ in _moi_tep(_goc(l.bo_nao))}

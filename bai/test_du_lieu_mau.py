@@ -46,8 +46,8 @@ def test_dung_du_moi_trang_khong_goi_model_va_khong_nhan_doi(zero_trong):
     assert lan.returncode == 0, lan.stderr[-2000:]
     so = next(d for d in lan.stdout.splitlines() if d.startswith("Số dòng: ")).removeprefix("Số dòng: ")
     dem = {k: int(n) for k, n in re.findall(r"([^,]+?) (\d+)(?:, |$)", so)}
-    assert dem == dem | {"Khách": 25, "Quy trình": 5, "Sự kiện": 4, "Chuyên gia": 6, "Team": 3, "Trí nhớ": 15, "Bài học": 6, "Chia sẻ": 5, "Kỹ năng": 8, "Code": 2, "Tệp trong thùng rác": 3}
-    assert dem["Ghi chú"] >= 40 and dem["Việc"] >= 14 and dem["Trò chuyện"] >= 20 and dem["Việc cần người"] >= 4 and dem["Tệp"] >= 25
+    assert dem == dem | {"Khách": 25, "Sự kiện": 4, "Trí nhớ": 15, "Quy định": 6, "Chia sẻ": 5, "Kỹ năng": 8, "Code": 2, "Tệp trong thùng rác": 3}
+    assert dem["Việc"] >= 14 and dem["Trò chuyện"] >= 20 and dem["Tệp"] >= 65
     assert not list(so_gia.iterdir())  # Claude giả ghi một tệp mỗi lần được gọi
 
     lan = chay()
@@ -55,4 +55,4 @@ def test_dung_du_moi_trang_khong_goi_model_va_khong_nhan_doi(zero_trong):
     k = httpx.Client(base_url=f"http://127.0.0.1:{cong}", trust_env=False, timeout=30)
     assert k.post("/api/dang-nhap", json={"ten": "Nhi", "mat_khau": "mat khau thu"}).status_code == 200  # người nhà vào được bằng mật khẩu thử
     k.post("/api/dang-nhap", json={"ten": "Tâm", "mat_khau": "mat khau thu"}).raise_for_status()
-    assert (len(k.get("/api/khach/cuoc").json()["ds"]), k.get("/api/wiki").json()["tong"]) == (25, dem["Ghi chú"])
+    assert len(k.get("/api/khach/cuoc").json()["ds"]) == 25

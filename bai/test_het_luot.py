@@ -12,10 +12,9 @@ from playwright.sync_api import expect
 from test_model import so, vet  # noqa: F401
 from test_mo_lai import sang
 from test_trang import p, trinh_duyet  # noqa: F401
-from test_viec_dai import cau, co_buoc, doi, tien
+from bai.conftest import dang_doi, doi, nhieu_buoc
 
-from zero import dc_codex, dong_co, hoi_thoai, kho, luot, viec_dai
-from zero.mang import model
+from zero import dc_codex, dong_co, hoi_thoai, kho, luot
 
 FABLE, OPUS = "claude-fable-5-2", "claude-opus-5-6"
 GIO = 5 if time.localtime().tm_hour in (1, 2) else 2  # cùng luật với `gio_co_lai` ở claude_gia.py
@@ -106,88 +105,6 @@ def test_trang_noi_het_luot_bang_tieng_viet_va_mot_nut_tra_loi_bang_opus(fable, 
     expect(o).to_have_count(0)
 
 
-# ---------- hết lượt giữa việc dài ----------
-def cho_doi(ma: str) -> None:
-    doi(lambda: ma in luot.dang_chay and luot.dang_chay[ma].dai and luot.dang_chay[ma].dai["nghi"])
-
-
-def test_viec_dai_het_luot_thi_noi_gio_tu_lam_tiep_bam_thi_ca_viec_sang_opus(fable, tam, p, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(viec_dai, "DOT", 3)
-    ten = [f"sổ {i}" for i in range(1, 5)] + ["sổ hết fable 5"] + [f"sổ {i}" for i in range(6, 10)]
-    ht, ma = tam.gui(cau(ten))
-    cho_doi(ma)
-    d = tin_cuoi(tam, ht)["dai"]
-    luc = hai_gio_sang()
-    assert d["xong"] == 4 and d["cho"] == f"Fable 5.2 đã hết lượt, có lại lúc 0{GIO}:00 ngày {luc:%d/%m}. Zero tự làm tiếp lúc đó."
-    assert timedelta(0) <= datetime.fromisoformat(d["nghi"]["tiep"]).replace(tzinfo=None) - luc < timedelta(minutes=1)
-    sang(p, ht)
-    o = p.locator(".viec-dai .nghi-may")
-    expect(o.locator("strong")).to_contain_text(f"Fable 5.2 hết lượt tới {GIO}:00")
-    expect(o).to_contain_text(f"Zero tự làm tiếp lúc {GIO}:00")
-    expect(o).to_contain_text("4 mục đã xong giữ nguyên")
-    expect(p.locator(".zero .pha")).to_have_text(re.compile(rf"^Đang đợi lượt, tự làm tiếp lúc {GIO}:00"))
-    expect(p.locator(".dang-chay").get_by_role("button", name="Làm ngay bằng Opus 5.6")).to_be_visible()
-    p.wait_for_timeout(1500)
-    assert tin_cuoi(tam, ht)["dai"]["xong"] == 4  # không bấm thì không tự đổi
-    o.get_by_role("button", name="Làm tiếp ngay bằng Opus 5.6").click()
-    expect(p.locator(".zero .van-ban")).to_contain_text("Xong 9 trên 9 mục.")
-    chay = dict(d.split("|") for d in (fable / "dai-model").read_text("utf-8").splitlines() if d.startswith("sổ "))
-    assert {chay[t] for t in ten[4:]} == {OPUS} and chay["sổ 1"] == FABLE and model_nao(tam) == FABLE
-
-
-def test_viec_dai_da_doi_model_thi_tat_mo_lai_hay_dung_roi_lam_tiep_van_theo(fable, tam):
-    ht, ma = tam.gui(cau([f"nhớ {i}" for i in range(1, 4)] + ["nhớ hết fable 4", "nhớ tắt 5", "nhớ 6"]))
-    cho_doi(ma)
-    tam.goi("POST", f"/api/model/tin/{ma}", model=OPUS)
-    doi(lambda: tien(ma) == 4 and co_buoc(ma, "nhớ tắt 5"))
-    may = luot.dang_chay[ma].viec.get_loop()
-    asyncio.run_coroutine_threadsafe(luot.dung_het(luot.BI_TAT), may).result(10)
-    luot.don_sau_khi_tat()
-    asyncio.run_coroutine_threadsafe(viec_dai.mo_lai(), may).result(10)
-    assert luot.dang_chay[ma].vet["doi_model"]["model"] == OPUS
-    tam.goi("POST", f"/api/tin/{ma}/dung")
-    tin = tam.nghe(tam.goi("POST", f"/api/tin/{ma}/thu-lai")["tin_zero"]["ma"])[-1]["tin"]
-    assert tin["chu"].startswith("**Xong 6 trên 6 mục.**") and vet(tam, tin)["doi_model"]["model"] == OPUS
-
-
-def test_dang_doi_ma_doi_model_o_trang_model_thi_viec_dai_chay_tiep(fable, tam):
-    _, ma = tam.gui(cau([f"trang {i}" for i in range(1, 5)] + ["trang hết fable 5"]))
-    cho_doi(ma)
-    tam.goi("PATCH", "/api/model/claude", model=OPUS)
-    assert tam.nghe(ma)[-1]["tin"]["chu"].startswith("**Xong 5 trên 5 mục.**")
-
-
-def test_viec_tu_chay_lai_thi_khong_ghi_dang_doi_bam_va_the_xin_doi_tu_dong(so, tam, p, monkeypatch):  # noqa: F811
-    """Thẻ "Làm tiếp bằng ChatGPT?" không giữ việc lại: Claude có lượt là việc tự chạy, lúc đó màn mà ghi đang đợi bấm là sai."""
-    monkeypatch.setattr(viec_dai, "NGHI", (2, 2))
-    monkeypatch.setattr(viec_dai, "DOT", 3)
-    ht, ma = tam.gui(cau([f"thẻ {i}" for i in range(1, 4)] + ["thẻ hết lượt 4", "thẻ 5", "thẻ 6", "thẻ tắt 7"]))
-    cho_doi(ma)
-    sang(p, ht)
-    expect(p.locator(".the-hoi")).to_contain_text("Làm tiếp việc này bằng ChatGPT")
-    expect(p.locator(".zero .pha")).to_contain_text("Đang đợi lượt")
-    expect(p.locator(".zero .pha")).to_have_text("Đang làm, xong 6 trên 7 mục")
-    expect(p.locator(".the-hoi")).to_have_count(0)
-    assert [t["trang_thai"] for t in tam.goi("GET", f"/api/hoi-thoai/{ht}")["the"]] == ["het_han"]
-    tam.goi("POST", f"/api/tin/{ma}/dung")
-
-
-# ---------- số mục ----------
-def test_so_muc_tang_tung_muc_du_model_ghi_so_ca_dot_mot_lan(tam):
-    sk = tam.nghe(tam.gui(cau([f"dồn {i}" for i in range(1, 11)]))[1])
-    dem = [(s["dai"]["xong"], s["dai"]["ghi"]) for s in sk if s["kieu"] == "dai"]
-    tong = [a + b for a, b in dem]
-    assert tong == sorted(tong) and set(range(8)) <= set(tong) and tong[-1] == 10  # đợt tám mục: mỗi mục một nấc, không nhảy từ 0 lên 8
-    assert {a for a, _ in dem} == {0, 8, 10}  # sổ thì vẫn chỉ tin xong_muc
-    assert sk[-1]["tin"]["chu"].startswith("**Xong 10 trên 10 mục.**") and sk[-1]["tin"]["dai"]["ghi"] == 0
-
-
-def test_buoc_doc_hay_buoc_ghi_khong_neu_ten_thi_khong_tinh_la_xong(tam):
-    """Chưa có bằng chứng thì số đứng yên: mục "lười" không có bước ghi nào."""
-    sk = tam.nghe(tam.gui(cau([f"dồn lười {i}" for i in range(1, 6)]))[1])
-    assert {s["dai"]["ghi"] for s in sk if s["kieu"] == "dai"} == {0}
-
-
 # ---------- đồng hồ, trạng thái ----------
 def giay(chu: str) -> int:
     m = re.search(r"(?:(\d+) phút )?(\d+) giây", chu)
@@ -271,28 +188,27 @@ def test_xep_hang_sau_cau_dang_chay_o_noi_khac_thi_noi_la_dang_xep_hang(p, tam, 
 
 # ---------- quay lại cuộc đang chạy ----------
 def test_quay_lai_cuoc_dang_nap_thi_hien_ngay_khung_cu_so_khong_lui(p, tam, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(viec_dai, "DOT", 4)
     khac, _ = tam.gui("noi Cuộc khác đây")
-    ht, ma = tam.gui(cau([f"về {i}" for i in range(1, 6)] + ["về tắt 6"]))
-    doi(lambda: tien(ma) == 5 and co_buoc(ma, "về tắt 6"))
+    ht, ma = tam.gui(nhieu_buoc("về", 5))
+    doi(lambda: dang_doi(ma, 5))
     sang(p, ht)
-    dem = p.locator(".viec-dai .nho").first
-    expect(dem).to_have_text("5 trên 6 mục")
+    dem = p.locator(".cac-buoc .buoc")
+    expect(dem).to_have_count(6)
     sang(p, khac)
     expect(p.locator(".zero .van-ban")).to_have_text("Cuộc khác đây")
     that = hoi_thoai.mo
     monkeypatch.setattr(hoi_thoai, "mo", lambda *a: (time.sleep(1.5), that(*a))[1])  # máy chủ trả lời chậm
-    p.evaluate("""() => { window.__khung = []; const k = () => { const c = document.querySelector(".chat"), d = c?.querySelector(".viec-dai .nho");
-        window.__khung.push(c.classList.contains("dang-mo") ? "trống" : d?.textContent || (c.querySelector(".tin") ? "cuộc khác" : "trống")); requestAnimationFrame(k); }; requestAnimationFrame(k); }""")
+    p.evaluate("""() => { window.__khung = []; const k = () => { const c = document.querySelector(".chat"), d = c?.querySelectorAll(".cac-buoc .buoc").length;
+        window.__khung.push(c.classList.contains("dang-mo") ? "trống" : (d && d + " bước") || (c.querySelector(".tin") ? "cuộc khác" : "trống")); requestAnimationFrame(k); }; requestAnimationFrame(k); }""")
     t0 = time.monotonic()
     sang(p, ht)
-    expect(dem).to_have_text("5 trên 6 mục", timeout=1200)
+    expect(dem).to_have_count(6, timeout=1200)
     assert time.monotonic() - t0 < 1.2
     expect(p.get_by_role("button", name="Dừng", exact=True).last).to_be_visible()
     p.wait_for_timeout(2200)
-    assert set(p.evaluate("window.__khung")) <= {"cuộc khác", "5 trên 6 mục"}
+    assert set(p.evaluate("window.__khung")) <= {"cuộc khác", "6 bước"}
     tam.goi("POST", f"/api/tin/{ma}/dung")
-    expect(p.locator(".zero .van-ban")).to_contain_text("Xong 5 trên 6 mục.")  # khung mới vẫn theo tiếp luồng
+    expect(p.locator(".zero .tin-nut")).to_be_visible()  # khung mới vẫn theo tiếp luồng
 
 
 # ---------- bài soạn hộ ----------

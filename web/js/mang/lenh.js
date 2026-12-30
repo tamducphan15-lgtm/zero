@@ -8,12 +8,12 @@ const canCuoc = (soan) => { const ma = soan.cuoc(); if (!ma) bao("Chưa có cu�
 function giup() {
   const phim = [["Ctrl K", "Tìm trang, cuộc trò chuyện, tệp, lệnh"], ["Alt N", "Mở cuộc mới"], ["Ctrl B", "Thu gọn hoặc mở thanh bên"], ["Ctrl /", "Mở bảng này"], ["Enter", "Gửi câu đang gõ"], ["Shift Enter", "Xuống dòng"], ["Esc", "Dừng câu Zero đang trả lời"], ["Tab", "Dùng câu gợi ý chữ mờ"], ["@tên", "Gọi một chuyên gia trả lời câu này"], ["Bôi đen một đoạn", "Hỏi tiếp về đúng đoạn đó"]].slice(matchMedia("(pointer: coarse)").matches ? -2 : 0); // điện thoại không có phím, và ở đó Enter là xuống dòng
   const ds = (dong) => h("dl", { class: "ds-lenh" }, dong.flatMap(([a, b]) => [h("dt", {}, a), h("dd", {}, b)]));
-  hop("Lệnh và phím tắt", ds(phim), ds(gop.lenh.map((l) => ["/" + l.ma, l.ten + (l.goi ? ": " + l.goi : "")])), h("p", { class: "nho" }, "Lệnh lập kế hoạch, đặt mục tiêu, nhớ, nén, đổi model, xuất dùng được cả trên Telegram. Ở đó gõ gạch dưới thay gạch ngang, ví dụ /ke_hoach."));
+  hop("Lệnh và phím tắt", ds(phim), ds(gop.lenh.map((l) => ["/" + l.ma, l.ten + (l.goi ? ": " + l.goi : "")])), h("p", { class: "nho" }, "Lệnh lập kế hoạch, nhớ, nén, đổi model, xuất dùng được cả trên Telegram. Ở đó gõ gạch dưới thay gạch ngang, ví dụ /ke_hoach."));
 }
 
 export const lenh = [
   { ma: "ke-hoach", cu: "plan", thu: 1, ten: "Chỉ lập kế hoạch, bấm mới làm", goi: "việc cần làm", nhanTep: true, chay: (soan, chu, tep) => { if (!chu.trim()) return soan.dien("/ke-hoach "); return soan.viec.gui(chu, tep, { lenh: { ma: "plan" } }); } },
-  { ma: "nho", ten: "Nhớ một điều", goi: "điều cần nhớ, để trống thì mở trang Trí nhớ", chay: (soan, chu) => { if (!chu.trim()) { location.hash = "#/tri-nho"; return; } return soan.viec.gui("Nhớ giúp tôi: " + chu, [], { lenh: { ma: "nho" } }); } },
+  { ma: "nho", ten: "Nhớ một điều", goi: "điều cần nhớ, để trống thì mở trang Quy định", chay: (soan, chu) => { if (!chu.trim()) { location.hash = "#/bai-hoc"; return; } return soan.viec.gui("Nhớ giúp tôi: " + chu, [], { lenh: { ma: "nho" } }); } },
   { ma: "gon", ten: "Nén cuộc dài, giữ điều đã chốt", chay: async (soan) => {
     const ma = canCuoc(soan);
     if (!ma) return;

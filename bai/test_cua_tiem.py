@@ -54,7 +54,7 @@ def test_ten_viec_la_cau_dau_trong_loi_ta(ten, mo_ta, ra):
     assert chu == ra or ra.endswith("…") and chu.endswith("…") and len(chu) <= 100 and ra.startswith(chu[:60])
 
 
-def test_the_xin_phep_buoc_va_loi_bo_hoi_noi_bang_loi_thuong(tam, hang):
+def test_the_buoc_va_loi_bo_hoi_noi_bang_loi_thuong(tam, hang):
     k = mo(tam, hang, "Kho hàng")
     tam.goi("PATCH", f"/api/ket-noi/{k['ma']}/quyen", muc="hoi")
     ma = tam.gui('goi mcp__kho-hang__tao_don {"khach": "Lan"}')[1]

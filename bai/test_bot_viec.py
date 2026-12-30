@@ -24,10 +24,8 @@ def bang_gia(goc, polo: int) -> None:
 @pytest.fixture(scope="module")
 def lan(tam):
     tam.ma = tam.goi("GET", "/api/toi")["nguoi"]["ma"]
-    tam.goi("POST", "/api/tro-ly", nguoi=tam.ma, bat=True)
-    tam.goc = thu_muc.cua(tam.ma) / "cong-viec"
-    yield tam
-    tam.goi("POST", "/api/tro-ly", nguoi=tam.ma, bat=False)
+    tam.goc = thu_muc.nha(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]) / "cong-viec"
+    return tam
 
 
 @pytest.fixture(scope="module")
@@ -170,12 +168,3 @@ def test_tao_chatbot_mot_mach_chu_va_tep_vao_viec_va_ghi_muc_nguon(tiem, nao, p)
     expect(p.get_by_role("link", name="Thêm tài liệu, quy định")).to_have_attribute("href", "#/tep/_du-an/tiem-hoa")
     tiem.goi("DELETE", f"{B}/{ma}")
     tiem.goi("DELETE", T)
-
-
-def test_tat_thu_muc_tro_ly_thi_bot_doc_nhu_cach_cu(tiem, nao):  # noqa: F811
-    tiem.goi("POST", "/api/tro-ly", nguoi=tiem.ma, bat=False)
-    try:
-        x = next(x for x in tiem.goi("GET", B)["ds"] if x["ma"] == tiem.bot["ma"])
-        assert x["viec"] is None and x["mon"] == 0
-    finally:
-        tiem.goi("POST", "/api/tro-ly", nguoi=tiem.ma, bat=True)

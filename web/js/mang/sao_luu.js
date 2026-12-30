@@ -10,7 +10,7 @@ const VI = { dem: "Tự động", tay: "Bấm tay", truoc_khoi_phuc: "Trước k
 
 async function ve(goc) {
   const than = h("div", { class: "khoi" });
-  goc.append(h("p", { class: "dan" }, "Gồm trò chuyện, trí nhớ, ghi chú, tệp, việc, khoá ứng dụng. Giữ bảy ngày gần nhất, rồi mỗi tuần một bản trong 30 ngày."), than);
+  goc.append(h("p", { class: "dan" }, "Gồm trò chuyện, quy định, tài liệu, việc, khoá ứng dụng. Giữ bảy ngày gần nhất, rồi mỗi tuần một bản trong 30 ngày."), than);
   let hen;
   async function nap() {
     clearTimeout(hen);

@@ -13,9 +13,9 @@ import stat
 import threading
 import time
 import zlib
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import closing
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 from cryptography.exceptions import InvalidTag
@@ -406,9 +406,10 @@ def _truoc_khi_dung(p: Path, t: str, noi: dict[str, Path]) -> None:
                 for ma, in con.execute("SELECT ma FROM bo_nao WHERE thu_muc<>''").fetchall():
                     if ma not in noi:  # máy mới không có thư mục đó: tệp về nằm trong thư mục dữ liệu
                         con.execute("UPDATE bo_nao SET thu_muc='' WHERE ma=?", (ma,))
-            if "bat" in {h[1] for h in con.execute("PRAGMA table_info(tl_moi)")}:  # thư mục trợ lý luôn nằm trong thư mục dữ liệu của máy đang chạy
-                for nguoi, ma in con.execute("SELECT nguoi, bo_nao FROM tl_moi WHERE bat=1").fetchall():
-                    con.execute("UPDATE bo_nao SET thu_muc=? WHERE ma=?", (str(kho.goc / "tro-ly" / nguoi / "cong-viec"), ma))
+            for bang, cho in (("tl_moi", "nguoi"), ("tl_nha", "cho")):  # thư mục trợ lý luôn nằm trong thư mục dữ liệu của máy đang chạy. Bản sao lưu cũ chỉ có bảng đầu
+                if bang in co:
+                    for ten, ma in con.execute(f"SELECT {cho}, bo_nao FROM {bang} WHERE bat>0").fetchall():
+                        con.execute("UPDATE bo_nao SET thu_muc=? WHERE ma=?", (str(kho.goc / "tro-ly" / ten / "cong-viec"), ma))
         else:
             if "tg_di" in co:
                 con.execute("UPDATE tg_di SET xong=1 WHERE xong=0")

@@ -14,8 +14,12 @@ DA_DAY, TEN_DA_DAY = "dieu-da-day.md", "Điều đã dạy"  # điều người 
 
 
 def cua(b: str, bot: dict) -> str:
-    """Đường dẫn việc bot đang đọc, như `_du-an/ban-hang`. Trống là bộ não hay bot này còn theo cách cũ."""
-    return bot["dat"]["viec"] if thu_muc.cua_bo_nao(b) else ""
+    """Đường dẫn việc bot đang đọc, như `_du-an/ban-hang`. Trống là bot lập từ trước 30/12/2026, còn đọc chuyên gia, Wiki, trí nhớ."""
+    return bot["dat"]["viec"]
+
+
+def con_bot_cu(b: str) -> bool:
+    return bool(kho.mot(b, "SELECT 1 FROM bk_bot WHERE xoa=0 AND ifnull(dat ->> '$.viec', '')=''"))
 
 
 def cac(b: str) -> dict[str, str]:
@@ -28,7 +32,7 @@ def chon(b: str, viec: str) -> str:
     """Việc người vừa chọn. "moi" là việc Bán hàng, chưa có thì tạo."""
     ds = cac(b)
     if viec == "moi":
-        return next((d for d, t in ds.items() if t.lower() == "bán hàng"), "") or mang_viec.tao("Bán hàng", "trả lời khách, báo giá, nhận đơn", thu_muc.cua_bo_nao(b), b)["duong"]
+        return next((d for d, t in ds.items() if t.lower() == "bán hàng"), "") or mang_viec.tao("Bán hàng", "trả lời khách, báo giá, nhận đơn", thu_muc.nha(b), b)["duong"]
     if viec not in ds:
         raise Loi("Chọn một việc để bot đọc tài liệu và quy định ở đó.")
     return viec
@@ -222,7 +226,7 @@ def ghi_nguon(b: str, viec: str, nhan: str, duong: str) -> None:
         chu, ma = tep.doc_chu(p) if p.is_file() else (f"# {thu_muc.ten_mang(p.parent)}\n", "utf-8")
         if f"`{duong}`" in chu:
             return
-        chu_nha.cua(thu_muc.cua_bo_nao(b)).chup("thêm nguồn cho bot khách")
+        chu_nha.cua(thu_muc.nha(b)).chup("thêm nguồn cho bot khách")
         dong = chu.rstrip().splitlines()
         _, nguon, dau = thu_muc.tach_nguon(dong)
         if dau is None:
@@ -247,7 +251,7 @@ def day(b: str, viec: str, y: str, dap: str) -> None:
     p = ghi_chu.goc_tep(b) / viec / "_du-lieu" / DA_DAY
     y, dap = (" ".join(x.split()) for x in (y.replace(":", ","), dap))
     with ghi_chu.khoa_ghi[b]:
-        chu_nha.cua(thu_muc.cua_bo_nao(b)).chup("dạy bot khách một điều")
+        chu_nha.cua(thu_muc.nha(b)).chup("dạy bot khách một điều")
         chu, ma = tep.doc_chu(p) if p.is_file() else ("# Điều đã dạy lúc trả lời khách\n\n", "utf-8")
         cu = re.compile(rf"- (?:Khách hỏi )?{re.escape(y)}:", re.I)
         p.parent.mkdir(exist_ok=True)

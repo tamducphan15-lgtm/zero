@@ -47,7 +47,7 @@ def _lam(m, ten: str, ht: str = "", bam=None, **a) -> str:
 
 
 def test_chi_co_hop_chung_va_ghi_that_vao_thu_muc(m):
-    assert "Không có công cụ" in _lam(m, "Write", file_path="x.md", content="x") and "Không có công cụ" in _lam(m, "Bash", command="whoami", description="x")
+    assert "Không có công cụ" in _lam(m, "NotebookEdit", notebook_path="x.ipynb", new_source="x") and "Không có công cụ" in _lam(m, "Bash", command="whoami", description="x")
     _lam(m, "write_file", path="nháp.md", content="từ " + m.may)
     assert (m.goc / "cong-viec/nháp.md").read_text("utf-8") == "từ " + m.may
 
@@ -133,7 +133,7 @@ def test_viec_da_duyet_ma_may_dut_thi_may_sau_phai_xin_lai(thu, noi_lai):  # noq
     bo, ht = thu.goi("GET", "/api/toi")["bo_nao"][0]["ma"], thu.goi("POST", "/api/hoi-thoai")["ma"]
 
     async def lam():
-        l = luot.Luot(bo, nguoi.theo_ma(thu.ma), ht, hoi={"ma": "x", "chu": "x", "tep": "[]"})
+        l = luot.Luot(bo, nguoi.theo_ma(thu.ma), ht, "x", {"ma": "x", "chu": "x", "tep": "[]"})
         a, b = ({"den": NHA, "noi_dung": f"thư {x} dứt"} for x in "AB")
         assert (await quyen.xin_cua(l, "mcp__thu__gui_email", a))[0] == ""
         assert not any(c[0] == "mcp__thu__gui_email" and c[2] == quyen._dau("mcp__thu__gui_email", b) for c in l.da_cho)

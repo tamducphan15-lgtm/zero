@@ -149,7 +149,7 @@ def kem_cau(l) -> str:
 
 def truoc_buoc(l, ten: str, a: dict) -> None:
     """Mốc của lượt nằm ngay trước bước đầu tiên có thể đổi tệp, nên câu chỉ hỏi thì không tốn gì."""
-    if not (p := getattr(l.goc, "ma_nguon", None)) or l.thu:
+    if not (p := getattr(l.goc, "ma_nguon", None)):
         return
     with _khoa[p["hoi_thoai"]]:
         if not kho.mot(l.bo_nao, "SELECT 1 FROM ma_moc WHERE tin=?", l.goc.ma):
@@ -311,8 +311,20 @@ async def _day_sau_khi_sua(bo_nao: str, n: dict, ma: str) -> None:
 
 
 # ---------- đưa phiên Claude Code sang (câu 78) ----------
+def _cua_noi_khac(bo_nao: str):
+    """Phiên Claude Code nào không được kể ở trợ lý này: các lượt của chính Zero (mọi trợ lý đứng chung một chỗ để chạy), và kho mã mà trợ lý khác đang làm."""
+    khac = {kho.that(Path(t)) for p in kho.goc.glob("bo_nao/*/so.db") if p.parent.name != bo_nao for h in kho.doc(p.parent.name, "SELECT goc, thu_muc FROM ma_phien") for t in h.values()} | {kho.that(kho.goc)}
+
+    def bo(thu_muc: str) -> bool:
+        p = kho.that(Path(thu_muc))
+        return any(p.is_relative_to(x) for x in khac)
+    return bo
+
+
 def nhan_phien(bo_nao: str, nguoi: str, ma: str) -> dict:
     d = phien_claude.doc(ma)
+    if _cua_noi_khac(bo_nao)(d["thu_muc"]):
+        raise Loi("Không thấy phiên Claude Code này trên máy.", ma=404)
     return {"ma": tao(bo_nao, nguoi, d["thu_muc"], d["ten"], mang_sang=phien_claude.ke(d)), **{k: d[k] for k in ("ten", "thu_muc", "ke_hoach", "muc", "tep", "cuoi")}, "nho": d["nho"][:1] + d["nho"][1:][-3:]}
 
 
@@ -324,7 +336,7 @@ NHAN = {"nhan_phien_claude_code": ("Đưa phiên Claude Code sang", "")}
 
 def goi(l, ten: str, a: dict) -> str:
     if not a.get("ma"):
-        return "\n".join(f"- [{x['ma']}] {x['ten']} · {x['thu_muc']}" for x in phien_claude.danh_sach(15)) or "Máy này chưa có phiên Claude Code nào."
+        return "\n".join(f"- [{x['ma']}] {x['ten']} · {x['thu_muc']}" for x in phien_claude.danh_sach(_cua_noi_khac(l.bo_nao), 15)) or "Máy này chưa có phiên Claude Code nào."
     d = nhan_phien(l.bo_nao, l.nguoi["ma"], a["ma"])
     return f"Đã đưa sang thành một phiên ở trang Code: [mở phiên](#/code/{d['ma']}). Kể ngắn cho người dùng phiên đó đang tới đâu, rồi bảo họ mở phiên để làm tiếp.\n\n{phien_claude.ke(phien_claude.doc(a['ma']))[:12_000]}"
 
@@ -360,8 +372,8 @@ def tao_phien(thu_muc: str = can(), ten: str | None = tuy(), cay: bool | None = 
 
 
 @router.get("/claude")
-def ds_claude(n: dict = Depends(chi_chu)):
-    return phien_claude.danh_sach()
+def ds_claude(n: dict = Depends(chi_chu), b: str = Depends(bo)):
+    return phien_claude.danh_sach(_cua_noi_khac(b))
 
 
 @router.post("/claude", dependencies=[Depends(_o_may)])

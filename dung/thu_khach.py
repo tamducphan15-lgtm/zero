@@ -1,5 +1,5 @@
 """Thử thật bot soạn sẵn cho khách bằng Claude thật, kênh là máy chủ giả ở máy này: uv run python dung/thu_khach.py <cổng trống> [--anh <thư mục>] [--giu]
-Tự mở một Zero ở thư mục tạm mới, bật thư mục trợ lý, việc Bán hàng có bảng giá Excel. Khách nhắn, đợi câu để sẵn, in câu kèm nguồn, điều còn thiếu, lời nhắc, rồi bấm Gửi bằng đúng đường của nút Gửi. Xong thì tắt đúng Zero đó và xoá thư mục.
+Tự mở một Zero ở thư mục tạm mới, việc Bán hàng có bảng giá Excel. Khách nhắn, đợi câu để sẵn, in câu kèm nguồn, điều còn thiếu, lời nhắc, rồi bấm Gửi bằng đúng đường của nút Gửi. Xong thì tắt đúng Zero đó và xoá thư mục.
 Đo hai quãng: khách nhắn tới lúc có câu sẵn, và bấm Gửi tới lúc kênh nhận. Cuối cùng so sổ `canh-giu/so.jsonl` với số tin kênh đã nhận.
 --anh: chụp các trang ở hai cỡ, hai tông. --giu: để Zero mở, in mật khẩu ra tệp, tới khi có tệp `dung` trong thư mục tạm."""
 import asyncio
@@ -115,9 +115,7 @@ try:
             return None
     doi(mo_duoc)
     b = goi("POST", "/lan-dau", ten="Tâm", mat_khau=MK, ten_bo_nao="Tiệm May Lan")["bo_nao"][0]["ma"]
-    toi = goi("GET", "/toi")["nguoi"]["ma"]
-    goi("POST", "/tro-ly", nguoi=toi, bat=True)
-    NHA = THU / "du-lieu" / "tro-ly" / toi
+    NHA = THU / "du-lieu" / "tro-ly" / b
     assert goi("POST", "/mang-viec", ten="Bán hàng", khi_nao="trả lời khách, báo giá")["duong"] == VIEC
     (NHA / "cong-viec" / VIEC / "_du-lieu").mkdir(exist_ok=True)
     bang_gia(350000)

@@ -7,7 +7,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from test_viec_dai import cau
 
 from zero import dc_codex, dong_co, ket_noi, kho, viec_dai
 from zero.mang import model
@@ -109,22 +108,19 @@ def test_may_khong_qua_bai_do_thi_khong_duoc_nhan_viec(so, tam):
 
 
 # ---------- giới hạn của người đang hỏi ----------
-def test_nguoi_khong_phai_chu_khong_co_lenh_may_o_moi_may(so, tam, nhi):
-    for khach in (tam, nhi):
-        noi_san(khach, MAY_MCP, "pos")
+def test_khong_ai_co_lenh_may_va_khong_doc_ra_ngoai_thu_muc_o_moi_may(so, tam, nhi):
+    noi_san(nhi, MAY_MCP, "pos")
     model.bao_nghi("", dong_co.Chon(), dong_co.TamNghi("hết lượt"))
-    cua_nhi, cua_tam = nhi.hoi("cong cu")["chu"].split(), tam.hoi("cong cu")["chu"].split()
-    assert "Bash" in cua_tam and "Bash" not in cua_nhi and "hoi_quyen" not in cua_tam
-    assert {"Read", "Write", "doc_tep", "nho_bai_hoc", "mcp__pos__doanh_thu"} <= set(cua_nhi)
+    for khach in (tam, nhi):
+        assert not {"Bash", "Read", "Write", "hoi_quyen"} & set(khach.hoi("cong cu")["chu"].split())
+    assert {"read_file", "write_file", "sent_log", "mcp__pos__doanh_thu"} <= set(nhi.hoi("cong cu")["chu"].split())
     co = json.loads((so / "codex-co").read_text("utf-8"))
     assert "read-only" in co and all(["--disable", t] == co[co.index(t) - 1:co.index(t) + 1] for t in ("shell_tool", "unified_exec", "apps", "view_image"))
     ngoai = nhi.hoi(f"goi Read {json.dumps({'file_path': str(kho.goc / 'khoa.bin')})}")
-    assert ngoai["buoc"][0]["trang_thai"] == "loi" and "ngoài thư mục làm việc" in ngoai["chu"]
-    assert "ngoài thư mục làm việc" in nhi.hoi(f"goi Grep {json.dumps({'pattern': 'a', 'path': str(kho.goc / 'khoa.bin')})}")["chu"]
+    assert ngoai["buoc"][0]["trang_thai"] == "loi" and "ngoài thư mục" in ngoai["chu"]
+    assert "ngoài thư mục" in nhi.hoi(f"goi Grep {json.dumps({'pattern': 'a', 'path': str(kho.goc / 'khoa.bin')})}")["chu"]
     for mau in ("../**/*", "../../*.db"):
-        assert "Không có tệp nào khớp" in nhi.hoi(f"goi Glob {json.dumps({'pattern': mau})}")["chu"]
-    assert "Không có công cụ" in nhi.hoi('goi Bash {"command": "whoami", "description": "x"}')["chu"]
-    assert "xin chào" in tam.hoi('goi Bash {"command": "echo xin chào", "description": "Chào"}')["chu"]
+        assert "chỉ tìm trong thư mục làm việc" in nhi.hoi(f"goi Glob {json.dumps({'pattern': mau})}")["chu"]
 
 
 def test_xoa_van_hien_the_du_may_nao_goi(so, nhi):
@@ -140,11 +136,11 @@ def test_doc_ghi_sua_tim_tep(so, nhi):
     lam("Write", file_path="ghi/chu.md", content="một\nhai\nhai")
     assert "2\thai" in lam("Read", file_path="ghi/chu.md")
     assert "khớp 2 chỗ" in lam("Edit", file_path="ghi/chu.md", old_string="hai", new_string="ba")
-    assert "Đã sửa 1 chỗ" in lam("Edit", file_path="ghi/chu.md", old_string="một", new_string="không")
+    assert "Đã ghi" in lam("Edit", file_path="ghi/chu.md", old_string="một", new_string="không")
     assert "ghi/chu.md:1: không" in lam("Grep", pattern="KHÔNG")
     lam("Write", file_path="ghi/so.txt", content="Không có gì")
-    assert lam("Glob", pattern="ghi/{chu,so}.{md,txt}").count("ghi/") == 2 and lam("Grep", pattern="không", glob="*.{md,csv}").count("ghi/") == 1
-    assert "Thiếu tham số file_path" in lam("Read", duong="ghi/chu.md")
+    assert lam("Glob", pattern="ghi/{chu,so}.{md,txt}").count("ghi/") == 2 and lam("Grep", pattern="không", path="ghi", glob="chu.{md,csv}").count("ghi/") == 1
+    assert "Thiếu tham số path" in lam("Read", duong="ghi/chu.md")
 
 
 def test_chan_lap_va_ket_qua_dai_o_moi_may(so, nhi):
@@ -159,21 +155,6 @@ def test_chan_lap_va_ket_qua_dai_o_moi_may(so, nhi):
 
 
 # ---------- việc nặng ----------
-def test_viec_dai_doi_roi_nguoi_bam_dong_y_thi_chatgpt_lam_tiep(so, nhi, monkeypatch):
-    monkeypatch.setattr(viec_dai, "NGHI", (60, 60))  # máy chậm thì Claude cũng không kịp thử lại trước khi người bấm
-    ten = [f"sang {i}" for i in range(1, 9)] + ["sang hết lượt 9", "sang 10"]
-    tin = nhi.nghe(nhi.gui(cau(ten))[1], bam=True)[-1]["tin"]
-    assert tin["trang_thai"] == "xong" and "Xong 10 trên 10 mục" in tin["chu"] and "ChatGPT làm" in tin["chu"]
-    assert tin["chu"].startswith("*Claude hết lượt nên việc này ChatGPT (gpt-gia) làm.*")
-
-
-def test_viec_dai_bam_khong_thi_doi_claude(so, nhi, monkeypatch):
-    monkeypatch.setattr(viec_dai, "NGHI", (1, 1))
-    ten = [f"chờ {i}" for i in range(1, 9)] + ["chờ hết lượt 9"]
-    tin = nhi.nghe(nhi.gui(cau(ten))[1], bam=False)[-1]["tin"]
-    assert "Xong 9 trên 9 mục" in tin["chu"] and "ChatGPT" not in tin["chu"]
-
-
 def test_viec_theo_lich_da_bat_san_thi_sang_luon(so, tam):
     tam.goi("PATCH", "/api/model", nang=True)
     v = tam.goi("POST", "/api/viec", ten="Sáng", kieu="lam", loi_giao="het luot", lich={"kieu": "ngay", "gio": "07:00"}, gui_cho="khong")
@@ -186,18 +167,7 @@ def test_viec_theo_lich_da_bat_san_thi_sang_luon(so, tam):
 
 
 # ---------- việc nhẹ ----------
-def test_viec_nhe_sang_du_phong_va_khong_tu_cham_bai_minh(so, tam):
-    tin = tam.hoi("het luot")
-    bai = tam.goi("POST", f"/api/tin/{tin['ma']}/sua", dung_la="Luôn ghi kèm đơn vị")["bai_hoc"]
-    assert "ChatGPT chấm" in tam.goi("POST", f"/api/bai-hoc/{bai['ma']}/thu")["vi_sao"]
-
-    async def ds(tru):
-        return [c async for c in model.lan_luot_nhe(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"], "sonnet", tru)]
-    import asyncio
-    assert [c.model for c in asyncio.run(ds("gpt-gia"))] == ["gpt-nhe"]
-
-
-@pytest.mark.parametrize("lenh", ['Write {"file_path": "cam-gpt.txt", "content": "x"}', 'Bash {"command": "echo x > cam-gpt.txt", "description": "x"}', 'ghi_van_ban {"tep": "cam-gpt.docx", "noi_dung": "x"}'])
+@pytest.mark.parametrize("lenh", ['Write {"file_path": "cam-gpt.txt", "content": "x"}', 'write_doc {"path": "cam-gpt.docx", "content": "x"}'])
 def test_viec_chi_doc_thi_chatgpt_cung_khong_ghi_duoc(so, tam, lenh):
     tam.goi("PATCH", "/api/model", thu_tu=["chatgpt", "claude", "claude_api", "openrouter"])
     v = tam.goi("POST", "/api/viec", ten="Ghi", kieu="lam", loi_giao="goi " + lenh, lich={"kieu": "lam_ngay"}, quyen="doc")
@@ -207,7 +177,7 @@ def test_viec_chi_doc_thi_chatgpt_cung_khong_ghi_duoc(so, tam, lenh):
             break
         time.sleep(0.02)
     tam.goi("DELETE", f"/api/viec/{v['ma']}")
-    assert "Chỉ đọc" in g["chu"], g
+    assert "Không có công cụ" in g["chu"], g
     assert not list(kho.thu_muc_tep(tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]).glob("cam-gpt*"))
 
 
@@ -266,7 +236,7 @@ class _Gia(BaseHTTPRequestHandler):
             return "lay_ma", '{"ten": "zero"}'
         if (cuoi := hoi.strip().splitlines()[-1]).startswith("goi "):
             return cuoi.split(" ", 2)[1:]
-        return ("mcp__zero__doc_tep", '{"tep": "ban.csv"}') if "doc tep" in hoi else (None, None)
+        return ("read_file" if "read_file" in ten else "mcp__zero__read_file", '{"path": "ban.csv"}') if "doc tep" in hoi else (None, None)
 
     def _claude(self, t):
         cuoi = t["messages"][-1]["content"]

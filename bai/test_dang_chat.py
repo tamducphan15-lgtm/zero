@@ -42,7 +42,7 @@ def test_bam_ten_cuoc_o_dau_cot_la_doi_duoc_ten_esc_thi_thoi(p, tam):  # noqa: F
 def test_dau_cong_gom_moi_thu_them_vao_cau(p, tmp_path):  # noqa: F811
     cong, o = p.get_by_role("button", name="Thêm tệp"), p.locator(".soan textarea")
     cong.click()
-    for ten in ("Đính tệp hoặc ảnh", "Gọi thoại với Zero", "Gọi một chuyên gia", "Ứng dụng"):
+    for ten in ("Đính tệp hoặc ảnh", "Gọi thoại với Zero", "Ứng dụng"):
         expect(p.get_by_role("menuitem", name=ten)).to_be_visible()
     p.get_by_role("menuitem", name="Dùng lệnh").click()
     expect(p.locator(".bang-lenh li").first).to_contain_text("/ke-hoach")
@@ -112,22 +112,6 @@ def test_bang_rong_hon_khung_thi_cuon_ngang_mep_con_khuat_mo_dan(p):  # noqa: F8
     k.evaluate("e => { e.scrollLeft = 1e6; }")
     expect(k).not_to_have_class(re.compile(r"\bcon\b"))
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
-
-
-def test_hoi_chuyen_gia_thi_mat_dang_nghi_la_mat_cua_nguoi_do(p, tam, tmp_path):  # noqa: F811
-    cg = tam.goi("POST", "/api/chuyen-gia", ten="Kế toán Mây", mo_ta="Tính sổ", vai="Tính cho đúng.")["ma"]
-    p.goto(f"/#/tro-chuyen/cg.{cg}")
-    mat = p.locator(".mo-dau .mat-trung")
-    expect(mat).to_be_visible()
-    tep = tmp_path / "xong.txt"
-    p.locator(".soan textarea").fill(f"nghi {tep.as_posix()}")
-    p.keyboard.press("Enter")
-    nghi = p.locator(".tin.zero.song .tin-mat .mat-trung")
-    expect(nghi).to_be_visible()
-    zero = p.evaluate("""async () => { const { matTrung } = await import("/web/js/linh-vat/mat.js"); return matTrung(null, { co: 22, tam: "nghi" }).outerHTML; }""")
-    assert nghi.evaluate("e => e.innerHTML") not in zero
-    tep.write_text("x")
-    expect(p.locator(".zero .tin-nut")).to_be_visible(timeout=15_000)
 
 
 def test_mo_cuoc_dai_tren_dien_thoai_khong_xo(trinh_duyet, dia_chi, tam):  # noqa: F811

@@ -27,7 +27,13 @@ def ra(**d):
     print(json.dumps(d, ensure_ascii=False), flush=True)
 
 
+TRONG_HOP = {"Write": ("write_file", {"file_path": "path"}), "Read": ("read_file", {"file_path": "path"}), "Edit": ("edit_file", {"file_path": "path"}), "Glob": ("list_files", {}), "Grep": ("search_files", {})}
+
+
 def goi(ten, ts, cach="tools/call"):
+    if ten in TRONG_HOP:
+        ten, doi = TRONG_HOP[ten]
+        ts = {doi.get(k, k): v for k, v in ts.items()}
     than = json.dumps({"jsonrpc": "2.0", "id": 1, "method": cach, "params": {"name": ten, "arguments": ts} if ten else {}}).encode()
     may, _, duong = json.loads(dat["mcp_servers.zero.url"]).removeprefix("http://").partition("/")
     o = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)
@@ -53,14 +59,6 @@ if "--output-schema" in co:
     chu = json.dumps({"ket_qua": 391} if "ket_qua" in khuon["properties"] else {"dat": True, "vi_sao": "ChatGPT chấm"})
 elif "lay_ma" in vao:
     chu = "không biết" if (so / "codex-kem").exists() else goi("lay_ma", {"ten": "zero"})["content"][0]["text"]
-elif "# Các mục của phiên này\n" in vao:
-    for dong in vao.split("# Các mục của phiên này\n")[1].split("\n\n")[0].splitlines():
-        ten = dong.split("] ")[1].split(" (lần trước")[0]
-        goi("Write", {"file_path": f"{ten}.txt", "content": ten})
-        goi("xong_muc", {"muc": [{"so": int(dong[1:].split("]")[0]), "ket": "xong", "ket_qua": "ChatGPT làm"}]})
-    chu = "Hết đợt."
-elif "# Kết quả từng mục\n" in vao:
-    chu = "Báo cáo cuối. " + vao.split("# Kết quả từng mục\n")[1]
 else:
     cau = vao.rsplit("\n\n[Người hỏi đang ngồi đợi", 1)[0].strip().splitlines()[-1]  # bỏ lời nhắc gắn sau câu hỏi
     viec, _, con = cau.partition(" ")

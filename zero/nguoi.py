@@ -1,5 +1,6 @@
 """Người dùng, mật khẩu, phiên đăng nhập, bộ não của từng người."""
 import base64
+import contextlib
 import hashlib
 import hmac
 import re
@@ -39,6 +40,7 @@ def chua_co_ai() -> bool:
 
 
 def tao(ten: str, mat_khau: str, ten_bo_nao: str, la_chu: bool) -> dict:
+    from .mang import thu_muc  # nó cần tệp này
     ten = (ten or "").strip()
     if not ten:
         raise Loi("Chưa có tên.", ma=400)
@@ -53,7 +55,8 @@ def tao(ten: str, mat_khau: str, ten_bo_nao: str, la_chu: bool) -> dict:
             con.execute("INSERT INTO vai(nguoi, bo_nao, vai) VALUES(?,?,'quan_ly')", (ma, bo_nao))
     except sqlite3.IntegrityError:
         raise Loi(f"Đã có người tên {ten}.", "Chọn tên khác.", 409) from None
-    kho.thu_muc_tep(bo_nao)
+    with contextlib.suppress(Loi):  # đã vào nhật ký. Người thì đã lập xong, lần dùng đầu tiên dựng lại và nói rõ nếu vẫn hỏng
+        thu_muc.chuyen(bo_nao)
     return {"ma": ma, "ten": ten, "la_chu": la_chu, "goi": ""}
 
 

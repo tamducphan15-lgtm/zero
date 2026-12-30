@@ -5,7 +5,7 @@ import time
 import pytest
 
 from zero import kho
-from zero.mang import bang_viec, cong_su
+from zero.mang import bang_viec, chi_phi, tro_chuyen
 
 
 @pytest.fixture(scope="module")
@@ -26,29 +26,27 @@ def bao(tam, chu):
 
 
 def test_tong_khop_vet_va_tach_dung_nguon(tam, nhi, nao):
-    ke = cong_su.them(nao, "Kế toán", "Xem sổ.", "Ghi rõ kỳ.")
     ht, _ = tam.gui("noi chào")
     doi(lambda: tam.goi("GET", f"/api/hoi-thoai/{ht}")["tin"][-1]["trang_thai"] == "xong")
     tam.hoi("noi thêm", ht)
-    tam.hoi("zero nho_chuyen_gia " + json.dumps({"viec": [{"chuyen_gia": "Kế toán", "giao": "noi Lãi 5%."}]}, ensure_ascii=False))
+    tam.hoi("zero agent " + json.dumps({"description": "Tính lãi", "task": "noi Lãi 5%."}, ensure_ascii=False))
     v = tam.goi("POST", "/api/viec", ten="Bảng sáng", loi_giao="noi Không có gì mới.", kieu="lam", lich={"kieu": "ngay", "gio": "03:00"})
     tam.goi("POST", f"/api/viec/{v['ma']}/chay")
     doi(lambda: (next(x for x in tam.goi("GET", "/api/viec") if x["ma"] == v["ma"])["gan_nhat"] or {}).get("trang_thai") == "xong")
-    tam.hoi("Từ nay báo cáo gửi trước chín giờ sáng nhé, tôi cần đọc sớm.\nnhớ: " + json.dumps({"chu": "báo cáo gửi trước chín giờ sáng"}, ensure_ascii=False))
-    doi(lambda: kho.mot("", "SELECT 1 FROM cp_nen WHERE viec='Nhặt điều cần nhớ'"))
+    chi_phi.ghi_nen(nao, tro_chuyen.LOI_TEN, "claude", {"token_vao": 900, "token_ra": 12, "tien": 0.002, "model": "haiku"})
     nhi.hoi("noi việc của Nhi")
     time.sleep(0.2)
     r = tam.goi("GET", "/api/chi-phi?ngay=7")
     vet = lambda b: sum(json.loads(t["vet"]).get("tien", 0) for t in kho.doc(b, "SELECT vet FROM tin WHERE vai='zero'"))
     nen = lambda b: kho.mot("", "SELECT ifnull(sum(tien), 0) t FROM cp_nen WHERE nao=?", b)["t"]
     nao_nhi = nhi.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
-    assert r["tong"] == pytest.approx(vet(nao) + nen(nao), abs=1e-4) and r["tong"] > 0.05
+    assert r["tong"] == pytest.approx(vet(nao) + nen(nao), abs=1e-4) and r["tong"] > 0.03
     assert r["ca_may"] == pytest.approx(r["tong"] + vet(nao_nhi) + nen(nao_nhi), abs=1e-4) == pytest.approx(r["hom_nay"], abs=1e-4)
     assert sum(x["tien"] for x in r["nguon"]) == pytest.approx(r["tong"], abs=1e-4) == pytest.approx(sum(x["tien"] for x in r["ngay"]), abs=1e-4)
     assert {x["ten"] for x in r["nguon"]} == {"Trò chuyện", "Phần việc giao", "Việc theo lịch", "Việc nền"}
-    assert {"Bảng sáng", "Nhặt điều cần nhớ"} <= {x["ten"] for x in r["viec"]} and {"Zero", "Kế toán"} == {x["ten"] for x in r["chuyen_gia"]}
+    assert {"Bảng sáng", "Đặt tên cuộc trò chuyện"} <= {x["ten"] for x in r["viec"]}
     assert "Nhi" not in json.dumps({k: v for k, v in r.items() if k != "bo_nao"}, ensure_ascii=False) and len(r["ton"]) == 3
-    assert ke and nhi.goi("GET", "/api/chi-phi", ma=403)
+    assert nhi.goi("GET", "/api/chi-phi", ma=403)
 
 
 def test_tien_tra_loi_khach_nam_trong_chi_phi(tam, nao):

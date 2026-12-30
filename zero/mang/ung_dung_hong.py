@@ -15,7 +15,7 @@ SAP = timedelta(days=1)  # việc tới giờ trong chừng này thì là sắp 
 def _can(bo_nao: str, h: dict, v: dict) -> bool:
     """Việc này dùng ứng dụng này: lời giao gọi đúng tên nó, hay các lần chạy gần đây có gọi nó. Người đặt việc không được dùng ứng dụng đó thì thôi."""
     slug, n = ket_noi.slug_cua(h["ten"]), nguoi.theo_ma(v["nguoi"])
-    if not n or not ket_noi.duoc_dung(bo_nao, h, n, [v["chuyen_gia"]] if v["chuyen_gia"] else []):
+    if not n or not ket_noi.duoc_dung(bo_nao, h, n):
         return False
     return len(slug) > 3 and f"-{slug}-" in f"-{ket_noi.slug_cua(v['loi_giao'])}-" or bool(kho.mot(
         bo_nao, "SELECT 1 FROM (SELECT t.cac_buoc FROM lan_chay c JOIN tin t ON t.ma=c.tin WHERE c.viec=? ORDER BY c.rowid DESC LIMIT 50) WHERE instr(cac_buoc, ?)", v["ma"], f'"mcp__{slug}__'))

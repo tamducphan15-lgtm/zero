@@ -217,13 +217,13 @@ def test_google_mot_the_hai_cach_noi(tam, monkeypatch):
 # ---------- nhờ trong chat ----------
 @pytest.mark.parametrize("ten,co", [("Shopee", "phần mềm được hãng duyệt"), ("tiktok shop", "Pancake POS"), ("Zalo", "trang Khách"), ("nhanh.vn", "developers.nhanh.group"), ("momo", "SePay")])
 def test_nho_noi_thu_chua_noi_thang_duoc_thi_noi_that(tam, ten, co):
-    tin = tam.hoi("zero noi_ung_dung " + json.dumps({"ten": ten}))
+    tin = tam.hoi("zero noi_ung_dung " + json.dumps({"ten": ten, "viec_dang_do": ""}))
     assert co in tin["chu"] and "ung_dung" not in (tin.get("mang") or {})
 
 
 def test_nho_noi_ten_day_du_thi_ra_dung_ung_dung(tam):
     for ten, ma in (("SePay", "sepay"), ("giao hàng nhanh", "ghn"), ("GHTK", "ghtk"), ("Sapo", "sapo"), ("tiktok ads", "tiktok-ads"), ("Trello", "trello"), ("google slides", "google-trang-chieu")):
-        assert tam.hoi("zero noi_ung_dung " + json.dumps({"ten": ten}))["mang"]["ung_dung"] == [{"kho": ma}], ten
+        assert tam.hoi("zero noi_ung_dung " + json.dumps({"ten": ten, "viec_dang_do": ""}))["mang"]["ung_dung"] == [{"kho": ma}], ten
 
 
 # ---------- trên trang ----------
