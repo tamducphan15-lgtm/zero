@@ -43,7 +43,7 @@ def test_khach_chot_sau_khi_nguoi_bam_gui_cau_zero_soan_thi_co_don_va_khong_tinh
     assert c["ai"] != "nguoi" and not c["nhan_lai"]  # bấm Gửi câu Zero soạn là duyệt câu đó, bot không phải nhường
     don_ = json.loads(dat())
     k.nhan("Chốt 2 áo thun polo, mình Hoa 0912000111, 5 Hàng Bông đáp: " + json.dumps({"tra_loi": "Dạ em ghi nhận 2 áo thun polo ạ", "loai": "mua", "ho_so": {k_: don_[k_] for k_ in ("ten", "dien_thoai", "dia_chi")}, "don": {"kieu": "don", "mon": don_["mon"], "luc": "", "chot": True}}, ensure_ascii=False))
-    c = yen(k, lambda c: c["don"])
+    c = yen(k, lambda c: c["don"] and c["nhap"])
     assert don(k) == MOT and c["nhap"]["gui"].startswith("Dạ em ghi nhận")
     gui(tam, c, c["nhap"]["gui"])
     assert don(k) == MOT

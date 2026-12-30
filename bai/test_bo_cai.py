@@ -7,7 +7,7 @@ import pytest
 from playwright.sync_api import expect
 from test_trang import p, trinh_duyet  # noqa: F401
 
-from zero import dong_co, may
+from zero import cai_dat, dong_co, may
 from zero.loi import Loi
 from zero.mang import claude_vao
 
@@ -64,3 +64,21 @@ def test_man_chao_chua_co_claude_thi_co_nut_noi_va_bao_ro_dang_doi(p):  # noqa: 
     expect(o.get_by_role("link", name="Trang không tự mở thì bấm đây")).to_have_attribute("href", hoi["url"])
     hoi.update(buoc="", loi="Đăng nhập chưa xong. Bấm để thử lại.")
     expect(o.get_by_role("button", name="Thử lại")).to_be_enabled()
+
+
+@pytest.mark.skipif(not may.WIN, reason="biểu tượng kiểu Windows")
+def test_may_da_co_zero_khac_thi_dung_cong_ke_va_khong_de_bieu_tuong_cu(tmp_path, monkeypatch):
+    """Zero cũ đang tắt nên cổng trống, chỉ còn biểu tượng của nó: cài thêm Zero nữa thì vẫn không được chiếm chỗ."""
+    bt, cu, moi = tmp_path / "man-hinh", tmp_path / "cu", tmp_path / "moi"
+    for d in (bt, cu, moi):
+        d.mkdir()
+    monkeypatch.setenv("ZERO_BIEU_TUONG", str(bt))
+    monkeypatch.setattr(may, "CONG", 47801)
+    monkeypatch.setattr(may, "MA", cu)
+    assert cai_dat.chon_cong() == 47801 and [t.name for t in cai_dat.dat_bieu_tuong()] == ["Zero.lnk"]
+    monkeypatch.setattr(may, "MA", moi)
+    assert cai_dat.chon_cong() == 47802 and [t.name for t in cai_dat.dat_bieu_tuong()] == ["Zero 2.lnk"]
+    assert Path(may.dich_loi_tat(bt / "Zero.lnk")).parent == cu and Path(may.dich_loi_tat(bt / "Zero 2.lnk")).parent == moi
+    assert cai_dat.chon_cong() == 47802, "cài lại thì giữ cổng đã chọn"
+    monkeypatch.setattr(may, "MA", cu)
+    assert cai_dat.chon_cong() == 47801, "Zero cũ cài lại thì vẫn là Zero"

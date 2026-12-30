@@ -50,6 +50,21 @@ def cho_du_lieu() -> str:
     return str(Path(os.environ.get("LOCALAPPDATA", nha)) / "Zero" / "du-lieu" if WIN else nha / "Library/Application Support/Zero" if MAC else Path(os.environ.get("XDG_DATA_HOME", nha / ".local/share")) / "zero")
 
 
+CONG = 7801
+
+
+def cong() -> int:
+    """Cổng của Zero này. Máy đã có một Zero khác thì bộ cài chọn cổng kế, ghi vào `cho-cong.txt` cạnh mã."""
+    with contextlib.suppress(OSError, ValueError):
+        return int((MA / "cho-cong.txt").read_text("utf-8-sig"))
+    return CONG
+
+
+def ten() -> str:
+    """Tên biểu tượng của Zero này: "Zero", hay "Zero 2" khi là Zero thứ hai trên máy."""
+    return "Zero" if (c := cong()) == CONG else f"Zero {c - CONG + 1}"
+
+
 # ---------- chương trình ----------
 def khoa_mot(goc: Path):
     """Giữ chỗ cho một thư mục dữ liệu, cả máy chỉ một nơi giữ được. Chết kiểu gì máy cũng tự nhả. Trống là đã có người giữ."""
@@ -322,12 +337,16 @@ def nghe_tat(khi_tat) -> None:
         signal.signal(s, lambda *_, vi=vi: khi_tat(vi, vi.startswith("máy")))
 
 
+def _ma_ten() -> str:
+    return ten().lower().replace(" ", "")
+
+
 def _tep_mo_cung() -> Path:
     if thu := os.environ.get("ZERO_KHOI_DONG"):
-        return Path(thu) / ("Zero.lnk" if WIN else "zero.plist" if MAC else "zero.desktop")
+        return Path(thu) / (f"{ten()}.lnk" if WIN else f"{_ma_ten()}.plist" if MAC else f"{_ma_ten()}.desktop")
     if WIN:
-        return Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup/Zero.lnk"
-    return Path.home() / ("Library/LaunchAgents/com.zero.trolyai.plist" if MAC else ".config/autostart/zero.desktop")
+        return Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup" / f"{ten()}.lnk"
+    return Path.home() / (f"Library/LaunchAgents/com.{_ma_ten()}.trolyai.plist" if MAC else f".config/autostart/{_ma_ten()}.desktop")
 
 
 _DUYET = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder"  # nơi Task Manager ghi việc người dùng tắt một lối tắt
@@ -337,7 +356,7 @@ def _bi_tat_o_windows() -> bool:
     import winreg
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _DUYET) as k:
-            return bool(winreg.QueryValueEx(k, "Zero.lnk")[0][0] & 1)
+            return bool(winreg.QueryValueEx(k, f"{ten()}.lnk")[0][0] & 1)
     except (OSError, IndexError, TypeError):
         return False
 
@@ -354,16 +373,16 @@ def dat_mo_cung(bat: bool, cong: int, goc: Path) -> None:
     tep.parent.mkdir(parents=True, exist_ok=True)
     if MAC:
         import plistlib
-        tep.write_bytes(plistlib.dumps({"Label": "com.zero.trolyai", "ProgramArguments": ["/bin/sh", str(MA / TEP_MO), *tham], "RunAtLoad": True, "WorkingDirectory": str(MA), "EnvironmentVariables": {"PATH": os.environ.get("PATH", "")}}))
+        tep.write_bytes(plistlib.dumps({"Label": f"com.{_ma_ten()}.trolyai", "ProgramArguments": ["/bin/sh", str(MA / TEP_MO), *tham], "RunAtLoad": True, "WorkingDirectory": str(MA), "EnvironmentVariables": {"PATH": os.environ.get("PATH", "")}}))
     elif not WIN:
         nhay = lambda x: '"' + x.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$").replace("`", "\\`").replace("%", "%%") + '"'  # noqa: E731
-        tep.write_text("[Desktop Entry]\nType=Application\nName=Zero\nExec=" + " ".join(["/bin/sh", nhay(str(MA / TEP_MO)), *map(nhay, tham)]) + f"\nPath={MA}\nTerminal=false\n", "utf-8")
+        tep.write_text("[Desktop Entry]\nType=Application\nName=" + ten() + "\nExec=" + " ".join(["/bin/sh", nhay(str(MA / TEP_MO)), *map(nhay, tham)]) + f"\nPath={MA}\nTerminal=false\n", "utf-8")
     else:
         loi_tat(tep, tham, 7)
         if not os.environ.get("ZERO_KHOI_DONG"):
             import winreg
             with contextlib.suppress(OSError), winreg.OpenKey(winreg.HKEY_CURRENT_USER, _DUYET, 0, winreg.KEY_SET_VALUE) as k:
-                winreg.DeleteValue(k, "Zero.lnk")  # từng bị tắt ở Task Manager thì lần bật này phải có tác dụng
+                winreg.DeleteValue(k, f"{ten()}.lnk")  # từng bị tắt ở Task Manager thì lần bật này phải có tác dụng
 
 
 def loi_tat(tep: Path, tham: list[str], cua_so: int = 1) -> None:
@@ -381,5 +400,18 @@ def loi_tat(tep: Path, tham: list[str], cua_so: int = 1) -> None:
         if (hinh := MA / "web/anh/zero.ico").exists():
             t.SetIconLocation(str(hinh), 0)
         t.QueryInterface(pythoncom.IID_IPersistFile).Save(str(tep), 0)
+    finally:
+        pythoncom.CoUninitialize()
+
+
+def dich_loi_tat(tep: Path) -> str:
+    """Lối tắt này mở chương trình nào."""
+    import pythoncom
+    from win32com.shell import shell
+    pythoncom.CoInitialize()
+    try:
+        t = pythoncom.CoCreateInstance(shell.CLSID_ShellLink, None, pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink)
+        t.QueryInterface(pythoncom.IID_IPersistFile).Load(str(tep))
+        return t.GetPath(shell.SLGP_RAWPATH)[0]
     finally:
         pythoncom.CoUninitialize()

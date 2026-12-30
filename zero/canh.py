@@ -25,7 +25,7 @@ KHOANG = 600  # tắt quá len(CHO) lần trong chừng này giây thì thôi
 def lua_chon() -> argparse.ArgumentParser:
     d = argparse.ArgumentParser(prog="zero", add_help=False)
     d.add_argument("--goc", default=he_may.cho_du_lieu(), help="thư mục dữ liệu")
-    d.add_argument("--cong", type=int, default=7801)
+    d.add_argument("--cong", type=int, default=he_may.cong())
     d.add_argument("--khong-mo", action="store_true", help="không tự mở trình duyệt")
     return d
 

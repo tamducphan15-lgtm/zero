@@ -13,13 +13,13 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import NamedTuple
 
-from . import bao, cach_lam, cong_ung_dung, dich_nghi, dong_co, gan_harness, hoc, hoi_thoai, ket_noi, kho, khoa, kiem_khach, loi_dan, mang, nhat_ky, quyen, sinh_tep, soat, telegram, theo_lich, tien_bo, tra_truoc, vet, viec_dai, vong
+from . import bao, cach_lam, cong_ung_dung, dich_nghi, dong_co, gan_harness, hoc, hoi_thoai, ket_noi, kho, khoa, kiem_khach, loi_dan, mang, may, nhat_ky, quyen, sinh_tep, soat, telegram, theo_lich, tien_bo, tra_truoc, vet, viec_dai, vong
 from .loi import Loi
 from .mang import cong_su, the_gui, thu_muc
 from .nguoi import co_may
 from .xung_ho import anh
 
-cong = 7801
+cong = may.cong()
 dang_chay: dict[str, "Luot"] = {}
 vua_xong: OrderedDict[str, "Luot"] = OrderedDict()
 _the_cho: dict[str, asyncio.Future] = {}

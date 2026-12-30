@@ -4,11 +4,11 @@ from urllib.parse import urlparse
 
 from fastapi import Body, Depends, Request
 
-from . import mang, nguoi
+from . import mang, may, nguoi
 from .loi import Loi
 from .xung_ho import Anh
 
-BANH = "zero_phien"
+BANH = "zero_phien" if may.cong() == may.CONG else f"zero_phien_{may.cong()}"  # trình duyệt không phân biệt cổng: hai Zero chung một tên là vào bên này thì văng bên kia
 MAY_NAY = {"127.0.0.1", "localhost", "[::1]"}
 
 
