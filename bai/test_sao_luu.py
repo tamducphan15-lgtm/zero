@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from zero import kho, luu, nguoi
-from zero.mang import bang_viec, bo_nao, sao_luu
+from zero.mang import bang_viec, sao_luu, tro_ly
 
 
 @pytest.fixture(scope="module")
@@ -138,11 +138,11 @@ def test_chuong_trinh_khac_dang_giu_so_thi_chua_doi_gi(tam, nao, du_lieu, monkey
 
 
 def test_lay_lai_bo_nao_da_xoa_han(tam, nao):
-    ma = tam.goi("POST", "/api/bo-nao", ten="Thử nghiệm")["ma"]
+    ma = tam.goi("POST", "/api/tro-ly", ten="Thử nghiệm")["ma"]
     (kho.thu_muc_tep(ma) / "a.txt").write_text("còn đây", "utf-8")
     ban = luu.chup("tay")["ten"]
     kho.ghi("", "UPDATE bo_nao SET xoa_luc='2026-01-01' WHERE ma=?", ma)
-    bo_nao.bo_han()  # quá 30 ngày trong thùng rác
+    tro_ly.bo_han()  # quá 30 ngày trong thùng rác
     assert not (kho.goc / "bo_nao" / ma).exists()
     phuc(tam, ban, bo_nao=ma)
     assert ma in {b["ma"] for b in tam.goi("GET", "/api/toi")["bo_nao"]} and (kho.thu_muc_tep(ma) / "a.txt").read_text("utf-8") == "còn đây"

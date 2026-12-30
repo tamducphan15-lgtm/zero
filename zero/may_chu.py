@@ -14,7 +14,7 @@ from . import bao, dong_co, hoi_thoai, ket_noi, kho, khoi_dong, luot, nguoi, nha
 from . import mang
 from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, tu_may_nay, tuy, tu_may_nay
 from .loi import Loi
-from .mang import bo_nao as cac_nao
+from .mang import tro_ly
 from .mang.cong_su import la_quan_ly, quan
 
 WEB = trang_tinh.WEB
@@ -41,7 +41,7 @@ async def tinh_trang_claude() -> dict | None:
 
 
 async def _toi(n: dict) -> dict:
-    return {"nguoi": {"ma": n["ma"], "ten": n["ten"], "la_chu": bool(n["la_chu"]), "goi": n["goi"]}, "bo_nao": [{**b, "quan_ly": la_quan_ly(b["ma"], n), "co_khach": bool(kho.mot(b["ma"], "SELECT 1 FROM kh_kenh WHERE xoa=0"))} for b in nguoi.bo_nao_cua(n["ma"])],
+    return {"nguoi": {"ma": n["ma"], "ten": n["ten"], "la_chu": bool(n["la_chu"]), "goi": n["goi"]}, "bo_nao": [{**b, "quan_ly": la_quan_ly(b["ma"], n), "co_khach": bool(kho.mot(b["ma"], "SELECT 1 FROM kh_kenh WHERE xoa=0")), "ai": [x["ten"] for x in kho.doc("", "SELECT n.ten FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=? ORDER BY n.luc, n.rowid", b["ma"])]} for b in nguoi.bo_nao_cua(n["ma"])],
             "claude": await tinh_trang_claude()}
 
 
@@ -173,12 +173,12 @@ def ds_nguoi(n: dict = Depends(chi_chu)):
 
 @app.post("/api/nguoi")
 def them_nguoi(ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None = tuy(), dung_chung: str | None = tuy(), n: dict = Depends(chi_chu)):
-    """dung_chung: mã bộ não cho người này vào chung, mở Zero là vào đó trước."""
+    """dung_chung: mã trợ lý cho người này vào chung, mở Zero là vào đó trước."""
     if dung_chung:
-        cac_nao._lay(dung_chung)  # bộ não không có thì báo trước khi lập người
+        tro_ly.lay(dung_chung)  # trợ lý không có thì báo trước khi lập người
     ma = nguoi.tao(ten, mat_khau, ten_bo_nao, False)["ma"]
     if dung_chung:
-        cac_nao.cho_vao_truoc(dung_chung, ma)
+        tro_ly.cho_vao_truoc(dung_chung, ma)
     return next(x for x in nguoi.danh_sach() if x["ma"] == ma)
 
 

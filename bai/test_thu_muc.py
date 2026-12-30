@@ -145,7 +145,7 @@ def test_lenh_may_cho_bam_cua_ban_truoc_thi_het_han(cu):
 def test_ai_chung_mot_tro_ly_thi_chung_thu_muc_va_so_ghi_ten_nguoi_nho(cu, tam, vao):
     ten = f"Vy {kho.ma_moi()}"
     ma = tam.goi("POST", "/api/nguoi", ten=ten, mat_khau="mat khau")["ma"]
-    tam.goi("POST", f"/api/bo-nao/{cu.bo}/nguoi", nguoi=ma, vao=True)
+    tam.goi("POST", f"/api/tro-ly/{cu.bo}/nguoi", nguoi=ma, vao=True)
     vy = vao(ten)
     vy.http.headers["X-Bo-Nao"] = cu.bo
     cu.hoi("goi Write " + json.dumps({"file_path": "chung.md", "content": "Mở cửa 8 giờ"}))
@@ -162,7 +162,7 @@ def test_ai_chung_mot_tro_ly_thi_chung_thu_muc_va_so_ghi_ten_nguoi_nho(cu, tam, 
 def test_mot_nguoi_nhieu_tro_ly_thi_tro_ly_nay_khong_thay_gi_cua_tro_ly_kia(tam):
     """Tệp, quy định, trò chuyện cũ, ứng dụng, sổ gửi: mỗi trợ lý một thư mục, một sổ."""
     nha = tam.goi("GET", "/api/toi")["bo_nao"][0]["ma"]
-    kia = tam.goi("POST", "/api/bo-nao", ten=f"Tiệm {kho.ma_moi()}")["ma"]
+    kia = tam.goi("POST", "/api/tro-ly", ten=f"Tiệm {kho.ma_moi()}")["ma"]
     assert thu_muc.nha(nha) != thu_muc.nha(kia)
     (thu_muc.nha(nha) / "cong-viec/lương.csv").write_text("Mai,12000000", "utf-8")
     (thu_muc.nha(nha) / "cong-viec/QUY-DINH.md").write_text("# Quy định\n\n- Két ở số 7 hẻm Mận.\n", "utf-8")
@@ -203,8 +203,8 @@ def _dien(o: dict, chu: str):
 
 def test_khong_cong_cu_nao_cua_model_doc_duoc_tro_ly_khac(tam, tmp_path):
     """Quét mọi công cụ mà lượt của Chủ được đưa: ô nào cũng thử điền chỗ của trợ lý kia, không ô nào ra được chữ kín, và bên kia không đổi gì."""
-    kin = tam.goi("POST", "/api/bo-nao", ten=f"Kín {kho.ma_moi()}")["ma"]
-    day = tam.goi("POST", "/api/bo-nao", ten=f"Đây {kho.ma_moi()}")["ma"]
+    kin = tam.goi("POST", "/api/tro-ly", ten=f"Kín {kho.ma_moi()}")["ma"]
+    day = tam.goi("POST", "/api/tro-ly", ten=f"Đây {kho.ma_moi()}")["ma"]
     dau, ma_kin = f"hoamai{kho.ma_moi()}", {"X-Bo-Nao": kin}
     tep = thu_muc.nha(kin) / "cong-viec/_du-lieu/két.md"
     tep.parent.mkdir(exist_ok=True)
@@ -248,7 +248,7 @@ def test_khong_cong_cu_nao_cua_model_doc_duoc_tro_ly_khac(tam, tmp_path):
 @pytest.fixture
 def phien(tam):
     """Một lượt ở trang Code của trợ lý này, và tệp kín của trợ lý kia."""
-    kin, day = (tam.goi("POST", "/api/bo-nao", ten=f"{t} {kho.ma_moi()}")["ma"] for t in ("Kín", "Đây"))
+    kin, day = (tam.goi("POST", "/api/tro-ly", ten=f"{t} {kho.ma_moi()}")["ma"] for t in ("Kín", "Đây"))
 
     async def lap():
         return luot.Luot(day, nguoi.theo_ma(tam.goi("GET", "/api/toi")["nguoi"]["ma"]), "", kho.ma_moi(), {"ma": "x", "chu": "thử", "luc": kho.bay_gio(), "vet": "{}"})

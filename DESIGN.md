@@ -205,11 +205,12 @@ Chữ có chân không đậm quá 500 ở tiêu đề. Số luôn đứng thẳ
 
 **Thanh bên** rộng 288px (kéo được 240 tới 360, thu còn 52px chỉ hình), từ trên xuống:
 1. Logo rồi chữ Zero, nút thu. Logo là quả trứng cũng là số 0, đường nứt lúc nở là chữ Z: `web/bieu-tuong.svg`, mọi cỡ vẽ lại bằng `dung/ve_logo.py`. Đứng một mình trên nền trong suốt, không khung, không viền; chỉ ảnh cho iPhone và Android mới phủ màu kín ô vuông. Mặt trứng có mắt miệng là linh vật, không phải logo.
-2. **Cuộc mới** (dòng cam duy nhất), rồi Tìm (Ctrl K).
-3. Các trang: Trò chuyện (mở danh sách mọi cuộc), Việc, Của tôi, Khách, Chuyên gia (Team và Văn phòng là thẻ của trang này); rồi hai dòng gập Bộ não và Năng lực, mỗi lúc một nhóm mở. Nhóm tự mở theo trang đang xem thì về Trò chuyện là gập lại, nhường chỗ cho Gần đây; nhóm người ta tự bấm mở thì nhớ.
+   Ngay dưới là **chỗ đổi trợ lý** (`doi-tro-ly.js`): hình, tên, ai dùng, tổng việc đang chờ ở trợ lý khác. Một trợ lý thì chỉ có hình và tên. Bấm mở danh sách, mỗi dòng một trợ lý kèm số việc đang chờ mình, cuối là Tạo trợ lý. Trợ lý trả lời khách mang nhãn "Trả lời khách" ở đây và trên ô soạn.
+2. **Cuộc mới** (dòng cam duy nhất; ở trợ lý khách là "Dặn trợ lý này"), rồi Tìm (Ctrl K).
+3. Các trang, theo loại trợ lý (`HANG` ở `cho-dung.js`). Trong nhà: Trò chuyện, Việc, Tài liệu, Đã gửi. Trả lời khách: Khách, Đơn, Tài liệu, Đã gửi. Trang còn lại nằm trong Cài đặt, hay tìm tới thì tự lên thanh bên.
 4. **Dự án**: một dòng gập kèm số, mặc định gập, nhớ trạng thái; dấu cộng hiện khi rê.
 5. **Gần đây**: chỉ tên, cuộc ghim đứng đầu với hình ghim nhỏ, rồi Xem tất cả. Có mặt ở mọi trang. Mục 3 tới 5 cuộn chung một dòng. Lúc mọi nhóm đều gập phải thấy trọn ít nhất 8 cuộc ở 1536x776, 9 ở 1280x800, 7 ở 1366x768, 5 ở 1280x600 (có bài kiểm): thêm gì vào thanh bên thì phải bớt thứ khác. Cửa sổ thấp dưới 700px thì dòng khít lại còn 28px.
-6. Đáy, đứng yên: thẻ người dùng, chuông (có tin chưa đọc thì một chấm 8px ở góc hình, con số nằm trong lời rê và trong bảng). Bấm thẻ mở thực đơn: bộ não, Model, Máy này, Cài đặt, Tài khoản, tông màu, Đăng xuất.
+6. Đáy, đứng yên: thẻ người dùng, chuông (có tin chưa đọc thì một chấm 8px ở góc hình, con số nằm trong lời rê và trong bảng). Bấm thẻ mở thực đơn: Đổi linh vật, Cài đặt, tông màu, Đăng xuất.
 
 Con số "cần anh" là số cam ở mục Việc (bấm là tới đúng danh sách đó) và trên Bàn sáng nay. Lời báo nổi đứng giữa đáy phần trang, một dòng; trang có ô soạn ở đáy thì ngay trên ô soạn.
 

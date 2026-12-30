@@ -2,7 +2,7 @@
 import pytest
 from playwright.sync_api import expect
 from test_khung_nhin import trang_cua
-from test_trang import p, trinh_duyet  # noqa: F401
+from test_trang import doi_tro_ly, p, trinh_duyet  # noqa: F401
 
 LUI = "() => new Promise((s) => { history.back(); setTimeout(s, 250); })"
 MO_HOP = "async (ten) => { const { hop } = await import('/web/js/dom.js'); window['hop' + ten] = hop(ten, 'Chữ trong hộp'); }"
@@ -210,18 +210,17 @@ def test_dien_thoai_chon_o_bang_doi_dia_chi_thi_trang_giu_dieu_vua_chon(dt):
     assert dt.evaluate("location.hash") == "#/cua-toi"
 
 
-def test_dien_thoai_doi_bo_nao_thi_ve_man_chao_cua_bo_nao_moi(dt, tam):
-    nao = tam.goi("POST", "/api/bo-nao", ten="Sổ lùi")
-    ma = nao.get("ma") or next(b["ma"] for b in tam.goi("GET", "/api/bo-nao")["ds"] if b["ten"] == "Sổ lùi")
+def test_dien_thoai_doi_tro_ly_thi_ve_man_chao_cua_tro_ly_moi(dt, tam):
+    nao = tam.goi("POST", "/api/tro-ly", ten="Sổ lùi")
+    ma = nao.get("ma") or next(b["ma"] for b in tam.goi("GET", "/api/tro-ly")["ds"] if b["ten"] == "Sổ lùi")
     ht = tam.gui("Chào")[0]
     dt.goto(f"/#/tro-chuyen/{ht}")
     dt.reload()
     expect(dt.locator(".tin").first).to_be_visible()
     dt.get_by_role("button", name="Mở danh sách").tap()
-    dt.locator(".nut-nguoi").tap()
-    dt.locator(".mn-nao").get_by_role("button", name="Sổ lùi").tap()
-    expect(dt.locator(".ten-nao")).to_have_text("Sổ lùi")
+    doi_tro_ly(dt, "Sổ lùi")
+    expect(dt.locator(".nut-tl strong")).to_have_text("Sổ lùi")
     dt.wait_for_timeout(300)
     assert dt.evaluate("location.hash") == "#/tro-chuyen" and not dt.evaluate("document.body.classList.contains('mo-ngan')")
     expect(dt.locator(".chat.man-chao")).to_be_visible()
-    tam.goi("DELETE", f"/api/bo-nao/{ma}")
+    tam.goi("DELETE", f"/api/tro-ly/{ma}")

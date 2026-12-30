@@ -251,14 +251,14 @@ def test_cau_sau_noi_gia_tu_thang_toi_thi_the_hom_nay_van_con(tam, tiem):
 
 def test_nguoi_khong_quan_thi_khong_thay_the(tam, nhi, nao, tiem):
     ma = kho.mot("", "SELECT ma FROM nguoi WHERE ten='Nhi'")["ma"]
-    tam.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma, vao=True)
+    tam.goi("POST", f"/api/tro-ly/{nao}/nguoi", nguoi=ma, vao=True)
     try:
         tin, _ = _noi(tam, "Muối Mây cỡ vừa lên 42 nghìn")
         dau = {"x-bo-nao": nao}
         assert not nhi.http.get(f"{G}?tin={tin}", headers=dau).json()["cho"]
         assert nhi.http.post(G, json={"tin": tin, "cho": ["x"]}, headers=dau).status_code == 403
     finally:
-        tam.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma, vao=False)
+        tam.goi("POST", f"/api/tro-ly/{nao}/nguoi", nguoi=ma, vao=False)
 
 
 def test_doi_gia_xong_thi_cau_da_noi_voi_khach_cu_khong_con_lam_mau(tam, nao, tiem):

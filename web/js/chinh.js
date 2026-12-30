@@ -13,8 +13,10 @@ import { trangCaiDat, trangNguoi, trangKhoi, dangXuat } from "./cai-dat.js";
 import { gop, napMang } from "./mang.js";
 import { timNhanh } from "./tim-nhanh.js";
 import { goiDung } from "./xung-ho.js";
-import { xepCho, trangTatCa, laGhim, moTuTim, TA_CAI_DAT } from "./cho-dung.js";
+import { xepCho, trangTatCa, laGhim, moTuTim, TA_CAI_DAT, HANG } from "./cho-dung.js";
 import { lopMo, lopDong, lopYen } from "./nac.js";
+import { taoChoDoi, troLyDang } from "./doi-tro-ly.js";
+import { taoTroLy } from "./tao-tro-ly.js";
 
 const CO_SAN = [
   { ma: "viec", ten: "Việc", tenThe: "Mọi việc", ta: "Việc Zero làm thay anh chị: làm ngay, tới giờ, lặp lại, hay khi có chuyện xảy ra.", cach: ["Bấm Giao việc, gõ việc cần làm. Zero làm nền, xong báo ở chuông. Câu có giờ như \"7 giờ tối mỗi ngày\" thì Zero mời đặt lịch.", "Muốn có giờ thì bấm Đặt theo giờ: một lần, mỗi ngày, mỗi tuần.", "Nhắc một câu cũng được, như \"15 phút nữa nhắc tôi gọi lại cho kho\"."], bt: "viec", nhom: "lam", thu: 1, taCaCon: true, ve: trangViec },
@@ -52,8 +54,9 @@ const hienCua = (lanDau) => { document.querySelectorAll("dialog").forEach((d) =>
 // Đợi phông chữ về rồi mới dựng trang: dựng bằng phông của máy trước thì lúc đổi phông mọi hàng xê dịch. Chậm quá thì thôi đợi
 const chuVe = Promise.all(["400 16px 'Be Vietnam Pro'", "500 16px 'Be Vietnam Pro'", "600 16px 'Be Vietnam Pro'", "500 28px 'Source Serif 4'"].map((d) => document.fonts.load(d, "aạưđ"))).catch(() => {});
 
+const choCu = new Map(); // trợ lý → địa chỉ đang xem lúc rời đi, để quay lại đúng chỗ, còn nguyên chữ gõ dở
 async function vao(toi) {
-  phien.toi = toi;
+  phien.toi = toi; choCu.clear();
   await Promise.all([napMang(), Promise.race([chuVe, new Promise((r) => setTimeout(r, 800))])]);
   const cu = localStorage.getItem("zero.bo_nao");
   phien.boNao = String((toi.bo_nao.find((b) => String(b.ma) === cu) || toi.bo_nao[0])?.ma ?? "");
@@ -78,10 +81,12 @@ function dungKhung() {
   const ghim = h("div", { class: "cac-muc" }), khoCd = h("div", { hidden: true });
   veGhim = () => { const [ngoai, trong] = [true, false].map((co) => cua("cd").filter((m) => laGhim(m.dataset.trang) === co)); ghim.replaceChildren(...ngoai); khoCd.replaceChildren(...trong); };
   veGhim();
-  const cacMuc = h("nav", { class: "cac-muc", "aria-label": "Các trang" }, cua("lam"), ghim, khoCd);
-  // Khách chỉ có chỗ ở thanh bên khi đã nối một kênh, hay đang mở trang đó
-  const mucKhach = muc[MUC.findIndex((m) => m.ma === "khach")];
-  if (mucKhach) mucKhach.hidden = !phien.toi.bo_nao.find((b) => String(b.ma) === phien.boNao)?.co_khach;
+  // Hàng trang theo loại trợ lý (HANG). Khách ở trợ lý trong nhà chỉ có chỗ khi đã nối một kênh, Việc ở trợ lý khách chỉ khi có việc cần bấm, hay đang mở trang đó
+  const troLy = troLyDang(), laKhach = troLy.loai === "khach", mucMa = (ma) => muc[MUC.findIndex((m) => m.ma === ma)];
+  const mucDon = laKhach && h("a", { class: "muc", href: "#/khach/don", title: "Đơn", "data-trang": "don" }, bieu("viec", 18), h("span", {}, "Đơn"));
+  const hang = HANG[troLy.loai].map((ma) => (ma === "don" ? mucDon : mucMa(ma))).filter(Boolean), mucPhu = mucMa(laKhach ? "viec" : "khach");
+  const cacMuc = h("nav", { class: "cac-muc", "aria-label": "Các trang" }, hang, cua("lam").filter((m) => !hang.includes(m)), ghim, khoCd);
+  if (mucPhu) mucPhu.hidden = laKhach || !troLy.co_khach;
   // Người ta bấm thu thì nhớ. Trang ba cột trên màn vừa thì khung tự thu cho đủ chỗ, rời trang đó lại như cũ, cả hai lần đều trượt như lúc bấm nút
   const thu = () => { const t = document.body.classList.toggle("thu-ben"); localStorage.setItem("zero.thu_ben", t ? "1" : ""); };
   const datThu = (ma) => {
@@ -90,29 +95,31 @@ function dungKhung() {
   };
 
   // Việc cần người bấm: con số cam ở mục Việc, bấm là tới đúng danh sách đó. noi: câu đủ cho lời rê và trình đọc màn hình
-  const mucViec = muc[MUC.findIndex((m) => m.ma === "viec")], demViec = (can, noi) => {
+  const mucViec = mucMa("viec"), demViec = (can, noi, noiKhac) => {
+    choDoi.datSo({ ...noiKhac, [phien.boNao]: can }); coMoi();
     const ten = ["Việc", noi].filter(Boolean).join(": ");
     if (mucViec.title === ten) return;
     mucViec.href = can ? "#/viec/can" : "#/viec"; mucViec.title = ten; mucViec.setAttribute("aria-label", ten);
     can ? mucViec.setAttribute("data-moi", can) : mucViec.removeAttribute("data-moi");
+    if (laKhach) mucViec.hidden = !can && !mucViec.hasAttribute("aria-current");
   };
 
-  const mucCd = muc[MUC.findIndex((m) => m.ma === LA_CD)];
-  // Thẻ người dùng ở đáy: bấm mở thực đơn đổi bộ não, các trang của máy, tông, đăng xuất
-  const { nguoi } = phien.toi, tenNao = h("small", { class: "ten-nao" }), dsNao = h("div", { class: "mn-nao", role: "group", "aria-label": "Bộ não đang mở" });
+  const mucCd = mucMa(LA_CD), choDoi = taoChoDoi();
+  // Thẻ người dùng ở đáy: bấm mở thực đơn các trang của máy, tông, đăng xuất
+  const { nguoi } = phien.toi;
   const TONG = [["sang", "Sáng"], ["toi", "Tối"], ["may", "Tự động"]], tongDang = () => localStorage.getItem("zero.tong") || "may";
   const chonTong = h("div", { class: "chon-tong mn-tong", role: "radiogroup", "aria-label": "Tông màu" }, TONG.map(([ma, ten]) => h("label", {}, h("input", { type: "radio", name: "tong-nhanh", value: ma, onchange: () => window.datTong(ma) }), h("span", {}, ten))));
-  const menu = h("div", { class: "menu-nguoi", id: "menu-nguoi", popover: "auto", role: "dialog", "aria-label": "Bộ não, máy và tài khoản", onclick: (e) => { if (e.target.closest("a, .mn-ra, .mn-nao button")) menu.hidePopover(); } },
-    dsNao, h("nav", { class: "mn-trang", "aria-label": "Hệ thống" }, h("a", { class: "muc", href: "#/cai-dat/linh-vat" }, matTrung(null, { co: 18, tam: "ranh", caAnh: true }), h("span", {}, "Đổi linh vật")), mucCd), chonTong, h("button", { type: "button", class: "muc mn-ra", onclick: dangXuat }, bieu("ra", 18), h("span", {}, "Đăng xuất")));
-  const nutNguoi = h("button", { type: "button", class: "nut-nguoi", title: nguoi.ten + ": đổi bộ não, cài đặt, đăng xuất", popovertarget: "menu-nguoi", "aria-haspopup": "dialog", "aria-expanded": "false" },
-    matTrung(null, { co: 30, tam: "ranh", caAnh: true }), h("span", { class: "ng-chu" }, h("strong", {}, nguoi.ten), tenNao), bieu("mui_len", 16));
+  const menu = h("div", { class: "menu-nguoi", id: "menu-nguoi", popover: "auto", role: "dialog", "aria-label": "Máy và tài khoản", onclick: (e) => { if (e.target.closest("a, .mn-ra")) menu.hidePopover(); } },
+    h("nav", { class: "mn-trang", "aria-label": "Hệ thống" }, h("a", { class: "muc", href: "#/cai-dat/linh-vat" }, matTrung(null, { co: 18, tam: "ranh", caAnh: true }), h("span", {}, "Đổi linh vật")), mucCd), chonTong, h("button", { type: "button", class: "muc mn-ra", onclick: dangXuat }, bieu("ra", 18), h("span", {}, "Đăng xuất")));
+  const nutNguoi = h("button", { type: "button", class: "nut-nguoi", title: nguoi.ten + ": cài đặt, đăng xuất", "aria-label": "Tài khoản " + nguoi.ten, popovertarget: "menu-nguoi", "aria-haspopup": "dialog", "aria-expanded": "false" },
+    matTrung(null, { co: 30, tam: "ranh", caAnh: true }), h("span", { class: "ng-chu" }, h("strong", {}, nguoi.ten), h("small", {}, "Tài khoản và cài đặt")), bieu("mui_len", 16));
   menu.addEventListener("toggle", (e) => { const mo = e.newState === "open", dau = mo && menu.querySelector("button, a"); nutNguoi.setAttribute("aria-expanded", String(mo)); if (dau) conTroVao(dau); });
   menu.addEventListener("beforetoggle", (e) => { if (e.newState !== "open") return; const b = nutNguoi.getBoundingClientRect(); menu.style.left = Math.max(8, b.left) + "px"; menu.style.bottom = innerHeight - b.top + 6 + "px"; });
 
-  const dauBen = h("div", { class: "ben-dau" }, h("a", { class: "hieu", href: "#/tro-chuyen" }, "Zero"), nutHinh("thu_cot", "Thu gọn hoặc mở thanh bên", thu, { class: "nut-thu", title: "Thu gọn hoặc mở thanh bên (Ctrl B)", "aria-keyshortcuts": "Control+B" }));
-  const mucMoi = h("a", { class: "muc muc-moi", href: "#/tro-chuyen", title: "Cuộc mới (Alt N)", "aria-keyshortcuts": "Alt+N", onclick: (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); di(null); } }, h("i", {}, bieu("them", 15)), h("span", {}, "Cuộc mới"));
+  const dauBen = h("div", { class: "ben-dau" }, h("a", { class: "hieu", href: laKhach ? "#/khach" : "#/tro-chuyen" }, "Zero"), nutHinh("thu_cot", "Thu gọn hoặc mở thanh bên", thu, { class: "nut-thu", title: "Thu gọn hoặc mở thanh bên (Ctrl B)", "aria-keyshortcuts": "Control+B" }));
+  const tenMoi = laKhach ? "Dặn trợ lý này" : "Cuộc mới", mucMoi = h("a", { class: "muc muc-moi", href: "#/tro-chuyen", title: `${tenMoi} (Alt N)`, "aria-keyshortcuts": "Alt+N", onclick: (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); di(null); } }, h("i", {}, bieu("them", 15)), h("span", {}, tenMoi));
   const chan = h("div", { class: "chan-ben" });
-  const ngan = h("div", { class: "ngan", id: "ngan", onclick: (e) => { if (e.target.closest("a")?.hash === location.hash) dongNgan(); } }, h("div", { class: "ben" }, dauBen, mucMoi,
+  const ngan = h("div", { class: "ngan", id: "ngan", onclick: (e) => { if (e.target.closest("a")?.hash === location.hash) dongNgan(); } }, h("div", { class: "ben" }, dauBen, choDoi.el, mucMoi,
     h("button", { type: "button", class: "muc muc-tim", title: "Tìm trang, cuộc trò chuyện, tệp, lệnh (Ctrl K)", onclick: () => { dongNgan(); moTim(); } }, bieu("tim", 18), h("span", {}, "Tìm"), h("kbd", {}, "Ctrl K")), h("div", { class: "ben-cuon" }, cacMuc, ds.el), chan));
   const nutNgan = nutHinh("thuc_don", "Mở danh sách", () => dongNgan(false), { "aria-expanded": "false", "aria-controls": "ngan" });
   const nho = matchMedia("(max-width: 860px)");
@@ -121,7 +128,7 @@ function dungKhung() {
   const coMoi = () => {
     const co = cua("cd").filter((m) => m.dataset.moi != null && !laGhim(m.dataset.trang)), so = co.length ? String(co.reduce((t, m) => t + (+m.dataset.moi || 0), 0) || "") : null;
     if (so === null) mucCd.removeAttribute("data-moi"); else if (mucCd.dataset.moi !== so) mucCd.dataset.moi = so;
-    const ds = [...muc.filter((m) => m.dataset.moi != null).map((m) => m.title), chuaDoc && `${chuaDoc} thông báo`].filter(Boolean), nhan = ["Mở danh sách", ...ds].join(", "); nutNgan.classList.toggle("co-moi", ds.length > 0); if (nutNgan.title !== nhan) { nutNgan.title = nhan; nutNgan.setAttribute("aria-label", nhan); }
+    const ds = [...muc.filter((m) => m.dataset.moi != null).map((m) => m.title), choDoi.khac() && `${choDoi.khac()} việc ở trợ lý khác`, chuaDoc && `${chuaDoc} thông báo`].filter(Boolean), nhan = ["Mở danh sách", ...ds].join(", "); nutNgan.classList.toggle("co-moi", ds.length > 0); if (nutNgan.title !== nhan) { nutNgan.title = nhan; nutNgan.setAttribute("aria-label", nhan); }
     nutNguoi.classList.toggle("co-moi", mucCd.dataset.moi != null);
   };
   for (const o of [cacMuc, menu]) new MutationObserver(coMoi).observe(o, { subtree: true, attributes: true, attributeFilter: ["data-moi", "title"] });
@@ -138,7 +145,7 @@ function dungKhung() {
     if (!dong) conTroVao([...ngan.querySelectorAll("[aria-current]")].find((e) => e.checkVisibility()) || mucMoi);
   }
   nho.addEventListener("change", () => dongNgan(), { signal: boNghe.signal });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("mo-ngan") && !menu.matches(":popover-open")) dongNgan(); }, { signal: boNghe.signal });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("mo-ngan") && !ngan.querySelector(":popover-open")) dongNgan(); }, { signal: boNghe.signal });
 
   // Ngăn kéo đi theo ngón tay: vuốt trái đủ nhanh hay quá bốn phần mười bề rộng thì đóng
   let keo = null;
@@ -157,7 +164,7 @@ function dungKhung() {
   ngan.addEventListener("touchend", buong); ngan.addEventListener("touchcancel", buong);
 
   const tuTim = (t) => { const me = meCua(t); if (nhomCua(me) === "cd") { moTuTim(me.ma); veGhim(); } }; // hay tìm tới trang nào thì trang đó tự lên thanh bên
-  const moTim = () => timNhanh(TRANG.filter((t) => !t.an || t.timRa).map((t) => ({ ...t, ten: t.tenTim || t.ten, ma: cuaVao(t), mo: () => tuTim(t) })), chat.soan, { ganDay: ds.ganDay, cuocMoi: () => di(null), doiTong, dangXuat, doiNao: (b) => phien.doiNao(b) });
+  const moTim = () => timNhanh(TRANG.filter((t) => !t.an || t.timRa).map((t) => ({ ...t, ten: t.tenTim || t.ten, ma: cuaVao(t), mo: () => tuTim(t) })), chat.soan, { ganDay: ds.ganDay, cuocMoi: () => di(null), doiTong, dangXuat, doiNao: (b) => phien.doiNao(b), taoTroLy });
   // Phím tắt của khung, bảng kê ở mang/lenh.js. Cuộc mới là Alt N: Ctrl N và Ctrl Shift O là phím của trình duyệt, còn Ctrl Shift là phím đổi kiểu gõ của bộ gõ tiếng Việt
   const PHIM = { "ctrl KeyK": moTim, "ctrl KeyB": () => (nho.matches ? dongNgan(document.body.classList.contains("mo-ngan")) : thu()), "ctrl Slash": () => gop.lenh.find((l) => l.ma === "giup")?.chay(), "alt KeyN": () => di(null) };
   document.addEventListener("keydown", (e) => {
@@ -166,31 +173,21 @@ function dungKhung() {
     e.preventDefault(); lam();
   }, { signal: boNghe.signal });
 
-  const veNao = () => {
-    const ds = phien.toi.bo_nao, tenDang = ds.find((b) => String(b.ma) === phien.boNao)?.ten;
-    tenNao.textContent = ds.length > 1 || !/^bộ não/i.test(tenDang) ? tenDang : "Tài khoản và cài đặt"; tenNao.title = tenDang; nutNguoi.setAttribute("aria-label", `Tài khoản ${nguoi.ten}, bộ não ${tenDang}`);
-    dsNao.replaceChildren(h("h3", {}, "Bộ não"), ...ds.map((b) => { const day = String(b.ma) === phien.boNao; return h("button", { type: "button", class: "muc", "aria-pressed": String(day), title: b.ten, onclick: () => { if (!day) phien.doiNao(String(b.ma)); } }, h("span", {}, b.ten), day && bieu("xong", 16)); }), h("a", { class: "muc", href: "#/bo-nao" }, h("span", {}, "Quản lý các bộ não")));
-  };
-  veNao();
-  // Đổi bộ não không tải lại trang. Chữ đang gõ dở đi theo, tệp đính kèm ở lại vì tệp nằm trong bộ não cũ.
+  // Đổi trợ lý không tải lại trang. Chữ gõ dở và tệp đính kèm ở lại trợ lý cũ, quay về là thấy lại đúng chỗ
   phien.doiNao = async (moi) => {
-    await Promise.all(gop.roiNao.map((f) => f())); // lưu nốt vào bộ não cũ: từ dòng `phien.boNao = moi` mọi lời gọi là của bộ não mới
-    if (document.body.classList.contains("o-chat")) {
-      const cu = `zero.nhap.${phien.boNao}.${chat.ma || "moi"}`, den = `zero.nhap.${moi}.moi`, n = JSON.parse(localStorage.getItem(cu) || "{}");
-      if (n.chu && localStorage.getItem(den)) bao("Chữ đang gõ còn nguyên ở bộ não " + phien.toi.bo_nao.find((b) => b.ma === phien.boNao)?.ten + ".");
-      else if (n.chu) {
-        localStorage.setItem(den, JSON.stringify({ chu: n.chu, tep: [] }));
-        n.tep?.length ? localStorage.setItem(cu, JSON.stringify({ chu: "", tep: n.tep })) : localStorage.removeItem(cu);
-      }
-      dongNgan(); await lopYen(); // ngăn kéo hay bảng tài khoản vừa mở để đổi: nấc của nó rút hết rồi mới thay địa chỉ của trang
-      history.replaceState(history.state, "", "#/tro-chuyen");
-    }
+    await Promise.all(gop.roiNao.map((f) => f())); // lưu nốt vào trợ lý cũ: từ dòng `phien.boNao = moi` mọi lời gọi là của trợ lý mới
+    dongNgan(); await lopYen(); // ngăn kéo hay bảng chọn vừa mở để đổi: nấc của nó rút hết rồi mới thay địa chỉ của trang
     chat.thoat();
+    choCu.set(phien.boNao, location.hash);
     phien.boNao = moi;
     localStorage.setItem("zero.bo_nao", moi);
-    xepTrang(); dungKhung();
+    xepTrang();
+    const nay = location.hash.slice(2).split(/[/?]/)[0], b = troLyDang(), coKhach = b.loai === "khach" || b.co_khach;
+    history.replaceState(history.state, "", nay === "khach" && coKhach ? "#/khach" : choCu.get(moi) || (b.loai === "khach" ? "#/khach" : nay !== "khach" && TRANG.some((t) => t.ma === nay) ? "#/" + nay : "#/tro-chuyen"));
+    dungKhung();
   };
-  phien.napNao = (ds) => { ds = ds.map((b) => ({ ...phien.toi.bo_nao.find((c) => c.ma === b.ma), ...b })); phien.toi.bo_nao = ds; ds.some((b) => b.ma === phien.boNao) ? veNao() : phien.doiNao(ds[0].ma); };
+  // Danh sách trợ lý vừa đổi (tạo, đổi tên, thêm bớt người). Cái đang mở vừa mất thì sang cái đầu
+  phien.napTroLy = async () => { phien.toi.bo_nao = (await lay("/toi")).bo_nao; troLyDang() ? choDoi.ve() : await phien.doiNao(phien.toi.bo_nao[0].ma); };
   const doiTong = () => window.datTong(document.documentElement.dataset.theme === "light" ? "toi" : "sang");
   const veTong = () => { for (const o of [...document.querySelectorAll("[name=tong]"), ...chonTong.querySelectorAll("input")]) o.checked = o.value === tongDang(); };
   addEventListener("tong", veTong, { signal: boNghe.signal }); veTong();
@@ -219,6 +216,7 @@ function dungKhung() {
 
   let maTruoc, meTruoc;
   function doiTrang() {
+    if (laKhach && !location.hash.slice(2)) history.replaceState(history.state, "", "#/khach"); // mở trợ lý trả lời khách là thấy khách
     const [, ma_, con, tin_] = location.hash.replace(/[?&]loc=[^&]*$/, "").split("/"), [tin, chuTim] = tin_?.split("?tim=") || [], ma = ma_?.split("?")[0] || "tro-chuyen"; // "#/" trơ cũng là Trò chuyện
     if (ma !== maTruoc) document.querySelectorAll("dialog[open]:not(.tim-nhanh)").forEach((d) => d.close()); // sang trang khác thì hộp thoại của trang cũ không được che trang mới. Trừ ô tìm nhanh: Ctrl K bấm ngay sau một cú đổi trang thì ô tìm mở trước khi tới dòng này, đóng nó là chữ đang gõ rơi vào ô soạn
     if (ma !== maTruoc) datThu(ma);
@@ -226,7 +224,8 @@ function dungKhung() {
     maTruoc = ma; dongNgan(); // tới bằng đường nào ngăn kéo cũng không che trang mới
     const t = TRANG.find((x) => x.ma === ma) || khongVao(ma), laChat = t === TRANG[0], me = meCua(t), the = TRANG.filter((x) => !x.an && meCua(x) === me).sort((a, b) => (b.ma === me.moDau) - (a.ma === me.moDau));
     muc.forEach((m, i) => (MUC[i] === me && !laChat ? m.setAttribute("aria-current", "page") : m.removeAttribute("aria-current")));
-    if (mucKhach && me.ma === "khach") mucKhach.hidden = false;
+    if (mucPhu && me === MUC[muc.indexOf(mucPhu)]) mucPhu.hidden = false;
+    if (mucDon) { const don = ma === "khach" && con === "don"; mucDon.toggleAttribute("aria-current", don); if (don) mucMa("khach").removeAttribute("aria-current"); }
     if (nhomCua(me) === "cd") mucCd.setAttribute("aria-current", "page");
     meTruoc = me;
     document.body.classList.toggle("o-chat", laChat);

@@ -278,7 +278,7 @@ def test_khong_ai_xem_duoc_cua_ai_ke_ca_chu(tam, nhi, nao, tmp_path):
         for cach, duong in (("PATCH", ""), ("DELETE", ""), ("POST", "/xong"), ("POST", "/giao"), ("POST", "/lay-ve")):
             tam.goi(cach, f"/api/cua-toi/{ma}{duong}", 404)
     tep = tmp_path / "xuat.zip"
-    tep.write_bytes(tam.http.get(f"/api/bo-nao/{nao}/xuat").content)
+    tep.write_bytes(tam.http.get(f"/api/tro-ly/{nao}/xuat").content)
     zipfile.ZipFile(tep).extract("so.db", tmp_path)
     con = sqlite3.connect(tmp_path / "so.db")
     assert not con.execute("SELECT 1 FROM vt_muc").fetchall()

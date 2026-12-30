@@ -32,7 +32,9 @@ export function taoKhungChat(ds, diToi) {
   const dem = h("div", { class: "dem-doc", "aria-hidden": "true" }), cuon = h("div", { class: "cuon", tabindex: "-1" }, trong, dem), noi = h("p", { class: "an-mat", role: "status", "aria-live": "polite" });
   const nutXuong = nutHinh("xuong", "Xuống cuối", () => { ghim = null; yen = false; bam = true; theo(); }, { class: "nut-xuong", hidden: true });
   const phu = h("div", { class: "phu-tha", hidden: true }, bieu("ghim", 28), "Thả tệp vào đây để gửi cho Zero");
-  const soan = taoSoan({ gui, noiDuoc: () => dangLam().length > 0, loiMoi: () => (el.classList.contains("man-chao") ? `Hôm nay Zero giúp gì cho ${anh()}?` : ""), dung: () => (dangLam().length ? dangLam() : [...cung]).forEach((v) => goi("POST", `/tin/${v.tin.ma}/dung`).catch((e) => { baoLoi(e); soan.chay(true); })) });
+  const laKhach = phien.toi.bo_nao.find((b) => b.ma === phien.boNao)?.loai === "khach";
+  const soan = taoSoan({ gui, noiDuoc: () => dangLam().length > 0, loiMoi: () => (laKhach ? "Dặn trợ lý này" : el.classList.contains("man-chao") ? `Hôm nay Zero giúp gì cho ${anh()}?` : ""), dung: () => (dangLam().length ? dangLam() : [...cung]).forEach((v) => goi("POST", `/tin/${v.tin.ma}/dung`).catch((e) => { baoLoi(e); soan.chay(true); })) });
+  if (laKhach) soan.el.prepend(h("p", { class: "soan-nhan" }, h("span", { class: "huy" }, "Trả lời khách"), "Dặn ở đây thì khách không thấy."));
   const oTen = h("div", { class: "dau-ten-cuoc", hidden: true }), oDau = h("div", { class: "dau-tin", hidden: true }), oChia = h("div", { class: "dau-chia", hidden: true }), oTenNho = h("div", { class: "ten-nho" }), dauCot = h("div", { class: "dau-cot" }, oTen, oDau, oChia), canh = h("div", { class: "canh-tren" });
   const nutTrich = nut("Hỏi về đoạn này", () => { const c = getSelection().toString().trim(); getSelection().removeAllRanges(); nutTrich.hidden = true; if (c) soan.trich(c.slice(0, 6000)); }, { bt: "trich_doan", kieu: "nut-trich", hidden: true, onpointerdown: (e) => e.preventDefault() });
   const duoi = h("div", { class: "duoi-soan" });

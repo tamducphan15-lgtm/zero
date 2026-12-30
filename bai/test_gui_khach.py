@@ -22,11 +22,11 @@ D = "/api/don-khach"
 @pytest.fixture
 def nhi_o_tiem(tiem, nhi, nao):  # noqa: F811
     ma = nhi.goi("GET", "/api/toi")["nguoi"]["ma"]
-    tiem.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma, vao=True)
+    tiem.goi("POST", f"/api/tro-ly/{nao}/nguoi", nguoi=ma, vao=True)
     nhi.http.headers["x-bo-nao"] = nao
     yield nhi
     nhi.http.headers.pop("x-bo-nao")
-    tiem.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma, vao=False)
+    tiem.goi("POST", f"/api/tro-ly/{nao}/nguoi", nguoi=ma, vao=False)
 
 
 def chay(viec):

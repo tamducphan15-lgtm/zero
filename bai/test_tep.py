@@ -228,14 +228,14 @@ def test_tep_bi_giu_mot_lat_thi_doi_roi_ghi_bi_giu_han_thi_bao(tam, o):
 
 
 def test_tai_ca_thu_muc_vao_bo_nao_moi_giu_gio_sua_va_doc_duoc_ngay(tam):
-    moi = tam.goi("POST", "/api/bo-nao", ten="Từ thư mục")["ma"]
+    moi = tam.goi("POST", "/api/tro-ly", ten="Từ thư mục")["ma"]
     dau = {"X-Bo-Nao": moi}
     for duong, luc in (("Ghi chú/Xưởng may.md", 1_700_000_000), ("Ghi chú/tương lai.md", 9e9)):
         assert tam.http.put("/api/tep/len", params={"duong": duong, "luc": luc}, content="Giao vải sáng thứ Ba.".encode(), headers=dau).status_code == 200
     goc = kho.thu_muc_tep(moi)
     assert int((goc / "Ghi chú/Xưởng may.md").stat().st_mtime) == 1_700_000_000 and (goc / "Ghi chú/tương lai.md").stat().st_mtime < time.time() + 5
     assert "Xưởng may" in tam.http.get("/api/tep/tim", params={"q": "xuong may"}, headers=dau).text
-    tam.goi("DELETE", f"/api/bo-nao/{moi}")
+    tam.goi("DELETE", f"/api/tro-ly/{moi}")
 
 
 def test_tim_theo_ten_va_noi_dung_khong_can_dau(tam, o):

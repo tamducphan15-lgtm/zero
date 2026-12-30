@@ -38,6 +38,14 @@ NANG_HE_THONG = [
     """,
     # 25/12/2026, vòng 8: Zero gọi người này là gì, như "anh", "chị", "cô". Trống là chưa chọn
     "ALTER TABLE nguoi ADD COLUMN goi TEXT NOT NULL DEFAULT '';",
+    # 30/12/2026: mỗi bộ não là một trợ lý. loai: "nha" làm việc với người trong nhà, "khach" trả lời người ngoài. hinh, mau: con vật và màu của nó, trống là linh vật của người đang xem (chỗ đầu tiên của mỗi người)
+    """
+    ALTER TABLE bo_nao ADD COLUMN loai TEXT NOT NULL DEFAULT 'nha';
+    ALTER TABLE bo_nao ADD COLUMN hinh TEXT NOT NULL DEFAULT '';
+    ALTER TABLE bo_nao ADD COLUMN mau TEXT NOT NULL DEFAULT '';
+    UPDATE bo_nao SET hinh=json_extract('["meo","cho","tho","gau","cao","cu","ga","heo"]', '$[' || rowid % 8 || ']'), mau=json_extract('["bien","la","hong","tim","kem","nang","ngoc"]', '$[' || rowid % 7 || ']')
+        WHERE ma IN (SELECT v.bo_nao FROM vai v WHERE v.vai='quan_ly' AND v.rowid>(SELECT min(d.rowid) FROM vai d WHERE d.nguoi=v.nguoi AND d.vai='quan_ly'));
+    """,
 ]
 NANG_SO = [
     """

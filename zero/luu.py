@@ -423,9 +423,10 @@ def _nhan_bo_nao(he_thong: Path, ma: str) -> None:
     if kho.ghi("", "UPDATE bo_nao SET xoa_luc='' WHERE ma=?", ma):
         return
     with closing(sqlite3.connect(he_thong)) as con:
-        ten, luc = con.execute("SELECT ten, luc FROM bo_nao WHERE ma=?", (ma,)).fetchone()
+        con.row_factory = sqlite3.Row
+        cu = dict(con.execute("SELECT * FROM bo_nao WHERE ma=?", (ma,)).fetchone())  # bản sao lưu cũ chưa có loại, hình, màu
         vai = con.execute("SELECT nguoi, vai FROM vai WHERE bo_nao=?", (ma,)).fetchall()
-    kho.them("", "bo_nao", ma=ma, ten=ten, luc=luc)
+    kho.them("", "bo_nao", **{c: cu[c] for c in ("ma", "ten", "luc", "loai", "hinh", "mau") if c in cu})
     for n, v in vai:
         if kho.mot("", "SELECT 1 FROM nguoi WHERE ma=?", n):
             kho.ghi("", "INSERT INTO vai(nguoi, bo_nao, vai) VALUES(?,?,?)", n, ma, v)

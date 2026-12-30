@@ -32,7 +32,7 @@ from .. import chu_nha, doc_vp, ghi_chu, kho, kiem_khach, luot, nhat_ky, quyen, 
 from ..duong import ai, bo, can
 from ..loi import Loi
 from . import _chu, thu_muc
-from .bo_nao import _Ong
+from .goi_tro_ly import Ong
 
 
 router = APIRouter()
@@ -757,7 +757,7 @@ async def tai_len(yc: Request, duong: str, thay: bool = False, luc: float = 0, b
 
 
 def _nen(ds: list[Path]) -> Iterator[bytes]:
-    ong = _Ong()
+    ong = Ong()
     with zipfile.ZipFile(ong, "w") as z:
         for p in ds:
             for ten, tep in [(f"{p.name}/{t}", Path(e.path)) for t, e in _moi_tep(p, het=True)] if p.is_dir() else [(p.name, p)]:

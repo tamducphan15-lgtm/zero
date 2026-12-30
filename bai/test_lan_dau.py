@@ -4,7 +4,7 @@ import json
 import pytest
 from playwright.sync_api import expect
 from test_khung_nhin import trang_cua
-from test_trang import p, trinh_duyet  # noqa: F401
+from test_trang import doi_tro_ly, p, trinh_duyet  # noqa: F401
 
 from zero import kho
 from zero.mang import don_khach
@@ -13,8 +13,8 @@ LUC = "2026-12-20T08:00:00+07:00"
 
 
 def _nao(tam, ten: str) -> str:
-    tam.goi("POST", "/api/bo-nao", ten=ten)
-    return next(b["ma"] for b in tam.goi("GET", "/api/bo-nao")["ds"] if b["ten"] == ten)
+    tam.goi("POST", "/api/tro-ly", ten=ten)
+    return next(b["ma"] for b in tam.goi("GET", "/api/tro-ly")["ds"] if b["ten"] == ten)
 
 
 def khach_doi(nao: str, so: int) -> None:
@@ -28,13 +28,13 @@ def khach_doi(nao: str, so: int) -> None:
 
 @pytest.fixture(scope="module")
 def tiem(tam, vao):
-    """Tiệm có ba khách đang đợi. Mận ở trong tiệm và có bộ não riêng, Ổi chỉ có bộ não riêng."""
+    """Tiệm có ba khách đang đợi. Mận ở trong tiệm và có trợ lý riêng, Ổi chỉ có trợ lý riêng."""
     ma = _nao(tam, "Tiệm Mận")
     khach_doi(ma, 3)
     for ten in ("Mận", "Ổi"):
         tam.goi("POST", "/api/nguoi", ten=ten, mat_khau="mat khau")
-    ai = {n["ten"]: n["ma"] for n in tam.goi("GET", "/api/bo-nao")["nguoi"]}
-    tam.goi("POST", f"/api/bo-nao/{ma}/nguoi", nguoi=ai["Mận"], vao=True)
+    ai = {n["ten"]: n["ma"] for n in tam.goi("GET", "/api/tro-ly")["nguoi"]}
+    tam.goi("POST", f"/api/tro-ly/{ma}/nguoi", nguoi=ai["Mận"], vao=True)
     return ma
 
 
@@ -66,7 +66,7 @@ def test_them_nguoi_dung_chung_mac_dinh_tat_bat_thi_vao_thang_tiem(p, tam, vao, 
     hop = p.get_by_role("dialog", name="Thêm người")
     cong_tac = hop.get_by_role("switch", name="Cho dùng chung " + nao["ten"])
     expect(cong_tac).not_to_be_checked()
-    trong = next(b for b in tam.goi("GET", "/api/bo-nao")["ds"] if b["ma"] == nao["ma"])["nguoi"]
+    trong = next(b for b in tam.goi("GET", "/api/tro-ly")["ds"] if b["ma"] == nao["ma"])["nguoi"]
     expect(hop).to_contain_text(f"Đang có {len(trong)} người xem được: {', '.join(n['ten'] for n in trong)}.")
     for ten, bat in (("Cam", True), ("Quýt", False)):
         if not hop.is_visible():
@@ -78,14 +78,13 @@ def test_them_nguoi_dung_chung_mac_dinh_tat_bat_thi_vao_thang_tiem(p, tam, vao, 
         hop.get_by_role("button", name="Thêm", exact=True).click()
         expect(hop).to_have_count(0)
     assert [b["ma"] == nao["ma"] for b in vao("Cam").goi("GET", "/api/toi")["bo_nao"]] == [True, False]
-    assert [b["ten"] for b in vao("Quýt").goi("GET", "/api/toi")["bo_nao"]] == ["Bộ não của Quýt"]
+    assert [b["ten"] for b in vao("Quýt").goi("GET", "/api/toi")["bo_nao"]] == ["Của tôi"]
     t = trang_cua(trinh_duyet, dia_chi, "Cam")
-    expect(t.locator(".ten-nao")).to_have_text(nao["ten"])
-    t.locator(".nut-nguoi").click()  # đã tự chọn bộ não thì lần sau giữ như cũ
-    t.locator(".mn-nao").get_by_role("button", name="Bộ não của Cam").click()
-    expect(t.locator(".ten-nao")).to_have_text("Bộ não của Cam")
+    expect(t.locator(".nut-tl strong")).to_have_text(nao["ten"])
+    doi_tro_ly(t, "Của tôi")  # đã tự chọn trợ lý thì lần sau giữ như cũ
+    expect(t.locator(".nut-tl strong")).to_have_text("Của tôi")
     t.reload()
-    expect(t.locator(".ten-nao")).to_have_text("Bộ não của Cam")
+    expect(t.locator(".nut-tl strong")).to_have_text("Của tôi")
     t.context.close()
     assert tam.http.post("/api/nguoi", json={"ten": "Bưởi", "mat_khau": "mat khau", "dung_chung": "khongco"}).status_code == 404
     assert "Bưởi" not in [n["ten"] for n in tam.goi("GET", "/api/nguoi")]

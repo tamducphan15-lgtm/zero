@@ -286,19 +286,20 @@ Bảng của mảng nâng cấp theo số bước riêng, nên hai mảng làm s
 - Claude Code báo từng bước qua móc HTTP `/api/moc/<chìa của lượt>`, trước khi model thấy kết quả. Kết quả ứng dụng quá 25.000 chữ thì model nhận đoạn đầu, đoạn cuối và đường dẫn bản đủ.
 - Đếm lặp: cùng công cụ, cùng tham số, cùng kết quả. Cách quãng quá 20 giây, vừa gọi `doi`, hay vừa ghi được thứ gì thì đếm lại; riêng lỗi y hệt thì đợi vẫn đếm tiếp. `doi` có trần một phút mỗi lượt.
 
-### Nhiều bộ não (`zero/mang/bo_nao.py`)
-- Mỗi bộ não là một trợ lý có thư mục riêng (xem phần Nền). `bo_nao.xoa_luc` là đang ở thùng rác, `vai.thu` là thứ tự của riêng từng người, đứng đầu là mặc định.
-  `kho.moi_bo_nao()` không trả bộ não trong thùng rác, nên việc theo lịch và Telegram của nó tự ngừng. Quá 30 ngày thì xoá thư mục trợ lý, bản dự phòng và vùng cách ly (`thu_muc.bo_han`). Tạo từ một thư mục có sẵn thì chép vào, thư mục đó để yên.
-- Đổi tên, xoá, xuất: Chủ, hoặc người quản khi trong đó chỉ có mình họ. Tạo, cho người vào, rút ra, nhập, lấy lại: chỉ Chủ. Không ai bị bỏ lại mà không còn bộ não nào.
+### Nhiều trợ lý (`zero/mang/tro_ly.py`, xuất nhập ở `goi_tro_ly.py`)
+- Mỗi bản ghi `bo_nao` là một trợ lý có thư mục riêng (xem phần Nền). `loai` là `nha` (làm việc với người trong nhà) hay `khach` (trả lời người ngoài); `hinh`, `mau` là con vật và màu, trống thì hiện linh vật của người đang xem. `xoa_luc` là đang ở thùng rác, `vai.thu` là thứ tự của riêng từng người, đứng đầu là mặc định.
+  `kho.moi_bo_nao()` không trả trợ lý trong thùng rác, nên việc theo lịch và Telegram của nó tự ngừng. Quá 30 ngày thì xoá thư mục trợ lý, bản dự phòng và vùng cách ly (`thu_muc.bo_han`). Tạo từ một thư mục có sẵn thì chép vào, thư mục đó để yên.
+- Ai cũng tạo được trợ lý, và chọn người dùng chung ngay lúc tạo; tạo từ một thư mục trên máy thì chỉ Chủ. Câu "Làm gì?" thành dòng đầu trong `QUY-DINH.md`. Đổi tên, xoá, xuất: Chủ, hoặc người quản khi trong đó chỉ có mình họ. Cho người vào, rút ra, nhập, lấy lại: chỉ Chủ. Không ai bị bỏ lại mà không còn trợ lý nào.
+- Đổi trợ lý (`phien.doiNao`, `web/js/doi-tro-ly.js`) không tải lại trang. Chữ gõ dở ở lại trợ lý cũ, quay về đúng địa chỉ lúc rời đi. Số việc chờ từng trợ lý đi trong `noi_khac` của `GET /api/bang-viec/dem`.
 - Tệp xuất là zip gồm `zero.json`, `so.db`, `tep/`. Mọi ô mà khoá máy này mở được thì bỏ, bảng `tg_*` để trống, chỗ giống khoá hay mật khẩu trong chữ thành dấu chấm, tệp có vẻ chứa khoá thì để lại và ghi tên vào
-  `khong_kem`. Nhập vào luôn là bộ não mới, việc theo lịch và ứng dụng để tắt.
+  `khong_kem`. Nhập vào luôn là trợ lý mới, việc theo lịch và ứng dụng để tắt.
 
 | Đường | Thân | Ghi |
 |---|---|---|
-| GET, POST `/api/bo-nao` | `{ten?, thu_muc?}` | GET trả `{ds, rac, nguoi}` |
-| PATCH, DELETE `/api/bo-nao/{ma}`; POST `/lay-lai`, `/nguoi` | `{ten}`; `{nguoi, vao}` | |
-| POST `/api/bo-nao/thu-tu` | `{ds: [mã]}` | |
-| GET `/api/bo-nao/{ma}/co`, `/xuat`; POST `/api/bo-nao/nhap` | tệp `tep` | |
+| GET, POST `/api/tro-ly` | `{ten?, viec?, loai?, hinh?, mau?, cac_nguoi?, thu_muc?}` | GET trả `{ds, rac, nguoi}` |
+| PATCH, DELETE `/api/tro-ly/{ma}`; POST `/lay-lai`, `/nguoi` | `{ten}`; `{nguoi, vao}` | |
+| POST `/api/tro-ly/thu-tu` | `{ds: [mã]}` | |
+| GET `/api/tro-ly/{ma}/co`, `/xuat`; POST `/api/tro-ly/nhap` | tệp `tep` | |
 | GET `/api/thu-muc?duong=` | | duyệt thư mục trên máy, chỉ Chủ |
 
 ### Tải thư mục lên (câu 315)

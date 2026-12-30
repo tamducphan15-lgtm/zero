@@ -111,7 +111,7 @@ def test_xuat_bo_nao_giu_tep_kem_cua_ky_nang_va_bo_khoa(tam, nao, tmp_path):
     kho.them(nao, "ky_nang", ma=ma, nguoi="", trang_thai="bat", luc=kho.bay_gio())
     kho.them(nao, "ky_nang_ban", ky_nang=ma, so=1, luc=kho.bay_gio(), ten="Báo giá", khi_nao="x", chu="y", goi=goi.getvalue())
     h = _kenh(nao)
-    with zipfile.ZipFile(io.BytesIO(tam.http.get(f"/api/bo-nao/{nao}/xuat").content)) as z:
+    with zipfile.ZipFile(io.BytesIO(tam.http.get(f"/api/tro-ly/{nao}/xuat").content)) as z:
         (tmp_path / "so.db").write_bytes(z.read("so.db"))
     con = sqlite3.connect(tmp_path / "so.db")
     assert con.execute("SELECT goi FROM ky_nang_ban WHERE ky_nang=?", (ma,)).fetchone()[0] == goi.getvalue()

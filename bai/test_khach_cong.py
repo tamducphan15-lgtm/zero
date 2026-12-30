@@ -78,7 +78,7 @@ def test_lop_canh_hong_thi_khong_gui_gi(tiem, hang, monkeypatch):  # noqa: F811
 
 def test_kenh_bao_loi_thi_so_ghi_loi_nguoi_khac_bam_gui_lai_thi_so_ghi_ten_ho(tiem, nhi, nao, hang):  # noqa: F811
     ma_nhi = nhi.goi("GET", "/api/toi")["nguoi"]["ma"]
-    tiem.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma_nhi, vao=True)
+    tiem.goi("POST", f"/api/tro-ly/{nao}/nguoi", nguoi=ma_nhi, vao=True)
     nhi.http.headers["x-bo-nao"] = nao
     try:
         c = nhan(tiem, hang, "c5", "Giao thứ Bảy được không")
@@ -93,7 +93,7 @@ def test_kenh_bao_loi_thi_so_ghi_loi_nguoi_khac_bam_gui_lai_thi_so_ghi_ten_ho(ti
     finally:
         hang.hong = None
         nhi.http.headers.pop("x-bo-nao")
-        tiem.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma_nhi, vao=False)
+        tiem.goi("POST", f"/api/tro-ly/{nao}/nguoi", nguoi=ma_nhi, vao=False)
 
 
 def test_gui_lai_mot_cau_nay_da_bi_cam_thi_van_khong_di(tiem, hang):  # noqa: F811

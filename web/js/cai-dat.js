@@ -69,17 +69,16 @@ function phanNguoi(moThem) {
   for (let i = Math.min(8, +localStorage.getItem(NHO) || 2); i > 0; i--) ds.append(i === 1 ? dong({ ten: phien.toi.nguoi.ten, la_chu: true, bo_nao: "\u00a0" }) : h("li", { style: "visibility:hidden" }, h("div", {}, h("strong", {}, "\u00a0"), h("p", { class: "nho" }, "\u00a0")), nut("\u00a0")));
   const taiLai = () => lay("/nguoi").then((r) => { localStorage.setItem(NHO, r.length); ds.replaceChildren(...r.map(dong)); }, (e) => ds.replaceChildren(h("li", {}, khoiLoi(e, taiLai))));
   taiLai();
-  // Cho vào chung là cho người khác xem chuyện của tiệm nên mặc định tắt, và nói rõ bộ não nào, ai đang xem được
+  // Cho vào chung là cho người khác xem chuyện của tiệm nên mặc định tắt, và nói rõ trợ lý nào, ai đang xem được
   const nao = phien.toi.bo_nao.find((b) => b.ma === phien.boNao);
   function oChung() {
     const ghi = h("p", { class: "nho" }, "Mở Zero là vào đây trước. Người này xem được khách, đơn, tài liệu và quy định ở đây.");
-    lay("/bo-nao").then((r) => { const ai = r.ds.find((b) => b.ma === nao.ma)?.nguoi || []; ghi.append(` Đang có ${ai.length} người xem được: ${ai.map((x) => x.ten).join(", ")}.`); }, () => {});
+    lay("/tro-ly").then((r) => { const ai = r.ds.find((b) => b.ma === nao.ma)?.nguoi || []; ghi.append(` Đang có ${ai.length} người xem được: ${ai.map((x) => x.ten).join(", ")}.`); }, () => {});
     return h("div", { class: "o dung-chung" }, h("div", { class: "hang" }, h("span", {}, "Cho dùng chung ", h("strong", {}, nao.ten)), congTac(false, "Cho dùng chung " + nao.ten, () => {})), ghi);
   }
-  const mau = () => bieuMau([oNhap("Tên", h("input", { type: "text", name: "ten", required: true, maxlength: "60", autocomplete: "off" }), "Cũng là tên để đăng nhập."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự. Đưa cho người đó, họ tự đổi sau."),
-    oNhap("Tên bộ não", h("input", { type: "text", name: "ten_bo_nao", maxlength: "60", placeholder: "Bộ não của người này" }), "Chỗ riêng của người này."), oChung()], "Thêm",
-  async (f) => { const g = (k) => f.elements[k].value.trim(); await goi("POST", "/nguoi", { ten: g("ten"), mat_khau: f.elements.mat_khau.value, ten_bo_nao: g("ten_bo_nao") || "Bộ não của " + g("ten"), dung_chung: f.querySelector(".cong-tac").checked ? nao.ma : null }); bao(`Đã thêm ${g("ten")}. Đưa ${g("ten")} tên đăng nhập và mật khẩu vừa đặt.`, { nutThem: ["Cho vào từ máy khác", () => { location.hash = "#/tu-xa"; }] }); f.closest("dialog").close(); taiLai(); });
+  const mau = () => bieuMau([oNhap("Tên", h("input", { type: "text", name: "ten", required: true, maxlength: "60", autocomplete: "off" }), "Cũng là tên để đăng nhập."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự. Đưa cho người đó, họ tự đổi sau."), oChung()], "Thêm",
+  async (f) => { const g = (k) => f.elements[k].value.trim(); await goi("POST", "/nguoi", { ten: g("ten"), mat_khau: f.elements.mat_khau.value, dung_chung: f.querySelector(".cong-tac").checked ? nao.ma : null }); bao(`Đã thêm ${g("ten")}. Đưa ${g("ten")} tên đăng nhập và mật khẩu vừa đặt.`, { nutThem: ["Cho vào từ máy khác", () => { location.hash = "#/tu-xa"; }] }); f.closest("dialog").close(); taiLai(); });
   const them = () => { const d = hop("Thêm người", mau()); d.querySelector("form input").focus(); d.addEventListener("close", () => { if (location.hash === "#/nguoi/them") history.replaceState(history.state, "", "#/nguoi"); }); }; // trả địa chỉ về để lần sau Ctrl K "Thêm người" lại mở được
   if (moThem) setTimeout(them);
-  return phan("Người dùng", h("p", { class: "nho" }, "Mỗi người một bộ não riêng, không thấy trò chuyện, tài liệu và quy định của nhau. Muốn nhiều người dùng chung một bộ não thì vào trang ", h("a", { href: "#/bo-nao" }, "Các bộ não"), "."), ds, h("div", { class: "hang" }, nut("Thêm người", them, { bt: "them" })));
+  return phan("Người dùng", h("p", { class: "nho" }, "Mỗi người có sẵn một trợ lý riêng, không thấy trò chuyện, tài liệu và quy định của nhau. Muốn dùng chung thì tạo trợ lý rồi chọn người, ở chỗ đổi trợ lý trên đầu thanh bên."), ds, h("div", { class: "hang" }, nut("Thêm người", them, { bt: "them" })));
 }

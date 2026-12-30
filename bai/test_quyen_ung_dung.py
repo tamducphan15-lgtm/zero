@@ -29,9 +29,9 @@ def hang():
 @pytest.fixture
 def nao(tam, nhi, vao):
     """Một bộ não mới của Tâm, có Nhi là người thường. Trả về (mã, lời gọi của Tâm, lời gọi của Nhi, mã của Nhi)."""
-    b = tam.goi("POST", "/api/bo-nao", ten=f"Quyền {time.monotonic_ns()}")["ma"]
+    b = tam.goi("POST", "/api/tro-ly", ten=f"Quyền {time.monotonic_ns()}")["ma"]
     ma_nhi = nhi.goi("GET", "/api/toi")["nguoi"]["ma"]
-    tam.goi("POST", f"/api/bo-nao/{b}/nguoi", nguoi=ma_nhi, vao=True)
+    tam.goi("POST", f"/api/tro-ly/{b}/nguoi", nguoi=ma_nhi, vao=True)
     t, n = vao("Tâm"), vao("Nhi")
     t.http.headers["x-bo-nao"] = n.http.headers["x-bo-nao"] = b
     return SimpleNamespace(ma=b, tam=t, nhi=n, ma_nhi=ma_nhi)
@@ -92,9 +92,9 @@ def test_danh_sach_trong_hay_xoa_nguoi_thi_khong_mo_cho_ai_them(nao, app):
     assert not ket_noi.duoc_dung(b, h(), thuong) and not ket_noi.duoc_dung(b, h(), {"ma": "x", "la_chu": 0})
     dat(nao, app, ai=["nguoi", nao.ma_nhi], duoc=True)
     assert ket_noi.duoc_dung(b, h(), thuong)
-    nao.tam.goi("POST", f"/api/bo-nao/{b}/nguoi", nguoi=nao.ma_nhi, vao=False)
+    nao.tam.goi("POST", f"/api/tro-ly/{b}/nguoi", nguoi=nao.ma_nhi, vao=False)
     assert not ket_noi.duoc_dung(b, h(), thuong) and not ket_noi.duoc_dung(b, h(), {"ma": "khac", "la_chu": 0}) and h()["chi_dinh"] == 1
-    nao.tam.goi("POST", f"/api/bo-nao/{b}/nguoi", nguoi=nao.ma_nhi, vao=True)  # cho vào lại thì phải chọn lại
+    nao.tam.goi("POST", f"/api/tro-ly/{b}/nguoi", nguoi=nao.ma_nhi, vao=True)  # cho vào lại thì phải chọn lại
     assert not ket_noi.duoc_dung(b, h(), thuong)
 
 
@@ -333,8 +333,8 @@ def test_ban_chep_bo_nao_giu_nguyen_nac_va_danh_sach(nao, app):
     import io
     dat(nao, app, muc="xem", chi_dinh=True)
     dat(nao, app, ai=["nguoi", nao.ma_nhi], duoc=True)
-    tep = nao.tam.http.get(f"/api/bo-nao/{nao.ma}/xuat").content
-    moi = nao.tam.http.post("/api/bo-nao/nhap", files={"tep": ("a.zip", io.BytesIO(tep))}).json()["ma"]
+    tep = nao.tam.http.get(f"/api/tro-ly/{nao.ma}/xuat").content
+    moi = nao.tam.http.post("/api/tro-ly/nhap", files={"tep": ("a.zip", io.BytesIO(tep))}).json()["ma"]
     h = kho.mot(moi, "SELECT * FROM ket_noi")
     assert (h["muc"], h["chi_dinh"], h["bat"]) == ("xem", 1, 0) and ket_noi.ai_dung(moi, h["ma"]) == {("nguoi", nao.ma_nhi)}
 

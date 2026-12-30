@@ -14,7 +14,7 @@ from fastapi import APIRouter, Body, Depends
 from .. import ghi_chu, kho, kiem_khach, nhat_ky, tai_lieu
 from ..duong import ai, bo, can
 from ..loi import Loi
-from . import bo_nao, chia_se, cong_su, gia_moi, tep, tri_nho, wiki
+from . import chia_se, cong_su, gia_moi, tep, tri_nho, tro_ly, wiki
 
 # phieu_chot.lui: {nho: [mã điều], trang: [{duong, chu}]} để đưa về như cũ; phần tệp nằm ở wiki_ban với đúng mã của phiếu.
 BANG = ["CREATE TABLE phieu_chot(ma TEXT PRIMARY KEY, tin TEXT NOT NULL, khoa TEXT NOT NULL, giu TEXT NOT NULL, dong TEXT NOT NULL, lui TEXT NOT NULL, nguoi TEXT NOT NULL, luc TEXT NOT NULL, UNIQUE(tin, khoa))"]
@@ -215,11 +215,11 @@ def nhac_kin(b: str, n: dict, ten: str, duong: str) -> str:
 
 def _nao_rieng(n: dict, tru: str) -> dict:
     """Bộ não chỉ có mình người này. Chưa có thì Chủ được lập luôn một cái."""
-    if co := next((x for x in bo_nao.danh_sach(n)["ds"] if x["cua_toi"] and x["ma"] != tru and [v["ma"] for v in x["nguoi"]] == [n["ma"]]), None):
+    if co := next((x for x in tro_ly.danh_sach(n)["ds"] if x["cua_toi"] and x["ma"] != tru and [v["ma"] for v in x["nguoi"]] == [n["ma"]]), None):
         return {"ma": co["ma"], "ten": co["ten"]}
     if not n["la_chu"]:
         raise Loi("Chưa có bộ não nào chỉ một mình xem.", "Nhờ Chủ lập một bộ não riêng rồi bấm lại.", 409)
-    return {"ma": bo_nao.tao(n, "Chuyện riêng", None)["ma"], "ten": "Chuyện riêng"}
+    return {"ma": tro_ly.tao(n, "Chuyện riêng")["ma"], "ten": "Chuyện riêng"}
 
 
 def _kem(b: str, duong: list[str], ve: dict[str, str]) -> tuple[list[str], list[str]]:

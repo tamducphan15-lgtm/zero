@@ -12,7 +12,7 @@ const diaChi = (b) => (b.hoi_thoai && (b.tin || !b.viec || b.loai === "nhac") ? 
 const GOP = "khach-gop", laKhach = (b) => /^khach\/(?!kenh)/.test(b.viec || "");
 const dangThay = (b) => !document.hidden && (location.hash.startsWith("#/viec") && b.viec && !b.viec.includes("/") || location.hash.startsWith("#/khach") && laKhach(b)); // đang đứng ở trang Việc hay trang Khách thì thứ đó đã hiện ngay trước mắt // "quy-trinh/<mã>", "cua-toi/<mã>/<lần nhắc>" là mở trang khác trang Việc
 
-// chat: khung trò chuyện, để cuộc đang mở tự có tin mới; lamMoiDs: danh sách cuộc có gì đổi ở nơi khác, như Telegram; demViec(can, noi): mấy việc cần bấm, và câu kể việc phía sau; tinHieu: tắt khi dựng lại khung
+// chat: khung trò chuyện, để cuộc đang mở tự có tin mới; lamMoiDs: danh sách cuộc có gì đổi ở nơi khác, như Telegram; demViec(can, noi, noiKhac): mấy việc cần bấm, câu kể việc phía sau, số việc chờ ở từng trợ lý khác; tinHieu: tắt khi dựng lại khung
 export function taoChuong(chat, dangOChat, lamMoiDs, demViec, tinHieu) {
   let ds = [], daVe = [], daThay = null, hen, lanHoi = 0, dauDs, henDem;
   const noi = new Map(); // thông báo nổi đang hiện, theo mã
@@ -30,7 +30,7 @@ export function taoChuong(chat, dangOChat, lamMoiDs, demViec, tinHieu) {
     if (!document.hidden) {
       try {
         const r = await lay("/bang-viec/dem");
-        demViec(r.can, [r.can && `${r.can} việc cần ${anh()}`, r.chay && `${r.chay} đang chạy`, r.toi && `việc kế ${bao_lau(r.toi.con)} nữa, ${r.toi.ten}`].filter(Boolean).join(", "));
+        demViec(r.can, [r.can && `${r.can} việc cần ${anh()}`, r.chay && `${r.chay} đang chạy`, r.toi && `việc kế ${bao_lau(r.toi.con)} nữa, ${r.toi.ten}`].filter(Boolean).join(", "), r.noi_khac);
       } catch (e) { if (e.ma === 401) return; }
     }
     if (!tinHieu.aborted) henDem = setTimeout(dem, 8000);

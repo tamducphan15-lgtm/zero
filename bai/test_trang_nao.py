@@ -177,7 +177,7 @@ NHIEU = {t: 1 for t in ("Nguồn", "Khái niệm", "Câu hỏi", "Quy trình", "
 
 
 def test_the_tai_khoan_bao_co_thuc_don_dang_mo_hay_dong(p):  # noqa: F811
-    the = p.get_by_role("button", name=re.compile("^Tài khoản Tâm, bộ não "))
+    the = p.get_by_role("button", name="Tài khoản Tâm")
     expect(the).to_have_attribute("aria-haspopup", "dialog")
     expect(the).to_have_attribute("aria-expanded", "false")
     the.click()

@@ -36,6 +36,12 @@ def trinh_duyet():
         b.close()
 
 
+def doi_tro_ly(p, ten: str) -> None:
+    """Bấm chỗ đổi trợ lý ở đầu thanh bên rồi chọn. Điện thoại thì ngăn kéo phải đang mở."""
+    p.locator(".nut-tl").click()
+    p.locator(".menu-tl .tl-dong").filter(has=p.get_by_text(ten, exact=True)).click()
+
+
 @pytest.fixture
 def p(trinh_duyet, dia_chi):
     x = trinh_duyet.new_context(viewport={"width": 1280, "height": 720}, base_url=dia_chi)
@@ -71,7 +77,7 @@ def vien(loc, ten: str):
 def test_thanh_ben_chi_co_viec_hang_ngay_phan_con_lai_o_cai_dat(p):
     """Xếp theo bước người dùng đang ở. Thêm tính năng không làm thanh bên dài ra: trang không khai chỗ thì vào Nâng cao."""
     hien = lambda: [m.strip() for m in p.locator(".cac-muc > .muc:visible").all_inner_texts()]  # noqa: E731
-    assert hien() == ["Việc", "Tài liệu"], "chưa nối kênh nào thì chưa có mục Khách"
+    assert hien() == ["Trò chuyện", "Việc", "Tài liệu", "Đã gửi"], "chưa nối kênh nào thì chưa có mục Khách"
     p.locator(".nut-nguoi").click()
     p.locator(".menu-nguoi").get_by_role("link", name="Cài đặt", exact=True).click()
     expect(p.locator(".cd-phan h2")).to_have_text(["Zero được làm gì", "Zero nhớ gì", "Của tôi", "Nâng cao"])
@@ -472,8 +478,8 @@ def test_linh_vat_noi_ngay_khi_viec_bi_loi_va_nghi_o_trang_tro_chuyen(p, tam):
     expect(p.locator(".lv")).to_be_hidden()  # trong cuộc đã có mặt trứng của Zero
 
 
-def test_dien_thoai_ten_cuoc_dai_khong_lam_tran_va_luon_thay_doi_duoc_bo_nao(trinh_duyet, dia_chi, tam):
-    tam.goi("POST", "/api/bo-nao", ten="Bộ não của tiệm bánh nhỏ ở đường Lý Thường Kiệt")
+def test_dien_thoai_ten_cuoc_dai_khong_lam_tran_va_luon_thay_doi_duoc_tro_ly(trinh_duyet, dia_chi, tam):
+    tam.goi("POST", "/api/tro-ly", ten="Kế toán của tiệm bánh nhỏ ở đường Lý Thường Kiệt")
     ht, ma = tam.gui("noi Xong.")
     tam.nghe(ma)
     tam.goi("PATCH", f"/api/hoi-thoai/{ht}", ten="Lập bảng theo dõi chi tiêu hằng ngày cho tiệm bánh nhỏ ở Đà Nẵng")
@@ -486,10 +492,8 @@ def test_dien_thoai_ten_cuoc_dai_khong_lam_tran_va_luon_thay_doi_duoc_bo_nao(tri
         tran = "Math.max(document.documentElement.scrollWidth, document.querySelector('.dau').scrollWidth, document.querySelector('.nut-moi-nho').getBoundingClientRect().right)"
         assert p.evaluate(tran) <= rong
         p.get_by_role("button", name="Mở danh sách").click()
-        expect(p.locator(".nut-nguoi")).to_contain_text("Nhà")
-        p.locator(".nut-nguoi").click()
-        p.locator(".mn-nao").get_by_role("button", name="Bộ não của tiệm bánh nhỏ ở đường Lý Thường Kiệt").click()
-        expect(p.locator(".nut-nguoi .ten-nao")).to_have_text("Bộ não của tiệm bánh nhỏ ở đường Lý Thường Kiệt")
+        doi_tro_ly(p, "Kế toán của tiệm bánh nhỏ ở đường Lý Thường Kiệt")
+        expect(p.locator(".nut-tl strong")).to_have_text("Kế toán của tiệm bánh nhỏ ở đường Lý Thường Kiệt")
         assert p.evaluate(tran) <= rong
         x.close()
 
@@ -708,17 +712,14 @@ def test_them_nguoi_tu_ctrl_k_la_con_tro_o_san_o_ten(p):
     expect(p.locator(".ds-nguoi").first).to_contain_text("Lan")
 
 
-def test_the_nguoi_dung_doi_tong_va_dan_toi_trang_cac_bo_nao(p):
-    expect(p.locator(".nut-nguoi")).to_contain_text("Nhà")
+def test_the_nguoi_dung_doi_tong(p):
     p.locator(".nut-nguoi").press("Enter")
     menu = p.locator(".menu-nguoi")
-    expect(menu.get_by_role("button", name="Nhà", exact=True)).to_have_attribute("aria-pressed", "true")
     menu.get_by_text("Tối", exact=True).click()
     expect(p.locator("html")).to_have_attribute("data-theme", "dark")
     menu.get_by_text("Sáng", exact=True).click()
     expect(p.locator("html")).to_have_attribute("data-theme", "light")
-    menu.get_by_role("link", name="Quản lý các bộ não").click()
-    expect(p).to_have_url(re.compile("#/bo-nao$"))
+    menu.get_by_role("link", name="Cài đặt", exact=True).click()
     expect(menu).to_be_hidden()
 
 
@@ -732,7 +733,7 @@ def test_nguoi_it_quyen_mo_trang_cua_chu_thi_duoc_noi_ro(trinh_duyet, dia_chi, n
         p.goto("/#/" + trang)
         expect(p.locator(".trang")).to_contain_text("chỉ Chủ mở được")
     p.get_by_role("button", name="Mở danh sách").click()
-    expect(p.locator(".nut-nguoi")).to_contain_text("NhiCửa hàng")
+    expect(p.locator(".nut-nguoi")).to_contain_text("Nhi")
     p.locator(".nut-nguoi").click()
     p.get_by_role("button", name="Đăng xuất").click()
     expect(p.get_by_role("button", name="Đăng nhập")).to_be_visible()

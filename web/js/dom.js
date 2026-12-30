@@ -243,7 +243,7 @@ addEventListener("click", (e) => { if (!nuot || !e.detail) return; nuot = false;
 
 // Bảng chọn nào (thực đơn, thêm viên lọc, thẻ người dùng) cũng nghe Home, End và mũi tên lên xuống
 document.addEventListener("keydown", (e) => {
-  const m = e.target.closest?.("[role=menu], .menu-nguoi, .kd-don"), di = { Home: 0, End: -1, ArrowDown: 1, ArrowUp: -1 }[e.key];
+  const m = e.target.closest?.("[role=menu], .menu-nguoi, .menu-tl, .kd-don"), di = { Home: 0, End: -1, ArrowDown: 1, ArrowUp: -1 }[e.key];
   if (!m || di === undefined || e.defaultPrevented || e.target.matches("input")) return;
   const ds = [...m.querySelectorAll("a, button")].filter((b) => !b.disabled && b.checkVisibility()), i = ds.indexOf(document.activeElement);
   e.preventDefault(); ds.at(e.key.startsWith("Arrow") ? (i + di) % ds.length : di)?.focus();

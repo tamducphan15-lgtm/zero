@@ -652,13 +652,13 @@ def test_khong_tich_nho_thi_khong_dung_toi_cau_cua_khach_khac(tam, bot, khach_mo
 def test_chi_quan_ly_sua_duoc_dieu_bot_da_hoc(tam, nhi, bot, nao):  # noqa: F811
     kho.them(nao, "bk_hoc", ma="hoc-thu", bot=bot["ma"], hoi="Có ship không", dap="Dạ có ạ", bat=0, luc=kho.bay_gio())
     ma_nhi = kho.mot("", "SELECT ma FROM nguoi WHERE ten='Nhi'")["ma"]
-    tam.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma_nhi, vao=True)  # Nhi vào tiệm của Tâm với vai dùng thường
+    tam.goi("POST", f"/api/tro-ly/{nao}/nguoi", nguoi=ma_nhi, vao=True)  # Nhi vào tiệm của Tâm với vai dùng thường
     try:
         for cach, than in (("PATCH", {"bat": True, "dap": "Dạ miễn phí ạ"}), ("DELETE", {})):
             r = nhi.http.request(cach, f"{B}/hoc/hoc-thu", json=than, headers={"x-bo-nao": nao})
             assert r.status_code == 403 and "Chỉ Quản lý" in r.json()["loi"], (cach, r.text)
     finally:
-        tam.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma_nhi, vao=False)
+        tam.goi("POST", f"/api/tro-ly/{nao}/nguoi", nguoi=ma_nhi, vao=False)
     assert dict(kho.mot(nao, "SELECT bat, dap FROM bk_hoc WHERE ma='hoc-thu'")) == {"bat": 0, "dap": "Dạ có ạ"}
     tam.goi("PATCH", f"{B}/hoc/hoc-thu", bat=True)
     assert kho.mot(nao, "SELECT bat FROM bk_hoc WHERE ma='hoc-thu'")["bat"] == 1

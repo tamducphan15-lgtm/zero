@@ -16,7 +16,7 @@ CUNG = re.compile(r"anh[ ]chị", re.I)
 DE_NGUYEN = {
     "web/js/xung-ho.js": (3, "chính cách gọi mặc định"),
     "zero/xung_ho.py": (1, "chính cách gọi mặc định"),
-    "web/js/cua.js": (5, "màn đăng nhập, chưa biết là ai"),
+    "web/js/cua.js": (4, "màn đăng nhập, chưa biết là ai"),
     "web/manifest.json": (1, "lúc cài, chưa biết là ai"),
     "web/js/goi-y.js": (3, "câu hỏi cách gọi, chỉ hỏi người chưa chọn, và phép so với mặc định"),
     "web/js/cai-dat.js": (4, "ô chọn cách gọi: từ khoá tìm, chữ mờ, và lời nói để trống thì ra gì"),

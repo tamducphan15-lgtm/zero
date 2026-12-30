@@ -43,12 +43,12 @@ function vaoTrang() {
 }
 
 let dangMo = null;
-export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiNao }) {
+export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiNao, taoTroLy }) {
   if (dangMo?.open) return dangMo.firstChild.select(); // bấm lại, hay giữ phím lâu, thì vẫn ở ô tìm: đóng ở đây là chữ gõ tiếp rơi xuống trang dưới
   const di = (d) => () => { if (location.hash === d) return vaoTrang(); addEventListener("hashchange", () => setTimeout(vaoTrang), { once: true }); location.hash = d; };
   const viec = [
     { hinh: "them", ten: "Cuộc trò chuyện mới", lam: cuocMoi }, { hinh: "sang", ten: "Đổi tông sáng, tối", lam: doiTong },
-    ...phien.toi.bo_nao.filter((b) => b.ma !== phien.boNao).map((b) => ({ hinh: "bo_nao", ten: "Sang bộ não " + b.ten, lam: () => doiNao(b.ma) })), { hinh: "ra", ten: "Đăng xuất", lam: dangXuat },
+    ...phien.toi.bo_nao.filter((b) => b.ma !== phien.boNao).map((b) => ({ hinh: "bo_nao", ten: "Sang trợ lý " + b.ten, lam: () => doiNao(b.ma) })), { hinh: "them", ten: "Tạo trợ lý", lam: taoTroLy }, { hinh: "ra", ten: "Đăng xuất", lam: dangXuat },
     ...gop.lenh.map((l) => ({ hinh: "chay", ten: l.ten, phu: "/" + l.ma, lam: l.ma === "giup" ? l.chay : () => vaoSoan(`/${l.ma} `, document.body.classList.contains("o-chat")) })),
     ];
   // Đưa chữ vào ô soạn của một cuộc mới, `oLai` thì của cuộc đang mở. Đợi cuộc đó mở xong mới điền, vì lúc mở nó bày lại nháp cũ; nháp đang có thì giữ

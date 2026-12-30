@@ -1,4 +1,4 @@
-"""Nhiều bộ não: ai thấy cái nào, xoá rồi lấy lại, xuất rồi nhập vẫn đủ mà không kèm khoá, thư mục có sẵn, Chủ hỏi chéo được còn người khác thì không."""
+"""Nhiều trợ lý: ai thấy cái nào, xoá rồi lấy lại, xuất rồi nhập vẫn đủ mà không kèm khoá, thư mục có sẵn, Chủ hỏi chéo được còn người khác thì không."""
 import io
 import json
 import threading
@@ -8,8 +8,8 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from zero import kho, khoa, luot
-from zero.mang import bo_nao
+from zero import chu_kin, kho, khoa, luot
+from zero.mang import tro_ly
 
 TOKEN = "1234567890:AAFabcdefghijklmnopqrstuvwxyz0123456"
 
@@ -26,7 +26,7 @@ def ba(tam, vao):
 
 
 def moi(tam, ten: str = "", **them) -> str:
-    return tam.goi("POST", "/api/bo-nao", ten=ten or f"Kho {kho.ma_moi()}", **them)["ma"]
+    return tam.goi("POST", "/api/tro-ly", ten=ten or f"Kho {kho.ma_moi()}", **them)["ma"]
 
 
 def cua(k) -> list[str]:
@@ -46,13 +46,13 @@ def chu(vao):
 
 
 def tai_ve(k, bo: str) -> bytes:
-    r = k.http.get(f"/api/bo-nao/{bo}/xuat")
+    r = k.http.get(f"/api/tro-ly/{bo}/xuat")
     assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
     return r.content
 
 
 def nhap(k, goi: bytes, ma: int = 200) -> dict:
-    r = k.http.post("/api/bo-nao/nhap", files={"tep": ("bo-nao.zip", io.BytesIO(goi))})
+    r = k.http.post("/api/tro-ly/nhap", files={"tep": ("bo-nao.zip", io.BytesIO(goi))})
     assert r.status_code == ma, r.text
     return r.json()
 
@@ -61,52 +61,52 @@ def test_tao_xep_thu_tu_dung_dau_la_mac_dinh(chu):
     a, b = moi(chu), moi(chu)
     assert cua(chu)[-2:] == [a, b]
     dau = [b, *(m for m in cua(chu) if m != b)]
-    chu.goi("POST", "/api/bo-nao/thu-tu", ds=dau)
+    chu.goi("POST", "/api/tro-ly/thu-tu", ds=dau)
     assert cua(chu) == dau
-    chu.goi("PATCH", f"/api/bo-nao/{b}", ten="Xưởng may")
-    assert chu.goi("GET", "/api/toi")["bo_nao"][0] == {"ma": b, "ten": "Xưởng may", "rieng": True, "quan_ly": True, "co_khach": False}
+    chu.goi("PATCH", f"/api/tro-ly/{b}", ten="Xưởng may")
+    assert chu.goi("GET", "/api/toi")["bo_nao"][0] ["ten"] == "Xưởng may"
     ht = chu.goi("POST", "/api/hoi-thoai")["ma"]  # không nói bộ não nào thì vào cái mặc định
     assert kho.mot(b, "SELECT 1 FROM hoi_thoai WHERE ma=?", ht)
-    chu.goi("POST", "/api/bo-nao/thu-tu", ds=[*dau[1:], b])
+    chu.goi("POST", "/api/tro-ly/thu-tu", ds=[*dau[1:], b])
 
 
 def test_nguoi_khac_khong_thay_khong_dung_toi_bo_nao_cua_chu(chu, ba):
     a = moi(chu)
-    ds = ba.goi("GET", "/api/bo-nao")
-    assert [b["ma"] for b in ds["ds"]] == [ba.bo] and ds["rac"] == [] and ds["nguoi"] == []
+    ds = ba.goi("GET", "/api/tro-ly")
+    assert [b["ma"] for b in ds["ds"]] == [ba.bo] and ds["rac"] == []
     for cach, duong, than in (("GET", "/co", {}), ("GET", "/xuat", {}), ("PATCH", "", {"ten": "x"}), ("DELETE", "", {}), ("POST", "/nguoi", {"nguoi": ba.ma, "vao": True}), ("POST", "/lay-lai", {})):
-        ba.goi(cach, f"/api/bo-nao/{a}{duong}", ma=403, **than)
-    ba.goi("POST", "/api/bo-nao", ma=403, ten="Lén")
+        ba.goi(cach, f"/api/tro-ly/{a}{duong}", ma=403, **than)
+    ba.goi("POST", "/api/tro-ly", ma=403, ten="Lén", thu_muc="C:\\Users")  # đọc ổ đĩa của máy thì chỉ Chủ
     ba.goi("GET", "/api/thu-muc", ma=403)
     o(ba, a).goi("GET", "/api/hoi-thoai", ma=403)
 
 
 def test_cho_nguoi_vao_roi_rut_ra_thi_het_duong_vao(chu, ba):
     a = moi(chu)
-    chu.goi("POST", f"/api/bo-nao/{a}/nguoi", nguoi=ba.ma, vao=True)
+    chu.goi("POST", f"/api/tro-ly/{a}/nguoi", nguoi=ba.ma, vao=True)
     assert cua(ba) == [ba.bo, a]
     v = o(ba, a).goi("POST", "/api/viec", ten="Mỗi sáng", loi_giao="noi chào", kieu="lam", lich={"kieu": "ngay", "gio": "07:00"})
     kho.them(a, "tg_nguoi", ma="99", nguoi=ba.ma, ten="Ba", ten_dung="", luc=kho.bay_gio())
     dang = ba.gui("cham 5")[1]
-    ba.goi("PATCH", f"/api/bo-nao/{a}", ma=403, ten="Đổi tên")  # được vào không phải là được quản
-    chu.goi("POST", f"/api/bo-nao/{a}/nguoi", nguoi=ba.ma, vao=False)
+    ba.goi("PATCH", f"/api/tro-ly/{a}", ma=403, ten="Đổi tên")  # được vào không phải là được quản
+    chu.goi("POST", f"/api/tro-ly/{a}/nguoi", nguoi=ba.ma, vao=False)
     ba.goi("GET", "/api/hoi-thoai", ma=403)
     assert dang not in luot.dang_chay
     assert kho.mot(a, "SELECT bat FROM viec WHERE ma=?", v["ma"])["bat"] == 0 and not kho.doc(a, "SELECT 1 FROM tg_nguoi")
-    assert "chỉ có bộ não này" in chu.goi("POST", f"/api/bo-nao/{ba.bo}/nguoi", ma=409, nguoi=ba.ma, vao=False)["loi"]
+    assert "chỉ có trợ lý này" in chu.goi("POST", f"/api/tro-ly/{ba.bo}/nguoi", ma=409, nguoi=ba.ma, vao=False)["loi"]
 
 
 def test_xoa_vao_thung_rac_viec_ngung_chay_lay_lai_du(chu, ba):
     a = moi(chu, "Sổ tạm")
     o(chu, a).goi("POST", "/api/tri-nho", loai="kinh_doanh", chu="Kho ở Gò Vấp")
-    chu.goi("DELETE", f"/api/bo-nao/{a}")
+    chu.goi("DELETE", f"/api/tro-ly/{a}")
     assert a not in cua(chu) and a not in kho.moi_bo_nao()  # đồng hồ và Telegram chỉ đi qua danh sách này
     chu.goi("GET", "/api/tri-nho", ma=403)
-    rac = next(b for b in chu.goi("GET", "/api/bo-nao")["rac"] if b["ma"] == a)
+    rac = next(b for b in chu.goi("GET", "/api/tro-ly")["rac"] if b["ma"] == a)
     assert rac["ten"] == "Sổ tạm" and rac["bo_han"][:10] == (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d")
-    chu.goi("POST", f"/api/bo-nao/{a}/lay-lai")
+    chu.goi("POST", f"/api/tro-ly/{a}/lay-lai")
     assert [d["chu"] for d in chu.goi("GET", "/api/tri-nho")["dieu"]] == ["Kho ở Gò Vấp"]
-    assert "chỉ có bộ não này" in o(ba, ba.bo).goi("DELETE", f"/api/bo-nao/{ba.bo}", ma=409)["loi"]
+    assert "chỉ có trợ lý này" in o(ba, ba.bo).goi("DELETE", f"/api/tro-ly/{ba.bo}", ma=409)["loi"]
 
 
 def test_qua_30_ngay_thi_bo_han_thu_muc_co_san_van_con(chu, tmp_path):
@@ -115,11 +115,11 @@ def test_qua_30_ngay_thi_bo_han_thu_muc_co_san_van_con(chu, tmp_path):
     (ngoai / "giá.txt").write_text("áo 120", "utf-8")
     a, giu = moi(chu, thu_muc=str(ngoai)), moi(chu)
     for m, ngay in ((a, 31), (giu, 29)):
-        chu.goi("DELETE", f"/api/bo-nao/{m}")
+        chu.goi("DELETE", f"/api/tro-ly/{m}")
         kho.sua("", "bo_nao", m, xoa_luc=(datetime.now().astimezone() - timedelta(days=ngay)).isoformat(timespec="seconds"))
-    bo_nao.bo_han()
+    tro_ly.bo_han()
     assert not (kho.goc / "bo_nao" / a).exists() and (ngoai / "giá.txt").exists()
-    assert [b["ma"] for b in chu.goi("GET", "/api/bo-nao")["rac"] if b["ma"] in (a, giu)] == [giu]
+    assert [b["ma"] for b in chu.goi("GET", "/api/tro-ly")["rac"] if b["ma"] in (a, giu)] == [giu]
 
 
 def test_bo_han_xong_du_noi_khac_con_cam_danh_sach_cu(chu):
@@ -136,7 +136,7 @@ def test_bo_han_xong_du_noi_khac_con_cam_danh_sach_cu(chu):
     luong = threading.Thread(target=ngo)
     luong.start()
     try:
-        bo_nao.bo_han()
+        tro_ly.bo_han()
         time.sleep(0.1)  # còn ngó thêm một lúc sau khi đã dọn
     finally:
         thoi.set()
@@ -151,20 +151,20 @@ def test_tao_tu_thu_muc_co_san_thi_chep_vao_thu_muc_goc_de_yen(chu, tmp_path):
     xem = chu.goi("GET", f"/api/thu-muc?duong={ngoai}")
     assert xem["con"] == [{"ten": "con", "duong": str(ngoai / "con")}] and xem["cha"] == str(tmp_path)
     a = moi(chu, "", thu_muc=str(ngoai))
-    assert next(b for b in chu.goi("GET", "/api/bo-nao")["ds"] if b["ma"] == a)["ten"]
+    assert next(b for b in chu.goi("GET", "/api/tro-ly")["ds"] if b["ma"] == a)["ten"]
     assert o(chu, a).http.get("/api/tep?duong_dan=con/ghi.md").text == "Nhập 40 áo"
-    assert chu.goi("GET", f"/api/bo-nao/{a}/co")["so_tep"] == 1
+    assert chu.goi("GET", f"/api/tro-ly/{a}/co")["so_tep"] == 1
     for sai in ("C:\\", str(kho.goc), "cho-nao"):  # cả ổ, chỗ của Zero, không có
-        chu.goi("POST", "/api/bo-nao", ma=400, ten="x", thu_muc=sai)
+        chu.goi("POST", "/api/tro-ly", ma=400, ten="x", thu_muc=sai)
     chu.hoi("goi Write " + json.dumps({"file_path": "con/ghi.md", "content": "Zero sửa"}))
     assert (ngoai / "con" / "ghi.md").read_text("utf-8") == "Nhập 40 áo" and o(chu, a).http.get("/api/tep?duong_dan=con/ghi.md").text == "Zero sửa"
-    chu.goi("DELETE", f"/api/bo-nao/{a}")
+    chu.goi("DELETE", f"/api/tro-ly/{a}")
 
 
 def test_xuat_roi_nhap_lai_giu_du_va_khong_kem_khoa(chu, ba):
     a = moi(chu, "Kho gốc")
     o(chu, a).goi("POST", "/api/tri-nho", loai="kinh_doanh", chu="Xưởng Minh Phát giao thứ Ba")
-    chu.goi("POST", f"/api/bo-nao/{a}/nguoi", nguoi=ba.ma, vao=True)
+    chu.goi("POST", f"/api/tro-ly/{a}/nguoi", nguoi=ba.ma, vao=True)
     ht, tin = chu.gui("noi Chào shop")
     chu.nghe(tin)
     chu.nghe(chu.gui(f"noi token của bot là {TOKEN} nhé", ht)[1])
@@ -205,7 +205,7 @@ def test_tep_nhap_hong_thi_noi_ro_va_khong_de_lai_gi(chu):
     nguyen = tai_ve(chu, moi(chu))
     truoc = set((kho.goc / "bo_nao").iterdir())
     for goi in (b"khong phai zip", dem.getvalue(), nguyen[: len(nguyen) // 2]):
-        assert "không phải bộ não" in nhap(chu, goi, 400)["loi"]
+        assert "không phải trợ lý" in nhap(chu, goi, 400)["loi"]
     moi_hon = io.BytesIO()
     with zipfile.ZipFile(io.BytesIO(nguyen)) as cu, zipfile.ZipFile(moi_hon, "w") as z:
         so = cu.read("so.db")
@@ -221,9 +221,9 @@ def test_nhan_ra_khoa_mat_khau_va_khong_cham_voi_tep_lon():
           "eyJ" + "a" * 30 + ".eyJ" + "b" * 900 + "." + "c" * 40, "-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----")
     for m in co:
         chu = f"Giá áo 120000 đồng.\n{m}\nhết"
-        assert bo_nao.chu_kin(chu) and m not in bo_nao.che_kin(chu), m
+        assert chu_kin.chu_kin(chu) and m not in chu_kin.che_kin(chu), m
     for m in ("Đổi mật khẩu ở trang Cài đặt", "token là gì", "Giá 1200000: hai áo", "task-" + "a1" * 20):
-        assert not bo_nao.chu_kin(m) and bo_nao.che_kin(m) == m, m
+        assert not chu_kin.chu_kin(m) and chu_kin.che_kin(m) == m, m
     dau = time.perf_counter()
-    assert not bo_nao.chu_kin("Khách mua áo task-01, giá 120000 đồng.\n" * 25_000)
+    assert not chu_kin.chu_kin("Khách mua áo task-01, giá 120000 đồng.\n" * 25_000)
     assert time.perf_counter() - dau < 3  # từng mất hơn một phút

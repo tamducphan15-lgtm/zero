@@ -438,7 +438,7 @@ def main() -> None:
     z.goi("POST", "/api/tep/xoa", duong=["Nháp/Bảng giá cũ 2024.csv", "Nháp/Ảnh mờ.jpg", "Nháp/Ghi vội.txt"])
     ghi_chu(z)
     khach(z, nguoi_dung_sau_bot(z))  # trước khi Nhi vào chung bộ não, để chuông của Nhi không đầy tin khách
-    z.goi("POST", f"/api/bo-nao/{z.bo}/nguoi", nguoi=nhi, vao=True)
+    z.goi("POST", f"/api/tro-ly/{z.bo}/nguoi", nguoi=nhi, vao=True)
     cuoc = tro_chuyen(z)
     viec(z)
     su_kien(z)

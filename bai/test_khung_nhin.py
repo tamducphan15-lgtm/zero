@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 import openpyxl
 import pytest
 from playwright.sync_api import expect
-from test_trang import p, trinh_duyet  # noqa: F401
+from test_trang import doi_tro_ly, p, trinh_duyet  # noqa: F401
 
 from zero import kho
 
@@ -28,8 +28,8 @@ def trang_cua(trinh_duyet, dia_chi, ten, rong=1280, cao=800, **them):  # noqa: F
 @pytest.fixture(scope="module")
 def mit(tam) -> dict:
     """Người mới tinh: chưa có cuộc nào, dự án nào, liên kết nào."""
-    tam.goi("POST", "/api/nguoi", ten="Mít", mat_khau="mat khau", ten_bo_nao="Bộ não của Mít")
-    return next(n for n in tam.goi("GET", "/api/bo-nao")["nguoi"] if n["ten"] == "Mít")
+    tam.goi("POST", "/api/nguoi", ten="Mít", mat_khau="mat khau", ten_bo_nao="Sổ của Mít")
+    return next(n for n in tam.goi("GET", "/api/tro-ly")["nguoi"] if n["ten"] == "Mít")
 
 
 @pytest.fixture(autouse=True)
@@ -52,26 +52,25 @@ def can_mot_viec(p, cham=0):  # noqa: F811
 
 
 # ---------- màn chào ----------
-def test_cau_zero_cua_rieng_chi_o_bo_nao_mot_minh_nguoi_do(trinh_duyet, dia_chi, tam, mit):  # noqa: F811
-    chung = tam.goi("POST", "/api/bo-nao", ten="Tiệm chung")
-    chung = chung.get("ma") or next(b["ma"] for b in tam.goi("GET", "/api/bo-nao")["ds"] if b["ten"] == "Tiệm chung")
-    tam.goi("POST", f"/api/bo-nao/{chung}/nguoi", nguoi=mit["ma"], vao=True)
+def test_cau_zero_cua_rieng_chi_o_tro_ly_mot_minh_nguoi_do(trinh_duyet, dia_chi, tam, mit):  # noqa: F811
+    chung = tam.goi("POST", "/api/tro-ly", ten="Tiệm chung")
+    chung = chung.get("ma") or next(b["ma"] for b in tam.goi("GET", "/api/tro-ly")["ds"] if b["ten"] == "Tiệm chung")
+    tam.goi("POST", f"/api/tro-ly/{chung}/nguoi", nguoi=mit["ma"], vao=True)
     t = trang_cua(trinh_duyet, dia_chi, "Mít")
     chao = t.locator(".chao-dau")
     expect(chao).to_contain_text("Zero của riêng Mít")
-    t.locator(".nut-nguoi").click()
-    t.locator(".mn-nao").get_by_role("button", name="Tiệm chung").click()
-    expect(t.locator(".ten-nao")).to_have_text("Tiệm chung")
-    expect(chao).to_contain_text("bộ não chung Tiệm chung")
+    doi_tro_ly(t, "Tiệm chung")
+    expect(t.locator(".nut-tl strong")).to_have_text("Tiệm chung")
+    expect(chao).to_contain_text("trợ lý dùng chung Tiệm chung")
     expect(chao).not_to_contain_text("của riêng")
-    # Người khác vào bộ não của Mít thì chỗ đó cũng thôi là của riêng
-    rieng = next(b["ma"] for b in tam.goi("GET", "/api/bo-nao")["ds"] if b["ten"] == "Bộ não của Mít")
+    # Người khác vào trợ lý của Mít thì chỗ đó cũng thôi là của riêng
+    rieng = next(b["ma"] for b in tam.goi("GET", "/api/tro-ly")["ds"] if b["ten"] == "Sổ của Mít")
     toi = tam.goi("GET", "/api/toi")["nguoi"]["ma"]
-    tam.goi("POST", f"/api/bo-nao/{rieng}/nguoi", nguoi=toi, vao=True)
+    tam.goi("POST", f"/api/tro-ly/{rieng}/nguoi", nguoi=toi, vao=True)
     t.evaluate("(m) => localStorage.setItem('zero.bo_nao', m)", rieng)
     t.reload()
-    expect(chao).to_contain_text("bộ não chung Bộ não của Mít")
-    tam.goi("POST", f"/api/bo-nao/{rieng}/nguoi", nguoi=toi, vao=False)
+    expect(chao).to_contain_text("trợ lý dùng chung Sổ của Mít")
+    tam.goi("POST", f"/api/tro-ly/{rieng}/nguoi", nguoi=toi, vao=False)
     t.context.close()
 
 

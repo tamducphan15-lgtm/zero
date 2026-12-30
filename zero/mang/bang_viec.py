@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends
 
-from .. import bao, cau_lich, hoi_thoai, kho, luot, nhat_ky, telegram, theo_lich
+from .. import bao, cau_lich, hoi_thoai, kho, luot, nguoi, nhat_ky, telegram, theo_lich
 from ..duong import ai, bo, can, tuy
 from ..loi import Loi
 from . import cong_su, ung_dung_hong
@@ -207,6 +207,12 @@ def bang(n: dict = Depends(ai), b: str = Depends(bo)):
             "xong": sorted(xong, key=lambda x: x["luc"], reverse=True)[:NHIEU_DONG]}
 
 
+def cho_nguoi(bo_nao: str, nguoi_: str) -> int:
+    """Mấy thứ ở trợ lý này đang chờ đúng người này: việc cần bấm và khách đợi trả lời."""
+    from . import khach  # nó nạp cả lượt chat, còn lượt chat thì cần tệp này
+    return len(_can(bo_nao, nguoi_, kho.doc(bo_nao, _GAN, nguoi_))) + len(khach.dang_doi(bo_nao))
+
+
 @router.get("/api/bang-viec/dem")
 def dem(n: dict = Depends(ai), b: str = Depends(bo)):
     """Dòng trạng thái ở thanh trên: mấy việc đang chạy ngầm, mấy việc cần người, lịch gần nhất trong một ngày tới."""
@@ -216,7 +222,7 @@ def dem(n: dict = Depends(ai), b: str = Depends(bo)):
     chay = kho.mot(b, "SELECT count(*) n FROM lan_chay c JOIN viec v ON v.ma=c.viec WHERE v.nguoi=? AND v.xoa=0 AND c.trang_thai='dang' AND NOT EXISTS(SELECT 1 FROM the t WHERE t.lan=c.ma AND t.trang_thai='cho')", n["ma"])["n"]  # đang đợi bấm thẻ thì đếm ở "cần anh chị"
     if not dang_tat(b):  # vừa bấm làm ngay, chưa tới nhịp ngó đồng hồ
         chay += kho.mot(b, "SELECT count(*) n FROM viec WHERE nguoi=? AND xoa=0 AND bat=1 AND lich ->> '$.kieu'='lam_ngay' AND lan_toi<=?", n["ma"], nay.isoformat(timespec="seconds"))["n"]
-    return {"chay": chay, "can": len(_can(b, n["ma"], kho.doc(b, _GAN, n["ma"]))),
+    return {"chay": chay, "can": len(_can(b, n["ma"], kho.doc(b, _GAN, n["ma"]))), "noi_khac": {x["ma"]: cho_nguoi(x["ma"], n["ma"]) for x in nguoi.bo_nao_cua(n["ma"]) if x["ma"] != b},
             "toi": toi and {"ten": toi["ten"], "con": round((datetime.fromisoformat(toi["lan_toi"]) - nay).total_seconds())}}
 
 

@@ -153,6 +153,11 @@ def _dung_dong(dong: list[str], so: int, goc: str) -> str:
 
 @router.post("/api/quy-dinh", dependencies=[Depends(cong_su.quan)])
 def them(tep: str = can(), chu: str = can(), cam: list[str] | None = tuy(), nha: Path = Depends(_nha), b: str = Depends(bo)):
+    them_dong(nha, b, tep, chu, cam)
+    return {}
+
+
+def them_dong(nha: Path, b: str, tep: str, chu: str, cam: list[str] | None = None) -> None:
     moi = _viet(chu, cam)
 
     def doi(dong: list[str]) -> None:
@@ -167,7 +172,6 @@ def them(tep: str = can(), chu: str = can(), cam: list[str] | None = tuy(), nha:
         them_ = [moi + duoi] if cho and dong[cho - 1].startswith("- ") else [duoi, moi + duoi]  # quy định nằm trên mục Nguồn, không nối vào cuối tệp
         dong[cho:cho] = them_ + ([duoi] if cho == dau else [])
     _ghi(nha, b, tep, doi)
-    return {}
 
 
 @router.patch("/api/quy-dinh", dependencies=[Depends(cong_su.quan)])

@@ -112,7 +112,7 @@ def test_cau_pham_quy_dinh_co_khoa_thi_nhac_truoc_khi_bam_va_bam_thi_cong_chan(t
 
 def test_nhan_vien_thay_bot_ma_khong_thay_duong_dan_thu_muc(tiem, nhi, nao):  # noqa: F811
     ma = nhi.goi("GET", "/api/toi")["nguoi"]["ma"]
-    tiem.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma, vao=True)
+    tiem.goi("POST", f"/api/tro-ly/{nao}/nguoi", nguoi=ma, vao=True)
     nhi.http.headers["x-bo-nao"] = nao
     try:
         r = nhi.goi("GET", B)
@@ -120,7 +120,7 @@ def test_nhan_vien_thay_bot_ma_khong_thay_duong_dan_thu_muc(tiem, nhi, nao):  # 
         nhi.goi("PATCH", f"{B}/{tiem.bot['ma']}", 403, dat={"viec": V})
     finally:
         nhi.http.headers.pop("x-bo-nao")
-        tiem.goi("POST", f"/api/bo-nao/{nao}/nguoi", nguoi=ma, vao=False)
+        tiem.goi("POST", f"/api/tro-ly/{nao}/nguoi", nguoi=ma, vao=False)
 
 
 def test_bao_gia_lech_chi_soat_tep_nguon_cua_viec(tiem, nao):  # noqa: F811

@@ -46,13 +46,13 @@ const THEO_NGHE = {
 const theoNghe = () => THEO_NGHE[window.giaoDien?.dat.nghe] || {};
 
 // Thẻ chào của lần đầu: Zero dùng được chưa, bắt đầu ở đâu. Đóng lại, hay đã có cuộc nào, là thôi hiện.
-// chung: bộ não của tiệm mà người này cũng ở trong. chuaTep: Zero chưa có tệp nào, khi đó mách đúng một việc làm Zero biết tiệm
+// chung: trợ lý của tiệm mà người này cũng ở trong. chuaTep: Zero chưa có tệp nào, khi đó mách đúng một việc làm Zero biết tiệm
 function theChao(nguoi, nao, dong, { chung, chuaTep, dien }) {
   const batDau = "Gõ việc cần nhờ vào ô soạn, hoặc bấm một câu mẫu.", dau = h("p", {}, "Zero đã sẵn sàng. " + batDau);
   const { moi, tiem, vien } = theoNghe(), [cau, chu, viec] = tiem ? ["Chụp menu hay gửi bảng giá, từ đó Zero trả lời đúng giá của tiệm.", "Gửi bảng giá", GUI_GIA[1]] : moi ? [...moi, vien[0][1]] : ["Gửi một tệp đang làm dở, Zero đọc rồi chỉ ra chỗ cần chú ý.", "Gửi một tệp", TOM_TAT[1]];
   const moiTep = h("div", { class: "hang" }, h("p", {}, cau), nut(chu, () => dien(viec, true)));
   const than = nguoi.la_chu ? chuaTep ? [dau, moiTep] : [dau, h("p", {}, "Muốn Zero đọc lịch, email, sổ bán hàng thì nối ở trang ", h("a", { href: "#/ung-dung" }, "Ứng dụng"), ".")]
-    : [dau, chung && h("div", { class: "hang" }, h("p", {}, `${nguoi.ten} cũng dùng chung `, h("strong", {}, chung.ten), ". Khách, đơn và tài liệu của tiệm ở đó."), nut("Mở " + chung.ten, () => phien.doiNao(chung.ma), { kieu: "nut-xac-nhan" })), h("p", {}, nao?.rieng ? `Đây là Zero của riêng ${nguoi.ten}. Người khác không thấy trò chuyện và tài liệu ở đây, riêng Chủ xem được khi cần.` : `Đây là bộ não chung ${nao?.ten || ""}. Trò chuyện của ${nguoi.ten} vẫn riêng; tài liệu, quy định và khách thì mọi người trong đó cùng thấy.`), h("div", { class: "hang" }, h("p", {}, "Mật khẩu đang dùng do Chủ đặt."), nut("Đổi mật khẩu", hopMatKhau))];
+    : [dau, chung && h("div", { class: "hang" }, h("p", {}, `${nguoi.ten} cũng dùng chung `, h("strong", {}, chung.ten), ". Khách, đơn và tài liệu của tiệm ở đó."), nut("Mở " + chung.ten, () => phien.doiNao(chung.ma), { kieu: "nut-xac-nhan" })), h("p", {}, nao?.rieng ? `Đây là Zero của riêng ${nguoi.ten}. Người khác không thấy trò chuyện và tài liệu ở đây, riêng Chủ xem được khi cần.` : `Đây là trợ lý dùng chung ${nao?.ten || ""}. Trò chuyện của ${nguoi.ten} vẫn riêng; tài liệu, quy định và khách thì mọi người trong đó cùng thấy.`), h("div", { class: "hang" }, h("p", {}, "Mật khẩu đang dùng do Chủ đặt."), nut("Đổi mật khẩu", hopMatKhau))];
   if (nguoi.la_chu) lay("/model").then(({ may: [m] }) => { dau.textContent = `Zero đã sẵn sàng, đang dùng ${m.chon.find((x) => x.ma && x.ma === m.model)?.ten || m.model || m.ten}. ${batDau}`; }, () => {});
   const o = h("section", { class: "chao-dau", "aria-label": "Bắt đầu" }, than, nutHinh("dong", "Đóng lời chào", () => { dong(); o.remove(); }));
   return o;
@@ -221,10 +221,10 @@ function taoBan(d, nguoi, boNao) {
 
 // Những thứ nằm dưới ô soạn, theo thứ tự hiện. Chỗ của từng thứ có ngay, chữ và số tới sau thì điền vào nên không xô nhau
 export async function goiYDau(phien_, dien) {
-  const { nguoi, claude, bo_nao } = phien_.toi, nao = bo_nao.find((b) => b.ma === phien.boNao), chung = !nguoi.la_chu && nao?.rieng && bo_nao.find((b) => !b.rieng); // lấy trước khi đợi: phiên hết giữa chừng thì phien.toi trống, đổi bộ não thì phien.boNao đã khác
+  const { nguoi, claude, bo_nao } = phien_.toi, nao = bo_nao.find((b) => b.ma === phien.boNao), chung = !nguoi.la_chu && nao?.rieng && bo_nao.find((b) => !b.rieng); // lấy trước khi đợi: phiên hết giữa chừng thì phien.toi trống, đổi trợ lý thì phien.boNao đã khác
   const vien = h("ul", { class: "goi-y cho" }), choThu = h("div", { class: "ban-cho-chao" }), choChao = h("div", { class: "ban-cho-chao" }), ban = taoBan(dau, nguoi, phien.boNao);
   Promise.all([lay("/ket-noi").catch(() => null), lay("/hoi-thoai").catch(() => null)]).then(async ([coNoi, cuoc]) => {
-    const chuaTep = cuoc?.length < 6 && nao?.quan_ly && !chung && (await lay(`/bo-nao/${nao.ma}/co`).catch(() => null))?.so_tep === 0; // chỉ người mới dùng mới phải hỏi
+    const chuaTep = cuoc?.length < 6 && nao?.quan_ly && !chung && (await lay(`/tro-ly/${nao.ma}/co`).catch(() => null))?.so_tep === 0; // chỉ người mới dùng mới phải hỏi
     const khoaChao = "zero.da_chao." + nguoi.ma, dong = () => localStorage.setItem(khoaChao, "1");
     if (cuoc?.length) dong();
     ban.cuoc(cuoc?.length !== 0);

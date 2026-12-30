@@ -1,0 +1,275 @@
+"""Các trợ lý trên máy này: tạo, xếp, ai dùng được, thùng rác. Mỗi trợ lý là một bản ghi `bo_nao` ở sổ chung và một thư mục riêng (`thu_muc`).
+
+Trợ lý trong thùng rác vẫn nằm nguyên chỗ cũ, chỉ không ai mở được. Xuất ra tệp và nhập lại ở `goi_tro_ly`."""
+import asyncio
+import os
+import re
+import shutil
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from fastapi import APIRouter, Depends
+
+from .. import kho, luot, nguoi, nhat_ky, tg_bot
+from ..duong import ai, can, chi_chu, tuy
+from ..loi import Loi
+from ..xung_ho import anh
+from . import thu_muc as nha_tro_ly
+
+GIU_XOA = 30  # ngày
+LOAI = ("nha", "khach")  # làm việc với người trong nhà, hay trả lời người ngoài
+HINH = ("meo", "cho", "tho", "gau", "cao", "cu", "ga", "chuot", "trau", "ho", "rong", "ran", "ngua", "de", "khi", "heo", "may")  # `LOAI` ở web/js/linh-vat/nhan-vat.js
+MAU = ("bien", "la", "hong", "tim", "kem", "cam", "nang", "ngoc")
+
+
+# ---------- sổ ----------
+def lay(ma: str, rac: bool = False) -> dict:
+    b = kho.mot("", "SELECT * FROM bo_nao WHERE ma=?", ma)
+    if not b or bool(b["xoa_luc"]) != rac:
+        raise Loi("Không có trợ lý này.", ma=404)
+    return b
+
+
+def quan(ma: str, n: dict = Depends(ai)) -> dict:
+    """Đổi tên, xoá, xuất: Chủ, hoặc người quản mà trong đó chỉ có mình họ, vì tệp xuất mang theo hội thoại của mọi người."""
+    b = lay(ma)
+    trong = kho.doc("", "SELECT nguoi, vai FROM vai WHERE bo_nao=?", ma)
+    if not n["la_chu"] and [(v["nguoi"], v["vai"]) for v in trong] != [(n["ma"], "quan_ly")]:
+        raise Loi("Chỉ Chủ làm được việc này.", ma=403)
+    return b
+
+
+def danh_sach(n: dict) -> dict:
+    trong: dict[str, list] = {}
+    for v in kho.doc("", "SELECT v.bo_nao, v.vai, n.ma, n.ten FROM vai v JOIN nguoi n ON n.ma=v.nguoi ORDER BY n.luc, n.rowid"):
+        trong.setdefault(v.pop("bo_nao"), []).append(v)
+    cua = [b["ma"] for b in nguoi.bo_nao_cua(n["ma"])]
+    moi = {b["ma"]: b for b in kho.doc("", "SELECT * FROM bo_nao ORDER BY luc, rowid")}
+
+    def ra(b: dict) -> dict:
+        ng = trong.get(b["ma"], [])
+        return {**{c: b[c] for c in b if c != "thu_muc"}, "nguoi": ng, "cua_toi": b["ma"] in cua, "quan": bool(n["la_chu"]) or [(v["ma"], v["vai"]) for v in ng] == [(n["ma"], "quan_ly")]}
+    ds = [ra(moi[m]) for m in cua]
+    if n["la_chu"]:
+        ds += [ra(b) for m, b in moi.items() if m not in cua and not b["xoa_luc"]]
+    return {"ds": ds, "rac": [{**ra(b), "bo_han": _han(b["xoa_luc"])} for b in moi.values() if b["xoa_luc"]] if n["la_chu"] else [],
+            "nguoi": kho.doc("", "SELECT ma, ten FROM nguoi ORDER BY luc, rowid")}
+
+
+def _han(luc: str) -> str:
+    return (datetime.fromisoformat(luc) + timedelta(days=GIU_XOA)).isoformat()
+
+
+def ten_gon(ten: str | None) -> str:
+    if not (ten := (ten or "").strip()[:60]):
+        raise Loi("Trợ lý cần có tên.")
+    return ten
+
+
+def vao_so(ma: str, ten: str, thu_muc: str, vai: list[tuple[str, str]], loai: str = "nha", hinh: str = "", mau: str = "") -> None:
+    with kho.mo() as con:
+        so = con.execute("SELECT count(*) FROM bo_nao").fetchone()[0]
+        con.execute("INSERT INTO bo_nao(ma, ten, luc, thu_muc, loai, hinh, mau) VALUES(?,?,?,?,?,?,?)",
+                    (ma, ten, kho.bay_gio(), thu_muc, loai, hinh or HINH[so % len(HINH)], mau or MAU[so % len(MAU)]))
+        for n, v in vai:
+            _cho_vao(con, ma, n, v)
+
+
+def _cho_vao(con, ma: str, nguoi_: str, vai: str) -> None:
+    con.execute("INSERT OR IGNORE INTO vai(nguoi, bo_nao, vai, thu) SELECT ?, ?, ?, ifnull(max(thu), 0)+1 FROM vai WHERE nguoi=?", (nguoi_, ma, vai, nguoi_))
+
+
+def tao(n: dict, ten: str | None, thu_muc: str | None = None, *, loai: str = "nha", hinh: str = "", mau: str = "", viec: str = "", cac_nguoi: list[str] = ()) -> dict:
+    """`viec`: câu người dùng tả trợ lý này làm gì, thành dòng quy định đầu tiên. `cac_nguoi`: ai dùng chung ngay từ đầu."""
+    ngoai = str(_thu_muc_ngoai(thu_muc)) if thu_muc else ""
+    if loai not in LOAI or hinh and hinh not in HINH or mau and mau not in MAU:
+        raise Loi("Loại, hình hay màu của trợ lý không đúng.")
+    if not all(map(nguoi.theo_ma, cac_nguoi)):
+        raise Loi("Có người vừa bị gỡ khỏi máy này.", "Mở lại hộp Tạo trợ lý rồi chọn lại.", 404)
+    ma = kho.ma_moi()
+    vao_so(ma, ten_gon(ten or Path(ngoai).name), ngoai, [(n["ma"], "quan_ly"), *((m, "dung") for m in cac_nguoi if m != n["ma"])], loai, hinh, mau)
+    nha_tro_ly.chuyen(ma, "Đã chép thư mục vào trợ lý mới")
+    if viec.strip():
+        from . import quy_dinh
+        quy_dinh.them_dong(nha_tro_ly.nha(ma), ma, "QUY-DINH.md", "Việc của trợ lý này: " + re.sub(r"[\[\]]", "", viec)[:500])
+    nhat_ky.ghi(ma, "Tạo trợ lý", ngoai)
+    return {"ma": ma}
+
+
+def _thu_muc_ngoai(duong: str) -> Path:
+    p = Path(duong.strip().strip('"'))
+    if not p.is_absolute() or not p.is_dir():
+        raise Loi(f"Không thấy thư mục {duong}.", "Chọn lại, hoặc dán đủ đường dẫn như D:\\Tài liệu\\Cửa hàng.")
+    p = p.resolve()
+    cam = [Path(d).resolve() for k in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData") if (d := os.environ.get(k))]
+    if len(p.parts) == 1 or Path.home().is_relative_to(p) or any(p.is_relative_to(c) for c in cam) or _long(p, kho.goc):
+        raise Loi("Thư mục này của máy hoặc của chính Zero, không làm chỗ làm việc được.", "Chọn một thư mục tài liệu bên trong.")
+    for b in kho.doc("", "SELECT ten, thu_muc FROM bo_nao WHERE thu_muc<>''"):
+        if _long(p, Path(b["thu_muc"])):
+            raise Loi(f"Trợ lý \"{b['ten']}\" đang dùng thư mục này.", "Mỗi trợ lý một thư mục riêng, không lồng nhau.", 409)
+    return p
+
+
+def _long(a: Path, b: Path) -> bool:
+    return a.is_relative_to(b) or b.is_relative_to(a)
+
+
+def xep(n: dict, ds: list[str]) -> None:
+    with kho.mo() as con:
+        con.executemany("UPDATE vai SET thu=? WHERE nguoi=? AND bo_nao=?", [(i, n["ma"], m) for i, m in enumerate(ds)])
+
+
+def _con_cho_khac(con, nguoi_: str, ma: str) -> bool:
+    return bool(con.execute("SELECT 1 FROM vai v JOIN bo_nao b ON b.ma=v.bo_nao WHERE v.nguoi=? AND v.bo_nao<>? AND b.xoa_luc='' LIMIT 1", (nguoi_, ma)).fetchone())
+
+
+async def xoa(ma: str) -> None:
+    with kho.mo() as con:
+        con.execute("BEGIN IMMEDIATE")
+        ket = [v["ten"] for v in con.execute("SELECT n.ma, n.ten FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=?", (ma,)).fetchall() if not _con_cho_khac(con, v["ma"], ma)]
+        if ket:
+            raise Loi(f"{', '.join(ket)} chỉ có trợ lý này, xoá đi thì không còn chỗ vào.", "Tạo hoặc cho vào một trợ lý khác trước.", 409)
+        con.execute("UPDATE bo_nao SET xoa_luc=? WHERE ma=?", (kho.bay_gio(), ma))
+    await tg_bot.tat(ma)
+    await _dung_luot(ma)
+
+
+async def _dung_luot(ma: str, nguoi_: str = "") -> None:
+    await asyncio.gather(*(luot.dung(l.ma) for l in list(luot.dang_chay.values()) if l.bo_nao == ma and nguoi_ in ("", l.nguoi["ma"])))
+
+
+def bo_han() -> None:
+    """Quá 30 ngày trong thùng rác. Thư mục có sẵn mà nó từng chép từ đó thì để yên."""
+    moc = (datetime.now().astimezone() - timedelta(days=GIU_XOA)).isoformat(timespec="seconds")
+    for b in kho.doc("", "SELECT ma, ten FROM bo_nao WHERE xoa_luc<>'' AND xoa_luc<?", moc):
+        rac = kho.goc / "tam" / f"bo-{b['ma']}"  # dời ra rồi mới xoá: tệp đang bị giữ thì không để lại trợ lý xoá dở
+        rac.parent.mkdir(exist_ok=True)
+        kho.bo_han(b["ma"], rac)
+        shutil.rmtree(rac, ignore_errors=True)
+        nha_tro_ly.bo_han(b["ma"])
+        with kho.mo() as con:
+            con.execute("DELETE FROM vai WHERE bo_nao=?", (b["ma"],))
+            con.execute("DELETE FROM bo_nao WHERE ma=?", (b["ma"],))
+        nhat_ky.ghi("", "Bỏ hẳn trợ lý", b["ten"])
+
+
+async def chay_nen() -> None:
+    while True:
+        try:
+            await asyncio.to_thread(bo_han)
+        except Exception:
+            nhat_ky.log.exception("Không dọn được thùng rác trợ lý")
+        await asyncio.sleep(3600)
+
+
+async def dat_nguoi(ma: str, nguoi_: str, vao: bool) -> None:
+    ten = (nguoi.theo_ma(nguoi_) or {}).get("ten")
+    if not ten:
+        raise Loi("Không có người này.", ma=404)
+    with kho.mo() as con:
+        con.execute("BEGIN IMMEDIATE")
+        if vao:
+            return _cho_vao(con, ma, nguoi_, "dung")
+        if not _con_cho_khac(con, nguoi_, ma):
+            raise Loi(f"{ten} chỉ có trợ lý này.", f"Cho {ten} vào một trợ lý khác trước.", 409)
+        con.execute("DELETE FROM vai WHERE nguoi=? AND bo_nao=?", (nguoi_, ma))
+    with kho.mo(ma) as con:  # rút ra là hết đường vào: Telegram gỡ, việc theo lịch tắt, câu đang chạy dừng
+        con.execute("DELETE FROM tg_di WHERE chat IN (SELECT ma FROM tg_nguoi WHERE nguoi=?)", (nguoi_,))
+        con.execute("DELETE FROM tg_nguoi WHERE nguoi=?", (nguoi_,))
+        con.execute("UPDATE viec SET bat=0 WHERE nguoi=?", (nguoi_,))
+        con.execute("DELETE FROM ket_noi_ai WHERE loai='nguoi' AND ma=?", (nguoi_,))  # cho vào lại thì phải chọn lại
+        con.execute("DELETE FROM ud_nho WHERE nguoi=?", (nguoi_,))
+    await _dung_luot(ma, nguoi_)
+
+
+def cho_vao_truoc(ma: str, nguoi_: str) -> None:
+    """Cho một người vào trợ lý này và xếp nó đứng đầu, nên lần đầu mở Zero là họ ở đây."""
+    with kho.mo() as con:
+        _cho_vao(con, ma, nguoi_, "dung")
+        con.execute("UPDATE vai SET thu=(SELECT min(thu)-1 FROM vai WHERE nguoi=?) WHERE nguoi=? AND bo_nao=?", (nguoi_, nguoi_, ma))
+
+
+def tai_lieu(ma: str) -> list[os.DirEntry]:
+    """Tệp của người dùng, bỏ phần do bộ cài đặt vào."""
+    goc = kho.thu_muc_tep(ma)
+    return [t for t in kho.cac_tep(goc) if not nha_tro_ly.phan_may(Path(t.path).relative_to(goc))]
+
+
+def co(b: dict) -> dict:
+    """Chỗ đã chiếm trên đĩa."""
+    so = sum(p.stat().st_size for p in (kho.goc / "bo_nao" / b["ma"]).glob("so.db*"))
+    tep = [t.stat().st_size for t in tai_lieu(b["ma"]) if not kho.cua_nha(Path(t.path))]
+    return {"so": so, "tep": sum(tep), "so_tep": len(tep)}
+
+
+# ---------- đường web ----------
+router = APIRouter()
+
+
+@router.get("/api/tro-ly")
+def _ds(n: dict = Depends(ai)):
+    return danh_sach(n)
+
+
+@router.post("/api/tro-ly")
+def _tao(ten: str | None = tuy(), thu_muc: str | None = tuy(), loai: str | None = tuy(), hinh: str | None = tuy(), mau: str | None = tuy(), viec: str | None = tuy(), cac_nguoi: list[str] | None = tuy(), n: dict = Depends(ai)):
+    if thu_muc:
+        chi_chu(n)  # đọc được cả ổ đĩa của máy
+    return tao(n, ten, thu_muc, loai=loai or "nha", hinh=hinh or "", mau=mau or "", viec=viec or "", cac_nguoi=cac_nguoi or [])
+
+
+@router.post("/api/tro-ly/thu-tu")
+def _xep(ds: list[str] = can(), n: dict = Depends(ai)):
+    xep(n, ds)
+    return {}
+
+
+@router.patch("/api/tro-ly/{ma}")
+def _doi_ten(ma: str, ten: str = can(), b: dict = Depends(quan)):
+    kho.sua("", "bo_nao", ma, ten=ten_gon(ten))
+    return {}
+
+
+@router.delete("/api/tro-ly/{ma}")
+async def _xoa(ma: str, b: dict = Depends(quan)):
+    await xoa(ma)
+    nhat_ky.ghi("", "Bỏ trợ lý vào thùng rác", b["ten"])
+    return {}
+
+
+@router.post("/api/tro-ly/{ma}/lay-lai")
+async def _lay_lai(ma: str, n: dict = Depends(chi_chu)):
+    lay(ma, rac=True)
+    kho.sua("", "bo_nao", ma, xoa_luc="")
+    tg_bot.mo(ma)
+    return {}
+
+
+@router.post("/api/tro-ly/{ma}/nguoi")
+async def _dat_nguoi(ma: str, nguoi: str = can(), vao: bool = can(), n: dict = Depends(chi_chu)):
+    lay(ma)
+    await dat_nguoi(ma, nguoi, vao)
+    return {}
+
+
+@router.get("/api/tro-ly/{ma}/co")
+def _co(ma: str, n: dict = Depends(ai)):
+    if not n["la_chu"] and ma not in {b["ma"] for b in nguoi.bo_nao_cua(n["ma"])}:
+        raise Loi(f"Trợ lý này không phải của {anh(n)}.", ma=403)
+    return co(lay(ma))
+
+
+@router.get("/api/thu-muc")
+def xem_thu_muc(duong: str = "", n: dict = Depends(chi_chu)):
+    """Để bấm chọn một thư mục trên máy thay vì gõ đường dẫn."""
+    if not duong:
+        nha = Path.home()
+        ds = [nha / t for t in ("Desktop", "Documents", "Downloads")] + [Path(o) for o in dict.fromkeys(os.environ.get(k) for k in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial")) if o]
+        return {"duong": "", "cha": None, "con": [{"ten": p.name, "duong": str(p)} for p in ds if p.is_dir()] + [{"ten": f"Ổ {o[:2]}", "duong": o} for o in os.listdrives() if os.path.isdir(o)]}
+    p = Path(duong.strip().strip('"'))
+    try:
+        with os.scandir(p) as muc:
+            con = sorted((m.name for m in muc if m.is_dir() and not m.name.startswith((".", "$")) and not m.stat(follow_symlinks=False).st_file_attributes & 0x6), key=kho.bo_dau)
+    except OSError:
+        raise Loi(f"Không mở được thư mục {duong}.", "Xem lại đường dẫn.", 404) from None
+    return {"duong": str(p), "cha": str(p.parent) if p.parent != p else "", "con": [{"ten": t, "duong": str(p / t)} for t in con]}
