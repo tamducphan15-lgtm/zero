@@ -105,6 +105,15 @@ def _doi_ten(chu: str) -> str:
     return chu
 
 
+def _bot(t: mt.Tool) -> mt.Tool:
+    """Công cụ đặt việc không còn mời chuyên gia, quy trình, mục tiêu theo dõi: đó là cách cũ."""
+    if t.name not in ("dat_viec", "sua_viec"):
+        return t
+    o = {k: v for k, v in t.inputSchema["properties"].items() if k not in ("chuyen_gia", "quy_trinh")}
+    return t.model_copy(update={"inputSchema": {**t.inputSchema, "properties": o}, "description": t.description.replace(", khi có sự kiện, và để chạy một quy trình", " và khi có sự kiện")
+                                .replace("Chỉ xem đều đặn, có gì đáng nói mới báo: `dat_muc_tieu` cho tệp hay ứng dụng, `canh_trang` cho một trang web.", "Để ý một trang web thì `canh_trang`. Để ý tệp hay ứng dụng thì đặt việc lặp lại, lời giao nói rõ chỉ báo khi có gì mới.")})
+
+
 class HopNha(Hop):
     def __init__(self, yc: "dong_co.YeuCau", phat):
         super().__init__(yc, phat)
@@ -121,7 +130,7 @@ class HopNha(Hop):
         if self.l.cha:
             ds = [t for t in ds if t.name != "agent"]
         if not self.yc.chi_doc:
-            ds += [t for t in [*mcp_zero.CONG_CU, *mang.cong_cu_cho(bool(self.l.nguoi["la_chu"]))] if t.name in CON_DUNG]
+            ds += [_bot(t) for t in [*mcp_zero.CONG_CU, *mang.cong_cu_cho(bool(self.l.nguoi["la_chu"]))] if t.name in CON_DUNG]
         self.cong_cu = {t.name: t for t in ds}
         if self.claude:
             self.cong_cu["hoi_quyen"] = next(t for t in mcp_zero.CONG_CU if t.name == "hoi_quyen")

@@ -206,7 +206,7 @@ def _can(bo_nao: str, nguoi_: str, gan: list[dict]) -> list[dict]:
             ra.append({"kieu": "hong", **o, "loi": c["loi"] or "", "loi_giao": c["loi_giao"]})
         elif c["trang_thai"] == "xong" and not c["xem"] and not c["quy_trinh"] and c["kiem"] and (k := json.loads(c["kiem"]))["ket_qua"] == "con_nghi":
             ra.append({"kieu": "nghi", **o, "chu": c["chu"][:20_000], "dieu": [d if isinstance(d, str) else d.get("chi_tiet") or "" for d in k["dieu"]]})
-    return ra + [{"kieu": "tu_gui", "viec": v["ma"], "ten": v["ten"]} for v in kho.doc(bo_nao, "SELECT * FROM viec WHERE nguoi=? AND xoa=0 AND kieu='lam'", nguoi_) if theo_lich.hoi_tu_chay(v)] + ung_dung_hong.can_ra(bo_nao, nguoi_) + chu_dong.can_ra(bo_nao, nguoi_) + [{"kieu": "team", "viec": v["ma"], **v} for v in team.viec_cua(bo_nao, nguoi_, *team.DUNG_LAI)]
+    return ra + [{"kieu": "tu_gui", "viec": v["ma"], "ten": v["ten"]} for v in kho.doc(bo_nao, "SELECT * FROM viec WHERE nguoi=? AND xoa=0 AND kieu='lam'", nguoi_) if theo_lich.hoi_tu_chay(bo_nao, v)] + ung_dung_hong.can_ra(bo_nao, nguoi_) + chu_dong.can_ra(bo_nao, nguoi_) + [{"kieu": "team", "viec": v["ma"], **v} for v in team.viec_cua(bo_nao, nguoi_, *team.DUNG_LAI)]
 
 
 def _sao(bo_nao: str, c: dict) -> str:

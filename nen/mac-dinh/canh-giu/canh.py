@@ -471,7 +471,7 @@ def truoc_lenh(d):
             them_dong({"buoc": "chay", "ma": d["tool_use_id"], "phien": d["session_id"]})
             return "allow", ""
     if tu_gui:
-        return "allow", ""
+        return "allow", "người trong nhà"
     nhan = nguoi_nhan(vao)
     the = ["Việc này ra khỏi máy bạn và không rút lại được."] + [f"{e}: {tu_dau(e, ds)}" for e in sorted(nhan.values())[:6]]
     the += [f"LƯU Ý, hai ngày qua đã có: {gon(x, 420)}" for x in [x for x in viec_da_lam(ds, tu_luc=hom_kia) if any(e.lower() in x.lower() for e in nhan.values())][-3:]]

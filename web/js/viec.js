@@ -8,13 +8,14 @@ import { nutSuaHong, khoiNho } from "./the-ung-dung.js";
 import { veVao, nutTep } from "./markdown.js";
 import { troi, khoaBam } from "./troi.js";
 import { anh, Anh } from "./xung-ho.js";
+import { laMoi } from "./mang-viec.js";
 import { ngayGio } from "./ngay-gio.js";
 
 const THU = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
 const RA_SAO = { dang: ["Đang làm", ""], xong: ["Xong", "tot"], hong: ["Chưa làm được", "loi"], chua_lam: ["Chưa làm", "cho"], dung: ["Đã dừng", ""], cho_lai: ["Chưa được, sẽ thử lại", "cho"], get cho_nguoi() { return [`Đợi ${anh()}`, "cho"]; } };
 const CHE_DO = { tat: ["Tắt", "Việc nền và việc theo lịch nằm đợi. Trò chuyện, lời nhắc vẫn chạy."], quan_sat: ["Chỉ xem", "Tới giờ thì Zero chỉ xem và gợi ý, không tự làm."], chay: ["Tự làm", "Tới giờ là làm. Thứ gửi ra ngoài vẫn hỏi theo từng việc."] };
 const QUYEN = { doc: ["Chỉ đọc", "Không ghi tệp, không gửi, không sửa gì."], de_xuat: ["Đề xuất", "Làm được, nhưng gửi hay đổi gì ở ngoài cũng luôn hỏi trước."], toan_quyen: ["Toàn quyền", "Làm trọn việc được giao. Lỡ cần gửi ra ngoài thì vẫn hỏi trước."] };
-const guiRa = () => `Việc có gửi ra ngoài: 5 lần đầu Zero soạn, ${anh()} bấm gửi. Đủ 5 lần liền Zero mới hỏi có cho tự gửi không.`;
+const guiRa = () => laMoi() ? `Gửi cho người trong nhà thì Zero gửi luôn. Gửi cho người khác thì Zero soạn, ${anh()} bấm gửi.` : `Việc có gửi ra ngoài: 5 lần đầu Zero soạn, ${anh()} bấm gửi. Đủ 5 lần liền Zero mới hỏi có cho tự gửi không.`;
 const MOT_LAN = ["mot_lan", "lam_ngay"], DANG = ["dang", "cho_lai"];
 const xongHan = (v) => !v.bat && MOT_LAN.includes(v.lich.kieu) && v.gan_nhat;
 const dangChay = (v) => DANG.includes(v.gan_nhat?.trang_thai);
@@ -372,7 +373,7 @@ function the(v, nap, coTelegram) {
       lanGanNhat(),
       v.kieu === "nhac" ? h("p", { class: "nho nhieu-dong" }, "Câu nhắc: ", v.loi_giao) : v.loi_giao.length < 160 && !v.loi_giao.includes("\n") ? h("p", { class: "nho" }, "Việc giao: ", v.loi_giao) : h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Xem lời giao cho Zero"), h("p", { class: "nho nhieu-dong" }, v.loi_giao)),
       v.kieu === "lam" && h("p", { class: "nho" }, [v.tu_chay ? (v.gui_cho === "khach" ? "Đang tự gửi khi đúng câu mẫu." : "Đang tự gửi, không hỏi trước.") : QUYEN[v.quyen][1], v.qua_telegram && "Báo kết quả qua Telegram.", v.model_nhe && `Chạy tốt 10 lần liền nên đang dùng model nhẹ hơn (${v.model_nhe}).`].filter(Boolean).join(" ")),
-      v.gui_cho === "khach" && !v.mau && v.bam_lien >= 5 && h("p", { class: "nho" }, "Muốn việc này tự gửi cho khách thì bấm Sửa rồi thêm câu mẫu."),
+      v.gui_cho === "khach" && !v.mau && v.bam_lien >= 5 && !laMoi() && h("p", { class: "nho" }, "Muốn việc này tự gửi cho khách thì bấm Sửa rồi thêm câu mẫu."),
       h("div", { class: "hang" }, v.kieu === "lam" && !dangChay(v) && !vuaGiao(v) && !v.dang_doi && nut("Chạy ngay", bam(() => goi("POST", duong + "/chay")), { bt: "chay" }), nutSua,
         !MOT_LAN.includes(v.lich.kieu) && v.bat && v.lan_toi && nut("Bỏ qua lần tới", bam(async () => { v = await boQua(v); })),
         !MOT_LAN.includes(v.lich.kieu) && nut(v.bat ? "Tạm tắt" : "Bật lại", bam(() => vaCap({ bat: !v.bat }))), v.tu_chay && nut("Hỏi lại trước khi gửi", bam(() => vaCap({ tu_chay: false }))),
@@ -389,7 +390,7 @@ function the(v, nap, coTelegram) {
   async function sua(e) {
     const b = e.currentTarget; b.disabled = true;
     let kho;
-    try { kho = await khoMau(); } catch (x) { b.disabled = false; return baoLoi(x); }
+    try { kho = await khoMau(v); } catch (x) { b.disabled = false; return baoLoi(x); }
     dangSua = true;
     than.replaceChildren(mauViec(v, kho, coTelegram(), "Lưu", async (t) => {
       const { lich, ...con } = t;
@@ -413,7 +414,7 @@ function the(v, nap, coTelegram) {
 }
 
 // ---------- biểu mẫu của một việc: dùng khi đặt mới và khi sửa ----------
-const khoMau = async () => { const [nguoiLam, quyTrinh] = await Promise.all([lay("/quy-trinh/nguoi-lam"), lay("/quy-trinh")]); return { nguoiLam, quyTrinh }; };
+const khoMau = async (v) => { if (laMoi() && !v?.chuyen_gia && !v?.quy_trinh) return { nguoiLam: [], quyTrinh: [] }; const [nguoiLam, quyTrinh] = await Promise.all([lay("/quy-trinh/nguoi-lam"), lay("/quy-trinh")]); return { nguoiLam, quyTrinh }; };
 // moi: đặt mới, việc cần làm đã gõ ở ô ngoài nên chỉ hỏi giờ và làm hay nhắc, còn lại đã có mặc định và gập lại
 function mauViec(v, { nguoiLam, quyTrinh }, coTelegram, nhanNut, gui_, thoi, moi) {
   const chon = (co, cap) => h("select", {}, cap.map(([ma, ten]) => h("option", { value: ma, selected: ma === co }, ten)));
@@ -424,7 +425,7 @@ function mauViec(v, { nguoiLam, quyTrinh }, coTelegram, nhanNut, gui_, thoi, moi
   const tg = h("input", { type: "checkbox", checked: v.qua_telegram, disabled: !coTelegram }), oTg = h("div", { class: "o" + (coTelegram ? "" : " bv-mo") }, h("label", { class: "o-chon" }, tg, "Báo kết quả qua Telegram"),
     h("p", { class: "nho" }, coTelegram ? "Không chọn thì kết quả chỉ hiện ở chuông." : [`${Anh()} chưa nối Telegram nên kết quả báo ở chuông. `, h("a", { href: "#/ung-dung" }, "Nối ở trang Ứng dụng"), "."]));
   const oGui = oNhap("Có gửi chữ cho ai khác không", gui), oAi = oNhap("Ai làm", ai), oQt = oNhap("Quy trình", qt), oQuyen = oNhap("Quyền", quyen, " ");
-  const oMau = oNhap("Câu mẫu gửi khách", mau, "Chỗ thay đổi để trong ngoặc { }. Bấm Đồng ý 5 lần liền thì Zero được tự gửi, chỉ khi đúng câu này.");
+  const oMau = oNhap("Câu mẫu gửi khách", mau, "Chỗ thay đổi để trong ngoặc { }." + (laMoi() ? "" : " Bấm Đồng ý 5 lần liền thì Zero được tự gửi, chỉ khi đúng câu này."));
   const anHien = () => { const nhac = kieu.value === "nhac"; [oGui, oTg, oQt, oQuyen].forEach((o) => { o.hidden = nhac; }); oAi.hidden = nhac || !!qt.value || !nguoiLam.length; oQt.hidden ||= !quyTrinh.length; oMau.hidden = oGui.hidden || gui.value !== "khach";
     oQuyen.lastChild.textContent = quyen.value === "toan_quyen" && gui.value ? guiRa() : QUYEN[quyen.value][1]; };
   [kieu, gui, qt, quyen].forEach((x) => x.addEventListener("change", anHien)); anHien();

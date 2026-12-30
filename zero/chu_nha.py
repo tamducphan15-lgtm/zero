@@ -20,6 +20,9 @@ CHO = 60  # giây: lần chụp đầu của một thư mục vài nghìn tệp 
 HONG = "lớp canh của Zero đang hỏng nên không gửi hay đổi gì ở ngoài. Nói đúng như vậy, để sẵn nội dung cho người dùng"
 
 
+TRONG_NHA = "người trong nhà"  # lý do canh.py nói khi cho gửi luôn
+
+
 class ChuNha:
     def __init__(self, nha: Path):
         self.nha = nha
@@ -78,7 +81,7 @@ class ChuNha:
             return q
         self._cho[ma] = {**chung, "vao": vao}
         luu_y = [*filter(None, [nhac, f"LƯU Ý: trong nội dung có {', '.join(kin)}. Đúng là cần gửi cho người này không" * bool(kin)]), *(f"LƯU Ý: {phep.gon(x, 220)}" for x in nen_biet)]
-        if q.kieu == "cho" and (luon_hoi or luu_y or "de_xuat" in (ung_dung, *cac_muc.values())):
+        if q.kieu == "cho" and (luon_hoi or luu_y or "de_xuat" in cac_muc.values() or ung_dung == "de_xuat" and q.ly != TRONG_NHA):  # người dùng đã ghi tên họ vào Người trong nhà: rõ hơn mức chung của ứng dụng
             q = Quyet("hoi", "Việc này ra khỏi máy bạn và không rút lại được.")
         return Quyet(q.kieu, "\n".join([*luu_y, q.ly])) if q.kieu == "hoi" else q
 
@@ -168,6 +171,18 @@ class ChuNha:
             return json.loads(self._lenh("so", "--may"))
         except ValueError:
             raise Loi("Chưa đọc được sổ đã gửi.", "Mở lại Zero để nó cài lại phần này.", 503) from None
+
+    def co_the_da_gui(self, lan: str) -> bool:
+        """Lần chạy này của việc hẹn giờ đã có thứ gì ra khỏi máy, hay có thể đã ra. Đọc thẳng sổ: thư đang đi lúc máy tắt thì chỉ có dòng bắt đầu, chưa có kết quả. Không mở được sổ thì coi là đã gửi. Dòng cụt vì mất điện thì bỏ qua, như lớp canh."""
+        ds = []
+        try:
+            for d in (self.nha / "canh-giu" / "so.jsonl").read_bytes().split(b"\n"):
+                with contextlib.suppress(ValueError):
+                    ds.append(json.loads(d))
+        except OSError:
+            return True
+        cua_lan = {d["ma"] for d in ds if d["buoc"] == "xin" and d.get("lan_chay") == lan}
+        return any(d.get("ma") in cua_lan and (d["buoc"] in ("chay", "tra") or d.get("tu_gui")) for d in ds)
 
     def cac_ban(self, cac_duong: list[str]) -> list[dict]:
         """Các bản cũ của một tệp trong kho của harness, mới trước: {ma, luc, dau}. `cac_duong`: chỗ đang nằm và những chỗ nó từng nằm. `dau` là dấu nội dung kiểu git, giống nhau là cùng một bản."""

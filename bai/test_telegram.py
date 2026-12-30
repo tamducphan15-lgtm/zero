@@ -574,7 +574,7 @@ def test_the_cua_viec_theo_lich_toi_may_ngay(may, gio):
     v = gio.dat(GUI_THU % "thư định kỳ")
     gio.tam.goi("POST", f"/api/viec/{v['ma']}/chay")
     t = may.tra("thư định kỳ")
-    may.bam(t, "Đồng ý")
+    may.bam(t, "Gửi")
     gio.cho(v["ma"])
 
 

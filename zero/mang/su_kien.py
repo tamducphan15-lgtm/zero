@@ -19,6 +19,7 @@ from fastapi import APIRouter, Body, Depends, Request
 from .. import bao, cong_ung_dung, doc_trang, ket_noi, kho, khoa, luot, mang, nguoi, nhat_ky, quyen, so_lieu, telegram, theo_lich
 from ..duong import ai, bo, can, dia_chi_gui, tuy
 from ..loi import Loi
+from . import thu_muc
 
 BANG = ["""
     CREATE TABLE sk_nguon(ma TEXT PRIMARY KEY, nguoi TEXT NOT NULL, loai TEXT NOT NULL, ten TEXT NOT NULL, bat INTEGER NOT NULL DEFAULT 1, dung_vi TEXT NOT NULL DEFAULT '',
@@ -221,6 +222,8 @@ def _cot(bo_nao: str, nguoi_: str, n: dict, t: dict) -> dict:
         lam, d, cu = t.get("lam") or n.get("lam"), t.get("dich") or {}, json.loads(n.get("dich") or "{}")
         if lam not in LAM:
             raise Loi("Chọn việc cần làm khi có sự kiện.")
+        if lam == "cong_cu" and thu_muc.nha(nguoi_, bo_nao):
+            raise Loi("Zero không gọi thẳng ứng dụng khi có tin nữa.", "Chọn Giao cho Zero làm: Zero soạn sẵn, cần gửi ra ngoài thì hiện thẻ để bấm.")
         c["lam"] = lam
         if lam == "viec":
             c["dich"] = json.dumps(_dat_viec(bo_nao, nguoi_, c.get("ten") or n["ten"], str(d.get("giao") or ""), cu.get("viec")), ensure_ascii=False)
@@ -564,6 +567,9 @@ async def _lam(bo_nao: str, n: dict) -> None:
             return
         if n["lam"] == "viec":
             return await _giao(bo_nao, n, ds)  # việc chạy lâu, tin sau đợi lần ngó sau
+        if n["lam"] == "cong_cu" and thu_muc.nha(n["nguoi"], bo_nao):
+            _thanh_viec(bo_nao, n)
+            continue
         await (_goi_thang if n["lam"] == "cong_cu" else _bao)(bo_nao, n, ds)
 
 
@@ -633,6 +639,16 @@ async def goi_ung_dung(bo_nao: str, nguoi_: str, d: dict, du, xem: bool = False,
         return await app.goi(ket_noi.lam_sach(d["cong_cu"]), tham_so if tham_so is not None else _tham_so(json.loads((c or {}).get("khuon") or "{}").get("inputSchema") or {}, mau, du))
     finally:
         await app.dong()
+
+
+def _thanh_viec(bo_nao: str, n: dict) -> None:
+    """Nguồn đặt từ hồi còn gọi thẳng ứng dụng: từ nay giao cho Zero, để lời gọi đi qua cổng và vào sổ như mọi việc khác."""
+    d = json.loads(n["dich"])
+    ung = (kho.mot(bo_nao, "SELECT ten FROM ket_noi WHERE ma=?", d["ung_dung"]) or {"ten": "đã gỡ"})["ten"]
+    giao = f"Có tin mới thì dùng ứng dụng {ung}, làm việc \"{d['cong_cu']}\" đúng một lần cho mỗi tin." + "".join(
+        f"\n- {o}: {mau.replace('{hôm nay}', 'ngày hôm nay, dạng năm-tháng-ngày')}" for o, mau in d["tham_so"].items()) + ("\nChỗ trong ngoặc nhọn là tên ô, lấy giá trị ở tin vừa tới." if d["tham_so"] else "")
+    kho.sua(bo_nao, "sk_nguon", n["ma"], lam="viec", chon="[]", dich=json.dumps(_dat_viec(bo_nao, n["nguoi"], n["ten"], giao, None), ensure_ascii=False))
+    bao.gui(bo_nao, n["nguoi"], "nhac", f"{n['ten']}: từ nay Zero hỏi trước khi gửi", "Trước đây có tin là Zero gọi thẳng ứng dụng. Từ nay Zero soạn sẵn, cần gửi hay sửa ở ngoài thì hiện thẻ để bấm. Việc này chạy theo công tắc Zero tự làm việc nền ở trang Việc.", viec=f"su-kien/{n['ma']}")
 
 
 async def _goi_thang(bo_nao: str, n: dict, ds: list[dict]) -> None:

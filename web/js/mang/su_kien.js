@@ -1,4 +1,5 @@
 // Trang Sự kiện: nơi chuyện bên ngoài đi vào Zero. Người chỉ bấm chọn ô của sự kiện mẫu, không phải viết đường dẫn.
+import { laMoi } from "../mang-viec.js";
 import { h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, chepChu, gonTen, thuong, escDong, khungDs, conTrong } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { thucDon } from "../tep/xem.js";
@@ -76,7 +77,7 @@ function phanCanh(loai, c) {
 
 // ---------- khi có sự kiện thì làm gì ----------
 function phanLam(n, coTelegram, san = "viec") {
-  let lam = n?.lam || san;
+  let lam = (laMoi() && n?.lam === "cong_cu" ? "" : n?.lam) || san;
   const giao = h("textarea", { rows: "3", required: true, maxlength: "4000", value: n?.dich.giao || "", placeholder: "Ví dụ: Xem đơn này còn đủ hàng không, thiếu thì nói rõ mã nào." });
   const gom = danhDau(n?.gom, "Nhiều tin tới gần nhau thì gom làm một lần"), telegram = danhDau(coTelegram && (n ? n.telegram : true), "Nhắn cả qua Telegram");
   telegram.firstChild.disabled = !coTelegram; telegram.classList.toggle("sk-mo", !coTelegram);
@@ -88,7 +89,7 @@ function phanLam(n, coTelegram, san = "viec") {
   }
   ve().catch(baoLoi);
   return {
-    el: h("div", { class: "khoi" }, h("p", { class: "sk-nhan" }, "Khi có tin mới thì"), chonMot("lam" + (n?.ma || ""), LAM, lam, (m) => { lam = m; ve().catch(baoLoi); }), than),
+    el: h("div", { class: "khoi" }, h("p", { class: "sk-nhan" }, "Khi có tin mới thì"), chonMot("lam" + (n?.ma || ""), laMoi() ? LAM.filter(([m]) => m !== "cong_cu") : LAM, lam, (m) => { lam = m; ve().catch(baoLoi); }), than),
     doc: () => ({ lam, gom: gom.firstChild.checked, ...(coTelegram ? { telegram: telegram.firstChild.checked } : {}), dich: lam === "viec" ? { giao: giao.value } : lam === "cong_cu" ? v.doc() : {} }),
     dien: (ten) => lam === "cong_cu" && v.dien(ten),
     dangGoi: () => lam === "cong_cu",

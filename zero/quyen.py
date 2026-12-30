@@ -386,7 +386,7 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
         if cong_cu in ("Read", "Grep") and duong and _ket_qua_cua(l, duong):
             return "", tham_so, ""
         return "Lượt này không được chạy lệnh máy và không đọc, ghi ra ngoài thư mục làm việc. Nói rõ điều đó với người dùng.", tham_so, ""
-    canh = "chat" if not l.goc.nen else "nen" if not l.goc.lan else "lich_hoi" if that and theo_lich.phai_bam(l.bo_nao, l.goc.lan, None if cong_cu == "Bash" else ts_that) else "lich_tu"
+    canh = "chat" if not l.goc.nen else "nen" if not l.goc.lan else ("lich_hoi" if muc(l) == "de_xuat" or theo_lich.lam_lai_sau_khi_gui(l.bo_nao, l.nha, l.goc.lan) else "lich_tu") if l.nha else "lich_hoi" if that and theo_lich.phai_bam(l.bo_nao, l.goc.lan, None if cong_cu == "Bash" else ts_that) else "lich_tu"
     kq = xet(v, not h or ket_noi.luot_dung_duoc(l, h), muc(l), canh, l.thu)
     if kq in CAM:
         return CAM[kq].format(ung_dung=v.ung_dung), tham_so, ""
@@ -401,7 +401,7 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
         nhan_ai, chua_ro = gan_harness.nguoi_nhan(ten_that, ts_that, kenh)
         ten_ai = await asyncio.to_thread(_ten_nguoi, l, ung, nhan_ai) if nhan_ai else {}
         nhac = await asyncio.to_thread(nguoi_quen.nhac, l.bo_nao, l.goc.nguoi["ma"], ung, nhan_ai, ten_ai) if nhan_ai else ""
-        tu_do = NAC[v.muc].ten == NAC["lam"].ten or v.noi or canh == "lich_tu"
+        tu_do = NAC[v.muc].ten == NAC["lam"].ten or v.noi or canh == "lich_tu" and not l.nha
         q = await asyncio.to_thread(canh_giu.xin, gan_harness.phien(l), l.ma, ma, ten_that, khoa.che(ts_that, l.bi_mat), kenh=kenh, ung_dung="toan_quyen" if tu_do else "de_xuat",
                                     muc_cua=nguoi_quen.muc_cua(l.bo_nao, l.goc.nguoi["ma"], ung), luon_hoi=v.hoi or muc(l) == "de_xuat" or canh in ("nen", "lich_hoi"), lich=bool(l.goc.lan), da_duyet=canh == "lich_tu", co_nguoi=canh == "chat", nhac=nhac, ten=ten_ai,
                                     **gan_harness.them(l), quy_dinh=gan_harness.quy_dinh(l), tim_tep=lambda chu: gan_harness.tim_tep(l.bo_nao, chu), nen_biet=nen_biet)

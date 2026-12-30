@@ -596,10 +596,12 @@ class Bot:
         t = kho.mot(self.bo_nao, "SELECT * FROM the WHERE ma=?", d["khoa"])
         if not t or t["trang_thai"] not in ("cho", "cho_muon") or t["luc"] < luot.moc_the():
             return self._het(d)
-        *dau, cuoi = chu_tg.the(t["nhan"], json.loads(t["tham_so"]))
+        from .mang import the_gui
+        ts = json.loads(t["tham_so"])
+        (*dau, cuoi), dong_y = chu_tg.the(t["nhan"], ts), "Gửi" if the_gui.o_chu(t["cong_cu"], ts, t["nhan"]) else "Đồng ý"  # đúng chữ nút trên trang, vì câu trả lời gọi nút theo tên đó
 
         async def tin_cuoi():
-            ma = await self.noi(d["chat"], cuoi, [[("Đồng ý", f"t:{t['ma']}:1"), ("Không", f"t:{t['ma']}:0")]])
+            ma = await self.noi(d["chat"], cuoi, [[(dong_y, f"t:{t['ma']}:1"), ("Không", f"t:{t['ma']}:0")]])
             kho.ghi(self.bo_nao, "UPDATE tg_di SET tin_tg=?, con_nut=1 WHERE so=?", ma, d["so"])
         await self._gui_phan(d, [*(lambda p=p: self.noi(d["chat"], p, im=True) for p in dau), tin_cuoi])
 
