@@ -135,4 +135,4 @@ async function veXem(goc, ma) {
 }
 
 const ve = (goc, con) => con ? veXem(goc, decodeURIComponent(con)) : veKho(goc);
-export const trang = [{ ma: "kho-zero", ten: "Kho Zero", bt: "kho_zero", trong: "ky-nang", thu: 9, chiChu: true, cach: ["Bấm một bộ để xem trong đó có bài gì.", "Chọn bài cần, bấm Thêm. Zero giữ đúng bản đó cho tới khi anh chị bấm cập nhật."], ta: "Kỹ năng người khác viết sẵn. Xem trước, chọn cái cần rồi thêm, dùng được ngay.", ve }];
+export const trang = [{ chiCu: () => "#/ky-nang", ma: "kho-zero", ten: "Kho Zero", bt: "kho_zero", trong: "ky-nang", thu: 9, chiChu: true, cach: ["Bấm một bộ để xem trong đó có bài gì.", "Chọn bài cần, bấm Thêm. Zero giữ đúng bản đó cho tới khi anh chị bấm cập nhật."], ta: "Kỹ năng người khác viết sẵn. Xem trước, chọn cái cần rồi thêm, dùng được ngay.", ve }];

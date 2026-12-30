@@ -41,10 +41,24 @@ def nha(ma: str, bo_nao: str, hoi_thoai: str = "") -> Path | None:
     return None if cu else cua(ma)
 
 
+def cua_bo_nao(bo_nao: str) -> Path | None:
+    """Thư mục trợ lý mà tài liệu của bộ não này đang nằm trong đó, dù ai trong bộ não đang mở trang."""
+    h = kho.mot("", "SELECT nguoi FROM tl_moi WHERE bo_nao=? AND bat=1", bo_nao)
+    return cua(h["nguoi"]) if h else None
+
+
+def doc(p: Path) -> str:
+    """Chữ của một tệp, bảng mã nào cũng đọc. Không có, hay chương trình khác đang giữ, thì trống: một tệp hỏng không được làm hỏng cả trang."""
+    from . import tep  # tep cần tệp này
+    try:
+        return tep.doc_chu(p)[0]
+    except OSError:
+        return ""
+
+
 def ten_mang(p: Path) -> str:
     """Tên một mảng việc cho người đọc: dòng tiêu đề trong quy định của nó, chưa có thì suy từ tên thư mục."""
-    qd = p / "QUY-DINH.md"
-    dong = qd.read_text("utf-8-sig", "replace").splitlines() if qd.is_file() else []
+    dong = doc(p / "QUY-DINH.md").splitlines()
     return next((d.strip("# ") for d in dong if d.startswith("#")), "") or p.name.replace("-", " ").capitalize()
 
 

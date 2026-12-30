@@ -1,6 +1,7 @@
 """Tệp của bộ não trên trang: duyệt, tìm, xem, sửa, tải lên, tải về, thùng rác 30 ngày, các bản trước.
 Tệp thật ở `kho.thu_muc_tep`. Bản trước (`ban_cu`), thùng rác (`thung_rac`) và chỉ mục tìm (`tim.db`) nằm cạnh đó, ngoài thư mục làm việc của model. Phần đổi Office thành thứ trang vẽ được ở `zero/xem_vp.py`."""
 import asyncio
+import hashlib
 import html
 import json
 import mimetypes
@@ -28,7 +29,7 @@ from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.requests import ClientDisconnect
 
-from .. import doc_vp, ghi_chu, kho, kiem_khach, luot, nhat_ky, quyen, xem_vp
+from .. import chu_nha, doc_vp, ghi_chu, kho, kiem_khach, luot, nhat_ky, quyen, xem_vp
 from ..duong import ai, bo, can
 from ..loi import Loi
 from . import _chu, thu_muc
@@ -300,6 +301,8 @@ def _doi(bo_nao: str, p: Path, dich: Path) -> str:
     """Đổi tên hay chuyển chỗ, các bản trước đi theo."""
     if dich.exists() and not dich.samefile(p):
         raise Loi(f"Ở đó đã có {dich.name}.", "Đổi tên một trong hai rồi làm lại.", 409)
+    if kho.cua_nha(dich) == "khoa":
+        raise Loi(f"Tên {dich.name} dành cho phần của Zero.", "Đặt tên khác.")
     if dich != p and dich.is_relative_to(p):
         raise Loi("Không chuyển được thư mục vào trong chính nó.")
     cu = _ten(bo_nao, p)
@@ -475,6 +478,8 @@ def luu_chu(duong: str = can(), chu: str = can(), moc_cu: str | None = Body(None
         truoc = _giai(p.read_bytes())[0].replace("\r\n", "\n") if p.is_file() else ""
         if moc_cu is None:
             _chan_ve_chung(b, _ten(b, p), chu)
+        if time.monotonic() - _vua_luu.get((b, _ten(b, p)), ("", -GOP_LUU))[1] >= GOP_LUU:  # tự lưu liên tục thì chỉ chụp ở lần đầu
+            _chup(b, "sửa tệp trên trang")
         dau = ghi_tep(b, duong, chu, moc_cu, "nguoi")
         _chu("nguoi_luu", b, n, _ten(b, p), truoc)
         return {"moc": dau}
@@ -487,6 +492,7 @@ def luu_chu(duong: str = can(), chu: str = can(), moc_cu: str | None = Body(None
 @router.post("/api/tep/doi-ten")
 def doi_ten(duong: str = can(), ten: str = can(), b: str = Depends(bo)):
     """Gõ tên mà quên đuôi thì giữ đuôi cũ. Ghi chú thì lúc nào cũng giữ `.md`, và liên kết tới nó đổi theo."""
+    _chup(b, "đổi tên trên trang")
     with _sua(b):
         p, ten = _co(b, duong), _ten_moi(ten)
         md = p.is_file() and p.suffix.lower() == ".md"
@@ -531,7 +537,11 @@ def _doi_ghi_chu(bo_nao: str, p: Path, dich: Path) -> dict:
 
 @router.post("/api/tep/chuyen")
 def chuyen(duong: list[str] = can(), toi: str = can(), b: str = Depends(bo)):
+    _chup(b, "chuyển chỗ trên trang")
     with _sua(b):
+        dich = luot.duong_tep(b, toi)
+        if dich.name in ("_du-lieu", "_du-an") and dich.parent.is_dir() and thu_muc.cua_bo_nao(b):
+            dich.mkdir(exist_ok=True)  # mảng việc chưa có tệp nào
         dich = _co(b, toi, goc=True)
         if not dich.is_dir():
             raise Loi("Chỗ chuyển tới không phải thư mục.")
@@ -550,14 +560,25 @@ def ve_cho(duong: str = can(), ve: str = can(), b: str = Depends(bo)):
         return {"duong": _doi(b, p, dich)}
 
 
+def _chup(b: str, vi: str) -> None:
+    """Tài liệu nằm trong thư mục trợ lý thì harness chụp lại trước khi người đổi trên trang."""
+    if nha := thu_muc.cua_bo_nao(b):
+        chu_nha.cua(nha).chup(vi)
+
+
 @router.post("/api/tep/xoa")
 def xoa(duong: list[str] = can(), b: str = Depends(bo)):
+    _chup(b, "xoá trên trang")
     return {"ma": [vao_thung_rac(b, d) for d in duong]}
 
 
 @router.get("/api/tep/rac")
 def ds_rac(b: str = Depends(bo)):
-    return kho.doc(b, "SELECT ma, duong, thu_muc, co, luc FROM tep_rac ORDER BY rowid DESC")
+    ds = kho.doc(b, "SELECT ma, duong, thu_muc, co, luc FROM tep_rac ORDER BY rowid DESC")
+    for r in ds:  # cả một mảng việc: gọi bằng tên người đặt, không phải tên thư mục
+        p = _rieng(b, "thung_rac") / r["ma"] / Path(r["duong"]).name
+        r["ten"] = thu_muc.ten_mang(p) if r["thu_muc"] and (p / "QUY-DINH.md").is_file() else ""
+    return ds
 
 
 @router.post("/api/tep/lay-lai")
@@ -567,7 +588,39 @@ def lay_lai_tep(ma: list[str] = can(), b: str = Depends(bo)):
 
 @router.get("/api/tep/ban")
 def ds_ban(duong: str, b: str = Depends(bo)):
-    return kho.doc(b, "SELECT ma, co, vi, luc FROM tep_ban WHERE duong=? ORDER BY rowid DESC", _ten(b, luot.duong_tep(b, duong)))
+    p = luot.duong_tep(b, duong)
+    ds = kho.doc(b, "SELECT ma, co, vi, luc FROM tep_ban WHERE duong=? ORDER BY rowid DESC", _ten(b, p))
+    if not (nha := thu_muc.cua_bo_nao(b)):
+        return ds
+    da = {_dau_git(x) for x in [p, *(_rieng(b, "ban_cu") / h["ma"] for h in ds)] if x.is_file()}  # bản đang dùng, và bản đã kể ở trên
+    for h in chu_nha.cua(nha).cac_ban(_cho_cu(b, _ten(b, p))):
+        if h["dau"] not in da:
+            da.add(h["dau"])
+            ds.append({"ma": h["ma"], "co": None, "vi": "harness", "luc": h["luc"]})
+    return sorted(ds, key=lambda h: datetime.fromisoformat(h["luc"]), reverse=True)
+
+
+def _dau_git(p: Path) -> str:
+    try:
+        tho = p.read_bytes()
+    except OSError:  # chương trình khác đang giữ
+        return ""
+    return hashlib.sha1(b"blob %d\0" % len(tho) + tho).hexdigest()
+
+
+def _cho_cu(b: str, duong: str) -> list[str]:
+    """Chỗ đang nằm, rồi những chỗ tệp này từng nằm."""
+    return [duong, *(h["d"] for h in kho.doc(b, "SELECT cu || substr(?1, length(moi) + 1) d FROM tep_cho WHERE moi=?1 OR substr(?1, 1, length(moi) + 1)=moi || '/'", duong))]
+
+
+def _tho_ban(b: str, ma: str, duong: str) -> bytes:
+    if ma.startswith("git-"):
+        nha = thu_muc.cua_bo_nao(b)
+        if (tho := nha and chu_nha.cua(nha).doc_ban(ma, _cho_cu(b, _ten(b, luot.duong_tep(b, duong))))) is None:
+            raise Loi("Bản này không còn nữa.", ma=404)
+        return tho
+    _ban(b, ma)
+    return (_rieng(b, "ban_cu") / ma).read_bytes()
 
 
 @router.post("/api/tep/ban")
@@ -583,16 +636,22 @@ def cat_ban(duong: str = can(), chu: str = can(), b: str = Depends(bo)):
 
 
 @router.get("/api/tep/ban/{ma}")
-def xem_ban(ma: str, b: str = Depends(bo)):
-    """Chữ của một bản trước, `chu` trống là tệp không phải chữ."""
-    _ban(b, ma)
-    tho = (_rieng(b, "ban_cu") / ma).read_bytes()
+def xem_ban(ma: str, duong: str = "", b: str = Depends(bo)):
+    """Chữ của một bản trước, `chu` trống là tệp không phải chữ. `duong`: bản trong kho của harness thì phải nói của tệp nào."""
+    tho = _tho_ban(b, ma, duong)
     return {"chu": _giai(tho[:TRAN_CHU])[0].replace("\r\n", "\n") if _la_chu(tho) else None}
 
 
 @router.post("/api/tep/ban/{ma}/lay-lai")
-def ve_ban(ma: str, b: str = Depends(bo)):
-    return _ve_ban(b, ma)
+def ve_ban(ma: str, duong: str = Body("", embed=True), b: str = Depends(bo)):
+    _chup(b, "lấy lại bản cũ trên trang")
+    if not ma.startswith("git-"):
+        return _ve_ban(b, ma)
+    tho = _tho_ban(b, ma, duong)
+    with _sua(b):
+        p = luot.duong_tep(b, duong)
+        truoc = _giu(b, p, "lay_lai") if p.is_file() else ""
+        return {"duong": _ten(b, p), "moc": _dat(b, p, tho), "truoc": truoc}
 
 
 # ---------- tải lên, tải về ----------
@@ -613,6 +672,8 @@ async def tai_len(yc: Request, duong: str, thay: bool = False, luc: float = 0, b
     dich, tam, gom = _cho_len(b, duong), _rieng(b, "tam") / kho.ma_moi(), bytearray()
 
     def xong() -> str:
+        if thay:
+            _chup(b, "tải bản mới lên trang")
         with _sua(b):
             p = dich
             if p.is_file() and thay:

@@ -8,6 +8,6 @@
 4. Phân vân thì xoá. Chỉ giữ câu làm đổi một quyết định. Bảo làm gì, bỏ lý do, trừ khi thiếu lý do thì dễ hiểu sai. Trỏ tới nguồn, đừng chép con số.
 5. Bước nào code làm được y hệt mỗi lần thì viết code để cạnh đó, theo nguyên lý `lam-cong-cu`.
 6. Làm thử một lần theo đúng tờ vừa viết, trên việc thật.
-7. Dòng đầu tệp ghi `Khi nào: ...`. Thay cho một quy trình mặc định thì ghi thêm `Thay cho: <tên>`. Đầu phiên sau máy sẽ liệt kê nó.
+7. Dòng đầu tệp là tên có dấu, như `# Báo giá nhanh`. Dòng sau ghi `Khi nào: ...`. Thay cho một quy trình mặc định thì ghi thêm `Thay cho: <tên>`. Đầu phiên sau máy sẽ liệt kê nó.
 
 **Trả lời:** cách làm tên gì, mở bằng câu nói nào, đã thử trên việc nào.

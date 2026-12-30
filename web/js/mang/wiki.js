@@ -234,6 +234,6 @@ async function veDanhSach(goc, xemTruoc) {
 }
 
 const ve = (goc, con) => { const [d, kem] = (con || "").split("?"), ten = decodeURIComponent(d); return !ten || ten === "can-xem" ? veDanhSach(goc, ten === "can-xem") : kem === "sua" ? veSua(goc, ten) : veMot(goc, ten); };
-export const trang = [{ ma: "wiki", ten: "Wiki", tenThe: "Mọi ghi chú", tenVe: "Mọi ghi chú", moDau: "do-thi", bt: "wiki", nhom: "nao", thu: 1, ta: "Sổ ghi chú để dùng lại: công thức, quy định, kinh nghiệm. Tài liệu gốc như Excel, PDF thì bỏ vào Tệp.",
+export const trang = [{ chiCu: (con) => "#/tep" + (!con ? "" : /\.\w+$/.test(con) ? "/" + con : "?tim=" + con), ma: "wiki", ten: "Wiki", tenThe: "Mọi ghi chú", tenVe: "Mọi ghi chú", moDau: "do-thi", bt: "wiki", nhom: "nao", thu: 1, ta: "Sổ ghi chú để dùng lại: công thức, quy định, kinh nghiệm. Tài liệu gốc như Excel, PDF thì bỏ vào Tệp.",
   cach: ["Bấm Thêm để tự viết một ghi chú.", "Hoặc gửi một tài liệu vào trò chuyện rồi bảo \"đưa vào Wiki\", Zero chắt ra ghi chú có ghi nguồn.", "Lần sau hỏi, Zero trả lời theo các ghi chú này."], ve }];
 export const lenh = [{ ma: "hom-nay", ten: "Mở ghi chú hôm nay", chay: () => moHomNay().catch(baoLoi) }];

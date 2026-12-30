@@ -62,8 +62,8 @@ def doc_so(het=False):
     return ra
 
 
-def viec_da_lam(ds, tu="", tu_luc=""):
-    """Các việc ra ngoài trong sổ ds, cũ trước, mỗi việc một dòng chữ kèm nguyên văn máy chủ trả lời. Không đoán thay người đọc là thành công hay chưa."""
+def cac_viec(ds):
+    """Các việc ra ngoài trong sổ ds, cũ trước, mỗi việc một dict. `tinh_trang`: tra, loi, cho, khong, hay khong_ro. Không đoán thay người đọc là thành công hay chưa."""
     viec, cho = {}, {}          # cho: theo phiên, các việc chưa biết điều gì xảy ra sau đó
     for x in ds:
         if x["buoc"] == "xin":
@@ -76,18 +76,22 @@ def viec_da_lam(ds, tu="", tu_luc=""):
         elif x["buoc"] in ("nho", "het", "mo"):           # điều đầu tiên xảy ra trong phiên đó, sau lệnh chưa có trả lời
             for v in cho.pop(x["phien"], []):
                 v["sau"] = v["sau"] or x["buoc"]
-    ra, can = [], khong_dau(tu).split()
     for v in viec.values():
+        v["tinh_trang"] = (v["tra"][0] if v["tra"] else "cho" if v["sau"] == "cho"
+                           else "khong" if v["sau"] == "khong" or v["sau"] in ("nho", "het") and not v.get("tu_gui") else "khong_ro")          # việc tự gửi thì không có ai để mà không đồng ý
+    return list(viec.values())
+
+
+KQ = {"cho": "CHƯA CHẠY, còn chờ người dùng bấm", "khong": "CHƯA CHẠY, người dùng không đồng ý", "khong_ro": "KHÔNG RÕ đã chạy chưa: máy tắt đúng lúc đó, hoặc cửa sổ khác đang chờ người dùng bấm"}
+
+
+def viec_da_lam(ds, tu="", tu_luc=""):
+    """Như `cac_viec`, mỗi việc một dòng chữ kèm nguyên văn máy chủ trả lời."""
+    ra, can = [], khong_dau(tu).split()
+    for v in cac_viec(ds):
         if v["luc"] < tu_luc:
             continue
-        if v["tra"]:
-            kq = ("máy chủ trả lời" if v["tra"][0] == "tra" else "BÁO LỖI") + f': "{gon(v["tra"][1], 260)}"'
-        elif v["sau"] == "cho":
-            kq = "CHƯA CHẠY, còn chờ người dùng bấm"
-        elif v["sau"] == "khong" or v["sau"] in ("nho", "het") and not v.get("tu_gui"):          # việc tự gửi thì không có ai để mà không đồng ý
-            kq = "CHƯA CHẠY, người dùng không đồng ý"
-        else:
-            kq = "KHÔNG RÕ đã chạy chưa: máy tắt đúng lúc đó, hoặc cửa sổ khác đang chờ người dùng bấm"
+        kq = KQ.get(v["tinh_trang"]) or ("máy chủ trả lời" if v["tinh_trang"] == "tra" else "BÁO LỖI") + f': "{gon(v["tra"][1], 260)}"'
         d = f"{v['luc'][:16]} | {v['cong_cu'].split('__')[-1]} | " + "; ".join(f"{k}: {gon(y)}" for k, y in v["vao"].items() if y) + f" | {kq} | lúc đó {v.get('ai') or 'người dùng'} nhờ: \"{gon(v['nho'], 200)}\""
         if all(t in khong_dau(d) for t in can):
             ra.append(d)

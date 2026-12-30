@@ -25,6 +25,7 @@ export const matDau = (tam, ai = null) => h("span", { class: "tin-mat" }, matTru
 // Tên tiếng Việt của mọi ô mà công cụ của Zero nhận, vì người ta đọc nó ngay lúc quyết Đồng ý hay Không
 export const TEN_O = {
   cam: "Không bao giờ được gửi", khi_co: "Hễ có chữ", phai_co: "Thì phải có", viec_dang_do: "Việc đang dở", command: "Lệnh", file_path: "Tệp", notebook_path: "Tệp", path: "Đường dẫn", url: "Địa chỉ", query: "Tìm", pattern: "Mẫu tìm", content: "Nội dung", old_string: "Chữ cũ", new_string: "Chữ mới", prompt: "Lời giao", description: "Mô tả",
+  attachments: "Tệp kèm", attachment: "Tệp kèm", files: "Tệp kèm", file: "Tệp kèm",
   text: "Nội dung", message: "Lời nhắn", body: "Nội dung", subject: "Tiêu đề", title: "Tiêu đề", to: "Gửi tới", cc: "Đồng gửi", bcc: "Gửi kín", from: "Từ", name: "Tên", date: "Ngày", time: "Giờ", start: "Bắt đầu", end: "Kết thúc", location: "Nơi", amount: "Số tiền", price: "Giá", phone: "Số điện thoại", email: "Email", id: "Mã", status: "Trạng thái", quantity: "Số lượng", note: "Ghi chú",
   nguoi_nhan: "Người nhận", so_tien: "Số tiền", so_dien_thoai: "Số điện thoại", tieu_de: "Tiêu đề", dia_chi: "Địa chỉ", noi_dung: "Nội dung", duong_dan: "Tệp", don: "Đơn", khach: "Khách", gia: "Giá", so_luong: "Số lượng",
   tep: "Tệp", trang: "Trang", tu_dong: "Từ dòng", tu: "Từ chữ thứ", tinh: "Công thức", viec: "Việc", o: "Ô", dong: "Các dòng", dinh_dang: "Định dạng", dam: "Đậm", nghieng: "Nghiêng", nen: "Màu nền", mau_chu: "Màu chữ", so: "Số", can: "Căn", xuong_dong: "Xuống dòng", gui: "Gửi luôn", ten: "Tên", muc: "Mục", cach_lam: "Cách làm", ket: "Kết quả", ket_qua: "Kết quả",
@@ -46,12 +47,15 @@ function chuSo(k, v, cung) {
 }
 const chuGiaTri = (v) => (typeof v === "string" ? v : JSON.stringify(v, function (k, x) { return !k || Array.isArray(this) ? x : chuSo(k, x, this).chu ?? x; }, 2));
 
-function veThamSo(o) {
+const O_TEP = /^(attachments?|files?|tep_kem)$/i; // tệp sắp gửi kèm: bấm mở ra xem được trước khi đồng ý
+const veMang = (k, v) => { const ds = [].concat(v); return !ds.length || !ds.every((x) => typeof x === "string") ? null : O_TEP.test(k) && ds.every((x) => /\.\w{2,5}$/.test(x)) ? ds.map((x) => nutTep(x)) : Array.isArray(v) ? ds.join(", ") : null; };
+
+export function veThamSo(o) {
   if (o == null || o === "") return h("p", { class: "nho" }, "Không có.");
   if (typeof o !== "object" || Array.isArray(o)) return h("pre", { tabindex: "0" }, chuGiaTri(o));
   const cap = Object.entries(o);
   if (!cap.length) return h("p", { class: "nho" }, "Không kèm thông tin nào.");
-  return h("dl", { class: "tham-so" }, cap.map(([k, v]) => { const s = chuSo(k, v, o); return [h("dt", {}, tenO(k)), h("dd", { class: s.tien ? "tien" : O_MA.has(k) || typeof v === "object" ? "ma-may" : null }, s.chu ?? (typeof v === "boolean" ? (v ? "Có" : "Không") : chuGiaTri(v)))]; }));
+  return h("dl", { class: "tham-so" }, cap.map(([k, v]) => { const s = chuSo(k, v, o), m = veMang(k, v); return [h("dt", {}, tenO(k)), h("dd", { class: s.tien ? "tien" : m ? null : O_MA.has(k) || typeof v === "object" ? "ma-may" : null }, m ?? s.chu ?? (typeof v === "boolean" ? (v ? "Có" : "Không") : chuGiaTri(v)))]; }));
 }
 // Thứ sắp làm, trên thẻ hỏi: chỉ có một ô thì nhãn là thừa
 function veSapLam(o) {

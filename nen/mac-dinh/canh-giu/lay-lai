@@ -10,7 +10,7 @@ if len(sys.argv) == 3:
     ma, tep = sys.argv[1:]
     if not re.fullmatch(r"[0-9a-f]{4,40}(~1)?", ma):          # chữ khác thì git có thể hiểu là một lệnh
         sys.exit("LỖI: mã bản không đúng. Lấy mã ở đầu dòng trong danh sách")
-    r = subprocess.run(["git", "--git-dir", str(KHO), "show", f"{ma}:{tep}"], capture_output=True)
+    r = subprocess.run(["git", "--git-dir", str(KHO), "cat-file", "blob", f"{ma}:{tep}"], capture_output=True)
     if r.returncode:
         sys.exit(f"LỖI: bản {ma} không có {tep}. Gõ lay-lai \"tên tệp\" để xem các bản đang có")
     dich = VIEC / tep

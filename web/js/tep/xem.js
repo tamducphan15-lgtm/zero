@@ -6,6 +6,7 @@ import { gop } from "../mang.js";
 import { bieuDo } from "../the-hien.js";
 import { ngayGio } from "../ngay-gio.js";
 import { anh, goiDung } from "../xung-ho.js";
+import { tenCho, tenMuc, cacMang } from "../ten-cho.js";
 
 export const diaTrang = (duong) => "#/tep" + (duong ? "/" + encodeURIComponent(duong) : "");
 export const diaTai = (ds) => phien.chung ? diaChiTep(ds[0]) + "tai=1" : "/api/tep/tai?" + ds.map((d) => "duong=" + encodeURIComponent(d)).join("&") + "&bo_nao=" + encodeURIComponent(phien.boNao);
@@ -52,14 +53,15 @@ const baoDoiTen = (r, hoanTac) => bao([`Đã đổi tên thành "${tenTep(r.duon
 
 export async function chuyenCho(ds, xong) {
   let moi;
-  try { moi = ["", ...await lay("/tep/thu-muc")].filter((t) => !ds.some((d) => t === d || t.startsWith(d + "/"))); } catch (e) { return baoLoi(e); }
-  const loc = h("input", { type: "search", placeholder: "Tìm thư mục", "aria-label": "Tìm thư mục", oninput: ve }), ul = h("ul", { class: "tep-chon" });
+  const mang = cacMang(), phan = ds.every((d) => d.includes("_du-an/")) ? "_du-an" : "_du-lieu"; // thư mục trợ lý: chọn mảng việc là đủ, nguồn vẫn là nguồn, thứ đã làm vẫn là thứ đã làm
+  try { moi = mang ? [...mang.map((m) => m + "/" + phan), phan] : ["", ...await lay("/tep/thu-muc")].filter((t) => !ds.some((d) => t === d || t.startsWith(d + "/"))); } catch (e) { return baoLoi(e); }
+  const loc = h("input", { type: "search", placeholder: mang ? "Tìm mảng việc" : "Tìm thư mục", "aria-label": mang ? "Tìm mảng việc" : "Tìm thư mục", oninput: ve }), ul = h("ul", { class: "tep-chon" });
   const d = hop(ds.length === 1 ? `Chuyển ${tenTep(ds[0])} tới` : `Chuyển ${ds.length} món tới`, loc, ul);
   function ve() {
     const tu = thuong(loc.value.trim());
-    ul.replaceChildren(...moi.filter((t) => thuong(t).includes(tu)).slice(0, 300).map((t) => h("li", {}, h("button", { type: "button", disabled: ds.every((x) => chaCua(x) === t), onclick: async () => {
-      try { const r = await goi("POST", "/tep/chuyen", { duong: ds, toi: t }); d.close(); bao(`Đã chuyển vào ${t || "Tệp"}.`); xong(r.duong[0]); } catch (e) { baoLoi(e); }
-    } }, bieu("thu_muc"), t || "Tệp (ngoài cùng)"))));
+    ul.replaceChildren(...moi.filter((t) => thuong(t + " " + tenCho(t)).includes(tu)).slice(0, 300).map((t) => h("li", {}, h("button", { type: "button", disabled: ds.every((x) => chaCua(x) === t), onclick: async () => {
+      try { const r = await goi("POST", "/tep/chuyen", { duong: ds, toi: t }); d.close(); bao(`Đã chuyển vào ${t ? tenCho(t) : "Tệp"}.`); xong(r.duong[0]); } catch (e) { baoLoi(e); }
+    } }, bieu("thu_muc"), t === phan && mang ? "Dùng chung cho mọi việc" : t ? tenCho(t) : "Tệp (ngoài cùng)"))));
   }
   ve();
 }
@@ -68,21 +70,22 @@ export const layLai = async (ma) => (await goi("POST", "/tep/lay-lai", { ma })).
 export async function boTep(ds, xong) {
   try {
     const { ma } = await goi("POST", "/tep/xoa", { duong: ds });
-    bao(`${ds.length === 1 ? tenTep(ds[0]) : ds.length + " món"} đã vào thùng rác, giữ 30 ngày.`, { hoanTac: async () => { await layLai(ma); xong(true); } });
+    bao(`${ds.length === 1 ? tenMuc(ds[0]) : ds.length + " món"} đã vào thùng rác, giữ 30 ngày.`, { hoanTac: async () => { await layLai(ma); xong(true); } });
     xong(false);
   } catch (e) { baoLoi(e); }
 }
 
-const VI = { nguoi: "Trước khi anh chị sửa", zero: "Trước khi Zero sửa", doi_ten: "Trước khi sửa liên kết theo tên mới", tai_len: "Trước khi tải bản mới lên", lay_lai: "Trước khi quay về bản cũ", cua_toi: "Phần anh chị gõ lúc hai nơi cùng sửa" };
+const VI = { nguoi: "Trước khi anh chị sửa", zero: "Trước khi Zero sửa", doi_ten: "Trước khi sửa liên kết theo tên mới", tai_len: "Trước khi tải bản mới lên", lay_lai: "Trước khi quay về bản cũ", cua_toi: "Phần anh chị gõ lúc hai nơi cùng sửa", harness: "Zero tự chụp lại" };
+const CO_CHU = /\.(md|markdown|txt|csv|tsv|html?|json|js|py|css|xml|ya?ml|log)$/i; // bản cũ của loại này đọc được ngay thành chữ
 async function cacBan(duong, xong) {
   let ds;
   try { ds = await lay("/tep/ban?" + q(duong)); } catch (e) { return baoLoi(e); }
   const d = hop("Các bản trước", h("p", { class: "nho" }, "Lấy lại một bản cũ thì bản đang dùng cũng được giữ, nên đổi ý vẫn quay lại được."), ds.length ? h("ul", { class: "tep-ban" }, ds.map((b) => h("li", {},
-    h("div", {}, h("strong", {}, ngayGio(b.luc)), h("p", { class: "nho" }, `${goiDung(VI[b.vi] || "")} · ${co(b.co)}`)),
-    nut("Xem", async () => {
-      try { const { chu } = await lay("/tep/ban/" + b.ma); hop(`${tenTep(duong)}, ${ngayGio(b.luc)}`, chu == null ? h("p", {}, "Tệp loại này chỉ xem được sau khi lấy lại.") : h("pre", { class: "tep-tho" }, chu || "(trống)")); } catch (e) { baoLoi(e); }
+    h("div", {}, h("strong", {}, ngayGio(b.luc)), h("p", { class: "nho" }, [goiDung(VI[b.vi] || ""), b.co != null && co(b.co)].filter(Boolean).join(" · "))),
+    CO_CHU.test(duong) && nut("Xem", async () => {
+      try { const { chu } = await lay("/tep/ban/" + b.ma + "?" + q(duong)); hop(`${tenTep(duong)}, ${ngayGio(b.luc)}`, chu == null ? h("p", {}, "Tệp loại này chỉ xem được sau khi lấy lại.") : h("pre", { class: "tep-tho" }, chu || "(trống)")); } catch (e) { baoLoi(e); }
     }, { kieu: "nut-chu" }),
-    nut("Lấy lại", async () => { try { await goi("POST", `/tep/ban/${b.ma}/lay-lai`); d.close(); bao("Đã quay về bản đã chọn."); xong(); } catch (e) { baoLoi(e); } }))))
+    nut("Lấy lại", async () => { try { await goi("POST", `/tep/ban/${b.ma}/lay-lai`, { duong }); d.close(); bao("Đã quay về bản đã chọn."); xong(); } catch (e) { baoLoi(e); } }))))
     : h("p", {}, "Chưa có bản nào. Từ lần sửa tới, bản trước sẽ nằm ở đây."));
 }
 

@@ -159,6 +159,34 @@ class ChuNha:
     def xem_so(self, tu_khoa: str, chuyen: bool = False) -> str:
         return self._lenh("so", *(["--chuyen"] if chuyen else []), *(t for t in tu_khoa.split() if not t.startswith("--")))
 
+    def viec_ra_ngoai(self) -> list[dict]:
+        """500 việc đã ra khỏi máy gần nhất, mới trước."""
+        try:
+            return json.loads(self._lenh("so", "--may"))
+        except ValueError:
+            raise Loi("Chưa đọc được sổ đã gửi.", "Mở lại Zero để nó cài lại phần này.", 503) from None
+
+    def cac_ban(self, cac_duong: list[str]) -> list[dict]:
+        """Các bản cũ của một tệp trong kho của harness, mới trước: {ma, luc, dau}. `cac_duong`: chỗ đang nằm và những chỗ nó từng nằm. `dau` là dấu nội dung kiểu git, giống nhau là cùng một bản."""
+        ra = []
+        for k in (self._git("log", "--no-renames", "--raw", "--no-abbrev", "--format=%x1e%h|%cI", "-n", "60", "--", *cac_duong) or b"").decode("utf-8", "replace").split("\x1e")[1:]:
+            dau, *dong = k.strip().splitlines()
+            ma, luc = dau.split("|")
+            for d in dong[1:]:
+                if (p := d.split()) and p[4][0] != "D":
+                    ra.append({"ma": f"git-{ma}", "luc": luc, "dau": p[3]})
+        return ra
+
+    def doc_ban(self, ma: str, cac_duong: list[str]) -> bytes | None:
+        """Nội dung một bản cũ, None là không có."""
+        if not re.fullmatch(r"git-[0-9a-f]{4,40}", ma):
+            return None
+        return next((tho for d in cac_duong if (tho := self._git("cat-file", "blob", f"{ma.removeprefix('git-')}:{d}")) is not None), None)
+
+    def _git(self, *a: str) -> bytes | None:
+        r = subprocess.run(["git", "--git-dir", str(self.nha / "canh-giu" / "kho.git"), "-c", "core.quotepath=off", "--literal-pathspecs", *a], capture_output=True, timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)
+        return None if r.returncode else r.stdout
+
     def lay_lai(self, *a: str) -> str:
         """Một tên tệp: các bản cũ của nó. Mã bản và đường dẫn: đưa bản đó về."""
         return self._lenh("lay-lai", *filter(None, a))

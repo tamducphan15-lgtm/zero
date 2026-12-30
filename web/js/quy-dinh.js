@@ -3,10 +3,13 @@ import { h, conTrong, thuong, bieu, nut, bieuMau, oNhap, hop, bao, baoLoi } from
 import { goi, lay } from "./goi.js";
 import { anh } from "./xung-ho.js";
 
+// Zero hay ghi "làm theo `ban-hang/_skill/bao-gia.md`": người đọc chỉ cần tên tờ đó
+const choDoc = (chu) => chu.replace(/`?(?:[\w.-]+\/)*_(skill|du-lieu|du-an)\/(?:[^\s`\/]+\/)*([^\s`\/]+?)(\.md)?`?(?=[\s.,;)]|$)/g, (_, loai, ten, md) => (loai === "skill" ? `cách làm "${ten.replaceAll("-", " ")}"` : `"${ten}"`));
 const kep = (ds) => ds.map((x) => `"${x}"`).join(", ");
 const tach = (o) => o.value.split("\n").map((x) => x.trim()).filter(Boolean);
 
-export function trangQuyDinh(goc, dau) {
+// chi: chỉ bày quy định của mảng việc này, khi khối nằm trong trang của chính mảng đó
+export function trangQuyDinh(goc, dau, chi) {
   const Anh = anh()[0].toUpperCase() + anh().slice(1);
   const oTim = h("input", { type: "search", placeholder: "Tìm quy định", "aria-label": "Tìm quy định", oninput: () => ve(dau) }), than = h("div", { class: "ds-the" });
   const nap = async () => { dau = await lay("/quy-dinh"); ve(dau); };
@@ -14,7 +17,7 @@ export function trangQuyDinh(goc, dau) {
   function mau(nhom, q, xong) {
     const chu = h("textarea", { name: "chu", rows: "3", required: true, maxlength: "1000", value: q?.chu || "" }), cam = h("textarea", { name: "cam", rows: "2", maxlength: "500", placeholder: "hoàn tiền 100%", value: (q?.cam || []).join("\n") });
     const o = [oNhap("Quy định", chu, "Viết như dặn một người mới vào làm."), h("details", { class: "viec-xong", open: !!q?.cam.length }, h("summary", {}, bieu("mui_ten", 16), "Thêm chữ cấm gửi ra ngoài"), oNhap("Chữ cấm", cam, "Mỗi dòng một chữ hay một câu. Tin nhắn, thư nào có chữ này thì Zero không gửi."))];
-    const chon = !q && dau.nhom.length > 1 && h("select", { name: "tep" }, dau.nhom.map((n) => h("option", { value: n.tep, selected: n === nhom }, n.ten)));
+    const chon = !q && !chi && dau.nhom.length > 1 && h("select", { name: "tep" }, dau.nhom.map((n) => h("option", { value: n.tep, selected: n === nhom }, n.ten)));
     if (chon) o.unshift(oNhap("Áp dụng cho", chon));
     return bieuMau(o, q ? "Lưu" : "Thêm", async () => {
       await goi(q ? "PATCH" : "POST", "/quy-dinh", { tep: chon ? chon.value : nhom.tep, ...(q && { so: q.so, goc: q.goc }), chu: chu.value, cam: tach(cam) });
@@ -28,7 +31,7 @@ export function trangQuyDinh(goc, dau) {
       try { await goi("DELETE", "/quy-dinh", { tep: nhom.tep, so: q.so, goc: q.goc }); await nap(); } catch (e) { return baoLoi(e); }
       bao("Đã bỏ quy định.", { hoanTac: async () => { await goi("POST", "/quy-dinh", { tep: nhom.tep, chu: q.chu, cam: q.cam }); await nap(); } });
     };
-    return h("li", { class: "qd-dong" }, h("div", {}, h("p", {}, q.chu.replace(/\s*\[kh[^\]]*\]/i, "")),
+    return h("li", { class: "qd-dong" }, h("div", {}, h("p", {}, choDoc(q.chu.replace(/\s*\[kh[^\]]*\]/i, ""))),
       (q.cam.length || q.may_giu) && h("p", { class: "nho nhac" }, bieu("khoa", 14), q.cam.length ? `Máy chặn, không gửi thứ gì có chữ ${kep(q.cam)}.` : "Máy đang giữ quy định này.")),
       h("div", { class: "hang" }, nut("Sửa", () => moHop("Sửa quy định", nhom, q), { bt: "sua" }), nut("Bỏ", xoa, { bt: "xoa", kieu: "nut-nguy" })));
   }
@@ -46,14 +49,17 @@ export function trangQuyDinh(goc, dau) {
       bieuMau([oNhap("Email, số điện thoại, hay tên dạng @ten", o, "Cách nhau bằng dấu phẩy.")], "Lưu", async () => { await goi("PUT", "/quy-dinh/trong-nha", { chu: o.value }); await nap(); bao("Đã lưu người trong nhà."); }));
   }
 
+  const khoiNhom = (n, ds, lop, tieu) => h("section", { class: lop, "aria-label": chi ? "Quy định" : n.ten }, h("div", { class: "ud-dau" }, h("div", {}, tieu, h("p", { class: "nho" }, n.cho ? "Chỉ áp dụng cho mảng việc này." : "Áp dụng cho mọi việc.")), nut("Thêm", () => moHop("Thêm quy định", n), { bt: "them", "aria-label": "Thêm quy định cho " + n.ten })),
+    ds.length ? h("ul", { class: "qd-ds" }, ds.map((x) => dong(n, x))) : h("p", { class: "nho" }, `Chưa có quy định nào. ${Anh} nói "từ nay..." trong lúc trò chuyện, Zero tự ghi vào đây.`));
+
   function ve(d) {
+    if (chi) { const n = d.nhom.find((x) => x.cho === chi) || { tep: chi + "/QUY-DINH.md", ten: "", cho: chi, dong: [] }; return than.replaceChildren(khoiNhom(n, n.dong, "mv-phan", h("h2", {}, bieu("bai_hoc", 18), "Quy định", n.dong.length > 0 && h("small", {}, n.dong.length)))); }
     const q = thuong(oTim.value.trim()), khop = (x) => thuong(x.chu + " " + x.cam.join(" ")).includes(q);
     const nhom = d.nhom.map((n) => [n, n.dong.filter(khop)]).filter(([, ds]) => ds.length || !q);
     const cu = d.cu.filter((x) => thuong(x.chu).includes(q));
-    than.replaceChildren(...nhom.map(([n, ds]) => h("section", { class: "the-kinh khoi" }, h("div", { class: "ud-dau" }, h("div", {}, h("h2", {}, n.ten), h("p", { class: "nho" }, n.cho ? "Chỉ áp dụng cho mảng việc này." : "Áp dụng cho mọi việc.")), nut("Thêm", () => moHop("Thêm quy định", n), { bt: "them", "aria-label": "Thêm quy định cho " + n.ten })),
-      ds.length ? h("ul", { class: "qd-ds" }, ds.map((x) => dong(n, x))) : h("p", { class: "nho" }, `Chưa có quy định nào. ${Anh} nói "từ nay..." trong lúc trò chuyện, Zero tự ghi vào đây.`))),
+    than.replaceChildren(...nhom.map(([n, ds]) => khoiNhom(n, ds, "the-kinh khoi", h("h2", {}, n.ten))),
       cu.length ? daDan(cu) : "", q && !nhom.length && !cu.length ? conTrong("Không có quy định nào khớp.") : q ? "" : trongNha());
   }
-  goc.append(h("div", { class: "kd-dau" }, oTim), than);
+  goc.append(...(chi ? [] : [h("div", { class: "kd-dau" }, oTim)]), than);
   ve(dau);
 }

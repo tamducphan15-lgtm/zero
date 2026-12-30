@@ -462,5 +462,5 @@ async function ve(goc, con) {
   vuaMo = false;
 }
 
-export const trang = [{ ma: "do-thi", ten: "Đồ thị", bt: "do_thi", trong: "wiki", thu: 4, tu: "lịch sử wiki bản đồ ghi chú liên kết", ta: "Các ghi chú trong Wiki và chỗ chúng nối nhau, vẽ thành hình. Bấm một chấm để đọc.",
+export const trang = [{ chiCu: () => "#/tep", ma: "do-thi", ten: "Đồ thị", bt: "do_thi", trong: "wiki", thu: 4, tu: "lịch sử wiki bản đồ ghi chú liên kết", ta: "Các ghi chú trong Wiki và chỗ chúng nối nhau, vẽ thành hình. Bấm một chấm để đọc.",
   cach: ["Viết ghi chú đầu tiên ở Wiki là có chấm đầu tiên.", "Hai ghi chú nhắc tới nhau thì có sợi nối.", "Bấm Xem lịch sử để xem bộ não lớn lên từ ghi chú đầu tiên."], ve }];

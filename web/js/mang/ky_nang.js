@@ -1,4 +1,5 @@
 // Trang Kỹ năng: một danh sách gồm kỹ năng đầy đủ và cách làm sẵn, trang riêng của từng cái (bài, thử có và không, bản trước), nhập xuất; và dòng "Đã lưu kỹ năng" dưới câu trả lời.
+import { laMoi, trangCachLam } from "../mang-viec.js";
 import { h, bieu, NET, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, thuong, gonTen, khungDs, conTrong, escDong } from "../dom.js";
 import { escForm } from "../esc-form.js";
 import { sangCuocMoi } from "../cuoc-moi.js";
@@ -291,7 +292,7 @@ async function veMot(goc, ma) {
   await nap();
 }
 
-const ve = (goc, con) => { const ma = con && decodeURIComponent(con); return !ma ? veDanhSach(goc) : ma.startsWith("cach-lam:") ? veCachLam(goc, ma.slice(9)) : veMot(goc, ma); };
+const ve = (goc, con) => { const ma = con && decodeURIComponent(con); return !ma ? (laMoi() ? trangCachLam(goc) : veDanhSach(goc)) : ma.startsWith("cach-lam:") ? veCachLam(goc, ma.slice(9)) : veMot(goc, ma); };
 export const trang = [{ ma: "ky-nang", ten: "Kỹ năng", tenThe: "Mọi kỹ năng", bt: "ky_nang", nhom: "nang", thu: 1, ta: "Cách làm riêng cho một loại việc, như viết bảng hiệu. Gặp đúng việc là Zero mở ra làm theo.",
   cach: ["Bấm Thêm kỹ năng, chọn Nhờ Zero viết rồi kể việc cần làm, kèm một bản mẫu anh chị ưng ý.", "Zero viết xong thì dùng được từ câu sau.", "Muốn biết có đáng giữ không thì mở kỹ năng, vào Kiểm xem có ích không."], ve }];
 
@@ -315,7 +316,7 @@ function hoiBat(tin, khung) {
 // "Lưu cách làm này thành kỹ năng" ở ba chấm: Zero đọc lại cuộc, soạn sẵn ngay dưới câu trả lời, người bấm Lưu mới lưu. Bản soạn giữ ở đây, tin có vẽ lại vẫn còn
 const dangSoan = new Map(), RIENG = /^mcp__zero__(?!doc_tep$|ghi_bang$|ghi_van_ban$)/;
 const coViec = (tin) => tin.trang_thai === "xong" && tin.buoc?.some((b) => b.trang_thai === "xong" && !RIENG.test(b.ten)) && !tin.buoc.some((b) => /__(mo|luu)_(ky_nang|cach_lam)$/.test(b.ten) && b.trang_thai === "xong"); // đã làm theo một kỹ năng, hay vừa lưu rồi, thì thôi
-export const nutTin = (tin, khung) => coViec(tin) && khung.gui ? nut("Lưu cách làm này thành kỹ năng", () => soanTuTin(tin), { bt: "ky_nang", kieu: "nut-chu" }) : null;
+export const nutTin = (tin, khung) => coViec(tin) && khung.gui ? laMoi() ? nut("Lưu cách làm này", () => khung.gui("Ghi lại cách làm vừa rồi để lần sau gặp việc như vậy thì làm y như thế."), { bt: "ky_nang", kieu: "nut-chu" }) : nut("Lưu cách làm này thành kỹ năng", () => soanTuTin(tin), { bt: "ky_nang", kieu: "nut-chu" }) : null;
 function soanTuTin(tin) {
   const co = dangSoan.get(tin.ma), o = co || h("div", { class: "da-nho hoi-luu", role: "status" }), hien = () => { if (!o.isConnected) document.querySelector(`.tin.zero[data-ma="${tin.ma}"] > .tin-duoi`)?.append(o); o.scrollIntoView({ block: "nearest" }); };
   if (co) return hien();

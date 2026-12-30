@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """so ["từ khoá"]            việc đã làm ra ngoài (thư, lịch, ghi chú), mới nhất ở dưới, kèm nguyên văn máy chủ trả lời
 so --chuyen ["từ khoá"]   các lần nhờ trước và câu trả lời
-Thêm --tat-ca để in hết, không thì chỉ in các dòng mới nhất."""
-import sys
+Thêm --tat-ca để in hết, không thì chỉ in các dòng mới nhất. --may: in JSON 500 việc mới nhất, cho chương trình khác đọc."""
+import json, sys
 sys.dont_write_bytecode = True
-from canh import chuyen_cu, doc_so, viec_da_lam
+from canh import cac_viec, chuyen_cu, doc_so, nguoi_nhan, viec_da_lam
+if "--may" in sys.argv:
+    sys.exit(print(json.dumps([{**{k: v.get(k) or "" for k in ("luc", "cong_cu", "tinh_trang", "nho", "ai")}, "vao": v["vao"], "tra": v["tra"][1] if v["tra"] else "", "nhan": sorted(nguoi_nhan(v["vao"]).values())}
+                               for v in reversed(cac_viec(doc_so(het=True))[-500:])])))
 tu = " ".join(x for x in sys.argv[1:] if not x.startswith("--"))
 chuyen = "--chuyen" in sys.argv
 ds, dau = (chuyen_cu(doc_so(het=True), tu), 30) if chuyen else (viec_da_lam(doc_so(het=True), tu), 40)

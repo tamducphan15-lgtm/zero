@@ -268,7 +268,7 @@ def cua_nha(p: Path) -> str:
     phan = [x.lower() for x in chu[len(goc_):].split(os.sep)[2:]]  # bỏ <mã người>/cong-viec
     if phan[:2] == ["_skill", "mac-dinh"] or {".claude", "claude.md", "quy-dinh.md", ".gitignore", ".gitattributes"} & set(phan):
         return "khoa"
-    return "an" if phan[:1] in (["_skill"], ["_tha-vao-day"]) else ""
+    return "an" if phan[:1] == ["_skill"] else ""
 
 
 def cac_tep(goc_: Path) -> Iterator[os.DirEntry]:

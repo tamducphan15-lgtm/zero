@@ -130,7 +130,7 @@ def test_zero_xoa_thi_vao_thung_rac(tl, qd):
 
 def test_trang_tai_lieu_khong_bay_va_khong_cho_dung_phan_cua_may(tl, qd):
     ten = [m[0] for m in tl.goi("GET", "/api/tep/mo")["muc"]]
-    assert "ban-hang" in ten and not {".claude", "CLAUDE.md", "QUY-DINH.md", "_skill", "_tha-vao-day"} & set(ten)
+    assert "ban-hang" in ten and not {".claude", "CLAUDE.md", "QUY-DINH.md", "_skill"} & set(ten)
     assert not [t for t in tl.goi("GET", "/api/tep/thu-muc") if t.startswith(("_skill", ".claude"))]
     assert "Không thương lượng" not in tl.http.get("/api/tep/tim", params={"q": "Không thương lượng", "trong": 1}).text
     for duong in ("CLAUDE.md", "QUY-DINH.md", "_skill/mac-dinh", ".claude/settings.json"):

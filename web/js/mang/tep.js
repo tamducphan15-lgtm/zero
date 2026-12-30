@@ -7,6 +7,8 @@ import { diaTrang, diaTai, co, thucDon, taoXem, boTep, doiTen, chuyenCho, layLai
 import { anh } from "../xung-ho.js";
 import { ngayGio } from "../ngay-gio.js";
 import { lopMo, lopDong } from "../nac.js";
+import { laMoi, layMang, veGoc, veMang, choTaiLen, daNhan } from "../mang-viec.js";
+import { tenMuc, tenCho } from "../ten-cho.js";
 
 Object.assign(NET, { // nét của Lucide như các hình ở dom.js
   thu_muc: "M4 20a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2Z",
@@ -40,7 +42,7 @@ const diaLoai = (ma) => diaTrang("") + (ma && "?loc=" + ma);
 let demCu = {}; // bộ não → số đếm lần trước, để đi qua lại các thư mục không thấy cột nhấp nháy
 function cotLoc(khung) {
   const bo = phien.boNao, bay = (r) => {
-    const cac = LOAI.filter(([ma]) => !r || r.dem[ma]);
+    const cac = LOAI.filter(([ma]) => (!r || r.dem[ma]) && !(ma === "thu_muc" && laMoi()));
     khung.datLoc([{ ma: "", ten: "Tất cả", bt: "luoi", so: r ? r.tong : CHUA_BIET }, { ma: RAC, ten: "Thùng rác", bt: "xoa", so: r ? r.rac : CHUA_BIET }, ...(cac.length > 1 ? cac : []).map(([ma, ten, bt], i) => ({ ma, ten, bt, so: r ? r.dem[ma] : CHUA_BIET, nhom: !i && "Loại" }))]);
   };
   const hoi = async (loai = "") => { const r = await lay("/tep/loai?loai=" + loai); demCu = { [bo]: r }; if (khung.el.isConnected) bay(r); return r; };
@@ -49,35 +51,35 @@ function cotLoc(khung) {
 }
 
 const TEN_HIEN = { "gui-len": "Đã gửi lên" }; // tên thư mục do máy đặt, hiện bằng chữ người đọc
-const tenHien = (p) => TEN_HIEN[p] || p, choHien = (duong) => duong.split("/").slice(0, -1).map(tenHien).join("/");
-function duongDi(duong) {
-  const phan = duong.split("/").filter(Boolean);
-  return h("nav", { class: "tep-duong", "aria-label": "Đang ở" }, h("a", { href: diaTrang("") }, "Tài liệu"),
-    phan.map((p, i) => [h("span", { "aria-hidden": "true" }, "/"), i < phan.length - 1 ? h("a", { href: diaTrang(phan.slice(0, i + 1).join("/")) }, tenHien(p)) : h("span", { "aria-current": "page" }, tenHien(p))]));
+const tenHien = (p) => TEN_HIEN[p] || p, choHien = (duong) => laMoi() ? tenCho(duong.split("/").slice(0, -1).join("/")) : duong.split("/").slice(0, -1).map(tenHien).join("/");
+function duongDi(duong, boCuoi) { // boCuoi: trang bên dưới đã có tên của chỗ này
+  const phan = duong.split("/").filter(Boolean), bay = boCuoi ? phan.slice(0, -1) : phan, nhan = (p, i) => (laMoi() ? tenMuc(phan.slice(0, i + 1).join("/")) : tenHien(p));
+  return h("nav", { class: "tep-duong", "aria-label": "Đang ở" }, h("a", { href: diaTrang("") }, boCuoi ? "‹ Tài liệu" : "Tài liệu"),
+    bay.map((p, i) => [h("span", { "aria-hidden": "true" }, "/"), boCuoi || i < phan.length - 1 ? h("a", { href: diaTrang(phan.slice(0, i + 1).join("/")) }, nhan(p, i)) : h("span", { "aria-current": "page" }, nhan(p, i))]));
 }
 
 async function trangTep(goc) {
   let [duong, kem] = location.hash.replace(/^#\/tep\/?/, "").split("?"); // `?sua`: mở ra là gõ luôn. Dấu ? trong tên tệp thì đã mã hoá
   try { duong = decodeURIComponent(duong); } catch { /* người gõ tay một dấu % */ }
   if (duong === RAC) return veRac(goc);
-  let t;
-  try { t = await layTep(duong); } catch (e) {
+  let t, mv;
+  try { [t, mv] = await Promise.all([layTep(duong), layMang(duong)]); } catch (e) {
     return goc.append(duongDi(duong), khoiLoi(e, () => { goc.replaceChildren(); trangTep(goc); }));
   }
   if (!goc.isConnected) return;
   if (t.kieu !== "thu_muc") return goc.append(duongDi(t.duong.slice(0, Math.max(0, t.duong.lastIndexOf("/")))), taoXem(t, { hoiZero: () => { location.hash = "#/tro-chuyen"; moCanhChat(t, true); }, sua: kem === "sua" }).el);
-  veThuMuc(goc, t, { tim: kem?.startsWith("tim=") ? decodeURIComponent(kem.slice(4)) : "" });
+  veThuMuc(goc, t, { mv, tim: kem?.startsWith("tim=") ? decodeURIComponent(kem.slice(4)) : "" });
 }
 
 // tim: chữ đang tìm, nằm ở địa chỉ nên tải lại trang hay bấm lùi vẫn còn. moi: tên các mục vừa tải lên
-function veThuMuc(goc, t, { tim = "", moi: vuaLen } = {}) {
-  const napLai = async (_, vuaLen) => { try { const moi = await layTep(t.duong); if (!goc.isConnected) return; choCuon.set(t.duong, goc.parentNode.scrollTop); goc.replaceChildren(); veThuMuc(goc, moi, { tim: oTim.value.trim(), moi: vuaLen }); } catch (e) { baoLoi(e); } };
+function veThuMuc(goc, t, { tim = "", moi: vuaLen, mv } = {}) { // mv: đang ở trang đầu hay ở một mảng việc của thư mục trợ lý
+  const napLai = async (_, vuaLen) => { try { const [moi, mvMoi] = await Promise.all([layTep(t.duong), layMang(t.duong)]); if (!goc.isConnected) return; choCuon.set(t.duong, goc.parentNode.scrollTop); goc.replaceChildren(); veThuMuc(goc, moi, { mv: mvMoi, tim: oTim.value.trim(), moi: vuaLen }); } catch (e) { baoLoi(e); } };
   const chon = new Set(), oDs = h("div", { class: "tep-ds" }), oDau = h("div", { class: "tep-dau" }), oThanh = h("div", { class: "hang tep-thanh", hidden: true });
   let loc = "", muc = t.muc; // muc: các dòng đang bày, [tên, là thư mục, cỡ, lúc sửa, đường dẫn nếu ở thư mục khác]
   const oTim = h("input", { type: "search", value: tim, placeholder: "Tìm trong mọi tệp", "aria-label": "Tìm trong mọi tệp, theo tên và nội dung" });
   const cTep = h("input", { type: "file", multiple: true, class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhan([...cTep.files].map((f) => ({ f, ten: f.name }))); cTep.value = ""; } });
   const cThuMuc = h("input", { type: "file", webkitdirectory: "", class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhan([...cThuMuc.files].map((f) => ({ f, ten: f.webkitRelativePath || f.name }))); cThuMuc.value = ""; } });
-  const nhan = (ds) => taiLen(ds.map(({ f, ten }) => ({ f, duong: ghep(t.duong, ten) })), (_, len) => { if (goc.isConnected) napLai(false, new Set(len.map((d) => (t.duong ? d.slice(t.duong.length + 1) : d).split("/")[0]))); });
+  const nhan = (ds) => taiLen(ds.map(({ f, ten }) => ({ f, duong: ghep(mv ? choTaiLen(mv) : t.duong, ten) })), (n, len, thayMay) => { if (mv) { if (n) mv.duong ? bao(thayMay ? `Đã thay ${n === 1 ? "bản mới" : n + " tệp"}. Bản cũ vẫn giữ trong Các bản trước.` : `Đã thêm ${n === 1 ? "một nguồn" : n + " nguồn"} vào ${mv.ten_mang}.`) : daNhan(n); if (goc.isConnected) napLai(); return true; } if (goc.isConnected) napLai(false, new Set(len.map((d) => (t.duong ? d.slice(t.duong.length + 1) : d).split("/")[0]))); });
 
   // Đang chọn vài tệp thì hàng tên cột nhường chỗ cho các việc làm được với chúng
   const veThanh = () => {
@@ -87,11 +89,11 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen } = {}) {
       nut("Chuyển", () => chuyenCho(ds, napLai), { bt: "thu_muc", kieu: "hep-hinh" }), h("a", { class: "nut hep-hinh", href: diaTai(ds), download: "" }, bieu("tai_ve"), "Tải về"),
       nut("Xoá", () => boTep(ds, napLai), { bt: "xoa", kieu: "nut-nguy" }), nut("Bỏ chọn", () => { chon.clear(); ve(); }, { kieu: "nut-chu day" }));
   };
-  const nutMoi = thucDon("Mới", "them", () => [["sua", "Ghi chú", () => tao(t.duong, "ghi chú", ".md")], ["tep", "Tệp chữ khác", () => tao(t.duong, "tệp", ".txt")], ["thu_muc", "Thư mục", () => tao(t.duong, "thư mục", "", napLai)]], { chu: true }), nutLen = thucDon("Tải lên", "tai_len", () => [["tep", "Chọn tệp", () => cTep.click()], ["thu_muc", "Chọn cả thư mục", () => cThuMuc.click()]], { chu: true });
+  const nutMoi = thucDon("Mới", "them", () => mv ? [["sua", "Ghi chú", () => tao(choTaiLen(mv), "ghi chú", ".md")], ["tep", "Tệp chữ khác", () => tao(choTaiLen(mv), "tệp", ".txt")]] : [["sua", "Ghi chú", () => tao(t.duong, "ghi chú", ".md")], ["tep", "Tệp chữ khác", () => tao(t.duong, "tệp", ".txt")], ["thu_muc", "Thư mục", () => tao(t.duong, "thư mục", "", napLai)]], { chu: true }), nutLen = thucDon("Tải lên", "tai_len", () => [["tep", "Chọn tệp", () => cTep.click()], ["thu_muc", "Chọn cả thư mục", () => cThuMuc.click()]], { chu: true });
   nutMoi.classList.add("hep-hinh"); nutLen.classList.add("nut-xac-nhan");
 
-  const dong = ([ten, thuMuc, kb, luc, duong = ghep(t.duong, ten)], { doan, tim } = {}) => {
-    const kemCha = tim || (loc && duong.includes("/")), o = !tim && h("input", { type: "checkbox", "aria-label": "Chọn " + ten, checked: chon.has(duong), onchange: () => { chon[o.checked ? "add" : "delete"](duong); li.classList.toggle("dang-chon", o.checked); veThanh(); } });
+  const dong = ([ten, thuMuc, kb, luc, duong = ghep(t.duong, ten)], { doan, tim, gon } = {}) => {
+    const kemCha = !gon && (tim || (loc && duong.includes("/"))), o = !tim && h("input", { type: "checkbox", "aria-label": "Chọn " + ten, checked: chon.has(duong), onchange: () => { chon[o.checked ? "add" : "delete"](duong); li.classList.toggle("dang-chon", o.checked); veThanh(); } });
     const li = h("li", { class: [chon.has(duong) && "dang-chon", !tim && !loc && vuaLen?.has(ten) && "vua-len"].filter(Boolean).join(" ") }, o && h("label", { class: "tep-o" }, o),
       h("a", { href: diaTrang(duong) }, bieu(hinhCua(ten, thuMuc), 20), h("span", { class: "tep-chinh" }, h("span", { class: "tep-ten-dong" }, duong.includes("/") ? ten : tenHien(ten)), kemCha && h("small", {}, choHien(duong) || "Tài liệu"), doan && h("small", { class: "tep-doan" }, toChu(doan, oTim.value.trim().split(/\s+/)))),
         !doan && h("span", { class: "tep-co" }, thuMuc ? "" : co(kb)), h("time", {}, ngayGio(luc, { gon: true }))),
@@ -103,11 +105,12 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen } = {}) {
   let canh;
   const oMoi = h("div", { class: "khoi", hidden: true });
   if (!t.duong) lay("/tep/gan-day").then((r) => { // người ta nhớ vừa làm gì, không nhớ nó nằm ở đâu. Chỉ bày khi có tệp nằm sâu trong thư mục
-    if (r.some((x) => x.duong.includes("/"))) { oMoi.replaceChildren(h("h2", { class: "tep-muc" }, "Mới nhất"), h("ul", { class: "tep-dong" }, r.map((x) => dong([tenTep(x.duong), false, x.co, x.luc, x.duong], { tim: true }))), h("h2", { class: "tep-muc" }, "Tất cả")); anMoi(); }
+    if (r.some((x) => x.duong.includes("/"))) { oMoi.replaceChildren(h("h2", { class: "tep-muc" }, "Mới nhất"), h("ul", { class: "tep-dong" }, r.map((x) => dong([tenTep(x.duong), false, x.co, x.luc, x.duong], { tim: true }))), ...(mv ? [] : [h("h2", { class: "tep-muc" }, "Tất cả")])); anMoi(); }
   }, () => {});
   const anMoi = () => { oMoi.hidden = !oMoi.children.length || Boolean(loc || oTim.value.trim()); };
   function ve() {
     canh?.disconnect(); veThanh(); anMoi();
+    if (mv && !loc) { const cua = (x) => dong([tenTep(x.duong), false, x.co, x.luc, x.duong], { gon: true }); return oDs.replaceChildren(oThanh, ...(mv.duong ? veMang(mv, cua, napLai) : veGoc(mv, cua))); }
     if (!muc.length) return oDs.replaceChildren(conTrong(loc ? "Không còn tệp nào thuộc loại này." : (t.duong ? "Thư mục trống." : "Chưa có tệp nào.") + " Kéo tệp thả vào đây, hay chọn từ máy.", !loc && nut("Chọn tệp", () => cTep.click(), { bt: "tai_len" })));
     const [cot, chieu] = sap, so = { ten: (a, b) => sapTen(a[0], b[0]), co: (a, b) => a[2] - b[2], luc: (a, b) => a[3] - b[3] }[cot];
     const ds = [...muc].sort((a, b) => b[1] - a[1] || so(a, b) * chieu || sapTen(a[0], b[0])), ul = h("ul", { class: "tep-dong" }), moc = h("div", { class: "tep-moc" });
@@ -159,11 +162,11 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen } = {}) {
     if (ma === RAC || t.duong) { location.hash = ma === RAC ? diaTrang(RAC) : diaLoai(ma); return; } // loại nào cũng xem từ ngoài cùng, bấm lùi là về lại thư mục này
     if (ma) { history.replaceState(history.state, "", diaTrang("")); return xemLoai(ma); } // chữ tìm rời địa chỉ, khung ghi tiếp loại vào
     loc = oTim.value = ""; muc = t.muc; chon.clear(); timNgay();
-  } }), oDuong = t.duong && duongDi(t.duong);
+  } }), oDuong = t.duong && duongDi(t.duong, !!mv);
   const vung = h("section", { class: "tep-trang", "aria-label": "Tệp" }, khung.el, cTep, cThuMuc);
   const hoiDem = cotLoc(khung), loaiDau = !t.duong && !tim && LOAI.find(([ma]) => location.hash.endsWith("?loc=" + ma))?.[0];
   if (t.duong) khung.sang(TRONG_THU_MUC);
-  khung.ds.append(...[oDuong, oMoi, oDs].filter(Boolean));
+  khung.ds.append(...(mv ? [oDuong, oDs, oMoi] : [oDuong, oMoi, oDs]).filter(Boolean));
   let sau = 0;
   const coTep = (e) => e.dataTransfer?.types.includes("Files");
   vung.addEventListener("dragenter", (e) => { if (coTep(e)) { e.preventDefault(); sau++; vung.classList.add("tha"); } });
@@ -198,18 +201,18 @@ async function veRac(goc) {
   khung.chon(RAC);
   const bay = () => khung.ds.replaceChildren(...(so ? [h("p", { class: "nho" }, "Mỗi món nằm đây 30 ngày kể từ lúc xoá, sau đó máy bỏ hẳn."), ul] : [conTrong("Thùng rác trống.")]));
   try {
-    const ds = await lay("/tep/rac");
+    const [ds] = await Promise.all([lay("/tep/rac"), layMang()]);
     so = ds.length; dem(); bay();
     ul.append(...ds.map((r) => {
       const con = Math.max(0, Math.ceil(30 - (Date.now() - new Date(r.luc)) / 864e5));
-      const li = h("li", {}, h("div", { class: "tep-rac" }, bieu(hinhCua(r.duong, r.thu_muc), 20), h("span", { class: "tep-chinh" }, h("span", { class: "tep-ten-dong" }, tenTep(r.duong)), h("small", {}, `${r.duong.includes("/") ? r.duong.slice(0, r.duong.lastIndexOf("/")) + " · " : ""}${co(r.co)} · còn ${con} ngày`))),
+      const li = h("li", {}, h("div", { class: "tep-rac" }, bieu(hinhCua(r.duong, r.thu_muc), 20), h("span", { class: "tep-chinh" }, h("span", { class: "tep-ten-dong" }, r.ten || tenMuc(r.duong)), h("small", {}, `${r.duong.includes("/") ? choHien(r.duong) + " · " : ""}${co(r.co)} · còn ${con} ngày`))),
         nut("Lấy lại", async (e) => { e.currentTarget.disabled = true; try { const [d] = await layLai([r.ma]); li.remove(); so--; dem(); if (!so) bay(); bao(`Đã lấy lại ${tenTep(d)}.`, { nutThem: ["Mở", () => { location.hash = diaTrang(d); }] }); } catch (x) { e.target.disabled = false; baoLoi(x); } }, { bt: "thu_lai" }));
       return li;
     }));
   } catch (e) { khung.ds.append(khoiLoi(e)); }
 }
 
-export const trang = [{ taCaCon: true, ma: "tep", ten: "Tệp", bt: "tep", nhom: "nao", thu: 2, rong: true, ta: "Mọi tài liệu: Excel, Word, PDF, ảnh, ghi chú. Bỏ vào đây, hỏi trong trò chuyện là Zero mở ra đọc.",
+export const trang = [{ cachMoi: ["Thả tệp vào trang này, rồi bấm Nhờ Zero xếp. Zero đọc và chia theo từng mảng việc.", "Mở một mảng việc để xem nguồn, thứ đã làm ra, quy định và cách làm riêng của nó."], taCaCon: true, ma: "tep", ten: "Tệp", bt: "tep", nhom: "nao", thu: 2, rong: true, ta: "Mọi tài liệu: Excel, Word, PDF, ảnh, ghi chú. Bỏ vào đây, hỏi trong trò chuyện là Zero mở ra đọc.",
   cach: ["Kéo tệp thả vào trang, hoặc bấm Tải lên. Tệp Zero làm trong trò chuyện cũng nằm ở đây.", "Điều muốn viết ra để dùng lại thì viết ở Wiki.", "Điều về anh chị thì cứ nói trong trò chuyện, Zero tự nhớ."], ve: trangTep }];
 
 // ---------- tải lên: một ngăn nhỏ ở góc, đổi trang vẫn chạy tiếp ----------
@@ -276,7 +279,7 @@ export async function taiLen(ds, xong, boMoi = "") {
   }));
   removeEventListener("beforeunload", giuTrang);
   the.remove(); dispatchEvent(new Event("tep-len"));
-  const daBao = xong(xongRoi, ds.filter((v) => v.toi).map((v) => v.toi));
+  const daBao = xong(xongRoi, ds.filter((v) => v.toi).map((v) => v.toi), thay);
   if (hong.length) hop(`${hong.length} tệp chưa tải lên được`, h("ul", { class: "khoi" }, hong.slice(0, 20).map(([v, e]) => h("li", {}, h("strong", {}, tenTep(v.duong)), h("p", { class: "nho" }, e.loi, " ", e.cach_sua)))),
     h("div", { class: "hang cuoi" }, nut("Thử lại các tệp này", (e) => { e.target.closest("dialog").close(); taiLen(hong.map(([v]) => ({ f: v.f, duong: v.duong })), xong, boMoi); }, { kieu: "nut-xac-nhan" })));
   else if (!daBao) bao(dung ? `Đã dừng. ${xongRoi} tệp đã lên.` : ds.length === 1 ? `Đã tải lên ${tenTep(ds[0].toi)}.` : `Đã tải lên ${xongRoi.toLocaleString("vi-VN")} tệp.`);

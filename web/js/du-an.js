@@ -1,6 +1,7 @@
 // Dự án trên thanh bên: một dòng gập, mở ra là danh sách dự án; và hộp đưa một cuộc vào dự án. Trang của dự án ở mang/du_an.js.
 import { h, bieu, NET, nut, nutHinh, hop, bao, baoLoi } from "./dom.js";
 import { goi, lay } from "./goi.js";
+import { laMoi } from "./mang-viec.js";
 
 export const hinhDuAn = (d, co = 17) => bieu(NET[d.hinh] ? d.hinh : "thu_muc", co);
 
@@ -17,6 +18,7 @@ export function oDuAn() {
     if (Date.now() - luc < 3000) return; luc = Date.now();
     try {
       const { ds } = await lay("/du-an");
+      el.hidden = laMoi() && !ds.length; // việc chia theo mảng ở trang Tài liệu, ai còn dự án cũ thì vẫn thấy
       so.textContent = ds.length || "";
       khung.replaceChildren(...(ds.length ? ds.map((d) => h("a", { class: "muc", href: "#/tro-chuyen/da." + d.ma, title: d.ten, "data-ma": String(d.ma) }, hinhDuAn(d, 18), h("span", {}, d.ten), h("small", {}, d.so_cuoc || ""))) : [h("a", { class: "muc", href: "#/du-an/moi" }, bieu("them", 18), h("span", {}, "Dự án mới"))]));
       to();

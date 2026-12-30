@@ -1,0 +1,30 @@
+/* Mảng việc: trang đầu của Tài liệu, trang của một mảng, sổ đã gửi. */
+.mv-phan { display: flex; flex-direction: column; gap: var(--space-8); }
+.mv-phan h2 { display: flex; align-items: center; gap: var(--space-8); font-family: var(--font); font-size: var(--fs-16); font-weight: var(--fw-600); }
+.mv-phan h2 svg { color: var(--chu-phu); }
+.mv-phan h2 small { color: var(--chu-phu); font-weight: var(--fw-400); font-variant-numeric: tabular-nums; }
+.mv-phan > .ud-dau { align-items: center; min-height: 40px; }
+.mv-phan > .nut-chu { align-self: flex-start; }
+.tep-ds > :is(.mv-phan, .mv-cach) { margin-top: var(--space-24); }
+.tep-ds > .tep-thanh[hidden] + .mv-phan { margin-top: var(--space-8); }
+.qd-ds { list-style: none; margin: 0; padding: 0; }
+.qd-dong { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8) var(--space-16); padding: var(--space-10) 0; border-top: 1px solid var(--hairline); }
+.qd-dong:first-child { border-top: 0; }
+.qd-dong > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.qd-dong > .hang { flex: none; flex-wrap: nowrap; }
+@media (max-width: 640px) { .qd-dong { flex-wrap: wrap; } }
+.mv-dong > time { margin-left: auto; flex: none; }
+.mv-dau { padding: var(--space-18); background: var(--mat); border: 1px dashed var(--ke-dam); border-radius: var(--bo-12); }
+.mv-ten h1 { font-size: var(--fs-24, 24px); }
+.mv-ten .hang { flex: none; flex-wrap: nowrap; }
+.mv-mo { padding: 0; min-height: 0; text-align: left; }
+.mv-hop { width: min(860px, calc(100vw - 32px)); }
+.mv-hop .tep-xem { height: min(70dvh, 720px); }
+.mv-gui { list-style: none; margin: 0; padding: 0; gap: var(--space-8); }
+.mv-gui > li { padding: 0; }
+.mv-gui summary { display: flex; align-items: center; gap: var(--space-12); min-height: 56px; padding: var(--space-8) var(--space-16); cursor: pointer; list-style: none; }
+.mv-gui-ten { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.mv-gui details > :not(summary) { margin: 0; padding: 0 var(--space-16) var(--space-12); }
+.mv-gui dl { display: grid; grid-template-columns: minmax(72px, auto) minmax(0, 1fr); gap: var(--space-6) var(--space-12); font-size: var(--fs-14); }
+.mv-gui dt { color: var(--chu-phu); }
+.mv-gui dd { margin: 0; overflow-wrap: anywhere; }

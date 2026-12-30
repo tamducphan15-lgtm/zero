@@ -61,7 +61,7 @@ function phanNguoi(moThem) {
   const ds = h("ul", { class: "ds-nguoi" });
   const tenNao = (n) => [].concat(n.bo_nao || n.ten_bo_nao || []).map((b) => b.ten || b).join(", ");
   let moi = new Set(); // ai đang chạy trong thư mục trợ lý. Bỏ cùng công tắc khi mọi người đã chuyển sang
-  const oMoi = (n) => n.ma && h("label", { class: "hang nho" }, congTac(moi.has(n.ma), "Dùng thư mục trợ lý cho " + n.ten, async (bat) => { await goi("POST", "/tro-ly", { nguoi: n.ma, bat }); await taiLai(); bao(bat ? `${n.ten} chuyển sang cách mới, tính từ câu kế tiếp.` : `${n.ten} về cách cũ. Tài liệu trong thư mục vẫn còn.`); }), h("span", {}, "Thử cách làm việc mới: Zero tự xếp tài liệu theo từng mảng việc, và nhớ quy định riêng của mỗi mảng"));
+  const oMoi = (n) => n.ma && h("label", { class: "hang nho" }, congTac(moi.has(n.ma), "Dùng thư mục trợ lý cho " + n.ten, async (bat) => { await goi("POST", "/tro-ly", { nguoi: n.ma, bat }); if (n.ma === phien.toi.nguoi.ma) return location.reload(); await taiLai(); bao(bat ? `${n.ten} chuyển sang cách mới, tính từ câu kế tiếp.` : `${n.ten} về cách cũ. Tài liệu trong thư mục vẫn còn.`); }), h("span", {}, "Thử cách làm việc mới: Zero tự xếp tài liệu theo từng mảng việc, và nhớ quy định riêng của mỗi mảng"));
   const dong = (n) => {
     const li = h("li", {}, h("div", {}, h("strong", {}, n.ten), h("p", { class: "nho" }, [n.la_chu && "Chủ", tenNao(n)].filter(Boolean).join(" · ")), oMoi(n)),
       !n.la_chu && nut("Gỡ", () => hoiXoa(`Gỡ ${n.ten}?`, `${n.ten} sẽ không đăng nhập được nữa. Chat và tệp của ${n.ten} vẫn còn trên máy.`, "Gỡ", async () => { await goi("DELETE", "/nguoi/" + n.ma); li.remove(); }), { kieu: "nut-nguy", "aria-label": "Gỡ " + n.ten }));

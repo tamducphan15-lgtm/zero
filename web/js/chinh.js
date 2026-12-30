@@ -9,6 +9,7 @@ import { trangUngDung } from "./ung-dung.js";
 import { trangViec } from "./viec.js";
 import { taoChuong } from "./chuong.js";
 import { trangBaiHoc } from "./bai-hoc.js";
+import { laMoi } from "./mang-viec.js";
 import { trangCaiDat, trangNguoi, trangKhoi, dangXuat } from "./cai-dat.js";
 import { gop, napMang } from "./mang.js";
 import { timNhanh } from "./tim-nhanh.js";
@@ -32,7 +33,9 @@ const LA_CD = "cai-dat-chung"; // trang Cài đặt: bốn phần, liệt kê m�
 let TRANG = [], MUC = []; // TRANG: mọi trang mở được. MUC: các mục trên thanh bên, trang có `trong` thì nằm ở thẻ đầu trang mẹ
 const khai = (ma) => [...CO_SAN, ...gop.trang].find((t) => t.ma === ma), nhomCua = (t) => t.nhom || khai(t.trong)?.nhom || "cd"; // người ít quyền không có trang mẹ thì thẻ con lên thanh bên, đúng nhóm của mẹ
 const xepTrang = () => { // các nhóm theo thứ tự cố định, trong nhóm theo số thứ tự của từng trang
-  const ds = xepCho([...CO_SAN, ...gop.trang]).filter((t) => !t.chiChu || phien.toi.nguoi.la_chu).sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50)), la = (t) => !ds.some((m) => m.ma === t.trong);
+  // chiCu, chiMoi: trang chỉ có ở một trong hai cách làm việc. Ở cách kia nó không hiện, địa chỉ cũ thì dẫn sang trang thay nó
+  const doi = (t) => (laMoi() ? t.chiCu : t.chiMoi) ? { ...t, an: true, timRa: false, ve: (_, con) => location.replace((laMoi() ? t.chiCu : t.chiMoi)(con)) } : laMoi() && t.cachMoi ? { ...t, cach: t.cachMoi } : t;
+  const ds = xepCho([...CO_SAN, ...gop.trang]).filter((t) => !t.chiChu || phien.toi.nguoi.la_chu).map(doi).sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50)), la = (t) => !ds.some((m) => m.ma === t.trong);
   MUC = [{ ma: "tro-chuyen", ten: "Trò chuyện", bt: "chat", dia: "#/cac-cuoc" }, ...["lam", "cd"].flatMap((n) => ds.filter((t) => !t.an && la(t) && nhomCua(t) === n)), { ma: LA_CD, ten: "Cài đặt", bt: "cai_dat", nhom: "goc", ta: TA_CAI_DAT(), ve: trangTatCa(() => MUC.filter((t) => t.phan), () => veGhim()) }];
   TRANG = [...MUC.flatMap((m) => [m, ...ds.filter((t) => !t.an && t.trong === m.ma)]), ...ds.filter((t) => t.an)];
 };
@@ -53,9 +56,9 @@ const chuVe = Promise.all(["400 16px 'Be Vietnam Pro'", "500 16px 'Be Vietnam Pr
 async function vao(toi) {
   phien.toi = toi;
   await Promise.all([napMang(), Promise.race([chuVe, new Promise((r) => setTimeout(r, 800))])]);
-  xepTrang();
   const cu = localStorage.getItem("zero.bo_nao");
   phien.boNao = String((toi.bo_nao.find((b) => String(b.ma) === cu) || toi.bo_nao[0])?.ma ?? "");
+  xepTrang();
   phien.hetPhien = () => { boNghe.abort(); phien.toi = null; hienCua(false); };
   dungKhung();
 }
@@ -186,7 +189,7 @@ function dungKhung() {
     chat.thoat();
     phien.boNao = moi;
     localStorage.setItem("zero.bo_nao", moi);
-    dungKhung();
+    xepTrang(); dungKhung();
   };
   phien.napNao = (ds) => { ds = ds.map((b) => ({ ...phien.toi.bo_nao.find((c) => c.ma === b.ma), ...b })); phien.toi.bo_nao = ds; ds.some((b) => b.ma === phien.boNao) ? veNao() : phien.doiNao(ds[0].ma); };
   const doiTong = () => window.datTong(document.documentElement.dataset.theme === "light" ? "toi" : "sang");

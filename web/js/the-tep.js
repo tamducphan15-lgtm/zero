@@ -1,7 +1,8 @@
 // Thẻ của một tệp Zero làm ra: hiện từ lúc bắt đầu ghi, từng dòng chạy vào trước mắt, xong thì sáng lên và mở được ngay.
 import { h, bieu, nut, bao, baoLoi } from "./dom.js";
-import { goi, moTep, tenTep, phien } from "./goi.js";
+import { goi, lay, moTep, tenTep, phien } from "./goi.js";
 import { gop } from "./mang.js";
+import { coTen, datTen, tenMuc } from "./ten-cho.js";
 import { doiCho, itDong, RA } from "./dong-nghi.js";
 
 const LOAI = [[/\.(xlsx|xlsm|csv|tsv)$/i, "bang", "Bảng tính", "dòng"], [/\.docx$/i, "van", "Văn bản Word"], [/\.md$/i, "van", "Ghi chú"], [/\.pptx$/i, "van", "Bài trình bày"], [/\.html?$/i, "van", "Trang web"], [/\.(txt|rtf)$/i, "van", "Văn bản"]];
@@ -28,11 +29,12 @@ async function noRa(the, duong) {
 }
 
 export function taoTheTep(duong, moi) {
-  const quyDinh = /(^|\/)QUY-DINH\.md$/i.test(duong), ten = quyDinh ? "Quy định" : tenTep(duong), [, kieu, tenLoai, donVi] = loaiCua(ten);
+  const quyDinh = /(^|\/)QUY-DINH\.md$/i.test(duong), mang = quyDinh ? duong.split("/").slice(0, -1).join("/") : "", tenQd = () => (mang ? "Quy định " + tenMuc(mang) : "Quy định chung"), ten = quyDinh ? "Quy định" : tenTep(duong), [, kieu, tenLoai, donVi] = loaiCua(ten);
   const phu = h("span", { class: "tt-phu" }), xem = h("div", { class: "tt-xem", "aria-hidden": "true", hidden: true }), trong = h("div", { class: "tt-trong" }), nutCho = h("div", { class: "hang" });
   xem.append(trong);
   const el = h("section", { class: "the-tep dang", "aria-label": "Tệp " + ten, "data-duong": duong }, h("div", { class: "tt-dau" }, hinhTep(kieu), h("div", { class: "tt-chu" }, h("strong", { title: duong }, ten), phu), nutCho), xem);
   let chu = "", soDong = 0, xong = false, soCuoi = 0;
+  if (quyDinh) { const dat = () => { el.querySelector("strong").textContent = tenQd(); }; coTen() ? dat() : lay("/mang-viec").then((mv) => { if (mv) { datTen(mv.ten); dat(); } }, () => {}); }
   const vietO = (c) => c.startsWith("=") ? h("i", {}, "tự tính") : /^-?\d{4,}$/.test(c) ? (+c).toLocaleString("vi-VN") : /^\d{4}-\d\d-\d\d$/.test(c) ? c.split("-").reverse().join("/") : c;
   const dongBang = (o) => h("div", { class: "tt-dong" }, o.map((c) => h("span", {}, vietO(c))));
   function vaoCuoi(cac) {
