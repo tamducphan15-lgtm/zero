@@ -14,7 +14,7 @@ export async function moThuMuc(duong) {
 export function hopDoi({ cho, dv, chon, ten }, xong) {
   const loi = h("div");
   const d = hop("Dời tài liệu ra chỗ dễ thấy", h("div", { class: "khoi" }, h("p", {}, `${ten.length > 1 ? `${ten.length} trợ lý, mỗi trợ lý` : "Trợ lý này có"} một thư mục mang đúng tên: ${ten.join(", ")}.`), h("p", { class: "ctl-duong" }, cho), dv && canhMay(dv, cho),
-    h("p", { class: "nho" }, "Zero chép sang, so từng tệp rồi mới đổi chỗ. Bản cũ giữ tới lần mở Zero sau. Trong lúc dời, chưa nhờ các trợ lý này được."), loi,
+    h("p", { class: "nho" }, "Zero chép sang, so từng tệp rồi mới đổi chỗ. Bản cũ giữ tới lần mở Zero sau. Trong lúc dời, chưa nhờ các trợ lý này được. Chỉ tài liệu đi, phần mềm và dữ liệu của Zero ở lại. Muốn dời hết thì vào trang Máy này."), loi,
     h("div", { class: "hang cuoi" }, nut("Thôi", () => d.close()), nut(dv ? `Vẫn dời lên ${dv}` : "Dời", async (e) => {
       const b = e.currentTarget; b.disabled = true; loi.replaceChildren();
       try { await goi("POST", "/cho-tai-lieu/doi", { ...(chon && { cho }), ...(dv && { dong_y_len_mang: true }) }); d.close(); await xong(); } catch (x) { loi.replaceChildren(khoiLoi(x)); b.disabled = false; }

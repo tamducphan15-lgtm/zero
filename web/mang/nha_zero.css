@@ -1,0 +1,3 @@
+/* Trang Máy này, khối "Zero nằm ở đâu" và hộp gỡ. */
+.nz-duong { overflow-wrap: anywhere; user-select: all; }
+.nz-giai { display: block; overflow-wrap: anywhere; }

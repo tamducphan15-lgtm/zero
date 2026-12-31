@@ -331,7 +331,7 @@ def cac_cho_kin(l: "luot.Luot") -> list[str]:
     khac = [h["ma"] for h in kho.doc("", "SELECT ma FROM bo_nao WHERE ma<>?", l.bo_nao)]
     nha = [f"tro-ly/{p.name}/**" for p in (kho.goc / "tro-ly").glob("*") if kho.that(p) != kho.that(l.nha)]
     nha += [f"{re.sub(r'[^\w/: .-]', '?', v.as_posix())}/**" for v in kho.viec_that() if v != kho.viec(l.nha)]  # tên do người đặt có khi mang dấu mà luật hiểu là mẫu
-    return ["bo_nao/**", "du-phong/**", "sao_luu/**", "phien-claude/**", "he_thong.db*", "khoa.bin", "zero.log", *nha, *(f"tam/kq/{b}/**" for b in khac)]
+    return ["bo_nao/**", "du-phong/**", "sao_luu/**", "phien-claude/**", "cong-cu/**", "he_thong.db*", "khoa.bin", "zero.log", *nha, *(f"tam/kq/{b}/**" for b in khac)]
 
 
 def _lenh_vao_cho_kin(l: "luot.Luot", lenh: str) -> bool:

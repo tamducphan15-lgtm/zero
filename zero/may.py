@@ -41,6 +41,14 @@ else:
 
 
 # ---------- chỗ để dữ liệu ----------
+HE_THONG = "he-thong"
+
+
+def goc_zero() -> Path | None:
+    """Thư mục Zero duy nhất trên máy: ngoài cùng là tài liệu từng trợ lý, `he-thong/ma` là phần mềm này, `he-thong/du-lieu` là sổ. Trống là cài kiểu cũ, hay chạy thẳng từ kho mã."""
+    return MA.parent.parent if MA.name == "ma" and MA.parent.name == HE_THONG else None
+
+
 def cho_du_lieu() -> str:
     """ZERO_GOC, rồi tệp `cho-du-lieu.txt` cạnh mã (bộ cài hay người dùng ghi), rồi chỗ quen của từng hệ máy."""
     if g := os.environ.get("ZERO_GOC"):
@@ -53,6 +61,8 @@ def cho_du_lieu_quen() -> str:
     with contextlib.suppress(OSError):
         if g := (MA / "cho-du-lieu.txt").read_text("utf-8-sig").strip():
             return g
+    if goc_zero():  # tính từ chỗ mã đang nằm, nên kéo cả thư mục Zero đi đâu cũng đúng
+        return str(MA.with_name("du-lieu"))
     nha = Path.home()
     return str(Path(os.environ.get("LOCALAPPDATA", nha)) / "Zero" / "du-lieu" if WIN else nha / "Library/Application Support/Zero" if MAC else Path(os.environ.get("XDG_DATA_HOME", nha / ".local/share")) / "zero")
 
@@ -387,14 +397,14 @@ def luc_dang_nhap() -> float:
 
 
 # ---------- mở, tắt, mở cùng máy ----------
-def mo_lai_tu_dia(tham: list[str]) -> None:
-    """Mở Zero bằng tệp mở đang nằm trên đĩa: bản nào cũng tự biết cách mở mình. Bản cũ chưa có người canh thì cần cửa sổ của nó, để thu nhỏ."""
-    bien, tep = os.environ | {"ZERO_MO_LAI": "1"}, str(MA / TEP_MO)
+def mo_lai_tu_dia(tham: list[str], ma: Path = MA, bien: dict | None = None) -> None:
+    """Mở Zero bằng tệp mở đang nằm trên đĩa, ở `ma`: bản nào cũng tự biết cách mở mình. Bản cũ chưa có người canh thì cần cửa sổ của nó, để thu nhỏ."""
+    bien, tep = (os.environ if bien is None else bien) | {"ZERO_MO_LAI": "1"}, str(ma / TEP_MO)
     if not WIN:
-        subprocess.Popen(["/bin/sh", tep, *tham], cwd=MA, env=bien, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        subprocess.Popen(["/bin/sh", tep, *tham], cwd=ma, env=bien, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         return
-    moi = (MA / "zero/canh.py").exists()
-    subprocess.Popen(f'cmd /s /c "{subprocess.list2cmdline([tep, *tham])}"', cwd=MA, env=bien, stdin=subprocess.DEVNULL if moi else None, creationflags=AN if moi else subprocess.CREATE_NEW_CONSOLE,
+    moi = (ma / "zero/canh.py").exists()
+    subprocess.Popen(f'cmd /s /c "{subprocess.list2cmdline([tep, *tham])}"', cwd=ma, env=bien, stdin=subprocess.DEVNULL if moi else None, creationflags=AN if moi else subprocess.CREATE_NEW_CONSOLE,
                      startupinfo=subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=0 if moi else 7))
 
 
@@ -431,7 +441,7 @@ def _ma_ten() -> str:
     return ten().lower().replace(" ", "")
 
 
-def _tep_mo_cung() -> Path:
+def tep_mo_cung() -> Path:
     if thu := os.environ.get("ZERO_KHOI_DONG"):
         return Path(thu) / (f"{ten()}.lnk" if WIN else f"{_ma_ten()}.plist" if MAC else f"{_ma_ten()}.desktop")
     if WIN:
@@ -452,12 +462,12 @@ def _bi_tat_o_windows() -> bool:
 
 
 def dang_mo_cung() -> bool:
-    return _tep_mo_cung().exists() and not (WIN and not os.environ.get("ZERO_KHOI_DONG") and _bi_tat_o_windows())
+    return tep_mo_cung().exists() and not (WIN and not os.environ.get("ZERO_KHOI_DONG") and _bi_tat_o_windows())
 
 
 def dat_mo_cung(bat: bool, cong: int, goc: Path) -> None:
     """Mở Zero mỗi khi người dùng đăng nhập máy, chạy ngầm, không bật trình duyệt."""
-    tep, tham = _tep_mo_cung(), ["--khong-mo", "--cong", str(cong), "--goc", str(goc)]
+    tep, tham = tep_mo_cung(), ["--khong-mo", "--cong", str(cong), "--goc", str(goc)]
     if not bat:
         return tep.unlink(missing_ok=True)
     tep.parent.mkdir(parents=True, exist_ok=True)

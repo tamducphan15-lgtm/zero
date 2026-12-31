@@ -9,8 +9,15 @@ set ZERO_MO_LAI=1
 rem Tep nay chi viet chu khong dau, xuong dong kieu Windows. Lenh duoi tha nguoi canh (zero/canh.py) chay an roi thoat ngay.
 echo Dang mo Zero...
 rem PATH dai qua 8191 chu thi cmd khong tim duoc chuong trinh nao, nen goi uv va powershell bang duong dan du. Khong noi them vao PATH.
+rem Zero gom trong mot thu muc: tep tam va Python tai ve cung nam trong he-thong, khong rai ra may.
+for %%h in ("%~dp0..") do if /i "%%~nxh"=="he-thong" (
+  if not exist "%%~fh\tam" mkdir "%%~fh\tam"
+  set "TEMP=%%~fh\tam"
+  set "TMP=%%~fh\tam"
+  set "UV_PYTHON_INSTALL_DIR=%%~fh\du-lieu\cong-cu\python"
+)
 set ZERO_UV=
-for %%u in ("%LOCALAPPDATA%\Microsoft\WinGet\Links\uv.exe" "%USERPROFILE%\.local\bin\uv.exe") do if exist %%u set "ZERO_UV=%%~u"
+for %%u in ("%~dp0..\du-lieu\cong-cu\uv.exe" "%LOCALAPPDATA%\Microsoft\WinGet\Links\uv.exe" "%USERPROFILE%\.local\bin\uv.exe") do if exist %%u set "ZERO_UV=%%~u"
 if not defined ZERO_UV for /f "delims=" %%u in ('%SystemRoot%\System32\where.exe uv 2^>nul') do if not defined ZERO_UV set "ZERO_UV=%%u"
 if not defined ZERO_UV goto thieu
 set UV_NO_DEV=1

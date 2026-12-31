@@ -39,7 +39,7 @@ def _cho(p: Path, ai: str, quyen: str) -> None:
         raise Loi(f"Ổ {p.drive} không chạy được mã trong vùng cách ly.", "Làm bằng các công cụ tệp khác. Muốn dùng thì để tài liệu ở ổ trong máy.", 409)
 
 
-def _ten_vung(viec: Path) -> str:
+def ten_vung(viec: Path) -> str:
     """Mỗi người một vùng: người này không đọc được tài liệu của người kia."""
     return "Zero." + hashlib.sha256(str(viec).lower().encode()).hexdigest()[:32]
 
@@ -47,7 +47,7 @@ def _ten_vung(viec: Path) -> str:
 def bo(viec: Path) -> None:
     """Gỡ vùng của một thư mục khỏi Windows."""
     if may.WIN:
-        _userenv.DeleteAppContainerProfile(_ten_vung(viec))
+        _userenv.DeleteAppContainerProfile(ten_vung(viec))
 
 
 def dung_python() -> None:
@@ -65,7 +65,7 @@ def dung_python() -> None:
 
 def chay(viec: Path, nhap: Path, ma: str, cho: float, dung: Callable[[], bool]) -> tuple[str, int]:
     """Chạy một đoạn Python: `viec` chỉ đọc, `nhap` là thư mục đứng và là chỗ duy nhất ghi được. Trả về (chữ in ra, mã thoát). `dung()`: người vừa bấm Dừng."""
-    sid, chu_sid = _sid(_ten_vung(viec))
+    sid, chu_sid = _sid(ten_vung(viec))
     _cho(viec, chu_sid, "RX")
     subprocess.run(["icacls", str(viec / "*"), "/grant", f"*{chu_sid}:RX", "/T", "/C", "/Q"], capture_output=True, creationflags=may.AN)  # tệp dời từ nơi khác vào thì giữ quyền cũ, không tự nhận quyền của thư mục
     _cho(nhap, chu_sid, "M")

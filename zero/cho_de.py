@@ -232,6 +232,8 @@ def mac_dinh() -> Path:
     """Documents. Documents đang tự tải lên mạng thì để ngay trong thư mục người dùng: tài liệu của khách không được lên mạng khi chưa ai đồng ý, và tệp chỉ còn trên mạng thì trợ lý đọc hụt."""
     if not chinh():
         return kho.goc.with_name(kho.goc.name + "-tai-lieu")
+    if g := may.goc_zero():
+        return g
     t = may.tai_lieu()
     return (Path.home() if may.dam_may(t) else t) / "Zero"
 

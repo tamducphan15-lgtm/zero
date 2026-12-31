@@ -5,6 +5,7 @@ import { co } from "../tep/xem.js";
 import { cacSo } from "../o-so.js";
 import { anh } from "../xung-ho.js";
 import { ngayGio } from "../ngay-gio.js";
+import { oNhaZero } from "../nha-zero.js";
 
 NET.may_nay = "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 21h8M12 17v4";
 const bn = (p) => Math.round(p) + "%", lau = (s) => (s < 3600 ? `${Math.max(1, Math.round(s / 60))} phút` : s < 172800 ? `${Math.round(s / 3600)} giờ` : `${Math.round(s / 86400)} ngày`);
@@ -27,7 +28,7 @@ const KHOA = () => "zero.may-nay." + phien.toi?.nguoi.ma, docNho = () => { try {
 const nho = (them) => { try { localStorage.setItem(KHOA(), JSON.stringify({ ...docNho(), ...them })); } catch { /* hết chỗ thì lần sau đợi như lần đầu */ } };
 const khoaNut = (o) => o.querySelectorAll("button, input").forEach((x) => { x.disabled = true; });
 async function ve(goc) {
-  const than = h("div", { class: "khoi" }), oTat = h("section", { class: "the-kinh khoi", "aria-label": "Tắt Zero" }), oTam = h("section", { class: "the-kinh khoi", "aria-label": "Tệp tạm" });
+  const than = h("div", { class: "khoi" }), oTat = h("section", { class: "the-kinh khoi", "aria-label": "Tắt Zero" }), oTam = h("section", { class: "the-kinh khoi", "aria-label": "Tệp tạm" }), oNha = oNhaZero();
   goc.append(than);
   let hen;
   async function nap() {
@@ -84,9 +85,9 @@ async function ve(goc) {
     } catch (e) { oTam.replaceChildren(...dau, khoiLoi(e, () => napTam())); }
   }
   const cu = docNho();
-  if (cu.may && cu.tam) { veSo(cu.may, cu.luc); await napTam(cu.tam); goc.append(oTam, oTat); napTam(); return nap(); }
+  if (cu.may && cu.tam) { veSo(cu.may, cu.luc); await napTam(cu.tam); goc.append(oNha, oTam, oTat); napTam(); return nap(); }
   const tam = napTam();
-  await nap(); await tam; goc.append(oTam, oTat); // khối trên vẽ xong mới đặt khối dưới, khỏi bị đẩy xuống
+  await nap(); await tam; goc.append(oNha, oTam, oTat); // khối trên vẽ xong mới đặt khối dưới, khỏi bị đẩy xuống
 }
 
 export const trang = [{ ma: "may-nay", bt: "may_nay", nhom: "may", thu: 2, tu: "tắt zero dừng khởi động lại thoát ổ đĩa bộ nhớ", ve }];

@@ -210,7 +210,7 @@ def ban_nen() -> str:
 
 def _cai(cho: int, **bien: str) -> None:
     """`TRONG_WINDOWS`: đừng để lối tắt lên màn hình, Zero có trang riêng."""
-    bien = kho_git.bien_sach() | {"THU_VIEN": str(kho.goc / "thu-vien"), "TRONG_WINDOWS": "1", **bien}
+    bien = kho_git.bien_sach() | {"THU_VIEN": str(kho.goc / "thu-vien"), "TRONG_WINDOWS": "1", "PIP_NO_CACHE_DIR": "1", "MPLCONFIGDIR": str(kho.goc / "tam" / "mpl"), **bien}
     try:
         r = subprocess.run([sys.executable, "-B", str(NEN / "cai-dat.py")], env=bien, stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace", timeout=cho, creationflags=may.AN)
         hong = (r.stdout + r.stderr)[-3000:] if r.returncode else ""

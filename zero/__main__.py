@@ -57,8 +57,13 @@ def main() -> int:
 
 
 def _chay(v: argparse.Namespace, dia_chi: str) -> int:
-    from .mang import cap_nhat
+    from . import doi_nha
+    from .mang import cap_nhat, nha_zero
     luot.cong = v.cong
+    try:
+        nha_zero.vua_doi = doi_nha.luc_mo(v.cong)
+    except Exception:
+        nhat_ky.log.exception("Chưa làm nốt được việc dời Zero")
     if (vua := cap_nhat.luc_mo()) == "ve_cu":
         print("Bản mới không mở được trên máy này nên Zero đã về bản cũ, dữ liệu giữ nguyên.", flush=True)
     _giu_so_truoc_ban_moi()

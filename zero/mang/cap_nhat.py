@@ -111,7 +111,7 @@ def kiem(den: str, ma: Path = GOC_MA, buoc=lambda chu: None) -> None:
             viec = {"Đang chạy bài kiểm, mất vài phút": _lenh_bai()} | viec
         for ten, lenh in viec.items():
             buoc(ten)
-            p = subprocess.run(lenh, cwd=cho / "ma", env=kho_git.bien_sach() | {"PYTHONUTF8": "1", "UV_CACHE_DIR": str(ma / ".uv-cache")}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            p = subprocess.run(lenh, cwd=cho / "ma", env=kho_git.bien_sach() | {"PYTHONUTF8": "1", "UV_CACHE_DIR": str(ma / ".uv-cache"), **{k: v for k, v in os.environ.items() if k == "UV_PYTHON_INSTALL_DIR"}}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, timeout=3600, creationflags=he_may.AN)
             if p.returncode:
                 chu = re.sub(r"(?m)^test_\w+: \d+ passed.*\n?", "", p.stdout.decode("utf-8", "replace")).strip()  # bỏ các tệp bài kiểm đã qua, kẻo che mất bài trượt

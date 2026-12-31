@@ -128,6 +128,7 @@ TRANG = {
         "cach": ["Đọc dòng đầu tiên: máy khoẻ hay có gì phải lo. Mục Lớp canh cho biết Zero có đang gửi ra ngoài được không.", "Có nút dọn thì bấm, Zero chỉ dọn tệp tạm của mình.", "Muốn nghỉ hẳn thì bấm **Tắt Zero**. Lúc tắt không việc nào chạy."],
         "vi_du": "Máy chạy chậm, xem ổ đĩa còn trống không.",
         "nut": {"Tắt Zero": "tắt hẳn, mọi việc đặt giờ dừng theo"},
+        "nut_khi": {"Gom vào một thư mục": "đưa cả phần mềm và dữ liệu vào thư mục Zero", "Dời Zero sang chỗ khác": "đem trọn thư mục Zero sang ổ khác"},
     },
     "cai-dat-chung": {
         "ten": "Cài đặt", "ta": "Zero tự lo gần hết phần ở đây. Anh chị chỉ cần vào khi muốn đổi điều gì.",

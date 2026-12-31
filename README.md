@@ -37,7 +37,8 @@ Vài phút sau Zero mở trong trình duyệt. Đặt tên, mật khẩu, bấm 
 - **Dữ liệu đi đâu?** Trò chuyện, tài liệu, sổ nằm trong thư mục Zero trên máy. Nội dung câu hỏi và phần tài liệu cần đọc được gửi tới Claude để trả lời, như khi bạn dùng Claude.
 - **Máy tắt thì sao?** Zero nghỉ theo. Việc tới giờ lúc máy tắt thì mở máy lên làm bù.
 - **Cập nhật**: trang Cài đặt, mục Cập nhật. Zero thử bản mới trước, hỏng thì tự về bản cũ.
-- **Gỡ**: xoá thư mục Zero. Trên Windows là `%LOCALAPPDATA%\Zero`. Trong đó `du-lieu` là dữ liệu của bạn.
+- **Zero nằm ở đâu?** Trong đúng một thư mục Zero, bạn chọn chỗ lúc cài. Mở ra thấy ngay thư mục của từng trợ lý. Phần của máy ở `he-thong`.
+- **Gỡ**: trang Máy này, bấm Tắt Zero, rồi xoá thư mục `he-thong` trong thư mục Zero. Tài liệu của bạn nằm ngoài thư mục đó nên vẫn còn.
 
 ## Cho người viết mã
 Python 3.12, FastAPI, SQLite, web không khung. `nen/` là agent-harness, nền của mọi lượt: lớp canh, cổng gửi, sổ, quy định có khoá. Mỗi trợ lý một thư mục riêng. `zero/` là máy chủ, mỗi tính năng một tệp trong `zero/mang/`. `web/` là giao diện. Chạy từ mã: `uv sync` rồi `uv run python -m zero`.

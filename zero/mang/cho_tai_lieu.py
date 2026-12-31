@@ -46,6 +46,9 @@ def _dang_dung() -> list[dict]:
 
 
 def ghi_doc_truoc() -> None:
+    if may.goc_zero():  # đã gom vào một thư mục thì tờ ở ngoài cùng (`goc_zero.giu_gon`) nói đủ rồi
+        (kho.goc / DOC_TRUOC).unlink(missing_ok=True)
+        return
     dong = []
     for b in _dang_dung():
         nha = kho.goc / "tro-ly" / b["cho"]
@@ -87,7 +90,7 @@ def _cho_moi(chu: str) -> Path:
     he_may = [Path(d).resolve() for k in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData") if (d := os.environ.get(k))]
     if kho.cua_zero(p) or any(p.is_relative_to(x) for x in (*he_may, may.MA)):
         raise Loi("Thư mục này của máy hoặc của chính Zero.", "Chọn một thư mục khác, như Documents hay ổ D.")
-    p = p if p.name.lower() == "zero" else p / "Zero"
+    p = p if p.name.lower() == "zero" or p == may.goc_zero() else p / "Zero"
     try:
         p.mkdir(exist_ok=True)
         (thu := p / f".thu-{kho.ma_moi()}").write_text("")

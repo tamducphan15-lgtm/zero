@@ -16,11 +16,11 @@ jobs:
         shell: powershell
         run: |
           Get-Content -Raw -Encoding utf8 cai.ps1 | iex
-          & "$env:ZERO_NHA\ma\Zero.cmd" --khong-mo --cong 7844
+          & "$env:ZERO_NHA\he-thong\ma\Zero.cmd" --khong-mo --cong 7844
       - if: runner.os != 'Windows'
         run: |
           sh cai.sh
-          sh nha/zero.sh --khong-mo --cong 7844
+          sh nha/he-thong/ma/zero.sh --khong-mo --cong 7844
       - shell: bash
         run: |
           for i in $(seq 60); do curl -fs http://127.0.0.1:7844/api/toi | grep -q lan_dau && exit 0; sleep 1; done

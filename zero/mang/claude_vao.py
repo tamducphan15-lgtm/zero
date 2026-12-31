@@ -8,7 +8,7 @@ import subprocess
 
 from fastapi import APIRouter, Depends
 
-from .. import dong_co, may as he_may, nhat_ky
+from .. import dong_co, goc_zero, may as he_may, nhat_ky
 from ..duong import chi_chu
 from ..loi import Loi
 
@@ -19,7 +19,7 @@ _viec: asyncio.Task | None = None
 
 
 async def _chay(lenh: list[str], han: float, nghe=lambda chu: None) -> tuple[int, str]:
-    p = await asyncio.create_subprocess_exec(*lenh, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dong_co.bien_moi_truong(), creationflags=he_may.AN, **he_may.NHOM)
+    p = await asyncio.create_subprocess_exec(*lenh, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dong_co.bien_moi_truong(goc_zero.bien_dang_nhap()), creationflags=he_may.AN, **he_may.NHOM)
     cay, ra = dong_co.CayTienTrinh(p.pid), ""
     try:
         async with asyncio.timeout(han):
@@ -52,6 +52,8 @@ async def _lam() -> None:
         if ma:
             _dang["loi"] = "Quá mười phút chưa đăng nhập xong. Bấm để thử lại." if ma == -1 else "Đăng nhập chưa xong. Bấm để thử lại."
             nhat_ky.ghi("", "Đăng nhập Claude", re.sub(r"https?://\S+", "(địa chỉ)", ra)[-800:], loi=True)
+        else:
+            goc_zero.dung_claude_rieng()
     except Loi as e:
         _dang["loi"] = f"{e.loi} {e.cach_sua or ''}".strip()
     except OSError as e:

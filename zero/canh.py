@@ -187,9 +187,22 @@ def _canh(v, goc: Path, tham: list[str], khoa, dang_chay: bool) -> None:
         return he_may.bao_loi(f"{dau}\n\nLần cuối tắt vì {lan['vi_sao']}\n\nDữ liệu vẫn còn nguyên. Mở lại bằng biểu tượng Zero. Vẫn lỗi thì gửi hai tệp này cho người viết code:\n{goc / 'zero.log'}\n{goc / 'man-hinh.log'}")
 
 
+def _da_doi_sang(goc: Path) -> Path | None:
+    """Thư mục phần mềm mới, khi cả Zero đã dời đi (`doi_nha.py`) mà người dùng còn bấm trúng bản cũ."""
+    try:
+        d = json.loads((goc / "doi-nha.json").read_text("utf-8"))
+        return Path(d["den"]) if d.get("buoc") == "xong" else None
+    except (OSError, ValueError, KeyError):
+        return None
+
+
 def chay(tham: list[str]) -> None:
     v = lua_chon().parse_known_args(tham)[0]
     goc = Path(v.goc).absolute()
+    if den := _da_doi_sang(goc):
+        if not (den / he_may.TEP_MO).is_file():
+            return he_may.bao_loi(f"Zero đã dời sang {den.parent.parent}, mà chưa thấy thư mục đó.\n\nỔ đĩa đang rút ra thì cắm lại rồi mở. Thư mục đó mất thật thì xoá tệp {goc / 'doi-nha.json'} để dùng lại bản cũ ở đây.")
+        return he_may.mo_lai_tu_dia(["--cong", str(v.cong), *(["--khong-mo"] if v.khong_mo else [])], den)
     khoa = None
     try:
         goc.mkdir(parents=True, exist_ok=True)
