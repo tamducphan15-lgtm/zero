@@ -12,11 +12,10 @@ import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-from . import kho, kho_git, may, nhat_ky
+from . import cho_de, kho, kho_git, may, nhat_ky
 from .loi import Loi
 
 if os.name == "nt":
-    import ctypes
     import msvcrt
 else:
     import fcntl
@@ -77,7 +76,7 @@ def giu_so(nha: Path) -> bool:
     chinh, hai = nha / "canh-giu" / "so.jsonl", giu / "so.jsonl"
     if not giu.is_dir():
         giu.mkdir(parents=True)
-        giau(giu.parent)
+        may.giau(giu.parent)
     with _khoa_so(nha / "canh-giu"):
         co_c, co_h = _co(chinh), _co(hai)
         if co_c >= co_h and (not co_h or _noi_tiep(chinh, hai, co_h)):
@@ -267,7 +266,12 @@ def _canh_con_nguyen(canh: Path) -> bool:
         return False
 
 
-def _tra_tai_lieu(nha: Path) -> int:
+def _trong_tron(viec: Path, ngoai: bool) -> bool:
+    """Tài liệu đã bị xoá hết. Ở chỗ người dùng thấy thì xoá bằng Explorer vẫn sót các thư mục ẩn của máy."""
+    return not (any(m.name not in cho_de.AN for m in viec.iterdir()) if ngoai else any(True for _ in kho.cac_tep(viec)))
+
+
+def tra_tai_lieu(nha: Path) -> int:
     """Cả `cong-viec/` không còn: đưa mọi tệp về theo lần chụp cuối. Trả về số tệp."""
     viec, g = nha / "cong-viec", nha / "canh-giu" / "kho.git"
     viec.mkdir(parents=True, exist_ok=True)
@@ -323,28 +327,23 @@ def _soat(ma: str, cai) -> list[str]:
             ke.append("Sổ đã gửi bị mất một phần, đã lấy lại đủ")
         if kho_hong and not can_cai:
             ke.append("Kho bản cũ bị xoá, đã lấy lại")
-        if viec.is_dir() and not any(True for _ in kho.cac_tep(viec)):  # đang mở lúc bị xoá: Windows để lại mấy thư mục rỗng
+        ngoai = may.la_loi_noi(viec)
+        if (trong := viec.is_dir() and _trong_tron(viec, ngoai)) and not ngoai:  # đang mở lúc bị xoá: Windows để lại mấy thư mục rỗng
             shutil.rmtree(viec, ignore_errors=True)
-        if not viec.is_dir() or not any(viec.iterdir()):
+        if trong or not viec.is_dir():
             can_cai = True
-            doi = next((p for p in nha.iterdir() if p.is_dir() and p != canh and (p / "_skill").is_dir() and _la_ban_moi_nhat(p, canh / "kho.git")), None)
+            doi = None if ngoai else next((p for p in nha.iterdir() if p.is_dir() and p != canh and (p / "_skill").is_dir() and _la_ban_moi_nhat(p, canh / "kho.git")), None)
             if doi:
                 kho.doi_cho(doi, viec, cho=5)
                 ke.append(f"Thư mục tài liệu bị đổi tên thành {doi.name}, Zero đã đặt lại tên cũ")
             else:
-                ke.append(f"Thư mục tài liệu bị xoá, Zero đã lấy lại {_tra_tai_lieu(nha)} tệp")
+                ke.append(f"Thư mục tài liệu bị xoá, Zero đã lấy lại {tra_tai_lieu(nha)} tệp")
         if _tra_quy_dinh(nha):
             ke.append("Tệp quy định chung bị xoá, đã lấy lại")
         if can_cai or not _canh_con_nguyen(canh):
             if not cai() and not can_cai:
                 ke.append("Phần Zero tự giữ bị sửa, đã trả lại như cũ")
         return ke
-
-
-def giau(p: Path) -> None:
-    """Phần canh và bản dự phòng là thư mục ẩn trong Explorer, để không ai xoá nhầm."""
-    if os.name == "nt" and p.is_dir():
-        ctypes.windll.kernel32.SetFileAttributesW(str(p), 0x2)
 
 
 def can_nguyen(nha: Path) -> None:

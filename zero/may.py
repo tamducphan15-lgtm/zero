@@ -4,6 +4,7 @@ Chỉ nạp thư viện có sẵn của Python ở đầu tệp: người canh (
 import contextlib
 import hashlib
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -43,11 +44,94 @@ def cho_du_lieu() -> str:
     """ZERO_GOC, rồi tệp `cho-du-lieu.txt` cạnh mã (bộ cài hay người dùng ghi), rồi chỗ quen của từng hệ máy."""
     if g := os.environ.get("ZERO_GOC"):
         return g
+    return cho_du_lieu_quen()
+
+
+def cho_du_lieu_quen() -> str:
+    """Như `cho_du_lieu`, không kể biến môi trường: chỗ của Zero cài trên máy này, khác với Zero mở để thử."""
     with contextlib.suppress(OSError):
         if g := (MA / "cho-du-lieu.txt").read_text("utf-8-sig").strip():
             return g
     nha = Path.home()
     return str(Path(os.environ.get("LOCALAPPDATA", nha)) / "Zero" / "du-lieu" if WIN else nha / "Library/Application Support/Zero" if MAC else Path(os.environ.get("XDG_DATA_HOME", nha / ".local/share")) / "zero")
+
+
+# ---------- chỗ để tài liệu người dùng ----------
+def tai_lieu() -> Path:
+    """Thư mục Documents của người đang dùng máy. Windows cho dời nó đi chỗ khác nên phải hỏi, không ghép từ tên."""
+    if t := os.environ.get("ZERO_TAI_LIEU"):
+        return Path(t)
+    if WIN:
+        import uuid
+        ma, chu = (ctypes.c_byte * 16)(*uuid.UUID("fdd39ad0-238f-46af-adb4-6c85480369c7").bytes_le), ctypes.c_wchar_p()  # FOLDERID_Documents
+        with contextlib.suppress(OSError):
+            if not ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(ma), 0, None, ctypes.byref(chu)) and chu.value:
+                return Path(chu.value)
+    return Path.home() / "Documents"
+
+
+_DAM_MAY = {"OneDrive": r"onedrive( - .+)?", "Dropbox": r"dropbox( \(.+\))?", "Google Drive": r"google ?drive.*|my drive|drive của tôi", "iCloud": r"icloud ?drive|icloud~.+|mobile documents|com~apple~clouddocs"}
+
+
+def dam_may(p: Path) -> str:
+    """Tên dịch vụ đang tự tải thư mục này lên mạng, trống là không thấy dịch vụ nào."""
+    for bien in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial"):
+        if (g := os.environ.get(bien)) and p.is_relative_to(g):
+            return "OneDrive"
+    with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
+        import json
+        if any(p.is_relative_to(x["path"]) for x in json.loads(((Path(os.environ["LOCALAPPDATA"]) / "Dropbox" if WIN else Path.home() / ".dropbox") / "info.json").read_text("utf-8")).values()):
+            return "Dropbox"
+    for phan in p.parts:
+        for ten, mau in _DAM_MAY.items():
+            if re.fullmatch(mau, phan, re.I):
+                return ten
+    if MAC and (Path.home() / "Library/Mobile Documents/com~apple~CloudDocs/Documents").exists() and any(p.is_relative_to(Path.home() / x) for x in ("Documents", "Desktop")):
+        return "iCloud"
+    if MAC and p.is_relative_to(Path.home() / "Library/CloudStorage"):
+        return "dịch vụ lưu trữ trên mạng"
+    if WIN:
+        nhan = ctypes.create_unicode_buffer(261)
+        if p.drive and _k32.GetVolumeInformationW(p.drive + "\\", nhan, 261, None, None, None, None, 0) and "google drive" in nhan.value.lower():
+            return "Google Drive"
+        co = next((x for x in (p, *p.parents) if x.exists()), None)
+        with contextlib.suppress(OSError, AttributeError):  # Windows tự biết thư mục nào do một dịch vụ đồng bộ quản, kể cả dịch vụ không có tên ở trên
+            if co and not ctypes.WinDLL("cldapi").CfGetSyncRootInfoByPath(str(co), 0, ctypes.create_string_buffer(8192), 8192, None):
+                return "dịch vụ lưu trữ trên mạng"
+    return ""
+
+
+def o_mang(p: Path) -> bool:
+    """Ổ của một máy khác trong mạng: Windows không cho nối thư mục sang đó."""
+    return WIN and (str(p).startswith("\\\\") or bool(p.drive) and _k32.GetDriveTypeW(p.drive + "\\") == 4)
+
+
+def noi_thu_muc(tu: Path, den: Path) -> None:
+    """`tu` thành lối vào của thư mục `den`. Trên Windows là junction: không cần quyền quản trị, sang ổ khác được."""
+    if WIN:
+        import _winapi
+        _winapi.CreateJunction(str(den), str(tu))
+    else:
+        tu.symlink_to(den, target_is_directory=True)
+
+
+def la_loi_noi(p: Path) -> bool:
+    return p.is_junction() or p.is_symlink()
+
+
+def dau_kia(p: Path) -> Path:
+    return Path(os.readlink(p).removeprefix("\\\\?\\"))
+
+
+def go_loi_noi(p: Path) -> None:
+    """Chỉ bỏ lối vào, thư mục ở đầu kia để nguyên."""
+    os.rmdir(p) if WIN else p.unlink()
+
+
+def giau(p: Path, an: bool = True) -> None:
+    """Đặt hay bỏ thuộc tính ẩn trong Explorer. Hệ khác thì tên bắt đầu bằng dấu chấm đã là ẩn."""
+    if WIN and p.exists():
+        _k32.SetFileAttributesW(str(p), 0x2 if an else 0x80)
 
 
 CONG = 7801

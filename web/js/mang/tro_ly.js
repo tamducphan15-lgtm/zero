@@ -6,6 +6,7 @@ import { matTroLy } from "../doi-tro-ly.js";
 import { chonHinh, taoTroLy } from "../tao-tro-ly.js";
 import { chonThuMuc } from "../chon-thu-muc.js";
 import { co as coTep } from "../tep/xem.js";
+import { moThuMuc } from "../cho-tai-lieu.js";
 
 const ngay = (l) => new Date(l).toLocaleDateString("vi-VN"), ke = (ds) => (ds.length < 2 ? ds.join("") : `${ds.slice(0, -1).join(", ")} và ${ds.at(-1)}`);
 const phan = (ten, ...than) => h("section", { class: "khoi tl-phan", "aria-label": ten }, h("h2", {}, ten), than);
@@ -56,7 +57,7 @@ function veTrang(b, may, lai) {
   }
 
   return [dau,
-    phan("Có gì ở đây", h("p", {}, b.so_tep ? `${so(b.so_tep)} tài liệu, ${coTep(b.tep)}.` : "Chưa có tài liệu nào."), h("div", { class: "hang" }, h("a", { class: "nut", href: "#/tep" }, bieu("tep"), "Tài liệu"), h("a", { class: "nut", href: "#/bai-hoc" }, bieu("bai_hoc"), "Quy định"))),
+    phan("Có gì ở đây", h("p", {}, b.so_tep ? `${so(b.so_tep)} tài liệu, ${coTep(b.tep)}.` : "Chưa có tài liệu nào."), h("div", { class: "hang" }, h("a", { class: "nut", href: "#/tep" }, bieu("tep"), "Tài liệu"), nut("Mở thư mục", () => moThuMuc("/cho-tai-lieu/mo"), { bt: "thu_muc" }), h("a", { class: "nut", href: "#/bai-hoc" }, bieu("bai_hoc"), "Quy định"))),
     phan("Ai dùng được", h("ul", { class: "ds-nguoi" }, b.nguoi.map((n) => h("li", {}, h("div", {}, h("strong", {}, n.ten), h("p", { class: "nho" }, n.vai === "quan_ly" ? "Quản lý" : "Dùng chung")), b.quan && b.nguoi.length > 1 && n.vai !== "quan_ly" && nut("Bỏ", () => bot(n), { kieu: "nut-chu", "aria-label": `Bỏ ${n.ten}` })))),
       h("p", { class: "nho" }, `Mọi người ở đây cùng thấy tài liệu, quy định và dùng chung ứng dụng. Trò chuyện của ai người nấy thấy.`), b.quan && (ngoai.length ? nut("Thêm người", themNguoi, { bt: "them" }) : laChu && h("a", { class: "nut", href: "#/nguoi/them" }, bieu("them"), "Tạo tài khoản cho người khác"))),
     phan("Ứng dụng đã nối", h("p", {}, b.ung_dung.length ? ke(b.ung_dung) + "." : "Chưa nối ứng dụng nào."), h("a", { class: "nut", href: "#/ung-dung" }, bieu("ung_dung"), "Ứng dụng")),

@@ -82,7 +82,7 @@ class Luot:
         self.da_duyet: set[str] = set()  # bước gửi đi trong việc theo lịch mà người đã bấm Đồng ý
         self.chia = secrets.token_urlsafe(24)
         self.tam = kho.goc / "tam" / self.ma
-        self.cwd = self.nha / "cong-viec"
+        self.cwd = kho.viec(self.nha)
         self.ma_nguon: dict | None = None  # phiên ở trang Code: làm trong kho mã, không phải trong thư mục trợ lý. Mảng ma_nguon đặt
         self.su_kien: list[dict] = []
         self.hien, self.khoa_phat, self.vong, self.luc_phat = Hien(), threading.Lock(), asyncio.get_running_loop(), time.monotonic()

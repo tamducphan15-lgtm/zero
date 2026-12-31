@@ -56,7 +56,7 @@ def tao(ten: str, mat_khau: str, ten_bo_nao: str, la_chu: bool) -> dict:
     except sqlite3.IntegrityError:
         raise Loi(f"Đã có người tên {ten}.", "Chọn tên khác.", 409) from None
     with contextlib.suppress(Loi):  # đã vào nhật ký. Người thì đã lập xong, lần dùng đầu tiên dựng lại và nói rõ nếu vẫn hỏng
-        thu_muc.chuyen(bo_nao)
+        thu_muc.chuyen(bo_nao, moi=True)
     return {"ma": ma, "ten": ten, "la_chu": la_chu, "goi": ""}
 
 

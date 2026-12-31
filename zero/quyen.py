@@ -317,26 +317,31 @@ def _ten_nguoi(l: "luot.Luot", ung: str, nhan: dict[str, str]) -> dict[str, str]
 
 def _cho_cua_luot(l: "luot.Luot") -> list[Path]:
     """Trong thư mục dữ liệu của Zero, phiên ở trang Code chỉ vào được chừng này: các cây mã, thư mục trợ lý của chính nó, chỗ tạm của chính lượt."""
-    return [kho.that(p) for p in (kho.goc / "cay_code", l.nha, vong.cho_kq(l.bo_nao), l.tam)]
+    return [kho.that(p) for p in (kho.goc / "cay_code", l.nha, kho.viec(l.nha), vong.cho_kq(l.bo_nao), l.tam)]
 
 
 def cho_kin(l: "luot.Luot", p: Path) -> bool:
+    from .mang import thu_muc  # nó cần tệp này
     p = kho.that(p)
-    return p.is_relative_to(kho.that(kho.goc)) and not any(p.is_relative_to(c) for c in _cho_cua_luot(l))
+    return (kho.cua_zero(p) or p == thu_muc.goc_tai_lieu()) and not any(p.is_relative_to(c) for c in _cho_cua_luot(l))
 
 
 def cac_cho_kin(l: "luot.Luot") -> list[str]:
     """Như `cho_kin`, viết thành mẫu đường dẫn tính từ thư mục dữ liệu, cho luật quyền của Claude Code."""
     khac = [h["ma"] for h in kho.doc("", "SELECT ma FROM bo_nao WHERE ma<>?", l.bo_nao)]
     nha = [f"tro-ly/{p.name}/**" for p in (kho.goc / "tro-ly").glob("*") if kho.that(p) != kho.that(l.nha)]
+    nha += [f"{re.sub(r'[^\w/: .-]', '?', v.as_posix())}/**" for v in kho.viec_that() if v != kho.viec(l.nha)]  # tên do người đặt có khi mang dấu mà luật hiểu là mẫu
     return ["bo_nao/**", "du-phong/**", "sao_luu/**", "phien-claude/**", "he_thong.db*", "khoa.bin", "zero.log", *nha, *(f"tam/kq/{b}/**" for b in khac)]
 
 
 def _lenh_vao_cho_kin(l: "luot.Luot", lenh: str) -> bool:
     """Lệnh nhắc tới chỗ kín, dù viết xuôi, viết ngược dấu gạch, viết kiểu Git Bash hay đi lùi từ cây mã nằm trong thư mục dữ liệu."""
-    chu, goc = re.sub(r"[\\/]+", "/", lenh).lower(), kho.that(kho.goc).as_posix().lower()
-    chu = chu.replace(f"/{goc[0]}{goc[2:]}", goc) if goc[1:2] == ":" else chu
-    return any(cho_kin(l, l.cwd / m) for m in re.findall(rf"(?:{re.escape(goc)}|(?:\.\./)+)[^\s'\"|;&<>]*", chu))
+    from .mang import thu_muc  # nó cần tệp này
+    chu = re.sub(r"[\\/]+", "/", re.sub(r"\\(?=\s)", "", lenh)).lower()  # Git Bash viết dấu cách trong tên là "\ "
+    cac = [p.as_posix().lower() for p in (*kho.viec_that(), thu_muc.goc_tai_lieu(), kho.that(kho.goc))]
+    for g in cac:
+        chu = chu.replace(f"/{g[0]}{g[2:]}", g) if g[1:2] == ":" else chu
+    return any(cho_kin(l, l.cwd / m) for m in re.findall(rf"(?:{'|'.join(map(re.escape, cac))}|(?:\.\./)+)[^\s'\"|;&<>]*", chu))
 
 
 async def hoi_quyen(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None = None) -> tuple[str, dict]:

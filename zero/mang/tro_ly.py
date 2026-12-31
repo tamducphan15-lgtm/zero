@@ -135,7 +135,7 @@ def tao(n: dict, ten: str | None, thu_muc: str | None = None, *, loai: str = "nh
         raise Loi("Có người vừa bị gỡ khỏi máy này.", "Mở lại hộp Tạo trợ lý rồi chọn lại.", 404)
     ma = kho.ma_moi()
     vao_so(ma, ten_gon(ten or Path(ngoai).name), ngoai, [(n["ma"], "quan_ly"), *((m, "dung") for m in cac_nguoi if m != n["ma"])], loai, hinh, mau)
-    nha_tro_ly.chuyen(ma, "Đã chép thư mục vào trợ lý mới")
+    nha_tro_ly.chuyen(ma, "Đã chép thư mục vào trợ lý mới", moi=True)
     if viec.strip():
         from . import quy_dinh
         quy_dinh.them_dong(nha_tro_ly.nha(ma), ma, "QUY-DINH.md", "Việc của trợ lý này: " + re.sub(r"[\[\]]", "", viec)[:500])
@@ -149,7 +149,7 @@ def _thu_muc_ngoai(duong: str) -> Path:
         raise Loi(f"Không thấy thư mục {duong}.", "Chọn lại, hoặc dán đủ đường dẫn như D:\\Tài liệu\\Cửa hàng.")
     p = p.resolve()
     cam = [Path(d).resolve() for k in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData") if (d := os.environ.get(k))]
-    if len(p.parts) == 1 or Path.home().is_relative_to(p) or any(p.is_relative_to(c) for c in cam) or _long(p, kho.goc):
+    if len(p.parts) == 1 or Path.home().is_relative_to(p) or any(p.is_relative_to(c) for c in cam) or any(_long(p, z) for z in (kho.goc, *kho.viec_that())):
         raise Loi("Thư mục này của máy hoặc của chính Zero, không làm chỗ làm việc được.", "Chọn một thư mục tài liệu bên trong.")
     for b in kho.doc("", "SELECT ten, thu_muc FROM bo_nao WHERE thu_muc<>''"):
         if _long(p, Path(b["thu_muc"])):
@@ -284,6 +284,9 @@ def _sua(ma: str, ten: str | None = tuy(), hinh: str | None = tuy(), mau: str | 
     _xet_hinh(hinh, mau)
     if moi := {c: v for c, v in (("ten", ten is not None and ten_gon(ten)), ("hinh", hinh), ("mau", mau)) if v}:
         kho.sua("", "bo_nao", ma, **moi)
+        if "ten" in moi:
+            kho.ghi("", "UPDATE tl_nha SET doi_ten=1 WHERE bo_nao=?", ma)
+            nha_tro_ly.theo_ten(ma)
     return {}
 
 

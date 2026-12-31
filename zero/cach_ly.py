@@ -35,7 +35,8 @@ def co() -> bool:
 
 
 def _cho(p: Path, ai: str, quyen: str) -> None:
-    subprocess.run(["icacls", str(p), "/grant", f"*{ai}:(OI)(CI){quyen}"], capture_output=True, check=True, creationflags=may.AN)
+    if subprocess.run(["icacls", str(p), "/grant", f"*{ai}:(OI)(CI){quyen}"], capture_output=True, creationflags=may.AN).returncode:  # ổ USB định dạng FAT không có quyền trên tệp
+        raise Loi(f"Ổ {p.drive} không chạy được mã trong vùng cách ly.", "Làm bằng các công cụ tệp khác. Muốn dùng thì để tài liệu ở ổ trong máy.", 409)
 
 
 def _ten_vung(viec: Path) -> str:

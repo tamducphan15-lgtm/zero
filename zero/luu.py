@@ -21,7 +21,7 @@ from pathlib import Path
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from . import kho, vet
+from . import cho_de, kho, vet
 from . import khoa as khoa_ung_dung
 from .loi import Loi
 
@@ -179,6 +179,10 @@ def _nguon(chi_so: bool) -> Iterator[tuple[str, Path, bool]]:
                 continue
             for t in kho.cac_tep(m):
                 yield Path(t.path).relative_to(kho.goc).as_posix(), Path(t.path), False
+    for nha in _nha_ngoai():  # đi qua lối nối nên tên trong bản y như khi tài liệu nằm trong thư mục dữ liệu, và khôi phục về đúng chỗ đang để
+        for t in kho.cac_tep(nha / "cong-viec") if cho_de.con_do(nha) else []:
+            if t.name != cho_de.DAU:  # dấu là của chỗ đang để, không lùi theo bản sao lưu
+                yield Path(t.path).relative_to(kho.goc).as_posix(), Path(t.path), False
     for b in _nao_ngoai():
         for t in kho.cac_tep(Path(b["thu_muc"])):
             yield f"ngoai/{b['ma']}/{Path(t.path).relative_to(b['thu_muc']).as_posix()}", Path(t.path), False
@@ -187,6 +191,11 @@ def _nguon(chi_so: bool) -> Iterator[tuple[str, Path, bool]]:
 def _nao_ngoai() -> list[dict]:
     """Trợ lý mở từ một thư mục có sẵn trên máy."""
     return [b for b in kho.doc("", "SELECT ma, thu_muc FROM bo_nao WHERE thu_muc<>''") if not Path(b["thu_muc"]).is_relative_to(kho.goc)]  # thư mục trợ lý nằm trong thư mục dữ liệu, đã có trong bản chụp rồi
+
+
+def _nha_ngoai() -> list[Path]:
+    """Trợ lý có tài liệu ở chỗ người dùng thấy."""
+    return [p for p in (kho.goc / "tro-ly").glob("*") if cho_de.thu_muc_that(p)]
 
 
 def _khuc(p: Path) -> Iterator[bytes]:
@@ -205,6 +214,10 @@ def chup(vi: str, chi_so: bool = False) -> dict:
             if not Path(b["thu_muc"]).is_dir():  # ổ đĩa chưa cắm: mang nguyên phần đã chụp lần trước sang, kẻo bản sao hết hạn mất theo
                 tep |= {t: v for t, v in cu.items() if t.startswith(f"ngoai/{b['ma']}/")}
                 bo_lai.append([b["thu_muc"], "không thấy thư mục, giữ phần đã chụp lần trước"])
+        for nha in _nha_ngoai() if not chi_so else []:
+            if not cho_de.con_do(nha):
+                tep |= {t: v for t, v in cu.items() if t.startswith(f"tro-ly/{nha.name}/cong-viec/")}
+                bo_lai.append([str(cho_de.thu_muc_that(nha)), "không thấy thư mục, giữ phần đã chụp lần trước"])
         tam = kho.goc / "tam" / f"chup-{kho.ma_moi()}.db"
         for ten, p, la_so in _nguon(chi_so):
             try:
@@ -327,6 +340,8 @@ def khoi_phuc(k: KhoLuu, ten: str, bo_nao: str = "") -> dict:
             raise Loi("Bản sao lưu này không có trợ lý đó.", ma=404)
         if bo_nao and any(b["ma"] == bo_nao and not Path(b["thu_muc"]).is_dir() for b in _nao_ngoai()):
             raise Loi("Không thấy thư mục có sẵn của trợ lý này.", "Cắm lại ổ đĩa rồi khôi phục.", 409)
+        if cho := next((cho_de.thu_muc_that(p) for p in _nha_ngoai() if not cho_de.con_do(p) and (not bo_nao or kho.mot("", "SELECT 1 FROM tl_nha WHERE bo_nao=? AND cho=?", bo_nao, p.name))), None):
+            raise Loi(f"Không thấy thư mục tài liệu {cho}.", "Cắm lại ổ đĩa, hoặc vào Cài đặt, mục Tài liệu của Zero, chỉ lại chỗ mới. Rồi khôi phục.", 409)
         truoc = chup("truoc_khoi_phuc")
         cu = trong_may().lay(truoc["ten"])["tep"]
         tl = next((f"tro-ly/{p.parent.name}/cong-viec/" for b in d["bo_nao"] if b["ma"] == bo_nao and (p := Path(b["thu_muc"])).parent.parent.name == "tro-ly"), "") if bo_nao else ""  # tài liệu của trợ lý này nằm trong thư mục trợ lý
@@ -347,7 +362,7 @@ def khoi_phuc(k: KhoLuu, ten: str, bo_nao: str = "") -> dict:
         la_so = lambda t: t == "he_thong.db" or bool(re.fullmatch(r"bo_nao/\w+/so\.db", t))
         cho = kho.goc / "tam" / f"khoi-phuc-{kho.ma_moi()}"
         can = {t: v for t, v in d["tep"].items() if cua(t) and not so_gui(t) and (la_so(t) or cu.get(t, [""])[0] != v[0] or not that(t).exists())}
-        if sum(v[1] for v in can.values()) > shutil.disk_usage(kho.goc).free - CHUA_LAI:
+        if sum(v[1] for v in can.values()) > min(shutil.disk_usage(p).free for p in (kho.goc, *kho.viec_that())) - CHUA_LAI:
             raise Loi(f"Ổ {kho.goc.drive} không đủ chỗ để khôi phục.", "Dọn bớt ở trang Máy này rồi thử lại.", 507)
         try:
             for i, (t, v) in enumerate(can.items()):  # đọc ra hết, so dấu hết, rồi mới đụng dữ liệu đang dùng
@@ -390,6 +405,7 @@ def _mo_ghi(p: Path) -> Path:
 
 def _dua(tu: Path, den: Path) -> None:
     """Đổi chỗ một nhát. Trợ lý ở ổ khác thì chép sang cạnh chỗ đến trước."""
+    den = kho.that(den)  # `cong-viec` có khi là lối nối sang ổ khác
     if tu.drive.lower() == den.drive.lower():
         return kho.doi_cho(tu, den, cho=5)
     ben = den.with_name(f"~${kho.ma_moi()}")
@@ -410,6 +426,10 @@ def _truoc_khi_dung(p: Path, t: str, noi: dict[str, Path]) -> None:
                 if bang in co:
                     for ten, ma in con.execute(f"SELECT {cho}, bo_nao FROM {bang} WHERE bat>0").fetchall():
                         con.execute("UPDATE bo_nao SET thu_muc=? WHERE ma=?", (str(kho.goc / "tro-ly" / ten / "cong-viec"), ma))
+            if "tl_cho" in co:
+                for cho, in con.execute("SELECT cho FROM tl_cho").fetchall():
+                    if not Path(cho).is_dir():  # chỗ để tài liệu của máy cũ
+                        con.execute("DELETE FROM tl_cho")
         else:
             if "tg_di" in co:
                 con.execute("UPDATE tg_di SET xong=1 WHERE xong=0")

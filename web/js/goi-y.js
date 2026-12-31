@@ -8,6 +8,7 @@ import { theNo } from "./linh-vat/no.js";
 import { anh, xungTen } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
 import { dsBatDau, tatBatDau } from "./bat-dau.js";
+import { moiDoi } from "./cho-tai-lieu.js";
 
 // [chữ trên viên, câu vào ô soạn, hình]
 const THEO_UNG_DUNG = [
@@ -224,7 +225,7 @@ function taoBan(d, nguoi, boNao) {
 // Những thứ nằm dưới ô soạn, theo thứ tự hiện. Chỗ của từng thứ có ngay, chữ và số tới sau thì điền vào nên không xô nhau
 export async function goiYDau(phien_, dien) {
   const { nguoi, claude, bo_nao } = phien_.toi, nao = bo_nao.find((b) => b.ma === phien.boNao), chung = !nguoi.la_chu && nao?.rieng && bo_nao.find((b) => !b.rieng); // lấy trước khi đợi: phiên hết giữa chừng thì phien.toi trống, đổi trợ lý thì phien.boNao đã khác
-  const vien = h("ul", { class: "goi-y cho" }), choThu = h("div", { class: "ban-cho-chao" }), choChao = h("div", { class: "ban-cho-chao" }), ban = taoBan(dau, nguoi, phien.boNao);
+  const vien = h("ul", { class: "goi-y cho" }), choThu = h("div", { class: "ban-cho-chao" }), choDoi = h("div", { class: "ban-cho-chao" }), choChao = h("div", { class: "ban-cho-chao" }), ban = taoBan(dau, nguoi, phien.boNao);
   const khoaCao = `zero.cao_chao.${nguoi.ma}.${phien.boNao}`, cao = +localStorage.getItem(khoaCao); // thẻ chào về sau bàn: giữ sẵn chỗ cao bằng lần trước, không thì nó đẩy bàn xuống đúng lúc sắp bấm
   if (cao) choChao.append(h("div", {})), choChao.firstChild.style.height = cao + "px";
   Promise.all([lay("/ket-noi").catch(() => null), lay("/hoi-thoai").catch(() => null)]).then(async ([coNoi, cuoc]) => {
@@ -241,10 +242,11 @@ export async function goiYDau(phien_, dien) {
       veMau(); if (choChao.querySelector(".chao-dau")) the().then((e) => e && choChao.querySelector(".chao-dau")?.replaceWith(e));
     });
     if (coNoi?.length) moiDocThu(choThu);
+    moiDoi().then((e) => e && choDoi.append(e));
     choChao.replaceChildren(...(cuoc && claude?.san_sang ? [await the(), chao && theNo(window.giaoDien?.dat.ten || "Zero")].filter(Boolean) : [])); // sau câu mẫu: câu mẫu không phải đợi danh sách Bắt đầu
     if (cuoc && choChao.isConnected) localStorage.setItem(khoaCao, choChao.offsetHeight);
   });
-  return [vien, claude && !claude.san_sang && (nguoi.la_chu ? noiClaude() : h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"), h("div", { class: "bao-than" }, h("p", {}, "Zero chưa trả lời được. Nhờ người quản lý máy mở Zero và nối lại Claude.")))), choChao, choThu, ban.keo, ban.el, ban.sau].filter(Boolean);
+  return [vien, claude && !claude.san_sang && (nguoi.la_chu ? noiClaude() : h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"), h("div", { class: "bao-than" }, h("p", {}, "Zero chưa trả lời được. Nhờ người quản lý máy mở Zero và nối lại Claude.")))), choChao, choDoi, choThu, ban.keo, ban.el, ban.sau].filter(Boolean);
 }
 
 // Chưa có Claude thì Zero chưa nghĩ được gì: nối ngay ở đây, bấm một nút. Cài và đăng nhập do máy chủ lo (mang/claude_vao.py)

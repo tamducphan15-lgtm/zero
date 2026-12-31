@@ -1,4 +1,4 @@
-"""Mỗi trợ lý (một bản ghi `bo_nao`) đúng một thư mục agent-harness do bộ cài trong `nen/` dựng ra: `<dữ liệu>/tro-ly/<tên thư mục>/`, trong đó `cong-viec/` AI thấy, `canh-giu/` AI không đụng được.
+"""Mỗi trợ lý (một bản ghi `bo_nao`) đúng một thư mục agent-harness do bộ cài trong `nen/` dựng ra: `<dữ liệu>/tro-ly/<tên thư mục>/`, trong đó `cong-viec/` AI thấy, `canh-giu/` AI không đụng được. `cong-viec` là lối nối sang thư mục người dùng thấy (`cho_de`), trừ trợ lý có từ trước mà chưa ai bấm dời.
 
 Ai ở chung một trợ lý thì chung thư mục, vì chung dữ liệu. Cần tách quyền xem thì lập trợ lý khác: lượt của trợ lý này không đọc được gì của trợ lý kia. Lập trợ lý là có thư mục luôn, trợ lý có từ trước thì lúc mở Zero được chuyển sang (`chuyen`), đồ cũ chép qua, chỗ cũ để nguyên.
 Trong `tl_nha`, `cho` là tên thư mục (thư mục dựng trước 30/12/2026 mang mã người, để nguyên chỗ), `bat` là đã chuyển xong (1: chuyển hồi còn công tắc, chưa mang ghi chú Wiki và cách làm sang; 2: chưa mang quy định cũ trong sổ sang; 3: đủ), `ban` là dấu của phần mặc định đã cài: khác với `nen/` đang có, dù là lên bản mới hay về bản cũ, thì cài lại. Đồ của người dùng thì bộ cài không đụng."""
@@ -17,17 +17,20 @@ from contextlib import suppress
 from functools import cache
 from pathlib import Path
 
-from .. import cach_ly, giu_nha, kho, kho_git, may, nhat_ky
+from .. import cach_ly, cho_de, giu_nha, kho, kho_git, may, nhat_ky
 from ..loi import Loi
 
 NEN = Path(__file__).resolve().parents[2] / "nen" / "mac-dinh"
 BANG_CHUNG = ["CREATE TABLE tl_moi(nguoi TEXT PRIMARY KEY REFERENCES nguoi(ma) ON DELETE CASCADE, ban TEXT NOT NULL DEFAULT '', bo_nao TEXT NOT NULL DEFAULT '', bat INTEGER NOT NULL DEFAULT 0)", """
     CREATE TABLE tl_nha(bo_nao TEXT PRIMARY KEY, cho TEXT NOT NULL, ban TEXT NOT NULL DEFAULT '', bat INTEGER NOT NULL DEFAULT 0);
-    INSERT OR IGNORE INTO tl_nha(bo_nao, cho, ban, bat) SELECT bo_nao, nguoi, ban, bat FROM tl_moi WHERE bo_nao<>'' ORDER BY bat DESC"""]
+    INSERT OR IGNORE INTO tl_nha(bo_nao, cho, ban, bat) SELECT bo_nao, nguoi, ban, bat FROM tl_moi WHERE bo_nao<>'' ORDER BY bat DESC""",
+    # cho: thư mục chứa mọi thư mục trợ lý, một dòng. doi_ten: tên trợ lý vừa đổi mà thư mục chưa đổi theo được
+    "CREATE TABLE tl_cho(cho TEXT NOT NULL); ALTER TABLE tl_nha ADD COLUMN doi_ten INTEGER NOT NULL DEFAULT 0"]
 TRAN_CHEP = 2_000_000_000  # byte: tài liệu cũ nhiều hơn chừng này thì không tự chép, kẻo người dùng đợi cả chục phút ở câu đầu tiên
 _khoa = threading.Lock()  # bộ cài thay cả phần mặc định: hai lần cài chồng nhau thì phá nhau
 _khoa_tai = threading.Lock()
 _khoa_chuyen = threading.Lock()
+NHIP_TEN = 30  # giây giữa hai lần thử đổi tên thư mục đang có tệp mở
 DU = 3  # `bat` khi mọi thứ trong sổ cũ đã sang thư mục
 
 
@@ -46,9 +49,23 @@ def cua_bo_nao(bo_nao: str) -> Path | None:
     return kho.goc / "tro-ly" / d["cho"] if d and d["bat"] else None
 
 
+def goc_tai_lieu() -> Path:
+    """Chỗ để thư mục của mọi trợ lý: chỗ Chủ đã chọn, hay chỗ mặc định lúc trợ lý đầu tiên vào đó. Đã chọn thì ghi lại, kẻo Documents bị OneDrive dời đi là trợ lý sau nằm một nơi khác."""
+    d = kho.mot("", "SELECT cho FROM tl_cho")
+    return Path(d["cho"]) if d else cho_de.mac_dinh()
+
+
+def dat_goc_tai_lieu(p: Path) -> None:
+    with kho.mo() as con:
+        con.execute("DELETE FROM tl_cho")
+        con.execute("INSERT INTO tl_cho(cho) VALUES(?)", (str(p),))
+
+
 def nha(bo_nao: str) -> Path:
-    """Thư mục mà mọi lượt của trợ lý này chạy trong đó. Chưa chuyển sang thì chuyển ngay, không được thì ném lỗi: không có cách chạy nào khác."""
+    """Thư mục mà mọi lượt của trợ lý này chạy trong đó. Chưa chuyển sang thì chuyển ngay, không được, hay không thấy tài liệu đâu, thì ném lỗi: không có cách chạy nào khác."""
     d = _dong(bo_nao)
+    if d and d["bat"] and not cho_de.con_do(kho.goc / "tro-ly" / d["cho"]):
+        giu(bo_nao)
     if not d or not d["bat"]:
         chuyen(bo_nao)
     elif d["bat"] < DU:  # quy định cũ phải sang trước lượt đầu tiên, kẻo lượt đó thiếu khoá
@@ -56,14 +73,16 @@ def nha(bo_nao: str) -> Path:
     return cua_bo_nao(bo_nao)
 
 
-def chuyen(bo_nao: str, tieu_de: str = "Zero có cách làm việc mới") -> None:
-    """Dựng thư mục cho trợ lý này rồi đưa đồ cũ sang, có đồ cũ thì báo chuông với `tieu_de`. Hỏng giữa chừng thì chưa có gì đổi và lần sau làm lại được."""
+def chuyen(bo_nao: str, tieu_de: str = "Zero có cách làm việc mới", moi: bool = False) -> None:
+    """Dựng thư mục cho trợ lý này rồi đưa đồ cũ sang, có đồ cũ thì báo chuông với `tieu_de`. `moi`: trợ lý vừa tạo nên tài liệu vào thẳng chỗ người dùng thấy. Trợ lý có từ trước thì ở lại chỗ cũ tới khi có người bấm dời. Hỏng giữa chừng thì chưa có gì đổi và lần sau làm lại được."""
     with _khoa_chuyen:
         if cua_bo_nao(bo_nao):
             return
         if not kho.mot("", "SELECT 1 FROM bo_nao WHERE ma=?", bo_nao):
             raise Loi("Không có trợ lý này.", ma=404)
         dang_do = _dong(bo_nao)  # đã dựng từ trước mà chưa chuyển xong: tệp trong đó có thể mới hơn
+        if moi and not dang_do:
+            _dat_cho_moi(bo_nao)
         viec = dung(bo_nao) / "cong-viec"
         ke = _chep_do_cu(bo_nao, viec, not dang_do)
         _chep_cach_lam(bo_nao, viec / "_skill" / "rieng")
@@ -78,6 +97,15 @@ def chuyen(bo_nao: str, tieu_de: str = "Zero có cách làm việc mới") -> No
             _bao(bo_nao, "moi", tieu_de, ke, viec="tep/")
 
 
+def _dat_cho_moi(bo_nao: str) -> None:
+    goc, p = goc_tai_lieu(), _duong(bo_nao)
+    try:
+        cho_de.dung_moi(p, goc, kho.mot("", "SELECT ten FROM bo_nao WHERE ma=?", bo_nao)["ten"], ten_nguoi(bo_nao))
+        dat_goc_tai_lieu(goc)
+    except OSError as e:  # ổ rút ra, hay Windows chặn chương trình lạ ghi vào Documents: tạm để trong thư mục dữ liệu, Cài đặt mời dời
+        nhat_ky.ghi(bo_nao, "Chưa đặt được tài liệu ở chỗ người dùng thấy", f"{goc}: {e}", loi=True)
+
+
 def _bao(bo_nao: str, loai: str, tieu_de: str, chu: str, ma: str = "", **kem) -> None:
     """Chuông cho những người quản trợ lý này. `ma`: gọi lại bao nhiêu lần cũng chỉ một dòng."""
     from .. import bao
@@ -87,7 +115,7 @@ def _bao(bo_nao: str, loai: str, tieu_de: str, chu: str, ma: str = "", **kem) ->
 
 def phan_may(p: Path) -> bool:
     """Phần do bộ cài đặt vào, có khi nằm trong gói xuất từ một trợ lý khác."""
-    return p.parts[:2] == ("_skill", "mac-dinh") or ".claude" in p.parts or p.name.lower() in ("claude.md", ".gitignore", ".gitattributes", "_muc-luc.md")
+    return p.parts[:2] == ("_skill", "mac-dinh") or ".claude" in p.parts or p.name.lower() in ("claude.md", ".gitignore", ".gitattributes", "_muc-luc.md", cho_de.DAU, cho_de.DOC_TRUOC.lower())
 
 
 def _chep_do_cu(bo_nao: str, viec: Path, de: bool) -> str:
@@ -196,7 +224,7 @@ def _dau_ban(ten: str) -> str:
     return hashlib.sha256(f"{ban_nen()} {ten}".encode()).hexdigest()  # tên nằm trong phần mặc định, đổi tên thì cũng cài lại
 
 
-def _ten(bo_nao: str) -> str:
+def ten_nguoi(bo_nao: str) -> str:
     """Tên người mà trợ lý này phục vụ, nằm trong phần mặc định: người quản lập nó."""
     n = kho.mot("", "SELECT n.ten FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=? ORDER BY v.vai<>'quan_ly', v.rowid LIMIT 1", bo_nao)
     return n["ten"] if n else "bạn"
@@ -204,20 +232,27 @@ def _ten(bo_nao: str) -> str:
 
 def dung(bo_nao: str) -> Path:
     """Có đủ thư mục, phần mặc định đúng bản đang chạy. Gọi bao nhiêu lần cũng được."""
-    ten, p = _ten(bo_nao), _duong(bo_nao)
+    ten, p = ten_nguoi(bo_nao), _duong(bo_nao)
     ban, moi = _dau_ban(ten), False
-    if not cu_nguyen(p):
+    if not cu_nguyen(p) or not cho_de.con_do(p):
         giu(bo_nao)
     with _khoa:
         cu = _dong(bo_nao)
         if not cu or cu["ban"] != ban or not (p / "canh-giu" / "canh.py").is_file():
             _cai(120, TRO_LY=str(p), TEN=ten, KHONG_TAI="1")
-            giu_nha.giau(p / "canh-giu")
+            _giau(p)
             moi = True
             kho.ghi("", "INSERT INTO tl_nha(bo_nao, cho, ban) VALUES(?,?,?) ON CONFLICT(bo_nao) DO UPDATE SET ban=excluded.ban", bo_nao, p.name, ban)
     if moi:  # ngoài `_khoa`: `giu` khoá theo thư mục trước rồi mới tới `_khoa`, làm ngược lại là hai bên đợi nhau mãi
         giu_nha.chep(p)
     return p
+
+
+def _giau(p: Path) -> None:
+    """Phần canh là thư mục ẩn trong Explorer, để không ai xoá nhầm. Phần của máy trong thư mục người dùng thấy cũng vậy, để mở ra chỉ thấy tài liệu."""
+    may.giau(p / "canh-giu")
+    if that := cho_de.thu_muc_that(p):
+        cho_de.don_mat(that)
 
 
 def cu_nguyen(p: Path) -> bool:
@@ -228,16 +263,22 @@ def cu_nguyen(p: Path) -> bool:
 def giu(bo_nao: str) -> None:
     """Thư mục trợ lý có bị xoá, đổi tên, sửa hỏng thì tự dựng lại, rồi kể cho người dùng. Gọi trước mỗi lượt và mỗi lần mở trang: còn đủ thì mất vài mili giây."""
     p = _duong(bo_nao)
+    if theo := cho_de.theo(p, goc_tai_lieu()):
+        nhat_ky.ghi(bo_nao, "Theo thư mục tài liệu", ". ".join(theo))
+        _bao(bo_nao, "moi", "Zero đã theo thư mục tài liệu sang chỗ mới", ". ".join(theo) + ".")
 
     def cai() -> bool:
-        ten, cu = _ten(bo_nao), _dong(bo_nao)
+        ten, cu = ten_nguoi(bo_nao), _dong(bo_nao)
         with _khoa:
             _cai(120, TRO_LY=str(p), TEN=ten, KHONG_TAI="1")
-        giu_nha.giau(p / "canh-giu")
+        _giau(p)
         return not cu or cu["ban"] != _dau_ban(ten)
-    if not (kho.goc / "du-phong" / p.name / "so.jsonl").is_file() and not p.is_dir() and cua_bo_nao(bo_nao):
-        dung(bo_nao)  # mất cả bản thứ hai: dựng cái trống để Zero còn chạy, và nói thẳng là phải lấy từ bản sao lưu
-        ke = ["Thư mục trợ lý và bản dự phòng đều không còn. Zero đã dựng thư mục trống. Vào Cài đặt, Sao lưu để lấy lại tài liệu và sổ đã gửi. Trước khi lấy lại, Zero không nhớ đã gửi gì"]
+    if not (kho.goc / "du-phong" / p.name / "so.jsonl").is_file() and not (p / "canh-giu").is_dir() and cua_bo_nao(bo_nao):  # mất cả bản thứ hai: dựng phần canh trống để Zero còn chạy, và nói thẳng là phải lấy từ bản sao lưu
+        con_tep = (p / "cong-viec").is_dir()
+        (p / "canh-giu").mkdir(parents=True)
+        dung(bo_nao)
+        ke = [("Sổ đã gửi và bản dự phòng đều không còn, tài liệu thì vẫn đủ. Vào Cài đặt, Sao lưu để lấy lại sổ đã gửi" if con_tep else
+               "Thư mục trợ lý và bản dự phòng đều không còn. Zero đã dựng thư mục trống. Vào Cài đặt, Sao lưu để lấy lại tài liệu và sổ đã gửi") + ". Trước khi lấy lại, Zero không nhớ đã gửi gì"]
     elif not (ke := giu_nha.soat(p.name, cai)):
         return
     nhat_ky.ghi(bo_nao, "Tự dựng lại thư mục trợ lý", ". ".join(ke), loi=True)
@@ -250,21 +291,26 @@ def bo_han(bo_nao: str) -> None:
     if not _dong(bo_nao):
         return
     p = _duong(bo_nao)
-    cach_ly.bo(p / "cong-viec")
+    that = cho_de.thu_muc_that(p)
+    cach_ly.bo(that or p / "cong-viec")
     (kho.goc / "tam").mkdir(exist_ok=True)
     for x in (p, kho.goc / "du-phong" / p.name):
         if x.is_dir():
             kho.doi_cho(x, rac := kho.goc / "tam" / f"xoa-{kho.ma_moi()}", cho=3)
-            _xoa_cay(rac)
+            cho_de.xoa_cay(rac)
+    kho.quen_viec_that()
+    if that:
+        cho_de.bo_han(that, p.name)
     kho.ghi("", "DELETE FROM tl_nha WHERE bo_nao=?", bo_nao)
 
 
-def _xoa_cay(p: Path) -> None:
-    def go(ham, duong, _) -> None:  # kho bản cũ để tệp chỉ đọc
-        with suppress(OSError):
-            os.chmod(duong, 0o600)
-            ham(duong)
-    shutil.rmtree(p, onexc=go)
+def theo_ten(bo_nao: str) -> None:
+    """Trợ lý vừa đổi tên thì thư mục đổi theo. Đang có lượt chạy hay tệp đang mở thì để đó, `chay_nen` thử lại."""
+    from .. import luot  # nó cần tệp này
+    if any(l.bo_nao == bo_nao for l in list(luot.dang_chay.values())) or not (b := kho.mot("", "SELECT ten FROM bo_nao WHERE ma=?", bo_nao)):
+        return
+    if cho_de.doi_ten(_duong(bo_nao), b["ten"], ten_nguoi(bo_nao)):
+        kho.ghi("", "UPDATE tl_nha SET doi_ten=0 WHERE bo_nao=?", bo_nao)
 
 
 def _noi_lai(bo_nao: str) -> None:
@@ -292,7 +338,7 @@ def _don_do() -> None:
     """Chỗ nháp còn lại khi Zero bị tắt ngang."""
     for p in [*(kho.goc / "tam").glob("cach-ly-*"), *(kho.goc / "tam").glob("xoa-*")]:
         if p.is_dir():
-            _xoa_cay(p)
+            cho_de.xoa_cay(p)
         else:
             p.unlink(missing_ok=True)
 
@@ -370,11 +416,19 @@ async def chay_nen() -> None:
         try:
             await asyncio.to_thread(dung if cua_bo_nao(b["ma"]) else chuyen, b["ma"])
             await asyncio.to_thread(nha, b["ma"])
+            if nhac := await asyncio.to_thread(cho_de.don_cu, _duong(b["ma"])):
+                _bao(b["ma"], "nhac", "Bản cũ của lần dời thư mục còn tệp mới", nhac, ma="ban-cu-con-moi")
         except Exception as e:
             nhat_ky.log.exception("Không dựng được thư mục trợ lý")
-            if not cua_bo_nao(b["ma"]):
+            if isinstance(e, cho_de.MatCho):
+                _bao(b["ma"], "hong", "Không thấy thư mục tài liệu", f"{e.loi} {e.cach_sua}", gop="mat-cho")
+            elif not cua_bo_nao(b["ma"]):
                 _bao(b["ma"], "hong", "Chưa chuyển được tài liệu sang chỗ mới", f"{e.loi if isinstance(e, Loi) else 'Ổ đĩa hay thư mục dữ liệu đang có vấn đề.'} Tài liệu cũ còn nguyên. Mở lại Zero để thử lại.", gop="chuyen-hong")
     await asyncio.to_thread(tai_thu_vien)
+    while True:
+        for d in kho.doc("", "SELECT bo_nao FROM tl_nha WHERE doi_ten=1"):
+            await asyncio.to_thread(theo_ten, d["bo_nao"])
+        await asyncio.sleep(NHIP_TEN)
 
 
 def tai_thu_vien() -> None:

@@ -40,7 +40,7 @@ def chuyen(tu: str) -> str:
         con.execute("INSERT OR REPLACE INTO db_doi(tu, sang, luc) VALUES(?,?,?)", (tu, moi, kho.bay_gio()))
         con.execute("INSERT INTO bo_nao(ma, ten, luc, loai, xoa_luc) VALUES(?,?,?,'khach',?)", (moi, f"Khách của {ten}"[:60], kho.bay_gio(), kho.bay_gio()))
         con.execute("INSERT INTO vai(nguoi, bo_nao, vai, thu) SELECT v.nguoi, ?, v.vai, (SELECT max(thu) + 1 FROM vai WHERE nguoi=v.nguoi) FROM vai v WHERE v.bo_nao=?", (moi, tu))
-    thu_muc.chuyen(moi, "")
+    thu_muc.chuyen(moi, "", moi=True)
     viec = {x["ma"]: _chep_nguon(tu, moi, x) for x in sorted(bot, key=lambda x: not json.loads(x["dat"]).get("viec"))}  # việc có sẵn chép trước, bot kiểu cũ ghi thêm vào sau
     _chep_so(tu, moi, viec)
     return _dua_ra(cu, moi)

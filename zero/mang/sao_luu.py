@@ -149,7 +149,7 @@ def dat_ngoai(thu_muc: str = can(), mat_khau: str = can(), n: dict = Depends(chi
     p = Path(thu_muc.strip().strip('"'))
     if not p.is_absolute() or not p.is_dir():
         raise Loi(f"Không thấy thư mục {thu_muc}.", "Chọn lại thư mục.", 404)
-    if p.is_relative_to(kho.goc):
+    if kho.cua_zero(kho.that(p)):
         raise Loi("Thư mục này nằm trong dữ liệu của Zero, máy hỏng thì mất cả hai.", "Chọn thư mục Google Drive hoặc ổ đĩa khác.")
     if len(mat_khau) < 8:
         raise Loi("Mật khẩu cần ít nhất 8 ký tự.")

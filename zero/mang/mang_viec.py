@@ -12,7 +12,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Body, Depends, Form, UploadFile
 
-from .. import chu_nha, ghi_chu, goi_ky_nang, hop_nha, kho, quyen
+from .. import cho_de, chu_nha, ghi_chu, goi_ky_nang, hop_nha, kho, quyen
 from ..duong import bo, can
 from ..loi import Loi
 from . import tep, thu_muc
@@ -76,7 +76,7 @@ def _xep(goc: Path, cho: Path) -> tuple[dict[str, dict[str, list]], list, list]:
         if "luu-tru" in phan[:-1]:
             cat[m.path[goc_:].replace(os.sep, "/").split("/luu-tru/")[0] + "/luu-tru"] += 1
             continue
-        if tep._AN.match(m.name) or (phan[0] in ("_skill", ".claude") or m.name[0] == "." or m.name.lower().endswith(".md")) and kho.cua_nha(Path(m.path)) == "khoa":
+        if tep._AN.match(m.name) or (phan[0] in ("_skill", ".claude") or m.name[0] == "." or m.name == cho_de.DOC_TRUOC or m.name.lower().endswith(".md")) and kho.cua_nha(Path(m.path)) == "khoa":
             continue
         s = m.stat()
         x = {"duong": m.path[goc_:].replace(os.sep, "/"), "co": s.st_size, "luc": s.st_mtime}

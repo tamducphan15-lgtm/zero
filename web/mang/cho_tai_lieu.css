@@ -1,0 +1,2 @@
+/* Khối "Tài liệu của Zero nằm ở đâu" ở Cài đặt, hộp dời và lời mời ở màn chào. */
+.ctl-duong { padding: var(--space-8) var(--space-12); background: var(--mat-re); border-radius: var(--bo-8); font-size: var(--fs-14); overflow-wrap: anywhere; user-select: all; }

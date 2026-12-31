@@ -363,7 +363,7 @@ def don_rac() -> None:
 # ---------- duyệt, mở ----------
 def _moi_tep(goc: Path, het: bool = False, thu_muc: bool | None = False) -> Iterator[tuple[str, os.DirEntry]]:
     """Mọi tệp nằm dưới `goc`, kèm đường dẫn tính từ đó. `thu_muc`: True thì mọi thư mục, None thì cả hai. `het`: kể cả thư mục của chương trình."""
-    cho, trong_nha = [("", goc)], goc.is_relative_to(kho.goc / "tro-ly")
+    cho, trong_nha = [("", goc)], kho.cua_zero(goc)
     while cho:
         truoc, p = cho.pop()
         with suppress(OSError), os.scandir(p) as ds:  # thư mục vừa bị xoá, hay không được phép vào
@@ -545,8 +545,8 @@ def ve_cho(duong: str = can(), ve: str = can(), b: str = Depends(bo)):
 
 def _chup(b: str, vi: str) -> None:
     """Tài liệu nằm trong thư mục trợ lý thì harness chụp lại trước khi người đổi trên trang."""
-    if nha := thu_muc.cua_bo_nao(b):
-        chu_nha.cua(nha).chup(vi)
+    if thu_muc.cua_bo_nao(b):
+        chu_nha.cua(thu_muc.nha(b)).chup(vi)  # `nha` ném lỗi khi thư mục đang mất: chụp lúc đó là ghi vào kho rằng mọi tệp đã bị xoá
 
 
 @router.post("/api/tep/xoa")
@@ -587,7 +587,7 @@ def _cac_mat(b: str) -> list[dict]:
 @router.get("/api/tep/mat")
 def ds_mat(b: str = Depends(bo)):
     """[{duong, ten, so, luc, mang}] thứ đã mất ngoài Zero mà còn lấy lại được. Mất cả một mảng việc thì kể một dòng, `mang` là đúng."""
-    c, ra = chu_nha.cua(thu_muc.cua_bo_nao(b)), {}
+    c, ra = chu_nha.cua(thu_muc.nha(b)), {}
     c.chup("xem tệp bị mất")
     for x in _cac_mat(b):
         mang = x["mang"]

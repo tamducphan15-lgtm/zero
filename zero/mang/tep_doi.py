@@ -26,11 +26,12 @@ def _tep_cua(b: dict) -> list[str]:
 
 
 def _dau(bo_nao: str, ten: str) -> tuple[str, str] | None:
-    """(đường dẫn thật, dấu của nội dung đang có): giờ sửa tới phần tỷ giây và cỡ. Không phải tệp thì trống."""
+    """(đường dẫn, dấu của nội dung đang có): giờ sửa tới phần tỷ giây và cỡ. Không phải tệp thì trống. Tệp của trợ lý thì đường dẫn tính từ thư mục của nó, để thư mục đổi tên hay dời đi vẫn còn đúng."""
     try:
-        p = kho.that(kho.thu_muc_tep(bo_nao) / Path(ten))
+        goc = kho.thu_muc_tep(bo_nao)
+        p = kho.that(goc / Path(ten))
         st = p.stat()
-        return (str(p), f"{st.st_mtime_ns:x}-{st.st_size:x}") if p.is_file() else None
+        return (p.relative_to(goc).as_posix() if p.is_relative_to(goc) else str(p), f"{st.st_mtime_ns:x}-{st.st_size:x}") if p.is_file() else None
     except (OSError, ValueError):
         return None
 
@@ -49,11 +50,10 @@ async def truoc_giao(l) -> None:
 
 def da_doi(bo_nao: str, hoi_thoai: str) -> list[tuple[str, datetime]]:
     """(tệp, giờ sửa) của những tệp Zero đã đọc trong cuộc này mà nay nội dung đã khác lúc trả lời."""
-    goc, ra = kho.thu_muc_tep(bo_nao), []
+    ra = []
     for h in kho.doc(bo_nao, "SELECT duong, dau FROM tep_da_doc WHERE hoi_thoai=? ORDER BY rowid DESC LIMIT 200", hoi_thoai):
         if (nay := _dau(bo_nao, h["duong"])) and nay[1] != h["dau"]:
-            p = Path(h["duong"])
-            ra.append((p.relative_to(goc).as_posix() if p.is_relative_to(goc) else str(p), datetime.fromtimestamp(p.stat().st_mtime)))
+            ra.append((nay[0], datetime.fromtimestamp(int(nay[1].split("-")[0], 16) / 1e9)))
     return ra
 
 

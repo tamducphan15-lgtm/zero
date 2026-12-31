@@ -65,8 +65,8 @@ def kiem_thu_muc(thu_muc: str) -> Path:
     if not thu_muc.strip() or not goc.is_absolute() or not goc.is_dir():
         raise Loi(f"Không thấy thư mục {thu_muc or 'nào được chọn'}.", "Chọn lại thư mục.", 404)
     goc = kho.that(goc)
-    if goc.parent == goc or goc == Path.home() or Path(os.environ.get("SYSTEMROOT", "/usr")) in (goc, *goc.parents) or goc.is_relative_to(kho.goc):
-        vi_sao = "là chỗ Zero giữ dữ liệu của mình" if goc.is_relative_to(kho.goc) else "là của hệ máy" if Path(os.environ.get("SYSTEMROOT", "/usr")) in (goc, *goc.parents) else "rộng quá, có nhiều thứ không phải mã"
+    if goc.parent == goc or goc == Path.home() or Path(os.environ.get("SYSTEMROOT", "/usr")) in (goc, *goc.parents) or kho.cua_zero(goc) or any(v.is_relative_to(goc) for v in kho.viec_that()):  # ở trong hay ôm cả thư mục trợ lý đều không được: lệnh máy viết đường dẫn tương đối là đọc sang
+        vi_sao = "là chỗ Zero giữ dữ liệu và tài liệu của các trợ lý" if kho.cua_zero(goc) else "là của hệ máy" if Path(os.environ.get("SYSTEMROOT", "/usr")) in (goc, *goc.parents) else "rộng quá, có nhiều thứ không phải mã"
         raise Loi(f"Thư mục này {vi_sao} nên Zero không viết code ở đây.", "Chọn thư mục của riêng một dự án, ví dụ một thư mục con trong Documents, Desktop hoặc ổ D.")
     return goc
 
@@ -313,7 +313,7 @@ async def _day_sau_khi_sua(bo_nao: str, n: dict, ma: str) -> None:
 # ---------- đưa phiên Claude Code sang (câu 78) ----------
 def _cua_noi_khac(bo_nao: str):
     """Phiên Claude Code nào không được kể ở trợ lý này: các lượt của chính Zero (mọi trợ lý đứng chung một chỗ để chạy), và kho mã mà trợ lý khác đang làm."""
-    khac = {kho.that(Path(t)) for p in kho.goc.glob("bo_nao/*/so.db") if p.parent.name != bo_nao for h in kho.doc(p.parent.name, "SELECT goc, thu_muc FROM ma_phien") for t in h.values()} | {kho.that(kho.goc)}
+    khac = {kho.that(Path(t)) for p in kho.goc.glob("bo_nao/*/so.db") if p.parent.name != bo_nao for h in kho.doc(p.parent.name, "SELECT goc, thu_muc FROM ma_phien") for t in h.values()} | {kho.that(kho.goc), *kho.viec_that()}
 
     def bo(thu_muc: str) -> bool:
         p = kho.that(Path(thu_muc))

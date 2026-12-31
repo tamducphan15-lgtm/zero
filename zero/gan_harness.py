@@ -3,7 +3,7 @@ import asyncio
 import threading
 from pathlib import Path
 
-from . import chu_nha, giu_nha, kho, nhat_ky, phep
+from . import cho_de, chu_nha, giu_nha, kho, nhat_ky, phep
 from .loi import Loi
 
 
@@ -76,6 +76,8 @@ def khep(l, tra_loi: str, lan_hai: bool) -> str:
 def _sau_luot(l) -> None:
     from .mang import thu_muc
     giu_nha.chep(l.nha)
+    if not cho_de.con_do(l.nha):  # ổ rút ra giữa lượt: không phải mọi mảng việc vừa bị xoá
+        return
     try:
         thu_muc.bao_mat(l.bo_nao)
     except Exception:

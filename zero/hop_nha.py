@@ -20,7 +20,7 @@ from .loi import Loi
 from .nguoi import la_quan_ly
 from .mang import ghi_am, tep
 
-CAM_GHI = {"claude.md", ".claude", "canh-giu", ".git", ".gitignore", ".gitattributes"}  # tên ở bất cứ tầng nào trong cong-viec. Ba tên git thì làm bản chụp bỏ sót tệp
+CAM_GHI = {"claude.md", ".claude", ".zero", "canh-giu", ".git", ".gitignore", ".gitattributes"}  # tên ở bất cứ tầng nào trong cong-viec. Ba tên git thì làm bản chụp bỏ sót tệp
 VAN_PHONG = {".xlsx", ".xlsm", ".xls", ".docx", ".doc", ".pptx", ".ppt", ".pdf"}
 MAC_DINH = ("_skill", "mac-dinh")
 CHO_CHAY = 120  # giây cho một lần `run`
@@ -74,9 +74,11 @@ def _duong_la(duong: str) -> bool:
 
 def that(nha: Path, duong: str, ghi: bool = False) -> Path:
     """Đường dẫn thật của một tệp trong thư mục làm việc. Ra ngoài thì chặn, kể cả đi vòng bằng lối tắt. `ghi`: chặn thêm phần mặc định và phần canh."""
-    goc = kho.that(nha / "cong-viec")
+    goc = kho.viec(nha)
     if _duong_la(str(duong)):
         raise Loi("Đường dẫn này không hợp lệ.")
+    if not goc.is_dir():  # người dùng vừa đổi tên hay dời thư mục giữa lượt: ghi tiếp là dựng lại một thư mục gần trống ở chỗ cũ
+        raise Loi("Thư mục tài liệu vừa bị dời đi hoặc đổi tên.", "Dừng ở đây, bảo người dùng nhắn lại câu này. Zero sẽ tìm theo chỗ mới.", 409)
     p = kho.that(goc / duong)
     if not p.exists():  # tên tệp từ máy Mac tách dấu ra khỏi chữ
         p = next((q for kieu in ("NFC", "NFD") if (q := kho.that(goc / unicodedata.normalize(kieu, str(duong)))).exists()), p)
@@ -118,7 +120,7 @@ class HopNha(Hop):
     def __init__(self, yc: "dong_co.YeuCau", phat):
         super().__init__(yc, phat)
         self.nha = self.l.nha
-        self.cwd = kho.that(self.nha / "cong-viec")
+        self.cwd = kho.viec(self.nha)
         self.canh = chu_nha.cua(self.nha)
         self.da_nhan: set[str] = set()
 
@@ -185,7 +187,7 @@ class HopNha(Hop):
         p = that(self.nha, a["path"])
         if not p.is_file():
             raise Loi(f"Không có tệp {a['path']}.", "Dùng list_files để xem tên đúng.")
-        duoi, goc = p.suffix.lower(), kho.that(self.nha / "cong-viec")
+        duoi, goc = p.suffix.lower(), kho.viec(self.nha)
         if duoi in ANH:
             return self._read({"file_path": p})
         if ghi_am.la_ghi_am(p.name):

@@ -42,7 +42,7 @@ class Viec:
 class HopKhach(HopNha):
     def __init__(self, yc: "dong_co.YeuCau", phat, v: Viec):
         Hop.__init__(self, yc, phat)
-        self.v, self.nha, self.cwd = v, v.nha, kho.that(v.nha / "cong-viec")
+        self.v, self.nha, self.cwd = v, v.nha, kho.viec(v.nha)
         self.da_doc: set[str] = set()
         self.nop: dict | None = None
         self.so_buoc = self.so_nop = 0
@@ -136,7 +136,7 @@ async def chay(v: Viec, vao_vet: dict) -> tuple[dict, set[str]]:
             def mo(yc, phat):
                 hop.append(HopKhach(yc, phat, v))  # noqa: B023
                 return hop[-1]  # noqa: B023
-            yc = dong_co.YeuCau(v.cau, v.nha / "cong-viec", v.dan, tam, {}, {}, hop=mo)
+            yc = dong_co.YeuCau(v.cau, kho.viec(v.nha), v.dan, tam, {}, {}, hop=mo)
             try:
                 async for kieu, *d in dong_co.chay(replace(yc, chon=chon)):
                     if kieu == "vet" and "token_ra" in d[0]:

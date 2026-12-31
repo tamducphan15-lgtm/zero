@@ -212,6 +212,7 @@ def dat_goc(duong) -> Path:
     dong()
     _da_bo.clear()
     goc = Path(duong).resolve()
+    quen_viec_that()
     (goc / "bo_nao").mkdir(parents=True, exist_ok=True)
     return goc
 
@@ -257,22 +258,60 @@ def doi_cho(tu: Path | str, den: Path, cho: float = 1.0) -> None:
             time.sleep(0.02)
 
 
+def viec(nha: Path) -> Path:
+    """Thư mục tài liệu của một trợ lý, bằng đường dẫn thật. `cong-viec` có khi chỉ là lối nối sang chỗ người dùng thấy (`cho_de`), mà nơi nào trong Zero cũng so đường dẫn thật."""
+    return that(nha / "cong-viec")
+
+
 def thu_muc_tep(bo_nao: str) -> Path:
     """Thư mục làm việc của trợ lý này. Vừa bị xoá hay đổi tên thì dựng lại rồi làm tiếp."""
     from .mang import thu_muc  # mảng nạp sau
-    p = thu_muc.nha(bo_nao) / "cong-viec"
-    if not p.is_dir():
+    nha = thu_muc.nha(bo_nao)
+    if not (nha / "cong-viec").is_dir():
         thu_muc.giu(bo_nao)
-    return p
+    return viec(nha)
+
+
+_viec_that: tuple[Path, ...] | None = None
+
+
+def quen_viec_that() -> None:
+    global _viec_that
+    _viec_that = None
+
+
+def viec_that() -> tuple[Path, ...]:
+    """Các thư mục tài liệu nằm ngoài thư mục dữ liệu, của mọi trợ lý."""
+    global _viec_that
+    if (ds := _viec_that) is None:
+        from . import cho_de
+        ds = _viec_that = tuple(p for so in goc.glob("du-phong/*/noi.json") if (p := cho_de.thu_muc_that(goc / "tro-ly" / so.parent.name)))
+    return ds
+
+
+def cua_zero(p: Path) -> bool:
+    """Trong thư mục dữ liệu của Zero, hay trong thư mục tài liệu của một trợ lý."""
+    return p.is_relative_to(goc) or any(p.is_relative_to(v) for v in viec_that())
+
+
+def _trong_viec(p: Path) -> list[str] | None:
+    """Các phần của đường dẫn tính từ thư mục tài liệu, chữ thường. None là không nằm trong trợ lý nào."""
+    chu, goc_ = str(p), str(goc / "tro-ly") + os.sep
+    if chu.startswith(goc_):
+        return [x.lower() for x in chu[len(goc_):].split(os.sep)[2:]]  # bỏ <mã người>/cong-viec
+    if ds := viec_that():
+        thap = os.path.normcase(chu)
+        for v in ds:  # người dùng đổi hoa thường ở Explorer thì vẫn là thư mục đó
+            if thap.startswith(os.path.normcase(v) + os.sep):
+                return [x.lower() for x in chu[len(str(v)) + 1:].split(os.sep)]
+    return None
 
 
 def cua_nha(p: Path) -> str:
     """Phần của máy trong thư mục trợ lý: "khoa" là trang không mở, không đổi được, "an" là chỉ không bày ra, trống là tài liệu thường."""
-    chu, goc_ = str(p), str(goc / "tro-ly") + os.sep
-    if not chu.startswith(goc_):
+    if not (phan := _trong_viec(p)):
         return ""
-    phan = [x.lower() for x in chu[len(goc_):].split(os.sep)[2:]]  # bỏ <mã người>/cong-viec
-    if phan[:2] == ["_skill", "mac-dinh"] or {".claude", "claude.md", "quy-dinh.md", ".gitignore", ".gitattributes"} & set(phan):
+    if phan[:2] == ["_skill", "mac-dinh"] or phan == ["đọc tôi trước.txt"] or {".zero", ".claude", "claude.md", "quy-dinh.md", ".gitignore", ".gitattributes"} & set(phan):
         return "khoa"
     return "an" if phan[:1] == ["_skill"] or phan[-1:] == ["_muc-luc.md"] else ""
 

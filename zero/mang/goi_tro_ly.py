@@ -136,7 +136,7 @@ def nhap(tep, n: dict) -> dict:
         raise Loi("Tệp này không phải trợ lý do Zero xuất ra, hoặc tải về chưa đủ.", "Xuất lại ở máy cũ rồi thử lại.") from None
     finally:
         shutil.rmtree(cho, ignore_errors=True)
-    thu_muc.chuyen(ma, "")
+    thu_muc.chuyen(ma, "", moi=True)
     nhat_ky.ghi(ma, "Nhập trợ lý", tt["ten"])
     return {"ma": ma, "ten": moi or ten, "khong_kem": tt.get("khong_kem", [])}
 

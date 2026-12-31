@@ -139,6 +139,7 @@ TRANG = {
         "cach": ["Chữ nhỏ quá thì chọn **Lớn** hay **Rất lớn**.", "Chọn **Sáng** hoặc **Tối** cho đỡ mỏi mắt.", "Muốn điện thoại reo khi có tin thì bật Thông báo đẩy ở dưới."],
         "vi_du": "Nhắn Zero: cho chữ to lên. Zero đổi luôn.",
         "nut": {"Sáng": "nền sáng", "Tối": "nền tối", "Lớn": "chữ lớn", "Rất lớn": "chữ rất lớn", "Tên trợ lý": "đặt tên khác cho Zero"},
+        "nut_khi": {"Mở thư mục": "xem tài liệu của các trợ lý ngay trên máy, chỉ Chủ thấy", "Đổi chỗ": "để tài liệu ở ổ hay thư mục khác, chỉ Chủ thấy", "Dời ra đây": "đưa tài liệu đang nằm sâu trong máy ra chỗ dễ thấy", "Chỉ lại": "thư mục vừa dời đi chỗ khác, chỉ cho Zero chỗ mới", "Lấy lại": "thư mục đã bị xoá, Zero dựng lại từ lần làm việc cuối"},
     },
     "giong-noi": {
         "ten": "Giọng nói", "ta": "Giọng Zero dùng để đọc và để nghe anh chị nói.",
@@ -174,7 +175,7 @@ TRANG = {
         "ten": "Trợ lý này", "ta": "Trợ lý đang mở giữ gì, ai dùng được. Mỗi trợ lý có tài liệu, quy định và người dùng riêng.",
         "cach": ["Muốn tách riêng một mảng, như kế toán, thì bấm **Tạo trợ lý**.", "Cho người khác dùng cùng thì thêm họ ở phần Ai dùng được.", "Đổi qua lại giữa các trợ lý bằng cách bấm tên trợ lý ở góc trên bên trái."],
         "vi_du": "Một trợ lý cho sổ sách, một trợ lý trả lời khách.",
-        "nut": {"Tạo trợ lý": "lập thêm một trợ lý riêng", "Đổi tên": "đặt tên khác", "Từ thư mục trên máy": "tạo từ một thư mục có sẵn"},
+        "nut": {"Tạo trợ lý": "lập thêm một trợ lý riêng", "Đổi tên": "đặt tên khác", "Mở thư mục": "mở tài liệu của trợ lý này trên máy, thả tệp vào là dùng được", "Từ thư mục trên máy": "tạo từ một thư mục có sẵn"},
         "nut_khi": {"Thêm người": "cho một người đã có tài khoản dùng trợ lý này"},
     },
     "code": {
