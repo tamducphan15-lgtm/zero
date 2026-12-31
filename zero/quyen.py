@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlparse
 
-from . import gan_harness, ket_noi, kho, kho_git, kho_ung_dung, khoa, lenh_xoa, luot, mang, nhat_ky, phep, sinh_tep, theo_lich, vong, xung_ho
+from . import ban_goc, gan_harness, ket_noi, kho, kho_git, kho_ung_dung, khoa, lenh_xoa, luot, mang, nhat_ky, phep, sinh_tep, theo_lich, vong, xung_ho
 from .mang import bang_viec, nguoi_quen
 from .nguoi import co_may
 
@@ -91,7 +91,7 @@ _TU_DOI = frozenset("""replace archive run execute exec submit share upload merg
     save checkout buy fill launch deploy trigger""".split())
 
 
-def _lenh_chi_doc(lenh: str) -> bool:
+def lenh_chi_doc(lenh: str) -> bool:
     if _LENH_GHI.search(lenh):
         return False
     lenh = re.sub(r"\d?>\s*(?:&\d|/dev/null)", " ", lenh)
@@ -269,7 +269,7 @@ def co_hau_qua(bo_nao: str, b: dict) -> bool:
     if ten in sinh_tep.GHI:
         return bool(ts)  # trống là lời gọi chưa viết xong thì lượt dừng, chưa chạy
     if ten == "Bash":
-        return bool(ts) and not _lenh_chi_doc(str(ts.get("command", "")))
+        return bool(ts) and not lenh_chi_doc(str(ts.get("command", "")))
     if ten == "mcp__zero__nho_dieu":
         return False  # lời dặn cho lần làm lại đã kể điều này là xong rồi, không đáng dừng lại để hỏi
     if ten.startswith("mcp__zero__"):
@@ -360,6 +360,8 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
         return "Đây là phần của Zero trong thư mục trợ lý, lượt này không sửa được. Nói người dùng sửa ở trang Quy định.", tham_so, ""
     if cong_cu == "Bash" and _lenh_vao_cho_kin(l, str(tham_so.get("command", ""))):
         return "CHƯA chạy: lệnh này đọc vào chỗ Zero giữ dữ liệu của các trợ lý khác. Phiên code chỉ làm trong kho mã.", tham_so, ""
+    if cam := ban_goc.cam_ma(l, cong_cu, tham_so):
+        return cam, tham_so, ""
     if cong_cu.startswith("mcp__"):
         h, v = ket_noi.tra_viec(l.bo_nao, ten_that)
         that, luon_hoi = v.doi, v.hoi
@@ -440,7 +442,7 @@ _NHAN = {
     "mcp__zero__tim_hoi_thoai_cu": ("Tìm trong hội thoại cũ", "tu_khoa"), "mcp__zero__dat_viec": ("Đặt việc theo lịch", "ten"),
     "mcp__zero__xem_viec": ("Xem việc theo lịch", ""), "mcp__zero__sua_viec": ("Sửa việc theo lịch", "ten"), "mcp__zero__bo_viec": ("Bỏ một việc theo lịch", ""),
     "mcp__zero__read_file": ("Đọc", "path"), "mcp__zero__list_files": ("Tìm tệp", "pattern"), "mcp__zero__search_files": ("Tìm trong các tệp", "pattern"), "mcp__zero__write_file": ("Ghi", "path"),
-    "mcp__zero__edit_file": ("Sửa", "path"), "mcp__zero__edit_sheet": ("Ghi bảng", "path"), "mcp__zero__write_doc": ("Ghi văn bản", "path"), "mcp__zero__move_file": ("Dời", "path"), "mcp__zero__delete_file": ("Xoá", "path"),
+    "mcp__zero__edit_file": ("Sửa", "path"), "mcp__zero__edit_sheet": ("Ghi bảng", "path"), "mcp__zero__write_doc": ("Ghi văn bản", "path"), "mcp__zero__move_file": ("Dời", "path"), "mcp__zero__copy_file": ("Chép", "path"), "mcp__zero__change_originals": ("Đổi tài liệu gốc", ""), "mcp__zero__delete_file": ("Xoá", "path"),
     "mcp__zero__run": ("Tính toán", "description"), "mcp__zero__fetch_url": ("Mở trang", "url"), "mcp__zero__sent_log": ("Xem sổ đã gửi", "query"), "mcp__zero__old_versions": ("Tìm bản cũ", "name"), "mcp__zero__agent": ("Giao việc phụ", "description"),
 }
 BUOC_AN = {"ToolSearch", "TaskStop", "mcp__zero__hoi_quyen", "mcp__zero__hoi_lai"}
@@ -496,7 +498,7 @@ def nhan_buoc(bo_nao: str, cong_cu: str, tham_so: dict) -> str:
         if la_tep:
             gi = Path(gi).name
         elif truong == "url":
-            gi = urlparse(gi).netloc
+            gi = urlparse(gi).netloc or ", ".join(dict.fromkeys(urlparse(str(u)).netloc for u in tham_so.get("urls") or []))
         if cong_cu in ("Glob", "mcp__zero__list_files"):
             return _tim_tep(gi)
         if cong_cu in ("Grep", "mcp__zero__search_files"):

@@ -212,11 +212,11 @@ class Bot:
     async def _bam(self, chat: str, d: dict, n: dict, nut: dict) -> str:
         from .mang import viec_toi
         viec, ma, *con = nut["data"].split(":")
-        bo, tin_tg, co = self.bo_nao, nut["message"]["message_id"], con == ["1"]
+        bo, tin_tg, co = self.bo_nao, nut["message"]["message_id"], con in (["1"], ["2"])
         if viec == "t":
             kho.ghi(bo, "UPDATE tg_di SET tin_tg=?, con_nut=1, xong=1 WHERE chat=? AND loai='the' AND khoa=?", tin_tg, chat, ma)
             tin = kho.mot(bo, "SELECT tin FROM the WHERE ma=?", ma)
-            if not await luot.bam(bo, n, ma, co, {"chat": chat}) and co and ":" not in (telegram.chat_doi(bo, tin["tin"]) or ""):  # lượt còn đang đợi: người vừa bấm ở đây nên kết quả cũng về đây, trừ câu hỏi từ nhóm thì về nhóm
+            if not await luot.bam(bo, n, ma, co, {"chat": chat}, luon=con == ["2"]) and co and ":" not in (telegram.chat_doi(bo, tin["tin"]) or ""):  # lượt còn đang đợi: người vừa bấm ở đây nên kết quả cũng về đây, trừ câu hỏi từ nhóm thì về nhóm
                 telegram.xep(bo, n["ma"], "tra", tin["tin"], chat)
             return "Đã đồng ý, Zero làm ngay." if co else "Đã bấm Không."
         if viec == "c":
@@ -559,7 +559,7 @@ class Bot:
         (*dau, cuoi), dong_y = chu_tg.the(t["nhan"], ts, t["can_cu"]), "Gửi" if the_gui.o_chu(t["cong_cu"], ts) else "Đồng ý"  # đúng chữ nút trên trang, vì câu trả lời gọi nút theo tên đó
 
         async def tin_cuoi():
-            ma = await self.noi(d["chat"], cuoi, [[(dong_y, f"t:{t['ma']}:1"), ("Không", f"t:{t['ma']}:0")]])
+            ma = await self.noi(d["chat"], cuoi, [[(dong_y, f"t:{t['ma']}:1"), ("Không", f"t:{t['ma']}:0")], *([[("Cho cả trang trong cuộc này", f"t:{t['ma']}:2")]] if t["luon"] == "ca_trang" else [])])
             kho.ghi(self.bo_nao, "UPDATE tg_di SET tin_tg=?, con_nut=1 WHERE so=?", ma, d["so"])
         await self._gui_phan(d, [*(lambda p=p: self.noi(d["chat"], p, im=True) for p in dau), tin_cuoi])
 

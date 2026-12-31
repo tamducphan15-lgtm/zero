@@ -13,7 +13,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import NamedTuple
 
-from . import bao, cong_ung_dung, dich_nghi, dong_co, gan_harness, hoi_thoai, ket_noi, kho, khoa, kiem_khach, loi_dan, mang, may, nhat_ky, quyen, sinh_tep, telegram, theo_lich, vet, vong
+from . import bao, cong_ung_dung, dich_nghi, dong_co, gan_harness, hoi_thoai, ket_noi, kho, khoa, kiem_khach, loi_dan, mang, may, nhat_ky, quyen, sinh_tep, telegram, theo_lich, vet, vong, xin_trang
 from .loi import Loi
 from .nguoi import la_quan_ly
 from .mang import the_gui, thu_muc
@@ -31,6 +31,7 @@ DOI_NEN = 3  # giây việc nền đợi ở một thẻ gửi rồi làm tiếp
 HET_CAU = re.compile(r"(?<=[.!?])\s+|\n+")
 TRAN_Y = 120
 CAU_DAI = 9  # câu hỏi từ chừng này chữ thì mở phiên viết dòng nghĩ ngay lúc câu tới, không đợi model phát ý đầu. Câu ngắn thường có chữ trả lời trước cả dòng đó
+THE_DOI_GOC = "mcp__zero__change_originals"
 HAN_THE = timedelta(hours=24)
 GHI_LAI = 30  # giây giữa hai lần ghi lại lúc ổ đầy
 BI_TAT = "Zero bị tắt lúc đang trả lời câu này. Xem lại các bước đã chạy, rồi gửi lại nếu cần."
@@ -87,6 +88,9 @@ class Luot:
         self.su_kien: list[dict] = []
         self.hien, self.khoa_phat, self.vong, self.luc_phat = Hien(), threading.Lock(), asyncio.get_running_loop(), time.monotonic()
         self.moi = asyncio.Event()
+        self.goc_moi: dict[str, str] = {}  # tệp trong `_du-lieu/` do chính lượt này làm ra, kèm dấu: sửa tiếp thì không phải sửa tài liệu của người dùng. Xem ban_goc.py
+        self.da_doc: list[str] = []  # chữ mà các công cụ tệp vừa trả về, có ngay lúc trả: địa chỉ web mang theo chữ này thì phải hỏi
+        self.xin_trang: list[tuple] = []  # các địa chỉ web đang đợi hỏi chung một thẻ, xem xin_trang.py
         self.kin: dict[str, object] = {}  # kết quả các bước đang giữ lại vì có chuyện riêng, xem `_che_kin`
         self.khoa_luu, self.lan_luu, self.buoc_viet = threading.Lock(), 0, {}  # xem `luu`
         self.chu, self.buoc, self.the, self.vet, self.bi_mat = "", {}, {}, {}, []
@@ -775,6 +779,7 @@ async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | 
     kho.them(l.bo_nao, "the", **{**the, "tham_so": json.dumps(the["tham_so"], ensure_ascii=False), "nhan_ai": json.dumps(the["nhan_ai"], ensure_ascii=False)}, hoi_thoai=l.hoi_thoai, lan=l.lan, du=khoa.ma_hoa(tham_so), canh=canh)
     l.the_canh[the["ma"]] = canh
     doi = _the_cho[the["ma"]] = asyncio.get_running_loop().create_future()
+    the["noi"] = xin_trang.cac_noi(tham_so) if luon == "ca_trang" else []
     the["gui"] = the_gui.cho_trang(l.bo_nao, cong_cu, tham_so, the["tham_so"])
     l.the[the["ma"]] = the
     l.phat("the", the=the)
@@ -786,7 +791,7 @@ async def hien_the(l: Luot, nhan: str, cong_cu: str, tham_so: dict, buoc: str | 
     else:
         telegram.xep(l.bo_nao, l.nguoi["ma"], "the", the["ma"], sau=telegram.CHO_THE)
     try:
-        kq = await asyncio.wait_for(doi, min(DOI_NEN, dong_co.DOI_NGUOI_BAM) if l.nen and the["gui"] else dong_co.DOI_NGUOI_BAM)  # việc nền soạn mấy thư liền: đừng đứng đợi từng thẻ
+        kq = await asyncio.wait_for(doi, min(DOI_NEN, dong_co.DOI_NGUOI_BAM) if l.nen and (the["gui"] or cong_cu == THE_DOI_GOC) else dong_co.DOI_NGUOI_BAM)  # việc nền soạn mấy thư liền: đừng đứng đợi từng thẻ
     except TimeoutError:
         kq = "cho_muon"
         if not l.nen:
@@ -835,21 +840,24 @@ def the_cua(bo_nao: str, nguoi: str, ma: str) -> dict:
 
 
 async def bam(bo_nao: str, nguoi: dict, ma: str, dong_y: bool, tg: dict | None = None, luon: bool = False, sua: list[dict] | None = None) -> dict:
-    """Bấm thẻ, từ trang web hay từ nơi khác. `luon`: từ giờ thôi hỏi việc này, chỉ Chủ và Quản lý. `sua`: lời đang hiện trên thẻ gửi tin, gửi thư, xem `the_gui`. Lượt còn đợi thì chạy tiếp ngay. Lượt đã hết thì mở lượt nối tiếp và trả về `tin_zero` của nó."""
+    """Bấm thẻ, từ trang web hay từ nơi khác. `luon`: từ giờ thôi hỏi việc này, chỉ Chủ và Quản lý; ở thẻ mở trang web thì là cho cả trang trong cuộc này. `sua`: lời đang hiện trên thẻ gửi tin, gửi thư, xem `the_gui`. Lượt còn đợi thì chạy tiếp ngay. Lượt đã hết thì mở lượt nối tiếp và trả về `tin_zero` của nó."""
     for _ in range(100):  # thẻ vừa hết mười phút đúng lúc này: đợi lượt kia ghi nó thành thẻ bấm muộn đã, kẻo báo nhầm là đã bấm rồi
         if not ((doi := _the_cho.get(ma)) and doi.done()):
             break
         await asyncio.sleep(0)
     t = the_cua(bo_nao, nguoi["ma"], ma)
-    if luon and not (dong_y and t["luon"] == "duoc" and la_quan_ly(bo_nao, nguoi)):
+    ca_trang = t["luon"] == "ca_trang"
+    if luon and not (dong_y and (ca_trang or t["luon"] == "duoc" and la_quan_ly(bo_nao, nguoi))):
         raise Loi("Việc này không bỏ hỏi từ thẻ được.", "Bấm Đồng ý để làm đúng lần này.", 403)
     moi = the_gui.soan(bo_nao, t, sua) if dong_y and sua and t["trang_thai"] in ("cho", "cho_muon") else None
+    bo_hoi = xin_trang.cho_ca_trang if ca_trang else quyen.bo_hoi
     doi, kq = _the_cho.get(ma), "dong_y" if dong_y else "khong"
     if doi and not doi.done():
         if moi:
             the_gui.ghi(bo_nao, nguoi, t, moi)
+        ra = {"luon": bo_hoi(bo_nao, nguoi, t)} if luon else {}
         doi.set_result(kq)
-        return {"luon": quyen.bo_hoi(bo_nao, nguoi, t)} if luon else {}
+        return ra
     if dong_y and (cam := quyen.chan_the(bo_nao, nguoi, t)):  # vừa mất quyền dùng ứng dụng đó, hay ứng dụng vừa về Chỉ xem
         raise Loi(cam, "Nhờ Chủ hay Quản lý đổi ở trang Ứng dụng rồi bấm lại.", 403)
     if dong_y:  # việc của thẻ làm tiếp trong đúng bản đã hỏi, và người bấm thấy nó
@@ -865,9 +873,10 @@ async def bam(bo_nao: str, nguoi: dict, ma: str, dong_y: bool, tg: dict | None =
     if not dong_y:
         await gan_harness.tu_choi_muon(thu_muc.nha(bo_nao), t)
         return {}
+    ra = {"luon": bo_hoi(bo_nao, nguoi, t)} if luon else {}
     if t["cong_cu"] == dong_co.THE_DOI_MODEL:  # việc đang đợi tự thấy thẻ này đã bấm
         return {}
-    return {"tin_zero": await _chay_the(bo_nao, nguoi, t, tg), **({"luon": quyen.bo_hoi(bo_nao, nguoi, t)} if luon else {})}
+    return {"tin_zero": await _chay_the(bo_nao, nguoi, t, tg), **ra}
 
 
 async def _chay_the(bo_nao: str, nguoi: dict, t: dict, tg: dict | None = None, theo: str = "", bo: str = "") -> dict:

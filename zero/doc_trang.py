@@ -5,6 +5,7 @@ import asyncio
 import copy
 import json
 import re
+from collections.abc import Callable
 from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
 
@@ -53,11 +54,19 @@ async def _tai(may: httpx.AsyncClient, url: str) -> str:
     return chu
 
 
+class SangNoiKhac(Exception):
+    """Trang chuyển hướng ra ngoài nơi người đã cho đọc. Chưa gọi tới địa chỉ mới."""
+
+    def __init__(self, url: str):
+        super().__init__(url)
+        self.url = url
+
+
 async def _duoc_doc(may: httpx.AsyncClient, url: str) -> None:
     goc = urlsplit(url)
     try:
         r = await may.get(f"{goc.scheme}://{goc.netloc}/robots.txt")
-    except httpx.HTTPError:
+    except (httpx.HTTPError, SangNoiKhac):
         return  # trang có mở được hay không thì lời gọi sau nói
     if r.status_code == 200 and "html" not in r.headers.get("content-type", ""):
         luat = RobotFileParser()
@@ -66,11 +75,14 @@ async def _duoc_doc(may: httpx.AsyncClient, url: str) -> None:
             raise Loi("Trang này dặn máy không được tự đọc (robots.txt), nên Zero không canh.", "Chọn trang khác có cùng thông tin.")
 
 
-async def tai(url: str, js: bool = False) -> str:
-    """HTML của trang. `js`: mở bằng trình duyệt ẩn cho trang tự dựng nội dung."""
+async def tai(url: str, js: bool = False, trong: Callable[[str], bool] | None = None) -> str:
+    """HTML của trang. `js`: mở bằng trình duyệt ẩn cho trang tự dựng nội dung. `trong`: chỉ đi theo chuyển hướng tới địa chỉ mà hàm này cho, ra ngoài thì ném `SangNoiKhac`."""
     if not re.match(r"https?://[^\s/]+", url):
         raise Loi("Địa chỉ trang phải bắt đầu bằng http:// hoặc https://.")
-    async with goi_web.khach(headers=DAU, follow_redirects=True, timeout=25) as may:
+    async def xem(yc: httpx.Request) -> None:
+        if trong and yc.url.path != "/robots.txt" and not trong(str(yc.url)):
+            raise SangNoiKhac(str(yc.url))
+    async with goi_web.khach(headers=DAU, follow_redirects=True, timeout=25, event_hooks={"request": [xem]}) as may:
         await _duoc_doc(may, url)
         return await _tai_js(url) if js else await _tai(may, url)
 

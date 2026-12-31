@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from starlette.exceptions import HTTPException
 
-from . import bao, dong_co, hoi_thoai, ket_noi, kho, khoi_dong, luot, nguoi, nhat_ky, telegram, tg_bot, theo_lich, trang_tinh, trang_zero
+from . import ban_goc, bao, dong_co, hoi_thoai, ket_noi, kho, khoi_dong, luot, nguoi, nhat_ky, telegram, tg_bot, theo_lich, trang_tinh, trang_zero
 from . import mang
 from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, quan, tu_may_nay, tuy
 from .loi import Loi
@@ -437,6 +437,8 @@ for _, r in mang.gop("router"):
 def truoc_buoc(chia: str, d: dict = Body()):
     """Claude Code gọi vào đây ngay trước khi ghi tệp hay chạy lệnh máy, và đợi trả lời rồi mới làm."""
     if l := luot.theo_chia(chia):
+        if cam := ban_goc.cam_ma(l, d.get("tool_name", ""), d.get("tool_input") or {}):
+            return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": cam}}
         mang.truoc_buoc(l, d.get("tool_name", ""), d.get("tool_input") or {})
     return {}
 

@@ -225,6 +225,9 @@
 .the-dau svg { flex: none; margin-top: 2px; color: var(--nhan); }
 .the-dau strong { font-size: var(--fs-16); font-weight: var(--fw-500); color: var(--chu); }
 .the-hoi :is(.tham-so, .the-noi) { padding: var(--space-10) var(--space-14); background: var(--mat-re); border-radius: var(--bo-10); }
+.the-tep-doi { margin: 0; padding: var(--space-10) var(--space-14); list-style: none; display: grid; gap: var(--space-10); max-height: 320px; overflow-y: auto; background: var(--mat-re); border-radius: var(--bo-10); line-height: 1.5; overflow-wrap: anywhere; }
+.the-tep-doi strong { font-weight: var(--fw-600); }
+.the-tep-doi span { display: block; }
 .loi-gui { display: flex; flex-direction: column; gap: var(--space-12); }
 .loi-gui .o > label { font-size: var(--fs-13); color: var(--text2); }
 .loi-gui textarea { field-sizing: content; resize: none; overflow: hidden; line-height: 1.5; }

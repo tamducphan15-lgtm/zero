@@ -3,7 +3,7 @@ import asyncio
 import threading
 from pathlib import Path
 
-from . import cho_de, chu_nha, giu_nha, kho, nhat_ky, phep
+from . import cho_de, chu_nha, giu_nha, kho, nhat_ky, phep, suc_canh
 from .loi import Loi
 
 
@@ -37,6 +37,11 @@ def tach_biet(ts: dict) -> tuple[dict, list[str]]:
 CANH = "[Lớp canh của Zero, không phải lời người dùng]"
 
 
+def _dang_hong(l) -> str:
+    cau = suc_canh.cau_hong(l.nha)
+    return f"{cau[0].upper()}{cau[1:]}."
+
+
 def mo_luot(l, cau: str) -> str:
     """Đầu một lượt có người nhờ: ghi sổ, trả về điều model cần biết thêm."""
     from .mang import thu_muc  # mảng nạp sau
@@ -47,8 +52,9 @@ def mo_luot(l, cau: str) -> str:
     l.vua_mo_phien = not cua(l).da_mo(phien(l))
     try:
         chu = cua(l).mo_luot(phien(l), cau, l.nguoi["ten"])
+        chu = "\n\n".join(filter(None, [suc_canh.ke_chay_lai(phien(l)), chu]))
     except Loi:
-        chu = chu_nha.HONG[0].upper() + chu_nha.HONG[1:]
+        chu = _dang_hong(l)
     return f"{CANH}\n{chu}\n\n" if chu else ""
 
 
@@ -59,7 +65,7 @@ def dau_phien(l) -> str:
     try:
         return f"{CANH}\n{cua(l).mo_phien(phien(l), ke_lai=True)}\n\n"
     except Loi:
-        return f"{CANH}\n{chu_nha.HONG[0].upper()}{chu_nha.HONG[1:]}\n\n"
+        return f"{CANH}\n{_dang_hong(l)}\n\n"
 
 
 def khep(l, tra_loi: str, lan_hai: bool) -> str:

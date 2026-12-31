@@ -15,10 +15,13 @@ const SAP_DAY = 20 * 1024 ** 3; // ổ còn ít hơn chừng này chỗ trống 
 const sapDay = (d) => d.con < SAP_DAY && d.con / d.tong < 0.1;
 // Một câu kết luận trước, số sau: máy có gì phải lo không
 function ketLuan(r) {
-  const lo = [...r.dia.filter(sapDay).map((d) => `Ổ ${d.o.replace(":", "")} sắp đầy, còn ${co(d.con)}.`), r.ram.dung / r.ram.tong >= 0.9 && "Bộ nhớ gần hết, Zero có thể chậm.", r.cpu >= 90 && "Máy đang bận hết sức nên Zero trả lời chậm hơn."].filter(Boolean);
+  const lo = [r.canh?.hong && "Lớp canh đang hỏng nên Zero chưa gửi gì ra ngoài.", ...r.dia.filter(sapDay).map((d) => `Ổ ${d.o.replace(":", "")} sắp đầy, còn ${co(d.con)}.`), r.ram.dung / r.ram.tong >= 0.9 && "Bộ nhớ gần hết, Zero có thể chậm.", r.cpu >= 90 && "Máy đang bận hết sức nên Zero trả lời chậm hơn."].filter(Boolean);
   return lo.length ? lo.join(" ") : "Máy đang khoẻ, không có gì phải lo.";
 }
 
+// Lớp canh giữ cửa gửi ra ngoài: đang chạy hay đang hỏng, từ lúc nào, vì sao
+const veCanh = (c) => c && h("section", { class: "the-kinh khoi", "aria-label": "Lớp canh" }, h("h2", {}, "Lớp canh"), h("p", {}, c.hong ? `Lớp canh đang hỏng từ ${ngayGio(c.tu * 1000)}: ${c.ly_do}.` : "Lớp canh đang chạy tốt."),
+  h("p", { class: "nho" }, c.hong ? "Trong lúc này Zero không gửi gì ra ngoài. Zero đang tự thử lại, chạy lại thì báo ở chuông. Quá mười phút chưa được thì tắt Zero rồi mở lại." : "Phần này soát mọi thứ trước khi Zero gửi ra ngoài."));
 // Số lần trước, nhớ trong máy người xem: mở trang là bày ngay kèm giờ đo, đo xong thì thay tại chỗ. Không giữ dòng lệnh hay đường dẫn, và nút nào làm việc trên số cũ thì khoá
 const KHOA = () => "zero.may-nay." + phien.toi?.nguoi.ma, docNho = () => { try { return JSON.parse(localStorage.getItem(KHOA())) || {}; } catch { return {}; } };
 const nho = (them) => { try { localStorage.setItem(KHOA(), JSON.stringify({ ...docNho(), ...them })); } catch { /* hết chỗ thì lần sau đợi như lần đầu */ } };
@@ -42,7 +45,7 @@ async function ve(goc) {
     than.replaceChildren(h("section", { class: "the-kinh khoi tren-giay", "aria-label": "Sức khoẻ" }, h("h2", { class: "mn2-ket" }, ketLuan(r)), cacSo([...[...lon].sort((a, b) => sapDay(b) - sapDay(a)).map(oDia), oKhac,
       { ten: "Bộ nhớ", so: bn((r.ram.dung / r.ram.tong) * 100), dv: "đang dùng", canh: r.ram.dung / r.ram.tong >= 0.9, them: thanh("Bộ nhớ", (r.ram.dung / r.ram.tong) * 100), giai: `${co(r.ram.dung)} trên ${co(r.ram.tong)}, riêng Zero ${co(r.zero.ram)}.` },
       { ten: "Bộ xử lý", so: bn(r.cpu), dv: "đang dùng", canh: r.cpu >= 90, them: thanh("Bộ xử lý", r.cpu), giai: "Cao một lúc là thường." }]), h("p", { class: "nho" }, luc ? `Số đo lúc ${ngayGio(luc)}, đang đo lại.` : `Máy mở đã ${lau(Date.now() / 1000 - r.bat_may)}, Zero mở đã ${lau(Date.now() / 1000 - r.zero.tu)}.`)),
-    h("section", { class: "the-kinh khoi", "aria-label": "Chương trình" }, h("h2", {}, "Zero đang mở"), r.zero.con.length ? h("ul", { class: "mn2-ds" }, r.zero.con.map((c) => h("li", {}, h("div", {}, h("strong", {}, c.ten), h("p", { class: "nho" }, [c.viec, `mở đã ${lau(c.lau)}`].filter(Boolean).join(" · "))), h("span", { class: "cl-dem" }, co(c.ram)))))
+    veCanh(r.canh), h("section", { class: "the-kinh khoi", "aria-label": "Chương trình" }, h("h2", {}, "Zero đang mở"), r.zero.con.length ? h("ul", { class: "mn2-ds" }, r.zero.con.map((c) => h("li", {}, h("div", {}, h("strong", {}, c.ten), h("p", { class: "nho" }, [c.viec, `mở đã ${lau(c.lau)}`].filter(Boolean).join(" · "))), h("span", { class: "cl-dem" }, co(c.ram)))))
       : h("p", {}, "Không có chương trình nào ngoài chính Zero.")), conSot(r.con_sot));
     if (!oTat.firstChild || oTat.dataset.cu) oTat.replaceChildren(h("h2", {}, "Tắt Zero"), h("p", {}, `Zero chạy ngầm từ ${ngayGio(r.zero.tu)}. Đóng trình duyệt thì Zero vẫn chạy${r.tu_mo_lai ? ", bị tắt ngang thì tự mở lại" : ""}.`), h("div", { class: "hang" }, nut("Tắt Zero", hoiTat, { kieu: "nut-nguy" })));
     luc ? oTat.dataset.cu = "1" : delete oTat.dataset.cu;

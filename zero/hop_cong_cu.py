@@ -18,7 +18,7 @@ from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from starlette.responses import Response
 
-from . import cong_ung_dung, dong_co, kho, mang, may as he_may, mcp_zero, nhat_ky, quyen, vong
+from . import ban_goc, cong_ung_dung, dong_co, kho, mang, may as he_may, mcp_zero, nhat_ky, quyen, vong
 from .loi import Loi
 from .nguoi import co_may
 
@@ -125,6 +125,8 @@ class Hop:
             return await mcp_zero.goi(self.l, ten.removeprefix("mcp__zero__"), a)
         if ten in ("Glob", "Grep"):
             a = {**a, "path": a.get("path") or "."}
+        if self.l and (cam := ban_goc.cam_ma(self.l, ten, a)):
+            raise Loi(cam)
         if ten in self.app or ten == "Bash" or not self.la_chu or quyen.muc(self.l) == "doc":  # Chủ đọc, ghi tệp thì khỏi hỏi, y như Claude Code đang chạy
             ly_do, a = await quyen.xin_cua(self.l, ten, a, ma)
             if ly_do:

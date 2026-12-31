@@ -124,7 +124,7 @@ TRANG = {
     },
     "may-nay": {
         "ten": "Máy này", "chi_chu": True, "ta": "Máy chạy Zero còn khoẻ không: ổ đĩa, bộ nhớ, chương trình đang mở, tệp tạm.",
-        "cach": ["Đọc dòng đầu tiên: máy khoẻ hay có gì phải lo.", "Có nút dọn thì bấm, Zero chỉ dọn tệp tạm của mình.", "Muốn nghỉ hẳn thì bấm **Tắt Zero**. Lúc tắt không việc nào chạy."],
+        "cach": ["Đọc dòng đầu tiên: máy khoẻ hay có gì phải lo. Mục Lớp canh cho biết Zero có đang gửi ra ngoài được không.", "Có nút dọn thì bấm, Zero chỉ dọn tệp tạm của mình.", "Muốn nghỉ hẳn thì bấm **Tắt Zero**. Lúc tắt không việc nào chạy."],
         "vi_du": "Máy chạy chậm, xem ổ đĩa còn trống không.",
         "nut": {"Tắt Zero": "tắt hẳn, mọi việc đặt giờ dừng theo"},
     },
@@ -135,11 +135,11 @@ TRANG = {
         "nut": {"Ứng dụng": "nối email, lịch, phần mềm bán hàng", "Quy định": "điều đã dặn Zero", "Giao diện và báo tin": "màu, cỡ chữ, cách báo tin", "Tài khoản": "ai được dùng Zero này"},
     },
     "cai-dat": {
-        "ten": "Giao diện và báo tin", "the": "Giao diện", "ta": "Màu sắc, cỡ chữ, linh vật và cách Zero báo tin.",
+        "ten": "Giao diện và báo tin", "the": "Giao diện", "ta": "Màu sắc, cỡ chữ, linh vật, cách Zero báo tin, và khi nào Zero hỏi trước.",
         "cach": ["Chữ nhỏ quá thì chọn **Lớn** hay **Rất lớn**.", "Chọn **Sáng** hoặc **Tối** cho đỡ mỏi mắt.", "Muốn điện thoại reo khi có tin thì bật Thông báo đẩy ở dưới."],
         "vi_du": "Nhắn Zero: cho chữ to lên. Zero đổi luôn.",
-        "nut": {"Sáng": "nền sáng", "Tối": "nền tối", "Lớn": "chữ lớn", "Rất lớn": "chữ rất lớn", "Tên trợ lý": "đặt tên khác cho Zero"},
-        "nut_khi": {"Mở thư mục": "xem tài liệu của các trợ lý ngay trên máy, chỉ Chủ thấy", "Đổi chỗ": "để tài liệu ở ổ hay thư mục khác, chỉ Chủ thấy", "Dời ra đây": "đưa tài liệu đang nằm sâu trong máy ra chỗ dễ thấy", "Chỉ lại": "thư mục vừa dời đi chỗ khác, chỉ cho Zero chỗ mới", "Lấy lại": "thư mục đã bị xoá, Zero dựng lại từ lần làm việc cuối"},
+        "nut": {"Sáng": "nền sáng", "Tối": "nền tối", "Lớn": "chữ lớn", "Rất lớn": "chữ rất lớn", "Tên trợ lý": "đặt tên khác cho Zero", "Hỏi trước khi đổi tài liệu gốc": "Zero hỏi rồi mới sửa, xoá, dời tệp anh chị đưa"},
+        "nut_khi": {"Mở thư mục": "xem tài liệu của các trợ lý ngay trên máy, chỉ Chủ thấy", "Đổi chỗ": "để tài liệu ở ổ hay thư mục khác, chỉ Chủ thấy", "Dời ra đây": "đưa tài liệu đang nằm sâu trong máy ra chỗ dễ thấy", "Chỉ lại": "thư mục vừa dời đi chỗ khác, chỉ cho Zero chỗ mới", "Lấy lại": "thư mục đã bị xoá, Zero dựng lại từ lần làm việc cuối", "Thu lại": "thôi cho Zero đọc một trang web mà không hỏi"},
     },
     "giong-noi": {
         "ten": "Giọng nói", "ta": "Giọng Zero dùng để đọc và để nghe anh chị nói.",

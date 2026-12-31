@@ -20,7 +20,7 @@ export const huyNac = (k) => h("span", { class: "huy huy-nac" }, tenNac(k));
 // Việc mà nấc này vốn hỏi nhưng đã được cho làm luôn, từng cái một, để thấy là việc nào và lấy lại được
 export const boHoi = (k, hoiLai) => h("div", { class: "ud-bo-hoi" }, daBo(k).length > 0 && [h("p", {}, "Việc đã bỏ hỏi"), h("ul", { class: "ds-gan" }, daBo(k).map((c) => h("li", {}, h("div", { title: c.ten }, c.viec), nut("Hỏi lại", () => hoiLai(c), { kieu: "nut-chu", "aria-label": "Hỏi lại: " + c.viec }))))]);
 // Vừa bấm "Luôn đồng ý việc này" ở một thẻ
-export const baoLuon = (x) => bao(`Từ giờ Zero tự làm việc "${x.viec}" trong ${x.ung_dung}. Đổi lại ở Ứng dụng.`, { hoanTac: async () => { await goi("PATCH", `/ket-noi/${x.ma}/cong-cu/${encodeURIComponent(x.cong_cu)}`, { hoi_truoc: true }); } });
+export const baoLuon = (x) => x.trang ? bao(`Zero đọc được mọi trang của ${x.trang.map((t) => t.noi).join(", ")} trong cuộc này.`, { hoanTac: () => Promise.all(x.trang.map((t) => goi("DELETE", "/an-toan/trang/" + t.ma))) }) : bao(`Từ giờ Zero tự làm việc "${x.viec}" trong ${x.ung_dung}. Đổi lại ở Ứng dụng.`, { hoanTac: async () => { await goi("PATCH", `/ket-noi/${x.ma}/cong-cu/${encodeURIComponent(x.cong_cu)}`, { hoi_truoc: true }); } });
 export const loiDaNoi = (k) => (k.muc === "hoi" ? `Đã nối ${k.ten}, đang ở mức Đề xuất: tạo, sửa, gửi thì Zero hỏi ${anh()} đã.` : `Đã nối ${k.ten}. Dùng được ngay trong Trò chuyện.`);
 
 const chon = (nhan, ten, ds, dang, doi) => h("div", { class: "chon-tong", role: "radiogroup", "aria-label": nhan }, ds.map(([ma, chu]) => h("label", {}, h("input", { type: "radio", name: ten, value: ma, checked: ma === dang, onchange: () => doi(ma) }), h("span", {}, chu))));

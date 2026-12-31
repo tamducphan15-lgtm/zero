@@ -46,7 +46,7 @@ def ghi_bang(goc: Path, duong: Path, viec: list[dict]) -> str:
     moi = not duong.exists()
     b = _Ban(None if moi else duong)
     vung = [b.lam(v) for v in viec]
-    _thay_tep(duong, b.dong_goi())
+    thay_tep(duong, b.dong_goi())
     vua_ghi[str(duong)] = duong.stat().st_mtime_ns, list(dict.fromkeys(v[0] for v in vung))
     t = doc_vp.Tep(duong)
     ra = [f"Đã {'tạo' if moi else 'sửa'} {ten}. Đọc lại từ đĩa:", *doc_vp.so_luoc(t)[1:]]
@@ -66,7 +66,7 @@ def ghi_bang(goc: Path, duong: Path, viec: list[dict]) -> str:
     return "\n".join(ra)
 
 
-def _thay_tep(duong: Path, tho: bytes) -> None:
+def thay_tep(duong: Path, tho: bytes) -> None:
     """Ghi ra tệp tạm rồi đổi tên, nên hỏng giữa chừng thì tệp cũ còn nguyên."""
     duong.parent.mkdir(parents=True, exist_ok=True)
     so, tam = tempfile.mkstemp(dir=duong.parent, suffix=".tam")
@@ -445,7 +445,7 @@ def ghi_van_ban(goc: Path, duong: Path, noi_dung: str, che_do: str = "moi") -> s
     _markdown(tl, noi_dung)
     tam = io.BytesIO()
     tl.save(tam)
-    _thay_tep(duong, tam.getvalue())
+    thay_tep(duong, tam.getvalue())
     dong = doc_vp.doc_docx(duong)
     bang = sum(d.startswith("|---") for d in dong)
     dau = dong if len(dong) <= 40 else [*dong[:20], f"… ({len(dong) - 35} đoạn ở giữa) …", *dong[-15:]]

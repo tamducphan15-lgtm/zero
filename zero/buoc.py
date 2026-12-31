@@ -5,7 +5,7 @@ _LENH_GHI = re.compile(r"(?<![0-9&])>{1,2}\s*(?!&|/dev/null|nul\b)|\b(?:mv|cp|rm
                        r"\.(?:save|savefig|to_\w+|write\w*|unlink|rename|mkdir)\(|open\([^)]*['\"][wax]b?\+?['\"]", re.I)
 _BAO_LOI = re.compile(r"^\W*(?:error|lỗi|failed|failure|[45]\d\d [A-Z]\w+)\b|\"(?:ok|success|delivered|sent)\"\s*:\s*false|\"error\"\s*:\s*[\"{]\s*[^\s\"}]", re.I)
 _LOI_TAM = re.compile(r"time ?out|timed out|quá (?:hạn|lâu)|\b(?:429|500|502|503|504)\b|rate limit|temporar|econn|connection", re.I)
-FILE_TOOL = {"Write", "Edit", "NotebookEdit"} | {f"mcp__zero__{t}" for t in ("write_file", "edit_file", "edit_sheet", "write_doc", "move_file", "delete_file")}
+FILE_TOOL = {"Write", "Edit", "NotebookEdit"} | {f"mcp__zero__{t}" for t in ("write_file", "edit_file", "edit_sheet", "write_doc", "move_file", "copy_file", "change_originals", "delete_file")}
 
 
 def hong(b: dict) -> bool:

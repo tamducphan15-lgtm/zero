@@ -11,7 +11,7 @@ from pathlib import Path
 import psutil
 from fastapi import APIRouter, Depends
 
-from .. import bao, cua_so_lenh, kho, khoi_dong, luot, may as he_may, nguoi, nhat_ky
+from .. import bao, cua_so_lenh, kho, khoi_dong, luot, may as he_may, nguoi, nhat_ky, suc_canh
 from ..duong import can, chi_chu
 from . import ma_nguon
 
@@ -160,7 +160,7 @@ async def chay_nen() -> None:
 
 @router.get("/api/may-nay")
 def xem(n: dict = Depends(chi_chu)):
-    return {**suc_khoe(), "con_sot": con_sot(), "tu_mo_lai": bool(os.environ.get("ZERO_CMD"))}
+    return {**suc_khoe(), "con_sot": con_sot(), "canh": suc_canh.xem(), "tu_mo_lai": bool(os.environ.get("ZERO_CMD"))}
 
 
 @router.post("/api/may-nay/dung")

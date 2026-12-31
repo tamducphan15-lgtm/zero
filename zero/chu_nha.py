@@ -11,12 +11,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Literal, NamedTuple
 
-from . import giu_nha, kho_git, may, nhat_ky, phep
+from . import giu_nha, kho_git, may, phep, suc_canh
 from .loi import Loi
 
 CHO = 60  # giây: lần chụp đầu của một thư mục vài nghìn tệp mất chừng mười giây
-HONG = "lớp canh của Zero đang hỏng nên không gửi hay đổi gì ở ngoài. Nói đúng như vậy, để sẵn nội dung cho người dùng"
-
 
 KHOA = re.compile(r"\s*\[kh(?:oá|óa):[^\]]*\]", re.I)  # phần khoá trong một dòng quy định, máy đọc chứ người không cần đọc
 KHACH = "mcp__khach__send_message"  # tên việc trong sổ của mọi tin trả lời khách
@@ -43,10 +41,11 @@ class ChuNha:
             r = subprocess.run([sys.executable, "-B", str(self.nha / "canh-giu" / "canh.py")], input=json.dumps(d, ensure_ascii=False).encode("utf-8", "replace"), capture_output=True,
                                timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)
         except (OSError, subprocess.TimeoutExpired) as e:
-            nhat_ky.log.error("Lớp canh không chạy được ở %s: %r", su_kien, e)
+            suc_canh.ghi_hong(self.nha, su_kien, "chương trình canh trả lời quá lâu, máy có thể đang bận" if isinstance(e, subprocess.TimeoutExpired) else suc_canh.ly_do(repr(e)), repr(e)[:500], phien)
             raise Loi("Lớp canh của Zero không chạy được.", "Mở lại Zero.", 503) from e
         if r.returncode:
-            nhat_ky.log.error("Lớp canh hỏng ở %s: %s", su_kien, r.stderr.decode("utf-8", "replace")[-2000:])
+            loi = r.stderr.decode("utf-8", "replace")[-2000:]
+            suc_canh.ghi_hong(self.nha, su_kien, suc_canh.ly_do(loi), loi, phien)
             raise Loi("Lớp canh của Zero đang hỏng.", "Mở lại Zero để nó tự sửa.", 503)
         return r.stdout.decode("utf-8", "replace").strip()
 
@@ -59,14 +58,27 @@ class ChuNha:
     def _hoi_cong(self, ma: str, chung: dict, vao: dict) -> Quyet:
         try:
             giu_nha.can_nguyen(self.nha)
+        except Loi as e:
+            suc_canh.ghi_hong(self.nha, "soát sổ", "sổ đã gửi đang hỏng hoặc đang bị chương trình khác giữ", e.loi, chung["phien"])
+            return Quyet("chan", suc_canh.cau_hong(self.nha))
+        try:
             ra = self.bao("PreToolUse", **chung, tool_use_id=ma, tool_input=vao)
         except Loi:
-            return Quyet("chan", HONG)
+            return Quyet("chan", suc_canh.cau_hong(self.nha))
         try:
             tra = json.loads(ra)["hookSpecificOutput"]
-            return Quyet({"allow": "cho", "deny": "chan", "ask": "hoi"}[tra["permissionDecision"]], tra.get("permissionDecisionReason", ""))
+            q = Quyet({"allow": "cho", "deny": "chan", "ask": "hoi"}[tra["permissionDecision"]], tra.get("permissionDecisionReason", ""))
+            suc_canh.ghi_tot(self.nha)
+            return q
         except (ValueError, KeyError, TypeError):  # tệp canh rỗng hay lạ. Chỉ công cụ mở trang web thì lớp canh im thật, để nơi gọi tự hỏi
-            return Quyet("hoi") if not ra and re.search(r"fetch|url|web|brows", chung["tool_name"].split("__")[-1].lower()) else Quyet("chan", HONG)
+            if not ra and re.search(r"fetch|url|web|brows", chung["tool_name"].split("__")[-1].lower()):
+                return Quyet("hoi")
+            suc_canh.ghi_hong(self.nha, "PreToolUse", "chương trình canh không trả lời", ra[:300] or "(trống)", chung["phien"])
+            return Quyet("chan", suc_canh.cau_hong(self.nha))
+
+    def thu_cong(self) -> bool:
+        """Hỏi cổng một câu mà nó luôn trả lời. Đúng là cổng đang chạy."""
+        return self._hoi_cong("thu-cong", {"phien": "", "tool_name": "mcp__zero__read"}, {}).kieu == "cho"
 
     def xin(self, phien: str, luot: str, ma: str, cong_cu: str, vao: dict, *, kenh: str, ung_dung: Muc = "de_xuat", muc_cua: Callable[[str], Muc | None] = lambda k: None,
             luon_hoi: bool = False, nhac: str = "", phu: str = "", ai: str = "", lan: str = "", nen_biet=()) -> Quyet:
@@ -95,7 +107,7 @@ class ChuNha:
         try:
             ra = self.bao("PreToolUse", phien, tool_name=cong_cu, tool_use_id="quy-dinh", tool_input=vao)
         except Loi:
-            return Quyet("chan", HONG)
+            return Quyet("chan", suc_canh.cau_hong(self.nha))
         if not ra:  # im là được, nhưng tệp canh rỗng cũng im: hỏi thêm một câu mà nó luôn trả lời
             return self._hoi_cong("quy-dinh", {"phien": phien, "tool_name": "mcp__zero__read"}, {})
         tra = json.loads(ra)["hookSpecificOutput"]
@@ -111,7 +123,7 @@ class ChuNha:
             return Quyet("chan", "thẻ này đã được trả lời rồi, hoặc không còn trong sổ")
         chung = {k: v for k, v in cu.items() if k != "vao"}
         if (q := self._hoi_cong(ma, {**chung, "da_bam": True}, vao := cu["vao"] if vao is None else vao)).kieu != "cho":
-            return Quyet("chan", q.ly or HONG)
+            return Quyet("chan", q.ly or suc_canh.cau_hong(self.nha))
         self._cho[ma] = {**chung, "vao": vao}
         giu_nha.chep(self.nha, chi_so=True)  # sổ mất đúng lúc thư đang đi thì vẫn biết là đã xin gửi
         return q
@@ -150,7 +162,7 @@ class ChuNha:
         """Điều model cần biết khi chưa nhớ gì: giờ, các mảng việc, nguồn, cách làm riêng, sổ. `ke_lai`: vẫn cuộc cũ, nhưng máy trả lời không giữ phiên nên phải nghe lại."""
         ra = self.bao("SessionStart", phien, ke_lai=ke_lai)
         if "Bây giờ là" not in ra:
-            nhat_ky.log.error("Lớp canh mở phiên mà không nói gì: %s", ra[:300])
+            suc_canh.ghi_hong(self.nha, "SessionStart", "chương trình canh không trả lời", ra[:300] or "(trống)", phien)
             raise Loi("Lớp canh của Zero đang hỏng.", "Mở lại Zero để nó tự sửa.", 503)
         self._da_mo.add(phien)
         return ra

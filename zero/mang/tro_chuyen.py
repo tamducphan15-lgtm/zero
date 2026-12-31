@@ -95,7 +95,7 @@ def _xoa(con, *cuoc: str) -> None:
     tin = "(SELECT ma FROM tin WHERE hoi_thoai=?)"
     for m in cuoc:
         for lenh in (f"DELETE FROM tin_dau WHERE tin IN {tin}", f"DELETE FROM ban WHERE tin IN {tin}", "DELETE FROM viec_dai WHERE hoi_thoai=?", "DELETE FROM the WHERE hoi_thoai=?", "DELETE FROM bao WHERE hoi_thoai=?", "UPDATE viec SET hoi_thoai='' WHERE hoi_thoai=?",
-                     "DELETE FROM phong_con WHERE con=?", "DELETE FROM cuoc WHERE ma=?", "DELETE FROM cuoc_cua WHERE cuoc=?", "DELETE FROM tin WHERE hoi_thoai=?", "DELETE FROM ban_cat WHERE ma=?", "DELETE FROM hoi_thoai WHERE ma=?"):
+                     "DELETE FROM phong_con WHERE con=?", "DELETE FROM cuoc WHERE ma=?", "DELETE FROM cuoc_cua WHERE cuoc=?", "DELETE FROM at_trang WHERE hoi_thoai=?", "DELETE FROM tin WHERE hoi_thoai=?", "DELETE FROM ban_cat WHERE ma=?", "DELETE FROM hoi_thoai WHERE ma=?"):
             con.execute(lenh, (m,))
 
 

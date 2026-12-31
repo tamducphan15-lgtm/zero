@@ -162,13 +162,13 @@ def lien_ket_tep(chu: str) -> list[str]:
     return list(dict.fromkeys(re.sub(r"^file:/+", "", d) for d in dich if not re.match(r"(?!file:)[a-z][a-z0-9+.-]+:", d, re.I)))
 
 
-_TEN_O = {"command": "Lệnh", "description": "Mô tả", "file_path": "Tệp", "noi_dung": "Nội dung", "to": "Gửi cho", "subject": "Tiêu đề", "body": "Nội dung", "content": "Nội dung",
+_TEN_O = {"thay_doi": "Thay đổi", "url": "Địa chỉ", "urls": "Các địa chỉ", "command": "Lệnh", "description": "Mô tả", "file_path": "Tệp", "noi_dung": "Nội dung", "to": "Gửi cho", "subject": "Tiêu đề", "body": "Nội dung", "content": "Nội dung",
           "message": "Nội dung", "text": "Nội dung", "cc": "Đồng gửi", "attachments": "Tệp kèm", "attachment": "Tệp kèm", "files": "Tệp kèm"}
 
 
 def _gia_o(k: str, v) -> str:
     if isinstance(v, list) and v and all(isinstance(x, str) for x in v):
-        return ", ".join(x.replace("\\", "/").rsplit("/", 1)[-1] if _TEN_O.get(k) == "Tệp kèm" else x for x in v)
+        return "\n".join(v) if k == "urls" else ", ".join(x.replace("\\", "/").rsplit("/", 1)[-1] if _TEN_O.get(k) == "Tệp kèm" else x for x in v)
     return v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, indent=2)
 
 

@@ -34,7 +34,7 @@ export const TEN_O = {
   luc: "Lúc", sau_phut: "Sau mấy phút", gio: "Giờ", thu: "Thứ", ngay: "Ngày", phut: "Mỗi mấy phút", khi: "Khi", quyen: "Mức quyền", ung_dung: "Ứng dụng", gui_cho: "Gửi cho", qua_telegram: "Báo qua Telegram", mau: "Câu mẫu", bat: "Đang bật", bo_nao: "Trợ lý", mo: "Mở", so_ngay: "Mấy ngày", mat_khau: "Mật khẩu", ban_chup: "Giữ nguyên bản này",
   nguon: "Nguồn", dang_noi: "Đáng nói khi", vi_sao: "Vì sao", khoa: "Dấu riêng", giao: "Lời giao", mo_ta: "Mô tả", vai: "Cách làm việc", nhan: "Nhãn", sua: "Sửa", tong: "Tông màu", co: "Cỡ chữ", tieng: "Âm thanh", mui_gio: "Múi giờ", tien: "Tiền", lv: "Linh vật", nen_biet_truoc_khi_gui: "Nên biết trước khi gửi", nghe: "Công việc", lv_loai: "Zero là con gì", lv_mau: "Màu của Zero", lv_deo: "Zero đeo gì", lv_mon: "Món ở cạnh", lv_vo: "Vỏ trứng", lv_tinh: "Tính nết", tim: "Tìm", loc: "Lọc", chu: "Nội dung",
   nhom: "Nhóm", duong: "Tệp", ca_thu: "Câu thử", cau: "Câu", dat_la: "Thế nào là đúng", tu_de_nghi: "Zero tự đề nghị", lua_chon: "Lựa chọn", loai: "Loại", giay: "Số giây", buoc: "Bước", can_co: "Cần có", cung: "Làm cùng lúc", xem: "Xem gì", mon: "Món", goi_khac: "Tên gọi khác", ma_ud: "Mã ở ứng dụng", them_tai_khoan: "Thêm tài khoản", ma_nguon: "Mã nguồn", tham_so: "Thông tin đưa vào",
-  phai_co: "Phải có", lam: "Làm gì", ten_moi: "Tên mới", nhac_truoc: "Nhắc trước mấy phút", lap: "Lặp lại", thang: "Tháng", sao: "Quan trọng", ghi_chu: "Ghi chú", nghi: "Ngày nghỉ", y: "Ý", trich: "Trích", trai_voi: "Trái với", ten_goi_khac: "Tên khác", lien_quan: "Liên quan", trang_moi: "Trang mới" };
+  thay_doi: "Thay đổi", urls: "Các địa chỉ", phai_co: "Phải có", lam: "Làm gì", ten_moi: "Tên mới", nhac_truoc: "Nhắc trước mấy phút", lap: "Lặp lại", thang: "Tháng", sao: "Quan trọng", ghi_chu: "Ghi chú", nghi: "Ngày nghỉ", y: "Ý", trich: "Trích", trai_voi: "Trái với", ten_goi_khac: "Tên khác", lien_quan: "Liên quan", trang_moi: "Trang mới" };
 const O_MA = new Set(["command", "pattern", "ma_nguon", "file_path", "path", "notebook_path"]); // chỉ mấy ô này là chữ kiểu máy, còn lại là lời cho người đọc
 const tenO = (k) => TEN_O[k] || k.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 // Con số người ta phải đọc kỹ nhất trước khi bấm Đồng ý: tiền thì có dấu chấm và đơn vị, số khác từ năm chữ số thì có dấu chấm, còn mã và số điện thoại giữ nguyên
@@ -59,7 +59,9 @@ export function veThamSo(o) {
   return h("dl", { class: "tham-so" }, cap.map(([k, v]) => { const s = chuSo(k, v, o), m = veMang(k, v); return [h("dt", {}, tenO(k)), h("dd", { class: s.tien ? "tien" : m ? null : O_MA.has(k) || typeof v === "object" ? "ma-may" : null }, m ?? s.chu ?? (typeof v === "boolean" ? (v ? "Có" : "Không") : chuGiaTri(v)))]; }));
 }
 // Thứ sắp làm, trên thẻ hỏi: chỉ có một ô thì nhãn là thừa
-function veSapLam(o) {
+function veSapLam(o, nhan) {
+  if (o?.thay_doi) return h("ul", { class: "the-tep-doi", tabindex: "0" }, o.thay_doi.split("\n\n").map((x) => { const [dau, ...dong] = x.split("\n"); return h("li", {}, dau !== nhan && h("strong", {}, dau), dong.map((d) => h("span", {}, d))); }));
+  if (Array.isArray(o?.urls)) return h("ul", { class: "the-tep-doi", tabindex: "0" }, o.urls.map((u) => h("li", {}, h("span", {}, u))));
   const cap = o && typeof o === "object" && !Array.isArray(o) ? Object.entries(o) : [];
   return cap.length === 1 && typeof cap[0][1] === "string" && !O_MA.has(cap[0][0]) ? h("p", { class: "the-noi", tabindex: "0" }, cap[0][1]) : veThamSo(o);
 }
@@ -83,6 +85,7 @@ function veBuoc(b, cu, the) {
 const XU_LY = { dong_y: "Đã đồng ý", khong: "Đã từ chối", het_han: "Chưa ai bấm nên Zero chưa làm" };
 
 const xuLy = (t) => (t.gui && t.trang_thai === "dong_y" ? "Đã bấm Gửi" : XU_LY[t.trang_thai]);
+const DOI_GOC = "mcp__zero__change_originals"; // thẻ đổi tài liệu gốc: câu đầu và danh sách đã nói đủ
 const conBam = (t) => t.trang_thai === "cho" || t.trang_thai === "cho_muon";
 
 // Điều phần canh muốn người bấm biết. Dòng đáng lo đứng trên lời sẽ gửi, có dấu; dòng để yên tâm thì nằm dưới hàng nút, không chen giữa người đọc và lá thư
@@ -126,7 +129,7 @@ export function veThe(t, traLoi, { coLuon } = {}) {
     try { await traLoi(dongY && gui ? { ...t, tham_so: gui.sau(), sua: gui.lay() } : t, dongY, luon); quenLoiSua(t.ma); } catch (e) { khoa(false); nutCo.replaceChildren(CO); baoLoi(e); }
   };
   let doc = !gui, toi;
-  const nutCo = nut(doc ? CO : "Xem hết thư", () => (doc ? bam(true)() : toi()), { kieu: "nut-xac-nhan nut-dong-y" }), nutKhong = nut("Không", bam(false)), nutLuon = coLuon && t.luon === "duoc" && laQuanLy() && nut("Luôn đồng ý việc này", bam(true, true), { kieu: "nut-luon" });
+  const nutCo = nut(doc ? CO : "Xem hết thư", () => (doc ? bam(true)() : toi()), { kieu: "nut-xac-nhan nut-dong-y" }), nutKhong = nut("Không", bam(false)), nutLuon = coLuon && t.luon === "duoc" && laQuanLy() && nut("Luôn đồng ý việc này", bam(true, true), { kieu: "nut-luon" }) || coLuon && t.luon === "ca_trang" && nut(`Đọc cả ${t.noi.join(", ")} trong cuộc này`, bam(true, true), { kieu: "nut-luon" });
   const khoa = (k) => { nutCo.disabled = nutKhong.disabled = k; if (nutLuon) nutLuon.disabled = k; gui?.khoa(k); };
   const { lo, yen } = veCanCu(t.can_cu, t.nhan_ai), cuoi = h("span", { class: "the-cuoi", "aria-hidden": "true" }), hang = h("div", { class: "hang the-nut" }, nutCo, nutLuon, nutKhong);
   const the = h("section", { class: "the-hoi", "aria-label": "Zero hỏi trước khi làm", "data-the": t.ma },
@@ -134,7 +137,7 @@ export function veThe(t, traLoi, { coLuon } = {}) {
     t.trang_thai === "cho_muon" && h("p", { class: "the-muon" }, `Chưa làm. Bấm được tới ${ngayGio(+new Date(t.luc) + 864e5)}.`),
     lo,
     ...(t.cong_cu === "Bash" ? [h("p", { class: "nho" }, "Đồng ý là cho làm đúng một lần này."), h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Xem lệnh máy"), veThamSo(t.tham_so))]
-      : gui ? [gui.el, cuoi] : [h("p", { class: "nho" }, "Đồng ý thì Zero làm đúng việc này:"), veSapLam(t.tham_so)]), hang, yen, t.luon === "luon_hoi" && h("p", { class: "nho" }, "Việc này lần nào cũng hỏi."));
+      : gui ? [gui.el, cuoi] : t.cong_cu === DOI_GOC ? [t.tham_so.thay_doi && veSapLam(t.tham_so, t.nhan)] : [h("p", { class: "nho" }, "Đồng ý thì Zero làm đúng việc này:"), veSapLam(t.tham_so)]), hang, yen, t.luon === "luon_hoi" && h("p", { class: "nho" }, "Việc này lần nào cũng hỏi."));
   if (gui) toi = doiDocHet(the, cuoi, hang, () => { doc = true; if (!nutCo.disabled || !gui.du()) nutCo.replaceChildren(CO); });
   return the;
 }
@@ -310,7 +313,7 @@ export function taoTinZero(tin, the, viec, truoc = null) {
   // Thẻ quá hạn: nói thật là chưa làm. "Làm lại" bày lại đúng thẻ đó để đọc rồi mới bấm, không tự làm
   const quaHan = (t) => t.trang_thai === "het_han" && !viec.chiXem;
   const veQuaHan = (t) => { const b = nut("Làm lại", async () => { b.disabled = true; try { ra.the(await goi("POST", `/the/${t.ma}/mo-lai`)); const moi = oThe.querySelector(`[data-the="${t.ma}"]`), o = moi?.querySelector("input, textarea"); if (moi && !o) moi.tabIndex = -1; (o || moi)?.focus(); } catch (e) { b.disabled = false; baoLoi(e); } }, { kieu: "nut-chu" }); return h("p", { class: "the-gon" }, bieu("dong_ho", 16), h("span", {}, `Chưa ai bấm nên Zero chưa làm: ${t.nhan}`), b); };
-  const veCacThe = () => oThe.replaceChildren(...[...theCo.values()].filter((t) => !(t.cong_cu === "doi_model" && t.trang_thai === "het_han") && (quaHan(t) || conBam(t) || vuaBam.has(t.ma) || vuaLuon.has(t.ma) || dang() && t.trang_thai === "dong_y" || !buocCo.has(t.buoc))).map((t) => quaHan(t) ? veQuaHan(t) : vuaLuon.has(t.ma) && !conBam(t) ? h("p", { class: "the-gon", role: "status" }, bieu("xong", 16), h("span", {}, "Đã đồng ý. Từ giờ Zero tự làm việc này, không hỏi nữa. Đổi lại ở Ứng dụng.")) : dang() && t.trang_thai === "dong_y" ? h("p", { class: "the-gon", role: "status" }, bieu("xong", 16), h("span", {}, `${xuLy(t)}, ${ten} đang làm tiếp`))
+  const veCacThe = () => oThe.replaceChildren(...[...theCo.values()].filter((t) => !(t.cong_cu === "doi_model" && t.trang_thai === "het_han") && (quaHan(t) || conBam(t) || vuaBam.has(t.ma) || vuaLuon.has(t.ma) || dang() && t.trang_thai === "dong_y" || !buocCo.has(t.buoc))).map((t) => quaHan(t) ? veQuaHan(t) : vuaLuon.has(t.ma) && !conBam(t) ? h("p", { class: "the-gon", role: "status" }, bieu("xong", 16), h("span", {}, t.luon === "ca_trang" ? `Đã cho. Zero đọc được mọi trang của ${t.noi.join(", ")} trong cuộc này. Thu lại ở Cài đặt.` : "Đã đồng ý. Từ giờ Zero tự làm việc này, không hỏi nữa. Đổi lại ở Ứng dụng.")) : dang() && t.trang_thai === "dong_y" ? h("p", { class: "the-gon", role: "status" }, bieu("xong", 16), h("span", {}, `${xuLy(t)}, ${ten} đang làm tiếp`))
     : vuaBam.has(t.ma) && !conBam(t) ? h("p", { class: "the-gon", role: "status" }, bieu(t.trang_thai === "dong_y" ? "xong" : "dong", 16), h("span", {}, `${xuLy(t)}: ${t.nhan}`)) : veThe(t, bamThe, { coLuon: true })));
   async function bamThe(t, dongY, luon) {
     if (luon) vuaLuon.add(t.ma); // ghi trước: máy chủ báo thẻ đổi có khi về trước lời đáp
