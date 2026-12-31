@@ -28,20 +28,20 @@ const dongMang = (m) => h("li", {}, h("a", { class: "cd-dong mv-dong", href: dia
 
 const HIEN = 8; // tệp bày sẵn mỗi phần
 function phan(tieu, ds, dong, { trong, nut: cacNut, tong = ds.length, bt, tren } = {}) {
-  const ul = h("ul", { class: "tep-dong" }, ds.slice(0, HIEN).map(dong)), con = ds.length - HIEN;
-  const them = con > 0 && nut(`Xem thêm ${con}`, () => { ul.append(...ds.slice(HIEN).map(dong)); them.replaceWith(tong > ds.length ? h("p", { class: "nho" }, `Còn ${tong - ds.length} tệp cũ hơn, gõ tên ở ô Tìm để thấy.`) : ""); }, { kieu: "nut-chu" });
+  const ul = h("ul", { class: "tep-dong" }, ds.slice(0, HIEN).map(dong)), con = ds.length - HIEN, soTep = (cac) => cac.reduce((s, x) => s + (x.thu_muc ? x.co : 1), 0), an = tong - soTep(ds); // an: số tệp máy chủ không gửi xuống
+  const them = con > 0 && nut(an > 0 ? `Xem thêm ${con} trong ${tong - soTep(ds.slice(0, HIEN))} tệp còn lại` : `Xem thêm ${con}`, () => { ul.append(...ds.slice(HIEN).map(dong)); them.replaceWith(an > 0 ? h("p", { class: "nho" }, `Còn ${an} tệp cũ hơn, gõ tên ở ô Tìm để thấy.`) : ""); }, { kieu: "nut-chu" });
   return h("section", { class: "mv-phan", "aria-label": tieu }, h("div", { class: "ud-dau" }, h("h2", {}, bieu(bt, 18), tieu, tong > 0 && h("small", {}, tong)), cacNut), tren, ds.length ? [ul, them] : trong && h("p", { class: "nho" }, trong));
 }
 
 // Bấm là nhờ luôn: câu đã đủ ý, bắt bấm Gửi thêm một lần thì người ta tưởng đã xong mà bỏ đi
-async function nhoXep(so, ten) {
+async function nhoXep(so, ten, coThuMuc) {
   try {
     const { ma } = await goi("POST", "/hoi-thoai");
-    await goi("POST", `/hoi-thoai/${ma}/tin`, { chu: so === 1 && ten ? `Xếp giúp tệp ${ten} vào đúng chỗ.` : `Xếp giúp ${so} tệp chưa xếp vào đúng chỗ.`, tep: [] });
+    await goi("POST", `/hoi-thoai/${ma}/tin`, { chu: so === 1 && ten ? `Xếp giúp tệp ${ten} vào đúng chỗ.` : `Xếp giúp ${so} tệp chưa xếp vào đúng chỗ.${coThuMuc ? " Thư mục nào đã chia sẵn thì giữ nguyên cách chia." : ""}`, tep: [] });
     location.hash = "#/tro-chuyen/" + ma;
   } catch (e) { baoLoi(e); }
 }
-export const daNhan = (n) => bao(`Đã nhận ${n === 1 ? "một tệp" : n + " tệp"}. Zero sẽ tự xếp ở lần nhờ việc tới.`, { nutThem: ["Xếp ngay", () => nhoXep(n)] });
+export const daNhan = (n, coThuMuc) => bao(`Đã nhận ${n === 1 ? "một tệp" : n + " tệp"}${coThuMuc ? ", còn nguyên từng thư mục" : ". Zero sẽ tự xếp ở lần nhờ việc tới"}.`, { nutThem: ["Xếp ngay", () => nhoXep(n, "", coThuMuc)] });
 
 // cay: phần cây thư mục, trang Tài liệu vẽ. Trợ lý chưa có tệp nào thì trống
 export function veGoc(mv, dong, napLai, cay) {
@@ -50,7 +50,7 @@ export function veGoc(mv, dong, napLai, cay) {
   setTimeout(() => baoMat(oMat, napLai));
   return [
     oMat,
-    mv.so_chua_xep > 0 && phan("Chưa xếp", mv.chua_xep, dong, { tong: mv.so_chua_xep, bt: "nhap_vao", nut: nut("Nhờ Zero xếp", (e) => { e.currentTarget.disabled = true; nhoXep(mv.so_chua_xep, tenTep(mv.chua_xep[0].duong)); }, { kieu: "nut-xac-nhan" }) }),
+    mv.so_chua_xep > 0 && phan("Chưa xếp", mv.chua_xep, dong, { tong: mv.so_chua_xep, bt: "nhap_vao", nut: nut("Nhờ Zero xếp", (e) => { e.currentTarget.disabled = true; nhoXep(mv.so_chua_xep, tenTep(mv.chua_xep[0].duong), mv.chua_xep.some((x) => x.thu_muc)); }, { kieu: "nut-xac-nhan" }) }),
     cay,
     h("section", { class: "mv-phan", "aria-label": "Mảng việc" }, h("div", { class: "ud-dau" }, h("h2", {}, bieu("thu_muc", 18), "Mảng việc"), nutMoi), mv.mang.length ? h("ul", { class: "cd-ds" }, mv.mang.map(dongMang)) :
       h("div", { class: "mv-dau" }, h("p", {}, mv.so_chung ? `Chưa có mảng việc nào. ${Anh()} nhờ một việc, như làm báo giá, thì Zero tự mở mảng cho việc đó.` : `Chưa có mảng việc nào. ${Anh()} thả bảng giá, danh sách khách, mẫu thư vào đây, Zero đọc rồi tự chia theo việc như Bán hàng, Kế toán.`))),

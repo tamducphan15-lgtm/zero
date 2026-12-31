@@ -38,12 +38,12 @@ export function xepCho(ds) {
   return ds;
 }
 
-// Trang Cài đặt: bốn phần, mỗi trang một dòng nói nó để làm gì
+// Trang Cài đặt: bốn phần, mỗi trang một dòng nói nó để làm gì. Thẻ của Giao diện và báo tin (Sao lưu, Dùng từ xa, Cập nhật) cũng có dòng riêng: đọc tên trang mẹ không ai đoán ra chúng ở đó
 export function trangTatCa(cacTrang, doi) {
   return (goc) => {
-    const ve = () => goc.replaceChildren(...PHAN.map(([ma, ten]) => [ten, cacTrang().filter((t) => t.phan === ma).sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50))]).filter(([, ds]) => ds.length).map(([ten, ds]) => h("section", { class: "cd-phan" }, h("h2", {}, ten),
+    const ve = () => goc.replaceChildren(...PHAN.map(([ma, ten]) => [ten, cacTrang().filter((t) => (t.trong ? "cua-toi" : t.phan) === ma).sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50))]).filter(([, ds]) => ds.length).map(([ten, ds]) => h("section", { class: "cd-phan" }, h("h2", {}, ten),
       h("ul", { class: "cd-ds" }, ds.map((t) => h("li", {}, h("a", { href: "#/" + t.ma, class: "cd-dong" }, bieu(t.bt, 20), h("span", {}, h("strong", {}, t.ten), h("span", { class: "nho" }, goiDung(t.ta || "").split(/(?<=[.!?])\s/)[0]))),
-        nut(laGhim(t.ma) ? "Bỏ khỏi thanh bên" : "Để ở thanh bên", () => { datGhim(t.ma, !laGhim(t.ma)); doi(); ve(); }, { kieu: "nut-chu cd-ghim", "aria-label": `${laGhim(t.ma) ? "Bỏ khỏi" : "Để ở"} thanh bên: ${t.ten}` })))))));
+        !t.trong && nut(laGhim(t.ma) ? "Bỏ khỏi thanh bên" : "Để ở thanh bên", () => { datGhim(t.ma, !laGhim(t.ma)); doi(); ve(); }, { kieu: "nut-chu cd-ghim", "aria-label": `${laGhim(t.ma) ? "Bỏ khỏi" : "Để ở"} thanh bên: ${t.ten}` })))))));
     ve();
   };
 }

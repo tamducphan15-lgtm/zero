@@ -186,6 +186,7 @@ mark { background: var(--accent-wash-2); color: var(--accent-ink); font-weight: 
   .cot-ht { margin-top: var(--space-6); }
   .chan-ben { padding-block: var(--space-4); }
 }
+body:not(.thu-ben) .chu-thu { display: none; }
 @media (min-width: 861px) {
   .thu-ben .ben { width: var(--rail-w-collapsed); }
   .thu-ben .ht-du-an > .nut-hinh { display: none; }
@@ -193,6 +194,7 @@ mark { background: var(--accent-wash-2); color: var(--accent-ink); font-weight: 
   .thu-ben .ben :is(.muc, .nhom-ten) > span:not(:is(.menu-nguoi, .menu-tl) *) { opacity: 0; transition-delay: 0s; transition-duration: 100ms; } /* chữ khuất với mắt, còn với trình đọc màn hình: "Khách, 7 mới" */
   .thu-ben .ben-dau { justify-content: flex-end; padding: 0; }
   .thu-ben .hieu { position: absolute; left: 18px; }
+  .thu-ben .nut-thu { width: 100%; height: auto; padding: var(--space-6) 0; display: grid; justify-items: center; gap: 2px; font-size: var(--fs-12); } /* chỉ còn hình thì phải nói bấm đâu để thấy chữ lại */
   .thu-ben .ben-cuon { scrollbar-width: none; overflow-x: hidden; }
   .thu-ben .chuong { animation: hien-tre-ben var(--t-nhan) ease 60ms backwards; }
   @starting-style { .ben :is(.hieu, .cot-ht, .ng-chu, .nut-nguoi > svg, .nhom-ten > svg:last-child, .ht-du-an small):not(:is(.menu-nguoi, .menu-tl) *) { opacity: 0; } }

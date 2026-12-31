@@ -1,4 +1,4 @@
-"""Thẻ xin phép cho tin và thư gửi đi: người sửa được phần chữ ngay trên thẻ, và thứ gửi đi đúng là thứ đang hiện trên thẻ lúc bấm. Người nhận, số tiền, mã thì không sửa được ở đây.
+"""Thẻ xin phép cho tin và thư gửi đi: người sửa được phần chữ ngay trên thẻ, và thứ gửi đi đúng là thứ đang hiện trên thẻ lúc bấm. Người nhận là một địa chỉ email thì sửa được, và bấm Gửi vẫn qua cổng với địa chỉ mới. Người nhận kiểu khác, số tiền, mã thì không sửa được ở đây.
 Thẻ để quá hạn thì mở lại được, người vẫn phải đọc lại rồi mới bấm."""
 import copy
 import json
@@ -6,9 +6,10 @@ import re
 
 from fastapi import APIRouter, Depends
 
-from .. import dong_co, hoi_thoai, ket_noi, kho, khoa, luot, nhat_ky, quyen
+from .. import dong_co, hoi_thoai, ket_noi, kho, khoa, luot, nhat_ky, phep, quyen
 from ..duong import ai, bo
 from ..loi import Loi
+from . import nguoi_quen
 
 router = APIRouter()
 TRAN = 60_000  # chữ của tin, thư hiện trọn trên thẻ, không cắt như các thẻ khác
@@ -49,9 +50,10 @@ def o_chu(cong_cu: str, tham_so: dict) -> list[list[str]]:
 
 
 def cho_trang(bo_nao: str, cong_cu: str, tham_so: dict, hien: dict) -> dict | None:
-    """{qua: tên ứng dụng, o: các ô sửa được}. `hien` là thứ thẻ bày ra: chỗ nào bị che hay cắt thì không cho sửa, vì sửa trên bản cắt là gửi thiếu."""
-    o = [d for d in o_chu(cong_cu, tham_so) if _lay(hien, d) == _lay(ket_noi.mo_goi(cong_cu, tham_so)[1], d)]
-    return {"qua": ket_noi.tra_cong_cu(bo_nao, ket_noi.mo_goi(cong_cu, tham_so)[0])[0], "o": o} if o else None
+    """{qua: tên ứng dụng, o: các ô chữ sửa được, toi: các ô địa chỉ email sửa được}. `hien` là thứ thẻ bày ra: chỗ nào bị che hay cắt thì không cho sửa, vì sửa trên bản cắt là gửi thiếu."""
+    that = ket_noi.mo_goi(cong_cu, tham_so)[1]
+    o, toi = ([d for d in ds if _lay(hien, d) == _lay(that, d)] for ds in (o_chu(cong_cu, tham_so), phep.o_mot_email(that)))
+    return {"qua": ket_noi.tra_cong_cu(bo_nao, ket_noi.mo_goi(cong_cu, tham_so)[0])[0], "o": o, "toi": toi} if o else None
 
 
 def cua_the(bo_nao: str, t: dict) -> dict | None:
@@ -65,7 +67,9 @@ def soan(bo_nao: str, t: dict, sua: list[dict]) -> dict | None:
     du, duoc = copy.deepcopy(khoa.giai(t["du"])), cua_the(bo_nao, t)
     trong, doi = ket_noi.mo_goi(t["cong_cu"], du)[1], False
     for s in sua:
-        if not duoc or s.get("o") not in duoc["o"] or not isinstance(s.get("chu"), str):
+        if duoc and s.get("o") in duoc["toi"] and isinstance(s.get("chu"), str):
+            _xet_noi_nhan(bo_nao, t["cua"], ket_noi.mo_goi(t["cong_cu"], du)[0], s["chu"])
+        elif not duoc or s.get("o") not in duoc["o"] or not isinstance(s.get("chu"), str):
             raise Loi("Trên thẻ này chỉ sửa được lời gửi đi.", "Muốn đổi người nhận hay số tiền thì bấm Không rồi nhắn lại cho Zero.")
         if not s["chu"].strip():
             raise Loi("Lời gửi đi đang trống.", "Viết lại rồi bấm Gửi, hoặc bấm Không.")
@@ -73,6 +77,15 @@ def soan(bo_nao: str, t: dict, sua: list[dict]) -> dict | None:
         if cha[s["o"][-1]] != s["chu"]:
             cha[s["o"][-1]], doi = s["chu"], True
     return du if doi else None
+
+
+def _xet_noi_nhan(bo_nao: str, nguoi: str, cong_cu: str, dia_chi: str) -> None:
+    """Địa chỉ người vừa gõ phải là đúng một email, và không phải người đang ở mức Chỉ đọc. Phần còn lại cổng xét khi bấm."""
+    if not phep.DIA_CHI.fullmatch(dia_chi.strip()):
+        raise Loi("Địa chỉ email chưa đúng.", "Gõ đúng một địa chỉ, như ten@congty.vn.")
+    h, _ = ket_noi.tra_viec(bo_nao, cong_cu)
+    if h and nguoi_quen.muc_cua(bo_nao, nguoi, h["ma"])(phep.khoa_noi(dia_chi, cong_cu.split("__")[1])) == "doc":
+        raise Loi(f"{dia_chi.strip()} đang ở mức Chỉ đọc nên không gửi gì cho họ.", "Đổi mức của người này rồi bấm lại.", 403)
 
 
 def ghi(bo_nao: str, nguoi: dict, t: dict, du: dict) -> None:
@@ -100,7 +113,8 @@ def da_sua(l, cong_cu: str, du: dict, buoc: str | None) -> None:
     """Ghi vào bước là người đã sửa, và nói cho model biết bản thật sự gửi đi."""
     if buoc in l.buoc:
         luot._doi_buoc(l, buoc, tham_so=luot._cat(ket_noi.mo_goi(cong_cu, du)[1], TRAN), nguoi_sua=True)
-    _ke.setdefault(l.ma, []).append("\n".join(_lay(ket_noi.mo_goi(cong_cu, du)[1], o) for o in o_chu(cong_cu, du)))
+    that = ket_noi.mo_goi(cong_cu, du)[1]
+    _ke.setdefault(l.ma, []).append("\n".join([*(f"Gửi tới: {_lay(that, o)}" for o in phep.o_mot_email(that)), *(_lay(that, o) for o in o_chu(cong_cu, du))]))
 
 
 def nhac_buoc(l) -> str:

@@ -45,8 +45,8 @@ function veDs(goc, r, lai) {
   goc.append(dauDs(`${r.ds.length} bot`, ds, "Tìm bot", nutLap), ds, oBi); khoiBi(oBi, r.quan_ly); if (r.quan_ly) daiDo(goc);
   const t = r.tien, o = h("input", { type: "number", min: "1", step: "1", value: String(t.tran), disabled: !r.quan_ly, onchange: async () => { try { await goi("PATCH", D + "/tien/tran", { tran: Number(o.value) }); bao("Đã lưu."); await lai(); } catch (e) { baoLoi(e); } } });
   goc.append(h("section", { class: "the-kinh khoi", "aria-label": "Soạn sẵn" }, h("div", { class: "ud-dau" }, h("h2", {}, "Soạn sẵn ngay khi khách nhắn"), r.quan_ly && congTac(t.tu_soan, "Soạn sẵn ngay khi khách nhắn", (bat) => goi("PATCH", D + "/tien/soan-san", { bat }))),
-    h("p", {}, "Bật thì mở khách nào ra cũng có sẵn câu trả lời trong ô. Tắt thì chỉ soạn khi bấm Zero soạn. Không câu nào tự gửi."), t.san.lan > 0 && h("p", { class: "nho" }, `Tháng này ${t.san.lan} câu, ${viet(t.san.tien, 2)} đô, chừng ${viet(t.san.tien / t.san.lan, 3)} đô một câu.`)));
-  goc.append(h("section", { class: "the-kinh khoi" }, h("h2", {}, "Tiền AI cho khách tháng này"), h("p", {}, `Đã dùng ${t.thang.toLocaleString("vi-VN")} đô trên ${t.tran.toLocaleString("vi-VN")} đô. Tới 80% thì báo, chạm trần thì bot thôi soạn sẵn.`), h("progress", { max: String(t.tran), value: String(t.thang), "aria-label": "Đã dùng" }), h("div", { class: "kh-hen" }, oNhap("Trần mỗi tháng, đô", o))));
+    h("p", {}, "Bật thì mở khách nào ra cũng có sẵn câu trả lời trong ô. Tắt thì chỉ soạn khi bấm Zero soạn. Không câu nào tự gửi."), t.san.lan > 0 && h("p", { class: "nho" }, `Tháng này đã soạn ${t.san.lan} câu.`)));
+  goc.append(h("section", { class: "the-kinh khoi" }, h("h2", {}, "Lượng AI dùng cho khách tháng này"), h("p", {}, `Chừng ${t.thang.toLocaleString("vi-VN")} đô trên trần ${t.tran.toLocaleString("vi-VN")} đô, tính theo giá bán lẻ. Tới 80% thì báo, chạm trần thì bot thôi soạn sẵn.`), h("p", { class: "nho" }, "Dùng gói Claude hay ChatGPT tháng thì phần này đã nằm trong gói, không phải trả thêm."), h("progress", { max: String(t.tran), value: String(t.thang), "aria-label": "Đã dùng" }), h("div", { class: "kh-hen" }, oNhap("Trần mỗi tháng, đô", o))));
 }
 
 function mau(r, x, gui, thoi) {
@@ -120,7 +120,7 @@ function khungMay({ kenh, ten, ten_kenh, hinh }) {
 // hoi: vài câu bấm là nhắn, cho người chưa biết thử gì. quan: được dạy bot ngay ở đây
 // may: {o: chỗ đặt điện thoại, kenh, ten, ten_kenh, hinh}. Màn rộng thì cuộc chat nằm trong điện thoại đúng như khách thấy, nguồn và chỗ dạy sang danh sách câu thử; màn hẹp thì một cột như thường
 export function khungThu(o, D_, { hoi, quan, may } = {}) {
-  let tin = [], cac = []; // cac: mỗi câu đã thử hay nên thử, {chu, mau: câu Zero gợi ý, tt: "" | dang | tot | chua, cho: chỗ đặt lời dưới câu trong danh sách}
+  let tin = [], cac = []; // cac: mỗi câu đã thử hay nên thử, {chu, mau: câu Zero gợi ý, tt: "" | dang | tot | roi | chua, cho: chỗ đặt lời dưới câu trong danh sách}
   const cauMoi = (chu, mau) => ({ chu, mau, tt: "", cho: h("div", { class: "bk-ghi" }) }), datLai = () => { tin = []; cac = (hoi || []).map((c) => cauMoi(c, true)); }; datLai();
   const rong = () => !!may && maiRong.matches, laMay = may && khungMay(may);
   const ds = h("ol", { class: "bk-thu", "aria-live": "polite" }), oGo = h("input", { type: "text", placeholder: "Gõ như khách nhắn", "aria-label": "Câu của khách" });
@@ -147,7 +147,7 @@ export function khungThu(o, D_, { hoi, quan, may } = {}) {
     try { r = await goi("POST", D_ + "/thu", { tin }); } catch (e) { c.tt = ""; if (!c.mau && !c.cho.firstChild) cac = cac.filter((x) => x !== c); throw e; } finally { cho.remove(); khoaGui(false); if (!r) veHoi(); }
     const chua = !r.chu || r.thieu_y.length > 0, nhac = [r.nhac, r.xem].filter(Boolean).join(" ");
     if (r.chu) tin.push({ vai: "bot", chu: r.chu });
-    c.tt = !r.dung_vay && (chua || nhac) ? "chua" : "tot";
+    c.tt = r.dung_vay ? "tot" : chua || nhac ? "chua" : "roi"; // máy chỉ chắc là đúng ở câu mẫu có sẵn đáp án, còn lại người đọc mới biết ổn hay chưa
     const oSua = h("div"), moDay = (san, ve) => { oSua.replaceChildren(oDay(cau, san, () => { oSua.replaceChildren(...ve); (ve[0] || nutSua).focus(); })); oSua.querySelector("textarea").focus(); };
     const nutSua = quan && !chua && nut("Sửa câu này", () => moDay(r.chu, []), { kieu: "nut-chu" });
     const nutDay = nut("Vẫn muốn dạy", () => moDay("", [nutDay]), { kieu: "nut-chu" }); // câu mẫu để xem bot có bịa không: bot hỏi người trực là đúng, đừng bày ô dạy như thể nó hỏng
@@ -167,7 +167,7 @@ export function khungThu(o, D_, { hoi, quan, may } = {}) {
   };
   const oHoi = h("div"), oMau = h("ol", { class: "bk-mau", "aria-label": "Câu thử" }), oDu = h("p", { class: "nho", hidden: true }, bieu("xong", 14), " Đã thử đủ các câu hay hỏng.");
   const nhanMau = (c) => h("button", { type: "button", class: "bk-cau-mau " + (rong() ? "" : "nut"), disabled: dang, onclick: (e) => { oGo.value = c.chu; oGo.form.requestSubmit(); if (!e.detail || matchMedia("(hover: hover)").matches) oGo.focus(); } }, c.chu);
-  const TT = { tot: ["xong", "Ổn"], chua: ["canh_bao", "Cần xem"] };
+  const TT = { tot: ["xong", "Ổn"], roi: ["xong", "Đã thử"], chua: ["canh_bao", "Cần xem"] };
   function veHoi() {
     if (rong()) { // mỗi câu một dòng dựng một lần: đang gõ dạy ở câu này mà câu kia trả lời xong thì chữ và con trỏ còn nguyên
       for (const [i, c] of cac.entries()) {

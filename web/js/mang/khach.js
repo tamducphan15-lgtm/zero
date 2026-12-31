@@ -250,7 +250,9 @@ function cuocChat(ma, oGiua, oPhai, napDs, dong, xemTruoc, ke) {
   const o = h("textarea", { rows: "1", placeholder: "Trả lời khách", "aria-label": "Trả lời khách", value: localStorage.getItem("zero.kh." + ma) || "", oninput: () => { moc = o.value ? moc ?? c?.moc.so : null; cauSan = null; khoaEnter = 0; thoiNhac(); cao(); oDoi.replaceChildren(); if (o.value) oKe.hidden = true; o.value ? localStorage.setItem("zero.kh." + ma, o.value) : localStorage.removeItem("zero.kh." + ma); },
     onkeydown: (e) => { if (e.key === "Escape" && (!o.value.trim() || o.value === cauSan) && !anh.length) { e.preventDefault(); dong(); } else if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !matchMedia("(hover: none)").matches) { e.preventDefault(); if (performance.now() < khoaEnter) return; if (cauSan != null && o.value === cauSan && conThieu()) return conThieu().focus(); if (canXem()) return chiNhac(); const sang = !o.value.trim() && !anh.length && !oKe.hidden && oKe.querySelector("button"); (sang || nutGui).click(); } } });
   // Trả lời xong thì mời sang người kế ngay lúc bấm, không đợi máy chủ
-  const moiKe = () => { const c = ke.tim(); oKe.hidden = false; const het = h("span", {}, "Đã trả lời hết khách đang chờ.");
+  let soKe = 0; // tin cuối của cuộc này lúc dòng mời sang người kế hiện ra
+  const moiKe = () => { const cuoi = c?.tin.at(-1)?.so || 0; moiSang(ke.tim()); soKe = cuoi; };
+  const moiSang = (c) => { oKe.hidden = false; const het = h("span", {}, "Đã trả lời hết khách đang chờ.");
     oKe.replaceChildren(...(c ? [nut(h("span", { class: "kh-ke-ten" }, `Tiếp: ${c.ten || "khách chưa rõ tên"}`), () => ke.mo(c.ma), { bt: "mui_ten" }), c.cho_luc && h("span", { class: "nho kh-ke-cho" }, `Chờ ${doiLau(c.cho_luc).replace(/(giờ) .*/, "$1")}`), laChuot() && h("kbd", {}, "Enter")].filter(Boolean) : [bieu("xong", 16), het, h("a", { class: "kh-ke-don", href: "#/khach/don", hidden: !soDon }, chuDon())].filter(Boolean)));
     if (!c) keCong(het).catch(() => {}); };
   // Hết khách thì kể lại hôm nay đã dạy Zero được gì, và mấy khách nhờ đó khỏi phải đợi
@@ -433,6 +435,7 @@ function cuocChat(ma, oGiua, oPhai, napDs, dong, xemTruoc, ke) {
       if (lanDau) cao();
       if (lanDau) datTieuDe({ muc: `${c.ten || "Khách chưa rõ tên"} · Khách` });
       veTren(); veDonCho(); veCac(lanDau); deSan(); veCan();
+      if (!oKe.hidden && !oKe.querySelector("button")) { const t = c.tin.at(-1); if (t?.vai === "khach" && t.so > soKe) oKe.hidden = true; else if (ke.tim()) moiKe(); } // vừa nói "đã trả lời hết" mà khách nhắn thêm, hay có khách khác nhắn, thì câu đó hết đúng
       if (lanDau) giuDay.observe(oTin);
       if (lanDau && !xemTruoc && laChuot() && (document.activeElement === document.body || document.activeElement.closest(".kh-ds"))) vaoO();
       const dau = JSON.stringify([c.ho_so, c.don, c.nhan]);
@@ -513,7 +516,7 @@ export function theDon(d, lai, gon, baoKhach) {
   const giao = (roi) => bam(async () => { await goi("POST", D_ + "/giao", { roi }); if (roi) bao(laDon ? `Đơn ${d.so} đã giao.` : `Lịch ${d.so}: khách đã tới.`, { hoanTac: async () => { await goi("POST", D_ + "/giao", { roi: false }); await lai(); } }); await lai(); });
   const tt = { nhap: ["Đợi xác nhận", "cho"], chot: [d.giao_luc ? (laDon ? "Đã giao" : "Khách đã tới") : d.tu_chot ? "Bot tự xác nhận" : "Đã xác nhận", "tot"], bo: [d.khach_huy ? "Khách huỷ" : "Đã bỏ", ""] };
   // Món tiệm bán vài giá mà khách chưa nói cỡ: mỗi giá một nút, bấm là đơn có giá
-  const chonCo = (m, i) => h("div", { class: "kh-chon-co", role: "group", "aria-label": "Chọn giá cho " + m.ten }, h("p", {}, h("strong", {}, m.ten), m.chon.some((c) => /cỡ|size|^\s*(?:nhỏ|vừa|lớn|S|M|L|XL)\s*$/i.test(c.co)) ? ": khách chưa nói cỡ." : ": khách chưa nói loại nào."),
+  const chonCo = (m, i) => h("div", { class: "kh-chon-co", role: "group", "aria-label": "Chọn giá cho " + m.ten }, h("p", {}, h("strong", {}, m.ten), m.chon.some((c) => /cỡ|size|^\s*(?:nhỏ|vừa|lớn|S|M|L|XL)\s*$|\d\s*(?:cm|ml|lít|kg|g)\b/i.test(c.co)) ? ": khách chưa nói cỡ." : ": khách chưa nói loại nào."),
     h("div", { class: "hang" }, m.chon.map((c, j) => nut(`${c.co.charAt(0).toUpperCase() + c.co.slice(1)} ${tien(c.gia)}`, bam(async () => { try { Object.assign(d, await goi("POST", D_ + "/chon", { mon: i, chon: j })); xem(); } finally { await lai(); } conTro(`[data-ma="${d.ma}"] :is(.kh-chon-co, .hang) > button:not(:disabled)`); })))));
   function xem() {
     const [chu, mau] = tt[d.trang_thai], nhap = d.trang_thai === "nhap", choBao = d.bao && !d.giao_luc && !d.hua && !d.xin_huy, soat = d.soat === "dang", khoa = !!d.chan || !!d.hua || d.xin_huy || soat;

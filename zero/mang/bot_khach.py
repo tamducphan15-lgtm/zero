@@ -448,12 +448,16 @@ def _cac_loai(khop: list[kiem_khach.Mon]) -> list[dict]:
     """Một món mà tiệm bán vài giá: mỗi giá là một lựa chọn {ten: tên đủ để ghi vào đơn, co: phần khác nhau, gia}."""
     if len(khop) == 1:
         return [{"ten": f"{khop[0].ten} {k[0].lower() + k[1:] if len(k) > 2 else k}", "co": k, "gia": v} for k, v in khop[0].cot.items()]
-    return [{"ten": x.ten, "co": x.ten, "gia": x.gia[0]} for x in khop] if all(len(x.gia) == 1 for x in khop) else []
+    if not all(len(x.gia) == 1 for x in khop):
+        return []
+    cung = lambda x: [y.loai for y in khop if y.tu == x.tu]  # noqa: E731
+    rieng = [x.loai if x.loai and len(cung(x)) > 1 and len(set(cung(x))) == len(cung(x)) else "" for x in khop]  # hai dòng cùng tên món thì nói rõ cỡ, không thì hai nút chỉ khác nhau ở giá
+    return [{"ten": f"{x.ten} {r}".strip(), "co": r or x.ten, "gia": x.gia[0]} for x, r in zip(khop, rieng)]
 
 
 def _loai_khach_noi(loai: list[dict], nghe: str, loi_khach: str, mot_mon: bool) -> dict | None:
     """Lựa chọn khách đã nói, theo cách model nghe (`nghe`) và phải có thật trong lời khách. Đơn có một món mà cả cuộc khách chỉ nói một cỡ thì là cỡ đó. Không rõ đúng một thì để trống cho người chọn."""
-    tu = lambda c: set(kiem_khach.gon(c).split())  # noqa: E731
+    tu = lambda c: set(re.sub(r"(\d)(?=[a-z])", r"\1 ", kiem_khach.gon(c)).split())  # noqa: E731  "20cm" cũng là "20 cm"
     noi = lambda x, chu, ro=False: bool(co & kiem_khach.cac_co(chu, ro)) if (co := kiem_khach.cac_co(x["co"])) else tu(x["co"]) <= tu(chu)  # noqa: E731
     dung = [x for x in loai if noi(x, nghe) and noi(x, loi_khach)] or [x for x in loai if mon_xin.co_ngay_sau_ten(x["ten"], kiem_khach.cac_co(x["co"]), loi_khach)] or ([x for x in loai if noi(x, loi_khach, True)] if mot_mon else [])
     return dung[0] if len(dung) == 1 else None
@@ -462,7 +466,7 @@ def _loai_khach_noi(loai: list[dict], nghe: str, loi_khach: str, mot_mon: bool) 
 def _ghi_that(ghi: str, loai: list[dict], loi_khach: str) -> str:
     """Lời dặn riêng của món, như "ít đường": bỏ vế nói về cỡ (đã nằm ở tên món) và vế khách không hề nói."""
     van = set(kiem_khach.gon(loi_khach).split())
-    giu = [v.strip() for v in re.split(r"[,;.]", ghi) if (tu := kiem_khach.gon(v).split()) and sum(t in van for t in tu) >= 0.6 * len(tu) and not (loai and (kiem_khach.cac_co(v) or {"co", "size"} & set(tu)))]
+    giu = [v.strip() for v in re.split(r"[,;.]", ghi) if (tu := kiem_khach.gon(v).split()) and sum(t in van for t in tu) >= 0.6 * len(tu) and not (loai and (kiem_khach.cac_co(v) or {"co", "size"} & set(tu) or any(x["co"] != x["ten"] and set(tu) <= set(kiem_khach.gon(x["co"]).split()) for x in loai)))]
     return ", ".join(giu)
 
 
@@ -475,7 +479,7 @@ def _tu_lay(loi: str) -> bool:
 def _tim_mon(ten: str, n: kiem_khach.Nguon) -> list[kiem_khach.Mon]:
     """Các món mà tên này nói tới. Cùng một món mà nơi ghi đủ cỡ, nơi chỉ ghi một trong các giá đó, thì là một món: lấy dòng ghi đủ."""
     tu = kiem_khach.gon(ten).split()
-    for hop in (lambda x: x.tu == tu, lambda x: bool(tu) and set(tu) <= set(x.tu), lambda x: bool(x.cot) and set(x.tu) <= set(tu)):
+    for hop in (lambda x: x.tu == tu, lambda x: bool(tu) and set(tu) <= set(x.tu), lambda x: bool(x.cot or x.loai) and set(x.tu) <= set(tu)):
         khop = [x for x in n.mon if x.hang and x.gia and hop(x)]
         if khop := [x for i, x in enumerate(khop) if not any(y.tu == x.tu and set(x.gia) <= set(y.gia) and (len(y.gia) > len(x.gia) or j < i) for j, y in enumerate(khop) if j != i)]:
             return khop
@@ -493,12 +497,14 @@ def _don_that(d: dict, n: kiem_khach.Nguon, hoi: str, loi_khach: str, khach_nhan
         khop = _tim_mon(ten, n)
         if kieu == "don" and not khop and mon_xin.khong_ten(ten):
             ten = mon_xin.CHUA_RO
-        khop = sorted(khop, key=lambda x: -len(x.tu))[:1] if any(set(x.tu) < set(kiem_khach.gon(ten).split()) for x in khop) else khop  # model viết cả cỡ vào tên món
+        if any(set(x.tu) < set(kiem_khach.gon(ten).split()) for x in khop):  # model viết cả cỡ vào tên món
+            dai = max(khop, key=lambda x: len(x.tu))
+            khop = [x for x in khop if x.tu == dai.tu] if dai.loai else [dai]
         loai, ghi = _cac_loai(khop), str(m.get("ghi") or "")[:200]
         dung = _loai_khach_noi(loai, f"{ten} {ghi}", loi_khach, len(d["mon"]) == 1)
         gia = [dung["gia"]] if dung else [g for x in khop for g in x.gia]
         uoc += sl * (0 if not gia else max(gia) if max(gia) < 2 * min(gia) or re.search(r"\b(?:goi|combo|lieu trinh)\b", kiem_khach.gon(hoi)) else min(gia))
-        mon.append({"ten": dung["ten"] if dung else khop[0].ten if len(khop) == 1 else ten, "sl": sl, "gia": dung["gia"] if dung else khop[0].gia[0] if len(khop) == 1 and len(khop[0].gia) == 1 else None, "ghi": _ghi_that(ghi, loai, loi_khach),
+        mon.append({"ten": dung["ten"] if dung else khop[0].ten if khop and all(x.tu == khop[0].tu for x in khop) else ten, "sl": sl, "gia": dung["gia"] if dung else khop[0].gia[0] if len(khop) == 1 and len(khop[0].gia) == 1 else None, "ghi": _ghi_that(ghi, loai, loi_khach),
                     **({"chon": loai} if not dung and 1 < len(loai) <= 6 else {})})
     mon = [m for m in mon if m["ten"]]
     luc = re.sub(r"[\s,]*(?:(?:chị|anh|em|mình|cô|chú|bác)\s+)?(?:sẽ\s+)?ghé(?:\s+(?:lấy|qua|tiệm|quán|shop|nhận))*\s*$", "", str(d.get("luc") or "").strip()[:100], flags=re.I)

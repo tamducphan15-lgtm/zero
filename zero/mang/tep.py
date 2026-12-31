@@ -97,6 +97,13 @@ def _duong_moi(bo_nao: str, duong: str) -> Path:
     return luot.duong_tep(bo_nao, "/".join(_ten_moi(x) for x in duong.replace("\\", "/").strip("/").split("/")))
 
 
+def _vua_dai(p: Path) -> Path:
+    """Dài hơn thì có ghi được, Excel, Explorer, bản sao lưu và lần dời chỗ sau này cũng không mở được."""
+    if may.WIN and len(str(p)) > may.TRAN_DUONG:
+        raise Loi("Tên dài quá, tính cả tên các thư mục, nên Windows không nhận.", "Rút ngắn tên tệp hay tên thư mục rồi làm lại.", 409)
+    return p
+
+
 def _khong_trung(p: Path) -> Path:
     dich, so = p, 2
     while dich.exists():
@@ -119,7 +126,8 @@ def _sua(bo_nao: str = ""):
         except PermissionError:
             raise Loi("Tệp đang mở ở chương trình khác nên máy chưa cho đổi.", "Đóng tệp ở Excel, Word hay chương trình đang mở nó rồi thử lại.", 409) from None
         except OSError as e:
-            raise Loi(f"Máy không làm được việc này với tệp: {e.strerror or e}.", "Thử tên ngắn hơn, hoặc xem ổ đĩa còn chỗ không.") from None
+            nhat_ky.log.warning("Máy không đổi được tệp: %s", e)
+            raise Loi("Máy không làm được việc này với tệp.", "Thử tên ngắn hơn, hoặc xem ổ đĩa còn chỗ không.") from None
 
 
 # ---------- bản trước ----------
@@ -472,7 +480,7 @@ def doc_anh_trong(p: Path, ten: str) -> Response:
 @router.post("/api/tep/tao")
 def tao(duong: str = can(), thu_muc: bool = Body(False, embed=True), b: str = Depends(bo)):
     with _sua(b):
-        p = _duong_moi(b, duong)
+        p = _vua_dai(_duong_moi(b, duong))
         if p.exists():
             raise Loi(f"Đã có {p.name} ở đây.", "Đặt tên khác.", 409)
         if thu_muc:
@@ -506,7 +514,8 @@ def doi_ten(duong: str = can(), ten: str = can(), b: str = Depends(bo)):
         md = p.is_file() and p.suffix.lower() == ".md"
         if md and not ten.lower().endswith(".md") or p.is_file() and not md and not Path(ten).suffix:
             ten += p.suffix
-        return _doi_ghi_chu(b, p, p.with_name(ten)) if md else {"duong": _doi(b, p, p.with_name(ten))}
+        dich = _vua_dai(p.with_name(ten))
+        return _doi_ghi_chu(b, p, dich) if md else {"duong": _doi(b, p, dich)}
 
 
 def _doi_ghi_chu(bo_nao: str, p: Path, dich: Path) -> dict:
@@ -733,7 +742,7 @@ def _cho_len(bo_nao: str, duong: str) -> Path:
 @router.put("/api/tep/len")
 async def tai_len(yc: Request, duong: str, thay: bool = False, luc: float = 0, b: str = Depends(bo)):
     """Thân là chính tệp, ghi dần ra đĩa nên tệp lớn không chiếm bộ nhớ. Trùng tên thì `thay` (bản cũ được giữ), không thì thêm số vào tên. `luc` là giờ sửa của tệp ở máy gửi, giữ nguyên để ghi chú cũ không thành mới."""
-    dich, tam, gom = _cho_len(b, duong), _rieng(b, "tam") / kho.ma_moi(), bytearray()
+    dich, tam, gom = _vua_dai(_cho_len(b, duong)), _rieng(b, "tam") / kho.ma_moi(), bytearray()
 
     def xong() -> str:
         if thay:

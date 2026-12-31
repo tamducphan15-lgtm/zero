@@ -134,12 +134,15 @@ def chuoi(ngay: set[str], thu: list[int], nghi: int, nay: date) -> tuple[int, in
     return dang, dai, nghi - da_nghi.get(nay.isoformat()[:7], 0)
 
 
+CHO_LAM = timedelta(minutes=15)  # vừa nhắc xong đã ghi Trễ thì không ai kịp làm
+
+
 def ra(bo_nao: str, r: dict) -> dict:
     nay = _nay()
     d = {k: r[k] for k in ("ma", "loai", "ten", "ghi_chu", "han", "nhac_truoc", "nghi", "xong_luc")} | {
         "sao": bool(r["sao"]), "lap": json.loads(r["lap"]) if r["lap"] else None, "buoc": json.loads(r["buoc"]), "thu": json.loads(r["thu"])}
     d["lap_chu"] = _loi_lap(d["lap"]) if d["lap"] else ""
-    d["qua"] = bool(r["han"]) and not r["xong_luc"] and (datetime.fromisoformat(r["han"]) <= nay if "T" in r["han"] else date.fromisoformat(r["han"]) < nay.date())
+    d["qua"] = bool(r["han"]) and not r["xong_luc"] and (datetime.fromisoformat(r["han"]) + CHO_LAM <= nay if "T" in r["han"] else date.fromisoformat(r["han"]) < nay.date())
     if r["loai"] == "thoi_quen":
         ngay = {x["ngay"] for x in kho.doc(bo_nao, "SELECT ngay FROM vt_xong WHERE muc=?", r["ma"])}
         d["chuoi"], d["dai_nhat"], d["con_nghi"] = chuoi(ngay, d["thu"], r["nghi"], nay.date())

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends
 from .. import bao, khoa, kho, luot, luu, nguoi, nhat_ky, tg_bot
 from ..duong import can, chi_chu, tuy
 from ..loi import Loi
-from . import tep_chat, thu_muc
+from . import bang_viec, tep_chat, thu_muc
 
 BANG_CHUNG = ["CREATE TABLE sl_dat(ten TEXT PRIMARY KEY, gia BLOB NOT NULL)"]
 # sl_dat: ngoai là {thu_muc}, chia là chìa của kho mã hoá (đã mã hoá bằng khoa.bin, không giữ mật khẩu), lan là kết quả gần nhất của từng việc {trong, ngoai, thu_trong, thu_ngoai: {luc, loi, ...}}
@@ -201,4 +201,12 @@ async def khoi_phuc(ban: str = can(), bo_nao: str | None = tuy(), thu_muc: str |
         _dang.pop("khoi_phuc", None)
         await tg_bot.mo_het()
     nhat_ky.ghi("", "Khôi phục", f"{ban} {bo_nao or 'cả máy'}: {kq}")
-    return kq
+    return {**kq, "tat": [t for b in ([bo_nao] if bo_nao else kho.moi_bo_nao()) if (t := bang_viec.tat_vi_khoi_phuc(b))]}
+
+
+@router.post("/bat-lai")
+def bat_lai(bo_nao: list[str] = can(), n: dict = Depends(chi_chu)):
+    """Bật lại việc nền mà lần khôi phục vừa tắt."""
+    for b in set(bo_nao) & set(kho.moi_bo_nao()):
+        bang_viec.bat_lai(b)
+    return {}

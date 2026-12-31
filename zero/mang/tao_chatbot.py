@@ -4,11 +4,11 @@ from pathlib import Path
 
 from fastapi import APIRouter, Body, Depends
 
-from .. import kho, kiem_khach, nhat_ky
+from .. import ghi_chu, kho, kiem_khach, nhat_ky
 from ..duong import ai, bo, can, quan
 from ..loi import Loi
 from ..nguoi import la_quan_ly
-from . import bot_khach, khach, viec_khach
+from . import bot_khach, khach, mang_viec, tep, viec_khach
 
 router = APIRouter(prefix="/api/tao-chatbot")
 # Đang làm dở tới đâu, một bản cho cả trợ lý, ở kh_dat: {loai, kenh, kenh_them, bot, lap, dien, tep, thu}. lap: bot do chính mạch này lập. kenh_them: các Trang nối cùng lúc, cùng về bot đó. dien: các ô về tiệm. tep: tệp Zero đã viết từ các ô đó.
@@ -77,8 +77,10 @@ def _viet_tep(p: Path, shop: str, dien: dict[str, str]) -> None:
 
 @router.post("/tep", dependencies=[Depends(quan)])
 def _them_tep(duong: str = can(), b: str = Depends(bo)):
-    """Tệp vừa thả vào `_du-lieu/` của việc trong mạch này: ghi vào mục Nguồn, để Zero cũng biết lấy giá ở đó."""
+    """Tệp vừa thả vào `_du-lieu/` của việc trong mạch này: ghi vào mục Nguồn, để Zero cũng biết lấy giá ở đó. Tệp đưa vào từ lúc tạo trợ lý mà chưa xếp thì xếp vào đây."""
     viec = bot_khach.lay(b, _dang_tao(b)["bot"])["dat"]["viec"]
+    if duong in _chua_xep(b):
+        duong = tep.chuyen([duong], f"{viec}/_du-lieu", b)["duong"][0]
     if duong not in viec_khach.cac_tep(b, viec):
         raise Loi("Bot chưa đọc được loại tệp này.", "Dùng Word, Excel, PDF, csv hoặc tệp chữ.")
     viec_khach.ghi_nguon(b, viec, Path(duong).stem, duong)
@@ -130,7 +132,14 @@ def _ten_shop(b: str) -> str:
     return (kho.mot(b, "SELECT dat ->> '$.shop' shop FROM bk_bot WHERE xoa=0 ORDER BY rowid LIMIT 1") or kho.mot("", "SELECT ten shop FROM bo_nao WHERE ma=?", b))["shop"]
 
 
+def _chua_xep(b: str) -> list[str]:
+    """Tệp bot đọc được mà trợ lý đang có, chưa nằm trong việc nào. Tên giống bảng giá đứng trước."""
+    goc = ghi_chu.goc_tep(b)
+    ds = [x["duong"] for x in mang_viec._xep(goc, goc)[1] if Path(x["duong"]).suffix.lower() in viec_khach.DOC_DUOC]
+    return sorted(ds, key=lambda d: not re.search(r"\b(?:gia|menu|thuc don)\b", kiem_khach.gon(Path(d).stem)))
+
+
 @router.get("/dien-ho", dependencies=[Depends(quan)])
 def _dien_ho(b: str = Depends(bo)):
-    """Tên tiệm để sẵn trong ô. Giá, giờ mở cửa thì bot đọc thẳng ở tài liệu của việc."""
-    return {"shop": _ten_shop(b)}
+    """Tên tiệm để sẵn trong ô, và vài tệp đã đưa vào từ lúc tạo trợ lý để khỏi tải lại. Giá, giờ mở cửa thì bot đọc thẳng ở tài liệu của việc."""
+    return {"shop": _ten_shop(b), "tep": _chua_xep(b)[:3]}

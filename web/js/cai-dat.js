@@ -50,8 +50,8 @@ export function trangNguoi(goc, con) {
   const xungHo = bieuMau([oNhap("Tên của " + anh(), oTen, "Tên hiện trên trang và tên Zero gọi. Tên đăng nhập giữ nguyên."), oNhap("Zero gọi tôi là", oGoi, "Ví dụ: anh, chị, cô, sếp. Để trống thì Zero gọi là anh chị.")], "Lưu", async () => { const theoTen = oGoi.value === (nguoi.goi || ""), moi = await goi("PUT", "/toi", { ten: oTen.value, ...(!theoTen && { goi: oGoi.value }) }); // chỉ đổi tên thì cách gọi chép theo tên cũng đổi theo
     doiToi(moi); oTen.value = moi.ten; oGoi.value = moi.goi;
     bao(!moi.goi || moi.goi === "bạn" ? `Đã lưu. Tên là ${moi.ten}${moi.goi ? "" : ", Zero gọi là anh chị như cũ"}.` : `Từ giờ Zero gọi là ${xungTen(moi)}.`); });
-  goc.append(...[nguoi.la_chu && phanNguoi(con === "them"), phan("Tên và xưng hô", xungHo), phan("Mật khẩu", h("p", { class: "nho" }, `Tên đăng nhập là ${nguoi.dang_nhap}.`), doiMk, h("div", { class: "hang" }, nut("Đăng xuất máy này", dangXuat, { bt: "ra" }))), ...cua("nguoi").map((c) => phan(c.ten, c.ve()))].filter(Boolean));
-  if (con !== "them") xemNgay(goc, con);
+  goc.append(...[nguoi.la_chu && phanNguoi(con), phan("Tên và xưng hô", xungHo), phan("Mật khẩu", h("p", { class: "nho" }, `Tên đăng nhập là ${nguoi.dang_nhap}.`), doiMk, h("div", { class: "hang" }, nut("Đăng xuất máy này", dangXuat, { bt: "ra" }))), ...cua("nguoi").map((c) => phan(c.ten, c.ve()))].filter(Boolean));
+  if (!laThem(con)) xemNgay(goc, con);
 }
 
 function khoiKhoiDong() {
@@ -62,7 +62,9 @@ function khoiKhoiDong() {
     "Zero tắt thì không việc theo lịch nào chạy. Bật lên thì mỗi lần đăng nhập Windows, Zero tự mở và chạy ngầm, không bật trình duyệt."), o);
 }
 
-function phanNguoi(moThem) {
+// "them-chung": tới từ trang Trợ lý này để thêm người vào chính trợ lý đó, nên bật sẵn công tắc dùng chung
+const laThem = (con) => con === "them" || con === "them-chung";
+function phanNguoi(con) {
   const ds = h("ul", { class: "ds-nguoi" });
   const tenNao = (n) => [].concat(n.bo_nao || n.ten_bo_nao || []).map((b) => b.ten || b).join(", ");
   const dong = (n) => {
@@ -80,11 +82,11 @@ function phanNguoi(moThem) {
   function oChung() {
     const ghi = h("p", { class: "nho" }, "Mở Zero là vào đây trước. Người này xem được khách, đơn, tài liệu và quy định ở đây.");
     lay("/tro-ly").then((r) => { const ai = r.ds.find((b) => b.ma === nao.ma)?.nguoi || []; ghi.append(` Đang có ${ai.length} người xem được: ${ai.map((x) => x.ten).join(", ")}.`); }, () => {});
-    return h("div", { class: "o dung-chung" }, h("div", { class: "hang" }, h("span", {}, "Cho dùng chung ", h("strong", {}, nao.ten)), congTac(false, "Cho dùng chung " + nao.ten, () => {})), ghi);
+    return h("div", { class: "o dung-chung" }, h("div", { class: "hang" }, h("span", {}, "Cho dùng chung ", h("strong", {}, nao.ten)), congTac(con === "them-chung", "Cho dùng chung " + nao.ten, () => {})), ghi);
   }
   const mau = () => bieuMau([...haiOTen("Tên", "Zero gọi người này bằng tên đó. Viết có dấu.", "Chỉ dùng để đăng nhập, viết liền không dấu."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự. Đưa cho người đó, họ tự đổi sau."), oChung()], "Thêm",
   async (f) => { const g = (k) => f.elements[k].value.trim(); await goi("POST", "/nguoi", { ten: g("ten"), dang_nhap: g("dang_nhap"), mat_khau: f.elements.mat_khau.value, dung_chung: f.querySelector(".cong-tac").checked ? nao.ma : null }); bao(`Đã thêm ${g("ten")}. Đưa ${g("ten")} tên đăng nhập ${g("dang_nhap")} và mật khẩu vừa đặt.`, { nutThem: ["Cho vào từ máy khác", () => { location.hash = "#/tu-xa"; }] }); f.closest("dialog").close(); taiLai(); });
-  const them = () => { const d = hoiHop(hop("Thêm người", mau()), "them-nguoi"); d.querySelector("form input").focus(); d.addEventListener("close", () => { if (location.hash === "#/nguoi/them") history.replaceState(history.state, "", "#/nguoi"); }); }; // trả địa chỉ về để lần sau Ctrl K "Thêm người" lại mở được
-  if (moThem) setTimeout(them);
+  const them = () => { const d = hoiHop(hop("Thêm người", mau()), "them-nguoi"); d.querySelector("form input").focus(); d.addEventListener("close", () => { if (laThem(location.hash.slice(8))) history.replaceState(history.state, "", "#/nguoi"); }); }; // trả địa chỉ về để lần sau Ctrl K "Thêm người" lại mở được
+  if (laThem(con)) setTimeout(them);
   return phan("Người dùng", h("p", { class: "nho" }, "Mỗi người có sẵn một trợ lý riêng, không thấy trò chuyện, tài liệu và quy định của nhau. Muốn dùng chung thì tạo trợ lý rồi chọn người, ở chỗ đổi trợ lý trên đầu thanh bên."), ds, h("div", { class: "hang" }, nut("Thêm người", them, { bt: "them" })));
 }

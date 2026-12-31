@@ -48,6 +48,7 @@ class Mon:
     dong: str
     tu: list[str] = field(default_factory=list)
     cot: dict[str, float] = field(default_factory=dict)  # món nhiều giá: tên cột hay cỡ → giá, "Cỡ lớn" → 52000
+    loai: str = ""  # ô ở cột Cỡ, Loại, Quy cách của bảng: hai dòng cùng tên món thì khác nhau ở đây, "20 cm"
 
 
 @dataclass
@@ -143,6 +144,14 @@ def _o_bang(dong: str) -> list[str]:
     return [x.strip(" *") for x in re.split(r"\t|\|", dong.split(": |", 1)[-1].strip().strip("|"))] if "\t" in dong or dong.count("|") > 1 else []
 
 
+_COT_LOAI = re.compile(r"\b(?:co|size|loai|kich (?:thuoc|co)|quy cach|dung tich|trong luong|khoi luong|mau(?: sac)?|vi|huong vi)\b")
+
+
+def _loai(dong: str, ten: str, dau: list[str]) -> str:
+    o = _o_bang(dong)
+    return ", ".join(x for x, d in zip(o, dau) if x and x != ten and _COT_LOAI.search(gon(d)) and not tien(x)) if len(o) == len(dau) else ""
+
+
 def _cot(than: str, t: list, dau: list[str]) -> dict[str, float]:
     """Mỗi giá của một dòng tên là gì: tên cột của bảng, hay chữ đứng ngay trước giá. Có giá nào không rõ tên thì thôi cả dòng."""
     if o := _o_bang(than):
@@ -168,7 +177,7 @@ def doc_nguon(chu: str) -> Nguon:
             continue
         ten = _o_ten(than)
         if 1 < len(ten) < 90 and (tu := gon(ten).split()):
-            mon.append(Mon(ten, [x[0] for x in t], bool(_HET.search(kho.bo_dau(d))), not phi and not _KHONG_PHAI_HANG.search(" ".join(tu)) and not _QUY_DINH.match(ten) and len(tu) < 12, d, tu, cot := _cot(than, t, dau) if len(t) > 1 else {}))
+            mon.append(Mon(ten, [x[0] for x in t], bool(_HET.search(kho.bo_dau(d))), not phi and not _KHONG_PHAI_HANG.search(" ".join(tu)) and not _QUY_DINH.match(ten) and len(tu) < 12, d, tu, cot := _cot(than, t, dau) if len(t) > 1 else {}, _loai(than, ten, dau)))
             if cot and not _o_bang(than):  # "Trà đào: cỡ vừa 45.000đ, cỡ lớn 52.000đ" thì tên món là Trà đào
                 mon[-1].ten = _CO_CUOI.sub("", ten).strip(" :,(-")
     g = gon(chu)

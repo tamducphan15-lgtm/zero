@@ -220,6 +220,7 @@
 .the-lo { padding: var(--space-10) var(--space-14); color: var(--vang); background: var(--vang-nhat); border: 1px solid var(--vang-ke); border-radius: var(--bo-10); font-size: var(--fs-14); }
 .the-lo strong { font-weight: var(--fw-600); }
 .the-lo ul { margin: var(--space-4) 0 0; padding-left: 18px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.the-lo .nut-chu { display: flex; width: fit-content; }
 .tin-lich { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-6); margin-bottom: var(--space-4); font-size: var(--fs-13); color: var(--text2); }
 .the-dau { display: flex; gap: var(--space-10); overflow-wrap: anywhere; }
 .the-dau svg { flex: none; margin-top: 2px; color: var(--nhan); }
@@ -234,6 +235,7 @@
 .the-hoi .nut { min-width: 96px; }
 .nut-dong-y { min-width: 112px !important; }
 .nut-dong-y:disabled { opacity: 1; }
+.the-hoi:has(input:invalid) .nut-dong-y:disabled { opacity: 0.5; }
 .the-gon { display: flex; align-items: center; gap: var(--space-8); min-height: 32px; font-size: var(--fs-14); color: var(--text); }
 .the-gon svg { flex: none; color: var(--nhan); }
 .the-gon > span { min-width: 0; overflow-wrap: anywhere; }

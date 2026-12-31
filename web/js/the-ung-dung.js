@@ -203,7 +203,7 @@ export function theUngDung(k, { vuaNoi, them, go, gon, doi: doiK } = {}) {
       !k.bat && k.trang_thai === "tot" && h("p", {}, "Đang tắt nên Zero chưa dùng."),
       k.trang_thai === "tot" && k.dang_nhap?.xin_sua && h("p", { class: "nho" }, "Đang chỉ xem. ", nut("Cho Zero làm thay đổi nữa", (e) => { dangTot = true; dangNhap({ cho_sua: true }, e.currentTarget); }, { kieu: "nut-chu" })),
       !gon && (k.goi_luc || k.trang_thai === "tot") && h("p", { class: "nho" }, k.goi_luc ? `Dùng gần nhất: ${ngayGio(k.goi_luc)}` : "Chưa dùng lần nào"),
-      h("div", { class: "hang" }, k.bat && ["tot", "loi"].includes(k.trang_thai) && nut("Thử", thu, { bt: "thu_lai" }), nut("Thêm tài khoản", () => batKhung("tai_khoan")), nut("Đổi tên, khoá", () => batKhung("sua")),
+      h("div", { class: "hang" }, k.bat && k.trang_thai === "loi" && nut("Thử lại", thu, { bt: "thu_lai" }), nut("Thêm tài khoản", () => batKhung("tai_khoan")), nut("Đổi tên, khoá", () => batKhung("sua")),
         nut("Gỡ", () => hoiXoa(`Gỡ ${k.ten}?`, "Zero không dùng được ứng dụng này nữa và quên khoá đã nhập. Dữ liệu bên trong ứng dụng không đổi.", "Gỡ", async () => { await goi("DELETE", "/ket-noi/" + k.ma); doi = false; el.remove(); go?.(); }), { kieu: "nut-nguy" })),
       mo === "tai_khoan" && h("div", { class: "khung-sua" }, formTaiKhoan(k, (moi) => { mo = ""; ve(k); them ? them(moi) : el.after(theUngDung(moi)); })),
       mo === "sua" && khungSua(),

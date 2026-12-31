@@ -97,6 +97,20 @@ def _xep(goc: Path, cho: Path) -> tuple[dict[str, dict[str, list]], list, list, 
     return cac, moi_truoc(chua), moi_truoc(trong_chat), [{"duong": d, "so": n} for d, n in sorted(cat.items())]
 
 
+def _gom_thu_muc(chua: list[dict]) -> list[dict]:
+    """Thư mục thả vào còn nguyên thì kể một dòng kèm số tệp, không đổ phẳng ra từng tệp."""
+    ra: dict[str, dict] = {}
+    for x in chua:
+        phan = x["duong"].split("/")
+        if phan[0] != CHUA_XEP or len(phan) < 3:
+            ra[x["duong"]] = x
+        elif d := ra.get(ten := "/".join(phan[:2])):
+            d["co"] += 1
+        else:
+            ra[ten] = {"duong": ten, "thu_muc": True, "co": 1, "luc": x["luc"]}
+    return list(ra.values())
+
+
 def _ten_cho(goc: Path) -> dict[str, str]:
     """Đường dẫn của mỗi mảng, cả mảng con, và tên cho người đọc."""
     ngoai = (goc, goc / "_du-an")
@@ -149,7 +163,7 @@ def xem(duong: str = "", nha: Path = Depends(_nha)):
         cac, chua, trong_chat, _ = _xep(goc, goc)
         chung = cac.pop("")
         return {"ten": ten, "mang": sorted((_gon(goc, d, t, cac.get(d, {})) for d, t in ten.items() if thu_muc.goc_viec(d + "/x") == d), key=lambda x: (-x["luc"], x["ten"])),
-                "so_chung": len(chung.get("nguon", [])) + len(chung.get("da_lam", [])), "chua_xep": chua[:TRAN], "so_chua_xep": len(chua),
+                "so_chung": len(chung.get("nguon", [])) + len(chung.get("da_lam", [])), "chua_xep": _gom_thu_muc(chua)[:TRAN], "so_chua_xep": len(chua),
                 "trong_chat": trong_chat[:TRAN], "so_trong_chat": len(trong_chat)}
     if duong not in ten:
         return None

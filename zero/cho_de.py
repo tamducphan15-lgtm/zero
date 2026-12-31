@@ -389,9 +389,11 @@ def doi(nha: Path, goc: Path, ten: str, nguoi: str, bao: Callable[[int, int], No
             raise Loi(f"Ổ {goc.drive or goc} không đủ chỗ: cần {gb(tong + CHUA_LAI)}, còn {gb(cho_trong(goc))}.", "Dọn bớt ổ đó hoặc chọn ổ khác. Tài liệu vẫn ở nguyên chỗ cũ.", 507)
         if d.get("cu"):
             don_cu(nha)
-        goc.mkdir(parents=True, exist_ok=True)
         dich, tam = ten_trong(goc, ten, nguoi), goc / f".dang-doi-{nha.name}"
         cat = cu.with_name(f"{cu.name} (bản cũ)") if cu else _so(nha).with_name("cong-viec-cu")
+        if may.WIN and (sau := max(_ke_tep(nguon), key=len, default="")) and max(len(str(dich)), len(str(tam))) + 1 + len(sau) > may.TRAN_DUONG:
+            raise Loi(f"Để ở đây thì có tệp dài quá {may.TRAN_DUONG} chữ, Windows không mở được: {Path(sau).name}.", "Chọn chỗ ngắn hơn, như D:\\. Tài liệu vẫn ở nguyên chỗ cũ.", 409)
+        goc.mkdir(parents=True, exist_ok=True)
         if os.path.lexists(cat):
             raise Loi(f"Còn thư mục {cat} của lần dời trước.", "Xem trong đó còn gì cần thì chép ra, xoá đi, rồi bấm lại.", 409)
         xong = 0

@@ -434,6 +434,7 @@ def _truoc_khi_dung(p: Path, t: str, noi: dict[str, Path]) -> None:
             if "tg_di" in co:
                 con.execute("UPDATE tg_di SET xong=1 WHERE xong=0")
             if "bv_dat" in co:
+                con.execute("INSERT OR REPLACE INTO bv_dat(ten, gia) SELECT 'che_do_cu', ifnull((SELECT gia FROM bv_dat WHERE ten='che_do'), 'chay')")  # để Bật lại đưa về đúng nấc cũ
                 con.execute("INSERT INTO bv_dat(ten, gia) VALUES('che_do', 'tat') ON CONFLICT(ten) DO UPDATE SET gia='tat'")
         con.commit()
 

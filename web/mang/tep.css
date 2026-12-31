@@ -197,3 +197,5 @@ a.nut-chu { text-decoration: none; }
   .tep-dang-mo { max-width: 230px; }
   .trang-cuon:has(.tep-xem) .tep-duong { font-size: var(--fs-14); flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 }
+.tai-hong { margin: var(--space-6) 0 0; padding-left: var(--space-18); }
+.tai-hong li { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

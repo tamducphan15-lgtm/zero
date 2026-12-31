@@ -93,7 +93,7 @@ function veTrang(b, may, lai) {
   return [dau,
     phan("Có gì ở đây", h("p", {}, b.so_tep ? `${so(b.so_tep)} tài liệu, ${coTep(b.tep)}.` : "Chưa có tài liệu nào."), h("div", { class: "hang" }, h("a", { class: "nut", href: "#/tep" }, bieu("tep"), "Tài liệu"), nut("Mở thư mục", () => moThuMuc("/cho-tai-lieu/mo"), { bt: "thu_muc" }), h("a", { class: "nut", href: "#/bai-hoc" }, bieu("bai_hoc"), "Quy định"))),
     phan("Ai dùng được", h("ul", { class: "ds-nguoi" }, b.nguoi.map((n) => h("li", {}, h("div", {}, h("strong", {}, n.ten), h("p", { class: "nho" }, n.vai === "quan_ly" ? "Quản lý" : "Dùng chung")), b.quan && b.nguoi.length > 1 && n.vai !== "quan_ly" && nut("Bỏ", () => bot(n), { kieu: "nut-chu", "aria-label": `Bỏ ${n.ten}` })))),
-      h("p", { class: "nho" }, `Mọi người ở đây cùng thấy tài liệu, quy định và dùng chung ứng dụng. Trò chuyện của ai người nấy thấy.`), b.quan && (ngoai.length ? nut("Thêm người", themNguoi, { bt: "them" }) : laChu && h("a", { class: "nut", href: "#/nguoi/them" }, bieu("them"), "Tạo tài khoản cho người khác"))),
+      h("p", { class: "nho" }, `Mọi người ở đây cùng thấy tài liệu, quy định và dùng chung ứng dụng. Trò chuyện của ai người nấy thấy.`), b.quan && (ngoai.length ? nut("Thêm người", themNguoi, { bt: "them" }) : laChu && h("a", { class: "nut", href: "#/nguoi/them-chung" }, bieu("them"), "Tạo tài khoản cho người khác"))),
     phan("Ứng dụng đã nối", h("p", {}, b.ung_dung.length ? ke(b.ung_dung) + "." : "Chưa nối ứng dụng nào."), h("a", { class: "nut", href: "#/ung-dung" }, bieu("ung_dung"), "Ứng dụng")),
     phan("Lớp canh", dongCanh(b.ma)),
     phan("Không thấy gì", h("p", {}, `${b.ten} không đọc được tài liệu, trò chuyện, ứng dụng hay sổ gửi của trợ lý khác.`)),

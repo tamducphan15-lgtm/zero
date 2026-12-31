@@ -38,7 +38,7 @@ export async function trangUngDung(goc, con) {
   }
 
   const moNoi = (m) => { const d = hoiHop(hop("Nối " + m.ten, gioiThieu(m), formNoi(m, (k) => { d.close(); moiNoi(k); })), "noi-ung-dung"); d.querySelector(".hop-dau h2").before(hinhUngDung(m, 32)); d.classList.add("uc-hop"); };
-  const muc = (m) => h("button", { type: "button", class: "kho-muc bam-duoc", onclick: () => moNoi(m) }, hinhUngDung(m), h("span", { class: "kho-than" }, h("strong", {}, m.ten), h("span", { class: "nho" }, m.mo_ta), quaCau(m) ? h("span", { class: "kho-cach" }, `Đang đi qua ${m.qua}`) : h("span", { class: "kho-cach" + (["dang_nhap", "khong_khoa"].includes(m.cach) ? " de" : "") }, CACH[m.cach])));
+  const muc = (m) => h("button", { type: "button", class: "kho-muc bam-duoc", onclick: () => moNoi(m) }, hinhUngDung(m), h("span", { class: "kho-than" }, h("strong", {}, m.ten), h("span", { class: "nho" }, m.mo_ta), quaCau(m) ? h("span", { class: "kho-cach" }, `Đang đi qua ${m.qua}`) : h("span", { class: "kho-cach" + (["dang_nhap", "khong_khoa"].includes(m.cach) && !m.qua ? " de" : "") }, m.qua ? `Đăng nhập qua ${m.qua}, một dịch vụ trung gian` : CACH[m.cach])));
   const hinhKenh = (k, co) => (k.hinh ? hinhUngDung(k, co) : h("span", { class: "hinh-ud kho-web", style: `--co-ud:${co}px`, "aria-hidden": "true" }, bieu("lien_ket", Math.round(co * 0.55))));
   const mucKenh = (k) => h("a", { class: "kho-muc bam-duoc", href: "#/khach/kenh" + (k.quan ? "/" + k.ma : "") }, hinhKenh(k, 40),
     h("span", { class: "kho-than" }, h("strong", {}, k.ten), h("span", { class: "nho" }, k.mo_ta), h("span", { class: "kho-cach" + (k.ma === "zalo" ? " canh" : "") }, k.luu_y)));

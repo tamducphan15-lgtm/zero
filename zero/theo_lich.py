@@ -162,15 +162,16 @@ def giu_lai(bo_nao: str, nguoi_: str, ma: str, luc: str) -> dict:
 
 def ra(bo_nao: str, v: dict) -> dict:
     l, toi = json.loads(v["lich"]), v["lan_toi"] if v["bat"] else None
+    cong_tat = bool(toi and v["kieu"] == "lam" and bang_viec.dang_tat(bo_nao))  # có giờ nhưng tới giờ không chạy: chỗ nào ghi giờ cũng phải nói
     g = kho.mot(bo_nao, """SELECT c.ma, c.trang_thai, c.loi, c.luc, c.tre, c.lai_luc, c.tin, ifnull(t.hoi_thoai, '') hoi_thoai, ifnull(t.chu, '') chu,
         EXISTS(SELECT 1 FROM the WHERE lan=c.ma AND trang_thai IN ('cho','cho_muon') AND luc>=?) cho_bam
         FROM lan_chay c LEFT JOIN tin t ON t.ma=c.tin WHERE c.viec=? ORDER BY c.rowid DESC LIMIT 1""", luot.moc_the(), v["ma"])
     if g:
         g |= {"tre": bool(g["tre"]), "cho_bam": bool(g["cho_bam"]), "chua_lam": bool(g["trang_thai"] == "xong" and chua_dong_y(bo_nao, g["ma"])), "lai_luc": g["lai_luc"] and _co_mui_gio(g["lai_luc"]), "chu": v["loi_giao"] if v["kieu"] == "nhac" else tron(g["chu"])}
     return {**{k: v[k] for k in ("ma", "ten", "loi_giao", "kieu", "gui_cho", "mau", "hoi_thoai", "luc", "mang")}, "ten_mang": cuoc_mang.ten(bo_nao, v["mang"]), "lich": l, "lich_chu": lich.bang_loi(l),
-            "dang_doi": bool(toi and v["kieu"] == "lam" and bang_viec.dang_tat(bo_nao) and datetime.fromisoformat(toi) <= dong_ho()),  # tới giờ rồi mà công tắc đang Tắt
+            "cong_tat": cong_tat, "dang_doi": cong_tat and datetime.fromisoformat(toi) <= dong_ho(),  # tới giờ rồi mà công tắc đang Tắt
             "quyen": v["quyen"], "bat": bool(v["bat"]), "qua_telegram": bool(v["qua_telegram"]), "lan_toi": toi and _co_mui_gio(toi),
-            "lan_toi_chu": lich.noi_luc(datetime.fromisoformat(toi)) if toi else None, "le": LE.get((datetime.fromisoformat(toi).day, datetime.fromisoformat(toi).month), "") if toi else "", "gan_nhat": g}
+            "lan_toi_chu": lich.noi_luc(datetime.fromisoformat(toi)) + (", đang tắt" if cong_tat else "") if toi else None, "le": LE.get((datetime.fromisoformat(toi).day, datetime.fromisoformat(toi).month), "") if toi else "", "gan_nhat": g}
 
 
 def _co_mui_gio(luc: str) -> str:

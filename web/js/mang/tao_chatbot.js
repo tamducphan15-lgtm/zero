@@ -1,6 +1,6 @@
 // Nối kênh khách một mạch: khách nhắn vào đâu, bot nói gì, thử, nối kênh, bật. Nối đứng gần cuối: thấy bot nói đúng giá tiệm mình rồi thì mới có sức qua chỗ khó. Máy chủ giữ bản dở nên bỏ giữa chừng, mở máy khác, vẫn quay lại đúng bước.
 import { h, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, datTieuDe } from "../dom.js";
-import { goi, lay, phien } from "../goi.js";
+import { goi, lay, phien, tenTep } from "../goi.js";
 import { nutTaiTep } from "../chon-tep.js";
 import { bam } from "./model_cuoc.js";
 import { khungThu, chonViec } from "./bot_khach.js";
@@ -71,18 +71,20 @@ export async function veTao(goc, con, noiKenh) {
   }
 
   async function veNoiGi() {
-    const d = t.dien || {}, ho = t.dien ? {} : await lay(T + "/dien-ho").catch(() => ({})), o = (v, them = {}) => h("input", { type: "text", value: v || "", ...them });
+    const d = t.dien || {}, ho = await lay(T + "/dien-ho").catch(() => ({})), o = (v, them = {}) => h("input", { type: "text", value: v || "", ...them });
     const san = (!t.bot || t.co_san) && b.ds.length > 0 && h("div", { class: "kh-nhom" }, h("h2", {}, "Dùng bot đang có"), h("ul", { class: "nk-luoi" }, b.ds.map((x) => h("li", {}, h("button", { type: "button", class: "nk-the bam-duoc", onclick: bam(async () => { await dat({ bot: x.ma, thu: true }); if (t.kenh && x.che_do !== "tat") return trucLuon(x.ten); lai(t.kenh ? 5 : 4); }) }, h("span", { class: "hinh-ud nk-hinh", style: "--co-ud:40px" }, bieu("bot", 20)), h("span", { class: "nk-than" }, h("strong", {}, `Giao cho ${x.ten}`), h("span", { class: "nho" }, x.che_do === "tat" ? "Đang tắt" : "Đang bật")))))));
     if (!than.isConnected) return;
     const shop = o(d.shop || ho.shop, { required: true, maxlength: "80", autocomplete: "organization" }), ban = h("textarea", { rows: "5", placeholder: "Cà phê sữa đá 29.000 đ\nBạc xỉu 32.000 đ" }, d.ban || ""), gio = o(d.gio, { placeholder: "7 giờ tới 22 giờ, Chủ nhật nghỉ" }), dc = o(d.dia_chi, { placeholder: "48 Nguyễn Văn Trỗi, có chỗ gửi xe" }), giao = o(d.giao, { placeholder: "Miễn phí trong 2 km, xa hơn 25.000 đ" }), khac = h("textarea", { rows: "3" }, d.khac || ""), ten = o(d.ten, { maxlength: "60", placeholder: "Bot của tiệm" });
     const viec = chonViec(b.viec, d.viec), daThem = h("p", { class: "nho", role: "status" });
     const luu = (co_tep) => goi("POST", T + "/bot", { co_tep, viec: viec.value, shop: shop.value, ban: ban.value, gio: gio.value, dia_chi: dc.value, giao: giao.value, khac: khac.value, ten: ten.value });
     // Tệp thả vào thì nằm trong việc bot đọc, nên bot phải có trước
-    const catTep = async (tep) => {
+    const coBot = async () => {
       if (!shop.value.trim()) { shop.focus(); throw { loi: "Ghi tên tiệm trước đã." }; }
       Object.assign(t, await luu(true)); viec.value = t.dien.viec;
       if (viec.value !== t.dien.viec) { viec.append(h("option", { value: t.dien.viec }, "Bán hàng")); viec.value = t.dien.viec; }
-      const ds = [];
+    };
+    const catTep = async (tep) => {
+      await coBot(); const ds = [];
       for (const x of tep) {
         const tra = await fetch(`/api/tep/len?${new URLSearchParams({ duong: `${t.dien.viec}/_du-lieu/${x.name}`, thay: true })}`, { method: "PUT", headers: { "X-Bo-Nao": phien.boNao }, body: x }).catch(() => { throw { loi: "Mất kết nối, chưa cất được " + x.name + "." }; }), r = await tra.json().catch(() => ({}));
         if (!tra.ok) throw { loi: r.loi || "Chưa cất được " + x.name + ".", cach_sua: r.cach_sua };
@@ -90,7 +92,9 @@ export async function veTao(goc, con, noiKenh) {
       }
       return ds;
     }, daCat = (ds) => { daThem.textContent = [daThem.textContent.replace(/^Đã thêm |\.$/g, ""), ...ds].filter(Boolean).join(", ").replace(/^/, "Đã thêm ") + "."; };
-    const oTep = h("div", { class: "khoi tb-tha", role: "group", "aria-label": "Tài liệu có sẵn", ondragover: (e) => e.preventDefault(), ondrop: async (e) => { e.preventDefault(); e.stopPropagation(); try { daCat(await catTep([...e.dataTransfer.files])); } catch (x) { baoLoi(x); } } },
+    // Tệp đã đưa vào lúc tạo trợ lý. Khách sẽ được nghe nên người vẫn phải bấm, Zero không tự lấy
+    const oCo = h("div", { class: "khoi" }, (ho.tep || []).map((duong) => { const ten_ = tenTep(duong), dong = h("div", { class: "hang" }, h("span", {}, `Đã có ${ten_}.`), nut("Dùng luôn", bam(async () => { await coBot(); await goi("POST", T + "/tep", { duong }); daCat([ten_]); dong.remove(); }), { "aria-label": "Dùng luôn " + ten_ })); return dong; }));
+    const oTep = h("div", { class: "khoi tb-tha", role: "group", "aria-label": "Tài liệu có sẵn", ondragover: (e) => e.preventDefault(), ondrop: async (e) => { e.preventDefault(); e.stopPropagation(); try { daCat(await catTep([...e.dataTransfer.files])); } catch (x) { baoLoi(x); } } }, oCo,
       h("p", {}, "Có sẵn bảng giá Excel, Word, PDF thì thả vào đây, khỏi gõ lại."), nutTaiTep(daCat, { nhieu: true, kieu: "", cat: catTep }), daThem);
     const tren = [oNhap("Tên tiệm", shop), oNhap("Bán gì, giá bao nhiêu", ban, "Mỗi dòng một món kèm giá."), oNhap("Giờ mở cửa", gio), oNhap("Địa chỉ", dc), oNhap("Giao hàng", giao)];
     than.append(...[san, bieuMau([h("h2", {}, san ? "Hoặc lập bot mới" : "Bot soạn theo điều gì?"), h("p", { class: "nho" }, "Khách sẽ được nghe những điều này. Đừng ghi giá vốn hay chuyện trong nhà."), oTep, ...tren,

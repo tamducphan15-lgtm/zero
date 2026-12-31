@@ -105,6 +105,18 @@ def nguoi_nhan(cong_cu: str, vao: dict, kenh: str) -> tuple[dict[str, str], bool
     return ra, gui and (luong or not ra) or f"{kenh}:?" in ra
 
 
+def o_mot_email(vao: dict, goc: tuple[str, ...] = ()) -> list[list[str]]:
+    """Đường tới các ô nơi nhận chỉ ghi đúng một địa chỉ email: loại duy nhất người sửa được ngay trên thẻ, vì máy đọc lại được là đúng một nơi."""
+    ra = []
+    for k, v in vao.items():
+        o = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", k).replace("-", "_").lower()
+        if isinstance(v, str) and _O_NHAN.match(o) and not _O_GUI.match(o) and DIA_CHI.fullmatch(v.strip()):
+            ra.append([*goc, k])
+        elif isinstance(v, dict):
+            ra += o_mot_email(v, (*goc, k))
+    return ra
+
+
 def _la(x) -> list[str]:
     return [z for y in (x.values() if isinstance(x, dict) else x) for z in _la(y)] if isinstance(x, (dict, list)) else [str(x)]
 

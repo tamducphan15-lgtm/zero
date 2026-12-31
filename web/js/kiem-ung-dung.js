@@ -6,7 +6,7 @@ import { sangCuocMoi } from "./cuoc-moi.js";
 
 const KQ = {
   duoc: ["Dùng được", "tot"], dang_nhap: ["Phải đăng nhập lại", "loi"], het_luot: ["Hết lượt tạm thời", "cho", "Hãng tự mở lại sau, thường là hôm sau."], thieu_quyen: ["Thiếu quyền", "loi", "Đăng nhập lại rồi cho phép đủ mục hãng hỏi."],
-  khong_noi: ["Không nối được", "loi", "Hãng đang bận hoặc mất mạng."], chua_ro: ["Nối được, chưa đọc thử được", "", "Hỏi thử Zero một câu cần tới nó là biết chắc."],
+  khong_noi: ["Không nối được", "loi", "Hãng đang bận hoặc mất mạng."], chua_ro: ["Nối được", "", "Chưa có gì để Zero đọc thử. Nhờ một việc cần tới nó là biết chắc."],
 };
 
 export function nutKiem(so, xong) {

@@ -43,7 +43,7 @@ function taoOHoi(khoa, mv) {
 // ---------- các cuộc của mảng ----------
 const dongCuoc = (c, tim, viec) => h("li", {}, h("a", { class: "cd-dong mv-dong", href: `#/tro-chuyen/${c.ma}` + (c.tin ? `/${c.tin}?tim=${encodeURIComponent(tim)}` : "") }, bieu("chat", 18),
   h("span", {}, h("span", { class: "mv-cuoc-ten" }, c.ten), c.doan && h("span", { class: "nho" }, toChu(c.doan, tim, choTim))), c.dang_chay ? h("span", { class: "nho day" }, "Đang làm") : h("time", { class: "nho" }, ngayGio(c.luc, { gon: true }))), viec && thucDon("Tuỳ chọn cho " + c.ten, "ba_cham", () => viec(c)));
-const dongHen = (v) => h("li", {}, h("a", { class: "cd-dong mv-dong", href: "#/viec/" + v.ma }, bieu("viec", 18), h("span", {}, h("span", { class: "mv-cuoc-ten" }, v.ten), h("span", { class: "nho" }, v.bat ? v.lich_chu : "Đang tạm tắt")), v.bat && v.lan_toi && h("time", { class: "nho" }, ngayGio(v.lan_toi, { gon: true }))));
+const dongHen = (v) => h("li", {}, h("a", { class: "cd-dong mv-dong", href: "#/viec/" + v.ma }, bieu("viec", 18), h("span", {}, h("span", { class: "mv-cuoc-ten" }, v.ten), h("span", { class: "nho" }, v.bat ? v.lich_chu + (v.cong_tat ? ", việc nền đang tắt" : "") : "Đang tạm tắt")), v.bat && v.lan_toi && h("time", { class: "nho" }, ngayGio(v.lan_toi, { gon: true }))));
 
 export function cuocCuaMang(mv) {
   const o = h("div", { class: "mv-cach mv-cuoc" });

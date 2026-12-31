@@ -418,6 +418,7 @@ async def _hoi(l: "luot.Luot", cong_cu: str, tham_so: dict, buoc: str | None) ->
         if cho and q.kieu == "chan":
             return f"CHƯA làm: {q.ly}.", tham_so, ""
         if cho and not l.goc.lan:
+            nhan_ai, _ = phep.nguoi_nhan(ten_that, ket_noi.mo_goi(cong_cu, tham_so)[1], kenh)  # người có khi vừa sửa địa chỉ trên thẻ
             await asyncio.to_thread(nguoi_quen.da_gui, l.bo_nao, l.goc.nguoi["ma"], ung, nhan_ai, json.dumps(ket_noi.mo_goi(cong_cu, tham_so)[1], sort_keys=True) != soan, ten_ai)
     elif ra_ngoai_ and not can_bam and not cho:
         await asyncio.to_thread(canh_giu.ket_qua, ma, ly_do, loi=True)

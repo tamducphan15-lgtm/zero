@@ -97,7 +97,7 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen, mv } = {}) { // mv: đang ở
   const oMang = mv?.duong ? mv : null, oTim = h("input", { type: "search", value: tim, placeholder: oMang ? "Tìm trong mảng này" : "Tìm trong mọi tệp", "aria-label": oMang ? `Tìm trong ${oMang.ten_mang}, cả tệp và cuộc trò chuyện` : "Tìm trong mọi tệp, theo tên và nội dung" });
   const cTep = h("input", { type: "file", multiple: true, class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhan([...cTep.files].map((f) => ({ f, ten: f.name }))); cTep.value = ""; } });
   const cThuMuc = h("input", { type: "file", webkitdirectory: "", class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhan([...cThuMuc.files].map((f) => ({ f, ten: f.webkitRelativePath || f.name }))); cThuMuc.value = ""; } });
-  const nhan = (ds) => taiLen(ds.map(({ f, ten }) => ({ f, duong: ghep(mv ? choTaiLen(mv) : t.duong, ten) })), (n, len, thayMay) => { const am = len.filter(laGhiAm); if (am.length && am.length === n) { daNhanGhiAm(am); if (goc.isConnected) napLai(); return true; } if (mv) { if (n) mv.duong ? bao(thayMay ? `Đã thay ${n === 1 ? "bản mới" : n + " tệp"}. Bản cũ vẫn giữ trong Các bản trước.` : `Đã thêm ${n === 1 ? "một nguồn" : n + " nguồn"} vào ${mv.ten_mang}.`) : daNhan(n); if (goc.isConnected) napLai(); return true; } if (goc.isConnected) napLai(false, new Set(len.map((d) => (t.duong ? d.slice(t.duong.length + 1) : d).split("/")[0]))); });
+  const nhan = (ds) => taiLen(ds.map(({ f, ten }) => ({ f, duong: ghep(mv ? choTaiLen(mv) : t.duong, ten) })), (n, len, thayMay) => { const am = len.filter(laGhiAm); if (am.length && am.length === n) { daNhanGhiAm(am); if (goc.isConnected) napLai(); return true; } if (mv) { if (n) mv.duong ? bao(thayMay ? `Đã thay ${n === 1 ? "bản mới" : n + " tệp"}. Bản cũ vẫn giữ trong Các bản trước.` : `Đã thêm ${n === 1 ? "một nguồn" : n + " nguồn"} vào ${mv.ten_mang}.`) : daNhan(n, ds.some((v) => v.ten.includes("/"))); if (goc.isConnected) napLai(); return true; } if (goc.isConnected) napLai(false, new Set(len.map((d) => (t.duong ? d.slice(t.duong.length + 1) : d).split("/")[0]))); });
 
   // Đang chọn vài tệp thì hàng tên cột nhường chỗ cho các việc làm được với chúng
   const veThanh = () => {
@@ -160,7 +160,7 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen, mv } = {}) { // mv: đang ở
   function ve() {
     canh?.disconnect(); veThanh();
     if (mv && !loc) {
-      const cua = (x) => dong([tenTep(x.duong), false, x.co, x.luc, x.duong], { gon: true, nhan: x.nhan });
+      const cua = (x) => dong([tenTep(x.duong), !!x.thu_muc, x.co, x.luc, x.duong], { gon: true, nhan: x.nhan });
       if (mv.duong) return oDs.replaceChildren(oThanh, ...veMang(mv, cua, napLai, viecTrenMay(t.may, t.duong, true)));
       const cay = tongTep > 0 && h("section", { class: "mv-phan", "aria-label": "Thư mục trên máy" }, h("div", { class: "ud-dau" }, h("h2", {}, bieu("thu_muc", 18), "Thư mục trên máy", h("small", {}, tongTep.toLocaleString("vi-VN"))), oCach()), choTrenMay(t.may, "", true), oCay, cuaZero());
       oDs.replaceChildren(oThanh, ...veGoc(mv, cua, napLai, cay));
@@ -325,7 +325,8 @@ export async function taiLen(ds, xong, boMoi = "") {
   removeEventListener("beforeunload", giuTrang);
   the.remove(); dispatchEvent(new Event("tep-len"));
   const daBao = xong(xongRoi, ds.filter((v) => v.toi).map((v) => v.toi), thay);
-  if (hong.length) hop(`${hong.length} tệp chưa tải lên được`, h("ul", { class: "khoi" }, hong.slice(0, 20).map(([v, e]) => h("li", {}, h("strong", {}, tenTep(v.duong)), h("p", { class: "nho" }, e.loi, " ", e.cach_sua)))),
+  const theoLoi = Map.groupBy(hong, ([, e]) => [e.loi, e.cach_sua].filter(Boolean).join(" ")); // trăm tệp cùng một lỗi thì nói lỗi đó một lần
+  if (hong.length) hop(`${hong.length} tệp chưa tải lên được`, [...theoLoi].map(([loi, cac]) => h("div", {}, h("p", {}, theoLoi.size > 1 && h("strong", {}, `${cac.length} tệp: `), loi), h("ul", { class: "nho tai-hong" }, cac.slice(0, 5).map(([v]) => h("li", { title: tenTep(v.duong) }, tenTep(v.duong))), cac.length > 5 && h("li", {}, `và ${cac.length - 5} tệp nữa`)))),
     h("div", { class: "hang cuoi" }, nut("Thử lại các tệp này", (e) => { e.target.closest("dialog").close(); taiLen(hong.map(([v]) => ({ f: v.f, duong: v.duong })), xong, boMoi); }, { kieu: "nut-xac-nhan" })));
   else if (!daBao) bao(dung ? `Đã dừng. ${xongRoi} tệp đã lên.` : ds.length === 1 ? `Đã tải lên ${tenTep(ds[0].toi)}.` : `Đã tải lên ${xongRoi.toLocaleString("vi-VN")} tệp.`);
 }

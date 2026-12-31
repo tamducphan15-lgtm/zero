@@ -36,7 +36,7 @@ let TRANG = [], MUC = []; // TRANG: mọi trang mở được. MUC: các mục t
 const khai = (ma) => [...CO_SAN, ...gop.trang].find((t) => t.ma === ma), nhomCua = (t) => t.nhom || khai(t.trong)?.nhom || "cd"; // người ít quyền không có trang mẹ thì thẻ con lên thanh bên, đúng nhóm của mẹ
 const xepTrang = () => { // các nhóm theo thứ tự cố định, trong nhóm theo số thứ tự của từng trang
   const ds = xepCho([...CO_SAN, ...gop.trang]).filter((t) => !t.chiChu || phien.toi.nguoi.la_chu).sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50)), la = (t) => !ds.some((m) => m.ma === t.trong);
-  MUC = [{ ma: "tro-chuyen", ten: "Trò chuyện", bt: "chat", dia: "#/cac-cuoc" }, ...["lam", "cd"].flatMap((n) => ds.filter((t) => !t.an && la(t) && nhomCua(t) === n)), { ma: LA_CD, ten: "Cài đặt", bt: "cai_dat", nhom: "goc", ta: gop.huongDan.trang[LA_CD].ta, ve: trangTatCa(() => MUC.filter((t) => t.phan), () => veGhim()) }];
+  MUC = [{ ma: "tro-chuyen", ten: "Trò chuyện", bt: "chat", dia: "#/cac-cuoc" }, ...["lam", "cd"].flatMap((n) => ds.filter((t) => !t.an && la(t) && nhomCua(t) === n)), { ma: LA_CD, ten: "Cài đặt", bt: "cai_dat", nhom: "goc", ta: gop.huongDan.trang[LA_CD].ta, ve: trangTatCa(() => [...MUC.filter((t) => t.phan), ...ds.filter((t) => t.trong === "cai-dat")], () => veGhim()) }];
   TRANG = [...MUC.flatMap((m) => [m, ...ds.filter((t) => !t.an && t.trong === m.ma)]), ...ds.filter((t) => t.an)];
 };
 // Địa chỉ của trang đã bỏ, còn nằm trong lời nhắn, chuông và dấu trang cũ: dẫn sang trang thay nó
@@ -89,10 +89,12 @@ function dungKhung() {
   const cacMuc = h("nav", { class: "cac-muc", "aria-label": "Các trang" }, hang, cua("lam").filter((m) => !hang.includes(m)), ghim, khoCd);
   if (mucPhu) mucPhu.hidden = laKhach || !troLy.co_khach;
   // Người ta bấm thu thì nhớ. Trang ba cột trên màn vừa thì khung tự thu cho đủ chỗ, rời trang đó lại như cũ, cả hai lần đều trượt như lúc bấm nút
-  const thu = () => { const t = document.body.classList.toggle("thu-ben"); localStorage.setItem("zero.thu_ben", t ? "1" : ""); };
+  // Trang Khách nhớ riêng (zero.thu_khach): đã tự mở ra ở đó một lần thì lần sau để mở
+  const baCot = (ma) => ma === "khach" && innerWidth < 1440;
+  const thu = () => { const t = document.body.classList.toggle("thu-ben"); baCot(maTruoc) ? localStorage.setItem("zero.thu_khach", t ? "1" : "0") : localStorage.setItem("zero.thu_ben", t ? "1" : ""); };
   const datThu = (ma) => {
     const c = document.body.classList, moMan = maTruoc === undefined; if (moMan) c.add("thu-ngay"); // vừa mở Zero thì đứng sẵn đúng chỗ, sang trang thì trượt
-    c.toggle("thu-ben", !!localStorage.getItem("zero.thu_ben") || ma === "khach" && innerWidth < 1440); if (moMan) { ngan.offsetWidth; c.remove("thu-ngay"); }
+    c.toggle("thu-ben", baCot(ma) ? localStorage.getItem("zero.thu_khach") !== "0" : !!localStorage.getItem("zero.thu_ben")); if (moMan) { ngan.offsetWidth; c.remove("thu-ngay"); }
   };
 
   // Việc cần người bấm: con số cam ở mục Việc, bấm là tới đúng danh sách đó. noi: câu đủ cho lời rê và trình đọc màn hình
@@ -120,6 +122,7 @@ function dungKhung() {
   menu.addEventListener("beforetoggle", (e) => { if (e.newState !== "open") return; const b = nutNguoi.getBoundingClientRect(); menu.style.left = Math.max(8, b.left) + "px"; menu.style.bottom = innerHeight - b.top + 6 + "px"; });
 
   const dauBen = h("div", { class: "ben-dau" }, h("a", { class: "hieu", href: laKhach ? "#/khach" : "#/tro-chuyen" }, "Zero"), nutHinh("thu_cot", "Thu gọn hoặc mở thanh bên", thu, { class: "nut-thu", title: "Thu gọn hoặc mở thanh bên (Ctrl B)", "aria-keyshortcuts": "Control+B" }));
+  dauBen.lastChild.append(h("span", { class: "chu-thu", "aria-hidden": "true" }, "Mở"));
   const tenMoi = laKhach ? "Dặn trợ lý này" : "Cuộc mới", mucMoi = h("a", { class: "muc muc-moi", href: "#/tro-chuyen", title: `${tenMoi} (Alt N)`, "aria-keyshortcuts": "Alt+N", onclick: (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); di(null); } }, h("i", {}, bieu("them", 15)), h("span", {}, tenMoi));
   const chan = h("div", { class: "chan-ben" });
   const ngan = h("div", { class: "ngan", id: "ngan", onclick: (e) => { if (e.target.closest("a")?.hash === location.hash) dongNgan(); } }, h("div", { class: "ben" }, dauBen, choDoi.el, mucMoi,

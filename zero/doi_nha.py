@@ -21,7 +21,6 @@ from . import cai_dat, canh, cho_de, goc_zero, khoa, kho, may, nhat_ky
 from .loi import Loi
 
 SO, DAU_DO, CHO_NAY = "doi-nha.json", "dang-doi.json", "cho-nay.json"
-TRAN_DUONG = 259  # Windows không mở được đường dẫn dài hơn khi máy chưa bật đường dẫn dài
 TRAN_GOC = 80  # bản cập nhật bày ra trong `du-lieu/tam` còn sâu hơn bản đang chạy chừng 170 chữ
 CHO_TRA_LOI = 180  # giây: Zero ở chỗ mới phải trả lời được trong chừng này
 BO_MA = (".venv", "cho-du-lieu.txt")  # `.venv` nhớ đường dẫn đầy đủ nên dựng lại, từ kho `.uv-cache` chép theo nên không cần mạng
@@ -84,8 +83,8 @@ def xem_cho(goc: Path, ma: Path, dl: Path) -> int:
         raise Loi("Đường dẫn chỗ này dài quá, Windows không mở được các tệp nằm sâu bên trong.", "Chọn chỗ ngắn hơn, như D:\\.", 409)
     ma_, dl_ = _ke(ma, BO_MA[1:]), _ke(dl, BO_DL)
     for x, ke in ((ht / "ma", ma_), (ht / "du-lieu", dl_)):
-        if may.WIN and ke and (sau := max(ke, key=len)) and len(str(x)) + 1 + len(sau) > TRAN_DUONG:
-            raise Loi(f"Để ở đây thì có tệp dài quá {TRAN_DUONG} chữ, Windows không mở được: {Path(sau).name}.", "Chọn chỗ ngắn hơn, như D:\\.", 409)
+        if may.WIN and ke and (sau := max(ke, key=len)) and len(str(x)) + 1 + len(sau) > may.TRAN_DUONG:
+            raise Loi(f"Để ở đây thì có tệp dài quá {may.TRAN_DUONG} chữ, Windows không mở được: {Path(sau).name}.", "Chọn chỗ ngắn hơn, như D:\\.", 409)
     if not _noi_duoc(goc):
         raise Loi(f"Windows không cho nối thư mục ở {goc} nên không để Zero ở đó được.", "Chọn một ổ trong máy, đừng chọn trong AppData.", 409)
     tong = sum(ma_.values()) + sum(dl_.values())

@@ -15,6 +15,7 @@ from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 WIN, MAC = sys.platform == "win32", sys.platform == "darwin"
+TRAN_DUONG = 259  # Windows không mở được đường dẫn dài hơn khi máy chưa bật đường dẫn dài
 TEN = "Windows" if WIN else "macOS" if MAC else "Linux"
 CUA_LENH = "PowerShell" if WIN else "Terminal"  # nơi người dùng gõ lệnh, để nói trong lời chỉ dẫn
 AN = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # creationflags: không hiện cửa sổ đen. Hệ khác thì 0 là không gì cả

@@ -1,5 +1,5 @@
 // Trang Sao lưu: tình trạng, sao lưu ngay, bản mã hoá ra thư mục khác, khôi phục một trợ lý hay cả máy.
-import { h, bieu, nut, NET, khoiLoi, bao, hop, oNhap, bieuMau, oMatKhau, hoiXoa } from "../dom.js";
+import { h, bieu, nut, NET, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, oMatKhau, hoiXoa } from "../dom.js";
 import { goi, lay, tenTep } from "../goi.js";
 import { co } from "../tep/xem.js";
 import { chonThuMuc } from "../chon-thu-muc.js";
@@ -63,12 +63,25 @@ async function ve(goc) {
     hop("Các bản ở ngoài", ds.length ? dsBan(ds, { thu_muc, mat_khau }) : h("p", {}, "Chưa có bản nào."));
   }
 
+  // Khôi phục luôn tắt việc nền. Không nói ngay ở đây thì người dùng tưởng việc hằng ngày vẫn chạy
+  function viecTat(ds) {
+    if (!ds.length) return null;
+    const tong = (k) => ds.reduce((a, t) => a + t[k], 0), so = tong("so"), qua = tong("qua");
+    const o = h("div", { class: "khoi", role: "status" }, h("p", {}, h("strong", {}, "Việc nền đang tắt."), ` Zero tắt để khỏi làm lại việc đã làm sau lúc sao lưu.${so ? ` ${so} việc hẹn giờ sẽ không chạy cho tới khi bật lại.` : ""}`),
+      qua > 0 && h("p", { class: "con-nghi" }, bieu("canh_bao", 16), h("span", {}, `${qua} việc đã qua giờ, bật lại là chạy ngay.`)),
+      h("div", {}, nut("Bật lại", async (e) => {
+        const n = e.currentTarget; n.disabled = true;
+        try { await goi("POST", "/sao-luu/bat-lai", { bo_nao: ds.map((t) => t.ma) }); o.replaceChildren(h("p", {}, bieu("xong", 16), " Đã bật lại việc nền.")); } catch (x) { n.disabled = false; baoLoi(x); }
+      })));
+    return o;
+  }
+
   function hopKhoiPhuc(b, them) {
     const chon = (v, chu, giai, c) => h("label", { class: "o-chon" }, h("input", { type: "radio", name: "gi", value: v, checked: c }), h("span", {}, h("strong", {}, chu), h("span", { class: "nho sl-giai" }, giai)));
     const d = hop("Khôi phục về " + ngayGio(b.luc), bieuMau([h("fieldset", { class: "mn-muc" }, h("legend", {}, "Khôi phục phần nào"), b.bo_nao.map((n, i) => chon(n.ma, /^trợ lý/i.test(n.ten) ? n.ten : "Trợ lý " + n.ten, "Các trợ lý khác giữ nguyên.", i === 0)), chon("", "Cả máy", "Mọi trợ lý, người dùng, khoá ứng dụng. Có thể phải đăng nhập lại.", !b.bo_nao.length)),
-      h("p", {}, "Những gì có sau lúc đó sẽ không còn. Zero chụp lại lúc này trước, nên đổi ý thì khôi phục về bản \"Trước khi khôi phục\"."), h("p", { class: "nho" }, "Xong thì công tắc Zero tự làm việc nền ở trạng thái Tắt, để việc theo lịch khỏi chạy lại việc đã làm. Xem qua rồi bật lại ở trang Việc.")], "Khôi phục", async (f) => {
+      h("p", {}, "Những gì có sau lúc đó sẽ không còn. Zero chụp lại lúc này trước, nên đổi ý thì khôi phục về bản \"Trước khi khôi phục\"."), h("p", { class: "nho" }, "Xong thì việc nền tạm tắt, để việc hẹn giờ khỏi làm lại việc đã làm. Bật lại ngay ở hộp báo xong, hay ở trang Việc.")], "Khôi phục", async (f) => {
       const r = await goi("POST", "/sao-luu/khoi-phuc", { ban: b.ten, bo_nao: f.elements.gi.value || null, ...them });
-      d.close(); hop("Đã khôi phục", h("p", {}, `Đã đưa về ${ngayGio(b.luc)}: ghi lại ${r.ghi.toLocaleString("vi-VN")} tệp, bỏ ${r.bo.toLocaleString("vi-VN")} tệp có sau đó.`), h("div", { class: "hang cuoi" }, nut("Tải lại trang", () => location.reload(), { kieu: "nut-xac-nhan" })));
+      d.close(); hop("Đã khôi phục", h("p", {}, `Đã đưa về ${ngayGio(b.luc)}: ghi lại ${r.ghi.toLocaleString("vi-VN")} tệp, bỏ ${r.bo.toLocaleString("vi-VN")} tệp có sau đó.`), viecTat(r.tat), h("div", { class: "hang cuoi" }, nut("Tải lại trang", () => location.reload(), { kieu: "nut-xac-nhan" })));
     }, nut("Thôi", () => d.close())));
   }
   await nap();

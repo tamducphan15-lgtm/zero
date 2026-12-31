@@ -39,6 +39,22 @@ def dang_tat(bo_nao: str) -> bool:
     return che_do(bo_nao) == "tat"
 
 
+def tat_vi_khoi_phuc(bo_nao: str) -> dict | None:
+    """Khôi phục vừa tắt công tắc của trợ lý này: mấy việc đang đợi bật, mấy việc đã qua giờ nên bật là chạy ngay. Chỉ đếm, vì Chủ khôi phục cả trợ lý của người khác. Trống khi lúc sao lưu công tắc vốn đã Tắt."""
+    if not dang_tat(bo_nao) or not kho.mot(bo_nao, "SELECT 1 FROM bv_dat WHERE ten='che_do_cu' AND gia<>'tat'"):
+        return None
+    ds = kho.doc(bo_nao, "SELECT lan_toi FROM viec WHERE bat=1 AND xoa=0 AND kieu='lam' AND lan_toi IS NOT NULL")
+    nay = theo_lich.dong_ho()
+    return {"ma": bo_nao, "so": len(ds), "qua": sum(datetime.fromisoformat(v["lan_toi"]) <= nay for v in ds)}
+
+
+def bat_lai(bo_nao: str) -> None:
+    """Về đúng nấc trước khi khôi phục: đang Chỉ xem thì về Chỉ xem."""
+    if tat_vi_khoi_phuc(bo_nao):
+        kho.ghi(bo_nao, "UPDATE bv_dat SET gia=(SELECT gia FROM bv_dat WHERE ten='che_do_cu') WHERE ten='che_do'")
+        nhat_ky.ghi(bo_nao, "Bật lại việc nền sau khi khôi phục", CHE_DO[che_do(bo_nao)])
+
+
 def chi_goi_y(bo_nao: str, v: dict) -> bool:
     """Đang Chỉ xem thì việc tới giờ hay có sự kiện chỉ thành gợi ý. Việc chỉ đọc vẫn chạy, việc người vừa bảo làm ngay cũng vậy."""
     return che_do(bo_nao) == "quan_sat" and v["quyen"] != "doc" and json.loads(v["lich"])["kieu"] != "lam_ngay"
@@ -218,7 +234,7 @@ def cho_nguoi(bo_nao: str, nguoi_: str) -> int:
 def dem(n: dict = Depends(ai), b: str = Depends(bo)):
     """Dòng trạng thái ở thanh trên: mấy việc đang chạy ngầm, mấy việc cần người, lịch gần nhất trong một ngày tới."""
     nay = theo_lich.dong_ho()
-    toi = kho.mot(b, "SELECT ma, ten, lan_toi FROM viec WHERE nguoi=? AND xoa=0 AND bat=1 AND lan_toi>? AND lan_toi<? ORDER BY lan_toi LIMIT 1",
+    toi = kho.mot(b, f"SELECT ma, ten, lan_toi FROM viec WHERE nguoi=? AND xoa=0 AND bat=1 {"AND kieu='nhac'" if dang_tat(b) else ''} AND lan_toi>? AND lan_toi<? ORDER BY lan_toi LIMIT 1",
                   n["ma"], nay.isoformat(timespec="seconds"), (nay + timedelta(days=1)).isoformat(timespec="seconds"))
     chay = kho.mot(b, "SELECT count(*) n FROM lan_chay c JOIN viec v ON v.ma=c.viec WHERE v.nguoi=? AND v.xoa=0 AND c.trang_thai='dang' AND NOT EXISTS(SELECT 1 FROM the t WHERE t.lan=c.ma AND t.trang_thai='cho')", n["ma"])["n"]  # đang đợi bấm thẻ thì đếm ở "cần anh chị"
     if not dang_tat(b):  # vừa bấm làm ngay, chưa tới nhịp ngó đồng hồ

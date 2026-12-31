@@ -4,6 +4,7 @@ import json
 import mimetypes
 import time
 from contextlib import asynccontextmanager
+from pathlib import PurePath
 
 from fastapi import Body, Depends, FastAPI, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -376,6 +377,8 @@ def dat_khoi_dong(bat: bool = can(), n: dict = Depends(chi_chu)):
 # ---------- tệp ----------
 @app.post("/api/tep")
 def gui_tep(tep: UploadFile, b: str = Depends(bo)):
+    if not tep.size:
+        raise Loi(f"Tệp {PurePath(tep.filename or '').name} trống, không có gì bên trong.", "Mở tệp trên máy xem lại, lưu xong rồi đính lại.")
     if (tep.size or 0) > (TRAN_GHI_AM if ghi_am.la_ghi_am(tep.filename or "") else TRAN_TEP):
         raise Loi(f"Tệp lớn hơn {'1 GB' if ghi_am.la_ghi_am(tep.filename or '') else '50 MB'}.", "Chép thẳng tệp vào thư mục của trợ lý rồi nói tên cho Zero.", 413)
     dich = luot.cho_tep(b, tep.filename or "")

@@ -92,7 +92,7 @@ def hom_nay(b: str, nguoi: str) -> dict:
     nay = theo_lich.dong_ho()
     hom, (ds, xong) = f"{nay:%Y-%m-%d}", _muc_hom_nay(b, nguoi, nay)
     ke = kho.mot(b, "SELECT ma, ten, kieu, lan_toi luc FROM viec WHERE nguoi=? AND xoa=0 AND bat=1 AND lan_toi>? AND lan_toi<? ORDER BY lan_toi LIMIT 1", nguoi, nay.isoformat(timespec="seconds"), (nay + timedelta(days=1)).isoformat(timespec="seconds"))
-    ke = ke and {"ma": ke["ma"], "ten": ke["ten"], "kieu": ke["kieu"], "gio": ke["luc"][11:16], "mai": ke["luc"][:10] > hom}
+    ke = ke and {"ma": ke["ma"], "ten": ke["ten"], "kieu": ke["kieu"], "tat": ke["kieu"] == "lam" and bang_viec.dang_tat(b), "gio": ke["luc"][11:16], "mai": ke["luc"][:10] > hom}
     return {"so": len(ds), "xong": len(xong), "ke": ke, "ds": [{"ma": m["ma"], "loai": m["loai"], "ten": m["ten"], "gio": (m["han"] or "")[11:16], "tre": _tre(m, nay), "qua": m["qua"], "co_ghi": m["loai"] == "hen" and bool(m.get("ghi_chu")), "chuoi": m.get("chuoi", 0)}
                                                          for m in ds[:DONG - bool(ke)]]}
 
