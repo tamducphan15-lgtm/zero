@@ -38,6 +38,17 @@
 .qd-dong.tat strong { color: var(--chu-mo); }
 .ud-dau > div > .hang + :is(h1, h2) { margin-top: var(--space-6); }
 
+/* phần Có sẵn của trang Kỹ năng và Quy định */
+.cs-dong { padding: var(--space-12) 0; border-top: 1px solid var(--hairline); }
+.cs-dong:first-child { border-top: 0; }
+.cs-dong > .huy { margin-left: var(--space-8); }
+.cs-mau { min-height: 36px; margin: var(--space-4) 0 0 calc(-1 * var(--space-8)); max-width: 100%; white-space: normal; text-align: left; color: var(--accent-ink); }
+.cs-mau svg { flex: none; }
+.cs-dong .viec-xong > summary { font-size: var(--fs-14); }
+.cs-goc { display: grid; gap: var(--space-10); padding: var(--space-12) var(--space-14); background: var(--mat-re); border-radius: var(--bo-10); }
+.cs-goc .ud-dau { flex-wrap: wrap; }
+.cs-goc .van-ban { max-height: 50vh; overflow: auto; overflow-wrap: anywhere; font-size: var(--fs-14); }
+
 /* mang lời dặn từ ứng dụng khác sang */
 .mld-buoc { display: grid; gap: var(--space-8); }
 .mld-buoc blockquote { margin: 0; padding: var(--space-10) var(--space-14); background: var(--mat-re); border-radius: var(--bo-10); font-size: var(--fs-14); color: var(--chu-phu); }

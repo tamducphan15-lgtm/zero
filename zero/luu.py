@@ -26,7 +26,7 @@ from . import khoa as khoa_ung_dung
 from .loi import Loi
 
 KHUC = 4 * 2**20
-BO = {"tam", "sao_luu", "cay_code", "giong", "thu-vien", "du-phong"}  # dưới thư mục dữ liệu: tạm, chính kho này, cây mã của phiên code, bộ giọng nói và thư viện Word, Excel tải lại được, bản thứ hai của sổ và kho trong `tro-ly`
+BO = {"tam", "sao_luu", "cay_code", "giong", "thu-vien", "du-phong", "DOC-TRUOC.txt"}  # dưới thư mục dữ liệu: tạm, chính kho này, cây mã của phiên code, bộ giọng nói và thư viện Word, Excel tải lại được, bản thứ hai của sổ và kho trong `tro-ly`, tờ giải thích Zero tự viết lại
 BO_NAO = {"tam", "moc_code"}
 CHUA_LAI = 2 * 2**30  # ổ đĩa phải còn trống ít nhất chừng này sau khi chụp
 NGAY, TUAN = 7, 30  # bảy ngày gần nhất mỗi ngày một bản, rồi mỗi tuần một bản tới ba mươi ngày (câu 86: bản cũ tự hết sau 30 ngày)

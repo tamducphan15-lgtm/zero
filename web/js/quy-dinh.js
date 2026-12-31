@@ -1,10 +1,11 @@
 // Trang Quy định của thư mục trợ lý: mỗi mảng việc một nhóm, mỗi dòng một quy định, bấm là sửa. Đọc và ghi thẳng tệp trong thư mục.
-import { h, conTrong, thuong, bieu, nut, bieuMau, oNhap, hop, bao, baoLoi } from "./dom.js";
+import { h, conTrong, khungDs, CHUA_BIET, thuong, bieu, nut, bieuMau, oNhap, hop, bao, baoLoi } from "./dom.js";
 import { hoiHop } from "./dau-hoi.js";
 import { goi, lay, laQuanLy } from "./goi.js";
 import { anh } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
 import { mangSang } from "./mang-loi-dan.js";
+import { veCoSan } from "./co-san.js";
 
 // Zero hay ghi "làm theo `ban-hang/_skill/bao-gia.md`": người đọc chỉ cần tên tờ đó
 const choDoc = (chu) => chu.replace(/`?(?:[\w.-]+\/)*_(skill|du-lieu|du-an)\/(?:[^\s`\/]+\/)*([^\s`\/]+?)(\.md)?`?(?=[\s.,;)]|$)/g, (_, loai, ten, md) => (loai === "skill" ? `cách làm "${ten.replaceAll("-", " ")}"` : `"${ten}"`));
@@ -21,8 +22,10 @@ const tach = (o) => o.value.split("\n").map((x) => x.trim()).filter(Boolean);
 export function trangQuyDinh(goc, dau, chi) {
   const sua = laQuanLy(); // quy định áp cho mọi người dùng chung trợ lý này
   const Anh = anh()[0].toUpperCase() + anh().slice(1);
-  const oTim = h("input", { type: "search", placeholder: "Tìm quy định", "aria-label": "Tìm quy định", oninput: () => ve(dau) }), than = h("div", { class: "ds-the" });
+  const oTim = h("input", { type: "search", placeholder: "Tìm quy định", "aria-label": "Tìm quy định", oninput: () => ve(dau) }), khung = chi ? null : khungDs({ nhan: "Lọc quy định", tim: oTim, nut: sua && nut("Mang từ ChatGPT, Claude", () => mangSang(nap), { bt: "nhap_vao", kieu: "hep-hinh" }), doi: (ma) => { loc = ma; ve(dau); } }), than = khung ? khung.ds : h("div", { class: "ds-the" });
+  let loc = "", san = [];
   const nap = async () => { dau = await lay("/quy-dinh"); ve(dau); };
+  const napSan = async () => { try { san = (await lay("/cach-lam-rieng")).san.filter((x) => x.trang === "bai-hoc"); ve(dau); } catch (e) { baoLoi(e); } };
 
   function mau(nhom, q, xong) {
     const chu = h("textarea", { name: "chu", rows: "3", required: true, maxlength: "1000", value: q?.chu || "" }), cam = h("textarea", { name: "cam", rows: "2", maxlength: "500", placeholder: "hoàn tiền 100%", value: (q?.cam || []).join("\n") });
@@ -71,11 +74,14 @@ export function trangQuyDinh(goc, dau, chi) {
 
   function ve(d) {
     if (chi) { const n = d.nhom.find((x) => x.cho === chi) || { tep: chi + "/QUY-DINH.md", ten: "", cho: chi, dong: [] }; return than.replaceChildren(khoiNhom(n, n.dong, "mv-phan", h("h2", {}, bieu("bai_hoc", 18), "Quy định", n.dong.length > 0 && h("small", {}, n.dong.length)))); }
+    khung.datLoc([{ ma: "", ten: "Của tôi", so: d.nhom.reduce((n, x) => n + x.dong.length, 0) }, { ma: "co-san", ten: "Có sẵn", so: san.length || CHUA_BIET }]);
+    if (loc) return than.replaceChildren(...(san.length ? veCoSan(san, "bai-hoc", oTim.value, napSan) : []));
     const q = thuong(oTim.value.trim()), khop = (x) => thuong(x.chu + " " + x.cam.join(" ")).includes(q);
     const nhom = d.nhom.map((n) => [n, n.dong.filter(khop)]).filter(([, ds]) => ds.length || !q);
     than.replaceChildren(...nhom.map(([n, ds]) => khoiNhom(n, ds, "the-kinh khoi", h("h2", {}, n.ten))),
       q && !nhom.length ? conTrong("Không có quy định nào khớp.") : q || !sua ? "" : trongNha());
   }
-  goc.append(...(chi ? [] : [h("div", { class: "kd-dau" }, oTim, sua && nut("Mang từ ChatGPT, Claude", () => mangSang(nap), { bt: "nhap_vao" }))]), than);
+  goc.append(khung ? khung.el : than);
   ve(dau);
+  if (khung) napSan();
 }

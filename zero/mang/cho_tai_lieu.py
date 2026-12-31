@@ -1,4 +1,5 @@
-"""Cài đặt, mục Tài liệu của Zero: tài liệu của các trợ lý nằm ở đâu, mở, dời cả bộ sang chỗ khác, chỉ lại thư mục Zero không tìm ra. Việc với từng thư mục ở `cho_de`."""
+"""Cài đặt, mục Tài liệu của Zero: tài liệu của các trợ lý nằm ở đâu, mở, dời cả bộ sang chỗ khác, chỉ lại thư mục Zero không tìm ra. Việc với từng thư mục ở `cho_de`. Tờ DOC-TRUOC.txt trong thư mục dữ liệu cũng viết ở đây."""
+import asyncio
 import os
 import threading
 import time
@@ -14,12 +15,61 @@ from . import thu_muc
 router = APIRouter(prefix="/api/cho-tai-lieu")
 _viec: dict = {"dang": False, "ten": "", "xong": 0, "tong": 0, "loi": "", "cach_sua": "", "da": 0, "bat_dau": 0.0}
 _khoa = threading.Lock()
+DOC_TRUOC = "DOC-TRUOC.txt"
+NHIP = 30  # giây giữa hai lần xem tờ đó còn đúng không
+LOI_DOC = """Đây là chỗ Zero cất dữ liệu trên máy này. Đừng sửa, đổi tên hay xoá gì ở đây.
+
+TÀI LIỆU CỦA BẠN nằm ở:
+{tai_lieu}
+Muốn thêm, sửa, xoá tài liệu thì làm ở đó.
+
+CỦA MÁY, nằm trong thư mục này:
+  he_thong.db   tài khoản và cài đặt
+  khoa.bin      chìa mở các ứng dụng đã nối. Mất là phải nối lại hết
+  bo_nao        các cuộc trò chuyện
+  tro-ly        sổ những gì đã gửi đi và bản cũ của tài liệu
+  du-phong      bản thứ hai của tro-ly
+  sao_luu       các bản sao lưu
+Những thứ còn lại là đồ Zero cần để chạy.
+
+PHẦN MỀM ZERO nằm ở {ma}. Trong đó không có tài liệu của bạn.
+
+Muốn sao lưu hay lấy lại bản cũ: mở Zero, vào trang Sao lưu.
+Ổ đĩa sắp đầy: mở Zero, vào trang Máy này để dọn. Đừng xoá tay ở đây.
+
+Tờ này Zero tự viết lại khi chỗ để tài liệu đổi.
+"""
+
+
+def _dang_dung() -> list[dict]:
+    return kho.doc("", "SELECT b.ma, b.ten, n.cho FROM bo_nao b JOIN tl_nha n ON n.bo_nao=b.ma WHERE b.xoa_luc='' AND n.bat>0 ORDER BY b.luc, b.rowid")
+
+
+def ghi_doc_truoc() -> None:
+    dong = []
+    for b in _dang_dung():
+        nha = kho.goc / "tro-ly" / b["cho"]
+        that = cho_de.thu_muc_that(nha)
+        dong.append(f"  {b['ten']}: {that}" if that else f"  {b['ten']}: {nha / 'cong-viec'}, còn nằm trong thư mục này. Muốn đưa ra chỗ dễ thấy thì mở Zero, vào Cài đặt, mục Tài liệu của Zero.")
+    chu, p = LOI_DOC.format(tai_lieu="\n".join(dong) or "  chưa có trợ lý nào.", ma=may.MA), kho.goc / DOC_TRUOC
+    if not p.is_file() or p.read_text("utf-8-sig", errors="replace") != chu:
+        p.write_text(chu, "utf-8-sig", newline="\r\n")
+
+
+async def chay_nen() -> None:
+    """Chỗ để tài liệu đổi từ nhiều đường: dời, đổi tên, thêm bớt trợ lý, hay người dùng kéo bằng Explorer. Soát lại đều đều thì không sót đường nào."""
+    while True:
+        try:
+            await asyncio.to_thread(ghi_doc_truoc)
+        except OSError as e:
+            nhat_ky.log.warning("Chưa viết được %s: %s", DOC_TRUOC, e)
+        await asyncio.sleep(NHIP)
 
 
 def _cac() -> list[dict]:
     """Mọi trợ lý đang dùng: {ma, ten, nha, duong, o}. `o`: tot | cu (còn nằm trong thư mục dữ liệu, chưa ai bấm dời) | mat."""
     ra = []
-    for b in kho.doc("", "SELECT b.ma, b.ten, n.cho FROM bo_nao b JOIN tl_nha n ON n.bo_nao=b.ma WHERE b.xoa_luc='' AND n.bat>0 ORDER BY b.luc, b.rowid"):
+    for b in _dang_dung():
         nha = kho.goc / "tro-ly" / b["cho"]
         that = cho_de.thu_muc_that(nha)
         ra.append({"ma": b["ma"], "ten": b["ten"], "nha": nha, "duong": that, "o": "cu" if not that else "tot" if cho_de.con_do(nha) or _viec["dang"] else "mat"})

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Body, Depends, Form, UploadFile
 
-from .. import cho_de, chu_nha, ghi_chu, goi_ky_nang, hop_nha, kho, quyen
+from .. import cho_de, chu_nha, co_san, ghi_chu, goi_ky_nang, hop_nha, kho, quyen
 from ..duong import bo, can
 from ..loi import Loi
 from . import tep, thu_muc
@@ -24,6 +24,7 @@ CUA_MAY = {"quy-dinh.md", "claude.md", ".claude", ".git", ".gitignore", ".gitatt
 TAT = "luu-tru/cach-lam-tat"  # cách làm đang tắt nằm ở đây thay cho `_skill`: lớp canh không kể tới nên AI không dùng, bật lại thì về đúng chỗ cũ
 TRAN = 200  # tệp mỗi phần trên một trang, mới trước
 _KHI_NAO = re.compile(r"(?im)^\W*(?:khi nào|description)[ \t]*:[ \t]*(\S.*)$")
+_THAY_CHO = re.compile(r"(?im)^thay cho[ \t]*:\W*(?:[\w-]+/)*([\w-]+)")
 
 
 def _nha(b: str = Depends(bo)) -> Path:
@@ -218,14 +219,61 @@ def sua(duong: str = can(), ten: str = can(), khi_nao: str = can(), nha: Path = 
 # ---------- cách làm riêng ----------
 @router.get("/api/cach-lam-rieng")
 def cach_lam(nha: Path = Depends(_nha)):
-    """Mọi cách làm riêng, theo mảng, và các kỹ năng có sẵn."""
+    """Mọi cách làm riêng, theo mảng, và mọi tờ có sẵn của harness: quy trình, kỹ năng, nguyên lý, luật chung."""
     goc = kho.that(nha / "cong-viec")
     ten = _ten_cho(goc)
     ds = [{"duong": Path(m.path).relative_to(goc).as_posix(), "co": m.stat().st_size, "luc": m.stat().st_mtime} for m in kho.cac_tep(goc)
           if m.name.lower().endswith(".md") and not tep._AN.match(m.name) and (f"{os.sep}_skill{os.sep}" in m.path and "luu-tru" not in m.path or f"{os.sep}{TAT}{os.sep}".replace("/", os.sep) in m.path) and kho.cua_nha(Path(m.path)) != "khoa"]
     ra = [{**x, "mang": next((ten[m] for m in sorted(ten, key=len, reverse=True) if x["duong"].startswith(m + "/")), "")} for x in _cach_lam(goc, ds)]
-    san = [(d[0].strip("# "), next((x for x in d[1:] if x.strip()), "")) for p in sorted((goc / "_skill" / "mac-dinh" / "ky-nang").glob("*.md")) if (d := thu_muc.doc(p).splitlines())]
-    return {"ds": sorted(ra, key=lambda x: (x["mang"], x["ten"])), "san": [{"ten": t, "khi_nao": k} for t, k in san]}
+    return {"ds": sorted(ra, key=lambda x: (x["mang"], x["ten"])), "san": _co_san(goc, ra)}
+
+
+def _co_san(goc: Path, rieng: list[dict]) -> list[dict]:
+    """`rieng`: các cách làm của người dùng. Bản thay cho một tờ có sẵn là tệp cùng tên, hay tệp có dòng `Thay cho:`, nằm ở phần dùng cho mọi việc."""
+    thay = {}
+    for x in sorted((x for x in rieng if x["duong"].startswith(("_skill/rieng/", TAT + "/rieng/"))), key=lambda x: not x["tat"]):  # bản đang bật đè bản đang tắt
+        ban = {"duong": x["duong"], "tat": x["tat"]}
+        thay |= {Path(x["duong"]).stem: ban} | ({m[1]: ban} if (m := _THAY_CHO.search(thu_muc.doc(goc / x["duong"])[:4000])) else {})
+    tren_dia = co_san.tren_dia(goc)
+    ra = [{"ma": ma, "ten": ten, "khi_nao": khi, "mau": mau, "trang": n.trang, "nhom": n.ten, "goi": n.goi} for n in co_san.CAC_NHOM for ma, (ten, khi, mau) in n.to.items() if ma in tren_dia]
+    da_ke = {x["ma"] for x in ra}
+    for ma in tren_dia:
+        if ma not in da_ke:
+            dong = [d for d in thu_muc.doc(goc / co_san.duong(ma)).splitlines() if d.strip()] or [ma]
+            ra.append({"ma": ma, "ten": dong[0].strip("# "), "khi_nao": dong[1].strip("*") if len(dong) > 1 else "", "mau": "", "trang": "bai-hoc" if ma.startswith("nguyen-ly/") else "ky-nang", "nhom": "Mới thêm", "goi": False})
+    return [{**x, "duong": co_san.duong(x["ma"]), "rieng": thay.get(x["ma"].rsplit("/", 1)[-1])} for x in ra]
+
+
+def _to_co_san(nha: Path, ma: str) -> dict:
+    if not (x := next((x for x in cach_lam(nha)["san"] if x["ma"] == ma), None)):
+        raise Loi("Không có tờ này.", "Tải lại trang.", 404)
+    return x
+
+
+@router.get("/api/cach-lam-rieng/goc")
+def xem_goc(ma: str, nha: Path = Depends(_nha)):
+    """Nguyên văn một tờ có sẵn, chỉ để đọc."""
+    return {"chu": thu_muc.doc(nha / "cong-viec" / _to_co_san(nha, ma)["duong"])}
+
+
+@router.post("/api/cach-lam-rieng/ban-rieng")
+def lam_ban_rieng(ma: str = can(), chu: str = can(), nha: Path = Depends(_nha), b: str = Depends(bo)):
+    """Người dùng muốn một tờ có sẵn làm khác đi. Tờ riêng chỉ ghi chỗ khác và trỏ về bản gốc, nên bản gốc cập nhật thì vẫn được hưởng."""
+    dong = [d for x in chu.splitlines() if (d := x.strip().removeprefix("- ").strip())]
+    if not dong:
+        raise Loi("Chưa ghi muốn khác ở chỗ nào.")
+    with ghi_chu.khoa_ghi[b]:
+        x = _to_co_san(nha, ma)
+        if "/" not in ma:
+            raise Loi("Luật chung thì đổi bằng quy định.", "Vào trang Quy định, bấm Thêm.")
+        if x["rieng"]:
+            raise Loi(f"Đã có bản riêng của {x['ten']}.", "Mở bản đó ở phần Của tôi để sửa.", 409)
+        chu_nha.cua(nha).chup("làm bản riêng của một cách làm có sẵn")
+        ten = ma.rsplit("/", 1)[-1]
+        p = hop_nha.that(nha, f"_skill/rieng/{ten}.md", ghi=True)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(f"# {x['ten']}\nKhi nào: {x['khi_nao']}\nThay cho: {ten}\n\nĐọc hết `{x['duong']}` rồi làm theo, chỉ khác ở những điều sau:\n\n" + "".join(f"- {d}\n" for d in dong), "utf-8", newline="\n")
+    return {"duong": f"_skill/rieng/{ten}.md"}
 
 
 @router.post("/api/cach-lam-rieng/tat")

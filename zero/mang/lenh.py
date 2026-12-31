@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends
 
-from .. import dong_co, hoi_thoai, hop_nha, kho, luot, nhat_ky
+from .. import co_san, dong_co, hoi_thoai, hop_nha, kho, luot, nhat_ky
 from ..duong import ai, bo
 from ..loi import Loi
 from . import thu_muc, tro_chuyen
@@ -29,7 +29,8 @@ def _cach_lam(l, duong: str) -> str:
     p = hop_nha.that(thu_muc.nha(l.bo_nao), duong)
     if "_skill" not in Path(duong).parts or p.suffix.lower() != ".md" or not p.is_file():
         return "[Cách làm người dùng vừa chọn không còn trong thư mục. Nói cho họ biết trước khi làm.]\n"
-    return f"[Người dùng chọn cách làm `{duong}` cho việc này. Mở tệp đó đọc hết rồi làm theo.]\n"
+    ten = co_san.ten(duong) or next((d.strip("# ") for d in thu_muc.doc(p).splitlines() if d.startswith("#")), p.stem)
+    return f"[Người dùng gọi kỹ năng \"{ten}\" rồi viết thêm câu dưới đây. Việc được nhờ là \"{ten}\", câu viết thêm chỉ nói làm với thứ gì. Mở `{duong}` đọc hết rồi làm đúng theo, kể cả điều tệp đó bảo đừng làm.]\n"
 
 
 def kem_cau(l) -> str:

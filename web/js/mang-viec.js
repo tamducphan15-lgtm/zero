@@ -1,7 +1,8 @@
 // Mảng việc trong thư mục trợ lý: trang đầu của Tài liệu, trang của một mảng, danh sách cách làm riêng và sổ đã gửi. Đọc thẳng thư mục, không giữ bản nào ở trang.
-import { h, bieu, nut, hop, hoiXoa, bieuMau, oNhap, bao, baoLoi, khoiLoi, conTrong, thuong } from "./dom.js";
+import { h, bieu, nut, hop, hoiXoa, bieuMau, oNhap, bao, baoLoi, khoiLoi, conTrong, khungDs, thuong } from "./dom.js";
 import { goi, lay, tenTep } from "./goi.js";
 import { sangCuocMoi } from "./cuoc-moi.js";
+import { veCoSan } from "./co-san.js";
 import { diaTrang, thucDon, boTep, taoXem } from "./tep/xem.js";
 import { trangQuyDinh } from "./quy-dinh.js";
 import { anh, Anh } from "./xung-ho.js";
@@ -124,14 +125,22 @@ const khoiCachLam = (ds, napLai) => h("section", { class: "mv-phan", "aria-label
   ds.length ? h("ul", { class: "qd-ds" }, ds.map((x) => dongCachLam(x, napLai))) : h("p", { class: "nho" }, CHUA_CO()));
 
 export async function trangCachLam(goc) {
-  const than = h("div", { class: "ds-the" }), nap = async () => {
-    try {
-      const { ds, san } = await lay("/cach-lam-rieng"), dung = ds.filter((x) => !x.tat), tat = ds.filter((x) => x.tat), nhom = [...new Set(dung.map((x) => x.mang))].sort((a, b) => (a !== "") - (b !== "") || a.localeCompare(b, "vi"));
-      than.replaceChildren(...(dung.length ? nhom.map((m) => h("section", { class: "the-kinh khoi" }, h("h2", {}, m || "Mọi việc"), h("ul", { class: "qd-ds" }, dung.filter((x) => x.mang === m).map((x) => dongCachLam(x, nap))))) : [conTrong(CHUA_CO())]),
-        tat.length ? h("section", { class: "the-kinh khoi" }, h("h2", {}, "Đang tắt"), h("ul", { class: "qd-ds" }, tat.map((x) => dongCachLam(x, nap)))) : "",
-        h("details", { class: "the-kinh khoi" }, h("summary", {}, `Zero có sẵn ${san.length} kỹ năng`), h("ul", { class: "qd-ds" }, san.map((x) => h("li", { class: "qd-dong" }, h("div", {}, h("strong", {}, x.ten), h("p", { class: "nho" }, x.khi_nao)))))));
-    } catch (e) { than.replaceChildren(khoiLoi(e, nap)); }
+  let r, loc = "";
+  const oTim = h("input", { type: "search", placeholder: "Tìm kỹ năng", "aria-label": "Tìm kỹ năng", oninput: () => r && ve() });
+  const cuaToi = () => {
+    const q = thuong(oTim.value.trim()), ds = r.ds.filter((x) => thuong(`${x.ten} ${x.khi_nao}`).includes(q)), dung = ds.filter((x) => !x.tat), tat = ds.filter((x) => x.tat), nhom = [...new Set(dung.map((x) => x.mang))].sort((a, b) => (a !== "") - (b !== "") || a.localeCompare(b, "vi"));
+    if (!ds.length) return [conTrong(q ? "Không có gì khớp." : CHUA_CO())];
+    return [...nhom.map((m) => h("section", { class: "the-kinh khoi" }, h("h2", {}, m || "Mọi việc"), h("ul", { class: "qd-ds" }, dung.filter((x) => x.mang === m).map((x) => dongCachLam(x, nap))))),
+      tat.length > 0 && h("section", { class: "the-kinh khoi" }, h("h2", {}, "Đang tắt"), h("ul", { class: "qd-ds" }, tat.map((x) => dongCachLam(x, nap))))].filter(Boolean);
   };
+  const ve = () => khung.ds.replaceChildren(...(loc ? veCoSan(r.san, "ky-nang", oTim.value, nap) : cuaToi()));
+  async function nap() {
+    const dau = !r;
+    try { r = await lay("/cach-lam-rieng"); } catch (e) { return khung.ds.replaceChildren(khoiLoi(e, nap)); }
+    r.san = r.san.filter((x) => x.trang === "ky-nang");
+    khung.datLoc([{ ma: "", ten: "Của tôi", so: r.ds.length }, { ma: "co-san", ten: "Có sẵn", so: r.san.length }]);
+    if (dau && !r.ds.length) khung.chon("co-san"); else ve(); // chưa có gì của mình thì bày ngay thứ dùng được
+  }
   const cTep = h("input", { type: "file", accept: ".zip,.skill", class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { const f = cTep.files[0]; cTep.value = ""; if (f) nhan(f); } });
   const gui = (f, ghi) => { const m = new FormData(); m.append("goi", f); if (ghi) m.append("ghi", "true"); return goi("POST", "/cach-lam-rieng/goi", m); };
   async function nhan(f) {
@@ -142,7 +151,8 @@ export async function trangCachLam(goc) {
       h("p", {}, "Zero sẽ làm theo hướng dẫn trong gói này. Chỉ thêm gói của người " + anh() + " tin."), la && h("p", { class: "nho nhac" }, bieu("canh_bao", 14), "Trong gói có đoạn mã hoặc địa chỉ web. Zero chỉ chạy mã trong vùng cách ly, không có mạng."),
       h("div", { class: "hang cuoi" }, nut("Thôi", () => d.close()), nut("Thêm", async (e) => { e.currentTarget.disabled = true; try { await gui(f, true); d.close(); await nap(); bao("Đã thêm cách làm."); } catch (x) { d.close(); baoLoi(x); } }, { kieu: "nut-xac-nhan" })));
   }
-  goc.append(cTep, h("div", { class: "ud-dau" }, h("p", { class: "nho" }, "Mỗi cách làm là vài bước Zero làm theo khi gặp đúng việc."), h("div", { class: "hang" }, nut("Thêm từ gói", () => cTep.click(), { bt: "nhap_vao" }), nut("Nhờ Zero viết", () => sangCuocMoi("Viết giúp một cách làm riêng cho việc này: "), { kieu: "nut-xac-nhan" }))), than);
+  const khung = khungDs({ nhan: "Lọc kỹ năng", tim: oTim, nut: [nut("Thêm từ gói", () => cTep.click(), { bt: "nhap_vao", kieu: "hep-hinh" }), nut("Nhờ Zero viết", () => sangCuocMoi("Viết giúp một cách làm riêng cho việc này: "), { kieu: "nut-xac-nhan" })], doi: (ma) => { loc = ma; if (r) ve(); } });
+  goc.append(cTep, khung.el);
   await nap();
 }
 

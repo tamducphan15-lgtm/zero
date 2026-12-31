@@ -4,7 +4,7 @@ import { dayTep, tenTep } from "./goi.js";
 import { gop } from "./mang.js";
 import { thucDon } from "./tep/xem.js";
 import { bangUngDung, docUngDung } from "./soan-ung-dung.js";
-import { cacLenh, napCachLam } from "./lenh-cach-lam.js";
+import { cacLenh, daNap, lenhTrong, napCachLam } from "./lenh-cach-lam.js";
 
 const chamTay = matchMedia("(hover: none) and (pointer: coarse)"), hep = matchMedia("(max-width: 860px)");
 const DAN_DAI = 1500, DAN_DONG = 25; // dán quá chừng này chữ, chừng này dòng thì thành thẻ
@@ -28,7 +28,7 @@ export function taoSoan(viec) {
   const go = (chu) => { ra.dien(chu); o.dispatchEvent(new Event("input")); }; // như người vừa gõ: bảng gợi ý của dấu đó mở ra
   // Chèn một cái tên vào chỗ con trỏ, cách chữ hai bên đúng một dấu cách
   const chen = (ten_) => { const a = o.selectionStart, dau = o.value.slice(0, a), sau = o.value.slice(o.selectionEnd), moi = (dau && !/\s$/.test(dau) ? " " : "") + ten_ + (/^\s/.test(sau) ? "" : " "); o.value = dau + moi + sau; o.focus(); o.setSelectionRange(a + moi.length, a + moi.length); o.dispatchEvent(new Event("input")); };
-  const nutCong = thucDon("Thêm tệp, ứng dụng, gọi thoại, lệnh", "them", () => (docUngDung().catch(() => {}), [["ghim", "Đính tệp hoặc ảnh", () => { cauKem = ""; chon.click(); }], ...mucThem.filter((m) => !m[3] || m[3]()).map((m) => m.slice(0, 3)), !o.value && ["chay", "Dùng lệnh", () => go("/")], ["ung_dung", "Ứng dụng", () => bangUngDung(nutCong, chen)]]));
+  const nutCong = thucDon("Thêm tệp, ứng dụng, gọi thoại, lệnh", "them", () => (docUngDung().catch(() => {}), [["ghim", "Đính tệp hoặc ảnh", () => { cauKem = ""; chon.click(); }], ...mucThem.filter((m) => !m[3] || m[3]()).map((m) => m.slice(0, 3)), !o.value && ["ky_nang", "Kỹ năng và lệnh", () => go("/")], ["ung_dung", "Ứng dụng", () => bangUngDung(nutCong, chen)]]));
   nutCong.classList.add("tron");
   const the = h("div", { class: "soan-the" }, oTrich, cach, oTep, o, h("div", { class: "soan-nut" }, nutCong, oThem, ghi, oPhai, nutDung, nutGui), chon);
 
@@ -75,11 +75,12 @@ export function taoSoan(viec) {
 
   async function gui() {
     if (nutGui.disabled) return;
+    if (o.value[0] === "/" && !daNap()) { dangGui = true; ve(); await napCachLam(); dangGui = false; ve(); } // dán cả câu rồi gửi ngay, danh sách chưa kịp về
     const chu = o.value.trim(), gom = tep, khoaCu = khoa, danCu = dan, trichCu = trich, noi = !cach.hidden && cach.querySelector(":checked").value === "noi";
-    const lenh = /^\/([a-z0-9-]+)(?:\s+([\s\S]*))?$/.exec(chu), co = lenh && cacLenh().find((l) => l.ma === lenh[1] || l.cu === lenh[1]);
+    const goi = lenhTrong(chu), co = goi?.lenh;
     if (co) {
       o.value = ""; if (co.nhanTep) { tep = []; dan = []; } dong(); luu(); ve();
-      try { await co.chay(ra, co.nhanTep ? kemDan(lenh[2] || "", danCu) : lenh[2] || "", co.nhanTep ? gom.filter((t) => t.duong_dan).map((t) => t.duong_dan) : []); } catch (e) { if (!o.value) { ra.dien(chu); tep = gom; dan = danCu; luu(); ve(); } baoLoi(e); }
+      try { await co.chay(ra, co.nhanTep ? kemDan(goi.chu, danCu) : goi.chu, co.nhanTep ? gom.filter((t) => t.duong_dan).map((t) => t.duong_dan) : []); } catch (e) { if (!o.value) { ra.dien(chu); tep = gom; dan = danCu; luu(); ve(); } baoLoi(e); }
       return;
     }
     dangGui = true; o.value = ""; tep = []; dan = []; trich = ""; boGoiY(); ve();
@@ -93,26 +94,26 @@ export function taoSoan(viec) {
   }
 
   // ---------- bảng lệnh khi gõ / ----------
-  const bang = h("ul", { class: "cg-goi bang-lenh", role: "listbox", "aria-label": "Lệnh", hidden: true });
+  const bang = h("ul", { class: "cg-goi bang-lenh", role: "listbox", "aria-label": "Kỹ năng và lệnh", hidden: true });
   let khop = [], viTri = 0;
   const dong = () => { bang.hidden = true; khop = []; };
   const lay_ = (l) => { dong(); if (l.goi) ra.dien(`/${l.ma} `); else { o.value = "/" + l.ma; gui(); } };
   const muc = (l, i) => h("li", { role: "option", "aria-selected": String(i === viTri), onpointerdown: (e) => { e.preventDefault(); lay_(l); } },
     l.cachLam ? [h("strong", { class: "bl-cach" }, l.ten), h("span", { class: "nho" }, l.khi)] : [h("strong", {}, "/" + l.ma), h("span", {}, l.ten, l.goi && h("span", { class: "nho" }, " " + l.goi))]);
   const veBang = () => {
-    const dau = (chu) => khop.some((l) => l.cachLam) && h("li", { role: "presentation", class: "bl-nhom" }, chu);
+    const nhom = (l) => l?.nhom || "Lệnh", dau = (chu) => khop.some((l) => l.nhom) && h("li", { role: "presentation", class: "bl-nhom" }, chu);
     bang.hidden = !khop.length;
-    bang.replaceChildren(...khop.flatMap((l, i) => [(!i || !!khop[i - 1].cachLam !== !!l.cachLam) && dau(l.cachLam ? "Cách làm của trợ lý" : "Lệnh"), muc(l, i)]).filter(Boolean));
+    bang.replaceChildren(...khop.flatMap((l, i) => [(!i || nhom(khop[i - 1]) !== nhom(l)) && dau(nhom(l)), muc(l, i)]).filter(Boolean));
     const r = the.getBoundingClientRect(), xuong = innerHeight - r.bottom > r.top; // màn chào: ô soạn đứng giữa màn, phía nào rộng hơn thì mở về phía đó
-    bang.classList.toggle("xuong", xuong); bang.style.maxHeight = Math.min(380, (xuong ? innerHeight - r.bottom : r.top) - 24) + "px";
+    bang.classList.toggle("xuong", xuong); bang.style.maxHeight = Math.min(300, (xuong ? innerHeight - r.bottom : r.top) - 24) + "px";
     bang.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
   };
   const timLenh = () => {
-    const m = /^\/([^\s/]{0,40})$/.exec(o.value), q = m && thuong(m[1]);
-    viTri = 0; khop = m ? cacLenh().filter((l) => l.ma.startsWith(q) || l.cu?.startsWith(q) || q.length > 1 && thuong(l.ten).includes(q)) : [];
+    const m = /^\/((?:[^\s/]| (?! )){0,40})$/.exec(o.value), q = m && thuong(m[1]), da = m && lenhTrong(o.value), xong = da && (da.chu || o.value.endsWith(" ")); // có dấu cách để gõ được tên nhiều chữ. xong: đã đủ tên, đang viết thêm
+    viTri = 0; khop = m && !xong ? cacLenh().filter((l) => l.ma.startsWith(q) || l.cu?.startsWith(q) || q.length > 1 && thuong(l.ten).includes(q)) : [];
     veBang();
   };
-  o.addEventListener("input", () => { timLenh(); if (o.value === "/") napCachLam().then((moi) => { if (moi && document.activeElement === o) timLenh(); }); });
+  o.addEventListener("input", () => { timLenh(); if (o.value === "/" || o.value[0] === "/" && !daNap()) napCachLam().then((moi) => { if (moi && document.activeElement === o) timLenh(); }); });
   o.addEventListener("keydown", (e) => {
     if (bang.hidden || e.isComposing) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { viTri = (viTri + (e.key === "ArrowDown" ? 1 : khop.length - 1)) % khop.length; veBang(); } else if (e.key === "Enter" || e.key === "Tab") lay_(khop[viTri]); else if (e.key === "Escape") dong(); else return;
