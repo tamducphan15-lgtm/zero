@@ -7,7 +7,7 @@
   $Nha = if ($env:ZERO_NHA) { $env:ZERO_NHA } else { Join-Path $env:LOCALAPPDATA 'Zero' }
   $Ma = Join-Path $Nha 'ma'; $DuLieu = Join-Path $Nha 'du-lieu'
   function Noi($chu) { Write-Host "  $chu" -ForegroundColor DarkYellow }
-  function Lam-Moi-Path { $env:Path = @([Environment]::GetEnvironmentVariable('Path', 'Machine'), [Environment]::GetEnvironmentVariable('Path', 'User'), "$env:USERPROFILE\.local\bin", "$env:ProgramFiles\Git\cmd", "$env:LOCALAPPDATA\Programs\Git\cmd", $env:Path) -join ';' }
+  function Lam-Moi-Path { $env:Path = (@([Environment]::GetEnvironmentVariable('Path', 'Machine'), [Environment]::GetEnvironmentVariable('Path', 'User'), "$env:USERPROFILE\.local\bin", "$env:ProgramFiles\Git\cmd", "$env:LOCALAPPDATA\Programs\Git\cmd", $env:Path) -join ';' -split ';' | Where-Object { $_ } | Select-Object -Unique) -join ';' }
   function Kiem($viec) { if ($LASTEXITCODE -ne 0) { throw "$viec không xong (mã $LASTEXITCODE). Kiểm tra mạng rồi chạy lại dòng lệnh vừa rồi." } }
   try {
     Write-Host "`n  Cài Zero, trợ lý AI chạy trên máy của bạn`n" -ForegroundColor Yellow

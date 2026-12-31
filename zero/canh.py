@@ -7,6 +7,7 @@ import argparse
 import http.client
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -20,6 +21,8 @@ GOC_MA = Path(__file__).resolve().parents[1]
 MA_MO_LAI = 75
 CHO = (1, 2, 5, 10, 20)  # giây nghỉ trước lần mở lại thứ nhất, thứ hai...
 KHOANG = 600  # tắt quá len(CHO) lần trong chừng này giây thì thôi
+if (uv := os.environ.get("UV")) and not shutil.which("uv"):  # vừa cài xong, PATH của cửa sổ này chưa có uv. `uv run` luôn đặt sẵn biến UV
+    os.environ["PATH"] += os.pathsep + str(Path(uv).parent)
 
 
 def lua_chon() -> argparse.ArgumentParser:
