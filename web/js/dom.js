@@ -127,6 +127,16 @@ export function oMatKhau(thuoc) {
 }
 
 let soO = 0;
+// Ô tên và ô tên đăng nhập đi đôi: gõ tên thì tên đăng nhập tự điền theo, bỏ dấu viết liền, tới khi người ta tự sửa ô đó
+export function haiOTen(nhan, ghi, ghiDangNhap) {
+  const o = (t) => h("input", { type: "text", required: true, maxlength: "60", ...t }), ten = o({ name: "ten", autocomplete: "off" });
+  const vao = o({ name: "dang_nhap", autocomplete: "username", autocapitalize: "none", spellcheck: "false", pattern: "[A-Za-z0-9._\\-]+", title: "Viết liền, không dấu" });
+  let tuSua = false;
+  vao.addEventListener("input", () => { tuSua = !!vao.value; });
+  ten.addEventListener("input", () => { if (!tuSua) vao.value = thuong(ten.value).replace(/[^a-z0-9]+/g, ""); });
+  return [oNhap(nhan, ten, ghi), oNhap("Tên đăng nhập", vao, ghiDangNhap)];
+}
+
 export function oNhap(nhan, o, ghi) {
   const that = o.matches("input,textarea,select") ? o : o.querySelector("input,textarea,select");
   that.id = "o" + ++soO;

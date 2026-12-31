@@ -167,9 +167,9 @@ TRANG = {
     },
     "nguoi": {
         "ten": "Tài khoản", "the": "Người dùng", "ta": "Ai được vào Zero này, mật khẩu của anh chị, và những máy đang đăng nhập.",
-        "cach": ["Thêm nhân viên hay người nhà: bấm **Thêm người**, đặt tên và mật khẩu, đưa cho họ.", "Bật Cho dùng chung nếu muốn họ thấy khách và tài liệu của tiệm.", "Họ dùng máy khác thì Chủ mở trang Dùng từ xa."],
+        "cach": ["Thêm nhân viên hay người nhà: bấm **Thêm người**, đặt tên, tên đăng nhập và mật khẩu, đưa cho họ.", "Bật Cho dùng chung nếu muốn họ thấy khách và tài liệu của tiệm.", "Họ dùng máy khác thì Chủ mở trang Dùng từ xa."],
         "vi_du": "Cho chị Lan kế toán vào xem công nợ.",
-        "nut": {"Thêm người": "tạo tài khoản cho nhân viên hay người nhà, chỉ Chủ thấy", "Zero gọi tôi là": "đổi cách xưng hô", "Mật khẩu mới": "đổi mật khẩu của mình", "Đăng xuất máy này": "thoát ra"},
+        "nut": {"Thêm người": "tạo tài khoản cho nhân viên hay người nhà, chỉ Chủ thấy", "Tên của anh chị": "tên hiện trên trang và tên Zero gọi, tên đăng nhập giữ nguyên", "Zero gọi tôi là": "đổi cách xưng hô", "Mật khẩu mới": "đổi mật khẩu của mình", "Đăng xuất máy này": "thoát ra"},
     },
     "tro-ly": {
         "ten": "Trợ lý này", "ta": "Trợ lý đang mở giữ gì, ai dùng được. Mỗi trợ lý có tài liệu, quy định và người dùng riêng.",

@@ -19,7 +19,7 @@ from . import tep, thu_muc
 
 router = APIRouter()
 PHAN = {"_du-lieu": "nguon", "_du-an": "da_lam", "_skill": "cach_lam"}
-CHUA_XEP = {"_tha-vao-day", "gui-len"}  # chỗ thả tài liệu mới, và tệp gửi trong chat
+CHUA_XEP = "_tha-vao-day"  # chỗ thả tài liệu mới
 CUA_MAY = {"quy-dinh.md", "claude.md", ".claude", ".git", ".gitignore", ".gitattributes"}  # tên mà gói cách làm không được mang vào
 TAT = "luu-tru/cach-lam-tat"  # cách làm đang tắt nằm ở đây thay cho `_skill`: lớp canh không kể tới nên AI không dùng, bật lại thì về đúng chỗ cũ
 TRAN = 200  # tệp mỗi phần trên một trang, mới trước
@@ -61,14 +61,14 @@ def _lay_so(goc: Path, duong: str) -> list[dict]:
 
 
 def _la_mang(ten: str) -> bool:
-    return ten[0] not in "._" and ten not in kho.BO_QUA | CHUA_XEP | {"luu-tru"}
+    return ten[0] not in "._" and ten not in kho.BO_QUA | {kho.TRONG_CHAT_CU, "luu-tru"}
 
 
-def _xep(goc: Path, cho: Path) -> tuple[dict[str, dict[str, list]], list, list]:
-    """Mọi tệp dưới `cho`, chia theo mảng con trực tiếp ('' là của chính `cho`) rồi theo phần. Kèm các tệp chưa xếp, và các chỗ cất bản cũ."""
+def _xep(goc: Path, cho: Path) -> tuple[dict[str, dict[str, list]], list, list, list]:
+    """Mọi tệp dưới `cho`, chia theo mảng con trực tiếp ('' là của chính `cho`) rồi theo phần. Kèm các tệp chưa xếp, tệp gửi trong chat, và các chỗ cất bản cũ."""
     cac: dict[str, dict[str, list]] = {"": {}}
     cat: Counter = Counter()
-    chua, dau, goc_ = [], len(str(cho)) + 1, len(str(goc)) + 1
+    chua, trong_chat, dau, goc_ = [], [], len(str(cho)) + 1, len(str(goc)) + 1
     for m in kho.cac_tep(cho):
         phan = m.path[dau:].split(os.sep)
         if TAT in "/".join(phan):
@@ -83,14 +83,17 @@ def _xep(goc: Path, cho: Path) -> tuple[dict[str, dict[str, list]], list, list]:
         mang = thu_muc.goc_viec("/".join(phan)) if cho == goc else phan[0] if len(phan) > 1 else ""
         mang = mang if mang and _la_mang(mang.rsplit("/", 1)[-1]) else ""
         loai = next((PHAN[t] for t in phan[mang.count("/") + 1 if mang else 0:-1] if t in PHAN), "da_lam" if x["duong"].startswith("_du-an/") else "khac")
-        if cho == goc and (phan[0] in CHUA_XEP or loai == "khac" and not mang):
+        if kho.trong_chat(x["duong"]):
+            trong_chat.append(x)
+        elif cho == goc and (phan[0] == CHUA_XEP or loai == "khac" and not mang):
             chua.append(x)
         elif loai != "cach_lam" or m.name.lower().endswith(".md"):
             cac.setdefault(mang, {}).setdefault(loai, []).append(x)
     for d in cac.values():
         for ds in d.values():
             ds.sort(key=lambda x: -x["luc"])
-    return cac, sorted(chua, key=lambda x: -x["luc"]), [{"duong": d, "so": n} for d, n in sorted(cat.items())]
+    moi_truoc = lambda ds: sorted(ds, key=lambda x: -x["luc"])  # noqa: E731
+    return cac, moi_truoc(chua), moi_truoc(trong_chat), [{"duong": d, "so": n} for d, n in sorted(cat.items())]
 
 
 def _ten_cho(goc: Path) -> dict[str, str]:
@@ -142,13 +145,14 @@ def xem(duong: str = "", nha: Path = Depends(_nha)):
     goc = kho.that(nha / "cong-viec")
     ten = _ten_cho(goc)
     if not duong:
-        cac, chua, _ = _xep(goc, goc)
+        cac, chua, trong_chat, _ = _xep(goc, goc)
         chung = cac.pop("")
         return {"ten": ten, "mang": sorted((_gon(goc, d, t, cac.get(d, {})) for d, t in ten.items() if thu_muc.goc_viec(d + "/x") == d), key=lambda x: (-x["luc"], x["ten"])),
-                "nguon": chung.get("nguon", [])[:TRAN], "da_lam": chung.get("da_lam", [])[:TRAN], "chua_xep": chua[:TRAN], "so_chua_xep": len(chua)}
+                "nguon": chung.get("nguon", [])[:TRAN], "da_lam": chung.get("da_lam", [])[:TRAN], "chua_xep": chua[:TRAN], "so_chua_xep": len(chua),
+                "trong_chat": trong_chat[:TRAN], "so_trong_chat": len(trong_chat)}
     if duong not in ten:
         return None
-    cac, _, cat = _xep(goc, goc / duong)
+    cac, _, _, cat = _xep(goc, goc / duong)
     so = _lay_so(goc, duong)
     if any(x["mat"] and not x["khong"] for x in so):  # vừa đổi tên bằng Explorer: tìm ra ngay, kẻo người xem tưởng mất
         chu_nha.cua(nha).sua_nguon()

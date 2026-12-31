@@ -13,7 +13,7 @@ from urllib.parse import unquote
 from . import kho
 
 TRAN_DOC = 1_000_000
-KHONG_PHAI = ("gui-len/",)  # tài liệu gốc người dùng gửi lên trong chat: không phải ghi chú
+KHONG_PHAI = (f"{kho.TRONG_CHAT}/", f"{kho.TRONG_CHAT_CU}/")  # tài liệu gốc người dùng gửi lên trong chat: không phải ghi chú
 NHIP = 2.0  # giây: hai lần đối chiếu thư mục liền nhau thì thôi
 khoa_ghi: dict[str, threading.RLock] = defaultdict(threading.RLock)
 _soat_luc: dict[str, float] = {}

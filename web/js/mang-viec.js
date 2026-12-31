@@ -52,6 +52,7 @@ export function veGoc(mv, dong, napLai) {
     h("section", { class: "mv-phan", "aria-label": "Mảng việc" }, h("div", { class: "ud-dau" }, h("h2", {}, bieu("thu_muc", 18), "Mảng việc"), nutMoi), mv.mang.length ? h("ul", { class: "cd-ds" }, mv.mang.map(dongMang)) :
       h("div", { class: "mv-dau" }, h("p", {}, mv.nguon.length ? `Chưa có mảng việc nào. ${Anh()} nhờ một việc, như làm báo giá, thì Zero tự mở mảng cho việc đó.` : `Chưa có mảng việc nào. ${Anh()} thả bảng giá, danh sách khách, mẫu thư vào đây, Zero đọc rồi tự chia theo việc như Bán hàng, Kế toán.`))),
     (mv.nguon.length > 0 || mv.da_lam.length > 0) && phan("Dùng chung cho mọi việc", [...mv.nguon, ...mv.da_lam], dong, { bt: "tep" }),
+    mv.so_trong_chat > 0 && phan("Tệp trong chat", mv.trong_chat, dong, { tong: mv.so_trong_chat, bt: "chat" }),
   ].filter(Boolean);
 }
 

@@ -39,25 +39,50 @@ def chua_co_ai() -> bool:
     return not kho.mot("", "SELECT 1 FROM nguoi LIMIT 1")
 
 
-def tao(ten: str, mat_khau: str, ten_bo_nao: str, la_chu: bool) -> dict:
-    from .mang import thu_muc  # nó cần tệp này
-    ten = (ten or "").strip()
+def _ten_sach(ten: str) -> str:
+    ten = " ".join(unicodedata.normalize("NFC", ten or "").split())
     if not ten:
         raise Loi("Chưa có tên.", ma=400)
+    if len(ten) > 60:
+        raise Loi("Tên dài quá, nhiều nhất 60 ký tự.")
+    return ten
+
+
+def _tron(ten: str) -> str:
+    """Tên đăng nhập bỏ hết dấu, khoảng trắng và hoa thường."""
+    return re.sub(r"[^a-z0-9]+", "", kho.bo_dau(ten or ""))
+
+
+def _dang_nhap_moi(dang_nhap: str, ten: str) -> str:
+    """Tên đăng nhập cho người sắp lập. Không đặt thì lấy từ tên, bỏ dấu viết liền."""
+    dn = (dang_nhap or "").strip() or _tron(ten)
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,60}", dn) or not _tron(dn):
+        raise Loi("Tên đăng nhập viết liền, không dấu, chỉ gồm chữ và số.", "Ví dụ: hung, lan2.")
+    if any(_tron(n["dang_nhap"]) == _tron(dn) for n in kho.doc("", "SELECT dang_nhap FROM nguoi")):
+        raise Loi(f"Đã có người dùng tên đăng nhập {dn}.", "Thêm họ hoặc số vào sau, ví dụ " + dn + "2.", 409)
+    return dn
+
+
+def tao(ten: str, mat_khau: str, ten_bo_nao: str, la_chu: bool, dang_nhap: str = "") -> dict:
+    from .mang import thu_muc  # nó cần tệp này
+    if la_chu and not chua_co_ai():
+        raise Loi("Máy này đã có Chủ rồi, hãy đăng nhập.", ma=409)
+    ten = _ten_sach(ten)
+    dang_nhap = _dang_nhap_moi(dang_nhap, ten)
     ma, bo_nao, luc, bam = kho.ma_moi(), kho.ma_moi(), kho.bay_gio(), bam_mat_khau(mat_khau)
     try:
         with kho.mo() as con:
             con.execute("BEGIN IMMEDIATE")
             if la_chu and con.execute("SELECT 1 FROM nguoi LIMIT 1").fetchone():
                 raise Loi("Máy này đã có Chủ rồi, hãy đăng nhập.", ma=409)
-            con.execute("INSERT INTO nguoi(ma, ten, mat_khau, la_chu, luc) VALUES(?,?,?,?,?)", (ma, ten, bam, int(la_chu), luc))
+            con.execute("INSERT INTO nguoi(ma, ten, dang_nhap, mat_khau, la_chu, luc) VALUES(?,?,?,?,?,?)", (ma, ten, dang_nhap, bam, int(la_chu), luc))
             con.execute("INSERT INTO bo_nao(ma, ten, luc) VALUES(?,?,?)", (bo_nao, (ten_bo_nao or "").strip() or "Của tôi", luc))
             con.execute("INSERT INTO vai(nguoi, bo_nao, vai) VALUES(?,?,'quan_ly')", (ma, bo_nao))
     except sqlite3.IntegrityError:
-        raise Loi(f"Đã có người tên {ten}.", "Chọn tên khác.", 409) from None
+        raise Loi(f"Đã có người tên {ten}.", "Thêm họ hay biệt danh để phân biệt.", 409) from None
     with contextlib.suppress(Loi):  # đã vào nhật ký. Người thì đã lập xong, lần dùng đầu tiên dựng lại và nói rõ nếu vẫn hỏng
         thu_muc.chuyen(bo_nao, moi=True)
-    return {"ma": ma, "ten": ten, "la_chu": la_chu, "goi": ""}
+    return theo_ma(ma)
 
 
 def la_quan_ly(bo_nao: str, n: dict) -> bool:
@@ -65,14 +90,14 @@ def la_quan_ly(bo_nao: str, n: dict) -> bool:
 
 
 def _theo_ten(ten: str) -> list[dict]:
-    """Người có tên này. Gõ đúng từng chữ thì đúng người đó, không thì so không kể hoa thường, rồi không kể dấu."""
+    """Người có tên đăng nhập này. Gõ đúng từng chữ thì đúng người đó, không thì so không kể hoa thường, rồi không kể dấu và khoảng trắng."""
     ds, ten = kho.doc("", "SELECT * FROM nguoi"), unicodedata.normalize("NFC", ten or "").strip()
-    return next((co for so in (str, str.casefold, kho.bo_dau) if (co := [n for n in ds if so(n["ten"]) == so(ten)])), [])
+    return next((co for so in (str, str.casefold, kho.bo_dau, _tron) if (co := [n for n in ds if so(ten) and so(n["dang_nhap"]) == so(ten)])), [])
 
 
 def _ten_khoa(ten: str, tu_ngoai: bool) -> str:
     """Đếm riêng người ở ngoài và người ngồi ở máy, để người lạ gõ sai mãi cũng không khoá được Chủ trên máy của họ."""
-    return ("ngoài " if tu_ngoai else "") + kho.bo_dau(ten or "").strip()
+    return ("ngoài " if tu_ngoai else "") + (_tron(ten) or kho.bo_dau(ten or "").strip())
 
 
 def _dem_sai(khoa: str) -> None:
@@ -90,11 +115,11 @@ def dang_nhap(ten: str, mat_khau: str, tu_ngoai: bool = False) -> dict:
     _dang_khoa(khoa)
     co = _theo_ten(ten)
     if len(co) > 1:
-        raise Loi("Có mấy người tên giống nhau, chỉ khác dấu.", "Gõ tên đủ dấu, đúng chữ hoa chữ thường.", 403)
+        raise Loi("Có mấy tên đăng nhập giống nhau, chỉ khác dấu.", "Gõ tên đủ dấu, đúng chữ hoa chữ thường.", 403)
     n = co[0] if co else None
     if not n or not dung_mat_khau(mat_khau or "", n["mat_khau"]):
         _dem_sai(khoa)
-        raise Loi("Sai tên hoặc mật khẩu.", "Tên là tên gọi đặt lúc tạo tài khoản, gõ không dấu cũng được.", 403)
+        raise Loi("Sai tên hoặc mật khẩu.", "Tên ở đây là tên đăng nhập đặt lúc tạo tài khoản, gõ không dấu cũng được.", 403)
     return n
 
 
@@ -110,12 +135,12 @@ def _goi_dung(n: dict | None) -> dict | None:
 
 
 def theo_phien(chia: str) -> dict | None:
-    return _goi_dung(kho.mot("", "SELECT n.ma, n.ten, n.la_chu, n.goi FROM phien p JOIN nguoi n ON n.ma=p.nguoi WHERE p.bam=? AND p.het_han>?",
+    return _goi_dung(kho.mot("", "SELECT n.ma, n.ten, n.la_chu, n.goi, n.dang_nhap, n.hoi_ten FROM phien p JOIN nguoi n ON n.ma=p.nguoi WHERE p.bam=? AND p.het_han>?",
                    hashlib.sha256((chia or "").encode()).hexdigest(), time.time()))
 
 
 def theo_ma(ma: str) -> dict | None:
-    return _goi_dung(kho.mot("", "SELECT ma, ten, la_chu, goi FROM nguoi WHERE ma=?", ma))
+    return _goi_dung(kho.mot("", "SELECT ma, ten, la_chu, goi, dang_nhap, hoi_ten FROM nguoi WHERE ma=?", ma))
 
 
 def co_may(n: dict) -> bool:
@@ -145,7 +170,7 @@ def quen(ten: str) -> None:
     """Hiện mã sáu số trên màn hình của máy chạy Zero. Ai mở được máy đó thì vốn đã mở được mọi dữ liệu nằm trên nó."""
     co = _theo_ten(ten)
     if len(co) != 1:
-        raise Loi("Không có người tên này.", "Gõ đúng tên lúc tạo tài khoản, đủ dấu.", 404)
+        raise Loi("Không có tên đăng nhập này.", "Gõ đúng tên đăng nhập lúc tạo tài khoản, đủ dấu.", 404)
     ma = f"{secrets.randbelow(10**6):06d}"
     _ma_quen[co[0]["ma"]] = (ma, time.monotonic() + 600)
     may.hien_chu(f"Mã đặt lại mật khẩu Zero cho {co[0]['ten']}: {ma}\n\nGõ mã này vào trang Zero trong 10 phút. Không phải bạn bấm Quên mật khẩu thì đóng cửa sổ này lại.")
@@ -177,9 +202,28 @@ def doi_goi(nguoi: str, goi: str) -> str:
     return goi
 
 
+def doi_ten(ma: str, ten: str) -> str:
+    """Đổi tên hiện trên trang và tên Zero gọi. Tên đăng nhập giữ nguyên."""
+    from .mang import thu_muc  # nó cần tệp này
+    ten, n = _ten_sach(ten), theo_ma(ma)
+    goi = n["goi"]
+    if goi and goi.lower() not in xung_ho.TIENG:  # từng chọn gọi bằng tên cũ, như "hung" hay "anh hung"
+        goi = re.sub(rf"(?i)(?<!\S){re.escape(n['ten'])}$", lambda _: ten, goi)
+    try:
+        kho.sua("", "nguoi", ma, ten=ten, goi=goi, hoi_ten=0)
+    except sqlite3.IntegrityError:
+        raise Loi(f"Đã có người tên {ten}.", "Thêm họ hay biệt danh để phân biệt.", 409) from None
+    if ten != n["ten"]:
+        for b in bo_nao_cua(ma):
+            if thu_muc.cua_bo_nao(b["ma"]) and thu_muc.ten_nguoi(b["ma"]) == ten:  # tên nằm trong lời dặn của trợ lý
+                with contextlib.suppress(Loi):  # đã vào nhật ký, lần mở Zero sau ghi lại
+                    thu_muc.dung(b["ma"])
+    return ten
+
+
 def danh_sach() -> list[dict]:
     return [{**n, "la_chu": bool(n["la_chu"]), "bo_nao": bo_nao_cua(n["ma"])}
-            for n in kho.doc("", "SELECT ma, ten, la_chu, luc FROM nguoi ORDER BY luc, rowid")]
+            for n in kho.doc("", "SELECT ma, ten, dang_nhap, la_chu, luc FROM nguoi ORDER BY luc, rowid")]
 
 
 def xoa(ma: str) -> None:

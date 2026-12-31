@@ -1,7 +1,7 @@
 // Tên thư mục của thư mục trợ lý, nói cho người đọc: "_du-an/ban-hang/_du-lieu" là "Bán hàng › Nguồn"
 import { phien, tenTep } from "./goi.js";
 
-const PHAN = { "_du-lieu": "Nguồn", "_du-an": "Đã làm ra", _skill: "Cách làm riêng", "_tha-vao-day": "Chưa xếp", "gui-len": "Đã gửi lên", "luu-tru": "Bản cũ đã cất" };
+const PHAN = { "_du-lieu": "Nguồn", "_du-an": "Đã làm ra", _skill: "Cách làm riêng", "_tha-vao-day": "Chưa xếp", "_tep-trong-chat": "Tệp trong chat", "gui-len": "Tệp trong chat", "luu-tru": "Bản cũ đã cất" };
 let ten = {}, cua = null; // cua: các tên này của trợ lý nào
 export const datTen = (moi) => { ten = moi; cua = phien.boNao; };
 export const coTen = () => cua === phien.boNao;

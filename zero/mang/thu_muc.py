@@ -408,7 +408,7 @@ def _chep_quy_dinh(bo_nao: str, viec: Path) -> None:
 
 async def chay_nen() -> None:
     """Zero vừa mở: bản mới trả lời được rồi mới cài lại cho mọi người, để hỏng thì về bản cũ không phải gỡ gì."""
-    from . import cap_nhat  # nó nạp cả lượt chat, còn lượt chat thì cần tệp này
+    from . import cap_nhat, tep_chat  # nó nạp cả lượt chat, còn lượt chat thì cần tệp này
     while cap_nhat.dang_thu_ban_moi():
         await asyncio.sleep(1)
     await asyncio.to_thread(_don_do)
@@ -416,6 +416,7 @@ async def chay_nen() -> None:
         try:
             await asyncio.to_thread(dung if cua_bo_nao(b["ma"]) else chuyen, b["ma"])
             await asyncio.to_thread(nha, b["ma"])
+            await asyncio.to_thread(tep_chat.gop, b["ma"])
             if nhac := await asyncio.to_thread(cho_de.don_cu, _duong(b["ma"])):
                 _bao(b["ma"], "nhac", "Bản cũ của lần dời thư mục còn tệp mới", nhac, ma="ban-cu-con-moi")
         except Exception as e:

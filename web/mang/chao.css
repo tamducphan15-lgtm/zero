@@ -20,6 +20,8 @@
 .hoi-goi > div { gap: var(--space-6); flex-wrap: nowrap; }
 .hoi-goi button:not(.nut-hinh) { min-width: 48px; min-height: 32px; padding: 0 var(--space-14); background: var(--mat); border: 1px solid var(--ke); border-radius: var(--bo-vien); color: var(--chu); font-size: var(--fs-14); font-weight: var(--fw-400); }
 
+.hoi-goi input { width: 11em; min-height: 32px; }
+
 /* ---------- dưới ô soạn ---------- */
 .duoi-soan > .ban { max-width: var(--cot-doc); margin-top: var(--space-18); } /* hai mép thẳng với ô soạn */
 .goi-y { min-height: 36px; }
@@ -110,5 +112,5 @@
   .ban-ten-viec { display: none; }
   .ban-phu { min-height: 44px; }
   .ban-phu > button > span { white-space: normal; text-align: center; line-height: 1.35; }
-  .ban-phu > button, .hoi-goi button:not(.nut-hinh), .ban li > .nut { min-height: 44px; }
+  .ban-phu > button, .hoi-goi input, .hoi-goi button:not(.nut-hinh), .ban li > .nut { min-height: 44px; }
 }

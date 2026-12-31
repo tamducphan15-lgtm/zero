@@ -16,6 +16,7 @@ from . import mang, may as he_may, so_cu
 from .loi import Loi
 
 BO_QUA = {".git", "node_modules", "__pycache__", ".venv"}
+TRONG_CHAT, TRONG_CHAT_CU = "_tep-trong-chat", "gui-len"  # chỗ cất tệp gửi trong chat, và tên của nó tới 31/12/2026: máy chưa gộp xong thì còn cả hai
 goc = Path(".")
 _da_nang: dict[str, list[sqlite3.Connection]] = {}  # sổ đã nâng cấp, kèm các kết nối đang rảnh. Mở kết nối mới tốn gấp mấy lần một câu đọc
 _khoa_nang = threading.Lock()
@@ -45,6 +46,13 @@ NANG_HE_THONG = [
     ALTER TABLE bo_nao ADD COLUMN mau TEXT NOT NULL DEFAULT '';
     UPDATE bo_nao SET hinh=json_extract('["meo","cho","tho","gau","cao","cu","ga","heo"]', '$[' || rowid % 8 || ']'), mau=json_extract('["bien","la","hong","tim","kem","nang","ngoc"]', '$[' || rowid % 7 || ']')
         WHERE ma IN (SELECT v.bo_nao FROM vai v WHERE v.vai='quan_ly' AND v.rowid>(SELECT min(d.rowid) FROM vai d WHERE d.nguoi=v.nguoi AND d.vai='quan_ly'));
+    """,
+    # 31/12/2026: ten là tên hiện trên trang và tên Zero gọi, đổi lúc nào cũng được. dang_nhap chỉ để vào cửa. hoi_ten: tài khoản lập hồi hai tên là một, còn phải hỏi tên thật một lần
+    """
+    ALTER TABLE nguoi ADD COLUMN dang_nhap TEXT NOT NULL DEFAULT '';
+    ALTER TABLE nguoi ADD COLUMN hoi_ten INTEGER NOT NULL DEFAULT 0;
+    UPDATE nguoi SET dang_nhap=ten, hoi_ten=1;
+    CREATE UNIQUE INDEX nguoi_dang_nhap ON nguoi(dang_nhap COLLATE NOCASE);
     """,
 ]
 NANG_SO = [
@@ -261,6 +269,11 @@ def doi_cho(tu: Path | str, den: Path, cho: float = 1.0) -> None:
 def viec(nha: Path) -> Path:
     """Thư mục tài liệu của một trợ lý, bằng đường dẫn thật. `cong-viec` có khi chỉ là lối nối sang chỗ người dùng thấy (`cho_de`), mà nơi nào trong Zero cũng so đường dẫn thật."""
     return that(nha / "cong-viec")
+
+
+def trong_chat(duong: str) -> bool:
+    """Đường dẫn, tính từ thư mục trợ lý, có nằm trong chỗ cất tệp gửi trong chat không."""
+    return duong.lower().split("/")[0] in (TRONG_CHAT, TRONG_CHAT_CU)
 
 
 def thu_muc_tep(bo_nao: str) -> Path:

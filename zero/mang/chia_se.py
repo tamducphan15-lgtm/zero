@@ -68,9 +68,9 @@ def _di_kem(goc: Path, bo_nao: str, duong: str) -> list[str]:
         return _noi_toi(goc, bo_nao, tep.mo_tep(goc / duong, duong).get("chu", ""), cha, chi_anh=True)
     if kieu != "html":
         return []
-    if cha and not duong.startswith("gui-len/"):
+    if cha and not kho.trong_chat(duong) and cha.rpartition("/")[2][0] != "_":
         return [f"{cha}/{t}" for t, _ in tep._moi_tep(goc / cha) if not re.search(r"(?:^|/)\.", t)]
-    ra = [duong]  # thư mục gốc và thư mục gửi lên chứa đủ thứ không liên quan: chỉ lấy tệp mà trang gọi tên
+    ra = [duong]  # thư mục gốc, chỗ tệp trong chat, và các chỗ chứa chung như `_du-lieu`, `_tha-vao-day` có đủ thứ không liên quan: chỉ lấy tệp mà trang gọi tên
     for d in ra:
         if d.lower().endswith((".html", ".htm", ".js", ".mjs", ".css")) and len(ra) < 500:
             chu, nen = tep.mo_tep(goc / d, d).get("chu", ""), d.rpartition("/")[0]
@@ -86,6 +86,25 @@ def _gom(goc: Path, bo_nao: str, ds: Iterable[str]) -> list[str]:
 
 
 # ---------- cuộc chat ----------
+def _tep_nay(goc: Path, bo_nao: str, duong: str) -> str:
+    """Như `_la_tep`, nhưng tệp đã dời đi từ lúc nói câu đó thì theo tới chỗ mới."""
+    if t := _la_tep(goc, duong):
+        return t
+    try:
+        return _la_tep(goc, luot.ten_nay(bo_nao, duong))
+    except (OSError, ValueError):  # không phải đường dẫn
+        return ""
+
+
+def _noi_nay(goc: Path, bo_nao: str, chu: str) -> str:
+    """Liên kết trong lời cũ trỏ tới tệp đã dời thì viết lại theo chỗ mới."""
+    for _, a, b in _NOI.findall(chu):
+        d = (a or b).strip()
+        if not re.match(r"#|[a-z][a-z0-9+.-]+:", d, re.I) and not _la_tep(goc, unquote(d)) and (t := _tep_nay(goc, bo_nao, unquote(d))):
+            chu = chu.replace(f"({b})" if b else f"<{a}>", f"(<{t}>)" if b else f"<{t}>")
+    return chu
+
+
 def _cat_chat(bo_nao: str, nguoi_: str, ma: str, toi: str) -> tuple[list[dict], list[str]]:
     """Câu hỏi, câu trả lời và các tệp được nhắc tới. Bước làm, đường dẫn máy, tên công cụ không đi theo."""
     hoi_thoai.lay(bo_nao, nguoi_, ma)
@@ -95,9 +114,9 @@ def _cat_chat(bo_nao: str, nguoi_: str, ma: str, toi: str) -> tuple[list[dict], 
         chu = hoi_thoai._THAY.sub("", t["chu"])
         for dang in {str(goc), str(goc).replace("\\", "/")}:
             chu = re.sub(re.escape(dang) + r"[\\/]?", "", chu, flags=re.I)
-        chu = ten_cc.sub("công cụ của Zero", _DUONG_MAY.sub("", chu))
-        kem = [x for d in json.loads(t["tep"]) if (x := _la_tep(goc, d))]
-        lam = [x["duong"] for x in json.loads(t["vet"]).get("mang", {}).get("tep", []) if Path(x["duong"]).name in chu and _la_tep(goc, x["duong"])]
+        chu = _noi_nay(goc, bo_nao, ten_cc.sub("công cụ của Zero", _DUONG_MAY.sub("", chu)))
+        kem = [x for d in json.loads(t["tep"]) if (x := _tep_nay(goc, bo_nao, d))]
+        lam = [d for x in json.loads(t["vet"]).get("mang", {}).get("tep", []) if Path(x["duong"]).name in chu and (d := _tep_nay(goc, bo_nao, x["duong"]))]
         het += [*kem, *lam, *_noi_toi(goc, bo_nao, chu)]
         if chu.strip() or kem:
             tin.append({"vai": t["vai"], "chu": chu, "tep": kem, "luc": t["luc"]})

@@ -5,7 +5,7 @@ import { goi, lay, phien } from "./goi.js";
 import { veThe } from "./tin.js";
 import { matTrung } from "./linh-vat/mat.js";
 import { theNo } from "./linh-vat/no.js";
-import { anh, xungTen } from "./xung-ho.js";
+import { anh, doiToi, xungTen } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
 import { dsBatDau, tatBatDau } from "./bat-dau.js";
 import { moiDoi } from "./cho-tai-lieu.js";
@@ -83,8 +83,22 @@ export function loiChao(nguoi, doiGoi = () => {}) { // doiGoi: vừa đổi các
   const chao = () => { const [, buoi, cau = "Khuya rồi"] = buoiNay(); el.dataset.buoi = buoi; ten.textContent = `${cau}, ${xungTen(nguoi)}`; doiGoi(); };
   dau = { nguoi, phu, chao, doi: () => {}, mat: (tam) => { if (mat.dataset.tam !== tam) mat.replaceWith((mat = matZero(tam, 52))); } };
   chao();
-  if (!nguoi.goi && !localStorage.getItem(KHOA_HOI + nguoi.ma)) phu.append(hoiGoi(dau));
+  if (nguoi.hoi_ten) phu.append(hoiTen(dau));
+  else if (!nguoi.goi && !localStorage.getItem(KHOA_HOI + nguoi.ma)) phu.append(hoiGoi(dau));
   return el;
+}
+
+// Tài khoản lập hồi tên đăng nhập cũng là tên gọi: hỏi tên thật đúng một lần, rồi mới tới cách xưng hô
+function hoiTen(d) {
+  const o = h("input", { type: "text", required: true, maxlength: "60", autocomplete: "name", "aria-label": "Tên của " + anh(), value: d.nguoi.ten });
+  const luu = async (ten) => {
+    try { doiToi(await goi("PUT", "/toi", { ten })); } catch (e) { return baoLoi(e); }
+    d.chao();
+    if (d.nguoi.goi || localStorage.getItem(KHOA_HOI + d.nguoi.ma)) { form.remove(); d.doi(); } else form.replaceWith(hoiGoi(d));
+  };
+  const form = h("form", { class: "hoi-goi", "aria-label": `Zero nên gọi tên ${anh()} thế nào?`, onsubmit: (e) => { e.preventDefault(); luu(o.value); } },
+    h("span", {}, `Zero nên gọi tên ${anh()} thế nào? Viết có dấu, ví dụ Hùng.`), h("div", {}, o, h("button", { type: "submit" }, "Lưu"), nutHinh("dong", "Giữ tên này", () => luu(d.nguoi.ten))));
+  return form;
 }
 
 // Hỏi đúng một lần. Bỏ qua thì đổi được ở trang Tài khoản

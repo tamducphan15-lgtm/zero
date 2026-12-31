@@ -93,7 +93,7 @@ class HopKhach(HopNha):
     def _read_file(self, a: dict) -> list | str:
         p = that(self.nha, a["path"])
         ten = self._ten_duoc(p)
-        if not ten:
+        if not ten or not p.is_file():  # tệp đã dời đi thì không theo: chỗ mới có khi không phải chỗ khách được xem
             if p.is_relative_to(self.cwd) and p.relative_to(self.cwd).as_posix() in self.v.kin:
                 raise Loi("Tệp này đang đợi người của tiệm xem lại nên chưa đọc được.", "Coi như tài liệu chưa có điều đó.")
             raise Loi(f"Không có tệp {a['path']}.", "Dùng list_files để xem tên đúng.")

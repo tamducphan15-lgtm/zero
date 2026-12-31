@@ -112,8 +112,10 @@ function dungKhung() {
   const chonTong = h("div", { class: "chon-tong mn-tong", role: "radiogroup", "aria-label": "Tông màu" }, TONG.map(([ma, ten]) => h("label", {}, h("input", { type: "radio", name: "tong-nhanh", value: ma, onchange: () => window.datTong(ma) }), h("span", {}, ten))));
   const menu = h("div", { class: "menu-nguoi", id: "menu-nguoi", popover: "auto", role: "dialog", "aria-label": "Máy và tài khoản", onclick: (e) => { if (e.target.closest("a, .mn-ra")) menu.hidePopover(); } },
     h("nav", { class: "mn-trang", "aria-label": "Hệ thống" }, h("a", { class: "muc", href: "#/cai-dat/linh-vat" }, matTrung(null, { co: 18, tam: "ranh", caAnh: true }), h("span", {}, "Đổi linh vật")), mucCd, h("button", { type: "button", class: "muc", onclick: () => { menu.hidePopover(); dongNgan(); moTam(); } }, bieu("hoi", 18), h("span", {}, "Trợ giúp"))), chonTong, h("button", { type: "button", class: "muc mn-ra", onclick: dangXuat }, bieu("ra", 18), h("span", {}, "Đăng xuất")));
-  const nutNguoi = h("button", { type: "button", class: "nut-nguoi", title: nguoi.ten + ": cài đặt, đăng xuất", "aria-label": "Tài khoản " + nguoi.ten, popovertarget: "menu-nguoi", "aria-haspopup": "dialog", "aria-expanded": "false" },
-    matTrung(null, { co: 30, tam: "ranh", caAnh: true }), h("span", { class: "ng-chu" }, h("strong", {}, nguoi.ten), h("small", {}, "Tài khoản và cài đặt")), bieu("mui_len", 16));
+  const tenNguoi = h("strong", {}), nutNguoi = h("button", { type: "button", class: "nut-nguoi", popovertarget: "menu-nguoi", "aria-haspopup": "dialog", "aria-expanded": "false" },
+    matTrung(null, { co: 30, tam: "ranh", caAnh: true }), h("span", { class: "ng-chu" }, tenNguoi, h("small", {}, "Tài khoản và cài đặt")), bieu("mui_len", 16));
+  const veTen = () => { tenNguoi.textContent = nguoi.ten; nutNguoi.title = nguoi.ten + ": cài đặt, đăng xuất"; nutNguoi.setAttribute("aria-label", "Tài khoản " + nguoi.ten); };
+  veTen(); addEventListener("doi-goi", veTen);
   menu.addEventListener("toggle", (e) => { const mo = e.newState === "open", dau = mo && menu.querySelector("button, a"); nutNguoi.setAttribute("aria-expanded", String(mo)); if (dau) conTroVao(dau); });
   menu.addEventListener("beforetoggle", (e) => { if (e.newState !== "open") return; const b = nutNguoi.getBoundingClientRect(); menu.style.left = Math.max(8, b.left) + "px"; menu.style.bottom = innerHeight - b.top + 6 + "px"; });
 

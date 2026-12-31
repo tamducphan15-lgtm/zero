@@ -43,7 +43,7 @@ async def tinh_trang_claude() -> dict | None:
 
 
 async def _toi(n: dict) -> dict:
-    return {"nguoi": {"ma": n["ma"], "ten": n["ten"], "la_chu": bool(n["la_chu"]), "goi": n["goi"]}, "bo_nao": [{**b, "quan_ly": la_quan_ly(b["ma"], n), "co_khach": bool(kho.mot(b["ma"], "SELECT 1 FROM kh_kenh WHERE xoa=0")), "ai": [x["ten"] for x in kho.doc("", "SELECT n.ten FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=? ORDER BY n.luc, n.rowid", b["ma"])]} for b in nguoi.bo_nao_cua(n["ma"])],
+    return {"nguoi": {"ma": n["ma"], "ten": n["ten"], "la_chu": bool(n["la_chu"]), "goi": n["goi"], "dang_nhap": n["dang_nhap"], "hoi_ten": bool(n["hoi_ten"])}, "bo_nao": [{**b, "quan_ly": la_quan_ly(b["ma"], n), "co_khach": bool(kho.mot(b["ma"], "SELECT 1 FROM kh_kenh WHERE xoa=0")), "ai": [x["ten"] for x in kho.doc("", "SELECT n.ten FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=? ORDER BY n.luc, n.rowid", b["ma"])]} for b in nguoi.bo_nao_cua(n["ma"])],
             "claude": await tinh_trang_claude()}
 
 
@@ -128,17 +128,20 @@ async def toi(yc: Request):
 
 
 @app.put("/api/toi")
-def doi_goi(goi: str = can(), n: dict = Depends(ai)):
-    return {"goi": nguoi.doi_goi(n["ma"], goi)}
+def doi_toi(goi: str | None = tuy(), ten: str | None = tuy(), n: dict = Depends(ai)):
+    """Tên trước, cách gọi sau: cách gọi chép theo tên thì đổi cùng tên."""
+    ra = {} if ten is None else {"ten": nguoi.doi_ten(n["ma"], ten), "goi": nguoi.theo_ma(n["ma"])["goi"]}
+    return ra if goi is None else ra | {"goi": nguoi.doi_goi(n["ma"], goi)}
 
 
 @app.post("/api/lan-dau")
-async def lan_dau(yc: Request, ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None = tuy()):
-    return await _vao(yc, await asyncio.to_thread(nguoi.tao, ten, mat_khau, ten_bo_nao, True))
+async def lan_dau(yc: Request, ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None = tuy(), dang_nhap: str | None = tuy()):
+    return await _vao(yc, await asyncio.to_thread(nguoi.tao, ten, mat_khau, ten_bo_nao, True, dang_nhap))
 
 
 @app.post("/api/dang-nhap")
 async def dang_nhap(yc: Request, ten: str = can(), mat_khau: str = can(), ma_so: str | None = tuy()):
+    """`ten`: tên đăng nhập."""
     n = await asyncio.to_thread(nguoi.dang_nhap, ten, mat_khau, not tu_may_nay(yc))
     await asyncio.to_thread(mang.vao_cua, yc, n, ma_so or "")
     return await _vao(yc, n)
@@ -174,11 +177,11 @@ def ds_nguoi(n: dict = Depends(chi_chu)):
 
 
 @app.post("/api/nguoi")
-def them_nguoi(ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None = tuy(), dung_chung: str | None = tuy(), n: dict = Depends(chi_chu)):
-    """dung_chung: mã trợ lý cho người này vào chung, mở Zero là vào đó trước."""
+def them_nguoi(ten: str = can(), mat_khau: str = can(), ten_bo_nao: str | None = tuy(), dung_chung: str | None = tuy(), dang_nhap: str | None = tuy(), n: dict = Depends(chi_chu)):
+    """dang_nhap trống thì lấy từ tên. dung_chung: mã trợ lý cho người này vào chung, mở Zero là vào đó trước."""
     if dung_chung:
         tro_ly.quan_nguoi(dung_chung, n)  # không có, hay không ở trong đó, thì báo trước khi lập người
-    ma = nguoi.tao(ten, mat_khau, ten_bo_nao, False)["ma"]
+    ma = nguoi.tao(ten, mat_khau, ten_bo_nao, False, dang_nhap)["ma"]
     if dung_chung:
         tro_ly.cho_vao_truoc(dung_chung, ma)
     return next(x for x in nguoi.danh_sach() if x["ma"] == ma)

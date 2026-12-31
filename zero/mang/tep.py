@@ -78,9 +78,7 @@ def _rieng(bo_nao: str, ten: str) -> Path:
 
 def _co(bo_nao: str, duong: str, goc: bool = False) -> Path:
     """Tệp hay thư mục phải đang có. `goc`: cho phép chính thư mục gốc."""
-    p = luot.duong_tep(bo_nao, duong)
-    if not p.exists() and (da := kho.mot(bo_nao, "SELECT moi || substr(?1, length(cu) + 1) d FROM tep_cho WHERE cu=?1 OR substr(?1, 1, length(cu) + 1)=cu || '/' ORDER BY length(cu) DESC LIMIT 1", duong)):
-        p = luot.duong_tep(bo_nao, da["d"])
+    p = luot.duong_tep(bo_nao, luot.ten_nay(bo_nao, duong))
     if not p.exists():
         raise Loi(f"Không thấy {Path(duong).name}. Có thể đã đổi tên, chuyển chỗ hoặc bị xoá.", "Tìm theo tên ở trang Tài liệu.", 404)
     if not goc and p == _goc(bo_nao):
@@ -307,13 +305,18 @@ def _doi(bo_nao: str, p: Path, dich: Path) -> str:
     cu = _ten(bo_nao, p)
     os.rename(p, dich)
     moi = dich.relative_to(_goc(bo_nao)).as_posix()
+    ghi_cho(bo_nao, cu, moi)
+    return moi
+
+
+def ghi_cho(bo_nao: str, cu: str, moi: str) -> None:
+    """Tệp hay thư mục `cu` vừa dời sang `moi`: mọi sổ đang trỏ tới nó đi theo. Làm lại lần nữa cũng không sao."""
     kho.ghi(bo_nao, "UPDATE tep_ban SET duong=?||substr(duong, ?) WHERE duong=? OR substr(duong, 1, ?)=?", moi, len(cu) + 1, cu, len(cu) + 1, cu + "/")
     kho.ghi(bo_nao, "UPDATE tep_cho SET moi=?1 || substr(moi, ?2) WHERE moi=?3 OR substr(moi, 1, ?2)=?3 || '/'", moi, len(cu) + 1, cu)
+    _chu("doi_tep", bo_nao, cu, moi)
     kho.ghi(bo_nao, "INSERT OR REPLACE INTO tep_cho(cu, moi, luc) VALUES(?,?,?)", cu, moi, kho.bay_gio())
     kho.ghi(bo_nao, "DELETE FROM tep_cho WHERE cu=moi")
     ghi_chu.can_soat(bo_nao)
-    _chu("doi_tep", bo_nao, cu, moi)
-    return moi
 
 
 def zero_doi_cho(l: "luot.Luot", p: Path, dich: Path) -> None:

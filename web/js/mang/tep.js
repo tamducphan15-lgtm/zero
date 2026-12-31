@@ -51,7 +51,7 @@ function cotLoc(khung) {
   return hoi;
 }
 
-const TEN_HIEN = { "gui-len": "Đã gửi lên" }; // tên thư mục do máy đặt, hiện bằng chữ người đọc
+const TEN_HIEN = { "_tep-trong-chat": "Tệp trong chat", "gui-len": "Tệp trong chat" }; // tên thư mục do máy đặt, hiện bằng chữ người đọc
 const tenHien = (p) => TEN_HIEN[p] || p, choHien = (duong) => tenCho(duong.split("/").slice(0, -1).join("/"));
 function duongDi(duong, boCuoi) { // boCuoi: trang bên dưới đã có tên của chỗ này
   const phan = duong.split("/").filter(Boolean), bay = boCuoi ? phan.slice(0, -1) : phan, nhan = (p, i) => tenMuc(phan.slice(0, i + 1).join("/"));

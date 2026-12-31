@@ -195,6 +195,8 @@ class HopNha(Hop):
         if p := self._ket_qua_dai(a["path"]):
             return self._read({"file_path": p, "offset": a.get("from_line")})
         p = that(self.nha, a["path"])
+        if not p.is_file():  # tệp gửi ở câu cũ có thể đã dời: câu đó còn ghi đường dẫn cũ
+            p = that(self.nha, luot.ten_nay(self.l.bo_nao, a["path"]))
         if not p.is_file():
             raise Loi(f"Không có tệp {a['path']}.", "Dùng list_files để xem tên đúng.")
         duoi, goc = p.suffix.lower(), kho.viec(self.nha)

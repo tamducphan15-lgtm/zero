@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends
 from .. import bao, khoa, kho, luot, luu, nguoi, nhat_ky, tg_bot
 from ..duong import can, chi_chu, tuy
 from ..loi import Loi
+from . import tep_chat
 
 BANG_CHUNG = ["CREATE TABLE sl_dat(ten TEXT PRIMARY KEY, gia BLOB NOT NULL)"]
 # sl_dat: ngoai là {thu_muc}, chia là chìa của kho mã hoá (đã mã hoá bằng khoa.bin, không giữ mật khẩu), lan là kết quả gần nhất của từng việc {trong, ngoai, thu_trong, thu_ngoai: {luc, loi, ...}}
@@ -182,6 +183,8 @@ async def khoi_phuc(ban: str = can(), bo_nao: str | None = tuy(), thu_muc: str |
     try:
         kq = await asyncio.to_thread(luu.khoi_phuc, k, ban, bo_nao or "")
         await asyncio.to_thread(luot.don_sau_khi_tat)
+        for b in kho.moi_bo_nao():  # bản chụp cũ còn `gui-len`
+            await asyncio.to_thread(tep_chat.gop, b)
     finally:
         _dang.pop("khoi_phuc", None)
         await tg_bot.mo_het()

@@ -32,6 +32,7 @@ Của bạn, cứ mở, sửa, thêm, bớt:
   _tha-vao-day   chỗ thả tệp mới
   _du-lieu       bảng giá, danh sách, hồ sơ để tra số
   _du-an         việc đã làm, mỗi việc một thư mục
+  _tep-trong-chat   tệp gửi trong chat, giữ để mở lại cuộc cũ
   QUY-DINH.md    điều bạn dặn trợ lý. Sửa ở trang Quy định thì dễ hơn
 
 Của máy, đừng sửa: CLAUDE.md, và các thư mục ẩn _skill, .claude, .zero. Lỡ tay sửa hay xoá thì Zero tự đặt lại.

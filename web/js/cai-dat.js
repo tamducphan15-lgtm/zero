@@ -1,8 +1,9 @@
 // Trang Cài đặt (thẻ Chung, Giọng nói, Cập nhật), trang Model, trang Tài khoản. Các mảng góp khối qua `caiDat`.
-import { h, nut, thuong, oMatKhau, oNhap, congTac, bieuMau, khoiLoi, hoiXoa, hop, bao, baoLoi } from "./dom.js";
+import { h, nut, thuong, oMatKhau, oNhap, haiOTen, congTac, bieuMau, khoiLoi, hoiXoa, hop, bao, baoLoi } from "./dom.js";
 import { hoiHop } from "./dau-hoi.js";
 import { goi, lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
+import { anh, doiToi, xungTen } from "./xung-ho.js";
 
 const maMuc = (ten) => thuong(ten).replace(/[^a-z0-9]+/g, "-");
 const phan = (ten, ...than) => h("section", { class: "the-kinh khoi" + (ten === "Model" ? " tren-giay" : ""), "data-muc": maMuc(ten) }, ten === "Model" ? null : h("h2", {}, ten), than); // khối Model đứng một mình dưới thẻ "Chọn model", khỏi nói lại
@@ -20,7 +21,7 @@ const xemNgay = (goc, con) => {
 // Mọi khối tìm được ở Ctrl K. `tu`: những từ khác người ta hay gõ
 export function mucCaiDat() {
   const chu = phien.toi.nguoi.la_chu, m = (ten, den, tu = "") => ({ ten, den, tu });
-  return [...(chu ? [m("Thêm người", "nguoi/them", "người thân người dùng tài khoản thành viên mật khẩu"), m("Mở cùng Windows", "cai-dat/mo-cung-windows", "khởi động tự mở")] : []), m("Zero gọi tôi là", "nguoi/xung-ho", "xưng hô anh chị cô bạn tên gọi"), m("Đổi mật khẩu", "nguoi/mat-khau", "tài khoản đăng nhập"), ...(chu ? [m("Tự soạn sẵn", "khach/bot", "soạn sẵn câu trả lời cho khách")] : []), m("Tạo trợ lý", "bo-nao", "thêm trợ lý mới"),
+  return [...(chu ? [m("Thêm người", "nguoi/them", "người thân người dùng tài khoản thành viên mật khẩu"), m("Mở cùng Windows", "cai-dat/mo-cung-windows", "khởi động tự mở")] : []), m("Tên của tôi, Zero gọi tôi là", "nguoi/ten-va-xung-ho", "đổi tên hiển thị xưng hô anh chị cô bạn tên gọi"), m("Đổi mật khẩu", "nguoi/mat-khau", "tài khoản đăng nhập"), ...(chu ? [m("Tự soạn sẵn", "khach/bot", "soạn sẵn câu trả lời cho khách")] : []), m("Tạo trợ lý", "bo-nao", "thêm trợ lý mới"),
     ...["cai-dat", ...Object.values(THE)].flatMap((the) => cua(the).flatMap((c) => [m(c.ten, `${the}/${maMuc(c.ten)}`, c.tu), ...(c.o || []).map(([ten, tu]) => m(ten, `${the}/${maMuc(ten)}`, tu))]))];
 }
 
@@ -45,8 +46,11 @@ export function trangNguoi(goc, con) {
   const doiMk = bieuMau([oNhap("Mật khẩu hiện tại", oMatKhau({ name: "cu", autocomplete: "current-password" })), oNhap("Mật khẩu mới", oMatKhau({ name: "moi", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự.")],
     "Đổi mật khẩu", async (f) => { await goi("POST", "/mat-khau", { cu: f.elements.cu.value, moi: f.elements.moi.value }); f.reset(); bao("Đã đổi mật khẩu."); });
   const oGoi = h("input", { type: "text", name: "goi", maxlength: "20", autocomplete: "off", placeholder: "anh chị", value: nguoi.goi || "" });
-  const xungHo = bieuMau([oNhap("Zero gọi tôi là", oGoi, "Ví dụ: anh, chị, cô, sếp. Để trống thì Zero gọi là anh chị.")], "Lưu", async () => { const { goi: moi } = await goi("PUT", "/toi", { goi: oGoi.value }); nguoi.goi = oGoi.value = moi; bao(moi ? `Từ giờ Zero gọi là ${moi}.` : "Zero gọi là anh chị như cũ."); });
-  goc.append(...[nguoi.la_chu && phanNguoi(con === "them"), phan("Xưng hô", xungHo), phan("Mật khẩu", h("p", { class: "nho" }, `Đang đăng nhập là ${nguoi.ten}.`), doiMk, h("div", { class: "hang" }, nut("Đăng xuất máy này", dangXuat, { bt: "ra" }))), ...cua("nguoi").map((c) => phan(c.ten, c.ve()))].filter(Boolean));
+  const oTen = h("input", { type: "text", name: "ten", required: true, maxlength: "60", autocomplete: "name", value: nguoi.ten });
+  const xungHo = bieuMau([oNhap("Tên của " + anh(), oTen, "Tên hiện trên trang và tên Zero gọi. Tên đăng nhập giữ nguyên."), oNhap("Zero gọi tôi là", oGoi, "Ví dụ: anh, chị, cô, sếp. Để trống thì Zero gọi là anh chị.")], "Lưu", async () => { const theoTen = oGoi.value === (nguoi.goi || ""), moi = await goi("PUT", "/toi", { ten: oTen.value, ...(!theoTen && { goi: oGoi.value }) }); // chỉ đổi tên thì cách gọi chép theo tên cũng đổi theo
+    doiToi(moi); oTen.value = moi.ten; oGoi.value = moi.goi;
+    bao(!moi.goi || moi.goi === "bạn" ? `Đã lưu. Tên là ${moi.ten}${moi.goi ? "" : ", Zero gọi là anh chị như cũ"}.` : `Từ giờ Zero gọi là ${xungTen(moi)}.`); });
+  goc.append(...[nguoi.la_chu && phanNguoi(con === "them"), phan("Tên và xưng hô", xungHo), phan("Mật khẩu", h("p", { class: "nho" }, `Tên đăng nhập là ${nguoi.dang_nhap}.`), doiMk, h("div", { class: "hang" }, nut("Đăng xuất máy này", dangXuat, { bt: "ra" }))), ...cua("nguoi").map((c) => phan(c.ten, c.ve()))].filter(Boolean));
   if (con !== "them") xemNgay(goc, con);
 }
 
@@ -62,7 +66,7 @@ function phanNguoi(moThem) {
   const ds = h("ul", { class: "ds-nguoi" });
   const tenNao = (n) => [].concat(n.bo_nao || n.ten_bo_nao || []).map((b) => b.ten || b).join(", ");
   const dong = (n) => {
-    const li = h("li", {}, h("div", {}, h("strong", {}, n.ten), h("p", { class: "nho" }, [n.la_chu && "Chủ", tenNao(n)].filter(Boolean).join(" · "))),
+    const li = h("li", {}, h("div", {}, h("strong", {}, n.ten), h("p", { class: "nho" }, [n.la_chu && "Chủ", n.dang_nhap && "đăng nhập là " + n.dang_nhap, tenNao(n)].filter(Boolean).join(" · "))),
       !n.la_chu && nut("Gỡ", () => hoiXoa(`Gỡ ${n.ten}?`, `${n.ten} sẽ không đăng nhập được nữa. Chat và tệp của ${n.ten} vẫn còn trên máy.`, "Gỡ", async () => { await goi("DELETE", "/nguoi/" + n.ma); li.remove(); }), { kieu: "nut-nguy", "aria-label": "Gỡ " + n.ten }));
     return li;
   };
@@ -70,6 +74,7 @@ function phanNguoi(moThem) {
   for (let i = Math.min(8, +localStorage.getItem(NHO) || 2); i > 0; i--) ds.append(i === 1 ? dong({ ten: phien.toi.nguoi.ten, la_chu: true, bo_nao: "\u00a0" }) : h("li", { style: "visibility:hidden" }, h("div", {}, h("strong", {}, "\u00a0"), h("p", { class: "nho" }, "\u00a0")), nut("\u00a0")));
   const taiLai = () => lay("/nguoi").then((r) => { localStorage.setItem(NHO, r.length); ds.replaceChildren(...r.map(dong)); }, (e) => ds.replaceChildren(h("li", {}, khoiLoi(e, taiLai))));
   taiLai();
+  addEventListener("doi-goi", () => { if (ds.isConnected) taiLai(); });
   // Cho vào chung là cho người khác xem chuyện của tiệm nên mặc định tắt, và nói rõ trợ lý nào, ai đang xem được
   const nao = phien.toi.bo_nao.find((b) => b.ma === phien.boNao);
   function oChung() {
@@ -77,8 +82,8 @@ function phanNguoi(moThem) {
     lay("/tro-ly").then((r) => { const ai = r.ds.find((b) => b.ma === nao.ma)?.nguoi || []; ghi.append(` Đang có ${ai.length} người xem được: ${ai.map((x) => x.ten).join(", ")}.`); }, () => {});
     return h("div", { class: "o dung-chung" }, h("div", { class: "hang" }, h("span", {}, "Cho dùng chung ", h("strong", {}, nao.ten)), congTac(false, "Cho dùng chung " + nao.ten, () => {})), ghi);
   }
-  const mau = () => bieuMau([oNhap("Tên", h("input", { type: "text", name: "ten", required: true, maxlength: "60", autocomplete: "off" }), "Cũng là tên để đăng nhập."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự. Đưa cho người đó, họ tự đổi sau."), oChung()], "Thêm",
-  async (f) => { const g = (k) => f.elements[k].value.trim(); await goi("POST", "/nguoi", { ten: g("ten"), mat_khau: f.elements.mat_khau.value, dung_chung: f.querySelector(".cong-tac").checked ? nao.ma : null }); bao(`Đã thêm ${g("ten")}. Đưa ${g("ten")} tên đăng nhập và mật khẩu vừa đặt.`, { nutThem: ["Cho vào từ máy khác", () => { location.hash = "#/tu-xa"; }] }); f.closest("dialog").close(); taiLai(); });
+  const mau = () => bieuMau([...haiOTen("Tên", "Zero gọi người này bằng tên đó. Viết có dấu.", "Chỉ dùng để đăng nhập, viết liền không dấu."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự. Đưa cho người đó, họ tự đổi sau."), oChung()], "Thêm",
+  async (f) => { const g = (k) => f.elements[k].value.trim(); await goi("POST", "/nguoi", { ten: g("ten"), dang_nhap: g("dang_nhap"), mat_khau: f.elements.mat_khau.value, dung_chung: f.querySelector(".cong-tac").checked ? nao.ma : null }); bao(`Đã thêm ${g("ten")}. Đưa ${g("ten")} tên đăng nhập ${g("dang_nhap")} và mật khẩu vừa đặt.`, { nutThem: ["Cho vào từ máy khác", () => { location.hash = "#/tu-xa"; }] }); f.closest("dialog").close(); taiLai(); });
   const them = () => { const d = hoiHop(hop("Thêm người", mau()), "them-nguoi"); d.querySelector("form input").focus(); d.addEventListener("close", () => { if (location.hash === "#/nguoi/them") history.replaceState(history.state, "", "#/nguoi"); }); }; // trả địa chỉ về để lần sau Ctrl K "Thêm người" lại mở được
   if (moThem) setTimeout(them);
   return phan("Người dùng", h("p", { class: "nho" }, "Mỗi người có sẵn một trợ lý riêng, không thấy trò chuyện, tài liệu và quy định của nhau. Muốn dùng chung thì tạo trợ lý rồi chọn người, ở chỗ đổi trợ lý trên đầu thanh bên."), ds, h("div", { class: "hang" }, nut("Thêm người", them, { bt: "them" })));

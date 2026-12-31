@@ -177,6 +177,7 @@ async def gui(bo_nao: str, nguoi: dict, ma_ht: str, chu: str, tep: list[str], tg
         raise Loi(*hoi_thoai.LA_BAN_CAT)
     if not chu.strip() and not tep:
         raise Loi("Chưa có chữ nào để gửi.")
+    tep = [ten_nay(bo_nao, t) for t in tep]
     for t in tep:
         if not duong_tep(bo_nao, t).is_file():
             raise Loi(f"Không thấy tệp {t}.", "Gửi lại tệp rồi thử lại.", 404)
@@ -294,13 +295,30 @@ def duong_tep(bo_nao: str, duong: str):
     return tep
 
 
+def ten_nay(bo_nao: str, duong: str) -> str:
+    """Đường dẫn hôm nay của một tệp mà câu cũ, thẻ cũ nhắc tới: Zero đã dời đi đâu thì theo tới đó."""
+    goc, ten, da_qua = kho.thu_muc_tep(bo_nao), duong, set()
+    while ten not in da_qua and not (goc / ten).exists():
+        da_qua.add(ten)
+        if not (da := kho.mot(bo_nao, "SELECT moi || substr(?1, length(cu) + 1) d FROM tep_cho WHERE cu=?1 OR substr(?1, 1, length(cu) + 1)=cu || '/' ORDER BY length(cu) DESC LIMIT 1", ten)):
+            break
+        ten = da["d"]
+    return ten if (goc / ten).exists() else duong
+
+
+def cho_trong(bo_nao: str, dich: kho.Path) -> kho.Path:
+    """Tên chưa ai dùng, và chưa từng là của tệp nào đã dời đi: câu cũ còn tìm tệp đó theo tên này."""
+    goc, dau, so = kho.thu_muc_tep(bo_nao), dich, 2
+    while dich.exists() or kho.mot(bo_nao, "SELECT 1 FROM tep_cho WHERE cu=?", dich.relative_to(goc).as_posix()):
+        dich, so = dau.with_name(f"{dau.stem}-{so}{dau.suffix}"), so + 1
+    return dich
+
+
 def cho_tep(bo_nao: str, ten: str) -> kho.Path:
     """Chỗ cất một tệp người dùng gửi lên, không đè tệp trùng tên."""
     ten = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", kho.Path(ten).name).strip(". ") or "tep"
-    dich, so = kho.thu_muc_tep(bo_nao) / "gui-len" / datetime.now().strftime("%Y-%m-%d") / ten, 2
+    dich = cho_trong(bo_nao, kho.thu_muc_tep(bo_nao) / kho.TRONG_CHAT / datetime.now().strftime("%Y-%m-%d") / ten)
     dich.parent.mkdir(parents=True, exist_ok=True)
-    while dich.exists():
-        dich, so = dich.with_name(f"{kho.Path(ten).stem}-{so}{kho.Path(ten).suffix}"), so + 1
     return dich
 
 

@@ -1,18 +1,18 @@
 // Cửa vào: lần đầu đặt tên và mật khẩu, những lần sau đăng nhập.
-import { h, oMatKhau, oNhap, bieuMau, baoLoi } from "./dom.js";
+import { h, oMatKhau, oNhap, haiOTen, bieuMau, baoLoi } from "./dom.js";
 import { goi } from "./goi.js";
 import { matTrung } from "./linh-vat/mat.js";
 
 export function moCua(lanDau, vao) {
   const o = (t) => h("input", { type: "text", required: true, maxlength: "60", ...t });
   const than = lanDau
-    ? [oNhap("Tên của anh chị", o({ name: "ten", autocomplete: "username" }), "Zero sẽ gọi bằng tên này, cũng là tên để đăng nhập."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự.")]
-    : [oNhap("Tên", o({ name: "ten", autocomplete: "username" })), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "current-password" }))];
+    ? [...haiOTen("Tên của anh chị", "Zero gọi bằng tên này. Viết có dấu, đổi lúc nào cũng được.", "Chỉ dùng để đăng nhập, viết liền không dấu."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự.")]
+    : [oNhap("Tên đăng nhập", o({ name: "ten", autocomplete: "username", autocapitalize: "none" })), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "current-password" }))];
   const oMa = oNhap("Mã sáu số", o({ name: "ma_so", required: false, inputmode: "numeric", autocomplete: "one-time-code", maxlength: "7" }), "Mở ứng dụng xác thực trên điện thoại để xem mã.");
   oMa.hidden = true;
   if (!lanDau) than.push(oMa);
   const form = bieuMau(than, lanDau ? "Bắt đầu" : "Đăng nhập", async (f) => {
-    const gui = { ten: f.elements.ten.value.trim(), mat_khau: f.elements.mat_khau.value };
+    const gui = { ten: f.elements.ten.value.trim(), mat_khau: f.elements.mat_khau.value, ...(lanDau && { dang_nhap: f.elements.dang_nhap.value.trim() }) };
     if (!oMa.hidden) gui.ma_so = f.elements.ma_so.value;
     try { vao(await goi("POST", lanDau ? "/lan-dau" : "/dang-nhap", gui)); } catch (e) {
       if (e.ma !== 428) { theo("loi"); throw e; }
@@ -29,7 +29,7 @@ export function moCua(lanDau, vao) {
   let dat;
   const quen = !lanDau && h("button", { type: "button", class: "nut-chu cua-quen", onclick: async () => {
     const ten = form.querySelector("[name=ten]").value.trim();
-    if (!ten) { form.querySelector("[name=ten]").focus(); return baoLoi({ loi: "Gõ tên của anh chị ở ô trên trước." }); }
+    if (!ten) { form.querySelector("[name=ten]").focus(); return baoLoi({ loi: "Gõ tên đăng nhập ở ô trên trước." }); }
     try { await goi("POST", "/quen-mat-khau", { ten }); } catch (e) { return baoLoi(e); }
     const moi = bieuMau([h("p", {}, "Một cửa sổ nhỏ có mã sáu số vừa hiện trên màn hình máy này."), oNhap("Mã sáu số", o({ name: "ma_so", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "7" })), oNhap("Mật khẩu mới", oMatKhau({ name: "moi", autocomplete: "new-password", minlength: "4" }))], "Đặt mật khẩu mới", async (f) => { vao(await goi("POST", "/dat-lai-mat-khau", { ten, ma_so: f.elements.ma_so.value, moi: f.elements.moi.value })); });
     (form.isConnected ? form : dat).replaceWith(moi); dat = moi; quen.textContent = "Lấy mã khác"; moi.querySelector("input").focus();

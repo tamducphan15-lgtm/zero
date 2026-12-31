@@ -125,7 +125,7 @@ export function timNhanh(trang, soan, { ganDay, cuocMoi, doiTong, dangXuat, doiN
     const tuCuoc = (c) => { const k = hang({ ten: c.ten }, q); duoi = Math.max(duoi, (c.tin || k < 0 ? LONG - 1 : (k % LECH_DAU) + 0.5) + (c.lech_dau ? LECH_DAU : 0)); return { hinh: "chat", ten: c.ten, phu: ngayGio(c.luc, { gon: true }), doan: c.doan, khop, hang: duoi, lam: di(`#/tro-chuyen/${c.ma}` + (c.tin ? `/${c.tin}?tim=${encodeURIComponent(khop)}` : "")) }; };
     mangMang = roi.map(tuCuoc);
     ve(xep([...san, ["Khách", khach.slice(0, 6).map((k) => tuMay({ hinh: "khach", ten: k.ten || "Khách chưa có tên", phu: k.ai === "cho" ? "Đang đợi" : k.ten_kenh, lam: di("#/khach/" + k.ma) }))], ["Việc", viecLam], ["Ứng dụng nối được", ungDung], ["Cuộc trò chuyện", cuoc.slice(0, 8).map(tuCuoc)],
-      ["Tệp", tep.slice(0, 8).map((t) => tuMay({ hinh: t.thu_muc ? "thu_muc" : "tep", ten: t.duong.split("/").pop(), phu: t.duong.split("/").slice(0, -1).join("/").replace(/^gui-len/, "Đã gửi lên"), lam: di("#/tep/" + encodeURIComponent(t.duong)) }))]], q));
+      ["Tệp", tep.slice(0, 8).map((t) => tuMay({ hinh: t.thu_muc ? "thu_muc" : "tep", ten: t.duong.split("/").pop(), phu: t.duong.split("/").slice(0, -1).join("/").replace(/^(_tep-trong-chat|gui-len)/, "Tệp trong chat"), lam: di("#/tep/" + encodeURIComponent(t.duong)) }))]], q));
   }
   o.addEventListener("input", () => { giuCo(); clearTimeout(hen); hen = setTimeout(tim, 90); });
   o.addEventListener("keydown", (e) => {

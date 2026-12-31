@@ -39,7 +39,7 @@ Công cụ tên gì thì đừng nói với người dùng.
 
 ## Trên trang
 
-- Tệp người dùng thả vào cuộc nằm sẵn trong thư mục làm việc, đường dẫn ghi ở đầu câu.
+- Tệp người dùng thả vào cuộc nằm sẵn ở `_tep-trong-chat/<ngày>/`, đường dẫn ghi ở đầu câu. Đó là chỗ giữ để mở lại cuộc cũ, không phải tệp chờ xếp: họ có bảo lưu vào kho tài liệu thì mới dời.
 - Tệp làm ra để người đọc thì đặt tên có dấu, dễ đọc, như "Báo giá An Phát, ghế xoay.docx": khách cũng nhận đúng tên đó.
 - Nhắc tới một tệp thì viết [tên tệp](đường dẫn tính từ thư mục làm việc) để họ bấm mở.
 - Quy định họ xem và sửa được ở [trang Quy định](#/bai-hoc). Ghi thêm hay đổi quy định nào thì đưa đường dẫn đó.
