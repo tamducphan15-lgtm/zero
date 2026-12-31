@@ -1,17 +1,18 @@
 // Mỗi trang đứng ở đâu, xếp theo bước người dùng đang ở: nhờ việc, theo dõi việc, tìm lại tài liệu, trả lời khách. Còn lại nằm trong Cài đặt.
 // Trang mới không khai ở đây thì tự rơi vào "Nâng cao": thêm tính năng không bao giờ làm thanh bên dài ra.
 import { h, bieu, nut } from "./dom.js";
-import { anh, goiDung } from "./xung-ho.js";
+import { gop } from "./mang.js";
+import { goiDung } from "./xung-ho.js";
 
 // nhom "lam": bày trên thanh bên. trong: là một thẻ ở đầu trang đó. phan: phần nào của Cài đặt
 const CHO = {
   viec: { nhom: "lam", thu: 1 }, "cua-toi": { trong: "viec", thu: 2 },
-  tep: { nhom: "lam", thu: 3, ten: "Tài liệu", tenThe: "Tệp", tenTim: "Tệp", tu: "tài liệu file excel word pdf ảnh thư mục" }, "chia-se": { trong: "tep", thu: 5 },
+  tep: { nhom: "lam", thu: 3, tenTim: "Tệp", tu: "tài liệu file excel word pdf ảnh thư mục" }, "chia-se": { trong: "tep", thu: 5 },
   khach: { nhom: "lam", thu: 5 }, "da-gui": { nhom: "lam", thu: 4 },
   "cac-cuoc": { an: true, timRa: true }, "tro-ly": { an: true, timRa: true, nhom: "rieng" },
   "ung-dung": { phan: "lam-gi", thu: 1 },
   "bai-hoc": { phan: "nho-gi", thu: 1 },
-  "cai-dat": { phan: "cua-toi", thu: 1, ten: "Giao diện và báo tin", tenThe: "Giao diện" }, nguoi: { phan: "cua-toi", thu: 2 },
+  "cai-dat": { phan: "cua-toi", thu: 1 }, nguoi: { phan: "cua-toi", thu: 2 },
   "ky-nang": { thu: 2 }, model: { thu: 3 }, "may-nay": { thu: 4 }, code: { thu: 5 },
 };
 // Thanh bên theo loại trợ lý, từ trên xuống. "don" là thẻ Đơn của trang Khách
@@ -29,7 +30,8 @@ export function xepCho(ds) {
   for (const t of ds) {
     if (t.dang) continue; // đăng nhập lại thì khung dựng lần nữa trên đúng các trang đó
     t.dang = ds.find((m) => m.ma === t.trong) || { ma: t.ma }; // trang mẹ vốn có: kiểu dáng ở CSS gắn theo nó, dù trang đổi chỗ đứng
-    const c = CHO[t.ma];
+    const x = gop.huongDan.trang[t.nhu || t.ma], c = CHO[t.ma]; // nhu: địa chỉ khác của cùng một trang
+    Object.assign(t, { ten: t.ten || x.ten, tenThe: x.the, ta: x.ta, chiChu: x.chi_chu });
     if (c) Object.assign(t, { nhom: undefined, ...("trong" in c || c.nhom || c.phan ? { trong: undefined } : {}), ...c });
     if (!t.trong && t.nhom !== "lam" && !t.an) { t.nhom = "cd"; t.phan ??= "nang-cao"; }
   }
@@ -45,4 +47,3 @@ export function trangTatCa(cacTrang, doi) {
     ve();
   };
 }
-export const TA_CAI_DAT = () => `Zero tự lo gần hết phần ở đây. ${anh()[0].toUpperCase() + anh().slice(1)} chỉ cần vào khi muốn đổi điều gì.`;

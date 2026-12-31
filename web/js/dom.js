@@ -1,5 +1,5 @@
 // Dựng phần tử, biểu tượng, thông báo và hộp hỏi. Chữ luôn đi qua textContent, không chỗ nào ghép HTML.
-import { goiDung } from "./xung-ho.js";
+import { phien } from "./goi.js";
 import { lopMo, lopDong } from "./nac.js"; // đứng trước mọi tệp nghe đổi địa chỉ
 import { matTrung } from "./linh-vat/mat.js"; // tệp đó cũng gọi h() ở đây, chỉ lúc vẽ nên nạp vòng không sao
 
@@ -31,7 +31,6 @@ export const NET = {
   ba_cham: "M11 5a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 19a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
   luoi: "M4 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM15 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM15 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1ZM4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1Z",
   mui_len: "m18 15-6-6-6 6",
-  thong_tin: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 16v-4M12 8h.01",
   lam_viec: "M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z",
   nang_luc: "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z",
   he_thong: "M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2ZM6 6h.01M6 18h.01",
@@ -138,10 +137,13 @@ export function oNhap(nhan, o, ghi) {
 // Esc đóng một biểu mẫu mở ngay trong trang, như Esc đóng hộp thoại. Bộ gõ đang ghép chữ thì phím đó là của bộ gõ
 export const escDong = (el, dong) => el.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); dong(); } });
 
+// Báo lỗi nào cũng hỏi Zero được. Mất nối, hay Zero chưa có gì để nghĩ, thì hỏi cũng không ai trả lời nên thôi mời
+const nutHoiZero = (e, roi) => !e.mat && phien.toi?.claude?.san_sang && !phien.chung && h("button", { type: "button", class: "nut-chu nut-hoi-zero", onclick: () => { roi?.(); dispatchEvent(new CustomEvent("hoi-zero", { detail: [e.loi || String(e), e.cach_sua].filter(Boolean).join(" ") })); }, "aria-label": "Hỏi Zero cách sửa" }, bieu("hoi", 16), h("span", {}, "Hỏi Zero cách sửa"));
+
 export function khoiLoi(e, thuLai, nhan = "Thử lại") {
   const o = h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"),
     h("div", { class: "bao-than" }, h("p", {}, e.loi || String(e)), (e.cach_sua || e.mat) && h("p", { class: "nho" }, e.cach_sua),
-      thuLai && nut(nhan, thuLai, { bt: "thu_lai" })));
+      h("div", { class: "hang" }, thuLai && nut(nhan, thuLai, { bt: "thu_lai" }), nutHoiZero(e))));
   if (e.mat) datMat(o, e);
   return o;
 }
@@ -304,6 +306,7 @@ export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac]
   const o = h("div", { class: "bao-noi" + (loi ? " loi" : "") + (nutThem ? " co-nut" : ""), onmouseenter: () => clearTimeout(hen), onmouseleave: dem, onfocusin: () => clearTimeout(hen), onfocusout: dem },
     loi && bieu("canh_bao", 16), h("span", {}, chu),
     nutThem && h("button", { type: "button", class: "nut-chu", onclick: async () => { bo(); try { await nutThem[1](); } catch (e) { baoLoi(e); } } }, nutThem[0]),
+    loi && nutHoiZero({ loi: chu, mat }, () => bo()),
     nutHinh("dong", "Đóng thông báo", bo));
   if (mat) datMat(o, mat);
   o.luc = performance.now(); if (!loi && !nutThem) o.bo = bo;
@@ -327,28 +330,7 @@ export function datTieuDe(moi) {
   if (document.title !== ten) document.title = ten;
 }
 
-// ---------- nút (i): lời giải thích của một trang, rê hay bấm mới hiện ----------
-// chu: một câu; cach: các bước bắt đầu, thành danh sách có số
-let soI = 0;
-export function nutI(chu, cach) {
-  const o = h("div", { class: "o-i", popover: "manual", id: "o-i" + ++soI, role: "note", tabindex: "-1" }, h("p", {}, goiDung(chu)), cach && h("ol", {}, cach.map((c) => h("li", {}, goiDung(c)))));
-  let ghim = false, hen, nghe; // ghim: đã bấm, chuột rời đi vẫn để đó
-  const dong = () => { clearTimeout(hen); ghim = false; nghe?.abort(); if (o.isConnected) o.hidePopover(); nut.setAttribute("aria-expanded", "false"); };
-  const mo = () => {
-    if (!nut.isConnected || o.matches(":popover-open")) return;
-    o.showPopover(); nut.setAttribute("aria-expanded", "true");
-    const r = nut.getBoundingClientRect(); o.style.top = r.bottom + 6 + "px"; o.style.left = Math.max(8, Math.min(r.right, innerWidth - 8) - o.offsetWidth) + "px";
-    nghe = new AbortController();
-    document.addEventListener("pointerdown", (e) => { if (!goc.contains(e.target)) dong(); }, { signal: nghe.signal, capture: true });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); dong(); } }, { signal: nghe.signal });
-  };
-  const nut = nutHinh("thong_tin", "Trang này để làm gì", () => { if (ghim) return dong(); mo(); ghim = true; }, { class: "nut-i", "aria-expanded": "false", "aria-describedby": o.id });
-  const chuot = (viec, cho) => (e) => { if (e.pointerType !== "mouse" || ghim) return; clearTimeout(hen); hen = setTimeout(viec, cho); };
-  const goc = h("span", { class: "cho-i", onpointerenter: chuot(mo, 120), onpointerleave: chuot(dong, 160), onfocusout: (e) => { if (!goc.contains(e.relatedTarget)) dong(); } }, nut, o);
-  return goc;
-}
-
-// Trang còn trống: một dòng nói rõ, kèm một nút hay một câu mẫu để bắt đầu. Cách làm từng bước thì khai ở `cach` của trang, nằm sau nút (i)
+// Trang còn trống: một dòng nói rõ, kèm một nút hay một câu mẫu để bắt đầu. Cách làm từng bước nằm ở dấu ?, khai ở zero/trang_zero.py
 export const conTrong = (chu, ...nut) => h("div", { class: "trong gon" + (nut.flat().some(Boolean) ? " moi" : "") }, nut.flat().some(Boolean) && matTrung(null, { co: 64, tam: "ranh" }), h("p", {}, chu), nut);
 
 // Nút chính của trang đứng cùng hàng với tiêu đề. Điện thoại không có hàng đó, và trang mở riêng một mục cũng vậy: nút nằm ở `cho`, cạnh ô tìm

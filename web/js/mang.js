@@ -1,9 +1,9 @@
 // Khung cắm phía trang. Mỗi mảng là một tệp web/js/mang/<ten>.js, xuất những thứ nó góp, đều không bắt buộc:
-//   trang   = [{ ma, ten, bt, nhom, thu, ve(goc, con) }]  trang mới trên thanh bên; nhom: "lam" (bày thẳng) | "nao" | "nang" (hai nhóm gập Trợ lý, Năng lực) | "may" (thực đơn của thẻ người dùng); thu: số nhỏ đứng trước.
+//   trang   = [{ ma, bt, nhom, thu, ve(goc, con) }]  trang mới trên thanh bên; nhom: "lam" (bày thẳng) | "nao" | "nang" (hai nhóm gập Trợ lý, Năng lực) | "may" (thực đơn của thẻ người dùng); thu: số nhỏ đứng trước.
 //             `trong`: mã trang khác thay cho nhom, khi đó trang này là một thẻ ở đầu trang kia, thanh bên không dài thêm. `an`: chỉ mở bằng địa chỉ, không hiện ở đâu; kèm `timRa` thì Ctrl K vẫn tìm ra. `tuThe`: trang mẹ tự vẽ hàng thẻ của mình, kể cả cho các trang con
-//             `ta`: một câu, tối đa khoảng 90 chữ cái, nói trang để làm gì và khác trang hàng xóm ở đâu. Khung để nó sau nút (i) cạnh tên trang. Trang mẹ khai `tuThe` thì tự lo. Có `con` là đang mở riêng một mục: đầu trang chỉ còn đường về danh sách. `taCaCon`: `con` chỉ là chỗ cần xem ngay trong đúng trang đó nên đầu trang giữ nguyên; `dsCon`: [mã] những `con` như vậy khi các `con` khác vẫn là một mục
-//             `cach`: ["bước 1", "bước 2"], cách bắt đầu, nằm cùng chỗ sau nút (i). Trang còn trống thì chỉ một dòng kèm một nút: conTrong(chu, nut) ở dom.js
-//             `tenThe`: tên ngắn trên hàng thẻ. Trang mẹ dùng nó để không lặp lại tên đã có ở đầu trang. `tu`: những từ khác người ta hay gõ để tìm trang này ở Ctrl K
+//             Tên trang (ten, tenThe), lời hướng dẫn và tên các nút khai ở zero/trang_zero.py, một chỗ cho cả dấu ? lẫn lúc Zero chỉ cách dùng. Trang mẹ khai `tuThe` thì tự đặt dấu ?. Có `con` là đang mở riêng một mục: đầu trang chỉ còn đường về danh sách. `taCaCon`: `con` chỉ là chỗ cần xem ngay trong đúng trang đó nên đầu trang giữ nguyên; `dsCon`: [mã] những `con` như vậy khi các `con` khác vẫn là một mục
+//             Trang còn trống thì một dòng nói việc đầu tiên nên làm, kèm một nút: conTrong(chu, nut) ở dom.js
+//             `tu`: những từ khác người ta hay gõ để tìm trang này ở Ctrl K
 //   caiDat  = [{ ten, thu, chiChu, ve() }]                 một khối ở trang Cài đặt, ve() trả về phần tử; `tu`: từ khác hay gõ để tìm nó ở Ctrl K. `o`: [[tên, từ khác]] từng ô trong khối cũng tìm được, phần tử của ô mang data-muc="<tên không dấu, nối gạch>"
 //   nutTin  = (tin, khung) => phần tử hoặc null            nút thêm dưới một câu trả lời
 //   dauTin  = (tin, khung) => phần tử hoặc null            khối hiện trên các bước, cả lúc đang làm; thứ `l.ke` gửi ra nằm ở tin.mang
@@ -31,10 +31,11 @@
 //   khung.chon("");                                                                                        chọn một viên, có gọi doi(). Lúc chưa có số thì để so: CHUA_BIET
 import { lay } from "./goi.js";
 
-export const gop = { trang: [], caiDat: [], nutTin: [], dauTin: [], duoiTin: [], khoiTin: [], oSoan: [], lenh: [], moTep: [], kemGui: [], viecTep: [], viecCuoc: [], dauTep: [], duoiTep: [], nutChuong: [], roiNao: [] };
+export const gop = { trang: [], caiDat: [], nutTin: [], dauTin: [], duoiTin: [], khoiTin: [], oSoan: [], lenh: [], moTep: [], kemGui: [], viecTep: [], viecCuoc: [], dauTep: [], duoiTep: [], nutChuong: [], roiNao: [], huongDan: { trang: {}, hop: {} } };
 let dang;
 export const napMang = () => (dang ??= (async () => {
-  const { js, css } = await lay("/mang");
+  const { js, css, huong_dan } = await lay("/mang");
+  Object.assign(gop.huongDan, huong_dan);
   for (const d of css) if (!document.querySelector(`link[href^="${d}"]`)) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: d }));
   const ds = await Promise.allSettled(js.map((d) => import(d)));
   ds.forEach((r, i) => {

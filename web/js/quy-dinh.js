@@ -1,5 +1,6 @@
 // Trang Quy định của thư mục trợ lý: mỗi mảng việc một nhóm, mỗi dòng một quy định, bấm là sửa. Đọc và ghi thẳng tệp trong thư mục.
 import { h, conTrong, thuong, bieu, nut, bieuMau, oNhap, hop, bao, baoLoi } from "./dom.js";
+import { hoiHop } from "./dau-hoi.js";
 import { goi, lay, laQuanLy } from "./goi.js";
 import { anh } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
@@ -40,7 +41,7 @@ export function trangQuyDinh(goc, dau, chi) {
       xong(); await nap(); bao(q ? "Đã sửa quy định." : "Đã thêm quy định. Zero theo từ câu kế tiếp.");
     });
   }
-  const moHop = (ten, nhom, q) => { const d = hop(ten, mau(nhom, q, () => d.close())); d.querySelector("textarea").focus(); };
+  const moHop = (ten, nhom, q) => { const d = hoiHop(hop(ten, mau(nhom, q, () => d.close())), "quy-dinh"); d.querySelector("textarea").focus(); };
 
   function dong(nhom, q) {
     const xoa = async () => {

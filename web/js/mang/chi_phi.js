@@ -65,4 +65,4 @@ async function ve(goc) {
   await nap();
 }
 
-export const trang = [{ ta: "Tốn bao nhiêu tiền AI, vì việc gì, và đặt mức trần cho cả máy.", ma: "chi-phi", ten: "Chi phí", bt: "chi_phi", trong: "model", thu: 10, chiChu: true, tu: "tiền tháng này tốn bao nhiêu hạn mức", ve }];
+export const trang = [{ ma: "chi-phi", bt: "chi_phi", trong: "model", thu: 10, tu: "tiền tháng này tốn bao nhiêu hạn mức", ve }];

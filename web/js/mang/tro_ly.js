@@ -70,4 +70,4 @@ function veTrang(b, may, lai) {
       laChu && h("p", { class: "nho" }, "Từ thư mục thì Zero chép một bản, thư mục gốc để nguyên. Tệp zip là trợ lý đã xuất ra trước đây."))].filter(Boolean);
 }
 
-export const trang = [{ ma: "tro-ly", ten: "Trợ lý này", bt: "tai_khoan", tu: "trợ lý bộ não thêm người dùng chung đổi tên xoá thùng rác xuất nhập zip", ve }];
+export const trang = [{ ma: "tro-ly", bt: "tai_khoan", tu: "trợ lý bộ não thêm người dùng chung đổi tên xoá thùng rác xuất nhập zip", ve }];

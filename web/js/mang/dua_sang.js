@@ -1,5 +1,6 @@
 // Đưa một tệp sang trợ lý khác, và dòng "Bản gốc đã đổi" ở cả hai bên. Không có gì tự chép: lần nào cũng là người bấm.
 import { h, bieu, nut, hop, bieuMau, oNhap, bao, baoLoi, khoiLoi } from "../dom.js";
+import { hoiHop } from "../dau-hoi.js";
 import { goi, lay, phien, tenTep } from "../goi.js";
 import { Anh } from "../xung-ho.js";
 import { matTroLy, aiDung } from "../doi-tro-ly.js";
@@ -57,6 +58,7 @@ async function moDua(duong) {
     const bo = chon.filter((x) => x.bo);
     bao(`Đã đưa ${ten} sang ${den.ten}.${bo.length ? ` Đã bỏ cột ${keCot(bo)}.` : ""}`, { nutThem: ["Mở bên đó", async () => { await phien.doiNao(den.ma); location.hash = diaTrang(ra.duong); }] });
   }, nut("Thôi", () => d.close())));
+  hoiHop(d, "dua-sang");
   if (cac.length === 1) { d.querySelector("[name=toi]").checked = true; chonDen(cac[0]); }
   try { await veTep(await lay("/tep/mo?" + q(duong)), xem); } catch (e) { xem.replaceChildren(khoiLoi(e)); }
 }

@@ -1,6 +1,7 @@
 // Trang Ứng dụng, trang mẫu của khungDs: ô tìm, hàng lọc, mục "Của tiệm" mỗi thứ đã nối một dòng, cái hỏng đứng trên cùng, rồi tới lưới ứng dụng nối được. Thứ ngoài kho thì dán địa chỉ ở nút "Thêm ứng dụng khác".
 // Kênh khách nhắn (Zalo, Messenger...) nối ở trang Khách, dòng và thẻ ở đây chỉ dẫn tới đó. Ứng dụng chưa nối thẳng được chỉ hiện khi gõ đúng tên, kèm lý do và đường khác.
 import { h, nut, bieu, datCon, oNhap, khoiLoi, hop, bao, thuong, khungDs, conTrong, CHUA_BIET, bieuMau } from "./dom.js";
+import { hoiHop } from "./dau-hoi.js";
 import { goi, lay, phien, laQuanLy } from "./goi.js";
 import { theTelegram } from "./telegram.js";
 import { theUngDung, dongCua, lucDong, formNoi, gioiThieu } from "./the-ung-dung.js";
@@ -35,7 +36,7 @@ export async function trangUngDung(goc, con) {
     the.querySelector("form input")?.focus();
   }
 
-  const moNoi = (m) => { const d = hop("Nối " + m.ten, gioiThieu(m), formNoi(m, (k) => { d.close(); moiNoi(k); })); d.querySelector(".hop-dau h2").before(hinhUngDung(m, 32)); d.classList.add("uc-hop"); };
+  const moNoi = (m) => { const d = hoiHop(hop("Nối " + m.ten, gioiThieu(m), formNoi(m, (k) => { d.close(); moiNoi(k); })), "noi-ung-dung"); d.querySelector(".hop-dau h2").before(hinhUngDung(m, 32)); d.classList.add("uc-hop"); };
   const muc = (m) => h("button", { type: "button", class: "kho-muc bam-duoc", onclick: () => moNoi(m) }, hinhUngDung(m), h("span", { class: "kho-than" }, h("strong", {}, m.ten), h("span", { class: "nho" }, m.mo_ta), quaCau(m) ? h("span", { class: "kho-cach" }, `Đang đi qua ${m.qua}`) : h("span", { class: "kho-cach" + (["dang_nhap", "khong_khoa"].includes(m.cach) ? " de" : "") }, CACH[m.cach])));
   const hinhKenh = (k, co) => (k.hinh ? hinhUngDung(k, co) : h("span", { class: "hinh-ud kho-web", style: `--co-ud:${co}px`, "aria-hidden": "true" }, bieu("lien_ket", Math.round(co * 0.55))));
   const mucKenh = (k) => h("a", { class: "kho-muc bam-duoc", href: "#/khach/kenh" + (k.quan ? "/" + k.ma : "") }, hinhKenh(k, 40),

@@ -286,4 +286,4 @@ export function duoiTin(tin) {
   })) : null;
 }
 
-export const trang = [{ ma: "cua-toi", ten: "Của tôi", bt: "cua_toi", nhom: "lam", rong: true, taCaCon: true, thu: 2, tu: "nhắc việc cần làm lịch hẹn thói quen", ta: "Việc anh chị tự làm, lịch hẹn, thói quen. Việc để Zero làm thay thì ở trang Việc.", cach: ["Bấm Thêm mới, chọn việc, lịch hẹn hay thói quen.", "Nói với Zero cũng được, như \"nhắc tôi 4 giờ chiều gọi ngân hàng\".", "Tới giờ thì Zero nhắc. Thói quen chỉ hiện ở đây, không nhắn nhắc."], ve }];
+export const trang = [{ ma: "cua-toi", bt: "cua_toi", nhom: "lam", rong: true, taCaCon: true, thu: 2, tu: "nhắc việc cần làm lịch hẹn thói quen", ve }];

@@ -1,5 +1,6 @@
 // Chia sẻ bằng liên kết: hộp tạo (từ một tệp, một câu trả lời hay cả một cuộc) và trang Chia sẻ.
 import { h, bieu, nut, NET, khoiLoi, bao, baoLoi, hop, oNhap, oMatKhau, bieuMau, chepChu, thuong, khungDs, conTrong } from "../dom.js";
+import { hoiHop } from "../dau-hoi.js";
 import { goi, lay, phien } from "../goi.js";
 import { veQr } from "../qr.js";
 import { dsChonTep, nutTaiTep } from "../chon-tep.js";
@@ -58,7 +59,7 @@ async function moChiaSe(cai_gi) {
       h("p", { class: "nho" }, `Hết hạn ${ngayHet(c)}. Xem lượt xem, gia hạn hay thu hồi ở trang `, h("a", { href: "#/chia-se", onclick: () => d.close() }, "Chia sẻ"), ".")].filter(Boolean));
     baoChiaSe(x.goc, true);
   });
-  than.append(dauCu, oCu, f);
+  than.append(dauCu, oCu, f); hoiHop(d, "chia-se");
 }
 const ngayHet = (c) => new Date(c.het_han * 1000).toLocaleDateString("vi-VN");
 const baoChiaSe = (goc, dang) => dispatchEvent(new CustomEvent("chia-se", { detail: { goc, dang } })); // dang: thứ này còn liên kết nào đang mở không
@@ -111,7 +112,7 @@ function suaLienKet(c, xong) {
   }));
 }
 
-export const trang = [{ ta: "Các liên kết đã gửi cho người ngoài: ai xem, còn hạn bao lâu, thu hồi lúc nào cũng được.", ma: "chia-se", ten: "Chia sẻ", bt: "chia_se", nhom: "nao", thu: 4, cach: ["Bấm Chia sẻ tệp, chọn một tệp là có liên kết gửi đi.", "Muốn chia sẻ một câu trả lời thì bấm ba chấm dưới câu đó rồi chọn Chia sẻ. Cả cuộc thì bấm hình chia sẻ ở góc trên bên phải, hay chọn Chia sẻ trong thực đơn của cuộc."], ve: trangChiaSe }];
+export const trang = [{ ma: "chia-se", bt: "chia_se", nhom: "nao", thu: 4, ve: trangChiaSe }];
 export const viecTep = (t) => ["chia_se", "Chia sẻ bằng liên kết", () => moChiaSe({ duong: t.duong })];
 export const viecCuoc = (c) => ["chia_se", "Chia sẻ", () => moChiaSe({ cuoc: c.ma })];
 export const nutTin = (tin) => tin.chu && tin.trang_thai !== "loi" ? nut("Chia sẻ", () => moChiaSe({ tin: tin.ma, het_cuoc: false }), { bt: "chia_se", kieu: "nut-chu" }) : null;

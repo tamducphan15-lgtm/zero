@@ -1,5 +1,6 @@
 // Trang Cài đặt (thẻ Chung, Giọng nói, Cập nhật), trang Model, trang Tài khoản. Các mảng góp khối qua `caiDat`.
 import { h, nut, thuong, oMatKhau, oNhap, congTac, bieuMau, khoiLoi, hoiXoa, hop, bao, baoLoi } from "./dom.js";
+import { hoiHop } from "./dau-hoi.js";
 import { goi, lay, phien } from "./goi.js";
 import { gop } from "./mang.js";
 
@@ -78,7 +79,7 @@ function phanNguoi(moThem) {
   }
   const mau = () => bieuMau([oNhap("Tên", h("input", { type: "text", name: "ten", required: true, maxlength: "60", autocomplete: "off" }), "Cũng là tên để đăng nhập."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự. Đưa cho người đó, họ tự đổi sau."), oChung()], "Thêm",
   async (f) => { const g = (k) => f.elements[k].value.trim(); await goi("POST", "/nguoi", { ten: g("ten"), mat_khau: f.elements.mat_khau.value, dung_chung: f.querySelector(".cong-tac").checked ? nao.ma : null }); bao(`Đã thêm ${g("ten")}. Đưa ${g("ten")} tên đăng nhập và mật khẩu vừa đặt.`, { nutThem: ["Cho vào từ máy khác", () => { location.hash = "#/tu-xa"; }] }); f.closest("dialog").close(); taiLai(); });
-  const them = () => { const d = hop("Thêm người", mau()); d.querySelector("form input").focus(); d.addEventListener("close", () => { if (location.hash === "#/nguoi/them") history.replaceState(history.state, "", "#/nguoi"); }); }; // trả địa chỉ về để lần sau Ctrl K "Thêm người" lại mở được
+  const them = () => { const d = hoiHop(hop("Thêm người", mau()), "them-nguoi"); d.querySelector("form input").focus(); d.addEventListener("close", () => { if (location.hash === "#/nguoi/them") history.replaceState(history.state, "", "#/nguoi"); }); }; // trả địa chỉ về để lần sau Ctrl K "Thêm người" lại mở được
   if (moThem) setTimeout(them);
   return phan("Người dùng", h("p", { class: "nho" }, "Mỗi người có sẵn một trợ lý riêng, không thấy trò chuyện, tài liệu và quy định của nhau. Muốn dùng chung thì tạo trợ lý rồi chọn người, ở chỗ đổi trợ lý trên đầu thanh bên."), ds, h("div", { class: "hang" }, nut("Thêm người", them, { bt: "them" })));
 }

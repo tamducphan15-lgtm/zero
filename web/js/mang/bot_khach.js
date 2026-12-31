@@ -205,4 +205,4 @@ function veHoc(o, x, quan) {
 }
 
 // Địa chỉ cũ, còn trong chuông và trang đã đánh dấu
-export const trang = [{ ta: "Zero soạn sẵn câu trả lời khách theo bảng giá của tiệm.", ma: "bot-khach", ten: "Cách trả lời khách", bt: "bot", trong: "khach", thu: 7, ve: (_, con) => location.replace("#/khach/bot" + (con ? "/" + con : "")) }];
+export const trang = [{ ma: "bot-khach", nhu: "khach/bot", bt: "bot", trong: "khach", thu: 7, ve: (_, con) => location.replace("#/khach/bot" + (con ? "/" + con : "")) }];

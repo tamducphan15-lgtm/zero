@@ -1,5 +1,5 @@
 // Khởi động: hỏi máy chủ mình là ai, dựng khung, đổi trang theo địa chỉ.
-import { h, bieu, nutHinh, nutI, khoiLoi, bao, datTieuDe, conTroVao } from "./dom.js";
+import { h, bieu, nutHinh, khoiLoi, bao, datTieuDe, conTroVao } from "./dom.js";
 import { matTrung } from "./linh-vat/mat.js";
 import { lay, phien } from "./goi.js";
 import { moCua } from "./cua.js";
@@ -13,21 +13,22 @@ import { trangCaiDat, trangNguoi, trangKhoi, dangXuat } from "./cai-dat.js";
 import { gop, napMang } from "./mang.js";
 import { timNhanh } from "./tim-nhanh.js";
 import { goiDung } from "./xung-ho.js";
-import { xepCho, trangTatCa, laGhim, moTuTim, TA_CAI_DAT, HANG } from "./cho-dung.js";
+import { xepCho, trangTatCa, laGhim, moTuTim, HANG } from "./cho-dung.js";
 import { lopMo, lopDong, lopYen } from "./nac.js";
 import { taoChoDoi, troLyDang } from "./doi-tro-ly.js";
 import { taoTroLy } from "./tao-tro-ly.js";
+import { moTam, nutHoi } from "./dau-hoi.js";
 
 const CO_SAN = [
-  { ma: "viec", ten: "Việc", tenThe: "Mọi việc", ta: "Việc Zero làm thay anh chị: làm ngay, tới giờ, lặp lại, hay khi có chuyện xảy ra.", cach: ["Bấm Giao việc, gõ việc cần làm. Zero làm nền, xong báo ở chuông. Câu có giờ như \"7 giờ tối mỗi ngày\" thì Zero mời đặt lịch.", "Muốn có giờ thì bấm Đặt theo giờ: một lần, mỗi ngày, mỗi tuần.", "Nhắc một câu cũng được, như \"15 phút nữa nhắc tôi gọi lại cho kho\"."], bt: "viec", nhom: "lam", thu: 1, taCaCon: true, ve: trangViec },
-  { ma: "cac-cuoc", ten: "Trò chuyện", ta: "Mọi cuộc trò chuyện với Zero. Tìm được cả trong lời nhắn. Cuộc đã cất và đã xoá cũng nằm ở đây.", tu: "danh sách đã cất thùng rác lịch sử", bt: "chat", trong: "tro-chuyen", an: true, timRa: true, ve: (goc) => veCacCuoc(goc) },
-  { ma: "ung-dung", ten: "Ứng dụng", tenThe: "Mọi ứng dụng", ta: "Nối lịch, email, phần mềm bán hàng, bảng tính. Nối xong, hỏi câu sau là Zero dùng được.", tu: "kết nối tài khoản ngoài liên kết", taCaCon: true, bt: "ung_dung", nhom: "nang", thu: 2, ve: trangUngDung },
-  { ma: "bai-hoc", ten: "Quy định", tu: "bài học luật dặn từ nay không bao giờ mang lời dặn trí nhớ từ chatgpt claude sang", ta: "Điều anh chị đã dặn. Cách làm cho việc lặp lại thì ở Kỹ năng.", cach: ["Khi Zero trả lời chưa đúng, bấm Chưa đúng ngay dưới câu đó.", "Viết thế nào mới đúng, ví dụ: Giá phải viết 1.250.000 đ.", "Zero trả lời lại và nhớ cho lần sau. Nói thẳng trong chat cũng được."], bt: "bai_hoc", thu: 10, ve: async (goc) => trangQuyDinh(goc, await lay("/quy-dinh")) },
-  { ma: "model", ten: "Model, chi phí", tenThe: "Chọn model", tu: "tiền tốn claude chatgpt trí tuệ", ta: "Bộ máy Zero dùng để nghĩ. Đổi lúc nào cũng được, quy định và tệp giữ nguyên.", bt: "model", nhom: "may", thu: 1, taCaCon: true, chiChu: true, ve: trangKhoi("model") },
-  { ma: "cai-dat", ten: "Cài đặt", tenThe: "Chung", ta: "Màu sắc, cỡ chữ, linh vật và cách Zero báo tin.", bt: "cai_dat", nhom: "may", thu: 3, taCaCon: true, ve: trangCaiDat },
-  { ma: "giong-noi", ten: "Giọng nói", ta: "Giọng Zero dùng để đọc và để nghe anh chị nói.", bt: "mic", trong: "cai-dat", thu: 10, tu: "đổi giọng đọc nghe nói", taCaCon: true, ve: trangKhoi("giong-noi") },
-  { ma: "cap-nhat", ten: "Cập nhật", ta: "Xem Zero có bản mới không, kiểm trước rồi mới chuyển. Dữ liệu giữ nguyên.", tu: "phiên bản mới nâng cấp", bt: "thu_lai", trong: "cai-dat", thu: 40, taCaCon: true, chiChu: true, ve: trangKhoi("cap-nhat") },
-  { ma: "nguoi", ten: "Tài khoản", tenThe: "Người dùng", ta: "Ai được vào Zero này, mật khẩu của anh chị, và những máy đang đăng nhập.", tu: "người dùng đăng nhập thành viên mật khẩu", bt: "tai_khoan", nhom: "may", thu: 4, taCaCon: true, ve: trangNguoi }];
+  { ma: "viec", bt: "viec", nhom: "lam", thu: 1, taCaCon: true, ve: trangViec },
+  { ma: "cac-cuoc", tu: "danh sách đã cất thùng rác lịch sử", bt: "chat", trong: "tro-chuyen", an: true, timRa: true, ve: (goc) => veCacCuoc(goc) },
+  { ma: "ung-dung", tu: "kết nối tài khoản ngoài liên kết", taCaCon: true, bt: "ung_dung", nhom: "nang", thu: 2, ve: trangUngDung },
+  { ma: "bai-hoc", tu: "bài học luật dặn từ nay không bao giờ mang lời dặn trí nhớ từ chatgpt claude sang", bt: "bai_hoc", thu: 10, ve: async (goc) => trangQuyDinh(goc, await lay("/quy-dinh")) },
+  { ma: "model", tu: "tiền tốn claude chatgpt trí tuệ", bt: "model", nhom: "may", thu: 1, taCaCon: true, ve: trangKhoi("model") },
+  { ma: "cai-dat", bt: "cai_dat", nhom: "may", thu: 3, taCaCon: true, ve: trangCaiDat },
+  { ma: "giong-noi", bt: "mic", trong: "cai-dat", thu: 10, tu: "đổi giọng đọc nghe nói", taCaCon: true, ve: trangKhoi("giong-noi") },
+  { ma: "cap-nhat", tu: "phiên bản mới nâng cấp", bt: "thu_lai", trong: "cai-dat", thu: 40, taCaCon: true, ve: trangKhoi("cap-nhat") },
+  { ma: "nguoi", tu: "người dùng đăng nhập thành viên mật khẩu", bt: "tai_khoan", nhom: "may", thu: 4, taCaCon: true, ve: trangNguoi }];
 let veGhim = () => {}; // khung đặt vào: vẽ lại các trang người dùng để ở thanh bên
 let veCacCuoc = () => {}; // khung đặt vào: vẽ trang Mọi cuộc
 const LA_CD = "cai-dat-chung"; // trang Cài đặt: bốn phần, liệt kê mọi trang không đứng ở thanh bên, xem cho-dung.js
@@ -35,7 +36,7 @@ let TRANG = [], MUC = []; // TRANG: mọi trang mở được. MUC: các mục t
 const khai = (ma) => [...CO_SAN, ...gop.trang].find((t) => t.ma === ma), nhomCua = (t) => t.nhom || khai(t.trong)?.nhom || "cd"; // người ít quyền không có trang mẹ thì thẻ con lên thanh bên, đúng nhóm của mẹ
 const xepTrang = () => { // các nhóm theo thứ tự cố định, trong nhóm theo số thứ tự của từng trang
   const ds = xepCho([...CO_SAN, ...gop.trang]).filter((t) => !t.chiChu || phien.toi.nguoi.la_chu).sort((a, b) => (a.thu ?? 50) - (b.thu ?? 50)), la = (t) => !ds.some((m) => m.ma === t.trong);
-  MUC = [{ ma: "tro-chuyen", ten: "Trò chuyện", bt: "chat", dia: "#/cac-cuoc" }, ...["lam", "cd"].flatMap((n) => ds.filter((t) => !t.an && la(t) && nhomCua(t) === n)), { ma: LA_CD, ten: "Cài đặt", bt: "cai_dat", nhom: "goc", ta: TA_CAI_DAT(), ve: trangTatCa(() => MUC.filter((t) => t.phan), () => veGhim()) }];
+  MUC = [{ ma: "tro-chuyen", ten: "Trò chuyện", bt: "chat", dia: "#/cac-cuoc" }, ...["lam", "cd"].flatMap((n) => ds.filter((t) => !t.an && la(t) && nhomCua(t) === n)), { ma: LA_CD, ten: "Cài đặt", bt: "cai_dat", nhom: "goc", ta: gop.huongDan.trang[LA_CD].ta, ve: trangTatCa(() => MUC.filter((t) => t.phan), () => veGhim()) }];
   TRANG = [...MUC.flatMap((m) => [m, ...ds.filter((t) => !t.an && t.trong === m.ma)]), ...ds.filter((t) => t.an)];
 };
 // Địa chỉ của trang đã bỏ, còn nằm trong lời nhắn, chuông và dấu trang cũ: dẫn sang trang thay nó
@@ -110,7 +111,7 @@ function dungKhung() {
   const TONG = [["sang", "Sáng"], ["toi", "Tối"], ["may", "Tự động"]], tongDang = () => localStorage.getItem("zero.tong") || "may";
   const chonTong = h("div", { class: "chon-tong mn-tong", role: "radiogroup", "aria-label": "Tông màu" }, TONG.map(([ma, ten]) => h("label", {}, h("input", { type: "radio", name: "tong-nhanh", value: ma, onchange: () => window.datTong(ma) }), h("span", {}, ten))));
   const menu = h("div", { class: "menu-nguoi", id: "menu-nguoi", popover: "auto", role: "dialog", "aria-label": "Máy và tài khoản", onclick: (e) => { if (e.target.closest("a, .mn-ra")) menu.hidePopover(); } },
-    h("nav", { class: "mn-trang", "aria-label": "Hệ thống" }, h("a", { class: "muc", href: "#/cai-dat/linh-vat" }, matTrung(null, { co: 18, tam: "ranh", caAnh: true }), h("span", {}, "Đổi linh vật")), mucCd), chonTong, h("button", { type: "button", class: "muc mn-ra", onclick: dangXuat }, bieu("ra", 18), h("span", {}, "Đăng xuất")));
+    h("nav", { class: "mn-trang", "aria-label": "Hệ thống" }, h("a", { class: "muc", href: "#/cai-dat/linh-vat" }, matTrung(null, { co: 18, tam: "ranh", caAnh: true }), h("span", {}, "Đổi linh vật")), mucCd, h("button", { type: "button", class: "muc", onclick: () => { menu.hidePopover(); dongNgan(); moTam(); } }, bieu("hoi", 18), h("span", {}, "Trợ giúp"))), chonTong, h("button", { type: "button", class: "muc mn-ra", onclick: dangXuat }, bieu("ra", 18), h("span", {}, "Đăng xuất")));
   const nutNguoi = h("button", { type: "button", class: "nut-nguoi", title: nguoi.ten + ": cài đặt, đăng xuất", "aria-label": "Tài khoản " + nguoi.ten, popovertarget: "menu-nguoi", "aria-haspopup": "dialog", "aria-expanded": "false" },
     matTrung(null, { co: 30, tam: "ranh", caAnh: true }), h("span", { class: "ng-chu" }, h("strong", {}, nguoi.ten), h("small", {}, "Tài khoản và cài đặt")), bieu("mui_len", 16));
   menu.addEventListener("toggle", (e) => { const mo = e.newState === "open", dau = mo && menu.querySelector("button, a"); nutNguoi.setAttribute("aria-expanded", String(mo)); if (dau) conTroVao(dau); });
@@ -230,7 +231,7 @@ function dungKhung() {
     meTruoc = me;
     document.body.classList.toggle("o-chat", laChat);
     const ten = t.an ? t.ten : me.ten, chiTiet = !!con && !laChat && !t.taCaCon && !t.tuThe && !t.dsCon?.includes(con); // chiTiet: đang mở riêng một mục, đầu trang chỉ còn đường về danh sách
-    choI.replaceChildren(...(t.ta && !chiTiet && !t.tuThe && !laChat ? [nutI(t.ta, t.cach)] : [])); // một chỗ cho mọi trang, không trang nào phải chừa chỗ
+    choI.replaceChildren(...(t.ta && !chiTiet && !t.tuThe && !laChat ? [nutHoi(t.ma)] : [])); // một chỗ cho mọi trang, không trang nào phải chừa chỗ
     tieuDe.replaceChildren(laChat && con ? chat.tenNho : ten); // điện thoại: tên cuộc bấm ra thực đơn của cuộc
     if (docTrang.textContent !== t.ten) docTrang.textContent = t.ten;
     datTieuDe({ trang: t.ten, muc: "" });

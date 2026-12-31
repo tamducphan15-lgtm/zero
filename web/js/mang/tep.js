@@ -212,7 +212,7 @@ async function veRac(goc) {
   } catch (e) { khung.ds.append(khoiLoi(e)); }
 }
 
-export const trang = [{ cach: ["Thả tệp vào trang này, rồi bấm Nhờ Zero xếp. Zero đọc và chia theo từng mảng việc.", "Mở một mảng việc để xem nguồn, thứ đã làm ra, quy định và cách làm riêng của nó."], taCaCon: true, ma: "tep", ten: "Tệp", bt: "tep", nhom: "nao", thu: 2, rong: true, ta: "Mọi tài liệu: Excel, Word, PDF, ảnh, ghi chú. Bỏ vào đây, hỏi trong trò chuyện là Zero mở ra đọc.", ve: trangTep }];
+export const trang = [{ taCaCon: true, ma: "tep", bt: "tep", nhom: "nao", thu: 2, rong: true, ve: trangTep }];
 
 // ---------- tải lên: một ngăn nhỏ ở góc, đổi trang vẫn chạy tiếp ----------
 async function gomTha(dt) { // phải đọc hết các mục trước khi chờ gì, sau đó trình duyệt dọn chúng

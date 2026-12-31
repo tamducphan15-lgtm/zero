@@ -74,4 +74,4 @@ async function ve(goc) {
   await nap();
 }
 
-export const trang = [{ ta: "Mỗi đêm Zero tự chụp lại mọi thứ, để máy hỏng hay lỡ xoá thì lấy lại được.", ma: "sao-luu", ten: "Sao lưu", bt: "sao_luu", trong: "cai-dat", thu: 20, chiChu: true, ve }];
+export const trang = [{ ma: "sao-luu", bt: "sao_luu", trong: "cai-dat", thu: 20, ve }];

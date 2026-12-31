@@ -29,7 +29,6 @@
 .uc-hoi { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 .uc-hoi > .gd-nhan { flex-basis: 100%; color: var(--chu); }
 .uc-hoi .nut { height: auto; font-weight: var(--fw-400); text-align: left; }
-.uc-hop .hop-dau h2 { flex: 1; }
 .chuong-ds a:has(+ .uc-chuong) { border-bottom: 0; padding-bottom: var(--space-8); }
 .uc-chuong { margin: var(--space-8) var(--space-12) var(--space-10) 42px; min-height: 34px; padding: 0 var(--space-12); }
 .kho-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: var(--space-12); }

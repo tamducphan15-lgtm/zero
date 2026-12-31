@@ -26,6 +26,7 @@ Tệp này gọi đồ nghề theo tên lệnh. Trong Zero chúng là các công
 - Làm vào một giờ, hay lặp lại: `dat_viec`. Lời nhắc, lịch hẹn, việc người dùng tự làm: `viec_cua_toi`. Để ý một trang web: `canh_trang`. Đừng hứa sẽ làm sau mà không đặt.
 - Hiểu được hai cách mà chọn sai thì hại: `hoi_lai`, trang hiện nút cho họ chọn.
 - Chuyện đã nói ở cuộc khác: `tim_hoi_thoai_cu`.
+- Hỏi cách dùng Zero, nút nào ở đâu: `cach_dung_zero` rồi chỉ từng bước, không đoán tên nút.
 
 Khác với bản chạy ngoài Zero:
 

@@ -1,5 +1,5 @@
 // Khách: hộp thư mọi kênh, đơn và lịch, nối kênh, số liệu. Danh sách bên trái, cuộc chat ở giữa, hồ sơ bên phải; màn hẹp thì mỗi lúc một phần.
-import { h, bieu, nut, nutHinh, congTac, khoiLoi, oMatKhau, bieuMau, oNhap, bao, baoLoi, hop, hoiXoa, chepChu, datTieuDe, nutI, khungDs, conTrong, thuong, NET } from "../dom.js";
+import { h, bieu, nut, nutHinh, congTac, khoiLoi, oMatKhau, bieuMau, oNhap, bao, baoLoi, hop, hoiXoa, chepChu, datTieuDe, khungDs, conTrong, thuong, NET } from "../dom.js";
 import { goi, lay, phien, dayTep } from "../goi.js";
 import { thucDon } from "../tep/xem.js";
 import { chonO, bam, hangDau } from "./model_cuoc.js";
@@ -8,6 +8,7 @@ import { daiDo, veTao } from "./tao_chatbot.js";
 import { cacSo, voiTruoc } from "../o-so.js";
 import { ngayGio, hoaDau } from "../ngay-gio.js";
 import { anh, Anh } from "../xung-ho.js";
+import { nutHoi } from "../dau-hoi.js";
 import { veBotKhach } from "./bot_khach.js";
 
 NET.khach = "M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z";
@@ -20,15 +21,6 @@ export const TEN_KENH = { telegram: "Telegram", messenger: "Messenger", zalo_oa:
 export const tien = (v) => Math.round(v).toLocaleString("vi-VN") + "\u00a0đ";
 export const doiLau = (luc) => { const p = Math.max(0, Math.round((Date.now() - new Date(luc)) / 6e4)); return p < 1 ? "vừa xong" : p < 60 ? `${p} phút` : p < 2880 ? `${Math.floor(p / 60)} giờ` + (p % 60 && p < 600 ? ` ${p % 60} phút` : "") : `${Math.floor(p / 1440)} ngày`; };
 const TAB = [["", "Hộp thư"], ["don", "Đơn và lịch"], ["bot", "Cách trả lời"], ["kenh", "Kênh"], ["so-lieu", "Số liệu"]];
-// Lời sau nút (i) của từng thẻ: thẻ này để làm gì, rồi cách bắt đầu
-const TA = {
-  "": ["Tin khách nhắn từ mọi kênh về đây.", ["Nối một kênh ở thẻ Kênh.", "Khách nhắn thì cuộc chat hiện ở cột trái. Bấm vào để đọc và trả lời.", "Muốn Zero viết sẵn câu trả lời để đọc rồi gửi thì vào thẻ Cách trả lời."]],
-  don: ["Bot lên bản nháp từ cuộc chat, giá lấy ở bảng giá. Xem rồi xác nhận."],
-  bot: ["Zero soạn sẵn câu trả lời theo bảng giá và quy định của việc đã chọn. Người đọc rồi bấm Gửi, khách mới nhận.", ["Bấm Nối kênh khách, chọn nơi khách nhắn vào.", "Ghi vài điều về tiệm, nhắn thử.", "Nối kênh rồi bật."]],
-  kenh: ["Nối nơi khách hay nhắn, tin sẽ về chung một hộp thư. Máy tắt thì không nhận được tin.", ["Dễ nhất là Telegram hoặc Zalo Bot: tạo bot, dán mã của bot là xong, không cần tên miền.", "Messenger, Instagram, Zalo OA và khung chat website cần tên miền riêng."]],
-  tao: ["Chọn nơi khách nhắn vào, thử vài câu, nối rồi bật."],
-  "so-lieu": ["Khách nhắn nhiều hay ít, đợi bao lâu, câu nào người phải tự xem kỹ."],
-};
 const RIENG = { tao: "bot", "huong-dan": "kenh" }; // trang mở riêng, nằm dưới một thẻ
 const xung = () => anh(); // trong cuộc chat, `anh` là các tấm ảnh đang đợi gửi
 const laChuot = () => matchMedia("(hover: hover)").matches; // điện thoại: đưa con trỏ vào ô là bàn phím ảo bật lên che tin
@@ -59,7 +51,7 @@ function theKhach(dang) {
   new ResizeObserver(nhin).observe(el);
   if (dang) datTieuDe({ muc: `${TAB.find(([m]) => m === dang)[1]} · Khách` });
   requestAnimationFrame(() => toiThe(el));
-  document.getElementById("cho-i")?.replaceChildren(nutI(...TA[dang])); // nút (i) đứng cạnh tiêu đề như mọi trang; trang này tự vẽ hàng thẻ nên tự đặt lời của từng thẻ
+  document.getElementById("cho-i")?.replaceChildren(nutHoi("khach" + (dang && "/" + dang))); // trang này tự vẽ hàng thẻ nên tự đặt dấu ? của từng thẻ
   return h("div", { class: "the-trang kh-the" }, el);
 }
 
@@ -728,4 +720,4 @@ async function veSoLieu(than) {
 
 // Các thẻ khai thêm ở đây để ô tìm nhanh (Ctrl K) ra được; hàng thẻ thì trang này tự vẽ. Thẻ Cách trả lời khai ở bot_khach.js
 const THE_TIM = [["", "Hộp thư", "email", "tin nhắn khách chat inbox trả lời"], ["don", "Đơn và lịch", "viec", "đơn hàng đặt hàng xác nhận lịch hẹn khách"], ["kenh", "Kênh", "lien_ket", "nối telegram zalo oa messenger facebook fanpage instagram whatsapp website nhắn tin"], ["so-lieu", "Số liệu", "do_luong", "thống kê khách nhắn bao nhiêu"], ["tao", "Nối kênh khách", "bot", "tạo chatbot lập bot trực fanpage zalo oa messenger soạn sẵn câu trả lời"]];
-export const trang = [...THE_TIM.map(([m, ten, bt, tu], i) => ({ ma: "khach/" + m, ten, bt, tu, ta: TA[m][0], trong: "khach", thu: i })), { ma: "khach", ten: "Khách", bt: "khach", nhom: "lam", thu: 5, rong: true, tuThe: true, ve }];
+export const trang = [...THE_TIM.map(([m, ten, bt, tu], i) => ({ ma: "khach/" + m, nhu: "khach" + (m && "/" + m), ten, bt, tu, trong: "khach", thu: i })), { ma: "khach", bt: "khach", nhom: "lam", thu: 5, rong: true, tuThe: true, ve }];

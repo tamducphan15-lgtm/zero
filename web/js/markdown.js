@@ -1,6 +1,7 @@
 // Markdown thành phần tử trang. Chỉ tạo nút chữ và các thẻ ghi ở đây, nên HTML trong câu trả lời luôn hiện ra thành chữ.
 import { h, bieu, nut, chepChu, hop, baoLoi } from "./dom.js";
 import { diaChiTep, moTep, tenTep, laAnh, lay, phien } from "./goi.js";
+import { lienTrang } from "./dua-toi.js";
 import { gop } from "./mang.js";
 import { xepDuoc, veKhoiRieng, nutXemHtml } from "./the-hien.js";
 
@@ -64,8 +65,9 @@ const ngoai = (dia, than) => h("a", { href: dia, target: "_blank", rel: "noopene
 
 function lienKet(dia, nhan, anh) {
   const than = anh ? nhan || tenTep(dia) : trongDong(nhan);
-  if (dia === "#/bai-hoc" && !phien.chung) return h("a", { href: dia }, than); // trang Quy định, Zero dẫn tới sau khi ghi một điều vừa dặn
   if (/^(https?:|mailto:|tel:)/i.test(dia)) return ngoai(dia, than); // ảnh ở trang ngoài chỉ hiện thành liên kết
+  const trang = !phien.chung && lienTrang(dia, than);
+  if (trang) return trang;
   if (/^#|^[a-z][a-z0-9+.-]+:/i.test(dia) && !/^file:/i.test(dia)) return h("span", {}, than);
   let duong = dia.replace(/^file:\/+/i, "");
   try { duong = decodeURIComponent(duong); } catch { /* tên tệp có dấu % thật */ }

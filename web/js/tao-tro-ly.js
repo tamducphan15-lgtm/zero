@@ -1,5 +1,6 @@
 // Hộp Tạo trợ lý: làm gì, ai dùng được, tài liệu nào. Chỉ câu đầu bắt buộc.
 import { h, nut, nutHinh, hop, bieuMau, oNhap, bao, khoiLoi } from "./dom.js";
+import { hoiHop } from "./dau-hoi.js";
 import { goi, lay, phien } from "./goi.js";
 import { anh, Anh } from "./xung-ho.js";
 import { hoaDau } from "./ngay-gio.js";
@@ -64,7 +65,7 @@ export function taoTroLy() {
   mau.addEventListener("drop", (e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); tep = [...tep, ...[...e.dataTransfer.files].map((f) => ({ f, duong: f.name }))]; doi(); });
   viec.addEventListener("input", () => { veMat(); doi(); });
 
-  const d = hop("Tạo trợ lý", mau);
+  const d = hoiHop(hop("Tạo trợ lý", mau), "tao-tro-ly");
   veMat(); doi(); viec.focus();
   lay("/tro-ly").then((r) => {
     cacNguoi = r.nguoi.filter((n) => n.ma !== phien.toi.nguoi.ma);

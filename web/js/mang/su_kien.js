@@ -272,4 +272,4 @@ export function duoiTin(tin) {
   })) : null;
 }
 
-export const trang = [{ ma: "su-kien", ten: "Sự kiện", bt: "nhap_vao", trong: "viec", thu: 20, tu: "webhook canh trang web đơn mới báo giá đổi", ta: "Khi nơi khác có tin mới, như có đơn mới hay một trang web đổi nội dung, Zero tự làm việc anh chị dặn sẵn.", cach: ["Bấm Thêm nơi báo tin, chọn tin tới từ đâu.", "Dặn Zero làm gì khi có tin, ví dụ: có đơn mới thì xem kho rồi báo mã nào thiếu.", "Dịch vụ khác gọi vào thì chép địa chỉ Zero đưa, dán vào chỗ họ hỏi webhook."], ve }];
+export const trang = [{ ma: "su-kien", bt: "nhap_vao", trong: "viec", thu: 20, tu: "webhook canh trang web đơn mới báo giá đổi", ve }];

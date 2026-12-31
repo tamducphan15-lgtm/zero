@@ -1,5 +1,6 @@
 // Quyền của một ứng dụng: ba nấc và ai dùng được. Luật thật ở zero/quyen.py, chỗ này chỉ nói nó bằng lời thường.
 import { h, nut, bao, baoLoi } from "./dom.js";
+import { nutHoi } from "./dau-hoi.js";
 import { goi, lay, phien } from "./goi.js";
 import { anh } from "./xung-ho.js";
 import { khoiNguoi } from "./nguoi-quen.js";
@@ -41,7 +42,7 @@ export function khoiQuyen(k, xong, hoiLai) {
     document.querySelector(giu)?.focus(); // thẻ vừa vẽ lại: người dùng phím vẫn đứng đúng chỗ
   };
   const cau = h("p", { class: "nho ud-cau" }, noiNac(k));
-  const nac = h("div", { class: "ud-muc" }, h("span", { class: "gd-nhan" }, "Zero được làm gì ở đây"), chon("Zero được làm gì với " + k.ten, ten, NAC, k.muc, (m) => gui({ muc: m }, `[name="${ten}"][value="${m}"]`)), cau, boHoi(k, hoiLai));
+  const nac = h("div", { class: "ud-muc" }, h("span", { class: "gd-nhan" }, "Zero được làm gì ở đây", nutHoi(undefined, "quyen")), chon("Zero được làm gì với " + k.ten, ten, NAC, k.muc, (m) => gui({ muc: m }, `[name="${ten}"][value="${m}"]`)), cau, boHoi(k, hoiLai));
   const nguoi = h("div", { class: "ud-ai" });
   const ai = h("div", { class: "ud-muc" }, h("span", { class: "gd-nhan" }, "Ai dùng được"), chon("Ai dùng được " + k.ten, "ai-" + k.ma, [["0", "Mọi người"], ["1", `Chỉ ai ${anh()} chọn`]], k.chi_dinh ? "1" : "0", (m) => gui({ chi_dinh: m === "1" }, `[name="ai-${k.ma}"][value="${m}"]`)), nguoi);
   const veAi = (r) => {
