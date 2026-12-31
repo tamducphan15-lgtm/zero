@@ -7,6 +7,7 @@ import { veVao } from "./markdown.js";
 import { gop } from "./mang.js";
 import { nutDangHien } from "./dua-toi.js";
 import { goiDung } from "./xung-ho.js";
+import { moLaiBatDau } from "./bat-dau.js";
 
 const manHep = matchMedia("(max-width: 860px)");
 const dam = (chu) => goiDung(chu).split("**").map((x, i) => (i % 2 ? h("strong", {}, x) : x)); // tên nút viết giữa hai dấu sao
@@ -30,7 +31,8 @@ function datCho() {
 export function moTam({ nut = null, trang = trangDang(), hop = "", loi = "" } = {}) {
   dongTam();
   const t = hop ? gop.huongDan.hop[hop] : gop.huongDan.trang[trang], cha = nut?.closest("dialog") || [...document.querySelectorAll("dialog[open]")].at(-1) || document.body;
-  const than = h("div", { class: "oi-than" }, !loi && [h("p", {}, dam(t.ta)), h("ol", {}, t.cach.map((c) => h("li", {}, dam(c)))), h("p", { class: "nho" }, "Ví dụ: ", goiDung(t.vi_du))]);
+  const moLai = !nut && !loi && h("button", { type: "button", class: "nut-chu oi-mo", onclick: () => { dongTam(); moLaiBatDau(); } }, bieu("quy_trinh", 14), "Mở lại danh sách Bắt đầu"); // chỉ ở Trợ giúp của thẻ người dùng
+  const than = h("div", { class: "oi-than" }, !loi && [h("p", {}, dam(t.ta)), h("ol", {}, t.cach.map((c) => h("li", {}, dam(c)))), h("p", { class: "nho" }, "Ví dụ: ", goiDung(t.vi_du)), moLai]);
   const o = h("input", { type: "text", maxlength: "500", autocomplete: "off", enterkeyhint: "send", placeholder: "Hỏi Zero về chỗ này", "aria-label": "Hỏi Zero về chỗ này" }), nutGui = nutHinh("len", "Gửi câu hỏi", null, { type: "submit" });
   const mau = h("form", { class: "oi-hoi", onsubmit: (e) => { e.preventDefault(); const chu = o.value.trim(); if (!chu) return o.focus(); o.value = ""; hoi(chu); } }, o, nutGui);
   const thu = h("button", { type: "button", class: "oi-ten", "aria-expanded": "true", onclick: () => datThu(!el.classList.contains("thu")) }, h("h3", {}, loi ? "Zero chỉ cách sửa" : t.ten), bieu("mui_ten", 16));

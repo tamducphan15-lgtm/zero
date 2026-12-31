@@ -7,6 +7,7 @@ import { matTrung } from "./linh-vat/mat.js";
 import { theNo } from "./linh-vat/no.js";
 import { anh, xungTen } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
+import { dsBatDau, tatBatDau } from "./bat-dau.js";
 
 // [chữ trên viên, câu vào ô soạn, hình]
 const THEO_UNG_DUNG = [
@@ -45,16 +46,17 @@ const THEO_NGHE = {
 };
 const theoNghe = () => THEO_NGHE[window.giaoDien?.dat.nghe] || {};
 
-// Thẻ chào của lần đầu: Zero dùng được chưa, bắt đầu ở đâu. Đóng lại, hay đã có cuộc nào, là thôi hiện.
-// chung: trợ lý của tiệm mà người này cũng ở trong. chuaTep: Zero chưa có tệp nào, khi đó mách đúng một việc làm Zero biết tiệm
-function theChao(nguoi, nao, dong, { chung, chuaTep, dien }) {
-  const batDau = "Gõ việc cần nhờ vào ô soạn, hoặc bấm một câu mẫu.", dau = h("p", {}, "Zero đã sẵn sàng. " + batDau);
-  const { moi, tiem, vien } = theoNghe(), [cau, chu, viec] = tiem ? ["Chụp menu hay gửi bảng giá, từ đó Zero trả lời đúng giá của tiệm.", "Gửi bảng giá", GUI_GIA[1]] : moi ? [...moi, vien[0][1]] : ["Gửi một tệp đang làm dở, Zero đọc rồi chỉ ra chỗ cần chú ý.", "Gửi một tệp", TOM_TAT[1]];
-  const moiTep = h("div", { class: "hang" }, h("p", {}, cau), nut(chu, () => dien(viec, true)));
-  const than = nguoi.la_chu ? chuaTep ? [dau, moiTep] : [dau, h("p", {}, "Muốn Zero đọc lịch, email, sổ bán hàng thì nối ở trang ", h("a", { href: "#/ung-dung" }, "Ứng dụng"), ".")]
+// Thẻ chào của lần đầu: Zero dùng được chưa, rồi danh sách Bắt đầu. Lời chào thôi hiện khi đóng lại hay đã có cuộc nào, danh sách thì ở lại tới khi làm xong hay tắt.
+// chao: còn là lần đầu. chung: trợ lý của tiệm mà người này cũng ở trong
+async function theChao(nguoi, nao, dong, { chao, soCuoc, chung, dien }) {
+  const viecTep = () => { const { moi, tiem, vien } = theoNghe(); return tiem ? ["Chụp menu hay gửi bảng giá, từ đó Zero trả lời đúng giá của tiệm.", "Gửi bảng giá", GUI_GIA[1]] : moi ? [...moi, vien[0][1]] : ["Gửi một tệp đang làm dở, Zero đọc rồi chỉ ra chỗ cần chú ý.", "Gửi một tệp", TOM_TAT[1]]; };
+  const viec = await dsBatDau(soCuoc, viecTep, dien);
+  if (!chao && !viec) return null;
+  const batDau = "Gõ việc cần nhờ, hoặc thử một việc dưới đây.", dau = h("p", {}, "Zero đã sẵn sàng. " + batDau);
+  const loi = !chao ? [] : nguoi.la_chu ? [dau]
     : [dau, chung && h("div", { class: "hang" }, h("p", {}, `${nguoi.ten} cũng dùng chung `, h("strong", {}, chung.ten), ". Khách, đơn và tài liệu của tiệm ở đó."), nut("Mở " + chung.ten, () => phien.doiNao(chung.ma), { kieu: "nut-xac-nhan" })), h("p", {}, nao?.rieng ? `Đây là Zero của riêng ${nguoi.ten}. Người khác không thấy trò chuyện và tài liệu ở đây.` : `Đây là trợ lý dùng chung ${nao?.ten || ""}. Trò chuyện của ${nguoi.ten} vẫn riêng; tài liệu, quy định và khách thì mọi người trong đó cùng thấy.`), h("div", { class: "hang" }, h("p", {}, "Mật khẩu đang dùng do Chủ đặt."), nut("Đổi mật khẩu", hopMatKhau))];
-  if (nguoi.la_chu) lay("/model").then(({ may: [m] }) => { dau.textContent = `Zero đã sẵn sàng, đang dùng ${m.chon.find((x) => x.ma && x.ma === m.model)?.ten || m.model || m.ten}. ${batDau}`; }, () => {});
-  const o = h("section", { class: "chao-dau", "aria-label": "Bắt đầu" }, than, nutHinh("dong", "Đóng lời chào", () => { dong(); o.remove(); }));
+  if (chao && nguoi.la_chu) lay("/model").then(({ may: [m] }) => { dau.textContent = `Zero đã sẵn sàng, đang dùng ${m.chon.find((x) => x.ma && x.ma === m.model)?.ten || m.model || m.ten}. ${batDau}`; }, () => {});
+  const o = h("section", { class: "chao-dau", "aria-label": "Bắt đầu" }, loi, viec, nutHinh("dong", "Đóng lời chào", () => { dong(); if (viec) tatBatDau(); o.remove(); }));
   return o;
 }
 
@@ -224,20 +226,20 @@ export async function goiYDau(phien_, dien) {
   const { nguoi, claude, bo_nao } = phien_.toi, nao = bo_nao.find((b) => b.ma === phien.boNao), chung = !nguoi.la_chu && nao?.rieng && bo_nao.find((b) => !b.rieng); // lấy trước khi đợi: phiên hết giữa chừng thì phien.toi trống, đổi trợ lý thì phien.boNao đã khác
   const vien = h("ul", { class: "goi-y cho" }), choThu = h("div", { class: "ban-cho-chao" }), choChao = h("div", { class: "ban-cho-chao" }), ban = taoBan(dau, nguoi, phien.boNao);
   Promise.all([lay("/ket-noi").catch(() => null), lay("/hoi-thoai").catch(() => null)]).then(async ([coNoi, cuoc]) => {
-    const chuaTep = cuoc?.length < 6 && nao?.quan_ly && !chung && (await lay(`/tro-ly/${nao.ma}/co`).catch(() => null))?.so_tep === 0; // chỉ người mới dùng mới phải hỏi
     const khoaChao = "zero.da_chao." + nguoi.ma, dong = () => localStorage.setItem(khoaChao, "1");
     if (cuoc?.length) dong();
     ban.cuoc(cuoc?.length !== 0);
-    if (cuoc && claude?.san_sang && !localStorage.getItem(khoaChao)) choChao.append(...[theNo(window.giaoDien?.dat.ten || "Zero")].filter(Boolean), theChao(nguoi, nao, dong, { chung, chuaTep, dien }));
+    const chao = !localStorage.getItem(khoaChao), the = () => theChao(nguoi, nao, dong, { chao, soCuoc: cuoc.length, chung, dien });
     let nghe = window.giaoDien?.dat.nghe;
     const veMau = () => veVien(vien, coNoi, cuoc, dien, theoNghe().vien || CHUNG);
     veMau();
     addEventListener("tong", function doi() { // vừa chọn công việc ở thẻ nở hay ở Cài đặt: câu mẫu và lời mách đổi theo ngay
       if (!vien.isConnected) return removeEventListener("tong", doi);
       if (nghe === (nghe = window.giaoDien?.dat.nghe)) return;
-      veMau(); choChao.querySelector(".chao-dau")?.replaceWith(theChao(nguoi, nao, dong, { chung, chuaTep, dien }));
+      veMau(); if (choChao.querySelector(".chao-dau")) the().then((e) => e && choChao.querySelector(".chao-dau")?.replaceWith(e));
     });
     if (coNoi?.length) moiDocThu(choThu);
+    if (cuoc && claude?.san_sang) choChao.append(...[await the(), chao && theNo(window.giaoDien?.dat.ten || "Zero")].filter(Boolean)); // sau câu mẫu: câu mẫu không phải đợi danh sách Bắt đầu
   });
   return [vien, claude && !claude.san_sang && (nguoi.la_chu ? noiClaude() : h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"), h("div", { class: "bao-than" }, h("p", {}, "Zero chưa trả lời được. Nhờ người quản lý máy mở Zero và nối lại Claude.")))), choChao, choThu, ban.keo, ban.el, ban.sau].filter(Boolean);
 }

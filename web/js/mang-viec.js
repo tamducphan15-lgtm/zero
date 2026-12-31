@@ -148,7 +148,7 @@ const GIAI = { khong_ro: "Máy tắt đúng lúc đó nên chưa biết đã t�
 const tieuCua = (v) => { const k = Object.keys(v).find((x) => /subject|title|summary|tieu_?de/i.test(x)); return k && String(v[k]); };
 export async function trangDaGui(goc) {
   const r = (await lay("/da-gui")) || { ds: [] }, ul = h("ul", { class: "ds-the mv-gui" }), o = h("input", { type: "search", placeholder: "Tìm người nhận, nội dung", "aria-label": "Tìm trong những gì đã gửi", oninput: () => { const q = thuong(o.value.trim()); for (const li of ul.children) li.hidden = !li.tim.includes(q); } });
-  if (!r.ds.length) return goc.append(conTrong("Chưa có gì ra khỏi máy. Thư, lịch, ghi chú Zero gửi đi ở ứng dụng khác sẽ được ghi lại ở đây."));
+  if (!r.ds.length) return goc.append(conTrong("Chưa có gì ra khỏi máy. Thư, lịch, ghi chú Zero gửi đi ở ứng dụng khác sẽ được ghi lại ở đây. Thử nhờ một thư:", nut("Soạn thư hẹn gặp khách", () => sangCuocMoi("Soạn thư ngắn hẹn gặp khách tuần này, hỏi tôi gửi cho ai và mấy giờ."))));
   ul.append(...r.ds.map((v) => {
     const [chu, mau] = v.gui && v.tinh_trang === "tra" ? ["Đã gửi", "tot"] : RA_SAO[v.tinh_trang], tieu = v.khach ? `${v.ai} gửi: ${v.vao.body}` : tieuCua(v.vao);
     return Object.assign(h("li", { class: "the-kinh" }, h("details", {}, h("summary", {}, h("span", { class: "mv-gui-ten" }, h("strong", {}, v.nhan.join(", ") || v.ten), h("span", { class: "nho mot-dong" }, tieu || v.nho.replace(/^(Việc hẹn giờ "[^"]*").*/s, "$1"))), h("span", { class: "huy " + mau }, chu), h("time", { class: "nho" }, ngayGio(v.luc.replace(" ", "T"), { gon: true }))),
