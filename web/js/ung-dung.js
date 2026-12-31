@@ -6,6 +6,7 @@ import { goi, lay, phien, laQuanLy } from "./goi.js";
 import { theTelegram } from "./telegram.js";
 import { theUngDung, dongCua, lucDong, formNoi, gioiThieu } from "./the-ung-dung.js";
 import { loiDaNoi, khoiLoiNho } from "./quyen-ung-dung.js";
+import { nutKiem, napKiem } from "./kiem-ung-dung.js";
 import { hinhUngDung } from "./hinh-ung-dung.js";
 import { sangCuocMoi } from "./cuoc-moi.js";
 import { anh, Anh } from "./xung-ho.js";
@@ -21,7 +22,7 @@ const TAT_CA = "", DA_NOI = "da-noi", CHUA_NOI = "chua-noi", TELEGRAM = "telegra
 export async function trangUngDung(goc, con) {
   const tim = h("input", { type: "search", placeholder: innerWidth > 860 ? "Tìm ứng dụng, ví dụ Zalo, SePay, Gmail" : "Tìm ứng dụng", "aria-label": "Tìm ứng dụng", oninput: () => khung.chon(TAT_CA) }); // gõ là tìm trong mọi ứng dụng
   const khung = khungDs({ nhan: "Lọc ứng dụng", tim, nut: [laQuanLy() && nut(h("span", {}, "Thêm", h("span", { class: "chi-may" }, " ứng dụng khác")), moDan, { bt: "them" })].filter(Boolean), doi: (ma) => { loc = ma; if (ma) tim.value = ""; bay(); } });
-  const dsCua = h("div", { class: "uc-ds" }), oCua = h("section", { class: "kho-phan" }, h("h2", {}, "Của tiệm"), dsCua), hay = h("div", { class: "kho-luoi" }), oHay = h("section", { class: "kho-phan" }, h("h2", {}, "Hay dùng"), hay), luoi = h("div", { class: "kho-luoi" }), tenLuoi = h("h2", {}, "Mọi ứng dụng"), nutHet = nut("", () => { moHet = true; bay(); }), oLuoi = h("section", { class: "kho-phan" }, tenLuoi, luoi, h("div", {}, nutHet)), oTrong = h("div"), oLe = h("div"), telegram = theTelegram({ doi: () => { if (san) { dem(); bay(); } } });
+  const dsCua = h("div", { class: "uc-ds" }), oCua = h("section", { class: "kho-phan" }, h("div", { class: "uc-dau-muc" }, h("h2", {}, "Của tiệm"), laQuanLy() && nutKiem(() => noi.filter(({ k }) => k.bat).length, async () => { for (const k of await lay("/ket-noi")) noi.find((x) => x.k.ma === k.ma)?.the.capNhat(k); napKiem(noi); bay(); })), dsCua), hay = h("div", { class: "kho-luoi" }), oHay = h("section", { class: "kho-phan" }, h("h2", {}, "Hay dùng"), hay), luoi = h("div", { class: "kho-luoi" }), tenLuoi = h("h2", {}, "Mọi ứng dụng"), nutHet = nut("", () => { moHet = true; bay(); }), oLuoi = h("section", { class: "kho-phan" }, tenLuoi, luoi, h("div", {}, nutHet)), oTrong = h("div"), oLe = h("div"), telegram = theTelegram({ doi: () => { if (san) { dem(); bay(); } } });
   const luoiKenh = h("div", { class: "kho-luoi" }), oKenh = h("section", { class: "kho-phan" }, h("h2", {}, KENH), luoiKenh), dsChua = h("div", { class: "kho-ds-chua" }), oChua = h("section", { class: "kho-phan" }, h("h2", {}, "Chưa nối thẳng được"), dsChua);
   let loc = TAT_CA, kho = [], kenh = [], chua = [], moHet = false, san = false, noi = []; // noi: ứng dụng đã nối, mới nhất đứng đầu, kèm dòng của nó
   goc.append(khung.el);
@@ -112,7 +113,7 @@ export async function trangUngDung(goc, con) {
   kho = cac; chua = ngoai?.chua || [];
   if (ngoai && khach) kenh = khach.loai.map((l) => { const cua = khach.ds.filter((k) => k.loai === l.ma); return { luu_y: "", mo_ta: "Tin khách về trang Khách.", ten_khac: "", ...ngoai.kenh[l.ma], ma: l.ma, ten: l.ten, quan: khach.quan_ly, co: cua, hong: cua.some((k) => k.trang_thai === "loi") }; });
   kenh.sort((a, b) => ["zalo_oa", "zalo_bot", "zalo"].includes(b.ma) - ["zalo_oa", "zalo_bot", "zalo"].includes(a.ma));
-  co.forEach((k) => them(k)); san = true; dem(); bay(); khung.ds.append(oCua, oHay, oKenh, oLuoi, oChua, oTrong, oLe);
+  co.forEach((k) => them(k)); if (laQuanLy()) napKiem(noi); san = true; dem(); bay(); khung.ds.append(oCua, oHay, oKenh, oLuoi, oChua, oTrong, oLe);
   const can = con && goc.isConnected && kho.find((m) => m.ma === con), co_ = con && noi.find(({ k }) => k.ma === con || can && k.dich_vu && can.cac_dich_vu.includes(k.dich_vu));
   if (con && goc.isConnected) history.replaceState(history.state, "", "#/ung-dung"); // lần sau tìm lại đúng ứng dụng này vẫn mở
   if (co_) { co_.the.mo(); co_.the.scrollIntoView({ block: "nearest" }); } else if (can) moNoi(can);

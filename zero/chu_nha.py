@@ -20,12 +20,22 @@ KHOA = re.compile(r"\s*\[kh(?:oá|óa):[^\]]*\]", re.I)  # phần khoá trong m�
 KHACH = "mcp__khach__send_message"  # tên việc trong sổ của mọi tin trả lời khách
 Muc = Literal["doc", "de_xuat", "toan_quyen"]
 TEN_MUC = {"doc": "Chỉ đọc", "de_xuat": "Đề xuất", "toan_quyen": "Toàn quyền"}
+SO_HONG = "sổ đã gửi đang hỏng hoặc đang bị chương trình khác giữ"
+KHONG_DAP = "chương trình canh không trả lời"
 TRONG_NHA = "người trong nhà"  # lý do canh.py nói khi cho gửi luôn
 
 
 class Quyet(NamedTuple):
     kieu: Literal["cho", "hoi", "chan"]
     ly: str = ""  # hỏi thì là chữ trên thẻ, chặn thì là lý do cho model
+
+
+class _Hong(Exception):
+    """Chương trình canh không làm được một lời gọi: `ly` là lời thường, `chi_tiet` cho nhật ký."""
+
+    def __init__(self, ly: str, chi_tiet: str):
+        super().__init__(ly)
+        self.ly, self.chi_tiet = ly, chi_tiet
 
 
 class ChuNha:
@@ -35,19 +45,30 @@ class ChuNha:
         self._cho: dict[str, dict] = {}  # việc đã hỏi cổng mà chưa có kết quả: phần chung của sự kiện, theo mã
 
     def bao(self, su_kien: str, phien: str, **kem) -> str:
-        """Báo một sự kiện, trả về nguyên chữ lớp canh in ra."""
+        """Báo một sự kiện, trả về nguyên chữ lớp canh in ra. Hỏng ở lúc nào thì người dùng cũng được báo."""
+        try:
+            return self._chay(su_kien, phien, **kem)
+        except _Hong as e:
+            suc_canh.ghi_hong(self.nha, su_kien, e.ly, e.chi_tiet, phien)
+            raise Loi("Lớp canh của Zero đang hỏng.", "Mở lại Zero để nó tự sửa.", 503) from e
+
+    def _chay(self, su_kien: str, phien: str, **kem) -> str:
+        so = self.nha / "canh-giu" / "so.jsonl"
+        truoc = so.stat().st_size if so.is_file() else 0
         d = {"hook_event_name": su_kien, "session_id": phien, "cwd": str(self.nha / "cong-viec"), **{k: v for k, v in kem.items() if v}}
         try:
             r = subprocess.run([sys.executable, "-B", str(self.nha / "canh-giu" / "canh.py")], input=json.dumps(d, ensure_ascii=False).encode("utf-8", "replace"), capture_output=True,
                                timeout=CHO, env=kho_git.bien_sach(), creationflags=may.AN)
         except (OSError, subprocess.TimeoutExpired) as e:
-            suc_canh.ghi_hong(self.nha, su_kien, "chương trình canh trả lời quá lâu, máy có thể đang bận" if isinstance(e, subprocess.TimeoutExpired) else suc_canh.ly_do(repr(e)), repr(e)[:500], phien)
-            raise Loi("Lớp canh của Zero không chạy được.", "Mở lại Zero.", 503) from e
+            raise _Hong("chương trình canh trả lời quá lâu, máy có thể đang bận" if isinstance(e, subprocess.TimeoutExpired) else suc_canh.ly_do(repr(e)), repr(e)[:500]) from e
         if r.returncode:
             loi = r.stderr.decode("utf-8", "replace")[-2000:]
-            suc_canh.ghi_hong(self.nha, su_kien, suc_canh.ly_do(loi), loi, phien)
-            raise Loi("Lớp canh của Zero đang hỏng.", "Mở lại Zero để nó tự sửa.", 503)
-        return r.stdout.decode("utf-8", "replace").strip()
+            raise _Hong(suc_canh.ly_do(loi), loi)
+        ra = r.stdout.decode("utf-8", "replace").strip()
+        # Tệp canh rỗng cũng tắt êm. Mở phiên thì luôn kể giờ, câu nhờ và câu trả lời thì luôn vào sổ
+        if su_kien == "SessionStart" and "Bây giờ là" not in ra or su_kien in ("UserPromptSubmit", "Stop") and not ra and (not so.is_file() or so.stat().st_size == truoc):
+            raise _Hong(KHONG_DAP, ra[:300] or "(trống)")
+        return ra
 
     def _bao_sau(self, su_kien: str, phien: str, **kem) -> None:
         """Việc đã xảy ra rồi: lớp canh hỏng thì vào nhật ký (ở `bao`), không ném lỗi. Ném thì model tưởng việc chưa làm và làm lại."""
@@ -59,7 +80,7 @@ class ChuNha:
         try:
             giu_nha.can_nguyen(self.nha)
         except Loi as e:
-            suc_canh.ghi_hong(self.nha, "soát sổ", "sổ đã gửi đang hỏng hoặc đang bị chương trình khác giữ", e.loi, chung["phien"])
+            suc_canh.ghi_hong(self.nha, "soát sổ", SO_HONG, e.loi, chung["phien"])
             return Quyet("chan", suc_canh.cau_hong(self.nha))
         try:
             ra = self.bao("PreToolUse", **chung, tool_use_id=ma, tool_input=vao)
@@ -73,12 +94,19 @@ class ChuNha:
         except (ValueError, KeyError, TypeError):  # tệp canh rỗng hay lạ. Chỉ công cụ mở trang web thì lớp canh im thật, để nơi gọi tự hỏi
             if not ra and re.search(r"fetch|url|web|brows", chung["tool_name"].split("__")[-1].lower()):
                 return Quyet("hoi")
-            suc_canh.ghi_hong(self.nha, "PreToolUse", "chương trình canh không trả lời", ra[:300] or "(trống)", chung["phien"])
+            suc_canh.ghi_hong(self.nha, "PreToolUse", KHONG_DAP, ra[:300] or "(trống)", chung["phien"])
             return Quyet("chan", suc_canh.cau_hong(self.nha))
 
-    def thu_cong(self) -> bool:
-        """Hỏi cổng một câu mà nó luôn trả lời. Đúng là cổng đang chạy."""
-        return self._hoi_cong("thu-cong", {"phien": "", "tool_name": "mcp__zero__read"}, {}).kieu == "cho"
+    def tu_kiem(self) -> str:
+        """Chạy thử lớp canh: mở phiên, rồi hỏi cổng một câu mà nó luôn cho qua. Không ghi sổ, không báo ai. Trả về lý do hỏng, trống là chạy tốt."""
+        try:
+            giu_nha.can_nguyen(self.nha)
+            self._chay("SessionStart", "", ke_lai=True)
+            return "" if '"allow"' in self._chay("PreToolUse", "", tool_name="mcp__zero__read", tool_use_id="tu-kiem") else KHONG_DAP
+        except _Hong as e:
+            return e.ly
+        except Loi:
+            return SO_HONG
 
     def xin(self, phien: str, luot: str, ma: str, cong_cu: str, vao: dict, *, kenh: str, ung_dung: Muc = "de_xuat", muc_cua: Callable[[str], Muc | None] = lambda k: None,
             luon_hoi: bool = False, nhac: str = "", phu: str = "", ai: str = "", lan: str = "", nen_biet=()) -> Quyet:
@@ -161,9 +189,6 @@ class ChuNha:
     def mo_phien(self, phien: str, ke_lai: bool = False) -> str:
         """Điều model cần biết khi chưa nhớ gì: giờ, các mảng việc, nguồn, cách làm riêng, sổ. `ke_lai`: vẫn cuộc cũ, nhưng máy trả lời không giữ phiên nên phải nghe lại."""
         ra = self.bao("SessionStart", phien, ke_lai=ke_lai)
-        if "Bây giờ là" not in ra:
-            suc_canh.ghi_hong(self.nha, "SessionStart", "chương trình canh không trả lời", ra[:300] or "(trống)", phien)
-            raise Loi("Lớp canh của Zero đang hỏng.", "Mở lại Zero để nó tự sửa.", 503)
         self._da_mo.add(phien)
         return ra
 

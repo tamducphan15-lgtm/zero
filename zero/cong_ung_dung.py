@@ -23,6 +23,7 @@ from .kho_ung_dung import LAM, TIM
 from .loi import Loi
 
 CHO_MO, CHO_GOI, NGHI = 60, timedelta(seconds=1800), 0.4
+TU_CHOI = {403: ("báo tài khoản đang nối thiếu quyền cho việc này", "Đăng nhập lại bằng tài khoản có quyền."), 429: ("báo đã hết lượt tạm thời", "Đợi một lát rồi thử lại, có hãng tới hôm sau mới mở lại.")}  # nối vẫn tốt, gọi lại ngay cũng vậy
 GOP = [
     mt.Tool(name=TIM, description="Tìm việc làm được trong ứng dụng này. Trả về tên việc, mô tả và khuôn tham số để gọi `lam_viec`. Gọi trước khi dùng một việc lần đầu.", annotations=mt.ToolAnnotations(readOnlyHint=True),
             inputSchema={"type": "object", "properties": {"tu_khoa": {"type": "string", "description": "Vài từ về việc cần làm, bằng thứ tiếng của tên việc (thường là tiếng Anh), ví dụ: order list. Trống thì trả về tên mọi việc."}}}),
@@ -144,8 +145,8 @@ class UngDung:
             return GOP
         return [t.model_copy(update={"name": ket_noi.lam_sach(t.name)} | ({} if quyen.chac_xem(*ket_noi.khai(t)) else {"inputSchema": _them_o_biet(t.inputSchema)})) for t in ds]
 
-    async def goi(self, ten: str, a: dict) -> mt.CallToolResult:
-        """`ten` là tên model thấy. Hỏng thì ném Loi với lời cho người đọc."""
+    async def goi(self, ten: str, a: dict, dem: bool = True) -> mt.CallToolResult:
+        """`ten` là tên model thấy. Hỏng thì ném Loi với lời cho người đọc. `dem`: tính là một lần dùng, máy tự kiểm thì không."""
         ds = await self.cong_cu()
         if ten == TIM:
             return mt.CallToolResult(content=[_chu(_tim(ds, str(a.get("tu_khoa") or "")))])
@@ -169,7 +170,7 @@ class UngDung:
                 ket_noi.ghi_trang_thai(self.bo_nao, h["ma"], e)
             raise
         finally:
-            if not self.da_dong:
+            if dem and not self.da_dong:
                 kho.sua(self.bo_nao, "ket_noi", h["ma"], goi_luc=kho.bay_gio(), goi_loi=khoa.che(loi, ket_noi.bi_mat_cua(h)))
 
     async def _goi(self, h: dict, cc: mt.Tool, a: dict) -> mt.CallToolResult:
@@ -189,6 +190,8 @@ class UngDung:
                     raise Loi("Lượt này đã dừng.") from None
                 if not e.chua_chay and not chi_doc:
                     raise ChuaRo(f"{h['ten']} mất nối đúng lúc đang làm việc này, chưa chắc đã làm xong hay chưa.", "Xem lại trong ứng dụng xem việc đã có chưa rồi mới làm lại, để không làm hai lần.") from None
+                if (ma := e.loi.response.status_code if isinstance(e.loi, httpx.HTTPStatusError) else 0) in TU_CHOI:
+                    raise Loi(f"{h['ten']} {TU_CHOI[ma][0]} (mã {ma}).", TU_CHOI[ma][1]) from None
                 if lan == 1:
                     await asyncio.sleep(NGHI)
         # Đã nối lại một lần mà vẫn hỏng: thử nối để có lý do thật, trang Ứng dụng cũng thấy

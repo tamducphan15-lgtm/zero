@@ -2,6 +2,7 @@
 import { h, bieu, nut, congTac, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, thuong, conTroVao } from "./dom.js";
 import { goi, lay, laQuanLy } from "./goi.js";
 import { ngayGio, hoaDau } from "./ngay-gio.js";
+import { dongKiem } from "./kiem-ung-dung.js";
 import { hinhUngDung } from "./hinh-ung-dung.js";
 import { khoiQuyen, boHoi, huyNac, tenNac, noiNac, loiDaNoi } from "./quyen-ung-dung.js";
 import { sangCuocMoi } from "./cuoc-moi.js";
@@ -123,10 +124,10 @@ const taiMay = () => ["localhost", "127.0.0.1"].includes(location.hostname); // 
 // vuaNoi: mở sẵn danh sách việc. them(k): chỗ đặt thẻ của tài khoản mới. go(): sau khi gỡ. gon: ở trang Ứng dụng, một dòng, bấm mới mở ruột; doi(k): vừa có dữ liệu mới. el.mo(): mở ruột ra
 export function theUngDung(k, { vuaNoi, them, go, gon, doi: doiK } = {}) {
   const el = h("article", { class: "ung-dung " + (gon ? "uc-muc" : "the-kinh"), "aria-label": k.ten, "data-ma": k.ma });
-  let dangMo = Boolean(vuaNoi || k.dang_doi);
+  let dangMo = Boolean(vuaNoi || k.dang_doi), kiem = [];
   let doi = Boolean(k.dang_doi), hen = 0, mo = "", hinh = null, hinhCua = "";
   const veHinh = () => { const cua = `${k.hinh} ${k.ten}`; if (cua !== hinhCua) { hinhCua = cua; hinh = hinhUngDung(k, gon ? 28 : 40); } return hinh; }; // thẻ vẽ lại sau mỗi cú bấm: hình cũ giữ nguyên, khỏi nháy
-  const ve = (moi) => { k = { ...moi, url: moi.url ?? (doi ? k.url : null) }; el.classList.toggle("tat", !k.bat); el.setAttribute("aria-label", k.ten); el.replaceChildren(...(gon ? dong() : than())); doiK?.(k); };
+  const ve = (moi) => { if (moi.trang_thai !== k.trang_thai) kiem = []; k = { ...moi, url: moi.url ?? (doi ? k.url : null) }; el.classList.toggle("tat", !k.bat); el.setAttribute("aria-label", k.ten); el.replaceChildren(...(gon ? dong() : than())); doiK?.(k); };
   const sua = async (than) => ve(await goi("PATCH", "/ket-noi/" + k.ma, than));
   const thu = async (e) => {
     const b = e.currentTarget; b.disabled = true; b.replaceChildren(...xoay("Đang thử"));
@@ -213,6 +214,7 @@ export function theUngDung(k, { vuaNoi, them, go, gon, doi: doiK } = {}) {
     const tot = k.trang_thai === "tot", quan = laQuanLy(), sua_ = quan && k.hong && !dangMo && nut(k.hong.nut, suaNgay);
     return [dongCua({ hinh: veHinh(), ten: k.ten, viSao: k.bat && (k.hong?.cau || !quan && !tot && "Quản lý cần xem lại ứng dụng này."), nac: tenNac(k), luc: lucDong("Dùng", k.goi_luc, "Chưa dùng"), sua: sua_, mo: () => { dangMo = !dangMo; ve(k); conTroVao(el.querySelector(".uc-mo"), { preventScroll: true }); }, dangMo,
       tt: !k.bat ? ["Đang tắt", ""] : tot ? ["Đang chạy", ""] : k.hong ? [hoaDau(k.hong.sao), k.trang_thai === "loi" ? "loi" : "cho"] : ["Tạm chưa dùng được", "cho"] }),
+    k.bat && kiem.length > 0 && dongKiem(k, kiem, vaoLai),
     dangMo && h("div", { class: "uc-ruot" }, than())].filter(Boolean);
   }
   const suaNgay = (e) => {
@@ -220,8 +222,11 @@ export function theUngDung(k, { vuaNoi, them, go, gon, doi: doiK } = {}) {
     if (k.trang_thai === "dang_nhap" && !k.dang_nhap?.can_ma) return dangNhap({}, e.currentTarget);
     if (k.trang_thai === "dang_nhap") nhapMa(); else { el.mo(); el.querySelector(".uc-ruot form input")?.focus(); }
   };
+  const vaoLai = (e) => { if (!k.dang_nhap) { el.mo(); return batKhung("sua"); } dangTot = true; return dangNhap({}, e.currentTarget); }; // sổ ghi đang chạy mà lần kiểm bị hãng từ chối
   const nhapMa = () => { mo = ""; dangMo = true; batKhung("sua"); };
   const hoiThu = () => k.hoi?.length > 0 && h("div", { class: "uc-hoi" }, h("span", { class: "gd-nhan" }, "Hỏi thử"), k.hoi.map((c) => nut(c, () => sangCuocMoi(c), { bt: "chat" })));
+  el.capNhat = ve;
+  el.datKiem = (ds) => { kiem = ds; ve(k); };
   el.mo = () => { dangMo = true; ve(k); };
   const batKhung = (ten) => { mo = mo === ten ? "" : ten; ve(k); el.querySelector(".khung-sua input")?.focus(); };
   function khungSua() {

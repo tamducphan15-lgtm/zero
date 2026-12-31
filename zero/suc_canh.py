@@ -34,7 +34,7 @@ def ghi_hong(nha: Path, buoc: str, vi_sao: str, chi_tiet: str, phien: str) -> No
 
 
 def ghi_tot(nha: Path) -> None:
-    """Cổng gửi vừa trả lời đúng."""
+    """Lớp canh vừa trả lời đúng."""
     with _khoa:
         if not (h := _hong.pop(nha, None)):
             return
@@ -57,7 +57,8 @@ def _thu_lai(nha: Path) -> None:
         try:
             if b := _cua_ai(nha):
                 thu_muc.giu(b)  # tệp canh thiếu hay bị sửa thì đặt lại
-            chu_nha.cua(nha).thu_cong()
+            if not chu_nha.cua(nha).tu_kiem():
+                ghi_tot(nha)
         except Exception:
             nhat_ky.log.exception("Thử lại lớp canh lần %d chưa được", lan)
 
@@ -105,7 +106,7 @@ def dang_hong() -> bool:
     return bool(_hong)
 
 
-def xem() -> dict:
-    """Cho trang Máy này: hỏng thì hỏng từ lúc nào, vì sao."""
-    h = min(_hong.values(), key=lambda x: x["tu"], default=None)
+def xem(nha: Path | None = None) -> dict:
+    """Hỏng thì hỏng từ lúc nào, vì sao. Không nói trợ lý nào thì kể cái hỏng lâu nhất, cho trang Máy này."""
+    h = _hong.get(nha) if nha else min(_hong.values(), key=lambda x: x["tu"], default=None)
     return {"hong": True, "tu": h["tu"], "ly_do": h["ly_do"]} if h else {"hong": False}

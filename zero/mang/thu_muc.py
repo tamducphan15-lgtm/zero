@@ -90,6 +90,7 @@ def chuyen(bo_nao: str, tieu_de: str = "Zero có cách làm việc mới", moi: 
         _chep_quy_dinh(bo_nao, viec)
         kho.sua("", "bo_nao", bo_nao, thu_muc=str(viec))
         kho.ghi("", "UPDATE tl_nha SET bat=? WHERE bo_nao=?", DU, bo_nao)
+    kiem_canh(bo_nao)
     threading.Thread(target=tai_thu_vien, daemon=True).start()
     if ke:
         nhat_ky.ghi(bo_nao, "Chuyển sang thư mục trợ lý", ke)
@@ -239,13 +240,43 @@ def dung(bo_nao: str) -> Path:
     with _khoa:
         cu = _dong(bo_nao)
         if not cu or cu["ban"] != ban or not (p / "canh-giu" / "canh.py").is_file():
-            _cai(120, TRO_LY=str(p), TEN=ten, KHONG_TAI="1")
-            _giau(p)
+            _cai_nha(p, ten)
             moi = True
             kho.ghi("", "INSERT INTO tl_nha(bo_nao, cho, ban) VALUES(?,?,?) ON CONFLICT(bo_nao) DO UPDATE SET ban=excluded.ban", bo_nao, p.name, ban)
     if moi:  # ngoài `_khoa`: `giu` khoá theo thư mục trước rồi mới tới `_khoa`, làm ngược lại là hai bên đợi nhau mãi
         giu_nha.chep(p)
+        if cua_bo_nao(bo_nao):
+            kiem_canh(bo_nao)
     return p
+
+
+def _cai_nha(p: Path, ten: str) -> None:
+    """Bộ cài chạy thử lớp canh ở bước cuối. Trượt thì cài lại một lần: có khi chỉ là phần quét virus đang giữ tệp."""
+    bien = {"TRO_LY": str(p), "TEN": ten, "KHONG_TAI": "1"}
+    try:
+        _cai(120, **bien)
+    except Loi:
+        _cai(120, **bien)
+    _giau(p)
+
+
+def kiem_canh(bo_nao: str) -> str:
+    """Chạy thử lớp canh của trợ lý này: lúc vừa tạo, vừa cài lại, vừa khôi phục, và lúc mở trang của nó. Hỏng thì cài lại rồi thử lần nữa. Vẫn hỏng thì báo người và `suc_canh` thử tiếp ở phía sau, trong lúc đó không gì được gửi ra ngoài. Trả về lý do, trống là đang chạy."""
+    from .. import chu_nha, suc_canh  # nó cần tệp này
+    p = nha(bo_nao)
+
+    def thu() -> str:
+        return chu_nha.cua(p).tu_kiem() if giu_nha.canh_con_nguyen(p / "canh-giu") else "tệp của lớp canh thiếu hay trỏ sai chỗ"
+    if ly := thu():
+        nhat_ky.log.error("Lớp canh của %s chưa chạy, đang cài lại: %s", bo_nao, ly)
+        with suppress(Loi), _khoa:
+            _cai_nha(p, ten_nguoi(bo_nao))
+        ly = thu()
+    if ly:
+        suc_canh.ghi_hong(p, "tự kiểm", ly, ly, "")
+    else:
+        suc_canh.ghi_tot(p)
+    return ly
 
 
 def _giau(p: Path) -> None:
@@ -270,8 +301,7 @@ def giu(bo_nao: str) -> None:
     def cai() -> bool:
         ten, cu = ten_nguoi(bo_nao), _dong(bo_nao)
         with _khoa:
-            _cai(120, TRO_LY=str(p), TEN=ten, KHONG_TAI="1")
-        _giau(p)
+            _cai_nha(p, ten)
         return not cu or cu["ban"] != _dau_ban(ten)
     if not (kho.goc / "du-phong" / p.name / "so.jsonl").is_file() and not (p / "canh-giu").is_dir() and cua_bo_nao(bo_nao):  # mất cả bản thứ hai: dựng phần canh trống để Zero còn chạy, và nói thẳng là phải lấy từ bản sao lưu
         con_tep = (p / "cong-viec").is_dir()
@@ -288,9 +318,9 @@ def giu(bo_nao: str) -> None:
 
 def bo_han(bo_nao: str) -> None:
     """Trợ lý đã quá hạn ở thùng rác: xoá thư mục, bản dự phòng và vùng cách ly của nó."""
-    if not _dong(bo_nao):
-        return
     p = _duong(bo_nao)
+    if not _dong(bo_nao) and not p.is_dir():
+        return
     that = cho_de.thu_muc_that(p)
     cach_ly.bo(that or p / "cong-viec")
     (kho.goc / "tam").mkdir(exist_ok=True)

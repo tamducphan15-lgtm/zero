@@ -256,11 +256,13 @@ def _la_ban_moi_nhat(viec: Path, g: Path) -> bool:
         tam.unlink(missing_ok=True)
 
 
-def _canh_con_nguyen(canh: Path) -> bool:
+def canh_con_nguyen(canh: Path) -> bool:
+    """Đủ tệp, đúng bản, và cài đặt của Claude Code gọi đúng lớp canh ở đây chứ không phải của trợ lý khác hay máy khác."""
     from .mang.thu_muc import NEN
     goc = NEN / "cong-viec" / "_skill" / "mac-dinh"
     try:
-        return (canh / "canh.py").read_bytes() == (NEN / "canh-giu" / "canh.py").read_bytes() and (canh / "ban-goc" / "CLAUDE.md").is_file() and all((canh / f"{x}{'.py' if os.name == 'nt' else ''}").is_file() for x in ("so", "lay-lai")) and all(
+        goi = re.findall(r'"([^"]*canh\.py)"', (canh.parent / "cong-viec" / ".claude" / "settings.json").read_text("utf-8"))
+        return set(goi) == {(canh.resolve() / "canh.py").as_posix()} and (canh / "canh.py").read_bytes() == (NEN / "canh-giu" / "canh.py").read_bytes() and (canh / "ban-goc" / "CLAUDE.md").is_file() and all((canh / f"{x}{'.py' if os.name == 'nt' else ''}").is_file() for x in ("so", "lay-lai")) and all(
             _co(canh / "ban-goc" / "_skill" / "mac-dinh" / Path(m.path).relative_to(goc)) == m.stat().st_size for m in kho.cac_tep(goc))
     except OSError:
         return False
@@ -340,7 +342,7 @@ def _soat(ma: str, cai) -> list[str]:
                 ke.append(f"Thư mục tài liệu bị xoá, Zero đã lấy lại {tra_tai_lieu(nha)} tệp")
         if _tra_quy_dinh(nha):
             ke.append("Tệp quy định chung bị xoá, đã lấy lại")
-        if can_cai or not _canh_con_nguyen(canh):
+        if can_cai or not canh_con_nguyen(canh):
             if not cai() and not can_cai:
                 ke.append("Phần Zero tự giữ bị sửa, đã trả lại như cũ")
         return ke

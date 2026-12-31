@@ -95,7 +95,7 @@ TRANG = {
         "cach": ["Tìm tên ứng dụng ở ô **Tìm ứng dụng**, bấm vào.", "Bấm Đăng nhập, đồng ý ở trang của hãng. Có hãng thì đưa một mã để dán.", "Mới nối thì Zero hỏi trước khi gửi hay sửa. Đổi lúc nào cũng được ở phần Quyền."],
         "vi_du": "Nối Gmail rồi hỏi: hôm nay có thư nào cần trả lời?",
         "nut": {"Tìm ứng dụng": "gõ tên ứng dụng muốn nối", "Thêm ứng dụng khác": "phần mềm không có trong danh sách", "Gmail": "nối hộp thư Gmail", "Google Lịch": "nối lịch hẹn", "Google Drive": "nối tệp trên Google"},
-        "nut_khi": {"Chỉ đọc": "mức quyền: Zero chỉ xem", "Đề xuất": "mức quyền: Zero soạn sẵn, người bấm mới làm", "Toàn quyền": "mức quyền: Zero tự làm, vẫn hỏi khi xoá hay chi tiền"},
+        "nut_khi": {"Kiểm tra kết nối": "đọc thử từng ứng dụng đã nối, cái nào hỏng thì nói vì sao và có nút sửa", "Chỉ đọc": "mức quyền: Zero chỉ xem", "Đề xuất": "mức quyền: Zero soạn sẵn, người bấm mới làm", "Toàn quyền": "mức quyền: Zero tự làm, vẫn hỏi khi xoá hay chi tiền"},
     },
     "bai-hoc": {
         "ten": "Quy định", "ta": "Điều anh chị đã dặn, và những luật Zero có sẵn. Cách làm cho việc lặp lại thì ở Kỹ năng.",
@@ -174,7 +174,7 @@ TRANG = {
     },
     "tro-ly": {
         "ten": "Trợ lý này", "ta": "Trợ lý đang mở giữ gì, ai dùng được. Mỗi trợ lý có tài liệu, quy định và người dùng riêng.",
-        "cach": ["Muốn tách riêng một mảng, như kế toán, thì bấm **Tạo trợ lý**.", "Cho người khác dùng cùng thì thêm họ ở phần Ai dùng được.", "Đổi qua lại giữa các trợ lý bằng cách bấm tên trợ lý ở góc trên bên trái."],
+        "cach": ["Muốn tách riêng một mảng, như kế toán, thì bấm **Tạo trợ lý**.", "Cho người khác dùng cùng thì thêm họ ở phần Ai dùng được.", "Đổi qua lại giữa các trợ lý bằng cách bấm tên trợ lý ở góc trên bên trái. Mục Lớp canh cho biết trợ lý này có đang gửi ra ngoài được không."],
         "vi_du": "Một trợ lý cho sổ sách, một trợ lý trả lời khách.",
         "nut": {"Tạo trợ lý": "lập thêm một trợ lý riêng", "Đổi tên": "đặt tên khác", "Mở thư mục": "mở tài liệu của trợ lý này trên máy, thả tệp vào là dùng được", "Từ thư mục trên máy": "tạo từ một thư mục có sẵn"},
         "nut_khi": {"Thêm người": "cho một người đã có tài khoản dùng trợ lý này"},

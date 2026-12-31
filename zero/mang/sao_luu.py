@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends
 from .. import bao, khoa, kho, luot, luu, nguoi, nhat_ky, tg_bot
 from ..duong import can, chi_chu, tuy
 from ..loi import Loi
-from . import tep_chat
+from . import tep_chat, thu_muc
 
 BANG_CHUNG = ["CREATE TABLE sl_dat(ten TEXT PRIMARY KEY, gia BLOB NOT NULL)"]
 # sl_dat: ngoai là {thu_muc}, chia là chìa của kho mã hoá (đã mã hoá bằng khoa.bin, không giữ mật khẩu), lan là kết quả gần nhất của từng việc {trong, ngoai, thu_trong, thu_ngoai: {luc, loi, ...}}
@@ -109,6 +109,16 @@ async def chay_nen() -> None:
         await asyncio.sleep(NHIP)
 
 
+def _canh_lai(bo_nao: str) -> None:
+    """Bản sao lưu có khi từ máy khác hay từ bản Zero cũ: lớp canh trong đó phải trỏ về đúng chỗ ở máy này."""
+    try:
+        if thu_muc.cua_bo_nao(bo_nao):
+            thu_muc.dung(bo_nao)
+            thu_muc.kiem_canh(bo_nao)
+    except Loi:
+        nhat_ky.log.exception("Chưa kiểm được lớp canh sau khi khôi phục")
+
+
 # ---------- đường web ----------
 def _nguon(thu_muc: str | None, mat_khau: str | None) -> luu.KhoLuu:
     """Trống là kho trong máy, "ngoai" là kho mã hoá đang đặt, còn lại là một thư mục khác kèm mật khẩu (máy mới)."""
@@ -185,6 +195,8 @@ async def khoi_phuc(ban: str = can(), bo_nao: str | None = tuy(), thu_muc: str |
         await asyncio.to_thread(luot.don_sau_khi_tat)
         for b in kho.moi_bo_nao():  # bản chụp cũ còn `gui-len`
             await asyncio.to_thread(tep_chat.gop, b)
+        for b in [bo_nao] if bo_nao else kho.moi_bo_nao():
+            await asyncio.to_thread(_canh_lai, b)
     finally:
         _dang.pop("khoi_phuc", None)
         await tg_bot.mo_het()

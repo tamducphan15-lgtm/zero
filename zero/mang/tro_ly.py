@@ -135,7 +135,13 @@ def tao(n: dict, ten: str | None, thu_muc: str | None = None, *, loai: str = "nh
         raise Loi("Có người vừa bị gỡ khỏi máy này.", "Mở lại hộp Tạo trợ lý rồi chọn lại.", 404)
     ma = kho.ma_moi()
     vao_so(ma, ten_gon(ten or Path(ngoai).name), ngoai, [(n["ma"], "quan_ly"), *((m, "dung") for m in cac_nguoi if m != n["ma"])], loai, hinh, mau)
-    nha_tro_ly.chuyen(ma, "Đã chép thư mục vào trợ lý mới", moi=True)
+    try:
+        nha_tro_ly.chuyen(ma, "Đã chép thư mục vào trợ lý mới", moi=True)
+    except Exception:  # không để lại một trợ lý dở dang, kẻo bấm Tạo lần nữa là thành hai
+        kho.sua("", "bo_nao", ma, xoa_luc="2000-01-01")
+        (kho.goc / "bo_nao" / ma).mkdir(parents=True, exist_ok=True)  # chưa ai mở sổ của nó thì chưa có, mà bỏ hẳn là dời chỗ này đi
+        bo_han()
+        raise
     if viec.strip():
         from . import quy_dinh
         quy_dinh.them_dong(nha_tro_ly.nha(ma), ma, "QUY-DINH.md", "Việc của trợ lý này: " + re.sub(r"[\[\]]", "", viec)[:500])
