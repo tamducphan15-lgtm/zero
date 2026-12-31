@@ -451,8 +451,8 @@ export async function chepChu(chu, nutBam) {
     const o = h("textarea", { value: chu, class: "an-mat" });
     document.body.append(o); o.select(); document.execCommand("copy"); o.remove();
   }
+  if (!nutBam || nutBam.dataset.chep) return;
   const cu = [...nutBam.childNodes];
-  if (nutBam.dataset.chep) return;
   nutBam.dataset.chep = "1";
   nutBam.replaceChildren(bieu("xong", 15), "Đã chép");
   setTimeout(() => { nutBam.replaceChildren(...cu); delete nutBam.dataset.chep; }, 1600);

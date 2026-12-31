@@ -35,7 +35,26 @@ a.nut-chu { text-decoration: none; }
 .tep-chinh .tep-doan { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .tep-co, .tep-dong time { font-size: var(--fs-13); color: var(--text2); text-align: right; font-variant-numeric: tabular-nums; }
 .tep-rac { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; min-height: 52px; padding-right: var(--space-10); }
-.tep-moc { height: 1px; }
+/* Cây thư mục: thư mục nào cũng bung được tại chỗ, thứ bên trong thụt vào một nấc */
+.tep-dong.cay > li { grid-template-columns: 44px calc(28px + var(--bac, 0) * var(--nac, 24px)) minmax(0, 1fr) 40px; }
+.tep-ds:has(.cay) .tep-dau { padding-left: 64px; }
+.tep-bung { justify-self: end; width: 28px; height: 44px; padding: 0; background: none; border: 0; display: grid; place-items: center; }
+.tep-bung svg { transition: rotate var(--nhanh); }
+.tep-bung[aria-expanded="true"] svg { rotate: 90deg; }
+.cay .tep-chinh { padding-block: var(--space-6); }
+.cay .tep-ten-dong { white-space: normal; overflow-wrap: anywhere; } /* tên phải đọc được trọn để so với Explorer */
+.tep-cay > .giua { padding: var(--space-12); }
+.tep-o-dau { display: flex; flex-direction: column; gap: var(--space-6); }
+.tep-o-dau > .ud-dau { align-items: center; flex-wrap: wrap; }
+.tep-cach { flex: none; }
+.tep-cach label { position: relative; }
+.tep-cach label > span { padding: 5px var(--space-12); }
+.tep-may { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-12); font-size: var(--fs-13); color: var(--text2); }
+.tep-may > span { min-width: 0; overflow-wrap: anywhere; user-select: all; }
+.tep-may .hang { margin-left: calc(-1 * var(--space-6)); }
+.tep-may .nut { min-height: 32px; padding-inline: var(--space-6); font-size: var(--fs-13); }
+.tep-may .nut svg { width: 15px; height: 15px; }
+.tep-xem > .tep-may { flex: none; padding: 0 var(--space-10) 0 var(--space-16); }
 
 .tep-don { position: fixed; inset: auto; margin: 0; min-width: 190px; max-width: calc(100vw - 16px); padding: var(--space-4); background: var(--bg2); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-10); box-shadow: var(--shadow-3); }
 .tep-don > * { display: flex; align-items: center; gap: var(--space-10); width: 100%; min-height: 40px; padding: 0 var(--space-12); background: none; border: 0; border-radius: var(--radius-6); color: var(--text); font-size: var(--fs-15); text-decoration: none; }
@@ -165,9 +184,10 @@ a.nut-chu { text-decoration: none; }
   .tep-duong a { padding: 11px 0; margin: -11px 0; }
   .tep-dong > li > a { grid-template-columns: 28px minmax(0, 1fr) auto; column-gap: var(--space-4); min-height: 48px; }
   .tep-dong > li > a:has(.tep-doan) { grid-template-columns: 28px minmax(0, 1fr); }
-  .tep-dong > li > a:has(.tep-doan) time, .tep-co { display: none; }
+  .tep-dong > li > a:has(.tep-doan) time, .tep-co:not(.so), .tep-co.so + time { display: none; }
   .tep-dong > li > a time { white-space: nowrap; }
   .tep-dong > li:has(.tep-o) { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .tep-dong.cay > li:has(.tep-o) { --nac: 14px; grid-template-columns: 32px calc(28px + var(--bac, 0) * var(--nac)) minmax(0, 1fr) 44px; }
   .trang-cuon:has(.tep-xem) .trang-cot { padding: var(--space-8); }
   .tep-xem-dau { flex-wrap: nowrap; padding-left: var(--space-12); gap: var(--space-2); }
   .tep-xem-dau .tep-hoi { font-size: 0; gap: 0; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text2); }

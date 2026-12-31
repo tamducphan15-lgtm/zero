@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 WIN, MAC = sys.platform == "win32", sys.platform == "darwin"
@@ -132,6 +133,11 @@ def giau(p: Path, an: bool = True) -> None:
     """Đặt hay bỏ thuộc tính ẩn trong Explorer. Hệ khác thì tên bắt đầu bằng dấu chấm đã là ẩn."""
     if WIN and p.exists():
         _k32.SetFileAttributesW(str(p), 0x2 if an else 0x80)
+
+
+def dang_giau(m: os.DirEntry) -> bool:
+    """Explorer đang không bày tệp này ra."""
+    return bool(m.stat(follow_symlinks=False).st_file_attributes & 0x2) if WIN else m.name[0] == "."
 
 
 CONG = 7801
@@ -469,36 +475,82 @@ def dat_mo_cung(bat: bool, cong: int, goc: Path) -> None:
                 winreg.DeleteValue(k, f"{ten()}.lnk")  # từng bị tắt ở Task Manager thì lần bật này phải có tác dụng
 
 
-def loi_tat(tep: Path, tham: list[str], cua_so: int = 1) -> None:
-    """Lối tắt của Windows. Không dùng WScript.Shell vì nó làm mất dấu tiếng Việt trong đường dẫn."""
+def _hinh() -> str:
+    return str(MA / "web/anh/zero.ico")
+
+
+@contextlib.contextmanager
+def _mo_loi_tat(tep: Path | None = None) -> Iterator[tuple]:
+    """(lối tắt của Windows, phần đọc và ghi tệp của nó). Không dùng WScript.Shell vì nó làm mất dấu tiếng Việt trong đường dẫn."""
     import pythoncom
     from win32com.shell import shell
     pythoncom.CoInitialize()
     try:
         t = pythoncom.CoCreateInstance(shell.CLSID_ShellLink, None, pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink)
+        so = t.QueryInterface(pythoncom.IID_IPersistFile)
+        if tep:
+            so.Load(str(tep), 2)
+        yield t, so
+    finally:
+        pythoncom.CoUninitialize()
+
+
+def loi_tat(tep: Path, tham: list[str], cua_so: int = 1) -> None:
+    with _mo_loi_tat() as (t, so):
         t.SetPath(str(MA / TEP_MO))
         t.SetWorkingDirectory(str(MA))
         t.SetShowCmd(cua_so)
         t.SetArguments(subprocess.list2cmdline(tham[:-1]) + f' "{tham[-1]}"' if tham else "")
         t.SetDescription("Zero, trợ lý AI trên máy của bạn")
-        if (hinh := MA / "web/anh/zero.ico").exists():
-            t.SetIconLocation(str(hinh), 0)
-        t.QueryInterface(pythoncom.IID_IPersistFile).Save(str(tep), 0)
-    finally:
-        pythoncom.CoUninitialize()
+        if Path(_hinh()).exists():
+            t.SetIconLocation(_hinh(), 0)
+        so.Save(str(tep), 0)
 
 
 def dich_loi_tat(tep: Path) -> str:
     """Lối tắt này mở chương trình nào."""
-    import pythoncom
     from win32com.shell import shell
-    pythoncom.CoInitialize()
-    try:
-        t = pythoncom.CoCreateInstance(shell.CLSID_ShellLink, None, pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink)
-        t.QueryInterface(pythoncom.IID_IPersistFile).Load(str(tep))
+    with _mo_loi_tat(tep) as (t, _):
         return t.GetPath(shell.SLGP_RAWPATH)[0]
-    finally:
-        pythoncom.CoUninitialize()
+
+
+def hinh_loi_tat(tep: Path) -> str:
+    with _mo_loi_tat(tep) as (t, _):
+        return t.GetIconLocation()[0]
+
+
+def sua_hinh_loi_tat(cac: Iterable[Path], cua_zero: Callable[[str, str], bool]) -> list[Path]:
+    """Lối tắt nào của Zero (`cua_zero` xét đích và tham số) mang hình khác logo đang dùng thì đổi hình. Không tạo, không xoá cái nào."""
+    from win32com.shell import shell, shellcon
+    ra = []
+    for tep in cac:
+        with contextlib.suppress(Exception), _mo_loi_tat(tep) as (t, so):  # lối tắt hỏng hay không cho ghi thì để nguyên
+            if cua_zero(t.GetPath(shell.SLGP_RAWPATH)[0], t.GetArguments()) and os.path.normcase(t.GetIconLocation()[0]) != os.path.normcase(_hinh()):
+                t.SetIconLocation(_hinh(), 0)
+                so.Save(str(tep), 0)
+                ra.append(tep)
+    if ra:
+        shell.SHChangeNotify(shellcon.SHCNE_ASSOCCHANGED, shellcon.SHCNF_IDLIST, None, None)  # Windows vẽ lại hình ngay, khỏi đợi đăng nhập lại
+    return ra
+
+
+def chi_tep(p: Path) -> None:
+    """Mở cửa sổ thư mục của máy, chọn sẵn đúng tệp này. Thư mục thì mở chính nó."""
+    if p.is_dir():
+        return mo_tep(p)
+    if WIN:  # không gọi `explorer /select,`: nó cắt tên ở dấu phẩy
+        import pythoncom
+        from win32com.shell import shell
+        pythoncom.CoInitialize()
+        try:
+            cha, tep = shell.SHILCreateFromPath(str(p.parent), 0)[0], shell.SHILCreateFromPath(str(p), 0)[0]
+            shell.SHOpenFolderAndSelectItems(cha, (tep[-1:],), 0)
+        finally:
+            pythoncom.CoUninitialize()
+    elif MAC:
+        subprocess.Popen(["open", "-R", str(p)], **NHOM)
+    else:
+        mo_tep(p.parent)
 
 
 def mo_tep(p: Path) -> None:

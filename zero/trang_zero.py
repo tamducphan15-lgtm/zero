@@ -39,10 +39,10 @@ TRANG = {
     },
     "tep": {
         "ten": "Tài liệu", "the": "Tệp", "ta": "Mọi tài liệu: Excel, Word, PDF, ảnh, ghi chú. Bỏ vào đây, hỏi trong trò chuyện là Zero mở ra đọc.",
-        "cach": ["Thả tệp vào trang này, hay bấm **Tải lên**.", "Bấm **Nhờ Zero xếp** khi có tệp chưa xếp, Zero đọc rồi chia theo từng việc.", "Sang Trò chuyện hỏi, Zero tự tìm đúng tệp."],
+        "cach": ["Thả tệp vào trang này, hay bấm **Tải lên**.", "Bấm **Nhờ Zero xếp** khi có tệp chưa xếp, Zero đọc rồi chia theo từng việc.", "Tìm tệp cũ thì mở dần **Thư mục trên máy**, hoặc sang Trò chuyện hỏi, Zero tự tìm đúng tệp."],
         "vi_du": "Hợp đồng thuê nhà hết hạn ngày nào?",
         "nut": {"Tải lên": "chọn tệp từ máy", "Mới": "tạo ghi chú hay tệp trống", "Tìm trong mọi tệp, theo tên và nội dung": "tìm cả chữ nằm trong tệp", "Mảng việc mới": "lập chỗ riêng cho một loại việc. Mở mảng ra là hỏi được ngay, thấy các cuộc cũ của việc đó"},
-        "nut_khi": {"Nhờ Zero xếp": "chia các tệp mới vào đúng việc", "Đưa sang trợ lý khác": "nằm trong ba chấm của tệp, chỉ có khi đã có từ hai trợ lý"},
+        "nut_khi": {"Nhờ Zero xếp": "chia các tệp mới vào đúng việc", "Thư mục trên máy": "cây thư mục có số tệp ở từng chỗ. Chọn Ngày sửa để xem mọi tệp, mới trước", "Mở thư mục": "mở cửa sổ thư mục của máy ở đúng chỗ đó, chỉ có khi ngồi ở máy chạy Zero", "Chép đường dẫn": "chép chỗ của tệp trên máy để dán vào nơi khác", "Đưa sang trợ lý khác": "nằm trong ba chấm của tệp, chỉ có khi đã có từ hai trợ lý"},
     },
     "chia-se": {
         "ten": "Chia sẻ", "ta": "Các liên kết đã gửi cho người ngoài: ai xem, còn hạn bao lâu, thu hồi lúc nào cũng được.",

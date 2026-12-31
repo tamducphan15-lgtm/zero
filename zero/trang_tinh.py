@@ -38,11 +38,22 @@ def _nen(tep: str, dau: str, du: bytes) -> bytes:
     return _da_nen[tep][1]
 
 
+def _hinh_co_dau(chu: str) -> str:
+    """Địa chỉ mỗi hình trong `chu` mang dấu của nội dung hình. Chrome, Edge chỉ xét lại logo của ứng dụng đã cài khi địa chỉ đổi: hình mới ở địa chỉ cũ thì máy người dùng giữ logo cũ mãi."""
+    def thay(k: re.Match) -> str:
+        tep = WEB / k[1]
+        return f"{k[0]}?v={_doc(str(tep), tep.stat())[0]}" if tep.is_file() else k[0]
+    return re.sub(r'(?<=")/web/([^"?]+\.(?:png|svg))(?=")', thay, chu)
+
+
 def tra(duong: str, yc: Request) -> Response | None:
     tep = (WEB / duong).resolve()
     if not tep.is_relative_to(WEB) or not tep.is_file():
         return None
     dau, du = _doc(str(tep), tep.stat())
+    if tep.name == "manifest.json":
+        du = _hinh_co_dau(du.decode("utf-8")).encode()
+        dau = hashlib.sha256(du).hexdigest()[:12]
     # Địa chỉ mang dấu của bản khác với tệp đang nằm trên đĩa (đang cập nhật, trang của bản cũ) thì đừng để trình duyệt giữ. Phông đổi nội dung thì đổi tên tệp
     giu = tep.suffix == ".woff2" or yc.query_params.get("v") == dau
     chung = {"Cache-Control": GIU_MAI if giu else HOI_LAI, "ETag": f'"{dau}"'}
@@ -78,5 +89,5 @@ def trang_goc() -> str:
     chu = re.sub(r'(?<=")/web/[^"?]+\.(?:js|css)(?=")', lambda k: dia.get(k[0], k[0]), tep["/web/index.html"][1].decode("utf-8"))
     dau_trang = [f'<script type="importmap">{json.dumps({"imports": {d: x for d, x in dia.items() if d.endswith(".js")}}, separators=(",", ":"))}</script>',
                  *(f'<link rel="stylesheet" href="{x}">' for d, x in dia.items() if re.fullmatch(r"/web/mang/[^/]+\.css", d)), *(f'<link rel="modulepreload" href="{dia[d]}">' for d in can)]
-    _trang = moc, chu.replace("</head>", "\n".join(dau_trang) + "\n</head>", 1)
+    _trang = moc, _hinh_co_dau(chu).replace("</head>", "\n".join(dau_trang) + "\n</head>", 1)
     return _trang[1]

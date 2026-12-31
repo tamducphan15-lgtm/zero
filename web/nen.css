@@ -157,7 +157,7 @@ mark { background: var(--accent-wash-2); color: var(--accent-ink); font-weight: 
 .ht-viec small { font-weight: var(--fw-400); color: var(--chu-mo); }
 
 /* ---------- đáy thanh bên: thẻ người dùng, chuông ---------- */
-.chan-ben { flex: none; padding: var(--space-6) var(--space-8); border-top: 1px solid var(--ke); }
+.chan-ben { position: relative; flex: none; padding: var(--space-6) var(--space-8); border-top: 1px solid var(--ke); }
 .chan-hang { display: flex; align-items: center; gap: var(--space-2); }
 .nut-nguoi { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-10); min-height: 46px; padding: var(--space-4) var(--space-8) var(--space-4) var(--space-4); background: none; border: 0; border-radius: var(--bo-10); text-align: left; }
 .nut-nguoi:hover { background: var(--mat-re); }
@@ -201,7 +201,6 @@ mark { background: var(--accent-wash-2); color: var(--accent-ink); font-weight: 
   .thu-ben .nhom-ds .muc > svg { display: block; }
   .thu-ben .chan-hang { flex-direction: column-reverse; }
   .thu-ben .nut-nguoi { flex: none; width: 100%; padding-right: 0; }
-  .thu-ben .bang-chuong { right: auto; left: 0; }
 }
 
 /* ---------- phần trang: tiêu đề có chân, hàng thẻ con, rồi nội dung, chung một cột giữa trang ---------- */
@@ -538,11 +537,11 @@ progress::-moz-progress-bar { background: var(--accent2); }
 .ds-nguoi strong { font-weight: var(--fw-600); overflow-wrap: anywhere; }
 
 /* ---------- chuông ---------- */
-.chuong { position: relative; }
 .nut-chuong { position: relative; }
 .chuong-so { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--nhan); box-shadow: 0 0 0 2px var(--nen-ben); }
-.bang-chuong { position: absolute; z-index: 70; bottom: calc(100% + 10px); left: -232px; width: 400px; max-height: min(560px, 76dvh); display: flex; flex-direction: column; background: var(--bg2); border: 1px solid var(--border);
-  border-radius: var(--bo-12); box-shadow: var(--bong-noi); overflow: hidden; transform-origin: 250px 100%;
+/* Neo vào mép trái thanh bên, không neo vào chuông: thanh bên rộng hẹp thế nào thì bảng vẫn nằm trọn trong màn */
+.bang-chuong { position: absolute; z-index: 70; bottom: calc(100% + 4px); left: var(--space-8); width: min(400px, calc(100vw - 16px)); max-height: min(560px, 76dvh); display: flex; flex-direction: column; background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--bo-12); box-shadow: var(--bong-noi); overflow: hidden; transform-origin: 0 100%;
   transition: opacity var(--t-nho) var(--ease-out), scale var(--t-nho) var(--ease-out), display var(--t-nho) allow-discrete; }
 .bang-chuong[hidden] { opacity: 0; scale: 0.98; pointer-events: none; }
 @starting-style { .bang-chuong:not([hidden]) { opacity: 0; scale: 0.98; } }
@@ -643,7 +642,6 @@ progress::-moz-progress-bar { background: var(--accent2); }
   .ht-ten, .ht-het { font-size: var(--fs-16); }
   .cot-ht { margin-top: var(--space-12); }
   .chan-ben { padding-bottom: max(var(--space-8), env(safe-area-inset-bottom)); }
-  .bang-chuong { width: min(400px, calc(100vw - 16px)); right: auto; left: calc(60px - min(320px, 86vw)); }
   .muc-luc { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--le)); padding-inline: var(--space-6) 44px; mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
   .kd { gap: var(--space-12); }
   .kd-dong { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--le)); padding: 0 var(--le); }

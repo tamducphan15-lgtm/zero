@@ -1,6 +1,8 @@
 """Bước cuối của bộ cài (`cai.ps1`, `cai.sh`): chọn cổng, rồi đặt biểu tượng Zero ở chỗ người dùng quen tìm. Chạy lại thì ghi đè đúng các biểu tượng đó."""
+import hashlib
 import os
 import plistlib
+import re
 import shutil
 import socket
 from pathlib import Path
@@ -59,6 +61,21 @@ def dat_bieu_tuong() -> list[Path]:
     tep.parent.mkdir(parents=True, exist_ok=True)
     tep.write_text(f'[Desktop Entry]\nType=Application\nName={ten}\nComment=Trợ lý AI chạy trên máy của bạn\nExec=/bin/sh "{lenh}"\nIcon={hinh}\nPath={he_may.MA}\nTerminal=false\nCategories=Office;\n', "utf-8")
     return [tep]
+
+
+def ma_ung_dung(dia_chi: str) -> str:
+    """Mã Chrome và Edge đặt cho một trang đã cài thành ứng dụng, tính từ địa chỉ của nó."""
+    return "".join(chr(ord("a") + int(c, 16)) for c in hashlib.sha256(hashlib.sha256(dia_chi.encode()).digest()).hexdigest()[:32])
+
+
+def sua_logo(cong: int) -> list[Path]:
+    """Mỗi lần mở Zero: lối tắt có từ bản cũ, và lối tắt Chrome hay Edge tạo khi người dùng cài trang Zero thành ứng dụng, đều mang logo đang dùng. Chrome tự nó giữ hình của ngày cài cho tới khi người dùng bấm nhận bản cập nhật của ứng dụng."""
+    if not he_may.WIN:
+        return []
+    cho = [Path(thu)] if (thu := os.environ.get("ZERO_BIEU_TUONG")) else [_cho_bieu_tuong()[1], Path(os.environ["APPDATA"]) / "Microsoft/Internet Explorer/Quick Launch/User Pinned"]
+    cac = [*_cho_bieu_tuong()[0].glob("*.lnk"), *(t for c in cho for t in c.rglob("*.lnk"))]
+    lenh, ma = os.path.normcase(he_may.MA / he_may.TEP_MO), {ma_ung_dung(f"http://{h}:{cong}/") for h in ("127.0.0.1", "localhost")}
+    return he_may.sua_hinh_loi_tat(cac, lambda dich, tham: os.path.normcase(dich) == lenh or bool((m := re.search(r"--app-id=([a-p]{32})", tham)) and m[1] in ma))
 
 
 if __name__ == "__main__":

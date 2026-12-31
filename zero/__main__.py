@@ -7,7 +7,7 @@ import threading
 
 import uvicorn
 
-from . import canh, kho, may as he_may, khoi_dong, luot, luu, nhat_ky, vet
+from . import cai_dat, canh, cho_de, kho, may as he_may, khoi_dong, luot, luu, nhat_ky, vet
 
 
 def _giu_so_truoc_ban_moi() -> None:
@@ -67,6 +67,8 @@ def _chay(v: argparse.Namespace, dia_chi: str) -> int:
     print(f"Zero đang chạy ở {dia_chi}\nDữ liệu ở {kho.goc}", flush=True)
     if not v.khong_mo and not os.environ.get("ZERO_MO_LAI"):
         threading.Timer(1.5, he_may.mo_trinh_duyet, [v.cong]).start()
+    if cho_de.chinh():
+        threading.Thread(target=cai_dat.sua_logo, args=(v.cong,), daemon=True).start()
     if vua == "moi":
         cap_nhat.canh_ban_moi(dia_chi)
     khoi_dong.may = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=v.cong, log_level="warning", server_header=False, headers=[("Server", "zero")], timeout_graceful_shutdown=3))

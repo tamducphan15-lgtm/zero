@@ -1,9 +1,10 @@
 // Thẻ của một tệp Zero làm ra: hiện từ lúc bắt đầu ghi, từng dòng chạy vào trước mắt, xong thì sáng lên và mở được ngay.
-import { h, bieu, nut, bao, baoLoi } from "./dom.js";
+import { h, bieu, nut, nutHinh, bao, baoLoi } from "./dom.js";
 import { goi, lay, moTep, tenTep, phien } from "./goi.js";
 import { gop } from "./mang.js";
 import { coTen, datTen, tenMuc } from "./ten-cho.js";
 import { doiCho, itDong, RA } from "./dong-nghi.js";
+import { moCho } from "./tep/xem.js";
 
 const LOAI = [[/\.(xlsx|xlsm|csv|tsv)$/i, "bang", "Bảng tính", "dòng"], [/\.docx$/i, "van", "Văn bản Word"], [/\.md$/i, "van", "Ghi chú"], [/\.pptx$/i, "van", "Bài trình bày"], [/\.html?$/i, "van", "Trang web"], [/\.(txt|rtf)$/i, "van", "Văn bản"]];
 const loaiCua = (ten) => LOAI.find(([m]) => m.test(ten)) || [null, "van", "Tệp"];
@@ -67,7 +68,7 @@ export function taoTheTep(duong, moi) {
         el.classList.remove("dang"); xem.hidden = true; trong.replaceChildren();
         phu.textContent = quyDinh ? "Zero đã ghi quy định, nơi lấy số" : tu ? (vao ? "Đã xếp vào " + vao : "Zero đã dời chỗ") : `${moi ? "Zero đã tạo" : "Zero đã sửa"} · ${tenLoai}${dem}`;
         const mo = phien.coTep(duong) && nut("Mở", () => { if (quyDinh) location.hash = duong.includes("/") ? "#/tep/" + duong.split("/").slice(0, -1).map(encodeURIComponent).join("/") : "#/bai-hoc"; else noRa(el, duong); }, { kieu: "tt-mo", title: "Mở " + ten }), tra = (tu || ban && !moi && !quyDinh) && !chiXem && nut("Hoàn tác", () => (tu ? veCho(tra) : hoanTac(tra)), { kieu: "nut-chu", bt: "thu_lai" });
-        if (!nutCho.childElementCount || tra && !nutCho.querySelector(".nut-chu")) nutCho.replaceChildren(...[tra, mo].filter(Boolean));
+        if (!nutCho.childElementCount || tra && !nutCho.querySelector(".nut-chu")) nutCho.replaceChildren(...[tra, !quyDinh && !phien.chung && nutHinh("mo_ngoai", "Mở thư mục chứa tệp", () => moCho(duong)), mo].filter(Boolean));
       };
       async function veCho(n) {
         n.disabled = true;

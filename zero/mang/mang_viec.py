@@ -148,7 +148,7 @@ def xem(duong: str = "", nha: Path = Depends(_nha)):
         cac, chua, trong_chat, _ = _xep(goc, goc)
         chung = cac.pop("")
         return {"ten": ten, "mang": sorted((_gon(goc, d, t, cac.get(d, {})) for d, t in ten.items() if thu_muc.goc_viec(d + "/x") == d), key=lambda x: (-x["luc"], x["ten"])),
-                "nguon": chung.get("nguon", [])[:TRAN], "da_lam": chung.get("da_lam", [])[:TRAN], "chua_xep": chua[:TRAN], "so_chua_xep": len(chua),
+                "so_chung": len(chung.get("nguon", [])) + len(chung.get("da_lam", [])), "chua_xep": chua[:TRAN], "so_chua_xep": len(chua),
                 "trong_chat": trong_chat[:TRAN], "so_trong_chat": len(trong_chat)}
     if duong not in ten:
         return None

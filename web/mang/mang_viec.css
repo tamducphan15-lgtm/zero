@@ -1,7 +1,7 @@
 /* Mảng việc: trang đầu của Tài liệu, trang của một mảng, sổ đã gửi. */
 .mv-phan { display: flex; flex-direction: column; gap: var(--space-8); }
 .mv-phan h2 { display: flex; align-items: center; gap: var(--space-8); font-family: var(--font); font-size: var(--fs-16); font-weight: var(--fw-600); }
-.mv-phan h2 svg { color: var(--chu-phu); }
+.mv-phan h2 svg { flex: none; color: var(--chu-phu); }
 .mv-phan h2 small { color: var(--chu-phu); font-weight: var(--fw-400); font-variant-numeric: tabular-nums; }
 .mv-phan > .ud-dau { align-items: center; min-height: 40px; }
 .mv-phan > .nut-chu { align-self: flex-start; }

@@ -27,7 +27,7 @@ from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.requests import ClientDisconnect
 
-from .. import chu_nha, doc_vp, ghi_chu, kho, luot, nhat_ky, quyen, xem_vp
+from .. import chu_nha, doc_vp, ghi_chu, kho, luot, may, nhat_ky, quyen, xem_vp
 from ..duong import ai, bo, can
 from ..loi import Loi
 from . import _chu, thu_muc
@@ -382,16 +382,29 @@ def _moi_tep(goc: Path, het: bool = False, thu_muc: bool | None = False) -> Iter
                     yield truoc + e.name, e
 
 
+def _so_tep(e: os.DirEntry) -> int | None:
+    """Số tệp trong một thư mục, kể cả thư mục con. None là chỗ trang không đi vào."""
+    return None if e.is_junction() or e.name in kho.BO_QUA else sum(1 for _ in _moi_tep(Path(e.path)))
+
+
 @router.get("/api/tep/mo")
-def mo(duong: str = "", b: str = Depends(bo)):
-    """Một thư mục thì trả danh sách bên trong, một tệp thì trả loại và chữ của nó."""
+def mo(duong: str = "", n: dict = Depends(ai), b: str = Depends(bo)):
+    """Một thư mục thì trả danh sách bên trong, mỗi mục là [tên, là thư mục, cỡ hay số tệp bên trong, lúc sửa]; một tệp thì trả loại và chữ của nó.
+    `may`: thư mục của trợ lý nằm đâu trên máy chạy Zero, và người xem có đang ngồi ở máy đó không. `cua_zero`: tệp Explorer cho thấy mà trang không bày, vì là phần của Zero."""
     p = _co(b, duong, goc=True)
-    ra = {"duong": _ten(b, p), "ten": p.name if _ten(b, p) else ""}
+    ra = {"duong": _ten(b, p), "ten": p.name if _ten(b, p) else "", "may": {"goc": str(_goc(b)), "o_day": not n["tu_xa"]}}
     if p.is_dir():
+        muc, cua_zero = [], []
         with os.scandir(p) as ds:
-            muc = [[e.name, e.is_dir(follow_symlinks=False), (s := e.stat(follow_symlinks=False)).st_size, s.st_mtime] for e in ds if not _AN.match(e.name) and not kho.cua_nha(Path(e.path))]
-        return JSONResponse(ra | {"kieu": "thu_muc", "muc": muc})  # trả thẳng: FastAPI soi lại từng dòng của 5.000 tệp mất 80 ms
-    return mo_tep(p, ra["duong"]) | {"ban": kho.mot(b, "SELECT count(*) n FROM tep_ban WHERE duong=?", ra["duong"])["n"]}
+            for e in ds:
+                if kho.cua_nha(Path(e.path)):
+                    if not may.dang_giau(e):
+                        cua_zero.append(e.name)
+                elif not _AN.match(e.name):
+                    s, thu_muc = e.stat(follow_symlinks=False), e.is_dir(follow_symlinks=False)
+                    muc.append([e.name, thu_muc, _so_tep(e) if thu_muc else s.st_size, s.st_mtime])
+        return JSONResponse(ra | {"kieu": "thu_muc", "muc": muc, "cua_zero": sorted(cua_zero)})  # trả thẳng: FastAPI soi lại từng dòng của 5.000 tệp mất 80 ms
+    return mo_tep(p, ra["duong"]) | {"may": ra["may"], "ban": kho.mot(b, "SELECT count(*) n FROM tep_ban WHERE duong=?", ra["duong"])["n"]}
 
 
 def mo_tep(p: Path, duong: str) -> dict:
@@ -411,6 +424,15 @@ def mo_tep(p: Path, duong: str) -> dict:
 def xem_moc(duong: str, b: str = Depends(bo)):
     p = luot.duong_tep(b, duong)
     return {"moc": moc(p) if p.is_file() else None}
+
+
+@router.post("/api/tep/mo-cho")
+def mo_cho(duong: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
+    """Mở Explorer ở đúng chỗ của tệp, trên máy chạy Zero. `mo` sai là người bấm đang ở máy khác."""
+    p = _co(b, duong, goc=True)
+    if not n["tu_xa"]:
+        may.chi_tep(p)
+    return {"mo": not n["tu_xa"], "duong": str(p)}
 
 
 @router.get("/api/tep/bang")
@@ -772,13 +794,6 @@ def ds_thu_muc(b: str = Depends(bo)):
     return sorted((t for t, _ in _moi_tep(_goc(b), thu_muc=True)), key=kho.bo_dau)
 
 
-@router.get("/api/tep/gan-day")
-def gan_day(b: str = Depends(bo)):
-    """Năm tệp mới sửa nhất ở mọi thư mục, trừ ghi chú .md: người dùng nhớ vừa làm gì, không nhớ nó nằm đâu."""
-    ds = sorted(((e.stat().st_mtime, ten, e.stat().st_size) for ten, e in _moi_tep(_goc(b), thu_muc=False) if not ten.lower().endswith(".md")), reverse=True)[:5]
-    return [{"duong": ten, "thu_muc": False, "co": co, "luc": luc} for luc, ten, co in ds]
-
-
 @router.get("/api/tep/tim")
 def tim(q: str, trong: str = "ten", cho: str = "", b: str = Depends(bo)):
     """`cho`: chỉ tìm trong thư mục này. `ten`: mọi từ đều có trong đường dẫn, từ nằm ngay ở tên thì lên trước. `chu`: mọi từ đều có trong nội dung, kể cả Excel, Word, PowerPoint, PDF."""
@@ -795,13 +810,13 @@ def tim(q: str, trong: str = "ten", cho: str = "", b: str = Depends(bo)):
 
 @router.get("/api/tep/loai")
 def theo_loai(loai: str = "", b: str = Depends(bo)):
-    """Số tệp mỗi loại trong mọi thư mục. Có `loai` thì kèm mọi thứ thuộc loại đó, mỗi dòng như `mo` trả về và thêm đường dẫn; `thu_muc` là các thư mục."""
+    """Số tệp mỗi loại trong mọi thư mục. Có `loai` thì kèm mọi thứ thuộc loại đó (`tep` là mọi tệp), mỗi dòng như `mo` trả về và thêm đường dẫn; `thu_muc` là các thư mục."""
     dem, muc = dict.fromkeys((*LOAI.values(), "khac", "thu_muc"), 0), []
     for ten, e in _moi_tep(_goc(b), thu_muc=None):
         thu_muc = e.is_dir(follow_symlinks=False)
         k = "thu_muc" if thu_muc else LOAI.get(Path(e.name).suffix.lower(), "khac")
         dem[k] += 1
-        if k == loai:
+        if k == loai or loai == "tep" and not thu_muc:
             with suppress(OSError):  # tệp vừa bị xoá
                 muc.append([e.name, thu_muc, (s := e.stat()).st_size, s.st_mtime, ten])
     return JSONResponse({"dem": dem, "tong": sum(dem.values()) - dem["thu_muc"], "rac": kho.mot(b, "SELECT count(*) n FROM tep_rac")["n"], "muc": muc})

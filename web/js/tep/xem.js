@@ -1,5 +1,5 @@
 // Xem và sửa một tệp: dùng chung cho trang Tệp và ngăn cạnh khung chat. Kèm các hộp đổi tên, chuyển chỗ, xoá, bản trước.
-import { h, boSau, conTroVao, bieu, nut, nutHinh, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, thuong } from "../dom.js";
+import { h, boSau, conTroVao, bieu, nut, nutHinh, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, thuong, chepChu } from "../dom.js";
 import { goi, lay, phien, diaChiTep, tenTep, laAnh } from "../goi.js";
 import { veVao } from "../markdown.js";
 import { gop } from "../mang.js";
@@ -36,6 +36,24 @@ export function thucDon(ten, hinh, ds, { chu, tam } = {}) {
   return n;
 }
 
+// ---------- chỗ của tệp trên máy chạy Zero ----------
+// may: { goc, o_day } của /tep/mo. o_day sai là người xem ngồi ở máy khác: chỉ cho thấy đường dẫn
+const duongMay = ({ goc }, duong) => { const ngan = goc.includes("\\") ? "\\" : "/"; return duong ? goc + ngan + duong.replaceAll("/", ngan) : goc; };
+export async function moCho(duong) {
+  try {
+    const r = await goi("POST", "/tep/mo-cho", { duong });
+    if (r.mo) return;
+    const chep = nut("Chép đường dẫn", () => chepChu(r.duong, chep), { bt: "chep" });
+    hop("Nằm trên máy chạy Zero", h("p", { class: "ctl-duong" }, r.duong), h("div", { class: "hang cuoi" }, chep));
+  } catch (e) { baoLoi(e); }
+}
+const nhanMo = (thuMuc) => (thuMuc ? "Mở thư mục" : "Mở thư mục chứa tệp");
+export const viecTrenMay = (may, duong, thuMuc) => [may.o_day && ["mo_ngoai", nhanMo(thuMuc), () => moCho(duong)], ["chep", "Chép đường dẫn", async () => { await chepChu(duongMay(may, duong)); bao("Đã chép đường dẫn."); }]];
+export function choTrenMay(may, duong, thuMuc) {
+  const chu = duongMay(may, duong), chep = nut("Chép đường dẫn", () => chepChu(chu, chep), { bt: "chep", kieu: "nut-chu" });
+  return h("div", { class: "tep-may" }, h("span", {}, chu), h("div", { class: "hang" }, may.o_day && nut(nhanMo(thuMuc), () => moCho(duong), { bt: "mo_ngoai", kieu: "nut-chu" }), chep));
+}
+
 // ---------- đổi tên, chuyển chỗ, xoá ----------
 export function doiTen(duong, xong) {
   const md = /\.md$/i.test(duong), cu = md ? tenTep(duong).slice(0, -3) : tenTep(duong), o = h("input", { type: "text", required: true, value: cu, maxlength: 180, autocomplete: "off" });
@@ -61,7 +79,7 @@ export async function chuyenCho(ds, xong) {
     const tu = thuong(loc.value.trim());
     ul.replaceChildren(...moi.filter((t) => thuong(t + " " + tenCho(t)).includes(tu)).slice(0, 300).map((t) => h("li", {}, h("button", { type: "button", disabled: ds.every((x) => chaCua(x) === t), onclick: async () => {
       try { const r = await goi("POST", "/tep/chuyen", { duong: ds, toi: t }); d.close(); bao(`Đã chuyển vào ${t ? tenCho(t) : "Tệp"}.`); xong(r.duong[0]); } catch (e) { baoLoi(e); }
-    } }, bieu("thu_muc"), t === "_du-lieu" && mang ? "Dùng chung cho mọi việc" : t ? tenCho(t) : "Tệp (ngoài cùng)"))));
+    } }, bieu("thu_muc"), t ? tenCho(t) : "Tệp (ngoài cùng)"))));
   }
   ve();
 }
@@ -181,7 +199,7 @@ export function taoXem(t, kq) {
     ten.textContent = kq.xong ? t.ten.replace(/\.md$/i, "") : t.ten; ten.title = t.duong;
     nutDoi.hidden = !suaDuoc() || !!kq.xong;
     nutDoi.replaceChildren(...[["Đọc", false], ["Sửa", true]].map(([chu, v]) => h("label", {}, h("input", { type: "radio", name: "doi" + t.duong, checked: v === dangSua, onchange: async () => { dangSua = v; if (!v) await sua?.luu(); veThan(v); } }), h("span", {}, chu))));
-    el.replaceChildren(h("div", { class: "tep-xem-dau" }, ten, nutDoi, kq.xong && nut("Xong", async (e) => { e.currentTarget.disabled = true; await xem.luuNgay(); kq.xong(); }, { bt: "xong", kieu: "nut-xac-nhan" }), kq.hoiZero && nut("Hỏi Zero", () => kq.hoiZero(), { bt: "chat", kieu: "tep-hoi", title: "Hỏi Zero về tệp này" }), !kq.trongNgan && gop.viecTep.map((f) => f(t)).filter((v) => v?.[0] === "chia_se").map(([bt, , lam]) => nut("Chia sẻ", lam, { bt, kieu: "tep-hoi", title: "Chia sẻ tệp này bằng liên kết" })), thucDon("Tuỳ chọn cho tệp này", "ba_cham", viec), kq.dong && nutHinh("dong", "Đóng", kq.dong)), noi, ...gop.dauTep.map((f) => f(t, napLai)).filter(Boolean), bao_, el.querySelector(":scope > .tep-than") || h("div", { class: "tep-than" }));
+    el.replaceChildren(h("div", { class: "tep-xem-dau" }, ten, nutDoi, kq.xong && nut("Xong", async (e) => { e.currentTarget.disabled = true; await xem.luuNgay(); kq.xong(); }, { bt: "xong", kieu: "nut-xac-nhan" }), kq.hoiZero && nut("Hỏi Zero", () => kq.hoiZero(), { bt: "chat", kieu: "tep-hoi", title: "Hỏi Zero về tệp này" }), !kq.trongNgan && gop.viecTep.map((f) => f(t)).filter((v) => v?.[0] === "chia_se").map(([bt, , lam]) => nut("Chia sẻ", lam, { bt, kieu: "tep-hoi", title: "Chia sẻ tệp này bằng liên kết" })), thucDon("Tuỳ chọn cho tệp này", "ba_cham", viec), kq.dong && nutHinh("dong", "Đóng", kq.dong)), ...(t.may ? [choTrenMay(t.may, t.duong)] : []), noi, ...gop.dauTep.map((f) => f(t, napLai)).filter(Boolean), bao_, el.querySelector(":scope > .tep-than") || h("div", { class: "tep-than" }));
     veThan(vao);
     vao = false;
   }
