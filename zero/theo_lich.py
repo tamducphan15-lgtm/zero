@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import bao, chu_nha, dong_co, hoi_thoai, kho, lich, luot, nguoi, nhat_ky, telegram
 from .loi import Loi
-from .mang import bang_viec, thu_muc
+from .mang import bang_viec, cuoc_mang, thu_muc
 
 NHIP = 2  # giây giữa hai lần ngó đồng hồ
 TRE = timedelta(minutes=2)
@@ -69,6 +69,8 @@ def _cot(cot: dict, nay: datetime) -> dict:
         if g not in GUI_CHO:
             raise Loi("gui_cho là khong, nguoi_nha hoặc khach.")
         ra_["gui_cho"] = GUI_CHO[g]
+    if (m := cot.get("mang")) is not None:
+        ra_["mang"] = m
     if (q := cot.get("qua_telegram")) is not None:
         ra_["qua_telegram"] = int(bool(q))
     if cot.get("lich") is not None:
@@ -90,6 +92,10 @@ def dat(bo_nao: str, nguoi_: str, noi_dat: str = "", **cot) -> dict:
     cot = {k: v for k, v in cot.items() if v is not None}
     c = _cot({"kieu": "lam", "loi_giao": "", "lich": {}, **cot}, nay)
     c["ten"] = c.get("ten") or hoi_thoai.ten_tu_cau(c["loi_giao"])
+    if "mang" in c:
+        cuoc_mang.phai_co(bo_nao, c["mang"])
+    elif cuoc_mang.ten(bo_nao, m := cuoc_mang.cua(bo_nao, noi_dat)):  # nhờ trong cuộc của mảng nào thì việc thuộc mảng đó
+        c["mang"] = m
     for v in kho.doc(bo_nao, "SELECT * FROM viec WHERE nguoi=? AND xoa=0 AND bat=1 AND kieu=? AND lich=?", nguoi_, c["kieu"], c["lich"]):
         if v["loi_giao"].casefold() == c["loi_giao"].casefold():
             return v  # đặt lại y hệt, thường vì lượt chạy lại: không đẻ việc thứ hai
@@ -102,6 +108,8 @@ def dat(bo_nao: str, nguoi_: str, noi_dat: str = "", **cot) -> dict:
 def sua(bo_nao: str, nguoi_: str, ma: str, bat: bool | None = None, **cot) -> dict:
     v, nay = _lay(bo_nao, nguoi_, ma), dong_ho()
     c = _cot(cot, nay)
+    if c.get("mang", v["mang"]) != v["mang"]:
+        cuoc_mang.phai_co(bo_nao, c["mang"])
     if "loi_giao" in c and "ten" not in c and v["ten"] == hoi_thoai.ten_tu_cau(v["loi_giao"]):
         c["ten"] = hoi_thoai.ten_tu_cau(c["loi_giao"])  # tên lấy từ lời giao cũ thì đi theo lời giao mới
     if "lich" in c and bat is None and not v["bat"] and lich.mot_lan(json.loads(v["lich"])):
@@ -159,7 +167,7 @@ def ra(bo_nao: str, v: dict) -> dict:
         FROM lan_chay c LEFT JOIN tin t ON t.ma=c.tin WHERE c.viec=? ORDER BY c.rowid DESC LIMIT 1""", luot.moc_the(), v["ma"])
     if g:
         g |= {"tre": bool(g["tre"]), "cho_bam": bool(g["cho_bam"]), "chua_lam": bool(g["trang_thai"] == "xong" and chua_dong_y(bo_nao, g["ma"])), "lai_luc": g["lai_luc"] and _co_mui_gio(g["lai_luc"]), "chu": v["loi_giao"] if v["kieu"] == "nhac" else tron(g["chu"])}
-    return {**{k: v[k] for k in ("ma", "ten", "loi_giao", "kieu", "gui_cho", "mau", "hoi_thoai", "luc")}, "lich": l, "lich_chu": lich.bang_loi(l),
+    return {**{k: v[k] for k in ("ma", "ten", "loi_giao", "kieu", "gui_cho", "mau", "hoi_thoai", "luc", "mang")}, "ten_mang": cuoc_mang.ten(bo_nao, v["mang"]), "lich": l, "lich_chu": lich.bang_loi(l),
             "dang_doi": bool(toi and v["kieu"] == "lam" and bang_viec.dang_tat(bo_nao) and datetime.fromisoformat(toi) <= dong_ho()),  # tới giờ rồi mà công tắc đang Tắt
             "quyen": v["quyen"], "bat": bool(v["bat"]), "qua_telegram": bool(v["qua_telegram"]), "lan_toi": toi and _co_mui_gio(toi),
             "lan_toi_chu": lich.noi_luc(datetime.fromisoformat(toi)) if toi else None, "le": LE.get((datetime.fromisoformat(toi).day, datetime.fromisoformat(toi).month), "") if toi else "", "gan_nhat": g}

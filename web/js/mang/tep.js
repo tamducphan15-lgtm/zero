@@ -9,6 +9,7 @@ import { lopMo, lopDong } from "../nac.js";
 import { layMang, veGoc, veMang, choTaiLen, daNhan, dongMat } from "../mang-viec.js";
 import { tenMuc, tenCho, tenGon } from "../ten-cho.js";
 import { laGhiAm, daNhanGhiAm } from "./ghi_am.js";
+import { timCuoc } from "../mang-cuoc.js";
 
 Object.assign(NET, { // nét của Lucide như các hình ở dom.js
   thu_muc: "M4 20a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2Z",
@@ -76,7 +77,7 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen, mv } = {}) { // mv: đang ở
   const napLai = async (_, vuaLen) => { try { const [moi, mvMoi] = await Promise.all([layTep(t.duong), layMang(t.duong)]); if (!goc.isConnected) return; choCuon.set(t.duong, goc.parentNode.scrollTop); goc.replaceChildren(); veThuMuc(goc, moi, { mv: mvMoi, tim: oTim.value.trim(), moi: vuaLen }); } catch (e) { baoLoi(e); } };
   const chon = new Set(), oDs = h("div", { class: "tep-ds" }), oDau = h("div", { class: "tep-dau" }), oThanh = h("div", { class: "hang tep-thanh", hidden: true });
   let loc = "", muc = t.muc; // muc: các dòng đang bày, [tên, là thư mục, cỡ, lúc sửa, đường dẫn nếu ở thư mục khác]
-  const oTim = h("input", { type: "search", value: tim, placeholder: "Tìm trong mọi tệp", "aria-label": "Tìm trong mọi tệp, theo tên và nội dung" });
+  const oMang = mv?.duong ? mv : null, oTim = h("input", { type: "search", value: tim, placeholder: oMang ? "Tìm trong mảng này" : "Tìm trong mọi tệp", "aria-label": oMang ? `Tìm trong ${oMang.ten_mang}, cả tệp và cuộc trò chuyện` : "Tìm trong mọi tệp, theo tên và nội dung" });
   const cTep = h("input", { type: "file", multiple: true, class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhan([...cTep.files].map((f) => ({ f, ten: f.name }))); cTep.value = ""; } });
   const cThuMuc = h("input", { type: "file", webkitdirectory: "", class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhan([...cThuMuc.files].map((f) => ({ f, ten: f.webkitRelativePath || f.name }))); cThuMuc.value = ""; } });
   const nhan = (ds) => taiLen(ds.map(({ f, ten }) => ({ f, duong: ghep(mv ? choTaiLen(mv) : t.duong, ten) })), (n, len, thayMay) => { const am = len.filter(laGhiAm); if (am.length && am.length === n) { daNhanGhiAm(am); if (goc.isConnected) napLai(); return true; } if (mv) { if (n) mv.duong ? bao(thayMay ? `Đã thay ${n === 1 ? "bản mới" : n + " tệp"}. Bản cũ vẫn giữ trong Các bản trước.` : `Đã thêm ${n === 1 ? "một nguồn" : n + " nguồn"} vào ${mv.ten_mang}.`) : daNhan(n); if (goc.isConnected) napLai(); return true; } if (goc.isConnected) napLai(false, new Set(len.map((d) => (t.duong ? d.slice(t.duong.length + 1) : d).split("/")[0]))); });
@@ -90,7 +91,7 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen, mv } = {}) { // mv: đang ở
       nut("Xoá", () => boTep(ds, napLai), { bt: "xoa", kieu: "nut-nguy" }), nut("Bỏ chọn", () => { chon.clear(); ve(); }, { kieu: "nut-chu day" }));
   };
   const nutMoi = thucDon("Mới", "them", () => mv ? [["sua", "Ghi chú", () => tao(choTaiLen(mv), "ghi chú", ".md")], ["tep", "Tệp chữ khác", () => tao(choTaiLen(mv), "tệp", ".txt")]] : [["sua", "Ghi chú", () => tao(t.duong, "ghi chú", ".md")], ["tep", "Tệp chữ khác", () => tao(t.duong, "tệp", ".txt")], ["thu_muc", "Thư mục", () => tao(t.duong, "thư mục", "", napLai)]], { chu: true }), nutLen = thucDon("Tải lên", "tai_len", () => [["tep", "Chọn tệp", () => cTep.click()], ["thu_muc", "Chọn cả thư mục", () => cThuMuc.click()]], { chu: true });
-  nutMoi.classList.add("hep-hinh"); nutLen.classList.add("nut-xac-nhan");
+  nutMoi.classList.add("hep-hinh"); if (!oMang) nutLen.classList.add("nut-xac-nhan"); // ở trang mảng việc thì nút cam là nút gửi của ô hỏi
 
   const dong = ([ten, thuMuc, kb, luc, duong = ghep(t.duong, ten)], { doan, tim, gon, nhan } = {}) => {
     const kemCha = !gon && (tim || (loc && duong.includes("/"))), o = !tim && h("input", { type: "checkbox", "aria-label": "Chọn " + ten, checked: chon.has(duong), onchange: () => { chon[o.checked ? "add" : "delete"](duong); li.classList.toggle("dang-chon", o.checked); veThanh(); } });
@@ -138,22 +139,22 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen, mv } = {}) { // mv: đang ở
     if (!goc.isConnected) return;
     anMoi();
     history.replaceState(history.state, "", diaTrang(t.duong) + (q ? "?tim=" + encodeURIComponent(q) : ""));
-    if (oDuong) oDuong.hidden = !!q; // kết quả tới từ mọi thư mục
+    if (oDuong && !oMang) oDuong.hidden = !!q; // kết quả tới từ mọi thư mục
     if (!q) return ve();
-    const hoi = (trong) => lay(`/tep/tim?trong=${trong}&q=${encodeURIComponent(q)}`);
+    const hoi = (trong) => lay(`/tep/tim?trong=${trong}&q=${encodeURIComponent(q)}&cho=${encodeURIComponent(oMang?.duong || "")}`);
     const khoi = (tieu, r) => r.thay.length > 0 && h("div", { class: "khoi" }, h("h2", { class: "tep-muc" }, tieu), h("ul", { class: "tep-dong" }, r.thay.map((x) => dong([tenTep(x.duong), x.thu_muc, x.co, x.luc, x.duong], { tim: true, doan: x.doan }))), r.con > 0 && h("p", { class: "nho" }, `Còn ${r.con} tệp nữa. Gõ thêm chữ để thu hẹp.`));
     try {
-      const ten = await hoi("ten");
+      const [ten, cuoc] = await Promise.all([hoi("ten"), oMang && timCuoc(oMang, q)]);
       if (luot !== lan) return;
       canh?.disconnect(); chon.clear(); veThanh();
-      oDs.replaceChildren(...[khoi("Theo tên", ten), h("p", { class: "nho", role: "status" }, h("span", { class: "xoay" }), "Đang tìm trong nội dung")].filter(Boolean));
+      oDs.replaceChildren(...[khoi("Theo tên", ten), cuoc, h("p", { class: "nho", role: "status" }, h("span", { class: "xoay" }), "Đang tìm trong nội dung")].filter(Boolean));
       const chu = await hoi("chu");
       if (luot !== lan) return;
       // Tệp khớp cả tên lẫn nội dung thì hiện một lần, đoạn trích nằm ngay dưới tên
       const doan = new Map(chu.thay.map((x) => [x.duong, x.doan])), daCo = new Set(ten.thay.map((x) => x.duong));
       ten.thay.forEach((x) => { x.doan = doan.get(x.duong); });
-      const con = [khoi("Theo tên", ten), khoi("Trong nội dung", { ...chu, thay: chu.thay.filter((x) => !daCo.has(x.duong)) })].filter(Boolean);
-      oDs.replaceChildren(...(con.length ? con : [h("p", { class: "nho giua", role: "status" }, `Không tệp nào có "${q}" trong tên hay nội dung.`)]));
+      const con = [khoi("Theo tên", ten), cuoc, khoi("Trong nội dung", { ...chu, thay: chu.thay.filter((x) => !daCo.has(x.duong)) })].filter(Boolean);
+      oDs.replaceChildren(...(con.length ? con : [h("p", { class: "nho giua", role: "status" }, oMang ? [`Trong ${oMang.ten_mang} không có "${q}". `, h("a", { href: diaTrang("") + "?tim=" + encodeURIComponent(q) }, "Tìm trong mọi tệp")] : `Không tệp nào có "${q}" trong tên hay nội dung.`)]));
     } catch (e) { if (luot === lan) oDs.replaceChildren(khoiLoi(e, timNgay)); }
   }
 
@@ -357,6 +358,7 @@ export const kemGui = async () => {
 };
 
 export function oSoan(soan) {
+  if (soan.viec.ngoaiCuoc) return null; // trang mảng việc không có ngăn xem tệp bên cạnh
   const o = h("span", { class: "tep-dang-mo" });
   // Tệp mở trong cuộc nào thì đi với cuộc đó: sang cuộc khác hay bấm Cuộc mới là đóng ngăn, không tự gắn vào câu hỏi chuyện khác
   soan.o.addEventListener("doi-cuoc", ({ detail: { cu, moi, mo } }) => { const g = ngan(); if (mo && (cu !== moi || moi.endsWith(".moi")) && (canhChat || g && !g.hidden)) dong(); });

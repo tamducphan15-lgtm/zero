@@ -16,6 +16,7 @@ from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, quan, tu_may
 from .loi import Loi
 from .nguoi import la_quan_ly
 from .mang import ghi_am, tro_ly
+from .mang import tep as tep_mang
 
 WEB = trang_tinh.WEB
 TRAN_TEP = 50 * 1024 * 1024
@@ -295,7 +296,7 @@ def sua_viec(ma: str, than: dict = Body(), n: dict = Depends(ai), b: str = Depen
 
 
 def _truong_viec(than: dict, *them: str) -> dict:
-    return {k: than.get(k) for k in ("ten", "loi_giao", "kieu", "lich", "gui_cho", "mau", "qua_telegram", "quyen", *them)}
+    return {k: than.get(k) for k in ("ten", "loi_giao", "kieu", "lich", "gui_cho", "mau", "qua_telegram", "quyen", "mang", *them)}
 
 
 @app.delete("/api/viec/{ma}")
@@ -383,7 +384,7 @@ def gui_tep(tep: UploadFile, b: str = Depends(bo)):
 
 @app.get("/api/tep")
 def lay_tep(duong_dan: str, b: str = Depends(bo)):
-    tep = luot.duong_tep(b, duong_dan)
+    tep = tep_mang._co(b, duong_dan)  # đã dời chỗ thì theo tới chỗ mới: ảnh trong câu cũ vẫn hiện
     if not tep.is_file():
         raise Loi(f"Không thấy tệp {duong_dan}.", ma=404)
     # Trang HTML do Zero làm ra chạy trong hộp riêng, không dùng được phiên đăng nhập. Trình xem PDF của trình duyệt thì không chạy trong hộp

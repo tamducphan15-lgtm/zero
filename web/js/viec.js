@@ -321,6 +321,7 @@ function the(v, nap, coTelegram) {
       h("span", { class: "bv-phai" }, trangThai()), bieu("mui_ten", 16));
     than.replaceChildren(...[
       h("p", { class: "viec-lich" }, bieu(v.kieu === "nhac" ? "chuong" : "viec", 15), v.lich.kieu === "lam_ngay" ? "Giao làm ngay" : lichChu(v), !MOT_LAN.includes(v.lich.kieu) && v.bat && v.lan_toi && !v.dang_doi && `. Lần tới: ${ngayGio(v.lan_toi)}${v.le ? `, đúng ${v.le}` : ""}`),
+      v.ten_mang && h("p", { class: "nho" }, "Thuộc mảng ", h("a", { href: "#/tep/" + encodeURIComponent(v.mang) }, v.ten_mang)),
       lanGanNhat(),
       v.kieu === "nhac" ? h("p", { class: "nho nhieu-dong" }, "Câu nhắc: ", v.loi_giao) : v.loi_giao.length < 160 && !v.loi_giao.includes("\n") ? h("p", { class: "nho" }, "Việc giao: ", v.loi_giao) : h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Xem lời giao cho Zero"), h("p", { class: "nho nhieu-dong" }, v.loi_giao)),
       v.kieu === "lam" && h("p", { class: "nho" }, [QUYEN[v.quyen][1], v.qua_telegram && "Báo kết quả qua Telegram."].filter(Boolean).join(" ")),
@@ -370,15 +371,17 @@ function mauViec(v, coTelegram, nhanNut, gui_, thoi, moi) {
   const quyen = chon(v.quyen, Object.entries(QUYEN).map(([ma, [t]]) => [ma, t]));
   const tg = h("input", { type: "checkbox", checked: v.qua_telegram, disabled: !coTelegram }), oTg = h("div", { class: "o" + (coTelegram ? "" : " bv-mo") }, h("label", { class: "o-chon" }, tg, "Báo kết quả qua Telegram"),
     h("p", { class: "nho" }, coTelegram ? "Không chọn thì kết quả chỉ hiện ở chuông." : [`${Anh()} chưa nối Telegram nên kết quả báo ở chuông. `, h("a", { href: "#/ung-dung" }, "Nối ở trang Ứng dụng"), "."]));
+  const mang = chon(v.mang || "", [["", "Không thuộc mảng nào"], ...(v.mang && v.ten_mang ? [[v.mang, v.ten_mang]] : [])]), oMang = oNhap("Mảng việc", mang, "Zero đọc quy định và nguồn của mảng này trước khi làm.");
+  lay("/mang-viec").then((r) => mang.append(...Object.entries(r.ten).filter(([ma]) => ma !== v.mang).map(([ma, ten_]) => h("option", { value: ma }, ten_))), () => {}); // không lấy được danh sách thì giữ mảng đang có
   const oQuyen = oNhap("Quyền", quyen, " ");
   const oMau = oNhap("Câu mẫu gửi khách", mau, "Chỗ thay đổi để trong ngoặc { }.");
-  const anHien = () => { const nhac = kieu.value === "nhac"; [oTg, oQuyen].forEach((o) => { o.hidden = nhac; }); oMau.hidden = nhac || !coMau;
+  const anHien = () => { const nhac = kieu.value === "nhac"; [oTg, oQuyen, oMang].forEach((o) => { o.hidden = nhac; }); oMau.hidden = nhac || !coMau;
     oQuyen.lastChild.replaceChildren(QUYEN[quyen.value][1], quyen.value === "toan_quyen" ? h("a", { href: "#/bai-hoc" }, " Xem, thêm người trong nhà") : ""); };
   [kieu, quyen].forEach((x) => x.addEventListener("change", anHien)); anHien();
   const l = oLich(v.lich, v.nguon), oTen = oNhap("Tên việc", ten), oKieu = oNhap("Tới giờ thì", kieu);
-  return bieuMau(moi ? [h("div", { class: "bv-hai" }, l.oKhi, oKieu), l.than, h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Lựa chọn khác"), h("div", { class: "khoi" }, oTen, oQuyen, oMau, oTg, l.ghi))]
-    : [oTen, oKieu, oNhap("Việc cần làm, hoặc câu nhắc", giao), l.oKhi, l.than, l.ghi, oQuyen, oTg, oMau], nhanNut, () =>
-    gui_({ ten: ten.value, kieu: kieu.value, ...(moi ? {} : { loi_giao: giao.value }), ...(coMau ? { mau: mau.value } : {}), qua_telegram: tg.checked, quyen: quyen.value, lich: l.doc() }), nut("Thôi", thoi));
+  return bieuMau(moi ? [h("div", { class: "bv-hai" }, l.oKhi, oKieu), l.than, h("details", { class: "viec-xong" }, h("summary", {}, bieu("mui_ten", 16), "Lựa chọn khác"), h("div", { class: "khoi" }, oTen, oMang, oQuyen, oMau, oTg, l.ghi))]
+    : [oTen, oKieu, oNhap("Việc cần làm, hoặc câu nhắc", giao), l.oKhi, l.than, l.ghi, oMang, oQuyen, oTg, oMau], nhanNut, () =>
+    gui_({ ten: ten.value, kieu: kieu.value, ...(moi ? {} : { loi_giao: giao.value }), ...(coMau ? { mau: mau.value } : {}), qua_telegram: tg.checked, quyen: quyen.value, mang: mang.value, lich: l.doc() }), nut("Thôi", thoi));
 }
 
 const haiSo = (n) => String(n).padStart(2, "0");

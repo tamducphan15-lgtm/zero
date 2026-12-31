@@ -10,7 +10,7 @@ TRANG = {
         "cach": ["Gõ việc cần nhờ vào ô dưới cùng, nói như nói với người.", "Có tệp thì kéo thả vào đây.", "Zero trả lời chưa đúng thì bấm **Chưa đúng** dưới câu đó. Zero sửa và nhớ cho lần sau."],
         "vi_du": "Đọc bảng công nợ này, chỉ ra ai quá hạn.",
         "nut": {"Thêm tệp, ứng dụng, gọi thoại, lệnh": "dấu cộng ở ô gõ, để gửi tệp hay ảnh", "Nói để gõ": "nói thay cho gõ", "Gửi": "gửi câu vừa gõ"},
-        "nut_khi": {"Chưa đúng": "sửa một câu trả lời sai, Zero nhớ luôn", "Lưu cách làm này": "để lần sau Zero làm y như vậy", "Lưu thành Word": "lấy câu trả lời ra tệp Word"},
+        "nut_khi": {"Chưa đúng": "sửa một câu trả lời sai, Zero nhớ luôn", "Lưu cách làm này": "để lần sau Zero làm y như vậy", "Lưu thành Word": "lấy câu trả lời ra tệp Word", "Đưa vào mảng việc": "nằm trong ba chấm của cuộc, xếp cuộc vào đúng việc"},
     },
     "viec": {
         "ten": "Việc", "the": "Mọi việc", "ta": "Việc Zero làm thay anh chị: làm ngay, tới giờ, lặp lại, hay khi có chuyện xảy ra.",
@@ -41,7 +41,7 @@ TRANG = {
         "ten": "Tài liệu", "the": "Tệp", "ta": "Mọi tài liệu: Excel, Word, PDF, ảnh, ghi chú. Bỏ vào đây, hỏi trong trò chuyện là Zero mở ra đọc.",
         "cach": ["Thả tệp vào trang này, hay bấm **Tải lên**.", "Bấm **Nhờ Zero xếp** khi có tệp chưa xếp, Zero đọc rồi chia theo từng việc.", "Sang Trò chuyện hỏi, Zero tự tìm đúng tệp."],
         "vi_du": "Hợp đồng thuê nhà hết hạn ngày nào?",
-        "nut": {"Tải lên": "chọn tệp từ máy", "Mới": "tạo ghi chú hay tệp trống", "Tìm trong mọi tệp, theo tên và nội dung": "tìm cả chữ nằm trong tệp", "Mảng việc mới": "lập chỗ riêng cho một loại việc"},
+        "nut": {"Tải lên": "chọn tệp từ máy", "Mới": "tạo ghi chú hay tệp trống", "Tìm trong mọi tệp, theo tên và nội dung": "tìm cả chữ nằm trong tệp", "Mảng việc mới": "lập chỗ riêng cho một loại việc. Mở mảng ra là hỏi được ngay, thấy các cuộc cũ của việc đó"},
         "nut_khi": {"Nhờ Zero xếp": "chia các tệp mới vào đúng việc", "Đưa sang trợ lý khác": "nằm trong ba chấm của tệp, chỉ có khi đã có từ hai trợ lý"},
     },
     "chia-se": {

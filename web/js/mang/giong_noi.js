@@ -291,7 +291,7 @@ export async function goiThoai(soan) {
 
 export const oSoan = (soan) => {
   const go = nutHinh("mic", "Nói để gõ", () => noiDeGo(soan, go).catch(baoLoi), { "aria-pressed": "false", class: "tron" });
-  soan.mucThem.push(["goi", "Gọi thoại với Zero", () => goiThoai(soan).catch(baoLoi)]);
+  if (!soan.viec.ngoaiCuoc) soan.mucThem.push(["goi", "Gọi thoại với Zero", () => goiThoai(soan).catch(baoLoi)]);
   return h("span", { class: "nut-tieng" }, go);
 };
 

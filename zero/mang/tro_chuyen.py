@@ -15,7 +15,7 @@ from ..loi import Loi
 from ..xung_ho import anh
 from . import tep
 
-# cuoc: phần của chính cuộc đó. rac_luc: vào thùng rác lúc nào (hoi_thoai.an=1). may: model riêng của cuộc khi chọn bằng lệnh, JSON. gon: bản tóm tắt thay cho mọi tin tới gon_so.
+# cuoc: phần của chính cuộc đó. rac_luc: vào thùng rác lúc nào (hoi_thoai.an=1). may: model riêng của cuộc khi chọn bằng lệnh, JSON. gon: bản tóm tắt thay cho mọi tin tới gon_so. mang, mang_thoi: mảng việc của cuộc, và đã thôi mời đưa vào mảng, xem `cuoc_mang.py`.
 # ban, ban_cat: các bản của một câu, xem `hoi_thoai.py`.
 # cuoc_cua: phần của riêng từng người, vì một cuộc trong dự án có vài người xem. ghim: số lớn đứng trước, 0 là không ghim. doc_so: đã đọc tới tin số mấy.
 BANG = ["""
@@ -30,6 +30,9 @@ BANG = ["""
     CREATE INDEX ban_theo_nhom ON ban(nhom);
     CREATE TABLE ban_cat(ma TEXT PRIMARY KEY, cuoc TEXT NOT NULL);
     CREATE INDEX ban_cat_theo_cuoc ON ban_cat(cuoc);
+""", """
+    ALTER TABLE cuoc ADD COLUMN mang TEXT NOT NULL DEFAULT '';
+    ALTER TABLE cuoc ADD COLUMN mang_thoi INTEGER NOT NULL DEFAULT 0;
 """]
 GIU_RAC = timedelta(days=30)
 CAM_XUC = {"thich": "Thích", "dung_y": "Đúng ý", "vui": "Vui", "bat_ngo": "Bất ngờ", "chua_tot": "Chưa tốt", "sai": "Sai"}
@@ -316,7 +319,7 @@ def tua_lai(ma: str, tra_tep: bool = can(), n: dict = Depends(ai), b: str = Depe
     t = _cau_hoi(b, n["ma"], ma)
     h = hoi_thoai.lay(b, n["ma"], t["hoi_thoai"])
     moi = hoi_thoai.tao(b, n["ma"], ten=f"Nhánh: {(h['ten'] or hoi_thoai.TEN_TRONG).removeprefix('Nhánh: ')}")
-    doi, g = {}, kho.mot(b, "SELECT gon, gon_so, gon_luc, may FROM cuoc WHERE ma=?", h["ma"])
+    doi, g = {}, kho.mot(b, "SELECT gon, gon_so, gon_luc, may, mang, mang_thoi FROM cuoc WHERE ma=?", h["ma"])
     with kho.mo(b) as con:
         for x in con.execute("SELECT * FROM tin WHERE hoi_thoai=? AND so<? AND trang_thai<>'dang' ORDER BY so", (h["ma"], t["so"])).fetchall():
             x = dict(x)
@@ -328,7 +331,7 @@ def tua_lai(ma: str, tra_tep: bool = can(), n: dict = Depends(ai), b: str = Depe
                 g["moi"] = so
         con.execute("INSERT INTO phong_con(con, phong) SELECT ?, phong FROM phong_con WHERE con=?", (moi, h["ma"]))
     if g:
-        dat_cuoc(b, moi, may=g["may"], **({"gon": g["gon"], "gon_so": g["moi"], "gon_luc": g["gon_luc"]} if "moi" in g else {}))
+        dat_cuoc(b, moi, may=g["may"], mang=g["mang"], mang_thoi=g["mang_thoi"], **({"gon": g["gon"], "gon_so": g["moi"], "gon_luc": g["gon_luc"]} if "moi" in g else {}))
     doc_toi(b, n["ma"], moi)
     tra, hong = _tra_tep(b, t) if tra_tep else ([], [])
     return {"ma": moi, "chu": t["chu"], "tep": json.loads(t["tep"]), "da_tra": tra, "khong_tra": hong}

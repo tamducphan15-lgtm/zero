@@ -5,6 +5,7 @@ import { thucDon } from "./tep/xem.js";
 import { ngayGio } from "./ngay-gio.js";
 import { troi } from "./troi.js";
 import { gop } from "./mang.js";
+import { chonMang } from "./mang-cuoc.js";
 
 const CHUA_TEN = "Cuộc trò chuyện mới", TEN_KHO = { cat: "Đã cất", rac: "Thùng rác" };
 const duong = (ma) => "/hoi-thoai/" + encodeURIComponent(ma), CUOC = (ma) => "/cuoc/" + encodeURIComponent(ma);
@@ -85,7 +86,7 @@ export function taoDsHoiThoai(moCuoc, baoTen, day) {
   const ghim = (c) => { const viec = lam(c.ma, { ghim: !c.ghim }, null, null, `${c.ghim ? "Đã bỏ ghim" : "Đã ghim"} ${c.ten || CHUA_TEN}`); return ["cam", c.ghim ? "Bỏ ghim" : "Ghim lên đầu", () => { vuaGhim = { ma: c.ma, co: !c.ghim }; return viec(); }]; };
   const viec = (c) => kho === "rac" ? [["thu_lai", "Lấy lại", () => layLai(c)], ["xoa", "Xoá hẳn", () => hoiXoa(`Xoá hẳn "${c.ten}"?`, "Mọi tin trong cuộc này mất luôn, không lấy lại được. Tệp Zero đã làm vẫn còn ở trang Tệp.", "Xoá hẳn", async () => { await goi("DELETE", CUOC(c.ma)); doiXong(); })]]
     : [["sua", "Đổi tên", () => { dangSua = c.ma; ve(); }], ghim(c), ["cham", c.chua_doc ? "Đánh dấu đã đọc" : "Đánh dấu chưa đọc", lam(c.ma, { da_doc: c.chua_doc }, null, null, `${c.chua_doc ? "Đã đọc" : "Chưa đọc"}: ${c.ten || CHUA_TEN}`)],
-      ...gop.viecCuoc.map((f) => f(c)), ["tai_ve", "Xuất ra tệp", taiVe(c)], ["cat", c.cat_luc ? "Đưa ra lại" : "Cất đi", lam(c.ma, { cat: !c.cat_luc }, c.cat_luc ? `Đã đưa ra lại "${gonTen(c.ten)}".` : `Đã cất "${gonTen(c.ten)}".`, { cat: !!c.cat_luc })], ["xoa", "Xoá", () => xoa([c])]];
+      ["thu_muc", "Đưa vào mảng việc", () => chonMang(c)], ...gop.viecCuoc.map((f) => f(c)), ["tai_ve", "Xuất ra tệp", taiVe(c)], ["cat", c.cat_luc ? "Đưa ra lại" : "Cất đi", lam(c.ma, { cat: !c.cat_luc }, c.cat_luc ? `Đã đưa ra lại "${gonTen(c.ten)}".` : `Đã cất "${gonTen(c.ten)}".`, { cat: !!c.cat_luc })], ["xoa", "Xoá", () => xoa([c])]];
 
   // Mỗi cuộc một dòng dựng một lần, đổi gì sửa nấy: danh sách tải lại lúc nào cũng được mà không mất cú bấm đang dở, không mất chỗ con trỏ của người đang mở thực đơn
   const cacO = new Map(), cacNhom = new Map(); // mã cuộc → { li, a, k }; tên nhóm → [h3, ul]

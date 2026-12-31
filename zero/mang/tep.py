@@ -777,15 +777,15 @@ def gan_day(b: str = Depends(bo)):
 
 
 @router.get("/api/tep/tim")
-def tim(q: str, trong: str = "ten", b: str = Depends(bo)):
-    """`ten`: mọi từ đều có trong đường dẫn, từ nằm ngay ở tên thì lên trước. `chu`: mọi từ đều có trong nội dung, kể cả Excel, Word, PowerPoint, PDF."""
+def tim(q: str, trong: str = "ten", cho: str = "", b: str = Depends(bo)):
+    """`cho`: chỉ tìm trong thư mục này. `ten`: mọi từ đều có trong đường dẫn, từ nằm ngay ở tên thì lên trước. `chu`: mọi từ đều có trong nội dung, kể cả Excel, Word, PowerPoint, PDF."""
     tu = kho.bo_dau(q).split()
     if not tu:
         return {"thay": [], "con": 0}
     if trong == "chu":
-        ds = _tim_chu(b, tu)
+        ds = _tim_chu(b, tu, cho and cho + "/")
     else:
-        ds = [(0 if all(x in kho.bo_dau(e.name) for x in tu) else 1, ten, e) for thu_muc in (True, False) for ten, e in _moi_tep(_goc(b), thu_muc=thu_muc) if all(x in kho.bo_dau(ten) for x in tu)]
+        ds = [(0 if all(x in kho.bo_dau(e.name) for x in tu) else 1, ten, e) for thu_muc in (True, False) for ten, e in _moi_tep(_goc(b), thu_muc=thu_muc) if ten.startswith(cho and cho + "/") and all(x in kho.bo_dau(ten[len(cho):]) for x in tu)]
         ds = [{"duong": ten, "thu_muc": e.is_dir(), "co": e.stat().st_size, "luc": e.stat().st_mtime} for _, ten, e in sorted(ds, key=lambda x: (x[0], len(x[1])))]
     return {"thay": ds[:200], "con": max(len(ds) - 200, 0)}
 
@@ -818,9 +818,9 @@ def _chi_muc(bo_nao: str) -> Iterator[sqlite3.Connection]:
         yield con
 
 
-def _tim_chu(bo_nao: str, tu: list[str]) -> list[dict]:
+def _tim_chu(bo_nao: str, tu: list[str], dau: str = "") -> list[dict]:
     with _chi_muc(bo_nao) as con:
-        dong = con.execute(f"SELECT duong, luc, chu, instr(tim, ?) FROM chu WHERE {' AND '.join(['instr(tim, ?)>0'] * len(tu)) or '0'} ORDER BY luc DESC", (tu[0] if tu else "", *tu)).fetchall()
+        dong = con.execute(f"SELECT duong, luc, chu, instr(tim, ?) FROM chu WHERE {' AND '.join(['instr(tim, ?)>0'] * len(tu)) or '0'} AND substr(duong, 1, length(?))=? ORDER BY luc DESC", (tu[0] if tu else "", *tu, dau, dau)).fetchall()
     goc, bang = _goc(bo_nao), [d for d, *_ in dong if d.lower().endswith((".xlsx", ".xlsm"))][:12]  # đọc tới dòng thì chậm hơn, nên chỉ làm cho các tệp hiện đầu
     with ThreadPoolExecutor(4) as nhom:
         theo_dong = dict(zip(bang, nhom.map(lambda d: _dong_bang(goc / d, tu), bang)))

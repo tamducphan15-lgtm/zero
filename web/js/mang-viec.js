@@ -7,6 +7,7 @@ import { trangQuyDinh } from "./quy-dinh.js";
 import { anh, Anh } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
 import { veThamSo } from "./tin.js";
+import { hoiTaiDay, cuocCuaMang } from "./mang-cuoc.js";
 import { datTen, coTen, tenCho, tenGon, tenMuc } from "./ten-cho.js";
 
 export async function layMang(duong = "") {
@@ -69,7 +70,7 @@ function formMang(mv, xong) {
 const dongSo = (x) => h("li", {}, x.khong ? h("strong", {}, "Không dùng: ") : [h("strong", {}, x.nhan), x.nhan && ": "], x.duong ? h("a", { href: diaTrang(x.duong) }, tenGon(x.ten)) : tenGon(x.ten), x.con && `${x.ten ? ", " : ""}${x.con}`, x.mat && !x.khong && h("span", { class: "nho nhac" }, bieu("canh_bao", 14), "Không thấy tệp này nữa"));
 
 export function veMang(mv, dong, napLai) {
-  const oQuyDinh = h("div", { class: "mv-cach" }), xoa = () => hoiXoa(`Xoá mảng ${mv.ten_mang}?`, `Mọi tài liệu, quy định và cách làm trong đó vào thùng rác, giữ 30 ngày. Từ câu sau Zero thôi theo các quy định này.`, "Xoá", async () => {
+  const oQuyDinh = h("div", { class: "mv-cach" }), xoa = () => hoiXoa(`Xoá mảng ${mv.ten_mang}?`, `Mọi tài liệu, quy định và cách làm trong đó vào thùng rác, giữ 30 ngày. Từ câu sau Zero thôi theo các quy định này. Các cuộc trò chuyện vẫn còn.`, "Xoá", async () => {
     await boTep([mv.duong], (lai, ve) => { location.hash = diaTrang(lai ? ve[0] : ""); }); // về tên khác khi chỗ cũ đã có mảng trùng tên
   });
   // Tệp đã bày thành dòng thì mục Nguồn không kê nó lần nữa, lời ghi về nó nằm ngay ở dòng đó
@@ -78,7 +79,8 @@ export function veMang(mv, dong, napLai) {
   lay("/quy-dinh").then((d) => trangQuyDinh(oQuyDinh, d, mv.duong), (e) => oQuyDinh.append(khoiLoi(e)));
   return [
     h("div", { class: "ud-dau mv-ten" }, h("div", {}, h("h1", {}, mv.ten_mang), mv.khi_nao && h("p", { class: "nho" }, "Zero dùng phần này " + khi(mv.khi_nao))),
-      h("div", { class: "hang" }, nut("Nhờ Zero", () => sangCuocMoi(`Việc ${mv.ten_mang}: `), { kieu: "nut-xac-nhan", bt: "chat" }), thucDon("Tuỳ chọn cho " + mv.ten_mang, "ba_cham", () => [["sua", "Đổi tên", () => formMang(mv, napLai)], ["xoa", "Xoá mảng việc", xoa, "nguy"]]))),
+      h("div", { class: "hang" }, thucDon("Tuỳ chọn cho " + mv.ten_mang, "ba_cham", () => [["sua", "Đổi tên", () => formMang(mv, napLai)], ["xoa", "Xoá mảng việc", xoa, "nguy"]]))),
+    hoiTaiDay(mv), cuocCuaMang(mv),
     mv.con.length > 0 && h("section", { class: "mv-phan", "aria-label": "Việc con" }, h("h2", {}, "Việc con"), h("ul", { class: "cd-ds" }, mv.con.map(dongMang))),
     phan("Nguồn", mv.nguon.map((x) => ({ ...x, nhan: nhanCua(x) })), dong, { tong: mv.so.nguon, bt: "tep", tren: lay_so.length > 0 && h("ul", { class: "mv-so" }, lay_so.map(dongSo)), trong: lay_so.length ? "" : "Chưa có nguồn nào. Thả bảng giá, danh sách khách, mẫu thư vào đây, Zero tra ở đó trước khi nói một con số." }),
     phan("Đã làm ra", mv.da_lam, dong, { tong: mv.so.da_lam, bt: "xong", trong: "Chưa có gì. Báo giá, thư, bảng tính Zero làm cho việc này sẽ nằm ở đây.", nut: h("a", { class: "nut-chu", href: "#/da-gui" }, "Thư đã gửi") }),
