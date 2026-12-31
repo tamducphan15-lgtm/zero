@@ -1,5 +1,5 @@
 // Trang Của tôi: việc mình tự làm, lịch hẹn, thói quen. Của riêng từng người, kể cả Chủ cũng không xem được của người khác.
-import { NET, h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, thuong, gonTen, escDong, khungDs, conTrong } from "../dom.js";
+import { NET, h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hop, gonTen, escDong, khungDs, conTrong, khopTim } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { troi } from "../troi.js";
 import { ngayGio, hoaDau } from "../ngay-gio.js";
@@ -170,7 +170,7 @@ function themNhanh(k) {
 // ---------- trang ----------
 async function ve(goc, maTim) {
   const k = { dangMo: new Set(maTim ? [maTim] : []), nay: "", nap, napLai: () => { cu = ""; return nap(); }, ngay: "" }, oTuan = h("div", { class: "vt-ngay", role: "group", "aria-label": "Xem theo ngày" }), dau = h("div", { class: "vt-dau" }), trai = h("div", { class: "vt-cot" }), phai = h("div", { class: "vt-cot" }), cuoi = h("div"), hai = h("div", { class: "vt-hai-cot" }, trai, phai), them = themNhanh(k);
-  const tim = h("input", { type: "search", placeholder: "Tìm việc, hẹn, thói quen", "aria-label": "Tìm trong Của tôi", oninput: () => khung.chon("") }), khop = (...chu) => thuong(chu.join(" ")).includes(thuong(tim.value.trim()));
+  const tim = h("input", { type: "search", placeholder: "Tìm việc, hẹn, thói quen", "aria-label": "Tìm trong Của tôi", oninput: () => khung.chon("") }), khop = (...chu) => khopTim(chu.join(" "), tim.value.trim());
   const khung = khungDs({ nhan: "Lọc Của tôi", tim, nut: them.nut, doi: (ma) => { loc = ma; k.loai = LOAI.some(([l]) => l === ma) ? ma : ""; if (ma) tim.value = ""; if (!["", "viec", "hen"].includes(ma)) k.ngay = ""; if (dNay) dung(dNay); } });
   k.hien = (loai) => { if (tim.value || !["", loai].includes(loc)) { tim.value = ""; khung.chon(""); } }; // vừa thêm một mục mà đang lọc thứ khác thì về Tất cả để thấy nó
   const datLoc = (so = {}) => khung.datLoc([["", "Tất cả", "luoi"], ["viec", "Việc cần làm", "cua_toi"], ["hen", "Lịch hẹn", "lich"], ["thoi_quen", "Thói quen", "tia"], ["qua", "Quá hạn", "canh_bao", "Việc theo hạn"], ["hom", "Hôm nay", "chuong"], ["sau", "Sắp tới", "viec"], ["khong", "Không hạn", "trich_doan"], ["xong", "Đã xong", "xong"]].map(([ma, ten, bt, nhom]) => ({ ma, ten, bt, nhom, so: so[ma] ?? "\u2007" }))); // chưa có dữ liệu thì chừa chỗ một chữ số

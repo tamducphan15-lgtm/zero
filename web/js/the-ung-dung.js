@@ -1,5 +1,5 @@
 // Thẻ của một ứng dụng và biểu mẫu nối mới. Trang Ứng dụng và khối dưới câu trả lời cùng dùng.
-import { h, bieu, nut, congTac, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, thuong, conTroVao } from "./dom.js";
+import { h, bieu, nut, congTac, oMatKhau, oNhap, khoiLoi, bieuMau, hoiXoa, bao, baoLoi, thuong, conTroVao, locDs } from "./dom.js";
 import { goi, lay, laQuanLy } from "./goi.js";
 import { ngayGio, hoaDau } from "./ngay-gio.js";
 import { dongKiem } from "./kiem-ung-dung.js";
@@ -248,7 +248,7 @@ export function theUngDung(k, { vuaNoi, them, go, gon, doi: doiK } = {}) {
       const phai = (c, t) => (k.muc && c.loai === "nang" && c.se !== "chi_xem" ? h("span", { class: "nho cc-chan" }, "Lần nào cũng hỏi") : !quan || c.se === "chi_xem" ? c.se !== "chay" && h("span", { class: "nho cc-chan" }, c.se === "the" ? "Hỏi trước" : "Bị chặn")
         : congTac(c.hoi_truoc, `Hỏi trước: ${t}`, async (bat) => { await hoiTruoc(c, bat); dem(); el.querySelector(".ud-bo-hoi")?.replaceWith(boHoi(k, datHoiLai)); }));
       const ul = h("ul", { class: "ds-cong-cu" }, ds.map((c) => { const con = taThem(c); return h("li", { "data-tim": thuong(`${c.viec} ${c.ten.replaceAll("_", " ")} ${c.mo_ta || ""}`) }, h("div", { class: "cc-chu" }, h("strong", { title: c.ten }, c.viec), con && h("p", { class: "nho", title: con }, con)), phai(c, c.viec)); }));
-      const tim = ds.length > 8 && h("input", { type: "search", placeholder: "Tìm việc", "aria-label": `Tìm trong nhóm ${ten} của ${k.ten}`, oninput: (e) => { const t = thuong(e.target.value.trim()); for (const li of ul.children) li.hidden = !li.dataset.tim.includes(t); } });
+      const tim = ds.length > 8 && h("input", { type: "search", placeholder: "Tìm việc", "aria-label": `Tìm trong nhóm ${ten} của ${k.ten}`, oninput: () => locDs(tim, ul, (li) => li.dataset.tim) });
       const coCongTac = quan && ds.some((c) => c.se !== "chi_xem" && !(k.muc && c.loai === "nang"));
       return h("details", { class: "cong-cu", open: vuaNoi && k.cong_cu.length <= 8 }, h("summary", {}, bieu("mui_ten", 16), chu), (tim || coCongTac) && h("div", { class: "cc-dau" }, tim, coCongTac && h("span", { class: "nho" }, "Hỏi trước khi chạy")), ul);
     };

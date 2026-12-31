@@ -4,6 +4,7 @@ import { goi, lay, tenTep } from "../goi.js";
 import { co } from "../tep/xem.js";
 import { chonThuMuc } from "../chon-thu-muc.js";
 import { ngayGio } from "../ngay-gio.js";
+import { tenKem } from "../doi-tro-ly.js";
 
 NET.sao_luu = "M12 13v8M8 17l4 4 4-4M4.4 15.3A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.4 8.3";
 const VI = { dem: "Tự động", tay: "Bấm tay", truoc_khoi_phuc: "Trước khi khôi phục", truoc_cap_nhat: "Trước khi cập nhật", mo: "Lúc mở bản mới" };
@@ -76,9 +77,10 @@ async function ve(goc) {
     return o;
   }
 
-  function hopKhoiPhuc(b, them) {
+  async function hopKhoiPhuc(b, them) {
+    const cua = await lay("/tro-ly").catch(() => ({ ds: [], rac: [] })), ten = (n) => tenKem(n.ten, [...cua.ds, ...cua.rac].find((x) => x.ma === n.ma)?.nguoi.map((x) => x.ten));
     const chon = (v, chu, giai, c) => h("label", { class: "o-chon" }, h("input", { type: "radio", name: "gi", value: v, checked: c }), h("span", {}, h("strong", {}, chu), h("span", { class: "nho sl-giai" }, giai)));
-    const d = hop("Khôi phục về " + ngayGio(b.luc), bieuMau([h("fieldset", { class: "mn-muc" }, h("legend", {}, "Khôi phục phần nào"), b.bo_nao.map((n, i) => chon(n.ma, /^trợ lý/i.test(n.ten) ? n.ten : "Trợ lý " + n.ten, "Các trợ lý khác giữ nguyên.", i === 0)), chon("", "Cả máy", "Mọi trợ lý, người dùng, khoá ứng dụng. Có thể phải đăng nhập lại.", !b.bo_nao.length)),
+    const d = hop("Khôi phục về " + ngayGio(b.luc), bieuMau([h("fieldset", { class: "mn-muc" }, h("legend", {}, "Khôi phục phần nào"), b.bo_nao.map((n, i) => chon(n.ma, /^trợ lý/i.test(n.ten) ? ten(n) : "Trợ lý " + ten(n), "Các trợ lý khác giữ nguyên.", i === 0)), chon("", "Cả máy", "Mọi trợ lý, người dùng, khoá ứng dụng. Có thể phải đăng nhập lại.", !b.bo_nao.length)),
       h("p", {}, "Những gì có sau lúc đó sẽ không còn. Zero chụp lại lúc này trước, nên đổi ý thì khôi phục về bản \"Trước khi khôi phục\"."), h("p", { class: "nho" }, "Xong thì việc nền tạm tắt, để việc hẹn giờ khỏi làm lại việc đã làm. Bật lại ngay ở hộp báo xong, hay ở trang Việc.")], "Khôi phục", async (f) => {
       const r = await goi("POST", "/sao-luu/khoi-phuc", { ban: b.ten, bo_nao: f.elements.gi.value || null, ...them });
       d.close(); hop("Đã khôi phục", h("p", {}, `Đã đưa về ${ngayGio(b.luc)}: ghi lại ${r.ghi.toLocaleString("vi-VN")} tệp, bỏ ${r.bo.toLocaleString("vi-VN")} tệp có sau đó.`), viecTat(r.tat), h("div", { class: "hang cuoi" }, nut("Tải lại trang", () => location.reload(), { kieu: "nut-xac-nhan" })));

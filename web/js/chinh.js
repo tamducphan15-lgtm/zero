@@ -17,7 +17,7 @@ import { xepCho, trangTatCa, laGhim, moTuTim, HANG } from "./cho-dung.js";
 import { lopMo, lopDong, lopYen } from "./nac.js";
 import { taoChoDoi, troLyDang } from "./doi-tro-ly.js";
 import { taoTroLy } from "./tao-tro-ly.js";
-import { moTam, nutHoi } from "./dau-hoi.js";
+import { moTam, dongTam, nutHoi } from "./dau-hoi.js";
 
 const CO_SAN = [
   { ma: "viec", bt: "viec", nhom: "lam", thu: 1, taCaCon: true, ve: trangViec },
@@ -180,28 +180,31 @@ function dungKhung() {
   }, { signal: boNghe.signal });
 
   // Đổi trợ lý không tải lại trang. Chữ gõ dở và tệp đính kèm ở lại trợ lý cũ, quay về là thấy lại đúng chỗ
-  phien.doiNao = async (moi) => {
+  phien.doiNao = async (moi, noi) => { // noi: địa chỉ phải mở ở trợ lý mới, trống là chỗ đang xem lần trước
     await Promise.all(gop.roiNao.map((f) => f())); // lưu nốt vào trợ lý cũ: từ dòng `phien.boNao = moi` mọi lời gọi là của trợ lý mới
     dongNgan(); await lopYen(); // ngăn kéo hay bảng chọn vừa mở để đổi: nấc của nó rút hết rồi mới thay địa chỉ của trang
-    chat.thoat();
+    chat.thoat(); dongTam(); // câu đang hỏi ở tấm hướng dẫn là của trợ lý cũ
     choCu.set(phien.boNao, location.hash);
     phien.boNao = moi;
     localStorage.setItem("zero.bo_nao", moi);
     xepTrang();
     const nay = location.hash.slice(2).split(/[/?]/)[0], b = troLyDang(), coKhach = b.loai === "khach" || b.co_khach;
-    history.replaceState(history.state, "", nay === "khach" && coKhach ? "#/khach" : choCu.get(moi) || (b.loai === "khach" ? "#/khach" : nay !== "khach" && TRANG.some((t) => t.ma === nay) ? "#/" + nay : "#/tro-chuyen"));
+    history.replaceState(history.state, "", noi || (nay === "khach" && coKhach ? "#/khach" : choCu.get(moi) || (b.loai === "khach" ? "#/khach" : nay !== "khach" && TRANG.some((t) => t.ma === nay) ? "#/" + nay : "#/tro-chuyen")));
     dungKhung();
   };
   // Danh sách trợ lý vừa đổi (tạo, đổi tên, thêm bớt người). Cái đang mở vừa mất thì sang cái đầu
-  phien.napTroLy = async () => { phien.toi.bo_nao = (await lay("/toi")).bo_nao; troLyDang() ? choDoi.ve() : await phien.doiNao(phien.toi.bo_nao[0].ma); };
+  phien.napTroLy = async () => { phien.toi.bo_nao = (await lay("/toi")).bo_nao; troLyDang() ? (choDoi.ve(), veTroLy()) : await phien.doiNao(phien.toi.bo_nao[0].ma); };
   const doiTong = () => window.datTong(document.documentElement.dataset.theme === "light" ? "toi" : "sang");
   const veTong = () => { for (const o of [...document.querySelectorAll("[name=tong]"), ...chonTong.querySelectorAll("input")]) o.checked = o.value === tongDang(); };
   addEventListener("tong", veTong, { signal: boNghe.signal }); veTong();
   const chuong = taoChuong(chat, () => document.body.classList.contains("o-chat"), ds.lamMoi, demViec, boNghe.signal);
   chan.append(h("div", { class: "chan-hang" }, nutNguoi, chuong), menu);
   // Chỉ điện thoại có thanh trên: mở ngăn kéo, tên trang hay tên cuộc, cuộc mới. Máy tính thì tên trang đứng đầu cột nội dung
-  const choI = h("span", { id: "cho-i" }), dau = h("header", { class: "dau" }, nutNgan, tieuDe, h("span", { class: "cho-lv" }), nutHinh("them", "Cuộc mới", () => di(null), { class: "nut-moi-nho" }));
-  const datI = () => { if (nho.matches) tieuDe.after(choI); else trang.querySelector(".dau-trang h1")?.after(choI); };
+  const choI = h("span", { id: "cho-i" }), oTroLy = h("small", { class: "dau-tl" }), // có từ hai trợ lý thì dưới tên trang ghi đang ở trợ lý nào
+     dau = h("header", { class: "dau" }, nutNgan, h("div", { class: "dau-ten" }, tieuDe, oTroLy), h("span", { class: "cho-lv" }), nutHinh("them", "Cuộc mới", () => di(null), { class: "nut-moi-nho" }));
+  const veTroLy = () => { oTroLy.hidden = phien.toi.bo_nao.length < 2; oTroLy.textContent = troLyDang().ten; };
+  veTroLy();
+  const datI = () => { if (nho.matches) tieuDe.parentNode.after(choI); else trang.querySelector(".dau-trang h1")?.after(choI); };
   nho.addEventListener("change", datI, { signal: boNghe.signal });
   const docTrang = h("p", { class: "an-mat", role: "status" }); // đọc tên trang vừa mở cho người dùng trình đọc màn hình
   goc.replaceChildren(docTrang, h("a", { class: "bo-qua", href: "#trang", onclick: (e) => { e.preventDefault(); trang.querySelector("textarea,input,button,a")?.focus(); } }, "Tới nội dung chính"), ngan, h("div", { class: "man-che", onclick: () => dongNgan() }), h("div", { class: "than" }, dau, trang));

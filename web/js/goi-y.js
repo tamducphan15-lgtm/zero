@@ -9,6 +9,7 @@ import { anh, doiToi, xungTen } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
 import { dsBatDau, tatBatDau } from "./bat-dau.js";
 import { moiDoi } from "./cho-tai-lieu.js";
+import { noiClaude } from "./noi-claude.js";
 
 // [chữ trên viên, câu vào ô soạn, hình]
 const THEO_UNG_DUNG = [
@@ -260,23 +261,7 @@ export async function goiYDau(phien_, dien) {
     choChao.replaceChildren(...(cuoc && claude?.san_sang ? [await the(), chao && theNo(window.giaoDien?.dat.ten || "Zero")].filter(Boolean) : [])); // sau câu mẫu: câu mẫu không phải đợi danh sách Bắt đầu
     if (cuoc && choChao.isConnected) localStorage.setItem(khoaCao, choChao.offsetHeight);
   });
-  return [vien, claude && !claude.san_sang && (nguoi.la_chu ? noiClaude() : h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"), h("div", { class: "bao-than" }, h("p", {}, "Zero chưa trả lời được. Nhờ người quản lý máy mở Zero và nối lại Claude.")))), choChao, choDoi, choThu, ban.keo, ban.el, ban.sau].filter(Boolean);
-}
-
-// Chưa có Claude thì Zero chưa nghĩ được gì: nối ngay ở đây, bấm một nút. Cài và đăng nhập do máy chủ lo (mang/claude_vao.py)
-function noiClaude() {
-  const cau = h("p", { class: "nho", role: "status" }), nutNoi = nut("Nối với Claude", bat, { kieu: "nut-xac-nhan" }), o = h("section", { class: "chao-dau noi-claude", "aria-label": "Nối với Claude" }, h("div", { class: "khoi" }, h("h2", {}, "Còn một bước: nối Zero với Claude"),
-    h("p", {}, `Zero nghĩ bằng Claude của Anthropic. Bấm nút dưới, trang đăng nhập Claude mở ra, ${anh()} đăng nhập là xong. Cần có gói Claude Pro trở lên.`), cau), h("div", { class: "hang" }, nutNoi));
-  async function theo() {
-    if (!o.isConnected) return;
-    const r = await lay("/claude/dang-nhap").catch(() => null);
-    if (r?.san_sang) return location.reload();
-    if (r && !r.buoc) { nutNoi.disabled = false; nutNoi.textContent = "Thử lại"; cau.textContent = r.loi; return; }
-    if (r) cau.replaceChildren(r.buoc === "cai" ? "Đang cài Claude vào máy, chừng một phút." : "Đang đợi đăng nhập ở trang vừa mở. ", ...(r.url ? [h("a", { href: r.url, target: "_blank", rel: "noopener" }, "Trang không tự mở thì bấm đây")] : []));
-    setTimeout(theo, 1500);
-  }
-  async function bat() { nutNoi.disabled = true; try { await goi("POST", "/claude/dang-nhap"); theo(); } catch (e) { nutNoi.disabled = false; baoLoi(e); } }
-  return o;
+  return [vien, claude && !claude.san_sang && noiClaude({ xong: () => location.reload(), khoa: "chao" }), choChao, choDoi, choThu, ban.keo, ban.el, ban.sau].filter(Boolean);
 }
 
 // Hộp thư vừa nối: mời một câu, bấm một nút. Bật rồi thì thư soạn sẵn tự hiện ở "Cần bấm" ngay dưới

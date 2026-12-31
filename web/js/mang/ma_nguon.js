@@ -1,5 +1,5 @@
 // Trang Code: mỗi phiên làm trong một thư mục mã. Bên trái là khung trò chuyện thường ngày, bên phải là thay đổi, tệp, mốc, cửa sổ lệnh.
-import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, hoiXoa, oNhap, bieuMau, thuong, khungDs, conTrong } from "../dom.js";
+import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, hoiXoa, oNhap, bieuMau, khungDs, conTrong, khopTim } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { taoKhungChat } from "../khung-chat.js";
 import { oSua, veKhac } from "../to-mau.js";
@@ -27,7 +27,7 @@ async function trangCode(goc, ma) {
     bay();
   }
   function bay() {
-    const q = thuong(oTim.value.trim()), ds = r.phien.filter((p) => thuong(p.ten + " " + p.goc).includes(q));
+    const q = oTim.value.trim(), ds = r.phien.filter((p) => khopTim(p.ten + " " + p.goc, q));
     oDs.replaceChildren(ds.length ? h("div", { class: "mn-luoi" }, ds.map((p) => h("div", { class: "the-kinh mn-phien" },
       h("a", { href: "#/code/" + p.ma }, h("h2", {}, p.ten), h("p", { class: "nho" }, p.goc), h("p", { class: "nho" }, [MUC.find(([m]) => m === p.muc)[1], p.nhanh && "bản nháp riêng", ngayGio(p.luc)].filter(Boolean).join(" · "))),
       h("div", { class: "hang" }, p.dang_chay && huy(["Đang làm", "cho"]), p.pr && p.ci && huy(CI[p.ci]), nutHinh("xoa", "Xoá phiên " + p.ten, () => hoiXoa(`Xoá phiên ${p.ten}?`, p.nhanh ? "Bản nháp riêng cũng được dọn. Còn tệp chưa lưu thì Zero để nguyên và báo lại." : "Tệp trong thư mục giữ nguyên, chỉ bỏ cuộc trò chuyện và các mốc.", "Xoá", async () => {

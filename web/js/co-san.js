@@ -1,5 +1,5 @@
 // Phần "Có sẵn" của trang Kỹ năng và trang Quy định: mỗi tờ của harness một dòng, có câu nhờ mẫu bấm là chạy, nội dung gốc mở ra xem, và làm bản riêng. Tên và câu mẫu ở zero/co_san.py.
-import { h, bieu, nut, hop, bieuMau, oNhap, bao, baoLoi, khoiLoi, conTrong, thuong } from "./dom.js";
+import { h, bieu, nut, hop, bieuMau, oNhap, bao, baoLoi, khoiLoi, conTrong, khopTim } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { nhoNgay } from "./cuoc-moi.js";
 import { veVao } from "./markdown.js";
@@ -33,7 +33,7 @@ function dong(x, nap) {
 
 // san: mọi tờ có sẵn; trang: "ky-nang" | "bai-hoc"; tim: chữ đang gõ ở ô tìm. Trả về các khối để đặt vào danh sách
 export function veCoSan(san, trang, tim, nap) {
-  const q = thuong(tim.trim()), hien = san.filter((x) => thuong(`${x.ten} ${x.khi_nao} ${x.mau}`).includes(q)), nhom = [...new Set(hien.map((x) => x.nhom))];
+  const hien = san.filter((x) => khopTim(`${x.ten} ${x.khi_nao} ${x.mau}`, tim.trim())), nhom = [...new Set(hien.map((x) => x.nhom))];
   if (!hien.length) return [conTrong("Không có gì khớp.")];
   return [h("p", { class: "nho" }, GIAI[trang]()), ...nhom.map((n) => h("section", { class: "the-kinh khoi" }, h("h2", {}, n), h("ul", { class: "qd-ds" }, hien.filter((x) => x.nhom === n).map((x) => dong(x, nap)))))];
 }

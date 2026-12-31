@@ -248,7 +248,7 @@ body:not(.thu-ben) .chu-thu { display: none; }
 .o-i.nep .oi-ten svg { display: block; transform: rotate(90deg); }
 .o-i.nep.thu .oi-ten svg { transform: rotate(-90deg); }
 .o-i.thu > :not(.oi-dau) { display: none; }
-.o-i.thu { padding-bottom: var(--space-6); }
+.o-i.thu { width: auto; padding-bottom: var(--space-6); }
 .oi-than { display: flex; flex-direction: column; gap: var(--space-10); min-height: 0; padding: var(--space-4) var(--space-16) var(--space-12); overflow-y: auto; }
 .oi-than > ol { display: flex; flex-direction: column; gap: var(--space-6); padding-left: 20px; list-style: decimal; }
 .oi-than strong { font-weight: var(--fw-600); color: var(--chu); }
@@ -616,6 +616,8 @@ progress::-moz-progress-bar { background: var(--accent2); }
   .chi-may, .nut-thu { display: none; }
   .dau { flex: none; display: flex; align-items: center; gap: var(--space-4); height: var(--topbar-h); padding: 0 var(--space-6); }
   .tieu-de { line-height: 1.3; }
+  .dau-ten { min-width: 0; }
+  .dau-tl:not([hidden]) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-12); line-height: 1.3; color: var(--chu-phu); }
   .cho-lv { display: block; flex: none; }
   .dau > .cho-lv { margin-left: auto; }
   body:not(.o-chat) .nut-moi-nho { display: none; } /* Cuộc mới: ở trang khác dễ tưởng là thêm việc */

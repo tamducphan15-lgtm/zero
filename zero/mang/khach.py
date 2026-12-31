@@ -971,8 +971,7 @@ def _tep(ma: str, i: int, b: str = Depends(bo)):
 
 @router.get("/ho-so")
 def _tim_ho_so(tim: str = "", b: str = Depends(bo)):
-    t = kho.bo_dau(tim.strip())
-    return kho.doc(b, "SELECT ma, ten, dien_thoai FROM kh_khach WHERE instr(bo_dau(ten), ?) OR ?<>'' AND instr(dien_thoai, ?) ORDER BY rowid DESC LIMIT 20", t, t, t)
+    return kho.doc(b, "SELECT ma, ten, dien_thoai FROM kh_khach WHERE NOT EXISTS (SELECT 1 FROM json_each(?) tu WHERE instr(bo_dau(concat_ws(' ', ten, dien_thoai)), tu.value)=0) ORDER BY rowid DESC LIMIT 20", json.dumps(kho.bo_dau(tim).split()))
 
 
 @router.patch("/ho-so/{ma}")

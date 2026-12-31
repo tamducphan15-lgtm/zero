@@ -39,9 +39,9 @@ def phai_co(bo_nao: str, mang: str) -> None:
 
 
 def gan(bo_nao: str, cuoc: str, mang: str) -> None:
-    """Đưa cuộc vào mảng, trống là đưa ra. Đã đưa ra thì thôi mời đưa vào lại."""
+    """Đưa cuộc vào mảng, trống là đưa ra."""
     kho.ghi(bo_nao, "UPDATE viec SET mang=? WHERE hoi_thoai=?", mang, cuoc)
-    tro_chuyen.dat_cuoc(bo_nao, cuoc, mang=mang, mang_thoi=int(not mang))
+    tro_chuyen.dat_cuoc(bo_nao, cuoc, mang=mang)
 
 
 def _trong(duong: str, mang: str) -> bool:
@@ -108,13 +108,11 @@ def cuoc_moi(duong: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
 
 @router.get("/api/cuoc/{ma}/mang")
 def xem(ma: str, n: dict = Depends(ai), b: str = Depends(bo)):
-    """Cuộc này ở mảng nào. `moi`: mảng mà Zero vừa ghi tệp vào, để trang mời đưa cuộc vào đó. `tep`: tệp sẽ đi theo khi cuộc thành một mảng mới."""
+    """Cuộc này ở mảng nào. `tep`: tệp sẽ đi theo khi cuộc thành một mảng mới."""
     _cua_minh(b, n["ma"], ma)
-    cac, dang, moi = _ten_cho(b), cua(b, ma), ""
+    cac, dang = _ten_cho(b), cua(b, ma)
     dang = dang if dang in cac else ""
-    if not dang and not (kho.mot(b, "SELECT mang_thoi FROM cuoc WHERE ma=?", ma) or {"mang_thoi": 0})["mang_thoi"]:
-        moi = next((m for d in _tep_da_ghi(b, ma) if (m := _mang_chua(cac, d))), "")
-    return {"duong": dang, "ten": cac.get(dang, ""), "moi": {"duong": moi, "ten": cac[moi]} if moi else None, "cac": cac, "tep": [d for d, _ in _tep_roi(b, ma, cac)]}
+    return {"duong": dang, "ten": cac.get(dang, ""), "cac": cac, "tep": [d for d, _ in _tep_roi(b, ma, cac)]}
 
 
 @router.post("/api/cuoc/{ma}/mang")

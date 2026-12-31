@@ -29,7 +29,7 @@ export function moCua(lanDau, vao) {
   let dat;
   const quen = !lanDau && h("button", { type: "button", class: "nut-chu cua-quen", onclick: async () => {
     const ten = form.querySelector("[name=ten]").value.trim();
-    if (!ten) { form.querySelector("[name=ten]").focus(); return baoLoi({ loi: "Gõ tên đăng nhập ở ô trên trước." }); }
+    if (!ten) { const o = form.querySelector("[name=ten]"); o.dataset.loi = "Gõ tên đăng nhập trước."; o.reportValidity(); delete o.dataset.loi; return; } // báo ngay dưới ô, gõ vào là mất
     try { await goi("POST", "/quen-mat-khau", { ten }); } catch (e) { return baoLoi(e); }
     const moi = bieuMau([h("p", {}, "Một cửa sổ nhỏ có mã sáu số vừa hiện trên màn hình máy này."), oNhap("Mã sáu số", o({ name: "ma_so", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "7" })), oNhap("Mật khẩu mới", oMatKhau({ name: "moi", autocomplete: "new-password", minlength: "4" }))], "Đặt mật khẩu mới", async (f) => { vao(await goi("POST", "/dat-lai-mat-khau", { ten, ma_so: f.elements.ma_so.value, moi: f.elements.moi.value })); });
     (form.isConnected ? form : dat).replaceWith(moi); dat = moi; quen.textContent = "Lấy mã khác"; moi.querySelector("input").focus();

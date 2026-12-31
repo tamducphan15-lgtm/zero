@@ -1,5 +1,5 @@
 // Khách: hộp thư mọi kênh, đơn và lịch, nối kênh, số liệu. Danh sách bên trái, cuộc chat ở giữa, hồ sơ bên phải; màn hẹp thì mỗi lúc một phần.
-import { h, bieu, nut, nutHinh, congTac, khoiLoi, oMatKhau, bieuMau, oNhap, bao, baoLoi, hop, hoiXoa, chepChu, datTieuDe, khungDs, conTrong, thuong, NET } from "../dom.js";
+import { h, bieu, nut, nutHinh, congTac, khoiLoi, oMatKhau, bieuMau, oNhap, bao, baoLoi, hop, hoiXoa, chepChu, datTieuDe, khungDs, conTrong, thuong, NET, khopTim, locDs } from "../dom.js";
 import { goi, lay, phien, dayTep } from "../goi.js";
 import { thucDon } from "../tep/xem.js";
 import { chonO, bam, hangDau } from "./model_cuoc.js";
@@ -38,8 +38,7 @@ export function oTien(v, them = {}) {
 
 // Danh sách vài dòng, không có gì để tìm: bên trái là đang có mấy, bên phải là nút chính. Từ sáu mục thì bên trái là ô tìm. ds: chỗ chứa các thẻ
 export function dauDs(chu, ds, ten, ...nut) {
-  const loc = (e) => { for (const x of ds.children) x.hidden = !thuong(x.textContent).includes(thuong(e.target.value.trim())); };
-  const o = hangDau(ds.children.length < 6 ? h("p", { class: "nho" }, chu) : h("input", { type: "search", placeholder: ten, "aria-label": ten, oninput: loc }), ...nut); return o;
+  const o = hangDau(ds.children.length < 6 ? h("p", { class: "nho" }, chu) : h("input", { type: "search", placeholder: ten, "aria-label": ten, oninput: (e) => locDs(e.target, ds) }), ...nut); return o;
 }
 
 const toiThe = (el) => el.querySelector("[aria-current]")?.scrollIntoView({ inline: "center", block: "nearest" }); // thẻ đang mở phải thấy trọn
@@ -606,7 +605,7 @@ async function veDon(than) {
   function ve_(r) {
     dem(r.dem);
     // Thẻ nào không đổi thì để yên, form đang gõ dở thì không đụng: đơn mới chỉ chen thêm vào
-    const t = thuong(tim.value.trim()), khop = (d) => thuong([d.ten, d.ten_khach, d.dien_thoai, d.dia_chi, d.ghi, ...(d.mon || []).map((m) => m.ten)].filter(Boolean).join(" ")).includes(t);
+    const t = thuong(tim.value.trim()), khop = (d) => khopTim([d.ten, d.ten_khach, d.dien_thoai, d.dia_chi, d.ghi, ...(d.mon || []).map((m) => m.ten)].filter(Boolean).join(" "), t);
     const con = r.ds.filter((d) => !t || t === r.tim || khop(d) || the.get(d.ma)?.el.querySelector(".kh-sua-don")).map((d) => { const dau = JSON.stringify(d), co = the.get(d.ma); if (co && (co.dau === dau || co.el.querySelector(".kh-sua-don"))) return co.el; const el = theDon(d, nap); the.set(d.ma, { dau, el }); return el; });
     if (!con.length && t && t !== r.tim) return; // máy chủ đang tìm trong mọi đơn
     if (con.length && r.con) con.push(xemThem);
@@ -665,11 +664,11 @@ async function veKenh(than, mo) {
 }
 
 function khoiQr(lai, dong) {
-  const el = h("div", { class: "khoi" }), dongY = h("input", { type: "checkbox" }); let hen, lan = 0;
+  const el = h("div", { class: "khoi" }), dongY = h("input", { type: "checkbox", required: true, "data-loi": "Đọc rồi tích vào ô này trước." }); let hen, lan = 0;
   const dung = () => { lan++; clearTimeout(hen); };
   const boMa = () => { dung(); goi("DELETE", D + "/zalo/qr").catch(() => {}); if (dong) dong(); else el.replaceChildren(...dau); };
   const mo = bam(async () => {
-    if (!dongY.checked) return bao("Tích vào ô đã đọc rủi ro trước.");
+    if (!dongY.reportValidity()) return;
     dung(); const nay = lan;
     await goi("POST", D + "/zalo/qr");
     const nutThoi = nut("Thôi", boMa), con = h("p", { class: "nho" }); let ma = "";

@@ -1,5 +1,5 @@
 // Trang Quy định của thư mục trợ lý: mỗi mảng việc một nhóm, mỗi dòng một quy định, bấm là sửa. Đọc và ghi thẳng tệp trong thư mục.
-import { h, conTrong, khungDs, CHUA_BIET, thuong, bieu, nut, bieuMau, oNhap, hop, bao, baoLoi } from "./dom.js";
+import { h, conTrong, khungDs, CHUA_BIET, bieu, nut, bieuMau, oNhap, hop, bao, baoLoi, khopTim } from "./dom.js";
 import { hoiHop } from "./dau-hoi.js";
 import { goi, lay, laQuanLy } from "./goi.js";
 import { anh } from "./xung-ho.js";
@@ -76,7 +76,7 @@ export function trangQuyDinh(goc, dau, chi) {
     if (chi) { const n = d.nhom.find((x) => x.cho === chi) || { tep: chi + "/QUY-DINH.md", ten: "", cho: chi, dong: [] }; return than.replaceChildren(khoiNhom(n, n.dong, "mv-phan", h("h2", {}, bieu("bai_hoc", 18), "Quy định", n.dong.length > 0 && h("small", {}, n.dong.length)))); }
     khung.datLoc([{ ma: "", ten: "Của tôi", so: d.nhom.reduce((n, x) => n + x.dong.length, 0) }, { ma: "co-san", ten: "Có sẵn", so: san.length || CHUA_BIET }]);
     if (loc) return than.replaceChildren(...(san.length ? veCoSan(san, "bai-hoc", oTim.value, napSan) : []));
-    const q = thuong(oTim.value.trim()), khop = (x) => thuong(x.chu + " " + x.cam.join(" ")).includes(q);
+    const q = oTim.value.trim(), khop = (x) => khopTim(x.chu + " " + x.cam.join(" "), q);
     const nhom = d.nhom.map((n) => [n, n.dong.filter(khop)]).filter(([, ds]) => ds.length || !q);
     than.replaceChildren(...nhom.map(([n, ds]) => khoiNhom(n, ds, "the-kinh khoi", h("h2", {}, n.ten))),
       q && !nhom.length ? conTrong("Không có quy định nào khớp.") : q || !sua ? "" : trongNha());

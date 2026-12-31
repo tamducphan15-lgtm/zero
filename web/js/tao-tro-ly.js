@@ -58,7 +58,10 @@ export function taoTroLy() {
     try {
       const { ma } = await goi("POST", "/tro-ly", { ten, viec: viec.value, loai: loai(), ...ve, cac_nguoi: chonNguoi().map((n) => n.ma) });
       if (tep.length) taiLen(tep, (n) => { bao(`Đã đưa ${n.toLocaleString("vi-VN")} tệp vào ${ten}.`); return true; }, ma);
-      await phien.napTroLy(); d.close(); await phien.doiNao(ma);
+      await phien.napTroLy(); d.close();
+      const khach = loai() === "khach";
+      await phien.doiNao(ma, khach ? "#/khach" : "#/tro-chuyen");
+      bao(`Đã tạo ${ten}.${khach ? "" : " Kể việc đầu tiên ở ô soạn."}`);
     } finally { nutGui.textContent = "Tạo trợ lý"; }
   }, nut("Thôi", () => d.close()));
   mau.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); });

@@ -1,5 +1,5 @@
 // Trang Sự kiện: nơi chuyện bên ngoài đi vào Zero. Người chỉ bấm chọn ô của sự kiện mẫu, không phải viết đường dẫn.
-import { h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, chepChu, gonTen, thuong, escDong, khungDs, conTrong } from "../dom.js";
+import { h, bieu, nut, nutHinh, congTac, khoiLoi, bieuMau, oNhap, bao, baoLoi, hoiXoa, chepChu, gonTen, escDong, khungDs, conTrong, khopTim } from "../dom.js";
 import { goi, lay } from "../goi.js";
 import { thucDon } from "../tep/xem.js";
 import { chuGon } from "./model_cuoc.js";
@@ -238,7 +238,7 @@ async function ve(goc, maTim) {
 
   const trong = conTrong("Chưa có nơi báo tin nào. Bấm thử:", nut("Báo khi một trang web đổi giá", () => moThem("trang"))), khongCo = conTrong("");
   function bay() {
-    const t = thuong(tim.value.trim()), els = co.filter((n) => HOP[loc](n) && thuong([n.ten, n.dich.giao, n.canh?.url].filter(Boolean).join(" ")).includes(t)).map((n) => cac.get(n.ma).el);
+    const t = tim.value.trim(), els = co.filter((n) => HOP[loc](n) && khopTim([n.ten, n.dich.giao, n.canh?.url].filter(Boolean).join(" "), t)).map((n) => cac.get(n.ma).el);
     khongCo.firstChild.textContent = t ? "Không có nơi báo tin nào khớp." : "Mục này chưa có gì.";
     if (!els.length) els.push(co.length ? khongCo : trong);
     if (els.length !== ds.children.length || els.some((e, i) => ds.children[i] !== e)) ds.replaceChildren(...els);

@@ -564,6 +564,17 @@ def chi_tep(p: Path) -> None:
         mo_tep(p.parent)
 
 
+def ten_chuong_trinh(duoi: str) -> str:
+    """Bấm đúp một tệp đuôi này thì máy mở bằng chương trình nào: "Excel", "WPS Spreadsheets". Trống là chưa có chương trình nào nhận."""
+    if not WIN:
+        return ""
+
+    def hoi(gi: int) -> str:
+        chu, dai = ctypes.create_unicode_buffer(520), wintypes.DWORD(520)
+        return "" if ctypes.windll.shlwapi.AssocQueryStringW(0, gi, duoi, None, chu, ctypes.byref(dai)) else chu.value
+    return "" if Path(hoi(2)).name.lower() in ("", "openwith.exe") else hoi(4)  # 2: tệp chạy, 4: tên cho người đọc. Chưa có thì Windows trả về hộp Chọn ứng dụng
+
+
 def mo_tep(p: Path) -> None:
     """Mở tệp bằng chương trình quen dùng trên máy này, như bấm đúp vào nó."""
     if WIN:

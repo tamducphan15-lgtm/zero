@@ -1,5 +1,5 @@
 // Chia sẻ bằng liên kết: hộp tạo (từ một tệp, một câu trả lời hay cả một cuộc) và trang Chia sẻ.
-import { h, bieu, nut, NET, khoiLoi, bao, baoLoi, hop, oNhap, oMatKhau, bieuMau, chepChu, thuong, khungDs, conTrong } from "../dom.js";
+import { h, bieu, nut, NET, khoiLoi, bao, baoLoi, hop, oNhap, oMatKhau, bieuMau, chepChu, khungDs, conTrong, khopTim } from "../dom.js";
 import { hoiHop } from "../dau-hoi.js";
 import { goi, lay, phien } from "../goi.js";
 import { veQr } from "../qr.js";
@@ -78,7 +78,7 @@ async function trangChiaSe(goc) {
   const LOC = [[TAT_CA, "Tất cả", "luoi", () => true], ["dang", "Đang mở", "chia_se", (c) => c.trang_thai === "dang"], ["tat", "Đã tắt, hết hạn", "dung", (c) => c.trang_thai !== "dang"], ["tep", "Tệp", "tep", (c) => c.loai !== "chat"], ["chat", "Cuộc chat", "chat", (c) => c.loai === "chat"]];
   function bay() {
     khung.datLoc(LOC.map(([ma, ten, bt, hop_]) => ({ ma, ten, bt, so: r.ds.filter(hop_).length, nhom: ma === "tep" && "Loại" })));
-    const q = thuong(oTim.value.trim()), ds = r.ds.filter((c) => LOC.find(([ma]) => ma === loc)[3](c) && thuong(c.ten + " " + c.url).includes(q)).sort((a, b) => (b.trang_thai === "dang") - (a.trang_thai === "dang"));
+    const q = oTim.value.trim(), ds = r.ds.filter((c) => LOC.find(([ma]) => ma === loc)[3](c) && khopTim(c.ten + " " + c.url, q)).sort((a, b) => (b.trang_thai === "dang") - (a.trang_thai === "dang"));
     khung.ds.replaceChildren(...[ds.length ? h("ul", { class: "ds-the" }, ds.map(the)) : q || r.ds.length ? conTrong(q ? "Không có liên kết nào khớp." : "Mục này chưa có liên kết nào.") : conTrong("Chưa chia sẻ gì. Chọn một tệp là có ngay liên kết để gửi cho người khác.", nut("Chia sẻ một tệp", chonTep)),
       ds.some((c) => c.trang_thai !== "dang") && h("p", { class: "nho" }, "Liên kết đã tắt hoặc hết hạn giữ 30 ngày rồi bỏ hẳn."), noiCho(r.cach)].filter(Boolean));
   }

@@ -1,5 +1,5 @@
 // Cuộc trò chuyện của một mảng việc: ô hỏi và danh sách cuộc ở trang mảng, tìm trong mảng, tên mảng ở đầu cuộc, đưa cuộc vào, ra, hay thành một mảng mới.
-import { h, bieu, nut, nutHinh, hop, bieuMau, oNhap, bao, baoLoi, khoiLoi, toChu, choTim, thuong, gonTen } from "./dom.js";
+import { h, bieu, nut, hop, bieuMau, oNhap, bao, baoLoi, khoiLoi, toChu, choTim, gonTen, locDs } from "./dom.js";
 import { goi, goiMotLan, lay, phien, tenTep } from "./goi.js";
 import { gop } from "./mang.js";
 import { taoSoan } from "./soan.js";
@@ -74,8 +74,8 @@ export const timCuoc = async (mv, tim) => {
 async function themCuoc(mv, daCo) {
   let ds;
   try { ds = (await lay("/hoi-thoai?kho=&tim=")).filter((c) => !c.viec && !daCo.some((x) => x.ma === c.ma)); } catch (e) { return baoLoi(e); }
-  const ul = h("ul", { class: "mv-chon" }, ds.map((c) => Object.assign(h("li", {}, h("label", { class: "o-chon" }, h("input", { type: "checkbox", value: c.ma }), h("span", {}, c.ten), h("time", { class: "nho" }, ngayGio(c.luc, { gon: true })))), { tim: thuong(c.ten) })));
-  const oTim = h("input", { type: "search", placeholder: "Tìm theo tên cuộc", "aria-label": "Tìm theo tên cuộc", oninput: () => { const q = thuong(oTim.value.trim()); for (const li of ul.children) li.hidden = !li.tim.includes(q); } });
+  const ul = h("ul", { class: "mv-chon" }, ds.map((c) => Object.assign(h("li", {}, h("label", { class: "o-chon" }, h("input", { type: "checkbox", value: c.ma }), h("span", {}, c.ten), h("time", { class: "nho" }, ngayGio(c.luc, { gon: true })))), { tim: c.ten })));
+  const oTim = h("input", { type: "search", placeholder: "Tìm theo tên cuộc", "aria-label": "Tìm theo tên cuộc", oninput: () => locDs(oTim, ul, (li) => li.tim) });
   const d = hop(`Đưa cuộc cũ vào ${mv.ten_mang}`, ds.length ? bieuMau([oTim, ul], "Đưa vào", async () => {
     for (const x of ul.querySelectorAll(":checked")) await goi("POST", cuaCuoc(x.value) + "/mang", { duong: mv.duong });
     d.close(); doiRoi();
@@ -106,25 +106,21 @@ function thanhMang(c, tep) {
 }
 
 // ---------- ở đầu một cuộc ----------
-// el: tên mảng, bấm là về trang mảng. moi: lời mời khi Zero vừa ghi tệp vào một mảng mà cuộc còn ở ngoài
+// el: tên mảng, bấm là về trang mảng
 export function nhanMang() {
-  const el = h("div", { class: "dau-cuoc", hidden: true }), moi = h("div", { class: "mv-moi", hidden: true });
+  const el = h("div", { class: "dau-cuoc", hidden: true });
   let cuoc = null, daXem = null; // daXem: cuộc mà nhãn đang nói tới
   async function xem(ma, lai) {
     if (ma === daXem && !lai) return;
-    if (ma !== daXem) el.hidden = moi.hidden = true;
+    if (ma !== daXem) el.hidden = true;
     cuoc = daXem = ma;
     if (!ma) return;
     let r;
     try { r = await lay(cuaCuoc(ma) + "/mang"); } catch { return void (daXem = null); } // nhãn là phần phụ, lần sau hỏi lại
     if (cuoc !== ma) return;
-    el.hidden = !r.duong; moi.hidden = !r.moi;
+    el.hidden = !r.duong;
     if (r.duong) el.replaceChildren(h("a", { href: diaTrang(r.duong), title: `Về trang mảng việc ${r.ten}` }, bieu("thu_muc", 15), h("span", {}, r.ten)));
-    if (r.moi) {
-      const dat = (duong, noi) => async () => { moi.hidden = true; try { await goi("POST", cuaCuoc(ma) + "/mang", { duong }); if (noi) bao(noi); doiRoi(); } catch (e) { baoLoi(e); xem(ma, true); } };
-      moi.replaceChildren(bieu("thu_muc", 15), h("span", {}, `Zero vừa ghi tệp vào ${r.moi.ten}.`), nut("Đưa cuộc này vào đó", dat(r.moi.duong, `Đã đưa cuộc vào ${r.moi.ten}.`)), nutHinh("dong", "Thôi, để cuộc ở ngoài", dat("")));
-    }
   }
   addEventListener("doi-mang", () => cuoc && xem(cuoc, true));
-  return { el, moi, xem };
+  return { el, xem };
 }

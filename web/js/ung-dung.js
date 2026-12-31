@@ -1,6 +1,6 @@
 // Trang Ứng dụng, trang mẫu của khungDs: ô tìm, hàng lọc, mục "Của tiệm" mỗi thứ đã nối một dòng, cái hỏng đứng trên cùng, rồi tới lưới ứng dụng nối được. Thứ ngoài kho thì dán địa chỉ ở nút "Thêm ứng dụng khác".
 // Kênh khách nhắn (Zalo, Messenger...) nối ở trang Khách, dòng và thẻ ở đây chỉ dẫn tới đó. Ứng dụng chưa nối thẳng được chỉ hiện khi gõ đúng tên, kèm lý do và đường khác.
-import { h, nut, bieu, datCon, oNhap, khoiLoi, hop, bao, thuong, khungDs, conTrong, CHUA_BIET, bieuMau } from "./dom.js";
+import { h, nut, bieu, datCon, oNhap, khoiLoi, hop, bao, thuong, khungDs, conTrong, CHUA_BIET, bieuMau, khopTim } from "./dom.js";
 import { hoiHop } from "./dau-hoi.js";
 import { goi, lay, phien, laQuanLy } from "./goi.js";
 import { theTelegram } from "./telegram.js";
@@ -60,7 +60,9 @@ export async function trangUngDung(goc, con) {
   }
   // Bày đúng những gì dòng lọc và ô tìm đang chọn
   function bay() {
-    const t = thuong(tim.value.trim()), hop_ = (nhom) => [TAT_CA, nhom].includes(loc), khop = (...chu) => thuong(chu.join(" ")).includes(t);
+    const t = thuong(tim.value.trim()), hop_ = (nhom) => [TAT_CA, nhom].includes(loc), nguyenCum = (...chu) => thuong(chu.join(" ")).includes(t);
+    // Có ứng dụng khớp nguyên cụm thì chỉ bày chúng: "giao hàng" mà tách từ thì trúng cả lời tả có "giao dịch" và "khách hàng"
+    const coCum = noi.some(({ k }) => nguyenCum(k.ten, nhomCua(k) || "")) || [...kho, ...kenh].some((m) => nguyenCum(m.ten, m.mo_ta, m.ten_khac, m.nhom || KENH)), khop = coCum ? nguyenCum : (...chu) => khopTim(chu.join(" "), t);
     // Của tiệm: hỏng trước, rồi đang chạy, rồi đang tắt. Telegram chưa nối thì đứng cuối mục, chưa có gì ở mục này thì xuống cuối trang
     const hien = noi.filter(({ k }) => (loc === DA_NOI || hop_(nhomCua(k))) && khop(k.ten, nhomCua(k) || "")).map(({ k, the }) => [!k.bat ? 3 : k.trang_thai === "tot" ? 1 : 0, the]), kenhNoi = kenh.filter((k) => k.co.length), coCua = noi.length + kenhNoi.length > 0 || telegram.hang !== "chua";
     if (loc === DA_NOI || hop_(KENH)) hien.push(...kenhNoi.filter((k) => khop(k.ten, k.mo_ta, k.ten_khac, KENH)).map((k) => [k.hong ? 0 : 2, k.dong ??= dongKenh(k)]));

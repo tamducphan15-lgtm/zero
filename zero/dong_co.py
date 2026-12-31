@@ -82,8 +82,7 @@ def lenh_claude() -> list[str]:
         return json.loads(os.environ["ZERO_CLAUDE"])
     duong = shutil.which("claude") or shutil.which("claude", path=str(Path.home() / ".local" / "bin"))
     if not duong:
-        raise ChuaDung("Máy này chưa cài Claude Code nên Zero chưa trả lời được.",
-                       f"Mở {he_may.CUA_LENH}, chạy: {he_may.CAI_CLAUDE}, rồi gõ claude để đăng nhập.", 503)
+        raise chua_noi()
     return _exe_that(duong)
 
 
@@ -111,7 +110,7 @@ async def _mo(lenh: list[str], cwd: Path, bien: dict, vao: str):
         p = await asyncio.create_subprocess_exec(*lenh, cwd=cwd, env=bien, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                                  stderr=subprocess.PIPE, limit=2**27, creationflags=he_may.AN, **he_may.NHOM)
     except OSError as e:
-        raise Loi(f"Không mở được Claude Code: {e}", f"Mở {he_may.CUA_LENH}, gõ claude xem có chạy không.", 503) from e
+        raise Loi(f"Không mở được Claude Code: {e}", "Tắt Zero rồi mở lại. Vẫn vậy thì khởi động lại máy.", 503) from e
     cay = CayTienTrinh(p.pid)
 
     async def dua_vao():
@@ -294,6 +293,13 @@ class ChuaDung(Loi):
     """Máy này chưa dùng được: chưa cài, chưa đăng nhập, khoá sai. Đợi không khỏi, phải sang máy khác hoặc người sửa."""
 
 
+CHUA_NOI = "Zero chưa nối với Claude"  # trang nhận ra lỗi này bằng đúng câu này rồi hiện nút nối tại chỗ (web/js/noi-claude.js)
+
+
+def chua_noi() -> ChuaDung:
+    return ChuaDung(f"{CHUA_NOI}, hoặc lần nối trước đã hết hạn.", "Mở Zero trên máy tính, bấm Nối với Claude rồi đăng nhập.", 503)
+
+
 _CO_LAI = re.compile(r"\bresets (?:at )?(?:(?P<thang>[a-z]{3})[a-z]* (?P<ngay>\d{1,2})(?:, (?P<nam>\d{4}))?(?:, | at | )|(?P<thu>mon|tue|wed|thu|fri|sat|sun)[a-z]*(?:, | at | ))?(?P<gio>\d{1,2})(?::(?P<phut>\d\d))? ?(?P<buoi>am|pm)\b", re.I)
 _THANG, _THU = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
@@ -328,8 +334,7 @@ def dich_loi(ket: dict, stderr: str) -> Loi:
     if ket.get("startup_failure_reason") == "resume_target_not_found" or "no conversation found" in thap:
         return MatPhien(goc)
     if ket.get("api_error") == "no_credential" or ma == 401 or "/login" in thap:
-        return ChuaDung("Claude Code trên máy này chưa đăng nhập, hoặc đăng nhập đã hết hạn.",
-                        f"Mở {he_may.CUA_LENH}, gõ claude, rồi gõ /login và đăng nhập. Xong thì gửi lại câu này.", 503)
+        return chua_noi()
     if rieng := re.search(r"hit your (fable|opus|sonnet|haiku)\b", thap):  # chỉ một model hết phần của nó, các model Claude khác trong gói vẫn chạy
         ten = ham(rieng[1]) if (ham := _mang("ten_ho")) else rieng[1].capitalize()
         return TamNghi(f"{ten} {_het(goc)}", "Đợi tới giờ có lượt lại, hoặc chọn một model Claude khác ở trang Model rồi gửi lại câu này.", 503, "model", goc=goc, rieng=rieng[1], co_lai=gio_co_lai(goc))
@@ -510,9 +515,9 @@ async def kiem_claude() -> dict:
             await _dong(p, *con_lai)
         if json.loads(ra).get("loggedIn"):
             return {"san_sang": True, "loi": None}
-        e = dich_loi({"api_error": "no_credential"}, "")
+        e = chua_noi()
     except Loi as l:
         e = l
     except (TimeoutError, ValueError, OSError) as l:
-        return {"san_sang": False, "loi": f"Không kiểm được Claude Code: {l or 'quá 20 giây không trả lời'}. Mở {he_may.CUA_LENH}, gõ claude để xem."}
+        return {"san_sang": False, "loi": f"Không kiểm được Claude Code: {l or 'quá 20 giây không trả lời'}."}
     return {"san_sang": False, "loi": f"{e.loi} {e.cach_sua}"}

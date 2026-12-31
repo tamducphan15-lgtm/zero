@@ -703,9 +703,9 @@ def _ds(loc: str = "nhap", tim: str = "", so: int = 200, n: dict = Depends(ai), 
     """`tim`: tên, số điện thoại, địa chỉ, ghi chú, món, số đơn; tìm trong mọi đơn của mục, không chỉ các đơn đang hiện. `con`: còn đơn cũ hơn."""
     if loc in ("", "nhap"):
         _xem_don[(b, n["ma"])] = time.monotonic()
-    ds = kho.doc(b, """SELECT d.*, k.ten ten_khach FROM dk_don d LEFT JOIN kh_khach k ON k.ma=d.khach WHERE (?='' OR CASE WHEN d.giao_luc<>'' THEN 'giao' ELSE d.trang_thai END=?)
-        AND (?='' OR d.so=? OR instr(bo_dau(concat_ws(' ', k.ten, d.nd ->> '$.ten', d.nd ->> '$.dien_thoai', d.nd ->> '$.dia_chi', d.nd ->> '$.ghi', (SELECT group_concat(value ->> '$.ten', ' ') FROM json_each(d.nd, '$.mon')))), ?))
-        ORDER BY d.rowid DESC LIMIT ?""", loc, loc, t := kho.bo_dau(tim.strip()), t, t, max(1, so) + 1)
+    ds = kho.doc(b, """SELECT d.*, k.ten ten_khach, bo_dau(concat_ws(' ', k.ten, d.nd ->> '$.ten', d.nd ->> '$.dien_thoai', d.nd ->> '$.dia_chi', d.nd ->> '$.ghi', (SELECT group_concat(value ->> '$.ten', ' ') FROM json_each(d.nd, '$.mon')))) gon
+        FROM dk_don d LEFT JOIN kh_khach k ON k.ma=d.khach WHERE (?='' OR CASE WHEN d.giao_luc<>'' THEN 'giao' ELSE d.trang_thai END=?) AND (d.so=? OR NOT EXISTS (SELECT 1 FROM json_each(?) tu WHERE instr(gon, tu.value)=0))
+        ORDER BY instr(gon, ?)>0 DESC, d.rowid DESC LIMIT ?""", loc, loc, t := kho.bo_dau(tim.strip()), json.dumps(t.split()), t, max(1, so) + 1)  # khớp nguyên cụm lên đầu: từ ngắn như "0" thì đơn nào cũng khớp
     con, ds = len(ds) > so, ds[:max(1, so)]
     di = {x["khach"] for x in kho.doc(b, "SELECT DISTINCT c.khach FROM kh_tin t JOIN kh_cuoc c ON c.ma=t.cuoc WHERE t.trang_thai='dang' AND t.luc>?", _truoc(timedelta(minutes=1)))} if ds else set()
     return {"ds": [{**ra(b, d, di), "ten_khach": d["ten_khach"] or ""} for d in ds], "con": con, "dem": {**(dem := dict.fromkeys(("nhap", "chot", "giao", "bo"), 0) | {x["tt"]: x["n"] for x in kho.doc(b, "SELECT CASE WHEN giao_luc<>'' THEN 'giao' ELSE trang_thai END tt, count(*) n FROM dk_don GROUP BY tt")}), "": sum(dem.values())}, "quan_ly": la_quan_ly(b, n)}

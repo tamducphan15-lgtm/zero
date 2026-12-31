@@ -1,5 +1,5 @@
 // Tệp của trợ lý: trang duyệt, thùng rác, ngăn xem cạnh chat, nút hoàn tác dưới câu trả lời. Phần xem và sửa một tệp ở tep/xem.js.
-import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, thuong, toChu, khungDs, conTrong, CHUA_BIET } from "../dom.js";
+import { h, bieu, nut, nutHinh, NET, khoiLoi, bao, baoLoi, hop, oNhap, bieuMau, toChu, khungDs, conTrong, CHUA_BIET, locDs } from "../dom.js";
 import { goi, lay, phien, tenTep, LoiGoi } from "../goi.js";
 import { nutTep } from "../markdown.js";
 import { gop } from "../mang.js";
@@ -239,7 +239,7 @@ function tao(cha, loai, duoi, xong) {
 
 async function veRac(goc) {
   let so;
-  const oTim = h("input", { type: "search", placeholder: "Tìm trong thùng rác", "aria-label": "Tìm trong thùng rác", oninput: () => { const q = thuong(oTim.value.trim()); for (const li of ul.children) li.hidden = !thuong(li.textContent).includes(q); } });
+  const oTim = h("input", { type: "search", placeholder: "Tìm trong thùng rác", "aria-label": "Tìm trong thùng rác", oninput: () => locDs(oTim, ul) });
   const khung = khungDs({ nhan: "Lọc tệp", tim: oTim, doi: (ma) => { if (ma !== RAC) location.hash = diaLoai(ma); } }), ul = h("ul", { class: "tep-dong" });
   goc.append(khung.el);
   const hoiDem = cotLoc(khung), dem = () => hoiDem().catch(() => {});

@@ -54,7 +54,10 @@ a.nut-chu { text-decoration: none; }
 .tep-may .hang { margin-left: calc(-1 * var(--space-6)); }
 .tep-may .nut { min-height: 32px; padding-inline: var(--space-6); font-size: var(--fs-13); }
 .tep-may .nut svg { width: 15px; height: 15px; }
-.tep-xem > .tep-may { flex: none; padding: 0 var(--space-10) 0 var(--space-16); }
+.tep-viec { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-8); padding: 0 var(--space-16) var(--space-4); }
+.tep-viec > details[open] { flex-basis: 100%; }
+.tep-viec summary { min-height: 32px; font-size: var(--fs-13); color: var(--text2); }
+.tep-viec [open] > summary svg { transform: rotate(90deg); }
 
 .tep-don { position: fixed; inset: auto; margin: 0; min-width: 190px; max-width: calc(100vw - 16px); padding: var(--space-4); background: var(--bg2); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-10); box-shadow: var(--shadow-3); }
 .tep-don > * { display: flex; align-items: center; gap: var(--space-10); width: 100%; min-height: 40px; padding: 0 var(--space-12); background: none; border: 0; border-radius: var(--radius-6); color: var(--text); font-size: var(--fs-15); text-decoration: none; }

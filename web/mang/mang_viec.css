@@ -74,9 +74,6 @@
 .dau-cuoc > a svg { flex: none; }
 .dau-cuoc > a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dau-cuoc:not([hidden]) + .dau-ten-cuoc::before { content: "/"; color: var(--chu-mo); }
-.mv-moi:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4) var(--space-8); width: 100%; max-width: var(--cot-doc); margin: 0 auto var(--space-6); padding-inline: var(--space-14); font-size: var(--fs-14); color: var(--chu-phu); }
-.mv-moi > svg { flex: none; }
-.mv-moi > .nut-hinh { margin-left: auto; }
 @media (max-width: 860px) {
   .dau-cuoc { max-width: none; }
   .dau-cuoc > a { min-height: 44px; }

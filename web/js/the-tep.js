@@ -1,8 +1,7 @@
 // Thẻ của một tệp Zero làm ra: hiện từ lúc bắt đầu ghi, từng dòng chạy vào trước mắt, xong thì sáng lên và mở được ngay.
 import { h, bieu, nut, nutHinh, bao, baoLoi } from "./dom.js";
-import { goi, lay, moTep, tenTep, phien } from "./goi.js";
+import { goi, moTep, tenTep, phien } from "./goi.js";
 import { gop } from "./mang.js";
-import { coTen, datTen, tenMuc } from "./ten-cho.js";
 import { doiCho, itDong, RA } from "./dong-nghi.js";
 import { moCho } from "./tep/xem.js";
 
@@ -30,12 +29,11 @@ async function noRa(the, duong) {
 }
 
 export function taoTheTep(duong, moi) {
-  const quyDinh = /(^|\/)QUY-DINH\.md$/i.test(duong), mang = quyDinh ? duong.split("/").slice(0, -1).join("/") : "", tenQd = () => (mang ? "Quy định " + tenMuc(mang) : "Quy định chung"), ten = quyDinh ? "Quy định" : tenTep(duong), [, kieu, tenLoai, donVi] = loaiCua(ten);
+  const ten = tenTep(duong), [, kieu, tenLoai, donVi] = loaiCua(ten);
   const phu = h("span", { class: "tt-phu" }), xem = h("div", { class: "tt-xem", "aria-hidden": "true", hidden: true }), trong = h("div", { class: "tt-trong" }), nutCho = h("div", { class: "hang" });
   xem.append(trong);
   const el = h("section", { class: "the-tep dang", "aria-label": "Tệp " + ten, "data-duong": duong }, h("div", { class: "tt-dau" }, hinhTep(kieu), h("div", { class: "tt-chu" }, h("strong", { title: duong }, ten), phu), nutCho), xem);
   let chu = "", soDong = 0, xong = false, soCuoi = 0;
-  if (quyDinh) { const dat = () => { el.querySelector("strong").textContent = tenQd(); }; coTen() ? dat() : lay("/mang-viec").then((mv) => { if (mv) { datTen(mv.ten); dat(); } }, () => {}); }
   const vietO = (c) => c.startsWith("=") ? h("i", {}, "tự tính") : /^-?\d{4,}$/.test(c) ? (+c).toLocaleString("vi-VN") : /^\d{4}-\d\d-\d\d$/.test(c) ? c.split("-").reverse().join("/") : c;
   const dongBang = (o) => h("div", { class: "tt-dong" }, o.map((c) => h("span", {}, vietO(c))));
   function vaoCuoi(cac) {
@@ -66,9 +64,9 @@ export function taoTheTep(duong, moi) {
       const dem = donVi && soCuoi > 1 ? `, ${soCuoi} ${donVi}` : "";
       const lam = () => {
         el.classList.remove("dang"); xem.hidden = true; trong.replaceChildren();
-        phu.textContent = quyDinh ? "Zero đã ghi quy định, nơi lấy số" : tu ? (vao ? "Đã xếp vào " + vao : "Zero đã dời chỗ") : `${moi ? "Zero đã tạo" : "Zero đã sửa"} · ${tenLoai}${dem}`;
-        const mo = phien.coTep(duong) && nut("Mở", () => { if (quyDinh) location.hash = duong.includes("/") ? "#/tep/" + duong.split("/").slice(0, -1).map(encodeURIComponent).join("/") : "#/bai-hoc"; else noRa(el, duong); }, { kieu: "tt-mo", title: "Mở " + ten }), tra = (tu || ban && !moi && !quyDinh) && !chiXem && nut("Hoàn tác", () => (tu ? veCho(tra) : hoanTac(tra)), { kieu: "nut-chu", bt: "thu_lai" });
-        if (!nutCho.childElementCount || tra && !nutCho.querySelector(".nut-chu")) nutCho.replaceChildren(...[tra, !quyDinh && !phien.chung && nutHinh("mo_ngoai", "Mở thư mục chứa tệp", () => moCho(duong)), mo].filter(Boolean));
+        phu.textContent = tu ? (vao ? "Đã xếp vào " + vao : "Zero đã dời chỗ") : `${moi ? "Zero đã tạo" : "Zero đã sửa"} · ${tenLoai}${dem}`;
+        const mo = phien.coTep(duong) && nut("Mở", () => noRa(el, duong), { kieu: "tt-mo", title: "Mở " + ten }), tra = (tu || ban && !moi) && !chiXem && nut("Hoàn tác", () => (tu ? veCho(tra) : hoanTac(tra)), { kieu: "nut-chu", bt: "thu_lai" });
+        if (!nutCho.childElementCount || tra && !nutCho.querySelector(".nut-chu")) nutCho.replaceChildren(...[tra, !phien.chung && nutHinh("mo_ngoai", "Mở thư mục chứa tệp", () => moCho(duong)), mo].filter(Boolean));
       };
       async function veCho(n) {
         n.disabled = true;

@@ -2,7 +2,7 @@
 import { h, bieu, nut, hop, hoiXoa, bieuMau, oNhap, bao, baoLoi, khoiLoi, thuong } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { anh, Anh } from "../xung-ho.js";
-import { matTroLy } from "../doi-tro-ly.js";
+import { matTroLy, tenKem } from "../doi-tro-ly.js";
 import { chonHinh, taoTroLy } from "../tao-tro-ly.js";
 import { chonThuMuc } from "../chon-thu-muc.js";
 import { co as coTep } from "../tep/xem.js";
@@ -100,7 +100,7 @@ function veTrang(b, may, lai) {
     h("div", { class: "hang tl-cuoi" }, !dungDau && nut("Mở đầu tiên khi đăng nhập", lam(() => goi("POST", "/tro-ly/thu-tu", { ds: [b.ma, ...cua.map((x) => x.ma).filter((m) => m !== b.ma)] }))),
       b.xuat && h("a", { class: "nut", href: `/api/tro-ly/${b.ma}/xuat`, download: "", onclick: () => bao("Đang đóng gói, trình duyệt sẽ tải về. Tệp không kèm khoá, mật khẩu, kết nối Telegram.") }, bieu("tai_ve"), "Xuất ra tệp zip")),
     khac.length > 0 && phan("Trợ lý khác trên máy này", h("p", { class: "nho" }, `${Anh()} không ở trong các trợ lý này nên chỉ thấy tên và ai dùng.`), h("ul", { class: "ds-nguoi" }, khac.map((x) => h("li", {}, h("div", {}, h("strong", {}, x.ten), h("p", { class: "nho" }, ke(x.nguoi.map((n) => n.ten)) || "Chưa có ai")),
-      x.nguoi.length ? nut("Xoá", () => hoiXoa(`Xoá ${x.ten}?`, `Vào thùng rác 30 ngày. ${ke(x.nguoi.map((n) => n.ten))} hết vào được ngay.`, "Xoá", lam(() => goi("DELETE", "/tro-ly/" + x.ma))), { kieu: "nut-chu", "aria-label": `Xoá ${x.ten}` }) : nut("Nhận về", lam(() => goi("POST", `/tro-ly/${x.ma}/nguoi`, { nguoi: toi.ma, vao: true }))))))),
+      x.nguoi.length ? nut("Xoá", () => hoiXoa(`Xoá ${tenKem(x.ten, x.nguoi.map((n) => n.ten))}?`, `Vào thùng rác 30 ngày. ${ke(x.nguoi.map((n) => n.ten))} hết vào được ngay.`, "Xoá", lam(() => goi("DELETE", "/tro-ly/" + x.ma))), { kieu: "nut-chu", "aria-label": `Xoá ${tenKem(x.ten, x.nguoi.map((n) => n.ten))}` }) : nut("Nhận về", lam(() => goi("POST", `/tro-ly/${x.ma}/nguoi`, { nguoi: toi.ma, vao: true }))))))),
     daCat.length > 0 && phan("Đã cất", h("ul", { class: "ds-nguoi" }, daCat.map(dongBo))),
     rac.length > 0 && phan("Thùng rác", h("ul", { class: "ds-nguoi" }, rac.map(dongBo))),
     phan("Thêm trợ lý", h("div", { class: "hang" }, nut("Tạo trợ lý", taoTroLy, { bt: "them" }), laChu && [nut("Từ thư mục trên máy", () => chonThuMuc("Tạo từ thư mục", "Dùng thư mục này", async (duong) => moiVao(await goi("POST", "/tro-ly", { thu_muc: duong }), duong.split(/[\\/]/).filter(Boolean).pop())), { bt: "thu_muc" }), nut("Từ tệp zip", () => chonZip.click(), { bt: "nhap_vao" }), chonZip]),

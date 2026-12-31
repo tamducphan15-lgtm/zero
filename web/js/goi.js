@@ -12,8 +12,8 @@ export class LoiGoi extends Error {
 
 // ---------- mất nối ----------
 // Người canh mở lại Zero sau 10 tới 16 giây. Trong lúc đó trang tự thử lại, nối được thì tự gỡ mọi lời báo mất nối đang hiện và làm lại việc đang đợi ở nút Thử lại
-const QUA_LAU = 60000;
-const MAT = { mo: ["Zero đang tự mở lại, chừng mười giây."], lau: ["Zero vẫn chưa mở lại được.", "Cứ để yên thêm vài phút, Zero vẫn đang tự thử. Nếu vẫn chưa được thì tới máy chạy Zero, mở thư mục Zero rồi bấm đúp Zero.cmd."], mang: ["Máy này đang mất mạng.", "Có mạng lại là Zero tự nối."] };
+const QUA_LAU = 30000;
+const MAT = { mo: ["Zero đang tự mở lại, chừng mười giây."], lau: ["Zero vẫn chưa mở lại được.", "Bấm đúp biểu tượng Zero ngoài màn hình của máy chạy Zero. Mở được là trang này tự nối lại."], mang: ["Máy này đang mất mạng.", "Có mạng lại là Zero tự nối."] };
 let matTu = 0; // lúc bắt đầu mất nối, 0 là đang nối được
 // Lỗi mang `mat` (khoá của MAT) thì dom.js vẽ theo đúng chặng đó và đánh dấu [data-mat], để chỗ này tìm lại được
 function loiMat(them) {

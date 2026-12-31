@@ -50,6 +50,7 @@ KIEU = {d: k for k, ds in {
 LOAI = {d: k for k, ds in {  # các dòng Loại ở cột lọc của trang, tên và hình của chúng nằm ở web/js/mang/tep.js
     "ghi": ".md", "van": ".doc .docx .pdf .txt .ppt .pptx .rtf .odt .htm .html", "bang": ".xls .xlsx .xlsm .csv .tsv",
     "anh": ".png .jpg .jpeg .gif .webp .bmp .svg .avif .ico", "phim": ".mp4 .webm .mov .m4v .mp3 .wav .m4a .ogg"}.items() for d in ds.split()}
+VAN_PHONG = {".xlsx", ".xls", ".csv", ".docx", ".doc", ".rtf", ".pptx", ".ppt"}
 CO_CHU = {"md", "html", "", "bang"}  # các loại mà bản chất có thể là chữ, sửa thô được
 _AN = re.compile(r"~\$|(?:desktop\.ini|thumbs\.db|_muc-luc\.md)$", re.I)
 _CAM = re.compile(r'[<>:"/\\|?*\x00-\x1f]|[. ]$|^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)', re.I)
@@ -412,7 +413,13 @@ def mo(duong: str = "", n: dict = Depends(ai), b: str = Depends(bo)):
                     s, thu_muc = e.stat(follow_symlinks=False), e.is_dir(follow_symlinks=False)
                     muc.append([e.name, thu_muc, _so_tep(e) if thu_muc else s.st_size, s.st_mtime])
         return JSONResponse(ra | {"kieu": "thu_muc", "muc": muc, "cua_zero": sorted(cua_zero)})  # trả thẳng: FastAPI soi lại từng dòng của 5.000 tệp mất 80 ms
+    ra["may"]["mo_bang"] = _mo_bang(p, n)
     return mo_tep(p, ra["duong"]) | {"may": ra["may"], "ban": kho.mot(b, "SELECT count(*) n FROM tep_ban WHERE duong=?", ra["duong"])["n"]}
+
+
+def _mo_bang(p: Path, n: dict) -> str:
+    """Tên chương trình văn phòng mở được tệp này trên máy đang ngồi, trống là không mời mở. Chỉ tài liệu văn phòng: thứ chạy được như .bat thì không bao giờ mở hộ."""
+    return may.ten_chuong_trinh(p.suffix.lower()) if not n["tu_xa"] and p.suffix.lower() in VAN_PHONG else ""
 
 
 def mo_tep(p: Path, duong: str) -> dict:
@@ -441,6 +448,16 @@ def mo_cho(duong: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
     if not n["tu_xa"]:
         may.chi_tep(p)
     return {"mo": not n["tu_xa"], "duong": str(p)}
+
+
+@router.post("/api/tep/mo-bang-may")
+def mo_bang_may(duong: str = can(), n: dict = Depends(ai), b: str = Depends(bo)):
+    """Mở tài liệu bằng Excel, Word của máy chạy Zero."""
+    p = _co(b, duong)
+    if not _mo_bang(p, n):
+        raise Loi("Máy này không mở được loại tệp này.", "Bấm Tải về rồi mở ở máy đang dùng.")
+    may.mo_tep(p)
+    return {}
 
 
 @router.get("/api/tep/bang")

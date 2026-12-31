@@ -319,7 +319,7 @@ def tua_lai(ma: str, tra_tep: bool = can(), n: dict = Depends(ai), b: str = Depe
     t = _cau_hoi(b, n["ma"], ma)
     h = hoi_thoai.lay(b, n["ma"], t["hoi_thoai"])
     moi = hoi_thoai.tao(b, n["ma"], ten=f"Nhánh: {(h['ten'] or hoi_thoai.TEN_TRONG).removeprefix('Nhánh: ')}")
-    doi, g = {}, kho.mot(b, "SELECT gon, gon_so, gon_luc, may, mang, mang_thoi FROM cuoc WHERE ma=?", h["ma"])
+    doi, g = {}, kho.mot(b, "SELECT gon, gon_so, gon_luc, may, mang FROM cuoc WHERE ma=?", h["ma"])
     with kho.mo(b) as con:
         for x in con.execute("SELECT * FROM tin WHERE hoi_thoai=? AND so<? AND trang_thai<>'dang' ORDER BY so", (h["ma"], t["so"])).fetchall():
             x = dict(x)
@@ -331,7 +331,7 @@ def tua_lai(ma: str, tra_tep: bool = can(), n: dict = Depends(ai), b: str = Depe
                 g["moi"] = so
         con.execute("INSERT INTO phong_con(con, phong) SELECT ?, phong FROM phong_con WHERE con=?", (moi, h["ma"]))
     if g:
-        dat_cuoc(b, moi, may=g["may"], mang=g["mang"], mang_thoi=g["mang_thoi"], **({"gon": g["gon"], "gon_so": g["moi"], "gon_luc": g["gon_luc"]} if "moi" in g else {}))
+        dat_cuoc(b, moi, may=g["may"], mang=g["mang"], **({"gon": g["gon"], "gon_so": g["moi"], "gon_luc": g["gon_luc"]} if "moi" in g else {}))
     doc_toi(b, n["ma"], moi)
     tra, hong = _tra_tep(b, t) if tra_tep else ([], [])
     return {"ma": moi, "chu": t["chu"], "tep": json.loads(t["tep"]), "da_tra": tra, "khong_tra": hong}

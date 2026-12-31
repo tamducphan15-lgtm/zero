@@ -1,5 +1,5 @@
 // Mảng việc trong thư mục trợ lý: trang đầu của Tài liệu, trang của một mảng, danh sách cách làm riêng và sổ đã gửi. Đọc thẳng thư mục, không giữ bản nào ở trang.
-import { h, bieu, nut, hop, hoiXoa, bieuMau, oNhap, bao, baoLoi, khoiLoi, conTrong, khungDs, thuong } from "./dom.js";
+import { h, bieu, nut, hop, hoiXoa, bieuMau, oNhap, bao, baoLoi, khoiLoi, conTrong, khungDs, khopTim, locDs } from "./dom.js";
 import { goi, lay, tenTep } from "./goi.js";
 import { sangCuocMoi } from "./cuoc-moi.js";
 import { veCoSan } from "./co-san.js";
@@ -128,7 +128,7 @@ export async function trangCachLam(goc) {
   let r, loc = "";
   const oTim = h("input", { type: "search", placeholder: "Tìm kỹ năng", "aria-label": "Tìm kỹ năng", oninput: () => r && ve() });
   const cuaToi = () => {
-    const q = thuong(oTim.value.trim()), ds = r.ds.filter((x) => thuong(`${x.ten} ${x.khi_nao}`).includes(q)), dung = ds.filter((x) => !x.tat), tat = ds.filter((x) => x.tat), nhom = [...new Set(dung.map((x) => x.mang))].sort((a, b) => (a !== "") - (b !== "") || a.localeCompare(b, "vi"));
+    const q = oTim.value.trim(), ds = r.ds.filter((x) => khopTim(`${x.ten} ${x.khi_nao}`, q)), dung = ds.filter((x) => !x.tat), tat = ds.filter((x) => x.tat), nhom = [...new Set(dung.map((x) => x.mang))].sort((a, b) => (a !== "") - (b !== "") || a.localeCompare(b, "vi"));
     if (!ds.length) return [conTrong(q ? "Không có gì khớp." : CHUA_CO())];
     return [...nhom.map((m) => h("section", { class: "the-kinh khoi" }, h("h2", {}, m || "Mọi việc"), h("ul", { class: "qd-ds" }, dung.filter((x) => x.mang === m).map((x) => dongCachLam(x, nap))))),
       tat.length > 0 && h("section", { class: "the-kinh khoi" }, h("h2", {}, "Đang tắt"), h("ul", { class: "qd-ds" }, tat.map((x) => dongCachLam(x, nap))))].filter(Boolean);
@@ -161,13 +161,13 @@ const RA_SAO = { tra: ["Đã xong", "tot"], loi: ["Báo lỗi", "loi"], cho: ["�
 const GIAI = { khong_ro: "Máy tắt đúng lúc đó nên chưa biết đã tới nơi chưa. Xem lại trong ứng dụng trước khi gửi lại.", cho: "Mở cuộc trò chuyện để bấm.", khong: "Không có gì ra khỏi máy." };
 const tieuCua = (v) => { const k = Object.keys(v).find((x) => /subject|title|summary|tieu_?de/i.test(x)); return k && String(v[k]); };
 export async function trangDaGui(goc) {
-  const r = (await lay("/da-gui")) || { ds: [] }, ul = h("ul", { class: "ds-the mv-gui" }), o = h("input", { type: "search", placeholder: "Tìm người nhận, nội dung", "aria-label": "Tìm trong những gì đã gửi", oninput: () => { const q = thuong(o.value.trim()); for (const li of ul.children) li.hidden = !li.tim.includes(q); } });
+  const r = (await lay("/da-gui")) || { ds: [] }, ul = h("ul", { class: "ds-the mv-gui" }), o = h("input", { type: "search", placeholder: "Tìm người nhận, nội dung", "aria-label": "Tìm trong những gì đã gửi", oninput: () => locDs(o, ul, (li) => li.tim) });
   if (!r.ds.length) return goc.append(conTrong("Chưa có gì ra khỏi máy. Thư, lịch, ghi chú Zero gửi đi ở ứng dụng khác sẽ được ghi lại ở đây. Thử nhờ một thư:", nut("Soạn thư hẹn gặp khách", () => sangCuocMoi("Soạn thư ngắn hẹn gặp khách tuần này, hỏi tôi gửi cho ai và mấy giờ."))));
   ul.append(...r.ds.map((v) => {
     const [chu, mau] = v.gui && v.tinh_trang === "tra" ? ["Đã gửi", "tot"] : RA_SAO[v.tinh_trang], tieu = v.khach ? `${v.ai} gửi: ${v.vao.body}` : tieuCua(v.vao);
     return Object.assign(h("li", { class: "the-kinh" }, h("details", {}, h("summary", {}, h("span", { class: "mv-gui-ten" }, h("strong", {}, v.nhan.join(", ") || v.ten), h("span", { class: "nho mot-dong" }, tieu || v.nho.replace(/^(Việc hẹn giờ "[^"]*").*/s, "$1"))), h("span", { class: "huy " + mau }, chu), h("time", { class: "nho" }, ngayGio(v.luc.replace(" ", "T"), { gon: true }))),
       v.khach ? [h("p", { class: "nhieu-dong" }, v.vao.body), h("p", { class: "nho" }, `${v.ai} đọc rồi bấm gửi qua ${v.vao.kenh}.${v.vao.files ? ` Kèm ảnh ${v.vao.files.join(", ")}.` : ""}`)] : veThamSo(v.vao), GIAI[v.tinh_trang] && h("p", { class: "nho" }, GIAI[v.tinh_trang]), v.tra && (!v.khach || v.tinh_trang === "loi") && h("p", { class: "nho" }, "Ứng dụng trả lời: ", v.tra), v.nho && h("p", { class: "nho" }, /^Việc hẹn giờ "/.test(v.nho) ? v.nho.match(/^Việc hẹn giờ "[^"]*"/)[0] : `Lúc đó ${v.ai || anh()} nhờ: "${v.nho}"`)))
-      , { tim: thuong([v.nhan, v.ten, v.nho, JSON.stringify(v.vao)].join(" ")) });
+      , { tim: [v.nhan, v.ten, v.nho, JSON.stringify(v.vao)].join(" ") });
   }));
   goc.append(h("div", { class: "kd-dau" }, o), ul);
 }

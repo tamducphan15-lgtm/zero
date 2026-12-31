@@ -69,7 +69,7 @@ function phanNguoi(con) {
   const tenNao = (n) => [].concat(n.bo_nao || n.ten_bo_nao || []).map((b) => b.ten || b).join(", ");
   const dong = (n) => {
     const li = h("li", {}, h("div", {}, h("strong", {}, n.ten), h("p", { class: "nho" }, [n.la_chu && "Chủ", n.dang_nhap && "đăng nhập là " + n.dang_nhap, tenNao(n)].filter(Boolean).join(" · "))),
-      !n.la_chu && nut("Gỡ", () => hoiXoa(`Gỡ ${n.ten}?`, `${n.ten} sẽ không đăng nhập được nữa. Chat và tệp của ${n.ten} vẫn còn trên máy.`, "Gỡ", async () => { await goi("DELETE", "/nguoi/" + n.ma); li.remove(); }), { kieu: "nut-nguy", "aria-label": "Gỡ " + n.ten }));
+      !n.la_chu && nut("Gỡ", () => hoiXoa(`Gỡ ${n.ten}?`, `${n.ten} sẽ không đăng nhập được nữa. Chat và tệp của ${n.ten} vẫn còn trên máy.`, "Gỡ", async () => { await goi("DELETE", "/nguoi/" + n.ma); li.remove(); await phien.napTroLy(); }), { kieu: "nut-nguy", "aria-label": "Gỡ " + n.ten }));
     return li;
   };
   const NHO = "zero.so_nguoi"; // giữ sẵn đủ số dòng như lần trước, danh sách về không đẩy ô mật khẩu xuống
@@ -85,7 +85,7 @@ function phanNguoi(con) {
     return h("div", { class: "o dung-chung" }, h("div", { class: "hang" }, h("span", {}, "Cho dùng chung ", h("strong", {}, nao.ten)), congTac(con === "them-chung", "Cho dùng chung " + nao.ten, () => {})), ghi);
   }
   const mau = () => bieuMau([...haiOTen("Tên", "Zero gọi người này bằng tên đó. Viết có dấu.", "Chỉ dùng để đăng nhập, viết liền không dấu."), oNhap("Mật khẩu", oMatKhau({ name: "mat_khau", autocomplete: "new-password", minlength: "4" }), "Ít nhất 4 ký tự. Đưa cho người đó, họ tự đổi sau."), oChung()], "Thêm",
-  async (f) => { const g = (k) => f.elements[k].value.trim(); await goi("POST", "/nguoi", { ten: g("ten"), dang_nhap: g("dang_nhap"), mat_khau: f.elements.mat_khau.value, dung_chung: f.querySelector(".cong-tac").checked ? nao.ma : null }); bao(`Đã thêm ${g("ten")}. Đưa ${g("ten")} tên đăng nhập ${g("dang_nhap")} và mật khẩu vừa đặt.`, { nutThem: ["Cho vào từ máy khác", () => { location.hash = "#/tu-xa"; }] }); f.closest("dialog").close(); taiLai(); });
+  async (f) => { const g = (k) => f.elements[k].value.trim(); await goi("POST", "/nguoi", { ten: g("ten"), dang_nhap: g("dang_nhap"), mat_khau: f.elements.mat_khau.value, dung_chung: f.querySelector(".cong-tac").checked ? nao.ma : null }); bao(`Đã thêm ${g("ten")}. Đưa ${g("ten")} tên đăng nhập ${g("dang_nhap")} và mật khẩu vừa đặt.`, { nutThem: ["Cho vào từ máy khác", () => { location.hash = "#/tu-xa"; }] }); f.closest("dialog").close(); taiLai(); await phien.napTroLy(); });
   const them = () => { const d = hoiHop(hop("Thêm người", mau()), "them-nguoi"); d.querySelector("form input").focus(); d.addEventListener("close", () => { if (laThem(location.hash.slice(8))) history.replaceState(history.state, "", "#/nguoi"); }); }; // trả địa chỉ về để lần sau Ctrl K "Thêm người" lại mở được
   if (laThem(con)) setTimeout(them);
   return phan("Người dùng", h("p", { class: "nho" }, "Mỗi người có sẵn một trợ lý riêng, không thấy trò chuyện, tài liệu và quy định của nhau. Muốn dùng chung thì tạo trợ lý rồi chọn người, ở chỗ đổi trợ lý trên đầu thanh bên."), ds, h("div", { class: "hang" }, nut("Thêm người", them, { bt: "them" })));

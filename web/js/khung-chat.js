@@ -38,7 +38,7 @@ export function taoKhungChat(ds, diToi) {
   const oTen = h("div", { class: "dau-ten-cuoc", hidden: true }), oDau = h("div", { class: "dau-tin", hidden: true }), oChia = h("div", { class: "dau-chia", hidden: true }), oTenNho = h("div", { class: "ten-nho" }), oMang = nhanMang(), dauCot = h("div", { class: "dau-cot" }, oMang.el, oTen, oDau, oChia), canh = h("div", { class: "canh-tren" });
   const nutTrich = nut("Hỏi về đoạn này", () => { const c = getSelection().toString().trim(); getSelection().removeAllRanges(); nutTrich.hidden = true; if (c) soan.trich(c.slice(0, 6000)); }, { bt: "trich_doan", kieu: "nut-trich", hidden: true, onpointerdown: (e) => e.preventDefault() });
   const duoi = h("div", { class: "duoi-soan" });
-  const el = h("section", { class: "chat", "aria-label": "Trò chuyện" }, dauCot, cuon, nutTrich, h("div", { class: "neo-xuong" }, nutXuong), bao_, oMang.moi, soan.el, duoi, phu, noi);
+  const el = h("section", { class: "chat", "aria-label": "Trò chuyện" }, dauCot, cuon, nutTrich, h("div", { class: "neo-xuong" }, nutXuong), bao_, soan.el, duoi, phu, noi);
   let ghim = null; // câu vừa gửi, nằm yên ở đầu màn trong lúc câu trả lời dài thêm phía dưới
   const veDuoiChao = () => goiYDau(phien, (chu, kemTep) => (kemTep ? soan.kemTep(chu) : soan.dien(chu))).then((e) => { if (el.classList.contains("man-chao")) duoi.replaceChildren(...e); });
   const manChao = (co) => { el.classList.toggle("man-chao", co); duoi.replaceChildren(); soan.veLoiMoi(); }; // cuộc mới với Zero: lời chào và ô soạn nằm giữa màn, câu mẫu ngay dưới; gửi câu đầu là ô soạn về đáy
@@ -54,7 +54,8 @@ export function taoKhungChat(ds, diToi) {
   const cachDinh = (e) => { let y = 0; for (let x = e; x && x !== trong; x = x.offsetParent) y += x.offsetTop; return y; };
   const choGhim = () => dem0 + cachDinh(ghim) + lech - HO; // theo bố cục, không theo mắt: lúc đang trượt vẫn đúng
   const veDem = () => { const c = ghim?.isConnected ? Math.max(0, Math.ceil(choGhim() + cuon.clientHeight - dem0 - trong.offsetHeight)) : 0; if (dem.offsetHeight !== c) dem.style.height = c + "px"; };
-  const hienXuong = () => { nutXuong.hidden = bam || conLai() < 80; nutXuong.classList.toggle("con-chu", cung.size > 0); };
+  const theDinh = () => { const n = cuon.querySelector(".the-hoi .the-nut")?.getBoundingClientRect(), d = cuon.getBoundingClientRect().bottom; return n && n.top < d && n.bottom > d - 48; }; // hàng nút của thẻ đang dính ở đáy: "Xuống cuối" sẽ đè lên nút Không
+  const hienXuong = () => { nutXuong.hidden = bam || conLai() < 80 || theDinh(); nutXuong.classList.toggle("con-chu", cung.size > 0); };
   // Về đáy. Có thẻ đang đợi mà cao hơn màn thì dừng ở đầu thẻ: đáy là hàng nút, đầu mới là điều phải đọc trước
   const dauThe = () => { const the = cuon.querySelector(".the-hoi"); return the && the !== daDoc ? cuon.scrollTop + the.getBoundingClientRect().top - cuon.getBoundingClientRect().top - 64 : Infinity; };
   let daDoc = null; // thẻ mà người dùng đã tự cuộn tới: từ đó nó đứng yên, chỗ đọc và chữ đang gõ là của họ

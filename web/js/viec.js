@@ -1,5 +1,5 @@
 // Trang Việc: mọi thứ chạy phía sau ở một chỗ. Cần anh chị quyết gì, đang chạy gì, sắp tới gì, nên làm gì, đã xong gì.
-import { h, conTrong, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, baoLau, gonTen, escDong, khungDs, thuong } from "./dom.js";
+import { h, conTrong, bieu, nut, khoiLoi, bieuMau, oNhap, bao, baoLoi, baoLau, gonTen, escDong, khungDs, thuong, khopTim } from "./dom.js";
 import { goi, lay, phien, laQuanLy } from "./goi.js";
 import { veThe } from "./tin.js";
 import { baoLuon } from "./quyen-ung-dung.js";
@@ -8,6 +8,7 @@ import { veVao, nutTep } from "./markdown.js";
 import { troi, khoaBam } from "./troi.js";
 import { anh, Anh } from "./xung-ho.js";
 import { ngayGio } from "./ngay-gio.js";
+import { chuaNoi, noiClaude } from "./noi-claude.js";
 
 const THU = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
 const RA_SAO = { dang: ["Đang làm", ""], xong: ["Xong", "tot"], hong: ["Chưa làm được", "loi"], chua_lam: ["Chưa làm", "cho"], dung: ["Đã dừng", ""], cho_lai: ["Chưa được, sẽ thử lại", "cho"], get cho_nguoi() { return [`Đợi ${anh()}`, "cho"]; } };
@@ -195,7 +196,7 @@ export async function trangViec(goc, maTim) {
   }
   // cac_: [chữ để tìm, vẽ thẻ]. Trả về số việc của mục đó, chưa kể ô tìm
   function xep(khoa, cac_) {
-    const p = P[khoa], t = thuong(tim.value.trim()), hop = !loc || loc === khoa ? cac_.filter(([chu]) => thuong(chu).includes(t)) : [], gon = khoa === "xong" && !loc && !t && hop.length > GON, els = (gon ? hop.slice(0, GON) : hop).map(([, ve]) => ve());
+    const p = P[khoa], t = thuong(tim.value.trim()), hop = !loc || loc === khoa ? cac_.filter(([chu]) => khopTim(chu, t)) : [], gon = khoa === "xong" && !loc && !t && hop.length > GON, els = (gon ? hop.slice(0, GON) : hop).map(([, ve]) => ve());
     if (["can", "goi_y"].includes(khoa)) giuLai(khoa, [...p.ds.children], els, vuaBam?.el.dataset.lan);
     p.el.hidden = !els.length; p.so.textContent = hop.length;
     if (khoa === "xong") { nutHet.hidden = !gon; nutHet.textContent = `Xem tất cả ${hop.length} việc`; }
@@ -265,7 +266,7 @@ const CAN = {
       giao.defaultValue = d.loi_giao; giao.focus();
     };
     escDong(o, thoi);
-    return canThe(d, d.ten, h("p", {}, huy("hong"), " ", h("span", { class: "nho" }, ngayGio(d.luc))), h("p", { class: "nhieu-dong" }, d.loi), o,
+    return canThe(d, d.ten, h("p", {}, huy("hong"), " ", h("span", { class: "nho" }, ngayGio(d.luc))), chuaNoi(d.loi) ? noiClaude({ xong: () => chay().catch(baoLoi).then(nap), khoa: "viec." + d.lan, sau: "Nối xong, việc này chạy lại luôn." }) : h("p", { class: "nhieu-dong" }, d.loi), o,
     h("div", { class: "hang" }, nutSua, nut("Chạy lại", lam(nap, chay), { bt: "thu_lai" }), nut("Bỏ qua", lam(nap, () => goi("POST", `/bang-viec/lan/${d.lan}/xem`))), mo(d.hoi_thoai, d.tin, "Xem đã làm gì")));
   },
   ung_dung: (d, nap) => canThe(d, d.ten, h("p", {}, d.chu), laQuanLy() ? h("div", { class: "hang" }, nutSuaHong(d.ung_dung, nap), h("a", { class: "nut-chu", href: "#/ung-dung/" + d.ung_dung.ma }, "Mở ứng dụng", bieu("mui_ten", 14))) : khoiNho(d.ung_dung.ten, "Quản lý sửa được ứng dụng này.")),

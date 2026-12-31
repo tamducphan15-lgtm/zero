@@ -8,13 +8,14 @@ import { gop } from "./mang.js";
 import { nutDangHien } from "./dua-toi.js";
 import { goiDung } from "./xung-ho.js";
 import { moLaiBatDau } from "./bat-dau.js";
+import { chuaNoi, noiClaude } from "./noi-claude.js";
 
 const manHep = matchMedia("(max-width: 860px)");
 const dam = (chu) => goiDung(chu).split("**").map((x, i) => (i % 2 ? h("strong", {}, x) : x)); // tên nút viết giữa hai dấu sao
 const trangDang = () => { const [, a, b] = location.hash.split("?")[0].split("/"); return gop.huongDan.trang[`${a}/${b}`] ? `${a}/${b}` : gop.huongDan.trang[a] ? a : "tro-chuyen"; };
 let tam = null; // tấm đang mở. Mỗi lúc một tấm
 
-function dongTam(veNut) {
+export function dongTam(veNut) {
   if (!tam) return;
   const { el, nut, dung, nghe } = tam; tam = null;
   dung.abort(); nghe.abort(); el.remove(); nut?.setAttribute("aria-expanded", "false");
@@ -25,6 +26,8 @@ function dongTam(veNut) {
 function datCho() {
   const { el, nut } = tam, r = nut?.isConnected && nut.getBoundingClientRect();
   el.classList.toggle("nep", !r);
+  const day = !r && el.classList.contains("thu") && [...document.querySelectorAll("[data-o-day], .o-chat .soan")].map((o) => o.getBoundingClientRect()).find((o) => o.height && o.bottom > innerHeight - 60); // thu lại thì đứng ngay trên ô soạn, không che nút Gửi
+  el.style.bottom = day ? innerHeight - day.top + 8 + "px" : "";
   el.style.top = r ? r.bottom + 6 + "px" : ""; el.style.left = r ? Math.max(8, Math.min(r.left, innerWidth - el.offsetWidth - 8)) + "px" : ""; el.style.maxHeight = r ? `${Math.max(240, innerHeight - r.bottom - 18)}px` : "";
 }
 
@@ -38,13 +41,13 @@ export function moTam({ nut = null, trang = trangDang(), hop = "", loi = "" } = 
   const thu = h("button", { type: "button", class: "oi-ten", "aria-expanded": "true", onclick: () => datThu(!el.classList.contains("thu")) }, h("h3", {}, loi ? "Zero chỉ cách sửa" : t.ten), bieu("mui_ten", 16));
   const el = h("section", { class: "o-i", popover: "manual", role: "dialog", "aria-label": loi ? "Zero chỉ cách sửa" : "Hướng dẫn: " + t.ten, tabindex: "-1" }, h("div", { class: "oi-dau" }, thu, nutHinh("dong", "Đóng hướng dẫn", () => dongTam(true))), than, phien.toi?.claude?.san_sang && mau);
   const nay = tam = { el, nut, dung: new AbortController(), nghe: new AbortController(), cuoc: null };
-  const datThu = (co) => { el.classList.toggle("thu", co); thu.setAttribute("aria-expanded", String(!co)); };
+  const datThu = (co) => { el.classList.toggle("thu", co); thu.setAttribute("aria-expanded", String(!co)); datCho(); };
 
   async function hoi(chu) {
     const dap = h("div", { class: "van-ban" }), pha = h("p", { class: "nho", role: "status" }, h("span", { class: "xoay" }), "Zero đang xem"), khoi = h("div", { class: "oi-dap" }, h("p", { class: "oi-cau" }, chu), dap, pha);
     if (!nay.cuoc) { than.replaceChildren(); if (!loi) thu.firstChild.textContent = "Zero chỉ cách làm"; }
     than.append(khoi); khoi.scrollIntoView({ block: "nearest" }); nutGui.disabled = true;
-    const hong = (loi_, cach) => pha.replaceChildren(bieu("canh_bao", 16), [loi_, cach].filter(Boolean).join(" ")); // không mời hỏi Zero nữa: chính Zero vừa không trả lời được
+    const hong = (loi_, cach) => chuaNoi(loi_) ? pha.replaceWith(noiClaude({ xong: () => { khoi.remove(); hoi(chu); } })) : pha.replaceChildren(bieu("canh_bao", 16), [loi_, cach].filter(Boolean).join(" ")); // không mời hỏi Zero nữa: chính Zero vừa không trả lời được
     let ra = "";
     const ve = () => { pha.hidden = !!ra.trim(); veVao(dap, ra); };
     try {
@@ -64,10 +67,11 @@ export function moTam({ nut = null, trang = trangDang(), hop = "", loi = "" } = 
   const nghe = { signal: nay.nghe.signal };
   document.addEventListener("pointerdown", (e) => { if (!nay.cuoc && !el.contains(e.target) && !nut?.contains(e.target)) dongTam(); }, { ...nghe, capture: true }); // đã hỏi rồi thì tấm ở lại, để vừa đọc vừa làm theo
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.isComposing && !e.defaultPrevented) { e.preventDefault(); dongTam(true); } }, { ...nghe, capture: true });
-  addEventListener("hashchange", () => (nay.cuoc ? setTimeout(datCho, 50) : dongTam()), nghe);
+  let duaDi = false; // chính Zero vừa đưa người ta sang trang này để làm theo thì tấm ở nguyên. Tự sang trang khác làm việc khác thì tấm thu còn một dòng
+  addEventListener("hashchange", () => { if (!nay.cuoc) return dongTam(); const dua = duaDi; duaDi = false; setTimeout(() => { if (tam !== nay) return; if (dua) datCho(); else datThu(true); }, 50); }, nghe);
   addEventListener("resize", datCho, nghe);
   cha.addEventListener("close", () => dongTam(), nghe);
-  el.addEventListener("dua-toi", () => { if (manHep.matches) datThu(true); if (cha !== document.body) { document.body.append(el); el.showPopover(); } nay.nut = null; datCho(); }); // hộp sắp đóng thì tấm ra ngoài đứng; điện thoại thì thu lại còn một dòng, chừa chỗ cho nút vừa sáng
+  el.addEventListener("dua-toi", () => { duaDi = true; if (manHep.matches) datThu(true); if (cha !== document.body) { document.body.append(el); el.showPopover(); } nay.nut = null; datCho(); }); // hộp sắp đóng thì tấm ra ngoài đứng; điện thoại thì thu lại còn một dòng, chừa chỗ cho nút vừa sáng
   if (loi) hoi(`Trang báo: "${loi}" Sửa thế nào?`);
 }
 

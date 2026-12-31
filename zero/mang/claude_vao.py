@@ -8,7 +8,7 @@ import subprocess
 
 from fastapi import APIRouter, Depends
 
-from .. import dong_co, goc_zero, may as he_may, nhat_ky
+from .. import dong_co, goc_zero, mang, may as he_may, nhat_ky
 from ..duong import chi_chu
 from ..loi import Loi
 
@@ -42,7 +42,10 @@ async def _lam() -> None:
             _dang["buoc"] = "cai"
             ma, ra = await _chay([shutil.which("powershell"), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", he_may.CAI_CLAUDE] if he_may.WIN else ["/bin/sh", "-c", he_may.CAI_CLAUDE], HAN_CAI)
             nhat_ky.ghi("", "Cài Claude Code", ra[-1500:], loi=bool(ma))
-            lenh = dong_co.lenh_claude()  # vẫn không có thì lời lỗi nói cách làm tay
+            try:
+                lenh = dong_co.lenh_claude()
+            except Loi:
+                raise Loi("Chưa cài được Claude vào máy.", "Kiểm tra mạng rồi bấm Thử lại.") from None
         _dang["buoc"] = "vao"
 
         def nghe(ra: str) -> None:  # trình duyệt không tự mở thì trang có sẵn đường này để bấm
@@ -54,6 +57,8 @@ async def _lam() -> None:
             nhat_ky.ghi("", "Đăng nhập Claude", re.sub(r"https?://\S+", "(địa chỉ)", ra)[-800:], loi=True)
         else:
             goc_zero.dung_claude_rieng()
+            if m := mang.tat_ca().get("model"):
+                m._thoi_nghi("", "claude")  # câu đang dở chạy lại ngay thì tới đúng Claude, không sang máy dự phòng
     except Loi as e:
         _dang["loi"] = f"{e.loi} {e.cach_sua or ''}".strip()
     except OSError as e:

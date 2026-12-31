@@ -2,6 +2,7 @@
 import { phien } from "./goi.js";
 import { lopMo, lopDong } from "./nac.js"; // đứng trước mọi tệp nghe đổi địa chỉ
 import { matTrung } from "./linh-vat/mat.js"; // tệp đó cũng gọi h() ở đây, chỉ lúc vẽ nên nạp vòng không sao
+import { chuaNoi, noiClaude, hopNoiClaude } from "./noi-claude.js"; // cũng vậy
 
 export function h(the, thuoc, ...con) {
   const el = document.createElement(the);
@@ -147,10 +148,11 @@ export function oNhap(nhan, o, ghi) {
 // Esc đóng một biểu mẫu mở ngay trong trang, như Esc đóng hộp thoại. Bộ gõ đang ghép chữ thì phím đó là của bộ gõ
 export const escDong = (el, dong) => el.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); dong(); } });
 
-// Báo lỗi nào cũng hỏi Zero được. Mất nối, hay Zero chưa có gì để nghĩ, thì hỏi cũng không ai trả lời nên thôi mời
-const nutHoiZero = (e, roi) => !e.mat && phien.toi?.claude?.san_sang && !phien.chung && h("button", { type: "button", class: "nut-chu nut-hoi-zero", onclick: () => { roi?.(); dispatchEvent(new CustomEvent("hoi-zero", { detail: [e.loi || String(e), e.cach_sua].filter(Boolean).join(" ") })); }, "aria-label": "Hỏi Zero cách sửa" }, bieu("hoi", 16), h("span", {}, "Hỏi Zero cách sửa"));
+// Báo lỗi nào cũng hỏi Zero được. Mất nối, hay Claude chưa nối nên Zero chưa có gì để nghĩ, thì hỏi cũng không ai trả lời nên thôi mời
+const nutHoiZero = (e, roi) => !e.mat && !chuaNoi(e.loi) && phien.toi?.claude?.san_sang && !phien.chung && h("button", { type: "button", class: "nut-chu nut-hoi-zero", onclick: () => { roi?.(); dispatchEvent(new CustomEvent("hoi-zero", { detail: [e.loi || String(e), e.cach_sua].filter(Boolean).join(" ") })); }, "aria-label": "Hỏi Zero cách sửa" }, bieu("hoi", 16), h("span", {}, "Hỏi Zero cách sửa"));
 
 export function khoiLoi(e, thuLai, nhan = "Thử lại") {
+  if (chuaNoi(e.loi) && phien.toi) return noiClaude({ xong: thuLai, thuLai });
   const o = h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"),
     h("div", { class: "bao-than" }, h("p", {}, e.loi || String(e)), (e.cach_sua || e.mat) && h("p", { class: "nho" }, e.cach_sua),
       h("div", { class: "hang" }, thuLai && nut(nhan, thuLai, { bt: "thu_lai" }), nutHoiZero(e))));
@@ -309,7 +311,7 @@ function xepKhay(lam, bo) {
   if (!itDong.matches) for (const o of con()) if (cu.has(o)) { const d = cu.get(o) - o.getBoundingClientRect().top; if (d) o.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }); }
 }
 // nutThem: [chữ, việc], cho thông báo có chỗ để mở. Lỗi ở lại tới khi đóng, thứ khác tự tắt; trang đang ẩn thì chờ người quay lại mới đếm giờ. Trả về hàm đóng.
-export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac], loi, mat, lau = nutThem ? 8000 : 5000 } = {}) {
+export function bao(chu, { hoanTac, nutThem = hoanTac ? ["Hoàn tác", hoanTac] : chuaNoi(chu) && phien.toi?.nguoi.la_chu && ["Nối với Claude", hopNoiClaude], loi, mat, lau = nutThem ? 8000 : 5000 } = {}) {
   let hen;
   const bo = () => { clearTimeout(hen); if (!o.isConnected || o.classList.contains("di")) return; xepKhay(() => o.classList.add("di"), o); boSau(o); };
   const dem = () => { clearTimeout(hen); if (loi) return; if (document.hidden) document.addEventListener("visibilitychange", dem, { once: true }); else hen = setTimeout(bo, lau); };
@@ -330,7 +332,7 @@ export function bao(chu, { hoanTac, nutThem = hoanTac && ["Hoàn tác", hoanTac]
   dem(); bo.dang = () => o.isConnected && !o.classList.contains("di");
   return bo;
 }
-export const baoLoi = (e) => bao([e.loi || String(e), e.cach_sua].filter(Boolean).join(" "), { loi: true, mat: e.mat && e });
+export const baoLoi = (e) => bao(chuaNoi(e.loi) && phien.toi?.nguoi.la_chu ? "Zero chưa nối với Claude." : [e.loi || String(e), e.cach_sua].filter(Boolean).join(" "), { loi: true, mat: e.mat && e });
 
 // ---------- tiêu đề của thẻ trình duyệt: số chưa đọc, đang cần bấm, đang ở đâu ----------
 const td = { so: 0, cho: 0, can: false, trang: "", muc: "" }; // so: chuông chưa đọc; cho: khách đang chờ người, còn nguyên khi chuông đã xem; trang: tên trang; muc: tên thứ đang mở trong trang, đổi trang thì khung tự xoá
@@ -462,6 +464,16 @@ export async function chepChu(chu, nutBam) {
 export const gonTen = (ten, dai = 40) => (ten.length <= dai ? ten : ten.slice(0, dai + 1).replace(/\s+\S*$/, "").slice(0, dai) + "...");
 
 export const thuong = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+
+// Ô tìm lọc một danh sách có sẵn trên trang: chữ nào có đủ các từ đang gõ là khớp, không cần đúng thứ tự, không cần dấu
+export const khopTim = (chu, tim) => { const c = thuong(chu); return thuong(tim).split(/\s+/).every((t) => c.includes(t)); };
+// Ẩn các dòng của ds không khớp ô tìm o. Không còn dòng nào thì nói rõ, kèm nút xoá chữ tìm: để trang trắng là người ta tưởng mất
+export function locDs(o, ds, chuCua = (x) => x.textContent) {
+  const tim = o.value.trim(); let so = 0;
+  for (const x of ds.children) so += !(x.hidden = !khopTim(chuCua(x), tim));
+  ds.khongThay?.remove();
+  if (!so && tim) ds.after(ds.khongThay = conTrong(`Không thấy “${gonTen(tim)}” ở đây.`, h("button", { type: "button", class: "nut", onclick: () => { o.value = ""; o.dispatchEvent(new Event("input", { bubbles: true })); o.focus(); } }, "Xoá chữ tìm")));
+}
 
 // Mọi chỗ trong chu có một trong các cụm tu, [đầu, cuối]. Gõ không dấu vẫn khớp; gõ có dấu mà có chỗ đúng dấu thì chỉ lấy chỗ đó. Chữ đã gộp dấu thì bỏ dấu xong vẫn dài bằng nhau nên vị trí không lệch
 export function choKhop(chu, tu) {

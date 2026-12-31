@@ -1,5 +1,5 @@
 // Người ở trong từng ứng dụng, mỗi người một mức. Danh sách nằm ở chính ứng dụng đó; một người thì mở được ngay từ thẻ gửi hay dưới câu trả lời.
-import { h, nut, bao, baoLoi, hop, thuong } from "./dom.js";
+import { h, nut, bao, baoLoi, hop, khopTim } from "./dom.js";
 import { goi, lay } from "./goi.js";
 import { anh, Anh } from "./xung-ho.js";
 
@@ -32,7 +32,7 @@ export function khoiNguoi(k) {
     if (!ds.length) return;
     const than = h("ul", { class: "nq-ds" }), oTim = h("input", { type: "search", placeholder: "Tìm tên", "aria-label": "Tìm người trong " + k.ten, oninput: () => ve() }), them = nut(`Xem cả ${ds.length} người`, () => { het = true; ve(); }, { kieu: "nut-chu" });
     let het = ds.length <= VAI;
-    const ve = () => { const tu = thuong(oTim.value.trim()), co = ds.filter((d) => thuong(d.ten + " " + d.hien).includes(tu)); than.replaceChildren(...(het || tu ? co : co.slice(0, VAI)).map((d) => dongNguoi(d, (m) => Object.assign(d, m)))); them.hidden = het || Boolean(tu); };
+    const ve = () => { const tu = oTim.value.trim(), co = ds.filter((d) => khopTim(d.ten + " " + d.hien, tu)); than.replaceChildren(...(het || tu ? co : co.slice(0, VAI)).map((d) => dongNguoi(d, (m) => Object.assign(d, m)))); them.hidden = het || Boolean(tu); };
     ve();
     goc.append(h("span", { class: "gd-nhan" }, `Riêng từng người ở ${k.ten}`), ...[ds.length > VAI && oTim, than, them].filter(Boolean));
     goc.hidden = false;
