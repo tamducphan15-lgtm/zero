@@ -125,22 +125,28 @@ def _may_nghe(cho: Path):
         tokens=str(cho / "tokens.txt"), num_threads=2, model_type="transducer")
 
 
-def ra_chu(mau) -> str:
-    """Một đoạn nói (mảng số thực, 16.000 mẫu một giây) thành chữ thường, không dấu câu."""
+def nghe_doan(mau) -> tuple[str, float]:
+    """Một đoạn nói (mảng số thực, 16.000 mẫu một giây) thành chữ thường, không dấu câu, kèm mức máy tin vào các chữ đó, 0 tới 1."""
     import numpy as np
     with _khoa:  # mỗi lúc một đoạn: hai đoạn chồng nhau chỉ giành nhau lõi máy
         may = _may_nghe(GOI["nghe"].cho)
         t = may.create_stream()
         t.accept_waveform(NHIP, np.concatenate([mau, np.zeros(NHIP // 3, "float32")]))  # thiếu quãng im ở cuối thì hay mất chữ cuối
         may.decode_stream(t)
-        return " ".join(t.result.text.lower().split())
+        diem = t.result.ys_log_probs
+        return " ".join(t.result.text.lower().split()), float(np.exp(np.mean(diem))) if len(diem) else 0.0
 
 
-def _tai_nghe(im: float = IM):
+def ra_chu(mau) -> str:
+    return nghe_doan(mau)[0]
+
+
+def _tai_nghe(im: float = IM, nhay: float = 0.5, ngan: float = 0.2):
+    """`nhay`: thấp thì tiếng nhỏ cũng tính là tiếng nói. `ngan`: câu ngắn nhất, giây."""
     import sherpa_onnx
     c = sherpa_onnx.VadModelConfig()
     c.silero_vad.model = str(GOI["nghe"].cho / "silero_vad.int8.onnx")
-    c.silero_vad.min_silence_duration, c.silero_vad.min_speech_duration, c.silero_vad.max_speech_duration = im, 0.2, 25
+    c.silero_vad.min_silence_duration, c.silero_vad.min_speech_duration, c.silero_vad.max_speech_duration, c.silero_vad.threshold = im, ngan, 25, nhay
     c.sample_rate = NHIP
     return sherpa_onnx.VoiceActivityDetector(c, buffer_size_in_seconds=90)
 
@@ -175,30 +181,8 @@ class LuongNghe:
 
 def doc_tep(duong) -> str:
     """Chữ của một tin thoại. Tin dài thì cắt ở chỗ im."""
-    import numpy as np
-    import soundfile as sf
-    try:
-        mau, nhip = sf.read(str(duong), dtype="float32", always_2d=True)
-    except sf.LibsndfileError as e:
-        raise Loi("Zero không mở được tin thoại này.", "Gửi lại giúp Zero.") from e
-    mau = mau.mean(axis=1)
-    if nhip != NHIP:
-        dich = np.arange(int(len(mau) * NHIP / nhip)) * nhip / NHIP
-        mau = np.interp(dich, np.arange(len(mau)), np.convolve(mau, np.ones(nhip // NHIP) / (nhip // NHIP), "same") if nhip > NHIP else mau).astype("float32")
-    mau = np.concatenate([np.zeros(NHIP // 2, "float32"), mau, np.zeros(NHIP // 2, "float32")])
-    vad, ra = _tai_nghe(0.5), []
-
-    def lay():
-        while not vad.empty():
-            dau, dai = vad.front.start, len(vad.front.samples)
-            ra.append(ra_chu(mau[max(0, dau - NHIP // 3):dau + dai]))  # lùi lại một chút, vì tai hay nhận ra tiếng nói hơi muộn và mất chữ đầu
-            vad.pop()
-    for i in range(0, len(mau) - 511, 512):
-        vad.accept_waveform(mau[i:i + 512])
-        lay()
-    vad.flush()
-    lay()
-    return viet_hoa(", ".join(c for c in ra if c))
+    from . import nghe_tep
+    return viet_hoa(", ".join(d.chu for d in nghe_tep.nghe(Path(duong)) if isinstance(d, nghe_tep.Doan) and d.chu))
 
 
 def viet_hoa(chu: str) -> str:

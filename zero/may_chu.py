@@ -15,10 +15,11 @@ from . import mang
 from .duong import BANH, ai, bo, can, chi_chu, duoc_vao, qua_https, quan, tu_may_nay, tuy
 from .loi import Loi
 from .nguoi import la_quan_ly
-from .mang import tro_ly
+from .mang import ghi_am, tro_ly
 
 WEB = trang_tinh.WEB
 TRAN_TEP = 50 * 1024 * 1024
+TRAN_GHI_AM = 1024 * 1024 * 1024  # một giờ họp ghi kiểu không nén đã hơn 300 MB
 
 
 _claude = {"luc": 0.0, "kq": None, "viec": None}
@@ -371,8 +372,8 @@ def dat_khoi_dong(bat: bool = can(), n: dict = Depends(chi_chu)):
 # ---------- tệp ----------
 @app.post("/api/tep")
 def gui_tep(tep: UploadFile, b: str = Depends(bo)):
-    if (tep.size or 0) > TRAN_TEP:
-        raise Loi("Tệp lớn hơn 50 MB.", "Chép thẳng tệp vào thư mục của trợ lý rồi nói tên cho Zero.", 413)
+    if (tep.size or 0) > (TRAN_GHI_AM if ghi_am.la_ghi_am(tep.filename or "") else TRAN_TEP):
+        raise Loi(f"Tệp lớn hơn {'1 GB' if ghi_am.la_ghi_am(tep.filename or '') else '50 MB'}.", "Chép thẳng tệp vào thư mục của trợ lý rồi nói tên cho Zero.", 413)
     dich = luot.cho_tep(b, tep.filename or "")
     with open(dich, "wb") as f:
         while khuc := tep.file.read(1024 * 1024):

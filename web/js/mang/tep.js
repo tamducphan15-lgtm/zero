@@ -8,6 +8,7 @@ import { ngayGio } from "../ngay-gio.js";
 import { lopMo, lopDong } from "../nac.js";
 import { layMang, veGoc, veMang, choTaiLen, daNhan, dongMat } from "../mang-viec.js";
 import { tenMuc, tenCho, tenGon } from "../ten-cho.js";
+import { laGhiAm, daNhanGhiAm } from "./ghi_am.js";
 
 Object.assign(NET, { // nét của Lucide như các hình ở dom.js
   thu_muc: "M4 20a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2Z",
@@ -78,7 +79,7 @@ function veThuMuc(goc, t, { tim = "", moi: vuaLen, mv } = {}) { // mv: đang ở
   const oTim = h("input", { type: "search", value: tim, placeholder: "Tìm trong mọi tệp", "aria-label": "Tìm trong mọi tệp, theo tên và nội dung" });
   const cTep = h("input", { type: "file", multiple: true, class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhan([...cTep.files].map((f) => ({ f, ten: f.name }))); cTep.value = ""; } });
   const cThuMuc = h("input", { type: "file", webkitdirectory: "", class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhan([...cThuMuc.files].map((f) => ({ f, ten: f.webkitRelativePath || f.name }))); cThuMuc.value = ""; } });
-  const nhan = (ds) => taiLen(ds.map(({ f, ten }) => ({ f, duong: ghep(mv ? choTaiLen(mv) : t.duong, ten) })), (n, len, thayMay) => { if (mv) { if (n) mv.duong ? bao(thayMay ? `Đã thay ${n === 1 ? "bản mới" : n + " tệp"}. Bản cũ vẫn giữ trong Các bản trước.` : `Đã thêm ${n === 1 ? "một nguồn" : n + " nguồn"} vào ${mv.ten_mang}.`) : daNhan(n); if (goc.isConnected) napLai(); return true; } if (goc.isConnected) napLai(false, new Set(len.map((d) => (t.duong ? d.slice(t.duong.length + 1) : d).split("/")[0]))); });
+  const nhan = (ds) => taiLen(ds.map(({ f, ten }) => ({ f, duong: ghep(mv ? choTaiLen(mv) : t.duong, ten) })), (n, len, thayMay) => { const am = len.filter(laGhiAm); if (am.length && am.length === n) { daNhanGhiAm(am); if (goc.isConnected) napLai(); return true; } if (mv) { if (n) mv.duong ? bao(thayMay ? `Đã thay ${n === 1 ? "bản mới" : n + " tệp"}. Bản cũ vẫn giữ trong Các bản trước.` : `Đã thêm ${n === 1 ? "một nguồn" : n + " nguồn"} vào ${mv.ten_mang}.`) : daNhan(n); if (goc.isConnected) napLai(); return true; } if (goc.isConnected) napLai(false, new Set(len.map((d) => (t.duong ? d.slice(t.duong.length + 1) : d).split("/")[0]))); });
 
   // Đang chọn vài tệp thì hàng tên cột nhường chỗ cho các việc làm được với chúng
   const veThanh = () => {

@@ -8,6 +8,7 @@ Một mảng khai được các tên sau, đều không bắt buộc:
 - NHAN: {tên công cụ: (câu người đọc, trường tham số hiện kèm)}. GHI: tập tên công cụ làm đổi thứ người dùng thấy, để biết lượt đã làm đổi gì.
 - dung_luot(l): lượt vừa dựng xong, trước khi chạy. Đổi được `l.cwd` (thư mục làm), `l.quyen`, `l.bien` (biến môi trường của Claude Code).
 - kem_cau(l): đoạn đi kèm riêng câu này, đứng trước câu hỏi. Chỗ này mới đặt thứ tìm theo câu hỏi.
+- cho_san(l): hàm async, chạy ngay trước khi gọi model: thứ câu này cần mà phải đợi, như nghe xong tệp ghi âm. Trả đoạn đi kèm câu. Ném Loi thì lượt dừng ở đó với lời ấy.
 - truoc_giao(l): hàm async, chạy khi Claude đã viết xong, trước khi soát. Sửa được `l.chu`.
 - nhac_buoc(l): đoạn kèm ngay sau kết quả một bước, model đọc trước khi đi tiếp. Thường là trống.
 - truoc_buoc(l, ten, tham_so): ngay trước khi một công cụ ghi tệp hay lệnh máy chạy, dù máy nào đang trả lời. Tên là Write, Edit, NotebookEdit, Bash, ghi_bang.
@@ -93,6 +94,10 @@ def kem_cau(l) -> str:
 
 def dung_luot(l) -> None:
     _chu("dung_luot", l)
+
+
+async def cho_san(l) -> str:
+    return "".join([await ham(l) for _, ham in gop("cho_san")])
 
 
 async def truoc_giao(l) -> None:

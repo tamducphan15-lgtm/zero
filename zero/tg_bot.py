@@ -342,7 +342,7 @@ class Bot:
     async def _cau_hoi(self, chat: str, d: dict, n: dict, nhom: list[dict]) -> None:
         """Nhiều tin liền nhau thành một câu: lời của người trước, tin chuyển tiếp sau."""
         loi_minh, chuyen, tep, che, nghe = [], [], [], [], []
-        if any("voice" in t for h in nhom for t in (h["goi"], h["goi"].get("reply_to_message") or {})) and not may_tieng.GOI["nghe"].co():
+        if any("voice" in t or "audio" in t for h in nhom for t in (h["goi"], h["goi"].get("reply_to_message") or {})) and not may_tieng.GOI["nghe"].co():
             await self.noi(chat, f"Zero cần tải bộ nghe tiếng Việt một lần, 60 MB, rồi mới nghe được tin thoại. Tin thoại được nghe ngay trên máy của {anh(n)}, không gửi đi đâu. "
                                  "Khi trả lời bằng tin thoại, Zero dùng giọng đọc của Microsoft: chữ của câu trả lời được gửi tới đó. Đổi ở Cài đặt, mục Giọng nói.",
                            [[("Tải bộ nghe, 60 MB", f"g:{nhom[0]['so']}:{nhom[-1]['so']}")]], tra_loi=_tin_nhom(chat, nhom))

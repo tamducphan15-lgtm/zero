@@ -18,7 +18,7 @@ from . import cach_ly, chu_nha, doc_trang, doc_vp, dong_co, gan_harness, ghi_chu
 from .hop_cong_cu import ANH, Hop, _cc, _chu, _gon, thay_doan
 from .loi import Loi
 from .nguoi import la_quan_ly
-from .mang import tep
+from .mang import ghi_am, tep
 
 CAM_GHI = {"claude.md", ".claude", "canh-giu", ".git", ".gitignore", ".gitattributes"}  # tên ở bất cứ tầng nào trong cong-viec. Ba tên git thì làm bản chụp bỏ sót tệp
 VAN_PHONG = {".xlsx", ".xlsm", ".xls", ".docx", ".doc", ".pptx", ".ppt", ".pdf"}
@@ -37,7 +37,7 @@ _VIEC_BANG = {"type": "array", "description": "Các việc, làm lần lượt."
         "so": {"type": "string", "description": "Dạng số của Excel: #,##0 hoặc 0.0% hoặc dd/mm/yyyy."}, "can": {"type": "string", "enum": ["trai", "giua", "phai"]}, "xuong_dong": {"type": "boolean"}}}}}}
 
 TEP = [
-    _cc("read_file", "Đọc một tệp: chữ, ảnh, Word, Excel, PowerPoint, PDF, csv. Bảng tính thì kể mọi trang, công thức, dòng trùng. Tệp dài đọc từng phần, cuối phần nói còn bao nhiêu.", ["path"], path="Đường dẫn, tính từ thư mục làm việc.",
+    _cc("read_file", "Đọc một tệp: chữ, ảnh, Word, Excel, PowerPoint, PDF, csv, ghi âm, video (chỉ nghe lời nói). Bảng tính thì kể mọi trang, công thức, dòng trùng. Tệp dài đọc từng phần, cuối phần nói còn bao nhiêu.", ["path"], path="Đường dẫn, tính từ thư mục làm việc.",
         from_line={**_SO, "description": "Đọc từ dòng này."}, page="Tên trang tính, trống thì xem tổng quát và đọc các trang đang hiện. Với PDF là số trang muốn nhìn, như 3 hay 3-6.",
         calculate={"type": "array", "items": {"type": "string"}, "description": "Công thức Excel để tính ngay trên tệp mà không ghi gì, thay cho cộng nhẩm. Ví dụ: =SUMIFS(E:E,F:F,\"Xong\"), =SUM(E2:E90)-E17. Trang csv tên là csv."}),
     _cc("list_files", "Tìm tệp theo tên.", ["pattern"], pattern="Mẫu tên như **/*.xlsx.", path="Thư mục bắt đầu, trống là thư mục làm việc."),
@@ -188,6 +188,8 @@ class HopNha(Hop):
         duoi, goc = p.suffix.lower(), kho.that(self.nha / "cong-viec")
         if duoi in ANH:
             return self._read({"file_path": p})
+        if ghi_am.la_ghi_am(p.name):
+            return ghi_am.doc(self.l, p)
         if duoi == ".pdf" and a.get("page"):
             return [k for chu, anh in doc_vp.nhin_pdf(p, str(a["page"])) for k in (_chu(chu), mt.ImageContent(type="image", data=base64.b64encode(anh).decode(), mimeType="image/jpeg"))]
         if duoi in doc_vp.BANG | doc_vp.VAN_BAN | {".pdf"}:

@@ -319,7 +319,9 @@ async def _chay(l: Luot, vao: str) -> None:
         if khoa_ht.locked():
             l.dang_cho("hang")
         async with khoa_ht:
-            l.bat_dau, l.vao_viec = time.monotonic(), True
+            l.vao_viec = True
+            vao = await mang.cho_san(l) + vao
+            l.bat_dau = time.monotonic()
             if l.goc is l:
                 if khep := _dang_khep.pop(l.hoi_thoai, None):
                     await khep  # sổ phải ghi câu trước xong rồi mới tới câu này

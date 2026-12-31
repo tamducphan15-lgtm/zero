@@ -225,11 +225,13 @@ function taoBan(d, nguoi, boNao) {
 export async function goiYDau(phien_, dien) {
   const { nguoi, claude, bo_nao } = phien_.toi, nao = bo_nao.find((b) => b.ma === phien.boNao), chung = !nguoi.la_chu && nao?.rieng && bo_nao.find((b) => !b.rieng); // lấy trước khi đợi: phiên hết giữa chừng thì phien.toi trống, đổi trợ lý thì phien.boNao đã khác
   const vien = h("ul", { class: "goi-y cho" }), choThu = h("div", { class: "ban-cho-chao" }), choChao = h("div", { class: "ban-cho-chao" }), ban = taoBan(dau, nguoi, phien.boNao);
+  const khoaCao = `zero.cao_chao.${nguoi.ma}.${phien.boNao}`, cao = +localStorage.getItem(khoaCao); // thẻ chào về sau bàn: giữ sẵn chỗ cao bằng lần trước, không thì nó đẩy bàn xuống đúng lúc sắp bấm
+  if (cao) choChao.append(h("div", {})), choChao.firstChild.style.height = cao + "px";
   Promise.all([lay("/ket-noi").catch(() => null), lay("/hoi-thoai").catch(() => null)]).then(async ([coNoi, cuoc]) => {
     const khoaChao = "zero.da_chao." + nguoi.ma, dong = () => localStorage.setItem(khoaChao, "1");
     if (cuoc?.length) dong();
     ban.cuoc(cuoc?.length !== 0);
-    const chao = !localStorage.getItem(khoaChao), the = () => theChao(nguoi, nao, dong, { chao, soCuoc: cuoc.length, chung, dien });
+    const chao = !localStorage.getItem(khoaChao), the = () => theChao(nguoi, nao, () => { dong(); localStorage.removeItem(khoaCao); }, { chao, soCuoc: cuoc.length, chung, dien });
     let nghe = window.giaoDien?.dat.nghe;
     const veMau = () => veVien(vien, coNoi, cuoc, dien, theoNghe().vien || CHUNG);
     veMau();
@@ -239,7 +241,8 @@ export async function goiYDau(phien_, dien) {
       veMau(); if (choChao.querySelector(".chao-dau")) the().then((e) => e && choChao.querySelector(".chao-dau")?.replaceWith(e));
     });
     if (coNoi?.length) moiDocThu(choThu);
-    if (cuoc && claude?.san_sang) choChao.append(...[await the(), chao && theNo(window.giaoDien?.dat.ten || "Zero")].filter(Boolean)); // sau câu mẫu: câu mẫu không phải đợi danh sách Bắt đầu
+    choChao.replaceChildren(...(cuoc && claude?.san_sang ? [await the(), chao && theNo(window.giaoDien?.dat.ten || "Zero")].filter(Boolean) : [])); // sau câu mẫu: câu mẫu không phải đợi danh sách Bắt đầu
+    if (cuoc && choChao.isConnected) localStorage.setItem(khoaCao, choChao.offsetHeight);
   });
   return [vien, claude && !claude.san_sang && (nguoi.la_chu ? noiClaude() : h("div", { class: "bao loi", role: "alert" }, bieu("canh_bao"), h("div", { class: "bao-than" }, h("p", {}, "Zero chưa trả lời được. Nhờ người quản lý máy mở Zero và nối lại Claude.")))), choChao, choThu, ban.keo, ban.el, ban.sau].filter(Boolean);
 }
