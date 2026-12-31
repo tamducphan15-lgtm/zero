@@ -72,7 +72,7 @@ def _nguon(bo_nao: str, nguoi_: str, ung: str) -> dict | None:
 
 
 def _hop(bo_nao: str, n: dict) -> list[dict]:
-    return [h for h in kho.doc(bo_nao, "SELECT * FROM ket_noi WHERE bat=1 AND trang_thai='tot' ORDER BY rowid") if ket_noi.duoc_dung(bo_nao, h, n["ma"])]
+    return [h for h in kho.doc(bo_nao, "SELECT * FROM ket_noi WHERE bat=1 AND trang_thai='tot' ORDER BY rowid") if ket_noi.duoc_dung(bo_nao, h, n)]
 
 
 @router.get("/api/doc-thu")

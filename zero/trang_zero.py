@@ -75,7 +75,7 @@ TRANG = {
         "cach": ["Chọn nơi khách hay nhắn. Dễ nhất là **Zalo Bot** hoặc **Telegram**, chừng năm phút.", "Làm theo các bước hiện ra, chép mã họ đưa và dán vào ô.", "Nhắn thử một câu từ điện thoại, xem đã về Hộp thư chưa."],
         "vi_du": "Khách nhắn Zalo, tin hiện ngay trong Zero.",
         "nut": {"Nối kênh khách": "làm từng bước, có Zero soạn sẵn câu trả lời", "Telegram": "nối Telegram, chừng 5 phút", "Zalo Bot": "nối Zalo bằng một tài khoản bot, chừng 5 phút, không mất tiền",
-                "Zalo OA": "nối trang Zalo chính thức của tiệm, cần gói trả tiền và địa chỉ web riêng", "Messenger": "nối trang Facebook của tiệm, cần địa chỉ web riêng"},
+                "Zalo cá nhân": "quét mã QR bằng một nick phụ, Zalo có thể khoá nick đó", "Zalo OA": "nối trang Zalo chính thức của tiệm, cần gói trả tiền và địa chỉ web riêng", "Messenger": "nối trang Facebook của tiệm, cần địa chỉ web riêng"},
         "nut_khi": {"Khách đợi quá bao nhiêu phút thì báo": "Zero nhắc khi khách đợi lâu", "Kiểm tra kết nối": "nằm trong ba chấm của kênh, tìm chỗ hỏng khi tin không về hay không gửi được", "Gỡ kênh": "thôi nhận tin từ kênh đó"},
     },
     "khach/so-lieu": {
@@ -174,10 +174,11 @@ TRANG = {
     },
     "tro-ly": {
         "ten": "Trợ lý này", "ta": "Trợ lý đang mở giữ gì, ai dùng được. Mỗi trợ lý có tài liệu, quy định và người dùng riêng.",
-        "cach": ["Muốn tách riêng một mảng, như kế toán, thì bấm **Tạo trợ lý**.", "Cho người khác dùng cùng thì thêm họ ở phần Ai dùng được.", "Đổi qua lại giữa các trợ lý bằng cách bấm tên trợ lý ở góc trên bên trái. Mục Lớp canh cho biết trợ lý này có đang gửi ra ngoài được không."],
+        "cach": ["Muốn tách riêng một mảng, như kế toán, thì bấm **Tạo trợ lý**.", "Cho người khác dùng cùng thì thêm họ ở phần Ai dùng được.", "Đổi trợ lý thì bấm tên trợ lý ở góc trên bên trái. Mục Lớp canh cho biết trợ lý này gửi ra ngoài được không. Không dùng nữa thì xuống cuối trang, bấm Cất trợ lý hoặc Xoá trợ lý."],
         "vi_du": "Một trợ lý cho sổ sách, một trợ lý trả lời khách.",
         "nut": {"Tạo trợ lý": "lập thêm một trợ lý riêng", "Đổi tên": "đặt tên khác", "Mở thư mục": "mở tài liệu của trợ lý này trên máy, thả tệp vào là dùng được", "Từ thư mục trên máy": "tạo từ một thư mục có sẵn"},
-        "nut_khi": {"Thêm người": "cho một người đã có tài khoản dùng trợ lý này"},
+        "nut_khi": {"Thêm người": "cho một người đã có tài khoản dùng trợ lý này", "Cất trợ lý": "ở cuối trang, ẩn trợ lý đi mà giữ nguyên mọi thứ", "Xoá trợ lý": "ở cuối trang, bỏ vào thùng rác 30 ngày. Trợ lý duy nhất thì chưa xoá được",
+                    "Lấy lại": "đưa trợ lý đã cất hay đã xoá trở lại", "Xoá hẳn": "ở Thùng rác, xoá khỏi máy ngay, không lấy lại được"},
     },
     "code": {
         "ten": "Code", "chi_chu": True, "ta": "Nhờ Zero viết và sửa phần mềm trong một thư mục. Việc hằng ngày thì dùng Trò chuyện.",

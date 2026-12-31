@@ -20,6 +20,7 @@ from . import cach_ly, kho, may, nhat_ky
 from .loi import Loi
 
 DAU, DOC_TRUOC = ".zero", "Đọc tôi trước.txt"
+RAC = "_thung-rac"  # trong thư mục Zero: tài liệu của trợ lý đã xoá hay đã cất nằm ở đây, để thư mục Zero chỉ còn trợ lý đang dùng
 AN = (DAU, ".claude", "_skill")  # thư mục, tệp của máy mà Explorer không bày ra. CLAUDE.md thì để hiện: Windows không cho ghi đè một tệp ẩn, mà bộ cài và lớp canh đều ghi nó
 CHUA_LAI = 500 * 2**20  # ổ nhận phải còn trống chừng này sau khi dời
 TIM_LAI = 5  # giây: thư mục đang mất thì chừng này mới đi tìm một lần
@@ -269,11 +270,14 @@ def dung_moi(nha: Path, goc: Path, ten: str, nguoi: str) -> None:
 
 
 # ---------- đổi tên ----------
-def doi_ten(nha: Path, ten: str, nguoi: str) -> bool:
-    """Tên trợ lý vừa đổi thì thư mục theo tên. Sai là có tệp đang mở nên chưa đổi được, để lần sau."""
+def doi_ten(nha: Path, ten: str, nguoi: str, rac: bool = False) -> bool:
+    """Thư mục theo tên trợ lý, và vào hay ra khỏi `RAC` theo `rac`. Sai là có tệp đang mở nên chưa đổi được, để lần sau."""
     if not (cu := thu_muc_that(nha)) or not con_do(nha):
         return True
-    dich = ten_trong(cu.parent, ten, nguoi, cu)
+    goc = cu.parent.parent if cu.parent.name == RAC else cu.parent
+    if rac:
+        (goc / RAC).mkdir(exist_ok=True)
+    dich = ten_trong(goc / RAC if rac else goc, ten, nguoi, cu)
     if str(dich) == str(cu):
         return True
     with _khoa[nha.name]:
@@ -283,10 +287,26 @@ def doi_ten(nha: Path, ten: str, nguoi: str) -> bool:
             _nhan(nha, dich, _doc(nha))  # tắt máy ngay trước dòng này thì lần sau `theo` nhận ra nhờ số hiệu
             cach_ly.bo(cu)
         except OSError:
+            don_rac(dich)
             return False
         finally:
             _dang_doi.discard(nha.name)
+    don_rac(cu)
     return True
+
+
+def don_rac(cu: Path) -> None:
+    """Thư mục cuối cùng vừa rời `RAC` thì bỏ luôn `RAC`."""
+    if cu.parent.name == RAC:
+        with suppress(OSError):
+            cu.parent.rmdir()
+
+
+def tep_dang_mo(goc: Path) -> str:
+    """Tên tệp mà chương trình khác đang giữ, trống là không thấy tệp nào."""
+    with suppress(OSError):
+        return next((Path(t).name for t, e, loai in _di(goc) if loai == "tep" and may.dang_bi_giu(Path(e.path))), "")
+    return ""
 
 
 # ---------- dời ----------
@@ -487,10 +507,3 @@ def dung_lai(nha: Path, goc: Path, ten: str, nguoi: str) -> None:
         _danh_dau(cho, nha.name)
         _nhan(nha, cho, {})
 
-
-def bo_han(cho: Path, nha: str) -> None:
-    """Trợ lý hết hạn ở thùng rác: xoá thư mục người dùng thấy, chỉ khi nó còn mang đúng dấu."""
-    if ma_o(cho) == nha:
-        xoa_cay(cho)
-        if cho.is_dir():
-            nhat_ky.ghi("", "Chưa xoá hết thư mục trợ lý", f"{cho}: còn tệp đang mở", loi=True)

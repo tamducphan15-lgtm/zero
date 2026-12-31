@@ -662,22 +662,38 @@ async function veKenh(than, mo) {
 }
 
 function khoiQr(lai, dong) {
-  const el = h("div", { class: "khoi" }), dongY = h("input", { type: "checkbox" }); let hen;
+  const el = h("div", { class: "khoi" }), dongY = h("input", { type: "checkbox" }); let hen, lan = 0;
+  const dung = () => { lan++; clearTimeout(hen); };
+  const boMa = () => { dung(); goi("DELETE", D + "/zalo/qr").catch(() => {}); if (dong) dong(); else el.replaceChildren(...dau); };
   const mo = bam(async () => {
     if (!dongY.checked) return bao("Tích vào ô đã đọc rủi ro trước.");
+    dung(); const nay = lan;
     await goi("POST", D + "/zalo/qr");
+    const nutThoi = nut("Thôi", boMa), con = h("p", { class: "nho" }); let ma = "";
+    const hongAnh = () => { dung(); const loi = khoiLoi({ loi: "Có mã rồi nhưng trang không vẽ được ảnh mã.", cach_sua: "Lấy mã mới, hoặc mở mã ở cửa sổ khác rồi quét ở đó." }, mo, "Lấy mã mới");
+      loi.querySelector(".hang").append(h("a", { class: "nut", href: `/api/khach/zalo/qr.png?bo_nao=${encodeURIComponent(phien.boNao)}`, target: "_blank", rel: "noopener" }, "Mở mã ở cửa sổ khác")); el.replaceChildren(loi, h("div", {}, nutThoi)); };
+    // Khung vuông có sẵn chỗ, câu bảo quét chỉ hiện khi ảnh đã vẽ xong
+    const veMa = (src) => {
+      const chu = h("p", { role: "status" }, h("span", { class: "xoay" }), "Đang vẽ mã"), anh = h("img", { alt: "Mã QR đăng nhập Zalo", src, onerror: hongAnh, onload: () => { if (!anh.naturalWidth) return hongAnh(); chu.replaceChildren("Mở Zalo trên điện thoại bằng nick phụ, quét mã này."); con.scrollIntoView({ block: "nearest" }); } });
+      el.replaceChildren(h("div", { class: "kh-qr" }, anh), chu, con, h("div", {}, nutThoi));
+    };
+    el.replaceChildren(h("p", { role: "status" }, h("span", { class: "xoay" }), "Đang mở chương trình nối Zalo, lần đầu có thể mất vài phút."), h("div", {}, nutThoi));
     const nhin = async () => {
       if (!el.isConnected) return goi("DELETE", D + "/zalo/qr").catch(() => {});
       const x = await lay(D + "/zalo/qr").catch(() => null);
+      if (nay !== lan) return;
       if (x?.trang_thai === "xong") { bao("Đã nối Zalo."); return lai({ ma: x.kenh }); }
       if (x?.trang_thai === "loi") return el.replaceChildren(khoiLoi({ loi: x.loi }, mo, "Lấy mã mới"));
-      el.replaceChildren(x?.qr ? h("img", { class: "kh-qr", src: x.qr, alt: "Mã QR đăng nhập Zalo" }) : h("p", {}, h("span", { class: "xoay" }), "Đang mở chương trình nối Zalo, lần đầu có thể mất một hai phút."), x?.qr && h("p", {}, "Mở Zalo trên điện thoại bằng nick phụ, quét mã này."), h("div", {}, nut("Thôi", () => { clearTimeout(hen); goi("DELETE", D + "/zalo/qr").catch(() => {}); if (dong) dong(); else el.replaceChildren(...dau); })));
+      if (x?.qr && x.qr !== ma) veMa(ma = x.qr);
+      if (nay !== lan) return;
+      if (x?.qr) con.textContent = `Mã còn dùng được ${x.con} giây.`;
       hen = setTimeout(nhin, 1500);
     };
     await nhin();
   });
   el.append(h("label", { class: "o-chon" }, dongY, "Tôi đã đọc và chấp nhận nick này có thể bị khoá"), h("div", { class: "hang" }, nut("Hiện mã QR", mo, { kieu: "nut-xac-nhan" }), dong && nut("Thôi", dong)));
   const dau = [...el.childNodes];
+  lay(D + "/zalo/may").then((x) => x.loi && !lan && el.prepend(khoiLoi(x)), () => {}); // thiếu Node.js thì biết trước khi bấm
   return el;
 }
 

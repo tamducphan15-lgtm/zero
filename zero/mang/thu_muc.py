@@ -317,30 +317,57 @@ def giu(bo_nao: str) -> None:
 
 
 def bo_han(bo_nao: str) -> None:
-    """Trợ lý đã quá hạn ở thùng rác: xoá thư mục, bản dự phòng và vùng cách ly của nó."""
-    p = _duong(bo_nao)
-    if not _dong(bo_nao) and not p.is_dir():
-        return
-    that = cho_de.thu_muc_that(p)
-    cach_ly.bo(that or p / "cong-viec")
-    (kho.goc / "tam").mkdir(exist_ok=True)
-    for x in (p, kho.goc / "du-phong" / p.name):
-        if x.is_dir():
-            kho.doi_cho(x, rac := kho.goc / "tam" / f"xoa-{kho.ma_moi()}", cho=3)
-            cho_de.xoa_cay(rac)
-    kho.quen_viec_that()
+    """Xoá hẳn mọi thứ của trợ lý này trên máy. Dời hết ra một bên rồi mới xoá: có tệp đang mở thì đưa về như cũ và nói tệp nào, không để trợ lý mất một nửa.
+    Thư mục người dùng thấy chỉ bị xoá khi còn mang đúng dấu của trợ lý này."""
+    (tam := kho.goc / "tam").mkdir(exist_ok=True)
+    cac, that = [], None
+    if _dong(bo_nao) or _duong(bo_nao).is_dir():  # tạo hỏng giữa chừng thì có thư mục mà chưa có dòng trong sổ
+        p = _duong(bo_nao)
+        that = cho_de.thu_muc_that(p)
+        cach_ly.bo(that or p / "cong-viec")
+        if that and cho_de.ma_o(that) == p.name:
+            cac.append((that, that.with_name(f".dang-xoa-{p.name}")))  # cùng ổ thì đổi tên là xong
+        cac += [(x, tam / f"xoa-{kho.ma_moi()}") for x in (p, kho.goc / "du-phong" / p.name)]
+    da = []
+    try:
+        for x, den in cac:
+            if x.is_dir():
+                kho.doi_cho(x, den, cho=3)
+                da.append((x, den))
+        kho.bo_han(bo_nao, so := tam / f"bo-{bo_nao}")
+    except OSError:
+        for x, den in reversed(da):
+            kho.doi_cho(den, x, cho=5)
+        ten = next((t for x, _ in cac if x.is_dir() and (t := cho_de.tep_dang_mo(x))), "")
+        raise Loi(f"{ten or 'Có tệp của trợ lý này'} đang mở ở chương trình khác nên chưa xoá được.", "Đóng Word, Excel và cửa sổ đang mở thư mục đó rồi bấm lại. Chưa có gì bị xoá.", 409) from None
+    finally:
+        kho.quen_viec_that()
+    for den in (*(d for _, d in da), so):
+        cho_de.xoa_cay(den)
     if that:
-        cho_de.bo_han(that, p.name)
+        cho_de.don_rac(that)
     kho.ghi("", "DELETE FROM tl_nha WHERE bo_nao=?", bo_nao)
 
 
 def theo_ten(bo_nao: str) -> None:
-    """Trợ lý vừa đổi tên thì thư mục đổi theo. Đang có lượt chạy hay tệp đang mở thì để đó, `chay_nen` thử lại."""
+    """Trợ lý vừa đổi tên hay vừa ra khỏi thùng rác thì thư mục đổi theo. Đang có lượt chạy hay tệp đang mở thì để đó, `chay_nen` thử lại."""
     from .. import luot  # nó cần tệp này
-    if any(l.bo_nao == bo_nao for l in list(luot.dang_chay.values())) or not (b := kho.mot("", "SELECT ten FROM bo_nao WHERE ma=?", bo_nao)):
+    if any(l.bo_nao == bo_nao for l in list(luot.dang_chay.values())) or not (b := kho.mot("", "SELECT ten FROM bo_nao WHERE ma=? AND xoa_luc=''", bo_nao)):
         return
     if cho_de.doi_ten(_duong(bo_nao), b["ten"], ten_nguoi(bo_nao)):
         kho.ghi("", "UPDATE tl_nha SET doi_ten=0 WHERE bo_nao=?", bo_nao)
+
+
+def vao_rac(bo_nao: str) -> None:
+    """Thư mục người dùng thấy theo trợ lý vào `cho_de.RAC`. Có tệp đang mở thì ném lỗi, thư mục còn ở chỗ cũ."""
+    if not _dong(bo_nao) or cho_de.doi_ten(p := _duong(bo_nao), kho.mot("", "SELECT ten FROM bo_nao WHERE ma=?", bo_nao)["ten"], ten_nguoi(bo_nao), rac=True):
+        return
+    raise Loi(f"{cho_de.tep_dang_mo(cho_de.thu_muc_that(p)) or 'Có tệp của trợ lý này'} đang mở ở chương trình khác nên chưa làm được.", "Đóng Word, Excel và cửa sổ đang mở thư mục đó rồi bấm lại. Trợ lý vẫn như cũ.", 409)
+
+
+def ra_rac(bo_nao: str) -> None:
+    kho.ghi("", "UPDATE tl_nha SET doi_ten=1 WHERE bo_nao=?", bo_nao)
+    theo_ten(bo_nao)
 
 
 def _noi_lai(bo_nao: str) -> None:

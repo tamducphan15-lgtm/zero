@@ -1,5 +1,5 @@
-// Trang của trợ lý đang mở: có gì, ai dùng được, ứng dụng nào, đổi tên, hình, xoá. Cuối trang là phần chung của máy: trợ lý khác, thùng rác, nhập vào.
-import { h, bieu, nut, hop, hoiXoa, bieuMau, oNhap, bao, baoLoi, khoiLoi } from "../dom.js";
+// Trang của trợ lý đang mở: có gì, ai dùng được, ứng dụng nào, đổi tên, hình. Rồi phần chung của máy: thêm trợ lý, trợ lý khác, đã cất, thùng rác. Cuối trang là cất hay xoá trợ lý đang mở.
+import { h, bieu, nut, hop, hoiXoa, bieuMau, oNhap, bao, baoLoi, khoiLoi, thuong } from "../dom.js";
 import { goi, lay, phien } from "../goi.js";
 import { anh, Anh } from "../xung-ho.js";
 import { matTroLy } from "../doi-tro-ly.js";
@@ -12,6 +12,31 @@ import { dongCanh } from "../lop-canh.js";
 const ngay = (l) => new Date(l).toLocaleDateString("vi-VN"), ke = (ds) => (ds.length < 2 ? ds.join("") : `${ds.slice(0, -1).join(", ")} và ${ds.at(-1)}`);
 const phan = (ten, ...than) => h("section", { class: "khoi tl-phan", "aria-label": ten }, h("h2", {}, ten), than);
 const so = (n) => n.toLocaleString("vi-VN");
+// Thứ tự chạy của một trợ lý (`dang_bat`): [gọi là gì, chuyện gì xảy ra khi bỏ nó đi]
+const TU_CHAY = { viec: ["việc đặt giờ", "thôi chạy"], su_kien: ["việc chạy theo sự kiện", "thôi chạy"], kenh: ["kênh khách", "thôi nhận và trả lời tin"], telegram: ["bot Telegram", "thôi trả lời"], lien_ket: ["liên kết chia sẻ", "không mở được nữa"] };
+const keBat = (bat) => Object.entries(bat).map(([k, n]) => `${so(n)} ${TU_CHAY[k][0]}`);
+
+// Lấy lại một trợ lý. Lúc bỏ đi nó đang có thứ tự chạy thì hỏi trước khi bật lại
+function hoiLayLai(x, lai) {
+  const lay_ = async (bat_lai) => { try { await goi("POST", `/tro-ly/${x.ma}/lay-lai`, { bat_lai }); await phien.napTroLy(); bao(`Đã lấy lại ${x.ten}.`, { nutThem: ["Mở", () => phien.doiNao(x.ma)] }); await lai(); } catch (e) { baoLoi(e); } };
+  const ds = keBat(x.dang_bat);
+  if (!ds.length) return lay_(false);
+  const d = hop(`Lấy lại ${x.ten}`, h("p", {}, `Trước đây ${x.ten} có ${ke(ds)} đang bật. Bật lại luôn không?`), h("p", { class: "nho" }, "Để tắt thì tài liệu và trò chuyện vẫn về đủ. Cần cái nào, bật cái đó ở trang của nó."),
+    h("div", { class: "hang cuoi" }, nut("Cứ để tắt", async () => { d.close(); await lay_(false); }), nut("Bật lại luôn", async () => { d.close(); await lay_(true); }, { kieu: "nut-xac-nhan" })));
+}
+
+// Xoá phải gõ lại tên. Không cần gõ dấu
+function hopGoTen(tieuDe, ten, than, nhanNut, lam) {
+  const o = h("input", { type: "text", required: true, autocomplete: "off" });
+  const f = bieuMau([...than, oNhap(`Gõ lại tên ${ten}`, o)], nhanNut, async () => {
+    if (thuong(o.value.trim()) !== thuong(ten.trim())) throw { loi: "Tên chưa khớp.", cach_sua: `Gõ đúng ${ten}.` };
+    await lam(); d.close();
+  }, nut("Giữ lại", () => d.close()));
+  f.querySelector("[type=submit]").className = "nut nut-nguy";
+  const d = hop(tieuDe, f); o.focus();
+}
+const hoiXoaHan = (x, lai) => hopGoTen(`Xoá hẳn ${x.ten}?`, x.ten, [h("p", {}, `Tài liệu, trò chuyện và mọi thứ của trợ lý này mất khỏi máy, không lấy lại được. Thư mục cũ mà ${anh()} từng chép vào đây thì còn nguyên.`), h("p", { class: "nho" }, "Bản sao lưu làm trước hôm nay vẫn còn giữ dữ liệu này, tới khi bản đó tự hết hạn.")], "Xoá hẳn",
+  async () => { await goi("DELETE", `/tro-ly/${x.ma}/han`); bao(`Đã xoá hẳn ${x.ten}.`); await lai(); });
 
 async function ve(goc) {
   const lai = async () => { try { goc.replaceChildren(...veTrang(await lay("/tro-ly/" + phien.boNao), await lay("/tro-ly"), lai)); } catch (e) { goc.replaceChildren(khoiLoi(e, lai)); } };
@@ -43,7 +68,15 @@ function veTrang(b, may, lai) {
   const bot = (n) => hoiXoa(`Bỏ ${n.ten} khỏi ${b.ten}?`, `${n.ten} hết thấy mọi thứ ở đây ngay. Việc theo lịch của ${n.ten} ở đây cũng dừng.`, "Bỏ", lam(() => goi("POST", `/tro-ly/${b.ma}/nguoi`, { nguoi: n.ma, vao: false })));
 
   const cua = phien.toi.bo_nao, dungDau = cua[0].ma === b.ma;
-  const xoa = () => hoiXoa(`Xoá ${b.ten}?`, `Vào thùng rác 30 ngày, lấy lại được ở cuối trang này. Việc theo lịch và bot Telegram của nó ngừng ngay.${b.nguoi.length > 1 ? ` ${ke(b.nguoi.filter((n) => n.ma !== toi.ma).map((n) => n.ten))} cũng hết vào được.` : ""}`, "Xoá", async () => { await goi("DELETE", "/tro-ly/" + b.ma); await phien.napTroLy(); bao(`Đã bỏ ${b.ten} vào thùng rác.`, { hoanTac: async () => { try { await goi("POST", `/tro-ly/${b.ma}/lay-lai`); await phien.napTroLy(); } catch (e) { baoLoi(e); } } }); });
+  const boDi = async (cat) => { await goi("DELETE", `/tro-ly/${b.ma}${cat ? "?cat=true" : ""}`); await phien.napTroLy(); bao(cat ? `Đã cất ${b.ten}.` : `Đã bỏ ${b.ten} vào thùng rác.`, { hoanTac: async () => { await goi("POST", `/tro-ly/${b.ma}/lay-lai`, { bat_lai: true }); await phien.napTroLy(); } }); };
+  const dungChung = b.nguoi.filter((n) => n.ma !== toi.ma).map((n) => n.ten);
+  const seNgung = () => { const ds = [...Object.entries(b.dang_bat).map(([k, n]) => `${so(n)} ${TU_CHAY[k][0]} ${TU_CHAY[k][1]}.`), dungChung.length && `${ke(dungChung)} hết vào được, và được báo.`].filter(Boolean); return ds.length > 0 && h("ul", { class: "tl-mat" }, ds.map((x) => h("li", {}, x))); };
+  const xoa = () => hopGoTen(`Xoá ${b.ten}?`, b.ten, [h("p", {}, `${ke([`${so(b.so_tep)} tài liệu`, `${so(b.cuoc)} cuộc trò chuyện`])} vào thùng rác. Lấy lại được trong 30 ngày, sau đó mất hẳn.`), seNgung()].filter(Boolean), "Xoá trợ lý", () => boDi(false));
+  const cat = () => { const d = hop(`Cất ${b.ten}?`, h("p", {}, "Trợ lý này ẩn khỏi danh sách và ngừng làm việc. Tài liệu, trò chuyện giữ nguyên, để bao lâu cũng được."), seNgung() || "", h("div", { class: "hang cuoi" }, nut("Thôi", () => d.close()), nut("Cất trợ lý", async () => { try { await boDi(true); } catch (e) { baoLoi(e); } d.close(); }, { kieu: "nut-xac-nhan" }))); };
+  const phanBo = () => b.quan && phan("Không dùng trợ lý này nữa", ...(b.ket.length ? [h("p", {}, b.ket.includes(toi.ten) ? `Đây là trợ lý duy nhất của ${anh()} nên chưa cất hay xoá được. Tạo một trợ lý khác trước.` : `${ke(b.ket)} chỉ có trợ lý này nên chưa cất hay xoá được. Cho ${b.ket.length > 1 ? "họ" : b.ket[0]} vào một trợ lý khác trước.`)] : [
+    h("p", {}, "Cất là ẩn đi, giữ nguyên mọi thứ. Xoá là vào thùng rác 30 ngày rồi mất hẳn."), h("div", { class: "hang" }, nut("Cất trợ lý", cat, { bt: "cat" }), nut("Xoá trợ lý", xoa, { bt: "xoa", kieu: "nut-nguy" }))]));
+  const dongBo = (x) => h("li", {}, h("div", {}, h("strong", {}, x.ten), h("p", { class: "nho" }, x.cat ? "Đang ngừng, giữ nguyên mọi thứ" : `Bỏ hẳn ngày ${ngay(x.bo_han)}`)), h("div", { class: "hang" }, nut("Lấy lại", () => hoiLayLai(x, lai), { "aria-label": `Lấy lại ${x.ten}` }), !x.cat && nut("Xoá hẳn", () => hoiXoaHan(x, lai), { kieu: "nut-chu", "aria-label": `Xoá hẳn ${x.ten}` })));
+  const daCat = may.rac.filter((x) => x.cat), rac = may.rac.filter((x) => !x.cat);
 
   const khac = may.ds.filter((x) => !x.cua_toi), chonZip = h("input", { type: "file", accept: ".zip", class: "an-mat", tabindex: "-1", "aria-hidden": "true", onchange: () => { nhapZip(chonZip.files[0]); chonZip.value = ""; } });
   const moiVao = async (r, ten) => { await phien.napTroLy(); bao(`Đã có trợ lý ${ten}.`, { nutThem: ["Mở", () => phien.doiNao(r.ma)], lau: 9000 }); await lai(); };
@@ -65,12 +98,14 @@ function veTrang(b, may, lai) {
     phan("Lớp canh", dongCanh(b.ma)),
     phan("Không thấy gì", h("p", {}, `${b.ten} không đọc được tài liệu, trò chuyện, ứng dụng hay sổ gửi của trợ lý khác.`)),
     h("div", { class: "hang tl-cuoi" }, !dungDau && nut("Mở đầu tiên khi đăng nhập", lam(() => goi("POST", "/tro-ly/thu-tu", { ds: [b.ma, ...cua.map((x) => x.ma).filter((m) => m !== b.ma)] }))),
-      b.xuat && h("a", { class: "nut", href: `/api/tro-ly/${b.ma}/xuat`, download: "", onclick: () => bao("Đang đóng gói, trình duyệt sẽ tải về. Tệp không kèm khoá, mật khẩu, kết nối Telegram.") }, bieu("tai_ve"), "Xuất ra tệp zip"), b.quan && nut("Xoá", xoa, { bt: "xoa", kieu: "nut-nguy" })),
+      b.xuat && h("a", { class: "nut", href: `/api/tro-ly/${b.ma}/xuat`, download: "", onclick: () => bao("Đang đóng gói, trình duyệt sẽ tải về. Tệp không kèm khoá, mật khẩu, kết nối Telegram.") }, bieu("tai_ve"), "Xuất ra tệp zip")),
     khac.length > 0 && phan("Trợ lý khác trên máy này", h("p", { class: "nho" }, `${Anh()} không ở trong các trợ lý này nên chỉ thấy tên và ai dùng.`), h("ul", { class: "ds-nguoi" }, khac.map((x) => h("li", {}, h("div", {}, h("strong", {}, x.ten), h("p", { class: "nho" }, ke(x.nguoi.map((n) => n.ten)) || "Chưa có ai")),
       x.nguoi.length ? nut("Xoá", () => hoiXoa(`Xoá ${x.ten}?`, `Vào thùng rác 30 ngày. ${ke(x.nguoi.map((n) => n.ten))} hết vào được ngay.`, "Xoá", lam(() => goi("DELETE", "/tro-ly/" + x.ma))), { kieu: "nut-chu", "aria-label": `Xoá ${x.ten}` }) : nut("Nhận về", lam(() => goi("POST", `/tro-ly/${x.ma}/nguoi`, { nguoi: toi.ma, vao: true }))))))),
-    may.rac.length > 0 && phan("Thùng rác", h("ul", { class: "ds-nguoi" }, may.rac.map((x) => h("li", {}, h("div", {}, h("strong", {}, x.ten), h("p", { class: "nho" }, `Bỏ hẳn ngày ${ngay(x.bo_han)}`)), nut("Lấy lại", lam(() => goi("POST", `/tro-ly/${x.ma}/lay-lai`)), { "aria-label": `Lấy lại ${x.ten}` }))))),
+    daCat.length > 0 && phan("Đã cất", h("ul", { class: "ds-nguoi" }, daCat.map(dongBo))),
+    rac.length > 0 && phan("Thùng rác", h("ul", { class: "ds-nguoi" }, rac.map(dongBo))),
     phan("Thêm trợ lý", h("div", { class: "hang" }, nut("Tạo trợ lý", taoTroLy, { bt: "them" }), laChu && [nut("Từ thư mục trên máy", () => chonThuMuc("Tạo từ thư mục", "Dùng thư mục này", async (duong) => moiVao(await goi("POST", "/tro-ly", { thu_muc: duong }), duong.split(/[\\/]/).filter(Boolean).pop())), { bt: "thu_muc" }), nut("Từ tệp zip", () => chonZip.click(), { bt: "nhap_vao" }), chonZip]),
-      laChu && h("p", { class: "nho" }, "Từ thư mục thì Zero chép một bản, thư mục gốc để nguyên. Tệp zip là trợ lý đã xuất ra trước đây."))].filter(Boolean);
+      laChu && h("p", { class: "nho" }, "Từ thư mục thì Zero chép một bản, thư mục gốc để nguyên. Tệp zip là trợ lý đã xuất ra trước đây.")),
+    phanBo()].filter(Boolean);
 }
 
-export const trang = [{ ma: "tro-ly", bt: "tai_khoan", tu: "trợ lý bộ não thêm người dùng chung đổi tên xoá thùng rác xuất nhập zip", ve }];
+export const trang = [{ ma: "tro-ly", bt: "tai_khoan", tu: "trợ lý bộ não thêm người dùng chung đổi tên cất xoá trợ lý thùng rác khôi phục xuất nhập zip", ve }];

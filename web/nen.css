@@ -365,7 +365,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="
 .o-mat-khau input { padding-right: 64px !important; }
 .nut-mat { position: absolute; right: 3px; top: 3px; bottom: 3px; min-width: 54px; background: none; border: 0; border-radius: var(--radius-6); color: var(--text2); font-size: var(--fs-14); font-weight: var(--fw-600); }
 .khoi { display: flex; flex-direction: column; gap: var(--space-12); }
-.khoi > :empty:not(progress) { display: none; }
+.khoi > :is(div, p, ul, ol, dl, section, form, span):empty { display: none; } /* kể tên từng thẻ: img, input, video, canvas lúc nào cũng :empty, giấu theo :empty trơn là mất ảnh mã QR */
 .hang { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
 .hang.cuoi { justify-content: flex-end; }
 .hang .day { margin-left: auto; }

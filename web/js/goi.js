@@ -39,6 +39,7 @@ export function matNoi(them) {
   return loiMat(them);
 }
 
+let dangXemLai = false;
 async function gui(phuong, duong, than, tinHieu) {
   const dau = {};
   if (phien.boNao) dau["X-Bo-Nao"] = phien.boNao;
@@ -55,6 +56,7 @@ async function gui(phuong, duong, than, tinHieu) {
   const l = await tra.json().catch(() => ({}));
   if (!l.loi && tra.status > 501) throw matNoi(); // đường từ xa trả lời thay vì Zero đang tắt
   if (tra.status === 401 && phien.toi) phien.hetPhien();
+  if (tra.status === 403 && phien.napTroLy && !dangXemLai) { dangXemLai = true; phien.napTroLy().catch(() => {}).finally(() => { dangXemLai = false; }); } // trợ lý đang mở vừa bị xoá ở cửa sổ khác thì sang trợ lý còn lại
   throw Object.assign(new LoiGoi(l.loi || "Zero gặp lỗi khi làm việc này.", l.cach_sua || (l.loi ? null : "Thử lại. Nếu vẫn lỗi, tắt Zero rồi mở lại."), tra.status), { du: l });
 }
 

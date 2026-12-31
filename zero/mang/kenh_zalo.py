@@ -3,14 +3,17 @@
 Chương trình là gói Node `javis-zalo` ghim đúng một bản (dựng trên thư viện zca-js). `login --json` in mã QR, `mcp start` giữ nick đang đăng nhập và mở các việc đọc, gửi tin qua MCP.
 Mỗi nick một thư mục phiên riêng trong thư mục dữ liệu. Chỉ chạy khi người bấm nối, và chỉ một kết nối cho một nick: nick đang mở ở chương trình khác cùng kiểu thì hai bên đá nhau."""
 import asyncio
+import base64
+import binascii
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 import time
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from mcp import ClientSession, StdioServerParameters, stdio_client
 
 from .. import dong_co, kenh, kho, khoa, may as he_may, nhat_ky
@@ -19,8 +22,11 @@ from ..kenh import Den, Kenh, Noi
 from ..loi import Loi
 
 GOI = "https://git.javisos.com/javis-zalo/archive/v1.16.0.tar.gz"
-NHIP, HAN_QR = 2.0, 180
-_dang_nhap: dict[str, dict] = {}  # trợ lý: lần quét mã đang chạy {trang_thai, qr, loi, nha, viec}
+NHIP = 2.0
+HAN_MO, HAN_QR = 600, 100  # giây: tải và mở chương trình lần đầu, rồi một mã sống được bao lâu (thư viện zca-js tự huỷ mã đúng chừng này)
+NODE = 20
+CAI_NODE = f"Tải Node.js bản {NODE} trở lên ở nodejs.org, cài xong thì tắt Zero rồi mở lại."
+_dang_nhap: dict[str, dict] = {}  # trợ lý: lần quét mã đang chạy {trang_thai, qr, het, loi, nha, viec}
 _song: dict[str, ClientSession] = {}  # kênh: phiên đang mở, để gửi tin đi cùng đường với chỗ nghe
 
 
@@ -30,7 +36,13 @@ def _lenh() -> list[str]:
     node, npx = shutil.which("node"), shutil.which("npx")
     cli = node and os.path.join(os.path.dirname(node), "node_modules", "npm", "bin", "npx-cli.js")
     if not npx or not cli or not os.path.isfile(cli):
-        raise Loi("Máy này chưa có Node.js nên chưa nối được Zalo cá nhân.", "Cài Node.js bản 20 trở lên ở nodejs.org rồi thử lại.")
+        raise Loi("Máy này chưa có Node.js nên chưa nối được Zalo cá nhân.", CAI_NODE)
+    try:
+        ban = subprocess.run([node, "--version"], capture_output=True, text=True, timeout=20, creationflags=he_may.AN).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        ban = ""
+    if not (so := re.match(r"v(\d+)", ban)) or int(so[1]) < NODE:
+        raise Loi(f"Node.js trên máy này là bản {ban.lstrip('v') or 'không đọc được'}, cũ quá để nối Zalo cá nhân.", CAI_NODE)
     return [node, cli, "-y", "--prefer-offline", GOI]
 
 
@@ -41,7 +53,7 @@ def _bien(nha: str) -> dict:
 class Zalo(Kenh):
     ma, ten, tran, hinh, de, phut, can = "zalo", "Zalo cá nhân", 1900, "zalo", "Dễ", 5, ["nick phụ, vì Zalo có thể khoá"]
     rui_ro = "Zalo không cho phép cách nối này. Nick có thể bị hạn chế hoặc khoá bất cứ lúc nào, và không ai lấy lại giúp được. Chỉ nên dùng nick phụ của tiệm, đừng dùng nick chính của mình. Muốn chắc chắn thì dùng Zalo OA hoặc Zalo Bot."
-    cac_buoc = ["Lần đầu, máy tải một chương trình riêng từ mạng về để nói chuyện với Zalo. Chương trình này do người ngoài viết, không phải của Zalo.", "Mở Zalo trên điện thoại bằng nick phụ, quét mã hiện ra ở đây trong ba phút.", "Nick đang nối ở chương trình khác kiểu này thì gỡ bên kia trước, vì mỗi nick chỉ giữ được một kết nối."]
+    cac_buoc = ["Lần đầu, máy tải một chương trình riêng từ mạng về để nói chuyện với Zalo. Chương trình này do người ngoài viết, không phải của Zalo.", "Mở Zalo trên điện thoại bằng nick phụ, quét mã hiện ra ở đây. Mỗi mã dùng được chừng một phút rưỡi, hết thì bấm lấy mã mới.", "Nick đang nối ở chương trình khác kiểu này thì gỡ bên kia trước, vì mỗi nick chỉ giữ được một kết nối."]
     qr = True
 
     async def kiem(self, bi_mat: dict) -> dict:
@@ -140,7 +152,7 @@ async def _quet(b: str, x: dict) -> None:
     cay = dong_co.CayTienTrinh(p.pid)
     loi = asyncio.create_task(p.stderr.read())
     try:
-        async with asyncio.timeout(HAN_QR):
+        async with asyncio.timeout(HAN_MO) as han:
             async for dong in p.stdout:
                 try:
                     d = json.loads(dong)
@@ -148,8 +160,11 @@ async def _quet(b: str, x: dict) -> None:
                     continue
                 sk = str(d.get("event") or "").lower() if isinstance(d, dict) else ""
                 if sk == "qr" and str(d.get("dataUrl") or d.get("image") or "").startswith("data:image"):
-                    x |= {"qr": d.get("dataUrl") or d["image"], "trang_thai": "quet"}
+                    x |= {"qr": d.get("dataUrl") or d["image"], "trang_thai": "quet", "het": time.time() + HAN_QR}
+                    han.reschedule(asyncio.get_running_loop().time() + HAN_QR + 5)  # chương trình tự báo hết hạn trước, đây chỉ là chốt sau cùng
                 elif sk in ("error", "failed", "login_error"):
+                    if re.match(r"Cannot get (scan|confirm) result", str(d.get("message"))):
+                        raise TimeoutError
                     raise Loi(str(d.get("message") or "Zalo không cho đăng nhập."))
                 elif sk in ("login", "login_success", "success", "logged_in", "ready", "authenticated"):
                     ma, ten = str(d.get("ownId") or d.get("own_id") or ""), str(d.get("name") or d.get("displayName") or "")
@@ -159,7 +174,7 @@ async def _quet(b: str, x: dict) -> None:
                     return
         raise Loi("Chương trình nối Zalo tắt trước khi đăng nhập xong. " + (await loi).decode("utf-8", "replace").strip()[-200:])
     except TimeoutError:
-        x |= {"trang_thai": "loi", "loi": "Mã QR đã hết hạn.", "qr": ""}
+        x |= {"trang_thai": "loi", "loi": "Mã QR đã hết hạn." if x["qr"] else "Đợi mãi mà chương trình nối Zalo chưa mở được. Xem lại mạng rồi thử lại.", "qr": ""}
     except Loi as e:
         x |= {"trang_thai": "loi", "loi": e.loi, "qr": ""}
     finally:
@@ -184,22 +199,44 @@ KENH = Zalo()
 router = APIRouter(prefix="/api/khach/zalo", dependencies=[Depends(quan)])
 
 
+@router.get("/may")
+def _xem_may():
+    """Máy này còn thiếu gì để nối, hỏi ngay khi mở trang nối. `loi` trống là đủ."""
+    try:
+        _lenh()
+    except Loi as e:
+        return {"loi": e.loi, "cach_sua": e.cach_sua}
+    return {"loi": ""}
+
+
 @router.post("/qr")
 async def _mo_qr(b: str = Depends(bo)):
-    _lenh()
+    await asyncio.to_thread(_lenh)
     if (x := _dang_nhap.get(b)) and not x["viec"].done():
         x["viec"].cancel()
     nha = kho.goc / "bo_nao" / b / "zalo" / kho.ma_moi()
     nha.mkdir(parents=True)
-    x = _dang_nhap[b] = {"trang_thai": "mo", "qr": "", "loi": "", "kenh": "", "nha": str(nha), "luc": time.time()}
+    x = _dang_nhap[b] = {"trang_thai": "mo", "qr": "", "het": 0, "loi": "", "kenh": "", "nha": str(nha), "luc": time.time()}
     x["viec"] = asyncio.create_task(_quet(b, x))
     return {}
 
 
 @router.get("/qr")
 def _xem_qr(b: str = Depends(bo)):
-    x = _dang_nhap.get(b)
-    return {k: x[k] for k in ("trang_thai", "qr", "loi", "kenh")} if x else {"trang_thai": "", "qr": "", "loi": "", "kenh": ""}
+    x = _dang_nhap.get(b) or {"trang_thai": "", "qr": "", "het": 0, "loi": "", "kenh": ""}
+    return {**{k: x[k] for k in ("trang_thai", "qr", "loi", "kenh")}, "con": max(0, round(x["het"] - time.time()))}
+
+
+@router.get("/qr.png")
+def _anh_qr(b: str = Depends(bo)):
+    """Chính ảnh mã, để mở ở cửa sổ khác khi trang không vẽ được."""
+    try:
+        anh = base64.b64decode((_dang_nhap.get(b) or {}).get("qr", "").partition(",")[2], validate=True)
+    except binascii.Error:
+        anh = b""
+    if not anh.startswith(b"\x89PNG"):
+        raise Loi("Ảnh mã bị hỏng hoặc mã đã hết hạn.", "Quay lại Zero, bấm Lấy mã mới.", 404)
+    return Response(anh, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 @router.delete("/qr")

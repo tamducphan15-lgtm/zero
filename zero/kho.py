@@ -54,6 +54,8 @@ NANG_HE_THONG = [
     UPDATE nguoi SET dang_nhap=ten, hoi_ten=1;
     CREATE UNIQUE INDEX nguoi_dang_nhap ON nguoi(dang_nhap COLLATE NOCASE);
     """,
+    # 31/12/2026, đợt 2: cat=1 là trợ lý được cất. Cất cũng ngừng hẳn như ở thùng rác (xoa_luc khác trống), chỉ khác là không bao giờ hết hạn
+    "ALTER TABLE bo_nao ADD COLUMN cat INTEGER NOT NULL DEFAULT 0;",
 ]
 NANG_SO = [
     """

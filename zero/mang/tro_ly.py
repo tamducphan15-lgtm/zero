@@ -1,16 +1,16 @@
 """Các trợ lý trên máy này: tạo, xếp, ai dùng được, thùng rác. Mỗi trợ lý là một bản ghi `bo_nao` ở sổ chung và một thư mục riêng (`thu_muc`).
 
-Trợ lý trong thùng rác vẫn nằm nguyên chỗ cũ, chỉ không ai mở được. Xuất ra tệp và nhập lại ở `goi_tro_ly`."""
+Trợ lý trong thùng rác hay đã cất thì không ai mở được, không việc nào chạy; dữ liệu còn nguyên, thư mục người dùng thấy dời vào `cho_de.RAC`. Xuất ra tệp và nhập lại ở `goi_tro_ly`."""
 import asyncio
 import os
 import re
-import shutil
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from fastapi import APIRouter, Depends
 
-from .. import kho, luot, nguoi, nhat_ky, tg_bot
+from .. import bao, kho, luot, nguoi, nhat_ky, tg_bot
 from ..duong import ai, can, chi_chu, tuy
 from ..loi import Loi
 from ..xung_ho import Anh
@@ -81,12 +81,12 @@ def _cac_nguoi(ma: str) -> list[dict]:
 def danh_sach(n: dict) -> dict:
     """Trợ lý của người này. Chủ thấy thêm các trợ lý khác, chỉ tên và ai dùng."""
     cua = [b["ma"] for b in nguoi.bo_nao_cua(n["ma"])]
-    moi = {b["ma"]: b for b in kho.doc("", "SELECT ma, ten, loai, hinh, mau, xoa_luc FROM bo_nao ORDER BY luc, rowid")}
+    moi = {b["ma"]: b for b in kho.doc("", "SELECT ma, ten, loai, hinh, mau, xoa_luc, cat FROM bo_nao ORDER BY luc, rowid")}
 
     def ra(b: dict) -> dict:
         return {**{c: b[c] for c in ("ma", "ten", "loai", "hinh", "mau")}, "nguoi": _cac_nguoi(b["ma"]), "cua_toi": b["ma"] in cua}
     return {"ds": [ra(moi[m]) for m in cua] + ([ra(b) for m, b in moi.items() if m not in cua and not b["xoa_luc"]] if n["la_chu"] else []),
-            "rac": [{**ra(b), "bo_han": _han(b["xoa_luc"])} for b in moi.values() if b["xoa_luc"] and (n["la_chu"] or vai_cua(b["ma"], n) == "quan_ly")],
+            "rac": [{**ra(b), "cat": bool(b["cat"]), "bo_han": _han(b["xoa_luc"]), "dang_bat": dang_bat(b["ma"])} for b in moi.values() if b["xoa_luc"] and (n["la_chu"] or vai_cua(b["ma"], n) == "quan_ly")],
             "nguoi": kho.doc("", "SELECT ma, ten FROM nguoi ORDER BY luc, rowid")}
 
 
@@ -94,7 +94,37 @@ def chi_tiet(b: dict, n: dict) -> dict:
     """Trang của trợ lý. `ung_dung`: người mới vào dùng được ngay, nên ứng dụng chỉ mở cho vài người thì không kể."""
     ma = b["ma"]
     return {**{c: b[c] for c in ("ma", "ten", "loai", "hinh", "mau")}, "nguoi": _cac_nguoi(ma), **co(b), "quan": vai_cua(ma, n) == "quan_ly", "xuat": _xuat_duoc(ma, n),
+            "cuoc": kho.mot(ma, "SELECT count(*) n FROM hoi_thoai WHERE loai=''")["n"], "dang_bat": dang_bat(ma), "ket": _ket(ma),
             "ung_dung": [x["ten"] for x in kho.doc(ma, "SELECT ten FROM ket_noi WHERE bat=1 AND chi_dinh=0 ORDER BY rowid")]}
+
+
+# Những thứ tự chạy của một trợ lý: {tên: (đếm cái đang bật, tắt hết)}. Liên kết chia sẻ nằm ở sổ chung, còn lại ở sổ của trợ lý
+_TU_CHAY = {
+    "viec": ("SELECT count(*) n FROM viec WHERE bat=1 AND xoa=0", "UPDATE viec SET bat=0"),
+    "su_kien": ("SELECT count(*) n FROM sk_nguon WHERE bat=1 AND xoa=0", "UPDATE sk_nguon SET bat=0"),
+    "kenh": ("SELECT count(*) n FROM kh_kenh WHERE bat=1 AND xoa=0", "UPDATE kh_kenh SET bat=0"),
+    "telegram": ("SELECT count(*) n FROM tg_bot WHERE trang_thai<>'loi'", "UPDATE tg_bot SET trang_thai='loi', loi='Đang tắt từ lúc trợ lý được cất hay xoá.', cach_sua='Bấm Thử lại để bật.'"),
+    "lien_ket": ("SELECT count(*) n FROM chia_se WHERE thu_hoi=0 AND het_han>? AND bo_nao=?", "UPDATE chia_se SET thu_hoi=? WHERE thu_hoi=0 AND bo_nao=?"),
+}
+
+
+def dang_bat(ma: str) -> dict[str, int]:
+    return {ten: n for ten, (dem, _) in _TU_CHAY.items() if (n := kho.mot(*_o_so(ten, ma, dem))["n"])}
+
+
+def _tat_het(ma: str) -> None:
+    for ten, (_, tat) in _TU_CHAY.items():
+        kho.ghi(*_o_so(ten, ma, tat))
+
+
+def _o_so(ten: str, ma: str, lenh: str) -> tuple:
+    return ("", lenh, time.time(), ma) if ten == "lien_ket" else (ma, lenh)
+
+
+def _ket(ma: str) -> list[str]:
+    """Những người chỉ có trợ lý này: bỏ nó đi thì họ không còn chỗ vào."""
+    with kho.mo() as con:
+        return [n["ten"] for n in _cac_nguoi(ma) if not _con_cho_khac(con, n["ma"], ma)]
 
 
 def _han(luc: str) -> str:
@@ -176,15 +206,34 @@ def _con_cho_khac(con, nguoi_: str, ma: str) -> bool:
     return bool(con.execute("SELECT 1 FROM vai v JOIN bo_nao b ON b.ma=v.bo_nao WHERE v.nguoi=? AND v.bo_nao<>? AND b.xoa_luc='' LIMIT 1", (nguoi_, ma)).fetchone())
 
 
-async def xoa(ma: str) -> None:
+async def xoa(ma: str, boi: dict, cat: bool = False) -> None:
+    """Vào thùng rác, hay cất đi khi `cat`. Mọi thứ tự chạy ngừng ngay vì nơi nào cũng chỉ đi qua trợ lý có `xoa_luc` trống."""
     with kho.mo() as con:
         con.execute("BEGIN IMMEDIATE")
         ket = [v["ten"] for v in con.execute("SELECT n.ma, n.ten FROM vai v JOIN nguoi n ON n.ma=v.nguoi WHERE v.bo_nao=?", (ma,)).fetchall() if not _con_cho_khac(con, v["ma"], ma)]
         if ket:
-            raise Loi(f"{', '.join(ket)} chỉ có trợ lý này, xoá đi thì không còn chỗ vào.", "Tạo hoặc cho vào một trợ lý khác trước.", 409)
-        con.execute("UPDATE bo_nao SET xoa_luc=? WHERE ma=?", (kho.bay_gio(), ma))
+            raise Loi(f"{', '.join(ket)} chỉ có trợ lý này, bỏ đi thì không còn chỗ vào.", "Tạo hoặc cho vào một trợ lý khác trước.", 409)
+        con.execute("UPDATE bo_nao SET xoa_luc=?, cat=? WHERE ma=?", (kho.bay_gio(), cat, ma))
     await tg_bot.tat(ma)
     await _dung_luot(ma)
+    try:
+        await asyncio.to_thread(nha_tro_ly.vao_rac, ma)
+    except Loi:
+        kho.sua("", "bo_nao", ma, xoa_luc="", cat=0)
+        tg_bot.mo(ma)
+        raise
+    ten = lay(ma, rac=True)["ten"]
+    for n in kho.doc("", "SELECT nguoi FROM vai WHERE bo_nao=? AND nguoi<>?", ma, boi["ma"]):
+        bao.gui(nguoi.bo_nao_cua(n["nguoi"])[0]["ma"], n["nguoi"], "moi", f"{ten} không còn dùng được", f"{boi['ten']} vừa {'cất' if cat else 'xoá'} trợ lý {ten}. Cần gì ở đó thì nhắn {boi['ten']} lấy lại.")
+
+
+async def lay_lai(ma: str, bat_lai: bool) -> None:
+    """Ra khỏi thùng rác hay chỗ cất. `bat_lai`: việc đặt giờ, kênh khách, liên kết nào đang bật lúc bỏ vào thì chạy tiếp; không thì tắt hết, để người dùng tự bật từng cái."""
+    if not bat_lai:
+        _tat_het(ma)
+    kho.sua("", "bo_nao", ma, xoa_luc="", cat=0)
+    await asyncio.to_thread(nha_tro_ly.ra_rac, ma)
+    tg_bot.mo(ma)
 
 
 async def _dung_luot(ma: str, nguoi_: str = "") -> None:
@@ -192,18 +241,22 @@ async def _dung_luot(ma: str, nguoi_: str = "") -> None:
 
 
 def bo_han() -> None:
-    """Quá 30 ngày trong thùng rác. Thư mục có sẵn mà nó từng chép từ đó thì để yên."""
+    """Quá 30 ngày trong thùng rác."""
     moc = (datetime.now().astimezone() - timedelta(days=GIU_XOA)).isoformat(timespec="seconds")
-    for b in kho.doc("", "SELECT ma, ten FROM bo_nao WHERE xoa_luc<>'' AND xoa_luc<?", moc):
-        rac = kho.goc / "tam" / f"bo-{b['ma']}"  # dời ra rồi mới xoá: tệp đang bị giữ thì không để lại trợ lý xoá dở
-        rac.parent.mkdir(exist_ok=True)
-        kho.bo_han(b["ma"], rac)
-        shutil.rmtree(rac, ignore_errors=True)
-        nha_tro_ly.bo_han(b["ma"])
-        with kho.mo() as con:
-            con.execute("DELETE FROM vai WHERE bo_nao=?", (b["ma"],))
-            con.execute("DELETE FROM bo_nao WHERE ma=?", (b["ma"],))
-        nhat_ky.ghi("", "Bỏ hẳn trợ lý", b["ten"])
+    for b in kho.doc("", "SELECT ma, ten FROM bo_nao WHERE xoa_luc<>'' AND cat=0 AND xoa_luc<?", moc):
+        try:
+            bo_han_mot(b)
+        except Loi as e:
+            nhat_ky.ghi("", "Chưa xoá hẳn được trợ lý", f"{b['ten']}: {e.loi}", loi=True)
+
+
+def bo_han_mot(b: dict) -> None:
+    """Xoá hẳn khỏi máy. Thư mục có sẵn mà nó từng chép từ đó thì để yên."""
+    nha_tro_ly.bo_han(b["ma"])
+    with kho.mo() as con:
+        con.execute("DELETE FROM vai WHERE bo_nao=?", (b["ma"],))
+        con.execute("DELETE FROM bo_nao WHERE ma=?", (b["ma"],))
+    nhat_ky.ghi("", "Bỏ hẳn trợ lý", b["ten"])
 
 
 async def chay_nen() -> None:
@@ -297,20 +350,26 @@ def _sua(ma: str, ten: str | None = tuy(), hinh: str | None = tuy(), mau: str | 
 
 
 @router.delete("/api/tro-ly/{ma}")
-async def _xoa(ma: str, n: dict = Depends(ai)):
+async def _xoa(ma: str, cat: bool = False, n: dict = Depends(ai)):
     _xoa_duoc(ma, n)
     b = lay(ma)
-    await xoa(ma)
-    nhat_ky.ghi("", "Bỏ trợ lý vào thùng rác", b["ten"])
+    await xoa(ma, n, cat)
+    nhat_ky.ghi("", "Cất trợ lý" if cat else "Bỏ trợ lý vào thùng rác", b["ten"])
+    return {}
+
+
+@router.delete("/api/tro-ly/{ma}/han")
+async def _xoa_han(ma: str, n: dict = Depends(ai)):
+    _xoa_duoc(ma, n)
+    await asyncio.to_thread(bo_han_mot, lay(ma, rac=True))
     return {}
 
 
 @router.post("/api/tro-ly/{ma}/lay-lai")
-async def _lay_lai(ma: str, n: dict = Depends(ai)):
+async def _lay_lai(ma: str, bat_lai: bool | None = tuy(), n: dict = Depends(ai)):
     _xoa_duoc(ma, n)
     lay(ma, rac=True)
-    kho.sua("", "bo_nao", ma, xoa_luc="")
-    tg_bot.mo(ma)
+    await lay_lai(ma, bool(bat_lai))
     return {}
 
 

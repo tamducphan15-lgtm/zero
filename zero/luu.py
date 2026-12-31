@@ -440,7 +440,8 @@ def _truoc_khi_dung(p: Path, t: str, noi: dict[str, Path]) -> None:
 
 def _nhan_bo_nao(he_thong: Path, ma: str) -> None:
     """Trợ lý đã bị xoá hẳn hay đang ở thùng rác thì có lại trong danh sách, kèm những người còn đó."""
-    if kho.ghi("", "UPDATE bo_nao SET xoa_luc='' WHERE ma=?", ma):
+    if kho.ghi("", "UPDATE bo_nao SET xoa_luc='', cat=0 WHERE ma=?", ma):
+        kho.ghi("", "UPDATE tl_nha SET doi_ten=1 WHERE bo_nao=?", ma)  # thư mục đang ở thùng rác thì `thu_muc.chay_nen` đưa về
         return
     with closing(sqlite3.connect(he_thong)) as con:
         con.row_factory = sqlite3.Row
