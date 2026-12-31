@@ -14,6 +14,7 @@ _KHONG_PHAI_HANG = re.compile(r"\b(phi|ship|giao|mien|giam|don|coc|hotline|dat l
 _QUY_DINH = re.compile(r"(?:mỗi|cứ|nếu|khi|từ|trên|dưới|tối thiểu|moi)\b", re.I)  # "Mỗi ly từ 30.000đ được một dấu" là quy định, không phải món tên "Mỗi ly"
 _HET = re.compile(r"\b(?:het hang|tam het|dang het|het size|ngung ban|ngung kinh doanh|sold out|out of stock|khong con|chua ve)\b|\|\s*het\s*(?:\||$)|\thet\s*(?:\t|$)")
 _CON = re.compile(r"\b(?:con hang|con ban|con san|san hang|co san|con nhieu|con size|con mau|con a|con nhe|con nha|van con)\b")
+_CON_MAY = re.compile(r"\bcòn (?:lại |đúng |khoảng |chừng |được |đến |tới )?(\d{1,4})(?![\d%/]|[.,:]\d|\s?(?:k|đ|h|tr|giờ|phút|ngày|tuần|tháng|năm|tiếng|đồng|nghìn|ngàn|triệu)(?!\w))", re.I)  # "còn 12 cái" là số tồn, "còn 405.000đ" là tiền
 _PHU = re.compile(r"\b(?:khong|chua|chang|ko|k|het|dung|ngung)\b")
 _DIEN_THOAI = re.compile(r"(?<![\d.,])(?:\+?84|0|1[89]00)(?:[ .\-]?\d){4,10}(?!\d)")
 _GIO = re.compile(r"(?<![\d.,/])(\d{1,2})\s?(?:h|giờ|gio|:)\s?(\d{2})?(?!\d)\s*(rưỡi|ruoi)?\s*(sáng|trưa|chiều|tối|đêm|sang|trua|chieu|toi|dem)?(?!\w)", re.I)
@@ -316,7 +317,9 @@ def _mon_la(mon: list[str], khach: str, n: Nguon) -> list[str]:
 
 def _ton_la(tra: str, n: Nguon, khach: str) -> list[str]:
     """Nói còn hàng trong khi tài liệu ghi hết, hoặc tài liệu không nói gì tới còn hay hết."""
-    loi, nhac_khach = [], nhac_toi(khach, n)
+    nhac_khach = nhac_toi(khach, n)
+    co = {m[0] for d in n.chu.splitlines() for bang in ["|" in d or "\t" in d or bool(re.search(r"\b(?:con|ton|so luong)\b", gon(d)))] for m in re.finditer(r"\d+", d) if bang or _DEM_DUOC.match(d, m.end())}  # số nhà, giờ mở cửa thì không làm chứng cho số tồn
+    loi = [f"{m[0]} mà tài liệu không ghi số đó" for m in _CON_MAY.finditer(tra) if m[1] not in co]
     for d in re.split(r"(?<=[.!?;\n])\s*", tra):
         g = gon(d)
         if not (m := _CON.search(g)) or _PHU.search(g[max(0, m.start() - 14):m.start()]) or re.search(r"\bkhong\b", g[m.end():m.end() + 12]):

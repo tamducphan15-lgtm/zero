@@ -1,9 +1,9 @@
 #!/bin/sh
 # Cài Zero trên Mac và Linux. Mở Terminal rồi dán một dòng:
-#   curl -fsSL https://raw.githubusercontent.com/CHU-KHO/zero/main/cai.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/tamducphan15-lgtm/zero/main/cai.sh | sh
 # Tự cài uv nếu máy chưa có, lấy Zero về, tạo biểu tượng rồi mở. Không cần quyền quản trị. Chạy lại lúc nào cũng được, dữ liệu giữ nguyên.
 set -eu
-KHO="${ZERO_KHO:-https://github.com/CHU-KHO/zero.git}"
+KHO="${ZERO_KHO:-https://github.com/tamducphan15-lgtm/zero.git}"
 if [ "$(uname)" = Darwin ]; then NHA="${ZERO_NHA:-$HOME/Library/Application Support/Zero-ma}"; else NHA="${ZERO_NHA:-$HOME/.local/share/zero-ma}"; fi
 PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; export PATH
 noi() { printf '  %s\n' "$1"; }

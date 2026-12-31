@@ -18,7 +18,7 @@ _EMAIL, _DI_DONG = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), re.compile(r"(?<
 Bang = dict[int, dict[int, str]]  # số dòng → số cột → chữ
 
 
-def _la_von(chu: str) -> bool:
+def la_von(chu: str) -> bool:
     return bool(_GIA_VON.search(kiem_khach.gon(chu)) or re.search(r"\blãi\b", chu.lower()))  # "lãi" xét cả dấu, kẻo trúng cột "Còn lại"
 
 
@@ -27,6 +27,11 @@ def _cua_nguoi(o: str) -> str:
     if m := _EMAIL.search(o) or _DI_DONG.search(o):
         return re.sub(r"\D", "", m[0])[-9:] or m[0].lower()
     return o if re.fullmatch(r"[35789]\d{8}", o) and not o.endswith("000") else ""
+
+
+def la_lien_lac(chu: str) -> bool:
+    """Cả ô chỉ là một email hay số di động."""
+    return bool(_EMAIL.fullmatch(chu.strip()) or _DI_DONG.fullmatch(chu.strip()))
 
 
 def bang(p: Path) -> dict[str, Bang]:
@@ -57,7 +62,7 @@ def _tieu(b: Bang) -> tuple[dict[int, list[str]], dict[int, str]]:
 def _ten_cot(b: Bang) -> dict[int, str]:
     """Tên mỗi cột. Thêm bớt dòng thì tên vẫn vậy, để lần sau nhận ra đúng cột đó."""
     tieu, ten = _tieu(b)
-    return {c: next((x for x in tieu.get(c, ()) if _la_von(x)), "") or ten.get(c) or tieu.get(c, [""])[0] or f"Cột {openpyxl.utils.get_column_letter(c)}" for c in sorted({c for o in b.values() for c in o})}
+    return {c: next((x for x in tieu.get(c, ()) if la_von(x)), "") or ten.get(c) or tieu.get(c, [""])[0] or f"Cột {openpyxl.utils.get_column_letter(c)}" for c in sorted({c for o in b.values() for c in o})}
 
 
 def _cot_kin(b: Bang) -> dict[int, tuple[str, str]]:
@@ -70,7 +75,7 @@ def _cot_kin(b: Bang) -> dict[int, tuple[str, str]]:
     gon = {c: [kiem_khach.gon(x) for x in ds] for c, ds in tieu.items()}
     co = lambda mau: any(mau.search(x) for ds in gon.values() for x in ds)  # noqa: E731
     la_nguoi = co(_KHACH) and (co(_LIEN_LAC) or co(_DIA_CHI)) or not co(_CUA_TIEM) and (any(_TEN.fullmatch(x) for ds in gon.values() for x in ds) and co(_LIEN_LAC) or any(len(s) > 2 for s in may.values()))
-    ra = {c: (ten[c], "gia_von") for c, ds in tieu.items() if any(map(_la_von, ds))}
+    ra = {c: (ten[c], "gia_von") for c, ds in tieu.items() if any(map(la_von, ds))}
     if la_nguoi:
         ra |= {c: (ten[c], "nguoi") for c in sorted({*gon, *may}) if len(may.get(c, ())) > 2 or any(m.search(x) for m in (_KHACH, _LIEN_LAC, _DIA_CHI) for x in gon.get(c, ())) or any(_TEN.fullmatch(x) for x in gon.get(c, ()))}
     return ra
@@ -81,7 +86,7 @@ def soi(p: Path, chu: str = "") -> list[dict]:
     if p.suffix.lower() in doc_vp.BANG:
         return [{"trang": trang, "cot": ten, "vi": vi} for trang, b in bang(p).items() for ten, vi in _cot_kin(b).values()]
     dong = [d for d in chu.split("\n") if d.strip()]
-    ra = [{"trang": "", "cot": d.strip(" -*|#")[:60], "vi": "gia_von"} for d in dong if re.search(r"\d", d) and _la_von(d)]
+    ra = [{"trang": "", "cot": d.strip(" -*|#")[:60], "vi": "gia_von"} for d in dong if re.search(r"\d", d) and la_von(d)]
     nguoi = {so: d for d in dong if not _CUA_TIEM.search(kiem_khach.gon(d)) and (so := _cua_nguoi(d))}
     return ra + ([{"trang": "", "cot": d.strip(" -*|#")[:60], "vi": "nguoi"} for d in nguoi.values()] if len(nguoi) > 2 else [])
 

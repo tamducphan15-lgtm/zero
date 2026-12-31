@@ -19,11 +19,11 @@ Cần có gói Claude Pro trở lên. Zero tự lo phần còn lại.
 
 **Windows 10, 11**: bấm Start, gõ `PowerShell`, mở lên rồi dán:
 ```powershell
-irm https://raw.githubusercontent.com/CHU-KHO/zero/main/cai.ps1 | iex
+irm https://raw.githubusercontent.com/tamducphan15-lgtm/zero/main/cai.ps1 | iex
 ```
 **Mac, Linux** (bản thử nghiệm): mở Terminal rồi dán:
 ```sh
-curl -fsSL https://raw.githubusercontent.com/CHU-KHO/zero/main/cai.sh | sh
+curl -fsSL https://raw.githubusercontent.com/tamducphan15-lgtm/zero/main/cai.sh | sh
 ```
 Vài phút sau Zero mở trong trình duyệt. Đặt tên, mật khẩu, bấm **Nối với Claude** là dùng được. Lần sau bấm biểu tượng Zero.
 

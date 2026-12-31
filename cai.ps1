@@ -1,9 +1,9 @@
 # Cài Zero trên Windows. Mở PowerShell rồi dán một dòng:
-#   irm https://raw.githubusercontent.com/CHU-KHO/zero/main/cai.ps1 | iex
+#   irm https://raw.githubusercontent.com/tamducphan15-lgtm/zero/main/cai.ps1 | iex
 # Tự cài Git và uv nếu máy chưa có, lấy Zero về, tạo biểu tượng trên màn hình rồi mở. Không cần quyền quản trị. Chạy lại lúc nào cũng được, dữ liệu giữ nguyên.
 & {
   $ErrorActionPreference = 'Stop'
-  $Kho = if ($env:ZERO_KHO) { $env:ZERO_KHO } else { 'https://github.com/CHU-KHO/zero.git' }
+  $Kho = if ($env:ZERO_KHO) { $env:ZERO_KHO } else { 'https://github.com/tamducphan15-lgtm/zero.git' }
   $Nha = if ($env:ZERO_NHA) { $env:ZERO_NHA } else { Join-Path $env:LOCALAPPDATA 'Zero' }
   $Ma = Join-Path $Nha 'ma'; $DuLieu = Join-Path $Nha 'du-lieu'
   function Noi($chu) { Write-Host "  $chu" -ForegroundColor DarkYellow }

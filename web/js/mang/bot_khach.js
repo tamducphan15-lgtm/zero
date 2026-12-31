@@ -5,6 +5,7 @@ import { goi, lay } from "../goi.js";
 import { chonO, bam } from "./model_cuoc.js";
 import { TEN_KENH, tien, viet, oTien, soTien, dauDs } from "./khach.js";
 import { daiDo, khoiBi } from "./tao_chatbot.js";
+import { veTra } from "./tra_khach.js";
 import { anh, Anh } from "../xung-ho.js";
 import { ngayGio } from "../ngay-gio.js";
 import { diaTai } from "../tep/xem.js";
@@ -74,8 +75,9 @@ async function veBot(goc, x, r, lai) {
       quan && !x.viec && h("p", { class: "nhac" }, bieu("canh_bao", 15), h("span", {}, "Bot này chưa có việc nào để đọc nên chưa soạn được. Bấm Sửa để chọn.")),
       quan && h("div", { class: "hang" }, nut("Sửa", () => tren.replaceChildren(h("h1", {}, "Sửa " + x.ten), mau(r, x, async (t) => { await goi("PATCH", D_, t); bao("Đã lưu."); await lai(); }, veTren)), { bt: "sua" }), nut("Xoá bot", bam(async () => { await goi("DELETE", D_); di(""); bao(`Đã xoá ${x.ten}.`, { hoanTac: async () => { await goi("POST", D_ + "/lay-lai"); di(x.ma); } }); }), { kieu: "nut-chu" }))].filter(Boolean));
   };
-  const oThu = h("section", { class: "the-kinh ung-dung bk-thu-khung" }), oBi = h("section", { class: "the-kinh ung-dung", "aria-label": "Câu bot chưa biết", hidden: true });
-  goc.append(veQuay(), tren, oThu, oBi, oTl, oHoc);
+  const oThu = h("section", { class: "the-kinh ung-dung bk-thu-khung" }), oBi = h("section", { class: "the-kinh ung-dung", "aria-label": "Câu bot chưa biết", hidden: true }), oTra = h("section", { class: "the-kinh ung-dung", "aria-label": "Được tra ở ứng dụng nào" });
+  goc.append(...[veQuay(), tren, oThu, oBi, oTl, quan && oTra, oHoc].filter(Boolean));
+  if (quan) veTra(oTra, x.ma);
   khoiBi(oBi, quan, x.ma);
   khungThu(oThu, D_, { quan });
   veTren();

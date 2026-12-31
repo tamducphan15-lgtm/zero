@@ -1,6 +1,6 @@
 """Bot soạn sẵn câu trả lời khách: mỗi cụm tin là một lượt agent-harness trong thư mục trợ lý (`luot_khach.py`), tự mở nguồn của một việc rồi nộp câu trả lời kèm lấy ở tệp nào, còn thiếu gì, khách đặt gì. Câu để trong cuộc chat cho người đọc và bấm Gửi, không có câu nào tự đi.
 
-Lượt đó chỉ đọc được quy định, các tệp nguồn (`viec_khach.py`), và đơn của chính khách này. Con số nào trong câu mà không có trong tệp lượt đó đã mở thì phải viết lại một lần, vẫn không khớp thì để kèm lời nhắc.
+Lượt đó chỉ đọc được quy định, các tệp nguồn (`viec_khach.py`), đơn của chính khách này, và những gì người quản lý cho tra ở ứng dụng ngoài (`tra_khach.py`). Con số nào trong câu mà không có trong tệp lượt đó đã mở hay kết quả vừa tra thì phải viết lại một lần, vẫn không khớp thì để kèm lời nhắc.
 Hai chế độ: tat, soan."""
 import asyncio
 import json
@@ -17,7 +17,7 @@ from ..kenh import tron
 from ..loi import Loi
 from ..nguoi import la_quan_ly
 from ..xung_ho import Anh, anh
-from . import don_khach, khach, thu_muc, viec_khach
+from . import don_khach, khach, thu_muc, tra_khach, viec_khach
 
 # bk_bot.dat: các lựa chọn của bot, xem MAC_DINH. bk_nhap: mỗi cuộc một câu đang đợi người bấm gửi; kem: nguồn từng ý, điều còn thiếu, chỗ phải đọc kỹ, trống là lời người dặn Zero nói. bk_hoc: câu trả lời của nhân viên dùng lại được; bat 1 đang dùng, 0 đang đợi người cho phép.
 # bk_luot: mỗi lần bot soạn, để đếm tiền và xem vì sao người phải đọc kỹ.
@@ -249,7 +249,8 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
         raise Loi("Đã chạm trần tiền AI của tháng.", sang_nguoi, 409)
     dau = await asyncio.to_thread(viec_khach.dau, b, viec)  # dấu lấy trước khi đọc: tệp đổi giữa chừng thì câu này là câu cũ
     tep = await asyncio.to_thread(viec_khach.doc_duoc, b, viec)
-    dan = _dan(b, bot, viec, tep, kieu, bai)
+    tra = tra_khach.LuotTra(b, bot["ma"], cuoc, kieu, tra_khach.khach_la_ai(b, cuoc, "\n".join([ho_so.get("dien_thoai") or "", *(t["chu"] for t in tin if t["vai"] == "khach")])))
+    dan = _dan(b, bot, viec, tep, kieu, bai) + tra.dan()
     so_don = "" if kieu == "binh_luan" else don_khach.ke_cho_khach(b, cuoc)  # chỗ công khai thì không bao giờ nói chuyện đơn
     quy_dinh = "\n".join(thu_muc.doc(thu_muc.nha(b) / "cong-viec" / d / "QUY-DINH.md") for d in (".", viec))
     khach_noi = "\n".join(t["chu"] for t in tin if t["vai"] == "khach")
@@ -260,8 +261,9 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
     def xet(a: dict, da_doc: set[str]) -> str:
         """Chốt cuối: con số trong câu phải có trong tệp mà lượt này thật sự đã mở, trong quy định, trong đơn của khách, hay điều người vừa điền."""
         chu = kiem_khach.viet_tien(tron(str(a.get("cau") or "")))
-        n = kiem_khach.doc_nguon("\n\n".join([*(tep[d] for d in tep if d in da_doc), quy_dinh, *(xem_don and [re.sub(r"(?m)^- \d+ ", "- ", so_don)]), *(f"{x['y']}: {x['dap']}" for x in dien)]))
-        sai = kiem_khach.kiem(_bo_ngay_gan(chu), loi_khach, n, quen=quen, loi_dan=dan.replace(CHUA_CO_TIN, ""), cong_khai=kieu == "binh_luan", ho=True) if chu else []
+        cua_tiem = [*(tep[d] for d in tep if d in da_doc), quy_dinh, *(xem_don and [re.sub(r"(?m)^- \d+ ", "- ", so_don)]), *(f"{x['y']}: {x['dap']}" for x in dien)]
+        kiem = lambda nguon: kiem_khach.kiem(_bo_ngay_gan(chu), loi_khach, kiem_khach.doc_nguon("\n\n".join(nguon)), quen=quen, loi_dan=dan.replace(CHUA_CO_TIN, ""), cong_khai=kieu == "binh_luan", ho=True)  # noqa: E731
+        sai = tra.soat(chu, kiem([*cua_tiem, *tra.thay]), loi_khach, lambda: kiem(cua_tiem), bool(xem_don and so_don)) if chu else []
         if vi := gan_harness.pham_voi_khach(b, chu):
             sai.append({"loai": "quy_dinh", "chi_tiet": "; ".join(vi), "cac": vi})
         if _DAY_VIEC.search(kiem_khach.gon(chu.replace(CHUA_CO_TIN, ""))):
@@ -273,28 +275,32 @@ async def soan(b: str, bot: dict, tin: list[dict], ho_so: dict | None = None, ki
         return "" if all(x["loai"] in NGUOI_QUYET for x in sai) else "Các chỗ này không khớp nguồn đã đọc hay phạm quy định: " + "; ".join(x["chi_tiet"] for x in sai) + ". Chưa mở tệp có điều đó thì mở ra đọc."
     vet: dict = {}
     v = luot_khach.Viec(b, thu_muc.nha(b), dan, _ke_cuoc(tin, cum, ho_so, dien, bool(so_don), len_don), TRA_LOI, xet, tep=tep, kin=[d for d in viec_khach.cac_tep(b, viec) if d not in tep],
-                        cong_cu=[(XEM_DON, lambda _: xem_don.append(1) or so_don or "Khách này chưa có đơn hay lịch nào.")] if kieu != "binh_luan" else [], model=model)
-    for lan in range(2):
-        try:
-            await asyncio.wait_for(luot_khach.chay(v, vet), HAN)
-            break
-        except TimeoutError:
-            if lan:
-                raise Loi("Model quá lâu không trả lời.", sang_nguoi, 409) from None
-        except Loi as e:
-            nhat_ky.log.warning("Bot khách: %s", e.loi)
-            raise Loi(f"Model chưa trả lời được: {e.loi}", sang_nguoi, 409) from e
-    chu, loai, thieu = kq["chu"], kq.get("loai") or "khac", _thieu(kq["thieu"], hoi)
+                        cong_cu=[(XEM_DON, lambda _: xem_don.append(1) or so_don or "Khách này chưa có đơn hay lịch nào.")] * (kieu != "binh_luan") + tra.cong_cu(), model=model)
+    try:
+        for lan in range(2):
+            try:
+                await asyncio.wait_for(luot_khach.chay(v, vet), HAN)
+                break
+            except TimeoutError:
+                if lan:
+                    raise Loi("Model quá lâu không trả lời.", sang_nguoi, 409) from None
+            except Loi as e:
+                nhat_ky.log.warning("Bot khách: %s", e.loi)
+                raise Loi(f"Model chưa trả lời được: {e.loi}", sang_nguoi, 409) from e
+    finally:
+        tra.dong()
+    chu, loai, thieu = kq["chu"], kq.get("loai") or "khac", tra.bo_don(_thieu(kq["thieu"], hoi))
     if any(x["loai"] == "day_viec" for x in kq["kiem"]):
         chu, thieu = "", thieu or [{"hoi": hoi[:200], "y": _ten_dieu(hoi[:200]), "day": _ten_dieu(hoi[:200])}]
     don, noi = _nghe_don(b, bot, cuoc if so_don else "", tin, kq, hoi, loi_khach, len_don)
     if chu and _HOI_AI.search(g) and "ai" not in kiem_khach.gon(chu).split():
         chu = f"Dạ {bot['dat']['shop'] or bot['ten']} có trợ lý AI soạn giúp, nhân viên đọc rồi gửi ạ. {chu}"
     lon = max(don["uoc"] if don else 0, kiem_khach.tong_lon_nhat(chu) if don or loai == "mua" else 0)
-    nhom = next((k for k, m in _BAO_NGAY.items() if re.search(m, g) and not (k == "gap_nguoi" and _HOI_AI.search(g))), "") or (loai if loai in NHAC else "don_lon" if lon >= bot["dat"]["muc_tien"] > 0 else "")
+    nhom = next((k for k, m in _BAO_NGAY.items() if re.search(m, g) and not (k == "gap_nguoi" and _HOI_AI.search(g))), "") or (loai if loai in NHAC else "don_lon" if lon >= bot["dat"]["muc_tien"] > 0 else "tra" if tra.hong else "")
     nhac = f"Đơn chừng {tien_viet(lon)}, từ mức {tien_viet(bot['dat']['muc_tien'])} thì đọc kỹ trước khi gửi." if nhom == "don_lon" else NHAC.get(nhom, "")
+    nhac = f"{nhac} {tra.nhac()}".strip()
     return {"chu": chu, "goi": "; ".join(x["y"] for x in thieu), "nhac": nhac, "nhom": nhom, "loai": loai, "kiem": kq["kiem"] if chu else [], "thieu_y": thieu, "dau": dau, "model": vet.get("model") or "", "y": kq.get("y_mua") or "", "ket": (kq.get("don") or {}).get("viec") or "khong", "don": don, "ho_so": noi,
-            "nguon": [{"y": str(x.get("y") or "")[:60], "ten": viec_khach.ten_tep(t), "duong": t} for x in kq.get("nguon") or [] if (t := str(x.get("tep") or "")) in kq["da_doc"] and t in tep],
+            "nguon": [*tra.nguon, *({"y": str(x.get("y") or "")[:60], "ten": viec_khach.ten_tep(t), "duong": t} for x in kq.get("nguon") or [] if (t := str(x.get("tep") or "")) in kq["da_doc"] and t in tep)],
             "tien": round(vet.get("tien", 0), 6), "ms": round((time.monotonic() - bat_dau) * 1000)}
 
 

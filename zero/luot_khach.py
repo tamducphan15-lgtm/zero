@@ -1,8 +1,9 @@
 """Lượt trả lời khách: một lượt agent-harness chạy trong thư mục của trợ lý, đọc đúng cửa vào và quy định ở đó, với hộp công cụ chỉ có đọc.
 
-Hộp chỉ mở được quy định, cách làm mặc định, và các tệp nguồn nơi gọi đưa vào. Mọi thứ khác coi như không có: tệp nhân viên thả vào trò chuyện, sản phẩm làm cho khách khác, sổ đã gửi, ứng dụng, mạng.
+Hộp chỉ mở được quy định, cách làm mặc định, và các tệp nguồn nơi gọi đưa vào. Mọi thứ khác coi như không có: tệp nhân viên thả vào trò chuyện, sản phẩm làm cho khách khác, sổ đã gửi, mạng. Ứng dụng ngoài thì chỉ có những việc tra mà người quản lý đã bật (`mang/tra_khach.py`).
 Lời khách không vào sổ của lớp canh: sổ đó người trong nhà tra được từ trò chuyện, và xoá dữ liệu khách phải xoá hết được."""
 import asyncio
+import inspect
 import json
 import re
 import shutil
@@ -24,7 +25,7 @@ THU = ("Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "Chủ nhật")
 
 @dataclass
 class Viec:
-    """Một lượt khách. `tep`: đường dẫn → chữ của các tệp nguồn được mở. `kin`: các tệp đang đợi người xem lại. `cong_cu`: [(mt.Tool, hàm(a) -> chữ)] riêng của lượt.
+    """Một lượt khách. `tep`: đường dẫn → chữ của các tệp nguồn được mở. `kin`: các tệp đang đợi người xem lại. `cong_cu`: [(mt.Tool, hàm(a) -> chữ, thường hay async)] riêng của lượt.
     `tra`: công cụ nộp kết quả. `xet(a, da_doc)` trả lý do phải sửa, trống là nhận; chỉ bắt sửa một lần."""
     b: str
     nha: Path
@@ -34,7 +35,7 @@ class Viec:
     xet: Callable[[dict, set[str]], str] = lambda a, da_doc: ""
     tep: dict[str, str] = field(default_factory=dict)
     kin: list[str] = field(default_factory=list)
-    cong_cu: list[tuple[mt.Tool, Callable[[dict], str]]] = field(default_factory=list)
+    cong_cu: list[tuple[mt.Tool, Callable]] = field(default_factory=list)
     model: str = "sonnet"
 
 
@@ -66,7 +67,8 @@ class HopKhach(HopNha):
         self.so_buoc += 1
         if self.so_buoc > TRAN_BUOC:
             raise Loi(f"Đã tra đủ {TRAN_BUOC} lần.", f"Gọi {self.v.tra.name} với điều đã biết.")
-        kq = await asyncio.to_thread(self.rieng.get(ten) or getattr(self, "_" + ten), a)
+        ham = self.rieng.get(ten) or getattr(self, "_" + ten)
+        kq = await ham(a) if inspect.iscoroutinefunction(ham) else await asyncio.to_thread(ham, a)
         return kq if isinstance(kq, list) else [_chu(kq)], False
 
     async def _nop(self, a: dict) -> tuple[list, bool]:
