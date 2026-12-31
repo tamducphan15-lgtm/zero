@@ -1,13 +1,17 @@
 # Mỗi lần có bản mới: cài thật bằng đúng lệnh trong README trên ba hệ máy sạch, mở lên, hỏi trang chủ.
 name: Cài thử
-on: [push, workflow_dispatch]
+on: { push: { branches: [main] }, workflow_dispatch: {} }  # bộ cài luôn lấy nhánh main, chạy ở nhánh khác là cài lại đúng bản đó
+permissions: { contents: read }
 jobs:
   cai:
     strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest, ubuntu-latest] } }
     runs-on: ${{ matrix.os }}
     env: { ZERO_KHO: "${{ github.server_url }}/${{ github.repository }}.git", ZERO_KHONG_MO: "1", ZERO_NHA: "${{ github.workspace }}/nha", ZERO_GOC: "${{ github.workspace }}/du-lieu" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - shell: bash  # kho còn kín: bộ cài tải bằng thẻ tạm của lần chạy này, chỉ đọc được đúng kho này
+        env: { THE: "${{ github.token }}" }
+        run: 'git config --global http.https://github.com/.extraheader "AUTHORIZATION: basic $(printf "x-access-token:%s" "$THE" | base64 | tr -d "\n")"'
       - if: runner.os == 'Windows'
         shell: powershell
         run: |

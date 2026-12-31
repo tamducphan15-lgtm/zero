@@ -17,7 +17,12 @@ Bạn nói một câu ngắn như nói với đồng nghiệp. Zero tự tìm t�
 ## Cài
 Cần có gói Claude Pro trở lên. Zero tự lo phần còn lại.
 
-**Windows 10, 11**: bấm Start, gõ `PowerShell`, mở lên rồi dán:
+**Windows 10, 11, cách dễ nhất**
+1. Ở đầu trang này bấm nút **Code** màu xanh, chọn **Download ZIP**.
+2. Mở tệp vừa tải, bấm **Extract all** để giải nén.
+3. Trong thư mục vừa giải nén, bấm đúp **CAI-DAT-WINDOWS.bat**. Windows hỏi thì bấm **More info**, rồi **Run anyway**.
+
+Quen dùng PowerShell thì dán một dòng này thay cho ba bước trên:
 ```powershell
 irm https://raw.githubusercontent.com/tamducphan15-lgtm/zero/main/cai.ps1 | iex
 ```
