@@ -98,6 +98,7 @@ def khong_co_nguon(cau: str, tra: str, nguon: str, nen: str, ket_qua: list[str],
     bang = [b for kq in ket_qua for b in _bang(kq[:400_000])]
     goc = sorted({*_so_goc(nguon), *(g for b in bang for d in b[:TRAN_DONG] for o in d if (g := _so_o(o)))})  # ô CSV dính dấu phẩy nên đọc riêng
     goc = sorted({*goc, *_so_goc(re.sub(r"(?<![\w.,)])-(?=\d)", " ", nguon))})  # số âm trong kết quả tính: lỗ -31.577.648
+    goc = sorted({*goc, *_so_goc(re.sub(r"(?<=[^\W\d]),(?=\d)", ", ", nguon))})  # CSV một dòng: "Ghế xoay,1250000"
     cu = _so_goc(nen)
     bac_khac = [1e3, 1e6, 1e9] if re.search(r"nghìn|ngàn|triệu|tỷ|\btr\b|million|thousand", nguon, re.I) else []
     co = sorted({*goc, *(g * b for g in goc for b in bac_khac), *(t for kq in ket_qua for t in _tu_bang(kq)), *_cong_cot(tra)})

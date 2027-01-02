@@ -196,6 +196,37 @@ def so_la(l: LuotXong):
         yield f"Không thấy {', '.join(la[:6])} trong dữ liệu đã đọc, cũng không tính ra được từ dữ liệu đó.", f"Không thấy {', '.join(la[:6])} trong tài liệu Zero vừa đọc. Xem lại trước khi báo ai."
 
 
+_DONG_TIM = re.compile(r"^(.+?):\d+: ")  # một dòng của search_files: đường dẫn, số dòng, chữ
+_HOI_DO_CU = re.compile(r"\b(?:cũ|cu|trước|truoc|lần trước|hồi|đã (?:báo|gửi|làm|ký|soạn)|da (?:bao|gui|lam|ky|soan)|hôm qua|hom qua|tuần rồi|tuan roi|năm ngoái|nam ngoai|vừa (?:làm|soạn)|vua (?:lam|soan))\b", re.I)
+_NOI_TU_DO_CU = re.compile(r"(?:báo giá|hợp đồng|hoá đơn|hóa đơn|bản|tệp|thư|phiếu)\s+(?:\S+\s+){0,3}?(?:cũ|trước|ngày|tháng|đã gửi|đã làm)\b|(?:giá|số) cũ|chỉ (?:thấy|có) (?:trong|ở)", re.I)
+
+
+def _da_lam_ra(duong: str) -> bool:
+    """Thứ đã làm ra: báo giá cũ, hợp đồng cũ nằm trong `_du-an`. `_du-lieu`, cách làm và quy định của một mảng việc thì vẫn là nguồn."""
+    phan = re.split(r"[\\/]+", duong.lower())
+    return "_du-an" in phan[:-1] and not {"_du-lieu", "_skill"} & set(phan) and phan[-1] != "quy-dinh.md"
+
+
+def gia_cu(l: LuotXong):
+    """Tiền chỉ có trong thứ đã làm ra, như báo giá tháng trước, không có ở nguồn nào. Hỏi về chính thứ đó, hay câu trả lời đã nói là số cũ thì không nghi."""
+    duong = lambda b: str(b["tham_so"].get("path") or b["tham_so"].get("file_path") or b["tham_so"].get("tep") or "")  # noqa: E731
+    vua_ghi = {Path(duong(b)).name for b in l.buoc if la_ghi(b)}  # tệp Zero vừa làm rồi mở lại xem: số trong đó đã soát từ lúc làm
+    la_cu = lambda b: _da_lam_ra(duong(b)) and Path(duong(b)).name not in vua_ghi  # noqa: E731
+    dong_cu = lambda d: bool((m := _DONG_TIM.match(d)) and _da_lam_ra(m[1]))  # noqa: E731
+    buoc = [b for b in [*l.truoc, *l.buoc] if b["ten"] != "ket_noi"]
+    if not any(la_cu(b) or any(map(dong_cu, str(b["ket_qua"]).splitlines())) for b in buoc) or _HOI_DO_CU.search(l.cau) or _NOI_TU_DO_CU.search(_van(l.tra)) or any(Path(duong(b)).stem.lower() in l.cau.lower() for b in buoc if la_cu(b)):
+        return
+    con = ["\n".join(d for d in str(b["ket_qua"]).splitlines() if not dong_cu(d)) for b in buoc if not la_cu(b)]
+    tat_ca = "\n".join([l.cau, *(str(b["ket_qua"]) for b in buoc)])
+    tien = lambda nguon, kq: [s for s in so_lieu.khong_co_nguon(l.cau, l.tra, nguon, l.nen, kq) if _LA_TIEN.search(s)]  # noqa: E731
+    bia = tien(tat_ca, [str(b["ket_qua"]) for b in buoc])  # không có ở đâu cả thì `so_la` đã nói
+    if cu := [s for s in tien("\n".join([l.cau, *con]), con) if s not in bia]:
+        tep = next((Path(duong(b)).name for b in buoc if la_cu(b)), "")
+        cho = f"tệp đã làm trước đây{f' ({tep})' if tep else ''}"
+        yield (f"{', '.join(cu[:6])} chỉ thấy trong {cho}. Thứ đã làm ra không phải nguồn, giá có thể đã đổi. Mở bảng giá hay nguồn trong `_du-lieu` mà tra; không có thì nói rõ là chỉ thấy trong {cho}.",
+               f"{', '.join(cu[:6])} chỉ thấy trong {cho}, chưa thấy ở nguồn. Xem lại trước khi báo ai.")
+
+
 def _boi(so: str, nen: str) -> bool:
     """Vài lần một số đã biết: "hai tô" viết bằng chữ nên `khong_co_nguon` không thấy thừa số."""
     gia = so_lieu.doc_so(so)[0].gia[0][0]
@@ -258,7 +289,7 @@ def khong_tim(l: LuotXong):
             return
 
 
-PHEP = {"noi_xong": noi_xong, "hua_suong": hua_suong, "tep_khong_co": tep_khong_co, "so_la": so_la, "giau_loi": giau_loi, "khong_tim": khong_tim}
+PHEP = {"noi_xong": noi_xong, "hua_suong": hua_suong, "tep_khong_co": tep_khong_co, "so_la": so_la, "gia_cu": gia_cu, "giau_loi": giau_loi, "khong_tim": khong_tim}
 
 
 # ---------- nối vào một lượt thật ----------
