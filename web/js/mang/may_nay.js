@@ -40,7 +40,7 @@ async function ve(goc) {
   }
   function veSo(r, luc) { // luc: giờ đo của số cũ, đang đo lại
     if (than.querySelector("input:checked")) { hen = setTimeout(nap, 8000); return; } // đang chọn để dừng: đừng vẽ lại dưới tay người ta
-    const oDia = (d) => ({ ten: `Ổ ${d.o}`, so: co(d.con), dv: "trống", canh: sapDay(d), them: thanh(`Ổ ${d.o} đã dùng`, (1 - d.con / d.tong) * 100), giai: `Trên ${co(d.tong)}.${d.du_lieu ? " Dữ liệu của Zero nằm ở đây" + (sapDay(d) ? ", hết chỗ là không lưu được." : ".") : ""}` });
+    const oDia = (d) => ({ ten: h("span", { class: "o-ten-o", title: d.o }, `Ổ ${d.o.split("/").pop() || d.o}`), so: co(d.con), dv: "trống", canh: sapDay(d), them: thanh(`Ổ ${d.o} đã dùng`, (1 - d.con / d.tong) * 100), giai: `Trên ${co(d.tong)}.${d.du_lieu ? " Dữ liệu của Zero nằm ở đây" + (sapDay(d) ? ", hết chỗ là không lưu được." : ".") : ""}` });
     const nho_ = r.dia.filter((d) => d.tong < O_NHO && !d.du_lieu), lon = nho_.length > 1 ? r.dia.filter((d) => !nho_.includes(d)) : r.dia, tenO = (d) => d.o.replace(":", "");
     const oKhac = nho_.length > 1 && { ten: "Ổ khác", so: co(nho_.reduce((t, d) => t + d.con, 0)), dv: "trống", canh: nho_.some(sapDay), them: thanh("Các ổ nhỏ đã dùng", (1 - nho_.reduce((t, d) => t + d.con, 0) / nho_.reduce((t, d) => t + d.tong, 0)) * 100), giai: `${nho_.map(tenO).join(", ")}, mỗi ổ dưới 20 GB.` };
     than.replaceChildren(h("section", { class: "the-kinh khoi tren-giay", "aria-label": "Sức khoẻ" }, h("h2", { class: "mn2-ket" }, ketLuan(r)), cacSo([...[...lon].sort((a, b) => sapDay(b) - sapDay(a)).map(oDia), oKhac,
