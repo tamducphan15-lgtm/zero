@@ -11,6 +11,10 @@ _SO = re.compile(r"(?<![\w.,/:\-–])(\d{1,3}(?:[.,  ]\d{3})+(?:[.,]\d+)?|\d+(?:
 _NGAY = re.compile(r"\d{4}-\d{1,2}-\d{1,2}(?:[T ]\d\d:\d\d(?::\d\d)?\S*)?|\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b|\b\d{1,2}[/-](?:19|20)\d\d\b|\b\d{1,2}(?::\d\d){1,2}\b|\b\d{1,2}h\d{0,2}\b|"
                    r"\b(?:ngày|tháng|quý|năm)\s+\d{1,4}\b(?![.,]\d)", re.I)  # "cả năm 2.688.768.005 đ" là tiền, không phải năm 2
 _DIEN_THOAI = re.compile(r"(?<![\d.,])(?:\+?84|0)(?:[ .\-]?\d){8,10}(?!\d)")
+# Con số làm tên hay làm thông số, không phải số liệu: lời gọi hàm, phiên bản, mã đơn, số cổng, số dòng, mili giây
+_MA_SO = re.compile(r"\b[A-Za-z_]\w*\((?![^()\n]*\d{3}[.,]\d{3}[.,]\d{3})[^()\n]*,[^()\n]*\)|(?<![\d.,])v?\d{1,3}\.\d{1,2}\.\d{1,3}(?![.,]?\d)|#\d+|"
+                    r"\b(?:cổng|port|http|pr|issue|commit|build|pid|status|line|dòng|mã(?: (?:đơn|lỗi|khách|hàng|vận đơn|số thuế))?|vận đơn|số dòng|phiên bản|bản)(?:\s+(?:số|là|mặc định(?: là)?|tối đa(?: là)?|trả(?: về)?))?\s*[:#]?\s*\d+(?![.,]?\d|\s?(?:đồng|đ|vnđ|vnd|₫|nghìn|triệu|tỷ)\b)|"
+                    r"(?<![\d.,])\d+\s?(?:ms|kb|mb|gb|tb|px|fps|rps|qps)\b", re.I)
 _GIA_DINH = re.compile(r"\bví dụ\b|\bgiả sử\b|\bchẳng hạn\b|\bnếu\b|\bthường\b|\bước (?:tính|chừng|lượng)|\btham khảo\b|\bnên\b|\bmục tiêu\b|\bđề xuất\b|\bgợi ý\b|\bphổ biến\b", re.I)
 _HON = re.compile(r"(?:hơn|trên|gần|ngót|xấp xỉ|khoảng|cỡ|~)\s*$", re.I)
 TRAN_DONG, TRAN_CAP = 1000, 45
@@ -61,7 +65,8 @@ def doc_so(chu: str) -> list[So]:
 
 
 def cac_so(chu: str) -> list[str]:
-    return [s.chu for s in doc_so(chu)]
+    """Số liệu trong một câu, không kể số làm tên hay làm thông số."""
+    return [s.chu for s in doc_so(_MA_SO.sub(" ¤ ", chu))]
 
 
 def la_so_lon(chu: str) -> bool:
@@ -98,6 +103,7 @@ def khong_co_nguon(cau: str, tra: str, nguon: str, nen: str, ket_qua: list[str],
     số chép lệch một chữ số so với nguồn. `can_ro`: kể hết số chưa lần ra, để biết được nói là đã đối chiếu chưa.
     """
     tra = re.sub(r"^\s*(`{3,}).*?(?:^\s*\1|\Z)|`[^`\n]*`|https?://\S+|\]\([^)\n]*\)", " ", tra, flags=re.S | re.M)
+    tra = _MA_SO.sub(" ¤ ", tra)  # chỉ che ở câu trả lời: nguồn có ghi "mã 7781" thì câu sau nhắc 7781 vẫn là có nguồn
     lien = re.sub(r"(?<=\d)[ .\-]+(?=\d)", "", nguon + "\n" + nen)
     la = [d for d in _dien_thoai(tra) if re.sub(r"\D", "", d)[-9:] not in lien]
     tra = _DIEN_THOAI.sub(" ", tra)
